@@ -1,8 +1,3 @@
-!option! -Nv -NO
-#ifdef RS6K
-@PROCESS NOOPTIMIZE
-#endif
-!pgi$r opt=0 
 SUBROUTINE SU_C11CLIM
 
 

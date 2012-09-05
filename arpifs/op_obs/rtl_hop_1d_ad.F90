@@ -83,6 +83,7 @@ SUBROUTINE RTL_HOP_1D_AD(KDLEN,KLEN,KMXRAD,KNRAD,KOBSTYPE,YDLIMBGRP,     &
 !     -------------
 !        N.Bormann     05/12/08   Bugfixes
 !        J. Hague:     21/03/11   YDGOM Derived type added
+!        A. Geer       28-May-2012 GOM rewrite
 !     -------------------------------------------------------------------------
 
  USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -96,7 +97,7 @@ SUBROUTINE RTL_HOP_1D_AD(KDLEN,KLEN,KMXRAD,KNRAD,KOBSTYPE,YDLIMBGRP,     &
   &                    PP_TOLERANCE, PP_MESO_DT_BY_DLNP, PP_MESO_P,    &
   &                    DTHETA
  USE YOMDB   
- USE GOMS_MIX , ONLY : TYPE_GOMALL
+ USE GOM_MOD  , ONLY : TYPE_GOM
 
  IMPLICIT NONE
 
@@ -157,8 +158,8 @@ SUBROUTINE RTL_HOP_1D_AD(KDLEN,KLEN,KMXRAD,KNRAD,KOBSTYPE,YDLIMBGRP,     &
  REAL(KIND=JPRB),   INTENT(IN)    :: PALPH5(KDLEN,NFLEVG)
 
  REAL(KIND=JPRB),   INTENT(INOUT) :: PXPP(KDLEN,KMXRAD)
-
- TYPE(TYPE_GOMALL), INTENT(INOUT) :: YDGOM    
+  
+ TYPE(TYPE_GOM)   , INTENT(INOUT) :: YDGOM    
  ! Local variables
 
  ! LLRADCL_TAN:  Mask for radiances
@@ -230,10 +231,10 @@ SUBROUTINE RTL_HOP_1D_AD(KDLEN,KLEN,KMXRAD,KNRAD,KOBSTYPE,YDLIMBGRP,     &
  ENDDO
 
  CALL PPOBSA(KDLEN,KLEN,ILSAT,'RTL',KOBSTYPE,ICOUNTX,NFLEVG,NPPM, &
-  & ZPRES,POROG5,     &
-  & PPRESH5,PPRESF5,PPXP5,PPXPD5,PUF5,PVF5,PTF5,PQF5,PO3F5,            &
-  & PCLWF5,PCIWF5,PCCF5,PTSTAR5,PT05,PLNPR5,PALPH5,                    &
-  & NPNAV_RTL,ZTQOZPP5,YDGOM) 
+   & ZPRES,POROG5,     &
+   & PPRESH5,PPRESF5,PPXP5,PPXPD5,PUF5,PVF5,PTF5,PQF5,PO3F5,            &
+   & PCLWF5,PCIWF5,PCCF5,PTSTAR5,PT05,PLNPR5,PALPH5,                    &
+   & NPNAV_RTL,ZTQOZPP5) 
 
 !*    2)     Replace temperature extrapolated above model's top with
 !*           values from fixed mesospheric temperature gradient; T=1 

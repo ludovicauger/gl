@@ -6,7 +6,7 @@ subroutine smos_obsop_setup
 
 !     1. Read CMEM parameterisation options 
 
-!     SMOS_OBSOP_SETUP is called from SUVAR
+!     SMOS_OBSOP_SETUP is called from SUVAR or CSEKF2
 
 
 !**** Modules

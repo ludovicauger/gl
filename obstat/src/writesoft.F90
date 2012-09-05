@@ -66,15 +66,17 @@ loopstat : do js=1,insdef
 
       ! Dump the soft stat definition
 
-  if (.not.lhuman) write(iout,'(''################################################# '')') 
-  if (.not.lhuman) write(iout,'(''BEGIN STATDEF '',i3)') js
-  call wrsoftdef(iout,lhuman,js)      ! print the stat definition
-  if ( sta(js)%kind == 8 ) then
+  if (sta(js)%kind/=8 .or. lwrsoftdefk8) then
+   if (.not.lhuman) write(iout,'(''################################################# '')') 
+   if (.not.lhuman) write(iout,'(''BEGIN STATDEF '',i3)') js
+   call wrsoftdef(iout,lhuman,js)      ! print the stat definition
+   if ( sta(js)%kind == 8 ) then
      if (.not.lhuman .and. .not.(sta(js)%scatwrite=='y')) write(iout,'(''END STATDEF'')')
      if (.not.lhuman) write(iout,'(''################################################# '')') 
-  else
+   else
      if (.not.lhuman) write(iout,'(''END STATDEF'')')
      if (.not.lhuman) write(iout,'(''################################################# '')') 
+   endif
   endif
 
   if (sta(js)%kind==7) cycle loopstat
@@ -416,8 +418,9 @@ loopstat : do js=1,insdef
       call writealarm(js)
     endif
 
-    if ( sta(js)%lowresgrib == 'y' .or. sta(js)%highresgrib == 'y' .or. sta(js)%solartimegrib == 'y' &
-     .or. sta(js)%fovgrib == 'y' .or. sta(js)%locgrib == 'y' ) then
+    if ( sta(js)%instrum(1) /= 77777 .and.  (sta(js)%lowresgrib == 'y' &
+     .or. sta(js)%highresgrib == 'y' .or. sta(js)%solartimegrib == 'y' &
+     .or. sta(js)%fovgrib == 'y' .or. sta(js)%locgrib == 'y') ) then
       nparams=sta(js)%nbitm
       nscans=max(1,sta(js)%nbbin2)
       if (sta(js)%fovgrib == 'y') nscans=1

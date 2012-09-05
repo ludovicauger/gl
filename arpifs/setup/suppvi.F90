@@ -36,14 +36,12 @@ SUBROUTINE SUPPVI
 !     --------------
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT,NULNAM  
 USE YOMPPVI  , ONLY : LESCALE  ,LESCALE_T, LESCALE_Q, LESCALE_U, LESCALE_PD, &
   & LESCALE_GFL, LRPPUV_CSTEXT, LRPPUV_CALLITPQ, LPPVIVX, RPPVIVX, RPPVIVP
-USE YOMCT0   , ONLY : LFPART2  ,LOLDPP
-USE YOMCT0B  , ONLY : LECMWF
+USE YOMCT0   , ONLY : LFPART2, LOLDPP, LECMWF
 
 !     ------------------------------------------------------------------
 

@@ -34,7 +34,7 @@ USE VOSKIN_MOD
 
 !  PURPOSE:
 !    Routine SURFPP controls the computation of quantities at the end of
-!     vertical diffusion, includting routines to post-process weather elements
+!     vertical diffusion, including routines to post-process weather elements
 !     and gustiness.
 
 !  SURFPP is called by VDFMAIN
@@ -187,7 +187,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFTSLEV(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFTQLEV(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUSTRTI(:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVSTRTI(:,:)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTSKTI(:,:)
+!irina
+REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PTSKTI(:,:)
+!REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTSKTI(:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAHFLEV(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAHFLSB(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFWSB(:)

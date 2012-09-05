@@ -29,11 +29,8 @@ SAVE
 ! LTSCV : .T. = SWITCH FOR TS CONTROL VARIABLE
 ! LTOVSREP: .T. = Reproducible TOVS scalar product
 ! LJC     : .T. = ADD A JC TERM IN THE COST FUNCTION
-! LJCNMI  : .T. = ADD :dG/dt:2 IN THE JC TERM OF THE COST FUNCTION
 ! LJCDFI  : .T. = compute a digital formulation of a Jc term
 ! LUSEJCDFI: .T. = a Jc-DFI term is added to the cost function when
-! LJCNMTL :  .T. = compute Jc in terms of increments.
-! LUSEJCNMI: .T. = a Jc-NMI term is added to the cost function when
 ! LINITCV : .T. = include initial condition in 4D-Var control variable.
 ! LMODERR : .T. = include model error term in 4D-Var.
 ! LVARBC  : .T. = include bias parameters in control variable.
@@ -202,7 +199,6 @@ SAVE
 ! N_INFO_CONTENT_SEED : Random number seed for randomized trace estimate.
 ! LPROPTL: .T. => 3DFGAT through 4DVAR looping with backward TL propagation
 ! LAEOLUSAMD  : .F. = include Aeolus production of auxiliary met data
-! LAEOLUSL2BP : .F. = include Aeolus L2B processing
 ! LBACKGE    : .T. = compute background error variance from an ensemble for full variables
 ! LBACKGECV  : .T. = compute background error variance from an ensemble for control variables
 ! LWRISB_VPROF:.T. = write vertical profile of sigmab from writesd/fltbgerr (in bgvecs and bgevecs)
@@ -210,6 +206,8 @@ SAVE
 ! LFEMARSD   : .T. = transform difference ARPEGE file in GRIB format (to be used in femars)
 ! LTOY42     : Small resolution 4DVAR
 ! LSUSPQLIM  : Disable SUSPQLIM calculation
+! LSPINT     : .T. = the low resolution fg and analyses will be directly read into
+!                    the high resolution run and padded with zeros (ECMWF only)
 INTEGER(KIND=JPIM), PARAMETER :: JPNRFT=40
 INTEGER(KIND=JPIM) :: NREFTS(0:JPNRFT)
 INTEGER(KIND=JPIM) :: NANATS(0:JPNRFT)
@@ -270,8 +268,6 @@ LOGICAL :: LTRREF
 LOGICAL :: LREFINC
 LOGICAL :: LZOWA
 LOGICAL :: LJC
-LOGICAL :: LJCNMI
-LOGICAL :: LJCNMTL
 LOGICAL :: LINITCV
 LOGICAL :: LMODERR
 LOGICAL :: LVARBC
@@ -304,7 +300,6 @@ LOGICAL :: L_CHECK_CONVERGENCE
 LOGICAL :: L_CHECK_GRADIENT
 LOGICAL :: LJCDFI
 LOGICAL :: LUSEJCDFI
-LOGICAL :: LUSEJCNMI
 LOGICAL :: LTOVSCV
 LOGICAL :: LTSCV
 LOGICAL :: LTOVSREP
@@ -325,7 +320,6 @@ LOGICAL :: L_GUESS_RUNTIME
 LOGICAL :: L_OPENMP_CV
 LOGICAL :: LPROPTL
 LOGICAL :: LAEOLUSAMD
-LOGICAL :: LAEOLUSL2BP
 LOGICAL :: LBACKGE
 LOGICAL :: LBACKGECV
 LOGICAL :: LWRISB_VPROF
@@ -333,9 +327,11 @@ LOGICAL :: LFEMARSF
 LOGICAL :: LFEMARSD
 LOGICAL :: LTOY42
 LOGICAL :: LSUSPQLIM
+LOGICAL :: LSPINT
 LOGICAL :: LJBIMPACT = .false.
 LOGICAL :: LJCIMPACT = .false.
 LOGICAL :: LMONITOR_OBSTATFC = .false.
+LOGICAL :: LENDA = .false.
 INTEGER(KIND=JPIM) :: NUPTRA_RANGE = 0
 INTEGER(KIND=JPIM) :: N_INFO_CONTENT_METHOD
 INTEGER(KIND=JPIM) :: N_INFO_CONTENT_SEED

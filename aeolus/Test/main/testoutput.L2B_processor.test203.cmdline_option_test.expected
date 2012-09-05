@@ -1,0 +1,24 @@
+---------------------
+Output to stdout was:
+---------------------
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] (BUFFERED) Starting L2B-Processor
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] (BUFFERED) L2B_processor software version: 02.00
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] (BUFFERED) This version generates L2B products with IODD version: 01.50
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] (BUFFERED) This version interfaces to L1B products with IODD version: 04.00
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] (BUFFERED) This version interfaces to AuxPar files with IODD version: 01.50
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] (BUFFERED) This version interfaces to AUX MET files with IODD version: 01.50
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] (BUFFERED) This version interfaces to AUX RBC files with IODD version: 01.20
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] (BUFFERED) This version interfaces to AuxClim files with IODD version: 01.50
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] (BUFFERED) aborted aeolus_l2bp_setup
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] (BUFFERED) the program will be stopped
+---------------------
+DIFFTOOLIGNORE
+---------------------
+Output to stderr was:
+---------------------
+STOP 0
+---------------------
+DIFFTOOLENDIGNORE
+---------------------
+command exit status = [0]
+---------------------

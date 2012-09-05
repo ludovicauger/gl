@@ -29,8 +29,8 @@ use yomlun    , only: nulout, nulnam, nulerr
 use parkind1  , only: jpim, jprb
 use yomhook   , only: lhook,   dr_hook
 
-use yomonedvar, only: rlimit_rr, rlimit_sf, rlimit_err, &
-  & rlimit_inc, rlimit_ls, rlimit_lat_1dv, rlimit_sd_1dv, &
+use yomonedvar, only: rlimit_sf, rlimit_err, &
+  & rlimit_inc, rlimit_lat_1dv, rlimit_sd_1dv, &
   & ran_err, lerain_anerr, lerain_lintest, &
   & onedvar_id, n_satsens, stream1d_num, stream1d_mode, &
   & stream1d_active, stream1d_passive, lerain_lb, lerain_clearsky, rsig_uv10, &
@@ -82,11 +82,9 @@ call onedvar_get_bgcor   (knproc, kmyproc, kerror, kfile_id)
 if (kerror /= 0) call abor1 ('ONEDVAR_SETUP: ONEDVAR_GET_BGCOR PROBLEM')   
 
 !* Set default constants
-rlimit_rr         = 1.0e-06
 rlimit_sf         = 0.3_jprb
 rlimit_an_dep     = 1.0_JPRB
 rlimit_inc        = 0.2_JPRB
-rlimit_ls         = 0.01_JPRB
 rlimit_lat_1dv    = 0.85_JPRB
 rlimit_sd_1dv     = 1.0e+05
 rlimit_err        = 50.0_JPRB
@@ -113,11 +111,9 @@ call posnam (nulnam,'NAMONEDVAR')
 read (nulnam,NAMONEDVAR)
  
 write (nulout,*) ' Setup of ONEDVAR for cloudy/rainy microwave obs:            '
-write (nulout,*) ' FG-Rain detection limit:    ', rlimit_rr                     
 write (nulout,*) ' Snow fraction limit:        ', rlimit_sf                     
 write (nulout,*) ' AN scaled dep. growth limit:', rlimit_an_dep                                   
 write (nulout,*) ' Rel. TCWV increment limit:  ', rlimit_inc                   
-write (nulout,*) ' L/S fraction limit:         ', rlimit_ls                    
 write (nulout,*) ' Latitude limit:             ', rlimit_lat_1dv
 write (nulout,*) ' OBS/Grid max. distance:     ', rlimit_sd_1dv
 write (nulout,*) ' Convergence target:         ', rconvergence 

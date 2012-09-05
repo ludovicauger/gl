@@ -25,7 +25,6 @@ subroutine aeolus_l2bp_primary_ec(JOBS,JMASTER, &
 & mdb_mie_usefulsig_at_aeolus_1b  , mdb_raya_usefulsig_at_aeolus_1b , mdb_rayb_usefulsig_at_aeolus_1b , &
 & mdb_mie_snr_at_aeolus_1b        , mdb_raya_snr_at_aeolus_1b       , mdb_rayb_snr_at_aeolus_1b       , &
 !
-& mdb_lat_at_aeolus_auxmet     , mdb_lon_at_aeolus_auxmet     , &
 & mdb_lev_at_aeolus_auxmet     , mdb_ptop_at_aeolus_auxmet    , mdb_pnom_at_aeolus_auxmet    , &
 & mdb_ztop_at_aeolus_auxmet    , mdb_znom_at_aeolus_auxmet    , &
 & mdb_u_at_aeolus_auxmet       , mdb_v_at_aeolus_auxmet       , &
@@ -138,8 +137,6 @@ INTEGER(KIND=JPIM), intent(in) :: mdb_raya_snr_at_aeolus_1b
 INTEGER(KIND=JPIM), intent(in) :: mdb_rayb_snr_at_aeolus_1b
 
 ! Pointers to columns in amd_in_odb
-INTEGER(KIND=JPIM), intent(in) :: mdb_lat_at_aeolus_auxmet     !  'lat@aeolus_auxmet'
-INTEGER(KIND=JPIM), intent(in) :: mdb_lon_at_aeolus_auxmet     !  'lon@aeolus_auxmet'
 INTEGER(KIND=JPIM), intent(in) :: mdb_lev_at_aeolus_auxmet     !  'lev@aeolus_auxmet'
 INTEGER(KIND=JPIM), intent(in) :: mdb_ptop_at_aeolus_auxmet    !  'ptop@aeolus_auxmet'
 INTEGER(KIND=JPIM), intent(in) :: mdb_pnom_at_aeolus_auxmet    !  'pnom@aeolus_auxmet'

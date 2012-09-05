@@ -22,7 +22,7 @@ MODULE varbc_pred
 
 USE parkind1  , ONLY : JPIM, JPRB
 USE yomhook   , ONLY : LHOOK, DR_HOOK
-USE yomct0    , ONLY : LIFSTRAJ
+USE yomct0    , ONLY : LIFSTRAJ, LECMWF
 USE yomobset  , ONLY : MLNSET, NSETOT
 USE yomancs   , ONLY : RMDI, RDEGREES 
 USE yomcst    , ONLY : RG, RPI
@@ -31,7 +31,6 @@ USE yomlun    , ONLY : NULOUT
 USE mpl_module, ONLY : MPL_ALLREDUCE
 USE varbc_table, ONLY : NOBGROUP, JPMXNGROUP, JPMXNQCPARMS
 USE order_independent_summation_mod , ONLY : ORDER_INDEP_GLOBAL_SUM2
-USE yomct0b , ONLY : LECMWF
 
 !------------------------------------------------------------------------
 
@@ -936,6 +935,7 @@ SUBROUTINE print_stats
 !   --------------
 !   Original    2008/03/01
 !   30-Jun-2011  A. Geer     Less verbose output 
+!   18-Jul-2012  A. Geer     Bugfix for LREPRO4DVAR when some PEs have no obs
 !-----------------------------------------------------------------------
 
 INTEGER(KIND=JPIM)              :: i_nw  
@@ -1055,18 +1055,20 @@ IF (LIFSTRAJ) THEN
       ipredxcnt(:) = 0
       zpredxcov(:,:) = 0.0_JPRB
 
-      jj = 0
-        DO i = 0, jpmxnpred
-          DO j = i, inpred
-          jj = jj + 1
-          DO i_k = 1, i_kk
-            IF ((zpreds(i_k,i) /= RMDI) .AND. zpreds(i_k,j) /= RMDI) THEN
-              zpredxcov(i_k,jj) = zpreds(i_k,i)*zpreds(i_k,j)             
-              ipredxcnt(jj)   = ipredxcnt(jj) + 1
-            ENDIF
+      if (i_kk > 0) then
+        jj = 0
+          DO i = 0, jpmxnpred
+            DO j = i, inpred
+            jj = jj + 1
+            DO i_k = 1, i_kk
+              IF ((zpreds(i_k,i) /= RMDI) .AND. zpreds(i_k,j) /= RMDI) THEN
+                zpredxcov(i_k,jj) = zpreds(i_k,i)*zpreds(i_k,j)             
+                ipredxcnt(jj)   = ipredxcnt(jj) + 1
+              ENDIF
+            ENDDO
           ENDDO
         ENDDO
-      ENDDO
+      endif
 
       inl(:) = i_kk
       CALL order_indep_global_sum2(zpreds(1:i_kk,:),apredmean(:,ix),i_nw2,1,inl(1:i_nw2))

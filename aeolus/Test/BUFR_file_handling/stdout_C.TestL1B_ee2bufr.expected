@@ -1,0 +1,75 @@
+                   ECMWF 
+ 
+      BUFR DECODING SOFTWARE VERSION -  7.2 
+            1 APRIL  2007. 
+ 
+ 
+ 
+ Your path for bufr tables is :
+ ../../BUFR_tables/       
+BUFR TABLES TO BE LOADED  B0000000000098015001.TXT,D0000000000098015001.TXT
+1
+          BUFR SECTION 0    
+ 
+ LENGTH OF SECTION 0 (BYTES)                  8
+ TOTAL LENGTH OF BUFR MESSAGE (BYTES)    347322
+ BUFR EDITION NUMBER                          4
+1
+         BUFR SECTION 1    
+ 
+ LENGTH OF SECTION 1 (BYTES)          22
+ BUFR MASTER TABLE                     0
+ ORIGINATING CENTRE                   98
+ ORIGINATING SUB-CENTRE                0
+ UPDATE SEQUENCE NUMBER                1
+ FLAG (PRESENCE OF SECTION 2)        128
+ DATA CATEGORY                         3
+ DATA SUB-CATEGORY                     0
+ LOCAL DATA SUB-CATEGORY             251
+ VERSION NUMBER OF MASTER TABLE       15
+ VERSION NUMBER OF LOCAL TABLE         1
+ YEAR                               2007
+ MONTH                                10
+ DAY                                   2
+ HOUR                                  0
+ MINUTE                               26
+ SECOND                                0
+1
+         BUFR SECTION 2    
+ 
+ LENGTH OF SECTION 2              52
+ 
+       REPORT DATA BASE KEY  
+ 
+ RDB DATA TYPE                     2
+ RDB DATA SUBTYPE                251
+ YEAR                           2007
+ MONTH                            10
+ DAY                               2
+ HOUR                              0
+ MINUTE                           26
+ SECOND                            0
+ LATITUDE  1                   56.09
+ LONGITUDE 1                   56.09
+ LATITUDE  2                   62.98
+ LONGITUDE 2                   62.98
+ NUMBER OF OBSERVATIONS           10
+ IDENTIFIER                      600
+ TOTAL BUFR MESSAGE LENGTH     65535
+ DAY    (RDB INSERTION)            0
+ HOUR   (RDB INSERTION)            0
+ MINUTE( (RDB INSERTION)           0
+ SECOND (RDB INSERTION)            0
+ DAY    (MDB ARRIVAL)              0
+ HOUR   (MDB ARRIVAL)              0
+ MINUTE (MDB ARRIVAL)              0
+ SECOND (MDB ARRIVAL               0
+ CORRECTION NUMBER                 0
+ PART OF MESSAGE                   0
+ CORRECTION NUMBER                 0
+ PART OF MESSAGE                   0
+ CORRECTION NUMBER                 0
+ PART OF MESSAGE                   0
+ CORRECTION NUMBER                 0
+ PART OF MESSAGE                   0
+ QUALITY CONTROL % CONF            0

@@ -17,8 +17,8 @@ program TestKVT_module
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE LunManager, only: get_lun, free_lun
   USE ErrorHandler, only: no_error, error_reading_file,&
-                          error_writing_file, error_opening_file, &
-                          program_abort
+                          error_writing_file, error_opening_file
+  USE logging, only: program_abort
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
                               VerbosityReport, print_verbosity_setting
   !  #]

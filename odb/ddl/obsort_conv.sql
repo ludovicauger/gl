@@ -20,5 +20,6 @@ CREATE VIEW obsort_conv AS
      AND (   ($all = 1)
 	  OR ($all = 0 AND report_status.active = 1)
 	  OR ($all = 2 ) )
+     AND groupid = 17
      AND  paral($pe, target)
 ;

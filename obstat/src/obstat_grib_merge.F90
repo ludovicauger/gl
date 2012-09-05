@@ -6,13 +6,13 @@ PROGRAM obstat_grib_merge
 !  (stream, time, surface, sensor, channel, satellite, phase, orbit) and 
 !  assign the result to a user specified data selection. If the output data selection
 !  is not specified, the default will be used
-!  stream  : all streams combined
-!  phase   : all phases combined (setting/rising RO or ascending/descending orbits)
-!  surface : all surface types
+!  stream    : all streams combined
+!  phase     : all phases combined (setting/rising RO or ascending/descending orbits)
+!  surface   : all surface types
 !  satellite : all satellites 
-!  sensor  : all sensors
-!  time : all times and dates combined
-!  channel : all channels combined
+!  sensor    : all sensors
+!  time      : all times and dates combined
+!  channel   : all channels combined
 !
 ! INTERFACE
 ! ---------
@@ -34,34 +34,38 @@ PROGRAM obstat_grib_merge
   integer, parameter  :: maxhours=24
 
 ! variables used to read grib indexes
-  integer, allocatable :: idates(:), itimes(:),iparams(:), iphases(:), ilevels1(:), &
-         ilevels2(:), iflags(:), ifovs(:), isurfaces(:), istreams(:),&
-         isatellites(:), isensors(:)
-  integer :: iparams_size, iflags_size, iphases_size, isurfaces_size, &
-         idates_size, itimes_size, ilevels1_size, ilevels2_size, istreams_size,&
-         isatellites_size, isensors_size, ifovs_size
+  integer, allocatable :: idates(:), itimes(:),iparams(:), iphases(:),& 
+         ilevels1(:), ilevels2(:), iflags(:), ifovs(:), isurfaces(:) ,&
+         istreams(:), isatellites(:), isensors(:)
+  integer :: iparams_size, iflags_size, iphases_size, isurfaces_size ,&
+         idates_size, itimes_size, ilevels1_size, ilevels2_size      ,&
+         istreams_size, isatellites_size, isensors_size, ifovs_size
 
-  integer :: nphases, nsurfaces, ndates, ntimes, nlevels, nstreams, nsensors, nsatellites,&
-             nparams,nflags,nfovs
+  integer :: nphases, nsurfaces, ndates, ntimes, nlevels, nstreams   ,&
+             nsensors, nsatellites, nparams,nflags,nfovs
 
-  integer :: iph_idx, is_idx, idt_idx, itm_idx, il_idx, &
-             ist_idx, isen_idx, isat_idx,&
-             iparam_idx,if_idx,ifv_idx
+  integer :: iph_idx, is_idx, idt_idx,itm_idx,il_idx,ist_idx,isen_idx,&
+             isat_idx, iparam_idx,if_idx,ifv_idx
 
-  integer :: iout_satellite,iout_sensor,iout_channel,iout_surface,iout_phase,&
-              iout_stream,iout_time,iout_date,iout_fov
+  integer :: iout_satellite,iout_sensor,iout_channel,iout_surface    ,&
+             iout_phase, iout_stream,iout_time,iout_date,iout_fov
 
-  integer :: yy_end(maxhours)=-1,mm_end(maxhours)=-1,dd_end(maxhours)=-1,hh_end(maxhours)=-1
+  integer :: yy_end(maxhours)=-1,mm_end(maxhours)=-1,&
+             dd_end(maxhours)=-1,hh_end(maxhours)=-1
 
   integer :: yy,mm,dd,hh,iyymmddhh,iyymmddhh_end
 
-  integer :: grib_idx, igrib, igrib2, ifile, ifile_out, iret, i, j, k, il, ip,ifv
+  integer :: timeinc=1
+
+  integer :: grib_idx, igrib, igrib2, ifile, ifile_out, iret 
+  integer :: i, j, k, il, ip, ifv
 
   integer :: nbrpts
 
   integer :: idx_nbr=-1
 
-  integer :: idim1, idim2, idim3, idim4, idim5, idim6, idim7, idim8, idim9, idim10, idim11
+  integer :: idim1, idim2, idim3, idim4, idim5, idim6,&
+             idim7, idim8, idim9, idim10, idim11
 
   character (len=240)::     &
     mode                   ,&! calling mode / data type
@@ -83,9 +87,10 @@ PROGRAM obstat_grib_merge
 
   real :: grib_missing=9999.  ! grib missing value
 
-  logical :: lsurface,lphase,lstream,lsatellite,lsensor,lchannel,ltime,ldate,lfov
+  logical :: lsurface,lphase,lstream,lsatellite,lsensor,&
+             lchannel,ltime,ldate,lfov
 
-  logical, allocatable :: l_stdv(:), mask_time(:,:)
+  logical, allocatable :: l_stdv(:), mask_time(:,:), mask_sat(:,:,:,:,:,:)
 
   integer, allocatable :: ifield_bias(:)
 
@@ -94,9 +99,11 @@ PROGRAM obstat_grib_merge
   type(statgrid), allocatable :: statH(:,:,:,:,:),statH2(:,:,:,:,:)
 
   NAMELIST /input/file_gr
-  NAMELIST /selection/lsurface,lphase,lstream,lsatellite,lsensor,lchannel,ltime,ldate,lfov
-  NAMELIST /output/iout_satellite,iout_sensor,iout_channel,iout_surface,iout_phase,&
-              iout_stream,iout_time,iout_date,iout_fov
+  NAMELIST /selection/lsurface,lphase,lstream,lsatellite,lsensor,&
+            lchannel,ltime,ldate,lfov
+  NAMELIST /output/iout_satellite,iout_sensor,iout_channel,&
+             iout_surface,iout_phase,iout_stream,iout_time,&
+             iout_date,iout_fov
 
 !-------------------------------------------------------------------------------
 ! Begin program obstat_grib_merge
@@ -198,8 +205,6 @@ PROGRAM obstat_grib_merge
       ntimes=itimes_size
     endif
 
-    allocate(mask_time(idates_size,itimes_size))
-    mask_time=.false.
 
     ! surfaces
     call grib_index_get_size(grib_idx,'mask',isurfaces_size,iret)
@@ -246,7 +251,6 @@ PROGRAM obstat_grib_merge
     else
       nfovs=ifovs_size
     endif
-
 
     ! diagnostics
     call grib_index_get_size(grib_idx,'observationDiagnostic',iparams_size,iret)
@@ -296,6 +300,11 @@ PROGRAM obstat_grib_merge
     else
       nlevels=ilevels1_size
     endif
+
+    allocate(mask_time(idates_size,itimes_size))
+    allocate(mask_sat(isatellites_size,isensors_size,istreams_size,iphases_size,iflags_size,iparams_size))
+    mask_time=.false.
+    mask_sat=.false.
 
     ! loop over levels (select the requested level/channel)
     loopdim1: do idim1=1, ilevels1_size
@@ -354,18 +363,18 @@ PROGRAM obstat_grib_merge
                endif
                call grib_new_from_index(grib_idx,igrib, iret)
                loopidx: do while (iret /= GRIB_END_OF_INDEX)
-                  mask_time(idim6,idim7)=.true.
-                  if (ltime .or. ldate) then
-                   call grib_get(igrib,'yearOfEndOfOverallTimeInterval', yy)
-                   call grib_get(igrib,'monthOfEndOfOverallTimeInterval', mm)
-                   call grib_get(igrib,'dayOfEndOfOverallTimeInterval', dd)
-                   call grib_get(igrib,'hourOfEndOfOverallTimeInterval', hh)
-                   if (yy_end(idim7)==-1) then
+                  mask_time(idt_idx,itm_idx)=.true.
+                  mask_sat(isat_idx,isen_idx,ist_idx,iph_idx,if_idx,idim10)=.true.
+                  call grib_get(igrib,'yearOfEndOfOverallTimeInterval', yy)
+                  call grib_get(igrib,'monthOfEndOfOverallTimeInterval', mm)
+                  call grib_get(igrib,'dayOfEndOfOverallTimeInterval', dd)
+                  call grib_get(igrib,'hourOfEndOfOverallTimeInterval', hh)
+                  if (yy_end(idim7)==-1) then
                     yy_end(idim7)=yy
                     mm_end(idim7)=mm
                     dd_end(idim7)=dd
                     hh_end(idim7)=hh
-                   else
+                  else
                     iyymmddhh_end=yy_end(idim7)*1000000+mm_end(idim7)*10000+dd_end(idim7)*100+hh_end(idim7)
                     iyymmddhh=yy*1000000+mm*10000+dd*100+hh
                     if ( iyymmddhh .gt. iyymmddhh_end ) then
@@ -374,7 +383,6 @@ PROGRAM obstat_grib_merge
                       dd_end(idim7)=dd
                       hh_end(idim7)=hh
                     endif
-                   endif
                   endif
                   if (lchannel) then
                     call grib_get(igrib,'scaledValueOfSecondFixedSurface',zp)
@@ -405,6 +413,7 @@ PROGRAM obstat_grib_merge
                     allocate(zz(iparams_size,nbrpts))
                     allocate(zz1(nbrpts))
                     allocate(zz2(nbrpts))
+                    call grib_get(igrib,'indicatorOfUnitOfTimeRange',timeinc)
                   endif
                   znumber=0.
                   zz(idim10,:)=grib_missing
@@ -476,7 +485,7 @@ PROGRAM obstat_grib_merge
           do idim8=1, ndates
            do idim9=1, ntimes
             do idim10=1, iparams_size
-            if (mask_time(idim8,idim9)) then
+            if (mask_time(idim8,idim9) .and. mask_sat(idim1,idim2,idim7,idim6,idim4,idim10)) then
              zz1(:)=statH(idim1,idim2,idim3,idim11,idim4)%array_data(idim5,idim6,idim7,idim10,idim8,idim9,:)
              zz2(:)=statH2(idim1,idim2,idim3,idim11,idim4)%array_data(idim5,idim6,idim7,idim10,idim8,idim9,:)
              znumber(:)=statH(idim1,idim2,idim3,idim11,idim4)%array_data(idim5,idim6,idim7,idx_nbr,idim8,idim9,:)
@@ -507,15 +516,17 @@ PROGRAM obstat_grib_merge
             elseif (itimes_size .gt. 1) then
               call grib_set(igrib2,"dataTime", itimes(idim9))
             endif
-            if (ltime .or. ldate) then
-              call grib_set(igrib2,'yearOfEndOfOverallTimeInterval',yy_end(idim9))
-              call grib_set(igrib2,'monthOfEndOfOverallTimeInterval',mm_end(idim9))
-              call grib_set(igrib2,'dayOfEndOfOverallTimeInterval',dd_end(idim9))
-              call grib_set(igrib2,'hourOfEndOfOverallTimeInterval',hh_end(idim9))
-            endif
+            call grib_set(igrib2,'yearOfEndOfOverallTimeInterval',yy_end(idim9))
+            call grib_set(igrib2,'monthOfEndOfOverallTimeInterval',mm_end(idim9))
+            call grib_set(igrib2,'dayOfEndOfOverallTimeInterval',dd_end(idim9))
+            call grib_set(igrib2,'hourOfEndOfOverallTimeInterval',hh_end(idim9))
             if (ltime) then
               ! if merging of times, the time step becomes 24
-              call grib_set(igrib2,'timeIncrement',24)
+              if (timeinc == 0) then
+                call grib_set(igrib2,'timeIncrement',1440)
+              else
+                call grib_set(igrib2,'timeIncrement',24)
+              endif
             endif
             call grib_set(igrib2,"observationDiagnostic",iparams(idim10))
             if (iout_channel/=-1 .and. lchannel) then

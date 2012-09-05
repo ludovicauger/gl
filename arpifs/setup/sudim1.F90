@@ -1,11 +1,12 @@
 SUBROUTINE SUDIM1
 
 !     ----------------------------------------------------------------------
-!**** *SUDIM1 * - Setting up of the dimensioning of the model
+!**** *SUDIM1 * - Setting up of the dimensioning of the model. Part 1.
 
 !     Purpose.
 !     --------
 !           Initialization of YOMDIM, and some prints
+!           Some other module dimensioning variables are set-up too (not always related with geometry)
 
 !**   Interface.
 !     ----------
@@ -34,13 +35,6 @@ SUBROUTINE SUDIM1
 
 !     Modifications.
 !     --------------
-!      Modified 01-07-10 by K. YESSAD: relaxation of thin layer hyp for SL2TL.
-!      R. El Khatib : 01-08-07 Pruning options
-!      Modified by M. Hamrud    : 01-03-25 Split in two
-!      Modified 01-11-27 by S. ABDALLA: NVWV increased from 3 to 8
-!                               (Charnock, U10, V10, Q2m, MSL, SKT, ice?, Zi/L)
-!      Modified by R. El khatib : 01-10-23
-!       - quick&dirty fix for fullpos after split in two
 !      Modified by Y.Bouteloup  : 02-03-29
 !       - xxO3ABC => climatological ozone profiles
 !      Modified by F. Bouyssel  : 02-06-25 introduction of NVCLIH
@@ -119,6 +113,9 @@ SUBROUTINE SUDIM1
 !      K. YESSAD (Nov 2011): move (NFLSUL,NFLSA,NFLEN) calc. from SUDIM2 to SUDIM1.
 !      R. El Khatib 22-Mar-2012 Fix uninitialized variables + bounds checking issue
 !      K. Yessad (Apr 2012): optimise calculation of NRLEVX (final value comp. in SUVERT).
+!      G. Mozdzynski Aug-2011: support higher order interpolation
+!      E. Holm Jul-2012: Model error forcing setting for L137
+!      M. Diamantakis Jun-2012: support Bermejo & Conde quasi-monotone mass fixer
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -127,44 +124,41 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMARG   , ONLY : NULIM    ,NARGS    ,NUTMAX   ,NUCMAX   ,NUDGL    ,&
  & NUDLON   ,NUFLEV   ,NUSMAX   ,NUSTTYP  ,USTRET  
 USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NFLEVG   ,NFAUX    ,NFC2D    ,&
- & NPROMA   ,NPPM     ,NPROMB   ,NPROMC   ,NVARMAX  ,NMSMAX   ,NSMAX    ,&
+ & NPROMA   ,NPPM     ,NVARMAX  ,NMSMAX   ,NSMAX    ,&
  & NCMAX    ,NTCMAX   ,NDGUNG   ,NDGUXG   ,NDLUNG   ,&
- & NDLUXG   ,NXMAX    ,NTMAX    ,NRLEVX   ,LVOR     ,&
+ & NDLUXG   ,NTMAX    ,NRLEVX   ,LVOR     ,&
  & LADER    ,LUVDER   ,LSPT     ,NUNDEFLD ,LOPTPROMA,NTOTFNUDG,& 
- & NFLSUL   ,NFLSA    ,NFLEN    ,NIOLEVG
+ & NFLSUL   ,NFLSA    ,NFLEN    ,NIOLEVG  ,NSTENCILWIDE
 USE YOMPLDSW , ONLY : LOPT_SCALAR
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
 USE YOMSLPHY , ONLY : LSLPHY   ,NVTEND
 USE YOMCT0   , ONLY : LR3D     ,LR2D     ,NCONF    ,LSLAG    ,LFPART2  ,LNHDYN   ,&
- & LELAM    ,LVERCOR  ,LPC_FULL,LIOLEVG
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMNMIA  , ONLY : NLEX     ,NVMOD    ,LNMIRQ   ,LRPIMP   ,LNPROJ   ,&
- & LCONMO   ,LCOIMP   ,LCOTYGR  
+ & LELAM    ,LVERCOR  ,LPC_FULL,LIOLEVG  ,LECMWF
 USE YOMDPHY  , ONLY : NVXP     ,NVXP2    ,NCXP     ,NCSI     ,NCOM      ,&
  & NCSNEC   ,&
  & NTILES   ,NVEXTR   ,NVXTR2   ,NCEXTR   ,NVCLIS   ,NTOZ1D   ,NTOZ2D   ,&
  & NTOZ3D   ,NTSSG    ,NVEXTRDYN,LTPROF   ,LDIRCLSMOD  ,NVEXTRRAD
-USE YOMGEMS  , ONLY : NCO2SFC  !! useless variable
-USE YOMVAR   , ONLY : LJC      ,LJCNMI   ,LJCNMTL  ,LMODERR  ,LREPRO4DVAR
 USE YOMMCC   , ONLY : N923     ,LMCC01   ,LMCC02   ,LMCC03   ,LMCC04   ,&
  & LMCCEC   ,LMCCIEC  ,LMCCICEIC,NOACOMM  ,&
- & LMCC05   ,NFRCPL   ,LCURR   ,LGELATO
+ & LMCC05   ,NFRCPL   ,LCURR   ,LGELATO   ,LNEMOCOUP, LNEMOFLUXNC, &
+ & LNEMO1WAY
 USE YOMPHY   , ONLY : LMPHYS   ,LGWDC    ,LNEBCO   ,LNEBN    ,LOZONE   ,&
  & LSOLV
 USE YOMPHYDS , ONLY : JPVXP    ,JPCXP
-USE YOEPHY   , ONLY : LEO3CH
-USE YOMINI   , ONLY : NEINI
+USE YOEPHY   , ONLY : LEO3CH   ,LEOCML   ,LOCMLTKE
 USE YOMFPC
 USE YOMFPG   , ONLY : NFPMAX
 USE YOMGEM   , ONLY : NSTTYP   ,NHTYP    ,REFLCAPE ,REFLKUO  ,REFLRHC  ,&
  & RMUCEN   ,RLOCEN   ,RSTRET   ,RNLGINC
-USE YOMMODEL_ERROR, ONLY: NTYPE_MODERR, NDIM_MODERR, NSERR, LFGMODERR, &
+USE YOMMODERR, ONLY : NTYPE_MODERR, NDIM_MODERR, NSERR, LFGMODERR, &
  & ALPHAQ, WEAK4D_INTERV, TSTEP_ERR, NORDER_MODERR, NPRTMODERR, &
  & ALPHAQ_T,ALPHAQ_D,ALPHAQ_V,ALPHAQ_Q,ALPHAQ_O
+USE YOMCOSJO , ONLY : NPRTBINS
 USE YOMJQ    , ONLY : LJQVCOR, LJQHCOR, LJQZERO, NLEVERR0, NLEVERR1
 USE YOMDYNA  , ONLY : LSLHD, LSLHD_STATIC, L3DTURB
 USE YOMNUD   , ONLY : NFNUDG   ,LNUDST   ,LNUDG    ,LNUDSM   ,&
  & LNUDRM   ,LNUDSD   ,LNUDTG   ,LNUDQG   ,LNUDUG   ,LNUDVG   ,LNUDPG
+USE YOMVAR   , ONLY : LREPRO4DVAR, LMODERR, LJC
 
 !     ------------------------------------------------------------------
 
@@ -173,8 +167,6 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),SAVE :: IPROM2
 INTEGER(KIND=JPIM) :: IPROMA, INS_ZON
 
-LOGICAL :: LLCON, LLNMI
- 
 REAL(KIND=JPRB) :: ZEPS
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -227,8 +219,6 @@ ELSE
 ENDIF
 IPROMA=NPROMA
 
-NPROMB=0
-NPROMC=0
 NDGUNG= 1
 NDGUXG= NDGLG
 NDLUNG= 1
@@ -245,12 +235,9 @@ NFC2D=1
 
 NMSMAX = NSMAX
 NTCMAX= MIN(NTCMAX,NMSMAX)
-NXMAX = 1
 
 NVXP=0
 NVXP2=0
-
-NCO2SFC=3  !! useless variable
 
 NCSI=0
 NCSNEC=0
@@ -273,14 +260,11 @@ LTPROF=.FALSE.
 
 LSPT = .TRUE.
 
-! Flexible EC-variables. Defaults
-
-LLCON=LCONMO.OR.LCOIMP.OR.LCOTYGR
-LLNMI=LNMIRQ.OR.LNPROJ.OR.LLCON.OR.( NCONF == 131 .AND.(LJCNMI.OR.LJCNMTL) )
-
 ! Set default for index to be used for unused/undefined fields
 NUNDEFLD=-99999999
-!NUNDEFLD=1
+
+! Set default max stencil width / 2
+NSTENCILWIDE=2
 
 !        1.1.3 Read NAMFPC.
 
@@ -305,17 +289,20 @@ IF (LECMWF) THEN
     NCSI=4
     NCSNEC=1
     NTILES=8
-    NCOM=35 !KPP
+    IF (LEOCML) NCOM=35 !KPP
+    IF (LOCMLTKE) NCOM=9 !TKE
   ELSEIF (NCONF == 501.OR.NCONF == 401) THEN
     NCSI=4
     NCSNEC=1
     NTILES=8
-    NCOM=35 !KPP
+    IF (LEOCML) NCOM=35 !KPP
+    IF (LOCMLTKE) NCOM=9 !TKE
   ELSEIF (NCONF == 131) THEN
     NCSI=4
     NCSNEC=1
     NTILES=8
-    NCOM=35 !KPP
+    IF (LEOCML) NCOM=35 !KPP
+    IF (LOCMLTKE) NCOM=9 !TKE
   ENDIF
   IF ((NCONF == 1.OR.NCONF == 302).AND.LEO3CH) THEN
     NTOZ3D=0
@@ -353,14 +340,7 @@ ELSE
     ENDIF
   ENDIF
 
-  IF(LR3D .AND. (NEINI == 1.OR.NEINI == 3.OR.NEINI == 4)) THEN
-    IF (NSMAX > 21) THEN
-      NXMAX=30
-    ELSE
-      NXMAX=18
-    ENDIF
-  ELSEIF (NCONF == 701) THEN
-    NXMAX=1
+  IF (NCONF == 701) THEN
     NVXP2=4
     IF (LSOLV) THEN
       NVXP2=NVXP2+3
@@ -376,7 +356,7 @@ ENDIF
 
 !*       1.2 READ NAMELISTS THEN OVERWRITE WITH COMMAND LINE ARGUMENT
 
-!        1.2.1  Read NAMDIM and NAMGFL
+!        1.2.1  Read NAMDIM
 
 CALL POSNAM(NULNAM,'NAMDIM')
 READ(NULNAM,NAMDIM)
@@ -411,7 +391,7 @@ ENDIF
 LOPTPROMA=(NPROMA > 0) .AND. (.NOT.LREPRO4DVAR)
 NPROMA=IABS(NPROMA)
 
-!        1.2.4  Read NAMGEM, NAMDPHY and NAMMCC.
+!        1.2.4  Read NAMDPHY and NAMMCC.
 
 CALL POSNAM(NULNAM,'NAMDPHY')
 READ(NULNAM,NAMDPHY)
@@ -421,8 +401,7 @@ LGELATO=.FALSE.
 CALL POSNAM(NULNAM,'NAMMCC')
 READ(NULNAM,NAMMCC)
 
-!        1.2.5  Some consistency checks and resettings for command line
-!               variables.
+!        1.2.5  Some consistency checks and resettings for command line variables.
 
 IF (NARGS /= 0.OR.LFPART2) THEN
   IF (NSMAX /= NUSMAX) THEN
@@ -506,6 +485,7 @@ LJQHCOR=.TRUE.
 LJQZERO=.FALSE.
 TSTEP_ERR=3600.0_JPRB
 NPRTMODERR=0
+NPRTBINS=1
 NORDER_MODERR=0
 NLEVERR1=NFLEVG+1
 NLEVERR0=NFLEVG+1
@@ -520,9 +500,14 @@ IF (LMODERR) THEN
   IF (NFLEVG==91) THEN
     NLEVERR1=18  ! 10 hPa
     NLEVERR0=28  ! 40 hPa
+  ELSEIF (NFLEVG==137) THEN
+    NLEVERR1=29  ! 10 hPa
+    NLEVERR0=45  ! 40 hPa
   ELSEIF (NFLEVG==60) THEN
     NLEVERR1=11  !  5 hPa
     NLEVERR0=17  ! 20 hPa
+  ELSE
+    CALL ABOR1('SUDIM1: Model error levels not defined for this vertical resolution.')
   ENDIF
 
   CALL POSNAM(NULNAM,'NAMMODERR')
@@ -546,8 +531,7 @@ IF (LMODERR) THEN
   WRITE(NULOUT,*)'LJQVCOR,LJQHCOR=',LJQVCOR,LJQHCOR
   WRITE(NULOUT,*)'NORDER_MODERR=',NORDER_MODERR
   WRITE(NULOUT,*)'NPRTMODERR=',NPRTMODERR
-  IF (NLEVERR0<=NFLEVG.OR.NLEVERR1<=NFLEVG) &
-    & WRITE(NULOUT,*)'NLEVERR0,NLEVERR1=',NLEVERR0,NLEVERR1
+  WRITE(NULOUT,*)'NLEVERR0,NLEVERR1=',NLEVERR0,NLEVERR1
 
   IF (NTYPE_MODERR<1) CALL ABOR1('SUDIM1: NTYPE_MODERR<1 no model error.')
   IF (NTYPE_MODERR>3) CALL ABOR1('SUDIM1: NTYPE_MODERR invalid.')
@@ -571,17 +555,13 @@ LUVDER=.FALSE.
 WRITE(UNIT=NULOUT,FMT='('' SUDIM1 PRINTOUTS'',//)')
 IF(LR3D .OR. ANY(SPREAD(NCONF,1,2) == (/701,901/))) THEN  
   NFC2D =1
-  LVOR=.TRUE.
-  IF(LLNMI) THEN
-    IF (LRPIMP) THEN
-      NXMAX = NLEX+5
-    ELSE
-      NXMAX=NSMAX
-      NLEX=NXMAX
-    ENDIF
+  IF( LECMWF.AND.NCONF==1..AND.(.NOT.LNHDYN) ) THEN
+    LVOR=.FALSE.
+  ELSE
+    LVOR=.TRUE.
   ENDIF
   IF(LSLAG) THEN
-    IF (LVERCOR.OR.LNHDYN.OR.LNMIRQ.OR.(LSLHD.AND..NOT.LSLHD_STATIC) &
+    IF (LVERCOR.OR.LNHDYN.OR.(LSLHD.AND..NOT.LSLHD_STATIC) &
       & .OR.(NCONF == 131.AND.LJC).OR.L3DTURB) THEN
       LUVDER=.TRUE.
     ELSE
@@ -698,43 +678,13 @@ ENDIF
 
 CALL GSTATS(1934,0)
 
-!*       1.6  Verify values of NCMAX, NTMAX and NXMAX according to YOMNM
+!*       1.6  Verify values of NCMAX and NTMAX
 
 ! NTMAX will be checked in SUGEM1 too.
 
 NCMAX = MAX(NCMAX,NSMAX)
 IF (LELAM) NCMAX = MAX(NCMAX,NMSMAX)
 NTMAX = MAX(NTMAX,NSMAX)
-
-IF (LLNMI) THEN
-
-  IF (NVMOD > NFLEVG) THEN
-    WRITE(NULERR,*)' SUDIM1: NVMOD=',NVMOD,' NFLEVG=',NFLEVG
-    CALL ABOR1(' SUDIM1: NVMOD CANNOT BE GREATER THAN NFLEVG')
-  ENDIF
-
-  IF (NXMAX < 1.OR. NCMAX < 1) THEN
-    WRITE(NULERR,*)' SUDIM1: NXMAX AND NCMAX CANNOT BE LOWER THAN 1'
-    CALL ABOR1(' SUDIM1: NXMAX AND NCMAX CANNOT BE LOWER THAN 1')
-  ENDIF
-
-  IF (.NOT.LRPIMP) THEN
-    IF (NLEX /= NXMAX .OR. NXMAX /= NCMAX) THEN
-      WRITE(NULERR,*)' SUDIM1: NLEX=NXMAX=NCMAX IF PURE EXPLICIT SCHEME'
-      CALL ABOR1(' SUDIM1: NLEX=NXMAX=NCMAX IF PURE EXPLICIT SCHEME')  
-    ENDIF
-  ELSEIF (NLEX > 0) THEN
-    IF (NXMAX > NCMAX) THEN
-      WRITE(NULERR,*)' SUDIM1: NXMAX CANNOT BE GREATER THAN NCMAX'
-      CALL ABOR1(' SUDIM1: NXMAX CANNOT BE GREATER THAN NCMAX')
-    ENDIF
-    IF (NLEX >= NXMAX-2) THEN
-      WRITE(NULERR,*)' SUDIM1: NXMAX MUST BE GREATER THAN NLEX+2'
-      CALL ABOR1(' SUDIM1: NXMAX MUST BE GREATER THAN NLEX+2')
-    ENDIF
-  ENDIF
-
-ENDIF
 
 !*       1.7  Check value of NTCMAX
 
@@ -797,6 +747,11 @@ WRITE(NULOUT,*) '      VERTICAL DIMENSIONING IN SUDIM1 '
 WRITE(UNIT=NULOUT,FMT='('' NFLEVG ='',I6,&
  & '' NFLSUL='',I6,'' NFLSA ='',I6,'' NFLEN ='',I6)')&
  & NFLEVG,NFLSUL,NFLSA,NFLEN
+
+!*       2.3  Print other dimensions
+
+WRITE(NULOUT,*) '      OTHER DIMENSIONING IN SUDIM1 '
+WRITE(NULOUT,*) 'NSTENCILWIDE=',NSTENCILWIDE
 
 !     ------------------------------------------------------------------
 

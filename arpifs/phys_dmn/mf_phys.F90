@@ -1,15 +1,14 @@
 SUBROUTINE MF_PHYS &
  !---------------------------------------------------------------------
  ! - INPUT and INOUT.
- & (CDCONF,KBL,KGPCOMP,KST,KEND,KGL1,KGL2,KGL3,KGL4,KOFF,KSTGLO, &
- & LDRETCFOU,LDWRTCFOU0,LDLADNMI,PDTPHY, &
+ & (KBL,KGPCOMP,KST,KEND,KGL1,KGL2,KGL3,KGL4,KOFF,KSTGLO, &
+ & LDCONFX,LDRETCFOU,LDWRTCFOU0,PDTPHY, &
  & YDCSGEOM,YDGSGEOM,YDOROG,POROGL,POROGM, &
  & PCUCONVCA,PNLCONVCA, &
  & PGMV,PGMVS,PGFL,PWT0,PWT0L,PWT0M,&
  & PRCP0,PHI0,PHIF0,PRE0,PRE0F,PREPHY0,PREPHY0F,PXYB0,PVCASRS0H, &
  & PWT9,PRCP9,PHI9,PHIF9,PRE9,PRE9F,PREPHY9,PREPHY9F,PXYB9, &
- & PKOZO,&
- & PGP2DSDT, &
+ & PKOZO,PGP2DSDT, &
  & PCTY0, &
  & PB1,PB2,PGMVT1,PGMVT1S,PGFLT1,&
  & PSP_SB,PSP_SG,PSP_RR,&
@@ -55,7 +54,6 @@ SUBROUTINE MF_PHYS &
 
 !     INPUT:
 !     ------
-!        CDCONF    : configuration of work
 !        KBL       : NPROMA-packets number
 !        KGPCOMP   : total number of grid points in the domain
 !        KST       : first element of work.
@@ -66,9 +64,9 @@ SUBROUTINE MF_PHYS &
 !                    - bounds NPROMA-packets for calculations.
 !        KOFF      : index offset between NPROMM-arrays and NGPTOT-arrays.
 !        KSTGLO    : global offset.
+!        LDCONFX   : (see in CPG)
 !        LDRETCFOU : .T. -> CPPFTTCINV is called.
 !        LDWRTCFOU0: .T. -> CPPFTTCDIR is called.
-!        LDLADNMI  : .T. if adiabatic NNMI iteration.
 !        PDTPHY    : timestep used in the physics.
 !        YDCSGEOM  : structure for computational sphere horizontal geometry
 !        YDGSGEOM  : structure for geographical sphere horizontal geometry
@@ -103,7 +101,7 @@ SUBROUTINE MF_PHYS &
 !        PREPHY9F  : input pressure "pre" for AROME on layers at time t-dt.
 !        PXYB9     : contains pressure depth, "delta", "alpha" at time t-dt.
 !        PKOZO     : fields for photochemistery of ozon.
-!        PGP2DSDT  : stochastic physics random pattern
+!        PGP2DSDT  : stochastic physics random pattern.
 
 !     INPUT/OUTPUT:
 !     -------------
@@ -335,7 +333,7 @@ SUBROUTINE MF_PHYS &
 !         used previously for extracting profiles from 3D (now also available for AROME).
 !       K. Yessad (Dec 2011): use YDOROG, YDGSGEOM and YDCSGEOM.
 !       2011-11-21 JF Gueremy : dry convective adjustment (LAJUCV)
-!   F. Vana  26-Jan-2012 : historic Qs for TOM's BBC.
+!       F. Vana  26-Jan-2012 : historic Qs for TOM's BBC.
 !       F.Bouttier Jul 2012: stochastic physics for AROME
 !     -------------------------------------------------------------------------
 
@@ -345,7 +343,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLSA    ,NFLEVG   ,NFLSUL   ,NPROMA   ,& 
  & NPROMM   ,NPROMVC 
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LVERCOR  ,NSTOP    ,LNHDYN ,&
- & LAROME, LSFORCS
+ & LSFORCS
 USE YOMCT3   , ONLY : NSTEP 
 USE YOMCVER  , ONLY : LVERTFE  ,LVFE_GWMPA 
 USE YOMDYNA  , ONLY : LGWADV   ,LNH_PDVD ,LNH_GEOGW,L3DTURB
@@ -356,7 +354,7 @@ USE YOMIOP   , ONLY : NG3D95   ,NG2D95   ,NG2DS5
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS   ,LOZONE   ,LRRGUST  ,&
  & LNEBN     ,LNEBR   ,LCVPRO  ,LCDDPRO  ,LCVPGY   ,LAJUCV   ,&
- & LSTRAPRO  , L3MT, LPHSPSH ,LSOLV    ,CGMIXLEN, LPTKE ,LCOEFK_RIM
+ & LSTRAPRO  , L3MT, LPTKE
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS  ,LRAYSP
 USE YOMRCOEF , ONLY : LRCOEF   ,LTLADDIA ,NG3SR
@@ -390,13 +388,12 @@ USE YOMGC    , ONLY : TGSGEOM  ,TOROG
 USE YOMGEM   , ONLY : TCSGEOM
 USE INTDYN_MOD,ONLY : YYTCTY0  ,YYTRCP0  ,YYTRCP9  ,YYTXYB0_PHY,YYTXYB9_PHY
 USE YOMLSFORC, ONLY : LMUSCLFA, IMUSCLFA
-USE YOMSPSDT ,  ONLY : YGPSDT
+USE YOMSPSDT , ONLY : YGPSDT
 
 !     -------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KBL 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPCOMP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
@@ -407,9 +404,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KGL3
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGL4 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOFF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
+LOGICAL           ,INTENT(IN)    :: LDCONFX
 LOGICAL           ,INTENT(IN)    :: LDRETCFOU 
 LOGICAL           ,INTENT(IN)    :: LDWRTCFOU0 
-LOGICAL           ,INTENT(IN)    :: LDLADNMI 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTPHY 
 TYPE(TCSGEOM)     ,INTENT(IN)    :: YDCSGEOM
 TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
@@ -443,7 +440,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PREPHY9(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PREPHY9F(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXYB9(NPROMA,NFLEVG,YYTXYB9_PHY%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKOZO(NPROMA,NFLEVG*NVCLIS+1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP2DSDT(NPROMA,YGPSDT%NG2D )
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP2DSDT(NPROMA,YGPSDT%NG2D)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCTY0(NPROMA,0:NFLEVG,YYTCTY0%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(NPROMA,NFLDSLB1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(NPROMA,NFLDSLB2)
@@ -594,12 +591,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIAGH(NPROMA)
 LOGICAL :: LL_CALL_CPPFTTCDIR       ! CPPFTTCDIR is called if .T.
 LOGICAL :: LLDIAB
 LOGICAL :: LL_SAVE_PHSURF
-LOGICAL :: LLACTIVE_HV
-LOGICAL :: LLACTIVE_Z0F
-LOGICAL :: LLACTIVE_Z0H
-LOGICAL :: LLACTIVE_PBLH
-LOGICAL :: LLACTIVE_SPSH
-LOGICAL :: LLACTIVE_QSH
 LOGICAL :: LLXFUMSE
 
 INTEGER(KIND=JPIM) :: IFIELDS, IFIELDSS
@@ -799,22 +790,21 @@ ZEXT(:,:,:)=0.0_JPRB
 
 ! initialisation for surfex if XFU
 LLXFUMSE=.FALSE.
-IF (CDCONF == 'X') THEN
+IF (LDCONFX) THEN
   LLXFUMSE=.TRUE.
 ENDIF
 
 ! Complete physics is called.
 LLDIAB=(LMPHYS.OR.LEPHYS).AND.(.NOT.LAGPHY)
 
-IF (LRAYSP.AND.(NSTEP >= INSTEP_DEB .AND. NSTEP <= INSTEP_FIN) &
-   & .AND.(.NOT.LDLADNMI)) THEN  
+IF (LRAYSP.AND.(NSTEP >= INSTEP_DEB .AND. NSTEP <= INSTEP_FIN)) THEN  
   CALL CPPSOLAN(KST,KEND,YDGSGEOM%GEMU,YDGSGEOM%GELAM,ZMMU0)
   IF (.NOT.LSDDH) THEN
     CALL GPINITHER(KST,KEND,PDHSF,KSTGLO)
   ENDIF
 ENDIF
 
-IF ((LLDIAB.OR.LSIMPH).AND.(.NOT.LDLADNMI)) THEN
+IF (LLDIAB.OR.LSIMPH) THEN
   CALL CPPHINP(KST,KEND,&
    & YDGSGEOM%GEMU,YDGSGEOM%GELAM,&
    & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),&
@@ -855,31 +845,22 @@ ENDIF
 
 ! * In some cases, some pseudo-historic surface buffers (like z0) should
 !   not be modified between the entrance and the output of MF_PHYS
-!   (this is the case for example for CDCONF='X').
+!   (this is the case for example if LDCONFX=T).
 !   For the time being, we must save:
-!   - HV: resistance to evapotranspiration
-!   - Z0F: gravity * surface roughness length
-!   - Z0H: gravity * roughness length for heat
-!   - PBLH: PBL height
-!   - SPSH: ??? (for ALARO)
-!   Value of the keys LLACTIVE_... should be consistent with the tests done
-!   in su_surf_flds.F90 (in the future it would be more convenient to add
-!   an attribute LACTIVE in the definition of types TYPE_SURF_PTR_3D
-!   and TYPE_SURF_PTR_2D).
-LL_SAVE_PHSURF=LLDIAB.AND.(.NOT.LDLADNMI).AND.(CDCONF == 'X')
-LLACTIVE_HV=LMPHYS.AND.LSOLV
-LLACTIVE_Z0F=LMPHYS.AND.(.NOT.(LMSE.OR.LAROME))
-LLACTIVE_Z0H=LMPHYS.AND.LSOLV
-LLACTIVE_PBLH=LMPHYS.AND.(LNEBR.OR.(TRIM(CGMIXLEN) == 'TM'))
-LLACTIVE_SPSH=LMPHYS.AND.LPHSPSH
-LLACTIVE_QSH=LMPHYS.AND.LCOEFK_RIM
+!   - HV (group VV) : resistance to evapotranspiration
+!   - Z0F (group VD): gravity * surface roughness length
+!   - Z0H (group VV): gravity * roughness length for heat
+!   - PBLH (group VH): PBL height
+!   - SPSH (group VH):
+!   - QSH (group VH):
+LL_SAVE_PHSURF=LLDIAB.AND.LDCONFX
 IF (LL_SAVE_PHSURF) THEN
-  IF(LLACTIVE_HV) ZHV(1:NPROMA)=PSD_VV(1:NPROMA,YSD_VV%YHV%MP)
-  IF(LLACTIVE_Z0F) ZGZ0F(1:NPROMA)=PSD_VF(1:NPROMA,YSD_VF%YZ0F%MP)
-  IF(LLACTIVE_Z0H) ZGZ0HF(1:NPROMA)=PSD_VV(1:NPROMA,YSD_VV%YZ0H%MP)
-  IF(LLACTIVE_PBLH) ZPBLH(1:NPROMA)=PSD_VH(1:NPROMA,YSD_VH%YPBLH%MP)
-  IF(LLACTIVE_SPSH) ZFHPS(1:NPROMA)=PSD_VH(1:NPROMA,YSD_VH%YSPSH%MP)
-  IF(LLACTIVE_QSH) ZQSH(1:NPROMA)=PSD_VH(1:NPROMA,YSD_VH%YQSH%MP)
+  IF(YSD_VV%YHV%LSET) ZHV(1:NPROMA)=PSD_VV(1:NPROMA,YSD_VV%YHV%MP)
+  IF(YSD_VD%YZ0F%LSET) ZGZ0F(1:NPROMA)=PSD_VF(1:NPROMA,YSD_VF%YZ0F%MP)
+  IF(YSD_VV%YZ0H%LSET) ZGZ0HF(1:NPROMA)=PSD_VV(1:NPROMA,YSD_VV%YZ0H%MP)
+  IF(YSD_VH%YPBLH%LSET) ZPBLH(1:NPROMA)=PSD_VH(1:NPROMA,YSD_VH%YPBLH%MP)
+  IF(YSD_VH%YSPSH%LSET) ZFHPS(1:NPROMA)=PSD_VH(1:NPROMA,YSD_VH%YSPSH%MP)
+  IF(YSD_VH%YQSH%LSET) ZQSH(1:NPROMA)=PSD_VH(1:NPROMA,YSD_VH%YQSH%MP)
   IF(LCVPRO) THEN
     ZUDAL(:,:)=PGFL(:,:,YUAL%MP)
     ZUDOM(:,:)=PGFL(:,:,YUOM%MP)
@@ -921,7 +902,7 @@ CALL INITAPLPAR ( KST, KEND, NPROMA, NFLEVG, NTSSG, YSP_SBD%NLEVS,&
 !        2.2  Complete physics.
 !             -----------------
 
-IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LMPA)) THEN
+IF (LLDIAB.AND.(.NOT.LMPA)) THEN
 
   ! PAS DE TEMPS DE LA PHYSIQUE (/YOMPHY2/)
   ! Dans le cas des iterations de l'initialisation par modes normaux,
@@ -936,8 +917,7 @@ IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LMPA)) THEN
   ! step cannot be zero for APLPAR and CPATY (nevertheless it is PDTPHY
   ! which is passed to other physics subroutines). This is due to the
   ! impossibility to take into account fluxes which are infinite for TSPHY=0
-  ! (e.g.: mass flux due to oversaturation...). But the physical tendencies
-  ! are indeed zero in configuration 'E' (NMI).
+  ! (e.g.: mass flux due to oversaturation...).
 
   TSPHY = MAX(PDTPHY,1.0_JPRB)
 
@@ -1165,7 +1145,7 @@ ENDIF
 !        2.3  Computes MOCON in the CLP.
 !             --------------------------
 
-IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LMPA)) THEN
+IF (LLDIAB.AND.(.NOT.LMPA)) THEN
 
   PMOCON(KST:KEND)=0.0_JPRB
   IF (LTWOTL) THEN
@@ -1207,8 +1187,7 @@ ENDIF
 ! * writes grid-point transmission coefficients
 !   for simplified physics.
 
-IF (LRCOEF.AND.(NSTEP == 1).AND.LLDIAB.AND.(.NOT.LDLADNMI) &
-   & .AND.(.NOT.LMPA)) THEN
+IF (LRCOEF.AND.(NSTEP == 1).AND.LLDIAB.AND.(.NOT.LMPA)) THEN
   IFIELDSS=NG3SR*NFLEVG
   CALL WRRADCOEF(KST,KEND,KSTGLO,IFIELDSS,ZRADTC,ZAC_HC)
 ENDIF
@@ -1216,7 +1195,7 @@ ENDIF
 !       2.5   Ozone
 !             -----
 
-IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.LOZONE.AND.(.NOT.LMPA)) THEN
+IF (LLDIAB.AND.LOZONE.AND.(.NOT.LMPA)) THEN
   ! * Caution: this part has not been yet validated relative
   !   to the GFL implementation, and LOZONE (the setup of
   !   which has not yet been updated) can be true only if
@@ -1241,7 +1220,7 @@ ENDIF
 !              advection of q in the case "delta m=1" (unlagged physics only).
 !              ---------------------------------------------------------------
 
-IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(NDPSFI == 1)) THEN
+IF (LLDIAB.AND.(NDPSFI == 1)) THEN
   CALL CPQSOL(NPROMA,KST,KEND,PRE0,PSP_RR(1,YSP_RR%YT%MP0),PQS,ZQSATS,PQSOL)
 ENDIF
 
@@ -1252,7 +1231,7 @@ ENDIF
 
 ZTENDGFL(:,:,:) = 0.0_JPRB
 
-IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LSIMPH).AND.(.NOT.LMPA)) THEN
+IF (LLDIAB.AND.(.NOT.LSIMPH).AND.(.NOT.LMPA)) THEN
 
   TSPHY = MAX(PDTPHY,1.0_JPRB)
 
@@ -1343,7 +1322,7 @@ IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LSIMPH).AND.(.NOT.LMPA)) THEN
 !        2.7.1  Diagnostics on physical tendencies
 !               ----------------------------------
 
-  IF (CDCONF /= 'X') THEN
+  IF (.NOT.LDCONFX) THEN
     IF ((GCHETN%LFREQD).OR.(GCHETN%LCOORD).OR.(GCHETN%LPROFV)) THEN
       IF (LTWOTL) THEN
         CALL CPCHET(  NPROMA, KST, KEND, NFLEVG, NSTEP,&
@@ -1426,7 +1405,7 @@ ENDIF
 !             by some physics output when required.
 !             -------------------------------------
 
-IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LSIMPH)) THEN
+IF (LLDIAB.AND.(.NOT.LSIMPH)) THEN
 
   ! * MODIFICATION DE LA VITESSE VERTICALE ET DE LA TENDANCE DE
   ! PRESSION DE SURFACE SI NDPSFI=1 ( MASSE VARIABLE ).
@@ -1488,7 +1467,7 @@ IF(LMDUST.AND.(NGFL_EXT/=0)) THEN
   ENDDO   
 ENDIF
 
-IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LSIMPH).AND.(.NOT.LMPA)) THEN
+IF (LLDIAB.AND.(.NOT.LSIMPH).AND.(.NOT.LMPA)) THEN
   ! Calcul de T , Q et du Vent a l'instant 1
 
   CALL CPUTQY( NPROMA, KST,KEND,NFLEVG, PDTPHY, IPGFL, &
@@ -1554,7 +1533,7 @@ ENDIF
 !        2.10  Surface variables.
 !              ------------------
 
-IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.LMPHYS.AND.(.NOT.LMPA).AND.(.NOT.LSFORCS)) THEN
+IF (LLDIAB.AND.LMPHYS.AND.(.NOT.LMPA).AND.(.NOT.LSFORCS)) THEN
   
   IF(.NOT.LMSE) THEN
     CALL CPTENDS( NPROMA, KST, KEND, NFLEVG, YSP_SBD%NLEVS, PDTPHY,&
@@ -1626,29 +1605,25 @@ ENDIF
 !        3.1  Preliminary calculations necessary for simplified physics.
 !             ----------------------------------------------------------
 
-IF (.NOT.LDLADNMI) THEN
+! * transforms Fourier into grid-point transmission coefficients
+!   for simplified physics.
+!   Can be called even if lsimph=.false. for validation, but output
+!   of CPPFTTCINV is needed only if lsimph=.true.
 
-  ! * transforms Fourier into grid-point transmission coefficients
-  !   for simplified physics.
-  !   Can be called even if lsimph=.false. for validation, but output
-  !   of CPPFTTCINV is needed only if lsimph=.true.
-
-  IF (LDRETCFOU) THEN
-    CALL CPPFTTCINV(KGL3,KGL4,KOFF,RBASCOTC(1,KOFF),RBASSITC(1,KOFF),&
-     & RFORADTC(1,0,1,KGL3),RFOAC(1,0,KGL3),ZRADTC,ZAC)  
-    ! * Simplified physics now reads a horizontally-constant field for ZAC:
-    !   take RFOAC(..,0,kgl3) to initialize ZAC_HC.
-    DO JL2=1,NFLEVG+1
-      DO JL1=1,NFLEVG+1
-        IJL=JL1+(JL2-1)*(NFLEVG+1)
-        ZAC_HC(JL2,JL1)=RFOAC(IJL,0,KGL3)
-      ENDDO
+IF (LDRETCFOU) THEN
+  CALL CPPFTTCINV(KGL3,KGL4,KOFF,RBASCOTC(1,KOFF),RBASSITC(1,KOFF),&
+   & RFORADTC(1,0,1,KGL3),RFOAC(1,0,KGL3),ZRADTC,ZAC)  
+  ! * Simplified physics now reads a horizontally-constant field for ZAC:
+  !   take RFOAC(..,0,kgl3) to initialize ZAC_HC.
+  DO JL2=1,NFLEVG+1
+    DO JL1=1,NFLEVG+1
+      IJL=JL1+(JL2-1)*(NFLEVG+1)
+      ZAC_HC(JL2,JL1)=RFOAC(IJL,0,KGL3)
     ENDDO
-  ENDIF
-
+  ENDDO
 ENDIF
 
-IF (LSIMPH.AND.(.NOT.LDLADNMI)) THEN
+IF (LSIMPH) THEN
 
   ! * read grid-point transmission coefficients
   !   for simplified physics.
@@ -1663,7 +1638,7 @@ ENDIF
 !        3.2  Simplified physics.
 !             -------------------
 
-IF (LSIMPH.AND.(.NOT.LDLADNMI)) THEN
+IF (LSIMPH) THEN
 
   TSPHY = MAX(PDTPHY,1.0_JPRB)
 
@@ -1752,7 +1727,7 @@ ENDIF
 !        3.3  Store the model trajectory at t-dt (leap-frog) or t (sl2tl).
 !             ------------------------------------------------------------
 
-IF (LTRAJPS.AND.(.NOT.LDLADNMI)) THEN
+IF (LTRAJPS) THEN
   IFIELDS=NG3D95*NFLEVG+NG2D95
   IF (LTWOTL) THEN
     CALL WRPHTRSF(NSTEP,KST,KEND,KSTGLO,NG2DS5,&
@@ -1769,7 +1744,7 @@ ENDIF
 !        3.4  Computation of tendencies T,u,v and Q.
 !             --------------------------------------
 
-IF (LSIMPH.AND.(.NOT.LDLADNMI)) THEN
+IF (LSIMPH) THEN
 
   TSPHY = MAX(PDTPHY,1.0_JPRB)
 
@@ -1810,7 +1785,7 @@ ENDIF
 !        3.5  Computation of evolution of T, u, v and Q.
 !             ------------------------------------------
 
-IF (LSIMPH.AND.(.NOT.LDLADNMI)) THEN
+IF (LSIMPH) THEN
 
   CALL CPUTQYS( NPROMA, KST,KEND,NFLEVG, PDTPHY, IPGFL, &
    & ISLB1U9,ISLB1V9,ISLB1T9,ISLB1GFL9, &  
@@ -1827,7 +1802,7 @@ ENDIF
 !*       4.    AROME  physics.
 !              ---------------
 
-IF (LMPA.AND.(.NOT.LDLADNMI)) THEN
+IF (LMPA) THEN
 
   !      4.1  CALL APL_AROME
   !           --------------
@@ -2030,12 +2005,12 @@ ENDIF
 ! * Restore the initial value of some pseudo-historical surface buffers
 !   if relevant.
 IF (LL_SAVE_PHSURF) THEN
-  IF(LLACTIVE_HV) PSD_VV(1:NPROMA,YSD_VV%YHV%MP)=ZHV(1:NPROMA)
-  IF(LLACTIVE_Z0F) PSD_VF(1:NPROMA,YSD_VF%YZ0F%MP)=ZGZ0F(1:NPROMA)
-  IF(LLACTIVE_Z0H) PSD_VV(1:NPROMA,YSD_VV%YZ0H%MP)=ZGZ0HF(1:NPROMA)
-  IF(LLACTIVE_PBLH) PSD_VH(1:NPROMA,YSD_VH%YPBLH%MP)=ZPBLH(1:NPROMA)
-  IF(LLACTIVE_SPSH) PSD_VH(1:NPROMA,YSD_VH%YSPSH%MP)=ZFHPS(1:NPROMA)
-  IF(LLACTIVE_QSH)  PSD_VH(1:NPROMA,YSD_VH%YQSH%MP)=ZQSH(1:NPROMA)
+  IF(YSD_VV%YHV%LSET) PSD_VV(1:NPROMA,YSD_VV%YHV%MP)=ZHV(1:NPROMA)
+  IF(YSD_VD%YZ0F%LSET) PSD_VF(1:NPROMA,YSD_VF%YZ0F%MP)=ZGZ0F(1:NPROMA)
+  IF(YSD_VV%YZ0H%LSET) PSD_VV(1:NPROMA,YSD_VV%YZ0H%MP)=ZGZ0HF(1:NPROMA)
+  IF(YSD_VH%YPBLH%LSET) PSD_VH(1:NPROMA,YSD_VH%YPBLH%MP)=ZPBLH(1:NPROMA)
+  IF(YSD_VH%YSPSH%LSET) PSD_VH(1:NPROMA,YSD_VH%YSPSH%MP)=ZFHPS(1:NPROMA)
+  IF(YSD_VH%YQSH%LSET)  PSD_VH(1:NPROMA,YSD_VH%YQSH%MP)=ZQSH(1:NPROMA)
   IF(LCVPRO) THEN
     PGFL(:,:,YUAL%MP)=ZUDAL(:,:)
     PGFL(:,:,YUOM%MP)=ZUDOM(:,:)

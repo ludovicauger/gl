@@ -3,7 +3,7 @@
 #                                          #
 #    Written by:  Jos de Kloe              #
 #    created:     10-Nov-2006              #
-#    last change: 13-Jan-2010              #
+#    last change: 02-Dec-2011              #
 #------------------------------------------#
 
 # General settings and compiler options
@@ -14,6 +14,10 @@ include ../support/Objects.txt
 
 # include a little file defining which DataStructures objects to use
 include ../DataStructures/Objects.txt
+
+# include the ee_cfi library in case we wish to use it
+# this defines the LIBS_DIR and LIBS variables
+include ../library_definition
 
 # include a little file defining which xml objects to use
 # this file defines the library switches: XML_LIBS_DIR and XML_LIBS
@@ -47,6 +51,9 @@ include ../RayleighBrillouinProcessing/Objects.txt
 # Definition of the objects needed to read the RBC file
 include ../RBC_FileHandling/Objects.txt
 
+# Definition of the objects needed to do BRC grouping
+include ../L1B_BRC_Grouping/Objects.txt
+
 # include the dependency to the needed modules 
 # in the compiler options using the MY* variables
 MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
@@ -60,7 +67,8 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
               $(MODINCFLAG)$(DEP_L2B_AUXPAR_FILE_HANDLING) \
               $(MODINCFLAG)$(DEP_INPUT_SCREENING) \
               $(MODINCFLAG)$(DEP_RAYLEIGHBRILLOUINPROCESSING) \
-              $(MODINCFLAG)$(DEP_RBC_FILE_HANDLING)
+              $(MODINCFLAG)$(DEP_RBC_FILE_HANDLING) \
+              $(MODINCFLAG)$(DEP_BRC_GROUPING)
 MYLINKFLAGS = $(MYF90FLAGS)
 
 # executables to be made by this script
@@ -79,7 +87,8 @@ DEP_OBJECTS = \
           $(OBJECTS_L2B_AUXPAR_FILE_HANDLING) \
           $(OBJECTS_INPUT_SCREENING) \
           $(OBJECTS_RAYLEIGHBRILLOUINPROCESSING) \
-          $(OBJECTS_RBC_FILE_HANDLING)
+          $(OBJECTS_RBC_FILE_HANDLING) \
+          $(OBJECTS_BRC_GROUPING)
 
 OBJECTS = match_amd_module.o $(DEP_OBJECTS)
 
@@ -91,7 +100,7 @@ $(EXECUTABLE): $(EXECUTABLE).o $(OBJECTS)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE) \
                 $(EXECUTABLE).o $(OBJECTS) \
-                $(XML_LIBS_DIR) $(XML_LIBS)
+                $(LIBS_DIR) $(LIBS)
 
 # make all needed object files
 $(EXECUTABLE).o: $(EXECUTABLE).F90 $(OBJECTS)
@@ -135,11 +144,14 @@ $(OBJECTS_RAYLEIGHBRILLOUINPROCESSING):
 $(OBJECTS_RBC_FILE_HANDLING):
 	cd $(DEP_RBC_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
 
+$(OBJECTS_BRC_GROUPING):
+	cd $(DEP_BRC_GROUPING); $(MAKE) -f Makefile.aeolus
+
 #--------------------------------------------------------------------
 # a rule to create the Makeoptions file, in case it is missing
 #--------------------------------------------------------------------
 ../Makeoptions:
-	cd ..; Set_Makeoptions
+	cd ..; Set_Makeoptions.sc
 
 #--------------------------------------------------------------------
 # some code to clean up and build again

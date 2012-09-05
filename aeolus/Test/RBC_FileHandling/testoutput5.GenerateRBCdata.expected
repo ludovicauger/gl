@@ -1,30 +1,17 @@
  starting GenerateRBCdata
  using RBCModel: Tenti
- Model_Tenti =   T
- Verbosity settings in module WriteRBCfile is set to:
- ==> print everything
+ Model_Tenti =  T
  GenerateRBCdata: loaded TransFPinterp.dat
  GenerateRBCdata: loaded TENTI_SPECTRUM.dat
  GenerateRBCdata: loaded CALIB_GRID.dat
- daycount:         2832 seconds:                    45296 microseconds: 
-                        0
+ daycount: 2832 seconds: 45296 microseconds: 0
  validity_start_datetime:KVT formatted = 03-OCT-2007 12:34:56.000000
  Handle_RBC_Headers: Filled FH
  Handle_RBC_Headers: Filled MPH
  Handle_RBC_Headers: Filled SPH
  Handle_RBC_Headers: Filled DSD
  GenerateRBCdata: calling WriteRBCfile
- WriteRBCfile: Writing RBC output file...
- Writing xml data to: 
- /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[1]
- Writing xml data to: 
- /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[2]
- WriteRBCfile: Writing XML header file ...
- AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001.HDR
- WriteRBCtoBinaryFile: writing RBC data to binary file: 
- AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001.DBL
- WriteRBCtoBinaryFile: writing MPH
- WriteRBCtoBinaryFile: writing SPH
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteRBCfile: Writing RBC output file...
  WriteRBCtoBinaryFile: writing RBC_DS
- WriteRBCfile: done writing RBC output file
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteRBCfile: done writing RBC output file
  done writing RBC test datafile

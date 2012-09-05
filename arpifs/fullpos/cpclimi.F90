@@ -1,4 +1,10 @@
-SUBROUTINE CPCLIMI(KFLD,KOD,PGPIN,PFPOUT)
+#ifdef RS6K
+@PROCESS NOCHECK
+#endif
+SUBROUTINE CPCLIMI(KFLD,KOD, &
+ & PSP_SB, PSP_SG, PSP_RR, PSP_CI, PSD_WS, PSD_VD, PSD_VX,&
+ & PSD_VF, PSD_VV, PSD_VP, PSD_VA, PSD_VC, PSD_X2, &
+ & PGPIN,PFPOUT)
 
 !**** *CPCLIMI*  - STORES INPUT CLIMATOLOGY IN AN INTERPOLATION BUFFER.
 
@@ -12,6 +18,32 @@ SUBROUTINE CPCLIMI(KFLD,KOD,PGPIN,PFPOUT)
 !        EXPLICIT ARGUMENTS
 !        --------------------
 
+!     INPUT:
+!     ------
+!        KFLD         : number of gridpoint fields in output gridpoint buffer 
+!        KOD          : grib codes
+!        PSP_SB       : soil prognostic quantities for the different reservoirs
+!        PSP_SG       : surface snow prognostic quantities
+!        PSP_RR       : surface prognostic quantities 
+!        PSP_X2       : extra 2-d prognostic fields
+!        PSP_CI       : 2-d prognostic fields for CANARI
+!        PSD_WS       : surface prognostic quantities over sea 
+!        PSD_VD       : (ECMWF) diagnostic fields
+!        PSD_VX       : auxilary climatological diagnostic fields
+!        PSD_VV       : vegetation diagnostic fields
+!        PSD_VP       : deep soil diagnostic fields
+!        PSD_VA       : aerosol diagnostic fields
+!        PSD_VC       : climatological ozone profiles diagnostic fields
+!        PSD_X2       : extra 2-d diagnostic fields
+
+!     INPUT/OUTPUT:
+!     -------------
+!        PSD_VF       : climatological/geographical diagnostic fields
+
+!     OUTPUT:
+!     -------
+!        PGPIN        : interpolation buffer
+!        PFPOUT       : output gridpoint buffer
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -47,6 +79,7 @@ SUBROUTINE CPCLIMI(KFLD,KOD,PGPIN,PFPOUT)
 !      K. Yessad Dec 2008: merge the different (E)SLEXTPOL.. -> (E)SLEXTPOL.
 !      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
+!      G. Mozdzynski (May 2012): further cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -61,21 +94,35 @@ USE PTRFP4   , ONLY : YRQGFP
 USE TYPE_FPRQPHYS, ONLY : ALLOCATE_FPRQPHY,INQUIRE_FPRQPHY
 USE YOMFPSC2 , ONLY : NFPROMA  ,NFPBLOCS ,NFPSTART ,NFPEND
 USE YOMFPDIM , ONLY : NFPBFIN  ,NFPBFOUT
-USE YOMMP    , ONLY : NFRSTLOFF,MYFRSTACTLAT, MYLSTACTLAT
-USE YOMDIM   , ONLY : NPROMA   ,NDGLG    ,NDGSAG   ,NDGENG   ,NDGSAL   ,&
- & NDGENL
-USE YOMGEM   , ONLY : NGPTOT   ,NLOENG   ,NGPTOT_CAP
+USE YOMDIM   , ONLY : NPROMA   ,NGPBLKS
+USE YOMGEM   , ONLY : NGPTOT   ,NGPTOT_CAP
 USE YOMGC    , ONLY : YRGSGEOM ,YROROG
 USE EINT_MOD , ONLY : YRFP
+USE SURFACE_FIELDS_MIX, ONLY : & 
+ & YSP_SBD, YSP_SGD, YSP_RRD, YSP_CID, YSD_WSD, YSD_VDD, YSD_VXD,&
+ & YSD_VFD, YSD_VVD, YSD_VPD, YSD_VAD, YSD_VCD, YSD_X2D
 
 !-----------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)  :: KFLD
-INTEGER(KIND=JPIM),INTENT(IN)  :: KOD (KFLD)
-REAL(KIND=JPRB)   ,INTENT(OUT) :: PGPIN(YRFP%NASLB1,KFLD) 
-REAL(KIND=JPRB),  INTENT(OUT)  :: PFPOUT(NFPRGPL,KFLD) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLD
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOD (KFLD)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP_SB(NPROMA,YSP_SBD%NLEVS,YSP_SBD%NDIM,NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP_SG(NPROMA,YSP_SGD%NDIM,NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP_RR(NPROMA,YSP_RRD%NDIM,NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP_CI(NPROMA,YSP_CID%NDIM,NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSD_WS(NPROMA,YSD_WSD%NDIM,NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSD_VD(NPROMA,YSD_VDD%NDIM,NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSD_VX(NPROMA,YSD_VXD%NDIM,NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSD_VF(NPROMA,YSD_VFD%NDIM,NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSD_VV(NPROMA,YSD_VVD%NDIM,NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSD_VP(NPROMA,YSD_VPD%NDIM,NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSD_VA(NPROMA,YSD_VAD%NDIM,NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSD_VC(NPROMA,YSD_VCD%NDIM,NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSD_X2(NPROMA,YSD_X2D%NDIM,NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPIN(YRFP%NASLB1,KFLD) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFPOUT(NFPRGPL,KFLD) 
 
 !-----------------------------------------------------------------------------
 
@@ -151,6 +198,9 @@ DO JKGLO=1,IGPCOMP,NPROMA
   ICEND=MIN(NPROMA,IGPCOMP-JKGLO+1)
   IBL=(JKGLO-1)/NPROMA+1
   CALL HPOS(CLCONF(5:5),ICEND,JKGLO,YRGSGEOM(IBL),YROROG(IBL),&
+   & PSP_SB(1,1,1,IBL),PSP_SG(1,1,IBL),PSP_RR(1,1,IBL),PSP_CI(1,1,IBL),&
+   & PSD_WS(1,1,IBL),PSD_VD(1,1,IBL),PSD_VX(1,1,IBL),PSD_VF(1,1,IBL),PSD_VV(1,1,IBL),&
+   & PSD_VP(1,1,IBL),PSD_VA(1,1,IBL),PSD_VC(1,1,IBL),PSD_X2(1,1,IBL), &
    & ZPARFP1,ZFPBUF1AUX)
   IF (YRFP%NSLWIDE > 0) THEN
     DO JF=1,NFPBFIN
@@ -173,13 +223,9 @@ IF (YRFP%NSLWIDE > 0) THEN
     CALL SLCOMM(YRFP,IDUMARR,NFPBFIN,LLINC,0,PGPIN)
   ENDIF
   IF (LELAM) THEN
-    CALL ESLEXTPOL(YRFP,NDGSAG,NDGENG,NDGSAL,NDGENL,NFPBFIN,&
-     & NLOENG,NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,IDUMARR,1,&
-     & PGPIN)
+    CALL ESLEXTPOL(YRFP,NFPBFIN,IDUMARR,1,PGPIN)
   ELSE
-    CALL SLEXTPOL(YRFP,NDGSAG,NDGENG,NDGSAL,NDGENL,NFPBFIN,&
-     & NDGLG,NLOENG,NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,IDUMARR,1,&
-     & ZPARFP1,PGPIN)
+    CALL SLEXTPOL(YRFP,NFPBFIN,IDUMARR,1,ZPARFP1,PGPIN)
   ENDIF
 ENDIF
 DEALLOCATE(ZPARFP1)

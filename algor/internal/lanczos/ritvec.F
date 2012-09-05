@@ -29,10 +29,6 @@ C     .. Local Scalars ..
       INTEGER           I, K
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-C     .. External Subroutines ..
-      EXTERNAL          DAXPY, DCOPY, DSCAL, STORE, TQL2
-C     .. Intrinsic Functions ..
-      INTRINSIC         ABS
 C     .. Common blocks ..
       COMMON            /RDATA/DUMMY, ANORM, TOL, EPS, EPS1, RCEPS1,
      *                  EPSN, REPS, EPS34

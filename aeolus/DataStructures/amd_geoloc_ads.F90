@@ -10,25 +10,29 @@ module AMD_Geoloc_ADS
   !
   !     created:     02-Feb-2006
   !
-  !     Modifications:
-  !      02-Feb-2006  D. Tan     Original version
-  !      09-Feb-2006  P. Poli    Added writing and reading routines
-  !      14-Mar-2006  D. Tan     Enable request of Which_dsr.
-  !      14-Mar-2006  D. Tan     Correct typos in two Print statements.
-  !      24-Mar-2006  D. Tan     Remove Num_of_Model_Layers.
-  !      09-May-2006  D. Tan     Remove offset bug compensation
-  !      12-May-2006  D. Tan     Null use of ParKind1 module
-  !      31-Jul-2006  J. de Kloe renamed set_file_pointer to SetFilePointer
-  !      17-Aug-2006  P. Poli    removed obsolete variables
-  !      23-Apr-2007  J. de Kloe phase out fillwithzero code
-  !      24-Apr-2007  J. de Kloe phase out the SummaryVars code
-  !      09-Jan-2008  J. de kloe added DateTimeMissing checks in print routine
-  !      16-Jan-2008  J. de Kloe phase out integer kind i_
+  !  Modifications:
+  !  02-Feb-2006  D. Tan     Original version
+  !  09-Feb-2006  P. Poli    Added writing and reading routines
+  !  14-Mar-2006  D. Tan     Enable request of Which_dsr.
+  !  14-Mar-2006  D. Tan     Correct typos in two Print statements.
+  !  24-Mar-2006  D. Tan     Remove Num_of_Model_Layers.
+  !  09-May-2006  D. Tan     Remove offset bug compensation
+  !  12-May-2006  D. Tan     Null use of ParKind1 module
+  !  31-Jul-2006  J. de Kloe renamed set_file_pointer to SetFilePointer
+  !  17-Aug-2006  P. Poli    removed obsolete variables
+  !  23-Apr-2007  J. de Kloe phase out fillwithzero code
+  !  24-Apr-2007  J. de Kloe phase out the SummaryVars code
+  !  09-Jan-2008  J. de kloe added DateTimeMissing checks in print routine
+  !  16-Jan-2008  J. de Kloe phase out integer kind i_
+  !  24-Mar-2011  J. de Kloe phase out use of verbosity module
+  !  25-Mar-2011  J. de Kloe adapt to changed datasetdescriptor interface
+  !  20-May-2011  J. de Kloe cleanup init by using missing_indicator_IntAl
+  !  16-Feb-2012  J. de kloe simplify Get_ByteSize* functions
   !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE DataSetDescriptor, only: DSD_type
+  USE DataSetDescriptor, only: DSD_type, get_start_of_dsr, get_end_of_dsr
   USE EE_CFI_Datatypes, only:            c_bytelen_Bool,   &
        IntAus, maxlen_IntAus, SetIntAus, c_bytelen_IntAus, & 
        write_IntAus_to_bin_file, read_IntAus_from_bin_file,  &
@@ -38,16 +42,11 @@ module AMD_Geoloc_ADS
        DateTimeType, InitDateTime, maxlen_DateTime_XML, &
        c_bytelen_DateTime, Construct_XML_DateTime, Construct_KVT_DateTime, &
        write_DateTime_to_bin_file, read_DateTime_from_bin_file, &
-       maxlen_DateTime_KVT,DateTimeMissing
+       maxlen_DateTime_KVT,DateTimeMissing, missing_indicator_IntAl
   USE DirectBinaryIO, only: SetFilePointer
-
-  USE Numerics, only: i8_, &
-                      missing_indicator_integer, &
-                      missing_indicator_real
+  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
+  USE Numerics, only: i8_
   USE ErrorHandler, only: no_error, error_programming, error_allocate, error_reading_file
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-                              VerbosityReport, print_verbosity_setting
-
   !  #]
   !  #[ type definitions
 
@@ -68,24 +67,14 @@ module AMD_Geoloc_ADS
   END TYPE AMD_Geoloc_ADS_type
      !  #]
 
-  ! the default verbosity setting is Err (as silent as possible)
-  integer, private, save :: LocalVerbosity = VerbosityError
-
   !  #]
 contains
   !---------------------------------------------------------------------
-   subroutine Init_AMD_Geoloc_ADS_module(ChoosenVerbosity)
+! phases out since it has nothing more to do
+!   subroutine Init_AMD_Geoloc_ADS_module()
     !  #[
-    integer, intent(in), optional :: ChoosenVerbosity
-
-    IF (present(ChoosenVerbosity)) LocalVerbosity = ChoosenVerbosity
-
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
-       print *,"AMD_Geoloc_ADS module has been initialised"
-       call print_verbosity_setting(LocalVerbosity,ModuleName="AMD_Geoloc_ADS")
-    END IF
-
-  end subroutine Init_AMD_Geoloc_ADS_module
+!
+!  end subroutine Init_AMD_Geoloc_ADS_module
     !  #]
   !---------------------------------------------------------------------
  subroutine Init_AMD_Geoloc_ADS(AMD_Geoloc_ADS, &
@@ -109,10 +98,9 @@ contains
     
     call InitDateTime(AMD_Geoloc_ADS%DateTime)
 
-    AMD_Geoloc_ADS%latitude     = missing_indicator_integer
-    AMD_Geoloc_ADS%longitude    = missing_indicator_integer
-
-    AMD_Geoloc_ADS%geoid_height = missing_indicator_integer
+    AMD_Geoloc_ADS%latitude     = missing_indicator_IntAl
+    AMD_Geoloc_ADS%longitude    = missing_indicator_IntAl
+    AMD_Geoloc_ADS%geoid_height = missing_indicator_IntAl
 
   end subroutine Init_AMD_Geoloc_ADS
     !  #]
@@ -131,7 +119,7 @@ contains
     !  #]
   function GetByteSize_AMD_Geoloc_ADS() result(c_bytesize)
     !  #[
-    integer(IntAl) :: c_bytesize ! result
+    integer :: c_bytesize ! result
     
     c_bytesize = &
          1*c_bytelen_DateTime + &
@@ -247,8 +235,8 @@ contains
     IF (error_flag .ne. no_error) goto 998
     
   
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"Write_AMD_Geoloc_ADS: done with Write_AMD_Geoloc_ADS"
+    call logmsg(log_debug,"Write_AMD_Geoloc_ADS: "//&
+         "done with Write_AMD_Geoloc_ADS")
 
     !------------------------------
     ! done
@@ -289,7 +277,7 @@ contains
        return
     END IF
 
-    pos = Geoloc_DSD%start_of_ds + (which_DSR-1)*Geoloc_DSD%size_of_one_dsr
+    pos = get_start_of_dsr(Geoloc_DSD,which_DSR)
     call SetFilePointer(fileunit,pos,error_flag)
     IF (error_flag .ne. no_error) return
     
@@ -299,15 +287,14 @@ contains
     call read_DateTime_from_bin_file(fileunit,&
          Geoloc_ADS%DateTime,error_flag)
     IF (error_flag .ne. no_error) goto 998
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
-       print *,"Read_AMD_Geoloc_ADS: AMD_DateTime is: "
-       if (DateTimeMissing(Geoloc_ADS%DateTime)) then
-          DateTimeString = "[missing]"          
-       else
-          DateTimeString = Construct_KVT_DateTime(Geoloc_ADS%DateTime)
-       end if
-       print *,DateTimeString
-    END IF
+    
+    if (DateTimeMissing(Geoloc_ADS%DateTime)) then
+       DateTimeString = "[missing]"          
+    else
+       DateTimeString = Construct_KVT_DateTime(Geoloc_ADS%DateTime)
+    end if
+    call logmsg(log_debug,"Read_AMD_Geoloc_ADS: AMD_DateTime is: "//&
+         trim(DateTimeString))
     
     ! AMD_Latitude
     call read_IntAl_from_bin_file(fileunit, &
@@ -325,7 +312,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
     
     ! calculate expected end-position after reading this block of data
-    endpos = Geoloc_DSD%start_of_ds + which_DSR*Geoloc_DSD%size_of_one_dsr
+    endpos = get_end_of_dsr(Geoloc_DSD,which_DSR)
     ! request the current file position
     inquire(unit=fileunit,nextrec=currentpos)
     
@@ -339,8 +326,7 @@ contains
        return
     END IF
     
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"Read_AMD_Geoloc_ADS: done"
+    call logmsg(log_debug,"Read_AMD_Geoloc_ADS: done")
     
     !------------------------------
     ! done

@@ -26,11 +26,10 @@ SUBROUTINE TROPLEV (KPROMA,KSTART,KPROF,KFLEV,PT,PQ,PRESF,KLTROP)
 !     E.Holm       07-12-14   Alternative humidity tropopause definition
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-
-USE YOMCST    ,ONLY : RD       ,RG       ,RKAPPA
-USE YOMJG    , ONLY : JB_STRUCT ! LJB_SUPSAT
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RD, RG, RKAPPA
+USE YOMJG    , ONLY : JB_STRUCT
 IMPLICIT NONE
 
 

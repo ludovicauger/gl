@@ -10,5 +10,5 @@ CREATE VIEW varbc_allsky_robhdr AS
          satellite_identifier@sat,
          sensor,
   FROM   index, hdr, sat
-  WHERE  codetype = $ssmi AND obstype == 7
+  WHERE  codetype = $ssmi AND obstype == $allsky
 ;

@@ -11,6 +11,7 @@ SUBROUTINE SRTM_SRTM_224GP &
 !     JJMorcrette 030225
 !     JJMorcrette 20071015 3D fields of CO2, CH4, N2O and NO2
 !        D.Salmond  31-Oct-2007 Vector version in the style of RRTM from Meteo France & NEC
+!     PBechtold+NSemane     09-Jul-2012 gravity
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -18,9 +19,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOERAD   , ONLY : NAER
 USE YOESRTAER, ONLY : RSRTAUA, RSRPIZA, RSRASYA
 USE YOMPHY3  , ONLY : RII0
-USE YOMCST   , ONLY : RI0 
+USE YOMCST   , ONLY : RI0, RG 
 
 USE YOMDIM , ONLY : NFLEVG
+USE YOMDYNCORE, ONLY : RPLRG
 
 IMPLICIT NONE
 
@@ -98,7 +100,7 @@ REAL(KIND=JPRB) :: Z_AMN2O                ! Molecular weight of nitrous oxide (g
 REAL(KIND=JPRB) :: Z_AMC11                ! Molecular weight of CFC11 (g/mol) - CFCL3
 REAL(KIND=JPRB) :: Z_AMC12                ! Molecular weight of CFC12 (g/mol) - CF2CL2
 REAL(KIND=JPRB) :: Z_AVGDRO               ! Avogadro's number (molecules/mole)
-REAL(KIND=JPRB) :: Z_GRAVIT               ! Gravitational acceleration (cm/sec2)
+REAL(KIND=JPRB) :: Z_GRAVIT               ! Gravitational acceleration (cm/s**2)
 REAL(KIND=JPRB) :: Z_AMM(KIDIA:KFDIA)
 
 ! Atomic weights for conversion from mass to volume mixing ratios; these
@@ -112,7 +114,6 @@ data Z_AMN2O /  44.013_JPRB    /
 data Z_AMC11 / 137.3686_JPRB   /
 data Z_AMC12 / 120.9140_JPRB   /
 data Z_AVGDRO/ 6.02214E23_JPRB /
-data Z_GRAVIT/ 9.80665E02_JPRB /
 
 REAL(KIND=JPRB) :: ZCLEAR(KIDIA:KFDIA), ZCLOUD(KIDIA:KFDIA), ZEPSEC, ZTOTCC(KIDIA:KFDIA)
 
@@ -128,6 +129,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-- calculate information needed ny the radiative transfer routine 
 
 IF (LHOOK) CALL DR_HOOK('SRTM_SRTM_224GP',0,ZHOOK_HANDLE)
+Z_GRAVIT=(RG/RPLRG)*1.E2_JPRB
 ZEPSEC  = 1.E-06_JPRB
 Z_ONEMINUS=1.0_JPRB -  ZEPSEC
 ZADJI0 = RII0 / RI0

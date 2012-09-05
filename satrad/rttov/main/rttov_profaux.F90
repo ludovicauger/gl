@@ -41,6 +41,7 @@ SUBROUTINE rttov_profaux( &
 !
 ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
 !
+!  1.3       25/10/2011  Security value for B factor of Wyser (2003) (P. Lopez)
 !
 ! Code Description:
 !   Language:           Fortran 90.
@@ -193,6 +194,8 @@ SUBROUTINE rttov_profaux( &
               bwyser = bwyser + (     &
                 & 0.001_JPRB * ((273._JPRB - prof(iprof)%t(lev)) ** 1.5_JPRB) * Log10(prof(iprof)%cloud(6, lay) / 50._JPRB))
             ENDIF
+! Security value for Wyser's B factor (not lower than -6.)
+            bwyser = max(bwyser,-6.0_JPRB)
             aux%fac1_dg(lay, iprof) = 377.4_JPRB + bwyser * (203.3_JPRB + bwyser * (37.91_JPRB + bwyser * 2.3696_JPRB))
             nft = (sqrt(3._JPRB) + 4._JPRB) / (3._JPRB * sqrt(3._JPRB))
             aux%fac2_dg(lay, iprof) = aux%fac1_dg(lay, iprof) / nft

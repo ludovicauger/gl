@@ -7,82 +7,101 @@ module L2BC_DataStructure
   !     
   !     created:     22-Apr-2005, by: J. de Kloe, KNMI
   !
-  !     Modifications
-  !      02-Dec-2005 P. Poli    Added routine Handle_L2BHeaders
-  !      11-Jan-2006 J. de Kloe Added the new DateTime type 
-  !      22-Feb-2006 J. de Kloe Precision r8_ for lat1, lon1, lat2, lon2
-  !      06-Mar-2006 J. de Kloe removed program_abort
-  !      12-May-2006 D. Tan     Null use of ParKind1 module
-  !      27-Jun-2006 D. Tan     More geolocation params in L2B_ObsRangeGateType
-  !      23-Oct-2006 D. Tan     Rename to L2BC_DataStructure
-  !      24-Oct-2006 D. Tan     Working elements transferred to WorkingDataType
-  !      27-Oct-2006 D. Tan     Generalize for L2B/L2C alternatives
-  !      17-Nov-2006 J. de Kloe allow initialisation now without
-  !                             allocation of datasets
-  !      15-Feb-2007 J. de Kloe created Fill_L2B_FH/MPH/SPH as a simplification
-  !                             of Handle_L2BHeaders
-  !      22-Feb-2007 J. de Kloe added routine Empty_L2BC_BinaryDatasets
-  !                             added some AsciiWrite code
-  !      02-Mar-2007 J. de Kloe added some parameters to define Num_DSD
-  !      15-Mar-2007 J. de Kloe removed use of SummaryVars
-  !      15-Mar-2007 J. de Kloe activated AsciiWrite for L2B_PCD
-  !      15-Mar-2007 J. de Kloe some tidying (defined GetStatistics)
-  !      19-Mar-2007 J. de Kloe activated AsciiWrite for L2C datasets
-  !      27-Mar-2007 J. de Kloe change string to use L2C when L2C_flag is used
-  !                             in Fill_L2B_SPH, rename Fill_L2B_SPH to 
-  !                             Fill_L2BC_SPH, Fill_L2B_FH to Fill_L2BC_FH,
-  !                             and Fill_L2B_MPH to Fill_L2BC_MPH
-  !      04-Apr-2007 J. de Kloe adapted to use file_type_L2B_N/file_type_L2C_N
-  !      24-Apr-2007 D. Tan     Remove L2B_PreProcessedAuxMetDataType.
-  !      24-Apr-2007 J. de Kloe phase out the SummaryVars code
-  !      27-Jul-2007 J. de Kloe corrected handling of optional switches
-  !                             in AsciiWrite_L2BC_DataStructure
-  !      30-Jul-2007 J. de Kloe added Init_Headers switch to 
-  !                             subroutine Init_L2BC_DataStructure()
-  !      30-Jul-2007 J. de Kloe renamed Fill_L2BC_MPH to 
-  !                             Fill_Remaining_L2BC_MPH_Items
-  !                             and removed L1B dependancy
-  !      03-Sep-2007 P. Poli    Introduced L2BC_Headers.
-  !                             Modified routines Fill_L2BC_FH, 
-  !                             Fill_Remaining_L2BC_MPH_Items, Fill_L2BC_SPH, 
-  !                             AsciiWrite_L2BC_DataStructure, 
-  !                             Init_L2BC_DataStructure split in two 
-  !                             (Init_L2BC_HDR_DataStructure and 
-  !                             Init_L2BC_BRC_DataStructure), 
-  !                             Delete_L2BC_DataStructure split in two 
-  !                             (Delete_L2BC_HDR_DataStructure and 
-  !                             Delete_L2BC_BRC_DataStructure). 
-  !                             Allocation of FH,MPH,SPH now done in 
-  !                             Init_L2BC_HDR_DataStructure, to ensure 
-  !                             symmetry with Delete_L2BC_HDR_DataStructure. 
-  !                             Added routines Print_L2BC_HDR_DataStructure 
-  !                             and Print_L2BC_BRC_DataStructure 
-  !                             (replacing Print_L2BC_DataStructure). 
-  !                             Split L2BC_DataType in two parts: 
-  !                             L2BC_HDR_DataType and L2BC_BRC_DataType
-  !      10-Oct-2007 J. de Kloe adapted subroutine Fill_L2BC_FH() to use
-  !                             the FH_Default_Fields defined in AuxPar
-  !                             and reorganised the print/AsciiWrite routines.
-  !      18-Oct-2007 J. de Kloe adapted Fill_Remaining_L2BC_MPH_Items to use
-  !                             the MPH_Default_Fields defined in AuxPar
-  !      19-Oct-2007 P. Poli    removed FH,MPH,SPH from L2BC_BRC_DataType
-  !      06-Dec-2007 J. de Kloe changed systemstr/running_at parameters
-  !                             to reflect allowed values, see SPR 28
-  !      06-Dec-2007 J. de Kloe changed Fill_Remaining_L2BC_MPH_Items
-  !                             to allow also filling of sensing_start/stop
-  !                             and to allow filling MPH.Proc_Center with
-  !                             the JobOrder.Processing_Station field
-  !      16-Jan-2008 J. de Kloe phase out integer kind i_ 
-  !      17-Jan-2008 J. de Kloe removed a last few 64bit incompatibilities
-  !      29-May-2008 J. de Kloe adapted GetStatisticsL2BMieDS to fill the 
-  !                             field Num_Mie_Prof_Warm_Pulses
-  !      30-May-2008 J. de Kloe adapted GetStatisticsL2BRayleighDS to fill the 
-  !                             field Num_Rayleigh_Prof_Warm_Pulses
-  !      02-Jun-2008 J. de Kloe added a forgotten initialisation
-  !      01-Oct-2008 J. de Kloe make a string truncation explicit to prevent
-  !                             a warning from the gfortran compiler
-  !      08-Jan-2010 J. de Kloe clean-up obsolete code
-  !      25-Jun-2010 J. de Kloe clean-up unused variables
+  ! Modifications
+  !  02-Dec-2005 P. Poli    Added routine Handle_L2BHeaders
+  !  11-Jan-2006 J. de Kloe Added the new DateTime type 
+  !  22-Feb-2006 J. de Kloe Precision r8_ for lat1, lon1, lat2, lon2
+  !  06-Mar-2006 J. de Kloe removed program_abort
+  !  12-May-2006 D. Tan     Null use of ParKind1 module
+  !  27-Jun-2006 D. Tan     More geolocation params in L2B_ObsRangeGateType
+  !  23-Oct-2006 D. Tan     Rename to L2BC_DataStructure
+  !  24-Oct-2006 D. Tan     Working elements transferred to WorkingDataType
+  !  27-Oct-2006 D. Tan     Generalize for L2B/L2C alternatives
+  !  17-Nov-2006 J. de Kloe allow initialisation now without
+  !                         allocation of datasets
+  !  15-Feb-2007 J. de Kloe created Fill_L2B_FH/MPH/SPH as a simplification
+  !                         of Handle_L2BHeaders
+  !  22-Feb-2007 J. de Kloe added routine Empty_L2BC_BinaryDatasets
+  !                         added some AsciiWrite code
+  !  02-Mar-2007 J. de Kloe added some parameters to define Num_DSD
+  !  15-Mar-2007 J. de Kloe removed use of SummaryVars
+  !  15-Mar-2007 J. de Kloe activated AsciiWrite for L2B_PCD
+  !  15-Mar-2007 J. de Kloe some tidying (defined GetStatistics)
+  !  19-Mar-2007 J. de Kloe activated AsciiWrite for L2C datasets
+  !  27-Mar-2007 J. de Kloe change string to use L2C when L2C_flag is used
+  !                         in Fill_L2B_SPH, rename Fill_L2B_SPH to 
+  !                         Fill_L2BC_SPH, Fill_L2B_FH to Fill_L2BC_FH,
+  !                         and Fill_L2B_MPH to Fill_L2BC_MPH
+  !  04-Apr-2007 J. de Kloe adapted to use file_type_L2B_N/file_type_L2C_N
+  !  24-Apr-2007 D. Tan     Remove L2B_PreProcessedAuxMetDataType.
+  !  24-Apr-2007 J. de Kloe phase out the SummaryVars code
+  !  27-Jul-2007 J. de Kloe corrected handling of optional switches
+  !                         in AsciiWrite_L2BC_DataStructure
+  !  30-Jul-2007 J. de Kloe added Init_Headers switch to 
+  !                         subroutine Init_L2BC_DataStructure()
+  !  30-Jul-2007 J. de Kloe renamed Fill_L2BC_MPH to 
+  !                         Fill_Remaining_L2BC_MPH_Items
+  !                         and removed L1B dependancy
+  !  03-Sep-2007 P. Poli    Introduced L2BC_Headers.
+  !                         Modified routines Fill_L2BC_FH, 
+  !                         Fill_Remaining_L2BC_MPH_Items, Fill_L2BC_SPH, 
+  !                         AsciiWrite_L2BC_DataStructure, 
+  !                         Init_L2BC_DataStructure split in two 
+  !                         (Init_L2BC_HDR_DataStructure and 
+  !                         Init_L2BC_BRC_DataStructure), 
+  !                         Delete_L2BC_DataStructure split in two 
+  !                         (Delete_L2BC_HDR_DataStructure and 
+  !                         Delete_L2BC_BRC_DataStructure). 
+  !                         Allocation of FH,MPH,SPH now done in 
+  !                         Init_L2BC_HDR_DataStructure, to ensure 
+  !                         symmetry with Delete_L2BC_HDR_DataStructure. 
+  !                         Added routines Print_L2BC_HDR_DataStructure 
+  !                         and Print_L2BC_BRC_DataStructure 
+  !                         (replacing Print_L2BC_DataStructure). 
+  !                         Split L2BC_DataType in two parts: 
+  !                         L2BC_HDR_DataType and L2BC_BRC_DataType
+  !  10-Oct-2007 J. de Kloe adapted subroutine Fill_L2BC_FH() to use
+  !                         the FH_Default_Fields defined in AuxPar
+  !                         and reorganised the print/AsciiWrite routines.
+  !  18-Oct-2007 J. de Kloe adapted Fill_Remaining_L2BC_MPH_Items to use
+  !                         the MPH_Default_Fields defined in AuxPar
+  !  19-Oct-2007 P. Poli    removed FH,MPH,SPH from L2BC_BRC_DataType
+  !  06-Dec-2007 J. de Kloe changed systemstr/running_at parameters
+  !                         to reflect allowed values, see SPR 28
+  !  06-Dec-2007 J. de Kloe changed Fill_Remaining_L2BC_MPH_Items
+  !                         to allow also filling of sensing_start/stop
+  !                         and to allow filling MPH.Proc_Center with
+  !                         the JobOrder.Processing_Station field
+  !  16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !  17-Jan-2008 J. de Kloe removed a last few 64bit incompatibilities
+  !  29-May-2008 J. de Kloe adapted GetStatisticsL2BMieDS to fill the 
+  !                         field Num_Mie_Prof_Warm_Pulses
+  !  30-May-2008 J. de Kloe adapted GetStatisticsL2BRayleighDS to fill the 
+  !                         field Num_Rayleigh_Prof_Warm_Pulses
+  !  02-Jun-2008 J. de Kloe added a forgotten initialisation
+  !  01-Oct-2008 J. de Kloe make a string truncation explicit to prevent
+  !                         a warning from the gfortran compiler
+  !  08-Jan-2010 J. de Kloe clean-up obsolete code
+  !  25-Jun-2010 J. de Kloe clean-up unused variables
+  !  06-Apr-2011 J. de Kloe several clean-ups
+  !  12-Apr-2011 J. de Kloe adapt to changed interface of Fill_FH_Items
+  !  27-May-2011 J. de Kloe remove unused N_Meas fields from L2C datasets
+  !  01-Sep-2011 J. de Kloe adapted to interface changes
+  !  13-Sep-2011 J. de Kloe adapted to interface changes
+  !  21-Sep-2011 J. de Kloe phase out the last few warmup related fields
+  !                         and rework M_Meas/N_meas handling
+  !  23-Nov-2011 J. de Kloe adapt to changed PCD definition
+  !  03-Feb-2012 J. de Kloe small bugfix to let it compile again
+  !  15-Feb-2012 J. de Kloe completely restructured
+  !  28-Feb-2012 J. de Kloe added profile plotting routines
+  !  29-Feb-2012 J. de Kloe make hlos print routine more rebust
+  !  01-Mar-2012 J. de Kloe make compatible to 8-byte default integers
+  !  15-Mar-2012 J. de Kloe split Fill_L2BC_SPH in Fill_L2B_SPH and Fill_L2C_SPH
+  !  22-Mar-2012 J. de Kloe remove some obsolete code
+  !                         and fix a small memory leak
+  !  18-Apr-2012 J. de Kloe redefine SPH handling
+  !  19-Apr-2012 J. de Kloe add handling of Obs_Type_undefined
+  !  10-May-2012 J. de Kloe adapt L2C datasets to CM
   !
   !  #]
   !  #[ modules used
@@ -90,7 +109,10 @@ module L2BC_DataStructure
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE FixedHeader, only: FH_type, Init_FH, Print_FH, Fill_FH_items, &
                          file_type_L2B_N, file_type_L2C_N, AsciiWrite_FH, &
-                         maxlen_file_type, &
+                         maxlen_file_type, maxlen_system, maxlen_creator, &
+                         maxlen_creator_version, maxlen_notes, &
+                         maxlen_file_version, &
+                         maxlen_file_class, maxlen_file_description, &
                          systemstr_ECMWF_IFS,      systemstr_ESRIN_REPR, &
                          systemstr_LOCAL_MET_INST, systemstr_ACMF
   USE MainProductHeader, only: MPH_type, Fill_MPH_items, AsciiWrite_MPH, &
@@ -98,58 +120,77 @@ module L2BC_DataStructure
                                maxlen_Product, maxlen_Proc_Stage, &
                                maxlen_Proc_Center, maxlen_Software_Ver
   USE L2BC_DS_Settings, only: set_L2BC_string
-  USE L2BC_SPH, only: L2BC_SPH_type, Init_L2BC_SPH, Fill_L2BC_SPH_items, &
+  USE L2BC_SPH, only: L2BC_SPH_type, Init_L2BC_SPH, &
+                      Fill_L2B_SPH_items, Fill_L2C_SPH_items, &
                       Delete_L2BC_SPH, AsciiWrite_L2BC_SPH, &
                       Num_DSD_L2B, Num_DSD_L2C, Num_DS_L2B, Num_DS_L2C, &
                       Print_L2BC_SPH
+  USE L2B_Meas_Map_ADS, only: L2B_Meas_Map_ADS_type, Init_L2B_Meas_Map_ADS, &
+       AsciiWrite_L2B_Meas_Map_ADS
+  USE L2B_Grouping_ADS, only: L2B_Grouping_ADS_type, Init_L2B_Grouping_ADS, &
+                              AsciiWrite_L2B_Grouping_ADS
   USE L2B_Geoloc_ADS, only: L2B_Geoloc_ADS_type, Init_L2B_Geoloc_ADS, &
-                         Delete_L2B_Geoloc_ADS, &
-                         AsciiWrite_L2B_Geoloc_ADS
-  USE L2B_PCD_ADS, only: L2B_PCD_ADS_type, Init_L2B_PCD_ADS, &
-                         Delete_L2B_PCD_ADS, Print_L2B_PCD_ADS, &
-                         AsciiWrite_L2B_PCD_ADS, &
-                         L1B_Mie_Meas_Screening_Type,  L1B_Rayl_Meas_Screening_Type,  &
-                         L1B_Mie_Bin_Contains_Surface, L1B_Rayl_Bin_Contains_Surface, &
-                         L1B_Mie_Contains_Surface_DEM, L1B_Rayl_Contains_Surface_DEM, &
-                         L1B_Mie_Bin_Below_Surface,    L1B_Rayl_Bin_Below_Surface,    &
-                         L1B_Mie_Below_Surface_DEM,    L1B_Rayl_Below_Surface_DEM,    &
-                         SetFlags_Obs_Mie_Bin_QC,      SetFlags_Obs_Rayleigh_Bin_QC,  &
-                         GetFlag_Obs_Mie_Bin_QC,       GetFlag_Obs_Rayleigh_Bin_QC
+                            AsciiWrite_L2B_Geoloc_ADS
+
+  USE L2B_AMD_PCD_ADS, only: L2B_AMD_PCD_ADS_type, &
+       L2B_AMD_PCD_ADS_type, Init_L2B_AMD_PCD_ADS, AsciiWrite_L2B_AMD_PCD_ADS
+
+  USE L2B_Meas_PCD_ADS, only: L2B_Meas_PCD_ADS_type, &
+       L1B_Mie_Bin_Below_Surface,    L1B_Rayl_Bin_Below_Surface,    &
+       L1B_Mie_Below_Surface_DEM,    L1B_Rayl_Below_Surface_DEM,    &
+       L1B_Mie_Meas_Screening_Type,  L1B_Rayl_Meas_Screening_Type,  &
+       L1B_Mie_Bin_Contains_Surface, L1B_Rayl_Bin_Contains_Surface, &
+       L1B_Mie_Contains_Surface_DEM, L1B_Rayl_Contains_Surface_DEM, &
+       L2B_Meas_PCD_ADS_type, Init_L2B_Meas_PCD_ADS, &
+       AsciiWrite_L2B_Meas_PCD_ADS
+
+  USE L2B_Mie_Wind_PCD_ADS, only: L2B_Mie_Wind_PCD_ADS_type, &
+!       SetFlags_Obs_Mie_Bin_QC,      SetFlags_Obs_Rayleigh_Bin_QC,  &
+!       GetFlag_Obs_Mie_Bin_QC,       GetFlag_Obs_Rayleigh_Bin_QC,   &
+       Init_L2B_Mie_Wind_PCD_ADS, &
+       AsciiWrite_L2B_Mie_Wind_PCD_ADS
+
+  USE L2B_Rayleigh_Wind_PCD_ADS, only: L2B_Rayleigh_Wind_PCD_ADS_type, &
+!       SetFlags_Obs_Mie_Bin_QC,      SetFlags_Obs_Rayleigh_Bin_QC,  &
+!       GetFlag_Obs_Mie_Bin_QC,       GetFlag_Obs_Rayleigh_Bin_QC,   &
+       Init_L2B_Rayleigh_Wind_PCD_ADS, &
+       AsciiWrite_L2B_RaylWind_PCD_ADS
 
   USE L2B_Mie_MDS, only: L2B_Mie_MDS_type, Init_L2B_Mie_MDS, &
-                         Delete_L2B_Mie_MDS, Print_L2B_Mie_MDS, &
-                         AsciiWrite_L2B_Mie_hlos_profile, &
-                         AsciiWrite_L2B_Mie_MDS, Mie_Profile_type
+                         Print_L2B_Mie_MDS, &
+                         !AsciiWrite_L2B_Mie_hlos_profile, &
+                         AsciiWrite_L2B_Mie_MDS
   USE L2B_Rayleigh_MDS, only: L2B_Rayleigh_MDS_type, Init_L2B_Rayleigh_MDS, &
-                         Delete_L2B_Rayleigh_MDS, Print_L2B_Rayleigh_MDS,&
-                         AsciiWrite_L2B_Rayl_hlos_prof, &
-                         AsciiWrite_L2B_Rayleigh_MDS, Rayleigh_Profile_type
+                         Print_L2B_Rayleigh_MDS,&
+                         !AsciiWrite_L2B_Rayl_hlos_prof, &
+                         AsciiWrite_L2B_Rayleigh_MDS
+  USE L2B_Wind_Profiles_MDS, only: L2B_Wind_Profile_MDS_type, &
+       Init_L2B_Wind_Profile_MDS, AsciiWrite_L2B_Wind_Profile_MDS
 
   ! to be moved into the Rayleigh_MDS and Mie_MDS
   USE L2B_parameters, only: not_yet_classified, Obs_Type_undefined, &
                             Obs_Type_cloudy_returns, Obs_Type_clear_returns
 
   ! L2C-related modules
-  USE L2C_AssimPCD_ADS, only: L2C_AssimPCD_ADS_type, Init_L2C_AssimPCD_ADS, &
-                              Delete_L2C_AssimPCD_ADS, Print_L2C_AssimPCD_ADS,&
-                              AsciiWrite_L2C_AssimPCD_ADS
+  USE L2C_Mie_AssimPCD_ADS, only: &
+       L2C_Mie_AssimPCD_ADS_type, Init_L2C_Mie_AssimPCD_ADS, &
+       AsciiWrite_L2C_Mie_AssimPCD_ADS!, Print_L2C_Mie_AssimPCD_ADS
+  USE L2C_Rayleigh_AssimPCD_ADS, only: &
+       L2C_Rayleigh_AssimPCD_ADS_type, Init_L2C_Rayleigh_AssimPCD_ADS, &
+       AsciiWrite_L2C_RaylAssimPCD_ADS!, Print_L2C_Rayleigh_AssimPCD_ADS
   USE L2C_MieVec_MDS, only:   L2C_MieVec_MDS_type, Init_L2C_MieVec_MDS, &
-                              Delete_L2C_MieVec_MDS, Print_L2C_MieVec_MDS, &
+                              Print_L2C_MieVec_MDS, &
                               AsciiWrite_L2C_MieVec_MDS
   USE L2C_RayleighVec_MDS, only: L2C_RayleighVec_MDS_type,   &
                                  Init_L2C_RayleighVec_MDS,   &
-                                 Delete_L2C_RayleighVec_MDS, &
                                  Print_L2C_RayleighVec_MDS,  &
                                  AsciiWrite_L2C_RaylVec_MDS
-  USE Meas_Map, only: Meas_Map_Type
-  USE L2B_AuxPar_DataStructure, only: FH_Default_Fields_Type, &
-                                      MPH_Default_Fields_Type
-  USE L2B_Proc_Settings, only: L2BP_Settings_type
 
   ! support modules
   USE EE_CFI_Datatypes, only: DateTimeType,& 
                               InitDateTime, SetDateTime, PrintDateTime, &
-                              IntAuc, IntAs, IntAd, IntAl, IntAus
+                              IntAuc, IntAs, IntAd, IntAl, IntAus, IntAul, &
+                              maxlen_IntAs, SetIntAs_or_missing
   USE numerics, only: r8_, missing_indicator_real
   USE ErrorHandler, only: no_error, error_programming, error_allocate, &
                           error_reading_file
@@ -174,28 +215,58 @@ module L2BC_DataStructure
   END TYPE L2BC_HDR_DataType
      !  #]
 
+! todo: rename to L2BC_DBL_DataType
   TYPE L2BC_BRC_DataType
      !  #[
-
-     ! this defines the nr of measurements in the current BRC
-     ! TODO: phase out this element
-     integer :: nr_of_measurements
      !
-     ! this defines all observations in the current BRC
-     ! TODO: phase out this element
-     integer :: nr_of_observations
+     ! NOTE: because we now have different number of dataset records for the
+     ! different dataset types, we no longer can use an array of L2BC_BRC
+     ! structures with size NumBRCs. In stead we have to use a single 
+     ! L2BC_BRC structure with inside it arrays of variable length for
+     ! each dataset.
+     ! (this also allows to merge the L2BC_HDR_DataType and
+     !  L2BC_BRC_DataType again, if time permits)
      !
-     ! the 4 attached L2B-datasets
-     TYPE(L2B_Geoloc_ADS_type),   pointer :: Geoloc_ADS
-     TYPE(L2B_PCD_ADS_type),      pointer :: PCD_ADS
-     TYPE(L2B_Mie_MDS_type),      pointer :: Mie_MDS
-     TYPE(L2B_Rayleigh_MDS_type), pointer :: Rayleigh_MDS
+     ! the 11 attached L2B-datasets
+! TODO: add 2 new datasets to store the grouping results:
+!       Mie_Grouping, Rayleigh_Grouping (using the same structure)
+! POSSIBLE TODO: modify Meas_Map_ADS dataset
+!       to report on a flat list of measurements (i.e. remove the BRC
+!       granularity).
      !
-     ! the 5 external L2B-references are stored as DSDs only
+     TYPE(L2B_Meas_Map_ADS_type), & ! array length: NumMeasurements
+          dimension(:), pointer :: Meas_Map_ADS
+     TYPE(L2B_Grouping_ADS_type), & ! array length: NumMieGroups
+          dimension(:), pointer :: Mie_Grouping_ADS
+     TYPE(L2B_Grouping_ADS_type), & ! array length: NumRayleighGroups
+          dimension(:), pointer :: Rayleigh_Grouping_ADS
+     TYPE(L2B_Geoloc_ADS_type), & ! array length: NumMieWindResults
+          dimension(:), pointer :: Mie_Geoloc_ADS
+     TYPE(L2B_Geoloc_ADS_type), & ! array length: NumRayleighWindResults
+          dimension(:), pointer :: Rayleigh_Geoloc_ADS
+     TYPE(L2B_AMD_PCD_ADS_type), & ! array length: NumAMDprofiles
+          dimension(:), pointer :: AMD_PCD_ADS
+     TYPE(L2B_Meas_PCD_ADS_type), & ! array length: NumMeasurements
+          dimension(:), pointer :: Meas_PCD_ADS
+     TYPE(L2B_Mie_Wind_PCD_ADS_type), & ! array length: NumMieWindResults
+          dimension(:), pointer :: Mie_Wind_PCD_ADS
+     TYPE(L2B_Rayleigh_Wind_PCD_ADS_type), & ! arr.len.: NumRayleighWindResults
+          dimension(:), pointer :: Rayleigh_Wind_PCD_ADS
+     TYPE(L2B_Mie_MDS_type), & ! array length: NumMieWindResults
+          dimension(:), pointer :: Mie_Wind_MDS
+     TYPE(L2B_Rayleigh_MDS_type), & ! array length: NumRayleighWindResults
+          dimension(:), pointer :: Rayleigh_Wind_MDS 
+     TYPE(L2B_Wind_Profile_MDS_type), & ! array length: NumMieWindProfiles
+          dimension(:), pointer :: Mie_Wind_Profile_MDS 
+     TYPE(L2B_Wind_Profile_MDS_type), & ! array length: NumRayleighWindProfiles
+          dimension(:), pointer :: Rayleigh_Wind_Profile_MDS 
+     
+     ! the 6 external L2B-references are stored as DSDs only
      !TYPE(L1B_type),              pointer :: Aeolus_Level_1B_Product
      !TYPE(L2B_Met_MDS_type),      pointer :: Aux_Met_Product
-     !TYPE(L2B_RBC_ADS_type),      pointer :: Aeolus_RBC_Product
+     !TYPE(L2B_RBC_ADS_type),      pointer :: Aux_RBC_Product
      !TYPE(L2B_CLM_ADS_type),      pointer :: Aux_CLM_Product
+     !TYPE(L2B_CAL_ADS_type),      pointer :: Aux_CAL_Product
      !TYPE(L2B_Param_ADS_type),    pointer :: Level_2B_Proc_Params
      !
      ! DataSets only present for L2C
@@ -204,10 +275,15 @@ module L2BC_DataStructure
      !TYPE(L2B_type),              pointer :: Aeolus_Level_2B_Product
      !TYPE(L2C_Param_ADS_type),    pointer :: Level_2C_Proc_Params
      !
-     ! the 3 attached L2C-datasets
-     TYPE(L2C_AssimPCD_ADS_type),    pointer :: Assim_PCD_ADS
-     TYPE(L2C_MieVec_MDS_type),      pointer :: Mie_VecWind_MDS
-     TYPE(L2C_RayleighVec_MDS_type), pointer :: Rayleigh_VecWind_MDS
+     ! the 4 attached L2C-datasets
+     TYPE(L2C_Mie_AssimPCD_ADS_type), & ! array length: NumMieWindResults
+          dimension(:), pointer :: Mie_Assim_PCD_ADS
+     TYPE(L2C_Rayleigh_AssimPCD_ADS_type), & ! arr.len.: NumRayleighWindResults
+          dimension(:), pointer :: Rayleigh_Assim_PCD_ADS
+     TYPE(L2C_MieVec_MDS_type), & ! array length: NumMieWindResults
+          dimension(:), pointer :: Mie_VecWind_MDS
+     TYPE(L2C_RayleighVec_MDS_type), & ! array length: NumRayleighWindResults
+          dimension(:), pointer :: Rayleigh_VecWind_MDS
 
   END TYPE L2BC_BRC_DataType
      !  #]
@@ -219,7 +295,7 @@ module L2BC_DataStructure
 contains
   !---------------------------------------------
   subroutine Init_L2BC_HDR_DataStructure(L2BC_Headers, error_flag)
-    !  #[
+    !  #[ allocate and init the header sturctures
     TYPE(L2BC_HDR_DataType),  intent(out) :: L2BC_Headers      ! output
     integer,                  intent(out) :: error_flag        ! output
 
@@ -235,7 +311,8 @@ contains
     nullify(L2BC_Headers%FH)
     allocate(L2BC_Headers%FH ,STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
-       print *,"Allocation failure in subroutine Init_L2BC_HDR_DataStructure"
+       call logmsg(log_error,"Allocation failure in "//&
+            "subroutine Init_L2BC_HDR_DataStructure")
        error_flag = error_allocate
        return
     END IF
@@ -245,7 +322,8 @@ contains
     nullify(L2BC_Headers%MPH)
     allocate(L2BC_Headers%MPH,STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
-       print *,"Allocation failure in subroutine Init_L2BC_HDR_DataStructure"
+       call logmsg(log_error,"Allocation failure in "//&
+            "subroutine Init_L2BC_HDR_DataStructure")
        error_flag = error_allocate
        return
     END IF
@@ -255,7 +333,8 @@ contains
     nullify(L2BC_Headers%SPH)
     allocate(L2BC_Headers%SPH,STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
-       print *,"Allocation failure in subroutine Init_L2BC_HDR_DataStructure"
+       call logmsg(log_error,"Allocation failure in "//&
+            "subroutine Init_L2BC_HDR_DataStructure")
        error_flag = error_allocate
        return
     END IF
@@ -263,143 +342,6 @@ contains
     IF (error_flag .ne. no_error) return
 
   end subroutine Init_L2BC_HDR_DataStructure
-    !  #]
-  !---------------------------------------------
-  subroutine Init_L2BC_BRC_DataStructure(L2BC, N_Meas0, &
-              N_Obs_Mie0, N_Obs_Rayleigh0, N_Range_Gates0, &
-              error_flag, L2C_flag)
-    !  #[
-    TYPE(L2BC_BRC_DataType), intent(out) :: L2BC            ! output
-    integer,         intent(in)  :: N_Meas0         ! input
-    integer(IntAuc), intent(in)  :: N_Obs_Mie0      ! input
-    integer(IntAuc), intent(in)  :: N_Obs_Rayleigh0 ! input
-    integer,         intent(in)  :: N_Range_Gates0  ! input
-    integer,         intent(out) :: error_flag      ! output
-    logical,optional,intent(in)  :: L2C_flag        ! optional input
-
-    ! local variable
-    integer :: AllocStatus, N_Obs0
-    logical :: L2C_flag_local
-
-    ! USAGE of this init subroutine:
-    ! The main L2B_processor calls this init routine twice!
-    ! 1) At the first call it nullifies all pointers. This is needed
-    !    even if a BRC is not processed, because otherwise the deallocate
-    !    subroutine will give a segmentation fault and the program will crash
-    !    In this call N_Meas0, N_Obs_Mie0, N_Obs_Rayleigh0, N_Range_Gates0
-    !    should all be set to zero.
-    ! 2) In L2BP_primary the dimensioning of all substructures is done
-    !    by a second call to this init routine. Now N_Meas0, N_Obs_Mie0, 
-    !    N_Obs_Rayleigh0, N_Range_Gates0 should all have proper values.
-
-    ! interpret optional arugment(s)
-    L2C_flag_local=.false.
-    IF (present(L2C_flag)) L2C_flag_local=L2C_flag
-
-    ! init
-    error_flag = no_error
-
-    N_Obs0 = N_Obs_Mie0 + N_Obs_Rayleigh0
-
-    ! just copy this to the saved variable
-    L2BC%nr_of_measurements = N_Meas0
-
-    ! just copy this to the saved variable
-    L2BC%nr_of_observations =  N_Obs0
-
-    ! init the module datastructure
-
-    ! the 4 attached datasets
-    NullifyDataSets: IF ( (N_Meas0         .eq. 0) .and. &
-                          (N_Obs_Mie0      .eq. 0) .and. &
-                          (N_Obs_Rayleigh0 .eq. 0) .and. &
-                          (N_Range_Gates0  .eq. 0) ) THEN
-       nullify(L2BC%Geoloc_ADS)
-       nullify(L2BC%PCD_ADS)
-       nullify(L2BC%Mie_MDS)
-       nullify(L2BC%Rayleigh_MDS)
-       nullify(L2BC%Assim_PCD_ADS)
-       nullify(L2BC%Mie_VecWind_MDS)
-       nullify(L2BC%Rayleigh_VecWind_MDS)
-    ELSE
-       ! allocation of these datasets will be moved into the readl2bcdata.F90
-       ! module, but for portability, allow the old method as well
-       ! (i.e. giving values for N_Meas, N_Obs_Mie0, etc. )
-
-       ! Poli: moved all the initialization steps in this procedure
-       allocate(L2BC%Rayleigh_MDS,&
-                L2BC%Mie_MDS, &
-                L2BC%PCD_ADS, &
-                L2BC%Geoloc_ADS, &
-                stat=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine "//&
-               "Init_L2BC_DataStructure for L2B-datasets"
-          error_flag = error_allocate
-          return
-       ENDIF
-
-       call Init_L2B_Rayleigh_MDS(L2BC%Rayleigh_MDS, &
-            int(N_Meas0,IntAs), int(N_Obs_Rayleigh0,IntAs), &
-            int(N_Range_Gates0,IntAs), error_flag)
-       IF (error_flag .ne. no_error) return
-
-       call Init_L2B_Mie_MDS(L2BC%Mie_MDS, &
-            int(N_Meas0,IntAs), int(N_Obs_Mie0,IntAs), &
-            int(N_Range_Gates0,IntAs), error_flag)
-       IF (error_flag .ne. no_error) return
-       
-       call Init_L2B_PCD_ADS(L2BC%PCD_ADS, &
-            int(N_Meas0,IntAs), &
-            int(N_Obs_Mie0,IntAs), &
-            int(N_Obs_Rayleigh0,IntAs), &
-            int(N_Range_Gates0,IntAs), error_flag)
-       IF (error_flag .ne. no_error) return
-       
-       call Init_L2B_Geoloc_ADS(L2BC%Geoloc_ADS, &
-            int(N_Obs_Mie0,IntAs), &
-            int(N_Obs_Rayleigh0,IntAs), &
-            int(N_Range_Gates0,IntAs), error_flag)
-       IF (error_flag .ne. no_error) return
-       
-       L2C_Case: IF (L2C_flag_local) THEN
-          ! print *,'DT-Debug: initializing L2C-related datasets'
-
-          allocate(L2BC%Assim_PCD_ADS,       &
-               L2BC%Mie_VecWind_MDS,     &
-               L2BC%Rayleigh_VecWind_MDS,&
-               stat=AllocStatus)
-          IF (AllocStatus .ne. 0) THEN
-             print *,"Allocation failure in subroutine Init_L2BC_DataStructure"//&
-                  " for L2C-datasets"
-             error_flag = error_allocate
-             return
-          ENDIF
-
-          call Init_L2C_AssimPCD_ADS(L2BC%Assim_PCD_ADS, &
-               int(N_Meas0,IntAs), &
-               int(N_Obs_Mie0,IntAs), &
-               int(N_Obs_Rayleigh0,IntAs), &
-               int(N_Range_Gates0,IntAs), error_flag)
-          IF (error_flag .ne. no_error) return
-          
-          call Init_L2C_MieVec_MDS(L2BC%Mie_VecWind_MDS, &
-               int(N_Meas0,IntAs), int(N_Obs_Mie0,IntAs), &
-               int(N_Range_Gates0,IntAs), error_flag)
-          IF (error_flag .ne. no_error) return
-          
-          call Init_L2C_RayleighVec_MDS(L2BC%Rayleigh_VecWind_MDS, &
-               int(N_Meas0,IntAs), int(N_Obs_Rayleigh0,IntAs), &
-               int(N_Range_Gates0,IntAs), error_flag)
-          IF (error_flag .ne. no_error) return
-       ELSE
-          nullify(L2BC%Assim_PCD_ADS)
-          nullify(L2BC%Mie_VecWind_MDS)
-          nullify(L2BC%Rayleigh_VecWind_MDS)
-       END IF L2C_Case ! L2C_flag_local
-    END IF NullifyDataSets
-
-  end subroutine Init_L2BC_BRC_DataStructure
     !  #]
   subroutine Delete_L2BC_HDR_DataStructure(L2BC_Headers)
     !  #[
@@ -421,109 +363,6 @@ contains
 
   end subroutine Delete_L2BC_HDR_DataStructure
     !  #]
-  subroutine Delete_L2BC_BRC_DataStructure(L2BC, L2C_flag)
-    !  #[
-
-    TYPE(L2BC_BRC_DataType), intent(inout) :: L2BC ! input/output
-    ! (contents will be deallocated after this routine)
-
-    ! this flag is not really necessary, and could be removed. JK
-    logical,     optional, intent(in)  :: L2C_flag
-
-    ! local variables
-    logical :: L2C_flag_local
-
-    ! interpret optional arugment(s)
-    L2C_flag_local=.false.
-    IF (present(L2C_flag)) L2C_flag_local=L2C_flag
-
-    ! clean up the L2B-related datasets
-    IF (associated(L2BC%Geoloc_ADS)) &
-         call Delete_L2B_Geoloc_ADS(L2BC%Geoloc_ADS)
-    IF (associated(L2BC%PCD_ADS)) &
-         call Delete_L2B_PCD_ADS(L2BC%PCD_ADS)
-    IF (associated(L2BC%Mie_MDS)) &
-         call Delete_L2B_Mie_MDS(L2BC%Mie_MDS)
-    IF (associated(L2BC%Rayleigh_MDS)) &
-         call Delete_L2B_Rayleigh_MDS(L2BC%Rayleigh_MDS)
-
-    IF (associated(L2BC%Geoloc_ADS))   deallocate(L2BC%Geoloc_ADS)
-    IF (associated(L2BC%PCD_ADS))      deallocate(L2BC%PCD_ADS)
-    IF (associated(L2BC%Mie_MDS))      deallocate(L2BC%Mie_MDS)
-    IF (associated(L2BC%Rayleigh_MDS)) deallocate(L2BC%Rayleigh_MDS)
-
-    ! Potential extra test
-    ! associated_L2C_dataset=associated(L2BC%Assim_PCD_ADS).or.&
-    !                        associated(L2BC%Mie_VecWind_ADS).or.&
-    !                        associated(L2BC%Rayleigh_VecWind_ADS)
-    !
-    ! IF ( (.not.L2C_flag_local) .and.  associated_L2C_dataset) THEN
-    !      print *,"Error: L2C-datasets should not exist for"//&
-    !              " L2B-datastructure in subroutine Delete_L2BC_DataStructure"
-    !      error_flag = error_programming
-    !      return
-    ! ENDIF
-
-    ! clean up the L2C-related datasets
-    IF (L2C_flag_local) THEN
-       ! print *,'DT-Debug: deleting L2C-related datasets'
-
-       IF (associated(L2BC%Assim_PCD_ADS)) &
-            call Delete_L2C_AssimPCD_ADS(L2BC%Assim_PCD_ADS)
-       IF (associated(L2BC%Mie_VecWind_MDS)) &
-            call Delete_L2C_MieVec_MDS(L2BC%Mie_VecWind_MDS)
-       IF (associated(L2BC%Rayleigh_VecWind_MDS)) &
-            call Delete_L2C_RayleighVec_MDS(L2BC%Rayleigh_VecWind_MDS)
-
-       IF (associated(L2BC%Assim_PCD_ADS)) &
-           deallocate(L2BC%Assim_PCD_ADS)
-       IF (associated(L2BC%Mie_VecWind_MDS)) &
-           deallocate(L2BC%Mie_VecWind_MDS)
-       IF (associated(L2BC%Rayleigh_VecWind_MDS)) &
-           deallocate(L2BC%Rayleigh_VecWind_MDS)
-    END IF ! L2C_flag_local
-
-  end subroutine Delete_L2BC_BRC_DataStructure
-
-    !  #]
-  subroutine Empty_L2BC_BinaryDatasets(L2BC)
-    !  #[
-    TYPE(L2BC_BRC_DataType), intent(inout) :: L2BC ! input/output
-    ! (contents will be deallocated after this routine)
-
-    ! do not clean up the header datastructures
-
-    ! clean up the L2B-related datasets
-    IF (associated(L2BC%Geoloc_ADS)) &
-         call Delete_L2B_Geoloc_ADS(L2BC%Geoloc_ADS)
-    IF (associated(L2BC%PCD_ADS)) &
-         call Delete_L2B_PCD_ADS(L2BC%PCD_ADS)
-    IF (associated(L2BC%Mie_MDS)) &
-         call Delete_L2B_Mie_MDS(L2BC%Mie_MDS)
-    IF (associated(L2BC%Rayleigh_MDS)) &
-         call Delete_L2B_Rayleigh_MDS(L2BC%Rayleigh_MDS)
-
-    IF (associated(L2BC%Geoloc_ADS))   deallocate(L2BC%Geoloc_ADS)
-    IF (associated(L2BC%PCD_ADS))      deallocate(L2BC%PCD_ADS)
-    IF (associated(L2BC%Mie_MDS))      deallocate(L2BC%Mie_MDS)
-    IF (associated(L2BC%Rayleigh_MDS)) deallocate(L2BC%Rayleigh_MDS)
-
-    IF (associated(L2BC%Assim_PCD_ADS)) &
-         call Delete_L2C_AssimPCD_ADS(L2BC%Assim_PCD_ADS)
-    IF (associated(L2BC%Mie_VecWind_MDS)) &
-         call Delete_L2C_MieVec_MDS(L2BC%Mie_VecWind_MDS)
-    IF (associated(L2BC%Rayleigh_VecWind_MDS)) &
-         call Delete_L2C_RayleighVec_MDS(L2BC%Rayleigh_VecWind_MDS)
-    
-    IF (associated(L2BC%Assim_PCD_ADS)) &
-         deallocate(L2BC%Assim_PCD_ADS)
-    IF (associated(L2BC%Mie_VecWind_MDS)) &
-         deallocate(L2BC%Mie_VecWind_MDS)
-    IF (associated(L2BC%Rayleigh_VecWind_MDS)) &
-         deallocate(L2BC%Rayleigh_VecWind_MDS)
-
-  end subroutine Empty_L2BC_BinaryDatasets
-    !  #]
   subroutine Print_L2BC_HDR_DataStructure(L2BC_Headers, prefix, &
                                           error_flag, L2C_flag)
     !  #[ ascii output to screen
@@ -538,35 +377,8 @@ contains
 
   end subroutine Print_L2BC_HDR_DataStructure
     !  #]
-  subroutine Print_L2BC_BRC_DataStructure(L2BC, prefix, &
-                     PrintAll,error_flag, &
-                     WriteGeoloc,WritePCD,WriteMie,WriteRayleigh,&
-                     L2C_flag,&
-                     WriteAssimPCD,WriteMieVecWind,WriteRaylVecWind)
-    !  #[ ascii output to screen
-    TYPE(L2BC_BRC_DataType), intent(in)  :: L2BC ! input
-    character(len=*),    intent(in)  :: prefix        ! input
-    logical,             intent(in)  :: PrintAll      ! input
-    integer,             intent(out) :: error_flag    ! output
-    logical,             intent(in)  :: WriteGeoloc   ! input
-    logical,             intent(in)  :: WritePCD      ! input
-    logical,             intent(in)  :: WriteMie      ! input
-    logical,             intent(in)  :: WriteRayleigh ! input
-    logical,   optional, intent(in)  :: L2C_flag         ! optional input
-    logical,   optional, intent(in)  :: WriteAssimPCD    ! optional input
-    logical,   optional, intent(in)  :: WriteMieVecWind  ! optional input
-    logical,   optional, intent(in)  :: WriteRaylVecWind ! optional input
-
-    call AsciiWrite_L2BC_BRC_DataStruct(L2BC, fileunit_stdout, prefix, &
-                     PrintAll,error_flag, &
-                     WriteGeoloc,WritePCD,WriteMie,WriteRayleigh,&
-                     L2C_flag,&
-                     WriteAssimPCD,WriteMieVecWind,WriteRaylVecWind)
-
-  end subroutine Print_L2BC_BRC_DataStructure
-    !  #]
   subroutine AsciiWrite_L2BC_HDR_DataStruct(L2BC_Headers, fileunit, prefix, &
-                     error_flag, L2C_flag)
+                                            error_flag, L2C_flag)
     !  #[ ascii output to a file
     TYPE(L2BC_HDR_DataType), intent(in)  :: L2BC_Headers  ! input
     integer,             intent(in)  :: fileunit      ! input
@@ -590,34 +402,359 @@ contains
 
   end subroutine AsciiWrite_L2BC_HDR_DataStruct
     !  #]
-  subroutine AsciiWrite_L2BC_BRC_DataStruct(L2BC, fileunit, prefix, &
-                     PrintAll,error_flag, &
-                     WriteGeoloc,WritePCD,WriteMie,WriteRayleigh,&
+  !---------------------------------------------
+  subroutine Init_L2BC_BRC_DataStructure(L2BC)
+    !  #[
+    TYPE(L2BC_BRC_DataType), intent(out) :: L2BC ! output
+
+    ! init the module datastructure
+    nullify(L2BC%Meas_Map_ADS)
+    nullify(L2BC%Mie_Grouping_ADS)
+    nullify(L2BC%Rayleigh_Grouping_ADS)
+    nullify(L2BC%Mie_Geoloc_ADS)
+    nullify(L2BC%Rayleigh_Geoloc_ADS)
+    nullify(L2BC%AMD_PCD_ADS)
+    nullify(L2BC%Meas_PCD_ADS)
+    nullify(L2BC%Mie_Wind_PCD_ADS)
+    nullify(L2BC%Rayleigh_Wind_PCD_ADS)
+    nullify(L2BC%Mie_Wind_MDS)
+    nullify(L2BC%Rayleigh_Wind_MDS)
+    nullify(L2BC%Mie_Wind_Profile_MDS)
+    nullify(L2BC%Rayleigh_Wind_Profile_MDS)
+    nullify(L2BC%Mie_Assim_PCD_ADS)
+    nullify(L2BC%Rayleigh_Assim_PCD_ADS)
+    nullify(L2BC%Mie_VecWind_MDS)
+    nullify(L2BC%Rayleigh_VecWind_MDS)
+
+  end subroutine Init_L2BC_BRC_DataStructure
+    !  #]
+  subroutine Allocate_L2BC_BRC_DataStructure(L2BC, NumMeasurements, &
+              NumMieGroups, NumRayleighGroups, &
+              NumMieWindResults, NumRayleighWindResults, &
+              NumMieProfiles, NumRayleighProfiles, &
+              NumAMDprofiles, error_flag, L2C_flag)
+    !  #[
+    ! use this routine to allocate the datastructure when creating
+    ! a L2B/L2C datastructure from scratch (i.e. when it is not read from file)
+    ! note:
+    ! make sure the L2BC struct is initialised with Init_L2BC_BRC_DataStructure
+    ! before entering this allocation subroutine.
+    
+    TYPE(L2BC_BRC_DataType), intent(out) :: L2BC    ! output
+    integer,         intent(in)  :: NumMeasurements        ! input
+    integer,         intent(in)  :: NumMieGroups           ! input
+    integer,         intent(in)  :: NumRayleighGroups      ! input
+    integer,         intent(in)  :: NumMieWindResults      ! input
+    integer,         intent(in)  :: NumRayleighWindResults ! input
+    integer,         intent(in)  :: NumMieProfiles         ! input
+    integer,         intent(in)  :: NumRayleighProfiles    ! input
+    integer,         intent(in)  :: NumAMDprofiles  ! input
+    integer,         intent(out) :: error_flag      ! output
+    logical,optional,intent(in)  :: L2C_flag        ! optional input
+
+    ! local variable
+    integer :: i, AllocStatus
+    logical :: L2C_flag_local
+    
+    ! interpret optional arugment(s)
+    L2C_flag_local=.false.
+    IF (present(L2C_flag)) L2C_flag_local=L2C_flag
+
+    ! init
+    error_flag = no_error
+
+    allocate(L2BC%Meas_Map_ADS(NumMeasurements),&
+             L2BC%Mie_Grouping_ADS(NumMieGroups), &
+             L2BC%Rayleigh_Grouping_ADS(NumRayleighGroups), &
+             L2BC%Mie_Geoloc_ADS(NumMieWindResults), &
+             L2BC%Rayleigh_Geoloc_ADS(NumRayleighWindResults), &
+             L2BC%AMD_PCD_ADS(NumAMDprofiles), &
+             L2BC%Meas_PCD_ADS(NumMeasurements), &
+             L2BC%Mie_Wind_PCD_ADS(NumMieWindResults), &
+             L2BC%Rayleigh_Wind_PCD_ADS(NumRayleighWindResults), &
+             L2BC%Mie_Wind_MDS(NumMieWindResults), &
+             L2BC%Rayleigh_Wind_MDS(NumRayleighWindResults),&
+             L2BC%Mie_Wind_Profile_MDS(NumMieProfiles),&
+             L2BC%Rayleigh_Wind_Profile_MDS(NumRayleighProfiles),&
+             stat=AllocStatus)
+    IF (AllocStatus .ne. 0) THEN
+       print *,"Allocation failure in subroutine "//&
+            "Allocate_L2BC_DataStructure for L2B-datasets"
+       error_flag = error_allocate
+       return
+    ENDIF
+
+    do i=1,NumMeasurements
+       call Init_L2B_Meas_Map_ADS(L2BC%Meas_Map_ADS(i))
+    end do
+
+    do i=1,NumMieGroups
+       call Init_L2B_Grouping_ADS(L2BC%Mie_Grouping_ADS(i))
+    end do
+
+    do i=1,NumRayleighGroups
+       call Init_L2B_Grouping_ADS(L2BC%Rayleigh_Grouping_ADS(i))
+    end do
+
+    do i=1,NumMieWindResults
+       call Init_L2B_Geoloc_ADS(L2BC%Mie_Geoloc_ADS(i))
+    end do
+
+    do i=1,NumRayleighWindResults
+       call Init_L2B_Geoloc_ADS(L2BC%Rayleigh_Geoloc_ADS(i))
+    end do
+
+    do i=1,NumAMDprofiles
+       call Init_L2B_AMD_PCD_ADS(L2BC%AMD_PCD_ADS(i))
+    end do
+
+    do i=1,NumMeasurements
+       call Init_L2B_Meas_PCD_ADS(L2BC%Meas_PCD_ADS(i))
+    end do
+
+    do i=1,NumMieWindResults
+       call Init_L2B_Mie_Wind_PCD_ADS(L2BC%Mie_Wind_PCD_ADS(i))
+    end do
+
+    do i=1,NumRayleighWindResults
+       call Init_L2B_Rayleigh_Wind_PCD_ADS(L2BC%Rayleigh_Wind_PCD_ADS(i))
+    end do
+
+    do i=1,NumMieWindResults
+       call Init_L2B_Mie_MDS(L2BC%Mie_Wind_MDS(i))
+    end do
+    
+    do i=1,NumRayleighWindResults
+       call Init_L2B_Rayleigh_MDS(L2BC%Rayleigh_Wind_MDS(i))
+    end do
+
+    do i=1,NumMieProfiles
+       call Init_L2B_Wind_Profile_MDS(L2BC%Mie_Wind_Profile_MDS(i))
+    end do
+
+    do i=1,NumRayleighProfiles
+       call Init_L2B_Wind_Profile_MDS(L2BC%Rayleigh_Wind_Profile_MDS(i))
+    end do
+
+    L2C_Case: IF (L2C_flag_local) THEN
+       allocate(L2BC%Mie_Assim_PCD_ADS(NumMieWindResults),       &
+                L2BC%Rayleigh_Assim_PCD_ADS(NumRayleighWindResults),       &
+                L2BC%Mie_VecWind_MDS(NumMieWindResults),     &
+                L2BC%Rayleigh_VecWind_MDS(NumRayleighWindResults),&
+                stat=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          print *,"Allocation failure in subroutine "//&
+               "Allocate_L2BC_DataStructure for L2C-datasets"
+          error_flag = error_allocate
+          return
+       ENDIF
+       
+       do i=1,NumMieWindResults
+          call Init_L2C_Mie_AssimPCD_ADS(L2BC%Mie_Assim_PCD_ADS(i))
+       end do
+
+       do i=1,NumRayleighWindResults
+          call Init_L2C_Rayleigh_AssimPCD_ADS(L2BC%Rayleigh_Assim_PCD_ADS(i))
+       end do
+
+       do i=1,NumMieWindResults
+          call Init_L2C_MieVec_MDS(L2BC%Mie_VecWind_MDS(i))
+       end do
+
+       do i=1,NumRayleighWindResults
+          call Init_L2C_RayleighVec_MDS(L2BC%Rayleigh_VecWind_MDS(i))
+       end do
+
+    END IF L2C_Case ! L2C_flag_local
+
+  end subroutine Allocate_L2BC_BRC_DataStructure
+    !  #]
+  subroutine Delete_L2BC_BRC_DataStructure(L2BC)
+    !  #[
+    TYPE(L2BC_BRC_DataType), intent(inout) :: L2BC ! input/output
+    ! (contents will be deallocated after this routine)
+
+    ! local variables
+    !integer :: i
+
+    ! clean up the L2B-related datasets
+
+    ! these 13 have no internal allocated fields, so no delete call needed
+    !call Delete_L2B_Meas_Map_ADS(L2BC%Meas_Map_ADS(i))
+    !call Delete_L2B_Grouping_ADS(L2BC%Mie_Grouping_ADS(i))
+    !call Delete_L2B_Grouping_ADS(L2BC%Rayleigh_Grouping_ADS(i))
+    !call Delete_L2B_Geoloc_ADS(L2BC%Mie_Geoloc_ADS(i))
+    !call Delete_L2B_Geoloc_ADS(L2BC%Rayleigh_Geoloc_ADS(i))
+    !call Delete_L2B_AMD_PCD_ADS(L2BC%AMD_PCD_ADS(i))
+    !call Delete_L2B_Meas_PCD_ADS(L2BC%Meas_PCD_ADS(i))
+    !call Delete_L2B_Wind_PCD_ADS(L2BC%Mie_Wind_PCD_ADS(i))
+    !call Delete_L2B_Wind_PCD_ADS(L2BC%Rayleigh_Wind_PCD_ADS(i))
+    !call Delete_L2B_Mie_MDS(L2BC%Mie_Wind_MDS(i))
+    !call Delete_L2B_Rayleigh_MDS(L2BC%Rayleigh_Wind_MDS(i))
+    !call Delete_L2B_Wind_Profile_MDS(L2BC%Mie_Wind_Profile_MDS)
+    !call Delete_L2B_Wind_Profile_MDS(L2BC%Rayleigh_Wind_Profile_MDS)
+
+    ! clean up the L2C-related datasets
+
+    ! these 4 have no internal allocated fields, so no delete call needed
+    !call Delete_L2C_AssimPCD_ADS(L2BC%Mie_Assim_PCD_ADS(i))
+    !call Delete_L2C_AssimPCD_ADS(L2BC%Rayleigh_Assim_PCD_ADS(i))
+    !call Delete_L2C_MieVec_MDS(L2BC%Mie_VecWind_MDS(i))
+    !call Delete_L2C_RayleighVec_MDS(L2BC%Rayleigh_VecWind_MDS(i))
+
+    ! deallocate the L2B-related datasets
+    IF (associated(L2BC%Meas_Map_ADS)) &
+         deallocate(L2BC%Meas_Map_ADS)
+    IF (associated(L2BC%Mie_Grouping_ADS)) &
+         deallocate(L2BC%Mie_Grouping_ADS)
+    IF (associated(L2BC%Rayleigh_Grouping_ADS)) &
+         deallocate(L2BC%Rayleigh_Grouping_ADS)
+    IF (associated(L2BC%Mie_Geoloc_ADS)) &
+         deallocate(L2BC%Mie_Geoloc_ADS)
+    IF (associated(L2BC%Rayleigh_Geoloc_ADS)) &
+         deallocate(L2BC%Rayleigh_Geoloc_ADS)
+    IF (associated(L2BC%AMD_PCD_ADS)) &
+         deallocate(L2BC%AMD_PCD_ADS)
+    IF (associated(L2BC%Meas_PCD_ADS)) &
+         deallocate(L2BC%Meas_PCD_ADS)
+    IF (associated(L2BC%Mie_Wind_PCD_ADS)) &
+         deallocate(L2BC%Mie_Wind_PCD_ADS)
+    IF (associated(L2BC%Rayleigh_Wind_PCD_ADS)) &
+         deallocate(L2BC%Rayleigh_Wind_PCD_ADS)
+    IF (associated(L2BC%Mie_Wind_MDS)) &
+         deallocate(L2BC%Mie_Wind_MDS)
+    IF (associated(L2BC%Rayleigh_Wind_MDS)) &
+         deallocate(L2BC%Rayleigh_Wind_MDS)
+    IF (associated(L2BC%Mie_Wind_Profile_MDS)) &
+         deallocate(L2BC%Mie_Wind_Profile_MDS)
+    IF (associated(L2BC%Rayleigh_Wind_Profile_MDS)) &
+         deallocate(L2BC%Rayleigh_Wind_Profile_MDS)
+
+    ! deallocate the L2C-related datasets
+    IF (associated(L2BC%Mie_Assim_PCD_ADS)) &
+         deallocate(L2BC%Mie_Assim_PCD_ADS)
+    IF (associated(L2BC%Rayleigh_Assim_PCD_ADS)) &
+         deallocate(L2BC%Rayleigh_Assim_PCD_ADS)
+    IF (associated(L2BC%Mie_VecWind_MDS)) &
+         deallocate(L2BC%Mie_VecWind_MDS)
+    IF (associated(L2BC%Rayleigh_VecWind_MDS)) &
+         deallocate(L2BC%Rayleigh_VecWind_MDS)
+
+  end subroutine Delete_L2BC_BRC_DataStructure
+    !  #]
+  subroutine Print_L2BC_BRC_DataStructure(L2BC, &
+                     start_dsr, stop_dsr, prefix, &
+                     PrintAll, PrintAllDSRs, error_flag, &
+                     WriteMeasMap, &
+                     WriteMieGrouping, WriteRayleighGrouping, &
+                     WriteMieGeoloc, WriteRayleighGeoloc,&
+                     WriteAMDPCD, WriteMeasPCD, &
+                     WriteMieWindPCD, WriteRayleighWindPCD, &
+                     WriteMieWinds, WriteRayleighWinds,&
+                     WriteMieProfiles, WriteRayleighProfiles,&
                      L2C_flag,&
-                     WriteAssimPCD,WriteMieVecWind,WriteRaylVecWind)
+                     WriteMieAssimPCD, WriteRayleighAssimPCD, &
+                     WriteMieVecWind, WriteRayleighVecWind)
+    !  #[ ascii output to screen
+    TYPE(L2BC_BRC_DataType), intent(in)  :: L2BC ! input
+    integer,             intent(in)  :: start_dsr     ! input
+    integer,             intent(in)  :: stop_dsr      ! input
+    character(len=*),    intent(in)  :: prefix        ! input
+    logical,             intent(in)  :: PrintAll      ! input
+    logical,             intent(in)  :: PrintAllDSRs  ! input
+    integer,             intent(out) :: error_flag    ! output
+    logical,             intent(in)  :: WriteMeasMap          ! input
+    logical,             intent(in)  :: WriteMieGrouping      ! input
+    logical,             intent(in)  :: WriteRayleighGrouping ! input
+    logical,             intent(in)  :: WriteMieGeoloc        ! input
+    logical,             intent(in)  :: WriteRayleighGeoloc   ! input
+    logical,             intent(in)  :: WriteAMDPCD           ! input
+    logical,             intent(in)  :: WriteMeasPCD          ! input
+    logical,             intent(in)  :: WriteMieWindPCD       ! input
+    logical,             intent(in)  :: WriteRayleighWindPCD  ! input
+    logical,             intent(in)  :: WriteMieWinds         ! input
+    logical,             intent(in)  :: WriteRayleighWinds    ! input
+    logical,             intent(in)  :: WriteMieProfiles      ! input
+    logical,             intent(in)  :: WriteRayleighProfiles ! input
+    logical,   optional, intent(in)  :: L2C_flag              ! optional input
+    logical,   optional, intent(in)  :: WriteMieAssimPCD      ! optional input
+    logical,   optional, intent(in)  :: WriteRayleighAssimPCD ! optional input
+    logical,   optional, intent(in)  :: WriteMieVecWind       ! optional input
+    logical,   optional, intent(in)  :: WriteRayleighVecWind  ! optional input
+    ! these last 4 optional items are required in case L2C_flag
+    ! is present and is set to true!
+
+    call AsciiWrite_L2BC_BRC_DataStruct(L2BC, fileunit_stdout, &
+                     start_dsr, stop_dsr, prefix, &
+                     PrintAll, PrintAllDSRs, error_flag, &
+                     WriteMeasMap, &
+                     WriteMieGrouping, WriteRayleighGrouping, &
+                     WriteMieGeoloc, WriteRayleighGeoloc,&
+                     WriteAMDPCD, WriteMeasPCD, &
+                     WriteMieWindPCD, WriteRayleighWindPCD, &
+                     WriteMieWinds, WriteRayleighWinds,&
+                     WriteMieProfiles, WriteRayleighProfiles,&
+                     L2C_flag,&
+                     WriteMieAssimPCD, WriteRayleighAssimPCD, &
+                     WriteMieVecWind, WriteRayleighVecWind)
+
+  end subroutine Print_L2BC_BRC_DataStructure
+    !  #]
+  subroutine AsciiWrite_L2BC_BRC_DataStruct(L2BC, fileunit, &
+                     start_dsr, stop_dsr, prefix, &
+                     PrintAll, PrintAllDSRs, error_flag, &
+                     WriteMeasMap, &
+                     WriteMieGrouping, WriteRayleighGrouping, &
+                     WriteMieGeoloc, WriteRayleighGeoloc,&
+                     WriteAMDPCD, WriteMeasPCD, &
+                     WriteMieWindPCD, WriteRayleighWindPCD, &
+                     WriteMieWinds, WriteRayleighWinds,&
+                     WriteMieProfiles, WriteRayleighProfiles,&
+                     L2C_flag,&
+                     WriteMieAssimPCD, WriteRayleighAssimPCD, &
+                     WriteMieVecWind, WriteRayleighVecWind)
     !  #[ ascii output to a file
     TYPE(L2BC_BRC_DataType), intent(in)  :: L2BC ! input
     integer,             intent(in)  :: fileunit      ! input
+    integer,             intent(in)  :: start_dsr     ! input
+    integer,             intent(in)  :: stop_dsr      ! input
     character(len=*),    intent(in)  :: prefix        ! input
     logical,             intent(in)  :: PrintAll      ! input
+    logical,             intent(in)  :: PrintAllDSRs  ! input
     integer,             intent(out) :: error_flag    ! output
-    logical,             intent(in)  :: WriteGeoloc   ! input
-    logical,             intent(in)  :: WritePCD      ! input
-    logical,             intent(in)  :: WriteMie      ! input
-    logical,             intent(in)  :: WriteRayleigh ! input
-    logical,   optional, intent(in)  :: L2C_flag         ! optional input
-    logical,   optional, intent(in)  :: WriteAssimPCD    ! optional input
-    logical,   optional, intent(in)  :: WriteMieVecWind  ! optional input
-    logical,   optional, intent(in)  :: WriteRaylVecWind ! optional input
+    logical,             intent(in)  :: WriteMeasMap          ! input
+    logical,             intent(in)  :: WriteMieGrouping      ! input
+    logical,             intent(in)  :: WriteRayleighGrouping ! input
+    logical,             intent(in)  :: WriteMieGeoloc        ! input
+    logical,             intent(in)  :: WriteRayleighGeoloc   ! input
+    logical,             intent(in)  :: WriteAMDPCD           ! input
+    logical,             intent(in)  :: WriteMeasPCD          ! input
+    logical,             intent(in)  :: WriteMieWindPCD       ! input
+    logical,             intent(in)  :: WriteRayleighWindPCD  ! input
+    logical,             intent(in)  :: WriteMieWinds         ! input
+    logical,             intent(in)  :: WriteRayleighWinds    ! input
+    logical,             intent(in)  :: WriteMieProfiles      ! input
+    logical,             intent(in)  :: WriteRayleighProfiles ! input
+    logical,   optional, intent(in)  :: L2C_flag              ! optional input
+    logical,   optional, intent(in)  :: WriteMieAssimPCD      ! optional input
+    logical,   optional, intent(in)  :: WriteRayleighAssimPCD ! optional input
+    logical,   optional, intent(in)  :: WriteMieVecWind       ! optional input
+    logical,   optional, intent(in)  :: WriteRayleighVecWind  ! optional input
+    ! these last 4 optional items are required in case L2C_flag
+    ! is present and is set to true!
     
-    ! NOTE that the PrintAll switch is used to decide whether the arrays
-    ! should be printed completely, or just first and last element.
+    ! NOTE that the PrintAll switch is used to decide whether the 
+    ! datasets should be printed completely, or just the elements
+    ! between start_dsr and stop_dsr.
 
     ! local variables
     logical :: L2C_flag_local
-    logical :: do_WriteAssimPCD
+    logical :: do_WriteMieAssimPCD
+    logical :: do_WriteRayleighAssimPCD
     logical :: do_WriteMieVecWind
-    logical :: do_WriteRaylVecWind
+    logical :: do_WriteRayleighVecWind
+    integer :: dsr1, dsr2, dsr, s
+    character(len=35) :: text_dsr, text_size
 
     ! init
     error_flag = no_error
@@ -625,63 +762,70 @@ contains
     L2C_flag_local = .false.
     IF (present(L2C_flag)) L2C_flag_local = L2C_flag
 
-    do_WriteAssimPCD    = .false.
-    do_WriteMieVecWind  = .false.
-    do_WriteRaylVecWind = .false.
-    if (present(WriteAssimPCD))    do_WriteAssimPCD    = WriteAssimPCD
-    if (present(WriteMieVecWind))  do_WriteMieVecWind  = WriteMieVecWind
-    if (present(WriteRaylVecWind)) do_WriteRaylVecWind = WriteRaylVecWind
+    do_WriteMieAssimPCD      = .false.
+    do_WriteRayleighAssimPCD = .false.
+    do_WriteMieVecWind       = .false.
+    do_WriteRayleighVecWind  = .false.
+    if (present(WriteMieAssimPCD)) &
+         do_WriteMieAssimPCD = WriteMieAssimPCD
+    if (present(WriteRayleighAssimPCD)) &
+         do_WriteRayleighAssimPCD = WriteRayleighAssimPCD
+    if (present(WriteMieVecWind)) &
+         do_WriteMieVecWind  = WriteMieVecWind
+    if (present(WriteRayleighVecWind)) &
+         do_WriteRayleighVecWind = WriteRayleighVecWind
 
-    ! the 4 attached L2B datasets
-    IF (WriteGeoloc) THEN
-       call AsciiWrite_L2B_Geoloc_ADS(L2BC%Geoloc_ADS, fileunit, &
-                                      prefix=trim(prefix)//"%Geoloc_ADS",&
-                                      PrintAll=PrintAll, error_flag=error_flag)
-       IF(error_flag .ne. no_error) return
-    END IF
-
-    IF (WritePCD) THEN
-       call AsciiWrite_L2B_PCD_ADS(L2BC%PCD_ADS, fileunit, &
-                                   prefix=trim(prefix)//"%PCD_ADS",&
-                                   PrintAll=PrintAll, error_flag=error_flag)
-       IF(error_flag .ne. no_error) return
-    END IF
-
-    IF (WriteMie) THEN
-       call AsciiWrite_L2B_Mie_MDS(L2BC%Mie_MDS, fileunit, &
-                                   prefix=trim(prefix)//"%Mie_MDS",&
-                                   PrintAll=PrintAll, error_flag=error_flag)
-       IF(error_flag .ne. no_error) return
-    END IF
-
-    IF (WriteRayleigh) THEN
-       call AsciiWrite_L2B_Rayleigh_MDS(L2BC%Rayleigh_MDS, fileunit, &
-                                      prefix=trim(prefix)//"%Rayleigh_MDS",&
-                                      PrintAll=PrintAll,error_flag=error_flag)
-       IF(error_flag .ne. no_error) return
-    END IF
-
-    IF (do_WriteAssimPCD) THEN
-       IF (L2C_flag_local) THEN
-          call AsciiWrite_L2C_AssimPCD_ADS(L2BC%Assim_PCD_ADS,fileunit,&
-                                     prefix=trim(prefix)//"%Assim_PCD_ADS",&
-                                     PrintAll=PrintAll,error_flag=error_flag)
-       ELSE
+    ! catch some usage errors
+    IF (L2C_flag_local) THEN
+       !  #[ ensure L2C switches are present if L2C_flag = .true.
+       if (.not. present(WriteMieAssimPCD)) then
           call logmsg(log_error,"ERROR in AsciiWrite_L2BC_DataStructure: "//&
-               " switch WriteAssimPCD=.true. may only be used in "//&
+               " switch WriteMieAssimPCD must be present when "//&
+               "L2C_flag=.true. !!!")
+          error_flag = error_programming
+          return
+       end if
+       if (.not. present(WriteRayleighAssimPCD)) then
+          call logmsg(log_error,"ERROR in AsciiWrite_L2BC_DataStructure: "//&
+               " switch WriteRayleighAssimPCD must be present when "//&
+               "L2C_flag=.true. !!!")
+          error_flag = error_programming
+          return
+       end if
+       if (.not. present(WriteMieVecWind)) then
+          call logmsg(log_error,"ERROR in AsciiWrite_L2BC_DataStructure: "//&
+               " switch WriteMieVecWind must be present when "//&
+               "L2C_flag=.true. !!!")
+          error_flag = error_programming
+          return
+       end if
+       if (.not. present(WriteRayleighVecWind)) then
+          call logmsg(log_error,"ERROR in AsciiWrite_L2BC_DataStructure: "//&
+               " switch WriteRayleighVecWind must be present when "//&
+               "L2C_flag=.true. !!!")
+          error_flag = error_programming
+          return
+       end if
+       !  #]
+    ELSE 
+       !  #[ ensure L2C switches are only used if L2C_flag = .true.
+       IF (do_WriteMieAssimPCD) THEN
+          call logmsg(log_error,"ERROR in AsciiWrite_L2BC_DataStructure: "//&
+               " switch WriteMieAssimPCD=.true. may only be used in "//&
                "combination with L2C_flag=.true., but currently it seems "//&
                "L2C_flag=.false. !!!")
           error_flag = error_programming
           return
        END IF
-    END IF
-
-    IF (do_WriteMieVecWind) THEN
-       IF (L2C_flag_local) THEN
-          call AsciiWrite_L2C_MieVec_MDS(L2BC%Mie_VecWind_MDS,fileunit,&
-                                prefix=trim(prefix)//"%Mie_VecWind_MDS",&
-                                PrintAll=PrintAll,error_flag=error_flag)
-       ELSE
+       IF (do_WriteRayleighAssimPCD) THEN
+          call logmsg(log_error,"ERROR in AsciiWrite_L2BC_DataStructure: "//&
+               " switch WriteRayleighAssimPCD=.true. may only be used in "//&
+               "combination with L2C_flag=.true., but currently it seems "//&
+               "L2C_flag=.false. !!!")
+          error_flag = error_programming
+          return
+       END IF
+       IF (do_WriteMieVecWind) THEN
           call logmsg(log_error,"ERROR in AsciiWrite_L2BC_DataStructure: "//&
                " switch WriteMieVecWind=.true. may only be used in "//&
                "combination with L2C_flag=.true., but currently it seems "//&
@@ -689,501 +833,1255 @@ contains
           error_flag = error_programming
           return
        END IF
-    END IF
-
-    IF (do_WriteRaylVecWind) THEN
-       IF (L2C_flag_local) THEN
-          call AsciiWrite_L2C_RaylVec_MDS(L2BC%Rayleigh_VecWind_MDS,fileunit,&
-                           prefix=trim(prefix)//"%Rayleigh_VecWind_MDS",&
-                           PrintAll=PrintAll,error_flag=error_flag)
-       ELSE
+       IF (do_WriteRayleighVecWind) THEN
           call logmsg(log_error,"ERROR in AsciiWrite_L2BC_DataStructure: "//&
-               " switch WriteRaylVecWind=.true. may only be used in "//&
+               " switch WriteRayleighVecWind=.true. may only be used in "//&
                "combination with L2C_flag=.true., but currently it seems "//&
                "L2C_flag=.false. !!!")
           error_flag = error_programming
           return
        END IF
+       !  #]
     END IF
+
+    ! the 13 attached L2B datasets
+
+    IF (WriteMeasMap) THEN
+       !  #[ 1
+       s = size(L2BC%Meas_Map_ADS)
+       dsr1 = start_dsr
+       dsr2 = stop_dsr
+       if (PrintAllDSRs) then
+          dsr1 = 1
+          dsr2 = s
+       end if
+       do dsr=dsr1,dsr2
+          write(text_dsr,*,err=999) dsr
+          if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
+             call AsciiWrite_L2B_Meas_Map_ADS(L2BC%Meas_Map_ADS(dsr), &
+                  fileunit, &
+                  prefix=trim(prefix)//"%Meas_Map_ADS("//&
+                  trim(adjustl(text_dsr))//")",&
+                  PrintAll=PrintAll, &
+                  error_flag=error_flag)
+             IF (error_flag .ne. no_error) return
+          else
+             write(text_size,*,err=999) s
+             call logmsg(log_warn,"cannot print L2BC%Meas_Map_ADS dsr "//&
+                  trim(adjustl(text_dsr))//" since it is out of range! "//&
+                  "Available dsr index numbers are 1 upto "//&
+                  trim(adjustl(text_size))//"; skipping this dsr")
+          end if
+       end do
+       !  #]
+    END IF
+
+    IF (WriteMieGrouping) THEN
+       !  #[ 2
+       s = size(L2BC%Mie_Grouping_ADS)
+       dsr1 = start_dsr
+       dsr2 = stop_dsr
+       if (PrintAllDSRs) then
+          dsr1 = 1
+          dsr2 = s
+       end if
+       do dsr=dsr1,dsr2
+          write(text_dsr,*,err=999) dsr
+          if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
+             call AsciiWrite_L2B_Grouping_ADS(L2BC%Mie_Grouping_ADS(dsr), &
+                  fileunit, &
+                  prefix=trim(prefix)//"%Mie_Grouping_ADS("//&
+                  trim(adjustl(text_dsr))//")",&
+                  error_flag=error_flag)
+             IF (error_flag .ne. no_error) return
+          else
+             write(text_size,*,err=999) s
+             call logmsg(log_warn,"cannot print L2BC%Mie_Grouping_ADS dsr "//&
+                  trim(adjustl(text_dsr))//" since it is out of range! "//&
+                  "Available dsr index numbers are 1 upto "//&
+                  trim(adjustl(text_size))//"; skipping this dsr")
+          end if
+       end do
+       !  #]
+    END IF
+
+    IF (WriteRayleighGrouping) THEN
+       !  #[ 3
+       s = size(L2BC%Rayleigh_Grouping_ADS)
+       dsr1 = start_dsr
+       dsr2 = stop_dsr
+       if (PrintAllDSRs) then
+          dsr1 = 1
+          dsr2 = s
+       end if
+       do dsr=dsr1,dsr2
+          write(text_dsr,*,err=999) dsr
+          if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
+             call AsciiWrite_L2B_Grouping_ADS(L2BC%Rayleigh_Grouping_ADS(dsr), &
+                  fileunit, &
+                  prefix=trim(prefix)//"%Rayleigh_Grouping_ADS("//&
+                  trim(adjustl(text_dsr))//")",&
+                  error_flag=error_flag)
+             IF (error_flag .ne. no_error) return
+          else
+             write(text_size,*,err=999) s
+             call logmsg(log_warn,&
+                  "cannot print L2BC%Rayleigh_Grouping_ADS dsr "//&
+                  trim(adjustl(text_dsr))//" since it is out of range! "//&
+                  "Available dsr index numbers are 1 upto "//&
+                  trim(adjustl(text_size))//"; skipping this dsr")
+          end if
+       end do
+       !  #]
+    END IF
+
+    IF (WriteMieGeoloc) THEN
+       !  #[ 4
+       s = size(L2BC%Mie_Geoloc_ADS)
+       dsr1 = start_dsr
+       dsr2 = stop_dsr
+       if (PrintAllDSRs) then
+          dsr1 = 1
+          dsr2 = s
+       end if
+       do dsr=dsr1,dsr2
+          write(text_dsr,*,err=999) dsr
+          if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
+             call AsciiWrite_L2B_Geoloc_ADS(L2BC%Mie_Geoloc_ADS(dsr), &
+                  fileunit, &
+                  prefix=trim(prefix)//"%Mie_Geoloc_ADS("//&
+                  trim(adjustl(text_dsr))//")",&
+                  error_flag=error_flag)
+             IF (error_flag .ne. no_error) return
+          else
+             write(text_size,*,err=999) s
+             call logmsg(log_warn,"cannot print L2BC%Mie_Geoloc_ADS dsr "//&
+                  trim(adjustl(text_dsr))//" since it is out of range! "//&
+                  "Available dsr index numbers are 1 upto "//&
+                  trim(adjustl(text_size))//"; skipping this dsr")
+          end if
+       end do
+       !  #]
+    END IF
+
+    IF (WriteRayleighGeoloc) THEN
+       !  #[ 5
+       s = size(L2BC%Rayleigh_Geoloc_ADS)
+       dsr1 = start_dsr
+       dsr2 = stop_dsr
+       if (PrintAllDSRs) then
+          dsr1 = 1
+          dsr2 = s
+       end if
+       do dsr=dsr1,dsr2
+          write(text_dsr,*,err=999) dsr
+          if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
+             call AsciiWrite_L2B_Geoloc_ADS(L2BC%Rayleigh_Geoloc_ADS(dsr), &
+                  fileunit, &
+                  prefix=trim(prefix)//"%Rayleigh_Geoloc_ADS("//&
+                  trim(adjustl(text_dsr))//")",&
+                  error_flag=error_flag)
+             IF (error_flag .ne. no_error) return
+          else
+             write(text_size,*,err=999) s
+             call logmsg(log_warn,&
+                  "cannot print L2BC%Rayleigh_Geoloc_ADS dsr "//&
+                  trim(adjustl(text_dsr))//" since it is out of range! "//&
+                  "Available dsr index numbers are 1 upto "//&
+                  trim(adjustl(text_size))//"; skipping this dsr")
+          end if
+       end do
+       !  #]
+    END IF
+
+    IF (WriteAMDPCD) THEN
+       !  #[ 6
+       s = size(L2BC%AMD_PCD_ADS)
+       dsr1 = start_dsr
+       dsr2 = stop_dsr
+       if (PrintAllDSRs) then
+          dsr1 = 1
+          dsr2 = s
+       end if
+       do dsr=dsr1,dsr2
+          write(text_dsr,*,err=999) dsr
+          if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
+             call AsciiWrite_L2B_AMD_PCD_ADS(L2BC%AMD_PCD_ADS(dsr), &
+                  fileunit, &
+                  prefix=trim(prefix)//"%AMD_PCD_ADS("//&
+                  trim(adjustl(text_dsr))//")",&
+                  error_flag=error_flag)
+             IF(error_flag .ne. no_error) return
+          else
+             write(text_size,*,err=999) s
+             call logmsg(log_warn,"cannot print L2BC%AMD_PCD_ADS dsr "//&
+                  trim(adjustl(text_dsr))//" since it is out of range! "//&
+                  "Available dsr index numbers are 1 upto "//&
+                  trim(adjustl(text_size))//"; skipping this dsr")
+          end if
+       end do
+       !  #]
+    END IF
+
+    IF (WriteMeasPCD) THEN
+       !  #[ 7
+       s = size(L2BC%Meas_PCD_ADS)
+       dsr1 = start_dsr
+       dsr2 = stop_dsr
+       if (PrintAllDSRs) then
+          dsr1 = 1
+          dsr2 = s
+       end if
+       do dsr=dsr1,dsr2
+          write(text_dsr,*,err=999) dsr
+          if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
+             call AsciiWrite_L2B_Meas_PCD_ADS(L2BC%Meas_PCD_ADS(dsr), &
+                  fileunit, &
+                  prefix=trim(prefix)//"%Meas_PCD_ADS("//&
+                  trim(adjustl(text_dsr))//")",&
+                  PrintAll=PrintAll,&
+                  error_flag=error_flag)
+             IF(error_flag .ne. no_error) return
+          else
+             write(text_size,*,err=999) s
+             call logmsg(log_warn,"cannot print L2BC%Meas_PCD_ADS dsr "//&
+                  trim(adjustl(text_dsr))//" since it is out of range! "//&
+                  "Available dsr index numbers are 1 upto "//&
+                  trim(adjustl(text_size))//"; skipping this dsr")
+          end if
+       end do
+       !  #]
+    END IF
+
+    IF (WriteMieWindPCD) THEN
+       !  #[ 8
+       s = size(L2BC%Mie_Wind_PCD_ADS)
+       dsr1 = start_dsr
+       dsr2 = stop_dsr
+       if (PrintAllDSRs) then
+          dsr1 = 1
+          dsr2 = s
+       end if
+       do dsr=dsr1,dsr2
+          write(text_dsr,*,err=999) dsr
+          if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
+             call AsciiWrite_L2B_Mie_Wind_PCD_ADS(L2BC%Mie_Wind_PCD_ADS(dsr), &
+                  fileunit, &
+                  prefix=trim(prefix)//"%Mie_Wind_PCD_ADS("//&
+                  trim(adjustl(text_dsr))//")",&
+                  error_flag=error_flag)
+             IF(error_flag .ne. no_error) return
+          else
+             write(text_size,*,err=999) s
+             call logmsg(log_warn,"cannot print L2BC%Mie_Wind_PCD_ADS dsr "//&
+                  trim(adjustl(text_dsr))//" since it is out of range! "//&
+                  "Available dsr index numbers are 1 upto "//&
+                  trim(adjustl(text_size))//"; skipping this dsr")
+          end if
+       end do
+       !  #]
+    END IF
+
+    IF (WriteRayleighWindPCD) THEN
+       !  #[ 9
+       s = size(L2BC%Rayleigh_Wind_PCD_ADS)
+       dsr1 = start_dsr
+       dsr2 = stop_dsr
+       if (PrintAllDSRs) then
+          dsr1 = 1
+          dsr2 = s
+       end if
+       do dsr=dsr1,dsr2
+          write(text_dsr,*,err=999) dsr
+          if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
+             !    1234567890123456789012345678901
+             call AsciiWrite_L2B_RaylWind_PCD_ADS(&
+                  L2BC%Rayleigh_Wind_PCD_ADS(dsr), &
+                  fileunit, &
+                  prefix=trim(prefix)//"%Rayleigh_Wind_PCD_ADS("//&
+                  trim(adjustl(text_dsr))//")",&
+                  error_flag=error_flag)
+             IF(error_flag .ne. no_error) return
+          else
+             write(text_size,*,err=999) s
+             call logmsg(log_warn,&
+                  "cannot print L2BC%Rayleigh_Wind_PCD_ADS dsr "//&
+                  trim(adjustl(text_dsr))//" since it is out of range! "//&
+                  "Available dsr index numbers are 1 upto "//&
+                  trim(adjustl(text_size))//"; skipping this dsr")
+          end if
+       end do
+       !  #]
+    END IF
+
+    IF (WriteMieWinds) THEN
+       !  #[ 10
+       s = size(L2BC%Mie_Wind_MDS)
+       dsr1 = start_dsr
+       dsr2 = stop_dsr
+       if (PrintAllDSRs) then
+          dsr1 = 1
+          dsr2 = s
+       end if
+       do dsr=dsr1,dsr2
+          write(text_dsr,*,err=999) dsr
+          if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
+             call AsciiWrite_L2B_Mie_MDS(L2BC%Mie_Wind_MDS(dsr), &
+                  fileunit, &
+                  prefix=trim(prefix)//"%Mie_Wind_MDS("//&
+                  trim(adjustl(text_dsr))//")",&
+                  error_flag=error_flag)
+             IF(error_flag .ne. no_error) return
+          else
+             write(text_size,*,err=999) s
+             call logmsg(log_warn,"cannot print L2BC%Mie_Wind_MDS dsr "//&
+                  trim(adjustl(text_dsr))//" since it is out of range! "//&
+                  "Available dsr index numbers are 1 upto "//&
+                  trim(adjustl(text_size))//"; skipping this dsr")
+          end if
+       end do
+       !  #]
+    END IF
+
+    IF (WriteRayleighWinds) THEN
+       !  #[ 11
+       s = size(L2BC%Rayleigh_Wind_MDS)
+       dsr1 = start_dsr
+       dsr2 = stop_dsr
+       if (PrintAllDSRs) then
+          dsr1 = 1
+          dsr2 = s
+       end if
+       do dsr=dsr1,dsr2
+          write(text_dsr,*,err=999) dsr
+          if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
+             call AsciiWrite_L2B_Rayleigh_MDS(L2BC%Rayleigh_Wind_MDS(dsr), &
+                  fileunit, &
+                  prefix=trim(prefix)//"%Rayleigh_Wind_MDS("//&
+                  trim(adjustl(text_dsr))//")",&
+                  error_flag=error_flag)
+             IF(error_flag .ne. no_error) return
+          else
+             write(text_size,*,err=999) s
+             call logmsg(log_warn,"cannot print L2BC%Rayleigh_Wind_MDS dsr "//&
+                  trim(adjustl(text_dsr))//" since it is out of range! "//&
+                  "Available dsr index numbers are 1 upto "//&
+                  trim(adjustl(text_size))//"; skipping this dsr")
+          end if
+       end do
+       !  #]
+    END IF
+
+    IF (WriteMieProfiles) THEN
+       !  #[ 12
+       s = size(L2BC%Mie_Wind_Profile_MDS)
+       dsr1 = start_dsr
+       dsr2 = stop_dsr
+       if (PrintAllDSRs) then
+          dsr1 = 1
+          dsr2 = s
+       end if
+       do dsr=dsr1,dsr2
+          write(text_dsr,*,err=999) dsr
+          if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
+             call AsciiWrite_L2B_Wind_Profile_MDS(&
+                  L2BC%Mie_Wind_Profile_MDS(dsr), &
+                  fileunit, &
+                  prefix=trim(prefix)//"%Mie_Wind_Profile_MDS("//&
+                  trim(adjustl(text_dsr))//")",&
+                  PrintAll=PrintAll, error_flag=error_flag)
+             IF(error_flag .ne. no_error) return
+          else
+             write(text_size,*,err=999) s
+             call logmsg(log_warn,&
+                  "cannot print L2BC%Mie_Wind_Profile_MDS dsr "//&
+                  trim(adjustl(text_dsr))//" since it is out of range! "//&
+                  "Available dsr index numbers are 1 upto "//&
+                  trim(adjustl(text_size))//"; skipping this dsr")
+          end if
+       end do
+       !  #]
+    END IF
+
+    IF (WriteRayleighProfiles) THEN
+       !  #[ 13
+       s = size(L2BC%Rayleigh_Wind_Profile_MDS)
+       dsr1 = start_dsr
+       dsr2 = stop_dsr
+       if (PrintAllDSRs) then
+          dsr1 = 1
+          dsr2 = s
+       end if
+       do dsr=dsr1,dsr2
+          write(text_dsr,*,err=999) dsr
+          if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
+             call AsciiWrite_L2B_Wind_Profile_MDS(&
+                  L2BC%Rayleigh_Wind_Profile_MDS(dsr), &
+                  fileunit, &
+                  prefix=trim(prefix)//"%Rayleigh_Wind_Profile_MDS("//&
+                  trim(adjustl(text_dsr))//")",&
+                  PrintAll=PrintAll, error_flag=error_flag)
+             IF(error_flag .ne. no_error) return
+          else
+             write(text_size,*,err=999) s
+             call logmsg(log_warn,&
+                  "cannot print L2BC%Rayleigh_Wind_Profile_MDS dsr "//&
+                  trim(adjustl(text_dsr))//" since it is out of range! "//&
+                  "Available dsr index numbers are 1 upto "//&
+                  trim(adjustl(text_size))//"; skipping this dsr")
+          end if
+       end do
+       !  #]
+    END IF
+
+    ! the 4 attached L2C datasets
+
+    IF (do_WriteMieAssimPCD) THEN
+       !  #[ 1
+       s = size(L2BC%Mie_Assim_PCD_ADS)
+       dsr1 = start_dsr
+       dsr2 = stop_dsr
+       if (PrintAllDSRs) then
+          dsr1 = 1
+          dsr2 = s
+       end if
+       do dsr=dsr1,dsr2
+          write(text_dsr,*,err=999) dsr
+          if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
+             call AsciiWrite_L2C_Mie_AssimPCD_ADS(&
+                  L2BC%Mie_Assim_PCD_ADS(dsr),&
+                  fileunit,&
+                  prefix=trim(prefix)//"%Mie_Assim_PCD_ADSS("//&
+                  trim(adjustl(text_dsr))//")",&
+                  error_flag=error_flag)
+             IF(error_flag .ne. no_error) return
+          else
+             write(text_size,*,err=999) s
+             call logmsg(log_warn,"cannot print L2BC%Mie_Assim_PCD_ADS dsr "//&
+                  trim(adjustl(text_dsr))//" since it is out of range! "//&
+                  "Available dsr index numbers are 1 upto "//&
+                  trim(adjustl(text_size))//"; skipping this dsr")
+          end if
+       end do
+       !  #]
+    END IF
+
+    IF (do_WriteRayleighAssimPCD) THEN
+       !  #[ 2
+       s = size(L2BC%Rayleigh_Assim_PCD_ADS)
+       dsr1 = start_dsr
+       dsr2 = stop_dsr
+       if (PrintAllDSRs) then
+          dsr1 = 1
+          dsr2 = s
+       end if
+       do dsr=dsr1,dsr2
+          write(text_dsr,*,err=999) dsr
+          if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
+             call AsciiWrite_L2C_RaylAssimPCD_ADS(&
+                  L2BC%Rayleigh_Assim_PCD_ADS(dsr), fileunit,&
+                  prefix=trim(prefix)//"%Rayleigh_Assim_PCD_ADSS("//&
+                  trim(adjustl(text_dsr))//")",&
+                  error_flag=error_flag)
+             IF(error_flag .ne. no_error) return
+          else
+             write(text_size,*,err=999) s
+             call logmsg(log_warn,&
+                  "cannot print L2BC%Rayleigh_Assim_PCD_ADS dsr "//&
+                  trim(adjustl(text_dsr))//" since it is out of range! "//&
+                  "Available dsr index numbers are 1 upto "//&
+                  trim(adjustl(text_size))//"; skipping this dsr")
+          end if
+       end do
+       !  #]
+    END IF
+
+    IF (do_WriteMieVecWind) THEN
+       !  #[ 3
+       s = size(L2BC%Mie_VecWind_MDS)
+       dsr1 = start_dsr
+       dsr2 = stop_dsr
+       if (PrintAllDSRs) then
+          dsr1 = 1
+          dsr2 = s
+       end if
+       do dsr=dsr1,dsr2
+          write(text_dsr,*,err=999) dsr
+          if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
+             call AsciiWrite_L2C_MieVec_MDS(&
+                  L2BC%Mie_VecWind_MDS(dsr),fileunit,&
+                  prefix=trim(prefix)//"%Mie_VecWind_MDS("//&
+                  trim(adjustl(text_dsr))//")",&
+                  error_flag=error_flag)
+             IF(error_flag .ne. no_error) return
+          else
+             write(text_size,*,err=999) s
+             call logmsg(log_warn,"cannot print L2BC%Mie_VecWind_MDS dsr "//&
+                  trim(adjustl(text_dsr))//" since it is out of range! "//&
+                  "Available dsr index numbers are 1 upto "//&
+                  trim(adjustl(text_size))//"; skipping this dsr")
+          end if
+       end do
+       !  #]
+    END IF
+
+    IF (do_WriteRayleighVecWind) THEN
+       !  #[ 4
+       s = size(L2BC%Rayleigh_VecWind_MDS)
+       dsr1 = start_dsr
+       dsr2 = stop_dsr
+       if (PrintAllDSRs) then
+          dsr1 = 1
+          dsr2 = s
+       end if
+       do dsr=dsr1,dsr2
+          write(text_dsr,*,err=999) dsr
+          if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
+             call AsciiWrite_L2C_RaylVec_MDS(&
+                  L2BC%Rayleigh_VecWind_MDS(dsr),fileunit,&
+                  prefix=trim(prefix)//"%Rayleigh_VecWind_MDS("//&
+                  trim(adjustl(text_dsr))//")",&
+                  error_flag=error_flag)
+             IF(error_flag .ne. no_error) return
+          else
+             write(text_size,*,err=999) s
+             call logmsg(log_warn,&
+                  "cannot print L2BC%Rayleigh_VecWind_MDS dsr "//&
+                  trim(adjustl(text_dsr))//" since it is out of range! "//&
+                  "Available dsr index numbers are 1 upto "//&
+                  trim(adjustl(text_size))//"; skipping this dsr")
+          end if
+       end do
+       !  #]
+    END IF
+
+    return
+
+999 call logmsg(log_error,"Error in AsciiWrite_L2BC_BRC_DataStruct: "//&
+         "could not convert integer to string")
+    error_flag = error_programming
+    return
 
   end subroutine AsciiWrite_L2BC_BRC_DataStruct
     !  #]
-  subroutine AsciiWrite_L2BC_hlos_Data(L2BC, Fileunit, error_flag, &
-                                       WriteMie, WriteRayleigh, L2C_flag)
+  subroutine AsciiWrite_L2B_hlos_Data(L2BC, Fileunit, error_flag, &
+                                      WriteMie, WriteRayleigh)
     !  #[ ascii output to a file
 
-    TYPE(L2BC_BRC_DataType), intent(in) :: L2BC          ! input
-    integer,             intent(in)  :: Fileunit      ! input
-    integer,             intent(out) :: error_flag    ! output
-    logical,             intent(in)  :: WriteMie      ! input
-    logical,             intent(in)  :: WriteRayleigh ! input
-    logical,  optional,  intent(in)  :: L2C_flag      ! optional input
+    ! output from this routine is used to compare the
+    ! standalone and Application_Client_Example results with each other
+
+    TYPE(L2BC_BRC_DataType), &
+             intent(in)  :: L2BC          ! input
+    integer, intent(in)  :: Fileunit      ! input
+    integer, intent(out) :: error_flag    ! output
+    logical, intent(in)  :: WriteMie      ! input
+    logical, intent(in)  :: WriteRayleigh ! input
 
     ! local variables
-    integer            :: o
-    logical            :: L2C_flag_local
-    !character(len=3)   :: L2BC_string ! not yet used
-    logical            :: associated_L2C_dataset
-
-    ! Interpret optional argument(s)
-    L2C_flag_local=.false.
-    IF (present(L2C_flag)) L2C_flag_local=L2C_flag
-
-    ! not yet used
-    !L2BC_string=set_L2BC_string(L2C_flag_local)
+    integer            :: i, s
 
     ! init
     error_flag = no_error
 
-    write(Fileunit,*) "=================================="
-    write(Fileunit,*) "summary of the hlos results:"
-    write(Fileunit,*) "=================================="
-
     IF (WriteMie) THEN
-       IF (associated(L2BC%Mie_MDS)) THEN
-          IF (L2BC%Mie_MDS%N_Obs_Mie_Actual .eq. 0) THEN
-             write(Fileunit,*) "L2BC%Mie_MDS%N_Obs_Mie_Actual = ",&
-                  L2BC%Mie_MDS%N_Obs_Mie_Actual
-             write(Fileunit,*) "No Mie hlos results available !"
-          ELSE
-             DO o=1,L2BC%Mie_MDS%N_Obs_Mie_Actual
-                call AsciiWrite_L2B_Mie_hlos_profile(L2BC%Mie_MDS,&
-                                                     error_flag, o, Fileunit)
-             END DO
-          END IF
+       !  #[
+       write(Fileunit,*) "================================"
+       write(Fileunit,*) "summary of the Mie hlos results:"
+       write(Fileunit,*) "================================"
+
+       IF (associated(L2BC%Mie_Wind_MDS)) THEN
+          s = size(L2BC%Mie_Wind_MDS)
+          do i=1,s
+             write(Fileunit,*) &
+                  L2BC%Mie_Wind_MDS(i)%WindResult%Mie_Wind_Velocity
+          end do
+          if (s .eq. 0) write(Fileunit,*) "No Mie hlos results available !"
        ELSE
-          print *,"ERROR in AsciiWrite_L2BC_hlos_Data:"
-          print *,"the Mie_MDS seems not associated ..."
+          call logmsg(log_error,"ERROR in AsciiWrite_L2BC_hlos_Data: "//&
+                      "the Mie_Wind_MDS seems not associated ...")
           error_flag = error_programming
           return
        END IF
+
+       ! maybe later add printing of profiles
+       !call AsciiWrite_L2B_Mie_hlos_profile(L2BC%Mie_Wind_Profile_MDS,&
+       !                                     error_flag, o, Fileunit)
+       !  #]
     END IF
 
     IF (WriteRayleigh) THEN
-       IF (associated(L2BC%Rayleigh_MDS)) THEN
-          IF (L2BC%Rayleigh_MDS%N_Obs_Rayleigh_Actual .eq. 0) THEN
-             write(Fileunit,*) "L2BC%Rayleigh_MDS%N_Obs_Rayleigh_Actual = ",&
-                  L2BC%Rayleigh_MDS%N_Obs_Rayleigh_Actual
-             write(Fileunit,*) "No Rayleigh hlos results available !"
-          ELSE
-             DO o=1,L2BC%Rayleigh_MDS%N_Obs_Rayleigh_Actual
-                call AsciiWrite_L2B_Rayl_hlos_prof(L2BC%Rayleigh_MDS,&
-                                                   error_flag, o, Fileunit)
-             END DO
-          END IF
+       !  #[
+       write(Fileunit,*) "====================================="
+       write(Fileunit,*) "summary of the Rayleigh hlos results:"
+       write(Fileunit,*) "====================================="
+
+       IF (associated(L2BC%Rayleigh_Wind_MDS)) THEN
+          s = size(L2BC%Rayleigh_Wind_MDS)
+          do i=1,s
+             write(Fileunit,*) &
+                  L2BC%Rayleigh_Wind_MDS(i)%WindResult%Rayleigh_Wind_Velocity
+          end do
+          if (s .eq. 0) write(Fileunit,*) "No Rayleigh hlos results available !"
        ELSE
-          print *,"ERROR in AsciiWrite_L2BC_hlos_Data:"
-          print *,"the Rayleigh_MDS seems not associated ..."
+          call logmsg(log_error,"ERROR in AsciiWrite_L2BC_hlos_Data: "//&
+                      "the Rayleigh_MDS seems not associated ...")
           error_flag = error_programming
           return
        END IF
+
+       ! maybe later add printing of profiles
+       !call AsciiWrite_L2B_Rayl_hlos_prof(L2BC%Rayleigh_Wind_MDS,&
+       !                                   error_flag, o, Fileunit)
+       !  #]
     END IF
 
-    ! L2C-related datasets if appropriate
-    associated_L2C_dataset=associated(L2BC%Assim_PCD_ADS).or.&
-                           associated(L2BC%Mie_VecWind_MDS).or.&
-                           associated(L2BC%Rayleigh_VecWind_MDS)
-
-    IF ( (.not.L2C_flag_local) .and.  associated_L2C_dataset) THEN
-      print *,"Error: L2C-datasets should not exist for"//&
-              " L2B-datastructure in subroutine AsciiWrite_L2BC_hlos_Data"
-      error_flag = error_programming
-      return
-   END IF
-   IF (L2C_flag_local) THEN
-       ! TODO: AsciiWrite for 3 L2C-datasets
-       write(Fileunit,*) 'L2C-ascii writing not yet invoked'
-    ENDIF
-
-  end subroutine AsciiWrite_L2BC_hlos_Data
+  end subroutine AsciiWrite_L2B_hlos_Data
   !  #]
   !---------------------------------------------
-  subroutine GetStatisticsL2BMieDS(L2B,&
-                          Num_L2B_BRCs,&
-                          M_Mie0,&
-                          Num_Valid_Mie_Profiles,        &
-                          Num_Clear_Mie_Profiles,        &
-                          Num_Cloud_Mie_Profiles,        &
-                          Num_Mie_Prof_Warm_Pulses,      &
-                          Num_Profiles_Surface_Mie,      &
-                          Num_Invalid_Meas_Prof_L2B_Mie, &
-                          Num_Invalid_Meas_Bins_L2B_Mie, &
-                          Num_Valid_Obs_L2B_Mie,         &
-                          error_flag)
-    !  #[ 
-    ! *** gather some statistics from the Mie DS
-    TYPE(L2BC_BRC_DataType), dimension(:), pointer :: L2B ! input
-    integer,         intent(in)  :: Num_L2B_BRCs          ! input
-    integer(IntAuc), intent(out) :: M_Mie0                        ! output
-    integer(IntAus), intent(out) :: Num_Valid_Mie_Profiles        ! output
-    integer(IntAus), intent(out) :: Num_Clear_Mie_Profiles        ! output
-    integer(IntAus), intent(out) :: Num_Cloud_Mie_Profiles        ! output
-    integer(IntAus), intent(out) :: Num_Mie_Prof_Warm_Pulses      ! output
-    integer(IntAus), intent(out) :: Num_Profiles_Surface_Mie      ! output
-    integer(IntAus), intent(out) :: Num_Invalid_Meas_Prof_L2B_Mie ! output
-    integer(IntAus), intent(out) :: Num_Invalid_Meas_Bins_L2B_Mie ! output
-    integer(IntAus), intent(out) :: Num_Valid_Obs_L2B_Mie         ! output
-    integer,         intent(out) :: error_flag                    ! output
+  subroutine Print_L2B_Mie_hlos_profile(L2BC, L2B_Wind_Profile_MDS, &
+                                        error_flag)
+    !  #[
+    TYPE(L2BC_BRC_DataType), intent(in) :: L2BC   ! input
+    TYPE(L2B_Wind_Profile_MDS_type), &
+              intent(in)  :: L2B_Wind_Profile_MDS ! input
+    integer,  intent(out) :: error_flag           ! output
+
+    call AsciiWrite_L2B_Mie_hlos_profile(L2BC, L2B_Wind_Profile_MDS,&
+                                         fileunit_stdout, error_flag)
+
+  end subroutine Print_L2B_Mie_hlos_profile
+    !  #]
+  subroutine AsciiWrite_L2B_Mie_hlos_profile(L2BC, L2B_Wind_Profile_MDS,&
+                                             fileunit, error_flag)
+    !  #[
+    TYPE(L2BC_BRC_DataType), intent(in) :: L2BC   ! input
+    TYPE(L2B_Wind_Profile_MDS_type), &
+              intent(in)  :: L2B_Wind_Profile_MDS ! input
+    integer,  intent(in)  :: fileunit             ! input
+    integer,  intent(out) :: error_flag           ! output
 
     ! local variables
-    integer :: iBRC, Obs_Type, o, m, r, N_Meas
-    logical :: valid, ground_present, warmup_pulses_used, flag_value
+    integer :: ds_index, wind_id, i, rangebin
+    character(len=maxlen_IntAs)  :: str_IntAs
+    character(len=1)             :: Validity_Flag
 
-    TYPE(Mie_Profile_type),            pointer :: Mie_Profile
-    TYPE(Meas_Map_Type),               pointer :: Map
-    TYPE(L1B_Mie_Meas_Screening_Type), pointer :: L1B_Mie_Meas_Scr
-    integer(IntAuc) :: Bin_QC
+    error_flag = no_error
+
+    write(Fileunit,*) "Mie hlos-profile with id. ",&
+         L2B_Wind_Profile_MDS%L2B_Wind_Profile%profile_id_number
+
+    hlos_prof_loop: DO i=1,size(L2B_Wind_Profile_MDS%&
+                                    L2B_Wind_Profile%wind_result_id_number)
+       ! assume the id_number equals the index in the dataset
+       ds_index = L2B_Wind_Profile_MDS%L2B_Wind_Profile%wind_result_id_number(i)
+
+       if (ds_index .eq. 0) then
+          write(Fileunit,*) "no Mie wind result in wind profile, for i= ",i
+          cycle hlos_prof_loop
+       end if
+
+       wind_id  = L2BC%Mie_Wind_MDS(ds_index)%wind_result_id
+       rangebin = L2BC%Mie_Wind_MDS(ds_index)%WindResult%which_range_bin
+
+       ! check the assumption
+       if (wind_id .ne. ds_index) then
+          print *,"ERROR: index not equal to id_number: ",&
+               "ds_index = ",ds_index," wind_id = ",wind_id
+          error_flag = error_programming
+          return
+       end if
+
+       call SetIntAs_or_missing(L2BC%Mie_Wind_MDS(ds_index)%&
+                     WindResult%Mie_Wind_Velocity, &! IntAs m/s
+                     str_IntAs, error_flag)
+       if (error_flag .ne. no_error) return
+
+       IF (L2BC%Mie_Wind_MDS(ds_index)%WindResult%Validity_Flag) THEN
+          Validity_Flag="1"
+       ELSE
+          Validity_Flag="0"
+       ENDIF
+
+       write(Fileunit,*) "hlos = "//trim(str_IntAs)//"  (valid="//&
+            Validity_Flag//") id = ",wind_id," rangebin = ",rangebin
+    END DO hlos_prof_loop
+
+  end subroutine AsciiWrite_L2B_Mie_hlos_profile
+    !  #]
+  subroutine Print_L2B_Rayleigh_hlos_profile(L2BC, L2B_Wind_Profile_MDS, &
+                                             error_flag)
+    !  #[
+    TYPE(L2BC_BRC_DataType), intent(in) :: L2BC   ! input
+    TYPE(L2B_Wind_Profile_MDS_type), &
+              intent(in)  :: L2B_Wind_Profile_MDS ! input
+    integer,  intent(out) :: error_flag           ! output
+
+    call AsciiWrite_L2B_Rayl_hlos_prof(L2BC, L2B_Wind_Profile_MDS, &
+                                       fileunit_stdout, error_flag)
+
+  end subroutine Print_L2B_Rayleigh_hlos_profile
+    !  #]
+  subroutine AsciiWrite_L2B_Rayl_hlos_prof(L2BC, L2B_Wind_Profile_MDS, &
+                                           fileunit, error_flag)
+    !  #[
+    TYPE(L2BC_BRC_DataType), intent(in) :: L2BC   ! input
+    TYPE(L2B_Wind_Profile_MDS_type), &
+              intent(in)  :: L2B_Wind_Profile_MDS ! input
+    integer,  intent(in)  :: fileunit             ! input
+    integer,  intent(out) :: error_flag           ! output
+
+    ! local variables
+    integer :: ds_index, wind_id, i, rangebin
+    character(len=maxlen_IntAs)  :: str_IntAs
+    character(len=1)             :: Validity_Flag
+
+    error_flag = no_error
+
+    write(Fileunit,*) "Rayleigh hlos-profile with id. ",&
+         L2B_Wind_Profile_MDS%L2B_Wind_Profile%profile_id_number
+
+    hlos_prof_loop: DO i=1,size(L2B_Wind_Profile_MDS%&
+                                   L2B_Wind_Profile%wind_result_id_number)
+       ! assume the id_number equals the index in the dataset
+       ds_index = L2B_Wind_Profile_MDS%L2B_Wind_Profile%wind_result_id_number(i)
+
+       if (ds_index .eq. 0) then
+          write(Fileunit,*) "no Rayleigh wind result in wind profile, for i= ",i
+          cycle hlos_prof_loop
+       end if
+
+       wind_id  = L2BC%Rayleigh_Wind_MDS(ds_index)%wind_result_id
+       rangebin = L2BC%Rayleigh_Wind_MDS(ds_index)%WindResult%which_range_bin
+
+       ! check the assumption
+       if (wind_id .ne. ds_index) then
+          print *,"ERROR: index not equal to id_number: ",&
+               "ds_index = ",ds_index," wind_id = ",wind_id
+          error_flag = error_programming
+          return
+       end if
+
+       call SetIntAs_or_missing(L2BC%Rayleigh_Wind_MDS(ds_index)%&
+                     WindResult%Rayleigh_Wind_Velocity, &! IntAs m/s
+                     str_IntAs, error_flag)
+       if (error_flag .ne. no_error) return
+
+       IF (L2BC%Rayleigh_Wind_MDS(ds_index)%WindResult%Validity_Flag) THEN
+          Validity_Flag="1"
+       ELSE
+          Validity_Flag="0"
+       ENDIF
+
+       write(Fileunit,*) "hlos = "//trim(str_IntAs)//"  (valid = "//&
+            Validity_Flag//") id = ",wind_id," rangebin = ",rangebin
+    END DO hlos_prof_loop
+
+  end subroutine AsciiWrite_L2B_Rayl_hlos_prof
+    !  #]
+  !---------------------------------------------
+  subroutine GetStatisticsL2BMie(L2B,&
+       Num_Valid_Clear_Mie_Profiles, Num_Valid_Cloud_Mie_Profiles, &
+       Num_Invalid_Clear_Mie_Profiles, Num_Invalid_Cloud_Mie_Profiles, &
+       Num_Profiles_Surface_Mie, Num_Valid_Clear_Winds_L2B_Mie, &
+       Num_Valid_Cloud_Winds_L2B_Mie, Num_Invalid_Clear_Winds_L2B_Mie, &
+       Num_Invalid_Cloud_Winds_L2B_Mie, error_flag)
+    !  #[ 
+    ! *** gather some statistics from the Mie channel results
+    TYPE(L2BC_BRC_DataType) :: L2B ! input
+    integer, intent(out) :: Num_Valid_Clear_Mie_Profiles    ! output
+    integer, intent(out) :: Num_Valid_Cloud_Mie_Profiles    ! output
+    integer, intent(out) :: Num_Invalid_Clear_Mie_Profiles  ! output
+    integer, intent(out) :: Num_Invalid_Cloud_Mie_Profiles  ! output
+    integer, intent(out) :: Num_Profiles_Surface_Mie        ! output
+    integer, intent(out) :: Num_Valid_Clear_Winds_L2B_Mie   ! output
+    integer, intent(out) :: Num_Valid_Cloud_Winds_L2B_Mie   ! output
+    integer, intent(out) :: Num_Invalid_Clear_Winds_L2B_Mie ! output
+    integer, intent(out) :: Num_Invalid_Cloud_Winds_L2B_Mie ! output
+    integer, intent(out) :: error_flag  ! output
+
+    ! local variables
+    integer :: idsr, Obs_Type, s, r, wind_id
+    logical :: valid, surface_reached
+    logical :: valid_clear_windresult_present
+    logical :: valid_cloud_windresult_present
 
     ! init 
     error_flag = no_error
-
-    ! max nr of Mie profiles present in any BRC in the L2B output
-    M_Mie0 = 0_IntAuc
-
-    ! total nr of valid mie profiles in the L2B output
-    Num_Valid_Mie_Profiles = 0_IntAus
-
-    ! nr of clear (no cloud) mie profiles in the L2B output
-    Num_Clear_Mie_Profiles = 0_IntAus
-
-    ! nr of cloudy mie profiles in the L2B output
-    Num_Cloud_Mie_Profiles = 0_IntAus
-
-    ! nr of mie profiles using warm-up pulses
-    Num_Mie_Prof_Warm_Pulses = 0_IntAus
-
-    ! nr of mie profiles in L2B output extending down to the surface
-    Num_Profiles_Surface_Mie = 0_IntAus
-
-    ! nr of mie profiles valid in L1B input but flagged invalid
-    ! at measurement level during L2B processing
-    ! NOTE: I need to add some WorkingData fields to determine this one
-    Num_Invalid_Meas_Prof_L2B_Mie = 0_IntAus ! todo
-
-    ! nr of mie range-bins valid in L1B input but flagged invalid
-    ! at measurement level during L2B processing
-    ! NOTE: I need to add some WorkingData fields to determine this one
-    Num_Invalid_Meas_Bins_L2B_Mie = 0_IntAus ! todo
-
-    ! nr of valid rangebins in all valid L2B mie profiles
-    ! NOTE that the meaning of this word "Obs" is from the viewpoint
-    ! of the NWP user, i.e. nr. of hlos winds available,
-    ! and differs from what we are used to within the ADM-Aeolus project
-    Num_Valid_Obs_L2B_Mie = 0_IntAus
-
-    ! Loop over all BRC's and all observations per BRC
-    ! to determine nr of valid clear and cloud profiles.
-    ! This brc loop fills: 
-    !    Num_Clear_Mie_Profiles,   Num_Cloud_Mie_Profiles,
-    !    Num_Valid_Obs_L2B_Mie,    Num_Profiles_Surface_Mie,
-    !    Num_Mie_Prof_Warm_Pulses, M_Mie0
-    BrcLoop: DO iBRC=1,Num_L2B_BRCs
-       !  #[
-
-       MieAss: IF (associated(L2B(iBRC)%Mie_MDS)) THEN
-          Map =>L2B(iBRC)%Mie_MDS%Map_of_L1B_Measurements_Used
-          N_Meas = size(Map%Row)
-          ObsLoop: DO o=1,L2B(iBRC)%Mie_MDS%N_Obs_Mie_Actual
-             !  #[
-             Mie_Profile => L2B(iBRC)%Mie_MDS%Mie_Profile(o)
-             Obs_Type = Mie_Profile%Obs_Type
-             select case (Obs_Type)
-             case(Obs_Type_clear_returns)
-                Num_Clear_Mie_Profiles = Num_Clear_Mie_Profiles + 1_IntAus
-             case(Obs_Type_cloudy_returns)
-                Num_Cloud_Mie_Profiles = Num_Cloud_Mie_Profiles + 1_IntAus
-             end select
-
-             ! now loop over the rangebins of this observation
-             ! and count how many have a valid result
-             ! and detect which profiles extend down to the ground
-             ground_present = .false.
-             DO r=1,N_range_gates
-                valid = Mie_Profile%Height_Bin(r)% Validity_Flag
-                IF (valid) THEN
-                   Num_Valid_Obs_L2B_Mie = Num_Valid_Obs_L2B_Mie + 1_IntAus
-                END IF
-
-                ! loop over the L1B bins used to construct this Obs.bin
-                GroundDetLoop: DO m=1,N_Meas
-                   !  #[
-                   IF (Map%Row(m)%Bin(r)%Which_L2B_Obs .eq. o) then
-                      ! ok, this L1B bin was used, so see if it had
-                      ! ground in it
-                      L1B_Mie_Meas_Scr => &
-                           L2B(iBRC)%PCD_ADS%L1B_Input_Screening%Mie_Meas(m)
-                      Bin_QC = L1B_Mie_Meas_Scr%Bin_Screening(r)%Bin_QC
-                      ! WARNING: this will not always work as expected
-                      ! We fill Bin_QC with the first problem encountered,
-                      ! so when scat-ratio is bad for example, no information
-                      ! on ground detection is stored here.
-                      ! TODO: We should define one of the flags in Bin_QC_Flags
-                      ! to store the ground detection information:
-                      !L1B_Mie_Meas_Scr%Bin_Screening(r)%Bin_QC_Flags
-! note that the working data is not suitable to store this information because
-! is is only kept for the duration of the processing of one BRC, while at
-! this point in the code we need the information for all processed BRC's
-                      select case (Bin_QC)
-                      case(L1B_Mie_Bin_Contains_Surface, &
-                           L1B_Mie_Contains_Surface_DEM, &
-                           L1B_Mie_Bin_Below_Surface,    &
-                           L1B_Mie_Below_Surface_DEM     )
-                         ground_present = .true.
-                         exit GroundDetLoop
-                      end select
-                   END IF
-                   !  #]
-                END DO GroundDetLoop
-             END DO
-             IF (ground_present) THEN
-                Num_Profiles_Surface_Mie = Num_Profiles_Surface_Mie + 1_IntAus
-             END IF
-
-             ! check the PCD flag that holds the warmup_pulses_used info
-             ! this information is stored on bin level, so we have
-             ! to loop over the bins and collect the info
-             warmup_pulses_used = .false.
-
-             WarmupCheckBinLoop: DO r=1,N_range_gates
-                ! check to see if this bin of this obs has used warmup pulses
-                flag_value = GetFlag_Obs_Mie_Bin_QC(&
-                                 L2B(iBRC)%PCD_ADS%Mie_Processing_QC% &
-                                 Obs_Mie_QC(o)%Obs_Mie_Bin_QC(r), &
-                                 get_warmup_pulses_used=.true.)
-                if (flag_value) then
-                   warmup_pulses_used = .true.
-                   exit WarmupCheckBinLoop;
-                end if
-             END DO WarmupCheckBinLoop
-
-             if (warmup_pulses_used) then
-                Num_Mie_Prof_Warm_Pulses = Num_Mie_Prof_Warm_Pulses + 1_IntAus
-             end if
-
-             !  #]
-          END DO ObsLoop
-
-          !MeasLoop: DO m=1,N_Meas
-          !   ! check if this L1B Meas was valid
-          !   L1B_Mie_Meas_Scr => &
-          !        L2B(iBRC)%PCD_ADS%L1B_Input_Screening%Mie_Meas(m)
-          !
-          !   ! this checks whether the L2B processing lets this meas. pass
-          !   !IF (L1B_Mie_Meas_Scr%Meas_QC .eq. L1B_Mie_Meas_OK)
-          !
-          !   ! there seems to be no general flag to indicate that a L1B 
-          !   ! measurement was valid or not, so we have to scan all rangebins
-          !   ! and only if all of them are invalid the measurement itself
-          !   ! also will be invalid:
-          !   !   fields to check: Mie_Measurement_Invalid
-          !   !                    Mie_Peak_Invalid?????
-          !
-          !   ! not yet used
-          !   ! L1B_Mie_Meas_Scr%Meas_QC_Flags
-          !
-          !   ! check if the L2B processing did flag any of them as invalid
-          !END DO MeasLoop
-
-          ! WARNING: using maxval() on 
-          ! (/(M_Mie0,L2B(iBRC)%Mie_MDS%N_Obs_Mie_Actual/))
-          ! results in a runtime error in my ifort compiler (v8.1)!
-          ! This is a bug in this compiler, but for now please don't
-          ! use that construct if just calling max() is possible as well
-          M_Mie0 = max(M_Mie0,L2B(iBRC)%Mie_MDS%N_Obs_Mie_Actual)
-       END IF MieAss
-
-       !  #]
-    END DO BrcLoop
-    Num_Valid_Mie_Profiles = Num_Clear_Mie_Profiles + &
-                             Num_Cloud_Mie_Profiles
-        
-  end subroutine GetStatisticsL2BMieDS
-    !  #]
-  subroutine GetStatisticsL2BRayleighDS(L2B,Num_L2B_BRCs,&
-                          M_Rayleigh0,                   &
-                          Num_Valid_Rayleigh_Profiles,   &
-                          Num_Clear_Rayleigh_Profiles,   &
-                          Num_Cloud_Rayleigh_Profiles,   &
-                          Num_Rayleigh_Prof_Warm_Pulses, &
-                          Num_Profiles_Surface_Ray,      &
-                          Num_Invalid_Meas_Prof_L2B_Ray, &
-                          Num_Invalid_Meas_Bins_L2B_Ray, &
-                          Num_Valid_Obs_L2B_Ray,         &
-                          error_flag)
-    !  #[ 
-    ! *** gather some statistics from the Rayleigh DS
-    TYPE(L2BC_BRC_DataType), dimension(:), pointer :: L2B ! input
-    integer,         intent(in)  :: Num_L2B_BRCs                  ! input
-    integer(IntAuc), intent(out) :: M_Rayleigh0                   ! output
-    integer(IntAus), intent(out) :: Num_Valid_Rayleigh_Profiles   ! output
-    integer(IntAus), intent(out) :: Num_Clear_Rayleigh_Profiles   ! output
-    integer(IntAus), intent(out) :: Num_Cloud_Rayleigh_Profiles   ! output
-    integer(IntAus), intent(out) :: Num_Rayleigh_Prof_Warm_Pulses ! output
-    integer(IntAus), intent(out) :: Num_Profiles_Surface_Ray      ! output
-    integer(IntAus), intent(out) :: Num_Invalid_Meas_Prof_L2B_Ray ! output
-    integer(IntAus), intent(out) :: Num_Invalid_Meas_Bins_L2B_Ray ! output
-    integer(IntAus), intent(out) :: Num_Valid_Obs_L2B_Ray         ! output
-    integer,         intent(out) :: error_flag                    ! output
     
-    ! local variables
-    integer :: iBRC, Obs_Type, o, m, r, N_Meas
-    logical :: valid, ground_present, warmup_pulses_used, flag_value
+    Num_Valid_Clear_Mie_Profiles    = 0
+    Num_Valid_Cloud_Mie_Profiles    = 0
+    Num_Invalid_Clear_Mie_Profiles  = 0
+    Num_Invalid_Cloud_Mie_Profiles  = 0
+    Num_Profiles_Surface_Mie        = 0
 
-    TYPE(Rayleigh_Profile_type),        pointer :: Rayleigh_Profile
-    TYPE(Meas_Map_Type),                pointer :: Map
-    TYPE(L1B_Rayl_Meas_Screening_Type), pointer :: L1B_Rayl_Meas_Scr
-    integer(IntAuc) :: Bin_QC
+    Num_Valid_Clear_Winds_L2B_Mie   = 0
+    Num_Valid_Cloud_Winds_L2B_Mie   = 0
+    Num_Invalid_Clear_Winds_L2B_Mie = 0
+    Num_Invalid_Cloud_Winds_L2B_Mie = 0
 
-    ! init 
-    error_flag = no_error
 
-    ! max nr of Rayleigh profiles present in any BRC in the L2B output
-    M_Rayleigh0                 = 0_IntAuc
-
-    ! nr of clear (no cloud) Rayleigh profiles in the L2B output
-    Num_Clear_Rayleigh_Profiles = 0_IntAus
-
-    ! nr of cloudy Rayleigh profiles in the L2B output
-    Num_Cloud_Rayleigh_Profiles = 0_IntAus
-
-    ! nr of Rayleigh profiles using warm-up pulses
-    Num_Rayleigh_Prof_Warm_Pulses = 0_IntAus
-
-    ! nr of Rayleigh profiles in L2B output extending down to the surface
-    Num_Profiles_Surface_Ray = 0_IntAus ! todo
-
-    ! Note: profiles without any valid results will probably not be reported
-    ! in the L2B product, so counting them in a do loop is not possible
-    ! Probably we will have to look at the difference between the nr of 
-    ! observations in the L1B input file and in the L2B output
-    ! I will look at this again after I determined the L1B statistics
-    Num_Invalid_Meas_Prof_L2B_Ray = 0_IntAus
-
-    ! Note: we can only partially determine this number here.
-    ! For all observations not reported in the L2B product the
-    ! same problem arises as for Num_Invalid_Meas_Prof_L2B_Mie above
-    ! I will look at this again after I determined the L1B statistics
-    Num_Invalid_Meas_Bins_L2B_Ray = 0_IntAus
-
-    ! this should report the nr of valid rangebins in all valid profiles
-    ! the name Num_Valid_Obs_Bins_L2B_Ray would be more descriptive for that
-    Num_Valid_Obs_L2B_Ray = 0_IntAus
-
-    ! Loop over all BRC's and all observations per BRC
-    ! to determine nr of valid clear and cloud profiles.
-    ! This brc loop fills: 
-    !    Num_Clear_Rayleigh_Profiles,   Num_Cloud_Rayleigh_Profiles,
-    !    Num_Valid_Obs_L2B_Ray,         Num_Profiles_Surface_Ray,
-    !    Num_Rayleigh_Prof_Warm_Pulses, M_Rayleigh0
-    BrcLoop: DO iBRC=1,Num_L2B_BRCs
+    ! loop over the Mie profiles
+    s = size(L2B%Mie_Wind_Profile_MDS)
+    ProfileLoop: DO idsr=1,s
        !  #[
-       RaylAss: IF (associated(L2B(iBRC)%Rayleigh_MDS)) THEN
-          Map =>L2B(iBRC)%Rayleigh_MDS%Map_of_L1B_Measurements_Used
-          N_Meas = size(Map%Row)
-          ObsLoop: DO o=1,L2B(iBRC)%Rayleigh_MDS%N_Obs_Rayleigh_Actual
+       valid_cloud_windresult_present = .false.
+       valid_clear_windresult_present = .false.
+       surface_reached = .false.
+       Obs_Type = L2B%Mie_Wind_Profile_MDS(idsr)%L2B_Wind_Profile%Obs_Type
+       BinLoop: DO r=1,N_Range_Gates
+          wind_id = L2B%Mie_Wind_Profile_MDS(idsr)%&
+                        L2B_Wind_Profile%wind_result_id_number(r)
+          if (wind_id .gt. 0) then
+             valid = L2B%Mie_Wind_MDS(wind_id)%WindResult%Validity_Flag
+             if (valid) then
+                select case(Obs_Type)
+                case(Obs_Type_undefined)
+                   continue ! no result present
+                   ! this case us used by the testcode in L2BC_file_handling
+                case(Obs_Type_clear_returns)
+                   valid_clear_windresult_present = .true.
+                case(Obs_Type_cloudy_returns)
+                   valid_cloud_windresult_present = .true.
+                case default
+                   call logmsg(log_error,'Error in GetStatisticsL2BMie: '//&
+                        'unknown code for ObsType')
+                   error_flag = error_programming
+                   return
+                end select
+             end if
+             
+             ! the L1B data needed to decide whether we have reached the
+             ! surface or not is not yet available.
+             ! TODO: implement copying this information to workingdata
+             ! and then to one of the L2B flags
+             
+             ! NOTE: this code is broken now and needs to be rewritten:
+             !GroundDetLoop: DO m=1,N_Meas
              !  #[
-             Rayleigh_Profile => L2B(iBRC)%Rayleigh_MDS%Rayleigh_Profile(o)
-             Obs_Type = Rayleigh_Profile%Obs_Type
-             select case (Obs_Type)
-             case(Obs_Type_clear_returns)
-                Num_Clear_Rayleigh_Profiles = Num_Clear_Rayleigh_Profiles + 1_IntAus
-             case(Obs_Type_cloudy_returns)
-                Num_Cloud_Rayleigh_Profiles = Num_Cloud_Rayleigh_Profiles + 1_IntAus
-             end select
+             !IF (Map%Row(m)%Bin(r)%Which_L2B_Wind .eq. o) then
+                ! ok, this L1B bin was used, so see if it had
+                ! ground in it
+                !Bin_QC = L2B%Meas_PCD_ADS(idsr)%L1B_Input_Screening%&
+                !             Mie_Meas(m)%Bin_Screening(r)%Bin_QC
+                   
+                ! WARNING: this will not always work as expected
+                ! We fill Bin_QC with the first problem encountered,
+                ! so when scat-ratio is bad for example, no information
+                ! on ground detection is stored here.
+                ! TODO: We should define one of the flags in Bin_QC_Flags
+                ! to store the ground detection information:
+                !L1B_Mie_Meas_Scr%Bin_Screening(r)%Bin_QC_Flags
 
-             ! now loop over the rangebins of this observation
-             ! and count how many have a valid result
-             ! and detect which profiles extend down to the ground
-             ground_present = .false.
-             DO r=1,N_range_gates
-                valid = Rayleigh_Profile%Height_Bin(r)% Validity_Flag
-                IF (valid) THEN
-                   Num_Valid_Obs_L2B_Ray = Num_Valid_Obs_L2B_Ray + 1_IntAus
-                END IF
-
-                ! loop over the L1B bins used to construct this Obs.bin
-                GroundDetLoop: DO m=1,N_Meas
-                   !  #[
-                   IF (Map%Row(m)%Bin(r)%Which_L2B_Obs .eq. o) then
-                      ! ok, this L1B bin was used, so see if it had
-                      ! ground in it
-                      L1B_Rayl_Meas_Scr => &
-                           L2B(iBRC)%PCD_ADS%L1B_Input_Screening%Rayl_Meas(m)
-                      Bin_QC = L1B_Rayl_Meas_Scr%Bin_Screening(r)%Bin_QC
-                      ! WARNING: this will not always work as expected
-                      ! We fill Bin_QC with the first problem encountered,
-                      ! so when scat-ratio is bad for example, no information
-                      ! on ground detection is stored here.
-                      ! TODO: We should define one of the flags in Bin_QC_Flags
-                      ! to store the ground detection information:
-                      !L1B_Rayleigh_Meas_Scr%Bin_Screening(r)%Bin_QC_Flags
+! THIS IS NO LONGER TRUE:
 ! note that the working data is not suitable to store this information because
 ! is is only kept for the duration of the processing of one BRC, while at
 ! this point in the code we need the information for all processed BRC's
-                      select case (Bin_QC)
-                      case(L1B_Rayl_Bin_Contains_Surface, &
-                           L1B_Rayl_Contains_Surface_DEM, &
-                           L1B_Rayl_Bin_Below_Surface,    &
-                           L1B_Rayl_Below_Surface_DEM     )
-                         ground_present = .true.
-                         exit GroundDetLoop
-                      end select
-                   END IF
-                   !  #]
-                END DO GroundDetLoop
 
-             END DO
-             IF (ground_present) THEN
-                Num_Profiles_Surface_Ray = Num_Profiles_Surface_Ray + 1_IntAus
-             END IF
+                !select case (Bin_QC)
+                !case(L1B_Mie_Bin_Contains_Surface, &
+                !     L1B_Mie_Contains_Surface_DEM, &
+                !     L1B_Mie_Bin_Below_Surface,    &
+                !     L1B_Mie_Below_Surface_DEM     )
+                !   ground_present = .true.
+                !   exit GroundDetLoop
+                !end select
+             !END IF
+             !  #]
+             !END DO GroundDetLoop
 
-             ! check the PCD flag that holds the warmup_pulses_used info
-             ! this information is stored on bin level, so we have
-             ! to loop over the bins and collect the info
-             warmup_pulses_used = .false.
+          end if
+       END DO BinLoop
 
-             WarmupCheckBinLoop: DO r=1,N_range_gates
-                ! check to see if this bin of this obs has used warmup pulses
-                flag_value = GetFlag_Obs_Rayleigh_Bin_QC(&
-                                 L2B(iBRC)%PCD_ADS%Rayleigh_Processing_QC% &
-                                 Obs_Rayleigh_QC(o)%Obs_Rayleigh_Bin_QC(r), &
-                                 get_warmup_pulses_used=.true.)
-                if (flag_value) then
-                   warmup_pulses_used = .true.
-                   exit WarmupCheckBinLoop;
-                end if
-             END DO WarmupCheckBinLoop
+       ! remember the result
+       if (valid_clear_windresult_present) then
+          Num_Valid_Clear_Mie_Profiles = Num_Valid_Clear_Mie_Profiles + 1
+       else
+          Num_Invalid_Clear_Mie_Profiles = Num_Invalid_Clear_Mie_Profiles + 1
+       end if
+       
+       if (valid_cloud_windresult_present) then
+          Num_Valid_Cloud_Mie_Profiles = Num_Valid_Cloud_Mie_Profiles + 1
+       else
+          Num_Invalid_Cloud_Mie_Profiles = Num_Invalid_Cloud_Mie_Profiles + 1
+       end if
 
-             if (warmup_pulses_used) then
-                Num_Rayleigh_Prof_Warm_Pulses = Num_Rayleigh_Prof_Warm_Pulses + 1_IntAus
+       IF (surface_reached) THEN
+          Num_Profiles_Surface_Mie = Num_Profiles_Surface_Mie + 1
+       END IF
+
+       !  #]
+    END DO ProfileLoop
+
+    ! loop over the Mie winds
+    s = size(L2B%Mie_Wind_MDS)
+    WindLoop: DO idsr=1,s
+       !  #[
+       Obs_Type = L2B%Mie_Wind_MDS(idsr)%WindResult%observation_type
+       valid    = L2B%Mie_Wind_MDS(idsr)%WindResult%Validity_Flag
+
+       select case (Obs_Type)
+       case(Obs_Type_undefined)
+          continue ! no result present
+          ! this case us used by the testcode in L2BC_file_handling
+       case(Obs_Type_clear_returns)
+          if (valid) then
+             Num_Valid_Clear_Winds_L2B_Mie = &
+                  Num_Valid_Clear_Winds_L2B_Mie + 1
+          else
+             Num_Invalid_Clear_Winds_L2B_Mie = &
+                  Num_Invalid_Clear_Winds_L2B_Mie + 1
+          end if
+       case(Obs_Type_cloudy_returns)
+          if (valid) then
+             Num_Valid_Cloud_Winds_L2B_Mie = &
+                  Num_Valid_Cloud_Winds_L2B_Mie + 1
+          else
+             Num_Invalid_Cloud_Winds_L2B_Mie = &
+                  Num_Invalid_Cloud_Winds_L2B_Mie + 1
+          end if
+       case default
+          call logmsg(log_error,'Error in GetStatisticsL2BMie: '//&
+                     'unknown code for ObsType')
+          error_flag = error_programming
+          return
+       end select
+       !  #]
+    END DO WindLoop
+
+  end subroutine GetStatisticsL2BMie
+    !  #]
+  subroutine GetStatisticsL2BRayleigh(L2B,&
+       Num_Valid_Clear_Rayleigh_Prof, Num_Valid_Cloud_Rayleigh_Prof, &
+       Num_Invalid_Clear_Rayleigh_Prof, Num_Invalid_Cloud_Rayleigh_Prof, &
+       Num_Profiles_Surface_Ray, Num_Valid_Clear_Winds_L2B_Ray, &
+       Num_Valid_Cloud_Winds_L2B_Ray, Num_Invalid_Clear_Winds_L2B_Ray, &
+       Num_Invalid_Cloud_Winds_L2B_Ray, error_flag)
+    !  #[ 
+    ! *** gather some statistics from the Rayleigh channel results
+    TYPE(L2BC_BRC_DataType) :: L2B ! input
+    integer, intent(out) :: Num_Valid_Clear_Rayleigh_Prof   ! output
+    integer, intent(out) :: Num_Valid_Cloud_Rayleigh_Prof   ! output
+    integer, intent(out) :: Num_Invalid_Clear_Rayleigh_Prof ! output
+    integer, intent(out) :: Num_Invalid_Cloud_Rayleigh_Prof ! output
+    integer, intent(out) :: Num_Profiles_Surface_Ray        ! output
+    integer, intent(out) :: Num_Valid_Clear_Winds_L2B_Ray   ! output
+    integer, intent(out) :: Num_Valid_Cloud_Winds_L2B_Ray   ! output
+    integer, intent(out) :: Num_Invalid_Clear_Winds_L2B_Ray ! output
+    integer, intent(out) :: Num_Invalid_Cloud_Winds_L2B_Ray ! output
+    integer, intent(out) :: error_flag  ! output
+
+    ! local variables
+    integer :: idsr, Obs_Type, s, r, wind_id
+    logical :: valid, surface_reached
+    logical :: valid_clear_windresult_present
+    logical :: valid_cloud_windresult_present
+
+    ! init 
+    error_flag = no_error
+    
+    Num_Valid_Clear_Rayleigh_Prof   = 0
+    Num_Valid_Cloud_Rayleigh_Prof   = 0
+    Num_Invalid_Clear_Rayleigh_Prof = 0
+    Num_Invalid_Cloud_Rayleigh_Prof = 0
+    Num_Profiles_Surface_Ray        = 0
+
+    Num_Valid_Clear_Winds_L2B_Ray   = 0
+    Num_Valid_Cloud_Winds_L2B_Ray   = 0
+    Num_Invalid_Clear_Winds_L2B_Ray = 0
+    Num_Invalid_Cloud_Winds_L2B_Ray = 0
+
+
+    ! loop over the Rayleigh profiles
+    s = size(L2B%Rayleigh_Wind_Profile_MDS)
+    ProfileLoop: DO idsr=1,s
+       !  #[
+       valid_cloud_windresult_present = .false.
+       valid_clear_windresult_present = .false.
+       surface_reached = .false.
+       Obs_Type = L2B%Rayleigh_Wind_Profile_MDS(idsr)%L2B_Wind_Profile%Obs_Type
+       BinLoop: DO r=1,N_Range_Gates
+          wind_id = L2B%Rayleigh_Wind_Profile_MDS(idsr)%&
+                        L2B_Wind_Profile%wind_result_id_number(r)
+          if (wind_id .gt. 0) then
+             valid = L2B%Rayleigh_Wind_MDS(wind_id)%WindResult%Validity_Flag
+             if (valid) then
+                select case(Obs_Type)
+                case(Obs_Type_undefined)
+                   continue ! no result present
+                   ! this case us used by the testcode in L2BC_file_handling
+                case(Obs_Type_clear_returns)
+                   valid_clear_windresult_present = .true.
+                case(Obs_Type_cloudy_returns)
+                   valid_cloud_windresult_present = .true.
+                case default
+                   call logmsg(log_error,&
+                        'Error in GetStatisticsL2BRayleigh: '//&
+                        'unknown code for ObsType')
+                   error_flag = error_programming
+                   return
+                end select
              end if
+             
+             ! the L1B data needed to decide whether we have reached the
+             ! surface or not is not yet available.
+             ! TODO: implement copying this information to workingdata
+             ! and then to one of the L2B flags
+             
+             ! NOTE: this code is broken now and needs to be rewritten:
+             !GroundDetLoop: DO m=1,N_Meas
+             !  #[
+             
+             !IF (Map%Row(m)%Bin(r)%Which_L2B_Wind .eq. o) then
+                ! ok, this L1B bin was used, so see if it had
+                ! ground in it
+                !Bin_QC = L2B%Meas_PCD_ADS(idsr)%L1B_Input_Screening%&
+                !             Rayleigh_Meas(m)%Bin_Screening(r)%Bin_QC
+                   
+                ! WARNING: this will not always work as expected
+                ! We fill Bin_QC with the first problem encountered,
+                ! so when scat-ratio is bad for example, no information
+                ! on ground detection is stored here.
+                ! TODO: We should define one of the flags in Bin_QC_Flags
+                ! to store the ground detection information:
+                !L1B_Rayleigh_Meas_Scr%Bin_Screening(r)%Bin_QC_Flags
+
+! THIS IS NO LONGER TRUE:
+! note that the working data is not suitable to store this information because
+! is is only kept for the duration of the processing of one BRC, while at
+! this point in the code we need the information for all processed BRC's
+
+                !select case (Bin_QC)
+                !case(L1B_Rayleigh_Bin_Contains_Surface, &
+                !     L1B_Rayleigh_Contains_Surface_DEM, &
+                !     L1B_Rayleigh_Bin_Below_Surface,    &
+                !     L1B_Rayleigh_Below_Surface_DEM     )
+                !   ground_present = .true.
+                !   exit GroundDetLoop
+                !end select
+             !END IF
 
              !  #]
-          END DO ObsLoop
-          M_Rayleigh0 = max(M_Rayleigh0,&
-                            L2B(iBRC)%Rayleigh_MDS%N_Obs_Rayleigh_Actual)
-       END IF RaylAss
+             !END DO GroundDetLoop
+
+          end if
+       END DO BinLoop
+
+       ! remember the result
+       if (valid_clear_windresult_present) then
+          Num_Valid_Clear_Rayleigh_Prof = Num_Valid_Clear_Rayleigh_Prof + 1
+       else
+          Num_Invalid_Clear_Rayleigh_Prof = Num_Invalid_Clear_Rayleigh_Prof + 1
+       end if
+       
+       if (valid_cloud_windresult_present) then
+          Num_Valid_Cloud_Rayleigh_Prof = Num_Valid_Cloud_Rayleigh_Prof + 1
+       else
+          Num_Invalid_Cloud_Rayleigh_Prof = Num_Invalid_Cloud_Rayleigh_Prof + 1
+       end if
+
+       IF (surface_reached) THEN
+          Num_Profiles_Surface_Ray = Num_Profiles_Surface_Ray + 1
+       END IF
+
        !  #]
-    END DO BrcLoop
-    Num_Valid_Rayleigh_Profiles = Num_Clear_Rayleigh_Profiles + &
-                                  Num_Cloud_Rayleigh_Profiles
-  
-  end subroutine GetStatisticsL2BRayleighDS
+    END DO ProfileLoop
+
+    ! loop over the Rayleigh winds
+    s = size(L2B%Rayleigh_Wind_MDS)
+    WindLoop: DO idsr=1,s
+       !  #[
+       Obs_Type = L2B%Rayleigh_Wind_MDS(idsr)%WindResult%observation_type
+       valid    = L2B%Rayleigh_Wind_MDS(idsr)%WindResult%Validity_Flag
+
+       select case (Obs_Type)
+       case(Obs_Type_undefined)
+          continue ! no result present
+          ! this case us used by the testcode in L2BC_file_handling
+       case(Obs_Type_clear_returns)
+          if (valid) then
+             Num_Valid_Clear_Winds_L2B_Ray = &
+                  Num_Valid_Clear_Winds_L2B_Ray + 1
+          else
+             Num_Invalid_Clear_Winds_L2B_Ray = &
+                  Num_Invalid_Clear_Winds_L2B_Ray + 1
+          end if
+       case(Obs_Type_cloudy_returns)
+          if (valid) then
+             Num_Valid_Cloud_Winds_L2B_Ray = &
+                  Num_Valid_Cloud_Winds_L2B_Ray + 1
+          else
+             Num_Invalid_Cloud_Winds_L2B_Ray = &
+                  Num_Invalid_Cloud_Winds_L2B_Ray + 1
+          end if
+       case default
+          call logmsg(log_error,'Error in GetStatisticsL2BRay: '//&
+                     'unknown code for ObsType')
+          error_flag = error_programming
+          return
+       end select
+       !  #]
+    END DO WindLoop
+
+  end subroutine GetStatisticsL2BRayleigh
     !  #]
-  subroutine Fill_L2BC_FH(L2BC_Headers, FH_Default_Fields, &
-                          L2BP_Settings, DateTimeStart, DateTimeStop, &
+  subroutine GetStatisticsL2CMie(L2C,&
+       Num_Valid_Clear_Winds_L2C_Mie, Num_Valid_Cloud_Winds_L2C_Mie, &
+       Num_Invalid_Clear_Winds_L2C_Mie, Num_Invalid_Cloud_Winds_L2C_Mie, &
+       error_flag)
+    !  #[ 
+    ! *** gather some statistics from the Mie channel results
+    TYPE(L2BC_BRC_DataType) :: L2C ! input
+    integer, intent(out) :: Num_Valid_Clear_Winds_L2C_Mie   ! output
+    integer, intent(out) :: Num_Valid_Cloud_Winds_L2C_Mie   ! output
+    integer, intent(out) :: Num_Invalid_Clear_Winds_L2C_Mie ! output
+    integer, intent(out) :: Num_Invalid_Cloud_Winds_L2C_Mie ! output
+    integer, intent(out) :: error_flag  ! output
+
+    ! local variables
+    integer :: idsr, Obs_Type, s, r
+    logical :: valid
+
+    ! init 
+    error_flag = no_error
+    
+    Num_Valid_Clear_Winds_L2C_Mie   = 0
+    Num_Valid_Cloud_Winds_L2C_Mie   = 0
+    Num_Invalid_Clear_Winds_L2C_Mie = 0
+    Num_Invalid_Cloud_Winds_L2C_Mie = 0
+
+    ! loop over the Mie winds
+    s = size( L2C%Mie_VecWind_MDS)
+    WindLoop: DO idsr=1,s
+       !  #[
+       r=1
+       ! TODO: this MieVec_Profile structure should be removed. 
+       !       It seems obsolete by now.
+       !       Therefore r=1 is hardcoded here.
+       Obs_Type = L2C%Mie_Wind_MDS(idsr)%WindResult%observation_type
+       valid = L2C%Mie_VecWind_MDS(idsr)%Height_Bin_VecWind%Validity_Flag
+
+       select case (Obs_Type)
+       case(Obs_Type_undefined)
+          continue ! no result present
+          ! this case us used by the testcode in L2BC_file_handling
+       case(Obs_Type_clear_returns)
+          if (valid) then
+             Num_Valid_Clear_Winds_L2C_Mie = &
+                  Num_Valid_Clear_Winds_L2C_Mie + 1
+          else
+             Num_Invalid_Clear_Winds_L2C_Mie = &
+                  Num_Invalid_Clear_Winds_L2C_Mie + 1
+          end if
+       case(Obs_Type_cloudy_returns)
+          if (valid) then
+             Num_Valid_Cloud_Winds_L2C_Mie = &
+                  Num_Valid_Cloud_Winds_L2C_Mie + 1
+          else
+             Num_Invalid_Cloud_Winds_L2C_Mie = &
+                  Num_Invalid_Cloud_Winds_L2C_Mie + 1
+          end if
+       case default
+          call logmsg(log_error,'Error in GetStatisticsL2CMie: '//&
+                     'unknown code for ObsType')
+          error_flag = error_programming
+          return
+       end select
+       !  #]
+    END DO WindLoop
+
+  end subroutine GetStatisticsL2CMie
+    !  #]
+  subroutine GetStatisticsL2CRayleigh(L2C,&
+       Num_Valid_Clear_Winds_L2C_Ray, Num_Valid_Cloud_Winds_L2C_Ray, &
+       Num_Invalid_Clear_Winds_L2C_Ray, Num_Invalid_Cloud_Winds_L2C_Ray, &
+       error_flag)
+    !  #[ 
+    ! *** gather some statistics from the Rayleigh channel results
+    TYPE(L2BC_BRC_DataType) :: L2C ! input
+    integer, intent(out) :: Num_Valid_Clear_Winds_L2C_Ray   ! output
+    integer, intent(out) :: Num_Valid_Cloud_Winds_L2C_Ray   ! output
+    integer, intent(out) :: Num_Invalid_Clear_Winds_L2C_Ray ! output
+    integer, intent(out) :: Num_Invalid_Cloud_Winds_L2C_Ray ! output
+    integer, intent(out) :: error_flag  ! output
+
+    ! local variables
+    integer :: idsr, Obs_Type, s, r
+    logical :: valid
+
+    ! init 
+    error_flag = no_error
+    
+    Num_Valid_Clear_Winds_L2C_Ray   = 0
+    Num_Valid_Cloud_Winds_L2C_Ray   = 0
+    Num_Invalid_Clear_Winds_L2C_Ray = 0
+    Num_Invalid_Cloud_Winds_L2C_Ray = 0
+
+    ! loop over the Ray winds
+    s = size( L2C%Rayleigh_VecWind_MDS)
+    WindLoop: DO idsr=1,s
+       !  #[
+       r=1
+       ! TODO: this RayleighVec_Profile structure should be removed. 
+       !       It seems obsolete by now.
+       !       Therefore r=1 is hardcoded here.
+       Obs_Type = L2C%Rayleigh_Wind_MDS(idsr)%WindResult%observation_type
+       valid = L2C%Rayleigh_VecWind_MDS(idsr)%Height_Bin_VecWind%Validity_Flag
+
+       select case (Obs_Type)
+       case(Obs_Type_undefined)
+          continue ! no result present
+          ! this case us used by the testcode in L2BC_file_handling
+       case(Obs_Type_clear_returns)
+          if (valid) then
+             Num_Valid_Clear_Winds_L2C_Ray = &
+                  Num_Valid_Clear_Winds_L2C_Ray + 1
+          else
+             Num_Invalid_Clear_Winds_L2C_Ray = &
+                  Num_Invalid_Clear_Winds_L2C_Ray + 1
+          end if
+       case(Obs_Type_cloudy_returns)
+          if (valid) then
+             Num_Valid_Cloud_Winds_L2C_Ray = &
+                  Num_Valid_Cloud_Winds_L2C_Ray + 1
+          else
+             Num_Invalid_Cloud_Winds_L2C_Ray = &
+                  Num_Invalid_Cloud_Winds_L2C_Ray + 1
+          end if
+       case default
+          call logmsg(log_error,'Error in GetStatisticsL2CRayleigh: '//&
+                     'unknown code for ObsType')
+          error_flag = error_programming
+          return
+       end select
+       !  #]
+    END DO WindLoop
+    
+  end subroutine GetStatisticsL2CRayleigh
+    !  #]
+  subroutine Fill_L2BC_FH(L2BC_Headers, File_Description, File_Version, &
+                          System, Creator, Creator_Version, &
+                          Notes, File_Class, &
+                          DateTimeStart, DateTimeStop, &
                           error_flag, L2C_flag)
   !  #[
     TYPE(L2BC_HDR_DataType),      intent(inout) :: L2BC_Headers ! updated
-    TYPE(FH_Default_Fields_Type), intent(in) :: FH_Default_Fields ! input
-    TYPE(L2BP_Settings_type),     intent(in) :: L2BP_Settings
+    character(len=maxlen_file_description), &
+         intent(in) :: File_Description ! maxlen=32
+    character(len=maxlen_file_version), &
+         intent(in) :: File_Version ! maxlen=4
+    character(len=maxlen_system), intent(in)          :: System    ! maxlen=19
+    character(len=maxlen_creator), intent(in)         :: Creator   ! maxlen=40
+    character(len=maxlen_creator_version), intent(in) :: Creator_Version ! =12
+    character(len=maxlen_notes), intent(in)           :: Notes     ! maxlen=32
+    character(len=maxlen_file_class), intent(in)      :: File_Class ! maxlen=4
     TYPE(DateTimeType), intent(in)  :: DateTimeStart ! struct(YYYY,MM,DD)
     TYPE(DateTimeType), intent(in)  :: DateTimeStop  ! struct(YYYY,MM,DD)
     integer,            intent(out) :: error_flag    ! output
     logical,  optional, intent(in)  :: L2C_flag
 
     ! this routine allocates and fills fixed header
-    ! for the first L2BC datastructure in the array of L2BC datastructures
+    ! for the first L2BC_Headers datastructure
     
     ! local variables
     logical            :: L2C_flag_local
@@ -1191,29 +2089,11 @@ contains
 
     ! used to fill the FH
     character(len=256) :: file_type
-! no longer used
-    !character(len=256) :: file_description, notes, file_class
-
-! this one is now imported from FH_Default_Fields
-!    integer, parameter :: file_version=1,
-! this one is filled used the JobOrder processing_station field
-!    integer, parameter :: which_system
 
     error_flag = no_error
     
     L2C_flag_local=.false.
     IF (present(L2C_flag)) L2C_flag_local=L2C_flag
-
-! this one is now imported from FH_Default_Fields   
-!    IF (L2C_flag_local) THEN
-!       file_description = "Level 2C Product"
-!    ELSE
-!       file_description = "Level 2B Product"
-!    END IF
-
-! these 2 are now imported from FH_Default_Fields   
-!    notes            = "Room for some"//newline//"additional remarks"
-!    file_class       = "TEST"
 
     IF (L2C_flag_local) THEN
        file_type        = file_type_L2C_N ! N=Nominal
@@ -1223,57 +2103,45 @@ contains
 
     ! convert this string to an integer, since the fill routine
     ! needs an integer as input 
-    read(FH_Default_Fields%File_Version,"(i4)",err=999) int_File_Version
-
-! obsolete. See SPR 28
-    ! double check to make sure the software version defined in the 
-    ! aeolusconstants.F90 is identical to the one used in the AuxPar
-    ! FH_Default_Fields.
-!    IF (software_version_L2BP .ne. FH_Default_Fields%Creator_Version) THEN
-!       call logmsg(log_warn,"WARNING in Fill_L2BC_FH: "//&
-!            "the AuxPar input file specifies the software_version in "//&
-!            "FH_Default_Fields%Creator_Version as "//&
-!            trim(FH_Default_Fields%Creator_Version)//&
-!            " while the current software "//&
-!            "has version "//trim(software_version_L2BP)//". Ignoring the "//&
-!            "AuxPar value, and using "//trim(software_version_L2BP)//&
-!            " instead")
-!    END IF
+    read(File_Version,"(i4)",err=999) int_File_Version
 
     call  Fill_FH_items(L2BC_Headers%FH, &
-              file_description    = FH_Default_Fields%File_Description, &
-              notes               = L2BP_Settings%Notes, &
-              file_class          = L2BP_Settings%File_Class, &
+              file_description    = File_Description, &
+              notes               = Notes, &
+              file_class          = File_Class, &
               file_type           = file_type, &
               ValidityPeriodStart = DateTimeStart, &
               ValidityPeriodStop  = DateTimeStop, &
               file_version        = int_File_Version, &
-              system              = L2BP_Settings%System, &
-              creator             = L2BP_Settings%Creator, &
-              creator_version     = L2BP_Settings%Creator_Version, &
+              system              = System, &
+              creator             = Creator, &
+              creator_version     = Creator_Version, &
+              StartStopConvention = .true., &
               error_flag          = error_flag)
     IF (error_flag .ne. no_error) return
-    print *,'Fill_L2BC_Headers: Filled FH'
+
+    call logmsg(log_debug,'Fill_L2BC_Headers: Filled FH')
 
     return
 
 999 call logmsg(log_error,"Error in Fill_L2BC_FH: "//&
                 "Could not convert File_Version string to an integer")
-    error_flag = error_reading_file
+    error_flag = error_programming
     return
 
   end subroutine Fill_L2BC_FH
   !  #]
-  subroutine Fill_Remaining_L2BC_MPH_Items(MPH, FH, L2BP_Settings, &
-                                           MPH_Default_Fields,&
+  subroutine Fill_Remaining_L2BC_MPH_Items(MPH, FH, System, &
+                                           Ref_Doc, Software_Ver, &
                                            DateTimeStart, DateTimeStop, &
                                            error_flag, L2C_flag)
   !  #[
 
     TYPE(MPH_type),                pointer     :: MPH ! struct to be filled
     TYPE(FH_type),                 intent(in)  :: FH  ! input
-    TYPE(L2BP_Settings_type),      intent(in)  :: L2BP_Settings
-    TYPE(MPH_Default_Fields_Type), intent(in)  :: MPH_Default_Fields
+    character(len=maxlen_system),  intent(in)  :: System     ! maxlen=19
+    character(len=maxlen_Ref_Doc), intent(in) :: Ref_Doc ! maxlen=23
+    character(len=maxlen_Software_Ver), intent(in) :: Software_Ver ! maxlen=14
     TYPE(DateTimeType), intent(in)  :: DateTimeStart ! struct(YYYY,MM,DD)
     TYPE(DateTimeType), intent(in)  :: DateTimeStop  ! struct(YYYY,MM,DD)
     integer,                       intent(out) :: error_flag 
@@ -1289,7 +2157,6 @@ contains
     ! used to fill the MPH
     character(len=maxlen_Product)      :: product
     character(len=maxlen_Proc_Stage)   :: proc_stage
-    character(len=maxlen_Ref_Doc)      :: ref_doc
     character(len=maxlen_Proc_Center)  :: proc_center
     character(len=maxlen_Software_Ver) :: software_version_auxpar
     logical            :: product_err
@@ -1306,15 +2173,14 @@ contains
     product          = FH%File_Name
     proc_stage       = "T"     ! to be moved into L2B_Proc_Settings.F90
     ! proc_stage might be: N (near-real-time), R (reprocessing) or T (test)
-    ref_doc          = MPH_Default_Fields%Ref_Doc
 
     !Acquisition_Station is filled by copying the L1B value
     ! Spare 1
 
     ! use the JobOrder.Processing_Station field as required by SPR 28
-    proc_center             = L2BP_Settings%System(1:maxlen_Proc_Center)
+    proc_center             = System(1:maxlen_Proc_Center)
     ! Proc_Time ! is filled using computer clock
-    software_version_auxpar = MPH_Default_Fields%Software_Ver
+    software_version_auxpar = Software_Ver
     ! Spare 2
 
     ! Sensing_Start/Stop are copied from the L1B values
@@ -1344,15 +2210,15 @@ contains
     ENDIF
 
     ! double check to make sure the software_version specified in the
-    ! AuxPar MPH_Default_Fields%Software_Ver field is equal to
+    ! Software_Ver input parameter field is equal to
     ! the version defined in AeolusConstants
     if (trim(software_version_auxpar) .ne. trim(software_version_L2BP)) then
        call logmsg(log_warn,"WARNING in Fill_Remaining_L2BC_MPH_Items: "//&
-            "the AuxPar input file specifies the software_version in "//&
-            "MPH_Default_Fields%Software_Ver as "//&
+            "the input the software_version in the parameter "//&
+            "Software_Ver is "//&
             trim(software_version_auxpar)//" while the current software "//&
             "has version "//trim(software_version_L2BP)//". Ignoring the "//&
-            "AuxPar value, and using "//trim(software_version_L2BP)//&
+            "parameter value, and using "//trim(software_version_L2BP)//&
             " instead")
     end if
 
@@ -1366,71 +2232,63 @@ contains
   end subroutine Fill_Remaining_L2BC_MPH_Items
 
   !  #]
-  subroutine Fill_L2BC_SPH(L2BC_Headers, Num_L2B_BRCs, &
+  subroutine Fill_L2B_SPH(L2BC_Headers, NumMeasurements, &
+       NumMieGroups, NumRayleighGroups, NumMieWindResults, &
+       NumRayleighWindResults, NumMieProfiles, NumRayleighProfiles, &
+       NumAMDprofiles, &
        lat_start, lat_stop, lon_start, lon_stop, &
-       Sat_Track, M_Mie0, M_Rayleigh0, M_Meas0, &
-       Num_Valid_Mie_Profiles,        Num_Valid_Rayleigh_Profiles,   &
-       Num_Clear_Mie_Profiles,        Num_Clear_Rayleigh_Profiles,   &
-       Num_Cloud_Mie_Profiles,        Num_Cloud_Rayleigh_Profiles,   &
-       Num_Mie_Prof_Warm_Pulses,      Num_Rayleigh_Prof_Warm_Pulses, &
-       Num_Profiles_Surface_Mie,      Num_Profiles_Surface_Ray,      &
-       Num_Valid_Obs_Prof_L1B_Mie,    Num_Valid_Obs_Prof_L1B_Ray,    &
-       Num_Valid_Meas_Prof_L1B_Mie,   Num_Valid_Meas_Prof_L1B_Ray,   &
-       Num_Valid_Obs_Bins_L1B_Mie,    Num_Valid_Obs_Bins_L1B_Ray,    &
-       Num_Valid_Meas_Bins_L1B_Mie,   Num_Valid_Meas_Bins_L1B_Ray,   &
-       Num_Invalid_Meas_Prof_L1B_Mie, Num_Invalid_Meas_Prof_L1B_Ray, &
-       Num_Invalid_Meas_Prof_L2B_Mie, Num_Invalid_Meas_Prof_L2B_Ray, &
-       Num_Invalid_Meas_Bins_L1B_Mie, Num_Invalid_Meas_Bins_L1B_Ray, &
-       Num_Invalid_Meas_Bins_L2B_Mie, Num_Invalid_Meas_Bins_L2B_Ray, &
-       Num_Valid_Obs_L2B_Mie,         Num_Valid_Obs_L2B_Ray,         &
-       error_flag, &
-       L2C_flag,&
-       Num_Invalid_Obs_L2C_Mie,       Num_Invalid_Obs_L2C_Ray)
+       Sat_Track, &
+       Num_Valid_Clear_Mie_Profiles, Num_Valid_Clear_Rayleigh_Prof, &
+       Num_Valid_Cloud_Mie_Profiles, Num_Valid_Cloud_Rayleigh_Prof, &
+       Num_Invalid_Clear_Mie_Profiles, Num_Invalid_Clear_Rayleigh_Prof, &
+       Num_Invalid_Cloud_Mie_Profiles, Num_Invalid_Cloud_Rayleigh_Prof, &
+       Num_Profiles_Surface_Mie, Num_Profiles_Surface_Ray, &
+       Num_Valid_Clear_Winds_L2B_Mie, Num_Valid_Clear_Winds_L2B_Ray, &
+       Num_Valid_Cloud_Winds_L2B_Mie, Num_Valid_Cloud_Winds_L2B_Ray, &
+       Num_Invalid_Clear_Winds_L2B_Mie, Num_Invalid_Clear_Winds_L2B_Ray, &
+       Num_Invalid_Cloud_Winds_L2B_Mie, Num_Invalid_Cloud_Winds_L2B_Ray, &
+       error_flag)
   !  #[
     TYPE(L2BC_HDR_DataType), intent(inout) :: L2BC_Headers  ! input/output
-    integer,         intent(in)  :: Num_L2B_BRCs        ! input
+    integer,         intent(in)  :: NumMeasurements        ! input
+    integer,         intent(in)  :: NumMieGroups           ! input
+    integer,         intent(in)  :: NumRayleighGroups      ! input
+    integer,         intent(in)  :: NumMieWindResults      ! input
+    integer,         intent(in)  :: NumRayleighWindResults ! input
+    integer,         intent(in)  :: NumMieProfiles         ! input
+    integer,         intent(in)  :: NumRayleighProfiles    ! input
+    integer,         intent(in)  :: NumAMDprofiles         ! input
     integer(IntAl),  intent(in)  :: lat_start, lat_stop ! input
     integer(IntAl),  intent(in)  :: lon_start, lon_stop ! input
     real(r8_),       intent(in)  :: Sat_Track           ! input
-    integer(IntAuc), intent(in)  :: M_Mie0                   ! input
-    integer(IntAuc), intent(in)  :: M_Rayleigh0              ! input
-    integer(IntAuc), intent(in)  :: M_Meas0                  ! input
-    integer(IntAus), intent(in)  :: Num_Valid_Mie_Profiles        ! input
-    integer(IntAus), intent(in)  :: Num_Valid_Rayleigh_Profiles   ! input
-    integer(IntAus), intent(in)  :: Num_Clear_Mie_Profiles        ! input
-    integer(IntAus), intent(in)  :: Num_Clear_Rayleigh_Profiles   ! input
-    integer(IntAus), intent(in)  :: Num_Cloud_Mie_Profiles        ! input
-    integer(IntAus), intent(in)  :: Num_Cloud_Rayleigh_Profiles   ! input
-    integer(IntAus), intent(in)  :: Num_Mie_Prof_Warm_Pulses      ! input
-    integer(IntAus), intent(in)  :: Num_Rayleigh_Prof_Warm_Pulses ! input
-    integer(IntAus), intent(in)  :: Num_Profiles_Surface_Mie
-    integer(IntAus), intent(in)  :: Num_Profiles_Surface_Ray
-    integer(IntAus), intent(in)  :: Num_Valid_Obs_Prof_L1B_Mie
-    integer(IntAus), intent(in)  :: Num_Valid_Obs_Prof_L1B_Ray
-    integer(IntAus), intent(in)  :: Num_Valid_Meas_Prof_L1B_Mie
-    integer(IntAus), intent(in)  :: Num_Valid_Meas_Prof_L1B_Ray
-    integer(IntAus), intent(in)  :: Num_Valid_Obs_Bins_L1B_Mie
-    integer(IntAus), intent(in)  :: Num_Valid_Obs_Bins_L1B_Ray
-    integer(IntAus), intent(in)  :: Num_Valid_Meas_Bins_L1B_Mie
-    integer(IntAus), intent(in)  :: Num_Valid_Meas_Bins_L1B_Ray
-    integer(IntAus), intent(in)  :: Num_Invalid_Meas_Prof_L1B_Mie
-    integer(IntAus), intent(in)  :: Num_Invalid_Meas_Prof_L1B_Ray
-    integer(IntAus), intent(in)  :: Num_Invalid_Meas_Prof_L2B_Mie
-    integer(IntAus), intent(in)  :: Num_Invalid_Meas_Prof_L2B_Ray
-    integer(IntAus), intent(in)  :: Num_Invalid_Meas_Bins_L1B_Mie
-    integer(IntAus), intent(in)  :: Num_Invalid_Meas_Bins_L1B_Ray
-    integer(IntAus), intent(in)  :: Num_Invalid_Meas_Bins_L2B_Mie
-    integer(IntAus), intent(in)  :: Num_Invalid_Meas_Bins_L2B_Ray
-    integer(IntAus), intent(in)  :: Num_Valid_Obs_L2B_Mie
-    integer(IntAus), intent(in)  :: Num_Valid_Obs_L2B_Ray
+    
+    integer,  intent(in)  :: Num_Valid_Clear_Mie_Profiles     ! input
+    integer,  intent(in)  :: Num_Valid_Clear_Rayleigh_Prof    ! input
+    integer,  intent(in)  :: Num_Valid_Cloud_Mie_Profiles     ! input
+    integer,  intent(in)  :: Num_Valid_Cloud_Rayleigh_Prof    ! input
+    integer,  intent(in)  :: Num_Invalid_Clear_Mie_Profiles   ! input
+    integer,  intent(in)  :: Num_Invalid_Clear_Rayleigh_Prof  ! input
+    integer,  intent(in)  :: Num_Invalid_Cloud_Mie_Profiles   ! input
+    integer,  intent(in)  :: Num_Invalid_Cloud_Rayleigh_Prof  ! input
+
+    integer,  intent(in)  :: Num_Profiles_Surface_Mie         ! input
+    integer,  intent(in)  :: Num_Profiles_Surface_Ray         ! input
+
+    integer,  intent(in)  :: Num_Valid_Clear_Winds_L2B_Mie    ! input
+    integer,  intent(in)  :: Num_Valid_Clear_Winds_L2B_Ray    ! input
+    integer,  intent(in)  :: Num_Valid_Cloud_Winds_L2B_Mie    ! input
+    integer,  intent(in)  :: Num_Valid_Cloud_Winds_L2B_Ray    ! input
+    integer,  intent(in)  :: Num_Invalid_Clear_Winds_L2B_Mie  ! input
+    integer,  intent(in)  :: Num_Invalid_Clear_Winds_L2B_Ray  ! input
+    integer,  intent(in)  :: Num_Invalid_Cloud_Winds_L2B_Mie  ! input
+    integer,  intent(in)  :: Num_Invalid_Cloud_Winds_L2B_Ray  ! input
+
     integer,         intent(out) :: error_flag                    ! output
-    ! L2C items
-    logical,         optional, intent(in) :: L2C_flag       ! optional input
-    integer(IntAus), optional, intent(in) :: Num_Invalid_Obs_L2C_Mie ! dito
-    integer(IntAus), optional, intent(in) :: Num_Invalid_Obs_L2C_Ray ! dito
 
     ! this routine allocates and fills the SPH
-    ! for the first L2BC datastructure in the array of L2BC datastructures
+
+    ! todo: rewrite when the code has been adapted to the new CM situation:
+
     ! The routine loops along this L2BC array to gather some statistical
     ! information to store in the SPH. It also copies some data from one
     ! dataset to some others (i.e. the N_Obs_*_Actual field)
@@ -1441,100 +2299,90 @@ contains
     ! Therefore we need to do associated tests on every dataset
     ! before we can use it.
 
-    ! 30-Nov-2005  P. Poli    Original code. This routine fills in the FH, MPH,
-    !                         and SPH as the L2BC processor makes it way
-    !                         through the succesive BRCs.
-    ! 30-Jan-2006  P. Poli    Added calls to Update_[PCD/Geoloc]_N_Obs_Actual
-    ! 15-Feb-2007  J. de Kloe transformed to a routine that only needs to
-    !                         be called once, which makes the L2B_SummaryVars
-    !                         obsolete. Renamed from Handle_L2BHeaders
-    !                         to Fill_L2B_Headers.
-    !                         Also moved the FH and MPH filling to separate
-    !                         routines, because these need a filled L1B
-    !                         datastructure in memory, while these have all
-    !                         been deallocated when the current routine is
-    !                         called. Then renamed this routine again
-    !                         now to Fill_L2BC_SPH.
+    ! used to fill the SPH
+    character(len=256) :: SPH_Descriptor
     
-    ! local variables
-    logical            :: L2C_flag_local
+    ! init
+    error_flag = no_error
+    SPH_Descriptor = "AEOLUS_L2B_SPECIFIC_HEADER"
+
+    call Fill_L2B_SPH_items(L2BC_Headers%SPH, SPH_Descriptor, &
+         int(NumMeasurements,IntAus), &
+         int(NumMieGroups,IntAus), int(NumRayleighGroups,IntAus), &
+         int(NumMieWindResults,IntAul), int(NumRayleighWindResults,IntAul), &
+         int(NumMieProfiles,IntAus), int(NumRayleighProfiles,IntAus), &
+         int(NumAMDprofiles,IntAus), &
+         lat_start, lon_start, lat_stop, lon_stop, Sat_Track, &
+         int(Num_Valid_Clear_Mie_Profiles,IntAus),  &
+         int(Num_Valid_Clear_Rayleigh_Prof,IntAus), &
+         int(Num_Valid_Cloud_Mie_Profiles,IntAus),  &
+         int(Num_Valid_Cloud_Rayleigh_Prof,IntAus), &
+         int(Num_Invalid_Clear_Mie_Profiles,IntAus),  &
+         int(Num_Invalid_Clear_Rayleigh_Prof,IntAus), &
+         int(Num_Invalid_Cloud_Mie_Profiles,IntAus),  &
+         int(Num_Invalid_Cloud_Rayleigh_Prof,IntAus), &
+         int(Num_Profiles_Surface_Mie,IntAus), &
+         int(Num_Profiles_Surface_Ray,IntAus), &
+         int(Num_Valid_Clear_Winds_L2B_Mie,IntAul), &
+         int(Num_Valid_Clear_Winds_L2B_Ray,IntAul), &
+         int(Num_Valid_Cloud_Winds_L2B_Mie,IntAul), &
+         int(Num_Valid_Cloud_Winds_L2B_Ray,IntAul), &
+         int(Num_Invalid_Clear_Winds_L2B_Mie,IntAul), &
+         int(Num_Invalid_Clear_Winds_L2B_Ray,IntAul), &
+         int(Num_Invalid_Cloud_Winds_L2B_Mie,IntAul), &
+         int(Num_Invalid_Cloud_Winds_L2B_Ray,IntAul), &
+         error_flag)
+
+    IF (error_flag .ne. no_error) return
+    print *,"Fill_L2B_Headers: Filled L2B items in L2BC_SPH"
+
+  end subroutine Fill_L2B_SPH
+    !  #]
+  subroutine Fill_L2C_SPH(L2BC_Headers, &
+       Num_Valid_Clear_Winds_L2C_Mie, Num_Valid_Clear_Winds_L2C_Ray, &
+       Num_Valid_Cloud_Winds_L2C_Mie, Num_Valid_Cloud_Winds_L2C_Ray, &
+       Num_Invalid_Clear_Winds_L2C_Mie, Num_Invalid_Clear_Winds_L2C_Ray, &
+       Num_Invalid_Cloud_Winds_L2C_Mie, Num_Invalid_Cloud_Winds_L2C_Ray, &
+       error_flag)
+    !  #[
+    TYPE(L2BC_HDR_DataType), intent(inout) :: L2BC_Headers  ! input/output
+    integer,  intent(in)  :: Num_Valid_Clear_Winds_L2C_Mie ! input
+    integer,  intent(in)  :: Num_Valid_Clear_Winds_L2C_Ray ! input
+    integer,  intent(in)  :: Num_Valid_Cloud_Winds_L2C_Mie ! input
+    integer,  intent(in)  :: Num_Valid_Cloud_Winds_L2C_Ray ! input
+    integer,  intent(in)  :: Num_Invalid_Clear_Winds_L2C_Mie ! input
+    integer,  intent(in)  :: Num_Invalid_Clear_Winds_L2C_Ray ! input
+    integer,  intent(in)  :: Num_Invalid_Cloud_Winds_L2C_Mie ! input
+    integer,  intent(in)  :: Num_Invalid_Cloud_Winds_L2C_Ray ! input
+    integer, intent(out) :: error_flag                       ! output
+
+    ! this routine allocates and fills the L2C items in the L2BC_SPH
 
     ! used to fill the SPH
     character(len=256) :: SPH_Descriptor
     
     ! init
     error_flag = no_error
-    L2C_flag_local=.false.
-    IF (present(L2C_flag)) L2C_flag_local=L2C_flag
 
-    IF (L2C_flag_local) THEN
-       SPH_Descriptor = "AEOLUS_L2C_SPECIFIC_HEADER"
-    ELSE
-       SPH_Descriptor = "AEOLUS_L2B_SPECIFIC_HEADER"
-    END IF
-
-    ! some temporary debugging code, usefull to see which item is out of range!!!
-    ! (this may happen if wwe forget to initialise a variable)
-    !if (Num_Valid_Mie_Profiles        .gt. 65535) print *,"PROBLEM in: Num_Valid_Mie_Profiles"
-    !if (Num_Valid_Rayleigh_Profiles   .gt. 65535) print *,"PROBLEM in: Num_Valid_Rayleigh_Profiles"
-    !if (Num_Clear_Mie_Profiles        .gt. 65535) print *,"PROBLEM in: Num_Clear_Mie_Profiles"
-    !if (Num_Clear_Rayleigh_Profiles   .gt. 65535) print *,"PROBLEM in: Num_Clear_Rayleigh_Profiles"
-    !if (Num_Cloud_Mie_Profiles        .gt. 65535) print *,"PROBLEM in: Num_Cloud_Mie_Profiles"
-    !if (Num_Cloud_Rayleigh_Profiles   .gt. 65535) print *,"PROBLEM in: Num_Cloud_Rayleigh_Profiles"
-    !if (Num_Mie_Prof_Warm_Pulses      .gt. 65535) print *,"PROBLEM in: Num_Mie_Prof_Warm_Pulses"
-    !if (Num_Rayleigh_Prof_Warm_Pulses .gt. 65535) print *,"PROBLEM in: Num_Rayleigh_Prof_Warm_Pulses"
-    !if (Num_Profiles_Surface_Mie      .gt. 65535) print *,"PROBLEM in: Num_Profiles_Surface_Mie"
-    !if (Num_Profiles_Surface_Ray      .gt. 65535) print *,"PROBLEM in: Num_Profiles_Surface_Ray"
-    !if (Num_Valid_Obs_Prof_L1B_Mie    .gt. 65535) print *,"PROBLEM in: Num_Valid_Obs_Prof_L1B_Mie"
-    !if (Num_Valid_Obs_Prof_L1B_Ray    .gt. 65535) print *,"PROBLEM in: Num_Valid_Obs_Prof_L1B_Ray"
-    !if (Num_Valid_Meas_Prof_L1B_Mie   .gt. 65535) print *,"PROBLEM in: Num_Valid_Meas_Prof_L1B_Mie"
-    !if (Num_Valid_Meas_Prof_L1B_Ray   .gt. 65535) print *,"PROBLEM in: Num_Valid_Meas_Prof_L1B_Ray"
-    !if (Num_Valid_Obs_Bins_L1B_Mie    .gt. 65535) print *,"PROBLEM in: Num_Valid_Obs_Bins_L1B_Mie"
-    !if (Num_Valid_Obs_Bins_L1B_Ray    .gt. 65535) print *,"PROBLEM in: Num_Valid_Obs_Bins_L1B_Ray"
-    !if (Num_Valid_Meas_Bins_L1B_Mie   .gt. 65535) print *,"PROBLEM in: Num_Valid_Meas_Bins_L1B_Mie"
-    !if (Num_Valid_Meas_Bins_L1B_Ray   .gt. 65535) print *,"PROBLEM in: Num_Valid_Meas_Bins_L1B_Ray"
-    !if (Num_Invalid_Meas_Prof_L1B_Mie .gt. 65535) print *,"PROBLEM in: Num_Invalid_Meas_Prof_L1B_Mie"
-    !if (Num_Invalid_Meas_Prof_L1B_Ray .gt. 65535) print *,"PROBLEM in: Num_Invalid_Meas_Prof_L1B_Ray"
-    !if (Num_Invalid_Meas_Prof_L2B_Mie .gt. 65535) print *,"PROBLEM in: Num_Invalid_Meas_Prof_L2B_Mie"
-    !if (Num_Invalid_Meas_Prof_L2B_Ray .gt. 65535) print *,"PROBLEM in: Num_Invalid_Meas_Prof_L2B_Ray"
-    !if (Num_Invalid_Meas_Bins_L1B_Mie .gt. 65535) print *,"PROBLEM in: Num_Invalid_Meas_Bins_L1B_Mie"
-    !if (Num_Invalid_Meas_Bins_L1B_Ray .gt. 65535) print *,"PROBLEM in: Num_Invalid_Meas_Bins_L1B_Ray"
-    !if (Num_Invalid_Meas_Bins_L2B_Mie .gt. 65535) print *,"PROBLEM in: Num_Invalid_Meas_Bins_L2B_Mie"
-    !if (Num_Invalid_Meas_Bins_L2B_Ray .gt. 65535) print *,"PROBLEM in: Num_Invalid_Meas_Bins_L2B_Ray"
-    !if (Num_Valid_Obs_L2B_Mie         .gt. 65535) print *,"PROBLEM in: Num_Valid_Obs_L2B_Mie"
-    !if (Num_Valid_Obs_L2B_Ray         .gt. 65535) print *,"PROBLEM in: Num_Valid_Obs_L2B_Ray"
-
+    SPH_Descriptor = "AEOLUS_L2C_SPECIFIC_HEADER"
 
     ! there is just one call now for this fill function,
     ! so all optional inputs should be converted back now into
     ! normal input parameters.
-    call Fill_L2BC_SPH_items(L2BC_Headers%SPH,     &
-         SPH_Descriptor, int(Num_L2B_BRCs,IntAus), &
-         lat_start, lon_start, lat_stop, lon_stop, &
-         Sat_Track, M_Mie0, M_Rayleigh0, M_Meas0,  &
-         Num_Valid_Mie_Profiles,        Num_Valid_Rayleigh_Profiles,   &
-         Num_Clear_Mie_Profiles,        Num_Clear_Rayleigh_Profiles,   &
-         Num_Cloud_Mie_Profiles,        Num_Cloud_Rayleigh_Profiles,   &
-         Num_Mie_Prof_Warm_Pulses,      Num_Rayleigh_Prof_Warm_Pulses, &
-         Num_Profiles_Surface_Mie,      Num_Profiles_Surface_Ray,      &
-         Num_Valid_Obs_Prof_L1B_Mie,    Num_Valid_Obs_Prof_L1B_Ray,    &
-         Num_Valid_Meas_Prof_L1B_Mie,   Num_Valid_Meas_Prof_L1B_Ray,   &
-         Num_Valid_Obs_Bins_L1B_Mie,    Num_Valid_Obs_Bins_L1B_Ray,    &
-         Num_Valid_Meas_Bins_L1B_Mie,   Num_Valid_Meas_Bins_L1B_Ray,   &
-         Num_Invalid_Meas_Prof_L1B_Mie, Num_Invalid_Meas_Prof_L1B_Ray, &
-         Num_Invalid_Meas_Prof_L2B_Mie, Num_Invalid_Meas_Prof_L2B_Ray, &
-         Num_Invalid_Meas_Bins_L1B_Mie, Num_Invalid_Meas_Bins_L1B_Ray, &
-         Num_Invalid_Meas_Bins_L2B_Mie, Num_Invalid_Meas_Bins_L2B_Ray, &
-         Num_Valid_Obs_L2B_Mie,         Num_Valid_Obs_L2B_Ray,         &
-         error_flag, &
-         L2C_flag                     = L2C_flag,                &
-         Num_Invalid_Obs_L2C_Mie      = Num_Invalid_Obs_L2C_Mie, &
-         Num_Invalid_Obs_L2C_Ray      = Num_Invalid_Obs_L2C_Ray   )
-
+    call Fill_L2C_SPH_items(L2BC_Headers%SPH, SPH_Descriptor, &
+         int(Num_Valid_Clear_Winds_L2C_Mie,IntAul), &
+         int(Num_Valid_Clear_Winds_L2C_Ray,IntAul), &
+         int(Num_Valid_Cloud_Winds_L2C_Mie,IntAul), &
+         int(Num_Valid_Cloud_Winds_L2C_Ray,IntAul), &
+         int(Num_Invalid_Clear_Winds_L2C_Mie,IntAul), &
+         int(Num_Invalid_Clear_Winds_L2C_Ray,IntAul), &
+         int(Num_Invalid_Cloud_Winds_L2C_Mie,IntAul), &
+         int(Num_Invalid_Cloud_Winds_L2C_Ray,IntAul), &
+         error_flag)
     IF (error_flag .ne. no_error) return
-    print *,"Fill_L2BC_Headers: Filled SPH"
+    print *,"Fill_L2B_Headers: Filled L2C items in L2BC_SPH"
 
-  end subroutine Fill_L2BC_SPH
+  end subroutine Fill_L2C_SPH
   !  #]
   !---------------------------------------------
 end module L2BC_DataStructure

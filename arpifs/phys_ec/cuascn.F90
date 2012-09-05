@@ -9,8 +9,9 @@ SUBROUTINE CUASCN &
  & PVERVEL,  pwubase,  KLWMIN,&
  & LDLAND,   LDCUM,    KTYPE,    KLAB,&
  & PTU,      PQU,      PLU,&
- & PMFU,     PMFUB,    PENTR,    PLGLAC,&
+ & PMFU,     PMFUB,    PLGLAC,&
  & PMFUS,    PMFUQ,    PMFUL,    PLUDE,    PDMFUP,&
+ & PLCRIT_AER,&
  & PDMFEN,&
  & KCBOT,    KCTOP,    KCTOP0,   KDPL,     PMFUDE_RATE,    PKINEU,  PWMEAN )  
 
@@ -71,6 +72,7 @@ SUBROUTINE CUASCN &
 !    *PAP*          PROVISIONAL PRESSURE ON FULL LEVELS           PA
 !    *PAPH*         PROVISIONAL PRESSURE ON HALF LEVELS           PA
 !    *PVERVEL*      VERTICAL VELOCITY                            PA/S
+!    *PLCRIT_AER*   CRITICAL LIQUID MMR FOR AUTOCONVERSION PROCESS KG/KG
 
 !    INPUT PARAMETERS (LOGICAL):
 
@@ -97,7 +99,6 @@ SUBROUTINE CUASCN &
 
 !    *PMFU*         MASSFLUX IN UPDRAFTS                         KG/(M2*S)
 !    *PMFUB*        MASSFLUX IN UPDRAFTS AT CLOUD BASE           KG/(M2*S)
-!    *PENTR*        FRACTIONAL MASS ENTRAINMENT RATE              1/M
 !    *PMFUS*        FLUX OF DRY STATIC ENERGY IN UPDRAFTS         J/(M2*S)
 !    *PMFUQ*        FLUX OF SPEC. HUMIDITY IN UPDRAFTS           KG/(M2*S)
 !    *PMFUL*        FLUX OF LIQUID WATER IN UPDRAFTS             KG/(M2*S)
@@ -130,6 +131,9 @@ SUBROUTINE CUASCN &
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      J.Hague       08-Dec-2005 Tuning: LLFLAG indexing
 !      07-06-01 : Organized entrainment based on RH  P.BECHTOLD
+!      08-02-11 : Simplify entrainment to org no turb P.BECHTOLD
+!      11-03-26 : Detrainment dependent on       RH  P.BECHTOLD
+!      11-09-19 : JJMorcrette effect of prognostic aerosols on autoconversion
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -141,9 +145,10 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & RALVDCP  ,RALSDCP  ,RALFDCP  ,RTWAT    ,RTBER    ,&
  & RTBERCU  ,RTICE    ,RTICECU  ,&
  & RTWAT_RTICECU_R    ,RTWAT_RTICE_R  
-USE YOECUMF  , ONLY : ENTRORG  ,RMFCMIN  ,RPRCON   ,RMFCFL   ,RMFLIC   ,RMFLIA
+USE YOECUMF  , ONLY : ENTRORG  ,ENTSHALP  ,RMFCMIN  ,RPRCON   ,RMFCFL   ,RMFLIC   ,RMFLIA
 USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC
-USE YOECLDP  , ONLY : RLMIN
+USE YOECLDP  , ONLY : RLMIN    ,LAERLIQAUTOCP, LAERLIQAUTOCPB
+USE YOM_YGFL , ONLY : NACTAERO
 
 IMPLICIT NONE
 
@@ -152,6 +157,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLCRIT_AER(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENH(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQENH(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUEN(KLON,KLEV) 
@@ -176,7 +182,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQU(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLU(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFU(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFUB(KLON) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PENTR(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLGLAC(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFUS(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFUQ(KLON,KLEV) 
@@ -197,7 +202,7 @@ REAL(KIND=JPRB) ::     ZDMFEN(KLON), ZDMFDE(KLON),&
  & ZBUO(KLON,KLEV),    ZLUOLD(KLON),&
  & ZPRECIP(KLON)  
 REAL(KIND=JPRB) ::     ZDPMEAN(KLON)
-REAL(KIND=JPRB) ::     ZOENTR(KLON), ZPH(KLON)!, ZDPH(KLON)
+REAL(KIND=JPRB) ::     ZOENTR(KLON), ZPH(KLON)
 LOGICAL ::  LLFLAG(KLON), LLFLAGUV(KLON), LLO1(KLON), LLO3, LLO4
 
 INTEGER(KIND=JPIM) :: ICALL, IK, IS, JK, JL, IKB
@@ -237,7 +242,7 @@ ZPRCDGW=RPRCON/RG
 Z_CLDMAX=5.E-3_JPRB
 Z_CWIFRAC=0.5_JPRB
 Z_CPRC2=0.5_JPRB
-Z_CWDRAG=(3._JPRB/8._JPRB)*0.506_JPRB/0.2_JPRB/RG
+Z_CWDRAG=(3._JPRB/8._JPRB)*0.506_JPRB/0.2_JPRB
 
 !----------------------------------------------------------------------
 
@@ -256,11 +261,6 @@ DO JL=KIDIA,KFDIA
   PWMEAN(JL)=0.0_JPRB
   ZDPMEAN(JL)=0.0_JPRB
   ZOENTR(JL)=0.0_JPRB
-! IF(LDLAND(JL)) THEN
-!   ZDPH(JL)=600.0_JPRB
-! ELSE
-!   ZDPH(JL)=200.0_JPRB
-! ENDIF
 ENDDO
 
 ! initalize various quantities
@@ -342,7 +342,7 @@ DO JK=KLEV-1,3,-1
    & IK,&
    & PTEN,     PQEN,     PQSEN,&
    & PVERVEL,  PGEO,     PGEOH,    LDCUM,    KTYPE,    KLAB,&
-   & KCBOT,    PMFU,     PMFUB,    PENTR,    ZLRAIN,&
+   & KCBOT,    PMFU,     PMFUB,    ZLRAIN,&
    & PTU,      PQU,      PLU,&
    & PMFUS,    PMFUQ,    PMFUL,    PDMFUP)  
 
@@ -386,11 +386,10 @@ DO JK=KLEV-1,3,-1
   IK=JK
   CALL CUENTR &
    & ( KIDIA,    KFDIA,    KLON,     KLEV,&
-   & IK,       KCBOT,&
+   & IK,       KCBOT,    KTYPE,&
    & LDCUM,    LLO3,&
    & PQSEN,    PAPH,     PGEOH,&
-   & PMFU,     PENTR,&
-   & ZDMFEN,   ZDMFDE )  
+   & PMFU,     ZDMFEN,   ZDMFDE )  
 
 !                  DO ADIABATIC ASCENT FOR ENTRAINING/DETRAINING PLUME
 !                  ---------------------------------------------------
@@ -417,9 +416,9 @@ DO JK=KLEV-1,3,-1
           ZDPMEAN(JL)=ZDPMEAN(JL)+PAP(JL,JK+1)-PAP(JL,JK)
           ZDMFEN(JL)=ZOENTR(JL)
          !IK=KCBOT(JL)
-         !ZDMFEN(JL)=ZDMFEN(JL)*(1.0+(ZDPH(JL)/(ZDPH(JL)+PGEOH(JL,IK)*ZRG)))*0.7_JPRB 
+         !ZDMFEN(JL)=ZDMFEN(JL)*(PAPH(JL,IK)/PAPH(JL,KLEV+1))*1.05
           IF(KTYPE(JL)>=2)THEN
-             ZDMFEN(JL)=2.0_JPRB*ZDMFEN(JL)
+             ZDMFEN(JL)=ENTSHALP*ZDMFEN(JL)
              ZDMFDE(JL)=ZDMFEN(JL)
           ENDIF
           ZDMFDE(JL)=ZDMFDE(JL)*(1.6_JPRB-MIN(1.0_JPRB,PQEN(JL,JK)/PQSEN(JL,JK)))
@@ -551,10 +550,10 @@ DO JK=KLEV-1,3,-1
 ! troposphere
 
           IF(ZDMFEN(JL) > 0.0_JPRB)THEN
-            ZDKEN=MIN(1.0_JPRB,(1 + RG*Z_CWDRAG)*&
+            ZDKEN=MIN(1.0_JPRB,(1 + Z_CWDRAG)*&
              & ZDMFEN(JL)/MAX(RMFCMIN,PMFU(JL,JK+1)))  
           ELSE
-            ZDKEN=MIN(1.0_JPRB,(1 + RG*Z_CWDRAG)*&
+            ZDKEN=MIN(1.0_JPRB,(1 + Z_CWDRAG)*&
              & ZDMFDE(JL)/MAX(RMFCMIN,PMFU(JL,JK+1)))  
           ENDIF
           
@@ -632,7 +631,24 @@ DO JK=KLEV-1,3,-1
           ZDT=MIN(RTBERCU-RTICECU,MAX(RTBER-PTU(JL,JK),0.0_JPRB))
           ZCBF=1+Z_CPRC2*SQRT(ZDT)
           ZZCO=ZPRCON*ZCBF
-          ZLCRIT=ZDNOPRC/ZCBF
+
+          IF (NACTAERO > 0) THEN
+!         (Prognostic) aerosols in clouds, CCN effect only in pure warm phase
+!         then phases out in mixed phase - ***NOT*** linear physics 
+! CCN number taken at each height from environment
+            IF (LAERLIQAUTOCP) THEN
+              ZALFAW=FOEALFCU(PTU(JL,JK))
+              ZLCRIT=ZALFAW*PLCRIT_AER(JL,JK)+(1.0_JPRB-ZALFAW)*ZDNOPRC
+! CCN number determined at cloud base (entrainment ignored)
+            ELSEIF (LAERLIQAUTOCPB) THEN 
+              ZALFAW=FOEALFCU(PTU(JL,JK))
+              ZLCRIT=ZALFAW*PLCRIT_AER(JL,KCBOT(JL))+(1.0_JPRB-ZALFAW)*ZDNOPRC
+            ELSE
+              ZLCRIT=ZDNOPRC/ZCBF
+            ENDIF
+          ELSE
+            ZLCRIT=ZDNOPRC/ZCBF
+         ENDIF
 
           ZDFI=PGEOH(JL,JK)-PGEOH(JL,JK+1)
           ZC=(PLU(JL,JK)-ZLUOLD(JL))

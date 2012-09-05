@@ -38,7 +38,7 @@ CHARACTER (LEN = 10) ::  clname1
 
 CHARACTER(100):: CL_CFD
 INTEGER(KIND=JPIM) :: I_NUFD,I_NBI,IREP,I,IOFF
-LOGICAL :: LSPLIT 
+LOGICAL :: LSPLIT , LMPOFF
 INTEGER(KIND=JPIM),PARAMETER :: I_NBRART=3
 INTEGER(KIND=JPIM),PARAMETER :: I_DIM1=512,I_DIM2=512
 INTEGER(KIND=JPIM),PARAMETER :: dim=I_DIM1*I_DIM2
@@ -75,7 +75,7 @@ LOGICAL   :: LLEXIST
 LOGICAL   :: LLCOSP=.TRUE.
 !*********************************************************************
 
-NAMELIST/NAMTEST/NPRGPNS,NPRTRW,NPROC,NPRGPEW,NPRTRV,LSPLIT
+NAMELIST/NAMTEST/NPRGPNS,NPRTRW,NPROC,NPRGPEW,NPRTRV,LSPLIT,LMPOFF
 
 interface
 #include "setup_trans0.h"
@@ -94,8 +94,9 @@ IF (LHOOK) CALL DR_HOOK('TEST',0,ZHOOK_HANDLE)
 nprgpew=1
 nprtrv=1
 lsplit=.false.
+LMPOFF=.FALSE.
 READ(4,NAMTEST)
-if(nproc > 1 ) then
+if(nproc > 1 .or. .NOT.LMPOFF ) then
   call mpl_init
   I_MYPROC = mpl_myrank()
   write(*,*) "i am on proc no ",I_MYPROC 
@@ -558,7 +559,7 @@ DEALLOCATE(INGRIB)
 
 !!**************************************
 100 continue
-if(nproc > 1 ) then
+if(nproc > 1 .or. .NOT.LMPOFF ) then
   call mpl_barrier()
   call mpl_end
 endif

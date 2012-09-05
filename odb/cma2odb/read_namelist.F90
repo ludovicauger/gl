@@ -36,14 +36,13 @@ SUBROUTINE read_namelist(log_io, nml_in, whatlist)
 !-----------------------------------------------------------------------
 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-
+USE PARKIND1,   ONLY : JPIM, JPRB
 USE YOMSTDIN
-USE YOMPARALLEL, ONLY : COLLECT_NODE,NPROCA   ,NPROCB   ,&
-            &MAX_MSGLEN,MAX_MSGLAG,NTREE    ,LBARRIER ,LMERGE
+USE YOMPARALLEL, ONLY : COLLECT_NODE, NPROCA, NPROCB, &
+ & MAX_MSGLEN, MAX_MSGLAG, NTREE, LBARRIER, LMERGE
 USE YOMWT
-USE distio_mix     , only : dist_open, dist_close
-USE yomvirt    , only : vnprocA, vnprocB, forced_virtual
+USE distio_mix,  only : dist_open, dist_close
+USE yomvirt,     only : vnprocA, vnprocB, forced_virtual
 
 
 IMPLICIT NONE
@@ -51,10 +50,10 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM), intent(in)       :: log_io, nml_in
 character*(*), intent(in) :: whatlist
 
-#include "namstdin.h"
-#include "namsort.h"
-#include "nammatchup.h"
-#include "namwt.h"
+#include "nam_stdin.h"
+#include "nam_sort.h"
+#include "nam_matchup.h"
+#include "nam_wt.h"
 
 ! === END OF INTERFACE BLOCK ===
 INTERFACE

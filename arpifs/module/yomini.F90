@@ -1,18 +1,12 @@
 MODULE YOMINI
 
-USE PARKIND1  ,ONLY : JPIM
-
 IMPLICIT NONE
 
 SAVE
 
 !**************  COMDECK YOMINI  ************
 
-!     NEINI : 0  NO INITIALIZATION
-!             1  NORMAL MODE INITIALIZATION
-!             2  DIGITAL FILTER INITIALIZATION
-!             3  NO INITIALIZATION BUT NORMAL MODES ARE COMPUTED
-!             4  DIGITAL FILTER INITIALIZATION AND NORMAL MODES ARE COMPUTED
+!     LDFI :     TRUE if digital filter initialization
 
 !     LBIAS :    COMPUTING INITIALIZATION INCREMENT (Xi-Xa)
 !     LINCR :    INCREMENTAL INITIALIZATION ( -> Xi-Z , Z=Yi-Ya )
@@ -20,7 +14,7 @@ SAVE
 !     LINITER :  TRUE during initialization, FALSE else (internal switch)
 !     LSCRINI :  TRUE if screening prepared in digital filter finalisation
 
-INTEGER(KIND=JPIM) :: NEINI
+LOGICAL :: LDFI
 LOGICAL :: LBIAS
 LOGICAL :: LINCR
 LOGICAL :: LINITER

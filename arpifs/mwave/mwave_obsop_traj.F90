@@ -1,5 +1,4 @@
 subroutine mwave_obsop_traj (kobs, klev, kmaxchannels, &  ! in    : dimensions       
-                      & kuse, &                           ! in    : obs to be processed   
                       & yd_mwave_rad )
 
 !     4D-Var in clouds/precipitation for microwave radiances 
@@ -9,6 +8,7 @@ subroutine mwave_obsop_traj (kobs, klev, kmaxchannels, &  ! in    : dimensions
 
 !     Modifications: 
 !     12-Aug-2010    Alan Geer  First version (moved from mwave_obsop)  
+!     20-Apr-2011    Alan Geer  AMSU-A new error model
 
 !**** MODULES      
 
@@ -19,22 +19,21 @@ use yomhook , only: lhook, dr_hook
 !* IFS
 use yommwave, only: mwave_rad_type, mwave_id, mwave_serious, mwave_error_model, &
                   & mwave_excess_snow, cldbit_cloud, cldbit_rain, mwave_chan_trop, &
-                  & mwave_chan_imager, mwave_cold_sector
+                  & mwave_chan_imager, mwave_cold_sector, mwave_new_cold_sector
 use parmwave, only: nmwave_p, imwave_p_obs, imwave_p_sim, wn_snow_rt_problem, & 
                   & imwave_tcwv, imwave_tclw, imwave_tciw, imwave_swp  
 use yomct0  , only: lscreen
-use yomtvrad, only: msensor_amsua
+use yomsats , only: msensor_amsua
 use yomancs,  only: rmdi
 
 implicit none
           
 !* Common variables
 integer (kind=jpim), intent    (in)    :: kobs, klev, kmaxchannels
-integer (kind=jpim), intent    (in)    :: kuse(kobs)
 type (mwave_rad_type) , intent (inout) :: yd_mwave_rad     (:)
 
 !* OTHER
-integer (kind=jpim) :: i, j, inchan, ich, jsat, itest
+integer (kind=jpim) :: i, inchan, ich, jsat, itest
 
 real    (kind=jprb), dimension (kmaxchannels)      :: zsafe_bias
 real    (kind=jprb) :: zd37_clr, zdtb_cld_obs, zdtb_cld_fw
@@ -57,9 +56,8 @@ logical,         external :: mwave_cloud
 if (lhook) call dr_hook ('MWAVE_OBSOP_TRAJ',0,zhook_handle)
 
 !* Loop over all data
-do j = 1, kobs
+do i = 1, kobs
 
-  i      = kuse(j)
   jsat   = yd_mwave_rad (i) % isat
   inchan = mwave_id (jsat) % nchannels 
 
@@ -205,6 +203,24 @@ do j = 1, kobs
 
     endif
 
+    ! "New cold sector bias" in winter from 37r3: model produces too much liquid cloud
+    ! (unfortunately "old cold sector bias" (see above) is still there, in a 
+    ! slightly different part of the cold sector!).
+    ! The new bias is particularly dangerous where TCWV is very low because the 
+    ! increments are negative and tend to go into temperature instead - up to 
+    ! 5-10K in some places! Identified rather too broadly by simply TCWV < 8 kg m^-2 
+    if (lscreen) then
+
+      if ( yd_mwave_rad (i) % diag (imwave_tcwv) < 8.0_JPRB ) then
+
+        where( mwave_id(jsat) % chantype(1:inchan) == mwave_chan_imager) 
+          yd_mwave_rad (i) % screen(1:inchan) = & 
+           & ibset (yd_mwave_rad (i) % screen(1:inchan), mwave_new_cold_sector)
+        endwhere
+      endif
+
+    endif
+
     if (lscreen) then
 
       ! Calculate observation errors based on symmetric cloud model. These errors
@@ -216,7 +232,7 @@ do j = 1, kobs
       do ich = 1, inchan
         ! Estimated obs error
         yd_mwave_rad (i) % oerr (ich) = mwave_error_model ( &
-         & zmcprox, jsat, ich, yd_mwave_rad (i) % scanpos, ldobs = .true.)
+         & zmcprox, jsat, ich, yd_mwave_rad (i) % zenith, ldobs = .true.)
       enddo
 
     endif

@@ -1,4 +1,4 @@
-#!/bin/csh
+#!/usr/bin/env csh
 
 ####################################
 # A simple script to allow definition of some symbolic links
@@ -21,18 +21,19 @@
 # (these lines are mainly to document for ourselves how we did it)
 #
 # ==>support/compiler_features.F90:
-# CMP_EXT (compiler_features_extension) is defined by Set_Makeoptions
+# CMP_EXT (compiler_features_extension) is defined by Set_Makeoptions.sc
 # and stored in Makeoptions
 # support/Makefile.aeolus used this setting to create 
 # a proper symlink to support/compiler_features.F90
 #
 # ==>support/latlon_handling.F90:
 # a proper link to support/latlon_handling.F90 is set by the scripts
-# use_ee_cfi_software and use_simple_xml
+# ./Scripts/use_ee_cfi_software.sc and ./Scripts/use_simple_xml.sc
 # Both make a link now to latlon_handling_simple.F90 but the idea
 # is to enable switching to the latlon handling provided by the ee_cfi
 # library in some future branch.
-# One of use_ee_cfi_software and use_simple_xml should therefore always
+# One of ./Scripts/use_ee_cfi_software.sc and ./Scripts/use_simple_xml.sc
+# should therefore always
 # be called during the build phase. Normally this is done from within
 # the Scripts/build_L2BP.sc script.
 # If you don't use that one, you will have to call one of these
@@ -57,6 +58,7 @@
 # 14-Sep-2009 J. de Kloe  annotated with some information on how we
 #                         set the symlinks for the standalone build
 # 27-Apr-2010 David Tan   Check for ibm_power* and existing symlinks
+# 04-May-2012 J. de Kloe  move 2 use_ scripts to the Scripts dir
 #
 ####################################
 
@@ -68,16 +70,16 @@ cd support                  # Assumes do_aeolus_setup starts from $(CCPATHAEOLUS
 pwd
 
 echo "ARCH set to" $ARCH
-set compiler_features_extension = "generic"
+set cf_extension = "generic"
 if ( $ARCH == "ibm_power*" ) then
-   set compiler_features_extension = "aix"
+   set cf_extension = "aix"
 endif
-set compiler_features_F90 = compiler_features_${compiler_features_extension}.F90
+set comp_features_F90 = compiler_features_${cf_extension}.F90
 
 if ( -e compiler_features.F90 ) then
    echo "compiler_features.F90 already exists"
 else
-   ln -s $compiler_features_F90 compiler_features.F90
+   ln -s $comp_features_F90 compiler_features.F90
 endif
 ls -al compiler_features.F90
 

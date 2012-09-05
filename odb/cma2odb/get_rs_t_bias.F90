@@ -74,7 +74,7 @@ LOGICAL                   LLPRINT
 IPOOLS          = 0
 CLODBNAME       = 'RSTBIAS'
 LRSTBIAS_READ   = .FALSE.
-LLPRINT         = .TRUE.
+LLPRINT         = .FALSE.
 
 !*          1.1         OPEN DB (ODB LOOKALIKE)
 

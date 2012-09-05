@@ -57,7 +57,7 @@ LOGICAL :: LLCOR,  LLSPRT
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "gppre.intfb.h"
+#include "gphpre.intfb.h"
 #include "ereespe.intfb.h"
 #include "esperee.intfb.h"
 #include "spnorm.intfb.h"
@@ -158,7 +158,7 @@ IF (.NOT. JB_STRUCT%CONFIG%LJB_NONLINEAR_CVHUM) THEN
 
 !*       2.2  COMPUTE PRESSURES OF ETA LEVELS
 
-    CALL GPPRE(NPROMA,1,IPROF,NFLEVG,YRVAB%VAH,YRVAB%VBH,ZPRSHO,ZPRSFO)
+    CALL GPHPRE(NPROMA,NFLEVG,1,IPROF,YRVAB,ZPRSHO,PRESF=ZPRSFO)
 
 !*       2.25 LOOP OVER ALL VERTICAL LEVELS
 

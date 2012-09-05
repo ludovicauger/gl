@@ -13,6 +13,7 @@ SUBROUTINE VDFHGHTN (KIDIA   , KFDIA   , KLON    , KLEV   , KHPBL    , PTMST,&
 !     A.P. SIEBESMA    30/06/99   Original (dry)
 !     M. Ko"hler        3/12/2004 Moist Version
 !     P. Lopez         02/06/2005 Removed useless option LPHYLIN
+!     N.Semane+P.Becht 08/06/2012 Scaling for small planet
 
 !     PURPOSE
 !     -------
@@ -92,6 +93,7 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,&
                      &R5LES    ,R5IES    ,RVTMP2   ,R5ALVCP  ,R5ALSCP  ,&
                      &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
                      &RTWAT_RTICE_R      ,RTWAT_RTICECU_R
+USE YOMDYNCORE, ONLY :RPLRG
 
 IMPLICIT NONE
 
@@ -153,7 +155,7 @@ REAL(KIND=JPRB) ::    ZQEXC   , ZTEXC   , ZTVUF   , ZQUF    , ZQCUF   , ZQLUF   
 
 REAL(KIND=JPRB) ::    ZCE     , ZCM     , ZFACEXC , ZTAUEPS , ZCLDDEPTH,ZTVLIM  , &
                     & ZW2THRESH         , ZSTABTHRESH       , ZEISTHRESH        , &
-                    & ZBIRTHRESH  
+                    & ZBIRTHRESH        , ZDETRC
 
 !          VARIABLES FOR CLOUD BASE ESTIMATION
 
@@ -180,15 +182,16 @@ END INTERFACE
 !                 --------------------
 
 IF (LHOOK) CALL DR_HOOK('VDFHGHTN',0,ZHOOK_HANDLE)
-!ZCE         = 0.55_JPRB    ! prefactor of the entrainment function
-ZCE         = 0.4_JPRB    ! prefactor of the entrainment function
+!ZCE         = 0.55_JPRB   ! prefactor of the entrainment function
+ZCE         = 0.4_JPRB     ! prefactor of the entrainment function
+ZDETRC      = 0.0003_JPRB*RPLRG  ! detrainment (1/z)
 ZCM         = 0.1_JPRB     ! prefactor of the mass flux initialization
                            ! (consistency with vdfexcu!)
 ZFACEXC     = 2.0_JPRB     ! prefactor of T, q and w,up excess values at L60
-ZTAUEPS     = 500._JPRB    ! time scale for parcel entrainment [s]
+ZTAUEPS     = 500._JPRB/RPLRG ! time scale for parcel entrainment [s]
 !ZW2THRESH  = -1._JPRB     ! threshold parcel vertical velocity squared [m2/s2]
 ZW2THRESH   = 0._JPRB      ! threshold parcel vertical velocity squared [m2/s2]
-ZCLDDEPTH   = 2000._JPRB   ! threshold cloud thickness for stcu/cu transition [m]
+ZCLDDEPTH   = 2000._JPRB/RPLRG ! threshold cloud thickness for stcu/cu transition [m]
 ZSTABTHRESH = 20._JPRB     ! threshold stability (Klein & Hartmann criteria) [K]
 ZEISTHRESH  = 7.0_JPRB     ! threshold stability (Wood & Bretherton) [K]
 ZBIRTHRESH  = 0.1_JPRB     ! threshold BIR (TKE decoupling criteria) [1]
@@ -546,7 +549,7 @@ ENDDO
       IF ( PZINV(JL) > 0.0_JPRB ) THEN
         IF ( PGEOH(JL,JK-1)*ZRG < PZINV(JL) ) THEN !exclude entrainment layer
           IF ( PGEOM1(JL,JK+1)*ZRG > PZCLDBASE(JL) ) THEN
-            ZDETR(JL,JK+1) = 0.0003_JPRB           !detrainment above cloud base
+            ZDETR(JL,JK+1) = ZDETRC                !detrainment above cloud base
           ELSE
             ZDETR(JL,JK+1) = 0.0_JPRB
           ENDIF

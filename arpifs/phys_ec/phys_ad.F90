@@ -174,7 +174,8 @@ CALL CUCALLN2 (IIDIA   , IFDIA  , KLON   , KLEV                     , &
             &  PT5     , PQ5    , ZU5    , ZV5                      , &
             &  ZW5     , ZDIFTQ5, ZDIFTS5, PPH5                     , &
             &  PP5     , PPH5   , ZGEOM15, ZGEOMH5                  , &
-            &  PTENT5  , PTENQ5 , ZTENU5 , ZTENV5 , ZARPRC5         , &
+            &  PTENT5  , PTENT5 , PTENQ5 , PTENQ5 , ZTENU5 , ZTENV5 , &
+            &  ZARPRC5                                              , &
             &  ITOPC   , IBASC  , JTYPE                             , &
             &  JBASEC  , JTOPC  , JBOTSC , LLCUM  , LLSC            , & 
             &  ZLU5    , ZLUDE5 , ZMFU5  , ZMFD5                    , &
@@ -193,10 +194,10 @@ ZTENV55F(:,:)=ZTENV5(:,:)
 
 !* Simplified cloud scheme
 CALL CLOUDST (IIDIA  , IFDIA  , KLON   , ITDIA,  KLEV, &
-            & LLSLPHY, LLRAIN1D , ZTSPHY             , &
+            & LLRAIN1D , ZTSPHY                      , &
             & PPH5   , PP5    , PQ5    , ZQSAT5, PT5 , &
             & ZLUDE5 , ZLU5                          , &
-            & PTENT5 , PTENQ5                        , &
+            & PTENT5 , PTENT5 , PTENQ5 , PTENQ5      , &
             & PDCC5  , PDQI5  , PDQL5                , &
             & ZFPLSL5, ZFPLSN5, ZFHPSL5, ZFHPSN5     , &
             & ZCOVPTOT5)

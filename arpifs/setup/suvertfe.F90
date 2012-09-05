@@ -49,8 +49,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMLUN   , ONLY : NULERR
-USE YOMCVER  , ONLY : LVERTFE  ,NVSCH    ,RDERB    ,RDERI
+USE YOMCVER  , ONLY : LVERTFE  ,NVSCH
 USE YOMDIM   , ONLY : NFLEVG
+USE YOMVERTFE, ONLY : RDERB    ,RDERI
 
 !     ------------------------------------------------------------------
 

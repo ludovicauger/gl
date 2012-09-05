@@ -39,8 +39,14 @@ SAVE
 !               the departure one (i.e. NFPLEV=NFLEVG, FPVALH=VAH, FPVBH=VBH). 
 ! LFPEZO      : (global) .TRUE. for actual biperiodicisation
 ! LFPOSBUF    : (global) .TRUE. to set up fullpos buffer (else : model-shaped buffer)
-! LFPDISTRIB  : (global) .TRUE.: additional transposition between departure
-!               geometry and arrival geometry in FULL-POS.
+! LFPNEWGRID  : .FALSE. if the input grid is the same as the output grid (CORE Only !)
+! LFPNEWSPEC  : .FALSE. if the input spectrum is the same as the output spectrum (CORE Only !)
+! NFPDISTRIB  : (global) : additional transposition between departure geometry and arrival geometry in FULL-POS.
+!             : = 0 : no transposition
+!             : = 1 : basic transposition for gridoint outputs only
+!             : = 2 : advanced transposition for compatibility with spectral transforms
+! NFPTRANS    : Number of spectral transforms in output resolutions
+! NFPGRID     : Number of grids without spectral transforms in output resolutions
 
 !========== FOR GAUSSIAN GRID AS OUTPUT ONLY =============
 
@@ -109,7 +115,11 @@ LOGICAL :: LFPOSHOR
 LOGICAL :: LFPOSVER
 LOGICAL :: LFPEZO
 LOGICAL :: LFPOSBUF
-LOGICAL :: LFPDISTRIB
+LOGICAL :: LFPNEWGRID
+LOGICAL :: LFPNEWSPEC
+INTEGER(KIND=JPIM) :: NFPDISTRIB
+INTEGER(KIND=JPIM) :: NFPTRANS
+INTEGER(KIND=JPIM) :: NFPGRID
 INTEGER(KIND=JPIM),ALLOCATABLE:: NFPNUMD_DEP(:)
 
 !     ------------------------------------------------------------------

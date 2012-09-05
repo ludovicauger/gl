@@ -45,7 +45,12 @@ SUBROUTINE SUOBS
 !     K. Scipal  10/04/2008 : Introduce call to ASCATSM_CDFPAR to set up ASCAT soil moisture obs.
 !     Tan/Poli   20080812   : Introduce call to SUAEOLUS
 !     P. Lopez   06/08/2010 : Introduce call to GBRAD_SETUP (ground-based radars).
-
+!     J. Hague   12/08/2011 : RPAROB1*, NLINTOB1*, YOBB1* ptrs filled in YGOM, YGOM5
+!     A, Geer    13/01/2012 : Configurable TL/AD interpolation: NLINTOB1_TLAD
+!     A. Geer    23/03/2012 : GOM simplification
+!     J Hague    02/05/2012 : Updated for new_gom TL
+!     G. De Chiara 22/02/2012:Introduce call to SUSCAT 
+!     M. Rennie  13/04/2012 : Remove SUAEOLUS call
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -57,7 +62,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LCANARI  , LSCREEN, NPROC, L_SPLIT_SCREEN, L_SCREEN_CALL
 USE YOMANA   , ONLY : NANDAT
 USE YOMCST   , ONLY : RPI      ,RG
-USE YOMVAR   , ONLY :    LAVCGL   ,LMPCGL, LAEOLUSL2BP
+USE YOMVAR   , ONLY :    LAVCGL   ,LMPCGL
 USE YOMVCGL  , ONLY : NVCGLPC
 USE YOMECTAB , ONLY : YECVAR,  NTSLTOB, NTSLTOBOFF, NTSLTOV, &
  & NTSLTOVOFF, NTSLNTV, NTSLNTVOFF, NTSLSCA, NTSLSCAOFF
@@ -67,15 +72,14 @@ USE YOMOBS   , ONLY : LMKCMARPL, LMKCMARPLO, LRPLSWAPOUT, LMKCMARPL_OPENMP, &
 USE YOMMP    , ONLY : MYPROC
 USE YOMMKODB , ONLY : LSCATINT ,L_SCAT_BIASSIG ,NBIASCOR &
  & ,L_NEW_T_BIAS ,L_NEW_RH_BIAS, LASCATSM
-USE YOMDB    , ONLY : NPOOLS_ECMA
-USE MPL_MODULE , ONLY : MPL_END
-USE OML_MOD, ONLY : OML_INIT, OML_INIT_LOCK
-USE YOMCOSJO   , ONLY : LOBSCOR,LOBSCORDIAG
-USE YOMSC2   , ONLY : NFLDOBB1,NFLDOBB,NFLDOBB1_TLAD,NFLDOBB_TLAD
-USE YOEPHY     , ONLY : LEGBRAD
-USE MODULE_OBB1_MIX,ONLY : SUOBB, SUOBB_TLAD
+USE MPL_MODULE, ONLY : MPL_END
+USE OML_MOD, ONLY   : OML_INIT, OML_INIT_LOCK
+USE YOMCOSJO , ONLY : LOBSCOR,LOBSCORDIAG
+USE YOEPHY   , ONLY : LEGBRAD
+USE YOMVRTL , ONLY : LOBSTL 
+USE GOM_MOD , ONLY : GOM, GOM5
 USE YOMGLOBS  ,ONLY : YGLOB
-USE GOMS_MIX , ONLY : YGOM, YGOM5
+USE YOMDB
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IANCDY &
@@ -87,12 +91,15 @@ INTEGER(KIND=JPIM) :: IYMD2CD,IRET
 INTEGER(KIND=JPIM) :: itime(8),imkcmarpl_Time,imkcmarpl_Date
 CHARACTER(LEN=1) :: CLSTAR
 INTEGER(KIND=JPIM) :: JSWEEP, I_NSWEEP, JS1, JS2
+INTEGER(KIND=JPIM) :: NPOOLS_ECMA
 INTEGER(KIND=JPIM), ALLOCATABLE :: ISWEEP(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZHOOK_TS_LOOP
 LOGICAL :: LLMKCMARPL
 
 INTERFACE
 #include "swapoutdb.h"
+#include "getactivedb.h"
+#include "getpoolsdb.h"
 END INTERFACE
 
 #include "abor1.intfb.h"
@@ -108,13 +115,14 @@ END INTERFACE
 #include "reini.intfb.h"
 #include "setcom.intfb.h"
 #include "setup_tovscv.intfb.h"
-#include "suaeolus.intfb.h"
 #include "suamv.intfb.h"
+#include "sugoms.intfb.h"
 #include "suanct.intfb.h"
 #include "su_errors.intfb.h"
 #include "sulevlay.intfb.h"
 #include "sulim.intfb.h"
 #include "sulimb.intfb.h"
+#include "suscat.intfb.h"
 #include "suobarea.intfb.h"
 #include "suobsort.intfb.h"
 #include "surad.intfb.h"
@@ -127,6 +135,10 @@ END INTERFACE
 #include "gbrad_setup.intfb.h"
 #include "suobscor.intfb.h"
 #include "airep_flight_phase.intfb.h"
+
+#include "openmp_obs.h"
+
+
 !     ------------------------------------------------------------------
 !*       1.       PRE-SET OBSERVATION PROCESSING
 !                 ------------------------------
@@ -136,24 +148,19 @@ END INTERFACE
 IF (LHOOK) CALL DR_HOOK('SUOBS',0,ZHOOK_HANDLE)
 CALL SUANCT
 
-!*       1.1   define run
-
-CALL DEFRUN
-
-!*       1.2   define formats/constants/limits etc.
+!*       1.1   define formats/constants/limits etc.
 
 CALL SULIM
 CALL SULEVLAY
 CALL SUSATRET
 
+!*       1.2   define run
+
+CALL DEFRUN
+
 !*       1.2.1  set-up obs. (cma) array variables' numbers
 
 CALL SUVNMB(NULOUT)
-
-!*       1.2.2  set-up dimension and pointers for horizontal interpolation
-
-CALL SUOBB(YGOM,NFLDOBB1,NFLDOBB)
-CALL SUOBB_TLAD(YGOM,NFLDOBB1_TLAD,NFLDOBB_TLAD)
 
 !*       1.2.3  set-up observation flag constants
 
@@ -253,6 +260,7 @@ IF (LECFIO) THEN
         ENDIF
         
         IF (LRPLSWAPOUT) THEN
+         NPOOLS_ECMA = GETPOOLSDB()
           POOLNO_LOOP: DO JPOOLNO = MYPROC, NPOOLS_ECMA, NPROC
             TIMESLOT_LOOP: DO JSLOT = 1, NACTIM
               ITSLOT = JSLOT
@@ -375,16 +383,25 @@ CALL SURAD
 
 CALL SULIMB
 
+
 !*       2.5      Set-up observation 'area' paramter
 
 CALL SUOBAREA(-1,NOBTOT)
 
 !*       2.6   CREATE GLOBAL OBSERVATION TABLES
 
-YGOM%YGLOB => YGLOB
-YGOM5%YGLOB => YGLOB
+GOM%GLOB => YGLOB
+GOM5%GLOB => YGLOB
 
-IF(LECFIO) CALL MKGLOBSTAB(YGOM%YGLOB)
+IF(LECFIO) CALL MKGLOBSTAB(GOM%GLOB)
+
+! Make the GOM arrays after GLOB table has been computed
+IF(.NOT.LOBSTL) THEN
+  CALL SUGOMS(GOM,.FALSE.)    ! Direct (Traj) setup everything
+ELSE
+  CALL SUGOMS(GOM,.TRUE.)     ! TL (Min) setup partial
+  CALL SUGOMS(GOM5,.FALSE.)   ! TL (Min) setup everything
+ENDIF
 
 !*       2.6.1 TOVS CONTROL VARIABLE
 
@@ -406,13 +423,15 @@ CALL SUREO3
 
 IF (LOBSCOR .OR. LOBSCORDIAG) CALL SUOBSCOR
 
-!*       2.9      Set-up for Aeolus DWL HLoS
 
-IF (LAEOLUSL2BP) CALL SUAEOLUS
-
-!*       2.10     Set-up for ground-based radars
+!*       2.9     Set-up for ground-based radars
 
 IF (LEGBRAD) CALL GBRAD_SETUP
+
+!*       2.11      Set-up for SCATT observations
+
+CALL SUSCAT
+
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUOBS',1,ZHOOK_HANDLE)

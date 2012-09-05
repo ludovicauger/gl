@@ -133,12 +133,15 @@ type strucstatsoft
   real, dimension(:,:,:), pointer :: scat_bin_y  ! binning definition for scatter stat 
   real, dimension(:), pointer :: pres_t  ! layer top pressure 
   real, dimension(:), pointer :: pres_b  ! layer top pressure 
-  integer :: tslot   ! gridded statistics time slot
+  integer :: tslot     ! time step
   integer :: nbr_tslot ! number of time slots per analysis window
-  integer, dimension(:), pointer :: times ! times interval (defined according to tslot) 
+  integer :: timeslot  ! timeslot to process (if 999 consider the whole period)
+  integer, dimension(:,:), pointer :: iobs_qi   ! Holder of user defined flags
+  integer(kind=8), dimension(:), pointer :: times ! times interval (defined according to tslot) 
   logical, dimension(:,:), pointer :: lscatitem
   integer :: satellite
   integer :: sensor
+  integer :: obsgrp
   integer :: nbsurf    ! number of surface types to be considered
   integer, dimension(:), pointer :: surfs  ! list of surface types to be considered
   integer :: surf_idx_all       ! index de surface type "All"
@@ -199,6 +202,11 @@ integer, allocatable :: miasichannel(:) ! channel number of the available IASI c
 real,    allocatable :: iasifreq(:)     ! Frequency of available IASI channels
 real,    allocatable :: iasiwavenum(:)  ! Wavenumber of available IASI channels
 real,    allocatable :: iasipress(:)    ! Peak level of available IASI channels
+integer, allocatable :: mcrisindex(:)   ! index to the available CRIS channels
+integer, allocatable :: mcrischannel(:) ! channel number of the available CRIS channels
+real,    allocatable :: crisfreq(:)     ! Frequency of available CRIS channels
+real,    allocatable :: criswavenum(:)  ! Wavenumber of available CRIS channels
+real,    allocatable :: crispress(:)    ! Peak level of available CRIS channels
 logical lrsmaskfile                     ! .T. if radio_sonde mask is available and read in
 logical lverifysondefile                ! .T. if list of verify radiosondes is available
 integer, allocatable :: nverifysonde(:) ! List of  verify radiosonde statids
@@ -226,7 +234,7 @@ real                :: zgrnorth=90         ! northern edge of grid
 real                :: zgrsouth=-90        ! southern edge of grid
 real                :: zgrwest=0           ! western edge of grid
 real                :: zgreast=360         ! eastern edge of grid
-real                :: badvalue=-99.9      ! initialisation value for statistics arrays
+real                :: grib_missing=-99.9  ! initialisation value for statistics arrays
 
 type strucstatgrid
   real, dimension(:,:), pointer :: stat2D

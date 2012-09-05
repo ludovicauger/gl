@@ -4,7 +4,7 @@
 #                                                           #
 #    Written by:  Jos de Kloe                               #
 #    created:     01-Aug-2006                               #
-#    last change: 12-Jun-2008                               #
+#    last change: 14-Nov-2011                               #
 #-----------------------------------------------------------#
 
 # implemented tests:
@@ -17,10 +17,6 @@
 
 # General settings and compiler options
 include  ../../Makeoptions
-
-# Settings for the Tests (defines the OSTYPE and the diff command)
-# no longer used
-#include  ../TestMakeoptions
 
 # directory in which the module to be tested can be found
 TESTINGDIR  = ../../AuxClim_file_handling/
@@ -114,7 +110,7 @@ $(TEST3b): $(OUTPUTFILE_TXT)
 #--------------------------------------------------------------------
 # execute the executables to be tested
 #--------------------------------------------------------------------
-$(TESTOUTPUT1) $(OUTPUTFILE_HDR): $(EXECUTABLE1)
+$(TESTOUTPUT1) $(OUTPUTFILE_DBL) $(OUTPUTFILE_HDR): $(EXECUTABLE1)
 	@-./$(EXECUTABLE1) > $(TESTOUTPUT1).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT1).tmp $(TESTOUTPUT1) > /dev/null
 

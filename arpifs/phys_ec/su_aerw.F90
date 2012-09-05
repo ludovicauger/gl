@@ -46,21 +46,26 @@ SUBROUTINE SU_AERW
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOEAERATM, ONLY : LAERSCAV ,LAERSEDIM, LAERSURF, LAER6SDIA, &
- & LAERCLIMG, LAERCLIMZ, LAERCLIST, LAERDRYDP, LAERGTOP, LAERLISI, LAERNGAT , &
+USE YOEAERATM, ONLY : LAERGBUD, LAERSCAV ,LAERSEDIM, LAERSURF, LAERELVS, LAER6SDIA, &
+ & LAERCLIMG, LAERCLIMZ, LAERCLIST, LAERDRYDP, LAERGTOP, LAERLISI, LAERNGAT , LAERPRNT ,&
  & LAERHYGRO, LAERCCN  , LAEROPT  , LAERRAD  , LAERCSTR, LAERRRTM, LAERDIAG1, LAERDIAG2,&
- & LAERINIT , LAERUVP  , LUVINDX  , &
- & REPSCAER , NAERCONF , NXT3DAER , NINIDAY  , &
- & NBCOPT   , NDDOPT   , NOMOPT   , NSSOPT   , NSUOPT
+ & LAEREXTR , LAERINIT , LAERUVP  , LUVINDX  , LAERVOL , LAERCALIP,&
+ & REPSCAER , NAERCONF , NXT3DAER , NINIDAY  , NDRYDEP , NWHTSCAV, NTINDEX  , NINDICES ,&
+ & NBCOPTP  , NDDOPTP  , NOMOPTP  , NSSOPTP  , NSUOPTP , NVISWL
 USE YOEAERLID, ONLY : NAERLISI
-USE YOEAERMAP ,ONLY : RDDUAER
-USE YOEAERSRC, ONLY : LEPAERO , NAERWND, NAERDUT, &
- & NINDAER , NMAXTAER, NTAER  , NTYPAER, &
- & RSSFLX , NDDUST , NSSALT , RAERDUB, &
+USE YOEAERMAP ,ONLY : RDDUAER , NDUSRCP, RDUSRCP
+USE YOEAERSNK ,ONLY : RVSEDSS , RVSEDDU, RVSEDOM, RVSEDBC, RVSEDSU, &
+ &                    RVDEPSS , RVDEPDU, RVDEPOM, RVDEPBC, RVDEPSU, &
+ &                    RWDEPSS , RWDEPDU, RWDEPOM, RWDEPBC, RWDEPSU, &
+ &                    RSUCV1  , RSUCV2
+USE YOEAERSRC, ONLY : LEPAERO , NAERWND, &
+ & NINDAER, NMAXTAER, NTAER   , NTYPAER, &
+ & RSSFLX , RLATVOL , RLONVOL , NDDUST , NSSALT , RAERDUB, &
  & RBCPHIL, RBCPHOB , ROMPHIL , ROMPHOB, RFCTSS , RFCTDU , RFCTDUR, RFCTSSR, &
- & NBIN  , NTYP, LAEROMIN
-
-USE YOEPHY   , ONLY : LE4ALB
+ & RDDUSRC, NBIN    , NTYP    , LAEROMIN
+USE YOEAERVOL, ONLY : NAERVOLC, RAERVOLC, NAERVOLE, RAERVOLE, &
+ & NVOLDATS, NVOLERUP, NVOLERUZ, RVOLERUZ, NVOLHOMO, &
+ & NVOLOPTP, RVSEDVOL, RWDEPVOL, NINTERPT
 
 USE YOEDBUG  , ONLY : KSTPDBG , NSTPDBG
 
@@ -76,11 +81,11 @@ USE YOERAD   , ONLY : LESO4HIS
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IAER, ICAER, ITAER
-INTEGER(KIND=JPIM) :: J, JAER, JL
+INTEGER(KIND=JPIM) :: J, JAER, JL, JVOLE
 
 !-- map 
-INTEGER(KIND=JPIM) :: IFF, IAERWND
-REAL(KIND=JPRB) :: ZDDUAER(50,2)
+INTEGER(KIND=JPIM) :: IFF
+REAL(KIND=JPRB) :: ZDDUAER(50)
 REAL(KIND=JPRB) :: ZBNDA, ZBNDB, ZBNDC, ZBNDD, ZBNDE, ZBNDF, ZBNDG, ZBNDH, &
   & ZBNDI, ZBNDJ, ZBNDK, ZBNDL, ZBNDM
 REAL(KIND=JPRB) :: ZDEGRAD, ZINCLAT, ZLAT, ZLON, ZLONE, ZLONGB, ZLONW
@@ -96,6 +101,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !      ----------------------------------------------------------------
 
 #include "naeaer.h"
+#include "naevol.h"
 
 !      ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SU_AERW',0,ZHOOK_HANDLE)
@@ -124,16 +130,38 @@ NTYPAER(3)=2
 NTYPAER(4)=2
 NTYPAER(5)=2
 
+RVSEDSS(:)= 0._JPRB
+RVSEDDU(:)= 0._JPRB
+RVSEDOM(:)= 0._JPRB
+RVSEDBC(:)= 0._JPRB
+RVSEDSU(:)= 0._JPRB
+
+RVDEPSS(:)= 0._JPRB
+RVDEPDU(:)= 0._JPRB
+RVDEPOM(:)= 0._JPRB
+RVDEPBC(:)= 0._JPRB
+RVDEPSU(:)= 0._JPRB
+
+RWDEPSS(:)= 0._JPRB
+RWDEPDU(:)= 0._JPRB
+RWDEPOM(:)= 0._JPRB
+RWDEPBC(:)= 0._JPRB
+RWDEPSU(:)= 0._JPRB
+
 NSTPDBG=10
 DO J=1,NSTPDBG
   KSTPDBG(J)=-999
 ENDDO
 
-NBCOPT = 1
-NDDOPT = 1
-NOMOPT = 1
-NSSOPT = 1
-NSUOPT = 1
+NBCOPTP = 1
+NDDOPTP = 1
+NOMOPTP = 1
+NSSOPTP = 1
+NSUOPTP = 1
+NVISWL  = 7
+
+RSUCV1  = 0._JPRB
+RSUCV2  = 0._JPRB
 
 IF (NAERO == 0) THEN
   LEPAERO  =.FALSE.
@@ -145,10 +173,12 @@ IF (NAERO == 0) THEN
   LAERGTOP =.FALSE.
   LAERHYGRO=.FALSE.
   LAERLISI =.FALSE.
+  LAERCALIP=.FALSE.
   LAERNGAT =.FALSE.
   LAERSCAV =.FALSE.
   LAERSEDIM=.FALSE.
   LAERSURF =.FALSE.
+  LAERELVS =.FALSE.
   LAER6SDIA=.FALSE.
   LAERCCN  =.FALSE.
   LAERRAD  =.FALSE.
@@ -159,9 +189,23 @@ IF (NAERO == 0) THEN
   LUVINDX  =.FALSE.
 
   NAERLISI =0
+  NDUSRCP(:) = 0
+  NWHTSCAV =0
 
   LAERDIAG1=.FALSE.
   LAERDIAG2=.FALSE.
+
+  LAERVOL = .FALSE.
+  NAERVOLC= 0
+  NAERVOLE= 0
+  NINTERPT= 0
+  NVOLERUP= 0
+  NVOLOPTP= 0
+  NVOLHOMO= 0
+  NVOLERUZ(:)= 0
+  RAERVOLC(:,:)=0._JPRB
+  RAERVOLE(:,:)=0._JPRB
+  RVOLERUZ(:)= 1._JPRB  
 
 ELSE
 !-- define a default configuration that can be modified through the "naeaer" namelist
@@ -175,10 +219,12 @@ ELSE
   LAERGTOP =.TRUE.
   LAERHYGRO=.TRUE.
   LAERLISI =.FALSE.
+  LAERCALIP=.FALSE.
   LAERNGAT =.TRUE.
   LAERSCAV =.TRUE.
   LAERSEDIM=.TRUE.
   LAERSURF =.TRUE.
+  LAERELVS =.FALSE. 
   LAER6SDIA=.FALSE.
   LAERCCN  =.FALSE.
   LAERRAD  =.FALSE.
@@ -193,35 +239,59 @@ ELSE
   NTYPAER(3)=2
   NTYPAER(4)=2
   NTYPAER(5)=2
+!-- NB: if volcanic activity is to be accounted for, it has to appear in naerad
+  NTYPAER(6)=0
 
   NAERLISI  =1
+!-- NWHTSCAV defines which aerosols are scavenged ( =0 SS+DU, =1 SS+DU+VOL, =2 SS+DU+OM+BC+SU+VOL, =3 SS3+DU3+OMphil+BCphil+SO4)
+  NWHTSCAV  =3
 
   LAERDIAG1=.FALSE.
   LAERDIAG2=.FALSE.
 
+!-- NB: if volcanic activity is to be accounted for, LAERVOL has to appear in naerad
+  LAERVOL = .FALSE.
+!-- and the other parameters have to be potentially defined in naervol
+  NAERVOLC= 0
+  NAERVOLE= 0
+  NINTERPT= 0 
+  NVOLERUP= 0
+  NVOLOPTP= 1              ! SO4 as taken default value for optp.prop. of volcanic aerosols
+  NVOLHOMO= 0
+  NVOLERUZ(:)= 0
+  RAERVOLC(:,:)=0._JPRB
+  RAERVOLE(:,:)=0._JPRB
+  RVOLERUZ(:)= 1._JPRB  
+  
   LAERINIT =.FALSE.
 
 
-!-- default values are for use of "plain" 10-m wind as predictor for SS and DU 
-  NAERWND    = 0
+!-- default value are for use of "plain" or "gusty" 10-m wind as predictor for SS and DU 
+  NAERWND    = 2
+!--  other values would be: (see *aer_src*)
+!- NAERWND = 0 for "plain" 10-m wind as predictor for sea salt and desert dust emissions
+!- NAERWND = 1 for wind+gust in sea salt emission
+!- NAERWND = 2 for wind+gust in dust emission
+!- NAERWND = 3 for wind+gust in sea salt and dust emissions
 
 !-- SSalt : 1 is Monahan et al. 1986
-!           2 is "pre-operational" a la LSCE
-  NSSALT =2
+!           2 is a la LSCE
+  NSSALT =1
 
-!-- DDust : 2 is "a la Ginoux et al., 2001"   =f(DEP*WND3 +filter on ALUV and FrBaS)
+!-- DDust : 2 is "a la Ginoux et al., 2001"   =f(DEP*WND3 +filter on ALUV and FrBaS) NB: now obsolete
 !           3 is "pre-operational" with filter on StDevOrog, MODIS Albedo
   NDDUST =3       
-
-  NAERDUT=0             !  original factor 1.5       
   RAERDUB=2.E-11_JPRB   !  dust emission potential modulated by the areas' RDDUAER
 
 !-- default values are for use of 10-m wind as predictor for SS and DU
-  IAERWND    = 1
   RFCTDU     = 1.0_JPRB
   RFCTSS     = 1.0_JPRB  
-  RFCTDUR    = 0.40_JPRB
-  RFCTSSR    = 0.52_JPRB
+  RFCTDUR    = 1.0_JPRB   ! in preliminary tests rfctdur=0.40
+  RFCTSSR    = 1.0_JPRB   !                      rfctssr=0.52 
+  NDUSRCP(:) = 1
+
+!-- dry deposition as in GEMS
+  NDRYDEP = 1
 
 ENDIF
 
@@ -238,63 +308,83 @@ NTAER  =0
  
 REPSCAER=1.E-20_JPRB
 
-RBCPHIL = 0.8_JPRB
+RBCPHIL = 0.2_JPRB
 RBCPHOB = 1.0_JPRB-RBCPHIL
 ROMPHIL = 0.5_JPRB
 ROMPHOB = 1.0_JPRB-ROMPHIL
 
-ZDDUAER(:,1) = 1.00_JPRB
-ZDDUAER(:,2) = 0.10_JPRB
+ZDDUAER(:) = 1.00_JPRB
 RDDUAER(:) = 0.0_JPRB
-NAERDUT=0
+RDDUSRC(:,:)= 0.0_JPRB
+NDUSRCP(:) = 1
+RDUSRCP(:,:) = 0.0_JPRB
 
 !* Default values for RDDUAER
-RDDUAER(1)=1.
-RDDUAER(2)=1.
-RDDUAER(3)=1.
-RDDUAER(4)=0.6
-RDDUAER(5)=0.6
-RDDUAER(6)=1.
-RDDUAER(7)=1.
-RDDUAER(8)=1.
-RDDUAER(9)=1.
-RDDUAER(10)=1.
-RDDUAER(11)=1.
-RDDUAER(12)=1.
-RDDUAER(13)=0.
-RDDUAER(14)=0.2
-RDDUAER(15)=0.5
-RDDUAER(16)=1.
-RDDUAER(17)=1.
-RDDUAER(18)=0.5
-RDDUAER(19)=0.5
-RDDUAER(20)=0.8
-RDDUAER(21)=1.2
-RDDUAER(22)=1.5
-RDDUAER(23)=1.5
-RDDUAER(24)=0.5
-RDDUAER(25)=1.
-RDDUAER(26)=0.5
-RDDUAER(27)=1.
-RDDUAER(28)=0.5
-RDDUAER(29)=1.
-RDDUAER(30)=1.
-RDDUAER(31)=0.05
-RDDUAER(32)=0.1
-RDDUAER(33)=0.3
-RDDUAER(34)=0.4
-RDDUAER(35)=0.4
-RDDUAER(36)=0.3
-RDDUAER(37)=0.3
+RDDUAER(1)=1.0_JPRB
+RDDUAER(2)=1.0_JPRB
+RDDUAER(3)=0.5_JPRB
+RDDUAER(4)=0.6_JPRB
+RDDUAER(5)=0.6_JPRB
+RDDUAER(6)=1.0_JPRB
+RDDUAER(7)=1.0_JPRB
+RDDUAER(8)=1.0_JPRB
+RDDUAER(9)=1.0_JPRB
+RDDUAER(10)=1.0_JPRB
+RDDUAER(11)=1.0_JPRB
+RDDUAER(12)=1.0_JPRB
+RDDUAER(13)=0.0_JPRB
+RDDUAER(14)=0.2_JPRB
+RDDUAER(15)=0.5_JPRB
+RDDUAER(16)=1.0_JPRB
+RDDUAER(17)=1.0_JPRB
+RDDUAER(18)=0.5_JPRB
+RDDUAER(19)=0.5_JPRB
+RDDUAER(20)=0.8_JPRB
+RDDUAER(21)=1.2_JPRB
+RDDUAER(22)=1.5_JPRB
+RDDUAER(23)=1.5_JPRB
+RDDUAER(24)=0.5_JPRB
+RDDUAER(25)=1.0_JPRB
+RDDUAER(26)=0.5_JPRB
+RDDUAER(27)=1.0_JPRB
+RDDUAER(28)=0.5_JPRB
+RDDUAER(29)=1.0_JPRB
+RDDUAER(30)=1.0_JPRB
+RDDUAER(31)=0.1_JPRB
+RDDUAER(32)=0.1_JPRB
+RDDUAER(33)=0.3_JPRB
+RDDUAER(34)=0.8_JPRB
+RDDUAER(35)=0.5_JPRB
+RDDUAER(36)=0.4_JPRB
+RDDUAER(37)=0.6_JPRB
+
+!* default reference values for threshold speed and reference particle radius
+! -- 1 N & S America, Europe
+RDUSRCP(1,1) = 6.0_JPRB
+RDUSRCP(1,2) = 5.0_JPRB
+! -- 2 Russia, Urals
+RDUSRCP(2,1) = 6.0_JPRB
+RDUSRCP(2,2) = 5.0_JPRB
+! -- 3  Africa, Sahara, S. Africa
+RDUSRCP(3,1) = 6.0_JPRB
+RDUSRCP(3,2) = 5.0_JPRB
+! -- 4 Australasia
+RDUSRCP(4,1) = 4.0_JPRB
+RDUSRCP(4,2) = 5.0_JPRB
+! -- 5 Asian deserts
+RDUSRCP(5,1) = 3.5_JPRB
+RDUSRCP(5,2) = 5.0_JPRB
+! -- 6 dry lands of S.America
+RDUSRCP(6,1) = 4.0_JPRB
+RDUSRCP(6,2) = 5.0_JPRB
+! -- 7 the rest (Japan, Greenland, Antarctica)
+RDUSRCP(7,1) = 4.0_JPRB
+RDUSRCP(7,2) = 5.0_JPRB
 
 !-- default values are for use of 10-m wind as predictor for SS and DU
-NAERWND    = 0
-IAERWND    = 1
 RFCTDU     = 1.0_JPRB
 RFCTSS     = 1.0_JPRB  
-!RFCTDUR    = 0.40_JPRB
-!RFCTSSR    = 0.52_JPRB
-!* New defaults taken from previois namelist; stj - 27-10-2010
+!* New defaults taken from previous namelist; stj - 27-10-2010
 RFCTDUR    = 1.0_JPRB
 RFCTSSR    = 1.0_JPRB
 CLAERWND(0) = '10-M WIND AS PREDICTOR FOR SS AND DU         '
@@ -302,166 +392,157 @@ CLAERWND(1) = 'PREDICTORS: WIND GUST FOR SS, 10M-WIND FOR DU'
 CLAERWND(2) = 'PREDICTORS: WIND GUST FOR DU, 10M-WIND FOR SS'
 CLAERWND(3) = 'WIND GUST AS PREDICTORS FOR SS AND DU        '
 
+!-- what is being scavenged
+IF (NWHTSCAV == 3) THEN         ! all SS, all DU, hydrophilic BC and OM, and SO4 aerosols
+  NTINDEX=9
+  DO JAER=1,7
+    NINDICES(JAER)=JAER
+  ENDDO
+  NINDICES(8)=9
+  NINDICES(9)=11
+ELSEIF (NWHTSCAV == 2) THEN     ! all considered aerosols
+  NTINDEX = NACTAERO
+  DO JAER=1,NACTAERO
+    NINDICES(JAER)=JAER
+  ENDDO
+ELSE
+  IF (NWHTSCAV <= 1) THEN    ! only SS3 + DU3
+    NTINDEX = 6
+    DO JAER=1,NTINDEX
+      NINDICES(JAER)=JAER
+    ENDDO
+    IF (NWHTSCAV == 1) THEN
+      NTINDEX=NTINDEX+1
+      NINDICES(NTINDEX)=13   ! SS3 + DU3 + VOL
+    ENDIF
+  ENDIF
+ENDIF
+
+
 !     ------------------------------------------------------------------
 
 !*       2.       INITIALIZE GEOGRAPHICALLY-DEPENDENT AEROSOL PARAMETERS
 !                 ------------------------------------------------------
 
-! Canada                     1     1.    0.1
-! Alaska                     2     1.    0.1
-! USA                        3     1.    0.08
-! Central America            4     0.60  0.05
-! South America              5     0.60  0.01
-! Brazil                     6     1.    0.1
-! Iceland                    7     1.    0.1
-! Ireland                    8     1.    0.1
-! Britain                    9     1.    0.1
-! Cont'al Europe            10     1.    0.1
-! Russia (Europe)           11     1.    0.1
-! Russia (Georgia)          12     1.    0.02
+! Canada                     1     1.    
+! Alaska                     2     1.   
+! USA                        3     1.    
+! Central America            4     0.60  
+! South America              5     0.60 
+! Brazil                     6     1.    
+! Iceland                    7     1.   
+! Ireland                    8     1.   
+! Britain                    9     1.    
+! Cont'al Europe            10     1.    
+! Russia (Europe)           11     1.   
+! Russia (Georgia)          12     1.    
 
-! Northern Sahara           13     0.00  0.00 *now represented by 34-37
-! Central Africa            14     0.20  0.11
-! Southern Africa           15     0.50  0.04
+! Northern Sahara           13     0.00  *now represented by 34-37
+! Central Africa            14     0.20  
+! Southern Africa           15     0.50  
 
-! Siberia                   16     1.    0.1
-! Asian deserts             17     1.    0.1 
+! Siberia                   16     1.   
+! Asian deserts             17     1.    
 
-! Saudi Arabia              18     0.50  0.12
-! Irak, Iran, Pakistan      19     0.50  0.12
+! Saudi Arabia              18     0.50  
+! Irak, Iran, Pakistan      19     0.50  
 
-! Central Asia Taklamakan   20     0.80  0.025
-! India                     21     1.2   0.09
+! Central Asia Taklamakan   20     0.80  
+! India                     21     1.2   
 
-! Mongolia and Gobi         22     1.5   0.22
-! Central China             23     1.5   0.25
+! Mongolia and Gobi         22     1.5   
+! Central China             23     1.5   
 
-! South China               24     0.5   0.1
-! Japan, South Korea        25     1.0   0.1
+! South China               24     0.5   
+! Japan, South Korea        25     1.0   
 
-!-- padding Asia            26     0.5   0.1
+!-- padding Asia            26     0.5   
 
-! Tropical Pacific Islands  27     1.    0.1
-! Australia. New Zealand    28     0.5   0.03
+! Tropical Pacific Islands  27     1.    
+! Australia. New Zealand    28     0.5   
 !   
-! Greenland                 29     1.    0.1
-! Antarctica                30     1.    0.1
+! Greenland                 29     1.    
+! Antarctica                30     1.    
 
-! Additional areas
-
-! Atacama and Uyuni         31     0.05  0.02
-! Pipanaco and others       32     0.1   0.02
-! Argentinian pampas        33     0.3   0.02
-! Southern Sahara (West)    34     0.40  0.13
-! Southern Sahara (East)    35     0.40  0.15
-! Northern Sahara (West)    36     0.30  0.13
-! Northern Sahara (East)    37     0.30  0.15
+! Additional areas -----------------------
+! Atacama and Uyuni         31     0.1  
+! Pipanaco and others       32     0.1   
+! Argentinian pampas        33     0.3   
+! Southern Sahara (West)    34     0.80  
+! Southern Sahara (East)    35     0.50  
+! Northern Sahara (West)    36     0.40  
+! Northern Sahara (East)    37     0.60  
 !==============================
 
 ! USA                        3
-ZDDUAER( 3,1) = 1.00_JPRB
-ZDDUAER( 3,2) = 0.08_JPRB
+ZDDUAER( 3) = 1.00_JPRB
 
 ! Central America            4
-ZDDUAER( 4,1) = 0.60_JPRB
-ZDDUAER( 4,2) = 0.05_JPRB
+ZDDUAER( 4) = 0.60_JPRB
 
 ! South America              5
-ZDDUAER( 5,1) = 0.60_JPRB
-ZDDUAER( 5,2) = 0.01_JPRB
+ZDDUAER( 5) = 0.60_JPRB
 
 ! Russia (Georgia)          12
-ZDDUAER(12,1) = 1.00_JPRB
-ZDDUAER(12,2) = 0.02_JPRB
+ZDDUAER(12) = 1.00_JPRB
 
 ! Sahara                    13
 ! Central Africa            14
 ! Southern Africa           15
-ZDDUAER(13,1) = 0.00_JPRB
-ZDDUAER(14,1) = 0.20_JPRB
-ZDDUAER(15,1) = 0.50_JPRB
-
-ZDDUAER(13,2) = 0.17_JPRB
-ZDDUAER(14,2) = 0.11_JPRB
-ZDDUAER(15,2) = 0.04_JPRB
+ZDDUAER(13) = 0.00_JPRB
+ZDDUAER(14) = 0.20_JPRB
+ZDDUAER(15) = 0.50_JPRB
 
 ! Siberia                   16 
 ! Asian deserts             17
 
-ZDDUAER(16,1) = 1.00_JPRB
-ZDDUAER(17,1) = 1.00_JPRB
-
-ZDDUAER(16,2) = 0.10_JPRB
-ZDDUAER(17,2) = 0.10_JPRB
+ZDDUAER(16) = 1.00_JPRB
+ZDDUAER(17) = 1.00_JPRB
 
 ! Saudi Arabia              18
 ! Irak, Iran, Pakistan      19
-ZDDUAER(18,1) = 0.50_JPRB
-ZDDUAER(19,1) = 0.50_JPRB
-
-ZDDUAER(18,2) = 0.12_JPRB
-ZDDUAER(19,2) = 0.12_JPRB
+ZDDUAER(18) = 0.50_JPRB
+ZDDUAER(19) = 0.50_JPRB
 
 ! Central Asia Taklamakan   20
 ! India                     21
-ZDDUAER(20,1) = 0.80_JPRB
-ZDDUAER(21,1) = 1.20_JPRB
-
-ZDDUAER(20,2) = 0.025_JPRB
-ZDDUAER(21,2) = 0.09_JPRB
+ZDDUAER(20) = 0.80_JPRB
+ZDDUAER(21) = 1.20_JPRB
 
 ! Mongolia and Gobi         22
 ! Central China             23
-ZDDUAER(22,1) = 1.50_JPRB
-ZDDUAER(23,1) = 1.50_JPRB
-
-ZDDUAER(22,2) = 0.22_JPRB
-ZDDUAER(23,2) = 0.25_JPRB
+ZDDUAER(22) = 1.50_JPRB
+ZDDUAER(23) = 1.50_JPRB
 
 ! South China         24
 ! Japan, South Korea        25
-ZDDUAER(24,1) = 0.50_JPRB
-ZDDUAER(25,1) = 1.00_JPRB
-
-ZDDUAER(24,2) = 0.10_JPRB
-ZDDUAER(25,2) = 0.10_JPRB
+ZDDUAER(24) = 0.50_JPRB
+ZDDUAER(25) = 1.00_JPRB
 
 !-- padding Asia            26 
-ZDDUAER(26,1) = 0.50_JPRB
-ZDDUAER(26,2) = 0.10_JPRB
+ZDDUAER(26) = 0.50_JPRB
 
 ! Tropical Pacific Islands  27
 ! Australia. New Zealand    28
-ZDDUAER(27,1) = 1.00_JPRB
-ZDDUAER(28,1) = 0.50_JPRB
-
-ZDDUAER(27,2) = 0.10_JPRB
-ZDDUAER(28,2) = 0.03_JPRB
+ZDDUAER(27) = 1.00_JPRB
+ZDDUAER(28) = 0.50_JPRB
 
 ! Atacama and other areas, Argentinian pampas
-ZDDUAER(31,1) = 0.05_JPRB
-ZDDUAER(32,1) = 0.10_JPRB
-ZDDUAER(33,1) = 0.30_JPRB
-
-ZDDUAER(31,2) = 0.02_JPRB
-ZDDUAER(32,2) = 0.02_JPRB
-ZDDUAER(33,2) = 0.02_JPRB
+ZDDUAER(31) = 0.10_JPRB
+ZDDUAER(32) = 0.10_JPRB
+ZDDUAER(33) = 0.30_JPRB
 
 ! Southern Sahara West
-ZDDUAER(34,1) = 0.40_JPRB
-ZDDUAER(34,2) = 0.13_JPRB
+ZDDUAER(34) = 0.80_JPRB
 
 ! Southern Sahara East
-ZDDUAER(35,1) = 0.50_JPRB
-ZDDUAER(35,2) = 0.13_JPRB
+ZDDUAER(35) = 0.50_JPRB
 
 ! Northern Sahara West
-ZDDUAER(36,1) = 0.30_JPRB
-ZDDUAER(36,2) = 0.13_JPRB
+ZDDUAER(36) = 0.40_JPRB
 
 ! Northern Sahara East
-ZDDUAER(37,1) = 0.40_JPRB
-ZDDUAER(37,2) = 0.13_JPRB
+ZDDUAER(37) = 0.60_JPRB
 
 !     ------------------------------------------------------------------
 
@@ -474,6 +555,10 @@ WRITE(NULOUT,8000) NAERO
 IF(NAERO > 0) THEN
  CALL POSNAM(NULNAM,'NAEAER')
  READ (NULNAM,NAEAER)
+ IF (LAERVOL) THEN
+   CALL POSNAM(NULNAM,'NAEVOL')
+   READ (NULNAM,NAEVOL)
+ ENDIF 
 ENDIF
 
 IF (NINDAT == NINIDAY .AND. NSSSSS == 00000) THEN
@@ -485,29 +570,13 @@ ENDIF
 !*       3.       DISTRIBUTE DUST AEROSOL SOURCE FUNCTIONS
 !                 ----------------------------------------
 
-!-- if NAERWND < 2, DU uses 10m-wind; if >= 2, DU uses gust
-
-if (NAERWND == 0) THEN
-!  for NAERWND  = 0, both SS and DU use 10-m wind
-  RFCTDU=1.0_JPRB
-  RFCTSS=1.0_JPRB
-  IAERWND=1
-elseif (NAERWND == 1) THEN
-!  for NAERWND  = 1, SS takes "gust" values
-  RFCTDU=1.0_JPRB
-  RFCTSS=RFCTSSR
-  IAERWND=1
-elseif (NAERWND == 2) THEN
-!  for NAERWND  = 2, DU takes "gust" values
-  RFCTDU=RFCTDUR
-  RFCTSS=1.0_JPRB
-  IAERWND=2
-elseif (NAERWND == 3) THEN
-!  for NAERWND  = 3, both SS and DU take 10-m wind + gust
-  RFCTDU=RFCTDUR
-  RFCTSS=RFCTSSR
-  IAERWND=2
-endif
+IF (NTYPAER(2) /= 9) THEN
+  RDDUSRC(:,1)=0.5_JPRB
+  RDDUSRC(:,2)=2.0_JPRB
+  RDDUSRC(:,3)=4.0_JPRB
+ELSE
+  RDDUSRC(:,:)=1.0_JPRB
+ENDIF
   
 ZDEGRAD=180._JPRB/RPI
 DO JL=1,NGPTOT
@@ -792,7 +861,7 @@ DO JL=1,NGPTOT
   IF (IFF /= 0) THEN
 !-- either use the default value
     IF (RDDUAER(iff) == 0._JPRB) THEN
-    RDDUAER(iff) = ZDDUAER(iff,IAERWND)
+      RDDUAER(iff) = ZDDUAER(iff)
     ELSE
 !-- or what is read in via the namelist is kept as such
   ENDIF
@@ -805,10 +874,6 @@ ENDDO
 
 !*       4.       DEFINE VALUES OF PROGNOSTIC AEROSOL CONFIGURATION
 !                 -------------------------------------------------
-
-IF (.NOT.LE4ALB) THEN
-  NDDUST=2
-ENDIF
 
 WRITE(UNIT=NULOUT,FMT='(''NAERO='',I2,'' NACTAERO='',I2)') NAERO,NACTAERO
 
@@ -867,7 +932,12 @@ IF (NACTAERO > 0) THEN
    & NAERO,NACTAERO,NXT3DAER,NAERCONF
 
   WRITE(UNIT=NULOUT,FMT='('' LAERINIT = '',L1)') LAERINIT
-  WRITE(UNIT=NULOUT,FMT='('' LAERNGAT = '',L1 &
+  WRITE(UNIT=NULOUT,FMT='(" LAERSURF = ",L1 &
+   & ,'' LAERELVS = '',L1 &
+   & )')&
+   & LAERSURF,LAERELVS
+  WRITE(UNIT=NULOUT,FMT='('' LAERGBUD = '',L1 &
+   & ,'' LAERNGAT = '',L1 &
    & ,'' LAERDRYDP= '',L1 &
    & ,'' LAERSEDIM= '',L1 &
    & ,'' LAERGTOP = '',L1 &
@@ -877,11 +947,14 @@ IF (NACTAERO > 0) THEN
    & ,'' LAERCLIMZ= '',L1 &
    & ,'' LAERCLIMG= '',L1 &
    & ,'' LAERCLIST= '',L1 &
-   & ,'' LAERLISI = '',L1 &
+   & )')&
+   & LAERGBUD,LAERNGAT,LAERDRYDP,LAERSEDIM,LAERGTOP,LAERHYGRO,LAERSCAV,LAER6SDIA, &
+   & LAERCLIMZ,LAERCLIMG,LAERCLIST
+  WRITE(UNIT=NULOUT,FMT='('' LAERLISI = '',L1 &
+   & ,'' LAERCALIP= '',L1 &
    & ,'' NAERLISI = '',I1 &
    & )')&
-   & LAERNGAT, LAERDRYDP,LAERSEDIM,LAERGTOP,LAERHYGRO,LAERSCAV,LAER6SDIA, &
-   & LAERCLIMZ,LAERCLIMG,LAERCLIST,LAERLISI,NAERLISI
+   & LAERLISI,LAERCALIP,NAERLISI
   WRITE(UNIT=NULOUT,FMT='('' LAERDIAG1 = '',L1 &
    & ,'' LAERDIAG2 = '',L1 &
    & )')&
@@ -890,15 +963,60 @@ IF (NACTAERO > 0) THEN
   WRITE(UNIT=NULOUT,FMT='('' RSSFLX= '',9E10.3)') RSSFLX
   WRITE(UNIT=NULOUT,FMT='('' NAERWND= '',I1,'' RFCTSS= '',F4.1,'' RFCTDU= '',F4.1,2X,A45)') &
    & NAERWND, RFCTSS, RFCTDU, CLAERWND(NAERWND)
-  WRITE(UNIT=NULOUT,FMT='('' NAERDUT= '',I2,'' RAERDUB= '',E10.3)') NAERDUT, RAERDUB
+  WRITE(UNIT=NULOUT,FMT='('' RAERDUB= '',E10.3)') RAERDUB
   WRITE(UNIT=NULOUT,FMT='('' RDDUAER= '',25F6.3)') (RDDUAER(J),J= 1,25)
+  WRITE(UNIT=NULOUT,FMT='('' NDUSRCP= '',25I6  )') (NDUSRCP(J),J= 1,25)
   WRITE(UNIT=NULOUT,FMT='('' RDDUAER= '',25F6.3)') (RDDUAER(J),J=26,50)
+  WRITE(UNIT=NULOUT,FMT='('' NDUSRCP= '',25I6  )') (NDUSRCP(J),J=26,50)
   WRITE(UNIT=NULOUT,FMT='('' LUVINDX= '',L3,'' LAERUVP= '',L3)') LUVINDX, LAERUVP
 
   WRITE(UNIT=NULOUT,FMT='('' Interaction prognostic aerosols and radiation: LAERRAD= '',L1,&
     &'' LAERCSTR= '',L1,'' LAERRRTM= '',L1,'' LAEROPT= '',8L3)') LAERRAD,LAERCSTR,LAERRRTM,LAEROPT
+  WRITE(UNIT=NULOUT,FMT='('' Progn. aerosol optical properties: NBCOPTP = '',I1 &
+   & ,'' NDDOPTP = '',I1 &
+   & ,'' NOMOPTP = '',I1 &
+   & ,'' NSSOPTP = '',I1 &
+   & ,'' NSUOPTP = '',I1 &
+   & )')&
+   & NBCOPTP,NDDOPTP,NOMOPTP,NSSOPTP,NSUOPTP
+
   WRITE(UNIT=NULOUT,FMT='('' Interaction prognostic aerosols and eff.radius of liq.wat.clouds: LAERCCN= '',&
     &L1)') LAERCCN
+  WRITE(UNIT=NULOUT,FMT='(" Visibility calculations for wavelength NVISWL= ",I2)') NVISWL
+  WRITE(UNIT=NULOUT,FMT='(" Aerosol being scavenged: NWHTSCAV=",I2)') NWHTSCAV
+  WRITE(UNIT=NULOUT,FMT='(" Aerosol being scavenged: NTINDEX =",I3," Indices=",15I3)') NTINDEX,(NINDICES(JAER),JAER=1,NTINDEX)
+
+  IF (LAERVOL) THEN
+    WRITE(UNIT=NULOUT,FMT='(" NVOLOPTP=",I3)') NVOLOPTP
+    WRITE(UNIT=NULOUT,FMT='(" NAERVOLC=",I3,"  NAERVOLE=",I3,"  NVOLERUP =",I3)') &
+     & NAERVOLC,NAERVOLE,NVOLERUP
+    IF (NAERVOLC /=  0) THEN
+      WRITE(UNIT=NULOUT,FMT='(" VOLC lat ",10F12.3)') (RAERVOLC(J,1),J= 1,NAERVOLC)
+      WRITE(UNIT=NULOUT,FMT='(" VOLC lon ",10F12.3)') (RAERVOLC(J,2),J= 1,NAERVOLC)
+      WRITE(UNIT=NULOUT,FMT='(" VOLC mssa",10F12.1)') (RAERVOLC(J,3),J= 1,NAERVOLC)
+      WRITE(UNIT=NULOUT,FMT='(" VOLC mssu",10E12.5)') (RAERVOLC(J,4),J= 1,NAERVOLC)
+      WRITE(UNIT=NULOUT,FMT='(" VOLC bsp ",10E12.5)') (RAERVOLC(J,5),J= 1,NAERVOLC)
+      WRITE(UNIT=NULOUT,FMT='(" VOLC tpp ",10E12.5)') (RAERVOLC(J,6),J= 1,NAERVOLC)
+    ENDIF
+    IF (NAERVOLE /=  0) THEN
+      WRITE(UNIT=NULOUT,FMT='(" VOLE lat ",10F12.3)') (RAERVOLE(J,1),J= 1,NAERVOLE)
+      WRITE(UNIT=NULOUT,FMT='(" VOLE lon ",10F12.3)') (RAERVOLE(J,2),J= 1,NAERVOLE)
+      WRITE(UNIT=NULOUT,FMT='(" VOLE mssa",10F12.1)') (RAERVOLE(J,3),J= 1,NAERVOLE)
+      WRITE(UNIT=NULOUT,FMT='(" VOLE mssu",10E12.5)') (RAERVOLE(J,4),J= 1,NAERVOLE)
+      WRITE(UNIT=NULOUT,FMT='(" VOLE bsp ",10E12.5)') (RAERVOLE(J,5),J= 1,NAERVOLE)
+      WRITE(UNIT=NULOUT,FMT='(" VOLE tpp ",10E12.5)') (RAERVOLE(J,6),J= 1,NAERVOLE)
+      IF (NVOLERUP /= 0) THEN 
+        DO JVOLE=1,NAERVOLE
+          IF (NVOLERUZ(JVOLE) == 1) THEN
+            WRITE(UNIT=NULOUT,FMT='("PROFILE ERUPTION DATA AVAILABLE FOR VOLCANO No ",I3,&
+             &" WITH SCALING FACTOR=",F5.2," FROM TIME: ",I10)') &
+             & JVOLE,RVOLERUZ(JVOLE),NVOLDATS(JVOLE)
+            WRITE(UNIT=NULOUT,FMT='(" NVOLHOMO=",I3," NINTERPT=",I3)') NVOLHOMO,NINTERPT 
+          ENDIF
+        ENDDO
+      ENDIF
+    ENDIF
+  ENDIF
 
 ELSEIF (LESO4HIS) THEN
   WRITE(NULOUT,*)"SU_AERW: INITIALIZE AEROSOL EXTINCTION COEFFICIENTS FOR HISTORICAL AEROSOLS"

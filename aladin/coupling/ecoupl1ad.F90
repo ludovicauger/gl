@@ -26,6 +26,7 @@ SUBROUTINE ECOUPL1AD
 !                             the original author of this routine ...)
 !      K. Yessad   May 2010: Reorganise code to allow future externalisation.
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!      K. Yessad (May 2012): externalisation of coupling.
 ! ----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -62,9 +63,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ----------------------------------------------------------------------------
 
+INTERFACE
+#include "esc2rad.h"
+#include "esrlxt1ad.h"
+END INTERFACE
+
 #include "eseimplsad.intfb.h"
-#include "esc2rad.intfb.h"
-#include "esrlxt1ad.intfb.h"
 
 ! ----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ECOUPL1AD',0,ZHOOK_HANDLE)

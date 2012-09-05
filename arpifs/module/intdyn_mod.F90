@@ -35,7 +35,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LNHDYN
-USE YOMCVER  , ONLY : LVSPLIP
+USE YOMDYNA  , ONLY : LVSPLIP
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 USE YOMDYN   , ONLY : JPSLDIMK ,NSLDIMK
 
@@ -328,17 +328,55 @@ CONTAINS
 
 !      3.00  General set-up.
 
-SUBROUTINE SUINTDYN
+SUBROUTINE SUINTDYNSL
 
 !--------------------------------------------------------------------------
-! Sets-up internal dynamics structures
-! Must be called after SUDYN_SETGFLATTR.
+! Sets-up internal dynamics structures used under CALL_SL
+! Must be called after SUGFL3.
 !--------------------------------------------------------------------------
 
 !--------------------------------------------------------------------------
 
 LOGICAL :: LLHVI,LLVINTWS
 INTEGER(KIND=JPIM) :: JGFL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!--------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('INTDYN_MOD:SUINTDYNSL',0,ZHOOK_HANDLE)
+!--------------------------------------------------------------------------
+
+! Types TLSCAW and TRSCAW:
+CALL SUPTR_TLSCAW(YYTLSCAW)
+CALL SUPTR_TLSCAW(YYTLSCAWH)
+LLHVI=.FALSE.
+DO JGFL=1,YGFL%NUMFLDS
+  IF(YGFLC(JGFL)%CSLINT == 'LAIHVT      ' .OR. &
+     & YGFLC(JGFL)%CSLINT == 'LAIHVTQM    ' .OR. &
+     & YGFLC(JGFL)%CSLINT == 'LAIHVTQMH   ' ) THEN
+    LLHVI=.TRUE.
+  ENDIF
+ENDDO
+LLVINTWS=LVSPLIP
+CALL SUPTR_TRSCAW(NSLDIMK,LLVINTWS,LLHVI,YYTRSCAW)
+CALL SUPTR_TRSCAW(NSLDIMK,.FALSE.,.FALSE.,YYTRSCAWH)
+
+! Types TSCO and TCCO:
+CALL SUPTR_TSCO(YYTSCO)
+CALL SUPTR_TCCO(YYTCCO)
+
+!--------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('INTDYN_MOD:SUINTDYNSL',1,ZHOOK_HANDLE)
+END SUBROUTINE SUINTDYNSL
+
+SUBROUTINE SUINTDYN
+
+!--------------------------------------------------------------------------
+! Sets-up internal dynamics structures
+! Must be called before SUSTA and more generally before the first call to GPHPRE.
+!--------------------------------------------------------------------------
+
+!--------------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !--------------------------------------------------------------------------
@@ -400,25 +438,6 @@ CALL SUPTR_THWIND(YYTHW)
 
 ! Type TTND:
 CALL SUPTR_TTND(YYTTND)
-
-! Types TLSCAW and TRSCAW:
-CALL SUPTR_TLSCAW(YYTLSCAW)
-CALL SUPTR_TLSCAW(YYTLSCAWH)
-LLHVI=.FALSE.
-DO JGFL=1,YGFL%NUMFLDS
-  IF(YGFLC(JGFL)%CSLINT == 'LAIHVT      ' .OR. &
-     & YGFLC(JGFL)%CSLINT == 'LAIHVTQM    ' .OR. &
-     & YGFLC(JGFL)%CSLINT == 'LAIHVTQMH   ' ) THEN
-    LLHVI=.TRUE.
-  ENDIF
-ENDDO
-LLVINTWS=LVSPLIP
-CALL SUPTR_TRSCAW(NSLDIMK,LLVINTWS,LLHVI,YYTRSCAW)
-CALL SUPTR_TRSCAW(NSLDIMK,.FALSE.,.FALSE.,YYTRSCAWH)
-
-! Types TSCO and TCCO:
-CALL SUPTR_TSCO(YYTSCO)
-CALL SUPTR_TCCO(YYTCCO)
 
 ! Type TGMVT:
 CALL SUPTR_TGMVT(YYTGMVT95)

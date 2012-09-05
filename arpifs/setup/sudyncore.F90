@@ -62,13 +62,14 @@ RU00_DYN=0._JPRB      ! U0
 RST0_DYN=0._JPRB      ! DU0/DZ
 NOISEVOR=0            ! 1 == initial noise in vorticity
 
-! small planet factor r = a * RPLRADI , ?? wam ??
+! small planet: Earth radius r = a * RPLRADI 
+!               Coriolis acceleration as RDAY = 86400. * RCORIOI
+!               gravity rg=rg * RPLRG
+! (automatically passed over to surf and wam)
 ! (needs unfortunately manual updating in trans/module/tpm_constants.F90 )
 RPLRADI=1._JPRB
-! RPLRADI= 30000._JPRB/6371229._JPRB
-! Coriolis acceleration as RDAY = 86400. * RCORIOI, ?? wam ??
-! (needs unfortunately manual updating in surf/module/suscst_mod.F90 )
 RCORIOI=1._JPRB
+RPLRG=1._JPRB
 
 ! 3d dry dynamical core tests
 NTESTCASE=-1

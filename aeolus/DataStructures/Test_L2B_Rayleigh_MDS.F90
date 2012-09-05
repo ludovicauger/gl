@@ -3,102 +3,198 @@ program TestL2B_Rayleigh_MDS
   !     a simple test program to test the l2b_rayleigh_mds module
   !     created by: J. de Kloe, KNMI 
   !
-  !     Modifications: 
-  !       16-Jan-2008 J. de Kloe phase out integer kind i_ 
-  !       23-Feb-2010 J. de Kloe adapted to changed parameter lists
-  !                              of the print routine
+  !  Modifications: 
+  !  16-Jan-2008 J. de Kloe  phase out integer kind i_ 
+  !  23-Feb-2010 J. de Kloe  adapted to changed parameter lists
+  !                          of the print routine
+  !  01-Sep-2011 J. de Kloe  adapted to interface changes
+  !  13-Sep-2011 J. de Kloe  change counters for meas. and obs. to IntAus
+  !  15-Nov-2011 J. de Kloe  explicitely set N_Meas_in_group
+  !  16-Feb-2012 J. de kloe  simplify Get_ByteSize* functions
+  !  21-Feb-2012 J. de Kloe adapt to rewrite of l2b_rayleigh_mds
+  !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2B_Rayleigh_MDS, only: L2B_Rayleigh_MDS_type, Init_L2B_Rayleigh_MDS, &
-                              Print_L2B_Rayleigh_MDS, Delete_L2B_Rayleigh_MDS,&
-                              Get_ByteSize_Rayl_Height_Bin, &
-                              Get_ByteSize_Rayleigh_Profile, &
-                              Get_ByteSize_L2B_Rayleigh_MDS
-  USE EE_CFI_Datatypes, only: IntAs, IntAl, IntAuc
-  USE ErrorHandler, only: no_error  
-
+       Print_L2B_Rayleigh_MDS, &
+       Write_L2B_Rayleigh_MDS, Read_L2B_Rayleigh_MDS, &
+       Get_ByteSize_L2B_RaylWindResult, Get_ByteSize_L2B_Rayleigh_MDS, &
+       L2B_RayleighWindResult_type, Print_L2B_RayleighWindResult, &
+       Init_L2B_RayleighWindResult, Write_L2B_RayleighWindResult, &
+       Read_L2B_RayleighWindResult
+  USE L2B_parameters, only: Obs_Type_cloudy_returns, &
+                            Obs_Type_clear_returns
+  USE DirectBinaryIO, only: Init_DirectBinaryIO_module, &
+       Close_DirectBinaryIO_module, &
+       OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian
+  USE EE_CFI_Datatypes, only: IntAuc, IntAs, IntAul
+  USE Logging, only: catch_error, Init_Logging
+  USE ErrorHandler, only: no_error, error_deleting_file
+  USE numerics, only: r8_
+  USE c_support, only: get_filesize, remove_file
   !  #]
   !  #[ variables
   implicit none
-  TYPE(L2B_Rayleigh_MDS_type), pointer :: test_L2B_Rayleigh_MDS
-  integer :: error_flag
-
-  integer(IntAl) :: c_bytesize
+  TYPE(L2B_Rayleigh_MDS_type) :: test_L2B_Rayleigh_MDS
+  TYPE(L2B_RayleighWindResult_type) :: test_L2B_RayleighWindResult
+  integer :: fileunit, s_actual, s, error_flag
+  character(len=*), parameter :: filename_test="testfile_L2B_Rayleigh_MDS.bin"
   !  #]
-  !  #[ program code
-  nullify(test_L2B_Rayleigh_MDS)
+  print *,"Testing L2B_Rayleigh_MDS module"
+  !  #[ initialise
+  print *,"initialise ..."
+  error_flag = no_error
 
-  print *,"first try, before allocating this MDS"
-  print *,"(this should trigger an error...)"
-  call Init_L2B_Rayleigh_MDS(test_L2B_Rayleigh_MDS, &
-                             0_IntAs, 0_IntAs, 0_IntAs, &
-                             error_flag)
-  if (error_flag .ne. no_error) then
-     print *,"error reported by Init_L2B_Rayleigh_MDS():"
-     print *,"error_flag = ",error_flag
-  endif
+  ! this automatically selects the proper byteswapping to be used if needed
+  call Init_DirectBinaryIO_module(standalone_version=.true.,&
+                                  FileByteOrder=BigEndian,&
+                                  error_flag=error_flag)
+  call catch_error(error_flag,"Init_DirectBinaryIO_module")
 
+  call Init_Logging("DEBUG","NOOP",error_flag)
+  !  #]
+  !  #[ tests for L2B_RayleighWindResult_type
+  print *,"=== test init"
+  call Init_L2B_RayleighWindResult(test_L2B_RayleighWindResult)
+
+  ! fill some fields with numbers to test the write/read calls
+  test_L2B_RayleighWindResult%which_range_bin    = 14_IntAuc
+  test_L2B_RayleighWindResult%observation_type   = Obs_Type_clear_returns
+  test_L2B_RayleighWindResult%Validity_Flag      = .true.
+  test_L2B_RayleighWindResult%Rayleigh_Wind_Velocity  = 2345_IntAs ! [cm/s]
+  test_L2B_RayleighWindResult%Integration_Length = 1267_IntAul ! [m]
+
+  ! writing test
+  print *,"=== test write"
+  call OpenDirectBinaryFile(filename_test,"write",fileunit,error_flag)
+  call catch_error(error_flag, "OpenDirectBinaryFile")
+
+  call Write_L2B_RayleighWindResult(fileunit,&
+                                    test_L2B_RayleighWindResult,error_flag)
+  call catch_error(error_flag, "Write_L2B_RayleighWindResult")
+
+  call CloseDirectBinaryFile(fileunit)
+
+  ! init again
+  print *,"=== test init again"
+  call Init_L2B_RayleighWindResult(test_L2B_RayleighWindResult)
+
+  ! reading test
+  print *,"=== test read"
+  call OpenDirectBinaryFile(filename_test,"read",fileunit,error_flag)
+  call catch_error(error_flag, "OpenDirectBinaryFile")
+
+  call Read_L2B_RayleighWindResult(fileunit,&
+                                   test_L2B_RayleighWindResult,error_flag)
+  call catch_error(error_flag, "Read_L2B_RayleighWindResult")
+
+  call CloseDirectBinaryFile(fileunit)
+
+  ! print test
+  print *,"=== test print:"
+  call Print_L2B_RayleighWindResult(test_L2B_RayleighWindResult, &
+       prefix="test_L2B_RayleighWindResult", error_flag=error_flag)
+  call catch_error(error_flag, "Print_L2B_RayleighWindResult")
+
+  print *,"=== test size"
+
+  s = Get_ByteSize_L2B_RaylWindResult()
+  print *,"Get_ByteSize_L2B_RayleighWindResult() = ",s
+
+  s_actual = get_filesize(filename_test)
+  print *,"Actual filesize for test file: ",s_actual
+
+  if (s .ne. s_actual) then
+     print *,"ERROR in Test_L2B_Rayleigh_MDS():"
+     print *,"   Get_ByteSize_L2B_RayleighWindResult() result is not consistent"
+     print *,"   with the actual file written by Write_L2B_RayleighMDS() !!!"
+     print *,"   Get_ByteSize_L2B_RayleighWindResult() reports: ",s
+     print *,"   Write_L2B_RayleighWindResult()        reports: ",s_actual
+     print *,"   This is a programming error, please fix it before"
+     print *,"   releasing the current software branch ..."
+     stop 1
+  end if
+
+  call remove_file(filename_test, error_flag)
+  call catch_error(error_flag, "remove_file")
+
+  print *,"Done testing type: L2B_RayleighWindResult_type"
+  !  #]
+  !  #[ tests for L2B_Rayleigh_MDS_type
+  print *,"=== test init"
+  call Init_L2B_Rayleigh_MDS(test_L2B_Rayleigh_MDS)
+  call catch_error(error_flag, "Init_L2B_Rayleigh_MDS")
+
+  ! fill some fields with numbers to test the write/read calls
+  test_L2B_Rayleigh_MDS%wind_result_id = 48_IntAul
+  test_L2B_Rayleigh_MDS%WindResult%which_range_bin = 18_IntAuc
+  test_L2B_Rayleigh_MDS%WindResult%observation_type = Obs_Type_clear_returns
+  test_L2B_Rayleigh_MDS%WindResult%Validity_Flag      = .true.
+  test_L2B_Rayleigh_MDS%WindResult%Rayleigh_Wind_Velocity = 1285_IntAs ! [cm/s]
+  test_L2B_Rayleigh_MDS%WindResult%Integration_Length = 50000_IntAul ! [m]
+
+  ! writing test
+  print *,"=== test write"
+  call OpenDirectBinaryFile(filename_test,"write",fileunit,error_flag)
+  call catch_error(error_flag, "OpenDirectBinaryFile")
+
+  call Write_L2B_Rayleigh_MDS(fileunit,test_L2B_Rayleigh_MDS,error_flag)
+  call catch_error(error_flag, "Write_L2B_Rayleigh_MDS")
+
+  call CloseDirectBinaryFile(fileunit)
+
+  ! init again
+  print *,"=== test init again"
+  call Init_L2B_Rayleigh_MDS(test_L2B_Rayleigh_MDS)
+  call catch_error(error_flag, "Init_L2B_Rayleigh_MDS")
+
+  ! reading test
+  print *,"=== test read"
+  call OpenDirectBinaryFile(filename_test,"read",fileunit,error_flag)
+  call catch_error(error_flag, "OpenDirectBinaryFile")
+
+  call Read_L2B_Rayleigh_MDS(fileunit,test_L2B_Rayleigh_MDS,error_flag)
+  call catch_error(error_flag, "Read_L2B_Rayleigh_MDS")
+
+  call CloseDirectBinaryFile(fileunit)
+
+  ! print test
+  print *,"=== test print:"
   call print_L2B_Rayleigh_MDS(test_L2B_Rayleigh_MDS, &
-                              prefix="...",&
-                              PrintAll=.false.,&
+                              prefix="test_L2B_Rayleigh__MDS", &
                               error_flag=error_flag)
-  if (error_flag .ne. no_error) then
-     print *,"error reported by Print_L2B_Rayleigh_MDS():"
-     print *,"error_flag = ",error_flag
-  endif
+  call catch_error(error_flag, "Print_L2B_Rayleigh_MDS")
 
-  allocate(test_L2B_Rayleigh_MDS)
+  print *,"=== test size"
 
-  print *,"next try, after allocating this MDS"
+  s = Get_ByteSize_L2B_Rayleigh_MDS()
+  print *,"Get_ByteSize_L2B_Rayleigh_MDS() = ",s
 
-  call Init_L2B_Rayleigh_MDS(test_L2B_Rayleigh_MDS, &
-                             67_IntAs, 5_IntAs, 24_IntAs, error_flag)
-!                             77_IntAs, 5_IntAs, 24_IntAs, error_flag)
-!                             27_IntAs, 5_IntAs, 18_IntAs, error_flag)
-  if (error_flag .ne. no_error) then
-     print *,"error reported by Init_L2B_Rayleigh_MDS():"
-     print *,"error_flag = ",error_flag
-  endif
+  s_actual = get_filesize(filename_test)
+  print *,"Actual filesize for test file: ",s_actual
 
-  call print_L2B_Rayleigh_MDS(test_L2B_Rayleigh_MDS,&
-                              prefix="...",&
-                              PrintAll=.true.,&
-                              error_flag=error_flag)
-  if (error_flag .ne. no_error) then
-     print *,"error reported by Print_L2B_Rayleigh_MDS():"
-     print *,"error_flag = ",error_flag
-  endif
+  if (s .ne. s_actual) then
+     print *,"ERROR in Test_L2B_Rayleigh_MDS():"
+     print *,"   GetByteSize_L2B_Rayleigh_MDS() result is not consistent"
+     print *,"   with the actual file written by Write_L2B_Rayleigh_MDS() !!!"
+     print *,"   GetByteSize_L2B_Rayleigh_MDS() reports: ",s
+     print *,"   Write_L2B_Rayleigh_MDS()       reports: ",s_actual
+     print *,"   This is a programming error, please fix it before"
+     print *,"   releasing the current software branch ..."
+     stop 1
+  end if
 
-  print *,"Setting N-Obs_Actual to 1:"
-  test_L2B_Rayleigh_MDS%N_Obs_Rayleigh_Actual=1_IntAs
-  
-  call print_L2B_Rayleigh_MDS(test_L2B_Rayleigh_MDS,&
-                              prefix="...",&
-                              PrintAll=.true.,&
-                              error_flag=error_flag)
-  if (error_flag .ne. no_error) then
-     print *,"error reported by Print_L2B_Rayleigh_MDS():"
-     print *,"error_flag = ",error_flag
-  endif
+  call remove_file(filename_test, error_flag)
+  call catch_error(error_flag, "remove_file")
 
-  print *,"reporting size:"
-
-  c_bytesize = Get_ByteSize_Rayl_Height_Bin()
-      ! test_L2B_Rayleigh_MDS%Rayleigh_Profile(1)%Height_Bin(1))
-  print *,"c_bytesize for Rayleigh_Height_Bin = ",c_bytesize
-
-  c_bytesize = Get_ByteSize_Rayleigh_Profile(&
-                        test_L2B_Rayleigh_MDS%Rayleigh_Profile(1))
-  print *,"c_bytesize for Rayleigh_Profile = ",c_bytesize
-
-  c_bytesize = Get_ByteSize_L2B_Rayleigh_MDS(test_L2B_Rayleigh_MDS,&
-                                             67_IntAuc,5_IntAuc)
-  print *,"c_bytesize for Rayleigh_MDS = ",c_bytesize
-
-  print *,"done"
-
-  call Delete_L2B_Rayleigh_MDS(test_L2B_Rayleigh_MDS)
-  deallocate(test_L2B_Rayleigh_MDS)
+  print *,"Done testing type: L2B_Rayleigh_MDS_type"
+  print *,"==="
   !  #]
+  !  #[ close down
+  call Close_DirectBinaryIO_module(standalone_version=.true.,&
+                                   error_flag=error_flag)
+  call catch_error(error_flag,"Close_DirectBinaryIO_module")
+  !  #]
+  print *,"test ended succesfull"
 end program TestL2B_Rayleigh_MDS

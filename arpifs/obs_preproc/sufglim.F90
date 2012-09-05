@@ -29,6 +29,7 @@ SUBROUTINE SUFGLIM
 !      07-02-21 Hans Hersbach  - Reintroduce additional check on sea-ice for scat
 !      10-04    C.Payan : 36t2 ice-sea QC now handled in blacklist, RSCATLI, RSCACLI no longer used
 !      K. Yessad (Jan 2010): remove useless variables.
+!      G. De Chiara (Nov 2011)  - Add OSCAT
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -37,7 +38,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMFGLIM , ONLY : RAVRWS   ,RDF060   ,RDF090   ,RDF120
 USE YOMRPLIM , ONLY : RH300    ,RH800    ,RH1700   ,RH2300   ,&
  & RH3700   ,RP500    ,RP700    ,RP850    ,RP1000  
-USE YOMTHLIM , ONLY : RSCAWLI  ,RREDTSL  ,RSHIDIS  ,&
+USE YOMTHLIM , ONLY : RSCAWLI  , RSCAWLO  ,RREDTSL  ,RSHIDIS  ,&
  & RSCAFAC  ,NSCATWVC ,NASCAWVC  ,NSCAMIN  ,&
  & RSCATDIS ,RASCADIS, NNSCAWVC ,RNSCADIS  ,NQSCAWVC ,NOSCAWVC ,RQSCADIS, ROSCADIS  
 
@@ -89,6 +90,7 @@ RH3700 =   3700._JPRB
 !*          3.1   SPEED LIMIT FOR USE OF SCATT. WIND (IN M/S)
 
 RSCAWLI = 35._JPRB
+RSCAWLO = 25._JPRB
 
 !*          3.2   SEA ICE CONCENTRATION LIMIT FOR USE OF SCATT. WIND
 

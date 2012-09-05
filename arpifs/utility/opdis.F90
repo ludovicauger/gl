@@ -1,4 +1,4 @@
-SUBROUTINE OPDIS(CDCONF,CDCALLER,PCP,PVCP,PRT,PACP,PAVCP,PART)
+SUBROUTINE OPDIS(CDCONF,CDCALLER,PCP,PVCP,PRT,PACP,PART)
 
 !***  *OPDIS* - SUBROUTINE TO GENERATE AN OPERATOR DISPLAY
 
@@ -42,8 +42,8 @@ SUBROUTINE OPDIS(CDCONF,CDCALLER,PCP,PVCP,PRT,PACP,PAVCP,PART)
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : CNDISPP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMSPNRM , ONLY : AVNRMDIV
@@ -58,7 +58,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCP 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PACP 
-REAL(KIND=JPRB)                  :: PAVCP ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PART 
 !     CDCONF: current configuration flags
 !     CDCALLER: name of calling routine
@@ -66,7 +65,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PART
 !     PVCP:  vector cp time of last step
 !     PRT:   real time of last step
 !     PACP:  accumulated cp time
-!     PAVCP: accumulated vector cp time
 !     PART:  accumulated real time
 
 CHARACTER (LEN = 100) ::  CLMESS

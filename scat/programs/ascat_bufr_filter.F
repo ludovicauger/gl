@@ -56,6 +56,7 @@ C     For decoding of arguments
 
       INTEGER       :: IRESOL,KRESOL,IDREPF,JDREPF,KDREPF,IREPLEN
       INTEGER       :: IMESSAGE,IREMOVE,IREPACK,IRET
+
 C
 C                                                                       
 C     ------------------------------------------------------------------
@@ -233,7 +234,7 @@ cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       INTEGER :: JSUBS,IADD,JADD,KERR
       INTEGER :: KK,K,KDATA(200),KDLEN
       REAL, ALLOCATABLE :: VAL_O(:)
-
+            
       IDREPF_I=NINT(VALUES(KDREPF))
 
       NVDIM_I=KDREPF+IDREPF_I*IREPLEN
@@ -248,7 +249,7 @@ C     CREATE NEW ARRAY, WITH PRESET DEL.REP.FACTOR IDREPF_O
          IADD=(JSUBS-1)*NVDIM1
          JADD=(JSUBS-1)*NVDIM_O
          VAL_O(JADD+1:JADD+NCOPY)=VALUES(IADD+1:IADD+NCOPY)
-         VAL_O(JADD+KDREPF)=IDREPF_O ! overwrite delayed repl. factor
+         VAL_O(JADD+KDREPF)=IDREPF_O ! overwrite delayed repl. factor 	     
       ENDDO
 
 C     RE-ENCODE
@@ -284,3 +285,4 @@ cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
       END
 cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+

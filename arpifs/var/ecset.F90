@@ -31,15 +31,20 @@ SUBROUTINE ECSET(KTSLOTNO,KOBTOT,KOFFTOT)
 
 !     MODIFICATIONS
 !     -------------
-!      E.Andersson 010207 : Fully vectorized version.
-!                           Sets defined according to SAT_data_groups
-!      S. Saarinen   : 13-Jun-2002 KSETs cannot anymore span over timeslots
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      N.Bormann     23-Dec-2004 RARAD becomes LIMB; NLIMBGRP sets for LIMB
-!      D.Tan         20-Mar-2007 Increase INGRP(7) for Aeolus
-!      S. Saarinen   : 20-Sep-2007 NSETOT distribution across the MPL-tasks
-!      S. Saarinen   : 28-Sep-2007 Sort GRPs within ITYPOB for better load balance
-!      P. Lopez      : 09-Mar-2009 Added ground-based radar rain observations
+
+!
+!     E.Andersson 010207 : Fully vectorized version.
+!                          Sets defined according to SAT_data_groups
+!        S. Saarinen   : 13-Jun-2002 KSETs cannot anymore span over timeslots
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        N.Bormann     23-Dec-2004 RARAD becomes LIMB; NLIMBGRP sets for LIMB
+!        D.Tan         20-Mar-2007 Increase INGRP(7) for Aeolus
+!        S. Saarinen   : 20-Sep-2007 NSETOT distribution across the MPL-tasks
+!        S. Saarinen   : 28-Sep-2007 Sort GRPs within ITYPOB for better load balance
+!        P. Lopez      : 09-Mar-2009 Added ground-based radar rain observations
+!        M. Rennie     03-Jun-2011 Aeolus moved from PILOT to LIDAR
+!        A. Inness     22-Sep-2011 Add new observation type ISAC
+!        A. Geer       03-Jan-2012 Make all-sky radiances a separate obstype
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -51,15 +56,15 @@ USE YOMCMA   , ONLY : NMXOTP
 USE YOMCT0   , ONLY : LELAM    ,NPROC
 USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,NSETOT   ,MMXBDY   ,MTSLSET
 USE YOMOBSET_THSAFE
-USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
- & NTEMP    ,NPILOT   ,NSATEM  ,NPAOB    ,&
- & NSCATT   ,NRADAR   ,NLIMB   ,NGBRAD
+USE YOMCOCTP , ONLY : NSYNOP, NAIREP, NSATOB, NDRIBU, NTEMP, NPILOT, NSATEM, &
+ & NPAOB, NSCATT, NRADAR, NLIMB, NGBRAD, NLIDAR, NRALT, NISAC, NALLSKY
 USE YOMANCS  , ONLY : RMDI
 USE YOMDB
 USE YOMCOSJO , ONLY : LTC
-USE YOMTVRAD , ONLY : SATGRP_TABLE  ,NSATGRP  , CHSENSOR, MXSENSOR, &
+USE YOMSATS  , ONLY : SATGRP_TABLE, NSATGRP, CHSENSOR, MXSENSOR, &
                     & SATOBGRP_TABLE,NSATOBGRP, CHMETHOD, MXMETHOD
 USE YOMLIMB  , ONLY : NLIMBGRP
+USE YOMERSCA , ONLY : NSCATSNS
 USE YOMMP ,  ONLY   : MYPROC
 USE ECSORT_MIX,  ONLY   : KEYSORT
 USE OML_MOD, ONLY : OML_MAX_THREADS
@@ -189,20 +194,25 @@ ENDDO
 !     subgroups are treated separately.
 !     RTTOV for example, can only do one SatID at a time.
 
-ITYPLIST( 1)=NSCATT   ; INGRP( 1)=1
-ITYPLIST( 2)=NAIREP   ; INGRP( 2)=1
-ITYPLIST( 3)=NDRIBU   ; INGRP( 3)=1
-ITYPLIST( 4)=NPAOB    ; INGRP( 4)=1
-ITYPLIST( 5)=NSYNOP   ; INGRP( 5)=1
-ITYPLIST( 6)=NGBRAD   ; INGRP( 6)=1
-ITYPLIST( 7)=NSATOB   ; INGRP( 7)=NSATOBGRP
-ITYPLIST( 8)=NPILOT   ; INGRP( 8)=1+1 ! Increase for Aeolus
-ITYPLIST( 9)=NTEMP    ; INGRP( 9)=1
-ITYPLIST(10)=NLIMB    ; INGRP(10)=NLIMBGRP
-ITYPLIST(11)=NRADAR   ; INGRP(11)=1
-ITYPLIST(12)=NSATEM   ; INGRP(12)=NSATGRP
-ILISTLEN=12
+ITYPLIST( 1)=NRALT    ; INGRP( 1)=1
+ITYPLIST( 2)=NSCATT   ; INGRP( 2)=NSCATSNS
+ITYPLIST( 3)=NAIREP   ; INGRP( 3)=1
+ITYPLIST( 4)=NDRIBU   ; INGRP( 4)=1
+ITYPLIST( 5)=NPAOB    ; INGRP( 5)=1
+ITYPLIST( 6)=NSYNOP   ; INGRP( 6)=1
+ITYPLIST( 7)=NGBRAD   ; INGRP( 7)=1
+ITYPLIST( 8)=NSATOB   ; INGRP( 8)=NSATOBGRP
+ITYPLIST( 9)=NPILOT   ; INGRP( 9)=1
+ITYPLIST(10)=NLIDAR   ; INGRP(10)=1
+ITYPLIST(11)=NTEMP    ; INGRP(11)=1
+ITYPLIST(12)=NLIMB    ; INGRP(12)=NLIMBGRP
+ITYPLIST(13)=NRADAR   ; INGRP(13)=1
+ITYPLIST(14)=NISAC    ; INGRP(14)=1
+ITYPLIST(15)=NSATEM   ; INGRP(15)=NSATGRP
+ITYPLIST(16)=NALLSKY  ; INGRP(16)=NSATGRP
+ILISTLEN=16
 
+CLTYPNAME(NRALT )='    RALT'
 CLTYPNAME(NSCATT)='   SCATT'
 CLTYPNAME(NAIREP)='   AIREP'
 CLTYPNAME(NDRIBU)='   DRIBU'
@@ -211,10 +221,13 @@ CLTYPNAME(NSYNOP)='   SYNOP'
 CLTYPNAME(NGBRAD)='   GBRAD'
 CLTYPNAME(NSATOB)='   SATOB'
 CLTYPNAME(NPILOT)='   PILOT'
+CLTYPNAME(NLIDAR)='   LIDAR'
 CLTYPNAME(NTEMP) ='    TEMP'
 CLTYPNAME(NLIMB) ='    LIMB'
 CLTYPNAME(NRADAR)='   RADAR'
+CLTYPNAME(NISAC) ='    ISAC'
 CLTYPNAME(NSATEM)='   SATEM'
+CLTYPNAME(NALLSKY)='  ALLSKY'
 
 !*          1.3   The bins are charaterized by their ObsType/Group combination
 !                 These will be called BinTags in the following
@@ -229,11 +242,11 @@ ENDDO
 
 IF(LELAM) THEN
   IF (UBOUND (ROBSU, 2) >= MDBTLA) THEN
-    WHERE(ROBSU(1:KOBTOT,MDBTLA) == RMDI)
-      IOTP_GRP(1:KOBTOT) = RMDI
-      LLDONE(1:KOBTOT)=.TRUE.
-    ENDWHERE
-  ENDIF
+  WHERE(ROBSU(1:KOBTOT,MDBTLA) == RMDI)
+    IOTP_GRP(1:KOBTOT) = RMDI
+    LLDONE(1:KOBTOT)=.TRUE.
+  ENDWHERE
+ENDIF
 ENDIF
 
 !     -------------------------------------------------------------
@@ -592,9 +605,9 @@ CALL PUTDB('ECSET', 0, IRET, INFO, 0,ZINFO,0)
 
 !*          3.7   Print (more comprehensive output)
 
-WRITE(NULOUT,*) '  '
-WRITE(NULOUT,*) ' RESULTAT DE LA FABRICATION DES PAQUETS D OBS : NSETOT, NMXLEN=',NSETOT,NMXLEN
-WRITE(NULOUT,*) '  '
+ WRITE(NULOUT,*) '  '
+ WRITE(NULOUT,*) ' KSET DEFINITION: NSETOT, NMXLEN=',NSETOT,NMXLEN
+ WRITE(NULOUT,*) '  '
 
 CLOBSGRP = ' '
 INUMSETS = 0
@@ -603,7 +616,7 @@ ZAVGFILL = 0
 IMAX = 0
 ZWT = 0
 
-WRITE(NULOUT,1000) ' KSET#','TYPE#', 'TYPENAME', 'OBSGRP','MTYPOB','MLNSET','FILL-%','MMXBDY','WEIGHT'
+ WRITE(NULOUT,1000) ' KSET#','TYPE#', 'TYPENAME', 'OBSGRP','MTYPOB','MLNSET','FILL-%','MMXBDY','WEIGHT'
 
 1000 FORMAT(        2X,A6,   1X,A5,   1X,A8,      1X,A25,  1X,A6,   1X,A6,   1X,A6,   1X,A6,   1X,A12)
 1001 FORMAT(        A2,I6,   1X,I5,   1X,A8,      1X,A25,  1X,I6,   1X,I6,   1X,F6.1, 1X,I6,   1X,I12)

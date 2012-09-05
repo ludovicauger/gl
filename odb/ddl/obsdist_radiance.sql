@@ -18,7 +18,7 @@ SAFEGUARD;
 CREATE VIEW obsdist_radiance AS
   SELECT distribid, seqno, window_offset, "*@radiance"
     FROM hdr, sat, radiance
-    WHERE obstype = $satem
+    WHERE ((obstype = $satem) OR (obstype = $allsky))
       AND codetype = $ssmi
       AND (obstype = $obstype OR $obstype = -1 )
       AND (codetype = $codetype OR $codetype = -1)

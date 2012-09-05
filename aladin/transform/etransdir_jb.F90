@@ -47,7 +47,7 @@ USE YOMCVA   , ONLY : NVA3D, NVA2D, NVA1D
 USE YOMMP     ,ONLY : NBSETLEV ,NBSETSP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMJG    , ONLY : JB_STRUCT ! N_SPJB_VARS, SPJB_VARS_INFO
-USE YOMGRB   , ONLY : NGRBQ
+USE YOMGRIB  , ONLY : NGRBQ
 
 !     ------------------------------------------------------------------
 
@@ -144,9 +144,9 @@ IVSETSC(IOFFLEV+1) = NBSETSP
 !*    5. copy PGP3 and PGP2 into ZGP
 !     -----------------------------------------------------------
 !!!B.C no more GP_OFFSETS => no more check (will have to fix that)
-       ! in the ZGP output, care must be taken that all fields are stored according to gp_offsets
-       ! which is called by cvargptl/ad
-       ! we check this here for security as well (what an incredibly bug-proof code ...)
+! in the ZGP output, care must be taken that all fields are stored according to gp_offsets
+! which is called by cvargptl/ad
+! we check this here for security as well (what an incredibly bug-proof code ...)
 
 !CALL GP_OFFSETS (IVOR, IDIV, IT, IQ, IO3, ISP)
 !IF ((IVOR/=1).OR.(IDIV/=1+NFLEVG).OR.(IT/=1+2*NFLEVG).OR.(IQ/=1+3*NFLEVG).OR.&

@@ -131,6 +131,8 @@ ZPRESH(KLEV)=YRVAB%VP00
 !   mass absorption coefficient in m2 g-1
 ZCONV=1.E-03_JPRB
 
+! ky: call to GPPRE must be replaced by:
+! CALL GPHPRE(1,NFLEVG,1,1,YRVAB,ZPRESH,PRESF=ZPRES)
 CALL GPPRE ( 1, 1, 1, NFLEVG, YRVAB%VAH, YRVAB%VBH, ZPRESH, ZPRES )
 
 DO JK=0,KLEV

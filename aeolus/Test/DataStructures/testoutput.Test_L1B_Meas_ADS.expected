@@ -4,16 +4,18 @@ Output to stdout was:
  testing L1B_Meas_ADS
  initialising
  printing Measurement_ADS:
-Measurement_ADS%start_of_obs_datetime   = 
+Measurement_ADS%start_of_obs_datetime   = [missing]
 Measurement_ADS%Num_of_Reference_Pulses = [miss]
 Measurement_ADS%Mie_reference_pulses(01)%spectrometer_count(01) = [miss]
 Measurement_ADS%Mie_reference_pulses(01)%spectrometer_count(20) = [miss]
 Measurement_ADS%Mie_reference_pulses(67)%spectrometer_count(01) = [miss]
 Measurement_ADS%Mie_reference_pulses(67)%spectrometer_count(20) = [miss]
+REALACC(12)
 Measurement_ADS%Rayleigh_reference_pulses_A(01)%spectrometer_count = [missing]
 Measurement_ADS%Rayleigh_reference_pulses_A(67)%spectrometer_count = [missing]
 Measurement_ADS%Rayleigh_reference_pulses_B(01)%spectrometer_count = [missing]
 Measurement_ADS%Rayleigh_reference_pulses_B(67)%spectrometer_count = [missing]
+ENDREALACC
 Measurement_ADS%Mie_measurement_data(01)%Mie_spectra_alt_bin(01)%spectrometer_count(01) = [miss]
 Measurement_ADS%Mie_measurement_data(01)%Mie_spectra_alt_bin(01)%spectrometer_count(20) = [miss]
 Measurement_ADS%Mie_measurement_data(01)%Mie_spectra_alt_bin(25)%spectrometer_count(01) = [miss]

@@ -5,7 +5,7 @@ SUBROUTINE CUCALLN2 &
  & PTM1,     PQM1,     PUM1,     PVM1,&
  & PVERVEL,  PQHFL,    PAHFS,    PAPHM1,&
  & PAP,      PAPH,     PGEO,     PGEOH,&
- & PTENT,    PTENQ,    PTENU,    PTENV,   PARPRC,&
+ & PTENT, PCTENT,   PTENQ, PCTENQ,  PTENU,    PTENV,   PARPRC,&
  & KTOPC,    KBASEC,   KTYPE,&
  & KCBOT,    KCTOP,    KBOTSC,   LDCUM,   LDSC,&
  & PLU,      PLUDE,    PMFU,     PMFD,&
@@ -75,7 +75,9 @@ SUBROUTINE CUCALLN2 &
 !    UPDATED PARAMETERS (REAL):
 
 !    *PTENT*        TEMPERATURE TENDENCY                         K/S 
-!    *PTENQ*        MOISTURE TENDENCY                           KG/(KG S)
+!    *PCTENT*       TEMPERATURE TENDENCY (guess from cloud)      K/S 
+!    *PTENQ*        MOISTURE TENDENCY                            KG/(KG S)
+!    *PCTENQ*       MOISTURE TENDENCY (guess after cloud scheme) KG/(KG S)
 !    *PTENU*        TENDENCY OF U-COMP. OF WIND                  M/S2
 !    *PTENV*        TENDENCY OF V-COMP. OF WIND                  M/S2 
 !    *PTENC*        TENDENCY OF CHEMICAL TRACERS                 1/S
@@ -139,6 +141,7 @@ SUBROUTINE CUCALLN2 &
 !        P. Lopez      14-02-2006  Added transport of tracers by mass flux
 !        P. Lopez      11-01-2007  Added routine SATUR_1D for 1D-Var rain
 !        A. Geer       10-01-2008  LDRAIN1D name change to reflect usage
+!        F. Vana       18-May-2012 Cleaning
 
 !-------------------------------------------------------------------------
 
@@ -185,7 +188,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEO(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENT(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCTENT(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENQ(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCTENQ(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENU(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENV(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCAV(KTRAC) 
@@ -280,16 +285,18 @@ ENDDO
 !*    1.           CALCULATE T,Q AND QS AT MAIN LEVELS
 !*                 -----------------------------------
 
-IF ( LDSLPHY ) THEN
-  DO JK=1,KLEV
-    DO JL=KIDIA,KFDIA
-      ZTP1(JL,JK)=PTM1(JL,JK)
-      ZQP1(JL,JK)=PQM1(JL,JK)
-      ZUP1(JL,JK)=PUM1(JL,JK)
-      ZVP1(JL,JK)=PVM1(JL,JK)
-      ZQSAT(JL,JK)=ZQP1(JL,JK)
-    ENDDO
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    ZUP1(JL,JK)=PUM1(JL,JK)+PTENU(JL,JK)*PTSPHY
+    ZVP1(JL,JK)=PVM1(JL,JK)+PTENV(JL,JK)*PTSPHY
+    ZTP1(JL,JK)=PTM1(JL,JK)+PCTENT(JL,JK)*PTSPHY
+    ZQP1(JL,JK)=PQM1(JL,JK)+PCTENQ(JL,JK)*PTSPHY
+    ZQSAT(JL,JK)=ZQP1(JL,JK)
   ENDDO
+ENDDO
+
+
+IF ( LDSLPHY ) THEN
   IF(KTRAC>0 .AND. LMFTRAC) THEN
     DO JN=1,KTRAC
       DO JK=1,KLEV
@@ -302,15 +309,6 @@ IF ( LDSLPHY ) THEN
     ENDDO
   ENDIF
 ELSE
-  DO JK=1,KLEV
-    DO JL=KIDIA,KFDIA
-      ZTP1(JL,JK)=PTM1(JL,JK)+PTENT(JL,JK)*PTSPHY
-      ZQP1(JL,JK)=PQM1(JL,JK)+PTENQ(JL,JK)*PTSPHY
-      ZUP1(JL,JK)=PUM1(JL,JK)+PTENU(JL,JK)*PTSPHY
-      ZVP1(JL,JK)=PVM1(JL,JK)+PTENV(JL,JK)*PTSPHY
-      ZQSAT(JL,JK)=ZQP1(JL,JK)
-    ENDDO
-  ENDDO
   IF(KTRAC>0 .AND. LMFTRAC) THEN
     DO JN=1,KTRAC
       DO JK=1,KLEV
@@ -335,6 +333,7 @@ ENDIF
 
 DO JL=KIDIA,KFDIA
   ZRAIN(JL)=0.0_JPRB
+  PCAPE(JL)=0.0_JPRB
   LDCUM(JL)=.FALSE.
 ENDDO
 

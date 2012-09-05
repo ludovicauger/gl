@@ -14,12 +14,14 @@ program test_ee_xml
   !     19-Oct-2007  J. de Kloe   added a nullify statement
   !     05-Nov-2007  J. de Kloe   added xml_tree_set_namespace
   !     16-Jan-2008  J. de Kloe   phase out integer kind i_ 
+  !     13-Jan-2011  J. de Kloe   import program_abort from Logging
   !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE XML_module
-  USE ErrorHandler, only: program_abort, no_error
+  USE ErrorHandler, only: no_error
+  USE Logging, only: program_abort
   !  #]
   !  #[ Parameter/Variable/Type declarations
   implicit none

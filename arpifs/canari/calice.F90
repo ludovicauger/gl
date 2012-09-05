@@ -22,7 +22,7 @@ SUBROUTINE CALICE
 !* ARGUMENT D'ENTREE :
 !* -----------------
 !*    Explicite : aucun
-!*    Implicite : QASSET QAGPSF
+!*    Implicite : YOMJG::JB_STRUCT%JB_DATA%ESIG, QAGPSF
 
 !* ARGUMENT DE SORTIE :
 !* ------------------
@@ -37,19 +37,17 @@ SUBROUTINE CALICE
 !      R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
 !****--------------------------------------------------------------------------
 
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG
-USE YOMLUN   , ONLY : NULOUT   ,NULASS
+USE YOMGEM   , ONLY : NGPTOT, NGPTOTG
+USE YOMLUN   , ONLY : NULOUT, NULASS
 USE YOMMP    , ONLY : MYPROC
-USE YOMOP    , ONLY : NAGDIO
+USE YOMOPH   , ONLY : NAGDIO
 USE QACTEX   , ONLY : LAEUVT   
-USE QASSET   , ONLY : ESIG
-USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI
+USE QAGPSF   , ONLY : RSGHUM, RSGPHI
 USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
+USE YOMJG, ONLY : JB_STRUCT ! JBDATA%ESIG
 
 IMPLICIT NONE
 
@@ -69,7 +67,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CALICE',0,ZHOOK_HANDLE)
 
 IF ( .NOT. LAEUVT ) THEN
-  RSGPHI(:,:)=ESIG(1:NFLEVG,:)
+  RSGPHI(:,:)=JB_STRUCT%JB_DATA%ESIG(1:NFLEVG,:)
 ENDIF
 
 !**----------------------------------------------------------------------------
@@ -77,7 +75,7 @@ ENDIF
 !**         ------------------------
 
 !     IF ( .NOT. LAEHUM ) THEN
-RSGHUM(:,:)=ESIG(NFLEVG+1:2*NFLEVG,:)
+RSGHUM(:,:)=JB_STRUCT%JB_DATA%ESIG(NFLEVG+1:2*NFLEVG,:)
 !     ENDIF
 
 !**----------------------------------------------------------------------------

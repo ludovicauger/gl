@@ -36,20 +36,18 @@ subroutine estsiga (cdtype)
 !   G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMGEM   , ONLY :    NGPTOT
-USE YOMVAR   , ONLY : NOANEF   ,NFGFCLEN
-USE YOMJG    , ONLY : JB_STRUCT, JPAEROCV ! FCEMN3D, FCEMN, NOFCEF
-                                          !,N_SPJB_VARS, SPJB_VARS_INFO
-                                          !,FCEBUF
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NFLEVG, NPROMA
+USE YOMGEM   , ONLY : NGPTOT
+USE YOMVAR   , ONLY : NOANEF, NFGFCLEN
+USE YOMJG    , ONLY : JB_STRUCT, JPAEROCV
 USE YOMANEB  , ONLY : NANEBU   ,NANEBV   ,NANEBZ   ,&
- & NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBO3  ,NANEBSP  ,ANEBUF  ,&
+ & NANEBQ   ,NANEBT  ,NANEBVO  ,NANEBO3  ,NANEBSP  ,ANEBUF  ,&
  & NANEBGHG ,NANEBGRG, NANEBAERO
 USE YOMGC    , ONLY : YRGSGEOM_NB
-USE YOMGRB   , ONLY : NGRBVO
-USE YOM_YGFL   , ONLY : JPGHG, JPGRG
+USE YOMGRIB  , ONLY : NGRBVO
+USE YOM_YGFL , ONLY : JPGHG, JPGRG
 
 !-----------------------------------------------------------------------
 

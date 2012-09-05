@@ -29,10 +29,10 @@ SUBROUTINE Aerosol_Detect (&
 !     -------------
 !     17/05/06  Original code.     A. Collard
 
-USE PARKIND1,ONLY : JPIM     ,JPRB
-USE YOMHOOK, ONLY : LHOOK,   DR_HOOK
-USE YOMIASI, ONLY : S__Cloud_Detect_Setup
-USE YOMLUN,  ONLY : NULOUT   
+USE PARKIND1,  ONLY : JPIM     ,JPRB
+USE YOMHOOK,   ONLY : LHOOK,   DR_HOOK
+USE YOMCLDDET, ONLY : S__Cloud_Detect_Setup
+USE YOMLUN,    ONLY : NULOUT   
 
 IMPLICIT NONE
 
@@ -108,13 +108,14 @@ TestLoop : DO I__Test = &
             Z__X(I__NumFoundChans) = Z__Aerosol_Abscissae(J)
          ENDIF
       ENDDO
-      IF ( I__NumFoundChans == 0 ) THEN
-         WRITE(NULOUT,*) &
-&          '**AEROSOL_DETECT - WARNING: CHANNELS NOT FOUND CYCLING TEST: **', &
-              &          I__Test
-         CYCLE TestLoop
-      ENDIF
    ENDDO
+!      IF ( I__NumFoundChans == 0 ) THEN
+   IF ( I__NumFoundChans < 3 ) THEN
+      WRITE(NULOUT,*) &
+&       '**AEROSOL_DETECT - WARNING: CHANNELS NOT FOUND CYCLING TEST: **', &
+           &          I__Test
+      CYCLE TestLoop
+   ENDIF
 
    ! Normalise and do least squares fit to get gradient
 

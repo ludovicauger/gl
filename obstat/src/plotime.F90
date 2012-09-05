@@ -1,4 +1,4 @@
-subroutine plotime(js,js2,xdim,ydim,ctypar,cpif,lpublish,ldairs,ldiasi,ldplotbias)
+subroutine plotime(js,js2,xdim,ydim,ctypar,cpif,lpublish,ldairs,ldiasi,ldcris,ldplotbias)
 
    ! Generate a time profile plot for stat no.js
    ! In a Magics page of size (xdim,ydim)
@@ -17,6 +17,7 @@ real, intent(in) :: xdim,ydim   ! dimension of allocated plot page
 logical, intent(in) :: lpublish ! alters plot for publishing
 logical, intent(in) :: ldairs   ! airs data
 logical, intent(in) :: ldiasi   ! iasi data
+logical, intent(in) :: ldcris   ! CrIS data
 logical, intent(in) :: ldplotbias ! plot bias curves
 
 real, allocatable :: zvalx(:),zvaly(:)

@@ -1,4 +1,4 @@
-SUBROUTINE SUTRANS(CDMODE)
+SUBROUTINE SUTRANS(CDMODE,KNBXRESOL,KMDLRESOL)
 
 !**** *SUTRANS * - Initialize the transform package
 
@@ -8,9 +8,11 @@ SUBROUTINE SUTRANS(CDMODE)
 !**   Interface.  CALL SUTRANS
 !     ---------- 
 
-!     Explicit arguments :  None
+!     Explicit arguments :
 !     --------------------
-!        Called by SU0YOMB.
+!        CDMODE    :
+!        KNBXRESOL : number of spectral transforms resolutions needed by external softwares
+!        KMDLRESOL : resolution indicator of the model
 
 !     Externals.
 !     ----------
@@ -35,32 +37,40 @@ SUBROUTINE SUTRANS(CDMODE)
 !        G.Mozdzynski  13-Sep-2006 LEQ_REGION partitioning
 !        Y.Seity       31-Aug-2007 LSYNC_TRANS, and RDISTR_E
 !        G. Radnoti    16-03-2009  Option to switch to/from mono tasking transforms 
-!        R. El Khatib  02-Mar-2012 Support for mixed multi-resolutions 
+!        M.Hamrud/N.Wedi 16-Nov-2011 Fast Legendre Transform
+!        R. El Khatib  02-Mar-2012 Support for mixed multi-resolutions
+!        R. El Khatib  24-Jul-2012 Improved support for mixed multi-resolution
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULERR   ,NULNAM
 USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,NPRTRW  ,NPRINTLEV ,LMPOFF    ,&
- & N_REGIONS_NS ,N_REGIONS_EW  ,N_REGIONS,NFPOS
+ & N_REGIONS_NS ,N_REGIONS_EW  ,N_REGIONS
 USE YOMDIM   , ONLY : NSMAX    ,NDGLG    ,NTMAX
 USE YOMGEM   , ONLY : NLOENG
 USE YOMMP    , ONLY : LSPLIT   ,NCOMBFLEN  ,LEQ_REGIONS, LSYNC_TRANS
-USE YOMTRANS , ONLY : NPROMATR ,NEPROMATR,RDISTR_E ,NMAX_RESOL,JPMAX_RESOL, &
- & LMONO_TRANS
-USE YOEPHY   , ONLY : LERADI
-USE YOMJG, ONLY : JB_STRUCT ! WJBCONF%LJBWAVELET, WJBCONF%NMAX_RESOL
-USE YOMCOAPHY , ONLY : NPHYINT
-USE YOMCST, ONLY     : RA
+USE YOMTRANS , ONLY : NPROMATR ,NEPROMATR,RDISTR_E ,NMAX_RESOL, &
+ & LMONO_TRANS,LUSEFLT ,LUSERPNM, LKEEPRPNM
+USE YOMCST   , ONLY : RA
+
+!      -----------------------------------------------------------------
+
 IMPLICIT NONE
 
 CHARACTER(LEN=5) ,OPTIONAL, INTENT(IN)    :: CDMODE
+INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN)  :: KNBXRESOL
+INTEGER(KIND=JPIM), OPTIONAL, INTENT(OUT) :: KMDLRESOL
+
+!      -----------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IRESOL
 INTEGER(KIND=JPIM) :: I_REGIONS(NPROC+2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 CHARACTER(LEN=5) :: CLMODE
+
+!      -----------------------------------------------------------------
+
 #include "namtrans.h"
 
 INTERFACE
@@ -73,36 +83,43 @@ END INTERFACE
 #include "posnam.intfb.h"
 
 !      -----------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SUTRANS',0,ZHOOK_HANDLE)
+!      -----------------------------------------------------------------
+
+!*     1.  Default values for namelist variables
+
 CLMODE='SETUP'
 IF (PRESENT(CDMODE)) CLMODE=CDMODE
-IF (JB_STRUCT%WJBCONF%LJBWAVELET) THEN
-  JB_STRUCT%WJBCONF%NMAX_RESOL = 20
-ELSE
-  JB_STRUCT%WJBCONF%NMAX_RESOL = 1
-ENDIF
+
 LMONO_TRANS=(CLMODE == 'MONO1')
-!GM Increase max number of grids if ecmwf radiation
-!GM I would have prefered to have used LRADGRID but it has not been set yet
-!GM Use of LERADI is therefore a compromise here
-IF( LERADI ) JB_STRUCT%WJBCONF%NMAX_RESOL=JB_STRUCT%WJBCONF%NMAX_RESOL+1
-IF( NPHYINT > 0) JB_STRUCT%WJBCONF%NMAX_RESOL=JB_STRUCT%WJBCONF%NMAX_RESOL+1
 NPROMATR = 0
 NEPROMATR = 0
 RDISTR_E=0._JPRB
+NMAX_RESOL = 22 
+LUSEFLT = NSMAX > 1280
+LUSERPNM = .NOT.LUSEFLT
+LKEEPRPNM = .NOT.LUSEFLT
+
+!*     2.  Read namelist
+
 CALL POSNAM(NULNAM,'NAMTRANS')
 READ(NULNAM,NAMTRANS)
 
-NMAX_RESOL=JB_STRUCT%WJBCONF%NMAX_RESOL
-IF( NFPOS == 2 ) NMAX_RESOL=NMAX_RESOL+1
+!*     3.  Checkings
 
-WRITE(NULOUT,*)'SUTRANS:JB_STRUCT%WJBCONF%NMAX_RESOL=',JB_STRUCT%WJBCONF%NMAX_RESOL
+IF (PRESENT(KNBXRESOL)) NMAX_RESOL=NMAX_RESOL+KNBXRESOL
+
+!*     4.  Printings
+
+WRITE(NULOUT,*) 'Printings in SUTRANS:'
 WRITE(NULOUT,'('' NMAX_RESOL = '', I3,'' NPROMATR = '',I4, '' NEPROMATR = '',I4)') &
  & NMAX_RESOL,NPROMATR,NEPROMATR
-IF (NMAX_RESOL > JPMAX_RESOL) THEN
-  CALL ABOR1('SUTRANS : NMAX_RESOL TOO BIG ! INCREASE JPMAX_RESOL FIRST')
-ENDIF
+WRITE(NULOUT,*) ' RDISTR_E=',RDISTR_E
+WRITE(NULOUT,*) ' LUSEFLT=',LUSEFLT
+WRITE(NULOUT,*) ' LUSERPNM=',LUSERPNM,' LKEEPRPNM=',LKEEPRPNM
+
+!*     5.  Setup
+
 IF (CLMODE == 'MONO1') THEN
   CALL TRANS_END('INTER')
   CALL SETUP_TRANS0(KOUT=NULOUT,KERR=NULERR,KMAX_RESOL=NMAX_RESOL) 
@@ -134,17 +151,19 @@ ELSEIF (CLMODE == 'SETUP' ) THEN
 
   CALL SETUP_TRANS(KSMAX=NSMAX,KDGL=NDGLG,KLOEN=NLOENG(1:NDGLG),&
    & LDSPLIT=LSPLIT,&
-   & KTMAX=NTMAX,KRESOL=IRESOL)
+   & KTMAX=NTMAX,KRESOL=IRESOL,LDUSEFLT=LUSEFLT,LDUSERPNM=LUSERPNM,&
+   & LDKEEPRPNM=LKEEPRPNM)
 
    ! The main transforms do not specify KRESOL. I.e. they default to KRESOL=1.
    IF (IRESOL/=1) THEN
      CALL ABOR1 ('SUTRANS: MODEL RESOLUTION MUST HAVE KRESOL==1')
    ENDIF
+   IF (PRESENT(KMDLRESOL)) KMDLRESOL=IRESOL
 ELSE
    CALL ABOR1('WRONG SUTRANS MODE')
 ENDIF
-IF (LHOOK) CALL DR_HOOK('SUTRANS',1,ZHOOK_HANDLE)
 
 !      -----------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUTRANS',1,ZHOOK_HANDLE)
 END SUBROUTINE SUTRANS

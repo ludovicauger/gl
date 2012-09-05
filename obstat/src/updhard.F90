@@ -9,7 +9,7 @@ use bufrcodes
 
 implicit none
 
-integer k1,k2,k3,jj,jk,ityp,ipar,iins,idxtpi,icombi,idatumevent,itim
+integer k1,k2,k3,jj,jk,ii,ityp,ipar,iins,idxtpi,icombi,idatumevent,itim
 real ztime,zomb,zoma,zl1,zh1,zl2
 real zpre,zlat,zlon,zval
 logical llexist,lbestwind,llbufr
@@ -57,7 +57,17 @@ loopdata : do jj=1,nbdata
     lbklisted=.false.
   endif
 
-  ityp=mfbk(jj,irtyp)
+  if ( irtyp /= nindef ) then
+    ityp=mfbk(jj,irtyp)
+  elseif ( ireporttype /= nindef ) then
+   loopreport: do ii=1, size(iireporttype)
+    if ( mfbk(jj,ireporttype) == iireporttype(ii) ) then
+      ityp=reporttype_codetype(ii)
+      exit loopreport
+    endif
+   enddo loopreport
+  endif
+
   ipar=int(rfbk(jj,idtyp))
   iins=mfbk(jj,irins)
   zomb=rfbk(jj,ifgdp)

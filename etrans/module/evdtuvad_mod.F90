@@ -13,11 +13,6 @@ USE TPMALD_FIELDS
 USE TPMALD_GEO
 USE TPMALD_DISTR
 
-USE MPL_MODULE
-USE ABORT_TRANS_MOD
-USE SET2PE_MOD
-
-
 !**** *EVDTUVAD* - Compute U,V in  spectral space
 
 !     Purpose.
@@ -72,6 +67,8 @@ USE SET2PE_MOD
 !        01-08-27 : R. El Khatib Fix for NPROMATR /= 0
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        01-Dec-2004   A. Deckmyn    Fix mean wind for NPRTRW > 1
+!        N. Lopes & R. El Khatib 15-Jun-2012 Scalability enhancement +
+!        thread-safety
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -96,6 +93,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('EVDTUVAD_MOD:EVDTUVAD',0,ZHOOK_HANDLE)
+
 IF (KM == 0) THEN
   IF (PRESENT(KFLDPTR)) THEN
     DO J = 1, KFIELD
@@ -144,56 +142,6 @@ DO J=1,2*KFIELD
     PDIV(JN  ,J) = PDIV(JN  ,J)+ZIN*PV(JN+1,J)
   ENDDO
 ENDDO
-
-IF (NPRTRW > 1 .AND. KFIELD > 0) THEN
-  IF (KM == 0) THEN
-    IF (PRESENT(KFLDPTR)) THEN
-      DO J=1,KFIELD
-        IFLD=KFLDPTR(J)
-        ZSPU(J)=PSPMEANU(IFLD)
-        ZSPU(KFIELD+J)=PSPMEANV(IFLD)
-      ENDDO
-    ELSE
-      DO J=1,KFIELD
-        ZSPU(J)=PSPMEANU(J)
-        ZSPU(KFIELD+J)=PSPMEANV(J)
-      ENDDO
-    ENDIF 
-    DO JA=1,NPRTRW
-      IF (JA /= MYSETW) THEN
-        CALL SET2PE(ISND,0,0,JA,MYSETV)
-        ISND=NPRCIDS(ISND)
-        ITAG=300000+KFIELD*NPROC+ISND
-        CALL MPL_SEND(ZSPU(1:2*KFIELD),KDEST=ISND,&
-         & KTAG=ITAG,CDSTRING='EVDTUVAD:')
-      ENDIF
-    ENDDO
-  ELSE
-    IF (KMLOC == 1) THEN
-      IF (D%NPROCM(0) /= MYSETW) THEN
-        CALL SET2PE(ISND,0,0,D%NPROCM(0),MYSETV)
-        ISND=NPRCIDS(ISND)
-        ITAG=300000+KFIELD*NPROC+MYPROC
-        CALL MPL_RECV(ZSPU(1:2*KFIELD),KSOURCE=ISND,KTAG=ITAG,&
-         & KOUNT=ILEN,CDSTRING='EVDTUVAD:')
-        IF (ILEN /= 2*KFIELD) CALL ABORT_TRANS&
-         & ('EVDTUVAD: RECV INVALID RECEIVE MESSAGE LENGTH')
-        IF (PRESENT(KFLDPTR)) THEN
-          DO J=1,KFIELD
-            IFLD=KFLDPTR(J)
-            PSPMEANU(IFLD)=ZSPU(J)
-            PSPMEANV(IFLD)=ZSPU(KFIELD+J)
-          ENDDO
-        ELSE
-          DO J=1,KFIELD
-            PSPMEANU(J)=ZSPU(J)
-            PSPMEANV(J)=ZSPU(KFIELD+J)
-          ENDDO
-        ENDIF
-      ENDIF
-    ENDIF
-  ENDIF
-ENDIF
 
 IF (LHOOK) CALL DR_HOOK('EVDTUVAD_MOD:EVDTUVAD',1,ZHOOK_HANDLE)
 

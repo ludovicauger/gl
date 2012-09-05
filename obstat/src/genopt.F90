@@ -47,12 +47,19 @@ character(LEN=20)              :: cuser_flags(5), ckey
 
 integer                        :: ii,ik,ij,il,nlevs,nparams, nscans
 integer                        :: isc, if, is, it, iitm, iflag
+integer                        :: ityp
 integer                        :: iuser_flags(5)
 logical                        :: lldata
+logical                        :: llairs, lliasi, llcris
+
+  lliasi=(IGsensor==16)
+  llairs=(IGsensor==11)
+  llcris=(IGsensor==27)
 
   allocate(levels(sta(idx)%nbbin))
   nparams=sta(idx)%nbitm
   nscans=max(1,sta(idx)%nbbin2)
+  ityp=sta(idx)%typ(1)
 
   if (sta(idx)%fovgrib == 'y') nscans=1
   if (sta(idx)%orbitstat == 'y') nscans=2
@@ -93,7 +100,7 @@ logical                        :: lldata
     enddo
   else
     nlevs=0
-    if (IGsensor == 16) then
+    if (lliasi .or. llairs .or. llcris) then
      do ii=1, sta(idx)%nbbin
       lldata=.false.
       if (sta(idx)%lowresgrib == 'y') then
@@ -121,42 +128,12 @@ logical                        :: lldata
           levels(nlevs)=sta(idx)%channels(ii)
         else
           nlevs=nlevs+1
-          levels(nlevs)=miasichannel(ii)
+          if (lliasi) levels(nlevs)=miasichannel(ii)
+          if (llairs) levels(nlevs)=mairschannel(ii)
+          if (llcris) levels(nlevs)=mcrischannel(ii)
         endif
       endif
      enddo 
-    elseif ( IGsensor == 11 ) then
-     do ii=1, sta(idx)%nbbin
-       lldata=.false.
-       if (sta(idx)%lowresgrib == 'y') then
-        do it=1, sta(idx)%nbr_tslot
-         do isc=1, nscans
-          do is=1, sta(idx)%nbsurf
-           do if=1, sta(idx)%nbflag
-             lldata=(lldata .or. sum(statgridH(idx)%statH(it,ii,isc,2*nparams+1,if,is)%stat2D(:,:))>0)
-           enddo
-          enddo
-         enddo
-        enddo
-       elseif (sta(idx)%highresgrib == 'y') then
-        do it=1, sta(idx)%nbr_tslot
-         do isc=1, nscans
-          do if=1, sta(idx)%nbflag
-            lldata=(lldata .or. sum(statgridG(idx)%statG(it,ii,isc,2*nparams+1,if)%stat2D(:,:))>0)
-          enddo
-         enddo
-        enddo
-       endif
-       if (lldata) then
-        if (sta(idx)%nbchannels .gt. 0 ) then
-          nlevs=nlevs+1
-          levels(nlevs)=sta(idx)%channels(ii)
-        else
-          nlevs=nlevs+1
-          levels(nlevs)=mairschannel(ii)
-        endif
-       endif
-      enddo 
     else
       do ii=1, sta(idx)%nbbin
        lldata=.false.
@@ -207,8 +184,17 @@ logical                        :: lldata
     write(30,*)   "#===================================================================="    
 
     write(30,*)   "MODE=",trim(mode)  
+    write(30,*)   "CODETYPE=",trim(sta(idx)%typnam)  
+    if (ityp==250) then
+      write(cdummy,*) gpsvertbin
+      write(30,*)   "GPSVERTBIN=",trim(ADJUSTL(cdummy))  
+    endif
     write(30,*)   "set -A SATIDS ",IGsat
     write(30,*)   "set -A SENSORS ",IGsensor
+    if (ireporttype /= nindef) then
+      write(cdummy,*) sta(idx)%reportype(1)
+      write(30,*)   "REPORTYPE=",trim(ADJUSTL(cdummy))  
+    endif
 
     write(30,*)   "#--------------------------------------------------------------------"
     write(30,*)   "#  Define channels/levels to monitor"
@@ -219,17 +205,17 @@ logical                        :: lldata
 
     write(cdummy,*) nlevs
     write(30,*)   "NSELECT=",trim(ADJUSTL(cdummy))
-    write(cdummy,'(380(I4,1X))') (levels(il), il=1,nlevs)
+    write(cdummy,'(400(I4,1X))') (levels(il), il=1,nlevs)
     write(30,'('' ISEL_CHAN='',3A)') "'",trim(ADJUSTL(cdummy)),"'"
     if (trim(cpress)=="yes") then
-       write(30,'('' set -A PRES_T '', 400(I6,1X))')  &
-          &   (int(pres_top(il)),il=1,sta(idx)%nbbin)
-       write(30,'('' set -A PRES_B '', 400(I6,1X))')  &
-          &   (int(pres_bot(il)),il=1,sta(idx)%nbbin)
+      write(cdummy,'(400(I6,1X))') (int(pres_top(il)),il=1,sta(idx)%nbbin)
+      write(30,'('' set -A PRES_T '',A)') trim(ADJUSTL(cdummy))
+      write(cdummy,'(400(I6,1X))') (int(pres_bot(il)),il=1,sta(idx)%nbbin)
+      write(30,'('' set -A PRES_B '',A)') trim(ADJUSTL(cdummy))
     endif
 
 
-    if (IGsensor == 18 .and. sta(idx)%nbbin2 .ne. 0 .and. sta(idx)%coorditem2 == ifov_item ) then
+    if ( sta(idx)%nbbin2 .ne. 0 .and. sta(idx)%coorditem2 == ifov_item ) then
       write(30,*)   "#"
       write(30,*)   "#"
       write(cdummy,*) sta(idx)%sizebin2
@@ -514,8 +500,16 @@ logical                        :: lldata
     enddo
     if (ik .ge. 2) write(30,*)  "NUSER_FLAGS="//trim(ADJUSTL(citm))
 
-    if (any(sta(idx)%typ(1)==(/206,140,141,142,143,144,145,101,102,106,35,36,37,250/))) then
+    if (any(ityp==(/206,140,141,142,143,144,145,101,102,106,35,36,37,250/))) then
       write(30,*)  "LGRIDSHADING=true"
+    elseif ( sta(idx)%nbbin2 .ne. 0 .and. sta(idx)%coorditem2 == ifov_item ) then
+      write(30,*)  "LGRIDSHADING=true"
+    endif
+
+    if (lgrib_chan_split) then
+      write(30,*)  "LGRIB_CHAN_SPLIT=true"
+    else
+      write(30,*)  "LGRIB_CHAN_SPLIT=false"
     endif
 
     close(30)

@@ -11,7 +11,7 @@ implicit none
 INTEGER(KIND=JPIM) :: myproc,nproc,pid,rc,h,errflg,io,width
 INTEGER(KIND=JPIM) :: i,j,k,narg,nfiles,npools,jf,jp,jtbl,jcol
 INTEGER(KIND=JPIM) :: ilen, ilenvar,ncols_all,nra,thinning,nrows,ncols
-logical :: LL_error, LL_const
+logical :: LL_error, LL_const, LL_addreportkey, LL_removeblanks
 character(len=512), allocatable :: carg(:),input_file(:)
 character(len=20) copen
 INTEGER(KIND=JPIM) :: ntables, io_method
@@ -47,6 +47,8 @@ npools = nproc
 narg=MPL_iargc()
 allocate(carg(narg))
 LL_error = (narg < 2)
+LL_addreportkey = .false.
+LL_removeblanks = .false.
 
 narg = min(narg,size(carg))
 do  j=1,narg
@@ -81,6 +83,10 @@ do while (j <= narg)
      j = j + 1
   elseif(carg(j) == '-n') then
      copen='NEW'
+  elseif(carg(j) == '-r') then
+     LL_addreportkey = .true.
+  elseif(carg(j) == '-b') then
+     LL_removeblanks = .true.
   elseif(carg(j) == '-l' .AND. j < narg) then
      dbname=carg(j+1)
      j = j + 1
@@ -258,6 +264,7 @@ IO_LOOP: do jf=1,nfiles
     endif
     do j=1,ncols
       jcol = abs(colmap(j))
+      if (LL_removeblanks) z(j)=transfer(adjustl(transfer(z(j),cblank8)),rblank8)
       x(i,jcol) = z(j)
     enddo
   enddo
@@ -288,6 +295,8 @@ IO_LOOP: do jf=1,nfiles
       enddo
     endif
   enddo
+
+  if (LL_addreportkey) call add_reportype
 
   rc = ODB_put(h, tblname, x, nrows, ncols_all, poolno=jp)
   if (io_method /= 4) then
@@ -332,10 +341,42 @@ if (myproc == 1) then
   write(0,*)'      inputfile   -- input file name (can be supplied many times)'
   write(0,*)'      number_of_pools -- number of pools default=NPES'
   write(0,*)'      -n          -- new db created, default=unknown'
+  write(0,*)'      -r          -- map reportypes, default=unknown'
+  write(0,*)'      -b          -- remove leading blanks in strings, default=false'
   write(0,*)'      db          -- data base name, default=ECMA'
 else
   call codb_sleep(20)
 endif
 END SUBROUTINE usage
+
+SUBROUTINE add_reportype()
+implicit none
+
+integer(kind=jpim), parameter :: nmhdr = 7
+integer(kind=jpim) :: mhdr(nmhdr), imindx(nmhdr), isatid, isatinst
+character(len=128) :: cmhdr(nmhdr)
+data cmhdr/"groupid@hdr","bufrtype@hdr","subtype@hdr","obstype@hdr","codetype@hdr","sensor@hdr","reportype@hdr"/
+
+if (tblname == "@hdr") then
+    do k=1,nmhdr
+       imindx(k)=-1
+       do j=1,ncols_all
+            if(trim(cmhdr(k))==trim(cvar(j)))imindx(k)=j
+        enddo
+        if(imindx(k)==-1) then
+           call ODB_abort('MAIN','unknown key:',k)
+           call bexit(3)
+        endif
+    enddo
+
+    do i=1,nrows
+       isatid=0
+       do k=1,nmhdr ; mhdr(k)=x(i,imindx(k)) ; enddo
+       call map_reportype(mhdr(1),isatid,mhdr(2),mhdr(3),mhdr(4),mhdr(5),mhdr(6),mhdr(7),isatinst)
+       do k=1,nmhdr ; x(i,imindx(k))=mhdr(k) ; enddo
+    enddo
+endif
+
+END SUBROUTINE add_reportype
 
 END PROGRAM Simulobs2odb

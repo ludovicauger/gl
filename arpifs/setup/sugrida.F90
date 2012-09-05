@@ -1,8 +1,7 @@
 SUBROUTINE SUGRIDA(KFILE)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,&
  & NFLEVG   ,NDGUXG   ,NDLUXG  ,NPROMA   ,NDGENL   ,NDGSAL
@@ -20,7 +19,7 @@ USE YOMDPHY  , ONLY : NVCLIS   ,NTOZ2D   ,NTOZ3D
 USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,NGPTOT   ,NGPTOTG
 USE YOMCT0   , ONLY : NCONF    ,LELAM    ,LINFLAT  ,LSFXLSM
 USE YOMDAG   , ONLY : NDATGU   ,NRESGU   ,NECHGU   ,NTYPGU
-USE YOMOP    , ONLY : NAGDIO   ,MAXFIELD  
+USE YOMOPH   , ONLY : NAGDIO   ,MAXFIELD  
 USE YOMMCC   , ONLY : LMCC01
 USE YOMMP    , ONLY : MYPROC   ,MY_REGION_NS   ,NSTRIN   ,NFRSTLAT ,NLSTLAT, &
  & NONL     ,NPTRFLOFF,MY_REGION_EW
@@ -75,7 +74,7 @@ USE YOMPARAR,    ONLY : MLSM, NGPAR
 !      K. Yessad    : read surface trajectory files (LTRAJHR_SURF=T).
 !      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !      R. El Khatib : 26-Feb-2008 Bugfix
-!      R. ElKhatib   24-Oct-2008 Merge YEMOP and YOMOP, USE OPENFA
+!      R. ElKhatib   24-Oct-2008 Merge YEMOP and YOMOPH, USE OPENFA
 !      R. El Khatib : 23-Apr-2010 use disgrid_mod instead of disgrid
 !        A. Voldoire  : Dec 2010 in LSFXLSM case, read ITM from GPARBUF
 !   R. El Khatib 30-Mar-2012 fanmsg moved to the setup

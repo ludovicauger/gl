@@ -144,6 +144,54 @@ do
 enddo
 913 continue
 
+lexist=.false.
+inquire(file="cris_channels",exist=lexist)
+if (lexist) then
+
+  if (iverb>0) print*,' Read CrIS channel selection file.'
+
+  open(iunitcris,file='cris_channels',form='formatted',err=914)
+
+  rewind(iunitcris)
+  imaxchan=0
+  inum=0
+  do
+    read(iunitcris,*,end=915,err=916) ichan,ichan,zwavenum,zfrequency,zpress
+    inum=inum+1
+    imaxchan=max(imaxchan,ichan)
+  enddo
+  915 continue
+
+  if (inum.gt.0 .and. iverb>0) print*,' CrIS arrays allocated. mcrisindex(',imaxchan,')', &
+       ' crisfreq(',inum,')'
+  if (.not.allocated(mcrisindex)) allocate(mcrisindex(imaxchan))
+  if (.not.allocated(mcrischannel)) allocate(mcrischannel(inum))
+  if (.not.allocated(crisfreq)) allocate(crisfreq(inum))
+  if (.not.allocated(criswavenum)) allocate(criswavenum(inum))
+  if (.not.allocated(crispress)) allocate(crispress(inum))
+
+
+  mcrisindex(:)=-99
+  crisfreq(:)=-999.
+  mcrischannel(:)=-99
+  criswavenum(:)=-999
+  crispress(:)=-999.
+
+  rewind(iunitcris)
+
+  inum=0
+  do
+    read(iunitcris,*,end=917,err=916) ichan,ichan,zwavenum,zfrequency,zpress
+    inum=inum+1
+    mcrisindex(ichan)=inum
+    mcrischannel(inum)=ichan
+    crisfreq(inum)=zfrequency
+    criswavenum(inum)=zwavenum
+    crispress(inum)=zpress
+  enddo
+  917 continue
+endif
+
 ! Load Radio-sonde mask - if available
 ! ---------------------
 crsmaskfile='radiosonde_mask'
@@ -289,11 +337,11 @@ else
       if (sta(idx)%kind==4) open(igeop,file='stat.list')
       if (sta(idx)%odswrite=='y') then
         if (lodswrite) then 
-       	   if (lscatterwrite) then
-       	 	  open(iscatterid,status='unknown',form='formatted',file='scatter.list')
-           else
-        	  open(iodsstyle,status='unknown',form='formatted',file='ods.list')
-           endif
+          if (lscatterwrite) then
+            open(iscatterid,status='unknown',form='formatted',file='scatter.list')
+          else
+            open(iodsstyle,status='unknown',form='formatted',file='ods.list')
+          endif
         endif
       endif
       
@@ -393,9 +441,9 @@ return
 994 call abor1('inisoft:abnormal i/o event when reading airs_channels file')
 909 call abor1('inisoft:abnormal i/o event when opening iasi_channels file')
 911 call abor1('inisoft:abnormal i/o event when reading iasi_channels file')
+914 call abor1('inisoft:abnormal i/o event when opening cris_channels file')
+916 call abor1('inisoft:abnormal i/o event when reading cris_channels file')
 995 call abor1('inisoft:abnormal i/o event when opening radiosonde mask file')
 996 call abor1('inisoft:abnormal i/o event when reading radiosonde mask file')
 
 end
-
- 

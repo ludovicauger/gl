@@ -11,6 +11,7 @@
                               introduced by Christophe Caspar
       J. de Kloe  27-Jan-2010 added test for type FAdoxy_deg
       J. de Kloe  15-Dec-2010 added test for type IntAul_ps
+      J. de Kloe  25-May-2011 added new lines for new tests for new datatypes
 
 ==========================================================================-->
 
@@ -37,6 +38,8 @@
   <IntAulTest_km         unit="km"        >12345</IntAulTest_km>
   <IntAulTest_a_u        unit="A.U."      >12345</IntAulTest_a_u>
   <IntAlTest_bytes       unit="bytes"     >12345</IntAlTest_bytes>
+  <IntAlTest_DegN        unit="10-6DegN"  >12345</IntAlTest_DegN>
+  <IntAlTest_DegE        unit="10-6DegE"  >12345</IntAlTest_DegE>
   <IntAdTest_bytes       unit="bytes"     >12345</IntAdTest_bytes>
 
   <FAdoxyTest_GHz         unit="GHz"        >1.0</FAdoxyTest_GHz>
@@ -53,6 +56,7 @@
   <FAdoxyTest_m_1         unit="m-1"        >1.0</FAdoxyTest_m_1>
   <FAdoxyTest_m_s         unit="m/s"        >1.0</FAdoxyTest_m_s>
   <FAdoxyTest_a_u         unit="A.U."       >1.0</FAdoxyTest_a_u>
-  <FAdoxyTest_deg         unit="degrees"    >1.0</FAdoxyTest_deg>
+  <FAdoxyTest_deg         unit="deg"        >1.0</FAdoxyTest_deg>
+  <FAdoxyTest_degrees     unit="degrees"    >1.0</FAdoxyTest_degrees>
 
 </EE_Test>

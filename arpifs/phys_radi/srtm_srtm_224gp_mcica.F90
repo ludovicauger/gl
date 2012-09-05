@@ -14,10 +14,12 @@ SUBROUTINE SRTM_SRTM_224GP_MCICA &
 !     JJMorcrette 20071015  3D fields of CO2, CH4, N2O and NO2
 !     D.Salmond  31-Oct-2007 Vector version in the style of RRTM from Meteo France & NEC
 !     JJMorcrette 20091201  Total and clear-sky downward direct flux
+!     PBechtold+NSemane  09-Jul-2012 Gravity
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMCST    ,ONLY : RG
 USE YOERAD   , ONLY : NAER
 USE YOESRTAER, ONLY : RSRTAUA, RSRPIZA, RSRASYA
 USE YOEAERATM, ONLY : LAERRRTM
@@ -25,6 +27,7 @@ USE YOMPHY3  , ONLY : RII0
 USE YOMCST   , ONLY : RI0 
 
 USE YOMDIM , ONLY : NFLEVG
+USE YOMDYNCORE, ONLY : RPLRG
 
 IMPLICIT NONE
 
@@ -132,7 +135,6 @@ data ZAMN2O /  44.013_JPRB    /
 data ZAMC11 / 137.3686_JPRB   /
 data ZAMC12 / 120.9140_JPRB   /
 data ZAVGDRO/ 6.02214E23_JPRB /
-data ZGRAVIT/ 9.80665E02_JPRB /
 data ZRAMW   /  0.05550_JPRB   /
 data ZRAMCO2 /  0.02272_JPRB   /
 data ZRAMO   /  0.02083_JPRB   /
@@ -155,6 +157,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-- calculate information needed ny the radiative transfer routine 
 
 IF (LHOOK) CALL DR_HOOK('SRTM_SRTM_224GP_MCICA',0,ZHOOK_HANDLE)
+ZGRAVIT =(RG/RPLRG)*1.E2_JPRB
 ZEPSEC  = 1.E-06_JPRB
 ZONEMINUS=1.0_JPRB -  ZEPSEC
 ZADJI0 = RII0 / RI0

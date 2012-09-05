@@ -503,7 +503,7 @@ IFBL(:,:) = 0
     RETURN
   endif
 
-  IF(irejR == 1 .AND.iev1R (10)==1) then
+  IF(irejR == 1 .AND.iev1R (5)==1) then
     RETURN
   endif
 
@@ -601,10 +601,10 @@ IFBL(:,:) = 0
       iev2D(jev) = IBITS(d_event2, Jev-1, 1)
     ENDDO
 
-    IF(irejd == 1 .AND.iev1D (26)==1) then
+    IF(irejd == 1 .AND.iev1D (20)==1) then
       CYCLE ECMA_BODY_LOOP
     endif
-    if(irejD == 1 .AND. iev1D (13)==1        ) then
+    if(irejD == 1 .AND. iev1D (11)==1        ) then
       CYCLE ECMA_BODY_LOOP
     endif
 

@@ -1,0 +1,109 @@
+---------------------
+Output to stdout was:
+---------------------
+ test: this JobOrder file calls proc_count =  2  programs (or Tasks)
+ Task_Name = [IPF2B_L1B_L2B]
+ Task_Name = [IPF2_REP_GEN]
+ loading settings for task nr.  1  named: IPF2B_L1B_L2B
+JobOrderData%Global_Configuration%Processor_Name      = AE_L1B_L2B_WIND
+JobOrderData%Global_Configuration%Version             = 02.00
+JobOrderData%Global_Configuration%Order_Type          = RPRO
+JobOrderData%Global_Configuration%Stdout_Log_Level    = DEBUG
+JobOrderData%Global_Configuration%Stderr_Log_Level    = NOOP
+JobOrderData%Global_Configuration%Test                = true
+JobOrderData%Global_Configuration%Breakpoint_Enable   = false
+JobOrderData%Global_Configuration%Acquisition_Station = Kiruna
+JobOrderData%Global_Configuration%Processing_Station  = LOCAL
+JobOrderData%Global_Configuration%Sensing_Time_Start  = 20011002_000000000000
+JobOrderData%Global_Configuration%Sensing_Time_Stop   = 20021002_000441000000
+JobOrderData%Proc_Instructions(1)%Task_Name         = IPF2B_L1B_L2B
+JobOrderData%Proc_Instructions(1)%Task_Version      = 02.00
+JobOrderData%Proc_Instructions(1)%Input(01)%File_Type      = ALD_U_N_1B
+JobOrderData%Proc_Instructions(1)%Input(01)%File_Name_Type = Stem
+JobOrderData%Proc_Instructions(1)%Input(01)%File_Name(01)  = ../../input_data/l1b_current_version/Test_TN3_1_0105/AE_TEST_ALD_U_N_1B_20101002T000000059_000084000_017071_0001
+JobOrderData%Proc_Instructions(1)%Input(01)%Time_Interval(01)%Start     = 20011002_000000000000
+JobOrderData%Proc_Instructions(1)%Input(01)%Time_Interval(01)%Stop      = 20021002_000441000000
+JobOrderData%Proc_Instructions(1)%Input(01)%Time_Interval(01)%File_Name = ../../input_data/l1b_current_version/Test_TN3_1_0105/AE_TEST_ALD_U_N_1B_20101002T000000059_000084000_017071_0001
+JobOrderData%Proc_Instructions(1)%Input(02)%File_Type      = AUX_PAR_2B
+JobOrderData%Proc_Instructions(1)%Input(02)%File_Name_Type = Physical
+JobOrderData%Proc_Instructions(1)%Input(02)%File_Name(01)  = ./AE_TEST_AUX_PAR_2B_20050101T000000_20110101T000000_0101.EEF
+JobOrderData%Proc_Instructions(1)%Input(02)%Time_Interval(01)%Start     = 20011002_000000000000
+JobOrderData%Proc_Instructions(1)%Input(02)%Time_Interval(01)%Stop      = 20021002_000441000000
+JobOrderData%Proc_Instructions(1)%Input(02)%Time_Interval(01)%File_Name = ./AE_TEST_AUX_PAR_2B_20050101T000000_20110101T000000_0101.EEF
+JobOrderData%Proc_Instructions(1)%Input(03)%File_Type      = AUX_MET_12
+JobOrderData%Proc_Instructions(1)%Input(03)%File_Name_Type = Stem
+JobOrderData%Proc_Instructions(1)%Input(03)%File_Name(01)  = ../../input_data/l1b_current_version/Test_TN3_1_0105/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
+JobOrderData%Proc_Instructions(1)%Input(03)%Time_Interval(01)%Start     = 20011002_000000000000
+JobOrderData%Proc_Instructions(1)%Input(03)%Time_Interval(01)%Stop      = 20021002_000441000000
+JobOrderData%Proc_Instructions(1)%Input(03)%Time_Interval(01)%File_Name = ../../input_data/l1b_current_version/Test_TN3_1_0105/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
+JobOrderData%Proc_Instructions(1)%Input(04)%File_Type      = AUX_RBC_L2
+JobOrderData%Proc_Instructions(1)%Input(04)%File_Name_Type = Stem
+JobOrderData%Proc_Instructions(1)%Input(04)%File_Name(01)  = ../../RayleighBrillouinProcessing/AE_TEST_AUX_RBC_L2_20071026T123456_20081025T123456_0001
+JobOrderData%Proc_Instructions(1)%Input(04)%Time_Interval(01)%Start     = 20011002_000000000000
+JobOrderData%Proc_Instructions(1)%Input(04)%Time_Interval(01)%Stop      = 20021002_000441000000
+JobOrderData%Proc_Instructions(1)%Input(04)%Time_Interval(01)%File_Name = ../../RayleighBrillouinProcessing/AE_TEST_AUX_RBC_L2_20071026T123456_20081025T123456_0001
+JobOrderData%Proc_Instructions(1)%Input(05)%File_Type      = AUX_CLM_L2
+JobOrderData%Proc_Instructions(1)%Input(05)%File_Name_Type = Stem
+JobOrderData%Proc_Instructions(1)%Input(05)%File_Name(01)  = ../AuxClim_file_handling/AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001
+JobOrderData%Proc_Instructions(1)%Input(05)%Time_Interval(01)%Start     = 20011002_000000000000
+JobOrderData%Proc_Instructions(1)%Input(05)%Time_Interval(01)%Stop      = 20021002_000441000000
+JobOrderData%Proc_Instructions(1)%Input(05)%Time_Interval(01)%File_Name = ../AuxClim_file_handling/AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001
+JobOrderData%Proc_Instructions(1)%Input(06)%File_Type      = AUX_CAL_L2
+JobOrderData%Proc_Instructions(1)%Input(06)%File_Name_Type = Stem
+JobOrderData%Proc_Instructions(1)%Input(06)%File_Name(01)  = ../../input_data/aux_cal/AE_TEST_AUX_CAL_L2_20071002T000000_20171002T000000_0001
+JobOrderData%Proc_Instructions(1)%Input(06)%Time_Interval(01)%Start     = 20011002_000000000000
+JobOrderData%Proc_Instructions(1)%Input(06)%Time_Interval(01)%Stop      = 20021002_000441000000
+JobOrderData%Proc_Instructions(1)%Input(06)%Time_Interval(01)%File_Name = ../../input_data/aux_cal/AE_TEST_AUX_CAL_L2_20071002T000000_20171002T000000_0001
+JobOrderData%Proc_Instructions(1)%Output(01)%File_Type      = ALD_U_N_2B
+JobOrderData%Proc_Instructions(1)%Output(01)%File_Name_Type = Directory
+JobOrderData%Proc_Instructions(1)%Output(01)%File_Name      = ./
+JobOrderData%Special_Settings%File_Name = ./etc/Processor_Configuration_AE_L1B_L2B_REPROC.xml
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ copying items to the Data datastructure
+ 
+ Possible commandline options for the L2B_processor main program:
+ 
+ L2B_processor <JobOrderFilename.xml>
+    
+    or
+    
+ L2B_processor
+    [<JobOrderFilename.xml>]
+    [-LogFile <filename>]
+    
+    or
+    
+ L2B_processor [-h|--help]
+    
+    or
+    
+ L2B_processor [-v|--version]
+    
+ ============================================
+ unrecognised commandline option: -dummyoption
+ ============================================
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] (BUFFERED) Starting L2B-Processor
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] (BUFFERED) Get_JobOrderName_from_CmdLine: using JobOrder file: JobOrder.test401.xml
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] (BUFFERED) Reading Joborder file: JobOrder.test401.xml
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] (BUFFERED) ReadJobOrderFile: loading JobOrder xml file: JobOrder.test401.xml
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] (BUFFERED) WARNING in Check_Global_Configuration(): this JobOrder requests a Stderr_Log_Level of: [NOOP] which is not one of the allowed types, according to the Generic Interface Guidelines. Allowing this for now, since L1BP also uses this
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] (BUFFERED) ReadJobOrderFile: finished loading JobOrder xml file
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] (BUFFERED) Joborder file: JobOrder.test401.xml loaded
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] (BUFFERED) Reading L2B_AuxPar file: ./AE_TEST_AUX_PAR_2B_20050101T000000_20110101T000000_0101.EEF
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] (BUFFERED) L2B_AuxPar file: ./AE_TEST_AUX_PAR_2B_20050101T000000_20110101T000000_0101.EEF loaded
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] (BUFFERED) Reading commandline options
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] (BUFFERED) aborted aeolus_l2bp_setup
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] (BUFFERED) an error was reported from within subroutine: aeolus_l2bp_setup;error while parsing commandline options
+---------------------
+DIFFTOOLIGNORE
+---------------------
+Output to stderr was:
+---------------------
+STOP 130
+---------------------
+DIFFTOOLENDIGNORE
+---------------------
+command exit status = [130]
+---------------------

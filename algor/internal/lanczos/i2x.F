@@ -5,8 +5,6 @@ C     .. Scalar Arguments ..
 C     .. Local Scalars ..
       INTEGER                  I, J, K
       CHARACTER*16             XDIGIT
-C     .. Intrinsic Functions ..
-      INTRINSIC                ABS, MOD
 C     .. Data statements ..
       DATA                     XDIGIT/'0123456789abcdef'/
 C     .. Executable Statements ..

@@ -80,6 +80,7 @@ COMPLEX(KIND=JPRB) :: ew, j
   REAL(KIND = JPRB) :: alpha
   REAL(KIND = JPRB) :: sal_soil
   REAL(KIND = JPRB) :: sal_wat
+  REAL(KIND = JPRB) :: hrmodel
   COMPLEX(KIND=JPRB) :: eps
   COMPLEX(KIND=JPRB),POINTER :: eps_soil(:)
   COMPLEX(KIND=JPRB) :: er
@@ -138,6 +139,7 @@ surf_emis (:) = cmem_var % soils % surf_emis (:)
         alpha = cmem_var % soils % alpha
      sal_soil = cmem_var % soils % sal_soil  
       sal_wat = cmem_var % soils % sal_wat
+      hrmodel = cmem_var % soils % hrmodel
           eps = cmem_var % soils % eps
     eps_soil => cmem_var % soils % eps_soil
            er = cmem_var % soils % er
@@ -390,7 +392,7 @@ END SELECT TILE
 
 ! 4. Compute Rough Surface Reflectivity
 !   ----------------------------------
-IF (fh(JJ) == 0. .AND. ip_Q == 0. ) THEN
+IF (hrmodel == 0. .AND. ip_Q == 0. ) THEN
   r_r (:) = cmem_var % soils % r_r (:)
   r_r(:) = r_s(:)
 ELSE

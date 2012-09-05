@@ -1,4 +1,4 @@
-#!/bin/csh
+#!/usr/bin/env csh
 
 #--------------------------------------------------------------------#
 #    written by:  Jos de Kloe                                        #
@@ -71,7 +71,7 @@ endif
 #        to compare the result ...)
 
 # first check whether od is a valid command or not
-# remember that this script is always called from on of the subdirs
+# remember that this script is always called from one of the subdirs
 # of this Test directory, therefore the ../ is needed
 od -t x1 -A n ../compare_result_hexdump >& /dev/null
 if ( $status != 0 ) then
@@ -84,16 +84,16 @@ endif
 
 
 #hexdump -C $1 | head -$6 > temp.hexdump
-od -t x1 -A n  $1 | head -$6 > temp.hexdump
-head -$4      temp.hexdump > part1.hexdump
-tail -$npart2 temp.hexdump > part2.hexdump
+od -t x1 -A n  $1 | head -n $6 > temp.hexdump
+head -n $4      temp.hexdump > part1.hexdump
+tail -n $npart2 temp.hexdump > part2.hexdump
 cat part1.hexdump part2.hexdump > $1.hexdump
 \rm -f temp.hexdump part1.hexdump part2.hexdump
 
 #hexdump -C $2 | head -$6 > temp.hexdump
-od -t x1 -A n $2 | head -$6 > temp.hexdump
-head -$4      temp.hexdump > part1.hexdump
-tail -$npart2 temp.hexdump > part2.hexdump
+od -t x1 -A n $2 | head -n $6 > temp.hexdump
+head -n $4      temp.hexdump > part1.hexdump
+tail -n $npart2 temp.hexdump > part2.hexdump
 cat part1.hexdump part2.hexdump > $2.hexdump
 \rm -f temp.hexdump part1.hexdump part2.hexdump
 

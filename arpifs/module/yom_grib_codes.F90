@@ -57,7 +57,6 @@ SAVE
 ! NGRBLAIH -  67 Leaf Area Index High vegitation
 
 ! NGRBSDFOR - 74 standard deviation of a filtered orography
-! NGRBSF6APF  -  210185 SF6 - anthropogenic emissions
 
 ! NGRBCRWC -  75 Precipitating rain water content
 ! NGRBCSWC -  76 Precipitating snow water content
@@ -134,6 +133,9 @@ SAVE
 ! NGRBCBASE- 228023 Cloud base level
 ! NGRB0DEGL- 228024 Zero deg. level
 ! NGRBVISIH- 228025 Horizontal visibility
+! NGRBCIN  - 228001 Convective Inhibition
+! NGRBKINDEX - 260121 Convective K-Index
+! NGRBTTINDEX- 260123 Convective TT-Index
 ! NGRB10NU - 228131 10 metre u neutral wind
 ! NGRB10NV - 228132 10 metre v neutral wind
 ! NGRB2T   - 167 2 metre temperature
@@ -223,6 +225,8 @@ SAVE
 ! NGRBDCTB  - 228017 Duct base height
 ! NGRBTPLB  - 228018 Trapping layer base height
 ! NGRBTPLT  - 228019 Trapping layer top height
+! NGRBSSRDC - 228129 Surface clear-sky downward solar radiation 
+! NGRBSTRDC - 228130 Surface clear-sky downward thermal radiation
 
 !-- land carbon dioxide fields in Table 228 ---------------------
 ! NGRBNEE  - 228080 Net ecosysten exchange for CO2
@@ -285,17 +289,18 @@ SAVE
 ! NGRBAERLS06 - 036 sulphate high-level     clim2D
 ! NGRBAERLS07 - 037 volcanic continuous     clim2D
 ! NGRBAERLS08 - 038 volcanic explosive      clim2D
-! NGRBAERLS09  - 039 secondary organic 	    clim2D
-! NGRBAERLS10 - 040 black carbon GFED 		2D
-! NGRBAERLS11 - 041 organic matter GFED 	2D
+! NGRBAERLS09  - 039 secondary organic      clim2D
+! NGRBAERLS10 - 040 black carbon GFED           2D
+! NGRBAERLS11 - 041 organic matter GFED         2D
 ! NGRBAERLS12 - 042 sulphate GFED               2D 
 
 ! NGRBAERLS13 - 043 aerosol loss acc. 13        2D
 ! NGRBAERLS14 - 044 aerosol loss acc. 14        2D
 ! NGRBAERLS15 - 045 aerosol loss acc. 15        2D
 ! NGRBAERPR   - 046 aerosol precursor mixing ratio 
-! NGRBAERSM   - 047 small aerosols mixing ratio 
-! NGRBAERLG   - 048 large aerosols mixing ratio 
+! NGRBAERSM   - 047 small aerosols mixing ratio  
+! NGRBAERLG   - 048 large aerosols mixing ratio ! This is used for the total mixing 
+!                                                 ratio if JB_STRUCT%JB_DATA%NAEROCV=1
 ! NGRBAODPR   - 049 aerosol precursor opt.depth 2D
 ! NGRBAODSM   - 050 small aerosols opt. depth   2D
 ! NGRBAODLG   - 051 large aerosols opt. depth   2D
@@ -368,7 +373,6 @@ INTEGER(KIND=JPIM), PARAMETER :: NGRBSVD = 81
 INTEGER(KIND=JPIM), PARAMETER :: NGRB080 = 80
 INTEGER(KIND=JPIM), PARAMETER :: NGRB081 = 81
 
-INTEGER(KIND=JPIM), PARAMETER :: NGRBSF6APF  = 210185
 INTEGER(KIND=JPIM), PARAMETER :: NGRBMINXTRA  = 082
 INTEGER(KIND=JPIM), PARAMETER :: NGRBMAXXTRA  = 117
 
@@ -468,6 +472,9 @@ INTEGER(KIND=JPIM), PARAMETER :: NGRBFDIR = 228021
 INTEGER(KIND=JPIM), PARAMETER :: NGRBCDIR = 228022
 INTEGER(KIND=JPIM), PARAMETER :: NGRBCBASE= 228023
 INTEGER(KIND=JPIM), PARAMETER :: NGRB0DEGL= 228024
+INTEGER(KIND=JPIM), PARAMETER :: NGRBCIN  = 228001
+INTEGER(KIND=JPIM), PARAMETER :: NGRBKINDEX = 260121
+INTEGER(KIND=JPIM), PARAMETER :: NGRBTTINDEX= 260123
 INTEGER(KIND=JPIM), PARAMETER :: NGRBVISIH= 228025
 INTEGER(KIND=JPIM), PARAMETER :: NGRB10NU = 228131
 INTEGER(KIND=JPIM), PARAMETER :: NGRB10NV = 228132
@@ -517,16 +524,15 @@ INTEGER(KIND=JPIM), PARAMETER :: NGRBTTRC = 209
 INTEGER(KIND=JPIM), PARAMETER :: NGRBSSRC = 210
 INTEGER(KIND=JPIM), PARAMETER :: NGRBSTRC = 211
 
+INTEGER(KIND=JPIM), PARAMETER :: NGRBTISR = 212
+INTEGER(KIND=JPIM), PARAMETER :: NGRBVIMD = 213
+
 INTEGER(KIND=JPIM), PARAMETER :: NGRBDHR  = 214
 INTEGER(KIND=JPIM), PARAMETER :: NGRBDHVD = 215
 INTEGER(KIND=JPIM), PARAMETER :: NGRBDHCC = 216
 INTEGER(KIND=JPIM), PARAMETER :: NGRBDHLC = 217
 INTEGER(KIND=JPIM), PARAMETER :: NGRBVDZW = 218
 INTEGER(KIND=JPIM), PARAMETER :: NGRBVDMW = 219
-
-INTEGER(KIND=JPIM), PARAMETER :: NGRBTISR= 212
-INTEGER(KIND=JPIM), PARAMETER :: NGRBVIMD = 213
-
 INTEGER(KIND=JPIM), PARAMETER :: NGRBCTZW = 222
 INTEGER(KIND=JPIM), PARAMETER :: NGRBCTMW = 223
 INTEGER(KIND=JPIM), PARAMETER :: NGRBVDH  = 224
@@ -574,6 +580,9 @@ INTEGER(KIND=JPIM), PARAMETER :: NGRBTPLB  = 228018
 INTEGER(KIND=JPIM), PARAMETER :: NGRBTPLT  = 228019
 INTEGER(KIND=JPIM), PARAMETER :: NGRBASCAT_SM_CDFA  = 228253
 INTEGER(KIND=JPIM), PARAMETER :: NGRBASCAT_SM_CDFB  = 228254
+!-- clearsky downward surface fluxes -- Table 228 ---------------
+INTEGER(KIND=JPIM), PARAMETER :: NGRBSSRDC= 228129 
+INTEGER(KIND=JPIM), PARAMETER :: NGRBSTRDC= 228130 
 !-- ocean mixed layer -- Table 151 ----------------
 INTEGER(KIND=JPIM), PARAMETER :: NGRBOCT   = 98 
 INTEGER(KIND=JPIM), PARAMETER :: NGRBOCS   = 100 

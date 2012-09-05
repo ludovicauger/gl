@@ -40,6 +40,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !          Q. Lu                 FY3 (IRAS, MWTS, MWHS and MWRI)
 !          W.Bell   18-Oct-2010  Add non-linearity correction.
 !          W.Bell   12-Jan-2011  Initialise non-linearity correction to 0
+!          Q.Lu     24-Nov-2011  Update MWTS Instrument code 
 
 !     Modifications.
 !     --------------
@@ -66,13 +67,11 @@ REAL(KIND=JPRB) :: str_real8
 REAL(KIND=JPRB), allocatable :: hdr(:,:)
 REAL(KIND=JPRB), allocatable :: body(:,:)
 REAL(KIND=JPRB), allocatable :: errstat(:,:)
-REAL(KIND=JPRB), allocatable :: bufr(:,:)
 REAL(KIND=JPRB), allocatable :: sat(:,:)
 REAL(KIND=JPRB), allocatable :: rad(:,:)
 
 INTEGER(KIND=JPIM) :: nrows_hdr, ncols_hdr
 INTEGER(KIND=JPIM) :: nrows_body, ncols_body
-INTEGER(KIND=JPIM) :: nrows_bufr, ncols_bufr
 INTEGER(KIND=JPIM) :: nrows_sat, ncols_sat
 INTEGER(KIND=JPIM) :: nrows_rad, ncols_rad
 INTEGER(KIND=JPIM) :: nrows_errstat, ncols_errstat
@@ -183,7 +182,7 @@ INTEGER(KIND=JPIM), dimension( 4)                 :: B_list=(/005042, 002153,002
 
 INTEGER(KIND=JPIM)                                :: ival,skip,width,irval,br
 
-INTEGER(KIND=JPIM)                                :: body_offset, bufr_offset, length
+INTEGER(KIND=JPIM)                                :: body_offset, length
 INTEGER(KIND=JPIM)                                :: sat_offset, rad_offset, errstat_offset
 
 INTEGER(KIND=JPIM)                                :: iobs, jobs, ibufr
@@ -204,7 +203,7 @@ INTEGER(KIND=JPIM)              , intent(inout)   :: kerr
 
 REAL(KIND=JPRB)                                   :: ZHOOK_HANDLE
 
-LOGICAL                                           :: Lwrong_report
+LOGICAL                                           :: Lwrong_report, Lunknown_reportype
 
 !--------------------------------------------------------------------------------------                                                                                         
                                                                                        
@@ -217,6 +216,17 @@ jobs=0
 ibufr=0
 
 Lwrong_report = .false.   ! We assume all reports are correct
+Lunknown_reportype=.false.
+
+
+ibufrtype = nvind
+isubtype = nvind
+iobstype = nvind
+icodetype = nvind
+isensor = nvind
+isatinst = nvind
+isatid = nvind
+
 
 ierr=0
 ksec1(7)=0
@@ -398,12 +408,7 @@ rc = ODB_getsize(h, '@radiance', nrows_rad, ncols_rad,poolno=pool_number)
 !   write(0,*) 'No. of columns in "radiance"-table: ',ncols_rad
 !   write(0,*) 'No. of rows    in "radiance"-table: ',nrows_rad
 
-rc = ODB_getsize(h, '@bufr', nrows_bufr, ncols_bufr,poolno=pool_number)
-!   write(0,*) 'No. of columns in "bufr"-table: ',ncols_bufr
-!   write(0,*) 'No. of rows    in "bufr"-table: ',nrows_bufr
-
 body_offset=nrows_body
-bufr_offset=nrows_bufr
 sequence_number=nrows_hdr
 sat_offset=nrows_sat
 rad_offset=nrows_rad
@@ -484,11 +489,6 @@ sat=0
 nrows_rad=number_of_subsets 
 if(.not. allocated(rad))  allocate(rad(nrows_rad, 0:ncols_rad))
 rad=0
-
-nrows_bufr=iword
-if(.not.allocated(bufr)) allocate(bufr(nrows_bufr, 0:ncols_bufr))
-bufr=0
-
 
 !   Allocate memory for identifiers
 
@@ -812,7 +812,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
 z_non_dt = 0.0
 
-If ( my_nint(vals(i_002019)) == 964 ) Then  ! IF (instr = MWTS) compute non-lin correction 
+!If ( my_nint(vals(i_002019)) == 964 ) Then  ! IF (instr = MWTS) compute non-lin correction 
+If ( my_nint(vals(i_002019)) == 934 ) Then  ! IF (instr = MWTS) compute non-lin correction
 
         ! Set up inputs to FY3_Corrections, 
         ! channel no. and Tb already available in
@@ -865,14 +866,10 @@ End If
 
   if(i == 1) then
     body_offset=body_offset
-    bufr_offset=bufr_offset
     sat_offset=sat_offset
     errstat_offset=errstat_offset
 
     length=number_of_variables*number_of_levels
-
-    hdr(iobs,i_bufr  )=bufr_offset
-    hdr(iobs,i_bufr+1)=iword
 
     hdr(iobs,i_body  )=body_offset
     hdr(iobs,i_body+1)=length
@@ -891,9 +888,6 @@ End If
 
     hdr(iobs,i_body  )=body_offset
     hdr(iobs,i_body+1)= length        !  length
-
-    hdr(iobs,i_bufr  )=bufr_offset
-    hdr(iobs,i_bufr+1)=iword
 
     hdr(iobs,i_sat  )=sat_offset
     hdr(iobs,i_sat+1)=1
@@ -947,6 +941,33 @@ End If
      hdr(iobs,i_codetype) = icodetype
      hdr(iobs,i_reportype) = ireportype
      hdr(iobs,i_groupid) = igroupid
+     if (ireportype == -nvind) then
+
+     if (.not. Lunknown_reportype) then
+       open(unit=88, form='formatted', file='unknown_reportype',status='unknown', position='append')
+     endif
+     write(88,*) '***********************************************************'
+     write(88,*) '*                                                         *'
+     write(88,*) '*         ERROR! Your reportype is unknown!               *'
+     write(88,*) '*         Bufrtype  = ', ibufrtype
+     write(88,*) '*         Subtype   = ', isubtype
+     write(88,*) '*         Obstype   = ', iobstype
+     write(88,*) '*         Codetype  = ', icodetype
+     write(88,*) '*         Sensor    = ', isensor
+     write(88,*) '*         Satellite instrument = ', isatinst
+     write(88,*) '*         Satellite identifier = ', isatid
+     write(88,*) '*         YOUR DATA CANNOT BE USED IN IFS                 *'
+     write(88,*) '*         To fix your problem:                            *'
+     write(88,*) '*          - Remove this data from your bufr file         *'
+     write(88,*) '*          - Add a new reportype in the ODB governance    *'
+     write(88,*) '*            database                                     *'
+     write(88,*) '*                                                         *'
+     write(88,*) '*         PLEASE CONTACT THE ODB GOVERNANCE GROUP         *'
+     write(88,*) '*                                                         *'
+     write(88,*) '***********************************************************'
+     Lunknown_reportype=.TRUE.
+   endif
+
 !*AF END 
 
   rad(iobs,idx_rad%r_scanline)       =vals(i_005041)
@@ -956,16 +977,6 @@ End If
   rad(iobs, idx_rad%r_typesurf)      =nvind
 
 ENDDO   ! 1 to number of subsets
-
-
-
-!   Fill in bufr message
-!   --------------------
-do iii=1,iword
-  ibufr=ibufr+1
-  bufr(ibufr,1)=kbuff(iii)
-ENDDO
-
 
 
 !   Write data into ODB
@@ -997,7 +1008,6 @@ if( iobs /=0 ) then
     deallocate(body)
     deallocate(sat)
     deallocate(rad)
-    deallocate(bufr)
   else
     rc = ODB_put(h, '@hdr', hdr, nrows_hdr, poolno=pool_number)
     deallocate(hdr)
@@ -1030,8 +1040,6 @@ if( iobs /=0 ) then
     rc = ODB_put(h, '@radiance', rad, nrows_rad, poolno=pool_number)
     deallocate(rad)
 
-    rc = ODB_put(h, '@bufr', bufr, nrows_bufr, poolno=pool_number)
-    deallocate(bufr)
 
   endif
 else
@@ -1040,12 +1048,13 @@ else
   deallocate(body)
   deallocate(sat)
   deallocate(rad)
-  deallocate(bufr)
 ENDIF
 
 if(allocated(csgn)) deallocate(csgn)
 if(allocated(values1)) deallocate(values1)
 
+
+if (Lunknown_reportype) close(88)
 
 IF (LHOOK) CALL DR_HOOK('BUFR2ODB_FY3',1,ZHOOK_HANDLE)
 

@@ -59,7 +59,7 @@ USE YOMDB
 USE YOMCOCTP , ONLY : NSYNOP  ,NAIREP ,NDRIBU    &
  & ,NTEMP      ,NPILOT    ,NPAOB     &
  & ,NLDPCD     ,NSHPCD    ,NWPPCD     ,NEWPPCD   &
- & ,NDWLPCD                                      &     
+ & ,NDWLPCD    ,NJWPPCD                          &     
  & ,NSYNOPSQ   ,NAIREPSQ  ,NDRIBUSQ              &
  & ,NTEMPSQ    ,NPILOTSQ  ,NPAOBSQ   &
  & ,NLDPCDSQ   ,NSHPCDSQ  ,NWPPCDSQ   ,NEWPPCDSQ &
@@ -193,6 +193,10 @@ OBS_LOOP_CONV: DO JOBS = 1, ILEN
       IF(LMKCMARPL(NDWLPCDSQ,NPILOTSQ))   CALL DWLIN(IOBS,&
          & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
          & LLMESAGE,LLTAKEN)
+    ELSEIF(ICDTYPE == NJWPPCD) THEN
+      ! This hook is necessary to avoid aborts when doing preprocessing
+      ! using the COPE framework. The reason is that wind profiler
+      ! codetypes used to be assigned in EWPRFIN subroutine.
     ELSE
       WRITE(NULOUT,'(''0ERROR IN SUBROUTINE CONVENTIONAL_OB'')')
       WRITE(NULOUT,'('' UNKNOWN PILOT CODE TYPE'',I10)') ICDTYPE

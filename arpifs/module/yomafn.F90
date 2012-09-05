@@ -1,7 +1,7 @@
 MODULE YOMAFN
 
 USE PARFPOS, ONLY : JPOSDYN, JPOSSCVA, JPOSPHY, JPOSVX2, JPOSFSU, &
- & JPOSAERO, JPOSGHG, JPOSGRG , JPOSTRAC, JPOSERA40, JPOSNOGW, &
+ & JPOSAERO, JPOSGHG, JPOSGRG ,JPOSCHEM, JPOSTRAC, JPOSERA40, JPOSNOGW, &
  & JPOSAEROUT, JPOSUVP
 USE FULLPOS_MIX, ONLY : FULLPOS_TYPE
 USE TYPE_FPDSPHYS, ONLY : FPDSPHY
@@ -72,8 +72,9 @@ TYPE(FULLPOS_TYPE) :: TFP_UNEBH ! Pseudo historic convective cloud
 TYPE(FULLPOS_TYPE) :: TFP_FUA(JPOSVX2)  ! Free upper air fields
 TYPE(FULLPOS_TYPE) :: TFP_EXT(JPOSSCVA) ! Extra-GFL variables (passive scalars)
 TYPE(FULLPOS_TYPE) :: TFP_GHG(JPOSGHG) ! Greenhouse Gases
-TYPE(FULLPOS_TYPE) :: TFP_TRAC(JPOSTRAC) ! tracers (SF6 and Ra)
+TYPE(FULLPOS_TYPE) :: TFP_TRAC(JPOSTRAC) ! tracers
 TYPE(FULLPOS_TYPE) :: TFP_GRG(JPOSGRG) ! Reactive Gases
+TYPE(FULLPOS_TYPE) :: TFP_CHEM(JPOSCHEM) ! Chemistry fields 
 TYPE(FULLPOS_TYPE) :: TFP_AERO(JPOSAERO) ! Aerosols
 TYPE(FULLPOS_TYPE) :: TFP_LRCH4 ! CH4 loss rate
 TYPE(FULLPOS_TYPE) :: TFP_CH4S  ! CH4 atm. sink
@@ -174,8 +175,6 @@ TYPE(FPDSPHY) :: GFP_CO2APF  !CO2 surface flux - anthropogenic emission
 TYPE(FPDSPHY) :: GFP_CO2FIRE  !CO2 surface flux - fire emissions
 TYPE(FPDSPHY) :: GFP_CH4AG   !CH4 surface fluxes - all sources aggregated except fire emissions
 TYPE(FPDSPHY) :: GFP_CH4F    !CH4 surface fluxes - fire emissions
-TYPE(FPDSPHY) :: GFP_SF6   !SF6 surface flux
-TYPE(FPDSPHY) :: GFP_Ra   !Radon surface flux
 TYPE(FPDSPHY) :: GFP_LSM   !Land/sea mask
 TYPE(FPDSPHY) :: GFP_GFIS  !OUTPUT Grid-point orography (times g)
 TYPE(FPDSPHY) :: GFP_SFIS  !INPUT Grid-point orography (times g)
@@ -296,10 +295,13 @@ TYPE(FPDSPHY) :: GFP_TCW   !Total water content in a vertical column (ECMWF)
 TYPE(FPDSPHY) :: GFP_TCWV  !Total water vapor content in a vertical column (ECMWF)
 TYPE(FPDSPHY) :: GFP_SSRD  !Downward surface solar radiation (ECMWF)
 TYPE(FPDSPHY) :: GFP_STRD  !Downward surface thermic radiation (ECMWF)
+TYPE(FPDSPHY) :: GFP_SSRDC !Clear-sky downward surface solar radiation (ECMWF)
+TYPE(FPDSPHY) :: GFP_STRDC !Clear-sky downward surface thermic radiation (ECMWF)
 TYPE(FPDSPHY) :: GFP_TCO3  !Total ozone content in a vertical column (ECMWF)
 TYPE(FPDSPHY) :: GFP_TCGHG(JPOSGHG) ! Total column greenhouse Gases
 TYPE(FPDSPHY) :: GFP_TCGRG(JPOSGRG) ! Total column reactive Gases
-TYPE(FPDSPHY) :: GFP_TCTRAC(JPOSTRAC) ! Total column tracers (SF6 and Ra)
+TYPE(FPDSPHY) :: GFP_TCCHEM(JPOSCHEM) ! Total column chemical fields
+TYPE(FPDSPHY) :: GFP_TCTRAC(JPOSTRAC) ! Total column tracers
 TYPE(FPDSPHY) :: GFP_SUND  !Sunshine duration (ECMWF)
 TYPE(FPDSPHY) :: GFP_CHAR  !Charnock parameter (ECMWF)
 TYPE(FPDSPHY) :: GFP_BLH   !Height of boundary layer (ECMWF)
@@ -354,6 +356,9 @@ TYPE(FPDSPHY) :: GFP_VIMD  !Vertically integrated mass divergence
 TYPE(FPDSPHY) :: GFP_CBASE !Cloud base level
 TYPE(FPDSPHY) :: GFP_0DEGL !Zero deg. level
 TYPE(FPDSPHY) :: GFP_VISIH !Horizontal visibility
+TYPE(FPDSPHY) :: GFP_CIN   !Convective Inhibition
+TYPE(FPDSPHY) :: GFP_KINDEX!Convective K-Index 
+TYPE(FPDSPHY) :: GFP_TTINDEX!Convective TT-Index
 
 TYPE(FPDSPHY) :: GFP_BCBF  ! Black carbon biogenic flux        (ECMWF)
 TYPE(FPDSPHY) :: GFP_BCFF  ! Black carbon fossil fuel flux     (ECMWF)

@@ -6,7 +6,7 @@ Output to stdout was:
  ERROR in Init_AMD_Met_MDS: 
  pointer AMD_Met_MDS seems not associated !!!
  error reported by Init_AMD_Met_MDS():
- error_flag =             7
+ error_flag =  8
  Met_MDS [seems not associated]
  next try, after allocating this MDS
  Met_MDS%...
@@ -75,8 +75,8 @@ Output to stdout was:
      ...%ciwc           = [missing]    
  ENDREALACC
  reporting size:
- c_bytesize for AMD_Met_Layer =            71
- c_bytesize for AMD_Met_MDS =          4286
+ c_bytesize for AMD_Met_Layer =  71
+ c_bytesize for AMD_Met_MDS =  4286
  done
 ---------------------
 Output to stderr was:

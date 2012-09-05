@@ -73,9 +73,7 @@ if (len(cdretr) >= 4) then
     iobt = mod(itype, imult)
     icdt = itype/imult
     if (iobt == NSATEM) then
-      IF (icdt == NSSMI) then
-        cltable = '@ssmi'
-      ELSEIF (icdt == NSMOS) then
+      IF (icdt == NSMOS) then
         cltable = '@smos'
       else if (icdt == NSTRESAT) then
         cltable = '@resat'
@@ -355,6 +353,25 @@ case ('@UPDATE')
   NROWS_ROBODY=inrow
   NCOLS_ROBODY=incol
 
+case ('@FCDIAGNOSTIC_BODY')
+  CALL append_num(cltable, '@fcdiagnostic_body_', kset)
+  iret = ODB_getsize(ihandle, cltable, inrow_dummy, incol, nra=inra, poolno=ipool)
+  if (associated(SATBODY)) then
+    deallocate(SATBODY)
+    nullify(SATBODY)
+  endif
+  if (llget) ildrow = inra
+  allocate(SATBODY(ildrow, 0:incol))
+  if (llget) then
+    inrow = inrow_dummy
+    iret = ODB_get(ihandle, cltable, SATBODY, inrow, poolno=ipool)
+    if (kinfolen >= 1) kinfo(1) = iret
+  else 
+    SATBODY(:,:) = -abs(MDIDB)
+  endif
+  NROWS_SATBODY=inrow
+  NCOLS_SATBODY=incol
+
 case ('@ENKF')
   CALL append_num(cltable, '@enkf_', kset)
   iret = ODB_getsize(ihandle, cltable, inrow_dummy, incol, nra=inra, poolno=ipool)
@@ -374,6 +391,44 @@ case ('@ENKF')
   NROWS_ROBODY=inrow
   NCOLS_ROBODY=incol
 
+case ('@ENDA')
+  CALL append_num(cltable, '@enda_', kset)
+  iret = ODB_getsize(ihandle, cltable, inrow_dummy, incol, nra=inra, poolno=ipool)
+  if (associated(ROBODY)) then
+    deallocate(ROBODY)
+    nullify(ROBODY)
+  endif
+  if (llget) ildrow = inra
+  allocate(ROBODY(ildrow, 0:incol))
+  if (llget) then
+    inrow = inrow_dummy
+    iret = ODB_get(ihandle, cltable, ROBODY, inrow, poolno=ipool)
+    if (kinfolen >= 1) kinfo(1) = iret
+  else
+    ROBODY(:,:) = -abs(MDIDB)
+  endif
+  NROWS_ROBODY=inrow
+  NCOLS_ROBODY=incol
+
+case ('@ENSEMBLE')
+  cltable = '@ensemble'
+  iret = ODB_getsize(ihandle, cltable, inrow_dummy, incol, nra=inra, poolno=ipool)
+  if (associated(SATHDR)) then
+    deallocate(SATHDR)
+    nullify(SATHDR)
+  endif
+  if (llget) ildrow = inra
+  allocate(SATHDR(ildrow, 0:incol))
+  if (llget) then
+    inrow = inrow_dummy
+    iret = ODB_get(ihandle, cltable, SATHDR, inrow, poolno=ipool)
+    if (kinfolen >= 1) kinfo(1) = iret
+  else
+    SATHDR(:,:) = 0
+  endif
+  NROWS_SATHDR=inrow
+  NCOLS_SATHDR=incol
+
 case ('@SAT')
   cltable = '@sat'
   iret = ODB_getsize(ihandle, cltable, inrow_dummy, incol, nra=inra, poolno=ipool)
@@ -392,6 +447,45 @@ case ('@SAT')
   endif
   NROWS_SATHDR=inrow
   NCOLS_SATHDR=incol
+
+case ('@AEOLUS_AUXMET')
+  cltable = '@aeolus_auxmet'
+  iret = ODB_getsize(ihandle, cltable, inrow_dummy, incol, nra=inra, poolno=ipool)
+  if (associated(SATHDR)) then
+    deallocate(SATHDR)
+    nullify(SATHDR)
+  endif
+  if (llget) ildrow = inra
+  allocate(SATHDR(ildrow, 0:incol))
+  if (llget) then
+    inrow = inrow_dummy
+    iret = ODB_get(ihandle, cltable, SATHDR, inrow, poolno=ipool)
+    if (kinfolen >= 1) kinfo(1) = iret
+  else
+    SATHDR(:,:) = -abs(MDIDB)
+  endif
+  NROWS_SATHDR=inrow
+  NCOLS_SATHDR=incol
+
+case ('@AEOLUS_L2C')
+  cltable = '@aeolus_l2c'
+  iret = ODB_getsize(ihandle, cltable, inrow_dummy, incol, nra=inra, poolno=ipool)
+  if (associated(SATHDR)) then
+    deallocate(SATHDR)
+    nullify(SATHDR)
+  endif
+  if (llget) ildrow = inra
+  allocate(SATHDR(ildrow, 0:incol))
+  if (llget) then
+    inrow = inrow_dummy
+    iret = ODB_get(ihandle, cltable, SATHDR, inrow, poolno=ipool)
+    if (kinfolen >= 1) kinfo(1) = iret
+  else
+    SATHDR(:,:) = -abs(MDIDB)
+  endif
+  NROWS_SATHDR=inrow
+  NCOLS_SATHDR=incol
+
 
 
 case ('@SATHDR')
@@ -449,6 +543,26 @@ case ('@GBRAD')
   endif
   NROWS_SATHDR=inrow
   NCOLS_SATHDR=incol
+
+case ('@FCDIAGNOSTIC')
+  cltable='@fcdiagnostic'
+  iret = ODB_getsize(ihandle, cltable, inrow_dummy, incol, nra=inra, poolno=ipool)
+  if (associated(SATHDR)) then
+    deallocate(SATHDR)
+    nullify(SATHDR)
+  endif 
+  if (llget) ildrow = inra
+  allocate(SATHDR(ildrow, 0:incol))
+  if (llget) then
+    inrow = inrow_dummy
+    iret = ODB_get(ihandle, cltable, SATHDR, inrow, poolno=ipool)
+    if (kinfolen >= 1) kinfo(1) = iret
+  else  
+    SATHDR(:,:) = -abs(MDIDB)
+  endif 
+  NROWS_SATHDR=inrow
+  NCOLS_SATHDR=incol
+
 
 case ('@CONV')
   cltable='@conv'
@@ -639,25 +753,6 @@ case ('@SATPRED')
   endif
   NROWS_SATPRED=inrow
   NCOLS_SATPRED=incol
-
-case ('@BUFR')
-  cltable = '@bufr'
-  iret = ODB_getsize(ihandle, cltable, inrow_dummy, incol, nra=inra, poolno=ipool)
-  if (associated(ROBHDR)) then
-    deallocate(ROBHDR)
-    nullify(ROBHDR)
-  endif
-  if (llget) ildrow = inra
-  allocate(ROBHDR(ildrow, 0:incol))
-  if (llget) then
-    inrow = inrow_dummy
-    iret = ODB_get(ihandle, cltable, ROBHDR, inrow, poolno=ipool)
-    if (kinfolen >= 1) kinfo(1) = iret
-  else
-    ROBHDR(:,:) = 0
-  endif
-  NROWS_ROBHDR=inrow
-  NCOLS_ROBHDR=incol
 
 case default
   CALL abortdb('GETATDB','Unsupported retrieval ="'//trim(cdretr)//'"',kset)

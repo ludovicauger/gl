@@ -1,0 +1,79 @@
+---------------------
+Output to stdout was:
+---------------------
+ testing L2B_Wind_Profile module
+ initialise ...
+ ===
+ Testing type: L2B_Wind_Profile_type
+ === test init
+ === test write
+ === test init
+ === test read
+ === test AsciiWrite
+test_L2B_Wind_Profile%Channel                    = Mie_Channel
+test_L2B_Wind_Profile%Obs_Type                   = Obs_Type_cloudy_returns
+test_L2B_Wind_Profile%num_winds_in_profile = +005
+test_L2B_Wind_Profile%profile_id_number          = +00067
+test_L2B_Wind_Profile%wind_result_id_number(01) = +00000
+test_L2B_Wind_Profile%wind_result_id_number(02) = +00000
+test_L2B_Wind_Profile%wind_result_id_number(03) = +00125
+test_L2B_Wind_Profile%wind_result_id_number(04) = +00126
+test_L2B_Wind_Profile%wind_result_id_number(05) = +00000
+test_L2B_Wind_Profile%wind_result_id_number(06) = +00000
+test_L2B_Wind_Profile%wind_result_id_number(07) = +00000
+test_L2B_Wind_Profile%wind_result_id_number(08) = +00000
+test_L2B_Wind_Profile%wind_result_id_number(09) = +00000
+test_L2B_Wind_Profile%wind_result_id_number(10) = +00000
+test_L2B_Wind_Profile%wind_result_id_number(11) = +00000
+test_L2B_Wind_Profile%wind_result_id_number(12) = +00127
+test_L2B_Wind_Profile%wind_result_id_number(13) = +00000
+test_L2B_Wind_Profile%wind_result_id_number(14) = +00000
+test_L2B_Wind_Profile%wind_result_id_number(15) = +00000
+test_L2B_Wind_Profile%wind_result_id_number(16) = +00000
+test_L2B_Wind_Profile%wind_result_id_number(17) = +00000
+test_L2B_Wind_Profile%wind_result_id_number(18) = +00000
+test_L2B_Wind_Profile%wind_result_id_number(19) = +00000
+test_L2B_Wind_Profile%wind_result_id_number(20) = +00000
+test_L2B_Wind_Profile%wind_result_id_number(21) = +00000
+test_L2B_Wind_Profile%wind_result_id_number(22) = +00000
+test_L2B_Wind_Profile%wind_result_id_number(23) = +00128
+test_L2B_Wind_Profile%wind_result_id_number(24) = +00129
+ === test size
+ Get_ByteSize_L2B_Wind_Profile() =                    54
+ Done testing type: L2B_Wind_Profile_type
+ ===
+ Testing type: L2B_Wind_Profile_MDS_type
+ === test init
+ === test write
+ === test init
+ === test read
+ === test AsciiWrite
+test_L2B_Wind_Profile_MDS%start_of_obs_datetime = [missing]
+REALABSACC(1.1)
+test_L2B_Wind_Profile_MDS%Profile_lat_start = [missing]
+test_L2B_Wind_Profile_MDS%Profile_lat_average = [missing]
+test_L2B_Wind_Profile_MDS%Profile_lat_stop = [missing]
+test_L2B_Wind_Profile_MDS%Profile_lon_start = [missing]
+test_L2B_Wind_Profile_MDS%Profile_lon_average = [missing]
+test_L2B_Wind_Profile_MDS%Profile_lon_stop = [missing]
+ENDREALABSACC
+test_L2B_Wind_Profile_MDS%Profile_DateTime_Start   = [missing]
+test_L2B_Wind_Profile_MDS%Profile_DateTime_Average = [missing]
+test_L2B_Wind_Profile_MDS%Profile_DateTime_Stop    = [missing]
+test_L2B_Wind_Profile_MDS%L2B_Wind_Profile%Channel                    = Rayleigh_Channel
+test_L2B_Wind_Profile_MDS%L2B_Wind_Profile%Obs_Type                   = undefined_obs_type
+test_L2B_Wind_Profile_MDS%L2B_Wind_Profile%num_winds_in_profile = +000
+test_L2B_Wind_Profile_MDS%L2B_Wind_Profile%profile_id_number          = +00000
+test_L2B_Wind_Profile_MDS%L2B_Wind_Profile%wind_result_id_number(01) = +00000
+test_L2B_Wind_Profile_MDS%L2B_Wind_Profile%wind_result_id_number(24) = +00000
+ === test size
+ GetByteSize_L2B_WindProfile_MDS =                   126
+ Actual filesize for test file:                   126
+ Done testing type: L2B_Wind_Profile_MDS_Type
+ test ended succesfull
+---------------------
+Output to stderr was:
+---------------------
+---------------------
+command exit status = [0]
+---------------------

@@ -5,27 +5,41 @@ program Test_HLOS_Retrieval
   !     created:     31-Aug-2006, by: D. Tan, ECMWF
   !     based on:    ../classification/TestClassification.F90 by J. de Kloe
   !
-  !     Modifications:
-  !     31-Aug-2006 D. Tan      Original version
-  !     06-Oct-2006 J. de Kloe  added use of WorkingDataType
-  !     23-Oct-2006 D. Tan      Use of WorkingDataType for old L2B-working
-  !     24-Apr-2007 J. de Kloe  phase out the SummaryVars code
-  !     28-Aug-2007 D. Tan      Remove reference to obsolete routine
-  !     03-Sep-2007 P. Poli     Modified calls to Init_ and Delete_
-  !     04-Sep-2007 P. Poli     change L1B_DataType to L1B_BRC_DataType,
-  !                             change L2BC_DataType to L2BC_BRC_DataType
-  !     05-Oct-2007 J. de Kloe  added use of the new Meas_Selection_Weighting 
-  !                             module
-  !     26-Oct-2007 J. de Kloe  removed 2 return statements in this 
-  !                             main program
-  !     16-Jan-2008 J. de Kloe  phase out integer kind i_
-  !     17-Jul-2008 J. de Kloe  adapted to changed interface of
-  !                             select_and_weigh_measurements
-  !     10-Oct-2008 J. de Kloe  add a missing deallocation
-  !     23-Oct-2008 J. de Kloe  adapted to changed InitWorkingdata call
-  !     27-Oct-2008 J. de Kloe  adapted interface of Init_L1B_BRC_DataStructure
-  !     31-Mar-2010 J. de Kloe  remove obsolete call to init subroutine
-  ! 
+  ! Modifications:
+  ! 31-Aug-2006 D. Tan      Original version
+  ! 06-Oct-2006 J. de Kloe  added use of WorkingDataType
+  ! 23-Oct-2006 D. Tan      Use of WorkingDataType for old L2B-working
+  ! 24-Apr-2007 J. de Kloe  phase out the SummaryVars code
+  ! 28-Aug-2007 D. Tan      Remove reference to obsolete routine
+  ! 03-Sep-2007 P. Poli     Modified calls to Init_ and Delete_
+  ! 04-Sep-2007 P. Poli     change L1B_DataType to L1B_BRC_DataType,
+  !                         change L2BC_DataType to L2BC_BRC_DataType
+  ! 05-Oct-2007 J. de Kloe  added use of the new Meas_Selection_Weighting 
+  !                         module
+  ! 26-Oct-2007 J. de Kloe  removed 2 return statements in this 
+  !                         main program
+  ! 16-Jan-2008 J. de Kloe  phase out integer kind i_
+  ! 17-Jul-2008 J. de Kloe  adapted to changed interface of
+  !                         select_and_weigh_measurements
+  ! 10-Oct-2008 J. de Kloe  add a missing deallocation
+  ! 23-Oct-2008 J. de Kloe  adapted to changed InitWorkingdata call
+  ! 27-Oct-2008 J. de Kloe  adapted interface of Init_L1B_BRC_DataStructure
+  ! 31-Mar-2010 J. de Kloe  remove obsolete call to init subroutine
+  ! 29-Mar-2011 J. de Kloe  adapt to changed meas_map interface
+  ! 21-Jul-2011 J. de Kloe  add looping over measurements
+  ! 01-Sep-2011 J. de Kloe  adapted to interface changes
+  ! 13-Sep-2011 J. de Kloe  adapted to interface changes
+  ! 15-Nov-2011 J. de Kloe  adapt to changed print subroutine
+  !                         and fill N_Meas_in_group fields
+  ! 24-Nov-2011 J. de Kloe  adapted to l2b_pcd changes
+  ! 02-Dec-2011 J. de Kloe  adapted to workingdata changes
+  ! 14-Dec-2011 J. de Kloe  adapted to OpticalProperties changes
+  ! 04-Jan-2012 J. de Kloe  adapted to interface changes
+  ! 02-Feb-2012 J. de Kloe  adapted to interface changes
+  ! 23-Feb-2012 J. de Kloe  remove some no longer used variables
+  ! 27-Feb-2012 J. de Kloe  clean-up error handlers
+  ! 08-mar-2012 J. de Kloe  adapted to interface changes
+  !
   !  #]
   !  #[ Modules used:
 
@@ -54,34 +68,34 @@ program Test_HLOS_Retrieval
   USE Select_And_Weigh_Measurements, only: Select_And_Weigh_Rayleigh_Meas,&
                                            Select_And_Weigh_Mie_Meas
   USE Construct_Obs, only:  Construct_Rayleigh_Obs, Construct_Mie_Obs, &
-                            Print_Constructed_Obs, &
-                            Print_Constr_Obs_Matched
+                            Print_Constr_Obs_Mie, Print_Constr_Obs_Rayleigh
   ! a routine to define the globally used L1B data struct
   USE L1B_DataStructure, only: L1B_BRC_DataType, &
                                Init_L1B_BRC_DataStructure, &
                                Delete_L1B_BRC_DataStructure
-  ! a routine to define the globally used L2B data struct
-  USE L2BC_DataStructure, only: L2BC_BRC_DataType, Init_L2BC_BRC_DataStructure, &
-                                Delete_L2BC_BRC_DataStructure
-  USE L2B_PCD_ADS, only: L1B_Mie_Bin_OK, L1B_Rayl_Bin_OK
+  USE L2B_Meas_PCD_ADS, only: L1B_Mie_Bin_OK, L1B_Rayl_Bin_OK
   USE L2B_AuxPar_DataStructure, only: L2B_AuxPar_Type, Init_L2B_AuxPar, &
                                       Init_L2B_AuxPar_Data
-  USE Meas_Map, only:  Print_Meas_Map
   USE Working_Datastructure, only: WorkingDataType,InitWorkingData, &
-                                   DeleteWorkingData
-  USE EE_CFI_Datatypes, only: IntAs, IntAuc, IntAul
+       DeleteWorkingData, AllocateMeasLevelData, &
+       AllocateMieGroupResults, AllocateRaylGroupResults, &
+       AsciiWrite_WhichL2BObs_Map
+  USE EE_CFI_Datatypes, only: IntAs, IntAuc, IntAus, IntAul, &
+                              missing_indicator_FAdoxy
+
   ! support modules
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
   USE numerics, only: r8_
-  USE ErrorHandler, only: no_error, error_allocate, error_cmdline_options, &
-                          program_abort
+  USE ErrorHandler, only: no_error, error_allocate, error_cmdline_options
   USE ProfileInterpolate, only: profile_type, init_profile, delete_profile, &
                                 interp_type_linear, extrap_type_linear
   USE HLOS_retrieval, only: Process_Mie_Observations, &
                             Process_Rayleigh_Observations
                             !Init_HLOS_Retrieval
-
+  USE Logging, only: Init_Logging, catch_error, program_abort
+  USE lunmanager, only: fileunit_stdout
+  USE AeolusConstants, only: Mie_Channel, Rayleigh_Channel
   !  #]
   !  #[ Parameter/Variable/Type declarations
 
@@ -94,7 +108,7 @@ program Test_HLOS_Retrieval
   integer            :: nr_BRCs_available
   integer            :: read_which_BRC
   integer            :: AllocStatus
-  integer            :: N_meas,r,m
+  integer            :: N_meas,m ! ,r
   integer            :: nr_of_arguments, current_argument_nr
   character(len=256) :: current_argument
   logical            :: use_noclouds
@@ -104,17 +118,14 @@ program Test_HLOS_Retrieval
   ! define how the measurements are organised
   ! (in 67 profiles consisting of 24 range gates each)
   integer, parameter :: N_meas_max    = 67 ! max used nr of meas.
-  integer, parameter :: P             = 15 ! nr of pulses per meas.
-  integer, parameter :: N_range_gates = 24 ! current used nr of gates
-  integer(IntAuc), parameter :: N_Obs_Mie_Max = 4      ! current used nr of obs
-  integer(IntAuc), parameter :: N_Obs_Rayleigh_Max = 4 ! current used nr of obs
 
   ! a struct to hold all necessary data for the processor
   TYPE(L1B_BRC_DataType)     :: L1B
-  TYPE(L2BC_BRC_DataType)    :: L2B
   TYPE(WorkingDataType)      :: WorkingData
   TYPE(profile_type)         :: BackscRatio_Thresh_Profile
   TYPE(L2B_AuxPar_Type)      :: L2B_AuxPar ! input
+
+  real(r8_) :: calibration_and_solid_angle
 
   !  #]
   !  #[ program code
@@ -124,6 +135,9 @@ program Test_HLOS_Retrieval
   N_meas = N_meas_max
   error_flag = no_error
   use_noclouds = .false.
+
+  call Init_Logging("DEBUG","NOOP",error_flag)
+  call catch_error(error_flag,"Init_Logging")
 
   ! set defaults
   ScatRatio_Method  = Scat_Ratio_from_MieRayl
@@ -155,37 +169,33 @@ program Test_HLOS_Retrieval
   ! initialise the modules used by the program
   call InitOpticalProperties(PartExt_Method = PartExt_Method_Old, &
                              error_flag     = error_flag)
-  IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"InitOpticalProperties")
+  call catch_error(error_flag,"InitOpticalProperties")
 
   ! initialise the data structures used by the program
-  call Init_L1B_BRC_DataStructure(L1B, NF_Order=0_IntAul, &
-                                  error_flag=error_flag)
-  IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"Init_L1B_BRC_DataStructure")
+
+  ! note: the L1B is only a dummy structure here.
+  ! it is only used by Calc_Extinction when PartExt_Method_Iterative
+  ! is selected, but here we use PartExt_Method_Old
+  ! also it is only used in Calc_BackscatterRatio when Scat_Ratio_from_L1B
+  ! or Scat_Ratio_from_L1B_refined is selected,
+  ! but here we use Scat_Ratio_from_MieRayl
+  call Init_L1B_BRC_DataStructure(L1B)
 
   call Init_L2B_AuxPar(L2B_AuxPar, error_flag)
-  IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"Init_L2B_AuxPar")
+  call catch_error(error_flag,"Init_L2B_AuxPar")
 
   allocate(L2B_AuxPar%Data,STAT=AllocStatus)
   if (AllocStatus .ne. 0) &
        call program_abort(error_allocate,"TestClassification")
 
   call Init_L2B_AuxPar_Data(L2B_AuxPar%Data, error_flag)
-  IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"Init_L2B_AuxPar_Data")
-
-  ! fill the only element used in this test
-  ! choose a setting that will not change the outputs
-  L2B_AuxPar%Data%WVM_Params%Warmup_Pulse_Min_Height = 0. ! [m]
+  call catch_error(error_flag,"Init_L2B_AuxPar_Data")
 
   !call InitClassification(ChoosenVerbosity=VerbosityError)
 
   ! initialise the hlos_retrieval module
   !call Init_HLOS_Retrieval(error_flag)
-  !IF (error_flag .ne. no_error) &
-  !     call program_abort(error_flag,"Init_HLOS_Retrieval")
+  !call catch_error(error_flag,"Init_HLOS_Retrieval")
 
   filename = "backscatterdata.dat"
 
@@ -198,8 +208,7 @@ program Test_HLOS_Retrieval
        interpolation_type      = interp_type_linear,&
        extrapolation_type_down = extrap_type_linear,&
        extrapolation_type_up   = extrap_type_linear)
-  IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"init_profile")
+  call catch_error(error_flag,"init_profile")
 
   ! loop over all BRCs in the file
   read_which_BRC = 1
@@ -207,117 +216,119 @@ program Test_HLOS_Retrieval
 
      ! WorkingData must be initialized/deleted every BRC so that
      ! working values from a previous BRC are not retained 
-     call InitWorkingData(WorkingData, &
-                 int(N_range_gates,IntAs), int(N_Meas,IntAs), &
-                 int(P,IntAs), &
-                 int(N_Obs_Mie_Max,IntAs), int(N_Obs_Rayleigh_Max,IntAs),&
-                 error_flag)
-     IF (error_flag .ne. no_error) &
-          call program_abort(error_flag,"InitWorkingData")
+     call InitWorkingData(WorkingData)
+
+     call AllocateMeasLevelData(WorkingData, N_Meas, error_flag)
+     call catch_error(error_flag,"AllocateMeasLevelData")
+
+     call AllocateMieGroupResults(WorkingData, 1, error_flag)
+     call catch_error(error_flag,"AllocateMieGroupResults")
+
+     call AllocateRaylGroupResults(WorkingData, 1, error_flag)
+     call catch_error(error_flag,"AllocateRaylGroupResults")
+
+     ! define a dummy grouping result
+     WorkingData%Mie_Group_Results(1)%first_Meas = 1
+     WorkingData%Mie_Group_Results(1)%last_Meas  = N_Meas
+     WorkingData%Rayleigh_Group_Results(1)%first_Meas = 1
+     WorkingData%Rayleigh_Group_Results(1)%last_Meas  = N_Meas
 
      call Fill_WorkingData_With_Lite_Data(WorkingData, &
           filename, read_which_BRC, nr_BRCs_available, error_flag)
-     IF (error_flag .ne. no_error) &
-          call program_abort(error_flag,"Fill_WorkingData_With_Lite_Data")
+     call catch_error(error_flag,"Fill_WorkingData_With_Lite_Data")
 
-     call Init_L2BC_BRC_DataStructure(L2B, N_meas, &
-          N_Obs_Mie_Max, N_Obs_Rayleigh_Max, N_range_gates, error_flag)
-     IF (error_flag .ne. no_error) &
-          call program_abort(error_flag,"Init_L2BC_BRC_DataStructure")
+     DO m=1,N_Meas
+        call Match_Mie_And_Rayleigh_Bins(WorkingData, m, error_flag)
+        call catch_error(error_flag,"Match_Mie_And_Rayleigh_Bins")
+     END DO
 
-     ! Set all measurement range-bins to OK
-     DO m=1,size(L2B%PCD_ADS%L1B_Input_Screening%Mie_Meas)
-       DO r=1,size(L2B%PCD_ADS%L1B_Input_Screening%Mie_Meas(m)%Bin_Screening)
-         L2B%PCD_ADS%L1B_Input_Screening%Mie_Meas(m)%Bin_Screening(r)%Bin_QC=&
-         L1B_Mie_Bin_OK
-       ENDDO
-     ENDDO
-     DO m=1,size(L2B%PCD_ADS%L1B_Input_Screening%Rayl_Meas)
-       DO r=1,size(L2B%PCD_ADS%L1B_Input_Screening%Rayl_Meas(m)%Bin_Screening)
-         L2B%PCD_ADS%L1B_Input_Screening%Rayl_Meas(m)%Bin_Screening(r)%Bin_QC=&
-         L1B_Rayl_Bin_OK
-       ENDDO
-     ENDDO
+     ! ====  1.  FP calibration on upper bin
+     calibration_and_solid_angle = missing_indicator_FAdoxy
+     !IF (calibr_on_upper_bin) THEN
+     !   IF (PartExt_Method .eq. PartExt_Method_Iterative)  THEN
+     !      call Calibration_FP_On_Upper_Bin( &
+     !              WorkingData, &
+     !              MolExt_Method_Proper, &
+     !              calibration_and_solid_angle, &
+     !              error_flag)
+     !   END IF
+     !ELSE ! no calibration on upper bin
+     !   ! this should be copied from the instrument calibration
+     !   ! but set it to 1 for now
+     !   calibration_and_solid_angle = 1._r8_
+     !   !print *,"JK: calibration placeholder for: ",&
+     !   !     "calibration_and_solid_angle"
+     !END IF
+     
 
-     call Match_Mie_And_Rayleigh_Bins(WorkingData, error_flag)
-     IF (error_flag .ne. no_error) &
-          call program_abort(error_flag,"Match_Mie_And_Rayleigh_Bins")
+     DO m=1,N_Meas
+        call Calc_Extinction(WorkingData, m,             &
+                  MolExt_Method       = MolExt_Method_Proper, &
+                  PartExt_Method      = PartExt_Method_Old,   &
+                  error_flag          = error_flag,           &
+                  calibr_on_upper_bin = .true.,               &
+                  calibration_and_solid_angle=calibration_and_solid_angle)
+        call catch_error(error_flag,"Calc_Extinction")
 
-     call Calc_Extinction(L1B, WorkingData,                           &
-                          MolExt_Method       = MolExt_Method_Proper, &
-                          PartExt_Method      = PartExt_Method_Old,   &
-                          error_flag          = error_flag,           &
-                          calibr_on_upper_bin = .true.,               &
-                          use_lite_test_data  = .true.                )
-     IF (error_flag .ne. no_error) &
-          call program_abort(error_flag,"Calc_Extinction")
+        call Copy_Extinction_Rayl_to_Mie(WorkingData, m)
 
-     call Copy_Extinction_Rayl_to_Mie(WorkingData)
+        call Calc_BackscatterRatio(WorkingData, m, error_flag, &
+                                   Method         = ScatRatio_Method,  &
+                                   FallbackMethod = ScatRatio_Method2, &
+                                   Min_Altitude_for_Assuming_Rho_1 =   &
+                                   Min_Altitude_for_Assuming_Rho_1 )
+        call catch_error(error_flag,"Calc_BackscatterRatio")
 
-     call Calc_BackscatterRatio(L1B, WorkingData, error_flag,      &
-                                Method         = ScatRatio_Method, &
-                                FallbackMethod = ScatRatio_Method2, &
-                                Min_Altitude_for_Assuming_Rho_1 = &
-                                Min_Altitude_for_Assuming_Rho_1 )
-     IF (error_flag .ne. no_error) &
-          call program_abort(error_flag,"Calc_BackscatterRatio")
+        call Copy_Backsc_Ratio_Rayl_to_Mie(WorkingData, m, error_flag)
+        call catch_error(error_flag,"Copy_Backsc_Ratio_Rayl_to_Mie")
 
-     call Copy_Backsc_Ratio_Rayl_to_Mie(WorkingData, error_flag)
-     IF (error_flag .ne. no_error) &
-          call program_abort(error_flag,"Copy_Backsc_Ratio_Rayl_to_Mie")
+        IF (use_noclouds) THEN
+           ! switch to no-clouds for all rangebins as test
+           call Classify_Mie_Meas_No_Clouds(WorkingData, m)
+           call Classify_Rayl_Meas_No_Clouds(WorkingData, m)
+        ELSE
+           call Classify_Mie_Meas_Backsc_Ratio(WorkingData, m, &
+                                               BackscRatio_Thresh_Profile, &
+                                               error_flag)
+           call catch_error(error_flag,"Classify_Mie_Meas_Backsc_Ratio")
 
-     IF (use_noclouds) THEN
-        ! switch to no-clouds for all rangebins as test     
-        call Classify_Mie_Meas_No_Clouds(WorkingData)
-        call Classify_Rayl_Meas_No_Clouds(WorkingData)
-     ELSE
-        call Classify_Mie_Meas_Backsc_Ratio(WorkingData, &
-                                            BackscRatio_Thresh_Profile, &
-                                            error_flag)
-        IF (error_flag .ne. no_error) &
-             call program_abort(error_flag,"Classify_Mie_Meas_Backsc_Ratio")
-        call Classify_Rayl_Meas_Backsc_Ratio(WorkingData, &
-                                             BackscRatio_Thresh_Profile, &
-                                             error_flag)
-        IF (error_flag .ne. no_error) &
-             call program_abort(error_flag,"Classify_Rayl_Meas_Backsc_Ratio")
-     END IF
+           call Classify_Rayl_Meas_Backsc_Ratio(WorkingData, m, &
+                                                BackscRatio_Thresh_Profile, &
+                                                error_flag)
+           call catch_error(error_flag,"Classify_Rayl_Meas_Backsc_Ratio")
+        END IF
 
-     call Select_And_Weigh_Rayleigh_Meas(WorkingData, L2B, L2B_AuxPar, &
-                                         error_flag)
-     IF (error_flag .ne. no_error) &
-          call program_abort(error_flag,"Select_And_Weigh_Rayleigh_Meas")
+        call Select_And_Weigh_Rayleigh_Meas(WorkingData, m, error_flag)
+        call catch_error(error_flag,"Select_And_Weigh_Rayleigh_Meas")
+        
+        call Select_And_Weigh_Mie_Meas(WorkingData, m, error_flag)
+        call catch_error(error_flag,"Select_And_Weigh_Mie_Meas")
+     END DO
 
-     call Select_And_Weigh_Mie_Meas(WorkingData, L2B, L2B_AuxPar, &
-                                    error_flag)
-     IF (error_flag .ne. no_error) &
-          call program_abort(error_flag,"Select_And_Weigh_Mie_Meas")
+     call Construct_Rayleigh_Obs(WorkingData, 1, error_flag)
+     call catch_error(error_flag,"Construct_Rayleigh_Obs")
 
-     call Construct_Rayleigh_Obs(WorkingData, L2B, error_flag)
-     IF (error_flag .ne. no_error) &
-          call program_abort(error_flag,"Construct_Rayleigh_Obs")
+     call Construct_Mie_Obs(WorkingData, 1, error_flag)
+     call catch_error(error_flag,"Construct_Mie_Obs")
 
-     call Construct_Mie_Obs(WorkingData, L2B, error_flag)
-     IF (error_flag .ne. no_error) &
-          call program_abort(error_flag,"Construct_Mie_Obs")
-
-     write(6,'(A)')'WARNING: testing of hlos retrieval'//&
+     write(6,'(A)')'WARNING: separate testing of hlos retrieval'//&
                    ' not fully implemented'
 !     TODO: Implement testing of hlos retrieval:
 !           1) Load or set L1B fields needed for HLOS retrieval
 !           2) Activate calls to Process_*_Observations
 !
 !     call Process_Rayleigh_Observations(L1B, L2B, error_flag)
-!     IF (error_flag .ne. no_error) &
-!          call program_abort(error_flag,"Process_Rayleigh_Observations")
+!     call catch_error(error_flag,"Process_Rayleigh_Observations")
+!
 !     call Process_Mie_Observations(L1B, L2B_AuxPar, L2B, error_flag)
-!     IF (error_flag .ne. no_error) &
-!          call program_abort(error_flag,"Process_Mie_Observations")
+!     call catch_error(error_flag,"Process_Mie_Observations")
 
      ! print classification counts for this BRC
-     !call Print_Constructed_Obs(L2B)
-     ! improved version printing the same numbers
-     call Print_Constr_Obs_Matched(WorkingData,L2B)
+     call Print_Constr_Obs_Mie(WorkingData,1,error_flag)
+     call catch_error(error_flag,"Print_Constr_Obs_Mie")
+     
+     call Print_Constr_Obs_Rayleigh(WorkingData,1,error_flag)
+     call catch_error(error_flag,"Print_Constr_Obs_Rayleigh")
 
      ! print BackscatterRatio, Extinction and classification
      ! result for a single Measurement
@@ -329,11 +340,16 @@ program Test_HLOS_Retrieval
      ! print the Map describing which measurement contributed
      ! to which observation for the Rayleigh channel
      print *,"Map of Rayleigh L1B measurements used:"
-     call Print_Meas_Map(L2B%Rayleigh_MDS%Map_of_L1B_Measurements_Used)
-     
-     ! delete the L2B datastrcuture, it will be allocated again for
-     ! the next BRC after reading the next BRC from the L1B file.
-     call Delete_L2BC_BRC_DataStructure(L2B)
+     call AsciiWrite_WhichL2BObs_Map(WorkingData,fileunit_stdout,&
+                                     Rayleigh_channel,log_write=.false.,&
+                                     error_flag=error_flag)
+     call catch_error(error_flag,"AsciiWrite_WhichL2BObs_Map")
+
+     print *,"Map of Mie L1B measurements used:"
+     call AsciiWrite_WhichL2BObs_Map(WorkingData,fileunit_stdout,&
+                                     Mie_channel,log_write=.false.,&
+                                     error_flag=error_flag)
+     call catch_error(error_flag,"AsciiWrite_WhichL2BObs_Map")
 
      ! delete the WorkingData structure, it will be allocated again for
      ! the next BRC after reading the next BRC from the L1B file.

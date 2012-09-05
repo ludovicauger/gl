@@ -10,7 +10,8 @@ SUBROUTINE CALIFE(KREP1,KREP2)
 !*          divers et ecart-types pour PHI et Hu. Ces initialisations dependent
 !*          de l'echeance du guess IGUESS et de l'utilisation selon LAESTU
 !*          d'ecart-type autres que ceux en DATA (assimilation des stats)
-!*          A la fin de CALIFE, les commons QACOSS et QASSET sont remplis.
+!*          A la fin de CALIFE, les commons QACOSS et
+!           YOMJG::JB_STRUCT%JB_DATA%ESIG sont remplis.
 !*  
 !*    ROUTINE APPELANTE : CANARI
 !*    -----------------

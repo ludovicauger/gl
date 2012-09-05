@@ -41,6 +41,7 @@ h = ODB_open(CL_dbname, 'NEW', npools)
 
 
 rc = ODB_close(h, save=.TRUE.)
+CALL MPL_END()
 
 
 END PROGRAM create_odb

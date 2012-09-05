@@ -52,7 +52,7 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NSYNCT   ,NAIREP   ,NAIRCT   ,&
  & NSATOB   ,NSABCT   ,NDRIBU   ,NDRICT   ,NTEMP    ,&
  & NTEMCT   ,NPILOT   ,NPILCT   ,NSATEM   ,NSAMCT   ,&
  & NPAOB    ,NPAOCT   ,NSCATT   ,NSCACT   ,NLIMB    ,&
- & NLIMBCT  
+ & NLIMBCT  ,NRALT    ,NRALTCT
 
 IMPLICIT NONE
 
@@ -480,7 +480,31 @@ ENDDO
 !*
 !-----------------------------------------------------------------------
 
-!        11.      RETURN
+!        11.      SKIPPED
+!                 -------
+!*
+!-----------------------------------------------------------------------
+
+!        12.      RALT  
+!                 ----
+
+!*          12.1  INSTRIMENT SPECIFICATION STRUCTURE
+!                  BITS  0- 9  - INSTRUMENT TYPE
+!                  BITS 10-31  - RESERVED  
+
+DO JSET = 1 , NRALTCT
+  NCMITBP(JSET,NRALT ) =  0
+  NCMITOC(JSET,NRALT ) = 10
+ENDDO
+
+!*          12.2  EVENTS STRUCTURE
+!                 STRUCTURE OF EVENTS WORD IS SUCH TAHT A PARTICULAR
+!                 EVENT IS GIVEN BY ITS POSITION IN THE BIT STRING
+
+!*
+!-----------------------------------------------------------------------
+
+!        13.      RETURN
 !                 ------
 
 IF (LHOOK) CALL DR_HOOK('SUCMAHOP',1,ZHOOK_HANDLE)

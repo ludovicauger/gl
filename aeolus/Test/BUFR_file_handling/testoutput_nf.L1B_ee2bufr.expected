@@ -16,4 +16,4 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] In Init_Logging()
  with <Year> having the format:
                     <2004>
  
- an error was reported from within subroutine: L1B_ee2bufr;error while parsing commandline options
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] an error was reported from within subroutine: L1B_ee2bufr;error while parsing commandline options

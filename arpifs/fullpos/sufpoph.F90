@@ -44,7 +44,9 @@ SUBROUTINE SUFPOPH
 !      R. El Khatib : 02-09-03 Fix for aladin 2D model
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      JD. GRIL 10-02-2005 Add flag for Mercator Rotated/Tilted
-!      Daan Degrauwe: Feb 2012 Boyd biperiodization         !     ------------------------------------------------------------------
+!      Daan Degrauwe: Feb 2012 Boyd biperiodization         
+!      R. El Khatib : NFPMEN computation moved here
+!     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -52,7 +54,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : CNMEXP   ,LARPEGEF ,LELAM, LFPART2
 USE YOMFPC   , ONLY : CFPDIR   ,CFPFMT   ,CFPDOM   ,NFPDOM   ,&
- & NFPINCR ,LTRACEFP  , LFPBOYD  
+ & LTRACEFP  , LFPBOYD  
 USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATN    ,RLATS    ,&
  & RLONW    ,RLONE    ,NFPLUX   ,&
  & NFPGUX   ,&
@@ -60,14 +62,14 @@ USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATN    ,RLATS    ,&
  & NFPBLX, NFPBLY, NFPBUX, NFPBUY, NFPBMSMAX, NFPBSMAX, &
  & NFPBEX, NFPBEY
 USE YOMFPG   , ONLY : NFPMAX   ,NFPRGRI  ,FPVALH   ,FPVBH    ,&
- & RFPMU    ,NFPMEN   ,NFPLEV   ,&
+ & RFPMU    ,NFPMEN   ,NFPLEV   ,FPNLGINC ,NFPHTYP ,&
  & NFPTTYP  ,NMFPMAX  ,&
  & FPMUCEN  ,FPLOCEN  ,FPSTRET  ,&
  & FPLX     ,FPLY     ,FPLON0   ,&
  & FPLAT0   ,FPRPK    ,LFPMAP   ,LFPMRT  
-USE YOMFPOP  , ONLY : CFPFN    ,CFPCA    ,CFPFNBG  ,CFPCABG
+USE YOMFPOP  , ONLY : CFPFN    ,CFPCA
 USE YOMCST   , ONLY : RPI, RA
-USE YOMGEM   , ONLY : YRVAB
+USE YOMGEM   , ONLY : YRVAB    ,NMENG
 USE YOMDIM   , ONLY : NDGUNG   ,NDLUNG
 
 IMPLICIT NONE
@@ -76,11 +78,12 @@ REAL(KIND=JPRB) :: ZVALH(0:NFPLEV)
 
 INTEGER(KIND=JPIM) :: ILENPR, ISTRON, ITRONC, J, JDOM, JLEV, IDOM
 INTEGER(KIND=JPIM) :: IBZONL, IBZONG, JFPLUXB, JFPGUXB
-INTEGER(KIND=JPIM) :: JLATB(15), JLONB(15), JJ
+INTEGER(KIND=JPIM) :: JLATB(15), JLONB(15), JJ, JGL
 INTEGER(KIND=JPIM) :: IPTR, IGIVO, ISOTRP
 
 LOGICAL :: LLGARD, LLFPMRT
 
+REAL(KIND=JPRB) :: ZSQM2(NLAT(1))
 REAL(KIND=JPRB) :: ZLAT0, ZLATN, ZLATC, ZLATS, ZLON0,&
  & ZLONE, ZLONC, ZLONW, ZXWN, ZYWN, ZDELX, ZDELY
 REAL(KIND=JPRB) :: ZBETA, ZLONR, ZLATR
@@ -94,22 +97,46 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sueframe.intfb.h"
 #include "sufpgrib.intfb.h"
 #include "suframe.intfb.h"
+#include "sunmen.intfb.h"
 INTERFACE
 #include "eggx_n.h"
 END INTERFACE
 
+IF (LHOOK) CALL DR_HOOK('SUFPOPH',0,ZHOOK_HANDLE)
+
+!*       0. SET LINEAR/QUADRATIC GRID FOR GLOBAL OUTPUTS
+!           --------------------------------------------
+
+ALLOCATE(NFPMEN(NLAT(1)))
+IF (LTRACEFP) THEN
+  WRITE(NULOUT,'(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)') &
+   & 'NFPMEN   ',SIZE(NFPMEN  ),SHAPE(NFPMEN  )
+ENDIF
+IF (CFPFMT == 'GAUSS' .OR.(CFPFMT == 'MODEL' .AND. .NOT.LELAM))THEN
+! To be replaced soon by trans_inq
+  IF (CFPFMT == 'GAUSS') THEN
+    DO JGL = 1, NLAT(1)
+      ZSQM2(JGL) = SQRT(1.0_JPRB-RFPMU(JGL)*RFPMU(JGL))
+    ENDDO
+    CALL SUNMEN(NFPMAX(1),NFPHTYP,NLAT(1),NFPRGRI,ZSQM2,1,NLAT(1),NFPMEN,FPNLGINC)
+  ELSEIF (CFPFMT == 'MODEL') THEN
+    DO JGL = 1,NLAT(1)
+      NFPMEN(JGL) = NMENG(JGL)
+    ENDDO
+  ENDIF
+  IF (LTRACEFP) THEN
+    WRITE(UNIT=NULOUT,FMT='('' (J,NFPMEN) '')')
+    WRITE(UNIT=NULOUT,FMT='(8(1X,''('',I4,I4,'')''))') (J,NFPMEN(J),J = 1,(NLAT(1)+1)/2)  
+  ENDIF
+ENDIF
+
 !*       1. SET FILE NAME FORMATS & FRAMES
 !           ------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUFPOPH',0,ZHOOK_HANDLE)
 ILENPR=INDEX(CFPDIR,' ')-1
 DO J=1, NFPDOM
   CFPFN(J)=CFPDIR(1:ILENPR)//CNMEXP(1:4)//CFPDOM(J)
   WRITE(UNIT=CFPCA(J),FMT='(''CADRE.SORTIE.#'',I2.2)') J
-  IF (NFPINCR /= 0) THEN
-    CFPFNBG(J)='BGPX'//CNMEXP(1:4)//CFPDOM(J)
-    WRITE(UNIT=CFPCABG(J),FMT='(''CADRE.BOGUSS.#'',I2.2)') J
-  ENDIF
 ENDDO
 
 IF (LARPEGEF) THEN
@@ -267,11 +294,6 @@ IF (NFPDOM >= 1) THEN
     DO JDOM=1, NFPDOM
       WRITE(NULOUT,FMT='('' FRAME = '',A16,'' FILE NAME = '',A180)')&
        & CFPCA(JDOM),CFPFN(JDOM)  
-      IF (NFPINCR /= 0) THEN
-        WRITE(NULOUT,FMT='('' BACKGROUND FRAME = '',A16,&
-         & '' BACKGROUND FILE NAME = '',A180)') CFPCABG(JDOM),&
-         & CFPFNBG(JDOM)  
-      ENDIF
     ENDDO
   ENDIF
 ENDIF

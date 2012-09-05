@@ -46,6 +46,7 @@ logical ldatastream         ! [.f.] .t.->datastream@sat is available instead of 
 logical lplotobs            ! [.f.] .f.->do not plot curves with observations
 logical lplotairsbias       ! [.f.] .f.->do not plot airs bias correction curves
 logical lplotiasibias       ! [.f.] .f.->do not plot iasi bias correction curves
+logical lplotcrisbias       ! [.f.] .f.->do not plot cris bias correction curves
 logical lplothistbias       ! [.f.] .f.->do not plot bias correction histogram
 logical lplotempty          ! [.f.] .t.->plot dataless plots
 logical lrunningmean        ! [.f.] .t.->merge in new data values as a running mean
@@ -55,6 +56,8 @@ logical lera40              ! [.f.] .t.->use era40 ECMA sql
 logical lalldata            ! [.f.] .t.->produce statistics for all data in the feedback file
 logical lgenopt             ! [.t.] .t.->produce generic plotting option files for output statistics
 logical lalarm              ! [.t.] .t.->switch on the production of statistics to be checked by the alarm system
+logical lminute             ! [.t.] .t.->use time steps as minutes instead of hours
+logical lwrsoftdefk8        ! [.t.] .t.->write out stat blocks definition for statkind=8
 real humminlev              ! [70.] limit TEMP humidity from Surface to humminlev hPa
 character*3 clayout         ! [A4] plot layout option in (A4,A3,EPS)
 integer ndatabase           ! [1] 1 -> bufr codes used, 2 ->odb codes used
@@ -85,6 +88,8 @@ logical lcoverage             ! produce input ascii files for data coverage maps
 logical lgeogrib_norm         ! if .T. high resolution gribs are not normalized (to be done by obstat script at the
                               ! end of the period)
 
+logical lgrib_chan_split      ! if .T. split output gribs by channels
+
 logical lnanqcheck                 ! with this option unrealistic values will be filtered
                               ! this option is slow but can solve the problem when a real overflow happens (SIGFPE)
                               ! such overflow might happen when odb column are not well initialazed
@@ -92,8 +97,13 @@ logical lnanqcheck                 ! with this option unrealistic values will be
 logical lwmobufr              ! Use WMO BUFR definitions and identify this as version 3
 logical laddglobal            ! If .T. also calculate global (called GLOBE) statistics when Nh.Tr.Sh is specified
 logical lplotglobal           ! If .T. also plot global statistics when GLOBE statistics is available
+logical hsris_band_split      ! if .T. split HSRIS into 4 spectral bands (LW,O3,WV and SW)
 
 integer odsflagfilter    ! Data flag for ODS input file
+integer period_4d        ! period 4d-var
+integer window_length_4d ! 4d-var total window length
+integer window_offset_4d ! 4d-var offset time
+integer gpsvertbin      ! vertical bins for GPSRO
 
 
 ! ---- hard-coded parameters ----
@@ -104,6 +114,7 @@ integer :: nindef            ! undefined value, integer (see iniglob)
 integer :: iunit          ! fortran unit for generic i/o
 integer :: iunitairs      ! fortran unit for list of airs channels available
 integer :: iunitiasi      ! fortran unit for list of iasi channels available
+integer :: iunitcris      ! fortran unit for list of cris channels available
 integer :: igeoid         ! fortran unit for the geoplot ascii file
 !!!real    :: rindef=1.7E38     ! undefined value, real
 !!!integer :: nindef=2147483647 ! undefined value, integer
@@ -121,7 +132,6 @@ integer :: iunituserinterface=652  ! fortran unit for user fb data interface
 integer, allocatable :: loffset(:)   ! offset wrt 1st channel/layer/level for the geoplots case 
 real    :: ztiny            ! smallest real allowed as denominator
 real    :: zhuge            ! big real used for min,max and plot boundaries
-
 
 ! ----- general-purpose data ----------
 character (len=160), allocatable :: cval(:)  ! generic character array for i/o

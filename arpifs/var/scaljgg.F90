@@ -38,10 +38,10 @@ SUBROUTINE SCALJGG
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM,    JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMJG    , ONLY : JB_STRUCT ! JB_DATA%SPJB
+USE YOMJG    , ONLY : JB_STRUCT
 
 IMPLICIT NONE
 

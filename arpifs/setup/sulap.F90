@@ -42,8 +42,8 @@ SUBROUTINE SULAP
 !      0. Spaniel 15-Nov-2007: cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LOUTPUT  ,LALLOPR  ,LELAM      
 USE YOMCST   , ONLY : RA
 USE YOMDIM   , ONLY : NSMAX    ,NCMAX    ,NTMAX   ,&
@@ -58,7 +58,7 @@ USE YOMLAP   , ONLY : NLSCM    ,NLACM    ,NLCM     ,NLSCN    ,&
 USE YOMMP    , ONLY : MYSETW   ,NPROCM    
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : NSTTYP   ,RSTRET
-USE YOMJG    , ONLY : JB_STRUCT ! NGEOBAL  ,NGEOCOR
+USE YOMJG    , ONLY : JB_STRUCT
 USE YEMDIM   , ONLY : NISMAX
 
 !     ------------------------------------------------------------------

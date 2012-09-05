@@ -1,0 +1,29 @@
+---------------------
+Output to stdout was:
+---------------------
+ ERROR in Init_AuxCal_SPH():
+ The pointer to this AuxCal_SPH seems not associated !!
+Test_AuxCal_SPH[seems not associated]
+Test_AuxCal_SPH%Sph_Descriptor      = [empty]
+Test_AuxCal_SPH%Ref_CAL_Suite       = [empty]
+Test_AuxCal_SPH%Num_P               = [empty]
+Test_AuxCal_SPH%Num_T               = [empty]
+Test_AuxCal_SPH%Num_Fd              = [empty]
+Test_AuxCal_SPH%Num_FP              = [empty]
+Test_AuxCal_SPH%P_min               = [empty] <Pa>
+Test_AuxCal_SPH%P_max               = [empty] <Pa>
+Test_AuxCal_SPH%T_min               = [empty] <10-2K>
+Test_AuxCal_SPH%T_max               = [empty] <10-2K>
+Test_AuxCal_SPH%fd_min              = [empty] <MHz>
+Test_AuxCal_SPH%fd_max              = [empty] <MHz>
+Test_AuxCal_SPH%CAL_ADS_DSD [seems not associated]
+Test_AuxCal_SPH%CSR_ADS_DSD [seems not associated]
+Test_AuxCal_SPH%Mat_ADS_DSD [seems not associated]
+Test_AuxCal_SPH%IRC_ADS_DSD [seems not associated]
+ GetByteSize_AuxCal_SPH_KVT() =  1548
+---------------------
+Output to stderr was:
+---------------------
+---------------------
+command exit status = [0]
+---------------------

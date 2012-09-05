@@ -11,7 +11,7 @@ USE YOMCT0   , ONLY : NPROC
 USE str, only       : toupper, tolower
 USE yomdb
 USE YOMCOCTP  ,only : NGTHRB, NSCAT2, NSTRESAT, NRADA1, NSATEM, NSSMI, &
-                    & NSCATT, NSATOB, NRADAR, NLIMB, NGBRAD, NRADRR, NSMOS
+                    & NSCATT, NSATOB, NRADAR, NLIMB, NGBRAD, NRADRR, NSMOS, NALLSKY
 
 implicit none
 INTERFACE
@@ -73,7 +73,7 @@ satchild(1) = 'body'
 satchild(2) = 'averaging_kernel'
 
 nradparent = size(radparent)
-radparent(1) = 'allsky'     ; nradobt(1) = NSATEM ; nradcdt(1) = NSSMI
+radparent(1) = 'allsky'     ; nradobt(1) = NALLSKY ; nradcdt(1) = NSSMI
 radparent(2) = 'cloud_sink' ; nradobt(2) = NSATEM ; nradcdt(2) =  -1  ! i.e. any
 radparent(3) = 'collocated_imager_information'  ; nradobt(3) = NSATEM ; nradcdt(3) =  NGTHRB  ! i.e. any
 
@@ -96,13 +96,8 @@ allnmypools = ODB_poolinfo(ihandle_in)
 allocate(allmypoolids(allnmypools))
 allnmypools = ODB_poolinfo(ihandle_in, allmypoolids)
 !== compute hdr_min i.e. the minimun poolno for this sub-database
-!== should be vnproc+1 for CCMA and any value for ECMA
-!== we assume CCMA --> CCMA.obs and CCMA.grid
-!if (trim(cdname_in) .eq. 'CCMA') then
-!   ihdr_min = vnproc +1 
-!else
-   ihdr_min = MINVAL ( lpoolno, lpoolno > 0)
-!end if
+
+ihdr_min = MINVAL ( lpoolno, lpoolno > 0)
 !*AFwrite(0,*) 'DISTRIBUTEDB: ihdr_min = ', ihdr_min
 ! Need to find the list of pools we will have to use with lpoolno
 nmypools = 0
@@ -149,11 +144,6 @@ if (j > 0) LLdone(j) = .true.
 target = 'timeslot_index'
 j = table_lookup(target, LLdone)
 if (j > 0) LLdone(j) = .true.
-
-target = 'bufr'
-j = table_lookup(target, LLdone)
-if (j > 0) LLdone(j) = .true.
-
 
 !== Radiance children body-tables (allsky_body, etc.)
 do jloop=1,nradparent
@@ -322,8 +312,8 @@ j = table_lookup(target, LLdone)
 if (j > 0) then
   itype=0
   if (trim(cdname_in) .eq. 'CCMA' .or. &
-      (kobstype(kidx) .eq. NSATEM .and.  &
-       (kcodetype(kidx) .eq. NSSMI .or. kcodetype(kidx) .eq. NGTHRB ))) then
+      ((kobstype(kidx) .eq. NSATEM .and. kcodetype(kidx) .eq. NGTHRB) .or. &
+       (kobstype(kidx) .eq. NALLSKY .or. kcodetype(kidx) .eq. NSSMI ))) then
       CALL xchangedatadistdb(target, '@'//target, trim(obsdist_)//target,         &
                            & cdname_in, ihandle_in,                               &
                            & kall, itype, kidx, kobstype, kcodetype, ksensor,     &

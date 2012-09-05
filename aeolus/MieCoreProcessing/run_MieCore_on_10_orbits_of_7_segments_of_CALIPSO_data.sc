@@ -1,4 +1,4 @@
-#!/bin/csh
+#!/usr/bin/env csh
 ./run_MieCore_on_7_segments_of_CALIPSO_data.sc 1
 ./run_MieCore_on_7_segments_of_CALIPSO_data.sc 2
 ./run_MieCore_on_7_segments_of_CALIPSO_data.sc 3

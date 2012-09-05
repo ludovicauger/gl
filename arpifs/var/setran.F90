@@ -44,11 +44,13 @@ subroutine setran (KCONSEED,YD_RANDOM_STREAM,KOUTSEED)
 !    M.Hamrud      01-Oct-2003 CY28 Cleaning
 !    M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !    M.Fisher      2004-05-06 - Added argument yd_random_stream
+!    P.Bechtold    14/05/2012 replace 86400 by RDAY
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
+USE YOMCST    ,ONLY : RDAY
 USE RANDOM_NUMBERS_MIX
 
 IMPLICIT NONE
@@ -75,7 +77,7 @@ zirr1 = 0.5_JPRB*(SQRT(5._JPRB)-1.0_JPRB)
 !--- generate a unique number from the date and the input KCONSEED
 
 ztim = RJUDAT(NCCAA(NINDAT),NMM(NINDAT),NDD(NINDAT))&
- & -1720994.5_JPRB + real(NSSSSS,JPRB)/86400._JPRB &
+ & -1720994.5_JPRB + real(NSSSSS,JPRB)/RDAY &
  & -2581470.3_JPRB*KCONSEED  
 
 !--- multiply by an irrational number to randomize the bits and scale

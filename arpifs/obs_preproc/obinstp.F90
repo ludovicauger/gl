@@ -27,6 +27,7 @@ SUBROUTINE OBINSTP(PLAT   ,PLON   ,KSTID  ,&
 !           KINSTP  = INSTRUMENT TYPE
 
 !        OBINSTP IS CALLED BY SUBROUTINES:
+!           ALL SUBROUTINES ENDING WITH "IN" IN DIRECTORY:  ifs/obs_preproc
 
 !     METHOD
 !     ------
@@ -46,6 +47,7 @@ SUBROUTINE OBINSTP(PLAT   ,PLON   ,KSTID  ,&
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        N.Bormann     23-Dec-2004 RARAD becomes LIMB
+!        S. ABDALLA    20-Jun-2011 RESERVE A BLOCK FOR RADAR ALTIMETER
 
 !-----------------------------------------------------------------------
 
@@ -61,7 +63,7 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NMETAR   ,NPGPS    ,&
  & NAIREP   ,&
  & NSATOB   ,NDRIBU   ,NTEMP    ,NPILOT   ,NSATEM   ,&
  & NSTMCD   ,NSTOVS   ,NGTHRB   ,NGTHR1   ,&
- & NGTHR2   ,NPAOB    ,NSCATT   ,NLIMB  
+ & NGTHR2   ,NPAOB    ,NSCATT   ,NLIMB    ,NRALT
 USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
@@ -145,13 +147,13 @@ ELSEIF(KOBTYP == NSATOB)     THEN
     ELSEIF(KSTID >= NSTBSID4.AND.KSTID < NSTBSID5     )    THEN
       KINSTP = NSTBITIN
     ELSE
-      WRITE(NULOUT,'(''0WARNING IN SUBROUTINE OBINSTP'')')
-      WRITE(NULOUT,'('' UNKNOWN STATION ID:'',I10)')   KSTID
-      WRITE(NULOUT,'('' OBS. TYPE         :'',I10)')   KOBTYP
-      WRITE(NULOUT,'('' CODE TYPE         :'',I10)')   KCDTYP
-      WRITE(NULOUT,'('' LATITUDE          :'',F10.2)') PLAT
-      WRITE(NULOUT,'('' LONGITUDE         :'',F10.2)') PLON
-      WRITE(NULOUT,'('' INS. TYPE/I1/I2I2 SET TO MISSING'')')
+!     WRITE(NULOUT,'(''0WARNING IN SUBROUTINE OBINSTP'')')
+!     WRITE(NULOUT,'('' UNKNOWN STATION ID:'',I10)')   KSTID
+!     WRITE(NULOUT,'('' OBS. TYPE         :'',I10)')   KOBTYP
+!     WRITE(NULOUT,'('' CODE TYPE         :'',I10)')   KCDTYP
+!     WRITE(NULOUT,'('' LATITUDE          :'',F10.2)') PLAT
+!     WRITE(NULOUT,'('' LONGITUDE         :'',F10.2)') PLON
+!     WRITE(NULOUT,'('' INS. TYPE/I1/I2I2 SET TO MISSING'')')
     ENDIF
   ENDIF
 !*
@@ -237,6 +239,16 @@ ELSEIF(KOBTYP == NSCATT)     THEN
 !                       -------------------------------------------
 
 ELSEIF(KOBTYP == NLIMB)     THEN
+!*
+!-----------------------------------------------------------------------
+
+!        12.            RADAR ALTIMETER OBSERVATIONS INSTRUMENT SPECIFICATIONS
+!                       ------------------------------------------------------
+
+ELSEIF(KOBTYP == NRALT)     THEN
+
+! ANY RADAR ALTIMETER RELATED INSTRUMENT SPECIFICATIONS SHOULD BE INTRODUCED HERE
+
 !*
 !-----------------------------------------------------------------------
 

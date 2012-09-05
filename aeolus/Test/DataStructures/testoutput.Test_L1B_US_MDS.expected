@@ -4,66 +4,62 @@ Output to stdout was:
  testing L1B_US_MDS
  initialising
  printing datastructure: 
- US_MDS%...
- ...%start_of_obs_datetime: 
- ...%Obs_US%...
- US%Mie%...
-==> size(US%Mie) = 25 [printing first and last one]
- US%Mie(01)%...
- ...%Data_Quality_Flag =        0
- ...%Useful_Signal     = [missing]    
- US%Mie(25)%...
- ...%Data_Quality_Flag =        0
- ...%Useful_Signal     = [missing]    
- US%Rayleigh%...
-==> size(US%Rayleigh) = 25 [printing first and last one]
- US%Rayleigh(01)%...
- ...%Data_Quality_Flag =        0
- ...%Useful_Signal_Channel_A = [missing]    
- ...%Useful_Signal_Channel_B = [missing]    
- US%Rayleigh(25)%...
- ...%Data_Quality_Flag =        0
- ...%Useful_Signal_Channel_A = [missing]    
- ...%Useful_Signal_Channel_B = [missing]    
-==> size(US_MDS%Meas_US) = 67 [printing first and last one]
- US_MDS%Meas_US(01)%...
- US%Mie%...
-==> size(US%Mie) = 25 [printing first and last one]
- US%Mie(01)%...
- ...%Data_Quality_Flag =        0
- ...%Useful_Signal     = [missing]    
- US%Mie(25)%...
- ...%Data_Quality_Flag =        0
- ...%Useful_Signal     = [missing]    
- US%Rayleigh%...
-==> size(US%Rayleigh) = 25 [printing first and last one]
- US%Rayleigh(01)%...
- ...%Data_Quality_Flag =        0
- ...%Useful_Signal_Channel_A = [missing]    
- ...%Useful_Signal_Channel_B = [missing]    
- US%Rayleigh(25)%...
- ...%Data_Quality_Flag =        0
- ...%Useful_Signal_Channel_A = [missing]    
- ...%Useful_Signal_Channel_B = [missing]    
- US_MDS%Meas_US(67)%...
- US%Mie%...
-==> size(US%Mie) = 25 [printing first and last one]
- US%Mie(01)%...
- ...%Data_Quality_Flag =        0
- ...%Useful_Signal     = [missing]    
- US%Mie(25)%...
- ...%Data_Quality_Flag =        0
- ...%Useful_Signal     = [missing]    
- US%Rayleigh%...
-==> size(US%Rayleigh) = 25 [printing first and last one]
- US%Rayleigh(01)%...
- ...%Data_Quality_Flag =        0
- ...%Useful_Signal_Channel_A = [missing]    
- ...%Useful_Signal_Channel_B = [missing]    
- US%Rayleigh(25)%...
- ...%Data_Quality_Flag =        0
- ...%Useful_Signal_Channel_A = [missing]    
- ...%Useful_Signal_Channel_B = [missing]    
+US_MDS%start_of_obs_datetime: [missing]
+US_MDS%Obs_US%Mie(01)%Data_Quality_Flag = FFFFFFFF
+REALACC(12)
+US_MDS%Obs_US%Mie(01)%Useful_Signal     = [missing] [PixelLevel]
+ENDREALACC
+US_MDS%Obs_US%Mie(25)%Data_Quality_Flag = FFFFFFFF
+REALACC(12)
+US_MDS%Obs_US%Mie(25)%Useful_Signal     = [missing] [PixelLevel]
+ENDREALACC
+US_MDS%Obs_US%Rayleigh(01)%Data_Quality_Flag       = FFFFFFFF
+REALACC(12)
+US_MDS%Obs_US%Rayleigh(01)%Useful_Signal_Channel_A = [missing] [PixelLevel]
+US_MDS%Obs_US%Rayleigh(01)%Useful_Signal_Channel_B = [missing] [PixelLevel]
+ENDREALACC
+US_MDS%Obs_US%Rayleigh(25)%Data_Quality_Flag       = FFFFFFFF
+REALACC(12)
+US_MDS%Obs_US%Rayleigh(25)%Useful_Signal_Channel_A = [missing] [PixelLevel]
+US_MDS%Obs_US%Rayleigh(25)%Useful_Signal_Channel_B = [missing] [PixelLevel]
+ENDREALACC
+US_MDS%Meas_US(01)%Mie(01)%Data_Quality_Flag = FFFFFFFF
+REALACC(12)
+US_MDS%Meas_US(01)%Mie(01)%Useful_Signal     = [missing] [PixelLevel]
+ENDREALACC
+US_MDS%Meas_US(01)%Mie(25)%Data_Quality_Flag = FFFFFFFF
+REALACC(12)
+US_MDS%Meas_US(01)%Mie(25)%Useful_Signal     = [missing] [PixelLevel]
+ENDREALACC
+US_MDS%Meas_US(01)%Rayleigh(01)%Data_Quality_Flag       = FFFFFFFF
+REALACC(12)
+US_MDS%Meas_US(01)%Rayleigh(01)%Useful_Signal_Channel_A = [missing] [PixelLevel]
+US_MDS%Meas_US(01)%Rayleigh(01)%Useful_Signal_Channel_B = [missing] [PixelLevel]
+ENDREALACC
+US_MDS%Meas_US(01)%Rayleigh(25)%Data_Quality_Flag       = FFFFFFFF
+REALACC(12)
+US_MDS%Meas_US(01)%Rayleigh(25)%Useful_Signal_Channel_A = [missing] [PixelLevel]
+US_MDS%Meas_US(01)%Rayleigh(25)%Useful_Signal_Channel_B = [missing] [PixelLevel]
+ENDREALACC
+US_MDS%Meas_US(67)%Mie(01)%Data_Quality_Flag = FFFFFFFF
+REALACC(12)
+US_MDS%Meas_US(67)%Mie(01)%Useful_Signal     = [missing] [PixelLevel]
+ENDREALACC
+US_MDS%Meas_US(67)%Mie(25)%Data_Quality_Flag = FFFFFFFF
+REALACC(12)
+US_MDS%Meas_US(67)%Mie(25)%Useful_Signal     = [missing] [PixelLevel]
+ENDREALACC
+US_MDS%Meas_US(67)%Rayleigh(01)%Data_Quality_Flag       = FFFFFFFF
+REALACC(12)
+US_MDS%Meas_US(67)%Rayleigh(01)%Useful_Signal_Channel_A = [missing] [PixelLevel]
+US_MDS%Meas_US(67)%Rayleigh(01)%Useful_Signal_Channel_B = [missing] [PixelLevel]
+ENDREALACC
+US_MDS%Meas_US(67)%Rayleigh(25)%Data_Quality_Flag       = FFFFFFFF
+REALACC(12)
+US_MDS%Meas_US(67)%Rayleigh(25)%Useful_Signal_Channel_A = [missing] [PixelLevel]
+US_MDS%Meas_US(67)%Rayleigh(25)%Useful_Signal_Channel_B = [missing] [PixelLevel]
+ENDREALACC
+ GetByteSize_L1B_US_MDS(US_MDS):  44212
  deleting
  test ended succesfull
 ---------------------

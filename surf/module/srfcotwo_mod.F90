@@ -162,7 +162,10 @@ REAL(KIND=JPRB)    :: ZFSN(KLON)
 REAL(KIND=JPRB)    :: ZOMEGASN(KLON)
 REAL(KIND=JPRB)    :: ZFITAUSN(KLON)
 
-REAL(KIND=JPRB)    :: ZRQ10
+REAL(KIND=JPRB)    :: ZBARE(KLON)
+REAL(KIND=JPRB)    :: ZRQ10 
+REAL(KIND=JPRB)    :: ZEPSR  !limit value for ZRQ10 when temperature is very high (>56deg)
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
  
 
@@ -225,39 +228,46 @@ IF (LHOOK) CALL DR_HOOK('SRFCOTWO_MOD:SRFCOTWO',0,ZHOOK_HANDLE)
 
 ! initialization of local variables
 
-DO JL=KIDIA,KFDIA
-  ZFWCO2(JL)=0._JPRB
-  ZWROOT(JL)=0._JPRB
-  DO JVT=1,NVTILES
-    ZAGVT(JL,JVT)=0._JPRB
-    ZRDVT(JL,JVT)=0._JPRB
-    ZANVT(JL,JVT)=0._JPRB
-    ZRSOIL_STRVT(JL,JVT)=0._JPRB
-    ZRECOVT(JL,JVT)=0._JPRB
-    ZCO2FLUXVT(JL,JVT)=0._JPRB
-  ENDDO
-ENDDO
-ZRWCAP=0._JPRB
-ZRHO=0._JPRB
-ZCVS=0._JPRB
-ZTSOIL=0._JPRB
-ZWSOIL=0._JPRB
-ZRSWC=0._JPRB
-ZS=0._JPRB
+    ZFSN(KIDIA:KFDIA)=1._JPRB
+    ZSNDEP(KIDIA:KFDIA)=0._JPRB
+    ZFWCO2(KIDIA:KFDIA)=0._JPRB
+    ZWROOT(KIDIA:KFDIA)=0._JPRB
+    ZAGVT(KIDIA:KFDIA,:)=0._JPRB
+    ZRDVT(KIDIA:KFDIA,:)=0._JPRB
+    ZANVT(KIDIA:KFDIA,:)=0._JPRB
+    ZRSOIL_STRVT(KIDIA:KFDIA,:)=0._JPRB
+    ZRECOVT(KIDIA:KFDIA,:)=0._JPRB
+    ZCO2FLUXVT(KIDIA:KFDIA,:)=0._JPRB
+    ZBARE(KIDIA:KFDIA)=0._JPRB
+
+    ZRWCAP=0._JPRB
+    ZRHO=0._JPRB
+    ZCVS=0._JPRB
+    ZTSOIL=0._JPRB
+    ZWSOIL=0._JPRB
+    ZRSWC=0._JPRB
+    ZS=0._JPRB
+    ZRQ10=2.0_JPRB
+
+ZEPSR=0.0001_JPRB !limit value for ZRQ10 when soil temperature is above 56deg 
+
+
 ! End initialization
 
 DO JL=KIDIA,KFDIA
-
+   ZBARE(JL)=1._JPRB-PCVT(JL,KVTTL(4))-PCVT(JL,KVTTL(6))
    ! Csn if there is some vegetation  
    ! high veg
    IF (PCVT(JL,KVTTL(6)) .GT. 0._JPRB) THEN 
       ZCVS=PFRTI(JL,7)/PCVT(JL,KVTTL(6))
    ! low veg
    ELSEIF  (PCVT(JL,KVTTL(4)) .GT. 0._JPRB) THEN
-      ZCVS=PFRTI(JL,5)/(PCVT(JL,KVTTL(4)))
+      ZCVS=PFRTI(JL,5)/(PCVT(JL,KVTTL(4))+ZBARE(JL))
    ELSE
       ZCVS=0._JPRB
    ENDIF
+     ZCVS=MAX(ZCVS,0._JPRB)
+     ZCVS=MIN(ZCVS,1._JPRB)
 
    ! MIND: values are positive downwards
 
@@ -268,6 +278,7 @@ DO JL=KIDIA,KFDIA
       ZANVT(JL,KVTTL(4))=0._JPRB      
    ELSE
       ZAGVT(JL,KVTTL(4))=(1._JPRB-ZCVS)*PAGTI(JL,4)
+      ZAGVT(JL,KVTTL(4))=MAX(ZAGVT(JL,KVTTL(4)),0.0_JPRB)
       ZRDVT(JL,KVTTL(4))=(1._JPRB-ZCVS)*PRDTI(JL,4)
       ZANVT(JL,KVTTL(4))=(1._JPRB-ZCVS)*PANTI(JL,4)
    ENDIF
@@ -277,6 +288,7 @@ DO JL=KIDIA,KFDIA
    ! fraction shaded snow cover  added to fraction high veg
    IF (PCVT(JL,KVTTL(6)) > 0._JPRB) THEN
       ZAGVT(JL,KVTTL(6))=ZCVS*PAGTI(JL,7)+(1._JPRB-ZCVS)*PAGTI(JL,6)
+      ZAGVT(JL,KVTTL(6))=MAX(ZAGVT(JL,KVTTL(6)),0.0_JPRB)
       ZRDVT(JL,KVTTL(6))=ZCVS*PRDTI(JL,7)+(1._JPRB-ZCVS)*PRDTI(JL,6)
       ZANVT(JL,KVTTL(6))=ZCVS*PANTI(JL,7)+(1._JPRB-ZCVS)*PANTI(JL,6)
    ELSE 
@@ -327,18 +339,23 @@ DO JL=KIDIA,KFDIA
   ZTSOIL=ZTSOIL-RTT
 !  ZTSOIL=PTSOIL(JL,2)-RTT
 
+   ZBARE(JL)=1._JPRB-PCVT(JL,KVTTL(4))-PCVT(JL,KVTTL(6))
+
    IF (PCVT(JL,KVTTL(6)) .GT. 0._JPRB) THEN 
       ZCVS=PFRTI(JL,7)/PCVT(JL,KVTTL(6))
    ! low veg
    ELSEIF  (PCVT(JL,KVTTL(4)) .GT. 0._JPRB) THEN
-      ZCVS=PFRTI(JL,5)/(PCVT(JL,KVTTL(4)))
+      ZCVS=PFRTI(JL,5)/(PCVT(JL,KVTTL(4))+ZBARE(JL))
    ELSE
       ZCVS=0._JPRB
    ENDIF
+     ZCVS=MAX(ZCVS,0._JPRB)
+     ZCVS=MIN(ZCVS,1._JPRB)
 
 !Cold season respiration
 !* calculation of snow depth
 ZSNDEP(JL)=PMSN(JL)/PDSN(JL)
+ZSNDEP(JL)=MAX(ZSNDEP(JL),0._JPRB)
 !* Respiration attenuation function for Snow pack
 !FSN=1-fsn*(1-exp(ws*z))
 !z=snow depth, ws=snow attenuation factor=2 10^4*(1-Fi*tau)*Dco2*rho(Mco2,STP)
@@ -357,6 +374,8 @@ ZFSN(JL)=1._JPRB-ZCVS*(1._JPRB-exp(-2._JPRB*ZSNDEP(JL)))
 ! to take into account Q10 temperature dependency esspecially for low values  
 ZRQ10=2.5665_JPRB-0.05308_JPRB*ZTSOIL+0.00238_JPRB*ZTSOIL*ZTSOIL-0.00004_JPRB*ZTSOIL*ZTSOIL*ZTSOIL
 !ZRQ10=RQ10 previously fixed to 2.
+ZRQ10=MAX(ZRQ10,ZEPSR)
+
 
   DO JVT=1,NVTILES
 ! ! For low temperature season respiration should be lower (Q10 higher) (McDowell et al.Tree Physiology 20, 2000) 
@@ -364,8 +383,10 @@ ZRQ10=2.5665_JPRB-0.05308_JPRB*ZTSOIL+0.00238_JPRB*ZTSOIL*ZTSOIL-0.00004_JPRB*ZT
 !  correspondancy between tiles and high/low types
      IF  (JVT  ==  1 ) THEN
         IVT=4
-     ELSEIF (JVT  ==  2) THEN
+     ELSEIF ((JVT .EQ.  2) .AND. (PFRTI(JL,7) .EQ. 0._JPRB)) THEN  ! (KVEG(JL,6)=KVEG(JL,7)=KTVH )
         IVT=6
+     ELSEIF ((JVT .EQ.  2) .AND. (PFRTI(JL,7) .GT. 0._JPRB)) THEN  !(KVEG(JL,6)=KVEG(JL,7)=KTVH )
+        IVT=7
      ENDIF
 
     ZRSOIL_STRVT(JL,JVT)=ZFWCO2(JL)*RVR0VT(KVEG(JL,IVT))*ZRQ10**(0.1_JPRB*(ZTSOIL-25._JPRB))
@@ -406,6 +427,7 @@ DO JL=KIDIA,KFDIA
     PRECO(JL)=PRECO(JL)+PCVT(JL,JVT)*ZRECOVT(JL,JVT)*(-1._JPRB)
     PCO2FLUX(JL)=PCO2FLUX(JL)+PCVT(JL,JVT)*ZCO2FLUXVT(JL,JVT)*(-1._JPRB)
   ENDDO
+
 ENDDO
 
 

@@ -79,6 +79,7 @@ SUBROUTINE PPINTP(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KPPM,&
 !        ORIGINAL : 89-01-26
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R. El Khatib  27-Apr-2007 Optimization
+!        T. Wilhelmsson 20-Jul-2012 Exact when pp model level are equal 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -102,7 +103,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRXP(KPROMA,0:KFLEV,KPPM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRXPD(KPROMA,0:KFLEV,KPPM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFLDI(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLDO(KPROMA,KLEVP) 
-INTEGER(KIND=JPIM) :: IAB, JL, JLEVP
+INTEGER(KIND=JPIM) :: IAB, IBL, JL, JLEVP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -112,6 +113,31 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*       1.1   INTERPOLATE .
 IF (LHOOK) CALL DR_HOOK('PPINTP',0,ZHOOK_HANDLE)
+
+IF(.TRUE.) THEN
+
+DO JLEVP=KLOLEV,KLEVP
+  IF (.NOT.LDBLOW(JLEVP)) THEN
+    DO JL=KSTART,KPROF
+      IBL=KLEVB(JL,JLEVP,KSLCT)
+      IAB=IBL-1
+      PFLDO(JL,JLEVP)=PFLDI(JL,IBL)+(PFLDI(JL,IBL)-PFLDI(JL,IAB))* &
+       & (PRPRESC(JL,JLEVP)-PRXP(JL,IBL,KSLCT))*PRXPD(JL,IAB,KSLCT)
+    ENDDO
+  ELSE
+    DO JL=KSTART,KPROF
+      IF (.NOT.LDBELO(JL,JLEVP)) THEN
+        IBL=KLEVB(JL,JLEVP,KSLCT)
+        IAB=IBL-1
+        PFLDO(JL,JLEVP)=PFLDI(JL,IBL)+(PFLDI(JL,IBL)-PFLDI(JL,IAB))* &
+         & (PRPRESC(JL,JLEVP)-PRXP(JL,IBL,KSLCT))*PRXPD(JL,IAB,KSLCT)
+      ENDIF
+    ENDDO
+  ENDIF
+ENDDO
+
+!!!!!!!  This is the original version, please remove in CY39
+ELSE
 DO JLEVP=KLOLEV,KLEVP
   IF (.NOT.LDBLOW(JLEVP)) THEN
     DO JL=KSTART,KPROF
@@ -131,6 +157,8 @@ DO JLEVP=KLOLEV,KLEVP
     ENDDO
   ENDIF
 ENDDO
+ENDIF
+!!!!!!! Please remove
 
 !     ------------------------------------------------------------------
 

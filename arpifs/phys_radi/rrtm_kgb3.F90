@@ -1,9 +1,3 @@
-#ifdef RS6K
-@PROCESS NOOPTIMIZE
-#endif
-#ifdef VPP 
-!OPT SCALAR
-#endif
 SUBROUTINE RRTM_KGB3
 
 !     Originally by Eli J. Mlawer, Atmospheric & Environmental Research.

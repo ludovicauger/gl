@@ -97,6 +97,7 @@ SUBROUTINE rttov_calcemis_mw_k( &
 !INTF_END
 
 #include "rttov_fastem4_k.intfb.h"
+#include "rttov_fastem5_k.intfb.h"
 
 !lddocal constants:
   REAL(KIND=jprb)            , PARAMETER             :: windscale = 999999.0_JPRB
@@ -672,7 +673,7 @@ SUBROUTINE rttov_calcemis_mw_k( &
 !Set values for temperature polynomials (convert from kelvin to celsius)
         tcelsius_k       = tcelsius_k + tcelsius_cu_k * 3 * tcelsius_sq
         tcelsius_k       = tcelsius_k + tcelsius_sq_k * 2 * tcelsius
-      CASE (4)
+      CASE (4:5)
 ! using rttov_fastem4_k
         jreflectivity_k(:)  = reflectstokes_k(i, :)
         jemissivity_k(:)    = emissstokes_k(i, :)
@@ -692,7 +693,8 @@ SUBROUTINE rttov_calcemis_mw_k( &
         Wind_Speed_k        = 0.0_JPRB
         Temperature_k       = 0.0_JPRB
         Salinity_k          = 0.0_JPRB
-        CALL rttov_fastem4_k( &
+        If (wanted_fastem_ver == 4)Then
+          Call rttov_fastem4_k( &
               & freq_ghz,         &
               & Zenith_Angle,     &
               & prof%skin%t,      &
@@ -709,6 +711,25 @@ SUBROUTINE rttov_calcemis_mw_k( &
               & Rel_Azimuth,      &
               & Transmittance_k,  &
               & Rel_Azimuth_k)! Output
+        Else
+          Call rttov_fastem5_k( &
+              & freq_ghz,         &
+              & Zenith_Angle,     &
+              & prof%skin%t,      &
+              & Salinity,         &
+              & Wind_Speed,       &
+              & jemissivity_k,    &
+              & jreflectivity_k,  &
+              & Temperature_k,    &
+              & Salinity_k,       &
+              & Wind_Speed_k,     &
+              & jemissivity,      &
+              & jreflectivity,    &
+              & Transmittance,    &
+              & Rel_Azimuth,      &
+              & Transmittance_k,  &
+              & Rel_Azimuth_k)! Output
+        Endif
         prof_k%skin%salinity              = prof_k%skin%salinity + Salinity_k
         tcelsius_k                        = tcelsius_k + Temperature_k
         wind10_sq_k                       = 0.0_JPRB

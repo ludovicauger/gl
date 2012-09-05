@@ -4212,7 +4212,7 @@ HDR_loop: do j=1,nrows1
 
 !       1.4.1.5     MISSING STATION ALT event
 
-  if(irejR == 1 .AND. iev1R (13)==1        ) then
+  if(irejR == 1 .AND. iev1R (6)==1        ) then
     irepsel( 5) = irepsel( 5) + 1
     cycle hdr_LOOP
   endif
@@ -4220,7 +4220,7 @@ HDR_loop: do j=1,nrows1
 
 !       1.4.1.5     redundant rep, hence(?) datum
 
-  IF(irejR == 1 .AND.iev1R (10)==1) then
+  IF(irejR == 1 .AND.iev1R (5)==1) then
     irepsel( 6) = irepsel( 6) + 1
     CYCLE hdr_LOOP
   endif
@@ -4286,11 +4286,11 @@ HDR_loop: do j=1,nrows1
 
 !       1.5.4       not anal variable
 
-    if(irejD == 1 .and.iev1D(17)==1  )         CYCLE BODY_LOOP
+    if(irejD == 1 .and.iev1D(13)==1  )         CYCLE BODY_LOOP
 
 !       1.5.5       redundant rep, hence datum
 
-    IF(irejd == 1 .AND.iev1D (26)==1) then
+    IF(irejd == 1 .AND.iev1D (20)==1) then
       ipssel( 1) = ipssel( 1) + 1
       CYCLE BODY_LOOP
     endif
@@ -4312,7 +4312,7 @@ HDR_loop: do j=1,nrows1
 
 !       1.5.8       BAD REPORTING PRACTICE
 
-    if(irejD == 1 .AND. iev1D ( 7)==1        ) then
+    if(irejD == 1 .AND. iev1D ( 6)==1        ) then
       ipssel( 4) = ipssel( 4) + 1
       CYCLE BODY_LOOP
     endif
@@ -4351,7 +4351,7 @@ HDR_loop: do j=1,nrows1
 
 !       1.5.11      REDUNDANT DATUM
 
-    if(irejD == 1 .AND. iev1D (13)==1        ) then
+    if(irejD == 1 .AND. iev1D (11)==1        ) then
       ipssel( 7) = ipssel( 7) + 1
       CYCLE BODY_LOOP
     endif

@@ -28,12 +28,11 @@ SUBROUTINE FLTBGCALC
 !      Original   09-
 !-----------------------------------------------------------------------
  
-USE PARKIND1 , ONLY : JPIM,JPRB
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMHOOK  , ONLY : LHOOK,DR_HOOK
-USE YOMDIM   , ONLY : NFLEVL,NS3D
-USE YOMJG    , ONLY : JB_STRUCT ! SPJB_VARS_INFO, N_SPJB_VARS, LOBJTRUNC
-                                !,NSMAXT 
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMCT0   , ONLY : LECMWF
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NFLEVL, NS3D
+USE YOMJG    , ONLY : JB_STRUCT
 USE YOMMP    , ONLY : MYPROC
 
 !-----------------------------------------------------------------------

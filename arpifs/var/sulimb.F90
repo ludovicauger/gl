@@ -137,7 +137,6 @@ DO J=1,NLIMBGRP
   Y_LIMBGRP_TABLE(J)%satgroup  = J
 
   Y_LIMBGRP_TABLE(J)%rtid         = NMDI
-  Y_LIMBGRP_TABLE(J)%rtsubtype    = NMDI
   Y_LIMBGRP_TABLE(J)%rtseries     = NMDI
   Y_LIMBGRP_TABLE(J)%nmxchan      = 0
   Y_LIMBGRP_TABLE(J)%nlsat        = 0
@@ -331,16 +330,15 @@ CALL GSTATS(1797,1)
 !     1.6 PRINT the Y_LIMBGRP_TABLE
 
 DO j=1,NLIMBGRP
-  WRITE(IU,'(1x,2A,10(/A,I7))')&
+  WRITE(IU,'(1x,2A,9(/A,I7))')&
    & ' JOT-sname: ',JOT(NLIMB)%jost(J)%sname,&
    & ' Y_LIMBGRP_TABLE%satgroup: ',  Y_LIMBGRP_TABLE(J)%satgroup,&
    & '                %codetype: ',  Y_LIMBGRP_TABLE(J)%codetype,&
    & '                %bufrsatid: ', Y_LIMBGRP_TABLE(J)%bufrsatid,&
    & '                %sensor: ',    Y_LIMBGRP_TABLE(J)%sensor,&
-   & '                %rtid: ',      Y_LIMBGRP_TABLE(J)%rtid,&
-   & '                %rtsubtype: ', Y_LIMBGRP_TABLE(J)%rtsubtype,&
-   & '                %rtcoef_pos: ',Y_LIMBGRP_TABLE(J)%rtcoef_pos,&
    & '                %rtseries: ',  Y_LIMBGRP_TABLE(J)%rtseries,&
+   & '                %rtid: ',      Y_LIMBGRP_TABLE(J)%rtid,&
+   & '                %rtcoef_pos: ',Y_LIMBGRP_TABLE(J)%rtcoef_pos,&
    & '                %nmxchan: ',   Y_LIMBGRP_TABLE(J)%nmxchan,&
    & '                %nlsat: ',     Y_LIMBGRP_TABLE(J)%nlsat
 ENDDO

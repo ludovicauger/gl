@@ -52,7 +52,7 @@ USE YOMMP    , ONLY : MYPROC
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMGEM   , ONLY : YRVETA
-USE YOMCVER  , ONLY : RDDERI
+USE YOMVERTFE, ONLY : RDDERI
 
 !     ------------------------------------------------------------------
 

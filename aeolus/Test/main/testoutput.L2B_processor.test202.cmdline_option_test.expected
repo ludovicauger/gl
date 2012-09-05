@@ -1,0 +1,36 @@
+---------------------
+Output to stdout was:
+---------------------
+ 
+ Possible commandline options for the L2B_processor main program:
+ 
+ L2B_processor <JobOrderFilename.xml>
+    
+    or
+    
+ L2B_processor
+    [<JobOrderFilename.xml>]
+    [-LogFile <filename>]
+    
+    or
+    
+ L2B_processor [-h|--help]
+    
+    or
+    
+ L2B_processor [-v|--version]
+    
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] (BUFFERED) Starting L2B-Processor
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] (BUFFERED) aborted aeolus_l2bp_setup
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] (BUFFERED) the program will be stopped
+---------------------
+DIFFTOOLIGNORE
+---------------------
+Output to stderr was:
+---------------------
+STOP 0
+---------------------
+DIFFTOOLENDIGNORE
+---------------------
+command exit status = [0]
+---------------------

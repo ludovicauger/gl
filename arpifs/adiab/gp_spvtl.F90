@@ -1,6 +1,6 @@
 SUBROUTINE GP_SPVTL( &
  ! - INPUT --------------------------------------------------------------
- & LDLADNMI,KST,KEND,&
+ & KST,KEND,&
  & PSPT0,PSPT0L,PSPT0M,PSPT9,&
  ! - OUTPUT -------------------------------------------------------------
  & PRE0,PRE0L,PRE0M,PRE9,&
@@ -26,7 +26,6 @@ USE YOMSIMPHL, ONLY : LSIMPH
 
 !   INPUT:
 !   ------
-!   LDLADNMI           : .T.: adiabatic NMI
 !   KST                : start of work
 !   KEND               : depth of work
 !   PSPT0,PSPT0L,PSPT0M: log(prehyds) and derivatives at t.
@@ -68,7 +67,6 @@ USE YOMSIMPHL, ONLY : LSIMPH
 
 IMPLICIT NONE
 
-LOGICAL           ,INTENT(IN)    :: LDLADNMI 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT0(NPROMA) 
@@ -94,7 +92,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GP_SPVTL',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-IF (.NOT.((LSIMPH.AND..NOT.LDLADNMI).OR.LNHDYN)) THEN
+IF (.NOT.(LSIMPH.OR.LNHDYN)) THEN
   LLPRE9=.FALSE.
 ELSE
   IF (LTWOTL) THEN

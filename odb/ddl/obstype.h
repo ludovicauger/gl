@@ -11,8 +11,12 @@ SET  $SATEM = 7;
 SET  $PAOB  = 8;
 SET  $SCATT = 9;
 SET  $LIMB  = 10;
+SET  $ISAC  = 11;
+SET  $RALT  = 12;
 SET  $RADAR = 13;
 SET  $GBRAD = 14;
+SET  $LIDAR = 15;
+SET  $ALLSKY = 16;
 
 // CMA codetypes (used to be in obschar.codetype@hdr) for $SATEM :
 

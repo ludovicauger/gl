@@ -38,16 +38,15 @@ SUBROUTINE SUMDFCE
 !      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : NPROC
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMGEM   , ONLY :    NGPTOT   ,NGPTOTG
+USE YOMDIM   , ONLY : NFLEVG, NPROMA
+USE YOMGEM   , ONLY : NGPTOT, NGPTOTG
 USE YOMLUN   , ONLY : NULOUT
-USE YOMJG    , ONLY : JB_STRUCT ! LCFCE    ,FCEMN3D    ,FGMWNE  ,NOFCEF
-                                !,SPJB_VARS_INFO, N_SPJB_VARS, FCEBUF
+USE YOMJG    , ONLY : JB_STRUCT
 USE YOMGC    , ONLY : YRGSGEOM_NB
-USE YOMGRB   , ONLY : NGRBVO
+USE YOMGRIB  , ONLY : NGRBVO
 USE MPL_MODULE
 
 !     ------------------------------------------------------------------

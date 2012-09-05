@@ -90,7 +90,7 @@ ZTHETA(:)=RPI/2._JPRB
 ! the following line should be removed (debug)
 !PCLWF5(:,:)=6.E-3_JPRB
 !*       0.1     CHARACTERISTICS OF THE SPECIES
-!   	        ------------------------------
+!        ------------------------------
  
 !*       0.1.1    Raindrops characteristics
  
@@ -129,7 +129,7 @@ ZTHETA(:)=RPI/2._JPRB
 ! XCXG = -1.0 ! Test of Ziegler (1988)
  
 !!*       0.2     DIMENSIONAL DISTRIBUTIONS OF THE SPECIES
-!	            ----------------------------------------
+!         ----------------------------------------
  
 !*       0.2.1    Raindrops distribution
  

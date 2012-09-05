@@ -63,7 +63,8 @@ program Difftool
                          compare_buffers_word_by_word
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
                               VerbosityReport, print_verbosity_setting
-  USE ErrorHandler, only: no_error, program_abort, error_cmdline_options
+  USE ErrorHandler, only: no_error, error_cmdline_options
+  USE logging, only: program_abort
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   !  #]
   !  #[ Variables

@@ -109,7 +109,7 @@ DO i = 1,KLEV
    zcomp1(i) = 1.0_JPRB - zpot*(zterm1 + zx*(zterm2 + zx*zterm3)) 
    
    zcomp1(i) = zcomp1(i) + zpot**2*(zd + zx**2*ze)
- 	
+
 ! compressibility for dry air
    
    zpot = zpd/PTEMP(i)

@@ -44,10 +44,10 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NDLON     ,NFLEVG   ,NSMAX    ,NMSMAX  ,NSPEC2
 USE YOMJG    , ONLY : JB_STRUCT ! FGSCNM3D, FGSCNM2D, JB_STRUCT%SPJB_VARS_INFO, N_SPJB_VARS
-USE YOMGRB   , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBLNSP
+USE YOMGRIB  , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBLNSP
 USE YEMGEO   , ONLY : EDELX
 USE YEMLAP   , ONLY : NCPLM    ,RLEPDIN  ,NPNE
-USE YOMGEM   , ONLY :    NGPTOT
+USE YOMGEM   , ONLY : NGPTOT
 USE YOMLUN   , ONLY : NULOUT   ,RESERVE_LUN, FREE_LUN   ,NULERR
 USE YOMMP    , ONLY : MYPROC   ,MYSETW
 USE YEMMP    , ONLY : NUEMP    ,NEPROCN
@@ -332,7 +332,7 @@ WRITE(NULOUT,*) '     5 : unbalanced temperature'
 WRITE(NULOUT,*) '     6 : surface pressure '
 IVARMAX=6
 
- HORIZ_LOOP : DO JFIL=1,IVARMAX
+HORIZ_LOOP : DO JFIL=1,IVARMAX
 
 !         2.2 Prepare horizontal correlation spectra for all variables
 
@@ -391,7 +391,7 @@ IVARMAX=6
 
  
 
- LL2D=.FALSE.
+  LL2D=.FALSE.
   IPTJB=HUGE(IPTJB)
   DO JFIELD=1,JB_STRUCT%CONFIG%N_SPJB_VARS
     IF (JFIL==1 .AND. JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBVO) THEN
@@ -431,7 +431,8 @@ IVARMAX=6
     ENDIF
   ENDDO
 
- ENDDO HORIZ_LOOP
+ENDDO HORIZ_LOOP
+
 !         2.3 R.I.P. Old separable horizontal correlations (ex-SUGERCO)
 
 !     Separable correls setup is commented out because it can no longer
@@ -515,7 +516,7 @@ CALL GSTATS(1929,1)
 
 WRITE(NULOUT,*) ' Diagnostics of the horizontal correlations :'
 
- VARIABLE_LOOP : DO JFIL=1,IVARMAX
+VARIABLE_LOOP : DO JFIL=1,IVARMAX
   IFLEV=NFLEVG
   IF(JFIL == 6) IFLEV=1
   LL2D=.FALSE.
@@ -625,7 +626,7 @@ WRITE(NULOUT,*) ' Diagnostics of the horizontal correlations :'
       CALL FREE_LUN(IULTMP)
     ENDIF
   ENDIF
- ENDDO VARIABLE_LOOP
+ENDDO VARIABLE_LOOP
 !---------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUEJBCOR',1,ZHOOK_HANDLE)

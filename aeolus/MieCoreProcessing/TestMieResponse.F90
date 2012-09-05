@@ -6,15 +6,17 @@ program TestMieResponse
   !    Written by:  Jos de Kloe.
   !    created:     April-2006
   !---------------------------------------------------
-  !  #]
-  !  #[ Modifications:
-  !       23-May-2006  D. Tan     Null use of ParKind1 module
-  !       24-May-2006  D. Tan     Upgrade datatypes for full Mie core algorithm
-  !       25-May-2006  D. Tan     Simple input params, tobs and accd values
-  !       14-Feb-2007  P. Poli    Remove tobs input
-  !       03-Dec-2007  P. Poli    Re-introduce tobs input
-  !       28-Jan-2008  J. de Kloe added optional input of test datafile
-  !       07-May-2010  J. de Kloe hardcoded weight_col20 to the value of 1.0
+  ! Modifications:
+  !   23-May-2006  D. Tan     Null use of ParKind1 module
+  !   24-May-2006  D. Tan     Upgrade datatypes for full Mie core algorithm
+  !   25-May-2006  D. Tan     Simple input params, tobs and accd values
+  !   14-Feb-2007  P. Poli    Remove tobs input
+  !   03-Dec-2007  P. Poli    Re-introduce tobs input
+  !   28-Jan-2008  J. de Kloe added optional input of test datafile
+  !   07-May-2010  J. de Kloe hardcoded weight_col20 to the value of 1.0
+  !   23-Aug-2011  J. de Kloe correct the values of FWHMLoThresh and 
+  !                           FWHMUpThresh
+  !   25-Jan-2012  J. de Kloe added boolean flags to signal Mie problems
   !
   !  #]
   !  #[ modules used
@@ -22,11 +24,11 @@ program TestMieResponse
   USE MieResponse, only: ComputeMieResponse, numACCDCols, numUsefulACCDCols
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
   USE ErrorHandler, only: no_error, error_programming, &
-                          error_cmdline_options, error_reading_file, &
-                          program_abort
+                          error_cmdline_options, error_reading_file
   USE EE_CFI_Datatypes, only: IntAs, IntAuc, FAdoxy
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   USE LunManager, only: get_lun, free_lun
+  USE logging, only: program_abort
   !  #]
   !  #[ variables
   implicit none 
@@ -49,8 +51,16 @@ program TestMieResponse
   real(FAdoxy), dimension(1:numACCDCols) :: accd          ! input
   logical        :: isMeas                                ! input
   real(FAdoxy)   :: weight_col20                          ! input
-  real(FAdoxy)   :: PeakLoc,FWHM,Offset,OffsetSub, &
-                    PeakHeight,ResErr ! output
+  real(FAdoxy)   :: PeakLoc,FWHM,Offset,OffsetSub, &      ! output
+                    PeakHeight,ResErr                     ! output
+  logical        :: flag_MaxItLorFit                      ! output
+  logical        :: flag_ResErrThresh                     ! output
+  logical        :: flag_MaxItNonLinOpt                   ! output
+  logical        :: flag_PeakHeightLoThresh               ! output
+  logical        :: flag_PeakHeightUpThresh               ! output
+  logical        :: flag_FWHMLoThresh                     ! output
+  logical        :: flag_FWHMUpThresh                     ! output
+  logical        :: flag_PeakLocThresh                    ! output
   logical        :: ValFlag                               ! output
   integer(IntAs) :: NumIt                                 ! output
   integer(IntAs) :: error_flag                            ! output
@@ -62,8 +72,8 @@ program TestMieResponse
   StartFWHM          = 5.1_FAdoxy
   ResErrThresh       = 0.001_FAdoxy
   MaxItLorFit        = 30
-  FWHMUpThresh       = 2.0_FAdoxy
-  FWHMLoThresh       = 1.7_FAdoxy
+  FWHMUpThresh       = 2.3_FAdoxy
+  FWHMLoThresh       = 1.5_FAdoxy
   PeakHeightUpThresh = 1.6_FAdoxy
   PeakHeightLoThresh = 0.9_FAdoxy
   PeakLocThresh      = 1.0_FAdoxy
@@ -116,13 +126,17 @@ program TestMieResponse
   !  #]
   !  #[ do the test
   call ComputeMieResponse(ChoosenVerbosity,StartFWHM, &
-                          ResErrThresh,MaxItLorFit, FWHMUpThresh, &
-                          FWHMLoThresh, PeakHeightUpThresh, &
-                          PeakHeightLoThresh, PeakLocThresh, &
-                          NonLinOptThresh, MaxItNonLinOpt, &
-                          NumSpecSubSamp, tobs, accd, PeakLoc, FWHM, &
-                          Offset, OffsetSub, PeakHeight, ValFlag, ResErr, &
-                          isMeas, weight_col20, NumIt, error_flag)
+                 ResErrThresh,MaxItLorFit, FWHMUpThresh, &
+                 FWHMLoThresh, PeakHeightUpThresh, &
+                 PeakHeightLoThresh, PeakLocThresh, &
+                 NonLinOptThresh, MaxItNonLinOpt, &
+                 NumSpecSubSamp, tobs, accd, PeakLoc, FWHM, &
+                 Offset, OffsetSub, PeakHeight,&
+                 flag_MaxItLorFit,flag_ResErrThresh,flag_MaxItNonLinOpt,&
+                 flag_PeakHeightLoThresh,flag_PeakHeightUpThresh,&
+                 flag_FWHMLoThresh,flag_FWHMUpThresh,flag_PeakLocThresh,&
+                 ValFlag, ResErr, &
+                 isMeas, weight_col20, NumIt, error_flag)
 
   print *,"results:"
   print *,"REALACC(12)"

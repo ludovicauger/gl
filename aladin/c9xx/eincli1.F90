@@ -99,7 +99,7 @@ USE YEMGEO   , ONLY : ERPK     ,ELONC    ,ELATC    ,ELON1    ,&
  & EYWN     ,LMAP     ,LMRT
 USE YOMLUN   , ONLY : NULOUT
 USE PTRSPOR  , ONLY : XRNM     ,XREV
-USE YOMOP    , ONLY : NCADFORM
+USE YOMOPH   , ONLY : NCADFORM
 USE YOMGC    , ONLY : YRGSGEOM_NB
 
 !----------------------------------------------------------------------

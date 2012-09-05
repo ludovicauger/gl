@@ -1,4 +1,9 @@
-SUBROUTINE SUQNORM(PQNORM1,PQNORM2,PQNORM3)
+SUBROUTINE SUQNORM(PQNORM1,PQNORM2,PQNORM3, &
+                &  PQNORM_ADJUST_VOR, &
+                &  PQNORM_ADJUST_DIV, &
+                &  PQNORM_ADJUST_T, &
+                &  PQNORM_ADJUST_Q, &
+                &  PQNORM_ADJUST_LNSP)
 
 !     Purpose.
 !     --------
@@ -6,10 +11,22 @@ SUBROUTINE SUQNORM(PQNORM1,PQNORM2,PQNORM3)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SUQNORM
+!        *CALL* *SUQNORM (PQNORM1,PQNORM2,PQNORM3, &
+!               &  PQNORM_ADJUST_VOR, &
+!               &  PQNORM_ADJUST_DIV, &
+!               &  PQNORM_ADJUST_T, &
+!               &  PQNORM_ADJUST_Q, &
+!               &  PQNORM_ADJUST_LNSP)
 
 !      Explicit arguments :
 !      --------------------
+!           PQNORM1,PQNORM2,PQNORM3 (out) - Weights defining the norm
+!           PQNORM_ADJUST_VOR  (in) - Factor adjusting the vorticity weight
+!           PQNORM_ADJUST_DIV  (in) - Factor adjusting the divergence weight
+!           PQNORM_ADJUST_T    (in) - Factor adjusting the temperature weight
+!           PQNORM_ADJUST_Q    (in) - Factor adjusting the humidity weight
+!           PQNORM_ADJUST_LNSP (in) - Factor adjusting the LNSP weight
+
 !     Reference.
 !     ----------
 !     Author.
@@ -21,6 +38,7 @@ SUBROUTINE SUQNORM(PQNORM1,PQNORM2,PQNORM3)
 !        Original : 98-10-21
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Y.Tremolet    17-Nov-2008 Jc-DFI diagnostics in outer loop
+!        M.Fisher      15-Nov-2011 Added PQNORM_ADJUST_* weights
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -43,6 +61,13 @@ IMPLICIT NONE
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQNORM1(NFLEVL,2) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQNORM2(0:NSMAX,NFD2D) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQNORM3(NFLSUR,0:NSMAX,NS3D) 
+
+REAL(KIND=JPRB)   ,INTENT(IN)   :: PQNORM_ADJUST_VOR
+REAL(KIND=JPRB)   ,INTENT(IN)   :: PQNORM_ADJUST_DIV
+REAL(KIND=JPRB)   ,INTENT(IN)   :: PQNORM_ADJUST_T
+REAL(KIND=JPRB)   ,INTENT(IN)   :: PQNORM_ADJUST_Q
+REAL(KIND=JPRB)   ,INTENT(IN)   :: PQNORM_ADJUST_LNSP
+
 !     Local variables
 
 INTEGER(KIND=JPIM) :: JLEV, ILEV, JN
@@ -71,13 +96,13 @@ DO JN = 0, NSMAX
     ILEV = MYLEVS(JLEV)
     ZT   = RCPD*SIDELP(ILEV)/(SITR*2.0_JPRB)
     ZHU  = COEQTERM*((RLVTT**2)/(RCPD*SITR))*SIDELP(ILEV)/2.0_JPRB
-    PQNORM3(JLEV,JN,2) = -ZINVLAP*SIDELP(ILEV)/2.0_JPRB
-    PQNORM3(JLEV,JN,1) = -ZINVLAP*SIDELP(ILEV)/2.0_JPRB
+    PQNORM3(JLEV,JN,2) = -PQNORM_ADJUST_DIV*ZINVLAP*SIDELP(ILEV)/2.0_JPRB
+    PQNORM3(JLEV,JN,1) = -PQNORM_ADJUST_VOR*ZINVLAP*SIDELP(ILEV)/2.0_JPRB
     IF(LSPT) THEN
-      PQNORM3(JLEV,JN,3) = ZT
+      PQNORM3(JLEV,JN,3) = PQNORM_ADJUST_T*ZT
     ENDIF
     IF(YQ%LSP) THEN
-      PQNORM3(JLEV,JN,4) = ZHU
+      PQNORM3(JLEV,JN,4) = PQNORM_ADJUST_Q*ZHU
     ENDIF
   ENDDO
 ENDDO
@@ -85,7 +110,7 @@ ENDDO
 !     Surface pressure component
 
 DO JN = 0, NSMAX
-  PQNORM2(JN,1) = SIRPRG/SIRPRN/2.0_JPRB
+  PQNORM2(JN,1) = PQNORM_ADJUST_LNSP*SIRPRG/SIRPRN/2.0_JPRB
 ENDDO
 
 JLEV = NFLEVL/2

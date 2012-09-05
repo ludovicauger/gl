@@ -46,6 +46,7 @@ SUBROUTINE GRIDFPOS(LDCFU,LDXFU,LDLAG)
 !      K. Yessad : 28-02-2007 DM-features optimisations in FULL-POS
 !      K. Yessad (oct 2010): multi-linear interpolations.
 !      K. Yessad (dec 2011): call directly SCAN2M.
+!      R. El Khatib : 18-Jul-2012 Move away from SCAN2M.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -61,7 +62,10 @@ USE YOMDFPB  , ONLY : NLENHFPB ,HFPBUF   ,NSTAHFPB ,NELENHFP ,HEFPBUF  , &
 USE YOMPFPB  , ONLY : NLENGFPB ,GFPBUF   ,NSTAGFPB ,NELENGFP ,GEFPBUF  , &
  & NESTAGFP  
 USE YOMPHY   , ONLY : LMPHYS
-USE SURFACE_FIELDS_MIX  , ONLY : SP_SB, YSP_SB, SP_RR, YSP_RR
+USE SURFACE_FIELDS_MIX, ONLY : &
+ & SP_SB, SP_SG, SP_RR, SP_CI, SD_WS, SD_VD, SD_VX, &
+ & SD_VF, SD_VV, SD_VP, SD_VA, SD_VC, SD_X2, &
+ & YSP_SB, YSP_RR
 USE YOMFPG   , ONLY : NFPRGPL_DEP,LFPOSHOR ,LFPEZO   ,RFPLA    ,RFPLO    , &
  & RFPLA_DEP,RFPLO_DEP,RFPGMS_DEP,LFPOSBUF
 USE YOMFPEZO , ONLY : NFPROMEL ,NFPEBLKS
@@ -88,7 +92,7 @@ LOGICAL           ,INTENT(IN)    :: LDLAG
 
 !-----------------------------------------------------------------------------
 
-CHARACTER (LEN = 9) ::  CLCONF
+CHARACTER (LEN = 1) ::  CLCONF
 CHARACTER (LEN = 1) ::  CLIOCONF
 
 INTEGER(KIND=JPIM) :: JF, JD, JU, JV, IUCOD, IVCOD
@@ -106,7 +110,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fpmodxfu.intfb.h"
 #include "maxgpfv.intfb.h"
 #include "pregpfpos.intfb.h"
-#include "scan2m.intfb.h"
+#include "scan2m_hpos.intfb.h"
 #include "sufpsc2b.intfb.h"
 #include "sufpsuw.intfb.h"
 #include "wrhfp.intfb.h"
@@ -262,7 +266,7 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
       ENDIF
     ENDDO 
 
-    CLCONF(1:9)='0000G0000'
+    CLCONF='G'
 
  !*      5.2 Interpolations
 
@@ -273,8 +277,10 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
       WRITE(NULOUT,9990) 'NSTAGFPB ',SIZE(NSTAGFPB),SHAPE(NSTAGFPB)
       WRITE(NULOUT,9990) 'GFPBUF   ',SIZE(GFPBUF),SHAPE(GFPBUF)
     ENDIF
-    WRITE(NULOUT,'('' NSTEP ='',I6,'' SCAN2M  '',A5)') NSTEP,CLCONF(3:7)
-    CALL SCAN2M(CLCONF)
+    WRITE(NULOUT,'('' NSTEP ='',I6,'' SCAN2M_HPOS  '',A1)') NSTEP,CLCONF
+    CALL SCAN2M_HPOS(CLCONF, &
+     & SP_SB,SP_SG,SP_RR,SP_CI,SD_WS,SD_VD,SD_VX, &
+     & SD_VF,SD_VV,SD_VP,SD_VA,SD_VC,SD_X2)
 
 !*       5.3 Biperiodicizations
 
@@ -286,8 +292,8 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
         WRITE(NULOUT,9990) 'NESTAGFP ',SIZE(NESTAGFP),SHAPE(NESTAGFP)
         WRITE(NULOUT,9990) 'GEFPBUF  ',SIZE(GEFPBUF),SHAPE(GEFPBUF)
       ENDIF
-      WRITE(NULOUT,'('' NSTEP ='',I6,'' FPEZO2H '',A1)') NSTEP,CLCONF(5:5)
-      CALL FPEZO2H(CLCONF(5:5))
+      WRITE(NULOUT,'('' NSTEP ='',I6,'' FPEZO2H '',A1)') NSTEP,CLCONF
+      CALL FPEZO2H(CLCONF)
     ENDIF
 
     IF (NFPSURFEX > 0) THEN
@@ -339,7 +345,7 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
       ENDIF
     ENDDO
 
-    CLCONF(1:9)='0000P0000'
+    CLCONF='P'
 
 !*       6.2 Interpolations
 
@@ -350,8 +356,10 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
       WRITE(NULOUT,9990) 'NSTAHFPB ',SIZE(NSTAHFPB),SHAPE(NSTAHFPB)
       WRITE(NULOUT,9990) 'HFPBUF   ',SIZE(HFPBUF),SHAPE(HFPBUF)
     ENDIF
-    WRITE(NULOUT,'('' NSTEP ='',I6,'' SCAN2M  '',A5)') NSTEP,CLCONF(3:7)
-    CALL SCAN2M(CLCONF)
+    WRITE(NULOUT,'('' NSTEP ='',I6,'' SCAN2M_HPOS  '',A1)') NSTEP,CLCONF
+    CALL SCAN2M_HPOS(CLCONF, &
+     & SP_SB,SP_SG,SP_RR,SP_CI,SD_WS,SD_VD,SD_VX, &
+     & SD_VF,SD_VV,SD_VP,SD_VA,SD_VC,SD_X2)
   
 !*       6.3 Biperiodicization
 
@@ -363,8 +371,8 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
         WRITE(NULOUT,9990) 'NESTAHFP ',SIZE(NESTAHFP),SHAPE(NESTAHFP)
         WRITE(NULOUT,9990) 'HEFPBUF    ',SIZE(HEFPBUF),SHAPE(HEFPBUF)
       ENDIF
-      WRITE(NULOUT,'('' NSTEP ='',I6,'' FPEZO2H '',A1)') NSTEP,CLCONF(5:5)
-      CALL FPEZO2H(CLCONF(5:5))
+      WRITE(NULOUT,'('' NSTEP ='',I6,'' FPEZO2H '',A1)') NSTEP,CLCONF
+      CALL FPEZO2H(CLCONF)
     ENDIF
 
   ENDIF

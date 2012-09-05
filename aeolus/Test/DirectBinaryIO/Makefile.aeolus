@@ -17,8 +17,8 @@
 # General settings and compiler options
 include  ../../Makeoptions
 
-# Settings for the Tests (defines the OSTYPE variable)
-include  ../TestMakeoptions
+# defines the OSNAME variable)
+include  ../../Systemsettings
 
 # directory in which the module to be tested can be found
 TESTINGDIR         = ../../DirectBinaryIO/

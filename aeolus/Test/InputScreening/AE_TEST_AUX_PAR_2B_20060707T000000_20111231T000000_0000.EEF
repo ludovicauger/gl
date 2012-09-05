@@ -21,6 +21,7 @@ J. de Kloe         19-Jan-2010   add a number of new screening switches
 D. Tan             25-Jan-2010   Increase xmlns and ref_doc to 01.50
 J. de Kloe         23-Mar-2010   several new elements and unit corrections
 J. de Kloe         19-Nov-2010   added units in MPH and SPH
+J. de Kloe         22-Sep-2011   added BRC_Grouping_Params
 =========================================================================-->
 <Earth_Explorer_File xmlns="http://www.esa.int/schemas/ae/AUX_PAR_2B_01.50">
   <Earth_Explorer_Header>
@@ -132,11 +133,19 @@ J. de Kloe         19-Nov-2010   added units in MPH and SPH
       <WVM_Params>
         <File_Type>ALD_U_N_2B</File_Type>
         <Sph_Descriptor>AEOLUS_WVM_SPECIFIC_HEADER</Sph_Descriptor>
-        <Warmup_Pulse_Min_Height unit="m">0.0</Warmup_Pulse_Min_Height>
         <Rangebin_Mismatch_Tolerance unit="m">1.0</Rangebin_Mismatch_Tolerance>
         <Line_of_Sight_Wind_Flag>true</Line_of_Sight_Wind_Flag>
         <N_Obs_Mie_Max>5</N_Obs_Mie_Max>
         <N_Obs_Rayleigh_Max>5</N_Obs_Rayleigh_Max>
+        <BRC_Grouping_Params>
+	  <Grouping_Method>classic</Grouping_Method>
+	  <Max_Vertical_Rangebin_Misalignment_Mie unit="m">10.0</Max_Vertical_Rangebin_Misalignment_Mie>
+	  <Max_Vertical_Rangebin_Misalignment_Rayleigh unit="m">10.0</Max_Vertical_Rangebin_Misalignment_Rayleigh>
+	  <Max_Horizontal_Accumulation_Length_Mie unit="km">221.0</Max_Horizontal_Accumulation_Length_Mie>
+	  <Max_Horizontal_Accumulation_Length_Rayleigh unit="km">450.0</Max_Horizontal_Accumulation_Length_Rayleigh>
+	  <Max_Allowed_Gap_Between_Mie_Measurements unit="km">160.0</Max_Allowed_Gap_Between_Mie_Measurements>
+	  <Max_Allowed_Gap_Between_Rayleigh_Measurements unit="km">160.0</Max_Allowed_Gap_Between_Rayleigh_Measurements>
+        </BRC_Grouping_Params>
         <Classification_Params>
           <Classification_Type_Mie>Class_No_Clouds</Classification_Type_Mie>
           <Classification_Type_Rayleigh>Class_No_Clouds</Classification_Type_Rayleigh>
@@ -237,7 +246,7 @@ J. de Kloe         19-Nov-2010   added units in MPH and SPH
         </Mie_Algorithm_Params>
         <RBC_Algorithm_Params>
           <Rayleigh_Height_Assignment_Method>use_fixed_weight</Rayleigh_Height_Assignment_Method>
-          <Rayleigh_Height_Weight_Upper>0.4</Rayleigh_Height_Weight_Upper>
+          <Rayleigh_Height_Weight_Upper>0.49</Rayleigh_Height_Weight_Upper>
           <Do_Mie_Decontamination>True</Do_Mie_Decontamination>
         </RBC_Algorithm_Params>
         <AMD_Matchup_Params>

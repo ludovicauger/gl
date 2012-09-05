@@ -571,78 +571,79 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
 
 ! - III.7 - AEOLUS  (tables sat, aeolus_hdr)
 !.........................................................
-  IF (KTNBDATA(kpool,NPILOT,6) > 0) THEN 
-    info(1) = KTNBDATA(kpool,NPILOT,6)/naeolus_hdrperbrc !TOCH
-    info(2) = NUMPOOL
-    info(3) = NDWLPCD*100 + NPILOT
-    IF (kpool>1) THEN
-      jobsaeo = INT(SUM(KTNBDATA(1:kpool-1,NPILOT,6)))
-    ELSE
-      jobsaeo = 0
-    ENDIF
-    CALL getdb('BATOR_HDR',7,iret,info,0,zinfo,0,-1,-1,kpool,-1,-1,-1)
-    IF (mctx_debug_proc > 0) WRITE(BATOUT,*) 'bator_hdr NDWLPCD : ',UBOUND(ROBHDR,1),UBOUND(ROBHDR,2)
-    josat       = 0
-    boucle_aeolus_hdr : DO j=1,ITNBOPO(kpool)
-      jobs    = iobs0+j
-      iotp    = INT(ZENT(jobs,NCIOTP))
-      icodmes = INT(ZDATALOC(jobs,2))
-      IF (icodmes == NDWLPCD) jobsaeo = jobsaeo + 1
-      IF (mod(jobsaeo,naeolus_hdrperbrc) /= 1) CYCLE boucle_aeolus_hdr
-      jrow  = (jobsaeo-1) / naeolus_hdrperbrc + 1
-      josat = josat + 1
-      ROBHDR(josat,MLNK_SAT2AEOLUS_HDR(1)) = (josat-1) / naeolus_hdrperbrc !TOCH
-      ROBHDR(josat,MLNK_SAT2AEOLUS_HDR(2)) = 1
-      ROBHDR(josat,MDB_SATID_AT_SAT)  = isat
-      ROBHDR(josat,MDB_GEN_CENTRE_AT_SAT)  = iprod   ! gen_centre@sat 
-      ROBHDR(josat,MDB_GEN_SUBCENTRE_AT_SAT)  = iprodsec ! gen_subcentre@sat
-!FG      ROBHDR(j,MDB_SATINST_AT_HDR) = ZENTSUP(jobs,2)  
-!FG      ROBHDR(j,MDB_SONDE_TYPE_AT_HDR) = ZENTSUP(jobs,3)
-
-         ROBHDR(josat,MDB_SATINST_AT_SAT) = ZENTSUP(jobs,2) 
-!FG
-      IF (iprodsec>0_jpim) THEN                       ! datastream@sat
-        ROBHDR(josat,MDB_DATASTREAM_AT_SAT) = 1_jpim 
-      ELSE
-        ROBHDR(josat,MDB_DATASTREAM_AT_SAT) = 0_jpim
-      ENDIF      
-! Caution hereafter, lenght line limitation, in particular on NEC (115 characters?)
-      ROBHDR(josat,MLNK_AEOLUS_HDR2AEOLUS_HDR_CAL(2)) = aeolus_hdr(jrow,idx_aeolus_hdr%l_aeolus_hdr_cal+1)
-      ROBHDR(josat,MLNK_AEOLUS_HDR2AEOLUS_1B(2))      = aeolus_hdr(jrow,idx_aeolus_hdr%l_aeolus_1b+1)
-      ROBHDR(josat,MLNK_AEOLUS_HDR2AEOLUS_AUXMET(2))  = aeolus_hdr(jrow,idx_aeolus_hdr%l_aeolus_auxmet+1)
-      ROBHDR(josat,MLNK_AEOLUS_HDR2AEOLUS_2B(2))      = aeolus_hdr(jrow,idx_aeolus_hdr%l_aeolus_2b+1)
-      ROBHDR(josat,MDB_AEO_HDRFLAG_AT_AEOLUS_HDR)     = aeolus_hdr(jrow,idx_aeolus_hdr%l_hdrflag)
-      ROBHDR(josat,MDB_PRODUCTNAME_AT_AEOLUS_HDR(1):MDB_PRODUCTNAME_AT_AEOLUS_HDR(8)) = &
-        & aeolus_hdr(jrow,idx_aeolus_hdr%l_productname_1:idx_aeolus_hdr%l_productname_1+7)
-      ROBHDR(josat,MDB_GEOID_SEPRTN_AT_AEOLUS_HDR)    = aeolus_hdr(jrow,idx_aeolus_hdr%l_geoid_seprtn)
-      ROBHDR(josat,MDB_MIE_GWDHLS_AT_AEOLUS_HDR)      = aeolus_hdr(jrow,idx_aeolus_hdr%l_mie_gwdhls)
-      ROBHDR(josat,MDB_MIE_GWDHLSWT_AT_AEOLUS_HDR)    = aeolus_hdr(jrow,idx_aeolus_hdr%l_mie_gwdhlswt)
-      ROBHDR(josat,MDB_RAY_GWDHLS_AT_AEOLUS_HDR)      = aeolus_hdr(jrow,idx_aeolus_hdr%l_ray_gwdhls)
-      ROBHDR(josat,MDB_RAY_GWDHLSWT_AT_AEOLUS_HDR)    = aeolus_hdr(jrow,idx_aeolus_hdr%l_ray_gwdhlswt)
-      ROBHDR(josat,MDB_LASER_WAVLEN_AT_AEOLUS_HDR)    = aeolus_hdr(jrow,idx_aeolus_hdr%l_laser_wavlen)
-      ROBHDR(josat,MDB_MIE_ERRQUANT_AT_AEOLUS_HDR(1):MDB_MIE_ERRQUANT_AT_AEOLUS_HDR(3)) = &
-        & aeolus_hdr(jrow,idx_aeolus_hdr%l_mie_error_quantifier_1:idx_aeolus_hdr%l_mie_error_quantifier_1+2)
-      ROBHDR(josat,MDB_RAY_ERRQUANT_AT_AEOLUS_HDR(1):MDB_RAY_ERRQUANT_AT_AEOLUS_HDR(4)) = &
-        & aeolus_hdr(jrow,idx_aeolus_hdr%l_ray_error_quantifier_1:idx_aeolus_hdr%l_ray_error_quantifier_1+3)
-      ROBHDR(josat,MDB_TRIPOD_CORRN_AT_AEOLUS_HDR(1):MDB_TRIPOD_CORRN_AT_AEOLUS_HDR(16)) = & !"16" hard-coded in initmdb.F90
-        & aeolus_hdr(jrow,idx_aeolus_hdr%l_tripod_correction_1: &
-        &                 idx_aeolus_hdr%l_tripod_correction_1+naeolus_tripod_corr-1)
-      ROBHDR(josat,MDB_MIE_CAL_VALID_AT_AEOLUS_HDR)   = aeolus_hdr(jrow,idx_aeolus_hdr%l_mie_calib_valid)
-      ROBHDR(josat,MDB_MIE_MSMNSENS_AT_AEOLUS_HDR)    = aeolus_hdr(jrow,idx_aeolus_hdr%l_mie_meas_mean_sensitivity)
-      ROBHDR(josat,MDB_MIE_MSZRFREQ_AT_AEOLUS_HDR)    = aeolus_hdr(jrow,idx_aeolus_hdr%l_mie_meas_zero_frequency)
-      ROBHDR(josat,MDB_MIE_MSRSPESD_AT_AEOLUS_HDR) = aeolus_hdr(jrow,idx_aeolus_hdr%l_mie_meas_response_err_stdev)
-      ROBHDR(josat,MDB_MIE_RPMNSENS_AT_AEOLUS_HDR) = aeolus_hdr(jrow,idx_aeolus_hdr%l_mie_ref_pulse_mean_sensitiv)
-      ROBHDR(josat,MDB_RAY_CAL_VALID_AT_AEOLUS_HDR)   = aeolus_hdr(jrow,idx_aeolus_hdr%l_ray_calib_valid)
-      ROBHDR(josat,MDB_RAY_MSMNSENS_AT_AEOLUS_HDR)    = aeolus_hdr(jrow,idx_aeolus_hdr%l_ray_meas_mean_sensitivity)
-      ROBHDR(josat,MDB_RAY_MSZRFREQ_AT_AEOLUS_HDR)    = aeolus_hdr(jrow,idx_aeolus_hdr%l_ray_meas_zero_frequency)
-      ROBHDR(josat,MDB_RAY_MSRSPESD_AT_AEOLUS_HDR) = aeolus_hdr(jrow,idx_aeolus_hdr%l_ray_meas_response_err_stdev)
-      ROBHDR(josat,MDB_RAY_RPMNSENS_AT_AEOLUS_HDR) = aeolus_hdr(jrow,idx_aeolus_hdr%l_ray_ref_pulse_mean_sensitiv)
-      !SATHDR(josat,MDB_DEM_INT_LAT_AT_AEOLUS_HDR)     = aeolus_hdr(jrow,idx_aeolus_hdr%l__dem_int_lat) 
-      !SATHDR(josat,MDB_DEM_INT_LON_AT_AEOLUS_HDR)     = aeolus_hdr(jrow,idx_aeolus_hdr%l__dem_int_lon) 
-      ROBHDR(josat,MDB_DEM_INT_ALT_AT_AEOLUS_HDR)     = aeolus_hdr(jrow,idx_aeolus_hdr%l_dem_int_alt) 
-    ENDDO boucle_aeolus_hdr
-    CALL putdb('BATOR_HDR',6,iret,info,0,zinfo,0)
-  ENDIF
+! commented out Aeolus stuff, since due to significant Aeolus changes in IFS, this no longer works! M. Rennie (ECMWF)
+!   IF (KTNBDATA(kpool,NPILOT,6) > 0) THEN 
+!     info(1) = KTNBDATA(kpool,NPILOT,6)/naeolus_hdrperbrc !TOCH
+!     info(2) = NUMPOOL
+!     info(3) = NDWLPCD*100 + NPILOT
+!     IF (kpool>1) THEN
+!       jobsaeo = INT(SUM(KTNBDATA(1:kpool-1,NPILOT,6)))
+!     ELSE
+!       jobsaeo = 0
+!     ENDIF
+!     CALL getdb('BATOR_HDR',7,iret,info,0,zinfo,0,-1,-1,kpool,-1,-1,-1)
+!     IF (mctx_debug_proc > 0) WRITE(BATOUT,*) 'bator_hdr NDWLPCD : ',UBOUND(ROBHDR,1),UBOUND(ROBHDR,2)
+!     josat       = 0
+!     boucle_aeolus_hdr : DO j=1,ITNBOPO(kpool)
+!       jobs    = iobs0+j
+!       iotp    = INT(ZENT(jobs,NCIOTP))
+!       icodmes = INT(ZDATALOC(jobs,2))
+!       IF (icodmes == NDWLPCD) jobsaeo = jobsaeo + 1
+!       IF (mod(jobsaeo,naeolus_hdrperbrc) /= 1) CYCLE boucle_aeolus_hdr
+!       jrow  = (jobsaeo-1) / naeolus_hdrperbrc + 1
+!       josat = josat + 1
+!       ROBHDR(josat,MLNK_SAT2AEOLUS_HDR(1)) = (josat-1) / naeolus_hdrperbrc !TOCH
+!       ROBHDR(josat,MLNK_SAT2AEOLUS_HDR(2)) = 1
+!       ROBHDR(josat,MDB_SATID_AT_SAT)  = isat
+!       ROBHDR(josat,MDB_GEN_CENTRE_AT_SAT)  = iprod   ! gen_centre@sat 
+!       ROBHDR(josat,MDB_GEN_SUBCENTRE_AT_SAT)  = iprodsec ! gen_subcentre@sat
+! !FG      ROBHDR(j,MDB_SATINST_AT_HDR) = ZENTSUP(jobs,2)  
+! !FG      ROBHDR(j,MDB_SONDE_TYPE_AT_HDR) = ZENTSUP(jobs,3)
+! 
+!          ROBHDR(josat,MDB_SATINST_AT_SAT) = ZENTSUP(jobs,2) 
+! !FG
+!       IF (iprodsec>0_jpim) THEN                       ! datastream@sat
+!         ROBHDR(josat,MDB_DATASTREAM_AT_SAT) = 1_jpim 
+!       ELSE
+!         ROBHDR(josat,MDB_DATASTREAM_AT_SAT) = 0_jpim
+!       ENDIF      
+! ! Caution hereafter, lenght line limitation, in particular on NEC (115 characters?)
+!       ROBHDR(josat,MLNK_AEOLUS_HDR2AEOLUS_HDR_CAL(2)) = aeolus_hdr(jrow,idx_aeolus_hdr%l_aeolus_hdr_cal+1)
+!       ROBHDR(josat,MLNK_AEOLUS_HDR2AEOLUS_1B(2))      = aeolus_hdr(jrow,idx_aeolus_hdr%l_aeolus_1b+1)
+!       ROBHDR(josat,MLNK_AEOLUS_HDR2AEOLUS_AUXMET(2))  = aeolus_hdr(jrow,idx_aeolus_hdr%l_aeolus_auxmet+1)
+!       ROBHDR(josat,MLNK_AEOLUS_HDR2AEOLUS_2B(2))      = aeolus_hdr(jrow,idx_aeolus_hdr%l_aeolus_2b+1)
+!       ROBHDR(josat,MDB_AEO_HDRFLAG_AT_AEOLUS_HDR)     = aeolus_hdr(jrow,idx_aeolus_hdr%l_hdrflag)
+!       ROBHDR(josat,MDB_PRODUCTNAME_AT_AEOLUS_HDR(1):MDB_PRODUCTNAME_AT_AEOLUS_HDR(8)) = &
+!         & aeolus_hdr(jrow,idx_aeolus_hdr%l_productname_1:idx_aeolus_hdr%l_productname_1+7)
+!       ROBHDR(josat,MDB_GEOID_SEPRTN_AT_AEOLUS_HDR)    = aeolus_hdr(jrow,idx_aeolus_hdr%l_geoid_seprtn)
+!       ROBHDR(josat,MDB_MIE_GWDHLS_AT_AEOLUS_HDR)      = aeolus_hdr(jrow,idx_aeolus_hdr%l_mie_gwdhls)
+!       ROBHDR(josat,MDB_MIE_GWDHLSWT_AT_AEOLUS_HDR)    = aeolus_hdr(jrow,idx_aeolus_hdr%l_mie_gwdhlswt)
+!       ROBHDR(josat,MDB_RAY_GWDHLS_AT_AEOLUS_HDR)      = aeolus_hdr(jrow,idx_aeolus_hdr%l_ray_gwdhls)
+!       ROBHDR(josat,MDB_RAY_GWDHLSWT_AT_AEOLUS_HDR)    = aeolus_hdr(jrow,idx_aeolus_hdr%l_ray_gwdhlswt)
+!       ROBHDR(josat,MDB_LASER_WAVLEN_AT_AEOLUS_HDR)    = aeolus_hdr(jrow,idx_aeolus_hdr%l_laser_wavlen)
+!       ROBHDR(josat,MDB_MIE_ERRQUANT_AT_AEOLUS_HDR(1):MDB_MIE_ERRQUANT_AT_AEOLUS_HDR(3)) = &
+!         & aeolus_hdr(jrow,idx_aeolus_hdr%l_mie_error_quantifier_1:idx_aeolus_hdr%l_mie_error_quantifier_1+2)
+!       ROBHDR(josat,MDB_RAY_ERRQUANT_AT_AEOLUS_HDR(1):MDB_RAY_ERRQUANT_AT_AEOLUS_HDR(4)) = &
+!         & aeolus_hdr(jrow,idx_aeolus_hdr%l_ray_error_quantifier_1:idx_aeolus_hdr%l_ray_error_quantifier_1+3)
+!       ROBHDR(josat,MDB_TRIPOD_CORRN_AT_AEOLUS_HDR(1):MDB_TRIPOD_CORRN_AT_AEOLUS_HDR(16)) = & !"16" hard-coded in initmdb.F90
+!         & aeolus_hdr(jrow,idx_aeolus_hdr%l_tripod_correction_1: &
+!         &                 idx_aeolus_hdr%l_tripod_correction_1+naeolus_tripod_corr-1)
+!       ROBHDR(josat,MDB_MIE_CAL_VALID_AT_AEOLUS_HDR)   = aeolus_hdr(jrow,idx_aeolus_hdr%l_mie_calib_valid)
+!       ROBHDR(josat,MDB_MIE_MSMNSENS_AT_AEOLUS_HDR)    = aeolus_hdr(jrow,idx_aeolus_hdr%l_mie_meas_mean_sensitivity)
+!       ROBHDR(josat,MDB_MIE_MSZRFREQ_AT_AEOLUS_HDR)    = aeolus_hdr(jrow,idx_aeolus_hdr%l_mie_meas_zero_frequency)
+!       ROBHDR(josat,MDB_MIE_MSRSPESD_AT_AEOLUS_HDR) = aeolus_hdr(jrow,idx_aeolus_hdr%l_mie_meas_response_err_stdev)
+!       ROBHDR(josat,MDB_MIE_RPMNSENS_AT_AEOLUS_HDR) = aeolus_hdr(jrow,idx_aeolus_hdr%l_mie_ref_pulse_mean_sensitiv)
+!       ROBHDR(josat,MDB_RAY_CAL_VALID_AT_AEOLUS_HDR)   = aeolus_hdr(jrow,idx_aeolus_hdr%l_ray_calib_valid)
+!       ROBHDR(josat,MDB_RAY_MSMNSENS_AT_AEOLUS_HDR)    = aeolus_hdr(jrow,idx_aeolus_hdr%l_ray_meas_mean_sensitivity)
+!       ROBHDR(josat,MDB_RAY_MSZRFREQ_AT_AEOLUS_HDR)    = aeolus_hdr(jrow,idx_aeolus_hdr%l_ray_meas_zero_frequency)
+!       ROBHDR(josat,MDB_RAY_MSRSPESD_AT_AEOLUS_HDR) = aeolus_hdr(jrow,idx_aeolus_hdr%l_ray_meas_response_err_stdev)
+!       ROBHDR(josat,MDB_RAY_RPMNSENS_AT_AEOLUS_HDR) = aeolus_hdr(jrow,idx_aeolus_hdr%l_ray_ref_pulse_mean_sensitiv)
+!       !SATHDR(josat,MDB_DEM_INT_LAT_AT_AEOLUS_HDR)     = aeolus_hdr(jrow,idx_aeolus_hdr%l__dem_int_lat) 
+!       !SATHDR(josat,MDB_DEM_INT_LON_AT_AEOLUS_HDR)     = aeolus_hdr(jrow,idx_aeolus_hdr%l__dem_int_lon) 
+!       ROBHDR(josat,MDB_DEM_INT_ALT_AT_AEOLUS_HDR)     = aeolus_hdr(jrow,idx_aeolus_hdr%l_dem_int_alt) 
+!     ENDDO boucle_aeolus_hdr
+!     CALL putdb('BATOR_HDR',6,iret,info,0,zinfo,0)
+!   ENDIF
 
   IF (LHOOK) CALL DR_HOOK('BATOR_ECRLOCO',1,ZHOOK_HANDLE)
 

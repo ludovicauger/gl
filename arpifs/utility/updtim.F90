@@ -15,9 +15,8 @@ SUBROUTINE UPDTIM(KSTEP,PTDT,PTSTEP,LDCLUPD)
 !        KSTEP   : TIME STEP INDEX
 !        PTDT    : TIME STEP LEAPFROG
 !        PTSTEP  : TIME STEP
-!        LDCLUPD : .TRUE. IF CALLED DURING A MODEL RUN EITHER:
-!                       1) DURING INITIALISATION OF TENDENCIES
-!                    OR 2) AFTER NMI IS COMPLETED
+!        LDCLUPD : .TRUE. IF CALLED DURING A MODEL RUN DURING 
+!                    INITIALISATION OF TENDENCIES
 !                    (ONLY RELEVANT FOR A CLIMATE FILE UPDATE)
 
 !        Implicit arguments :
@@ -66,7 +65,10 @@ SUBROUTINE UPDTIM(KSTEP,PTDT,PTSTEP,LDCLUPD)
 !        Modified by A. Alias : 03-2011 LASTRF to prevent any drift in insolation (A.Voldoire)
 !                               Add RCODECN,RSIDECN,RCOVSRN,RSIVSRN
 !                                  (next time step value for LMSE not for LMPA) (A.Voldoire)
+!        JJMorcrette 20110726 volcanic eruptions in MACC configuration
 !        S. YANG, H. Hersbach: 09-08-2010: CALL SUECOZV for varying ozone in AMIP runs
+!        JJMorcrette 20111007  Possibility of different frequency of full rad. for EPS
+!        P Bechtold add invariant RDAYI for SW radiation
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -84,7 +86,8 @@ USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,NSTADD   ,NSTASS   ,&
  & RSIVSRLU ,RCOVSRLU ,RDECLU   ,RSIDECLU ,RCODECLU ,&
  & RCODECN  ,RSIDECN  ,RCOVSRN  ,RSIVSRN  ,LASTRF   ,&
  & RCODECF  ,RSIDECF  ,RCOVSRF  ,RSIVSRF 
-USE YOMCST   , ONLY : RPI      ,RDAY     ,REA      ,REPSM    ,&
+USE YOMCST   , ONLY : RPI      ,RDAY     ,RDAYI     ,&
+ & REA      ,REPSM    ,&
  & RA       ,RI0      ,RV       ,RCPV     ,RETV     ,&
  & RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,&
  & RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
@@ -95,14 +98,14 @@ USE YOMPHY   , ONLY : LMPHYS   ,LOZONE   ,LRAYFM   ,LRMU0M  ,LSOLV ,LRAYFM15, LR
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMPHY3  , ONLY : RII0
 USE YOMMCC   , ONLY : LMCC01   ,LMCC03   ,LMCC04   ,LMCC05   ,LMCCEC  , NFRCPL , NPCO2_1 , NPCO2_2,&
- & CLIMRCO2
+ & CLIMRCO2, LNEMO1WAY
 USE YOMNUD   , ONLY : NFNUDG  ,NFRNUDG   ,LNUDG    ,LWNUDG
 USE YOMSNU   , ONLY : XPNUDG   ,XWNUDG
 USE YOMDYN   , ONLY : TSTEP
 USE YOEPHY   , ONLY : LEPHYS   ,LEO3CH ,LECO2DIU   ,LEOCML
 USE YOERAD   , ONLY : NOZOCL   ,NRADFR   ,NRADNFR  ,NRADSFR  ,NUV ,&
  & LERAD1H  ,LHVOLCA  ,LNEWAER  ,LECO2VAR, LHGHG, NLNGR1H , NHINCSOL,LPERPET,&
- & NGHGRAD, LESO4HIS
+ & NGHGRAD, LESO4HIS  ,NRADE1H  ,NRADE3H , NRADELG
 USE YOE_UVRAD, ONLY : RSUVB0   ,RSUVB    ,LUVPROC
 USE YOMDYNCORE, ONLY : LAQUA
 USE YOERDI  , ONLY : RSOLINC   ,RCARDI
@@ -111,6 +114,8 @@ USE YOERIP   , ONLY : RCODECM  ,RSIDECM  ,RCOVSRM  ,RSIVSRM
 USE YOMRIP15 , ONLY : RCODECM15,RSIDECM15,RCOVSRM15,RSIVSRM15
 USE YOEPHLI  , ONLY : LPHYLIN
 USE YOMGEM   , ONLY : NGPTOT
+USE YOM_YGFL , ONLY : NAERO
+USE YOEAERVOL, ONLY : NVOLERUP
 USE YOMARPHY , ONLY : LMSE, LMPA
 
 !     ------------------------------------------------------------------
@@ -166,6 +171,7 @@ LOGICAL :: LLFIRSTCALL = .TRUE.
 #include "updnud.intfb.h"
 #include "updo3ch.intfb.h"
 #include "updrgas.intfb.h"
+#include "su_aervole.intfb.h"
 
 #include "fctast.h"
 #include "fcttim.h"
@@ -265,7 +271,7 @@ IF(LMSE)THEN
   ZTETAN=RTETA(ZTIMTRN)
   ZEQTIMN=RET(ZTETAN)
   ZSOVRN=ZEQTIMN+ZHGMTN
-  ZWSOVRN=ZSOVRN*2.0_JPRB*RPI/RDAY
+  ZWSOVRN=ZSOVRN*2.0_JPRB*RPI/RDAYI
 
   ZDECLIN=RDS(ZTETAN)
 
@@ -410,6 +416,17 @@ IF (LEPHYS.OR.(LMPHYS.AND.LRAYFM)) THEN
       NRADFR=NRADSFR
     ELSE
       NRADFR=NRADNFR
+    ENDIF
+  ENDIF
+
+!-- For EPS (characterized by NRADELG > 0), possibility of having different 
+!   frequency for full radiation computations during the first part of the 
+!   forecast (of length NRADELG hours)
+  IF (NRADELG > 0) THEN
+    IF (KSTEP*TSTEP < NRADELG*3600._JPRB) THEN
+      NRADFR=NRADE1H
+    ELSE
+      NRADFR=NRADE3H
     ENDIF
   ENDIF
 
@@ -637,6 +654,21 @@ ELSEIF (LRAYFM15) THEN
 
 ENDIF
 
+
+
+!          2.5    PARAMETERS FOR POTENTIAL VOLCANIC ERUPTIONS
+!                 -------------------------------------------
+
+IF (NAERO /=0 .AND. NVOLERUP == 2) THEN
+!--NB: test for only the April 2010 Icelandic erupting volcano 
+  IF (NINDAT >= 20100414 .AND. NINDAT <= 20100524) THEN
+    IMINUT=NINT((ZSTATI + REAL(NSSSSS,JPRB))/60._JPRB)
+
+    CALL SU_AERVOLE ( NINDAT, IMINUT )
+  ENDIF
+ENDIF
+
+
 !          3.     PARAMETERS USED FOR CLIMATE-TYPE RUNS
 !                 -------------------------------------
 
@@ -700,7 +732,7 @@ ENDIF
 !  For coupled integrations, update SSTs at the frequency of
 !  the ocean-atmosphere coupling instead of once a day.
 
-IF (LMCC04) THEN
+IF (LMCC04.AND.(.NOT.LNEMO1WAY)) THEN
   ISTASS0=MOD(IZT,NFRCO*ITIME)
   IF(ISTASS0 < ITIME)THEN
     IF (LMCCEC.AND.LDCLUPD) THEN
@@ -740,10 +772,7 @@ IF(ISTASS < ITIME)THEN
 
 !        Updates climatology (SST) ECMWF style
 
-!  ***   NB: THE CHECK ON LDCLUPD PRECLUDES THE CALL
-!            DURING THE ITERATIONS OF NMI;
-
- IF (.NOT.LMCC04 .AND. .NOT.LEOCML) THEN
+ IF (.NOT.(LMCC04.AND.(.NOT.LNEMO1WAY)) .AND. .NOT.LEOCML) THEN
    IF (LMCCEC.AND.LDCLUPD) THEN
      IF(.NOT.LSCMEC) THEN
        CALL UPDCLIE(PTSTEP)

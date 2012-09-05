@@ -10,7 +10,7 @@ SUBROUTINE CPDYDDH (&
  & PNHPREF,PNHPREH,PQCHAL,PQCHAM, &
  & PCTY, POMEGA, PFPLCL, PFPLCN, PFPLSL, PFPLSN,&
  & PQVS, PTSFC, PRH,&
- & PNEB,PQL,PQI,PGFL,PGMV, &
+ & PNEB,PQL,PQI,PQR,PQS,PEXT,PGFL,PGMV, &
  & PGMVTNDSI,PGMVTNDHD,PGFLTNDHD,PATND,&
  !     OUTPUT .
  & PUZ, PVM, PDHCV, PENTRA, PENTRV)
@@ -103,6 +103,8 @@ SUBROUTINE CPDYDDH (&
 !        (enthalpie)                     |    (enthalpy)
 !      * X = ql (eau liquide)            |  * X = ql (liquid water)
 !      * X = qi (glace)                  |  * X = qi (ice)
+!      * X = qr (pluie)                  |  * X = qr (rain)
+!      * X = qs (neige)                  |  * X = qs (snow)
 !      * X = S (entropie)                |  * X = S (entropy)
 !     Pour l'energie cinetique,          |  For kinetic energy,
 !     "(D (0.5*vec(V)*vec(V))/Dt)_adiab" |  "(D (0.5*vec(V)*vec(V))/Dt)_adiab"
@@ -252,7 +254,10 @@ SUBROUTINE CPDYDDH (&
 !      PNEB           : cloud fraction "q_a" at full levels.
 !      PQL            : liquid water "q_l" at full levels.
 !      PQI            : ice water "q_i" at full levels.
-!      PGFL           : GFL variables.
+!      PQR            : rain "q_r" at full levels.
+!      PQS            : snow "q_s" at full levels.
+!      PEXT           : extra GFL at full levels.
+!      PGFL           : GFL variables (note that PQL to PEXT may differ from PGFL content).
 !      PGMV           : GMV variables.
 !      PGMVTNDSI      : tendencies of the semi-implicit scheme for the 
 !                       horizontal wind components and for temperature
@@ -294,6 +299,7 @@ SUBROUTINE CPDYDDH (&
 !   K. Yessad (Nov 2009): DT/Dt now pre-computed in CPG_GP.
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !   K. Yessad (Nov 2011): various modifications.
+!   M. Ahlgrimm  31-Oct-2011 add rain, snow and PEXTRA to DDH output
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -319,9 +325,10 @@ USE YOMMDDH  , ONLY : NDHCVSU  ,NDHVV    ,NDHVHK   ,NDHVMC   ,&
  & MHDDDH_Q   ,MHDDDH_U   ,MHDDDH_V   ,MHDDDH_T    ,&
  & MHDDDH_PD  ,MHDDDH_VD  ,MHDDDH_NHX
 USE YOMDIM   , ONLY : NFTHER ,NUNDEFLD
-USE YOMSDDH  , ONLY : NHDQLNVA ,NHDPASVA ,LHDQLN   
+USE YOMSDDH  , ONLY : NHDQLNVA ,NHDPASVA ,LHDQLN  ,LHDPAS 
 USE YOMGMV   , ONLY : YT0      ,NDIMGMV
 USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI, YR, YS, YG, YH, YTKE
+USE YOMDPHY  , ONLY : NVEXTR
 USE PAR_RDLR , ONLY : JP_RSAF  ,JP_DIMR
 USE INTDYN_MOD,ONLY : YYTVC0   ,YYTTND   ,YYTCTY0  ,YYTRCP0  ,YYTXYB0
 USE DDH_MIX,ONLY :ADD_FIELD_3D
@@ -373,6 +380,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRH(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNEB(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQI(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQR(KPROMA,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS(KPROMA,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEXT(KPROMA,KFLEV,NVEXTR)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(KPROMA,KFLEV,YGFL%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV(KPROMA,KFLEV,NDIMGMV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMVTNDSI(KPROMA,KFLEV,2+NFTHER)
@@ -422,10 +432,10 @@ REAL(KIND=JPRB) :: ZQCHAM(KPROMA,KFLEV)
 REAL(KIND=JPRB) :: Z_CP_TIMES_CONV(KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZTMPAF(KPROMA,KFLEV) 
 
-INTEGER(KIND=JPIM) :: IDHCV,  JLEV, JROF
+INTEGER(KIND=JPIM) :: IDHCV, JLEV, JROF, JEXT
 
 REAL(KIND=JPRB) :: ZADPHI, ZADVHORRSSA2F, ZADVLNT, ZADVP, &
- & ZADVQL, ZADVQN, ZADVQV, &
+ & ZADVQL, ZADVQI, ZADVQR, ZADVQS, ZADVQV, &
  & ZADVT, ZADVVERRSSA2F, ZCVMCD, ZDIVDP, &
  & ZDIVPHYFLU1, ZDIVVERFLU1, ZDPREM, ZDPREZ, ZDPSFI, ZENTRA, &
  & ZENTRA0, ZENTRA00, ZENTRAS, ZENTRL0, ZENTRL00, &
@@ -433,7 +443,8 @@ REAL(KIND=JPRB) :: ZADPHI, ZADVHORRSSA2F, ZADVLNT, ZADVP, &
  & ZENTRVS, ZLTBOT, ZLTHL, ZLTTOP, ZORMER, ZORZON, &
  & ZPFIS2, ZPREV, ZPREVS, ZQTHRES, &
  & ZTENDEULRSSA2F, ZTENDLAGRSSA2F, ZTERM1, ZTERM2, &
- & ZUSA, ZUS2RG, ZUSRG  
+ & ZUSA, ZUS2RG, ZUSRG
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -857,18 +868,31 @@ IF ( LHDHKS ) THEN
           DO JROF=KSTART,KPROF
             IF(LHDQLN) THEN
 !             VQL
-              PDHCV(JROF,JLEV,IDHCV+9) = PQL(JROF,JLEV)*ZDELPREV(JROF,JLEV)
-!             VQN
-              PDHCV(JROF,JLEV,IDHCV+10) = PQI(JROF,JLEV)*ZDELPREV(JROF,JLEV)
+              PDHCV(JROF,JLEV,IDHCV+9)=PQL(JROF,JLEV)*ZDELPREV(JROF,JLEV)
+!             VQI
+              PDHCV(JROF,JLEV,IDHCV+10)=PQI(JROF,JLEV)*ZDELPREV(JROF,JLEV)
+!             VQR and VQS
               IF ( L3MT.OR.LSTRAPRO )THEN
-!               VQR
-                PDHCV(JROF,JLEV,IDHCV+11) = &
-                &        PGFL(JROF,JLEV,YR%MP)*ZDELPREV(JROF,JLEV)
-!               VQS
-                PDHCV(JROF,JLEV,IDHCV+12) = &
-                &        PGFL(JROF,JLEV,YS%MP)*ZDELPREV(JROF,JLEV)
+                PDHCV(JROF,JLEV,IDHCV+11)=PGFL(JROF,JLEV,YR%MP)*ZDELPREV(JROF,JLEV)
+                PDHCV(JROF,JLEV,IDHCV+12)=PGFL(JROF,JLEV,YS%MP)*ZDELPREV(JROF,JLEV)
+              ELSE
+                PDHCV(JROF,JLEV,IDHCV+11)=PQR(JROF,JLEV)*ZDELPREV(JROF,JLEV)
+                PDHCV(JROF,JLEV,IDHCV+12)=PQS(JROF,JLEV)*ZDELPREV(JROF,JLEV)
               ENDIF
-            ENDIF     
+            ENDIF
+!           VEXT
+            IF ( LHDPAS ) THEN
+              IF(.NOT.(NUNDEFLD == 1 .AND. NVEXTR == 1))THEN
+                DO JEXT=1,NVEXTR
+                  PDHCV(JROF,JLEV,IDHCV+8+NHDQLNVA+JEXT)=PEXT(JROF,JLEV,JEXT)*ZDELPREV(JROF,JLEV)
+                ENDDO
+              ELSE
+                ! For bounds-checking case when there are no real extra variables - DS
+                DO JEXT=1,NVEXTR
+                  PDHCV(JROF,JLEV,IDHCV+8+NHDQLNVA+JEXT)=0.0_JPRB
+                ENDDO
+              ENDIF
+            ENDIF
 !           VNT
             PDHCV(JROF,JLEV,IDHCV+9+NHDQLNVA+NHDPASVA)&
              & =PNEB(JROF,JLEV)*ZDELPREV(JROF,JLEV)  
@@ -1267,15 +1291,51 @@ IF ( LHDHKS ) THEN
   IF(LHDQLN) THEN
     DO JLEV = 1, KFLEV
       DO JROF=KSTART,KPROF
-!       TQNDIVFLUHOR
+!       TQIDIVFLUHOR
         IF(YI%LCDERS) THEN
-          ZADVQN =  PGMV(JROF,JLEV,YT0%MU)*PGFL(JROF,JLEV,YI%MPL)+&
+          ZADVQI =  PGMV(JROF,JLEV,YT0%MU)*PGFL(JROF,JLEV,YI%MPL)+&
            & PGMV(JROF,JLEV,YT0%MV)*PGFL(JROF,JLEV,YI%MPM)
         ELSE
-          ZADVQN=0.0_JPRB
+          ZADVQI=0.0_JPRB
         ENDIF
         PDHCV(JROF,JLEV,IDHCV+15) = ZUSRG*(PQI(JROF,JLEV)*&
-         & (ZVCS(JROF,JLEV)-ZT_DIVDP(JROF,JLEV))-ZZDELP(JROF,JLEV)*ZADVQN)  
+         & (ZVCS(JROF,JLEV)-ZT_DIVDP(JROF,JLEV))-ZZDELP(JROF,JLEV)*ZADVQI)  
+      ENDDO
+    ENDDO
+  ENDIF
+
+! 2.3.1.3.j/ "X"= qr.
+
+  IF(LHDQLN) THEN
+    DO JLEV = 1, KFLEV
+      DO JROF=KSTART,KPROF
+!       TQRDIVFLUHOR
+        IF(YR%LCDERS) THEN
+          ZADVQR =  PGMV(JROF,JLEV,YT0%MU)*PGFL(JROF,JLEV,YR%MPL)+&
+           & PGMV(JROF,JLEV,YT0%MV)*PGFL(JROF,JLEV,YR%MPM)
+        ELSE
+          ZADVQR=0.0_JPRB
+        ENDIF
+        PDHCV(JROF,JLEV,IDHCV+16) = ZUSRG*(PQR(JROF,JLEV)*&
+         & (ZVCS(JROF,JLEV)-ZT_DIVDP(JROF,JLEV))-ZZDELP(JROF,JLEV)*ZADVQR)  
+      ENDDO
+    ENDDO
+  ENDIF
+
+! 2.3.1.3.k/ "X"= qs.
+
+  IF(LHDQLN) THEN
+    DO JLEV = 1, KFLEV
+      DO JROF=KSTART,KPROF
+!       TQSDIVFLUHOR
+        IF(YS%LCDERS) THEN
+          ZADVQS =  PGMV(JROF,JLEV,YT0%MU)*PGFL(JROF,JLEV,YS%MPL)+&
+           & PGMV(JROF,JLEV,YT0%MV)*PGFL(JROF,JLEV,YS%MPM)
+        ELSE
+          ZADVQS=0.0_JPRB
+        ENDIF
+        PDHCV(JROF,JLEV,IDHCV+17) = ZUSRG*(PQS(JROF,JLEV)*&
+         & (ZVCS(JROF,JLEV)-ZT_DIVDP(JROF,JLEV))-ZZDELP(JROF,JLEV)*ZADVQS)  
       ENDDO
     ENDDO
   ENDIF
@@ -1284,7 +1344,6 @@ ENDIF
 
 ! 2.3.2/
 ! -- Variables "X" = "M1", "M2", "M3".
-!    Variables "X" = "M1", "M2", "M3".
 
 IF ( LHDMCI ) THEN
 
@@ -1445,8 +1504,12 @@ IF ( LHDHKS ) THEN
     IF(LHDQLN) THEN
 !     FQLFLUVERTDYN
       PDHCV(JROF,KFLEV,IDHCV+11) = 0.0_JPRB
-!     FQNFLUVERTDYN
+!     FQIFLUVERTDYN
       PDHCV(JROF,KFLEV,IDHCV+12) = 0.0_JPRB
+!     FQRFLUVERTDYN
+      PDHCV(JROF,KFLEV,IDHCV+13) = 0.0_JPRB
+!     FQSFLUVERTDYN
+      PDHCV(JROF,KFLEV,IDHCV+14) = 0.0_JPRB
     ENDIF
   ENDDO
 
@@ -1492,9 +1555,15 @@ IF ( LHDHKS ) THEN
 !       FQLFLUVERTDYN
         PDHCV(JROF,JLEV,IDHCV+11) = ZUS2RG*( PQL(JROF,JLEV)+&
          & PQL(JROF,JLEV+1) )*ZRS2SA2EVELH(JROF,JLEV)  
-!       FQNFLUVERTDYN
+!       FQIFLUVERTDYN
         PDHCV(JROF,JLEV,IDHCV+12) = ZUS2RG*( PQI(JROF,JLEV)+&
          & PQI(JROF,JLEV+1) )*ZRS2SA2EVELH(JROF,JLEV)  
+!       FQRFLUVERTDYN
+        PDHCV(JROF,JLEV,IDHCV+13) = ZUS2RG*( PQR(JROF,JLEV)+&
+         & PQR(JROF,JLEV+1) )*ZRS2SA2EVELH(JROF,JLEV)
+!       FQSFLUVERTDYN
+        PDHCV(JROF,JLEV,IDHCV+14) = ZUS2RG*( PQS(JROF,JLEV)+&
+         & PQS(JROF,JLEV+1) )*ZRS2SA2EVELH(JROF,JLEV)
       ENDIF
     ENDDO
   ENDDO
@@ -1531,8 +1600,12 @@ IF ( LHDHKS ) THEN
     IF(LHDQLN) THEN
 !     FQLFLUVERTDYN
       PDHCV(JROF,0,IDHCV+11) = 0.0_JPRB
-!     FQNFLUVERTDYN
+!     FQIFLUVERTDYN
       PDHCV(JROF,0,IDHCV+12) = 0.0_JPRB
+!     FQRFLUVERTDYN
+      PDHCV(JROF,0,IDHCV+13) = 0.0_JPRB
+!     FQSFLUVERTDYN
+      PDHCV(JROF,0,IDHCV+14) = 0.0_JPRB
     ENDIF
   ENDDO
 ENDIF

@@ -1,3 +1,7 @@
+# include the ee_cfi library in case we wish to use it
+# this defines the EELIBWRAPPERWITHPATH variable
+include ../library_definition
+
 DEP_SUPPORT = ../support/
 OBJECTS_SUPPORT = \
    $(DEP_SUPPORT)parkind1.o \
@@ -19,4 +23,6 @@ OBJECTS_SUPPORT = \
    $(DEP_SUPPORT)tempfile_handling.o \
    $(DEP_SUPPORT)gnuplot_module.o \
    $(DEP_SUPPORT)binning.o \
-   $(DEP_SUPPORT)lexer.o
+   $(DEP_SUPPORT)lexer.o \
+   $(DEP_SUPPORT)height_conv.o \
+   $(EELIBWRAPPERWITHPATH)

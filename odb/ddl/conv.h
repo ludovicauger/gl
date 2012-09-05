@@ -9,6 +9,7 @@ CREATE TABLE conv AS (
   baroht                 pk9real,            // HEIGHT OF BAROMETRE
   station_type           pk1int,             // SYNOP/SHIPs (needed to find out if DRIBU)
   sonde_type             pk1int,             // In order to do bias corr. of TEMPs
+  collection_identifier  pk1int,             // Identifier for a collection within a specific source        
   conv_body              @LINK,             
 );
 

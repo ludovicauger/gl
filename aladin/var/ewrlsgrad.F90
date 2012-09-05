@@ -66,6 +66,7 @@ SUBROUTINE EWRLSGRAD
 !      C. Fischer    04-02-25 Remove ng3d3 and ng2d3 but the routine remains
 !                             gmv and gfl uncompliant (sorry ...)
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!      K. Yessad (May 2012): externalisation of coupling.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -79,7 +80,7 @@ USE YOMCT2   ,ONLY : NSTAR2
 USE YOMCT3   ,ONLY : NSTEP
 USE YOMDYN   ,ONLY : TSTEP
 USE YOMINI   ,ONLY : LBIAS
-USE YOMOP    ,ONLY : CNMCA    ,LINC
+USE YOMOPH   ,ONLY : CNMCA    ,LINC
 USE YOMRIP   ,ONLY : NINDAT   ,NSSSSS
 USE YOMMP    ,ONLY : LSPLIT   ,MYPROC   ,NFRSTLAT
 USE YOMTAG   ,ONLY : MTAGDISTGP
@@ -124,8 +125,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+INTERFACE
+#include "esc2r.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
-#include "esc2r.intfb.h"
 
 !     ------------------------------------------------------------------
 

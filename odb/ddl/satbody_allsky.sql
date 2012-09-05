@@ -12,9 +12,12 @@ CREATE VIEW satbody_allsky AS
        tbvalue@allsky_body,
        tbvaluead@allsky_body,
        tbvaluetl@allsky_body,
-       datum_tbflag@allsky_body UPDATED,
-    FROM timeslot_index, index, hdr, sat, allsky, allsky_body
+       datum_tbflag@allsky_body,
+       emis_fg,               // MDB_MWEMIS_SAT_AT_ALLSKY_BODY (to be cleaned...)
+       tbclear,               //  clear sky TB
+       obs_error,             //     Only needed to pass an out-of-date qc check
+    FROM timeslot_index, index, hdr, allsky, allsky_body, errstat, radiance_body
    WHERE (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
      AND kset = $kset
-     AND obstype = $satem AND codetype = $ssmi
+     AND obstype = $allsky AND codetype = $ssmi
 ;

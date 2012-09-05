@@ -5,24 +5,19 @@ SUBROUTINE setup_obsort(&
      &kmyproc, kproc, kcommunicator,&
      &kerror_code)
 
-
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE PARKIND2  ,ONLY : JPRH
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND2 , ONLY : JPRH
 USE PARCONST , ONLY : MAXFILENAME_LEN
 USE YOMPARALLEL
 USE YOMSTDIN
 USE yomvirt
-USE YOMIOD   , ONLY : NOUT     ,NAMLIS   ,NSTDERR
-USE distio_mix   , only : dist_open, dist_close
+USE YOMIOD   , ONLY : NOUT, NAMLIS, NSTDERR
+USE distio_mix,only : dist_open, dist_close
 USE strhandler_mod, only : expand_string
-USE distio_mix, only : GET_MRFSDIR, GET_DIST_MAXFILESIZE
+USE distio_mix,only : GET_MRFSDIR, GET_DIST_MAXFILESIZE
 USE MPL_MODULE
 
-
 IMPLICIT NONE
-
 
 logical, intent(in)    :: LD_open_logfile
 logical, intent(in)    :: LD_lib_option, LD_parallel_proc
@@ -32,10 +27,8 @@ INTEGER(KIND=JPIM), intent(inout) :: kmyproc, kproc
 INTEGER(KIND=JPIM), intent(out)   :: kcommunicator
 INTEGER(KIND=JPIM), intent(out)   :: kerror_code
 
-#include "namstdin.h"
+#include "nam_stdin.h"
 
-
-! === END OF INTERFACE BLOCK ===
 INTERFACE
 #include "posnam3.h"
 #include "init_common.h"

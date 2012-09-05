@@ -36,7 +36,8 @@ PROGRAM CALIB_GRID
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics, only: r8_
-  USE ErrorHandler, only: no_error, program_abort
+  USE ErrorHandler, only: no_error
+  USE Logging, only: program_abort
   USE Arraytools, only: fcalcn,farray1
   USE Interp1, only: finterp1
   USE RBC_Table_Dimensions, only: FSR,USR,df,dRR

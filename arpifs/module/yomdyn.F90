@@ -6,9 +6,33 @@ IMPLICIT NONE
 
 SAVE
 
+!!! Remark: some of non geometry-dependent variables currently in YOMDYN
+!!! must later go in YOMDYNA (a subset of this work will be necessary to
+!!! reorganise other parts of the set-up, for example to call the setup of GMV
+!!! pointers before calling SUDYN).
+
+!!! The following variables are good candidates to be moved in YOMDYNA:
+!!! - Asselin timefiltering constants REPS1 to REPSP1.
+!!! - RTEMRB, NRUBC
+!!! - LSETTLS, LSETTLST, LELTRA
+!!! - LSLINLC1, LSLINLC2, LSLINL (computed from LSETTLS, used in the GMV pointers setup)
+!!! - VNORM
+!!! - N[X]LAG
+!!! - NITMP
+!!! - VETAON, VETAOX
+!!! - LADVF, LADVFW, L2TLFF, RW2TLFF, LIMPF
+!!!   (but LIMPF can be T only for global unstretched untilted geometry)
+!!! - VESL, XIDT
+!!! - LQM.. and LQMH... (monotonic interpolations)
+!!! - RCMSLP0
+!!! - LDRY_ECMWF (to be renamed, for ex LRINC_RCPDRY)
+
+!!! Additionally, TSTEP must go in YOMCT0.
+
 !     -------------------------------------------------------------------------
 
 !*    Control variables for the DYNAMICS
+!     We put there geometry-dependent variables used in dynamics.
 
 !=========== TIME STEPPING ====================================================
 
@@ -240,21 +264,6 @@ REAL(KIND=JPRB),ALLOCATABLE:: RCORDIT(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RCORDIH(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RCORDIF(:)
 
-!======  QUANTITIES TO CHANGE THE VARIABLE IN THE PD-EQN ======================
-
-! The following variables are used in the PDVD NH model (NPDVAR=2),
-!  for PD variable, when LRWSDLR=T.
-!  In this case, we apply a correction in order to recover
-!  a variable not too far from log(pre/prehyd).
-
-! RCORPDF(NFLEVG)   : contains log(presim/prehyd) for a ref profile (full lev).
-! RCORPDH(NFLEVG)   : contains log(presim/prehyd) for a ref profile (half lev).
-! RC_PD1            : coefficient in factor of log(presim/prehyd).
-
-REAL(KIND=JPRB),ALLOCATABLE:: RCORPDF(:)
-REAL(KIND=JPRB),ALLOCATABLE:: RCORPDH(:)
-REAL(KIND=JPRB) :: RC_PD1
-
 !==== MAXIMUM V-WINDS ALLOWED IN THE SEMI-LAGRANGIAN MODEL ====================
 
 ! VMAX1   : if V>VMAX1 (SM) or SQRT(U**2+V**2)>VMAX1 (DM),
@@ -264,14 +273,6 @@ REAL(KIND=JPRB) :: RC_PD1
 
 REAL(KIND=JPRB) :: VMAX1
 REAL(KIND=JPRB) :: VMAX2
-
-!================== DELTA FORMULATION =========================================
-
-! NDLNPR : NDLNPR=0: conventional formulation of delta, i.e. ln(P(l)/P(l-1)).
-!          NDLNPR=1: formulation of delta used in non hydrostatic model,
-!                    i.e. (P(l)-P(l-1))/SQRT(P(l)*P(l-1)).
-
-INTEGER(KIND=JPIM) :: NDLNPR
 
 !==== RAYLEIGH FRICTION =======================================================
 
@@ -290,14 +291,12 @@ REAL(KIND=JPRB) :: RRFTAU
  
 !==== UPPER RADIATIVE BOUNDARY CONDITION ======================================
 
-! RHYDR0 - upper boundary contition for hydrostatic
 ! RTEMRB - tuning temperature for upper radiative b. c. (LRUBC)
 ! NRUBC   : control of radiative upper boundary condition :
 !           =0 <=> non computation
 !           =1 <=> computation on the forecast field
 !           =2 <=> computation on the departure of the forecast from the coupling field
 
-REAL(KIND=JPRB) :: RHYDR0
 REAL(KIND=JPRB) :: RTEMRB
 INTEGER(KIND=JPIM) :: NRUBC
 
@@ -420,8 +419,6 @@ LOGICAL :: LSLINL
 ! NSVDLAG :  switch for formulation or discretisation of d-hat equation.
 ! Remarks about NxLAG:
 ! a) possible value for NxLAG:
-!    NxLAG=1 -> interpolation of R.H.S. of the corresponding eq.
-!               to the middle of the trajectory (DISCONTINUED !)
 !    NxLAG=2 -> averaging of R.H.S. of the corresponding eq.
 !               along the trajectory with the part corresponding
 !               to the departure point added to the t-dt term
@@ -492,6 +489,7 @@ LOGICAL :: LSLINL
 ! LQMHPD  :  Use quasi-monotone interpolations in the horizontal for P-hat eqn.
 ! LQMVD   :  Use quasi-monotone three-dimensional interpolations for d-hat eqn.
 ! LQMHVD  :  Use quasi-monotone interpolations in the horizontal for d-hat eqn.
+! LQMBS   :  Use Bermejo & Staniforth quasi-monotone limiter instead of the standard ECMWF QMSL limiter
 
 
 ! * Treatment of Coriolis term:
@@ -525,6 +523,12 @@ LOGICAL :: LSLINL
 ! remark ky: better to move this variable in SUDYNA/NAMDYNA/YOMDYNA in the
 !  future to make it available in SUDIM1 when reading NAMGFL.
 
+! * Stratospheric vertical trajectory smoothing in the SL scheme
+! LSVTSM : Stratospheric vertical trajectory smoothed
+! RPRES_SVTSM : smoothing done for standard pressure < RPRES_SVTSM
+
+! -----------------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: NVLAG
 INTEGER(KIND=JPIM) :: NWLAG
 INTEGER(KIND=JPIM) :: NTLAG
@@ -553,11 +557,16 @@ LOGICAL :: LQMPD
 LOGICAL :: LQMHPD
 LOGICAL :: LQMVD
 LOGICAL :: LQMHVD
+LOGICAL :: LQMBS
 LOGICAL :: LADVF
 LOGICAL :: LIMPF
 LOGICAL :: L2TLFF
 REAL(KIND=JPRB) :: RCMSLP0
 INTEGER(KIND=JPIM) :: NCOMP_CVGQ
+LOGICAL :: LSVTSM
+REAL(KIND=JPRB) :: RPRES_SVTSM
+
+! -----------------------------------------------------------------------------
 
 !=========== RELAXATION OF THIN LAYER HYPOTHESIS ==============================
 ! (for more details about "rs", "Ts" see routines gpvcrs.F90 and gpvcts.F90)
@@ -568,14 +577,11 @@ INTEGER(KIND=JPIM) :: NCOMP_CVGQ
 ! LADVFW  : as LADVF but for term "-2 Omega vec W k".
 ! Remarks: VCPR,VCTR,VCAK are used for LVERCOR=T only; LADVFW is relevant for
 !  LVERCOR=T or (LRWSDLW.AND.LRWSDLR)=T.
-! NITPRHS : number of iterations in GNH_CONV_PRHS (LRWSDLR=T) to find "r/a".
-!           not relevant if LRWSDLR=F
 
 REAL(KIND=JPRB) :: VCPR
 REAL(KIND=JPRB) :: VCTR
 REAL(KIND=JPRB) :: VCAK
 LOGICAL :: LADVFW
-INTEGER(KIND=JPIM) :: NITPRHS
 
 !     ------------------------------------------------------------------
 ! LDRY_ECMWF     : .TRUE.  = COMPUTE Cp, R AND R/Cp WITHOUT Q REALTED TERMS

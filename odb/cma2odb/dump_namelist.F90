@@ -1,22 +1,21 @@
 SUBROUTINE dump_namelist(log_io, CDNAME)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
+USE PARKIND1 , ONLY : JPIM, JPRB
 USE PARCONST , ONLY : MAXFILES
 USE YOMSTDIN
 USE YOMPARALLEL
 USE YOMWT
 USE yomvirt
 
-
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM), intent(in)                 :: log_io
 character*(*), intent(in), optional :: CDNAME
 
-#include "namstdin.h"
-#include "namsort.h"
-#include "nammatchup.h"
-#include "namwt.h"
+#include "nam_stdin.h"
+#include "nam_sort.h"
+#include "nam_matchup.h"
+#include "nam_wt.h"
 
 ! === END OF INTERFACE BLOCK ===
 INTEGER(KIND=JPIM) :: max_name_list, j, j1, j2, i

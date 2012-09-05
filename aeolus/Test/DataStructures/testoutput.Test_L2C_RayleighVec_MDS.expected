@@ -1,46 +1,15 @@
 ---------------------
 Output to stdout was:
 ---------------------
- first try, before allocating this MDS
- (this should trigger an error...)
- ERROR in Init_L2C_RayleighVec_MDS: 
- pointer RayleighVec_MDS seems not associated !!!
- error reported by Init_L2C_RayleighVec_MDS():
- error_flag =             7
- RayleighVec_MDS [seems not associated]
- next try, after allocating this MDS
- RayleighVec_MDS%...
- ...%Start_of_Obs_DateTime: [missing]
- ...%N_Meas       =       67
- ...%N_Obs_Max    =             5
- ...%N_Obs_Actual =        0
- ==> N_Obs_Actual =  0
- Setting N-Obs_Actual to 1:
- RayleighVec_MDS%...
- ...%Start_of_Obs_DateTime: [missing]
- ...%N_Meas       =       67
- ...%N_Obs_Max    =             5
- ...%N_Obs_Actual =        1
- ==> N_Obs_Actual =  1
- ...%RayleighVec_Profile(01)%...
- RayleighVec_Profile%Obs_Type = undefined_obs_type
-    ==> size(RayleighVec_Profile%Height_Bin_VecWind) = 24 [printing first and last one]
-    RayleighVec_Profile%Height_Bin_VecWind(01)%...
-     ...%Validity_Flag                   = Not Valid
-     ...%Background_Zonal_WindVeloc      = +32767
-     ...%Background_Meridional_WindVeloc = +32767
-     ...%Analysis_Zonal_WindVeloc        = +32767
-     ...%Analysis_Meridional_WindVeloc   = +32767
-    RayleighVec_Profile%Height_Bin_VecWind(24)%...
-     ...%Validity_Flag                   = Not Valid
-     ...%Background_Zonal_WindVeloc      = +32767
-     ...%Background_Meridional_WindVeloc = +32767
-     ...%Analysis_Zonal_WindVeloc        = +32767
-     ...%Analysis_Meridional_WindVeloc   = +32767
+test_L2C_RayleighVec_MDS%wind_result_id        = +0000000000
+test_L2C_RayleighVec_MDS%start_of_obs_datetime = [missing]
+test_L2C_RayleighVec_MDS%Height_Bin_VecWind%Validity_Flag                   = Not Valid
+test_L2C_RayleighVec_MDS%Height_Bin_VecWind%Background_Zonal_WindVeloc      = +32767 [cm/s]
+test_L2C_RayleighVec_MDS%Height_Bin_VecWind%Background_Meridional_WindVeloc = +32767 [cm/s]
+test_L2C_RayleighVec_MDS%Height_Bin_VecWind%Analysis_Zonal_WindVeloc        = +32767 [cm/s]
+test_L2C_RayleighVec_MDS%Height_Bin_VecWind%Analysis_Meridional_WindVeloc   = +32767 [cm/s]
  reporting size:
- c_bytesize for L2C_Height_Bin_VecWind_type =            29
- c_bytesize for RayleighVec_Profile_type    =           733
- c_bytesize for L2C_RayleighVec_MDS         =          3681
+ c_bytesize for L2C_RayleighVec_MDS =                    45
  done
 ---------------------
 Output to stderr was:

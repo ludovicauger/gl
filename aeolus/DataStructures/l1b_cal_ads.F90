@@ -8,42 +8,53 @@ module L1B_Cal_ADS
   !     Written by P. Poli, Meteo France
   !     created:     17-02-2006
   !
-  !     Modifications:
-  !      28-Mar-2006 P. Poli    Upgrade to DLR IODD AE.TN.DLR.APM-L1B.150206
-  !      12-May-2006 D. Tan     Null use of ParKind1 module
-  !      03-Nov-2006 P. Poli    upgrade to L1BP v1.04 ;
-  !                             moved and cleaned-up reading part
-  !      16-Jan-2008 J. de Kloe phase out integer kind i_ 
-  !      23-Oct-2008 J. de Kloe general cleanup, addition of AsciiWrite,
-  !                             GetByteSize and Write routines
-  !      31-Oct-2008 J. de Kloe adjust stringlength in 
-  !                             AsciiWrite_Freq_Step_Data_Stat() to prevent
-  !                             printing uninitialised characters in the 
-  !                             AsciiWrite result
-  !      06-Jan-2009 J. de Kloe make some default int (which may be 8 bytes)
-  !                             to 4 byte int conversions explicit
-  !      19-Feb-2009 J. de Kloe make 2 integer constants IntAl type to prevent
-  !                             implicit conversion warnings with g95
-  !      20-Jul-2010 J. de Kloe changed all print statements into calls
-  !                             to logmsg()
-  !      18-Nov-2010 J. de Kloe updated IODD referencing in comments
+  ! Modifications:
+  !  28-Mar-2006 P. Poli    Upgrade to DLR IODD AE.TN.DLR.APM-L1B.150206
+  !  12-May-2006 D. Tan     Null use of ParKind1 module
+  !  03-Nov-2006 P. Poli    upgrade to L1BP v1.04 ;
+  !                         moved and cleaned-up reading part
+  !  16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !  23-Oct-2008 J. de Kloe general cleanup, addition of AsciiWrite,
+  !                         GetByteSize and Write routines
+  !  31-Oct-2008 J. de Kloe adjust stringlength in 
+  !                         AsciiWrite_Freq_Step_Data_Stat() to prevent
+  !                         printing uninitialised characters in the 
+  !                         AsciiWrite result
+  !  06-Jan-2009 J. de Kloe make some default int (which may be 8 bytes)
+  !                         to 4 byte int conversions explicit
+  !  19-Feb-2009 J. de Kloe make 2 integer constants IntAl type to prevent
+  !                         implicit conversion warnings with g95
+  !  20-Jul-2010 J. de Kloe changed all print statements into calls
+  !                         to logmsg()
+  !  18-Nov-2010 J. de Kloe updated IODD referencing in comments
+  !  24-Mar-2011 J. de Kloe adapt to changed datasetdescriptor interface
+  !  06-Apr-2011 J. de Kloe reordered some parameter lists to make them more
+  !                         consistent with the other datasets
+  !  12-Apr-2011 J. de Kloe bugfix in 2 AsciiWrite routines
+  !  16-May-2011 J. de Kloe added several missing REALACC commands
+  !  03-Nov-2011 J. de Kloe adapted to L1B v6.00
+  !  16-Feb-2012 J. de kloe simplify Get_ByteSize* functions
+  !  14-Mar-2012 J. de Kloe bugfix in GetByteSize_L1B_Cal_ADS
   !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics, only: i8_, real2txt
-  USE DataSetDescriptor, only: DSD_type
+  USE DataSetDescriptor, only: DSD_type, get_start_of_dsr, get_end_of_dsr
   USE EE_CFI_Datatypes, &
        only: DateTimeType,Construct_KVT_DateTime, InitDateTime,  &
              read_Boolean_from_bin_file,  write_Boolean_to_bin_file, &
+             read_IntAus_from_bin_file,   write_IntAus_to_bin_file, &
              read_IntAl_from_bin_file,    write_IntAl_to_bin_file, &
              read_IntAul_from_bin_file,   write_IntAul_to_bin_file, &
              read_FAdoxy_from_bin_file,   write_FAdoxy_to_bin_file, &
              read_DateTime_from_bin_file, write_DateTime_to_bin_file, &
-             IntAl,  missing_indicator_IntAl,  SetIntAl_or_Missing, &
+             IntAus, missing_indicator_IntAus, SetIntAus_or_Missing, missing_IntAus, &
+             IntAl,  missing_indicator_IntAl,  SetIntAl_or_Missing, missing_IntAl, &
              IntAul, missing_indicator_IntAul, SetIntAul_or_Missing, missing_IntAul, &
              FAdoxy, missing_indicator_FAdoxy, SetFAdoFull_or_Missing, &
              c_bytelen_Bool,  &
+             c_bytelen_IntAus,   maxlen_IntAus, &
              c_bytelen_IntAl,    maxlen_IntAl, &
              c_bytelen_IntAul,   maxlen_IntAul, &
              c_bytelen_FAdoxy,   maxlen_FAdoxy_full, &
@@ -161,14 +172,14 @@ module L1B_Cal_ADS
   END TYPE Mie_Freq_Step_Res_type
      !  #]
 
-  ! in L1B v1.04 numRRCFreqSteps decreased in size for 60 to 40 elements
-  ! however, since we do not attempt to keep compatibility with file format
-  ! versions below 1.04, this is not important anymore.
-  integer, parameter :: numRRCFreqSteps = 40
+  ! increased from 40 to 60 with L1B v6.00
+  integer, parameter :: numRRCFreqSteps = 60 !back to 60 for now MPR
 
   TYPE Rayl_Resp_Calib_Data_type ! see L1B IODD v3.11, sec. 6.3.6, table 6-173
      !  #[
      logical                              :: Calib_Valid
+     ! added with L1B v6.00:
+     integer(IntAus)                      :: Num_Rayleigh_Results
      type(Rayl_Freq_Step_Res_type), &
           dimension(1:numRRCFreqSteps)    :: Rayl_Freq_Step_Res        ! see table 6-177
      type(Rayl_Meas_Resp_Calib_type)      :: Rayl_Meas_Resp_Calib      ! see table 6-183
@@ -178,14 +189,14 @@ module L1B_Cal_ADS
   END TYPE Rayl_Resp_Calib_Data_type
      !  #]
 
-  ! in L1B v1.04 numMRCFreqSteps decreased in size for 60 to 40 elements
-  ! however, since we do not attempt to keep compatibility with file format
-  ! versions below 1.04, this is not important anymore.
-  integer, parameter :: numMRCFreqSteps = 40
+  ! increased from 40 to 60 with L1B v6.00
+  integer, parameter :: numMRCFreqSteps = 60 ! back to 60 for now MPR
 
   TYPE Mie_Resp_Calib_Data_type ! see L1B IODD v3.11, sec. 6.3.6, table 6-171
      !  #[
      logical                             :: Calib_Valid
+     integer(IntAus)                     :: Num_Mie_Results
+     ! added with L1B v6.00:
      type(Mie_Freq_Step_Res_type), &
           dimension(1:numMRCFreqSteps)   :: Mie_Freq_Step_Res         ! see table 6-175
      type(Mie_Meas_Resp_Calib_type)      :: Mie_Meas_Resp_Calib       ! see table 6-181
@@ -393,7 +404,7 @@ contains
     !  #]
   function Get_ByteSize_RefPulseCalibValid() result(c_bytesize)
     !  #[
-    integer(IntAl) :: c_bytesize ! result
+    integer :: c_bytesize ! result
 
     c_bytesize = c_bytelen_Bool*4 ! 4 items in total
 
@@ -545,7 +556,7 @@ contains
     !  #]
   function Get_ByteSize_Meas_Calib_Valid() result(c_bytesize)
     !  #[
-    integer(IntAl) :: c_bytesize ! result
+    integer :: c_bytesize ! result
 
     c_bytesize = c_bytelen_Bool*4 ! 4 items in total
 
@@ -597,6 +608,8 @@ contains
 
     error_flag = no_error
 
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
     call SetFAdoFull_or_Missing(&
               Rayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Mean_Sensitivity,&
               str_FAdoxy,error_flag)
@@ -616,6 +629,8 @@ contains
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Ref_Pulse_Err_Rayl_Resp_Stdev = "//trim(str_FAdoxy)
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
 
     return
 
@@ -685,7 +700,7 @@ contains
     !  #]
   function GetByteSize_RaylRefPulseRespCal() result(c_bytesize)
     !  #[
-    integer(IntAl) :: c_bytesize ! result
+    integer :: c_bytesize ! result
 
     c_bytesize = c_bytelen_FAdoxy*3 ! 3 items in total
 
@@ -736,6 +751,8 @@ contains
 
     error_flag = no_error
 
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
     call SetFAdoFull_or_Missing(&
               Mie_Ref_Pulse_Resp_Calib%Ref_Pulse_Mean_Sensitivity,&
               str_FAdoxy,error_flag)
@@ -755,6 +772,8 @@ contains
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Ref_Pulse_Err_Mie_Resp_Stdev  = "//trim(str_FAdoxy)
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
 
     return
 
@@ -824,7 +843,7 @@ contains
     !  #]
   function GetByteSize_MieRefPulseRespCal() result(c_bytesize)
     !  #[
-    integer(IntAl) :: c_bytesize ! result
+    integer :: c_bytesize ! result
 
     c_bytesize = c_bytelen_FAdoxy*3 ! 3 items in total
 
@@ -872,6 +891,8 @@ contains
 
     error_flag = no_error
 
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
     call SetFAdoFull_or_Missing(&
               Rayl_Meas_Resp_Calib%Meas_Mean_Sensitivity,&
               str_FAdoxy,error_flag)
@@ -891,6 +912,8 @@ contains
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Meas_Err_Rayl_Resp_Stdev = "//trim(str_FAdoxy)
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
 
     return
 
@@ -960,7 +983,7 @@ contains
     !  #]
   function GetByteSize_Rayl_MeasResp_Calib() result(c_bytesize)
     !  #[
-    integer(IntAl) :: c_bytesize ! result
+    integer :: c_bytesize ! result
 
     c_bytesize = c_bytelen_FAdoxy*3 ! 3 items in total
 
@@ -1009,6 +1032,8 @@ contains
 
     error_flag = no_error
 
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
     call SetFAdoFull_or_Missing(&
               Mie_Meas_Resp_Calib%Meas_Mean_Sensitivity,&
               str_FAdoxy,error_flag)
@@ -1028,6 +1053,8 @@ contains
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Meas_Err_Mie_Resp_Stdev = "//trim(str_FAdoxy)
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
 
     return
 
@@ -1097,7 +1124,7 @@ contains
     !  #]
   function GetByteSize_Mie_Meas_Resp_Calib() result(c_bytesize)
     !  #[
-    integer(IntAl) :: c_bytesize ! result
+    integer :: c_bytesize ! result
 
     c_bytesize = c_bytelen_FAdoxy*3 ! 3 items in total
 
@@ -1314,7 +1341,7 @@ contains
     !  #]
   function GetByteSize_Freq_Step_Data_Stat() result(c_bytesize)
     !  #[
-    integer(IntAl) :: c_bytesize ! result
+    integer :: c_bytesize ! result
 
     c_bytesize = c_bytelen_IntAl*8 ! 8 items in total
 
@@ -1369,11 +1396,15 @@ contains
 
     error_flag = no_error
 
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
     call SetFAdoFull_or_Missing(Rayl_Freq_Step_Res%Freq_Offset, &
                                 str_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Freq_Offset             = "//trim(str_FAdoxy)
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
 
     if (Rayl_Freq_Step_Res%Freq_Valid) then
        str_Valid = "Valid"
@@ -1399,6 +1430,8 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Ref_Pulse_Resp_Valid    = "//trim(str_Valid)
 
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
     call SetFAdoFull_or_Missing(Rayl_Freq_Step_Res%Meas_Resp, &
                                 str_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
@@ -1423,8 +1456,10 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Ref_Pulse_Err_Rayl_Resp = "//trim(str_FAdoxy)
 
-    call Print_Freq_Step_Data_Stat(Rayl_Freq_Step_Res%Freq_Step_Data_Stat,&
-                            trim(prefix)//"%Freq_Step_Data_Stat",error_flag)
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+
+    call AsciiWrite_Freq_Step_Data_Stat(Rayl_Freq_Step_Res%Freq_Step_Data_Stat,&
+                    fileunit,trim(prefix)//"%Freq_Step_Data_Stat",error_flag)
     if (error_flag .ne. no_error) return
 
     return
@@ -1557,10 +1592,10 @@ contains
   function GetByteSize_Rayl_Freq_Step_Res() result(c_bytesize)
     !  #[
 
-    integer(IntAl) :: c_bytesize ! result
+    integer :: c_bytesize ! result
 
-    c_bytesize = c_bytelen_Bool*3_IntAl   + & 
-                 c_bytelen_FAdoxy*5_IntAl + &
+    c_bytesize = c_bytelen_Bool*3   + & 
+                 c_bytelen_FAdoxy*5 + &
                  GetByteSize_Freq_Step_Data_Stat() ! 32 bytes
 
     ! typical sizes
@@ -1568,7 +1603,6 @@ contains
     ! file   size = 1*3 + 8*5 +32 = 75 bytes
     
   end function GetByteSize_Rayl_Freq_Step_Res
-
     !  #]
   !---------------------------------
   subroutine Init_Mie_Freq_Step_Res(Mie_Freq_Step_Res)
@@ -1614,11 +1648,15 @@ contains
 
     error_flag = no_error
 
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
     call SetFAdoFull_or_Missing(Mie_Freq_Step_Res%Freq_Offset, &
                                 str_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Freq_Offset             = "//trim(str_FAdoxy)
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
 
     if (Mie_Freq_Step_Res%Freq_Valid) then
        str_Valid = "Valid"
@@ -1644,6 +1682,8 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Ref_Pulse_Resp_Valid    = "//trim(str_Valid)
 
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
     call SetFAdoFull_or_Missing(Mie_Freq_Step_Res%Meas_Resp, &
                                 str_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
@@ -1668,8 +1708,10 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Ref_Pulse_Err_Mie_Resp  = "//trim(str_FAdoxy)
 
-    call Print_Freq_Step_Data_Stat(Mie_Freq_Step_Res%Freq_Step_Data_Stat,&
-                            trim(prefix)//"%Freq_Step_Data_Stat",error_flag)
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+
+    call AsciiWrite_Freq_Step_Data_Stat(Mie_Freq_Step_Res%Freq_Step_Data_Stat,&
+                    fileunit, trim(prefix)//"%Freq_Step_Data_Stat",error_flag)
     if (error_flag .ne. no_error) return
 
     return
@@ -1801,11 +1843,10 @@ contains
     !  #]
   function GetByteSize_Mie_Freq_Step_Res() result(c_bytesize)
     !  #[
+    integer :: c_bytesize ! result
 
-    integer(IntAl) :: c_bytesize ! result
-
-    c_bytesize = c_bytelen_Bool*3_IntAl   + & 
-                 c_bytelen_FAdoxy*5_IntAl + &
+    c_bytesize = c_bytelen_Bool*3   + & 
+                 c_bytelen_FAdoxy*5 + &
                  GetByteSize_Freq_Step_Data_Stat() ! 32 bytes
 
     ! typical sizes
@@ -1813,7 +1854,6 @@ contains
     ! file   size = 1*3 + 8*5 +32 = 75 bytes
     
   end function GetByteSize_Mie_Freq_Step_Res
-
     !  #]
   !---------------------------------
   subroutine Init_Rayl_Resp_Calib_Data(Rayl_Resp_Calib_Data)
@@ -1823,6 +1863,7 @@ contains
     integer :: i,s
 
     Rayl_Resp_Calib_Data%Calib_Valid = .FALSE.
+    Rayl_Resp_Calib_Data%Num_Rayleigh_Results = missing_indicator_IntAus
     s = size(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res)
     DO i=1,s
        call Init_Rayl_Freq_Step_Res(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(i))
@@ -1863,6 +1904,7 @@ contains
     integer           :: i,s,step
     character(len=10) :: str_Valid
     character(len=2)  :: str_cntr
+    character(len=maxlen_IntAus) :: str_IntAus
 
     error_flag = no_error
 
@@ -1873,6 +1915,12 @@ contains
     endif
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Calib_Valid = "//trim(str_Valid)
+
+    call SetIntAus_or_Missing(Rayl_Resp_Calib_Data%Num_Rayleigh_Results,&
+                              str_IntAus,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_Rayleigh_Results = "//trim(str_IntAus)
 
     s = size(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res)
     IF (PrintAll .or. (s .le. 1) ) THEN
@@ -1943,8 +1991,13 @@ contains
     IF (error_flag .ne. no_error) return
     Rayl_Resp_Calib_Data%Calib_Valid = value_logical
 
+    call read_IntAus_from_bin_file(fileunit, &
+         Rayl_Resp_Calib_Data%Num_Rayleigh_Results, error_flag)
+    IF (error_flag .ne. no_error) return
+
     ! Rayl_Frequency_Step_Results x 16
-    s = size(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res)
+    !s = size(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res)
+    s = Rayl_Resp_Calib_Data%Num_Rayleigh_Results
     do i = 1, s
        call Read_Rayl_Freq_Step_Res(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(i),&
                                     fileunit,error_flag)
@@ -1991,8 +2044,13 @@ contains
               Rayl_Resp_Calib_Data%Calib_Valid, error_flag)
     IF (error_flag .ne. no_error) return
 
+    call write_IntAus_to_bin_file(fileunit, &
+              Rayl_Resp_Calib_Data%Num_Rayleigh_Results, error_flag)
+    IF (error_flag .ne. no_error) return
+
     ! Rayl_Frequency_Step_Results x 16
-    s = size(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res)
+    !s = size(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res)
+    s = Rayl_Resp_Calib_Data%Num_Rayleigh_Results
     do i = 1, s
        call Write_Rayl_Freq_Step_Res(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(i),&
                                      fileunit,error_flag)
@@ -2027,22 +2085,22 @@ contains
 
     TYPE(Rayl_Resp_Calib_Data_type), &
          intent(in) :: Rayl_Resp_Calib_Data ! input
-    integer(IntAl)  :: c_bytesize           ! result
+    integer         :: c_bytesize           ! result
 
-    c_bytesize = c_bytelen_Bool*1_IntAl     + & !  1  (4) bytes
-         int(size(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res),IntAl)*&  ! 40*
-         GetByteSize_Rayl_Freq_Step_Res()   + & ! 75 (84) bytes
+    c_bytesize = c_bytelen_Bool             + & !  1  (4) bytes
+         c_bytelen_IntAus                   + & !  2  (4) bytes
+         size(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res)*&  ! 60*
+             GetByteSize_Rayl_Freq_Step_Res()   + & ! 75 (84) bytes
          GetByteSize_Rayl_MeasResp_Calib()  + & ! 24 (24) bytes
          GetByteSize_RaylRefPulseRespCal()  + & ! 24 (24) bytes
          Get_ByteSize_Meas_Calib_Valid()    + & !  4 (16) bytes
          Get_ByteSize_RefPulseCalibValid()      !  4 (16) bytes
 
     ! typical sizes
-    ! memory size = 4+40*84+24+24+16+16 = 3444 bytes
-    ! file   size = 1+40*75+24+24+ 4+ 4 = 3057 bytes
+    ! memory size = 4+4+60*84+24+24+16+16 = 5128 bytes
+    ! file   size = 1+2+60*75+24+24+ 4+ 4 = 4559 bytes
     
   end function GetByteSize_Rayl_Resp_Cal_Data
-
     !  #]
   !---------------------------------
   subroutine Init_Mie_Resp_Calib_Data(Mie_Resp_Calib_Data)
@@ -2052,6 +2110,7 @@ contains
     integer :: i,s
 
     Mie_Resp_Calib_Data%Calib_Valid = .FALSE.
+    Mie_Resp_Calib_Data%Num_Mie_Results = missing_indicator_IntAus
     s = size(Mie_Resp_Calib_Data%Mie_Freq_Step_Res)
     DO i=1,s
        call Init_Mie_Freq_Step_Res(Mie_Resp_Calib_Data%Mie_Freq_Step_Res(i))
@@ -2091,6 +2150,7 @@ contains
     integer           :: i,s,step
     character(len=10) :: str_Valid
     character(len=2)  :: str_cntr
+    character(len=maxlen_IntAus) :: str_IntAus
 
     error_flag = no_error
 
@@ -2101,6 +2161,12 @@ contains
     endif
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Calib_Valid = "//trim(str_Valid)
+
+    call SetIntAus_or_Missing(Mie_Resp_Calib_Data%Num_Mie_Results,&
+                              str_IntAus,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_Mie_Results = "//trim(str_IntAus)
 
     s = size(Mie_Resp_Calib_Data%Mie_Freq_Step_Res)
     IF (PrintAll .or. (s .le. 1) ) THEN
@@ -2171,8 +2237,13 @@ contains
     IF (error_flag .ne. no_error) return
     Mie_Resp_Calib_Data%Calib_Valid = value_logical
 
+    call read_IntAus_from_bin_file(fileunit, &
+         Mie_Resp_Calib_Data%Num_Mie_Results, error_flag)
+    IF (error_flag .ne. no_error) return
+
     ! List_of_Mie_Frequency_Step_Results x 16
-    s = size(Mie_Resp_Calib_Data%Mie_Freq_Step_Res)
+    !s = size(Mie_Resp_Calib_Data%Mie_Freq_Step_Res)
+    s = Mie_Resp_Calib_Data%Num_Mie_Results
     do i = 1, s
        call Read_Mie_Freq_Step_Res(Mie_Resp_Calib_Data%Mie_Freq_Step_Res(i),&
                                    fileunit,error_flag)
@@ -2219,8 +2290,13 @@ contains
               Mie_Resp_Calib_Data%Calib_Valid, error_flag)
     IF (error_flag .ne. no_error) return
 
+    call write_IntAus_to_bin_file(fileunit, &
+              Mie_Resp_Calib_Data%Num_Mie_Results, error_flag)
+    IF (error_flag .ne. no_error) return
+
     ! List_of_Mie_Frequency_Step_Results x 16
-    s = size(Mie_Resp_Calib_Data%Mie_Freq_Step_Res)
+    !s = size(Mie_Resp_Calib_Data%Mie_Freq_Step_Res)
+    s =  Mie_Resp_Calib_Data%Num_Mie_Results
     do i = 1, s
        call Write_Mie_Freq_Step_Res(Mie_Resp_Calib_Data%Mie_Freq_Step_Res(i),&
                                     fileunit,error_flag)
@@ -2254,10 +2330,11 @@ contains
     !  #[
     TYPE(Mie_Resp_Calib_Data_type), &
          intent(in) :: Mie_Resp_Calib_Data ! input
-    integer(IntAl)  :: c_bytesize          ! result
+    integer         :: c_bytesize          ! result
 
-    c_bytesize = c_bytelen_Bool*1_IntAl                    + & !  1 (4) bytes
-                 int(size(Mie_Resp_Calib_Data%Mie_Freq_Step_Res),IntAl)*& ! 40*
+    c_bytesize = c_bytelen_Bool                            + & !  1 (4) bytes
+                 c_bytelen_IntAus                          + & !  2 (4) bytes
+                 size(Mie_Resp_Calib_Data%Mie_Freq_Step_Res)*& ! 60*
                      GetByteSize_Mie_Freq_Step_Res()       + & ! 75 (84) bytes
                  GetByteSize_Mie_Meas_Resp_Calib()         + & ! 24 (24) bytes
                  GetByteSize_MieRefPulseRespCal()          + & ! 24 (24) bytes
@@ -2265,8 +2342,8 @@ contains
                  Get_ByteSize_RefPulseCalibValid()             !  4 (16) bytes
 
     ! typical sizes
-    ! memory size = 4+40*84+24+24+16+16 = 3444 bytes
-    ! file   size = 1+40*75+24+24+ 4+ 4 = 3057 bytes
+    ! memory size = 4+4+60*84+24+24+16+16 = 5128 bytes
+    ! file   size = 1+2+60*75+24+24+ 4+ 4 = 4559 bytes
     
   end function GetByteSize_Mie_Resp_Cal_Data
     !  #]
@@ -2309,6 +2386,8 @@ contains
 
     error_flag = no_error
 
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
     call SetFAdoFull_or_Missing(Err_Quant%Mie_Err_Quant_K1, &
                                 str_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
@@ -2350,6 +2429,8 @@ contains
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Rayl_Err_Quant_Kb3 = "//trim(str_FAdoxy)
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
 
     return
 
@@ -2441,7 +2522,7 @@ contains
     !  #]
   function GetByteSize_Err_Quant() result(c_bytesize)
     !  #[
-    integer(IntAl) :: c_bytesize ! result
+    integer :: c_bytesize ! result
 
     c_bytesize = c_bytelen_FAdoxy*7 ! 7 items in total
 
@@ -2460,7 +2541,7 @@ contains
 
     ! local variables
     integer :: AllocStat, size
-    character(len=25) :: txt1, txt2
+    character(len=30) :: txt1, txt2
 
     error_flag = no_error
 
@@ -2562,15 +2643,21 @@ contains
 
     error_flag = no_error
 
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
     call SetFAdoFull_or_Missing(Sat_Char_Data%Laser_Wavelength, &
                                 str_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Laser_Wavelength = "//trim(str_FAdoxy)//" [nm]"
 
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+
     call AsciiWrite_Err_Quant(Sat_Char_Data%Err_Quant, fileunit, &
                               trim(prefix)//"%Err_Quant", error_flag)
     if (error_flag .ne. no_error) return
+
+    write(fileunit,"(a)",err=999) "REALACC(12)"
 
     ! get the size of the array
     s = size(Sat_Char_Data%Tripod_Obscur_Corr)
@@ -2589,6 +2676,8 @@ contains
             trim(str_cntr2)//") = "//trim(str_FAdoxy)
     enddo
 
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+
     call SetIntAul_or_Missing(Sat_Char_Data%NF_Order, &
                               str_IntAul,error_flag)
     if (error_flag .ne. no_error) return
@@ -2598,6 +2687,8 @@ contains
     ! the safety check, to ensure the amount of fourier oders
     ! never exceeds a value of max_nr_of_harmonic_bias_coeff=1024
     ! has been moved to Init_Sat_Char_Data
+
+    write(fileunit,"(a)",err=999) "REALACC(12)"
 
     !  #[ asciiwrite Mie_harmonic_bias_coeff_A
     s = size(Sat_Char_Data%Mie_harmonic_bias_coeff_A)
@@ -2668,6 +2759,8 @@ contains
     enddo
     !  #]
 
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+
     return
 
 997 call logmsg(log_error,"conversion error in AsciiWrite_Sat_Char_Data: "//&
@@ -2699,7 +2792,7 @@ contains
     integer(IntAul)   :: value_IntAul
     integer           :: i,s
     real(FAdoxy)      :: value_FAdoxy
-    character(len=25) :: txt1, txt2
+    character(len=30) :: txt1, txt2
 
     error_flag = no_error
 
@@ -2853,21 +2946,21 @@ contains
   function GetByteSize_Sat_Char_Data(Sat_Char_Data) result(c_bytesize)
     !  #[
     TYPE(Sat_Char_Data_type), intent(in) :: Sat_Char_Data ! result
-    integer(IntAl) :: c_bytesize ! result
+    integer :: c_bytesize ! result
 
     c_bytesize = c_bytelen_FAdoxy + &                                  !  8 (8)
                  GetByteSize_Err_Quant() + &                           ! 56 (56)
                  c_bytelen_FAdoxy*&                                    !  8*
-                    int(size(Sat_Char_Data%Tripod_Obscur_Corr),IntAl) + &         ! 16
+                    size(Sat_Char_Data%Tripod_Obscur_Corr) + &         ! 16
                  c_bytelen_IntAul + &                                  !  4 (8)
                  c_bytelen_FAdoxy*&                                    !  8*
-                    int(size(Sat_Char_Data%Mie_harmonic_bias_coeff_A),IntAl) + &  !  1024
+                    size(Sat_Char_Data%Mie_harmonic_bias_coeff_A) + &  !  1024
                  c_bytelen_FAdoxy*&                                    !  8*
-                    int(size(Sat_Char_Data%Mie_harmonic_bias_coeff_B),IntAl) + &  !  1024
+                    size(Sat_Char_Data%Mie_harmonic_bias_coeff_B) + &  !  1024
                  c_bytelen_FAdoxy*&                                    !  8*
-                    int(size(Sat_Char_Data%Rayl_harmonic_bias_coeff_A),IntAl) + & !  1024
+                    size(Sat_Char_Data%Rayl_harmonic_bias_coeff_A) + & !  1024
                  c_bytelen_FAdoxy*&                                    !  8*
-                    int(size(Sat_Char_Data%Rayl_harmonic_bias_coeff_B),IntAl)     !  1024
+                    size(Sat_Char_Data%Rayl_harmonic_bias_coeff_B)     !  1024
 
     ! typical sizes
     ! memory size = 8+56+8*16+8+4*8*1024 = 32968 bytes
@@ -2982,19 +3075,19 @@ contains
   function GetByteSize_L1B_Char_Data(L1B_Char_Data) result(c_bytesize)
     !  #[
     TYPE(L1B_Char_Data_type), intent(in) :: L1B_Char_Data ! result
-    integer(IntAl) :: c_bytesize ! result
+    integer :: c_bytesize ! result
 
     c_bytesize = &
          GetByteSize_Sat_Char_Data(&
                      L1B_Char_Data%Sat_Char_Data) + &       ! 32964 (32968)
          GetByteSize_Mie_Resp_Cal_Data(&
-                     L1B_Char_Data%Mie_Resp_Calib_Data) + & !  3057 (3444)
+                     L1B_Char_Data%Mie_Resp_Calib_Data) + & !  4559 (5128)
          GetByteSize_Rayl_Resp_Cal_Data(&
-                     L1B_Char_Data%Rayl_Resp_Calib_Data)    !  3057 (3444)
+                     L1B_Char_Data%Rayl_Resp_Calib_Data)    !  4559 (5128)
 
     ! typical sizes
-    ! memory size = 32968+2*3444 = 39856
-    ! file   size = 32964+2*3057 = 39078
+    ! memory size = 32968+2*5128 = 43224
+    ! file   size = 32964+2*4559 = 42082
     
   end function GetByteSize_L1B_Char_Data
     !  #]
@@ -3105,10 +3198,7 @@ contains
     TYPE(L1B_Cal_ADS_type), pointer     :: Cal_ADS      ! result
     integer,                intent(out) :: error_flag   ! result    
 
-    ! local variables
-    integer(i8_)      :: pos, endpos
-    integer           :: currentpos
-    character(len=25) :: txt1, txt2
+    ! no local variables
 
     error_flag = no_error
 
@@ -3125,13 +3215,6 @@ contains
        error_flag = error_programming
        return
     END IF
-
-    pos = Cal_DSD%start_of_ds ! + (which_DS-1)*Cal_DSD%size_of_one_dsr
-    call SetFilePointer(fileunit,pos,error_flag)
-    IF (error_flag .ne. no_error) return
-
-    call logmsg(log_debug,"starting to read the binary Calibration_Char_GADS")
-    !,"nr. ",which_DS
 
     ! read the 4 12 byte datetime fields
     call read_DateTime_from_bin_file(fileunit,&
@@ -3151,46 +3234,16 @@ contains
                             NF_Order_Max, error_flag)
     IF (error_flag .ne. no_error) return
 
-    ! calculate expected end-position after reading this block of data
-    !endpos = Cal_DSD%start_of_ds + which_DS*Cal_DSD%size_of_one_dsr
-    endpos = Cal_DSD%start_of_ds + Cal_DSD%size_of_one_dsr
-    ! request the current file position
-    inquire(unit=fileunit,nextrec=currentpos)
-    
-    IF (currentpos .ne. endpos) THEN
-       write(txt1,*,err=998) endpos
-       write(txt2,*,err=999) currentpos
-       call logmsg(log_error,"ERROR in Read_L1B_Cal_ADS(): "//&
-            "there seems to be a problem while reading this binary dataset "//&
-            "expected file position after this DSR is: "//trim(adjustl(txt1))//&
-            " but the actual position seems to be:      "//trim(adjustl(txt2))//&
-            " Maybe the fileformat definition has changed ???")
-       error_flag = error_reading_file
-       return
-    END IF
-
-    return
-
-998 call logmsg(log_error,"ERROR in Read_L1B_Cal_ADS: could not convert "//&
-         "the integer endpos to string.")
-    error_flag = error_programming
-    return
-
-999 call logmsg(log_error,"ERROR in Read_L1B_Cal_ADS: could not convert "//&
-         "the integer currentpos to string.")
-    error_flag = error_programming
-    return
-
   end subroutine Read_L1B_Cal_ADS
     !  #]
-  subroutine Write_L1B_Cal_ADS(fileunit, Cal_ADS, error_flag)
+  subroutine Write_L1B_Cal_ADS(Cal_ADS, fileunit, error_flag)
     !  #[
     ! There will always be just 1 DSR for this DS type
     ! so passing which_DS is not needed here
 
-    integer,                intent(in)  :: fileunit     ! input
-    TYPE(L1B_Cal_ADS_type), pointer     :: Cal_ADS      ! input
-    integer,                intent(out) :: error_flag   ! result    
+    TYPE(L1B_Cal_ADS_type), pointer     :: Cal_ADS    ! input
+    integer,                intent(in)  :: fileunit   ! input
+    integer,                intent(out) :: error_flag ! output
 !    integer,                intent(in)  :: which_DS     ! input
 
     error_flag = no_error
@@ -3224,19 +3277,19 @@ contains
   function GetByteSize_L1B_Cal_ADS(Cal_ADS) result(c_bytesize)
     !  #[
     TYPE(L1B_Cal_ADS_type), pointer :: Cal_ADS ! input
-    integer(IntAl) :: c_bytesize ! result
+    integer :: c_bytesize ! result
 
     c_bytesize = 0
     IF (.not. associated(Cal_ADS)) return
 
     c_bytesize = &
-         c_bytelen_DateTime*4_IntAl + &                         !    48 (64)
-         GetByteSize_L1B_Char_Data(Cal_ADS%L1B_Char_Data) ! 39078 (39856)
+         c_bytelen_DateTime*4 + &                         ! 4*12 = 48 (4*20 = 80)
+         GetByteSize_L1B_Char_Data(Cal_ADS%L1B_Char_Data) ! 42082 (43224)
 
 
     ! typical sizes
-    ! memory size = 64+39856 = 39920 bytes
-    ! file   size = 48+39078 = 39126 bytes
+    ! memory size = 64+43224 = 43288 bytes
+    ! file   size = 48+42082 = 42130 bytes
     
   end function GetByteSize_L1B_Cal_ADS
     !  #]

@@ -52,9 +52,10 @@ USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSMAX    ,NSPEC2   ,NUMP
 USE YOMCT0   , ONLY : LR3D     ,NPRTRV
 USE YOMLAP   , ONLY : MYMS     ,NASM0
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSPD    ,SPSVD    ,&
- & SPGFL    ,SPSP
+ & SPGFL    ,SPSP     ,SPVOR_FLT,SPDIV_FLT
 USE YOMMP    , ONLY : MYSETN   ,NPTRMF   ,NSPSTAF  ,NSPEC2V  ,NSPEC2VF  
 USE YOMDYN   , ONLY : LIMPF    ,LSIDG
+USE YOMDYNDIFF,ONLY : LGRADSP
 
 !     ------------------------------------------------------------------
 
@@ -91,6 +92,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "trstom.intfb.h"
 #include "spcimpfpostad.intfb.h"
 #include "spcimpfinitad.intfb.h"
+#include "spfilt.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -126,6 +128,11 @@ ELSEIF(CDCONF == 'A'.OR.CDCONF == 'I') THEN
     IF(NPRTRV > 1) CALL BRPTOB(SPSP,SPT,ZSPTALLG)
     CALL SPCHORAD(1,NSPEC2,SPVOR,SPDIV,SPT,SPGFL,SPSP,ZSPTALLG)
     DEALLOCATE(ZSPTALLG)
+
+    IF( LGRADSP ) THEN
+      ! same as forward
+      CALL SPFILT(1,NSPEC2,SPVOR_FLT,SPDIV_FLT)
+    ENDIF
   ENDIF
 
   ! * SEMI-IMPLICIT SCMEME AND TRANSPOSITIONS.

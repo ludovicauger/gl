@@ -29,7 +29,8 @@ PROGRAM TEST_CORRECTION
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics,      only: r8_,missing_indicator_real_r8
-  USE ErrorHandler,  only: no_error, program_abort,error_allocate
+  USE ErrorHandler,  only: no_error, error_allocate
+  USE Logging, only: program_abort
   USE TentiSpectrum, only: READ_TENTISPECTRUM, READ_TRANS, READ_GRID, &
                            CORRECTION
   USE RBC_DataStructure, only: RBC_DataType, Init_RBC_DataStructure, &

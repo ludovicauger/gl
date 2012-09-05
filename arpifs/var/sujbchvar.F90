@@ -38,13 +38,12 @@ SUBROUTINE SUJBCHVAR
 !                         RQS for tropopause transition of humidity sigmas.`
 !     ------------------------------------------------------------------
 
-USE PARKIND1   ,ONLY  : JPIM     ,JPRB
-USE YOMHOOK    ,ONLY  : LHOOK,   DR_HOOK
- 
+USE PARKIND1   , ONLY  : JPIM, JPRB
+USE YOMHOOK    , ONLY  : LHOOK, DR_HOOK
 USE YOMDIM     , ONLY  : NFLEVG
 USE YOMLUN     , ONLY  : NULOUT
 USE YOMGEM     , ONLY  : YRVAB
-USE YOMJG      , ONLY  : JB_STRUCT ! LJB_SUPSAT, JBCHVAR
+USE YOMJG      , ONLY  : JB_STRUCT
 
 IMPLICIT NONE
 
@@ -708,6 +707,8 @@ ELSE
 
 ENDIF
 
+DEALLOCATE(ZAH,ZBH,ZPRHIN,ZQTBAL,ZQLMIN,ZQLMAX,ZQLSTD,ZQHMIN, &
+& ZQHMAX,ZQHSTD,ZO3MIN,ZO3STD)
 !     -----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUJBCHVAR',1,ZHOOK_HANDLE)

@@ -22,9 +22,9 @@ USE yomhook   , ONLY : LHOOK, DR_HOOK
 USE yomlun    , ONLY : NULOUT, NULNAM
 USE yomcoctp  , ONLY : NSATEM, NTCWC
 USE yomcosjo  , ONLY : JOT
-USE yomtvrad  , ONLY : SATGRP_TABLE, NSATGRP 
+USE yomsats   , ONLY : SATGRP_TABLE, NSATGRP 
 USE varbc_pred, ONLY : NPREDCS_RAD, NQCPARMS
-USE varbc_table, ONLY: CSTART_ZERO
+USE varbc_table,ONLY : CSTART_ZERO
 USE yomdb
 
 IMPLICIT NONE

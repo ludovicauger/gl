@@ -4,7 +4,7 @@ Output to stdout was:
  testing L1B_GWD_ADS
  initialising
  printing datastructure: 
-GroundWindConfData_ADS%start_of_obs_datetime: 
+GroundWindConfData_ADS%start_of_obs_datetime: [missing]
 REALACC(12)
 GroundWindConfData_ADS%Mie_ground_corr_velocity = [missing] [m/s]
 GroundWindConfData_ADS%Rayleigh_ground_corr_velocity = [missing] [m/s]

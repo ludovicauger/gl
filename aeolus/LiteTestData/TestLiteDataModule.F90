@@ -12,6 +12,10 @@ program TestLiteDataModule
   !                              and testprint for DateTime
   !     16-Jan-2008 J. de Kloe   phase out integer kind i_
   !     23-Oct-2008 J. de Kloe   adapted to changed InitWorkingdata call
+  !     01-Sep-2011 J. de Kloe   adapted to interface changes
+  !     01-Dec-2011 J. de Kloe   adapted to changes in workingdata
+  !     04-Jan-2012 J. de Kloe   adapted to changes in workingdata
+  !     26-Jan-2012 J. de Kloe   adapted to changes in workingdata
   !
   !  #]
   !  #[ Modules used:
@@ -21,12 +25,15 @@ program TestLiteDataModule
   USE MolScat, only: InitMolScatModule, get_ref_mol_scat
   ! a routine to define the globally used L2B data struct
   USE Working_DataStructure, only: WorkingDataType, &
-       InitWorkingData, DeleteWorkingData
-  USE EE_CFI_Datatypes, only: IntAs, maxlen_datetime_kvt,construct_kvt_datetime
+       InitWorkingData, DeleteWorkingData, AllocateMeasLevelData
+  USE EE_CFI_Datatypes, only: IntAus, maxlen_datetime_kvt,construct_kvt_datetime
   ! support modules
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
   USE numerics, only: r8_
-  USE ErrorHandler, only: no_error, error_allocate, program_abort
+  USE ErrorHandler, only: no_error, error_allocate
+  USE logging, only: program_abort
+  USE AeolusConstants, only: N_range_gates
+
   !  #]
   !  #[ Parameter/Variable/Type declarations
 
@@ -39,13 +46,7 @@ program TestLiteDataModule
   real(r8_)          :: alt_mid, beta_m
   character(len=maxlen_DateTime_KVT) :: txt_DateTime_KVT
 
-  ! define how the measurements are organised
-  ! (in 67 profiles consisting of 24 range gates each)
-  integer(IntAs), parameter :: N_Obs_Mie_Max      = 5
-  integer(IntAs), parameter :: N_Obs_Rayleigh_Max = 5
-  integer(IntAs), parameter :: N_Meas             = 67
-  integer(IntAs), parameter :: P                  = 15
-  integer(IntAs), parameter :: N_Range_Gates      = 24
+  integer, parameter :: N_Meas             = 67
 
   ! a struct to hold all necessary data for the processor
   TYPE(WorkingDataType), save :: WorkingData
@@ -55,10 +56,11 @@ program TestLiteDataModule
   print *,"running testprogram: TestLiteDataModule"
 
   ! initialise the modules used by the program
-  call InitWorkingData(WorkingData, N_range_gates, N_meas, P, &
-                       N_Obs_Mie_Max, N_Obs_Rayleigh_Max, error_flag)
+  call InitWorkingData(WorkingData)
+
+  call AllocateMeasLevelData(WorkingData, N_meas, error_flag)
   IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"InitWorkingData")
+       call program_abort(error_flag,"AllocateMeasLevelData")
 
   call InitMolScatModule()
 
@@ -86,19 +88,28 @@ program TestLiteDataModule
   ! printing data for 1st and last Rayleigh measurement
   print *,"Printing molecular data (Rayleigh):"
   print *,"REALACC(6)"
-  DO m=1,WorkingData%nr_of_measurements,WorkingData%nr_of_measurements-1
-     txt_DateTime_KVT = Construct_KVT_DateTime(WorkingData%MieMeas(m)%datetime)
+  DO m=1,size(WorkingData%Meas_Level_Data),&
+         size(WorkingData%Meas_Level_Data)-1
+     txt_DateTime_KVT = &
+          Construct_KVT_DateTime(WorkingData%Meas_Level_Data(m)%&
+                                    meas_centroid_datetime)
      print *,"dummy Lite datetime Rayleigh = ",trim(txt_DateTime_KVT)," [UTC]"
-     print *,"alt_start alt_end beta_m     obs_signal"
-     DO r=1,WorkingData%RayleighMeas(m)%nr_of_range_gates
-        alt_mid = 0.5_r8_*(WorkingData%RayleighMeas(m)%RangeGate(r)%alt_start+&
-                           WorkingData%RayleighMeas(m)%RangeGate(r)%alt_end   )
+     print *,"alt_bottom_from_geoid alt_top_from_geoid beta_m obs_signal"
+     DO r=1,N_range_gates
+        alt_mid = &
+             0.5_r8_*(WorkingData%Meas_Level_Data(m)%&
+                             RayleighMeas%RangeGate(r)%alt_bottom_from_geoid+&
+                      WorkingData%Meas_Level_Data(m)%&
+                             RayleighMeas%RangeGate(r)%alt_top_from_geoid   )
         beta_m = get_ref_mol_scat(alt_mid,two_digits_only=.true.)
         print "(1x,i5,5x,i5,1x,2(1x,es10.3E2))",&
-             nint(WorkingData%RayleighMeas(m)%RangeGate(r)%alt_start),&
-             nint(WorkingData%RayleighMeas(m)%RangeGate(r)%alt_end),&
+             nint(WorkingData%Meas_Level_Data(m)%&
+                         RayleighMeas%RangeGate(r)%alt_bottom_from_geoid),&
+             nint(WorkingData%Meas_Level_Data(m)%&
+                         RayleighMeas%RangeGate(r)%alt_top_from_geoid),&
              beta_m,&
-             WorkingData%RayleighMeas(m)%RangeGate(r)%obs_signal_level
+             WorkingData%Meas_Level_Data(m)%&
+                         RayleighMeas%RangeGate(r)%obs_signal_level
      END DO
   END DO
   print *,"ENDREALACC"
@@ -106,16 +117,21 @@ program TestLiteDataModule
   ! printing data for 1st and last Mie measurement
   print *,"Printing Lite aerosol data (Mie):"
   print *,"REALACC(6)"
-  DO m=1,WorkingData%nr_of_measurements,WorkingData%nr_of_measurements-1
+  DO m=1,size(WorkingData%Meas_Level_Data), &
+         size(WorkingData%Meas_Level_Data)-1
      txt_DateTime_KVT = &
-          Construct_KVT_DateTime(WorkingData%RayleighMeas(m)%datetime)
+          Construct_KVT_DateTime(WorkingData%Meas_Level_Data(m)%&
+                                        meas_centroid_datetime)
      print *,"dummy Lite datetime Mie = ",trim(txt_DateTime_KVT)," [UTC]"
-     print *,"alt_start alt_end obs_signal"
-     DO r=1,WorkingData%MieMeas(m)%nr_of_range_gates
+     print *,"alt_bottom_from_geoid alt_top_from_geoid obs_signal"
+     DO r=1,N_range_gates
         print "(1x,i5,5x,i5,2x,es10.3E2)",&
-             nint(WorkingData%MieMeas(m)%RangeGate(r)%alt_start),&
-             nint(WorkingData%MieMeas(m)%RangeGate(r)%alt_end),&
-             WorkingData%MieMeas(m)%RangeGate(r)%obs_signal_level
+             nint(WorkingData%Meas_Level_Data(m)%&
+                         MieMeas%RangeGate(r)%alt_bottom_from_geoid),&
+             nint(WorkingData%Meas_Level_Data(m)%&
+                         MieMeas%RangeGate(r)%alt_top_from_geoid),&
+             WorkingData%Meas_Level_Data(m)%&
+                         MieMeas%RangeGate(r)%obs_signal_level
      END DO
   END DO
   print *,"ENDREALACC"

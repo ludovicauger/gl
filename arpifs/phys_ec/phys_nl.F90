@@ -133,7 +133,8 @@ CALL CUCALLN2 (IIDIA  , IFDIA , KLON  , KLEV                  , &
             &  PT     , PQ    , ZU    , ZV                    , &
             &  ZW     , ZDIFTQ, ZDIFTS, PPH                   , &
             &  PP     , PPH   , ZGEOM1, ZGEOMH                , &
-            &  PTENT  , PTENQ , ZTENU , ZTENV , ZARPRC        , &
+            &  PTENT  , PTENT , PTENQ , PTENQ , ZTENU , ZTENV , &
+            &  ZARPRC                                         , &
             &  ITOPC  , IBASC , JTYPE                         , &
             &  JBASEC , JTOPC , JBOTSC, LLCUM , LLSC          , & 
             &  ZLU    , ZLUDE , ZMFU  , ZMFD                  , &
@@ -144,10 +145,10 @@ CALL CUCALLN2 (IIDIA  , IFDIA , KLON  , KLEV                  , &
 
 !* Simplified clouds scheme
 CALL CLOUDST (IIDIA,  IFDIA,  KLON,    ITDIA, KLEV, &
-            & LLSLPHY, LLRAIN1D, ZTSPHY           , &
+            & LLRAIN1D, ZTSPHY                    , &
             & PPH    , PP  ,    PQ,    ZQSAT, PT  , &
             & ZLUDE  , ZLU                        , &
-            & PTENT  , PTENQ                      , &
+            & PTENT  , PTENT  , PTENQ , PTENQ     , &
             & PDCC   , PDQI,   PDQL               , &
             & ZFPLSL , ZFPLSN, ZFHPSL, ZFHPSN     , &
             & ZCOVPTOT)

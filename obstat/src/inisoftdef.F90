@@ -27,20 +27,23 @@ logical lfound                     ! true if areaname found in table
 logical llbufr                     ! true if data is in BUFR format
 logical llprest
 logical llpresb
-logical llairs, lliasi
-integer jj,jk,inb,jl1,jl2,iodbpartype,iins,ilayer_t, ilayer_b
+logical llairs
+logical lltypes                    ! will be set to true if code types are provided in the stat block
+integer jj,ii,jk,inb,jl1,jl2,iodbpartype,iins,ilayer_t, ilayer_b
 integer iauxcodetype(100),iauxodbcodetype(100)
 integer iauxnbtyp,iodbnbtyp,idimmin,idimmax
-integer iyear,imon,iday,ihour,inyear,inmon,inday,inhour,ihourincr,istep,iret,itwindow
+integer iyear,imon,iday,ihour,imin,inyear,inmon,inday,inhour,inmin,iminincr,istep,iret,itwindow
 integer, allocatable :: ichannel(:)
 integer, allocatable :: idummy(:)
 
-real zzz, zz1, zz2, zz3
+real zzz
 
 ! Load the statdef data into structure 'sta' at position idx.
 ! The format must be compatible with the wrsoftdef routine.
 ! It is list-directed input, so the keyword (followed by '=')
 ! is followed by the value(s), separated by space,comma or slash.
+
+lltypes=.false.
 
 read(iunit,err=992,end=992,fmt=*) ckey, sta(idx)%comment
 
@@ -93,6 +96,8 @@ if (sta(idx)%kind==7) then  ! only dummy initializations needed for pagebreak.
   sta(idx)%par(1)=nindef
   allocate( sta(idx)%instrum(1) )
   sta(idx)%instrum(1)=nindef
+  allocate( sta(idx)%reportype(1) )
+  sta(idx)%reportype(1)=nindef
   allocate( sta(idx)%itm(1) )
   sta(idx)%itm(1)=nindef
   allocate( sta(idx)%flagsel(1) )
@@ -293,9 +298,9 @@ if (sta(idx)%kind == 8) then
    if (ckey=='locareas=') then
      call countlist(cline,inb)
      sta(idx)%nbrlocareas=inb-1
-     allocate(sta(idx)%locareas(sta(idx)%nbrlocareas))       ! list of areas
-     allocate(sta(idx)%locareasnorth(sta(idx)%nbrlocareas))  ! list of areas
-     allocate(sta(idx)%locareassouth(sta(idx)%nbrlocareas))  ! list of areas
+     allocate(sta(idx)%locareas(sta(idx)%nbrlocareas))   ! list of areas
+     allocate(sta(idx)%locareasnorth(sta(idx)%nbrlocareas))   ! list of areas
+     allocate(sta(idx)%locareassouth(sta(idx)%nbrlocareas))   ! list of areas
      allocate(sta(idx)%locareaseast(sta(idx)%nbrlocareas))   ! list of areas
      allocate(sta(idx)%locareaswest(sta(idx)%nbrlocareas))   ! list of areas
      read(cline,err=992,end=992,fmt=*) ckey, &
@@ -303,15 +308,20 @@ if (sta(idx)%kind == 8) then
      do jk=1, sta(idx)%nbrlocareas
         call matcharea(sta(idx)%locareas(jk),sta(idx)%locareasnorth(jk),sta(idx)%locareassouth(jk), &
                     sta(idx)%locareaseast(jk),sta(idx)%locareaswest(jk),lfound)
-        if ( sta(idx)%locareaseast(jk) .lt. 0.) sta(idx)%locareaseast(jk)=sta(idx)%locareaseast(jk)+360.
-        if ( sta(idx)%locareaseast(jk) .eq. 360. ) sta(idx)%locareaseast(jk)=0.
-        if ( sta(idx)%locareaswest(jk) .lt. 0.) sta(idx)%locareaswest(jk)=sta(idx)%locareaswest(jk)+360.
-        if ( sta(idx)%locareaswest(jk) .eq. 360. ) sta(idx)%locareaswest(jk)=0.
+        if ( sta(idx)%locareaseast(jk) .ge. 180. .and. sta(idx)%locareaswest(jk) .ge. -180 ) then
+          sta(idx)%locareaswest(jk)=0.
+          sta(idx)%locareaseast(jk)=360.
+        else
+          if ( sta(idx)%locareaseast(jk) .lt. 0.) sta(idx)%locareaseast(jk)=sta(idx)%locareaseast(jk)+360.
+          if ( sta(idx)%locareaseast(jk) .ge. 360.) sta(idx)%locareaseast(jk)=0.
+          if ( sta(idx)%locareaswest(jk) .lt. 0.) sta(idx)%locareaswest(jk)=sta(idx)%locareaswest(jk)+360.
+          if ( sta(idx)%locareaswest(jk) .ge. 360.) sta(idx)%locareaswest(jk)=0.
+        endif
         if (.not.lfound) call abor1('inisoftdef: unknown loc area name')
      enddo
 
-     sta(idx)%zloclat=2.     ! No options for users to change this
-     sta(idx)%zloclon=2.     ! No options for users to change this
+     sta(idx)%zloclat=2.
+     sta(idx)%zloclon=2.
    else
      print*,'inisoftdef: locgrib=y. locareas should be defined'
      call abor1('Error inisoftdef: locareas not provided')
@@ -323,90 +333,102 @@ else
  if (ckey/='locareas=') backspace(iunit)
 endif
 
-
-sta(idx)%nbsurf=1  ! secure default
-allocate( sta(idx)%surfs(sta(idx)%nbsurf) )  
-sta(idx)%surfs(1)=4  ! The default is all surface types
-sta(idx)%surf_idx_all=1
-if (sta(idx)%kind == 8) then
-
+read(iunit,err=992,end=992,fmt=*) ckey
+do while (ckey(1:1)=='#')
   read(iunit,err=992,end=992,fmt=*) ckey
-  do while (ckey(1:1)=='#') 
-   read(iunit,err=992,end=992,fmt=*) ckey
-  enddo
-  backspace(iunit)
-
-  if (ckey=='surfaces=') then
-    if (iverb>3) print*,'inisoftdef: processing spec: surfaces'
-    read(iunit,err=992,end=992,fmt='(a80)') cline
-    call countlist(cline,inb)
-    sta(idx)%nbsurf=inb-1
-    if ( sta(idx)%nbsurf .gt. maxsurf ) then
-      call abor1('Error inisoftdef: Number of surface types greater than maxsurf')
-    endif
-    if ( sta(idx)%nbsurf<1) &
-      call abor1('Error inisoftdef: impossible number of surfaces')
-    allocate( sta(idx)%surfs(sta(idx)%nbsurf) )   
-    sta(idx)%surfs(:)=4   ! If only a subset specified, default reset to 4 (all surface types)
-    read(cline,err=992,end=992,fmt=*) ckey,(sta(idx)%surfs(jk),jk=1,sta(idx)%nbsurf)
-    sta(idx)%surf_idx_all=-1
-    do jk=1,sta(idx)%nbsurf
-      if ( sta(idx)%surfs(jk)<1 .or. sta(idx)%surfs(jk)>4 ) &
-        call abor1('Error inisoftdef: impossible value for surface type')
-      if ( sta(idx)%surfs(jk) == 4 ) sta(idx)%surf_idx_all=jk
-    enddo
-  endif
-
+enddo
+backspace(iunit)
+if (ckey=='surfaces=') then
+   if (iverb>3) print*,'inisoftdef: processing spec: surfaces'
+   read(iunit,err=992,end=992,fmt='(a80)') cline
+   call countlist(cline,inb)
+   sta(idx)%nbsurf=inb-1
+   if ( sta(idx)%nbsurf .gt. maxsurf ) then
+     call abor1('Error inisoftdef: Number of surface types greater than maxsurf')
+   endif
+   if ( sta(idx)%nbsurf<1) &
+     call abor1('Error inisoftdef: impossible number of surfaces')
+   allocate( sta(idx)%surfs(sta(idx)%nbsurf) )
+   sta(idx)%surfs(:)=4   ! If only a subset specified, default reset to 4 (all surface types)
+   read(cline,err=992,end=992,fmt=*) ckey,(sta(idx)%surfs(jk),jk=1,sta(idx)%nbsurf)
+   sta(idx)%surf_idx_all=-1
+   do jk=1,sta(idx)%nbsurf
+     if ( sta(idx)%surfs(jk)<1 .or. sta(idx)%surfs(jk)>4 ) &
+       call abor1('Error inisoftdef: impossible value for surface type')
+     if ( sta(idx)%surfs(jk) == 4 ) sta(idx)%surf_idx_all=jk
+   enddo
+else
+   sta(idx)%nbsurf=1  ! secure default
+   allocate( sta(idx)%surfs(sta(idx)%nbsurf) )
+   sta(idx)%surfs(1)=4  ! The default is all surface types
+   sta(idx)%surf_idx_all=1
 endif
 
 
-if (sta(idx)%kind == 8) then
+! Time slots definition
+itwindow=window_length_4d
 
- itwindow=12
- if (trim(cstream)=='DA' .or. trim(cstream)=='SCDA') then
-   itwindow=6
- endif
- sta(idx)%nbr_tslot=1
- sta(idx)%tslot=itwindow
+read(iunit,err=992,end=992,fmt='(a30)') cline
+do while (cline(1:1)=='#') 
+  read(iunit,err=992,end=992,fmt=*) cline
+enddo
+if (cline(1:6)=='tslot=') then  
 
- read(iunit,err=992,end=992,fmt='(a30)') cline
- do while (cline(1:1)=='#') 
-   read(iunit,err=992,end=992,fmt=*) cline
- enddo
- if (cline(1:6)=='tslot=') then  
-
-   if(iverb>3) print*,'inisoftdef: processing spec: time slot' 
-   read(cline,err=992,end=992,fmt=*) ckey,zzz
+  if(iverb>3) print*,'inisoftdef: processing spec: time slot' 
+  read(cline,err=992,end=992,fmt=*) ckey,zzz
  
-   if (zzz .gt. itwindow) call abor1('inisoft:bad time slot (higher than the assimilation window!!!)')
-   if (mod(itwindow,int(zzz)) .ne. 0) call abor1('inisoft:bad time slot')
-   sta(idx)%tslot=int(zzz) 
-   sta(idx)%nbr_tslot=itwindow/int(zzz)
- else
-   backspace(iunit)
- endif
+  if (zzz .gt. itwindow) call abor1('inisoft:bad time slot (higher than DCDA assimilation window!!!)')
+  if (mod(itwindow,int(zzz)) .ne. 0) call abor1('inisoft:bad time slot (mod(itwindow,tslot) != 0')
+  sta(idx)%tslot=int(zzz) 
+  sta(idx)%nbr_tslot=itwindow/int(zzz)
+else
+  sta(idx)%tslot=period_4d
+  sta(idx)%nbr_tslot=int(itwindow/period_4d)
+  backspace(iunit)
+endif
+
+
 
 ! allocate and define time steps for gridded statistics
- allocate(sta(idx)%times(sta(idx)%nbr_tslot))
- iyear =idatecycle/1000000
- imon  =mod(idatecycle/10000,100)
- iday  =mod(idatecycle/100,100)
- ihour =mod(idatecycle,100)
- do istep=1, sta(idx)%nbr_tslot
-   ihourincr=-3+(istep-1)*sta(idx)%tslot
-   call hourincr(iyear,imon,iday,ihour,ihourincr,&
-        inyear,inmon,inday,inhour,iret)
-   if(iret /= 0) then
-     write(6,*) iyear,imon,iday,ihour,ihourincr,&
-      &inyear,inmon,inday,inhour,iret
-     call abor1('error in hourincr')
-   endif
-   sta(idx)%times(istep)=inyear*1000000+inmon*10000+inday*100+inhour 
- enddo
+allocate(sta(idx)%times(sta(idx)%nbr_tslot))
+iyear =idatecycle/1000000
+imon  =mod(idatecycle/10000,100)
+iday  =mod(idatecycle/100,100)
+ihour =mod(idatecycle,100)
+imin  =0
+do istep=1, sta(idx)%nbr_tslot
+  if (lminute) then
+    iminincr=-1*(window_offset_4d)+(istep-1)*sta(idx)%tslot
+  else
+    iminincr=-1*(window_offset_4d*60)+(istep-1)*sta(idx)%tslot*60
+  endif
+  call minincr(iyear,imon,iday,ihour,imin,iminincr,&
+       inyear,inmon,inday,inhour,inmin,iret)
+  if(iret /= 0) then
+    write(6,*) iyear,imon,iday,ihour,iminincr,&
+     &inyear,inmon,inday,inhour,iret
+    call abor1('error in hourincr')
+  endif
+  sta(idx)%times(istep)=inyear*1000000+inmon*10000+inday*100+inhour
+  sta(idx)%times(istep)=sta(idx)%times(istep)*100+inmin
+enddo
+
+
+! timeslots to process (default is 999)
+read(iunit,err=992,end=992,fmt='(a30)') cline
+do while (cline(1:1)=='#') 
+  read(iunit,err=992,end=992,fmt=*) cline
+enddo
+if (cline(1:9)=='timeslot=') then  
+
+  if(iverb>3) print*,'inisoftdef: processing spec: timeslot to process' 
+  read(cline,err=992,end=992,fmt=*) ckey,zzz
+  sta(idx)%timeslot=int(zzz) 
 else
- sta(idx)%nbr_tslot=1
- allocate(sta(idx)%times(sta(idx)%nbr_tslot))
+  backspace(iunit)
+  sta(idx)%timeslot=999 
 endif
+
 
 if (iverb>3) print*,'inisoftdef: processing spec: types'
 read(iunit,err=992,end=992,fmt='(a80)') cline
@@ -416,17 +438,23 @@ read(iunit,err=992,end=992,fmt='(a80)') cline
 if (cline(1:12)=='nbtypparitm=') then   ! ignore and proceed
   read(iunit,err=992,end=992,fmt='(a80)') cline
 endif
+
+! Process code types. If the code types are not provided here, the 
+! program will not abort till confirmation that the reportypes are 
+! not specified
+llbufr=(cobsformat=='BUFR')
+
 read(cline,err=992,end=992,fmt=*) ckey
-if (ckey/='types=') call abor1('inisoft:bad types spec')
-call countlist(cline,inb)
-iauxnbtyp=inb-1
-if ( (iauxnbtyp<1).or.(iauxnbtyp>100) ) &
+if (ckey == 'types=') then
+ call countlist(cline,inb)
+ iauxnbtyp=inb-1
+ if ( (iauxnbtyp<1).or.(iauxnbtyp>100) ) &
   call abor1('Error inisoftdef: impossible nb types')
-iauxcodetype(:)=-999
-read(cline,err=992,end=992,fmt=*) ckey, &
+ iauxcodetype(:)=-999
+ read(cline,err=992,end=992,fmt=*) ckey, &
   (iauxcodetype(jk),jk=1,iauxnbtyp)
 
-if (size(isubtypcode,dim=2).ge.2) then
+ if (size(isubtypcode,dim=2).ge.2) then
   idimmin=minval(isubtypcode(:,2))
   idimmax=maxval(isubtypcode(:,2))
   if (allocated(iodb2bufrtyp)) deallocate(iodb2bufrtyp)
@@ -435,54 +463,65 @@ if (size(isubtypcode,dim=2).ge.2) then
   do jl2=1,size(isubtypcode,dim=1)
     iodb2bufrtyp(isubtypcode(jl2,2))=isubtypcode(jl2,1) 
   enddo
-endif
+ endif
 
-
-llbufr=(cobsformat=='BUFR')
-if (.not.llbufr .and. .not.lodbstat .and. .not.lplot) then ! bufr -> odb
+ if (.not.llbufr .and. .not.lodbstat .and. .not.lplot) then ! bufr -> odb
   if (iverb>3) print*,'inisoftdef: types redefined from bufr to odb'
 
 ! Not trivial because there may be more than one ODB code type for one BUFR code type
 ! If lwrbufrtypes=.t. the BUFR subtypes are required for the write out of txt-files and
 !  the ODB subtypes are required for the cracking of ODB input data files
 
-  iauxodbcodetype(:)=-999
-  sta(idx)%nbbufrtyp=iauxnbtyp
-  allocate( sta(idx)%bufrtyp(sta(idx)%nbbufrtyp) )   ! BUFR style list of types
-  sta(idx)%bufrtyp(1:sta(idx)%nbbufrtyp)=iauxcodetype(1:sta(idx)%nbbufrtyp)
-  iodbnbtyp=0
-  do jl1=1,sta(idx)%nbbufrtyp
-    do jl2=1,size(isubtypcode,dim=1)
-      if (sta(idx)%bufrtyp(jl1) .eq. isubtypcode(jl2,1)) then
-        iodbnbtyp=iodbnbtyp+1
-        iauxodbcodetype(iodbnbtyp)=isubtypcode(jl2,2)
-        sta(idx)%typnam=csubtyptyp(jl2)
-      endif
-    enddo
-  enddo
+   iauxodbcodetype(:)=-999
+   sta(idx)%nbbufrtyp=iauxnbtyp
+   allocate( sta(idx)%bufrtyp(sta(idx)%nbbufrtyp) )   ! BUFR style list of types
+   sta(idx)%bufrtyp(1:sta(idx)%nbbufrtyp)=iauxcodetype(1:sta(idx)%nbbufrtyp)
+   iodbnbtyp=0
+   do jl1=1,sta(idx)%nbbufrtyp
+     do jl2=1,size(isubtypcode,dim=1)
+       if (sta(idx)%bufrtyp(jl1) .eq. isubtypcode(jl2,1)) then
+         iodbnbtyp=iodbnbtyp+1
+         iauxodbcodetype(iodbnbtyp)=isubtypcode(jl2,2)
+         sta(idx)%typnam=csubtyptyp(jl2)
+       endif
+     enddo
+   enddo
 
-  sta(idx)%nbtyp=iodbnbtyp
-  allocate( sta(idx)%typ(sta(idx)%nbtyp) )   ! list of types ODB style
-  sta(idx)%typ(1:sta(idx)%nbtyp)=iauxodbcodetype(1:sta(idx)%nbtyp)
+
+   sta(idx)%nbtyp=iodbnbtyp
+   allocate( sta(idx)%typ(sta(idx)%nbtyp) )   ! list of types ODB style
+   sta(idx)%typ(1:sta(idx)%nbtyp)=iauxodbcodetype(1:sta(idx)%nbtyp)
+   if (sta(idx)%bufrtyp(1)==999) then
+     sta(idx)%typ(1)=999   ! take into account all code types
+     sta(idx)%typnam='all'
+   endif
+ else
+   if (iverb>3) print*,'inisoftdef: use types defined '
+   sta(idx)%nbtyp=iauxnbtyp
+   allocate( sta(idx)%typ(sta(idx)%nbtyp) )   ! list of types BUFR style
+   sta(idx)%typ(1:sta(idx)%nbtyp)=iauxcodetype(1:sta(idx)%nbtyp)
+   sta(idx)%nbbufrtyp=iauxnbtyp
+   allocate( sta(idx)%bufrtyp(sta(idx)%nbtyp) )   ! BUFR style list of types
+   if (.not.lodbstat) then ! format BUFR
+     sta(idx)%bufrtyp(1:sta(idx)%nbbufrtyp)=iauxcodetype(1:sta(idx)%nbtyp)
+   else ! format ODB
+     sta(idx)%bufrtyp=-999
+     do jl1=1,sta(idx)%nbtyp
+       do jl2=1,size(isubtypcode,dim=1)
+         if (sta(idx)%typ(jl1) .eq. isubtypcode(jl2,2)) then
+           sta(idx)%bufrtyp(jl1)=isubtypcode(jl2,1)
+         endif
+       enddo
+     enddo
+   endif
+ endif
+ lltypes=.true.
 else
-  if (iverb>3) print*,'inisoftdef: use types defined '
-  sta(idx)%nbtyp=iauxnbtyp
-  allocate( sta(idx)%typ(sta(idx)%nbtyp) )   ! list of types BUFR style
-  sta(idx)%typ(1:sta(idx)%nbtyp)=iauxcodetype(1:sta(idx)%nbtyp)
-  sta(idx)%nbbufrtyp=iauxnbtyp
-  allocate( sta(idx)%bufrtyp(sta(idx)%nbtyp) )   ! BUFR style list of types
-  if (.not.lodbstat) then ! format BUFR
-    sta(idx)%bufrtyp(1:sta(idx)%nbbufrtyp)=iauxcodetype(1:sta(idx)%nbtyp)
-  else ! format ODB
-    sta(idx)%bufrtyp=-999
-    do jl1=1,sta(idx)%nbtyp
-      do jl2=1,size(isubtypcode,dim=1)
-        if (sta(idx)%typ(jl1) .eq. isubtypcode(jl2,2)) then
-          sta(idx)%bufrtyp(jl1)=isubtypcode(jl2,1)
-        endif
-      enddo
-    enddo
-  endif
+ ! The program will abort later if reportypes are not defined
+ ! If reportypes are used, the types are then extracted
+ ! from the definition list in bufrodbcodes.cfg
+ lltypes=.false.
+ backspace(iunit)
 endif
 
 if (iverb>3) print*,'inisoftdef: processing spec: params'
@@ -514,15 +553,17 @@ if (.not.llbufr .and. .not.lodbstat .and. .not.lplot) then ! brfr -> odb
     !  identifiers 11192 and 11193, but in ODB scatterometer winds have
     !  their own codetypes 124 and 125 (and not the usual 41 and 42).
     !  This is handled by the code here.
-    if (any(sta(idx)%typ(1)==(/122,139,300,301,302/))) then
-      if(sta(idx)%par(jl1)==11192) iodbpartype=125 ! zonal ambiguous wind (m/s)
-      if(sta(idx)%par(jl1)==11193) iodbpartype=124 ! meridional ambiguous wind (m/s)
-    endif
+    if (lltypes) then
+      if (any(sta(idx)%typ(1)==(/122,139,300,301,302/))) then
+        if(sta(idx)%par(jl1)==11192) iodbpartype=125 ! zonal ambiguous wind (m/s)
+        if(sta(idx)%par(jl1)==11193) iodbpartype=124 ! meridional ambiguous wind (m/s)
+      endif
 
     ! SATEM require special attention
     ! SATEM geopotential height is varno=57 in ODB, not 1
-    if (iodbpartype==1 .and. sta(idx)%typ(1)==86) iodbpartype=57
-    if (iodbpartype==1 .and. sta(idx)%typ(1)==86) print*, 'iodbpartype=57'
+      if (iodbpartype==1 .and. sta(idx)%typ(1)==86) iodbpartype=57
+      if (iodbpartype==1 .and. sta(idx)%typ(1)==86) print*, 'iodbpartype=57'
+    endif
 
     sta(idx)%par(jl1)=iodbpartype
   enddo
@@ -558,7 +599,7 @@ read(cline,err=992,end=992,fmt=*) ckey, &
   (sta(idx)%itm(jk),jk=1,sta(idx)%nbitm)
 if (lupdstat) then
   do jk=1,sta(idx)%nbitm
-    if ( (sta(idx)%itm(jk) < 1) .or. (ifbkloc(sta(idx)%itm(jk)) == nindef) ) then
+    if ( sta(idx)%itm(jk) < 1 ) then
       WRITE(*,*) jk, sta(idx)%itm(jk), ifbkloc(sta(idx)%itm(jk))
       print*,'inisoftdef: read itemlist=',(sta(idx)%itm(jj),jj=1,sta(idx)%nbitm)
       print*,'inisoftdef: item indices is not recognised '
@@ -566,82 +607,161 @@ if (lupdstat) then
     endif
   enddo
 endif
-! For the alarm system, certain diagnostics are mandatory (they are added here in case they were not requested)
-if (sta(idx)%alarm == 'y') then
- if (sta(idx)%typ(1)==250) then
-   if (.not.any(sta(idx)%itm==35)) then
-     allocate(idummy(sta(idx)%nbitm))
-     idummy=sta(idx)%itm
-     deallocate(sta(idx)%itm)
-     sta(idx)%nbitm=sta(idx)%nbitm+1
-     allocate(sta(idx)%itm(sta(idx)%nbitm))
-     sta(idx)%itm(1:sta(idx)%nbitm-1)=idummy(1:sta(idx)%nbitm-1)
-     sta(idx)%itm(sta(idx)%nbitm)=35 
-     deallocate(idummy)
-   endif
- elseif (any(sta(idx)%typ(1)==(/88,89,88,90/))) then
-   if (.not.any(sta(idx)%itm==6)) then
-     allocate(idummy(sta(idx)%nbitm))
-     idummy=sta(idx)%itm
-     deallocate(sta(idx)%itm)
-     sta(idx)%nbitm=sta(idx)%nbitm+1
-     allocate(sta(idx)%itm(sta(idx)%nbitm))
-     sta(idx)%itm(1:sta(idx)%nbitm-1)=idummy(1:sta(idx)%nbitm-1)
-     sta(idx)%itm(sta(idx)%nbitm)=6 
-     deallocate(idummy)
-   endif
-   if (.not.any(sta(idx)%itm==9)) then
-     allocate(idummy(sta(idx)%nbitm))
-     idummy=sta(idx)%itm
-     deallocate(sta(idx)%itm)
-     sta(idx)%nbitm=sta(idx)%nbitm+1
-     allocate(sta(idx)%itm(sta(idx)%nbitm))
-     sta(idx)%itm(1:sta(idx)%nbitm-1)=idummy(1:sta(idx)%nbitm-1)
-     sta(idx)%itm(sta(idx)%nbitm)=9 
-     deallocate(idummy)
-   endif
- else
-   if (.not.any(sta(idx)%itm==9)) then
-     allocate(idummy(sta(idx)%nbitm))
-     idummy=sta(idx)%itm
-     deallocate(sta(idx)%itm)
-     sta(idx)%nbitm=sta(idx)%nbitm+1
-     allocate(sta(idx)%itm(sta(idx)%nbitm))
-     sta(idx)%itm(1:sta(idx)%nbitm-1)=idummy(1:sta(idx)%nbitm-1)
-     sta(idx)%itm(sta(idx)%nbitm)=9 
-     deallocate(idummy)
-   endif
- endif
 
-
-endif
-
-if (iverb>3) print*,'inisoftdef: processing spec: instrument'
+if (iverb>3) print*,'inisoftdef: processing spec: instrument/reportype'
+! The user has the choice to use the obstat instrument codes or reportypes
+! Only one option is accepted
 read(iunit,err=992,end=992,fmt='(a128)') cline
 read(cline,err=992,end=992,fmt=*) ckey
-if (ckey/='instrument=') call abor1('inisoft:bad instrument spec')
+if (ckey/='instrument=' .and. ckey/='reportype=') call abor1('inisoft:bad instrument/reportype spec')
 call countlist(cline,inb)
 sta(idx)%nbins=inb-1
 if ( (sta(idx)%nbins<1).or.(sta(idx)%nbins>100) ) &
-  call abor1('Error inisoftdef: impossible number of instruments')
-allocate( sta(idx)%instrum(sta(idx)%nbins) )   ! list of instruments
-read(cline,err=992,end=992,fmt=*) ckey, &
-  (sta(idx)%instrum(jk),jk=1,sta(idx)%nbins)
-if(sta(idx)%instrum(1)==888. .and. sta(idx)%kind==8) then
-  call abor1('Error inisoftdef: instrument number 888 is not allowed with gridded statistics production mode')
+  call abor1('Error inisoftdef: impossible number of instruments/reportypes')
+allocate( sta(idx)%instrum(sta(idx)%nbins) )   ! allocate list of instruments
+allocate( sta(idx)%reportype(sta(idx)%nbins) ) ! allocate list of report types
+sta(idx)%reportype(:)=-1                       ! by default, the stat block reportype is not defined
+sta(idx)%instrum(:)=-1                         ! at this stage, the stat block instrument is not defined
+if (ckey == 'instrument=') then
+  read(cline,err=992,end=992,fmt=*) ckey, &
+    (sta(idx)%instrum(jk),jk=1,sta(idx)%nbins)
+  if(sta(idx)%instrum(1)==888 .and. sta(idx)%kind==8) then
+    call abor1('Error inisoftdef: instrument number 888 is not allowed with gridded statistics production mode')
+  endif
+  !In case the ODB doesn't contain the satellite or sensor ID, the reportype is used to map 
+  !obstat instruments with ODB observations
+  !the resportype is build from the list defined in bufrodbcodes.cfg
+  !for AMVs, GPSRO and ozone, a composite reportype is built by adding info about computation method, 
+  !occultation orientation and ozone product type
+  if (.not.lmerge .and. .not.lplot) then
+   sta(idx)%satellite=999
+   sta(idx)%sensor=999
+   if (allocated(iireporttype) .and. ireporttype /= nindef) then
+    do jj=1, sta(idx)%nbins
+     if (sta(idx)%instrum(jj) /= 999) then
+       sta(idx)%satellite=sta(idx)%instrum(jj)
+       sta(idx)%sensor=sta(idx)%instrum(jj)
+       call defsensor(idx,sta(idx)%satellite,sta(idx)%sensor,sta(idx)%typ(1))
+       if ((sta(idx)%typ(1)==88 .or. sta(idx)%typ(1)==89 .or. sta(idx)%typ(1)==90) .and. sta(idx)%sensor/=999) then
+         iins=sta(idx)%sensor
+       elseif ( sta(idx)%typ(1)== 250 ) then
+         iins=sta(idx)%instrum(jj)-(sta(idx)%satellite*10000+sta(idx)%sensor*10) 
+       elseif ( sta(idx)%typ(1)== 206 ) then
+         iins=sta(idx)%instrum(jj)-(sta(idx)%satellite*1000000+sta(idx)%sensor*1000)
+       else
+         iins=0
+       endif
+       ii=0
+       loopreport1:do jk=1, size(iireporttype)
+        lfound=.false.
+        if ( any(sta(idx)%typ(1)==(/88,89,90/)) .and. &
+         reporttype_codetype(jk) == 90 .and.              & ! For AMVs, the sensor is based on the computation
+         reporttype_satid(jk) == sta(idx)%satellite ) then  ! method rather than the satellite instrument ID
+          lfound=.true.
+        elseif (  sta(idx)%typ(1) == reporttype_codetype(jk) .and. reporttype_satid(jk) == sta(idx)%satellite .and. &
+           (reporttype_sensor(jk)==sta(idx)%sensor .or. reporttype_satid(jk) == sta(idx)%sensor)) then
+          lfound=.true.
+        endif
+        if (lfound) then
+         ii=ii+1
+         ! in case more reportypes are maching the instrument composite number
+         ! It's highly recommended to use the reportype number instead of the instrument composite number
+         if (ii .gt. 1) then   
+           allocate(idummy(sta(idx)%nbins))
+           idummy=sta(idx)%reportype
+           deallocate(sta(idx)%reportype)
+           sta(idx)%nbins=sta(idx)%nbins+1
+           allocate(sta(idx)%reportype(sta(idx)%nbins))
+           sta(idx)%reportype(1:sta(idx)%nbins-1)=idummy
+           deallocate(idummy)
+
+           !Enlarge sta(idx)%instrum as well to ensure consistency during the obs processing
+           allocate(idummy(sta(idx)%nbins-1))
+           idummy=sta(idx)%instrum
+           deallocate(sta(idx)%instrum)
+           allocate(sta(idx)%instrum(sta(idx)%nbins))
+           sta(idx)%instrum(1:sta(idx)%nbins-1)=idummy
+           deallocate(idummy)
+           sta(idx)%instrum(sta(idx)%nbins)=sta(idx)%instrum(jj)
+           sta(idx)%reportype(sta(idx)%nbins)=iireporttype(jk)*10000+iins
+         else
+           sta(idx)%reportype(jj)=iireporttype(jk)*10000+iins
+         endif
+        endif
+        sta(idx)%obsgrp=reporttype_group(jk)
+       enddo loopreport1
+       ! for AMVs, GPSRO and ozone, build a composite reportype by adding info about computation method, 
+       ! occultation orientation and ozone product type
+       ! for other data types, we multiply the report type by 10000
+     else
+        sta(idx)%reportype(jj)=999    ! All present report types (associated with the specified code types)
+     endif
+    enddo
+   endif
+  endif
+   if(sta(idx)%instrum(1)==888) sta(idx)%iswild=.true.
+  ! check if code types have been provided. Abort otherwise 
+  if (.not.lltypes) call abor1('inisoft:no types spec')
+else  ! Reportypes are provided instead of instruments
+  if ( ireporttype == nindef ) then
+    print *, 'The report type is not accepted in the stat.ref !'
+    print *, 'Reason : reportype info not available in the SQL request'
+    call abor1('Error inisoftdef: reportype not accepted')
+  endif
+  read(cline,err=992,end=992,fmt=*) ckey, &
+    (sta(idx)%reportype(jk),jk=1,sta(idx)%nbins)
+  if (.not.allocated(iireporttype)) call abor1('Error inisoftdef: reportype definition list &
+    & not present in bufrodbcodes.cfg')
+  if (.not.lltypes) then                   !code types were not defined. define them here
+   sta(idx)%nbtyp=sta(idx)%nbins           !These codes are needed for some decisions making during
+   sta(idx)%nbbufrtyp=sta(idx)%nbins       !The processing of data. They are also optionnaly needed
+   allocate( sta(idx)%typ(sta(idx)%nbtyp) )!to write out the stat.ref    
+   allocate( sta(idx)%bufrtyp(sta(idx)%nbbufrtyp))
+  endif
+  do jj=1, sta(idx)%nbins
+   loopreport2:do jk=1, size(iireporttype)
+    iins=int(sta(idx)%reportype(jj)/10000)
+    if (iins == iireporttype(jk) ) then
+      sta(idx)%satellite=reporttype_satid(jk)
+      sta(idx)%sensor=reporttype_sensor(jk)
+      sta(idx)%obsgrp=reporttype_group(jk)
+      if (.not.lltypes) then
+        sta(idx)%typ(jj)=reporttype_codetype(jk)
+        sta(idx)%typnam=reporttype_codename(jk)
+        sta(idx)%bufrtyp(jj)=reporttype_bufrtyp(jk)
+      endif
+      exit loopreport2
+    endif
+   enddo loopreport2
+  enddo
+  if (.not.lltypes .and. .not.llbufr .and. .not.lodbstat .and. .not.lplot) then ! brfr -> odb
+    do jl1=1,sta(idx)%nbpar
+     ! Dirty solution: In BUFR scatterometer winds have the usual U and V
+     !  identifiers 11192 and 11193, but in ODB scatterometer winds have
+     !  their own codetypes 124 and 125 (and not the usual 41 and 42).
+     !  This is handled by the code here.
+     if (any(sta(idx)%typ(1)==(/122,139,300,301,302/))) then
+      if(sta(idx)%par(jl1)==11192) iodbpartype=125 ! zonal ambiguous wind (m/s)
+      if(sta(idx)%par(jl1)==11193) iodbpartype=124 ! meridional ambiguous wind (m/s)
+     endif
+     ! SATEM require special attention
+     ! SATEM geopotential height is varno=57 in ODB, not 1
+     if (sta(idx)%par(jl1)==1 .and. sta(idx)%typ(1)==86) iodbpartype=57
+
+     sta(idx)%par(jl1)=iodbpartype
+    enddo
+  endif
 endif
+! Check that the instrument and reportype keywords are not present together in the stat block
+read(iunit,err=992,end=992,fmt='(a128)') cline
+read(cline,err=992,end=992,fmt=*) ckey
+backspace(iunit)
+if (ckey=='instrument=' .or. ckey=='reportype=') call abor1('inisoft:instrument and reportype should not be used both')
+
+llairs=(sta(idx)%instrum(1) == 78411 .or. sta(idx)%reportype(1) == 120010000 ) 
+
+! instrument grouping
 sta(idx)%iswild=.false.
-if(sta(idx)%instrum(1)==888.) sta(idx)%iswild=.true.
-sta(idx)%satellite=999
-sta(idx)%sensor=999
-
-llairs=.false.
-lliasi=.false.
-
-if (sta(idx)%instrum(1) == 78411 ) llairs=.true.
-if (sta(idx)%instrum(1) == 416 ) lliasi=.true.
-
-! instrument wildcard
 read(iunit,err=992,end=992,fmt=*) ckey
 backspace(iunit)
 if (ckey=='wildcard=') then
@@ -655,45 +775,6 @@ if (ckey=='wildcard=') then
      call abor1('Error inisoftdef: wrong value of wildcard')
   endif
 endif
-
-! in case of reportype, define requested report types
-if (allocated(iireporttype)) then
-  allocate( sta(idx)%reportype(sta(idx)%nbins) )   ! list of instruments
-  do jj=1, sta(idx)%nbins
-    sta(idx)%reportype(jj)=99999.
-    if (sta(idx)%instrum(jj) /= 999.) then
-      sta(idx)%satellite=sta(idx)%instrum(jj)
-      sta(idx)%sensor=sta(idx)%instrum(jj)
-      call defsensor(idx,sta(idx)%satellite,sta(idx)%sensor,sta(idx)%typ(1))
-      loopreport:do jk=1, size(iireporttype)
-        if (reporttype_satid(jk) == sta(idx)%satellite .and. &
-             (reporttype_sensor(jk)==sta(idx)%sensor .or. reporttype_satid(jk) == sta(idx)%sensor)) then
-           sta(idx)%reportype(jj)=iireporttype(jk)
-           exit loopreport
-        endif
-      enddo loopreport
-    else
-      sta(idx)%reportype(jj)=999.
-    endif
-  enddo
-endif
-
-! (temporary to ensure compatibility between 36r3 and 36r4 for mwimg data)
-  if ( (lplot .or. lmerge .or. lfilter) .and. sta(idx)%typ(1) == 215 ) then
-   if ( int(sta(idx)%instrum(1)/1000) .gt. 1 ) then
-      sta(idx)%instrum(1)=int(sta(idx)%instrum(1)/1000)
-   endif
-  endif
-  if ( (lplot .or. lmerge .or. lfilter) .and. sta(idx)%typ(1) == 214 .and. &
-      (sta(idx)%instrum(1)==60 .or. sta(idx)%instrum(1)==60174)) then
-    sta(idx)%typ(1)=215
-    sta(idx)%instrum(1)= 60
-  endif
-! in 36r5, AQUA/AMSU-A ID is 78403 instead of 22203
-  if ( (lplot .or. lmerge .or. lfilter) .and. sta(idx)%instrum(1)== 78403 ) then
-    sta(idx)%instrum(1)= 22203
-  endif
-! end
 
 if (iverb>3) print*,'inisoftdef: processing optional spec: datastream'
 sta(idx)%nbstreams=0
@@ -711,10 +792,14 @@ if (ckey=='datastream=') then
     (sta(idx)%streams(jk),jk=1,sta(idx)%nbstreams)
 endif
 
-if (sta(idx)%instrum(1) /= 999 .and. sta(idx)%kind == 8) then
+if (sta(idx)%satellite == 999 .and. sta(idx)%kind == 8 ) then
+! satellite and sensor were not defined. Define them here
+! These numbers are used for gridded statistics files naming
   sta(idx)%satellite=sta(idx)%instrum(1) 
   sta(idx)%sensor=sta(idx)%instrum(1) 
   call defsensor(idx,sta(idx)%satellite,sta(idx)%sensor,sta(idx)%typ(1))
+endif
+if (sta(idx)%instrum(1) /= 999 .and. sta(idx)%kind == 8) then
   if (sta(idx)%iswild .and. sta(idx)%nbins .gt. 1) sta(idx)%satellite=999
 endif
 
@@ -873,70 +958,54 @@ if (ckey=='nbbin=') then
   endif
 endif
 
-
 if ( sta(idx)%nbbin .ge. 1 .and. sta(idx)%sizebin .eq. 0 ) then
  sta(idx)%llpress=.false.
- if (any(sta(idx)%typ(1)==(/88,89,88,90,91,92,140,141,142,143,144,145,101,102,106,32,33,35,36,37,206/))) then
-  if (any(sta(idx)%par(1)==(/3,4,41,42,7,11003,11004,12001,13001,12101,2,206,174,181,182,183,184,185,186,188,193/))) then
-
 !      read layers top pressure
-       llprest=.false.
-       llpresb=.false.
-       read(iunit,err=992,end=992,fmt=*) ckey
-       do while (ckey(1:1)=='#') 
-          read(iunit,err=992,end=992,fmt=*) ckey
-       enddo
-       backspace(iunit)
-       if (ckey=='pres_t=') then
-         if (iverb>3) print*,'inisoftdef: processing spec: pres_t'
-         read(iunit,err=992,end=992,fmt='(a240)') cline
-         call countlist(cline,inb)
-         inb=inb-1
-         if ( sta(idx)%nbbin /=  inb ) then
-           call abor1('Error inisoftdef: number of layers does not look consistent') 
-         endif
-         allocate(sta(idx)%pres_t(inb))    
-         read(cline,err=992,end=992,fmt=*) ckey,(sta(idx)%pres_t(jk),jk=1,inb)
-         llprest=.true.
-       else
-!         allocate(sta(idx)%pres_t(1))
-!         sta(idx)%pres_t(1)=0.
-         if ( sta(idx)%nbbin .gt. 1 .and. sta(idx)%typ(1) .ne. 206 ) &
-             call abor1('Error inisoftdef: layers top pressure is required') 
-       endif
+ llprest=.false.
+ llpresb=.false.
+ read(iunit,err=992,end=992,fmt=*) ckey
+ do while (ckey(1:1)=='#') 
+    read(iunit,err=992,end=992,fmt=*) ckey
+ enddo
+ backspace(iunit)
+ if (ckey=='pres_t=') then
+   if (iverb>3) print*,'inisoftdef: processing spec: pres_t'
+   read(iunit,err=992,end=992,fmt='(a240)') cline
+   call countlist(cline,inb)
+   inb=inb-1
+   if ( sta(idx)%nbbin /=  inb ) then
+     call abor1('Error inisoftdef: number of layers does not look consistent') 
+   endif
+   allocate(sta(idx)%pres_t(inb))    
+   read(cline,err=992,end=992,fmt=*) ckey,(sta(idx)%pres_t(jk),jk=1,inb)
+   llprest=.true.
+ endif
 
 !      read layers bottom pressure
-       read(iunit,err=992,end=992,fmt=*) ckey
-       do while (ckey(1:1)=='#') 
-          read(iunit,err=992,end=992,fmt=*) ckey
-       enddo
-       backspace(iunit)
-       if (ckey=='pres_b=') then
-         if (iverb>3) print*,'inisoftdef: processing spec: pres_b'
-         read(iunit,err=992,end=992,fmt='(a240)') cline
-         call countlist(cline,inb)
-         inb=inb-1
-         if ( sta(idx)%nbbin /=  inb ) then
-           call abor1('Error inisoftdef: number of layers does not look consistent') 
-         endif
-         allocate(sta(idx)%pres_b(inb) )    
-         read(cline,err=992,end=992,fmt=*) ckey,(sta(idx)%pres_b(jk),jk=1,inb)
-         llpresb=.true.
-       else
-!         allocate(sta(idx)%pres_b(1))
-!         sta(idx)%pres_b(1)=101325.
-         if ( sta(idx)%nbbin .gt. 1 .and. sta(idx)%typ(1) .ne. 206) &
-            call abor1('Error inisoftdef: layers bottom pressure is required') 
-       endif
-       if (llprest) then
-          if (.not.llpresb ) call abor1('Error inisoftdef: bottom pressures have to be defined')
-       endif
-       if (llpresb) then
-          if (.not.llprest ) call abor1('Error inisoftdef: top pressures have to be defined')
-       endif
-       if (llpresb .and. llprest) sta(idx)%llpress=.true.
-  endif
+ read(iunit,err=992,end=992,fmt=*) ckey
+ do while (ckey(1:1)=='#') 
+    read(iunit,err=992,end=992,fmt=*) ckey
+ enddo
+ backspace(iunit)
+ if (ckey=='pres_b=') then
+   if (iverb>3) print*,'inisoftdef: processing spec: pres_b'
+   read(iunit,err=992,end=992,fmt='(a240)') cline
+   call countlist(cline,inb)
+   inb=inb-1
+   if ( sta(idx)%nbbin /=  inb ) then
+     call abor1('Error inisoftdef: number of layers does not look consistent') 
+   endif
+   allocate(sta(idx)%pres_b(inb) )    
+   read(cline,err=992,end=992,fmt=*) ckey,(sta(idx)%pres_b(jk),jk=1,inb)
+   llpresb=.true.
  endif
+ if (llprest) then
+    if (.not.llpresb ) call abor1('Error inisoftdef: bottom pressures have to be defined')
+ endif
+ if (llpresb) then
+    if (.not.llprest ) call abor1('Error inisoftdef: top pressures have to be defined')
+ endif
+ if (llpresb .and. llprest) sta(idx)%llpress=.true.
 else
  sta(idx)%llpress=.false.
 endif
@@ -993,13 +1062,6 @@ if (ckey=='coorditem=') then
     call abor1('Error inisoftdef: you need a nonzero sizebin to use coorditem.')
 endif
 
-
-iins=sta(idx)%instrum(1) ! instrument type
-if  (iins==78411) then
-  llairs=.true.
-else
-  llairs=.false.
-endif 
 
 loffset(idx)=0.  ! secure default
 if (sta(idx)%vmin>sta(idx)%vmax) call abor1('Error inisoftdef:impossible layer')
@@ -1229,7 +1291,7 @@ if (sta(idx)%kind == 8) then
          endif
        enddo
       endif 
-      if (sta(idx)%typ(1) /= 88 .and. sta(idx)%typ(1) /= 89 .and. sta(idx)%typ(1) /= 88 .and. sta(idx)%typ(1) /= 90) then
+      if (sta(idx)%typ(1) /= 88 .and. sta(idx)%typ(1) /= 89 .and. sta(idx)%typ(1) /= 90) then
          do jk=1, sta(idx)%nbscateritems
            if (sta(idx)%scatitemy(jk) == 46 .or. sta(idx)%scatitemx(jk) == 46) then
              call abor1('Error inisoftdef:Scatter item QI1 is not compatible with this data type')
@@ -1252,6 +1314,15 @@ if (sta(idx)%kind == 8) then
         do jk=1, sta(idx)%nbscatareas
            call matcharea(sta(idx)%scatareas(jk),sta(idx)%scatnorth(jk),sta(idx)%scatsouth(jk), &
                        sta(idx)%scateast(jk),sta(idx)%scatwest(jk),lfound)
+           if ( sta(idx)%scateast(jk) .ge. 180. .and. sta(idx)%scatwest(jk) .ge. -180 ) then
+             sta(idx)%scatwest(jk)=0.
+             sta(idx)%scateast(jk)=360.
+           else
+             if ( sta(idx)%scateast(jk) .lt. 0.) sta(idx)%scateast(jk)=sta(idx)%scateast(jk)+360.
+             if ( sta(idx)%scateast(jk) .ge. 360.) sta(idx)%scateast(jk)=0.
+             if ( sta(idx)%scatwest(jk) .lt. 0.) sta(idx)%scatwest(jk)=sta(idx)%scatwest(jk)+360.
+             if ( sta(idx)%scatwest(jk) .ge. 360.) sta(idx)%scatwest(jk)=0.
+           endif
            if (.not.lfound) call abor1('inisoftdef: unknown scat area name')
         enddo
       else
@@ -1305,9 +1376,9 @@ if ( (sta(idx)%north<-90.).or.(sta(idx)%north>90.).or. &
 endif
 
 if (sta(idx)%kind /= 8) then 
-  if ( ANY(sta(idx)%flagsel(:) < 1).or. ANY(sta(idx)%flagsel(:) > 33) ) then
+  if ( ANY(sta(idx)%flagsel(:) < 1) ) then
     print*,'inisoftdef: read flagfilter=',sta(idx)%flagsel(:)
-    print*,'inisoftdef: it should be between 1 and 33 (1=active,2=all,..).'
+    print*,'inisoftdef: it should be higher than 1 (1=active,2=all,..).'
     call abor1('Error inisoftdef: unrecognized flagfilter')
   endif
 endif
@@ -1355,6 +1426,54 @@ if ((sta(idx)%nbpar==2)) then
       sta(idx)%irhum=.true.
     endif
   endif
+endif
+
+! For the alarm system, certain diagnostics are mandatory (they are added here in case they were not requested)
+if (sta(idx)%alarm == 'y') then
+ if (sta(idx)%typ(1)==250) then
+   if (.not.any(sta(idx)%itm==35)) then
+     allocate(idummy(sta(idx)%nbitm))
+     idummy=sta(idx)%itm
+     deallocate(sta(idx)%itm)
+     sta(idx)%nbitm=sta(idx)%nbitm+1
+     allocate(sta(idx)%itm(sta(idx)%nbitm))
+     sta(idx)%itm(1:sta(idx)%nbitm-1)=idummy(1:sta(idx)%nbitm-1)
+     sta(idx)%itm(sta(idx)%nbitm)=35 
+     deallocate(idummy)
+   endif
+ elseif (any(sta(idx)%typ(1)==(/88,89,88,90/))) then
+   if (.not.any(sta(idx)%itm==6)) then
+     allocate(idummy(sta(idx)%nbitm))
+     idummy=sta(idx)%itm
+     deallocate(sta(idx)%itm)
+     sta(idx)%nbitm=sta(idx)%nbitm+1
+     allocate(sta(idx)%itm(sta(idx)%nbitm))
+     sta(idx)%itm(1:sta(idx)%nbitm-1)=idummy(1:sta(idx)%nbitm-1)
+     sta(idx)%itm(sta(idx)%nbitm)=6 
+     deallocate(idummy)
+   endif
+   if (.not.any(sta(idx)%itm==9)) then
+     allocate(idummy(sta(idx)%nbitm))
+     idummy=sta(idx)%itm
+     deallocate(sta(idx)%itm)
+     sta(idx)%nbitm=sta(idx)%nbitm+1
+     allocate(sta(idx)%itm(sta(idx)%nbitm))
+     sta(idx)%itm(1:sta(idx)%nbitm-1)=idummy(1:sta(idx)%nbitm-1)
+     sta(idx)%itm(sta(idx)%nbitm)=9 
+     deallocate(idummy)
+   endif
+ else
+   if (.not.any(sta(idx)%itm==9)) then
+     allocate(idummy(sta(idx)%nbitm))
+     idummy=sta(idx)%itm
+     deallocate(sta(idx)%itm)
+     sta(idx)%nbitm=sta(idx)%nbitm+1
+     allocate(sta(idx)%itm(sta(idx)%nbitm))
+     sta(idx)%itm(1:sta(idx)%nbitm-1)=idummy(1:sta(idx)%nbitm-1)
+     sta(idx)%itm(sta(idx)%nbitm)=9 
+     deallocate(idummy)
+   endif
+ endif
 endif
 
 return

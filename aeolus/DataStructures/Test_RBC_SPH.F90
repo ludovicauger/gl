@@ -5,12 +5,14 @@ program Testprog_RBC_SPH
   !
   !     Modifications:
   !       16-Jan-2008 J. de Kloe phase out integer kind i_
+  !       05-Jul-2011 J. de Kloe adapt to changes in rbc_sph.F90
   !
   !  #]
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE RBC_SPH, only: RBC_SPH_type, Init_RBC_SPH, Print_RBC_SPH, &
                      GetByteSize_RBC_SPH_KVT
-  USE ErrorHandler, only: no_error, program_abort
+  USE ErrorHandler, only: no_error
+  USE Logging, only: program_abort
 
   implicit none
 
@@ -23,7 +25,7 @@ program Testprog_RBC_SPH
   call Init_RBC_SPH(test_RBC_SPH, error_flag)
   ! ignore this error, since it was deliberately added
   !IF (error_flag .ne. no_error) call program_abort(error_flag,"Init_RBC_SPH")
-  call print_RBC_SPH(test_RBC_SPH,error_flag,prefix="Test_RBC_SPH")
+  call print_RBC_SPH(test_RBC_SPH,"Test_RBC_SPH",error_flag)
   ! ignore this error, since it was deliberately added
   !IF (error_flag .ne. no_error) call program_abort(error_flag,"print_RBC_SPH")
 
@@ -31,7 +33,7 @@ program Testprog_RBC_SPH
 
   call Init_RBC_SPH(test_RBC_SPH, error_flag)
   IF (error_flag .ne. no_error) call program_abort(error_flag,"Init_RBC_SPH")  
-  call print_RBC_SPH(test_RBC_SPH,error_flag,prefix="Test_RBC_SPH")
+  call print_RBC_SPH(test_RBC_SPH,"Test_RBC_SPH",error_flag)
   IF (error_flag .ne. no_error) call program_abort(error_flag,"print_RBC_SPH")
 
   size = GetByteSize_RBC_SPH_KVT()

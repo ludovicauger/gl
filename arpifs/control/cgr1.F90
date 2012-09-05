@@ -49,12 +49,10 @@ SUBROUTINE CGR1
 !                                         advection after NL M-F integration
 !     --------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : NCONF    ,LELAM
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMCVA   , ONLY : YVAZX     ,YVAZG
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE YOMCT0   , ONLY : NCONF    ,LELAM    ,LECMWF
+USE YOMCVA   , ONLY : YVAZX    ,YVAZG
 USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVAR   , ONLY : NITER    ,NSIMU    ,NINFRA   ,NMIMP    ,&

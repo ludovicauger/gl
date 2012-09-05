@@ -33,6 +33,7 @@ CREATE VIEW black_robhdr_2 AS
          statid,                       // r/o
          reportype,
          satellite_identifier,        // r/o
+         source,                      // r/o
   FROM   timeslot_index, index, hdr, sat, satob, modsurf
   WHERE	 (obstype = $satob)
     AND  (kset = $kset)

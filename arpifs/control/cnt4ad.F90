@@ -60,53 +60,44 @@ SUBROUTINE CNT4AD
 !   A. Alias      07-Aug-2009 Arguments added/modified to MONIO for surfex output files 
 !   K. Yessad (Aug 2009): remove LSITRIC option
 !   K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!   A. Geer       28-May-2012 Removed need to acess GOMs here.
 !   K. Yessad (Feb 2012): various contributions.
-!      R. El Khatib : 01-Mar-2012 LFPOS => NFPOS
-! End Modifications
 !------------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMO  , ONLY : NACTIM
 USE YOMECTAB , ONLY : YECVAR, NTSLVSTST
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LFPART2  ,LNHDYN   ,NCONF    ,NSTOP    ,NFRPOS   ,NFRISP   ,&
- & NFRHIS   ,NFRSFXHIS,NFRGDI   ,NFRSDI   ,NFRDHFG  ,NFRDHFZ  ,&
- & NFRDHFD  ,NFRDHP   ,NFRMASSCON,LTWOTL   ,&
- & NFPOS    ,LOBS     ,LSIMOB   ,NPRINTLEV ,NSTART   ,LELAM
-USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
+USE YOMCT0   , ONLY : LFPART2, LNHDYN, NCONF, NSTOP, NFRPOS, NFRISP, &
+ & NFRHIS, NFRSFXHIS, NFRGDI, NFRSDI, NFRDHFG, NFRDHFZ, NFRDHFD, NFRDHP, &
+ & NFRMASSCON, LTWOTL, LOBS, LSIMOB, NPRINTLEV, NSTART, LELAM
+USE YOMCT2   , ONLY : NSTAR2, NSTOP2
 USE YOMCT3   , ONLY : NSTEP 
-USE YOMDYN   , ONLY : TSTEP    ,TDT      ,LSTRHD   ,LSIDG    , &
- & NSITER   ,NCURRENT_ITER
+USE YOMDYN   , ONLY : TSTEP, TDT, LSTRHD, LSIDG, NSITER, NCURRENT_ITER
 USE YEMDYN   , ONLY : LESIDG
-USE YOMVAR   , ONLY : NSIM4D   ,NFRREF   ,NFRANA   ,&
- & NFRGRA   ,NSIM4DL  ,LTRREF   ,&
- & LTWGRA   ,LGRASCAL, LJCDFI, LUSEJCDFI, LMODERR ,LAVARC , LFCOBSTEST 
+USE YOMVAR   , ONLY : NSIM4D, NFRREF, NFRANA, NFRGRA, NSIM4DL, LTRREF, &
+ & LTWGRA, LGRASCAL, LJCDFI, LUSEJCDFI, LMODERR ,LAVARC, LFCOBSTEST 
 USE YOMHCP   , ONLY : NHECP
 USE YOMCFU   , ONLY : NFRCFU
-USE YOMXFU   , ONLY : NFRXFU   ,NFRRAZ
+USE YOMXFU   , ONLY : NFRXFU, NFRRAZ
 USE YOMSENS  , ONLY : NJROPT
-USE YOMVRTL  , ONLY : L801TL   ,LOBSTL
+USE YOMVRTL  , ONLY : L801TL, LOBSTL, LIDMODEL
 USE YOMRES   , ONLY : NFRRES
-USE YOMJG    , ONLY : JB_STRUCT ! SKFDATA%LTWSKFZ
-USE YOMPPC   , ONLY : LOPPCNT
-USE YOMMP    , ONLY : NOUTTYPE, NPSP
-USE YOMIO    , ONLY : LPPTSF
-USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
-USE YOMTNEWT , ONLY : LIDMODEL
-USE YOMSP    , ONLY : SPSP, SPA3, SPD2D, SP5A3, SP5A2, SPA1, SP5A1
+USE YOMMP    , ONLY : NPSP
+USE YOMTIM   , ONLY : RSTART, RVSTART, RTIMEF
+USE YOMSP    , ONLY : SPSP, SPA3, SPD2D, SPA1
+USE YOMSP5   , ONLY : SP5A3, SP5A2, SP5A1
 USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_SPEC
 USE YOMLCZ   , ONLY: L_SOS, L_EOFS, NSTEPS_PER_STATE, YSTATE_VECTOR_4D, &
  & LOCNORM, LFORCE, YSPFORCE
-USE YOMMODEL_ERROR,ONLY: NTYPE_MODERR, NDIM_MODERR, MSTEPERR, NPRTMODERR, &
-                    & SPMODERR, GPMODERR,N_COUPLED_WINDOWS
-USE YOMDFI     , ONLY : NSTDFI
+USE YOMMODERR, ONLY : NTYPE_MODERR, NDIM_MODERR, MSTEPERR, NPRTMODERR, &
+ & SPMODERR, GPMODERR, N_COUPLED_WINDOWS
+USE YOMDFI   , ONLY : NSTDFI
 USE CONTROL_VECTORS
 USE YEMJK    , ONLY : LEJK
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_NORM
-USE GOMS_MIX,ONLY   : CPGOM5T0
-USE ELBC0A_MOD,ONLY : NECOAD   ,LE0COTA  ,NFRLSG   ,N1LSG
+USE ELBC0A_MOD,ONLY : NECOAD, LE0COTA, NFRLSG, N1LSG
 
 !------------------------------------------------------------------------------
 
@@ -114,7 +105,6 @@ IMPLICIT NONE
 
 CHARACTER (LEN = 9) ::  CLCONF
 CHARACTER (LEN = 9) ::  CLCON9
-CHARACTER (LEN = 120) ::  CLYFILE
 CHARACTER (LEN = 10) ::  CLTIMEOD, CLDAT(3)
 
 !   1 : configuration of WRTRA      write the trajectory
@@ -174,14 +164,14 @@ INTEGER(KIND=JPIM) :: IHECPS(0:NSTOP)
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPA3(:,:,:), ZSPSP(:)
 
-INTEGER(KIND=JPIM) :: IACTIM, IDIGLST, IOUTTYPE, ITIME, JSTEP, I, jj
+INTEGER(KIND=JPIM) :: IACTIM, IDIGLST, JSTEP, I, jj
 INTEGER(KIND=JPIM) :: IHOUR, IMIN
 INTEGER(KIND=JPIM) :: IVALUES(9)
 INTEGER(KIND=JPIM) :: JTSLOT, IWEAK
 INTEGER(KIND=JPIM) :: IAVARE, ipersub, istep, isub
 
 !   LLSLOT: logical switched on if a slot is available.
-LOGICAL :: LL3DVAR,  LLMLPP, LLNOPPFIL, LLSLOT, LLFIRST
+LOGICAL :: LL3DVAR,  LLSLOT, LLFIRST
 LOGICAL :: LLSPNRM, LLGPNRM
 LOGICAL :: LLWRELSG,llevs
 LOGICAL :: LLSLOT_FGAT, LLFGATLAM
@@ -216,8 +206,6 @@ END INTERFACE
 #include "obsvad.intfb.h"
 #include "ppclose.intfb.h"
 #include "ppflush.intfb.h"
-#include "ppreq.intfb.h"
-#include "pre_obshorad.intfb.h"
 #include "spnorm.intfb.h"
 #include "stepo.intfb.h"
 #include "stepoad.intfb.h"
@@ -289,9 +277,6 @@ NSTEP = NSTOP
 LLSLOT = .FALSE.
 ZSTATI=REAL(NINT(NSTEP*TSTEP),JPRB)
 
-LLMLPP = JB_STRUCT%SKFDATA%LTWSKFZ .AND. IHISTS(NSTEP/NFRHIS) == 1 .AND. &
-          & MOD(NSTEP,NFRHIS) == 0
-
 IACTIM = NACTIM
 
 LLSPNRM=ISDITS(NSTEP/MAX(1,NFRSDI)) == 1.AND.MOD(NSTEP,MAX(1,NFRSDI)) == 0
@@ -311,7 +296,7 @@ IF (.NOT.LSIMOB) THEN
   IF(NCONF/100 == 1) THEN
     IF (LOBSTL.AND.LOBS) THEN
 
-!       PREPARE TRAJECTORY IN OBSERVATION SPACE
+      ! PREPARE TRAJECTORY IN OBSERVATION SPACE
 
       CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)
       ZCT=ZCT-RSTART
@@ -321,17 +306,14 @@ IF (.NOT.LSIMOB) THEN
       RVSTART=RVSTART+ZVT
       RTIMEF=RTIMEF+ZWT
       CALL GSTATS(1224,0)
-      CALL CPGOM5T0
       CALL GSTATS(1224,1)
-      WRITE(NULOUT,'('' NSTEP ='',I6,'' OBSVAD  '',A9)')&
-       & NSTEP,CLCONF
+      WRITE(NULOUT,'('' NSTEP ='',I6,'' OBSVAD  '',A9)') NSTEP,CLCONF
       CALL OBSVAD
-      CALL PRE_OBSHORAD  ! Does nothing if LPREPOBS false
     ENDIF
     LLFIRST  = .TRUE.
     LLSLOT = .FALSE.
     DO JTSLOT=NACTIM,1,-1
-!       DIRECT
+      ! DIRECT
       IF(LL3DVAR.OR.NTSLVSTST(JTSLOT) == NSTEP ) THEN
         LLSLOT = .TRUE.
         YECVAR%NTSLOTNO = IACTIM
@@ -355,7 +337,7 @@ IF (.NOT.LSIMOB) THEN
     IF(LLSLOT)   THEN
       YECVAR%NTSLOTNO = YECVAR%NTSLOTNOE
       IF (LOBSTL)  THEN
-!       GOM-ARRAYS ALREADY PREPARED
+        ! GOM-ARRAYS ALREADY PREPARED
       ELSE
         IF (LTRREF) THEN
           CLCONF(1:9) = 'B00000000'
@@ -365,25 +347,21 @@ IF (.NOT.LSIMOB) THEN
           CALL GSTATS(15,1)
         ENDIF
         IF(LL3DVAR) THEN
-          CLCONF(2:2) = 'K'
-          CLCONF(3:3) = 'D'
+          CLCONF(2:3) = 'KD'
         ELSE
-          CLCONF(2:2) = 'E'
-          CLCONF(3:3) = 'C'
+          CLCONF(2:3) = 'EC'
         ENDIF
         CLCONF(6:6) = 'V'
         CALL STEPO(CLCONF)
       ENDIF
     ENDIF
-!       ADJOINT
+    ! ADJOINT
     CLCON9(1:9) = '000000000'
     IF (LLSLOT) THEN
       IF (LL3DVAR) THEN
-        CLCON9(2:2) = 'G'
-        CLCON9(3:3) = 'B'
+        CLCON9(2:3) = 'GB'
       ELSEIF (.NOT.LIDMODEL) THEN
-        CLCON9(2:2) = 'A'
-        CLCON9(3:3) = 'A'
+        CLCON9(2:3) = 'AA'
       ENDIF
       IF (LOBS) CLCON9(6:6) = 'V'
     ENDIF
@@ -399,28 +377,24 @@ ELSE
       CALL GSTATS(15,1)
     ENDIF
   ENDIF
-ENDIF
+ENDIF ! LSIMOB
 
 IF (.NOT.LSIMOB) THEN
 ELSE
   IF(NCONF == 801) THEN
 
-!   ----- observation events management ----------------------
+    !   ----- observation events management ----------------------
 
     IF(IREFTS(NSTEP/NFRREF) == 1.AND.MOD(NSTEP,NFRREF) == 0.0_JPRB ) THEN
 
-!   ----- read observations ----------------------------------
+      !   ----- read observations ----------------------------------
 
       LTRREF=.TRUE.
 
       IF (NJROPT /= 1) THEN
-
-! do nothing!!
-
+        ! do nothing!!
       ELSE
-
-! read RF file
-
+        ! read RF file
         IF(L801TL)THEN
           CLCONF(1:1)='V'
         ELSE
@@ -443,9 +417,9 @@ IF (LAVARC.AND.IHECPS(NSTEP) == 1) THEN
   IAVARE = IAVARE - 1
 ENDIF
 !      ----- add the gradient of the Jk cost function
-  IF (LELAM) THEN
+IF (LELAM) THEN
   IF (LEJK) CALL EVARJKAD
-  ENDIF
+ENDIF
 
 !        3.1.1 a  Time filtering constraint based on digital filter
 !                 is being computed
@@ -453,7 +427,7 @@ ENDIF
 !                 ----- adjoint of Jc-dfi for NSTOP ----------------
 
 IF (LJCDFI.AND.LUSEJCDFI) THEN
-! Step should be local to subwindow
+  ! Step should be local to subwindow
   IF (N_COUPLED_WINDOWS>1) THEN
     isub=1
     istep=0
@@ -482,24 +456,18 @@ ENDIF
 
 !        3.???  ??? (part not present in cnt4tl)
 
-IF (NCONF == 601.AND. LLMLPP) THEN
-  CLCONF='A00000000'
-  IOUTTYPE=NOUTTYPE
-  NOUTTYPE=1
-  CALL STEPO(CLCONF)
-  NOUTTYPE=IOUTTYPE
-ELSEIF (NCONF/100 == 1.OR.NCONF/100 == 8) THEN
+IF (NCONF/100 == 1.OR.NCONF/100 == 8) THEN
   IF (   (IGRATS(NSIM4D/NFRGRA) == 1.AND.&
      & MOD(NSIM4D,NFRGRA) == 0.OR.NSIM4D == NSIM4DL)&
      & .AND.(IHISTS(NSTEP/NFRHIS) == 1.AND.&
      & MOD(NSTEP,NFRHIS) == 0)         )THEN
 
     IF (LGRASCAL) THEN
-!              WRITE GRADIENT WITH RESPECT TO SCALP INNER-PRODUCT
-!              SAVE GRADIENT WITH RESPECT TO STANDARD INNER-PRODUCT
+      ! WRITE GRADIENT WITH RESPECT TO SCALP INNER-PRODUCT
+      ! SAVE GRADIENT WITH RESPECT TO STANDARD INNER-PRODUCT
       WRITE(NULOUT,'(''LGRASCAL=true, sens-grad scaled by the inverse of scalp'')')
       CALL CAININ (YL_ZVANA)
-!              GET GRADIENT WITH RESPECT TO SCALP INNER-PRODUCT
+      ! GET GRADIENT WITH RESPECT TO SCALP INNER-PRODUCT
       YL_ZVAGR = 0.0_JPRB
       IF (LFORCE) THEN
         CALL CAIN   (YSPFORCE)
@@ -512,10 +480,10 @@ ELSEIF (NCONF/100 == 1.OR.NCONF/100 == 8) THEN
       CALL PPFLUSH
       CALL PPCLOSE
       LTWGRA = .FALSE.
-!              FETCH GRADIENT WITH RESPECT TO STANDARD INNER-PRODUCT
+      ! FETCH GRADIENT WITH RESPECT TO STANDARD INNER-PRODUCT
       CALL CAIN (YL_ZVANA)
     ELSE
-!              WRITE GRADIENT WITH RESPECT TO IMPLICIT(STANDARD) INNER-PRODUCT
+      ! WRITE GRADIENT WITH RESPECT TO IMPLICIT(STANDARD) INNER-PRODUCT
       WRITE(NULOUT,'(''LGRASCAL=false, sens-grad not scaled'')')
       IF (LFORCE) THEN
         CALL CAIN(YSPFORCE)
@@ -532,8 +500,7 @@ ENDIF
 
 !* TEMPORAL LOOP
 
-IF(NSTART /= NSTAR2 .OR.&
-   & NSTOP  /= NSTOP2      ) THEN
+IF(NSTART /= NSTAR2 .OR.NSTOP /= NSTOP2) THEN
   WRITE(NULOUT,'('' NSTART, NSTOP ARE DIFFERENT FROM NSTAR2, NSTOP2'')')
   WRITE(NULOUT,'('' NSTART, NSTOP, NSTAR2, NSTOP2: '',4(I5,1X))') &
    & NSTART, NSTOP, NSTAR2, NSTOP2
@@ -545,11 +512,11 @@ ENDIF
 
 TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
 
-IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) ) CYCLE
+  IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) ) CYCLE
 
   CALL USER_CLOCK(PTOTAL_CP=ZT1)
 
-!*       3.2  Current value of the time step length
+  !*     3.2  Current value of the time step length
 
   IF(JSTEP == 0.OR.LTWOTL)THEN
     TDT=TSTEP
@@ -557,12 +524,12 @@ IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) ) CYCLE
     TDT=2.0_JPRB*TSTEP
   ENDIF
 
-!*       3.3  Reset of time dependant constants (clock,astronomy...)
+  !*     3.3  Reset of time dependant constants (clock,astronomy...)
 
   CALL UPDTIM(JSTEP,TDT,TSTEP,.FALSE.)
 
-!*       3.4  Reset semi-implicit solver in the multilevel model, and the
-!             additional horizontal diffusion operator.
+  !*     3.4  Reset semi-implicit solver in the multilevel model, and the
+  !           additional horizontal diffusion operator.
 
   IF (.NOT.LELAM) THEN
 
@@ -593,11 +560,9 @@ IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) ) CYCLE
       ENDIF
     ENDIF
 
-    ! * HD scheme:
-
   ENDIF
 
-!*       3.6  Reset YOMCT3 etc.
+  !*     3.6  Reset YOMCT3 etc.
 
   NSTEP=JSTEP
   LLSLOT=.FALSE.
@@ -618,18 +583,15 @@ IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) ) CYCLE
     CALL GPNORM_GFL
   ENDIF
 
-!*       3.6.1  Nullify GT3
+  !*     3.6.1  Nullify GT3
 
   IF (LELAM.AND.(NECOAD < 0.OR.LE0COTA).AND.(NSTOP /= 0)) THEN
     CALL ELSIN0TA
   ENDIF
 
-!*       3.8  Reset time dependent variables
+  !*     3.8  Reset time dependent variables
 
-  LLMLPP = JB_STRUCT%SKFDATA%LTWSKFZ .AND. IHISTS(JSTEP/NFRHIS) == 1 &
-   & .AND. MOD(JSTEP,NFRHIS) == 0
-
-!*       3.8.6  Add the forcing that was saved during the TL integration
+  !*     3.8.6  Add the forcing that was saved during the TL integration
 
   IF (L_SOS) THEN
     IF (MOD((JSTEP+1),NSTEPS_PER_STATE)==0 .AND. JSTEP+1 < NSTOP) THEN
@@ -651,18 +613,8 @@ IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) ) CYCLE
     ENDIF
   ENDIF
 
-!*       3.???  Prepare for post-processing (part not present in cnt4tl).
-
-  IF(LOPPCNT.AND.LLMLPP .AND. NCONF == 601.AND.(NFPOS /= 0)) THEN
-    ITIME=JSTEP*TSTEP+0.5_JPRB
-    CALL PPREQ(ITIME,LLNOPPFIL,CLYFILE)
-    IF(LLNOPPFIL) THEN
-      LLMLPP=.FALSE.
-    ENDIF
-  ENDIF
-
-!*       3.8.7  Manage trajectory
-!               Initialize CLCONF for call to STEPO (trajectory)
+  !*     3.8.7  Manage trajectory
+  !             Initialize CLCONF for call to STEPO (trajectory)
 
   IF (LTRREF) THEN
     CLCONF(1:9) = 'BE0000000'
@@ -675,26 +627,26 @@ IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) ) CYCLE
     CLCONF(1:9)='0E0000000'
   ENDIF
 
-! first call for (first-guess) trajectory
-! don't understand anymore why this is only for Aladin (CF) ...
-! In cnt4tl this is also called for lelam=false (K.Y.)
+  ! first call for (first-guess) trajectory
+  ! don't understand anymore why this is only for Aladin (CF) ...
+  ! In cnt4tl this is also called for lelam=false (K.Y.)
   IF(.NOT.LTRAJGP.AND.LELAM .AND. .NOT. LIDMODEL) THEN
     CALL STEPO(CLCONF)
   ENDIF
 
-!*       3.12  MODERR
+  !*       3.12  MODERR
 
   IF (LMODERR.AND.NTYPE_MODERR==2) CALL ADD_MODERR_AD(SPMODERR,GPMODERR,NSTEP)
 
-!*       3.11  Corrector step.
+  !*       3.11  Corrector step.
 
   IF(NSITER > 0) THEN
     ! NSITER>0 not coded in the AD code
     CALL ABOR1(' CNT4AD: NSITER>0 not coded in the AD code')
   ENDIF
 
-!*       3.10  Ordinary time step (predictor if PC scheme).
-!              Initialize CLCON9 for call to STEPOAD
+  !*       3.10  Ordinary time step (predictor if PC scheme).
+  !              Initialize CLCON9 for call to STEPOAD
 
   CLCON9(1:9)='0AAA00AAA'
   NCURRENT_ITER=0
@@ -710,17 +662,13 @@ IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) ) CYCLE
 
   IF (LIDMODEL) THEN
     IF (JSTEP/=0) THEN
-      CLCON9(2:2)='0'
-      CLCON9(3:3)='0'
+      CLCON9(2:3)='00'
     ENDIF
-    CLCON9(4:4)='0'
-    CLCON9(5:5)='0'
-    CLCON9(7:7)='0'
-    CLCON9(8:8)='0'
-    CLCON9(9:9)='0'
+    CLCON9(4:5)='00'
+    CLCON9(7:9)='000'
   ENDIF
 
-!*       3.???  Observations (part not present in cnt4tl)
+  !*     3.???  Observations (part not present in cnt4tl)
 
   IF (.NOT.LSIMOB)          THEN
     ! Real observations
@@ -796,10 +744,9 @@ IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) ) CYCLE
     ENDIF
   ENDIF
 
-!*       3.9.4 b  Comparison to reference state (AVARC)
+  !*     3.9.4 b  Comparison to reference state (AVARC)
   IF (LAVARC.AND.IHECPS(JSTEP) == 1) THEN
-    WRITE(NULOUT,*) 'adjoint run AVARC event at JSTEP = ',JSTEP,' event= '&
-     & , IAVARE
+    WRITE(NULOUT,*) 'adjoint run AVARC event at JSTEP = ',JSTEP,' event= ',IAVARE
     IF (IAVARE < 1) THEN
       CALL ABOR1('AVARC error: IAVARE < 1 ')
     ENDIF
@@ -807,19 +754,19 @@ IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) ) CYCLE
     IAVARE = IAVARE - 1
   ENDIF
 
-!*       3.X  Weak Constraints 4D-Var
+  !*     3.X  Weak Constraints 4D-Var
 
   IF (LMODERR) THEN
     iweak=MSTEPERR(NSTEP)
     IF (NTYPE_MODERR==1.AND.iweak>0) CALL WEAK_CONSTRAINT_AD
   ENDIF
 
-!        3.1.1 b  Time filtering constraint based on digital filter
-!                 is being computed
-!                 Its contribution is added to SPA3, SPA2 and SPA1.
+  !      3.1.1 b  Time filtering constraint based on digital filter
+  !               is being computed
+  !               Its contribution is added to SPA3, SPA2 and SPA1.
 
   IF (LJCDFI.AND.LUSEJCDFI) THEN
-!   Step should be local to subwindow
+    ! Step should be local to subwindow
     IF (N_COUPLED_WINDOWS>1) THEN
       isub=1
       istep=0
@@ -839,25 +786,19 @@ IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) ) CYCLE
     CALL DIGFILAD(istep, IDIGLST, isub, SPA3, SPD2D, SPA1, .TRUE.)
   ENDIF
 
-!*       3.???  Write-up of the gradient (part not present in cnt4tl).
+  !*     3.???  Write-up of the gradient (part not present in cnt4tl).
 
-  IF (NCONF == 601.AND. LLMLPP) THEN
-    CLCONF='A00000000'
-    IOUTTYPE=NOUTTYPE
-    NOUTTYPE=1
-    CALL STEPO(CLCONF)
-    NOUTTYPE=IOUTTYPE
-  ELSEIF (NCONF/100 == 1.OR.NCONF/100 == 8) THEN
+  IF (NCONF/100 == 1.OR.NCONF/100 == 8) THEN
     IF (   (IGRATS(NSIM4D/NFRGRA) == 1.AND.&
        & MOD(NSIM4D,NFRGRA) == 0.OR.NSIM4D == NSIM4DL)&
        & .AND.(IHISTS(NSTEP/NFRHIS) == 1.AND.&
        & MOD(NSTEP,NFRHIS) == 0)         )THEN
 
       IF (LGRASCAL) THEN
-!              WRITE GRADIENT WITH RESPECT TO SCALP INNER-PRODUCT
-!              SAVE GRADIENT WITH RESPECT TO STANDARD INNER-PRODUCT
+        ! WRITE GRADIENT WITH RESPECT TO SCALP INNER-PRODUCT
+        ! SAVE GRADIENT WITH RESPECT TO STANDARD INNER-PRODUCT
         CALL CAININ (YL_ZVANA)
-!              GET GRADIENT WITH RESPECT TO SCALP INNER-PRODUCT
+        ! GET GRADIENT WITH RESPECT TO SCALP INNER-PRODUCT
         YL_ZVAGR = 0.0_JPRB
         IF (LFORCE) THEN
           CALL CAIN   (YSPFORCE)
@@ -870,10 +811,10 @@ IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) ) CYCLE
         CALL PPFLUSH
         CALL PPCLOSE
         LTWGRA = .FALSE.
-!  FETCH GRADIENT WITH RESPECT TO STANDARD INNER-PRODUCT
+        ! FETCH GRADIENT WITH RESPECT TO STANDARD INNER-PRODUCT
         CALL CAIN (YL_ZVANA)
       ELSE
-!  WRITE GRADIENT WITH RESPECT TO IMPLICIT(STANDARD) INNER-PRODUCT
+        ! WRITE GRADIENT WITH RESPECT TO IMPLICIT(STANDARD) INNER-PRODUCT
         IF (LFORCE) THEN
           CALL CAIN(YSPFORCE)
         ENDIF
@@ -893,7 +834,7 @@ IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) ) CYCLE
     ENDIF
   ENDIF
 
-!*       3.13  Copy state for use as forcing during the TL integration
+  !*     3.13  Copy state for use as forcing during the TL integration
 
   IF (L_EOFS) THEN
     IF (MOD((JSTEP+1),NSTEPS_PER_STATE)==0 .AND. JSTEP+1 < NSTOP) THEN
@@ -903,16 +844,7 @@ IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) ) CYCLE
     ENDIF
   ENDIF
 
-!*       3.15  Signal SMS event for completion of post_processing
-
-  IF(LLMLPP) THEN
-    IF(NOUTTYPE /= 2) THEN
-      CALL PPFLUSH
-      IF( LPPTSF )THEN
-        CALL PPCLOSE
-      ENDIF
-    ENDIF
-  ENDIF
+  !*     3.15  Signal SMS event for completion of post_processing
 
   CALL USER_CLOCK(PTOTAL_CP=ZT2)
   CALL DATE_AND_TIME(CLDAT(1),CLTIMEOD,CLDAT(3),IVALUES)

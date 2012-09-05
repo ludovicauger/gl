@@ -6,18 +6,18 @@
 #                                                      #
 #    Written by:  Jos de Kloe/David Tan                #
 #    created:     28-Jul-2005                          #
-#    last change: 18-Apr-2007                          #
+#    last change: 11-Apr-2012                          #
 #------------------------------------------------------#
 
 # implemented tests
 # check for the presence of the following needed
 # include file and 2 libraries:
 # 
-# $(EE_DIR)lib/LINUX/libexplorer_file_handling.a
+# $(EE_DIR)lib/$(OSNAME)$(PROC_BITS)/libexplorer_file_handling.a
 # $(EE_XML_INC)libxml/globals.h
 # $(EE_XML_LIB)libxml2.a
 #
-# where EE_DIR, EE_XML_INC and EE_XML_LIB are set by
+# where EE_DIR, OSNAME, PROC, EE_XML_INC and EE_XML_LIB are set by
 # the script ../../Scripts/Systemsettings
 # which writes its results to: ../../Systemsettings
 
@@ -28,10 +28,6 @@
 include  ../../Systemsettings
 include  ../../Makeoptions
 
-# Settings for the Tests (defines the OSTYPE and the diff command)
-# not used at the moment
-#include  ../TestMakeoptions
-
 # import the TESTTARGETS_EE_CFI_SOFTWARE variable
 include ../../library_definition
 
@@ -39,25 +35,27 @@ RESULTFILE = ../testresults.accumulated
 
 TESTINGDIR1_REL = ../$(EE_DIR)
 TESTINGDIR1_ABS = $(EE_DIR)
-LIB1    = $(TESTINGDIR1_REL)lib/LINUX/libexplorer_file_handling.a
-ALTLIB1 = $(TESTINGDIR1_ABS)lib/LINUX/libexplorer_file_handling.a
+LIB1    = $(TESTINGDIR1_REL)/lib/$(OSNAME)$(PROC_BITS)/libexplorer_file_handling.a
+ALTLIB1 = $(TESTINGDIR1_ABS)/lib/$(OSNAME)$(PROC_BITS)/libexplorer_file_handling.a
 
 TESTINGDIR2_REL = ../$(EE_XML_INC)
 TESTINGDIR2_ABS = $(EE_XML_INC)
-LIB2    = $(TESTINGDIR2_REL)libxml/globals.h
-ALTLIB2 = $(TESTINGDIR2_ABS)libxml/globals.h
+LIB2    = $(TESTINGDIR2_REL)/libxml/globals.h
+ALTLIB2 = $(TESTINGDIR2_ABS)/libxml/globals.h
 
 TESTINGDIR3_REL = ../$(EE_XML_LIB)
 TESTINGDIR3_ABS = $(EE_XML_LIB)
-LIB3    = $(TESTINGDIR3_REL)libxml2.a
-ALTLIB3 = $(TESTINGDIR3_ABS)libxml2.a
-
-#.......> how to check for: /usr/lib/libxml2.a ???
-
+LIB3    = $(TESTINGDIR3_REL)/libxml2.a
+ALTLIB3 = $(TESTINGDIR3_ABS)/libxml2.a
+SOLIB3    = $(TESTINGDIR3_REL)/libxml2.so
+SOALTLIB3 = $(TESTINGDIR3_ABS)/libxml2.so
 
 TEST1 = test1.done
 TEST2 = test2.done
 TEST3 = test3.done
+
+# note:
+# TESTTARGETS_EE_CFI_SOFTWARE is defined in ../../ee_cfi_lib_def
 
 #all: $(TEST1) $(TEST2) $(TEST3)
 all: $(TESTTARGETS_EE_CFI_SOFTWARE)
@@ -67,7 +65,7 @@ $(TEST1):
 $(TEST2):
 	@../check_exists $(LIB2) 2 $(ALTLIB2); touch $(TEST2)
 $(TEST3):
-	@../check_exists $(LIB3) 3 $(ALTLIB3); touch $(TEST3)
+	@../check_exists $(LIB3) 3 $(ALTLIB3) $(SOLIB3) $(SOALTLIB3); touch $(TEST3)
 
 #--------------------------------------------------------------------
 # dummy code, to enable skipping the tests

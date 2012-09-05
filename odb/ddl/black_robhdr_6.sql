@@ -29,9 +29,10 @@ CREATE VIEW black_robhdr_6 AS
          statid,                       // r/o
          reportype,
          satellite_identifier,         // r/o
+         source,                       // r/o
   FROM   timeslot_index, index, hdr, modsurf, sat
-  WHERE	 (obstype = $satem)
-    AND  (codetype = $ssmi OR codetype=$tcwc)
+  WHERE	 (((obstype = $satem)  AND (codetype=$tcwc))
+    OR    ((obstype = $allsky) AND (codetype = $ssmi)))
     AND  (kset = $kset)
     AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
 ;

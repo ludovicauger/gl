@@ -79,6 +79,7 @@ SUBROUTINE PP2DINT(KPROMA,KSTART,KPROF,KFLEV,KPPM,&
 !     MODIFICATIONS.
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      T. Wilhelmsson 20-Jul-2012 Exact when pp model level are equal 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -113,6 +114,35 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*       1.1   INTERPOLATE .
 IF (LHOOK) CALL DR_HOOK('PP2DINT',0,ZHOOK_HANDLE)
+
+
+IF(.TRUE.) THEN
+
+DO JLEVP=KLOLEV,KHILEV
+  IF (.NOT.LDBLOW(JLEVP)) THEN
+    DO JL=KSTART,KPROF
+      IBL=MAX(2,KLEVB(JL,JLEVP,KSLCT))
+      IAB=IBL-1
+      PFLDO(JL,JLEVP)=PFLDI(JL,IBL)+(PFLDI(JL,IBL)-PFLDI(JL,IAB))* &
+       & (PRPRESC(JL,JLEVP)-PRXP(JL,IBL,KSLCT))*PRXPD(JL,IAB,KSLCT)  
+    ENDDO
+  ELSE
+    DO JL=KSTART,KPROF
+      IF (LDBELO(JL,JLEVP)) THEN
+        PFLDO(JL,JLEVP) = PFLDI(JL,KFLEV)
+      ELSE
+        IBL=MAX(2,KLEVB(JL,JLEVP,KSLCT))
+        IAB=IBL-1
+        PFLDO(JL,JLEVP)=PFLDI(JL,IBL)+(PFLDI(JL,IBL)-PFLDI(JL,IAB))* &
+         & (PRPRESC(JL,JLEVP)-PRXP(JL,IBL,KSLCT))*PRXPD(JL,IAB,KSLCT)  
+      ENDIF
+    ENDDO
+  ENDIF
+ENDDO
+
+
+!!!!!!!  This is the original version, please remove in CY39
+ELSE
 DO JLEVP=KLOLEV,KHILEV
   IF (.NOT.LDBLOW(JLEVP)) THEN
     DO JL=KSTART,KPROF
@@ -136,6 +166,8 @@ DO JLEVP=KLOLEV,KHILEV
     ENDDO
   ENDIF
 ENDDO
+ENDIF
+!!!!!!! Please remove
 
 !     ------------------------------------------------------------------
 

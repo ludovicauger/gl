@@ -1,4 +1,4 @@
-SUBROUTINE EMPTB(KWRDS,POUT,PBUF,KBLEN,KSTA,KEXPAND,KEXPB)
+SUBROUTINE EMPTB(KWRDS,POUT,PBUF,KSTA,KEXPAND,KEXPB)
 
 !**** *EMPTB  *  - Unpack ot just copy from buffer
 
@@ -14,7 +14,6 @@ SUBROUTINE EMPTB(KWRDS,POUT,PBUF,KBLEN,KSTA,KEXPAND,KEXPB)
 !        Explicit arguments : KWRDS   - number of words to unpack (copy)
 !        -------------------- POUT    - array to recieve unpacked data
 !                             PBUF    - buffer containing (packed) data
-!                             KBLEN   - length of PBUF
 !                             KSTA    - start adress in buffer,
 !                                       updated by routine
 !                             KEXPAND - packing factor (1 to 4)
@@ -45,15 +44,14 @@ SUBROUTINE EMPTB(KWRDS,POUT,PBUF,KBLEN,KSTA,KEXPAND,KEXPB)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KWRDS 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POUT(KWRDS) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUF(:) 
-INTEGER(KIND=JPIM)               :: KBLEN ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEXPAND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEXPB 

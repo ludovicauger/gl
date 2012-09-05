@@ -35,9 +35,6 @@ SUBROUTINE SUEMP
 
 !     Modifications.
 !     --------------
-!      G. Radnoti 01-03-09 Adjustment to transform package==>restructuring 
-!      R. El Khatib : 01-12-06 Cleaning sm variables
-!      R. El Khatib 01-08-24 Cleaning on the loop initializing NPTRMF
 !      C. Fischer 02-03-18 Pruning of lag-type of param. - phase with CY25
 !      A. Bogatchev : 03-04-15 B-level paralelization after G.R.
 !      Modified : 02-03-08 Y.Tremolet Setup distributed spectral field type.
@@ -57,6 +54,7 @@ SUBROUTINE SUEMP
 !      F. Vana  14-Mar-2011: NPROMA optimization (fixed and extended)
 !      O.Riviere Mars 2011- Add missing call to ini_iostream for LAM
 !      B. Bochenek (Apr 2012): call for SUOPTPROMA, cleaning
+!      (Aug 2012): removal of NMI, CY38R2 modifications.
 !     End Modifications
 !     ------------------------------------------------------------------
 
@@ -64,23 +62,18 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP    , ONLY : LSPLIT   ,MYPROC   ,LEQ_REGIONS, &
- & MYSETA   ,MYSETW  ,MYSETV   ,MY_REGION_NS  ,MY_REGION_EW ,NGPSET2PE ,&
- & NUMPP    ,NPROCM   ,&
- & NPTRMS   ,NALLMS   ,&
+ & MYSETA   ,MYSETW   ,MYSETV   ,MY_REGION_NS  ,MY_REGION_EW ,NGPSET2PE ,&
+ & NUMPP    ,NPROCM   ,NPTRMS   ,NALLMS   ,&
  & NPTRLS   ,NPTRSV   ,NPTRCV   ,NPTRTV   ,NPSURF   ,&
  & NPTRSVF  ,NPTRMF   ,NSPSTAF  ,NUMLL    ,NPTRLL   ,&
- & NUMVMO   ,NUMVMOJB ,MYLEVS   ,&
- & NSTA     ,NONL     ,NPTRFRSTLAT,NPTRLSTLAT,&
+ & MYLEVS   ,NSTA     ,NONL     ,NPTRFRSTLAT,NPTRLSTLAT,&
  & NPTRLAT  ,NFRSTLAT ,NLSTLAT  ,NBSETLEV ,&
- & LSPLITLAT,MYLATS   ,NVMODIST ,&
- & NSPEC2V  ,NSPEC2V_NH,NSPEC2V_NHX,&
+ & LSPLITLAT,MYLATS   ,NSPEC2V  ,NSPEC2V_NH,NSPEC2V_NHX,&
  & NCPEC2V  ,NTPEC2V  ,NSPEC2VF ,NBSETSP  ,NFRSTLOFF,&
- & MYFRSTACTLAT,MYLSTACTLAT,NPTRFLOFF,NUMXP ,&
- & NGLOBALINDEX  
+ & MYFRSTACTLAT,MYLSTACTLAT,NPTRFLOFF,NGLOBALINDEX  
 USE OML_MOD   , ONLY : OML_MAX_THREADS
 USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
-USE YOMDIM   , ONLY :       NDGLG    ,&
- & NDGLL    ,NDGSAG   ,NDGSAL   ,NDGENG   ,&
+USE YOMDIM   , ONLY : NDGLG    ,NDGLL    ,NDGSAG   ,NDGSAL   ,NDGENG   ,&
  & NDGENL   ,NFLEVL   ,NFLEVG   ,NPROMA   ,&
  & NPROMM   ,NPROMVC  ,NPROMNH  ,NSMAX    ,&
  & NPROMDLW ,NPROMDLR ,NPROMDLR2,NPROMDLG ,&
@@ -93,16 +86,13 @@ USE YEMLAP   , ONLY : NESM0    ,NCPL2M
 USE YEMDIM   , ONLY : NISNAX
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,NHTYP    ,NGPTOT   ,&
- & NGPTOTG  ,NGPTOTMX ,RMUCEN   ,RLOCEN   ,&
- & RSTRET   ,RNLGINC  ,REFLRHC  ,REFLCAPE, REFLKUO  ,&
- & NGPTOTL  
+ & NGPTOTL  ,NGPTOTG  ,NGPTOTMX ,RMUCEN   ,RLOCEN   ,&
+ & RSTRET   ,RNLGINC  ,REFLRHC  ,REFLCAPE, REFLKUO
 USE YOMCT0   , ONLY : LNHDYN   ,NCONF    ,NPROC    ,NPRINTLEV, &
  & NPRGPNS  ,NPRGPEW  ,NPRTRW  ,NPRTRNS  ,NPRTRV   ,LOUTPUT  ,LALLOPR  ,&
  & LWRTCFOU  ,LELAM    ,N_REGIONS_NS ,N_REGIONS_EW ,N_REGIONS
 USE YOMDYNA  , ONLY : LNHX
-USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,NVMODJB  ,NVMODJBPP
-USE YOMINI   , ONLY : NEINI
-USE YOMGRB   , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, NGRBLNSP
+USE YOMGRIB  , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, NGRBLNSP
 USE SPECTRAL_FIELDS_MOD,  ONLY : ASSIGNMENT(=), SETUP_SPEC
 USE IOSTREAM_MIX, ONLY: INI_IOSTREAM
 USE YOMPLDSW , ONLY : LOPT_SCALAR
@@ -111,32 +101,17 @@ USE YOMPLDSW , ONLY : LOPT_SCALAR
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: I, IAVE, IBSET, IENDL, IGL, III, IIMX, IITER, &
- & IK, ILBEG, ILEND, ISETW, ISETV,  &
- & ILEV, IM, IND, &
- & INM, INSEF, INVMODMX, INVMODMXPP, &
- & IPRUSED, &
- & IRESTF, &
- & IPLAT1, IPLAT2, &
- & ISPEC2REM, ISTAL, JA, JB, JBSET, JGL, &
- & JJ, JL, JLEV, JLT, JMLOC, JNMODE, &
- & IGPBLKSMX, IMX, IPR, IPROMABEG, IPROMAEND, IPROMAREF
-
+INTEGER(KIND=JPIM) :: I, IAVE, IBSET, IENDL, IGL, III, IITER, &
+ & ILBEG, ILEND, ISETW, ISETV, ILEV, IM, INM, INSEF, IPRUSED, &
+ & IRESTF, ISPEC2REM, ISTAL, JA, JB, JGL, JJ, JL, JLEV, JLT, JMLOC
 INTEGER(KIND=JPIM) :: IGLOBAL(NDLON,NDGLG)
-
-LOGICAL :: LLBAL, LLDONMI, LLVAR
-
-INTEGER(KIND=JPIM) :: ITHRMAX
-INTEGER(KIND=JPIM) :: IMYMS(NMSMAX+1), IIC(NPRTRV)
-INTEGER(KIND=JPIM), ALLOCATABLE :: INVMODIST(:,:)
+INTEGER(KIND=JPIM) :: IMYMS(NMSMAX+1)
 INTEGER(KIND=JPIM) :: INUMSVF(NPRTRV+1)
 INTEGER(KIND=JPIM) :: IULTPP(NPRTRNS)
 
+LOGICAL :: LLBAL
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!     ------------------------------------------------------------------
-
-#include "namgem.h"
 
 !     ------------------------------------------------------------------
 
@@ -174,7 +149,6 @@ CALL ETRANS_INQ(KESM0=NESM0,KUMPP=NUMPP,KPOSSP=NPOSSP,KPTRMS=NPTRMS,&
 NTPEC2=NSPEC2
 NCPEC2=NSPEC2
 NCPEC=0
-NUMXP = NUMP
 NUMCP = NUMP 
 NUMTP = NUMP 
 
@@ -217,8 +191,8 @@ IF (LOUTPUT) THEN
   WRITE(NULOUT,'(4(1X,I4))') NUMP, NUMTP, NUMCP
   WRITE(NULOUT,'('' NUMPP '')')
   WRITE(NULOUT,'(20(1X,I4))')(NUMPP(JJ),JJ=1,NPRTRW)
-!#####################################################
-!$ WRITE(NULOUT,*) "NUMBER OF THREADS",OML_MAX_THREADS()
+  !#####################################################
+  !$ WRITE(NULOUT,*) "NUMBER OF THREADS",OML_MAX_THREADS()
   IF (NPRINTLEV >= 1) THEN
     WRITE(NULOUT,'('' NPROCM '')')
     WRITE(NULOUT,'(20(1X,I4))')(NPROCM(JJ),JJ=0,NSMAX)
@@ -310,7 +284,7 @@ IITER=0
 DO
   IBSET=MIN(NPRTRV,NUMP)
   LLBAL=IITER /= 0
-! At the first iteration NPTRMF is not yet initialized => the test is irrelevent
+  ! At the first iteration NPTRMF is not yet initialized => the test is irrelevent
   IF (LLBAL) THEN
     DO JB=MIN(NPRTRV,2),IBSET
       IF( NPTRMF(JB) == -999 ) LLBAL=.FALSE.
@@ -380,52 +354,7 @@ ENDDO
 CALL INI_IOSTREAM(KBSETSP=NBSETSP,KBSETLEV=NBSETLEV,KFLEVG=NFLEVG,KSMAX=NSMAX,KDGLG=NDGLG,&
  & KLOENG=NLOENG(1:NDGLG))
 
-
-!  Define distribution of vertical normal modes
-
-!  Temporary allocation of over-dimensioned array for the
-!  distribution of vertical normal modes. Both NMI and Jb are
-!  considered. The same distribution is used for NMI and Jb,
-!  so only one table (NVMODIST) is needed, together with the
-!  counters NVMODJBPP and NVMODPP.
-
-LLDONMI=NEINI /= 0.AND.NEINI /= 2
-LLVAR=NCONF/100 /= 0.AND.NCONF/100 /= 2
-IF (LLDONMI) THEN
-  INVMODMX=MAX(NVMOD,NVMODJB)
-  ALLOCATE (INVMODIST(INVMODMX,NPRTRV))
-  IF (LALLOPR) WRITE(NULOUT,9990) 'INVMODIST',SIZE(INVMODIST),&
-   & SHAPE(INVMODIST)  
-
-  NUMVMO(:)=0
-  IF (LLVAR) NUMVMOJB(:)=0
-  NVMODPP = 0
-  NVMODJBPP = 0
-
-  INVMODIST(:,:)=-999
-  IIC(:)  = 1
-  IND = 1
-  IK  = 0
-  DO JNMODE=1,INVMODMX
-    IK = IK + IND
-    IF (IK > NPRTRV) THEN
-      IK = NPRTRV
-      IND = -1
-    ELSEIF (IK < 1) THEN
-      IK = 1
-      IND = 1
-    ENDIF
-    IF (JNMODE <= NVMOD) NUMVMO(IK)=NUMVMO(IK)+1
-    IF (LLVAR.AND.JNMODE <= NVMODJB) NUMVMOJB(IK)=NUMVMOJB(IK)+1
-    INVMODIST(IIC(IK),IK) = JNMODE
-    IIC(IK) = IIC(IK)+1
-  ENDDO
-  IF (LLVAR) NVMODJBPP = NUMVMOJB(MYSETV)
-  NVMODPP = NUMVMO(MYSETV)
-ENDIF
-
 ! Define local definitions for this processor set
-
 NSPEC2V=NPTRSV(MYSETV+1)-NPTRSV(MYSETV)
 NCPEC2V=NSPEC2V
 NTPEC2V=NSPEC2V
@@ -445,7 +374,6 @@ ENDIF
 !     NPROMA optimization
 WRITE(NULOUT,*) '------ Set up NPROM* --------'
 CALL SUOPTPROMA
-
 
 !  Calculate number of NPROMA-blocks of grid point data
 
@@ -470,8 +398,8 @@ ENDDO
 
 !  Setup distributed spectral field type
 
-CALL SETUP_SPEC(nprtrv,nprtrw,mysetv,mysetw,nflevl,nflevg,numcp,myms, &
- & nsmax,nmsmax,nallms,nptrms,numll,nptrll,npsurf,lelam, &
+CALL SETUP_SPEC(NPRTRV,NPRTRW,MYSETV,MYSETW,NFLEVL,NFLEVG,NUMCP,MYMS, &
+ & NSMAX,NMSMAX,NALLMS,NPTRMS,NUMLL,NPTRLL,NPSURF,LELAM, &
  & NULOUT,NGRBVO,NGRBD,NGRBT,NGRBQ,NGRBO3,NGRBLNSP) 
 
 ! Mapping between physical latitude number and local latitude number
@@ -481,18 +409,6 @@ IENDL=NDGENL
 DO JLT=ISTAL,IENDL
   MYLATS(JLT) = NFRSTLAT(MY_REGION_NS)+JLT-NDGSAL
 ENDDO
-
-IF (LLDONMI) THEN
-  IF (LLVAR) THEN
-    INVMODMXPP=MAX(MAXVAL(NUMVMO),MAXVAL(NUMVMOJB))
-  ELSE
-    INVMODMXPP=MAXVAL(NUMVMO)
-  ENDIF
-  NVMODIST(1:INVMODMXPP,:)=INVMODIST(1:INVMODMXPP,:)
-  DEALLOCATE(INVMODIST)
-  IF (LALLOPR) WRITE(NULOUT,9991) 'INVMODIST'
-  9991 FORMAT(1X,'ARRAY ',A10,' DEALLOCATED ')
-ENDIF
 
 ! Mapping of local grid points to global grid points for debugging
 
@@ -563,28 +479,6 @@ IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
   WRITE(NULOUT,'(20(1X,I4))') (MYLEVS(JJ),JJ=1,NFLEVL)
   WRITE(NULOUT,'('' NUMLL '')')
   WRITE(NULOUT,'(20(1X,I4))')(NUMLL(JJ),JJ=1,NPRTRV+1)
-
-  IF (LLDONMI) THEN
-    WRITE(NULOUT,'('' NUMVMO '')')
-    WRITE(NULOUT,'(20(1X,I4))')(NUMVMO(JJ),JJ=1,NPRTRV)
-    IF (LLVAR) THEN
-      WRITE(NULOUT,'('' NUMVMOJB '')')
-      WRITE(NULOUT,'(20(1X,I4))')(NUMVMOJB(JJ),JJ=1,NPRTRV)
-      WRITE(NULOUT,'('' NVMODJBPP '')')
-      WRITE(NULOUT,'(1X,I6)')NVMODJBPP
-    ENDIF
-    WRITE(NULOUT,'('' NVMODPP NBSETSP '')')
-    WRITE(NULOUT,'(1X,2I6)')NVMODPP, NBSETSP
-    DO JBSET=1,NPRTRV
-      WRITE(NULOUT,'('' NVMODIST FOR B-SET NUMBER '',I3)') JBSET
-      IF (LLVAR) THEN
-        IIMX=MAX(NUMVMO(JBSET),NUMVMOJB(JBSET))
-      ELSE
-        IIMX=NUMVMO(JBSET)
-      ENDIF
-      WRITE(NULOUT,'(20(1X,I4))')(NVMODIST(1:IIMX,JBSET))
-    ENDDO
-  ENDIF
   WRITE(NULOUT,'('' NPTRLL '')')
   WRITE(NULOUT,'(20(1X,I4))')(NPTRLL(JJ),JJ=1,NPRTRV+1)
   WRITE(NULOUT,'('' NBSETLEV '')')

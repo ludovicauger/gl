@@ -8,7 +8,8 @@ USE YOMMCC   , ONLY : N923     ,NCLIMTOT ,NCLIMR   ,NCLIGC   ,NCLIAER, &
  & NDIFC    ,NJDCR    ,NP1      ,NP2      ,CLIMR    ,&
  & NOACOMM  ,LMCC01   ,LMCC02   ,LMCC03   ,LMCC04   ,&
  & LMCCEC   ,LMCCIEC  ,LMCCICEIC,&
- & LMCC05   ,NFRCPL   ,LCURR    ,LGELATO
+ & LMCC05   ,NFRCPL   ,LCURR    ,LGELATO  ,&
+ & LNEMOCOUP, LNEMO1WAY
 USE YOMCT0   , ONLY : NSTOP    ,NPRINTLEV,LALLOPR
 USE YOMDYN   , ONLY : TSTEP
 USE YOMGEM   , ONLY : NGPTOT
@@ -74,8 +75,6 @@ LOGICAL    :: LLP, LELAIV
 #include "inicou.intfb.h"
 #include "sucom.intfb.h"
 
-#include "nammcc.h"
-
 !      ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUMCCLAG',0,ZHOOK_HANDLE)
 !      ----------------------------------------------------------------
@@ -97,7 +96,7 @@ NCLIGC(:)=-999
 LELAIV = .TRUE.
 
 IF (LMCCEC) THEN  !BOUNDARY CONDITIONS UPDATED BY ECMWF ROUTINES
-  IF (LMCC04) THEN !OASIS COUPLER ACTIVE IN ECMWF ROUTINES
+  IF (LMCC04.AND.(.NOT.LNEMO1WAY)) THEN !OASIS COUPLER ACTIVE IN ECMWF ROUTINES
     IF((.not.LE4ALB) .and. (.not.LELAIV) .and. (.not.LECURR) ) THEN !NO( MODIS albedo + variable LAI + ocean current)
         NCLIMTOT=3
         NCLIMR=1
@@ -284,7 +283,7 @@ CALL SUCOM (KULOUT)
 ! With OASIS, IOPROC must be 1. (see wrcodm.F)
 IOPROC=1
 
-IF((LMCC03.AND.NOACOMM /= 5).OR.(LMCC04))THEN
+IF((.NOT.LNEMOCOUP).AND.((LMCC03.AND.NOACOMM /= 5).OR.(LMCC04)))THEN
   ISTEP=INT(TSTEP)
   IF (NOACOMM == 5) THEN
      WRITE(KULOUT,'(A)')'OASIS3 run in SUMCCLAG'

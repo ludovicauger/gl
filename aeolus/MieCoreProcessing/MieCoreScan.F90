@@ -50,38 +50,39 @@ program MieCoreScan
   !---------------------------------------------------
   !  #]
   !  #[ Modifications:
-  !       25-Aug-2008  J. de Kloe initial functional version
-  !       10-Sep-2008  J. de Kloe activated commandline handling to 
-  !                               enable two types of tests
-  !       07-Oct-2008  J. de Kloe avoid using ** with a real argument
-  !                               in a constant definition (gives an ANSI
-  !                               warning on SUNOS)
-  !       09-Jan-2009  J. de Kloe fully implemented do_atm_db_scan now
-  !       30-Jan-2009  J. de Kloe changed to pre-calculate and store the 
-  !                               transmission for each ACCD channel
-  !       03-Feb-2009  J. de Kloe major restructuring
-  !       04-Feb-2009  J. de Kloe added error multiplier method
-  !       09-Feb-2009  D. Tan     Remove sqrt from parameter
-  !       18-Mar-2009  J. de Kloe Remove 2 unused variables
-  !       10-Apr-2009  J. de Kloe small fix needed if Atm.DB. gives hlos
-  !                               in stead of u,v,w components
-  !       21-Apr-2009  J. de Kloe fixes related to the error multiplier
-  !                               and in u,v,w to los conversion
-  !       20-May-2009  J. de Kloe change hardcoded error multiplier value
-  !                               from 2. to 3.
-  !       15-Jun-2009  J. de Kloe remove some unused parameters from the
-  !                               subroutine simulate_one_measurement
-  !       15-Jul-2009  J. de Kloe added handling of InnerLoopIterations
-  !                               to allow studying the inner loop properties
-  !                               and some bugfixes to better handle missing
-  !                               numbers in the profiles
-  !       12-Jan-2010  J. de Kloe fixed severe bug in calculation of
-  !                               AccdMeas (accumulated signal by mistake
-  !                               in a rangebin in stead of treating each
-  !                               50 m subbin seperately) and changed
-  !                               scaling of the background and peak height.
-  !       07-May-2010  J. de Kloe hardcoded weight_col20 to the value of 1.0
-  !   
+  !   25-Aug-2008  J. de Kloe initial functional version
+  !   10-Sep-2008  J. de Kloe activated commandline handling to 
+  !                           enable two types of tests
+  !   07-Oct-2008  J. de Kloe avoid using ** with a real argument
+  !                           in a constant definition (gives an ANSI
+  !                           warning on SUNOS)
+  !   09-Jan-2009  J. de Kloe fully implemented do_atm_db_scan now
+  !   30-Jan-2009  J. de Kloe changed to pre-calculate and store the 
+  !                           transmission for each ACCD channel
+  !   03-Feb-2009  J. de Kloe major restructuring
+  !   04-Feb-2009  J. de Kloe added error multiplier method
+  !   09-Feb-2009  D. Tan     Remove sqrt from parameter
+  !   18-Mar-2009  J. de Kloe Remove 2 unused variables
+  !   10-Apr-2009  J. de Kloe small fix needed if Atm.DB. gives hlos
+  !                           in stead of u,v,w components
+  !   21-Apr-2009  J. de Kloe fixes related to the error multiplier
+  !                           and in u,v,w to los conversion
+  !   20-May-2009  J. de Kloe change hardcoded error multiplier value
+  !                           from 2. to 3.
+  !   15-Jun-2009  J. de Kloe remove some unused parameters from the
+  !                           subroutine simulate_one_measurement
+  !   15-Jul-2009  J. de Kloe added handling of InnerLoopIterations
+  !                           to allow studying the inner loop properties
+  !                           and some bugfixes to better handle missing
+  !                           numbers in the profiles
+  !   12-Jan-2010  J. de Kloe fixed severe bug in calculation of
+  !                           AccdMeas (accumulated signal by mistake
+  !                           in a rangebin in stead of treating each
+  !                           50 m subbin seperately) and changed
+  !                           scaling of the background and peak height.
+  !   07-May-2010  J. de Kloe hardcoded weight_col20 to the value of 1.0
+  !   25-Jan-2012  J. de Kloe added boolean flags to signal Mie problems
+  !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -96,8 +97,7 @@ program MieCoreScan
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
   USE ErrorHandler, only: no_error, error_programming, &
                           error_cmdline_options, error_reading_file, &
-                          program_abort, error_opening_file, &
-                          error_allocate
+                          error_opening_file, error_allocate
   USE EE_CFI_Datatypes, only: IntAus, IntAuc, maxval_IntAus, IntAs
   USE random_gaussian, only: init_random_nr_generator, gaussian_rnd_nr
   USE gaussian_module, only: gaussian
@@ -108,6 +108,7 @@ program MieCoreScan
   USE AeolusConstants, only: pi, &
                              speed_of_light=>c, &      ! [m/s]
                              Laser_Wavelength=>lambda  ! [m]
+  USE logging, only: program_abort
   ! for debugging only!
   USE gnuplot_module, only: gp_plot_type, gp_init_plot, &
                             gp_set_plot_property, gp_add_dataset, &
@@ -533,7 +534,7 @@ contains
                  ground_atm_bin_fraction_min  )/ground_atm_bin_fraction_step)+1
     num_aer_backsc_steps = &
          floor( real(log_aer_backscatter_max-&
-                     log_aer_backscatter_min  )/log_aer_backscatter_step)+1
+                     log_aer_backscatter_min, r8_)/log_aer_backscatter_step)+1
 
     fileunit = get_lun()
     open(unit=fileunit,file=resultfile,status="replace",&
@@ -730,6 +731,11 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
 
     !  #[ init
     error_flag         = no_error
+
+    nullify(p_prof, T_prof, u_prof, v_prof, w_prof)
+    nullify(beta_a_prof, sigma_a_prof, beta_m_prof)
+    nullify(u_prof_mod, v_prof_mod, los_prof, latlon_datetime)
+
     Num_Int_Overflows  = 0
     Num_Mie_Core_Fails = 0
     MieCore_failed     = .false.
@@ -2268,6 +2274,14 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
     ! local output from the ComputeMieResponse routine
     integer(IntAs)              :: error_flag_IntAs         ! output
     integer(IntAs)              :: NumIt_IntAs              ! output
+    logical   :: flag_MaxItLorFit
+    logical   :: flag_ResErrThresh
+    logical   :: flag_MaxItNonLinOpt
+    logical   :: flag_PeakHeightLoThresh
+    logical   :: flag_PeakHeightUpThresh
+    logical   :: flag_FWHMLoThresh
+    logical   :: flag_FWHMUpThresh
+    logical   :: flag_PeakLocThresh
 
     ! local inputs to the ComputeMieResponse routine
     ! 
@@ -2314,15 +2328,19 @@ AccdObs(:) = AccdMeasRounded*num_meas_per_accumulation
 
     error_flag = no_error
     call ComputeMieResponse(ChoosenVerbosity,StartFWHM, &
-                            ResErrThresh,MaxItLorFit, FWHMUpThresh, &
-                            FWHMLoThresh, PeakHeightUpThresh, &
-                            PeakHeightLoThresh, PeakLocThresh, &
-                            NonLinOptThresh, MaxItNonLinOpt, &
-                            NumSpecSubSamp, tobs, accd, PeakLoc, FWHM, &
-                            Offset, OffsetSub, PeakHeight, ValFlag, ResErr, &
-                            isMeas, weight_col20, NumIt_IntAs, &
-                            error_flag_IntAs,&
-                            InnerLoopIterations)
+                ResErrThresh,MaxItLorFit, FWHMUpThresh, &
+                FWHMLoThresh, PeakHeightUpThresh, &
+                PeakHeightLoThresh, PeakLocThresh, &
+                NonLinOptThresh, MaxItNonLinOpt, &
+                NumSpecSubSamp, tobs, accd, PeakLoc, FWHM, &
+                Offset, OffsetSub, PeakHeight, &
+                flag_MaxItLorFit,flag_ResErrThresh,flag_MaxItNonLinOpt,&
+                flag_PeakHeightLoThresh,flag_PeakHeightUpThresh,&
+                flag_FWHMLoThresh,flag_FWHMUpThresh,flag_PeakLocThresh,&
+                ValFlag, ResErr, &
+                isMeas, weight_col20, NumIt_IntAs, &
+                error_flag_IntAs,&
+                InnerLoopIterations)
     error_flag = error_flag_IntAs
     NumIt      = numIt_IntAs
 

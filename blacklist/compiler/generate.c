@@ -1,4 +1,3 @@
-
 /* generate.c */
 
 /* cfptrash is a workaround by Eric Sevault and Ryad El Khatib 02-Mar-2007 */

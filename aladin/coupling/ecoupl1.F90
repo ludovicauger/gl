@@ -29,6 +29,7 @@ SUBROUTINE ECOUPL1
 !      K. Yessad   May 2009: big cleaning.
 !      K. Yessad   May 2010: Reorganise code to allow future externalisation.
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!      K. Yessad (May 2012): externalisation of coupling.
 ! ----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -68,9 +69,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ----------------------------------------------------------------------------
 
+INTERFACE
+#include "esc2r.h"
+#include "esrlxt1.h"
+END INTERFACE
+
 #include "eseimpls.intfb.h"
-#include "esc2r.intfb.h"
-#include "esrlxt1.intfb.h"
 
 ! ----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ECOUPL1',0,ZHOOK_HANDLE)
@@ -117,19 +121,6 @@ IF(NCONF /= 701) CALL ESEIMPLS(GMGT3,ZGT3GMV,ZGT3GMVS)
 
 CALL GSTATS(1847,0)
  
-! initialization by a large negative number
-!$OMP parallel
-!$OMP workshare
-ZGT1GMV(1:NEDLST,1:NFLEVG,1:YYTGMVCPL%NDIM)=-9999
-!$OMP end workshare
-!$OMP workshare
-ZGT1GMVS(1:NEDLST,1:YYTGMVSCPL%NDIM)=-9999
-!$OMP end workshare
-!$OMP workshare
-ZGT1GFL(1:NEDLST,1:NFLEVG,1:NDIMCPL)=-9999
-!$OMP end workshare
-!$OMP end parallel
-
 !$OMP parallel
 !$OMP do private(IPROMA,ICPL,JLEV) schedule(dynamic,1)
 DO JGPBLKS=1,NGPBLKS

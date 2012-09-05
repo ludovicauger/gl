@@ -181,7 +181,7 @@ logical, allocatable  :: mask_undef(:,:)
       do idim4=1, nscans
        do idim5=1, nsteps
          mask_undef=.true.
-         where (statgridH(idx)%statH(idim5,idim1,idim4,idim3,idim2,is)%stat2D(:,:)==badvalue)&
+         where (statgridH(idx)%statH(idim5,idim1,idim4,idim3,idim2,is)%stat2D(:,:)==grib_missing)&
            mask_undef=.false.
          zstat(idim1,idim2,idim3)=zstat(idim1,idim2,idim3)+&
           & sum(statgridH(idx)%statH(idim5,idim1,idim4,idim3,idim2,is)%stat2D(:,:),MASK=mask_undef)

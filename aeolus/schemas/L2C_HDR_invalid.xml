@@ -101,8 +101,6 @@
       <Num_Clear_Rayleigh_Profiles>1</Num_Clear_Rayleigh_Profiles>
       <Num_Cloud_Mie_Profiles>1</Num_Cloud_Mie_Profiles>
       <Num_Cloud_Rayleigh_Profiles>1</Num_Cloud_Rayleigh_Profiles>
-      <Num_Mie_Prof_Warm_Pulses>0</Num_Mie_Prof_Warm_Pulses>
-      <Num_Rayleigh_Prof_Warm_Pulses>0</Num_Rayleigh_Prof_Warm_Pulses>
       <Num_Profiles_Surface_Mie>0</Num_Profiles_Surface_Mie>
       <Num_Profiles_Surface_Ray>0</Num_Profiles_Surface_Ray>
       <Num_Valid_Obs_Prof_L1B_Mie>0</Num_Valid_Obs_Prof_L1B_Mie>

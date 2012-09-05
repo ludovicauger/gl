@@ -53,8 +53,8 @@ SUBROUTINE UPDCLI(KGP)
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TCSGLEG
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,&
  & NDGSAL   ,NDGENG   ,NDGENL   ,NDLON    ,&
  & NFLEVG   ,NPROMA   ,NSMAX  
@@ -79,7 +79,7 @@ USE YOERAD   , ONLY : NAER
 USE YOMRAD15 , ONLY : NAER15
 USE YOMMP    , ONLY : MYPROC   ,MY_REGION_NS   ,MY_REGION_EW   ,NONL     ,&
  & NSTRIN,   NFRSTLAT ,NLSTLAT  ,NPTRFLOFF  
-USE YOMOP    , ONLY :  NAGDIO
+USE YOMOPH   , ONLY :  NAGDIO
 USE SURFACE_FIELDS_MIX, ONLY : &
  & SP_SB, YSP_SB, YSP_SBD, SP_SG, YSP_SG, &
  & SP_RR, YSP_RR, &

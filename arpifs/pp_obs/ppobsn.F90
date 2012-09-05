@@ -1,5 +1,5 @@
 SUBROUTINE PPOBSN(KDLEN,KLEN,KDCOUNT,CDPAR,KCOUNT,KFLEVG,PALTI,POROG,&
- & PTF5,PTSF5,KDPP,PXPP,YDGOM)
+ & PTF5,PTSF5,KDPP,PXPP,GOM)
 !****-------------------------------------------------------------------
 !****   PPOBSN : CANARI SURFACE POST-PROCESSING FOR SNOW
 !****-------------------------------------------------------------------
@@ -39,6 +39,7 @@ SUBROUTINE PPOBSN(KDLEN,KLEN,KDCOUNT,CDPAR,KCOUNT,KFLEVG,PALTI,POROG,&
 !      R. El Khatib : 01-08-07 Pruning options
 !      F. Taillefer : 30-04-10 Delete BU snow clim operator (for CY36T2)
 !      J.Hague      : 21-04-11 YDGOM Derived Type added
+!      A.Geer       : 26-03-12 GOM modernisation
 !****-------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -47,7 +48,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LCANARI
 USE YOMDB
-USE GOMS_MIX , ONLY : TYPE_GOMALL
+USE GOM_MOD , ONLY : TYPE_GOM, GOM_GET, GID
 
 !-----------------------------------------------------------------------
 
@@ -65,17 +66,21 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTF5(KDLEN,0:KFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSF5(KDLEN) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDPP
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXPP(KDLEN,KDCOUNT,KDPP) 
-TYPE(TYPE_GOMALL) ,INTENT(INOUT) :: YDGOM
+TYPE(TYPE_GOM) ,INTENT(IN) :: GOM
 
 !-----------------------------------------------------------------------
 !     ZSNS    : HAUTEUR DE NEIGE.
 !     ZRRRR   : PRECIPITATIONS LIQUIDES
 !     ZRRSN   : PRECIPITATIONS NEIGEUSES
 
-REAL(KIND=JPRB) :: ZSNS(KDLEN)
-REAL(KIND=JPRB) :: ZRRSN(KDLEN),        ZRRRR(KDLEN)
+REAL(KIND=JPRB) :: ZSNS(KDLEN,1)
+REAL(KIND=JPRB) :: ZRRSN(KDLEN,1),        ZRRRR(KDLEN,1)
+
+REAL(KIND=JPRB) :: ZHUGE
 
 INTEGER(KIND=JPIM) :: ILEN, IPOSM, IST, JROF, IMXCNT
+
+LOGICAL::LLGOT
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -87,6 +92,7 @@ IF (LHOOK) CALL DR_HOOK('PPOBSN',0,ZHOOK_HANDLE)
 !**  1.  REMPLISSAGE DES TABLEAUX LOCAUX
 !**      -------------------------------
 
+ZHUGE=-HUGE(ZHUGE)
 IST = 1
 ILEN=KLEN
 IMXCNT = MAXVAL(KCOUNT(1:ILEN))
@@ -103,9 +109,10 @@ ENDIF
 
 DO JROF = IST , ILEN
   IPOSM = ROBHDR(JROF,MDB_MAPOMM_AT_INDEX)
-  ZSNS(JROF)= YDGOM%YS(IPOSM)%SN
-  ZRRRR(JROF) = YDGOM%YCAN(IPOSM)%ECPRWA
-  ZRRSN(JROF) = YDGOM%YCAN(IPOSM)%ECPRSN
+
+  LLGOT = GOM_GET(GOM, IPOSM, GID%SG_F,    ZSNS(JROF,:),  LD_NO_MULTIPOINT=.TRUE.)
+  LLGOT = GOM_GET(GOM, IPOSM, GID%X2_PRWA, ZRRRR(JROF,:), LD_NO_MULTIPOINT=.TRUE.)
+  LLGOT = GOM_GET(GOM, IPOSM, GID%X2_PRSN, ZRRSN(JROF,:), LD_NO_MULTIPOINT=.TRUE.)
 ENDDO
 
 !**---------------------------------------------------------------------
@@ -115,7 +122,7 @@ ENDDO
 DO JROF = IST , ILEN
 
   IF (CDPAR == 'SN') THEN
-    PXPP(JROF,1,1) = ZSNS(JROF)
+    PXPP(JROF,1,1) = ZSNS(JROF,1)
 
   ELSEIF (CDPAR == 'RR') THEN
 
@@ -124,7 +131,7 @@ DO JROF = IST , ILEN
 !  ZRRSN est le flux de precipitations neigeuses cumulees sur la meme
 !  duree que l'observation
 
-    PXPP(JROF,1,1) = ZRRRR(JROF) + ZRRSN(JROF)
+    PXPP(JROF,1,1) = ZRRRR(JROF,1) + ZRRSN(JROF,1)
 
 !CCCCC  Pb a resoudre  (cf BU)
 !               IF(ZRRPP(JOBS,JNOB) + ZRNPP(JOBS,JNOB).NE.0) THEN

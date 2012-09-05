@@ -15,8 +15,6 @@ C     .. Local Scalars ..
       INTEGER           I, K
       CHARACTER*36      DIGIT
       CHARACTER*(MAXSTP) LINE
-C     .. Intrinsic Functions ..
-      INTRINSIC         ABS, LOG10, NINT
 C     .. Data statements ..
       DATA              DIGIT/'0123456789abcdefghijklmnopqrstuvwxyz'/
 C     .. Executable Statements ..

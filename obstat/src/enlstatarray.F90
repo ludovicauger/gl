@@ -1,3 +1,6 @@
+#ifdef RS6K
+@PROCESS NOCHECK
+#endif
 subroutine enlstatarray(idx,ibin,nlevs,nparams,nbgrlat,nbgrlon,nbhrlat,nbhrlon,nblocrlat,nblocrlon)
 !  Description
 !------------------------------------------------------------------------------------------
@@ -38,6 +41,7 @@ subroutine enlstatarray(idx,ibin,nlevs,nparams,nbgrlat,nbgrlon,nbhrlat,nbhrlon,n
 !  -------------
 !
 !    M. DAHOUI              ECMWF            20090601         *Original*
+!    D. PUECH               Meteo-France     20111101         correct specification of nscans 
 !-----------------------------------------------------------------------------
 !
 
@@ -66,6 +70,7 @@ logical, allocatable :: selchans (:), lscat(:,:)
 nlevs=sta(idx)%nbbin
 nsurf=sta(idx)%nbsurf
 nscans=max(1,sta(idx)%nbbin2)
+if (sta(idx)%fovgrib == 'y' ) nscans=1
 if (sta(idx)%orbitstat == 'y') nscans=2
 
 if (sta(idx)%scatwrite == 'y') then
@@ -268,7 +273,7 @@ if (sta(idx)%highresgrib == 'y') then
     do id2=1, nlevs
      do id1=1, sta(idx)%nbr_tslot
       allocate(statgridG(idx)%StatG(id1,id2,id3,id4,id5)%stat2D(nbgrlat,nbgrlon))
-      statgridG(idx)%StatG(id1,id2,id3,id4,id5)%stat2D(:,:)=badvalue
+      statgridG(idx)%StatG(id1,id2,id3,id4,id5)%stat2D(:,:)=grib_missing
       if (id4 .ge. 2*nparams+1) statgridG(idx)%StatG(id1,id2,id3,id4,id5)%stat2D(:,:)=0.
       if (id2 .le. nlevs_p) then
         statgridG(idx)%StatG(id1,id2,id3,id4,id5)%stat2D(:,:)=StatG_T(id1,id2,id3,id4,id5)%stat2D(:,:)
@@ -291,7 +296,7 @@ if (sta(idx)%lowresgrib == 'y') then
      do id2=1, nlevs
       do id1=1, sta(idx)%nbr_tslot
        allocate(statgridH(idx)%StatH(id1,id2,id3,id4,id5,id6)%stat2D(nbhrlat,nbhrlon))
-       statgridH(idx)%StatH(id1,id2,id3,id4,id5,id6)%stat2D(:,:)=badvalue
+       statgridH(idx)%StatH(id1,id2,id3,id4,id5,id6)%stat2D(:,:)=grib_missing
        if (id4 .ge. 2*nparams+1) statgridH(idx)%StatH(id1,id2,id3,id4,id5,id6)%stat2D(:,:)=0.
        if ( id2 .le. nlevs_p) then
         statgridH(idx)%StatH(id1,id2,id3,id4,id5,id6)%stat2D(:,:)=StatH_T(id1,id2,id3,id4,id5,id6)%stat2D(:,:)
@@ -314,7 +319,7 @@ if (sta(idx)%solartimegrib == 'y') then
     do id2=1, nlevs
      do id1=1, 24
       allocate(statgridSOL(idx)%StatH(id1,id2,id3,id4,id5,1)%stat2D(1,1))
-      statgridSOL(idx)%StatH(id1,id2,id3,id4,id5,1)%stat2D(1,1)=badvalue
+      statgridSOL(idx)%StatH(id1,id2,id3,id4,id5,1)%stat2D(1,1)=grib_missing
       if (id4 .ge. 2*nparams+1) statgridSOL(idx)%StatH(id1,id2,id3,id4,id5,1)%stat2D(1,1)=0
       if (id2 .le. nlevs_p) then
         statgridSOL(idx)%StatH(id1,id2,id3,id4,id5,1)%stat2D(1,1)=StatHS_T(id1,id2,id3,id4,id5,1)%stat2D(1,1)
@@ -336,7 +341,7 @@ if (sta(idx)%fovgrib == 'y') then
     do id2=1, nlevs
      do id1=1, sta(idx)%nbr_tslot
       allocate(statgridFV(idx)%StatFV(id1,id2,id3,id4,id5)%stat2D(nbhrlat,nbhrlon))
-      statgridFV(idx)%StatFV(id1,id2,id3,id4,id5)%stat2D(:,:)=badvalue
+      statgridFV(idx)%StatFV(id1,id2,id3,id4,id5)%stat2D(:,:)=grib_missing
       if (id4 .ge. 2*nparams+1) statgridFV(idx)%StatFV(id1,id2,id3,id4,id5)%stat2D(:,:)=0
       if (id2 .le. nlevs_p) then
        statgridFV(idx)%StatFV(id1,id2,id3,id4,id5)%stat2D(:,:)=StatFV_T(id1,id2,id3,id4,id5)%stat2D(:,:)
@@ -359,7 +364,7 @@ if (sta(idx)%locgrib == 'y') then
      do id2=1, nlevs
       do id1=1, sta(idx)%nbr_tslot
        allocate(statgridLOC(idx)%StatH(id1,id2,id3,id4,id5,id6)%stat2D(nblocrlat,nblocrlon))
-       statgridLOC(idx)%StatH(id1,id2,id3,id4,id5,id6)%stat2D(:,:)=badvalue
+       statgridLOC(idx)%StatH(id1,id2,id3,id4,id5,id6)%stat2D(:,:)=grib_missing
        if (id4 .ge. 2*nparams+1) statgridLOC(idx)%StatH(id1,id2,id3,id4,id5,id6)%stat2D(:,:)=0.
        if ( id2 .le. nlevs_p) then
         statgridLOC(idx)%StatH(id1,id2,id3,id4,id5,id6)%stat2D(:,:)=Statloc_T(id1,id2,id3,id4,id5,id6)%stat2D(:,:)

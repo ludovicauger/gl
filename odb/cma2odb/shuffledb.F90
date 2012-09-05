@@ -7,7 +7,7 @@ USE odbmp, only    : ODBMP_myproc
 USE odb, only      : ODB_swapout, ODB_pack
 USE odbutil, only  : ODB_getnames, ODB_poolinfo
 USE yomdb
-USE YOMCOCTP, only : NGTHRB, NSCAT2, NSTRESAT, NRADA1, NSATEM, NSSMI, &
+USE YOMCOCTP, only : NGTHRB, NSCAT2, NSTRESAT, NRADA1, NSATEM, NALLSKY, NSSMI, &
                    & NSCATT, NSATOB, NRADAR, NLIMB, NGBRAD, NRADRR, NGPSRO
 
 implicit none
@@ -47,7 +47,7 @@ REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SHUFFLEDB',0,ZHOOK_HANDLE)
 
 nsatparent = size(satparent)
-satparent(1) = 'ssmi'  ; nsatobt(1) = NSATEM ; nsatcdt(1) = NSSMI
+satparent(1) = 'ssmi'  ; nsatobt(1) = NALLSKY ; nsatcdt(1) = NSSMI
 satparent(2) = 'resat' ; nsatobt(2) = NSATEM ; nsatcdt(2) = NSTRESAT
 satparent(3) = 'scatt' ; nsatobt(3) = NSCATT ; nsatcdt(3) = -1 ! i.e. any
 satparent(4) = 'satob' ; nsatobt(4) = NSATOB ; nsatcdt(4) = -1 ! i.e. any
@@ -60,7 +60,7 @@ satchild(1) = 'body'
 satchild(2) = 'averaging_kernel'
 
 nradparent = size(radparent)
-radparent(1) = 'allsky'     ; nradobt(1) = NSATEM ; nradcdt(1) = NSSMI
+radparent(1) = 'allsky'     ; nradobt(1) = NALLSKY ; nradcdt(1) = NSSMI
 radparent(2) = 'cloud_sink' ; nradobt(2) = NSATEM ; nradcdt(2) =  -1  ! i.e. any
 radparent(3) = 'collocated_imager_information'  ; nradobt(3) = NSATEM ; nradcdt(3) =  NGTHRB  ! i.e. any
 

@@ -11,7 +11,6 @@
 !****--------------------------------------------------------------------
 !***
 !***  LECUMFS  : SWITCH ON SIMPLIFIED CONVECTIVE MASS-FLUX SCHEME IN TRAJECTORY
-!***  LECUMFS2 : SWITCH ON SIMPLIFIED CONVECTIVE MASS-FLUX SCHEME IN TL AND AD
 !***  LREGCV   : SWITCH ON REGULARIZATIONS OF SIMPLIFIED CONVECTION SCHEME 
 !***             IN TANGENT-LINEAR AND ADJOINT CALCULATIONS
 !***  RMFSOLUV2: implicitness factor for mass flux solver for momentum
@@ -20,7 +19,7 @@
 !***  RMFCFL2  : Mass-flux limiter for T and q (times CFL criterion)
 !***
 !***---------------------------------------------------------------------
-NAMELIST / NAMCUMFS / LECUMFS, LECUMFS2, LREGCV, &
+NAMELIST / NAMCUMFS / LECUMFS, LREGCV, &
                     & RMFSOLUV2, RMFSOLTQ2, RMFSOLCT2, RMFCFL2
 
 

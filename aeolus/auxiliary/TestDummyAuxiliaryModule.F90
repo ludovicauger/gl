@@ -31,7 +31,8 @@ program TestDummyAuxiliaryModule
                                   GetAuxiliaryData, InitAuxiliaryModule, &
                                   TestPrintAuxiliaryData, DeallocAuxiliaryData
   ! define a module to handle errors, and program aborts
-  USE ErrorHandler, only: no_error, program_abort
+  USE ErrorHandler, only: no_error
+  USE Logging, only: program_abort
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
                               VerbosityReport, print_verbosity_setting
 

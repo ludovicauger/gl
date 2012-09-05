@@ -31,7 +31,7 @@ USE SURFPP_CTL_MOD
 
 !  PURPOSE:
 !    Routine SURFPP controls the computation of quantities at the end of
-!     vertical diffusion, includting routines to post-process weather elements
+!     vertical diffusion, including routines to post-process weather elements
 !     and gustiness.
 
 !  SURFPP is called by VDFMAIN

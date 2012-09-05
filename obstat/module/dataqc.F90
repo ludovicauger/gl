@@ -6,7 +6,7 @@
 ! Before writing the code, ensure that the flag is not already available from the ODB
 !------------------------------------------------------------------------------------
 ! Initial : 200909  Mohamed DAHOUI
-!
+!           201111  D. PUECH : Improved ATOVS cloud detection
 
 module  dataqc
 
@@ -68,7 +68,7 @@ endif
 
 if (.not.lfov) then
   iobs_qi(:,:)=0   !this fov will not be considered in the data selection
-  WRITE(*,*)  "this fov will not be considered in the data selection"
+  if(iverb > 0) write(*,*)  "hirs jd=",jd,"fov not in selection"  
 else
 !-------------------------------------------------------------------------------
 ! 1. Cloud detection (routine ifs : hirs_cloud.F90)
@@ -81,7 +81,7 @@ else
 ! set up used limits and scaling factors
   zsigLIM=3
   zsig=2.
-  DO ich=1,15
+  do ich=1,15
     zsig(ich) = zsigLIM*zsigX(ich)
   enddo
 
@@ -149,7 +149,7 @@ else
   kchl(18)=kchl(8)
   kchl(19)=kchl(8)
 
-  DO ich=1, nbchan
+  do ich=1, nbchan
     if ( kchl(ich) == 0 ) then
      iobs_qi(ich,1)=1
     endif
@@ -157,16 +157,16 @@ else
 endif
 end subroutine dataqc_hirs
 
-subroutine dataqc_amsu(jd,sensor,nbchan,iobs_qi)
+subroutine dataqc_amsu(jd,sensor,iobs_qi)  
 
 ! Cloud detection for AMSU-A, AMSU-B and MHS
 
-integer, intent(in) :: jd, nbchan,sensor
+integer, intent(in) :: jd, sensor
 integer, intent(inout) :: iobs_qi(:,:)
 
 integer :: ich    ,&
-   maxchan        ,&  ! max number of channels
    kch_window
+integer :: ipre, ichsel, ichma  
 
 real :: zlat, zlon, zlat1, zlon1
 
@@ -179,58 +179,53 @@ logical :: lfov
 ! verify that all channels belong to the same FOV
 zlat=rfbk(jd,irlat)
 zlon=rfbk(jd,irlon)
-lfov=.true.
 if ( sensor .eq. 3) then
   kch_window=3
   zlimit=3.
-  maxchan=15
 elseif (sensor .eq. 4 .or. sensor .eq. 15) then
   kch_window=2
   zlimit=5.
-  maxchan=5
 elseif (sensor .eq. 40) then
   kch_window=1
   zlimit=2.2
-  maxchan=4
 elseif (sensor .eq. 41) then
   kch_window=1
   zlimit=5.
-  maxchan=5
 endif
-if ( nbchan .lt. kch_window ) then
-  call abor1('error in dataqc_amsua:number of channels less than required, some error...')
-elseif (nbchan .gt. maxchan ) then
-  call abor1('error in dataqc_amsua:impossible number of channels, some error...')
-endif
-if ( nbchan .gt. 1 ) then
-  loopposcheck: do ich=0, nbchan-1
+lfov=.true.
+  ich=0  
+  ichsel=-1  
+  loopposcheck: do 
     zlat1=rfbk(jd+ich,irlat)
     zlon1=rfbk(jd+ich,irlon)
-    if ( zlat1 .ne. zlat .or. zlon1 .ne. zlon ) then
-       lfov=.false.
-       cycle loopposcheck
+    ipre=int(rfbk(jd+ich,idpre))  
+    if ( zlat1 .ne. zlat .or. zlon1 .ne. zlon ) then   ! changement d'obs 
+     if (ichsel == -1) lfov=.false. 
+     ichma=ich-1  
+     exit loopposcheck  
     endif
+    if (ipre == kch_window) ichsel=ich  
+    ich=ich+1  
+    if (jd+ich >= ubound(rfbk,1))  exit loopposcheck  
   enddo loopposcheck
-endif
 
 if (.not.lfov) then
   iobs_qi(:,:)=0   !this fov will not be considered in the data selection
-  WRITE(*,*)  "this fov will not be considered in the data selection"
+  if (iverb > 0) write(*,*)  "amsua jd=",jd,"canal 3 not in selection" ; call flush(6)
 else
 !-------------------------------------------------------------------------------
 ! 1. Cloud detection (simple cloud check based on a window channel FG departure)
 !-------------------------------------------------------------------------------
 ! get bias corrected departures
-  pbt_fg = rfbk(jd-1+kch_window,ifgdp)
+  pbt_fg = rfbk(jd+ichsel,ifgdp)
 
   if (abs(pbt_fg) .lt. zlimit) then
-    do ich=1, nbchan
-      iobs_qi(ich,1)=1
-    enddo
+    iobs_qi(:,1)=1  ! clair pour tous
   else
     if (sensor .eq. 3) then
-      do ich=9, 14
-        iobs_qi(ich,1)=1
+      do ich= 0, ichma 
+        ipre=int(rfbk(jd+ich,idpre))  
+        if ((ipre >= 9).and.(ipre <=14)) iobs_qi(ich,1)=1  
       enddo
     endif
   endif
@@ -275,17 +270,17 @@ else
   ! check on channel two (WV), since all have same %clear
   ! (other channels may be not all present)
      if ( int(rfbk(jd+1,idpre)) .eq. 2 ) then
-        if ( rfbk(jd+1,ifbkloc(idprl_item)) >= 40. ) then
+        if ( rfbk(jd+1,ifbkloc(ipclear_item)) >= 40. ) then
           do ich=1, nbchan
              iobs_qi(ich,1)=1
           enddo
         endif
-        if ( rfbk(jd+1,ifbkloc(idprl_item)) >= 70. ) then
+        if ( rfbk(jd+1,ifbkloc(ipclear_item)) >= 70. ) then
           do ich=1, nbchan
              iobs_qi(ich,2)=1
           enddo
         endif
-        if ( rfbk(jd+1,ifbkloc(idprl_item)) >= 100. ) then
+        if ( rfbk(jd+1,ifbkloc(ipclear_item)) >= 100. ) then
           do ich=1, nbchan
              iobs_qi(ich,3)=1
           enddo
@@ -297,17 +292,17 @@ else
   ! check on channel two (WV), since all have same %clear
   ! (other channels may be not all present)
      if ( int(rfbk(jd+2,idpre)) .eq. 3 ) then
-        if ( rfbk(jd+2,ifbkloc(idprl_item)) >= 40. ) then
+        if ( rfbk(jd+2,ifbkloc(ipclear_item)) >= 40. ) then
           do ich=1, nbchan
              iobs_qi(ich,1)=1
           enddo
         endif
-        if ( rfbk(jd+2,ifbkloc(idprl_item)) >= 70. ) then
+        if ( rfbk(jd+2,ifbkloc(ipclear_item)) >= 70. ) then
           do ich=1, nbchan
              iobs_qi(ich,2)=1
           enddo
         endif
-        if ( rfbk(jd+2,ifbkloc(idprl_item)) >= 100. ) then
+        if ( rfbk(jd+2,ifbkloc(ipclear_item)) >= 100. ) then
           do ich=1, nbchan
              iobs_qi(ich,3)=1
           enddo
@@ -318,25 +313,25 @@ else
     case(50,51,52,53,54)  !MET-7
       ! WV channel
       if ( int(rfbk(jd,idpre)) .eq. 1 ) then
-        if ( rfbk(jd,ifbkloc(idprl_item)) < 70. ) then
+        if ( rfbk(jd,ifbkloc(ipclear_item)) < 70. ) then
            iobs_qi(1,1)=1
         endif
-        if ( rfbk(jd,ifbkloc(idprl_item)) >= 70. ) then
+        if ( rfbk(jd,ifbkloc(ipclear_item)) >= 70. ) then
            iobs_qi(1,2)=1
         endif
-        if ( rfbk(jd,ifbkloc(idprl_item)) >= 100. ) then
+        if ( rfbk(jd,ifbkloc(ipclear_item)) >= 100. ) then
            iobs_qi(1,3)=1
         endif
       endif
       if ( int(rfbk(jd+1,idpre)) .eq. 2 ) then
        ! IR channel
-        if ( rfbk(jd+1,ifbkloc(idprl_item)) < 80. ) then
+        if ( rfbk(jd+1,ifbkloc(ipclear_item)) < 80. ) then
            iobs_qi(2,1)=1
         endif
-        if ( rfbk(jd,ifbkloc(idprl_item)) >= 80. ) then
+        if ( rfbk(jd,ifbkloc(ipclear_item)) >= 80. ) then
            iobs_qi(2,2)=1
         endif
-        if ( rfbk(jd,ifbkloc(idprl_item)) >= 100. ) then
+        if ( rfbk(jd,ifbkloc(ipclear_item)) >= 100. ) then
            iobs_qi(2,3)=1
         endif
       endif
@@ -344,38 +339,38 @@ else
       ! WV channels
       do ich=2, 3
        if ( int(rfbk(jd+ich-1,idpre)) .eq. ich ) then
-         if ( rfbk(jd+ich-1,ifbkloc(idprl_item)) < 70. ) then
+         if ( rfbk(jd+ich-1,ifbkloc(ipclear_item)) < 70. ) then
            iobs_qi(ich,1)=1
          endif
-         if ( rfbk(jd+ich-1,ifbkloc(idprl_item)) >= 70. ) then
+         if ( rfbk(jd+ich-1,ifbkloc(ipclear_item)) >= 70. ) then
            iobs_qi(ich,2)=1
          endif
-         if ( rfbk(jd+ich-1,ifbkloc(idprl_item)) >= 100. ) then
+         if ( rfbk(jd+ich-1,ifbkloc(ipclear_item)) >= 100. ) then
            iobs_qi(ich,3)=1
          endif
        endif
       enddo
       ! IR channel
       if ( int(rfbk(jd,idpre)) .eq. 1 ) then
-         if ( rfbk(jd+ich-1,ifbkloc(idprl_item)) < 80. ) then
+         if ( rfbk(jd+ich-1,ifbkloc(ipclear_item)) < 80. ) then
            iobs_qi(1,1)=1
          endif
-         if ( rfbk(jd+ich-1,ifbkloc(idprl_item)) >= 80. ) then
+         if ( rfbk(jd+ich-1,ifbkloc(ipclear_item)) >= 80. ) then
            iobs_qi(1,2)=1
          endif
-         if ( rfbk(jd+ich-1,ifbkloc(idprl_item)) >= 100. ) then
+         if ( rfbk(jd+ich-1,ifbkloc(ipclear_item)) >= 100. ) then
            iobs_qi(1,3)=1
          endif
       endif
       do ich=4, 8
        if ( int(rfbk(jd+ich-1,idpre)) .eq. ich ) then
-         if ( rfbk(jd+ich-1,ifbkloc(idprl_item)) < 80. ) then
+         if ( rfbk(jd+ich-1,ifbkloc(ipclear_item)) < 80. ) then
            iobs_qi(ich,1)=1
          endif
-         if ( rfbk(jd+ich-1,ifbkloc(idprl_item)) >= 80. ) then
+         if ( rfbk(jd+ich-1,ifbkloc(ipclear_item)) >= 80. ) then
            iobs_qi(ich,2)=1
          endif
-         if ( rfbk(jd+ich-1,ifbkloc(idprl_item)) >= 100. ) then
+         if ( rfbk(jd+ich-1,ifbkloc(ipclear_item)) >= 100. ) then
            iobs_qi(ich,3)=1
          endif
        endif

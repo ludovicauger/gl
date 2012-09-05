@@ -1,5 +1,5 @@
 SUBROUTINE gpscalc_alpha(K_NOBS,K_NLEV,P_A,P_REFRAC,P_NR,P_Z,P_ALPHA,P_N, &
-                       & P_DNDZ,P_D2NDZ2,K_LEVM,LD_QC1,LD_QC2)
+                       & P_DNDZ,P_D2NDZ2,K_LEVM,LD_QC1,LD_QC2,P_PWT)
            
 !**** *gpscalc_alpha* - part of the GPSRO observation operator.
 
@@ -54,6 +54,7 @@ SUBROUTINE gpscalc_alpha(K_NOBS,K_NLEV,P_A,P_REFRAC,P_NR,P_Z,P_ALPHA,P_N, &
 !     Paul Poli       2006/09/12 : Added output of P_N, P_DNDZ, K_LEVM
 !     Paul Poli       2006/11/09 : Added output of P_D2NDZ2,LD_QC1,LD_QC2
 !     Sean Healy      2010/03/26 : Introduced maximum refractivity gradient 
+!     Sean Healy      2010/11/26 : store P_PWT for estimating pressure at ob
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -78,6 +79,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_DNDZ(K_NOBS) ! refrac. vertical gradient
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_D2NDZ2(K_NOBS) ! 2nd order derivative
 INTEGER(KIND=JPIM),INTENT(OUT)   :: K_LEVM(K_NOBS) ! model layer number
 LOGICAL           ,INTENT(OUT)   :: LD_QC1(K_NOBS), LD_QC2(K_NOBS)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_PWT(K_NOBS) !  
 
 ! local variables
 
@@ -158,6 +160,7 @@ P_D2NDZ2(:)= RMDI
 K_LEVM(:)  = 0
 LD_QC1(:)  = .TRUE.
 LD_QC2(:)  = .TRUE.
+P_PWT(:)   = RMDI   ! 
 
 DO I_N=1,K_NOBS
 
@@ -193,6 +196,12 @@ DO I_N=1,K_NOBS
       P_D2NDZ2(I_N) = Z_MVAL(ibot)
       P_N(I_N)    = Z_REF_LOW
       K_LEVM(I_N) = ibot
+
+! for estimating the pressure at the ob.
+      
+      P_PWT(I_N) = (P_NR(ibot+1)-P_A(I_N))/MAX(1.0_JPRB,(P_NR(ibot+1)-P_NR(ibot)))      
+      P_PWT(I_N) = MIN(MAX(P_PWT(I_N),0.0_JPRB),1.0_JPRB)
+      
 
       LD_QC1(I_N) = LD_QC1(I_N).AND. &
                  & (Z_LVAL(ibot)<-0.001E-3).AND. &

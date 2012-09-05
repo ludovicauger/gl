@@ -1,4 +1,4 @@
-SUBROUTINE SUARG
+SUBROUTINE SUARG(LDOOPS)
 
 !**** *SUARG*   - Routine to initialize common containing command line argument
 
@@ -61,10 +61,9 @@ USE YOMARG   , ONLY :  NULOEN   ,NUMEN    ,NULIM    ,NUCONF   ,NUSTOP   ,&
  & UGEMU    ,UTSTEP   ,NUTMAX   ,NUCMAX   ,NUDGL    ,NUDLON   ,NUFLEV   ,&
  & NUSMAX   ,NUHTYP   ,NUSTTYP  ,NUDATE   ,NUSSSS   ,USTRET   ,UMUCEN   ,&
  & ULOCEN  
-USE YOMLUN   , ONLY : NULOUT   ,NINISH   ,NPPPSH   ,&
- & NULDILA
-USE YOMCT0   , ONLY : LARPEGEF ,NPROC    ,NSTEPINI,LFPART2,LMPOFF
-USE YOMOP    , ONLY : CFNPL
+USE YOMLUN   , ONLY : NULOUT   ,NINISH   ,NPPPSH   ,NULDILA
+USE YOMCT0   , ONLY : LARPEGEF ,NPROC    ,NSTEPINI ,LFPART2  ,LMPOFF
+USE YOMOPH   , ONLY : CFNPL
 USE YOMFPC   , ONLY : CFPFMT
 USE YOMMP    , ONLY : MYPROC   
 USE YOMFPCT0 , ONLY : NFPCT0
@@ -72,13 +71,16 @@ USE IOSTREAM_MIX , ONLY : INI_IOSTREAM, SETUP_IOSTREAM, SETUP_IOREQUEST,  &
  & CLOSE_IOSTREAM, TYPE_IOSTREAM , TYPE_IOREQUEST, IO_INQUIRE, &
  & CLOSE_IOREQUEST
 USE MPL_MODULE, ONLY : MPL_BROADCAST,MPL_ALLGATHERV
-
 USE grib_api, ONLY : grib_open_file, grib_new_from_file, grib_get ,&
  &  grib_close_file
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
+
+LOGICAL, OPTIONAL, INTENT(IN) :: LDOOPS
+
+!     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IDATEF(11), ILMO(12)
 INTEGER(KIND=JPIM) :: IULIM(JPMXGL/2), IULOEN(JPMXGL),IUMEN(JPMXGL)
@@ -117,10 +119,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 TYPE(TYPE_IOSTREAM) :: YL_IOSTREAM
 TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST
 
-
 integer(kind=JPIM)    :: i,jgrib, IRET, IERR, ifile, itypeofgrid, &
                         & iPLPresent, IDZONL, ISTROE
+
 !     ------------------------------------------------------------------
+
 INTERFACE
 #include "chien.h"
 #include "echien.h"
@@ -162,95 +165,108 @@ NSTEPINI=0
 !*       2.    GET THE ARGUMENTS IN COMMAND LINE
 !              ---------------------------------
 
-200 CONTINUE
-IF( LLARGBROADCAST )THEN
-  if( myproc == 1 )then
-    IOPTVAL=GET_OPT(CLOPTP,CLARG,LMPOFF)
-  endif
-  if( nproc > 1 )then
-    ITAG=1234
-    CALL MPL_BROADCAST(IOPTVAL,KROOT=1,KTAG=ITAG,CDSTRING='SUARG:IOPTVAL')
-    CALL MPL_BROADCAST(CLARG,KROOT=1,KTAG=ITAG,CDSTRING='SUARG:CLARG')
-  endif
+IF (PRESENT(LDOOPS)) THEN
+
+  NUECMWF=1
+  CUNMEXP='fmml'
+  NARGS=2
+  IARGS=2
+
 ELSE
-  IOPTVAL=GET_OPT(CLOPTP,CLARG,LMPOFF)
-ENDIF
-CLOPT=CHAR(IOPTVAL)
-IF(IOPTVAL > 0) THEN
-!             command line option '-n' is included to allow IFS to be called
-!             using 'mpirun -np NPROC ifsMASTER -v .........'
-  IF(CLOPT /= 'c'.AND.CLOPT /= 'v'.AND.CLOPT /= 'e'&
+
+  200 CONTINUE
+  IF( LLARGBROADCAST )THEN
+    if( myproc == 1 )then
+      IOPTVAL=GET_OPT(CLOPTP,CLARG,LMPOFF)
+    endif
+    if( nproc > 1 )then
+      ITAG=1234
+      CALL MPL_BROADCAST(IOPTVAL,KROOT=1,KTAG=ITAG,CDSTRING='SUARG:IOPTVAL')
+      CALL MPL_BROADCAST(CLARG,KROOT=1,KTAG=ITAG,CDSTRING='SUARG:CLARG')
+    endif
+  ELSE
+    IOPTVAL=GET_OPT(CLOPTP,CLARG,LMPOFF)
+  ENDIF
+  CLOPT=CHAR(IOPTVAL)
+
+  IF(IOPTVAL > 0) THEN
+    !           command line option '-n' is included to allow IFS to be called
+    !           using 'mpirun -np NPROC ifsMASTER -v .........'
+    IF(CLOPT /= 'c'.AND.CLOPT /= 'v'.AND.CLOPT /= 'e'&
      & .AND.CLOPT /= 't'.AND.CLOPT /= 'f'.AND.CLOPT /= 'a'&
      & .AND.CLOPT /= 'm'.AND.CLOPT /= 'n') THEN  
-    WRITE(NULOUT,*) ' WRONG OPTION SPECIFIED ',CLOPT
-    WRITE(NULOUT,*) ' POSSIBLE VALUES ARE:'
-    WRITE(NULOUT,*) ' c: Configuration of Job'
-    WRITE(NULOUT,*) ' v: Version of Model (ecmwf or meteo)'
-    WRITE(NULOUT,*) ' e: Experiment Identifier'
-    WRITE(NULOUT,*) ' t: Time step (seconds)'
-    WRITE(NULOUT,*) ' f: Forecast span:'
-    WRITE(NULOUT,*) '       d... in days'
-    WRITE(NULOUT,*) '       h... in hours'
-    WRITE(NULOUT,*) '       t... in time-steps'
-    WRITE(NULOUT,*) ' a: Advection scheme:'
-    WRITE(NULOUT,*) '       eul: Eulerian'
-    WRITE(NULOUT,*) '       sli: Interpolating semi-Lag.'
-    WRITE(NULOUT,*) ' m: Model:'
-    WRITE(NULOUT,*) '       arpifs: ARPEGE/IFS'
-    WRITE(NULOUT,*) '       aladin : ALADIN'
-    CALL ABOR1('SUARG: ABOR1 CALLED')
-  ELSE
-    IARGS=IARGS+1
-    IF(CLOPT == 'c') THEN
-      READ(UNIT=CLARG,FMT='(I3)') NUCONF
-    ELSEIF(CLOPT == 'v') THEN
-      NARGS=NARGS+1
-      IF(CLARG(1:1) == 'e') THEN
-        NUECMWF=1
-      ELSEIF(CLARG(1:1) == 'm') THEN
-        NUECMWF=2
-      ELSE
-        WRITE(NULOUT,*) ' WRONG VERSION OF THE MODEL'
-        WRITE(NULOUT,*) ' IT SHOULD BE EITHER'
-        WRITE(NULOUT,*) '      ecmwf     or'
-        WRITE(NULOUT,*) '      meteo'
-        CALL ABOR1('SUARG: ABOR1 CALLED')
+      WRITE(NULOUT,*) ' WRONG OPTION SPECIFIED ',CLOPT
+      WRITE(NULOUT,*) ' POSSIBLE VALUES ARE:'
+      WRITE(NULOUT,*) ' c: Configuration of Job'
+      WRITE(NULOUT,*) ' v: Version of Model (ecmwf or meteo)'
+      WRITE(NULOUT,*) ' e: Experiment Identifier'
+      WRITE(NULOUT,*) ' t: Time step (seconds)'
+      WRITE(NULOUT,*) ' f: Forecast span:'
+      WRITE(NULOUT,*) '       d... in days'
+      WRITE(NULOUT,*) '       h... in hours'
+      WRITE(NULOUT,*) '       t... in time-steps'
+      WRITE(NULOUT,*) ' a: Advection scheme:'
+      WRITE(NULOUT,*) '       eul: Eulerian'
+      WRITE(NULOUT,*) '       sli: Interpolating semi-Lag.'
+      WRITE(NULOUT,*) ' m: Model:'
+      WRITE(NULOUT,*) '       arpifs: ARPEGE/IFS'
+      WRITE(NULOUT,*) '       aladin : ALADIN'
+      CALL ABOR1('SUARG: ABOR1 CALLED')
+    ELSE
+      IARGS=IARGS+1
+      IF(CLOPT == 'c') THEN
+        READ(UNIT=CLARG,FMT='(I3)') NUCONF
+      ELSEIF(CLOPT == 'v') THEN
+        NARGS=NARGS+1
+        IF(CLARG(1:1) == 'e') THEN
+          NUECMWF=1
+        ELSEIF(CLARG(1:1) == 'm') THEN
+          NUECMWF=2
+        ELSE
+          WRITE(NULOUT,*) ' WRONG VERSION OF THE MODEL'
+          WRITE(NULOUT,*) ' IT SHOULD BE EITHER'
+          WRITE(NULOUT,*) '      ecmwf     or'
+          WRITE(NULOUT,*) '      meteo'
+          CALL ABOR1('SUARG: ABOR1 CALLED')
+        ENDIF
+      ELSEIF(CLOPT == 'e') THEN
+        NARGS=NARGS+1
+        READ(UNIT=CLARG,FMT='(A4)') CUNMEXP
+      ELSEIF(CLOPT == 't') THEN
+        READ(UNIT=CLARG,FMT='(f10.0)') UTSTEP
+      ELSEIF(CLOPT == 'f') THEN
+        CLSTOP=CLARG
+      ELSEIF(CLOPT == 'a') THEN
+        IF(CLARG == 'eul') THEN
+          NUSLAG=1
+        ELSEIF(CLARG == 'sli') THEN
+          NUSLAG=3
+        ELSE
+          WRITE(NULOUT,*) ' WRONG ADVECTION SCHEME',CLARG
+          WRITE(NULOUT,*) ' POSSIBLE VALUES ARE'
+          WRITE(NULOUT,*) '       eul: Eulerian scheme'
+          WRITE(NULOUT,*) '       sli: semi-Lag. Interpol.'
+          CALL ABOR1('SUARG: ABOR1 CALLED')
+        ENDIF
+      ELSEIF(CLOPT == 'm') THEN
+        IF(CLARG == 'arpifs') THEN
+          LUELAM=.FALSE.
+        ELSEIF(CLARG == 'aladin') THEN
+          LUELAM=.TRUE.
+        ELSE
+          WRITE(NULOUT,*) ' WRONG MODEL ',CLARG
+          WRITE(NULOUT,*) ' POSSIBLE VALUES ARE'
+          WRITE(NULOUT,*) '       arpifs: ARPEGE/IFS'
+          WRITE(NULOUT,*) '       aladin : ALADIN'
+          CALL ABOR1('SUARG: ABOR1 CALLED')
+        ENDIF
       ENDIF
-    ELSEIF(CLOPT == 'e') THEN
-      NARGS=NARGS+1
-      READ(UNIT=CLARG,FMT='(A4)') CUNMEXP
-    ELSEIF(CLOPT == 't') THEN
-      READ(UNIT=CLARG,FMT='(f10.0)') UTSTEP
-    ELSEIF(CLOPT == 'f') THEN
-      CLSTOP=CLARG
-    ELSEIF(CLOPT == 'a') THEN
-      IF(CLARG == 'eul') THEN
-        NUSLAG=1
-      ELSEIF(CLARG == 'sli') THEN
-        NUSLAG=3
-      ELSE
-        WRITE(NULOUT,*) ' WRONG ADVECTION SCHEME',CLARG
-        WRITE(NULOUT,*) ' POSSIBLE VALUES ARE'
-        WRITE(NULOUT,*) '       eul: Eulerian scheme'
-        WRITE(NULOUT,*) '       sli: semi-Lag. Interpol.'
-        CALL ABOR1('SUARG: ABOR1 CALLED')
-      ENDIF
-    ELSEIF(CLOPT == 'm') THEN
-      IF(CLARG == 'arpifs') THEN
-        LUELAM=.FALSE.
-      ELSEIF(CLARG == 'aladin') THEN
-        LUELAM=.TRUE.
-      ELSE
-        WRITE(NULOUT,*) ' WRONG MODEL ',CLARG
-        WRITE(NULOUT,*) ' POSSIBLE VALUES ARE'
-        WRITE(NULOUT,*) '       arpifs: ARPEGE/IFS'
-        WRITE(NULOUT,*) '       aladin : ALADIN'
-        CALL ABOR1('SUARG: ABOR1 CALLED')
-      ENDIF
+      GO TO 200
     ENDIF
-    GO TO 200
-  ENDIF
-ENDIF
+  ENDIF ! IOPTVAL
+
+ENDIF ! LDOOPS
+
 IF(IARGS == 0) THEN
   WRITE(NULOUT,*) ' MASTER CALLED WITH NO OPTIONS '
   WRITE(NULOUT,*) ' IN COMMAND LINE'

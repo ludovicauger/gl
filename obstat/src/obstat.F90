@@ -16,6 +16,7 @@ use obsdata
 use stathard
 use msgpass
 use statsoft
+use mpl_module
 
 implicit none
 
@@ -32,6 +33,7 @@ integer :: ij, ik
 
 !    Initializations
 
+call mpl_init(koutput=1)
 iret = ODB_init(myproc=myproc, nproc=nproc)
 
 if (myproc == 1) then
@@ -183,5 +185,6 @@ if (myproc==1) then
 endif
 
 iret = ODB_end()
+call mpl_end()
 
 end

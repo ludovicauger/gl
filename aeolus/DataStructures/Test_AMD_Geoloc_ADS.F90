@@ -4,12 +4,13 @@ program TestAMD_Geoloc_ADS
   !     created:     02-Feb-2006, by: D. Tan, ECMWF
   !     based on:    Test_L2B_Rayleigh_MDS by Jos de Kloe, KNMI.
   !
-  !     Modifications
-  !      D. Tan     02-Feb-2006 Original version
-  !      12-May-2006  D. Tan       Null use of ParKind1 module
-  !      17-Aug-2006  P. Poli      Removed obsolete variables
-  !      24-Apr-2007  J. de Kloe   phase out the SummaryVars code
-  !      16-Jan-2008  J. de Kloe   phase out integer kind i_
+  !  Modifications
+  !  02-Feb-2006 D. Tan     Original version
+  !  12-May-2006 D. Tan     Null use of ParKind1 module
+  !  17-Aug-2006 P. Poli    Removed obsolete variables
+  !  24-Apr-2007 J. de Kloe phase out the SummaryVars code
+  !  16-Jan-2008 J. de Kloe phase out integer kind i_
+  !  16-Feb-2012 J. de kloe simplify Get_ByteSize* functions
   !
   !  #]
   !  #[ modules used
@@ -24,8 +25,7 @@ program TestAMD_Geoloc_ADS
   implicit none
   TYPE(AMD_Geoloc_ADS_type), pointer :: test_AMD_Geoloc_ADS
   integer :: error_flag
-
-  integer(IntAl) :: c_bytesize
+  integer :: c_bytesize
   !  #]
   !  #[ program code
   nullify(test_AMD_Geoloc_ADS)

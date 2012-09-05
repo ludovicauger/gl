@@ -17,9 +17,11 @@ CREATE VIEW mobhdr_obsort AS
          numactiveb,         //  r/o
          distribid,          // r/o
          target  UPDATED,          //  this is the "dest_proc" and will be updated
+         gp_number,
     FROM index, hdr
    WHERE (   ($all = 1)
 	  OR ($all = 0 AND report_status.active = 1)
 	  OR ($all = 2 ) )
       AND distribtype = $hdr_min
+   ORDERBY sensor, distribid, gp_number
 ;

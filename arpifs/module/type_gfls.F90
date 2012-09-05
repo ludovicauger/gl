@@ -23,96 +23,102 @@ SAVE
 
 TYPE TYPE_GFLD
 ! Overall descriptor,dimensioning etc.
-INTEGER(KIND=JPIM) :: NUMFLDS          ! Number of GFL fields
-INTEGER(KIND=JPIM) :: NDERS            ! Number of horizontal derivatives fields
-INTEGER(KIND=JPIM) :: NUMSPFLDS        ! Number of spectrally represented GFL fields
-INTEGER(KIND=JPIM) :: NUMGPFLDS        ! Number of grid-point GFL fields
-INTEGER(KIND=JPIM) :: NUMFLDS9         ! Number of GFL fields in (t-dt) part
-INTEGER(KIND=JPIM) :: NUMFLDS1         ! Number of GFL fields in (t+dt) array
-INTEGER(KIND=JPIM) :: NUMSPFLDS1       ! Number of spectrally represented GFL fields (t+dt)
-INTEGER(KIND=JPIM) :: NUMFLDS5         ! Number of GFL fields (trajectory)
-INTEGER(KIND=JPIM) :: NUMFLDSPHY       ! Number of GFL fields (phys.)
-INTEGER(KIND=JPIM) :: NUMFLDS_SPL      ! Number of GFL fields (S.L. spline interpolation)
-INTEGER(KIND=JPIM) :: NUMFLDS_SL1      ! Number of GFL fields in S.L. buffer 1
-INTEGER(KIND=JPIM) :: NUMFLDSPC        ! Number of GFL fields (predictor/corrector)
-INTEGER(KIND=JPIM) :: NDIM             ! Dimension of main array holding GFL fields(GFL)
-INTEGER(KIND=JPIM) :: NUMFLDSPT        ! Number of GFL fields (phy. tend.)
-INTEGER(KIND=JPIM) :: NDIM0            ! Dimension of t0 part of GFL
-INTEGER(KIND=JPIM) :: NDIM9            ! Dimension of t-dt part of GFL
-INTEGER(KIND=JPIM) :: NDIM1            ! Dimension of t+dt array (GFLT1)
-INTEGER(KIND=JPIM) :: NDIM5            ! Dimension of traj. GFL array (GFL5)
-INTEGER(KIND=JPIM) :: NDIMSLP          ! Diminsion of S.L. phys. GFL array (GFLSLP)
-INTEGER(KIND=JPIM) :: NDIM_SPL         ! Dim. of arrays holding GFL fields (S.L.spline int.)
-INTEGER(KIND=JPIM) :: NDIMPT           ! Dimension of phy. tend. GFL array (GFLPT)
-INTEGER(KIND=JPIM) :: NDIMPC           ! Dimension of iterative scheme auxiliary array (GFLPC)
+INTEGER(KIND=JPIM) :: NUMFLDS     = 0  ! Number of GFL fields
+INTEGER(KIND=JPIM) :: NDERS       = 0  ! Number of horizontal derivatives fields
+INTEGER(KIND=JPIM) :: NUMSPFLDS   = 0  ! Number of spectrally represented GFL fields
+INTEGER(KIND=JPIM) :: NUMGPFLDS   = 0  ! Number of grid-point GFL fields
+INTEGER(KIND=JPIM) :: NUMFLDS9    = 0  ! Number of GFL fields in (t-dt) part
+INTEGER(KIND=JPIM) :: NUMFLDS1    = 0  ! Number of GFL fields in (t+dt) array
+INTEGER(KIND=JPIM) :: NUMSPFLDS1  = 0  ! Number of spectrally represented GFL fields (t+dt)
+INTEGER(KIND=JPIM) :: NUMFLDS5    = 0  ! Number of GFL fields (trajectory)
+INTEGER(KIND=JPIM) :: NUMFLDSPHY  = 0  ! Number of GFL fields (phys.)
+INTEGER(KIND=JPIM) :: NUMFLDS_SPL = 0  ! Number of GFL fields (S.L. spline interpolation)
+INTEGER(KIND=JPIM) :: NUMFLDS_SL1 = 0  ! Number of GFL fields in S.L. buffer 1
+INTEGER(KIND=JPIM) :: NUMFLDSPC   = 0  ! Number of GFL fields (predictor/corrector)
+INTEGER(KIND=JPIM) :: NDIM        = 0  ! Dimension of main array holding GFL fields(GFL)
+INTEGER(KIND=JPIM) :: NUMFLDSPT   = 0  ! Number of GFL fields (phy. tend.)
+INTEGER(KIND=JPIM) :: NDIM0       = 0  ! Dimension of t0 part of GFL
+INTEGER(KIND=JPIM) :: NDIM9       = 0  ! Dimension of t-dt part of GFL
+INTEGER(KIND=JPIM) :: NDIM1       = 0  ! Dimension of t+dt array (GFLT1)
+INTEGER(KIND=JPIM) :: NDIM5       = 0  ! Dimension of traj. GFL array (GFL5)
+INTEGER(KIND=JPIM) :: NDIMSLP     = 0  ! Diminsion of S.L. phys. GFL array (GFLSLP)
+INTEGER(KIND=JPIM) :: NDIM_SPL    = 0  ! Dim. of arrays holding GFL fields (S.L.spline int.)
+INTEGER(KIND=JPIM) :: NDIMPT      = 0  ! Dimension of phy. tend. GFL array (GFLPT)
+INTEGER(KIND=JPIM) :: NDIMPC      = 0  ! Dimension of iterative scheme auxiliary array (GFLPC)
 
 END TYPE TYPE_GFLD
 
 TYPE TYPE_GFL_COMP ! Individual field descriptor
 
-CHARACTER(LEN=16) :: CNAME      ! ARPEGE field name 
-INTEGER(KIND=JPIM) :: IGRBCODE           ! GRIB code
-LOGICAL :: LADV                 ! Field advected or not
-LOGICAL :: LADV5                ! Field advected without wind increments
+CHARACTER(LEN=16)  :: CNAME     = ''        ! ARPEGE field name 
+INTEGER(KIND=JPIM) :: IGRBCODE  = -999      ! GRIB code
+LOGICAL            :: LADV      = .FALSE.   ! Field advected or not
+LOGICAL            :: LADV5     = .FALSE.   ! Field advected without wind increments
 ! ??? ky: needs to have LINTLIN there (linear interpolation for field)?
-LOGICAL :: LPHYLIN              ! Physical tendency is interpolated by lin. int.
-LOGICAL :: LHORTURB             ! Horizontal part affected by 3D turbulence
-INTEGER(KIND=JPIM) :: NREQIN    ! 1 if field requiered in input, 0 if not, -1 if initialised
+LOGICAL            :: LPHYLIN   = .FALSE.   ! Physical tendency is interpolated by lin. int.
+LOGICAL            :: LHORTURB  = .FALSE.   ! Horizontal part affected by 3D turbulence
+INTEGER(KIND=JPIM) :: NREQIN    = 0         ! 1 if field requiered in input, 0 if not, -1 if initialised
                                 ! with a reference value REFVALI
-LOGICAL :: LREQOUT              ! T if field requiered in output
-LOGICAL :: LGPINGP              ! GP field input as GP
-LOGICAL :: LGP                  ! Field exists and of grid-point type
-LOGICAL :: LSP                  ! Field exists and of spectral type
-LOGICAL :: LCDERS               ! Derivatives required (spectral only)
-LOGICAL :: LACTIVE              ! Field in use
-LOGICAL :: LTHERMACT            ! Field thermodynamically active
-REAL(KIND=JPRB) :: R
-REAL(KIND=JPRB) :: RCP
-LOGICAL :: LT9                  ! Field in t-dt GFL
-LOGICAL :: LT1                  ! Field in t+dt GFL
-LOGICAL :: LT5                  ! Field in trajectory GFL
-LOGICAL :: LPHY                 ! Field in physics GFL
-LOGICAL :: LPT                  ! Field in PC phy. tend. GFL (GFLPT)
-LOGICAL :: LTRAJIO              ! Field written to and from trajectory structure
-LOGICAL :: LPC                  ! Field in predictor/corrector time stepping (GFLPC)
-REAL(KIND=JPRB) :: REFVALI      ! Reference value for init, used in case NREQIN==-1
+LOGICAL            :: LREQOUT   = .FALSE.   ! T if field requiered in output
+LOGICAL            :: LGPINGP   = .TRUE.    ! GP field input as GP
+LOGICAL            :: LGP       = .FALSE.   ! Field exists and of grid-point type
+LOGICAL            :: LSP       = .FALSE.   ! Field exists and of spectral type
+LOGICAL            :: LCDERS    = .FALSE.   ! Derivatives required (spectral only)
+LOGICAL            :: LACTIVE   = .FALSE.   ! Field in use
+LOGICAL            :: LTHERMACT = .FALSE.   ! Field thermodynamically active
+REAL(KIND=JPRB)    :: R         = 0.0_JPRB
+REAL(KIND=JPRB)    :: RCP       = 0.0_JPRB
+LOGICAL            :: LT9       = .FALSE.   ! Field in t-dt GFL
+LOGICAL            :: LT1       = .FALSE.   ! Field in t+dt GFL
+LOGICAL            :: LT5       = .FALSE.   ! Field in trajectory GFL
+LOGICAL            :: LPHY      = .FALSE.   ! Field in physics GFL
+LOGICAL            :: LPT       = .FALSE.   ! Field in PC phy. tend. GFL (GFLPT)
+LOGICAL            :: LTRAJIO   = .FALSE.   ! Field written to and from trajectory structure
+LOGICAL            :: LDIAG     = .FALSE.   ! Field is "diagnostic" at t; e.g. cloud fraction 
+LOGICAL            :: LPC       = .FALSE.   ! Field in predictor/corrector time stepping (GFLPC)
+REAL(KIND=JPRB)    :: REFVALI   = 0.0_JPRB  ! Reference value for init, used in case NREQIN==-1
 ! LAM specific attributes (Arome/Aladin)
-LOGICAL :: LADJUST0             ! True if field is thermodynamically adjusted at t
+LOGICAL            :: LADJUST0  = .FALSE.   ! True if field is thermodynamically adjusted at t
                                   ! (immediatly after inverse spectral transforms)
-LOGICAL :: LADJUST1             ! True if field is thermodynamically adjusted at t+dt
+LOGICAL            :: LADJUST1  = .FALSE.   ! True if field is thermodynamically adjusted at t+dt
                                   ! (after SL interpolations and NL residuals)
-INTEGER(KIND=JPIM) :: NCOUPLING ! 1 if field is coupled by Davies relaxation, 0 if not,
+INTEGER(KIND=JPIM) :: NCOUPLING = 0         ! 1 if field is coupled by Davies relaxation, 0 if not,
                                   ! -1 if coupled with reference value for coupling REFVALC
-REAL(KIND=JPRB) :: REFVALC      ! Reference value for coupling, used in case NCOUPLING==-1
-LOGICAL :: LBIPER               ! True if field must be biperiodised inside the transforms
+REAL(KIND=JPRB)    :: REFVALC   = 0.0_JPRB  ! Reference value for coupling, used in case NCOUPLING==-1
+LOGICAL            :: LBIPER    = .FALSE.   ! True if field must be biperiodised inside the transforms
 ! End LAM specific attributes (Arome/Aladin)
-CHARACTER(LEN=12) :: CSLINT     ! S.L interpolaion "type"
-INTEGER(KIND=JPIM) :: MP        ! Basic field "pointer"
-INTEGER(KIND=JPIM) :: MPL       ! zonal derivative "pointer"
-INTEGER(KIND=JPIM) :: MPM       ! Meridional derivative "pointer"
-INTEGER(KIND=JPIM) :: MP9       ! Basic field "pointer" t-dt
-INTEGER(KIND=JPIM) :: MP9_PH    ! Basic field "pointer" for Physics
-INTEGER(KIND=JPIM) :: MP1       ! Basic field "pointer" t+dt
-INTEGER(KIND=JPIM) :: MP5       ! Basic field "pointer" trajectory
-INTEGER(KIND=JPIM) :: MP5L      ! zonal derivative "pointer" trajectory
-INTEGER(KIND=JPIM) :: MP5M      ! Meridional derivative "pointer" trajectory
-INTEGER(KIND=JPIM) :: MPSLP     ! Basic field "pointer" physics
-INTEGER(KIND=JPIM) :: MPSP      ! Basic field "pointer" spectral space
-INTEGER(KIND=JPIM) :: MP_SPL    ! Basic field "pointer" spline interpolation
-INTEGER(KIND=JPIM) :: MP_SL1    ! Basic field "pointer" in SLBUF1
-INTEGER(KIND=JPIM) :: MP_SLX    ! Basic field "pointer" in SLBUF1 for CPG_PT
-INTEGER(KIND=JPIM) :: MPPT      ! Physics tendency "pointer"
-INTEGER(KIND=JPIM) :: MPPC      ! Predictor/corrector auxiliary array "pointer"
+CHARACTER(LEN=12)  :: CSLINT    = ''        ! S.L interpolaion "type"
+INTEGER(KIND=JPIM) :: MP        = -99999999 ! Basic field "pointer"
+INTEGER(KIND=JPIM) :: MPL       = -99999999 ! zonal derivative "pointer"
+INTEGER(KIND=JPIM) :: MPM       = -99999999 ! Meridional derivative "pointer"
+INTEGER(KIND=JPIM) :: MP9       = -99999999 ! Basic field "pointer" t-dt
+INTEGER(KIND=JPIM) :: MP9_PH    = -99999999 ! Basic field "pointer" for Physics
+INTEGER(KIND=JPIM) :: MP1       = -99999999 ! Basic field "pointer" t+dt
+INTEGER(KIND=JPIM) :: MP5       = -99999999 ! Basic field "pointer" trajectory
+INTEGER(KIND=JPIM) :: MP5L      = -99999999 ! zonal derivative "pointer" trajectory
+INTEGER(KIND=JPIM) :: MP5M      = -99999999 ! Meridional derivative "pointer" trajectory
+INTEGER(KIND=JPIM) :: MPSLP     = -99999999 ! Basic field "pointer" physics
+INTEGER(KIND=JPIM) :: MPSP      = -99999999 ! Basic field "pointer" spectral space
+INTEGER(KIND=JPIM) :: MP_SPL    = -99999999 ! Basic field "pointer" spline interpolation
+INTEGER(KIND=JPIM) :: MP_SL1    = -99999999 ! Basic field "pointer" in SLBUF1
+INTEGER(KIND=JPIM) :: MP_SLX    = -99999999 ! Basic field "pointer" in SLBUF1 for CPG_PT
+INTEGER(KIND=JPIM) :: MPPT      = -99999999 ! Physics tendency "pointer"
+INTEGER(KIND=JPIM) :: MPPC      = -99999999 ! Predictor/corrector auxiliary array "pointer"
 
 ! gems nl ext
 INTEGER(KIND=JPIM)  :: NCOUPLO4             ! Coupled to CTM by OASIS4 intefrace
 LOGICAL             :: LASSIM               ! use as Control Variable (either monitored or assimilated)
+INTEGER(KIND=JPIM)  :: IGRIBDV              ! GRIB code of deposition velocity 
 INTEGER(KIND=JPIM)  :: IGRIBTC              ! GRIB code of Total Column
 INTEGER(KIND=JPIM)  :: IGRIBSFC             ! GRIB code of Surface Flux 
 LOGICAL             :: LDIFF                ! Diffusion  on
 LOGICAL             :: LCONV                ! Convection on
 REAL(KIND=JPRB)     :: RMOLMASS             ! Molar Mass 
+REAL(KIND=JPRB)     :: REFOLD                ! Efolding decay time 
+REAL(KIND=JPRB)     :: HENRYA               ! Henry constant a 
+REAL(KIND=JPRB)     :: HENRYB               ! Henry constant b 
 LOGICAL             :: LNEGFIX          ! Cut off negative values in sugridug an
+LOGICAL             :: LMASSFIX             ! Correct mass error of sl advection in gpmodel (if LTRCMFIX)
 TYPE(TYPE_GFL_COMP),POINTER :: PREVIOUS ! Pointer to previously def. field
 
 END TYPE TYPE_GFL_COMP
@@ -135,6 +141,7 @@ LOGICAL :: LT5                  ! Field in trajectory GFL
 LOGICAL :: LPHY                 ! Field with physics tendencies GFL
 LOGICAL :: LPT                  ! Field in PC physics tendency GFLPT
 LOGICAL :: LTRAJIO              ! Field written to and from trajectory structure
+LOGICAL :: LDIAG                ! Field is "diagnostic" at t; e.g. cloud fraction 
 LOGICAL :: LPC                  ! Field in predictor/corrector time stepping GFLPC
 LOGICAL :: LADV                 ! Field advected or not
 LOGICAL :: LADV5                ! Field advected without wind increments
@@ -153,12 +160,17 @@ REAL(KIND=JPRB) :: REFVALC      ! Reference value for coupling, used in case
 ! gems nl ext
 INTEGER(KIND=JPIM)             :: NCOUPLO4             ! Coupled to CTM by OASIS4 intefrace =1 input,=2 in&output,=-1 none
 LOGICAL             :: LASSIM               ! use as Control Variable (either monitored or assimilated)
+INTEGER(KIND=JPIM)  :: IGRIBDV          ! GRIB code of deposition velocity 
 INTEGER(KIND=JPIM)  :: IGRIBTC          ! GRIB code of Total Column
 INTEGER(KIND=JPIM)  :: IGRIBSFC         ! GRIB code of Surface Flux 
 LOGICAL             :: LDIFF            ! Diffusion  on
 LOGICAL             :: LCONV            ! Convection on
 LOGICAL             :: LNEGFIX          ! Cut off negative values in sugridug and callpar
+LOGICAL             :: LMASSFIX         ! Correct mass error of sl advection in gpmodel (if LTRCMFIX)
 REAL(KIND=JPRB)     :: RMOLMASS             ! Molar Mass 
+REAL(KIND=JPRB)     :: REFOLD               ! Efolding  decay time 
+REAL(KIND=JPRB)     :: HENRYA               ! Henry constant a 
+REAL(KIND=JPRB)     :: HENRYB               ! Henry constant b 
 
 END TYPE TYPE_GFL_NAML
 

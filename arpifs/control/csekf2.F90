@@ -39,6 +39,7 @@ SUBROUTINE CSEKF2
 !         2007-11-28 - K. Scipal - Added call to SEKF_PREP_ASCAT
 !         2009-02-13 - P. de Rosnay - Offline Jacobians - preliminary dvpt
 !         2009-12-15 - P. de Rosnay - Offline Jacobians completed
+!         2011-01    - J. Munoz Sabater - Manage SMOS data
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB, JPIM
@@ -48,7 +49,8 @@ USE YOMSEKF   ,ONLY : N_SEKF_CV, N_SEKF_PT, NSEKFQ, VSM_ANAL_INC,&
  & SEKF_INC, SEKF_Q, VSM_INC_L1, VSM_INC_L2, NANAL, &
  & VSM_INC_L3, SEKF_DEBUG, SEKF_DEBUG_3D, NREF_BLOCK, NREF_GP,&
  & NOBS_SEKF_MAX, SEKF_G, SEKF_J, SEKF_B, SEKF_A, SEKF_F,&
- & LUSEKF_REF, LUSE_ASCAT, LUSE_T2M, LUSE_RH2M, LUSE_JATM
+ & LUSEKF_REF, LUSE_ASCAT, LUSE_T2M, LUSE_RH2M, LUSE_SMOS, LUSE_JATM, &
+ & NOBS_SMOS
 
 
 USE YOMLUN    ,ONLY : NULOUT
@@ -58,7 +60,7 @@ USE YOMFPEZO  ,ONLY : EFPGM, EFPNORX, EFPNORY
 
 USE YOEWCOU   ,ONLY : LWFRSTIME, NADV_WAVE
 
-USE SURFACE_FIELDS_MIX, ONLY : SP_SB, YSP_SB
+USE SURFACE_FIELDS_MIX, ONLY : SP_SB, YSP_SB, SD_VF, YSD_VF
 
 ! Debug
 USE YOMDIM    ,ONLY : NPROMA
@@ -76,6 +78,7 @@ REAL(KIND=JPRB),ALLOCATABLE   :: ZANA_O(:,:)
 
 INTEGER(KIND=JPIM) :: JLENG, JBLOCK, JL, JKGLO
 INTEGER(KIND=JPIM) :: J1, J2, J3
+INTEGER(KIND=JPIM) :: IKINFO(2)
 CHARACTER (LEN=5) :: CLWR
 
 #include "cnt3.intfb.h"
@@ -86,6 +89,13 @@ CHARACTER (LEN=5) :: CLWR
 #include "obsgen.intfb.h"
 #include "sekf_write.intfb.h"
 #include "sekf_prep_ascat.intfb.h"
+#include "sekf_prep_smos.intfb.h"
+#include "smos_obsop_setup.intfb.h"
+!#include "smostb_cdfpar.intfb.h"
+
+INTERFACE
+#include "opendb.h"
+END INTERFACE
 
 !     ------------------------------------------------------------------
 
@@ -114,6 +124,22 @@ IF (LUSEKF_REF) THEN
   SEKF_B(:,:,:) = 0._JPRB
   SEKF_A(:,:,:) = 0._JPRB
   SEKF_F(:,:,:) = 0._JPRB
+
+!      1.4.  Initialize radiative transfer in L-band
+
+ IF (LUSE_SMOS) THEN
+    CALL SMOS_OBSOP_SETUP
+    WRITE(NULOUT,*) 'CSEKF2: CMEM rad transfer set up'
+ ENDIF
+
+!      1.5.  Open ODB-database to retrieve satellite data
+!            For SMOS it needs to be opened at this level
+!            as SQL queries are carried out in step-2
+
+  IF (LUSE_ASCAT.OR.LUSE_SMOS) THEN
+     CALL OPENDB('ECMA','OLD',IKINFO,2)
+     WRITE(NULOUT,*) ' CSEKF2: ODB database open for satellite data'
+  ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -168,12 +194,26 @@ IF (LUSEKF_REF) THEN
   WRITE(NULOUT,*) ' CSEKF2: Observation processing and matching'
 
 ! Prepare screen level analyses
-  IF (LUSE_T2M .OR. LUSE_RH2M) CALL OBSGEN
-  WRITE(NULOUT,*) ' CSEKF2: T2M, RH2M observations processed'
+  IF (LUSE_T2M .OR. LUSE_RH2M) THEN 
+     CALL OBSGEN
+     WRITE(NULOUT,*) ' CSEKF2: T2M, RH2M observations processed'
+  ENDIF
 
 ! Prepare ASCAT soil water index
-  IF (LUSE_ASCAT) CALL SEKF_PREP_ASCAT
-  WRITE(NULOUT,*) ' CSEKF2: ASCAT observations processed'
+  IF (LUSE_ASCAT) THEN 
+     CALL SEKF_PREP_ASCAT
+     WRITE(NULOUT,*) ' CSEKF2: ASCAT observations processed'
+  ENDIF
+
+! Prepare SMOS observed radiances 
+  IF (LUSE_SMOS) THEN 
+     !CALL SMOSTB_CDFPAR # don't activate cdf matching yet
+     CALL SEKF_PREP_SMOS
+     WRITE(NULOUT,*) ' CSEKF2: SMOS observations processed'
+  ENDIF
+
+! Close database for satellite data
+  IF (LUSE_ASCAT.OR.LUSE_SMOS) CALL CLOSEDB(.FALSE.)
 
 !     ------------------------------------------------------------------
 
@@ -201,8 +241,9 @@ IF (LUSEKF_REF) THEN
 
       IF ((JL == NREF_GP) .AND. (JBLOCK == NREF_BLOCK)) WRITE(NULOUT,*) SP_SB(JL,1,YSP_SB%YQ%MP0,JBLOCK)
 
-!  change to land sea mask ... (M. Drusch)
+!  change to land sea mask ... (M. Drusch --> done, Joaquín)
       IF (SP_SB(JL,1,YSP_SB%YQ%MP0,JBLOCK)>0.01) THEN
+!      IF (SD_VF(JL,YSD_VF%YLSM%MP,JBLOCK) > 0.5) THEN
 
         ZGAIN_O(:,:) = 0._JPRB
         ZOCGR_O(:,:) = 0._JPRB
@@ -241,7 +282,7 @@ IF (LUSEKF_REF) THEN
           SEKF_INC(JKGLO+JL-1,J1,1) = VSM_ANAL_INC(J1)
         ENDDO
 
-        DO J1 = 1, 20
+        DO J1 = 1, 24
           SEKF_DEBUG_3D(JKGLO+JL-1,J1,1) = SEKF_DEBUG(J1)
         ENDDO
 

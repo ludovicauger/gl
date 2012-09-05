@@ -16,9 +16,6 @@ C     .. Local Scalars ..
       INTEGER           I
 C     .. External Functions ..
       REAL  DDOT
-      EXTERNAL          DDOT
-C     .. External Subroutines ..
-      EXTERNAL          STORE
 C     .. Executable Statements ..
 C
       REAL(KIND=JPRB) :: ZHOOK_HANDLE

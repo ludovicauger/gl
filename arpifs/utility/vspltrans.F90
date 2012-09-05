@@ -54,7 +54,7 @@ SUBROUTINE VSPLTRANS(KPROMA,KST,KPROF,KFLEV,KFLSA,KFLEN,PX)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCVER  , ONLY : RVSPTRI   ,RVSPC
+USE EINT_MOD , ONLY : RVSPTRI   ,RVSPC
 
 !     ------------------------------------------------------------------
 

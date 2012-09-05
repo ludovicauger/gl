@@ -13,9 +13,6 @@ C     .. Local Scalars ..
       INTEGER         I, II, J, L, L1, L2, M, MML
 C     .. External Functions ..
       REAL PYTHAG
-      EXTERNAL        PYTHAG
-C     .. Intrinsic Functions ..
-      INTRINSIC       ABS, SIGN
 C     .. Executable Statements ..
 C
 C     THIS SUBROUTINE IS A MODIFICATION OF THE ALGOL PROCEDURE TQL1,

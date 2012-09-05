@@ -79,7 +79,6 @@ REAL(KIND=JPRB) :: RTENC
 !   NBICVD  : controls coupling of vertical divergence variable (GMV)
 !   NBICNHX : controls coupling of "NHX" term (GMV)
 !   NBICOP  : controls coupling of surface pressure (GMVS)
-!   NBICOQ  : controls coupling of specific humidity (GFL)
 !   Possible value for the NBIC[X] variables:
 !   * 0: no coupling
 !   * 1: default coupling
@@ -120,7 +119,6 @@ INTEGER(KIND=JPIM) :: NBICPD
 INTEGER(KIND=JPIM) :: NBICVD
 INTEGER(KIND=JPIM) :: NBICNHX
 INTEGER(KIND=JPIM) :: NBICOP
-INTEGER(KIND=JPIM) :: NBICOQ
 INTEGER(KIND=JPIM) :: NECRIPL
 LOGICAL :: LQCPL
 INTEGER(KIND=JPIM) :: NECOTL
@@ -214,7 +212,6 @@ IF (LELAM) THEN
     NBICNHX=0
   ENDIF
   NBICOP=1
-  NBICOQ=1
   NECRIPL=1
   LQCPL=.FALSE.
   NECOAD=0
@@ -230,7 +227,6 @@ IF (LELAM) THEN
 ELSE
   NBICOU=0
   NBICOT=0
-  NBICOQ=0
   NBICOP=0
   NBICPD=0
   NBICVD=0
@@ -306,8 +302,7 @@ IF (LELAM) THEN
   WRITE(NULOUT,*) ' --- PRINTINGS IN SUELBC0A --- '
   WRITE(NULOUT,*) ' LTENC = ',LTENC,' LALLTC = ',LALLTC,' RTENC = ',RTENC
   WRITE(NULOUT,*) ' LSPTENC = ',LSPTENC,' RNUTENC = ',RNUTENC
-  WRITE(NULOUT,*) ' NBICOU = ',NBICOU,' NBICOT = ',NBICOT,&
-   & ' NBICOQ = ',NBICOQ,' NBICOP = ',NBICOP
+  WRITE(NULOUT,*) ' NBICOU = ',NBICOU,' NBICOT = ',NBICOT,' NBICOP = ',NBICOP
   WRITE(NULOUT,*) ' NBICPD = ',NBICPD,' NBICVD = ',NBICVD,&
    & ' NBICNHX = ',NBICNHX,' LQCPL = ',LQCPL
   WRITE(UNIT=NULOUT,FMT='('' NECRIPL = '',I2)') NECRIPL

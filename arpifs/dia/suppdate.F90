@@ -55,16 +55,15 @@ SUBROUTINE SUPPDATE(KDTIME,KEVENTTS,KDIME,KFREVENT,K1EVENT,KPPDATE)
 !      R. El Khatib : 05-02-21 : bugfixes on this mess ...
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NINISH   ,NULOUT   ,NPPPSH
-USE YOMCT0   , ONLY : NCONF    ,NSTART   ,LFPART2  ,NSTOP
-USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMLUN   , ONLY : NINISH, NULOUT, NPPPSH
+USE YOMCT0   , ONLY : NCONF, NSTART, LFPART2, NSTOP
+USE YOMRIP   , ONLY : NINDAT, NSSSSS
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : TSTEP
-USE YOMINI   , ONLY : NEINI
-USE YOMOP    , ONLY : CFNISH   ,LTIMEP0  ,CFNPL
+USE YOMINI   , ONLY : LDFI
+USE YOMOPH   , ONLY : CFNISH, LTIMEP0, CFNPL
 
 IMPLICIT NONE
 
@@ -178,7 +177,7 @@ IF (IHH <= 0) THEN
     IF (NCONF == 701 .OR. NCONF == 131) THEN
 !     Unitialised analysis : 
       KPPDATE(9) = 0
-    ELSEIF (NEINI == 0) THEN
+    ELSEIF (.NOT.LDFI) THEN
 !     If the initial file is initialized, then the output file is 
 !     necessarily initialized (we cannot remove the initialization of 
 !     initialized data !

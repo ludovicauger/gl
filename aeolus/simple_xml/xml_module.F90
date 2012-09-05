@@ -60,6 +60,10 @@ module XML_module
   !                             condition in xml_load_file
   !     01-Oct-2008 J. de Kloe  make a string truncation explicit to prevent
   !                             a warning from the gfortran compiler
+  !     08-Apr-2011 J. de Kloe  add phys_unit handling to xml_add_SPH_item
+  !     07-Jul-2011 J. de Kloe  add some code to display the path of the
+  !                             xml_node in case an error occurs in the
+  !                             add_attr_to_node subroutine
   !
   !  #]
   !  #[ Known problems/limitations:
@@ -1393,13 +1397,15 @@ contains
     
   end subroutine xml_tree_create_header
     !  #]
-  subroutine xml_add_SPH_item(xml_tree, path_in, item_name, item, error_flag)
+  subroutine xml_add_SPH_item(xml_tree, path_in, item_name, item, &
+                              error_flag, phys_unit)
     !  #[
     TYPE(xml_node_type), pointer     :: xml_tree   ! points to updated struct
     character(len=*),    intent(in)  :: path_in
     character(len=*),    intent(in)  :: item_name
     character(len=*),    intent(in)  :: item
     integer,             intent(out) :: error_flag
+    character(len=*), optional, intent(in) :: phys_unit ! optional input
 
     ! local variables
     character(len=max_str_len) :: path
@@ -1414,6 +1420,12 @@ contains
     call xml_tree_set_string_node_value(xml_tree,path,trim(adjustl(item)),&
                                         error_flag)
     IF (error_flag .ne. no_error) return
+
+    if (present(phys_unit)) then
+       call xml_tree_add_and_set_attribute(xml_tree,path,&
+                                           "unit", trim(phys_unit),&
+                                           error_flag)
+    end if
 
   end subroutine xml_add_SPH_item
     !  #]                           
@@ -2855,7 +2867,6 @@ contains
     !  #]
   subroutine add_attr_to_node(xml_node,attr_name,attr_value,error_flag,at_end)
     !  #[
-
     type(xml_node_type), pointer     :: xml_node
     character(len=*),    intent(in)  :: attr_name
     character(len=*),    intent(in)  :: attr_value
@@ -2865,8 +2876,10 @@ contains
     ! local variables
     TYPE(node_attr_type), pointer :: new_attr
     TYPE(node_attr_type), pointer :: this_attr    
+    type(xml_node_type),  pointer :: this_xml_node
     integer                       :: status
     logical                       :: add_at_the_end
+    character(len=max_str_len)    :: tmp_path
 
     error_flag = no_error
 
@@ -2921,6 +2934,19 @@ contains
        IF (trim(attr_name) .eq. trim(chararray2string(this_attr%name))) THEN
           print *,"ERROR in add_attr_to_node: a node cannot have two"
           print *,"attributes with identical name ..."
+          print *,"node name: ",trim(chararray2string(xml_node%name))
+
+          ! try to retrieve the path to be printed in this error msg
+          tmp_path = trim(chararray2string(xml_node%name))
+          this_xml_node => xml_node
+          do while (associated(this_xml_node%parent))
+             !print *,"parent node name: ",&
+             !     trim(chararray2string(this_xml_node%parent%name))
+             tmp_path = trim(chararray2string(this_xml_node%parent%name))//&
+                  "%"//trim(tmp_path)
+             this_xml_node => this_xml_node%parent
+          end do
+          print *,"path of the problematic xml node: ",trim(tmp_path)
           print *,"new attribute name: ",trim(attr_name)
           print *,"added attribute name: ",&
                trim(chararray2string(this_attr%name))

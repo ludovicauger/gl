@@ -81,6 +81,7 @@ SUBROUTINE RTL_HOP_2D_TL(KDLEN,KLEN,KHORIZ,KMXRAD,KNRAD,KOBSTYPE,YDLIMBGRP, &
 !**   MODIFICATIONS
 !     -------------
 !       J. Hague: 21-Mar-2011 YDGOM Derived type added
+!       J Hague   02-May-2012 Updated for new_gom 
 !     -------------------------------------------------------------------------
 
  USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -94,7 +95,7 @@ SUBROUTINE RTL_HOP_2D_TL(KDLEN,KLEN,KHORIZ,KMXRAD,KNRAD,KOBSTYPE,YDLIMBGRP, &
   &                    PP_TOLERANCE, PP_MESO_DT_BY_DLNP, PP_MESO_P,    &
   &                    DTHETA 
  USE YOMDB    
- USE GOMS_MIX , ONLY : TYPE_GOMALL
+ USE GOM_MOD  , ONLY : TYPE_GOM
 
  IMPLICIT NONE
 
@@ -157,7 +158,7 @@ SUBROUTINE RTL_HOP_2D_TL(KDLEN,KLEN,KHORIZ,KMXRAD,KNRAD,KOBSTYPE,YDLIMBGRP, &
 
  REAL(KIND=JPRB),   INTENT(OUT)   :: PXPP(KDLEN,KMXRAD)
 
- TYPE(TYPE_GOMALL), INTENT(INOUT) :: YDGOM
+ TYPE(TYPE_GOM)   , INTENT(INOUT) :: YDGOM
 
  ! Local variables
 
@@ -239,7 +240,7 @@ SUBROUTINE RTL_HOP_2D_TL(KDLEN,KLEN,KHORIZ,KMXRAD,KNRAD,KOBSTYPE,YDLIMBGRP, &
     & PCLWF5(:,:,JHORIZ),PCIWF5(:,:,JHORIZ),PCCF5(:,:,JHORIZ),       &
     & PTSTAR5(:,JHORIZ),PT05(:,JHORIZ),                              &
     & PLNPR5(:,:,JHORIZ),PALPH5(:,:,JHORIZ),                         &
-    & NPNAV_RTL,ZTQOZPP5(:,:,:,JHORIZ),YDGOM) 
+    & NPNAV_RTL,ZTQOZPP5(:,:,:,JHORIZ))
    CALL PPOBSATL(KDLEN,KLEN,ILSAT,'RTL',ICOUNTX,NFLEVG,NPPM, &
     & ZPRES,               &
     & POROG5(:,JHORIZ),PPXP(:,:,:,JHORIZ),PPXPD(:,:,:,JHORIZ),       &

@@ -1,5 +1,4 @@
 subroutine mwave_screen (kobs, klev, kmaxchannels, &   ! in    : dimensions        
- & kuse, &                                      ! in    : obs to be processed   
  & yd_mwave_phys, yd_mwave_rad)                  ! in/out: 2d/3d fields
 
 
@@ -38,14 +37,13 @@ use yommwave, only: mwave_id, rlimit_lat, mwave_phys_type, mwave_rad_type, &
  & mwave_missing_tb, ldmwave_land, &
  & mwave_chan_imager, mwave_chan_trop   
 use parmwave, only: rmwave_no_emis
-use yomtvrad, only: msensor_amsua
-use yomancs,  only: rmdi, radians
+use yomsats,  only: msensor_amsua
+use yomancs,  only: rmdi, radians, rdegrees
 
 implicit none
 
 !* Common variables
 integer (kind=jpim), intent (in)       :: kobs, klev, kmaxchannels
-integer (kind=jpim), intent (in)       :: kuse(kobs)
 
 type (mwave_phys_type), intent (inout) :: yd_mwave_phys (kobs)
 type (mwave_rad_type) , intent (inout) :: yd_mwave_rad  (:)
@@ -67,14 +65,13 @@ real (kind=jprb), target, allocatable :: zphys_csfl (:,:)
 real (kind=jprb), target, allocatable :: zphys_pfrc (:,:)
 type (mwave_phys_type), allocatable   :: yl_mwave_phys_ad (:)
 type (mwave_rad_type), allocatable    :: yl_mwave_rad (:)
-integer (kind=jpim), allocatable      :: iall       (:)
 
 ! AMSU-A surface emissivity parameters
 real(kind=jprb) :: zfreq(4), ze_ret(4), z_tb_err(4)
 real(kind=jprb) :: zlpw, z_ice
 integer (kind=jpim)  :: id_sfc
 
-integer (kind=jpim) :: i, j, ichan, ilev, jsat, inchan
+integer (kind=jpim) :: i, ichan, ilev, jsat, inchan
 
 ! Adjustment variables
 real (kind=jprb) :: zhook_handle
@@ -89,8 +86,8 @@ if (lhook) call dr_hook ('MWAVE_SCREEN',0,zhook_handle)
 ! (1) Screening
 
 !* Loop over active profiles
-do j = 1, kobs
-  i    = kuse(j)
+do i = 1, kobs
+
   jsat = yd_mwave_rad (i) % isat 
 
   ! set for active observations
@@ -128,11 +125,11 @@ do j = 1, kobs
   endif
 
   !* Check for negative q
-  if (any (yd_mwave_phys (j) % q (1:klev) < 0.0_JPRB)) &
+  if (any (yd_mwave_phys (i) % q (1:klev) < 0.0_JPRB)) &
    & yd_mwave_rad  (i) % screen(:) = ibset (yd_mwave_rad (i) % screen(:), mwave_negative_q)
 
   if (.not. ldmwave_land) then
-    if (yd_mwave_phys (j) % lsm /=  0.0_JPRB) &
+    if (yd_mwave_phys (i) % lsm /=  0.0_JPRB) &
      & yd_mwave_rad (i) % screen(:) = ibset (yd_mwave_rad (i) % screen(:), mwave_land)
   endif
 
@@ -140,16 +137,16 @@ do j = 1, kobs
     if ( mwave_id(jsat) % chantype(ichan) == mwave_chan_imager ) then
 
       ! Sea temperature and latitude checks (but not for sounding channels)
-      if (yd_mwave_phys (j) % tsk < 274.0_JPRB) &
+      if (yd_mwave_phys (i) % tsk < 274.0_JPRB) &
         & yd_mwave_rad (i) % screen(ichan) = ibset (yd_mwave_rad (i) % screen(ichan), mwave_tsfc)
-      if (abs (yd_mwave_phys (j) % slat) > rlimit_lat) &
+      if (abs (yd_mwave_rad (i) % lat) > (asin(rlimit_lat) * rdegrees) ) &
         & yd_mwave_rad (i) % screen(ichan) = ibset (yd_mwave_rad (i) % screen(ichan), mwave_latitude)
 
     endif
     if ( mwave_id(jsat) % chantype(ichan) <= mwave_chan_trop ) then
 
       ! Sea ice check (but not for sounding channels in lower strat and upwards)
-      if (yd_mwave_phys (j) % sim /=  0.0_JPRB) &
+      if (yd_mwave_phys (i) % sim /=  0.0_JPRB) &
         & yd_mwave_rad (i) % screen(ichan) = ibset (yd_mwave_rad (i) % screen(ichan), mwave_ifs_sea_ice)
 
     endif
@@ -161,12 +158,12 @@ enddo  ! i-loop
 if (ldmwave_land) then
 
  !* calculate the surface emissivity
-  call mwave_emis (kobs, klev, kmaxchannels, kuse, yd_mwave_phys, yd_mwave_rad)
+  call mwave_emis (kobs, klev, kmaxchannels, yd_mwave_phys, yd_mwave_rad)
 
 endif
 
-do j = 1, kobs
-  i    = kuse(j)
+do i = 1, kobs
+
   jsat = yd_mwave_rad (i) % isat 
   inchan = mwave_id(jsat) % nchannels
 
@@ -179,8 +176,8 @@ do j = 1, kobs
     zfreq(1:4) = (/ yd_mwave_rad (i) % obs(1), yd_mwave_rad (i) % obs(2), &
                &    yd_mwave_rad (i) % obs(3), yd_mwave_rad (i) % obs(15) /)
 
-    call amsu_sfc ( cos(yd_mwave_rad (i) % zenith * radians), nint(yd_mwave_phys (j) % lsm), &
-               &    yd_mwave_phys (j) % tsk, zfreq, id_sfc, z_ice, zlpw, ze_ret, z_tb_err)       
+    call amsu_sfc ( cos(yd_mwave_rad (i) % zenith * radians), nint(yd_mwave_phys (i) % lsm), &
+               &    yd_mwave_phys (i) % tsk, zfreq, id_sfc, z_ice, zlpw, ze_ret, z_tb_err)       
 
     if( z_ice > 0.5_JPRB ) then 
 
@@ -208,7 +205,7 @@ do j = 1, kobs
 
   elseif( btest(yd_mwave_rad (i) % screen(1),  mwave_ifs_sea_ice) ) then 
 
-    if (yd_mwave_phys (j) % sim > 0.5_JPRB) then 
+    if (yd_mwave_phys (i) % sim > 0.5_JPRB) then 
       ! Use a default sea ice emissivity
       yd_mwave_rad (i) % pers1 (:)   = 0.97_JPRB
     else
@@ -226,7 +223,7 @@ enddo
 
 ! (3) Call forward operator
 
-call mwave_obsop (kobs, klev, kmaxchannels, kuse, yd_mwave_phys, yd_mwave_rad)
+call mwave_obsop (kobs, klev, kmaxchannels, yd_mwave_phys, yd_mwave_rad)
 
 ! (4) Apply sensitivity test using gradient norm
 
@@ -238,105 +235,102 @@ if (ldmwave_sens) then
   allocate( zphys_cic (kobs,klev), zphys_rfl (kobs,klev) )
   allocate( zphys_sfl (kobs,klev), zphys_crfl(kobs,klev) ) 
   allocate( zphys_csfl(kobs,klev), zphys_pfrc(kobs,klev) )
-  allocate( yl_mwave_phys_ad (kobs), yl_mwave_rad (kobs), iall (kobs) )
+  allocate( yl_mwave_phys_ad (kobs), yl_mwave_rad (kobs) )
 
-  do j = 1, kobs
-    yl_mwave_phys_ad (j) % nlevels   = klev
-    yl_mwave_phys_ad (j) % p   => zphys_p   (j,:)
-    yl_mwave_phys_ad (j) % ph  => zphys_ph  (j,:)
-    yl_mwave_phys_ad (j) % t   => zphys_t   (j,:)
-    yl_mwave_phys_ad (j) % q   => zphys_q   (j,:)
-    yl_mwave_phys_ad (j) % rfl => zphys_rfl (j,:)
-    yl_mwave_phys_ad (j) % sfl => zphys_sfl (j,:)
-    yl_mwave_phys_ad (j) % crfl=> zphys_crfl(j,:)
-    yl_mwave_phys_ad (j) % csfl=> zphys_csfl(j,:)
-    yl_mwave_phys_ad (j) % cwc => zphys_cwc (j,:)
-    yl_mwave_phys_ad (j) % cic => zphys_cic (j,:)
-    yl_mwave_phys_ad (j) % cc  => zphys_cc  (j,:)
-    yl_mwave_phys_ad (j) % pfrc=> zphys_pfrc(j,:)
+  do i = 1, kobs
+    yl_mwave_phys_ad (i) % nlevels   = klev
+    yl_mwave_phys_ad (i) % p   => zphys_p   (i,:)
+    yl_mwave_phys_ad (i) % ph  => zphys_ph  (i,:)
+    yl_mwave_phys_ad (i) % t   => zphys_t   (i,:)
+    yl_mwave_phys_ad (i) % q   => zphys_q   (i,:)
+    yl_mwave_phys_ad (i) % rfl => zphys_rfl (i,:)
+    yl_mwave_phys_ad (i) % sfl => zphys_sfl (i,:)
+    yl_mwave_phys_ad (i) % crfl=> zphys_crfl(i,:)
+    yl_mwave_phys_ad (i) % csfl=> zphys_csfl(i,:)
+    yl_mwave_phys_ad (i) % cwc => zphys_cwc (i,:)
+    yl_mwave_phys_ad (i) % cic => zphys_cic (i,:)
+    yl_mwave_phys_ad (i) % cc  => zphys_cc  (i,:)
+    yl_mwave_phys_ad (i) % pfrc=> zphys_pfrc(i,:)
   enddo
 
-  do j = 1, kobs
-    i = kuse(j)
+  do i = 1, kobs
 
-    iall(j) = j
-
-    yl_mwave_rad (j) % screen(:) = 0
+    yl_mwave_rad (i) % screen(:) = 0
 
     !* Nominal channel's unified perturbation      
-    yl_mwave_rad (j) % ad (1:kmaxchannels) = 0.0_JPRB       
-    yl_mwave_rad (j) % ad (mwave_id(jsat) % nchan_sens) = 1.0_JPRB      
-    yl_mwave_rad (j) % grad_norm (:)    = 0.0_JPRB    
-    yl_mwave_rad (j) % screen(:)        = yd_mwave_rad (i) % screen(:)
-    yl_mwave_rad (j) % pers1(:)         = yd_mwave_rad (i) % pers1(:)
-    yl_mwave_rad (j) % zenith           = yd_mwave_rad (i) % zenith
+    yl_mwave_rad (i) % ad (1:kmaxchannels) = 0.0_JPRB       
+    yl_mwave_rad (i) % ad (mwave_id(jsat) % nchan_sens) = 1.0_JPRB      
+    yl_mwave_rad (i) % grad_norm (:)    = 0.0_JPRB    
+    yl_mwave_rad (i) % screen(:)        = yd_mwave_rad (i) % screen(:)
+    yl_mwave_rad (i) % pers1(:)         = yd_mwave_rad (i) % pers1(:)
+    yl_mwave_rad (i) % zenith           = yd_mwave_rad (i) % zenith
 
     !* Initialization      
-    yl_mwave_phys_ad (j) % u10 = 0.0_JPRB 
-    yl_mwave_phys_ad (j) % v10 = 0.0_JPRB 
-    yl_mwave_phys_ad (j) % t2m = 0.0_JPRB 
-    yl_mwave_phys_ad (j) % q2m = 0.0_JPRB 
-    yl_mwave_phys_ad (j) % tsk = 0.0_JPRB 
-    yl_mwave_phys_ad (j) % lsm = 0.0_JPRB 
+    yl_mwave_phys_ad (i) % u10 = 0.0_JPRB 
+    yl_mwave_phys_ad (i) % v10 = 0.0_JPRB 
+    yl_mwave_phys_ad (i) % t2m = 0.0_JPRB 
+    yl_mwave_phys_ad (i) % q2m = 0.0_JPRB 
+    yl_mwave_phys_ad (i) % tsk = 0.0_JPRB 
+    yl_mwave_phys_ad (i) % lsm = 0.0_JPRB 
 
-    yl_mwave_phys_ad (j) % p  (1:klev)   = 0.0_JPRB 
-    yl_mwave_phys_ad (j) % ph (1:klev+1) = 0.0_JPRB 
-    yl_mwave_phys_ad (j) % t  (1:klev)   = 0.0_JPRB 
-    yl_mwave_phys_ad (j) % q  (1:klev)   = 0.0_JPRB 
+    yl_mwave_phys_ad (i) % p  (1:klev)   = 0.0_JPRB 
+    yl_mwave_phys_ad (i) % ph (1:klev+1) = 0.0_JPRB 
+    yl_mwave_phys_ad (i) % t  (1:klev)   = 0.0_JPRB 
+    yl_mwave_phys_ad (i) % q  (1:klev)   = 0.0_JPRB 
 
-    yl_mwave_phys_ad (j) % rfl (1:klev) = 0.0_JPRB 
-    yl_mwave_phys_ad (j) % sfl (1:klev) = 0.0_JPRB 
-    yl_mwave_phys_ad (j) % crfl(1:klev) = 0.0_JPRB 
-    yl_mwave_phys_ad (j) % csfl(1:klev) = 0.0_JPRB 
-    yl_mwave_phys_ad (j) % cwc (1:klev) = 0.0_JPRB 
-    yl_mwave_phys_ad (j) % cic (1:klev) = 0.0_JPRB 
-    yl_mwave_phys_ad (j) % cc  (1:klev) = 0.0_JPRB 
-    yl_mwave_phys_ad (j) % pfrc(1:klev) = 0.0_JPRB 
+    yl_mwave_phys_ad (i) % rfl (1:klev) = 0.0_JPRB 
+    yl_mwave_phys_ad (i) % sfl (1:klev) = 0.0_JPRB 
+    yl_mwave_phys_ad (i) % crfl(1:klev) = 0.0_JPRB 
+    yl_mwave_phys_ad (i) % csfl(1:klev) = 0.0_JPRB 
+    yl_mwave_phys_ad (i) % cwc (1:klev) = 0.0_JPRB 
+    yl_mwave_phys_ad (i) % cic (1:klev) = 0.0_JPRB 
+    yl_mwave_phys_ad (i) % cc  (1:klev) = 0.0_JPRB 
+    yl_mwave_phys_ad (i) % pfrc(1:klev) = 0.0_JPRB 
 
   enddo
 
   !* Call AD    
-  call mwave_obsop_ad (kobs, klev, kmaxchannels, iall, 0, yd_mwave_phys, yl_mwave_phys_ad, yl_mwave_rad) 
+  call mwave_obsop_ad (kobs, klev, kmaxchannels, 0, yd_mwave_phys, yl_mwave_phys_ad, yl_mwave_rad) 
 
-  do j = 1, kobs
-    i = kuse(j)
+  do i = 1, kobs
+
     jsat = yd_mwave_rad (i) % isat 
 
     !* Sum up norm of gradients scaled with state dependent 'variability'
     if (mwave_ok_a1( yd_mwave_rad (i) % screen(1:mwave_id(jsat) % nchannels) )) then  
 
         !* Surface contribution
-      yl_mwave_rad (i) % grad_norm (1) = yl_mwave_phys_ad (j) % u10 * yl_mwave_phys_ad (j) % u10 & 
-        & * yd_mwave_phys    (j) % u10 * yd_mwave_phys    (j) % u10 * 0.04 &
-        & + yl_mwave_phys_ad (j) % v10 * yl_mwave_phys_ad (j) % v10 &
-        & * yd_mwave_phys    (j) % v10 * yd_mwave_phys    (j) % v10 * 0.04
+      yl_mwave_rad (i) % grad_norm (1) = yl_mwave_phys_ad (i) % u10 * yl_mwave_phys_ad (i) % u10 & 
+        & * yd_mwave_phys    (i) % u10 * yd_mwave_phys    (i) % u10 * 0.04 &
+        & + yl_mwave_phys_ad (i) % v10 * yl_mwave_phys_ad (i) % v10 &
+        & * yd_mwave_phys    (i) % v10 * yd_mwave_phys    (i) % v10 * 0.04
 
-      yl_mwave_rad (i) % grad_norm (2) = yl_mwave_phys_ad (j) % tsk * yl_mwave_phys_ad (j) % tsk &
-        & * yd_mwave_phys    (j) % tsk * yd_mwave_phys    (j) % tsk
+      yl_mwave_rad (i) % grad_norm (2) = yl_mwave_phys_ad (i) % tsk * yl_mwave_phys_ad (i) % tsk &
+        & * yd_mwave_phys    (i) % tsk * yd_mwave_phys    (i) % tsk
 
       !* Atmospheric contribution
       do ilev = 1, klev
         yl_mwave_rad (i) % grad_norm (3) = yl_mwave_rad (i) % grad_norm (3) &
-         & + yl_mwave_phys_ad (j) % t   (ilev) * yl_mwave_phys_ad (j) % t   (ilev) &
-         & * yd_mwave_phys    (j) % t   (ilev) * yd_mwave_phys    (j) % t   (ilev)    
+         & + yl_mwave_phys_ad (i) % t   (ilev) * yl_mwave_phys_ad (i) % t   (ilev) &
+         & * yd_mwave_phys    (i) % t   (ilev) * yd_mwave_phys    (i) % t   (ilev)    
         yl_mwave_rad (i) % grad_norm (4) = yl_mwave_rad (i) % grad_norm (4) &
-         & + yl_mwave_phys_ad (j) % q   (ilev) * yl_mwave_phys_ad (j) % q   (ilev) &
-         & * yd_mwave_phys    (j) % q   (ilev) * yd_mwave_phys    (j) % q   (ilev) * 0.010
+         & + yl_mwave_phys_ad (i) % q   (ilev) * yl_mwave_phys_ad (i) % q   (ilev) &
+         & * yd_mwave_phys    (i) % q   (ilev) * yd_mwave_phys    (i) % q   (ilev) * 0.010
         yl_mwave_rad (i) % grad_norm (5) = yl_mwave_rad (i) % grad_norm (5) &
-         & + yl_mwave_phys_ad (j) % rfl (ilev) * yl_mwave_phys_ad (j) % rfl (ilev) &
-         & * yd_mwave_phys    (j) % rfl (ilev) * yd_mwave_phys    (j) % rfl (ilev) * 0.025  
+         & + yl_mwave_phys_ad (i) % rfl (ilev) * yl_mwave_phys_ad (i) % rfl (ilev) &
+         & * yd_mwave_phys    (i) % rfl (ilev) * yd_mwave_phys    (i) % rfl (ilev) * 0.025  
         yl_mwave_rad (i) % grad_norm (6) = yl_mwave_rad (i) % grad_norm (6) &
-         & + yl_mwave_phys_ad (j) % sfl (ilev) * yl_mwave_phys_ad (j) % sfl (ilev) &
-         & * yd_mwave_phys    (j) % sfl (ilev) * yd_mwave_phys    (j) % sfl (ilev) * 0.025  
+         & + yl_mwave_phys_ad (i) % sfl (ilev) * yl_mwave_phys_ad (i) % sfl (ilev) &
+         & * yd_mwave_phys    (i) % sfl (ilev) * yd_mwave_phys    (i) % sfl (ilev) * 0.025  
         yl_mwave_rad (i) % grad_norm (7) = yl_mwave_rad (i) % grad_norm (7) &
-         & + yl_mwave_phys_ad (j) % cwc (ilev) * yl_mwave_phys_ad (j) % cwc (ilev) &
-         & * yd_mwave_phys    (j) % cwc (ilev) * yd_mwave_phys    (j) % cwc (ilev) * 0.025
+         & + yl_mwave_phys_ad (i) % cwc (ilev) * yl_mwave_phys_ad (i) % cwc (ilev) &
+         & * yd_mwave_phys    (i) % cwc (ilev) * yd_mwave_phys    (i) % cwc (ilev) * 0.025
         yl_mwave_rad (i) % grad_norm (8) = yl_mwave_rad (i) % grad_norm (8) &
-         & + yl_mwave_phys_ad (j) % cic (ilev) * yl_mwave_phys_ad (j) % cic (ilev) &
-         & * yd_mwave_phys    (j) % cic (ilev) * yd_mwave_phys    (j) % cic (ilev) * 0.025 
+         & + yl_mwave_phys_ad (i) % cic (ilev) * yl_mwave_phys_ad (i) % cic (ilev) &
+         & * yd_mwave_phys    (i) % cic (ilev) * yd_mwave_phys    (i) % cic (ilev) * 0.025 
         yl_mwave_rad (i) % grad_norm (9) = yl_mwave_rad (i) % grad_norm (9) &
-         & + yl_mwave_phys_ad (j) % cc  (ilev) * yl_mwave_phys_ad (j) % cc  (ilev) &
-         & * yd_mwave_phys    (j) % cc  (ilev) * yd_mwave_phys    (j) % cc  (ilev) * 0.040
+         & + yl_mwave_phys_ad (i) % cc  (ilev) * yl_mwave_phys_ad (i) % cc  (ilev) &
+         & * yd_mwave_phys    (i) % cc  (ilev) * yd_mwave_phys    (i) % cc  (ilev) * 0.040
       enddo
 
       yd_mwave_rad (i) % grad_norm (:) = yl_mwave_rad (i) % grad_norm (:)
@@ -347,7 +341,7 @@ if (ldmwave_sens) then
   deallocate( zphys_p, zphys_ph, zphys_t, zphys_q)
   deallocate( zphys_cc, zphys_cwc, zphys_cic, zphys_rfl)
   deallocate( zphys_sfl, zphys_crfl, zphys_csfl, zphys_pfrc)
-  deallocate( yl_mwave_phys_ad, yl_mwave_rad, iall)
+  deallocate( yl_mwave_phys_ad, yl_mwave_rad)
 
 endif
 

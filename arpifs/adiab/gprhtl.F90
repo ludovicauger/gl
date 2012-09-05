@@ -58,9 +58,8 @@ SUBROUTINE GPRHTL(LDWMORH,KPROMA,KSTART,KPROF,KFLEV,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
@@ -70,7 +69,7 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
  & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
-USE YOMCT0B  , ONLY : LECMWF
+USE YOMCT0   , ONLY : LECMWF
 
 !     ------------------------------------------------------------------
 
@@ -130,6 +129,10 @@ DO JLEV=1,KFLEV
         ELSE
           ZALFATL=2.0_JPRB*(PT5(JL,JLEV)-RTICE)*RTWAT_RTICE_R**2*ZDPT
         ENDIF
+        ! if(PT(JL,JLEV)>350.d0 .or. PT5(JL,JLEV)>350.d0 .or. PT(JL,JLEV)<-350.d0 .or. PT5(JL,JLEV)<-350.d0) then
+        !   write(0,*) "JJJ GPRHTL: JL,JLEV,PT,PT5=",JL,JLEV,PT(JL,JLEV),PT5(JL,JLEV)
+        !   call abor1('JFH Abort')
+        ! endif
         PES(JL,JLEV)=(RETV+1.0_JPRB)*FOEEWMTL(PT(JL,JLEV),PT5(JL,JLEV),ZALFATL)
       ENDDO
     ENDIF

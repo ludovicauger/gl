@@ -23,8 +23,8 @@ program TestSimpleXML
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   use XML_module
-  USE ErrorHandler, only: no_error, program_abort, &
-                          error_reading_file, error_allocate
+  USE ErrorHandler, only: no_error, error_reading_file, error_allocate
+  USE logging, only: program_abort
   USE VerbosityControl, only: VerbosityReport, VerbosityError
   !  #]
   !  #[ variables

@@ -40,7 +40,7 @@ integer, allocatable :: ifbkloc(:) ! ifbkloc links the item number
   ! with the location in the rfbk and mfbk files
 integer, allocatable :: isqlloc(:) ! isqlloc links the item number 
   ! with the location in the sql request
-integer idsta,irsta,irevt,irspe,idflg,idevt,irtyp,iobtyp,iobsubtyp,idtyp,irins      
+integer idsta,irsta,irevt,irspe,idflg,idevt,irtyp,iobtyp,iobsubtyp,idtyp,irins       
 integer irlat,irlon,idpre,irtim,idval,ifgdp,iandp,iober,ifger,il1dp 
 integer ih1dp,il2dp,ipbgr,ipval,ibcor,idate,istid,ibcctrl          
 integer iubfg,iwind,inccv,ibent,iafit,ihbhr,isoe,ireo3qc,ibfit,iarfit,ibrfit,iobsnorm
@@ -49,7 +49,7 @@ integer ifov, iansens, ifcsens, icldcover, iqi1, iqi3, ipclear, ioskint, imskint
 integer idprl, ielev, iazim, ipolarisation
 integer idatastream, itbcloud, imodlsm, ireporttype
 integer iscanline
-integer ifcdp1, ifcdp2, ifc1fit, ifc2fit
+integer ifcdp1, ifcdp2, ifc1fit, ifc2fit, icomp_method
 integer idsta_item,irsta_item,irevt_item,irspe_item,idflg_item, &
    &    idevt_item,irtyp_item,iobtyp_item,iobsubtyp_item,idtyp_item,irins_item      
 integer irlat_item,irlon_item,idpre_item,irtim_item,idval_item, &
@@ -58,7 +58,7 @@ integer ih1dp_item,il2dp_item,ipbgr_item,ipval_item,ibcor_item, &
    &    idate_item,istid_item,ibcctrl_item        
 integer iubfg_item,iwind_item,inccv_item,ibent_item,iafit_item, &
    &    ihbhr_item,isoe_item,ireo3qc_item,ibfit_item,iarfit_item,ibrfit_item,iobsnorm_item
-integer ifcdp1_item, ifcdp2_item, ifc1fit_item, ifc2fit_item
+integer ifcdp1_item, ifcdp2_item, ifc1fit_item, ifc2fit_item, icomp_method_item
 integer isigoest_item,isigbest_item,isigaest_item             
 integer irsigoest_item,irsigbest_item,irsigaest_item          
 integer ifov_item, iansens_item, ifcsens_item, icldcover_item, iqi1_item, iqi3_item
@@ -68,16 +68,22 @@ integer idprl_item, ielev_item, iazim_item,itbcloud_item, imodlsm_item
 integer idflag_act,idflag_pas,idflag_rej,idflag_blk,idflag_rdbrej,idflag_datredu
 integer idflag_levredu,idflag_red,idflag_dup,idflag_varqc,idflag_fgchk,iproduct_type
 integer idflag_act_item,idflag_pas_item,idflag_rej_item,idflag_blk_item,idflag_rdbrej_item
-integer idflag_datredu_item,idflag_levredu_item,idflag_red_item,idflag_dup_item,idflag_varqc_item
-integer idflag_fgchk_item,iproduct_type_item,ipolarisation_item,ireporttype_item
+integer idflag_datredu_item,idflag_levredu_item,idflag_red_item,idflag_dup_item
+integer idflag_varqc_item,idflag_fgchk_item,iproduct_type_item
+integer ipolarisation_item,ireporttype_item
 integer iscanline_item
 ! These dummy items are used in case of user defined diagnostics
 integer :: newpar_item(10)
 integer :: newpar(10)
+integer :: idwak(50),idpak(50),idapak(50)
+integer :: idwak_item(50),idpak_item(50),idapak_item(50)
 
 ! temporary solution to identify parameters in GRIB2 messages
-integer    :: statgribParams(1000) ! Index of statistics Parameters inside GRIB2 messages
+integer :: statgribParams(1000) ! Index of statistics Parameters inside GRIB2 messages
 
+integer, allocatable :: odb2sqlidxcol(:)
+character(len=64), allocatable :: odb2sqlcolnames(:)
+integer :: odb2sqlnbcol
 
 end module obsdata
 

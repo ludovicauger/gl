@@ -7,7 +7,8 @@ module ReadAuxClimData
   ! created:     11-Jun-2008 by J. de Kloe
   ! 
   ! History:
-  !   11-Jun-2008 J. de Kloe  initial version
+  ! 11-Jun-2008 J. de Kloe  initial version
+  ! 27-Feb-2012 J. de Kloe  remove an unused parameter
   !
   !  #]
   !  #[ Modules used:
@@ -94,7 +95,6 @@ contains
     integer            :: AllocStatus
 
     ! general xml items
-    character(len=*), parameter :: xml_root = "Earth_Explorer_File"
     TYPE(xml_node_type), pointer :: xml_tree
 
     ! init

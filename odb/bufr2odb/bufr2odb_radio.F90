@@ -64,13 +64,11 @@ REAL(KIND=JPRB) :: str_real8
 REAL(KIND=JPRB), allocatable :: hdr(:,:)
 REAL(KIND=JPRB), allocatable :: body(:,:)
 REAL(KIND=JPRB), allocatable :: errstat(:,:)
-REAL(KIND=JPRB), allocatable :: bufr(:,:)
 REAL(KIND=JPRB), allocatable :: sat(:,:)
 REAL(KIND=JPRB), allocatable :: gnssro(:,:)
 
 INTEGER(KIND=JPIM) :: nrows_hdr, ncols_hdr
 INTEGER(KIND=JPIM) :: nrows_body, ncols_body
-INTEGER(KIND=JPIM) :: nrows_bufr, ncols_bufr
 INTEGER(KIND=JPIM) :: nrows_sat, ncols_sat
 INTEGER(KIND=JPIM) :: nrows_gnssro, ncols_gnssro
 INTEGER(KIND=JPIM) :: nrows_errstat, ncols_errstat
@@ -173,7 +171,7 @@ INTEGER(KIND=JPIM), dimension( 3)                 :: B_list=(/002121, 007040, 01
 
 INTEGER(KIND=JPIM)                                :: ival,skip,width,irval,br
 
-INTEGER(KIND=JPIM)                                :: body_offset, bufr_offset, length
+INTEGER(KIND=JPIM)                                :: body_offset, length
 INTEGER(KIND=JPIM)                                :: sat_offset, gnssro_offset, errstat_offset
 
 INTEGER(KIND=JPIM)                                :: iobs, jobs, ibufr
@@ -194,7 +192,7 @@ INTEGER(KIND=JPIM)              , intent(inout)   :: kerr
 
 REAL(KIND=JPRB)                                   :: ZHOOK_HANDLE
 
-LOGICAL                                            :: Lwrong_report
+LOGICAL                                            :: Lwrong_report, Lunknown_reportype
 
 !--------------------------------------------------------------------------------------
 
@@ -206,6 +204,17 @@ jobs=0
 ibufr=0
 
 Lwrong_report = .false. ! we assume all reports are correct
+Lunknown_reportype=.false.
+
+
+ibufrtype = nvind
+isubtype = nvind
+iobstype = nvind
+icodetype = nvind
+isensor = nvind
+isatinst = nvind
+isatid = nvind
+
 
 ierr=0
 ksec1(7)=0
@@ -384,12 +393,8 @@ rc = ODB_getsize(h, '@gnssro', nrows_gnssro, ncols_gnssro,poolno=pool_number)
 !   write(0,*) 'No. of columns in "gnssro"-table: ',ncols_gnssro
 !   write(0,*) 'No. of rows    in "gnssro"-table: ',nrows_gnssro
 
-rc = ODB_getsize(h, '@bufr', nrows_bufr, ncols_bufr,poolno=pool_number)
-!   write(0,*) 'No. of columns in "bufr"-table: ',ncols_bufr
-!   write(0,*) 'No. of rows    in "bufr"-table: ',nrows_bufr
 
 body_offset=nrows_body
-bufr_offset=nrows_bufr
 sequence_number=nrows_hdr
 sat_offset=nrows_sat
 gnssro_offset=nrows_gnssro
@@ -445,10 +450,6 @@ sat=0
 nrows_gnssro=number_of_subsets 
 if(.not. allocated(gnssro))  allocate(sat(nrows_gnssro, 0:ncols_gnssro))
 gnssro=0
-
-nrows_bufr=iword
-if(.not.allocated(bufr)) allocate(bufr(nrows_bufr, 0:ncols_bufr))
-bufr=0
 
 
 !   Allocate memory for identifiers
@@ -780,15 +781,11 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
   if(i == 1) then
     body_offset=body_offset
-    bufr_offset=bufr_offset
     sat_offset=sat_offset
     gnssro_offset=gnssro_offset
     errstat_offset=errstat_offset
 
     length=number_of_variables*number_of_levels
-
-    hdr(iobs,i_bufr  )=bufr_offset
-    hdr(iobs,i_bufr+1)=iword
 
     hdr(iobs,i_body  )=body_offset
     hdr(iobs,i_body+1)=length
@@ -811,9 +808,6 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
     hdr(iobs,i_body  )=body_offset
     hdr(iobs,i_body+1)= length        !  length
-
-    hdr(iobs,i_bufr  )=bufr_offset
-    hdr(iobs,i_bufr+1)=iword
 
     hdr(iobs,i_sat  )=sat_offset
     hdr(iobs,i_sat+1)=1
@@ -848,19 +842,37 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
      hdr(iobs,i_codetype) = icodetype
      hdr(iobs,i_reportype) = ireportype
      hdr(iobs,i_groupid) = igroupid
+     if (ireportype == -nvind) then
+
+     if (.not. Lunknown_reportype) then
+       open(unit=88, form='formatted', file='unknown_reportype',status='unknown', position='append')
+     endif
+     write(88,*) '***********************************************************'
+     write(88,*) '*                                                         *'
+     write(88,*) '*         ERROR! Your reportype is unknown!               *'
+     write(88,*) '*         Bufrtype  = ', ibufrtype
+     write(88,*) '*         Subtype   = ', isubtype
+     write(88,*) '*         Obstype   = ', iobstype
+     write(88,*) '*         Codetype  = ', icodetype
+     write(88,*) '*         Sensor    = ', isensor
+     write(88,*) '*         Satellite instrument = ', isatinst
+     write(88,*) '*         Satellite identifier = ', isatid
+     write(88,*) '*         YOUR DATA CANNOT BE USED IN IFS                 *'
+     write(88,*) '*         To fix your problem:                            *'
+     write(88,*) '*          - Remove this data from your bufr file         *'
+     write(88,*) '*          - Add a new reportype in the ODB governance    *'
+     write(88,*) '*            database                                     *'
+     write(88,*) '*                                                         *'
+     write(88,*) '*         PLEASE CONTACT THE ODB GOVERNANCE GROUP         *'
+     write(88,*) '*                                                         *'
+     write(88,*) '***********************************************************'
+     Lunknown_reportype=.TRUE.
+   endif
+
 !*AF END 
 
 
 ENDDO   ! 1 to number of subsets
-
-
-
-!   Fill in bufr message
-!   --------------------
-do iii=1,iword
-  ibufr=ibufr+1
-  bufr(ibufr,1)=kbuff(iii)
-ENDDO
 
 
 
@@ -888,7 +900,6 @@ if( iobs /=0 ) then
     deallocate(errstat)
     deallocate(body)
     deallocate(sat)
-    deallocate(bufr)
   else
     where(hdr(1:nrows_hdr,1:ncols_hdr) == rvind)
       hdr(1:nrows_hdr,1:ncols_hdr)=-nvind
@@ -925,8 +936,6 @@ if( iobs /=0 ) then
     rc = ODB_put(h, '@gnssro', gnssro, nrows_gnssro, poolno=pool_number)
     deallocate(gnssro)
 
-    rc = ODB_put(h, '@bufr', bufr, nrows_bufr, poolno=pool_number)
-    deallocate(bufr)
 
 endif
 
@@ -936,8 +945,9 @@ else
   deallocate(body)
   deallocate(sat)
   deallocate(gnssro)
-  deallocate(bufr)
 ENDIF
+
+if (Lunknown_reportype) close(88)
 
 IF (LHOOK) CALL DR_HOOK('BUFR2ODB_radio',1,ZHOOK_HANDLE)
 

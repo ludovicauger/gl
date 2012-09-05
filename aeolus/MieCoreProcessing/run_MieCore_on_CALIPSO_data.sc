@@ -1,4 +1,4 @@
-#!/bin/csh
+#!/usr/bin/env csh
 
 echo "Usage:"
 echo "./run_MieCore_on_CALIPSO_data.sc <orbit> <segment>"

@@ -47,6 +47,7 @@ SUBROUTINE REDML(KLEN)
 !     -------------
 
 !     2007-Mar-02   D. Tan     Omit Doppler Wind Lidar HLoS codetype.
+!     2011-Jun-03   M. Rennie  Remove checks based on DWL
 
 !     ------------------------------------------------------------------
 
@@ -56,7 +57,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMSCC   , ONLY : LSCDPR
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCOCTP , ONLY :    &
- & NTEMP    ,NPILOT     , NDWLPCD
+ & NTEMP    ,NPILOT
 USE YOMDB
 USE ecsort_mix   , ONLY : keysort
 
@@ -113,13 +114,6 @@ OBS_LOOP1: DO JOBS = 1, ILEN
   IOBTYP    = ROBHDR(JOBS,MDBOTP)
   IF(IOBTYP /= NTEMP .AND. IOBTYP /= NPILOT) CYCLE OBS_LOOP1
 
-!          1.1.1   FIND OUT HEADER INFO to trap DWL HLoS codetype
-
-  ICDTYP = ROBHDR(JOBS,MDB_CODETYPE_AT_HDR)
-
-!          1.1.2  DWL HLoS DOES NOT COUNT
-! Ignore HLoS observation
-  IF(ICDTYP==NDWLPCD) CYCLE OBS_LOOP1
 
 !*          1.2   ACCEPT ACTIVE REPORTS ONLY
 
@@ -180,13 +174,6 @@ OBS_LOOP2: DO JOBS = 1, ILEN
   IF(IOBTYP /= NTEMP .AND. IOBTYP /= NPILOT) CYCLE OBS_LOOP2
   ICMONM    = ROBHDR(JOBS,MDBONM)
 
-!           3.1.1   FIND OUT HEADER INFO to trap DWL HLoS codetype
-
-  ICDTYP = ROBHDR(JOBS,MDB_CODETYPE_AT_HDR)
-
-!           3.1.1  DWL HLoS DOES NOT COUNT
-! Ignore HLoS observation
-  IF(ICDTYP==NDWLPCD) CYCLE OBS_LOOP2
 
 !*          3.2   ACCEPT ACTIVE REPORTS ONLY
 

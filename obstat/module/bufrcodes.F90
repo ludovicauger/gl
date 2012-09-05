@@ -32,9 +32,13 @@ integer, allocatable :: iodb2bufrtyp(:)                           ! index of buf
 
 ! Definition associated to the reporttype
 integer,            allocatable :: iireporttype(:)       ! data report types
-integer,            allocatable :: reporttype_satid(:) ! their platforms
-integer,            allocatable :: reporttype_sensor(:)! their instruments
-character (len=50), allocatable :: reporttype_desc(:) ! their description 
+integer,            allocatable :: reporttype_satid(:)   ! their platforms
+integer,            allocatable :: reporttype_sensor(:)  ! their instruments
+integer,            allocatable :: reporttype_codetype(:)! their code types
+integer,            allocatable :: reporttype_group(:)   ! their obs groups
+integer,            allocatable :: reporttype_bufrtyp(:) ! their bufr types
+character (len=7),  allocatable :: reporttype_codename(:)! their code types names 
+character (len=50), allocatable :: reporttype_desc(:)    ! their description 
 
 end module bufrcodes
 

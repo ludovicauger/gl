@@ -34,6 +34,7 @@ SUBROUTINE CANARI
 !        R. El Khatib  11-Aug-2011 More robust dimensionnings
 !        G.Mozdzynski     Feb 2011 OOPS cleaning, use of derived type TGSGEOM
 !        C. Soci          Feb 2012 Orog +lsm part for Mesan corr fct.
+!        J.Hague    i (Aub 2011): SUOBB moved to GOMS-MIX
 !---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -64,9 +65,7 @@ USE QALBAR   , ONLY : LRESCPL  ,NRESECR
 USE QACVEG   , ONLY : LISSEW   ,L_SM_WP
 USE QACTAN   , ONLY : LANMASK  ,ALATNB   ,ALATSB   ,ALONWB   ,ALONEB
 USE YOMPHY   , ONLY : LSOLV
-USE YOMSC2   , ONLY : NFLDOBB1,NFLDOBB
-USE MODULE_OBB1_MIX,ONLY : SUOBB
-USE GOMS_MIX , ONLY : YGOM
+USE GOM_MOD , ONLY : GOM, GOM_DESTROY
 USE QALORI   , ONLY : LMESCAN
 
 !---------------------------------------------------------------------------
@@ -112,6 +111,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "stepo.intfb.h"
 #include "updtim.intfb.h"
 #include "canari_sx_ics.intfb.h"
+#include "sugoms.intfb.h"
 
 #include "openmp_obs.h"
 
@@ -247,8 +247,10 @@ IF ( LAEOMF ) THEN
   
   LRESCPL = .TRUE.
   LCASIG  = .TRUE.
-  ! SUOBB must be recalled each time LCASIG is modified.
-  CALL SUOBB(YGOM,NFLDOBB1,NFLDOBB)
+
+  ! GOMs must be remade each time LCASIG is modified.
+  CALL GOM_DESTROY(GOM)
+  CALL SUGOMS(GOM,.FALSE.)
 
   CALL CADAVR
 
@@ -446,8 +448,10 @@ IF ( LAEOMN ) THEN
   NRESECR = 2
   LRESCPL = .NOT.LAEOMF
   LCASIG  = .NOT.LAEOMF
-  ! SUOBB must be recalled each time LCASIG is modified.
-  CALL SUOBB(YGOM,NFLDOBB1,NFLDOBB)
+
+  ! GOMs must be remade each time LCASIG is modified.
+  CALL GOM_DESTROY(GOM)
+  CALL SUGOMS(GOM,.FALSE.)
 
   CALL CADAVR
 

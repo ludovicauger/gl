@@ -4,4 +4,5 @@ PYTHON_TESTS = $(TEST2) \
                $(TEST6) \
                $(TEST7a) $(TEST7b) $(TEST7c) \
                $(TEST8a) $(TEST8b) $(TEST8c) \
-               $(TEST9a) $(TEST9b) $(TEST9c)
+               $(TEST9a) $(TEST9b) $(TEST9c) \
+               $(TEST11)

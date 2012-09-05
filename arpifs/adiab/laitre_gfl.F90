@@ -1,5 +1,5 @@
-SUBROUTINE LAITRE_GFL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,KHVI,KWK, &
- & CDINT,KL0,PLSCAW,PRSCAW,PXSL,PXSPSL,POUT)
+SUBROUTINE LAITRE_GFL(KGFL,KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,KHVI,KWK, &
+ & CDINT,KL0,PLSCAW,PRSCAW,PXSL,PXSPSL,POUT,PCUB)
 
 ! Purpose :
 ! -------
@@ -27,6 +27,7 @@ SUBROUTINE LAITRE_GFL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,KHVI,KWK, &
 !     PXSPSL     - spline representation of above
 !   OUTPUT:
 !     POUT       - interpolated quantity at O
+!     PCUB       - Un-filtered cubic Lagrange interpolated quantity at O
 
 ! Externals :
 ! ---------
@@ -53,18 +54,23 @@ SUBROUTINE LAITRE_GFL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,KHVI,KWK, &
 !   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !   K. Yessad Nov 2008: interpolation routines: merge QM with not-QM version.
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
+!   M. Diamantakis (June 2012): add code for quasi-monotone mass fixer 
 ! End Modifications
 !   -----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+
+USE YOM_YGFL , ONLY : YGFLC, LTRCMFIX, LTRCMFBC, NOPTMFIX
+USE YOMDYN   , ONLY : LQMBS
 USE INTDYN_MOD,ONLY : YYTRSCAW ,YYTLSCAW
 
 !   -----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGFL
+INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
@@ -80,6 +86,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRSCAW(KPROMA,KFLEV,YYTRSCAW%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXSL(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXSPSL(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POUT(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCUB(KPROMA,KFLEV) 
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -89,6 +96,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "laihvt.intfb.h"
 #include "laitvspcqm.intfb.h"
 #include "laitri.intfb.h"
+#include "laqmlimiter.intfb.h"
 
 !   -----------------------------------------------------------------------
 
@@ -175,11 +183,45 @@ ELSEIF (CDINT == 'LAITVSPCQM  ') THEN
 ELSEIF (CDINT == 'LAITQM      ') THEN
 
   ! Lagrange cubic polynomial, quasi-monotonic
-  CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,2, &
-   & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLA(KWK)), &
-   & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLO(KWK)), &
-   & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTW), &
-   & PXSL,POUT)
+  IF (YGFLC(KGFL)%LMASSFIX.AND.LTRCMFIX.AND.LTRCMFBC) THEN
+    IF (NOPTMFIX==2) THEN
+      ! Compute a separate non-filtered cubic Lagrange field and store in PCUB
+      CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,0, &
+        & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLA(KWK)), &
+        & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLO(KWK)), &
+        & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTW), &
+        & PXSL,POUT)
+      PCUB(:,:)=POUT(:,:)
+      CALL LAQMLIMITER(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
+        &            KL0(1,1,0),PXSL,POUT)
+    ELSE
+      ! Use only the ECMWF QMSL cubic Lagrange field
+      CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,2, &
+        & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLA(KWK)), &
+        & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLO(KWK)), &
+        & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTW), &
+        & PXSL,POUT)
+    ENDIF
+  ELSE
+! Lagrange cubic polynomial, quasi-monotonic
+    IF (LQMBS) THEN
+      ! Use Bermejo-Staniforth QMSL filter
+      CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,0, &
+        & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLA(KWK)), &
+        & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLO(KWK)), &
+        & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTW), &
+        & PXSL,POUT)
+      CALL LAQMLIMITER(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
+        &            KL0(1,1,0),PXSL,POUT)
+    ELSE
+      ! Use default ECMWF QMSL filter
+      CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,2, &
+        & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLA(KWK)), &
+        & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLO(KWK)), &
+        & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTW), &
+        & PXSL,POUT)
+    ENDIF
+  ENDIF
 
 ELSEIF (CDINT == 'LAITQMH     ') THEN
 

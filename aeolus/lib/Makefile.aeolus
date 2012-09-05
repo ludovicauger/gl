@@ -4,59 +4,47 @@
 #                                                #
 #    Written by:  Jos de Kloe/David Tan          #
 #    created:     14-Sep-2005                    #
-#    last change: 04-Aug-2009                    #
+#    last change: 16-Dec-2011                    #
 #------------------------------------------------#
 
 # General settings and compiler options
 include  ../Makeoptions
 
 # include all Objects.txt files, defining which objects to use
-# define: DEP_AUXILIARY  OBJECTS_AUXILIARY
 include ../auxiliary/Objects.txt
-# define: DEP_OPTICALPROPERTIES  OBJECTS_OPTICALPROPERTIES
 include ../OpticalProperties/Objects.txt
-# define: DEP_CLASSIFICATION  OBJECTS_CLASSIFICATION
 include ../Classification/Objects.txt
-# define: DEP_LITETESTDATA  OBJECTS_LITETESTDATA
 include ../LiteTestData/Objects.txt
-# define: DEP_DATASTRUCTURES  OBJECTS_DATASTRUCTURES
 include ../DataStructures/Objects.txt
-# define: DEP_MATCH_AMD OBJECTS_MATCH_AMD
 include ../Match_AMD/Objects.txt
-# define: DEP_DIRECTBINARYIO  OBJECTS_DIRECTBINARYIO
 include ../DirectBinaryIO/Objects.txt
-# define: DEP_HLOS_RETRIEVAL  OBJECTS_HLOS_RETRIEVAL
 include ../HLOS_retrieval/Objects.txt
-# define: DEP_KVT_MODULE  OBJECTS_KVT_MODULE
 include ../KVT_module/Objects.txt
-# define: DEP_L1B_FILE_HANDLING  OBJECTS_L1B_FILE_HANDLING
 include ../L1B_file_handling/Objects.txt
-# define: DEP_L2BC_FILE_HANDLING  OBJECTS_L2BC_FILE_HANDLING
 include ../L2BC_file_handling/Objects.txt
-# define: DEP_L2B_AUXPAR_FILE_HANDLING  OBJECTS_L2B_AUXPAR_FILE_HANDLING
 include ../L2B_AuxPar_file_handling/Objects.txt
-# define: DEP_PREPROC  OBJECTS_PREPROC
 include ../Preproc_module/Objects.txt
-# define: DEP_RAYLEIGHBRILLOUINPROCESSING  OBJECTS_RAYLEIGHBRILLOUINPROCESSING
 include ../RayleighBrillouinProcessing/Objects.txt
-# define: DEP_RBC_FILE_HANDLING  OBJECTS_RBC_FILE_HANDLING
 include ../RBC_FileHandling/Objects.txt
-# define: DEP_SUPPORT  OBJECTS_SUPPORT
+include ../AuxCal_file_handling/Objects.txt
+include ../AuxClim_file_handling/Objects.txt
 include ../support/Objects.txt
+include ../L1B_BRC_Grouping/Objects.txt
+include ../AMD_file_handling/Objects.txt
+include ../ThinLayer/Objects.txt
+include ../MolScat/Objects.txt
+include ../MieCoreProcessing/Objects.txt
+include ../InputScreening/Objects.txt
+include ../Meas_Selection_Weighting/Objects.txt
+include ../L2B_WindResultExtraction/Objects.txt
+include ../L1B_geolocation_extraction/Objects.txt
+
+# include the ee_cfi library in case we wish to use it
+# this defines the LIBS_DIR and LIBS variables
+include ../library_definition
+
 # define: DEP_XML  OBJECTS_XML  XML_LIBS_DIR  XML_LIBS
 include ../xml_module/Objects.txt
-# Definition of the objects for AMD_FileHandling module
-include ../AMD_file_handling/Objects.txt
-# Definition of the objects for ThinLayer module
-include ../ThinLayer/Objects.txt
-# Definition of the objects for MolScat module
-include ../MolScat/Objects.txt
-# Definition of the objects for MieCoreProcessing module
-include ../MieCoreProcessing/Objects.txt
-# Definition of the objects for InputScreening module
-include ../InputScreening/Objects.txt
-# Definition of the objects for Meas_Selection_Weighting
-include ../Meas_Selection_Weighting/Objects.txt
 
 # executables to be made by this script
 EXECUTABLE = L2B_processor
@@ -81,13 +69,19 @@ LIB_OBJECTS = $(OBJECTS_AUXILIARY) \
               $(OBJECTS_PREPROC) \
               $(OBJECTS_RAYLEIGHBRILLOUINPROCESSING) \
               $(OBJECTS_RBC_FILE_HANDLING) \
+              $(OBJECTS_AUXCAL_FILE_HANDLING) \
+              $(OBJECTS_AUXCLIM_FILE_HANDLING) \
               $(OBJECTS_AMD_FILE_HANDLING) \
               $(OBJECTS_SUPPORT) \
               $(OBJECTS_XML) \
               $(OBJECTS_THINLAYER) \
               $(OBJECTS_MIECOREPROCESSING) \
               $(OBJECTS_INPUT_SCREENING) \
-              $(OBJECTS_SELANDWEIGHMEASUREMENTS)
+              $(OBJECTS_SELANDWEIGHMEASUREMENTS) \
+              $(OBJECTS_BRC_GROUPING) \
+              $(OBJECTS_L2B_WIND_EXTRACTION) \
+              $(OBJECTS_L1B_DATA_EXTRACTION)
+
 # objects needed by the executable
 OBJECTS    =  l2bp_module.o
 
@@ -104,7 +98,7 @@ $(EXECUTABLE): $(EXECUTABLE).o $(OBJECTS) $(L2BPLIB)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE) \
                 $(EXECUTABLE).o $(OBJECTS) \
-                 -L./ -lL2BP $(XML_LIBS_DIR) $(XML_LIBS)
+                 -L./ -lL2BP $(LIBS_DIR) $(LIBS)
 
 # make all needed object files
 $(EXECUTABLE).o: ../main/$(EXECUTABLE).o
@@ -153,6 +147,10 @@ $(OBJECTS_RAYLEIGHBRILLOUINPROCESSING):
 	cd $(DEP_RAYLEIGHBRILLOUINPROCESSING); $(MAKE) -f Makefile.aeolus
 $(OBJECTS_RBC_FILE_HANDLING):
 	cd $(DEP_RBC_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
+$(OBJECTS_AUXCAL_FILE_HANDLING):
+	cd $(DEP_AUXCAL_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
+$(OBJECTS_AUXCLIM_FILE_HANDLING):
+	cd $(DEP_AUXCLIM_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
 $(OBJECTS_SUPPORT):
 	cd $(DEP_SUPPORT); $(MAKE) -f Makefile.aeolus
 $(OBJECTS_XML):
@@ -169,6 +167,12 @@ $(OBJECTS_INPUT_SCREENING):
 	cd $(DEP_INPUT_SCREENING); $(MAKE) -f Makefile.aeolus
 $(OBJECTS_SELANDWEIGHMEASUREMENTS):
 	cd $(DEP_SELANDWEIGHMEASUREMENTS); $(MAKE) -f Makefile.aeolus
+$(OBJECTS_BRC_GROUPING):
+	cd $(DEP_BRC_GROUPING); $(MAKE) -f Makefile.aeolus
+$(OBJECTS_L2B_WIND_EXTRACTION):
+	cd $(DEP_L2B_WIND_EXTRACTION); $(MAKE) -f Makefile.aeolus
+$(OBJECTS_L1B_DATA_EXTRACTION):
+	cd $(DEP_L1B_DATA_EXTRACTION); $(MAKE) -f Makefile.aeolus
 
 #--------------------------------------------------------------------
 # a line to create the symlink Preproc_module, in case it is missing
@@ -180,9 +184,7 @@ $(OBJECTS_SELANDWEIGHMEASUREMENTS):
 # a rule to create the Makeoptions file, in case it is missing
 #--------------------------------------------------------------------
 ../Makeoptions:
-	cd ..; Set_Makeoptions
-
-
+	cd ..; ./Set_Makeoptions.sc
 
 #--------------------------------------------------------------------
 # some code to clean up and build again

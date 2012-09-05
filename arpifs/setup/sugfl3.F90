@@ -43,12 +43,14 @@ SUBROUTINE SUGFL3
 !     --------------
 !      K. YESSAD (Nov 2011) former SUDYN_SETGFLATTR code put in new SUGFL3; + minor cleanings
 !      J.M. Piriou and E. Bazile (Sep 2011): new GFL variables (LCONV, ICONV, RCONV, SCONV)
+!      M. Diamantakis Jun-2012: code for Bermejo & Conde quasi-monotone mass fixer
 !     End Modifications
 !------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LPC_FULL , LPC_CHEAP
 USE YOMPHY   , ONLY : LMPHYS
 USE YOEPHY   , ONLY : NEPHYS_PCFULL      ,LEPHYS
@@ -65,18 +67,19 @@ USE YOMDYN   , ONLY : LSPLTHOIGFL
 
 USE YOM_YGFL , ONLY : YL, YLCONV, YICONV,YRCONV,YSCONV, YI, &
  & YLRAD, YIRAD, YS, YR, YG, YH, YTKE, YA, YO3, YSRC, YEXT,YQ, &
- & YCPF, YSPF, YAERO, YGRG, YGRGTEND, YFORC, YEZDIAG, YGHG, &
+ & YCPF, YSPF, YAERO, YGRG, YCHEM, YGRGTEND, YFORC, YEZDIAG, YGHG, &
  & YCVGQ, YTRAC, YSDSAT, YCVV, YQVA, &
  & YUOM, YUAL, YDOM, YDAL, YUEN, YUNEBH, YERA40, YNOGW, YSLDIA, &
  & YRKTH, YRKTQV, YRKTQC, &
  & YQ_NL, YI_NL, YIRAD_NL, YS_NL, YR_NL, YG_NL, YH_NL, YTKE_NL, YA_NL, YO3_NL, YSRC_NL,&
  & YL_NL, YLCONV_NL, YICONV_NL, YRCONV_NL, YSCONV_NL, &
- & YLRAD_NL, YEXT_NL, YCPF_NL, YSPF_NL, YAERO_NL, YGRG_NL, YFORC_NL, &
+ & YLRAD_NL, YEXT_NL, YCPF_NL, YSPF_NL, YAERO_NL, YGRG_NL, YCHEM_NL, YFORC_NL, &
  & YEZDIAG_NL, YGHG_NL, YCVGQ_NL, YTRAC_NL, YSDSAT_NL, YCVV_NL, YQVA_NL, &
  & YUOM_NL, YUAL_NL, YDOM_NL, YDAL_NL, YUEN_NL, YUNEBH_NL, YERA40_NL, YSLDIA_NL, YNOGW_NL, &
- & NGFL_EXT, NAERO, NGRG, NGFL_FORC, NGFL_EZDIAG, NGHG, NTRAC, NERA40, NSLDIA, NNOGW, &
+ & NGFL_EXT, NAERO, NGRG, NCHEM, NGFL_FORC, NGFL_EZDIAG, NGHG, NTRAC, NERA40, NSLDIA, NNOGW, &
  & YLRCH4_NL, YLRCH4, YCH4S_NL, YCH4S, NGRG_CPLO4, YGRGTEND_NL, &
- & YRKTH_NL,YRKTQV_NL,YRKTQC_NL,YAEROUT,YAEROUT_NL,NAEROUT,YUVP,YUVP_NL,NUVP
+ & YRKTH_NL,YRKTQV_NL,YRKTQC_NL,YAEROUT,YAEROUT_NL,NAEROUT,YUVP,YUVP_NL,NUVP,YPHYS,YPHYS_NL, &
+ & YGFL, YGFLC, LTRCMFIX, LTRCMFBC, NFLDSFIX, NMFIXFLDS, NGFL_PHYS
 USE GFL_SUBS_MOD , ONLY : SET_GFL_ATTR,PRINT_GFL
 
 !     ------------------------------------------------------------------
@@ -563,7 +566,7 @@ IF(NGHG > 0 .AND. YCH4S%LACTIVE) THEN
    & PREFVALC=YCH4S_NL%REFVALC)
 ENDIF
 
-! Aerosols, greenhouse gases, tracers, reactive gases:
+! * Aerosols, greenhouse gases, tracers, CHEM, reactive gases:
 !   Remark k.y.: these variables are currently used for ECMWF applications
 !    and LDADV=LSLAG in the CALL of SET_GFL_ATTR
 !    (that means that the namelist value of Y[X]_NL(JGFL)%LADV and
@@ -614,6 +617,17 @@ DO JGFL=1,NGRG
    & KCOUPLING=YGRG_NL(JGFL)%NCOUPLING,CDSLINT=CLSLINT,&
    & PREFVALC=YGRG_NL(JGFL)%REFVALC)
 ENDDO
+DO JGFL=1,NCHEM
+  CALL SUCSLINT(YCHEM_NL(JGFL)%LSLHD, &
+   & YCHEM_NL(JGFL)%LVSPLIP,YCHEM_NL(JGFL)%LHV, &
+   & YCHEM_NL(JGFL)%LQM,YCHEM_NL(JGFL)%LQMH,YCHEM_NL(JGFL)%LINTLIN,CLSLINT)
+  LLPT=LPC_FULL .AND. LLDIAB .AND. YCHEM_NL(JGFL)%LPT.AND.LSLAG
+  LLPC = LLPC0.AND.YCHEM_NL(JGFL)%LPC
+  CALL SET_GFL_ATTR(YCHEM(JGFL),LDADV=YCHEM_NL(JGFL)%LADV,LDADV5=YCHEM_NL(JGFL)%LADV5,&
+   & LDT9=LLT9,LDPHY=YCHEM_NL(JGFL)%LPHY,LDPT=LLPT,LDPC=LLPC,&
+   & KCOUPLING=YCHEM_NL(JGFL)%NCOUPLING,CDSLINT=CLSLINT,&
+   & PREFVALC=YCHEM_NL(JGFL)%REFVALC)
+ENDDO
 DO JGFL=1,NGRG_CPLO4
   CALL SUCSLINT(YGRGTEND_NL(JGFL)%LSLHD, &
    & YGRGTEND_NL(JGFL)%LVSPLIP,YGRGTEND_NL(JGFL)%LHV, & 
@@ -627,7 +641,7 @@ DO JGFL=1,NGRG_CPLO4
    & PREFVALC=YGRGTEND_NL(JGFL)%REFVALC)
 ENDDO
 
-! ERA40 fields: these variables are currently used for ECMWF applications.
+! * ERA40 fields: these variables are currently used for ECMWF applications.
 DO JGFL=1,NERA40
   LLPT = .FALSE.
   LLPC = .FALSE. 
@@ -638,7 +652,7 @@ DO JGFL=1,NERA40
    & PREFVALC=YERA40_NL(JGFL)%REFVALC)
 ENDDO
 
-! NOGW fields: noro gwd scheme fields used for ECMWF applications
+! * NOGW fields: noro gwd scheme fields used for ECMWF applications
 DO JGFL=1,NNOGW
   LLPT = .FALSE.
   LLPC = .FALSE.
@@ -649,7 +663,7 @@ DO JGFL=1,NNOGW
    & PREFVALC=YNOGW_NL(JGFL)%REFVALC)
 ENDDO
 
-! NUVP fields: UV processor output fields used for ECMWF applications
+! * NUVP fields: UV processor output fields used for ECMWF applications
 DO JGFL=1,NUVP
   LLPT = .FALSE.
   LLPC = .FALSE.
@@ -660,7 +674,18 @@ DO JGFL=1,NUVP
    & PREFVALC=YUVP_NL(JGFL)%REFVALC)
 ENDDO
 
-! NAEROUT fields: aerosol output fields used for ECMWF applications
+! * NGFL_PHYS fields: PHYS
+DO JGFL=1,NGFL_PHYS
+  LLPT = .FALSE.
+  LLPC = .FALSE.
+  LLT9 = .FALSE.
+  CALL SET_GFL_ATTR(YPHYS(JGFL),LDADV=.FALSE.,LDT9=LLT9,&
+   & LDPHY=YPHYS_NL(JGFL)%LPHY,LDPT=LLPT, LDPC=LLPC,&
+   & KCOUPLING=YPHYS_NL(JGFL)%NCOUPLING,&
+   & PREFVALC=YPHYS_NL(JGFL)%REFVALC)
+ENDDO
+
+! * NAEROUT fields: aerosol output fields used for ECMWF applications
 DO JGFL=1,NAEROUT
   LLPT = .FALSE.
   LLPC = .FALSE.
@@ -671,7 +696,7 @@ DO JGFL=1,NAEROUT
    & PREFVALC=YAEROUT_NL(JGFL)%REFVALC)
 ENDDO
 
-! Semi-Lagrangian diagnostic fields: these variables are currently used for ECMWF applications.
+! * Semi-Lagrangian diagnostic fields: these variables are currently used for ECMWF applications.
 DO JGFL=1,NSLDIA
   LLPT = .FALSE.
   LLPC = .FALSE. 
@@ -726,6 +751,25 @@ DO JGFL=1,NGFL_EXT
    & PREFVALC=YEXT_NL(JGFL)%REFVALC)
   LLPHYLIN=LLPHYLIN.OR.YEXT_NL(JGFL)%LPHYLIN
 ENDDO
+
+! * Additional actions:
+
+! Save index of fields where application of Bermejo & Conde fixer is required
+IF (LTRCMFIX.AND.LTRCMFBC) THEN
+  NFLDSFIX=0
+  DO JGFL=1,YGFL%NUMFLDS
+    IF (YGFLC(JGFL)%LMASSFIX.AND.YGFLC(JGFL)%LADV) THEN
+      IF (TRIM(YGFLC(JGFL)%CSLINT)=='LAITQM'.OR.TRIM(YGFLC(JGFL)%CSLINT)=='LAITRI') THEN
+        NFLDSFIX=NFLDSFIX+1
+        NMFIXFLDS(NFLDSFIX)=JGFL
+      ELSE
+        YGFLC(JGFL)%LMASSFIX=.FALSE.
+        WRITE(NULOUT,*) 'QMFIXER CANNOT BE APPLIED ON FIELD:',TRIM(YGFLC(JGFL)%CNAME)
+        WRITE(NULOUT,*) 'QM CUBIC LAGRANGE MUST BE USED FOR ADVECTION'
+      ENDIF
+    ENDIF
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 

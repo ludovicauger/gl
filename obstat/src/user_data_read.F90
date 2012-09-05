@@ -122,7 +122,7 @@ elseif (trim(ctovsornot)=='geos') then
   isqltype=5
 elseif (trim(ctovsornot)=='tovs_skin') then
   isqltype=6
-elseif (trim(ctovsornot)=='radwd') then
+elseif (trim(ctovsornot)=='radar') then
   isqltype=7
 elseif (lera40) then
   clodbview='obstat_era40'

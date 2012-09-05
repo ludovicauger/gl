@@ -53,7 +53,6 @@ USE YOMSP    , ONLY : SPA1
 USE YOMSPJB  , ONLY : SP7A1
 USE YOMSPT7  , ONLY : SPA1T7
 USE YOMVAR   , ONLY : LTRREF
-USE YOMNMIA  , ONLY : NITNMI
 
 !     ------------------------------------------------------------------
 
@@ -75,7 +74,7 @@ IF (LHOOK) CALL DR_HOOK('ECOPTRA',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 IF(NSTEP==-999) THEN
-  ISTEP=NSTART-NITNMI
+  ISTEP=NSTART
 ELSE
   ISTEP=NSTEP
 ENDIF

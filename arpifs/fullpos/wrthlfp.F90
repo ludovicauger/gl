@@ -43,33 +43,36 @@ SUBROUTINE WRTHLFP(CDCONF)
 !      R. El Khatib : 03-04-17 Fullpos improvments
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib: 29-Feb-2012 simplified interface to norms computation
+!      R. El Khatib: 19-Jul-2012 LFIT* => NFIT*
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMMP    , ONLY :   LSPLITOUT,MYPROC   ,MYSETV   
+USE YOMMP    , ONLY : LSPLITOUT,MYPROC   ,MYSETV   
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY :         &
- & LFDBOP  
+USE YOMCT0   , ONLY : LFDBOP  
 USE YOMDIM   , ONLY : NPROMA   ,NSPEC2   
-USE YOMGRB   , ONLY : &
- & NGRBZ    ,NGRBSP   ,NGRBMSL  ,&
- & NGRBLNSP   
+USE YOM_GRIB_CODES  , ONLY : NGRBZ    ,NGRBSP   ,NGRBMSL  ,NGRBLNSP   
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMAUXB  , ONLY : GAUXBUF
 USE YOMAFN   , ONLY : TFP_DYNDS
-USE YOMFPC   , ONLY : CFPFMT   ,MFP3DFT  ,&
- & NFP3DFT  ,NFP2DF   ,LFITT  
-USE YOMFPG   , ONLY : NFPRGPL  ,NFPRGPG  ,NFPRGPLX
+USE YOMFPC   , ONLY : CFPFMT   ,MFP3DFT  ,NFP3DFT  ,NFP2DF   ,NFITT  
+USE YOMFPG   , ONLY : NFPRGPL
 USE YOMDFPB  , ONLY : HFPBUF
 USE YOMFP4L  , ONLY : NFLDFPL  ,NDYNFPL  ,NFPSPBL  ,NFPSPBG  ,LFPSRFL ,&
  & LFPSSRFG ,NFPSFLDG ,NFPSSETG ,NFPSLOCG ,RFPSLEVG ,RLEVFPL  
 USE YOMFPSP  , ONLY : SPBFP
 USE YOMFPSC2 , ONLY : NFPROMA
+
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM), EXTERNAL :: ISRCHEQ
 
 CHARACTER (LEN = 1) ::  CLMODE, CLP
@@ -89,6 +92,8 @@ LOGICAL :: LLDYN, LLSURF, LLUPPER
 REAL(KIND=JPRB) :: ZMEAN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 INTERFACE
 #include "specnorm.h"
 END INTERFACE
@@ -100,11 +105,12 @@ END INTERFACE
 #include "fcttim.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('WRTHLFP',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    PREPARATIONS.
 !              --------------
 
-IF (LHOOK) CALL DR_HOOK('WRTHLFP',0,ZHOOK_HANDLE)
 CALL GRSVCK(0)
 
 CLMODE = 'w'
@@ -136,7 +142,7 @@ IF (LLDYN.AND.(NFP3DFT+NFP2DF) > 0) THEN
   ALLOCATE(ILEVELU(IMAXDYFLD))
   ALLOCATE(ISENDU(IMAXDYFLD))
   ALLOCATE(ISKIPU(IMAXDYFLD))
-  IF( LFITT ) THEN
+  IF( NFITT>0 ) THEN
     ALLOCATE(IGRIBIOSH(4,NFPSPBG+1))
   ENDIF
 ENDIF
@@ -155,7 +161,7 @@ ENDIF
 !*       2.1   EXTRACT AND COPY SPECTRAL FIELDS
 !              --------------------------------
 
-IF (NFPSPBG > 0.AND.LFITT.AND.CFPFMT == 'MODEL'.AND.LLDYN) THEN
+IF (NFPSPBG > 0.AND.(NFITT>0).AND.CFPFMT == 'MODEL'.AND.LLDYN) THEN
 
 ! Initialise igribiosh data structure
 !   1 - grib code
@@ -303,7 +309,7 @@ IF (LLDYN.AND.(NFP3DFT+NFP2DF) > 0) THEN
 
 !  Gather global fields and write out
   IF(IGGMAX > 0) THEN
-    CALL WROUTGPGB(ZREAL,NFPRGPL,NFPRGPG,NFPRGPLX,IGGMAX,IGRIBIOGG,'t',CLMODE)
+    CALL WROUTGPGB(ZREAL,NFPRGPL,IGGMAX,IGRIBIOGG,'t',CLMODE)
   ENDIF
   DEALLOCATE(ZREAL)
   DEALLOCATE(IGRIBIOGG)
@@ -318,7 +324,7 @@ IF (LLDYN.AND.(NFP3DFT+NFP2DF) > 0) THEN
   DEALLOCATE(ILEVELU)
   DEALLOCATE(ISENDU)
   DEALLOCATE(ISKIPU)
-  IF( LFITT ) THEN
+  IF( NFITT>0 ) THEN
     DEALLOCATE(IGRIBIOSH)
   ENDIF
   IF (ALLOCATED(SPBFP)) DEALLOCATE(SPBFP)
@@ -326,6 +332,7 @@ ENDIF
 
 CALL GRSVCK(1)
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('WRTHLFP',1,ZHOOK_HANDLE)
 END SUBROUTINE WRTHLFP
 

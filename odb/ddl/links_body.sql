@@ -11,6 +11,6 @@ READONLY;
 CREATE VIEW links_body AS
   SELECT body, auxiliary
     FROM hdr
-    WHERE obstype=$satem 
+    WHERE ((obstype=$satem) OR (obstype=$allsky))
     AND  (($codetype == -1) OR (codetype == $codetype))
 ;

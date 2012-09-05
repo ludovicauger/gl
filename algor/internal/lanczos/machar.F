@@ -88,8 +88,6 @@ C     .. Local Scalars ..
       REAL A, B, BETA, BETAH, BETAIN, ONE, T, TEMP, TEMP1,
      *                  TEMPA, TWO, Y, Z, ZERO
       INTEGER           I, ITEMP, IZ, J, K, MX, NXRES
-C     .. Intrinsic Functions ..
-      INTRINSIC         ABS, REAL, INT
 C     .. Statement Functions ..
       REAL CONV
 C     .. Statement Function definitions ..

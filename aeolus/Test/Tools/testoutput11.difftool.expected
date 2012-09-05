@@ -4,4 +4,7 @@
  command     = E_N_D_R_E_A_L_A_C_C_
  word1_input = E_N_D_R_E_A_L_A_C_C_junk
  word2_input = E_N_D_R_E_A_L_A_C_C_junk
- an error was reported from within subroutine: compare_buffers_word_by_word;a syntax error was reported by the difftool
+ the problem occurred at:
+ buffer 1, line: 7
+ buffer 2, line: 8
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] an error was reported from within subroutine: compare_buffers_word_by_word;a syntax error was reported by the difftool

@@ -22,6 +22,7 @@ module AuxClim_DataStructure
   !                              caused by a misunderstanding on L1B side
   !     23-Apr-2009  D. Tan      Type fix for HP-UX
   !     12-Jul-2010  J. de Kloe  added error handlers on some write statements
+  !     24-Mar-2011  J. de Kloe  phase out use of verbosity module
   !
   !  #]
   !  #[ modules used 
@@ -55,8 +56,6 @@ module AuxClim_DataStructure
   ! support modules
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE LunManager, only: fileunit_stdout
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-                              VerbosityReport, print_verbosity_setting
   USE numerics, only: i8_, r8_
   USE ErrorHandler, only: no_error, error_programming, error_allocate, &
                           error_writing_file, error_reading_file

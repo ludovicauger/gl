@@ -1,358 +1,625 @@
  running testprogram: TestClassification
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] In Init_Logging(): Stdout log level set to: DEBUG
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] In Init_Logging(): Stderr log level set to: NOOP
  initialising MolScat Module
- initialising L1B BRC datastructure ...
- (allocating and initialising binary datasets as well)
- reading backscatter data for brc:             1
- Succesfully added a Rayleigh observation for class:             1  = 
- classified_as_cloud
- L2B%Rayleigh_MDS%N_Obs_Actual =        1
- L2B%Rayleigh_MDS%N_Obs_Max    =             4
- Succesfully added a Rayleigh observation for class:             2  = 
- classified_as_no_cloud
- L2B%Rayleigh_MDS%N_Obs_Actual =        2
- L2B%Rayleigh_MDS%N_Obs_Max    =             4
- Succesfully added a Mie observation for class:             1  = 
- classified_as_cloud
- L2B%Mie_MDS%N_Obs_Actual =        1
- L2B%Mie_MDS%N_Obs_Max    =             4
- Succesfully added a Mie observation for class:             2  = 
- classified_as_no_cloud
- L2B%Mie_MDS%N_Obs_Actual =        2
- L2B%Mie_MDS%N_Obs_Max    =             4
-Mie        Rayleigh   Mie     Rayleigh
-Meas       Meas       Obs     Obs  
-mi cl nc : mi cl nc : cl nc : cl nc
----------: 67  0  0 : ------:  0  0 
----------: 67  0  0 : ------:  0  0 
----------: 67  0  0 : ------:  0  0 
----------: 67  0  0 : ------:  0  0 
----------: 67  0  0 : ------:  0  0 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0 67  0 :  0 67  0 : 67  0 : 67  0 
- 0 67  0 :          : 67  0 : 
-56 11  0 : 56 11  0 : 11  0 : 11  0 
-56 11  0 :          : 11  0 : 
-67  0  0 : ---------:  0  0 : ------
-67  0  0 : ---------:  0  0 : ------
-67  0  0 : ---------:  0  0 : ------
+ reading backscatter data for brc:            1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Succesfully added a Rayleigh profile for class: 1 = classified_as_cloud
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] profile_id = 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 1 to Rayleigh profile with id 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 2 to Rayleigh profile with id 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Succesfully added a Rayleigh profile for class: 2 = classified_as_no_cloud
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] profile_id = 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 3 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 4 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 5 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 6 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 7 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 8 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 9 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 10 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 11 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 12 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 13 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 14 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 15 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 16 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 17 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 18 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 19 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Succesfully added a Mie profile for class: 1 = classified_as_cloud
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] profile_id = 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 1 to Mie profile with id 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 2 to Mie profile with id 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 3 to Mie profile with id 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 4 to Mie profile with id 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Succesfully added a Mie profile for class: 2 = classified_as_no_cloud
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] profile_id = 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 5 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 6 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 7 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 8 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 9 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 10 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 11 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 12 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 13 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 14 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 15 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 16 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 17 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 18 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 19 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 20 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 21 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Mie Meas
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] mi   cl   nc
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0   67    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0   67    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 56   11    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 56   11    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 67    0    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 67    0    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 67    0    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Rayleigh Meas
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] mi   cl   nc
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 67    0    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 67    0    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 67    0    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 67    0    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 67    0    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0   67    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 56   11    0
 REALACC(9)
 Measurement =  1
-Rayleigh                                                   Mie
-nr alt_range   extinction              backsc_r          c nr alt_range   extinction              backsc_r          c 
- 1 30500-32500               [missing]         [missing] 9
- 2 28500-30500 3.5550223846505324E-006         [missing] 9
- 3 26500-28500       0.000000000000000         [missing] 9
- 4 24500-26500 5.4369912093735362E-006         [missing] 9
- 5 22500-24500 2.2651622877145288E-006         [missing] 9
- 6 20500-22500 9.3537934693544020E-006 1.077062374245473 2  1 20500-22500 9.3537934693544020E-006 1.077062374245473 2
- 7 18500-20500 4.5256102855477627E-006 1.075688816855754 2  2 18500-20500 4.5256102855477627E-006 1.075688816855754 2
- 8 16500-18500 1.1579375121720179E-005 1.057424441524310 2  3 16500-18500 1.1579375121720179E-005 1.057424441524310 2
- 9 15500-16500 2.1417444201082620E-006 1.089809630459126 2  4 15500-16500 2.1417444201082620E-006 1.089809630459126 2
-10 14500-15500 1.7196666188988299E-005 1.050862944162437 2  5 14500-15500 1.7196666188988299E-005 1.050862944162437 2
-11 13500-14500 8.1030228549530960E-006 1.045277777777778 2  6 13500-14500 8.1030228549530960E-006 1.045277777777778 2
-12 12500-13500 1.7871542424559534E-005 1.038655462184874 2  7 12500-13500 1.7871542424559534E-005 1.038655462184874 2
-13 11500-12500 7.6918106340904879E-006 1.026153846153846 2  8 11500-12500 7.6918106340904879E-006 1.026153846153846 2
-14 10500-11500 2.9356339502057529E-005 1.041489361702128 2  9 10500-11500 2.9356339502057529E-005 1.041489361702128 2
-15  9500-10500 6.4192186040801840E-006 1.022875816993464 2 10  9500-10500 6.4192186040801840E-006 1.022875816993464 2
-16  8500- 9500 3.7076334550293715E-005 1.047560975609756 2 11  8500- 9500 3.7076334550293715E-005 1.047560975609756 2
-17  7500- 8500 1.0221381249707706E-005 1.037485714285714 2 12  7500- 8500 1.0221381249707706E-005 1.037485714285714 2
-18  6500- 7500 5.8114749522041462E-005 1.077472527472527 2 13  6500- 7500 5.8114749522041462E-005 1.077472527472527 2
-19  5500- 6500 1.0968053651508440E-005 1.059788359788360 2 14  5500- 6500 1.0968053651508440E-005 1.059788359788360 2
-20  4500- 5500 7.1057236182848147E-005 1.075647668393782 2 15  4500- 5500 7.1057236182848147E-005 1.075647668393782 2
-21  3500- 4500 2.4167447916339797E-005 1.070103092783505 2 16  3500- 4500 2.4167447916339797E-005 1.070103092783505 2
-22  2500- 3500 9.3238669069543487E-005 1.100529100529100 2 17  2500- 3500 9.3238669069543487E-005 1.100529100529100 2
-23  1500- 2500 5.9568460358195070E-004 4.474903474903476 1 18  2000- 2500 5.9568460358195070E-004 4.474903474903476 1
-                                                           19  1500- 2000 5.9568460358195070E-004 4.474903474903476 1
-24   500- 1500               [missing]         [missing] 9 20  1000- 1500               [missing]         [missing] 9
-                                                           21   500- 1000               [missing]         [missing] 9
-                                                           22     0-  500               [missing]         [missing] 9
-                                                           23  -500-    0               [missing]         [missing] 9
-                                                           24 -1000- -500               [missing]         [missing] 9
+Rayleigh                                                     Mie
+nr alt_range   extinction               backsc_r           c nr alt_range   extinction               backsc_r           c 
+ 1 30500-32500                [missing]          [missing] 9
+ 2 28500-30500 3.60386060167705296E-006          [missing] 9
+ 3 26500-28500 0.00000000000000000E+000          [missing] 9
+ 4 24500-26500 5.50606242101527841E-006          [missing] 9
+ 5 22500-24500 2.35062772574333418E-006          [missing] 9
+ 6 20500-22500 8.95485510053587347E-006 1.0770623742454728 2  1 20500-22500 8.95485510053587347E-006 1.0770623742454728 2
+ 7 18500-20500 4.72959453339714661E-006 1.0756888168557537 2  2 18500-20500 4.72959453339714661E-006 1.0756888168557537 2
+ 8 16500-18500 1.15562842728825240E-005 1.0574244415243101 2  3 16500-18500 1.15562842728825240E-005 1.0574244415243101 2
+ 9 15500-16500 0.00000000000000000E+000 1.0898096304591265 2  4 15500-16500 0.00000000000000000E+000 1.0898096304591265 2
+10 14500-15500 0.00000000000000000E+000 1.0508629441624366 2  5 14500-15500 0.00000000000000000E+000 1.0508629441624366 2
+11 13500-14500 0.00000000000000000E+000 1.0452777777777778 2  6 13500-14500 0.00000000000000000E+000 1.0452777777777778 2
+12 12500-13500 0.00000000000000000E+000 1.0386554621848740 2  7 12500-13500 0.00000000000000000E+000 1.0386554621848740 2
+13 11500-12500 0.00000000000000000E+000 1.0261538461538462 2  8 11500-12500 0.00000000000000000E+000 1.0261538461538462 2
+14 10500-11500 0.00000000000000000E+000 1.0414893617021277 2  9 10500-11500 0.00000000000000000E+000 1.0414893617021277 2
+15  9500-10500 0.00000000000000000E+000 1.0228758169934640 2 10  9500-10500 0.00000000000000000E+000 1.0228758169934640 2
+16  8500- 9500 0.00000000000000000E+000 1.0475609756097561 2 11  8500- 9500 0.00000000000000000E+000 1.0475609756097561 2
+17  7500- 8500 0.00000000000000000E+000 1.0374857142857143 2 12  7500- 8500 0.00000000000000000E+000 1.0374857142857143 2
+18  6500- 7500 0.00000000000000000E+000 1.0774725274725274 2 13  6500- 7500 0.00000000000000000E+000 1.0774725274725274 2
+19  5500- 6500 0.00000000000000000E+000 1.0597883597883597 2 14  5500- 6500 0.00000000000000000E+000 1.0597883597883597 2
+20  4500- 5500 0.00000000000000000E+000 1.0756476683937823 2 15  4500- 5500 0.00000000000000000E+000 1.0756476683937823 2
+21  3500- 4500 2.41475828737977109E-005 1.0701030927835051 2 16  3500- 4500 2.41475828737977109E-005 1.0701030927835051 2
+22  2500- 3500 9.34927856780121028E-005 1.1005291005291005 2 17  2500- 3500 9.34927856780121028E-005 1.1005291005291005 2
+23  1500- 2500 5.95497612144547028E-004 4.4749034749034751 1 18  2000- 2500 5.95497612144547028E-004 4.4749034749034751 1
+                                                             19  1500- 2000 5.95497612144547028E-004 4.4749034749034751 1
+24   500- 1500                [missing]          [missing] 9 20  1000- 1500                [missing]          [missing] 9
+                                                             21   500- 1000                [missing]          [missing] 9
+                                                             22     0-  500                [missing]          [missing] 9
+                                                             23  -500-    0                [missing]          [missing] 9
+                                                             24 -1000- -500                [missing]          [missing] 9
 ENDREALACC
  Map of Rayleigh L1B measurements used:
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .       -------------------------------------------------------------------
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .Meas:  0000000000000000000000000000000000000000000000000000000000000000000
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .       0000000001111111111222222222233333333334444444444555555555566666666
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .       1234567890123456789012345678901234567890123456789012345678901234567
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .       -------------------------------------------------------------------
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin  1:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin  2:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin  3:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin  4:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin  5:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin  6:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin  7:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin  8:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin  9:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 10:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 11:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 12:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 13:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 14:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 15:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 16:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 17:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 18:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 19:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 20:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 21:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 22:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 23:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 24:......................???????????..................................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .       -------------------------------------------------------------------
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .Meas:  0000000000000000000000000000000000000000000000000000000000000000000
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .       0000000001111111111222222222233333333334444444444555555555566666666
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .       1234567890123456789012345678901234567890123456789012345678901234567
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .       -------------------------------------------------------------------
+ Map of Mie L1B measurements used:
        -------------------------------------------------------------------
-Meas:  0000000001111111111222222222233333333334444444444555555555566666666
+Meas:  0000000000000000000000000000000000000000000000000000000000000000000
+       0000000001111111111222222222233333333334444444444555555555566666666
        1234567890123456789012345678901234567890123456789012345678901234567
        -------------------------------------------------------------------
-bin  1:0000000000000000000000000000000000000000000000000000000000000000000
-bin  2:0000000000000000000000000000000000000000000000000000000000000000000
-bin  3:0000000000000000000000000000000000000000000000000000000000000000000
-bin  4:0000000000000000000000000000000000000000000000000000000000000000000
-bin  5:0000000000000000000000000000000000000000000000000000000000000000000
-bin  6:2222222222222222222222222222222222222222222222222222222222222222222
-bin  7:2222222222222222222222222222222222222222222222222222222222222222222
-bin  8:2222222222222222222222222222222222222222222222222222222222222222222
-bin  9:2222222222222222222222222222222222222222222222222222222222222222222
-bin 10:2222222222222222222222222222222222222222222222222222222222222222222
-bin 11:2222222222222222222222222222222222222222222222222222222222222222222
-bin 12:2222222222222222222222222222222222222222222222222222222222222222222
-bin 13:2222222222222222222222222222222222222222222222222222222222222222222
-bin 14:2222222222222222222222222222222222222222222222222222222222222222222
-bin 15:2222222222222222222222222222222222222222222222222222222222222222222
-bin 16:2222222222222222222222222222222222222222222222222222222222222222222
-bin 17:2222222222222222222222222222222222222222222222222222222222222222222
-bin 18:2222222222222222222222222222222222222222222222222222222222222222222
-bin 19:2222222222222222222222222222222222222222222222222222222222222222222
-bin 20:2222222222222222222222222222222222222222222222222222222222222222222
-bin 21:2222222222222222222222222222222222222222222222222222222222222222222
-bin 22:2222222222222222222222222222222222222222222222222222222222222222222
+bin  1:1111111111111111111111111111111111111111111111111111111111111111111
+bin  2:1111111111111111111111111111111111111111111111111111111111111111111
+bin  3:1111111111111111111111111111111111111111111111111111111111111111111
+bin  4:1111111111111111111111111111111111111111111111111111111111111111111
+bin  5:1111111111111111111111111111111111111111111111111111111111111111111
+bin  6:1111111111111111111111111111111111111111111111111111111111111111111
+bin  7:1111111111111111111111111111111111111111111111111111111111111111111
+bin  8:1111111111111111111111111111111111111111111111111111111111111111111
+bin  9:1111111111111111111111111111111111111111111111111111111111111111111
+bin 10:1111111111111111111111111111111111111111111111111111111111111111111
+bin 11:1111111111111111111111111111111111111111111111111111111111111111111
+bin 12:1111111111111111111111111111111111111111111111111111111111111111111
+bin 13:1111111111111111111111111111111111111111111111111111111111111111111
+bin 14:1111111111111111111111111111111111111111111111111111111111111111111
+bin 15:1111111111111111111111111111111111111111111111111111111111111111111
+bin 16:1111111111111111111111111111111111111111111111111111111111111111111
+bin 17:1111111111111111111111111111111111111111111111111111111111111111111
+bin 18:1111111111111111111111111111111111111111111111111111111111111111111
+bin 19:1111111111111111111111111111111111111111111111111111111111111111111
+bin 20:2222222222222222222222111111111112222222222222222222222222222222222
+bin 21:2222222222222222222222111111111112222222222222222222222222222222222
+bin 22:1111111111111111111111111111111111111111111111111111111111111111111
 bin 23:1111111111111111111111111111111111111111111111111111111111111111111
-bin 24:0000000000000000000000111111111110000000000000000000000000000000000
+bin 24:1111111111111111111111111111111111111111111111111111111111111111111
        -------------------------------------------------------------------
-Meas:  0000000001111111111222222222233333333334444444444555555555566666666
+Meas:  0000000000000000000000000000000000000000000000000000000000000000000
+       0000000001111111111222222222233333333334444444444555555555566666666
        1234567890123456789012345678901234567890123456789012345678901234567
        -------------------------------------------------------------------
- reading backscatter data for brc:             1
- reading backscatter data for brc:             2
- Succesfully added a Rayleigh observation for class:             1  = 
- classified_as_cloud
- L2B%Rayleigh_MDS%N_Obs_Actual =        1
- L2B%Rayleigh_MDS%N_Obs_Max    =             4
- Succesfully added a Rayleigh observation for class:             2  = 
- classified_as_no_cloud
- L2B%Rayleigh_MDS%N_Obs_Actual =        2
- L2B%Rayleigh_MDS%N_Obs_Max    =             4
- Succesfully added a Mie observation for class:             1  = 
- classified_as_cloud
- L2B%Mie_MDS%N_Obs_Actual =        1
- L2B%Mie_MDS%N_Obs_Max    =             4
- Succesfully added a Mie observation for class:             2  = 
- classified_as_no_cloud
- L2B%Mie_MDS%N_Obs_Actual =        2
- L2B%Mie_MDS%N_Obs_Max    =             4
-Mie        Rayleigh   Mie     Rayleigh
-Meas       Meas       Obs     Obs  
-mi cl nc : mi cl nc : cl nc : cl nc
----------: 67  0  0 : ------:  0  0 
----------: 67  0  0 : ------:  0  0 
----------: 67  0  0 : ------:  0  0 
----------: 67  0  0 : ------:  0  0 
----------: 67  0  0 : ------:  0  0 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
-41 26  0 : 41 26  0 : 26  0 : 26  0 
-41 26  0 :          : 26  0 : 
-41 26  0 : 41 26  0 : 26  0 : 26  0 
-41 26  0 :          : 26  0 : 
-67  0  0 : ---------:  0  0 : ------
-67  0  0 : ---------:  0  0 : ------
-67  0  0 : ---------:  0  0 : ------
+ reading backscatter data for brc:            1
+ reading backscatter data for brc:            2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Succesfully added a Rayleigh profile for class: 1 = classified_as_cloud
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] profile_id = 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 1 to Rayleigh profile with id 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 2 to Rayleigh profile with id 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Succesfully added a Rayleigh profile for class: 2 = classified_as_no_cloud
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] profile_id = 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 3 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 4 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 5 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 6 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 7 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 8 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 9 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 10 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 11 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 12 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 13 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 14 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 15 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 16 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 17 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 18 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 19 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Succesfully added a Mie profile for class: 1 = classified_as_cloud
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] profile_id = 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 1 to Mie profile with id 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 2 to Mie profile with id 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 3 to Mie profile with id 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 4 to Mie profile with id 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Succesfully added a Mie profile for class: 2 = classified_as_no_cloud
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] profile_id = 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 5 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 6 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 7 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 8 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 9 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 10 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 11 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 12 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 13 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 14 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 15 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 16 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 17 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 18 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 19 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 20 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 21 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Mie Meas
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] mi   cl   nc
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 41   26    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 41   26    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 41   26    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 41   26    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 67    0    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 67    0    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 67    0    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Rayleigh Meas
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] mi   cl   nc
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 67    0    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 67    0    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 67    0    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 67    0    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 67    0    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 41   26    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 41   26    0
 REALACC(9)
 Measurement =  1
-Rayleigh                                                   Mie
-nr alt_range   extinction              backsc_r          c nr alt_range   extinction              backsc_r          c 
- 1 30500-32500               [missing]         [missing] 9
- 2 28500-30500 3.5550223846505324E-006         [missing] 9
- 3 26500-28500       0.000000000000000         [missing] 9
- 4 24500-26500 5.4369912093735362E-006         [missing] 9
- 5 22500-24500 3.2885563523182775E-006         [missing] 9
- 6 20500-22500 8.1443593400709080E-006 1.083870967741936 2  1 20500-22500 8.1443593400709080E-006 1.083870967741936 2
- 7 18500-20500 6.8992494757248108E-006 1.086319218241042 2  2 18500-20500 6.8992494757248108E-006 1.086319218241042 2
- 8 16500-18500 9.9204762966453384E-006 1.070238095238095 2  3 16500-18500 9.9204762966453384E-006 1.070238095238095 2
- 9 15500-16500 2.9033303506312871E-006 1.055393258426966 2  4 15500-16500 2.9033303506312871E-006 1.055393258426966 2
-10 14500-15500 1.6195697306057106E-005 1.051323828920570 2  5 14500-15500 1.6195697306057106E-005 1.051323828920570 2
-11 13500-14500 6.6394225052635054E-006 1.050277777777778 2  6 13500-14500 6.6394225052635054E-006 1.050277777777778 2
-12 12500-13500 2.6036230143727956E-005 1.044406779661017 2  7 12500-13500 2.6036230143727956E-005 1.044406779661017 2
-13 11500-12500       0.000000000000000 1.037751937984496 2  8 11500-12500       0.000000000000000 1.037751937984496 2
-14 10500-11500 3.5105121662916074E-005 1.036928571428571 2  9 10500-11500 3.5105121662916074E-005 1.036928571428571 2
-15  9500-10500 1.4549764586833849E-009 1.035657894736842 2 10  9500-10500 1.4549764586833849E-009 1.035657894736842 2
-16  8500- 9500 4.2861225804743883E-005 1.039815950920245 2 11  8500- 9500 4.2861225804743883E-005 1.039815950920245 2
-17  7500- 8500 3.8789892301810784E-006 1.037126436781609 2 12  7500- 8500 3.8789892301810784E-006 1.037126436781609 2
-18  6500- 7500 5.1349788218611181E-005 1.037608695652174 2 13  6500- 7500 5.1349788218611181E-005 1.037608695652174 2
-19  5500- 6500 1.0026580680896569E-005 1.033575129533679 2 14  5500- 6500 1.0026580680896569E-005 1.033575129533679 2
-20  4500- 5500 6.0874497277602302E-005 1.040050000000000 2 15  4500- 5500 6.0874497277602302E-005 1.040050000000000 2
-21  3500- 4500 2.3280625801713448E-005 1.041666666666667 2 16  3500- 4500 2.3280625801713448E-005 1.041666666666667 2
-22  2500- 3500 7.1216414478842038E-005 1.042048780487805 2 17  2500- 3500 7.1216414478842038E-005 1.042048780487805 2
-23  1500- 2500               [missing]         [missing] 9 18  2000- 2500               [missing]         [missing] 9
-                                                           19  1500- 2000               [missing]         [missing] 9
-24   500- 1500               [missing]         [missing] 9 20  1000- 1500               [missing]         [missing] 9
-                                                           21   500- 1000               [missing]         [missing] 9
-                                                           22     0-  500               [missing]         [missing] 9
-                                                           23  -500-    0               [missing]         [missing] 9
-                                                           24 -1000- -500               [missing]         [missing] 9
+Rayleigh                                                     Mie
+nr alt_range   extinction               backsc_r           c nr alt_range   extinction               backsc_r           c 
+ 1 30500-32500                [missing]          [missing] 9
+ 2 28500-30500 3.60386060167705296E-006          [missing] 9
+ 3 26500-28500 0.00000000000000000E+000          [missing] 9
+ 4 24500-26500 5.50606242101527841E-006          [missing] 9
+ 5 22500-24500 3.37380705306556571E-006          [missing] 9
+ 6 20500-22500 7.74421541676081719E-006 1.0838709677419356 2  1 20500-22500 7.74421541676081719E-006 1.0838709677419356 2
+ 7 18500-20500 7.10203835377034559E-006 1.0863192182410424 2  2 18500-20500 7.10203835377034559E-006 1.0863192182410424 2
+ 8 16500-18500 9.89728920231318672E-006 1.0702380952380952 2  3 16500-18500 9.89728920231318672E-006 1.0702380952380952 2
+ 9 15500-16500 0.00000000000000000E+000 1.0553932584269663 2  4 15500-16500 0.00000000000000000E+000 1.0553932584269663 2
+10 14500-15500 0.00000000000000000E+000 1.0513238289205702 2  5 14500-15500 0.00000000000000000E+000 1.0513238289205702 2
+11 13500-14500 0.00000000000000000E+000 1.0502777777777779 2  6 13500-14500 0.00000000000000000E+000 1.0502777777777779 2
+12 12500-13500 0.00000000000000000E+000 1.0444067796610170 2  7 12500-13500 0.00000000000000000E+000 1.0444067796610170 2
+13 11500-12500 0.00000000000000000E+000 1.0377519379844962 2  8 11500-12500 0.00000000000000000E+000 1.0377519379844962 2
+14 10500-11500 0.00000000000000000E+000 1.0369285714285714 2  9 10500-11500 0.00000000000000000E+000 1.0369285714285714 2
+15  9500-10500 0.00000000000000000E+000 1.0356578947368420 2 10  9500-10500 0.00000000000000000E+000 1.0356578947368420 2
+16  8500- 9500 0.00000000000000000E+000 1.0398159509202454 2 11  8500- 9500 0.00000000000000000E+000 1.0398159509202454 2
+17  7500- 8500 0.00000000000000000E+000 1.0371264367816091 2 12  7500- 8500 0.00000000000000000E+000 1.0371264367816091 2
+18  6500- 7500 0.00000000000000000E+000 1.0376086956521740 2 13  6500- 7500 0.00000000000000000E+000 1.0376086956521740 2
+19  5500- 6500 0.00000000000000000E+000 1.0335751295336788 2 14  5500- 6500 0.00000000000000000E+000 1.0335751295336788 2
+20  4500- 5500 0.00000000000000000E+000 1.0400499999999999 2 15  4500- 5500 0.00000000000000000E+000 1.0400499999999999 2
+21  3500- 4500 0.00000000000000000E+000 1.0416666666666667 2 16  3500- 4500 0.00000000000000000E+000 1.0416666666666667 2
+22  2500- 3500 7.59766554407924127E-005 1.0420487804878049 2 17  2500- 3500 7.59766554407924127E-005 1.0420487804878049 2
+23  1500- 2500                [missing]          [missing] 9 18  2000- 2500                [missing]          [missing] 9
+                                                             19  1500- 2000                [missing]          [missing] 9
+24   500- 1500                [missing]          [missing] 9 20  1000- 1500                [missing]          [missing] 9
+                                                             21   500- 1000                [missing]          [missing] 9
+                                                             22     0-  500                [missing]          [missing] 9
+                                                             23  -500-    0                [missing]          [missing] 9
+                                                             24 -1000- -500                [missing]          [missing] 9
 ENDREALACC
  Map of Rayleigh L1B measurements used:
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .       -------------------------------------------------------------------
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .Meas:  0000000000000000000000000000000000000000000000000000000000000000000
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .       0000000001111111111222222222233333333334444444444555555555566666666
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .       1234567890123456789012345678901234567890123456789012345678901234567
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .       -------------------------------------------------------------------
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin  1:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin  2:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin  3:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin  4:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin  5:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin  6:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin  7:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin  8:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin  9:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 10:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 11:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 12:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 13:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 14:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 15:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 16:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 17:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 18:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 19:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 20:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 21:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 22:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 23:....???????????????.....?????....??????............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 24:....???????????????.....?????....??????............................
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .       -------------------------------------------------------------------
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .Meas:  0000000000000000000000000000000000000000000000000000000000000000000
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .       0000000001111111111222222222233333333334444444444555555555566666666
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .       1234567890123456789012345678901234567890123456789012345678901234567
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .       -------------------------------------------------------------------
+ Map of Mie L1B measurements used:
        -------------------------------------------------------------------
-Meas:  0000000001111111111222222222233333333334444444444555555555566666666
+Meas:  0000000000000000000000000000000000000000000000000000000000000000000
+       0000000001111111111222222222233333333334444444444555555555566666666
        1234567890123456789012345678901234567890123456789012345678901234567
        -------------------------------------------------------------------
-bin  1:0000000000000000000000000000000000000000000000000000000000000000000
-bin  2:0000000000000000000000000000000000000000000000000000000000000000000
-bin  3:0000000000000000000000000000000000000000000000000000000000000000000
-bin  4:0000000000000000000000000000000000000000000000000000000000000000000
-bin  5:0000000000000000000000000000000000000000000000000000000000000000000
-bin  6:2222222222222222222222222222222222222222222222222222222222222222222
-bin  7:2222222222222222222222222222222222222222222222222222222222222222222
-bin  8:2222222222222222222222222222222222222222222222222222222222222222222
-bin  9:2222222222222222222222222222222222222222222222222222222222222222222
-bin 10:2222222222222222222222222222222222222222222222222222222222222222222
-bin 11:2222222222222222222222222222222222222222222222222222222222222222222
-bin 12:2222222222222222222222222222222222222222222222222222222222222222222
-bin 13:2222222222222222222222222222222222222222222222222222222222222222222
-bin 14:2222222222222222222222222222222222222222222222222222222222222222222
-bin 15:2222222222222222222222222222222222222222222222222222222222222222222
-bin 16:2222222222222222222222222222222222222222222222222222222222222222222
-bin 17:2222222222222222222222222222222222222222222222222222222222222222222
-bin 18:2222222222222222222222222222222222222222222222222222222222222222222
-bin 19:2222222222222222222222222222222222222222222222222222222222222222222
-bin 20:2222222222222222222222222222222222222222222222222222222222222222222
-bin 21:2222222222222222222222222222222222222222222222222222222222222222222
-bin 22:2222222222222222222222222222222222222222222222222222222222222222222
-bin 23:0000111111111111111000001111100001111110000000000000000000000000000
-bin 24:0000111111111111111000001111100001111110000000000000000000000000000
+bin  1:1111111111111111111111111111111111111111111111111111111111111111111
+bin  2:1111111111111111111111111111111111111111111111111111111111111111111
+bin  3:1111111111111111111111111111111111111111111111111111111111111111111
+bin  4:1111111111111111111111111111111111111111111111111111111111111111111
+bin  5:1111111111111111111111111111111111111111111111111111111111111111111
+bin  6:1111111111111111111111111111111111111111111111111111111111111111111
+bin  7:1111111111111111111111111111111111111111111111111111111111111111111
+bin  8:1111111111111111111111111111111111111111111111111111111111111111111
+bin  9:1111111111111111111111111111111111111111111111111111111111111111111
+bin 10:1111111111111111111111111111111111111111111111111111111111111111111
+bin 11:1111111111111111111111111111111111111111111111111111111111111111111
+bin 12:1111111111111111111111111111111111111111111111111111111111111111111
+bin 13:1111111111111111111111111111111111111111111111111111111111111111111
+bin 14:1111111111111111111111111111111111111111111111111111111111111111111
+bin 15:1111111111111111111111111111111111111111111111111111111111111111111
+bin 16:1111111111111111111111111111111111111111111111111111111111111111111
+bin 17:1111111111111111111111111111111111111111111111111111111111111111111
+bin 18:2222111111111111111222221111122221111112222222222222222222222222222
+bin 19:2222111111111111111222221111122221111112222222222222222222222222222
+bin 20:2222111111111111111222221111122221111112222222222222222222222222222
+bin 21:2222111111111111111222221111122221111112222222222222222222222222222
+bin 22:1111111111111111111111111111111111111111111111111111111111111111111
+bin 23:1111111111111111111111111111111111111111111111111111111111111111111
+bin 24:1111111111111111111111111111111111111111111111111111111111111111111
        -------------------------------------------------------------------
-Meas:  0000000001111111111222222222233333333334444444444555555555566666666
+Meas:  0000000000000000000000000000000000000000000000000000000000000000000
+       0000000001111111111222222222233333333334444444444555555555566666666
        1234567890123456789012345678901234567890123456789012345678901234567
        -------------------------------------------------------------------
- reading backscatter data for brc:             1
- reading backscatter data for brc:             2
- reading backscatter data for brc:             3
- Succesfully added a Rayleigh observation for class:             1  = 
- classified_as_cloud
- L2B%Rayleigh_MDS%N_Obs_Actual =        1
- L2B%Rayleigh_MDS%N_Obs_Max    =             4
- Succesfully added a Rayleigh observation for class:             2  = 
- classified_as_no_cloud
- L2B%Rayleigh_MDS%N_Obs_Actual =        2
- L2B%Rayleigh_MDS%N_Obs_Max    =             4
- Succesfully added a Mie observation for class:             1  = 
- classified_as_cloud
- L2B%Mie_MDS%N_Obs_Actual =        1
- L2B%Mie_MDS%N_Obs_Max    =             4
- Succesfully added a Mie observation for class:             2  = 
- classified_as_no_cloud
- L2B%Mie_MDS%N_Obs_Actual =        2
- L2B%Mie_MDS%N_Obs_Max    =             4
-Mie        Rayleigh   Mie     Rayleigh
-Meas       Meas       Obs     Obs  
-mi cl nc : mi cl nc : cl nc : cl nc
----------: 67  0  0 : ------:  0  0 
----------: 67  0  0 : ------:  0  0 
----------: 67  0  0 : ------:  0  0 
----------: 67  0  0 : ------:  0  0 
----------: 67  0  0 : ------:  0  0 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
- 0  0 67 :  0  0 67 :  0 67 :  0 67 
-39 28  0 : 39 28  0 : 28  0 : 28  0 
-39 28  0 :          : 28  0 : 
-39 28  0 : 39 28  0 : 28  0 : 28  0 
-39 28  0 :          : 28  0 : 
-67  0  0 : ---------:  0  0 : ------
-67  0  0 : ---------:  0  0 : ------
-67  0  0 : ---------:  0  0 : ------
+ reading backscatter data for brc:            1
+ reading backscatter data for brc:            2
+ reading backscatter data for brc:            3
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Succesfully added a Rayleigh profile for class: 1 = classified_as_cloud
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] profile_id = 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 1 to Rayleigh profile with id 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 2 to Rayleigh profile with id 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Succesfully added a Rayleigh profile for class: 2 = classified_as_no_cloud
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] profile_id = 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 3 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 4 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 5 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 6 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 7 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 8 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 9 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 10 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 11 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 12 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 13 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 14 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 15 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 16 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 17 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 18 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Rayleigh wind_result with counter set to: 19 to Rayleigh profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Succesfully added a Mie profile for class: 1 = classified_as_cloud
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] profile_id = 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 1 to Mie profile with id 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 2 to Mie profile with id 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 3 to Mie profile with id 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 4 to Mie profile with id 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Succesfully added a Mie profile for class: 2 = classified_as_no_cloud
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] profile_id = 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 5 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 6 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 7 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 8 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 9 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 10 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 11 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 12 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 13 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 14 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 15 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 16 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 17 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 18 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 19 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 20 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Added Mie wind_result with counter set to: 21 to Mie profile with id 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Mie Meas
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] mi   cl   nc
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 39   28    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 39   28    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 39   28    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 39   28    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 67    0    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 67    0    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 67    0    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Rayleigh Meas
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] mi   cl   nc
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 67    0    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 67    0    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 67    0    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 67    0    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 67    0    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 0    0   67
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 39   28    0
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] 39   28    0
 REALACC(9)
 Measurement =  1
-Rayleigh                                                   Mie
-nr alt_range   extinction              backsc_r          c nr alt_range   extinction              backsc_r          c 
- 1 30500-32500               [missing]         [missing] 9
- 2 28500-30500 3.5550223846505324E-006         [missing] 9
- 3 26500-28500       0.000000000000000         [missing] 9
- 4 24500-26500 5.4369912093735362E-006         [missing] 9
- 5 22500-24500 2.2651622877145288E-006         [missing] 9
- 6 20500-22500 9.3537934693544020E-006 1.073843058350101 2  1 20500-22500 9.3537934693544020E-006 1.073843058350101 2
- 7 18500-20500 4.5256102855477627E-006 1.084278768233387 2  2 18500-20500 4.5256102855477627E-006 1.084278768233387 2
- 8 16500-18500 1.2625358367129564E-005 1.068774703557312 2  3 16500-18500 1.2625358367129564E-005 1.068774703557312 2
- 9 15500-16500       0.000000000000000 1.072197309417040 2  4 15500-16500       0.000000000000000 1.072197309417040 2
-10 14500-15500 1.7989092123309507E-005 1.050914634146342 2  5 14500-15500 1.7989092123309507E-005 1.050914634146342 2
-11 13500-14500 6.4757666489980314E-006 1.048888888888889 2  6 13500-14500 6.4757666489980314E-006 1.048888888888889 2
-12 12500-13500 2.6195946935122545E-005 1.046271186440678 2  7 12500-13500 2.6195946935122545E-005 1.046271186440678 2
-13 11500-12500       0.000000000000000 1.040465116279070 2  8 11500-12500       0.000000000000000 1.040465116279070 2
-14 10500-11500 2.9345736491046472E-005 1.037092198581560 2  9 10500-11500 2.9345736491046472E-005 1.037092198581560 2
-15  9500-10500 1.1742037050568876E-005 1.036644736842105 2 10  9500-10500 1.1742037050568876E-005 1.036644736842105 2
-16  8500- 9500 3.1573149157138087E-005 1.036993865030675 2 11  8500- 9500 3.1573149157138087E-005 1.036993865030675 2
-17  7500- 8500 1.5563996038636037E-005 1.042356321839081 2 12  7500- 8500 1.5563996038636037E-005 1.042356321839081 2
-18  6500- 7500 4.4418659633573840E-005 1.049180327868853 2 13  6500- 7500 4.4418659633573840E-005 1.049180327868853 2
-19  5500- 6500 2.5416173901174179E-005 1.059473684210526 2 14  5500- 6500 2.5416173901174179E-005 1.059473684210526 2
-20  4500- 5500 4.9671148530608846E-005 1.054081632653061 2 15  4500- 5500 4.9671148530608846E-005 1.054081632653061 2
-21  3500- 4500 5.4169312191242254E-005 1.087692307692308 2 16  3500- 4500 5.4169312191242254E-005 1.087692307692308 2
-22  2500- 3500 8.8492572499386544E-005 1.152173913043478 2 17  2500- 3500 8.8492572499386544E-005 1.152173913043478 2
-23  1500- 2500               [missing]         [missing] 9 18  2000- 2500               [missing]         [missing] 9
-                                                           19  1500- 2000               [missing]         [missing] 9
-24   500- 1500               [missing]         [missing] 9 20  1000- 1500               [missing]         [missing] 9
-                                                           21   500- 1000               [missing]         [missing] 9
-                                                           22     0-  500               [missing]         [missing] 9
-                                                           23  -500-    0               [missing]         [missing] 9
-                                                           24 -1000- -500               [missing]         [missing] 9
+Rayleigh                                                     Mie
+nr alt_range   extinction               backsc_r           c nr alt_range   extinction               backsc_r           c 
+ 1 30500-32500                [missing]          [missing] 9
+ 2 28500-30500 3.60386060167705296E-006          [missing] 9
+ 3 26500-28500 0.00000000000000000E+000          [missing] 9
+ 4 24500-26500 5.50606242101527841E-006          [missing] 9
+ 5 22500-24500 2.35062772574333418E-006          [missing] 9
+ 6 20500-22500 8.95485510053587347E-006 1.0738430583501006 2  1 20500-22500 8.95485510053587347E-006 1.0738430583501006 2
+ 7 18500-20500 4.72959453339714661E-006 1.0842787682333874 2  2 18500-20500 4.72959453339714661E-006 1.0842787682333874 2
+ 8 16500-18500 1.26023282038342431E-005 1.0687747035573123 2  3 16500-18500 1.26023282038342431E-005 1.0687747035573123 2
+ 9 15500-16500 0.00000000000000000E+000 1.0721973094170403 2  4 15500-16500 0.00000000000000000E+000 1.0721973094170403 2
+10 14500-15500 0.00000000000000000E+000 1.0509146341463416 2  5 14500-15500 0.00000000000000000E+000 1.0509146341463416 2
+11 13500-14500 0.00000000000000000E+000 1.0488888888888890 2  6 13500-14500 0.00000000000000000E+000 1.0488888888888890 2
+12 12500-13500 0.00000000000000000E+000 1.0462711864406780 2  7 12500-13500 0.00000000000000000E+000 1.0462711864406780 2
+13 11500-12500 0.00000000000000000E+000 1.0404651162790697 2  8 11500-12500 0.00000000000000000E+000 1.0404651162790697 2
+14 10500-11500 0.00000000000000000E+000 1.0370921985815602 2  9 10500-11500 0.00000000000000000E+000 1.0370921985815602 2
+15  9500-10500 0.00000000000000000E+000 1.0366447368421052 2 10  9500-10500 0.00000000000000000E+000 1.0366447368421052 2
+16  8500- 9500 0.00000000000000000E+000 1.0369938650306749 2 11  8500- 9500 0.00000000000000000E+000 1.0369938650306749 2
+17  7500- 8500 0.00000000000000000E+000 1.0423563218390806 2 12  7500- 8500 0.00000000000000000E+000 1.0423563218390806 2
+18  6500- 7500 0.00000000000000000E+000 1.0491803278688525 2 13  6500- 7500 0.00000000000000000E+000 1.0491803278688525 2
+19  5500- 6500 0.00000000000000000E+000 1.0594736842105263 2 14  5500- 6500 0.00000000000000000E+000 1.0594736842105263 2
+20  4500- 5500 0.00000000000000000E+000 1.0540816326530613 2 15  4500- 5500 0.00000000000000000E+000 1.0540816326530613 2
+21  3500- 4500 1.58327301881967961E-005 1.0876923076923077 2 16  3500- 4500 1.58327301881967961E-005 1.0876923076923077 2
+22  2500- 3500 1.23587820392803775E-004 1.1521739130434783 2 17  2500- 3500 1.23587820392803775E-004 1.1521739130434783 2
+23  1500- 2500                [missing]          [missing] 9 18  2000- 2500                [missing]          [missing] 9
+                                                             19  1500- 2000                [missing]          [missing] 9
+24   500- 1500                [missing]          [missing] 9 20  1000- 1500                [missing]          [missing] 9
+                                                             21   500- 1000                [missing]          [missing] 9
+                                                             22     0-  500                [missing]          [missing] 9
+                                                             23  -500-    0                [missing]          [missing] 9
+                                                             24 -1000- -500                [missing]          [missing] 9
 ENDREALACC
  Map of Rayleigh L1B measurements used:
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .       -------------------------------------------------------------------
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .Meas:  0000000000000000000000000000000000000000000000000000000000000000000
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .       0000000001111111111222222222233333333334444444444555555555566666666
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .       1234567890123456789012345678901234567890123456789012345678901234567
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .       -------------------------------------------------------------------
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin  1:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin  2:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin  3:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin  4:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin  5:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin  6:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin  7:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin  8:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin  9:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 10:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 11:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 12:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 13:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 14:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 15:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 16:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 17:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 18:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 19:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 20:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 21:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 22:???????????????????????????????????????????????????????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 23:........?????????...............................???????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .bin 24:........?????????...............................???????????????????
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .       -------------------------------------------------------------------
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .Meas:  0000000000000000000000000000000000000000000000000000000000000000000
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .       0000000001111111111222222222233333333334444444444555555555566666666
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .       1234567890123456789012345678901234567890123456789012345678901234567
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] .       -------------------------------------------------------------------
+ Map of Mie L1B measurements used:
        -------------------------------------------------------------------
-Meas:  0000000001111111111222222222233333333334444444444555555555566666666
+Meas:  0000000000000000000000000000000000000000000000000000000000000000000
+       0000000001111111111222222222233333333334444444444555555555566666666
        1234567890123456789012345678901234567890123456789012345678901234567
        -------------------------------------------------------------------
-bin  1:0000000000000000000000000000000000000000000000000000000000000000000
-bin  2:0000000000000000000000000000000000000000000000000000000000000000000
-bin  3:0000000000000000000000000000000000000000000000000000000000000000000
-bin  4:0000000000000000000000000000000000000000000000000000000000000000000
-bin  5:0000000000000000000000000000000000000000000000000000000000000000000
-bin  6:2222222222222222222222222222222222222222222222222222222222222222222
-bin  7:2222222222222222222222222222222222222222222222222222222222222222222
-bin  8:2222222222222222222222222222222222222222222222222222222222222222222
-bin  9:2222222222222222222222222222222222222222222222222222222222222222222
-bin 10:2222222222222222222222222222222222222222222222222222222222222222222
-bin 11:2222222222222222222222222222222222222222222222222222222222222222222
-bin 12:2222222222222222222222222222222222222222222222222222222222222222222
-bin 13:2222222222222222222222222222222222222222222222222222222222222222222
-bin 14:2222222222222222222222222222222222222222222222222222222222222222222
-bin 15:2222222222222222222222222222222222222222222222222222222222222222222
-bin 16:2222222222222222222222222222222222222222222222222222222222222222222
-bin 17:2222222222222222222222222222222222222222222222222222222222222222222
-bin 18:2222222222222222222222222222222222222222222222222222222222222222222
-bin 19:2222222222222222222222222222222222222222222222222222222222222222222
-bin 20:2222222222222222222222222222222222222222222222222222222222222222222
-bin 21:2222222222222222222222222222222222222222222222222222222222222222222
-bin 22:2222222222222222222222222222222222222222222222222222222222222222222
-bin 23:0000000011111111100000000000000000000000000000001111111111111111111
-bin 24:0000000011111111100000000000000000000000000000001111111111111111111
+bin  1:1111111111111111111111111111111111111111111111111111111111111111111
+bin  2:1111111111111111111111111111111111111111111111111111111111111111111
+bin  3:1111111111111111111111111111111111111111111111111111111111111111111
+bin  4:1111111111111111111111111111111111111111111111111111111111111111111
+bin  5:1111111111111111111111111111111111111111111111111111111111111111111
+bin  6:1111111111111111111111111111111111111111111111111111111111111111111
+bin  7:1111111111111111111111111111111111111111111111111111111111111111111
+bin  8:1111111111111111111111111111111111111111111111111111111111111111111
+bin  9:1111111111111111111111111111111111111111111111111111111111111111111
+bin 10:1111111111111111111111111111111111111111111111111111111111111111111
+bin 11:1111111111111111111111111111111111111111111111111111111111111111111
+bin 12:1111111111111111111111111111111111111111111111111111111111111111111
+bin 13:1111111111111111111111111111111111111111111111111111111111111111111
+bin 14:1111111111111111111111111111111111111111111111111111111111111111111
+bin 15:1111111111111111111111111111111111111111111111111111111111111111111
+bin 16:1111111111111111111111111111111111111111111111111111111111111111111
+bin 17:1111111111111111111111111111111111111111111111111111111111111111111
+bin 18:2222222211111111122222222222222222222222222222221111111111111111111
+bin 19:2222222211111111122222222222222222222222222222221111111111111111111
+bin 20:2222222211111111122222222222222222222222222222221111111111111111111
+bin 21:2222222211111111122222222222222222222222222222221111111111111111111
+bin 22:1111111111111111111111111111111111111111111111111111111111111111111
+bin 23:1111111111111111111111111111111111111111111111111111111111111111111
+bin 24:1111111111111111111111111111111111111111111111111111111111111111111
        -------------------------------------------------------------------
-Meas:  0000000001111111111222222222233333333334444444444555555555566666666
+Meas:  0000000000000000000000000000000000000000000000000000000000000000000
+       0000000001111111111222222222233333333334444444444555555555566666666
        1234567890123456789012345678901234567890123456789012345678901234567
        -------------------------------------------------------------------
  ==================================
- nr of processed BRC's was:             3
+ nr of processed BRC's was:            3
  ==================================

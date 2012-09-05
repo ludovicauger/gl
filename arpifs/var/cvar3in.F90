@@ -27,21 +27,17 @@ SUBROUTINE CVAR3IN(YDCV,YDSPEC,PGP3,PGP2)
 !        David Tan     07-Dec-2009 Correct zu for balance in stratosphere 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMJG    , ONLY : JB_STRUCT ! LJBENER ,RAMENER  ,BFACT1   ,BFACT2   ,BFACT
-                                !,LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE
-                                !,LJBBALBETA, LJB_UNIVARIATE, LBALSTRATO
-                                !,NLEVBAL0, NLEVBAL1, LJB_NONLINEAR_CVHUM
-                                !,LJB_NONLINEAR_CVO3
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMJG    , ONLY : JB_STRUCT
 USE YOMSPJB  , ONLY : SP7VOR, SP7T
 USE YOMCT0   , ONLY : LELAM
 USE YEMLAP   , ONLY : NESM0
 USE YOMLAP   , ONLY : NASM0
-USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSMAX    ,NMSMAX   ,NSPEC2, NFLEVG
+USE YOMDIM   , ONLY : NFLEVL, NFLSUR, NSMAX, NMSMAX, NSPEC2, NFLEVG
 USE YOMMP    , ONLY : MYLEVS
 USE CONTROL_VECTORS
-USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD, DEALLOCATE_SPEC
+USE SPECTRAL_FIELDS_MOD
 
 !     ------------------------------------------------------------------
 

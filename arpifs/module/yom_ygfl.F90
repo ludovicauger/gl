@@ -1,6 +1,6 @@
 MODULE YOM_YGFL
 
-USE PARKIND1  ,ONLY : JPIM
+USE PARKIND1  ,ONLY : JPIM, JPRB
 USE TYPE_GFLS ,ONLY : TYPE_GFLD,TYPE_GFL_COMP,TYPE_GFL_NAML
 
 IMPLICIT NONE
@@ -16,6 +16,7 @@ SAVE
 ! JPNAMED_GFL : Number of currently pre-defined components of GFL
 ! JPGHG : Number of greenhouse gas fields
 ! JPGRG : Number of reactive gas fields
+! JPCHEM : Number of chemical species
 ! JPAERO : Number of active aerosol fields
 ! JPAEROUT: Number of output aerosol fields
 ! JPUVP : Number of output from UV processor
@@ -26,12 +27,12 @@ SAVE
 ! JPSLDIA : Number of SL dynamics diagnostic fields
 !-------------------------------------------------------------------------
 
-INTEGER(KIND=JPIM),PARAMETER :: JPGFL=450
+INTEGER(KIND=JPIM),PARAMETER :: JPGFL=510
 INTEGER(KIND=JPIM),PARAMETER :: JPNAMED_GFL=27
 INTEGER(KIND=JPIM),PARAMETER :: JPGHG=3
 INTEGER(KIND=JPIM),PARAMETER :: JPTRAC=10
-INTEGER(KIND=JPIM),PARAMETER :: JPGRG=5       ! naj data assimilation code still assumes JPGRG=5 , to be replaced with JPGRGVAR
-INTEGER(KIND=JPIM),PARAMETER :: JPGRGVAR=5
+INTEGER(KIND=JPIM),PARAMETER :: JPCHEM=60
+INTEGER(KIND=JPIM),PARAMETER :: JPGRG=5       
 INTEGER(KIND=JPIM),PARAMETER :: JPAERO=15
 INTEGER(KIND=JPIM),PARAMETER :: JPFORC=180
 INTEGER(KIND=JPIM),PARAMETER :: JPERA40=14
@@ -39,8 +40,10 @@ INTEGER(KIND=JPIM),PARAMETER :: JPSLDIA=7
 INTEGER(KIND=JPIM),PARAMETER :: JPEZDIAG=50
 INTEGER(KIND=JPIM),PARAMETER :: JPCH4S=2
 INTEGER(KIND=JPIM),PARAMETER :: JPNOGW=2
-INTEGER(KIND=JPIM),PARAMETER :: JPAEROUT=8
+INTEGER(KIND=JPIM),PARAMETER :: JPAEROUT=9
 INTEGER(KIND=JPIM),PARAMETER :: JPUVP=2
+INTEGER(KIND=JPIM),PARAMETER :: JPPHYS=8   
+INTEGER(KIND=JPIM),PARAMETER :: GRIB_CODE_GFL_PHYS=81  ! AJGDB hopefully harmless
 INTEGER(KIND=JPIM) :: NGFL_EXT
 INTEGER(KIND=JPIM) :: NGFL_FORC
 INTEGER(KIND=JPIM) :: NGFL_EZDIAG
@@ -58,16 +61,39 @@ INTEGER(KIND=JPIM) :: NAEROUT
 INTEGER(KIND=JPIM) :: NUVP
 INTEGER(KIND=JPIM) :: NSLDIA
 INTEGER(KIND=JPIM) :: NSLDIAGP
+INTEGER(KIND=JPIM) :: NGFL_PHYS
 LOGICAL :: LCO2SFC
 LOGICAL :: LCH4SFC
 LOGICAL :: LAEROSFC
-LOGICAL :: LSF6SFC
 LOGICAL :: LFIRE
 LOGICAL :: LAERODIU
-LOGICAL :: LGRGSFC
-LOGICAL :: LTRCMFIX
+LOGICAL :: LTRCMFIX       ! Activates tracer mass fixer
 LOGICAL :: LAEROUT
 LOGICAL :: LUVPOUT
+LOGICAL :: LCHEM
+INTEGER(KIND=JPIM) :: NCHEM
+INTEGER(KIND=JPIM) :: NCHEM_ASSIM 
+INTEGER(KIND=JPIM) :: NCHEM_FLX 
+INTEGER(KIND=JPIM) :: NCHEM_DV
+INTEGER(KIND=JPIM) :: NCHEM_TC
+INTEGER(KIND=JPIM) :: NCHEM_SCV
+
+!     ------------------------------------------------------------------
+!      Bermejo & Conde quasi-monotone mass fixer
+!     ------------------------------------------------------------------
+LOGICAL :: LTRCMFBC       ! Activate if true
+LOGICAL :: LEXTRADF       ! Extra diagnostics 
+
+INTEGER(KIND=JPIM) :: NFLDSFIX                                         ! Number of fields to be fixed
+INTEGER(KIND=JPIM) :: NOPTMFIX                                         ! Bermejo & Conde fixer option for calculating its weight
+INTEGER(KIND=JPIM) :: NOPTVFE                                          ! Use Vertical FE in calculation of column mass total
+INTEGER(KIND=JPIM) :: NPMFIX                                           ! Parameter used in weight calculation
+INTEGER(KIND=JPIM) :: NMFDIAGLEV                                       ! Determines global diagnostic output level for fixer:
+                                                                       ! 0 - nothing, 1 - norms printed, 2 - norms + monotonicity
+INTEGER(KIND=JPIM) :: NMFIXFLDS(JPNAMED_GFL+JPGHG+JPGRG+JPCHEM+JPAERO) ! Index of fields to be corrected by sub qmfixer()
+REAL(KIND=JPRB)    :: ZMFIXEPS                                         ! Threshold for mass fixing scheme
+
+!     ------------------------------------------------------------------
 
 TYPE(TYPE_GFLD) :: YGFL
 TYPE(TYPE_GFL_COMP), TARGET  :: YGFLC(JPGFL)    ! General descriptor of all components
@@ -88,15 +114,14 @@ TYPE(TYPE_GFL_COMP),POINTER  :: YH          => NULL() ! Hail
 TYPE(TYPE_GFL_COMP),POINTER  :: YTKE        => NULL() ! Turbulent Kinetic Energy
 TYPE(TYPE_GFL_COMP),POINTER  :: YA          => NULL() ! Cloud fraction
 TYPE(TYPE_GFL_COMP),POINTER  :: YO3         => NULL() ! Ozone
-TYPE(TYPE_GFL_COMP),POINTER  :: YSRC        => NULL() ! Second-order flux for AROME
-                                                      ! s'rc'/2Sigma_s2
-                                                      ! multiplied by Lambda_3
+TYPE(TYPE_GFL_COMP),POINTER  :: YSRC        => NULL() ! Second-order flux for AROME s'rc'/2Sigma_s2 multiplied by Lambda_3
 TYPE(TYPE_GFL_COMP),POINTER  :: YCPF        => NULL() ! Convective precipitation flux
 TYPE(TYPE_GFL_COMP),POINTER  :: YSPF        => NULL() ! Stratiform precipitation flux
 TYPE(TYPE_GFL_COMP),POINTER  :: YCVGQ       => NULL() ! Moisture Convergence for french physics
 TYPE(TYPE_GFL_COMP),POINTER  :: YQVA        => NULL() ! total humidity variation
 TYPE(TYPE_GFL_COMP),POINTER  :: YGHG(:)     => NULL() ! Greenhouse Gases
 TYPE(TYPE_GFL_COMP),POINTER  :: YGRG(:)     => NULL() ! Reactive Gases
+TYPE(TYPE_GFL_COMP),POINTER  :: YCHEM(:)    => NULL() ! Chemistry
 TYPE(TYPE_GFL_COMP),POINTER  :: YGRGTEND(:) => NULL() ! Reactive Gases Tendecies
 TYPE(TYPE_GFL_COMP),POINTER  :: YAERO(:)    => NULL() ! Aerosols
 TYPE(TYPE_GFL_COMP),POINTER  :: YTRAC(:)    => NULL() ! tracers for diagnostics
@@ -109,9 +134,11 @@ TYPE(TYPE_GFL_COMP),POINTER  :: YNOGW(:)    => NULL() ! NORO GWD SCHEME
 TYPE(TYPE_GFL_COMP),POINTER  :: YSLDIA(:)   => NULL() ! SL dynamics diagnostics
 TYPE(TYPE_GFL_COMP),POINTER  :: YAEROUT(:)  => NULL() ! Aerosol outputs
 TYPE(TYPE_GFL_COMP),POINTER  :: YUVP(:)     => NULL() ! UV-processor output
+TYPE(TYPE_GFL_COMP),POINTER  :: YPHYS(:)    => NULL() ! PHYS output
+
 
 TYPE(TYPE_GFL_COMP),POINTER  :: YSDSAT      => NULL() ! Standard Deviation of the
-                                                      ! SATuration Depression (Sigma_s)
+                                                      ! SATuration Depression (Sigma_s) 
 TYPE(TYPE_GFL_COMP),POINTER  :: YCVV        => NULL() ! Convective Vertical Velocity
 TYPE(TYPE_GFL_COMP),POINTER  :: YRKTH       => NULL() ! Rasch-Kristjansson H tendency
 TYPE(TYPE_GFL_COMP),POINTER  :: YRKTQV      => NULL() ! Rasch-Kristjansson Qv tendency
@@ -155,6 +182,7 @@ TYPE(TYPE_GFL_NAML)  :: YQVA_NL               ! Total humidity variation
 
 TYPE(TYPE_GFL_NAML)  :: YGHG_NL(JPGHG)        ! Greenhouse Gases
 TYPE(TYPE_GFL_NAML)  :: YGRG_NL(JPGRG)        ! Reactive Gases
+TYPE(TYPE_GFL_NAML)  :: YCHEM_NL(JPCHEM)      ! Chemical species
 TYPE(TYPE_GFL_NAML)  :: YGRGTEND_NL(JPGRG)    ! Reactive Gases Tendecies
 TYPE(TYPE_GFL_NAML)  :: YAERO_NL(JPAERO)      ! Aerosol fields
 TYPE(TYPE_GFL_NAML)  :: YTRAC_NL(JPTRAC)      ! Tracers for diagnostics
@@ -168,16 +196,17 @@ TYPE(TYPE_GFL_NAML)  :: YUVP_NL(JPUVP)        ! UV-processor outputs
 TYPE(TYPE_GFL_NAML)  :: YRKTH_NL              ! Rasch-Kristjansson H tendency
 TYPE(TYPE_GFL_NAML)  :: YRKTQV_NL             ! Rasch-Kristjansson Qv tendency
 TYPE(TYPE_GFL_NAML)  :: YRKTQC_NL             ! Rasch-Kristjansson Qc tendency
+TYPE(TYPE_GFL_NAML)  :: YPHYS_NL(JPPHYS)    ! PHYS outputs 
 
 ! Extra fields
 
 TYPE(TYPE_GFL_NAML)  :: YSDSAT_NL             ! Standard Deviation of the
-                                              ! SATuration Depression (Sigma_s)
+                                              ! SATuration Depression (Sigma_s) 
 TYPE(TYPE_GFL_NAML)  :: YCVV_NL               ! Convective Vertical Velocity
 TYPE(TYPE_GFL_NAML)  :: YFORC_NL(JPFORC)      ! Forcing precursor
 TYPE(TYPE_GFL_NAML)  :: YEZDIAG_NL(JPEZDIAG)  ! Easy diagnostics
 TYPE(TYPE_GFL_NAML)  :: YEXT_NL(JPGFL-JPNAMED_GFL-JPGHG-JPGRG-JPFORC-JPEZDIAG-JPAERO-JPTRAC-JPERA40-&
- &                              JPNOGW-JPSLDIA-JPCH4S-JPAEROUT-JPUVP) ! Extra fields
+ &                              JPNOGW-JPSLDIA-JPCH4S-JPAEROUT-JPUVP-JPCHEM-JPPHYS) ! Extra fields
 
 ! Prognostic convection variables: 6 more namelist components
 TYPE(TYPE_GFL_NAML)  :: YUOM_NL               ! Updraught vert velocity
@@ -208,16 +237,33 @@ TYPE TYPE_YOM_YGFL
   INTEGER(KIND=JPIM) :: NUVP
   INTEGER(KIND=JPIM) :: NSLDIA
   INTEGER(KIND=JPIM) :: NSLDIAGP
+
+  INTEGER(KIND=JPIM) :: NCHEM
+  INTEGER(KIND=JPIM) :: NCHEM_FLX 
+  INTEGER(KIND=JPIM) :: NCHEM_DV  
+  INTEGER(KIND=JPIM) :: NCHEM_TC
+  INTEGER(KIND=JPIM) :: NCHEM_SCV
+
+  INTEGER(KIND=JPIM) :: NFLDSFIX                                        
+  INTEGER(KIND=JPIM) :: NOPTMFIX
+  INTEGER(KIND=JPIM) :: NOPTVFE
+  INTEGER(KIND=JPIM) :: NPMFIX
+  INTEGER(KIND=JPIM) :: NMFDIAGLEV
+  INTEGER(KIND=JPIM) :: NMFIXFLDS(JPNAMED_GFL+JPGHG+JPGRG+JPCHEM+JPAERO)
+
+  REAL(KIND=JPRB)    :: ZMFIXEPS
+
   LOGICAL :: LCO2SFC
   LOGICAL :: LCH4SFC
   LOGICAL :: LAEROSFC
-  LOGICAL :: LSF6SFC
   LOGICAL :: LFIRE
   LOGICAL :: LAERODIU
-  LOGICAL :: LGRGSFC
   LOGICAL :: LTRCMFIX
+  LOGICAL :: LTRCMFBC
+  LOGICAL :: LEXTRADF
   LOGICAL :: LAEROUT
   LOGICAL :: LUVPOUT
+  LOGICAL::  LCHEM
 
   TYPE(TYPE_GFLD) :: YGFL
   TYPE(TYPE_GFL_COMP) :: YGFLC(JPGFL)
@@ -240,6 +286,7 @@ TYPE TYPE_YOM_YGFL
   TYPE(TYPE_GFL_COMP),POINTER  :: YQVA        => NULL()
   TYPE(TYPE_GFL_COMP),POINTER  :: YGHG(:)     => NULL()
   TYPE(TYPE_GFL_COMP),POINTER  :: YGRG(:)     => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YCHEM(:)     => NULL()
   TYPE(TYPE_GFL_COMP),POINTER  :: YGRGTEND(:) => NULL()
   TYPE(TYPE_GFL_COMP),POINTER  :: YAERO(:)    => NULL()
   TYPE(TYPE_GFL_COMP),POINTER  :: YTRAC(:)    => NULL()
@@ -295,13 +342,27 @@ SUBROUTINE SET_YOM_YGFL(T)
   LCO2SFC     =  T%LCO2SFC
   LCH4SFC     =  T%LCH4SFC
   LAEROSFC    =  T%LAEROSFC
-  LSF6SFC     =  T%LSF6SFC
   LFIRE       =  T%LFIRE
   LAERODIU    =  T%LAERODIU
-  LGRGSFC     =  T%LGRGSFC
   LTRCMFIX    =  T%LTRCMFIX
   LAEROUT     =  T%LAEROUT
   LUVPOUT     =  T%LUVPOUT
+  LCHEM       =  T%LCHEM
+  NCHEM       =  T%NCHEM
+
+  LTRCMFBC    =  T%LTRCMFBC
+  LEXTRADF    =  T%LEXTRADF
+  NOPTMFIX    =  T%NOPTMFIX
+  NOPTVFE     =  T%NOPTVFE
+  NPMFIX      =  T%NPMFIX
+  NFLDSFIX    =  T%NFLDSFIX
+  NMFIXFLDS   =  T%NMFIXFLDS
+  NMFDIAGLEV  =  T%NMFDIAGLEV
+
+  NCHEM_FLX   =  T%NCHEM_FLX
+  NCHEM_DV    =  T%NCHEM_DV
+  NCHEM_TC    =  T%NCHEM_TC
+  NCHEM_SCV   =  T%NCHEM_SCV
 
   YGFL        =  T%YGFL
   YGFLC       =  T%YGFLC
@@ -325,6 +386,7 @@ SUBROUTINE SET_YOM_YGFL(T)
   YGHG        => T%YGHG
   YGRG        => T%YGRG
   YGRGTEND    => T%YGRGTEND
+  YCHEM       => T%YCHEM
   YAERO       => T%YAERO
   YTRAC       => T%YTRAC
   YLRCH4      => T%YLRCH4
@@ -366,6 +428,11 @@ SUBROUTINE SAVE_YOM_YGFL(T)
   T%NGRG        =  NGRG
   T%NGRG_CPLO4  =  NGRG_CPLO4
   T%NGRG_ASSIM  =  NGRG_ASSIM
+  T%NCHEM       =  NCHEM
+  T%NCHEM_FLX   =  NCHEM_FLX 
+  T%NCHEM_DV    =  NCHEM_DV
+  T%NCHEM_TC    =  NCHEM_TC
+  T%NCHEM_SCV   =  NCHEM_SCV
   T%NAERO       =  NAERO
   T%NACTAERO    =  NACTAERO
   T%NDDHAERO    =  NDDHAERO
@@ -378,13 +445,12 @@ SUBROUTINE SAVE_YOM_YGFL(T)
   T%LCO2SFC     =  LCO2SFC
   T%LCH4SFC     =  LCH4SFC
   T%LAEROSFC    =  LAEROSFC
-  T%LSF6SFC     =  LSF6SFC
   T%LFIRE       =  LFIRE
   T%LAERODIU    =  LAERODIU
-  T%LGRGSFC     =  LGRGSFC
   T%LTRCMFIX    =  LTRCMFIX
   T%LAEROUT     =  LAEROUT
   T%LUVPOUT     =  LUVPOUT
+  T%LCHEM       =  LCHEM
 
   T%YGFL        =  YGFL
   T%YGFLC       =  YGFLC
@@ -407,6 +473,7 @@ SUBROUTINE SAVE_YOM_YGFL(T)
   T%YQVA        => YQVA
   T%YGHG        => YGHG
   T%YGRG        => YGRG
+  T%YCHEM       => YCHEM
   T%YGRGTEND    => YGRGTEND
   T%YAERO       => YAERO
   T%YTRAC       => YTRAC

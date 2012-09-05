@@ -4,11 +4,9 @@ NAMELIST/NAMONEDVAR/ &
 & lerain_adjtest   , &
 & lerain_lb        , &
 & lerain_clearsky  , &
-& rlimit_rr        , &
 & rlimit_sf        , &
 & rlimit_an_dep    , &
 & rlimit_inc       , &
-& rlimit_ls        , &
 & rlimit_lat_1dv   , &
 & rlimit_sd_1dv    , &
 & n_satsens        , &

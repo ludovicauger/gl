@@ -23,5 +23,9 @@ LOGICAL :: LOBSTL
 !*    Alterations of the TL and AD models
 LOGICAL :: LDRYTL       ! .T. = remove the coupling of q and T in the dynamics
 
+!*    Global arrays and variables for the truncated Newton algorithm
+
+LOGICAL :: LIDMODEL     ! .T. = Replace tl-model by identity operator
+
 !     ------------------------------------------------------------------
 END MODULE YOMVRTL

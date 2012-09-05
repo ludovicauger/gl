@@ -1,0 +1,28 @@
+This is a text file to demonstrate the ignore feature of the difftool.
+This is very usefull especially in combination with the checking of the stderr
+channel, since fortran compilers are not very reproducible when a program
+stops with an error.
+They allshould end with the proper exit code, but some only print this exit code
+to stderr; other print STOP followed by this exit code; and yet others (some
+versions of g95) print a traceback, even if a user explicitely uses a stop command
+(seems a bug to me in these g95 versions).
+
+Anyway, lets see if we can fix this with the following difftool commands:
+
+---
+DIFFTOOLIGNORE
+stderr produced the following output:
+---
+STOP 132
+---
+DIFFTOOLENDIGNORE
+
+same case, but now file 2 has more words in between the ignore markers:
+
+---
+DIFFTOOLIGNORE
+stderr produced the following output:
+---
+STOP 132
+---
+DIFFTOOLENDIGNORE

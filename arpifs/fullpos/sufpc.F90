@@ -66,6 +66,8 @@ SUBROUTINE SUFPC(CDPATH)
 !    T. Aspelien  : 11-04-11 Add LCRITSNOWTEMP
 !      R. El Khatib : 01-Mar-2012 (LFPOS,LFPSPEC) => NFPOS
 !    D. Degrauwe (Feb 2012) : Boyd periodization
+!    R. El Khatib : 19-Jul-2012 LFIT* => NFIT* + NFITH, NFITS + control with NFPOS
+!                               Control of CFPFMT with NFPOS
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -88,8 +90,8 @@ USE YOMFPC   , ONLY : CFPDIR   ,CFPFMT   ,CFPIDEN  ,CFPDOM    ,&
  & NFPCFU   ,NFPXFU   ,NFP3P    ,NFP3H    ,NFP3TH   ,NFP3I   ,&
  & NFP3PV   ,NFP3S    ,NFPGRIB  ,NFPCLI   ,&
  & MFP3DYN  ,MFP2DYN  ,FPBL     ,LFPLOSP  ,NFPMASK  ,&
- & RFPCORR  ,RFPVCAP  ,LFITP    ,LFITI    ,&
- & LFITT    ,LFITV    ,LFPQ     ,LPUTZS   ,LFPCAPEX ,&
+ & RFPCORR  ,RFPVCAP  ,NFITP    ,NFITI    ,NFITH    ,NFITS   ,&
+ & NFITT    ,NFITV    ,LFPQ     ,LPUTZS   ,LFPCAPEX ,&
  & LFPNHPD  ,LFPNHVD  ,LFPNHVW  ,RFPCSAB  ,RFPCD2   ,&
  & LFPMOIS  ,LMOCONVAR,RENTRA   ,FPRHMIN  ,FPRHMAX  ,&
  & NFPINCR  ,NFPCAPE  ,LTRACEFP ,LFPCNT   ,&
@@ -107,8 +109,7 @@ USE YOMAFN   , ONLY : GFP_PHYDS ,TFP_FIS  ,GFP_GFIS ,GFP_ST   ,GFP_RDST   , &
 USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LHMTO    ,LOZONE   ,LSOLV
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMCST   , ONLY : RG
-USE YOMCT0   , ONLY : CNPPATH  ,CFDIRLST ,LELAM    ,NFPOS
-USE YOMCT0B  , ONLY : LECMWF
+USE YOMCT0   , ONLY : LECMWF   ,CNPPATH  ,CFDIRLST ,LELAM    ,NFPOS
 USE YOMARG   , ONLY : NUFLEV
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMFPCT0 , ONLY : NFPCT0
@@ -257,10 +258,29 @@ RFPCD2=0.001_JPRB
 
 RENTRA=0.0_JPRB
 
-LFITP=.TRUE.
-LFITT=.TRUE.
-LFITV=.TRUE.
-LFITI=.TRUE.
+IF (NFPOS==1) THEN
+  NFITP=1
+  NFITT=1
+  NFITV=1
+  NFITI=1
+  NFITH=0
+  NFITS=1
+ELSEIF(NFPOS/10==92) THEN
+  NFITP=1
+  NFITT=1
+  NFITV=1
+  NFITI=1
+  NFITH=1
+  NFITS=1
+ELSE
+  NFITP=2
+  NFITT=2
+  NFITV=2
+  NFITI=2
+  NFITH=0
+  NFITS=2
+ENDIF
+
 LFPCAPEX=.FALSE.
 LMOCONVAR=.FALSE.
 LPUTZS=.TRUE.
@@ -393,45 +413,29 @@ DO JJ=1, JPOSXFU
   C1FPXFU(16*(JJ-1)+1:16*JJ) = CFPXFU(JJ)(1:16)
 ENDDO
 
-!     Control the "bogussing" :
-IF (LELAM) THEN
-  IF (CFPFMT == 'GAUSS') THEN
-!         NFPINCR=1
-  ELSEIF(CFPFMT == 'MODEL') THEN
-    NFPINCR=0
-  ELSE
-    NFPINCR=MAX(0,MIN(1,NFPINCR))
-  ENDIF
-ELSE
-  NFPINCR=0
-ENDIF
-
 !     Case "927" :
-IF (NFPOS > 1) THEN
+IF (NFPOS/10==92) THEN
   IF (NFPCT0 /= 0) THEN
-!         Correct initialization of internal variable NFPCT0/first part :
-    IF (NFPINCR == 0) THEN
-      NFPCT0=-1
-    ELSE
-      NFPCT0=-2
-    ENDIF
-!         Special initialization for the first part :
+!   Special initialization for the first part :
+    NFPCT0=-1
     IF (NFPSURFEX==1) THEN
        NFPMASK=2
        LMSE=.TRUE.
     ENDIF
-
+!   No packing in the intermediate file
     NFPGRIB=0
     IF (.NOT.LECMWF) THEN
       LFPLOSP=.FALSE.
     ENDIF
+!   make sure spectral fit is disabled in the horizontal step
+    NFITS=0
 !   Trick to emulate the post-processing ... will be cleaned one of these days
     NRFP3S(1)=1
     DO J=2, JPOS3S
       NRFP3S(J)=-9
     ENDDO
   ELSE
-!         Special initialization for the second part :
+!   Special initialization for the second part :
     CFPFMT='MODEL'
     NFPCLI=0
     NFPLAKE=0
@@ -442,11 +446,22 @@ IF (NFPOS > 1) THEN
   ENDIF
 ELSE
 ! Correct initialization of internal variable NFPCT0/standart post-processing :
-  IF (NFPINCR == 0) THEN
-    NFPCT0=1
-  ELSE
-    NFPCT0=2
-  ENDIF
+  NFPCT0=1
+ENDIF
+
+! NFIT* validity
+IF (CFPFMT=='MODEL') THEN
+! Spectral fit allowed only in input geometry (no nead to setup output spectral geometries)
+  NFITP=MIN(NFITP,1)
+  NFITT=MIN(NFITT,1)
+  NFITV=MIN(NFITV,1)
+  NFITI=MIN(NFITI,1)
+  NFITH=MIN(NFITH,1)
+  NFITS=MIN(NFITS,1)
+ELSEIF (NFPOS==1) THEN
+! Spectral fit for terrain-following levels is excluded ; => reset to 0 if not 2 :
+  IF (NFITH==1) NFITH=0
+  IF (NFITS==1) NFITS=0
 ENDIF
 
 DO J=1, JPOSDOM
@@ -721,6 +736,10 @@ ENDIF
 !*       4. CHECK NAMELIST VALUES
 !           ---------------------
 
+IF (NFPOS==1.AND.CFPFMT=='MODEL') THEN
+  CALL ABOR1('SUFPC : FROM NOW, CFPFMT=MODEL REQUIRES NFPOS=2')
+ENDIF
+
 !*       4.1 Fatal errors
 
 IF (LECMWF) THEN
@@ -926,11 +945,10 @@ IF(LTRACEFP) THEN
    & '' LFPNHPD = '',L2,'' LFPNHVD = '',L2,'' LFPNHVW = '',L2)')&
    & LTRACEFP,LFPCNT,LFPMOIS,NFPGRIB,&
    & LFPNHPD,LFPNHVD,LFPNHVW
-  WRITE(UNIT=NULOUT,FMT='('' LFITP = '',L2,              &
-   & '' LFITT = '',L2,'' LFITV = '',L2,'' LFITI = '',L2,'' NFPLAKE = '',I2, &
-   & '' NFPCLI = '',I1,'' NFPINCR = '',I3,&
-   & '' NFPMASK = '',I3)') LFITP, LFITT, LFITV,LFITI, NFPLAKE, NFPCLI,&
-   & NFPINCR, NFPMASK
+  WRITE(UNIT=NULOUT,FMT='('' NFITP = '',I2,'' NFITT = '',I2,'' NFITV = '',I2,'' NFITI = '',I2,'' NFITH = '',I2, &
+   & '' NFITS = '',I2)') NFITP, NFITT, NFITV,NFITI, NFITH, NFITS
+  WRITE(UNIT=NULOUT,FMT='('' NFPLAKE = '',I2,'' NFPCLI = '',I1,'' NFPINCR = '',&
+   & I3,'' NFPMASK = '',I3)') NFPLAKE, NFPCLI,NFPINCR, NFPMASK
   WRITE(UNIT=NULOUT,FMT='('' LFPCAPEX = '',L2,'' NFPCAPE = '',I3)')&
    & LFPCAPEX, NFPCAPE
   WRITE(UNIT=NULOUT,FMT='('' LFPISOPV = '',L2,'' NITERPV = '',I3)')&
@@ -1060,11 +1078,11 @@ IF (NFPPHY > 0) THEN
      & '' PHY.SURFACE FIELDS'','' WILL BE WRITTEN OUT '')')NFPPHY
     WRITE(NULOUT,'(20(1X,I6))') (MFPPHY(J),J=1,NFPPHY)
     WRITE(UNIT=NULOUT,FMT='('' (JF CFPPHY )'')')
-    WRITE(UNIT=NULOUT,FMT='(6('' ('',I2,1X,A16,'')''))')&
+    WRITE(UNIT=NULOUT,FMT='(6('' ('',I3,1X,A16,'')''))')&
      & (J,CFPPHY(J), J=1,NFPPHY)
   ELSE
     WRITE(UNIT=NULOUT,FMT='('' (JF CFPPHY )'')')
-    WRITE(UNIT=NULOUT,FMT='(6('' ('',I2,1X,A16,'')''))')&
+    WRITE(UNIT=NULOUT,FMT='(6('' ('',I3,1X,A16,'')''))')&
      & (J,CFPPHY(J), J=1,NFPPHY)
   ENDIF
 ENDIF

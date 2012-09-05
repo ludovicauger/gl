@@ -45,6 +45,7 @@ SUBROUTINE IOPACK(CDCONF)
 !      A.Alias      07-Aug-2009 modify LLA/LLR/LLS for surfex output files ('L'/'Q')
 !      K. Yessad: Sep 2010 : simplify organigramme.
 !      R. El Khatib : 01-Mar-2012 LFPOS => LECFPOS
+!      R. El Khatib 17-Jul-2012 Fullpos move away
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -54,7 +55,6 @@ USE YOMCT0   , ONLY : LARPEGEF ,NCONF   ,NSTOP   ,LFDBOP  ,LELAM ,LWRTCFOU, &
  & LGRBOP   ,LECFPOS
 USE YOMCT3   , ONLY : NSTEP
 USE YOMVRTL  , ONLY : LTLINT
-USE YOMFPC   , ONLY : CFPFMT
 USE YOMMP    , ONLY : NOUTTYPE
 USE YOMSENS  , ONLY : NJROPT
 USE YOMVAR   , ONLY : LTRREF
@@ -71,7 +71,7 @@ CHARACTER(LEN=1),INTENT(IN) :: CDCONF
 
 INTEGER(KIND=JPIM) :: IOUTTYPE
 
-LOGICAL :: LL801, LLA, LLB, LLFDBOP, LLHS,&
+LOGICAL :: LL801, LLA, LLB, LLFDBOP, &
  & LLI, LLJ, LLL, LLR, LLS, LLT, LLV, LLW 
 CHARACTER(LEN=9) :: CLIOPACK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -85,19 +85,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "rd801.intfb.h"
 #include "rdrinc.intfb.h"
 #include "suspe0.intfb.h"
-#include "wrhfp.intfb.h"
 #include "wrinc.intfb.h"
-#include "wrmlfp.intfb.h"
 #include "wrmlfpl.intfb.h"
 #include "wrmlpp.intfb.h"
 #include "wrmlppa.intfb.h"
 #include "wrmlpplg.intfb.h"
-#include "wrplfp.intfb.h"
-#include "wrpvlfp.intfb.h"
 #include "wrresf.intfb.h"
-#include "wrsfp.intfb.h"
 #include "wrtcfou.intfb.h"
-#include "wrthlfp.intfb.h"
 #include "aro_surf_diagh.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -120,8 +114,6 @@ LLS  = CDCONF == 'S'.OR.CDCONF == 'Q'.OR.CDCONF == 'L'
 LLT  = CDCONF == 'T'
 LLL  = CDCONF == 'L'
 LLV  = CDCONF == 'V'
-LLHS = CDCONF == 'E'.OR.CDCONF == 'U'.OR.CDCONF == 'Y'.OR.&
- & CDCONF == 'M'.OR.CDCONF == 'Z'.OR.CDCONF == 'K'  
 LLW  = CDCONF == 'W'
 LL801=NSTEP == NSTOP.AND.NCONF == 801.AND..NOT.LTLINT
 
@@ -212,31 +204,6 @@ ENDIF
 
 IF (LLS) THEN
    CALL ARO_SURF_DIAGH
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       7.    WRITE FULL POST-PROCESSING DATA
-!              -------------------------------
-
-IF(LLHS) THEN
-  IF (.NOT.LARPEGEF) THEN
-    IF (CDCONF == 'E') THEN
-      CALL WRPLFP(CDCONF)
-    ELSEIF (CDCONF == 'Y') THEN
-      CALL WRPVLFP(CDCONF)
-    ELSEIF (CDCONF == 'M') THEN
-      CALL WRTHLFP(CDCONF)
-    ELSE
-      CALL WRMLFP(CDCONF)
-    ENDIF
-  ELSE
-    IF (CFPFMT == 'MODEL') THEN
-      CALL WRSFP(CDCONF)
-    ELSE
-      CALL WRHFP(CDCONF)
-    ENDIF
-  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------

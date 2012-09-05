@@ -4,12 +4,13 @@ program TestAMD_Met_MDS
   !     created:     01-Feb-2006, by: D. Tan, ECMWF
   !     based on:    Test_L2B_Rayleigh_MDS by Jos de Kloe, KNMI.
   !
-  !     Modifications
-  !      01-Feb-2006 D. Tan     Original version
-  !      02-Feb-2006 D. Tan     Change IntAs to IntAus for Num_Model_Layers.
-  !      12-May-2006 D. Tan     Null use of ParKind1 module
-  !      16-Jan-2008 J. de Kloe phase out integer kind i_
-  !      17-Jan-2008 J. de Kloe removed a last few 64bit incompatibilities
+  !  Modifications
+  !  01-Feb-2006 D. Tan     Original version
+  !  02-Feb-2006 D. Tan     Change IntAs to IntAus for Num_Model_Layers.
+  !  12-May-2006 D. Tan     Null use of ParKind1 module
+  !  16-Jan-2008 J. de Kloe phase out integer kind i_
+  !  17-Jan-2008 J. de Kloe removed a last few 64bit incompatibilities
+  !  16-Feb-2012 J. de kloe simplify Get_ByteSize* functions
   !
   !  #]
   !  #[ modules used
@@ -25,7 +26,7 @@ program TestAMD_Met_MDS
   implicit none
   TYPE(AMD_Met_MDS_type), pointer :: test_AMD_Met_MDS
   integer :: error_flag
-  integer(IntAl) :: c_bytesize
+  integer :: c_bytesize
   !  #]
   !  #[ program code
   nullify(test_AMD_Met_MDS)

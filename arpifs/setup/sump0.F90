@@ -1,22 +1,5 @@
 subroutine sump0(kulout,kulnam)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0   , ONLY : NCONF    ,NPROC    ,&
- & NPRINTLEV,LFDBOP   ,LALLOPR  ,LWRTCFOU 
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMMP    , ONLY : NPRCIDS  ,LSPLIT    ,LSPLITOUT,NWRTOUT,&
- & NSTRIN   ,NSTROUT  ,NFLDIN   ,NSLPAD   ,NOUTTYPE ,&
- & NUMLL    ,NPSURF   ,LEQ_REGIONS ,&
- & NCOMBFLEN,LSYNC_SLCOM ,LSYNC_TRANS, &
- & M_BARRINC_DIWRGRID, L_GATHERV_WRGP,&
- & NDISTIO, LWRGRIDALLTOALL, LWRGRIDUNSCRAMBLE, &
- & LUSEWRGRIDALL,LWRGRIDOPENMP
-USE YOMOMPDIST , ONLY : LOMPDIST
-USE YOMIO    , ONLY : NPPBUFLEN,NPPFILES ,LPPTSF
-USE YOMCPG   , ONLY : LCPG_SPLIT
-USE EINT_MOD , ONLY : YRSL, YRAD
-
 !**** *sump0*   - Sets up distributed memory variables - part 0
 
 !     Purpose.
@@ -61,6 +44,16 @@ USE EINT_MOD , ONLY : YRSL, YRAD
 !        P. Marguinaud 18-May-2010 Add NDISTIO 
 !        P. Marguinaud 14-Jun-2010 Add a message about NDISTIO 
 !     ------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM , JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : NCONF, NPROC, NPRINTLEV, LFDBOP, LALLOPR, LWRTCFOU, LECMWF
+USE YOMMP    , ONLY : NPRCIDS, LSPLIT, LSPLITOUT, NWRTOUT, NSTRIN, NSTROUT, &
+ & NFLDIN, NSLPAD, NOUTTYPE, NUMLL, NPSURF, LEQ_REGIONS, NCOMBFLEN, &
+ & LSYNC_SLCOM, LSYNC_TRANS, M_BARRINC_DIWRGRID, L_GATHERV_WRGP, LSLDEBUG, &
+ & NDISTIO, LWRGRIDALLTOALL, LWRGRIDUNSCRAMBLE, LUSEWRGRIDALL, LWRGRIDOPENMP
+USE YOMIO    , ONLY : NPPBUFLEN, NPPFILES, LPPTSF
+USE EINT_MOD , ONLY : YRSL, YRAD
 
 IMPLICIT NONE
 
@@ -136,9 +129,10 @@ ncombflen=1800000
 nppbuflen=100000
 nppfiles=0
 
-lompdist=.false.
 lsync_slcom=.false.
 lsync_trans=.false.
+lsldebug=.false.
+
 ndistio=0
 ndistio=0
 lwrgridalltoall=.false.
@@ -216,7 +210,6 @@ if(llp)write(iu,9) 'NPRCIDS  ',size(nprcids  ),shape(nprcids  )
 write(iu,'('' NCOMBFLEN  '',I12)') ncombflen
 write(iu,'('' LSYNC_SLCOM  '',L2)') lsync_slcom
 write(iu,'('' LSYNC_TRANS  '',L2)') lsync_trans
-write(iu,'('' LOMPDIST = '',L2)')LOMPDIST
 write(iu,'('' YRSL%LSLONDEM = '',L2)')YRSL%LSLONDEM
 write(iu,'('' YRAD%LSLONDEM = '',L2)')YRAD%LSLONDEM
 write(iu,'('' NOUTTYPE = '',I2,'' NSTRIN = '',I2,'' NSTROUT = '',I2)') &

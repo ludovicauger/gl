@@ -1,10 +1,12 @@
-#!/bin/csh
+#!/usr/bin/env csh
 
 ##############################################################################
 # written by: J. de Kloe
 #
 # Modifications:
 #   23-Apr-2007 J. de Kloe  adapted to the current branch
+#   13-Jan-2012 J. de Kloe  updated to the current situation
+#   04-May-2012 J. de Kloe  move 2 use_ scripts to the Scripts dir
 #
 ##############################################################################
 
@@ -42,13 +44,10 @@ echo "testting $dirname for Make*, $result4, nr of files: $result4files"
 echo "testting $dirname for Obj*,  $result5, nr of files: $result5files"
 
 set ScriptsInRoot = ( \
+./configure \
 ./dummy_lib_def \
 ./ee_cfi_lib_def \
-./install_binary_datapack \
-./use_ee_cfi_software \
-./use_simple_xml \
-./ee_cfi_software.install.script \
-./Set_Makeoptions )
+./Set_Makeoptions.sc )
 
 set ScriptsInTest = ( \
 ./Test/check_exists \
@@ -57,46 +56,42 @@ set ScriptsInTest = ( \
 ./Test/compare_result \
 ./Test/compare_result_hexdump \
 ./Test/compare_result_reals \
-./Test/Set_TestMakeoptions \
 ./Test/simplify_logging_lines \
 ./Test/Scripts/simplify_ReportFileName \
+./Test/main/run_one_main_test.sc \
+./Test/support/CreateTestNumericsExpected.sc \
 )
 
-set ScriptsInTools = ( \
-./Tools/run \
-./Tools/run2 \
-)
+set ScriptsInTools = ( `ls ./Tools/*.sc` )
+
+set ScriptsInBufr = ( `ls ./BUFR_file_handling/*.sc` )
+
+set ScriptsInMieCoreProcessing = ( `ls ./MieCoreProcessing/*.sc` )
 
 # this would not work, because we are counting the *.py scripts
 # with a separate command above
 #set ScriptsInScripts = ( `ls -1 ./Scripts`)
 
 set ScriptsInScripts = ( \
-./Scripts/build_L2BP.EXAMPLE.sc \
-./Scripts/build_L2BP.KNMI.sc \
-./Scripts/build_L2BP.sc \
-./Scripts/Check_Names.sc \
-./Scripts/Check_Python.sc \
+`ls -1 ./Scripts/*.sc` \
 ./Scripts/do_aeolus_setup \
-./Scripts/do_linecount.sc \
+./Scripts/do_aeolus_setup_for_gmkpack \
 ./Scripts/generate_makefiles_for_local_use \
-./Scripts/Install_ThinLayerEmulator_Test.sc \
 ./Scripts/install.txt \
-./Scripts/remove_binary_datapack \
-./Scripts/run_L2BP.sc \
-./Scripts/Set_Permissions \
-./Scripts/Set_Systemsettings \
+./Scripts/RemoveObsoleteDirs \
 ./Scripts/unpack_tarball \
 ./Scripts/use_f95 \
 ./Scripts/use_g95 \
 ./Scripts/use_gfortran \
 ./Scripts/use_ifort \
+./Scripts/use_mpif90 \
 ./Scripts/use_pgf90 \
 ./Scripts/use_pgf90_morgana \
+./Scripts/use_xlf90 \
 )
 
-
-set ScriptsList = ( ${ScriptsInRoot} ${ScriptsInTest} ${ScriptsInTools} ${ScriptsInScripts} )
+set ScriptsList = ( ${ScriptsInRoot} ${ScriptsInTest} ${ScriptsInTools} ${ScriptsInScripts} ${ScriptsInBufr} ${ScriptsInMieCoreProcessing} )
+#echo $ScriptsList
 
 #echo "total nr of lines in all scripts:"
 # This works, but is rather verbose

@@ -15,11 +15,13 @@ SUBROUTINE SRTM_TAUMOL26 &
 
 !     JJMorcrette 2003-02-24 adapted to ECMWF environment
 !        D.Salmond  31-Oct-2007 Vector version in the style of RRTM from Meteo France & NEC
+!     JJMorcrette 20110610 Flexible configuration for number of g-points
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE PARSRTM  , ONLY : JPG, NG26
+USE PARSRTM  , ONLY : JPG
+USE YOESRTM  , ONLY : NG26
 USE YOESRTA26, ONLY : SFLUXREFC, RAYLC
 USE YOMDIM , ONLY : NFLEVG
 

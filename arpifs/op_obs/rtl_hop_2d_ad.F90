@@ -83,6 +83,7 @@ SUBROUTINE RTL_HOP_2D_AD(KDLEN,KLEN,KHORIZ,KMXRAD,KNRAD,KOBSTYPE,        &
 !**   MODIFICATIONS
 !     -------------
      !  J. Hague: 21-Mar-2011 YDGOM Derived type added
+!       A. Geer   28-May-2012 GOM rewrite
 !     -------------------------------------------------------------------------
 
  USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -96,7 +97,7 @@ SUBROUTINE RTL_HOP_2D_AD(KDLEN,KLEN,KHORIZ,KMXRAD,KNRAD,KOBSTYPE,        &
   &                    PP_TOLERANCE, PP_MESO_DT_BY_DLNP, PP_MESO_P,    &
   &                    DTHETA
  USE YOMDB   
- USE GOMS_MIX , ONLY : TYPE_GOMALL
+ USE GOM_MOD , ONLY : TYPE_GOM
 
  IMPLICIT NONE
 
@@ -159,7 +160,7 @@ SUBROUTINE RTL_HOP_2D_AD(KDLEN,KLEN,KHORIZ,KMXRAD,KNRAD,KOBSTYPE,        &
 
  REAL(KIND=JPRB),   INTENT(INOUT) :: PXPP(KDLEN,KMXRAD)
 
- TYPE(TYPE_GOMALL), INTENT(INOUT) :: YDGOM
+ TYPE(TYPE_GOM), INTENT(INOUT) :: YDGOM
 
  ! Local variables
 
@@ -241,7 +242,7 @@ SUBROUTINE RTL_HOP_2D_AD(KDLEN,KLEN,KHORIZ,KMXRAD,KNRAD,KOBSTYPE,        &
     & PCLWF5(:,:,JHORIZ),PCIWF5(:,:,JHORIZ),PCCF5(:,:,JHORIZ),       &
     & PTSTAR5(:,JHORIZ),PT05(:,JHORIZ),                              &
     & PLNPR5(:,:,JHORIZ),PALPH5(:,:,JHORIZ),                         &
-    & NPNAV_RTL,ZTQOZPP5(:,:,:,JHORIZ),YDGOM) 
+    & NPNAV_RTL,ZTQOZPP5(:,:,:,JHORIZ)) 
  ENDDO 
 
 

@@ -5,7 +5,7 @@
 #    Written by:  P Poli                         #
 #    from makefile in main, by J de Kloe & D Tan #
 #    created:     13-Jan-2010                    #
-#    last change:                                #
+#    last change: 02-Dec-2011                    #
 #------------------------------------------------#
 
 # General settings and compiler options
@@ -45,6 +45,10 @@ include ../MolScat/Objects.txt
 # Definition of the objects for LiteTestData
 include ../LiteTestData/Objects.txt
 
+# include the ee_cfi library in case we wish to use it
+# this defines the LIBS_DIR and LIBS variables
+include ../library_definition
+
 # include a little file defining which xml objects to use
 # this file defines the library switches: XML_LIBS_DIR and XML_LIBS
 # and the needed objects: XML_OBJECTS
@@ -83,6 +87,9 @@ include ../InputScreening/Objects.txt
 # Definition of the objects needed to read the L2B_AuxPar file
 include ../L2B_AuxPar_file_handling/Objects.txt
 
+# Definition of the objects needed to do BRC grouping
+include ../L1B_BRC_Grouping/Objects.txt
+
 # Definition of the high-levels routines
 include ../main/Objects.txt
 
@@ -110,8 +117,8 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
               $(MODINCFLAG)$(DEP_THINLAYER) \
               $(MODINCFLAG)$(DEP_L2B_AUXPAR_FILE_HANDLING) \
               $(MODINCFLAG)$(DEP_INPUT_SCREENING) \
+              $(MODINCFLAG)$(DEP_BRC_GROUPING) \
               $(MODINCFLAG)$(DEP_MAIN)
-#              $(MODINCFLAG)$(DEP_PREPROC)
 MYLINKFLAGS = $(MYF90FLAGS)
 
 # executables to be made by this script
@@ -140,8 +147,8 @@ DEP_OBJECTS = $(OBJECTS_SUPPORT) \
 	      $(OBJECTS_THINLAYER) \
               $(OBJECTS_L2B_AUXPAR_FILE_HANDLING) \
               $(OBJECTS_INPUT_SCREENING) \
+              $(OBJECTS_BRC_GROUPING) \
 	      $(OBJECTS_MAIN)
-#              $(OBJECTS_PREPROC)
 OBJECTS = $(DEP_OBJECTS)
 
 # make the main program when make is used without options
@@ -152,7 +159,7 @@ $(EXECUTABLE): $(EXECUTABLE).o $(OBJECTS)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE) \
                 $(EXECUTABLE).o $(OBJECTS) \
-                $(XML_LIBS_DIR) $(XML_LIBS)
+                $(LIBS_DIR) $(LIBS)
 
 # make all needed object files
 $(EXECUTABLE).o: $(EXECUTABLE).F90 $(OBJECTS)
@@ -228,6 +235,9 @@ $(OBJECTS_L2B_AUXPAR_FILE_HANDLING):
 $(OBJECTS_INPUT_SCREENING):
 	cd $(DEP_INPUT_SCREENING); $(MAKE) -f Makefile.aeolus
 
+$(OBJECTS_BRC_GROUPING):
+	cd $(DEP_BRC_GROUPING); $(MAKE) -f Makefile.aeolus
+
 $(OBJECTS_MAIN):
 	cd $(DEP_MAIN); $(MAKE) -f Makefile.aeolus
 
@@ -245,7 +255,7 @@ $(OBJECTS_MAIN):
 # a rule to create the Makeoptions file, in case it is missing
 #--------------------------------------------------------------------
 ../Makeoptions:
-	cd ..; Set_Makeoptions
+	cd ..; ./Set_Makeoptions.sc
 
 #--------------------------------------------------------------------
 # some code to clean up and build again

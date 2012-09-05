@@ -32,49 +32,52 @@ IMPLICIT NONE
 REAL(KIND=JPRB)      , DIMENSION( JPNOTP * JPNOTP ) ::  ZDISTR=(/&
  & 250000._JPRB,      0.0_JPRB,      0.0_JPRB,  250000._JPRB,  500000._JPRB,&
  &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
- &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
+ &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,0.0_JPRB,&
  &     0.0_JPRB,  250000._JPRB,  250000._JPRB,      0.0_JPRB,  500000._JPRB,&
  & 500000._JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
- &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
+ &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,0.0_JPRB,&
  &     0.0_JPRB,  250000._JPRB,  250000._JPRB,      0.0_JPRB,  500000._JPRB,&
  & 500000._JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
- &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
+ &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,0.0_JPRB,&
  & 250000._JPRB,      0.0_JPRB,      0.0_JPRB,  250000._JPRB,  250000._JPRB,&
  &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
- &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
+ &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,0.0_JPRB,&
  & 250000._JPRB,  250000._JPRB,  250000._JPRB,  250000._JPRB,  500000._JPRB,&
  & 500000._JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
- &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
+ &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,0.0_JPRB,&
  &     0.0_JPRB,  250000._JPRB,  250000._JPRB,      0.0_JPRB,  500000._JPRB,&
  & 500000._JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
- &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
+ &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,0.0_JPRB,&
  &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,  800000._JPRB,&
  &     0.0_JPRB,  750000._JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
+ &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,0.0_JPRB,&
  &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
  &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
+ &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,0.0_JPRB,&
  &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
  &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
- &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
- &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
- &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
- &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
- &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&  
- &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
+ &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,0.0_JPRB,&
  &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
  &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&  
- &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
- &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
- &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&  
- &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
+ &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,0.0_JPRB,&
  &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
  &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&  
- &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
- &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
- &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&  
- &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
+ &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,0.0_JPRB,&
  &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
  &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&  
- &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB /)
+ &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,0.0_JPRB,&
+ &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
+ &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&  
+ &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,0.0_JPRB,&
+ &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
+ &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&  
+ &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,0.0_JPRB,&
+ &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
+ &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&  
+ &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,0.0_JPRB,&
+ &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&
+ &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,&  
+ &     0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,      0.0_JPRB,0.0_JPRB /)
 
 !  distance verticale maximale de recherche autour d'un niveau (en hPa) 
 !  si byniv
@@ -83,121 +86,127 @@ REAL(KIND=JPRB)      , DIMENSION( JPNOTP * JPNOTP ) ::  ZDISTR=(/&
 REAL(KIND=JPRB)      , DIMENSION( JPNOTP * JPNOTP ) ::  ZDISTV=(/&
  & 10000._JPRB,      0.0_JPRB,      0.0_JPRB,  10000._JPRB,  10000._JPRB,&
  &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&
- &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&
+ &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,0.0_JPRB,&
  &    0.0_JPRB,   10000._JPRB,   10000._JPRB,     0.0_JPRB,  10000._JPRB,&
  & 10000._JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&
- &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&
+ &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,0.0_JPRB,&
  &    0.0_JPRB,   10000._JPRB,   10000._JPRB,     0.0_JPRB,  10000._JPRB,&
  & 10000._JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&
- &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&
+ &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,0.0_JPRB,&
  & 10000._JPRB,      0.0_JPRB,      0.0_JPRB,  10000._JPRB,  10000._JPRB,&
  &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&
- &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&
+ &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,0.0_JPRB,&
  & 10000._JPRB,   10000._JPRB,   10000._JPRB,  10000._JPRB,  10000._JPRB,&
  & 10000._JPRB,   10000._JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&
- &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&
+ &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,0.0_JPRB,&
  &    0.0_JPRB,   10000._JPRB,   10000._JPRB,     0.0_JPRB,  10000._JPRB,&
  & 10000._JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&
- &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&
+ &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,0.0_JPRB,&
  &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,  10000._JPRB,&
  &    0.0_JPRB,   10000._JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&
+ &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,0.0_JPRB,&
  &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&
  &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&
+ &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,0.0_JPRB,&
  &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&
  &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&
- &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&
- &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&
- &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&
- &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&
- &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&  
- &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&
+ &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,0.0_JPRB,&
  &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&
  &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&  
- &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&
- &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&
- &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&  
- &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&
+ &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,0.0_JPRB,&
  &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&
  &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&  
+ &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,0.0_JPRB,&
+ &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&
+ &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&  
+ &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,0.0_JPRB,&
+ &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&
+ &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&  
+ &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,0.0_JPRB,&  
  &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&  
  &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&  
+ &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,0.0_JPRB,&  
  &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&  
  &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&  
+ &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,0.0_JPRB,&
  &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&  
  &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,&  
- &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB /)
+ &    0.0_JPRB,      0.0_JPRB,      0.0_JPRB,     0.0_JPRB,     0.0_JPRB,0.0_JPRB /)
 
 !  nombre maximum d'observations de chaque type a selectionner dans
 !  la premiere phase de recherche geographique
 
 INTEGER(KIND=JPIM)   , DIMENSION( JPNOTP * JPNOTP ) ::  IMXGSL=(/&
  & 700,    0,    0,  100,  200,    0,    0,    0,    0,    0,&
- &   0,    0,    0,    0,    0,&
+ &   0,    0,    0,    0,    0,   0,&
  &   0, 1000,  500,    0,  200,  100,    0,    0,    0,    0,&
- &   0,    0,    0,    0,    0,&
+ &   0,    0,    0,    0,    0,   0,&
  &   0, 1000,  500,    0,  200,  100,    0,    0,    0,    0,&
- &   0,    0,    0,    0,    0,&
+ &   0,    0,    0,    0,    0,   0,&
  & 700,    0,    0,  100,  200,    0,    0,    0,    0,    0,&
- &   0,    0,    0,    0,    0,&
+ &   0,    0,    0,    0,    0,   0,&
  & 700, 1000,  500,  100,  200,  100,    0,    0,    0,    0,&
- &   0,    0,    0,    0,    0,&
+ &   0,    0,    0,    0,    0,   0,&
  &   0, 1000,  500,    0,  200,  100,    0,    0,    0,    0,&
- &   0,    0,    0,    0,    0,&
+ &   0,    0,    0,    0,    0,   0,&
  &   0,    0,    0,    0,  200,    0,  500,    0,    0,    0,&
- &   0,    0,    0,    0,    0,&
+ &   0,    0,    0,    0,    0,   0,&
  &   0,    0,    0,    0,    0,    0,    0,    0,    0,    0,&
- &   0,    0,    0,    0,    0,&
+ &   0,    0,    0,    0,    0,   0,&
  &   0,    0,    0,    0,    0,    0,    0,    0,    0,    0,&
- &   0,    0,    0,    0,    0,&
+ &   0,    0,    0,    0,    0,   0,&
  &   0,    0,    0,    0,    0,    0,    0,    0,    0,    0,&  
- &   0,    0,    0,    0,    0,&
+ &   0,    0,    0,    0,    0,   0,&
  &   0,    0,    0,    0,    0,    0,    0,    0,    0,    0,&  
- &   0,    0,    0,    0,    0,&
+ &   0,    0,    0,    0,    0,   0,&
  &   0,    0,    0,    0,    0,    0,    0,    0,    0,    0,&  
- &   0,    0,    0,    0,    0,&
+ &   0,    0,    0,    0,    0,   0,&
  &   0,    0,    0,    0,    0,    0,    0,    0,    0,    0,&  
- &   0,    0,    0,    0,    0,&
+ &   0,    0,    0,    0,    0,   0,&
  &   0,    0,    0,    0,    0,    0,    0,    0,    0,    0,&  
- &   0,    0,    0,    0,    0,&
+ &   0,    0,    0,    0,    0,   0,&
  &   0,    0,    0,    0,    0,    0,    0,    0,    0,    0,&  
- &   0,    0,    0,    0,    0 /)
+ &   0,    0,    0,    0,    0,   0,&
+ &   0,    0,    0,    0,    0,    0,    0,    0,    0,    0,&  
+ &   0,    0,    0,    0,    0,    0 /)
 
 !  nombre maximum d'observations de chaque type a selectionner dans
 !  chaque secteur de recherche autour d'un point
 
 INTEGER(KIND=JPIM)   , DIMENSION( JPNOTP * JPNOTP ) ::  IMXGQ=(/&
- & 4,  0,  0,  4,  4,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,&
- & 0,  4,  4,  0,  4,  4,  0,  0,  0,  0,  0,  0,  0,  0,  0,&
- & 0,  4,  4,  0,  4,  4,  0,  0,  0,  0,  0,  0,  0,  0,  0,&
- & 4,  0,  0,  4,  4,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,&
- & 4,  4,  4,  4,  4,  4,  0,  0,  0,  0,  0,  0,  0,  0,  0,&
- & 0,  4,  4,  0,  4,  4,  0,  0,  0,  0,  0,  0,  0,  0,  0,&
- & 0,  0,  0,  0,  4,  0,  4,  0,  0,  0,  0,  0,  0,  0,  0,&
- & 0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,&
- & 0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,&
- & 0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,&
- & 0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,&
- & 0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,&
- & 0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,&
- & 0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,&
- & 0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0 /)  
+ & 4,  0,  0,  4,  4,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,&
+ & 0,  4,  4,  0,  4,  4,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,&
+ & 0,  4,  4,  0,  4,  4,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,&
+ & 4,  0,  0,  4,  4,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,&
+ & 4,  4,  4,  4,  4,  4,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,&
+ & 0,  4,  4,  0,  4,  4,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,&
+ & 0,  0,  0,  0,  4,  0,  4,  0,  0,  0,  0,  0,  0,  0,  0,  0,&
+ & 0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,&
+ & 0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,&
+ & 0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,&
+ & 0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,&
+ & 0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,&
+ & 0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,&
+ & 0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,&
+ & 0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,&
+ & 0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0/)  
 
 !  nombre de types de predictands retenus par type d'obs.
 
 INTEGER(KIND=JPIM)   , DIMENSION( JPNVX * JPNOTP ) ::  IINM=(/&
- & 10, 0, 0,10,10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,    &! phi
- &  0,20, 0,20,20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,    &! T
- &  0, 6, 6, 0, 6, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0,    &! U
- &  0, 6, 6, 0, 6, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0,    &! V
- &  0, 0, 0, 0,20, 0,20, 0, 0, 0, 0, 0, 0, 0, 0,    &! E
- &  0, 0, 0, 0,20, 0,20, 0, 0, 0, 0, 0, 0, 0, 0,    &! HU
- & 20, 0, 0,20,20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,    &! SST
- & 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,    &! SN
- &  0, 0, 0, 0,20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,    &! Q
- & 20, 0, 0,20,20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,    &! T2m
- & 20, 0, 0,20,20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,    &! H2m
- & 20, 0, 0,20,20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,    &! U1m
- & 20, 0, 0,20,20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0  /)  ! V1m  
+ & 10, 0, 0,10,10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,    &! phi
+ &  0,20, 0,20,20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,    &! T
+ &  0, 6, 6, 0, 6, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,    &! U
+ &  0, 6, 6, 0, 6, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,    &! V
+ &  0, 0, 0, 0,20, 0,20, 0, 0, 0, 0, 0, 0, 0, 0, 0,    &! E
+ &  0, 0, 0, 0,20, 0,20, 0, 0, 0, 0, 0, 0, 0, 0, 0,    &! HU
+ & 20, 0, 0,20,20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,    &! SST
+ & 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,    &! SN
+ &  0, 0, 0, 0,20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,    &! Q
+ & 20, 0, 0,20,20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,    &! T2m
+ & 20, 0, 0,20,20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,    &! H2m
+ & 20, 0, 0,20,20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,    &! U1m
+ & 20, 0, 0,20,20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0  /)  ! V1m  
 
 INTEGER(KIND=JPIM) :: IND, IND2, J1, J2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -209,13 +218,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !         ----------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CARATK',0,ZHOOK_HANDLE)
-IF ( JPNOTP /= 15.OR. JPNVX /= 13.OR. JPNVY /= 13 ) THEN
+IF ( JPNOTP /= 16.OR. JPNVX /= 13.OR. JPNVY /= 13 ) THEN
   WRITE (NULOUT,101) JPNOTP,JPNVX,JPNVY
   CALL ABOR1(' CARATK / jpnotp - jpnvx - jpnvy ')
 ENDIF
 
 101 FORMAT(' *** probleme PARAMETER dans CARATK *** ',/,&
- & ' on attend JPNOTP = 15 et JPNOTP vaut ',I2,/,&
+ & ' on attend JPNOTP = 16 et JPNOTP vaut ',I2,/,&
  & ' on attend JPNVX  = 13 et JPNVX  vaut ',I2,/,&
  & ' on attend JPNVY  = 13 et JPNVY  vaut ',I2)  
 

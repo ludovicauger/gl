@@ -23,22 +23,20 @@ SUBROUTINE Cloud_Detect_Setup
 !     01/02/06  Original code.     A. Collard
 !     27/04/10  Modified the default channel selection for AIRS: Channel
 !               1852 to band 3, and 1937 to band 5.  R. Eresmaa
+!     10/10/11  Added CRIS TonyMC                  
 
-USE PARKIND1,  ONLY : JPIM     ,JPRB
-
-USE YOMHOOK,   ONLY : LHOOK,   DR_HOOK
-USE YOMLUN ,   ONLY : NULOUT, NULUSR3
-
-USE YOMCT0,    ONLY : NPROC
-USE YOMCT0B,   ONLY : LECMWF
+USE PARKIND1,  ONLY : JPIM, JPRB
+USE YOMHOOK,   ONLY : LHOOK, DR_HOOK
+USE YOMLUN,    ONLY : NULOUT, NULUSR3
+USE YOMCT0,    ONLY : NPROC, LECMWF
 USE YOMMP,     ONLY : MYPROC 
 USE MPL_MODULE,ONLY : MPL_BROADCAST
-
-USE YOMIASI, ONLY   : S__Cloud_Detect_Setup, &
+USE YOMCLDDET, ONLY : S__Cloud_Detect_Setup, &
 &                     JP__Min_Sensor_Index,  &
 &                     JP__Max_Sensor_Index,  &
 &                     MSENSOR_AIRS,          &
 &                     MSENSOR_IASI,          &
+&                     MSENSOR_CRIS,          &
 &                     JP__Digital_Filter
 
 
@@ -430,6 +428,116 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
       R__AerosolMinNorm(:) = 0.0
       R__AerosolMinNorm(1:N__Num_Aerosol_Tests) = (/ 2.0 /)
 
+   CASE(MSENSOR_CRIS)
+      !====================
+      ! Set up CRIS
+      !====================
+
+      CL__InstrumentName='CRIS'
+      CL__Cloud_Detection_File = 'CRIS_CLDDET.NL'
+
+      N__Filter_Method = JP__Digital_Filter
+      
+      N__Num_Bands = 4
+
+      N__Band_Size(:) = 0
+
+      N__Band_Size(1:N__Num_Bands) =(/ 126, 53, 108, 13 /)
+
+      IF (MAXVAL(N__Band_Size(:)) > JP__Max_Channels) &
+&              CALL ABOR1('Too many channels specified in cloud '//&
+&                      'detection - increase JP__Max_Channels')
+
+      N__Bands(:,:)= 0
+
+      ! Use the "CRIS 300" Subset
+      N__Bands(1:N__Band_Size(1),1) = &
+&    (/    1,    5,    9,   13,   17,   21,   25,   29,   33,   37, &
+&         41,   45,   49,   53,   57,   61,   65,   69,   73,   77, &
+&         81,   85,   89,   93,   97,  101,  105,  109,  113,  117, &
+&        121,  125,  129,  133,  137,  141,  145,  149,  153,  157, &
+&        161,  165,  169,  173,  177,  181,  185,  189,  193,  197, &
+&        201,  205,  209,  213,  217,  221,  225,  229,  233,  237, &
+&        241,  245,  249,  253,  257,  261,  265,  269,  273,  277, &
+&        281,  285,  289,  293,  297,  301,  305,  309,  313,  317, &
+&        321,  325,  329,  333,  337,  341,  345,  349,  353,  357, &
+&        361,  365,  369,  373,  377,  381,  385,  389,  393,  397, &
+&        401,  405,  409,  413,  417,  421,  425,  429,  433,  437, &
+&        441,  445,  449,  453,  457,  461,  465,  469,  473,  477, &
+&        481,  485,  489,  493,  497,  501 /)
+
+      N__Bands(1:N__Band_Size(2),2) = &
+&    (/  505,  509,  513,  517,  521,  525,  529,  533,  537,  541, &
+&        545,  549,  553,  557,  561,  565,  569,  573,  577,  581, &
+&        585,  589,  593,  597,  601,  605,  609,  613,  617,  621, &
+&        625,  629,  633,  637,  641,  645,  649,  653,  657,  661, &
+&        665,  669,  673,  677,  681,  685,  689,  693,  697,  701, &
+&        705,  709,  713 /)
+
+      N__Bands(1:N__Band_Size(3),3) = &
+&    (/  717,  721,  725,  729,  733,  737,  741,  745,  749,  753, &
+&        757,  761,  765,  769,  773,  777,  781,  785,  789,  793, &
+&        797,  801,  805,  809,  813,  817,  821,  825,  829,  833, &
+&        837,  841,  845,  849,  853,  857,  861,  865,  869,  873, &
+&        877,  881,  885,  889,  893,  897,  901,  905,  909,  913, &
+&        917,  921,  925,  929,  933,  937,  941,  945,  949,  953, &
+&        957,  961,  965,  969,  973,  977,  981,  985,  989,  993, &
+&        997, 1001, 1005, 1009, 1013, 1017, 1021, 1025, 1029, 1033, &
+&       1037, 1041, 1045, 1049, 1053, 1057, 1061, 1065, 1069, 1073, &
+&       1077, 1081, 1085, 1089, 1093, 1097, 1101, 1105, 1109, 1113, &
+&       1117, 1121, 1125, 1129, 1133, 1137, 1141, 1145 /)
+
+      N__Bands(1:N__Band_Size(4),4) = &
+&    (/ 1149, 1153, 1157, 1161, 1165, 1169, 1173, 1177, 1181, 1185, &
+&       1189, 1193, 1251 /)
+
+
+      N__GradChkInterval(:) = 0
+      N__GradChkInterval(1:N__Num_Bands) = (/ 5,5,5,5 /)
+
+      N__Window_Width(:) = 0
+      N__Window_Width(1:N__Num_Bands) = (/ 10,6,8,8 /)
+
+      N__Window_Bounds(:,:) = 0
+      N__Window_Bounds(1,1) = 229
+      N__Window_Bounds(1,2) = 537
+
+      R__BT_Threshold(:) = 0.
+      R__BT_Threshold(1:N__Num_Bands) = (/ 0.5, 0.5, 0.5, 0.5/)
+
+      R__Grad_Threshold(:) = 0.
+      R__Grad_Threshold(1:N__Num_Bands) = (/ 0.02, 0.02, 0.02, 0.02 /)
+
+      R__Window_Grad_Threshold(:) = 0.
+      R__Window_Grad_Threshold(1) = 0.4
+
+      L__Do_Quick_Exit = .TRUE.
+
+      ! This is cross-band:
+
+      L__Do_CrossBand = .TRUE.
+
+      N__BandToUse(:) = 0
+      N__BandToUse(1:N__Num_Bands) = (/ 1,1,1,1 /)
+
+      ! This is aerosol:
+      L__Do_AerosolDetection = .FALSE.
+
+      N__Num_Aerosol_Tests = 1
+      N__Num_Aerosol_Chans(:) = 0
+      N__Num_Aerosol_Chans(1:N__Num_Aerosol_Tests) = (/ 8 /)
+      N__Aerosol_Chans(:,:) = 0
+      N__Aerosol_Chans(1:N__Num_Aerosol_Chans(1),1) = &
+&           (/  704,  707,  709,  714,  728,  730,  732,  734 /)
+      R__Aerosol_Abscissae(:,:) = 0.0
+      R__Aerosol_Abscissae(1:N__Num_Aerosol_Chans(1),1) = &
+&           (/ 1.70747, 1.58687, 1.47237, 1.34777, 1.23624, 0.518735, &
+&              0.508225, 0.522959 /)
+      R__Aerosol_Threshold(:) = 0.0
+      R__Aerosol_Threshold(1:N__Num_Aerosol_Tests) = (/ 0.4 /)
+      R__AerosolMinNorm(:) = 0.0
+      R__AerosolMinNorm(1:N__Num_Aerosol_Tests) = (/ 2.0 /)
+
    CASE DEFAULT
       CYCLE
    END SELECT
@@ -445,7 +553,7 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
       OPEN(INIU1,STATUS='OLD',FORM='FORMATTED',FILE=CL__Cloud_Detection_File, &
 &                   IOSTAT=IOS)
       IF (IOS == 0) THEN
-         READ(INIU1,nml=Cloud_Detect_Coeffs,IOSTAT=IOS)
+         READ(INIU1,NML=NAMCLDDET,IOSTAT=IOS)
          IF (IOS == 0) THEN
             WRITE(NULOUT,*) CL__InstrumentName,' CLOUD DETECTION FILE READ OK'
          ELSE

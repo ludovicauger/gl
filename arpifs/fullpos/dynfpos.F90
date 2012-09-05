@@ -1,4 +1,4 @@
-SUBROUTINE DYNFPOS(CDCONF,LDCONF)
+SUBROUTINE DYNFPOS
 
 !**** *DYNFPOS*  - Full Post-Processing of dynamics
 
@@ -12,10 +12,6 @@ SUBROUTINE DYNFPOS(CDCONF,LDCONF)
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
-!             CDCONF : configuration of STEPO
-!             LDCONF : configuration of DYNFPOS
-!                      .TRUE. <=> all scans
-!                      .FALSE.<=> one single scan on model levels
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -45,6 +41,9 @@ SUBROUTINE DYNFPOS(CDCONF,LDCONF)
 !    M.Hamrud      01-Oct-2003 CY28 Cleaning
 !    R. El Khatib : 04-08-10 optimisation
 !    K. Yessad    : Nov 2010 new treatment for stretched geometry.
+!    R. El Khatib : 16-Jul-2012 move away from STEPO ; unfold last sequence (writes out)
+!    R. El Khatib : 26-Jul-2012 Case NFPOS=928 for optimization and validation of NFPOS=2
+!    R. El Khatib : 31-Aug-2012 Remove LDCONF
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -56,7 +55,7 @@ USE YOMFPDIM , ONLY : NFPGT1   ,NFPAUXB  ,NFPSPD   ,NFPDYNB  ,NAFPOS   , &
  & NFPIVEC ,NFPISCA  ,NFPIVECG ,NFPISCAG ,NFPUVMN  ,NFPBFIN  , &
  & NFPBFOUT  
 USE YOMFPC   , ONLY : CFPFMT   ,LTRACEFP
-USE YOMCT0   , ONLY : LALLOPR  ,LFPART2
+USE YOMCT0   , ONLY : LALLOPR  ,LFPART2  ,NFPOS
 USE YOMFPF   , ONLY : LFPFIL   ,LFPMAT   ,LSTRFPF
 USE PTRFPB2  , ONLY : NFPVT0
 USE YOMPFPB  , ONLY : GFPBUF   ,NSTAGFPB
@@ -65,19 +64,19 @@ USE YOMPFPB  , ONLY : GFPBUF   ,NSTAGFPB
 
 IMPLICIT NONE
 
-CHARACTER(LEN=9)  ,INTENT(INOUT) :: CDCONF
-LOGICAL           ,INTENT(IN)    :: LDCONF
-
 !     CLVFP : Configuration for vertical post-processing
 !     CLHFP : Configuration for horizontal post-processing
 !     CLLFP : Configuration for lagged post-processing
-!     CLWFP : Configuration for IOPACK
+!     CLWFP : Configuration for I/Os
+!     CLCONF : configuration of STEPO_FPOS
+
 CHARACTER (LEN = 1) ::  CLVFP,CLHFP,CLLFP,CLWFP
+CHARACTER(LEN=9) :: CLCONF
 
 INTEGER(KIND=JPIM) :: IEN, IST, JSCAN
 
 LOGICAL, SAVE :: LLFILTER=.FALSE.
-LOGICAL :: LLSCAN1
+LOGICAL :: LLCONF ! .FALSE. if first part of conf 92*
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -85,7 +84,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cpvpospr.intfb.h"
 #include "fpfilter.intfb.h"
-#include "stepo.intfb.h"
+#include "stepo_fpos.intfb.h"
 #include "sufpconf.intfb.h"
 #include "sufpuf.intfb.h"
 #include "suvfpos.intfb.h"
@@ -98,14 +97,14 @@ IF (LHOOK) CALL DR_HOOK('DYNFPOS',0,ZHOOK_HANDLE)
 !*       1. FIND SCANS TO PERFORM
 !           ---------------------
 
-IF (LDCONF) THEN
+LLCONF=.NOT.((NFPOS/10 == 92).AND..NOT.LFPART2)
+IF (LLCONF) THEN
   IST=1
   IEN=6
 ELSE
   IST=0
   IEN=0
 ENDIF
-LLSCAN1=.TRUE.
 
 !*       2. LOOP ON SCANS
 !           -------------
@@ -127,7 +126,7 @@ DO JSCAN=IST,IEN
      & NFPUVMN)
     NAFPOS=0
   ELSE
-!         Find first is lagged vertical pp is effective :
+!    First, find out if lagged vertical pp is effective :
     CALL SUVFPOS(CLLFP,NFPGT1,NFPAUXB,NFPSPD,NFPSPB,NFPVEC,NFPSCA,&
      & NFPGT0B,NFPDYNB,NFPVECG,NFPSCAG,NFPIVEC,NFPISCA,NFPIVECG,NFPISCAG,&
      & NFPUVMN)
@@ -181,46 +180,51 @@ DO JSCAN=IST,IEN
 !        2.2.1 VERTICAL POST-PROCESSING
 
 
-    IF (LDCONF .AND. .NOT.LLSCAN1 .AND. .NOT.LFPART2) THEN
-      CDCONF(2:2)='0'
-      CDCONF(3:3)='0'
-    ELSE
-      CDCONF(2:2)='A'
-      CDCONF(3:3)='A'
-      LLSCAN1=.FALSE.
-    ENDIF
-    CDCONF(4:4)='0'
-    CDCONF(5:5)=CLVFP
-    CDCONF(6:6)='0'
+    CLCONF(2:2)='0'
+    CLCONF(3:3)='0'
+    CLCONF(4:4)='0'
+    CLCONF(5:5)=CLVFP
+    CLCONF(6:6)='0'
     IF (NFPGT1 > 0) THEN
-      CDCONF(7:7)='P'
-      CDCONF(8:8)='P'
-      CDCONF(9:9)='P'
+      CLCONF(7:7)='P'
+      CLCONF(8:8)='P'
+      CLCONF(9:9)='P'
     ELSE
-      CDCONF(7:9)='000'
+      CLCONF(7:9)='000'
     ENDIF
-    CALL CPVPOSPR(CDCONF(5:5))
+    CALL CPVPOSPR(CLCONF(5:5))
     NFPBFIN =0
     NFPBFOUT=0
-    CALL STEPO(CDCONF)
+    IF (CLHFP == '0') THEN
+      CALL SUVFPOSL
+      CLCONF(1:1)=CLWFP
+    ELSE
+      CLCONF(1:1)='0'
+    ENDIF
+    CALL STEPO_FPOS(CLCONF)
 
 !        2.2.2 HORIZONTAL POST-PROCESSING & LAGGED VERTICAL PP.
 
     IF (CLHFP /= '0') THEN
-      CDCONF(1:1)='0'
       IF (NFPGT0B > 0) THEN
-        CDCONF(2:2)='P'
-        CDCONF(3:3)='P'
+        CLCONF(2:2)='P'
+        CLCONF(3:3)='P'
       ELSE
-        CDCONF(2:2)='0'
-        CDCONF(3:3)='0'
+        CLCONF(2:2)='0'
+        CLCONF(3:3)='0'
       ENDIF
-      CDCONF(4:4)='0'
-      CDCONF(5:5)=CLHFP
-      CDCONF(6:9)='0000'
+      CLCONF(4:4)='0'
+      CLCONF(5:5)=CLHFP
+      CLCONF(6:9)='0000'
       NFPBFIN =NFPGT0B+NFPAUXB
-      NFPBFOUT=NFPDYNB
-      CALL STEPO(CDCONF)
+      NFPBFOUT=NFPDYNB 
+      IF (CLLFP == '0') THEN
+        CALL SUVFPOSL
+        CLCONF(1:1)=CLWFP
+      ELSE
+        CLCONF(1:1)='0'
+      ENDIF
+      CALL STEPO_FPOS(CLCONF)
       IF (CLLFP /= '0') THEN
         CALL SUVFPOS(CLLFP,NFPGT1,NFPAUXB,NFPSPD,NFPSPB,NFPVEC,NFPSCA,&
          & NFPGT0B,NFPDYNB,NFPVECG,NFPSCAG,NFPIVEC,NFPISCA,NFPIVECG,NFPISCAG,&
@@ -242,21 +246,17 @@ DO JSCAN=IST,IEN
            & NFPIVECG,NFPISCAG
           WRITE(UNIT=NULOUT,FMT='('' NFPUVMN = '',I4)') NFPUVMN
         ENDIF
-        CDCONF(1:4)='0000'
-        CDCONF(5:5)=CLLFP
-        CDCONF(6:9)='0000'
-        CALL CPVPOSPR(CDCONF(5:5))
+        CLCONF(2:4)='000'
+        CLCONF(5:5)=CLLFP
+        CLCONF(6:9)='0000'
+        CALL CPVPOSPR(CLCONF(5:5))
         NFPBFIN =0
         NFPBFOUT=NFPDYNB
-        CALL STEPO(CDCONF)
+        CALL SUVFPOSL
+        CLCONF(1:1)=CLWFP
+        CALL STEPO_FPOS(CLCONF)
       ENDIF
     ENDIF
-
-!        2.2.3 WRITE OUT POST-PROCESSED FIELDS
-
-!   "Lagged" variables to write out post-processed fields
-    CALL SUVFPOSL
-    CDCONF(1:1)=CLWFP
 
   ENDIF
 ENDDO

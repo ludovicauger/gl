@@ -43,6 +43,7 @@ SUBROUTINE SUFPCIP(PLSMIN,PLSMOUT,KL0)
 ! -------------
 !   K. Yessad: 28-Feb-2007: optimisation of distributed memory in FULL-POS.
 !   G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
+!   R. El Khatib  24-Jul-2012 LFPDISTRIB replaced by NFPDISTRIB
 ! End Modifications
 !-----------------------------------------------------------------------
 
@@ -51,7 +52,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NPROC    ,LALLOPR
 USE YOMLUN   , ONLY : NULOUT
-USE YOMFPG   , ONLY : NFPRGPL  ,NFPRGPL_DEP        ,LFPOSBUF ,LFPDISTRIB
+USE YOMFPG   , ONLY : NFPRGPL  ,NFPRGPL_DEP        ,NFPDISTRIB
 USE YOMWFPB  , ONLY : MWIC     ,MWIC_DEP
 USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPSTART ,NFPEND   ,NFPBLOFF
 USE YOMRFPDS , ONLY : NRFPOS   ,MOFPTR
@@ -114,7 +115,7 @@ DO JBLOC=1,NFPBLOCS
 ENDDO
 
 ! Transposition between arrival geometry and departure geometry DM-partitions:
-IF (LFPDISTRIB.AND.LFPOSBUF) THEN
+IF (NFPDISTRIB>0) THEN
   IC=1
   IFLDS=1
   CALL FPTRATOD(IC,IFLDS,ZWORK,ZWORK_DEP)
@@ -168,7 +169,7 @@ DO J = 1, NFPRGPL_DEP
 ENDDO
 
 ! Transposition between departure geometry and arrival geometry DM-partitions:
-IF (LFPDISTRIB.AND.LFPOSBUF) THEN
+IF (NFPDISTRIB>0) THEN
   DO J=1,NFPRGPL_DEP
     ZWORK_DEP(J,1)=REAL(MWIC_DEP(J),JPRB)
   ENDDO

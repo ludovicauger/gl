@@ -67,6 +67,7 @@ SAVE
 !                 in directories (.false.)
 !  lsync_slcom : true: activate a barrier in SL communications
 !  lsync_trans : true: activate a barrier in spectral transforms
+!  lsldebug    : true: diagnostics regarding use of SL halos is computed and printed
 
 INTEGER(KIND=JPIM),ALLOCATABLE:: NPRCIDS(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NGPSET2PE(:,:)
@@ -75,6 +76,7 @@ LOGICAL :: LEQ_REGIONS
 LOGICAL :: LSPLITOUT
 LOGICAL :: LSYNC_SLCOM
 LOGICAL :: LSYNC_TRANS
+LOGICAL :: LSLDEBUG
 
 INTEGER(KIND=JPIM) :: MP_TYPE
 INTEGER(KIND=JPIM) :: MBX_SIZE
@@ -109,7 +111,7 @@ LOGICAL            :: LWRGRIDOPENMP
 ! ----------------------------------------------------
 
 !  nprocm(0:ncmax) :  gives process which is responsible for Legendre
-!             transforms, nmi, and spectral space calculations for a
+!             transforms, and spectral space calculations for a
 !             certain wave number m
 !  numprocfp(nfprgpg) : gives process which is responsible for FULL-POS
 !             horizontal interpolation point. This is only used in
@@ -119,7 +121,6 @@ LOGICAL            :: LWRGRIDOPENMP
 !             FULL-POS (DM-DEP).
 !  numpp(n_regions_ns) : the number of wave numbers each a-set is responsible
 !             for. As aspecial case NUMP = NUMPP(MYSETA).
-!  numxpp(n_regions_ns) : Similar to NUMPP() but for NXMAX.
 !  nallms(0:max(nsmax,nmsmax)) :  wave numbers for all a-set concate-
 !             nated together to give all wave numbers in a-set order.
 !             Used when global spectral norms have to be gathered.
@@ -167,9 +168,6 @@ LOGICAL            :: LWRGRIDOPENMP
 !  numll(nprtrv+1) :  distribution of levels among b-sets for Legendre
 !             transforms, FFT and horizontal diffusion.
 !             To simplify coding numll(nprtrv+1) is defined to zero.
-!  numvmo(nprtrv) :  number of vertical normal modes on each b-set
-!  numvmojb(nprtrv) : number of vertical normal modes on each b-set for
-!             Jb computations
 !  nptrll(nprtrv+1) :  defines the first level treated on each b-set
 !             To simplify coding nptrll(nprtrv+1)=nptrll(nprtrv)
 !  npsp    :  =1 if surface pressure is handled by this processor for
@@ -181,10 +179,6 @@ LOGICAL            :: LWRGRIDOPENMP
 !  nbsetsp :  the b-set on which the surface pressure belongs.
 !  mylevs(nflevl) :  mapping between local and global numbering for the
 !             levels handled by this process.
-!  nvmodist(nvmodmxpp,nprtrv) : normal modes mapped to the different
-!             b-sets. The same distribution strategy is used for NMI and
-!             Jb calculations. The number of modes is usually larger
-!             for Jb caluclations.
 !  nspec2v :  number of spectral columns treated by this process for
 !             semi-implicit calculations and other vertical transforms
 !  ncpec2v :  like nspec2v for NCMAX arrays
@@ -213,6 +207,7 @@ LOGICAL            :: LWRGRIDOPENMP
 !  napsets :  number of apple sets at the poles. Default is zero.
 !  nglobalindex : mapping of local grid points to global grid points
 !               : used for debugging
+!  nglobalat    : global latitude index (i.e. in NLOENG) for each local grid point
 !  nglobalproc  : global data structure containing proc distribution
 !                 an ngptotg array that maps owning proc
 !  nlocalindex  : global data structure containing local index
@@ -226,7 +221,6 @@ LOGICAL            :: LWRGRIDOPENMP
 !              destination processors.
 
 INTEGER(KIND=JPIM),ALLOCATABLE:: NUMPP(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NUMXPP(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NPROCM(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NUMPROCFP(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NUMPROCFP_DEP(:)
@@ -241,8 +235,6 @@ INTEGER(KIND=JPIM),ALLOCATABLE:: NPTRMF(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NSPSTAF(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NUMLL(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NPTRLL(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NUMVMO(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NUMVMOJB(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: MYLEVS(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NPSURF(:)
 INTEGER(KIND=JPIM),ALLOCATABLE,TARGET :: NSTA(:,:)
@@ -254,15 +246,14 @@ INTEGER(KIND=JPIM),ALLOCATABLE,TARGET :: NFRSTLAT(:)
 INTEGER(KIND=JPIM),ALLOCATABLE,TARGET :: NLSTLAT(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NBSETLEV(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NGLOBALINDEX(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NGLOBALAT(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NGLOBALPROC(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NLOCALINDEX(:)
 
 LOGICAL,ALLOCATABLE:: LSPLITLAT(:)
 
 INTEGER(KIND=JPIM),ALLOCATABLE:: MYLATS(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NVMODIST(:,:)
 
-INTEGER(KIND=JPIM) :: NUMXP
 INTEGER(KIND=JPIM) :: NPSP
 INTEGER(KIND=JPIM) :: NSPEC2V
 INTEGER(KIND=JPIM) :: NCPEC2V

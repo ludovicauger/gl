@@ -1,127 +1,28 @@
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] In Init_Logging(): Stdout log level set to: INFO
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] In Init_Logging(): Stderr log level set to: NOOP
  calling: RuntimeCheck_PBIO_interface
- initialising L1B HDR datastructure ...
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the FH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the MPH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the SPH datastructure
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done with reading L1B header file
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #1 from L1B datafile: AE_TEST_ALD_U_N_1B_20101002T000002088_000027977_017071_0001.DBL
- Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
- Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Geolocation_ADS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Product_Confidence_Data_ADS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Ground_Wind_Detection_ADS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Measurement_ADS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Mie_Core_Params_GADS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Calibration_Char_GADS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Useful_Signal_MDS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Wind_Velocity_MDS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Aeolus_Level_1A_Product DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Aeolus_MRC DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Aeolus_RRC DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Aeolus_ZWC DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Level_1B_Proc_Params DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Satellite_Characterisation DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Orbit_Scenario_File DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Digital_Elevation_Model DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Geoid_Model DSD with the XML items in memory
- -------------------------------------------------
- DSD order is OK
- DS distance check OK
- the size of the Geolocation_ADS records seems OK 
- the size of the PCD_ADS records seems OK
- the size of the Ground_Wind_Detection_DSD records seems OK
- the size of the Measurement_DSD records seems OK
- the size of the Calibration_Char_DSD records seems OK
- the size of the Useful_Signal_DSD records seems OK
- the size of the Wind_Velocity_DSD records seems OK
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading L1B datafile
- initialising L1B BRC datastructure ...
- (allocating and initialising binary datasets as well)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the FH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the MPH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the SPH datastructure
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #1 from L1B datafile: AE_TEST_ALD_U_N_1B_20101002T000002039_000012000_017071_0001.DBL
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done reading L1B datafile
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done with reading L1B header file
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #1 from L1B datafile: AE_TEST_ALD_U_N_1B_20101002T000002088_000027977_017071_0001.DBL
- Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
- Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Geolocation_ADS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Product_Confidence_Data_ADS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Ground_Wind_Detection_ADS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Measurement_ADS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Mie_Core_Params_GADS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Calibration_Char_GADS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Useful_Signal_MDS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Wind_Velocity_MDS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Aeolus_Level_1A_Product DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Aeolus_MRC DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Aeolus_RRC DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Aeolus_ZWC DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Level_1B_Proc_Params DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Satellite_Characterisation DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Orbit_Scenario_File DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Digital_Elevation_Model DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Geoid_Model DSD with the XML items in memory
- -------------------------------------------------
- DSD order is OK
- DS distance check OK
- the size of the Geolocation_ADS records seems OK 
- the size of the PCD_ADS records seems OK
- the size of the Ground_Wind_Detection_DSD records seems OK
- the size of the Measurement_DSD records seems OK
- the size of the Calibration_Char_DSD records seems OK
- the size of the Useful_Signal_DSD records seems OK
- the size of the Wind_Velocity_DSD records seems OK
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%Geoloc_ADS nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #1 from L1B datafile: AE_TEST_ALD_U_N_1B_20101002T000002039_000012000_017071_0001.DBL
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%Geoloc_ADS dataset nr. 1
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%Geoloc_ADS
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%PCD_ADS nr. 1
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%PCD_ADS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%GWD_ADS nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%GWD_ADS dataset nr. 1
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%GWD_ADS
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%Meas_ADS nr. 1
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%Meas_ADS
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%MieCorePars_ADS
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%MieCorePars_ADS
- done reading L1B%Cal_Char_GADS
- trying to read the binary US_MDS nr.  1
- done reading L1B%US_MDS
- trying to read the binary WV_MDS nr.  1
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading L1B datafile
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%Cal_ADS dataset nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done readingL1B%Cal_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%US_MDS dataset nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%US_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%WV_MDS dataset nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%WV_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done reading L1B datafile
  Warning: fill_L1B_bufr_data_obs : PCD ZERO scattering_ratio for  1  profiles
  REALACC(12)
  WARNING: value seems out of valid range for this descriptor !!!! value= 60000.
@@ -189,10 +90,19 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  32896
+ Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  32896
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
  Warning: code_wind_bin_quality_flag out of range  49152
@@ -200,13 +110,13 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  WARNING: storing this field properly...
  TODO : fetch actual number measurements for each observation : currently missing in testdata  
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.7323152351083
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.73308248347627
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6561935054488677
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -274,14 +184,23 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.73203666441145
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.73273959355754
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6561935054488677
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -349,14 +268,23 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.73173754006734
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.73240533440134
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6417361689257417
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -424,14 +352,23 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.73145103459456
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.73205808859177
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6246981011733882
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -499,14 +436,23 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.7311723852988
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.7316944083043
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6078647678400549
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -574,14 +520,23 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.7308754814994
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.7313605957098
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6078647678400549
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -649,14 +604,23 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.7305881266848
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.7310056951248
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6246981011733882
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -724,14 +688,23 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.7303019381839
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.730675066062
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6246981011733882
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -799,14 +772,23 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.73001667582196
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.73033412614177
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6246981011733882
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -874,14 +856,23 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.7297209729663
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.72998494858695
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6246981011733882
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -949,14 +940,23 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.72944487077467
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.7296410126424
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6246981011733882
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -1024,14 +1024,23 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.7291566262034
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.72929561012313
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6561935054488677
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -1099,14 +1108,23 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.7288817210103
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.7289534822672
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6561935054488677
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -1174,14 +1192,23 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.72858326491445
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.72860071697875
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6561935054488677
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -1249,14 +1276,29 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.72829889617844
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.72825740037104
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6598135771334555
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =  2  ref_value =  0  nbits =  31
+ allowed range: min.value =  0.  max.value =  2.147483647E+7
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -1324,14 +1366,32 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.72801652082825
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.7279245724217
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6598135771334555
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =  2  ref_value =  0  nbits =  31
+ allowed range: min.value =  0.  max.value =  2.147483647E+7
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -1399,14 +1459,26 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.72772880387123
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.7275835230726
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6598135771334555
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -1474,20 +1546,23 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.7274444899641
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.727240179687
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.7118017350321233
- name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
- scale =  2  ref_value =  0  nbits =  31
- allowed range: min.value =  0.  max.value =  2.147483647E+7
- ENDREALACC
- REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.7118017350321233
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -1552,32 +1627,26 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  32896
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
  Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.72715409344784
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.7269016819328
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.7118017350321233
- name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
- scale =  2  ref_value =  0  nbits =  31
- allowed range: min.value =  0.  max.value =  2.147483647E+7
- ENDREALACC
- REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.7118017350321233
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -1642,26 +1711,26 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  32896
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
  Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.7268738142476
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.7265653973471
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6561935054488677
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -1729,14 +1798,23 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.726583843345
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.72622820916604
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6598135771334555
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -1804,14 +1882,23 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.726301416966
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.72586542619433
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6766469104667888
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -1879,14 +1966,23 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.7260177924087
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.72552684193397
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6766469104667888
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -1954,14 +2050,29 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.725733703486
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.7251864124749
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6598135771334555
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =  2  ref_value =  0  nbits =  31
+ allowed range: min.value =  0.  max.value =  2.147483647E+7
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -2029,14 +2140,32 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.7254509087378
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.72485619096494
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6598135771334555
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =  2  ref_value =  0  nbits =  31
+ allowed range: min.value =  0.  max.value =  2.147483647E+7
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -2104,370 +2233,7 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
- REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.72516189557604
- name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
- scale =  2  ref_value =  -32767  nbits =  16
- allowed range: min.value =  -327.67  max.value =  327.68
- ENDREALACC
- REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6598135771334555
- name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
- scale =  2  ref_value =  0  nbits =  31
- allowed range: min.value =  0.  max.value =  2.147483647E+7
- ENDREALACC
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.7248783592167
- name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
- scale =  2  ref_value =  -32767  nbits =  16
- allowed range: min.value =  -327.67  max.value =  327.68
- ENDREALACC
- REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6803063307566438
- name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
- scale =  2  ref_value =  0  nbits =  31
- allowed range: min.value =  0.  max.value =  2.147483647E+7
- ENDREALACC
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.72459207689866
- name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
- scale =  2  ref_value =  -32767  nbits =  16
- allowed range: min.value =  -327.67  max.value =  327.68
- ENDREALACC
- REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6939090243593374
- name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
- scale =  2  ref_value =  0  nbits =  31
- allowed range: min.value =  0.  max.value =  2.147483647E+7
- ENDREALACC
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.7243142607415
- name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
- scale =  2  ref_value =  -32767  nbits =  16
- allowed range: min.value =  -327.67  max.value =  327.68
- ENDREALACC
- REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6939090243593374
- name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
- scale =  2  ref_value =  0  nbits =  31
- allowed range: min.value =  0.  max.value =  2.147483647E+7
- ENDREALACC
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.7240309934722
- name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
- scale =  2  ref_value =  -32767  nbits =  16
- allowed range: min.value =  -327.67  max.value =  327.68
- ENDREALACC
- REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6939090243593374
- name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
- scale =  2  ref_value =  0  nbits =  31
- allowed range: min.value =  0.  max.value =  2.147483647E+7
- ENDREALACC
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: code_wind_bin_quality_flag out of range  34816
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
  Warning: code_wind_bin_quality_flag out of range  49152
@@ -2479,74 +2245,27 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
- initialising L1B BRC datastructure ...
- (allocating and initialising binary datasets as well)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the FH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the MPH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the SPH datastructure
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done with reading L1B header file
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #2 from L1B datafile: AE_TEST_ALD_U_N_1B_20101002T000002088_000027977_017071_0001.DBL
- Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
- Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Geolocation_ADS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Product_Confidence_Data_ADS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Ground_Wind_Detection_ADS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Measurement_ADS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Mie_Core_Params_GADS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Calibration_Char_GADS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Useful_Signal_MDS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Wind_Velocity_MDS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Aeolus_Level_1A_Product DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Aeolus_MRC DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Aeolus_RRC DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Aeolus_ZWC DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Level_1B_Proc_Params DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Satellite_Characterisation DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Orbit_Scenario_File DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Digital_Elevation_Model DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Geoid_Model DSD with the XML items in memory
- -------------------------------------------------
- DSD order is OK
- DS distance check OK
- the size of the Geolocation_ADS records seems OK 
- the size of the PCD_ADS records seems OK
- the size of the Ground_Wind_Detection_DSD records seems OK
- the size of the Measurement_DSD records seems OK
- the size of the Calibration_Char_DSD records seems OK
- the size of the Useful_Signal_DSD records seems OK
- the size of the Wind_Velocity_DSD records seems OK
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%Geoloc_ADS nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #2 from L1B datafile: AE_TEST_ALD_U_N_1B_20101002T000002039_000012000_017071_0001.DBL
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%Geoloc_ADS dataset nr. 2
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%Geoloc_ADS
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%PCD_ADS nr. 2
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%PCD_ADS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%GWD_ADS nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%GWD_ADS dataset nr. 2
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%GWD_ADS
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%Meas_ADS nr. 2
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%Meas_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1Bfile_DBL: reading MieCorePars_ADS is only possible for DSR=1 since there will just be one copy of this DS in any L1B product file. (Re)reading first MieCorePars_ADS for DSR 1 in stead of DSR 2
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%MieCorePars_ADS
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%MieCorePars_ADS
- done reading L1B%Cal_Char_GADS
- trying to read the binary US_MDS nr.  2
- done reading L1B%US_MDS
- trying to read the binary WV_MDS nr.  2
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading L1B datafile
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1Bfile_DBL: reading Cal_ADS is only possible for DSR=1 since there will just be one copy of this DS in any L1B product file. (Re)reading first Cal_ADS for DSR 1 in stead of DSR 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%Cal_ADS dataset nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done readingL1B%Cal_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%US_MDS dataset nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%US_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%WV_MDS dataset nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%WV_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done reading L1B datafile
  Warning: fill_L1B_bufr_data_obs : PCD ZERO scattering_ratio for  1  profiles
  REALACC(12)
  WARNING: value seems out of valid range for this descriptor !!!! value= 60000.
@@ -2614,7 +2333,19 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  32896
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
  Warning: code_wind_bin_quality_flag out of range  49152
@@ -2622,13 +2353,19 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  WARNING: storing this field properly...
  TODO : fetch actual number measurements for each observation : currently missing in testdata  
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.6902156352522
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.7144928940016
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6973443985089973
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =  2  ref_value =  0  nbits =  31
+ allowed range: min.value =  0.  max.value =  2.147483647E+7
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -2696,14 +2433,32 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.6899454612736
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.7141592731736
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6973443985089973
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =  2  ref_value =  0  nbits =  31
+ allowed range: min.value =  0.  max.value =  2.147483647E+7
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -2771,14 +2526,26 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.6896651782076
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.7137945369002
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6973443985089973
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -2846,14 +2613,23 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.6893952089927
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.71348383101497
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6973443985089973
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -2921,14 +2697,23 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.689118043745
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.7131377577658
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6973443985089973
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -2996,14 +2781,23 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.68884193609114
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.7128067330364
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6973443985089973
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -3071,14 +2865,23 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.6885762504911
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.71246640681255
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6939090243593374
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -3146,14 +2949,29 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.688299054815
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.7121289960632
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6939090243593374
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =  2  ref_value =  0  nbits =  31
+ allowed range: min.value =  0.  max.value =  2.147483647E+7
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -3221,14 +3039,32 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.6880292650921
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.71178477745025
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6973443985089973
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =  2  ref_value =  0  nbits =  31
+ allowed range: min.value =  0.  max.value =  2.147483647E+7
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -3296,14 +3132,32 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.6877535193005
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.71145432088315
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6973443985089973
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =  2  ref_value =  0  nbits =  31
+ allowed range: min.value =  0.  max.value =  2.147483647E+7
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -3371,14 +3225,32 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.6874816087301
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.7111194642008
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6973443985089973
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =  2  ref_value =  0  nbits =  31
+ allowed range: min.value =  0.  max.value =  2.147483647E+7
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -3446,14 +3318,32 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.68721063131034
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.7107796841967
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6973443985089973
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =  2  ref_value =  0  nbits =  31
+ allowed range: min.value =  0.  max.value =  2.147483647E+7
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -3521,14 +3411,32 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.68694897520726
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.7104424230853
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6973443985089973
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =  2  ref_value =  0  nbits =  31
+ allowed range: min.value =  0.  max.value =  2.147483647E+7
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -3596,14 +3504,32 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.6866624373208
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.71010829859216
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6973443985089973
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =  2  ref_value =  0  nbits =  31
+ allowed range: min.value =  0.  max.value =  2.147483647E+7
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -3671,14 +3597,32 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.686389345873
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.7097769877126
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6973443985089973
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =  2  ref_value =  0  nbits =  31
+ allowed range: min.value =  0.  max.value =  2.147483647E+7
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -3746,14 +3690,32 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.686128458385
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.7094276037834
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6973443985089973
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =  2  ref_value =  0  nbits =  31
+ allowed range: min.value =  0.  max.value =  2.147483647E+7
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -3821,14 +3783,32 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.68585761623604
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.70910713494965
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6973443985089973
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =  2  ref_value =  0  nbits =  31
+ allowed range: min.value =  0.  max.value =  2.147483647E+7
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -3896,14 +3876,32 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.6855789045426
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.7087727655487
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6973443985089973
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =  2  ref_value =  0  nbits =  31
+ allowed range: min.value =  0.  max.value =  2.147483647E+7
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -3971,14 +3969,32 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.68530951551634
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.70842598703956
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6973443985089973
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =  2  ref_value =  0  nbits =  31
+ allowed range: min.value =  0.  max.value =  2.147483647E+7
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -4046,14 +4062,32 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.68503851663615
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.70810506292975
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6973443985089973
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =  2  ref_value =  0  nbits =  31
+ allowed range: min.value =  0.  max.value =  2.147483647E+7
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -4121,14 +4155,32 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.68476932299296
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.70778018477927
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6973443985089973
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =  2  ref_value =  0  nbits =  31
+ allowed range: min.value =  0.  max.value =  2.147483647E+7
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -4196,14 +4248,32 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.68450135950224
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.7074375423852
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6939090243593374
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =  2  ref_value =  0  nbits =  31
+ allowed range: min.value =  0.  max.value =  2.147483647E+7
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -4271,14 +4341,32 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.68423246818816
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.70711048261666
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6939090243593374
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =  2  ref_value =  0  nbits =  31
+ allowed range: min.value =  0.  max.value =  2.147483647E+7
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -4346,14 +4434,32 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.6839647593668
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.70676624851683
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6939090243593374
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =  2  ref_value =  0  nbits =  31
+ allowed range: min.value =  0.  max.value =  2.147483647E+7
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -4421,14 +4527,32 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  34816
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
+ Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: a BUFR template update is needed to allow
+ WARNING: storing this field properly...
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.68368322355
+ WARNING: value seems out of valid range for this descriptor !!!! value= 443.70641996915094
  name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
  scale =  2  ref_value =  -32767  nbits =  16
  allowed range: min.value =  -327.67  max.value =  327.68
  ENDREALACC
  REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6939090243593374
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
+ name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
+ scale =  2  ref_value =  0  nbits =  31
+ allowed range: min.value =  0.  max.value =  2.147483647E+7
+ ENDREALACC
+ REALACC(12)
+ WARNING: value seems out of valid range for this descriptor !!!! value= -0.11121645916651136
  name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
  scale =  2  ref_value =  0  nbits =  31
  allowed range: min.value =  0.  max.value =  2.147483647E+7
@@ -4496,370 +4620,7 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
- REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.6834171054984
- name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
- scale =  2  ref_value =  -32767  nbits =  16
- allowed range: min.value =  -327.67  max.value =  327.68
- ENDREALACC
- REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6939090243593374
- name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
- scale =  2  ref_value =  0  nbits =  31
- allowed range: min.value =  0.  max.value =  2.147483647E+7
- ENDREALACC
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.68315159977175
- name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
- scale =  2  ref_value =  -32767  nbits =  16
- allowed range: min.value =  -327.67  max.value =  327.68
- ENDREALACC
- REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6803063307566438
- name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
- scale =  2  ref_value =  0  nbits =  31
- allowed range: min.value =  0.  max.value =  2.147483647E+7
- ENDREALACC
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.68287719518923
- name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
- scale =  2  ref_value =  -32767  nbits =  16
- allowed range: min.value =  -327.67  max.value =  327.68
- ENDREALACC
- REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6803063307566438
- name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
- scale =  2  ref_value =  0  nbits =  31
- allowed range: min.value =  0.  max.value =  2.147483647E+7
- ENDREALACC
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.68260659695846
- name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
- scale =  2  ref_value =  -32767  nbits =  16
- allowed range: min.value =  -327.67  max.value =  327.68
- ENDREALACC
- REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6803063307566438
- name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
- scale =  2  ref_value =  0  nbits =  31
- allowed range: min.value =  0.  max.value =  2.147483647E+7
- ENDREALACC
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= 443.6823412864064
- name_string [ADM LOS VELOCITY ERROR                                          ] unit_string:[M/S                     ]
- scale =  2  ref_value =  -32767  nbits =  16
- allowed range: min.value =  -327.67  max.value =  327.68
- ENDREALACC
- REALACC(12)
- WARNING: value seems out of valid range for this descriptor !!!! value= -0.6803063307566438
- name_string [ADM USEFUL SIGNAL                                               ] unit_string:[NUMERIC                 ]
- scale =  2  ref_value =  0  nbits =  31
- allowed range: min.value =  0.  max.value =  2.147483647E+7
- ENDREALACC
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
- Warning: a BUFR template update is needed to allow
- WARNING: storing this field properly...
- Warning: code_wind_bin_quality_flag out of range  49152
+ Warning: code_wind_bin_quality_flag out of range  34816
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
  Warning: code_wind_bin_quality_flag out of range  49152
@@ -4871,13 +4632,3 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading
  Warning: code_wind_bin_quality_flag out of range  49152
  Warning: a BUFR template update is needed to allow
  WARNING: storing this field properly...
-                   ECMWF 
- 
-      BUFR ENCODING SOFTWARE VERSION -  7.2 
-            1 April  2007. 
- 
- 
- 
- Your path for bufr tables is :
- ../../BUFR_tables/       
-BUFR TABLES TO BE LOADED  B0000000000098015001.TXT,D0000000000098015001.TXT

@@ -40,11 +40,10 @@ subroutine vec2gpfe (knumb,kstglo,pgp3jb,pgp2jb)
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMJG    , ONLY : JB_STRUCT ! NOFCEF, N_SPJB_VARS, SPJB_VARS_INFO,
-                                ! FCEBUF
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NFLEVG, NPROMA
+USE YOMJG    , ONLY : JB_STRUCT
 USE YOMCVA   , ONLY : NVA3D, NVA2D
 
 IMPLICIT NONE

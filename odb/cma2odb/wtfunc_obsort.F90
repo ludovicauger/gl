@@ -1,25 +1,21 @@
 SUBROUTINE wtfunc_obsort(klog_io, cd_namelist_file, kerror_code)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-
+USE PARKIND1 , ONLY : JPIM, JPRB
 USE PARCONST , ONLY : MAXWT
-USE YOMPARALLEL, ONLY : NPROCA   ,NPROCB   ,MAX_MSGLEN,MAX_MSGLAG,&
-            &NTREE    ,LBARRIER ,LMERGE
+USE YOMPARALLEL,ONLY: NPROCA, NPROCB, MAX_MSGLEN, MAX_MSGLAG, &
+ & NTREE, LBARRIER, LMERGE
 USE YOMSTDIN
-USE YOMWT    , ONLY : CWTLABEL ,NWTMETHOD,NWTPARAM ,NWT      ,&
-            &WTSCALING,WTLIST   ,NWTELEMS
-USE distio_mix   , only : get_next_unit, dist_inquire
+USE YOMWT    , ONLY : CWTLABEL, NWTMETHOD, NWTPARAM, NWT, WTSCALING, WTLIST, NWTELEMS
+USE distio_mix,only : get_next_unit, dist_inquire
 USE yomvirt  , only : vnprocA, vnprocB, forced_virtual
 
-
 IMPLICIT NONE
-
 
 INTEGER(KIND=JPIM), intent(in)        :: klog_io
 character*(*), intent(in)  :: cd_namelist_file
 INTEGER(KIND=JPIM), intent(out)       :: kerror_code
 
-#include "namstdin.h"
+#include "nam_stdin.h"
 
 ! === END OF INTERFACE BLOCK ===
 INTERFACE

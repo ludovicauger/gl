@@ -6,73 +6,39 @@ program TestL2C_MieVec_MDS
   !     Written by David Tan, ECMWF
   !     Based on Test_L2B_Mie_MDS.F90 by  J. de Kloe, KNMI 
   !                              and P. Poli,    Meteo-France
-  !     Modifications:
-  !      04-Jul-2006 David Tan  Original version
-  !      05-Mar-2007 J. de Kloe added tests for the new GetBytesize functions
-  !      16-Jan-2008 J. de Kloe phase out integer kind i_
+  ! Modifications:
+  ! 04-Jul-2006 David Tan  Original version
+  ! 05-Mar-2007 J. de Kloe added tests for the new GetBytesize functions
+  ! 16-Jan-2008 J. de Kloe phase out integer kind i_
+  ! 28-Mar-2011 J. de Kloe wire print to asciiwrite subroutines
+  ! 27-May-2011 J. de Kloe remove unused N_Meas field
+  ! 01-Sep-2011 J. de Kloe more consistent use of N_range_gates constant
+  ! 13-Sep-2011 J. de Kloe change counters for meas. and obs. to IntAus
+  ! 16-Feb-2012 J. de kloe simplify Get_ByteSize* functions
+  ! 01-Mar-2012 J. de Kloe adapt to changes in l2bc_datastructure
+  ! 10-May-2012 J. de Kloe adapt to CM
   !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2C_MieVec_MDS, only: L2C_MieVec_MDS_type, Init_L2C_MieVec_MDS, &
-                              Print_L2C_MieVec_MDS, Delete_L2C_MieVec_MDS, &
-                              Get_ByteSize_L2C_Height_Bin_VW,&
-                              Get_ByteSize_L2B_MieVec_H_Bin,&
-                              Get_ByteSize_L2B_MieVec_Profile,&
-                              Get_ByteSize_L2C_MieVec_MDS
-  USE EE_CFI_Datatypes, only: IntAs, IntAuc, IntAl
+       Print_L2C_MieVec_MDS, &
+       Get_ByteSize_L2C_Height_Bin_VW, Get_ByteSize_L2C_MieVec_MDS
+  USE EE_CFI_Datatypes, only: IntAus, IntAuc, IntAl
   USE ErrorHandler, only: no_error  
   !  #]
   !  #[ variables
   implicit none
-  TYPE(L2C_MieVec_MDS_type), pointer :: test_L2C_MieVec_MDS
+  TYPE(L2C_MieVec_MDS_type) :: test_L2C_MieVec_MDS
   integer :: error_flag
-  integer(IntAl) :: c_bytesize
+  integer :: c_bytesize
   !  #]
   !  #[ program code
-  nullify(test_L2C_MieVec_MDS)
 
-  print *,"first try, before allocating this MDS"
-  print *,"(this should trigger an error...)"
-  call Init_L2C_MieVec_MDS(test_L2C_MieVec_MDS, &
-                             0_IntAs, 0_IntAs, 0_IntAs, &
-                             error_flag)
-  if (error_flag .ne. no_error) then
-     print *,"error reported by Init_L2C_MieVec_MDS():"
-     print *,"error_flag = ",error_flag
-  endif
+  call Init_L2C_MieVec_MDS(test_L2C_MieVec_MDS)
 
-  call print_L2C_MieVec_MDS(test_L2C_MieVec_MDS, error_flag)
-  if (error_flag .ne. no_error) then
-     print *,"error reported by Print_L2C_MieVec_MDS():"
-     print *,"error_flag = ",error_flag
-  endif
-
-  allocate(test_L2C_MieVec_MDS)
-
-  print *,"next try, after allocating this MDS"
-
-  call Init_L2C_MieVec_MDS(test_L2C_MieVec_MDS, &
-                             67_IntAs, 5_IntAs, 24_IntAs, error_flag)
-!                             77_IntAs, 5_IntAs, 24_IntAs, error_flag)
-!                             27_IntAs, 5_IntAs, 18_IntAs, error_flag)
-  if (error_flag .ne. no_error) then
-     print *,"error reported by Init_L2C_MieVec_MDS():"
-     print *,"error_flag = ",error_flag
-  endif
-
-  call print_L2C_MieVec_MDS(test_L2C_MieVec_MDS, error_flag, &
-                              PrintAll=.true.)
-  if (error_flag .ne. no_error) then
-     print *,"error reported by Print_L2C_MieVec_MDS():"
-     print *,"error_flag = ",error_flag
-  endif
-
-  print *,"Setting N-Obs_Actual to 1:"
-  test_L2C_MieVec_MDS%N_Obs_Mie_Actual=1_IntAs
-  
-  call print_L2C_MieVec_MDS(test_L2C_MieVec_MDS, error_flag, &
-                              PrintAll=.true.)
+  call print_L2C_MieVec_MDS(test_L2C_MieVec_MDS, prefix='test_L2C_MieVec_MDS',&
+                            error_flag=error_flag)
   if (error_flag .ne. no_error) then
      print *,"error reported by Print_L2C_MieVec_MDS():"
      print *,"error_flag = ",error_flag
@@ -83,21 +49,11 @@ program TestL2C_MieVec_MDS
   c_bytesize = Get_ByteSize_L2C_Height_Bin_VW()
   print *,"c_bytesize for L2C_Height_Bin_VecWind_type    = ",c_bytesize
 
-  c_bytesize = Get_ByteSize_L2B_MieVec_H_Bin() 
-  print *,"c_bytesize for L2C_Height_Bin_VecWind_type(2) = ",c_bytesize
-
-  c_bytesize = &
-       Get_ByteSize_L2B_MieVec_Profile(test_L2C_MieVec_MDS%MieVec_Profile(1))
-  print *,"c_bytesize for MieVec_Profile_type            = ",c_bytesize
-
-  c_bytesize = Get_ByteSize_L2C_MieVec_MDS(test_L2C_MieVec_MDS, &
-                                       N_Mie_Obs_to_write=5_IntAuc)
+  c_bytesize = Get_ByteSize_L2C_MieVec_MDS()
 
   print *,"c_bytesize for L2C_MieVec_MDS_type            = ",c_bytesize
 
   print *,"done"
 
-  call Delete_L2C_MieVec_MDS(test_L2C_MieVec_MDS)
-  deallocate(test_L2C_MieVec_MDS)
   !  #]
 end program TestL2C_MieVec_MDS

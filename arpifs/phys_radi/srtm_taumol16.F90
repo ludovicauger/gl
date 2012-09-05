@@ -16,13 +16,15 @@ SUBROUTINE SRTM_TAUMOL16 &
 
 !     JJMorcrette 2003-02-24 adapted to ECMWF environment
 !        D.Salmond  31-Oct-2007 Vector version in the style of RRTM from Meteo France & NEC
+!     JJMorcrette 20010610 Flexible configuration for number of g-points
 
 !      PARAMETER (MG=16, MXLAY=203, NBANDS=14)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE PARSRTM  , ONLY : JPG, NG16
+USE PARSRTM  , ONLY : JPG
+USE YOESRTM  , ONLY : NG16
 USE YOESRTA16, ONLY : ABSA, ABSB, FORREFC, SELFREFC &
  & , SFLUXREFC, RAYL &
  & , LAYREFFR, STRRAT1  

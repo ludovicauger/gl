@@ -65,13 +65,11 @@ REAL(KIND=JPRB) :: str_real8
 REAL(KIND=JPRB), allocatable :: hdr(:,:)
 REAL(KIND=JPRB), allocatable :: body(:,:)
 REAL(KIND=JPRB), allocatable :: errstat(:,:)
-REAL(KIND=JPRB), allocatable :: bufr(:,:)
 REAL(KIND=JPRB), allocatable :: sat(:,:)
 REAL(KIND=JPRB), allocatable :: rad(:,:)
 
 INTEGER(KIND=JPIM) :: nrows_hdr, ncols_hdr
 INTEGER(KIND=JPIM) :: nrows_body, ncols_body
-INTEGER(KIND=JPIM) :: nrows_bufr, ncols_bufr
 INTEGER(KIND=JPIM) :: nrows_sat, ncols_sat
 INTEGER(KIND=JPIM) :: nrows_rad, ncols_rad
 INTEGER(KIND=JPIM) :: nrows_errstat, ncols_errstat
@@ -181,7 +179,7 @@ INTEGER(KIND=JPIM), dimension( 4)                 :: B_list=(/002197, 002198, 00
 
 INTEGER(KIND=JPIM)                                :: ival,skip,width,irval,br
 
-INTEGER(KIND=JPIM)                                :: body_offset, bufr_offset, length
+INTEGER(KIND=JPIM)                                :: body_offset, length
 INTEGER(KIND=JPIM)                                :: sat_offset, rad_offset, errstat_offset
 
 INTEGER(KIND=JPIM)                                :: iobs, jobs, ibufr
@@ -189,7 +187,7 @@ INTEGER(KIND=JPIM)                                :: number_of_subsets
 INTEGER(KIND=JPIM)                                :: number_of_levels
 INTEGER(KIND=JPIM)                                :: sequence_number, entry_number
 INTEGER(KIND=JPIM)                                :: total_bufr_size
-INTEGER(KIND=JPIM)                                :: offset,start,inc,iaddbody
+INTEGER(KIND=JPIM)                                :: offset,start,inc
 
 character(len=256), dimension(:), allocatable     :: csgn
 
@@ -200,15 +198,13 @@ INTEGER(KIND=JPIM)              , intent(inout)   :: message_number
 INTEGER(KIND=JPIM)              , intent(inout)   :: thinning
 INTEGER(KIND=JPIM)              , intent(inout)   :: kerr
 
-INTEGER(KIND=JPIM), parameter                     :: kmodlev = 0 ! no of model levels
 REAL(KIND=JPRB)                                   :: ZHOOK_HANDLE
-LOGICAL                                           :: Lwrong_report
+LOGICAL                                           :: Lwrong_report, Lunknown_reportype
 
 
 !--------------------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('BUFR2ODB_TMI_1D',0,ZHOOK_HANDLE)
-iaddbody = 1 + kmodlev
 nbytpw=jbpw/8
 
 iobs=0
@@ -216,6 +212,15 @@ jobs=0
 ibufr=0
 
 Lwrong_report = .false. ! we assume all reports are correct
+Lunknown_reportype=.false.
+ibufrtype = nvind
+isubtype = nvind
+iobstype = nvind
+icodetype = nvind
+isensor = nvind
+isatinst = nvind
+isatid = nvind
+
 
 ierr=0
 ksec1(7)=0
@@ -394,12 +399,8 @@ rc = ODB_getsize(h, '@radiance', nrows_rad, ncols_rad,poolno=pool_number)
 !   write(0,*) 'No. of columns in "radiance"-table: ',ncols_rad
 !   write(0,*) 'No. of rows    in "radiance"-table: ',nrows_rad
 
-rc = ODB_getsize(h, '@bufr', nrows_bufr, ncols_bufr,poolno=pool_number)
-!   write(0,*) 'No. of columns in "bufr"-table: ',ncols_bufr
-!   write(0,*) 'No. of rows    in "bufr"-table: ',nrows_bufr
 
 body_offset=nrows_body
-bufr_offset=nrows_bufr
 sequence_number=nrows_hdr
 sat_offset=nrows_sat
 rad_offset=nrows_rad
@@ -428,14 +429,14 @@ if(.not. allocated(hdr)) allocate(hdr(nrows_hdr, 0:ncols_hdr))
 hdr=0
 
 
-nrows_body=(number_of_variables*number_of_levels+iaddbody)*number_of_subsets ! redefine nrows_body to numbers
+nrows_body=(number_of_variables*number_of_levels)*number_of_subsets ! redefine nrows_body to numbers
 !                                                                       of variables * number of levels
 
 if(.not. allocated(body)) allocate(body(nrows_body, 0:ncols_body))
 body=0
 
 
-nrows_errstat=(number_of_variables*number_of_levels+iaddbody)*number_of_subsets
+nrows_errstat=(number_of_variables*number_of_levels)*number_of_subsets
 if(.not. allocated(errstat)) allocate(errstat(nrows_errstat,0:ncols_errstat))
 errstat=-nvind
 
@@ -446,10 +447,6 @@ sat=0
 nrows_rad=number_of_subsets 
 if(.not. allocated(rad))  allocate(rad(nrows_rad, 0:ncols_rad))
 rad=0
-
-nrows_bufr=iword
-if(.not.allocated(bufr)) allocate(bufr(nrows_bufr, 0:ncols_bufr))
-bufr=0
 
 
 !   Allocate memory for identifiers
@@ -628,7 +625,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
   hdr(iobs,i_subtype) = ksec1(7)        ! subtype
   hdr(iobs,i_bufrtype)= ksec1(6)        ! bufr_type
-  hdr(iobs,i_distribtype) = 1           ! distribtype@hdr set to 1 to distribute on model grid
+  hdr(iobs,i_distribtype) = 2           ! distribtype@hdr set to 2 to call grid_nearest but not redistribte on model grid
   hdr(iobs,i_date)    = idate           ! date
   hdr(iobs,i_time)    = itime           ! time
   hdr(iobs,i_rdbflag) = irval           ! reports flags
@@ -721,56 +718,14 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   ENDDO   ! 1 to number of levels
 
 
-!     Precipitable water content
-!     --------------------------
-
-  jobs=jobs+1
-  entry_number=entry_number+1
-
-  val= g_pwc
-  body(jobs,j_varno)  = val
-  body(jobs,j_vertco_type) = g_tovs_cha
-
-  br=0
-  ival=0
-  irval=0
-
-  skip=27
-  width=2
-  call sbyte(irval,ival,skip,width)
-  body(jobs,j_rdbflag)=irval
-  body(jobs,j_entryno)=entry_number
-  body(jobs,j_press)=1                    ! TOVS channel number
-  body(jobs,j_press_rl)=-nvind
-  body(jobs,j_obsvalue)=-nvind
-
-
-!     Model level (new 1D-Var) partial initialization
-!     -----------------------------------------------
-
-  do jj=jobs+1,jobs+kmodlev
-    entry_number=entry_number+1
-    body(jj,j_entryno)=entry_number
-    body(jj,j_varno)  = 0 ! uninitialized => mergeodb fills with NVNUMB(70)
-    body(jj,j_press)=jj-jobs ! the model level number
-    body(jj,j_press_rl)=-nvind
-    body(jj,j_obsvalue)=-nvind
-  enddo
-
-  jobs=jobs+kmodlev
-
 !     Update body length
 
   if(i == 1) then
     body_offset=body_offset
-    bufr_offset=bufr_offset
     sat_offset=sat_offset
     errstat_offset=errstat_offset
 
-    length=number_of_variables*number_of_levels+iaddbody
-
-    hdr(iobs,i_bufr  )=bufr_offset
-    hdr(iobs,i_bufr+1)=iword
+    length=number_of_variables*number_of_levels
 
     hdr(iobs,i_body  )=body_offset
     hdr(iobs,i_body+1)=length
@@ -782,16 +737,13 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     hdr(iobs,i_errstat+1)=length
 
   else
-    length=number_of_variables*number_of_levels+iaddbody
+    length=number_of_variables*number_of_levels
     body_offset=body_offset+length
     sat_offset=sat_offset+1
     errstat_offset=errstat_offset+length
 
     hdr(iobs,i_body  )=body_offset
     hdr(iobs,i_body+1)= length        !  length
-
-    hdr(iobs,i_bufr  )=bufr_offset
-    hdr(iobs,i_bufr+1)=iword
 
     hdr(iobs,i_sat  )=sat_offset
     hdr(iobs,i_sat+1)=1
@@ -836,6 +788,33 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
      hdr(iobs,i_codetype) = icodetype
      hdr(iobs,i_reportype) = ireportype
      hdr(iobs,i_groupid) = igroupid
+     if (ireportype == -nvind) then
+
+     if (.not. Lunknown_reportype) then
+       open(unit=88, form='formatted', file='unknown_reportype',status='unknown', position='append')
+     endif
+     write(88,*) '***********************************************************'
+     write(88,*) '*                                                         *'
+     write(88,*) '*         ERROR! Your reportype is unknown!               *'
+     write(88,*) '*         Bufrtype  = ', ibufrtype
+     write(88,*) '*         Subtype   = ', isubtype
+     write(88,*) '*         Obstype   = ', iobstype
+     write(88,*) '*         Codetype  = ', icodetype
+     write(88,*) '*         Sensor    = ', isensor
+     write(88,*) '*         Satellite instrument = ', isatinst
+     write(88,*) '*         Satellite identifier = ', isatid
+     write(88,*) '*         YOUR DATA CANNOT BE USED IN IFS                 *'
+     write(88,*) '*         To fix your problem:                            *'
+     write(88,*) '*          - Remove this data from your bufr file         *'
+     write(88,*) '*          - Add a new reportype in the ODB governance    *'
+     write(88,*) '*            database                                     *'
+     write(88,*) '*                                                         *'
+     write(88,*) '*         PLEASE CONTACT THE ODB GOVERNANCE GROUP         *'
+     write(88,*) '*                                                         *'
+     write(88,*) '***********************************************************'
+     Lunknown_reportype=.TRUE.
+   endif
+
 !*AF END 
 
   if (i_007024 == 0) then
@@ -849,17 +828,6 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
 
 ENDDO   ! 1 to number of subsets
-
-
-
-!   Fill in bufr message
-!   --------------------
-    
-do iii=1,iword
-  ibufr=ibufr+1
-  bufr(ibufr,1)=kbuff(iii)
-ENDDO
-
 
 
 !   Write data into ODB
@@ -891,7 +859,6 @@ if( iobs /=0 ) then
     deallocate(body)
     deallocate(sat)
     deallocate(rad)
-    deallocate(bufr)
   else
     rc = ODB_put(h, '@hdr', hdr, nrows_hdr, poolno=pool_number)
     deallocate(hdr)
@@ -924,8 +891,6 @@ if( iobs /=0 ) then
     rc = ODB_put(h, '@radiance', rad, nrows_rad, poolno=pool_number)
     deallocate(rad)
 
-    rc = ODB_put(h, '@bufr', bufr, nrows_bufr, poolno=pool_number)
-    deallocate(bufr)
 
   endif
 else
@@ -934,11 +899,11 @@ else
   deallocate(body)
   deallocate(sat)
   deallocate(rad)
-  deallocate(bufr)
 ENDIF
 
 if(allocated(csgn)) deallocate(csgn)
 
+if (Lunknown_reportype) close(88)
 
 IF (LHOOK) CALL DR_HOOK('BUFR2ODB_TMI_1D',1,ZHOOK_HANDLE)
 

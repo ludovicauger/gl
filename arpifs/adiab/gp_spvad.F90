@@ -1,6 +1,6 @@
 SUBROUTINE GP_SPVAD( &
  ! - INPUT --------------------------------------------------------------
- & LDLADNMI,KST,KEND,&
+ & KST,KEND,&
  ! - INPUT-OUTPUT -------------------------------------------------------
  & PSPT0,PSPT0L,PSPT0M,PSPT9,&
  & PRE0,PRE0L,PRE0M,PRE9,&
@@ -26,7 +26,6 @@ USE YOMSIMPHL, ONLY : LSIMPH
 
 !   INPUT:
 !   ------
-!   LDLADNMI           : .T.: adiabatic NMI
 !   KST                : start of work
 !   KEND               : depth of work
 
@@ -68,7 +67,6 @@ USE YOMSIMPHL, ONLY : LSIMPH
 
 IMPLICIT NONE
 
-LOGICAL           ,INTENT(IN)    :: LDLADNMI 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT0(NPROMA) 
@@ -94,7 +92,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GP_SPVAD',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-IF (.NOT.((LSIMPH.AND..NOT.LDLADNMI).OR.LNHDYN)) THEN
+IF (.NOT.(LSIMPH.OR.LNHDYN)) THEN
   LLPRE9=.FALSE.
 ELSE
   IF (LTWOTL) THEN

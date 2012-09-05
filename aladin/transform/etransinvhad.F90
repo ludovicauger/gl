@@ -63,7 +63,7 @@ IMPLICIT NONE
 !     ------------------------------------------------------------------
 
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
-LOGICAL :: LLDERR,LLADGJ,LLBEHK,LLCFIL,LLP,LLABC,LLDEF,LLGHI,LLJKL
+LOGICAL :: LLDERR,LLADGJ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -78,15 +78,6 @@ IF (LHOOK) CALL DR_HOOK('ETRANSINVHAD',0,ZHOOK_HANDLE)
 LLDERR = LLE(CDCONF(2:2),'F') .AND. LADER 
 LLADGJ = CDCONF(2:2) == 'A'.OR.CDCONF(2:2) == 'D'.OR.CDCONF(2:2) == 'G'.OR.&
  & CDCONF(2:2) == 'J'.OR.CDCONF(2:2) == 'M'  
-LLBEHK = CDCONF(2:2) == 'B'.OR.CDCONF(2:2) == 'E'.OR.CDCONF(2:2) == 'H'.OR.&
- & CDCONF(2:2) == 'K'  
-LLCFIL = CDCONF(2:2) == 'C'.OR.CDCONF(2:2) == 'F'.OR.CDCONF(2:2) == 'I'.OR.&
- & CDCONF(2:2) == 'L'  
-LLP    = CDCONF(2:2) == 'P'
-LLABC  = CDCONF(2:2) == 'A'.OR.CDCONF(2:2) == 'B'.OR.CDCONF(2:2) == 'C'
-LLDEF  = CDCONF(2:2) == 'D'.OR.CDCONF(2:2) == 'E'.OR.CDCONF(2:2) == 'F'
-LLGHI  = CDCONF(2:2) == 'G'.OR.CDCONF(2:2) == 'H'.OR.CDCONF(2:2) == 'I'
-LLJKL  = CDCONF(2:2) == 'J'.OR.CDCONF(2:2) == 'K'.OR.CDCONF(2:2) == 'L'
 
 IF(LLADGJ) THEN
   IF (CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B') THEN

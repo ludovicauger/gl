@@ -1,15 +1,5 @@
 SUBROUTINE SUMCC(KULOUT)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NULNAM
-USE YOMMCC   , ONLY : N923     ,&
- & NOACOMM  ,LMCC01   ,LMCC02   ,LMCC03   ,LMCC04   ,&
- & LMCCEC   ,LMCCIEC  ,LMCCICEIC,&
- & LMCC05   ,NFRCPL   ,LCURR    ,LGELATO
-USE YOMCT0   , ONLY : NSTOP     ,NFRCO
-
 !**** *SUMCC* * - ROUTINE TO INITIALIZE SWITCHES FOR THE CLIMATE VERSION
 
 !     PURPOSE.
@@ -56,6 +46,19 @@ USE YOMCT0   , ONLY : NSTOP     ,NFRCO
 !      K. Yessad (Jan 2012): remove old 923
 !      ----------------------------------------------------------------
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLUN   , ONLY : NULNAM
+USE YOMMCC   , ONLY : N923     ,&
+ & NOACOMM  ,LMCC01   ,LMCC02   ,LMCC03   ,LMCC04   ,&
+ & LMCCEC   ,LMCCIEC  ,LMCCICEIC,&
+ & LMCC05   ,NFRCPL   ,LCURR    ,LGELATO, &
+ & LNEMOCOUP, LNEMO1WAY, LNEMOFLUXNC
+USE YOMCT0   , ONLY : NSTOP     ,NFRCO
+
+!      ----------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
@@ -89,6 +92,9 @@ NOACOMM=2
 NFRCPL=999999
 LCURR=.FALSE.
 LGELATO=.FALSE.
+LNEMOCOUP=.FALSE.
+LNEMO1WAY=.FALSE.
+LNEMOFLUXNC=.FALSE.
 
 !      ----------------------------------------------------------------
 
@@ -124,6 +130,9 @@ WRITE(UNIT=KULOUT,FMT='(&
  & LCURR,LGELATO, &
  & LMCC01,LMCC02,LMCC03,LMCC04,LMCCEC,LMCCIEC,LMCCICEIC, &
  & N923,LMCC05, NFRCPL , NOACOMM
+WRITE(UNIT=KULOUT,FMT='(&
+ & '' LNEMOCOUP = '',L2,'' LNEMO1WAY = '',L2,'' LNEMOFLUXNC = '',L2)') &
+ & LNEMOCOUP,LNEMO1WAY,LNEMOFLUXNC
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUMCC',1,ZHOOK_HANDLE)

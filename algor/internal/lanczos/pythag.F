@@ -9,8 +9,6 @@ C     .. Scalar Arguments ..
       REAL A, B
 C     .. Local Scalars ..
       REAL P, R, S, T, U
-C     .. Intrinsic Functions ..
-      INTRINSIC                        ABS, MAX, MIN
 C     .. Executable Statements ..
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('PYTHAG',0,ZHOOK_HANDLE)

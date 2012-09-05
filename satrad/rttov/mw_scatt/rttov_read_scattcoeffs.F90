@@ -135,21 +135,21 @@ Subroutine rttov_read_scattcoeffs  (&
       Call rttov_opencoeff (err, coeffname, file_lu)
     Endif
 
-    ! Find out if the file is ascii or binary
-    ! The inquire should work even if the file was opened externally
-    If (err == errorstatus_success ) Then
-      Inquire(file_lu,FORM=file_form)
-      If ( file_form == 'FORMATTED' ) Then
-        file_binary = .False.
-      Elseif ( file_form == 'UNFORMATTED' ) Then
-        file_binary = .True.
-      Else
-        THROWM(.true., 'Unknown file format: '//file_form)
-      Endif
-    Endif
+    THROWM(err /= errorstatus_success, 'RTTOV_READSCATTCOEFFS: Error Opening File '//coeffname)
   Endif
 
-  THROWM(err /= errorstatus_success, 'RTTOV_READSCATTCOEFFS: Error Opening File '//coeffname)
+  ! Find out if the file is ascii or binary
+  ! The inquire should work even if the file was opened externally
+  If (err == errorstatus_success ) Then
+    Inquire(file_lu,FORM=file_form)
+    If ( file_form == 'FORMATTED' ) Then
+      file_binary = .False.
+    Elseif ( file_form == 'UNFORMATTED' ) Then
+      file_binary = .True.
+    Else
+      THROWM(.true., 'Unknown file format: '//file_form)
+    Endif
+  Endif
 
   If (file_binary) Then
 
@@ -319,7 +319,6 @@ Subroutine rttov_read_scattcoeffs  (&
   coef_scatt%offset_water = - coef_scatt%offset_water
   coef_scatt%from_scale_water = 10**( 1._JPRB / coef_scatt%scale_water )
         
-
   If (lhook) Call dr_hook('RTTOV_READSCATTCOEFFS',1_jpim,zhook_handle)
   CATCH
   If (lhook) Call dr_hook('RTTOV_READSCATTCOEFFS',1_jpim,zhook_handle)

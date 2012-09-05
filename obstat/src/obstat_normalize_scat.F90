@@ -191,14 +191,13 @@ end type strucscat
 
 type(strucscat) :: statscat
 
- NAMELIST /input/file_in,date_start,date_end
-
 ! 6. Namelist input
 !--------------------
 
 !-------------------------------------------------------------------------------
 ! Begin program sat_scat_plot
 !-------------------------------------------------------------------------------
+ NAMELIST /input/file_in,date_start,date_end
  PRINT*,'BEGIN of normalize_scat'
 
  date_start=-1     !Default, cover all the period
@@ -237,7 +236,7 @@ type(strucscat) :: statscat
 
    read(unit_in,'(a7,1x,2(i8.8,1x,i4.4,1x),i3.3,1x,i3.3,1x,i3.3,1x,i3.3,1x,i3.3,1x,I1)',END=100) &
       ckey,idate,itime,idate2_t,itime2_t,IGsat,IGsensor,nbscateritems,nblev,nbflag,nbareas
-   WRITE(*,*) "SCAT FILE HEADER=",idate,itime,IGsat,IGsensor,nbscateritems,nblev,nbflag,nbareas
+   !WRITE(*,*) "SCAT FILE HEADER=",idate,itime,IGsat,IGsensor,nbscateritems,nblev,nbflag,nbareas
    read(unit_in,'(a6,2x,a160)') ckey,title
 
    iyymmddhh=(idate*100)+itime/100

@@ -1,0 +1,201 @@
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] In Init_Logging(): Stdout log level set to: DEBUG
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] In Init_Logging(): Stderr log level set to: NOOP
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] InitBuffering: no mpi capabilities available
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] InitBuffering called twice! The buffering module was already initialised, not initialising it again...
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Starting ReadL1Bfile_HDR
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL1Bfile_HDR: Reading L1B header file...
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL1Bfile_HDR: the xml file was successfully read
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] copying items to the FH datastructure
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] copying items to the MPH datastructure
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] copying items to the L1B SPH datastructure
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] deallocating xml tree
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done with reading L1B header file
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Starting ReadL1Bfile_DBL
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #1 from L1B datafile: AE_TEST_ALD_U_N_1B_20101002T000000059_000036000_017071_0001.DBL
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL1Bfile_DBL: calling Read_MPH_from_KVT
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL1Bfile_DBL: calling Read_L1B_SPH_KVT
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Geolocation_ADS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Product_Confidence_Data_ADS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Ground_Wind_Detection_ADS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Measurement_ADS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Mie_Core_Params_GADS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Calibration_Char_GADS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Useful_Signal_MDS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Wind_Velocity_MDS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Aeolus_Level_1A_Product DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Aeolus_MRC DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Aeolus_RRC DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Aeolus_ZWC DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Level_1B_Proc_Params DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Satellite_Characterisation DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Orbit_Scenario_File DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Digital_Elevation_Model DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Geoid_Model DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] DSD order is OK
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] DS distance check OK
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done reading L1B datafile
+ This L1B file contains:  4  BRC's
+ Reading L1B file, BRC =  1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Starting ReadL1Bfile_DBL
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #1 from L1B datafile: AE_TEST_ALD_U_N_1B_20101002T000000059_000036000_017071_0001.DBL
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%Geoloc_ADS dataset nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL1Bfile_DBL: calling Read_L1B_Geoloc_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%Geoloc_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%PCD_ADS nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%PCD_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%GWD_ADS dataset nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%GWD_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%Meas_ADS nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%Meas_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%MieCorePars_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%MieCorePars_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%Cal_ADS dataset nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done readingL1B%Cal_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%US_MDS dataset nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%US_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%WV_MDS dataset nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%WV_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done reading L1B datafile
+ Reading L1B file, BRC =  2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Starting ReadL1Bfile_DBL
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #2 from L1B datafile: AE_TEST_ALD_U_N_1B_20101002T000000059_000036000_017071_0001.DBL
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%Geoloc_ADS dataset nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL1Bfile_DBL: calling Read_L1B_Geoloc_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%Geoloc_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%PCD_ADS nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%PCD_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%GWD_ADS dataset nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%GWD_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%Meas_ADS nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%Meas_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1Bfile_DBL: reading MieCorePars_ADS is only possible for DSR=1 since there will just be one copy of this DS in any L1B product file. (Re)reading first MieCorePars_ADS for DSR 1 in stead of DSR 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%MieCorePars_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%MieCorePars_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1Bfile_DBL: reading Cal_ADS is only possible for DSR=1 since there will just be one copy of this DS in any L1B product file. (Re)reading first Cal_ADS for DSR 1 in stead of DSR 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%Cal_ADS dataset nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done readingL1B%Cal_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%US_MDS dataset nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%US_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%WV_MDS dataset nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%WV_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done reading L1B datafile
+ Reading L1B file, BRC =  3
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Starting ReadL1Bfile_DBL
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #3 from L1B datafile: AE_TEST_ALD_U_N_1B_20101002T000000059_000036000_017071_0001.DBL
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%Geoloc_ADS dataset nr. 3
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL1Bfile_DBL: calling Read_L1B_Geoloc_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%Geoloc_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%PCD_ADS nr. 3
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%PCD_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%GWD_ADS dataset nr. 3
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%GWD_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%Meas_ADS nr. 3
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%Meas_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1Bfile_DBL: reading MieCorePars_ADS is only possible for DSR=1 since there will just be one copy of this DS in any L1B product file. (Re)reading first MieCorePars_ADS for DSR 1 in stead of DSR 3
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%MieCorePars_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%MieCorePars_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1Bfile_DBL: reading Cal_ADS is only possible for DSR=1 since there will just be one copy of this DS in any L1B product file. (Re)reading first Cal_ADS for DSR 1 in stead of DSR 3
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%Cal_ADS dataset nr. 3
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done readingL1B%Cal_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%US_MDS dataset nr. 3
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%US_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%WV_MDS dataset nr. 3
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%WV_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done reading L1B datafile
+ Reading L1B file, BRC =  4
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Starting ReadL1Bfile_DBL
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #4 from L1B datafile: AE_TEST_ALD_U_N_1B_20101002T000000059_000036000_017071_0001.DBL
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%Geoloc_ADS dataset nr. 4
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL1Bfile_DBL: calling Read_L1B_Geoloc_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%Geoloc_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%PCD_ADS nr. 4
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%PCD_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%GWD_ADS dataset nr. 4
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%GWD_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%Meas_ADS nr. 4
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%Meas_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1Bfile_DBL: reading MieCorePars_ADS is only possible for DSR=1 since there will just be one copy of this DS in any L1B product file. (Re)reading first MieCorePars_ADS for DSR 1 in stead of DSR 4
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%MieCorePars_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%MieCorePars_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1Bfile_DBL: reading Cal_ADS is only possible for DSR=1 since there will just be one copy of this DS in any L1B product file. (Re)reading first Cal_ADS for DSR 1 in stead of DSR 4
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%Cal_ADS dataset nr. 4
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done readingL1B%Cal_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%US_MDS dataset nr. 4
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%US_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%WV_MDS dataset nr. 4
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%WV_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done reading L1B datafile
+ TestWriteL1Bdata: calling WriteL1Bfile
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL1Bfile: Writing L1B output file...
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] WriteL1BtoBinaryFile: writing L1B data to binary file: ./AE_TEST_ALD_U_N_1B_20101002T000000059_000036000_017071_0002.DBL
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL1BtoBinaryFile: writing MPH
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL1BtoBinaryFile: writing SPH
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL1BtoBinaryFile: writing Geoloc_ADS for BRC #0001
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] writing the binary Geoloc_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL1BtoBinaryFile: writing Geoloc_ADS for BRC #0002
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] writing the binary Geoloc_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL1BtoBinaryFile: writing Geoloc_ADS for BRC #0003
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] writing the binary Geoloc_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL1BtoBinaryFile: writing Geoloc_ADS for BRC #0004
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] writing the binary Geoloc_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL1BtoBinaryFile: writing PCD_ADS for BRC #0001
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL1BtoBinaryFile: writing PCD_ADS for BRC #0002
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL1BtoBinaryFile: writing PCD_ADS for BRC #0003
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL1BtoBinaryFile: writing PCD_ADS for BRC #0004
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL1BtoBinaryFile: writing GWD_ADS for BRC #0001
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL1BtoBinaryFile: writing GWD_ADS for BRC #0002
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL1BtoBinaryFile: writing GWD_ADS for BRC #0003
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL1BtoBinaryFile: writing GWD_ADS for BRC #0004
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL1BtoBinaryFile: writing Meas_ADS for BRC #0001
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] writing the binary Meas_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL1BtoBinaryFile: writing Meas_ADS for BRC #0002
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] writing the binary Meas_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL1BtoBinaryFile: writing Meas_ADS for BRC #0003
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] writing the binary Meas_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL1BtoBinaryFile: writing Meas_ADS for BRC #0004
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] writing the binary Meas_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL1BtoBinaryFile: writing MieCorePars_ADS for BRC #0001
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL1BtoBinaryFile: writing Cal_ADS for BRC #0001
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL1BtoBinaryFile: writing US_MDS for BRC #0001
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] writing the binary US_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL1BtoBinaryFile: writing US_MDS for BRC #0002
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] writing the binary US_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL1BtoBinaryFile: writing US_MDS for BRC #0003
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] writing the binary US_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL1BtoBinaryFile: writing US_MDS for BRC #0004
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] writing the binary US_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL1BtoBinaryFile: writing WV_MDS for BRC #0001
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] writing the binary WV_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL1BtoBinaryFile: writing WV_MDS for BRC #0002
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] writing the binary WV_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL1BtoBinaryFile: writing WV_MDS for BRC #0003
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] writing the binary WV_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteL1BtoBinaryFile: writing WV_MDS for BRC #0004
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] writing the binary WV_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[1]
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[2]
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[3]
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[4]
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[5]
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[6]
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[7]
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[8]
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[9]
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[10]
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[11]
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[12]
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[13]
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[14]
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[15]
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[16]
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[17]
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Successfully written productfile: AE_TEST_ALD_U_N_1B_20101002T000000059_000036000_017071_0002
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Size of binary productfile was:       760408 bytes
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] WriteL1Bfile: done writing L1B output file
+ Deleting L1B binary datasets for BRC  1
+ Deleting L1B binary datasets for BRC  2
+ Deleting L1B binary datasets for BRC  3
+ Deleting L1B binary datasets for BRC  4
+ Deleting L1B Header datastructure

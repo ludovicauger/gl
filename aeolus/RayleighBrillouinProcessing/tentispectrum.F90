@@ -6,19 +6,25 @@ module TentiSpectrum
   !
   !     See individual subroutines for modification history.
   !
-  !     Modifications (global):
-  !     03-May-2006  D. Tan       Rename T1 to TA, T2 to TB.
-  !     12-May-2006  D. Tan       Null use of ParKind1 module
-  !     03-Jul-2006  P. Poli      Adapt to NewRBC interfaces (Nab_F/Fint_R)
-  !     17-Aug-2006  P. Poli      Removed obsolete variables
-  !     28-Nov-2006  J. de Kloe   bugfix in READ_GRID
-  !     16-Jan-2008  J. de Kloe   phase out integer kind i_
-  !     12-Mar-2008  J. de Kloe   adapt to changed interface of DirectBinaryIO
-  !     23-Oct-2008  J. de Kloe   fix for 64 bit machines
-  !     28-Apr-2009  D. Tan       a**2._r8_ -> a*a, add one _r8_.
-  !     04-Jun-2009  Ch Desportes complex numbers processing in fplasma
-  !     22-Jul-2009  J. de kloe   make all real() conversions explicit r8_
-  !     28-Sep-2009  D. Tan       Reference pulse processing
+  ! Modifications (global):
+  ! 03-May-2006  D. Tan       Rename T1 to TA, T2 to TB.
+  ! 12-May-2006  D. Tan       Null use of ParKind1 module
+  ! 03-Jul-2006  P. Poli      Adapt to NewRBC interfaces (Nab_F/Fint_R)
+  ! 17-Aug-2006  P. Poli      Removed obsolete variables
+  ! 28-Nov-2006  J. de Kloe   bugfix in READ_GRID
+  ! 16-Jan-2008  J. de Kloe   phase out integer kind i_
+  ! 12-Mar-2008  J. de Kloe   adapt to changed interface of DirectBinaryIO
+  ! 23-Oct-2008  J. de Kloe   fix for 64 bit machines
+  ! 28-Apr-2009  D. Tan       a**2._r8_ -> a*a, add one _r8_.
+  ! 04-Jun-2009  Ch Desportes complex numbers processing in fplasma
+  ! 22-Jul-2009  J. de kloe   make all real() conversions explicit r8_
+  ! 28-Sep-2009  D. Tan       Reference pulse processing
+  ! 25-Jan-2012  J. de Kloe   added a note on a numerical problem in this code
+  ! 14-Mar-2012  J. de Kloe   corrected a small array size bug
+  ! 05-May-2012  J. de Kloe   replace finvert by finvert_simple
+  ! 09-May-2012  J. de Kloe   disable flag_apply_baseline_algo switch
+  !                           and remove some debug prints
+  !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -35,16 +41,18 @@ module TentiSpectrum
   USE RBC_DataStructure, only: RBC_DataType
   USE EE_CFI_Datatypes, only: GetIntAs, maxlen_IntAs, IntAs, FAdoxy
 
-  USE Numerics,        only: i4_
-  USE AeolusConstants,      only: ! elements used are specified below
-  USE RBC_Table_Dimensions, only: ! elements used are specified below
-  USE Arraytools,           only: ! elements used are specified below
-  USE LunManager,           only: ! elements used are specified below
-  USE Interp1,              only: ! elements used are specified below
+  USE Numerics, only: i4_, r8_, missing_indicator_real_r8
+  USE AeolusConstants, only: M,kb,lambda,pi,c
+  USE RBC_Table_Dimensions, only: df
+  USE Arraytools, only: farray1,fsign,fcumprod_c,fdiff_r
+  USE Arraytools, only: finvert => finvert_simple
+  USE LunManager, only: get_lun, free_lun
+  USE Interp1, only: finterp1,hunt_nearest
 
   USE ErrorHandler,    only: no_error, error_programming, error_opening_file,&
                              error_reading_file, error_writing_file, &
                              error_allocate
+    
   !  #]
   !  #[ variables, parameters
   implicit none
@@ -92,16 +100,7 @@ contains
     ! subroutines hunt_nearest
     ! functions FSPEC_TENTI4grid, farray1, fsign, finterp1
     !
-    
-    USE Numerics, only: r8_
-    USE Arraytools, only: farray1,fsign
-    USE Interp1, only: finterp1,hunt_nearest
-    USE AeolusConstants, only: lambda,kb,M,c,pi
-    USE RBC_Table_Dimensions, only: df
-    
-    implicit none
-    
-    ! I/O variables
+        ! I/O variables
     
 !    integer,                 intent(in) :: nfreq,nP,nT,nfr,nRR,nfd
 !    real(r8_),               intent(in) :: freq(nfreq),TA(nfreq),TB(nfreq), &
@@ -122,7 +121,7 @@ contains
     integer :: tpr,iT,iP,iR,iTlo,iPlo,iRlo,iThi,iPhi,iRhi,i,j
     integer :: iR_RefPulse,iRlo_RefPulse,iRhi_RefPulse
     integer :: AllocStatus
-    real(r8_)                            :: dfdR_RefPulse
+    real(r8_)                            :: dfdR_RefPulse, delta_fRay
     real(r8_)                            :: fwhmm,ctemie,dfdT,dfdP,dfdR, &
                                             fRAY1,TAtemp1,TBtemp1, &
                                             dRdrho2,dRdf2, &
@@ -144,8 +143,7 @@ contains
     real(r8_), dimension(:), allocatable :: Pgrid,Tgrid,RR0,TA,TB,freq,fd,freqtmp
     character(len=maxlen_IntAs) :: str_IntAs
     integer(IntAs)              :: value_IntAs
-    logical                     :: flag_apply_baseline_algo=.TRUE., &
-                                   flag_display_error=.FALSE.
+    logical                     :: flag_apply_baseline_algo=.FALSE.
 
     error_flag = no_error
    
@@ -173,7 +171,8 @@ contains
     call GetIntAs(str_IntAs,value_IntAs,error_flag)
     IF (error_flag .ne. no_error) return
     nfd=INT(value_IntAs)
-    print '(A,6I6)','correction: nP,nT,nfr,nfreq,nRR,nfd',nP,nT,nfr,nfreq,nRR,nfd
+
+    !print '(A,6I6)','correction: nP,nT,nfr,nfreq,nRR,nfd',nP,nT,nfr,nfreq,nRR,nfd
    
     !print *,'Pgrid',Pgrid
     
@@ -225,7 +224,7 @@ contains
     freq   =REAL(RBC%RBC_DS%F_FP,r8_)        ! in Hz
     fd     =REAL(RBC%RBC_DS%Fd,r8_)          ! in Hz
     freqtmp=REAL(RBC%RBC_DS%F_Gridtmp,r8_)   ! in Hz
-    ! print intermediate arrays -- TODO according to VerbosityLevel
+    !print intermediate arrays -- TODO according to VerbosityLevel
     !print '(A,2G20.12)','Pgrid  :',minval(Pgrid),maxval(Pgrid) 
     !print '(A,2G20.12)','Tgrid  :',minval(Tgrid),maxval(Tgrid) 
     !print '(A,2G20.12)','RR0    :',minval(RR0),maxval(RR0) 
@@ -411,10 +410,30 @@ contains
        tab1=finterp1(fd,NbRAY2,(/fRAY2/),flag_extrapolate=.TRUE.)
        nbtemp2=tab1(1)
        
+       ! NOTE JdK 25-Jan-2012:
+       ! this next step has a fundamental problem:
+       ! fRAY2 has an order of magnitude of 5e8. Therefore the
+       ! difference fRAY2+1 - fRAY2 used here causes only a variation 
+       ! in RRAY2 in the order of 1.e-16 in tab2(2)-tab2(1)
+       ! while at the same time these numbers have magnitude of around 0.2
+       ! This is at the very edge of 8-byte real precision! and causes 
+       ! reproducibility errors in the order of a few % in our
+       ! retrieval results ....
+       !
+       ! TODO: check if this improves if the delta is changed
+       !       from 1 to for example 1000. (should be save since the
+       !       response aginst freqeucny is a fairly smooth curve)
+       delta_fRay = 1._r8_ ! needs REALACC(2) on the error(i) print below
+       !delta_fRay = 1.e3_r8_ 
+       !    needs REALACC(6) on the error(i) print below
+       !    but also changes the hlos result by 10 m/s?????? why is this?
+       !    Something is happening here that I don't understand and that
+       !    may be wrong. This should be investigated in more detail ...
+       !
        !    % Computation of the derivative of frequency wrt scattering ratio
-       
        dRdrho2=(TAtemp1-TBtemp1-RRmes(tpr)*(TAtemp1+TBtemp1))/(natemp2+nbtemp2)
-       tab2=finterp1(fd(invmask),RRRAY2,(/fRAY2,fRAY2+1._r8_/),flag_extrapolate=.TRUE.)
+       tab2=finterp1(fd(invmask),RRRAY2,(/fRAY2,fRAY2+delta_fRay/),&
+                     flag_extrapolate=.TRUE.)
        dRdf2=tab2(2)-tab2(1)
        dfdrho2(tpr)=dRdrho2/dRdf2
        
@@ -480,12 +499,12 @@ contains
     !         Therefore the REALACC keyword below (used by the Test
     !         system) is set to a reduced accuray for the error(i).
     !
-    print *,'correction: Estimated wind (m/s)'
-    do i=1,n
-       print *,"REALACC(6)",wind(i),"ENDREALACC"
-       if (flag_apply_baseline_algo .and. flag_display_error) &
-         print '(A,2F10.4,A)',"REALACC(2)",error(i),"ENDREALACC"
-    enddo
+    !print *,'correction: Estimated wind (m/s)'
+    !do i=1,n
+    !   print *,"REALACC(6)",wind(i),"ENDREALACC"
+    !   if (flag_apply_baseline_algo) &
+    !        print *,"REALACC(2) ",error(i)," ENDREALACC"
+    !enddo
     
     !deallocate(v0) ! never used
     deallocate(Mie)
@@ -514,12 +533,6 @@ contains
     ! function fcumprod_c
     ! function fdiff_r
     !
-
-    USE Numerics, only: r8_,missing_indicator_real_r8
-    USE AeolusConstants, only: pi
-    USE Arraytools, only: farray1,fcumprod_c,fdiff_r
-    
-    implicit none
     
     ! I/O variables
     
@@ -637,7 +650,8 @@ contains
           zterm_arg=atan(aimag(zterm)/real(zterm))
           zfactor_mag=zterm_mag**real(n(i),r8_)
           zfactor_arg=zterm_arg*real(n(i),r8_)
-          zfactor=cmplx(zfactor_mag*cos(zfactor_arg),zfactor_mag*sin(zfactor_arg),r8_)
+          zfactor=cmplx(zfactor_mag*cos(zfactor_arg),&
+                        zfactor_mag*sin(zfactor_arg),r8_)
           term(i+1)=-N0(i)*zfactor
        enddo
        term(:)=term(:)/z
@@ -651,14 +665,14 @@ contains
        !print *,'nidf1,nidf2',nidf1,nidf2
        if (nidf1 .gt. 0) then
           if (nidf2 .gt. 0) then
-             idf=minval((/ minloc(real(n,r8_),mask1), &
+             idf=minval((/ minloc(real(n,r8_),mask1(1:n100)), &
                            minloc(real(n,r8_),mask2), n100 /))
           else
-             idf=minval((/ minloc(real(n,r8_),mask1), n100 /))
+             idf=minval((/ minloc(real(n,r8_),mask1(1:n100)), n100 /))
           endif
        else
           if (nidf2 .gt. 0) then
-             idf=minval((/ minloc(real(n,r8_),mask2), n100 /))
+             idf=minval((/ minloc(real(n(1:n100),r8_),mask2), n100 /))
           else
              idf=n100
           endif
@@ -706,12 +720,6 @@ contains
     ! function finvert
     !
     
-    USE Numerics, only: r8_
-    USE Arraytools, only: finvert
-    USE AeolusConstants, only: M,kb,lambda,pi
-    
-    implicit none
-
     ! I/O variables
 
     integer,     intent(in)  :: nP,nT,nfr                   ! input
@@ -741,7 +749,7 @@ contains
     ci=cmplx(0._r8_,1._r8_)
     c_null=cmplx(0._r8_,0._r8_)
     
-    print *,'fspec_tenti4grid: nP,nT,nfr',nP,nT,nfr
+    !print *,'fspec_tenti4grid: nP,nT,nfr',nP,nT,nfr
     !print *,'P,T,dfrequency',nP,nT,nfr,P,T,dfrequency
     
     ! Definition of atmopsheric and spectrum parameters
@@ -948,11 +956,6 @@ contains
   !  #]
   SUBROUTINE FSPEC_GAUSS4grid(nP,nT,nfr,dfrequency,P,T,spec,error_flag)
     !  #[
-     USE Numerics, only: r8_
-     USE Arraytools, only: finvert
-     USE AeolusConstants, only: M,kb,lambda,pi
-     
-     implicit none
  
      ! I/O variables
  
@@ -1000,11 +1003,7 @@ contains
   SUBROUTINE WRITE_TENTISPECTRUM(nP,nT,nfr,Pgrid,Tgrid,freqtmp,spec,&
                                  error_flag,filename)
     !  #[
-    USE Numerics, only: r8_
-    USE LunManager, only: get_lun, free_lun
-    
-    implicit none
-    
+
     !
     ! Writes out the spec matrix to a binary file
     !
@@ -1065,11 +1064,7 @@ contains
                                 nP,nT,nfr,lsizeonly,error_flag,Pgrid,Tgrid,&
                                 freqtmp,spec,filename)
     !  #[
-    USE Numerics, only: r8_
-    USE LunManager, only: get_lun, free_lun
-    
-    implicit none
-    
+
     !
     ! Reads the spec matrix from binary file
     !
@@ -1276,11 +1271,7 @@ contains
   !  #]
   SUBROUTINE READ_TRANS(n,lsizeonly,error_flag,TA,TB,f,filename)
     !  #[
-    USE Numerics, only: r8_
-    USE LunManager, only: get_lun, free_lun
 
-    implicit none
-    
     !
     ! Reads the instrument Fabry Perot transfer 
     ! functions measured during calibration from ASCII file
@@ -1353,10 +1344,6 @@ contains
   !  #]
   SUBROUTINE WRITE_TRANSINTERP(nfreq,freq,TA,TB,error_flag,filename)
     !  #[
-    USE Numerics, only: r8_
-    USE LunManager, only: get_lun, free_lun
-
-    implicit none
 
     !
     ! Writes out the interpolated Fabry Perot response in ASCII file
@@ -1410,10 +1397,6 @@ contains
                        Pgrid,Tgrid,RR0,fd,freq,Fcalib,&
                        Na_F,Nb_F,Fint_R,filename)
     !  #[
-    USE Numerics, only: r8_
-    USE LunManager, only: get_lun, free_lun
-
-    implicit none
     
     !
     ! Reads the calibration matrix from binary file
@@ -1684,10 +1667,6 @@ contains
                         Pgrid,Tgrid,RR0,fd,freq,Fcalib, &
                         Na_F,Nb_F,Fint_R,error_flag,filename)
     !  #[
-    USE Numerics, only: r8_
-    USE LunManager, only: get_lun, free_lun
-    
-    implicit none
     
     !
     ! Writes out the calibration grid matrix in binary file

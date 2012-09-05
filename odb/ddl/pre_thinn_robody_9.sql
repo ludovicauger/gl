@@ -16,7 +16,7 @@ CREATE VIEW pre_thinn_robody_9 AS
          varno,                        // r/o
          bg_layerno,                    // r/o
          vertco_reference_2,           // r/o
-  FROM   timeslot_index, index, hdr, body, gnssro, gnssro_body
+  FROM   timeslot_index, index, hdr, body, sat, gnssro, gnssro_body
   WHERE	 (report_status.passive@hdr + report_status.rejected@hdr + report_status.blacklisted@hdr == 0)
     AND  (obstype = 10)
     AND  (codetype =  250)

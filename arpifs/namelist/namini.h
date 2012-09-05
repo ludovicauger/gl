@@ -1,4 +1,4 @@
 
 ! ***************** NAMELIST NAMINI  ***************************
 
-NAMELIST /NAMINI/ NEINI, LBIAS, LINCR, LFIX_DFI2
+NAMELIST /NAMINI/ LDFI, LBIAS, LINCR, LFIX_DFI2

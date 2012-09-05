@@ -62,7 +62,8 @@ if (trim(cselect)=='sta') then
   endif
 
   ! in case of reportype, allocate the reportype
-  if (allocated(iireporttype)) allocate(sta(idx)%reportype(sta(idx)%nbins))
+  if (allocated(iireporttype) .and. .not.associated(sta(idx)%reportype)) &
+       allocate(sta(idx)%reportype(sta(idx)%nbins))
 
 elseif (cselect=='sta2') then
 
@@ -108,7 +109,8 @@ elseif (cselect=='sta2') then
   endif
 
   ! in case of reportype, allocate the reportype
-  if (allocated(iireporttype)) allocate(sta2(idx)%reportype(sta2(idx)%nbins))
+  if (allocated(iireporttype) .and. .not.associated(sta2(idx)%reportype)) &
+        allocate(sta2(idx)%reportype(sta2(idx)%nbins))
 
 elseif (cselect=='stax') then
 
@@ -154,7 +156,8 @@ elseif (cselect=='stax') then
   endif
 
   ! in case of reportype, allocate the reportype
-  if (allocated(iireporttype)) allocate(stax(idx)%reportype(stax(idx)%nbins))
+  if (allocated(iireporttype) .and. .not.associated(stax(idx)%reportype)) &
+     allocate(stax(idx)%reportype(stax(idx)%nbins))
 
 else
   print*,'allocsoft: ERROR, cselect=',cselect

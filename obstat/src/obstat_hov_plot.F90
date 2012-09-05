@@ -17,73 +17,33 @@ PROGRAM sat_hov_plot
 !
 ! M. DAHOUI        ECMWF         200906          *Original based on satmon sat_hov_plot.F90*
 
-
   use grib_api
   use mod_obstat_plot
   use string_utility
 
   implicit none
 
-! 1. Variables for grid specification
-!-------------------------------------------------------------------------------
-  integer, parameter  ::  maxfields=13    ,&! maximum number of fields to plot
-                          maxsteps=3000   ,&! maximum number of time steps
-                          maxflag=15      ,&! maximum number of flags
-                          maxfov=1        ,&!
-                          maxchan=400     ,&! maximum number of channels 
-                          maxlev=20         ! maximum number of contour levels 
-
-! 2. Namelist variables 
-!-----------------------------------------------------------------------------------------
-  integer        :: nfields               ,&! number of fields to plot
-                    nflag                 ,&! number of flags to plot
-                    nfile                 ,&! number of input files (max=2)
-                    ncol                  ,&! number of input colours
-                    nuser_items           ,&! number of user defined items
-                    nuser_flags           ,&! number of user defined flags
-                    isel_flag(maxflag)=0  ,&! list of flags to plot
-                    nselect               ,&! number of channels/levels to treat
-                    isel_chan(maxchan)=0  ,&! list of channels/levels to treat
-                    isel_chan2(maxchan)=0 ,&! list of channels/levels to treat (used to comapre with other data set)
-                    isel_fov(maxfov)=0    ,&! list of field of view/observation angles to plot 
-                    date_start            ,&! first date to plot
-                    date_end              ,&! last date to plot
-                    nsat                  ,&! number of satellites involved
-                    step                    ! time increment in hours
-
-  character (len=240)::                    &
-            cfieldname(maxfields)=" "     ,&! selected fields
-            cfieldname_in(maxfields)=" "  ,&! selected fields / input
-            cuser_items(maxfields)=" "    ,&! selected user defined items
-            cuser_flags(maxflag)=" "        ! selected user defined flags
-
   character (len=50) :: cdummy, cdummy2=""  ! dummy string
 
-  character (len=240):: &
-                             mode         ,&! calling mode / data type
-                             mode_title   ,&! calling mode / data type
-                             file_gr(2)   ,&! GRIB input file
-                             index_file     ! grib index file
+  character (len=240) :: mode
+
+  character (len=240)::      mode_title   ,&! calling mode / data type
+                             file_gr(2)     ! GRIB input file
 
 
   character (len=20)    :: ctem
   character (len=2)     :: clev  
   character (len=7)     :: ctop, cbot, chan_suffix
   character (len=19)    :: cstart, cend     ! start and end dates as string
-  character (len=40)    :: csens(2), csat(2), cexpver(2), cstreams(2)
-  character (len=40)    :: cselect, cstep   ! flag and step as string for titles building
   character (len=3)     :: cgroupstat       ! switch for statistics grouping (provided by the namelist)
-  character (len=40), allocatable  :: cflag(:)
 
   logical, allocatable  :: mask(:,:,:,:,:)  ! data mask
 
-  logical               :: lct
+  logical               :: lct,lit
   logical               :: lplot_outl=.true.! if .T. plot outliers
   logical               :: lsubstract       ! =.t. if two data sets are to be compared
   logical               :: plot_title=.true.! switch off the plotting of titles
-  logical               :: autoscale=.true. ! switch on/off the autoscaling
   logical               :: level_found
-  logical           :: lplot_normalized=.true.
 
   logical ::&
     l_hov_lat=.false.      ! l_hov_lat=true to plot latitude-time hovmoeller plot 
@@ -101,80 +61,32 @@ PROGRAM sat_hov_plot
 
   logical :: lnorm=.false. ! normalised statistics (e.g for gpsro)
 
-  integer :: k1,k2,k3
   real    :: ztime,ztprev,timsoft
 
-! 3. Data variables
-!-------------------------------------------------------------------------------
-  integer ::                &
-    satellite              ,&! satellite id
-    sensor                 ,&! sensor id
-    ind_chan(maxchan)      ,&! array positions of found channels
-    ind_flag(maxflag)      ,&! array positions of found flags
-    yy1,mm1,dd1,hh1        ,&! start date
-    yy2,mm2,dd2,hh2        ,&! end date
-    dtime,ndates
-
   integer :: nrvals                         ! nbr of vals in y-axis
-  integer :: step_gr                        ! time step from the input grib
-  integer :: nrlat, nrlon, nbrpts           ! nbr of lats, lons and grid points
-  integer :: ilat, ilon, ilats              ! 
+                                            ! encoded statistics time step
+  integer :: ilats              ! 
   integer :: ilat_north, ilat_south         ! data selection by latitude band
   integer :: ifile,igrib,it,iret,ivar
-  integer :: iflag_gr, ichan_gr,ichan2_gr
-  integer :: iphase, iphase_gr
-  integer :: iscan,ifov
-  integer :: idim1, idim2, idim3, idim4, idim5, idim6
-  integer :: streams(2)
-  integer :: ich,if,ictime, il1, il2
-  integer :: iyymmddhh, itime, idate, itime_shift, date_ed
-  integer :: time_min
-  integer :: count_t(2)
+  integer :: ich,if,ict
   integer :: ichan,iflag,jf,jff,chan_index, level 
-  integer :: narea, iarea
-  integer :: nsats, isat
-  integer :: nchannels, ichan1 
-  integer :: orbitmode=0                    ! orbitmode is used to plot ascending/descending orbits 
-                                            ! (if =0 the orbit mode is deactivated)
-  integer :: idx_nbr, idx_bcor, idx_fgdep ,&! fields indexes
-             idx_andep, idx_fgdep_bcor    ,&!
-             idx_andep_bcor
-  integer :: f, ii, ip, ig, i, j, idx       ! local variables for loops
+  integer :: iarea
+  integer :: isat,ifov
+  integer :: ichan1 
+  integer :: f, ii, ip, ig, i, j        ! local variables for loops
   integer :: ncolours                       ! number of colours
+  integer :: itime_shift
 
-  integer, allocatable :: times(:)        ,&!
-       times_in(:,:),isats(:),fields_idx(:)
+  integer, allocatable :: times(:)       
 
-! variables used to read grib indexes
-  integer :: iparams_size, iflags_size, iphases_size,&
-             isurfaces_size, idates_size            ,&
-             ilevels1_size,ilevels2_size
-  integer :: grib_idx
-  integer, allocatable :: idates(:), iparams(:)     ,&
-             iphases(:), ilevels1(:),ilevels2(:)    ,&
-             iflags(:), ifovs(:), isurfaces(:)
-  
-
-
-  real    :: zglat, zglon, zgrnorth, zgrsouth, zgrwest, zgreast  
-
-  real    :: fovsize
-
-  real    :: pres_t(maxchan), pres_b(maxchan)
   real    :: zmax, zmin
   real    :: zmean, pres_bb, pres_tt ,&
              dlat_h        !latitude resolution of hovmoeller file
-  real    :: miss_val=9999.
-  real    :: default=-2147483647.
   real, allocatable :: zarr(:,:), zarr2(:,:), znum(:,:)
 
   real, dimension(30)  :: levels     ! holds scales
 
   real, allocatable    :: zrms(:)    ! local variables used to compute stdv
-  real, allocatable    ::       &
-    array_temp(:,:,:,:,:)      ,&! temporary array for time sorting
-    array_data(:,:,:,:,:,:,:)  ,&! statistics holder
-    array2_data(:,:,:,:,:,:,:)   ! second statistics holder used in case of orbit statistics merging
 
   real, allocatable ::  &    
     array(:,:,:,:,:)   ,&    ! data holder array after re-computation of statistics 
@@ -192,12 +104,12 @@ PROGRAM sat_hov_plot
   real :: ZN1, Z11, Z12              ,&! temporary real values used for statistics re-computation
           ZN2, Z21, Z22                ! These variables are used to reduce the size of the code
   real :: ZN1_2=0.,Z11_2=0.,Z12_2=0. ,&! Similar to above but for the second data in case of orbit stats merging
-          ZN2_2=0., Z21_2=0., Z22_2=0.
+          ZN2_2=0.,Z21_2=0.,Z22_2=0.
 
 
 ! Variables used for the scaling. Values are either provided via the namelist or computed dynamically
-  real      :: &
-    cmin=-99.,cint=-99.         ,&!
+  real      ::              &
+    cmin=-99.,cint=-99.    ,&!
     cmax,                   &! used to auto-calculate cint  
     cint_1(maxchan)=-99.   ,&! contour interval (for field 1 = number)
     cint_2(maxchan)=-99.   ,&! contour interval (for field 2 = obs)
@@ -227,7 +139,7 @@ PROGRAM sat_hov_plot
     cmin_12(maxchan)=-99   ,&! minimum value for field 12
     cmin_13(maxchan)=-99   ,&! minimum value for field 13
     
-    fac(maxfields)=1.        ! scaling factor for plotting
+    fac_data=1.              ! scaling factor for plotting
 
 ! colours (max of 22)
   character (len=20)     ::               &
@@ -235,40 +147,39 @@ PROGRAM sat_hov_plot
 
   character (len=80)     :: cunit=" ",cunit_h=" "
 
+  character (len=240)    :: cfieldname(maxfields)=" "     ! selected fields
+
 ! string variables used to build titles
   character(LEN=80), allocatable :: ctitle_area(:)
-  character (len=100)  :: ctitle=" ",ctitle1=" ", ctitle2=" ", ctitle3=" ",&
-                          ctitle4=" ",ctext=" ",ctext_h,ctext_fov=" ",cpres
-  character (LEN=80):: ctitle_part1="", ctitle_part2="", ctitle_part3="", ctitle_part4="", ctitle_part5=""
+  character (len=100)  :: ctext_h,ctext_fov=" ",cpres
   character (len=10)   :: cdate_start, cdate_end
   character (len=1)    :: clat_south, clat_north
   character (len=20)   :: cvar
 
-  logical, allocatable :: ltimes(:,:)                ! found times mask
   logical              :: ldata(2)                   ! indicates the presence of selected data
-  logical              :: llpress=.false.            ! used in case the vertical coordinate is pressure
   logical              :: lgridshading=.false.       ! used to activate/deactivate the grid shading of magics
   logical              :: l_bias                   ,&! indicates if the field is an average values
                           l_stdv(maxfields)=.false.,&! indicate if the field is a stdv
                           l_rms(maxfields)=.false.   ! indicate if the field is an RMS
-  logical              :: lmerge_orbit=.false.       ! if .T. merge statistics from the presence parts of the orbit
 
 
   namelist /input/mode,file_gr,ctitle,nsat,cgroupstat
-  namelist /selection/nselect,isel_chan,isel_chan2,nflag,isel_flag,nfields,cfieldname,&
-           nuser_items,cuser_items,nuser_flags,cuser_flags,pres_t,pres_b,isel_fov,fovsize,orbitmode
+  namelist /selection/nselect,isel_chan,isel_chan2,nflag,isel_flag,nfields    ,&
+           cfieldname,nuser_items,cuser_items,nuser_flags,cuser_flags,pres_t  ,&
+           pres_b,isel_fov,fovsize,gpsvertbin,orbitmode
   namelist /dates/date_start,date_end,step
-  namelist /plot/l_hov_lat,l_lev_lat,l_hov_lon,l_lev_time,anwlon,aselon,anwlat,aselat,&
-           cint_1,cint_2,cint_3,cint_4,cint_5,cint_6,cint_7,cint_8,cint_9,cint_10,cint_11,cint_12,cint_13, &
-           cmin_1,cmin_2,cmin_3,cmin_4,cmin_5,cmin_6,cmin_7,cmin_8,cmin_9,cmin_10,cmin_11,cmin_12,cmin_13, &
-           fac,cunit,ncol,colours,plot_title,lplot_outl,autoscale,lgridshading
+  namelist /plot/l_hov_lat,l_lev_lat,l_hov_lon,l_lev_time,anwlon,aselon,anwlat,&
+           aselat,cint_1,cint_2,cint_3,cint_4,cint_5,cint_6,cint_7,cint_8     ,&
+           cint_9,cint_10,cint_11,cint_12,cint_13,cmin_1,cmin_2,cmin_3,cmin_4 ,&
+           cmin_5,cmin_6,cmin_7,cmin_8,cmin_9,cmin_10,cmin_11,cmin_12,cmin_13, &
+           fac_data,cunit,ncol,colours,plot_title,lplot_outl,autoscale,lgridshading
   
-! Default colours used if no user defined colours are provided
-  data colours2 /"RGB(0.45,0.64,1.)","RGB(0.47,0.80,1.)","RGB(0.49,0.95,1.)",&
-                 "RGB(0.51,1.,0.92)","RGB(0.53,1.,0.8)","RGB(0.55,1.,0.68)",&
-                 "RGB(0.57,1.,0.58)","RGB(0.69,1.,0.59)","RGB(0.82,1.,0.61)",&
-                 "RGB(0.93,1.,0.63)","RGB(  1.,0.97,0.65)","RGB(  1.,0.89,0.67)",&
-                 "RGB(1.,0.82,0.57)","RGB(1.,0.75,0.47)","RGB(0.99,0.67,0.37)",&
+! grib_missing colours used if no user defined colours are provided
+  data colours2 /"RGB(0.45,0.64,1.)","RGB(0.47,0.80,1.)","RGB(0.49,0.95,1.)"      ,&
+                 "RGB(0.51,1.,0.92)","RGB(0.53,1.,0.8)","RGB(0.55,1.,0.68)"       ,&
+                 "RGB(0.57,1.,0.58)","RGB(0.69,1.,0.59)","RGB(0.82,1.,0.61)"      ,&
+                 "RGB(0.93,1.,0.63)","RGB(  1.,0.97,0.65)","RGB(1.,0.89,0.67)"    ,&
+                 "RGB(1.,0.82,0.57)","RGB(1.,0.75,0.47)","RGB(0.99,0.67,0.37)"    ,&
                  "RGB(0.98,0.58,0.27)","RGB(0.98,0.47,0.17)","RGB(0.97,0.36,0.07)",&
                  "RGB(0.91,0.26,0.03)","RGB(0.81,0.19,0.03)","RGB(0.70,0.13,0.03)",&
                  "RGB(0.6,0.08,0.03)"/
@@ -277,7 +188,6 @@ PROGRAM sat_hov_plot
 ! Begin program sat_hov_plot
 !------------------------------- ------------------------------------------------
  PRINT*,'BEGIN of sat_hov_plot.f90'
-
 
 !-------------------------------------------------------------------------------
 ! Section 1: Read namelist input parameters
@@ -294,14 +204,15 @@ PROGRAM sat_hov_plot
   read(*,plot,end=13)
 13 continue
 
+  lplot_normalized=.true.   ! plot normalised values for gpsro
+
 ! Convert the mode to lowercase
   mode=strlowcase(mode)
 
-  fac(maxfields)=1.        ! temporary
-
   isel_fov(1)=int(isel_fov(1))*fovsize    ! construct the selected FOV
 
-  allocate(cflag(nflag))
+  allocate(cflag(maxfiles,nflag))
+  allocate(csurf(maxfiles,1))
   csens(:)=""
   csat(:)=""
   cexpver(:)=""
@@ -317,113 +228,153 @@ PROGRAM sat_hov_plot
 
 ! Ensure consistency of names
   do jf=1, nfields
-    cfieldname_in(jf)=strlowcase(cfieldname(jf))
-    if (cfieldname_in(jf) == 'fg_dep_stdv') cfieldname_in(jf)='fgdep_stdv'
-    if (cfieldname_in(jf) == 'an_dep_stdv') cfieldname_in(jf)='andep_stdv'
-    if (cfieldname_in(jf) == 'fg_dep_rms') cfieldname_in(jf)='fgdep_rms'
-    if (cfieldname_in(jf) == 'an_dep_rms') cfieldname_in(jf)='andep_rms'
-    if (cfieldname_in(jf) == 'fg_dep') cfieldname_in(jf)='fgdep'
-    if (cfieldname_in(jf) == 'an_dep') cfieldname_in(jf)='andep'
-    if (cfieldname_in(jf) == 'fg_dep_bcor') cfieldname_in(jf)='fgdep_bcor'
-    if (cfieldname_in(jf) == 'an_dep_bcor') cfieldname_in(jf)='andep_bcor'
+    cfields_in(jf)=strlowcase(cfieldname(jf))
+    if (cfields_in(jf) == 'fg_dep_stdv') cfields_in(jf)='fgdep_stdv'
+    if (cfields_in(jf) == 'an_dep_stdv') cfields_in(jf)='andep_stdv'
+    if (cfields_in(jf) == 'fg_dep_rms')  cfields_in(jf)='fgdep_rms'
+    if (cfields_in(jf) == 'an_dep_rms')  cfields_in(jf)='andep_rms'
+    if (cfields_in(jf) == 'fg_dep')      cfields_in(jf)='fgdep'
+    if (cfields_in(jf) == 'an_dep')      cfields_in(jf)='andep'
+    if (cfields_in(jf) == 'fg_dep_bcor') cfields_in(jf)='fgdep_bcor'
+    if (cfields_in(jf) == 'an_dep_bcor') cfields_in(jf)='andep_bcor'
   enddo
-  cfieldname=cfieldname_in
+  cfieldname=cfields_in
 ! Index and re-order requested fields
 ! for each stdv field, the bias field is mandatory
 ! the number field is mandatory
-  allocate(fields_idx(nfields))
   idx_bcor=-1
+  idx_obs=-1
+  idx_vbcor=-1
+  idx_fg=-1
+  idx_an=-1
   idx_fgdep=-1
   idx_andep=-1
   idx_fgdep_bcor=-1
   idx_andep_bcor=-1
   do jf=1, nfields
-   if (index(cfieldname_in(jf),'stdv') .gt. 1) then
-    cdummy=cfieldname_in(jf)(1:len(trim(cfieldname_in(jf)))-5)
+   if (index(cfields_in(jf),'stdv') .gt. 1) then
+    cdummy=cfields_in(jf)(1:len(trim(cfields_in(jf)))-5)
     l_stdv(jf)=.true.
     l_bias=.false.
     do jff=1, nfields
-     if (cfieldname_in(jff) == cdummy) then
+     if (cfields_in(jff) == cdummy) then
        l_bias=.true.
        fields_idx(jf)=jff
      endif
     enddo
     if (.not.l_bias) then
       nfields=nfields+1
-      cfieldname_in(nfields)=cdummy
+      cfields_in(nfields)=cdummy
       fields_idx(jf)=nfields
     endif
-   elseif (index(cfieldname_in(jf),'rms') .gt. 1) then
-    cdummy=cfieldname_in(jf)(1:len(trim(cfieldname_in(jf)))-4)
+   elseif (index(cfields_in(jf),'rms') .gt. 1) then
+    cdummy=cfields_in(jf)(1:len(trim(cfields_in(jf)))-4)
     l_rms(jf)=.true.
     l_bias=.false.
     do jff=1, nfields
-      if (cfieldname_in(jff) == cdummy) then
+      if (cfields_in(jff) == cdummy) then
         l_bias=.true.
         fields_idx(jf)=jff
       endif
     enddo
     if (.not.l_bias) then
       nfields=nfields+1
-      cfieldname_in(nfields)=cdummy
+      cfields_in(nfields)=cdummy
       fields_idx(jf)=nfields
     endif
    endif
   enddo
-  if (.not.any(cfieldname_in=='number')) then
+  if (.not.any(cfields_in=='number')) then
     nfields=nfields+1
-    cfieldname_in(nfields)='number'
+    cfields_in(nfields)='number'
   endif
 
   ! define fields indexes for standard diagnostics that need special treatment
   ! addition of any field needed but not defined
   do jf=1, nfields
-    if (cfieldname_in(jf) == 'number' ) idx_nbr=jf
-    if (cfieldname_in(jf) == 'bcor' ) idx_bcor=jf
-    if (cfieldname_in(jf) == 'fgdep' ) idx_fgdep=jf
-    if (cfieldname_in(jf) == 'andep' ) idx_andep=jf
-    if (cfieldname_in(jf) == 'fgdep_bcor' ) idx_fgdep_bcor=jf
-    if (cfieldname_in(jf) == 'andep_bcor' ) idx_andep_bcor=jf
+    if (cfields_in(jf) == 'number' )    idx_nbr=jf
+    if (cfields_in(jf) == 'bcor' )      idx_bcor=jf
+    if (cfields_in(jf) == 'vbcor' )     idx_vbcor=jf
+    if (cfields_in(jf) == 'fgdep' )     idx_fgdep=jf
+    if (cfields_in(jf) == 'andep' )     idx_andep=jf
+    if (cfields_in(jf) == 'fg' )        idx_fg=jf
+    if (cfields_in(jf) == 'an' )        idx_an=jf
+    if (cfields_in(jf) == 'obs' )       idx_obs=jf
+    if (cfields_in(jf) == 'fgdep_bcor') idx_fgdep_bcor=jf
+    if (cfields_in(jf) == 'andep_bcor') idx_andep_bcor=jf
   enddo
   if (idx_fgdep_bcor .ne. -1 .and. idx_fgdep == -1 ) then
      nfields=nfields+1
-     cfieldname_in(nfields)='fgdep'
+     cfields_in(nfields)='fgdep'
      idx_fgdep=nfields
   endif
   if (idx_andep_bcor .ne. -1 .and. idx_andep == -1 ) then
      nfields=nfields+1
-     cfieldname_in(nfields)='andep'
+     cfields_in(nfields)='andep'
      idx_andep=nfields
   endif
-  if ((idx_fgdep_bcor .ne. -1 .or. idx_andep_bcor .ne. -1) .and. idx_bcor == -1 ) then
+  if (idx_fgdep_bcor .ne. -1 .and. idx_vbcor == -1 ) then
      nfields=nfields+1
-     cfieldname_in(nfields)='bcor'
+     cfields_in(nfields)='vbcor'
+     idx_vbcor=nfields
+  endif
+  if ( idx_vbcor .ne. -1 .and. idx_bcor == -1 ) then
+     nfields=nfields+1
+     cfields_in(nfields)='bcor'
      idx_bcor=nfields
+  endif
+  if (idx_andep_bcor .ne. -1 .and. idx_bcor == -1 ) then
+     nfields=nfields+1
+     cfields_in(nfields)='bcor'
+     idx_bcor=nfields
+  endif
+  if ((idx_fg .ne. -1 .or. idx_an .ne. -1) .and. idx_obs == -1 ) then
+     nfields=nfields+1
+     cfields_in(nfields)='obs'
+     idx_obs=nfields
+  endif
+  if ((idx_fg .ne. -1) .and. idx_fgdep == -1 ) then
+     nfields=nfields+1
+     cfields_in(nfields)='fgdep'
+     idx_fgdep=nfields
+  endif
+  if ((idx_an .ne. -1) .and. idx_andep == -1 ) then
+     nfields=nfields+1
+     cfields_in(nfields)='andep'
+     idx_andep=nfields
   endif
 
   ! dates
+  if (mod(step,2)==0) then
+   itime_shift=int(step/2.)
+  else
+    itime_shift=0
+  endif
+
   yy1=date_start/1000000
   mm1=(date_start - yy1*1000000)/10000
   dd1=(date_start - yy1*1000000 - mm1*10000)/100
   hh1=date_start - yy1*1000000 - mm1*10000 - dd1*100
+  call hourincr(yy1,mm1,dd1,hh1,-1*itime_shift,yy1,mm1,dd1,hh1,iret)
+  date_start=yy1*1000000+mm1*10000+dd1*100+hh1
+  day_start=yy1*1000000+mm1*10000+dd1*100
+
   yy2=date_end/1000000
   mm2=(date_end - yy2*1000000)/10000
   dd2=(date_end - yy2*1000000 - mm2*10000)/100
   hh2=date_end - yy2*1000000 - mm2*10000 - dd2*100
+  call hourincr(yy2,mm2,dd2,hh2,itime_shift,yy2,mm2,dd2,hh2,iret)
+  date_end=yy2*1000000+mm2*10000+dd2*100+hh2
+  day_end=yy2*1000000+mm2*10000+dd2*100
+
   call hourdiff(yy2,mm2,dd2,hh2,yy1,mm1,dd1,hh1,dtime,iret)
   if (iret /= 0) then
      print *,'ERROR in HOURDIFF, date1/2 :',yy1,mm1,dd1,hh1,yy2,mm2,dd2,hh2
      call exit(1)
   endif
-  ndates=dtime/step + 1
+  ndates=dtime/step+1 
   print *,'Plot time series from/to ',date_start,' ',date_end, &
             ' with ',ndates,' time steps'
-
-  if (mod(step,2)==0) then
-    itime_shift=int(step/2.)
-  else
-    itime_shift=0
-  endif
 
   if (.not.allocated(times)) allocate(times(ndates))
   do it=1, ndates
@@ -432,8 +383,6 @@ PROGRAM sat_hov_plot
       times(it)=yy2*1000000+mm2*10000+dd2*100+hh2
   enddo
 
-  if (.not.allocated(ltimes)) allocate(ltimes(nfile,ndates))
-  ltimes(:,:)=.false.
   ldata(:)=.false.
   date_ed=0
 
@@ -441,560 +390,195 @@ PROGRAM sat_hov_plot
 ! Section 2: Read the data from the grib files
 !-------------------------------------------------------------------------------
   allocate(ctitle_area(1))
-  allocate(times_in(nfile,ndates))
-  allocate(isats(nsat))
+
+  allocate (statH(maxfiles,maxsats))
+  allocate (statH2(maxfiles,maxsats))
 
 ! loop over input grib files
+  isel_surf=4
   do ig=1, nfile
 
-    index_file=trim(file_gr(ig))//".idx"   ! construct idx file from input grib file
+    call obstat_read_grib(mode,ig,file_gr(ig),ldata(ig))
 
-    call grib_index_read(grib_idx,index_file)
-
-    ! Read dimensions and values of indexed grib variables
-    ! if the variable has the dimension 1, it's not present in the index. In that case, set the size to 1
-
-    ! dates
-    call grib_index_get_size(grib_idx,'dataDate',idates_size,iret)
-    if (iret == 0 ) allocate(idates(idates_size))
-    if (iret == 0 ) call grib_index_get(grib_idx,'dataDate',idates)
-    if (iret /= 0 ) idates_size=1
-
-    ! diagnostics
-    call grib_index_get_size(grib_idx,'observationDiagnostic',iparams_size,iret)
-    if (iret == 0 ) allocate(iparams(iparams_size))
-    if (iret == 0 ) call grib_index_get(grib_idx,'observationDiagnostic',iparams)
-    if (iret /= 0 ) iparams_size=1
-
-    ! data selection
-    call grib_index_get_size(grib_idx,'dataSelection',iflags_size,iret)
-    if (iret == 0 ) allocate(iflags(iflags_size))
-    if (iret == 0 ) call grib_index_get(grib_idx,'dataSelection',iflags)
-    if (iret /= 0 ) iflags_size=1
-
-    ! surfaces
-    call grib_index_get_size(grib_idx,'mask',isurfaces_size,iret)
-    if (iret == 0 ) allocate(isurfaces(isurfaces_size))
-    if (iret == 0 ) call grib_index_get(grib_idx,'mask',isurfaces)
-    if (iret /= 0 ) isurfaces_size=1
-
-    ! phases (Asce/Desce orbits & setting/rising occultations)
-    ! if the phases are present and the "full orbit"/"all ocultations" are requested set lmerge_orbit to true
-    call grib_index_get_size(grib_idx,'phase',iphases_size,iret)
-    if (iret == 0 ) allocate(iphases(iphases_size))
-    if (iret == 0 ) call grib_index_get(grib_idx,'phase',iphases)
-    if ( iphases_size /= 0 ) then
-       if (iphases(1) /= 0 .and. orbitmode == 0 ) lmerge_orbit=.true.
-    endif
-    if (iret /= 0 ) iphases_size=1
-
-    ! Levels/channels. Set llpress to true if the pressure is the vertical coordinate
-    call grib_index_get_size(grib_idx,'scaledValueOfFirstFixedSurface',ilevels1_size,iret)
-    if (iret == 0 ) allocate(ilevels1(ilevels1_size))
-    if (iret == 0 ) call grib_index_get(grib_idx,'scaledValueOfFirstFixedSurface',ilevels1)
-    if (iret /= 0 ) ilevels1_size=1
-
-    ! in case of pressure as level coordinate, read the second coordinate
-    call grib_index_get_size(grib_idx,'scaledValueOfSecondFixedSurface',ilevels2_size,iret)
-    if (iret == 0 ) allocate(ilevels2(ilevels2_size))
-    if (iret == 0 ) call grib_index_get(grib_idx,'scaledValueOfSecondFixedSurface',ilevels2)
-    if ( ilevels2_size /= 0 .and. iret == 0 ) llpress=.true.
-    if (iret /= 0 ) ilevels2_size=1
-
-    ! Loop over indexes, select the requested onces and read the data
-    count_t(ig)=1
-    ictime=1
-    lct=.false.
-    isats(:)=-1
-    nsats=1
-
-    ! loop over levels (select the requested level/channel)
-    loopdim1: do idim1=1, ilevels1_size
-     if ( ilevels1_size .gt. 1 ) then
-      if (llpress) then
-       level_found=.false.
-       loopil1:do il1=1, nselect 
-         if (ilevels1(idim1)==pres_t(il1)) then
-           call grib_index_select(grib_idx,'scaledValueOfFirstFixedSurface',ilevels1(idim1))
-           loopil2:do il2=1, ilevels2_size 
-            if (ilevels2(il2)== pres_b(il1)) then
-             call grib_index_select (grib_idx,'scaledValueOfSecondFixedSurface',ilevels2(il2))
-             level_found=.true.
-             exit loopil2
-            endif
-           enddo loopil2
-           exit loopil1
-         endif
-       enddo loopil1
-       if (.not.level_found) cycle loopdim1
-      else
-       if (ig == 1 .and. any(ilevels1(idim1)== isel_chan)) then
-         call grib_index_select(grib_idx,'scaledValueOfFirstFixedSurface',ilevels1(idim1))
-       elseif (any(ilevels1(idim1)== isel_chan2)) then
-         call grib_index_select(grib_idx,'scaledValueOfFirstFixedSurface',ilevels1(idim1))
-       else
-         cycle loopdim1
-       endif
-      endif
-     endif
-     ! Loop over surfaces and select the requested surface
-     loopdim2: do idim2=1, isurfaces_size
-      if ( isurfaces_size .gt. 1 ) then
-       if (any(isurfaces==4)) then
-         if ( isurfaces(idim2) == 4 ) then
-           call grib_index_select(grib_idx,'mask',isurfaces(idim2))
-         else
-           cycle loopdim2
-         endif
-       else
-         call grib_index_select(grib_idx,'mask',isurfaces(idim2))
-       endif
-      endif
-      ! Loop over phases and select the requested one
-      loopdim3: do idim3=1, iphases_size
-       if ( iphases_size .gt. 1 ) then
-        if (lmerge_orbit .or. orbitmode == 0 .or. iphases(idim3) == orbitmode) then
-          call grib_index_select(grib_idx,'phase',iphases(idim3))
-        else
-          cycle loopdim3
-        endif
-       endif
-       ! Loop over flags and selected the requested onces
-       loopdim4: do idim4=1, iflags_size
-       if ( iflags_size .gt. 1 ) then
-        if (any(iflags(idim4)==isel_flag)) then
-          call grib_index_select(grib_idx,'dataSelection',iflags(idim4))
-        else
-          cycle loopdim4
-        endif
-       endif
-       ! Loop over diagnostics and retain the requested onces
-       loopdim5: do idim5=1, iparams_size
-         if ( iparams_size .gt. 1 ) then
-           if ( (iparams(idim5)==2 .or. iparams(idim5)==3) .and. index(mode,'gpsro') .ge. 1 .and. lplot_normalized) then
-            cycle loopdim5
-           else
-            call grib_index_select(grib_idx,'observationDiagnostic',iparams(idim5))
-           endif
-         endif
-         ! loop over dates
-         loopdim6: do idim6=1, idates_size
-           if ( idates_size .gt. 1 ) then
-             iyymmddhh=idates(idim6)*100
-             if ( iyymmddhh .ge. date_start .and. iyymmddhh .le. date_end ) then
-               call grib_index_select(grib_idx,'dataDate',idates(idim6))
-             else
-               cycle loopdim6
-             endif
-           endif
-
-           ! loop over selected messages and read the data
-           call grib_new_from_index(grib_idx,igrib, iret)
-
-             loopidx: do while (iret /= GRIB_END_OF_INDEX)
-          
-              call grib_get(igrib,'dataTime',itime)
-              call grib_get(igrib,'dataDate',idate)
-              iyymmddhh=(idate*100)+itime/100
-
-              yy2=iyymmddhh/1000000
-              mm2=(iyymmddhh - yy2*1000000)/10000
-              dd2=(iyymmddhh - yy2*1000000 - mm2*10000)/100
-              hh2=iyymmddhh - yy2*1000000 - mm2*10000 - dd2*100
-              call HOURINCR(yy2, mm2, dd2, hh2, itime_shift,&
-              yy2, mm2, dd2, hh2, iret)
-              iyymmddhh=yy2*1000000+mm2*10000+dd2*100+hh2
-
-
-              ! get the index of the flag  (wihin isel_flags)
-              call grib_get(igrib,'dataSelection',iflag_gr)
-              do iflag=1, nflag
-                if (iflag_gr == isel_flag(iflag)) if=iflag
-              enddo
-   
-              if ( iyymmddhh .gt. date_end ) exit loopidx
-              if ( iyymmddhh .ge. date_start .and. iyymmddhh .le. date_end .and. if .ne. 9999 ) then
-              if ( count_t(ig) == 1 ) then
-                times_in(ig,count_t(ig))=iyymmddhh
-                count_t(ig)=count_t(ig)+1
-              else
-                lct=.false.
-                looptime1: do i=1, count_t(ig)
-                 if ( iyymmddhh == times_in(ig,i) ) then
-                    ictime=i
-                    lct=.true.
-                    exit looptime1
-                 endif
-                enddo looptime1
-                if (.not.lct) then
-                  times_in(ig,count_t(ig))=iyymmddhh
-                  ictime=count_t(ig)
-                  count_t(ig)=count_t(ig)+1
-               endif
-              endif
-              date_ed=max(date_ed,iyymmddhh)
-  
-              call hourdiff(yy2,mm2,dd2,hh2,yy1,mm1,dd1,hh1,dtime,iret)
-              looptime2: do it=1, ndates
-               if ( it == (dtime/step +1) ) then
-                  ltimes(ig,it)=.true.
-                  ldata(ig)=.true.
-                  exit looptime2
-               endif
-              enddo looptime2
-   
-              if (trim(csat(ig)) == '')  call grib_get_string(igrib,'platform',csat(ig))
-              if (trim(csens(ig)) == '' .or. nsat .gt. 1)  then
-               call grib_get_string(igrib,'instrument',csens(ig))
-               call grib_get(igrib,'instrument',sensor)
-               call grib_get(igrib,'platform',satellite)
-               if (sensor == 2002) csens(ig)="SCAT"     ! temporary till the update of the grib def
-               if (sensor == 2004) csens(ig)="ASCAT"    ! temporary till the update of the grib def
-               if (sensor == 2281) csens(ig)=""         ! temporary till the update of the grib def
-               if (sensor == 18) csens(ig)=""           ! temporary till the update of the grib def
-               if (sensor == 40) csens(ig)="MWTS"       ! temporary till the update of the grib def
-               if (sensor == 41) csens(ig)="MWHS"       ! temporary till the update of the grib def
-               if (sensor == 30) csens(ig)="WINDSAT"    ! temporary till the update of the grib def
-               if (trim(mode)== 'windspeed' .and. sensor == 2002 &
-                .and. satellite .gt. 2) csens(ig)="VIS" ! temporary till the update of the grib def
-               if (satellite == 520) csat(ig)="FY-3A"   ! temporary till the update of the grib def
-               if (satellite == 514) csat(ig)="FY-2D"   ! temporary till the update of the grib def
-               if (satellite == 515) csat(ig)="FY-2E"   ! temporary till the update of the grib def
-               if (satellite == 722) csat(ig)="GRACE-A" ! temporary till the update of the grib def
-               if (satellite == 283) csat(ig)="CORIOLIS"! temporary till the update of the grib def
-               if (satellite == 786) csat(ig)="C-NOFS"! temporary till the update of the grib def
-               if (satellite == 820) csat(ig)="SAC-C"! temporary till the update of the grib def
-               if (satellite == 42) csat(ig)="TERRA-SAR-X"! temporary till the update of the grib def
-               if (sensor == 103) csens(ig)=""    ! temporary till the update of the grib def
-               if (sensor == satellite) csens(ig)=""
-               isat=-1
-               if ( nsats == 1) then
-                 isats(nsats)=satellite
-                 isat=nsats
-                 nsats=nsats+1
-               else
-                 do ii=1, nsats-1
-                   if (isats(ii)==satellite) isat=ii
-                 enddo
-              if (isat == -1) then
-                   isats(nsats)=satellite
-                   isat=nsats
-                   nsats=nsats+1
-                 endif
-               endif 
-               if (sensor == 16) MODE='iasi'
-               if (sensor == 11) MODE='airs'
-              endif
-              if (trim(cexpver(ig)) == '') call grib_get_string(igrib,'experimentVersionNumber', cexpver(ig))
-
-              call grib_get(igrib,'observationDiagnostic',ivar)
-              call grib_get_string(igrib,'observationDiagnostic',cvar)
-
-              call grib_get(igrib,'scaledValueOfFirstFixedSurface',ichan_gr)
-              call grib_get(igrib,'scaledValueOfSecondFixedSurface',ichan2_gr)
-              if (ilevels1_size == 1 .and. ichan2_gr /= -1) llpress=.true.
-
-              call grib_get(igrib,'scanPosition',iscan)
-              call grib_get(igrib,'phase',iphase_gr)
-
-  
-              cselect=""
-              call grib_get_string(igrib,'dataSelection',cselect)
-
-              if ( cstreams(ig) == '' ) then
-               call grib_get_string(igrib,'dataStream',cstreams(ig))
-               call grib_get(igrib,'dataStream',streams(ig))
-               cstreams(ig)='('//trim(cstreams(ig))//')'
-               if (streams(ig) == 0) cstreams(ig)=' (Global)'
-               if (streams(ig) == 255) cstreams(ig)=''
-               if (trim(mode) == 'windspeed' .and. streams(ig) == 1) cstreams(ig)=' (DB)'
-              endif
-  
-               ! Read the meteadata for the first time step
-              if (.not.allocated(array_data)) then
-               call grib_get(igrib,'latitudeOfFirstGridPointInDegrees',zgrnorth)
-               call grib_get(igrib,'longitudeOfFirstGridPointInDegrees',zgrwest)
-               call grib_get(igrib,'latitudeOfLastGridPointInDegrees',zgrsouth)
-               call grib_get(igrib,'longitudeOfLastGridPointInDegrees',zgreast)
-               call grib_get(igrib,'iDirectionIncrementInDegrees',zglon)
-               call grib_get(igrib,'jDirectionIncrementInDegrees',zglat)
-               call grib_get(igrib,'numberOfPointsAlongAParallel',nrlon)
-               call grib_get(igrib,'numberOfPointsAlongAMeridian',nrlat)
-               call grib_get(igrib,'numberOfDataPoints',nbrpts)
-               call grib_get(igrib,'timeIncrement',step_gr)
-               call grib_get(igrib,'phase',iphase_gr)
-        
-               if (index(mode,'gpsro') .ge. 1) lmerge_orbit=.false.
-               if (step_gr == 999)  ldata(ig)=.false.  ! in case the input is a dummy grib file
-
-               allocate(array_data(nfile,nsat,nfields,nselect,nflag,nbrpts,ndates))
-               if (lmerge_orbit) allocate(array2_data(nfile,nsat,nfields,nselect,nflag,nbrpts,ndates))
-               array_data=miss_val
-               if (lmerge_orbit) array2_data=miss_val
-  
-               call grib_get(igrib,'dataStream',streams(ig))
-
-               if (step /= step_gr) write(*,*) "The requested time step is different than the GRIB time step!", step, step_gr
-
-               ! extract unit if not provided
-               if (trim(cunit) == '[ ]') then
-                 call grib_get_string(igrib,'parameterUnits',cunit)
-                 cunit='['//trim(cunit)//']'
-                 if ( index(MODE,'gpsro') .ge. 1 ) cunit=""
-                 if ( index(MODE,'speed') .ge. 1 ) cunit="[m/s]"
-                 if ( index(MODE,'tb') .ge. 1 ) cunit="[k]"
-                 if ( index(MODE,'o3') .ge. 1 ) cunit="[DU]"
-               endif
-              endif
-
-              do ichan=1, nselect
-                if (llpress) then
-                  if ( (ichan_gr == pres_t(ichan)) .and. (ichan2_gr == pres_b(ichan)) ) ich=ichan
-                else
-                  if (ig == 1) then
-                     if (ichan_gr == isel_chan(ichan)) ich=ichan
-                  else
-                     if (ichan_gr == isel_chan2(ichan)) ich=ichan
-                  endif
-                endif
-              enddo
-
-              ifov=9999
-              if ( isel_fov(1) == 0) then
-                ifov=1
-              elseif ( iscan == isel_fov(1)) then
-                ifov=iscan
-              endif
-
-              iphase=9999
-              if (lmerge_orbit) then
-                iphase=iphase_gr
-              elseif (orbitmode == 0 ) then
-                iphase=1
-              elseif (iphase_gr == orbitmode ) then
-                iphase=iphase_gr
-              endif
-
-              if ( ifov /= 9999 .and. iphase /= 9999 ) then
-               cflag(if)=trim(cselect)
-               if (iflag_gr .ge. 200) then
-                cflag(if)=cuser_flags(if)
-               endif
-               do jf=1, nfields
-                 cdummy='norm_'//cfieldname_in(jf)
-                 if (trim(cvar) == trim(cdummy) .and. .not.lnorm) lnorm=.true.
-                 if ( (cfieldname_in(jf) == 'number') .and. (ivar == 199 .or. ivar == 198) ) then
-                  if (lmerge_orbit .and. iphase == 2) then
-                    call grib_get(igrib,'values',array2_data(ig,isat,idx_nbr,ich,if,:,ictime))
-                  else
-                    call grib_get(igrib,'values',array_data(ig,isat,idx_nbr,ich,if,:,ictime))
-                  endif
-                elseif (trim(cvar) ==  cfieldname(jf) .or. trim(cvar) == trim(cdummy)) then
-                  if (lmerge_orbit .and. iphase == 2) then
-                   call grib_get(igrib,'values',array2_data(ig,isat,jf,ich,if,:,ictime))
-                  else
-                   call grib_get(igrib,'values',array_data(ig,isat,jf,ich,if,:,ictime))
-                  endif
-                  write(cdummy,'(I3)') ivar
-                elseif ((l_stdv(jf) .or. l_rms(jf)) .and. mod(ivar,2) == 1 ) then
-                  write(cdummy,'(I3)') ivar
-                  write(cdummy2,'(I3)') ivar-1
-                  cdummy2=trim(cdummy2)//"_stdv"
-                  if (trim(ADJUSTL(cdummy)) == trim(cvar) .and. trim(ADJUSTL(cdummy2)) == cfieldname(jf)) then
-                   if (lmerge_orbit .and. iphase == 2) then
-                     call grib_get(igrib,'values',array2_data(ig,isat,jf,ich,if,:,ictime))
-                   else
-                     call grib_get(igrib,'values',array_data(ig,isat,jf,ich,if,:,ictime))
-                   endif
-                  endif
-                endif
-               enddo
-              endif
-            endif
-            call grib_release(igrib)
-            call grib_new_from_index(grib_idx,igrib, iret)
-
-          end do loopidx
-         enddo loopdim6
-        enddo loopdim5
-       enddo loopdim4
-      enddo loopdim3
-     enddo loopdim2
-    enddo loopdim1
-
-
-
-
-    call grib_index_release(grib_idx)
-
-    count_t(ig)=count_t(ig)-1
-    nsats=nsats-1
-
-    if ( .not.ldata(1) ) then
+    if (.not.ldata(ig) ) then
       write (*,*)  "There are no data for the requested period"
-      zgrnorth=88.75
-      zgrsouth=-88.75
-      zgrwest=60.00
-      zgreast=300.00
-      zglon=120.00
-      zglat=2. 
-      nrlon=3
-      nrlat=72
-      nbrpts=216
-      cflag="No Data found"
+      zgrnorth(ig)=88.75
+      zgrsouth(ig)=-88.75
+      zgrwest(ig)=60.00
+      zgreast(ig)=300.00
+      zglon(ig)=120.00
+      zglat(ig)=2. 
+      nrlon(ig)=3
+      nrlat(ig)=72
+      nbrpts(ig)=216
+      cflag(ig,:)="No Data found"
+      if (.not.associated(statH(ig,1)%array_data)) then
+        do isat=1, nsat
+         allocate(statH(ig,isat)%array_data(nfov,nfields,1,nselect,nflag,nbrpts(ig),ndates))
+         if (lmerge_orbit) allocate(statH2(ig,isat)%array_data(nfov,nfields,1,nselect,nflag,nbrpts(ig),ndates))
+         statH(ig,isat)%array_data=grib_missing
+         if (lmerge_orbit) statH2(ig,isat)%array_data=grib_missing
+        enddo
+      endif
     endif
 
-    ! define latitudes
-    allocate(lat(nrlat))
-    lat(:)=0.
-    do ilat=1,nrlat
-      lat(ilat)=zgrnorth-(ilat-1.5)*(zglat)
-    enddo
-    ! define longitudes in case of l_hov_lon
-    if (l_hov_lon) then
-     allocate(lon(nrlon))
-     lon(:)=0.
-     do ilon=1,nrlon
-       lon(ilon)=-180.+zgrwest+(ilon-1)*(zglon)
-     enddo
-    endif
-
-
-    ! sort the data according to the time (normally the data are time sorted in the input grib files)
-    if (ldata(1)) then
-     allocate(array_temp(nsat,nfields,nselect,nflag,nbrpts))
-     do it=1, count_t(ig)
-      time_min=times_in(ig,it)
-      do i=it+1, count_t(ig)
-       if (times_in(ig,i) < time_min)  then
-         time_min=times_in(ig,i)
-         times_in(ig,i)=times_in(ig,it)
-         times_in(ig,it)=time_min
-
-         array_temp(:,:,:,:,:)=array_data(ig,:,:,:,:,:,it)
-         array_data(ig,:,:,:,:,:,it)=array_data(ig,:,:,:,:,:,i)
-         array_data(ig,:,:,:,:,:,i)=array_temp(:,:,:,:,:)
-
-         if (lmerge_orbit) then
-          array_temp(:,:,:,:,:)=array2_data(ig,:,:,:,:,:,it)
-          array2_data(ig,:,:,:,:,:,it)=array2_data(ig,:,:,:,:,:,i)
-          array2_data(ig,:,:,:,:,:,i)=array_temp(:,:,:,:,:)
-         endif
-        endif
-       enddo
-     enddo
+!   if bcorctl is not available use bcor instead
+    if (.not.lvbcor .and. idx_vbcor/=-1 .and. ldata(1)) then
+      do isat=1, nsat
+       statH(ig,isat)%array_data(:,idx_vbcor,1,:,:,:,:)=statH(ig,isat)%array_data(:,idx_bcor,1,:,:,:,:)
+       if (lmerge_orbit) then
+         statH2(ig,isat)%array_data(:,idx_vbcor,1,:,:,:,:)=statH2(ig,isat)%array_data(:,idx_bcor,1,:,:,:,:)
+       endif
+      enddo
     endif
   enddo
 
-  if (l_lev_lat) date_end=date_ed
+  ! define latitudes
+  allocate(lat(nrlat(1)))
+  lat(:)=0.
+  do ilat=1,nrlat(1)
+    lat(ilat)=zgrnorth(1)-(ilat-1.5)*(zglat(1))
+  enddo
+  ! define longitudes in case of l_hov_lon
+  if (l_hov_lon) then
+   allocate(lon(nrlon(1)))
+   lon(:)=0.
+   do ilon=1,nrlon(1)
+     lon(ilon)=-180.+zgrwest(1)+(ilon-1)*(zglon(1))
+   enddo
+  endif
 
+
+  if (l_lev_lat) date_end=date_ed
 
 ! allocate the working arrays
   if (l_hov_lon) then
-    allocate(zarr(nrlon,2))
-    allocate(zarr2(nrlon,2))
-    allocate(znum(nrlon,2))
-    allocate(ndata(nflag,ndates,nrlon))
-    allocate(ndata2(nflag,ndates,nrlon))
-    allocate(array(nselect,nflag,nfields,nrlon,ndates))
-    allocate(array2(nselect,nflag,nfields,nrlon,ndates))
-    nrvals=nrlon
+    allocate(zarr(nrlon(1),2))
+    allocate(zarr2(nrlon(1),2))
+    allocate(znum(nrlon(1),2))
+    allocate(ndata(nflag,ndates,nrlon(1)))
+    allocate(ndata2(nflag,ndates,nrlon(1)))
+    allocate(array(nselect,nflag,nfields,nrlon(1),ndates))
+    allocate(array2(nselect,nflag,nfields,nrlon(1),ndates))
+    nrvals=nrlon(1)
     l_hov_lat=.false.
     l_lev_lat=.false.
     l_lev_time=.false.
   elseif (l_lev_lat) then
-    allocate(zarr(nrlat,2))
-    allocate(zarr2(nrlat,2))
-    allocate(znum(nrlat,2))
-    allocate(ndata(nflag,nselect,nrlat))
-    allocate(ndata2(nflag,nselect,nrlat))
-    allocate(array(nselect,nflag,nfields,nrlat, 1))
-    allocate(array2(nselect,nflag,nfields,nrlat, 1))
-    nrvals=nrlat
+    allocate(zarr(nrlat(1),2))
+    allocate(zarr2(nrlat(1),2))
+    allocate(znum(nrlat(1),2))
+    allocate(ndata(nflag,nselect,nrlat(1)))
+    allocate(ndata2(nflag,nselect,nrlat(1)))
+    allocate(array(nselect,nflag,nfields,nrlat(1), 1))
+    allocate(array2(nselect,nflag,nfields,nrlat(1), 1))
+    nrvals=nrlat(1)
     l_hov_lon=.false.
     l_lev_time=.false.
     l_hov_lat=.false.
   elseif (l_hov_lat) then
-    allocate(zarr(nrlat,2))
-    allocate(zarr2(nrlat,2))
-    allocate(znum(nrlat,2))
-    allocate(ndata(nflag,nrlat,ndates))
-    allocate(ndata2(nflag,nrlat,ndates))
-    allocate(array(nselect,nflag,nfields,nrlat, ndates))
-    allocate(array2(nselect,nflag,nfields,nrlat, ndates))
-    nrvals=nrlat
+    allocate(zarr(nrlat(1),2))
+    allocate(zarr2(nrlat(1),2))
+    allocate(znum(nrlat(1),2))
+    allocate(ndata(nflag,nrlat(1),ndates))
+    allocate(ndata2(nflag,nrlat(1),ndates))
+    allocate(array(nselect,nflag,nfields,nrlat(1), ndates))
+    allocate(array2(nselect,nflag,nfields,nrlat(1), ndates))
+    nrvals=nrlat(1)
     l_hov_lon=.false.
     l_lev_time=.false.
     l_lev_lat=.false.
   else
-    allocate(zarr(nrlat,2))
-    allocate(zarr2(nrlat,2))
-    allocate(znum(nrlat,2))
+    allocate(zarr(nrlat(1),2))
+    allocate(zarr2(nrlat(1),2))
+    allocate(znum(nrlat(1),2))
     allocate(ndata(nflag,nselect,ndates))
     allocate(ndata2(nflag,nselect,ndates))
-    allocate(array(nselect,nflag,nfields,nrlat, ndates))
-    allocate(array2(nselect,nflag,nfields,nrlat, ndates))
-    nrvals=nrlat
+    allocate(array(nselect,nflag,nfields,nrlat(1), ndates))
+    allocate(array2(nselect,nflag,nfields,nrlat(1), ndates))
+    nrvals=nrlat(1)
   endif
   ndata=0.
   ndata2=0.
 
 ! compute any derived fields (e.g bias corrected fields)
   array(:,:,:,:,:)=0.
-  if (idx_fgdep_bcor .ne. -1 ) then
-   array_data(:,:,idx_fgdep_bcor,:,:,:,:)=array_data(:,:,idx_fgdep,:,:,:,:)
-   where (array_data(:,:,idx_fgdep,:,:,:,:) /= miss_val .and. &
-    array_data(:,:,idx_bcor,:,:,:,:) /=miss_val) &
-    array_data(:,:,idx_fgdep,:,:,:,:)=array_data(:,:,idx_fgdep,:,:,:,:)+array_data(:,:,idx_bcor,:,:,:,:)
-   if (lmerge_orbit) then
-    array2_data(:,:,idx_fgdep_bcor,:,:,:,:)=array2_data(:,:,idx_fgdep,:,:,:,:)
-    where (array2_data(:,:,idx_fgdep,:,:,:,:) /= miss_val .and. &
-      array2_data(:,:,idx_bcor,:,:,:,:) /=miss_val) &
-      array2_data(:,:,idx_fgdep,:,:,:,:)=array2_data(:,:,idx_fgdep,:,:,:,:)+array2_data(:,:,idx_bcor,:,:,:,:)
-   endif
-  endif
-  if (idx_andep_bcor .ne. -1 ) then
-   array_data(:,:,idx_andep_bcor,:,:,:,:)=array_data(:,:,idx_andep,:,:,:,:)
-   where (array_data(:,:,idx_andep,:,:,:,:) /= miss_val .and. &
-    array_data(:,:,idx_bcor,:,:,:,:) /=miss_val) &
-    array_data(:,:,idx_andep,:,:,:,:)=array_data(:,:,idx_andep,:,:,:,:)+array_data(:,:,idx_bcor,:,:,:,:)
-   if (lmerge_orbit) then
-    array2_data(:,:,idx_andep_bcor,:,:,:,:)=array2_data(:,:,idx_andep,:,:,:,:)
-    where (array2_data(:,:,idx_andep,:,:,:,:) /= miss_val .and. &
-     array2_data(:,:,idx_bcor,:,:,:,:) /=miss_val) &
-     array2_data(:,:,idx_andep,:,:,:,:)=array2_data(:,:,idx_andep,:,:,:,:)+array2_data(:,:,idx_bcor,:,:,:,:)
-   endif
-  endif
-
-! Setting to take into account the grouping of statistics (if requested)
-  if (trim(cgroupstat) == 'yes' .and. nselect .gt. 1 .and. (l_hov_lat .or. l_hov_lon)) then
-    nchannels=1
-  else
-    nchannels=nselect
-  endif
-
-  ! factoring
-  do jf=1,nfields
-   where ( array_data(:,:,jf,:,:,:,:) /= miss_val ) &
-     array_data(:,:,jf,:,:,:,:)=array_data(:,:,jf,:,:,:,:)*fac(jf)
-   if (lmerge_orbit) then
-     where ( array2_data(:,:,jf,:,:,:,:) /= miss_val ) &
-      array2_data(:,:,jf,:,:,:,:)=array2_data(:,:,jf,:,:,:,:)*fac(jf)
-   endif
+  do ig=1, nfile
+   do isat=1, nsat
+    if (idx_fgdep_bcor .ne. -1 ) then
+     statH(ig,isat)%array_data(:,idx_fgdep_bcor,1,:,:,:,:)=statH(ig,isat)%array_data(:,idx_fgdep,1,:,:,:,:)
+     where (statH(ig,isat)%array_data(:,idx_fgdep,1,:,:,:,:) /= grib_missing .and. &
+      statH(ig,isat)%array_data(:,idx_vbcor,1,:,:,:,:) /=grib_missing) &
+      statH(ig,isat)%array_data(:,idx_fgdep,1,:,:,:,:)=statH(ig,isat)%array_data(:,idx_fgdep,1,:,:,:,:)+&
+             statH(ig,isat)%array_data(:,idx_vbcor,1,:,:,:,:)
+     if (lmerge_orbit) then
+      statH2(ig,isat)%array_data(:,idx_fgdep_bcor,1,:,:,:,:)=statH2(ig,isat)%array_data(:,idx_fgdep,1,:,:,:,:)
+      where (statH2(ig,isat)%array_data(:,idx_fgdep,1,:,:,:,:) /= grib_missing .and. &
+        statH2(ig,isat)%array_data(:,idx_vbcor,1,:,:,:,:) /=grib_missing) &
+        statH2(ig,isat)%array_data(:,idx_fgdep,1,:,:,:,:)=statH2(ig,isat)%array_data(:,idx_fgdep,1,:,:,:,:)+&
+             statH2(ig,isat)%array_data(:,idx_vbcor,1,:,:,:,:)
+     endif
+    endif
+    if (idx_andep_bcor .ne. -1 ) then
+      statH(ig,isat)%array_data(:,idx_andep_bcor,1,:,:,:,:)=statH(ig,isat)%array_data(:,idx_andep,1,:,:,:,:)
+      where (statH(ig,isat)%array_data(:,idx_andep,1,:,:,:,:) /= grib_missing .and. &
+       statH(ig,isat)%array_data(:,idx_bcor,1,:,:,:,:) /=grib_missing) &
+       statH(ig,isat)%array_data(:,idx_andep,1,:,:,:,:)=statH(ig,isat)%array_data(:,idx_andep,1,:,:,:,:)+&
+               statH(ig,isat)%array_data(:,idx_bcor,1,:,:,:,:)
+      if (lmerge_orbit) then
+       statH2(ig,isat)%array_data(:,idx_andep_bcor,1,:,:,:,:)=statH2(ig,isat)%array_data(:,idx_andep,1,:,:,:,:)
+       where (statH2(ig,isat)%array_data(:,idx_andep,1,:,:,:,:) /= grib_missing .and. &
+        statH2(ig,isat)%array_data(:,idx_bcor,1,:,:,:,:) /=grib_missing) &
+        statH2(ig,isat)%array_data(:,idx_andep,1,:,:,:,:)=statH2(ig,isat)%array_data(:,idx_andep,1,:,:,:,:)+&
+               statH2(ig,isat)%array_data(:,idx_bcor,1,:,:,:,:)
+      endif
+    endif
+ 
+ ! define FG and AN fields from OBS and FG/AN departures
+    if (idx_fg .ne. -1 ) then
+     where (statH(ig,isat)%array_data(:,idx_obs,1,:,:,:,:) /= grib_missing .and. &
+     statH(ig,isat)%array_data(:,idx_fgdep,1,:,:,:,:) /= grib_missing ) &
+     statH(ig,isat)%array_data(:,idx_fg,1,:,:,:,:)=statH(ig,isat)%array_data(:,idx_obs,1,:,:,:,:)-&
+         statH(ig,isat)%array_data(:,idx_fgdep,1,:,:,:,:)
+    endif
+    if (idx_an .ne. -1 ) then
+     where ( statH(ig,isat)%array_data(:,idx_obs,1,:,:,:,:) /= grib_missing .and. &
+       statH(ig,isat)%array_data(:,idx_andep,1,:,:,:,:) /= grib_missing ) &
+     statH(ig,isat)%array_data(:,idx_an,1,:,:,:,:)=statH(ig,isat)%array_data(:,idx_obs,1,:,:,:,:)-&
+        statH(ig,isat)%array_data(:,idx_andep,1,:,:,:,:)
+    endif
+ 
+   ! factoring
+    do jf=1,nfields
+     where ( statH(ig,isat)%array_data(:,jf,1,:,:,:,:) /= grib_missing ) &
+       statH(ig,isat)%array_data(:,jf,1,:,:,:,:)=statH(ig,isat)%array_data(:,jf,1,:,:,:,:)*fac_data
+     if (lmerge_orbit) then
+       where ( statH2(ig,isat)%array_data(:,jf,1,:,:,:,:) /= grib_missing ) &
+        statH2(ig,isat)%array_data(:,jf,1,:,:,:,:)=statH2(ig,isat)%array_data(:,jf,1,:,:,:,:)*fac_data
+     endif
+    enddo
+   enddo
   enddo
 
-
+ ! Setting to take into account the grouping of statistics (if requested)
+   if (trim(cgroupstat) == 'yes' .and. nselect .gt. 1 .and. (l_hov_lat .or. l_hov_lon)) then
+     nchannels=1
+   else
+     nchannels=nselect
+   endif
+ 
+ 
   CALL POPEN
-
-! Define the latitude band for the plotting
-! for airs and iasi we produce by default 6 areas 
+ 
+ ! Define the latitude band for the plotting
+! for airs and iasi we produce by grib_missing 6 areas 
   narea=1
-  IF (.not.l_hov_lat .and. (trim(MODE) == 'iasi' .OR. trim(MODE) == 'airs')) THEN
+  IF (l_lev_time .and. (trim(MODE) == 'iasi' .OR. trim(MODE) == 'airs')) THEN
     narea=6
   ENDIF
 
   do iarea=1, narea    ! Loop over areas
-   IF (l_lev_time .and. (trim(MODE) == 'iasi' .OR. trim(MODE) == 'airs')) THEN
+   IF ((l_lev_time) .and. (trim(MODE) == 'iasi' .OR. trim(MODE) == 'airs')) THEN
      select case (iarea)
       case (1)
        anwlat=90.
@@ -1017,10 +601,10 @@ PROGRAM sat_hov_plot
      end select
    ENDIF 
 
-   ilat_north=floor((zgrnorth+(zglat/2)-anwlat)/zglat)+1
-   ilat_south=floor((zgrnorth+(zglat/2)-aselat)/zglat)
+   ilat_north=floor((zgrnorth(1)+(zglat(1)/2)-anwlat)/zglat(1))+1
+   ilat_south=floor((zgrnorth(1)+(zglat(1)/2)-aselat)/zglat(1))
 
-   ! re-compute statistics according the plotting mode and data selection
+   ! re-compute statistics according to the plotting mode and data selection
    ! loop of fields
    do jf=1,nfields
     ! loop over channels
@@ -1028,54 +612,54 @@ PROGRAM sat_hov_plot
      ! loop over flags
      do iflag=1,nflag
       ! Case of leveles against latitudes
-      if (l_lev_lat) then
-        do ilat=1, nrlat
+       if (l_lev_lat) then
+        do ilat=1, nrlat(1)
           znum(:,:)=0.
           zarr(:,:)=0.
           zarr2(:,:)=0.
           ilats=ilat
-          ictime=1
-          do it=1, ndates
-            lct=ltimes(1,it) 
+          do ict=1, ndates_in
+            lct=ltimes(1,ict) 
             ! lsubstract requires the presence of data for each time step
-            if (lsubstract) lct=(ltimes(1,it) .and. ltimes(2,it))
+            if (lsubstract) lct=(ltimes(1,ict) .and. ltimes(2,ict))
             if (lct) then
              do isat=1, nsat
-              do ilon=1,  nrlon
-                ip=(ilat-1)*nrlon+ilon
-                ZN1=array_data(1,isat,idx_nbr,i,iflag,ip,ictime) ! ZN1 holds the data counts. 
-                Z11=array_data(1,isat,jf,i,iflag,ip,ictime)      ! Z11 holds the statistics
+              do ifov=1, nfov
+               do ilon=1,  nrlon(1)
+                ip=(ilat-1)*nrlon(1)+ilon
+                ZN1=statH(1,isat)%array_data(ifov,idx_nbr,1,i,iflag,ip,ict) ! ZN1 holds the data counts. 
+                Z11=statH(1,isat)%array_data(ifov,jf,1,i,iflag,ip,ict)      ! Z11 holds the statistics
                                                                  ! for rms or stdv of a field Z12 contains stats for the fields itself
                                                                  ! in case of lsubstrat ZN2 and Z21 are needed
-                if (l_stdv(jf) .or. l_rms(jf)) Z12= array_data(1,isat,fields_idx(jf),i,iflag,ip,ictime)
-                if (lsubstract) ZN2=array_data(2,isat,idx_nbr,i,iflag,ip,ictime)
-                if (lsubstract) Z21= array_data(2,isat,jf,i,iflag,ip,ictime)
+                if (l_stdv(jf) .or. l_rms(jf)) Z12= statH(1,isat)%array_data(ifov,fields_idx(jf),1,i,iflag,ip,ict)
+                if (lsubstract) ZN2=statH(2,isat)%array_data(ifov,idx_nbr,1,i,iflag,ip,ict)
+                if (lsubstract) Z21= statH(2,isat)%array_data(ifov,jf,1,i,iflag,ip,ict)
                 if (lsubstract .and. (l_stdv(jf) .or. l_rms(jf))) &
-                      Z22= array_data(2,isat,fields_idx(jf),i,iflag,ip,ictime)
+                      Z22= statH(2,isat)%array_data(ifov,fields_idx(jf),1,i,iflag,ip,ict)
                 ! in case of lmerge_orbit, the same variables as above should be defined
                 if (lmerge_orbit) then
-                  ZN1_2=array2_data(1,isat,idx_nbr,i,iflag,ip,ictime)
-                  Z11_2=array2_data(1,isat,jf,i,iflag,ip,ictime)
-                  if (l_stdv(jf) .or. l_rms(jf)) Z12_2= array2_data(1,isat,fields_idx(jf),i,iflag,ip,ictime)
-                  if (lsubstract) ZN2_2=array2_data(2,isat,idx_nbr,i,iflag,ip,ictime)
-                  if (lsubstract) Z21_2= array2_data(2,isat,jf,i,iflag,ip,ictime)
+                  ZN1_2=statH2(1,isat)%array_data(ifov,idx_nbr,1,i,iflag,ip,ict)
+                  Z11_2=statH2(1,isat)%array_data(ifov,jf,1,i,iflag,ip,ict)
+                  if (l_stdv(jf) .or. l_rms(jf)) Z12_2= statH2(1,isat)%array_data(ifov,fields_idx(jf),1,i,iflag,ip,ict)
+                  if (lsubstract) ZN2_2=statH2(2,isat)%array_data(ifov,idx_nbr,1,i,iflag,ip,ict)
+                  if (lsubstract) Z21_2= statH2(2,isat)%array_data(ifov,jf,1,i,iflag,ip,ict)
                   if (lsubstract .and. (l_stdv(jf) .or. l_rms(jf))) &
-                      Z22_2= array2_data(2,isat,fields_idx(jf),i,iflag,ip,ictime)
+                      Z22_2= statH2(2,isat)%array_data(ifov,fields_idx(jf),1,i,iflag,ip,ict)
                 endif
                 ! for missing grid points set values to zero
-                if (Z11 == miss_val) ZN1=0.
-                if (Z11_2 == miss_val) ZN1_2=0.
-                if (Z21 == miss_val) ZN2=0.
-                if (Z21_2 == miss_val) ZN2_2=0.
+                if (Z11 == grib_missing) ZN1=0.
+                if (Z11_2 == grib_missing) ZN1_2=0.
+                if (Z21 == grib_missing) ZN2=0.
+                if (Z21_2 == grib_missing) ZN2_2=0.
                 if (lsubstract) then
-                 if ( ZN1/=0. .and. ZN1/=miss_val .and. ZN2/=0. .and. ZN2/=miss_val) then 
+                 if ( ZN1/=0. .and. ZN1/=grib_missing .and. ZN2/=0. .and. ZN2/=grib_missing) then 
                   if ( jf == idx_nbr ) then
                     znum(ilats,1)=znum(ilats,1)+ZN1+ZN1_2
                     znum(ilats,2)=znum(ilats,2)+ZN2+ZN2_2
                     zarr(ilats,1)=zarr(ilats,1)+ZN1+ZN1_2
                     zarr(ilats,2)=zarr(ilats,2)+ZN2+ZN2_2
                   elseif (l_stdv(jf) .or. l_rms(jf)) then
-                    if (Z11/=miss_val .and. Z12/=miss_val .and. Z21/=miss_val .and. Z22/=miss_val) then
+                    if (Z11/=grib_missing .and. Z12/=grib_missing .and. Z21/=grib_missing .and. Z22/=grib_missing) then
                       znum(ilats,1)=znum(ilats,1)+ZN1+ZN1_2
                       znum(ilats,2)=znum(ilats,2)+ZN2+ZN2_2
                       zarr(ilats,1)=zarr(ilats,1)+ZN1*(Z11**2+Z12**2)+(ZN1_2*(Z11_2**2+Z12_2**2))
@@ -1084,7 +668,7 @@ PROGRAM sat_hov_plot
                       zarr2(ilats,2)=zarr2(ilats,2)+Z22*ZN2+Z22_2*ZN2_2
                     endif
                   else
-                    if ( Z11 /= miss_val .and. Z21 /= miss_val ) then
+                    if ( Z11 /= grib_missing .and. Z21 /= grib_missing ) then
                       znum(ilats,1)=znum(ilats,1)+ZN1+ZN1_2
                       znum(ilats,2)=znum(ilats,2)+ZN2+ZN2_2
                       zarr(ilats,1)=zarr(ilats,1)+Z11*ZN1+Z11_2*ZN1_2
@@ -1093,31 +677,31 @@ PROGRAM sat_hov_plot
                   endif
                  endif
                 else
-                 if (ZN1/=0. .and. ZN1/=miss_val ) then
+                 if (ZN1/=0. .and. ZN1/=grib_missing ) then
                   if ( jf == idx_nbr ) then
                     znum(ilats,1)=znum(ilats,1)+ZN1+ZN1_2
                     zarr(ilats,1)=zarr(ilats,1)+ZN1+ZN1_2
                   elseif (l_stdv(jf) .or. l_rms(jf)) then
-                    if ( Z11 /= miss_val .and. Z12 /= miss_val ) then
+                    if ( Z11 /= grib_missing .and. Z12 /= grib_missing ) then
                       znum(ilats,1)=znum(ilats,1)+ZN1+ZN1_2
                       zarr(ilats,1)=zarr(ilats,1)+ZN1*(Z11**2+Z12**2)+(ZN1_2*(Z11_2**2+Z12_2**2))
                       zarr2(ilats,1)=zarr2(ilats,1)+Z12*ZN1+Z12_2*ZN1_2
                     endif
                   else
-                    if ( Z11 /= miss_val ) then
+                    if ( Z11 /= grib_missing ) then
                       znum(ilats,1)=znum(ilats,1)+ZN1+ZN1_2
                       zarr(ilats,1)=zarr(ilats,1)+Z11*ZN1+Z11_2*ZN1_2
                     endif
                   endif
                  endif
                 endif
+               enddo
               enddo
              enddo
-             ictime=ictime+1
             endif
-           enddo
+          enddo
            ! Normalize statistics
-           if (lsubstract) then
+          if (lsubstract) then
             if (znum(ilats,1) /= 0. .and. znum(ilats,2) /= 0.)  then
               ndata(iflag,i,ilats)=znum(ilats,1)-znum(ilats,2)
               if (jf == idx_nbr) array(i,iflag,jf,ilats,1)=znum(ilats,1)-znum(ilats,2)
@@ -1141,9 +725,9 @@ PROGRAM sat_hov_plot
                 array(i,iflag,jf,ilats,1)=zarr(ilats,1)-zarr(ilats,2) 
               endif
             else
-              array(i,iflag,jf,ilats,1)=default
+              array(i,iflag,jf,ilats,1)=missing_value
             endif
-           else
+          else
             if (znum(ilats,1) /= 0)  then
               ndata(iflag,i,ilats)=znum(ilats,1)
               if (jf == idx_nbr) then
@@ -1161,30 +745,33 @@ PROGRAM sat_hov_plot
                array(i,iflag,jf,ilats,1)=zarr(ilats,1) 
               endif
             else
-              array(i,iflag,jf,ilats,1)=default
+              array(i,iflag,jf,ilats,1)=missing_value
             endif
-           endif
-          enddo
+          endif
+        enddo
         ! now treat l_hov_lat, l_hov_lon and l_lev_time
       else
-        ictime=1
         do it=1, ndates
-         lct=ltimes(1,it) 
-         ! lsubstract requires the presence of data for each time step
-         if (lsubstract) lct=(ltimes(1,it) .and. ltimes(2,it))
-         if (lct) then
-          znum(:,:)=0.
-          zarr(:,:)=0.
-          zarr2(:,:)=0.
-          do ilat=1, nrlat
-           ilats=ilat                   ! for l_hov_lat gather stats per latitude bands
-           if ( ilat .lt. ilat_north .or. ilat .gt. ilat_south) cycle
-           if (l_lev_time) ilats=1      ! average over selected latitude bands 
-           do ilon=1,  nrlon
-             if (l_hov_lon) ilats=ilon  ! for l_hov_lon average stats for each longitude
-             ip=(ilat-1)*nrlon+ilon
-             ! loop over satellites
-             do isat=1, nsat
+         lit=.false.
+         znum(:,:)=0.
+         zarr(:,:)=0.
+         zarr2(:,:)=0.
+         do ict=(it-1)*ntime_av+1, it*ntime_av
+          lct=ltimes(1,ict) ! only times with statistics are taken into account
+          ! lsubstract requires the presence of data for each time step
+          if (lsubstract) lct=(ltimes(1,ict) .and. ltimes(2,ict))
+          if (lct) then
+           lit=.true.
+           do ilat=1, nrlat(1)
+            ilats=ilat                   ! for l_hov_lat gather stats per latitude bands
+            if ( ilat .lt. ilat_north .or. ilat .gt. ilat_south) cycle
+            if (l_lev_time) ilats=1      ! average over selected latitude bands 
+            do ilon=1,  nrlon(1)
+              if (l_hov_lon) ilats=ilon  ! for l_hov_lon average stats for each longitude
+              ip=(ilat-1)*nrlon(1)+ilon
+              ! loop over satellites
+              do isat=1, nsat
+               do ifov=1, nfov
                 ! see above for statistics grouping
                 do ich=1, nselect-nchannels+1
                   if ( nchannels == nselect ) then
@@ -1192,41 +779,39 @@ PROGRAM sat_hov_plot
                   else
                      ichan1=ich
                   endif
-                  ZN1=array_data(1,isat,idx_nbr,ichan1,iflag,ip,ictime)! ZN1 holds the data counts.
-                  Z11=array_data(1,isat,jf,ichan1,iflag,ip,ictime)     ! Z11 holds data statistics
-                                                                       ! for rms or stdv of a field Z12 contains 
-                                                                       ! stats for the fields itself
-                                                                       ! in case of lsubstrat ZN2 and Z21 are needed
-                  ! in case of lmerge_orbit, the same variables as above should be defined
-                  if (l_stdv(jf) .or. l_rms(jf)) Z12=array_data(1,isat,fields_idx(jf),ichan1,iflag,ip,ictime)
-                  if (lsubstract) ZN2=array_data(2,isat,idx_nbr,ichan1,iflag,ip,ictime)
-                  if (lsubstract) Z21=array_data(2,isat,jf,ichan1,iflag,ip,ictime)
-                  if (lsubstract .and. (l_stdv(jf) .or. l_rms(jf))) &
-                         &  Z22=array_data(2,isat,fields_idx(jf),ichan1,iflag,ip,ictime)
+                  ZN1=statH(1,isat)%array_data(ifov,idx_nbr,1,ichan1,iflag,ip,ict)! ZN1 holds the data counts.
+                  Z11=statH(1,isat)%array_data(ifov,jf,1,ichan1,iflag,ip,ict)     ! Z11 holds data statistics
+                                                                        ! for rms or stdv of a field Z12 contains 
+                                                                        ! stats for the fields itself
+                                                                        ! in case of lsubstrat ZN2 and Z21 are needed
+                   ! in case of lmerge_orbit, the same variables as above should be defined
+                  if (l_stdv(jf) .or. l_rms(jf)) Z12=statH(1,isat)%array_data(ifov,fields_idx(jf),1,ichan1,iflag,ip,ict)
+                  if (lsubstract) ZN2=statH(2,isat)%array_data(ifov,idx_nbr,1,ichan1,iflag,ip,ict)
+                  if (lsubstract) Z21=statH(2,isat)%array_data(ifov,jf,1,ichan1,iflag,ip,ict)
+                  if (lsubstract .and. (l_stdv(jf) .or. l_rms(jf))) Z22=statH(2,isat)%array_data(ifov,fields_idx(jf),1,ichan1,iflag,ip,ict)
                   if (lmerge_orbit) then
-                    ZN1_2=array2_data(1,isat,idx_nbr,ichan1,iflag,ip,ictime)
-                    Z11_2=array2_data(1,isat,jf,ichan1,iflag,ip,ictime)
-                    if (l_stdv(jf) .or. l_rms(jf)) Z12_2=array2_data(1,isat,fields_idx(jf),ichan1,iflag,ip,ictime)
-                    if (lsubstract) ZN2_2=array2_data(2,isat,idx_nbr,ichan1,iflag,ip,ictime)
-                    if (lsubstract) Z21_2=array2_data(2,isat,jf,ichan1,iflag,ip,ictime)
-                    if (lsubstract .and. (l_stdv(jf) .or. l_rms(jf))) &
-                         &  Z22_2=array2_data(2,isat,fields_idx(jf),ichan1,iflag,ip,ictime)
+                    ZN1_2=statH2(1,isat)%array_data(ifov,idx_nbr,1,ichan1,iflag,ip,ict)
+                    Z11_2=statH2(1,isat)%array_data(ifov,jf,1,ichan1,iflag,ip,ict)
+                    if (l_stdv(jf) .or. l_rms(jf)) Z12_2=statH2(1,isat)%array_data(ifov,fields_idx(jf),1,ichan1,iflag,ip,ict)
+                    if (lsubstract) ZN2_2=statH2(2,isat)%array_data(ifov,idx_nbr,1,ichan1,iflag,ip,ict)
+                    if (lsubstract) Z21_2=statH2(2,isat)%array_data(ifov,jf,1,ichan1,iflag,ip,ict)
+                    if (lsubstract .and. (l_stdv(jf) .or. l_rms(jf))) Z22_2=statH2(2,isat)%array_data(ifov,fields_idx(jf),1,ichan1,iflag,ip,ict)
                   endif
                   ! for missing grid points set values to zero
-                  if (Z11 == miss_val) ZN1=0.
-                  if (Z11_2 == miss_val) ZN1_2=0.
-                  if (Z21 == miss_val) ZN2=0.
-                  if (Z21_2 == miss_val) ZN2_2=0.
-
+                  if (Z11 == grib_missing) ZN1=0.
+                  if (Z11_2 == grib_missing) ZN1_2=0.
+                  if (Z21 == grib_missing) ZN2=0.
+                  if (Z21_2 == grib_missing) ZN2_2=0.
+ 
                   if (lsubstract) then
-                   if (ZN1/=0. .and. ZN1 /= miss_val .and. ZN2 /=0. .and. ZN2 /= miss_val ) then
+                   if (ZN1/=0. .and. ZN1 /= grib_missing .and. ZN2 /=0. .and. ZN2 /= grib_missing ) then
                     if (jf == idx_nbr) then
                       znum(ilats,1)=znum(ilats,1)+ZN1+ZN1_2
                       znum(ilats,2)=znum(ilats,2)+ZN2+ZN2_2
                       zarr(ilats,1)=zarr(ilats,1)+ZN1+ZN1_2
                       zarr(ilats,2)=zarr(ilats,2)+ZN2+ZN2_2
                     elseif (l_stdv(jf) .or. l_rms(jf)) then
-                      if (Z11/=miss_val .and. Z12/=miss_val .and. Z21/=miss_val .and. Z22/=miss_val) then
+                      if (Z11/=grib_missing .and. Z12/=grib_missing .and. Z21/=grib_missing .and. Z22/=grib_missing) then
                         znum(ilats,1)=znum(ilats,1)+ZN1+ZN1_2
                         znum(ilats,2)=znum(ilats,2)+ZN2+ZN2_2
                         zarr(ilats,1)=zarr(ilats,1)+ZN1*(Z11**2+Z12**2)+(ZN1_2*(Z11_2**2+Z12_2**2))
@@ -1235,7 +820,7 @@ PROGRAM sat_hov_plot
                         zarr2(ilats,2)=zarr2(ilats,2)+Z22*ZN2+Z22_2*ZN2_2
                       endif
                     else
-                      if (Z11/=miss_val .and. Z21/=miss_val) then
+                      if (Z11/=grib_missing .and. Z21/=grib_missing) then
                         znum(ilats,1)=znum(ilats,1)+ZN1+ZN1_2
                         znum(ilats,2)=znum(ilats,2)+ZN2+ZN2_2
                         zarr(ilats,1)=zarr(ilats,1)+Z11*ZN1+Z11_2*ZN1_2
@@ -1244,18 +829,18 @@ PROGRAM sat_hov_plot
                     endif
                    endif
                   else
-                   if ( ZN1 /= 0 .and. ZN1 /= miss_val ) then
+                   if ( ZN1 /= 0 .and. ZN1 /= grib_missing ) then
                      if (jf == idx_nbr) then
                        znum(ilats,1)=znum(ilats,1)+ZN1+ZN1_2
                        zarr(ilats,1)=zarr(ilats,1)+ZN1+ZN1_2
                      elseif (l_stdv(jf) .or. l_rms(jf)) then
-                       if (Z11/=miss_val .and. Z12/=miss_val) then
+                       if (Z11/=grib_missing .and. Z12/=grib_missing) then
                         znum(ilats,1)=znum(ilats,1)+ZN1+ZN1_2
                         zarr(ilats,1)=zarr(ilats,1)+ZN1*(Z11**2+Z12**2)+(ZN1_2*(Z11_2**2+Z12_2**2))
                         zarr2(ilats,1)=zarr2(ilats,1)+Z12*ZN1+Z12_2*ZN1_2
                        endif
                      else
-                       if (Z11/=miss_val) then
+                       if (Z11/=grib_missing) then
                          znum(ilats,1)=znum(ilats,1)+ZN1+ZN1_2
                          zarr(ilats,1)=zarr(ilats,1)+ZN1*Z11+ZN1_2*Z11_2
                        endif
@@ -1263,85 +848,89 @@ PROGRAM sat_hov_plot
                    endif
                   endif
                 enddo
-             enddo
+               enddo
+              enddo
+            enddo
            enddo
-          enddo
-          ! normalise statistics
+          endif
+         enddo
+           ! normalise statistics 
+         if (lit) then   !Only for time steps with data
           do ilats=1, nrvals
            if (l_hov_lat .or. l_hov_lon .or. (.not.l_hov_lat .and. .not.l_hov_lon .and. ilats == 1)) then
             if (lsubstract) then
-              if (znum(ilats,1) /= 0. .and. znum(ilats,2) /= 0.)  then
-                if (l_hov_lat) then
-                  ndata(iflag,ilats,it)=znum(ilats,1)-znum(ilats,2)
-                elseif (l_hov_lon) then
-                  ndata(iflag,it,ilats)=znum(ilats,1)-znum(ilats,2)
-                elseif (l_lev_lat) then
-                  ndata(iflag,i,ilats)=znum(ilats,1)-znum(ilats,2)
-                else
-                  ndata(iflag,i,it)=znum(ilats,1)-znum(ilats,2)
-                endif
-                if ( jf == idx_nbr) then
-                   array(i,iflag,jf,ilats,it)=znum(ilats,1)-znum(ilats,2)
-                elseif (.not.l_stdv(jf) .and. .not.l_rms(jf)) then
-                   zarr(ilats,1)=zarr(ilats,1)/znum(ilats,1)
-                   zarr(ilats,2)=zarr(ilats,2)/znum(ilats,2)
-                   array(i,iflag,jf,ilats,it)=zarr(ilats,1)-zarr(ilats,2)
-                elseif (l_stdv(jf)) then
-                   zarr2(ilats,1)=zarr2(ilats,1)/znum(ilats,1)
-                   zarr2(ilats,2)=zarr2(ilats,2)/znum(ilats,2)
-                   zarr(ilats,1)=(zarr(ilats,1)/znum(ilats,1)-zarr2(ilats,1)**2) 
-                   zarr(ilats,1)=sqrt(max(0.,zarr(ilats,1)))
-                   zarr(ilats,2)=(zarr(ilats,2)/znum(ilats,2)-zarr2(ilats,2)**2) 
-                   zarr(ilats,2)=sqrt(max(0.,zarr(ilats,2)))
-                   array(i,iflag,jf,ilats,it)=zarr(ilats,1)-zarr(ilats,2)
-                elseif (l_rms(jf)) then
-                   zarr(ilats,1)=zarr(ilats,1)/znum(ilats,1)
-                   zarr(ilats,1)=sqrt(max(0.,zarr(ilats,1)))
-                   zarr(ilats,2)=zarr(ilats,2)/znum(ilats,2)
-                   zarr(ilats,2)=sqrt(max(0.,zarr(ilats,2)))
-                   array(i,iflag,jf,ilats,it)=zarr(ilats,1)-zarr(ilats,2) 
-                endif
-               else
-                array(i,iflag,jf,ilats,it)=default
+             if (znum(ilats,1) /= 0. .and. znum(ilats,2) /= 0.)  then
+              if (l_hov_lat) then
+                ndata(iflag,ilats,it)=znum(ilats,1)-znum(ilats,2)
+              elseif (l_hov_lon) then
+                ndata(iflag,it,ilats)=znum(ilats,1)-znum(ilats,2)
+              elseif (l_lev_lat) then
+                ndata(iflag,i,ilats)=znum(ilats,1)-znum(ilats,2)
+              else
+                ndata(iflag,i,it)=znum(ilats,1)-znum(ilats,2)
               endif
+              if ( jf == idx_nbr) then
+                 array(i,iflag,jf,ilats,it)=znum(ilats,1)-znum(ilats,2)
+              elseif (.not.l_stdv(jf) .and. .not.l_rms(jf)) then
+                 zarr(ilats,1)=zarr(ilats,1)/znum(ilats,1)
+                 zarr(ilats,2)=zarr(ilats,2)/znum(ilats,2)
+                 array(i,iflag,jf,ilats,it)=zarr(ilats,1)-zarr(ilats,2)
+              elseif (l_stdv(jf)) then
+                 zarr2(ilats,1)=zarr2(ilats,1)/znum(ilats,1)
+                 zarr2(ilats,2)=zarr2(ilats,2)/znum(ilats,2)
+                 zarr(ilats,1)=(zarr(ilats,1)/znum(ilats,1)-zarr2(ilats,1)**2) 
+                 zarr(ilats,1)=sqrt(max(0.,zarr(ilats,1)))
+                 zarr(ilats,2)=(zarr(ilats,2)/znum(ilats,2)-zarr2(ilats,2)**2) 
+                 zarr(ilats,2)=sqrt(max(0.,zarr(ilats,2)))
+                 array(i,iflag,jf,ilats,it)=zarr(ilats,1)-zarr(ilats,2)
+              elseif (l_rms(jf)) then
+                 zarr(ilats,1)=zarr(ilats,1)/znum(ilats,1)
+                 zarr(ilats,1)=sqrt(max(0.,zarr(ilats,1)))
+                 zarr(ilats,2)=zarr(ilats,2)/znum(ilats,2)
+                 zarr(ilats,2)=sqrt(max(0.,zarr(ilats,2)))
+                 array(i,iflag,jf,ilats,it)=zarr(ilats,1)-zarr(ilats,2) 
+              endif
+             else
+               array(i,iflag,jf,ilats,it)=missing_value
+             endif
             else
               if (znum(ilats,1) /= 0)  then
-                if (l_hov_lat) then
-                  ndata(iflag,ilats,it)=znum(ilats,1)
-                elseif (l_hov_lon) then
-                  ndata(iflag,it,ilats)=znum(ilats,1)
-                elseif (l_lev_lat) then
-                  ndata(iflag,i,ilats)=znum(ilats,1)
-                else
-                  ndata(iflag,i,it)=znum(ilats,1)
-                endif
-                if (jf == idx_nbr) then
-                  array(i,iflag,jf,ilats,it)=znum(ilats,1)
-                elseif (.not.l_stdv(jf) .and. .not.l_rms(jf)) then
-                  array(i,iflag,jf,ilats,it)=zarr(ilats,1)/znum(ilats,1)
-                elseif (l_stdv(jf)) then
-                  zarr2(ilats,1)=zarr2(ilats,1)/znum(ilats,1)
-                  zarr(ilats,1)=(zarr(ilats,1)/znum(ilats,1)-zarr2(ilats,1)**2) 
-                  zarr(ilats,1)=sqrt(max(0.,zarr(ilats,1)))
-                  array(i,iflag,jf,ilats,it)=zarr(ilats,1)
-                elseif (l_rms(jf)) then
-                  zarr(ilats,1)=zarr(ilats,1)/znum(ilats,1)
-                  zarr(ilats,1)=sqrt(max(0.,zarr(ilats,1)))
-                  array(i,iflag,jf,ilats,it)=zarr(ilats,1) 
-                endif
+               if (l_hov_lat) then
+                 ndata(iflag,ilats,it)=znum(ilats,1)
+               elseif (l_hov_lon) then
+                 ndata(iflag,it,ilats)=znum(ilats,1)
+               elseif (l_lev_lat) then
+                 ndata(iflag,i,ilats)=znum(ilats,1)
+               else
+                 ndata(iflag,i,it)=znum(ilats,1)
+               endif
+               if (jf == idx_nbr) then
+                 array(i,iflag,jf,ilats,it)=znum(ilats,1)
+               elseif (.not.l_stdv(jf) .and. .not.l_rms(jf)) then
+                 array(i,iflag,jf,ilats,it)=zarr(ilats,1)/znum(ilats,1)
+               elseif (l_stdv(jf)) then
+                 zarr2(ilats,1)=zarr2(ilats,1)/znum(ilats,1)
+                 zarr(ilats,1)=(zarr(ilats,1)/znum(ilats,1)-zarr2(ilats,1)**2) 
+                 zarr(ilats,1)=sqrt(max(0.,zarr(ilats,1)))
+                 array(i,iflag,jf,ilats,it)=zarr(ilats,1)
+               elseif (l_rms(jf)) then
+                 zarr(ilats,1)=zarr(ilats,1)/znum(ilats,1)
+                 zarr(ilats,1)=sqrt(max(0.,zarr(ilats,1)))
+                 array(i,iflag,jf,ilats,it)=zarr(ilats,1) 
+               endif
               else
-                array(i,iflag,jf,ilats,it)=default
+                array(i,iflag,jf,ilats,it)=missing_value
               endif
             endif
            endif
           enddo
-          ictime=ictime+1
          endif
         enddo
-      endif
-     enddo
-    enddo
-  enddo
+       endif
+     enddo ! end loop flags
+    enddo ! end loop channels
+  enddo  ! end loop fields
+
 !-------------------------------------------------------------------------------
 ! Section 3: Plot the fields
 !-------------------------------------------------------------------------------
@@ -1426,14 +1015,14 @@ PROGRAM sat_hov_plot
 
 !set lat values for y-axis
 !-------------------------
-    dlat_h=zglat
-    allocate(lat_plot(nrlat+1))
+    dlat_h=zglat(1)
+    allocate(lat_plot(nrlat(1)+1))
     lat_plot(:)=0.
 
-    do i=1,nrlat
+    do i=1,nrlat(1)
       lat_plot(i)=lat(i)
     enddo
-    lat_plot(nrlat+1)=lat(nrlat)-dlat_h
+    lat_plot(nrlat(1)+1)=lat(nrlat(1))-dlat_h
 
     if (.not.allocated(chan_plot)) ALLOCATE(chan_plot(nselect+1))
     if (.not.allocated(lev_plot)) ALLOCATE(lev_plot(nselect+1))
@@ -1459,68 +1048,76 @@ PROGRAM sat_hov_plot
      DO f=1,nflag
        iflag=isel_flag(f)
        DO jf=1,nfields
-         if (.not.any(cfieldname_in(jf)==cfieldname)) cycle
+         if (.not.any(cfields_in(jf)==cfieldname)) cycle
 !set min values and intervals
 !-------------------------------
-         IF (cfieldname_in(jf) == 'number') THEN
+         IF (cfields_in(jf) == 'number') THEN
            cmin = cmin_1(1)
            cint = cint_1(1)
            cmin = -99
            cint = -99
            ctitle3="NUMBER OF OBSERVATIONS"
-         ELSEIF (cfieldname_in(jf) == 'obs') THEN
+         ELSEIF (cfields_in(jf) == 'obs') THEN
            cmin = cmin_2(1)
            cint = cint_2(1)
            ctitle3="MEAN OBSERVATION"
-         ELSEIF (cfieldname_in(jf) == 'fso') THEN
+         ELSEIF (cfields_in(jf) == 'fg') THEN
+           cmin = cmin_2(1)
+           cint = cint_2(1)
+           ctitle3="MEAN FIRST GUESS"
+         ELSEIF (cfields_in(jf) == 'an') THEN
+           cmin = cmin_2(1)
+           cint = cint_2(1)
+           ctitle3="MEAN ANALYSIS"
+         ELSEIF (cfields_in(jf) == 'fso') THEN
            cmin = -1.
            cint = 0.1
            ctitle3="FORECAST SENSITIVITY TO OBSERVATION"
-         ELSEIF (cfieldname_in(jf) == 'anso') THEN
+         ELSEIF (cfields_in(jf) == 'anso') THEN
            cmin = -1.
            cint = 0.1
            ctitle3="ANALYSE SENSITIVITY TO OBSERVATION"
-         ELSEIF (cfieldname_in(jf) == 'fgdep') THEN
+         ELSEIF (cfields_in(jf) == 'fgdep') THEN
            cmin = cmin_3(1)
            cint = cint_3(1)
            ctitle3="MEAN FIRST GUESS DEPARTURE (OBS-FG)"
-         ELSEIF (cfieldname_in(jf) == 'fgdep_bcor') THEN
+         ELSEIF (cfields_in(jf) == 'fgdep_bcor') THEN
            cmin = cmin_4(1)
            cint = cint_4(1)
            ctitle3="MEAN BCORR FIRST GUESS DEPARTURE (OBS-FG)"
-         ELSEIF (cfieldname_in(jf) == 'andep') THEN
+         ELSEIF (cfields_in(jf) == 'andep') THEN
            cmin = cmin_5(1)
            cint = cint_5(1)
            ctitle3="MEAN ANALYSIS DEPARTURE (OBS-AN)"
-         ELSEIF (cfieldname_in(jf) == 'andep_bcor') THEN
+         ELSEIF (cfields_in(jf) == 'andep_bcor') THEN
            cmin = cmin_6(1)
            cint = cint_6(1)
            ctitle3="MEAN BCORR ANALYSIS DEPARTURE (OBS-FG)"
-         ELSEIF (cfieldname_in(jf) == 'bcor') THEN
+         ELSEIF (cfields_in(jf) == 'bcor') THEN
            cmin = cmin_7(1)
            cint = cint_7(1)
            ctitle3="MEAN BIAS CORRECTION"
-         ELSEIF (cfieldname_in(jf) == 'obs_stdv') THEN
+         ELSEIF (cfields_in(jf) == 'obs_stdv') THEN
            cmin = cmin_8(1)
            cint = cint_8(1)
            ctitle3="STDV OF OBSERVATIONS"
-         ELSEIF (cfieldname_in(jf) == 'fso_stdv') THEN
+         ELSEIF (cfields_in(jf) == 'fso_stdv') THEN
            cmin = 0.
            cint = 0.5
            ctitle3="STDV OF FORECAST SENSITIVITY TO OBSERVATION"
-         ELSEIF (cfieldname_in(jf) == 'anso_stdv') THEN
+         ELSEIF (cfields_in(jf) == 'anso_stdv') THEN
            cmin = 0.
            cint = 0.5
            ctitle3="STDV OF ANALSYE SENSITIVITY TO OBSERVATION"
-         ELSEIF (cfieldname_in(jf) == 'fgdep_stdv') THEN
+         ELSEIF (cfields_in(jf) == 'fgdep_stdv') THEN
            cmin = cmin_9(1)
            cint = cint_9(1)
            ctitle3="STDV OF FIRST GUESS DEPARTURE (OBS-FG)"
-         ELSEIF (cfieldname_in(jf) == 'andep_stdv')  THEN
+         ELSEIF (cfields_in(jf) == 'andep_stdv')  THEN
            cmin = cmin_11(1)
            cint = cint_11(1)
            ctitle3="STDV OF ANALYSIS DEPARTURE (OBS-AN)"
-         ELSEIF (cfieldname_in(jf) == 'bcor_stdv') THEN
+         ELSEIF (cfields_in(jf) == 'bcor_stdv') THEN
            cmin = cmin_13(1)
            cint = cint_13(1)
            ctitle3="STDV OF BIAS CORRECTION"
@@ -1530,12 +1127,12 @@ PROGRAM sat_hov_plot
            autoscale=.true.
            ctitle3=cuser_items(jf)
          ENDIF
-         if (cfieldname_in(jf) == 'number') THEN
-            ctitle3=trim(ctitle3)//', '//trim(cflag(f))
-         elseif (cfieldname_in(jf) == 'fso' .or. cfieldname_in(jf) == 'fso_stdv') THEN
-            ctitle3=trim(ctitle3)//' [j/kg], '//trim(cflag(f))
+         if (cfields_in(jf) == 'number') THEN
+            ctitle3=trim(ctitle3)//', '//trim(cflag(1,f))
+         elseif (cfields_in(jf) == 'fso' .or. cfields_in(jf) == 'fso_stdv') THEN
+            ctitle3=trim(ctitle3)//' [j/kg], '//trim(cflag(1,f))
          else
-            ctitle3=trim(ctitle3)//' '//trim(cunit)//', '//trim(cflag(f))
+            ctitle3=trim(ctitle3)//' '//trim(cunit)//', '//trim(cflag(1,f))
          endif
 
          if ( llpress ) then
@@ -1549,9 +1146,9 @@ PROGRAM sat_hov_plot
          elseif (index(mode,'gpsro') .ge. 1) then
            ctitle_part2='Impact height = '
            if (nselect .gt. 1) ctitle_part2='Impact heights = '
-           write(ctop,'(I4)') isel_chan(1)
+           write(ctop,'(I4)') isel_chan(1)*gpsvertbin/1000
            ctitle_part3=TRIM(ADJUSTL(ctop))
-           if (nselect .gt. 1) write(cbot,'(I4)') isel_chan(nselect)
+           if (nselect .gt. 1) write(cbot,'(I4)') isel_chan(nselect)*gpsvertbin/1000
            if (nselect .gt. 1) ctitle_part3=TRIM(ADJUSTL(ctop))//' - '//TRIM(ADJUSTL(cbot))//' Km'
          elseif (index(mode,'10mwindspeed') .ge. 1) then
            ctitle_part2='Best ambiguous wind'
@@ -1572,11 +1169,9 @@ PROGRAM sat_hov_plot
         ctitle2=trim(ctext_h)//" "//trim(cstep)
         ctitle4=ctext
 
-        if (cfieldname_in(jf) /= 'number') then
-         do i=1, nselect
-          where (array(i,f,jf,:,:)==0.) array(i,f,jf,:,:)=default
-         enddo
-        endif
+        do i=1, nselect
+          where (array(i,f,jf,:,:)==0.) array(i,f,jf,:,:)=missing_value
+        enddo
 
 ! When levels are in Km (instead of hPa) we need to swap the y values
 !--------------------------------------------------------------------
@@ -1584,8 +1179,8 @@ PROGRAM sat_hov_plot
 
         lev_plot=chan_plot
         CALL mag_hov(mode,array2(:,f,jf,:,1),ndata,times,lev_plot,lat_plot,l_hov_lat,l_hov_lon,l_lev_lat,l_lev_time,&
-                     lsubstract, cmin,cint,default,ndates,nselect,nrlat,zgrsouth,zgrnorth,&
-                     cstart,cend,ctitle1,ctitle2,ctitle3,ctitle4,cfieldname_in(jf),plot_title,autoscale,lplot_outl,&
+                     lsubstract, cmin,cint,missing_value,ndates,nselect,nrlat(1),zgrsouth(1),zgrnorth(1),&
+                     cstart,cend,ctitle1,ctitle2,ctitle3,ctitle4,cfields_in(jf),plot_title,autoscale,lplot_outl,&
                      isel_flag(f))
      enddo
     enddo
@@ -1597,14 +1192,14 @@ PROGRAM sat_hov_plot
 
 !set lat values for y-axis and time for x-axis   
 !---------------------------------------------
-    dlat_h=zglat
-    allocate(lat_plot(nrlat+1))
+    dlat_h=zglat(1)
+    allocate(lat_plot(nrlat(1)+1))
     lat_plot(:)=0.
 
-    do i=1,nrlat
+    do i=1,nrlat(1)
       lat_plot(i)=lat(i)
     enddo
-    lat_plot(nrlat+1)=lat(nrlat)-dlat_h
+    lat_plot(nrlat(1)+1)=lat(nrlat(1))-dlat_h
 
     DO i=1,nchannels
 
@@ -1644,71 +1239,79 @@ PROGRAM sat_hov_plot
      DO f=1,nflag
        iflag=isel_flag(f)
        DO jf=1,nfields
-         if (.not.any(cfieldname_in(jf)==cfieldname)) cycle
+         if (.not.any(cfields_in(jf)==cfieldname)) cycle
          chan_index = ichan 
          write(clev,'(I2.2)') chan_index
 
 !set min values and intervals
 !-------------------------------
-         IF (cfieldname_in(jf) == 'number') THEN
+         IF (cfields_in(jf) == 'number') THEN
            cmin = cmin_1(i)
            cint = cint_1(i)
            cmin = -99
            cint = -99
            ctitle3="NUMBER OF OBSERVATIONS"
-         ELSEIF (cfieldname_in(jf) == 'obs') THEN
+         ELSEIF (cfields_in(jf) == 'obs') THEN
            cmin = cmin_2(i)
            cint = cint_2(i)
            ctitle3="MEAN OBSERVATION"
-         ELSEIF (cfieldname_in(jf) == 'fso') THEN
+         ELSEIF (cfields_in(jf) == 'fg') THEN
+           cmin = cmin_2(i)
+           cint = cint_2(i)
+           ctitle3="MEAN FIRST GUESS"
+         ELSEIF (cfields_in(jf) == 'an') THEN
+           cmin = cmin_2(i)
+           cint = cint_2(i)
+           ctitle3="MEAN ANALYSIS"
+         ELSEIF (cfields_in(jf) == 'fso') THEN
            cmin = -99
            cint = 0.1
            ctitle3="FORECAST SENSITIVITY TO OBSERVATION"
-         ELSEIF (cfieldname_in(jf) == 'anso') THEN
+         ELSEIF (cfields_in(jf) == 'anso') THEN
            cmin = -99
            cint = 0.1
            ctitle3="ANALYSE SENSITIVITY TO OBSERVATION"
-         ELSEIF (cfieldname_in(jf) == 'fgdep') THEN
+         ELSEIF (cfields_in(jf) == 'fgdep') THEN
            cmin = cmin_3(i)
            cint = cint_3(i)
            ctitle3="MEAN FIRST GUESS DEPARTURE (OBS-FG)"
-         ELSEIF (cfieldname_in(jf) == 'fgdep_bcor') THEN
+         ELSEIF (cfields_in(jf) == 'fgdep_bcor') THEN
            cmin = cmin_4(i)
            cint = cint_4(i)
            ctitle3="MEAN BCORR FIRST GUESS DEPARTURE (OBS-FG)"
-         ELSEIF (cfieldname_in(jf) == 'andep') THEN
+         ELSEIF (cfields_in(jf) == 'andep') THEN
            cmin = cmin_5(i)
            cint = cint_5(i)
            ctitle3="MEAN ANALYSIS DEPARTURE (OBS-AN)"
-         ELSEIF (cfieldname_in(jf) == 'andep_bcor') THEN
+         ELSEIF (cfields_in(jf) == 'andep_bcor') THEN
            cmin = cmin_6(i)
            cint = cint_6(i)
            ctitle3="MEAN BCORR ANALYSIS DEPARTURE (OBS-FG)"
-         ELSEIF (cfieldname_in(jf) == 'bcor') THEN
+         ELSEIF (cfields_in(jf) == 'bcor') THEN
            cmin = cmin_7(i)
            cint = cint_7(i)
            ctitle3="MEAN BIAS CORRECTION"
-         ELSEIF (cfieldname_in(jf) == 'obs_stdv') THEN
+         ELSEIF (cfields_in(jf) == 'obs_stdv') THEN
            cmin = cmin_8(i)
            cint = cint_8(i)
            ctitle3="STDV OF OBSERVATIONS"
-         ELSEIF (cfieldname_in(jf) == 'fgdep_stdv') THEN
+         ELSEIF (cfields_in(jf) == 'fgdep_stdv') THEN
            cmin = cmin_9(i)
            cint = cint_9(i)
            ctitle3="STDV OF FIRST GUESS DEPARTURE (OBS-FG)"
-         ELSEIF (cfieldname_in(jf) == 'fso_stdv') THEN
+         ELSEIF (cfields_in(jf) == 'fso_stdv') THEN
            cmin = 0.
            cint = 0.5
            ctitle3="STDV OF FORECAST SENSITIVITY TO OBSERVATION"
-         ELSEIF (cfieldname_in(jf) == 'anso_stdv') THEN
+         ELSEIF (cfields_in(jf) == 'anso_stdv') THEN
            cmin = 0.
            cint = 0.5
            ctitle3="STDV OF ANALYSE SENSITIVITY TO OBSERVATION"
-         ELSEIF (cfieldname_in(jf) == 'andep_stdv')  THEN
+         ELSEIF (cfields_in(jf) == 'andep_stdv')  THEN
            cmin = cmin_11(i)
            cint = cint_11(i)
            ctitle3="STDV OF ANALYSIS DEPARTURE (OBS-AN)"
-         ELSEIF (cfieldname_in(jf) == 'bcor_stdv') THEN
+         ELSEIF (cfields_in(jf) == 'bcor_stdv') THEN
            cmin = cmin_13(i)
            cint = cint_13(i)
            ctitle3="STDV OF BIAS CORRECTION"
@@ -1718,31 +1321,31 @@ PROGRAM sat_hov_plot
            autoscale=.true.
            ctitle3=cuser_items(jf)
          ENDIF
-         if (lnorm .and. cfieldname_in(jf) /= 'number') then
+         if (lnorm .and. cfields_in(jf) /= 'number') then
             ctitle3=trim(ctitle3)//' (normalised)'
          endif
-         if (cfieldname_in(jf) == 'number') THEN
-            ctitle3=trim(ctitle3)//', '//trim(cflag(f))
-         elseif (cfieldname_in(jf) == 'fso' .or. cfieldname_in(jf) == 'fso_stdv' ) then
-            ctitle3=trim(ctitle3)//' [j/kg], '//trim(cflag(f))
+         if (cfields_in(jf) == 'number') THEN
+            ctitle3=trim(ctitle3)//', '//trim(cflag(1,f))
+         elseif (cfields_in(jf) == 'fso' .or. cfields_in(jf) == 'fso_stdv' ) then
+            ctitle3=trim(ctitle3)//' [j/kg], '//trim(cflag(1,f))
          else
-            ctitle3=trim(ctitle3)//' '//trim(cunit)//', '//trim(cflag(f))
+            ctitle3=trim(ctitle3)//' '//trim(cunit)//', '//trim(cflag(1,f))
          endif
 
          if ( llpress ) then
            ctitle_part2='Level = '
            if (nselect .gt. 1) ctitle_part2='Levels = '
            pres_tt=pres_t(i)/100.
-           pres_bb=pres_b(i)/100.
+           pres_bb=pres_b(nselect)/100.
            WRITE(ctop,'(F7.2)') pres_tt
            WRITE(cbot,'(F7.2)') pres_bb
            ctitle_part3=TRIM(ADJUSTL(ctop))//' - '//TRIM(ADJUSTL(cbot))//' hPa'
          elseif (index(mode,'gpsro') .ge. 1) then
            ctitle_part2='Impact height = '
            if (nselect .gt. 1) ctitle_part2='Impact heights = '
-           write(ctop,'(I4)') isel_chan(1)
+           write(ctop,'(I4)') isel_chan(1)*gpsvertbin/1000
            ctitle_part3=TRIM(ADJUSTL(ctop))
-           if (nselect .gt. 1) write(cbot,'(I4)') isel_chan(nselect)
+           if (nselect .gt. 1) write(cbot,'(I4)') isel_chan(nselect)*gpsvertbin/1000
            if (nselect .gt. 1) ctitle_part3=TRIM(ADJUSTL(ctop))//' - '//TRIM(ADJUSTL(cbot))//' Km'
          elseif (index(mode,'10mwindspeed') .ge. 1) then
            ctitle_part2='Best ambiguous wind'
@@ -1769,13 +1372,11 @@ PROGRAM sat_hov_plot
         chan_plot(:)=1.
 
 
-       if (cfieldname_in(jf) /= 'number') then
-         where (array(i,f,jf,:,:)==0.) array(i,f,jf,:,:)=default
-       endif
+        where (array(i,f,jf,:,:)==0.) array(i,f,jf,:,:)=missing_value
 
        call mag_hov(mode,array(i,f,jf,:,:),ndata(f,:,:),times,lat_plot,chan_plot,l_hov_lat,l_hov_lon,l_lev_lat,l_lev_time,&
-                lsubstract,cmin,cint,default,ndates,nrlat,ndates,zgrsouth,zgrnorth,&
-                cstart,cend,ctitle1,ctitle2,ctitle3,ctitle4,cfieldname_in(jf),plot_title,autoscale,lplot_outl,&
+                lsubstract,cmin,cint,missing_value,ndates,nrlat(1),ndates,zgrsouth(1),zgrnorth(1),&
+                cstart,cend,ctitle1,ctitle2,ctitle3,ctitle4,cfields_in(jf),plot_title,autoscale,lplot_outl,&
                 isel_flag(f))
        if (allocated(chan_plot)) deallocate(chan_plot)
 
@@ -1789,21 +1390,21 @@ PROGRAM sat_hov_plot
 
 !set time values for y-axis and lon values for x-axis
 !------------------------------------------------------
-    dlat_h=zglon
-    allocate(lon_plot(nrlon+1))
+    dlat_h=zglon(1)
+    allocate(lon_plot(nrlon(1)+1))
     lon_plot(:)=0.
 
-    do i=1,nrlon
+    do i=1,nrlon(1)
       lon_plot(i)=lon(i)
     enddo
-    lon_plot(nrlon+1)=lon(nrlon)+dlat_h*0.5
-    do i=1,int(nrlon/2)
-      array2(:,:,:,i,:)=array(:,:,:,int(nrlon/2)+i,:)
-      ndata2(:,:,i)=ndata(:,:,int(nrlon/2)+i)
+    lon_plot(nrlon(1)+1)=lon(nrlon(1))+dlat_h*0.5
+    do i=1,int(nrlon(1)/2)
+      array2(:,:,:,i,:)=array(:,:,:,int(nrlon(1)/2)+i,:)
+      ndata2(:,:,i)=ndata(:,:,int(nrlon(1)/2)+i)
     enddo
-    do i=int(nrlon/2)+1, nrlon
-      array2(:,:,:,i,:)=array(:,:,:,i-int(nrlon/2),:)
-      ndata2(:,:,i)=ndata(:,:,i-int(nrlon/2))
+    do i=int(nrlon(1)/2)+1, nrlon(1)
+      array2(:,:,:,i,:)=array(:,:,:,i-int(nrlon(1)/2),:)
+      ndata2(:,:,i)=ndata(:,:,i-int(nrlon(1)/2))
     enddo
     array=array2
     ndata=ndata2
@@ -1814,72 +1415,80 @@ PROGRAM sat_hov_plot
      DO f=1,nflag
       iflag=isel_flag(f)
       DO jf=1,nfields
-        if (.not.any(cfieldname_in(jf)==cfieldname)) cycle
+        if (.not.any(cfields_in(jf)==cfieldname)) cycle
 
         chan_index = ichan 
         write(clev,'(I2.2)') chan_index
 
 !set min values and intervals
 !-------------------------------
-        IF (cfieldname_in(jf) == 'number') THEN
+        IF (cfields_in(jf) == 'number') THEN
            cmin = cmin_1(i)
            cint = cint_1(i)
            cmin = -99
            cint = -99
            ctitle3="NUMBER OF OBSERVATIONS"
-         ELSEIF (cfieldname_in(jf) == 'obs') THEN
+         ELSEIF (cfields_in(jf) == 'obs') THEN
            cmin = cmin_2(i)
            cint = cint_2(i)
            ctitle3="MEAN OBSERVATION"
-         ELSEIF (cfieldname_in(jf) == 'fso') THEN
+         ELSEIF (cfields_in(jf) == 'fg') THEN
+           cmin = cmin_2(i)
+           cint = cint_2(i)
+           ctitle3="MEAN FIRST GUESS"
+         ELSEIF (cfields_in(jf) == 'an') THEN
+           cmin = cmin_2(i)
+           cint = cint_2(i)
+           ctitle3="MEAN ANALYSIS"
+         ELSEIF (cfields_in(jf) == 'fso') THEN
            cmin = -99
            cint = 0.1
            ctitle3="FORECAST SENSITIVITY TO OBSERVATION"
-         ELSEIF (cfieldname_in(jf) == 'anso') THEN
+         ELSEIF (cfields_in(jf) == 'anso') THEN
            cmin = -99
            cint = 0.1
            ctitle3="ANALYSE SENSITIVITY TO OBSERVATION"
-         ELSEIF (cfieldname_in(jf) == 'fgdep') THEN
+         ELSEIF (cfields_in(jf) == 'fgdep') THEN
            cmin = cmin_3(i)
            cint = cint_3(i)
            ctitle3="MEAN FIRST GUESS DEPARTURE (OBS-FG)"
-         ELSEIF (cfieldname_in(jf) == 'fgdep_bcor') THEN
+         ELSEIF (cfields_in(jf) == 'fgdep_bcor') THEN
            cmin = cmin_4(i)
            cint = cint_4(i)
            ctitle3="MEAN BCORR FIRST GUESS DEPARTURE (OBS-FG)"
-         ELSEIF (cfieldname_in(jf) == 'andep') THEN
+         ELSEIF (cfields_in(jf) == 'andep') THEN
            cmin = cmin_5(i)
            cint = cint_5(i)
            ctitle3="MEAN ANALYSIS DEPARTURE (OBS-AN)"
-         ELSEIF (cfieldname_in(jf) == 'andep_bcor') THEN
+         ELSEIF (cfields_in(jf) == 'andep_bcor') THEN
            cmin = cmin_6(i)
            cint = cint_6(i)
            ctitle3="MEAN BCORR ANALYSIS DEPARTURE (OBS-FG)"
-         ELSEIF (cfieldname_in(jf) == 'bcor') THEN
+         ELSEIF (cfields_in(jf) == 'bcor') THEN
            cmin = cmin_7(i)
            cint = cint_7(i)
            ctitle3="MEAN BIAS CORRECTION"
-         ELSEIF (cfieldname_in(jf) == 'obs_stdv') THEN
+         ELSEIF (cfields_in(jf) == 'obs_stdv') THEN
            cmin = cmin_8(i)
            cint = cint_8(i)
            ctitle3="STDV OF OBSERVATIONS"
-         ELSEIF (cfieldname_in(jf) == 'fgdep_stdv') THEN
+         ELSEIF (cfields_in(jf) == 'fgdep_stdv') THEN
            cmin = cmin_9(i)
            cint = cint_9(i)
            ctitle3="STDV OF FIRST GUESS DEPARTURE (OBS-FG)"
-         ELSEIF (cfieldname_in(jf) == 'fso_stdv') THEN
+         ELSEIF (cfields_in(jf) == 'fso_stdv') THEN
            cmin = 0.
            cint = 0.5
            ctitle3="STDV OF FORECAST SENSITIVITY TO OBSERVATION"
-         ELSEIF (cfieldname_in(jf) == 'anso_stdv') THEN
+         ELSEIF (cfields_in(jf) == 'anso_stdv') THEN
            cmin = 0.
            cint = 0.5
            ctitle3="STDV OF ANALYSE SENSITIVITY TO OBSERVATION"
-         ELSEIF (cfieldname_in(jf) == 'andep_stdv')  THEN
+         ELSEIF (cfields_in(jf) == 'andep_stdv')  THEN
            cmin = cmin_11(i)
            cint = cint_11(i)
            ctitle3="STDV OF ANALYSIS DEPARTURE (OBS-AN)"
-         ELSEIF (cfieldname_in(jf) == 'bcor_stdv') THEN
+         ELSEIF (cfields_in(jf) == 'bcor_stdv') THEN
            cmin = cmin_13(i)
            cint = cint_13(i)
            ctitle3="STDV OF BIAS CORRECTION"
@@ -1889,31 +1498,31 @@ PROGRAM sat_hov_plot
            autoscale=.true.
            ctitle3=cuser_items(jf)
          ENDIF
-         if (lnorm .and. cfieldname_in(jf) /= 'number') then
+         if (lnorm .and. cfields_in(jf) /= 'number') then
             ctitle3=trim(ctitle3)//' (normalised)'
          endif
-         if (cfieldname_in(jf) == 'number') THEN
-            ctitle3=trim(ctitle3)//', '//trim(cflag(f))
-         elseif (cfieldname_in(jf) == 'fso' .or. cfieldname_in(jf) == 'fso_stdv'  ) then
-            ctitle3=trim(ctitle3)//' [j/kg], '//trim(cflag(f))
+         if (cfields_in(jf) == 'number') THEN
+            ctitle3=trim(ctitle3)//', '//trim(cflag(1,f))
+         elseif (cfields_in(jf) == 'fso' .or. cfields_in(jf) == 'fso_stdv'  ) then
+            ctitle3=trim(ctitle3)//' [j/kg], '//trim(cflag(1,f))
          else
-            ctitle3=trim(ctitle3)//' '//trim(cunit)//', '//trim(cflag(f))
+            ctitle3=trim(ctitle3)//' '//trim(cunit)//', '//trim(cflag(1,f))
          endif
 
          if ( llpress ) then
            ctitle_part2='Level = '
            if (nselect .gt. 1) ctitle_part2='Levels = '
            pres_tt=pres_t(i)/100.
-           pres_bb=pres_b(i)/100.
+           pres_bb=pres_b(nselect)/100.
            WRITE(ctop,'(F7.2)') pres_tt
            WRITE(cbot,'(F7.2)') pres_bb
            ctitle_part3=TRIM(ADJUSTL(ctop))//' - '//TRIM(ADJUSTL(cbot))//' hPa'
          elseif (index(mode,'gpsro') .ge. 1) then
            ctitle_part2='Impact height = '
            if (nselect .gt. 1) ctitle_part2='Impact heights = '
-           write(ctop,'(I4)') isel_chan(1)
+           write(ctop,'(I4)') isel_chan(1)*gpsvertbin/1000
            ctitle_part3=TRIM(ADJUSTL(ctop))
-           if (nselect .gt. 1) write(cbot,'(I4)') isel_chan(nselect)
+           if (nselect .gt. 1) write(cbot,'(I4)') isel_chan(nselect)*gpsvertbin/1000
            if (nselect .gt. 1) ctitle_part3=TRIM(ADJUSTL(ctop))//' - '//TRIM(ADJUSTL(cbot))//' Km'
          elseif (index(mode,'10mwindspeed') .ge. 1) then
            ctitle_part2='Best ambiguous wind'
@@ -1938,13 +1547,11 @@ PROGRAM sat_hov_plot
         if (.not. allocated(chan_plot)) allocate(chan_plot(1))
         chan_plot(:)=1.
 
-        if (cfieldname_in(jf) /= 'number') then
-          where (array(i,f,jf,:,:)==0.) array(i,f,jf,:,:)=default
-        endif
+        where (array(i,f,jf,:,:)==0.) array(i,f,jf,:,:)=missing_value
 
         call mag_hov(mode,array(i,f,jf,:,:),ndata(f,:,:),times,lon_plot,chan_plot,l_hov_lat,l_hov_lon,l_lev_lat,l_lev_time,&
-                     lsubstract,cmin,cint,default,ndates,nrlon,ndates,zgrsouth,zgrnorth,&
-                     cstart,cend,ctitle1,ctitle2,ctitle3,ctitle4,cfieldname_in(jf),plot_title,autoscale,lplot_outl,&
+                     lsubstract,cmin,cint,missing_value,ndates,nrlon(1),ndates,zgrsouth(1),zgrnorth(1),&
+                     cstart,cend,ctitle1,ctitle2,ctitle3,ctitle4,cfields_in(jf),plot_title,autoscale,lplot_outl,&
                      isel_flag(f))
         if (allocated(chan_plot)) deallocate(chan_plot)
 
@@ -1957,11 +1564,11 @@ PROGRAM sat_hov_plot
   else    
 !set lev values for y-axis and time for x-axis
 !---------------------------------------------
-    dlat_h=zglat
-    allocate(lat_plot(nrlat+1))
+    dlat_h=zglat(1)
+    allocate(lat_plot(nrlat(1)+1))
     lat_plot(:)=0.
 
-    do i=1,nrlat
+    do i=1,nrlat(1)
       lat_plot(i)=lat(i)
     enddo
 
@@ -1990,68 +1597,76 @@ PROGRAM sat_hov_plot
      DO f=1,nflag
        iflag=isel_flag(f)
        DO jf=1,nfields
-         if (.not.any(cfieldname_in(jf)==cfieldname)) cycle
+         if (.not.any(cfields_in(jf)==cfieldname)) cycle
 !set min values and intervals
 !-------------------------------
-         IF (cfieldname_in(jf) == 'number') THEN
+         IF (cfields_in(jf) == 'number') THEN
            cmin = cmin_1(1)
            cint = cint_1(1)
            cmin = -99
            cint = -99
            ctitle3="NUMBER OF OBSERVATIONS"
-         ELSEIF (cfieldname_in(jf) == 'obs') THEN
+         ELSEIF (cfields_in(jf) == 'obs') THEN
            cmin = cmin_2(1)
            cint = cint_2(1)
            ctitle3="MEAN OBSERVATION"
-         ELSEIF (cfieldname_in(jf) == 'fso') THEN
+         ELSEIF (cfields_in(jf) == 'fg') THEN
+           cmin = cmin_2(1)
+           cint = cint_2(1)
+           ctitle3="MEAN FIRST GUESS"
+         ELSEIF (cfields_in(jf) == 'an') THEN
+           cmin = cmin_2(1)
+           cint = cint_2(1)
+           ctitle3="MEAN ANALYSIS"
+         ELSEIF (cfields_in(jf) == 'fso') THEN
            cmin = -99
            cint = 0.1
            ctitle3="FORECAST SENSITIVITY TO OBSERVATION"
-         ELSEIF (cfieldname_in(jf) == 'anso') THEN
+         ELSEIF (cfields_in(jf) == 'anso') THEN
            cmin = -99
            cint = 0.1
            ctitle3="ANALYSE SENSITIVITY TO OBSERVATION"
-         ELSEIF (cfieldname_in(jf) == 'fgdep') THEN
+         ELSEIF (cfields_in(jf) == 'fgdep') THEN
            cmin = cmin_3(1)
            cint = cint_3(1)
            ctitle3="MEAN FIRST GUESS DEPARTURE (OBS-FG)"
-         ELSEIF (cfieldname_in(jf) == 'fgdep_bcor') THEN
+         ELSEIF (cfields_in(jf) == 'fgdep_bcor') THEN
            cmin = cmin_4(1)
            cint = cint_4(1)
            ctitle3="MEAN BCORR FIRST GUESS DEPARTURE (OBS-FG)"
-         ELSEIF (cfieldname_in(jf) == 'andep') THEN
+         ELSEIF (cfields_in(jf) == 'andep') THEN
            cmin = cmin_5(1)
            cint = cint_5(1)
            ctitle3="MEAN ANALYSIS DEPARTURE (OBS-AN)"
-         ELSEIF (cfieldname_in(jf) == 'andep_bcor') THEN
+         ELSEIF (cfields_in(jf) == 'andep_bcor') THEN
            cmin = cmin_6(1)
            cint = cint_6(1)
            ctitle3="MEAN BCORR ANALYSIS DEPARTURE (OBS-FG)"
-         ELSEIF (cfieldname_in(jf) == 'bcor') THEN
+         ELSEIF (cfields_in(jf) == 'bcor') THEN
            cmin = cmin_7(1)
            cint = cint_7(1)
            ctitle3="MEAN BIAS CORRECTION"
-         ELSEIF (cfieldname_in(jf) == 'obs_stdv') THEN
+         ELSEIF (cfields_in(jf) == 'obs_stdv') THEN
            cmin = cmin_8(1)
            cint = cint_8(1)
            ctitle3="STDV OF OBSERVATIONS"
-         ELSEIF (cfieldname_in(jf) == 'fgdep_stdv') THEN
+         ELSEIF (cfields_in(jf) == 'fgdep_stdv') THEN
            cmin = cmin_9(1)
            cint = cint_9(1)
            ctitle3="STDV OF FIRST GUESS DEPARTURE (OBS-FG)"
-         ELSEIF (cfieldname_in(jf) == 'andep_stdv')  THEN
+         ELSEIF (cfields_in(jf) == 'andep_stdv')  THEN
            cmin = cmin_11(1)
            cint = cint_11(1)
            ctitle3="STDV OF ANALYSIS DEPARTURE (OBS-AN)"
-         ELSEIF (cfieldname_in(jf) == 'fso_stdv') THEN
+         ELSEIF (cfields_in(jf) == 'fso_stdv') THEN
            cmin = 0.
            cint = 0.5
            ctitle3="STDV OF FORECAST SENSITIVITY TO OBSERVATION"
-         ELSEIF (cfieldname_in(jf) == 'anso_stdv') THEN
+         ELSEIF (cfields_in(jf) == 'anso_stdv') THEN
            cmin = 0.
            cint = 0.5
            ctitle3="STDV OF ANALYSE SENSITIVITY TO OBSERVATION"
-         ELSEIF (cfieldname_in(jf) == 'bcor_stdv') THEN
+         ELSEIF (cfields_in(jf) == 'bcor_stdv') THEN
            cmin = cmin_13(1)
            cint = cint_13(1)
            ctitle3="STDV OF BIAS CORRECTION"
@@ -2061,21 +1676,21 @@ PROGRAM sat_hov_plot
            autoscale=.true.
            ctitle3=cuser_items(jf)
          ENDIF
-         if (lnorm .and. cfieldname_in(jf) /= 'number') then
+         if (lnorm .and. cfields_in(jf) /= 'number') then
             ctitle3=trim(ctitle3)//' (normalised)'
          endif
-         if (cfieldname_in(jf) == 'number') THEN
-            ctitle3=trim(ctitle3)//', '//trim(cflag(f))
-         elseif (cfieldname_in(jf) == 'fso' .or. cfieldname_in(jf) == 'fso_stdv' ) then
-            ctitle3=trim(ctitle3)//' [j/kg], '//trim(cflag(f))
+         if (cfields_in(jf) == 'number') THEN
+            ctitle3=trim(ctitle3)//', '//trim(cflag(1,f))
+         elseif (cfields_in(jf) == 'fso' .or. cfields_in(jf) == 'fso_stdv' ) then
+            ctitle3=trim(ctitle3)//' [j/kg], '//trim(cflag(1,f))
          else
-            ctitle3=trim(ctitle3)//' '//trim(cunit)//', '//trim(cflag(f))
+            ctitle3=trim(ctitle3)//' '//trim(cunit)//', '//trim(cflag(1,f))
          endif
          if ( llpress ) then
            ctitle_part2='Level = '
            if (nselect .gt. 1) ctitle_part2='Levels = '
            pres_tt=pres_t(1)/100.
-           pres_bb=pres_b(1)/100.
+           pres_bb=pres_b(nselect)/100.
            WRITE(ctop,'(F7.2)') pres_tt
            WRITE(cbot,'(F7.2)') pres_bb
            if (nselect .gt. 1) then
@@ -2086,9 +1701,9 @@ PROGRAM sat_hov_plot
          elseif (index(mode,'gpsro') .ge. 1) then
            ctitle_part2='Impact height = '
            if (nselect .gt. 1) ctitle_part2='Impact heights = '
-           write(ctop,'(I4)') isel_chan(1)
+           write(ctop,'(I4)') isel_chan(1)*gpsvertbin/1000
            ctitle_part3=TRIM(ADJUSTL(ctop))
-           if (nselect .gt. 1) write(cbot,'(I4)') isel_chan(nselect)
+           if (nselect .gt. 1) write(cbot,'(I4)') isel_chan(nselect)*gpsvertbin/1000
            if (nselect .gt. 1) ctitle_part3=TRIM(ADJUSTL(ctop))//' - '//TRIM(ADJUSTL(cbot))//' Km'
          elseif (index(mode,'10mwindspeed') .ge. 1) then
            ctitle_part2='Best ambiguous wind'
@@ -2109,9 +1724,9 @@ PROGRAM sat_hov_plot
         ctitle2=trim(ctext_h)//" "//trim(cstep)
         ctitle4=ctext
 
-        if (cfieldname_in(jf) /= 'number') then
+        if (cfields_in(jf) /= 'number') then
          do i=1, nselect
-          where (array(i,f,jf,:,:)==0.) array(i,f,jf,:,:)=default
+          where (array(i,f,jf,:,:)==0.) array(i,f,jf,:,:)=missing_value
          enddo
         endif
        
@@ -2127,9 +1742,12 @@ PROGRAM sat_hov_plot
          ENDDO
 
          lev_plot=chan_plot
+
+         where (array2(:,f,jf,1,:)==0.) array2(:,f,jf,1,:)=missing_value
+
          CALL mag_hov(mode,array2(:,f,jf,1,:),ndata(f,:,:),times,lev_plot,lat_plot,l_hov_lat,l_hov_lon,l_lev_lat,l_lev_time,&
-                     lsubstract,cmin,cint,default,ndates,nselect,ndates,zgrsouth,zgrnorth,&
-                     cstart,cend,ctitle1,ctitle2,ctitle3,ctitle4,cfieldname_in(jf),plot_title,autoscale,lplot_outl,&
+                     lsubstract,cmin,cint,missing_value,ndates,nselect,ndates,zgrsouth(1),zgrnorth(1),&
+                     cstart,cend,ctitle1,ctitle2,ctitle3,ctitle4,cfields_in(jf),plot_title,autoscale,lplot_outl,&
                      isel_flag(f))
 
      enddo
@@ -2145,7 +1763,6 @@ PROGRAM sat_hov_plot
   CALL PCLOSE
   if (allocated(lon)) deallocate(lon)
   if (allocated(lat)) deallocate(lat)
-  if (allocated(array_data)) deallocate (array_data)
 
 CONTAINS
 
@@ -2177,14 +1794,14 @@ SUBROUTINE mag_hov(mode,array,ndata,times,yval_plot,xval_plot,l_hov_lat,l_hov_lo
 
   implicit none
 
-  integer, intent(in) ::  &
+  integer  ::             &
     ndates               ,&!
     nyvals               ,&! number of values in y-axis
     nxvals               ,&! number of values in x-axis
     times(ndates)          ! list of times
-  integer, intent(in) :: flag_in
+  integer :: flag_in
 
-  real, intent(inout) ::  &   
+  real  ::  &   
     array(nyvals,nxvals) ,&! stats to plot
     ndata(nyvals, nxvals),&! data counts
     yval_plot(nyvals+1)  ,&! list of y-values
@@ -2192,14 +1809,15 @@ SUBROUTINE mag_hov(mode,array,ndata,times,yval_plot,xval_plot,l_hov_lat,l_hov_lo
     miss_val             ,&! missing data
     cmin,cint
 
-  real, intent(in) :: zgrsouth, zgrnorth
+  real :: zgrsouth, zgrnorth
 
 
-  logical, intent(in) :: l_hov_lat, l_hov_lon, l_lev_lat,l_lev_time
-  logical, intent(in) :: lsubstract,lplot_title,lplot_outl,autoscale 
+  logical :: l_hov_lat, l_hov_lon, l_lev_lat,l_lev_time
+  logical :: lsubstract,lplot_title,lplot_outl,autoscale 
 
-  character (len=240), intent(in) :: cfield_name   ! name of the field to plot
-  character(len=*),intent(in)     :: mode,ctitle,ctitle2,ctitle3,ctitle4
+  character (len=30)   :: cfield_name   ! name of the field to plot
+  character(len=100)    :: ctitle,ctitle2,ctitle3,ctitle4
+  character(len=80)    :: mode
 
   integer              :: ngrid, jj
   integer              :: i,j,k,nlev1,num_valid, ij,ik
@@ -2211,6 +1829,7 @@ SUBROUTINE mag_hov(mode,array,ndata,times,yval_plot,xval_plot,l_hov_lat,l_hov_lo
   integer, save        :: nplot=0
   integer, allocatable :: hsris_channels(:) ! channel numbers for advanced sounders
   integer              :: pos1(2),pos2(2)
+  integer              :: nbyy, nbmm, nbdd
 
   real                 :: nsec
   real                 :: array_h(nxvals,nyvals),data(nyvals,nxvals)
@@ -2224,7 +1843,7 @@ SUBROUTINE mag_hov(mode,array,ndata,times,yval_plot,xval_plot,l_hov_lat,l_hov_lo
   real, parameter :: py = 21.0
   real, parameter :: pxlev = 21.0
   real, parameter :: pylev = 29.7
-  real, parameter :: xoffy = 3.5          ! Offset of each plot
+  real, parameter :: xoffy = 4.2          ! Offset of each plot
   real, parameter :: yoffx = 0.0
 
 
@@ -2425,18 +2044,18 @@ SUBROUTINE mag_hov(mode,array,ndata,times,yval_plot,xval_plot,l_hov_lat,l_hov_lo
         CALL PSETR('SUPER_PAGE_Y_LENGTH',pylev)
         CALL PSETR('PAGE_X_LENGTH',pxlev/nplotx)
         CALL PSETR('PAGE_Y_LENGTH',pylev/nploty)
-        CALL PSETR('SUBPAGE_X_POSITION',2.5)
+        CALL PSETR('SUBPAGE_X_POSITION',2.0)
         CALL PSETR('SUBPAGE_Y_POSITION',2.5)
-        CALL PSETR('SUBPAGE_Y_LENGTH',22.5)   
+        CALL PSETR('SUBPAGE_Y_LENGTH',21.5)   
         CALL PSETR('SUBPAGE_X_LENGTH',14.)  
         ctitle2_hsris=(trim(ctitle2))
         CALL PSETC('LAYOUT','AUTOMATIC')
         CALL PSETC('SUBPAGE_MAP_PROJECTION','NONE')
 
-        call psetr('LEGEND_BOX_X_POSITION',17.5)
+        call psetr('LEGEND_BOX_X_POSITION',18.0)
         call psetr('LEGEND_BOX_Y_POSITION',1.75)
-        call psetr('LEGEND_BOX_X_LENGTH',3.5)
-        call psetr('LEGEND_BOX_Y_LENGTH',15.)
+        call psetr('LEGEND_BOX_X_LENGTH',3.0)
+        call psetr('LEGEND_BOX_Y_LENGTH',15.6)
         CALL PSETC('legend_entry_plot_direction','column')
 
         CALL PSETR ('TEXT_BOX_X_POSITION',4.)
@@ -2451,9 +2070,9 @@ SUBROUTINE mag_hov(mode,array,ndata,times,yval_plot,xval_plot,l_hov_lat,l_hov_lo
         CALL PSETR('PAGE_Y_LENGTH',py-yoffx)
         CALL PSETR('SUBPAGE_Y_LENGTH',13.5 )
 
-        call psetr('LEGEND_BOX_X_POSITION',24.85)
+        call psetr('LEGEND_BOX_X_POSITION',25.5)
         call psetr('LEGEND_BOX_Y_POSITION',1.75)
-        call psetr('LEGEND_BOX_X_LENGTH',5.5)
+        call psetr('LEGEND_BOX_X_LENGTH',4.8)
         call psetr('LEGEND_BOX_Y_LENGTH',14.)
         CALL PSETC('legend_entry_plot_direction','column')
 
@@ -2552,48 +2171,41 @@ SUBROUTINE mag_hov(mode,array,ndata,times,yval_plot,xval_plot,l_hov_lat,l_hov_lo
     CALL PSETC('axis_tick_label_position','on_tick')
     CALL PSETC('AXIS_ORIENTATION','HORIZONTAL')
     CALL PSETC('AXIS_DATE_TYPE','DAYS')
-    if (ndates/(24/step) .gt. 5000 ) then
+    nbdd=ndates*step/24
+    nbmm=nbdd/30
+    nbyy=nbmm/12
+    if ( nbyy .lt. 5 ) then
+     if (nbmm .lt. 4) then
+      call psetc('axis_date_type','days')
+      call psetc('axis_hours_label','off')
+      call psetc('axis_days_label','number')
+      call psetc('axis_months_label','on')
+      call psetc('axis_years_label','on')
+      call psetr('axis_tick_interval',3.)
+      call pseti('axis_tick_label_frequency',1)
+      if (nbdd .lt. 30) call psetr('axis_tick_interval',1.)
+     else
+      call psetc('axis_date_type','months')
+      call psetc('axis_hours_label','off')
+      call psetc('axis_days_label','off')
+      call psetc('axis_months_label','on')
+      call psetc('axis_years_label','on')
+      call psetr('axis_tick_interval',1.)
+      if (nbmm .gt. 30) call psetr('axis_tick_interval',3.)
+      call pseti('axis_tick_label_frequency',1)
+     endif
+    else
       call psetc('axis_date_type','years')
       call psetc('axis_hours_label','off')
       call psetc('axis_days_label','off')
       call psetc('axis_months_label','off')
       call psetc('axis_years_label','on')
       call psetr('axis_tick_interval',1.)
-      call pseti('axis_tick_label_frequency',3)
-    elseif (ndates/(24/step) .gt. 1000 ) then
-      call psetc('axis_date_type','months')
-      call psetc('axis_hours_label','off')
-      call psetc('axis_days_label','off')
-      call psetc('axis_months_label','on')
-      call psetc('axis_years_label','on')
-      call psetr('axis_tick_interval',1.)
-      call pseti('axis_tick_label_frequency',2)
-    elseif (ndates/(24/step) .gt. 720 ) then
-      call psetc('axis_date_type','months')
-      call psetc('axis_hours_label','off')
-      call psetc('axis_days_label','off')
-      call psetc('axis_months_label','on')
-      call psetc('axis_years_label','on')
-      call psetc('axis_years_label','on')
-      call psetr('axis_tick_interval',2.)
-      call pseti('axis_tick_label_frequency',4)
-    elseif (ndates/(24/step) .gt. 45) then
-      call psetc('axis_date_type','days')
-      call psetc('axis_hours_label','off')
-      call psetc('axis_days_label','number')
-      call psetc('axis_months_label','on')
-      call psetc('axis_years_label','on')
-      call psetr('axis_tick_interval',real(ceiling(ndates/(45.*24/step))))
-      call pseti('axis_tick_label_frequency',2)
-    else
-      call psetc('axis_date_type','days')
-      call psetc('axis_hours_label','off')
-      call psetc('axis_days_label','number')
-      call psetc('axis_months_label','on')
-      call psetc('axis_years_label','on')
-      call psetr('axis_tick_interval',1.)
-      call pseti('axis_tick_label_frequency',2)
+      call pseti('axis_tick_label_frequency',1)
+      if (nbyy .gt. 15) call pseti('axis_tick_label_frequency',2)
+      if (nbyy .gt. 30) call pseti('axis_tick_label_frequency',4)
     endif
+
     CALL PSETR('axis_days_label_height',0.4)
     CALL PSETR('axis_months_label_height',0.4)
     CALL PSETR('axis_years_label_height',0.4)
@@ -2696,8 +2308,7 @@ SUBROUTINE mag_hov(mode,array,ndata,times,yval_plot,xval_plot,l_hov_lat,l_hov_lo
      CALL PSETC('AXIS_TITLE_TEXT',trim(cyaxis))
    ENDIF
 
-   IF (.not.l_hov_lat .and. .not.l_hov_lon .and. (trim(mode) == 'iasi' .OR. &
-               &  trim(mode) == 'airs' .OR. trim(mode) == 'windspeed') ) THEN
+   IF (.not.l_hov_lat .and. .not.l_hov_lon .and. (trim(mode) == 'iasi' .OR. trim(mode) == 'airs' .OR. trim(mode) == 'windspeed') ) THEN
         CALL PSETC ('AXIS_TICK_LABEL_TYPE','LABEL_LIST')
         CALL PSET1C('AXIS_TICK_LABEL_LIST',yval_plot_chan, nyvals+1)
         call psetc('AXIS_TICK_LABEL_FORMAT','(I4)')
@@ -2874,6 +2485,7 @@ SUBROUTINE mag_hov(mode,array,ndata,times,yval_plot,xval_plot,l_hov_lat,l_hov_lo
           CALL PSET1C('AXIS_TICK_LABEL_LIST',yval_plot_chan_Idx, nyvals+1)
           call psetc('AXIS_TICK_LABEL_FORMAT','(I4)')
           CALL PSETC('AXIS_TITLE_TEXT','Channels Number                                                                      .')
+          CALL PSETC('AXIS_TITLE_TEXT',' ')
         ELSEIF (.not.l_hov_lat)  THEN
           CALL PSETR('AXIS_MAX_VALUE',yval_plot(nyvals+1))
           CALL PSETR('AXIS_MIN_VALUE',yval_plot(1))

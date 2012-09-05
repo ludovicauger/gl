@@ -73,6 +73,7 @@ SAVE
 !     Descending_code         I Descending code
 !     NO_PASSES               I No. of Smoothing passes for Airep's DpDt
 !     Land_Take_off_time_limit I Assumed time diference between landing and again taking off
+!     L_AOD_DUALCV_OP         L Use the "dual CV" version of the aerosol optical depth obs operator
 !*
 
 LOGICAL :: LINCREM
@@ -120,6 +121,7 @@ LOGICAL :: LAIREP_DpDt
 LOGICAL :: LDO_AIREP_SECONDS
 LOGICAL :: LUNDO_AIREP_SECONDS
 LOGICAL :: L_SMOOTH_DpDt
+LOGICAL :: L_AOD_DUALCV_OP
 !*
 INTEGER(KIND=JPIM) :: NOBSHOR
 !*

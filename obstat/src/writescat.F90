@@ -30,7 +30,7 @@ implicit none
 
 integer, intent(in)  :: idx
 
-integer              :: il,ij,jj,ik,ia,if,nparams,nlevels,nbflags,ix,iy
+integer              :: il,ij,jj,ik,ia,if,nparams,nlevels,nbflags,ix,iy,nbsc
 integer              :: centre, dataDate, dataTime, level
 integer              :: err
 
@@ -165,9 +165,20 @@ if ( any(sta(idx)%lscatitem) ) then
 
   open(iuscat,file=file_asc_scat,ACCESS='SEQUENTIAL',FORM='FORMATTED')
 
+  allocate(scatx(sta(idx)%nbscateritems))
+  allocate(scaty(sta(idx)%nbscateritems))
+  nbsc=0
+  do jj=1, sta(idx)%nbscateritems
+   if (any(sta(idx)%lscatitem(:,jj))) then
+     nbsc=nbsc+1
+     scatx(nbsc)=sta(idx)%scatitemx(jj)
+     scaty(nbsc)=sta(idx)%scatitemy(jj)
+   endif
+  enddo
+
   write(iuscat,'(a15)')  '#obstat scatter'
   write(iuscat,'(a7,1x,2(i8.8,1x,i4.4,1x),i3.3,1x,i3.3,1x,i3.3,1x,i3.3,1x,i3.3,1x,I1)')  &
-    "HEADER=",dataDate,dataTime,dataDate,dataTime,IGsat,IGsensor,sta(idx)%nbscateritems,&
+    "HEADER=",dataDate,dataTime,dataDate,dataTime,IGsat,IGsensor,nbsc,&
     sta(idx)%nbbin, sta(idx)%nbflag,sta(idx)%nbscatareas
   write(iuscat,'(a,2x,a)') "title=",trim(title)
   write(iuscat,'(a,1x,a)') "press=",cpress
@@ -180,15 +191,16 @@ if ( any(sta(idx)%lscatitem) ) then
        write(iuscat,'(''pres_t= '', 25(F7.0,1X))') press_bot(:)
     endif
   endif
-  write(iuscat,*) sta(idx)%scatitemx(:) 
-  write(iuscat,*) sta(idx)%scatitemy(:) 
+  write(iuscat,*) scatx(1:nbsc)
+  write(iuscat,*) scaty(1:nbsc) 
   write(iuscat,*) sta(idx)%flagsel(:)
   write(iuscat,*) sta(idx)%scatareas(:)
 
-  do ia=1, sta(idx)%nbscateritems
-    write(iuscat,*) cobit(sta(idx)%scatitemx(ia))
-    write(iuscat,*) cobit(sta(idx)%scatitemy(ia))
+  do ia=1, nbsc
+    write(iuscat,*) cobit(scatx(ia))
+    write(iuscat,*) cobit(scaty(ia))
   enddo
+  deallocate(scatx,scaty)
 
 endif
 

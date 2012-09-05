@@ -46,20 +46,6 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteAMDtoBinaryF
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteAMDtoBinaryFile: writing Met_MDS_nadir (MDS2) for BRC #     1
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteAMDtoBinaryFile: writing Met_MDS_nadir (MDS2) for BRC #     2
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteAMDtoBinaryFile: writing Met_MDS_nadir (MDS2) for BRC #     3
- Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[1]
- Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[2]
- Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[3]
- Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[4]
- Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[5]
- Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[6]
- Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[7]
- Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[8]
- Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[9]
- Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[10]
- Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[11]
- Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[12]
- Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[13]
- Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[14]
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Successfully written AMD file: AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Size of binary AMD file was:        94778 bytes
  done

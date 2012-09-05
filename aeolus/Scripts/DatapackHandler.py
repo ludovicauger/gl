@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 
 #  #[ Documentation:
+
 #
 # a little script to:
 #   -unpack the binary datapack
@@ -13,32 +14,37 @@
 #   29-Jan-2010 original version
 #   22-Feb-2010 removed wait() call, which caused trouble at ECMWF
 #   27-Apr-2010 fixed tar issues on ibm machines (ecgate, ca1)
-#
+#   27-Apr-2011 first attempt to make it compatible with python v2.3.3
+#   20-May-2011 fully backported to python v2.2.3 now
+#   24-Aug-2011 some small layout changes in error prints
+
 #  #]
 #  #[ imported modules
 import os         # operating system functions
 import sys        # system functions
 #import tarfile    # handle tar archives
-import subprocess # handling of sub-processes
 import shutil     # provides some easy file copying commands
+
+try:
+    import subprocess # handling of sub-processes
+    subprocess_loaded = True
+except ImportError:
+    subprocess_loaded = False
 #  #]
 
 def run_cmd(Cmd):
     #  #[
-    SubPr = subprocess.Popen(Cmd,shell=True,
-                             stdout=subprocess.PIPE,
-                             stderr=subprocess.PIPE)
-
-    # wait until the child process is done
-    #SubPr.wait()
-    # this seems not necessary when catching stdout and stderr
-    # and even may cause python to hang on some systems (i.e. ECMWF)
-    # even though this runs fine on other systems (KNMI< MF).
-    # Without this line, the script runs fine on all tested platforms.
-
-    # get the output
-    lines_stdout = SubPr.stdout.readlines()
-    lines_stderr = SubPr.stderr.readlines()
+    if subprocess_loaded:
+        SubPr = subprocess.Popen(Cmd,shell=True,
+                                 stdout=subprocess.PIPE,
+                                 stderr=subprocess.PIPE)
+        # get the output
+        lines_stdout = SubPr.stdout.readlines()
+        lines_stderr = SubPr.stderr.readlines()
+    else:
+        os.system(Cmd)
+	lines_stdout = []
+        lines_stderr = []
 
     return (lines_stdout,lines_stderr)
     #  #]
@@ -55,7 +61,7 @@ datapackname = sys.argv[1]
 print "datapackname = ",datapackname
 
 #  #]
-#  #[ get the list of filenames from the tarfile
+#  #[ untar the datapack and get the list of filenames from the tarfile
 
 # note that unfortunately in python 2.4 the tarfile module was not yet
 # able to handle symbolic links, so the list of contents of the datapack
@@ -70,10 +76,16 @@ print "datapackname = ",datapackname
 
 # get the name of the tar executable
 tar_command = "undefined"
-for l in open("Systemsettings").readlines():
-    if "TAR_EXE" in l:
-        tar_command = l.split('=')[1].replace('\n','')
-
+try:
+    for l in open("Systemsettings").readlines():
+        # this is not compatible with python 2.2.3 on Finn's machine!
+        # if "TAR_EXE" in l:
+        if l.find("TAR_EXE") != -1:
+            tar_command = l.split('=')[1].replace('\n','')
+except:
+    print 'ERROR: could not open the Systemsettings file'
+    sys.exit(1)
+    
 if (tar_command == "undefined"):
     print "ERROR: tar command seems undefined in Systemsettings"
     print "This should never happen ...."
@@ -107,6 +119,10 @@ if (os.path.exists(tarfilename)):
         print "might be a permissions problem..."
         sys.exit(1)
 
+if not os.path.exists(datapackname):
+    print "ERROR: could not find datapack file: ",datapackname
+    sys.exit(1)
+
 # making temporary copy of tar.gz file
 print "making temporary copy of tar.gz file"
 try:
@@ -127,7 +143,8 @@ Cmd = "gzip -d "+tarzipfilename
 if (len(lines_stderr)>0):
     print "gzip -d command failed, cannot unzip datapack..."
     print "lines_stderr = "
-    print '\n'.join('     ['+l.replace('\n','')+']'for l in lines_stderr)
+    for l in lines_stderr:
+        print '     ['+l.replace('\n','')+']\n'
     sys.exit(1)
 
 # extracting the files from tar file
@@ -137,7 +154,8 @@ Cmd = tar_command+" xvf "+tarfilename
 if (len(lines_stderr)>0):
     print "tar xvf command failed, cannot untar datapack..."
     print "lines_stderr = "
-    print '\n'.join('     ['+l.replace('\n','')+']'for l in lines_stderr)
+    for l in lines_stderr:
+        print '     ['+l.replace('\n','')+']\n'
     sys.exit(1)
 
 # extracting filenames from tar file
@@ -156,7 +174,8 @@ for l in lines_stderr:
         lines_stderr_copy.append(l)
 if (len(lines_stderr_copy)>0):
     print "lines_stderr = "
-    print '\n'.join('     ['+l.replace('\n','')+']'for l in lines_stderr)
+    for l in lines_stderr:
+        print '     ['+l.replace('\n','')+']\n'
     print "tar tvf command failed, cannot check datapack filenames..."
     sys.exit(1)
 
@@ -193,7 +212,12 @@ except:
     print "might be a permissions problem..."
     # continue anyway if we have reached this point
 
-print "filenames successfully extracted from datapack"
+if subprocess_loaded:
+    print "filenames successfully extracted from datapack"
+else:
+    print 'subprocess module not available, '+\
+          'skipping check on extracted filenames'
+
 #  #]
 #  #[ store the filelist to allow it to be reused by this script
 # in a next run on a different machine for checking and
@@ -211,8 +235,12 @@ if (not os.path.exists(tmp_dir)):
 listing_file = os.path.join(tmp_dir,"binary_datapack_listing.txt")
 try:
     fd = open(listing_file,'wt')
-    for n in list_of_names:
-        fd.write(n+'\n')
+    if subprocess_loaded:
+        for n in list_of_names:
+            fd.write(n+'\n')
+    else:
+        fd.write('could not extract filelist because in this python '+\
+                 'installation the subprocess module is not available')
     fd.close()
 except:
     print "ERROR: could not open or write to file: "+listing_file
@@ -222,6 +250,7 @@ print "Generated file: ",listing_file
 
 #  #]
 #  #[ read the list of expected filenames
+
 expected_filename_list = "Scripts/binary_datapack_listing.txt.expected"
 try:
     fd = open(expected_filename_list,'rt')
@@ -235,7 +264,7 @@ except:
     sys.exit(1)
 
 #  #]
-
+#  #[ verify result of the tar command
 # copy the two lists to allow keeping a registration of non-matching files
 copied_list_of_expected_filenames = []
 copied_list_of_expected_filenames.extend(list_of_expected_filenames)
@@ -246,13 +275,13 @@ num_good_files = 0
 num_fixed_files = 0
 num_missing_files = 0
 
-for (i,n) in enumerate(list_of_expected_filenames):
+for n in list_of_expected_filenames:
     # check if the file really is present
     if not (os.path.exists(n)):
         print "ERROR: missing file: ",n
         num_missing_files = num_missing_files + 1
     else:
-        #print "OK: ",n
+        # print "OK: ",n
         num_good_files = num_good_files + 1
 
         # remove the verified files from the copied lists
@@ -268,13 +297,38 @@ for (i,n) in enumerate(list_of_expected_filenames):
         try:
             copied_list_of_names.remove(n)
         except:
-            print "ERROR: file "+n
-            print "was not present in list: copied_list_of_names"
-            print "This points at a programming error in DatapackHandler.py"
-            print "or a bug in the tar command."
-            print "(continuing anyway)"
-        
-if (num_missing_files>0):
+            if subprocess_loaded:
+                print "ERROR: file "+n
+                print "was not present in list: copied_list_of_names"
+                print "This points at a programming error in DatapackHandler.py"
+                print "or a bug in the tar command."
+                print "(continuing anyway)"
+            else:
+                # this is expected behaviour because the list_of_names
+                # is not available if the subprocess module cannot be loaded
+                pass
+
+if not subprocess_loaded and (num_missing_files>0):
+    print 'WARNING:'
+    print 'sorry, some files seem truncated by your version of the tar'
+    print 'command, and because your python version does not have the'
+    print 'subprocess available, the automatic reconstruction algorithm'
+    print 'cannot be used on this system'
+    print 'You have the following options:'
+    print '==>install a recent python version that includes the'
+    print '   subprocess module (see http://www.python.org/getit/)'
+    print '==>if you cannot change the python version, try to install a'
+    print '   standalone version of the subprocess module'
+    print '   (see http://www.lysator.liu.se/~astrand/popen5/)'
+    print '==>inspect the text output of the tar command called by this'
+    print '   DataPackHandler.py script, and compare it to the content of'
+    print '   the file: Scripts/binary_datapack_listing.txt.expected'
+    print '   Then manually try to correct any truncated filenames'
+    print '   BEFORE starting the compile and test stage of the L2BP software.'
+    print 'END OF WARNING'
+#  #]
+#  #[ try to reconstruct truncated filenames
+if subprocess_loaded and (num_missing_files>0):
     print "Expected files not found in the tar archive:"
     for n in copied_list_of_expected_filenames:
         print n
@@ -337,7 +391,8 @@ if (num_missing_files>0):
         # adjust the counters
         num_missing_files = num_missing_files-1
         num_fixed_files   = num_fixed_files  +1
-
+#  #]
+#  #[ print a summary of the results
 print "----------------------------"
 print "Verified: ",len(list_of_expected_filenames)," files"
 print "num_good_files    = ",num_good_files
@@ -349,3 +404,4 @@ if (num_missing_files>0):
     print "ERROR: unpacking datapack failed"
     print "Are you sure the list of expected filenames is correct???"
     sys.exit(1)
+#  #]

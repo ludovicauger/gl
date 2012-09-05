@@ -4,12 +4,11 @@
 #                                                              #
 #    Written by:  Jos de Kloe                                  #
 #    created:     18-Jul-2008                                  #
-#    last change: 18-Jul-2008                                  #
+#    last change: 30-Aug-2011                                  #
 #--------------------------------------------------------------#
 
 # implemented tests:
 # run TestSelAndWeighMeasurements
-# run TestWarmupPulses
 
 # remark: the @ makes the commands silent
 #         the - makes the makefile continue, also in case of errors
@@ -22,16 +21,12 @@ TESTINGDIR  = ../../Meas_Selection_Weighting/
 
 # executables to be used for testing
 EXECUTABLE1 = TestSelAndWeighMeasurements
-EXECUTABLE2 = TestWarmupPulses
 
 TESTOUTPUT1         = testoutput.$(EXECUTABLE1)
-TESTOUTPUT2         = testoutput.$(EXECUTABLE2)
 EXPECTEDTESTOUTPUT1  = $(TESTOUTPUT1).expected
-EXPECTEDTESTOUTPUT2  = $(TESTOUTPUT2).expected
 TEST1  = test1.done
-TEST2  = test2.done
 
-all:  $(TEST1) $(TEST2)
+all:  $(TEST1)
 
 #--------------------------------------------------------------------
 # compare the new testresult with the expected testresult
@@ -39,17 +34,13 @@ all:  $(TEST1) $(TEST2)
 $(TEST1): $(TESTOUTPUT1)
 	@-../compare_result_reals $(TESTOUTPUT1) $(EXPECTEDTESTOUTPUT1) 1; \
           touch $(TEST1)
-$(TEST2): $(TESTOUTPUT2)
-	@-../compare_result_reals $(TESTOUTPUT2) $(EXPECTEDTESTOUTPUT2) 2; \
-          touch $(TEST2)
 
 #--------------------------------------------------------------------
 # execute the executables to be tested
 #--------------------------------------------------------------------
 $(TESTOUTPUT1): $(EXECUTABLE1)
-	@-./$(EXECUTABLE1) > $(TESTOUTPUT1)
-$(TESTOUTPUT2): $(EXECUTABLE2)
-	@-./$(EXECUTABLE2) > $(TESTOUTPUT2)
+	@-./$(EXECUTABLE1) > $(TESTOUTPUT1).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT1).tmp $(TESTOUTPUT1) > /dev/null
 
 #--------------------------------------------------------------------
 # make symlinks to the executables
@@ -57,16 +48,13 @@ $(TESTOUTPUT2): $(EXECUTABLE2)
 $(EXECUTABLE1):
 	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE1)
 	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE1) $(EXECUTABLE1)
-$(EXECUTABLE2):
-	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE2)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE2) $(EXECUTABLE2)
 
 #--------------------------------------------------------------------
 # some code to clean up 
 #--------------------------------------------------------------------
 .PHONY : clean
 clean:
-	@$(RM) $(RMFLAGS) $(TESTOUTPUT1) $(TESTOUTPUT2)
-	@$(RM) $(RMFLAGS) $(TEST1) $(TEST2)
-	@$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE1)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT1)
+	@$(RM) $(RMFLAGS) $(TEST1)
+	@$(RM) $(RMFLAGS) $(EXECUTABLE1)
 #--------------------------------------------------------------------

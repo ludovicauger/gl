@@ -21,7 +21,7 @@ CREATE VIEW matchup_allsky_body AS
      AND (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
      AND report_status.active@hdr
      AND datum_status.active@body
-     AND obstype = $satem
+     AND obstype = $allsky
      AND codetype = $ssmi
      AND (($sensor == -1) OR (sensor == $sensor))
      AND paral($pe, target - $hdr_min + 1)

@@ -1,8 +1,8 @@
 SUBROUTINE CPG_END( &
  !---------------------------------------------------------------------
  ! - INPUT .
- & CDCONF,KST,KEND,KSTC,KENDC,KBL,KSTGLO,LDLADNMI,LDLDIAB, &
- & PGM,PQS, &
+ & KST,KEND,KSTC,KENDC,KBL,KSTGLO,LDCONFX,LDLDIAB, &
+ & PGM,PQS,PSP_RR,PSP_SG, &
  !---------------------------------------------------------------------
  ! - INPUT/OUTPUT .
  & PGFL,PGPAR,PGMV,PGMVS)
@@ -15,7 +15,6 @@ SUBROUTINE CPG_END( &
 !           - save quantities at t and t-dt in buffers.
 !           - save soil fields in a buffer.
 !           - divide p-order derivatives (p=1 or 2) by M**p.
-!           - temporal filter 
 
 !           Abbreviation "vwv" stands for "vertical wind variable".
 
@@ -28,16 +27,17 @@ SUBROUTINE CPG_END( &
 
 !     INPUT:
 !     ------
-!        CDCONF    : configuration.
 !        KST       : first element of work.
 !        KEND      : last element of work.
 !        KSTC,KENDC: the same as KST,KEND but including zone C for ALADIN.
 !        KBL       : block number.
 !        KSTGLO    : global offset.
-!        LDLADNMI  : .T. if adiabatic NNMI iteration (CDCONF is 'E' or 'F').
+!        LDCONFX   : (see in CPG)
 !        LDLDIAB   : .T. if complete physics is activated, and predictor step.
 !        PGM       : mapping factor.
 !        PQS       : specific humidity at surface level.
+!        PSP_RR    : surface prognostic quantities
+!        PSP_SG    : surface snow prognostic quantities
 
 !     INPUT/OUTPUT:
 !     -------------
@@ -110,27 +110,27 @@ USE YOMIOP   , ONLY : NG2DS5
 USE YOMSIMPHL, ONLY : LTRAJPS
 USE YOM_YGFL , ONLY : YGFL
 USE YOMGMV   , ONLY : YT0,YT9,NDIMGMV,NDIMGMVS
-USE YOMPARAR  , ONLY : NGPAR
+USE YOMPARAR , ONLY : NGPAR
 USE YOMARPHY , ONLY : LMSE
-USE SURFACE_FIELDS_MIX  , ONLY :  GPPOPER ,&
- & SP_RR, YSP_RR, SP_SG, YSP_SG
+USE SURFACE_FIELDS_MIX, ONLY : GPPOPER, YSP_RR, YSP_RRD, YSP_SG, YSP_SGD
 USE ELBC0A_MOD,ONLY : LTENC
 
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTC 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KENDC 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KBL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
-LOGICAL           ,INTENT(IN)    :: LDLADNMI 
+LOGICAL           ,INTENT(IN)    :: LDCONFX
 LOGICAL           ,INTENT(IN)    :: LDLDIAB 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP_RR(NPROMA,YSP_RRD%NDIM)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP_SG(NPROMA,YSP_SGD%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPAR(NPROMA,NGPAR+1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV) 
@@ -167,10 +167,9 @@ LLSTR=(ABS(RSTRET-1.0_JPRB)>ZEPS)
 !*    2.    SURFACE FIELDS TIMESTEPPING.
 !           ----------------------------
 
-! NO TIME-STEPPING FOR SURFACE FIELDS IF ADIABATIC CALL OR NNMI ITERATION OR
-! NHS ITERATION.
+! NO TIME-STEPPING FOR SURFACE FIELDS IF ADIABATIC CALL OR NHS ITERATION.
 IF (NCURRENT_ITER == 0) THEN
-  IF ((.NOT.LDLADNMI).AND.(CDCONF /= 'X').AND.LDLDIAB) THEN  
+  IF ((.NOT.LDCONFX).AND.LDLDIAB) THEN  
     IF (LTWOTL) THEN
       CALL GPPOPER('SET0TO1', KBL=KBL)
     ELSE
@@ -180,10 +179,10 @@ IF (NCURRENT_ITER == 0) THEN
 ENDIF
 
 IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
-  IF ((LTRAJPS).AND.(NSTEP == (NSTOP-1)) .AND.(.NOT.LDLADNMI)) THEN  
+  IF ((LTRAJPS).AND.(NSTEP == (NSTOP-1))) THEN  
     ISTEP=NSTEP+1
     CALL WRPHTRSF(ISTEP,KST,KEND,KSTGLO,NG2DS5,&
-     & PQS,SP_RR(:,YSP_RR%YT%MP9,KBL),SP_SG(:,YSP_SG%YF%MP9,KBL))  
+     & PQS,PSP_RR(1,YSP_RR%YT%MP9),PSP_SG(1,YSP_SG%YF%MP9))  
   ENDIF
 ENDIF
 
@@ -192,7 +191,7 @@ ENDIF
 !*    3.    DIVIDE BY MAPPING FACTOR.
 !           -------------------------
 
-IF (LLSTR.AND.(.NOT.LAGPHY).AND.(.NOT.LDLADNMI)) THEN
+IF (LLSTR.AND.(.NOT.LAGPHY)) THEN
   IFLAG=1
   CALL GPMPFC(NPROMA,NFLEVG,KST,KEND,IFLAG,PGM,PGMV,PGMVS,PGFL)
 ENDIF

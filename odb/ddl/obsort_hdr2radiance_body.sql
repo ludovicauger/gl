@@ -20,5 +20,6 @@ CREATE VIEW obsort_hdr2radiance_body AS
      AND  paral($pe, target)
      AND (#radiance_body >= 1)
      AND (radiance_body.len@radiance > 0)
-     AND ((obstype = $satem) AND (codetype = $ssmi OR codetype = $atovs))
+     AND ((obstype = $satem OR obstype = $allsky)
+           AND (codetype = $ssmi OR codetype = $atovs))
 ;

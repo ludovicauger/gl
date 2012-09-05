@@ -1,4 +1,4 @@
-subroutine plotrms(js,js2,xdim,ydim,ctypar,cpif,lpublish,ldairs,ldiasi,ldplotbias,jhsris)
+subroutine plotrms(js,js2,xdim,ydim,ctypar,cpif,lpublish,ldairs,ldiasi,ldcris,ldplotbias,jhsris)
 
    ! Generate a classic rms plot for stat no.js
    ! In a Magics page of size (xdim,ydim)
@@ -11,6 +11,7 @@ subroutine plotrms(js,js2,xdim,ydim,ctypar,cpif,lpublish,ldairs,ldiasi,ldplotbia
   ! 20080416 P. Poli          Add support for RADAR WIND
   ! 201101   M. DAHOUI        Upgrade to Magics++
   ! 201101   D. Puech         Add some security initialisations
+  ! 201111   M. DAHOUI       Add support to CrIS
 
 
 use globvar
@@ -28,6 +29,7 @@ real, intent(in) :: xdim,ydim   ! dimension of allocated plot page
 logical, intent(in) :: lpublish ! alters plot for publishing
 logical, intent(in) :: ldairs   ! airs data
 logical, intent(in) :: ldiasi   ! iasi data
+logical, intent(in) :: ldcris   ! CrIS data
 logical, intent(in) :: ldplotbias ! plot bias curves
 
 integer inbin,ityp,ipar      ! actual number of bins, obs type, par
@@ -74,7 +76,9 @@ logical, allocatable :: llplotchannel2(:) ! selects which channels are plotted (
 logical :: l_hsris_y=.false.              ! Adjust dunamically the y axis
 character (len=8) chaxiscolour
 character (len=250) title
+character (len=30)  y_title
 real xminactual,xmaxactual
+logical :: lavk                           ! Average kernels
 
 
 ! Hard-coded, observation-specific labels in case of non-pressure binning.
@@ -105,10 +109,14 @@ character (len=4) :: csatem11_odb(11)= &
 
 llbufr=(cobsformat=='BUFR')
 
+! reo3ak averaging kernels
+lavk=.not.(all(sta(js)%itm/=600) .and. all(sta(js)%itm/=700))
+
 if (clayout=='A3') then
   yamtitle=0.22
   xyshift=0.7
 endif
+clplcolour1 ='BLACK'
 
 if (jhsris>4) then
   klayer=jhsris-4
@@ -141,7 +149,11 @@ if (llgps) then
   ztick=2.
 elseif (ldairs) then
   inbinpop=15
-  if (klayer == 1) then     ! Long wave band
+  if (.not.hsris_band_split) then
+    chsris_band=""
+    hsris_band_lower=1       
+    hsris_band_upper=327     
+  elseif (klayer == 1) then     ! Long wave band
     chsris_band=" (LW"
     hsris_band_lower=1       
     hsris_band_upper=141     
@@ -216,7 +228,11 @@ elseif (ldairs) then
       ztick=max(1.,(ztop-zbot)/(real(inbinpop)-1.))
       ztick=float(ceiling(ztick))
      case(4)
-      if (klayer==1) then
+      if (.not.hsris_band_split) then
+        ztop=2700.
+        zbot=600.
+        ztick=150.
+      elseif (klayer==1) then
         ztop=1000.
         zbot=600.
         ztick=20.
@@ -234,9 +250,13 @@ elseif (ldairs) then
         ztick=50.
       endif
      case(5)
-      if (klayer==1) then
+      if (.not.hsris_band_split) then
         ztop=16.
-        zbot=9.5
+        zbot=3.
+        ztick=1.
+      elseif (klayer==1) then
+        ztop=16.
+        zbot=10.
         ztick=0.5
       elseif (klayer == 2) then
         ztop=10.4
@@ -254,10 +274,15 @@ elseif (ldairs) then
     end select
   endif
   inbinpop=int((ztop-zbot)/ztick)+1
+  if (hsris_band_split) &
   write(cpif,'(2A,A,I4,A,I4,A)') trim(cpif), trim(chsris_band)," : from ",&
       mairschannel(hsris_band_lower)," to ",mairschannel(hsris_band_upper)," )"
 elseif (ldiasi) then
-  if (klayer == 1) then     ! Long wave band
+  if (.not.hsris_band_split) then
+    chsris_band=""
+    hsris_band_lower=1       
+    hsris_band_upper=373     
+  elseif (klayer == 1) then     ! Long wave band
     chsris_band=" (LW"
     hsris_band_lower=1       
     hsris_band_upper=190     
@@ -334,7 +359,11 @@ elseif (ldiasi) then
       zbot=float(miasichannel(hsris_band_lower))
       ztick=max(1.,(ztop-zbot)/(real(inbinpop)-1.))
      case(4)
-      if (klayer==1) then
+      if (.not.hsris_band_split) then
+        ztop=2700.
+        zbot=600.
+        ztick=150.
+      elseif (klayer==1) then
         ztop=1000.
         zbot=600.
         ztick=20.
@@ -352,9 +381,13 @@ elseif (ldiasi) then
         ztick=50.
       endif
      case(5)
-      if (klayer==1) then
+      if (.not.hsris_band_split) then
         ztop=16.
-        zbot=9.5
+        zbot=3.
+        ztick=1.
+      elseif (klayer==1) then
+        ztop=16.
+        zbot=10.
         ztick=0.5
       elseif (klayer == 2) then
         ztop=10.4
@@ -372,8 +405,140 @@ elseif (ldiasi) then
     end select
   endif
   inbinpop=int((ztop-zbot)/ztick)+1
+  if (hsris_band_split) &
   write(cpif,'(2A,A,I4,A,I4,A)') trim(cpif), trim(chsris_band)," : from ",&
       miasichannel(hsris_band_lower)," to ",miasichannel(hsris_band_upper)," )"
+elseif (ldcris) then
+  if (.not.hsris_band_split) then
+    chsris_band=""
+    hsris_band_lower=1       
+    hsris_band_upper=300     
+  elseif (klayer == 1) then     ! Long wave band
+    chsris_band=" (LW"
+    hsris_band_lower=1       
+    hsris_band_upper=141     
+  elseif (klayer == 2) then ! O3 absorption band
+    hsris_band_lower=142       
+    hsris_band_upper=179     
+    chsris_band=" (O3"
+  elseif (klayer == 3) then ! WV absorption band
+    hsris_band_lower=180       
+    hsris_band_upper=287     
+    chsris_band=" (WV"
+  else                      ! Short wave band
+    hsris_band_lower=288       
+    hsris_band_upper=300     
+    chsris_band=" (SW"
+  endif
+  if (l_hsris_y) then
+    select case(hsris_plot)
+     case(1)
+      zbot=max(crispress(hsris_band_upper),crispress(hsris_band_lower))
+      ztop=min(crispress(hsris_band_upper),crispress(hsris_band_lower))
+     case(2)
+      zbot=float(hsris_band_upper)
+      ztop=float(hsris_band_lower)
+     case(3)
+      zbot=float(mcrischannel(hsris_band_upper))
+      ztop=float(mcrischannel(hsris_band_lower))
+     case(4)
+      zbot=criswavenum(hsris_band_upper)
+      ztop=criswavenum(hsris_band_lower)
+     case(5)
+      zbot=crisfreq(hsris_band_lower)
+      ztop=crisfreq(hsris_band_upper)
+    end select
+    ilower=hsris_band_lower
+    iupper=hsris_band_upper
+    ipop=0
+    do jj=ilower, iupper
+      ipop=sta(js)%pop(mcrischannel(jj),1,1,1)
+      if (ipop > 0) then
+       select case(hsris_plot)
+         case(1)
+           zzz=crispress(jj)
+         case(2)
+           zzz=float(jj)
+         case(3)
+           zzz=float(mcrischannel(jj))
+         case(4)
+           zzz=criswavenum(jj)
+         case(5)
+           zzz=crisfreq(jj)
+       end select
+       zbot=min(zbot,zzz)
+       ztop=max(ztop,zzz)
+      endif
+    enddo
+    ztick=max(1.,(ztop-zbot)/(real(inbinpop)-1.))
+    ztick=float(ceiling(ztick))
+  else
+    select case(hsris_plot)
+     case(1)
+      zbot=0.
+      ztop=1013.25
+      ztick=50.
+     case(2)
+      zbot=float(hsris_band_upper)
+      ztop=float(hsris_band_lower)
+      zbot=1.
+      ztop=320.
+      ztick=20.
+     case(3)
+      inbinpop=20
+      ztop=float(mcrischannel(hsris_band_upper))
+      zbot=float(mcrischannel(hsris_band_lower))
+      ztick=max(1.,(ztop-zbot)/(real(inbinpop)-1.))
+     case(4)
+      if (.not.hsris_band_split) then
+        ztop=2600.
+        zbot=600.
+        ztick=150.
+      elseif (klayer==1) then
+        ztop=1000.
+        zbot=600.
+        ztick=20.
+      elseif (klayer == 2) then
+        ztop=1200.
+        zbot=1000.
+        ztick=10.
+      elseif (klayer == 3) then
+        ztop=1700.
+        zbot=1200.
+        ztick=25.
+      else 
+        ztop=2600.
+        zbot=1700.
+        ztick=50.
+      endif
+     case(5)
+      if (.not.hsris_band_split) then
+        ztop=16.
+        zbot=3.
+        ztick=1.
+      elseif (klayer==1) then
+        ztop=16.
+        zbot=10.
+        ztick=0.5
+      elseif (klayer == 2) then
+        ztop=10.4
+        zbot=8.2
+        ztick=0.2
+      elseif (klayer == 3) then
+        ztop=8.2
+        zbot=5.8
+        ztick=0.2
+      else 
+        zbot=3.4
+        ztop=5.8
+        ztick=0.2
+      endif
+    end select
+  endif
+  inbinpop=int((ztop-zbot)/ztick)+1
+  if (hsris_band_split) &
+  write(cpif,'(2A,A,I4,A,I4,A)') trim(cpif), trim(chsris_band)," : from ",&
+      mcrischannel(hsris_band_lower)," to ",mcrischannel(hsris_band_upper)," )"
 else
   ztick=1.
 endif
@@ -393,7 +558,6 @@ else
  call psetr('TEXT_BOX_Y_POSITION',ydim*(1.-yamtitle)-0.1)
 endif
 call psetr('TEXT_BOX_Y_LENGTH',ydim*yamtitle-0.02 )
-call psetc('TEXT_QUALITY','MEDIUM')
 call psetc('TEXT_COLOUR','BLACK')
 call psetc('TEXT_JUSTIFICATION','LEFT')
 call pseti('TEXT_LINE_COUNT',3)
@@ -438,7 +602,7 @@ if (llgps) then
   zbot=1
   zbinsize=2.
   inbinpop=int((ztop+1.)/zbinsize)-int(zbot/zbinsize)
-elseif (.not.ldiasi .and. .not.ldairs) then
+elseif (.not.ldiasi .and. .not.ldairs .and. .not.ldcris) then
   inbinpop=inbin
 endif
 if (allocated(cpop)) deallocate(cpop)
@@ -449,7 +613,7 @@ allocate(cpop2(inbinpop))
 !if (ldairs .or. llgps) then
 if (llgps) then
   call calcairspop(js,js2,itmpop,zbot,ztop,zbinsize,loverlay,inbin, &
-                   inbinpop,cpop,cpop2,ldairs,ldiasi)
+                   inbinpop,cpop,cpop2,ldairs,ldiasi,ldcris)
 endif
 
 if (allocated(zvaly)) deallocate(zvaly)
@@ -489,7 +653,7 @@ itop=1
 if (sta(js)%nbbin==0 .or. ibufrtyp==206) then   ! pressure binning (upside down)
   if (.not.ldairs) then
     llpreslayer=.false.
-    if (ibufrtyp==206) then
+    if (ibufrtyp==206 .and. .not.lavk) then
       ! If required for ozone we write layer number, not pressure value
       cbin(:)=' '
       do jj=1,isatpnbids
@@ -497,13 +661,13 @@ if (sta(js)%nbbin==0 .or. ibufrtyp==206) then   ! pressure binning (upside down)
           if (isatpparam(jj)==ibufrpar .or. isatpparam(jj)==99999) then
             llpreslayer=.true.
             isb=isatpbin(jj)
-            isb=inbin-isb+1
+            !isb=inbin-isb+1
             if (isb < 1 .or. isb > inbin) call abor1('plotrms: Illegal preslayer bin')
             zbin=satplower(jj)
             if (abs(zbin-nint(zbin))<0.01) then
-              write(cbin(isb),'(I6)') nint(satplower(jj))
+              write(cbin(isb),'(I6)') nint(zbin)
             else
-              write(cbin(isb),'(F8.1)') satplower(jj)
+              write(cbin(isb),'(F8.1)') zbin
             endif
           endif
         endif
@@ -590,7 +754,7 @@ else                         ! for arbitrary binning
         write(cbin(jp),'(f7.1)') &
           sta(js)%refval+(float(jp)-0.5)*sta(js)%sizebin
       endif  
-      if (.not.(ldairs.or.llgps.or.ldiasi.or.llradarwindelvaz)) then
+      if (.not.(ldairs.or.llgps.or.ldiasi.or.ldcris.or.llradarwindelvaz)) then
         write(cpop(jp),'(i10)') sta(js)%pop(inbin-jp+1,1,1,itmpop)
         ! for overlay, red pop is the signed difference w.r.t to the ref dataset.
         if(loverlay) then
@@ -668,6 +832,25 @@ else                         ! for arbitrary binning
              exit loopiasi
           endif
         enddo loopiasi
+      elseif (ldcris) then
+        zvaly(jp)=zhuge
+        loopcris:do jj=hsris_band_lower,hsris_band_upper
+          if ( jp == mcrischannel(jj) ) then
+             select case (hsris_plot)
+               case(1)
+                 zvaly(jp)=crispress(jj)
+               case(2)
+                 zvaly(jp)=float(jj)
+               case(3)
+                 zvaly(jp)=float(mcrischannel(jj))
+               case(4)
+                 zvaly(jp)=criswavenum(jj)
+               case(5)
+                 zvaly(jp)=crisfreq(jj)
+             end select
+             exit loopcris
+          endif
+        enddo loopcris
       else
         zvaly(jp)=float(jp)
       endif
@@ -758,6 +941,47 @@ else                         ! for arbitrary binning
         endif
       endif
     enddo
+  elseif (ldcris) then
+    do jp=1,inbinpop
+      isum=0
+      isum2=0
+      zlower=zbot+max(1,nint(ztick*(jp-1.5)))
+      zupper=zbot+nint(ztick*(jp-0.5))
+      do jj=hsris_band_lower,hsris_band_upper
+        select case(hsris_plot)
+          case(1)
+            zzz=crispress(jj)
+          case(2)
+            zzz=float(jj)
+          case(3)
+            zzz=float(mcrischannel(jj))
+          case(4)
+            zzz=criswavenum(jj)
+          case(5)
+            zzz=crisfreq(jj)
+        end select
+        if (zzz .ge. zlower .and. zzz .lt. zupper) then
+          isum=isum+sta(js)%pop(mcrischannel(jj),1,1,itmpop)
+        ! for overlay, red pop is the signed difference w.r.t to the ref dataset.
+          if(loverlay) then
+            isum2=isum2+sta2(js2)%pop(mcrischannel(jj),1,1,itmpop)
+          endif
+        endif
+      enddo
+      write(cpop(jp),'(i10)') isum
+      if (loverlay) then
+        inumbdiff=isum-isum2
+!     The colours have been de-activated for population difference.
+!     Will be reverted once magics++ updated
+        if (inumbdiff > 0) then
+           write(cpop2(jp),'(A,1x,i10,1x,A)') "<font colour='black'>",inumbdiff,"</font>"
+        elseif (inumbdiff < 0) then
+           write(cpop2(jp),'(A,1x,i10,1x,A)') "<font colour='red'>",inumbdiff,"</font>"
+        else
+          cpop2(jp)='  '
+        endif
+      endif
+    enddo
   endif
   ! French Amsu: plot AMSU only from RTOVS (bins 32-39 if nbbin=39)
   if ((cobsformat=='CMA').or.(cobsformat=='ODB')) then
@@ -807,7 +1031,6 @@ call psetr('TEXT_BOX_X_POSITION',xdim*(1.-xampop)/2.+xdim*xampop*0.5 )
 call psetr('TEXT_BOX_Y_POSITION',ydim*(1.-yamtitle)-ydim*zgap*0.6 )
 call psetr('TEXT_BOX_X_LENGTH',xdim/10. )
 call psetr('TEXT_BOX_Y_LENGTH',ydim/10. )
-call psetc('TEXT_QUALITY','MEDIUM')
 call psetc('TEXT_COLOUR','BLACK')
 call pseti('TEXT_LINE_COUNT',1)
 if (loverlay) then
@@ -823,7 +1046,7 @@ call psetc('AXIS_POSITION','LEFT')
 call psetc('AXIS_LINE','OFF')
 call psetc('AXIS_TITLE','OFF')
 call psetc('AXIS_TICK','OFF')
-if (.not.ldiasi .and. .not. ldairs) then
+if (.not.ldiasi .and. .not. ldairs .and. .not. ldcris) then
   if (sta(js)%nbbin==0 .or. ibufrtyp==206) then
     ztop=float(itop)
     zbot=float(inbin)
@@ -846,11 +1069,11 @@ if (.not.ldiasi .and. .not. ldairs) then
   endif
 endif
 call psetr('AXIS_TICK_INTERVAL',ztick)
-!!if (llgps .or. ldiasi) then
+!!if (llgps .or. ldiasi .or. ldcris) then
 if (llgps) then
   call psetr('AXIS_MAX_VALUE',ztop)
   call psetr('AXIS_MIN_VALUE',zbot+int(zbot/ztick))
-elseif ((ldiasi .or. ldairs) .and. hsris_plot == 1) then
+elseif ((ldiasi .or. ldairs .or. ldcris) .and. hsris_plot == 1) then
   call psetr('AXIS_MAX_VALUE',zbot)
   call psetr('AXIS_MIN_VALUE',ztop)
 else
@@ -864,7 +1087,7 @@ call psetc('AXIS_TICK_LABEL_TYPE','LABEL_LIST')
 call preset('AXIS_TICK_LABEL_LIST')
 if (sta(js)%nbbin==0 .or. ibufrtyp==206 .or. llgps) then
   call pset1c('AXIS_TICK_LABEL_LIST',cpop(itop:inbinpop),inbinpop-itop+1)
-elseif ( ldiasi .or. ldairs ) then
+elseif ( ldiasi .or. ldairs .or. ldcris ) then
   call pset1c('AXIS_TICK_LABEL_LIST',cpop(itop:inbinpop),inbinpop-itop+1)
 else
   call pset1c('AXIS_TICK_LABEL_LIST',cpop(inbinpop:1:-1),inbinpop)
@@ -885,7 +1108,7 @@ if (loverlay) then
   call psetr('TEXT_BOX_Y_LENGTH',ydim/10. )
   call psetr('Text_font_size',ydim*zgap/4.)
   CALL PSETC  ('TEXT_HTML',  'on')
-  CALL PSETC  ('TEXT_LINE_1','<font colour=\"red\">ref - </font> <font colour=\"black\">exp</font>')
+  CALL PSETC  ('TEXT_LINE_1','<font colour=\"black\">exp - </font> <font colour=\"red\">ref</font>')
   call ptext
 
   call psetc('AXIS_TICK_LABEL_TYPE','LABEL_LIST')
@@ -950,9 +1173,9 @@ do jitm=1,sta(js)%nbitm
              &  sta(js)%itm(jitm)==irsigoest_item .or. &
              &  sta(js)%itm(jitm)==irsigbest_item .or. &
              &  sta(js)%itm(jitm)==irsigaest_item )
-  if ((ldairs.or.ldiasi) .and. jhsris.gt.4 .and. &
+  if ((ldairs.or.ldiasi.or.ldcris) .and. jhsris.gt.4 .and. &
       (sta(js)%itm(jitm)/=ibcor_item .and. sta(js)%itm(jitm)/=iubfg_item)) cycle
-  if ((ldairs.or.ldiasi) .and. jhsris.le.4 .and. &
+  if ((ldairs.or.ldiasi.or.ldcris) .and. jhsris.le.4 .and. &
       (sta(js)%itm(jitm)==ibcor_item .or. sta(js)%itm(jitm)==iubfg_item)) cycle
   if (llsquareroot) cycle
   do jp=1,inbin
@@ -1000,9 +1223,9 @@ if (loverlay) then
     if (itm2loc==nindef) cycle
     if ((sta(js)%itm(jitm)==ibcor_item .or. (sta(js)%itm(jitm)==ibcctrl_item)).and..not.ldplotbias) cycle
     if (sta(js)%itm(jitm)==idval_item .and..not.lplotobs) cycle
-    if ((ldairs.or.ldiasi) .and. jhsris.gt.4 .and. &
+    if ((ldairs.or.ldiasi.or.ldcris) .and. jhsris.gt.4 .and. &
       (sta(js)%itm(jitm)/=ibcor_item .and. sta(js)%itm(jitm)/=iubfg_item)) cycle
-    if ((ldairs.or.ldiasi) .and. jhsris.le.4 .and. &
+    if ((ldairs.or.ldiasi.or.ldcris) .and. jhsris.le.4 .and. &
       (sta(js)%itm(jitm)==ibcor_item .or. sta(js)%itm(jitm)==iubfg_item)) cycle
     do jp=1,inbin
       ipop=sta2(js2)%pop(jp,1,1,itm2loc)
@@ -1249,7 +1472,8 @@ call psetc('AXIS_TICK', 'ON')
 call psetc('AXIS_TICK_LABEL','ON')
 call psetr('AXIS_TICK_LABEL_HEIGHT',ydim*zgap/5. )
 if (llgps) then
-  call psetc('AXIS_TITLE_TEXT','Kilometre ')
+  write(y_title,'(a,I4,a)') "Height (",gpsvertbin,"m)"
+  call psetc('AXIS_TITLE_TEXT',y_title)
   call psetc('AXIS_TICK_LABEL_TYPE','NUMBER')
   call psetc('AXIS_TICK_LABEL_FORMAT','(F5.0)')
 else
@@ -1266,7 +1490,7 @@ else
     call psetc('AXIS_TITLE_TEXT',cobit(sta(js)%coorditem))
   endif
   call psetc('AXIS_TICK_LABEL_TYPE','LABEL_LIST')
-  if (ldiasi .or. ldairs) then
+  if (ldiasi .or. ldairs .or. ldcris) then
     call psetc('AXIS_TICK_LABEL_TYPE','NUMBER')
     if (lfrequencyaxis) then
       !!!  num(Cm-1) = 645. + 0.25* (channel_number - 1) 
@@ -1310,11 +1534,11 @@ endif
 !!!!endif
 ! vertical axis = pressure classes or obs index (with different ordering)
 call psetr('AXIS_TICK_INTERVAL',ztick)
-!!if (llgps.or.ldiasi) then
+!!if (llgps.or.ldiasi.or.ldcris) then
 if (llgps) then
   call psetr('AXIS_MAX_VALUE',ztop)
   call psetr('AXIS_MIN_VALUE',zbot+int(zbot/ztick))
-elseif ((ldiasi .or. ldairs) .and. hsris_plot == 1) then
+elseif ((ldiasi .or. ldairs .or. ldcris) .and. hsris_plot == 1) then
   call psetr('AXIS_MAX_VALUE',zbot)
   call psetr('AXIS_MIN_VALUE',ztop)
 else
@@ -1330,9 +1554,9 @@ i2style=0
 do jitm=1,sta(js)%nbitm
   if ((sta(js)%itm(jitm)==ibcor_item .or. (sta(js)%itm(jitm)==ibcctrl_item)).and..not.ldplotbias) cycle
   if (sta(js)%itm(jitm)==idval_item .and..not.lplotobs) cycle
-  if ((ldairs.or.ldiasi) .and. jhsris.gt.4 .and. &
+  if ((ldairs.or.ldiasi.or.ldcris) .and. jhsris.gt.4 .and. &
       (sta(js)%itm(jitm)/=ibcor_item .and. sta(js)%itm(jitm)/=iubfg_item)) cycle
-  if ((ldairs.or.ldiasi) .and. jhsris.le.4 .and. &
+  if ((ldairs.or.ldiasi.or.ldcris) .and. jhsris.le.4 .and. &
       (sta(js)%itm(jitm)==ibcor_item .or. sta(js)%itm(jitm)==iubfg_item)) cycle
   !                    overlayed curves if applicable
   idxitm=sta(js)%itm(jitm)
@@ -1380,7 +1604,7 @@ do jitm=1,sta(js)%nbitm
       endif
     enddo
     i2style=i2style+1
-    if (ldairs .or. ldiasi) then
+    if (ldairs .or. ldiasi .or. ldcris) then
       ithick2    = iplthick_airs(max(1,size(iplthick_airs)-i2style+1))
       clplstyle2 = cplstyle_airs(max(1,size(cplstyle_airs)-i2style+1))
       clplcolour2= cplcolour_airs(max(1,size(cplcolour_airs)-i2style+1 ))
@@ -1405,7 +1629,7 @@ do jitm=1,sta(js)%nbitm
     call psetc('LEGEND_USER_TEXT',trim(cobit(idxitm))//'(ref)')
 
     itrimloc2(:)=-99999
-    if (ldiasi .or. ldairs) then
+    if (ldiasi .or. ldairs .or. ldcris) then
       iprev=1
       itrim2=0
       do jj=1,inbin
@@ -1424,7 +1648,7 @@ do jitm=1,sta(js)%nbitm
           ztrimvaly2(itrim2)=zvaly(jj)
         endif
       enddo
-      if (hsris_plot == 1 .and. (ldiasi .or. ldairs)) then
+      if (hsris_plot == 1 .and. (ldiasi .or. ldairs .or. ldcris)) then
       do jj=1, itrim2
         zzz=ztrimvaly2(jj)
         do jp=jj+1, itrim2
@@ -1451,7 +1675,7 @@ do jitm=1,sta(js)%nbitm
     ! Plot symbols at isolated levels if any
     !              overlayed symbols if applicable
     itm2loc=sta(js)%itm2loc(jitm)
-    if (loverlay .and. itm2loc <= sta2(js2)%nbitm .and. .not.ldiasi) then
+    if (loverlay .and. itm2loc <= sta2(js2)%nbitm .and. .not.ldiasi .and. .not.ldcris) then
       if (itm2loc==nindef) cycle
       lisol=.false.
       do jp=1,inbin
@@ -1487,7 +1711,7 @@ do jitm=1,sta(js)%nbitm
       endif
     endif
     !           main symbols
-    if (.not.ldiasi) then
+    if (.not.ldiasi .and. .not.ldcris) then
     lisol=.false.
     do jp=1,inbin
       if (llplotchannel(jp)) then
@@ -1575,7 +1799,7 @@ do jitm=1,sta(js)%nbitm
     zvalx(:)=zhuge
   endif
   istyle=istyle+1
-  if (ldairs .or. ldiasi) then
+  if (ldairs .or. ldiasi .or. ldcris) then
     ithick1    = iplthick_airs(min(istyle,size(iplthick_airs)))
     clplstyle1 = cplstyle_airs(min(istyle,size(iplthick_airs)))
     clplcolour1=cplcolour_airs(min(istyle,size(iplthick_airs)))
@@ -1600,9 +1824,8 @@ do jitm=1,sta(js)%nbitm
 
   call psetc('LEGEND','ON')
   call psetc('legend_user_text', trim(cobit(idxitm)))
-  call psetc('text_quality','medium')
   itrimloc(:)=-99999
-  if (ldiasi .or. ldairs) then
+  if (ldiasi .or. ldairs .or. ldcris) then
     iprev=1
     itrim=0
     do jj=1,inbin
@@ -1621,8 +1844,8 @@ do jitm=1,sta(js)%nbitm
         ztrimvaly(itrim)=zvaly(jj)
       endif
     enddo
-    if (hsris_plot == 1 .and. (ldiasi .or. ldairs)) then
-    do jj=1, itrim
+    if (hsris_plot == 1 .and. (ldiasi .or. ldairs .or. ldcris)) then
+     do jj=1, itrim
       zzz=ztrimvaly(jj)
       do jp=jj+1, itrim
        if ( ztrimvaly(jp) < zzz ) then
@@ -1634,7 +1857,7 @@ do jitm=1,sta(js)%nbitm
          ztrimvalx(jj)=zz
        endif
       enddo
-    enddo
+     enddo
     endif
     call pset1r('GRAPH_CURVE_X_VALUES',ztrimvalx,itrim)
     call pset1r('GRAPH_CURVE_Y_VALUES',ztrimvaly,itrim)
@@ -1645,7 +1868,6 @@ do jitm=1,sta(js)%nbitm
   call pgraph
 
   !           main symbols
-  if (.not.ldiasi) then
   lisol=.false.
   do jp=1,inbin
     if (llplotchannel(jp)) then
@@ -1669,8 +1891,6 @@ do jitm=1,sta(js)%nbitm
             ipopa=ipopa+sta(js)%pop(ipa,jp2,1,jitm)
         ENDDO
       endif
-      !!if ( ipop>=minpop .and. ipopb<minpop .and. ipopa<minpop .and. &
-      !! &  itrimloc(jp)<0  ) then
       if ( ipop>=minpop .and. ipopb<minpop .and. ipopa<minpop ) then
         lisol=.true.
       else
@@ -1692,7 +1912,6 @@ do jitm=1,sta(js)%nbitm
     if (.true.) call pgraph
     call psetc('legend','ON')
   endif
-  endif
 
 enddo
 call psetc('LEGEND','OFF')
@@ -1701,9 +1920,9 @@ call psetc('GRAPH_SYMBOL','OFF')
       ! 6. Profile of bias (done in a subroutine to reduce the size of this one)
 
 call plotrmsbias(js,js2,inbin,cbin,zvaly,ztop,zbot,ztick,xdim,ydim, &
-                 yamtitle,xampop,zgap,ldairs,llgps,ldiasi,llradarwindelvaz, &
+                 yamtitle,xampop,zgap,ldairs,llgps,ldiasi,ldcris,llradarwindelvaz, &
                  ldplotbias,llplotchannel,llplotchannel2,itrim,itrimloc,itrim2,itrimloc2, &
-                 ztrimvaly,ztrimvaly2,jhsris)
+                 ztrimvaly,ztrimvaly2,jhsris,lavk)
 
 ! Reset to default black colour
 

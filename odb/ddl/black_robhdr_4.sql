@@ -38,6 +38,12 @@ CREATE VIEW black_robhdr_4 AS
          windspeed10m UPDATED,          // possibly updated
          reportype,
          satellite_identifier,      // readonly
+         asr_pclear,                     // AMOUNT SEGMENT CLOUD FREE ASR GEOS
+         asr_pcloudy,                    // CLOUD AMOUNT IN SEGMENT (LOW+MIDDLE+HIGH)
+         asr_pcloudy_low,                // CLOUD AMOUNT IN SEGMENT LOW-CLOUDS
+         asr_pcloudy_middle,             // CLOUD AMOUNT IN SEGMENT MIDLE-CLOUDS
+         asr_pcloudy_high,               // CLOUD AMOUNT IN SEGMENT HIGH-CLOUDS
+         source,                        // r/o
   FROM   timeslot_index, index, hdr, sat, radiance, modsurf
   WHERE	 (obstype = $satem)
     AND  (codetype = $atovs)

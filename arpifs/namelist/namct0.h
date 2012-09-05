@@ -4,7 +4,7 @@ NAMELIST/NAMCT0/LFDBOP,LGRBOP,LFBDAP &
               &,LARPEGEF_RDGP_INIT,LARPEGEF_RDGP_TRAJHR,LARPEGEF_RDGP_TRAJBG,LARPEGEF_WRGP_HIST &
               &,CFPNCF,CNMEXP,CFCLASS,CTYPE,CNPPATH,CFDIRLST &
               &,NCONF &
-              &,LSLAG,LAPRXPK,LTWOTL &
+              &,LSLAG,LTWOTL &
               &,LSCMEC &
               &,NFPOS &
               &,NSTOP ,N2DINI &
@@ -18,6 +18,7 @@ NAMELIST/NAMCT0/LFDBOP,LGRBOP,LFBDAP &
               &,CFPATH, LIOLEVG &
               &,LGUESS,LOBS,LOBSC1,LSIMOB,LNOBGON &
               &,LSCREEN,L_SPLIT_SCREEN,L_SCREEN_CALL, LSCREEN_OPENMP &
+              &,LMONITORING &
               &,LINFLAT,LINFLP9,LINFLF1 &
               &,NCNTVAR, NINTERPTRAJ, NINTERPINCR &
               &,LSPRT,LRFRIC,LNHDYN,LRUBC &
@@ -29,10 +30,10 @@ NAMELIST/NAMCT0/LFDBOP,LGRBOP,LFBDAP &
               &,LVERCOR &
               &,LRETCFOU,LWRTCFOU,LRFOUTCNORM,LRGPTCNORM &
               &,LTRAJNH &
-              &,LVERTFE,NVSCH,LSLADREP,LVECADIN &
+              &,LSLADREP,LVECADIN &
               &,LPC_NESCT,LPC_NESC, LPC_FULL, LPC_CHEAP &
               &,LBACKG,LSPBSBAL,LAROME &
-              &,NFRCORM,LSFORC,LSFORCS,LCALLSFX,LSFXLSM
+              &,NFRCORM,LSFORC,LSFORCS,LCALLSFX,LSFXLSM,CMETER,CEVENT
              
 
 !     ------------------------------------------------------------------

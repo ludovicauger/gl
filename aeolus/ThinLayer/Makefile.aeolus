@@ -4,7 +4,7 @@
 #                                          #
 #    Written by:  Jos de Kloe/David Tan    #
 #    created:     03-Apr-2006              #
-#    last change: 18-Aug-2006              #
+#    last change: 19-Jul-2011              #
 #------------------------------------------#
 
 # General settings and compiler options
@@ -15,6 +15,10 @@ include ../support/Objects.txt
 
 # include a little file defining which DataStructures objects to use
 include ../DataStructures/Objects.txt
+
+# include the ee_cfi library in case we wish to use it
+# this defines the LIBS_DIR and LIBS variables
+include ../library_definition
 
 # include a little file defining which xml objects to use
 # this file defines the library switches: XML_LIBS_DIR and XML_LIBS
@@ -56,7 +60,7 @@ $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS1) -o $(EXECUTABLE1) \
                 $(EXECUTABLE1).o $(OBJECTS1) \
-                $(XML_LIBS_DIR) $(XML_LIBS)
+                $(LIBS_DIR) $(LIBS)
 
 # make all needed object files
 $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
@@ -84,7 +88,7 @@ $(OBJECTS_DIRECTBINARYIO):
 # a rule to create the Makeoptions file, in case it is missing
 #--------------------------------------------------------------------
 ../Makeoptions:
-	cd ..; Set_Makeoptions
+	cd ..; ./Set_Makeoptions.sc
 
 #--------------------------------------------------------------------
 # some code to clean up and build again

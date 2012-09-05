@@ -12,19 +12,21 @@ module RayleighBrillouinProcessing
   !     reformatted as a Fortran90 module
   !     by J. de Kloe, KNMI, 09-11-2005
   !
-  !     Modifications:
-  !     23-Dec-2005 David Tan  Add in output derivative of wind w.r.t R.
-  !     11-Apr-2006 Paul Poli  Added routine to load RBC data into memory,
-  !                            removed previous variables T1,T2 etc..
-  !                            and replaced them by variable RBC
-  !     12-May-2006 D. Tan     Null use of ParKind1 module
-  !     17-Aug-2006 P. Poli    Removed obsolete variables
-  !     30-Jul-2007 P. Poli    Remove variable RBC to make dataflow explicit
-  !     16-Oct-2007 P. Poli    Change RBC default date
-  !     18-Oct-2007 J. de Kloe added a nullify statement and fixed some intents
-  !     16-Jan-2008 J. de Kloe phase out integer kind i_
-  !     12-Mar-2008 J. de Kloe adapted to changed interface of DirectBinaryIO
-  !     28-Sep-2009 D. Tan     Internal reference pulse inversion
+  ! Modifications:
+  ! 23-Dec-2005 David Tan  Add in output derivative of wind w.r.t R.
+  ! 11-Apr-2006 Paul Poli  Added routine to load RBC data into memory,
+  !                        removed previous variables T1,T2 etc..
+  !                        and replaced them by variable RBC
+  ! 12-May-2006 D. Tan     Null use of ParKind1 module
+  ! 17-Aug-2006 P. Poli    Removed obsolete variables
+  ! 30-Jul-2007 P. Poli    Remove variable RBC to make dataflow explicit
+  ! 16-Oct-2007 P. Poli    Change RBC default date
+  ! 18-Oct-2007 J. de Kloe added a nullify statement and fixed some intents
+  ! 16-Jan-2008 J. de Kloe phase out integer kind i_
+  ! 12-Mar-2008 J. de Kloe adapted to changed interface of DirectBinaryIO
+  ! 28-Sep-2009 D. Tan     Internal reference pulse inversion
+  ! 07-Jul-2011 J. de Kloe remove workarounds to read old L1B file versions
+  !
   !  #]
   !  #[ modules used
 
@@ -34,7 +36,8 @@ module RayleighBrillouinProcessing
 !  USE Arraytools,      only:
 !  USE LunManager,      only:
 !  USE Interp1,         only: 
-  USE ErrorHandler,    only: program_abort, no_error, error_allocate, error_programming
+  USE ErrorHandler,    only: no_error, error_allocate, error_programming
+  USE Logging, only: program_abort
 
   ! use the iliad code for Rayleigh-Brillouin processing
   USE TentiSpectrum, only: read_tentispectrum, read_trans, read_grid,&
@@ -42,7 +45,6 @@ module RayleighBrillouinProcessing
   USE RBC_DataStructure, only: RBC_DataType, Init_RBC_DataStructure, &
                                Delete_RBC_DataStructure
   USE ReadRBCdata, only: ReadRBCfile, InitReadRBCfileModule
-  USE VerbosityControl, only: VerbosityError
 
   !  #]
   !  #[ variables, parameters
@@ -238,8 +240,7 @@ contains
          call program_abort(error_flag,"Init_RBC_DataStructure")  
     print *,"Load_Rayl_Brill_Tables: Initialized RBC_DS"
 
-    call InitReadRBCfileModule(standalone_version,&
-                               error_flag,ChoosenVerbosity=VerbosityError)
+    call InitReadRBCfileModule(standalone_version,error_flag)
     IF (error_flag .ne. no_error) &
          call program_abort(error_flag,"InitReadRBCfileModule")
 

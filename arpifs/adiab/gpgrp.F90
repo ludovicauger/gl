@@ -9,7 +9,7 @@ SUBROUTINE GPGRP( &
  & PHIHL,PHIHM,PHIFL,PHIFM, &
  & PVCTSF,PVCMUSF,PVCMUSFL,PVCMUSFM, &
  ! --- OUTPUT ----------------------------------------------------------------
- & PSGRTL,PSGRTM,PSGRTSL,PSGRTSM, &
+ & PSGRTL,PSGRTM, &
  ! --- OPTIONAL --------------------------------------------------------------
  & LDRWSDLR,PRDLR)
 
@@ -84,8 +84,6 @@ SUBROUTINE GPGRP( &
 !         * OUTPUT:
 !           PSGRTL      : zonal comp. of pressure (semi-reduced) gradient force
 !           PSGRTM      : merid comp. of pressure (semi-reduced) gradient force
-!           PSGRTSL     : zonal comp. of surf pressure (semi-reduc) grad force
-!           PSGRTSM     : merid comp. of surf pressure (semi-reduc) grad force
 
 !         * OPTIONAL INPUT:
 !           LDRWSDLR    : key for metric terms in Wood and Staniforth DL eqns
@@ -120,6 +118,7 @@ SUBROUTINE GPGRP( &
 !   K. Yessad (Dec 2008): remove dummy CDLOCK
 !   K. Yessad (March 2009): correct false comments for LRWSDLG=T
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
+!   N. Wedi (Nov 2011) : cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -166,8 +165,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCMUSFL(KPROMVC,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCMUSFM(KPROMVC,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSGRTL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSGRTM(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSGRTSL(KPROMNH) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSGRTSM(KPROMNH) 
 LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDRWSDLR
 REAL(KIND=JPRB),OPTIONAL,INTENT(IN) :: PRDLR(KPROMA,0:KFLEV,JP_DIMR)
 
@@ -483,14 +480,6 @@ ELSEIF(LLRWSDLR) THEN
     ENDDO
   ENDDO
 
-ENDIF
-
-! * In the NH model, PSGRT(L,M) at jlev=KFLEV is copied in PSGRTS(L,M).
-IF (LNHDYN) THEN
-  DO JROF=KSTART,KPROF
-    PSGRTSL(JROF)=PSGRTL(JROF,KFLEV)
-    PSGRTSM(JROF)=PSGRTM(JROF,KFLEV)
-  ENDDO
 ENDIF
 
 !     ------------------------------------------------------------------

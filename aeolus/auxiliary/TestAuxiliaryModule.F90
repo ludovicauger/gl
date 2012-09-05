@@ -28,7 +28,8 @@ program TestAuxiliaryModule
   ! define some parameters for verbosity control
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
   ! define a module to handle errors and program aborts
-  USE ErrorHandler, only: no_error, program_abort
+  USE ErrorHandler, only: no_error
+  USE Logging, only: program_abort
 
   ! define profile type and a function to fill it with data
   USE AuxiliaryModule, only: profile_type, GetAuxiliaryData, &

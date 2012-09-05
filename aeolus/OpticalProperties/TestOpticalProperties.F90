@@ -4,19 +4,26 @@ program TestOpticalProperties
   !   
   !     created:     05-01-2006, by: J. de Kloe
   !
-  !     Modifications:
-  !     12-May-2006 D. Tan       Null use of ParKind1 module
-  !     23-Jun-2006 J. de Kloe   updated to new interface of Opt.Prop. module
-  !     05-Oct-2006 J. de Kloe   added use of WorkingDataType
-  !     23-Oct-2006 D. Tan       Use of WorkingDataType for old L2B-working
-  !     24-Apr-2007 J. de Kloe   phase out the SummaryVars code
-  !     28-Aug-2007 D. Tan       Phase out obsolete init routine.
-  !     03-Sep-2007 P. Poli      Modified calls to Init_L1B_ and Delete_L1B_
-  !     04-Sep-2007 P. Poli      change L1B_DataType to L1B_BRC_DataType
-  !     16-Jan-2008 J. de Kloe   phase out integer kind i_
-  !     23-Oct-2008 J. de Kloe   adapted to changed InitWorkingdata call
-  !     27-Oct-2008 J. de Kloe   adapted to use new interface of 
-  !                              Init_L1B_BRC_DataStructure
+  ! Modifications:
+  !  12-May-2006 D. Tan      Null use of ParKind1 module
+  !  23-Jun-2006 J. de Kloe  updated to new interface of Opt.Prop. module
+  !  05-Oct-2006 J. de Kloe  added use of WorkingDataType
+  !  23-Oct-2006 D. Tan      Use of WorkingDataType for old L2B-working
+  !  24-Apr-2007 J. de Kloe  phase out the SummaryVars code
+  !  28-Aug-2007 D. Tan      Phase out obsolete init routine.
+  !  03-Sep-2007 P. Poli     Modified calls to Init_L1B_ and Delete_L1B_
+  !  04-Sep-2007 P. Poli     change L1B_DataType to L1B_BRC_DataType
+  !  16-Jan-2008 J. de Kloe  phase out integer kind i_
+  !  23-Oct-2008 J. de Kloe  adapted to changed InitWorkingdata call
+  !  27-Oct-2008 J. de Kloe  adapted to use new interface of 
+  !                          Init_L1B_BRC_DataStructure
+  !  21-Jul-2011 J. de Kloe  adapt to changed interface in opticalproperties.F90
+  !  01-Sep-2011 J. de Kloe  adapted to interface changes
+  !  01-Dec-2011 J. de Kloe  adapted to changes in the workingdata structure
+  !  08-Dec-2011 J. de Kloe  adapted to changes in the opticalproperties module
+  !  04-Jan-2012 J. de Kloe  adapted to changes in the workingdata structure
+  !  11-Jan-2012 J. de Kloe  small bugfix in filling of scatratio
+  !  27-Feb-2012 J. de Kloe  remove 2 unused parameters
   !
   !  #]
   !  #[ Modules used:
@@ -27,6 +34,7 @@ program TestOpticalProperties
                                Calc_Extinction, Calc_BackscatterRatio,&
                                Calc_Extinction_Old, &
                                Copy_Extinction_Rayl_to_Mie, &
+                               Calibration_FP_On_Upper_Bin, &
                                CloseOpticalProperties
 
   USE L2B_AuxPar_DataStructure, only: Scat_Ratio_Undefined, &
@@ -41,16 +49,19 @@ program TestOpticalProperties
                                Delete_L1B_BRC_DataStructure
   USE L1B_PCD_ADS, only: Init_L1B_PCD_ADS, Delete_L1B_PCD_ADS
   USE Working_Datastructure, only: WorkingDataType,InitWorkingData, &
-                                   DeleteWorkingData !, PrintWorkingData
-  USE EE_CFI_Datatypes, only: IntAuc, IntAs, IntAul
+                                   DeleteWorkingData, AllocateMeasLevelData
+                                   !, PrintWorkingData
+  USE EE_CFI_Datatypes, only: IntAuc, IntAus, IntAul, &
+                              missing_indicator_FAdoxy
   USE MolScat,  only: InitMolScatModule, get_ref_mol_scat
-  ! support modules
-  USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
-  USE numerics, only: r8_
-  USE ErrorHandler, only: no_error, error_allocate, error_cmdline_options, &
-                          program_abort
 
+  ! support modules
+  USE LunManager, only: get_lun, free_lun
+  USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
+  USE numerics, only: r8_
+  USE ErrorHandler, only: no_error, error_allocate, error_cmdline_options
+  USE logging, only: program_abort
+  USE AeolusConstants, only: N_range_gates
   !  #]
   !  #[ Parameter/Variable/Type declarations
 
@@ -61,7 +72,6 @@ program TestOpticalProperties
   integer            :: error_flag
   integer            :: nr_BRCs_available
   integer            :: read_which_BRC
-!  integer            :: AllocStatus
   integer            :: N_meas, r, m
   integer            :: nr_of_arguments, current_argument_nr
   character(len=256) :: current_argument
@@ -77,14 +87,12 @@ program TestOpticalProperties
   ! define how the measurements are organised
   ! (in 67 profiles consisting of 24 range gates each)
   integer,         parameter :: N_meas_max    = 67 ! max used nr of meas.
-  integer,         parameter :: P             = 15
-  integer,         parameter :: N_range_gates = 24 ! current used nr of gates
-  integer(IntAuc), parameter :: N_Obs_Mie_Max      = 4
-  integer(IntAuc), parameter :: N_Obs_Rayleigh_Max = 4
 
   ! a struct to hold all necessary data for the processor
-  TYPE(L1B_BRC_DataType), save   :: L1B
   TYPE(WorkingDataType)      :: WorkingData
+
+  logical   :: calibr_on_upper_bin
+  real(r8_) :: calibration_and_solid_angle
 
   !  #]
   !  #[ program code
@@ -225,30 +233,9 @@ program TestOpticalProperties
   END DO
 
   ! initialise the modules used by the program
-  call Init_L1B_BRC_DataStructure(L1B, NF_Order=0_IntAul, &
-                                  error_flag=error_flag)
-  IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"Init_L1B_BRC_DataStructure")
-
-  call InitOpticalProperties(PartExt_Method, error_flag,&
-                             ChoosenVerbosity=VerbosityError)
+  call InitOpticalProperties(PartExt_Method, error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitOpticalProperties")
-
-  ! allocate the L1B PCD and fill the backscatter ratio field
-  ! with dummy values, to be able to test the copy routine
-  call Init_L1B_PCD_ADS(L1B%PCD_ADS, N_meas, N_range_gates, error_flag)
-  IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"Init_L1B_PCD_ADS")
-
-  ! fill the L1B scattering_ratio field with dummy data, to be able 
-  ! to run the test on it
-  DO m=1,N_meas
-     DO r=1,N_range_gates
-        L1B%PCD_ADS%Measurement_PCD(m)%&
-             Meas_Alt_Bin_PCD(r)%scattering_ratio = 0.01_r8_*m + 0.0001_r8_*r
-     END DO
-  END DO
 
   filename = "backscatterdata.dat"
 
@@ -258,13 +245,12 @@ program TestOpticalProperties
 
      ! WorkingData must be initialized/deleted every BRC so that
      ! working values from a previous BRC are not retained 
-     call InitWorkingData(WorkingData, &
-                 int(N_range_gates,IntAs), int(N_Meas,IntAs), &
-                 int(P,IntAs), &
-                 int(N_Obs_Mie_Max,IntAs), int(N_Obs_Rayleigh_Max,IntAs),&
-                 error_flag)
+     call InitWorkingData(WorkingData)
+     !int(N_Meas,IntAus)
+
+     call AllocateMeasLevelData(WorkingData, N_Meas, error_flag)
      IF (error_flag .ne. no_error) &
-          call program_abort(error_flag,"InitWorkingData")
+          call program_abort(error_flag,"AllocateMeasLevelData")
 
      !call PrintWorkingData(WorkingData,prefix="testjos",PrintAll=.false.,&
      !                      error_flag=error_flag)
@@ -275,44 +261,75 @@ program TestOpticalProperties
      IF (error_flag .ne. no_error) &
           call program_abort(error_flag,"Fill_WorkingData_With_Lite_Data")
 
-     call Match_Mie_And_Rayleigh_Bins(WorkingData, error_flag)
-     IF (error_flag .ne. no_error) &
-          call program_abort(error_flag,"Match_Mie_And_Rayleigh_Bins")
+     DO m=1,N_meas
+        call Match_Mie_And_Rayleigh_Bins(WorkingData, m, error_flag)
+        IF (error_flag .ne. no_error) &
+             call program_abort(error_flag,"Match_Mie_And_Rayleigh_Bins")
+     END DO
 
      DO m=1,N_meas
-        DO r=1,WorkingData%RayleighMeas(m)%nr_of_range_gates
+        DO r=1,N_range_gates
            alt_mid = &
-                (WorkingData%RayleighMeas(m)%RangeGate(r)%alt_start + &
-                 WorkingData%RayleighMeas(m)%RangeGate(r)%alt_end    )*0.5_r8_
-           ! the two_digits_only workaround trick is needed to remain 
-           ! compatible with the previous code in which this number was 
-           ! read from the lite ascii datafile with a precision of just 
-           ! 2 digits after the period
-           WorkingData%RayleighMeas(m)%RangeGate(r)%calc_mol_backscatter = &
-                get_ref_mol_scat(alt_mid,two_digits_only=.true.)
+                (WorkingData%Meas_Level_Data(m)%&
+                     RayleighMeas%RangeGate(r)%alt_bottom_from_geoid + &
+                 WorkingData%Meas_Level_Data(m)%&
+                     RayleighMeas%RangeGate(r)%alt_top_from_geoid     )*0.5_r8_
+           WorkingData%Meas_Level_Data(m)%&
+                RayleighMeas%RangeGate(r)%calc_mol_backscatter = &
+                get_ref_mol_scat(alt_mid)
+
+           ! fill the L1B scattering_ratio field with dummy data, to be able 
+           ! to run the test on it
+           WorkingData%Meas_Level_Data(m)%&
+                MieMeas%RangeGate(r)%scattering_ratio = &
+                0.01_r8_*m + 0.0001_r8_*r
         END DO
      END DO
 
-     call Calc_Extinction(L1B, WorkingData, &
-                          MolExt_Method, PartExt_Method, error_flag, &
-                          calibr_on_upper_bin=.true.,&
-                          use_lite_test_data=.true.)
-     IF (error_flag .ne. no_error) &
-          call program_abort(error_flag,"Calc_Extinction")
+     calibr_on_upper_bin=.true.
 
-     call Copy_Extinction_Rayl_to_Mie(WorkingData)
+     ! ====  1.  FP calibration on upper bin
+     calibration_and_solid_angle = missing_indicator_FAdoxy
+     IF (calibr_on_upper_bin) THEN
+        IF (PartExt_Method .eq. PartExt_Method_Iterative)  THEN
+           call Calibration_FP_On_Upper_Bin( &
+                   WorkingData, &
+                   MolExt_Method_Proper, &
+                   calibration_and_solid_angle, &
+                   error_flag)
+        END IF
+     ELSE ! no calibration on upper bin
+        ! this should be copied from the instrument calibration
+        ! but set it to 1 for now
+        calibration_and_solid_angle = 1._r8_
+        !print *,"JK: calibration placeholder for: ",&
+        !     "calibration_and_solid_angle"
+     END IF
+     
+     DO m=1,N_meas
+        call Calc_Extinction(WorkingData, m, &
+                             MolExt_Method, PartExt_Method, error_flag, &
+                             calibr_on_upper_bin, &
+                             calibration_and_solid_angle)
+        IF (error_flag .ne. no_error) &
+             call program_abort(error_flag,"Calc_Extinction")
 
-     call Calc_BackscatterRatio(L1B, WorkingData, error_flag, &
-                                Method         = ScatRatio_Method, &
-                                FallbackMethod = ScatRatio_Method2, &
-                                Min_Altitude_for_Assuming_Rho_1 = &
-                                Min_Altitude_for_Assuming_Rho_1)
-     IF (error_flag .ne. no_error) &
-          call program_abort(error_flag,"Calc_BackscatterRatio")
+        ! double, is already done inside Calc_Extinction
+        !call Copy_Extinction_Rayl_to_Mie(WorkingData, m)
+
+        call Calc_BackscatterRatio(WorkingData, m, error_flag, &
+                                   Method         = ScatRatio_Method, &
+                                   FallbackMethod = ScatRatio_Method2, &
+                                   Min_Altitude_for_Assuming_Rho_1 = &
+                                   Min_Altitude_for_Assuming_Rho_1)
+        IF (error_flag .ne. no_error) &
+             call program_abort(error_flag,"Calc_BackscatterRatio")
+     END DO
 
      ! print BackscatterRatio, and Extinction
      ! result for a single Measurement
-     call PrintBackscatterRatio(WorkingData,Meas_Nr=1)
+     call PrintBackscatterRatio(WorkingData,Meas_Nr=1,&
+                                PrintClass=.false.)
 
      ! delete the WorkingData structure, it will be allocated again for
      ! the next BRC after reading the next BRC from the L1B file.
@@ -330,8 +347,6 @@ program TestOpticalProperties
   print *,"=================================="
 
   ! free allocated memory when done
-  call Delete_L1B_PCD_ADS(L1B%PCD_ADS)
-  call Delete_L1B_BRC_DataStructure(L1B)
   call DeleteWorkingData(WorkingData)
   call CloseOpticalProperties
 

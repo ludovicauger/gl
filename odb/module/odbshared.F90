@@ -77,6 +77,9 @@ INTEGER(KIND=JPIM) :: UNDEFDB_actual = UNDEFDB
 INTEGER(KIND=JPIM), parameter :: ODB_NMDI =  2147483647
 REAL(KIND=JPRB),    parameter :: ODB_RMDI = -2147483647.0_JPRB
 
+INTEGER(KIND=JPIM), parameter :: ODB_HDR_ALIGNED = 1
+INTEGER(KIND=JPIM), parameter :: ODB_BODY_ALIGNED = 2
+
 !--   Newline after certain no. of columns (in prtdata)
 INTEGER(KIND=JPIM), parameter :: def_wrapcol = 2147483647
 INTEGER(KIND=JPIM)            ::     wrapcol = def_wrapcol

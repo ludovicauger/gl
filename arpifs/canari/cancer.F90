@@ -12,6 +12,7 @@ SUBROUTINE CANCER
 !   F. Taillefer 05-01-2012  use new QACOST type structure
 !   J.Hague      21-Mar-2011 YGOM Derived type added
 !   C. Soci      28-Feb-2012 Orog+lsm to be used for Mesan corr fct
+!   A.Geer        27-Jul-2012 New GOMs
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -38,7 +39,7 @@ USE QAKEKI   , ONLY : NCQFCO   ,NCQFPC   ,NCQFPI   ,NCQFIN   ,&
  & NCQECO   ,NCQEPC   ,NCQEPI   ,NCQEIN   ,NCLNIN
 USE QAVARA   , ONLY : NVXINV   ,NVMXINV
 USE QACTEX   , ONLY : LVERAL
-USE GOMS_MIX , ONLY : YGOM
+USE GOM_MOD , ONLY : GOM, GOM_GET, GID
 
 IMPLICIT NONE
 
@@ -49,7 +50,7 @@ INTEGER(KIND=JPIM) :: IREJG(JPMXVAR,JPNOTP,0:1), IOROL(2), IOROG(2)
 INTEGER(KIND=JPIM) :: INLV(NOBTOT),ITY(NOBTOT)
 REAL(KIND=JPRB) :: ZSTRET(2)
 REAL(KIND=JPRB) :: ZMREL(JPMXVAR,JPNOTP,2), ZMREG(JPMXVAR,JPNOTP,2)
-LOGICAL :: LLTYP(JPNOTP), LLALT, LLORO, LLAND
+LOGICAL :: LLTYP(JPNOTP), LLALT, LLORO, LLAND, LLGOT
 CHARACTER (LEN = 32) :: CLNOM(JPMXVAR)
 INTEGER(KIND=JPIM) , DIMENSION(:,:), ALLOCATABLE :: ICODW
 
@@ -64,7 +65,7 @@ INTEGER(KIND=JPIM) :: IADW, IADWB, IADWEC, IBAD, IBODY, INBODY, IBPCEBA, IRET, I
 TYPE(TYPE_QACOST)  :: YLCOST
 
 REAL(KIND=JPRB) :: ZALT, ZCORVE, ZDEN2, ZEPS, ZKZ, ZLAT, ZPRB, ZPRES, &
- & ZPRESB, ZPRH, ZPRM(1), ZRES, ZRG, ZSIGG, ZSIGO, ZALTDIF, ZINFO(1)
+ & ZPRESB, ZPRH, ZPRM(1), ZRES, ZRG, ZSIGG, ZSIGO, ZALTDIF, ZINFO(1), ZOROG(1) 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "qastat.h"
@@ -151,14 +152,6 @@ IXNLV = MAXVAL(INLV(1:NOBTOT))
 ALLOCATE (ICODW(NOBTOT,IXNLV))
 ICODW(:,:) = 0
 
-! mise a jour de ECEMIS qui a servi au rejet des parametres de surface
-! selon le masque terre/mer d'interpolation du guess.
-IF (LSLREJ) THEN
-  DO JOBS = 1 , YGOM%NGOMS1D
-    YGOM%YEC(JOBS)%ECEMIS=YGOM%YEC(JOBS)%ECEMIS-REAL(INT(YGOM%YEC(JOBS)%ECEMIS),JPRB)
-  ENDDO
-ENDIF
-
 !-----------------------------------------------------------------------
 !  - 2 - Verification des residus par rapport a sigma.
 !        --------------------------------------------
@@ -177,7 +170,8 @@ DO JOBS = 1 , NOBTOT
   INOW      = 0
   IPOSM     = ROBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
   IF (ZALT /= RMDI) THEN
-    ZALTDIF = ABS(ZALT-YGOM%YEC(IPOSM)%ECOROG/RG)
+    LLGOT  = GOM_GET(GOM, IPOSM, GID%OROG, ZOROG(:), LD_NO_MULTIPOINT=.TRUE.)
+    ZALTDIF = ABS(ZALT-ZOROG(1)/RG)
   ELSE
     ZALTDIF = 0.0_JPRB
   ENDIF

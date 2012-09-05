@@ -73,6 +73,16 @@ module L2B_Proc_Settings
   !    29-Jul-2009 J. de Kloe little bugfix in check_ee_file_presence to
   !                           prevent array-out-of-bounds problem for
   !                           very short input filenames (like "./")
+  !    22-Jun-2011 J. de Kloe adapted Print_Usage_Commandline_Options
+  !                           and Copy_JobOrderData_Items
+  !                           to allow use from the CreateSuperBRCs tool
+  !    21-Jul-2011 J. de Kloe remove code related to the preprocessing 
+  !                           option in the L2B_processor main program.
+  !    31-Aug-2011 J. de Kloe adapt version print message for the
+  !                           CreateSuperBRCs tool
+  !    01-Sep-2011 J. de Kloe more consistent use of N_range_gates constant
+  !    07-Sep-2011 J. de Kloe removed CreateSuperBRCs exceptions again
+  !    03-Nov-2011 J. de Kloe remove exception for old L1B files
   !
   !  #] 
   !  #[ Modules used
@@ -98,17 +108,19 @@ module L2B_Proc_Settings
   USE ErrorHandler, only: no_error, error_cmdline_options, &
                           request_program_to_stop, error_writing_file, &
                           error_reading_file, error_allocate, &
-                          error_programming, error_phased_out
+                          error_programming, error_phased_out, &
+                          error_program_usage
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,&
                      log_error,CheckIfFatalErrorOccurred,GetFatalError
   USE LunManager, only: fileunit_stdout
   USE c_support, only: get_filesize
-  USE AeolusConstants, only: software_TaskName, software_version, &
+  USE AeolusConstants, only: software_version, &
        iodd_version_L2B_N, iodd_version_L1B_N, iodd_version_AuxPar, &
-       iodd_version_AuxMet, iodd_version_AuxRBC, iodd_version_AuxClim
+       iodd_version_AuxMet, iodd_version_AuxRBC, iodd_version_AuxClim, &
+       iodd_version_L2S_N
        ! iodd_version_AuxCal
-  USE StringTools, only: to_lowercase
+  USE StringTools, only: to_lowercase, Split_path_and_filename
   !  #]
   !  #[ Variable and Parameter definitions
 
@@ -151,34 +163,18 @@ module L2B_Proc_Settings
      character(len=maxlen_log_level) :: Stderr_Log_Level
      ! output filename for the optional logfile
      character(len=maxlen_file_name) :: LogFilename
-     ! input  filename for L1B data (without extension)
-     !character(len=256)              :: L1Bfilename
-     !TYPE(DateTimeType)              :: L1Bfile_start
-     !TYPE(DateTimeType)              :: L1Bfile_stop
-     ! replaced by
-     type(FileProperties)             :: L1Bfile
-     ! selected timerange for the L1B input file
-     ! Note that the JobOrder system allows for multiple L1B input
-     ! files, and for multiple allowed timeranges for each L1b file,
-     ! but for now we assume we will only have one L1B file, 
-     ! and this file will have only one timewindow definition for it.
+     ! input file information
+     type(FileProperties) :: L1Bfile
+     type(FileProperties) :: L2BAuxParfile
+     type(FileProperties) :: RBCfile
+     type(FileProperties) :: AuxClmfile
+     type(FileProperties) :: AuxCalfile
+
+     ! note: the L2Bfilename is generated, so there is no need to
+     !       pass it to the processor.
      ! output directory for L2B data
-     !
-     ! note that the L2Bfilename is generated, so there is no need to
-     ! pass it to the processor.
      character(len=maxlen_file_name) :: L2Bresultdir
-     ! input  filename for RBC data (without extension)
-     character(len=maxlen_file_name) :: RBCfilename
-     ! todo: implement use of the joborder specified timerange
-     ! input  filename for L2BP auxiliary parameter file
-     character(len=maxlen_file_name) :: L2BAuxPar_filename
-     ! todo: implement use of the joborder specified timerange
-     ! input  filename for auxiliary calibration file
-     character(len=maxlen_file_name) :: AuxClm_filename
-     ! todo: implement use of the joborder specified timerange
-     ! input  filename for auxiliary calibration file
-     character(len=maxlen_file_name) :: AuxCal_filename
-     ! todo: implement use of the joborder specified timerange
+
      ! input/output filename for NWP data
      integer                         :: NumNWPfiles
      type(FileProperties), dimension(:), pointer   :: NWPfile
@@ -200,7 +196,7 @@ module L2B_Proc_Settings
   ! all these should be replaced by items in the L2B_AuxPar_Type
   ! or added as copied JobOrder items in the L2BP_Settings_type
   ! defined above. (except for items that are for internal use only
-  ! like the use_lite_test_data switch)
+  ! like the UseExperimentalExtAlgorithm switch)
   !-------------------------------------------------------------
 
   ! this one is not yet added to the L2B_AuxPar definition !
@@ -212,30 +208,9 @@ module L2B_Proc_Settings
   ! in development at KNMI 
   logical, save :: UseExperimentalExtAlgorithm
 
-  ! the next 2 items are not available oin the L2B_AuxPar file definitions
-  ! but are kept for our own convenience for testing purposes
-
-  ! use Lite data for testing the processor
-  ! todo: phase out this test setting
-  logical, save :: use_lite_test_data
-
-  ! allow use of older L1B fileformats
-  logical, save :: Allow_Old_L1B_FileFormats
-
-  ! used by preprocessing only
-
-  ! a small text file holding geolocation needed to extract NWP data
-  ! todo: phase out this test setting, once we create a dedicated
-  ! example test program to do this preprocessing (and move it out of the 
-  ! main L2B_processor program).
-  character(len=256), save :: NWPmetadataFilename
-
   !-------------------------------------------------------------
   ! derived switches
   !-------------------------------------------------------------
-  ! actions to be performed by the main program
-  logical, save :: do_preprocessing_step
-  logical, save :: do_primary_processing
 
   ! this one can be derived from the choosen classification type
   ! but for the moment, for testing purposes, just calculate it always
@@ -319,10 +294,10 @@ contains
     L2BP_Settings%LogFilename         = "[undefined]"
     call InitFileProperties(L2BP_Settings%L1Bfile)
     L2BP_Settings%L2Bresultdir        = "[undefined]"
-    L2BP_Settings%RBCfilename         = "[undefined]"
-    L2BP_Settings%L2BAuxPar_filename  = "[undefined]"
-    L2BP_Settings%AuxClm_filename     = "[undefined]"
-    L2BP_Settings%AuxCal_filename     = "[undefined]"
+    call InitFileProperties(L2BP_Settings%RBCfile)
+    call InitFileProperties(L2BP_Settings%L2BAuxParfile)
+    call InitFileProperties(L2BP_Settings%AuxClmfile)
+    call InitFileProperties(L2BP_Settings%AuxCalfile)
     L2BP_Settings%NumNWPfiles         = 0
     nullify(L2BP_Settings%NWPfile)
     L2BP_Settings%System              = "[undefined]"
@@ -344,17 +319,6 @@ contains
 
     ! old settings, not yet included in the L2BP_Settings_type
     ! (TODO: to be phased out)
-
-    do_preprocessing_step = .false.
-    do_primary_processing = .false.
-
-    ! use Lite data for testing the processor
-    use_lite_test_data = .false.
-
-    ! by default, don't allow usage of outdated L1B files
-    Allow_Old_L1B_FileFormats  = .false.
-
-    NWPmetadataFilename = "[undefined]"
 
     ! a switch to enable the experimental extinction algorithm
     ! in development at KNMI. By default disable users unknown to 
@@ -421,10 +385,7 @@ contains
     call logmsg(log_info,"Get_JobOrderName_from_CmdLine: "//&
                           "using JobOrder file: "//trim(filename_JobOrder))
 
-    do_primary_processing = .true.
-
   end subroutine Get_JobOrderName_from_CmdLine
-
     !  #]
   subroutine Get_Additional_Cmdline_Options(L2BP_Settings,error_flag)
     !  #[ get additional commandline options
@@ -438,7 +399,12 @@ contains
     ! local variables
     integer            :: nr_of_arguments, current_argument_nr
     character(len=256) :: current_argument
-    
+    character(len=256) :: path, executable_name
+
+    ! get the executable name
+    call getarg_aeolus(0,current_argument)
+    call Split_path_and_filename(current_argument,path,executable_name)
+
     error_flag = no_error
     nr_of_arguments = iargc_aeolus()
 
@@ -456,14 +422,6 @@ contains
        call getarg_aeolus(current_argument_nr,current_argument)
 
        SELECT CASE (trim(current_argument))
-       CASE ("-1","--preprocess") 
-          !print *,"running L2BP preprocess step:"
-          do_preprocessing_step = .true.
-          do_primary_processing = .false.
-       CASE ("-2","--primary") 
-          !print *,"running L2BP primary code:"
-          do_preprocessing_step = .false.
-          do_primary_processing = .true.
        CASE("-LogFile")
           !  #[
           current_argument_nr = current_argument_nr+1
@@ -476,71 +434,11 @@ contains
           call getarg_aeolus(current_argument_nr,L2BP_Settings%LogFilename)
           print *,'using LogFile: '//trim(L2BP_Settings%LogFilename)
           !  #]
-       CASE("-NWPmetaDataFile")
-          !  #[
-          current_argument_nr = current_argument_nr+1
-          IF (current_argument_nr .gt. nr_of_arguments) THEN
-             print *,"filename is missing after -NWPmetaDataFile option !!!"
-             CALL Print_Usage_Commandline_Options
-             error_flag = error_cmdline_options
-             return
-          END IF
-          call getarg_aeolus(current_argument_nr,NWPMetaDataFilename)
-          print *,'using NWP metadata input/outputfile: '
-          print *,trim(NWPmetaDataFilename)
-          !  #]
-       CASE("-MolExt")
-          !  #[
-          print *,"setting of the MolExt_Method has been moved into"
-          print *,"the L2B AuxPar file; please adapt your code."
-          print *,"(look in the <Optical_Properties_Params>)."
-          error_flag = error_phased_out
-          return
-          !  #]
-       CASE("-PartExt")
-          !  #[
-          print *,"setting of the PartExt_Method has been moved into"
-          print *,"the L2B AuxPar file; please adapt your code."
-          print *,"(look in the <Optical_Properties_Params>)."
-          error_flag = error_phased_out
-          return
-          !  #]
        CASE("-ExpExtAlgo")
           !  #[
           UseExperimentalExtAlgorithm = .true.
           print *,'using experimental KNMI Extinction algorithm'
           !  #]
-       CASE ("-uselite")
-          use_lite_test_data = .true.
-          print *,"using Lite test data"
-       CASE ("-dontuselite")
-          use_lite_test_data = .false.
-          print *,"NOT using Lite test data"
-       CASE ("-usedummylatlon")
-          print *,"using dummy lat-lon values has been phased out"
-          print *,"please adapt your code"
-          error_flag = error_phased_out
-          return
-       CASE ("-dontusedummylatlon")
-          print *,"using dummy lat-lon values has been phased out"
-          print *,"please adapt your code"
-          error_flag = error_phased_out
-          return
-       CASE ("-AllowOldL1Bfiles")
-          Allow_Old_L1B_FileFormats  = .true.
-          print *,"Activating compatibility code to allow older L1B file"
-          print *,"formats (older than L1B v5.01, or IODD v3.06)"
-          ! NOTE:
-          ! L1B v1.11, 1.12 and 5.00 used IODD v03.06 in the xmlns definition
-          ! in the first line of the HDR file
-          ! L1B v5.01 used IODD v05.01 in the xmlns definition (by mistake)
-          ! L1B v5.02 and 5.03 used IODD v03.07 in the xmlns definition
-          ! Because of these inconsistencies, the L1B software number is
-          ! used for discriminating fileformats for now as reported in the
-          ! MPH Software_Ver field.
-          ! TODO:
-          ! Change this to use the version reported in the xmlns
-          ! when things have settled down.
        CASE ("-h","--help") 
           CALL Print_Usage_Commandline_Options
           error_flag = request_program_to_stop
@@ -587,12 +485,6 @@ contains
             "seems not associated.")
        error_flag = error_programming
        return
-    END IF
-
-    IF (.not. do_preprocessing_step .and. .not. do_primary_processing) THEN
-       ! if no separate processing step was selected, just do all steps
-       do_preprocessing_step = .true.
-       do_primary_processing = .true.
     END IF
 
     Extinction_Needed       = .false.
@@ -701,7 +593,6 @@ contains
     integer,                  intent(out) :: error_flag       ! output
 
     ! local variable
-    !character(len=25)           :: str_FAdoxy
     character(len=256)                 :: tmp_txt
     integer                            :: i
 
@@ -720,14 +611,19 @@ contains
 
     write(fileunit,"(a)",err=999) trim(prefix)//"%L2Bresultdir       = "//&
          trim(L2BP_Settings%L2Bresultdir)
-    write(fileunit,"(a)",err=999) trim(prefix)//"%RBCfilename        = "//&
-         trim(L2BP_Settings%RBCfilename)
-    write(fileunit,"(a)",err=999) trim(prefix)//"%L2BAuxPar_filename = "//&
-         trim(L2BP_Settings%L2BAuxPar_filename)
-    write(fileunit,"(a)",err=999) trim(prefix)//"%AuxClm_filename    = "//&
-         trim(L2BP_Settings%AuxClm_filename)
-    write(fileunit,"(a)",err=999) trim(prefix)//"%AuxCal_filename    = "//&
-         trim(L2BP_Settings%AuxCal_filename)
+
+    call AsciiWriteFileProperties(L2BP_Settings%RBCfile,fileunit,&
+         prefix=trim(prefix)//"%RBCfile",error_flag=error_flag)
+
+    call AsciiWriteFileProperties(L2BP_Settings%L2BAuxParfile,fileunit,&
+         prefix=trim(prefix)//"%L2BAuxParfile",error_flag=error_flag)
+
+    call AsciiWriteFileProperties(L2BP_Settings%AuxClmfile,fileunit,&
+         prefix=trim(prefix)//"%AuxClmfile",error_flag=error_flag)
+
+    call AsciiWriteFileProperties(L2BP_Settings%AuxCalfile,fileunit,&
+         prefix=trim(prefix)//"%AuxCalfile",error_flag=error_flag)
+
     write(tmp_txt,"(i6)",err=998) L2BP_Settings%NumNWPfiles
     write(fileunit,"(a)",err=999) trim(prefix)//"%NumNWPfiles        = "//&
          trim(adjustl(tmp_txt))
@@ -760,24 +656,7 @@ contains
     
     print *,"old style items:"
 
-    IF (use_lite_test_data) THEN
-       write(fileunit,"(a)",err=999) "use_lite_test_data        = .true."
-    ELSE
-       write(fileunit,"(a)",err=999) "use_lite_test_data        = .false."
-    END IF
-
     ! derived settings
-    IF (do_preprocessing_step) THEN
-       write(fileunit,"(a)",err=999) "do_preprocessing_step     = .true."
-    ELSE
-       write(fileunit,"(a)",err=999) "do_preprocessing_step     = .false."
-    END IF
-
-    IF (do_primary_processing) THEN
-       write(fileunit,"(a)",err=999) "do_primary_processing     = .true."
-    ELSE
-       write(fileunit,"(a)",err=999) "do_primary_processing     = .false."
-    END IF
 
     IF (Extinction_Needed) THEN
        write(fileunit,"(a)",err=999) "Extinction_Needed         = .true."
@@ -808,55 +687,72 @@ contains
     !  #]
   subroutine Print_Usage_Commandline_Options
     !  #[
+
+    ! local variables
+    character(len=256) :: argument, path, executable_name
+
+    ! get the executable name
+    call getarg_aeolus(0,argument)
+    call Split_path_and_filename(argument,path,executable_name)
+
     print *,""
-    print *,"Possible commandline options for the L2B_processor main program:"
+    print *,"Possible commandline options for the "//&
+         trim(executable_name)//" main program:"
     print *,""
-    print *,"L2B_processor <JobOrderFilename.xml>"
+    print *,trim(executable_name)//" <JobOrderFilename.xml>"
+    print *,"   "
+
+    if ( (trim(executable_name) .eq. "L2B_processor") .or. &
+         (trim(executable_name) .eq. "Test_L2B_Proc_Settings") ) then
+       print *,"   or"
+       print *,"   "
+       print *,trim(executable_name)
+       print *,"   [<JobOrderFilename.xml>]"
+       print *,"   [-LogFile <filename>]"
+       ! for now undocumented (deliberately)
+       !    print *,"   [-ExpExtAlgo]"
+       print *,"   "
+    end if
+
+    print *,"   or"
+    print *,"   "
+    print *,trim(executable_name)//" [-h|--help]"
     print *,"   "
     print *,"   or"
     print *,"   "
-    print *,"L2B_processor"
-    print *,"   [<JobOrderFilename.xml>]"
-    print *,"   [-1|--preprocess]"
-    print *,"   [-2|--primary   ]"
-    print *,"   [-LogFile <filename>]"
-    print *,"   [-NWPmetaDataFile <filename>]"
-! for now undocumented (deliberately)
-!    print *,"   [-ExpExtAlgo]"
-    print *,"   [-uselite|-dontuselite]"
-    print *,"   [-AllowOldL1Bfiles]"
-    print *,""
-    print *,"   "
-    print *,"   or"
-    print *,"   "
-    print *,"L2B_processor [-h|--help]"
-    print *,"   "
-    print *,"   or"
-    print *,"   "
-    print *,"L2B_processor [-v|--version]"
+    print *,trim(executable_name)//" [-v|--version]"
     print *,"   "
 
   end subroutine Print_Usage_Commandline_Options
   !  #]
   subroutine Print_Processor_Version
     !  #[
-    call logmsg(log_info,"L2B_processor software version: "//&
-         trim(software_version))
-    call logmsg(log_info,"This version generates L2B products with IODD"//&
-         " version: "//trim(iodd_version_L2B_N))
-    call logmsg(log_info,"This version interaces to L1B products with IODD"//&
-         " version: "//trim(iodd_version_L1B_N))
-    call logmsg(log_info,"This version interaces to AuxPar files with IODD"//&
-         " version: "//trim(iodd_version_AuxPar))
-    call logmsg(log_info,"This version interaces to AUX MET files with IODD"//&
-         " version: "//trim(iodd_version_AuxMet))
-    call logmsg(log_info,"This version interaces to AUX RBC files with IODD"//&
-         " version: "//trim(iodd_version_AuxRBC))
-    call logmsg(log_info,"This version interaces to AuxClim files with IODD"//&
-         " version: "//trim(iodd_version_AuxClim))
-    ! to activate once we start using these files
-    !call logmsg(log_info,"This version interaces to AuxCal files with IODD"//&
-    !     " version: "//trim(iodd_version_AuxCal))
+    character(len=256) :: argument, path, executable_name
+
+    ! get the executable name
+    call getarg_aeolus(0,argument)
+    call Split_path_and_filename(argument,path,executable_name)
+
+    if ( (trim(executable_name) .eq. "L2B_processor") .or. &
+         (trim(executable_name) .eq. "Test_L2B_Proc_Settings") ) then
+       call logmsg(log_info,"L2B_processor software version: "//&
+            trim(software_version))
+       call logmsg(log_info,"This version generates L2B products with IODD"//&
+            " version: "//trim(iodd_version_L2B_N))
+       call logmsg(log_info,"This version interfaces to L1B products with "//&
+            "IODD version: "//trim(iodd_version_L1B_N))
+       call logmsg(log_info,"This version interfaces to AuxPar files with "//&
+            "IODD version: "//trim(iodd_version_AuxPar))
+       call logmsg(log_info,"This version interfaces to AUX MET files with "//&
+            "IODD version: "//trim(iodd_version_AuxMet))
+       call logmsg(log_info,"This version interfaces to AUX RBC files with "//&
+            "IODD version: "//trim(iodd_version_AuxRBC))
+       call logmsg(log_info,"This version interfaces to AuxClim files with "//&
+            "IODD version: "//trim(iodd_version_AuxClim))
+       ! to activate once we start using these files
+       !call logmsg(log_info,"This version interaces to AuxCal files with "//&
+       !     "IODD version: "//trim(iodd_version_AuxCal))
+     end if
 
   end subroutine Print_Processor_Version
     !  #]
@@ -948,9 +844,14 @@ contains
     character(len=256) :: missing_files
     character(len=256) :: TempCreatorString
     integer :: AllocStatus
+    character(len=256) :: argument, path, executable_name
 
     ! init
     error_flag = no_error
+
+    ! get the executable name
+    call getarg_aeolus(0,argument)
+    call Split_path_and_filename(argument,path,executable_name)
 
     ! these global settings define what log level is used in the logging module
     L2BP_Settings%Stdout_Log_Level = &
@@ -1041,16 +942,23 @@ contains
             END IF
             IF (.not. L2BAuxPar_filename_set) THEN
                L2BAuxPar_filename_set = .true.
-               ! this switch is temporary and will be removed in the end!
-               L2BP_Settings%L2BAuxPar_filename = &
+
+               call InitFileProperties(L2BP_Settings%L2BAuxParfile)
+               L2BP_Settings%L2BAuxParfile%name = &
                     JobOrderData%Proc_Instructions%Input(i)%File_Name(1)
 
                !if (standalone_version) then
                   ! check if the file is present
                   call check_ee_file_presence(&
-                              L2BP_Settings%L2BAuxPar_filename,&
+                              L2BP_Settings%L2BAuxParfile%name,&
                               file_missing)
                !end if
+               
+               call SetFileTimeInterval(L2BP_Settings%L2BAuxParfile,&
+                              JobOrderData%Proc_Instructions%Input(i),&
+                              error_flag)
+               if (error_flag .ne. no_error) return
+
             ELSE
                call logmsg(log_error,"ERROR in Copy_JobOrderData_Items:"//&
                     " only 1 AUX_PAR_2B file can be used at a time, but "//&
@@ -1107,14 +1015,21 @@ contains
             END IF
             IF (.not. RBCfilename_set) THEN
                RBCfilename_set = .true.
-               L2BP_Settings%RBCfilename = JobOrderData%Proc_Instructions%&
-                                              Input(i)%File_Name(1)
+
+               call InitFileProperties(L2BP_Settings%RBCfile)
+               L2BP_Settings%RBCfile%name = &
+                    JobOrderData%Proc_Instructions%Input(i)%File_Name(1)
 
                !if (standalone_version) then
                   ! check if the file is present
-                  call check_ee_file_presence(L2BP_Settings%RBCfilename,&
+                  call check_ee_file_presence(L2BP_Settings%RBCfile%name,&
                                               file_missing)
                !end if
+
+               call SetFileTimeInterval(L2BP_Settings%RBCfile,&
+                              JobOrderData%Proc_Instructions%Input(i),&
+                              error_flag)
+               if (error_flag .ne. no_error) return
             ELSE
                call logmsg(log_error,"ERROR in Copy_JobOrderData_Items:"//&
                     " only 1 RBC file can be used, but the "//&
@@ -1136,13 +1051,20 @@ contains
             END IF
             IF (.not. AuxClm_filename_set) THEN
                AuxClm_filename_set = .true.
-               L2BP_Settings%AuxClm_filename = JobOrderData%Proc_Instructions%&
-                                                    Input(i)%File_Name(1)
+
+               call InitFileProperties(L2BP_Settings%AuxClmfile)
+               L2BP_Settings%AuxClmfile%name = &
+                    JobOrderData%Proc_Instructions%Input(i)%File_Name(1)
+
                !if (standalone_version) then
                   ! check if the file is present
-                  call check_ee_file_presence(L2BP_Settings%AuxClm_filename,&
+                  call check_ee_file_presence(L2BP_Settings%AuxClmfile%name,&
                                               file_missing)
                !end if
+               call SetFileTimeInterval(L2BP_Settings%AuxClmfile,&
+                              JobOrderData%Proc_Instructions%Input(i),&
+                              error_flag)
+               if (error_flag .ne. no_error) return
             ELSE
                call logmsg(log_error,"ERROR in Copy_JobOrderData_Items:"//&
                     " only 1 AuxClm file can be used, but the "//&
@@ -1164,13 +1086,20 @@ contains
             END IF
             IF (.not. AuxCal_filename_set) THEN
                AuxCal_filename_set = .true.
-               L2BP_Settings%AuxCal_filename = JobOrderData%Proc_Instructions%&
-                                                    Input(i)%File_Name(1)
+
+               call InitFileProperties(L2BP_Settings%AuxCalfile)
+               L2BP_Settings%AuxCalfile%name = &
+                    JobOrderData%Proc_Instructions%Input(i)%File_Name(1)
+
                !if (standalone_version) then
                   ! check if the file is present
-                  call check_ee_file_presence(L2BP_Settings%AuxCal_filename,&
+                  call check_ee_file_presence(L2BP_Settings%AuxCalfile%name,&
                                               file_missing)
                !endif
+               call SetFileTimeInterval(L2BP_Settings%AuxCalfile,&
+                              JobOrderData%Proc_Instructions%Input(i),&
+                              error_flag)
+               if (error_flag .ne. no_error) return
             ELSE
                call logmsg(log_error,"ERROR in Copy_JobOrderData_Items:"//&
                     " only 1 AuxCal file can be used, but the "//&
@@ -1205,30 +1134,44 @@ contains
        return
     END IF
 
-    ! report an error if not all required filenames have been defined
-    IF (.not. ( L1Bfilename_set     .and. L2BAuxPar_filename_set .and. &
-                NWPfilename_set     .and. RBCfilename_set        .and. &
-                AuxClm_filename_set  ) )  THEN
-!                AuxClm_filename_set .and. AuxCal_filename_set  ) )  THEN
-       missing_files = ""
-       IF (.not. L1Bfilename_set) &
-            missing_files = trim(missing_files)//" L1B "
-       IF (.not. L2BAuxPar_filename_set) &
-            missing_files = trim(missing_files)//" L2B_AuxPar "
-       IF (.not. NWPfilename_set) &
-            missing_files = trim(missing_files)//" AMD"
-       IF (.not. RBCfilename_set) &
-            missing_files = trim(missing_files)//" RBC"
-       IF (.not. AuxClm_filename_set) &
-            missing_files = trim(missing_files)//" AuxClm"
-       IF (.not. AuxCal_filename_set) &
-            missing_files = trim(missing_files)//" AuxCal"
+    if ( (trim(executable_name) .eq. "L2B_processor") .or. &
+         (trim(executable_name) .eq. "application_client_example") .or. &
+         (trim(executable_name) .eq. "Test_Match_AMD_Module") .or. &
+         (trim(executable_name) .eq. "Test_L2B_Proc_Settings") ) then
+
+       ! report an error if not all required filenames have been defined
+       IF (.not. ( L1Bfilename_set     .and. L2BAuxPar_filename_set .and. &
+                   NWPfilename_set     .and. RBCfilename_set        .and. &
+                   AuxClm_filename_set  ) )  THEN
+!                   AuxClm_filename_set .and. AuxCal_filename_set  ) )  THEN
+          missing_files = ""
+          IF (.not. L1Bfilename_set) &
+               missing_files = trim(missing_files)//" L1B "
+          IF (.not. L2BAuxPar_filename_set) &
+               missing_files = trim(missing_files)//" L2B_AuxPar "
+          IF (.not. NWPfilename_set) &
+               missing_files = trim(missing_files)//" AMD"
+          IF (.not. RBCfilename_set) &
+               missing_files = trim(missing_files)//" RBC"
+          IF (.not. AuxClm_filename_set) &
+               missing_files = trim(missing_files)//" AuxClm"
+          IF (.not. AuxCal_filename_set) &
+               missing_files = trim(missing_files)//" AuxCal"
+          call logmsg(log_error,"ERROR in Copy_JobOrderData_Items: "//&
+               "required filetype(s): "//trim(missing_files)//&
+               " is/are not defined in the current joborder file!")
+          error_flag = error_reading_file
+          return
+       END IF
+    else
        call logmsg(log_error,"ERROR in Copy_JobOrderData_Items: "//&
-            "required filetype(s): "//trim(missing_files)//&
-            " is/are not defined in the current joborder file!")
-       error_flag = error_reading_file
+            "executable name: "//trim(executable_name)//" is unknown! "//&
+            "This program makes decisions based on the name of the "//&
+            "executable so please do not rename it!! "//&
+            "Allowed names are: L2B_processor and Test_L2B_Proc_Settings")
+       error_flag = error_program_usage
        return
-    END IF
+    end if
 
     ! loop over the outputs and fill the needed filename variables
     s = size(JobOrderData%Proc_Instructions%Output)
@@ -1305,7 +1248,8 @@ contains
 
     TempCreatorString = &
          trim(JobOrderData%Global_Configuration%Processor_Name)//"/"//&
-         trim(software_TaskName)
+         trim(JobOrderData%Proc_Instructions%Task_Name)
+
     ! sanity check 1:
     if (len_trim(TempCreatorString) .gt. maxlen_creator) then
        call logmsg(log_warn,"WARNING in Copy_JoborderData_Items: "//&

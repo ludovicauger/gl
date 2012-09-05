@@ -20,10 +20,9 @@ CREATE VIEW ssa_robhdr_2m AS // SSA-analysis (2m analyses); ROBHDR-part
          report_status UPDATED,     // possibly updated
          report_event1 UPDATED,     // possibly updated
          report_event2 UPDATED,     // possibly updated
-         orography UPDATED,     // possibly updated
          lat, lon, statid, stalt  // r/o
-    FROM hdr, modsurf
-   WHERE (obstype = $synop OR
-          obstype = $dribu OR
-          obstype = $temp)
+    FROM hdr
+   WHERE ( (reportype >= 16001 AND reportype <= 16009 ) OR reportype == 16019 
+            OR reportype == 16020 OR reportype == 16022 OR reportype == 16023 
+            OR reportype == 16024 )
 ;

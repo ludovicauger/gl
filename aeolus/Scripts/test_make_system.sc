@@ -1,4 +1,4 @@
-#!/bin/csh
+#!/usr/bin/env csh
 
 \rm testresult.txt
 touch testresult.txt

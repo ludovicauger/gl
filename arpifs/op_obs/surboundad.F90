@@ -56,16 +56,13 @@ SUBROUTINE SURBOUNDAD(&
 !      M. Ko"hler    03-Dec-2004 delete unsafe redefinition of RVTMP2
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST   , ONLY : RPI      ,RV       ,RCPD     ,RCPV     ,&
- & RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
- & RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
- & RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD  
-USE YOMCT0B  , ONLY : LECMWF
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RPI, RV, RCPD, RCPV, RETV, RCW, RCS, RLVTT, RLSTT, RTT, &
+ & RALPW, RBETW, RGAMW, RALPS, RBETS, RGAMS, RALPD, RBETD, RGAMD  
+USE YOMCT0   , ONLY : LECMWF
 USE YOETHF   , ONLY : RVTMP2
-USE YOMPHY1  , ONLY : WCRIN    ,WSMX
+USE YOMPHY1  , ONLY : WCRIN, WSMX
 
 IMPLICIT NONE
 

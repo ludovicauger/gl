@@ -50,29 +50,27 @@ SUBROUTINE CNT3
 !      B. Chapnik:  22-sep-2008 allows upspec for aladin
 !      G. Desroziers 22-Dec-2008: Enable transf. of ARPEGE file in GRIB format (to be used in femars)
 !      K. Yessad: Sep 2010: merge CMAC and CNMI + cleanings.
+!      R. El Khatib : 16-Jul-2012 Fullpos move away from STEPO
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG, NFLEVL, NSPEC2 ,NSMAX
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LFPART2, NCONF, NSTOP, LNF, LOBSC1, LELAM, NPROC
 USE YEMCT0   , ONLY : LEQLIMSAT
-USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,LSTDNMI  ,LNPROJ  
-USE YOMINI   , ONLY : NEINI
-USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
-USE YOMVAR   , ONLY : LTEST    ,LINITCV, LFEMARSF, LFEMARSD
-USE YOMMP    , ONLY : NUMVMO
+USE YOMINI   , ONLY : LDFI
+USE YOMTIM   , ONLY : RSTART, RVSTART, RTIMEF
+USE YOMVAR   , ONLY : LTEST, LINITCV, LFEMARSF, LFEMARSD
 USE YOEPHY   , ONLY : LEO3CH, LEPCLD, LEPHYS
 USE YOERAD   , ONLY : LECO2VAR, LHGHG
 USE YOMPHY   , ONLY : LREASUR
-USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
-            &SPT     ,SPQ      ,SPSP     ,SPOR
+USE YOMSP    , ONLY : SPA3, SPA2, SPVOR, SPDIV, SPT, SPQ, SPSP, SPOR
 USE YOMGEM   , ONLY : YRVAB
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-USE STOPH_MIX , ONLY : LFORCENL 
-USE GFL_SUBS_MOD , ONLY : DEACT_CLOUD_GFL, REACT_CLOUD_GFL
+USE STOPH_MIX, ONLY : LFORCENL 
+USE YOMMCC   , ONLY : LNEMOCOUP
+USE GFL_SUBS_MOD, ONLY : DEACT_CLOUD_GFL, REACT_CLOUD_GFL
 
 !      -----------------------------------------------------------
 
@@ -92,15 +90,12 @@ INTERFACE
 #include "user_clock.h"
 END INTERFACE
 
-#include "cnmi.intfb.h"
 #include "cnt4.intfb.h"
 #include "pertsekf_v2.intfb.h"
 #include "cprep4.intfb.h"
 #include "csta.intfb.h"
-#include "dealnmi.intfb.h"
 #include "dfi.intfb.h"
 #include "elsac.intfb.h"
-#include "fltmode.intfb.h"
 #include "opdis.intfb.h"
 #include "reresf.intfb.h"
 #include "spnorm.intfb.h"
@@ -115,6 +110,7 @@ END INTERFACE
 #include "upspec.intfb.h"
 #include "grbspa.intfb.h"
 #include "suinif.intfb.h"
+#include "ininemo.intfb.h"
 
 !      -----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CNT3',0,ZHOOK_HANDLE)
@@ -145,7 +141,7 @@ IF(NCONF == 1.OR.NCONF == 302) THEN
   ZCT=ZCT-RSTART
   ZVT=ZVT-RVSTART
   ZWT=ZWT-RTIMEF
-  CALL OPDIS(CLCONF,'CNT3    ',ZCT,ZVT,ZWT,RSTART,RVSTART,RTIMEF)
+  CALL OPDIS(CLCONF,'CNT3    ',ZCT,ZVT,ZWT,RSTART,RTIMEF)
 ENDIF
 
 !      -----------------------------------------------------------
@@ -187,6 +183,9 @@ IF (.NOT.LELAM) THEN
   CALL SETOASIS3
 #endif
 
+  !* NEMO initialization.
+  IF (LNEMOCOUP) CALL ININEMO
+
   ! * update spectral array:
   IF (.NOT.LFPART2) THEN
     IF (LOBSC1.AND.LINITCV) CALL UPSPEC
@@ -196,20 +195,12 @@ IF (.NOT.LELAM) THEN
 
     ! * Jc computation: all computation in CNT3AD.
 
-    ! * normal mode initialisation:
-    IF(LNF) THEN
-      CALL SPNORM(0)
-      IF (LNMIRQ) THEN
-        CALL CNMI(LDRESET=LSTDNMI)
-      ELSEIF (LNPROJ) THEN
-        CALL FLTMODE(NVMOD,NVMODPP,NUMVMO)
-      ENDIF
-    ENDIF
+    IF(LNF) CALL SPNORM(0)
 
     ! * Jg computation: all computation in CNT3AD.
 
     ! * digital filter initialisation:
-    IF (LNF.AND.(NEINI == 2.OR.NEINI == 4)) CALL DFI
+    IF (LNF.AND.LDFI) CALL DFI
 
   ENDIF
 
@@ -275,16 +266,10 @@ ENDIF
 
 IF (.NOT.(LFEMARSF.OR.LFEMARSD)) THEN
   IF (.NOT.LFPART2) THEN
-    ! Deallocate arrays only used in normal mode initialization
-    IF (NCONF/100 == 0 .OR. NCONF == 302) THEN
-      CALL DEALNMI
-    ENDIF
-
     CALL CNT4
   ELSE
     CALL SU4FPOS(0)
-    CLCONF(1:1)='0'
-    CALL CPREP4(CLCONF,LLOVER)
+    CALL CPREP4(LLOVER)
   ENDIF
 ENDIF
 

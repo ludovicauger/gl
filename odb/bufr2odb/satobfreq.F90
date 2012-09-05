@@ -55,7 +55,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SATOBFREQ',0,ZHOOK_HANDLE)
 
          ID_FREQ=0
-         if ((SATID == 55) .or. (SATID == 56)) then ! Meteosat-8, Meteosat-9
+         if ((SATID == 55) .or. (SATID == 56) .or. (SATID == 57)) then ! Meteosat-8, Meteosat-9, Meteosat-10
             if(FREQ .gt. 0.4721142137D15-epsilon     .and. FREQ .lt. 0.4721142137D15+epsilon ) then
                ID_FREQ=1        ! VIS1
             elseif(FREQ .gt. 0.399723D15-epsilon .and. FREQ .lt. 0.399723D15+epsilon ) then
@@ -78,14 +78,14 @@ IF (LHOOK) CALL DR_HOOK('SATOBFREQ',0,ZHOOK_HANDLE)
          endif
 
          if ((SATID == 254) .or. (SATID == 255) .or. (SATID == 256) .or. & ! GOES-10,11,12
-          &  (SATID == 257)) then  ! GOES-13
+          &  (SATID == 257) .or. (SATID == 258) .or. (SATID == 259)) then  ! GOES-13,14,15
             if(FREQ .gt. 0.461538D15-epsilon     .and. FREQ .lt. 0.461538D15+epsilon ) then
                ID_FREQ=1        ! VIS1 (0.65um)
             elseif(FREQ .gt. 0.405405D14-epsilon .and. FREQ .lt. 0.405405D14+epsilon ) then
                ID_FREQ=1        ! WV1 (7.4um)
             elseif(FREQ .gt. 0.428571D14-epsilon .and. FREQ .lt. 0.428571D14+epsilon ) then
                ID_FREQ=2        ! WV2 (7.0um)
-            elseif(FREQ .gt. 0.441176D14-epsilon .and. FREQ .lt. 0.441176D14+epsilon ) then
+            elseif(FREQ .gt. 0.441176D14-epsilon .and. FREQ .lt. 0.461219D14+epsilon ) then
                ID_FREQ=3        ! WV3 (6.8um)
             elseif(FREQ .gt. 0.280374D14-epsilon .and. FREQ .lt. 0.280374D14+epsilon ) then 
                ID_FREQ=1        ! IR1 (10.7um)

@@ -39,6 +39,7 @@ IF (LHOOK) CALL DR_HOOK('ODBTOOLS',0,ZHOOK_HANDLE)
 
 !-- The very first thing: initialize parallel- and ODB processing
 
+call mpl_init()
 #ifdef RS6K
 CALL SET_ERR_TRAP
 #endif
@@ -99,6 +100,7 @@ else
 !-- If you ever end up here, something must have gone wrong ...
   CALL abortdb('ODBTOOLS','Unrecognized tool "'//trim(clstr(ipos:))//'"',ipos)
 endif
+call mpl_end()
 IF (LHOOK) CALL DR_HOOK('ODBTOOLS',1,ZHOOK_HANDLE)
 
 END PROGRAM odbtools

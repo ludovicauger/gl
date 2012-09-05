@@ -15,7 +15,8 @@ program Test_AuxClim_DataStructure
 
   ! support modules
   USE Logging, only: Init_Logging
-  USE ErrorHandler, only: no_error, program_abort, error_allocate
+  USE ErrorHandler, only: no_error, error_allocate
+  USE Logging, only: program_abort
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build
   !  #]
   !  #[ variables

@@ -4,6 +4,7 @@
 //   Last updated:  17-May-2001
 //
 
+UPDATED;
 SET $kset = 0;
 
 CREATE VIEW sathdr_screen_atovs AS
@@ -20,6 +21,12 @@ CREATE VIEW sathdr_screen_atovs AS
          cldcover,
          solar_zenith@sat   READONLY,      // r/o
          solar_azimuth@sat  READONLY,      // r/o
+         scatterindex_89_157 UPDATED,
+         scatterindex_23_89 UPDATED,
+         scatterindex_23_165 UPDATED,
+         lwp_obs UPDATED,
+         asr_pcloudy_high,                 // updated
+         asr_pcloudy_middle  READONLY,     // r/o
     FROM index, hdr, sat, radiance, modsurf
    WHERE kset = $kset
      AND obstype = $satem 

@@ -46,12 +46,12 @@ endif
 if (sta(idx)%kind==7) return
 
 if (sta(idx)%kind==8) then
-    write(iout,'(''highresgrib= '',a)') sta(idx)%highresgrib
-    write(iout,'(''lowresgrib= '',a)') sta(idx)%lowresgrib
-    write(iout,'(''fovgrib= '',a)') sta(idx)%fovgrib
-    write(iout,'(''solartimegrib= '',a)') sta(idx)%solartimegrib
-    write(iout,'(''orbitstat= '',a)') sta(idx)%orbitstat
-    write(iout,'(''locgrib= '',a)') sta(idx)%locgrib
+    if (sta(idx)%highresgrib=='y') write(iout,'(''highresgrib= '',a)') sta(idx)%highresgrib
+    if (sta(idx)%lowresgrib=='y') write(iout,'(''lowresgrib= '',a)') sta(idx)%lowresgrib
+    if (sta(idx)%fovgrib=='y') write(iout,'(''fovgrib= '',a)') sta(idx)%fovgrib
+    if (sta(idx)%solartimegrib=='y') write(iout,'(''solartimegrib= '',a)') sta(idx)%solartimegrib
+    if (sta(idx)%orbitstat=='y') write(iout,'(''orbitstat= '',a)') sta(idx)%orbitstat
+    if (sta(idx)%locgrib=='y') write(iout,'(''locgrib= '',a)') sta(idx)%locgrib
 endif
 
 ! Write area name if available, else bounds.
@@ -78,13 +78,15 @@ else
 endif
 
 if (sta(idx)%kind==8) then
-   write(iout,'(''grid= '',a,1x,f5.1,2(1x,f6.1))') sta(idx)%gridtyp, sta(idx)%resol,sta(idx)%zhlon,sta(idx)%zhlat
+  write(iout,'(''grid= '',a,1x,f5.1,2(1x,f6.1))') sta(idx)%gridtyp, sta(idx)%resol,sta(idx)%zhlon,sta(idx)%zhlat
    if (sta(idx)%locgrib == 'y') then
      write(iout,'(''locareas= '',30(a9,1x))') (sta(idx)%locareas(jk),jk=1,sta(idx)%nbrlocareas)
    endif
-   write(iout,'(''surfaces= '', 4(I1,1X))') (sta(idx)%surfs(jk),jk=1,sta(idx)%nbsurf)
-   write(iout,'(''tslot= '',I2)') sta(idx)%tslot
 endif
+if (sta(idx)%nbsurf .gt. 1 .or. sta(idx)%surfs(1)/=4) &
+  & write(iout,'(''surfaces= '', 4(I1,1X))') (sta(idx)%surfs(jk),jk=1,sta(idx)%nbsurf)
+if (sta(idx)%nbr_tslot .gt. 1) write(iout,'(''tslot= '',I3)') sta(idx)%tslot
+if (sta(idx)%nbr_tslot .gt. 1 .and. sta(idx)%nbr_tslot /= 999 ) write(iout,'(''timeslot= '',I3)') sta(idx)%timeslot
 
 ! Humans do not need to know how long the typ,par,itm arrays are.
 ! but they like to know all the names of typ,par,ins.
@@ -145,12 +147,22 @@ if (lhuman) then
   enddo
 endif
 
-if (maxval(sta(idx)%instrum(:))< 1000) then
-  write(iout,'(''instrument='',25(i4))') &
+if (all(sta(idx)%instrum/=-1)) then   ! Use instrument=
+  if (maxval(sta(idx)%instrum(:))< 1000) then
+    write(iout,'(''instrument='',25(i4))') &
       (sta(idx)%instrum(jj),jj=1,sta(idx)%nbins)
-else
-  write(iout,'(''instrument='',10(i10))') &
+  else
+    write(iout,'(''instrument='',10(i10))') &
       (sta(idx)%instrum(jj),jj=1,sta(idx)%nbins)
+  endif
+else                                  ! Use reportype=
+  if (maxval(sta(idx)%reportype(:))< 1000) then
+    write(iout,'(''reportype='',25(i4))') &
+      (sta(idx)%reportype(jj),jj=1,sta(idx)%nbins)
+  else
+    write(iout,'(''reportype='',10(i10))') &
+      (sta(idx)%reportype(jj),jj=1,sta(idx)%nbins)
+  endif
 endif
 
 if (sta(idx)%iswild) then
@@ -195,7 +207,7 @@ else
   if (sta(idx)%kind==8) then
     write(iout,'(''flagfilter= '',10(I3,1X))') (sta(idx)%flagsel(jk),jk=1,sta(idx)%nbflag)
   else
-    write(iout,'(''flagfilter='',i3)') sta(idx)%flagsel(1)
+    write(iout,'(''flagfilter= '',i3)') sta(idx)%flagsel(1)
   endif
 endif
 
@@ -262,8 +274,8 @@ else
 endif
 
 if (sta(idx)%kind==8) then
-  write(iout,'(''scatwrite= '',a1)') sta(idx)%scatwrite
   if ( sta(idx)%scatwrite=='y' ) then
+     write(iout,'(''scatwrite= '',a1)') sta(idx)%scatwrite
      write(iout,'(''scatitems= '',18(I3.3,1X,I3.3,1X))') (sta(idx)%scatitemy(jk),sta(idx)%scatitemx(jk),jk=1,sta(idx)%nbscateritems)
      if ( sta(idx)%nbscatareas > 0 ) then
         write(iout,'(''scatareas= '',5A)') (sta(idx)%scatareas(jk),jk=1,sta(idx)%nbscatareas)

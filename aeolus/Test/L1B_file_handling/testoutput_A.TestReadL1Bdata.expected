@@ -1,113 +1,87 @@
- initialising L1B HDR datastructure ...
- initialising L1B BRC datastructure ...
- (allocating and initialising binary datasets as well)
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the FH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the MPH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the SPH datastructure
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] In Init_Logging(): Stdout log level set to: DEBUG
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] In Init_Logging(): Stderr log level set to: NOOP
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] InitBuffering: no mpi capabilities available
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Starting ReadL1Bfile_HDR
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL1Bfile_HDR: Reading L1B header file...
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL1Bfile_HDR: the xml file was successfully read
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] copying items to the FH datastructure
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] copying items to the MPH datastructure
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] copying items to the L1B SPH datastructure
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] deallocating xml tree
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done with reading L1B header file
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #1 from L1B datafile: AE_TEST_ALD_U_N_1B_20101002T000001988_000028051_017071_0001.DBL
- Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
- Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Geolocation_ADS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Product_Confidence_Data_ADS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Ground_Wind_Detection_ADS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Measurement_ADS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Mie_Core_Params_GADS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Calibration_Char_GADS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Useful_Signal_MDS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Wind_Velocity_MDS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Aeolus_Level_1A_Product DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Aeolus_MRC DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Aeolus_RRC DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Aeolus_ZWC DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Level_1B_Proc_Params DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Satellite_Characterisation DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Orbit_Scenario_File DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Digital_Elevation_Model DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Geoid_Model DSD with the XML items in memory
- -------------------------------------------------
- DSD order is OK
- DS distance check OK
- the size of the Geolocation_ADS records seems OK 
- the size of the PCD_ADS records seems OK
- the size of the Ground_Wind_Detection_DSD records seems OK
- the size of the Measurement_DSD records seems OK
- the size of the Calibration_Char_DSD records seems OK
- the size of the Useful_Signal_DSD records seems OK
- the size of the Wind_Velocity_DSD records seems OK
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading L1B datafile
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Starting ReadL1Bfile_DBL
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #1 from L1B datafile: AE_TEST_ALD_U_N_1B_20101002T000000059_000012000_017071_0001.DBL
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL1Bfile_DBL: calling Read_MPH_from_KVT
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL1Bfile_DBL: calling Read_L1B_SPH_KVT
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Geolocation_ADS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Product_Confidence_Data_ADS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Ground_Wind_Detection_ADS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Measurement_ADS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Mie_Core_Params_GADS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Calibration_Char_GADS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Useful_Signal_MDS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Wind_Velocity_MDS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Aeolus_Level_1A_Product DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Aeolus_MRC DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Aeolus_RRC DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Aeolus_ZWC DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Level_1B_Proc_Params DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Satellite_Characterisation DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Orbit_Scenario_File DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Digital_Elevation_Model DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Geoid_Model DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] DSD order is OK
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] DS distance check OK
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done reading L1B datafile
  This L1B file contains:  2  BRC's
+ Num_BRC, BRC_Start, BRC_Stop =  2 1 2
  Reading L1B file, BRC =  1
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the FH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the MPH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the SPH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done with reading L1B header file
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #1 from L1B datafile: AE_TEST_ALD_U_N_1B_20101002T000001988_000028051_017071_0001.DBL
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%Geoloc_ADS nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Starting ReadL1Bfile_DBL
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #1 from L1B datafile: AE_TEST_ALD_U_N_1B_20101002T000000059_000012000_017071_0001.DBL
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%Geoloc_ADS dataset nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL1Bfile_DBL: calling Read_L1B_Geoloc_ADS
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%Geoloc_ADS
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%PCD_ADS nr. 1
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%PCD_ADS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%GWD_ADS nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%GWD_ADS dataset nr. 1
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%GWD_ADS
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%Meas_ADS nr. 1
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%Meas_ADS
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%MieCorePars_ADS
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%MieCorePars_ADS
- done reading L1B%Cal_Char_GADS
- trying to read the binary US_MDS nr.  1
- done reading L1B%US_MDS
- trying to read the binary WV_MDS nr.  1
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading L1B datafile
- initialising L1B Working arrays...
- done initialising working arrays
- N_meas =  67
- lat,lon:  2147483647 2147483647
- lat2,lon2:  64647400 261180047
- Deleting L1B Working arrays...
- Emptying L1B binary datasets...
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%Cal_ADS dataset nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done readingL1B%Cal_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%US_MDS dataset nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%US_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%WV_MDS dataset nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%WV_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done reading L1B datafile
+ Deleting L1B binary datasets for this BRC...
  Reading L1B file, BRC =  2
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the FH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the MPH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the SPH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done with reading L1B header file
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #2 from L1B datafile: AE_TEST_ALD_U_N_1B_20101002T000001988_000028051_017071_0001.DBL
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%Geoloc_ADS nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Starting ReadL1Bfile_DBL
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #2 from L1B datafile: AE_TEST_ALD_U_N_1B_20101002T000000059_000012000_017071_0001.DBL
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%Geoloc_ADS dataset nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL1Bfile_DBL: calling Read_L1B_Geoloc_ADS
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%Geoloc_ADS
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%PCD_ADS nr. 2
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%PCD_ADS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%GWD_ADS nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%GWD_ADS dataset nr. 2
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%GWD_ADS
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%Meas_ADS nr. 2
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%Meas_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1Bfile_DBL: reading MieCorePars_ADS is only possible for DSR=1 since there will just be one copy of this DS in any L1B product file. (Re)reading first MieCorePars_ADS for DSR 1 in stead of DSR 2
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%MieCorePars_ADS
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%MieCorePars_ADS
- done reading L1B%Cal_Char_GADS
- trying to read the binary US_MDS nr.  2
- done reading L1B%US_MDS
- trying to read the binary WV_MDS nr.  2
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done with reading L1B datafile
- initialising L1B Working arrays...
- done initialising working arrays
- N_meas =  67
- lat,lon:  2147483647 2147483647
- lat2,lon2:  66422526 260213782
- Deleting L1B Working arrays...
- Emptying L1B binary datasets...
- Deleting L1B datastructure
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in ReadL1Bfile_DBL: reading Cal_ADS is only possible for DSR=1 since there will just be one copy of this DS in any L1B product file. (Re)reading first Cal_ADS for DSR 1 in stead of DSR 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%Cal_ADS dataset nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done readingL1B%Cal_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%US_MDS dataset nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%US_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L1B%WV_MDS dataset nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L1B%WV_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done reading L1B datafile
+ Deleting L1B binary datasets for this BRC...
+ File validation was successfull
+ Deleting L1B Header datastructure

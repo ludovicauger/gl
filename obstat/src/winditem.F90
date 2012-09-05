@@ -41,14 +41,18 @@ elseif ((iitmloc==ifgdp).or.(iitmloc==iandp).or.(iitmloc==il1dp).or. &
   endif
 
   if (lspeed .or. ldirec) then      ! return the departure of speed or direction
-    if ((uobs==rindef).or.(vobs==rindef)) &
-      call abor1('error winditem: wind obs is undefined')
-    call uv2sd(uobs,vobs,speedobs,direcobs)
-    call uv2sd(uobs-uitm,vobs-vitm,speedmodel,direcmodel)
-    if (lspeed) then
-      pitem=speedobs-speedmodel
+    if ((uobs==rindef).or.(vobs==rindef)) then
+       if (.not.(odbfiletype=='MFB' .or. odbfiletype=='OFB')) &
+         call abor1('error winditem: wind obs is undefined')
+      pitem=rindef
     else
-      pitem=mod(direcobs-direcmodel+180.+360.,360.)-180.
+     call uv2sd(uobs,vobs,speedobs,direcobs)
+     call uv2sd(uobs-uitm,vobs-vitm,speedmodel,direcmodel)
+     if (lspeed) then
+       pitem=speedobs-speedmodel
+     else
+       pitem=mod(direcobs-direcmodel+180.+360.,360.)-180.
+     endif
     endif
 
   elseif (lvector) then ! return the speed of the vector departure

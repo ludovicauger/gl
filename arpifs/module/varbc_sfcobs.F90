@@ -20,7 +20,7 @@ USE parkind1  , ONLY : JPIM, JPRB
 USE yomhook   , ONLY : LHOOK, DR_HOOK
 USE yomlun    , ONLY : NULOUT, NULNAM
 USE yomancs   , ONLY : RMDI
-USE yommkodb  , ONLY : N4DMIN
+USE yomvar    , ONLY : NFGFCLEN
 USE varbc_pred, ONLY : NPREDCS_SFCOBS, NQCPARMS
 USE yomdb
 
@@ -191,11 +191,11 @@ SUBROUTINE config
 !-----------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: is, ic
-REAL(KIND=JPRB)    :: zhook_handle
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (config)'
 
-IF (LHOOK) CALL DR_HOOK(myname,0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:CONFIG',0,ZHOOK_HANDLE)
 
 WRITE(NULOUT,'(/,a)') myname//': Configuring surface observations VarBC'
 
@@ -361,33 +361,33 @@ lbc_sfcobs164     = .true.
 ! ----------------------------
 
 ! Specify the minimum stifness, in number of observations:
-nbg_sfcobs_min = 60
+nbg_sfcobs_min = 6
 
 ! For each subtype: one can make this stifness larger, 
 ! by specifying a minimum number of days:
-nbg_sfcobs_ndays1   = 30
-nbg_sfcobs_ndays3   = 30
-nbg_sfcobs_ndays9   = 30
-nbg_sfcobs_ndays11  = 30
-nbg_sfcobs_ndays13  = 30
-nbg_sfcobs_ndays19  = 30
-nbg_sfcobs_ndays110 = 30
-nbg_sfcobs_ndays140 = 30
-nbg_sfcobs_ndays256 = 30
-nbg_sfcobs_ndays257 = 30
-nbg_sfcobs_ndays258 = 30
-nbg_sfcobs_ndays260 = 30
-nbg_sfcobs_ndays261 = 30
-nbg_sfcobs_ndays262 = 30
-nbg_sfcobs_ndays263 = 30
-nbg_sfcobs_ndays21  = 30
-nbg_sfcobs_ndays22  = 30
-nbg_sfcobs_ndays23  = 30
-nbg_sfcobs_ndays259 = 30
-nbg_sfcobs_ndays264 = 30
-nbg_sfcobs_ndays265 = 30
-nbg_sfcobs_ndays161 = 30
-nbg_sfcobs_ndays164 = 30
+nbg_sfcobs_ndays1   = 3
+nbg_sfcobs_ndays3   = 3
+nbg_sfcobs_ndays9   = 3
+nbg_sfcobs_ndays11  = 3
+nbg_sfcobs_ndays13  = 3
+nbg_sfcobs_ndays19  = 3
+nbg_sfcobs_ndays110 = 3
+nbg_sfcobs_ndays140 = 3
+nbg_sfcobs_ndays256 = 3
+nbg_sfcobs_ndays257 = 3
+nbg_sfcobs_ndays258 = 3
+nbg_sfcobs_ndays260 = 3
+nbg_sfcobs_ndays261 = 3
+nbg_sfcobs_ndays262 = 3
+nbg_sfcobs_ndays263 = 3
+nbg_sfcobs_ndays21  = 3
+nbg_sfcobs_ndays22  = 3
+nbg_sfcobs_ndays23  = 3
+nbg_sfcobs_ndays259 = 3
+nbg_sfcobs_ndays264 = 3
+nbg_sfcobs_ndays265 = 3
+nbg_sfcobs_ndays161 = 3
+nbg_sfcobs_ndays164 = 3
 
 ! Panic button:
 ! ------------
@@ -540,7 +540,7 @@ READ(NULNAM,NAMVARBC_SFCOBS)
 
 LBC_SFCOBS = LBC_PS .OR. LBC_APD
 
-IF (LHOOK) CALL DR_HOOK(myname,1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:CONFIG',1,ZHOOK_HANDLE)
 
 END SUBROUTINE config
 !-----------------------------------------------------------------------------
@@ -559,11 +559,11 @@ INTEGER(KIND=JPIM), INTENT(IN)  :: ksubtype, kvarno, kppcode, klat, klon
 LOGICAL           , INTENT(IN)  :: llfixedstation
 
 
-REAL(KIND=JPRB) :: zhook_handle
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (encode_groupkey)'
 
-IF (LHOOK) CALL DR_HOOK(myname,0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:ENCODE_GROUPKEY',0,ZHOOK_HANDLE)
 
 IF (llfixedstation) THEN
    ! we write F to indicate that this station is expected to remain Fixed
@@ -573,7 +573,7 @@ ELSE
    WRITE(cdkey,'(a8,i3,i3,i1,a1)') cdstatid, ksubtype, kvarno, kppcode, 'M'
 ENDIF
 
-IF (LHOOK) CALL DR_HOOK(myname,1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:ENCODE_GROUPKEY',1,ZHOOK_HANDLE)
 
 END SUBROUTINE encode_groupkey
 !-----------------------------------------------------------------------
@@ -592,12 +592,12 @@ INTEGER(KIND=JPIM), INTENT(OUT) :: ksubtype, kvarno, kppcode, klat, klon
 LOGICAL           , INTENT(OUT) :: llfixedstation
 
 
-REAL(KIND=JPRB) :: zhook_handle
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 CHARACTER(LEN=1):: clchar1
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (decode_groupkey)'
 
-IF (LHOOK) CALL DR_HOOK(myname,0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:DECODE_GROUPKEY',0,ZHOOK_HANDLE)
 
 READ(cdkey,'(a8,i3,i3,i1,a1)') cdstatid, ksubtype, kvarno, kppcode, clchar1
 
@@ -610,7 +610,7 @@ ELSE
    klon=-9999
 ENDIF
 
-IF (LHOOK) CALL DR_HOOK(myname,1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:DECODE_GROUPKEY',1,ZHOOK_HANDLE)
 
 END SUBROUTINE decode_groupkey
 !-----------------------------------------------------------------------
@@ -632,11 +632,11 @@ CHARACTER(LEN=80)  :: cldesc
 CHARACTER(LEN=len_statid)   :: clstatid
 LOGICAL :: llfixedstation
 INTEGER(KIND=JPIM) :: isubtype, ivarno, ippcode, ilat, ilon, j, ilen
-REAL(KIND=JPRB)    :: zhook_handle
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (groupdescr)'
 
-IF (LHOOK) CALL DR_HOOK(myname,0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:GROUPDESCR',0,ZHOOK_HANDLE)
 
 CALL decode_groupkey (cdkey, &
   & clstatid, isubtype, ivarno, ippcode, llfixedstation, ilat, ilon)
@@ -659,7 +659,7 @@ IF (LEN(cdescr)<ilen) CALL ABOR1(myname//': Increase string length')
 
 cdescr(1:ilen) = cldesc
 
-IF (LHOOK) CALL DR_HOOK(myname,1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:GROUPDESCR',1,ZHOOK_HANDLE)
 
 END SUBROUTINE groupdescr
 !-----------------------------------------------------------------------
@@ -693,11 +693,11 @@ CHARACTER(LEN=len_statid)   :: clstatid
 INTEGER(KIND=JPIM) :: isubtype, ivarno, ippcode, ilat, ilon
 LOGICAL            :: llfixedstation
 INTEGER(KIND=JPIM) :: is, js, ins
-REAL(KIND=JPRB)    :: zhook_handle
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (find_groups)'
 
-IF (LHOOK) CALL DR_HOOK(myname,0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:FIND_GROUPS',0,ZHOOK_HANDLE)
 
 WRITE(NULOUT,'(a)') myname//': Looking for surface observations data groups..'
 
@@ -735,7 +735,7 @@ IF (lbc_sfcobs .AND. ins>0) THEN
 
 ENDIF
 
-IF (LHOOK) CALL DR_HOOK(myname,1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:FIND_GROUPS',1,ZHOOK_HANDLE)
 
 END SUBROUTINE find_groups
 !-----------------------------------------------------------------------------
@@ -749,13 +749,13 @@ INTEGER(KIND=JPIM) :: is, isubtype, ivarno, ippcode, ilat, ilon
 LOGICAL            :: llf,llfixedstation
 INTEGER(KIND=JPIM) :: iret, info(1), ic, j
 REAL(KIND=JPRB)    :: zinfo(0)
-REAL(KIND=JPRB)    :: zhook_handle
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (find_sensors)'
 
 
 #include "openmp_obs.h"
 
-IF (LHOOK) CALL DR_HOOK(myname,0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:FIND_SENSORS',0,ZHOOK_HANDLE)
 
 WRITE(NULOUT,'(a)') &
  &   myname//': Checking ODB for available statid/subtype combinations'
@@ -810,7 +810,7 @@ ENDIF
 
 CALL putdb('GETSFCOBSID', 0, iret, info, 0, zinfo, 0)
 
-IF (LHOOK) CALL DR_HOOK(myname,1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:FIND_SENSORS',1,ZHOOK_HANDLE)
 
 END SUBROUTINE find_sensors
 !-----------------------------------------------------------------------------
@@ -833,9 +833,9 @@ CHARACTER(LEN=*), PARAMETER :: myname = modname//' (get_predictors)'
 LOGICAL            :: llmatch, llfixedstation
 CHARACTER(LEN=len_statid)   :: clstatid
 INTEGER(KIND=JPIM) :: isubtype, ivarno, ippcode, ilat, ilon, js
-REAL(KIND=JPRB)    :: zhook_handle
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL DR_HOOK(myname,0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:GET_PREDICTORS',0,ZHOOK_HANDLE)
 
 CALL decode_groupkey (cdkey, &
   & clstatid, isubtype, ivarno, ippcode, llfixedstation, ilat, ilon)
@@ -857,7 +857,7 @@ ENDDO
 
 IF (.NOT. llmatch) CALL ABOR1(myname//': No match.')
 
-IF (LHOOK) CALL DR_HOOK(myname,1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:GET_PREDICTORS',1,ZHOOK_HANDLE)
 
 END SUBROUTINE get_predictors
 !-----------------------------------------------------------------------------
@@ -887,16 +887,15 @@ REAL(KIND=JPRB)   , INTENT(OUT) :: pdfgdep
 
 INTEGER(KIND=JPIM) :: js, isubtype, ivarno, ippcode, ilat, ilon, ibg_eqv_obs
 CHARACTER(LEN=len_statid) :: clstatid
-REAL(KIND=JPRB)    :: zhook_handle, zcycles_per_day
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE, zcycles_per_day
 LOGICAL            :: llmatch, llfixedstation
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (get_min)'
 
-IF (LHOOK) CALL DR_HOOK(myname,0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:GET_MIN',0,ZHOOK_HANDLE)
 
-! how many times the length of the 4dvar window (in minutes)
-! in 24*60 minutes
-zcycles_per_day = REAL(N4DMIN,JPRB)/REAL(1440,JPRB)
+! how many times the length of the 4dvar window in 24 hours
+zcycles_per_day = 24.0_JPRB/REAL(NFGFCLEN,JPRB)
 
 CALL decode_groupkey (cdkey, &
   & clstatid, isubtype, ivarno, ippcode, llfixedstation, ilat, ilon)
@@ -921,7 +920,7 @@ ENDDO
 
 IF (.NOT. llmatch) CALL ABOR1(myname//': No match.')
 
-IF (LHOOK) CALL DR_HOOK(myname,1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:GET_MIN',1,ZHOOK_HANDLE)
 
 END SUBROUTINE get_min
 !-----------------------------------------------------------------------------
@@ -949,14 +948,14 @@ INTEGER(KIND=JPIM) :: iret, ilen, jg, info(1), jobs, ibody
 INTEGER(KIND=JPIM) :: isubtype, ivarno, ippcode, ilat, ilon
 LOGICAL            :: llfixedstation
 CHARACTER (LEN=len_statid) :: clstatid, clstid
-REAL(KIND=JPRB)    :: zinfo(0), zhook_handle
+REAL(KIND=JPRB)    :: zinfo(0), ZHOOK_HANDLE
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (set_varbcix)'
 
 
 #include "openmp_obs.h"
 
-IF (LHOOK) CALL DR_HOOK(myname,0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:SET_VARBCIX',0,ZHOOK_HANDLE)
 
 WRITE (NULOUT,'(/,a)') myname//': Setting VarBC group indices (varbc_ix@body) in ODB'
 
@@ -994,7 +993,7 @@ ENDDO
 
 CALL PUTDB('VARBC_SFCOBS',0,iret,info,0,zinfo,0)
 
-IF (LHOOK) CALL DR_HOOK(myname,1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:SET_VARBCIX',1,ZHOOK_HANDLE)
 
 END SUBROUTINE set_varbcix
 !-----------------------------------------------------------------------------

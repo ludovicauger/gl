@@ -21,18 +21,17 @@ subroutine mwave_setup (knproc, kmyproc, kerror, kfile_id, ksatgrp_dim, knrtchan
 !     A. Geer       21-Sep-2010   All-sky AMSU-A
 
 !**** Modules
-use yomlun  , only: nulout,  nulnam
+use yomlun,   only: nulout, nulnam
 
 !* kind     
 use parkind1, only: jpim, jprb
-use yomhook , only: lhook,   dr_hook
+use yomhook,  only: lhook, dr_hook
 
 use yommwave, only: rlimit_sd, rlimit_lat, ldmwave_test, &
   & ldmwave_sens, n_satsens, mwave_id, rlimit_obs_err, &
   & rsplit_obs_err, ldmwave_land, rscale_snow
 use parmwave, only: nmax_chan
-
-use yomtvrad, only: satgrp_table, msensor_amsre, &
+use yomsats,  only: satgrp_table, msensor_amsre, &
   & msensor_amsua, msensor_amsub, msensor_mhs, mseries_eos
 use yomcoctp, only: nssmi
 

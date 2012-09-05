@@ -34,7 +34,8 @@ program PlotMieCoreAtmDBScanResult
                             gp_palette_white_blue, gp_add_hor_line
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   USE Numerics, only: r8_, missing_indicator_real, missing_real
-  USE ErrorHandler, only: no_error, error_cmdline_options, program_abort
+  USE ErrorHandler, only: no_error, error_cmdline_options
+  USE logging, only: program_abort
   USE LunManager, only: get_lun, free_lun
   USE Binning, only: binned_2D_data_type, init_2D_bin, add_to_2D_bin, &
                      close_2D_bin, print_2D_bin
@@ -166,9 +167,9 @@ program PlotMieCoreAtmDBScanResult
   end type restriction_type
 
   ! possible actions for the restriction type
-  integer, parameter :: action_undefined    = -1
+  !integer, parameter :: action_undefined    = -1
   integer, parameter :: action_dont_use     =  1
-  integer, parameter :: action_abs_dont_use =  2
+  !integer, parameter :: action_abs_dont_use =  2
   integer, parameter :: action_display_info =  3
 
   type(restriction_list_type), pointer :: restriction_list

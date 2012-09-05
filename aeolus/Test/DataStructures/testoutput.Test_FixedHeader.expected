@@ -2,8 +2,7 @@
 Output to stdout was:
 ---------------------
  first try ...
- ERROR in Init_FH():
- The pointer to this FH seems not associated !!
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] ERROR in Init_FH: The pointer to this FH seems not associated !!
 Test_FH [seems not associated]
  second try ...
 Test_FH%File_Name                      = [empty]

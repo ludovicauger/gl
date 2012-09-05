@@ -1,4 +1,4 @@
-#!/bin/csh
+#!/usr/bin/env csh
 
 # a little script to automatically cut the date-time field from 
 # lines containing the Report filename in the ReportGenerator output.

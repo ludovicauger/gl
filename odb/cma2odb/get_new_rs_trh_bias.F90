@@ -74,7 +74,7 @@ IF (LHOOK) CALL DR_HOOK('GET_NEW_RS_TRH_BIAS',0,ZHOOK_HANDLE)
 !        0. 	GENERAL PRESET
 !               --------------
 !
-LLPRINT         = .TRUE.
+LLPRINT         = .FALSE.
 WRITE(NULOUT,'(''0GET_NEW_RS_TRH_BIAS; START '')')
 CALL FLUSH(NULOUT)
 ! 

@@ -101,13 +101,14 @@ SUBROUTINE SLTEND( KIDIA, KFDIA, KLON, KLEV, KTEND,&
 !     P.Bechtold    04-10-2006 Remove GFL tracers as SLTEND does not give positive definit results
 !     A.Tompkins/R.Forbes : 15-03-2010  New CLV cloud variables added
 !     R.Forbes    : 01-03-2011 Changed supersat liquid temperature threshold
+!     R.Forbes    : 01-10-2011 Limited supersaturation to avoid excessive values
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHY2  , ONLY : TSPHY
-USE YOECLDP  , ONLY : NCLDTOP, NSSOPT ,&
+USE YOECLDP  , ONLY : RAMIN, NCLDTOP, NSSOPT ,&
  & RKOOPTAU, RTHOMO
 USE YOMSLPHY , ONLY : RSLWX, MSAT_SAVTEND
 USE YOMCST   , ONLY : RG       ,RLVTT    ,RLSTT    ,RTT
@@ -178,7 +179,7 @@ REAL(KIND=JPRB) :: ZQOLD(KLON),ZPP(KLON),ZQAD(KLON)
 REAL(KIND=JPRB) :: ZCONS,ZCONS2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZFAC, ZFACCC, ZEPSEC, ZCCICETAU, &
-                 & ZRG_R, ZGDPH_R
+                 & ZRG_R, ZGDPH_R, ZQP1ENV
 
 #include "cuadjtq.intfb.h"
 #include "fcttre.h"
@@ -267,8 +268,14 @@ DO JK=NCLDTOP,KLEV
       ZFACCC=ZCCICETAU
     ENDIF
 
-    ZSUBQ(JL)=ZSUBQ(JL)*ZFAC
-    ZQAD(JL)=ZCONS*MAX(ZQOLD(JL)-ZSUBQ(JL),0.0_JPRB)
+    ! Calculate supersaturation to add to cloud
+    IF (ZSUBA(JL) > 1.0_JPRB-RAMIN) THEN
+      ZQAD(JL)=ZCONS*MAX(ZQOLD(JL)-ZFAC*ZSUBQ(JL),0.0_JPRB)
+    ELSE
+      ! Calculate environmental humidity supersaturation
+      ZQP1ENV = (ZQOLD(JL) - ZSUBA(JL)*ZSUBQ(JL))/(1.0_JPRB-ZSUBA(JL))
+      ZQAD(JL)=ZCONS*MAX((1.0_JPRB-ZSUBA(JL))*(ZQP1ENV-ZFAC*ZSUBQ(JL)),0.0_JPRB)
+    ENDIF 
 
     !-------------------------------------------------------------------
     ! Here the supersaturation is turned into liquid water

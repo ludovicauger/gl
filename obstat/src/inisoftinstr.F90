@@ -98,7 +98,7 @@ do js=1,insdef
     stax(jx)%bufrtyp(1:sta(js)%nbbufrtyp)=sta(js)%bufrtyp(1:sta(js)%nbbufrtyp)
     stax(jx)%bufrpar(1:sta(js)%nbpar)=sta(js)%bufrpar(1:sta(js)%nbpar)
     stax(jx)%flagsel(:)=sta(js)%flagsel(:)
-    stax(jx)%channel(:)=sta(js)%channel(:)
+    stax(jx)%channel(1:stax(jx)%nbbin)=sta(js)%channel(1:stax(jx)%nbbin)
     stax(jx)%channels(:)=sta(js)%channels(:)
     if (stax(jx)%kind == 8) then
       stax(jx)%surfs(:)=sta(js)%surfs(:)
@@ -121,7 +121,7 @@ do js=1,insdef
        if (allocated(iireporttype)) stax(jx)%reportype(1)=ireports(jx)
     else
        stax(jx)%instrum(1:stax(jx)%nbins)=sta(js)%instrum(1:stax(js)%nbins)
-       if (allocated(iireporttype)) stax(jx)%reportype(1:stax(jx)%nbins)=ireports(1:stax(js)%nbins)
+       if (allocated(iireporttype)) stax(jx)%reportype(1:stax(jx)%nbins)=sta(js)%reportype(1:stax(js)%nbins)
     endif
     if (iverb>3) print*,'inisoftinstr: transferred stat arrays to index ',jx
   enddo loopstat1
@@ -156,7 +156,7 @@ deallocate(sta)
 ! reallocate sta and copy stax into it
 insdef=insdefx
 if (lalldata) then
-  allocate(sta(500))
+  allocate(sta(maxstat))
 else
   allocate(sta(insdef))
 endif
@@ -219,6 +219,7 @@ loopstat3:do jx=1,insdef
   endif
   if (iverb>3) print*,'inisoftinstr: transferred stat arrays back to index ',jx
 enddo loopstat3
+
 
 ! Release space allocated for stax
 loopstat4:do js=1,insdef

@@ -238,6 +238,11 @@ ENDIF
 !*       3.   PREPARE FOR PHYSICS  COMPUTATIONS
 !             ---------------------------------
 
+! ky: call to GPPREH+GPXYB+GPPREF (parts 3.1 and 3.2) must be replaced by:
+! CALL GPHPRE(NPROMA,NFLEVG,IST,IEND,YRVAB,PPRE9,PXYB=ZXYB9,PRESF=PPRE9F)
+! [PDELP9,ZRDELP9,ZLNPR9,ZALPH9] must be replaced by ZXYB9 (last dim YYTXYB%NDIM)
+! Content of ZXYB9 must be copied in PDELP9.
+
 !*       3.1   Compute pressure
 CALL GPPREH(NPROMA,IST,IEND,NFLEVG,YRVAB%VAH,YRVAB%VBH,PPRE9)
 

@@ -11,9 +11,9 @@ USE oml_mod
 USE context, only : ctx
 USE yomdb
 USE odbshared, only : db_trace
-USE YOMCOCTP, only : NSATEM, NSSMI, NSCATT, NSATOB, NLIMB, NGTHRB, &
+USE YOMCOCTP, only : NSATEM, NALLSKY, NSSMI, NSCATT, NSATOB, NLIMB, NGTHRB, &
  & NSTRESAT, NLRAD, NRADAR,  NTEMP, NPILOT, NSYNOP, NDRIBU, NDWLPCD, &
- & NAIREP,   NSMOS, NTCWC,   NGBRAD,NGPSRO
+ & NAIREP,   NSMOS, NTCWC,   NGBRAD, NGPSRO, NLIDAR
 USE yomct0 , only : LSCREEN, NCONF
 USE yomobset_thsafe
 USE odbutil, only : ODB_getval
@@ -46,14 +46,15 @@ logical :: LLexecv(JPMAXSIMVIEWS)
 logical :: LLobsort, LLobsdist, LLtarget_is_ECMA, LLskipthis
 logical :: LLobs_boxes, LLmkglobstab, LLblack,LLsetup_tovscv
 logical :: LLhop, LLhoptl, LLhopad, LLhretr, LLhretr_aeolus, LLhopxx, LLSUFGER
-logical :: LLRAD1C, LLSATEM, LLSATOB, LLRESAT, LLLRAD, LLSSMI, LLRADAR, LLGPSRO, LLSMOS, LLGBRAD, LLTEMP
+logical :: LLRAD1C, LLSATEM, LLSATOB, LLRESAT, LLLRAD, LLSSMI, LLRADAR, LLGPSRO, LLSMOS, &
+        &  LLGBRAD, LLTEMP, LLALLSKY
 logical :: LLTCWV, LLCONV
 logical :: LLaeolusL2Bp, LLSCATT
 logical :: LLminim, LLtraj
 character(len=80) ::  clinfo
 character(len=len(cdretr)+20) clhook
 INTEGER(KIND=JPIM) :: ilen_clhook
-INTEGER(KIND=JPIM) :: iexecv, ihandle, itmp, lenretr, imxupd, imxenkf, imxfcdiag
+INTEGER(KIND=JPIM) :: iexecv, ihandle, itmp, lenretr, imxupd, imxenkf, imxenda, imxfcdiag
 INTEGER(KIND=JPIM) :: infotrace(10), iobstype, icodetype, isensor
 INTEGER(KIND=JPIM) :: rc, idctx, ihdr_min, ihdr_max, iall, ipes, ilink
 INTEGER(KIND=JPIM) :: iset, itslot, ifailmsg
@@ -137,8 +138,9 @@ CALL ctxid(COPENDB(NACTIVEDB), cdretr, kversion, idctx, ifailmsg, rc)
 if (rc < 0) then
   imxupd = ODB_getval(ihandle, '$nmxupd')
   imxenkf = ODB_getval(ihandle, '$nmxenkf')
+  imxenda = ODB_getval(ihandle, '$nmxenda')
   imxfcdiag = ODB_getval(ihandle, '$nmxfcdiag')
-  CALL ctxinitdb(COPENDB(NACTIVEDB), cdretr, kversion, imxupd, imxenkf, imxfcdiag)
+  CALL ctxinitdb(COPENDB(NACTIVEDB), cdretr, kversion, imxupd, imxenkf, imxenda, imxfcdiag)
   ifailmsg = 1
   CALL ctxid(COPENDB(NACTIVEDB), cdretr, kversion, idctx, ifailmsg, rc)
 endif
@@ -274,6 +276,7 @@ endif
 
 LLSATOB = (iobstype == NSATOB)
 LLSATEM = (iobstype == NSATEM)
+LLALLSKY = (iobstype == NALLSKY)
 LLSCATT = (iobstype == NSCATT)
 if (LLSATEM) then
   LLRAD1C = (icodetype == NGTHRB)
@@ -281,6 +284,12 @@ if (LLSATEM) then
   LLSSMI  = (icodetype == NSSMI)
   LLSMOS  = (icodetype == NSMOS)
   LLTCWV  = (icodetype == NTCWC)
+else if (LLALLSKY) then
+  LLRAD1C = .FALSE.
+  LLRESAT  = .FALSE.
+  LLSSMI  = (icodetype == NSSMI)
+  LLSMOS  = .FALSE.
+  LLTCWV  = .FALSE.
 else
   LLRAD1C = .FALSE.
   LLRESAT  = .FALSE.
@@ -288,14 +297,14 @@ else
   LLSMOS  = .FALSE.
   LLTCWV  = .FALSE.
 endif
-LLaeolusL2Bp = (iobstype == NPILOT .AND. icodetype == NDWLPCD )
+LLaeolusL2Bp = (iobstype == NLIDAR .AND. icodetype == NDWLPCD )
 LLTEMP = (iobstype == NTEMP )
 LLLRAD = (iobstype == NLIMB .AND. icodetype == NLRAD)
 LLGPSRO = (iobstype == NLIMB .AND. icodetype == NGPSRO)
 LLRADAR = (iobstype == NRADAR)
 LLGBRAD = (iobstype == NGBRAD)
 LLCONV = (iobstype == NSYNOP .OR. iobstype == NDRIBU .OR. iobstype == NTEMP .OR.  &
-                &   (iobstype == NPILOT .AND. icodetype /= NDWLPCD) .OR. iobstype == NAIREP )
+                &   iobstype == NPILOT .OR. iobstype == NAIREP )
 
 LLskipthis = .FALSE.
 
@@ -478,8 +487,8 @@ IF (LHOOK) CALL DR_HOOK('GETDB:PREPROC_HRETR',0,ZHOOK_HANDLE)
 LLexecv(3:) = .FALSE.
 if (LLRAD1C) then
   LLexecv(3) = .TRUE.   ! for 'sathdr_screen_atovs'
-  LLexecv(13) = .TRUE.   ! for 'satbody_screen_atovs'
-  LLexecv(15) = .TRUE.   ! for 'sathdr_screen_cloud_sink'
+  LLexecv(12) = .TRUE.   ! for 'satbody_screen_atovs'
+  LLexecv(13) = .TRUE.   ! for 'sathdr_screen_cloud_sink'
 else if (LLSATOB) then
   LLexecv(4) = .TRUE.   ! for 'sathdr_screen_satob'
 else if (LLRESAT) then
@@ -490,11 +499,11 @@ else if (LLRADAR) then
   LLexecv(7) = .TRUE.   ! for 'sathrd_radar'
   LLexecv(8) = .TRUE.   ! for 'satbody_radar'
 else if (LLaeolusL2Bp) then
-  LLexecv(11)= .TRUE.   ! for 'sathdr_screen_aeolus_2b_part2'
+  LLexecv(10)= .TRUE.   ! for 'sathdr_screen_aeolus_auxmet'
 else if (LLGPSRO) then
-  LLexecv(16) = .TRUE.   ! for 'sathdr_screen_gpsro'
+  LLexecv(14) = .TRUE.   ! for 'sathdr_screen_gpsro'
 else if (LLCONV) then
-  LLexecv(17) = .TRUE.   ! for 'robhdr_screen_conv'
+  LLexecv(15) = .TRUE.   ! for 'robhdr_screen_conv'
 endif
 IF (LHOOK) CALL DR_HOOK('GETDB:PREPROC_HRETR',1,ZHOOK_HANDLE)
 END SUBROUTINE preproc_hretr
@@ -666,6 +675,8 @@ if (lenretr >= 10) then
          else if (kcodetype == NSSMI) then
             cla = 'obsort_ssmi'
          endif
+      else if (kobstype == NALLSKY) then
+         cla = 'obsort_ssmi'
       else if (kobstype == NSATOB) then
          cla = 'obsort_satob'
       else if (kobstype == NSCATT) then
@@ -709,16 +720,6 @@ if (cdretr == trim(maxobsort)//'HDR') then
       ROBSU(jloop, MLNK_HDR2UPDATE(2,jup)) = ILEN
     ENDDO
   ENDDO
-
-!*AF  imxenkf = ODB_getval(ihandle, '$nmxenkf')
-!*AF  DO jup=1,imxenkf
-!*AF    DO JLOOP=1,NROWS_ROBSU
-!*AF      ILEN = MLNKH2B(JLOOP+1) - MLNKH2B(JLOOP)
-!*AF      ROBSU(jloop, MLNK_HDR2ENKF(1,jup)) = 0
-!*AF      ROBSU(jloop, MLNK_HDR2ENKF(2,jup)) = ILEN
-!*AF    ENDDO
-!*AF  ENDDO
-
 
   CALL dealloc_hdr2body()
 
@@ -964,7 +965,7 @@ ELSEIF (cdretr == 'OBSORT_SATHDR') then
           DO JLOOP=1,NROWS_ROBSU
              ILEN = MLNKH2B(JLOOP+1) - MLNKH2B(JLOOP)
              ROBSU(JLOOP, MLNK_RESAT2RESAT_AK(1)) = 0
-             ROBSU(JLOOP, MLNK_RESAT2RESAT_AK(2)) = ILEN ! Note: Here we do NOT have <LEAVE UNCHANGED> !!
+!             ROBSU(JLOOP, MLNK_RESAT2RESAT_AK(2)) =  <LEAVE UNCHANGED> !!
           ENDDO
           CALL dealloc_hdr2body()
        endif

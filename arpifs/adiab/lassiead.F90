@@ -76,7 +76,8 @@ USE YOMCST   , ONLY : RD       ,RV
 USE YOMCT0   , ONLY : LTWOTL   ,LSPRT
 USE YOMDIM   , ONLY : NPROMA   ,NFLEVG
 USE YOMDYN   , ONLY : LIMPF    ,LDRY_ECMWF
-USE YOMGMV   , ONLY : NDIMGMV  ,NDIMGMVS ,YT0      ,YT5
+USE YOMGMV   , ONLY : NDIMGMV  ,NDIMGMVS ,YT0
+USE YOMGMV5  , ONLY : YT5
 USE YOM_YGFL , ONLY : YGFL     ,YQ
 
 !     ------------------------------------------------------------------

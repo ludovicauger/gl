@@ -17,11 +17,12 @@ program TestReadAuxClimData
 
   ! support modules
   USE StringTools, only: Split_path_and_filename
-  USE ErrorHandler, only: no_error, program_abort, error_cmdline_options, &
+  USE ErrorHandler, only: no_error, error_cmdline_options, &
                           error_reading_file, error_opening_file, &
                           request_program_to_stop
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   USE LunManager, only: get_lun, free_lun, fileunit_stdout
+  USE logging, only: program_abort
   !  #]
   !  #[ variables
   implicit none

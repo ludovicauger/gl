@@ -1,16 +1,12 @@
 SUBROUTINE SUOBSADDR(KTSLOTNO)
 
-!**** SUBROUTINE SUOBSADDR - Setup MAPOMM & ABNOBs and pass them to ODB
+!**** SUBROUTINE SUOBSADDR - Setup ABNOBs and pass them to ODB
 
 !     PURPOSE
 !     -------
 !       After SUALOBS and RD_OBS_BOXES have been called, 
-!       we can set MAPOMM-array and store it to ODB's @index-table
-!       as a column MDB_MAPOMM_AT_INDEX.
 !       We can also calculate ABNOBs here.
 
-!       Previously MAPOMM-vector was initialized every time OBATABS was
-!       called and did not exist in ODB
 !       Also, ABNOB -- already an ODB entry -- was recalculated
 !       while calling ECSET
 
@@ -31,6 +27,8 @@ SUBROUTINE SUOBSADDR(KTSLOTNO)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      15-Feb-2005 New-style GOM arrays
 !        J.Hague       21-Mar-2011 YGOM Derived Type added
+!        A.Geer        30-Mar-2012 GOM modernisation: mapomm mapping is inverted 
+!                                  and done in mkglobstab. New "maptovscv@index" 
 
 !     ------------------------------------------------------------------
 
@@ -38,7 +36,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDB
-USE YOMECTAB , ONLY : NTSLTOBOFF,  NTSLTOB , NOBSPROFS    
+USE YOMECTAB , ONLY : NTSLTOBOFF,  NTSLTOB , NOBSPROFS     
 USE YOMDIMO  , ONLY : NACTIM
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 
@@ -47,7 +45,7 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTSLOTNO 
 INTEGER(KIND=JPIM) :: IOFFTOT(NACTIM)
 INTEGER(KIND=JPIM) :: JTSLOT, JSTA, JEND, INFO(0), JOBS, ICOUNT, IUNORDERED, JTSPREV
-INTEGER(KIND=JPIM) :: IRET, IEXPECT, IMAPOMM, IOTP
+INTEGER(KIND=JPIM) :: IRET, IEXPECT, IMAP, IOTP
 INTEGER(KIND=JPIM) :: ICOUNT_1D,ICOUNT_2D
 LOGICAL   :: LLABORT
 REAL(KIND=JPRB) :: ZINFO(0)
@@ -138,32 +136,23 @@ ENDDO
 
 write(nulout,*)'suobsaddr: IOFFTOT(JSTA:JEND) out = ',IOFFTOT(JSTA:JEND)
 
-!-- (2) Fill in MAPOMM (used to be done repeatedly in "obs_preproc/obatabs.F90")
-
-ICOUNT = 0
+!-- (2) Fill in MAPTOVSCV 
 ICOUNT_1D = 0
 ICOUNT_2D = 0
 DO JOBS=1,IRET
   IOTP = ROBSU(JOBS, MDBOTP)
   IF (NOBSPROFS(IOTP) > 1) THEN
     ICOUNT_2D = ICOUNT_2D+1
-    IMAPOMM = ICOUNT_2D
+    IMAP = ICOUNT_2D
   ELSE
     ICOUNT_1D = ICOUNT_1D+1
-    IMAPOMM = ICOUNT_1D
+    IMAP = ICOUNT_1D
   ENDIF
-  ROBSU(JOBS,MDB_MAPOMM_AT_INDEX) = IMAPOMM
+  ROBSU(JOBS,MDB_MAPTOVSCV_AT_INDEX) = IMAP
 ENDDO
-
-!J---Code to set YGOM vars moved  to sugoms--------
 
 CALL PUTDB('SUOBSADDR', 0, IRET, INFO, 0, ZINFO, 0)
 
-IF (ICOUNT > 0) THEN
-  WRITE(NULERR,*)'*** Error in SUOBSADDR: Not all SATEMs got MAPOMM assignment correctly'
-  WRITE(NULERR,*)'    KTSLOTNO, NACTIM, ICOUNT =',KTSLOTNO, NACTIM, ICOUNT
-  CALL ABORTDB('SUOBSADDR','Not all SATEMs got MAPOMM assignment correctly',ICOUNT)
-ENDIF
 IF (LHOOK) CALL DR_HOOK('SUOBSADDR',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SUOBSADDR

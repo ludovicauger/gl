@@ -67,9 +67,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
   Integer(Kind=jpim),       Intent(out)   :: ERR
   Integer(Kind=jpim),       Intent(in)    :: asw
-  Type(rttov_traj),   Pointer, Optional                :: traj0, traj0_tl, traj0_ad, traj0_k
+  Type(rttov_traj),   Pointer, Optional, Intent(inout) :: traj0, traj0_tl, traj0_ad, traj0_k
   Type(rttov_traj),   Target,  Optional, Intent(inout) :: traj1, traj1_tl, traj1_ad, traj1_k
-  Type(rttov_traj),   Target,  Optional, Intent(inout) :: traj2, traj2_tl, traj2_ad, traj2_k
+  Type(rttov_traj),   Target,  Optional, Intent(in)    :: traj2, traj2_tl, traj2_ad, traj2_k
 
 !INTF_END
 
@@ -182,7 +182,6 @@ TRY
 IF (LHOOK) CALL DR_HOOK('CHECK_TRAJ',0_jpim,ZHOOK_HANDLE)
   If( asw .eq. 1_jpim ) Then
     If( Present( traj2 ) ) Then
-
       If( ( .not. associated( traj2%coefs, coefs ) )              .or. &
          & ( size(traj2%profiles_COEF) .lt. nprofiles )           .or. &
          & ( traj2%nchannels .lt. nchannels )                     .or. &

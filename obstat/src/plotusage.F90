@@ -1,4 +1,4 @@
-subroutine plotusage(js,js2,xdim,ydim,ctypar,cpif,lpublish,ldairs,ldiasi,ldplotbias)
+subroutine plotusage(js,js2,xdim,ydim,ctypar,cpif,lpublish,ldairs,ldiasi,ldcris,ldplotbias)
 
    ! Generate a usage chart plot for stat no.js
    ! In a Magics page of size (xdim,ydim)
@@ -21,6 +21,7 @@ real, intent(in) :: xdim,ydim   ! dimension of allocated plot page
 logical, intent(in) :: lpublish ! alters plot for publishing
 logical, intent(in) :: ldairs   ! airs data
 logical, intent(in) :: ldiasi   ! iasi data
+logical, intent(in) :: ldcris   ! CrIS data
 logical, intent(in) :: ldplotbias ! plot bias curves
 
 real, parameter :: yamtit=0.13      ! amount of y space used for title
@@ -61,7 +62,6 @@ call psetc('TEXT_BORDER_COLOUR','GREEN')
 call psetc('TEXT_MODE','POSITIONAL')
 call psetr('TEXT_BOX_X_POSITION',0.01)
 call psetr('TEXT_BOX_X_LENGTH',xdim-0.02)
-call psetc('TEXT_QUALITY','MEDIUM')
 call psetc('TEXT_COLOUR','BLACK')
 call psetc('TEXT_JUSTIFICATION','LEFT')
 call psetr('TEXT_BOX_Y_POSITION',ydim-ydim*yamtit )
@@ -75,6 +75,8 @@ else
   call psetr('Text_font_size',xdim*xgap/2.5)
 endif
 call ptext
+call psetc('GRAPH_SHADE','ON')
+call psetc('GRAPH_SHADE_COLOUR','white')
 
 !       2. Subtitles : one for pop of item1 (only), one for each item.
 
@@ -203,7 +205,6 @@ endif
 !
 ! plot Bar-graph
 call psetc('GRAPH_TYPE','BAR')
-call psetc('GRAPH_SHADE','OFF')
 call psetr('GRAPH_BAR_WIDTH',1.)
 call psetc('GRAPH_BAR_COLOUR',cplcolour(1))
 call psetc('GRAPH_BAR_LINE_STYLE','SOLID')

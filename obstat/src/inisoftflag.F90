@@ -90,8 +90,8 @@ do js=1,insdef
     stax(jx)%par(:)=sta(js)%par(:)
     stax(jx)%itm(:)=sta(js)%itm(:)
     stax(jx)%bufrtyp(:)=sta(js)%bufrtyp(:)
-    stax(jx)%bufrpar(1:sta(js)%nbpar)=sta(js)%bufrpar(1:sta(js)%nbpar)
-    stax(jx)%channel(:)=sta(js)%channel(:)
+    stax(jx)%bufrpar(1:stax(jx)%nbpar)=sta(js)%bufrpar(1:stax(jx)%nbpar)
+    stax(jx)%channel(1:stax(jx)%nbbin)=sta(js)%channel(1:stax(jx)%nbbin)
     stax(jx)%channels(:)=sta(js)%channels(:)
     stax(jx)%instrum(:)=sta(js)%instrum(:)
     if (stax(jx)%kind == 8) then

@@ -68,10 +68,6 @@ C     .. Local Arrays ..
       INTEGER          NQ(4)
       CHARACTER*48     MSGRND(0:5)
       CHARACTER*64     MSGGRD(0:1)
-C     .. External Subroutines ..
-      EXTERNAL         LANSO, MACHAR, RITVEC
-C     .. Intrinsic Functions ..
-      INTRINSIC        ABS, REAL, MAX, SQRT
 C     .. Common blocks ..
       COMMON           /RDATA/RNM, ANORM, TOL, EPS, EPS1, RCEPS1, EPSN,
      *                 REPS, EPS34

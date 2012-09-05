@@ -20,11 +20,11 @@ tid_t jbind_(proc)
   t=thread_self();
   int ii;
 /*
-  printf("proc=%d\n",*proc);
-  printf("thread=%d\n",t);
+  fprintf(stderr,"proc=%d\n",*proc);
+  fprintf(stderr,"thread=%d\n",t);
 */
   if( 0 != bindprocessor(BINDTHREAD,t,*proc) )
-    printf("bindprocessor failed for thread = %d\n",t);
+    fprintf(stderr,"bindprocessor failed for thread = %d\n",t);
 }
 
 int is_smt_on_()

@@ -25,6 +25,7 @@ SUBROUTINE CPPSOLAN(KST,KEND,PGEMU,PGELAM,PMU0)
 !     Modifications:
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        P. Bechtold   14/05/2012 replace 86400 by RDAY
 !   ----------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -63,7 +64,7 @@ IF (LHOOK) CALL DR_HOOK('CPPSOLAN',0,ZHOOK_HANDLE)
 !   ----------------------------------------------------------------
 
 ZTSTEP=900._JPRB
-I_NFIN=NINT(86400._JPRB/ZTSTEP)
+I_NFIN=NINT(RDAY/ZTSTEP)
 
 DO JROF=KST,KEND
   ZMU0=0.0_JPRB

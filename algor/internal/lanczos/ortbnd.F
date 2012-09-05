@@ -30,10 +30,6 @@ C     .. Scalars in Common ..
 C     .. Local Scalars ..
       REAL T
       INTEGER           I
-C     .. External Subroutines ..
-      EXTERNAL          DSWAP
-C     .. Intrinsic Functions ..
-      INTRINSIC         SIGN
 C     .. Common blocks ..
       COMMON            /RDATA/RNM, ANORM, TOL, EPS, EPS1, RCEPS1, EPSN,
      *                  REPS, EPS34

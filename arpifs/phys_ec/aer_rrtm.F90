@@ -40,9 +40,8 @@ USE YOEAEROP  ,ONLY : &
   & , OMGL_SU, OMGL_OM, OMGL_DD, OMGL_SS, OMGL_BC
 USE YOEAERSNK ,ONLY : RRHTAB
 USE YOEAERSRC ,ONLY : NMAXTAER, NTYPAER 
-USE YOMLUN    ,ONLY : NULOUT
 USE YOM_YGFL  ,ONLY : NAERO
-USE YOEDBUG   ,ONLY : KSTPDBG, NSTPDBG
+USE YOEAERVOL ,ONLY : NVOLOPTP
 
 IMPLICIT NONE
 
@@ -70,10 +69,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT) :: PAERTAUS(KLON,KLEV,14), PAERASYS(KLON,KLEV,14)
 !*       0.5   LOCAL VARIABLES
 !              ---------------
 
-INTEGER(KIND=JPIM) :: IAER, IBIN, IIRH, ICAER, ITAER, ITYP
+INTEGER(KIND=JPIM) :: IAER, IBIN, IEFRH, IIRH, ICAER, ITAER, ITYP
 INTEGER(KIND=JPIM) :: JAER, JK, JL, JTAB, JWAVL
 INTEGER(KIND=JPIM) :: INAER(15), IRH(KLON,KLEV)
-LOGICAL :: LLPRINT
 
 REAL(KIND=JPRB) :: ZALF(KACTAERO), ZAERMSS(KLON,KLEV,KACTAERO)
 REAL(KIND=JPRB) :: ZASY(KACTAERO), ZOMG(KACTAERO), ZDP(KLON,KLEV)
@@ -84,16 +82,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('AER_RRTM',0,ZHOOK_HANDLE)
 
 ZEPSAER=1.E-20_JPRB
-
-LLPRINT=.FALSE.
-DO JL=1,NSTPDBG
-  IF (KSTEP == KSTART .OR. KSTEP == KSTPDBG(JL)) THEN
-    LLPRINT=.TRUE.
-  ENDIF
-ENDDO
-
-!IF (LLPRINT) WRITE(NULOUT,9001)
-9001 format(1x,'just entering AER_RRTM')
 
 !*  --------------------------------------------------------------------
 !
@@ -137,6 +125,9 @@ DO JK=1,KLEV
     ENDDO
   ENDDO
 ENDDO
+!-- the effective relative humidity is the low value (20%) assumed for hydrophobic component of OM
+IEFRH=3
+
 
 !-- mass of aerosols in each layer
 
@@ -170,30 +161,51 @@ DO JWAVL=1,16
         IIRH=IRH(JL,JK)
 !        IF (JAER == 8) IIRH=1        ! the hydrophobic OM gets optical properties for RH > 40%
         IF (ITYP == 1) THEN
-          ZALF(JAER)=ALFL_SS(IRH(JL,JK),JWAVL,IBIN)
-          ZOMG(JAER)=OMGL_SS(IRH(JL,JK),JWAVL,IBIN)
-          ZASY(JAER)=ASYL_SS(IRH(JL,JK),JWAVL,IBIN)
+          ZALF(JAER)=ALFL_SS(IIRH,JWAVL,IBIN)
+          ZOMG(JAER)=OMGL_SS(IIRH,JWAVL,IBIN)
+          ZASY(JAER)=ASYL_SS(IIRH,JWAVL,IBIN)
         ELSEIF (ITYP == 2) THEN
           ZALF(JAER)=ALFL_DD(IBIN,JWAVL)
           ZOMG(JAER)=OMGL_DD(IBIN,JWAVL)
           ZASY(JAER)=ASYL_DD(IBIN,JWAVL)
         ELSEIF (ITYP == 3) THEN
+!-- for bin 2 (hydrophobic), use the 20% value of the OM optical properties
+        IF (IBIN == 2) IIRH=IEFRH
           ZALF(JAER)=ALFL_OM(IIRH,JWAVL)
           ZOMG(JAER)=OMGL_OM(IIRH,JWAVL)
           ZASY(JAER)=ASYL_OM(IIRH,JWAVL)
-        ELSEIF (ITYP == 4 .OR. ITYP == 6) THEN
+        ELSEIF (ITYP == 4) THEN
           ZALF(JAER)=ALFL_BC(JWAVL)
           ZOMG(JAER)=OMGL_BC(JWAVL)
           ZASY(JAER)=ASYL_BC(JWAVL)
         ELSEIF (ITYP == 5 .OR. ITYP == 7 .OR. ITYP == 8) THEN
-          ZALF(JAER)=ALFL_SU(IRH(JL,JK),JWAVL)
-          ZOMG(JAER)=OMGL_SU(IRH(JL,JK),JWAVL)
-          ZASY(JAER)=ASYL_SU(IRH(JL,JK),JWAVL)
+          ZALF(JAER)=ALFL_SU(IIRH,JWAVL)
+          ZOMG(JAER)=OMGL_SU(IIRH,JWAVL)
+          ZASY(JAER)=ASYL_SU(IIRH,JWAVL)
 !-- SO2 does not contribute to optical depth, only SO4 does.
           IF (ITYP == 5 .AND. IBIN == 2) THEN
             ZALF(JAER)=0._JPRB
             ZOMG(JAER)=0._JPRB
             ZASY(JAER)=0._JPRB
+          ENDIF
+!-- possibility of choosing what optical properties are given to the the volcanic ash
+        ELSEIF (ITYP == 6) THEN
+          IF (NVOLOPTP == 1) THEN
+!-- use sulphate optical properties at 20% RH
+            IIRH=IEFRH
+            ZALF(JAER)=ALFL_SU(IIRH,JWAVL)
+            ZOMG(JAER)=OMGL_SU(IIRH,JWAVL)
+            ZASY(JAER)=ASYL_SU(IIRH,JWAVL)
+          ELSEIF (NVOLOPTP == 2) THEN
+!-- use black carbon optical properties
+            ZALF(JAER)=ALFL_BC(JWAVL)
+            ZOMG(JAER)=OMGL_BC(JWAVL)
+            ZASY(JAER)=ASYL_BC(JWAVL)
+          ELSEIF (NVOLOPTP == 3) THEN
+!-- use dust for 0.9-20 um bin
+            ZALF(JAER)=ALFL_DD(3,JWAVL)    
+            ZOMG(JAER)=OMGL_DD(3,JWAVL)
+            ZASY(JAER)=ASYL_DD(3,JWAVL)
           ENDIF
         ENDIF
 
@@ -243,31 +255,51 @@ DO JWAVL=1,14
 
     DO JK=1,KLEV
       DO JL=KIDIA,KFDIA
+        IIRH=IRH(JL,JK)
         IF (ITYP == 1) THEN
-          ZALF(JAER)=ALFS_SS(IRH(JL,JK),JWAVL,IBIN)
-          ZOMG(JAER)=OMGS_SS(IRH(JL,JK),JWAVL,IBIN)
-          ZASY(JAER)=ASYS_SS(IRH(JL,JK),JWAVL,IBIN)
+          ZALF(JAER)=ALFS_SS(IIRH,JWAVL,IBIN)
+          ZOMG(JAER)=OMGS_SS(IIRH,JWAVL,IBIN)
+          ZASY(JAER)=ASYS_SS(IIRH,JWAVL,IBIN)
         ELSEIF (ITYP == 2) THEN
           ZALF(JAER)=ALFS_DD(IBIN,JWAVL)
           ZOMG(JAER)=OMGS_DD(IBIN,JWAVL)
           ZASY(JAER)=ASYS_DD(IBIN,JWAVL)
         ELSEIF (ITYP == 3) THEN
-          ZALF(JAER)=ALFS_OM(IRH(JL,JK),JWAVL)
-          ZOMG(JAER)=OMGS_OM(IRH(JL,JK),JWAVL)
-          ZASY(JAER)=ASYS_OM(IRH(JL,JK),JWAVL)
-        ELSEIF (ITYP == 4 .OR. ITYP == 6) THEN
+          ZALF(JAER)=ALFS_OM(IIRH,JWAVL)
+          ZOMG(JAER)=OMGS_OM(IIRH,JWAVL)
+          ZASY(JAER)=ASYS_OM(IIRH,JWAVL)
+        ELSEIF (ITYP == 4) THEN
           ZALF(JAER)=ALFS_BC(JWAVL)
           ZOMG(JAER)=OMGS_BC(JWAVL)
           ZASY(JAER)=ASYS_BC(JWAVL)
         ELSEIF (ITYP == 5 .OR. ITYP == 7 .OR. ITYP == 8) THEN
-          ZALF(JAER)=ALFS_SU(IRH(JL,JK),JWAVL)
-          ZOMG(JAER)=OMGS_SU(IRH(JL,JK),JWAVL)
-          ZASY(JAER)=ASYS_SU(IRH(JL,JK),JWAVL)
+          ZALF(JAER)=ALFS_SU(IIRH,JWAVL)
+          ZOMG(JAER)=OMGS_SU(IIRH,JWAVL)
+          ZASY(JAER)=ASYS_SU(IIRH,JWAVL)
 !-- SO2 does not contribute to optical depth, only SO4 does.
           IF (ITYP == 5 .AND. IBIN == 2) THEN
             ZALF(JAER)=0._JPRB
             ZOMG(JAER)=0._JPRB
             ZASY(JAER)=0._JPRB
+          ENDIF
+!-- possibility of choosing what optical properties are given to the the volcanic ash
+        ELSEIF (ITYP == 6) THEN
+          IF (NVOLOPTP == 1) THEN
+!-- use sulphate optical properties at 20% RH
+            IIRH=IEFRH
+            ZALF(JAER)=ALFS_SU(IIRH,JWAVL)
+            ZOMG(JAER)=OMGS_SU(IIRH,JWAVL)
+            ZASY(JAER)=ASYS_SU(IIRH,JWAVL)
+          ELSEIF (NVOLOPTP == 2) THEN
+!-- use black carbon optical properties
+            ZALF(JAER)=ALFS_BC(JWAVL)
+            ZOMG(JAER)=OMGS_BC(JWAVL)
+            ZASY(JAER)=ASYS_BC(JWAVL)
+          ELSEIF (NVOLOPTP == 3) THEN
+!-- use dust for 0.9-20 um bin
+            ZALF(JAER)=ALFS_DD(3,JWAVL)    
+            ZOMG(JAER)=OMGS_DD(3,JWAVL)
+            ZASY(JAER)=ASYS_DD(3,JWAVL)
           ENDIF
         ENDIF
 

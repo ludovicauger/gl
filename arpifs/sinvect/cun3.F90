@@ -59,13 +59,13 @@ SUBROUTINE CUN3
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMSP    , ONLY : SPA3,SPA2,SPA1,SPQ
+USE YOMSP    , ONLY : SPA3,SPA2,SPA1
 USE YOMVAR   , ONLY : NSIM4D   ,NDIAG    ,NUPTRA   ,&
  & RDX      ,LTEST    ,LTRREF  
-USE YOMCVA   , ONLY : YVAZX     ,YVAZG     ,YSCALP ,YRSCALP
+USE YOMCVA   , ONLY : YVAZX     ,YVAZG     ,YSCALP
 USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,&
- & LOBS     ,LOBSREF  ,LSIMOB   ,NHISTS   ,&
- & NFRHIS   ,LOBSC1   ,NPROC  
+ & LOBS     ,LOBSREF  ,LSIMOB  ,&
+ & LOBSC1   ,NPROC  
 USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI    ,LRFILAF  ,N1HIS
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2   ,NSTP
 USE YOMLUN   , ONLY : NULOUT   ,NULUSR4
@@ -80,11 +80,8 @@ USE YOERAD   , ONLY : NTSW, NSW
 USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
 USE YOMCOSJO , ONLY : LVARQC
 USE YOMLCZ   , ONLY : NITERL   ,NLANTYPE ,NEIGEVO  ,NINNER   ,&
- & NJDSTOP  ,XKAPA    ,LEVOLC   ,LOCNORM ,NOPMSTOP ,YVAZX0    ,YVAZG0,&
+ & NJDSTOP  ,XKAPA    ,LEVOLC   ,NOPMSTOP ,YVAZX0    ,YVAZG0,&
  & NRITZREAD, NRITZNUMB, NRITZGBH1, NRITZGBH2
-USE YOMJG    , ONLY : JB_STRUCT ! CONFIG%LSUBBG
-                                ! SKFCONF%: LWRISKF  ,NWRISKF, LSKF
-                                ! SKFDATA%: MSKFVEC, LTWSKFY, LTWSKFZ,YSKFROT  
 USE YOMCT3   , ONLY : NSTEP
 USE CONTROL_VECTORS_COMM_MOD
 USE CONTROL_VECTORS
@@ -99,7 +96,7 @@ TYPE(TYPE_IOSTREAM)  :: YL_IOSTR_SVEVO, YL_IOSTR_SVIFS
 INTEGER(KIND=JPIM) ::  IOMASTER, IRITZREAD, ISTOP, IWEIG, J, &
  & JEIG, IDUM, IVADIM  
 
-LOGICAL :: LLSKF, &
+LOGICAL :: &
  & LLEPHYS, LLEVDIF, LLESURF, LLECOND, LLECUMF, LLEEVAP, LLEGWDG, &
  & LLEOZOC, LLEQNGT,  LLERADI, LLERADS, LLESICE,  &
  & LLEDCLD, LLAGPHY  
@@ -108,17 +105,11 @@ REAL(KIND=JPRB) :: ZDUMMY, ZF, ZFI, ZGI, ZKAPA, ZPS01, ZPS03, ZRITZ, ZVAZGNO
 
 #include "cain.intfb.h"
 #include "cainin.intfb.h"
-#include "caininad.intfb.h"
-#include "chavar.intfb.h"
-#include "chavarad.intfb.h"
 #include "chavarin.intfb.h"
 #include "cnt2.intfb.h"
 #include "cnt3.intfb.h"
-#include "cnt3ad.intfb.h"
 #include "cnt3tl.intfb.h"
 #include "grtest.intfb.h"
-#include "lcnorad.intfb.h"
-#include "lcnortl.intfb.h"
 #include "nalan2.intfb.h"
 #include "rdtllcz.intfb.h"
 #include "scaas.intfb.h"
@@ -366,13 +357,9 @@ WRITE(NULUSR4,*) 'NLANTYPE= ',NLANTYPE
 IVADIM=YVAZX%NSIZEG
 
 ALLOCATE(ZVATRA(IVADIM))
-IF (JB_STRUCT%SKFCONF%LSKF) THEN
-  CALL ALLGATHER_CTLVEC(JB_STRUCT%SKFDATA%YSKFROT(1), ZVATRA)
-ELSE
-  DO J=1,SIZE(ZVATRA)
-    ZVATRA(J)=(1.0_JPRB+SIN(1.0_JPRB+J))*1.E-2_JPRB
-  ENDDO
-ENDIF
+DO J=1,SIZE(ZVATRA)
+  ZVATRA(J)=(1.0_JPRB+SIN(1.0_JPRB+J))*1.E-2_JPRB
+ENDDO
 
 NCONF=601
 CALL SUSCAL
@@ -436,7 +423,6 @@ IF(LEVOLC) THEN
    & NSTOP,NSTART,NSTP,NSTEP,NSTAR2,NSTOP2  
 
   IRITZREAD=1
-  JB_STRUCT%SKFDATA%MSKFVEC=1
   CALL ALLOCATE_CTLVEC(YL_ZVEIG)
 
 !    IRITZREAD is reset to NSEC1(44) later
@@ -477,20 +463,11 @@ IF(LEVOLC) THEN
 
 !     9.3.1 TL integration
 
-      IF (JB_STRUCT%SKFCONF%LWRISKF) THEN
-        N1HIS=1
-        NFRHIS = 1
-        NHISTS(0) = 1
-        NHISTS(1) = JB_STRUCT%SKFCONF%NWRISKF
-      ELSE
-        N1HIS=0
-      ENDIF
+      N1HIS=0
 
-      JB_STRUCT%SKFDATA%LTWSKFY=.TRUE.
       NCONF=601
       CALL CNT3TL
       NCONF=131
-      JB_STRUCT%SKFDATA%LTWSKFY=.FALSE.
 
 !     9.3.2 Output the final state in unit IEV98
 
@@ -509,38 +486,6 @@ IF(LEVOLC) THEN
 
 !      9.3.4 Adjoint integration for Simplified Kalman Filter vectors
 
-      IF (JB_STRUCT%SKFCONF%LWRISKF) THEN
-        IF(LOCNORM) CALL LCNORTL
-
-        IF(NLANTYPE == 8.OR. NLANTYPE == 9) THEN
-          JB_STRUCT%JB_DATA%LSUBBG=.FALSE.
-          LLSKF=JB_STRUCT%SKFCONF%LSKF
-          JB_STRUCT%SKFCONF%LSKF=.FALSE.
-          SPQ(:,:) = 0.0_JPRB
-          CALL CHAVAR   (YVAZG)
-          CALL CHAVARAD (YVAZG)
-          SPQ(:,:) = 0.0_JPRB
-          JB_STRUCT%JB_DATA%LSUBBG=.TRUE.
-          JB_STRUCT%SKFCONF%LSKF=LLSKF
-        ELSE
-          CALL CAININ (YVAZX)
-          YVAZG%data = YVAZX%data * YL_ZWEIGHTS%data * YRSCALP%data 
-          CALL CAININAD (YVAZG)
-        ENDIF
-
-        IF (LOCNORM) CALL LCNORAD
-        N1HIS=1
-        NFRHIS = 1
-        NHISTS(0) = 1
-        NHISTS(1) = JB_STRUCT%SKFCONF%NWRISKF
-        JB_STRUCT%SKFDATA%LTWSKFZ=.TRUE.
-        NCONF=601
-        CALL CNT3AD
-        NCONF=131
-        JB_STRUCT%SKFDATA%LTWSKFZ=.FALSE.
-      ENDIF
-
-      JB_STRUCT%SKFDATA%MSKFVEC=JB_STRUCT%SKFDATA%MSKFVEC+1
     ENDIF
 !       --------------------------------------------------------------
   ENDDO

@@ -2,33 +2,24 @@
 Output to stdout was:
 ---------------------
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Get_JobOrderName_from_CmdLine: using JobOrder file: JobOrder.xml
- using NWP metadata input/outputfile: 
- nwp2
- NOT using Lite test data
  
- Possible commandline options for the L2B_processor main program:
+ Possible commandline options for the Test_L2B_Proc_Settings main program:
  
- L2B_processor <JobOrderFilename.xml>
+ Test_L2B_Proc_Settings <JobOrderFilename.xml>
     
     or
     
- L2B_processor
+ Test_L2B_Proc_Settings
     [<JobOrderFilename.xml>]
-    [-1|--preprocess]
-    [-2|--primary   ]
     [-LogFile <filename>]
-    [-NWPmetaDataFile <filename>]
-    [-uselite|-dontuselite]
-    [-AllowOldL1Bfiles]
- 
     
     or
     
- L2B_processor [-h|--help]
+ Test_L2B_Proc_Settings [-h|--help]
     
     or
     
- L2B_processor [-v|--version]
+ Test_L2B_Proc_Settings [-v|--version]
     
 L2BP_Settings%Stdout_Log_Level   = DEBUG
 L2BP_Settings%Stderr_Log_Level   = NOOP
@@ -37,16 +28,24 @@ L2BP_Settings%L1Bfile%name  = [undefined]
 L2BP_Settings%L1Bfile%start = 
 L2BP_Settings%L1Bfile%stop  = 
 L2BP_Settings%L2Bresultdir       = [undefined]
-L2BP_Settings%RBCfilename        = [undefined]
-L2BP_Settings%L2BAuxPar_filename = [undefined]
-L2BP_Settings%AuxClm_filename    = [undefined]
-L2BP_Settings%AuxCal_filename    = [undefined]
+L2BP_Settings%RBCfile%name  = [undefined]
+L2BP_Settings%RBCfile%start = 
+L2BP_Settings%RBCfile%stop  = 
+L2BP_Settings%L2BAuxParfile%name  = [undefined]
+L2BP_Settings%L2BAuxParfile%start = 
+L2BP_Settings%L2BAuxParfile%stop  = 
+L2BP_Settings%AuxClmfile%name  = [undefined]
+L2BP_Settings%AuxClmfile%start = 
+L2BP_Settings%AuxClmfile%stop  = 
+L2BP_Settings%AuxCalfile%name  = [undefined]
+L2BP_Settings%AuxCalfile%start = 
+L2BP_Settings%AuxCalfile%stop  = 
 L2BP_Settings%NumNWPfiles        = 0
 L2BP_Settings%NWPfilename(:) [seems not associated]
 L2BP_Settings%System             = [undefined]
 L2BP_Settings%Creator            = [undefined]
 L2BP_Settings%Creator_Version    = [undefined]
-L2BP_Settings%Notes              = L2B_processor, version: 01.50
+L2BP_Settings%Notes              = L2B_processor, version: 02.00
 L2BP_Settings%File_Class         = TEST
 ==================================
 contents of the L2BP_Settings%L2B_AuxPar datastructure:
@@ -68,11 +67,19 @@ L2BP_Settings%L2B_AuxPar%Data%MPH_Default_Fields%Proc_Center  = [empty]
 REALACC(12)
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%File_Type                       = [empty]
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Sph_Descriptor                  = [empty]
-L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Warmup_Pulse_Min_Height         = [missing] [m]
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Rangebin_Mismatch_Tolerance     = [missing] [m]
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Line_of_Sight_Wind_Flag         = false (so reporting HLOS wind)
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%N_Obs_Mie_Max                   = [miss]
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%N_Obs_Rayleigh_Max              = [miss]
+ENDREALACC
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%brc_grouping_params%grouping_method                 = undefined
+REALACC(12)
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%brc_grouping_params%max_vert_rangebin_misalignm_mie = [missing]
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%brc_grouping_params%max_vert_rangebin_misalignm_ray = [missing]
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%brc_grouping_params%max_horiz_acc_length_mie        = [missing]
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%brc_grouping_params%max_horiz_acc_length_rayleigh   = [missing]
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%brc_grouping_params%max_all_gap_between_mie_meas    = [missing]
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%brc_grouping_params%max_all_gap_between_rayl_meas   = [missing]
 ENDREALACC
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Classification_Params%Classification_Type_Mie      = Class_undefined
 L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Classification_Params%Classification_Type_Rayleigh = Class_undefined
@@ -262,9 +269,6 @@ L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L2B_AMD_Screening_Params%L2B_AMD_
 L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L2B_AMD_Screening_Params%L2B_AMD_T_max                  = [missing] [K]
 ENDREALACC
  old style items:
-use_lite_test_data        = .false.
-do_preprocessing_step     = .false.
-do_primary_processing     = .true.
 Extinction_Needed         = .false.
 BackscatterRatio_Needed   = .false.
 ---------------------

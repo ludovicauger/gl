@@ -29,6 +29,7 @@ CREATE VIEW black_robhdr_8 AS
 	 retrtype,                     // r/o
          reportype,
          satellite_identifier,        // r/o
+         source,                      // r/o
   FROM   timeslot_index, index, hdr, modsurf, sat
   WHERE	 (obstype = $limb)
     AND  (kset = $kset)

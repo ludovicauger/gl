@@ -40,6 +40,17 @@ SAVE
 ! LSTRFPF  : says that the departure geometry is a stretched global one.
 ! NEXPMFPSF: exponent to use for mapping factor if LNEWFPUF=T
 
+! NSPFIL*  : kind of generic spectral filter on post-processing levels
+!          =1 : no filter
+!          =2 : classic (gaussian filter)
+!          =3 : for stretched geometry (applied one the spectrum of homogenous resolution
+! NSPFILP  : P levels
+! NSPFILT  : THETA levels
+! NSPFILV  : PV levels
+! NSPFILI  : T levels
+! NSPFILH  : height levels
+! NSPFILS  : eta levels
+
 LOGICAL :: LFPBED
 LOGICAL :: LFPMAT
 LOGICAL :: LFPWRFIL
@@ -51,6 +62,13 @@ LOGICAL :: LSTRFPF
 INTEGER(KIND=JPIM) :: NFPGLFI
 INTEGER(KIND=JPIM) :: NFPCMAX
 INTEGER(KIND=JPIM) :: NFMAX(JPOSDOM)
+
+INTEGER(KIND=JPIM) :: NSPFILP
+INTEGER(KIND=JPIM) :: NSPFILT
+INTEGER(KIND=JPIM) :: NSPFILV
+INTEGER(KIND=JPIM) :: NSPFILI
+INTEGER(KIND=JPIM) :: NSPFILH
+INTEGER(KIND=JPIM) :: NSPFILS
 
 INTEGER(KIND=JPIM) :: NEXPMFPSF(JPOSDOM)
 REAL(KIND=JPRB) :: RFPLTF

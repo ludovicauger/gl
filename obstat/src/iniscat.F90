@@ -32,7 +32,7 @@ real :: zbinx_inc, zbinx_min, zbiny_inc, zbiny_min
 
 integer, intent(in) :: idx
 
-integer :: ii, jj, ix, iy, ia
+integer :: ii, jj, ix, iy, ia, iitm
 
 logical :: lscatx, lscaty
 
@@ -51,7 +51,8 @@ do ia=1, sta(idx)%nbscatareas
             sta(idx)%scat_bin_x(ii,1,jj))/real(sta(idx)%scat_bin_x(ii,3,jj)))
          zbinx_inc=sta(idx)%scat_bin_x(ii,3,jj)
          zbinx_min=sta(idx)%scat_bin_x(ii,1,jj)
-         lscatx=.true.
+         iitm=sta(idx)%scatitemx(jj)
+         if (ifbkloc(iitm)/=nindef .or. iitm==80 .or. iitm==90) lscatx=.true.
       endif
 
       if (sta(idx)%scat_bin_y(ii,1,jj)==-99) then
@@ -61,7 +62,8 @@ do ia=1, sta(idx)%nbscatareas
            sta(idx)%scat_bin_y(ii,1,jj))/real(sta(idx)%scat_bin_y(ii,3,jj)))
          zbiny_inc=sta(idx)%scat_bin_y(ii,3,jj)
          zbiny_min=sta(idx)%scat_bin_y(ii,1,jj)
-         lscaty=.true.
+         iitm=sta(idx)%scatitemy(jj)
+         if (ifbkloc(iitm)/=nindef .or. iitm==80 .or. iitm==90) lscaty=.true.
       endif
 
       sta(idx)%lscatitem(ii,jj)=(lscatx .and. lscaty)

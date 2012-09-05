@@ -30,8 +30,8 @@ program TestWriteAuxClimData
   USE FixedHeader,  only: systemstr_LOCAL_MET_INST, &
                           maxlen_file_class, maxlen_system
   USE MainProductHeader, only: maxlen_Proc_Stage, maxlen_Proc_Center
-  USE ErrorHandler, only: no_error, program_abort, error_allocate, &
-                          error_programming
+  USE ErrorHandler, only: no_error, error_allocate, error_programming
+  USE logging, only: program_abort
   USE Numerics, only: r8_
   USE EE_CFI_Datatypes, only: &
        DateTimeType, Construct_KVT_DateTime, PrintDateTime, SetDateTime, &

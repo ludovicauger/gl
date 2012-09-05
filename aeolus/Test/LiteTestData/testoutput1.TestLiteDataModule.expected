@@ -1,15 +1,15 @@
  running testprogram: TestLiteDataModule
  initialising MolScat Module
  testing subroutine: Get_Nr_available_BRCs
- nr_BRCs_available =             1
+ nr_BRCs_available =  1
  testing subroutine: Fill_WorkingData_With_Lite_Data
- reading backscatter data for brc:             1
+ reading backscatter data for brc:  1
  Lite data was successfully read
  Dummy latlon and datetime added
  Printing molecular data (Rayleigh):
  REALACC(6)
  dummy Lite datetime Rayleigh = 01-DEC-2004 00:00:00.000000 [UTC]
- alt_start alt_end beta_m     obs_signal
+ alt_bottom_from_geoid alt_top_from_geoid beta_m obs_signal
  24000     26000   3.490E-07  3.430E-07
  22000     24000   4.480E-07  4.300E-07
  20000     22000   5.760E-07  5.340E-07
@@ -35,7 +35,7 @@
    250       500   7.580E-06  2.300E-07
      0       250   7.830E-06  2.050E-07
  dummy Lite datetime Rayleigh = 01-DEC-2004 00:00:00.000000 [UTC]
- alt_start alt_end beta_m     obs_signal
+ alt_bottom_from_geoid alt_top_from_geoid beta_m obs_signal
  24000     26000   3.490E-07  3.430E-07
  22000     24000   4.480E-07  4.300E-07
  20000     22000   5.760E-07  5.340E-07
@@ -64,7 +64,7 @@
  Printing Lite aerosol data (Mie):
  REALACC(6)
  dummy Lite datetime Mie = 01-DEC-2004 00:00:00.000000 [UTC]
- alt_start alt_end obs_signal
+ alt_bottom_from_geoid alt_top_from_geoid obs_signal
  24000     26000   2.740E-08
  22000     24000   4.420E-08
  20000     22000   6.190E-08
@@ -90,7 +90,7 @@
    250       500   3.150E-07
      0       250   1.140E-07
  dummy Lite datetime Mie = 01-DEC-2004 00:00:00.000000 [UTC]
- alt_start alt_end obs_signal
+ alt_bottom_from_geoid alt_top_from_geoid obs_signal
  24000     26000   2.730E-08
  22000     24000   4.400E-08
  20000     22000   6.140E-08

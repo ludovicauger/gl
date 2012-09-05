@@ -73,7 +73,6 @@ TYPE y_limbgrp_t
  INTEGER(KIND=JPIM)         :: satgroup           ! Satellite data group number
  INTEGER(KIND=JPIM)         :: rtid               ! SatID used by RTLIMB
  INTEGER(KIND=JPIM)         :: rtseries           ! Series/platform
- INTEGER(KIND=JPIM)         :: rtsubtype          ! Subtype (not used)
  INTEGER(KIND=JPIM)         :: rtcoef_pos         ! Pointer to RT-coefficients
  INTEGER(KIND=JPIM)         :: nlsat              ! Number of levels used in RT model
  REAL(KIND=JPRB), POINTER   :: radpre(:)          ! Pressure levels used in RT model

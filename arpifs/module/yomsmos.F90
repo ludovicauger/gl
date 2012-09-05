@@ -1,7 +1,8 @@
 module yomsmos
       
 use parkind1, only: jpim, jprb
-use parsmos,  only: npol_max, nang_max
+use pardim,   only: jpmxgl
+use parsmos,  only: npol_max, nang_max, nsmos_max
 use yomcmempar, only: jpcharlen
 
 implicit none
@@ -10,7 +11,7 @@ save
 
 integer(kind=jpim)   :: nlenmax      ! max number of obs for allocation 
 
-logical :: lesmos_active
+logical :: lesmos_active, lesmos_sekf
 
 type smos_phys_type
  integer (kind=jpim) :: nlevelsur          ! number of surface levels
@@ -73,5 +74,15 @@ integer (kind=jpim), parameter :: &
 ! Value of status code bitfield when observation is active
 integer (kind=jpim), parameter :: smos_active = ibset(0,smos_use)
 integer (kind=jpim), parameter :: smos_active_sea = ibset(0,smos_sea)
+
+
+!Variables for SMOS CDF matching 
+!     ASMOS, BSMOS - parameters for linear scaling of TB 
+!            derived from an offline analysis (stored in grib fields at T511 res.)
+!     INROWS, ILONE, ZLAT0, ZLATI0 - define the geometry of the ASMOS, BSMOS grib fields
+integer(kind=jpim)             :: inrows
+integer(kind=jpim)             :: ilone(jpmxgl)
+real  (kind=jprb)              :: zlat0, zlati0
+real  (kind=jprb), allocatable :: asmos(:), bsmos(:)
 
 end module yomsmos

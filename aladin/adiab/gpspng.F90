@@ -105,7 +105,7 @@ USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NPROMA   ,LUVDER   , &
 USE YOMDYNA  , ONLY : NVDVAR   ,ND4SYS   ,LNHX     ,LNHXDER  ,LRWSDLR
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMPONG  , ONLY : REPONGF  ,REPONGH  ,RT_SPNG  ,RU_SPNG  ,RV_SPNG
-USE YOMCVER  , ONLY : LVERTFE  ,LVFE_GW
+USE YOMCVER  , ONLY : LVFE_GW  ,LVERTFE
 USE YOM_YGFL , ONLY : YQ       ,YL       ,YI       ,YO3      ,YA
 
 ! -----------------------------------------------------------------------------

@@ -20,6 +20,7 @@ module kvt_module
   !  21-Jan-2008 J. de Kloe correct a typo in an error message
   !  10-Jun-2008 J. de Kloe added generic read/write routines
   !  26-Jan-2009 J. de Kloe fix typo in Compare_XML_to_KVT_item_Repl
+  !  27-Feb-2012 J. de Kloe remove 2 unused parameters
   !
   !  #]
   !  #[ Modules used:
@@ -48,6 +49,9 @@ module kvt_module
 
   ! the default verbosity setting is Err (as silent as possible)
   integer, save :: LocalVerbosity = VerbosityError
+
+  ! the list of characters allowed in a numerical KVT item
+  character(len=*), parameter :: allowed_char_string = "0123456789+-."
 
   integer,          parameter :: max_str_len = 256
   character(len=1), parameter :: space   = ' '
@@ -412,9 +416,6 @@ contains
     character(len=1) :: tmp_char
     integer :: i, filepos, str_length, ios
 
-    ! the list of characters allowed in a numerical KVT item
-    character(len=256), parameter :: allowed_char_string = "0123456789+-."
-
     ! init
     error_flag   = no_error
     value(:)     = ' '
@@ -476,9 +477,6 @@ contains
     character(len=max_str_len) :: kvt_str
     character(len=1), dimension(1) :: tmp_char
     integer :: i, str_length
-
-    ! the list of characters allowed in a numerical KVT item
-    character(len=256), parameter :: allowed_char_string = "0123456789+-."
 
     ! init
     error_flag   = no_error
@@ -568,9 +566,6 @@ contains
     logical :: do_expect_phys_unit
     logical :: do_expect_quotes
     logical :: expect_numerical_value
-
-    ! the list of characters allowed in a numerical KVT item
-    character(len=256), parameter :: allowed_char_string = "0123456789+-."
 
     ! init
     error_flag   = no_error

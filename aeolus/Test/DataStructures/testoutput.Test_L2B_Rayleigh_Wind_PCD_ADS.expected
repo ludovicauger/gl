@@ -1,0 +1,53 @@
+---------------------
+Output to stdout was:
+---------------------
+ testing l2b_rayleigh_wind_pcd_ads module
+ initialise ...
+ ===
+ Testing type: Rayleigh_Wind_QC_Type
+ === test init
+ === test write
+ === test init
+ === test read
+ === test AsciiWrite
+REALACC(12)
+test_Rayleigh_Wind_QC%Hlos_Error_Estimate     = 0.10000000000000001 [m/s]
+test_Rayleigh_Wind_QC%flags1                  = FFFFFFFF
+test_Rayleigh_Wind_QC%flags2                  = FFFFFFFF
+test_Rayleigh_Wind_QC%flags3                  = FFFFFFFF
+test_Rayleigh_Wind_QC%Scattering_Ratio         = 2.1000000000000001
+ENDREALACC
+test_Rayleigh_Wind_QC%Scattering_Ratio_Method  = [mi]
+test_Rayleigh_Wind_QC%Rayleigh_Background_High = [mi]
+ === test size
+ GetByteSize_Rayleigh_Wind_QC() =           22
+ Done testing type: Rayleigh_Wind_QC_Type
+ ===
+ Testing type: L2B_Rayleigh_Wind_PCD_ADS_type
+ === test init
+ === test write
+ === test init
+ === test read
+ === test AsciiWrite
+test_L2B_Rayleigh_Wind_PCD_ADS%wind_result_id = +0000000000
+test_L2B_Rayleigh_Wind_PCD_ADS%start_of_obs_datetime = [missing]
+REALACC(12)
+test_L2B_Rayleigh_Wind_PCD_ADS%Rayleigh_Wind_QC%Hlos_Error_Estimate     = 0.10000000000000001 [m/s]
+test_L2B_Rayleigh_Wind_PCD_ADS%Rayleigh_Wind_QC%flags1                  = FFFFFFFF
+test_L2B_Rayleigh_Wind_PCD_ADS%Rayleigh_Wind_QC%flags2                  = FFFFFFFF
+test_L2B_Rayleigh_Wind_PCD_ADS%Rayleigh_Wind_QC%flags3                  = FFFFFFFF
+test_L2B_Rayleigh_Wind_PCD_ADS%Rayleigh_Wind_QC%Scattering_Ratio         = 2.1000000000000001
+ENDREALACC
+test_L2B_Rayleigh_Wind_PCD_ADS%Rayleigh_Wind_QC%Scattering_Ratio_Method  = [mi]
+test_L2B_Rayleigh_Wind_PCD_ADS%Rayleigh_Wind_QC%Rayleigh_Background_High = [mi]
+ === test size
+ GetByteSize_L2BRaylWind_PCDADS() =           58
+ Actual filesize for test file:           58
+ Done testing type: Rayleigh_Wind_QC_Type
+ test ended succesfull
+---------------------
+Output to stderr was:
+---------------------
+---------------------
+command exit status = [0]
+---------------------

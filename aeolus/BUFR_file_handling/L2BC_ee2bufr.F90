@@ -9,6 +9,8 @@ program L2BC_ee2bufr
   ! 06-Aug-2009 J. de Kloe  header items added to BUFR message
   ! 12-Aug-2009 J. de Kloe  Fully implemented now
   ! 22-Mar-2010 J. de Kloe  adapt bufr_fill_l2b_pcd to changed interface
+  ! 24-Nov-2011 J. de Kloe  adapt to changed l2b_pcd structure
+  ! 06-Jan-2012 J. de Kloe  move program_abort to logging module
   !
   !  #]
   !  #[ modules used
@@ -49,8 +51,9 @@ program L2BC_ee2bufr
                               GetIntAus
   use DateTimeMod,  only: date_type, time_type!, string2date 
   use StringTools, only: Split_path_and_filename
-  use ErrorHandler, only: no_error, program_abort, error_cmdline_options, &
-       error_reading_file
+  use ErrorHandler, only: no_error, error_cmdline_options, &
+                          error_reading_file
+  use logging, only: program_abort
   use Compiler_Features, only: iargc_aeolus,getarg_aeolus
 !  use Logging, only: Init_Logging
   use Numerics, only : r8_, missing_indicator_real_r8, &
@@ -295,10 +298,6 @@ program L2BC_ee2bufr
   end if
 
   ! initialise the module and the datastructure
-  call Init_L2BC_BRC_DataStructure(L2BC, 0, 0_IntAuc, 0_IntAuc, 0, error_flag)
-  IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"Init_L2BC_BRC_DataStructure")  
-
   call Init_L2BC_HDR_DataStructure(L2BC_Headers, error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_L2BC_HDR_DataStructure")
@@ -380,6 +379,8 @@ program L2BC_ee2bufr
      BSUBTYPE = BSUBTYPE_L2B
   end if
   !  #]
+
+! TODO: change this loop to loop over groups
   bufrmsgloop: do BufrMsgNr = 1,NrBufrMsgs
      !  #[ define the L2BC BRC looping
      if (requested_NumBRC_per_BUFR_msg .eq. undefined_NumBRC) then
@@ -483,8 +484,11 @@ program L2BC_ee2bufr
      end if
 
      !  #]
+
+! TODO: change this loop to loop over wind results
      brcloop: do iBRC = start_BRC, end_BRC
         isubset = iBRC-start_BRC+1
+
         ! set the index right to start filling this subset
         call set_fill_index_to_start_subset(BufrMsg,isubset,error_flag)
         if (error_flag .ne. no_error) &
@@ -492,6 +496,9 @@ program L2BC_ee2bufr
 
         !  #[ read the L2BC dataset to be converted
         print *,"Reading all datablocks for BRC ",iBRC
+
+        call Init_L2BC_BRC_DataStructure(L2BC)
+
         ! read all datablocks
         call ReadL2BCfile(L2BC_Headers, filename, error_flag,&
                           L2BC            = L2BC,         &
@@ -562,7 +569,7 @@ program L2BC_ee2bufr
              call program_abort(error_flag,"bufr_fill_l2b_geoloc")
 
         call bufr_fill_l2b_pcd(BufrMsg, &
-                               L2BC%PCD_ADS,&
+                               L2BC%Wind_PCD_ADS,&
                                L2BC%Mie_MDS,&
                                L2BC%Rayleigh_MDS,&
                                max_num_profiles,num_rangebins,error_flag)
@@ -579,7 +586,7 @@ program L2BC_ee2bufr
 
         !  #]
         !  #[ deallocate the no longer needed L2BC data
-        call Delete_L2BC_BRC_DataStructure(L2BC,L2C_flag)
+        call Delete_L2BC_BRC_DataStructure(L2BC)
         !  #]
      end do brcloop
      !  #[ set some additional values and encode the BUFR msg

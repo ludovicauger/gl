@@ -4,30 +4,38 @@ program TestReadL2BCdata
   !     written by: J. de Kloe (KNMI)
   !     created:     02-09-2005
   !
-  !     Modifications:
-  !     12-May-2006 D. Tan      Null use of ParKind1 module
-  !     17-Nov-2006 J. de Kloe  removed fixed dimensions N_Obs_Mie etc
-  !                             since these should be read from the
-  !                             input file before use
-  !     17-Nov-2006 J. de Kloe  added a switch to detect whether a L2B or
-  !                             L2C file should be read 
-  !     21-Nov-2006 J. de Kloe  added inspection of executable name
-  !                             to switch between TestReadL2Bdata and
-  !                             Write_L2B_Text_Product functionality
-  !     23-Feb-2007 J. de Kloe  Expanded the commandline handling, to enable
-  !                             selecting datasets and BRC's 
-  !     15-Mar-2007 J. de Kloe  added reading of L2B PCD and all L2C datasets
-  !                             added AsciiWrite for L2B PCD (not yet for the
-  !                             L2C datasets)
-  !     19-Mar-2007 J. de Kloe  fixed, to make sure the headers are printed
-  !                             by the Write_L2BC_Text_Product tool, even
-  !                             when Num_BRC=0
-  !     19-Mar-2007 J. de Kloe  added AsciiWrite for all L2C datasets
-  !     03-Sep-2007 P. Poli     introduced L2BC_Headers, change L2BC_DataType 
-  !                             to L2BC_BRC_DataType and L2BC_HDR_DataType
-  !     10-Oct-2007 J. de Kloe  adapted to changed AsciiWrite routines
-  !     16-Jan-2008 J. de Kloe  phase out integer kind i_
-  !     12-Mar-2008 J. de Kloe  adapted to changed interface of DirectBinaryIO
+  ! Modifications:
+  !  12-May-2006 D. Tan      Null use of ParKind1 module
+  !  17-Nov-2006 J. de Kloe  removed fixed dimensions N_Obs_Mie etc
+  !                          since these should be read from the
+  !                          input file before use
+  !  17-Nov-2006 J. de Kloe  added a switch to detect whether a L2B or
+  !                          L2C file should be read 
+  !  21-Nov-2006 J. de Kloe  added inspection of executable name
+  !                          to switch between TestReadL2Bdata and
+  !                          Write_L2B_Text_Product functionality
+  !  23-Feb-2007 J. de Kloe  Expanded the commandline handling, to enable
+  !                          selecting datasets and BRC's 
+  !  15-Mar-2007 J. de Kloe  added reading of L2B PCD and all L2C datasets
+  !                          added AsciiWrite for L2B PCD (not yet for the
+  !                          L2C datasets)
+  !  19-Mar-2007 J. de Kloe  fixed, to make sure the headers are printed
+  !                          by the Write_L2BC_Text_Product tool, even
+  !                          when Num_BRC=0
+  !  19-Mar-2007 J. de Kloe  added AsciiWrite for all L2C datasets
+  !  03-Sep-2007 P. Poli     introduced L2BC_Headers, change L2BC_DataType 
+  !                          to L2BC_BRC_DataType and L2BC_HDR_DataType
+  !  10-Oct-2007 J. de Kloe  adapted to changed AsciiWrite routines
+  !  16-Jan-2008 J. de Kloe  phase out integer kind i_
+  !  12-Mar-2008 J. de Kloe  adapted to changed interface of DirectBinaryIO
+  !  28-Mar-2011 J. de Kloe  adapt to changed datasetdescriptor interface
+  !  30-Mar-2011 J. de Kloe  set log level to debug
+  !  30-Mar-2011 J. de Kloe  phase out use of Empty_L2BC_BinaryDatasets
+  !  04-Apr-2011 J. de Kloe  added dsr_start/stop cmd line options
+  !                          and a collection of small edits/improvements
+  !  24-Nov-2011 J. de Kloe  adapted to l2b_pcd changes
+  !  29-Feb-2012 J. de Kloe  adapted to reorganised L2B format
+  !  15-Mar-2012 J. de Kloe  added Mie/Rayleigh grouping datasets
   !
   !  #]
   !  #[ Modules used
@@ -39,48 +47,52 @@ program TestReadL2BCdata
                                 Init_L2BC_BRC_DataStructure, &
                                 Delete_L2BC_HDR_DataStructure, &
                                 Delete_L2BC_BRC_DataStructure, &
-                                Empty_L2BC_BinaryDatasets, &
                                 AsciiWrite_L2BC_HDR_DataStruct, &
                                 AsciiWrite_L2BC_BRC_DataStruct, &
-                                AsciiWrite_L2BC_hlos_Data
-!                                Print_L2BC_BRC_DataStructure
+                                AsciiWrite_L2B_hlos_Data
   USE ReadL2BCdata, only: ReadL2BCfile, InitReadL2BCfileModule
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-                              VerbosityReport
+  USE DataSetDescriptor, only: get_nr_of_dataset_records
   USE StringTools, only: Split_path_and_filename
-  USE ErrorHandler, only: no_error, program_abort, error_cmdline_options, &
+  USE ErrorHandler, only: no_error, error_cmdline_options, &
                           error_writing_file, error_opening_file, &
                           request_program_to_stop
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
-  USE EE_CFI_Datatypes, only: IntAs, IntAuc
+  USE EE_CFI_Datatypes, only: IntAs, IntAuc, IntAus
   USE LunManager, only: get_lun, free_lun, fileunit_stdout
+  USE Logging, only: Init_Logging, program_abort
   !  #]
   !  #[ variables
   implicit none
-  integer             :: error_flag, nr_of_arguments
-  integer             :: current_argument_nr, dsr
-  integer             :: Num_BRC, iBRC, BRC_Start, BRC_Stop
-  integer             :: fileunit
-  character(len=256)  :: path_and_filename ! without extension
-  character(len=256)  :: path
-  character(len=256)  :: current_argument
-  character(len=256)  :: ds_name
-  character(len=256)  :: dsr_text
-  character(len=256)  :: filename ! without extension
-  character(len=256)  :: filename_txt
-  character(len=256)  :: executable_name, arg0, exe_path
-  character(len=5)    :: bool_text
-  character(len=4)    :: extension
-  character(len=4)    :: str_cntr
-  character(len=2)    :: L2BC_Key
-  logical             :: L2C_flag
-  logical             :: do_Write_L2BC_Text_Product
-  logical             :: UseGeoloc, UsePCD, UseMie, UseRayleigh
-  logical             :: UseAssimPCD, UseMieVecWind, UseRaylVecWind
-  logical             :: PrintHeaders
-  logical             :: first_ds_switch
-  logical             :: PrintAll
-  logical             :: hlos_only
+  integer            :: error_flag, nr_of_arguments
+  integer            :: current_argument_nr, dsr, dsr_start, dsr_stop
+  integer            :: tmp_dsr_start, tmp_dsr_stop
+  integer            :: fileunit
+  character(len=256) :: path_and_filename ! without extension
+  character(len=256) :: path
+  character(len=256) :: current_argument
+  character(len=256) :: ds_name
+  character(len=256) :: dsr_text
+  character(len=256) :: filename ! without extension
+  character(len=256) :: filename_txt
+  character(len=256) :: executable_name, arg0, exe_path
+  character(len=5)   :: bool_text
+  character(len=4)   :: extension
+  character(len=2)   :: L2BC_Key
+  logical            :: L2C_flag
+  logical            :: do_Write_L2BC_Text_Product
+  logical            :: UseMeasMap, UseMieGeoloc, UseRayleighGeoloc
+  logical            :: UseAMDPCD, UseMeasPCD
+  logical            :: UseMieGrouping, UseRayleighGrouping
+  logical            :: UseMieWindPCD, UseRayleighWindPCD
+  logical            :: UseMieWind, UseRayleighWind
+  logical            :: UseMieWindProfile, UseRayleighWindProfile
+  logical            :: UseMieAssimPCD, UseRayleighAssimPCD
+  logical            :: UseMieVecWind, UseRaylVecWind
+  logical            :: PrintHeaders
+  logical            :: first_ds_switch
+  logical            :: PrintAll
+  logical            :: PrintAllDSRs
+  logical            :: hlos_only
   TYPE(L2BC_HDR_DataType) :: L2BC_Headers
   TYPE(L2BC_BRC_DataType) :: L2BC
   !  #]
@@ -88,27 +100,57 @@ program TestReadL2BCdata
 
   !  #[ initialisations
   error_flag = no_error
+
   ! the default is to read all dsr's
-  dsr = -1
+  dsr       = -1
+  dsr_start = -1
+  dsr_stop  = -1
+  tmp_dsr_start = -1
+  tmp_dsr_stop  = -1
+
   ! the default is to read all datasets
   first_ds_switch = .true.
-  UseGeoloc    = .true.
-  UsePCD       = .true.
-  UseMie       = .true.
-  UseRayleigh  = .true.
-  UseAssimPCD    = .true. ! L2C only
-  UseMieVecWind  = .true. ! L2C only
-  UseRaylVecWind = .true. ! L2C only
+  UseMeasMap          = .true.
+  UseMieGrouping      = .true.
+  UseRayleighGrouping = .true.
+  UseMieGeoloc        = .true.
+  UseRayleighGeoloc   = .true.
+  UseAMDPCD           = .true.
+  UseMeasPCD          = .true.
+  UseMieWindPCD       = .true.
+  UseRayleighWindPCD  = .true.
+  UseMieWind          = .true.
+  UseRayleighWind     = .true.
+  UseMieWindProfile      = .true.
+  UseRayleighWindProfile = .true.
+  UseMieAssimPCD      = .true. ! L2C only
+  UseRayleighAssimPCD = .true. ! L2C only
+  UseMieVecWind       = .true. ! L2C only
+  UseRaylVecWind      = .true. ! L2C only
   PrintHeaders = .true.
   PrintAll     = .true. ! print complete arrays
+  PrintAllDSRs = .true. ! print all darasetrecords
   hlos_only    = .false.
+
+  ! initialise the logging system
+  call Init_Logging(Stdout_Log_Level_txt="DEBUG",&
+                    Stderr_Log_Level_txt="NOOP",&
+                    error_flag=error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"Init_Logging")  
+
+  ! initialise the module 
+  call InitReadL2BCfileModule(standalone_version=.true.,&
+                              error_flag=error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"InitReadL2BCfileModule")
+
   !  #]
   !  #[ commandline handling
 
   call getarg_aeolus(0,arg0)
   call Split_path_and_filename(arg0,exe_path,executable_name)
-  !print *,"arg0 = ",trim(arg0)
-  !print *,"executable_name = ",trim(executable_name)
+
   do_Write_L2BC_Text_Product = .false.
   select case (trim(executable_name))
   case("TestReadL2BCdata",&
@@ -145,7 +187,6 @@ program TestReadL2BCdata
 
   ! the first option might also be "-help" so take care of that possibility
   IF (trim(path_and_filename) .eq. "-help") THEN
-     print *,"handling -help option"
      call Print_Extended_Help
      call program_abort(request_program_to_stop,trim(executable_name))
   END IF
@@ -163,9 +204,10 @@ program TestReadL2BCdata
   select case(L2BC_Key)
   case("2B")
      L2C_flag = .false.
-     UseAssimPCD    = .false.
-     UseMieVecWind  = .false.
-     UseRaylVecWind = .false.
+     UseMieAssimPCD      = .false.
+     UseRayleighAssimPCD = .false.
+     UseMieVecWind       = .false.
+     UseRaylVecWind      = .false.
   case("2C")
      L2C_flag = .true.
   case default
@@ -209,9 +251,55 @@ program TestReadL2BCdata
               call program_abort(error_cmdline_options,trim(executable_name))
            END IF
            call getarg_aeolus(current_argument_nr,dsr_text)
-           print *,"using dsr: ",trim(dsr_text)
+           !print *,"using dsr: ",trim(dsr_text)
            read(dsr_text,"(i8)",err=999) dsr
            print *,"using dsr: ",dsr
+           if (tmp_dsr_start .ne. -1) then
+              print *,'resetting dsr_start (cannot be used together with -dsr)'
+              tmp_dsr_start = -1
+           end if
+           if (tmp_dsr_stop .ne. -1) then
+              print *,'resetting dsr_stop (cannot be used together with -dsr)'
+              tmp_dsr_stop = -1
+           end if
+           !  #]
+        CASE ("-dsr_start")
+           !  #[
+           print *,"handling -dsr_start option"
+           current_argument_nr = current_argument_nr+1
+           IF (current_argument_nr .gt. nr_of_arguments) THEN
+              print *,"dataset record number is missing "//&
+                   "after -dsr_start option !!!"
+              call Prnt_Usage_Reader_Cmdl_Options
+              call program_abort(error_cmdline_options,trim(executable_name))
+           END IF
+           call getarg_aeolus(current_argument_nr,dsr_text)
+           !print *,"using dsr_start: ",trim(dsr_text)
+           read(dsr_text,"(i8)",err=999) tmp_dsr_start
+           print *,"using dsr_start: ",tmp_dsr_start
+           if (dsr .ne. -1) then
+              print *,'resetting dsr (cannot be used together with -dsr_start)'
+              dsr = -1
+           end if
+           !  #]
+        CASE ("-dsr_stop")
+           !  #[
+           print *,"handling -dsr_stop option"
+           current_argument_nr = current_argument_nr+1
+           IF (current_argument_nr .gt. nr_of_arguments) THEN
+              print *,"dataset record number is missing after "//&
+                   "-dsr_stop option !!!"
+              call Prnt_Usage_Reader_Cmdl_Options
+              call program_abort(error_cmdline_options,trim(executable_name))
+           END IF
+           call getarg_aeolus(current_argument_nr,dsr_text)
+           !print *,"using dsr_stop: ",trim(dsr_text)
+           read(dsr_text,"(i8)",err=999) tmp_dsr_stop
+           print *,"using dsr_stop: ",tmp_dsr_stop
+           if (dsr .ne. -1) then
+              print *,'resetting dsr (cannot be used together with -dsr_stop)'
+              dsr = -1
+           end if
            !  #]
         CASE ("-ds")
            !  #[
@@ -230,37 +318,86 @@ program TestReadL2BCdata
            ! be done when the first "-ds" switch is handled
            IF (first_ds_switch) THEN
               print *,"switching all datasets off"
-              UseGeoloc       = .false.
-              UsePCD          = .false.
-              UseMie          = .false.
-              UseRayleigh     = .false.
-              UseAssimPCD     = .false.
-              UseMieVecWind   = .false.
-              UseRaylVecWind  = .false.
-              first_ds_switch = .false.
+              UseMeasMap             = .false.
+              UseMieGrouping         = .false.
+              UseRayleighGrouping    = .false.
+              UseMieGeoloc           = .false.
+              UseRayleighGeoloc      = .false.
+              UseAMDPCD              = .false.
+              UseMeasPCD             = .false.
+              UseMieWindPCD          = .false.
+              UseRayleighWindPCD     = .false.
+              UseMieWind             = .false.
+              UseRayleighWind        = .false.
+              UseMieWindProfile      = .false.
+              UseRayleighWindProfile = .false.
+              UseMieAssimPCD         = .false.
+              UseRayleighAssimPCD    = .false.
+              UseMieVecWind          = .false.
+              UseRaylVecWind         = .false.
+              first_ds_switch        = .false.
            END IF
 
            SELECT CASE (trim(ds_name))
-              CASE("geoloc")
-                 print *,"switching geoloc dataset on"
-                 UseGeoloc   = .true.
-              CASE("pcd") 
-                 print *,"switching pcd dataset on"
-                 UsePCD      = .true.
-              CASE("mie")
-                 print *,"switching mie dataset on"
-                 UseMie      = .true.
-              CASE("rayleigh")
-                 print *,"switching rayleigh dataset on"
-                 UseRayleigh = .true.
-              CASE("assimpcd")
+              CASE("measmap")
+                 print *,"switching measmap dataset on"
+                 UseMeasMap = .true.
+              CASE("miegrouping")
+                 print *,"switching mie grouping dataset on"
+                 UseMieGrouping = .true.
+              CASE("rayleighgrouping")
+                 print *,"switching rayleigh grouping dataset on"
+                 UseRayleighGrouping = .true.
+              CASE("miegeoloc")
+                 print *,"switching mie geoloc dataset on"
+                 UseMieGeoloc = .true.
+              CASE("rayleighgeoloc")
+                 print *,"switching rayleigh geoloc dataset on"
+                 UseRayleighGeoloc = .true.
+              CASE("amdpcd")
+                 print *,"switching amd pcd dataset on"
+                 UseAMDPCD   = .true.
+              CASE("measpcd") 
+                 print *,"switching meas pcd dataset on"
+                 UseMeasPCD   = .true.
+              CASE("miewindpcd") 
+                 print *,"switching mie wind pcd dataset on"
+                 UseMieWindPCD  = .true.
+              CASE("rayleighwindpcd") 
+                 print *,"switching rayleigh wind pcd dataset on"
+                 UseRayleighWindPCD  = .true.
+              CASE("miewind")
+                 print *,"switching mie wind dataset on"
+                 UseMieWind = .true.
+              CASE("rayleighwind")
+                 print *,"switching rayleigh wind dataset on"
+                 UseRayleighWind = .true.
+              CASE("miewindprofile")
+                 print *,"switching mie wind profile dataset on"
+                 UseMieWindProfile = .true.
+              CASE("rayleighwindprofile")
+                 print *,"switching rayleigh wind profile dataset on"
+                 UseRayleighWindProfile = .true.
+              CASE("mieassimpcd")
                  IF (L2C_flag) THEN
-                    print *,"switching assimpcd dataset on"
-                    UseAssimPCD = .true.
+                    print *,"switching mie assimpcd dataset on"
+                    UseMieAssimPCD = .true.
                  ELSE
                     call Prnt_Usage_Reader_Cmdl_Options
-                    print *,"switch -ds assimpcd is only usefull "//&
-                         "when reading a L2C file"
+                    print *,"switch -ds mieassimpcd is only usefull "//&
+                         "when reading an L2C file"
+                    print *,"but this seems an L2B file !"
+                    call program_abort(error_cmdline_options,&
+                         trim(executable_name))
+                 END IF
+              CASE("rayleighassimpcd")
+                 IF (L2C_flag) THEN
+                    print *,"switching rayleigh assimpcd dataset on"
+                    UseRayleighAssimPCD = .true.
+                 ELSE
+                    call Prnt_Usage_Reader_Cmdl_Options
+                    print *,"switch -ds rayleighassimpcd is only usefull "//&
+                         "when reading an L2C file"
                     print *,"but this seems an L2B file !"
                     call program_abort(error_cmdline_options,&
                          trim(executable_name))
@@ -328,6 +465,33 @@ program TestReadL2BCdata
                       trim(executable_name))
            END SELECT
            !  #]
+        CASE ("-printalldsrs")
+           !  #[
+           print *,"handling -printalldsrs option"
+           current_argument_nr = current_argument_nr+1
+           IF (current_argument_nr .gt. nr_of_arguments) THEN
+              print *,"boolean switch is missing after -printalldsrs option !!!"
+              call Prnt_Usage_Reader_Cmdl_Options
+              call program_abort(error_cmdline_options,trim(executable_name))
+           END IF
+           call getarg_aeolus(current_argument_nr,bool_text)
+           SELECT CASE (trim(bool_text))
+              CASE("true")
+                 print *,"switching to PrintAllDSRs=.true."
+                 print *,"(printing all datasetrecords)"
+                 PrintAllDSRs = .true.
+              CASE("false")
+                 print *,"switching to PrintAllDSRs=.false."
+                 print *,"(printing only first and last datasetrecord)"
+                 PrintAllDSRs = .false.
+              CASE DEFAULT
+                 call Prnt_Usage_Reader_Cmdl_Options
+                 print *,"unrecognised switch after the "//&
+                      "-printalldsrs option: "//trim(bool_text)
+                 call program_abort(error_cmdline_options,&
+                      trim(executable_name))
+           END SELECT
+           !  #]
         CASE ("-onlyhlos")
            !  #[
            print *,"printing hlos results only"
@@ -360,28 +524,17 @@ program TestReadL2BCdata
 
   !  #] end of commandline handling
 
-  ! initialise the module and the datastructure
-  call Init_L2BC_BRC_DataStructure(L2BC, 0, 0_IntAuc, 0_IntAuc, 0, error_flag)
-  IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"Init_L2BC_BRC_DataStructure")  
-
+  ! initialise the module and the header datastructure
   call Init_L2BC_HDR_DataStructure(L2BC_Headers, error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_L2BC_HDR_DataStructure")
 
-  call InitReadL2BCfileModule(standalone_version=.true.,&
-                              error_flag=error_flag,&
-                              ChoosenVerbosity=VerbosityError)
-  IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"InitReadL2BCfileModule")
-
   ! read the headers only, to retrieve the nr of BRC's in this file
-  call ReadL2BCfile(L2BC_Headers, filename, error_flag, Which_DSR=1, &
-                    L2C_flag=L2C_flag, ReadHeaders=.true.)
+  call ReadL2BCfile(L2BC_Headers, trim(path_and_filename), &
+                    error_flag, ReadHeaders=.true., L2C_flag=L2C_flag)
   IF (error_flag .ne. no_error) call program_abort(error_flag,"ReadL2BCfile")
 
   IF (do_Write_L2BC_Text_Product) THEN
-     !filename_txt = trim(filename)//".TXT"
      filename_txt = trim(path_and_filename)//".TXT"
      fileunit = get_lun()
      IF (fileunit .lt. 0) THEN
@@ -407,76 +560,110 @@ program TestReadL2BCdata
           call program_abort(error_flag,"AsciiWrite_L2BC_HDR_DataStruct")
   END IF
 
-  ! Set the number of BRCs
-  Num_BRC = L2BC_Headers%SPH%Geolocation_DSD%nr_of_dataset_records
-
-  BRC_Start = 1
-  BRC_Stop  = Num_BRC
-
-  IF ((dsr .lt. -1) .or. (dsr .gt. Num_BRC)) THEN
-     print *,"ERROR: datasetrecord has an invalid value!"
-     print *,"dsr = ",dsr
-     print *,"but: Num_BRC is only: ",Num_BRC
+  ! sanity checks
+  IF (tmp_dsr_stop .lt. tmp_dsr_start) THEN
+     print *,"ERROR: dsr_stop should be larger than dsr_start!"
+     print *,"dsr_start = ",tmp_dsr_start
+     print *,"dsr_stop  = ",tmp_dsr_stop
      call program_abort(error_cmdline_options,trim(executable_name))
   END IF
 
+  ! reading all DSRs for all selected datasets is done when 
+  ! the PrintAllDSRs switch is set to true  
+
   IF (dsr .ne. -1) THEN
      ! a specific dsr was requested 
-     BRC_Start = dsr
-     BRC_Stop  = dsr
+     dsr_start = dsr
+     dsr_stop  = dsr
+     PrintAllDSRs = .false.
+  ELSE
+     if (tmp_dsr_start .ne. -1) then
+        dsr_start = dsr_start
+        PrintAllDSRs = .false.
+     end if
+     if (tmp_dsr_stop  .ne. -1) then
+        dsr_start = dsr_stop
+        PrintAllDSRs = .false.
+     end if
   END IF
 
-  print *,"Num_BRC, BRC_Start, BRC_Stop = ",Num_BRC, BRC_Start, BRC_Stop
+  print *,"PrintAll, PrintAllDSRs = ",PrintAll, PrintAllDSRs
+  print *,"dsr_start, dsr_stop    = ",dsr_start, dsr_stop
 
-  brc_loop: DO iBRC=BRC_Start,BRC_Stop
-     !  #[
+  ! after changing the L2BC fileformat, the reader now 
+  ! reads all DSR's for all datasets,
+  ! and only the AsciiWrite routine will select which DSR's will be printed
 
-     ! read all datablocks
-     call ReadL2BCfile(L2BC_Headers, filename, error_flag,     &
-                       L2BC            = L2BC,         &
-                       Which_DSR       = iBRC,         &
-                       L2C_flag        = L2C_flag,     &
-                       ReadGeoloc      = UseGeoloc,    &
-                       ReadPCD         = UsePCD,       &
-                       ReadMie         = UseMie,       &
-                       ReadRayleigh    = UseRayleigh,  &
-                       ReadAssimPCD    = UseAssimPCD,  &
-                       ReadMieVecWind  = UseMieVecWind,&
-                       ReadRaylVecWind = UseRaylVecWind )
+  ! init the datastructure
+  ! note: allocation is done inside ReadL2BCfile
+  ! so no need to call Allocate_L2BC_BRC_DataStructure here
+  call Init_L2BC_BRC_DataStructure(L2BC)
+
+  ! read all datablocks
+  print *,"Reading L"//trim(L2BC_Key)//" file."
+  call ReadL2BCfile(L2BC_Headers, trim(path_and_filename), error_flag, &
+                    L2BC               = L2BC,         &
+                    L2C_flag           = L2C_flag,     &
+                    ReadMeasMap             = UseMeasMap,             &
+                    ReadMieGrouping         = UseMieGrouping,         &
+                    ReadRayleighGrouping    = UseRayleighGrouping,    &
+                    ReadMieGeoloc           = UseMieGeoloc,           &
+                    ReadRayleighGeoloc      = UseRayleighGeoloc,      &
+                    ReadAMDPCD              = UseAMDPCD,              &
+                    ReadMeasPCD             = UseMeasPCD,             &
+                    ReadMieWindPCD          = UseMieWindPCD,          &
+                    ReadRayleighWindPCD     = UseRayleighWindPCD,     &
+                    ReadMieWind             = UseMieWind,             &
+                    ReadRayleighWind        = UseRayleighWind,        &
+                    ReadMieWindProfile      = UseMieWindProfile,      &
+                    ReadRayleighWindProfile = UseRayleighWindProfile, &
+                    ReadMieAssimPCD         = UseMieAssimPCD,         &
+                    ReadRayleighAssimPCD    = UseRayleighAssimPCD,    &
+                    ReadMieVecWind          = UseMieVecWind,          &
+                    ReadRaylVecWind         = UseRaylVecWind           )
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"ReadL2BCfile")
+
+  IF (do_Write_L2BC_Text_Product .and. .not. hlos_only) THEN
+     call AsciiWrite_L2BC_BRC_DataStruct(L2BC, fileunit, &
+                   start_dsr     = dsr_start,     &
+                   stop_dsr      = dsr_stop,      &
+                   prefix        = "L2BC", &
+                   PrintAll      = PrintAll,      &
+                   PrintAllDSRs  = PrintAllDSRs,  &
+                   error_flag    = error_flag,    &
+                   WriteMeasMap          = UseMeasMap,             &
+                   WriteMieGrouping      = UseMieGrouping,         &
+                   WriteRayleighGrouping = UseRayleighGrouping,    &
+                   WriteMieGeoloc        = UseMieGeoloc,           &
+                   WriteRayleighGeoloc   = UseRayleighGeoloc,      &
+                   WriteAMDPCD           = UseAMDPCD,              &
+                   WriteMeasPCD          = UseMeasPCD,             &
+                   WriteMieWindPCD       = UseMieWindPCD,          &
+                   WriteRayleighWindPCD  = UseRayleighWindPCD,     &
+                   WriteMieWinds         = UseMieWind,             &
+                   WriteRayleighWinds    = UseRayleighWind,        &
+                   WriteMieProfiles      = UseMieWindProfile,      &
+                   WriteRayleighProfiles = UseRayleighWindProfile, &
+                   L2C_flag              = L2C_flag,               &
+                   WriteMieAssimPCD      = UseMieAssimPCD,         &
+                   WriteRayleighAssimPCD = UseRayleighAssimPCD,    &
+                   WriteMieVecWind       = UseMieVecWind,          &
+                   WriteRayleighVecWind  = UseRaylVecWind           )
      IF (error_flag .ne. no_error) &
-          call program_abort(error_flag,"ReadL2BCfile")
+          call program_abort(error_flag,"AsciiWrite_L2BC_BRC_DataStruct")
+  END IF
 
-     IF (do_Write_L2BC_Text_Product .and. .not. hlos_only) THEN
-        write(str_cntr,"(i4.4)",err=998) iBRC
-        call AsciiWrite_L2BC_BRC_DataStruct(L2BC, fileunit, &
-                   prefix="L2BC("//trim(str_cntr)//")", &
-                   PrintAll      = PrintAll,  &
-                   error_flag    = error_flag,&
-                   WriteGeoloc   = UseGeoloc, &
-                   WritePCD      = UsePCD,    &
-                   WriteMie      = UseMie,    &
-                   WriteRayleigh = UseRayleigh, &
-                   L2C_flag      = L2C_flag,  &
-                   WriteAssimPCD    = UseAssimPCD,   &
-                   WriteMieVecWind  = UseMieVecWind, & 
-                   WriteRaylVecWind = UseRaylVecWind )
-        IF (error_flag .ne. no_error) &
-             call program_abort(error_flag,"AsciiWrite_L2BC_BRC_DataStruct")
-     END IF
+  IF (do_Write_L2BC_Text_Product .and. hlos_only) THEN
+     call AsciiWrite_L2B_hlos_Data(L2BC, fileunit, error_flag, &
+                                   WriteMie      = UseMieWind,      &
+                                   WriteRayleigh = UseRayleighWind)
+     IF (error_flag .ne. no_error) &
+          call program_abort(error_flag,"AsciiWrite_L2B_hlos_Data")
+  END IF
 
-     IF (do_Write_L2BC_Text_Product .and. hlos_only) THEN
-        call AsciiWrite_L2BC_hlos_Data(L2BC, fileunit, error_flag, &
-                                       WriteMie      = UseMie,      &
-                                       WriteRayleigh = UseRayleigh, &
-                                       L2C_flag      = L2C_flag)
-        IF (error_flag .ne. no_error) &
-             call program_abort(error_flag,"AsciiWrite_L2BC_hlos_Data")
-     END IF
-
-     call Empty_L2BC_BinaryDatasets(L2BC)
-
-     !  #]
-  END DO brc_loop
+  print *,"Deleting L"//trim(L2BC_key)//" binary datasets"
+  call Delete_L2BC_BRC_DataStructure(L2BC)
 
   IF (do_Write_L2BC_Text_Product) THEN
      close(unit=fileunit)
@@ -486,18 +673,16 @@ program TestReadL2BCdata
      print *,"File validation was successfull"
   END IF
 
-  call Delete_L2BC_BRC_DataStructure(L2BC,L2C_flag)
+  print *,"Deleting L"//trim(L2BC_key)//" Header datastructure"
   call Delete_L2BC_HDR_DataStructure(L2BC_Headers)
-  goto 111
+  goto 111 ! goto the end of the program without using stop
+           ! (that messes up our testsuite for certain compilers)
+
   !  #] end of the main program
   !  #[ exception/error handlers
 997 print *,"ERROR  in: "//trim(executable_name)
     print *,"could not open outputfile: ",trim(filename_txt)
     call program_abort(error_opening_file,trim(executable_name))
-
-998 print *,"conversion error in: "//trim(executable_name)
-    print *,"could not convert the counter iBRC = ",iBRC," to a string .."
-    call program_abort(error_writing_file,trim(executable_name))    
 
 999 print *,"ERROR: could not convert datasetrecord into an integer number!"
   print *,"dsr_text = "//trim(dsr_text)
@@ -506,7 +691,7 @@ program TestReadL2BCdata
 111 continue 
   !  #] end of the error exception handler
   !--------------------
-contains ! a helper subroutine
+contains ! helper subroutines
   !--------------------
   subroutine Prnt_Usage_Reader_Cmdl_Options
     !  #[ 
@@ -514,11 +699,21 @@ contains ! a helper subroutine
     print *,""
     print *,"Usage: "
     print *,trim(executable_name)//" <filename[without extension]>"
-    print *,"       [-ds <geoloc|pcd|mie|rayleigh>]         (L2B and L2C)"
-    print *,"       [-ds <assimpcd|mievecwind|raylvecwind>] (L2C only)"
+    print *,"       [-ds <measmap|miegrouping|rayleighgrouping>]  (L2B and L2C)"
+    print *,"       [-ds <miegeoloc|rayleighgeoloc>]           (L2B and L2C)"
+    print *,"       [-ds <amdpcd|measpcd>]                     (L2B and L2C)"
+    print *,"       [-ds <miewindpcd|rayleighwindpcd>]         (L2B and L2C)"
+    print *,"       [-ds <miewind|rayleighwind>]               (L2B and L2C)"
+    print *,"       [-ds <miewindprofile|rayleighwindprofile>] (L2B and L2C)"
+    print *,"       [-ds <mieassimpcd|rayleighassimpcd>]       (L2C only)"
+    print *,"       [-ds <mievecwind|raylvecwind>]             (L2C only)"
+    print *,"       [-dsr <which_dataset_record>]"
+    print *,"       [-dsr_start <which_dataset_record>]"
+    print *,"       [-dsr_stop  <which_dataset_record>]"
     print *,"       [-dsr <which_dataset_record>]"
     print *,"       [-noheaders]"
     print *,"       [-printall <true|false>]"
+    print *,"       [-printalldsrs <true|false>]"
     print *,"       [-onlyhlos]"
     print *,"       [-help]"
     print *,""
@@ -533,9 +728,10 @@ contains ! a helper subroutine
     print *,"Usage of the L2B/L2C reading tool: "
     print *,""
     print *,"This tool may be used to validate ADM-Aeolus L2B or L2C files"
-    print *,"or to convert them to a human readably ascii format."
-    print *,"For these different uses, the tool may be renamed to the"
-    print *,"following names:"
+    print *,"i.e. to verify the file reader code with an actual product file,"
+    print *,"or to convert them to a human readable ascii format."
+    print *,"For these different uses, the tool may be renamed or symlinked"
+    print *,"to the following names:"
     print *,""
     print *,"   TestReadL2Bdata"
     print *,"   TestReadL2Cdata"
@@ -566,10 +762,17 @@ contains ! a helper subroutine
     print *,"The following optional commandline options are accepted after"
     print *,"the filename:"
     print *,""
-    print *,"  [-ds <geoloc|pcd|mie|rayleigh>]         (L2B and L2C)"
-    print *,"  [-ds <assimpcd|mievecwind|raylvecwind>] (L2C only)"
+    print *,"  [-ds <measmap>]                            (L2B and L2C)"
+    print *,"  [-ds <miegrouping|rayleighgrouping>]       (L2B and L2C)"
+    print *,"  [-ds <miegeoloc|rayleighgeoloc>]           (L2B and L2C)"
+    print *,"  [-ds <amdpcd|measpcd>]                     (L2B and L2C)"
+    print *,"  [-ds <miewindpcd|rayleighwindpcd>]         (L2B and L2C)"
+    print *,"  [-ds <miewind|rayleighwind>]               (L2B and L2C)"
+    print *,"  [-ds <miewindprofile|rayleighwindprofile>] (L2B and L2C)"
+    print *,"  [-ds <mieassimpcd|rayleighassimpcd>]       (L2C only)"
+    print *,"  [-ds <mievecwind|raylvecwind>]             (L2C only)"
     print *,""
-    print *,"the -ds option may be used to select using one or several"
+    print *,"The -ds option may be used to select using one or several"
     print *,"datasets present in the input file. When validating a file"
     print *,"this option selects which datasets are validated."
     print *,"When converting to ASCII this option selects which datasets"
@@ -577,21 +780,27 @@ contains ! a helper subroutine
     print *,"By default all datasets are used."
     print *,""
     print *,"  [-dsr <which_dataset_record>]"
+    print *,"  [-dsr_start <which_dataset_record>]"
+    print *,"  [-dsr_stop  <which_dataset_record>]"
     print *,""
-    print *,"the -dsr option may be used to select a given BRC in the input"
-    print *,"file."
-    print *,"By default all BRC's in the input file are validated/exported"
+    print *,"The -dsr_start and -dsr_stop options may be used to select"
+    print *,"a range of BRCs in the input file."
+    print *,"The -dsr option can be used to select a single BRC."
+    print *,"The -printalldsrs option can be used to let the program"
+    print *,"export all available DSRs of all selected datasets."
+    print *,"By default printalldsrs is set to true, in which case"
+    print *,"all DSRs in the input file are validated/exported"
     print *,""
     print *,"  [-noheaders] "
     print *,""
-    print *,"the -noheaders may be used to suppress exporting the headers"
+    print *,"The -noheaders may be used to suppress exporting the headers"
     print *,"to the output ASCII file. It has no influence on validating"
     print *,"a file."
     print *,"By default exporting of headers is switched on."
     print *,""
     print *,"  [-printall <true|false>] "
     print *,""
-    print *,"the -printall option may be used to switch between exporting"
+    print *,"The -printall option may be used to switch between exporting"
     print *,"the full data, or just a selection to the ASCII output file."
     print *,"When set to true all data in the file is exported."
     print *,"When set to false only the first and last element of all"
@@ -601,14 +810,14 @@ contains ! a helper subroutine
     print *,""
     print *,"  [-onlyhlos]"
     print *,""
-    print *,"the -onlyhlos option may be used to quickly select printing"
+    print *,"The -onlyhlos option may be used to quickly select printing"
     print *,"of only hlos results. It can be used in combination with"
     print *,"selecting the Mie or rayleigh channel using the -ds option."
     print *,"By default this option is not selected."
     print *,""
     print *,"  [-help] "
     print *,""
-    print *,"the -help option is used to print the current help text."
+    print *,"The -help option is used to print the current help text."
     print *,""
     print *,"============================================"
     print *,""

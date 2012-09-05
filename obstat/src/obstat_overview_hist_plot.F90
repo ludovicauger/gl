@@ -13,6 +13,7 @@ program sat_overview_hist_plot
 !     Version      date       Name
 !     -------      ----       ----
 !     Initial      201001     Mohamed DAHOUI (based on satmon sat_overview_hist_plot.F90)
+!                  201109     Move the data reading to a shared module
 !
 !------------------------------------------------------------------------------------------
 
@@ -22,187 +23,98 @@ program sat_overview_hist_plot
 
   implicit none
 
-  integer, parameter  :: &
-    npanel=3            ,&! number of different plot panels on plot page (currently fixed)
-    maxlines=4          ,&! maximal number of lines per panel
-    nsurf=1             ,&! only 1 surface per channel allowed here
-    maxarea=6           ,&! maximal number of bands/areas for history file output
-    maxfields=10        ,&! 
-    maxchan=366         ,&! 
-    maxflag=30          ,&! 
-    maxfovs=20          ,&! 
-    maxgrb=4              ! maximum number of grib files allowed in one call
+  integer  :: nchanns(maxfiles)                  ,&! number of channels/levels to treat 
+    sel_channs(maxchan+maxfiles+(2*maxfiles))=0  ,&! list of channels/levels to treat
+    sel_surfs(maxchan+maxfiles+(2*maxfiles))=0   ,&! list of surface for each chan of each grib file
+    sel_flags(maxchan+maxfiles+(2*maxfiles))=0   ,&! flag for each chan of each grib file to be plotted
+    totalchans                                   ,&! Total number of channels to plot
+    tot_chans(maxfiles)=0                          ! no. of channs for each sensor requested
 
-  integer             :: &
-    satids(maxgrb)      ,&! satid no. 
-    sensors(maxgrb)     ,&! sensor no. 
-    no_files            ,&! no. of grib files in input call
-    nchanns(maxgrb)     ,&! number of channels/levels to treat 
-    sel_channs(maxchan+maxgrb+(2*maxgrb))=0 ,&! list of channels/levels to treat
-    narea               ,&! number of areas to treat
-    isel_area(maxarea)=0,&! list of areas to treat
-    sel_surfs(maxchan+maxgrb+(2*maxgrb))=0   ,&! list of surface for each chan of each grib file
-    sel_flags(maxchan+maxgrb+(2*maxgrb))=0   ,&! flag for each chan of each grib file to be plotted
-    date_start          ,&! first date to plot
-    date_end            ,&! last date to plot
-    delt                ,&! time increment in hours
-    datastream          ,&! Data stream
-    totalchans          ,&! Total number of channels to plot
-    tot_chans(maxgrb)=0   ! no. of channs for each sensor requested
+  integer  :: runthrough   ! runs through plots, 1=radiance, 2=stdv, 3=numbers 
+  integer  :: itime_shift  ! adjust time to start from the data assimilation window
+  integer  :: noverview=1
+  integer  :: firstnumpanel=0
 
+  integer  :: ip,ichan,isel,iarea,ii,jj,is,iret,ig
+  integer  :: ifov,isat,ict,jf,itime,it,ich,iflag,isurf,i
+  integer  :: startchan,nxbins,maxch,chan_index
+  integer  :: nscans(maxfiles)
+  integer  :: yy,mm,dd,hh       
 
-  integer             ::   &
-    isel_chan(maxchan)    ,&! list of channs required per grib file
-    isel_flag(maxflag)=0  ,&! list of flags to read (= all flags in grib file)
-    pres_t(maxchan)       ,&! list of pressure tops (=channel number for channels)
-    pres_b(maxchan)       ,&! list of pressure bottoms (=channel number for channels)
-    wanted_flag(maxchan)=0,&! list of flags required per grib file matching each channel
-    isel_surf(maxchan)    ,&! list of surfs required per grib file matching each channel
-    isel_s(nsurf)         ,&! surface per channel per grib file
-    plot_flag=0           ,&! flag per channel per grib file
-    runthrough            ,&! runs through plots, 1=radiance, 2=stdv, 3=numbers 
-    firstnumpanel=0       ,&! counter to start new page for number plots, will become 1 for first
-    nselect               ,&! no. of channs per grib file
-    nfovs                 ,&! no. of fovs per grib file
-    dtime,ndates,delt_gr,i,ierr,ngr
+  integer  :: ncurves(npages)             
+  integer  :: selected_flags(maxfiles,maxflag),selected_surfs(maxfiles,maxsurf)
+  integer  :: nb_selected_flags(maxfiles),nb_selected_surfs(maxfiles)
 
-  integer   :: noverview=1
+  integer, allocatable  :: times(:)
+  integer, allocatable  :: xval(:,:)
 
-  integer, allocatable        :: times(:),times_in(:)
-  integer, dimension(maxchan) :: ichans=-1
-  integer, dimension(maxchan) :: ichans_idx=-1
-  integer, dimension(maxgrb,maxfovs) :: iscans=-1
-
-  integer  :: nrlat(maxgrb),nrlon(maxgrb),nbrpts(maxgrb)
-  integer  :: ilat,ilon,ilat1,ilat2,ilon1,ilon2
-  integer  :: count_t,ict,time_min,it,itime,idate,nsteps
-  integer  :: ifile,igrib,iret,ii
-  integer  :: nchans,ichan_grib,ichan2_grib,ivar,iflag_grib
-  integer  :: ifov,iscan,fovsize
-  integer  :: ip,ichan,isel,iarea,isurf,iflag,indflag,jf,jj,iss,is
-  integer  :: iphase, iphase_gr, nphases
-  integer  :: newchan,startchan,flagcount
-  integer  :: nscans(maxgrb)
-  integer :: iparams_size, iflags_size, iphases_size, isurfaces_size, idates_size, ilevels1_size,ilevels2_size, ifovs_size
-  integer :: idim1, idim2, idim3, idim4, idim5, idim6,idim7
-  integer :: grib_idx
-  integer, allocatable :: idates(:), iparams(:), iphases(:), ilevels1(:), ilevels2(:), iflags(:), ifovs(:), isurfaces(:)
-
-  integer  :: yy1,mm1,dd1,hh1    ,&! start date
-              yy2,mm2,dd2,hh2    ,&! end date
-              yy,mm,dd,hh        ,&! end date
-              iyymmddhh          ,&! date variable
-              iyymmddhh_s        ,&! date variable
-              iyymmddhh_e        ,&! date variable
-              chan_index         ,&! index for plot ranges (needed for AIRS with "missing" channels) 
-              ncurves(npanel)             
-
-  integer  :: nbr_fovs 
-
-  integer  :: streams
-
-  real     :: zglat(maxgrb), zglon(maxgrb), zgrnorth(maxgrb), zgrsouth(maxgrb), zgrwest(maxgrb), zgreast(maxgrb)
-  real     :: zarea_lonwest(maxarea), zarea_loneast(maxarea), zarea_latnorth(maxarea), zarea_latsouth(maxarea)
   real     :: zmin, zmax, zrms, pres_bb, pres_tt
-  real     :: grib_missing=9999.
-  real     :: missing_val=-2147483647.
+  real     ::                                 &! from namelist
+              cints_1(maxchan*maxfiles)=-99. ,&! contour interval (for field 1)
+              cints_2(maxchan*maxfiles)=-99. ,&! contour interval (for field 2)
+              cmins_1(maxchan*maxfiles)=-99. ,&! minimum value for field 1 (=-99. if +/- plot)
+              cmaxs_1(maxchan*maxfiles)=-99. ,&! maximum value for field 1 (=-99. if +/- plot)
+              cmins_2(maxchan*maxfiles)=-99. ,&! minimum value for field 2 (=-99. if +/- plot)
+              cmaxs_2(maxchan*maxfiles)=-99. ,&! maximum value for field 2 (=-99. if +/- plot)
+              facs_data(maxfiles)=1.         ,&! scaling factor for all fields
+              facs(maxfields*maxfiles)=1.      ! scaling factor for each field read
 
-  real, allocatable :: arrayg(:)           ,&
-              array_temp(:,:,:,:)              ,&! temporary array for time sorting
-              arrayg_num(:,:,:,:,:)            ,&! number of data  as (nlat,nlon,ndates)
-              arrayg_num_all(:,:,:,:,:)        ,&! number of all data  as (nlat,nlon,ndates)
-              arrayg_num_used(:,:,:,:,:)       ,&! number of used data  as (nlat,nlon,ndates)
-              arrayg_fgdep(:,:,:,:,:)          ,&! all bias cor fields(nlat,nlon,ndates)
-              arrayg_andep(:,:,:,:,:)          ,&! all bias cor fields(nlat,nlon,ndates)
-              arrayg_bcor(:,:,:,:,:)           ,&! all bias cor fields(nlat,nlon,ndates)
-              arrayg_fgdep_bcor(:,:,:,:,:)     ,&! all bias cor fields(nlat,nlon,ndates)
-              arrayg_andep_bcor(:,:,:,:,:)     ,&! all bias cor fields(nlat,nlon,ndates)
-              arrayg_fgdep_stdv(:,:,:,:,:)     ,&! all bias cor fields(nlat,nlon,ndates)
-              arrayg_andep_stdv(:,:,:,:,:)     ,&! all bias cor fields(nlat,nlon,ndates)
-              arrayg_num_in(:,:,:,:,:)         ,&! number of data  as (nlat,nlon,ndates)
-              arrayg_num_all_in(:,:,:,:,:)    ,&! number of data  as (nlat,nlon,ndates)
-              arrayg_num_used_in(:,:,:,:,:)    ,&! number of data  as (nlat,nlon,ndates)
-              arrayg_fgdep_in(:,:,:,:,:)       ,&! all bias cor fields(nlat,nlon,ndates)
-              arrayg_andep_in(:,:,:,:,:)       ,&! all bias cor fields(nlat,nlon,ndates)
-              arrayg_fgdep_bcor_in(:,:,:,:,:)  ,&! all bias cor fields(nlat,nlon,ndates)
-              arrayg_andep_bcor_in(:,:,:,:,:)  ,&! all bias cor fields(nlat,nlon,ndates)
-              arrayg_fgdep_stdv_in(:,:,:,:,:)  ,&! all bias cor fields(nlat,nlon,ndates)
-              arrayg_andep_stdv_in(:,:,:,:,:)    ! all bias cor fields(nlat,nlon,ndates)
+  real     ::                                 &! for plotting
+              cint_1(maxchan)=-99.           ,&! contour interval (for field 1)
+              cint_2(maxchan)=-99.           ,&! contour interval (for field 2)
+              cmin_1(maxchan)=-99.           ,&! minimum value for field 1 (=-99. if +/- plot)
+              cmax_1(maxchan)=-99.           ,&! maximum value for field 1 (=-99. if +/- plot)
+              cmin_2(maxchan)=-99.           ,&! minimum value for field 2 (=-99. if +/- plot)
+              cmax_2(maxchan)=-99.           ,&! maximum value for field 2 (=-99. if +/- plot)
+              fac_data=1.                    ,&! scaling factor for all fields
+              fac(maxfields)=1.                ! scaling factor for each field read
 
-  real              ::                      &! from namelist
-              cints_1(maxchan*maxgrb)=-99. ,&! contour interval (for field 1)
-              cints_2(maxchan*maxgrb)=-99. ,&! contour interval (for field 2)
-              cmins_1(maxchan*maxgrb)=-99. ,&! minimum value for field 1 (=-99. if +/- plot)
-              cmaxs_1(maxchan*maxgrb)=-99. ,&! maximum value for field 1 (=-99. if +/- plot)
-              cmins_2(maxchan*maxgrb)=-99. ,&! minimum value for field 2 (=-99. if +/- plot)
-              cmaxs_2(maxchan*maxgrb)=-99. ,&! maximum value for field 2 (=-99. if +/- plot)
-              facs_data(maxgrb)=1.         ,&! scaling factor for all fields
-              facs(maxfields*maxgrb)=1.      ! scaling factor for each field read
+  real     ::                                 &
+              cmin(npages)=1.                ,&! min value per panel
+              cmax(npages)=1.                ,&! max value per panel
+              cint(npages)=1.                  ! int value per panel
 
-  real              ::                      &! for plotting
-              cint_1(maxchan)=-99.         ,&! contour interval (for field 1)
-              cint_2(maxchan)=-99.         ,&! contour interval (for field 2)
-              cmin_1(maxchan)=-99.         ,&! minimum value for field 1 (=-99. if +/- plot)
-              cmax_1(maxchan)=-99.         ,&! maximum value for field 1 (=-99. if +/- plot)
-              cmin_2(maxchan)=-99.         ,&! minimum value for field 2 (=-99. if +/- plot)
-              cmax_2(maxchan)=-99.         ,&! maximum value for field 2 (=-99. if +/- plot)
-              fac_data=1.                  ,&! scaling factor for all fields
-              fac(maxfields)=1.              ! scaling factor for each field read
+  real, allocatable :: plotarray(:,:,:,:)
+  real, allocatable :: plotarr(:,:,:,:,:)    ,&! holding intermediate statistics
+                       plotarr2(:,:,:,:,:)   ,&!
+                       znum(:,:)               ! holding intermediate statistics
 
-  real              ::                      &
-              cmin(npanel)=1.              ,&! min value per panel
-              cmax(npanel)=1.              ,&! max value per panel
-              cint(npanel)=1.                ! int value per panel
-
-  real, allocatable :: plotarray(:,:,:,:,:)
-
-
-  character (len=240):: file_gr=" ", index_file
-  character (len=200):: ctitle=" ", ctitle1=" ", ctitle2=" ", ctitle3=" ", ctitle4=" ", ctext=" "
+  character (len=240):: file_gr(maxfiles)=" "
   character (len=60) :: ctitle1_p1, ctitle1_p2, ctitle2_p1, ctitle2_p2, ctitle3_p1
-  character (len=40) :: chpres="",chan_title="", cstep=""
+  character (len=40) :: chpres="",chan_title=""
   character (len=10) :: cdate_start, cdate_end
   character (len=7)  :: ctop, cbot
   character (len=7)  :: cplot='OVIEW'
-  character (len=240):: mode          
-  character (len=240):: gribs(4)=""          ! list of grib input files
-  character (len=10) :: imp(maxchan)         ! set y if channel no. to be plotted in red
-  character (len=80) :: y_tit=" "          ,&
-         csatellites(maxgrb)=" "           ,&
-         csensors(maxgrb)=" "              ,&
-         ys_tit(maxgrb)=" "   
-  character (len=60) :: cdata              ,&
-         clegend(npanel,maxlines)          ,&
-         ccolor(npanel,maxlines)           ,&
-         cstyle(npanel,maxlines)
+  character (len=240):: gribs(4)=""            ! list of grib input files
+  character (len=10) :: imp(maxchan)           ! set y if channel no. to be plotted in red
+  character (len=60) :: cdata                  ,&
+                        clegend(npages,nlines) ,&
+                        ccolor(npages,nlines)  ,&
+                        cstyle(npages,nlines)
+
+  character (len=20), allocatable :: chan_surf(:,:)
 
   character (len=10):: ctem,red_chan  
+  character (len=20):: mode  
   character (len=19):: cstart,cend,chold,chold2
 
-  CHARACTER(LEN=30) :: ctimetitle
-  CHARACTER(LEN=3) :: cstartmonth,cendmonth,   &
+  character(LEN=30) :: ctimetitle
+  character(LEN=3)  :: cstartmonth,cendmonth,   &
    cmonth(12)=(/'Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'/)
-  CHARACTER(LEN=2) :: chold3,cstartday,cendday
+  character(LEN=2) :: chold3,cstartday,cendday
 
-  character (len=40):: cexpver="", cstreams(maxgrb)="",&
-                       cselect,cflag(maxchan)="",csurf(maxchan)
+  logical :: ldata(maxgrb)
+  logical :: l_stdv(maxfields)=.false.
+  logical, allocatable :: mask(:,:)
 
-  character (len=200), allocatable :: ctitle_area(:)
-
-  logical :: lct, ltstart,ltend,ldata
-  logical :: llpress
-  logical :: lmerge_orbit=.false.         ! switch to merge orbits
-  logical :: lscan=.false.
-  logical, allocatable :: ltimes(:)
-  logical, allocatable :: maskg(:,:)
-
-  namelist /input/mode,gribs,no_files,cplot
-  namelist /selection/   &
-                 nchanns,sel_channs,pres_t,pres_b,&
-                 narea,zarea_lonwest,zarea_loneast,zarea_latnorth,zarea_latsouth,&
-                 sel_surfs,sel_flags,datastream
-  namelist /dates/date_start,date_end,delt
-  namelist /plot/tot_chans,facs_data,ys_tit
+  namelist /input/mode,file_gr,nfile,cplot
+  namelist /selection/                               &
+             nchanns,sel_channs,pres_t,pres_b       ,&
+             narea,zarea_lonwest,zarea_loneast      ,&
+             zarea_latnorth,zarea_latsouth          ,&
+             sel_surfs,sel_flags
+  namelist /dates/date_start,date_end,step
+  namelist /plot/tot_chans,facs_data,y_tit
 
 !-------------------------------------------------------------------------------
 ! Begin program sat_overview_hist_plot
@@ -216,19 +128,15 @@ program sat_overview_hist_plot
 !-------------------------------------------------------------------------------
   READ(*,input,END=10)
 10 CONTINUE
-!  WRITE(*,input)
 
   READ(*,selection,END=11)
 11 CONTINUE
-!  WRITE(*,selection)
 
   READ(*,dates,END=12)
 12 CONTINUE
-!  WRITE(*,dates)
 
   READ(*,plot,END=13)
 13 CONTINUE
-!  WRITE(*,plot)
 
 ! Titles definition
    ctitle1_p1=trim(mode)
@@ -240,1134 +148,690 @@ program sat_overview_hist_plot
    if ( trim(mode) == 'no2' )      ctitle1_p1='Nitrogen dioxide'
    if ( trim(mode) == 'co2' )      ctitle1_p1='Carbone dioxide'
 
+! Panel details
+!-----------
+  ! 1st type of panel is radiance plot
+   ncurves(1) = 4
+   clegend(1,1) = 'OBS-FG'               ; ccolor(1,1)='BLUE'    ; cstyle(1,1)='SOLID'
+   clegend(1,2) = 'bcor OBS-FG'          ; ccolor(1,2)='RED'     ; cstyle(1,2)='SOLID'
+   clegend(1,3) = '+stdv'                ; ccolor(1,3)='ROSE'    ; cstyle(1,3)='DOT'
+   clegend(1,4) = '-stdv'                ; ccolor(1,4)='ROSE'    ; cstyle(1,4)='DOT'
+
+  ! 2nd type of panel is radiance plot
+   ncurves(2) = 2
+   clegend(2,1) = 'stdv(OBS-FG)'         ; ccolor(2,1)='BLUE'    ; cstyle(2,1)='SOLID'
+   clegend(2,2) = 'stdv(OBS-AN)'         ; ccolor(2,2)='RED'     ; cstyle(2,2)='SOLID'
+
+  ! 3rd type of panel is number plot
+   ncurves(3) = 3      ! this is updated below if not all flags are found in file !
+   clegend(3,1) = 'n_displayed'  ; ccolor(3,1)='MAGENTA'     ; cstyle(3,1)='SOLID'
+   clegend(3,2) = 'n_all'        ; ccolor(3,2)='BLUE'        ; cstyle(3,2)='DOT'
+   clegend(3,3) = 'n_used'       ; ccolor(3,3)='KELLY_GREEN' ; cstyle(3,3)='DOT'
+   clegend(3,4) = 'n_active'     ; ccolor(3,4)='RED'         ; cstyle(3,4)='DASH'
+
+! set indexes of requested fields
+   idx_nbr=1
+   idx_nbr_all=2
+   idx_nbr_used=3
+   idx_nbr_disp=4
+   idx_fgdep=5
+   idx_andep=6
+   idx_bcor=7
+   idx_fgdep_bcor=8
+   idx_andep_bcor=9
+   idx_fgdep_stdv=10
+   idx_andep_stdv=11
+   l_stdv(idx_fgdep_stdv)=.true.
+   l_stdv(idx_andep_stdv)=.true.
+   fields_idx(idx_fgdep_stdv)=idx_fgdep_bcor
+   fields_idx(idx_andep_stdv)=idx_andep_bcor
+   nfields=11
+
+   cfields_in(idx_nbr)='count'
+   cfields_in(idx_nbr_all)='count_all'
+   cfields_in(idx_nbr_used)='count_used'
+   cfields_in(idx_nbr_disp)='count_displayed'
+   cfields_in(idx_fgdep)='fgdep'
+   cfields_in(idx_andep)='andep'
+   cfields_in(idx_bcor)='bcor'
+   cfields_in(idx_fgdep_bcor)='fgdep_bcor'
+   cfields_in(idx_andep_bcor)='andep_bcor'
+   cfields_in(idx_fgdep_stdv)='fgdep_stdv'
+   cfields_in(idx_andep_stdv)='andep_stdv'
+
    totalchans=0
    totalchans=nchanns(1)
-   do ii=2,no_files
-      totalchans=totalchans+nchanns(ii)
+   do i=2,nfile
+      totalchans=totalchans+nchanns(i)
    enddo
+   maxch=maxval(nchanns)
 
 
-
-
-   do ngr=1,no_files
-     file_gr=TRIM(gribs(ngr))
-     call grib_open_file(ifile,file_gr,'r')
-     call grib_new_from_file(ifile,igrib, iret)
-     if (trim(cexpver) == '') call grib_get_string(igrib,'experimentVersionNumber', cexpver)
-     if (trim(csatellites(ngr)) == '')  call grib_get_string(igrib,'platform',csatellites(ngr))
-     if (trim(csensors(ngr)) == '')  then
-         call grib_get_string(igrib,'instrument',csensors(ngr))
-         call grib_get(igrib,'instrument',sensors(ngr))
-         call grib_get(igrib,'platform',satids(ngr))
-         if (sensors(ngr) == satids(ngr)) csensors(ngr)="CSR"
-         if (sensors(ngr) == 41) csensors(ngr)="MWHS"
-         if (sensors(ngr) == 40) csensors(ngr)="MWTS"
-         if (sensors(ngr) == 30) csensors(ngr)="WINDSAT"
-         if (csatellites(ngr) == "520") csatellites(ngr)="FY-3A"
-         if (csatellites(ngr) == "283") csatellites(ngr)="CORIOLIS"
-     endif
-     if (trim(cstreams(ngr))=="") then
-       call grib_get(igrib,'dataStream',streams)
-       call grib_get_string(igrib,'dataStream',cstreams(ngr))
-       cstreams(ngr)='('//trim(cstreams(ngr))//')'
-       if (streams == 0) cstreams(ngr)='(Global)'
-       if (streams == 255) cstreams(ngr)=''
-     endif
-     call grib_close_file(ifile)
-   enddo
-
-   ctitle1_p2=trim(csatellites(1))//"/"//trim(csensors(1))//" "//trim(cstreams(1))
-   do ii=2,no_files
-     ctitle1_p2=trim(ctitle1_p2)//" & "//trim(csatellites(ii))//"/"//trim(csensors(ii))//" "//trim(cstreams(ii))
-   enddo
-   if (StrLowCase(cplot) == 'fov') then
-     ctitle1="Scan dependent statistics for "//TRIM(ctitle1_p1)//" from "//trim(ctitle1_p2)
-   else
-     ctitle1="Statistics for "//TRIM(ctitle1_p1)//" from "//trim(ctitle1_p2)
-   endif
-   WRITE(ctext,'(2A)') 'EXP = ',trim(cexpver) 
-   IF (TRIM(ctext) == 'EXP = 0001')  ctext='Operational Suite (0001)'
-   WRITE(cstep,'(I2,1X,A)') delt," hours ]" 
-   ctitle2=TRIM(ctext)//" [Time step = "//trim(cstep)
+!--------------------------------------------------------------------------
+! Start Magics
+!--------------------------------------------------------------------------
+   call popen
 
 !-------------------------------------------------------------------------------
-! Section 1.2: Set up the date information
+! Set up the date information
 !-------------------------------------------------------------------------------
+  if (mod(step,2)==0) then
+   itime_shift=int(step/2.)
+  else
+    itime_shift=0
+  endif
+
   yy1=date_start/1000000
   mm1=(date_start - yy1*1000000)/10000
   dd1=(date_start - yy1*1000000 - mm1*10000)/100
   hh1=date_start - yy1*1000000 - mm1*10000 - dd1*100
+  call hourincr(yy1,mm1,dd1,hh1,-1*itime_shift,yy1,mm1,dd1,hh1,iret)
+  date_start=yy1*1000000+mm1*10000+dd1*100+hh1
+  day_start=yy1*1000000+mm1*10000+dd1*100
+
   yy2=date_end/1000000
   mm2=(date_end - yy2*1000000)/10000
   dd2=(date_end - yy2*1000000 - mm2*10000)/100
   hh2=date_end - yy2*1000000 - mm2*10000 - dd2*100
-  call HOURDIFF(yy2,mm2,dd2,hh2,yy1,mm1,dd1,hh1,dtime,ierr)
-  IF (ierr /= 0) THEN
+  call hourincr(yy2,mm2,dd2,hh2,itime_shift,yy2,mm2,dd2,hh2,iret)
+  date_end=yy2*1000000+mm2*10000+dd2*100+hh2
+  day_end=yy2*1000000+mm2*10000+dd2*100
+
+  call HOURDIFF(yy2,mm2,dd2,hh2,yy1,mm1,dd1,hh1,dtime,iret)
+  IF (iret /= 0) THEN
      PRINT *,'sat_overview_hist_plot: ERROR in HOURDIFF, date1/2 :',yy1,mm1,dd1,hh1,yy2,mm2,dd2,hh2
      call EXIT(1)
   endif
-  ndates=dtime/delt + 4
+  ndates=dtime/step + 1
   PRINT *,'Plot time series from/to ',date_start,' ',date_end, &
           ' with ',ndates,' time steps'
 
 ! Set up time array
 !------------------
-!  PRINT*,'Allocating times'
   allocate(times(ndates))
   times(1)=date_start
   yy1=date_start/1000000
   mm1=(date_start - yy1*1000000)/10000
   dd1=(date_start - yy1*1000000 - mm1*10000)/100
   hh1=date_start - yy1*1000000 - mm1*10000 - dd1*100
-  DO i=1,ndates
-     ierr=0
-     call HOURINCR(yy1,mm1,dd1,hh1,(i-1)*delt,yy2,mm2,dd2,hh2,ierr)
-     IF(ierr /= 0) THEN
+  DO it=1,ndates
+     iret=0
+     call HOURINCR(yy1,mm1,dd1,hh1,(it-1)*step,yy2,mm2,dd2,hh2,iret)
+     IF(iret /= 0) THEN
        PRINT*,'sat_overview_hist_plot: ERROR in call to HOURINCR. STOP.'
        call EXIT(1)
      endif
-     times(i)=yy2*1000000+mm2*10000+dd2*100+hh2
+     times(it)=yy2*1000000+mm2*10000+dd2*100+hh2
   enddo
 
-  if (.not.allocated(ltimes)) allocate(ltimes(ndates))
-  ltimes(:)=.false.
-  ldata=.false.
-  if (StrLowCase(cplot) == 'fov') lscan=.true.
 
-  if (lscan) then
-    nbr_fovs=maxfovs
+
+  ! Reading data from grib files
+  allocate(statH(maxfiles,maxsats))
+  allocate(statH2(maxfiles,maxsats))
+  allocate(csurf(maxfiles,maxsurf))
+  allocate(cflag(maxfiles,maxflag))
+  allocate(chan_surf(nfile,maxch)) 
+  csens(:)=""
+  csat(:)=""
+  cexpver(:)=""
+  chan_surf(:,:)=""
+  if (StrLowCase(cplot) == 'fov')  then
+    lscan=.true.
   else
-    nbr_fovs=1
+    loview=.true.
   endif
+   
+  ! counters for loop through grib files
+   startchan=0
+   do ig= 1, nfile
 
+      nselect = nchanns(ig)    ! no. of channs for each grib file
 
-!--------------------------------------------------------------------------
-! Start Magics
-!--------------------------------------------------------------------------
-  call popen
+      ! list of flags to consider for this sensor
+      nflag=1
+      isel_flag=-1
+      isel_flag(1)=sel_flags(startchan+1)
+      do ii=1, nselect
+       if (all(isel_flag(1:nflag)/=sel_flags(startchan+ii))) then
+         nflag=nflag+1
+         isel_flag(nflag)=sel_flags(startchan+ii)
+       endif
+      enddo
+      nb_selected_flags(ig)=nflag
+      selected_flags(ig,1:nflag)=isel_flag(1:nflag)
 
-!-------------------------------------------------------------------------- 
-! Section 2: Start cycling through the files to extract info from grib files           
-!            Run through each grib file twice, first time radiances, second numbers
-!--------------------------------------------------------------------------
-  allocate(ctitle_area(narea))
-  ctitle_area=""
-  ctitle=" " 
-  loopareas: do iarea=1, narea
-  noverview=1
-  do runthrough=1,3
+      ! list of surfaces to consider for this sensor
+      nsurf=1
+      isel_surf=-1
+      isel_surf(1)=sel_surfs(startchan+1)
+      do ii=1, nselect
+       if (all(isel_surf(1:nsurf)/=sel_surfs(startchan+ii))) then
+         nsurf=nsurf+1
+         isel_surf(nsurf)=sel_surfs(startchan+ii)
+       endif
+      enddo
+      nb_selected_surfs(ig)=nsurf
+      selected_surfs(ig,1:nsurf)=isel_surf(1:nsurf)
 
-! counters for loop through grib files
-    startchan=0
-    newchan=0
-    for_each_grfile:  DO ngr=1,no_files
+      isel_chan(1:nselect)  = sel_channs(startchan+1:startchan+nselect)
 
-      nselect=0
-      plot_flag=0
-      llpress=.false.
- 
-!-------------------------------------------------------------------------- 
-! Section 2.1: Setting up the necessary parameters from the namelist input
-!--------------------------------------------------------------------------
-
-  ! Name of each grib file
-  !-----------------------------------------
-
-      file_gr=TRIM(gribs(ngr))
-
-  !    PRINT*,'treating file=',trim(file_gr)
-      index_file=trim(file_gr)//".idx"
-  
-      call grib_index_read(grib_idx,index_file)
-
-      call grib_index_get_size(grib_idx,'dataDate',idates_size,iret)
-      if (iret == 0 ) allocate(idates(idates_size))
-      if (iret == 0 ) call grib_index_get(grib_idx,'dataDate',idates)
-      if (iret /= 0 ) idates_size=1
-
-      call grib_index_get_size(grib_idx,'observationDiagnostic',iparams_size,iret)
-      if (iret == 0 ) allocate(iparams(iparams_size))
-      if (iret == 0 ) call grib_index_get(grib_idx,'observationDiagnostic',iparams)
-      if (iret /= 0 ) iparams_size=1
-
-      call grib_index_get_size(grib_idx,'dataSelection',iflags_size,iret)
-      if (iret == 0 ) allocate(iflags(iflags_size))
-      if (iret == 0 ) call grib_index_get(grib_idx,'dataSelection',iflags)
-      if (iret /= 0 ) iflags_size=1
-
-      call grib_index_get_size(grib_idx,'mask',isurfaces_size,iret)
-      if (iret == 0 ) allocate(isurfaces(isurfaces_size))
-      if (iret == 0 ) call grib_index_get(grib_idx,'mask',isurfaces)
-      if (iret /= 0 ) isurfaces_size=1
-
-      call grib_index_get_size(grib_idx,'phase',iphases_size,iret)
-      if (iret == 0 ) allocate(iphases(iphases_size))
-      if (iret == 0 ) call grib_index_get(grib_idx,'phase',iphases)
-      if ( iphases_size /= 0 ) then
-       if (iphases(1) /= 0 ) lmerge_orbit=.true.
-      endif
-      if (iret /= 0 ) iphases_size=1
-
-      call grib_index_get_size(grib_idx,'scaledValueOfFirstFixedSurface',ilevels1_size,iret)
-      if (iret == 0 ) allocate(ilevels1(ilevels1_size))
-      if (iret == 0 ) call grib_index_get(grib_idx,'scaledValueOfFirstFixedSurface',ilevels1)
-      if (iret /= 0 ) ilevels1_size=1
- 
-      call grib_index_get_size(grib_idx,'scaledValueOfSecondFixedSurface',ilevels2_size,iret)
-      if (iret == 0 ) allocate(ilevels2(ilevels2_size))
-      if (iret == 0 ) call grib_index_get(grib_idx,'scaledValueOfSecondFixedSurface',ilevels2)
-
-      if ( ilevels2_size /= 0 .and. iret == 0 ) llpress=.true.
-      if (iret /= 0 ) ilevels2_size=1
-
-  ! Satellite details 
-  !-----------------------------------------
-      nselect = nchanns(ngr)    ! no. of channs for each grib file
-
-  ! Make the channel/flags/surface selection array for each grib file and tidy up
-  !---------------------------------------------------------------------------
-      isel_chan(1:nselect)  = sel_channs(startchan+1:startchan+nselect)  
-      wanted_flag(1:nselect)= sel_flags(startchan+1:startchan+nselect)
-      isel_surf(1:nselect)  = sel_surfs(startchan+1:startchan+nselect)
-
-      isel_chan(nselect+1:0)  = 0 
-      wanted_flag(nselect+1:0)= 0 
-      isel_surf(nselect+1:0)  = 0 
-
-  !        cycle through loop index for next ngr file
-  !----------------------------------------------------------------
-      startchan = startchan+nselect+1   ! add 1 to jump over -99
-
-  ! But can't have more channs selected than available
-  !---------------------------------------------------
-      if (nselect > tot_chans(ngr)) THEN
-        nselect = tot_chans(ngr)
+      if (nselect > tot_chans(ig)) THEN
+        nselect = tot_chans(ig)
         print*,'You have chosen more channels than what is available, truncating...'
       endif
 
-      if ( runthrough == 1 .and. iarea == 1 ) then
-        allocate(times_in(ndates))
-  
-        count_t=1
-        ict=1
-        lct=.false.
-        nchans=1
-        ichans=-1
-        ichan=-1
-        ichans_idx=-1
-        nscans(ngr)=1
-        iscans(ngr,:)=-1
+      call obstat_read_grib(mode,ig,file_gr(ig),ldata(ig))
 
-        loopdim1: do idim1=1, ilevels1_size
-         if ( ilevels1_size .gt. 1 ) then
-          if (llpress) then
-            if (any(ilevels1(idim1)== pres_t)) then
-               call grib_index_select(grib_idx,'scaledValueOfFirstFixedSurface',ilevels1(idim1))
-               call grib_index_select(grib_idx,'scaledValueOfSecondFixedSurface',ilevels2(idim1))
-            else
-               cycle loopdim1
-            endif
-          else
-            if (any(ilevels1(idim1)==isel_chan)) then
-               call grib_index_select(grib_idx,'scaledValueOfFirstFixedSurface',ilevels1(idim1))
-!            Derive channel index
-               ichan_grib=ilevels1(idim1)
-               if (llpress) ichan2_grib=ilevels2(idim1)
-               ichan=-1
-               do i=1, nchans
-                 if ( ichans(i) .ne. -1 ) then
-                   if (ichans(i)==ichan_grib) ichan=i
-                 endif
-               enddo
-               if ( llpress ) then
-                  if (ichan==-1 .and. any(pres_t==ichan_grib .and. pres_b==ichan2_grib)) then
-                    ichans(nchans)=ichan_grib
-                    ichans_idx(nchans)=ichan_grib
-                    ichan=nchans
-                    nchans=nchans+1
-                   endif
-                else
-                   if (ichan==-1 .and. any(isel_chan==ichan_grib)) then
-                      ichans(nchans)=ichan_grib
-                      ichans_idx(nchans)=ichan_grib
-                      ichan=nchans
-                      nchans=nchans+1
-                   endif
-                endif
-              else
-                 cycle loopdim1
-              endif
-            endif
+
+      if (.not.ldata(ig)) then
+         ! Initialise data to generate blank plot
+         write (*,*)  "There are no data for the requested period in file",trim(file_gr(ig))
+         write (*,*)  "Blank plot is being generated", nselect, ig
+         zgrnorth(ig)=88.75
+         zgrsouth(ig)=-88.75
+         zgrwest(ig)=60.00
+         zgreast(ig)=300.00
+         zglon(ig)=360.00
+         zglat(ig)=2.5
+         nrlon(ig)=1
+         nrlat(ig)=72
+         nbrpts(ig)=72
+         cflag(ig,:)="No data "
+         csurf(ig,:)="All surface types"
+         if (.not.associated(statH(ig,1)%array_data)) then
+          do isat=1, nsat
+           allocate(statH(ig,isat)%array_data(nfov,nfields,1,nselect,nflag,nbrpts(ig),ndates))
+           if (lmerge_orbit) allocate(statH2(ig,isat)%array_data(nfov,nfields,1,nselect,nflag,nbrpts(ig),ndates))
+           statH(ig,isat)%array_data=grib_missing
+           if (lmerge_orbit) statH2(ig,isat)%array_data=grib_missing
+          enddo
          endif
-         if (ichan==-1) cycle loopdim1
-         loopdim2: do idim2=1, isurfaces_size
-          if ( isurfaces_size .gt. 1 ) then
-            if (isurfaces(idim2) == isel_surf(ichan)) then
-              call grib_index_select(grib_idx,'mask',isurfaces(idim2))
-            else
-              cycle loopdim2
-            endif
+      else
+         date_start=date_st
+         date_end=date_ed
+      endif
+      if (lscan) then
+        nscans(ig)=nfov
+        fovsize=iscans(ig,nscans(ig))-iscans(ig,nscans(ig)-1)
+        do ii=1, nscans(ig)
+          iscans(ig,ii)=iscans(ig,ii)-fovsize
+        enddo
+      else
+        nscans(ig)=1
+      endif
+
+      !derive bias un-corrected fields
+      do isat=1, nsat
+       if (idx_fgdep_bcor .ne. -1 ) then
+        statH(ig,isat)%array_data(:,idx_fgdep_bcor,1,:,:,:,:)=statH(ig,isat)%array_data(:,idx_fgdep,1,:,:,:,:)
+        where (statH(ig,isat)%array_data(:,idx_fgdep,1,:,:,:,:) /= grib_missing .and. &
+         statH(ig,isat)%array_data(:,idx_bcor,1,:,:,:,:) /=grib_missing) &
+         statH(ig,isat)%array_data(:,idx_fgdep,1,:,:,:,:)=statH(ig,isat)%array_data(:,idx_fgdep,1,:,:,:,:)+&
+            statH(ig,isat)%array_data(:,idx_bcor,1,:,:,:,:)
+         if (lmerge_orbit) then
+          statH2(ig,isat)%array_data(:,idx_fgdep_bcor,1,:,:,:,:)=statH2(ig,isat)%array_data(:,idx_fgdep,1,:,:,:,:)
+          where (statH2(ig,isat)%array_data(:,idx_fgdep,1,:,:,:,:) /= grib_missing .and. &
+            statH2(ig,isat)%array_data(:,idx_bcor,1,:,:,:,:) /=grib_missing) &
+            statH2(ig,isat)%array_data(:,idx_fgdep,1,:,:,:,:)=statH2(ig,isat)%array_data(:,idx_fgdep,1,:,:,:,:)+&
+            statH2(ig,isat)%array_data(:,idx_bcor,1,:,:,:,:)
+         endif
+       endif
+
+       if (idx_andep_bcor .ne. -1 ) then
+         statH(ig,isat)%array_data(:,idx_andep_bcor,1,:,:,:,:)=statH(ig,isat)%array_data(:,idx_andep,1,:,:,:,:)
+         where (statH(ig,isat)%array_data(:,idx_andep,1,:,:,:,:) /= grib_missing .and. &
+          statH(ig,isat)%array_data(:,idx_bcor,1,:,:,:,:) /=grib_missing) &
+          statH(ig,isat)%array_data(:,idx_andep,1,:,:,:,:)=statH(ig,isat)%array_data(:,idx_andep,1,:,:,:,:)+&
+               statH(ig,isat)%array_data(:,idx_bcor,1,:,:,:,:)
+         if (lmerge_orbit) then
+          statH2(ig,isat)%array_data(:,idx_andep_bcor,1,:,:,:,:)=statH2(ig,isat)%array_data(:,idx_andep,1,:,:,:,:)
+          where (statH2(ig,isat)%array_data(:,idx_andep,1,:,:,:,:) /= grib_missing .and. &
+           statH2(ig,isat)%array_data(:,idx_bcor,1,:,:,:,:) /=grib_missing) &
+           statH2(ig,isat)%array_data(:,idx_andep,1,:,:,:,:)=statH2(ig,isat)%array_data(:,idx_andep,1,:,:,:,:)+&
+               statH2(ig,isat)%array_data(:,idx_bcor,1,:,:,:,:)
+         endif
+       endif
+      enddo
+     startchan = startchan+nselect+1   ! add 1 to jump over -99
+   enddo
+
+   ctitle1_p2=trim(csat(1))//"/"//trim(csens(1))//" "//trim(cstreams(1))
+   do ii=2,nfile
+     ctitle1_p2=trim(ctitle1_p2)//" & "//trim(csat(ii))//"/"//trim(csens(ii))//" "//trim(cstreams(ii))
+   enddo
+   if (StrLowCase(cplot) == 'fov') then
+     ctitle1="Scan dependent statistics for "//TRIM(ctitle1_p1)//" from "//trim(ctitle1_p2)
+   else
+     ctitle1="Statistics for "//TRIM(ctitle1_p1)//" from "//trim(ctitle1_p2)
+   endif
+
+   WRITE(ctext,'(2A)') 'EXP = ',trim(cexpver(1))
+   IF (TRIM(ctext) == 'EXP = 0001')  ctext='Operational Suite (0001)'
+   WRITE(cstep,'(I2,1X,A)') step," hours ]"
+   ctitle2=TRIM(ctext)//" [Time step = "//trim(cstep)
+
+   write (ctem,'(i10)') date_start
+   cstart=ctem(1:4)//'-'//ctem(5:6)//'-'//ctem(7:8)//' '//ctem(9:10)//':00:00'
+   write (ctem,'(i10)') date_end
+   cend  =ctem(1:4)//'-'//ctem(5:6)//'-'//ctem(7:8)//' '//ctem(9:10)//':00:00'
+
+   if (lscan) then
+
+        cstartmonth=" "
+        cendmonth=" "
+
+        DO it=1,12
+         IF (it < 10) THEN
+           WRITE(chold3,'(i1)') it
+           IF (cstart(6:7) == '0'//TRIM(chold3)) cstartmonth = cmonth(it)
+           IF (cend(6:7) == '0'//TRIM(chold3)) cendmonth = cmonth(it)
+         ELSE
+           WRITE(chold3,'(i2)') it
+           IF (cstart(6:7) == TRIM(chold3)) cstartmonth = cmonth(it)
+           IF (cend(6:7) == TRIM(chold3)) cendmonth = cmonth(it)
+         ENDIF
+        ENDDO
+ ! tidy up single digit days
+
+        IF (cstart(9:9) == '0') cstartday=cstart(10:10)
+        IF (cstart(9:9) /= '0') cstartday=cstart(9:10)
+        IF (cend(9:9) == '0') cendday=cend(10:10)
+        IF (cend(9:9) /= '0') cendday=cend(9:10)
+
+        IF (TRIM(cstart(1:4)) == TRIM(cend(1:4))) THEN        ! same year
+          IF (TRIM(cstartmonth) == TRIM(cendmonth)) THEN    ! same month
+
+            ctimetitle=TRIM(cstartday)//' - '//TRIM(cendday)//' '// &
+                     cstartmonth//' '//cstart(1:4)
+
+          ELSE  ! different month, same year
+            ctimetitle=TRIM(cstartday)//' '//cstartmonth//' - '// &
+                TRIM(cendday)//' '//cendmonth//' '//cstart(1:4)
+
+          ENDIF
+        ELSE    ! different year therefore different month
+          ctimetitle=TRIM(cstartday)//' '//cstartmonth//' '//cstart(1:4)//' - '// &
+             TRIM(cendday)//' '//cendmonth//' '//cend(1:4)
+        ENDIF
+
+        ctitle2=trim(ctext)//',  '//TRIM(ctimetitle)
+   endif
+
+
+!  Re-compute statistics if necessary and do plotting
+
+   loopareas: do iarea=1, narea
+
+    noverview=1
+    looppages: do runthrough=1, npages
+
+      startchan=0
+      loopfiles: do ig=1, nfile
+
+       nselect=nchanns(ig)    ! no. of channs for each grib file
+
+       ! Computation done only for the first page
+       if (runthrough == 1) then
+         if ( zgrnorth(ig) .lt. zarea_latnorth(iarea)) then
+          if ((zgrnorth(ig)+(zglat(ig)/2)) .lt. zarea_latnorth(iarea)) then
+             write(*,*)  "Area requested outside statistics domain! 1", zgrnorth(ig), zarea_latnorth(iarea)
+             STOP
+          else
+            ilat1=1
           endif
-          loopdim3: do idim3=1, iphases_size
-           if ( iphases_size .gt. 1 ) then
-            if (lmerge_orbit) then
-              call grib_index_select(grib_idx,'phase',iphases(idim3))
-            else
-              cycle loopdim3
-            endif
+         else
+           ilat1=ceiling((zgrnorth(ig)+(zglat(ig)/2)-zarea_latnorth(iarea))/zglat(ig))
+         endif
+         if ( zgrsouth(ig) .gt. zarea_latsouth(iarea)) then
+           if ((zgrsouth(ig)-(zglat(ig)/2)) .gt. zarea_latsouth(iarea)) then
+             write(*,*)  "Area requested outside statistics domain! 2", zgrsouth(ig), zarea_latsouth(iarea)
+             STOP
+           else
+             ilat2=nrlat(ig)
            endif
-           loopdim4: do idim4=1, iflags_size
-            if ( iflags_size .gt. 1 ) then
-             if (iflags(idim4)==wanted_flag(ichan) .or. iflags(idim4)==5) then
-              call grib_index_select(grib_idx,'dataSelection',iflags(idim4))
-             else
-              cycle loopdim4
-            endif
+         else
+             ilat2=floor(abs((zgrsouth(ig)-(zglat(ig)/2)-zarea_latsouth(iarea)))/zglat(ig))
+             ilat2=nrlat(ig)-ilat2
+         endif
+         if ( zgrwest(ig) .gt. zarea_lonwest(iarea) ) then
+           if ( (zgrwest(ig)-(zglon(ig)/2)) .gt. zarea_lonwest(iarea) ) then
+             write(*,*)  "Area requested outside statistics domain! 3", zgrwest(ig), zarea_lonwest(iarea),&
+               (zgrwest(ig)-(zglon(ig)/2))
+             STOP
+           else
+             ilon1=1
            endif
-           loopdim5: do idim5=1, iparams_size
-             if ( iparams_size .gt. 1 ) then
-               call grib_index_select(grib_idx,'observationDiagnostic',iparams(idim5))
-             endif
-             loopdim6: do idim6=1, idates_size
-               if ( idates_size .gt. 1) then
-                 iyymmddhh=idates(idim6)*100
-                 if ( lscan .or. (iyymmddhh .ge. date_start .and. iyymmddhh .le. date_end) ) then
-                   call grib_index_select(grib_idx,'dataDate',idates(idim6))
-                 else
-                   cycle loopdim6
-                 endif
-               endif
+         else
+           ilon1=ceiling((zarea_lonwest(iarea)-zgrwest(ig)+(zglon(ig)/2))/zglon(ig))
+         endif
+         if ( zgreast(ig) .lt. zarea_loneast(iarea) ) then
+           if ( (zgreast(ig)+(zglon(ig)/2)) .lt. zarea_loneast(iarea)) then
+             write(*,*)  "Area requested outside statistics domain! 4", zgreast(ig), zarea_loneast(iarea)
+             STOP
+           else
+              ilon2=nrlon(ig)
+           endif
+         else
+             ilon2=floor((zgreast(ig)+(zglon(ig)/2)-zarea_loneast(iarea))/zglon(ig))
+         endif
+ 
 
-               call grib_new_from_index(grib_idx,igrib, iret)
-
-               loopidx: do while (iret /= GRIB_END_OF_INDEX)
-
-                 if (.not.allocated(arrayg_num)) then
-                   call grib_get(igrib,'latitudeOfFirstGridPointInDegrees',zgrnorth(ngr))
-                   call grib_get(igrib,'longitudeOfFirstGridPointInDegrees',zgrwest(ngr))
-                   call grib_get(igrib,'latitudeOfLastGridPointInDegrees',zgrsouth(ngr))
-                   call grib_get(igrib,'longitudeOfLastGridPointInDegrees',zgreast(ngr))
-                   call grib_get(igrib,'iDirectionIncrementInDegrees',zglon(ngr))
-                   call grib_get(igrib,'jDirectionIncrementInDegrees',zglat(ngr))
-                   call grib_get(igrib,'numberOfPointsAlongAParallel',nrlon(ngr))
-                   call grib_get(igrib,'numberOfPointsAlongAMeridian',nrlat(ngr))
-                   call grib_get(igrib,'numberOfDataPoints',nbrpts(ngr))
-                   call grib_get(igrib,'timeIncrement',delt_gr)
+         ! Allocation of working data arrays
+         if (lscan) then
+           nxbins=nscans(ig)
+         else
+           nxbins=ndates
+         endif
+         if (ig==1 .and. iarea==1) then 
+          allocate(mask(nfile,nbrpts(ig)))
+          allocate(plotarr(nfile,maxch,narea,maxfields,max(ndates,maxval(nscans)))); plotarr=missing_value
+          allocate(plotarr2(nfile,maxch,narea,maxfields,max(ndates,maxval(nscans)))); plotarr=missing_value
+          allocate(xval(nfile,max(ndates,maxval(nscans))))
+         endif
+         plotarr(ig,:,:,:,:)=0
+         plotarr2(ig,:,:,:,:)=0
+         if (allocated(znum)) deallocate(znum)
+         allocate(znum(maxfields,nxbins))
+ 
+         mask=.false.
+         do ilat=1, nrlat(ig)
+          do ilon=1, nrlon(ig)
+           if (ilat .ge. ilat1 .and. ilat .le. ilat2 .and. ilon .ge. ilon1 .and. ilon .le. ilon2) then
+            ip=(ilat-1)*nrlon(ig)+ilon
+            mask(ig,ip)=.true.
+           endif
+           enddo
+         enddo
   
-                   if (lscan) then
-                        nfovs=maxfovs
-                        nsteps=24/delt
-                        ndates=1
-                   else
-                        nsteps=ndates
-                        nfovs=1
-                   endif
-  
-                   nphases=1
-                   if (lmerge_orbit) then
-                      nphases=2
-                   endif
-  
-                   allocate(arrayg(nbrpts(ngr)))
-                   allocate(arrayg_num(nphases,nselect,nfovs,nbrpts(ngr),nsteps))
-                   allocate(arrayg_num_all(nphases,nselect,nfovs,nbrpts(ngr),nsteps))
-                   allocate(arrayg_num_used(nphases,nselect,nfovs,nbrpts(ngr),nsteps))
-                   allocate(arrayg_fgdep(nphases,nselect,nfovs,nbrpts(ngr),nsteps))
-                   allocate(arrayg_andep(nphases,nselect,nfovs,nbrpts(ngr),nsteps))
-                   allocate(arrayg_bcor(nphases,nselect,nfovs,nbrpts(ngr),nsteps))
-                   allocate(arrayg_fgdep_bcor(nphases,nselect,nfovs,nbrpts(ngr),nsteps))
-                   allocate(arrayg_andep_bcor(nphases,nselect,nfovs,nbrpts(ngr),nsteps))
-                   allocate(arrayg_fgdep_stdv(nphases,nselect,nfovs,nbrpts(ngr),nsteps))
-                   allocate(arrayg_andep_stdv(nphases,nselect,nfovs,nbrpts(ngr),nsteps))
-  
-  
-                   arrayg_fgdep=0.
-                   arrayg_andep=0.
-                   arrayg_bcor=0.
-                   arrayg_fgdep_bcor=0.
-                   arrayg_andep_bcor=0.
-                   arrayg_fgdep_stdv=0.
-                   arrayg_andep_stdv=0.
-                   arrayg_num=0.
-                   arrayg_num_all=0.
-                   arrayg_num_used=0.
-                   arrayg=0.
-                   iyymmddhh_e=0
-                   iyymmddhh_s=0
-  
-               endif
-
-
-               call grib_get(igrib,'dataTime',itime)
-               call grib_get(igrib,'dataDate',idate)
-               if ( idates_size == 1 ) then
-                 call grib_get(igrib,'dataDate',idate)
+        if (any(ltimes)) then
+          do ich=1, nselect
+           iflag=1
+           isurf=1
+           do jj=1, nb_selected_flags(ig)
+            if (selected_flags(ig,jj)==sel_flags(startchan+ich))  iflag=jj
+           enddo
+           do jj=1, nb_selected_surfs(ig)
+            if (selected_surfs(ig,jj)==sel_surfs(startchan+ich)) isurf=jj
+           enddo
+           chan_surf(ig,ich)=csurf(ig,isurf)
+           do jf=1, nfields
+            znum(:,:)=0
+            do ifov=1, nscans(ig)
+             do ict=1, ndates
+               if (lscan) then
+                it=ifov
                else
-                 idate=idates(idim6)
+                it=ict
                endif
-               iyymmddhh=(idate*100)+itime/100
-               iyymmddhh_s=iyymmddhh
-
-               if ( lscan .or. (iyymmddhh_s .ge. date_start .and. iyymmddhh .le. date_end) ) then
-                 call grib_get(igrib,'yearOfEndOfOverallTimeInterval',yy)
-                 call grib_get(igrib,'monthOfEndOfOverallTimeInterval',mm)
-                 call grib_get(igrib,'dayOfEndOfOverallTimeInterval',dd)
-                 call grib_get(igrib,'hourOfEndOfOverallTimeInterval',hh)
-                 iyymmddhh_e=max(iyymmddhh_e,yy*1000000+mm*10000+dd*100+hh)
-
-                 if (lscan) then
-                    date_start=iyymmddhh
-                    times_in(1)=iyymmddhh
-                    ict=1
-                    count_t=2
-                 else
-                   if ( count_t == 1 ) then
-                     times_in(count_t)=iyymmddhh
-                     count_t=count_t+1
-                     if (lscan) date_start=iyymmddhh
+               do isat=1, nsat
+                do ip=1,nbrpts(ig)
+                  if (ltimes(ig,ict) .and. mask(ig,ip)) then
+                   if (jf == idx_nbr_all .or. jf == idx_nbr_used .or. jf == idx_nbr_active .or. jf == idx_nbr_passive ) then
+                     if ( statH(ig,isat)%array_data(ifov,jf,isurf,ich,1,ip,ict) /= grib_missing) then
+                       znum(jf,it)=znum(jf,it)+statH(ig,isat)%array_data(ifov,jf,isurf,ich,1,ip,ict)
+                       plotarr(ig,ich,iarea,jf,it)=plotarr(ig,ich,iarea,jf,it)+statH(ig,isat)%array_data(ifov,jf,isurf,ich,1,ip,ict)
+                     endif
+                     if ( lmerge_orbit .and. statH2(ig,isat)%array_data(ifov,jf,isurf,ich,1,ip,ict) /= grib_missing) then
+                       znum(jf,it)=znum(jf,it)+statH2(ig,isat)%array_data(ifov,jf,isurf,ich,1,ip,ict)
+                       plotarr(ig,ich,iarea,jf,it)=plotarr(ig,ich,iarea,jf,it)+statH2(ig,isat)%array_data(ifov,jf,isurf,ich,1,ip,ict)
+                     endif
+                   elseif (jf == idx_nbr .or. jf == idx_nbr_disp) then
+                     if ( statH(ig,isat)%array_data(ifov,jf,isurf,ich,iflag,ip,ict) /= grib_missing) then
+                       znum(jf,it)=znum(jf,it)+statH(ig,isat)%array_data(ifov,jf,isurf,ich,iflag,ip,ict)
+                       plotarr(ig,ich,iarea,jf,it)=plotarr(ig,ich,iarea,jf,it)+&
+                         statH(ig,isat)%array_data(ifov,jf,isurf,ich,iflag,ip,ict)
+                     endif
+                     if ( lmerge_orbit .and. statH2(ig,isat)%array_data(ifov,jf,isurf,ich,iflag,ip,ict) /= grib_missing) then
+                       znum(jf,it)=znum(jf,it)+statH2(ig,isat)%array_data(ifov,jf,isurf,ich,iflag,ip,ict)
+                       plotarr(ig,ich,iarea,jf,it)=plotarr(ig,ich,iarea,jf,it)+&
+                         statH2(ig,isat)%array_data(ifov,jf,isurf,ich,iflag,ip,ict)
+                     endif
+                   elseif (l_stdv(jf)) then
+                     if ( statH(ig,isat)%array_data(ifov,jf,isurf,ich,iflag,ip,ict) /= grib_missing .and. &
+                        statH(ig,isat)%array_data(ifov,fields_idx(jf),isurf,ich,iflag,ip,ict) /= grib_missing .and. &
+                       statH(ig,isat)%array_data(ifov,jf,isurf,ich,iflag,ip,ict) /= 0. .and. &
+                       statH(ig,isat)%array_data(ifov,fields_idx(jf),isurf,ich,iflag,ip,ict) /= 0.) then
+                       znum(jf,it)=znum(jf,it)+statH(ig,isat)%array_data(ifov,idx_nbr,isurf,ich,iflag,ip,ict)
+                       zrms=(statH(ig,isat)%array_data(ifov,jf,isurf,ich,iflag,ip,ict)**2)+&
+                          (statH(ig,isat)%array_data(ifov,fields_idx(jf),isurf,ich,iflag,ip,ict)**2)
+                       zrms=zrms*statH(ig,isat)%array_data(ifov,idx_nbr,isurf,ich,iflag,ip,ict)
+                       plotarr(ig,ich,iarea,jf,it)=plotarr(ig,ich,iarea,jf,it)+zrms
+                       plotarr2(ig,ich,iarea,jf,it)=plotarr2(ig,ich,iarea,jf,it)+&
+                          statH(ig,isat)%array_data(ifov,fields_idx(jf),isurf,ich,iflag,ip,ict)*&
+                          statH(ig,isat)%array_data(ifov,idx_nbr,isurf,ich,iflag,ip,ict)
+                     endif
+                     if ( lmerge_orbit .and. statH2(ig,isat)%array_data(ifov,jf,isurf,ich,iflag,ip,ict) /= grib_missing .and. &
+                       statH2(ig,isat)%array_data(ifov,fields_idx(jf),isurf,ich,iflag,ip,ict) /= grib_missing .and. &
+                       statH2(ig,isat)%array_data(ifov,jf,isurf,ich,iflag,ip,ict) /= 0. .and. &
+                       statH2(ig,isat)%array_data(ifov,fields_idx(jf),isurf,ich,iflag,ip,ict) /= 0.) then
+                       znum(jf,it)=znum(jf,it)+statH2(ig,isat)%array_data(ifov,idx_nbr,isurf,ich,iflag,ip,ict)
+                       zrms=(statH2(ig,isat)%array_data(ifov,jf,isurf,ich,iflag,ip,ict)**2)+&
+                         (statH2(ig,isat)%array_data(ifov,fields_idx(jf),isurf,ich,iflag,ip,ict)**2)
+                       zrms=zrms*statH2(ig,isat)%array_data(ifov,idx_nbr,isurf,ich,iflag,ip,ict)
+                       plotarr(ig,ich,iarea,jf,it)=plotarr(ig,ich,iarea,jf,it)+zrms
+                       plotarr2(ig,ich,iarea,jf,it)=plotarr2(ig,ich,iarea,jf,it)+&
+                           statH2(ig,isat)%array_data(ifov,fields_idx(jf),isurf,ich,iflag,ip,ict)*&
+                           statH2(ig,isat)%array_data(ifov,idx_nbr,isurf,ich,iflag,ip,ict)
+                     endif
                    else
-                     lct=.false.
-                     looptime1: do i=1, count_t-1
-                      if ( iyymmddhh == times_in(i) ) then
-                         ict=i
-                         lct=.true.
-                         exit looptime1
-                      endif
-                     enddo looptime1
-                     if (.not.lct) then
-                        times_in(count_t)=iyymmddhh
-                        ict=count_t
-                        count_t=count_t+1
+                     if ( statH(ig,isat)%array_data(ifov,jf,isurf,ich,iflag,ip,ict) /= grib_missing .and. &
+                         statH(ig,isat)%array_data(ifov,jf,isurf,ich,iflag,ip,ict) /= 0. ) then
+                       znum(jf,it)=znum(jf,it)+statH(ig,isat)%array_data(ifov,idx_nbr,isurf,ich,iflag,ip,ict)
+                       plotarr(ig,ich,iarea,jf,it)=plotarr(ig,ich,iarea,jf,it)+&
+                        statH(ig,isat)%array_data(ifov,jf,isurf,ich,iflag,ip,ict)*&
+                        statH(ig,isat)%array_data(ifov,idx_nbr,isurf,ich,iflag,ip,ict)
+                     endif
+                     if ( lmerge_orbit .and. statH2(ig,isat)%array_data(ifov,jf,isurf,ich,iflag,ip,ict) /= grib_missing .and. &
+                        statH2(ig,isat)%array_data(ifov,jf,isurf,ich,iflag,ip,ict) /= 0. ) then
+                       znum(jf,it)=znum(jf,it)+statH2(ig,isat)%array_data(ifov,idx_nbr,isurf,ich,iflag,ip,ict)
+                       plotarr(ig,ich,iarea,jf,it)=plotarr(ig,ich,iarea,jf,it)+&
+                        statH2(ig,isat)%array_data(ifov,jf,isurf,ich,iflag,ip,ict)*&
+                        statH2(ig,isat)%array_data(ifov,idx_nbr,isurf,ich,iflag,ip,ict)
                      endif
                    endif
                  endif
-                yy2=iyymmddhh_s/1000000
-                mm2=(iyymmddhh_s - yy2*1000000)/10000
-                dd2=(iyymmddhh_s - yy2*1000000 - mm2*10000)/100
-                hh2=iyymmddhh_s - yy2*1000000 - mm2*10000 - dd2*100
-                call hourdiff(yy2,mm2,dd2,hh2,yy1,mm1,dd1,hh1,dtime,ierr)
-                looptime2: do it=1, ndates
-                  if ( it == (dtime/delt +1) ) then
-                     ltimes(it)=.true.
-                     exit looptime2
-                  endif
-                 enddo looptime2
-
-                if ( lscan .and. (iyymmddhh_s .le. date_start .or. iyymmddhh_e .ge. date_end)) ltimes(1)=.true.
-
-                call grib_get(igrib,'mask',isurf)
-                call grib_get(igrib,'scanPosition',ifov)
-                call grib_get(igrib,'phase',iphase_gr)
-
-                iscan=-1
-                if (nscans(ngr) == 1) then
-                 iscans(ngr,nscans(ngr))=ifov
-                 iscan=nscans(ngr)
-                 nscans(ngr)=nscans(ngr)+1
-                else
-                 do i=1, nscans(ngr)-1
-                   if (iscans(ngr,i)==ifov) iscan=i
-                 enddo
-                 if (iscan==-1) then
-                   iscans(ngr,nscans(ngr))=ifov
-                   iscan=nscans(ngr)
-                   nscans(ngr)=nscans(ngr)+1
-                 endif
+                enddo
+               enddo
+             enddo
+            enddo
+            do it=1, nxbins
+             if ( znum(jf,it) /= 0 ) then
+                if ( jf == idx_nbr .or. jf == idx_nbr_disp .or. jf == idx_nbr_all .or.  &
+                   jf == idx_nbr_used .or. jf == idx_nbr_active .or. jf == idx_nbr_passive) then
+                  plotarr(ig,ich,iarea,jf,it)=plotarr(ig,ich,iarea,jf,it)
+                elseif (.not.l_stdv(jf))  then
+                  plotarr(ig,ich,iarea,jf,it)=plotarr(ig,ich,iarea,jf,it)/znum(jf,it)
+                elseif (l_stdv(jf)) then
+                    plotarr2(ig,ich,iarea,jf,it)=plotarr2(ig,ich,iarea,jf,it)/znum(jf,it)
+                  plotarr(ig,ich,iarea,jf,it)=(plotarr(ig,ich,iarea,jf,it)/znum(jf,it))-(plotarr2(ig,ich,iarea,jf,it)**2)
+                  plotarr(ig,ich,iarea,jf,it)=sqrt(max(0., plotarr(ig,ich,iarea,jf,it)))
                 endif
-
-                if (.not.lmerge_orbit) then
-                   iphase=1
-                else
-                   iphase=iphase_gr
-                endif
-
-                call grib_get(igrib,'observationDiagnostic',ivar)
-                call grib_get(igrib,'dataSelection',iflag_grib)
-                if ( any(ivar==(/199,198,197,4,5,6,7,18/))) then
-                 call grib_get(igrib,'values',arrayg)
-                 if ( ivar == 199 .or. ivar == 198 .or. ivar == 197 ) then
-                  if (iflag_grib==2) arrayg_num_all(iphase,ichan,iscan,:,ict)=arrayg(:)
-                  if (iflag_grib==5) arrayg_num_used(iphase,ichan,iscan,:,ict)=arrayg(:)
-                 endif
-                 if (iflag_grib==wanted_flag(ichan)) then 
-                  if ( ivar == 199 .or. ivar == 198 .or. ivar == 197 ) then
-                      arrayg_num(iphase,ichan,iscan,:,ict)=arrayg(:)
-                      ldata=.true.
-                  endif
-                  call grib_get_string(igrib,'dataSelection',cselect)
-                  call grib_get_string(igrib,'mask',csurf(ichan))
-                  cflag(ichan)=trim(cselect)
-                  if (ivar == 4 ) then
-                    arrayg_fgdep(iphase,ichan,iscan,:,ict)=arrayg(:)
-                  elseif (ivar == 5 ) then
-                    arrayg_fgdep_stdv(iphase,ichan,iscan,:,ict)=arrayg(:)
-                  elseif (ivar == 6 ) then
-                    arrayg_andep(iphase,ichan,iscan,:,ict)=arrayg(:)
-                  elseif (ivar == 7 ) then
-                    arrayg_andep_stdv(iphase,ichan,iscan,:,ict)=arrayg(:)
-                  elseif ( ivar == 18 ) then
-                    arrayg_bcor(iphase,ichan,iscan,:,ict)=arrayg(:)
-                  endif
-                 endif
-                endif
-               endif
-              call grib_release(igrib)
-              call grib_new_from_index(grib_idx,igrib, iret)
-             end do loopidx
-           enddo loopdim6
-          enddo loopdim5
-         enddo loopdim4
-        enddo loopdim3
-       enddo loopdim2
-      enddo loopdim1
-
-      nchans=nchans-1
-
-      call grib_index_release(grib_idx)
-      count_t=count_t-1 
-      nscans(ngr)=nscans(ngr)-1
-      if (lscan) then
-        nfovs=nscans(ngr)
-      endif
-
-
-
-      if (.not.ldata) then
-         ! Initialise data to generate blank plot
-         write (*,*)  "There are no data for the requested period in file",trim(file_gr)
-         write (*,*)  "Blank plot is being generated", nselect, ngr
-         nchans=nselect
-         zgrnorth(ngr)=88.75
-         zgrsouth(ngr)=-88.75
-         zgrwest(ngr)=60.00
-         zgreast(ngr)=300.00
-         zglon(ngr)=120.00
-         zglat(ngr)=2.5
-         nrlon(ngr)=3
-         nrlat(ngr)=72
-         nbrpts(ngr)=216
-         cflag="No data "
-         csurf="All surface types"
-         if (.not.allocated(arrayg_num)) then
-            allocate(arrayg(nbrpts(ngr)))
-            allocate(arrayg_num(1,nselect,nfovs,nbrpts(ngr),nsteps))
-            allocate(arrayg_num_all(1,nselect,nfovs,nbrpts(ngr),nsteps))
-            allocate(arrayg_num_used(1,nselect,nfovs,nbrpts(ngr),nsteps))
-            allocate(arrayg_fgdep(1,nselect,nfovs,nbrpts(ngr),nsteps))
-            allocate(arrayg_andep(1,nselect,nfovs,nbrpts(ngr),nsteps))
-            allocate(arrayg_bcor(1,nselect,nfovs,nbrpts(ngr),nsteps))
-            allocate(arrayg_fgdep_bcor(1,nselect,nfovs,nbrpts(ngr),nsteps))
-            allocate(arrayg_andep_bcor(1,nselect,nfovs,nbrpts(ngr),nsteps))
-            allocate(arrayg_fgdep_stdv(1,nselect,nfovs,nbrpts(ngr),nsteps))
-            allocate(arrayg_andep_stdv(1,nselect,nfovs,nbrpts(ngr),nsteps))
-
-            arrayg_fgdep=0.
-            arrayg_andep=0.
-            arrayg_bcor=0.
-            arrayg_fgdep_bcor=0.
-            arrayg_andep_bcor=0.
-            arrayg_fgdep_stdv=0.
-            arrayg_andep_stdv=0.
-            arrayg_num=0.
-            arrayg_num_all=0.
-            arrayg_num_used=0.
-        endif
-        if (sensors(ngr) == 3) then
-          nscans(ngr)=10
-          fovsize=3.
-        elseif (sensors(ngr) == 4 .or. sensors(ngr) == 15) then
-          nscans(ngr)=15
-          fovsize=6.
-        elseif (sensors(ngr) == 41) then
-          nscans(ngr)=17
-          fovsize=6.
-        elseif (sensors(ngr) == 40) then
-          nscans(ngr)=15
-          fovsize=1.
-        endif
-        do iscan=1, nscans(ngr)
-           iscans(ngr,iscan)=fovsize*iscan
-        enddo
-      endif
-
-      if (lscan) then
-       nfovs=nscans(ngr)
-       fovsize=iscans(ngr,nscans(ngr))-iscans(ngr,nscans(ngr)-1)
-       do iscan=1, nscans(ngr)
-         iscans(ngr,iscan)=iscans(ngr,iscan)-fovsize
-       enddo
-      endif
-
-      allocate(array_temp(nphases,nselect,nscans(ngr),nbrpts(ngr)))
-        do it=1, count_t
-          time_min=times_in(it)
-          do i=it+1, count_t
-            if (times_in(i) < time_min)  then
-              do iscan=1, nscans(ngr)
-               time_min=times_in(i)
-               times_in(i)=times_in(it)
-               times_in(it)=time_min
-
-               array_temp(:,:,iscan,:)=arrayg_num_all(:,:,iscan,:,it)
-               arrayg_num_all(:,:,iscan,:,it)=arrayg_num_all(:,:,iscan,:,i)
-               arrayg_num_all(:,:,iscan,:,i)=array_temp(:,:,iscan,:)
-   
-               array_temp(:,:,iscan,:)=arrayg_num_used(:,:,iscan,:,it)
-               arrayg_num_used(:,:,iscan,:,it)=arrayg_num_used(:,:,iscan,:,i)
-               arrayg_num_used(:,:,iscan,:,i)=array_temp(:,:,iscan,:)
-   
-               array_temp(:,:,iscan,:)=arrayg_num(:,:,iscan,:,it)
-               arrayg_num(:,:,iscan,:,it)=arrayg_num(:,:,iscan,:,i)
-               arrayg_num(:,:,iscan,:,i)=array_temp(:,:,iscan,:)
-   
-               array_temp(:,:,iscan,:)=arrayg_fgdep(:,:,iscan,:,it)
-               arrayg_fgdep(:,:,iscan,:,it)=arrayg_fgdep(:,:,iscan,:,i)
-               arrayg_fgdep(:,:,iscan,:,i)=array_temp(:,:,iscan,:)
-   
-               array_temp(:,:,iscan,:)=arrayg_andep(:,:,iscan,:,it)
-               arrayg_andep(:,:,iscan,:,it)=arrayg_andep(:,:,iscan,:,i)
-               arrayg_andep(:,:,iscan,:,i)=array_temp(:,:,iscan,:)
-
-               array_temp(:,:,iscan,:)=arrayg_fgdep_stdv(:,:,iscan,:,it)
-               arrayg_fgdep_stdv(:,:,iscan,:,it)=arrayg_fgdep_stdv(:,:,iscan,:,i)
-               arrayg_fgdep_stdv(:,:,iscan,:,i)=array_temp(:,:,iscan,:)
-   
-               array_temp(:,:,iscan,:)=arrayg_andep_stdv(:,:,iscan,:,it)
-               arrayg_andep_stdv(:,:,iscan,:,it)=arrayg_andep_stdv(:,:,iscan,:,i)
-               arrayg_andep_stdv(:,:,iscan,:,i)=array_temp(:,:,iscan,:)
-   
-               array_temp(:,:,iscan,:)=arrayg_bcor(:,:,iscan,:,it)
-               arrayg_bcor(:,:,iscan,:,it)=arrayg_bcor(:,:,iscan,:,i)
-               arrayg_bcor(:,:,iscan,:,i)=array_temp(:,:,iscan,:)
-              enddo
-            endif
+             else
+                plotarr(ig,ich,iarea,jf,it)=missing_value
+             endif
+            enddo
+           enddo
           enddo
-      enddo
-      if (allocated(array_temp)) deallocate(array_temp)
-
-
-      where (arrayg_bcor==grib_missing .and. arrayg_num /= grib_missing .and. arrayg_num/=0. ) arrayg_bcor=0.
-      where (arrayg_fgdep_stdv==grib_missing .and. arrayg_num /= grib_missing .and. arrayg_num/=0. ) arrayg_fgdep_stdv=0.
-      where (arrayg_andep_stdv==grib_missing .and. arrayg_num /= grib_missing .and. arrayg_num/=0. ) arrayg_andep_stdv=0.
-      where (arrayg_fgdep/=0. .and. arrayg_fgdep/= grib_missing) 
-         arrayg_fgdep_bcor=arrayg_fgdep
-         arrayg_fgdep=arrayg_fgdep+arrayg_bcor
-      end where
-      where (arrayg_andep/=0. .and. arrayg_andep/= grib_missing) 
-         arrayg_andep_bcor=arrayg_andep
-         arrayg_andep=arrayg_andep+arrayg_bcor
-      end where
-
-      do ii=1, narea
-
-      if ( zgrnorth(ngr) .lt. zarea_latnorth(ii)) then
-        if ((zgrnorth(ngr)+(zglat(ngr)/2)) .lt. zarea_latnorth(ii)) then
-            write(*,*)  "Area requested outside statistics domain! 1", zgrnorth(ngr), zarea_latnorth(ii)
-            STOP
-        else
-           ilat1=1
         endif
-      else
-        ilat1=ceiling((zgrnorth(ngr)+(zglat(ngr)/2)-zarea_latnorth(ii))/zglat(ngr))
-      endif
-      if ( zgrsouth(ngr) .gt. zarea_latsouth(ii)) then
-        if ((zgrsouth(ngr)-(zglat(ngr)/2)) .gt. zarea_latsouth(ii)) then
-           write(*,*)  "Area requested outside statistics domain! 2", zgrsouth(ngr), zarea_latsouth(ii)
-           STOP
-        else
-           ilat2=nrlat(ngr)
-        endif
-      else
-           ilat2=floor(abs((zgrsouth(ngr)-(zglat(ngr)/2)-zarea_latsouth(ii)))/zglat(ngr))
-           ilat2=nrlat(ngr)-ilat2
-      endif
-      if ( zgrwest(ngr) .gt. zarea_lonwest(ii) ) then
-       if ( (zgrwest(ngr)-(zglon(ngr)/2)) .gt. zarea_lonwest(ii) ) then
-           write(*,*)  "Area requested outside statistics domain! 3", zgrwest(ngr), zarea_lonwest(ii),&
-             (zgrwest(ngr)-(zglon(ngr)/2))
-           STOP
-       else
-           ilon1=1
        endif
-      else
-           ilon1=ceiling((zarea_lonwest(ii)-zgrwest(ngr)+(zglon(ngr)/2))/zglon(ngr))
-      endif
-      if ( zgreast(ngr) .lt. zarea_loneast(ii) ) then
-       if ( (zgreast(ngr)+(zglon(ngr)/2)) .lt. zarea_loneast(ii)) then
-           write(*,*)  "Area requested outside statistics domain! 4", zgreast(ngr), zarea_loneast(ii)
-           STOP
-       else
-           ilon2=nrlon(ngr)
-       endif
-      else
-           ilon2=floor((zgreast(ngr)+(zglon(ngr)/2)-zarea_loneast(ii))/zglon(ngr))
-      endif
 
+         ! Set up the plotting scales etc
+         !-------------------------------
+       cint_1(:)=0.1
+       cint_2(:)=0.1
+       cmin_1(:)=0.
+       cmax_1(:)=1.
+       cmin_2(:)=0.
+       cmax_2(:)=1.
 
-      allocate(maskg(nbrpts(ngr),ndates))
-      maskg=.false.
-      do ilat=1, nrlat(ngr)
-        do ilon=1, nrlon(ngr)
-         if (ilat .ge. ilat1 .and. ilat .le. ilat2 .and. ilon .ge. ilon1 .and. ilon .le. ilon2) then
-           ip=(ilat-1)*nrlon(ngr)+ilon
-           maskg(ip,:)=.true.
-         endif
-        enddo
-      enddo
+       imp(:)='n'
 
+       ! Scaling factor 
+       !--------------
+       fac=facs(ig)
+       fac_data=facs_data(ig)
 
-     if (.not. allocated(arrayg_num_in)) allocate(arrayg_num_in(no_files,narea,nselect,nbr_fovs,ndates))
-     if (.not. allocated(arrayg_num_all_in)) allocate(arrayg_num_all_in(no_files,narea,nselect,nbr_fovs,ndates))
-     if (.not. allocated(arrayg_num_used_in)) allocate(arrayg_num_used_in(no_files,narea,nselect,nbr_fovs,ndates))
-     if (.not. allocated(arrayg_fgdep_in)) allocate(arrayg_fgdep_in(no_files,narea,nselect,nbr_fovs,ndates))
-     if (.not. allocated(arrayg_fgdep_bcor_in)) allocate(arrayg_fgdep_bcor_in(no_files,narea,nselect,nbr_fovs,ndates))
-     if (.not. allocated(arrayg_andep_in)) allocate(arrayg_andep_in(no_files,narea,nselect,nbr_fovs,ndates))
-     if (.not. allocated(arrayg_andep_bcor_in)) allocate(arrayg_andep_bcor_in(no_files,narea,nselect,nbr_fovs,ndates))
-     if (.not. allocated(arrayg_fgdep_stdv_in)) allocate(arrayg_fgdep_stdv_in(no_files,narea,nselect,nbr_fovs,ndates))
-     if (.not. allocated(arrayg_andep_stdv_in)) allocate(arrayg_andep_stdv_in(no_files,narea,nselect,nbr_fovs,ndates))
+       loopchan: do ich=1, nselect  ! for each flag selection
 
-     arrayg_num_in(ngr,ii,:,:,:)=0.
-     arrayg_num_all_in(ngr,ii,:,:,:)=0.
-     arrayg_num_used_in(ngr,ii,:,:,:)=0.
-     arrayg_fgdep_in(ngr,ii,:,:,:)=0.
-     arrayg_fgdep_bcor_in(ngr,ii,:,:,:)=0.
-     arrayg_andep_in(ngr,ii,:,:,:)=0.
-     arrayg_andep_bcor_in(ngr,ii,:,:,:)=0.
-     arrayg_fgdep_stdv_in(ngr,ii,:,:,:)=0.
-     arrayg_andep_stdv_in(ngr,ii,:,:,:)=0.
+          isurf=sel_surfs(startchan+ich)
 
-     do i=1, nselect
-      do ifov=1, nscans(ngr)
-       do iphase=1, nphases
-        do ip=1, nbrpts(ngr)
-           ict=1
-           do itime=1, ndates
-             if (lscan) then
-             it=1
-           else
-             it=itime
-           endif
-           if (ltimes(it) .and. maskg(ip,it)) then
-              if (arrayg_num(iphase,i,ifov,ip,ict) == grib_missing) arrayg_num(iphase,i,ifov,ip,ict)=0.
-              if (arrayg_num_used(iphase,i,ifov,ip,ict) == grib_missing) arrayg_num_used(iphase,i,ifov,ip,ict)=0.
-              if (arrayg_num_all(iphase,i,ifov,ip,ict) == grib_missing) arrayg_num_all(iphase,i,ifov,ip,ict)=0.
-              arrayg_num_in(ngr,ii,i,ifov,it)=arrayg_num_in(ngr,ii,i,ifov,it)+arrayg_num(iphase,i,ifov,ip,ict)
-              arrayg_num_all_in(ngr,ii,i,ifov,it)=arrayg_num_all_in(ngr,ii,i,ifov,it)+arrayg_num_all(iphase,i,ifov,ip,ict)
-              arrayg_num_used_in(ngr,ii,i,ifov,it)=arrayg_num_used_in(ngr,ii,i,ifov,it)+arrayg_num_used(iphase,i,ifov,ip,ict)
-              if ( arrayg_fgdep(iphase,i,ifov,ip,ict) /= grib_missing ) then
-                arrayg_fgdep_in(ngr,ii,i,ifov,it)=arrayg_fgdep_in(ngr,ii,i,ifov,it)+&
-                 arrayg_fgdep(iphase,i,ifov,ip,ict)*arrayg_num(iphase,i,ifov,ip,ict)
-              endif
-              if ( arrayg_andep(iphase,i,ifov,ip,ict) /= grib_missing ) then
-                arrayg_andep_in(ngr,ii,i,ifov,it)=arrayg_andep_in(ngr,ii,i,ifov,it)+&
-                  arrayg_andep(iphase,i,ifov,ip,ict)*arrayg_num(iphase,i,ifov,ip,ict)
-              endif
-              if ( arrayg_fgdep_bcor(iphase,i,ifov,ip,ict) /= grib_missing ) then
-                arrayg_fgdep_bcor_in(ngr,ii,i,ifov,it)=arrayg_fgdep_bcor_in(ngr,ii,i,ifov,it)+&
-                  arrayg_fgdep_bcor(iphase,i,ifov,ip,ict)*arrayg_num(iphase,i,ifov,ip,ict)
-              endif
-              if ( arrayg_andep_bcor(iphase,i,ifov,ip,ict) /= grib_missing ) then
-                arrayg_andep_bcor_in(ngr,ii,i,ifov,it)=arrayg_andep_bcor_in(ngr,ii,i,ifov,it)+&
-                  arrayg_andep_bcor(iphase,i,ifov,ip,ict)*arrayg_num(iphase,i,ifov,ip,ict)
-              endif
-              if ( arrayg_fgdep_bcor(iphase,i,ifov,ip,ict) /= grib_missing ) then
-                zrms=(arrayg_fgdep_stdv(iphase,i,ifov,ip,ict)**2)+(arrayg_fgdep_bcor(iphase,i,ifov,ip,ict)**2)
-                zrms=zrms*arrayg_num(iphase,i,ifov,ip,ict)
-                arrayg_fgdep_stdv_in(ngr,ii,i,ifov,it)=arrayg_fgdep_stdv_in(ngr,ii,i,ifov,it)+zrms
-              endif
-              if ( arrayg_andep_bcor(iphase,i,ifov,ip,ict) /= grib_missing ) then
-                zrms=(arrayg_andep_stdv(iphase,i,ifov,ip,ict)**2)+(arrayg_andep_bcor(iphase,i,ifov,ip,ict)**2)
-                zrms=zrms*arrayg_num(iphase,i,ifov,ip,ict)
-                arrayg_andep_stdv_in(ngr,ii,i,ifov,it)=arrayg_andep_stdv_in(ngr,ii,i,ifov,it)+zrms
-              endif
-              ict=ict+1
-           endif
-         enddo
-        enddo
-       enddo
-       if (lscan) then
-         nsteps=1
-       else
-         nsteps=ndates
-       endif
-       do it=1, nsteps
-        if ( arrayg_num_in(ngr,ii,i,ifov,it) /= 0 ) then
-          arrayg_fgdep_in(ngr,ii,i,ifov,it)=arrayg_fgdep_in(ngr,ii,i,ifov,it)/arrayg_num_in(ngr,ii,i,ifov,it) 
-          arrayg_andep_in(ngr,ii,i,ifov,it)=arrayg_andep_in(ngr,ii,i,ifov,it)/arrayg_num_in(ngr,ii,i,ifov,it) 
-          arrayg_fgdep_bcor_in(ngr,ii,i,ifov,it)=arrayg_fgdep_bcor_in(ngr,ii,i,ifov,it)/arrayg_num_in(ngr,ii,i,ifov,it)
-          arrayg_andep_bcor_in(ngr,ii,i,ifov,it)=arrayg_andep_bcor_in(ngr,ii,i,ifov,it)/arrayg_num_in(ngr,ii,i,ifov,it)
-          arrayg_fgdep_stdv_in(ngr,ii,i,ifov,it)=(arrayg_fgdep_stdv_in(ngr,ii,i,ifov,it)/arrayg_num_in(ngr,ii,i,ifov,it))-&
-               (arrayg_fgdep_bcor_in(ngr,ii,i,ifov,it)**2)
-          arrayg_fgdep_stdv_in(ngr,ii,i,ifov,it)=sqrt(max(0.,arrayg_fgdep_stdv_in(ngr,ii,i,ifov,it)))
-          if ( arrayg_fgdep_stdv_in(ngr,ii,i,ifov,it) == 0. ) arrayg_fgdep_stdv_in(ngr,ii,i,ifov,it)=grib_missing
-          arrayg_andep_stdv_in(ngr,ii,i,ifov,it)=(arrayg_andep_stdv_in(ngr,ii,i,ifov,it)/arrayg_num_in(ngr,ii,i,ifov,it))-&
-               (arrayg_andep_bcor_in(ngr,ii,i,ifov,it)**2)
-          arrayg_andep_stdv_in(ngr,ii,i,ifov,it)=sqrt(max(0.,arrayg_andep_stdv_in(ngr,ii,i,ifov,it)))
-          if ( arrayg_andep_stdv_in(ngr,ii,i,ifov,it) == 0. ) arrayg_andep_stdv_in(ngr,ii,i,ifov,it)=grib_missing
-       
-        else
-          arrayg_fgdep_in(ngr,ii,i,ifov,it)=grib_missing
-          arrayg_andep_in(ngr,ii,i,ifov,it)=grib_missing
-          arrayg_fgdep_bcor_in(ngr,ii,i,ifov,it)=grib_missing
-          arrayg_andep_bcor_in(ngr,ii,i,ifov,it)=grib_missing
-          arrayg_fgdep_stdv_in(ngr,ii,i,ifov,it)=grib_missing
-          arrayg_andep_stdv_in(ngr,ii,i,ifov,it)=grib_missing
-          arrayg_num_in(ngr,ii,i,ifov,it)=grib_missing
-        endif
-       enddo
-     enddo
-    enddo
-    enddo
-    if (allocated(maskg)) deallocate(maskg)
-    if (allocated(arrayg)) deallocate(arrayg)
-    if (allocated(arrayg_num)) deallocate(arrayg_num)
-    if (allocated(arrayg_num_all)) deallocate(arrayg_num_all)
-    if (allocated(arrayg_num_used)) deallocate(arrayg_num_used)
-    if (allocated(arrayg_fgdep)) deallocate(arrayg_fgdep)
-    if (allocated(arrayg_andep)) deallocate(arrayg_andep)
-    if (allocated(arrayg_bcor)) deallocate(arrayg_bcor)
-    if (allocated(arrayg_fgdep_bcor)) deallocate(arrayg_fgdep_bcor)
-    if (allocated(arrayg_andep_bcor)) deallocate(arrayg_andep_bcor)
-    if (allocated(arrayg_fgdep_stdv)) deallocate(arrayg_fgdep_stdv)
-    if (allocated(arrayg_andep_stdv)) deallocate(arrayg_andep_stdv)
-  endif
+          if (allocated(plotarray)) deallocate (plotarray)
+          allocate(plotarray(nselect,max(nscans(ig),ndates),maxlines,npages))   ; plotarray=0.
 
-  ! Set up the plotting scales etc
-  !-------------------------------
- cint_1(:)=0.1
- cint_2(:)=0.1   
- cmin_1(:)=0.
- cmax_1(:)=1.  
- cmin_2(:)=0.
- cmax_2(:)=1. 
-      
- imp(:)='n' 
+          iflag=1
+          do jj=1, nb_selected_flags(ig)
+            if (selected_flags(ig,jj)==sel_flags(startchan+ich))  iflag=jj
+          enddo
+          cdata=trim(cflag(ig,iflag))//' ('//trim(chan_surf(ig,ich))//')'
 
- 
-  !        cycle through loop index for next set of scaling parameters
-  !-------------------------------------------------------------------
- newchan =newchan+tot_chans(ngr)
+          chan_index=sel_channs(startchan+ich)
 
-   ! Scaling factor  !! not sure is correct!
-   !---------------
- fac=facs(ngr)
- fac_data=facs_data(ngr)
+          cmin(1)=cmin_1(chan_index)    ; cmax(1)=cmax_1(chan_index)  ; cint(1)=cint_1(chan_index)
+          cmin(2)=cmin_2(chan_index)    ; cmax(2)=cmax_2(chan_index)  ; cint(2)=cint_2(chan_index)
+          red_chan=imp(chan_index)
 
+          if (llpress) then
+            pres_tt=pres_t(nchanns(ig)+ich)/100. ! channel read from grib in selected order
+            pres_bb=pres_b(nchanns(ig)+ich)/100.
+            WRITE(ctop,'(F7.2)') pres_tt
+            WRITE(cbot,'(F7.2)') pres_bb
+            chpres=TRIM(ADJUSTL(ctop))//' - '//TRIM(ADJUSTL(cbot))//' hPa'
+          endif
 
-!-------------------------------------------------------------------------- 
-! Section 2.2: Can only select one flag for each grib file read, so set
-!                   here and cycle through data input/plotting for each flag
-!--------------------------------------------------------------------------
+          ! basic title is channel no.
+          if (llpress) then
+            chan_title=trim(chpres)
+          else
+            WRITE(chan_title,'(I5)') chan_index
+          endif
 
- DO flagcount=1, nselect  ! for each flag selection
+          chan_title=TRIM(csat(ig))//"/"//TRIM(csens(ig))//"-"//trim(ADJUSTL(chan_title))
 
-   plot_flag = wanted_flag(flagcount)   ! one flag for each chann for each grib file
+          ! Fill in the plotting fields
 
-   isel_s(nsurf) = isel_surf(flagcount) ! one surface for each chann for each grib file
-                                          ! nsurf=1
+          if (lscan) then
+            nxbins=nscans(ig)
+          else
+            nxbins=ndates
+          endif
+          do jj=1,nxbins
 
-   ! Set up data arrays
-   !-------------------
+            plotarray(ich,jj,1,1)=plotarr(ig,ich,iarea,idx_fgdep,jj)         ! fg_dep
+            plotarray(ich,jj,2,1)=plotarr(ig,ich,iarea,idx_fgdep_bcor,jj)    ! bcor fg_dep
 
-!-------------------------------------------------------------------------------
-! Section 2.3: Define panel legends (corresponding field selection is done
-!                              in plot section below, see plotarray(...)=...)
-!-------------------------------------------------------------------------------
-
-  ! Panel details
-  !-----------
-  ! 1st type of panel is radiance plot
-    ncurves(1) = 4
-    clegend(1,1) = 'OBS-FG'               ; ccolor(1,1)='BLUE'    ; cstyle(1,1)='SOLID'
-    clegend(1,2) = 'bcor OBS-FG'          ; ccolor(1,2)='RED'     ; cstyle(1,2)='SOLID'
-    clegend(1,3) = '+stdv'                ; ccolor(1,3)='ROSE'    ; cstyle(1,3)='DOT'
-    clegend(1,4) = '-stdv'                ; ccolor(1,4)='ROSE'    ; cstyle(1,4)='DOT'
-
-  ! 2nd type of panel is radiance plot
-    ncurves(2) = 2
-    clegend(2,1) = 'stdv(OBS-FG)'         ; ccolor(2,1)='BLUE'    ; cstyle(2,1)='SOLID'
-    clegend(2,2) = 'stdv(OBS-AN)'         ; ccolor(2,2)='RED'     ; cstyle(2,2)='SOLID'
-
-  ! 3rd type of panel is number plot
-    ncurves(3) = 3      ! this is updated below if not all flags are found in file !
-    clegend(3,1) = 'n_displayed'  ; ccolor(3,1)='MAGENTA'     ; cstyle(3,1)='SOLID'
-    clegend(3,2) = 'n_all'        ; ccolor(3,2)='BLUE'        ; cstyle(3,2)='DOT'
-    clegend(3,3) = 'n_used'       ; ccolor(3,3)='KELLY_GREEN' ; cstyle(3,3)='DOT'
-    clegend(3,4) = 'n_active'     ; ccolor(3,4)='RED'         ; cstyle(3,4)='DASH'
-
-
-!-------------------------------------------------------------------------------
-! Section 3: Getting ready to go into plotting now data available
-!-------------------------------------------------------------------------------
-
-  !PRINT*,'Allocating plotarray'
-  if (allocated(plotarray)) deallocate (plotarray)
-  allocate(plotarray(nselect,nscans(ngr),ndates,maxlines,npanel))   ; plotarray=0.
-
-!-------------------------------------------------------------------------------
-! Section 3.1: Setting up necessary plotting parameters
-!-------------------------------------------------------------------------------
-
-! Time range
-!-------------------------------------------------------------------------------
-  if (StrLowCase(cplot) == 'fov') date_end=iyymmddhh_e
-  write (ctem,'(i10)') date_start
-  cstart=ctem(1:4)//'-'//ctem(5:6)//'-'//ctem(7:8)//' '//ctem(9:10)//':00:00'
-  write (ctem,'(i10)') date_end
-  cend  =ctem(1:4)//'-'//ctem(5:6)//'-'//ctem(7:8)//' '//ctem(9:10)//':00:00'
-
-  if (lscan) then
-
-    cstartmonth=" "
-    cendmonth=" "
-
-    DO i=1,12
-      IF (i < 10) THEN
-         WRITE(chold3,'(i1)') i
-         IF (cstart(6:7) == '0'//TRIM(chold3)) cstartmonth = cmonth(i)
-         IF (cend(6:7) == '0'//TRIM(chold3)) cendmonth = cmonth(i)
-      ELSE
-         WRITE(chold3,'(i2)') i
-         IF (cstart(6:7) == TRIM(chold3)) cstartmonth = cmonth(i)
-         IF (cend(6:7) == TRIM(chold3)) cendmonth = cmonth(i)
-      ENDIF
-    ENDDO
-
-  ! tidy up single digit days
-
-
-    IF (cstart(9:9) == '0') cstartday=cstart(10:10)
-    IF (cstart(9:9) /= '0') cstartday=cstart(9:10)
-    IF (cend(9:9) == '0') cendday=cend(10:10)
-    IF (cend(9:9) /= '0') cendday=cend(9:10)
-
-    IF (TRIM(cstart(1:4)) == TRIM(cend(1:4))) THEN        ! same year
-      IF (TRIM(cstartmonth) == TRIM(cendmonth)) THEN    ! same month
-
-        ctimetitle=TRIM(cstartday)//' - '//TRIM(cendday)//' '// &
-                       cstartmonth//' '//cstart(1:4)
-
-      ELSE  ! different month, same year
-        ctimetitle=TRIM(cstartday)//' '//cstartmonth//' - '// &
-                  TRIM(cendday)//' '//cendmonth//' '//cstart(1:4)
-
-      ENDIF
-    ELSE    ! different year therefore different month
-      ctimetitle=TRIM(cstartday)//' '//cstartmonth//' '//cstart(1:4)//' - '// &
-               TRIM(cendday)//' '//cendmonth//' '//cend(1:4)
-    ENDIF
-
-    ctitle2=trim(ctext)//',  '//TRIM(ctimetitle)
-  endif
-
-
-!-------------------------------------------------------------------------------
-! Section 3.2: Cycling through flags and set up more parameters
-!-------------------------------------------------------------------------------
-  ichan=flagcount
-
-! Set data usage text
-!-----------------------------------------------
-
-   cdata=trim(cflag(ichan))
-
-! Select scaling per channel for radiances               
-! See if channel needs plotting in red using imp
-!-------------------------------------------------------------------------------
-   isel=isel_chan(ichan)
-   chan_index = isel 
- 
-   cmin(1)=cmin_1(chan_index)    ; cmax(1)=cmax_1(chan_index)  ; cint(1)=cint_1(chan_index)
-   cmin(2)=cmin_2(chan_index)    ; cmax(2)=cmax_2(chan_index)  ; cint(2)=cint_2(chan_index)
-   red_chan=imp(chan_index) 
-
- 
-!  Fill selection dependant titles 
-!-------------------------------------------------------------------------------
-! ozone version .... generalise using satellite/sensor identification....
-   if (llpress) then
-       pres_tt=pres_t(nchanns(ngr)+ichan)/100. ! channel read from grib in selected order
-       pres_bb=pres_b(nchanns(ngr)+ichan)/100.
-       WRITE(ctop,'(F7.2)') pres_tt
-       WRITE(cbot,'(F7.2)') pres_bb
-       chpres=TRIM(ADJUSTL(ctop))//' - '//TRIM(ADJUSTL(cbot))//' hPa'
-    endif
-
-!   Set y-axis title for each sub plot = chan_title
-!-------------------------------------------------------------------------------
-
-     ! basic title is channel no.   
-    if (llpress) then
-       chan_title=trim(chpres)
-    else
-       WRITE(chan_title,'(I5)') isel
-    endif
-    chan_title=TRIM(csatellites(ngr))//"/"//TRIM(csensors(ngr))//"-"//trim(ADJUSTL(chan_title))
-
-    cdata=TRIM(cdata)//' ('//trim(csurf(ichan))//')'
-
-!-------------------------------------------------------------------------------
-! Section 3.3: Fill in the plotting fields
-!-------------------------------------------------------------------------------
-    !PRINT *,'Plot the fields for selection chan/surf/area/flag :',&
-    !         isel,isel_s(1),isel_area(1),plot_flag
-
-   do ifov=1, nscans(ngr)
-     if (lscan) then
-       nsteps=1
-     else
-       nsteps=ndates
-     endif
-    do jj=1,nsteps
-        plotarray(ichan,ifov,jj,1,1)=arrayg_fgdep_in(ngr,iarea,ichan,ifov,jj)        ! fg_dep
-        plotarray(ichan,ifov,jj,2,1)=arrayg_fgdep_bcor_in(ngr,iarea,ichan,ifov,jj)   ! bcor fg_dep
 !-------------------------------------------------------------------------------
        ! bias corrected FG dep +- STDV FG dep
        ! take note of missing data
 !-------------------------------------------------------------------------------
-       IF ((arrayg_fgdep_bcor_in(ngr,iarea,ichan,ifov,jj) /= grib_missing) .AND. &
-           (arrayg_fgdep_stdv_in(ngr,iarea,ichan,ifov,jj) /= grib_missing)) THEN 
+            if ((plotarr(ig,ich,iarea,idx_fgdep_bcor,jj) /= missing_value) .and. &
+             (plotarr(ig,ich,iarea,idx_fgdep_stdv,jj) /= missing_value)) then
 
-            plotarray(ichan,ifov,jj,3,1)=arrayg_fgdep_bcor_in(ngr,iarea,ichan,ifov,jj) +     &
-                          arrayg_fgdep_stdv_in(ngr,iarea,ichan,ifov,jj)   
+              plotarray(ich,jj,3,1)=plotarr(ig,ich,iarea,idx_fgdep_bcor,jj) +     &
+                        plotarr(ig,ich,iarea,idx_fgdep_stdv,jj)
+              plotarray(ich,jj,4,1)=plotarr(ig,ich,iarea,idx_fgdep_bcor,jj) -     &
+                          plotarr(ig,ich,iarea,idx_fgdep_stdv,jj)
 
-            plotarray(ichan,ifov,jj,4,1)=arrayg_fgdep_bcor_in(ngr,iarea,ichan,ifov,jj) - &
-                          arrayg_fgdep_stdv_in(ngr,iarea,ichan,ifov,jj)  
-       ELSE
-            plotarray(ichan,ifov,jj,3,1) = missing_val
-            plotarray(ichan,ifov,jj,4,1) = missing_val
-       endif
+            else
+              plotarray(ich,jj,3,1) = missing_value
+              plotarray(ich,jj,4,1) = missing_value
+            endif
 
-       plotarray(ichan,ifov,jj,1,2)=arrayg_fgdep_stdv_in(ngr,iarea,ichan,ifov,jj)   ! stdv(fg dep)
-       plotarray(ichan,ifov,jj,2,2)=arrayg_andep_stdv_in(ngr,iarea,ichan,ifov,jj)   ! stdv(an dep)
+            plotarray(ich,jj,1,2)=plotarr(ig,ich,iarea,idx_fgdep_stdv,jj)   ! stdv(fg dep)
+            plotarray(ich,jj,2,2)=plotarr(ig,ich,iarea,idx_andep_stdv,jj)   ! stdv(an dep)
 
-       plotarray(ichan,ifov,jj,1,3)=arrayg_num_in(ngr,iarea,ichan,ifov,jj)       ! number in sel. stats
-       plotarray(ichan,ifov,jj,2,3)=arrayg_num_all_in(ngr,iarea,ichan,ifov,jj)   ! all
-       plotarray(ichan,ifov,jj,3,3)=arrayg_num_used_in(ngr,iarea,ichan,ifov,jj)  ! used
-       where(plotarray(ichan,ifov,jj,:,3)==0. .or. plotarray(ichan,ifov,jj,:,3)==grib_missing) &
-          plotarray(ichan,ifov,jj,:,3)=missing_val
-     enddo
-   enddo
+            plotarray(ich,jj,1,3)=plotarr(ig,ich,iarea,idx_nbr,jj)          ! number in sel. stats
+            plotarray(ich,jj,2,3)=plotarr(ig,ich,iarea,idx_nbr_all,jj)      ! all
+            plotarray(ich,jj,3,3)=plotarr(ig,ich,iarea,idx_nbr_used,jj)     ! used
+          enddo
 
-   !print*,'noverview=', ichan, noverview, runthrough
+          call psetc  ('TEXT_HTML',  'on')
 
-   CALL PSETC  ('TEXT_HTML',  'on')
+          if (runthrough == 1) then
+                !PRINT*,'Plotting departures'
+                if (lscan) then
+                  ctitle4='Departures'//TRIM(y_tit(1))//': blue = uncorrected, red = bias corrected +/- SD (dots) [scan pos in x-axis]'
+                else
+                  ctitle4='Departures'//TRIM(y_tit(1))//': blue = uncorrected, red = bias corrected +/- SD (dots)'
+                endif
+                if ((ich==1) .and. (ig==1) .and. (iarea .gt. 1)) then
+                    firstnumpanel=1    ! force new page
+                else
+                    firstnumpanel=0
+                endif
+                y_tit='departure'
+          elseif (runthrough == 2) then
+                !PRINT*,'Plotting stdv of departures'
+                if (lscan) then
+                   ctitle4='STDV of Departures: blue = FG, red = AN [scan pos in x-axis]'
+                else
+                   ctitle4='STDV of Departures: blue = FG, red = AN'
+                endif
+                y_tit='stdv'
+                if ((ich==1) .and. (ig==1)) then
+                    firstnumpanel=1    ! force new page
+                else
+                    firstnumpanel=0
+                endif
+          else
+                !PRINT*,'Plotting numbers'
+                y_tit='Number'
+                ctitle4='Numbers:  pink = displayed, blue = total, red = clear, green = used'
+                if ((ich==1) .and. (ig==1)) then
+                    firstnumpanel=1    ! force new page for number plotting
+                else
+                    firstnumpanel=0
+                endif
+          endif
 
-   IF (runthrough == 1) THEN 
-      !PRINT*,'Plotting departures'
-      ctitle4='Departures'//TRIM(ys_tit(1))//': blue = uncorrected, red = bias corrected <sup>+</sup><sub>-</sub> SD (dots)'
-      if (lscan) then
-        ctitle4='Departures'//TRIM(ys_tit(1))//': blue = uncorrected, red = bias corrected [scan pos in x-axis]'
-      else
-        ctitle4='Departures'//TRIM(ys_tit(1))//': blue = uncorrected, red = bias corrected'
-      endif
-      IF ((ichan==1) .AND. (ngr==1) .AND. (iarea .gt. 1)) THEN
-          firstnumpanel=1    ! force new page  
-      ELSE
+          write(ctitle3,'(4(A,F5.1))') 'Area: lon_w= ',zarea_lonwest(iarea),', lon_e= ',zarea_loneast(iarea),', lat_n= ',&
+               zarea_latsouth(iarea),', lat_s= ',zarea_latnorth(iarea)
+
           firstnumpanel=0
-      endif
-      y_tit='departure'
-   ELSEIF (runthrough == 2) THEN 
-      !PRINT*,'Plotting stdv of departures'
-      if (lscan) then
-         ctitle4='STDV of Departures'//TRIM(ys_tit(1))//': blue = FG, red = AN [scan pos in x-axis]'
-      else
-         ctitle4='STDV of Departures'//TRIM(ys_tit(1))//': blue = FG, red = AN'
-      endif
-      y_tit='stdv'
-      IF ((ichan==1) .AND. (ngr==1)) THEN
-          firstnumpanel=1    ! force new page  
-      ELSE
-          firstnumpanel=0
-      endif
-   ELSE         
-      !PRINT*,'Plotting numbers'
-      y_tit='Number'
-      ctitle4='Numbers:  pink = displayed, blue = total, red = clear, green = used'
-      IF ((ichan==1) .AND. (ngr==1)) THEN
-          firstnumpanel=1    ! force new page for number plotting 
-      ELSE
-          firstnumpanel=0
-      endif
-   endif
 
-   WRITE(ctitle3,'(4(A,F5.1))') 'Area: lon_w= ',zarea_lonwest(iarea),', lon_e= ',zarea_loneast(iarea),', lat_n= ',&
-     zarea_latsouth(iarea),', lat_s= ',zarea_latnorth(iarea)
+          if (lscan) then
+            xval(ig,1:nxbins)=iscans(ig,1:nxbins)
+          else
+            xval(ig,1:nxbins)=times(1:nxbins)
+          endif
+          call mag_hist_plot(mode,lscan,nxbins,maxlines,npages,totalchans,plotarray(ich,:,:,:),&
+                       clegend, cint,cmin,cmax,ncurves,ccolor,cstyle,cstart,cend,xval(ig,:)   ,&
+                       cdata, ctitle1,ctitle2,ctitle3,ctitle4,chan_title, y_tit(1),red_chan   ,&
+                       iarea,noverview,firstnumpanel)
 
+          noverview=noverview+1  !move on to next plot
 
-!-------------------------------------------------------------------------------
-! Section 3.4: call the plotting program at last!
-!-------------------------------------------------------------------------------
+          if (allocated(plotarray)) deallocate(plotarray)
+       enddo loopchan
+       startchan = startchan+nselect+1   ! add 1 to jump over -99
+      enddo loopfiles
+    enddo looppages
+   enddo loopareas
 
-       if (lscan) then
-          call mag_hist_plot(MODE,lscan,nscans(ngr),maxlines,npanel,totalchans,plotarray(ichan,:,1,:,:),&
-                       nscans(ngr),iscans(ngr,:), clegend,&
-                       cint,cmin,cmax,ncurves,ccolor,cstyle      ,&
-                       cstart,cend,iscans(ngr,:),cdata                   ,&
-                       ctitle1,ctitle2,ctitle3,ctitle4,chan_title        ,&
-                       y_tit,red_chan,iarea,noverview,firstnumpanel)
-       else
-          call mag_hist_plot(MODE,lscan,ndates,maxlines,npanel,totalchans,plotarray(ichan,1,:,:,:),&
-                       nscans(ngr),iscans(ngr,:),clegend,&
-                       cint,cmin,cmax,ncurves,ccolor,cstyle      ,&
-                       cstart,cend,times,cdata                   ,&
-                       ctitle1,ctitle2,ctitle3,ctitle4,chan_title        ,&
-                       y_tit,red_chan,iarea,noverview,firstnumpanel)
-       endif
+   call PCLOSE
 
-       noverview=noverview+1  !move on to next plot
-  
-!-------------------------------------------------------------------------------
-! Section 3.5: Tidy up plotting arrays ready for next cycle
-!-------------------------------------------------------------------------------
-      if (allocated(plotarray)) deallocate(plotarray)
-  enddo ! for cycling through flags/channels
- 
-
-! leave empty space between grib files unless at beginning of column
-! based on 14 page ps file. At the moment commented out because of change to 20
-! plots on one page.
-!-------------------------------------------------------------------------------
-  !PRINT*, 'finished one gribfile'
-  !PRINT*, 'noverview=',noverview, runthrough
-
-  enddo  for_each_grfile
-
-enddo  ! for 3 runs through
-enddo loopareas
-if (allocated(ctitle_area)) deallocate(ctitle_area)
-
-!  Close Magics
-!-------------------------
-call PCLOSE
-
-
-!------------------------------------------------------------------------------
 !------------------------------------------------------------------------------
 CONTAINS
 !------------------------------------------------------------------------------
+subroutine mag_hist_plot(mode,lscan,nxbins,nlines,npages,totalchans,array,clegend  ,&
+                       cint,cmin,cmax,ncurves,ccolor,cstyle,cstart,cend,xvals,cdata,&
+                       ctitle1,ctitle2,ctitle3,ctitle4,chan_title, y_tit,red_chan  ,&
+                       iarea,noverview,firstnumpanel)
 
-subroutine mag_hist_plot(MODE,lscan,ndates,nlines,npanels,totalchans,array,nfovs,fovs,clegend  ,&
-                       cint,cmin,cmax,ncurves,ccolor,cstyle   ,&
-                       cstart,cend,times,cdata                ,&
-                       ctitle1,ctitle2,ctitle3,ctitle4,chan_title     ,&
-                       y_tit,red_chan,iarea,noverview,firstnumpanel)
 
   implicit none
 
-  real, intent(inout) :: array(ndates,nlines,npanels) ,&!
-             cint(npanels),cmin(npanels),cmax(npanels) 
+  real, intent(inout) :: array(nxbins,nlines,npages) ,&!
+             cint(npages),cmin(npages),cmax(npages) 
 
 
   integer, intent(in) ::    &
-    npanels                ,&!
+    npages                 ,&!
     nlines                 ,&!
-    ndates                 ,&!
-    nfovs                  ,&!
+    nxbins                 ,&!
     totalchans             ,&!
-    ncurves(npanels)       ,&!
-    times(ndates)          ,&!
-    fovs(nfovs)            ,&!
+    ncurves(npages)        ,&!
+    xvals(nxbins)          ,&!
     firstnumpanel 
 
   integer, intent(inout) :: &
@@ -1383,12 +847,12 @@ subroutine mag_hist_plot(MODE,lscan,ndates,nlines,npanels,totalchans,array,nfovs
   real                   :: px, py, yleg, psubx, psuby, tick
   real                   :: xpos(100), ypos(100)
 
-  character(len=*),intent(in)    :: MODE,cdata,ctitle1,ctitle2,ctitle3,ctitle4
+  character(len=*),intent(in)    :: mode,cdata,ctitle1,ctitle2,ctitle3,ctitle4
   character(len=*),intent(inout) :: y_tit,chan_title,red_chan
-  character(len=*),intent(in)    :: clegend(npanels,nlines), &
-                                    ccolor(npanels,nlines),cstyle(npanels,nlines)
+  character(len=*),intent(in)    :: clegend(npages,nlines), &
+                                    ccolor(npages,nlines),cstyle(npages,nlines)
   character(len=19)              :: &
-                                    cdate(ndates), cstart, cend
+                                    cdate(nxbins), cstart, cend
 
   character(len=11)              :: lpap
   character(len=10)              :: ctem       
@@ -1445,8 +909,8 @@ subroutine mag_hist_plot(MODE,lscan,ndates,nlines,npanels,totalchans,array,nfovs
   psubx = (px/real(nplotx))-xoffy
   psuby = ((py-yleg)/real(nploty)) 
   nplot = 0
-  DO i=1, nplotx
-    DO j=1, nploty
+  do i=1, nplotx
+    do j=1, nploty
       nplot = nplot + 1
       xpos(nplot) = px*(real(i-1)/real(nplotx)) +0.5
       ypos(nplot) = (py-yleg) - real(j)*(psuby) +0.6
@@ -1459,15 +923,15 @@ subroutine mag_hist_plot(MODE,lscan,ndates,nlines,npanels,totalchans,array,nfovs
   cstartmonth=" " 
   cendmonth=" " 
 
-  DO i=1,12
-    IF (i < 10) THEN
-       WRITE(chold3,'(i1)') i
-       IF (cstart(6:7) == '0'//TRIM(chold3)) cstartmonth = cmonth(i)
+  DO it=1,12
+    IF (it < 10) THEN
+       WRITE(chold3,'(i1)') it
+       IF (cstart(6:7) == '0'//TRIM(chold3)) cstartmonth = cmonth(it)
        IF (cend(6:7) == '0'//TRIM(chold3)) cendmonth = cmonth(i)
     ELSE
-       WRITE(chold3,'(i2)') i
-       IF (cstart(6:7) == TRIM(chold3)) cstartmonth = cmonth(i)
-       IF (cend(6:7) == TRIM(chold3)) cendmonth = cmonth(i)
+       WRITE(chold3,'(i2)') it
+       IF (cstart(6:7) == TRIM(chold3)) cstartmonth = cmonth(it)
+       IF (cend(6:7) == TRIM(chold3)) cendmonth = cmonth(it)
     endif
   enddo
 
@@ -1504,13 +968,10 @@ subroutine mag_hist_plot(MODE,lscan,ndates,nlines,npanels,totalchans,array,nfovs
     type_plot=1    !radiance
   endif
 
-  !PRINT*,'noverview=',noverview,trim(chan_title), firstnumpanel
-
-
 !-------------------------------------------------------------------------------
 ! Set up superpage parameters for very first plot and titles for each page
 !-------------------------------------------------------------------------------
-  IF ((noverview == 1) .OR. (firstnumpanel == 1) .or. (noverview == (nplotx*nploty+1)))  THEN 
+  IF ((noverview == 1) .OR. (firstnumpanel == 1) .or. (noverview == (totalchans+1)))  THEN 
      CALL PRESET('PAGE_X_LENGTH')
      CALL PRESET('PAGE_Y_LENGTH')
      IF (noverview == 1)    THEN   ! details for very first plot only
@@ -1534,12 +995,8 @@ subroutine mag_hist_plot(MODE,lscan,ndates,nlines,npanels,totalchans,array,nfovs
 !-----------------------------
 ! Now set the subpage size
 !-----------------------------
-
-       !!PRINT *,'mag_hist_plot ',TRIM(ctitle1)
-       !PRINT *,'mag_hist_plot ',TRIM(ctitle3)
-       !PRINT *,'mag_hist_plot ',TRIM(ctitle2)
-       !PRINT *,'mag_hist_plot ',TRIM(cdata)
        IF ( iarea .gt. 1) call PNEW('SUPER_PAGE')
+
      ELSE
 !-------------------------------------------------------------------------------
 ! Resetting noverview back to one if have reached max no. of plots on page
@@ -1557,10 +1014,9 @@ subroutine mag_hist_plot(MODE,lscan,ndates,nlines,npanels,totalchans,array,nfovs
      call psetc('SUBPAGE_FRAME','OFF')  ! degree symbol
 
      call psetr('text_font_size',0.45)
-     call psetc('text_quality','high')
-     call psetc('TEXT_CHARACTER_1','#260')  ! degree symbol
-     call psetc('TEXT_CHARACTER_2','#261')  ! +/- symbol
-     call psetc('TEXT_MODE','POSITIONAL')
+     call psetc('TEXT_character_1','#260')  ! degree symbol
+     call psetc('TEXT_character_2','#261')  ! +/- symbol
+     call psetc('TEXT_mode','POSITIONAL')
      call PSETR('TEXT_BOX_X_POSITION',xoffy_t) 
      call PSETR('TEXT_BOX_Y_POSITION',0.1)
      call PSETR('TEXT_BOX_X_LENGTH',px-2.5*xoffy_t)
@@ -1571,26 +1027,11 @@ subroutine mag_hist_plot(MODE,lscan,ndates,nlines,npanels,totalchans,array,nfovs
      call psetc('TEXT_LINE_1', TRIM(ctitle1))
      call psetc('TEXT_LINE_2', TRIM(ctitle3))
      call psetc('TEXT_LINE_3', TRIM(ctitle2))
-     IF (type_plot == 1) then
-      if (lscan) then
-        call psetc('TEXT_LINE_4',&
-         'Departures: blue = uncorrected, red = bias corrected <sup>+</sup><sub>-</sub> SD (dots) [scan pos in x-axis]')
-      else
-        call psetc('TEXT_LINE_4',&
-         'Departures: blue = uncorrected, red = bias corrected +/- SD (dots)')
-      endif
-     ELSEIF (type_plot == 2) then
-         call psetc('TEXT_LINE_4',TRIM(ctitle4))
-     ELSEIF (type_plot == 3) THEN 
-       IF(TRIM(mode) == 'airs' .or. TRIM(mode) == 'iasi') THEN
-         call psetc('TEXT_LINE_4',TRIM(ctitle4))
-       ELSE 
-         call psetc('TEXT_LINE_4',TRIM(ctitle4))
-       END IF
-     END IF
+     call psetc  ('TEXT_HTML',  'on')
+     call psetc('TEXT_LINE_4',TRIM(ctitle4))
      call PTEXT
      call PNEW('PAGE')
-     call PRESET('TEXT_MODE')
+     call PRESET('TEXT_mode')
   endif
   call PSETR('PAGE_X_LENGTH',psubx)
   call PSETR('PAGE_Y_LENGTH',psuby)
@@ -1598,57 +1039,45 @@ subroutine mag_hist_plot(MODE,lscan,ndates,nlines,npanels,totalchans,array,nfovs
   call PSETR('SUBPAGE_Y_POSITION',psuby-2.*yoffx)
   call psetr('subpage_x_position',xoffy)
   call psetr('subpage_y_position',yoffx)
-  call psetc('text_quality','medium')
 
 !------------------------------------------------------------------------------
 ! Set up time axes
 !------------------------------------------------------------------------------
 
+  if (.not.lscan) then
 ! Set time axis
-  DO jj=1, ndates
-     write (ctem,'(i10)') times(jj)
+   DO jj=1, nxbins
+     write (ctem,'(i10)') xvals(jj)
      cdate(jj)=ctem(1:4)//'-'//ctem(5:6)//'-'//ctem(7:8)//' '//ctem(9:10)//':00:00'
-  enddo
-
+   enddo
+  endif
 
 !------------------------------------------------------------------------------
 ! Plot fields    
 !------------------------------------------------------------------------------
    call psetc('SUBPAGE_FRAME','ON')  
 
-   if (lscan) then
-     call panel_plot(mode,lscan,type_plot,px,py,psubx,psuby,xpos(noverview),ypos(noverview),ndates,cstart,cend       ,&
-                  cmin(type_plot),cmax(type_plot),cint(type_plot),ncurves(type_plot)   ,&
-                  array(1:nfovs,1:ncurves(type_plot),type_plot) ,&
-                  nfovs, fovs,&
-                  cdata,cdate,ccolor(type_plot,1:ncurves(type_plot))   ,&
-                  cstyle(type_plot,1:ncurves(type_plot))         ,&
+   call panel_plot(mode,lscan,type_plot,px,py,psubx,psuby,xpos(noverview),ypos(noverview),nxbins,&
+                  cstart,cend,cmin(type_plot),cmax(type_plot),cint(type_plot),ncurves(type_plot),&
+                  array(1:nxbins,1:ncurves(type_plot),type_plot),nxbins, xvals,cdata,cdate      ,&
+                  ccolor(type_plot,1:ncurves(type_plot)),cstyle(type_plot,1:ncurves(type_plot)) ,&
                   y_tit," ",clegend(type_plot,1:ncurves(type_plot)),chan_title,red_chan)
-   else
-     call panel_plot(mode,lscan,type_plot,px,py,psubx,psuby,xpos(noverview),ypos(noverview),ndates,cstart,cend       ,&
-                  cmin(type_plot),cmax(type_plot),cint(type_plot),ncurves(type_plot)   ,&
-                  array(1:ndates,1:ncurves(type_plot),type_plot) ,&
-                  nfovs, fovs,&
-                  cdata,cdate,ccolor(type_plot,1:ncurves(type_plot))   ,&
-                  cstyle(type_plot,1:ncurves(type_plot))         ,&
-                  y_tit," ",clegend(type_plot,1:ncurves(type_plot)),chan_title,red_chan)
-   endif
    return
 !-------------------------------------------------------------------------------
 END subroutine mag_hist_plot
 !-------------------------------------------------------------------------------
 
 
-subroutine panel_plot(MODE,lscan,type_plot,px,py,psubx,psuby,xpos,ypos,ndates,cstart,cend,ymin,ymax,tick,&
-                      ncurves,z,nfovs,fovs,cdata,cdate,ccolor,cstyle              ,&
-                      cylab,cy2lab,clegend,chan_title,red_chan)
+subroutine panel_plot(mode,lscan,type_plot,px,py,psubx,psuby,xpos,ypos,ndates,cstart,&
+                      cend,ymin,ymax,tick,ncurves,z,nfovs,fovs,cdata,cdate,ccolor   ,&
+                      cstyle,cylab,cy2lab,clegend,chan_title,red_chan)
 !-------------------------------------------------------------------------------
 ! This subroutine plots one panel on a subpage using magics suibroutine
 !-------------------------------------------------------------------------------
 
   implicit none
 
-  integer, intent(in) :: ndates,ncurves,nfovs,type_plot
+  integer, intent(in)    :: ndates,ncurves,nfovs,type_plot
   integer, intent(in)    :: fovs(nfovs)
   integer                :: i,space
 
@@ -1659,7 +1088,7 @@ subroutine panel_plot(MODE,lscan,type_plot,px,py,psubx,psuby,xpos,ypos,ndates,cs
   real                   :: ctx
   real                   :: zz1(2),zz2(2)
 
-  character(len=*),intent(in):: MODE,clegend(ncurves)
+  character(len=*),intent(in):: mode,clegend(ncurves)
   character(len=*),intent(in):: ccolor(ncurves),cstyle(ncurves)
   character(len=*),intent(in):: cylab,cy2lab
   character(len=*),intent(in):: cstart,cend,cdate(ndates),cdata
@@ -1681,16 +1110,10 @@ subroutine panel_plot(MODE,lscan,type_plot,px,py,psubx,psuby,xpos,ypos,ndates,cs
    mask=.true.
    LAutoScale=.true.
    WHERE (z == grib_missing) mask=.false.
-   WHERE (z == missing_val) mask=.false.
+   WHERE (z == missing_value) mask=.false.
    WHERE (abs(z) .gt. 1.E+6) mask=.false. ! Deal with unset parameters
    zmin=MINVAL(z,MASK=mask)
    zmax=MAXVAL(z,MASK=mask)
-   !PRINT *,'panel_plot : time range : ',cstart,cend
-   !PRINT *,'panel_plot : min,max,tick',ymin,ymax,tick
-   !PRINT *,'Min/max of data : ',zmin,zmax
-   !PRINT *,clegend(1:ncurves)
-   !PRINT *,ccolor(1:ncurves)
-   !PRINT *,cstyle(1:ncurves)
 
    IF (ABS(zmin)>1E12 .OR. ABS(zmax)>1E12) THEN 
       ymax=1.
@@ -1834,9 +1257,14 @@ subroutine panel_plot(MODE,lscan,type_plot,px,py,psubx,psuby,xpos,ypos,ndates,cs
     call pseti('AXIS_LINE_THICKNESS',4)
     call pseti('AXIS_TICK_THICKNESS',4)
     call psetc('AXIS_TITLE','OFF')
-    call PSETR('AXIS_TICK_LABEL_HEIGHT',0.3)
+    call psetr('axis_days_label_height',0.3)
+    call psetr('axis_months_label_height',0.3)
+    call psetr('axis_years_label_height',0.3)
     call psetc('AXIS_MINOR_TICK','OFF') 
     CALL PSETC('AXIS_YEARS_LABEL','OFF')
+    CALL PSETR('AXIS_TICK_INTERVAL',3.)
+    call psetr('AXIS_TITLE_HEIGHT',0.3)
+    call pseti('axis_tick_label_frequency',1)
   endif
   call PAXIS
 
@@ -1882,26 +1310,23 @@ subroutine panel_plot(MODE,lscan,type_plot,px,py,psubx,psuby,xpos,ypos,ndates,cs
 ! print text on data selection
 !------------------------------
   cdummy=TRIM(chan_title)
-  call psetc('text_quality','high')
   cdummy=TRIM(chan_title)//"      "//trim(cdata)
-  call psetc('TEXT_MODE','POSITIONAL')
+  call psetc('TEXT_mode','POSITIONAL')
   call pseti('TEXT_LINE_COUNT',1)
   call psetc('TEXT_LINE_1',cdummy)
-  if ( px .gt. 22 ) then
-    call PSETR('TEXT_BOX_Y_POSITION',psuby-0.7)
-    call PSETR('TEXT_BOX_X_POSITION',0.4)  
-    call psetr('text_font_size',0.28)
-  else
-    call PSETR('TEXT_BOX_Y_POSITION',psuby-0.8)
-    call PSETR('TEXT_BOX_X_POSITION',0.4)  
-    call psetr('text_font_size',0.3)
-  endif
+  call PSETR('TEXT_BOX_Y_POSITION',4*psuby/5.)
+  call PSETR('TEXT_BOX_X_POSITION',0.4)  
   call PSETR('TEXT_BOX_X_LENGTH', psubx-0.4)
   call PSETR('TEXT_BOX_Y_LENGTH', 0.3)
+  if ( px .gt. 22 ) then
+    call psetr('text_font_size',0.28)
+  else
+    call psetr('text_font_size',0.35)
+  endif
   call PTEXT
 
   cdummy=trim(cdata)
-  call psetc('TEXT_MODE','POSITIONAL')
+  call psetc('TEXT_mode','POSITIONAL')
   call pseti('TEXT_LINE_COUNT',1)
   call psetr('text_font_size',0.3)
   call psetc('TEXT_LINE_1',cdummy)
@@ -1912,7 +1337,7 @@ subroutine panel_plot(MODE,lscan,type_plot,px,py,psubx,psuby,xpos,ypos,ndates,cs
   call PSETR('TEXT_BOX_Y_LENGTH', 0.3)
 !  call PTEXT
 
-  call PRESET('TEXT_MODE')
+  call PRESET('TEXT_mode')
 
 ! Zero line
 !-----------
@@ -1929,11 +1354,12 @@ subroutine panel_plot(MODE,lscan,type_plot,px,py,psubx,psuby,xpos,ypos,ndates,cs
     call pset1c('x_date_values',czz2,2)
     call pset1r('y_VALUES',zz1,2)
   endif
-  call pseti('GRAPH_LINE_THICKNESS',2)
+  call pseti('GRAPH_LINE_THICKNESS',6)
   call psetc('GRAPH_LINE_COLOUR','BLACK')
   call psetc('GRAPH_LINE_STYLE','SOLID')
   call psetr('graph_y_suppress_below',ymin)
   call psetr('graph_y_suppress_above',ymax)
+  call psetc('LEGEND','OFF')
   call pgraph
 
 ! Curves
@@ -1959,9 +1385,10 @@ subroutine panel_plot(MODE,lscan,type_plot,px,py,psubx,psuby,xpos,ypos,ndates,cs
       call pset1c('x_date_values',cdate,ndates)
       call pset1r('Y_VALUES',z(1,i),ndates)
     endif
-    call pseti('GRAPH_LINE_THICKNESS',4)
+    call pseti('GRAPH_LINE_THICKNESS',6)
     call psetc('GRAPH_LINE_STYLE',cstyle(i))
     call psetc('GRAPH_LINE_COLOUR',ccolor(i))
+    call psetc('LEGEND','OFF')
     call pgraph
   enddo
 

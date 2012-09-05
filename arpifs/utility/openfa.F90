@@ -75,15 +75,14 @@ SUBROUTINE OPENFA(KFILE,KUNTIN,KDEB2,KFIN,KINDEX,KDATE)
 !       - adapt option LTRAJHR to METEO-FRANCE configurations.
 !         => new KFILE=50 for high resolution trajectory files.
 !         => new KFILE=51 for background files.
-!      R. ElKhatib   24-Oct-2008 Merge YEMOP and YOMOP
+!      R. ElKhatib   24-Oct-2008 Merge YEMOP and YOMOPH
 !      K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !      R. El Khatib 10-Aug-2011 NIOLEVG management
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULCL1   ,NULCL2   ,NULUSR1  ,&
  & NPPPSH   ,NULUSR2  ,NINISH   ,NINMSH   ,NFGISH   ,&
  & NBIAS    ,NULASE   ,NULASS   ,NTIDE    ,NEGASH   ,NULTRAJHR,NULTRAJBG
@@ -94,7 +93,7 @@ USE YOMGEM   , ONLY : YRVAB    ,NLOENG   ,NMENG    ,&
 USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LELAM    ,NCONF,  LINFLAT
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMCT1   , ONLY : LRFILAF
-USE YOMOP    , ONLY : CFNPL    ,CFNISH   ,CFNGSH    ,CFNRF    ,CEFNLSH  ,&
+USE YOMOPH   , ONLY : CFNPL    ,CFNISH   ,CFNGSH    ,CFNRF    ,CEFNLSH  ,&
  & CFNBS   ,CFNFGI   ,CFNANI   ,CFANS    ,CFNTRAJHR ,CFNTRAJBG,CETSTAMP ,&
  & VALHIO, VBHIO
 USE YOMFPC   , ONLY : LFPMOIS

@@ -56,12 +56,15 @@ SUBROUTINE RRTM_RRTM_140GP &
 !        level and the heating rate for each layer
 
 !     JJMorcrette 20080424 3D fields of CO2, CH4, N2O, NO2, CFC11, 12, 22, and CCL4
+!     JJMorcrette 20110613 flexible number of g-points
+!     P Bechtold 14/05/2012 replace ZHEATF by core constants RG*RDAY/RCPD
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE PARRRTM  , ONLY : JPBAND   ,JPXSEC   ,JPGPT    ,&
- & JPINPX  
+USE PARRRTM   ,ONLY : JPBAND   ,JPXSEC   ,JPINPX
+USE YOERRTM   ,ONLY : JPGPT   
+USE YOMCST    ,ONLY : RG, RDAY, RDAYI, RCPD
 !------------------------------Arguments--------------------------------
 
 ! Input arguments
@@ -190,7 +193,8 @@ ZEPSEC = 1.E-06_JPRB
 Z_ONEMINUS = 1.0_JPRB - ZEPSEC
 Z_PI = 2.0_JPRB*ASIN(1.0_JPRB)
 Z_FLUXFAC = Z_PI * 2.D4
-Z_HEATFAC = 8.4391_JPRB
+!Z_HEATFAC = 8.4391_JPRB
+Z_HEATFAC = RG*RDAYI/RCPD*1.E-2_JPRB
 
 ! *** mji ***
 ! For use with ECRT, this loop is over atmospheres (or longitudes)

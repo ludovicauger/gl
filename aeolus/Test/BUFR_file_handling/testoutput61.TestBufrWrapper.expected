@@ -74,43 +74,6 @@
   printing BUFR template 
  ------------------------
  DEBUG: calling BUXDES
-                   ECMWF 
- 
-      BUFR ENCODING SOFTWARE VERSION -  7.2 
-            1 April  2007. 
- 
- 
- 
- Your path for bufr tables is :
- ../../BUFR_tables/       
-BUFR TABLES TO BE LOADED  B0000000000098015001.TXT,D0000000000098015001.TXT
- 
-
-
-        DATA DESCRIPTORS (UNEXPANDED)
- 
-    1  004007
-    2  331002
-    3  101000
-    4  031001
-    5  017010
-    6  017100
-    7  017100
- 
-
-        DATA DESCRIPTORS (EXPANDED)
- 
-                ELEMENT NAME                                                      UNIT
- 
-     1  004007  SECONDS WITHIN A MINUTE (MICROSECOND ACCURACY)                    SECOND                  
-     2  017060  ADM BIN QUALITY FLAG                                              FLAG TABLE 017060       
-     3  017062  ADM LOS VELOCITY                                                  M/S                     
-     4  031001  DELAYED DESCRIPTOR REPLICATION FACTOR                             NUMERIC                 
-     5  017010  ADM HEIGHT BIN ALTITUDE                                           M                       
-     6  017010  ADM HEIGHT BIN ALTITUDE                                           M                       
-     7  017010  ADM HEIGHT BIN ALTITUDE                                           M                       
-     8  017100  PRODUCT NAME                                                      CCITTIA5                
-     9  017100  PRODUCT NAME                                                      CCITTIA5                
  DEBUG: calling BTABLE
  DEBUG: calling GET_NAME_UNIT
  REALACC(12)
@@ -289,105 +252,14 @@ BUFR TABLES TO BE LOADED  B0000000000098015001.TXT,D0000000000098015001.TXT
  Size of encoded BUFR msg is:  210  words
  Size of encoded BUFR msg is:  840  bytes
  DEBUG: calling BUS012
-                   ECMWF 
- 
-      BUFR DECODING SOFTWARE VERSION -  7.2 
-            1 APRIL  2007. 
- 
- 
- 
- Your path for bufr tables is :
- ../../BUFR_tables/       
  DEBUG: calling BUSEL
  DEBUG: calling BUPRS0
-1
-          BUFR SECTION 0    
- 
- LENGTH OF SECTION 0 (BYTES)                  8
- TOTAL LENGTH OF BUFR MESSAGE (BYTES)       838
- BUFR EDITION NUMBER                          4
  DEBUG: calling BUPRS1
-1
-         BUFR SECTION 1    
- 
- LENGTH OF SECTION 1 (BYTES)          22
- BUFR MASTER TABLE                     0
- ORIGINATING CENTRE                   98
- ORIGINATING SUB-CENTRE                0
- UPDATE SEQUENCE NUMBER                1
- FLAG (PRESENCE OF SECTION 2)        128
- DATA CATEGORY                         3
- DATA SUB-CATEGORY                     0
- LOCAL DATA SUB-CATEGORY             251
- VERSION NUMBER OF MASTER TABLE       15
- VERSION NUMBER OF LOCAL TABLE         1
- YEAR                                  9
- MONTH                                 3
- DAY                                  26
- HOUR                                 13
- MINUTE                               21
- SECOND                                0
  DEBUG: calling BUUKEY
  DEBUG: calling BUPRS2
-1
-         BUFR SECTION 2    
- 
- LENGTH OF SECTION 2              52
- 
-       REPORT DATA BASE KEY  
- 
- RDB DATA TYPE                     2
- RDB DATA SUBTYPE                251
- YEAR                           2009
- MONTH                             3
- DAY                              26
- HOUR                             13
- MINUTE                           21
- SECOND                            0
- LATITUDE  1                   50.00
- LONGITUDE 1                   -5.00
- LATITUDE  2                   55.00
- LONGITUDE 2                    5.00
- NUMBER OF OBSERVATIONS            5
- IDENTIFIER                      600
- TOTAL BUFR MESSAGE LENGTH       838
- DAY    (RDB INSERTION)            0
- HOUR   (RDB INSERTION)            0
- MINUTE( (RDB INSERTION)           0
- SECOND (RDB INSERTION)            0
- DAY    (MDB ARRIVAL)              0
- HOUR   (MDB ARRIVAL)              0
- MINUTE (MDB ARRIVAL)              0
- SECOND (MDB ARRIVAL               0
- CORRECTION NUMBER                 0
- PART OF MESSAGE                   0
- CORRECTION NUMBER                 0
- PART OF MESSAGE                   0
- CORRECTION NUMBER                 0
- PART OF MESSAGE                   0
- CORRECTION NUMBER                 0
- PART OF MESSAGE                   0
- QUALITY CONTROL % CONF            0
  DEBUG: calling BUPRS3
-1
-          BUFR SECTION 3    
- 
- LENGTH OF SECTION 3 (BYTES)             0
- RESERVED                                0
- NUMBER OF DATA SUBSETS                  0
- FLAG (DATA TYPE/DATA COMPRESSION)       0
- 
-
-
-        DATA DESCRIPTORS (UNEXPANDED)
- 
- 
-
-        DATA DESCRIPTORS (EXPANDED)
- 
  DEBUG: calling BUFREX
-BUFR TABLES TO BE LOADED  B0000000000098015001.TXT,D0000000000098015001.TXT
-  Number of subsets decoded :  5
+  Number of subsets decoded :                     5
  REALACC(12)
  seconds       =  15.  index= 1
  quality flag  =  0.  index= 2

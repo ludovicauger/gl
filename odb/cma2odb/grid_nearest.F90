@@ -83,11 +83,10 @@ SUBROUTINE GRID_NEAREST( LDtransform)
   LOGICAL                         :: LL_FOUND, LTOP, LBOT
   INTEGER(KIND=JPIM)              :: INFO(0)
   INTEGER(KIND=JPIM)              :: IRET
+  REAL(KIND=JPRB)                 :: ZARG
   
   !**   From radians to degrees & degrees to radians
   REAL(KIND=JPRB) :: RAD2DEG, DEG2RAD
-
-#include "fcobs.h"
 
   DEG2RAD(ZARG) = RADIANS * ZARG
   RAD2DEG(ZARG) = RDEGREE * ZARG
@@ -174,7 +173,7 @@ SUBROUTINE GRID_NEAREST( LDtransform)
      DO JOBS = 1,OB_COUNT(MYPROC)
         
         ! Look for the requested observations only (distribtype=1); skip otherwise
-        IF (ROBHDR(JOBS, MDB_DISTRIBTYPE_AT_HDR) /= 1 ) CYCLE
+!*AF        IF (ROBHDR(JOBS, MDB_DISTRIBTYPE_AT_HDR) /= 1 ) CYCLE
         
         !*AFwrite(0,*) ' N_REGIONS_NS',N_REGIONS_NS
         

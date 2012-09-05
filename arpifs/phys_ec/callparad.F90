@@ -1,6 +1,9 @@
+#ifdef RS6K        
+@PROCESS NOCHECK
+#endif
 SUBROUTINE CALLPARAD (KIDIA,KFDIA,KLON,KSMAX,KLEVS,KTILES,&
  & KSTGLO,&
- & KTDIA,KLEV,KSTART,KSTEP,KBL,LDRAIN1D,&
+ & KTDIA,KLEV,KSTART,KSTEP,LDRAIN1D,&
  !-----------------------------------------------------------------------
  ! - INPUT (TRAJECTORY) .
  & PT5    , PQ5, PGFL5,&
@@ -17,13 +20,12 @@ SUBROUTINE CALLPARAD (KIDIA,KFDIA,KLON,KSMAX,KLEVS,KTILES,&
  & PLSM   , PALBF  , &
  & PALUVP , PALUVD , PALNIP, PALNID,&
  & PEMISF,&
- & PCO2O, PCO2B, PCO2A,PCO2F,PCH4,PCH4F,PSF6,PGFLFLX,&
  & PCVL   , PCVH   , PTVL  , PTVH ,&
  & PLAILC , PLAIHC ,&
  & PSOTY , PCI , PSST,&
  & YDGSGEOM , YDOROG ,&
  & PGZ0MCL  ,PLZ0HCL, &
- & PGZ0M5 , PLZ0H5,&
+ & PSD_VF5, PGZ0M5 , PLZ0H5,&
  & PU10N5 , PV10N5,&
  ! - UPDATED (TRAJECTORY)
  & PTENT5 , PTENQ5, PTENGFL5,&
@@ -49,7 +51,7 @@ SUBROUTINE CALLPARAD (KIDIA,KFDIA,KLON,KSMAX,KLEVS,KTILES,&
  & PDIFTQ , PDIFTS , PSTRTU , PSTRTV,&
  & PGZ0M  , PLZ0H,&
  & PU10N  , PV10N, &
- & PTLE1,YD_MWAVE_RAD, YD_GBRAD_RR)        
+ & PTLE1,YD_GBRAD_RR)        
 
 !**** *CALLPARAD * - CALL ECMWF PHYSICS (Adjoint)
 
@@ -79,7 +81,6 @@ SUBROUTINE CALLPARAD (KIDIA,KFDIA,KLON,KSMAX,KLEVS,KTILES,&
 ! KLEV    : END OF VERTICAL LOOP AND VERTICAL DIMENSION
 ! KSTART  : FIRST STEP OF MODEL
 ! KSTEP   : CURRENT TIME STEP
-! KBL     : CURRENT GP BLOCK
 
 !-----------------------------------------------------------------------
 
@@ -135,14 +136,6 @@ SUBROUTINE CALLPARAD (KIDIA,KFDIA,KLON,KSMAX,KLEVS,KTILES,&
 ! PSST       : (OPEN) SEA SURFACE TEMPERATURE
 ! PEMISF     : BACKGROUND SURFACE LONGWAVE EMISSIVITY (SNOW-FREE).
 ! PLSM       : LAND/SEA MASK.
-! PCO2O      : Ocean CO2 flux
-! PCO2B      : Biosphere CO2 flux
-! PCO2A      : Anthropogenic CO2 flux
-! PCO2F      : Biomass burning CO2 flux
-! PCH4       : Agrregated CH4 surface fluxes
-! PCH4F      : CH4 fire emissions
-! PSF6       : SF6 emissions
-! PGFLFLX    : flux for GRG and TRAC species
 ! PGZ0MCL    : GRAVITY * ROUGHNESS LENGTH
 ! PMU0       : LOCAL COSINE OF INSTANTANEOUS SOLAR ZENITH ANGLE.
 ! PMU0M      : LOCAL COSINE OF INSTANTANEOUS MEAN SOLAR ZENITH ANGLE.
@@ -152,6 +145,7 @@ SUBROUTINE CALLPARAD (KIDIA,KFDIA,KLON,KSMAX,KLEVS,KTILES,&
 ! PHSTD      : STANDARD DEVIATION OF SUBGRID OROGRAPHY
 ! PHSDFOR    : NEW STANDARD DEVIATION OF SUBGRID OROGRAPHY
 ! PLZ0HCL    : LOGARITHM OF ROUGHNESS LENGTH FOR HEAT
+! PSD_VF5    : General array of horizontal climatalogical fields
 
 !-----------------------------------------------------------------------
 
@@ -262,13 +256,11 @@ SUBROUTINE CALLPARAD (KIDIA,KFDIA,KLON,KSMAX,KLEVS,KTILES,&
 !     RADHEAT   -
 !     VDFMAINS  -
 !     GWDRAG    -
-!     CUCALLN   -
 !     CUCALLN2  -
 !     COND      - 
 !     CONDAD    - 
 !     GWDRAG_WMSS -
 !     GWDRAG_WMSSAD -
-!     CUCALLNAD - 
 !     CUCALLN2AD - 
 !     GWDRAGAD  -
 !     VDFMAINSAD -
@@ -282,35 +274,37 @@ SUBROUTINE CALLPARAD (KIDIA,KFDIA,KLON,KSMAX,KLEVS,KTILES,&
 !     AUTHOR.
 !     -------
 !      ORIGINAL 93-10-04 M.HAMRUD/P.VITERBO (FROM APLPAR)
-!      J.F. MAHFOUF        E.C.M.W.F.          13/12/95
+!     J.F. MAHFOUF        E.C.M.W.F.          13/12/95
 
 !     MODIFICATIONS.
 !     --------------
-!      D.Salmond (15-10-01) FULLIMP mods
-!      2002-10-31 M. Janiskova (new cloud scheme - cloudst)
+!        D.Salmond (15-10-01) FULLIMP mods
+!              2002-10-31 M. Janiskova (new cloud scheme - cloudst)
 !      Modified 2003-12-15 P. Lopez: separate call to simplified convection scheme.
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      P. Viterbo 2004-05-24 Change surface units
-!      M. Ko"hler 2004-12-03 Adoptation to moist advection-diffusion PBL
-!      D.Salmond     22-Nov-2005 Mods for coarser/finer physics
-!      P. Lopez + P. Bechtold 2006-02-11  Add Tracers
-!      JJMorcrette 20060625 MODIS albedo
-!      G. Balsamo 20070115 Soil type
-!      A. Geer     25-04-2008  Rainy 4D-Var for multiple sensors
-!      G. Balsamo  10-10-2008  Lake tile
-!      A. Geer     01-10-2008  Rainy 4D-Var: tidying, orography, compatability
-!      M. Janiskova 2008-04-10 Frequency of calling LW radiation
-!      H. Hersbach   04-Dec-2009 10-m neutral wind
-!      M.Janiskova 18-09-2009  Call to non-orographic gwd
-!      S. Boussetta/G.Balsamo 05-2009 Added variable LAI
-!      M.Janiskova 18-05-2010  Modified use of saved trajectory for LEMWAVE
-!                              to avoid re-computation 
-!      A. Geer    07-Apr-2010 cloud / precip fraction for all-sky
+!     P. Viterbo 2004-05-24 Change surface units
+!     M. Ko"hler 2004-12-03 Adoptation to moist advection-diffusion PBL
+!        D.Salmond     22-Nov-2005 Mods for coarser/finer physics
+!     P. Lopez + P. Bechtold 2006-02-11  Add Tracers
+!     JJMorcrette 20060625 MODIS albedo
+!     G. Balsamo 20070115 Soil type
+!     A. Geer     25-04-2008  Rainy 4D-Var for multiple sensors
+!     G. Balsamo  10-10-2008  Lake tile
+!     A. Geer     01-10-2008  Rainy 4D-Var: tidying, orography, compatability
+!     M. Janiskova 2008-04-10 Frequency of calling LW radiation
+!     H. Hersbach   04-Dec-2009 10-m neutral wind
+!     M.Janiskova 18-09-2009  Call to non-orographic gwd
+!     S. Boussetta/G.Balsamo 05-2009 Added variable LAI
+!     M.Janiskova 18-05-2010  Modified use of saved trajectory for LEMWAVE
+!                             to avoid re-computation 
+!     A. Geer    07-Apr-2010 cloud / precip fraction for all-sky
 !      A. Alias    12-2010     Modification of call to RADHEAT
-!      A. Geer    21-Sep_2010 All-sky AMSU-A
-!      P. Lopez   07-Oct-2010 Added obs operator for ground-based radar composites (GBRAD)
-!      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TOROG
-!      J. Hague:  21-Mar-2011 : YGOM Derived type added
+!     A. Geer    21-Sep_2010 All-sky AMSU-A
+!     P. Lopez   07-Oct-2010 Added obs operator for ground-based radar composites (GBRAD)
+!     G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TOROG
+!     J. Hague:  21-Mar-2011 : YGOM Derived type added
+!     L. Jones   18-Oct-2011 : Tidied MACC variables in call list
+!     A. Geer    11-Jan-2012 Removed all-sky operator (MWAVE) - it's in HOP now.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -333,18 +327,16 @@ USE YOMNCL   , ONLY : LNCLIN
 USE YOELWRAD , ONLY : RADLWM, NLWFR
 USE YOEGWDWMS, ONLY : TGWDWMS, LREGWWMS
 USE YOMCT0   , ONLY : NSTOP
-USE YOMCUMFS , ONLY : LECUMFS2
 USE YOEGWWMS , ONLY : GTPHYGWWMS
 USE YOEPHY   , ONLY : LEMWAVE, NPRACCL
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,RSTATI
-USE YOMMWAVE , ONLY : MWAVE_PHYS_TYPE, MWAVE_RAD_TYPE, LEMWAVE_ACTIVE, N_SATSENS, MWAVE_ID
-USE PARMWAVE , ONLY : NMAX_CHAN
 USE YOMGBRAD , ONLY : GBRAD_PHYS_TYPE, GBRAD_RR_TYPE, LEGBRAD_ACTIVE
 USE YOM_YGFL , ONLY : YGFL, YAERO, NAERO,&
- & YGHG, NGHG, YGRG, NGRG, LFIRE, LCH4SFC, YLRCH4, NTRAC
+ & YGHG, NGHG, YGRG, NGRG, YLRCH4, NTRAC, NCHEM_DV, NCHEM, YPHYS, NGFL_PHYS
 USE TYPE_GEMS_PROFILES, ONLY : NGEMS
-USE GOMS_MIX , ONLY : YGOM, YGOM5
 USE YOMGC    , ONLY : TGSGEOM  ,TOROG
+
+USE SURFACE_FIELDS_MIX , ONLY : YSD_VFD, YSD_VF
 
 IMPLICIT NONE
 
@@ -359,7 +351,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP
-INTEGER(KIND=JPIM),INTENT(IN)    :: KBL
 LOGICAL           ,INTENT(IN)    :: LDRAIN1D
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT5(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQ5(KLON,KLEV)
@@ -398,14 +389,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSM(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBF(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALUVP(KLON), PALUVD(KLON), PALNIP(KLON), PALNID(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMISF(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCO2O(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCO2B(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCO2A(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCO2F(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCH4(KLON)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCH4F(KLON)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSF6(KLON)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLFLX(KLON,NGRG+NTRAC)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVL(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTVL(KLON) 
@@ -419,6 +402,7 @@ TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
 TYPE(TOROG)       ,INTENT(IN)    :: YDOROG
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGZ0MCL(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLZ0HCL(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSD_VF5(KLON,YSD_VFD%NDIM5)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGZ0M5(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLZ0H5(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENT5(KLON,KLEV)
@@ -485,8 +469,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGZ0M(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLZ0H(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTLE1(KLON) 
 
-!     Common arrays for rain/cloud MWave assimilation
-TYPE (MWAVE_RAD_TYPE), POINTER :: YD_MWAVE_RAD (:)
 !     Common arrays for rain radar assimilation
 TYPE (GBRAD_RR_TYPE), INTENT (INOUT) :: YD_GBRAD_RR (KLON)
 
@@ -559,6 +541,9 @@ REAL(KIND=JPRB) :: Z_PNEB(KLON,KLEV), Z_PQLI(KLON,KLEV),&
 REAL(KIND=JPRB) :: Z_PFRSOC(KLON,0:1),Z_PFRTHC(KLON,0:1)
 
 REAL(KIND=JPRB) :: Z_PEMTD (KLON,0:KLEV),Z_PTRSO (KLON,0:KLEV)
+
+REAL(KIND=JPRB) :: ZDUMMY(KLON,KLEV)
+
 REAL(KIND=JPRB) :: Z_ALBD5 (KLON,NSW), Z_ALBP5 (KLON,NSW)
 REAL(KIND=JPRB) :: Z_TRSODIR5 (KLON,NSW), Z_TRSODIF5 (KLON,NSW)
 REAL(KIND=JPRB) :: Z_SFSWDIR5 (KLON,NSW), Z_SFSWDIF5 (KLON,NSW)
@@ -590,7 +575,6 @@ REAL(KIND=JPRB) :: ZCEMTR5(KLON,0:1) , ZCTRSO5(KLON,0:1)
 REAL(KIND=JPRB) :: ZEMIR5(KLON),       ZEMIW5(KLON)
 REAL(KIND=JPRB) :: ZQRAIN5(KLON,KLEV), ZRAINT5(KLON,KLEV)
 REAL(KIND=JPRB) :: ZSUDU5(KLON)
-REAL(KIND=JPRB) :: ZLITOT5(KLON,KLEV) 
 REAL(KIND=JPRB) :: ZDSRP5(KLON), ZISUND5(KLON)
 REAL(KIND=JPRB) :: ZPA5(KLON,KLEV), ZPL5(KLON,KLEV), ZPI5(KLON,KLEV)
 REAL(KIND=JPRB) :: ZPA55(KLON,KLEV), ZPL55(KLON,KLEV), ZPI55(KLON,KLEV)
@@ -679,37 +663,6 @@ INTEGER(KIND=JPIM) :: ISTEP, IFREQWMS, ISTEPWMS
 
 LOGICAL :: LLSLPHY
 
-!*     Local arrays for rain/cloud MWave assimilation
-REAL (KIND=JPRB), TARGET, ALLOCATABLE :: ZPHYS_P_FW    (:,:)
-REAL (KIND=JPRB), TARGET, ALLOCATABLE :: ZPHYS_PH_FW   (:,:)
-REAL (KIND=JPRB), TARGET, ALLOCATABLE :: ZPHYS_T_FW    (:,:)
-REAL (KIND=JPRB), TARGET, ALLOCATABLE :: ZPHYS_Z_FW    (:,:)
-REAL (KIND=JPRB), TARGET, ALLOCATABLE :: ZPHYS_Q_FW    (:,:)
-REAL (KIND=JPRB), TARGET, ALLOCATABLE :: ZPHYS_CC_FW   (:,:)
-REAL (KIND=JPRB), TARGET, ALLOCATABLE :: ZPHYS_CWC_FW  (:,:)
-REAL (KIND=JPRB), TARGET, ALLOCATABLE :: ZPHYS_CIC_FW  (:,:)
-REAL (KIND=JPRB), TARGET, ALLOCATABLE :: ZPHYS_RFL_FW  (:,:)
-REAL (KIND=JPRB), TARGET, ALLOCATABLE :: ZPHYS_SFL_FW  (:,:)
-REAL (KIND=JPRB), TARGET, ALLOCATABLE :: ZPHYS_CRFL_FW (:,:)
-REAL (KIND=JPRB), TARGET, ALLOCATABLE :: ZPHYS_CSFL_FW (:,:)
-REAL (KIND=JPRB), TARGET, ALLOCATABLE :: ZPHYS_PFRC_FW (:,:) 
-    
-REAL (KIND=JPRB), TARGET, ALLOCATABLE :: ZPHYS_P_AD    (:,:)
-REAL (KIND=JPRB), TARGET, ALLOCATABLE :: ZPHYS_PH_AD   (:,:)
-REAL (KIND=JPRB), TARGET, ALLOCATABLE :: ZPHYS_T_AD    (:,:)
-REAL (KIND=JPRB), TARGET, ALLOCATABLE :: ZPHYS_Q_AD    (:,:)
-REAL (KIND=JPRB), TARGET, ALLOCATABLE :: ZPHYS_CC_AD   (:,:)
-REAL (KIND=JPRB), TARGET, ALLOCATABLE :: ZPHYS_CWC_AD  (:,:)
-REAL (KIND=JPRB), TARGET, ALLOCATABLE :: ZPHYS_CIC_AD  (:,:)
-REAL (KIND=JPRB), TARGET, ALLOCATABLE :: ZPHYS_RFL_AD  (:,:)
-REAL (KIND=JPRB), TARGET, ALLOCATABLE :: ZPHYS_SFL_AD  (:,:)
-REAL (KIND=JPRB), TARGET, ALLOCATABLE :: ZPHYS_CRFL_AD (:,:)
-REAL (KIND=JPRB), TARGET, ALLOCATABLE :: ZPHYS_CSFL_AD (:,:)
-REAL (KIND=JPRB), TARGET, ALLOCATABLE :: ZPHYS_PFRC_AD (:,:) 
-    
-TYPE (MWAVE_PHYS_TYPE), ALLOCATABLE :: YL_MWAVE_PHYS_FW (:)
-TYPE (MWAVE_PHYS_TYPE), ALLOCATABLE :: YL_MWAVE_PHYS_AD (:)
-
 !*     Local arrays for rain radar assimilation
 REAL (KIND=JPRB), TARGET :: ZPHYS2_P_FW    (KLON,KLEV)
 REAL (KIND=JPRB), TARGET :: ZPHYS2_PH_FW   (KLON,KLEV+1)
@@ -732,7 +685,6 @@ CHARACTER (LEN = 1) ::  CL_CDCONF
 REAL(KIND=JPRB) :: zmfude_rate(klon,klev)     ! UD detrainmnet rate
 REAL(KIND=JPRB) :: zmfdde_rate(klon,klev)     ! DD detrainmnet rate
 REAL(KIND=JPRB) :: zcape(klon)                ! CAPE (J/kg)
-REAL(KIND=JPRB) :: zwmean(klon)               ! vertically averaged updraught speed (M/S)
 
 ! FLAKE: Lake model (Local for PASSIVE introduction)
 REAL(KIND=JPRB) :: ZCLAKE5(KLON)
@@ -740,17 +692,13 @@ REAL(KIND=JPRB) :: ZHLICE5(KLON)
 REAL(KIND=JPRB) :: ZTLICE5 (KLON)
 REAL(KIND=JPRB) :: ZTLWML5 (KLON)
 
-INTEGER(KIND=JPIM) :: IMAPOMM, INOBS_USE, JOBS
-INTEGER(KIND=JPIM) :: IUSE(SIZE(YD_MWAVE_RAD))
-INTEGER(KIND=JPIM) :: IMWAVE_OBS
-LOGICAL            :: LLGRIDPOINT
-
 !----------------------------------------------------------------------------
 ! For convective/diffusive tracer Transport:
 
 INTEGER(KIND=JPIM)           :: ITRAC
 INTEGER(KIND=JPIM)           :: IAERO(NAERO) ! Index array for aerosol tracers
 INTEGER(KIND=JPIM)           :: IGRG(NGRG)   ! Index array for reactive gas tracers
+INTEGER(KIND=JPIM)           :: ICHEM(NCHEM)   ! Index array for chemistry
 INTEGER(KIND=JPIM)           :: ITRACER(NTRAC)   ! Index array for flexible tracers 
 REAL(KIND=JPRB), POINTER :: ZCEN5(:,:,:),ZTENC5(:,:,:),ZCEN(:,:,:) ,ZTENC (:,:,:),&
                            &ZTENC5_SKF(:,:,:), ZSCAV5(:)
@@ -759,7 +707,7 @@ REAL(KIND=JPRB), POINTER :: ZCFLX5(:,:), ZCFLX(:,:)
 !!REAL(KIND=JPRB), ALLOCATABLE :: ZTENCX5(:,:,:)
 !!REAL(KIND=JPRB), ALLOCATABLE :: ZTENCVD5(:,:,:)
 ! for GRG in coupled mode
-REAL(KIND=JPRB), POINTER :: ZGRGTEND(:,:,:)
+REAL(KIND=JPRB), POINTER :: ZGRGTEND(:,:,:), ZCHEMDV(:,:)
 
 !----------------------------------------------------------------------------
 
@@ -785,8 +733,6 @@ END INTERFACE
 #include "cloudstad.intfb.h"
 #include "cond.intfb.h"
 #include "condad.intfb.h"
-#include "cucalln.intfb.h"
-#include "cucallnad.intfb.h"
 #include "cucalln2.intfb.h"
 #include "cucalln2ad.intfb.h"
 #include "gems_dealloc.intfb.h"
@@ -808,7 +754,6 @@ END INTERFACE
 #include "updcal.intfb.h"
 #include "vdfmains.intfb.h"
 #include "vdfmainsad.intfb.h"
-#include "mwave_obsop_ad.intfb.h"
 #include "gbrad_obsop_ad.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -822,8 +767,6 @@ END INTERFACE
 !-----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CALLPARAD',0,ZHOOK_HANDLE)
-
-IMWAVE_OBS=SIZE(YD_MWAVE_RAD)
 
 !*         1.     INITIAL COMPUTATIONS.
 !                 ---------------------
@@ -862,9 +805,11 @@ ENDIF
 
 ITRAC=0
 IF (NGEMS > 0 .AND. LTRACLNPH) THEN
-  CALL GEMS_INIT( KIDIA, KFDIA, KLEV, KLON, ITRAC, PCO2O, PCO2B, PCO2A, PCO2F, &
-     &  PCH4, PCH4F, PSF6, PGFLFLX, YDGSGEOM%GEMU, PLSM, IGRG, ITRACER, IAERO, ZLRCH4, PGFL5, &
-     &  PTENGFL5, ZCEN5, ZTENC5, ZTENC5_SKF, ZCFLX5, ZSCAV5, ZGRGTEND)
+  JL=0
+  JK=0
+  CALL GEMS_INIT( KIDIA, KFDIA, KLEV, KLON, ITRAC, PSD_VF5, &
+     &  IGRG, ITRACER, IAERO, ICHEM, ZLRCH4, PGFL5, &
+     &  PTENGFL5, ZCEN5, ZTENC5, ZTENC5_SKF, ZCFLX5, ZSCAV5, ZGRGTEND, ZCHEMDV, JL, JK)
 ELSE
 ! ALLOCATE arrays so they can be passed to VDFOUTER etc. in the non-GEMS case
    ALLOCATE(ZCEN5(1,1,1))
@@ -890,12 +835,12 @@ ZCARDI = 0.0_JPRB
 ZCHAR(:)=ZRCHAR
 ZQRAIN5 (:,:) = 0.0_JPRB
 ZRAINT5 (:,:) = 0.0_JPRB
-ZLITOT5(:,:)=0.0_JPRB
 LLSLPHY=.FALSE.
 
 ZPA55(:,:) = 0.0_JPRB
 ZPL55(:,:) = 0.0_JPRB
 ZPI55(:,:) = 0.0_JPRB
+ZDUMMY(:,:)= 0.0_JPRB
 
 !*       1.1   FIRST TIME-STEP
 IF (KSTEP == KSTART) THEN
@@ -1389,11 +1334,11 @@ IF (LETRAJPT) THEN
         ENDDO
       ENDDO
       CALL CLOUDST &
-       & (KIDIA  , KFDIA , KLON , KTDIA , KLEV, LLSLPHY, LDRAIN1D,&
+       & (KIDIA  , KFDIA , KLON , KTDIA , KLEV, LDRAIN1D,&
        & TSPHY  , &
        & PAPRS5 , PAPRSF5, PQ5  , Z_PQSAT5  , PT5    , &
        & ZLUDE5 , ZLU5   , &
-       & ZTENT5 , ZTENQ5 , &
+       & ZTENT5 , ZTENT5 , ZTENQ5 , ZTENQ5 , &
        & ZPA5   , ZPI5   , ZPL5 , Z_PFPLSL5 , Z_PFPLSN5, &
        & Z_PFHPSL5, Z_PFHPSN5, ZCOVPTOT5 )  
 
@@ -1570,31 +1515,7 @@ ELSE
   
   IF (LECUMF2) THEN
 
-!*         5.1    CALL CUCALLN
-
-    IF (.NOT.LECUMFS2) THEN
-
-! TIEDTKE'S MASS FLUX CONVECTION SCHEME
-
-      CALL CUCALLN &
-       & ( KIDIA   , KFDIA , KLON  , KSMAX , KLEV,&
-       & KSTEP   , LLLAND,LLSLPHY,&
-       & TSPHY,&
-       & PT5     , PQ5   ,  PU5    , PV5 , ZLITOT5,&
-       & PVERVEL5, Z_PDIFTQ5, Z_PDIFTS5,   PAPRS5,&
-       & PRSF15  , PRS15  , ZGEOM15, ZGEOMH5,&
-       & PTENT5  , PTENQ5 , PTENU5 , PTENV5 , PACPR5,&
-       & ITOPC   , IBASC  , ITYPE,&
-       & ICBOT   , ICTOP  , IBOTSC , LLCUM  , LLSC,&
-       & LLSHCV  ,&
-       & ZLU5    , ZLUDE5 , ZMFU5  , ZMFD5,&
-       & Z_PDIFCQ5 , Z_PDIFCS5, Z_PFHPCL5, Z_PFHPCN5,&
-       & Z_PFPLCL5 , Z_PFPLCN5, Z_PSTRCU5, Z_PSTRCV5,&
-       & Z_PFCCQL5 , Z_PFCCQN5,&
-       & zmfude_rate ,    zmfdde_rate,   zcape,   zwmean,&
-       & ITRAC   , ZCEN5   , ZTENC5, ZSCAV5 )
-
-    ELSE
+!*         5.1    CALL CUCALLN2
 
 ! SIMPLIFIED MASS FLUX CONVECTION SCHEME (P. Lopez)
 
@@ -1605,7 +1526,7 @@ ELSE
        & PT5     , PQ5   ,  PU5    , PV5,&
        & PVERVEL5, Z_PDIFTQ5, Z_PDIFTS5, PAPRS5,&
        & PRSF15  , PRS15  , ZGEOM15, ZGEOMH5,&
-       & PTENT5  , PTENQ5 , PTENU5 , PTENV5 , PACPR5,&
+       & PTENT5  , PTENT5 , PTENQ5 , PTENQ5 , PTENU5 , PTENV5 , PACPR5,&
        & ITOPC   , IBASC  , ITYPE,&
        & ICBOT   , ICTOP  , IBOTSC , LLCUM  , LLSC,&
        & ZLU5    , ZLUDE5 , ZMFU5  , ZMFD5,&
@@ -1614,8 +1535,6 @@ ELSE
        & Z_PFCCQL5 , Z_PFCCQN5,&
        & zmfude_rate ,    zmfdde_rate,   zcape,&
        & ITRAC   , ZCEN5   , ZTENC5, ZSCAV5 )
-
-    ENDIF
 
 !     ***  LOCAL STORAGE OF UPDATED TENDENCIES ***
 
@@ -1651,10 +1570,10 @@ ELSE
 !*         6.1    CALL COND
 
     CALL COND &
-     & ( KIDIA , KFDIA , KLON  , KLEV , LLSLPHY,&
+     & ( KIDIA , KFDIA , KLON  , KLEV ,&
      & TSPHY,&
      & PT5    , PQ5    , PRS15,   PRSF15,&
-     & PTENT5,  PTENQ5,&
+     & PTENT5, PTENT5, PTENQ5, PTENQ5,&
      & Z_PFHPSL5, Z_PFHPSN5, Z_PFPLSL5, Z_PFPLSN5          )  
 
   ELSEIF( LENCLD2 ) THEN
@@ -1662,11 +1581,11 @@ ELSE
 !*         6.2     CALL CLOUDST
 
     CALL CLOUDST &
-     & (KIDIA  , KFDIA , KLON , KTDIA , KLEV, LLSLPHY, LDRAIN1D,&
+     & (KIDIA  , KFDIA , KLON , KTDIA , KLEV, LDRAIN1D,&
      & TSPHY  , &
      & PAPRS5 , PAPRSF5, PQ5  , Z_PQSAT5  , PT5    , &
      & ZLUDE5 , ZLU5   , &
-     & PTENT5 , PTENQ5 , &
+     & PTENT5 , PTENT5 , PTENQ5 , PTENQ5 , &
      & ZPA5   , ZPI5   , ZPL5 , Z_PFPLSL5 , Z_PFPLSN5, &
      & Z_PFHPSL5, Z_PFHPSN5, ZCOVPTOT5 )  
   ENDIF
@@ -1759,6 +1678,7 @@ ELSE
     Z_PFWEV5(JL)=0.0_JPRB
   ENDDO
 ENDIF
+
 !     ------------------------------------------------------------------
 
 !*              11.     END OF E.C.M.W.F. PHYSICS
@@ -1967,241 +1887,32 @@ IF (LEGBRAD_ACTIVE) THEN
   ENDIF
 ENDIF
 
-!*      AD-OBSERVATION OPERATOR FOR MW-RADIANCE ASSIMILATION
+! Diagnostic fields require by AD observation operator for all-sky observations
+IF(NGFL_PHYS > 0) THEN  
 
-IF (LEMWAVE_ACTIVE) THEN
-
-  INOBS_USE = 0
+  DO JK = KLEV, 1, -1
    DO JL = KIDIA, KFDIA
-    DO JOBS = 1, IMWAVE_OBS
     
-      IF( YD_MWAVE_RAD (JOBS) % JROF == JL + KSTGLO - 1 ) THEN
-
-        ! Gather list of observations to be used here
-        INOBS_USE = INOBS_USE + 1
-        IUSE(INOBS_USE) = JOBS
-
+      Z_PFPLSL (JL,JK-1) = Z_PFPLSL (JL,JK-1) + 0.5_JPRB * PGFL(JL,JK,YPHYS(4)%MP)
+      Z_PFPLSL (JL,JK  ) = Z_PFPLSL (JL,JK  ) + 0.5_JPRB * PGFL(JL,JK,YPHYS(4)%MP)
+      Z_PFPLSN (JL,JK-1) = Z_PFPLSN (JL,JK-1) + 0.5_JPRB * PGFL(JL,JK,YPHYS(5)%MP)
+      Z_PFPLSN (JL,JK  ) = Z_PFPLSN (JL,JK  ) + 0.5_JPRB * PGFL(JL,JK,YPHYS(5)%MP)
+      Z_PFPLCL (JL,JK-1) = Z_PFPLCL (JL,JK-1) + 0.5_JPRB * PGFL(JL,JK,YPHYS(6)%MP)
+      Z_PFPLCL (JL,JK  ) = Z_PFPLCL (JL,JK  ) + 0.5_JPRB * PGFL(JL,JK,YPHYS(6)%MP)
+      Z_PFPLCN (JL,JK-1) = Z_PFPLCN (JL,JK-1) + 0.5_JPRB * PGFL(JL,JK,YPHYS(7)%MP)
+      Z_PFPLCN (JL,JK  ) = Z_PFPLCN (JL,JK  ) + 0.5_JPRB * PGFL(JL,JK,YPHYS(7)%MP)
+      IF (LENCLD2) THEN 
+        ZPL (JL,JK) = ZPL (JL,JK) + PGFL(JL,JK,YPHYS(1)%MP)
+        ZPI (JL,JK) = ZPI (JL,JK) + PGFL(JL,JK,YPHYS(2)%MP)
+        ZPA (JL,JK) = ZPA (JL,JK) + PGFL(JL,JK,YPHYS(3)%MP)
+        ZCOVPTOT (JL,JK) = ZCOVPTOT (JL,JK) + PGFL(JL,JK,YPHYS(8)%MP)
       ENDIF
-    ENDDO
+      PGFL(JL,JK,YPHYS(1:NGFL_PHYS)%MP) = 0.0_JPRB 
+
   ENDDO
-
-  ! Allocate space - we should really just be pointing at the original profiles
-  ! See p.107 Metcalf + Reid: "This is now recognized as a mistake ... in F90 ..!"
-  ALLOCATE( YL_MWAVE_PHYS_FW(INOBS_USE) )
-  ALLOCATE( YL_MWAVE_PHYS_AD(INOBS_USE) )
-  ALLOCATE( ZPHYS_P_FW    (INOBS_USE,KLEV))
-  ALLOCATE( ZPHYS_PH_FW   (INOBS_USE,KLEV+1))
-  ALLOCATE( ZPHYS_T_FW    (INOBS_USE,KLEV))
-  ALLOCATE( ZPHYS_Z_FW    (INOBS_USE,KLEV))
-  ALLOCATE( ZPHYS_Q_FW    (INOBS_USE,KLEV))
-  ALLOCATE( ZPHYS_CC_FW   (INOBS_USE,KLEV))
-  ALLOCATE( ZPHYS_CWC_FW  (INOBS_USE,KLEV))
-  ALLOCATE( ZPHYS_CIC_FW  (INOBS_USE,KLEV))
-  ALLOCATE( ZPHYS_RFL_FW  (INOBS_USE,KLEV))
-  ALLOCATE( ZPHYS_SFL_FW  (INOBS_USE,KLEV))
-  ALLOCATE( ZPHYS_CRFL_FW (INOBS_USE,KLEV))
-  ALLOCATE( ZPHYS_CSFL_FW (INOBS_USE,KLEV))
-  ALLOCATE( ZPHYS_PFRC_FW (INOBS_USE,KLEV))
-  ALLOCATE( ZPHYS_P_AD    (INOBS_USE,KLEV))
-  ALLOCATE( ZPHYS_PH_AD   (INOBS_USE,KLEV+1))
-  ALLOCATE( ZPHYS_T_AD    (INOBS_USE,KLEV))
-  ALLOCATE( ZPHYS_Q_AD    (INOBS_USE,KLEV))
-  ALLOCATE( ZPHYS_CC_AD   (INOBS_USE,KLEV))
-  ALLOCATE( ZPHYS_CWC_AD  (INOBS_USE,KLEV))
-  ALLOCATE( ZPHYS_CIC_AD  (INOBS_USE,KLEV))
-  ALLOCATE( ZPHYS_RFL_AD  (INOBS_USE,KLEV))
-  ALLOCATE( ZPHYS_SFL_AD  (INOBS_USE,KLEV))
-  ALLOCATE( ZPHYS_CRFL_AD (INOBS_USE,KLEV))
-  ALLOCATE( ZPHYS_CSFL_AD (INOBS_USE,KLEV))
-  ALLOCATE( ZPHYS_PFRC_AD (INOBS_USE,KLEV))
-
-  DO JOBS = 1, INOBS_USE 
-    YL_MWAVE_PHYS_FW (JOBS) % NLEVELS   = KLEV
-    YL_MWAVE_PHYS_FW (JOBS) % P   => ZPHYS_P_FW   (JOBS,:)
-    YL_MWAVE_PHYS_FW (JOBS) % PH  => ZPHYS_PH_FW  (JOBS,:)
-    YL_MWAVE_PHYS_FW (JOBS) % T   => ZPHYS_T_FW   (JOBS,:)
-    YL_MWAVE_PHYS_FW (JOBS) % Z   => ZPHYS_Z_FW   (JOBS,:)
-    YL_MWAVE_PHYS_FW (JOBS) % Q   => ZPHYS_Q_FW   (JOBS,:)
-    YL_MWAVE_PHYS_FW (JOBS) % RFL => ZPHYS_RFL_FW (JOBS,:)
-    YL_MWAVE_PHYS_FW (JOBS) % SFL => ZPHYS_SFL_FW (JOBS,:)
-    YL_MWAVE_PHYS_FW (JOBS) % CRFL=> ZPHYS_CRFL_FW(JOBS,:)
-    YL_MWAVE_PHYS_FW (JOBS) % CSFL=> ZPHYS_CSFL_FW(JOBS,:)
-    YL_MWAVE_PHYS_FW (JOBS) % CWC => ZPHYS_CWC_FW (JOBS,:)
-    YL_MWAVE_PHYS_FW (JOBS) % CIC => ZPHYS_CIC_FW (JOBS,:)
-    YL_MWAVE_PHYS_FW (JOBS) % CC  => ZPHYS_CC_FW  (JOBS,:)
-    YL_MWAVE_PHYS_FW (JOBS) % PFRC=> ZPHYS_PFRC_FW(JOBS,:)
-    YL_MWAVE_PHYS_AD (JOBS) % NLEVELS   = KLEV
-    YL_MWAVE_PHYS_AD (JOBS) % P   => ZPHYS_P_AD   (JOBS,:)
-    YL_MWAVE_PHYS_AD (JOBS) % PH  => ZPHYS_PH_AD  (JOBS,:)
-    YL_MWAVE_PHYS_AD (JOBS) % T   => ZPHYS_T_AD   (JOBS,:)
-    YL_MWAVE_PHYS_AD (JOBS) % Q   => ZPHYS_Q_AD   (JOBS,:)
-    YL_MWAVE_PHYS_AD (JOBS) % RFL => ZPHYS_RFL_AD (JOBS,:)
-    YL_MWAVE_PHYS_AD (JOBS) % SFL => ZPHYS_SFL_AD (JOBS,:)
-    YL_MWAVE_PHYS_AD (JOBS) % CRFL=> ZPHYS_CRFL_AD(JOBS,:)
-    YL_MWAVE_PHYS_AD (JOBS) % CSFL=> ZPHYS_CSFL_AD(JOBS,:)
-    YL_MWAVE_PHYS_AD (JOBS) % CWC => ZPHYS_CWC_AD (JOBS,:)
-    YL_MWAVE_PHYS_AD (JOBS) % CIC => ZPHYS_CIC_AD (JOBS,:)
-    YL_MWAVE_PHYS_AD (JOBS) % CC  => ZPHYS_CC_AD  (JOBS,:)
-    YL_MWAVE_PHYS_AD (JOBS) % PFRC=> ZPHYS_PFRC_AD(JOBS,:)
-  ENDDO
-    
-  DO JOBS = 1, INOBS_USE 
-    JL = YD_MWAVE_RAD (IUSE(JOBS)) % JROF - KSTGLO + 1
-    YL_MWAVE_PHYS_FW (JOBS) % JROF = YD_MWAVE_RAD (IUSE(JOBS)) % JROF
-    YL_MWAVE_PHYS_AD (JOBS) % JROF = YD_MWAVE_RAD (IUSE(JOBS)) % JROF
-
-    YL_MWAVE_PHYS_FW (JOBS) % P   (1:KLEV)   = PAPRSF5 (JL,1:KLEV)  
-    YL_MWAVE_PHYS_FW (JOBS) % PH  (1:KLEV+1) = PAPRS5  (JL,0:KLEV)
-
-    IMAPOMM = YD_MWAVE_RAD (IUSE(JOBS)) % MAPOMM
-    LLGRIDPOINT = MWAVE_ID( YD_MWAVE_RAD (IUSE(JOBS)) % ISAT ) % LGRIDPOINT
-    IF ((.NOT. YGOM%YGLOB%LPREMPOBS) .AND. (IMAPOMM /= -1) .AND. (.NOT. LLGRIDPOINT)) THEN
-      ! Get a properly interpolated T profile from the GOM arrays
-      YL_MWAVE_PHYS_FW (JOBS) % T (1:KLEV) = YGOM5%YUA(IMAPOMM) % T (1:KLEV)
-    ELSE
-      ! Just use nearest grid point
-      YL_MWAVE_PHYS_FW (JOBS) % T (1:KLEV) = PT5 (JL,1:KLEV)
-    ENDIF
-
-    YL_MWAVE_PHYS_FW (JOBS) % Z   (1:KLEV) = PAPHIF5 (JL,1:KLEV) ! VarBC only, no need for GOM
-    
-    YL_MWAVE_PHYS_FW (JOBS) % Q   (1:KLEV)   = PQ5     (JL,1:KLEV)
-    
-      DO JK = 1, KLEV
-         YL_MWAVE_PHYS_FW (JOBS) % RFL (JK)  = 0.5_JPRB * (Z_PFPLSL5 (JL,JK) + Z_PFPLSL5 (JL,JK-1))
-         YL_MWAVE_PHYS_FW (JOBS) % SFL (JK)  = 0.5_JPRB * (Z_PFPLSN5 (JL,JK) + Z_PFPLSN5 (JL,JK-1))
-         YL_MWAVE_PHYS_FW (JOBS) % CRFL (JK) = 0.5_JPRB * (Z_PFPLCL5 (JL,JK) + Z_PFPLCL5 (JL,JK-1))
-         YL_MWAVE_PHYS_FW (JOBS) % CSFL (JK) = 0.5_JPRB * (Z_PFPLCN5 (JL,JK) + Z_PFPLCN5 (JL,JK-1))
       ENDDO
-      
-      IF (LENCLD2) THEN  
-        YL_MWAVE_PHYS_FW (JOBS) % CWC (1:KLEV) = ZPL5 (JL,1:KLEV)
-        YL_MWAVE_PHYS_FW (JOBS) % CIC (1:KLEV) = ZPI5 (JL,1:KLEV)
-        YL_MWAVE_PHYS_FW (JOBS) % CC  (1:KLEV) = ZPA5 (JL,1:KLEV)
-        YL_MWAVE_PHYS_FW (JOBS) % PFRC(1:KLEV) = ZCOVPTOT5 (JL,1:KLEV)
-      ELSE
-        YL_MWAVE_PHYS_FW (JOBS) % CWC (1:KLEV) = 0.0_JPRB
-        YL_MWAVE_PHYS_FW (JOBS) % CIC (1:KLEV) = 0.0_JPRB
-        YL_MWAVE_PHYS_FW (JOBS) % CC  (1:KLEV) = 0.0_JPRB
-        YL_MWAVE_PHYS_FW (JOBS) % PFRC(1:KLEV) = 0.0_JPRB
       ENDIF
 
-    YL_MWAVE_PHYS_FW (JOBS) % U10  = ZUCFL5 (JL)
-    YL_MWAVE_PHYS_FW (JOBS) % V10  = ZVCFL5 (JL)
-    YL_MWAVE_PHYS_FW (JOBS) % T2M  = ZTCFL5 (JL)
-    YL_MWAVE_PHYS_FW (JOBS) % Q2M  = ZQCFL5 (JL)
-    YL_MWAVE_PHYS_FW (JOBS) % TSK  = PTL5   (JL)
-      
-    YL_MWAVE_PHYS_FW (JOBS) % LSM  = PLSM   (JL)
-    YL_MWAVE_PHYS_FW (JOBS) % SIM  = PCI    (JL)
-      
-    YL_MWAVE_PHYS_FW (JOBS) % SLAT = YDGSGEOM%GEMU  (JL)
-    YL_MWAVE_PHYS_FW (JOBS) % SLON = YDGSGEOM%GESLO (JL)
-    YL_MWAVE_PHYS_FW (JOBS) % CLON = YDGSGEOM%GECLO (JL)
-    YL_MWAVE_PHYS_FW (JOBS) % OROG = YDOROG%OROG  (JL) / RG ! Convert to metres
-            
-    YL_MWAVE_PHYS_AD (JOBS) % P  (1:KLEV)   = 0.0_JPRB
-    YL_MWAVE_PHYS_AD (JOBS) % PH (1:KLEV+1) = 0.0_JPRB
-    YL_MWAVE_PHYS_AD (JOBS) % T  (1:KLEV)   = 0.0_JPRB
-    YL_MWAVE_PHYS_AD (JOBS) % Q  (1:KLEV)   = 0.0_JPRB
-    
-      YL_MWAVE_PHYS_AD (JOBS) % RFL (1:KLEV) = 0.0_JPRB
-      YL_MWAVE_PHYS_AD (JOBS) % SFL (1:KLEV) = 0.0_JPRB
-      YL_MWAVE_PHYS_AD (JOBS) % CRFL(1:KLEV) = 0.0_JPRB
-      YL_MWAVE_PHYS_AD (JOBS) % CSFL(1:KLEV) = 0.0_JPRB
-      YL_MWAVE_PHYS_AD (JOBS) % CWC (1:KLEV) = 0.0_JPRB
-      YL_MWAVE_PHYS_AD (JOBS) % CIC (1:KLEV) = 0.0_JPRB
-      YL_MWAVE_PHYS_AD (JOBS) % CC  (1:KLEV) = 0.0_JPRB
-      YL_MWAVE_PHYS_AD (JOBS) % PFRC(1:KLEV) = 0.0_JPRB
-    
-    YL_MWAVE_PHYS_AD (JOBS) % U10  = 0.0_JPRB
-    YL_MWAVE_PHYS_AD (JOBS) % V10  = 0.0_JPRB
-    YL_MWAVE_PHYS_AD (JOBS) % T2M  = 0.0_JPRB 
-    YL_MWAVE_PHYS_AD (JOBS) % Q2M  = 0.0_JPRB
-    YL_MWAVE_PHYS_AD (JOBS) % TSK  = 0.0_JPRB
-      
-    YL_MWAVE_PHYS_AD (JOBS) % LSM  = 0.0_JPRB
-    YL_MWAVE_PHYS_AD (JOBS) % SIM  = 0.0_JPRB
-      
-    YL_MWAVE_PHYS_AD (JOBS) % SLAT = 0.0_JPRB  
-    YL_MWAVE_PHYS_AD (JOBS) % SLON = 0.0_JPRB  
-    YL_MWAVE_PHYS_AD (JOBS) % CLON = 0.0_JPRB  
-    YL_MWAVE_PHYS_AD (JOBS) % OROG = 0.0_JPRB  
-   ENDDO
-
-  CALL MWAVE_OBSOP_AD (INOBS_USE, KLEV, NMAX_CHAN, IUSE(1:INOBS_USE), KBL, YL_MWAVE_PHYS_FW, YL_MWAVE_PHYS_AD, YD_MWAVE_RAD)
-
-  DO JOBS = 1, INOBS_USE 
-    JL = YD_MWAVE_RAD (IUSE(JOBS)) % JROF - KSTGLO + 1
-      
-    PAPRSF  (JL,1:KLEV) = PAPRSF (JL,1:KLEV) + YL_MWAVE_PHYS_AD (JOBS) % P  (1:KLEV)
-    PAPRS   (JL,0:KLEV) = PAPRS  (JL,0:KLEV) + YL_MWAVE_PHYS_AD (JOBS) % PH (1:KLEV+1)
-
-    IMAPOMM = YD_MWAVE_RAD (IUSE(JOBS)) % MAPOMM
-    LLGRIDPOINT = MWAVE_ID( YD_MWAVE_RAD (IUSE(JOBS)) % ISAT ) % LGRIDPOINT
-    IF ((.NOT. YGOM%YGLOB%LPREMPOBS) .AND. (IMAPOMM /= -1) .AND. (.NOT. LLGRIDPOINT)) THEN
-      YGOM%YUA(IMAPOMM) % T (1:KLEV) = YGOM%YUA(IMAPOMM) % T (1:KLEV) + YL_MWAVE_PHYS_AD (JOBS) % T (1:KLEV)
-    ELSE
-      PT(JL,1:KLEV)                = PT(JL,1:KLEV)                + YL_MWAVE_PHYS_AD (JOBS) % T (1:KLEV)
-    ENDIF
-
-    PQ      (JL,1:KLEV) = PQ     (JL,1:KLEV) + YL_MWAVE_PHYS_AD (JOBS) % Q  (1:KLEV)
-      
-    YL_MWAVE_PHYS_AD (JOBS) % P  (:) = 0.0_JPRB
-    YL_MWAVE_PHYS_AD (JOBS) % PH (:) = 0.0_JPRB
-    YL_MWAVE_PHYS_AD (JOBS) % T  (:) = 0.0_JPRB
-    YL_MWAVE_PHYS_AD (JOBS) % Q  (:) = 0.0_JPRB      
-
-      IF (LENCLD2) THEN  
-        ZPA (JL,1:KLEV) = ZPA (JL,1:KLEV) + YL_MWAVE_PHYS_AD (JOBS) % CC  (1:KLEV)
-        ZPL (JL,1:KLEV) = ZPL (JL,1:KLEV) + YL_MWAVE_PHYS_AD (JOBS) % CWC (1:KLEV)
-        ZPI (JL,1:KLEV) = ZPI (JL,1:KLEV) + YL_MWAVE_PHYS_AD (JOBS) % CIC (1:KLEV)
-        ZCOVPTOT (JL,1:KLEV) = ZCOVPTOT (JL,1:KLEV) + YL_MWAVE_PHYS_AD (JOBS) % PFRC (1:KLEV) 
-      ENDIF
-
-      YL_MWAVE_PHYS_AD (JOBS) % PFRC(:) = 0.0_JPRB
-      YL_MWAVE_PHYS_AD (JOBS) % CC  (:) = 0.0_JPRB
-      YL_MWAVE_PHYS_AD (JOBS) % CWC (:) = 0.0_JPRB
-      YL_MWAVE_PHYS_AD (JOBS) % CIC (:) = 0.0_JPRB
-   
-      DO JK = KLEV, 1, -1
-         Z_PFPLSN (JL,JK-1) = Z_PFPLSN (JL,JK-1) + 0.5_JPRB * YL_MWAVE_PHYS_AD (JOBS) % SFL (JK)
-         Z_PFPLCN (JL,JK-1) = Z_PFPLCN (JL,JK-1) + 0.5_JPRB * YL_MWAVE_PHYS_AD (JOBS) % CSFL(JK)
-         Z_PFPLSN (JL,JK  ) = Z_PFPLSN (JL,JK  ) + 0.5_JPRB * YL_MWAVE_PHYS_AD (JOBS) % SFL (JK)
-         Z_PFPLCN (JL,JK  ) = Z_PFPLCN (JL,JK  ) + 0.5_JPRB * YL_MWAVE_PHYS_AD (JOBS) % CSFL(JK)
-         YL_MWAVE_PHYS_AD (JOBS) % SFL (JK) = 0.0_JPRB
-         YL_MWAVE_PHYS_AD (JOBS) % CSFL (JK) = 0.0_JPRB
-
-         Z_PFPLSL (JL,JK-1) = Z_PFPLSL (JL,JK-1) + 0.5_JPRB * YL_MWAVE_PHYS_AD (JOBS) % RFL (JK)
-         Z_PFPLCL (JL,JK-1) = Z_PFPLCL (JL,JK-1) + 0.5_JPRB * YL_MWAVE_PHYS_AD (JOBS) % CRFL(JK)
-         Z_PFPLSL (JL,JK  ) = Z_PFPLSL (JL,JK  ) + 0.5_JPRB * YL_MWAVE_PHYS_AD (JOBS) % RFL (JK)
-         Z_PFPLCL (JL,JK  ) = Z_PFPLCL (JL,JK  ) + 0.5_JPRB * YL_MWAVE_PHYS_AD (JOBS) % CRFL(JK)
-         YL_MWAVE_PHYS_AD (JOBS) % RFL (JK) = 0.0_JPRB
-         YL_MWAVE_PHYS_AD (JOBS) % CRFL (JK) = 0.0_JPRB
-      ENDDO
-
-    ZUCFL (JL) = ZUCFL (JL) + YL_MWAVE_PHYS_AD (JOBS) % U10
-    ZVCFL (JL) = ZVCFL (JL) + YL_MWAVE_PHYS_AD (JOBS) % V10
-    ZTCFL (JL) = ZTCFL (JL) + YL_MWAVE_PHYS_AD (JOBS) % T2M
-    ZQCFL (JL) = ZQCFL (JL) + YL_MWAVE_PHYS_AD (JOBS) % Q2M
-    PTL   (JL) = PTL   (JL) + YL_MWAVE_PHYS_AD (JOBS) % TSK
-      
-    YL_MWAVE_PHYS_AD (JOBS) % U10 = 0.0_JPRB  
-    YL_MWAVE_PHYS_AD (JOBS) % V10 = 0.0_JPRB  
-    YL_MWAVE_PHYS_AD (JOBS) % T2M = 0.0_JPRB  
-    YL_MWAVE_PHYS_AD (JOBS) % Q2M = 0.0_JPRB  
-    YL_MWAVE_PHYS_AD (JOBS) % TSK = 0.0_JPRB  
-      
-   ENDDO
-
-  DEALLOCATE( YL_MWAVE_PHYS_FW, YL_MWAVE_PHYS_AD, ZPHYS_P_FW, ZPHYS_PH_FW)
-  DEALLOCATE( ZPHYS_T_FW, ZPHYS_Z_FW, ZPHYS_Q_FW, ZPHYS_CC_FW, ZPHYS_CWC_FW, ZPHYS_CIC_FW)
-  DEALLOCATE( ZPHYS_RFL_FW, ZPHYS_SFL_FW, ZPHYS_P_AD, ZPHYS_PH_AD, ZPHYS_T_AD)
-  DEALLOCATE( ZPHYS_Q_AD, ZPHYS_CC_AD, ZPHYS_CWC_AD, ZPHYS_CIC_AD, ZPHYS_RFL_AD)
-  DEALLOCATE( ZPHYS_SFL_AD, ZPHYS_CRFL_FW, ZPHYS_CRFL_AD, ZPHYS_CSFL_FW, ZPHYS_CSFL_AD)
-  DEALLOCATE( ZPHYS_PFRC_FW, ZPHYS_PFRC_AD)
-
-ENDIF
 !     ------------------------------------------------------------------
 
 !*              10.     END OF E.C.M.W.F. PHYSICS
@@ -2416,33 +2127,6 @@ ENDIF
 
 IF (LECUMF2) THEN
 
-  IF (.NOT.LECUMFS2) THEN
-  
-
-! TIEDTKE'S MASS FLUX CONVECTION SCHEME
-
-    CALL CUCALLNAD &
-     & (  KIDIA,    KFDIA,    KLON,   KLEV,&
-     & LLLAND,&
-     & TSPHY,&
-     & PT5,      PQ5,      PU5,      PV5  ,   ZLITOT5,&
-     & PVERVEL5, Z_PDIFTQ5,  Z_PDIFTS5,&
-     & PRSF15,   PRS15,    ZGEOM15,  ZGEOMH5,&
-     & ZTENT55D, ZTENQ55D, ZTENU55D, ZTENV55D,&
-     & ITYPE,&
-     & ICBOT,    ICTOP,    IBOTSC,   LLCUM,   LLSC,&
-     & ZLU5,     ZLUDE5,   ZMFU5,    ZMFD5,&
-     & Z_PFPLCL5,  Z_PFPLCN5,&
-     & ITRAC,    ZCEN5,    ZTENC55D, ZSCAV5,&
-     & PT,       PQ,       PU,       PV,&
-     & PVERVEL,  PDIFTQ,   PDIFTS,&
-     & PRSF1,    PRS1,     ZGEOM1,   ZGEOMH,&
-     & PTENT,    PTENQ,    PTENU,    PTENV,&
-     & ZLU,      ZLUDE,    ZMFU,     ZMFD,&
-     & ZCEN  , ZTENC )  
-
-  ELSE
-
 ! SIMPLIFIED MASS FLUX CONVECTION SCHEME (P. Lopez)
 
     CALL CUCALLN2AD &
@@ -2468,10 +2152,7 @@ IF (LECUMF2) THEN
      & Z_PFPLCL,   Z_PFPLCN,   Z_PSTRCU,   Z_PSTRCV,  Z_PFCCQL ,Z_PFCCQN,&
      & ZCEN  , ZTENC )  
 
-  ENDIF
-  
 !*         5.2    SET CONVECTIVE CLOUD PARAMETERS FOR NEXT TIME-STEP
-
 
   DO JL=KIDIA,KFDIA
     PNTOP(JL)=REAL ( ITOPC(JL),JPRB)  + 0.01_JPRB
@@ -2815,7 +2496,7 @@ IF (NGEMS > 0) THEN
 ENDIF
 
 IF (NGEMS > 0 .AND. LTRACLNPH) THEN
-  CALL GEMS_DEALLOC( ZCEN5, ZTENC5, ZTENC5_SKF, ZCFLX5, ZSCAV5, ZGRGTEND)
+  CALL GEMS_DEALLOC( ZCEN5, ZTENC5, ZTENC5_SKF, ZCFLX5, ZSCAV5, ZGRGTEND, ZCHEMDV )
   CALL GEMS_DEALLOC_AD( ZCEN, ZTENC, ZCFLX)
 ELSE
   DEALLOCATE(ZCEN5,ZTENC5,ZCFLX5)

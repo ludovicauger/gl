@@ -19,13 +19,12 @@ SUBROUTINE OBSVAD
 !      R. El Kathib     28-Aug-2009 Optimizations.
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : NCONF, NPRINTLEV
-USE YOMOBSET , ONLY : NSETOT
-USE YOMVAR   , ONLY : NSIM4D   ,NDIAG    ,NSIM4DL
-USE YOMCT0B  , ONLY : LECMWF
+USE PARKIND1 , ONLY : JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : LECMWF, NCONF, NPRINTLEV
+USE YOMVAR   , ONLY : NSIM4D, NDIAG, NSIM4DL
+USE GOM_MOD  , ONLY : GOM, GOM5, GOM_PRINT_RMS
+USE YOMLUN   , ONLY : NULOUT 
 
 IMPLICIT NONE
 
@@ -37,7 +36,6 @@ IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "prtgom.intfb.h"
 #include "taskobad.intfb.h"
 IF (LHOOK) CALL DR_HOOK('OBSVAD',0,ZHOOK_HANDLE)
 CALL GSTATS(42,0)
@@ -50,7 +48,13 @@ CALL GSTATS(42,0)
 !*      1.1. COMPUTATION OF THE OBSERVATION SETS
 
 IF(NCONF/100==1.AND. NDIAG/=0.AND. NSIM4D==0 ) THEN
-  IF(LECMWF.OR.NPRINTLEV/= 0)CALL PRTGOM(1,NSETOT)
+  IF(LECMWF.OR.NPRINTLEV/= 0) THEN
+
+    WRITE(NULOUT,*) '------------------------------------------------------'
+    WRITE(NULOUT,*)' OBSERVATION POOL TRAJECTORY GOM ARRAYS, NSIM4D=',NSIM4D
+    CALL GOM_PRINT_RMS(GOM5)
+
+  ENDIF 
 ENDIF
 
 !*    1.2.MULTITASKED PROCESSING OF THE DIFFERENT SETS OF OBSERVATIONS
@@ -74,18 +78,17 @@ CALL TASKOBAD
 !*    ------------------------------------------------------------------
 
 !*    5. Diagnostic print of the GOM arrays (Useful for debugging).
-!*       In the normal incremental 3D-Var this will give three
-!*       sets of output:
-!*       1) RMS of FG at observation points (model levels)
-!*       2) RMS of gradient, first simulation
-!*       3) RMS of gradient, last  simulation
 !*       NDIAG.NE.0 avoids print during GRTEST
 !        ---------------------------------------------------------
 
 CALL GSTATS(42,1)
 IF(NCONF/100 == 1.AND. NDIAG /= 0.AND. &
    & (NSIM4D == 0.OR. NSIM4D == NSIM4DL) ) THEN  
-  CALL PRTGOM(1,NSETOT)
+
+  WRITE(NULOUT,*) '------------------------------------------------------'
+  WRITE(NULOUT,*) ' OBSERVATION POOL ADJOINT GOM ARRAYS, NSIM4D=',NSIM4D
+  CALL GOM_PRINT_RMS(GOM)
+
 ENDIF
 
 !     ------------------------------------------------------------------

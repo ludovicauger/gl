@@ -1,11 +1,3 @@
-!option! -Nv -NO
-#ifdef VPP
-!OCL SCALAR
-#endif
-#ifdef RS6K
-@PROCESS NOOPTIMIZE
-#endif
-!pgi$r opt=0
 SUBROUTINE SU_MCICA
 
 !**** *SU_MCICA*   - INITIALIZE COMMON YOE_MCICA

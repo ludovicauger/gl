@@ -46,11 +46,10 @@ SUBROUTINE SUPHY3(KULOUT)
 !      K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLUN   , ONLY : NULNAM
-USE YOMCT0B  , ONLY : LECMWF
+USE YOMCT0   , ONLY : LECMWF
 USE YOMPHY   , ONLY : LCLSATUR ,LRPROX, LRSTAER
 USE YOMPHY3  , ONLY : GCA      ,GCB      ,GCC      ,VDP      ,&
  & VNP      ,BSFSA    ,BSFSI    ,BSFSN    ,BSFTA    ,&

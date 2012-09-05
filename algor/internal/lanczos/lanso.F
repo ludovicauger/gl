@@ -63,13 +63,6 @@ C     .. Local Scalars ..
 C     .. External Functions ..
       REAL DDOT, STARTV
       INTEGER          IDAMAX
-      EXTERNAL         DDOT, STARTV, IDAMAX
-C     .. External Subroutines ..
-      EXTERNAL         DATX, DAXPY, DCOPY, DSCAL, DSORT2, OPK, OPM,
-     *                 ORTBND, PURGE, STORE, STPONE, TQLB, OPK_OBSCOR,
-     *                 OPM_OBSCOR
-C     .. Intrinsic Functions ..
-C     INTRINSIC        ABS, MAX, MIN, SQRT
 C     .. Common blocks ..
       COMMON           /RDATA/RNM, ANORM, TOL, EPS, EPS1, RCEPS1, EPSN,
      *                 REPS, EPS34

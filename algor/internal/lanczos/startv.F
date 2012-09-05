@@ -17,7 +17,6 @@ C   .... R      an array containing [r(j),q(j),q(j-1),p(j),p(j-1)/Mr(j)]
 C     .... NQ(4)  location pointers for the array R
 C
 C     .... BLAS routines:    DAXPY,DDOT
-C     .... subroutines:      RANDOM
 C     .... user-supplied:    OPK,OPM,STORE
 C
 C
@@ -38,13 +37,7 @@ C     .. Local Scalars ..
       REAL ONE, RNM2, T, ZERO
       INTEGER                          I, ID, IRAND, LOOP
 C     .. External Functions ..
-      REAL DDOT, RANDOM
-      EXTERNAL                         DDOT, RANDOM
-C     .. External Subroutines ..
-      EXTERNAL                         DAXPY, OPK, OPM, STORE
-      EXTERNAL                         OPK_OBSCOR, OPM_OBSCOR
-C     .. Intrinsic Functions ..
-      INTRINSIC                        SQRT
+      REAL DDOT
 C     .. Data statements ..
       DATA                             ONE, ZERO/1.0E0, 0.0E0/
 C     .. Executable Statements ..

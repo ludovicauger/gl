@@ -16,8 +16,6 @@ C     .. Scalar Arguments ..
 C     .. Local Scalars ..
       REAL HALFM, S
       INTEGER                          IA, IC, ITWO, M, M2, MIC
-C     .. Intrinsic Functions ..
-      INTRINSIC                        ATAN, REAL, INT, SQRT
 C     .. Data statements ..
       DATA                             M2, ITWO/0, 2/
 C     .. Executable Statements ..

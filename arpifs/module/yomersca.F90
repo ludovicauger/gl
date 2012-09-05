@@ -8,6 +8,14 @@ IMPLICIT NONE
 
 SAVE
 
+!----------------------------------------------------------------------
+!   History
+!
+!   Modified by G. De Chiara - Feb 2012
+!             added variable NSCATT_LIST to be used in SUSCAT.f90
+!
+!----------------------------------------------------------------------
+!
 !*** BLOCK YOMERSCA
 !     CONSTANTS NEEDED FOR SCATTEROMETER INVERSION
 !**********************************************************************
@@ -73,4 +81,8 @@ REAL(KIND=JPRB) :: ASCAT_SPEED_BIASCOR(0:JPSPEEDMAX,JPACELL,JPASCAT)
 REAL(KIND=JPRB) :: RSCAMDI
 INTEGER(KIND=JPIM) :: MSCAMDI
 REAL(KIND=JPRB) :: ASCAT_RESOL
+! NSCATT_LIST to be updated every time a new sensor is added
+INTEGER(KIND=JPIM), PARAMETER :: NSCATT_LIST=2 
+INTEGER(KIND=JPIM) :: NSCATSNS 
+
 END MODULE YOMERSCA

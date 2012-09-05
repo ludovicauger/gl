@@ -156,7 +156,7 @@ else
   tables="$tables radar radar_body radar_station"
   tables="$tables modsurf radiance allsky co2_sink cloud_sink collocated_imager_information"
   tables="$tables auxiliary auxiliary_body radiance_body allsky_body gnssro gnssro_body gbrad gbrad_body"
-  tables="$tables conv conv_body"
+  tables="$tables ensemble conv conv_body"
 
   #-- Include only minimal amount of update tables
   #   Note: can't use MXUP_TRAJ, since $NMXUPD in data layout may have a larger value
@@ -170,13 +170,22 @@ else
     tables="$tables update_$uptraj"
   done
 
-  jpmxenkf=100 # from source code of IFS ; see ifs/module/parcma.F90
+  jpmxenkf=120 # from source code of IFS ; see ifs/module/parcma.F90
 
   enkf_count=0
   while [[ $enkf_count -lt $jpmxenkf ]]
   do
     ((enkf_count += 1))
     tables="$tables enkf_$enkf_count"
+  done
+
+  jpmxenda=100 # from source code of IFS ; see ifs/module/parcma.F90
+
+  enda_count=0
+  while [[ $enda_count -lt $jpmxenda ]]
+  do
+    ((enda_count += 1))
+    tables="$tables enda_$enda_count"
   done
 
 

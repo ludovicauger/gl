@@ -34,12 +34,6 @@ C     .. Local Scalars ..
       REAL ONE, T, ZERO
 C     .. External Functions ..
       REAL DDOT, STARTV
-      EXTERNAL          DDOT, STARTV
-C     .. External Subroutines ..
-      EXTERNAL          DATX, DAXPY, DSCAL, OPK, OPM,
-     *       OPK_OBSCOR, OPM_OBSCOR
-C     .. Intrinsic Functions ..
-      INTRINSIC         ABS, SQRT
 C     .. Common blocks ..
       COMMON            /RDATA/RNM, ANORM, TOL, EPS, EPS1, RCEPS1, EPSN,
      *                  REPS, EPS34

@@ -15,8 +15,6 @@ C     .. Local Scalars ..
       CHARACTER*5       PRO
       CHARACTER*10      DIGIT
       CHARACTER*(MAXSTP) RULE
-C     .. Intrinsic Functions ..
-      INTRINSIC         MOD
 C     .. Data statements ..
       DATA              DIGIT/'0123456789'/
 C     .. Executable Statements ..

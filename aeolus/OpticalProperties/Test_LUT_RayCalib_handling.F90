@@ -15,13 +15,14 @@ program Test_LUT_RayCalib_handling
 
   !  #]
   !  #[ Modules used
-USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-USE numerics, only: r8_
-USE MolScat,  only: InitMolScatModule,calc_molecular_extinction, &
-                    calc_molecular_backscatter
-USE ErrorHandler, only: no_error,program_abort
-USE LUT_RayCalib_handling, only: Load_LUT_RayCalib, LUT_RayCalib_Intpol, &
-                                 Unload_LUT_RayCalib
+  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
+  USE numerics, only: r8_
+  USE MolScat,  only: InitMolScatModule,calc_molecular_extinction, &
+       calc_molecular_backscatter
+  USE ErrorHandler, only: no_error
+  USE logging, only: program_abort
+  USE LUT_RayCalib_handling, only: Load_LUT_RayCalib, LUT_RayCalib_Intpol, &
+                                   Unload_LUT_RayCalib
   !  #]
   !  #[ Variables
   implicit none

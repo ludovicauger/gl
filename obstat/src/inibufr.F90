@@ -11,7 +11,7 @@ character (len=160) :: cline         ! buffer string for reading file
 integer, parameter  :: ibuflen=1000  ! max items allowed in a config block
 character (len=20)  :: ctag(ibuflen) ! short strings from block
 character (len=50)  :: cstr(ibuflen) ! long strings from block
-character (len=24)  :: cfmt          ! format string for parsing config data
+character (len=50)  :: cfmt          ! format string for parsing config data
 character (len= 1)  :: ccolumns      ! to determine layout of config file
 integer icolumnss,icolumnsp
 integer nbitem,jj
@@ -39,7 +39,7 @@ loopblocks : do
   if (cline(1:6)=='BEGIN ') then                  ! start of a block
     cline=cline(7:)
     if (iverb>0) print*,'inibufr: parsing config block named ',trim(cline)
-    read(iunit,fmt='(a24)',end=992,err=999) cfmt
+    read(iunit,fmt='(a50)',end=992,err=999) cfmt
     select case (cline)
 
       ! For comments on below, look into the config file.
@@ -139,15 +139,22 @@ loopblocks : do
                 trim(cdatastreamname(jj))
         enddo
       case ('REPORTTYPE')
-        call loadcfg(nbitem)
-        allocate(iireporttype(nbitem),reporttype_satid(nbitem))
-        allocate(reporttype_sensor(nbitem),reporttype_desc(nbitem))
-        do jj=1,nbitem
-          read(cval(jj),cfmt,err=993) iireporttype(jj),reporttype_satid(jj),&
-            reporttype_sensor(jj), reporttype_desc(jj)
-          if (iverb>1) print*,'inibufr:',jj,'#',iireporttype(jj),'#', &
-             reporttype_satid(jj),reporttype_sensor(jj), reporttype_desc(jj)
-        enddo
+        if (trim(cfmt)/="(i3,1x,i8,1x,i3,1x,i3,1x,i5,1x,i4,1x,a7,1x,a40)") then
+          print *, "Obsolete formatting. Ignore REPORTTYPE reading from bufrodbcodes.cfg!"
+        else
+         call loadcfg(nbitem)
+         allocate(iireporttype(nbitem),reporttype_satid(nbitem))
+         allocate(reporttype_sensor(nbitem),reporttype_desc(nbitem))
+         allocate(reporttype_codetype(nbitem),reporttype_codename(nbitem))
+         allocate(reporttype_group(nbitem),reporttype_bufrtyp(nbitem))
+         do jj=1,nbitem
+           read(cval(jj),cfmt,err=993) reporttype_group(jj),iireporttype(jj)   ,&
+            reporttype_codetype(jj),reporttype_bufrtyp(jj),reporttype_satid(jj),&
+             reporttype_sensor(jj),reporttype_codename(jj),reporttype_desc(jj)
+           if (iverb>1) print*,'inibufr: reportype',jj,'#',iireporttype(jj),'#', &
+              reporttype_satid(jj),reporttype_sensor(jj), reporttype_desc(jj)
+         enddo
+        endif
       case default
         print*,'inibufr:  Ignore unknown block name '//cline
         call loadcfg(nbitem)

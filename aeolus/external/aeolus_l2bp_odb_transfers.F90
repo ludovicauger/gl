@@ -27,7 +27,6 @@ subroutine aeolus_l2bp_ODB_Transfers(JOBS,JMASTER,&
 & mdb_mie_usefulsig_at_aeolus_1b  , mdb_raya_usefulsig_at_aeolus_1b , mdb_rayb_usefulsig_at_aeolus_1b , &
 & mdb_mie_snr_at_aeolus_1b        , mdb_raya_snr_at_aeolus_1b       , mdb_rayb_snr_at_aeolus_1b       , &
 !
-& mdb_lat_at_aeolus_auxmet     , mdb_lon_at_aeolus_auxmet     , &
 & mdb_lev_at_aeolus_auxmet     , mdb_ptop_at_aeolus_auxmet    , mdb_pnom_at_aeolus_auxmet    , &
 & mdb_ztop_at_aeolus_auxmet    , mdb_znom_at_aeolus_auxmet    , &
 & mdb_u_at_aeolus_auxmet       , mdb_v_at_aeolus_auxmet       , &
@@ -82,6 +81,7 @@ subroutine aeolus_l2bp_ODB_Transfers(JOBS,JMASTER,&
 !     20-May-2010 D. Tan     Placeholders for Mie_Resp_Calib_Data
 !     24-May-2010 D. Tan     Placeholders for [Mie,Rayl]_ch_tot_zero_wind_corr
 !     16-Mar-2011 M Rennie   Change sonde_type@hdr to retrtype@hdr
+!     19-Jul-2011 J. de Kloe remove some outdated geolocation workarounds
 !
 ! Code Description:
 !   Language:          Fortran 90.
@@ -162,8 +162,6 @@ INTEGER(KIND=JPIM), intent(in) :: mdb_ray_rpmnsens_at_aeolus_hdr     !  'ray_rpm
 INTEGER(KIND=JPIM), intent(in) :: mdb_dem_int_alt_at_aeolus_hdr      !  'dem_int_alt@aeolus_hdr'
 
 ! Pointers to columns in amd_in_odb
-INTEGER(KIND=JPIM), intent(in) :: mdb_lat_at_aeolus_auxmet     !  'lat@aeolus_auxmet'
-INTEGER(KIND=JPIM), intent(in) :: mdb_lon_at_aeolus_auxmet     !  'lon@aeolus_auxmet'
 INTEGER(KIND=JPIM), intent(in) :: mdb_lev_at_aeolus_auxmet     !  'lev@aeolus_auxmet'
 INTEGER(KIND=JPIM), intent(in) :: mdb_ptop_at_aeolus_auxmet    !  'ptop@aeolus_auxmet'
 INTEGER(KIND=JPIM), intent(in) :: mdb_pnom_at_aeolus_auxmet    !  'pnom@aeolus_auxmet'
@@ -421,23 +419,13 @@ INTEGER(KIND=JPIM) :: i_freqStep, n_FreqStep
                    !     logical        :: uv_energy_quality_flag
 
                  if ( i_meas == 1 ) then
-                   l1b%Geoloc_ADS%Obs_Geoloc%lat_of_DEM_intersection = &
+                   l1b%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%lat_of_DEM_intersection = &
                      FAdoxy_to_IntAl( JPRB_to_FAdoxy( ROBHDR(JOBS, MDBLAT), RMDI), scale=1000000._r8_ )
-                   l1b%Geoloc_ADS%Obs_Geoloc%lon_of_DEM_intersection = &
+                   l1b%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%lon_of_DEM_intersection = &
                      FAdoxy_to_IntAl( JPRB_to_FAdoxy( ROBHDR(JOBS, MDBLON), RMDI), scale=1000000._r8_ )
-                   l1b%Geoloc_ADS%Obs_Geoloc%alt_of_DEM_intersection = &
+                   l1b%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%alt_of_DEM_intersection = &
                      JPRB_to_FAdoxy( aeolus_hdr_in_odb(JMASTER, MDB_DEM_INT_ALT_AT_AEOLUS_HDR), RMDI) ! m
                      ! Placeholder was 12.34
-
-                   ! Compatibility workaround: these fields are used from L1B v1.11 and upwards,
-                   ! so make sure they are filled as well..
-                   ! TODO: merge with the above 3 statements when removing the compatibility workarounds
-                   l1b%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%lat_of_DEM_intersection = &
-                        l1b%Geoloc_ADS%Obs_Geoloc%lat_of_DEM_intersection
-                   l1b%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%lon_of_DEM_intersection = &
-                        l1b%Geoloc_ADS%Obs_Geoloc%lon_of_DEM_intersection
-                   l1b%Geoloc_ADS%Obs_Geoloc%Geoloc_of_DEM_Intersection%alt_of_DEM_intersection = &
-                        l1b%Geoloc_ADS%Obs_Geoloc%alt_of_DEM_intersection 
 
                    l1b%Geoloc_ADS%Obs_Geoloc%Geoid_Separation = &
                      JPRB_to_FAdoxy( aeolus_hdr_in_odb(JMASTER, MDB_GEOID_SEPRTN_AT_AEOLUS_HDR), RMDI) ! m
@@ -563,11 +551,11 @@ INTEGER(KIND=JPIM) :: i_freqStep, n_FreqStep
                !WRITE (NULOUT,*) 'aeolus_l2bp_ODB2L1B: Rayleigh index check ok '
                !CALL FLUSH(NULOUT)
 
-               l1b%Geoloc_ADS%Meas_Geoloc(i_meas)%Rayleigh_Rangebin_Geoloc(i_bin+1)%lat_of_height_bin = &
-                 FAdoxy_to_IntAl( JPRB_to_FAdoxy( l1b_in_odb(JL1B, MDB_LAT_AT_AEOLUS_1B), RMDI), scale=1000000._r8_ )
+              ! l1b%Geoloc_ADS%Meas_Geoloc(i_meas)%Rayleigh_Rangebin_Geoloc(i_bin+1)%lat_of_height_bin = &
+              !   FAdoxy_to_IntAl( JPRB_to_FAdoxy( l1b_in_odb(JL1B, MDB_LAT_AT_AEOLUS_1B), RMDI), scale=1000000._r8_ )
 
-               l1b%Geoloc_ADS%Meas_Geoloc(i_meas)%Rayleigh_Rangebin_Geoloc(i_bin+1)%lon_of_height_bin = &
-                 FAdoxy_to_IntAl( JPRB_to_FAdoxy( l1b_in_odb(JL1B, MDB_LON_AT_AEOLUS_1B), RMDI), scale=1000000._r8_ )
+              ! l1b%Geoloc_ADS%Meas_Geoloc(i_meas)%Rayleigh_Rangebin_Geoloc(i_bin+1)%lon_of_height_bin = &
+              !   FAdoxy_to_IntAl( JPRB_to_FAdoxy( l1b_in_odb(JL1B, MDB_LON_AT_AEOLUS_1B), RMDI), scale=1000000._r8_ )
 
                l1b%Geoloc_ADS%Meas_Geoloc(i_meas)%Rayleigh_Rangebin_Geoloc(i_bin+1)%alt_of_height_bin = &
                  JPRB_to_FAdoxy( l1b_in_odb(JL1B, MDB_ALTITUDE_AT_AEOLUS_1B), RMDI)
@@ -748,10 +736,10 @@ INTEGER(KIND=JPIM) :: i_freqStep, n_FreqStep
 
     AMD%Geoloc_ADS_off_nadir%DateTime  = datetime_timeslot
     call PrintDateTime(AMD%Geoloc_ADS_off_nadir%DateTime) ! dt-debug
-    AMD%Geoloc_ADS_off_nadir%Latitude  = &
-         FAdoxy_to_IntAl( JPRB_to_FAdoxy( amd_in_odb(JAUXMET, MDB_LAT_AT_AEOLUS_AUXMET), RMDI), scale=1000000._r8_)
-    AMD%Geoloc_ADS_off_nadir%Longitude = &
-         FAdoxy_to_IntAl( JPRB_to_FAdoxy( amd_in_odb(JAUXMET, MDB_LON_AT_AEOLUS_AUXMET), RMDI), scale=1000000._r8_)
+!    AMD%Geoloc_ADS_off_nadir%Latitude  = &
+!         FAdoxy_to_IntAl( JPRB_to_FAdoxy( amd_in_odb(JAUXMET, MDB_LAT_AT_AEOLUS_AUXMET), RMDI), scale=1000000._r8_)
+!    AMD%Geoloc_ADS_off_nadir%Longitude = &
+!         FAdoxy_to_IntAl( JPRB_to_FAdoxy( amd_in_odb(JAUXMET, MDB_LON_AT_AEOLUS_AUXMET), RMDI), scale=1000000._r8_)
     ! TODO: Check Geoloc values are correctly set in amd_in_odb (SATHDR in IFS)
 
 !! TODO: change start_of_obs_datetime to DateTime
@@ -854,8 +842,6 @@ CONTAINS
 !    WRITE (NULOUT,*) ' aeolus_getamd: size(amd_in_odb     ) = ', size(amd_in_odb)
 !
 !     WRITE(NULOUT,*) 'dt-debug: MDB_TSLOT_AT_INDEX           , &
-!&mdb_lat_at_aeolus_auxmet     , &
-!&mdb_lon_at_aeolus_auxmet     , &
 !&mdb_lev_at_aeolus_auxmet     , &
 !&mdb_ptop_at_aeolus_auxmet    , &
 !&mdb_pnom_at_aeolus_auxmet    , &
@@ -873,8 +859,6 @@ CONTAINS
 !&mdb_error_rh_at_aeolus_auxmet, &
 !&mdb_error_p_at_aeolus_auxmet'
 !     WRITE(NULOUT,*) MDB_TSLOT_AT_INDEX           , &
-!&mdb_lat_at_aeolus_auxmet     , &
-!&mdb_lon_at_aeolus_auxmet     , &
 !&mdb_lev_at_aeolus_auxmet     , &
 !&mdb_ptop_at_aeolus_auxmet    , &
 !&mdb_pnom_at_aeolus_auxmet    , &

@@ -7,6 +7,8 @@ SUBROUTINE LWCAD &
  & PCNTRB , PEMIT , PFLUC ,&
  & PFLUX  &
  & )
+!DEC$ OPTIMIZE:2
+! above reduced optimisation needed for Intel compiler Version 11.1 Build 20100806
 
 !**** *LWCAD*   - LONGWAVE RADIATION, CLOUD EFFECTS
 !                      (adjoint)

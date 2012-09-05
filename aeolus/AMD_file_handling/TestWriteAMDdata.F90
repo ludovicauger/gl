@@ -8,43 +8,44 @@ program TestWriteAMDdata
   !     written by: David Tan (ECMWF)
   !     created:    02-Feb-2006
   !
-  !     Modifications:
-  !     02-Feb-2006  D. Tan       Original version
-  !     03-Feb-2006  D. Tan       Off_nadir datasets filled via convertor
-  !     30-Mar-2006  D. Tan       Fill nadir datasets with copy of off-nadir.
-  !     31-Mar-2006  D. Tan       Remove incorrect looping
-  !     03-May-2006  J. de Kloe   Removed returns (these are not allowed 
-  !                               in a main program)
-  !     12-May-2006  D. Tan       Null use of ParKind1 module
-  !     17-Aug-2006  P. Poli      Removed obsolete variables
-  !     24-Apr-2007  J. de Kloe   phase out the SummaryVars code
-  !     06-Jun-2007  P. Poli      changed num_BRC, added knmi_file,
-  !                               num_knmi_profiles_to_skip_in, infile
-  !                               added environment variables KNMINUMBRC,
-  !                               INFILENOINC, KNMIFILENOINC
-  !     28-Jun-2007  J. de Kloe   moved all code related to handling KNMI
-  !                               ascii files to a new tool named
-  !                               ConvertKnmiAscToAMD.F90
-  !     08-Aug-2007  D. Tan       New interface to GetAuxiliaryData which
-  !                               returns multiple profiles
-  !     09-Aug-2007  D. Tan       Process Profile_Type flags
-  !     10-Aug-2007  D. Tan       Pass Num_Model_Layers to GetAuxiliaryData
-  !     19-Oct-2007  P. Poli      split AMD_DataType in two parts:
-  !                               AMD_HDR_DataType and AMD_BRC_DataType
-  !     26-Oct-2007  J. de Kloe   added a forgotten initialisation and a
-  !                               trim() in a print command
-  !     16-Jan-2008  J. de Kloe   phase out integer kind i_
-  !     17-Jan-2008  J. de Kloe   removed a last few 64bit incompatibilities
-  !     12-Mar-2008  J. de Kloe   adapt to changed interface of DirectBinaryIO
-  !     22-Jul-2008  D. Tan       Add some Commandline Options and
-  !                                   Print_Usage_TestWriteAMDdata
-  !     23-Jul-2008  D. Tan       Add more Commandline Options
-  !     08-Sep-2008  J. de Kloe   replaced a return statement by a call
-  !                               to program_abort
-  !     03-Feb-2009  D. Tan       Add [-FakeYear yyyy] Commandline Option
-  !     13-Feb-2009  J. de Kloe   removed an unused module
-  !     02-Apr-2009  D. Tan       Add [-InputDSDfilename text] multi-option
-  !     08-May-2009  D. Tan       Increase num_expected_L1B_obs
+  !  Modifications:
+  !  02-Feb-2006  D. Tan       Original version
+  !  03-Feb-2006  D. Tan       Off_nadir datasets filled via convertor
+  !  30-Mar-2006  D. Tan       Fill nadir datasets with copy of off-nadir.
+  !  31-Mar-2006  D. Tan       Remove incorrect looping
+  !  03-May-2006  J. de Kloe   Removed returns (these are not allowed 
+  !                            in a main program)
+  !  12-May-2006  D. Tan       Null use of ParKind1 module
+  !  17-Aug-2006  P. Poli      Removed obsolete variables
+  !  24-Apr-2007  J. de Kloe   phase out the SummaryVars code
+  !  06-Jun-2007  P. Poli      changed num_BRC, added knmi_file,
+  !                            num_knmi_profiles_to_skip_in, infile
+  !                            added environment variables KNMINUMBRC,
+  !                            INFILENOINC, KNMIFILENOINC
+  !  28-Jun-2007  J. de Kloe   moved all code related to handling KNMI
+  !                            ascii files to a new tool named
+  !                            ConvertKnmiAscToAMD.F90
+  !  08-Aug-2007  D. Tan       New interface to GetAuxiliaryData which
+  !                            returns multiple profiles
+  !  09-Aug-2007  D. Tan       Process Profile_Type flags
+  !  10-Aug-2007  D. Tan       Pass Num_Model_Layers to GetAuxiliaryData
+  !  19-Oct-2007  P. Poli      split AMD_DataType in two parts:
+  !                            AMD_HDR_DataType and AMD_BRC_DataType
+  !  26-Oct-2007  J. de Kloe   added a forgotten initialisation and a
+  !                            trim() in a print command
+  !  16-Jan-2008  J. de Kloe   phase out integer kind i_
+  !  17-Jan-2008  J. de Kloe   removed a last few 64bit incompatibilities
+  !  12-Mar-2008  J. de Kloe   adapt to changed interface of DirectBinaryIO
+  !  22-Jul-2008  D. Tan       Add some Commandline Options and
+  !                                Print_Usage_TestWriteAMDdata
+  !  23-Jul-2008  D. Tan       Add more Commandline Options
+  !  08-Sep-2008  J. de Kloe   replaced a return statement by a call
+  !                            to program_abort
+  !  03-Feb-2009  D. Tan       Add [-FakeYear yyyy] Commandline Option
+  !  13-Feb-2009  J. de Kloe   removed an unused module
+  !  02-Apr-2009  D. Tan       Add [-InputDSDfilename text] multi-option
+  !  08-May-2009  D. Tan       Increase num_expected_L1B_obs
+  !  23-Feb-2012  J. de Kloe   adapt to interface changes
   !
   !  #]
   !  #[ Modules used
@@ -56,7 +57,7 @@ program TestWriteAMDdata
   ! define some parameters for verbosity control
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
   ! define a module to handle errors and program aborts
-  USE ErrorHandler, only: no_error, program_abort, error_allocate, &
+  USE ErrorHandler, only: no_error, error_allocate, &
                           error_programming, error_cmdline_options
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
 
@@ -84,7 +85,7 @@ program TestWriteAMDdata
   USE AMD_Met_MDS,      only: Init_AMD_Met_MDS
   USE L2B_AMD_SPH, only: maxlen_ref_nwp_suite
   USE WriteAMDdata,     only: InitWriteAMDfileModule, WriteAMDfile
-
+  USE Logging, only: program_abort
   !  #]
   !  #[ local variables and parameters
 
@@ -636,7 +637,8 @@ program TestWriteAMDdata
      !IF (error_flag .ne. no_error) &
      !     call program_abort(error_flag,"InitWriteAMDfile")
 
-     call Handle_AMDHeaders(AMD_Headers, AMD(1), &
+     call Handle_AMDHeaders(AMD_Headers, &
+!          AMD(1), &
           error_flag, &
           int(profiles(1)%nlevels,IntAus), &
           int(num_DSR1,IntAl), &

@@ -1,8 +1,8 @@
 SUBROUTINE AER_BDGTMSS &
  & ( KIDIA  , KFDIA   , KLON   , KLEV, KACTAERO, KWHAT, KNWAVL, KTWAVL, KSTART, KSTEP, &
- &   PAPH   , PAEROK  , PCAERO , PDZ     , PO3     , PRHCL   , PT      , &
+ &   PAPH   , PAEROK  , PCAERO , PDZ     , PO3     , PQ      , PRHCL   , PRHO    , PT      , &
  &   PAERMSS, PAERMSST, PAERTAU, PAERTAUT, PAERTAUI, PAERTAUB, PAERTAUA, PAERTAUF, PAERTAUO, &
- &   PAEROMGI,PAERASYI, PLISIS , PLISIT  )
+ &   PAEROMGI,PAERASYI, PAEREXT, PAEREXTD, PSIGAER, PLISIS  , PLISIT  )
 
 !*** * AER_BDGTMSS* - COMPUTATION OF AEROSOL MASS(ES) AND OPTICAL DEPTH(S)
 
@@ -26,6 +26,8 @@ SUBROUTINE AER_BDGTMSS &
 !     JJMorcrette : 20080508  so2/so4
 !     JJMorcrette : 20090311  19 wavelengths (+2 for lidar comparisons)
 !     JJMorcrette : 20090706  Lidar simulator
+!     JJMorcrette : 20101110  10-m Visibility
+!     JJMorcrette : 20120501  extinction profiles
 
 !     PURPOSE.
 !     --------
@@ -52,7 +54,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST    ,ONLY : RG
-USE YOEAERATM ,ONLY : LUVINDX, LAERLISI
+USE YOEAERATM ,ONLY : LUVINDX, LAERLISI, NVISWL
 USE YOEAERLID ,ONLY : NWLID
 USE YOEAEROP  ,ONLY : ALF_SU, ALF_OM, ALF_DD, ALF_SS, ALF_BC &
                   & , ASY_SU, ASY_OM, ASY_DD, ASY_SS, ASY_BC &
@@ -60,7 +62,7 @@ USE YOEAEROP  ,ONLY : ALF_SU, ALF_OM, ALF_DD, ALF_SS, ALF_BC &
 USE YOEAERSNK ,ONLY : RRHTAB
 USE YOEAERSRC ,ONLY : NMAXTAER, NTYPAER 
 USE YOMLUN    ,ONLY : NULOUT
-!USE YOEDBUG   ,ONLY : KSTPDBG, NSTPDBG
+USE YOEAERVOL ,ONLY : NVOLOPTP
 
 IMPLICIT NONE
 
@@ -79,19 +81,20 @@ INTEGER(KIND=JPIM),INTENT(IN)  :: KNWAVL, KTWAVL(19)
 
 REAL(KIND=JPRB)   ,INTENT(IN)  :: PAPH(KLON,0:KLEV)    , PT(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)  :: PAEROK(KLON,KLEV,KACTAERO), PCAERO(KLON,KLEV,KACTAERO)
-REAL(KIND=JPRB)   ,INTENT(IN)  :: PDZ(KLON,KLEV)            , PO3(KLON,KLEV)            , PRHCL(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)  :: PDZ(KLON,KLEV)            , PO3(KLON,KLEV)              , PQ(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)  :: PRHCL(KLON,KLEV)          , PRHO(KLON,KLEV)
 
 REAL(KIND=JPRB)   ,INTENT(OUT) :: PAERMSS(KLON,KLEV,KACTAERO), PAERTAU(KLON,KLEV,KACTAERO), PAERTAUO(KLON,KLEV,3)
-REAL(KIND=JPRB)   ,INTENT(OUT) :: PAERMSST(KLON,KACTAERO)    
+REAL(KIND=JPRB)   ,INTENT(OUT) :: PAERMSST(KLON,KACTAERO)    , PAEREXT(KLON,KLEV,19)      , PAEREXTD(KLON,KLEV,19)   
 REAL(KIND=JPRB)   ,INTENT(OUT) :: PAERTAUI(KLON,19), PAEROMGI(KLON,19), PAERASYI(KLON,19), PAERTAUT(KLON,KACTAERO,19)
 REAL(KIND=JPRB)   ,INTENT(OUT) :: PAERTAUA(KLON,19), PAERTAUF(KLON,19), PAERTAUB(KLON,KACTAERO,19)
-REAL(KIND=JPRB)   ,INTENT(OUT) :: PLISIS(KLON,NWLID,0:KLEV), PLISIT(KLON,NWLID,0:KLEV)
+REAL(KIND=JPRB)   ,INTENT(OUT) :: PSIGAER(KLON,6)  , PLISIS(KLON,NWLID,0:KLEV), PLISIT(KLON,NWLID,0:KLEV)
 
 
 !*       0.5   LOCAL VARIABLES
 !              ---------------
 
-INTEGER(KIND=JPIM) :: IAER, IBIN, ICAER, IEFRH, IIRH, ITAER, ITYP, IWAVL
+INTEGER(KIND=JPIM) :: IAER, IBIN, ICAER, IEFRH, IIRH, INK, ITAER, ITYP, IWAVL
 INTEGER(KIND=JPIM) :: JAER, JK, JL, JTAB, JWAVL
 INTEGER(KIND=JPIM) :: INAER(15), IRH(KLON,KLEV)
 LOGICAL :: LLPRINT
@@ -101,6 +104,7 @@ REAL(KIND=JPRB) :: ZAEROMGT(KLON,KACTAERO,19)  , ZAERASYT(KLON,KACTAERO,19)
 
 REAL(KIND=JPRB) :: ZAP(KLON,KLEV), ZCLD(KLON,KLEV), ZCO2(KLON,KLEV)
 REAL(KIND=JPRB) :: ZDP(KLON,KLEV), ZNO2(KLON,KLEV)
+REAL(KIND=JPRB) :: ZEPSIL, ZDZCUM(KLON), ZVISAER(KLON) , ZCNTAB, ZDENSVIS
 
 #include "aer_lidsim.intfb.h"
 
@@ -108,15 +112,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AER_BDGTMSS',0,ZHOOK_HANDLE)
 
-LLPRINT=.FALSE.
-!DO JL=1,NSTPDBG
-!  IF (KSTEP == KSTART .OR. KSTEP == KSTPDBG(JL)) THEN
-!    LLPRINT=.TRUE.
-!  ENDIF
-!ENDDO
+ZEPSIL=1.E-12_JPRB
 
+LLPRINT=.FALSE.
 IF (LLPRINT) WRITE(NULOUT,9001)
 9001 format(1x,'just entering AER_BDGTMSS')
+IF (LLPRINT .AND. KSTEP == KSTART) WRITE(NULOUT,FMT='(" NVOLOPTP=",I3)') NVOLOPTP
 
 !-- units:
 !   ------
@@ -170,6 +171,7 @@ IF (KWHAT == 0) THEN
     PAERMSST(KIDIA:KFDIA,JAER)=0._JPRB
     DO JK=1,KLEV
       DO JL=KIDIA,KFDIA
+!-- PAEROK in kg kg-1 ; ZAERMSS in kg m-2
         ZAERMSS = PAEROK(JL,JK,JAER)*(PAPH(JL,JK)-PAPH(JL,JK-1))/RG 
         PAERMSS(JL,JK,JAER)= ZAERMSS
 !-PAERMSST in kg m-2 
@@ -177,9 +179,80 @@ IF (KWHAT == 0) THEN
       ENDDO
     ENDDO
   ENDDO
+
+!-- compute visibility
+   IWAVL=NVISWL
+!  IF (LLPRINT) WRITE(NULOUT,FMT='(''Spectral interval ='',I3)') IWAVL
+  DO JL=KIDIA,KFDIA
+    PSIGAER(JL,6)=0._JPRB
+    ZDZCUM(JL)=0._JPRB 
+  ENDDO
+  DO JK=1,5
+    INK=KLEV+1-JK
+    DO JL=KIDIA,KFDIA
+      PSIGAER(JL,JK)=0._JPRB
+      IIRH=IRH(JL,INK)
+      ZDENSVIS=PRHO(JL,INK)
+      DO JAER=1,KACTAERO
+        ITYP=INAER(JAER)/10
+        IBIN=INAER(JAER)-ITYP*10
+        IF (ITYP == 1) THEN
+          ZALF(JAER)=ALF_SS( IIRH ,IWAVL,IBIN)
+        ELSEIF (ITYP == 2) THEN
+          ZALF(JAER)=ALF_DD(IBIN,IWAVL)
+        ELSEIF (ITYP == 3) THEN
+!-- for bin 2 (hydrophobic), use the 20% value of the OM optical properties
+          IF (IBIN == 2) IIRH=IEFRH
+          ZALF(JAER)=ALF_OM( IIRH ,IWAVL)
+        ELSEIF (ITYP == 4) THEN
+          ZALF(JAER)=ALF_BC(IWAVL)
+        ELSEIF (ITYP == 5 .OR. ITYP == 7 .OR. ITYP == 8) THEN
+          ZALF(JAER)=ALF_SU( IIRH ,IWAVL)
+!-- SO2 does not contribute to optical depth, only SO4 does.
+          IF (ITYP == 5 .AND. IBIN == 2) THEN
+            ZALF(JAER)=0._JPRB
+          ENDIF
+        ELSEIF (ITYP == 6) THEN
+          IF (NVOLOPTP == 1) THEN
+!-- use sulphate optical properties at 20% RH
+            IIRH=IEFRH
+            ZALF(JAER)=ALF_SU( IIRH ,IWAVL)
+          ELSEIF (NVOLOPTP == 2) THEN
+!-- use black carbon optical properties
+            ZALF(JAER)=ALF_BC(IWAVL)
+          ELSEIF (NVOLOPTP == 3) THEN
+!-- use dust for 0.9-20 um bin
+            ZALF(JAER)=ALF_DD(3,IWAVL)
+          ENDIF
+        ENDIF
+!- PSIGAER (ND: PAEROK in kg kg-1 ; ZALF in m2 g-1 ; ZDENSVIS in kg m-3 ; ZCNTAB in km-1)
+        ZCNTAB = PAEROK(JL,INK,JAER) * ZALF(JAER) * ZDENSVIS * 1.E+06_JPRB
+        PSIGAER(JL,JK)=PSIGAER(JL,JK) + ZCNTAB
+!        IF (LLPRINT .AND. JL == KIDIA) THEN
+!          WRITE(NULOUT,FMT='(I3,5E13.5)') JAER,ZALF(JAER),PAEROK(JL,KLEV,JAER),ZDENSVIS,ZCNTAB,PSIGAER(JL,JK)
+!        ENDIF
+      ENDDO
+      PSIGAER(JL,6)=PSIGAER(JL,6)+PSIGAER(JL,JK)*PDZ(JL,INK)
+      ZDZCUM(JL)   =ZDZCUM(JL)   +PDZ(JL,INK)
+!-- formulation from Hinkley (1976) Vm = (3.91/Sigma) * (0.55/Lambda)^1.3
+!   is here used to get visibility at 0.55 um, where Sigma is the extinction coefficient in km-1
+!   0.012 km-1 is the approximate contribution from Rayleigh (could be improved)
+!   NB: no contribution by clouds, rain or snow
+      ZVISAER(JL)= 3.91_JPRB / MAX(ZEPSIL, PSIGAER(JL,6))
+      IF (LLPRINT .AND. JL == KIDIA) THEN
+        WRITE(NULOUT,FMT='(''Visib: '',5E13.5)') PSIGAER(JL,6),ZVISAER(JL)
+      ENDIF
+    ENDDO
+  ENDDO
+  DO JL=KIDIA,KFDIA
+    PSIGAER(JL,6)=PSIGAER(JL,6)/ZDZCUM(JL)
+  ENDDO 
+!-- end computation visibility
       
   DO JWAVL=1,KNWAVL
     IWAVL=KTWAVL(JWAVL)
+    PAEREXT(KIDIA:KFDIA,1:KLEV,JWAVL)=0._JPRB
+    PAEREXTD(KIDIA:KFDIA,1:KLEV,JWAVL)=0._JPRB
 
     DO JAER=1,KACTAERO
       PAERTAUT(KIDIA:KFDIA,JAER,JWAVL)=0._JPRB
@@ -210,7 +283,7 @@ IF (KWHAT == 0) THEN
             ZALF(JAER)=ALF_OM( IIRH ,IWAVL)
             ZOMG(JAER)=OMG_OM( IIRH ,IWAVL)
             ZASY(JAER)=ASY_OM( IIRH ,IWAVL)
-          ELSEIF (ITYP == 4 .OR. ITYP == 6) THEN
+          ELSEIF (ITYP == 4) THEN
             ZALF(JAER)=ALF_BC(IWAVL)
             ZOMG(JAER)=OMG_BC(IWAVL)
             ZASY(JAER)=ASY_BC(IWAVL)
@@ -224,11 +297,33 @@ IF (KWHAT == 0) THEN
               ZOMG(JAER)=0._JPRB
               ZASY(JAER)=0._JPRB
             ENDIF
+          ELSEIF (ITYP == 6) THEN
+            IF (NVOLOPTP == 1) THEN
+!-- use sulphate optical properties at 20% RH
+              IIRH=IEFRH
+              ZALF(JAER)=ALF_SU( IIRH ,IWAVL)
+              ZOMG(JAER)=OMG_SU( IIRH ,IWAVL)
+              ZASY(JAER)=ASY_SU( IIRH ,IWAVL)
+            ELSEIF (NVOLOPTP == 2) THEN
+!-- use black carbon optical properties
+              ZALF(JAER)=ALF_BC(IWAVL)
+              ZOMG(JAER)=OMG_BC(IWAVL)
+              ZASY(JAER)=ASY_BC(IWAVL)
+            ELSEIF (NVOLOPTP == 3) THEN
+!-- use dust for 0.9-20 um bin
+              ZALF(JAER)=ALF_DD(3,IWAVL)
+              ZOMG(JAER)=OMG_DD(3,IWAVL)
+              ZASY(JAER)=ASY_DD(3,IWAVL)
+            ENDIF
           ENDIF
 
 
 !- PAERTAU (ND = g m-2 * m2 g-1), PAERTAUT (ND)
           PAERTAU(JL,JK,JAER)     = PAERMSS(JL,JK,JAER) * 1.E+03_JPRB * ZALF(JAER)
+          PAEREXT(JL,JK,JWAVL)    = PAEREXT(JL,JK,JWAVL) + PAEROK(JL,JK,JAER) * 1.E+03 * ZALF(JAER)
+          IF (ITYP == 2) THEN
+            PAEREXTD(JL,JK,JWAVL) = PAEREXTD(JL,JK,JWAVL) + PAEROK(JL,JK,JAER) * 1.E+03 * ZALF(JAER)
+          ENDIF
           PAERTAUT(JL,JAER,JWAVL) = PAERTAUT(JL,JAER,JWAVL)+PAERTAU(JL,JK,JAER)
           ZAEROMGT(JL,JAER,JWAVL) = ZAEROMGT(JL,JAER,JWAVL)+PAERTAU(JL,JK,JAER)*ZOMG(JAER)
           ZAERASYT(JL,JAER,JWAVL) = ZAERASYT(JL,JAER,JWAVL)+PAERTAU(JL,JK,JAER)*ZOMG(JAER)*ZASY(JAER)
@@ -258,7 +353,7 @@ IF (KWHAT == 0) THEN
 
 !-- for 532 nm, store the profile of optical thickness for the sum of aerosols, 
 !   and separately for the natural (SS+DU) and anthropogenic (OM+BC+SU) aerosols
-      IF (JWAVL == 8) THEN
+      IF (JWAVL == 9) THEN
         DO JK=1,KLEV
           DO JL=KIDIA,KFDIA
             PAERTAUO(JL,JK,1)=PAERTAUO(JL,JK,1)+PAERTAU(JL,JK,JAER)
@@ -333,7 +428,7 @@ IF (KWHAT == 2) THEN
         
         ITYP=INAER(JAER)/10
         IBIN=INAER(JAER)-ITYP*10
-!-- ITYP is the aerosol type 1:SS,   2:DD,   3:OM,   4:BC,   5:SU,   6:SU     
+!-- ITYP is the aerosol type 1:SS,   2:DD,   3:OM,   4:BC,   5:SU,   6:VOL     
 !   IBIN is the bin index: 1-3:SS, 1-3:DD,   1:OM
         IIRH=IRH(JL,JK)
         IF (ITYP == 3 .AND. IBIN == 2) IIRH=IEFRH
@@ -343,12 +438,24 @@ IF (KWHAT == 2) THEN
           ZALF(JAER)=ALF_DD(IBIN,IWAVL)
         ELSEIF (ITYP == 3) THEN
           ZALF(JAER)=ALF_OM( IIRH ,IWAVL)
-        ELSEIF (ITYP == 4 .OR. ITYP == 6) THEN
+        ELSEIF (ITYP == 4) THEN
           ZALF(JAER)=ALF_BC(IWAVL)
         ELSEIF (ITYP == 5 .OR. ITYP == 7 .OR. ITYP == 8) THEN
           ZALF(JAER)=ALF_SU( IIRH ,IWAVL)
           IF (ITYP == 5 .AND. IBIN == 2) THEN
             ZALF(JAER)=0._JPRB
+          ENDIF
+        ELSEIF (ITYP == 6) THEN
+          IF (NVOLOPTP == 1) THEN
+!-- use sulphate optical properties at 20% RH
+            IIRH=IEFRH
+            ZALF(JAER)=ALF_SU( IIRH ,IWAVL)
+          ELSEIF (NVOLOPTP == 2) THEN
+!-- use black carbon optical properties
+            ZALF(JAER)=ALF_BC(IWAVL)
+          ELSEIF (NVOLOPTP == 3) THEN
+!-- use dust for 0.9-20 um bin
+            ZALF(JAER)=ALF_DD(3,IWAVL)
           ENDIF
         ENDIF
 
@@ -403,8 +510,8 @@ IF (LAERLISI) THEN
 
 ENDIF
 
-IF (LLPRINT) WRITE(NULOUT,9002)
-9002 format(1x,'just about to come out of AER_BDGTMSS')
+IF (LLPRINT) WRITE(NULOUT,9004)
+9004 format(1x,'just about to come out of AER_BDGTMSS')
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AER_BDGTMSS',1,ZHOOK_HANDLE)

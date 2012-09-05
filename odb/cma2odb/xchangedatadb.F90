@@ -41,7 +41,7 @@ logical :: LLrobhdr, LLrobody, LLsathdr, LLsatbody, &
 INTEGER(KIND=JPIM), allocatable :: idx(:)
 INTEGER(KIND=JPIM) :: jpool, j, jcol, jrow, jpoolid, iret, jup
 INTEGER(KIND=JPIM) :: nrows, nra, ncols, icount, ime, itgtidx, isum
-INTEGER(KIND=JPIM) :: ifailmsg, idctx, imxupd, imxenkf, imxfcdiag, iexecv
+INTEGER(KIND=JPIM) :: ifailmsg, idctx, imxupd, imxenkf, imxenda, imxfcdiag, iexecv
 INTEGER(KIND=JPIM) :: iobstype, icodetype
 REAL(KIND=JPRB) :: ZINFO(0)
 character(len=9) ::  obsort_
@@ -102,8 +102,9 @@ CALL ctxid(COPENDB(NACTIVEDB), clview, ktype, idctx, ifailmsg, iret)
 if (iret < 0) then
   imxupd = ODB_getval(khandle_in, '$nmxupd')
   imxenkf = ODB_getval(khandle_in, '$nmxenkf')
+  imxenda = ODB_getval(khandle_in, '$nmxenda')
   imxfcdiag = ODB_getval(khandle_in, '$nmxfcdiag')
-  CALL ctxinitdb(COPENDB(NACTIVEDB), clview, ktype, imxupd, imxenkf, imxfcdiag)
+  CALL ctxinitdb(COPENDB(NACTIVEDB), clview, ktype, imxupd, imxenkf, imxenda, imxfcdiag)
   CALL ctxid(COPENDB(NACTIVEDB), clview, ktype, idctx, ifailmsg, iret)
 endif
 
@@ -155,6 +156,7 @@ itgtidx = MDB_TARGET_AT_INDEX
 clACTIVERETR = CACTIVERETR
 if (clACTIVERETR(1:8) == '@UPDATE_') clACTIVERETR = '@UPDATE'
 if (clACTIVERETR(1:6) == '@ENKF_') clACTIVERETR = '@ENKF'
+if (clACTIVERETR(1:6) == '@ENDA_') clACTIVERETR = '@ENDA'
 
 !== Prepare for the pool-loop
 
@@ -245,6 +247,10 @@ do jpool=1,kpools
       !-- Don't inherit MAPOMM-values, but reset them as would have been done in tslotindex.F90
       ROBHDR(:,MDB_MAPOMM_AT_INDEX) = -abs(MDIDB) ! This abs() convention has to go !!
     endif
+    if (clwhat == 'INDEX' .and. MDB_MAPTOVSCV_AT_INDEX /= UNDEFDB_actual) then
+      !-- Don't inherit MAPTOVSCV-values, but reset them as would have been done in tslotindex.F90
+      ROBHDR(:,MDB_MAPTOVSCV_AT_INDEX) = -abs(MDIDB) ! This abs() convention has to go !!
+    endif
     if ((L_canari).and.(clwhat == 'INDEX')) ROBHDR(:,MDB_TSLOT_AT_INDEX)=1
   ELSEIF (LLrobody) then
     allocate(ROBODY(nra,0:ncols))
@@ -275,6 +281,9 @@ do jpool=1,kpools
   else if (cltable(1:6) == '@ENKF_') then
     read(cltable(9:),*) jup
     CALL PUTATDB('@ENKF', jup, info, 4)
+  else if (cltable(1:6) == '@ENDA_') then
+    read(cltable(9:),*) jup
+    CALL PUTATDB('@ENDA', jup, info, 4)
   else
     CALL PUTATDB(trim(cltable), -1, info, 4)
   endif

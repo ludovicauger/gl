@@ -54,10 +54,10 @@ SUBROUTINE SUHDIR
 !        F. Vana 13-Jan-2009 : No supp. diffusion when LSLHD_STATIC
 !     ------------------------------------------------------------------
 
+USE PARKIND1 , ONLY : JPRB     ,JPIB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE YOMCT0   , ONLY : LELAM    ,LECMWF
 USE YEMGEO   , ONLY : EDELX    ,EDELY
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0   , ONLY : LELAM
-
 USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_SVD ,LSLHD_STATIC
 USE YOMDYN   , ONLY : LNEWHD   ,&
  & RRDXTAU  ,RDAMPDIVS,&
@@ -72,8 +72,6 @@ USE YOMDYN   , ONLY : LNEWHD   ,&
 USE YOMGEM   , ONLY : RNLGINC
 USE YOMDIM   , ONLY : NSMAX    ,NDLON
 USE YOMCST   , ONLY : RA       ,RPI
-USE YOMCT0B  , ONLY : LECMWF
-USE PARKIND1  ,ONLY : JPRB     ,JPIB
 
 !     ------------------------------------------------------------------
 

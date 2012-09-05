@@ -1,11 +1,15 @@
-#------------------------------------------#
-#    makefile for the ADM L2B processor    #
-#    main program                          #
-#                                          #
-#    Written by:  Jos de Kloe/David Tan    #
-#    created:     25-Feb-2005              #
-#    last change: 13-Jan-2010              #
-#------------------------------------------#
+#---------------------------------------------------------------------------#
+#    makefile for the ADM L2B processor                                     #
+#    main program                                                           #
+#                                                                           #
+#    Written by:  Jos de Kloe/David Tan                                     #
+#    created:     25-Feb-2005                                               #
+#                                                                           #
+# Modifications:                                                            #
+# 15-Mar-2012 J. de Kloe  switch off use of append_l2c since fixing it      #
+#                         takes too much time now. Just focus on dummy mode #
+#                         in L2C_Processor.F90 for now.                     #
+#---------------------------------------------------------------------------#
 
 # General settings and compiler options
 include  ../Makeoptions
@@ -15,6 +19,10 @@ include ../support/Objects.txt
 
 # include a little file defining which DataStructures objects to use
 include ../DataStructures/Objects.txt
+
+# include the ee_cfi library in case we wish to use it
+# this defines the LIBS_DIR and LIBS variables
+include ../library_definition
 
 # include a little file defining which xml objects to use
 # this file defines the library switches: XML_LIBS_DIR and XML_LIBS
@@ -30,6 +38,9 @@ include ../DirectBinaryIO/Objects.txt
 # Definition of the objects for KVT_module
 include ../KVT_module/Objects.txt
 
+# Definition of the objects for the odb2 module
+include ../external/Objects.txt
+
 # include the dependency to the needed modules 
 # in the compiler options using the MY* variables
 MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
@@ -38,6 +49,7 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
               $(MODINCFLAG)$(DEP_L2BC_FILE_HANDLING) \
               $(MODINCFLAG)$(DEP_DIRECTBINARYIO) \
               $(MODINCFLAG)$(DEP_KVT_MODULE) \
+              $(MODINCFLAG)$(DEP_EXTERNAL)
 
 MYLINKFLAGS = $(MYF90FLAGS)
 
@@ -51,7 +63,8 @@ OBJECTS1 = $(OBJECTS_SUPPORT) \
            $(OBJECTS_L2BC_FILE_HANDLING) \
            $(OBJECTS_DIRECTBINARYIO) \
            $(OBJECTS_KVT_MODULE) \
-           append_l2c.o
+           $(OBJECTS_EXTERNAL)
+#           append_l2c.o
 
 # make the main program when make is used without options
 all: $(EXECUTABLE1)
@@ -61,7 +74,7 @@ $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE1) \
                 $(EXECUTABLE1).o $(OBJECTS1) \
-                $(XML_LIBS_DIR) $(XML_LIBS)
+                $(LIBS_DIR) $(LIBS)
 
 # make all needed object files
 $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
@@ -92,7 +105,7 @@ append_l2c.o: append_l2c.F90
 # a rule to create the Makeoptions file, in case it is missing
 #--------------------------------------------------------------------
 ../Makeoptions:
-	cd ..; Set_Makeoptions
+	cd ..; ./Set_Makeoptions.sc
 
 #--------------------------------------------------------------------
 # some code to clean up and build again

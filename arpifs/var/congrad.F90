@@ -1,7 +1,7 @@
 subroutine CONGRAD (YD_PX,YD_PGRAD,YD_PLANC1,preduc,pkappa,kmaxit,kmaxevecs,&
                   & kminit,pgolubu_inv,pgolubl_inv,pgolubu_log,pgolubl_log, &
                   & YDCGLWK,pwork, pzf, &
-                  & ldevecs,ldsolve, LD_LGOLUB,LD_INFO_CONVERGENCE)  
+                  & ldevecs,ldsolve, LD_LGOLUB,LD_INFO_CONVERGENCE,pritzmax)  
 
 !-----------------------------------------------------------------------
 !   CONGRAD - Lanczos algorithm linear equation and eigenvalue solver
@@ -52,7 +52,7 @@ subroutine CONGRAD (YD_PX,YD_PGRAD,YD_PLANC1,preduc,pkappa,kmaxit,kmaxevecs,&
 !               pgolubl_log -- lower bound for: -(planc1)' log_2[(J'')^-1] planc1 /2
 !               kmaxit      -- the number of iterations actually performed
 !               kmaxevecs   -- the number of eigenpairs actually converged
-
+!               pritzmax -- largest ritz value
 !      Implicit input:  SCALP from YOMCVA
 
 !      Implicit output: eigenvalues and eigenvectors are written by wrevecs to
@@ -87,18 +87,17 @@ subroutine CONGRAD (YD_PX,YD_PGRAD,YD_PLANC1,preduc,pkappa,kmaxit,kmaxevecs,&
 !    C.Loo       21-Apr-2010 Quadratic cost function printed every iteration
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0   , ONLY : NCONF
-USE YOMCT0B  , ONLY : LECMWF
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : NCONF, LECMWF
 USE YOMCVA   , ONLY : YSCALPSQRT, YRSCALPSQRT
 USE YOMVAR   , ONLY : LMPCGL, L_OPENMP_CV, L_CHECK_GRADIENT, RTOL_CHECK_GRADIENT, LVARBC
 USE YOMLUN   , ONLY : NULOUT
 USE YOMLCZ   , ONLY : XMIN_RITZ
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE VARBC_SETUP, ONLY : YVARBC, NOBGROUP    
-USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC, DOT_PRODUCT, &
-                          & ASSIGNMENT(=)
+USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC, &
+ & DOT_PRODUCT,  ASSIGNMENT(=)
 
 IMPLICIT NONE
 
@@ -106,6 +105,7 @@ TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PX
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PGRAD 
 TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PLANC1 
 REAL(KIND=JPRB)   , OPTIONAL, INTENT(INOUT) :: pzf 
+REAL(KIND=JPRB)   , OPTIONAL, INTENT(OUT) :: pritzmax 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PREDUC 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KMAXIT 
@@ -241,6 +241,7 @@ IF(NCONF == 131) CALL PREDICT_RUNTIME (0,KMAXIT,preduc,zreqrd)
 
 !--- Lanczos iteration starts here
 
+imaxevecs = 0
 ingood = 0
 iter   = 1
 Lanczos_loop : DO
@@ -541,7 +542,7 @@ ENDIF
   zritz(1:iter) = zwork(1:iter,4)
 
   write (NULOUT,*) 'congrad: ritz values are: ',zritz(1:iter)
-
+  if (present(pritzmax)) pritzmax=zritz(iter)
 !--- estimate error bounds
 
   zbndlm = zeta*zritz(iter)

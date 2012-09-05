@@ -43,19 +43,24 @@ integer              :: ichan, ichan2, iflag
 integer              :: nbgrlat, nbgrlon, nbhrlat,nbhrlon,nbrdatapoints
 integer              :: centre, dataDate, dataTime, level
 integer              :: itime_dataDate(sta(idx)%nbr_tslot), itime_dataTime(sta(idx)%nbr_tslot)
-integer              :: yy1, mm1, dd1, hh1, yy, mm, dd, hh
-integer              :: yy2(sta(idx)%nbr_tslot),mm2(sta(idx)%nbr_tslot),dd2(sta(idx)%nbr_tslot),hh2(sta(idx)%nbr_tslot)
+integer              :: yy1, mm1, dd1, hh1, imin1, yy, mm, dd, hh, imin
+integer              :: yy2(sta(idx)%nbr_tslot),mm2(sta(idx)%nbr_tslot),dd2(sta(idx)%nbr_tslot)
+integer              :: hh2(sta(idx)%nbr_tslot),imin2(sta(idx)%nbr_tslot)
 integer              :: outfile, ifile, iret
 integer              :: igrib
+integer(kind=8)      :: ifac
 integer              :: err
 
 integer              :: IGsensor, IGexper, IGsat, IGsens, Iscan, iphase
 integer              :: ioccult(sta(idx)%nbins)
 integer              :: iobscodetype
 integer              :: istream
-integer              :: ireport
+integer              :: Ireport
+integer              :: ityp
 
-real                 :: missingValue=9999.
+integer              :: timeinc
+
+real                 :: missingValue
 real                 :: zfreq
 integer              :: indicatorOfParameter
 
@@ -79,30 +84,39 @@ character(LEN=15)    :: mode
 character(LEN=3)     :: cpress
 character(LEN=4)     :: clev
 
-logical              :: lldata
+logical              :: lldata, lgrib_open
 logical              :: lmoccult, lmsat, lmsens     ! test if multiple occultations, satellites and sensors
+logical              :: llairs, lliasi, llcris
 
 if (myproc > 1) return
 if (insdef==0) return
+
+ityp=sta(idx)%typ(1)
 
 ! Define Date and Time
 dataDate=idatecycle/100
 dataTime=mod(idatecycle,100)*100
 
+if (lminute) then
+ timeinc=0
+else
+ timeinc=1
+endif
+
+
 istream=255
 if (sta(idx)%nbstreams .gt. 0 ) istream=sta(idx)%streams(1)
 
 ! Define report type
-if ( allocated(iireporttype) ) then
+if (allocated(iireporttype) .and. ireporttype /= nindef ) then
   ireport=sta(idx)%reportype(1)
 else
   ireport=0
 endif
 
-
 ioccult=-1
 lmoccult=.false.
-if (sta(idx)%typ(1) == 250 ) then
+if (ityp==250 ) then
   do ij=1, sta(idx)%nbins
     IGsat=sta(idx)%instrum(ij)
     IGsensor=sta(idx)%instrum(ij)
@@ -136,6 +150,12 @@ endif
 IGsat=sta(idx)%satellite
 IGsensor=sta(idx)%sensor
 IGsens=IGsensor
+
+llairs=(IGsensor==11)
+lliasi=(IGsensor==16)
+llcris=(IGsensor==27)
+
+missingValue=-1*grib_missing
 
 ! define GRIB2 parameter category and number based on the data type
   mode=trim(sta(idx)%varnam(1))
@@ -286,14 +306,21 @@ nbsurfs=sta(idx)%nbsurf
 
 ! Define the end time validity of stats
 do it=1, nsteps
-   itime_dataDate(it)=int(sta(idx)%times(it)/100)
-   itime_dataTime(it)=100*(sta(idx)%times(it)-itime_dataDate(it)*100)
+   itime_dataDate(it)=int(sta(idx)%times(it)/10000)
+   itime_dataTime(it)=sta(idx)%times(it)-itime_dataDate(it)*10000
 
-   yy1=int(sta(idx)%times(it)/1000000)
-   mm1=(sta(idx)%times(it)-yy1*1000000)/10000
-   dd1=(sta(idx)%times(it)-yy1*1000000-mm1*10000)/100
-   hh1=sta(idx)%times(it)-yy1*1000000-mm1*10000-dd1*100
-   call hourincr(yy1,mm1,dd1,hh1,sta(idx)%tslot,yy2(it),mm2(it),dd2(it),hh2(it),err)
+   ifac=100000000
+
+   yy1=int(sta(idx)%times(it)/ifac)
+   mm1=(sta(idx)%times(it)-yy1*ifac)/1000000
+   dd1=(sta(idx)%times(it)-yy1*ifac-mm1*1000000)/10000
+   hh1=(sta(idx)%times(it)-yy1*ifac-mm1*1000000-dd1*10000)/100
+   imin1=sta(idx)%times(it)-yy1*ifac-mm1*1000000-dd1*10000-hh1*100
+   if (lminute) then
+     call minincr(yy1,mm1,dd1,hh1,imin1,sta(idx)%tslot,yy2(it),mm2(it),dd2(it),hh2(it),imin2(it),err)
+   else
+     call minincr(yy1,mm1,dd1,hh1,imin1,sta(idx)%tslot*60,yy2(it),mm2(it),dd2(it),hh2(it),imin2(it),err)
+   endif
 enddo
 
 if (sta(idx)%highresgrib == 'y') then
@@ -320,8 +347,9 @@ if (sta(idx)%highresgrib == 'y') then
           endif
           looplon: do ilon=1, nbgrlon
             if (statgridG(idx)%StatG(it,il,isc,2*nparams+1+ij,if)%stat2D(ilat,ilon) /= 0 &
-              .and. statgridG(idx)%StatG(it,il,isc,ij,if)%stat2D(ilat,ilon) /= badvalue ) then
-             statgridG(idx)%StatG(it,il,isc,ij,if)%stat2D(ilat,ilon)=statgridG(idx)%StatG(it,il,isc,ij,if)%stat2D(ilat,ilon)/&
+              .and. statgridG(idx)%StatG(it,il,isc,ij,if)%stat2D(ilat,ilon) /= grib_missing ) then
+             statgridG(idx)%StatG(it,il,isc,ij,if)%stat2D(ilat,ilon)=&
+                statgridG(idx)%StatG(it,il,isc,ij,if)%stat2D(ilat,ilon)/&
                 statgridG(idx)%StatG(it,il,isc,2*nparams+1+ij,if)%stat2D(ilat,ilon)
              statgridG(idx)%StatG(it,il,isc,ij+nparams,if)%stat2D(ilat,ilon)=&
                 statgridG(idx)%StatG(it,il,isc,ij+nparams,if)%stat2D(ilat,ilon)/&
@@ -356,7 +384,7 @@ if (sta(idx)%highresgrib == 'y') then
             nbgrlon=gaussgrid(idx)%nlatpts(ilat)
           endif
           do ilon=1, nbgrlon
-           if (statgridG(idx)%StatG(it,il,isc,ij,if)%stat2D(ilat,ilon) == badvalue)       &
+           if (statgridG(idx)%StatG(it,il,isc,ij,if)%stat2D(ilat,ilon) == grib_missing)       &
              statgridG(idx)%StatG(it,il,isc,ij,if)%stat2D(ilat,ilon)=missingValue 
            if (statgridG(idx)%StatG(it,il,isc,2*nparams+1+ij,if)%stat2D(ilat,ilon)/=0 .and. &
              statgridG(idx)%StatG(it,il,isc,2*nparams+1+ij,if)%stat2D(ilat,ilon)/=        &
@@ -398,8 +426,9 @@ if (sta(idx)%lowresgrib == 'y') then
         looplevelsh: do il=1, nlevels
          loopsteps2: do it=1, nsteps
            if (statgridH(idx)%StatH(it,il,isc,2*nparams+1+ij,if,is)%stat2D(ilat,ilon) /= 0. &
-              .and. statgridH(idx)%StatH(it,il,isc,ij,if,is)%stat2D(ilat,ilon) /= badvalue) then
-             statgridH(idx)%StatH(it,il,isc,ij,if,is)%stat2D(ilat,ilon)=statgridH(idx)%StatH(it,il,isc,ij,if,is)%stat2D(ilat,ilon)/&
+              .and. statgridH(idx)%StatH(it,il,isc,ij,if,is)%stat2D(ilat,ilon) /= grib_missing) then
+             statgridH(idx)%StatH(it,il,isc,ij,if,is)%stat2D(ilat,ilon)=&
+               statgridH(idx)%StatH(it,il,isc,ij,if,is)%stat2D(ilat,ilon)/&
                statgridH(idx)%StatH(it,il,isc,2*nparams+1+ij,if,is)%stat2D(ilat,ilon)
              statgridH(idx)%StatH(it,il,isc,ij+nparams,if,is)%stat2D(ilat,ilon)=&
                statgridH(idx)%StatH(it,il,isc,ij+nparams,if,is)%stat2D(ilat,ilon)/&
@@ -433,8 +462,9 @@ if (sta(idx)%solartimegrib == 'y') then
      loopscanssol: do isc=1, nscans
       loopstepssol: do it=1, 24
        if (statgridSOL(idx)%StatH(it,il,isc,2*nparams+1+ij,if,1)%stat2D(1,1) /= 0. &
-         .and. statgridSOL(idx)%StatH(it,il,isc,ij,if,1)%stat2D(1,1) /= badvalue) then
-        statgridSOL(idx)%StatH(it,il,isc,ij,if,1)%stat2D(1,1)=statgridSOL(idx)%StatH(it,il,isc,ij,if,1)%stat2D(1,1)/&
+         .and. statgridSOL(idx)%StatH(it,il,isc,ij,if,1)%stat2D(1,1) /= grib_missing) then
+        statgridSOL(idx)%StatH(it,il,isc,ij,if,1)%stat2D(1,1)=&
+          statgridSOL(idx)%StatH(it,il,isc,ij,if,1)%stat2D(1,1)/&
           statgridSOL(idx)%StatH(it,il,isc,2*nparams+1+ij,if,1)%stat2D(1,1)
         statgridSOL(idx)%StatH(it,il,isc,ij+nparams,if,1)%stat2D(1,1)=&
           statgridSOL(idx)%StatH(it,il,isc,ij+nparams,if,1)%stat2D(1,1)/&
@@ -461,30 +491,34 @@ if (sta(idx)%fovgrib == 'y') then
   nscans=max(1,sta(idx)%nbbin2)
 
   do it=1, sta(idx)%nbr_tslot
-  do if=1, nbflags
-  do ij=1, nparams
-  do il=1, nlevels
-  do isc=1, nscans
-  where ( statgridFV(idx)%StatFV(it,il,ij,if,isc)%stat2D(:,:) == badvalue ) 
-    statgridFV(idx)%StatFV(it,il,ij,if,isc)%stat2D(:,:)=missingValue
-  endwhere
-  where (statgridFV(idx)%StatFV(it,il,2*nparams+1+ij,if,isc)%stat2D(:,:)/=0 .and. &
-   & statgridFV(idx)%StatFV(it,il,2*nparams+1+ij,if,isc)%stat2D(:,:)/=statgridFV(idx)%StatFV(it,il,2*nparams+1,if,isc)%stat2D(:,:))
-    statgridFV(idx)%StatFV(it,il,ij,if,isc)%stat2D(:,:)=statgridFV(idx)%StatFV(it,il,ij,if,isc)%stat2D(:,:)* &
-     & statgridFV(idx)%StatFV(it,il,2*nparams+1,if,isc)%stat2D(:,:)/statgridFV(idx)%StatFV(it,il,2*nparams+1+ij,if,isc)%stat2D(:,:)
-    statgridFV(idx)%StatFV(it,il,ij+nparams,if,isc)%stat2D(:,:)=statgridFV(idx)%StatFV(it,il,ij+nparams,if,isc)%stat2D(:,:)* &
-     & statgridFV(idx)%StatFV(it,il,2*nparams+1,if,isc)%stat2D(:,:)/statgridFV(idx)%StatFV(it,il,2*nparams+1+ij,if,isc)%stat2D(:,:)
-  endwhere
-  enddo
-  enddo
-  enddo
-  enddo
+   do if=1, nbflags
+    do ij=1, nparams
+     do il=1, nlevels
+      do isc=1, nscans
+       where ( statgridFV(idx)%StatFV(it,il,ij,if,isc)%stat2D(:,:) == grib_missing ) 
+         statgridFV(idx)%StatFV(it,il,ij,if,isc)%stat2D(:,:)=missingValue
+       endwhere
+       where (statgridFV(idx)%StatFV(it,il,2*nparams+1+ij,if,isc)%stat2D(:,:)/=0 .and. &
+         statgridFV(idx)%StatFV(it,il,2*nparams+1+ij,if,isc)%stat2D(:,:)/=statgridFV(idx)%StatFV(it,il,2*nparams+1,if,isc)%stat2D(:,:))
+         statgridFV(idx)%StatFV(it,il,ij,if,isc)%stat2D(:,:)=&
+            statgridFV(idx)%StatFV(it,il,ij,if,isc)%stat2D(:,:)*&
+            statgridFV(idx)%StatFV(it,il,2*nparams+1,if,isc)%stat2D(:,:)&
+            /statgridFV(idx)%StatFV(it,il,2*nparams+1+ij,if,isc)%stat2D(:,:)
+         statgridFV(idx)%StatFV(it,il,ij+nparams,if,isc)%stat2D(:,:)=&
+            statgridFV(idx)%StatFV(it,il,ij+nparams,if,isc)%stat2D(:,:)*&
+            statgridFV(idx)%StatFV(it,il,2*nparams+1,if,isc)%stat2D(:,:)&
+            /statgridFV(idx)%StatFV(it,il,2*nparams+1+ij,if,isc)%stat2D(:,:)
+        endwhere
+      enddo
+     enddo
+    enddo
+   enddo
   enddo
 !   Approximative treatment in case the total obs number differs between diagnostics (missing diagnostics)
 !   To be added
 endif
 
-! Normalize target sites gridded statistics
+! Normalize Low resolution gridded statistics
 if (sta(idx)%locgrib == 'y' .and. sta(idx)%lloc) then
   nbhrlon=int(360/sta(idx)%zloclon)
   nbhrlat=int(180/sta(idx)%zloclat)
@@ -502,7 +536,7 @@ if (sta(idx)%locgrib == 'y' .and. sta(idx)%lloc) then
         looplevelsloc: do il=1, nlevels
          loopstepsloc2: do it=1, nsteps
            if (statgridLOC(idx)%StatH(it,il,isc,2*nparams+1+ij,if,is)%stat2D(ilat,ilon) /= 0. &
-              .and. statgridLOC(idx)%StatH(it,il,isc,ij,if,is)%stat2D(ilat,ilon) /= badvalue) then
+              .and. statgridLOC(idx)%StatH(it,il,isc,ij,if,is)%stat2D(ilat,ilon) /= grib_missing) then
              statgridLOC(idx)%StatH(it,il,isc,ij,if,is)%stat2D(ilat,ilon)=&
                statgridLOC(idx)%StatH(it,il,isc,ij,if,is)%stat2D(ilat,ilon)/&
                statgridLOC(idx)%StatH(it,il,isc,2*nparams+1+ij,if,is)%stat2D(ilat,ilon)
@@ -531,7 +565,7 @@ endif
 if (sta(idx)%highresgrib == 'y') then
 
 ! Define GRIB file names (for each channel/level)
- if (.not.lgeogrib_norm) then
+  if (.not.lgeogrib_norm .or. .not.lgrib_chan_split) then
    if (istream /= 255) then
      write(geo_grib,'(5(A,A1),I3.3,A1,I3.3,A1,I1.1,A1,I8.8,A1,I4.4)') 'GEOgrib','_',cexpver,'_',TRIM(cstream),'_',&
           trim(sta(idx)%typnam),'_',TRIM(mode),'_',IGsat,'_',IGsensor,'_',istream,'_',dataDate,'_',datatime
@@ -543,7 +577,8 @@ if (sta(idx)%highresgrib == 'y') then
      write(26,'(5(A,A1),I3.3,A1,I3.3)') 'GEOgrib','_',cexpver,'_',TRIM(cstream),'_',trim(sta(idx)%typnam),'_',&
             trim(mode),'_',IGsat,'_',IGsensor
    endif
- endif
+  endif
+
   nscans=max(1,sta(idx)%nbbin2)
   iphase=0
   if (sta(idx)%fovgrib == 'y') nscans=1
@@ -552,7 +587,7 @@ if (sta(idx)%highresgrib == 'y') then
 ! Creation of Grib file from a template
   call grib_open_file(ifile,"obstatgrib2",'r')
   call grib_new_from_file(ifile,igrib,iret)
-  if (.not.lgeogrib_norm) call grib_open_file(outfile , geo_grib,'w')
+  lgrib_open=.false.
 
 ! SECTION 0
   call grib_set(igrib,"editionNumber",2)
@@ -617,7 +652,6 @@ if (sta(idx)%highresgrib == 'y') then
     enddo
     zgglon=360./gaussgrid(idx)%nlatpts(nbgrlat/2)
     call grib_set(igrib,'gridType','reduced_gg');
-    call grib_set(igrib,"numberOfOctetsForOptionalListOfNumbersDefiningNumberOfPoints",2)
     call grib_set(igrib,"numberOfPointsAlongAMeridian",nbgrlat)
     call grib_set(igrib,"latitudeOfFirstGridPointInDegrees", gaussgrid(idx)%zgauslat(1))
     call grib_set(igrib,"longitudeOfFirstGridPointInDegrees", zgglon/2)
@@ -632,8 +666,8 @@ if (sta(idx)%highresgrib == 'y') then
   endif
 
   nbflags=sta(idx)%nbflag
-  lldata=.false.
   looplevelwg: do il=1, nlevels
+     lldata=.false.
      do it=1,sta(idx)%nbr_tslot
       do isc=1, nscans
        do if=1, nbflags
@@ -641,7 +675,9 @@ if (sta(idx)%highresgrib == 'y') then
        enddo
       enddo
      enddo
-     if (IGsensor == 16) then      !IASI
+     if (.not.lldata) cycle looplevelwg
+
+     if (lliasi) then      !IASI
       if (sta(idx)%nbchannels .gt. 0 ) then
         ichan=sta(idx)%channels(il)
         zfreq=iasifreq(miasiindex(ichan))
@@ -651,13 +687,22 @@ if (sta(idx)%highresgrib == 'y') then
         zfreq=iasifreq(il)
         ichan2=ichan
       endif
-     elseif ( IGsensor == 11 ) then      !AIRS
+     elseif (llairs) then      !AIRS
       if (sta(idx)%nbchannels .gt. 0 ) then
         ichan=sta(idx)%channels(il)
         zfreq=airsfreq(mairsindex(ichan))
       else
         ichan=mairschannel(il)
         zfreq=airsfreq(il)
+      endif
+      ichan2=ichan
+     elseif (llcris) then      !CrIS
+      if (sta(idx)%nbchannels .gt. 0 ) then
+        ichan=sta(idx)%channels(il)
+        zfreq=crisfreq(mcrisindex(ichan))
+      else
+        ichan=mcrischannel(il)
+        zfreq=crisfreq(il)
       endif
       ichan2=ichan
      elseif (sta(idx)%llpress) then
@@ -677,21 +722,22 @@ if (sta(idx)%highresgrib == 'y') then
       endif
       ichan2=ichan
      endif
-     if (lgeogrib_norm) then
+     if (lgrib_chan_split .and. lgeogrib_norm) then
        if (istream /= 255) then
-         write(geo_grib,'(5(A,A1),I3.3,A1,I3.3,A1,I1.1,A4,I6.6,A1,I6.6,A1,I8.8,A1,I4.4)') 'GEOgrib','_',cexpver,'_', &
-          trim(cstream),'_',trim(sta(idx)%typnam),'_',trim(mode),'_',IGsat,'_',IGsensor,'_',istream,trim(clev),&
+         write(geo_grib,'(5(A,A1),I3.3,A1,I3.3,A1,I1.1,A4,I6.6,A1,I6.6,A1,I8.8,A1,I4.4)') 'GEOgrib','_',cexpver,'_',TRIM(cstream),'_',&
+          trim(sta(idx)%typnam),'_',TRIM(mode),'_',IGsat,'_',IGsensor,'_',istream,trim(clev),&
           ichan,'_',ichan2,'_',dataDate,'_',datatime
-         write(26,'(5(A,A1),I3.3,A1,I3.3,A1,I1.1,A4,I6.6,A1,I6.6)') 'GEOgrib','_',cexpver,'_',trim(cstream),'_', &
-          & trim(sta(idx)%typnam),'_',trim(mode),'_',IGsat,'_',IGsensor,'_',istream,trim(clev),ichan,'_',ichan2
+         write(26,'(5(A,A1),I3.3,A1,I3.3,A1,I1.1,A4,I6.6,A1,I6.6)') 'GEOgrib','_',cexpver,'_',TRIM(cstream),'_',trim(sta(idx)%typnam),'_',&
+            trim(mode),'_',IGsat,'_',IGsensor,'_',istream,trim(clev),ichan,'_',ichan2
        else
-         write(geo_grib,'(5(A,A1),I3.3,A1,I3.3,A4,I6.6,A1,I6.6,A1,I8.8,A1,I4.4)') 'GEOgrib','_',cexpver,'_',trim(cstream),'_',&
-          &  trim(sta(idx)%typnam),'_',trim(mode),'_',IGsat,'_',IGsensor,trim(clev),ichan,'_',ichan2,'_',dataDate,'_',datatime
-         write(26,'(5(A,A1),I3.3,A1,I3.3,A4,I6.6,A1,I6.6)') 'GEOgrib','_',cexpver,'_',trim(cstream),'_',trim(sta(idx)%typnam),'_',&
-          &  trim(mode),'_',IGsat,'_',IGsensor,trim(clev),ichan,'_',ichan2
+         write(geo_grib,'(5(A,A1),I3.3,A1,I3.3,A4,I6.6,A1,I6.6,A1,I8.8,A1,I4.4)') 'GEOgrib','_',cexpver,'_',TRIM(cstream),'_',&
+            trim(sta(idx)%typnam),'_',TRIM(mode),'_',IGsat,'_',IGsensor,trim(clev),ichan,'_',ichan2,'_',dataDate,'_',datatime
+         write(26,'(5(A,A1),I3.3,A1,I3.3,A4,I6.6,A1,I6.6)') 'GEOgrib','_',cexpver,'_',TRIM(cstream),'_',trim(sta(idx)%typnam),'_',&
+            trim(mode),'_',IGsat,'_',IGsensor,trim(clev),ichan,'_',ichan2
        endif
-       call grib_open_file(outfile , geo_grib,'w')
+       lgrib_open=.false.
      endif
+
 
      loopscansg: do isc=1, nscans
        iscan=isc*sta(idx)%sizebin2
@@ -708,8 +754,14 @@ if (sta(idx)%highresgrib == 'y') then
 !        Check the presence of data for this data selection
              lldata=(sum(statgridG(idx)%statG(it,il,isc,2*nparams+1,if)%stat2D(:,:))>0)
 
-             call grib_get_size(igrib,'values',ii)  
+             if (lldata) then
 
+             if (.not. lgrib_open) then
+                lgrib_open=.true.
+                call grib_open_file(outfile , geo_grib,'w')
+             endif
+
+             call grib_get_size(igrib,'values',ii)  
 !        SECTION 4
              call grib_set(igrib,"productDefinitionTemplateNumber", 8)
              call grib_set(igrib,"codeType", sta(idx)%typ(1))
@@ -724,20 +776,21 @@ if (sta(idx)%highresgrib == 'y') then
              call grib_set(igrib,"scanPosition", iscan)
              call grib_set(igrib,"phase", iphase)
              if (trim(cpress) == 'yes') then
-               call grib_set(igrib,"typeOfFirstFixedSurface",100)
+               call grib_set(igrib,"typeOfSecondFixedSurface",100)
                call grib_set(igrib,"scaleFactorOfSecondFixedSurface",0)
                call grib_set(igrib,"scaledValueOfSecondFixedSurface",ichan2)
-               call grib_set(igrib,"scaleFactorOfFirstFixedSurface",0)
-               call grib_set(igrib,"scaledValueOfFirstFixedSurface",ichan)
+               call grib_set(igrib,"typeOfFirstFixedSurface",100)
+             elseif (ityp == 250) then
+               call grib_set(igrib,"typeOfFirstFixedSurface",102)
              else
                call grib_set(igrib,"typeOfFirstFixedSurface",0)
                call grib_set(igrib,"scaleFactorOfFirstFixedSurface",0)
-               call grib_set(igrib,"scaledValueOfFirstFixedSurface",ichan)
              endif
+             call grib_set(igrib,"scaledValueOfFirstFixedSurface",ichan)
              call grib_set(igrib,'missingValue',missingValue)
 
 !          Define statistics time interval
-             call grib_set(igrib,'indicatorOfUnitOfTimeRange',1)
+             call grib_set(igrib,'indicatorOfUnitOfTimeRange',timeinc)
              call grib_set(igrib,'lengthOfTimeRange',sta(idx)%tslot)
              call grib_set(igrib,'indicatorOfUnitForTimeIncrement',1)
              call grib_set(igrib,'timeIncrement',sta(idx)%tslot)
@@ -745,7 +798,7 @@ if (sta(idx)%highresgrib == 'y') then
              call grib_set(igrib,'monthOfEndOfOverallTimeInterval',mm2(it))
              call grib_set(igrib,'dayOfEndOfOverallTimeInterval',dd2(it))
              call grib_set(igrib,'hourOfEndOfOverallTimeInterval',hh2(it))
-             call grib_set(igrib,'minuteOfEndOfOverallTimeInterval',0)
+             call grib_set(igrib,'minuteOfEndOfOverallTimeInterval',imin2(it))
              call grib_set(igrib,'secondOfEndOfOverallTimeInterval',0)
            
 !        SECTION 6
@@ -756,42 +809,54 @@ if (sta(idx)%highresgrib == 'y') then
              call grib_set(igrib,"decimalScaleFactor", 0)
              allocate(Stat1D(nbrdatapoints)) 
   
-             if (lldata) then 
-              ip=1
-              do ilat=1, nbgrlat
-               if (sta(idx)%gridtyp .ne. 'REGULAR') then
-                 nbgrlon=gaussgrid(idx)%nlatpts(ilat)
-               endif
-               do ilon=1, nbgrlon
-                 if (statgridG(idx)%StatG(it,il,isc,ij,if)%stat2D(ilat,ilon) == badvalue) & 
-                   statgridG(idx)%StatG(it,il,isc,ij,if)%stat2D(ilat,ilon)=missingValue
-                   Stat1D(ip)=statgridG(idx)%StatG(it,il,isc,ij,if)%stat2D(ilat,ilon)
-                   ip=ip+1
-               enddo
+             ip=1
+             do ilat=1, nbgrlat
+              if (sta(idx)%gridtyp .ne. 'REGULAR') then
+                nbgrlon=gaussgrid(idx)%nlatpts(ilat)
+              endif
+              do ilon=1, nbgrlon
+                if (statgridG(idx)%StatG(it,il,isc,ij,if)%stat2D(ilat,ilon) == grib_missing) & 
+                  statgridG(idx)%StatG(it,il,isc,ij,if)%stat2D(ilat,ilon)=missingValue
+                  Stat1D(ip)=statgridG(idx)%StatG(it,il,isc,ij,if)%stat2D(ilat,ilon)
+                  ip=ip+1
               enddo
-             else
-               Stat1D(:)=missingValue
-             endif
+             enddo
   
              call grib_set(igrib,'values',Stat1D)
 
              call grib_write(igrib,outfile)
 
              deallocate(Stat1D)
+             endif
 
            enddo loopparamwg 
          enddo loopflagwg
       enddo loopsteps3
     enddo loopscansg
-    if (lgeogrib_norm) call grib_close_file(outfile)
+    if (lgrib_chan_split .and. lgeogrib_norm .and. lgrib_open) call grib_close_file(outfile)
   enddo looplevelwg
 
-  if (.not.lgeogrib_norm) call grib_close_file(outfile)
+  if ((.not. lgeogrib_norm .or. .not.lgrib_chan_split) .and. lgrib_open) call grib_close_file(outfile)
   call grib_release(igrib)
 
 endif
 
 if (sta(idx)%lowresgrib == 'y') then
+
+! Define GRIB file names (for each channel/level)
+  if (.not.lgrib_chan_split) then
+   if (istream /= 255) then
+     write(hov_grib,'(5(A,A1),I3.3,A1,I3.3,A1,I1.1,A1,I8.8,A1,I4.4)') 'HOVgrib','_',cexpver,'_',TRIM(cstream),'_',&
+          trim(sta(idx)%typnam),'_',TRIM(mode),'_',IGsat,'_',IGsensor,'_',istream,'_',dataDate,'_',datatime
+     write(26,'(5(A,A1),I3.3,A1,I3.3,A1,I1.1)') 'HOVgrib','_',cexpver,'_',TRIM(cstream),'_',trim(sta(idx)%typnam),'_',&
+            trim(mode),'_',IGsat,'_',IGsensor,'_',istream
+   else
+     write(hov_grib,'(5(A,A1),I3.3,A1,I3.3,A1,I8.8,A1,I4.4)') 'HOVgrib','_',cexpver,'_',TRIM(cstream),'_',&
+            trim(sta(idx)%typnam),'_',TRIM(mode),'_',IGsat,'_',IGsensor,'_',dataDate,'_',datatime
+     write(26,'(5(A,A1),I3.3,A1,I3.3)') 'HOVgrib','_',cexpver,'_',TRIM(cstream),'_',trim(sta(idx)%typnam),'_',&
+            trim(mode),'_',IGsat,'_',IGsensor
+   endif
+  endif
 
   nscans=max(1,sta(idx)%nbbin2)
   iphase=0
@@ -801,12 +866,12 @@ if (sta(idx)%lowresgrib == 'y') then
   nbhrlon=int(360/sta(idx)%zhlon)
   nbhrlat=int(180/sta(idx)%zhlat)
 
-
   Statparam(2*nparams+1)=199
 
 ! Creation of Grib file from a template
   call grib_open_file(ifile,"obstatgrib2",'r')
   call grib_new_from_file(ifile,igrib,iret)
+  lgrib_open=.false.
 
 ! SECTION 0
   call grib_set(igrib,"editionNumber",2)
@@ -839,8 +904,8 @@ if (sta(idx)%lowresgrib == 'y') then
   nbrdatapoints=nbhrlon*nbhrlat
 
   nbflags=sta(idx)%nbflag
-  lldata=.false.
     looplevelwh: do il=1, nlevels
+      lldata=.false.
       do it=1, sta(idx)%nbr_tslot
        do isc=1, nscans
         do is=1, nbsurfs
@@ -850,7 +915,9 @@ if (sta(idx)%lowresgrib == 'y') then
         enddo
        enddo
       enddo
-      if (IGsensor == 16) then
+      if (.not.lldata) cycle looplevelwh
+
+      if (lliasi) then
        if (sta(idx)%nbchannels .gt. 0 ) then
          ichan=sta(idx)%channels(il)
          zfreq=iasifreq(miasiindex(ichan))
@@ -859,13 +926,22 @@ if (sta(idx)%lowresgrib == 'y') then
          zfreq=iasifreq(il)
        endif
        ichan2=ichan
-      elseif ( IGsensor == 11 ) then
+      elseif (llairs) then
        if (sta(idx)%nbchannels .gt. 0 ) then
          ichan=sta(idx)%channels(il)
          zfreq=airsfreq(mairsindex(ichan))
        else
          ichan=mairschannel(il)
          zfreq=airsfreq(il)
+       endif
+       ichan2=ichan
+      elseif (llcris) then
+       if (sta(idx)%nbchannels .gt. 0 ) then
+         ichan=sta(idx)%channels(il)
+         zfreq=crisfreq(mcrisindex(ichan))
+       else
+         ichan=mcrischannel(il)
+         zfreq=crisfreq(il)
        endif
        ichan2=ichan
       elseif (sta(idx)%llpress) then
@@ -885,21 +961,24 @@ if (sta(idx)%lowresgrib == 'y') then
        endif
        ichan2=ichan
       endif
+
 ! Define GRIB file names
-      if ( istream /= 255 ) then
+      if (lgrib_chan_split) then
+       if ( istream /= 255 ) then
         write(hov_grib,'(5(A,A1),I3.3,A1,I3.3,A1,I1.1,A4,I6.6,A1,I6.6,A1,I8.8,A1,I4.4)') 'HOVgrib','_',cexpver,'_',&
               trim(cstream),'_',trim(sta(idx)%typnam),'_',trim(mode),'_',IGsat,'_',IGsensor,'_',istream,trim(clev),&
               ichan,'_',ichan2,'_',dataDate,'_',datatime 
         write(26,'(5(A,A1),I3.3,A1,I3.3,A1,I1.1,A4,I6.6,A1,I6.6)') 'HOVgrib','_',cexpver,'_',trim(cstream),'_',&
               trim(sta(idx)%typnam),'_',trim(mode),'_',IGsat,'_',IGsensor,'_',istream,trim(clev),ichan,'_',ichan2
-      else
+       else
         write(hov_grib,'(5(A,A1),I3.3,A1,I3.3,A4,I6.6,A1,I6.6,A1,I8.8,A1,I4.4)') 'HOVgrib','_',cexpver,'_',&
               trim(cstream),'_',trim(sta(idx)%typnam),'_',trim(mode),'_',IGsat,'_',IGsensor,trim(clev),ichan,'_',&
               ichan2,'_',dataDate,'_',datatime 
         write(26,'(5(A,A1),I3.3,A1,I3.3,A4,I6.6,A1,I6.6)') 'HOVgrib','_',cexpver,'_',trim(cstream),'_',&
               trim(sta(idx)%typnam),'_',trim(mode),'_',IGsat,'_',IGsensor,trim(clev),ichan,'_',ichan2
+       endif
+       lgrib_open=.false.
       endif
-      call grib_open_file(outfile, hov_grib,'w')
 
       loopscans4: do isc=1, nscans
         iscan=isc*sta(idx)%sizebin2
@@ -916,6 +995,13 @@ if (sta(idx)%lowresgrib == 'y') then
   
 !        Check the presence of data for this data selection
             lldata=(sum(statgridH(idx)%statH(it,il,isc,2*nparams+1,if,is)%stat2D(:,:))>0)
+
+            if (lldata) then 
+
+            if (.not. lgrib_open) then
+              lgrib_open=.true.
+              call grib_open_file(outfile , hov_grib,'w')
+            endif
 
 !        SECTION 4
             call grib_set(igrib,"productDefinitionTemplateNumber", 8)
@@ -934,18 +1020,18 @@ if (sta(idx)%lowresgrib == 'y') then
               call grib_set(igrib,"scaleFactorOfSecondFixedSurface",0)
               call grib_set(igrib,"scaledValueOfSecondFixedSurface",ichan2)
               call grib_set(igrib,"typeOfFirstFixedSurface",100)
-              call grib_set(igrib,"scaleFactorOfFirstFixedSurface",0)
-              call grib_set(igrib,"scaledValueOfFirstFixedSurface",ichan)
+            elseif (ityp == 250) then
+              call grib_set(igrib,"typeOfFirstFixedSurface",102)
             else
               call grib_set(igrib,"typeOfFirstFixedSurface",0)
               call grib_set(igrib,"scaleFactorOfFirstFixedSurface",0)
-              call grib_set(igrib,"scaledValueOfFirstFixedSurface",ichan)
             endif
+            call grib_set(igrib,"scaledValueOfFirstFixedSurface",ichan)
   
             call grib_set(igrib,'missingValue',missingValue)
   
 !          Define statistics time interval
-            call grib_set(igrib,'indicatorOfUnitOfTimeRange',1)
+            call grib_set(igrib,'indicatorOfUnitOfTimeRange',timeinc)
             call grib_set(igrib,'lengthOfTimeRange',sta(idx)%tslot)
             call grib_set(igrib,'indicatorOfUnitForTimeIncrement',1)
             call grib_set(igrib,'timeIncrement',sta(idx)%tslot)
@@ -953,7 +1039,7 @@ if (sta(idx)%lowresgrib == 'y') then
             call grib_set(igrib,'monthOfEndOfOverallTimeInterval',mm2(it))
             call grib_set(igrib,'dayOfEndOfOverallTimeInterval',dd2(it))
             call grib_set(igrib,'hourOfEndOfOverallTimeInterval',hh2(it))
-            call grib_set(igrib,'minuteOfEndOfOverallTimeInterval',0)
+            call grib_set(igrib,'minuteOfEndOfOverallTimeInterval',imin2(it))
             call grib_set(igrib,'secondOfEndOfOverallTimeInterval',0)
 
 !        SECTION 6
@@ -966,39 +1052,52 @@ if (sta(idx)%lowresgrib == 'y') then
 
             allocate(Stat1D(nbrdatapoints)) 
 
-            if (lldata) then 
-              ip=1
-              do ilat=1, nbhrlat
-                 do ilon=1, nbhrlon
-                    if (statgridH(idx)%StatH(it,il,isc,ij,if,is)%stat2D(ilat,ilon) == badvalue) & 
-                         statgridH(idx)%StatH(it,il,isc,ij,if,is)%stat2D(ilat,ilon)=missingValue
-                    Stat1D(ip)=statgridH(idx)%StatH(it,il,isc,ij,if,is)%stat2D(ilat,ilon)
-                    ip=ip+1
-                 enddo
+            ip=1
+            do ilat=1, nbhrlat
+              do ilon=1, nbhrlon
+                if (statgridH(idx)%StatH(it,il,isc,ij,if,is)%stat2D(ilat,ilon) == grib_missing) & 
+                     statgridH(idx)%StatH(it,il,isc,ij,if,is)%stat2D(ilat,ilon)=missingValue
+                  Stat1D(ip)=statgridH(idx)%StatH(it,il,isc,ij,if,is)%stat2D(ilat,ilon)
+                  ip=ip+1
               enddo
-            else
-              Stat1D(:)=missingValue
-            endif
-
+            enddo
             call grib_set(igrib,'values',Stat1D)
-  
             call grib_write(igrib,outfile)
   
             deallocate(Stat1D)
+
+           endif
   
           enddo loopparamwh 
          enddo loopflagwh
         enddo loopsurfh
        enddo loopsteps4
       enddo loopscans4
-      call grib_close_file(outfile)
+      if (lgrib_chan_split .and. lgrib_open) call grib_close_file(outfile)
   enddo looplevelwh
 
+  if (.not.lgrib_chan_split .and. lgrib_open) call grib_close_file(outfile)
   call grib_release(igrib)
 
 endif
 
 if (sta(idx)%solartimegrib == 'y') then
+
+ if (.not.lgrib_chan_split) then
+   if (istream /= 255) then
+     write(solt_grib,'(5(A,A1),I3.3,A1,I3.3,A1,I1.1,A1,I8.8,A1,I4.4)') 'SOLTgrib','_',cexpver,'_',TRIM(cstream),'_',&
+          trim(sta(idx)%typnam),'_',TRIM(mode),'_',IGsat,'_',IGsensor,'_',istream,'_',dataDate,'_',datatime
+     write(26,'(5(A,A1),I3.3,A1,I3.3,A1,I1.1)') 'SOLTgrib','_',cexpver,'_',TRIM(cstream),'_',trim(sta(idx)%typnam),'_',&
+            trim(mode),'_',IGsat,'_',IGsensor,'_',istream
+   else
+     write(solt_grib,'(5(A,A1),I3.3,A1,I3.3,A1,I8.8,A1,I4.4)') 'SOLTgrib','_',cexpver,'_',TRIM(cstream),'_',&
+            trim(sta(idx)%typnam),'_',TRIM(mode),'_',IGsat,'_',IGsensor,'_',dataDate,'_',datatime
+     write(26,'(5(A,A1),I3.3,A1,I3.3)') 'SOLTgrib','_',cexpver,'_',TRIM(cstream),'_',trim(sta(idx)%typnam),'_',&
+            trim(mode),'_',IGsat,'_',IGsensor
+   endif
+ endif
+
+
   nscans=max(1,sta(idx)%nbbin2)
   iphase=0
   if (sta(idx)%fovgrib == 'y') nscans=1
@@ -1009,6 +1108,7 @@ if (sta(idx)%solartimegrib == 'y') then
 ! Creation of Grib file from a template
   call grib_open_file(ifile,"obstatgrib2",'r')
   call grib_new_from_file(ifile,igrib,iret)
+  lgrib_open=.false.
 
 ! SECTION 0
   call grib_set(igrib,"editionNumber",2)
@@ -1041,8 +1141,8 @@ if (sta(idx)%solartimegrib == 'y') then
   nbrdatapoints=1
 
   nbflags=sta(idx)%nbflag
-  lldata=.false.
   looplevelsol2: do il=1, nlevels
+  lldata=.false.
   do it=1, sta(idx)%nbr_tslot
    do isc=1, nscans
     do if=1, nbflags
@@ -1050,7 +1150,9 @@ if (sta(idx)%solartimegrib == 'y') then
     enddo
    enddo
   enddo
-  if (IGsensor == 16) then
+ if (.not.lldata) cycle looplevelsol2
+
+  if (lliasi) then
     if (sta(idx)%nbchannels .gt. 0 ) then
      ichan=sta(idx)%channels(il)
      zfreq=iasifreq(miasiindex(ichan))
@@ -1059,13 +1161,22 @@ if (sta(idx)%solartimegrib == 'y') then
      zfreq=iasifreq(il)
     endif
     ichan2=ichan
-  elseif ( IGsensor == 11 ) then
+  elseif (llairs) then
     if (sta(idx)%nbchannels .gt. 0 ) then
       ichan=sta(idx)%channels(il)
       zfreq=airsfreq(mairsindex(ichan))
     else
       ichan=mairschannel(il)
       zfreq=airsfreq(il)
+    endif
+    ichan2=ichan
+  elseif (llcris) then
+    if (sta(idx)%nbchannels .gt. 0 ) then
+      ichan=sta(idx)%channels(il)
+      zfreq=crisfreq(mcrisindex(ichan))
+    else
+      ichan=mcrischannel(il)
+      zfreq=crisfreq(il)
     endif
     ichan2=ichan
   elseif (sta(idx)%llpress) then
@@ -1086,20 +1197,22 @@ if (sta(idx)%solartimegrib == 'y') then
       ichan2=ichan
   endif
 ! Define GRIB file names
-  if ( istream /= 255 ) then
+  if (lgrib_chan_split) then
+   if ( istream /= 255 ) then
     write(solt_grib,'(5(A,A1),I3.3,A1,I3.3,A1,I1.1,A4,I6.6,A1,I6.6,A1,I8.8,A1,I4.4)') 'SOLTgrib','_',cexpver,'_',&
       trim(cstream),'_',trim(sta(idx)%typnam),'_',trim(mode),'_',IGsat,'_',IGsensor,'_',istream,trim(clev),&
       ichan,'_',ichan2,'_',dataDate,'_',datatime 
     write(26,'(5(A,A1),I3.3,A1,I3.3,A1,I1.1,A4,I6.6,A1,I6.6)') 'SOLTgrib','_',cexpver,'_',trim(cstream),'_',&
       trim(sta(idx)%typnam),'_',trim(mode),'_',IGsat,'_',IGsensor,'_',istream,trim(clev),ichan,'_',ichan2
-  else
+   else
     write(solt_grib,'(5(A,A1),I3.3,A1,I3.3,A4,I6.6,A1,I6.6,A1,I8.8,A1,I4.4)') 'SOLTgrib','_',cexpver,'_',&
       trim(cstream),'_',trim(sta(idx)%typnam),'_',trim(mode),'_',IGsat,'_',IGsensor,trim(clev),ichan,'_',&
     ichan2,'_',dataDate,'_',datatime 
     write(26,'(5(A,A1),I3.3,A1,I3.3,A4,I6.6,A1,I6.6)') 'SOLTgrib','_',cexpver,'_',trim(cstream),'_',&
       trim(sta(idx)%typnam),'_',trim(mode),'_',IGsat,'_',IGsensor,trim(clev),ichan,'_',ichan2
+   endif
+   lgrib_open=.false.
   endif
-  call grib_open_file(outfile, solt_grib,'w')
 
   loopscans5: do isc=1, nscans
    iscan=isc*sta(idx)%sizebin2
@@ -1121,6 +1234,11 @@ if (sta(idx)%solartimegrib == 'y') then
 !        Check the presence of data for this data selection
        lldata=(sum(statgridSOL(idx)%statH(it,il,isc,2*nparams+1,if,1)%stat2D(:,:))>0)
 
+       if (lldata) then
+        if (.not. lgrib_open) then
+          lgrib_open=.true.
+          call grib_open_file(outfile , solt_grib,'w')
+         endif
 !        SECTION 4
        call grib_set(igrib,"productDefinitionTemplateNumber", 8)
        call grib_set(igrib,"codeType", sta(idx)%typ(1))
@@ -1138,18 +1256,18 @@ if (sta(idx)%solartimegrib == 'y') then
          call grib_set(igrib,"scaleFactorOfSecondFixedSurface",0)
          call grib_set(igrib,"scaledValueOfSecondFixedSurface",ichan2)
          call grib_set(igrib,"typeOfFirstFixedSurface",100)
-         call grib_set(igrib,"scaleFactorOfFirstFixedSurface",0)
-         call grib_set(igrib,"scaledValueOfFirstFixedSurface",ichan)
+       elseif (ityp == 250) then
+         call grib_set(igrib,"typeOfFirstFixedSurface",102)
        else
          call grib_set(igrib,"typeOfFirstFixedSurface",0)
          call grib_set(igrib,"scaleFactorOfFirstFixedSurface",0)
-         call grib_set(igrib,"scaledValueOfFirstFixedSurface",ichan)
        endif
+       call grib_set(igrib,"scaledValueOfFirstFixedSurface",ichan)
 
        call grib_set(igrib,'missingValue',missingValue)
 
 !          Define statistics time interval
-       call grib_set(igrib,'indicatorOfUnitOfTimeRange',1)
+       call grib_set(igrib,'indicatorOfUnitOfTimeRange',timeinc)
        call grib_set(igrib,'lengthOfTimeRange',1)
        call grib_set(igrib,'indicatorOfUnitForTimeIncrement',1)
        call grib_set(igrib,'timeIncrement',1)
@@ -1170,28 +1288,26 @@ if (sta(idx)%solartimegrib == 'y') then
 
        allocate(Stat1D(nbrdatapoints)) 
 
-       if (lldata) then 
-         ip=1
-         if (statgridSOL(idx)%StatH(it,il,isc,ij,if,1)%stat2D(1,1) == badvalue) & 
-                statgridSOL(idx)%StatH(it,il,isc,ij,if,1)%stat2D(1,1)=missingValue
-            Stat1D(1)=statgridSOL(idx)%StatH(it,il,isc,ij,if,1)%stat2D(1,1)
-       else
-         Stat1D(1)=missingValue
-       endif
+       ip=1
+       if (statgridSOL(idx)%StatH(it,il,isc,ij,if,1)%stat2D(1,1) == grib_missing) & 
+             statgridSOL(idx)%StatH(it,il,isc,ij,if,1)%stat2D(1,1)=missingValue
+         Stat1D(1)=statgridSOL(idx)%StatH(it,il,isc,ij,if,1)%stat2D(1,1)
 
        call grib_set(igrib,'values',Stat1D)
 
        call grib_write(igrib,outfile)
 
        deallocate(Stat1D)
+       endif
 
       enddo loopparamsol2 
      enddo loopflagsol2
     enddo loopsteps5
    enddo loopscans5
-   call grib_close_file(outfile)
+  if (lgrib_chan_split .and. lgrib_open) call grib_close_file(outfile)
   enddo looplevelsol2
 
+  if (.not.lgrib_chan_split .and. lgrib_open) call grib_close_file(outfile)
   call grib_release(igrib)
 
 endif
@@ -1205,21 +1321,22 @@ if (sta(idx)%fovgrib == 'y') then
        istream,'_',dataDate,'_',datatime 
    write(26,'(5(A,A1),I3.3,A1,I3.3,A1,I1.1)') 'FOVgrib','_',cexpver,'_',trim(cstream),'_',&
             trim(sta(idx)%typnam),'_',trim(mode),'_',IGsat,'_',IGsensor,'_',istream
- else
+  else
    write(fov_grib,'(5(A,A1),I3.3,A1,I3.3,A1,I8.8,A1,I4.4)') 'FOVgrib','_',cexpver,'_',&
            trim(cstream),'_',trim(sta(idx)%typnam),'_',trim(mode),'_',IGsat,'_',IGsensor,'_',dataDate,'_',datatime 
    write(26,'(5(A,A1),I3.3,A1,I3.3)') 'FOVgrib','_',cexpver,'_',trim(cstream),'_',&
             trim(sta(idx)%typnam),'_',trim(mode),'_',IGsat,'_',IGsensor
- endif
+  endif
 
   nscans=max(1,sta(idx)%nbbin2)
 
   Statparam(2*nparams+1)=198
 
+  lgrib_open=.false.
+
 ! Creation of Grib file from a template
   call grib_open_file(ifile,"obstatgrib2",'r')
   call grib_new_from_file(ifile,igrib,iret)
-  call grib_open_file(outfile, fov_grib,'w')
 
 ! SECTION 0
   call grib_set(igrib,"editionNumber",2)
@@ -1252,8 +1369,8 @@ if (sta(idx)%fovgrib == 'y') then
   nbrdatapoints=nbhrlon*nbhrlat
 
   nbflags=sta(idx)%nbflag
-  lldata=.false.
   looplevelwfv: do il=1, nlevels
+   lldata=.false.
    do it=1, sta(idx)%nbr_tslot
     do if=1, nbflags
      do isc=1, nscans
@@ -1261,7 +1378,9 @@ if (sta(idx)%fovgrib == 'y') then
      enddo
     enddo
    enddo
-   if (IGsensor == 16) then
+   if (.not.lldata) cycle looplevelwfv
+
+   if (lliasi) then
      if (sta(idx)%nbchannels .gt. 0 ) then
       ichan=sta(idx)%channels(il)
       zfreq=iasifreq(miasiindex(ichan))
@@ -1270,13 +1389,22 @@ if (sta(idx)%fovgrib == 'y') then
       zfreq=iasifreq(il)
      endif
      ichan2=ichan
-   elseif ( IGsensor == 11 ) then
+   elseif (llairs) then
      if (sta(idx)%nbchannels .gt. 0 ) then
        ichan=sta(idx)%channels(il)
        zfreq=airsfreq(mairsindex(ichan))
      else
        ichan=mairschannel(il)
        zfreq=airsfreq(il)
+     endif
+       ichan2=ichan
+   elseif (llcris) then
+     if (sta(idx)%nbchannels .gt. 0 ) then
+       ichan=sta(idx)%channels(il)
+       zfreq=crisfreq(mcrisindex(ichan))
+     else
+       ichan=mcrischannel(il)
+       zfreq=crisfreq(il)
      endif
        ichan2=ichan
    elseif (sta(idx)%llpress) then
@@ -1297,7 +1425,6 @@ if (sta(idx)%fovgrib == 'y') then
      ichan2=ichan
    endif
 
-
    loopsteps6: do it=1, nsteps
      call grib_set(igrib,"dataDate", itime_dataDate(it))
      call grib_set(igrib,"dataTime", itime_dataTime(it))
@@ -1309,6 +1436,13 @@ if (sta(idx)%fovgrib == 'y') then
 
 !        Check the presence of data for this data selection
          lldata=(sum(statgridFV(idx)%statFV(it,il,2*nparams+1,if,is)%stat2D(:,:))>0)
+
+         if (lldata) then
+
+          if (.not.lgrib_open) then
+            lgrib_open=.true.
+            call grib_open_file(outfile, fov_grib,'w')
+          endif
 
 !        SECTION 4
          call grib_set(igrib,"productDefinitionTemplateNumber", 8)
@@ -1327,18 +1461,18 @@ if (sta(idx)%fovgrib == 'y') then
            call grib_set(igrib,"scaleFactorOfSecondFixedSurface",0)
            call grib_set(igrib,"scaledValueOfSecondFixedSurface",ichan2)
            call grib_set(igrib,"typeOfFirstFixedSurface",100)
-           call grib_set(igrib,"scaleFactorOfFirstFixedSurface",0)
-           call grib_set(igrib,"scaledValueOfFirstFixedSurface",ichan)
+         elseif (ityp == 250) then
+           call grib_set(igrib,"typeOfFirstFixedSurface",102)
          else
-           call grib_set(igrib,"typeOfFirstFixedSurface",0)
            call grib_set(igrib,"scaleFactorOfFirstFixedSurface",0)
-           call grib_set(igrib,"scaledValueOfFirstFixedSurface",ichan)
+           call grib_set(igrib,"typeOfFirstFixedSurface",0)
          endif
+         call grib_set(igrib,"scaledValueOfFirstFixedSurface",ichan)
 
          call grib_set(igrib,'missingValue',missingValue)
 
 !          Define statistics time interval
-         call grib_set(igrib,'indicatorOfUnitOfTimeRange',1)
+         call grib_set(igrib,'indicatorOfUnitOfTimeRange',timeinc)
          call grib_set(igrib,'lengthOfTimeRange',sta(idx)%tslot)
          call grib_set(igrib,'indicatorOfUnitForTimeIncrement',1)
          call grib_set(igrib,'timeIncrement',sta(idx)%tslot)
@@ -1346,7 +1480,7 @@ if (sta(idx)%fovgrib == 'y') then
          call grib_set(igrib,'monthOfEndOfOverallTimeInterval',mm2(it))
          call grib_set(igrib,'dayOfEndOfOverallTimeInterval',dd2(it))
          call grib_set(igrib,'hourOfEndOfOverallTimeInterval',hh2(it))
-         call grib_set(igrib,'minuteOfEndOfOverallTimeInterval',0)
+         call grib_set(igrib,'minuteOfEndOfOverallTimeInterval',imin2(it))
          call grib_set(igrib,'secondOfEndOfOverallTimeInterval',0)
 
 !        SECTION 6
@@ -1359,25 +1493,22 @@ if (sta(idx)%fovgrib == 'y') then
 
          allocate(Stat1D(nbrdatapoints)) 
 
-         if (lldata) then 
-           ip=1
-           do ilat=1, nbhrlat
-            do ilon=1, nbhrlon
-             if (statgridFV(idx)%StatFV(it,il,ij,if,is)%stat2D(ilat,ilon) == badvalue) & 
-               statgridFV(idx)%StatFV(it,il,ij,if,is)%stat2D(ilat,ilon)=missingValue
-               Stat1D(ip)=statgridFV(idx)%StatFV(it,il,ij,if,is)%stat2D(ilat,ilon)
-               ip=ip+1
-            enddo
-           enddo
-         else
-           Stat1D(:)=missingValue
-         endif
+         ip=1
+         do ilat=1, nbhrlat
+          do ilon=1, nbhrlon
+           if (statgridFV(idx)%StatFV(it,il,ij,if,is)%stat2D(ilat,ilon) == grib_missing) & 
+             statgridFV(idx)%StatFV(it,il,ij,if,is)%stat2D(ilat,ilon)=missingValue
+             Stat1D(ip)=statgridFV(idx)%StatFV(it,il,ij,if,is)%stat2D(ilat,ilon)
+             ip=ip+1
+          enddo
+         enddo
 
          call grib_set(igrib,'values',Stat1D)
 
          call grib_write(igrib,outfile)
 
          deallocate(Stat1D)
+        endif
 
       enddo loopparamwfv 
      enddo loopflagwfv
@@ -1385,13 +1516,29 @@ if (sta(idx)%fovgrib == 'y') then
    enddo loopsteps6
   enddo looplevelwfv
 
-  call grib_close_file(outfile)
+  if (lgrib_open) call grib_close_file(outfile)
 
   call grib_release(igrib)
 
 endif
 
 if (sta(idx)%locgrib == 'y' .and. sta(idx)%lloc) then
+
+! Define GRIB file names (for each channel/level)
+ if (.not.lgrib_chan_split) then
+   if (istream /= 255) then
+     write(loc_grib,'(5(A,A1),I3.3,A1,I3.3,A1,I1.1,A1,I8.8,A1,I4.4)') 'LOCgrib','_',cexpver,'_',TRIM(cstream),'_',&
+          trim(sta(idx)%typnam),'_',TRIM(mode),'_',IGsat,'_',IGsensor,'_',istream,'_',dataDate,'_',datatime
+     write(26,'(5(A,A1),I3.3,A1,I3.3,A1,I1.1)') 'LOCgrib','_',cexpver,'_',TRIM(cstream),'_',trim(sta(idx)%typnam),'_',&
+            trim(mode),'_',IGsat,'_',IGsensor,'_',istream
+   else
+     write(loc_grib,'(5(A,A1),I3.3,A1,I3.3,A1,I8.8,A1,I4.4)') 'LOCgrib','_',cexpver,'_',TRIM(cstream),'_',&
+            trim(sta(idx)%typnam),'_',TRIM(mode),'_',IGsat,'_',IGsensor,'_',dataDate,'_',datatime
+     write(26,'(5(A,A1),I3.3,A1,I3.3)') 'LOCgrib','_',cexpver,'_',TRIM(cstream),'_',trim(sta(idx)%typnam),'_',&
+            trim(mode),'_',IGsat,'_',IGsensor
+   endif
+ endif
+
 
   nscans=max(1,sta(idx)%nbbin2)
   iphase=0
@@ -1406,6 +1553,7 @@ if (sta(idx)%locgrib == 'y' .and. sta(idx)%lloc) then
 ! Creation of Grib file from a template
   call grib_open_file(ifile,"obstatgrib2",'r')
   call grib_new_from_file(ifile,igrib,iret)
+  lgrib_open=.false.
 
 ! SECTION 0
   call grib_set(igrib,"editionNumber",2)
@@ -1414,6 +1562,7 @@ if (sta(idx)%locgrib == 'y' .and. sta(idx)%lloc) then
 ! SECTION 1
   call grib_set(igrib,"significanceOfReferenceTime",1)
   call grib_set(igrib,"typeOfProcessedData", 6)
+
 ! SECTION 3
   call grib_set(igrib,"marsClass",1)
   call grib_set(igrib,"marsType",2)
@@ -1437,18 +1586,20 @@ if (sta(idx)%locgrib == 'y' .and. sta(idx)%lloc) then
   nbrdatapoints=nbhrlon*nbhrlat
 
   nbflags=sta(idx)%nbflag
-  lldata=.false.
     looplevelwloc: do il=1, nlevels
+      lldata=.false.
       do it=1, sta(idx)%nbr_tslot
        do isc=1, nscans
         do is=1, nbsurfs
-         do if=1, nbflags
+         do if=1, nbflags 
           lldata=(lldata .or. sum(statgridLOC(idx)%statH(it,il,isc,2*nparams+1,if,is)%stat2D(:,:))>0)
          enddo
         enddo
        enddo
       enddo
-      if (IGsensor == 16) then
+      if (.not.lldata) cycle looplevelwloc
+
+      if (lliasi) then
        if (sta(idx)%nbchannels .gt. 0 ) then
          ichan=sta(idx)%channels(il)
          zfreq=iasifreq(miasiindex(ichan))
@@ -1457,13 +1608,22 @@ if (sta(idx)%locgrib == 'y' .and. sta(idx)%lloc) then
          zfreq=iasifreq(il)
        endif
        ichan2=ichan
-      elseif ( IGsensor == 11 ) then
+      elseif (llairs) then
        if (sta(idx)%nbchannels .gt. 0 ) then
          ichan=sta(idx)%channels(il)
          zfreq=airsfreq(mairsindex(ichan))
        else
          ichan=mairschannel(il)
          zfreq=airsfreq(il)
+       endif
+       ichan2=ichan
+      elseif (llcris) then
+       if (sta(idx)%nbchannels .gt. 0 ) then
+         ichan=sta(idx)%channels(il)
+         zfreq=crisfreq(mcrisindex(ichan))
+       else
+         ichan=mcrischannel(il)
+         zfreq=crisfreq(il)
        endif
        ichan2=ichan
       elseif (sta(idx)%llpress) then
@@ -1483,21 +1643,24 @@ if (sta(idx)%locgrib == 'y' .and. sta(idx)%lloc) then
        endif
        ichan2=ichan
       endif
+
 ! Define GRIB file names
-      if ( istream /= 255 ) then
+      if (lgrib_chan_split) then
+       if ( istream /= 255 ) then
         write(loc_grib,'(5(A,A1),I3.3,A1,I3.3,A1,I1.1,A4,I6.6,A1,I6.6,A1,I8.8,A1,I4.4)') 'LOCgrib','_',cexpver,'_',&
               trim(cstream),'_',trim(sta(idx)%typnam),'_',trim(mode),'_',IGsat,'_',IGsensor,'_',istream,trim(clev),&
-              ichan,'_',ichan2,'_',dataDate,'_',datatime
+              ichan,'_',ichan2,'_',dataDate,'_',datatime 
         write(26,'(5(A,A1),I3.3,A1,I3.3,A1,I1.1,A4,I6.6,A1,I6.6)') 'LOCgrib','_',cexpver,'_',trim(cstream),'_',&
               trim(sta(idx)%typnam),'_',trim(mode),'_',IGsat,'_',IGsensor,'_',istream,trim(clev),ichan,'_',ichan2
-      else
+       else
         write(loc_grib,'(5(A,A1),I3.3,A1,I3.3,A4,I6.6,A1,I6.6,A1,I8.8,A1,I4.4)') 'LOCgrib','_',cexpver,'_',&
               trim(cstream),'_',trim(sta(idx)%typnam),'_',trim(mode),'_',IGsat,'_',IGsensor,trim(clev),ichan,'_',&
-              ichan2,'_',dataDate,'_',datatime
+              ichan2,'_',dataDate,'_',datatime 
         write(26,'(5(A,A1),I3.3,A1,I3.3,A4,I6.6,A1,I6.6)') 'LOCgrib','_',cexpver,'_',trim(cstream),'_',&
               trim(sta(idx)%typnam),'_',trim(mode),'_',IGsat,'_',IGsensor,trim(clev),ichan,'_',ichan2
+       endif
+       lgrib_open=.false.
       endif
-      call grib_open_file(outfile, loc_grib,'w')
 
       loopscansloc4: do isc=1, nscans
         iscan=isc*sta(idx)%sizebin2
@@ -1511,9 +1674,15 @@ if (sta(idx)%locgrib == 'y' .and. sta(idx)%lloc) then
           loopflagwloc: do if=1, nbflags
            iflag=sta(idx)%flagsel(if)
            loopparamwloc: do ij=1, 2*nparams+1
-
+  
 !        Check the presence of data for this data selection
             lldata=(sum(statgridLOC(idx)%statH(it,il,isc,2*nparams+1,if,is)%stat2D(:,:))>0)
+            
+            if (lldata) then
+             if (.not.lgrib_open) then
+               lgrib_open=.true.
+               call grib_open_file(outfile, loc_grib,'w')
+             endif
 
 !        SECTION 4
             call grib_set(igrib,"productDefinitionTemplateNumber", 8)
@@ -1533,25 +1702,26 @@ if (sta(idx)%locgrib == 'y' .and. sta(idx)%lloc) then
               call grib_set(igrib,"scaledValueOfSecondFixedSurface",ichan2)
               call grib_set(igrib,"typeOfFirstFixedSurface",100)
               call grib_set(igrib,"scaleFactorOfFirstFixedSurface",0)
-              call grib_set(igrib,"scaledValueOfFirstFixedSurface",ichan)
+            elseif (ityp == 250) then
+              call grib_set(igrib,"typeOfFirstFixedSurface",102)
             else
               call grib_set(igrib,"typeOfFirstFixedSurface",0)
               call grib_set(igrib,"scaleFactorOfFirstFixedSurface",0)
-              call grib_set(igrib,"scaledValueOfFirstFixedSurface",ichan)
             endif
-
+            call grib_set(igrib,"scaledValueOfFirstFixedSurface",ichan)
+  
             call grib_set(igrib,'missingValue',missingValue)
-
+  
 !          Define statistics time interval
-            call grib_set(igrib,'indicatorOfUnitOfTimeRange',1)
+            call grib_set(igrib,'indicatorOfUnitOfTimeRange',timeinc)
             call grib_set(igrib,'lengthOfTimeRange',sta(idx)%tslot)
             call grib_set(igrib,'indicatorOfUnitForTimeIncrement',1)
             call grib_set(igrib,'timeIncrement',sta(idx)%tslot)
             call grib_set(igrib,'yearOfEndOfOverallTimeInterval',yy2(it))
             call grib_set(igrib,'monthOfEndOfOverallTimeInterval',mm2(it))
             call grib_set(igrib,'dayOfEndOfOverallTimeInterval',dd2(it))
-           call grib_set(igrib,'hourOfEndOfOverallTimeInterval',hh2(it))
-            call grib_set(igrib,'minuteOfEndOfOverallTimeInterval',0)
+            call grib_set(igrib,'hourOfEndOfOverallTimeInterval',hh2(it))
+            call grib_set(igrib,'minuteOfEndOfOverallTimeInterval',imin2(it))
             call grib_set(igrib,'secondOfEndOfOverallTimeInterval',0)
 
 !        SECTION 6
@@ -1562,38 +1732,36 @@ if (sta(idx)%locgrib == 'y' .and. sta(idx)%lloc) then
             call grib_set(igrib,"decimalScaleFactor", 0)
 
 
-            allocate(Stat1D(nbrdatapoints))
+            allocate(Stat1D(nbrdatapoints)) 
 
-            if (lldata) then
-              ip=1
-              do ilat=1, nbhrlat
-                 do ilon=1, nbhrlon
-                    if (statgridLOC(idx)%StatH(it,il,isc,ij,if,is)%stat2D(ilat,ilon) == badvalue) &
-                         statgridLOC(idx)%StatH(it,il,isc,ij,if,is)%stat2D(ilat,ilon)=missingValue
-                    Stat1D(ip)=statgridLOC(idx)%StatH(it,il,isc,ij,if,is)%stat2D(ilat,ilon)
-                    ip=ip+1
-                 enddo
-              enddo
-            else
-              Stat1D(:)=missingValue
-            endif
+            ip=1
+            do ilat=1, nbhrlat
+               do ilon=1, nbhrlon
+                  if (statgridLOC(idx)%StatH(it,il,isc,ij,if,is)%stat2D(ilat,ilon) == grib_missing) & 
+                       statgridLOC(idx)%StatH(it,il,isc,ij,if,is)%stat2D(ilat,ilon)=missingValue
+                  Stat1D(ip)=statgridLOC(idx)%StatH(it,il,isc,ij,if,is)%stat2D(ilat,ilon)
+                  ip=ip+1
+               enddo
+            enddo
 
             call grib_set(igrib,'values',Stat1D)
-
+  
             call grib_write(igrib,outfile)
-
+  
             deallocate(Stat1D)
-
-          enddo loopparamwloc
+            endif
+  
+          enddo loopparamwloc 
          enddo loopflagwloc
         enddo loopsurfloc
        enddo loopstepsloc4
       enddo loopscansloc4
-      call grib_close_file(outfile)
+      if (lgrib_chan_split .and. lgrib_open) call grib_close_file(outfile)
   enddo looplevelwloc
 
+  if (.not.lgrib_chan_split .and. lgrib_open) call grib_close_file(outfile)
   call grib_release(igrib)
 
 endif
-                        
+
 end

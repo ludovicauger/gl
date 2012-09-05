@@ -11,7 +11,7 @@ IMPLICIT NONE
 
 SAVE
 
-!	H.Varella : 2010-04-20 Divergence included
+!       H.Varella : 2010-04-20 Divergence included
 !     ------------------------------------------------------------------
 
 !*    Buffer for gridpoint workfile for analysis and new forecast errors

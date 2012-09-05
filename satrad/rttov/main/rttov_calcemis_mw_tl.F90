@@ -95,6 +95,7 @@ SUBROUTINE rttov_calcemis_mw_tl( &
 !INTF_END
 
 #include "rttov_fastem4_tl.intfb.h"
+#include "rttov_fastem5_tl.intfb.h"
 
 !local constants:
   REAL(KIND=jprb)            , PARAMETER             :: windscale = 999999.0_JPRB
@@ -582,7 +583,7 @@ SUBROUTINE rttov_calcemis_mw_tl( &
         ELSE
           reflectstokes_tl(i, :) =  - emissstokes_tl(i, :)
         ENDIF
-      CASE (4)
+      CASE (4:5)
 ! using rttov_fastem4
         Zenith_Angle     = 1.0_JPRB / geom%seczen
         Zenith_Angle     = acos(Zenith_Angle) * 180.0_JPRB / pi
@@ -601,7 +602,8 @@ SUBROUTINE rttov_calcemis_mw_tl( &
           Rel_Azimuth     = 400.0_JPRB  ! azimuth will be ignored in fastem-4
           Rel_Azimuth_tl  = 0.0_JPRB
         EndIf
-        CALL rttov_fastem4_TL( &
+        If (wanted_fastem_ver == 4) Then
+          Call rttov_fastem4_TL( &
               & freq_ghz,         &
               & Zenith_Angle,     &
               & prof%skin%t,      &
@@ -618,6 +620,26 @@ SUBROUTINE rttov_calcemis_mw_tl( &
               & Rel_Azimuth,      &
               & Transmittance_tl, &
               & Rel_Azimuth_tl)
+        Else
+          Call rttov_fastem5_TL( &
+              & freq_ghz,         &
+              & Zenith_Angle,     &
+              & prof%skin%t,      &
+              & Salinity,         &
+              & Wind_Speed,       &
+              & Temperature_tl,   &
+              & Salinity_tl,      &
+              & Wind_Speed_tl,    &
+              & jemissivity,      &
+              & jreflectivity,    &
+              & jemissivity_tl,   &
+              & jreflectivity_tl, &
+              & Transmittance,    &
+              & Rel_Azimuth,      &
+              & Transmittance_tl, &
+              & Rel_Azimuth_tl)
+  
+        Endif
         emissstokes_tl(i, 1:4)   = jemissivity_tl(1:4)
         reflectstokes_tl(i, 1:4) = jreflectivity_tl(1:4)
       END SELECT

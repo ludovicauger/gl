@@ -41,13 +41,15 @@ SUBROUTINE FREEMEM
 !      R. El Khatib 30-Apr-2010 Deallocation of Surfex elementary surfaces
 !      K. Yessad (Oct 2011): new sponge
 !      R. El Khatib 02-Mar-2012 Support for mixed multi-spectral resolutions
+!      M. Fisher   7-March-2012 Replace DEALGES by DEALLOCATE_JB_STRUCT
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0    ,ONLY : LELAM
-USE YOMTRANS  ,ONLY : LETRANS
+USE YOMFPTRANS,ONLY : LETRANS
 USE YOMARPHY  ,ONLY : LMSE
+USE YOMJG     ,ONLY : JB_STRUCT, DEALLOCATE_JB_STRUCT
 USE SPNG_MOD  ,ONLY : DEALLO_SPNG
 USE SPGEOM_MOD,ONLY : DEALLO_SPGEOM
 
@@ -65,10 +67,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "dealddh.intfb.h"
 #include "dealdyn_ddh.intfb.h"
 #include "dealfpos.intfb.h"
-#include "dealges.intfb.h"
 #include "deallo.intfb.h"
 #include "dealmod.intfb.h"
-#include "dealnmi.intfb.h"
 #include "dealsc2.intfb.h"
 #include "dealscr.intfb.h"
 #include "dealspa.intfb.h"
@@ -134,31 +134,30 @@ CALL DEALSCR(.TRUE.)
 CALL DEALMOD
 CALL DEALLO_SPNG
 
-!*       12.   RELEASE ARRAYS USED IN NMI.
-!              ---------------------------
-
-CALL DEALNMI
-
-!*       13.   RELEASE ARRAYS USED SLOW FOURIER TRANSFORMS OF 'TC' COEFFICIENTS.
+!*       12.   RELEASE ARRAYS USED SLOW FOURIER TRANSFORMS OF 'TC' COEFFICIENTS.
 !              -----------------------------------------------------------------
 
 CALL DEALTC
 
-!*       14.    RELEASE SPACE ALLOCATED FOR ALADIN
+!*       13.    RELEASE SPACE ALLOCATED FOR ALADIN
 !               ----------------------------------
 
 IF (LELAM) CALL DEELLO
 
-!*       6.    RELEASE FIRST GUESS CONSTRAINT RELATED ARRAYS
-!              ---------------------------------------------
+!*       14.    RELEASE FIRST GUESS CONSTRAINT RELATED ARRAYS
+!               ---------------------------------------------
 
-CALL DEALGES
+IF (ASSOCIATED(JB_STRUCT)) THEN
+  CALL DEALLOCATE_JB_STRUCT(JB_STRUCT)
+  DEALLOCATE(JB_STRUCT)
+ENDIF
+JB_STRUCT => NULL()
 
 !*       15.    RELEASE SPACE ALLOCATED BY TRANSFORM PACKAGE
 !               --------------------------------------------
 
 IF (ANY(LETRANS(:))) THEN 
-! etrans_end will release anything that is needed in a global model resolution
+  ! etrans_end will release anything that is needed in a global model resolution
   CALL ETRANS_END('FINAL')
 ELSE
   CALL TRANS_END('FINAL')
@@ -183,4 +182,3 @@ CALL DEALSFORC
 
 IF (LHOOK) CALL DR_HOOK('FREEMEM',1,ZHOOK_HANDLE)
 END SUBROUTINE FREEMEM
-

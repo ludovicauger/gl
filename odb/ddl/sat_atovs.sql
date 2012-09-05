@@ -19,6 +19,8 @@ CREATE VIEW sat_atovs AS
          azimuth@sat  READONLY,            // r/o
          solar_zenith@sat  READONLY,       // r/o
          solar_azimuth@sat  READONLY,      // r/o
+	 asr_pcloudy_high  READONLY,       // r/o
+         asr_pcloudy_middle  READONLY,     // r/o
     FROM timeslot_index, index, hdr, sat, radiance
    WHERE (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
      AND kset = $kset

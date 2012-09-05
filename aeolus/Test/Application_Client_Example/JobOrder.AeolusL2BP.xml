@@ -18,11 +18,14 @@ D. Tan             30-Apr-2009   Software_version 01.41
 D. Tan             12-Apr-2010   Software_version 01.50
 B. Krzeminski      19-Apr-2010   Level 1B version 5.04 input
 J. de Kloe         17-Mar-2011   new L1B v5.07 datafile
+J. de Kloe         31-Aug-2011   Software_version 02.00
+J. de Kloe         10-Nov-2011   adapted to changed L1B product filenames
+
 ==========================================================================-->
 <Ipf_Job_Order xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="JobOrder.xsd">
    <Ipf_Conf>
       <Processor_Name>AE_L1B_L2B_WIND</Processor_Name>
-      <Version>01.50</Version>
+      <Version>02.00</Version>
       <Order_Type>RPRO</Order_Type>
       <Stdout_Log_Level>DEBUG</Stdout_Log_Level>
       <Stderr_Log_Level>NOOP</Stderr_Log_Level> <!-- Warning: non-standard level to prevent duplicate log messages on the console while testing -->
@@ -39,7 +42,7 @@ J. de Kloe         17-Mar-2011   new L1B v5.07 datafile
    <List_of_Ipf_Procs count="2">
       <Ipf_Proc> <!-- Level 2B Processor Task -->
          <Task_Name>IPF2B_L1B_L2B</Task_Name>
-         <Task_Version>01.50</Task_Version>
+         <Task_Version>02.00</Task_Version>
          <Breakpoint>
             <List_of_Brk_Files count="0"></List_of_Brk_Files>
          </Breakpoint>
@@ -48,13 +51,13 @@ J. de Kloe         17-Mar-2011   new L1B v5.07 datafile
                <File_Type>ALD_U_N_1B</File_Type>
                <File_Name_Type>Stem</File_Name_Type>
                <List_of_File_Names count="1">
-                  <File_Name>AE_TEST_ALD_U_N_1B_20101002T000002035_000084023_017071_0001</File_Name>
+                  <File_Name>AE_TEST_ALD_U_N_1B_20101002T000000059_000036000_017071_0001</File_Name>
                </List_of_File_Names>
                <List_of_Time_Intervals count="1">
                   <Time_Interval>
                      <Start>20101002_000000000000</Start>
                      <Stop>20101002_235959000000</Stop>
-                     <File_Name>AE_TEST_ALD_U_N_1B_20101002T000002035_000084023_017071_0001</File_Name>
+                     <File_Name>AE_TEST_ALD_U_N_1B_20101002T000000059_000036000_017071_0001</File_Name>
                   </Time_Interval>
                </List_of_Time_Intervals>
             </Input>
@@ -67,7 +70,7 @@ J. de Kloe         17-Mar-2011   new L1B v5.07 datafile
                <List_of_Time_Intervals count="1">
                   <Time_Interval>
                      <Start>20040704_000000000000</Start>
-                     <Stop>20040704_235959000000</Stop>
+                     <Stop>20140704_235959000000</Stop>
                      <File_Name>AE_TEST_AUX_PAR_2B_20050118T000000_20110118T000000_0018.EEF</File_Name>
                   </Time_Interval>
                </List_of_Time_Intervals>
@@ -95,7 +98,7 @@ J. de Kloe         17-Mar-2011   new L1B v5.07 datafile
                <List_of_Time_Intervals count="1">
                   <Time_Interval>
                      <Start>20040704_000000000000</Start>
-                     <Stop>20040704_235959000000</Stop>
+                     <Stop>20140704_235959000000</Stop>
                      <File_Name>AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001</File_Name>
                   </Time_Interval>
                </List_of_Time_Intervals>
@@ -109,7 +112,7 @@ J. de Kloe         17-Mar-2011   new L1B v5.07 datafile
                <List_of_Time_Intervals count="1">
                   <Time_Interval>
                      <Start>20040704_154927000000</Start>
-                     <Stop>20040704_155100000000</Stop>
+                     <Stop>20140704_155100000000</Stop>
                      <File_Name>AE_TEST_AUX_CLM_L2_20050331T000000_20111231T000000_0000</File_Name>
                   </Time_Interval>
                </List_of_Time_Intervals>

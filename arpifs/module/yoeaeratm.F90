@@ -13,7 +13,11 @@ SAVE
 INTEGER(KIND=JPIM) :: NAERCONF
 INTEGER(KIND=JPIM) :: NINIDAY   
 INTEGER(KIND=JPIM) :: NXT3DAER
-INTEGER(KIND=JPIM) :: NBCOPT, NDDOPT, NOMOPT, NSSOPT, NSUOPT
+INTEGER(KIND=JPIM) :: NDD1, NSS1
+INTEGER(KIND=JPIM) :: NBCOPTP, NDDOPTP, NOMOPTP, NSSOPTP, NSUOPTP
+INTEGER(KIND=JPIM) :: NVISWL
+INTEGER(KIND=JPIM) :: NDRYDEP
+INTEGER(KIND=JPIM) :: NWHTSCAV, NTINDEX, NINDICES(15)
 
 REAL(KIND=JPRB) :: RGRATE
 REAL(KIND=JPRB) :: RMASSE(15)
@@ -21,16 +25,21 @@ REAL(KIND=JPRB) :: RMASSE(15)
 REAL(KIND=JPRB) :: REPSCAER
 
 LOGICAL :: LAERCLIMG, LAERCLIMZ, LAERCLIST, LAERDRYDP, LAERHYGRO, LAERLISI 
-LOGICAL :: LAERNGAT , LAERSCAV , LAERSEDIM, LAERSURF , LAER6SDIA
-LOGICAL :: LAERGTOP , LAERRAD  , LAERCCN  , LAEROPT(8),LAERINIT
-LOGICAL :: LAERCSTR , LAERDIAG1, LAERDIAG2, LAERRRTM , LAERUVP , LUVINDX   
+LOGICAL :: LAERNGAT , LAERSCAV , LAERSEDIM, LAERSURF , LAERELVS , LAER6SDIA
+LOGICAL :: LAERGTOP , LAERRAD  , LAERCCN  , LAEROPT(8),LAERINIT , LAERVOL
+LOGICAL :: LAERCSTR , LAERDIAG1, LAERDIAG2, LAERRRTM , LAERUVP  , LUVINDX   
+LOGICAL :: LAEREXTR , LAERGBUD , LAERPRNT , LAERCALIP
 
 !     ------------------------------------------------------------------
-! NBCOPT     : index for choosing the black carbon LW and SW optic.prop. (1: Boucher, 2: Bond, Bergstrom, 3: Stier et al.)
-! NDDOPT     : index for choosing the dust LW and SW optic.prop. (1: Boucher, 2: Highwood, 3: Woodward)
-! NOMOPT     : index for choosing the organic carbon optic.prop.
-! NSSOPT     : index for choosing the sea salt optic.prop.
-! NSUOPT     : index for choosing the sulphate optic.prop.
+! NDD1       : location of first bin for desert dust
+! NSS1       : location of first bin for sea-salt
+! NBCOPTP    : index for choosing the black carbon LW and SW optic.prop. (1: Boucher, 2: Bond, Bergstrom, 3: Stier et al.)
+! NDDOPTP    : index for choosing the dust LW and SW optic.prop. (1: Boucher, 2: Highwood, 3: Woodward)
+! NOMOPTP    : index for choosing the organic carbon optic.prop.
+! NSSOPTP    : index for choosing the sea salt optic.prop.
+! NSUOPTP    : index for choosing the sulphate optic.prop.
+! NVISWL     : index of wavelength for visibility computations
+! RMFMIN     : minimum mass flux for convective aerosol transport
 ! RGRATE     : transformation rate from hygrophopic to hygrophilic for BC and OM aerosols
 ! RMASSE     : Molar mass: N.B.: either g/mol or Avogadro number
 
@@ -48,6 +57,7 @@ LOGICAL :: LAERCSTR , LAERDIAG1, LAERDIAG2, LAERRRTM , LAERUVP , LUVINDX
 ! LAERSCAV   : .T. in-cloud and below cloud scavenging is active
 ! LAERSEDIM  : .T. sedimentation is active
 ! LAERSURF   : .T. if surface emissions
+! LAERELVS   : .T. if "elevated" source
 ! LAER6SDIA  : .T. if radiance diagnostics with 6S
 ! LAERGTOP   : .T. if gas-to-particle conversion for SO2/SO4
 ! LAERRAD    : .T. if there is any prognostic aerosols used for RT
@@ -58,6 +68,12 @@ LOGICAL :: LAERCSTR , LAERDIAG1, LAERDIAG2, LAERRRTM , LAERUVP , LUVINDX
 !                  schemes with the prognostic tropospheric aerosols.
 ! LAERRRTM   : .T. if RRTM schemes get the information from the prognostic aerosols
 ! LAERINIT   : .T. if analysed prognostic aerosols are ONLY used as "climatological" aerosols
+! LAERVOL    : .T. if volcanic aerosol is considered
+! NDRYDEP    : dry deposition 1: a la GEMS; 2: "exp" (a la D_GRG_4.6)
+! NWHTSCAV   : =0 only SS+DU;  =1 SS+DU+VOL;  =2 SS+DU+OM+BC+SU+VOL
+! NTINDEX    : total number of aerosol species to be in- and below-cloud scavenged
+! NINDICES   : actual set of aerosol indices to be scavenged
+! LAERCALIP  : .T. works with LAERLISI=t, store only the CALIOP-type profile at 532 nm
 !     ------------------------------------------------------------------
 END MODULE YOEAERATM
 

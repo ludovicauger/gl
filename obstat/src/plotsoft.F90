@@ -7,6 +7,7 @@ subroutine plotsoft
    !  20080425 P. Poli         Add support for RADAR
    !  201101   M. DAHOUI       Upgrade to Magics++
    !  201101   D. Puech        Add some security initialisations and checks
+   !  201111   M. DAHOUI       Add support to CrIS
 
 use globvar
 use obsdata
@@ -34,10 +35,11 @@ character (len=9), allocatable :: cbinupper(:) ! pressure or bin name string
                            ! work strings:type,area,param,inst,flagsel names
 logical lpublish             ! to activate EPS publishing options
                              ! i.e. no frames, no title, one plot per A4 page
+logical lreportype           ! .true. if the reportype is used to indicate the instrument code
 integer js,jk,ityp,ipar,iins,ipoptot,is2,ji,iprinst,ii,jhsris,ihsris,nhsrispanels,jhsris_step
 integer ibufrtyp,ibufrpar,jj,isb,istream,nbtot
 logical lloverlay_save, llfirstplot
-logical llairs, lliasi, llplotbias, llqi1found, llpreslayer, llbufr
+logical llairs, lliasi, llcris, llplotbias, llqi1found, llpreslayer, llbufr
 real zbin
 
 
@@ -120,23 +122,22 @@ call psetc('PAGE_ID_LINE','OFF')
 llfirstplot=.true.
 nbtot=0
 
-if (lplotairsbias .or. lplotiasibias) then
-  jhsris_step=4
-else
-  jhsris_step=1
-endif
-nhsrispanels=4
-
-
 loopstat : do js=1,insdef
-  iins=sta(js)%instrum(1)
-  if (iins==78411 .or. iins==416) then
+  if (index(sta(js)%comment,'NEWSTATB') .ge. 1) cycle loopstat
+  iins=max(sta(js)%instrum(1),sta(js)%reportype(1))
+  llairs=(iins==78411 .or. iins==120010000)
+  lliasi=(iins==416 .or. iins==110010000)
+  llcris=(iins==22427 .or. iins==360010000)
+  jhsris_step=1
+  if (hsris_band_split .and. (llairs .or. lliasi .or. llcris)) then
     nhsrispanels=4
-    if (lplotairsbias .or. lplotiasibias) jhsris_step=4
+    if (llairs .and. lplotairsbias) jhsris_step=4
+    if (lliasi .and. lplotiasibias) jhsris_step=4
+    if (llcris .and. lplotcrisbias) jhsris_step=4
   else
     nhsrispanels=1
-    jhsris_step=1
   endif
+
 loophsris1 : do ihsris=1,nhsrispanels    ! 4 bands
 loophsris2 : do ii=1,2                   ! separate bias correction for AIRS/IASI
 
@@ -193,8 +194,14 @@ loophsris2 : do ii=1,2                   ! separate bias correction for AIRS/IAS
   ! Allow printing text for up to iprinst instruments
   iprinst=2
   iprinst=99
+  if (sta(js)%iswild) iprinst=1
   do ji=1,min(iprinst,sta(js)%nbins)
-    iins=sta(js)%instrum(ji)
+    lreportype=(sta(js)%instrum(ji)==-1)
+    if (lreportype) then
+      iins=sta(js)%reportype(ji)
+    else
+      iins=sta(js)%instrum(ji)
+    endif
     if ( any(ityp==(/35,36,37/)) ) then
       if (iins==999) then
         cinsx=''
@@ -202,13 +209,19 @@ loophsris2 : do ii=1,2                   ! separate bias correction for AIRS/IAS
         if (iins<1000) then
           write(cinsx,'(i3)') iins
         else
-          write(cinsx,'(i5)') iins
+          write(cinsx,'(i8)') iins
         endif
       endif
     else
-      do jk=1,size(iinstcode)
-        if (iinstcode(jk)==iins) cinsx=cinstname(jk)
-      enddo
+      if (lreportype) then
+        do jk=1,size(iireporttype)
+         if (iireporttype(jk)==int(iins/10000)) cinsx=reporttype_desc(jk)
+        enddo
+      else
+        do jk=1,size(iinstcode)
+         if (iinstcode(jk)==iins) cinsx=cinstname(jk)
+        enddo
+      endif
     endif
     if (ji==1) then
       cins=trim(cinsx)
@@ -226,6 +239,7 @@ loophsris2 : do ii=1,2                   ! separate bias correction for AIRS/IAS
     carea=sta(js)%areatag
   endif
   if ((sta(js)%vmin/=-abs(rindef)).or.(sta(js)%vmax/=abs(rindef))) then
+    llpreslayer=.false.
     if (.not.llbufr.and.sta(js)%par(1)==119 .or. &
          llbufr.and.(sta(js)%par(1)==12062.or.sta(js)%par(1)==12063) &
          .or. ityp==250) then    ! Tb rms
@@ -246,7 +260,6 @@ loophsris2 : do ii=1,2                   ! separate bias correction for AIRS/IAS
       endif
     else
 
-      llpreslayer=.false.
       if (ibufrtyp==206) then
         ! If required for ozone we write layer number, not pressure value
         if (allocated(cbinlower)) deallocate(cbinlower)
@@ -336,7 +349,7 @@ loophsris2 : do ii=1,2                   ! separate bias correction for AIRS/IAS
     case(14)
       cflagsel='not blacklisted'
     case default
-      cflagsel='(unknown flag filter)'
+      write(cflagsel,'(a,i3,a)') '(flag filter:',sta(js)%flagsel(1),')'
   end select
   if (sta(js)%flagsel(1) >= 21 .and. sta(js)%flagsel(1) <= 33) then
     cflagsel=trim(cflagsel)//' +/-1h30'
@@ -448,48 +461,47 @@ loophsris2 : do ii=1,2                   ! separate bias correction for AIRS/IAS
   lloverlay_save=loverlay
   loverlay=loverlay .and. is2 > 0
 
-  llairs=(iins==78411)
-  lliasi=(iins==416)
-  if (lliasi .and. (.not.any(sta(js)%itm==18) .and. .not.any(sta(js)%itm==28)) .and. jhsris >1) then
+  if ((lliasi .or. llcris .or. llairs) .and. (.not.any(sta(js)%itm==18) .and. .not.any(sta(js)%itm==28)) .and. ii >1) then
     loverlay=lloverlay_save
     cycle
-  elseif (.not. lliasi .and. .not.llairs .and. jhsris >1) then
+  elseif (.not. lliasi .and. .not.llairs .and. .not.llcris .and. ii >1) then
     loverlay=lloverlay_save
     cycle
-  elseif (llairs .and. (.not.any(sta(js)%itm==18) .and. .not.any(sta(js)%itm==28)) .and. jhsris >1) then
+  elseif (llairs .and. .not.lplotairsbias .and. ii>1) then
     loverlay=lloverlay_save
     cycle
-  elseif (llairs .and. .not.lplotairsbias .and. jhsris>4) then
+  elseif (lliasi .and. .not.lplotiasibias .and. ii>1) then
     loverlay=lloverlay_save
     cycle
-  elseif (lliasi .and. .not.lplotiasibias .and. jhsris>4) then
+  elseif (llcris .and. .not.lplotcrisbias .and. ii>1) then
     loverlay=lloverlay_save
     cycle
   endif
-  llplotbias= (lplotbias .and. .not.(llairs.or.lliasi)) .or. &
-            & (lplotairsbias .and. llairs) .or. (lplotiasibias .and. lliasi)
+  llplotbias=((lplotbias .and. .not.(llairs.or.lliasi.or.llcris)) .or. &
+             (lplotairsbias .and. llairs) .or. (lplotiasibias .and. lliasi) .or. &
+             (lplotcrisbias .and. llcris))
   select case (sta(js)%kind)
     case(1)
       if (iverb>2) print*, 'plotsoft: generate rms plot for soft stat no.',js
-      call plotrms(js,is2,xsize,ysize,ctypar,cpif,lpublish,llairs,lliasi,llplotbias,jhsris)
+      call plotrms(js,is2,xsize,ysize,ctypar,cpif,lpublish,llairs,lliasi,llcris,llplotbias,jhsris)
       call pnew('PAGE')
     case(2)
       if (iverb>2) print*, 'plotsoft: generate histogram plot for soft stat no.',js
-      call plothis(js,is2,xsize,ysize,ctypar,cpif,lpublish,llairs,lliasi,lplothistbias,loghistogram)
+      call plothis(js,is2,xsize,ysize,ctypar,cpif,lpublish,llairs,lliasi,llcris,lplothistbias,loghistogram)
       call pnew('PAGE')
     case(3)
       if (iverb>2) print*, 'plotsoft: generate usage chart plot for soft stat no.',js
-      call plotusage(js,is2,xsize,ysize,ctypar,cpif,lpublish,llairs,lliasi,llplotbias)
+      call plotusage(js,is2,xsize,ysize,ctypar,cpif,lpublish,llairs,lliasi,llcris,llplotbias)
       call pnew('PAGE')
     case(4)
       ! Nothing to plot for obs listing
     case(5)
       if (iverb>2) print*, 'plotsoft: generate timeprofile plot for soft stat no.',js
-      call plotime(js,is2,xsize,ysize,ctypar,cpif,lpublish,llairs,lliasi,llplotbias)
+      call plotime(js,is2,xsize,ysize,ctypar,cpif,lpublish,llairs,lliasi,llcris,llplotbias)
       call pnew('PAGE')
     case(6)
       if (iverb>2) print*, 'plotsoft: generate autocov plot for soft stat no.',js
-      call plotcov(js,xsize,ysize,ctypar,cpif,lpublish,llairs,lliasi,llplotbias)
+      call plotcov(js,xsize,ysize,ctypar,cpif,lpublish,llairs,lliasi,llcris,llplotbias)
       call pnew('PAGE')
     case(7)
       if (iverb>2) print*, 'plotsoft: pagebreak'

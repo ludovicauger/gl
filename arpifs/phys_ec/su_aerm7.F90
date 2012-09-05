@@ -139,11 +139,11 @@ nseasalt= 2                   !    nseasalt = 1  Monahan (1986)
 ! Choice of the air-sea exchange scheme:
 npist   = 3                   !    npist = 1 Liss & Merlivat (1986) 
                               !          = 2 Wanninkhof (1992)
-                              !          = 3 Nightingale (2000)		
+                              !          = 3 Nightingale (2000)
 
 ! Choice for emission inventory:
 nemiss  = 2                   !    nemiss = 1 old emissions
-			      !           = 2 AEROCOM emissions 2000	
+                              !           = 2 AEROCOM emissions 2000
 
 ! Number of aerosol compounds: (needs to be harmonized with nmode in mo_aero_m7)
 ntype   = 6
@@ -750,7 +750,7 @@ sigma(1:7)=(/ 1.59_JPRB, 1.59_JPRB, 1.59_JPRB, 2.00_JPRB, 1.59_JPRB, 1.59_JPRB, 
 
 !--- Natural logarithm of the standard deviation of each mode:
 
-! sigmaln(nmod)	 (see below 5. and 5.2)
+! sigmaln(nmod) (see below 5. and 5.2)
 
 
 !--- 5) Conversion factors for lognormal particle size distributions: -------------
@@ -915,7 +915,7 @@ locoagmask(1:7, 7) = (/ .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .F
 !     JJMorcrette, 20100222 (taken from M7's "xt_wetdep"
 
 !    Rain: Seinfeld & Pandis, Fig 20.15:
-					   
+   
 rbcr(1:7) = (/ 5.0E-4_JPRB, 1.0E-4_JPRB, 1.0E-3_JPRB, 1.0E-1_JPRB, 1.0E-4_JPRB, 1.0E-3_JPRB, 1.0E-1_JPRB /)
 
 !    Snow: Little available, graphs in Prupbacher show similar order of magnitude in 

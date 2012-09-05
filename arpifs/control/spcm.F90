@@ -12,7 +12,6 @@ SUBROUTINE SPCM(CDCONF)
 !            CDCONF='0': nothing done
 !            CDCONF='A': SI scheme and horizontal diffusion done.
 !            CDCONF='I': SI scheme done; no horizontal diffusion.
-!            CDCONF='P': call to SPOS
 
 ! Externals
 ! ---------
@@ -43,6 +42,8 @@ SUBROUTINE SPCM(CDCONF)
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   T.Wilhelmsson 09-09-25: Remove LFULLM requirement for LIMPF
 !   K. Yessad (Feb 2012): simplifications for tests and CDCONF.
+!   01-Nov-2011 N. Wedi :     introduce LGRADSP
+!   R. El Khatib 18-Jul-2012 Fullpos move away
 !------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -52,12 +53,13 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LR3D     ,LNHDYN
 USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSMAX    ,NSPEC2   ,NUMP   
 USE YOMDYNA  , ONLY : LNH_PDVD ,LNH_GEOGW
+USE YOMDYNDIFF,ONLY : LGRADSP
 USE YOMDYN   , ONLY : LIMPF    ,LSIDG    ,NSITER   ,NCURRENT_ITER
 USE YOMLAP   , ONLY : MYMS     ,NASM0
 USE YOMMP    , ONLY : MYSETN   ,NPTRMF   ,NSPSTAF  ,NPSP     ,NSPEC2V  , &
  &                    NSPEC2VF ,MYSETW   ,NPROCM 
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSPD    ,SPSVD    , &
- &                    SPNHX    ,SPSP     ,SPGFL  
+ &                    SPNHX    ,SPSP     ,SPGFL    ,SPVOR_FLT,SPDIV_FLT
 USE YOMMASS  , ONLY : LMASCOR 
 USE YOMSPDDH , ONLY : SPTNDHD_VOR      ,SPTNDHD_DIV      ,SPTNDHD_T    , &
  &                    SPTNDHD_GFL      ,SPTNDSI_VOR      ,SPTNDSI_DIV  , &
@@ -104,9 +106,9 @@ REAL(KIND=JPRB) ::  Z, ZHOOK_HANDLE
 #include "spcmascor.intfb.h"
 #include "spnhsi.intfb.h"
 #include "spnhsi_geogw.intfb.h"
-#include "spos.intfb.h"
 #include "trmtos.intfb.h"
 #include "trstom.intfb.h"
+#include "spfilt.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SPCM',0,ZHOOK_HANDLE)
@@ -120,13 +122,7 @@ ENDIF
 
 ISPEC2V=MAX(NSPEC2V,NSPEC2VF)
 
-IF (CDCONF == 'P') THEN
-
-  ! * FILTERING OF FULL-POS SPECTRAL FIELDS.
-
-  CALL SPOS
-
-ELSEIF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
+IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
 
  IF (LR3D) THEN
 
@@ -209,7 +205,7 @@ ELSEIF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
       !     - Each zonal wave number has to be treated separately
 
       CALL GSTATS(1023,0)
-!$OMP PARALLEL DO SCHEDULE(STATIC,1) PRIVATE(JMLOC,IM,ISTA,IEND)
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JMLOC,IM,ISTA,IEND)
       DO JMLOC=NPTRMF(MYSETN),NPTRMF(MYSETN+1)-1
         IM=MYMS(JMLOC)
         ISTA=NSPSTAF(IM)
@@ -320,6 +316,10 @@ ELSEIF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
   LLDOHD=(CDCONF == 'A')
 
   IF (LLDOHD .AND. NSPEC2 > 0) THEN
+
+    IF( LGRADSP ) THEN
+      CALL SPFILT(1,NSPEC2,SPVOR_FLT,SPDIV_FLT)
+    ENDIF
 
     CALL SPCHOR(1,NSPEC2,SPVOR,SPDIV,SPT,SPSPD,SPSVD,SPNHX, &
      & SPGFL,SPSP,SPTNDHD_VOR,SPTNDHD_DIV,SPTNDHD_T, &

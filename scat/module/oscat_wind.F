@@ -2,11 +2,11 @@
 
       IMPLICIT NONE
 
-      INTEGER, PARAMETER :: NANT=4,NWVC=36
+      INTEGER, PARAMETER :: NANT=4,NWVC=36,SPBIN=70
       INTEGER, PARAMETER :: NAMB=4,NSOLMIN=2
       REAL   , PARAMETER :: XMLE_SCALE=-0.1 ! Should be -1, but then
 c                                             values are outside BUFR range
-
+      REAL         ::BIAS(NWVC,SPBIN)
 
       TYPE OWIND
            INTEGER :: NSOL,ISEL,IWVC_QCFLAG

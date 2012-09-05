@@ -8,20 +8,20 @@ Output to stdout was:
  val_IntAd_or_missing = [[missing]            ]
  val_IntAd            = [-00923372036854775808]
  val_IntAd_or_missing = [-00923372036854775808]
- maxlen_IntAl  =  11
- maxlen_FAdoxy =  15
+ maxlen_IntAl  =           11
+ maxlen_FAdoxy =           35
  ---
  DateTime = [missing]
  DateTime_XML =                               
  DateTime_KVT =                            
  ---
- daycount: 367 seconds: 55969 microseconds: 123456
+ daycount:         367 seconds:                55969 microseconds:               123456
  DateTime_XML = UTC=2001-01-02T15:32:49.123456
  DateTime_KVT = 02-JAN-2001 15:32:49.123456
  ---
  DateTime_KVT = 31-MAY-2011 09:03:45.976543
  conversion to DateTime:
- daycount: 4168 seconds: 32625 microseconds: 976543
+ daycount:        4168 seconds:                32625 microseconds:               976543
  conversion back to DateTime_KVT:
  DateTime_KVT = 31-MAY-2011 09:03:45.976543
  ---
@@ -33,18 +33,18 @@ Output to stdout was:
  ---
  DateTime_XML = UTC=9999-99-99T99:99:99.999999
  Error in Convert_XML_to_Num_DateTime:
- Invalid day number detected:  99
+ Invalid day number detected:           99
  Error in Convert_XML_to_Num_DateTime:
- Invalid month number detected:  99
+ Invalid month number detected:           99
  Error in Convert_XML_to_Num_DateTime:
- Unsupported year number detected:  9999
+ Unsupported year number detected:         9999
  Error in Convert_XML_to_Num_DateTime:
- Invalid hour value detected:  99
+ Invalid hour value detected:           99
  Error in Convert_XML_to_Num_DateTime:
- Invalid minute value detected:  99
+ Invalid minute value detected:           99
  REALACC(12)
  Error in Convert_XML_to_Num_DateTime:
- Invalid second value detected:  99.999999
+ Invalid second value detected:    99.999999000000003     
  ENDREALACC
  ERROR in Convert_XML_to_Num_DateTime()
  Could not interpret XML DateTime string, since it does
@@ -61,6 +61,15 @@ Output to stdout was:
  DateTime(2)   = 12-MAY-2011 00:03:02.900000
  DateTime(avg) = 11-MAY-2011 23:59:55.500000
  ---
+ before:
+ daycount:        4113 seconds:                44301 microseconds:                    0
+ REALACC(12)
+ after incrementing by:    123.99900000000000       seconds
+ ENDREALACC
+ daycount:        4113 seconds:                44424 microseconds:               999000
+ REALACC(12)
+ calculated difference:    123.99900000000000       [s]
+ ENDREALACC
  Done with test program
 ---------------------
 Output to stderr was:

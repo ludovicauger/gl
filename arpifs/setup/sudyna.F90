@@ -14,12 +14,8 @@ SUBROUTINE SUDYNA(KULOUT)
 !           SU0YOMB.
 
 !           This routine will later collect the initialization of some
-!           dynamical variables currently set-up in SUCT0.
-!           The variables of YOMCT0/SUCT0/NAMCT0 which would be good candidates
-!           to be moved towards YOMDYNA/SUDYNA/NAMDYNA in the future are:
-!            LSLAG,LAPRXPK,LTWOTL,LSPRT,LRUBC,LREGETA,
-!            LVERTFE,LPC_NESC,LPC_FULL.
-!           The moving of LRFRIC,LNHDYN,LVERCOR is also questionable. 
+!           dynamical variables currently set-up in SUCT0 and SUDYN:
+!           most of variables which do not depend on model geometry.
 
 !**   Interface.
 !     ----------
@@ -68,23 +64,24 @@ SUBROUTINE SUDYNA(KULOUT)
 !   K. Yessad (Dec 2009): LRWSDLW,LRWSDLR,LRWSDLG=T,T,T in NH model for LGWADV=F.
 !   F. Vana  22-Feb-2011: option L3DTURB
 !   K. Yessad (Nov 2011): introduce LRALTVDISP,LRPRSLTRJ,LCURVW,LRFRICISOTR
+!   N. Wedi (Nov 2011): LGRADSP
 ! End Modifications
 !------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0 , ONLY : LRUBC    ,LSLAG    ,LNHDYN   ,LTWOTL   ,LRPLANE  ,&
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDYNDIFF, ONLY : LGRADSP
+USE YOMCT0   , ONLY : LRUBC, LSLAG, LNHDYN, LTWOTL, LRPLANE, LECMWF, &
  & NPRINTLEV,LRFRIC   ,LVERCOR
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMCVER  , ONLY : LVERTFE
+USE YOMCVER  , ONLY : PRT_CVER ,SUCVER   ,LVERTFE
 USE YOMLUN , ONLY : NULNAM
-USE YOMDYNA, ONLY : LGWADV   ,LRDBBC   ,NPDVAR   ,NVDVAR   ,&
- & LSLHD    ,LSLHD_W  ,LSLHD_T  ,LSLHD_SPD,LSLHD_SVD,LSLHD_OLD,&
- & LSLHD_STATIC       ,SLHDKMIN ,SLHDKMAX ,SLHDEPSH ,SLHDEPSV ,&
- & ND4SYS   ,LNHX     ,LNHXDER  ,LNH_PDVD ,LNH_GEOGW,LGWOPT1  ,&
- & LRWSDLW  ,LRWSDLR  ,LRWSDLR2 ,LRWSDLG  ,NGWADVSI, LSLDIA,L3DTURB,&
- & LRALTVDISP,LRPRSLTRJ,LCURVW,LRFRICISOTR
+USE YOMDYNA, ONLY : LGWADV, LRDBBC, NPDVAR, NVDVAR, &
+ & LSLHD, LSLHD_W, LSLHD_T, LSLHD_SPD, LSLHD_SVD, LSLHD_OLD, &
+ & LSLHD_STATIC, SLHDKMIN, SLHDKMAX, SLHDEPSH, SLHDEPSV, &
+ & ND4SYS, LNHX, LNHXDER, LNH_PDVD, LNH_GEOGW, LGWOPT1, &
+ & LRWSDLW, LRWSDLR, LRWSDLR2, LRWSDLG, NGWADVSI, LSLDIA, L3DTURB, &
+ & LRALTVDISP,LRPRSLTRJ,LCURVW,LRFRICISOTR, &
+ & LVSPLIP,LAPRXPK,NDLNPR,RHYDR0,NITPRHS,RC_PD1
 
 !------------------------------------------------------------------
 
@@ -113,6 +110,8 @@ IF (LHOOK) CALL DR_HOOK('SUDYNA',0,ZHOOK_HANDLE)
 !*       1.    Set default values.
 !              -------------------
 
+LVSPLIP=.FALSE. ! Provisional value, may be modified via NAMGFL.
+
 LGWADV=.FALSE.
 NGWADVSI=1
 LGWOPT1=.FALSE.
@@ -136,7 +135,11 @@ SLHDEPSH=0.0_JPRB
 SLHDEPSV=0.0_JPRB
 ! LSLHD defaults for GFLs are set in SUDIM1, before reading NAMGFL!!!
 
+LGRADSP=.FALSE.
 IF (LECMWF) THEN
+  IF (LSLAG) THEN
+    LGRADSP=.TRUE.
+  ENDIF
   IF (LSLAG.AND.LNHDYN.AND.(NVDVAR == 4)) THEN
     ND4SYS=2
   ELSE
@@ -150,10 +153,27 @@ LRWSDLW=.FALSE.
 LRWSDLR=.FALSE.
 LRWSDLR2=.FALSE.
 LRWSDLG=.FALSE.
+NITPRHS=8
+RC_PD1=1.0_JPRB
 
 LSLDIA=.FALSE.
 
 L3DTURB=.FALSE.
+
+IF (LECMWF) THEN
+  LAPRXPK=.TRUE.
+  RHYDR0=LOG(2._JPRB)
+ELSE
+  LAPRXPK=.FALSE.
+  RHYDR0=1._JPRB
+ENDIF
+
+IF (LRUBC) THEN
+  NDLNPR=1
+ELSE
+  NDLNPR=0
+ENDIF
+
 LRALTVDISP=.FALSE.
 IF (LECMWF) THEN
   LRPRSLTRJ=.TRUE.
@@ -218,6 +238,9 @@ ELSE
   ND4SYS=1
   LGWOPT1=.FALSE.
 ENDIF
+
+IF (.NOT.LRWSDLR) NITPRHS=0
+IF (.NOT.(LNHDYN.AND.(NPDVAR==2).AND.LRWSDLR)) RC_PD1=0.0_JPRB
 
 ! * Take account of W vec(V) curvature terms (deep-layer formulations)?
 IF (LVERCOR.OR.LRWSDLW) THEN
@@ -385,15 +408,6 @@ IF (.NOT.(ND4SYS == 1 .OR. ND4SYS == 2)) THEN
   WRITE(KULOUT,*) ' Allowed values for ND4SYS are 1 or 2.'
 ENDIF
 
-!* --- Tests on LVERTFE ---
-
-IF( LNH_GEOGW.AND.(.NOT.LVERTFE) ) THEN
-  ! * FD vertical discretisation used in a Phi-gw NH model?
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,*) ' Phi-gw NH model is currently coded only for VFE.'
-ENDIF
-
 !* --- Tests on Wood & Staniforth deep-layer equations keys ---
 
 IF( LRWSDLR2.AND.(.NOT.LRWSDLR) ) THEN
@@ -460,12 +474,24 @@ ENDIF
 
 CALL SUDYNCORE
 
+!*      2.8   YOMCVER setup (VFE keys)
+
+CALL SUCVER
+
+! * LAPRXPK reset to T if LVERTFE=T
+IF (LVERTFE) LAPRXPK=.TRUE.
+WRITE(UNIT=KULOUT,FMT='('' SUDYNA: VFE => LAPRXPK reset to TRUE '')')
+
+! * NDLNPR reset to 0 if LVERTFE=T
+IF (LVERTFE) NDLNPR=0
+WRITE(UNIT=KULOUT,FMT='('' SUDYNA: VFE => NDLNPR reset to 0 '')')
+
 !     ------------------------------------------------------------------
 
 !*       3.    Print final values.
 !              -------------------
 
-WRITE(UNIT=KULOUT,FMT='('' YOMDYNA '')')
+WRITE(UNIT=KULOUT,FMT='('' Printings of YOMDYNA/NAMDYNA variables '')')
 WRITE(UNIT=KULOUT,FMT='('' LGWADV = '',L2)') LGWADV
 WRITE(UNIT=KULOUT,FMT='('' NGWADVSI = '',I2)') NGWADVSI
 WRITE(UNIT=KULOUT,FMT='('' LRDBBC = '',L2)') LRDBBC
@@ -491,12 +517,19 @@ WRITE(UNIT=KULOUT,FMT='('' LRWSDLW = '',L2)') LRWSDLW
 WRITE(UNIT=KULOUT,FMT='('' LRWSDLR = '',L2)') LRWSDLR
 WRITE(UNIT=KULOUT,FMT='('' LRWSDLR2 = '',L2)') LRWSDLR2
 WRITE(UNIT=KULOUT,FMT='('' LRWSDLG = '',L2)') LRWSDLG
+WRITE(UNIT=KULOUT,FMT='('' NITPRHS = '',I8)') NITPRHS
+WRITE(UNIT=KULOUT,FMT='('' RC_PD1 = '',E14.8)') RC_PD1
 WRITE(UNIT=KULOUT,FMT='('' LSLDIA = '',L2)') LSLDIA
+WRITE(UNIT=KULOUT,FMT='('' LGRADSP = '',L2)') LGRADSP
 WRITE(UNIT=KULOUT,FMT='('' L3DTURB = '',L2)') L3DTURB
+WRITE(UNIT=KULOUT,FMT='('' LAPRXPK = '',L2,'' NDLNPR = '',I2,'' RHYDR0 = '',E10.4)') &
+ & LAPRXPK,NDLNPR,RHYDR0
 WRITE(UNIT=KULOUT,FMT='('' LRALTVDISP = '',L2)') LRALTVDISP
 WRITE(UNIT=KULOUT,FMT='('' LRPRSLTRJ = '',L2)') LRPRSLTRJ
 WRITE(UNIT=KULOUT,FMT='('' LCURVW = '',L2)') LCURVW
 WRITE(UNIT=KULOUT,FMT='('' Rayleigh friction: LRFRICISOTR = '',L2)') LRFRICISOTR
+
+CALL PRT_CVER
 
 !     ------------------------------------------------------------------
 

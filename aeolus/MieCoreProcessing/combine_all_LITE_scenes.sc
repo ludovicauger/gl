@@ -1,4 +1,4 @@
-#!/bin/csh
+#!/usr/bin/env csh
 
 set COMBINEDFILE = MieCoreAtmDBScanResult_ALL_LITE_SCENES.dat
 set FILELIST = `ls MieCoreAtmDBScanResult_LITE_*.dat`

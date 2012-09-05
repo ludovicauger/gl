@@ -54,6 +54,8 @@
 !     LRLOI                L Land Only Interpolation FOR SCREENING ONLY (USEFUL FOR VARPACK)
 !     LAIREP_DpDt          L CALCULATE Dp/Dt for AIREPs
 !     L_SMOOTH_DpDt           L Smooth Airep's Dp/DT
+!     L_AOD_DUALCV_OP         L Use the "dual CV" version of the aerosol optical depth obs operator
+
 !*
 !     Cruse1_level_code       I Cruse (1) level code
 !     Cruse1_level_code       I Cruse (2) level code
@@ -81,7 +83,7 @@ NAMELIST/NAMOBS/&
 &,LRSTBIAS_ODB &
 &,L_OBS_ERR_INCREASE_Hretr,LMKCMARPL_OPENMP,LAMSUB_FULL,LSOE &
 &,LVDFTRAJ,LVDFMIN,LZ0FC,LRLOI &
-&,LAIREP_DpDt, L_SMOOTH_DpDt &
+&,LAIREP_DpDt, L_SMOOTH_DpDt, L_AOD_DUALCV_OP &
 &,No_Passes, Land_Take_off_time_limit, Cruse_dpdt, Ascend_dpdt, Descend_dpdt &
 &,Cruse1_level_code, Cruse2_level_code, Ascending_code, Descending_code
 

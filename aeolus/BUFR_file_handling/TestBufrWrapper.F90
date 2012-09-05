@@ -24,7 +24,8 @@ program TestBufrWrapper
                                   Delayed_Descr_Repl_Factor, &
                                   get_replication_code
   use bufrwrapper
-  use ErrorHandler, only: no_error, program_abort
+  use ErrorHandler, only: no_error
+  use logging, only: program_abort
   use Numerics, only : r8_, missing_indicator_real_r8, &
                        missing_indicator_integer_i4_
   !  #]

@@ -70,7 +70,7 @@ USE YOMGEM   , ONLY : NGPTOT   ,NHTYP    ,NLOENG   ,NGPTOTG
 USE YOMLUN   , ONLY : NULOUT   ,NULCO    ,NULERR
 USE YOMMCC   , ONLY : NCLIMR   ,NCLIGC   ,NDIFC    ,&
  & NJDCR    ,NP1      ,NP2      ,NUNITC   ,CLIMR    ,&
- & LMCC04   ,LMCCIEC  ,NOACOMM  ,LMCCICEIC
+ & LMCC04   ,LMCCIEC  ,NOACOMM  ,LMCCICEIC,LNEMOCOUP,LNEMO1WAY
 USE YOMCOU   , ONLY : NCULF
 USE YOMMP    , ONLY : MYPROC
 USE YOMMSC   , ONLY : NINTLEN  ,NREALEN
@@ -141,6 +141,7 @@ END INTERFACE
 #include "abor1.intfb.h"
 #include "updcal.intfb.h"
 #include "gathergpf.intfb.h"
+#include "getnemo.intfb.h"
 
 #include "fcttim.h"
 
@@ -588,7 +589,7 @@ ENDIF READIF
 !   0.0, 1.0 and 2.0. Be careful not to use incompatible OASIS 
 !   routines when coupling via this subroutine.
 
-OASISGET: IF(LMCC04.AND.(NOACOMM/=5)) THEN
+OASISGET: IF(LMCC04.AND.(NOACOMM/=5).AND.(.NOT.LNEMOCOUP)) THEN
 
 !  Pass the initial ice field to OASIS, if requested
 
@@ -776,6 +777,22 @@ OASIS3GET: IF(LMCC04.AND.(NOACOMM==5)) THEN
    ENDIF
    
 ENDIF OASIS3GET
+
+NEMOGET: IF(LMCC04.AND.LNEMOCOUP.AND.(.NOT.LNEMO1WAY)) THEN
+   WRITE(NULOUT,'(A)')'UPDCLIE: updating SST and ICE from NEMO'
+   IPARAM1=139
+   IPARAM2=31
+   IPARAM3=131
+   IPARAM4=132
+   CALL GETNEMO(NSTEP)
+   NCLIGC(NCLIMR+1)=IPARAM1
+   NCLIGC(NCLIMR+2)=IPARAM2
+   IF (LECURR) THEN
+      NCLIGC(NCLIMR+3)=IPARAM3
+      NCLIGC(NCLIMR+4)=IPARAM4
+   ENDIF
+ENDIF NEMOGET
+
 !*
 !     4. TIME INTERPOLATION AND WRITING OF CLIMATE FIELDS
 !     ---------------------------------------------------

@@ -11,6 +11,32 @@ SUBROUTINE SU0YOMB
 !        (SU0YOMA AND SU0YOMB) TO AVOID PROBLEMS WITH USING POINTER
 !        ARRAYS WHOSE DIMENSIONS ARE NOT DEFINED UNTIL AFTER CALLING SUDIM.
 
+!        ky: some constraints to be known for future code reorganisation (this list is not comprehensive):
+!         - SUVV1 must be called before SUFPG.
+!         - SUPPVI does not depend on geometry and could be called earlier in the set-up (somewhere in SU0YOMA)
+!         - SUPP must be called after SUGFL and partly uses horizontal geometry.
+!         - SUIOS does not depend on geometry and could be called earlier in the set-up (somewhere in SU0YOMA)
+!         - SUTRANS must be called after SUGEM_NAML and before SUGEM1A. Horizontal geometry dependent.
+!         - SUFPG must be called after SUGEM_NAML and before SUTRANS.
+!         - SULFI must be called after SUGEM_NAML.
+!         - SULEGA must be called after SUTRANS.
+!         - SUPTRTC does not depend on geometry; its call could be moved in SU0YOMA close to SUGFL and SU_SURF_FLDS.
+!         - SU(E)LAP depends on horizontal geometry, but not on vertical geometry.
+!         - SUINTDYN does not depend on geometry; its call could be moved in SU0YOMA close to SUGFL and SU_SURF_FLDS.
+!           It must be called before calling SUSTA and any routine calling GPHPRE.
+!         - SUVERT, SUSTA, SUSTADLR, SUVERTDLR must go together; SUVERTDLR recalls SUVERT
+!         - SU(E)GEM1B must be called after SU(E)GEM1A and SUMP.
+!         - SUDFI could probably be called earlier; ideally, it would be better to know TSTEP before calling SUDFI.
+!         - SURCOFTC must be called after SUMP, and as close as possible to SU(E)TRANS.
+!         - SUSC2A depends on horizontal geometry, not on vertical geometry.
+!         - SUSPGEOM must be called before SU(E)GEM2.
+!         - SUDYN must be called after sequence SUVERT-SUSTA-SUSTADLR-SUVERTDLR and after SU(E)GEM2
+!         - SUSPNG could be called inside SUDYN, like calls to SU(E)HDF and SURAYFRIC (diffusive processes).
+!         - SUVAREPS must be called before SUGRIB.
+!         - SETUP_GMV (called under SUSC2C) could be moved in SU0YOMA (close to SU_SURF_FLDS and SUGFL) provided
+!           some YOMDYN/SUDYN quantities will be moved in YOMDYNA/SUDYNA (for ex. LSLINL.. quantities).
+
+
 !     INTERFACE.
 !     ----------
 !        *CALL* *SU0YOMB*
@@ -79,45 +105,43 @@ SUBROUTINE SU0YOMB
 !        P. Marguinaud 01-Jan-2011 IO server setup (send parameters with MPI)
 !        G. Kerdraon   : Feb 2011 Call SU_GRIB_API if NOT LELAM
 !        K. Yessad (jul 2011): reorder calculations in order to use new structures in LAM models.
+!        T.Wilhelmsson (Aug 2011) SUSC2B => SUSC2B + SUSC2C
+!        M. Fisher   7-March-2012 Move Jb setup here (from SU0YOMA)
 !        K. Yessad (dec 2011): various contributions.
 !        R. El Khatib 09-Mar-2012 : Unconditional call to sualdyn_ddh
 !        R. El Khatib 23-Mar-2012 : Fix bounds checking issue
 !        B. Bochenek (Apr 2012): call to SUNDDH moved from SU0YOMA
+!        R. El Khatib 26-Jul-2012 : SUVV1 (previously part of SUVERT)
+!                                 + SUFPG (previously part of SUBFPOS)
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NDGLG     ,NDGNH    ,NSMAX    ,&
- & NCMAX    ,NTMAX    ,NDLSUR   ,NDGSAG   ,NDGENG  ,&
- &NPROMA,  NFLEVG, NGPBLKS
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NDGLG, NDGNH, NSMAX, NCMAX, NTMAX, &
+ & NDLSUR, NDGSAG, NDGENG, NPROMA, NFLEVG, NIOLEVG, NGPBLKS
 USE YOMLEG   , ONLY : YRCSGLEG
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LR2D     ,NCONF    ,LBACKG   ,LSPBSBAL, LFPART2  ,LELAM,&
- & LRETCFOU ,LWRTCFOU ,LOBS     ,LOBSC1, LSCREEN, LIFSTRAJ, LIFSMIN
-USE YOMGEM   , ONLY : RSTRET    ,NGPTOT
-USE YOMNMIA  , ONLY : NVMODM   ,LNOINI
+USE YOMCT0   , ONLY : LR2D ,NCONF, LBACKG, LSPBSBAL, LFPART2, LELAM,&
+ & LRETCFOU, LWRTCFOU, LOBS, LOBSC1, LSCREEN, LIFSTRAJ, LIFSMIN, NFPOS
+USE YOMGEM   , ONLY : RSTRET, NGPTOT
 USE YOMLDDH  , ONLY : LSDDH
-USE YOMVAR   , ONLY : LMODERR  ,LVARBC   ,LJCDFI   ,LMONITOR_OBSTATFC
+USE YOMVAR   , ONLY : LMODERR , LVARBC, LJCDFI, LMONITOR_OBSTATFC
 USE YOMJG    , ONLY : JB_STRUCT
 USE YOMJQ    , ONLY : LSTATMERR
 USE YOMSIMPHL, ONLY : LRAYSP
 USE YOMLCZ   , ONLY : L_SUBSPACE_SVS, LFORCEWR
-USE VARBC_SETUP, ONLY : VARBC_SETUP_MIN
-USE VARBC_PRED, ONLY : VARBC_PRED_SETUP
+USE VARBC_SETUP,ONLY: VARBC_SETUP_MIN
+USE VARBC_PRED,ONLY : VARBC_PRED_SETUP
 USE YOMCVA   , ONLY : NVAPARAM
-USE TRAJECTORY_MOD, ONLY : LTRAJRESET, LTRAJHR, allocate_trajectory,&
- & READ_TRAJECTORY, GET_TRAJ_GRID, &
- & LREADGPTRAJ, LTRAJHR_ALTI
+USE TRAJECTORY_MOD, ONLY : LTRAJRESET, LTRAJHR, ALLOCATE_TRAJECTORY,&
+ & READ_TRAJECTORY, GET_TRAJ_GRID, LREADGPTRAJ, LTRAJHR_ALTI
 USE IOSTREAM_MIX , ONLY : INI_IOSTREAM
-
-USE YOMGFL     , ONLY : GFL5
+USE YOMGFL5  , ONLY : GFL5
 USE YOM_YGFL , ONLY : YGFL, YGFLC, NGRG
-USE YOMGMV , ONLY : YT5
-
+USE YOMGMV5  , ONLY : YT5
 USE YEMJK    , ONLY : LEJK
 USE YOMCOAPHY, ONLY : NPHYINT
-USE YOMINI   , ONLY : NEINI
+USE YOMINI   , ONLY : LDFI
 USE STOPH_MIX, ONLY : LSTOPH
 USE YOMSPSDT,  ONLY : LSPSDT
 USE YOE_CUCONVCA, ONLY : INI_CUCONVCA
@@ -129,6 +153,7 @@ USE ELBC0B_MOD,ONLY : SUELBC0B
 USE YOMIO_SERV,ONLY : IO_SERV_C001
 USE SPGEOM_MOD,ONLY : SUSPGEOM
 USE SPNG_MOD  ,ONLY : SUSPNG
+USE INTDYN_MOD, ONLY : SUINTDYN
 
 !     ------------------------------------------------------------------
 
@@ -144,6 +169,8 @@ CHARACTER (LEN = 35) ::  CLINE
 CHARACTER (LEN = 5)  ::  CLMODE
 
 INTEGER(KIND=JPIM) :: ICONF, IFACTD, INIMES
+INTEGER(KIND=JPIM) :: INBFPRESOL ! number of spectral transforms resolutions needed by Fullpos
+INTEGER(KIND=JPIM) :: IMDLRESOL ! resolution indicator of the model
 
 LOGICAL :: LLIMST
 
@@ -170,12 +197,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sualspa.intfb.h"
 #include "sualspa1.intfb.h"
 #include "sualspajb.intfb.h"
+#include "suanebuf.intfb.h"
 #include "sualtdh.intfb.h"
+#include "sufpg.intfb.h"
 #include "subfpos.intfb.h"
 #include "sucfu.intfb.h"
 #include "sudfi.intfb.h"
 #include "sudyn.intfb.h"
 #include "suecges.intfb.h"
+#include "suegem_naml.intfb.h"
 #include "suegem1a.intfb.h"
 #include "suegem1b.intfb.h"
 #include "suegem2.intfb.h"
@@ -192,6 +222,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suescal.intfb.h"
 #include "suetrans.intfb.h"
 #include "suevargp.intfb.h"
+#include "sugem_naml.intfb.h"
 #include "sugem1a.intfb.h"
 #include "sugem1b.intfb.h"
 #include "sugem2.intfb.h"
@@ -200,6 +231,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suinfce.intfb.h"
 #include "sufw.intfb.h"
 #include "suios.intfb.h"
+#include "sujb.intfb.h"
 #include "sujbbal.intfb.h"
 #include "sujbcov.intfb.h"
 #include "sujbwavelet.intfb.h"
@@ -214,7 +246,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sumcc.intfb.h"
 #include "sumcclag.intfb.h"
 #include "sumddh.intfb.h"
-#include "sumode3.intfb.h"
 #include "sumoderr.intfb.h"
 #include "sump.intfb.h"
 #include "sunddh.intfb.h"
@@ -228,13 +259,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "surinc.intfb.h"
 #include "susc2a.intfb.h"
 #include "susc2b.intfb.h"
+#include "susc2c.intfb.h"
 #include "suscal.intfb.h"
 #include "susimpr.intfb.h"
-#include "suskf.intfb.h"
 #include "suspsdt.intfb.h"
+#include "susta.intfb.h"
+#include "sustadlr.intfb.h"
 #include "sutrans.intfb.h"
 #include "suvareps.intfb.h"
+#include "suvv1.intfb.h"
 #include "suvert.intfb.h"
+#include "suvert2.intfb.h"
 #include "suvertdlr.intfb.h"
 #include "suxfu.intfb.h"
 #include "su_subspace.intfb.h"
@@ -261,6 +296,12 @@ CLINE='----------------------------------'
 
 ICONF=NCONF/100
 
+!*    Initialize vertical coordinate
+IF (.NOT.(NIOLEVG == 1 .AND. NFLEVG == 1)) THEN
+  WRITE(NULOUT,*) '---- Set up vertical coordinate -------',CLINE
+  CALL SUVV1
+ENDIF
+
 !*    Initialize vertical interpolator
 WRITE(NULOUT,*) '---- Set up vertical interpolator ---',CLINE
 CALL SUPPVI
@@ -273,13 +314,37 @@ CALL SUPP(' ')
 WRITE(NULOUT,*) '---- Set up I/O scheme --------------',CLINE
 CALL SUIOS
 
-!*    Initialize geometry (very first part); read NAMGEM and NEMGEO
+!*    Initialize geometry (namelist variables); read NAMGEM and NEMGEO
+IF (LELAM) THEN
+  WRITE(NULOUT,*) '---- Set up geometry (namelist variables) for LAM model -----',CLINE
+  CALL SUEGEM_NAML(ZGM,ZGNORX,ZGNORY,ZGELAM,ZGELAT)
+ELSE
+  WRITE(NULOUT,*) '---- Set up geometry, (namelist variables) for global model -----',CLINE
+  CALL SUGEM_NAML
+ENDIF
+
+!*    Full Post-processing (horizontal part) after model geometry and before spectral transforms
+IF (NFPOS /= 0) THEN
+  WRITE(NULOUT,*) '- Set up F-post processing, Horizontal geometry -',CLINE
+  CALL SUFPG(INBFPRESOL)
+ELSE
+  INBFPRESOL=0
+ENDIF
+
+!*    Initialize transform package
+WRITE(NULOUT,*) '------ Initialize transform package --',CLINE
+IF (LELAM) THEN
+  CALL SUETRANS(CLMODE,KNBXRESOL=INBFPRESOL,KMDLRESOL=IMDLRESOL)
+ELSE
+  CALL SUTRANS(CLMODE,KNBXRESOL=INBFPRESOL,KMDLRESOL=IMDLRESOL)
+ENDIF
+
+!*    Initialize geometry (very first part)
 IF (LELAM) THEN
   WRITE(NULOUT,*) '---- Set up geometry, part 1a for LAM model -----',CLINE
-  CALL SUEGEM1A(ZGM,ZGNORX,ZGNORY,ZGELAM,ZGELAT)
+  CALL SUEGEM1A
 ELSE
   WRITE(NULOUT,*) '---- Set up geometry, part 1a for global model -----',CLINE
-  ! ky: SUTRANS, then TRANS_INQ, could be called there.
   CALL SUGEM1A
 ENDIF
 
@@ -293,15 +358,6 @@ IF (LELAM.AND.(ICONF == 1)) THEN
   CALL SUEJK
 ELSE
   LEJK=.FALSE.
-ENDIF
-
-!*    Initialize transform package
-WRITE(NULOUT,*) '------ Initialize transform package --',CLINE
-IF (LELAM) THEN
-  CALL SUETRANS(CLMODE)
-ELSE
-  ! ky: could be moved just before the call to SUGEM1A.
-  CALL SUTRANS(CLMODE)
 ENDIF
 
 !     Initialize distributed memory partitioning parameters
@@ -326,24 +382,30 @@ ELSE
   CALL SULEGA
 ENDIF
 
-!     Initialize dimensions for obs. processing, Jo and Jg related arrays
-CALL SUDIMO(NULOUT)
+WRITE(NULOUT,*) ' JB_STRUCT%WJBCONF%LJBWAVSTATS = ', JB_STRUCT%WJBCONF%LJBWSTATS
+WRITE(NULOUT,*) ' LIFSMIN = ', LIFSMIN
+IF (.NOT. JB_STRUCT%WJBCONF%LJBWSTATS .OR. .NOT. LIFSMIN) THEN ! OBSERVATION SETUP CAN BE SKIPPED WHEN COMPUTING JB
+  WRITE(NULOUT,*) 'Initialize dimensions for obs. processing...'
 
-!     Setup observation array format
-IF (LOBS) THEN
-  WRITE(NULOUT,*) '------ Set up observation format ---',CLINE
-  CALL SUOAF
-  CALL SUALOBS ! was originally in ./ifs/setup/suallo.F90
-ENDIF
+  !     Initialize dimensions for obs. processing, Jo and Jg related arrays
+  CALL SUDIMO(NULOUT)
 
-!     Set up for variational bias correction. For now, do not allow
-!     any other parameters to be part of the control vector.
-NVAPARAM=0
-IF (LOBS .AND. LVARBC) THEN
-  CALL VARBC_PRED_SETUP
-  IF (IABS(NCONF/100)==1) THEN
-    CALL VARBC_SETUP_MIN (NVAPARAM)
-    IF (NVAPARAM==0) LVARBC = .false.
+  !     Setup observation array format
+  IF (LOBS) THEN
+    WRITE(NULOUT,*) '------ Set up observation format ---',CLINE
+    CALL SUOAF
+    CALL SUALOBS ! was originally in ./ifs/setup/suallo.F90
+  ENDIF
+
+  !     Set up for variational bias correction. For now, do not allow
+  !     any other parameters to be part of the control vector.
+  NVAPARAM=0
+  IF (LOBS .AND. LVARBC) THEN
+    CALL VARBC_PRED_SETUP
+    IF (IABS(NCONF/100)==1) THEN
+      CALL VARBC_SETUP_MIN (NVAPARAM)
+      IF (NVAPARAM==0) LVARBC = .false.
+    ENDIF
   ENDIF
 ENDIF
 
@@ -353,29 +415,54 @@ IF(NCONF /= 901.AND.NCONF /= 923) THEN
   CALL SUALSPA
 ENDIF
 CALL SUALSPA1
-IF (ICONF == 1.OR.ICONF == 4.OR.ICONF == 5.OR.ICONF == 6.OR.ICONF == 8) THEN
+
+!*    Initialize Jb
+
+SETUP_JB: IF (LBACKG .OR. LOBSC1 .OR. NCONF == 401 .OR. NCONF == 601 .OR. NCONF == 801) THEN
+  WRITE(NULOUT,*) '------ Set up Jb parameters ------------',CLINE
+  IF (NCONF /= 201) THEN
+    ALLOCATE(JB_STRUCT)
+    CALL SUJB (JB_STRUCT)
+  ENDIF
+
+!     Setup cost function arrays
+  WRITE(NULOUT,*) '------ Set up cost functions -----------',CLINE
+  CALL SUALCOS
+
+!    Allocate Jb spectral arrays
+
+  WRITE(NULOUT,*) '------ Allocate Jb spectral arrays -----',CLINE
   CALL SUALLR
   CALL SUALSPAJB(JB_STRUCT%JB_DATA%SPJB)
-ENDIF
-!     Setup cost function arrays
-CALL SUALCOS
 
 !     Setup dimensioning for wavelet Jb
-IF (JB_STRUCT%WJBCONF%LJBWAVELET) THEN
-  IF (LELAM) THEN
-    WRITE(NULOUT,*) '-- Setup Aladin wavelet Jb: preliminaries'
-    WRITE(NULOUT,*) '(I have to do this before getting to the Control Vector setup!)'
-    CALL SUEJBWAVELET
-    JB_STRUCT%WJBCONF%N_WAVELET_SCALES=0 ! We don't use it, so for safety, set it to 0
+  WRITE(NULOUT,*) '------ Setup Wavelet Jb dimensioning ---',CLINE
+  IF (JB_STRUCT%WJBCONF%LJBWAVELET) THEN
+    IF (LELAM) THEN
+      WRITE(NULOUT,*) '-- Setup Aladin wavelet Jb: preliminaries'
+      WRITE(NULOUT,*) '(I have to do this before getting to the Control Vector setup!)'
+      CALL SUEJBWAVELET
+      JB_STRUCT%WJBCONF%N_WAVELET_SCALES=0 ! We don't use it, so for safety, set it to 0
+    ELSE
+      WRITE(NULOUT,*) '-- Setup spectral filters for wavelet Jb'
+      CALL SUJBWAVELET0
+      WRITE(NULOUT,*) '-- Define multiple-resolution transforms for wavelet Jb'
+      CALL SUJBWAVTRANS
+    ENDIF
   ELSE
-    WRITE(NULOUT,*) '-- Setup spectral filters for wavelet Jb'
-    CALL SUJBWAVELET0
-    WRITE(NULOUT,*) '-- Define multiple-resolution transforms for wavelet Jb'
-    CALL SUJBWAVTRANS
+    JB_STRUCT%WJBCONF%N_WAVELET_SCALES=0
   ENDIF
-ELSE
-  JB_STRUCT%WJBCONF%N_WAVELET_SCALES=0
-ENDIF
+
+  WRITE(NULOUT,*) '------- Allocate Jb arrays ----------',CLINE
+  CALL SUALGES
+  IF (LELAM) CALL SUELGES
+
+!*    Initialize gridpoint buffers for analysis errors
+  IF (NCONF /= 901) THEN
+    WRITE(NULOUT,*) '---- Set up gridpoint buffers for analysis errors ---',CLINE
+    CALL SUANEBUF
+  ENDIF
+ENDIF SETUP_JB
 
 !     Define pointers for transmission coefficients (simp. radiation).
 WRITE(NULOUT,*) '-- Set up pointers for transmission coefficients-',CLINE
@@ -403,9 +490,35 @@ WRITE(NULOUT,*) '---- Set up Laplace space constants -',CLINE
 CALL SULAP
 IF (LELAM) CALL SUELAP
 
+!*    Initialize some structures used in the adiabatic model or some GP.. routines
+!     Must be called before calling SUSTA and any routine calling GPHPRE.
+WRITE(NULOUT,*) '---- Set up some structures used in the adiabatic model -------',CLINE
+CALL SUINTDYN
+
+! ======= ky: SUVERT, SUSTA, SUSTADLR, SUVERTDLR must go together =======
+! =======     SUVERTDLR recalls SUVERT                            =======
+
 !*    Initialize vertical geometry
 WRITE(NULOUT,*) '---- Set up vertical geometry -------',CLINE
-CALL SUVERT(.TRUE.)
+IF (NIOLEVG == 1 .AND. NFLEVG == 1) THEN
+  ! for example: 2D models (LR2D=T), conf 923,931,932.
+  CALL SUVERT2
+ELSE
+  CALL SUVERT(.TRUE.)
+ENDIF
+
+!*    Initialize standard atmosphere
+WRITE(NULOUT,*) '---- Set up standard atmosphere -----',CLINE
+CALL SUSTA
+IF(LRWSDLR) CALL SUSTADLR
+
+!*    Reset vertical geometry for NH deep-layer model and small planet
+IF (LRWSDLR.AND.LDYNCORE) THEN
+  WRITE(NULOUT,*) '---- Reset vertical geometry (NH deep-layer) -------',CLINE
+  IF (LRWSDLR.AND.LDYNCORE) CALL SUVERTDLR
+ENDIF
+
+! =======================================================================
 
 !*    Initialize horizontal geometry (part 1b) and Legendre polynomials
 IF (LELAM) THEN
@@ -419,12 +532,7 @@ ELSE
 ENDIF
 
 !*    Set up DFI (we need geometry for SSDFI)
-IF (NEINI == 2.OR.NEINI == 4) CALL SUDFI
-
-!*    Allocate background constraint arrays
-WRITE(NULOUT,*) '------- Allocate Jb arrays ----------',CLINE
-CALL SUALGES
-IF (LELAM) CALL SUELGES
+IF (LDFI) CALL SUDFI
 
 !*    Allocate OI CANARI grid points arrays
 IF(ICONF == 7) THEN
@@ -467,18 +575,12 @@ CALL SUDYN(NULOUT)
 WRITE(NULOUT,*) '---- Set up new sponge ----------',CLINE
 CALL SUSPNG
 
-!*    Reset vertical geometry for NH deep-layer model and small planet
-IF (LRWSDLR.AND.LDYNCORE) THEN
-  WRITE(NULOUT,*) '---- Reset vertical geometry (NH deep-layer) -------',CLINE
-  IF (LRWSDLR.AND.LDYNCORE) CALL SUVERTDLR
-ENDIF
-
 !*    Initialize control of DFI: SUFW
 WRITE(NULOUT,*) '---- Set up DFI initialization: SUFW ',CLINE
-!IF (NEINI == 2 .OR. NEINI == 4 .OR. (LJCDFI .AND. (NCONF==131))) THEN
-IF (NEINI == 2 .OR. NEINI == 4 .OR. LJCDFI ) THEN
+IF (LDFI .OR. LJCDFI ) THEN
   CALL SUFW
 ENDIF
+
 !*    Initialize Large Scale Forcings
 WRITE(NULOUT,*) '---- Set up large scale forcings ----------',CLINE
 CALL SULSFORC(NULOUT)
@@ -487,13 +589,13 @@ IF(NPHYINT > 0)CALL SUCOAPHY
 
 
 IF (.NOT.LR2D) THEN
-!*    Initialize special keys for the climate version
+  !*    Initialize special keys for the climate version
   WRITE(NULOUT,*) '---- Set up MCC climate model keys --',CLINE
   CALL SUMCC(NULOUT)
-!*    Initialize Physics
+  !*    Initialize Physics
   WRITE(NULOUT,*) '---- Set up model physics -----------',CLINE
   CALL SUPHY(NULOUT)
-!*    Initialize special keys for the climate version 2nd part
+  !*    Initialize special keys for the climate version 2nd part
   WRITE(NULOUT,*) '---- Set up MCC climate model keys (lagged part) --',CLINE
   CALL SUMCCLAG(NULOUT)
 ENDIF
@@ -518,9 +620,13 @@ CALL SUMCUF
 WRITE(NULOUT,*) '---- Set up restart mechanism ------',CLINE
 CALL SURES(NULOUT)
 
-!*    Initialize buffers for gridpoint scanning, part2
+!*    Initialize buffers for gridpoint scanning, part 2
 WRITE(NULOUT,*) '---- Set up gridpoint scanning, part B ----',CLINE
 IF (NCONF /= 901) CALL SUSC2B
+
+!*    Initialize buffers for gridpoint scanning, part 3
+WRITE(NULOUT,*) '---- Set up gridpoint scanning, part C ----',CLINE
+IF (NCONF /= 901) CALL SUSC2C
 
 !*    Initialize forcing by coarser model: part B
 IF (LELAM) THEN
@@ -551,8 +657,10 @@ WRITE(NULOUT,*) '---- Set up files : names, FA, FDB --',CLINE
 CALL SUOPH
 
 !*    Full Post-processing (2nd part)
-WRITE(NULOUT,*) '- Set up F-post processing, part 2',CLINE
-CALL SUBFPOS
+IF (NFPOS /= 0) THEN
+  WRITE(NULOUT,*) '- Set up F-post processing, bundled part',CLINE
+  CALL SUBFPOS(KMDLRESOL=IMDLRESOL)
+ENDIF
 
 !*    GRIB API
 IF (LELAM) THEN
@@ -569,12 +677,6 @@ CALL SUALTDH
 !*    Memory allocation for dynamical DDH tendencies arrays
 WRITE(NULOUT,*) '---- Set up dynamical DDH arrays allocation --',CLINE
 CALL SUALDYN_DDH
-
-!*    Initialize normal modes if initialization code is actually used
-IF (.NOT.LNOINI.AND.(.NOT.LELAM)) THEN
-  WRITE(NULOUT,*) '----- Set up normal modes --------',CLINE
-  CALL SUMODE3(NVMODM)
-ENDIF
 
 !     Setup model error arrays
 IF (LMODERR.OR.LSTATMERR) THEN
@@ -734,10 +836,6 @@ IF(.NOT.(ICONF == 0.OR.ICONF == 2.OR.NCONF == 302).AND.L_SUBSPACE_SVS) THEN
   WRITE(NULOUT,*) '---- Set up subspace for SV computation -------',CLINE
   CALL SU_SUBSPACE
 ENDIF
-
-!     Set up Simplified Kalman Filter
-WRITE(NULOUT,*) '-- Set up Simplified Kalman Filter --',CLINE
-CALL SUSKF
 
 !     Read in forecast errors
 IF (LSCREEN .AND. .NOT. LMONITOR_OBSTATFC) THEN

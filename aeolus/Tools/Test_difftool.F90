@@ -28,8 +28,9 @@ program Test_difftool
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Compiler_Features, only: newline
-  USE ErrorHandler, only: no_error, program_abort, error_programming, &
+  USE ErrorHandler, only: no_error, error_programming, &
                           error_diff_tool_syntax_error
+  USE logging, only: program_abort
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
                               VerbosityReport, print_verbosity_setting
   !  #]
@@ -229,7 +230,7 @@ contains
     logical,          intent(inout) :: problem_found
 
     ! local variables
-    character(len=25) :: intval_txt, exp_intval_txt
+    character(len=30) :: intval_txt, exp_intval_txt
 
     if (intval .ne. exp_intval) then
        problem_found = .true.
@@ -289,7 +290,7 @@ contains
     logical,          intent(inout) :: problem_found
 
     ! local variables
-    character(len=25) :: logval_txt, exp_logval_txt
+    character(len=30) :: logval_txt, exp_logval_txt
 
     ! comparing logicals seems an extension of the Fortran90 standard
     ! so this line is not allowed by the g95 compiler:

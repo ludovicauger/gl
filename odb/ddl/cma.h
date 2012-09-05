@@ -26,28 +26,26 @@
 //     23  |     |     |     |     |     +---> ssmi_body
 //     24  |     |     |     |     +---> limb
 //     25  |     |     |     |     +---> aeolus_hdr
-//     26  |     |     |     |     !     +---> aeolus_hdr_cal
-//     27  |     |     |     |     |     +---> aeolus_1b
-//     28  |     |     |     |     |     +---> aeolus_auxmet
-//     29  |     |     |     |     |     +---> aeolus_2b
-//     30  |     |     |     |     +---> radar_station
-//     31  |     |     |     |     +---> radar            
-//     32  |     |     |     |     |     +---> radar_body 
-//     33  |     |     !     !     +---> smos
-//     34  |     |     |     +---> bufr
-//     35  |     |     |     +---> body
-//     36  |     |     |     +---> auxiliary
-//     37  |     |     |     +---> errstat
-//     38  |     |     |     +---> update_1
-//     39  |     |     |     +---> update_2
-//     40  |     |     |     +---> update_3
+//     26  |     |     |     |     |     +---> aeolus_auxmet
+//     27  |     |     |     |     |     +---> aeolus_l2c
+//     28  |     |     |     |     +---> radar_station
+//     29  |     |     |     |     +---> radar            
+//     30  |     |     |     |     |     +---> radar_body 
+//     31  |     |     !     !     +---> smos
+//     32  |     |     |     +---> body
+//     33  |     |     |     +---> auxiliary
+//     34  |     |     |     +---> errstat
+//     35  |     |     |     +---> update_1
+//     36  |     |     |     +---> update_2
+//     37  |     |     |     +---> update_3
 //
 // Variables
 //
 
 SET  $NMXUPD = 3; // Maximum number of updates supported with this layout (min = 1 & max = 10)
 
-SET  $NMXENKF  = 10; // Maximum number of ensembles
+SET  $NMXENKF  = 120; // Maximum number of ensembles
+SET  $NMXENDA  = 100; // Maximum number of ensembles
 
 SET  $NMXFCDIAG  = 20; // Maximum number of forecast diagnostics
 
@@ -55,8 +53,6 @@ SET  $NUMAUX = 9; // No. of auxiliary obsvalue's per body; aux1 ==> aux[$NUMAUX]
 SET  $NUMTHBOX = 3; // No. of thinning boxes (see also ifs/module/yomdb.F90)
 SET  $NUMEV = 1;  // Maximum number of retained eigenvectors of obs. err. corr. matrix
 SET  $NUMDIAG = 1;  // Maximum number of retained diagnostics of obs. err. corr. matrix (must be the same as JP_NUMDIAG in yomdb.h)
-SET  $NUMAEOLUSCALIBSTEPS = 60; // No. of Aeolus calibration steps, ideally 60.
-SET  $NUMAEOLUSSPECTROM   = 20; // No. of Aeolus spectrometer lines, was 18, now 20.
 
 SET  $NUMRAINTBDIAG = 16; // No. of diagnostic output variables for cloud/rain assimilation, 
                           // see JP_NMWAVE_DIAG in IFS/MODULE/YOMDB.F90
@@ -65,7 +61,9 @@ SET  $NUMRAINTBP    = 3;  // No of cloud.rain assimilation output variables for 
 
 // Aligned tables (contain the same no. of rows when requested over the @LINK)
 RESET ALIGN;
-ALIGN(body,errstat,enkf[1:$NMXENKF],update[1:$NMXUPD],fcdiagnostic_body[1:$NMXFCDIAG],conv_body, scatt_body,ssmi_body,gbrad_body, radar_body,resat_averaging_kernel, auxiliary_body, allsky_body, radiance_body, gnssro_body);
+ALIGN(body,errstat,update[1:$NMXUPD],fcdiagnostic_body[1:$NMXFCDIAG],conv_body, scatt_body,ssmi_body,gbrad_body, radar_body,resat_averaging_kernel, auxiliary_body, allsky_body, radiance_body, gnssro_body);
+ALIGN(body,enkf[1:$NMXENKF]);
+ALIGN(body,enda[1:$NMXENDA]);
 
 // @LINKs with maximum jump of one ("one-loopers")
 // Rows in these tables have one-to-one correspondence over the @LINK
@@ -73,11 +71,12 @@ RESET ONELOOPER;
 ALIGN(hdr, fcdiagnostic);
 ONELOOPER(index,hdr);
 ONELOOPER(hdr, auxiliary);
+ONELOOPER(hdr, ensemble);
 ONELOOPER(hdr,sat);
 ONELOOPER(hdr,modsurf);
 ONELOOPER(hdr,gbrad);
 ONELOOPER(hdr,conv);
-ONELOOPER(sat,radiance,ssmi,scatt,satob,resat,limb,radar,radar_station,smos, gnssro);
+ONELOOPER(sat,radiance,ssmi,scatt,satob,resat,limb,radar,radar_station,smos, gnssro, aeolus_hdr);
 ONELOOPER(radiance,allsky, cloud_sink, collocated_imager_information, surfemiss);
 
 // Define shared links (new option; not available through command line)
@@ -153,6 +152,7 @@ CREATE TABLE poolmask AS (
 
 CREATE TABLE timeslot_index AS ( // More direct access to time slot data
   timeslot pk1int,    // Timeslot number
+  model_timestep  pk1int,    // Model time step
   enddate  YYYYMMDD,  // End date of the timeslot
   endtime  HHMMSS,    // End time of the timeslot
   index @LINK,
@@ -165,18 +165,15 @@ CREATE TABLE index AS (
   kset pk1int,        // kset as from ECSET
   abnob pk1int,       // ECxxx-array pointer
   mapomm pk1int,      // GOMxxx-array pointer 
+  maptovscv pk1int,   // TOVS control variable array pointer 
   hdr @LINK,  
 );
 
 #include "hdr.h"
-#include "enkf.h"
+#include "ensemble.h"
 #include "forecast_diagnostic.h"
 #include "gbrad.h"
 #include "conv.h"
-
-CREATE TABLE bufr AS (
-  msg bufr,           // BUFR-data in bulk 4-byte chunks 
-);
 
 #include "sat.h"
 

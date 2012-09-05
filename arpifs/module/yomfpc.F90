@@ -96,12 +96,16 @@ SAVE
 
 ! === SCIENTIFIC VARIABLES ===
 
-!     LFPSPEC: =.T. if pp. dyn. fields are written out as spectral coefficients
-!              =.F. if pp. dyn. fields are written out as grid point values.
-!     LFITP  : =1 if pp. fields on P levels should be fited ; =0 otherwise
-!     LFITT  : =1 if pp. fields on THETA levels should be fited ; =0 otherwise
-!     LFITV  : =1 if pp. fields on PV levels should be fited ; =0 otherwise
-!     LFITI  : =1 if pp. fields on T levels should be fited ; =0 otherwise
+!     NFIT*  : keys for spectral fit of post-processed fields
+!              =0 if no spectral fit on this post-processing surface
+!              =1 if spectral fit in the model geometry
+!              =2 if spectral fit in the target geometries
+!     NFITP  : P levels
+!     NFITT  : THETA levels
+!     NFITV  : PV levels
+!     NFITI  : T levels
+!     NFITH  : height levels
+!     NFITS  : eta levels
 
 !     NFPCLI : usage level for climatology
 !              =0 no climatology
@@ -255,10 +259,12 @@ REAL(KIND=JPRB) :: RFPVCAP
 REAL(KIND=JPRB) :: RENTRA
 REAL(KIND=JPRB) :: FPRHMIN
 REAL(KIND=JPRB) :: FPRHMAX
-LOGICAL :: LFITP
-LOGICAL :: LFITT
-LOGICAL :: LFITV
-LOGICAL :: LFITI
+INTEGER(KIND=JPIM) :: NFITP
+INTEGER(KIND=JPIM) :: NFITT
+INTEGER(KIND=JPIM) :: NFITV
+INTEGER(KIND=JPIM) :: NFITI
+INTEGER(KIND=JPIM) :: NFITH
+INTEGER(KIND=JPIM) :: NFITS
 LOGICAL :: LFPQ
 LOGICAL :: LTRACEFP
 LOGICAL :: LFPCNT

@@ -11,12 +11,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE TPM_DIM
 USE TPMALD_DIM
 
-USE PRLE2AD_MOD
-USE PREPSNM_MOD
 USE EPRFI2AD_MOD
-USE LDFOU2AD_MOD
 USE ELEDIRAD_MOD
-USE ELDSPC2AD_MOD
+USE EUVTVDAD_MOD
 USE EUPDSPAD_MOD  
  
 
@@ -46,12 +43,9 @@ USE EUPDSPAD_MOD
 
 !     Externals.
 !     ----------
-!         PRLE2   - prepares the Legendre polonymials for truncation NTMAX.
-!         PREPSNM - prepare REPSNM for wavenumber KM
 !         EPRFI2AD   - prepares the Fourier work arrays for model variables.
-!         LDFOU2  - computations in Fourier space
 !         ELEDIRAD   - direct Legendre transform
-!         ELDSPC2AD  - computations in spectral space
+!         EUVTVDAD   -
 !         EUPDSPAD   - updating of spectral arrays (fields)
 
 !     Reference.
@@ -79,7 +73,8 @@ USE EUPDSPAD_MOD
 !     01-08-27 : R. El Khatib Fix for NPROMATR /= 0
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        D. Degrauwe  (Feb 2012): Alternative extension zone (E')
-
+!        N. Lopes & R. El Khatib 15-Jun-2012 Scalability enhancement +
+!        thread-safety
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -100,6 +95,7 @@ REAL(KIND=JPRB)    ,OPTIONAL, INTENT(INOUT) :: PSPMEANU(:)
 REAL(KIND=JPRB)    ,OPTIONAL, INTENT(INOUT) :: PSPMEANV(:)
 
 INTEGER(KIND=JPIM) :: IFC
+INTEGER(KIND=JPIM) :: IUS,IUE,IVS,IVE,IVORS,IVORE,IDIVS,IDIVE
 
 REAL(KIND=JPRB) :: ZFFT(RALD%NDGLSUR+R%NNOEXTZG,KLED2)
 REAL(KIND=JPRB) :: ZVODI(RALD%NDGLSUR+R%NNOEXTZG,MAX(4*KF_UV,1))
@@ -129,7 +125,18 @@ CALL EUPDSPAD(KM,KF_UV,KF_SCALARS,ZFFT,ZVODI, &
 !*       5.    COMPUTE VORTICITY AND DIVERGENCE.
 !              ---------------------------------
 IF( KF_UV > 0 ) THEN
-  CALL ELDSPC2AD(KM,KF_UV,KMLOC,KFLDPTRUV,ZFFT,ZVODI,PSPMEANU,PSPMEANV)
+  IUS = 1
+  IUE = 2*KF_UV
+  IVS = 2*KF_UV+1
+  IVE = 4*KF_UV
+  IVORS = 1
+  IVORE = 2*KF_UV
+  IDIVS = 2*KF_UV+1
+  IDIVE = 4*KF_UV
+! SET PART OF ZFFT CONTAINING U AND V TO 0.
+  ZFFT(:,IUS:IVE) = 0.0_JPRB
+  CALL EUVTVDAD(KM,KMLOC,KF_UV,KFLDPTRUV,ZFFT(:,IUS:IUE),ZFFT(:,IVS:IVE),&
+   & ZVODI(:,IVORS:IVORE),ZVODI(:,IDIVS:IDIVE),PSPMEANU,PSPMEANV)
 ENDIF
 
 !     ------------------------------------------------------------------

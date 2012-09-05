@@ -194,7 +194,7 @@ IF (NUPTRA == 0) THEN
         ! Note that passively monitored observations are set to rejected here,
         ! along with other erroneous 1D-Var retrievals
         ROBHDR (JOBS,MDBRST)  = ZCHSTAT_REJECT (ROBHDR (JOBS,MDBRST))
-        ROBHDR (JOBS,MDBREV1) = ZCHEV1 (ROBHDR (JOBS,MDBREV1),NR1EVENT(16))
+        ROBHDR (JOBS,MDBREV1) = ZCHEV1 (ROBHDR (JOBS,MDBREV1),NR1EVENT%QC_FAILED)
       ENDIF
        
       ! Write 1D-Var output to ODB(ECMA) in all cases where observation 

@@ -185,7 +185,7 @@ program Test_Mie_Spectral_Shape
 
   ! a conversion factor used to calculate windspeed from frequency
   ! (using the doppler effect)
-  real(r8_), parameter :: Response = -10.6e-9_r8_ ! [pixel/Hz]                
+  !real(r8_), parameter :: Response = -10.6e-9_r8_ ! [pixel/Hz]                
   ! source:
   ! response was taken from the <Measurement_Mean_Sensitivity> field from
   ! file: L1bP_Runtime_1.10/working/Test_TN3_1_0001/

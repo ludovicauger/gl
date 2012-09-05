@@ -9,6 +9,7 @@ SUBROUTINE m7_interface &
   &  PAERODDF,                         &  !   "   2D flux diagnostics
   &  PAEROU1,PAEROU2,PAEROU3,PAEROU4,  &  !   various diagnostic fields
   &  PAEROU5,PAEROU6,PAEROU7,PAEROU8   ) 
+!
   !**** *m7_interface*  serves as interface between m7 and ECMWF IFS  
   !      Authors:
   !      --------
@@ -61,36 +62,6 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R    ,RVTMP2
 
-!USE YO_AERO_M7,ONLY : LSNUCL, LSCOAG, LSCOND, NNUCL  &
-!  &                 , LMASS_DIAG     &
-!  &                 , NAERMOD, NMOD  , NSS   , NSOL  , NGAS             &
-!  &                 , ISO4NS , ISO4KS, ISO4AS, ISO4CS                   &
-!  &                 ,          IBCKS , IBCAS , IBCCS , IBCKI            &
-!  &                 ,          IOCKS , IOCAS , IOCCS , IOCKI            &
-!  &                 ,                  ISSAS , ISSCS                    &
-!  &                 ,                  IDUAS , IDUCS         , IDUAI, IDUCI &
-!  &                 , INUCS  , IAITS , IACCS , ICOAS , IAITI , IACCI, ICOAI &
-!  &                 , CRDIV  , SIGMA , SIGMALN                              &
-!  &                 , CMR2RAS, CMR2MMR,CMEDR2MMEDR   , CMR2RAM      , RAM2CMR &
-!  &                 , CMIN_AERML, CMIN_AERNL, CACCSO4, CRH              &
-!  &                 , BK, AVO, RERG, R_KCAL                             &
-!  &                 , DH2SO4 , DDUST , DBC   , DOC   , DNACL , DNA2SO4  &
-!  &                 , DNAHSO4, DH2O  , WH2SO4, WH2O  , WSO4  , WSO2     &
-!  &                 , WNA    , WCL   , WNACL , WNA2SO4,WNAHSO4          &
-!  &                 , WVB    , GMB                                      & 
-!  &                 , LOCOAGMASK   				        &
-!  &                 , PM6RP_LON_LEV  , PCRTCST                          &
-!  &                 , PRAS   , PAS                                      &
-!  &                 , NDUST  , NSEASALT, NPIST, NEMISS, NTYPE           & 
-!  &                 , CMODE  , CTYPE , RSULFATE2SULFUR		        &
-!  &                 , RBB_WSOC_PERC  , RBGE_WSOC_PERC , ROM2OC	        &
-!  &                 , RCMR_FF, RCMR_BB, RCMR_BG, RCMR_SK, RCMR_SA, RCMR_SC &
-!  &                 , RFACSO2, RSO2TS                                   &
-!  &                 , RM2N_BCKI_FF, RM2N_BCKI_BB,     RM2N_BCKS_BB      &
-!  &                 , RM2N_OCKI_FF, RM2N_OCKI_BB, RM2N_OCKI_BG          &
-!  &                 ,               RM2N_OCKS_BB, RM2N_OCKS_BG          &
-!  &                 ,         RM2N_S4KS_SK, RM2N_S4AS_SA, RM2N_S4CS_SC
-
 
 USE YO_AERO_M7, ONLY : lsnucl, lscoag , lscond , lmass_diag &
   & ,         naermod, nmod   , nss   , nsol  ,                 nm7aer &
@@ -100,19 +71,6 @@ USE YO_AERO_M7, ONLY : lsnucl, lscoag , lscond , lmass_diag &
   & , iaiti , iacci  , icoai                                           &
   & , ctrac  
 
-!-- original
-!USE YO_AERO_M7, ONLY : lsnucl, lscoag , lscond , lmass_diag &
-!  & , nnucl , naermod, nmod   , nss   , nsol  , ngas  , nsulf , nm7aer &
-!  & , iso4ns, iso4ks , iso4as , iso4cs, ibcks , ibcas , ibccs , ibcki  & 
-!  & , iocks , iocas  , ioccs  , iocki , issas , isscs &
-!  & , iduas , iducs  , iduai  , iduci , inucs , iaits , iaccs , icoas  &
-!  & , iaiti , iacci  , icoai  , crdiv , sigma , sigmaln &
-!  & , cmr2ras, cmr2mmr, cmedr2mmedr, cmr2ram, ram2cmr, cmin_aerml, cmin_aernl &
-!  & , caccso4, crh   , bk     , avo   , rerg  , r_kcal &
-!  & , dh2so4, ddust  , dbc    , doc   , dnacl , dna2so4,dnahso4, dh2o  &
-!  & , wh2so4, wh2o   , wso4   , wso2  , wna   , wcl    ,wnacl  &
-!  & , wna2so4,wnahso4, critn  , fmax  , cLayerThickness,wvb   , gmb    &
-!  & , locoagmask
 
 USE YO_AERO_TRAC, ONLY :            idt_so2  , idt_so4              & ! mass mixing ratio dms, so2, so4
   &                    , idt_ms4ns, idt_ms4ks, idt_ms4as, idt_ms4cs & ! mass mixing ratio sulfate 
@@ -123,24 +81,6 @@ USE YO_AERO_TRAC, ONLY :            idt_so2  , idt_so4              & ! mass mix
   &                    , idt_mwans, idt_mwaks, idt_mwaas, idt_mwacs & ! mass mixing ratio aerosol water
   &                    , idt_nns  , idt_nki  , idt_nks  , idt_nai   & ! number mixing ratio      
   &                    , idt_nas  , idt_nci  , idt_ncs                ! number mixing ratio
-
-!-- original
-!USE YO_AERO_TRAC, ONLY : idt_dms  , idt_so2  , idt_so4              & ! mass mixing ratio dms, so2, so4
-!  &                    , idt_oh   , idt_h2o2 , idt_o3   , idt_no2   & ! mass mixing ratio oh, h2o2, o3, no2 
-!                                                                    & !   - currently prescribed offline
-!  &                    , idt_ms4ns, idt_ms4ks, idt_ms4as, idt_ms4cs & ! mass mixing ratio sulfate 
-!  &                    , idt_mbcki, idt_mbcks, idt_mbcas, idt_mbccs & ! mass mixing ratio black carbon
-!  &                    , idt_mocki, idt_mocks, idt_mocas, idt_moccs & ! mass mixing ratio organic carbon
-!  &                    , idt_mssas, idt_msscs                       & ! mass mixing ratio seasalt
-!  &                    , idt_mduai, idt_mduas, idt_mduci, idt_mducs & ! mass mixing ratio dust
-!  &                    , idt_mwans, idt_mwaks, idt_mwaas, idt_mwacs & ! mass mixing ratio aerosol water
-!  &                    , idt_nns  , idt_nki  , idt_nks  , idt_nai   & ! number mixing ratio      
-!  &                    , idt_nas  , idt_nci  , idt_ncs              & ! number mixing ratio
-!  &                    , idt_cdnc , idt_icnc                          ! cloud and ice cristal number concentration
-
-
-!!  USE mo_aero_mem,       ONLY: rdry, rwet, densaer, relhum
-!!  USE mo_aero_massfix,   ONLY: xt_borrow
 
 
 USE YOEAEROP  ,ONLY : ALF_SU, ALF_OM, ALF_DD, ALF_SS, ALF_BC 
@@ -245,6 +185,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !--------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_INTERFACE',0,ZHOOK_HANDLE)
 
+
+
 !*      0.5  PREPARATORY WORK
 !            ----------------
 
@@ -338,6 +280,7 @@ PAEROU7(kidia:kfdia,ISTO1:ISTO2)=ZFAERNG(kidia:kfdia,klev+1,1:ITRACM7)
 
 !        it          = NINT(ztp1(jl,jk)*1000._JPRB)
 !        it = MAX(MIN(it,jptlucu2),jptlucu1)
+!
 !        zqsp1       = tlucuaw(it)/papp1(jl,jk)
 !        zqsp1       = MIN(zqsp1,0.5_JPRB)
 !        zqsp1       = zqsp1/(1._JPRB-RVTMP2*zqsp1)
@@ -363,7 +306,7 @@ PAEROU7(kidia:kfdia,ISTO1:ISTO2)=ZFAERNG(kidia:kfdia,klev+1,1:ITRACM7)
 
         zrelhum(jl,jk)=zqp1_amb/zqsp1
 !-- replaced from original M7
-!	zrelhum(jl,jk)=zqp1 / zqsp1
+!       zrelhum(jl,jk)=zqp1 / zqsp1
 
         zrelhum(jl,jk)=MAX(0.0_JPRB,MIN(zrelhum(jl,jk),1.0_JPRB))
 
@@ -388,6 +331,7 @@ PAEROU7(kidia:kfdia,ISTO1:ISTO2)=ZFAERNG(kidia:kfdia,klev+1,1:ITRACM7)
   !         - mass of all other species into micro-gram/cubic-meter
   !         - particle numbers are transformed from [N/kg(air)]
   !           into [N/cm+3]
+  !
   !--- 3.1 Gases:
 
   DO jk=1,klev
@@ -474,6 +418,7 @@ PAEROU7(kidia:kfdia,ISTO1:ISTO2)=ZFAERNG(kidia:kfdia,klev+1,1:ITRACM7)
 
   !--- 5) Reconvert masses and numbers into mixing ratios, other ----------
   !       quantities to SI units and calculate the tendencies (xtte):
+  !
 
   DO jk=1,klev
      DO jl=kidia,kfdia
@@ -538,20 +483,27 @@ PAEROU7(kidia:kfdia,ISTO1:ISTO2)=ZFAERNG(kidia:kfdia,klev+1,1:ITRACM7)
   !--- 6) Convert M7 quantities to SI units and store in streams:
 
 !  DO jmod=1, nmod
+!
 !     rdry_p    => rdry(jmod)%ptr
 !     rwet_p    => rwet(jmod)%ptr
 !     densaer_p => densaer(jmod)%ptr
+!
 !     !--- Mean mode density from [g/cm3] to [kg/m3]:
+!     
 !     densaer_p(kidia:kfdia,:,krow)=zrhop(kidia:kfdia,:,jmod)*1.E3_JPRB
+!
 !     !--- Ambient Count Median Radius from [cm] to [m]:
+!
 !     rwet_p(kidia:kfdia,:,krow)=zm6rp(kidia:kfdia,:,jmod)/100._JPRB
+!
 !     !--- Dry Count Median Radius from [cm] to [m]:
-
+!
 !     IF (nmod <=nsol) THEN 
 !        rdry_p(kidia:kfdia,:,krow)=zm6dry(kidia:kfdia,:,jmod)/100._JPRB
 !     ELSE
 !        rdry_p(kidia:kfdia,:,krow)=zm6rp(kidia:kfdia,:,jmod)/100._JPRB
 !     ENDIF
+!
 !  ENDDO
 
 
@@ -590,7 +542,7 @@ PAEROU7(kidia:kfdia,ISTO1:ISTO2)=ZFAERNG(kidia:kfdia,klev+1,1:ITRACM7)
   CALL m7_aero_prop &
     &( KIDIA   , KFDIA , KLON, KLEV, & ! ECMWF indices
     &  zxtm1   , zxtte ,             & !   "   tracers
-    &  zdensaer, zrwet ,             & 
+    &  zdensaer, zrwet ,             & !
     &  PTSPHY                        &
     &)
 
@@ -600,7 +552,7 @@ PAEROU7(kidia:kfdia,ISTO1:ISTO2)=ZFAERNG(kidia:kfdia,klev+1,1:ITRACM7)
     &  ptp1    ,                     & !   "   temperature
     &  pqp1    ,                     & !   "   humidity
     &  papp1   , paphp1,             & !   "   pressure (full/half levels)
-    &  zrhoa   , zdensaer, zrwet,    & 
+    &  zrhoa   , zdensaer, zrwet,    & !
     &  PTSPHY  , PAERODDF            &
     &)
 
@@ -634,12 +586,19 @@ PTENC(KIDIA:KFDIA, 1:KLEV, IAEM7BEG:IAEM7END) = ZXTTE(KIDIA:KFDIA, 1:KLEV, 1:nm7
 
 lmass_diag=.false.
 !  IF(lmass_diag) THEN
+!
 !     !--- Sum total mass of all compounds for mass diagnostics:
+!
 !!no_diag     CALL sum_mass(zmass_post)
+!
 !     !--- Perform mass conservation check:
+!
 !     DO jc=1, 5
+!
 !        IF( ABS(zmass_pre(jc)-zmass_post(jc)) > 0.100_JPRB*ABS(MAX(zmass_pre(jc),zmass_post(jc)))) THEN
+!
 !           WRITE(NULERR,*) 'm7_interface: m7 violates the mass conservation for compound number = ', jc, ">10%"
+!
 !           IF (MAX(zmass_pre(jc),zmass_post(jc)) >0._JPRB) THEN
 !              WRITE(NULERR,*) '              change in mass : ', &
 !                            (zmass_post(jc)-zmass_pre(jc))/MAX(zmass_pre(jc),zmass_post(jc))*100._JPRB,"%"
@@ -647,9 +606,13 @@ lmass_diag=.false.
 !              WRITE(NULERR,*) '              change in mass : ', &
 !                            zmass_post(jc)-zmass_pre(jc)
 !           ENDIF
+!
 !           loabort(jc)=.TRUE.        
+!        
 !        ELSE IF( ABS(zmass_pre(jc)-zmass_post(jc)) > 0.010_JPRB*ABS(MAX(zmass_pre(jc),zmass_post(jc)))) THEN
+!
 !           WRITE(NULERR,*) 'm7_interface: m7 violates the mass conservation for compound number = ', jc, ">1%"
+!
 !           IF (MAX(zmass_pre(jc),zmass_post(jc)) >0._JPRB) THEN
 !              WRITE(NULERR,*) '              change in mass : ', &
 !                            (zmass_post(jc)-zmass_pre(jc))/MAX(zmass_pre(jc),zmass_post(jc))*100._JPRB,"%"
@@ -657,8 +620,11 @@ lmass_diag=.false.
 !              WRITE(NULERR,*) '              change in mass : ', &
 !                            zmass_post(jc)-zmass_pre(jc)
 !           ENDIF
+!
 !        ELSE IF( ABS(zmass_pre(jc)-zmass_post(jc)) > 0.001_JPRB*ABS(MAX(zmass_pre(jc),zmass_post(jc)))) THEN
+!
 !           WRITE(NULERR,*) 'm7_interface: m7 violates the mass conservation for compound number = ', jc, ">0.1%"
+!
 !           IF (MAX(zmass_pre(jc),zmass_post(jc)) >0._JPRB) THEN
 !              WRITE(NULERR,*) '              change in mass : ', &
 !                            (zmass_post(jc)-zmass_pre(jc))/MAX(zmass_pre(jc),zmass_post(jc))*100._JPRB,"%"
@@ -666,21 +632,34 @@ lmass_diag=.false.
 !              WRITE(NULERR,*) '              change in mass : ', &
 !                            zmass_post(jc)-zmass_pre(jc)
 !           ENDIF
+!
 !        ENDIF
+!
 !     ENDDO
+!
 !     IF (ANY(loabort))THEN
 !        WRITE(NULERR,*) 'Mass conservation failure for compounds:', loabort
 !        CALL ABOR1 ('m7_interface : m7 violates the mass conservation')
 !     ENDIF
+!
 !  ENDIF
+!
 !  !--- Auxiliary routines:
+!
 !  CONTAINS
+!
 !    SUBROUTINE sum_mass(pmasssum)
+!
 !      IMPLICIT NONE
+!
 !      REAL(KIND=JPRB),INTENT(INOUT) :: pmasssum(5)
+!
 !      pmasssum=0._JPRB
+!
 !      !--- Store stream in local array for optimization:
+!
 !      zgboxarea(kidia:kfdia)=gboxarea_2d(kidia:kfdia,krow)
+!
 !      DO jk=1,klev
 !         DO jl=kidia,kfdia
 !            pmasssum(1)=pmasssum(1) + (zgso2(jl,jk)         + &
@@ -689,22 +668,27 @@ lmass_diag=.false.
 !                                       zaerml(jl,jk,iso4ks) + &
 !                                       zaerml(jl,jk,iso4as) + &
 !                                       zaerml(jl,jk,iso4cs))*zdpg(jl,jk)*zgboxarea(jl)
+!
 !            pmasssum(2)=pmasssum(2) + (zaerml(jl,jk,ibcks)  + &
 !                                       zaerml(jl,jk,ibcas)  + &
 !                                       zaerml(jl,jk,ibccs)  + &
 !                                       zaerml(jl,jk,ibcki))*zdpg(jl,jk)*zgboxarea(jl)
+!
 !            pmasssum(3)=pmasssum(3) + (zaerml(jl,jk,iocks)  + &
 !                                       zaerml(jl,jk,iocas)  + &
 !                                       zaerml(jl,jk,ioccs)  + &
 !                                       zaerml(jl,jk,iocki))*zdpg(jl,jk)*zgboxarea(jl)
+!
 !            pmasssum(4)=pmasssum(4) + (zaerml(jl,jk,issas)  + &
 !                                       zaerml(jl,jk,isscs))*zdpg(jl,jk)*zgboxarea(jl)
+!
 !            pmasssum(5)=pmasssum(5) + (zaerml(jl,jk,iduas)  + &
 !                                       zaerml(jl,jk,iducs)  + &
 !                                       zaerml(jl,jk,iduai)  + &
 !                                       zaerml(jl,jk,iduci))*zdpg(jl,jk)*zgboxarea(jl)
 !         ENDDO
 !      ENDDO
+!
 !    END SUBROUTINE sum_mass
 
 !-------------------------------------------------------------------------------
@@ -803,6 +787,8 @@ ENDDO
 ISTO1=1
 ISTO2=8
 PAEROU8(kidia:kfdia,ISTO1:ISTO2)=ZOPDEPTH(KIDIA:KFDIA,1:8)
+
+
 
 !--------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_INTERFACE',1,ZHOOK_HANDLE)

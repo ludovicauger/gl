@@ -15,7 +15,8 @@ program TestUnformattedIO
                             Init_DirectBinaryIO_module, LittleEndian, BigEndian
   USE UnformattedIO, only: read_unf_int4arr, InitUnformattedIO, &
                            CloseUnformattedIO
-  USE ErrorHandler, only: no_error, program_abort, error_opening_file
+  USE Logging, only: program_abort
+  USE ErrorHandler, only: no_error, error_opening_file
   USE VerbosityControl, only: VerbosityReport
   USE Numerics, only: i4_
   !  #]

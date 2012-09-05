@@ -17,6 +17,7 @@ SUBROUTINE RESTART_CNT3
 !        M.Hamrud      01-Jul-2006 Revised surface fields
 !       JJMorcrette 20070321 Prognostic aerosols in rad and clouds
 !        R. El Khatib  26-Nov-2008  Cleaning
+!        M. Ahlgrimm 31 Oct 2011 Surface downward clear-sky LW and SW fluxes
 !     ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -24,7 +25,7 @@ USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 USE YOMSP   , ONLY: SPA2, SPA3, SPOR
 USE YOMGFUB , ONLY: GFUBUF
 USE YOMXFUB , ONLY: XFUBUF
-USE YOMRADF , ONLY: EMTD, TRSW, EMTC, TRSC, SRSWDCS, SRSWD, EDRO, TAUAER
+USE YOMRADF , ONLY: EMTD, TRSW, EMTC, TRSC, SRSWDCS, SRSWD, EDRO, TAUAER,SRLWDC,SRSWDC 
 USE YOMSLPHY, ONLY: SAVTEND, LSLPHY
 USE YOEPHY  , ONLY: LEPHYS , LEPCLD
 USE YOPHNC  , ONLY: LERADSW2
@@ -100,6 +101,8 @@ IF (LEPHYS) THEN
   TRSC=0.0_JPRB
   SRSWDCS=0.0_JPRB
   SRSWD=0.0_JPRB
+  SRLWDC=0.0_JPRB
+  SRSWDC=0.0_JPRB
   EDRO=0.0_JPRB
   TAUAER=0.0_JPRB
   IF (LSLPHY) THEN

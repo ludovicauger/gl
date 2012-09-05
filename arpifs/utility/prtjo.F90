@@ -38,18 +38,20 @@ USE PARDIMO,   ONLY : JPXVAR
 USE YOMDIM   , ONLY : NSMAX
 USE YOMANCS  , ONLY : RMDI
 USE YOMCMA   , ONLY : NMXOTP
-USE YOMLUN   , ONLY : NULOUT
+USE YOMLUN   , ONLY : NULOUT, RESERVE_LUN, FREE_LUN
 USE YOMCOSJO , ONLY : JOT      ,CVAR_NAME, NPRTBINS, JPST
 USE YOMCT0   , ONLY : LSCREEN  ,LOBSC1   ,NCONF   ,LGUESS
 USE YOMVAR   , ONLY : NSIM4D   ,NUPTRA
-USE YOMNMEV  , ONLY : ND1EVENT, NODEV1
+USE YOMDIAGVAR, ONLY : DIAG_4DVAR
+USE YOMNMEV  , ONLY : NODEV1
 USE YOMCHEV  , ONLY : CH1EVENT
-
+USE YOMMP    , ONLY  : MYPROC
 IMPLICIT NONE
 
 REAL(KIND=JPRB)    :: ZJOSUM,ZCOST,ZRMS_OBSERR,ZRMS_BGERR,ZJOTOT
 REAL(KIND=JPRB)    :: ZSTATUS(JPST), ZEVENT1(NODEV1)
 INTEGER(KIND=JPIM) :: JOTP, JCTP, JVAR, IJOSUM,ICOUNT,IJOTOT,jbin,ISTAT
+INTEGER(KIND=JPIM) :: IEV(NODEV1), IULTMP
 CHARACTER(LEN=16) ::  CLJOB
 LOGICAL :: LLEMPTY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -57,6 +59,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PRTJO',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
+
+! Prepare event number list for printing later
+DO ISTAT=1,NODEV1
+  IEV(ISTAT)=ISTAT
+ENDDO
 
 ! Print the JO table
 IF(LSCREEN) THEN
@@ -75,7 +82,7 @@ IF (NPRTBINS>1) THEN
     WRITE(NULOUT,*) &
      & '====================================================================='//&
      & '===================='
-    
+
     ZRMS_BGERR=0.0_JPRB
     ZJOTOT=0.0_JPRB
     IJOTOT=0
@@ -132,11 +139,11 @@ IF (NPRTBINS>1) THEN
     WRITE(NULOUT,*) &
      & ' ---------------------------------------------------------------------------'  
     IF (IJOTOT > 0) THEN
-      WRITE(NULOUT,'(13X,A,I10,3X,G27.13,3X,F8.2)') &
-       & 'Jo Global : ',IJOTOT,ZJOTOT,ZJOTOT/IJOTOT  
+      WRITE(NULOUT,'(13X,A,I2,A,I10,3X,G27.13,3X,F8.2)') &
+       & 'Jo Part ',jbin,' : ',IJOTOT,ZJOTOT,ZJOTOT/IJOTOT  
     ELSE
-      WRITE(NULOUT,'(13X,A,I10,3X,G27.13,3X,A8)') &
-       & 'Jo Global : ',IJOTOT,ZJOTOT,'********'  
+      WRITE(NULOUT,'(13X,A,I2,A,I10,3X,G27.13,3X,A8)') &
+       & 'Jo Part ',jbin,' : ',IJOTOT,ZJOTOT,'********'  
     ENDIF
     WRITE(NULOUT,*) &
      & ' ==========================================================================='  
@@ -215,6 +222,15 @@ ELSE
   WRITE(NULOUT,'(13X,A,I10,3X,G27.13,3X,A8)') &
    & 'Jo Global : ',IJOTOT,ZJOTOT,'********'  
 ENDIF
+DIAG_4DVAR%NOBS=IJOTOT
+IF (MYPROC == 1) THEN
+  IULTMP=RESERVE_LUN()
+  OPEN(UNIT=IULTMP,FILE='diagvar.txt')
+  WRITE(IULTMP,'(F19.7,I10,I2,5F20.8)') DIAG_4DVAR%CONDNUM,DIAG_4DVAR%NOBS,DIAG_4DVAR%NCOST, &
+ &          DIAG_4DVAR%JO,DIAG_4DVAR%JB,DIAG_4DVAR%JC,DIAG_4DVAR%JQ,DIAG_4DVAR%JP 
+  CLOSE(IULTMP)
+  CALL FREE_LUN(IULTMP)
+ENDIF
 WRITE(NULOUT,*) &
  & ' ==========================================================================='  
 WRITE(NULOUT,*)
@@ -249,7 +265,7 @@ IF (LSCREEN) THEN
      & '       datum_event1 %    (rounded UP to nearest integer, see key below)'
     WRITE(NULOUT,'(A,32I4)') &
      & 'Codetype                       Variable DataCount    Activ  Pass   Rej Black   ',&
-     & ND1EVENT(1:NODEV1)  
+     & IEV  
 
     DO JCTP=1,JOT(JOTP)%size
       IF(ANY(JOT(JOTP)%jost(JCTP)%count(:,:) /= 0)) THEN

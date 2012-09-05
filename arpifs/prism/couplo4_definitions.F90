@@ -88,7 +88,7 @@ SUBROUTINE COUPLO4_DEFINITIONS
 
   USE YOMGMV   , ONLY : YT0
 
-  USE YOM_YGFL , ONLY :  YQ,  NGRG, YGRG, YI, YL, YA , YERA40
+  USE YOM_YGFL , ONLY :  YQ,  NGRG, YGRG, YI, YL, YA , YEXT
 
   USE MPL_MODULE   , ONLY : MPL_BROADCAST, MPL_BARRIER
 
@@ -933,7 +933,7 @@ IF (CTM == 'TM5' ) THEN
 I=I+1
   YFIELD_CPL(I)%CNAME = 'ifs_mfu'  !  mass flux updraft 
   YFIELD_CPL(I)%L_OUT     = .TRUE.
-  YFIELD_CPL(I)%IPOINTER  =  YERA40(1)%MP
+  YFIELD_CPL(I)%IPOINTER  =  YEXT(1)%MP
   YFIELD_CPL(I)%IGRID     =  1 ! Multi level
   YFIELD_CPL(I)%CMEM      =  'GFL'  
   IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=13
@@ -941,7 +941,7 @@ I=I+1
 I=I+1
   YFIELD_CPL(I)%CNAME = 'ifs_mfd'  !  mass flux downdraft 
   YFIELD_CPL(I)%L_OUT     = .TRUE.
-  YFIELD_CPL(I)%IPOINTER  =  YERA40(2)%MP
+  YFIELD_CPL(I)%IPOINTER  =  YEXT(2)%MP
   YFIELD_CPL(I)%IGRID     =  1 ! Multi level
   YFIELD_CPL(I)%CMEM      =  'GFL'  
   IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=14
@@ -949,7 +949,7 @@ I=I+1
 I=I+1
   YFIELD_CPL(I)%CNAME = 'ifs_udr'  !  detrainment updraft 
   YFIELD_CPL(I)%L_OUT     = .TRUE.
-  YFIELD_CPL(I)%IPOINTER  =  YERA40(3)%MP
+  YFIELD_CPL(I)%IPOINTER  =  YEXT(3)%MP
   YFIELD_CPL(I)%IGRID     =  1 ! Multi level
   YFIELD_CPL(I)%CMEM      =  'GFL'  
   IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=15
@@ -957,11 +957,10 @@ I=I+1
 I=I+1
   YFIELD_CPL(I)%CNAME = 'ifs_ddr'  !  detrainment downdraft 
   YFIELD_CPL(I)%L_OUT     = .TRUE.
-  YFIELD_CPL(I)%IPOINTER  =  YERA40(4)%MP
+  YFIELD_CPL(I)%IPOINTER  =  YEXT(4)%MP
   YFIELD_CPL(I)%IGRID     =  1 ! Multi level
   YFIELD_CPL(I)%CMEM      =  'GFL'  
   IF (CTM=='TM5')  YFIELD_CPL(I)%IORDER=16
-
 ENDIF
 
 

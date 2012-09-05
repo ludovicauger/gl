@@ -1,10 +1,25 @@
 MODULE YOMCT0
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB
 
 IMPLICIT NONE
 
 SAVE
+
+!!! Remark: some of "dynamics" variables currently in YOMCT0 must later go in YOMDYNA.
+
+!!! The following variables are good candidates to be moved in YOMDYNA:
+!!! LRUBC (goes with NRUBC)
+!!! LREGETA,LVFE_REGETA (YOMDYNA or may go with YRVETA)
+!!! LPC_FULL,LPC_CHEAP,LPC_NESC,LPC_NESCT (goes with NSITER)
+!!! LRFRIC (goes with LRFRICISOTR)
+!!! LVERCOR (goes with LRWSDL.. keys)
+!!! maybe LNHDYN too?
+
+!!! Removing the command-line option will lead to move some YOMCT0 variables
+!!! from NAMCT0 to NAMARG:
+!!! NCONF,NSTOP,LECMWF,LELAM,CNMEXP,LSLAG
+!!! maybe LTWOTL too
 
 !     ------------------------------------------------------------------
 
@@ -110,6 +125,8 @@ SAVE
 ! ----- other variables:
 ! LNF        : .T. = start, .F. = restart
 ! LSMSSIG    : .T. = send signals to SMS (ECMWF supervisor)
+! CMETER     :  SMS or ECFLOW meter command (ECMWF supervisor)
+! CEVENT     :  SMS or ECFLOW event command (ECMWF supervisor)
 ! LOPDIS     : .T. = calls OPDIS
 ! NCYCLE     : cycle identifier
 ! CNMEXP     : name of the experiment
@@ -136,11 +153,6 @@ SAVE
 ! LVERCOR   : .T./.F.: thin layer hypothesis relaxed/applied.
 
 ! ----- vertical discretisation, vertical boundaries:
-! LAPRXPK   : way of computing full-levels pressures in primitive equation
-!             hydrostatic model.
-!             .T.: full levels are computed by PK=(PK+1/2 + PK-1/2)*0.5
-!             .F.: full levels are computed by a more complicated formula
-!                  consistent with "alpha" in geopotential formula.
 ! LREGETA   : .T.: for the interlayer L, ETA(L)=L/NFLEVG
 !             .F.: for the interlayer L, ETA(L)=A(L)/P0+B(L)
 ! LVFE_REGETA: cf. LREGETA for "eta" used in VFE operators.
@@ -220,6 +232,7 @@ SAVE
 ! LSCREEN_OPENMP : .T. = 4DVAR screening runs in OpenMP-parallel mode over timeslots
 ! L_SPLIT_SCREEN .T. = to split screenng
 ! L_SCREEN_CALL: .T. = call to screening routine SCREEN
+! LMONITORING : .T. = monitor data which are not in 4dvar
 ! LOBSREF : .T. = comparison to observation for the trajectory (NCONF=131)
 ! LIFSMIN : .T. = if running minimisation
 ! LIFSTRAJ: .T. = if running high resolution trajectory integration
@@ -243,6 +256,13 @@ SAVE
 !     LINFLAT       .T. Inflation of perturbed backgrounds (6h fc wrt beg. of window)
 !     LINFLP9       .T. Inflation of 9h fcsts (wrt beg. of window)
 !     LINFLF1       .T. Neutral inflation (i.e. inflation factor =1)
+
+!========== ECMWF / METEO-FRANCE SWITCHES ======================================
+
+!*  Control variables for the default set-up DO NOT USE THEM OUT OF THE SET-UP !ub
+
+! LECMWF  : .T. = set-up default values used at ECMWF
+!           .F. = set-up default values used at METEO-FRANCE
 
 !========== ALADIN SWITCHES ===================================================
 
@@ -363,8 +383,10 @@ LOGICAL :: LRFOUTCNORM(4)
 LOGICAL :: LRGPTCNORM(3)
 LOGICAL :: LNF
 LOGICAL :: LSMSSIG
+CHARACTER (LEN = 25) :: CEVENT
+CHARACTER (LEN = 25) :: CMETER
 LOGICAL :: LOPDIS
-INTEGER(KIND=JPIM) :: NCYCLE=141
+INTEGER(KIND=JPIM) :: NCYCLE=143
 CHARACTER (LEN = 16) ::  CNMEXP
 CHARACTER (LEN = 2) ::  CFCLASS
 CHARACTER (LEN = 2) ::  CTYPE
@@ -378,7 +400,6 @@ LOGICAL :: LSLAG
 LOGICAL :: LTWOTL
 LOGICAL :: LRFRIC
 LOGICAL :: LVERCOR
-LOGICAL :: LAPRXPK
 LOGICAL :: LREGETA
 LOGICAL :: LVFE_REGETA
 LOGICAL :: LRUBC
@@ -428,6 +449,7 @@ LOGICAL :: LSCREEN
 LOGICAL :: LSCREEN_OPENMP
 LOGICAL :: L_SPLIT_SCREEN
 LOGICAL :: L_SCREEN_CALL
+LOGICAL :: LMONITORING
 LOGICAL :: LOBSREF
 LOGICAL :: LIFSMIN
 LOGICAL :: LIFSTRAJ
@@ -439,6 +461,9 @@ INTEGER(KIND=JPIM) :: NINTERPINCR
 LOGICAL :: LINFLAT
 LOGICAL :: LINFLP9
 LOGICAL :: LINFLF1
+
+! * ECMWF / METEO-FRANCE:
+LOGICAL :: LECMWF
 
 ! * ALADIN:
 LOGICAL :: LELAM

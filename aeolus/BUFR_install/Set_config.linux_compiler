@@ -29,6 +29,7 @@
 #    01-Apr-2009  J. de Kloe add some more 64 bit options                     #
 #    15-Jun-2009  J. de Kloe adapt to changed location of the GetByteSize*    #
 #                            test programs (now in support)                   #
+#    07-Sep-2011  J. de Kloe add exception for 64-bit gfortran                #
 #                                                                             #
 #-----------------------------------------------------------------------------#
 echo "Script Set_config.linux_compiler started."
@@ -153,7 +154,14 @@ if test ${F90SIZEINT} -eq "8"; then
 #    FINTEGERDEFINITION=" -DJBPW_64 "
     # So force the BUFR library to use 4 byte integers as default
     # only tested for g95 with 64-bit defualt integers
+
     FINTEGERDEFINITION=" -i4"
+
+    # recent 64-bit gfortran currently uses 4-byte integer defaults
+    # (7-Sep-2011) and do not have an -i4 option.
+    if test ${F90} =  "gfortran" ; then
+        FINTEGERDEFINITION=""
+    fi
 fi
 
 if test ${CSIZEINT} -eq "8" ; then

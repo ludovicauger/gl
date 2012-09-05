@@ -9,120 +9,138 @@ module L1B_DataStructure
   !     
   !     split from the L2B_DataStructur 30-05-2005, by: J. de Kloe, KNMI
   !     last change: 29-09-2005
-  !     Modifications:
-  !        01-Sep-2005  D. Tan         Add Measurement ADS + Geoid_Model
-  !        29-Sep-2005  J. de Kloe     MPH/SPH improvements
-  !        11-Jan-2006  J. de Kloe     added initialisation of datetime
-  !        12-May-2006  D. Tan         Null use of ParKind1 module
-  !        20-Jul-2006  J. de Kloe     updated get_L1B_latlondatetime_range
-  !        19-Sep-2006  P. Poli        add flag rho_ok in L1B_MieRangeGateType
-  !        05-Oct-2006  J. de Kloe     disabled L1B_MieRangeGateType and
-  !                                    L1B_RayleighMeasurementType and
-  !                                    activated the working datastrcucture
-  !                                    to replace it.
-  !        18-Oct-2006  J. de Kloe     moved the flag rho_ok to the working
-  !                                    data structure.
-  !        20-Feb-2006  J. de Kloe     added LatLonRanges handling
-  !        30-Jul-2007  J. de Kloe     added DateTimeRange handling
-  !                                    removed get_L1B_latlondatetime_range
-  !        28-Aug-2007  D. Tan         Remove working elements
-  !        03-Sep-2007  P. Poli        split Init_L1B_DataStructure and
-  !                                    Delete_L1B_DataStructure in two
-  !                                    parts: HDR and BRC 
-  !                                    Allocation of FH,MPH,SPH now done inside 
-  !                                    Init_L1B_HDR_DataStructure, to ensure symmetry 
-  !                                    with Delete_L1B_HDR_DataStructure. 
-  !                                    Changed routine DetermineLatLonDateTimeRanges.
-  !        04-Sep-2007  P. Poli        split L1B_DataType in two parts:
-  !                                    L1B_HDR_DataType and L1B_BRC_DataType
-  !        19-Oct-2007  P. Poli        removed FH,MPH,SPH from L1B_BRC_DataType
-  !        03-Jan-2008  J. de Kloe     added nullify statements to make the code
-  !                                    more robust
-  !        16-Jan-2008  J. de Kloe     phase out integer kind i_ 
-  !        12-Aug-2008  Tan/Poli       Init with non-zero sizes (optional)
-  !        18-Sep-2008  Tan            One more range gate in L1B Geoloc_ADS.
-  !        25-Sep-2008  J. de Kloe     some small renames, to enable the L1B 
-  !                                    structure to be an exact copy of its file
-  !        27-Oct-2008  J. de Kloe     adapted to the interface
-  !                                    of Init_L1B_BRC_DataStructure
-  !        16-Apr-2009  J. de Kloe     fixed lat,lon,alt problem with 
-  !                                    L1B v1.11 and newer
-  !        25-Jun-2010  J. de Kloe     added l1b_miecorepars dataset
+  !
+  ! Modifications:
+  !  01-Sep-2005  D. Tan      Add Measurement ADS + Geoid_Model
+  !  29-Sep-2005  J. de Kloe  MPH/SPH improvements
+  !  11-Jan-2006  J. de Kloe  added initialisation of datetime
+  !  12-May-2006  D. Tan      Null use of ParKind1 module
+  !  20-Jul-2006  J. de Kloe  updated get_L1B_latlondatetime_range
+  !  19-Sep-2006  P. Poli     add flag rho_ok in L1B_MieRangeGateType
+  !  05-Oct-2006  J. de Kloe  disabled L1B_MieRangeGateType and
+  !                           L1B_RayleighMeasurementType and
+  !                           activated the working datastrcucture
+  !                           to replace it.
+  !  18-Oct-2006  J. de Kloe  moved the flag rho_ok to the working
+  !                           data structure.
+  !  20-Feb-2006  J. de Kloe  added LatLonRanges handling
+  !  30-Jul-2007  J. de Kloe  added DateTimeRange handling
+  !                           removed get_L1B_latlondatetime_range
+  !  28-Aug-2007  D. Tan      Remove working elements
+  !  03-Sep-2007  P. Poli     split Init_L1B_DataStructure and
+  !                           Delete_L1B_DataStructure in two
+  !                           parts: HDR and BRC 
+  !                           Allocation of FH,MPH,SPH now done inside 
+  !                           Init_L1B_HDR_DataStructure, to ensure symmetry 
+  !                           with Delete_L1B_HDR_DataStructure. 
+  !                           Changed routine DetermineLatLonDateTimeRanges.
+  !  04-Sep-2007  P. Poli     split L1B_DataType in two parts:
+  !                           L1B_HDR_DataType and L1B_BRC_DataType
+  !  19-Oct-2007  P. Poli     removed FH,MPH,SPH from L1B_BRC_DataType
+  !  03-Jan-2008  J. de Kloe  added nullify statements to make the code
+  !                           more robust
+  !  16-Jan-2008  J. de Kloe  phase out integer kind i_ 
+  !  12-Aug-2008  Tan/Poli    Init with non-zero sizes (optional)
+  !  18-Sep-2008  Tan         One more range gate in L1B Geoloc_ADS.
+  !  25-Sep-2008  J. de Kloe  some small renames, to enable the L1B 
+  !                           structure to be an exact copy of its file
+  !  27-Oct-2008  J. de Kloe  adapted to the interface
+  !                           of Init_L1B_BRC_DataStructure
+  !  16-Apr-2009  J. de Kloe  fixed lat,lon,alt problem with 
+  !                           L1B v1.11 and newer
+  !  25-Jun-2010  J. de Kloe  added l1b_miecorepars dataset
+  !  06-Apr-2011  J. de Kloe  added subroutine Fill_L1B_FH
+  !  08-Apr-2011  J. de Kloe  corrected mistake in handling DS with just 1 DSR
+  !  16-May-2011  J. de Kloe  add AbsOrbitNumber parameter to Fill_L1B_FH
+  !                           subroutine
+  !  07-Jul-2011  J. de Kloe  remove workarounds to read old L1B file versions
+  !  29-Aug-2011  J. de Kloe  move latlon/datetime start/stop related code
+  !                           from l1b_datastructure.F90 to BrcGrouping.F90
+  !                           to prevent the DataStructures dir to become
+  !                           dependent on the brc_group structure (which 
+  !                           would make compilation impossible)
+  !  03-Nov-2011  J. de Kloe  remove workarounds
   !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE FixedHeader, only: FH_type, Init_FH, Print_FH
-  USE MainProductHeader, only: MPH_type, Init_MPH, Print_MPH
+  USE FixedHeader, only: FH_type, Init_FH, AsciiWrite_FH, Fill_FH_Items, &
+                         maxlen_file_description, maxlen_file_version, &
+                         maxlen_system, maxlen_notes, maxlen_file_class, &
+                         maxlen_creator, maxlen_creator_version, &
+                         file_type_L1B_N
+  USE MainProductHeader, only: MPH_type, Init_MPH, AsciiWrite_MPH
   USE DataSetDescriptor, only: DSD_type, Init_DSD
   USE L1B_SPH, only: L1B_SPH_type, Init_L1B_SPH, Print_L1B_SPH,&
-                     Delete_L1B_SPH
+                     Delete_L1B_SPH, AsciiWrite_L1B_SPH
   USE L1B_Geoloc_ADS, only: L1B_Geoloc_ADS_type, Init_L1B_Geoloc_ADS, &
-                            Delete_L1B_Geoloc_ADS
-  USE L1B_PCD_ADS, only: L1B_PCD_ADS_type, Init_L1B_PCD_ADS, Delete_L1B_PCD_ADS
-  USE L1B_GWD_ADS, only: L1B_GWD_ADS_type, Init_L1B_GWD_ADS, Delete_L1B_GWD_ADS
+                            Delete_L1B_Geoloc_ADS, &
+                            AsciiWrite_L1B_Geoloc_ADS
+  USE L1B_PCD_ADS, only: L1B_PCD_ADS_type, Init_L1B_PCD_ADS, &
+                         Delete_L1B_PCD_ADS, AsciiWrite_L1B_PCD_ADS
+  USE L1B_GWD_ADS, only: L1B_GWD_ADS_type, Init_L1B_GWD_ADS, &
+                         Delete_L1B_GWD_ADS, AsciiWrite_L1B_GWD_ADS
   USE L1B_Meas_ADS,only: L1B_Meas_ADS_type, Init_L1B_Meas_ADS, &
-                         Delete_L1B_Meas_ADS
+                         Delete_L1B_Meas_ADS, AsciiWrite_L1B_Meas_ADS
   USE L1B_MieCorePars_ADS, only: L1B_MieCorePars_ADS_type, &
-                         Init_L1B_MieCorePars_ADS
-  USE L1B_US_MDS,  only: L1B_US_MDS_type, Init_L1B_US_MDS, &
-                         Delete_L1B_US_MDS
-  USE L1B_WV_MDS,  only: L1B_WV_MDS_type, Init_L1B_WV_MDS, &
-                         Delete_L1B_WV_MDS
+                         Init_L1B_MieCorePars_ADS, &
+                         AsciiWrite_L1B_MieCorePars_ADS
   USE L1B_Cal_ADS, only: L1B_Cal_ADS_type, Init_L1B_Cal_ADS, &
-                         Delete_L1B_Cal_ADS
+                         Delete_L1B_Cal_ADS, AsciiWrite_L1B_Cal_ADS
+  USE L1B_US_MDS,  only: L1B_US_MDS_type, Init_L1B_US_MDS, &
+                         Delete_L1B_US_MDS, AsciiWrite_L1B_US_MDS
+  USE L1B_WV_MDS,  only: L1B_WV_MDS_type, Init_L1B_WV_MDS, &
+                         Delete_L1B_WV_MDS, AsciiWrite_L1B_WV_MDS
   USE EE_CFI_Datatypes, only: DateTimeType,&
-                         InitDateTime, SetDateTime, DateTimeMissing, &
-                         DateTime_1_after_or_eq_2, &
-                         Convert_KVT_to_Num_DateTime, &
                          IntAl, missing_indicator_intal, &
                          IntAul
   ! support modules
+  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE numerics, only: r8_, i8_, missing_indicator_real, &
                                 missing_indicator_integer
-  USE ErrorHandler, only: no_error, error_allocate, error_programming
+  USE ErrorHandler, only: no_error, error_allocate, error_programming, &
+                          error_writing_file
+  USE LunManager, only: fileunit_stdout
+
   !  #]
   !  #[ Parameter and data type definitions
   implicit none
 
-  ! make all module contents public
-  public
-
-     ! XML file
-     !==>FH_items (XML) (fixed header) (see sec. 3.3.1)
-     !==>VH (variable header) 
-     !   +->MPH_items (XML) (main product header) (see sec. 3.3.2)
-     !   +->SPH (specific product header)
-     !      +->SPHD_items (XML) (SPH descriptor)
-     !      +->DSD1_items (XML) (data set descriptor) (see sec. 3.3.3)
-     !      +->DSD2_items (XML) (data set descriptor)
-     !      +->etc...
-     !==>DB (data block) (maybe xml for small block or binary for large)
-     !   +->DS1 (data set) (3 types: measurement dataset: MDS,
-     !      |               annotation dataset: ADS,or global ADS: GADS)
-     !      +->DSR1 (XML) (data set record)
-     !      +->DSR2 (XML) (data set record)
-     !      +->etc...
-     !   +->DS2 (XML) (data set)
-     !   +->etc...
-     !
-     ! KVT/bin file
-     !==>DBH (datablock header) (KVT/ASCII)
-     !   +->MPH_items (KVT) (main product header) (see sec. 3.3.2)
-     !   +->SPH (specific product header)
-     !      +->SPHD_items (KVT) (SPH descriptor)
-     !      +->DSD1_items (KVT) (data set descriptor) (see sec. 3.3.3)
-     !      +->DSD2_items (KVT) (data set descriptor)
-     !      +->etc... (12 DSD items in total)
-     !==>DB (data block) (maybe xml for small block or binary for large)
-     !   +->DS1 (data set) (3 types: measurement dataset: MDS,
-     !      |               annotation dataset: ADS,or global ADS: GADS)
-     !      +->DSR1 (BIN) (data set record)
-     !      +->DSR2 (BIN)(data set record)
-     !      +->etc...
-     !   +->DS2 (data set)
-     !   +->etc...
-     !==>
+  ! XML file
+  !==>FH_items (XML) (fixed header) (see sec. 3.3.1)
+  !==>VH (variable header) 
+  !   +->MPH_items (XML) (main product header) (see sec. 3.3.2)
+  !   +->SPH (specific product header)
+  !      +->SPHD_items (XML) (SPH descriptor)
+  !      +->DSD1_items (XML) (data set descriptor) (see sec. 3.3.3)
+  !      +->DSD2_items (XML) (data set descriptor)
+  !      +->etc...
+  !==>DB (data block) (maybe xml for small block or binary for large)
+  !   +->DS1 (data set) (3 types: measurement dataset: MDS,
+  !      |               annotation dataset: ADS,or global ADS: GADS)
+  !      +->DSR1 (XML) (data set record)
+  !      +->DSR2 (XML) (data set record)
+  !      +->etc...
+  !   +->DS2 (XML) (data set)
+  !   +->etc...
+  !
+  ! KVT/bin file
+  !==>DBH (datablock header) (KVT/ASCII)
+  !   +->MPH_items (KVT) (main product header) (see sec. 3.3.2)
+  !   +->SPH (specific product header)
+  !      +->SPHD_items (KVT) (SPH descriptor)
+  !      +->DSD1_items (KVT) (data set descriptor) (see sec. 3.3.3)
+  !      +->DSD2_items (KVT) (data set descriptor)
+  !      +->etc... (12 DSD items in total)
+  !==>DB (data block) (maybe xml for small block or binary for large)
+  !   +->DS1 (data set) (3 types: measurement dataset: MDS,
+  !      |               annotation dataset: ADS,or global ADS: GADS)
+  !      +->DSR1 (BIN) (data set record)
+  !      +->DSR2 (BIN)(data set record)
+  !      +->etc...
+  !   +->DS2 (data set)
+  !   +->etc...
+  !==>
 
   TYPE L1B_HDR_DataType
      !  #[
@@ -140,7 +158,7 @@ module L1B_DataStructure
      TYPE(L1B_PCD_ADS_type),         pointer :: PCD_ADS
      TYPE(L1B_GWD_ADS_type),         pointer :: GWD_ADS
      TYPE(L1B_Meas_ADS_type),        pointer :: Meas_ADS
-     ! this GADS is introduced in L1B v5.00 (Dorits modification of v1.11)
+     ! MieCorePars_ADS is introduced in L1B v5.00
      TYPE(L1B_MieCorePars_ADS_type), pointer :: MieCorePars_ADS
      TYPE(L1B_Cal_ADS_type),         pointer :: Cal_ADS
      TYPE(L1B_US_MDS_type),          pointer :: US_MDS
@@ -163,171 +181,19 @@ module L1B_DataStructure
      !  #]
 
   !  #]
-  !  #[ Variables
-  integer(IntAl),     save :: lat_start, lat_stop, lon_start, lon_stop
-  type(DateTimeType), save :: DateTimeStart, DateTimeStop
-  logical,            save :: latlon_ranges_initialised = .false.
-  
-  !  #]
   !  #[ Module interface
   !     everything is public in this module
   !  #]
 contains
   !---------------------------------------------
-  ! a routine which can be used for determining
-  ! lat-lon and DateTime ranges when looping over L1B BRC's
-  ! (needed for filling the L2B FH and SPH)
-  subroutine InitLatLonDateTimeRanges()
-    !  #[
-    latlon_ranges_initialised = .true.
-    lat_start = missing_indicator_IntAl
-    lat_stop  = missing_indicator_IntAl
-    lon_start = missing_indicator_IntAl
-    lon_stop  = missing_indicator_IntAl
-
-    call InitDateTime(DateTimeStart)
-    call InitDateTime(DateTimeStop)
-
-  end subroutine InitLatLonDateTimeRanges
-    !  #]
-  subroutine DetermineLatLonDateTimeRanges(L1B, error_flag)
-    !  #[
-    type(L1B_BRC_DataType),intent(in)  :: L1B
-    integer,               intent(out) :: error_flag 
-
-    ! local variable
-    integer            :: N
-    type(DateTimeType) :: DateTime
-
-    error_flag = no_error
-    IF (.not. latlon_ranges_initialised) THEN
-       print *,"ERROR in DetermineLatLonDateTimeRanges():"
-       print *,"latlon/datetime ranges should be initialised by calling"
-       print *,"InitLatLonDateTimeRanges, before"
-       print *,"DetermineLatLonDateTimeRanges can be used."
-       error_flag = error_programming
-       return
-    END IF
-
-! Poli: comment out:
-!    N = L1B%SPH%N_Meas_Max
-! and replace by:
-    N = size(L1B%Geoloc_ADS%Meas_AOCS)
-
-    ! remember the lat-lon value of meas 1 of the first L1B BRC
-    IF (lat_start .eq. missing_indicator_IntAl) THEN
-       if (L1B%Geoloc_ADS%Meas_Geoloc(1)%lat_of_DEM_intersection .ne. missing_indicator_IntAl) then
-          ! used for L1B v1.10 and before
-          lat_start = L1B%Geoloc_ADS%Meas_Geoloc(1)%lat_of_DEM_intersection
-       else
-          ! used for L1B v1.11 and later
-          lat_start = L1B%Geoloc_ADS%Meas_Geoloc(1)%Geoloc_of_DEM_Intersection%lat_of_DEM_intersection
-       end if
-    END IF
-    IF (lon_start .eq. missing_indicator_IntAl) THEN
-       if (L1B%Geoloc_ADS%Meas_Geoloc(1)%lon_of_DEM_intersection .ne. missing_indicator_IntAl) then
-          ! used for L1B v1.10 and before
-          lon_start = L1B%Geoloc_ADS%Meas_Geoloc(1)%lon_of_DEM_intersection
-       else
-          ! used for L1B v1.11 and later
-          lon_start = L1B%Geoloc_ADS%Meas_Geoloc(1)%Geoloc_of_DEM_Intersection%lon_of_DEM_intersection
-       end if
-    END IF
-
-    ! overwrite the lat-lon value of meas N of each BRC processed
-    !lat_stop = L1B%Geoloc_ADS%Meas_Geoloc(N)%lat_of_DEM_intersection
-    !lon_stop = L1B%Geoloc_ADS%Meas_Geoloc(N)%lon_of_DEM_intersection
-
-    if (L1B%Geoloc_ADS%Meas_Geoloc(N)%lat_of_DEM_intersection .ne. missing_indicator_IntAl) then
-       ! used for L1B v1.10 and before
-       lat_stop = L1B%Geoloc_ADS%Meas_Geoloc(N)%lat_of_DEM_intersection
-    else
-       ! used for L1B v1.11 and later
-       lat_stop = L1B%Geoloc_ADS%Meas_Geoloc(N)%Geoloc_of_DEM_Intersection%lat_of_DEM_intersection
-    end if
-    if (L1B%Geoloc_ADS%Meas_Geoloc(N)%lon_of_DEM_intersection .ne. missing_indicator_IntAl) then
-       ! used for L1B v1.10 and before
-       lon_stop = L1B%Geoloc_ADS%Meas_Geoloc(N)%lon_of_DEM_intersection
-    else
-       ! used for L1B v1.11 and later
-       lon_stop = L1B%Geoloc_ADS%Meas_Geoloc(N)%Geoloc_of_DEM_Intersection%lon_of_DEM_intersection
-    end if
-
-    ! start time of this BRC
-    DateTime = L1B%Geoloc_ADS%Meas_AOCS(1)%meas_centroid_datetime
-
-    if (DateTimeMissing(DateTimeStart)) then
-       DateTimeStart=DateTime
-    else
-       if (DateTime_1_after_or_eq_2(DateTimeStart,DateTime)) &
-            DateTimeStart = DateTime
-    end if
-
-    ! end time of this BRC
-    DateTime = L1B%Geoloc_ADS%Meas_AOCS(N)%meas_centroid_datetime
-
-    if (DateTimeMissing(DateTimeStop)) then
-       DateTimeStop = DateTime
-    else
-       if (DateTime_1_after_or_eq_2(DateTime,DateTimeStop)) &
-            DateTimeStop = DateTime
-    end if
-         
-  end subroutine DetermineLatLonDateTimeRanges
-    !  #]
-  subroutine GetLatLonRanges(lat_start_out,lat_stop_out,&
-                             lon_start_out,lon_stop_out,error_flag)
-    !  #[
-    integer(IntAl), intent(out) :: lat_start_out,lat_stop_out
-    integer(IntAl), intent(out) :: lon_start_out,lon_stop_out
-    integer,        intent(out) :: error_flag 
-
-    error_flag = no_error
-    IF (.not. latlon_ranges_initialised) THEN
-       print *,"ERROR in GetLatLonRanges():"
-       print *,"latlon ranges should be initialised by calling"
-       print *,"InitLatLonDateTimeRanges, before GetLatLonRanges can be used."
-       error_flag = error_programming
-       return
-    END IF
-    lat_start_out = lat_start
-    lat_stop_out  = lat_stop 
-    lon_start_out = lon_start
-    lon_stop_out  = lon_stop 
-
-  end subroutine GetLatLonRanges
-    !  #]
-  subroutine GetDateTimeRange(DT_Start,DT_Stop,error_flag)
-    !  #[
-    type(DateTimeType), intent(out) :: DT_Start, DT_Stop
-    integer,            intent(out) :: error_flag 
-
-    error_flag = no_error
-    IF (.not. latlon_ranges_initialised) THEN
-       print *,"ERROR in GetDateTimeRange():"
-       print *,"datetime range should be initialised by calling"
-       print *,"InitLatLonDateTimeRanges, before GetDateTimeRange can be used."
-       error_flag = error_programming
-       return
-    END IF
-    DT_Start = DateTimeStart
-    DT_Stop  = DateTimeStop
-
-  end subroutine GetDateTimeRange
-    !  #]
-  !---------------------------------------------
   subroutine Init_L1B_HDR_DataStructure(L1B_Headers, error_flag)
-    !  #[
-
+    !  #[ allocate and init the header sturctures
     TYPE(L1B_HDR_DataType), intent(out) :: L1B_Headers ! output
-
-    integer, intent(out) :: error_flag    ! output
+    integer,                intent(out) :: error_flag  ! output
 
     ! local variables
     integer :: AllocStatus
 
-    print *,"initialising L1B HDR datastructure ..."
-    
     ! init
     error_flag = no_error
 
@@ -337,7 +203,8 @@ contains
     nullify(L1B_Headers%FH)
     allocate(L1B_Headers%FH,STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
-       print *,"Allocation failure in subroutine Init_L1B_HDR_DataStructure"
+       call logmsg(log_error,"Allocation failure in "//&
+            "subroutine Init_L1B_HDR_DataStructure")
        error_flag = error_allocate
        return
     END IF
@@ -350,7 +217,8 @@ contains
     nullify(L1B_Headers%MPH)
     allocate(L1B_Headers%MPH,STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
-       print *,"Allocation failure in subroutine Init_L1B_HDR_DataStructure"
+       call logmsg(log_error,"Allocation failure in "//&
+            "subroutine Init_L1B_HDR_DataStructure")
        error_flag = error_allocate
        return
     END IF
@@ -363,7 +231,8 @@ contains
     nullify(L1B_Headers%SPH)
     allocate(L1B_Headers%SPH,STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
-       print *,"Allocation failure in subroutine Init_L1B_HDR_DataStructure"
+       call logmsg(log_error,"Allocation failure in "//&
+            "subroutine Init_L1B_HDR_DataStructure")
        error_flag = error_allocate
        return
     END IF
@@ -371,267 +240,6 @@ contains
     IF (error_flag .ne. no_error) return
 
   end subroutine Init_L1B_HDR_DataStructure
-    !  #]
-  !---------------------------------------------
-  subroutine Init_L1B_BRC_DataStructure(L1B, error_flag, &
-       NF_Order, N_meas_in, N_range_gates_in, &
-       use_binary_datasets, use_Geoloc_dataset, use_PCD_dataset, &
-       use_GWD_dataset, use_Meas_dataset, use_MieCorePars_dataset, &
-       use_Cal_dataset, use_US_dataset, use_WV_dataset)
-    !  #[
-
-    TYPE(L1B_BRC_DataType), intent(out) :: L1B ! output
-
-    integer,           intent(out) :: error_flag    ! output
-    integer(IntAul),   intent(in)  :: NF_Order
-    ! note: the only place that selects datasets to be read is the
-    ! L2BP_preprocess step. This one only reads the Geoloc_dataset.
-    ! The other switches have been added for consistency and are not
-    ! used anywhere (maybe we could phase them out?).
-    integer, optional, intent(in)  :: N_meas_in
-    integer, optional, intent(in)  :: N_range_gates_in
-    logical, optional, intent(in)  :: use_binary_datasets
-    logical, optional, intent(in)  :: use_Geoloc_dataset
-    logical, optional, intent(in)  :: use_PCD_dataset
-    logical, optional, intent(in)  :: use_GWD_dataset
-    logical, optional, intent(in)  :: use_Meas_dataset
-    logical, optional, intent(in)  :: use_MieCorePars_dataset
-    logical, optional, intent(in)  :: use_Cal_dataset
-    logical, optional, intent(in)  :: use_US_dataset
-    logical, optional, intent(in)  :: use_WV_dataset
-
-    ! local variables
-    integer :: AllocStatus
-    integer :: N_meas
-    integer :: N_range_gates
-    integer :: N_range_gates_geoloc
-    logical :: do_use_binary_datasets
-    logical :: do_use_Geoloc_dataset
-    logical :: do_use_PCD_dataset
-    logical :: do_use_GWD_dataset
-    logical :: do_use_Meas_dataset
-    logical :: do_use_MieCorePars_dataset
-    logical :: do_use_Cal_dataset
-    logical :: do_use_US_dataset
-    logical :: do_use_WV_dataset
-
-    print *,"initialising L1B BRC datastructure ..."
-    
-    N_meas=0
-    IF (present(N_meas_in)) &
-       N_meas=N_meas_in
-
-    N_range_gates=0
-    IF (present(N_range_gates_in)) &
-       N_range_gates=N_range_gates_in
-
-    N_range_gates_geoloc=0
-    IF ( N_range_gates > 0 ) &
-       N_range_gates_geoloc=N_range_gates+1
-
-    do_use_binary_datasets = .true.
-    IF (present(use_binary_datasets)) &
-         do_use_binary_datasets = use_binary_datasets
-
-    IF (do_use_binary_datasets) THEN
-       print *,"(allocating and initialising binary datasets as well)"
-       do_use_Geoloc_dataset      = .true.
-       do_use_PCD_dataset         = .true.
-       do_use_GWD_dataset         = .true.
-       do_use_Meas_dataset        = .true.
-       do_use_MieCorePars_dataset = .true.
-       do_use_Cal_dataset         = .true.
-       do_use_US_dataset         = .true.
-       do_use_WV_dataset          = .true.
-    ELSE
-       print *,"(not using binary datasets)"
-       do_use_Geoloc_dataset      = .false.
-       do_use_PCD_dataset         = .false.
-       do_use_GWD_dataset         = .false.
-       do_use_Meas_dataset        = .false.
-       do_use_MieCorePars_dataset = .false.
-       do_use_Cal_dataset         = .false.
-       do_use_US_dataset          = .false.
-       do_use_WV_dataset          = .false.
-       IF (present(use_Geoloc_dataset)) &
-            do_use_Geoloc_dataset = use_Geoloc_dataset
-       IF (present(use_PCD_dataset)) &
-            do_use_PCD_dataset = use_PCD_dataset
-       IF (present(use_GWD_dataset)) &
-            do_use_GWD_dataset = use_GWD_dataset
-       IF (present(use_Meas_dataset)) &
-            do_use_Meas_dataset = use_Meas_dataset
-       IF (present(use_MieCorePars_dataset)) &
-            do_use_MieCorePars_dataset = use_MieCorePars_dataset
-       IF (present(use_Cal_dataset)) &
-            do_use_Cal_dataset = use_Cal_dataset
-       IF (present(use_US_dataset)) &
-            do_use_US_dataset = use_US_dataset
-       IF (present(use_WV_dataset)) &
-            do_use_WV_dataset = use_WV_dataset
-       
-       IF (do_use_Geoloc_dataset) &
-            print *,"(except for the Geolocation Dataset, which is used)"
-       IF (do_use_PCD_dataset) &
-            print *,"(except for the Product Confidence Dataset, ",&
-                    "which is used)"
-       IF (do_use_GWD_dataset) &
-            print *,"(except for the Ground Wind Detection Dataset, ",&
-                    "which is used)"
-       IF (do_use_Meas_dataset) &
-            print *,"(except for the Measurement Dataset, which is used)"
-       IF (do_use_MieCorePars_dataset) &
-            print *,"(except for the MieCorePars Dataset, which is used)"
-       IF (do_use_Cal_dataset) &
-            print *,"(except for the Calibration and Characterization "//&
-            "Dataset, which is used)"
-       IF (do_use_US_dataset) &
-            print *,"(except for the Useful Signal Dataset, which is used)"
-       IF (do_use_WV_dataset) &
-            print *,"(except for the Wind Velocity Dataset, which is used)"
-    END IF
-
-    ! init
-    error_flag = no_error
-
-    !------------------------------------------------
-    ! allocate and init the binary dataset structures
-    !------------------------------------------------
-    IF (do_use_Geoloc_dataset) THEN
-       allocate(L1B%Geoloc_ADS,stat=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Init_L1B_BRC_DataStructure"
-          error_flag = error_allocate
-          return
-       END IF
-       ! by setting N_meas=0, N_range_gates=0 we indicate that no 
-       ! memory is yet to be allocated. Allocation is only done after the
-       ! SPH is read, because only then we know the nr of measurements
-       ! in each BRC
-       call Init_L1B_Geoloc_ADS(L1B%Geoloc_ADS, N_meas, &
-                                N_range_gates_geoloc, error_flag)
-       IF (error_flag .ne. no_error) return
-    ELSE
-       nullify(L1B%Geoloc_ADS)
-    END IF
-
-    IF (do_use_PCD_dataset) THEN
-       allocate(L1B%PCD_ADS,stat=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Init_L1B_BRC_DataStructure"
-          error_flag = error_allocate
-          return
-       END IF
-       ! by setting N_meas=0, N_range_gates=0 we indicate that no 
-       ! memory is yet to be allocated. Allocation is only done after the
-       ! SPH is read, because only then we know the nr of measurements
-       ! in each BRC
-       !call Init_L1B_PCD_ADS(L1B%PCD_ADS, 0, 0, error_flag)
-       call Init_L1B_PCD_ADS(L1B%PCD_ADS, N_meas, N_range_gates, error_flag)
-       IF (error_flag .ne. no_error) return
-    ELSE
-       nullify(L1B%PCD_ADS)
-    END IF
-
-    IF (do_use_GWD_dataset) THEN
-       allocate(L1B%GWD_ADS,stat=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Init_L1B_BRC_DataStructure"
-          error_flag = error_allocate
-          return
-       END IF
-       ! by setting N_meas=0 we indicate that no 
-       ! memory is yet to be allocated. Allocation is only done after the
-       ! SPH is read, because only then we know the nr of measurements
-       ! in each BRC
-       !call Init_L1B_GWD_ADS(L1B%GWD_ADS, 0, error_flag)
-       call Init_L1B_GWD_ADS(L1B%GWD_ADS,N_meas, error_flag)
-       IF (error_flag .ne. no_error) return
-    ELSE
-       nullify(L1B%GWD_ADS)
-    END IF
-
-    IF (do_use_Meas_dataset) THEN
-       allocate(L1B%Meas_ADS,stat=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Init_L1B_BRC_DataStructure"
-          error_flag = error_allocate
-          return
-       END IF
-       ! by setting N_meas=0, N_range_gates=0 we indicate that no 
-       ! memory is yet to be allocated. Allocation is only done after the
-       ! SPH is read, because only then we know the nr of measurements
-       ! in each BRC
-       !call Init_L1B_Meas_ADS(L1B%Meas_ADS, 0,0 ,error_flag)
-       call Init_L1B_Meas_ADS(L1B%Meas_ADS,N_meas,N_range_gates,error_flag)
-       IF (error_flag .ne. no_error) return
-    ELSE
-       nullify(L1B%Meas_ADS)
-    END IF
-
-    IF (do_use_MieCorePars_dataset) THEN
-       allocate(L1B%MieCorePars_ADS,stat=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Init_L1B_BRC_DataStructure"
-          error_flag = error_allocate
-          return
-       END IF
-       call Init_L1B_MieCorePars_ADS(L1B%MieCorePars_ADS,error_flag)
-       IF (error_flag .ne. no_error) return
-    ELSE
-       nullify(L1B%MieCorePars_ADS)
-    END IF
-
-    IF (do_use_Cal_dataset) THEN
-       allocate(L1B%Cal_ADS,stat=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Init_L1B_BRC_DataStructure"
-          error_flag = error_allocate
-          return
-       END IF
-       call Init_L1B_Cal_ADS(L1B%Cal_ADS, NF_Order, error_flag)
-       IF (error_flag .ne. no_error) return
-    ELSE
-       nullify(L1B%Cal_ADS)
-    END IF
-
-    IF (do_use_US_dataset) THEN
-       allocate(L1B%US_MDS,stat=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Init_L1B_BRC_DataStructure"
-          error_flag = error_allocate
-          return
-       END IF
-       ! by setting N_meas=0 we indicate that no 
-       ! memory is yet to be allocated. Allocation is only done after the
-       ! SPH is read, because only then we know the nr of measurements
-       ! in each BRC
-       !call Init_L1B_US_MDS(L1B%US_MDS, 0, 0,error_flag)
-       call Init_L1B_US_MDS(L1B%US_MDS,N_meas,N_range_gates,error_flag)
-       IF (error_flag .ne. no_error) return
-    ELSE
-       nullify(L1B%US_MDS)
-    END IF
-
-    IF (do_use_WV_dataset) THEN
-       allocate(L1B%WV_MDS,stat=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Init_L1B_BRC_DataStructure"
-          error_flag = error_allocate
-          return
-       END IF
-       ! by setting N_meas=0 we indicate that no 
-       ! memory is yet to be allocated. Allocation is only done after the
-       ! SPH is read, because only then we know the nr of measurements
-       ! in each BRC
-       !call Init_L1B_WV_MDS(L1B%WV_MDS, 0, 0,error_flag)
-       call Init_L1B_WV_MDS(L1B%WV_MDS,N_meas,N_range_gates,error_flag)
-       IF (error_flag .ne. no_error) return       
-    ELSE
-       nullify(L1B%WV_MDS)
-    END IF
-
-  end subroutine Init_L1B_BRC_DataStructure
     !  #]
   subroutine Delete_L1B_HDR_DataStructure(L1B_Headers)
     !  #[
@@ -661,6 +269,135 @@ contains
 
   end subroutine Delete_L1B_HDR_DataStructure
     !  #]
+  subroutine Print_L1B_HDR_DataStructure(L1B_Headers, prefix, error_flag)
+    !  #[ ascii output to screen
+    TYPE(L1B_HDR_DataType), intent(in)  :: L1B_Headers ! input
+    character(len=*),       intent(in)  :: prefix      ! input
+    integer,                intent(out) :: error_flag  ! output
+
+    call AsciiWrite_L1B_HDR_DataStruct(L1B_Headers, &
+                                       fileunit_stdout, prefix, error_flag)
+
+  end subroutine Print_L1B_HDR_DataStructure
+    !  #]
+  subroutine AsciiWrite_L1B_HDR_DataStruct(L1B_Headers, fileunit, prefix, &
+                                           error_flag)
+    !  #[ ascii output to a file
+    TYPE(L1B_HDR_DataType), intent(in)  :: L1B_Headers ! input
+    integer,                intent(in)  :: fileunit    ! input
+    character(len=*),       intent(in)  :: prefix      ! input
+    integer,                intent(out) :: error_flag  ! output
+
+    ! init
+    error_flag = no_error
+
+    call AsciiWrite_FH(L1B_Headers%FH, fileunit,&
+                       prefix=trim(prefix)//"%FH",error_flag=error_flag)
+    IF(error_flag .ne. no_error) return
+    call AsciiWrite_MPH(L1B_Headers%MPH,fileunit,&
+                        prefix=trim(prefix)//"%MPH",error_flag=error_flag)
+    IF(error_flag .ne. no_error) return
+    call AsciiWrite_L1B_SPH(L1B_Headers%SPH,fileunit,&
+                            trim(prefix)//"%SPH", error_flag)
+    IF(error_flag .ne. no_error) return
+
+  end subroutine AsciiWrite_L1B_HDR_DataStruct
+    !  #]
+  !---------------------------------------------
+  subroutine Init_L1B_BRC_DataStructure(L1B)
+    !  #[
+    TYPE(L1B_BRC_DataType), intent(out) :: L1B ! output
+
+    nullify(L1B%Geoloc_ADS)
+    nullify(L1B%PCD_ADS)
+    nullify(L1B%GWD_ADS)
+    nullify(L1B%Meas_ADS)
+    nullify(L1B%MieCorePars_ADS)
+    nullify(L1B%Cal_ADS)
+    nullify(L1B%US_MDS)
+    nullify(L1B%WV_MDS)
+
+  end subroutine Init_L1B_BRC_DataStructure
+    !  #]
+  subroutine Allocate_L1B_BRC_DataStructure(L1B, &
+                      NF_Order, N_meas, N_range_gates, first_brc, error_flag)
+    !  #[
+    ! use this routine to allocate the datastructure when creating
+    ! a L1B datastructure from scratch (i.e. when it is not read from file)
+    ! note:
+    ! make sure the L1B struct is initialised with Init_L1B_BRC_DataStructure
+    ! before entering this allocation subroutine.
+
+    TYPE(L1B_BRC_DataType), intent(out) :: L1B      ! output
+    integer(IntAul),   intent(in)  :: NF_Order      ! input
+    integer,           intent(in)  :: N_meas        ! input
+    integer,           intent(in)  :: N_range_gates ! input
+    logical,           intent(in)  :: first_brc     ! input
+    integer,           intent(out) :: error_flag    ! output
+
+    ! local variables
+    integer :: AllocStatus
+    integer :: N_range_gates_geoloc
+
+    ! init
+    error_flag = no_error
+    N_range_gates_geoloc = N_range_gates + 1
+
+    allocate(L1B%Geoloc_ADS,&
+             L1B%PCD_ADS,&
+             L1B%GWD_ADS,&
+             L1B%Meas_ADS,&
+             L1B%US_MDS,&
+             L1B%WV_MDS,stat=AllocStatus)
+    IF (AllocStatus .ne. 0) THEN
+       call logmsg(log_error,"Allocation failure in "//&
+            "subroutine Allocate_L1B_BRC_DataStructure")
+       error_flag = error_allocate
+       return
+    END IF
+
+    if (first_brc) then
+       ! These 2 datasets only have one single DSR
+       ! so need only be allocated for the first BRC
+       allocate(L1B%MieCorePars_ADS,&
+                L1B%Cal_ADS,stat=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Allocate_L1B_BRC_DataStructure")
+          error_flag = error_allocate
+          return
+       END IF
+    end if
+
+    call Init_L1B_Geoloc_ADS(L1B%Geoloc_ADS, N_meas, &
+                             N_range_gates_geoloc, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call Init_L1B_PCD_ADS(L1B%PCD_ADS, N_meas, N_range_gates, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call Init_L1B_GWD_ADS(L1B%GWD_ADS,N_meas, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call Init_L1B_Meas_ADS(L1B%Meas_ADS,N_meas,N_range_gates,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    if (first_brc) then
+       call Init_L1B_MieCorePars_ADS(L1B%MieCorePars_ADS,error_flag)
+       IF (error_flag .ne. no_error) return
+       
+       call Init_L1B_Cal_ADS(L1B%Cal_ADS, NF_Order, error_flag)
+       IF (error_flag .ne. no_error) return
+    end if
+
+    call Init_L1B_US_MDS(L1B%US_MDS,N_meas,N_range_gates,error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    call Init_L1B_WV_MDS(L1B%WV_MDS,N_meas,N_range_gates,error_flag)
+    IF (error_flag .ne. no_error) return       
+
+  end subroutine Allocate_L1B_BRC_DataStructure
+    !  #]
   subroutine Delete_L1B_BRC_DataStructure(L1B)
     !  #[
 
@@ -671,7 +408,16 @@ contains
     ! call the delete functions for the structures that contain
     ! pointers, to make sure all substructures are deleted
     !------------------------------------------------------
-    call Empty_L1B_BinaryDatasets(L1B)
+    IF (associated(L1B%Geoloc_ADS)) call Delete_L1B_Geoloc_ADS(L1B%Geoloc_ADS)
+    IF (associated(L1B%PCD_ADS))    call Delete_L1B_PCD_ADS(L1B%PCD_ADS)
+    IF (associated(L1B%GWD_ADS))    call Delete_L1B_GWD_ADS(L1B%GWD_ADS)
+    IF (associated(L1B%Meas_ADS))   call Delete_L1B_Meas_ADS(L1B%Meas_ADS)
+    ! no need for this one, since it does not contain allocated elements
+    !IF (associated(L1B%MieCorePars_ADS)) &
+    !     call Delete_L1B_MieCorePars_ADS(L1B%MieCorePars_ADS)
+    IF (associated(L1B%US_MDS))     call Delete_L1B_US_MDS(L1B%US_MDS)
+    IF (associated(L1B%WV_MDS))     call Delete_L1B_WV_MDS(L1B%WV_MDS)
+    IF (associated(L1B%Cal_ADS))    call Delete_L1B_Cal_ADS(L1B%Cal_ADS)
 
     !------------------------------------------------------
     ! then deallocate all associated pointers
@@ -696,32 +442,225 @@ contains
 
   end subroutine Delete_L1B_BRC_DataStructure
     !  #]
-  subroutine Empty_L1B_BinaryDatasets(L1B)
-    !  #[
-
-    TYPE(L1B_BRC_DataType), intent(inout) :: L1B ! input/output
-    ! (the binary datasets will be emptied but not deallocated
-    !  after this routine)
-
-    !------------------------------------------------------
-    ! call the delete functions for the structures that contain
-    ! pointers, to make sure all substructures are deleted
-    !------------------------------------------------------
-    IF (associated(L1B%Geoloc_ADS)) call Delete_L1B_Geoloc_ADS(L1B%Geoloc_ADS)
-    IF (associated(L1B%PCD_ADS))    call Delete_L1B_PCD_ADS(L1B%PCD_ADS)
-    IF (associated(L1B%GWD_ADS))    call Delete_L1B_GWD_ADS(L1B%GWD_ADS)
-    IF (associated(L1B%Meas_ADS))   call Delete_L1B_Meas_ADS(L1B%Meas_ADS)
-    ! no need for this one, since it does not contain allocated elements
-    !IF (associated(L1B%MieCorePars_ADS)) &
-    !     call Delete_L1B_MieCorePars_ADS(L1B%MieCorePars_ADS)
-    IF (associated(L1B%US_MDS))     call Delete_L1B_US_MDS(L1B%US_MDS)
-    IF (associated(L1B%WV_MDS))     call Delete_L1B_WV_MDS(L1B%WV_MDS)
-    IF (associated(L1B%Cal_ADS))    call Delete_L1B_Cal_ADS(L1B%Cal_ADS)
-
-  end subroutine Empty_L1B_BinaryDatasets
+  subroutine Print_L1B_BRC_DataStruct(L1B, prefix, PrintAll,&
+                     WriteGeoloc,WritePCD,WriteGWD,WriteMeas,&
+                     WriteMieCorePars,WriteCal,WriteUS,WriteWV, &
+                     error_flag)
+    !  #[ ascii output to screen
+    TYPE(L1B_BRC_DataType), intent(in)  :: L1B              ! input
+    character(len=*),       intent(in)  :: prefix           ! input
+    logical,                intent(in)  :: PrintAll         ! input
+    logical,                intent(in)  :: WriteGeoloc      ! input
+    logical,                intent(in)  :: WritePCD         ! input
+    logical,                intent(in)  :: WriteGWD         ! input
+    logical,                intent(in)  :: WriteMeas        ! input
+    logical,                intent(in)  :: WriteMieCorePars ! input
+    logical,                intent(in)  :: WriteCal         ! input
+    logical,                intent(in)  :: WriteUS          ! input
+    logical,                intent(in)  :: WriteWV          ! input
+    integer,                intent(out) :: error_flag       ! output
+    
+    call AsciiWrite_L1B_BRC_DataStruct(L1B, fileunit_stdout, prefix, PrintAll,&
+                        WriteGeoloc,WritePCD,WriteGWD,WriteMeas,&
+                        WriteMieCorePars,WriteCal,WriteUS,WriteWV, &
+                        error_flag)
+  end subroutine Print_L1B_BRC_DataStruct
     !  #]
+  subroutine AsciiWrite_L1B_BRC_DataStruct(L1B, fileunit, prefix, PrintAll,&
+                        WriteGeoloc,WritePCD,WriteGWD,WriteMeas,&
+                        WriteMieCorePars,WriteCal,WriteUS,WriteWV, &
+                        error_flag)
+    !  #[ ascii output to a file
+    TYPE(L1B_BRC_DataType), intent(in)  :: L1B              ! input
+    integer,                intent(in)  :: fileunit         ! input
+    character(len=*),       intent(in)  :: prefix           ! input
+    logical,                intent(in)  :: PrintAll         ! input
+    logical,                intent(in)  :: WriteGeoloc      ! input
+    logical,                intent(in)  :: WritePCD         ! input
+    logical,                intent(in)  :: WriteGWD         ! input
+    logical,                intent(in)  :: WriteMeas        ! input
+    logical,                intent(in)  :: WriteMieCorePars ! input
+    logical,                intent(in)  :: WriteCal         ! input
+    logical,                intent(in)  :: WriteUS          ! input
+    logical,                intent(in)  :: WriteWV          ! input
+    integer,                intent(out) :: error_flag       ! output
 
-! todo: add Print and AsciiWrite subroutines
+    ! NOTE that the PrintAll switch is used to decide whether the arrays
+    ! should be printed completely, or just first and last element.
 
+    ! init
+    error_flag = no_error
+
+    IF (WriteGeoloc) THEN
+       if (associated(L1B%Geoloc_ADS)) then
+          call AsciiWrite_L1B_Geoloc_ADS(L1B%Geoloc_ADS, fileunit, &
+                                         trim(prefix)//"%Geoloc_ADS",&
+                                         PrintAll, error_flag)
+          IF(error_flag .ne. no_error) return
+       else
+          write(fileunit,*,err=999) &
+               trim(prefix)//"%Geoloc_ADS [is not associated]"
+       end if
+    END IF
+
+    IF (WritePCD) THEN
+       if (associated(L1B%PCD_ADS)) then
+          call AsciiWrite_L1B_PCD_ADS(L1B%PCD_ADS, &
+                                      fileunit, &
+                                      trim(prefix)//"%PCD_ADS",&
+                                      PrintAll, error_flag)
+          IF(error_flag .ne. no_error) return
+       else
+          write(fileunit,*,err=999) &
+               trim(prefix)//"%PCD_ADS [is not associated]"
+       end if
+    END IF
+
+    IF (WriteGWD) THEN
+       if (associated(L1B%GWD_ADS)) then
+          call AsciiWrite_L1B_GWD_ADS(L1B%GWD_ADS, &
+                                      fileunit, &
+                                      trim(prefix)//"%GWD_ADS",&
+                                      PrintAll, error_flag)
+          IF(error_flag .ne. no_error) return
+       else
+          write(fileunit,*,err=999) &
+               trim(prefix)//"%GWD_ADS [is not associated]"
+       end if
+    END IF
+
+    IF (WriteMeas) THEN
+       if (associated(L1B%Meas_ADS)) then
+          call AsciiWrite_L1B_Meas_ADS(L1B%Meas_ADS, &
+                                       fileunit, &
+                                       trim(prefix)//"%Meas_ADS",&
+                                       PrintAll, error_flag)
+          IF(error_flag .ne. no_error) return
+       else
+          write(fileunit,*,err=999) &
+               trim(prefix)//"%Meas_ADS [is not associated]"
+       end if
+    END IF
+
+    IF (WriteMieCorePars) THEN
+       if (associated(L1B%MieCorePars_ADS)) then
+          call AsciiWrite_L1B_MieCorePars_ADS(L1B%MieCorePars_ADS, &
+                                              fileunit, &
+                                              trim(prefix)//"%MieCorePars_ADS",&
+                                              error_flag)
+          IF(error_flag .ne. no_error) return
+       else
+          write(fileunit,*,err=999) &
+               trim(prefix)//"%MieCorePars_ADS [is not associated]"
+       end if
+    END IF
+
+    IF (WriteCAL) THEN
+       if (associated(L1B%Cal_ADS)) then
+          call AsciiWrite_L1B_Cal_ADS(L1B%Cal_ADS, &
+                                      fileunit, &
+                                      trim(prefix)//"%Cal_ADS",&
+                                      PrintAll, error_flag)
+          IF(error_flag .ne. no_error) return
+       else
+          write(fileunit,*,err=999) &
+               trim(prefix)//"%Cal_ADS [is not associated]"
+       end if
+    END IF
+
+    IF (WriteUS) THEN
+       if (associated(L1B%US_MDS)) then
+          call AsciiWrite_L1B_US_MDS(L1B%US_MDS, &
+                                     fileunit, &
+                                     trim(prefix)//"%US_MDS",&
+                                     PrintAll, error_flag)
+          IF(error_flag .ne. no_error) return
+       else
+          write(fileunit,*,err=999) &
+               trim(prefix)//"%US_MDS [is not associated]"
+       end if
+    END IF
+
+    IF (WriteWV) THEN
+       if (associated(L1B%WV_MDS)) then
+          call AsciiWrite_L1B_WV_MDS(L1B%WV_MDS, &
+                                     fileunit, &
+                                     trim(prefix)//"%WV_MDS",&
+                                     PrintAll, error_flag)
+          IF(error_flag .ne. no_error) return
+       else
+          write(fileunit,*,err=999) &
+               trim(prefix)//"%WV_MDS [is not associated]"
+       end if
+    END IF
+
+    return
+
+999 call logmsg(log_error,"aborting AsciiWrite_L1B_BRC_DataStruct")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_L1B_BRC_DataStruct
+    !  #]
+  !---------------------------------------------
+  subroutine Fill_L1B_FH(L1B_Headers, File_Description, File_Version, &
+                         System, Creator, Creator_Version, &
+                         Notes, File_Class, DateTimeStart, DateTimeStop, &
+                         AbsOrbitNumber, error_flag)
+  !  #[
+    TYPE(L1B_HDR_DataType), intent(inout) :: L1B_Headers ! updated
+    character(len=maxlen_file_description), &
+         intent(in) :: File_Description ! maxlen=32
+    character(len=maxlen_file_version), &
+         intent(in) :: File_Version ! maxlen=4
+    character(len=maxlen_system), intent(in)          :: System    ! maxlen=19
+    character(len=maxlen_creator), intent(in)         :: Creator   ! maxlen=40
+    character(len=maxlen_creator_version), intent(in) :: Creator_Version ! =12
+    character(len=maxlen_notes), intent(in)           :: Notes     ! maxlen=32
+    character(len=maxlen_file_class), intent(in)      :: File_Class ! maxlen=4
+    TYPE(DateTimeType), intent(in)  :: DateTimeStart  ! struct(YYYY,MM,DD)
+    TYPE(DateTimeType), intent(in)  :: DateTimeStop   ! struct(YYYY,MM,DD)
+    character(len=6),   intent(in)  :: AbsOrbitNumber ! 6-digit-integer
+    integer,            intent(out) :: error_flag     ! output
+
+    ! this routine allocates and fills fixed header
+    ! for the L1B_Headers datastructure
+    
+    ! local variables
+    integer            :: int_File_Version
+
+    error_flag = no_error
+
+    ! convert this string to an integer, since the fill routine
+    ! needs an integer as input 
+    read(File_Version,"(i4)",err=999) int_File_Version
+
+    call  Fill_FH_items(L1B_Headers%FH, &
+              file_description    = File_Description, &
+              notes               = Notes, &
+              file_class          = File_Class, &
+              file_type           = file_type_L1B_N, & ! N=Nominal
+              ValidityPeriodStart = DateTimeStart, &
+              ValidityPeriodStop  = DateTimeStop, &
+              file_version        = int_File_Version, &
+              system              = System, &
+              creator             = Creator, &
+              creator_version     = Creator_Version, &
+              StartStopConvention = .false., &
+              error_flag          = error_flag, &
+              AbsOrbitNumber      = AbsOrbitNumber)
+    IF (error_flag .ne. no_error) return
+
+    call logmsg(log_debug,'Fill_L1B_Headers: Filled FH')
+
+    return
+
+999 call logmsg(log_error,"Error in Fill_L1B_FH: "//&
+                "Could not convert File_Version string to an integer")
+    error_flag = error_programming
+    return
+
+  end subroutine Fill_L1B_FH
+  !  #]
   !---------------------------------------------
 end module L1B_DataStructure

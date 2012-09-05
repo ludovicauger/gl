@@ -66,14 +66,12 @@ REAL(KIND=JPRB), allocatable :: errstat(:,:)
 REAL(KIND=JPRB), allocatable :: conv(:,:)
 REAL(KIND=JPRB), allocatable :: conv_body(:,:)
 REAL(KIND=JPRB), allocatable :: body(:,:)
-REAL(KIND=JPRB), allocatable :: bufr(:,:)
 
 INTEGER(KIND=JPIM) :: nrows_hdr, ncols_hdr
 INTEGER(KIND=JPIM) :: nrows_errstat, ncols_errstat
 INTEGER(KIND=JPIM) :: nrows_body, ncols_body
 INTEGER(KIND=JPIM) :: nrows_conv, ncols_conv
 INTEGER(KIND=JPIM) :: nrows_convbody, ncols_convbody
-INTEGER(KIND=JPIM) :: nrows_bufr, ncols_bufr
 
 !   Local variable
 
@@ -181,7 +179,7 @@ INTEGER(KIND=JPIM), dimension(28)                 :: B_list=(/001012, 001013,   
  & 020012, 020013/) 
 INTEGER(KIND=JPIM)                                :: br
 INTEGER(KIND=JPIM)                                :: ival,skip,width,irval,ksec17
-INTEGER(KIND=JPIM)                                :: body_offset, conv_offset, convbody_offset, bufr_offset, length, errstat_offset
+INTEGER(KIND=JPIM)                                :: body_offset, conv_offset, convbody_offset, length, errstat_offset
 
 INTEGER(KIND=JPIM)                                :: iobs, jobs, ibufr
 INTEGER(KIND=JPIM)                                :: number_of_subsets
@@ -203,7 +201,7 @@ logical                         , intent(in)      :: lsurface
 
 REAL(KIND=JPRB)                                   :: ZHOOK_HANDLE
 
-LOGICAL                                           :: Lwrong_report
+LOGICAL                                           :: Lwrong_report, Lunknown_reportype
 
 !--------------------------------------------------------------------------------------
 
@@ -216,6 +214,15 @@ jobs=0
 ibufr=0
 
 Lwrong_report = .false. ! we assume all reports are correct
+Lunknown_reportype=.false.
+ibufrtype = nvind
+isubtype = nvind
+iobstype = nvind
+icodetype = nvind
+isensor = nvind
+isatinst = nvind
+isatid = nvind
+
 
 ierr=0
 ksec1(7)=0
@@ -334,14 +341,10 @@ rc = ODB_getsize(h, '@body', nrows_body, ncols_body,poolno=pool_number)
 !   write(0,*) 'No. of columns in "body"-table: ',ncols_body
 !   write(0,*) 'No. of rows    in "body"-table: ',nrows_body
 
-rc = ODB_getsize(h, '@bufr', nrows_bufr, ncols_bufr,poolno=pool_number)
-!   write(0,*) 'No. of columns in "bufr"-table: ',ncols_bufr
-!   write(0,*) 'No. of rows    in "bufr"-table: ',nrows_bufr
 
 body_offset=nrows_body
 convbody_offset=nrows_convbody
 conv_offset=nrows_conv
-bufr_offset=nrows_bufr
 sequence_number=nrows_hdr
 errstat_offset=nrows_errstat
 
@@ -375,10 +378,6 @@ conv_body=0
 nrows_errstat=number_of_variables*number_of_subsets
 if(.not. allocated(errstat)) allocate(errstat(nrows_errstat,0:ncols_errstat))
 errstat=-nvind
-
-nrows_bufr=iword
-if(.not.allocated(bufr)) allocate(bufr(nrows_bufr, 0:ncols_bufr))
-bufr=0
 
 !   Allocate memory for identifiers
 
@@ -636,7 +635,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
       deallocate(conv_body)
       deallocate(conv)
       deallocate(hdr)
-      deallocate(bufr)
       go to 900
     elseif(vals(i_001001) > 99. .or. vals(i_001002) > 999.) then
       print*,'Block number greater than 99/999.'
@@ -646,7 +644,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
       deallocate(conv_body)
       deallocate(conv)
       deallocate(hdr)
-      deallocate(bufr)
       go to 900
     ENDIF
 
@@ -660,7 +657,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
       deallocate(conv_body)
       deallocate(conv)
       deallocate(hdr)
-      deallocate(bufr)
       go to 900
     ENDIF
   elseif(i_001011 /= 0) then
@@ -675,7 +671,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
       deallocate(conv_body)
       deallocate(conv)
        deallocate(hdr)
-       deallocate(bufr)
        go to 900
     end if
     ibst=my_nint(vals(i_001005))
@@ -849,6 +844,33 @@ do i=1,ksec3(3)   !  1 to number of subsets
      hdr(iobs,i_codetype) = icodetype
      hdr(iobs,i_reportype) = ireportype
      hdr(iobs,i_groupid) = igroupid
+     if (ireportype == -nvind) then
+
+     if (.not. Lunknown_reportype) then
+       open(unit=88, form='formatted', file='unknown_reportype',status='unknown', position='append')
+     endif
+     write(88,*) '***********************************************************'
+     write(88,*) '*                                                         *'
+     write(88,*) '*         ERROR! Your reportype is unknown!               *'
+     write(88,*) '*         Bufrtype  = ', ibufrtype
+     write(88,*) '*         Subtype   = ', isubtype
+     write(88,*) '*         Obstype   = ', iobstype
+     write(88,*) '*         Codetype  = ', icodetype
+     write(88,*) '*         Sensor    = ', isensor
+     write(88,*) '*         Satellite instrument = ', isatinst
+     write(88,*) '*         Satellite identifier = ', isatid
+     write(88,*) '*         YOUR DATA CANNOT BE USED IN IFS                 *'
+     write(88,*) '*         To fix your problem:                            *'
+     write(88,*) '*          - Remove this data from your bufr file         *'
+     write(88,*) '*          - Add a new reportype in the ODB governance    *'
+     write(88,*) '*            database                                     *'
+     write(88,*) '*                                                         *'
+     write(88,*) '*         PLEASE CONTACT THE ODB GOVERNANCE GROUP         *'
+     write(88,*) '*                                                         *'
+     write(88,*) '***********************************************************'
+     Lunknown_reportype=.TRUE.
+   endif
+
 !*AF END 
 
   ippcode=0
@@ -2508,14 +2530,10 @@ do i=1,ksec3(3)   !  1 to number of subsets
   if(i == 1) then
     body_offset=body_offset
     convbody_offset=convbody_offset
-    bufr_offset=bufr_offset
     conv_offset=conv_offset
     errstat_offset=errstat_offset
 
     length=number_of_variables
-
-    hdr(iobs,i_bufr  )=bufr_offset
-    hdr(iobs,i_bufr+1)=iword
 
     hdr(iobs,i_body  )=body_offset
     hdr(iobs,i_body+1)=length
@@ -2539,9 +2557,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
     hdr(iobs,i_body  )=body_offset
     hdr(iobs,i_body+1)= length        !  length
 
-    hdr(iobs,i_bufr  )=bufr_offset
-    hdr(iobs,i_bufr+1)=iword
-
     hdr(iobs,i_errstat  )=errstat_offset
     hdr(iobs,i_errstat+1)=length
 
@@ -2555,15 +2570,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
   ENDIF
 
 ENDDO   ! 1 to number of subsets
-
-
-
-!   Fill in bufr message
-!   --------------------
-do iii=1,iword
-  ibufr=ibufr+1
-  bufr(ibufr,1)=kbuff(iii)
-ENDDO
 
 
 
@@ -2592,7 +2598,8 @@ if (Lwrong_report) then
   deallocate(hdr)
   deallocate(errstat)
   deallocate(body)
-  deallocate(bufr)
+  deallocate(conv_body)
+  deallocate(conv)
 else
   rc = ODB_put(h, '@hdr', hdr, nrows_hdr, poolno=pool_number)
   deallocate(hdr)
@@ -2626,8 +2633,6 @@ else
   deallocate(conv_body)
 
 
-  rc = ODB_put(h, '@bufr', bufr, nrows_bufr, poolno=pool_number)
-  deallocate(bufr)
 
 endif
 
@@ -2635,6 +2640,7 @@ endif
 
 if(allocated(csgn)) deallocate(csgn)
 
+if (Lunknown_reportype) close(88)
 
 IF (LHOOK) CALL DR_HOOK('BUFR2ODB_SYNOP',1,ZHOOK_HANDLE)
 

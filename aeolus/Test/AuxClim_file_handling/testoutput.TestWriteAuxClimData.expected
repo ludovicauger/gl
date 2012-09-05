@@ -4,7 +4,6 @@
  filling the datastruct with data
  TestWriteAuxClimData: calling WriteAuxClimFile
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteAuxClimFile: Writing AuxClim output file...
- Writing xml data to: /Earth_Explorer_Header/Variable_Header/Specific_Product_Header/List_of_Dsds/Dsd[1]
  Opening unbuffered file: AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001.DBL
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] WriteAuxClimfile: done writing AuxClim output file
 ==================================
@@ -22,15 +21,15 @@ AuxClim%FH%Validity_Period%Validity_Stop  = UTC=2011-03-12T12:34:56
 AuxClim%FH%File_Version                   = 0001
 AuxClim%FH%Source%System                  = LOCAL
 AuxClim%FH%Source%Creator                 = AuxClimGen
-AuxClim%FH%Source%Creator_Version         = 01.50
-AuxClim%FH%Source%Creation_Date           = UTC=2010-04-12T13:17:03
+AuxClim%FH%Source%Creator_Version         = 02.00
+AuxClim%FH%Source%Creation_Date           = UTC=2011-08-31T15:00:08
 AuxClim%MPH%Product             = AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001
 AuxClim%MPH%Proc_Stage          = T
 AuxClim%MPH%Ref_Doc             = L2B/L2C IODD Iss. 01.50
 AuxClim%MPH%Acquisition_Station = [empty]
 AuxClim%MPH%Proc_Center         = LOCAL
-AuxClim%MPH%Proc_Time           = 12-APR-2010 13:17:03.602000
-AuxClim%MPH%Software_Ver        = 01.50
+AuxClim%MPH%Proc_Time           = 31-AUG-2011 15:00:08.412000
+AuxClim%MPH%Software_Ver        = 02.00
 AuxClim%MPH%Sensing_Start       = 12-MAR-2001 12:34:56.000000
 AuxClim%MPH%Sensing_Stop        = 12-MAR-2011 12:34:55.999000
 AuxClim%MPH%Phase               = X

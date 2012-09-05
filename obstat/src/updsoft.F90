@@ -29,7 +29,9 @@ subroutine updsoft
   !                             Statistics are generated for standard or user defined diagnostics
   !                             Statistics are genearted according to the orbit mode (Ascending/Descending)
   !                             Statistics can be generated for all data passing this routine (even not defined in the stat.ref)
-  ! 20110301 M. Dahoui          Allow the computation of targeted area statistics                            
+  ! 20110301 M. Dahoui          Allow the computation of targeted area statistics
+  ! 20111101 M. Dahoui          Add support to NPP/CrIS
+  ! 20111101 M. Dahoui          Update ODB flags (bitfields) in the context of ODB cleaning: from 38R1
   ! R. El Khatib 17-Apr-2012 Change funcs into obstat_funcs to avoid confusion with odb funcs
 
 use globvar
@@ -42,22 +44,24 @@ use obstat_funcs
 
 implicit none
 
-integer k1,k2,k3,jd,ityp,ipar,iins,istream,iitm,iitmloc,js,istatus,iflag,jj,ibin,ibin2,ibinfv,ibin3,nbint,nbintsc,jp,ji,j2,ip
+integer k1,k2,k3,jd,ityp,ipar,iins,istream,iitm,iitmloc,js,istatus,iflag,ifac
+integer jj,ibin,ibin2,ibinfv,ibin3,nbint,nbintsc,jp,ji,j2,ip
 integer ihhmm1,iyyyymmdd1,imin1,imin2,ihour1,ihour2,iday1,iday2,ihhmm,itime,ia,iflag_typ,iflag_pos
 integer imon1,imon2,iyear1,iyear2,imindiff,idatumevent
 integer ii,ij,jq,jt,jf,iairschan,iairsarraysize,imethod,iactive,ifgrej,ivarqcrej,iblacklist,iused,ivarqclev,ilayer
 integer iiasichan, iiasiarraysize
+integer icrischan, icrisarraysize
 integer iqclevel,iqcstatus,iinstr,iret,ibufrtyp,itypwrite,ibufrpar,iodspre,iflagsel_local,iodspres
 integer ilat, ilon, jlat, jlon, nparams, ixflag, if, ndgl, nbgrlat, nbgrlon, nbhrlat, nbhrlon
 integer nblocrlat,nblocrlon, klat, klon
 integer nlevs,nlevs_p,nbsurfs
 integer ix,iy,ibinx,ibiny 
-integer IGsensor, IGsat, iobscodetype,iobsparam,nbchan,iflag_offset,maxflag,nextraflags,iff
+integer IGsensor,IGsat,nbchan,iflag_offset,maxflag,nextraflags,iff
 integer Is, iss, Isurf, Is_all
 integer jl, ik, nscans 
 integer stime, iorbit, itime_orbit
 integer id1, id2, id3, id4, id5, id6
-integer, allocatable :: iobs_qi(:,:)
+integer irepdata, irepsoft
 integer :: ibint(40)
 integer, allocatable :: hsrischannel_temp(:), hsrisindex_temp(:)
 integer :: hsrismaxch,imaxchan
@@ -76,17 +80,17 @@ real, allocatable :: press_pre(:),dp(:)          ! used to compute o3 integrated
 real, allocatable :: zlat_pre(:), zlon_pre(:)    ! used to compute o3 integrated ozone (in DU)
 real, allocatable :: hsrisfreq_temp(:)
 
-real, save :: badvalue1=-1.0737418E+09
 integer, save :: iodstypwrite=-999,iuniqueid=0,iodstime=999999
 character(len=8) :: cstatus  ! clear-text status for obs listing
 character*100 cfmt,cstr
 
-logical ltypok,lparok,litmok,lpassive,lactive,lrejected,lbklisted,lundef,ltimok,lsurfok
+logical ltypok,lparok,litmok,lpassive,lactive,lrejected,lbklisted,lundef,ltimok,lsurfok,levels_update
 logical lfgqcflagged, lnotvcons, lfgrejected
-logical linstok,lstreamok,lwind,lbestwind,lwildcarded,llbufr
+logical linstok,lstreamok,lwind,lbestwind,lwildcarded,llbufr,lsurfaceOK
 logical loddbin          ! true if the histogram has an odd number of bins
 logical llairs           ! true if it is AIRS data
 logical lliasi           ! true if it is IASI data
+logical llcris           ! true if it is CrIS data
 logical ltypeok(-99:1001)
 logical llgeos           ! true if GEOS sql is used
 logical llreo3           ! true if REO3 sql is used
@@ -104,6 +108,7 @@ logical, allocatable :: lnextfov(:,:) ! for ozone to compute the column integrat
                                       ! as obs within the same layer should be integrated to get values in DU
 logical ldu                           ! for ozone to compute the column integrated ozone  (true only for ozone)
 logical llocinclude                   ! .true. if the obs point is within the target sites
+logical lscatinclude
 logical, allocatable :: lupdatecount(:)
 
 
@@ -131,12 +136,10 @@ ztprev=ztime
 
 llbufr= (cobsformat=='BUFR')
 llgeos= (trim(ctovsornot)=='geos')
-llreo3= (trim(ctovsornot)=='resat')
+llreo3= (trim(ctovsornot)=='reo3' .or. trim(ctovsornot)=='resat')
 
 iairsarraysize=size(mairsindex)
 iiasiarraysize=size(miasiindex)
-
-
 
 ltypeok(:)=.false.
 do js=1,insdef
@@ -152,6 +155,8 @@ do js=1,insdef
 enddo
 ltypeok(-99:0)=.false.
 
+
+
 ii=0
 ij=0
 zq(:)%itype=-9999
@@ -163,9 +168,23 @@ loopdata : do jd=1,nbdata
 
   if (iverb>2) print*,'updsoft: loopdata index=',jd
   lwildcarded=.false.
-  ityp=mfbk(jd,irtyp)
+  ! Get codetype (needed for some decisions making)
+  if ( irtyp /= nindef ) then
+    ityp=mfbk(jd,irtyp)
+  elseif ( ireporttype /= nindef ) then
+   loopreport: do jj=1, size(iireporttype)
+    if ( mfbk(jd,ireporttype) == iireporttype(jj) ) then
+      ityp=reporttype_codetype(jj)
+      exit loopreport
+    endif
+   enddo loopreport
+  endif
   ipar=int(rfbk(jd,idtyp))
-  if (.not.ltypeok(ityp) .and. .not.lalldata ) cycle loopdata
+  if (ityp==nindef) then
+    cycle loopdata
+  elseif (.not.ltypeok(ityp) .and. .not.lalldata ) then
+    cycle loopdata
+  endif
   iins=mfbk(jd,irins)
   zlat=rfbk(jd,irlat)
   zlon=rfbk(jd,irlon)
@@ -192,10 +211,9 @@ loopdata : do jd=1,nbdata
     lbklisted=btest(istatus,31-27)
   endif
 
-
   ! for scat select the correct ambiguity
 
-  if (llbufr.and.(ityp==122.or.ityp==136.or.ityp==137.or.ityp==139.or.ityp==302).or. &
+  if (llbufr.and.(ityp==122.or.ityp==136.or.ityp==137.or.ityp==139.or.ityp==135).or. &
       .not.llbufr.and.(ityp==122.or.ityp==300.or.ityp==301.or.ityp==139.or.ityp==302)) then 
     if (cobsformat=='USER') then
       lbestwind=(mfbk(jd,idflag_datredu)==1)
@@ -203,11 +221,11 @@ loopdata : do jd=1,nbdata
       lrejected=lrejected.or..not.lbestwind
     elseif (mfbk(jd,idevt)/=nindef) then
       idatumevent=mfbk(jd,idevt)
-      lbestwind=.not.btest(idatumevent,31-20)
+      lbestwind=.not.btest(idatumevent,31-22)
 
       lactive=lactive.and.lbestwind
       lrejected=lrejected.or..not.lbestwind
-    endif
+   endif
   endif
 
   zrhum(:)=rindef
@@ -225,6 +243,49 @@ loopdata : do jd=1,nbdata
     if (sta(js)%kind==7) cycle loopstat  ! no processing for pagebreak
 
     !    Filter the data
+    ! First filter stat blocks not matching the datum instrument/reportype
+    linstok=.false.
+    if ( ireporttype /= nindef ) then
+     if (sta(js)%reportype(1)==999) then
+       ! All AMVs available 
+       linstok=.true.
+     else
+       if (any(ityp==(/88,89,90/)) .and. sta(js)%sensor==999 .and. irins_item/=nindef) then
+         ! All AMVs from a particular satellite (all computation methods combined)
+         instr_loop1:do jj=1,sta(js)%nbins
+           if (int(iins/10000)==int(sta(js)%reportype(jj)/10000)) linstok=.true.
+         enddo instr_loop1
+       else
+         ! AMVs for a selected computation method
+         instr_loop2:do jj=1,sta(js)%nbins
+           if (iins==sta(js)%reportype(jj)) linstok=.true.
+         enddo instr_loop2
+       endif
+       if (.not.linstok) cycle loopstat
+     endif
+    else
+     if (sta(js)%instrum(1)==999) then
+       ! All AMVs available
+       linstok=.true.
+     elseif (any(ityp==(/88,89,90/)) .and. sta(js)%sensor == 999) then
+       ! All AMVs from a particular satellite (all computation methods combined)
+       if (int(iins/10000) .gt. 1) then
+         iinstr=int(iins/1000)
+       else
+         iinstr=int(iins/10)
+       endif
+       instr_loop3:do jj=1,sta(js)%nbins
+         if (iinstr==sta(js)%satellite) linstok=.true.
+       enddo instr_loop3
+       if (.not.linstok) cycle loopstat
+     else
+       ! AMVs for a selected computation method
+       instr_loop4:do jj=1,sta(js)%nbins
+         if (iins==sta(js)%instrum(jj)) linstok=.true.
+       enddo instr_loop4
+       if (.not.linstok) cycle loopstat
+     endif
+    endif
 
     ! get longitudes into the range from -180. to 180. 
     if (zlon>180.) zlon=zlon-360.
@@ -298,8 +359,10 @@ loopdata : do jd=1,nbdata
       endif
       if (ibufrtyp==206) then
         ! If required for ozone we use layer number, not pressure value
+        iinstr=iins
+        if (ireporttype/=nindef) iinstr=int(iinstr/10000)
         satpidloop1: do jj=1,isatpnbids
-          if (iins==isatpinstrid(jj) .and. &
+          if (iinstr==isatpinstrid(jj) .and. &
               zpre >= satplower(jj) .and. zpre < satpupper(jj) .and. &
               (isatpparam(jj)==ibufrpar .or. isatpparam(jj)==99999)) then
             zpre=real(isatpbin(jj)) 
@@ -345,7 +408,7 @@ loopdata : do jd=1,nbdata
        elseif (iflagsel_local==8) then    ! failed obs --------------------
          if (lundef) cycle loopstat
          if (.not.(lrejected.and..not.lbklisted)) cycle loopstat
-       elseif (iflagsel_local==9) then    ! obs that passed fg check --------
+       elseif (iflagsel_local==9 .and. idflg/=nindef) then    ! obs that passed fg check --------
          if (lundef) cycle loopstat
          if (lpassive) cycle loopstat      ! avoid varbc passive channels
          if (mfbk(jd,idflg)==nindef) cycle loopstat
@@ -355,7 +418,7 @@ loopdata : do jd=1,nbdata
                   (.not.llbufr.and. (ibits(iflag,31-(24+3),2)==2 .or. &
                                      ibits(iflag,31-(24+3),2)==3) )
          if (mfbk(jd,idevt)==nindef) cycle loopstat
-         lnotvcons = btest(mfbk(jd,idevt),31-9)
+         lnotvcons = btest(mfbk(jd,idevt),31-14)
          lfgrejected = lrejected .and. (lfgqcflagged .or. lnotvcons)
          if (lfgrejected) cycle loopstat
        elseif (iflagsel_local==10) then   ! all non rejected obs ----------
@@ -366,9 +429,9 @@ loopdata : do jd=1,nbdata
          if (lundef) cycle loopstat
          if (.not.(lactive.and.lpassive)) cycle loopstat
        elseif (iflagsel_local==12) then   ! only good reo3 data
-         if (lundef) cycle loopstat        ! i.e., quality_retrieval@resat==0
+         if (lundef) cycle loopstat        ! i.e., quality_retrieval@reo3==0
          if (rfbk(jd,ireo3qc)/=0.) cycle loopstat
-       elseif (iflagsel_local==13) then   ! data failed fg check but
+       elseif (iflagsel_local==13 .and. idflg/=nindef) then   ! data failed fg check but
          if (lundef) cycle loopstat        !      is not blacklisted
          if (lpassive) cycle loopstat      ! avoid varbc passive channels
          if (lbklisted) cycle loopstat     ! avoid blacklisted data
@@ -390,8 +453,8 @@ loopdata : do jd=1,nbdata
     endif
 
     ! Filter with respect to time window, if applicable
+    ltimok=.true.
     if (llrestrct_twindow) then
-      ltimok=.true.
       if ((ihhmm < 300  .and. ihhmm>= 130 ) .or. & ! beyond +1h30 for 00 UTC
         & (ihhmm < 900  .and. ihhmm>= 730 ) .or. & ! beyond +1h30 for 06 UTC
         & (ihhmm < 1500 .and. ihhmm>= 1330) .or. & ! beyond +1h30 for 12 UTC
@@ -404,6 +467,48 @@ loopdata : do jd=1,nbdata
       endif
       if (.not.(ltimok)) cycle loopstat
     endif
+
+    ! filter according to the timeslot
+
+    if (sta(js)%nbr_tslot == 1 ) then
+     ltimok=.true.
+     itime=1
+    else
+     iyear1 =mfbk(jd,idate)/10000
+     imon1  =mod(mfbk(jd,idate)/100,100)
+     iday1  =mod(mfbk(jd,idate),100)
+     ihour1 =mfbk(jd,irtim)/10000
+     imin1  =mod(mfbk(jd,irtim)/100,100)
+
+     iyear2 =idatecycle/1000000
+     imon2  =mod(idatecycle/10000,100)
+     iday2  =mod(idatecycle/100,100)
+     ihour2 =mod(idatecycle,100)
+     imin2  =0
+
+     call mindiff(iyear1,imon1,iday1,ihour1,imin1,&
+             &iyear2,imon2,iday2,ihour2,imin2,imindiff,iret)
+     if(iret /= 0) then
+         write(6,*)iyear1,imon1,iday1,ihour1,imin1,&
+       &iyear2,imon2,iday2,ihour2,imin2,imindiff,iret
+        call abor1('error in mindiff')
+     endif
+
+     if (lminute) then
+       imindiff=imindiff+window_offset_4d
+       itime=int(imindiff/(sta(js)%tslot))+1
+     else
+       imindiff=imindiff+window_offset_4d*60
+       itime=int(imindiff/(sta(js)%tslot*60))+1
+     endif
+
+     if (sta(js)%timeslot == 999 .or. sta(js)%timeslot == (sta(js)%nbr_tslot-itime)+1) then
+       ltimok=.true.
+     else
+       ltimok=.false.
+     endif
+    endif
+    if (.not.(ltimok)) cycle loopstat
 
     ! Filter with respect to type, param, inst spec
     ltypok=.false. 
@@ -433,27 +538,7 @@ loopdata : do jd=1,nbdata
       if (.not.lparok) cycle loopstat
     endif
 
-    !
-    linstok=.false.
-    if ( istid /= nindef) then
-     if (sta(js)%instrum(1)==999.) then
-       linstok=.true.
-     else
-       instr_loop1:do jj=1,sta(js)%nbins
-         if (iins==sta(js)%instrum(jj)) linstok=.true.
-       enddo instr_loop1
-       if (.not.linstok) cycle loopstat
-     endif
-    elseif ( ireporttype /= nindef ) then
-     if (sta(js)%reportype(1)==999.) then
-       linstok=.true.
-     else
-       instr_loop2:do jj=1,sta(js)%nbins
-         if (iins==sta(js)%reportype(jj)) linstok=.true.
-       enddo instr_loop2
-       if (.not.linstok) cycle loopstat
-       endif
-    endif
+
 
     !
     if (sta(js)%nbstreams==0) then
@@ -488,7 +573,29 @@ loopdata : do jd=1,nbdata
     endif
 
     if (.not.linstok) cycle loopstat
-!    if (sta(js)%iswild .and. sta(js)%kind .ne. 8) lwildcarded=.true.
+
+!    Check for surface types (1=land, 2=sea, 3=sea-ice, 4=all) from the model land sea mask (lsm@modsurf)
+!    Stat kind 8 is not treated here. It's processed later
+    lsurfaceOK=.false.
+    if ( imodlsm /= nindef .and. sta(js)%kind .ne. 8) then
+      if (sta(js)%surfs(1) == 4) then   !ALl surface types
+        lsurfaceOK=.true.
+      else
+        if ( rfbk(jd,imodlsm) == 0. ) then
+          isurf=2
+        else
+          isurf=1
+        endif
+        do jj=1,sta(js)%nbsurf
+          if (isurf==sta(js)%surfs(jj)) then
+             lsurfaceOK=.true.
+          endif
+        enddo
+      endif
+    else
+      lsurfaceOK=.true.
+    endif
+    if (.not.lsurfaceOK) cycle loopstat
 
     ! Check for quality indicator range for SATOB winds if requested
 
@@ -823,6 +930,7 @@ loopdata : do jd=1,nbdata
 
 
 
+
     if (sta(js)%kind==1) then
 
       ! ---- Update classic rms plot stats. ---------------------------
@@ -848,16 +956,7 @@ loopdata : do jd=1,nbdata
       else 
         if (sta(js)%coorditem==0) then  
           !the default bin index is the vertcoord itself i.e. the channel index
-          llairs=.false.
-          if (istid/=nindef) then
-            if  (iins==78411) then
-              llairs=.true.
-            endif 
-          else
-            if  (iins==12001) then
-              llairs=.true.
-            endif 
-          endif
+          llairs=(iins==78411 .or. iins==120010000)   !test based on instrument composite code or reportype
           if (llairs) then
             iairschan=int(rfbk(jd,idpre))
             if (iairschan.lt.1 .or. iairschan.gt.iairsarraysize) then
@@ -877,8 +976,10 @@ loopdata : do jd=1,nbdata
             if (ibufrtyp==206) then
               ! If required for ozone we write layer number, not pressure value
               ilayer=0   ! default 
+              iinstr=iins
+              if (ireporttype/=nindef) iinstr=int(iinstr/10000)
               satpidloop2: do jj=1,isatpnbids
-                if (iins==isatpinstrid(jj) .and. &
+                if (iinstr==isatpinstrid(jj) .and. &
                     zpre >= satplower(jj) .and. zpre < satpupper(jj) .and. &
                     (isatpparam(jj)==ibufrpar .or. isatpparam(jj)==99999)) then
                   ilayer=isatpbin(jj) 
@@ -935,16 +1036,7 @@ loopdata : do jd=1,nbdata
       if (sta(js)%nbbin3/=0) then  
         if (sta(js)%coorditem3==0) then  
           !the default bin index is the vertcoord itself i.e. the channel index
-          llairs=.false.
-          if (istid/=nindef) then
-            if  (iins==78411) then
-              llairs=.true.
-            endif 
-          else
-            if  (iins==12001) then
-              llairs=.true.
-            endif 
-          endif
+          llairs=(iins==78411 .or. iins==120010000)
           if (llairs) then
             iairschan=int(rfbk(jd,idpre))
             if (iairschan.lt.1 .or. iairschan.gt.iairsarraysize) then
@@ -963,8 +1055,10 @@ loopdata : do jd=1,nbdata
             if (ibufrtyp==206) then
               ! For ozone we write layer number, not pressure value
               ilayer=0   ! default 
+              iinstr=iins
+              if (ireporttype /= nindef) iinstr=int(iinstr/10000)
               satpidloop3: do jj=1,isatpnbids
-                if (iins==isatpinstrid(jj) .and. &
+                if (iinstr==isatpinstrid(jj) .and. &
                     zpre >= satplower(jj) .and. zpre < satpupper(jj) .and. &
                     (isatpparam(jj)==ibufrpar .or. isatpparam(jj)==99999)) then
                   ilayer=isatpbin(jj) 
@@ -1005,42 +1099,66 @@ loopdata : do jd=1,nbdata
         ! Get the item value
         iitm=sta(js)%itm(ji)
         iitmloc=ifbkloc(iitm)
-        if ( iitm .ge. 100 ) then
-         zitem=rindef
-         if ( iitmloc /= nindef ) then
-           if ( isqlloc(iitmloc) == nindef ) then
-              call param_val(jd,iitm,zitem)
-           else
-              zitem=rfbk(jd,iitmloc)
+        if ( iitm == 600 .or. iitm == 700 ) then   
+         ! special treatment for avergaing kernels (only for ozone)
+         if (iitmloc /= nindef ) then
+          do ii=1, 50
+           zpre=rfbk(jd,idpak(ii))/100. 
+           if (zpre/=0) then
+             do jp=1,inpress
+          ! the inequalitites are chosen to reproduce the rmsstat behaviour
+               if ( (zpre>=zrmstop(jp)).and.(zpre<zrmsbot(jp)) ) ibin=jp
+             enddo
+             if (iitm == 600) zitem=rfbk(jd,idwak(ii))
+             if (iitm == 700) zitem=rfbk(jd,idapak(ii))
+             if (zitem/=rindef) then
+              sta(js)%stat(ibin,1,1,ji,idxmin)=min(sta(js)%stat(ibin,1,1,ji,idxmin),zitem)
+              sta(js)%stat(ibin,1,1,ji,idxmax)=max(sta(js)%stat(ibin,1,1,ji,idxmax),zitem)
+              sta(js)%stat(ibin,1,1,ji,idxavg)=sta(js)%stat(ibin,1,1,ji,idxavg)+zitem
+              sta(js)%stat(ibin,1,1,ji,idxrms)=sta(js)%stat(ibin,1,1,ji,idxrms)+zitem**2
+              sta(js)%pop(ibin,1,1,ji)=sta(js)%pop(ibin,1,1,ji)+1
+             endif
            endif
+          enddo
          endif
         else
-          if (iitmloc<=nbfbk_real+nbfbk_int) then
-            if (sta(js)%irhum) then
-              zitem=zrhum(iitmloc)
+         if ( iitm .ge. 100 ) then
+          zitem=rindef
+          if ( iitmloc /= nindef ) then
+            if ( isqlloc(iitmloc) == nindef ) then
+               call param_val(jd,iitm,zitem)
             else
-              zitem=rfbk(jd,iitmloc)
-              if (lwind) zitem2=rfbk(j2,iitmloc)
+               zitem=rfbk(jd,iitmloc)
             endif
-          else
-            zitem=zvitem(iitmloc)
-            if (lwind) zitem2=zvitem2(iitmloc)
           endif
-          if (lwind) then  ! vector wind item
-            if (j2<jd) cycle loopitem1     ! do not process same vector twice
-            call winditem(sta(js)%ispeed,sta(js)%idirec,sta(js)%isvect,sta(js)%itm(ji), &
-                        rfbk(jd,idval),zitem, &
-                        rfbk(j2,idval),zitem2,zitemwind)
-            zitem=zitemwind
-          endif
-        endif
-
-        if (zitem/=rindef) then
-          sta(js)%stat(ibin,ibin2,ibin3,ji,idxmin)=min(sta(js)%stat(ibin,ibin2,ibin3,ji,idxmin),zitem)
-          sta(js)%stat(ibin,ibin2,ibin3,ji,idxmax)=max(sta(js)%stat(ibin,ibin2,ibin3,ji,idxmax),zitem)
-          sta(js)%stat(ibin,ibin2,ibin3,ji,idxavg)=sta(js)%stat(ibin,ibin2,ibin3,ji,idxavg)+zitem
-          sta(js)%stat(ibin,ibin2,ibin3,ji,idxrms)=sta(js)%stat(ibin,ibin2,ibin3,ji,idxrms)+zitem**2
-          sta(js)%pop(ibin,ibin2,ibin3,ji)=sta(js)%pop(ibin,ibin2,ibin3,ji)+1
+         else
+           if (iitmloc<=nbfbk_real+nbfbk_int) then
+             if (sta(js)%irhum) then
+               zitem=zrhum(iitmloc)
+             else
+               zitem=rfbk(jd,iitmloc)
+               if (lwind) zitem2=rfbk(j2,iitmloc)
+             endif
+           else
+             zitem=zvitem(iitmloc)
+             if (lwind) zitem2=zvitem2(iitmloc)
+           endif
+           if (lwind) then  ! vector wind item
+             if (j2<jd) cycle loopitem1     ! do not process same vector twice
+             call winditem(sta(js)%ispeed,sta(js)%idirec,sta(js)%isvect,sta(js)%itm(ji), &
+                         rfbk(jd,idval),zitem, &
+                         rfbk(j2,idval),zitem2,zitemwind)
+             zitem=zitemwind
+           endif
+         endif
+ 
+         if (zitem/=rindef) then
+           sta(js)%stat(ibin,ibin2,ibin3,ji,idxmin)=min(sta(js)%stat(ibin,ibin2,ibin3,ji,idxmin),zitem)
+           sta(js)%stat(ibin,ibin2,ibin3,ji,idxmax)=max(sta(js)%stat(ibin,ibin2,ibin3,ji,idxmax),zitem)
+           sta(js)%stat(ibin,ibin2,ibin3,ji,idxavg)=sta(js)%stat(ibin,ibin2,ibin3,ji,idxavg)+zitem
+           sta(js)%stat(ibin,ibin2,ibin3,ji,idxrms)=sta(js)%stat(ibin,ibin2,ibin3,ji,idxrms)+zitem**2
+           sta(js)%pop(ibin,ibin2,ibin3,ji)=sta(js)%pop(ibin,ibin2,ibin3,ji)+1
+         endif
         endif
       enddo loopitem1
 
@@ -1157,7 +1275,7 @@ loopdata : do jd=1,nbdata
           !from>=CY33, scatt wind sols furthest apart are rejected with an evt.depar2big flag
           if (lactive.and.lrejected) then
             if(mfbk(jd,idevt)/=nindef) then
-              if(btest(mfbk(jd,idevt),31-20)) &
+              if(.not.btest(mfbk(jd,idevt),31-22)) &
                            sta(js)%pop(idxvqc,1,1,ji)=sta(js)%pop(idxvqc,1,1,ji)+1
             else
                            sta(js)%pop(idxvqc,1,1,ji)=sta(js)%pop(idxvqc,1,1,ji)+1
@@ -1191,7 +1309,7 @@ loopdata : do jd=1,nbdata
             !from>=CY33, scatt wind sols furthest apart are rejected with an evt.depar2big flag
             if (lactive.and.lrejected) then
               if(mfbk(jd,idevt)/=nindef) then
-                 if(btest(mfbk(jd,idevt),31-20)) cstatus='rejvarqc'
+                 if(btest(mfbk(jd,idevt),31-22)) cstatus='rejvarqc'
               else
                  cstatus='rejvarqc'
               endif
@@ -1201,16 +1319,16 @@ loopdata : do jd=1,nbdata
               ! further explanation of rejection of non-blaklisted data
               ! using the datum & report events, the most likely is last
               if (mfbk(jd,idevt)/=nindef) then
-                if (btest(mfbk(jd,idevt),31-6 )) cstatus='rejbyT'
-                if (btest(mfbk(jd,idevt),31-9 )) cstatus='rejvcons'
-                if (btest(mfbk(jd,idevt),31-13)) cstatus='rejdupli'
-                if (btest(mfbk(jd,idevt),31-17)) cstatus='rejredlv'
-                if (btest(mfbk(jd,idevt),31-21)) cstatus='rejfgchk'
+                if (btest(mfbk(jd,idevt),31-12 )) cstatus='rejbyT'
+                if (btest(mfbk(jd,idevt),31-14 )) cstatus='rejvcons'
+                if (btest(mfbk(jd,idevt),31-17)) cstatus='rejdupli'
+                if (btest(mfbk(jd,idevt),31-19)) cstatus='rejredlv'
+                if (btest(mfbk(jd,idevt),31-23)) cstatus='rejfgchk'
                 if (btest(mfbk(jd,idevt),31-27)) cstatus='rejRDB'
-                if (btest(mfbk(jd,idevt),31-5 )) cstatus='rejrept'
+                if (btest(mfbk(jd,idevt),31-11 )) cstatus='rejrept'
               endif
               if (mfbk(jd,irevt)/=nindef) then
-                if (btest(mfbk(jd,irevt),31-23)) cstatus='rejthin'
+                if (btest(mfbk(jd,irevt),31-28)) cstatus='rejthin'
               endif
             endif
           endif
@@ -1365,10 +1483,6 @@ loopdata : do jd=1,nbdata
             .or. sta(js)%fovgrib == 'y' .or. sta(js)%locgrib == 'y')) then
 
 
-
-
-
-
       ! ---- Update gridded stats. ---------------------------
 
 ! get the location indexes of the observation within the grid
@@ -1384,65 +1498,47 @@ loopdata : do jd=1,nbdata
       if ( zlon .lt. 0. ) zlon=360+zlon   
       if ( zlon .eq. 360. )  zlon=0.
 
+!     Decide if the current obs is to be included in the targeted sites gridded product
       if (sta(js)%locgrib == 'y') then
        llocinclude=.false.
        looploc: do ia=1, sta(js)%nbrlocareas
-         if (zlat.ge.sta(js)%locareassouth(ia) .and. zlat.le.sta(js)%locareasnorth(ia)) then
-           if ( sta(js)%locareaswest(ia) .gt. sta(js)%locareaseast(ia) ) then
-              if ( zlon .ge. sta(js)%locareaswest(ia) .or. zlon .le. sta(js)%locareaseast(ia)) llocinclude=.true.
-           else
-            if (zlon.ge.sta(js)%locareaswest(ia) .and. zlon.le.sta(js)%locareaseast(ia)) llocinclude=.true.
-           endif
-         endif
+        if (zlat.ge.sta(js)%locareassouth(ia) .and. zlat.le.sta(js)%locareasnorth(ia)) then
+          if ( sta(js)%locareaswest(ia) .gt. sta(js)%locareaseast(ia) ) then
+           if (zlon .ge. sta(js)%locareaswest(ia) .or. zlon .le. sta(js)%locareaseast(ia)) llocinclude=.true.
+          else
+           if (zlon.ge.sta(js)%locareaswest(ia) .and. zlon.le.sta(js)%locareaseast(ia)) llocinclude=.true.
+          endif
+        endif
        enddo looploc
       endif
 
-! define time binning
-      if ( sta(js)%nbr_tslot .gt. 1) then
-        iyear1 =mfbk(jd,idate)/10000
-        imon1  =mod(mfbk(jd,idate)/100,100)
-        iday1  =mod(mfbk(jd,idate),100)
-        ihour1 =mfbk(jd,irtim)/10000
-        imin1  =mod(mfbk(jd,irtim)/100,100)
-
-        iyear2 =idatecycle/1000000
-        imon2  =mod(idatecycle/10000,100)
-        iday2  =mod(idatecycle/100,100)
-        ihour2 =mod(idatecycle,100)
-        imin2  =0
-
-        call mindiff(iyear1,imon1,iday1,ihour1,imin1,&
-                &iyear2,imon2,iday2,ihour2,imin2,imindiff,iret)
-        if(iret /= 0) then
-           write(6,*)iyear1,imon1,iday1,ihour1,imin1,&
-          &iyear2,imon2,iday2,ihour2,imin2,imindiff,iret
-           call abor1('error in mindiff')
-        endif
-
-
-        if ( imindiff .gt. 0 ) then
-           imindiff=imindiff+180
-           itime=int(imindiff/(sta(js)%tslot*60))+1
-        else
-           imindiff=180+imindiff
-           itime=int(imindiff/(sta(js)%tslot*60))+1
-        endif
-      else
-         itime=1
-      endif 
-
-      if ( itime .gt. sta(js)%nbr_tslot ) cycle loopdata
+      if ( itime .gt. sta(js)%nbr_tslot ) cycle loopstat
 
 !     For polar orbiting satellites, the difference of the solar time between the ascending 
 !     and descending orbits is higher than few hours (except for higly inclined orbit e.g TRMM)
+!     The test assumes that observations in the ODB are time sorted (which is generally the case)
+!     sta(js)%lstime contains the solar time for the previous observation
       if (sta(js)%orbitstat == 'y') then
-        call utc_to_solartime(mfbk(jd,idate),mfbk(jd,irtim),zlon,stime)
-        stime=stime+1
-        if (abs(stime-sta(js)%lstime) .gt. 7) then
-          if (sta(js)%orbitmode == 2) iorbit=1
-          if (sta(js)%orbitmode == 1) iorbit=2
-        else
-          iorbit=sta(js)%orbitmode
+        if (sta(js)%lstime == -99 .and. allocated(iorbitsatid)) then
+          looporbit:do ii=1, norbits
+            if (iorbitsatid(ii)==sta(js)%satellite) then
+             sta(js)%lstime=iorbittime(ii)
+             sta(js)%orbitmode=iorbitmode(ii)
+             exit looporbit
+            endif
+          enddo looporbit
+        endif
+        if (sta(js)%lstime == -99 .and. abs(zlat) .lt. 20.) then
+         call utc_to_solartime(mfbk(jd,idate),mfbk(jd,irtim),zlon,sta(js)%lstime)
+        endif
+        iorbit=sta(js)%orbitmode
+        if (sta(js)%lstime/=-99) then
+          call utc_to_solartime(mfbk(jd,idate),mfbk(jd,irtim),zlon,stime)
+          stime=stime+1
+          if (abs(stime-sta(js)%lstime) .gt. 7) then
+           if (sta(js)%orbitmode == 2) iorbit=1
+           if (sta(js)%orbitmode == 1) iorbit=2
+          endif
         endif
       endif
 
@@ -1508,9 +1604,9 @@ loopdata : do jd=1,nbdata
           do id3=1, nscans
            do id2=1, nlevs
             do id1=1, sta(js)%nbr_tslot
-              allocate(statgridG(js)%StatG(id1,id2,id3,id4,id5)%stat2D(nbgrlat,nbgrlon))
-               statgridG(js)%StatG(id1,id2,id3,id4,id5)%stat2D(:,:)=badvalue
-               if ( id4 .ge. 2*nparams+1) statgridG(js)%StatG(id1,id2,id3,id4,id5)%stat2D(:,:)=0.
+             allocate(statgridG(js)%StatG(id1,id2,id3,id4,id5)%stat2D(nbgrlat,nbgrlon))
+              statgridG(js)%StatG(id1,id2,id3,id4,id5)%stat2D(:,:)=grib_missing
+              if ( id4 .ge. 2*nparams+1) statgridG(js)%StatG(id1,id2,id3,id4,id5)%stat2D(:,:)=0.
             enddo
            enddo
           enddo
@@ -1526,51 +1622,51 @@ loopdata : do jd=1,nbdata
       endif
 
       if (sta(js)%lowresgrib == 'y' .and. .not.sta(js)%lres) then
-          sta(js)%lres=.true.
-          nscans=max(1,sta(js)%nbbin2)
-          if (sta(js)%fovgrib == 'y') nscans=1
-          if (sta(js)%orbitstat == 'y') nscans=2
-          allocate(statgridH(js)%StatH(sta(js)%nbr_tslot,nlevs,nscans,3*nparams+1,sta(js)%nbflag,nbsurfs))
-          do id6=1, nbsurfs
-           do id5=1, sta(js)%nbflag
-            do id4=1, 3*nparams+1
-             do id3=1, nscans
-              do id2=1, nlevs
-               do id1=1, sta(js)%nbr_tslot
-                 allocate(statgridH(js)%StatH(id1,id2,id3,id4,id5,id6)%stat2D(nbhrlat,nbhrlon))
-                 statgridH(js)%StatH(id1,id2,id3,id4,id5,id6)%stat2D(:,:)=badvalue
-                 if (id4 .ge. 2*nparams+1) statgridH(js)%StatH(id1,id2,id3,id4,id5,id6)%stat2D(:,:)=0.
-               enddo
-              enddo
+        sta(js)%lres=.true.
+        nscans=max(1,sta(js)%nbbin2)
+        if (sta(js)%fovgrib == 'y') nscans=1
+        if (sta(js)%orbitstat == 'y') nscans=2
+        allocate(statgridH(js)%StatH(sta(js)%nbr_tslot,nlevs,nscans,3*nparams+1,sta(js)%nbflag,nbsurfs))
+        do id6=1, nbsurfs
+         do id5=1, sta(js)%nbflag
+          do id4=1, 3*nparams+1
+           do id3=1, nscans
+            do id2=1, nlevs
+             do id1=1, sta(js)%nbr_tslot
+              allocate(statgridH(js)%StatH(id1,id2,id3,id4,id5,id6)%stat2D(nbhrlat,nbhrlon))
+              statgridH(js)%StatH(id1,id2,id3,id4,id5,id6)%stat2D(:,:)=grib_missing
+              if (id4 .ge. 2*nparams+1) statgridH(js)%StatH(id1,id2,id3,id4,id5,id6)%stat2D(:,:)=0.
              enddo
             enddo
            enddo
           enddo
+         enddo
+        enddo
       endif
 
 !     Memory allocation of Field of View (FOV) dependent statistics
 !     Done once for each stat block
       if (.not.allocated(statgridFV))  then
-         allocate(statgridFV(maxstat))
+        allocate(statgridFV(maxstat))
       endif
 
       if ( sta(js)%fovgrib == 'y' .and. sta(js)%nbbin2 .gt. 0 .and. .not.sta(js)%lfov ) then
-          sta(js)%lfov=.true.
-          nscans=max(1,sta(js)%nbbin2)
-          allocate(statgridFV(js)%StatFV(sta(js)%nbr_tslot,nlevs,3*nparams+1,sta(js)%nbflag,sta(js)%nbbin2))
-          do id5=1,nscans
-           do id4=1, sta(js)%nbflag
-            do id3=1, 3*nparams+1
-             do id2=1, nlevs
-              do id1=1, sta(js)%nbr_tslot
-               allocate(statgridFV(js)%StatFV(id1,id2,id3,id4,id5)%stat2D(nbhrlat,nbhrlon))
-               statgridFV(js)%StatFV(id1,id2,id3,id4,id5)%stat2D(:,:)=badvalue
-               if ( id3 .ge. 2*nparams+1) statgridFV(js)%StatFV(id1,id2,id3,id4,id5)%stat2D(:,:)=0.
-              enddo
-             enddo
+        sta(js)%lfov=.true.
+        nscans=max(1,sta(js)%nbbin2)
+        allocate(statgridFV(js)%StatFV(sta(js)%nbr_tslot,nlevs,3*nparams+1,sta(js)%nbflag,sta(js)%nbbin2))
+        do id5=1,nscans
+         do id4=1, sta(js)%nbflag
+          do id3=1, 3*nparams+1
+           do id2=1, nlevs
+            do id1=1, sta(js)%nbr_tslot
+             allocate(statgridFV(js)%StatFV(id1,id2,id3,id4,id5)%stat2D(nbhrlat,nbhrlon))
+             statgridFV(js)%StatFV(id1,id2,id3,id4,id5)%stat2D(:,:)=grib_missing
+             if ( id3 .ge. 2*nparams+1) statgridFV(js)%StatFV(id1,id2,id3,id4,id5)%stat2D(:,:)=0.
             enddo
            enddo
           enddo
+         enddo
+        enddo
       endif
 
 !     Memory allocation of Solar time dependent gridded statistics
@@ -1591,7 +1687,7 @@ loopdata : do jd=1,nbdata
            do id2=1, nlevs
             do id1=1, 24
              allocate(statgridSOL(js)%StatH(id1,id2,id3,id4,id5,1)%stat2D(1,1))
-             statgridSOL(js)%StatH(id1,id2,id3,id4,id5,1)%stat2D(1,1)=badvalue
+             statgridSOL(js)%StatH(id1,id2,id3,id4,id5,1)%stat2D(1,1)=grib_missing
              if (id4 .ge. 2*nparams+1) statgridSOL(js)%StatH(id1,id2,id3,id4,id5,1)%stat2D(1,1)=0.
             enddo
            enddo
@@ -1619,7 +1715,7 @@ loopdata : do jd=1,nbdata
            do id2=1, nlevs
             do id1=1, sta(js)%nbr_tslot
              allocate(statgridLOC(js)%StatH(id1,id2,id3,id4,id5,id6)%stat2D(nblocrlat,nblocrlon))
-             statgridLOC(js)%StatH(id1,id2,id3,id4,id5,id6)%stat2D(:,:)=badvalue
+             statgridLOC(js)%StatH(id1,id2,id3,id4,id5,id6)%stat2D(:,:)=grib_missing
              if (id4 .ge. 2*nparams+1) statgridLOC(js)%StatH(id1,id2,id3,id4,id5,id6)%stat2D(:,:)=0.
             enddo
            enddo
@@ -1656,8 +1752,11 @@ loopdata : do jd=1,nbdata
       endif
 
 !     Define local variables to be used for the computation of the integrated total column (DU)
+!     At the moment, it does not work properly for duplicate observations
+!     A duplicate test can be added but the flag is not available for all observation types
       ldu=.false.        ! ldu activated only for ro3
-      if ((ityp==206 .and. ipar==206) .or. (ibufrtyp==206 .and. ibufrpar==15020)) then
+      if ((ityp==206 .and. (ipar==206 .or. ipar==9)) .or. &
+          (ibufrtyp==206 .and. (ibufrpar==15020 .or. ibufrpar==13098))) then
        ldu=.true.
        if (.not.allocated(zlat_pre)) then
         if (.not.lalldata) then
@@ -1666,10 +1765,10 @@ loopdata : do jd=1,nbdata
           allocate(press_pre(insdef))
           allocate(lnextfov(insdef,maxlevo3))
         else
-          allocate(zlat_pre(1000))
-          allocate(zlon_pre(1000))
-          allocate(press_pre(1000))
-          allocate(lnextfov(1000,maxlevo3))
+          allocate(zlat_pre(maxstat))
+          allocate(zlon_pre(maxstat))
+          allocate(press_pre(maxstat))
+          allocate(lnextfov(maxstat,maxlevo3))
         endif
         allocate(dp(maxlevo3))
         zlat_pre(:)=rindef
@@ -1678,13 +1777,12 @@ loopdata : do jd=1,nbdata
         dp(:)=1.
        endif
        dp(:)=1.
-       if ( zlat .ne. zlat_pre(js) .or. zlon .ne. zlon_pre(js) ) then
+       if (zlat .ne. zlat_pre(js) .or. zlon .ne. zlon_pre(js)) then   ! new field of view
          zlat_pre(js)=zlat
          zlon_pre(js)=zlon
          lnextfov(js,:)=.false.
        endif
       endif
-
 
       ! First, locate pressure bin if nbbin=0, otherwise set bin index 
       nbint=0
@@ -1712,15 +1810,9 @@ loopdata : do jd=1,nbdata
         if (iverb>2) print*,'updsoft:data ',jd,' selected at p=',zrmspress(ibin)
       else 
         !the default bin index is the vertcoord itself i.e. the channel index
-        llairs=.false.
-        lliasi=.false.
-        if (istid/=nindef) then
-          if  (iins==78411) llairs=.true.
-          if  (iins==416) lliasi=.true.
-        else
-          if  (iins==12001) llairs=.true.
-          if  (iins==11001) lliasi=.true.
-        endif
+        llairs=(iins==78411 .or. iins==120010000)
+        lliasi=(iins==416 .or. iins==110010000)
+        llcris=(iins==22427 .or. iins==360010000)
         if (llairs) then
           iairschan=int(rfbk(jd,idpre))
           if (iairschan.lt.1 .or. iairschan.gt.iairsarraysize) then
@@ -1733,7 +1825,9 @@ loopdata : do jd=1,nbdata
             else
               ibin=-1
             endif
-            if (ibin.lt.0) then
+!           if an AIRS channels is not defined in iasi channels definition file
+!           obstat will add it without failing (allow users to flexibily use other channels)
+            if (ibin.lt.0) then    
               imaxchan=size(mairschannel)
               if (.not.allocated(hsrischannel_temp)) allocate(hsrischannel_temp(imaxchan))
               if (.not.allocated(hsrisfreq_temp)) allocate(hsrisfreq_temp(imaxchan))
@@ -1781,13 +1875,12 @@ loopdata : do jd=1,nbdata
             else
               ibin=-1
             endif
+!           if an IASI channels is not defined in iasi channels definition file
+!           obstat will add it without failing (allow users to flexibily use other channels)
             if (ibin.lt.0) then
-!  if an IASI channels is not defined in iasi channels definition file
-!    obstat will add it without failing (allow users to flexibily use other channels)
               imaxchan=size(miasichannel)
               if (.not.allocated(hsrischannel_temp)) allocate(hsrischannel_temp(imaxchan))
               if (.not.allocated(hsrisfreq_temp)) allocate(hsrisfreq_temp(imaxchan))
-
 
               hsrischannel_temp(1:imaxchan)=miasichannel(1:imaxchan)
               hsrisfreq_temp(1:imaxchan)=iasifreq(1:imaxchan)
@@ -1823,6 +1916,59 @@ loopdata : do jd=1,nbdata
              'not expected but being added for this obstat run '
             endif
           endif
+        elseif (llcris) then
+          icrischan=int(rfbk(jd,idpre))
+          if (icrischan.lt.1 .or. icrischan.gt.1305) then
+            print*,'upsoft: icrischan: ',icrischan
+            call abor1('upsoft: unacceptable CrIS channel number')
+          else
+            hsrismaxch=size(mcrisindex)
+            if (hsrismaxch .ge. icrischan) then
+              ibin=mcrisindex(icrischan)
+            else
+              ibin=-1
+            endif
+!           if an CrIS channel is not defined in CrIS channels definition file
+!           obstat will add it without failing (allow users to flexibily use other channels)
+            if (ibin.lt.0) then
+              imaxchan=size(mcrischannel)
+              if (.not.allocated(hsrischannel_temp)) allocate(hsrischannel_temp(imaxchan))
+              if (.not.allocated(hsrisfreq_temp)) allocate(hsrisfreq_temp(imaxchan))
+
+              hsrischannel_temp(1:imaxchan)=mcrischannel(1:imaxchan)
+              hsrisfreq_temp(1:imaxchan)=crisfreq(1:imaxchan)
+
+              deallocate(mcrischannel); allocate(mcrischannel(imaxchan+1))
+              deallocate(crisfreq); allocate(crisfreq(imaxchan+1))
+
+              mcrischannel(1:imaxchan)=hsrischannel_temp(1:imaxchan)
+              mcrischannel(imaxchan+1)=icrischan
+
+
+              crisfreq(1:imaxchan)=hsrisfreq_temp(1:imaxchan)
+              crisfreq(imaxchan+1)=999.
+
+              hsrismaxch=size(mcrischannel)
+              if (size(mcrisindex) .lt. icrischan) then
+                imaxchan=size(mcrisindex)
+                allocate(hsrisindex_temp(imaxchan))
+                hsrisindex_temp(1:imaxchan)=mcrisindex(1:imaxchan)
+                deallocate(mcrisindex); allocate(mcrisindex(icrischan))
+                mcrisindex(:)=-99
+                mcrisindex(1:imaxchan)=hsrisindex_temp(1:imaxchan)
+                mcrisindex(icrischan)=hsrismaxch
+
+                deallocate(hsrisindex_temp)
+              else
+                mcrisindex(icrischan)=hsrismaxch
+              endif
+
+              ibin=mcrisindex(icrischan)
+              deallocate(hsrischannel_temp,hsrisfreq_temp)
+              print*,'upsoft: CrIS channel ',icrischan, &
+             'not expected but being added for this obstat run '
+            endif
+          endif
         else
 !         ibint is introduced to allow a flexible of pressure binning including overlapping layers
           ibint=0
@@ -1841,8 +1987,10 @@ loopdata : do jd=1,nbdata
                  sta(js)%pres_b(1)=101325.0
               endif
               ilayer=0   ! default
+              iinstr=iins
+              if (ireporttype /= nindef) iinstr=int(iinstr/10000)
               satpidloop8: do jj=1,isatpnbids
-                if (iins==isatpinstrid(jj) .and. &
+                if (iinstr==isatpinstrid(jj) .and. &
                     zpre >= satplower(jj) .and. zpre < satpupper(jj) .and. &
                     (isatpparam(jj)==ibufrpar .or. isatpparam(jj)==99999)) then
                   ilayer=isatpbin(jj)
@@ -1880,43 +2028,36 @@ loopdata : do jd=1,nbdata
               if (ldu) press_pre(js)=zpre
               ibin=ilayer
             elseif (any(sta(js)%typ(1)==(/1,3,9,11,13,14,15,19,21,22,23,24,63,140,165,400,122,139,300,301,200,302/))) then
-              ibin=1
-              if (iins == 46018 .and. mfbk(jd,ipolarisation) == 1) ibin=2    ! Special treatment for SMOS
+              ibin=1                                   ! for conventional observations
+              if ((iins == 46018 .or. iins == 180010000) .and. mfbk(jd,ipolarisation) == 1) ibin=2  ! Special treatment for SMOS
             else
               ibin=int(zpre)
             endif
             if (ibin == 0) ibin=1      ! Consider total column instead
           else
-            ! User defined pressure layers for certain types of data (coded explicitely here)
-            ! A criteria will be added instead of the explicit list
-            if (any(sta(js)%typ(1)==(/88,89,88,90,91,92,140,141,142,143,144,145,101,102,106,32,33,34,35,36,37,206/))) then
-              if (any(sta(js)%par(1)==(/3,4,41,42,7,11003,11004,12001,13001,12101,2,206,174,181,182,183,184,185,&
-                 186,188,193/))) then
-                if ( sta(js)%nbbin .ge. 1 ) then
-                  llpres=.false.
-                  satoblayer: do jj=1, sta(js)%nbbin
-                    if ( zpre >= sta(js)%pres_t(jj)  .and. &
-                    zpre < sta(js)%pres_b(jj) ) then
-                      nbint=nbint+1
-                      ibint(nbint)=jj
-                      ibin=jj
-                      llpres=.true.
-                      if (ldu) then   ! for ozone only to compute column integrated ozone
-                        if (press_pre(js)==rindef) press_pre(js)=sta(js)%pres_t(ibin)
-                        dp(ibin)=1.
-                        if (zpre==sta(js)%pres_t(ibin) .or. press_pre(js) .ge. sta(js)%pres_t(ibin)) then
-                          dp(ibin)=1.
-                        elseif (zpre .gt. press_pre(js) .and. press_pre(js).lt.sta(js)%pres_t(ibin)) then
-                          dp(ibin)=(zpre-sta(js)%pres_t(ibin))/(zpre-press_pre(js))
-                        endif
-                      endif
+            if ( sta(js)%nbbin .ge. 1 ) then    ! treat stat blocks with user defined pressure layers
+              llpres=.false.
+              satoblayer: do jj=1, sta(js)%nbbin
+                if ( zpre >= sta(js)%pres_t(jj)  .and. &
+                zpre < sta(js)%pres_b(jj) ) then
+                  nbint=nbint+1
+                  ibint(nbint)=jj
+                  ibin=jj
+                  llpres=.true.
+                  if (ldu) then   ! for ozone only to compute column integrated ozone
+                    if (press_pre(js)==rindef) press_pre(js)=sta(js)%pres_t(ibin)
+                    dp(ibin)=1.
+                    if (zpre==sta(js)%pres_t(ibin) .or. press_pre(js) .ge. sta(js)%pres_t(ibin)) then
+                      dp(ibin)=1.
+                    elseif (zpre .gt. press_pre(js) .and. press_pre(js).lt.sta(js)%pres_t(ibin)) then
+                      dp(ibin)=(zpre-sta(js)%pres_t(ibin))/(zpre-press_pre(js))
                     endif
-                  enddo satoblayer
-                  if (ldu) press_pre(js)=zpre
-                if (.not.llpres)  cycle loopstat
-              endif
+                  endif
+                endif
+              enddo satoblayer
+              if (ldu) press_pre(js)=zpre
+              if (.not.llpres)  cycle loopstat
             endif
-          endif
          endif
         endif
       endif
@@ -1953,13 +2094,16 @@ loopdata : do jd=1,nbdata
       if (sta(js)%nbchannels .gt. 0 ) then
          lchannel=.false.
          if (llairs) then
-           if (ANY(mairsindex(sta(js)%channels(:))==ibin)) lchannel=.true. 
+          lchannel=(ANY(mairsindex(sta(js)%channels(:))==ibin))
          elseif (lliasi) then
-           if (ANY(miasiindex(sta(js)%channels(:))==ibin)) lchannel=.true. 
+          lchannel=(ANY(miasiindex(sta(js)%channels(:))==ibin)) 
+         elseif (llcris) then
+          lchannel=(ANY(mcrisindex(sta(js)%channels(:))==ibin)) 
          else
-           if (ANY(sta(js)%channels(:)==ibin)) lchannel=.true. 
+          lchannel=(ANY(sta(js)%channels(:)==ibin)) 
          endif
 
+         levels_update=.false.
          if (.not.lchannel)  then
             cycle loopstat
          else
@@ -1971,6 +2115,11 @@ loopdata : do jd=1,nbdata
               endif
             elseif (lliasi) then
               if (miasiindex(sta(js)%channels(ii))==ibin) then
+                ibin=ii
+                exit loop_nbchannels
+              endif
+            elseif (llcris) then
+              if (mcrisindex(sta(js)%channels(ii))==ibin) then
                 ibin=ii
                 exit loop_nbchannels
               endif
@@ -1987,24 +2136,27 @@ loopdata : do jd=1,nbdata
 !     This allow obstat not to fail is the user specified number of channels/levels is not correct
 !     For GPSRO we don't enlarge array for impact heights higher than 50 km.
         if (ibin .gt. nlevs .and. sta(js)%nbbin .ne. 0 ) then
-          if ( sta(js)%typ(1) == 250 ) then
-            if (sta(js)%nbbin .lt. 50) then
-               call enlstatarray(js,ibin,nlevs,nparams,nbgrlat,nbgrlon,nbhrlat,nbhrlon,nblocrlat,nblocrlon)
-            else
-               cycle loopstat
-            endif
-          else
+          if ( ityp == 250 ) then
+           if (sta(js)%nbbin .lt. 60*gpsvertbin) then      ! keep only data below 50km
              call enlstatarray(js,ibin,nlevs,nparams,nbgrlat,nbgrlon,nbhrlat,nbhrlon,nblocrlat,nblocrlon)
+             levels_update=.true.
+           else
+             cycle loopstat
+           endif
+          else
+           call enlstatarray(js,ibin,nlevs,nparams,nbgrlat,nbgrlon,nbhrlat,nbhrlon,nblocrlat,nblocrlon)
+           levels_update=.true.
           endif
         endif
       endif
 
-      if ( nbint == 0 ) then
+      if (nbint == 0) then
         nbintsc=1
         ibint(1)=ibin
       else
         nbintsc=nbint
       endif
+
       if (.not.allocated(lupdatecount)) allocate(lupdatecount(nbintsc))
       do ik=1, nbintsc
        lupdatecount(ik)=.true.
@@ -2044,13 +2196,13 @@ loopdata : do jd=1,nbdata
             if (.not.lundef .and. lbklisted) ixflag=if
           elseif (sta(js)%flagsel(if)==8) then    ! failed obs --------------------
             if (.not.lundef .and. (lrejected.and..not.lbklisted)) ixflag=if
-          elseif (sta(js)%flagsel(if)==9) then    ! obs that passed fg check --------
+          elseif (sta(js)%flagsel(if)==9 .and. idflg/=nindef) then    ! obs that passed fg check --------
             iflag=mfbk(jd,idflg)              ! check if fg QC flag is 2 or 3
             lfgqcflagged= (llbufr.and. (btest(iflag,31-(24+2)) .or. &
                                       & btest(iflag,31-(24+3)))) .or. &
                      (.not.llbufr.and. (ibits(iflag,31-(24+3),2)==2 .or. &
                                         ibits(iflag,31-(24+3),2)==3) )
-            lnotvcons = btest(mfbk(jd,idevt),31-9)
+            lnotvcons = btest(mfbk(jd,idevt),31-14)
             lfgrejected = lrejected .and. (lfgqcflagged .or. lnotvcons)
             if (.not.lundef .and. .not.lpassive .and. .not.(mfbk(jd,idflg)==nindef) &
                 .and. .not.(mfbk(jd,idevt)==nindef) .and. .not.lfgrejected ) ixflag=if
@@ -2058,7 +2210,7 @@ loopdata : do jd=1,nbdata
             if (.not.lundef .and. .not.lrejected .and. .not.lpassive) ixflag=if
           elseif (sta(js)%flagsel(if)==11) then   ! only varbc passive channels ---
             if (.not.lundef .and. (lactive.and.lpassive)) ixflag=if
-          elseif (sta(js)%flagsel(if)==12) then   ! data failed fg check but
+          elseif (sta(js)%flagsel(if)==12 .and. idflg/=nindef) then   ! data failed fg check but
             iflag=mfbk(jd,idflg)              ! check if fg QC flag is 2 or 3
             lfgqcflagged= (llbufr.and. (btest(iflag,31-(24+2)) .or. &
                                       & btest(iflag,31-(24+3)))) .or. &
@@ -2084,116 +2236,117 @@ loopdata : do jd=1,nbdata
             endif
 
             nbchan=sta(js)%nbbin
-            if (allocated(iobs_qi) .and. (ibin==1 .or. size(iobs_qi,1) /= nbchan)) then
-               deallocate(iobs_qi)
-               allocate(iobs_qi(nbchan,maxflag))
-               iobs_qi(:,:)=-1
-            elseif (.not.allocated(iobs_qi)) then
-               allocate(iobs_qi(nbchan,maxflag))
-               iobs_qi(:,:)=-1
+            if (associated(sta(js)%iobs_qi) .and. (ibin==1 .or. levels_update)) then
+               nullify(sta(js)%iobs_qi)
+               allocate(sta(js)%iobs_qi(nbchan,maxflag))
+               sta(js)%iobs_qi(:,:)=-1
+               levels_update=.false.
+            elseif (.not.associated(sta(js)%iobs_qi)) then
+               allocate(sta(js)%iobs_qi(nbchan,maxflag))
+               sta(js)%iobs_qi(:,:)=-1
             endif
 
-            iobscodetype=sta(js)%typ(1)
-            iobsparam=sta(js)%par(1)
             IGsensor=sta(js)%sensor
             IGsat=sta(js)%satellite
 
-
             lextraflags=.true.
             if ( sta(js)%flagsel(if) .ge. 200 ) then    ! User defined data selection criteria
-               call flags_check(jd,sta(js)%flagsel(if),lselect,lextraflags) 
-               if (lselect) then
-                  iobs_qi(ibin,iflag_pos-iflag_offset)=1
-               else
-                  iobs_qi(ibin,iflag_pos-iflag_offset)=0
-               endif
-               if (.not.lextraflags) WRITE(*,*)  "This request flag is not defined:", sta(js)%flagsel(if)
+              call flags_check(jd,sta(js)%flagsel(if),lselect,lextraflags) 
+              if (lselect) then
+                 sta(js)%iobs_qi(ibin,iflag_pos-iflag_offset)=1
+              else
+                 sta(js)%iobs_qi(ibin,iflag_pos-iflag_offset)=0
+              endif
+              if (.not.lextraflags) WRITE(*,*)  "This request flag is not defined:", sta(js)%flagsel(if)
             else                                       ! Basic data selection criteria
-              select case (iobscodetype)
+              select case (ityp)
                case (210,215)
-                  select case (IGsensor)
-                  case (0)
-                   if (iflag_typ /= 4) then 
-                     WRITE(*,*)  "The flag ", sta(js)%flagsel(if), " is not compatible with these data (compatible range is 40-49)"
-                     call abor1('Error updsoft: Use of a non compatible flag')
-                   endif
-                   if (ibin == 1 .and. iobs_qi(1,1)==-1) then 
-                     iobs_qi(:,1:nextraflags)=0
-                     call dataqc_hirs(jd,nbchan,iobs_qi)
-!                     if (.not.btest(mfbk(jd,idevt),31-18)) iobs_qi(ibin,1)=1 ! cloud status is stored in datum_redundant (in hretr.F90)
-                   endif
-                  case (3,4,15,40,41)  ! AMSUA, AMSUB and MHS
-                   if (iflag_typ /= 4) then 
-                     WRITE(*,*)  "The flag ", sta(js)%flagsel(if), " is not compatible with these data (compatible range is 40-49)"
-                     call abor1('Error updsoft: Use of a non compatible flag')
-                   endif
-                   if (ibin == 1 .and. iobs_qi(1,1)==-1) then 
-                     iobs_qi(:,1:nextraflags)=0
-                     call dataqc_amsu(jd,IGsensor,nbchan,iobs_qi)
-                   endif
-                  case (16,11)   ! AIRS & IASI
+                 select case (IGsensor)
+                 case (0)
+                  if (iflag_typ /= 4) then 
+                    WRITE(*,*)  "The flag ", sta(js)%flagsel(if), " is not compatible with these data (compatible range is 40-49)"
+                    call abor1('Error updsoft: Use of a non compatible flag')
+                  endif
+                  if (ibin == 1 .and. sta(js)%iobs_qi(1,1)==-1) then 
+                    sta(js)%iobs_qi(:,1:nextraflags)=0
+                    call dataqc_hirs(jd,nbchan,sta(js)%iobs_qi)
+                  endif
+                 case (3,4,15,40,41,19)  ! AMSUA, AMSUB, MHS, MWTS, MWHS and ATMS
+                  if (iflag_typ /= 4) then 
+                    WRITE(*,*)  "The flag ", sta(js)%flagsel(if), " is not compatible with these data (compatible range is 40-49)"
+                    call abor1('Error updsoft: Use of a non compatible flag')
+                  endif
+                  if (ibin == 1 .and. sta(js)%iobs_qi(1,1)==-1) then 
+                    sta(js)%iobs_qi(:,1:nextraflags)=0
+                    call dataqc_amsu(jd,IGsensor,sta(js)%iobs_qi)
+                  endif
+                 case (16,11,27)   ! AIRS , IASI and CrIS
+                  if (iflag_typ /= 4) then
+                    WRITE(*,*)  "The flag ", sta(js)%flagsel(if), " is not compatible with these data (compatible range is 40-49)"
+                    call abor1('Error updsoft: Use of a non compatible flag')
+                  endif
+                    sta(js)%iobs_qi(ibin,1:nextraflags)=0
+                    if (.not.btest(mfbk(jd,idevt),31-8) .and. &
+                       .not.btest(mfbk(jd,idevt),31-6)) sta(js)%iobs_qi(ibin,1)=1 
+                                                              !cloud status is a when datum_event1.contam_cld_flag@body=0
+                 case (6,9,10,17) ! microwave imagers
                    if (iflag_typ /= 4) then
                      WRITE(*,*)  "The flag ", sta(js)%flagsel(if), " is not compatible with these data (compatible range is 40-49)"
                      call abor1('Error updsoft: Use of a non compatible flag')
                    endif
-                     iobs_qi(ibin,1:nextraflags)=0
-                     if (.not.btest(mfbk(jd,idevt),31-18)) iobs_qi(ibin,1)=1 ! cloud status is stored in datum_redundant (in hretr.F90)
-                  case (6,9,10,17)
-                    if (iflag_typ /= 4) then
-                      WRITE(*,*)  "The flag ", sta(js)%flagsel(if), " is not compatible with these data (compatible range is 40-49)"
-                      call abor1('Error updsoft: Use of a non compatible flag')
-                    endif
-                    iobs_qi(ibin,1:nextraflags)=0
-                    call dataqc_mwimg(IGsensor,jd,lundef,lactive,lpassive,lrejected,lbklisted,iobs_qi(ibin,:))
-                  case (50,51,52,53,54,55,56,171,172,250,251,252,253,254,255,256,257)
-                    if (iflag_typ /= 3) then
-                      WRITE(*,*)  "The flag ", sta(js)%flagsel(if), " is not compatible with these data (compatible range is 30-39)"
-                      call abor1('Error updsoft: Use of a non compatible flag')
-                    endif
-                    if (ibin == 1 .and. iobs_qi(1,1)==-1) then
-                      iobs_qi(:,1:nextraflags)=0
-                      if (rfbk(jd,idpre) == nindef) then
+                   sta(js)%iobs_qi(ibin,1:nextraflags)=0
+                   call dataqc_mwimg(IGsensor,jd,lundef,lactive,lpassive,lrejected,lbklisted,sta(js)%iobs_qi(ibin,:))
+                 case (50,51,52,53,54,55,56,171,172,250,251,252,253,254,255,256,257,258,259)  ! CSR
+                   if (iflag_typ /= 3) then
+                     WRITE(*,*)  "The flag ", sta(js)%flagsel(if), " is not compatible with these data (compatible range is 30-39)"
+                     call abor1('Error updsoft: Use of a non compatible flag')
+                   endif
+                   if (ibin == 1 .and. sta(js)%iobs_qi(1,1)==-1) then
+                     sta(js)%iobs_qi(:,1:nextraflags)=0
+                     if (ipclear_item /= nindef) then
+                      if (rfbk(jd,ipclear) == nindef) then
                         lextraflags=.false.
                         WRITE(*,*)  "Warning: Data selection information is not present in your current data set"
                       else
-                        call dataqc_csr(IGsensor,jd,nbchan,iobs_qi)
+                        call dataqc_csr(IGsensor,jd,nbchan,sta(js)%iobs_qi)
                       endif
-                    endif
-                  end select
-               case (88,89,90)
-                  iobs_qi(ibin,1:nextraflags)=0
-                  if (iflag_typ /= 2) then
-                    WRITE(*,*)  "The flag ", sta(js)%flagsel(if), " is not compatible with these data (compatible range is 20-29)"
-                    call abor1('Error updsoft: Use of a non compatible flag')
-                  endif
-                  if (iqi1_item == nindef) then
-                    lextraflags=.false.
-                    WRITE(*,*)  "Warning: Data selection information is not present in you current data set"
-                  else
-                    call dataqc_amv(IGsensor,jd,iobs_qi(ibin,:))
-                  endif
-               case (206,181,182,183,184,185,186,188)
-                  if (iflag_typ /= 5) then
-                    WRITE(*,*)  "The flag ", sta(js)%flagsel(if), " is not compatible with these data (compatible range is 50-59)"
-                    call abor1('Error updsoft: Use of a non compatible flag')
-                  endif
-                  if (ibin == 1 .and. iobs_qi(1,1)==-1) then 
-                    iobs_qi(:,1:nextraflags)=0
-                    if ((sta(js)%flagsel(if)>50 .and. isoe_item==nindef) .or. &
-                      & (sta(js)%flagsel(if)==50 .and. ireo3qc_item==nindef)) then
-                      lextraflags=.false.
-                      WRITE(*,*)  "Warning: Data selection information is not present in your current data set"
-                    else
-                      call dataqc_o3(jd,nbchan,iobs_qi)
-                    endif
-                  endif
+                     endif
+                   endif
+                 end select
+               case (88,89,90)    ! AMVs
+                 sta(js)%iobs_qi(ibin,1:nextraflags)=0
+                 if (iflag_typ /= 2) then
+                   WRITE(*,*)  "The flag ", sta(js)%flagsel(if), " is not compatible with these data (compatible range is 20-29)"
+                   call abor1('Error updsoft: Use of a non compatible flag')
+                 endif
+                 if (iqi1_item == nindef) then
+                   lextraflags=.false.
+                   WRITE(*,*)  "Warning: Data selection information is not present in you current data set"
+                 else
+                   call dataqc_amv(IGsensor,jd,sta(js)%iobs_qi(ibin,:))
+                 endif
+               case (206)   
+                 if (iflag_typ /= 5) then
+                   WRITE(*,*)  "The flag ", sta(js)%flagsel(if), " is not compatible with these data (compatible range is 50-59)"
+                   call abor1('Error updsoft: Use of a non compatible flag')
+                 endif
+                 if (ibin == 1 .and. sta(js)%iobs_qi(1,1)==-1) then 
+                   sta(js)%iobs_qi(:,1:nextraflags)=0
+                   if ((sta(js)%flagsel(if)>50 .and. isoe_item==nindef) .or. &
+                     & (sta(js)%flagsel(if)==50 .and. ireo3qc_item==nindef)) then
+                     lextraflags=.false.
+                     WRITE(*,*)  "Warning: Data selection information is not present in your current data set"
+                   else
+                     call dataqc_o3(jd,nbchan,sta(js)%iobs_qi)
+                   endif
+                 endif
               end select
             endif
 
             do iff=maxflag, 1, -1
               if ( iflag_pos == iflag_offset+iff ) then
                if (lextraflags) then
-                 if (.not.lundef .and. iobs_qi(ibin,iff) .eq. 1) ixflag=if
+                 if (.not.lundef .and. sta(js)%iobs_qi(ibin,iff) .eq. 1) ixflag=if
                else
                  ixflag=0
                endif
@@ -2202,7 +2355,6 @@ loopdata : do jd=1,nbdata
           endif
 
           if (ixflag == 0) CYCLE loopflag8
-
 
         ! Then, update the statistics arrays.
           lnodata=.false.
@@ -2245,7 +2397,8 @@ loopdata : do jd=1,nbdata
             endif
 
             if ( ji == 1 .and. zitem == rindef) lnodata=.true.
-            if (zitem == rindef .or. (ifcsens_item==iitm .and. zitem==0.)) cycle loopitem8
+            if (zitem == rindef) cycle loopitem8
+            if (ifcsens_item==iitm .and. (zitem==0. .or. rfbk(jd,iandp)==rindef .or. lpassive)) cycle loopitem8 
 
 
             ldu=(ldu .and. (iitm==idval_item .or. iitm==ifgdp_item &     ! the multiplication by the obs weight is to be applied
@@ -2261,7 +2414,7 @@ loopdata : do jd=1,nbdata
              do ik=1, nbintsc
                 zdp=1.
                 if (ldu) zdp=dp(ibint(ik))
-                if (statgridG(js)%StatG(itime,ibint(ik),ibin2,ji,ixflag)%stat2D(ilat,ilon) == badvalue) then
+                if (statgridG(js)%StatG(itime,ibint(ik),ibin2,ji,ixflag)%stat2D(ilat,ilon) == grib_missing) then
                   statgridG(js)%StatG(itime,ibint(ik),ibin2,ji,ixflag)%stat2D(ilat,ilon)=0.
                   statgridG(js)%StatG(itime,ibint(ik),ibin2,ji+nparams,ixflag)%stat2D(ilat,ilon)=0.
                 endif
@@ -2283,7 +2436,7 @@ loopdata : do jd=1,nbdata
               do ik=1, nbintsc
                  zdp=1.
                  if (ldu) zdp=dp(ibint(ik))
-                 if (statgridH(js)%StatH(itime,ibint(ik),ibin2,ji,ixflag,is)%stat2D(jlat,jlon) == badvalue) then
+                 if (statgridH(js)%StatH(itime,ibint(ik),ibin2,ji,ixflag,is)%stat2D(jlat,jlon) == grib_missing) then
                    statgridH(js)%StatH(itime,ibint(ik),ibin2,ji,ixflag,is)%stat2D(jlat,jlon)=0.
                    statgridH(js)%StatH(itime,ibint(ik),ibin2,ji+nparams,ixflag,is)%stat2D(jlat,jlon)=0.
                  endif
@@ -2296,7 +2449,7 @@ loopdata : do jd=1,nbdata
                      statgridH(js)%StatH(itime,ibint(ik),ibin2,ji+1+2*nparams,ixflag,is)%stat2D(jlat,jlon)+1
                  endif
                  if ( Is_all /= -1 .and. Is /= Is_all ) then       ! for all surface types if requested
-                   if (statgridH(js)%StatH(itime,ibint(ik),ibin2,ji,ixflag,is_all)%stat2D(jlat,jlon) == badvalue ) then
+                   if (statgridH(js)%StatH(itime,ibint(ik),ibin2,ji,ixflag,is_all)%stat2D(jlat,jlon) == grib_missing ) then
                     statgridH(js)%StatH(itime,ibint(ik),ibin2,ji,ixflag,is_all)%stat2D(jlat,jlon)=0.
                     statgridH(js)%StatH(itime,ibint(ik),ibin2,ji+nparams,ixflag,is_all)%stat2D(jlat,jlon)=0.
                    endif
@@ -2314,7 +2467,7 @@ loopdata : do jd=1,nbdata
 
 !           Gather statistics for low res gridded solar time dependent stats
             if (sta(js)%solartimegrib == 'y') then
-               if (statgridSOL(js)%StatH(stime,ibin,ibin2,ji,ixflag,1)%stat2D(1,1) == badvalue) then
+               if (statgridSOL(js)%StatH(stime,ibin,ibin2,ji,ixflag,1)%stat2D(1,1) == grib_missing) then
                  statgridSOL(js)%StatH(stime,ibin,ibin2,ji,ixflag,1)%stat2D(1,1)=0.
                  statgridSOL(js)%StatH(stime,ibin,ibin2,ji+nparams,ixflag,1)%stat2D(1,1)=0.
                endif
@@ -2330,7 +2483,7 @@ loopdata : do jd=1,nbdata
             if (sta(js)%fovgrib == 'y') then
               zdp=1.
               if (ldu) zdp=dp(ibin)
-              if (statgridFV(js)%StatFV(itime,ibin,ji,ixflag,ibinfv)%stat2D(jlat,jlon) == badvalue) then
+              if (statgridFV(js)%StatFV(itime,ibin,ji,ixflag,ibinfv)%stat2D(jlat,jlon) == grib_missing) then
                 statgridFV(js)%StatFV(itime,ibin,ji,ixflag,ibinfv)%stat2D(jlat,jlon)=0.
                 statgridFV(js)%StatFV(itime,ibin,ji+nparams,ixflag,ibinfv)%stat2D(jlat,jlon)=0.
               endif
@@ -2349,7 +2502,7 @@ loopdata : do jd=1,nbdata
               do ik=1, nbintsc
                  zdp=1.
                  if (ldu) zdp=dp(ibint(ik))
-                 if (statgridLOC(js)%StatH(itime,ibint(ik),ibin2,ji,ixflag,is)%stat2D(klat,klon) == badvalue) then
+                 if (statgridLOC(js)%StatH(itime,ibint(ik),ibin2,ji,ixflag,is)%stat2D(klat,klon) == grib_missing) then
                    statgridLOC(js)%StatH(itime,ibint(ik),ibin2,ji,ixflag,is)%stat2D(klat,klon)=0.
                    statgridLOC(js)%StatH(itime,ibint(ik),ibin2,ji+nparams,ixflag,is)%stat2D(klat,klon)=0.
                  endif
@@ -2362,7 +2515,7 @@ loopdata : do jd=1,nbdata
                      statgridLOC(js)%StatH(itime,ibint(ik),ibin2,ji+1+2*nparams,ixflag,is)%stat2D(klat,klon)+1
                  endif
                  if ( Is_all /= -1 .and. Is /= Is_all ) then       ! for all surface types if requested
-                   if (statgridLOC(js)%StatH(itime,ibint(ik),ibin2,ji,ixflag,is_all)%stat2D(klat,klon) == badvalue ) then
+                   if (statgridLOC(js)%StatH(itime,ibint(ik),ibin2,ji,ixflag,is_all)%stat2D(klat,klon) == grib_missing ) then
                     statgridLOC(js)%StatH(itime,ibint(ik),ibin2,ji,ixflag,is_all)%stat2D(klat,klon)=0.
                     statgridLOC(js)%StatH(itime,ibint(ik),ibin2,ji+nparams,ixflag,is_all)%stat2D(klat,klon)=0.
                    endif
@@ -2384,7 +2537,7 @@ loopdata : do jd=1,nbdata
             do ik=1, nbintsc
              if (.not.ldu .or. lupdatecount(ik)) then
               if ( statgridG(js)%StatG(itime,ibint(ik),ibin2,1,ixflag)%stat2D(ilat,ilon)/=0. &
-               .and. statgridG(js)%StatG(itime,ibint(ik),ibin2,1,ixflag)%stat2D(ilat,ilon) /= badvalue   ) then
+               .and. statgridG(js)%StatG(itime,ibint(ik),ibin2,1,ixflag)%stat2D(ilat,ilon) /= grib_missing   ) then
                statgridG(js)%StatG(itime,ibint(ik),ibin2,2*nparams+1,ixflag)%stat2D(ilat,ilon)=&
                statgridG(js)%StatG(itime,ibint(ik),ibin2,2*nparams+1,ixflag)%stat2D(ilat,ilon)+1
               endif
@@ -2396,13 +2549,13 @@ loopdata : do jd=1,nbdata
             do ik=1, nbintsc
               if (.not.ldu .or. lupdatecount(ik)) then
                if (statgridH(js)%StatH(itime,ibint(ik),ibin2,1,ixflag,is)%stat2D(jlat,jlon) /= 0 &
-                .and. statgridH(js)%StatH(itime,ibint(ik),ibin2,1,ixflag,is)%stat2D(jlat,jlon) /= badvalue) then
+                .and. statgridH(js)%StatH(itime,ibint(ik),ibin2,1,ixflag,is)%stat2D(jlat,jlon) /= grib_missing) then
                 statgridH(js)%StatH(itime,ibint(ik),ibin2,2*nparams+1,ixflag,is)%stat2D(jlat,jlon)=&
                 statgridH(js)%StatH(itime,ibint(ik),ibin2,2*nparams+1,ixflag,is)%stat2D(jlat,jlon)+1
                endif
                if (Is_all /= -1 .and. Is /= Is_all) then    ! for all surface types if requested
                 if (statgridH(js)%StatH(itime,ibint(ik),ibin2,1,ixflag,is_all)%stat2D(jlat,jlon) /= 0 &
-                 .and. statgridH(js)%StatH(itime,ibint(ik),ibin2,1,ixflag,is_all)%stat2D(jlat,jlon) /= badvalue) then
+                 .and. statgridH(js)%StatH(itime,ibint(ik),ibin2,1,ixflag,is_all)%stat2D(jlat,jlon) /= grib_missing) then
                  statgridH(js)%StatH(itime,ibint(ik),ibin2,2*nparams+1,ixflag,is_all)%stat2D(jlat,jlon)=&
                  statgridH(js)%StatH(itime,ibint(ik),ibin2,2*nparams+1,ixflag,is_all)%stat2D(jlat,jlon)+1
                 endif
@@ -2413,7 +2566,7 @@ loopdata : do jd=1,nbdata
 
           if (sta(js)%solartimegrib == 'y' .and. .not.lnodata) then
              if (statgridSOL(js)%StatH(stime,ibin,ibin2,1,ixflag,1)%stat2D(1,1) /= 0 &
-                .and. statgridSOL(js)%StatH(stime,ibin,ibin2,1,ixflag,1)%stat2D(1,1) /= badvalue) then
+                .and. statgridSOL(js)%StatH(stime,ibin,ibin2,1,ixflag,1)%stat2D(1,1) /= grib_missing) then
                statgridSOL(js)%StatH(stime,ibin,ibin2,2*nparams+1,ixflag,1)%stat2D(1,1)=&
                statgridSOL(js)%StatH(stime,ibin,ibin2,2*nparams+1,ixflag,1)%stat2D(1,1)+1
               endif
@@ -2423,7 +2576,7 @@ loopdata : do jd=1,nbdata
            do ik=1, nbintsc
             if (.not.ldu .or. lupdatecount(ik)) then
              if (statgridFV(js)%StatFV(itime,ibint(ik),1,ixflag,ibinfv)%stat2D(jlat,jlon) /= 0 &
-               .and. statgridFV(js)%StatFV(itime,ibint(ik),1,ixflag,ibinfv)%stat2D(jlat,jlon) /= badvalue) then
+               .and. statgridFV(js)%StatFV(itime,ibint(ik),1,ixflag,ibinfv)%stat2D(jlat,jlon) /= grib_missing) then
                statgridFV(js)%StatFV(itime,ibint(ik),2*nparams+1,ixflag,ibinfv)%stat2D(jlat,jlon)=&
                statgridFV(js)%StatFV(itime,ibint(ik),2*nparams+1,ixflag,ibinfv)%stat2D(jlat,jlon)+1
              endif
@@ -2435,13 +2588,13 @@ loopdata : do jd=1,nbdata
             do ik=1, nbintsc
               if (.not.ldu .or. lupdatecount(ik)) then
                if (statgridLOC(js)%StatH(itime,ibint(ik),ibin2,1,ixflag,is)%stat2D(klat,klon) /= 0 &
-                .and. statgridLOC(js)%StatH(itime,ibint(ik),ibin2,1,ixflag,is)%stat2D(klat,klon) /= badvalue) then
+                .and. statgridLOC(js)%StatH(itime,ibint(ik),ibin2,1,ixflag,is)%stat2D(klat,klon) /= grib_missing) then
                 statgridLOC(js)%StatH(itime,ibint(ik),ibin2,2*nparams+1,ixflag,is)%stat2D(klat,klon)=&
                 statgridLOC(js)%StatH(itime,ibint(ik),ibin2,2*nparams+1,ixflag,is)%stat2D(klat,klon)+1
                endif
                if (Is_all /= -1 .and. Is /= Is_all) then    ! for all surface types if requested
                 if (statgridLOC(js)%StatH(itime,ibint(ik),ibin2,1,ixflag,is_all)%stat2D(klat,klon) /= 0 &
-                 .and. statgridLOC(js)%StatH(itime,ibint(ik),ibin2,1,ixflag,is_all)%stat2D(klat,klon) /= badvalue) then
+                 .and. statgridLOC(js)%StatH(itime,ibint(ik),ibin2,1,ixflag,is_all)%stat2D(klat,klon) /= grib_missing) then
                  statgridLOC(js)%StatH(itime,ibint(ik),ibin2,2*nparams+1,ixflag,is_all)%stat2D(klat,klon)=&
                  statgridLOC(js)%StatH(itime,ibint(ik),ibin2,2*nparams+1,ixflag,is_all)%stat2D(klat,klon)+1
                 endif
@@ -2450,32 +2603,33 @@ loopdata : do jd=1,nbdata
             enddo
           endif
 
-
-
 !         Gathering of scatter data statistics
 
           if (sta(js)%scatwrite == 'y' ) then
 
            loopareas: do ia=1, sta(js)%nbscatareas
 
+            lscatinclude=.false.
             if (sta(js)%scatareas(ia) .ne. 'GLOBE') then
-             if ((zlat>sta(js)%scatnorth(ia)).or. (zlat<=sta(js)%scatsouth(ia))) cycle loopareas
-             if (sta(js)%scateast(ia)>sta(js)%scatwest(ia)) then
-               if ((zlon>sta(js)%scateast(ia) ).or.(zlon<=sta(js)%scatwest(ia) .and. &
-                 sta(js)%scateast(ia)-sta(js)%scatwest(ia)<360.)) then
-                    cycle loopareas
-               endif
-             else  ! if the domain spans the dateline, W>E
-               if ((zlon<sta(js)%scatwest(ia)).and.(zlon>sta(js)%scateast(ia))) then
-                    cycle loopareas
-               endif
-             endif
+              if (zlat.ge.sta(js)%scatsouth(ia) .and. zlat.le.sta(js)%scatnorth(ia)) then
+                if ( sta(js)%scatwest(ia) .gt. sta(js)%scateast(ia) ) then
+                 if ( zlon .ge. sta(js)%scatwest(ia) .or. zlon .le. sta(js)%scateast(ia)) lscatinclude=.true.
+                else
+                 if (zlon.ge.sta(js)%scatwest(ia) .and. zlon.le.sta(js)%scateast(ia)) lscatinclude=.true.
+                endif
+              endif
+            else
+              lscatinclude=.true.
             endif
+
+            if (.not.lscatinclude) cycle loopareas
+
+
             loopscat: do jj=1, sta(js)%nbscateritems
 
               do ik=1, nbintsc
 
-                if ( sta(js)%lscatitem(ibint(ik),jj) ) then
+                if (sta(js)%lscatitem(ibint(ik),jj) ) then
   
                   iitm=sta(js)%scatitemx(jj)
                   iitmloc=ifbkloc(iitm)
@@ -2490,10 +2644,10 @@ loopdata : do jd=1,nbdata
                     endif
                     zx=zitem
                   else
-                    if (iitm == 80) then
+                    if (iitm == 80) then      ! FG value
                       zitem=rfbk(jd,ifbkloc(idval_item))-rfbk(jd,ifbkloc(ifgdp_item))
                       if (lwind) zitem2=rfbk(j2,ifbkloc(idval_item))-rfbk(j2,ifbkloc(ifgdp_item))
-                    elseif (iitm == 90) then
+                    elseif (iitm == 90) then  ! AN value
                       zitem=rfbk(jd,ifbkloc(idval_item))-rfbk(jd,ifbkloc(iandp_item))
                       if (lwind) zitem2=rfbk(j2,ifbkloc(idval_item))-rfbk(j2,ifbkloc(iandp_item))
                     else
@@ -2637,16 +2791,16 @@ loopdata : do jd=1,nbdata
                 ! further explanation of rejection of non-blaklisted data
                 ! using the datum & report events, the most likely is last
                 !!if (mfbk(jd,idevt)/=nindef) then
-                  !!if (btest(mfbk(jd,idevt),31-6 )) cstatus='rejbyT'
-                  !!if (btest(mfbk(jd,idevt),31-9 )) cstatus='rejvcons'
-                  !!if (btest(mfbk(jd,idevt),31-13)) cstatus='rejdupli'
-                  !!if (btest(mfbk(jd,idevt),31-17)) cstatus='rejredlv'
-                  !!if (btest(mfbk(jd,idevt),31-21)) cstatus='rejfgchk'
+                  !!if (btest(mfbk(jd,idevt),31-12 )) cstatus='rejbyT'
+                  !!if (btest(mfbk(jd,idevt),31-14 )) cstatus='rejvcons'
+                  !!if (btest(mfbk(jd,idevt),31-17)) cstatus='rejdupli'
+                  !!if (btest(mfbk(jd,idevt),31-19)) cstatus='rejredlv'
+                  !!if (btest(mfbk(jd,idevt),31-23)) cstatus='rejfgchk'
                   !!if (btest(mfbk(jd,idevt),31-27)) cstatus='rejRDB'
-                  !!if (btest(mfbk(jd,idevt),31-5 )) cstatus='rejrept'
+                  !!if (btest(mfbk(jd,idevt),31-11 )) cstatus='rejrept'
                 !!endif
                 !!if (mfbk(jd,irevt)/=nindef) then
-                  !!if (btest(mfbk(jd,irevt),31-23)) cstatus='rejthin'
+                  !!if (btest(mfbk(jd,irevt),31-28)) cstatus='rejthin'
                 !!endif
               else
                 iqcstatus=4
@@ -2743,7 +2897,7 @@ loopdata : do jd=1,nbdata
                  (.not.llbufr.and. (ibits(iflag,31-(24+3),2)==2 .or. &
                                     ibits(iflag,31-(24+3),2)==3) )
          if (mfbk(jd,idevt)==nindef) cycle loopstat
-         lnotvcons = btest(mfbk(jd,idevt),31-9)
+         lnotvcons = btest(mfbk(jd,idevt),31-14)
          lfgrejected = lrejected .and. (lfgqcflagged .or. lnotvcons)
          if (lfgrejected) then
            ifgrej=1

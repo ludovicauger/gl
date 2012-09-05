@@ -39,12 +39,11 @@ SUBROUTINE SURINC
 !                    better reflects the model forecast limit 1E-8 set in qnegat.F90.
 !     --------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMRINC  , ONLY : QNLMINQ  ,QNLCURV
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMLUN   , ONLY : NULOUT, NULNAM
+USE YOMCT0   , ONLY : LECMWF
+USE YOMRINC  , ONLY : QNLMINQ, QNLCURV
 
 IMPLICIT NONE
 

@@ -30,36 +30,41 @@ MODULE Logging
   !         (usually this indicates a programming error), and add some
   !         text describing the problem to the msg_text string
   !---------------------------------------------------
-  !    Written by:  Jos de Kloe.
-  !    created:     03-04-2006
+  ! Written by:  Jos de Kloe.
+  ! created:     03-04-2006
   !
   ! Modifications:
-  !     12-May-2006 D. Tan     Null use of ParKind1 module
-  !     07-Aug-2006 J. de Kloe added init routine, to allow control by
-  !                            the ThinLayer/JobOrder system
-  !     27-Jul-2006 P. Poli    Added by default REALACC(6) to all logmsg 
-  !                            outputs.
-  !                            Optional input arguments realacc_precision 
-  !                            and realacc_off to subroutine logmsg enable
-  !                            to change precision or to turn off REALACC 
-  !                            output.
-  !     08-Aug-2006 D. Tan     Change default to no REALACC, allow realacc_on
-  !                            or precision
-  !     17-Aug-2006 P. Poli    Added parameter Log_Level_Default
-  !     15-Feb-2007 J. de Kloe Added mechanism to abort and report fatal errors
-  !                            from within functions that have no error_flag
-  !     01-Mar-2007 J. de Kloe Added mechanism to export the log messages to
-  !                            a private log file, independant of the ThinLayer
-  !                            logging mechanism (which seems to be an 
-  !                            additional new requirement for us?)
-  !        Dec-2007 P. Poli    added GetFatalError() function
-  !     16-Jan-2008 J. de Kloe phase out integer kind i_ 
-  !     27-Jan-2009 J. de Kloe apply Stdout_Log_Level to the logfile as well
-  !     15-Jul-2010 J. de Kloe some sanity checks added on logmsg()
-  !     02-Aug-2010 J. de Kloe added a program_abort subroutine that writes 
-  !                            its error message to the logging system in 
-  !                            stead of to stdout
-  !     02-Feb-2011 J. de Kloe add initialisation for total_log_msg in logmsg()
+  ! 12-May-2006 D. Tan     Null use of ParKind1 module
+  ! 07-Aug-2006 J. de Kloe added init routine, to allow control by
+  !                        the ThinLayer/JobOrder system
+  ! 27-Jul-2006 P. Poli    Added by default REALACC(6) to all logmsg 
+  !                        outputs.
+  !                        Optional input arguments realacc_precision 
+  !                        and realacc_off to subroutine logmsg enable
+  !                        to change precision or to turn off REALACC 
+  !                        output.
+  ! 08-Aug-2006 D. Tan     Change default to no REALACC, allow realacc_on
+  !                        or precision
+  ! 17-Aug-2006 P. Poli    Added parameter Log_Level_Default
+  ! 15-Feb-2007 J. de Kloe Added mechanism to abort and report fatal errors
+  !                        from within functions that have no error_flag
+  ! 01-Mar-2007 J. de Kloe Added mechanism to export the log messages to
+  !                        a private log file, independant of the ThinLayer
+  !                        logging mechanism (which seems to be an 
+  !                        additional new requirement for us?)
+  !    Dec-2007 P. Poli    added GetFatalError() function
+  ! 16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  ! 27-Jan-2009 J. de Kloe apply Stdout_Log_Level to the logfile as well
+  ! 15-Jul-2010 J. de Kloe some sanity checks added on logmsg()
+  ! 02-Aug-2010 J. de Kloe added a program_abort subroutine that writes 
+  !                        its error message to the logging system in 
+  !                        stead of to stdout
+  ! 02-Feb-2011 J. de Kloe add initialisation for total_log_msg in logmsg()
+  ! 24-May-2011 J. de Kloe add buffering capability to the logging module
+  ! 01-Jun-2011 J. de Kloe added the buffered_warning parameter and inserted
+  !                        its text into buffered log messages
+  ! 22-Jun-2011 J. de Kloe add flushing buffered log msgs in case the
+  !                        request_program_to_stop signal is used
   !
   !---------------------------------------------------
   !  #]
@@ -67,9 +72,10 @@ MODULE Logging
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE ErrorHandler, only: no_error, error_programming, error_opening_file, &
                           get_error_text, abort_with_given_code, &
-                          request_program_to_stop, do_abort_on_error
+                          request_program_to_stop, do_abort_on_error, &
+                          error_allocate
   USE StringTools, only: space,contains_spaces,contains_crnl, &
-                         to_lowercase
+                         to_lowercase,string2chararray,chararray2string
   USE LunManager, only: stdout, stderr, get_lun, free_lun
   USE DateTimeMod, only: date_type, time_type, get_current_date_time,&
                          date2string_sep,time2string_sep_ms
@@ -99,6 +105,17 @@ MODULE Logging
 
   integer, save :: Stdout_Log_Level   = Log_Level_Info
   integer, save :: Stderr_Log_Level   = Log_Level_Noop
+  
+  ! This string is mainly for our own use, and can be disabled in
+  ! delivered software versions if it confuses ESA or other users.
+  ! This string will be inserted in log messages that have been
+  ! buffered, and thus are printed later than the actual event occurred
+  ! (even though the timestamp should still be accurate).
+  ! While debugging, it is often essential to know the order in which
+  ! events occurred, which is why we should have a warning like this
+  ! in the output.
+  character(len=*), parameter :: buffered_warning = "(BUFFERED) "
+  !character(len=*), parameter :: buffered_warning = ""
 
   ! To enable signalling of serious errors/showstoppers from within
   ! functions that cannot return an error_flag, the following flag may be
@@ -114,8 +131,114 @@ MODULE Logging
   logical,            save :: UseOptionalLogFile  = .false.
   integer,            save :: OptionalLogFileUnit = -1
   character(len=256), save :: OptionalLogFile
+
+  ! a switch to remember wether logging output must be buffered or not
+  logical, save :: buffer_logging_output = .false.
+  ! NOTE: this is intended for use in the main L2B_module executable
+  ! since this program only knows how to handle log messages after it has
+  ! succesfully read and interpreted the JobOrder file. However, it is
+  ! possible that log messages (progress, warnings, info, debug) have
+  ! been issued at earlier stages. This switch allows to postpone output
+  ! of these log messages untill it is clear how they should be handled.
+
+  ! this datastructure will hold buffered log messages
+  ! it is implemented as a simple single-linked list that operates
+  ! as a fifo (first-in-first-out)
+  type logbuffer_type
+     character(len=1)                        :: msg_type
+     character(len=1), dimension(:), pointer :: msg_text
+     logical :: do_realacc           ! realacc_on
+     integer :: do_realacc_precision ! realacc_precision
+     logical :: do_SignalFatalError  ! SignalFatalError
+     integer :: which_FatalError     ! FatalError
+     type(logbuffer_type), pointer :: next_buffered_logmsg
+  end type logbuffer_type
+
+  ! keep pointers to the first and last log in the logbuffer
+  type(logbuffer_type), pointer :: first_buffered_logmsg
+  type(logbuffer_type), pointer :: last_buffered_logmsg
+
+  ! since Fortran90 does not allow nullifying pointers in the
+  ! module header, use this switch to ensure they will be defined
+  logical, save :: logging_buffer_initialised = .false.
+  
   !  #]
 contains
+  !--------------------------------
+  subroutine add_to_logbuffer(msg_type,msg_text,do_realacc,&
+                 do_realacc_precision,do_SignalFatalError,which_FatalError)
+    !  #[
+    character(len=1), intent(in) :: msg_type
+    character(len=*), intent(in) :: msg_text
+    logical,          intent(in) :: do_realacc           ! realacc_on
+    integer,          intent(in) :: do_realacc_precision ! realacc_precision
+    logical,          intent(in) :: do_SignalFatalError  ! SignalFatalError
+    integer,          intent(in) :: which_FatalError     ! FatalError
+
+    ! local variables
+    type(logbuffer_type), pointer :: new_buffered_logmsg
+    integer :: status, n
+
+    if (.not. logging_buffer_initialised) then
+       nullify(first_buffered_logmsg)
+       nullify(last_buffered_logmsg)
+       logging_buffer_initialised = .true.
+    end if
+
+    ! allocate a new buffer entry
+    allocate(new_buffered_logmsg,stat=status)
+    if (status .ne. 0) goto 999
+
+    ! allocate the char array, needed to store the text
+    n = len_trim(msg_text)
+    allocate(new_buffered_logmsg%msg_text(n),stat=status)
+    if (status .ne. 0) goto 999
+
+    ! fill the new buffer entry
+    new_buffered_logmsg%msg_type             = msg_type
+    new_buffered_logmsg%msg_text             = string2chararray(trim(msg_text))
+    new_buffered_logmsg%do_realacc           = do_realacc
+    new_buffered_logmsg%do_realacc_precision = do_realacc_precision
+    new_buffered_logmsg%do_SignalFatalError  = do_SignalFatalError
+    new_buffered_logmsg%which_FatalError     = which_FatalError
+    nullify(new_buffered_logmsg%next_buffered_logmsg)
+    
+    ! update the 2 global pointers
+    if (.not. associated(first_buffered_logmsg)) then
+       first_buffered_logmsg => new_buffered_logmsg
+    end if
+    if (associated(last_buffered_logmsg)) then
+       last_buffered_logmsg%next_buffered_logmsg => new_buffered_logmsg
+    end if
+    last_buffered_logmsg => new_buffered_logmsg
+
+    return
+
+    ! first print to stdout to ensure the user has some feedback
+    ! even if one of the next 3 calls fail (which is likely since we
+    ! are in a situation where the stack is at its limit ...)
+999 print *,'ERROR in add_to_logbuffer: allocation failed!'
+    ! then try to flush all logged messages
+    call stop_buffering_logmsgs()
+    ! finally issue the warning on this allocation problem and abort
+    call logmsg(log_error,'allocation problem in add_to_logbuffer')
+    call program_abort(error_allocate,'add_to_logbuffer')
+    
+  end subroutine add_to_logbuffer
+    !  #]
+  subroutine get_from_logbuffer(extracted_logmsg)
+    !  #[
+    type(logbuffer_type), pointer :: extracted_logmsg
+    
+    extracted_logmsg => first_buffered_logmsg
+    
+    first_buffered_logmsg => first_buffered_logmsg%next_buffered_logmsg
+    if (.not. associated(first_buffered_logmsg)) then
+       nullify(last_buffered_logmsg)
+    end if
+    
+  end subroutine get_from_logbuffer
+    !  #]
   !--------------------------------
   subroutine Init_Logging(Stdout_Log_Level_txt,Stderr_Log_Level_txt,&
                           error_flag,OptionalLogFile_in)
@@ -199,6 +322,11 @@ contains
     !  #]
   subroutine Close_Logging()
     !  #[
+    if (buffer_logging_output) then
+       ! this should flush any buffered logmsgs
+       call stop_buffering_logmsgs()
+    end if
+
     IF (UseOptionalLogFile) THEN
        close(unit=OptionalLogFileUnit)
        call free_lun(OptionalLogFileUnit)
@@ -243,6 +371,8 @@ contains
     integer                 :: ProcID_nr
     character(len=12), save :: ProcID
     real(r8_)               :: version_nr
+    logical                 :: do_SignalFatalError
+    integer                 :: which_FatalError
 
     ! is REALACC required ?
     do_realacc=.false.
@@ -265,6 +395,24 @@ contains
     ELSE
        write(str_realacc_precision(1:1),"(I1)") do_realacc_precision
     ENDIF
+
+    do_SignalFatalError = .false.
+    which_FatalError = no_error
+    if (present(SignalFatalError)) then
+       do_SignalFatalError = SignalFatalError
+       if (present(FatalError)) then
+          which_FatalError = FatalError
+       else
+          which_FatalError = error_programming
+       end if
+    end if
+
+    ! allow the log message to be buffered if needed
+    if (buffer_logging_output) then
+       call add_to_logbuffer(msg_type,msg_text,do_realacc,&
+               do_realacc_precision,do_SignalFatalError,which_FatalError)
+       return
+    end if
 
     ! copy the type, to be able to switch it to "error"
     ! in case something goes wrong inside this routine
@@ -424,15 +572,9 @@ contains
        log_level = Log_Level_Warning
     case(log_error)
        log_level = Log_Level_Error
-       IF (present(SignalFatalError)) THEN
-          IF (SignalFatalError) THEN
-             FatalErrorOccurred = .true.
-             IF (present(FatalError)) THEN
-                Error_That_Caused_This_Fatality = FatalError
-             ELSE
-                Error_That_Caused_This_Fatality = error_programming
-             END IF
-          END IF
+       IF (do_SignalFatalError) THEN
+          FatalErrorOccurred = .true.
+          Error_That_Caused_This_Fatality = which_FatalError
        End IF
     case default
        ! this code should never be reached
@@ -514,6 +656,10 @@ contains
     !  #[
     ! (same as the copy in errorhandler, but now write the text output 
     ! in logging formatting and if needed to the logfile before aborting)
+    !  This is the recommended way of exiting our code and should always 
+    !  be used if possible. The copy in errorhandler should only be used
+    !  by those modules that cannot use the logging module
+    !  (due to possibly circular dependency problems))
 
     integer,          intent(in) :: error_flag
     character(len=*), intent(in) :: subroutine_name
@@ -524,9 +670,16 @@ contains
     error_text = get_error_text(error_flag,subroutine_name)
     call logmsg(log_error,trim(error_text))
 
-    IF (error_flag .eq. request_program_to_stop) stop 0 ! normal exit
+    IF (error_flag .eq. request_program_to_stop) THEN
+       ! properly close this logging module
+       ! and flush any messages that might be buffered
+       call Close_Logging()
+       stop 0 ! normal exit
+    END IF
 
     IF (do_abort_on_error) THEN
+       ! properly close this logging module
+       ! and flush any messages that might be buffered
        call Close_Logging()
        ! make sure the exit status of the program will have different
        ! values on different error conditions
@@ -538,5 +691,70 @@ contains
 
   end subroutine program_abort
   !  #]
+  subroutine catch_error(error_flag,subroutine_name)
+    !  #[
+    ! (same as the copy in errorhandler, but now write the text output 
+    !  in logging formatting and if needed to the logfile before aborting.
+    !  This is the recommended way of exiting our code and should always 
+    !  be used if possible. The copy in errorhandler should only be used
+    !  by those modules that cannot use the logging module
+    !  (due to possibly circular dependency problems))
+    integer,          intent(in) :: error_flag
+    character(len=*), intent(in) :: subroutine_name
+
+    IF (error_flag .ne. no_error) THEN
+       call logmsg(log_error,"aborted "//trim(subroutine_name))
+       call program_abort(error_flag,subroutine_name)
+    END IF
+
+  end subroutine catch_error
+    !  #]
+  subroutine start_buffering_logmsgs()
+    !  #[
+    ! set the global module switch
+    buffer_logging_output = .true.
+
+    ! init the buffer
+
+  end subroutine start_buffering_logmsgs
+    !  #]
+  subroutine stop_buffering_logmsgs()
+    !  #[
+
+    ! local variables
+    type(logbuffer_type), pointer :: extracted_logmsg
+
+    ! set the global module switch
+    buffer_logging_output = .false.
+
+    ! retrieve all log msgs from the buffer (if any) and 
+    ! write them to file or stderr/stdout as requested
+    logmsg_loop: do while (associated(first_buffered_logmsg))
+       call get_from_logbuffer(extracted_logmsg)
+       if (extracted_logmsg%do_realacc) then
+          call logmsg(msg_type = extracted_logmsg%msg_type, &
+                  msg_text = buffered_warning//&
+                  chararray2string(extracted_logmsg%msg_text), &
+                  realacc_on =  extracted_logmsg%do_realacc, &
+                  realacc_precision = extracted_logmsg%do_realacc_precision,& 
+                  SignalFatalError = extracted_logmsg%do_SignalFatalError, &
+                  FatalError = extracted_logmsg%which_FatalError)
+       else
+          call logmsg(msg_type = extracted_logmsg%msg_type, &
+                  msg_text = buffered_warning//&
+                  chararray2string(extracted_logmsg%msg_text), &
+                  SignalFatalError = extracted_logmsg%do_SignalFatalError, &
+                  FatalError = extracted_logmsg%which_FatalError)
+       end if
+
+       if (associated(extracted_logmsg%msg_text)) &
+            deallocate(extracted_logmsg%msg_text)
+       if (associated(extracted_logmsg)) &
+            deallocate(extracted_logmsg)
+    
+    end do logmsg_loop
+
+  end subroutine stop_buffering_logmsgs
+    !  #]
   !--------------------------------
 end MODULE Logging

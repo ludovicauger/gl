@@ -9,7 +9,7 @@ SUBROUTINE GPINISLB(&
  & PB2U1   ,PB2V1    ,PB2T1    ,PGFLT1,&
  & PB2PD1  ,PB2VD1   ,PGMVNHX1, &
  & PB2SP1  , &
- & PB2,PQICE,PQLI, &
+ & PB2,PQICE,PQLI,PQRAIN,PQSNOW, &
  ! --- OPTIONAL INPUT ------------------------------------------------
  & PGWFT0,PGDW0,PGWS0,PGWFT9,PGDW9,PGWS9)
 
@@ -20,7 +20,7 @@ USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMDYNA  , ONLY : LNHX     ,LNH_PDVD ,LGWADV
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LNHDYN
 USE YOMCVER  , ONLY : LVERTFE  ,LVFE_GW
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YL       ,YI
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YL       ,YI, YR, YS
 USE YOMDYN   , ONLY : NCURRENT_ITER
 USE YOMSC2   , ONLY : NFLDSLB2
 USE PTRSLB2  , ONLY : MSLB2VVEL,MSLB2GWF ,MSLB2GDW ,MSLB2GWS
@@ -54,7 +54,8 @@ USE PTRSLB2  , ONLY : MSLB2VVEL,MSLB2GWF ,MSLB2GDW ,MSLB2GWS
 !         PB2       : "SLB2" buffer.
 !         PQICE     : specific humidity of solid water for radiation.
 !         PQLI      : specific humidity of liquid water for radiation.
-
+!         PQRAIN    : specific humidity of rain for radiation.
+!         PQSNOW    : specific humidity of snow for radiation.
 !        * OPTIONAL INPUT:
 !         PGWFT0    : "gw" at full levels at t.
 !         PGDW0     : "g dw" at full levels at t.
@@ -90,6 +91,7 @@ USE PTRSLB2  , ONLY : MSLB2VVEL,MSLB2GWF ,MSLB2GDW ,MSLB2GWS
 !   F. Bouyssel: 22-Mar-2005 Correction for non advected var. in SL 
 !   R. Brozkova: 18-Jul-2005 VDAUX arrays => "X" term regular GMV arrays
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   M. Ahlgrimm  31-Oct-2011 add rain, snow and PEXTRA to DDH output
 !     -------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -119,6 +121,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2SP1(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2(NPROMA,NFLDSLB2) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQICE(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQLI(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQRAIN(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQSNOW(NPROMA,NFLEVG)
 REAL(KIND=JPRB),OPTIONAL,INTENT(IN) :: PGWFT0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB),OPTIONAL,INTENT(IN) :: PGDW0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB),OPTIONAL,INTENT(IN) :: PGWS0(NPROMA) 
@@ -198,7 +202,24 @@ IF(YI%LACTIVE) THEN
 ELSE
   PQICE(KST:KEN,1:NFLEVG)=0.0_JPRB
 ENDIF
-
+IF(YR%LACTIVE) THEN
+   IF (LSLAG.AND.LTWOTL) THEN
+      PQRAIN(KST:KEN,1:NFLEVG)=PGFL(KST:KEN,1:NFLEVG,YR%MP)
+   ELSE
+      PQRAIN(KST:KEN,1:NFLEVG)=PGFL(KST:KEN,1:NFLEVG,YR%MP9)
+   ENDIF
+ELSE
+   PQRAIN(KST:KEN,1:NFLEVG)=0.0_JPRB
+ENDIF
+IF(YS%LACTIVE) THEN
+   IF (LSLAG.AND.LTWOTL) THEN
+      PQSNOW(KST:KEN,1:NFLEVG)=PGFL(KST:KEN,1:NFLEVG,YS%MP)
+   ELSE
+      PQSNOW(KST:KEN,1:NFLEVG)=PGFL(KST:KEN,1:NFLEVG,YS%MP9)
+   ENDIF
+ELSE
+   PQSNOW(KST:KEN,1:NFLEVG)=0.0_JPRB
+ENDIF
 IF (LSLAG.AND.LTWOTL) THEN
   DO JGFL=1,YGFL%NUMFLDS
     IF(YGFLC(JGFL)%LADV) THEN

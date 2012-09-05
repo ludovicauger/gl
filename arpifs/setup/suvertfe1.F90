@@ -1,14 +1,5 @@
 SUBROUTINE SUVERTFE1
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG
-USE YOMLUN   , ONLY : NULOUT   
-USE YOMGEM   , ONLY : YRVETA
-USE YOMCVER  , ONLY : RINTE  
-USE YOMMP    , ONLY : MYPROC
-
 !**** *SUVERTFE1*  - Setup VERTical Finite Element scheme based on
 !                    linear (1) elements
 
@@ -27,10 +18,6 @@ USE YOMMP    , ONLY : MYPROC
 
 !        Implicit arguments :
 !        --------------------
-!        YOMDIM
-!        YOMLUN
-!        YOMGEM
-!        YOMCVER
 
 !     Method.
 !     -------
@@ -52,6 +39,17 @@ USE YOMMP    , ONLY : MYPROC
 !        Original : 2000-06
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad (Sep 2008): use VFE_ETAF
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMLUN   , ONLY : NULOUT   
+USE YOMGEM   , ONLY : YRVETA
+USE YOMVERTFE, ONLY : RINTE  
+USE YOMMP    , ONLY : MYPROC
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

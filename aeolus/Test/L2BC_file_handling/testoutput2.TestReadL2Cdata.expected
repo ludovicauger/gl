@@ -1,127 +1,204 @@
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the FH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the MPH datastructure
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] copying items to the SPH datastructure
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] In Init_Logging(): Stdout log level set to: DEBUG
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] In Init_Logging(): Stderr log level set to: NOOP
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] InitBuffering: no mpi capabilities available
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Starting ReadL2BCfile_HDR
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL2BCfile_HDR: Reading L2C header file...
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL2BCfile_HDR: the xml file was successfully read
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] copying items to the FH datastructure
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] copying items to the MPH datastructure
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] copying items to the L2BC SPH datastructure
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] deallocating xml tree
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done with reading L2C header file
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] Warning in ReadL2BCfile: L2C filename differs from the name specified in the Fixed Header.Possibly this file was renamed?
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #1 from L2C binary file: AE_TEST_ALD_U_N_2C_20010312T123456_20010312T123700_0002.DBL
- Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
- Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
- Read_L2BC_SPH_from_KVT: reading and comparing L2C SPH-KVT
- items with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Geolocation_ADS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Product_Confidence_Data_ADS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Mie_HLOSwind_MDS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Rayleigh_HLOSwind_MDS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Assim_PCD_ADS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Mie_VecWind_MDS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Rayleigh_VecWind_MDS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Aeolus_Level_1B_Product DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Aux_Met_Product DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Aeolus_RBC DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Clim_Product DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Cal_Product DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Level_2B_Proc_Params DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Aeolus_Level_2B_Product DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Level_2C_Proc_Params DSD with the XML items in memory
- -------------------------------------------------
- DSD order is OK
- DS distance check OK
- Num_BRC, BRC_Start, BRC_Stop =  2 1 2
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #1 from L2C binary file: AE_TEST_ALD_U_N_2C_20010312T123456_20010312T123700_0002.DBL
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%Geoloc_ADS dataset nr. 1
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Geoloc_ADS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%PCD_ADS dataset nr. 1
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%PCD_ADS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%Mie_MDS dataset nr. 1
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
- Read_Meas_Map: N_Meas= 8
- Read_Meas_Map: N_Range_Bins= 24
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual =2
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_Profile: size(Mie_Profile%Height_Bin) =24
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_Profile: size(Mie_Profile%Height_Bin) =24
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Mie_MDS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%Rayleigh_MDS dataset nr. 1
- Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
- [missing]                  
- Read_Meas_Map: N_Meas= 8
- Read_Meas_Map: N_Range_Bins= 24
- Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) = 24
- Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) = 24
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Rayleigh_MDS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%Assim_PCD_ADS dataset nr. 1
- Read_L2C_Mie_Quality_Params: size(L2C_Mie_Quality_Params%L2C_Mie_Bin_QC) = 24
- Read_L2C_Mie_Quality_Params: size(L2C_Mie_Quality_Params%L2C_Mie_Bin_QC) = 24
- Read_L2C_Rayleigh_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) = 24
- Read_L2C_Rayleigh_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) = 24
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Assim_PCD_ADS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%Mie_VecWind_MDS dataset nr. 1
- Read_L2C_MieVec_MDS: Start_of_Obs_DateTime is: 
- [missing]                  
- Read_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual = 2
- Read_L2C_MieVec_Profile: size(MieVec_Profile%Height_Bin_VecWind) = 24
- Read_L2C_MieVec_Profile: size(MieVec_Profile%Height_Bin_VecWind) = 24
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Starting ReadL2BCfile_DBL
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL2BCfile_DBL: calling Read_MPH_from_KVT
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadL2BCfile_DBL: calling Read_L2BC_SPH_from_KVT
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_L2BC_SPH_from_KVT: reading and comparing L2C SPH-KVT items with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Meas_Map_ADS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Mie_Grouping_ADS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Rayleigh_Grouping_ADS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Mie_Geolocation_ADS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Rayleigh_Geolocation_ADS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for AMD_Product_Confid_Data_ADS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Meas_Product_Confid_Data_ADS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Mie_Wind_Prod_Conf_Data_ADS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Rayl_Wind_Prod_Conf_Data_ADS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Mie_Wind_MDS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Rayleigh_Wind_MDS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Mie_Profile_MDS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Rayleigh_Profile_MDS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Mie_Assim_PCD_ADS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Rayl_Assim_PCD_ADS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Mie_VecWind_MDS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Rayleigh_VecWind_MDS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Aeolus_Level_1B_Product DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Aux_Met_Product DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Aux_RBC_Product DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Aux_Clim_Product DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Aux_Cal_Product DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Level_2B_Proc_Params DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Aeolus_Level_2B_Product DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Level_2C_Proc_Params DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] DSD order is OK
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] DS distance check OK
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done reading L2C datafile
+ PrintAll, PrintAllDSRs =  T T
+ dsr_start, dsr_stop    =                    -1                   -1
+ Reading L2C file.
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Starting ReadL2BCfile_DBL
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] start reading L2BC%Meas_Map_ADS(:)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Meas_Map_ADS dataset nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Meas_Map_ADS dataset nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Meas_Map_ADS dataset nr. 3
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Meas_Map_ADS dataset nr. 4
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Meas_Map_ADS dataset nr. 5
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Meas_Map_ADS dataset nr. 6
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Meas_Map_ADS dataset nr. 7
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Meas_Map_ADS dataset nr. 8
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Meas_Map_ADS dataset nr. 9
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Meas_Map_ADS dataset nr. 10
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Meas_Map_ADS(:)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] start reading L2BC%Mie_Grouping_ADS(:)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_Grouping_ADS dataset nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_Grouping_ADS dataset nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_Grouping_ADS dataset nr. 3
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Mie_Grouping_ADS(:)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] start reading L2BC%Rayleigh_Grouping_ADS(:)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Grouping_ADS dataset nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Grouping_ADS dataset nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Grouping_ADS dataset nr. 3
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Grouping_ADS dataset nr. 4
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Rayleigh_Grouping_ADS(:)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] start reading L2BC%Mie_Geoloc_ADS(:)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_Geoloc_ADS dataset nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_Geoloc_ADS dataset nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_Geoloc_ADS dataset nr. 3
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_Geoloc_ADS dataset nr. 4
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_Geoloc_ADS dataset nr. 5
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Mie_Geoloc_ADS(:)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] start reading L2BC%Rayleigh_Geoloc_ADS(:)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Geoloc_ADS dataset nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Geoloc_ADS dataset nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Geoloc_ADS dataset nr. 3
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Geoloc_ADS dataset nr. 4
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Geoloc_ADS dataset nr. 5
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Geoloc_ADS dataset nr. 6
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Rayleigh_Geoloc_ADS(:)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] start reading L2BC%AMD_PCD_ADS(:)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%AMD_PCD_ADS dataset nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%AMD_PCD_ADS dataset nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%AMD_PCD_ADS dataset nr. 3
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%AMD_PCD_ADS dataset nr. 4
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%AMD_PCD_ADS dataset nr. 5
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%AMD_PCD_ADS dataset nr. 6
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%AMD_PCD_ADS dataset nr. 7
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%AMD_PCD_ADS dataset nr. 8
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%AMD_PCD_ADS dataset nr. 9
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%AMD_PCD_ADS(:)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] start reading L2BC%Meas_PCD_ADS(:)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Meas_PCD_ADS dataset nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_MEAS_PCD_ADS: Start_of_Obs_DateTime is: [missing]
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Meas_PCD_ADS dataset nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_MEAS_PCD_ADS: Start_of_Obs_DateTime is: [missing]
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Meas_PCD_ADS dataset nr. 3
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_MEAS_PCD_ADS: Start_of_Obs_DateTime is: [missing]
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Meas_PCD_ADS dataset nr. 4
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_MEAS_PCD_ADS: Start_of_Obs_DateTime is: [missing]
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Meas_PCD_ADS dataset nr. 5
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_MEAS_PCD_ADS: Start_of_Obs_DateTime is: [missing]
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Meas_PCD_ADS dataset nr. 6
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_MEAS_PCD_ADS: Start_of_Obs_DateTime is: [missing]
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Meas_PCD_ADS dataset nr. 7
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_MEAS_PCD_ADS: Start_of_Obs_DateTime is: [missing]
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Meas_PCD_ADS dataset nr. 8
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_MEAS_PCD_ADS: Start_of_Obs_DateTime is: [missing]
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Meas_PCD_ADS dataset nr. 9
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_MEAS_PCD_ADS: Start_of_Obs_DateTime is: [missing]
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Meas_PCD_ADS dataset nr. 10
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_MEAS_PCD_ADS: Start_of_Obs_DateTime is: [missing]
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Meas_PCD_ADS(:)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] start reading L2BC%Mie_Wind_PCD_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_Wind_PCD_ADS dataset nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_Wind_PCD_ADS dataset nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_Wind_PCD_ADS dataset nr. 3
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_Wind_PCD_ADS dataset nr. 4
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_Wind_PCD_ADS dataset nr. 5
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Mie_Wind_PCD_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] start reading L2BC%Rayleigh_Wind_PCD_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Wind_PCD_ADS dataset nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Wind_PCD_ADS dataset nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Wind_PCD_ADS dataset nr. 3
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Wind_PCD_ADS dataset nr. 4
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Wind_PCD_ADS dataset nr. 5
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Wind_PCD_ADS dataset nr. 6
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Rayleigh_Wind_PCD_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] start reading L2BC%Mie_Wind_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_Wind_MDS dataset nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_Wind_MDS dataset nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_Wind_MDS dataset nr. 3
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_Wind_MDS dataset nr. 4
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_Wind_MDS dataset nr. 5
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Mie_Wind_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] start reading L2BC%Rayleigh_Wind_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Wind_MDS dataset nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Wind_MDS dataset nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Wind_MDS dataset nr. 3
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Wind_MDS dataset nr. 4
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Wind_MDS dataset nr. 5
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Wind_MDS dataset nr. 6
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Rayleigh_Wind_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] start reading L2BC%Mie_Wind_Profile_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_Wind_Profile_MDS dataset nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_Wind_Profile_MDS dataset nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_Wind_Profile_MDS dataset nr. 3
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_Wind_Profile_MDS dataset nr. 4
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_Wind_Profile_MDS dataset nr. 5
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_Wind_Profile_MDS dataset nr. 6
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_Wind_Profile_MDS dataset nr. 7
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Mie_Wind_Profile_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] start reading L2BC%Rayleigh_Wind_Profile_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Wind_Profile_MDS dataset nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Wind_Profile_MDS dataset nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Wind_Profile_MDS dataset nr. 3
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Wind_Profile_MDS dataset nr. 4
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Wind_Profile_MDS dataset nr. 5
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Wind_Profile_MDS dataset nr. 6
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Wind_Profile_MDS dataset nr. 7
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Wind_Profile_MDS dataset nr. 8
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Rayleigh_Wind_Profile_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] start reading L2BC%Mie_Assim_PCD_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_Assim_PCD_ADS dataset nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_Assim_PCD_ADS dataset nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_Assim_PCD_ADS dataset nr. 3
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_Assim_PCD_ADS dataset nr. 4
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_Assim_PCD_ADS dataset nr. 5
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Mie_Assim_PCD_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] start reading L2BC%Rayleigh_Assim_PCD_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Assim_PCD_ADS dataset nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Assim_PCD_ADS dataset nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Assim_PCD_ADS dataset nr. 3
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Assim_PCD_ADS dataset nr. 4
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Assim_PCD_ADS dataset nr. 5
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_Assim_PCD_ADS dataset nr. 6
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Rayleigh_Assim_PCD_ADS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] start reading L2BC%Mie_VecWind_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_VecWind_MDS dataset nr. 1
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_VecWind_MDS dataset nr. 2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_VecWind_MDS dataset nr. 3
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_VecWind_MDS dataset nr. 4
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Mie_VecWind_MDS dataset nr. 5
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Mie_VecWind_MDS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%Rayleigh_VecWind_MDS dataset nr. 1
- Read_L2C_RayleighVec_MDS: Start_of_Obs_DateTime is: 
- [missing]                  
- Read_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual = 2
- Read_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 24
- Read_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 24
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] start reading L2BC%Rayleigh_VecWind_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_VecWind_MDS dataset nr. 5
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_VecWind_MDS dataset nr. 5
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_VecWind_MDS dataset nr. 5
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_VecWind_MDS dataset nr. 5
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_VecWind_MDS dataset nr. 5
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] reading L2BC%Rayleigh_VecWind_MDS dataset nr. 5
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Rayleigh_VecWind_MDS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Reading DSR #2 from L2C binary file: AE_TEST_ALD_U_N_2C_20010312T123456_20010312T123700_0002.DBL
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%Geoloc_ADS dataset nr. 2
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Geoloc_ADS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%PCD_ADS dataset nr. 2
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%PCD_ADS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%Mie_MDS dataset nr. 2
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
- Read_Meas_Map: N_Meas= 8
- Read_Meas_Map: N_Range_Bins= 24
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual =2
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_Profile: size(Mie_Profile%Height_Bin) =24
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_Profile: size(Mie_Profile%Height_Bin) =24
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Mie_MDS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%Rayleigh_MDS dataset nr. 2
- Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
- [missing]                  
- Read_Meas_Map: N_Meas= 8
- Read_Meas_Map: N_Range_Bins= 24
- Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) = 24
- Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) = 24
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Rayleigh_MDS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%Assim_PCD_ADS dataset nr. 2
- Read_L2C_Mie_Quality_Params: size(L2C_Mie_Quality_Params%L2C_Mie_Bin_QC) = 24
- Read_L2C_Mie_Quality_Params: size(L2C_Mie_Quality_Params%L2C_Mie_Bin_QC) = 24
- Read_L2C_Rayleigh_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) = 24
- Read_L2C_Rayleigh_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) = 24
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Assim_PCD_ADS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%Mie_VecWind_MDS dataset nr. 2
- Read_L2C_MieVec_MDS: Start_of_Obs_DateTime is: 
- [missing]                  
- Read_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual = 2
- Read_L2C_MieVec_Profile: size(MieVec_Profile%Height_Bin_VecWind) = 24
- Read_L2C_MieVec_Profile: size(MieVec_Profile%Height_Bin_VecWind) = 24
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Mie_VecWind_MDS
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] reading L2BC%Rayleigh_VecWind_MDS dataset nr. 2
- Read_L2C_RayleighVec_MDS: Start_of_Obs_DateTime is: 
- [missing]                  
- Read_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual = 2
- Read_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 24
- Read_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 24
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] done reading L2BC%Rayleigh_VecWind_MDS
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] done reading L2C datafile
+ Deleting L2C binary datasets
  File validation was successfull
+ Deleting L2C Header datastructure

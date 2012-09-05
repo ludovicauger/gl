@@ -4,7 +4,7 @@ Output to stdout was:
  testing L1B_PCD_ADS
  initialising
  printing ProdConfData_ADS:
-L1B%PCD_ADS%start_of_obs_datetime = 
+L1B%PCD_ADS%start_of_obs_datetime = [missing]
 L1B%PCD_ADS%nmeas                 = +00067
 L1B%PCD_ADS%npulses               = [miss]
 L1B%PCD_ADS%Observation_PCD%nr_meas_laser_freq_unlocked    = [missing]
@@ -89,8 +89,8 @@ L1B%PCD_ADS%Observation_PCD%nr_mie_invalid_meas            = [missing]
 L1B%PCD_ADS%Observation_PCD%nr_mie_invalid_ref_pulses      = [missing]
 L1B%PCD_ADS%Observation_PCD%nr_rayleigh_invalid_meas       = [missing]
 L1B%PCD_ADS%Observation_PCD%nr_rayleigh_invalid_ref_pulses = [missing]
-L1B%PCD_ADS%Observation_PCD%mie_mean_emitted_freq          = [missing]
 REALACC(12)
+L1B%PCD_ADS%Observation_PCD%mie_mean_emitted_freq          = [missing]
 L1B%PCD_ADS%Observation_PCD%mie_emitted_freq_std_dev       = [missing]
 L1B%PCD_ADS%Observation_PCD%rayleigh_mean_emitted_freq     = [missing]
 L1B%PCD_ADS%Observation_PCD%rayleigh_emitted_freq_std_dev  = [missing]
@@ -226,6 +226,17 @@ L1B%PCD_ADSMeasurement_PCD(02)%rayleigh_mean_emitted_freq             = [missing
 L1B%PCD_ADSMeasurement_PCD(02)%rayleigh_emitted_freq_std_dev          = [missing]
 ENDREALACC
 L1B%PCD_ADSMeasurement_PCD(02)%uv_energy_quality_flag                 = False
+ ---
+ bytesize results: 
+ ---
+ GetByteSize_ErrorQuantifier:  32
+ GetByteSize_Mie_Core_Char:  42
+ GetByteSize_Obs_Alt_Bin_PCD:  162
+ GetByteSize_Meas_Alt_Bin_PCD:  93
+ GetByteSize_Observation_PCD:  4167
+ GetByteSize_Measurement_PCD:  2454
+ GetByteSize_L1B_PCD_ADS:  168617
+ ---
  deleting
  test ended succesfull
 ---------------------

@@ -524,14 +524,15 @@ codb_read_metadata_(const int  *handle,
     }
   }
   else { rc = -2; goto finish; }
-
+/*
   if (Version_Major != Def_Version_Major ||
       Version_Minor != Def_Version_Minor) {
-    fprintf(stderr,
+       fprintf(stderr,
 	    "***Warning: Recovering from software version mismatch: Expected CY%.0fR%.3f, found=CY%.0fR%.3f\n",
 	    Def_Version_Major, Def_Version_Minor,
 	    Version_Major, Version_Minor);
   }
+*/
   fscanf(fp,"%d %d\n",&CrDate, &CrTime); /* Date created */
   fscanf(fp,"%d %d\n",&UDate, &UTime);   /* Date last updated/accessed */
   fscanf(fp,"%d %d\n",&AnDate, &AnTime); /* Analysis date */

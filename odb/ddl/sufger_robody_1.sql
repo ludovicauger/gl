@@ -20,6 +20,7 @@ CREATE VIEW sufger_robody_1 AS
          vertco_reference_2,           // r/o
          fg_depar  UPDATED,            // possibly updated (in ECMA)
          fg_error  UPDATED,            // possibly updated (in ECMA)
+         eda_spread UPDATED,           // possible updated (in ECMA)
          final_obs_error,              // r/o
   FROM   timeslot_index, index, hdr, body, errstat
   WHERE	 (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))

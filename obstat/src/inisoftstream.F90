@@ -32,6 +32,7 @@ enddo
 if (.not.lneedxpand) return
 if (iverb>0) print*,'inisoftarea: expanding ',insdef,' areas to ',insdefx
 
+
 ! Expand sta into stax.
 allocate(stax(insdefx))
 allocate(iststrm(insdefx))
@@ -51,15 +52,15 @@ do js=1,insdef
 
   ! make copie(s) of stax(ix), reallocate and copy all arrays
   loopstat1:do jx=ix1,ix2
-    if (stax(jx)%kind==7) cycle loopstat1
     if (ix2>ix1) then
       iststrm(jx)=sta(js)%streams(jx-ix1+1)    ! index of new datastreams
-    elseif (sta(js)%nbstreams .gt. 0 ) then
+    elseif (sta(js)%nbstreams .gt. 0) then
       iststrm(jx)=sta(js)%streams(1) ! no expansion for this one
     elseif (sta(js)%nbstreams == 0) then
       iststrm(jx)=-1
     endif
     stax(jx)=sta(js)
+    if (stax(jx)%kind==7) cycle loopstat1
     if (stax(jx)%kind==8) stax(jx)%nbstreams=1
     ! Pointer security (in case some association has been copied from sta)
     nullify(stax(jx)%typ,stax(jx)%par,stax(jx)%itm,stax(jx)%stat,stax(jx)%pop)
@@ -94,7 +95,7 @@ do js=1,insdef
     stax(jx)%bufrtyp(:)=sta(js)%bufrtyp(:)
     stax(jx)%bufrpar(:)=sta(js)%bufrpar(:)
     stax(jx)%flagsel(:)=sta(js)%flagsel(:)
-    stax(jx)%channel(:)=sta(js)%channel(:)
+    stax(jx)%channel(1:stax(jx)%nbbin)=sta(js)%channel(1:stax(jx)%nbbin)
     stax(jx)%channels(:)=sta(js)%channels(:)
     stax(jx)%instrum(:)=sta(js)%instrum(:)
     if (sta(js)%kind==8) then

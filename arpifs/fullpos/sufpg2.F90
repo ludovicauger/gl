@@ -1,4 +1,4 @@
-SUBROUTINE SUFPG2(KFPRGP,LDSAME,LDPOSHOR,PFPLA,PFPLO,PFPGM,PFPNORX,PFPNORY)
+SUBROUTINE SUFPG2(KFPRGP,LDPOSHOR,PFPLA,PFPLO,PFPGM,PFPNORX,PFPNORY)
  
 !**** *SUFPG2*  - INITIALIZE OUTPUT GEOMETRY ARRAYS (Full-POS)
  
@@ -19,7 +19,6 @@ SUBROUTINE SUFPG2(KFPRGP,LDSAME,LDPOSHOR,PFPLA,PFPLO,PFPGM,PFPNORX,PFPNORY)
  
 !         INPUT:
 !         KFPRGP           : number of points on the (complete) output grid(s)
-!         LDSAME           : .TRUE. if the input grid is the same as the output grid
  
 !         OUTPUT:
 !         LDPOSHOR         : .TRUE. if actual horizontal processing
@@ -56,6 +55,7 @@ SUBROUTINE SUFPG2(KFPRGP,LDSAME,LDPOSHOR,PFPLA,PFPLO,PFPGM,PFPNORX,PFPNORY)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Y.Seity       19-Nov-2007 Initialisation of LAT1 LAT2 LON1 LON2 before calling EGGX_n
 !      K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!      R. El Khatib : 31-Jul-2012 LFPNEWGRID instead of LDSAME
 !-----------------------------------------------------------------------
  
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -68,7 +68,7 @@ USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM
 USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATN    ,RLATS    ,RLONW    ,&
  & RLONE    ,NFPLUX   ,NFPGUX   ,RLONC    ,RLATC    ,RDELX    ,RDELY
 USE YOMFPG   , ONLY : NFPRGRI  ,RFPMU    ,NFPTTYP  ,FPMUCEN  ,FPLOCEN  ,&
- & FPSTRET  ,FPLON0   ,FPLAT0   ,FPRPK    ,FPLX     ,FPLY     ,LFPMRT
+ & FPSTRET  ,FPLON0   ,FPLAT0   ,FPRPK    ,FPLX     ,FPLY     ,LFPMRT  ,LFPNEWGRID
 USE YOMGEM   , ONLY : NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   
 USE YOMCST   , ONLY : RPI      ,RA
 USE YEMGEO   , ONLY :      ELON0    ,ELAT0    ,ELONC    ,ELATC    ,LMRT     ,&
@@ -77,7 +77,6 @@ USE YEMGEO   , ONLY :      ELON0    ,ELAT0    ,ELONC    ,ELATC    ,LMRT     ,&
 IMPLICIT NONE
  
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFPRGP
-LOGICAL           ,INTENT(IN)    :: LDSAME
 LOGICAL           ,INTENT(OUT)   :: LDPOSHOR
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFPLA(KFPRGP)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFPLO(KFPRGP)
@@ -339,7 +338,7 @@ ENDIF
  
 !       3.1 LIMITED AREA CASE
  
-IF (LELAM.AND..NOT.LDSAME) THEN
+IF (LELAM.AND.LFPNEWGRID) THEN
  
   IF (LMAP.AND.LRPLANE) THEN
  
@@ -384,7 +383,7 @@ IF (LELAM.AND..NOT.LDSAME) THEN
  
 !       3.2 GLOBAL CASE
  
-ELSEIF (.NOT.LELAM.AND..NOT.LDSAME) THEN
+ELSEIF (.NOT.LELAM.AND.LFPNEWGRID) THEN
 !       3.2.1 Relative output coordinates
  
   ALLOCATE(ZSLAT(KFPRGP))
@@ -461,7 +460,7 @@ ENDIF
 !*       4. OUTPUT POINTS AT GEOGRAPHICAL POLES
 !           -----------------------------------
  
-IF (.NOT.LDSAME) THEN
+IF (LFPNEWGRID) THEN
  
 !       Here it is considered for the time being that LALON grid cannot
 !       be a rotated grid
@@ -621,7 +620,7 @@ ENDIF
 !*       6. COMPUTE LDPOSHOR
 !           ----------------
  
-IF (.NOT.LDSAME) THEN
+IF (LFPNEWGRID) THEN
 !       Check if the output grid is a sub-set of the input grid
   LLSUBSET=.TRUE.
   ZEPS=1.E-4_JPRB
@@ -663,7 +662,7 @@ IF (LLSUBSET) THEN
   WRITE(NULOUT,*) 'THE OUTPUT GRID IS A SUB-SET OF THE INPUT ONE'
 ENDIF
 
-LDPOSHOR=.NOT.(LDSAME.OR.LLSUBSET)
+LDPOSHOR=LFPNEWGRID.AND..NOT.LLSUBSET
  
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUFPG2',1,ZHOOK_HANDLE)

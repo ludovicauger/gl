@@ -10,13 +10,15 @@ USE YOMCOCTP
 USE odbsort, only : keysort
 USE odbmp, ONLY : ODBMP_myproc, ODBMP_nproc
 USE yomvar, only : NUPTRA
-USE YOMCT0B, ONLY : LECMWF
+USE YOMCT0, ONLY : LECMWF
 USE OML_MOD, ONLY : OML_MAX_THREADS, OML_MY_THREAD
+USE odb_module, ONLY : ODB_poolinfo
 
 implicit none
 INTERFACE
 #include "opendb.h"
 #include "setactivedb.h"
+#include "getactivedb.h"
 #include "getdb.h"
 #include "putdb.h"
 #include "swapoutdb.h"
@@ -48,6 +50,7 @@ character(len=11) :: CLmatchup_sat
 character(len=5) ::  CLmkcmarpl
 logical :: LLmkcmarpl, LL_setactivedb_omp_okay, opened_here
 INTEGER(KIND=JPIM) :: aDate, aTime, inumt, itsaved
+INTEGER(KIND=JPIM) :: ihandle, npools_ecma
 REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZHTSL, ZHUPD
 
 #include "openmp_obs.h"
@@ -123,6 +126,9 @@ endif
 iprocid_offset = 1
 
 CALL setactivedb(dbECMA)
+
+ihandle = getactivedb()
+npools_ecma = ODB_poolinfo(ihandle)
 
 iret = 0
 ipoolno = 1
@@ -893,14 +899,24 @@ do jcol=1,NCOLS_ROBODY
     enddo
 !*AF Change to allow matchup of any ODB columns except seqno and entryno
 !*AF Be careful to have only bitfield as we ior
-  else if (jcol /= MDBONM .and. jcol /= MDBESQN) then
-!                  seqno@hdr        entryno@body          
+  else if (jcol /= MDBONM .and. jcol /= MDBESQN .and. jcol /= MDBASO) then
+!                  seqno@hdr        entryno@body       an_sens_obs    
 !OCL NOVREC
     do jrow=1,NROWS_ROBODY
       jEcma = seqno_Ecma(jrow,3)
       jCcma = seqno_Ecma(jrow,4)
       if (jCcma > 0) then
         ROBODY(jEcma,jcol) = IOR(int(ROBODY(jEcma,jcol)), int(ROBSU(jCcma,jcol)))
+      endif
+    enddo
+  else 
+!*AF to matchup i.e. save from CCMA to ECMA an_sens_obs
+!OCL NOVREC
+    do jrow=1,NROWS_ROBODY
+      jEcma = seqno_Ecma(jrow,3)
+      jCcma = seqno_Ecma(jrow,4)
+      if (jCcma > 0) then
+        ROBODY(jEcma,jcol) = ROBSU(jCcma,jcol)
       endif
     enddo
   endif

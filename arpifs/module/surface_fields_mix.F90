@@ -18,8 +18,10 @@ MODULE SURFACE_FIELDS_MIX
 !       4/ Some routines linked to the surface data flow:
 !          * INI_SFLP3: Initialize 3-D surface field group
 !          * SETUP_SFLP3: Setup 3-D surface field
+!          * FINALISE_SFLP3: Finalise 3-D surface field
 !          * INI_SFLP2: Initialize 2-D surface field group
 !          * SETUP_SFLP2: Setup 2-D surface field
+!          * FINALISE_SFLP2: Finalise 2-D surface field
 !          * GPPOPER: Operations on prognostic surface fields
 !          * GPOPER: Operations on ALL surface groups
 !          * GPOPER_2: Operations on 2-D surface groups
@@ -55,9 +57,13 @@ MODULE SURFACE_FIELDS_MIX
 !        A. Alias  (07 Aug 2009) move field Nudging mask from group VCLIA to VARSF
 !        Y. Bouteloup (20 Oct 2010) Surface forcing for 1D model : SFORC
 !        Y. Bouteloup (04 Jan 2011) Surface flux for EDKF and 1D model surface forcing : SFLUX
-!        K. Yessad (Aug 2010) add variables saying if fields are active.
 !        G.Balsamo/S.Boussetta (Apr 2011): add land carbon dioxide fluxes
 !        H. Hersbach (01 April 2011): auxiliary diagnostic radiation fields
+!        P. Bechtold (9 Aug 2011): add CIN, Convective Indices
+!        M. Ahlgrimm 31 Oct 2011: clear-sky downward radiation at surface
+!        L. Jones (25-Oct-2011): Created FINALISE_SFLP2/3, removing need for 
+!                                pre-counting number of SETUP_SFLP2/3 calls
+!     M. Fisher   7-March-2012 Use DEALLOCATE_IF_ASSOCIATED
 !-------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -85,25 +91,26 @@ INTEGER(KIND=JPIM) :: NOFFTRAJ_CST              ! Offset in "constant" surf traj
 INTEGER(KIND=JPIM) :: NPTRSURF                  ! Used by routine GPOPER
 INTEGER(KIND=JPIM) :: NSTRAJGRIB(JPMAXSTRAJ)    ! Used in trajectory setup
 
-REAL(KIND=JPRB),ALLOCATABLE   :: SURF_STORE_ARRAY(:,:,:) ! Backup array for surf (see routineSURF_STORE )
+REAL(KIND=JPRB),ALLOCATABLE   :: SURF_STORE_ARRAY(:,:,:) ! Backup array for surf (see routine SURF_STORE )
 ! General type defintions
 
 ! 2D surface field structure
 TYPE TYPE_SURF_MTL_2D
-INTEGER(KIND=JPIM) :: MP                   ! Basic field pointer
-INTEGER(KIND=JPIM) :: MP0                  ! Field pointer timelevel  0 (prognostic fields)
-INTEGER(KIND=JPIM) :: MP9                  ! Field pointer timelevel -1 (prognostic fields)
-INTEGER(KIND=JPIM) :: MP1                  ! Field pointer timelevel +1 (prognostic fields)
-INTEGER(KIND=JPIM) :: MP5                  ! Field pointer trajectory
-INTEGER(KIND=JPIM) :: IGRBCODE             ! GRIB parameter code (default: -999)
-CHARACTER(LEN=16)  :: CNAME                ! ARPEGE field name   (default: all spaces)
-REAL(KIND=JPRB)    :: REFVALI              ! Default value       (default: 0.0)
-INTEGER(KIND=JPIM) :: NREQIN               ! -1 - initial value from default (default)
-                                           ! +1 - initial value from reading file
-                                           !  0 - no initial value
-INTEGER(KIND=JPIM) :: ITRAJ                !  0 not in trajectory (default)
-                                           !  1 in trajectory
-                                           !  2 in "constant" trajectory
+  INTEGER(KIND=JPIM) :: MP           ! Basic field pointer
+  INTEGER(KIND=JPIM) :: MP0          ! Field pointer timelevel  0 (prognostic fields)
+  INTEGER(KIND=JPIM) :: MP9          ! Field pointer timelevel -1 (prognostic fields)
+  INTEGER(KIND=JPIM) :: MP1          ! Field pointer timelevel +1 (prognostic fields)
+  INTEGER(KIND=JPIM) :: IGRBCODE     ! GRIB parameter code (default: -999)
+  CHARACTER(LEN=16)  :: CNAME        ! ARPEGE field name   (default: all spaces)
+  REAL(KIND=JPRB)    :: REFVALI      ! Default value       (default: 0.0)
+  INTEGER(KIND=JPIM) :: NREQIN       ! -1 - initial value from default (default)
+                                     ! +1 - initial value from reading file
+                                     !  0 - no initial value
+  INTEGER(KIND=JPIM) :: ITRAJ        !  0 not in trajectory (default)
+                                     !  1 in trajectory
+                                     !  2 in "constant" trajectory
+  INTEGER(KIND=JPIM) :: IBUGFINDER   ! Debug use only. Can be removed if confident.
+  LOGICAL            :: LSET         ! True if structure has been set up
 END TYPE TYPE_SURF_MTL_2D
 
 ! 3D surface field structure
@@ -112,7 +119,6 @@ TYPE TYPE_SURF_MTL_3D
   INTEGER(KIND=JPIM) :: MP0  ! Field pointer timelevel  0 (prognostic fields)
   INTEGER(KIND=JPIM) :: MP9  ! Field pointer timelevel -1 (prognostic fields)
   INTEGER(KIND=JPIM) :: MP1  ! Field pointer timelevel +1 (prognostic fields)
-  INTEGER(KIND=JPIM) :: MP5  ! Field pointer trajectory
   INTEGER(KIND=JPIM),POINTER :: IGRBCODE(:)  ! GRIB parameter code (default: -999)
   CHARACTER(LEN=16) ,POINTER :: CNAME(:)     ! ARPEGE field name   (default: all spaces)
   REAL(KIND=JPRB)   ,POINTER :: REFVALI(:)   ! Default value       (default: 0.0)
@@ -122,6 +128,8 @@ TYPE TYPE_SURF_MTL_3D
   INTEGER(KIND=JPIM) :: ITRAJ                !  0 not in trajectory (default)
                                              !  1 in trajectory
                                              !  2 in "constant" trajectory
+  INTEGER(KIND=JPIM) :: IBUGFINDER           ! Debug use only. Can be removed if confident.
+  LOGICAL            :: LSET                 ! True if structure has been set up
 END TYPE TYPE_SURF_MTL_3D
 
 ! Descriptor pertaining to group
@@ -137,6 +145,7 @@ TYPE TYPE_SURF_GEN
   CHARACTER(LEN=16)  :: CGRPNAME        ! Name of group (for prints)
   LOGICAL            :: L3D             ! TRUE if multi-level field (3-D)
   LOGICAL            :: LMTL            ! TRUE if prognostic field (multi time level)
+  LOGICAL            :: FINALISED       ! TRUE if group finalised & no more fields allowed
 END TYPE TYPE_SURF_GEN
 
 ! Type descriptor for derived type for communicating with GPOPER (see below)
@@ -162,13 +171,8 @@ TYPE TYPE_SFL_SOILB
   TYPE(TYPE_SURF_MTL_3D),POINTER :: YT    ! temperature
   TYPE(TYPE_SURF_MTL_3D),POINTER :: YQ    ! liquid water content
   TYPE(TYPE_SURF_MTL_3D),POINTER :: YTL   ! ice water content (for MF)
-  TYPE(TYPE_SURF_MTL_3D),POINTER :: YSB(:)
+  TYPE(TYPE_SURF_MTL_3D),POINTER :: YSB(:) => NULL()
 END TYPE TYPE_SFL_SOILB
-TYPE TYPE_ACT_SOILB
-  LOGICAL :: L_T
-  LOGICAL :: L_Q
-  LOGICAL :: L_TL
-END TYPE TYPE_ACT_SOILB
 
 ! * Group SG=SNOWG: surface snow prognostic quantities:
 TYPE TYPE_SFL_SNOWG
@@ -176,14 +180,8 @@ TYPE TYPE_SFL_SNOWG
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YA    ! snow albedo
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YR    ! snow density
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YT    ! total albedo (diagnostic for MF for LVGSN)
-  TYPE(TYPE_SURF_MTL_2D),POINTER :: YSG(:)
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YSG(:) => NULL()
 END TYPE TYPE_SFL_SNOWG
-TYPE TYPE_ACT_SNOWG
-  LOGICAL :: L_F
-  LOGICAL :: L_A
-  LOGICAL :: L_R
-  LOGICAL :: L_T
-END TYPE TYPE_ACT_SNOWG
 
 ! * Group RR=RESVR: surface prognostic quantities (ECMWF) or
 !   surface + superficial reservoir prognostic quantities (MF):
@@ -208,66 +206,40 @@ TYPE TYPE_SFL_RESVR
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YFC   ! skin water content (Wl) at MF
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YIC   ! superficial reservoir ice
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YFP1  ! interpolated Ts for 2nd part of 927-FULLPOS
-  TYPE(TYPE_SURF_MTL_2D),POINTER :: YRR(:)
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YRR(:) => NULL()
 END TYPE TYPE_SFL_RESVR
-TYPE TYPE_ACT_RESVR
-  LOGICAL :: L_T
-  LOGICAL :: L_W
-  LOGICAL :: L_FC
-  LOGICAL :: L_IC
-  LOGICAL :: L_FP1
-END TYPE TYPE_ACT_RESVR
 
 ! * Group CL=CLS: surface boundary layer prognostic quantities:
 TYPE TYPE_SFL_CLS
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YTCLS    ! 2m temperature
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YHUCLS   ! 2m humidity
-  TYPE(TYPE_SURF_MTL_2D),POINTER :: YCL(:)
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YCL(:) => NULL()
 END TYPE TYPE_SFL_CLS
-TYPE TYPE_ACT_CLS
-  LOGICAL :: L_TCLS
-  LOGICAL :: L_HUCLS
-END TYPE TYPE_ACT_CLS
 
-! * Group OM=OML: prognostic quantities for ocean mixed layer model (KPP):
+! * Group OM=OML: prognostic quantities for ocean mixed layer model (KPP/TKE):
 TYPE TYPE_SFL_OML
   TYPE (TYPE_SURF_MTL_3D), POINTER :: YTO     ! temperature
   TYPE (TYPE_SURF_MTL_3D), POINTER :: YSO     ! salinity
   TYPE (TYPE_SURF_MTL_3D), POINTER :: YUO     ! U velocity
   TYPE (TYPE_SURF_MTL_3D), POINTER :: YVO     ! V velocity
-  TYPE (TYPE_SURF_MTL_3D), POINTER :: YOM(:)  ! all
+  TYPE (TYPE_SURF_MTL_3D), POINTER :: YOM(:) => NULL()
 END TYPE TYPE_SFL_OML 
-TYPE TYPE_ACT_OML
-  LOGICAL :: L_TO
-  LOGICAL :: L_SO
-  LOGICAL :: L_UO
-  LOGICAL :: L_VO
-END TYPE TYPE_ACT_OML
 
 ! * Group EP=EXTRP: extra 3-d prognostic fields:
 TYPE TYPE_SFL_EXTRP
-  TYPE(TYPE_SURF_MTL_3D),POINTER :: YEP(:)
+  TYPE(TYPE_SURF_MTL_3D),POINTER :: YEP(:) => NULL()
 END TYPE TYPE_SFL_EXTRP
-TYPE TYPE_ACT_EXTRP
-  LOGICAL :: L_EP(JPMAXSFLDS)
-END TYPE TYPE_ACT_EXTRP
 
 ! * Group X2=XTRP2: extra 2-d prognostic fields:
 !   (is used for precipitation fields in CANARI)
 TYPE TYPE_SFL_XTRP2
-  TYPE(TYPE_SURF_MTL_2D),POINTER :: YX2(:)
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YX2(:) => NULL()
 END TYPE TYPE_SFL_XTRP2
-TYPE TYPE_ACT_XTRP2
-  LOGICAL :: L_X2(JPMAXSFLDS)
-END TYPE TYPE_ACT_XTRP2
 
 ! * Group CI=CANRI: 2-d prognostic fields for CANARI:
 TYPE TYPE_SFL_CANRI
-  TYPE(TYPE_SURF_MTL_2D),POINTER :: YCI(:)
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YCI(:) => NULL()
 END TYPE TYPE_SFL_CANRI
-TYPE TYPE_ACT_CANRI
-  LOGICAL :: L_CI(JPMAXSFLDS)
-END TYPE TYPE_ACT_CANRI
 
 ! Group specific type definitions: diagnostic groups 
 
@@ -309,7 +281,6 @@ TYPE TYPE_SFL_VARSF
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YALUVD  ! MODIS-derived diffuse albedo for shortwave radiation
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YALNIP  ! MODIS-derived parallel albedo for longwave radiation
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YALNID  ! MODIS-derived diffuse albedo for longwave radiation
-  TYPE(TYPE_SURF_MTL_2D),POINTER :: YSF6    ! anthropogenic SF6 flux
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YFP1    ! surface orography in the 2nd part of FULLPOS-927
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YBCBF   ! black carbon biogenic
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YBCFF   ! black carbon fossil fuel
@@ -328,78 +299,18 @@ TYPE TYPE_SFL_VARSF
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YAERSCC ! dust soil clay content 
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YGRGFLX(:) ! GRG emissions 1:NGRG  
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YTRACFLX(:) ! TRAC emissions 1:NTRAC  
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YCHEMFLX(:) ! chemistry emissions
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YCHEMDV(:) ! chemistry deposition velocity
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YNUDM   ! nudging mask
-  TYPE(TYPE_SURF_MTL_2D),POINTER :: YVF(:)
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YVF(:) => NULL()
 END TYPE TYPE_SFL_VARSF
-TYPE TYPE_ACT_VARSF
-  LOGICAL :: L_Z0F
-  LOGICAL :: L_ALBF
-  LOGICAL :: L_EMISF
-  LOGICAL :: L_GETRL
-  LOGICAL :: L_LSM
-  LOGICAL :: L_VEG
-  LOGICAL :: L_VRLAN
-  LOGICAL :: L_VRLDI
-  LOGICAL :: L_SIG
-  LOGICAL :: L_ALBSF
-  LOGICAL :: L_LAN
-  LOGICAL :: L_SST
-  LOGICAL :: L_SSS
-  LOGICAL :: L_LZ0H
-  LOGICAL :: L_CVL
-  LOGICAL :: L_CVH
-  LOGICAL :: L_TVL
-  LOGICAL :: L_TVH
-  LOGICAL :: L_LAIL
-  LOGICAL :: L_LAIH
-  LOGICAL :: L_SOTY
-  LOGICAL :: L_CI
-  LOGICAL :: L_UCUR
-  LOGICAL :: L_VCUR
-  LOGICAL :: L_Z0RLF
-  LOGICAL :: L_CO2O
-  LOGICAL :: L_CO2B
-  LOGICAL :: L_CO2A
-  LOGICAL :: L_CO2F
-  LOGICAL :: L_CH4AG
-  LOGICAL :: L_CH4F
-  LOGICAL :: L_SDFOR
-  LOGICAL :: L_ALUVP
-  LOGICAL :: L_ALUVD
-  LOGICAL :: L_ALNIP
-  LOGICAL :: L_ALNID
-  LOGICAL :: L_SF6
-  LOGICAL :: L_FP1
-  LOGICAL :: L_BCBF
-  LOGICAL :: L_BCFF
-  LOGICAL :: L_BCGF
-  LOGICAL :: L_OMBF
-  LOGICAL :: L_OMFF
-  LOGICAL :: L_OMGF
-  LOGICAL :: L_SO2L
-  LOGICAL :: L_SO2H
-  LOGICAL :: L_SOGF
-  LOGICAL :: L_SOA
-  LOGICAL :: L_VOLC
-  LOGICAL :: L_VOLE
-  LOGICAL :: L_AERDEP
-  LOGICAL :: L_AERLTS
-  LOGICAL :: L_AERSCC
-  LOGICAL :: L_GRGFLX
-  LOGICAL :: L_TRACFLX
-  LOGICAL :: L_NUDM
-END TYPE TYPE_ACT_VARSF
 
 ! * Group VP=VCLIP: deep soil diagnostic fields:
 TYPE TYPE_SFL_VCLIP
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YTPC    ! climatological deep layer temperature
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YWPC    ! climatological deep layer moisture
-  TYPE(TYPE_SURF_MTL_2D),POINTER :: YVP(:)
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YVP(:) => NULL()
 END TYPE TYPE_SFL_VCLIP
-TYPE TYPE_ACT_VCLIP
-  LOGICAL :: L_TPC
-  LOGICAL :: L_WPC
-END TYPE TYPE_ACT_VCLIP
 
 ! * Group VV=VCLIV: vegetation diagnostic fields:
 TYPE TYPE_SFL_VCLIV
@@ -413,20 +324,8 @@ TYPE TYPE_SFL_VCLIV
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YZ0H    ! gravity * roughness length for heat
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YALS    ! albedo of bare ground
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YALV    ! albedo of vegetation
-  TYPE(TYPE_SURF_MTL_2D),POINTER :: YVV(:)
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YVV(:) => NULL()
 END TYPE TYPE_SFL_VCLIV
-TYPE TYPE_ACT_VCLIV
-  LOGICAL :: L_ARG
-  LOGICAL :: L_SAB
-  LOGICAL :: L_D2
-  LOGICAL :: L_IVEG
-  LOGICAL :: L_RSMIN
-  LOGICAL :: L_LAI
-  LOGICAL :: L_HV
-  LOGICAL :: L_Z0H
-  LOGICAL :: L_ALS
-  LOGICAL :: L_ALV
-END TYPE TYPE_ACT_VCLIV
 
 ! * Group VN=VCLIN: cloudiness diagnostic predictors:
 TYPE TYPE_SFL_VCLIN
@@ -434,33 +333,19 @@ TYPE TYPE_SFL_VCLIN
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YBAS    ! index of convective cloud base
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YACPR   ! averaged convective precipitaion rate
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YACCPR  ! accumulated total precipitaion for assimilation
-  TYPE(TYPE_SURF_MTL_2D),POINTER :: YVN(:)
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YVN(:) => NULL()
 END TYPE TYPE_SFL_VCLIN
-TYPE TYPE_ACT_VCLIN
-  LOGICAL :: L_TOP
-  LOGICAL :: L_BAS
-  LOGICAL :: L_ACPR
-  LOGICAL :: L_ACCPR
-END TYPE TYPE_ACT_VCLIN
 
 ! * Group VH=VCLIH: convective cloud diagnostic fields:
 TYPE TYPE_SFL_VCLIH
-  TYPE(TYPE_SURF_MTL_2D),POINTER :: YTCCH   ! total convective cloudiness
-  TYPE(TYPE_SURF_MTL_2D),POINTER :: YSCCH   ! convective cloud summit
-  TYPE(TYPE_SURF_MTL_2D),POINTER :: YBCCH   ! convective cloud base
-  TYPE(TYPE_SURF_MTL_2D),POINTER :: YPBLH   ! PBL height
-  TYPE(TYPE_SURF_MTL_2D),POINTER :: YSPSH   ! variable for prognostic convection scheme (ALARO)
-  TYPE(TYPE_SURF_MTL_2D),POINTER :: YQSH    ! surface moisture historic variable (used by TOUCANS)
-  TYPE(TYPE_SURF_MTL_2D),POINTER :: YVH(:)
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YTCCH  => NULL() ! total convective cloudiness
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YSCCH  => NULL() ! convective cloud summit
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YBCCH  => NULL() ! convective cloud base
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YPBLH  => NULL() ! PBL height
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YSPSH  => NULL() ! variable for prognostic convection scheme (ALARO)
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YQSH   => NULL() ! surface moisture historic variable (used by TOUCANS)
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YVH(:) => NULL()
 END TYPE TYPE_SFL_VCLIH
-TYPE TYPE_ACT_VCLIH
-  LOGICAL :: L_TCCH
-  LOGICAL :: L_SCCH
-  LOGICAL :: L_BCCH
-  LOGICAL :: L_PBLH
-  LOGICAL :: L_SPSH
-  LOGICAL :: L_QSH
-END TYPE TYPE_ACT_VCLIH
 
 ! * Group VA=VCLIA: aerosol diagnostic fields:
 TYPE TYPE_SFL_VCLIA
@@ -470,16 +355,8 @@ TYPE TYPE_SFL_VCLIA
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YDES    ! aerosol: desert
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YSUL    ! aerosol: sulfate
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YVOL    ! aerosol: volcano
-  TYPE(TYPE_SURF_MTL_2D),POINTER :: YVA(:)
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YVA(:) => NULL()
 END TYPE TYPE_SFL_VCLIA
-TYPE TYPE_ACT_VCLIA
-  LOGICAL :: L_SEA
-  LOGICAL :: L_LAN
-  LOGICAL :: L_SOO
-  LOGICAL :: L_DES
-  LOGICAL :: L_SUL
-  LOGICAL :: L_VOL
-END TYPE TYPE_ACT_VCLIA
 
 ! * Group VG=VCLIG: ice-coupler diagnostic fields:
 !   ky: currently not used, missing setup in su_surf_flds.F90
@@ -491,35 +368,24 @@ TYPE TYPE_SFL_VCLIG
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YEVAP   ! evaporation over sea-ice
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YTAUX   ! U-component of stress over sea-ice
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YTAUY   ! V-component of stress over sea-ice
-  TYPE(TYPE_SURF_MTL_2D),POINTER :: YVG(:)
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YVG(:) => NULL()
 END TYPE TYPE_SFL_VCLIG
-! type TYPE_ACT_VCLIG to be defined later
 
 ! * Group VC=VO3ABC: A,B and C (Climatological ozone profiles) diagnostic fields:
 TYPE TYPE_SFL_VO3ABC
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YA      ! A climatological ozone profile
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YB      ! B climatological ozone profile
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YC      ! C climatological ozone profile
-  TYPE(TYPE_SURF_MTL_2D),POINTER :: YVC(:)
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YVC(:) => NULL()
 END TYPE TYPE_SFL_VO3ABC
-TYPE TYPE_ACT_VO3ABC
-  LOGICAL :: L_A
-  LOGICAL :: L_B
-  LOGICAL :: L_C
-END TYPE TYPE_ACT_VO3ABC
 
 ! * Group V2=VDIAGO2: 2-D climatological/diagnostic fields for an ocean mixed layer model (KPP):
 TYPE TYPE_SFL_VDIAGO2
   TYPE (TYPE_SURF_MTL_2D), POINTER :: YOCDEP  ! bottom layer depth
   TYPE (TYPE_SURF_MTL_2D), POINTER :: YUSTRC  ! taux clim.
   TYPE (TYPE_SURF_MTL_2D), POINTER :: YVSTRC  ! tauy clim.
-  TYPE (TYPE_SURF_MTL_2D), POINTER :: YV2(:)  ! all
+  TYPE (TYPE_SURF_MTL_2D), POINTER :: YV2(:) => NULL()
 END TYPE TYPE_SFL_VDIAGO2 
-TYPE TYPE_ACT_VDIAGO2
-  LOGICAL :: L_OCDEP
-  LOGICAL :: L_USTRC
-  LOGICAL :: L_VSTRC
-END TYPE TYPE_ACT_VDIAGO2
 
 ! * Group V3=VDIAGO3: 3-D climatological/diagnostic fields for an ocean mixed layer model (KPP):
 TYPE TYPE_SFL_VDIAGO3 
@@ -537,24 +403,8 @@ TYPE TYPE_SFL_VDIAGO3
   TYPE (TYPE_SURF_MTL_3D), POINTER :: YHO_INV ! 1 / YHO
   TYPE (TYPE_SURF_MTL_3D), POINTER :: YUOC    ! U velocity clim.
   TYPE (TYPE_SURF_MTL_3D), POINTER :: YVOC    ! V velocity clim.
-  TYPE (TYPE_SURF_MTL_3D), POINTER :: YV3(:)  ! all
+  TYPE (TYPE_SURF_MTL_3D), POINTER :: YV3(:) => NULL()
 END TYPE TYPE_SFL_VDIAGO3 
-TYPE TYPE_ACT_VDIAGO3 
-  LOGICAL :: L_DIFM
-  LOGICAL :: L_DIFT
-  LOGICAL :: L_DIFS
-  LOGICAL :: L_ADVT
-  LOGICAL :: L_ADVS
-  LOGICAL :: L_TRI0
-  LOGICAL :: L_TRI1
-  LOGICAL :: L_SWDK
-  LOGICAL :: L_ZO
-  LOGICAL :: L_HO
-  LOGICAL :: L_DO
-  LOGICAL :: L_HO_INV
-  LOGICAL :: L_UOC
-  LOGICAL :: L_VOC
-END TYPE TYPE_ACT_VDIAGO3
 
 ! * Group VD=VDIAG: (ECMWF) diagnostic fields:
 TYPE TYPE_SFL_VDIAG
@@ -615,6 +465,8 @@ TYPE TYPE_SFL_VDIAG
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YTCSW      ! Total snow water content in a vertical column
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YSSRD      ! Downward surface solar radiation
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YSTRD      ! Downward surface thermic radiation
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YSSRDC     ! Clear-sky downward surface solar radiation
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YSTRDC     ! Claer-sky downward surface thermal radiation
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YBLH       ! Height of boundary layer
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YSUND      ! Sunshine duration
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YSPAR      ! Surface downward PARadiation
@@ -638,9 +490,13 @@ TYPE TYPE_SFL_VDIAG
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YCBASE     ! Cloud base level
   TYPE(TYPE_SURF_MTL_2D),POINTER :: Y0DEGL     ! Zero deg. level
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YVISIH     ! Horizontal visibility
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YCIN       ! CIN
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YKINDEX    ! Convective K-Index
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YTTINDEX   ! Convective TT-Index
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YTCGHG(:)  ! Total column greenhouse gases
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YTCGRG(:)  ! Total column reactive gases
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YTCTRAC(:) ! Total column tracers
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YTCCHEM(:) ! Total column chemistry
   TYPE(TYPE_SURF_MTL_2D),POINTER :: Y100U      ! 100m zonal wind
   TYPE(TYPE_SURF_MTL_2D),POINTER :: Y100V      ! 100m meridional wind
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YZUST      ! Friction velocity
@@ -651,120 +507,25 @@ TYPE TYPE_SFL_VDIAG
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YDCTB      ! Duct base height
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YTPLB      ! Trapping layer base height
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YTPLT      ! Trapping layer top height
-  TYPE(TYPE_SURF_MTL_2D),POINTER :: YVD(:)
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YVD(:) => NULL()
 END TYPE TYPE_SFL_VDIAG
-TYPE TYPE_ACT_VDIAG
-  LOGICAL :: L_LSP
-  LOGICAL :: L_CP
-  LOGICAL :: L_SF
-  LOGICAL :: L_BLD
-  LOGICAL :: L_SSHF
-  LOGICAL :: L_SLHF
-  LOGICAL :: L_NEE
-  LOGICAL :: L_GPP
-  LOGICAL :: L_REC
-  LOGICAL :: L_MSL
-  LOGICAL :: L_SP
-  LOGICAL :: L_TCC
-  LOGICAL :: L_10U
-  LOGICAL :: L_10V
-  LOGICAL :: L_2T
-  LOGICAL :: L_2D
-  LOGICAL :: L_SSR
-  LOGICAL :: L_STR
-  LOGICAL :: L_TSR
-  LOGICAL :: L_TTR
-  LOGICAL :: L_EWSS
-  LOGICAL :: L_NSSS
-  LOGICAL :: L_E
-  LOGICAL :: L_CCC
-  LOGICAL :: L_LCC
-  LOGICAL :: L_MCC
-  LOGICAL :: L_HCC
-  LOGICAL :: L_LGWS
-  LOGICAL :: L_MGWS
-  LOGICAL :: L_GWD
-  LOGICAL :: L_MX2T
-  LOGICAL :: L_MN2T
-  LOGICAL :: L_MX2T6
-  LOGICAL :: L_MN2T6
-  LOGICAL :: L_RO
-  LOGICAL :: L_SRO
-  LOGICAL :: L_SSRO
-  LOGICAL :: L_ALB
-  LOGICAL :: L_IEWSS
-  LOGICAL :: L_INSSS
-  LOGICAL :: L_ISSHF
-  LOGICAL :: L_IE
-  LOGICAL :: L_INEE
-  LOGICAL :: L_IGPP
-  LOGICAL :: L_IREC
-  LOGICAL :: L_CSF
-  LOGICAL :: L_LSSF
-  LOGICAL :: L_Z0F
-  LOGICAL :: L_LZ0H
-  LOGICAL :: L_TCW
-  LOGICAL :: L_TCWV
-  LOGICAL :: L_TCLW
-  LOGICAL :: L_TCIW
-  LOGICAL :: L_TCRW
-  LOGICAL :: L_TCSW
-  LOGICAL :: L_SSRD
-  LOGICAL :: L_STRD
-  LOGICAL :: L_BLH
-  LOGICAL :: L_SUND
-  LOGICAL :: L_SPAR
-  LOGICAL :: L_SUVB
-  LOGICAL :: L_SFDIR
-  LOGICAL :: L_SCDIR
-  LOGICAL :: L_CAPE
-  LOGICAL :: L_TSRC
-  LOGICAL :: L_TTRC
-  LOGICAL :: L_SSRC
-  LOGICAL :: L_STRC
-  LOGICAL :: L_ES
-  LOGICAL :: L_SMLT
-  LOGICAL :: L_10FG
-  LOGICAL :: L_10FG6
-  LOGICAL :: L_LSPF
-  LOGICAL :: L_TCO3
-  LOGICAL :: L_VIMD
-  LOGICAL :: L_SPARC
-  LOGICAL :: L_STINC
-  LOGICAL :: L_CBASE
-  LOGICAL :: L_0DEGL
-  LOGICAL :: L_VISIH
-  LOGICAL :: L_TCGHG
-  LOGICAL :: L_TCGRG
-  LOGICAL :: L_TCTRAC
-  LOGICAL :: L_100U
-  LOGICAL :: L_100V
-  LOGICAL :: L_ZUST
-  LOGICAL :: L_10NU
-  LOGICAL :: L_10NV
-  LOGICAL :: L_DNDZN
-  LOGICAL :: L_DNDZA
-  LOGICAL :: L_DCTB
-  LOGICAL :: L_TPLB
-  LOGICAL :: L_TPLT
-END TYPE TYPE_ACT_VDIAG
 
 ! * Group WS=WAVES: surface prognostic quantities over sea (used by IFS):
 TYPE TYPE_SFL_WAVES
-  TYPE(TYPE_SURF_MTL_2D),POINTER :: YWS(:)
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YWS(:) => NULL()
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YCHAR      ! Charnock parameter as modified by the wave model.
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YUSTOKES   ! U-component of the surface Stokes drift.
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YVSTOKES   ! V-component of the surface Stokes drift.
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YPHIOC     ! Energy flux to ocean.
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YPHIAW     ! Energy flux to ocean waves.
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YTAUOC     ! Momentum flux to ocean.
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YEMEAN     ! Wave variance.
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YFMEAN     ! Wave mean frequency.
 END TYPE TYPE_SFL_WAVES
-TYPE TYPE_ACT_WAVES
-  LOGICAL :: L_CHAR
-  LOGICAL :: L_USTOKES
-  LOGICAL :: L_VSTOKES
-END TYPE TYPE_ACT_WAVES
 
 ! * Group WW=WAM: surface prognostic quantities over sea (used by WAM):
 TYPE TYPE_SFL_WAM
-  TYPE(TYPE_SURF_MTL_2D),POINTER :: YWW(:)
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YWW(:) => NULL()
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YU10N      ! 10m neutral wind U-component passed to the wave model (WAM).
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YV10N      ! 10m neutral wind V-component passed to the wave model (WAM).
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YRHO       ! surface density passed to the wave model (WAM).
@@ -773,15 +534,6 @@ TYPE TYPE_SFL_WAM
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YUCURW     ! Ocean current    U-component passed to the wave model (WAM).
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YVCURW     ! Ocean current    V-component passed to the wave model (WAM).
 END TYPE TYPE_SFL_WAM
-TYPE TYPE_ACT_WAM
-  LOGICAL :: L_U10N
-  LOGICAL :: L_V10N
-  LOGICAL :: L_RHO
-  LOGICAL :: L_ZIL
-  LOGICAL :: L_CIF
-  LOGICAL :: L_UCURW
-  LOGICAL :: L_VCURW
-END TYPE TYPE_ACT_WAM
 
 ! * Group VX=VCLIX: auxilary climatological diagnostic fields:
 TYPE TYPE_SFL_VCLIX
@@ -795,44 +547,28 @@ TYPE TYPE_SFL_VCLIX
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YXD2    ! climatologic soil depth
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YLSM    ! climatologic land sea mask
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YIVEG   ! climatologic type of vegetation
-  TYPE(TYPE_SURF_MTL_2D),POINTER :: YVX(:)
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YVX(:) => NULL()
 END TYPE TYPE_SFL_VCLIX
-TYPE TYPE_ACT_VCLIX
-  LOGICAL :: L_ORO
-  LOGICAL :: L_TSC
-  LOGICAL :: L_PWS
-  LOGICAL :: L_PWP
-  LOGICAL :: L_SNO
-  LOGICAL :: L_TPC
-  LOGICAL :: L_SAB
-  LOGICAL :: L_XD2
-  LOGICAL :: L_LSM
-  LOGICAL :: L_IVEG
-END TYPE TYPE_ACT_VCLIX
 
 ! * Group XA=VEXTRA: extra 3-d diagnostic fields:
 TYPE TYPE_SFL_VEXTRA
-  TYPE(TYPE_SURF_MTL_3D),POINTER :: YXA(:)
+  TYPE(TYPE_SURF_MTL_3D),POINTER :: YXA(:) => NULL()
 END TYPE TYPE_SFL_VEXTRA
-! type TYPE_ACT_VEXTRA currently useless
 
 ! * Group X2=VEXTR2: extra 2-d diagnostic fields:
 TYPE TYPE_SFL_VEXTR2
-  TYPE(TYPE_SURF_MTL_2D),POINTER :: YX2(:)
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YX2(:) => NULL()
 END TYPE TYPE_SFL_VEXTR2
-! type TYPE_ACT_VEXTR2 currently useless
 
 ! * Group SFL:SFLUX Surface flux for EDKF 
 TYPE TYPE_SFL_SFLUX
-  TYPE(TYPE_SURF_MTL_2D),POINTER :: YSFL(:)
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YSFL(:) => NULL()
 END TYPE TYPE_SFL_SFLUX
-! type TYPE_ACT_SFLUX currently useless
 
 ! * Group SFO:SFORC Surface forcing for 1D model (MUSC)
 TYPE TYPE_SFL_SFORC
-  TYPE(TYPE_SURF_MTL_2D),POINTER :: YSFO(:)
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YSFO(:) => NULL()
 END TYPE TYPE_SFL_SFORC
-! type TYPE_ACT_SFORC currently useless
 
 ! End of type definitions
 
@@ -844,49 +580,41 @@ END TYPE TYPE_SFL_SFORC
 REAL(KIND=JPRB),POINTER :: SP_SB (:,:,:,:) => NULL()
 TYPE(TYPE_SURF_GEN)     :: YSP_SBD
 TYPE(TYPE_SFL_SOILB)    :: YSP_SB
-TYPE(TYPE_ACT_SOILB)    :: YSP_ACT_SB
 
 ! Snowg
 REAL(KIND=JPRB),POINTER :: SP_SG (:,:,:)   => NULL()
 TYPE(TYPE_SURF_GEN)     :: YSP_SGD
 TYPE(TYPE_SFL_SNOWG)    :: YSP_SG
-TYPE(TYPE_ACT_SNOWG)    :: YSP_ACT_SG
 
 ! Resvr
 REAL(KIND=JPRB),POINTER :: SP_RR (:,:,:)   => NULL()
 TYPE(TYPE_SURF_GEN)     :: YSP_RRD
 TYPE(TYPE_SFL_RESVR)    :: YSP_RR
-TYPE(TYPE_ACT_RESVR)    :: YSP_ACT_RR
 
 ! Cls
 REAL(KIND=JPRB),POINTER :: SP_CL (:,:,:)   => NULL()
 TYPE(TYPE_SURF_GEN)     :: YSP_CLD
 TYPE(TYPE_SFL_CLS)      :: YSP_CL
-TYPE(TYPE_ACT_CLS)      :: YSP_ACT_CL
 
 ! Oml (used by ocean mixed layer model (KPP))
 REAL(KIND=JPRB),POINTER :: SP_OM (:,:,:,:) => NULL()
 TYPE(TYPE_SURF_GEN)     :: YSP_OMD 
 TYPE(TYPE_SFL_OML)      :: YSP_OM
-TYPE(TYPE_ACT_OML)      :: YSP_ACT_OM
 
 ! Extrp
 REAL(KIND=JPRB),POINTER :: SP_EP (:,:,:,:) => NULL()
 TYPE(TYPE_SURF_GEN)     :: YSP_EPD
 TYPE(TYPE_SFL_EXTRP)    :: YSP_EP 
-TYPE(TYPE_ACT_EXTRP)    :: YSP_ACT_EP
 
 ! Xtrp2
 REAL(KIND=JPRB),POINTER :: SP_X2 (:,:,:)   => NULL()
 TYPE(TYPE_SURF_GEN)     :: YSP_X2D
 TYPE(TYPE_SFL_XTRP2)    :: YSP_X2
-TYPE(TYPE_ACT_XTRP2)    :: YSP_ACT_X2
 
 ! Canri
 REAL(KIND=JPRB),POINTER :: SP_CI (:,:,:)   => NULL()
 TYPE(TYPE_SURF_GEN)     :: YSP_CID
 TYPE(TYPE_SFL_CANRI)    :: YSP_CI
-TYPE(TYPE_ACT_CANRI)    :: YSP_ACT_CI
 
 ! Diagnostic (one time level) fields
 
@@ -894,37 +622,31 @@ TYPE(TYPE_ACT_CANRI)    :: YSP_ACT_CI
 REAL(KIND=JPRB),POINTER :: SD_VF (:,:,:)   => NULL()
 TYPE(TYPE_SURF_GEN)     :: YSD_VFD
 TYPE(TYPE_SFL_VARSF)    :: YSD_VF
-TYPE(TYPE_ACT_VARSF)    :: YSD_ACT_VF
 
 ! Vclip
 REAL(KIND=JPRB),POINTER :: SD_VP (:,:,:)   => NULL()
 TYPE(TYPE_SURF_GEN)     :: YSD_VPD
 TYPE(TYPE_SFL_VCLIP)    :: YSD_VP
-TYPE(TYPE_ACT_VCLIP)    :: YSD_ACT_VP
 
 ! Vcliv
 REAL(KIND=JPRB),POINTER :: SD_VV (:,:,:)   => NULL()
 TYPE(TYPE_SURF_GEN)     :: YSD_VVD
 TYPE(TYPE_SFL_VCLIV)    :: YSD_VV
-TYPE(TYPE_ACT_VCLIV)    :: YSD_ACT_VV
 
 ! Vclin
 REAL(KIND=JPRB),POINTER :: SD_VN (:,:,:)   => NULL()
 TYPE(TYPE_SURF_GEN)     :: YSD_VND
 TYPE(TYPE_SFL_VCLIN)    :: YSD_VN
-TYPE(TYPE_ACT_VCLIN)    :: YSD_ACT_VN
 
 ! Vclih
 REAL(KIND=JPRB),POINTER :: SD_VH (:,:,:)   => NULL()
 TYPE(TYPE_SURF_GEN)     :: YSD_VHD
 TYPE(TYPE_SFL_VCLIH)    :: YSD_VH
-TYPE(TYPE_ACT_VCLIH)    :: YSD_ACT_VH
 
 ! Vclia
 REAL(KIND=JPRB),POINTER :: SD_VA (:,:,:)   => NULL()
 TYPE(TYPE_SURF_GEN)     :: YSD_VAD
 TYPE(TYPE_SFL_VCLIA)    :: YSD_VA
-TYPE(TYPE_ACT_VCLIA)    :: YSD_ACT_VA
 
 ! Vclig
 ! currently nothing declared
@@ -933,43 +655,36 @@ TYPE(TYPE_ACT_VCLIA)    :: YSD_ACT_VA
 REAL(KIND=JPRB),POINTER :: SD_VC (:,:,:)   => NULL()
 TYPE(TYPE_SURF_GEN)     :: YSD_VCD
 TYPE(TYPE_SFL_VO3ABC)   :: YSD_VC
-TYPE(TYPE_ACT_VO3ABC)   :: YSD_ACT_VC
 
 ! Vdiago2 (used by ocean mixed layer model (KPP)) 
 REAL(KIND=JPRB),POINTER :: SD_V2 (:,:,:)   => NULL()
 TYPE(TYPE_SURF_GEN)     :: YSD_V2D 
 TYPE(TYPE_SFL_VDIAGO2)  :: YSD_V2 
-TYPE(TYPE_ACT_VDIAGO2)  :: YSD_ACT_V2
 
 ! Vdiago3 (used by ocean mixed layer model (KPP))
 REAL(KIND=JPRB),POINTER :: SD_V3 (:,:,:,:) => NULL()
 TYPE(TYPE_SURF_GEN)     :: YSD_V3D 
 TYPE(TYPE_SFL_VDIAGO3)  :: YSD_V3 
-TYPE(TYPE_ACT_VDIAGO3)  :: YSD_ACT_V3
 
 ! Vdiag
 REAL(KIND=JPRB),POINTER :: SD_VD (:,:,:)   => NULL()
 TYPE(TYPE_SURF_GEN)     :: YSD_VDD
 TYPE(TYPE_SFL_VDIAG)    :: YSD_VD
-TYPE(TYPE_ACT_VDIAG)    :: YSD_ACT_VD
 
 ! Waves (used by IFS)
 REAL(KIND=JPRB),POINTER :: SD_WS (:,:,:)   => NULL()
 TYPE(TYPE_SURF_GEN)     :: YSD_WSD
 TYPE(TYPE_SFL_WAVES)    :: YSD_WS
-TYPE(TYPE_ACT_WAVES)    :: YSD_ACT_WS
 
 ! Waves (used by WAM)
 REAL(KIND=JPRB),POINTER :: SD_WW (:,:,:)   => NULL()
 TYPE(TYPE_SURF_GEN)     :: YSD_WWD
 TYPE(TYPE_SFL_WAM)      :: YSD_WW
-TYPE(TYPE_ACT_WAM)      :: YSD_ACT_WW
 
 ! Vclix
 REAL(KIND=JPRB),POINTER :: SD_VX (:,:,:)   => NULL()
 TYPE(TYPE_SURF_GEN)     :: YSD_VXD
 TYPE(TYPE_SFL_VCLIX)    :: YSD_VX
-TYPE(TYPE_ACT_VCLIX)    :: YSD_ACT_VX
 
 ! Vextra
 REAL(KIND=JPRB),POINTER :: SD_XA (:,:,:,:) => NULL()
@@ -1017,89 +732,68 @@ TYPE TYPE_SURF
   REAL(KIND=JPRB),POINTER :: SP_SB (:,:,:,:) => NULL()
   TYPE(TYPE_SURF_GEN)     :: YSP_SBD
   TYPE(TYPE_SFL_SOILB)    :: YSP_SB
-  TYPE(TYPE_ACT_SOILB)    :: YSP_ACT_SB
   REAL(KIND=JPRB),POINTER :: SP_SG (:,:,:)   => NULL()
   TYPE(TYPE_SURF_GEN)     :: YSP_SGD
   TYPE(TYPE_SFL_SNOWG)    :: YSP_SG
-  TYPE(TYPE_ACT_SNOWG)    :: YSP_ACT_SG
   REAL(KIND=JPRB),POINTER :: SP_RR (:,:,:)   => NULL()
   TYPE(TYPE_SURF_GEN)     :: YSP_RRD
   TYPE(TYPE_SFL_RESVR)    :: YSP_RR
-  TYPE(TYPE_ACT_RESVR)    :: YSP_ACT_RR
   REAL(KIND=JPRB),POINTER :: SP_CL (:,:,:)   => NULL()
   TYPE(TYPE_SURF_GEN)     :: YSP_CLD
   TYPE(TYPE_SFL_CLS)      :: YSP_CL
-  TYPE(TYPE_ACT_CLS)      :: YSP_ACT_CL
   REAL(KIND=JPRB),POINTER :: SP_OM (:,:,:,:) => NULL()
   TYPE(TYPE_SURF_GEN)     :: YSP_OMD 
   TYPE(TYPE_SFL_OML)      :: YSP_OM
-  TYPE(TYPE_ACT_OML)      :: YSP_ACT_OM
   REAL(KIND=JPRB),POINTER :: SP_EP (:,:,:,:) => NULL()
   TYPE(TYPE_SURF_GEN)     :: YSP_EPD
   TYPE(TYPE_SFL_EXTRP)    :: YSP_EP 
-  TYPE(TYPE_ACT_EXTRP)    :: YSP_ACT_EP
   REAL(KIND=JPRB),POINTER :: SP_X2 (:,:,:)   => NULL()
   TYPE(TYPE_SURF_GEN)     :: YSP_X2D
   TYPE(TYPE_SFL_XTRP2)    :: YSP_X2
-  TYPE(TYPE_ACT_XTRP2)    :: YSP_ACT_X2
   REAL(KIND=JPRB),POINTER :: SP_CI (:,:,:)   => NULL()
   TYPE(TYPE_SURF_GEN)     :: YSP_CID
   TYPE(TYPE_SFL_CANRI)    :: YSP_CI
-  TYPE(TYPE_ACT_CANRI)    :: YSP_ACT_CI
 
   ! diagnostic groups:
   REAL(KIND=JPRB),POINTER :: SD_VF (:,:,:)   => NULL()
   TYPE(TYPE_SURF_GEN)     :: YSD_VFD
   TYPE(TYPE_SFL_VARSF)    :: YSD_VF
-  TYPE(TYPE_ACT_VARSF)    :: YSD_ACT_VF
   REAL(KIND=JPRB),POINTER :: SD_VP (:,:,:)   => NULL()
   TYPE(TYPE_SURF_GEN)     :: YSD_VPD
   TYPE(TYPE_SFL_VCLIP)    :: YSD_VP
-  TYPE(TYPE_ACT_VCLIP)    :: YSD_ACT_VP
   REAL(KIND=JPRB),POINTER :: SD_VV (:,:,:)   => NULL()
   TYPE(TYPE_SURF_GEN)     :: YSD_VVD
   TYPE(TYPE_SFL_VCLIV)    :: YSD_VV
-  TYPE(TYPE_ACT_VCLIV)    :: YSD_ACT_VV
   REAL(KIND=JPRB),POINTER :: SD_VN (:,:,:)   => NULL()
   TYPE(TYPE_SURF_GEN)     :: YSD_VND
   TYPE(TYPE_SFL_VCLIN)    :: YSD_VN
-  TYPE(TYPE_ACT_VCLIN)    :: YSD_ACT_VN
   REAL(KIND=JPRB),POINTER :: SD_VH (:,:,:)   => NULL()
   TYPE(TYPE_SURF_GEN)     :: YSD_VHD
   TYPE(TYPE_SFL_VCLIH)    :: YSD_VH
-  TYPE(TYPE_ACT_VCLIH)    :: YSD_ACT_VH
   REAL(KIND=JPRB),POINTER :: SD_VA (:,:,:)   => NULL()
   TYPE(TYPE_SURF_GEN)     :: YSD_VAD
   TYPE(TYPE_SFL_VCLIA)    :: YSD_VA
-  TYPE(TYPE_ACT_VCLIA)    :: YSD_ACT_VA
   REAL(KIND=JPRB),POINTER :: SD_VC (:,:,:)   => NULL()
   TYPE(TYPE_SURF_GEN)     :: YSD_VCD
   TYPE(TYPE_SFL_VO3ABC)   :: YSD_VC
-  TYPE(TYPE_ACT_VO3ABC)   :: YSD_ACT_VC
   REAL(KIND=JPRB),POINTER :: SD_V2 (:,:,:)   => NULL()
   TYPE(TYPE_SURF_GEN)     :: YSD_V2D 
   TYPE(TYPE_SFL_VDIAGO2)  :: YSD_V2 
-  TYPE(TYPE_ACT_VDIAGO2)  :: YSD_ACT_V2
   REAL(KIND=JPRB),POINTER :: SD_V3 (:,:,:,:) => NULL()
   TYPE(TYPE_SURF_GEN)     :: YSD_V3D 
   TYPE(TYPE_SFL_VDIAGO3)  :: YSD_V3 
-  TYPE(TYPE_ACT_VDIAGO3)  :: YSD_ACT_V3
   REAL(KIND=JPRB),POINTER :: SD_VD (:,:,:)   => NULL()
   TYPE(TYPE_SURF_GEN)     :: YSD_VDD
   TYPE(TYPE_SFL_VDIAG)    :: YSD_VD
-  TYPE(TYPE_ACT_VDIAG)    :: YSD_ACT_VD
   REAL(KIND=JPRB),POINTER :: SD_WS (:,:,:)   => NULL()
   TYPE(TYPE_SURF_GEN)     :: YSD_WSD
   TYPE(TYPE_SFL_WAVES)    :: YSD_WS
-  TYPE(TYPE_ACT_WAVES)    :: YSD_ACT_WS
   REAL(KIND=JPRB),POINTER :: SD_WW (:,:,:)   => NULL()
   TYPE(TYPE_SURF_GEN)     :: YSD_WWD
   TYPE(TYPE_SFL_WAM)      :: YSD_WW
-  TYPE(TYPE_ACT_WAM)      :: YSD_ACT_WW
   REAL(KIND=JPRB),POINTER :: SD_VX (:,:,:)   => NULL()
   TYPE(TYPE_SURF_GEN)     :: YSD_VXD
   TYPE(TYPE_SFL_VCLIX)    :: YSD_VX
-  TYPE(TYPE_ACT_VCLIX)    :: YSD_ACT_VX
   REAL(KIND=JPRB),POINTER :: SD_XA (:,:,:,:) => NULL()
   TYPE(TYPE_SURF_GEN)     :: YSD_XAD
   TYPE(TYPE_SFL_VEXTRA)   :: YSD_XA
@@ -1112,30 +806,29 @@ TYPE TYPE_SURF
   REAL(KIND=JPRB),POINTER :: SD_SFO (:,:,:)  => NULL()
   TYPE(TYPE_SURF_GEN)     :: YSD_SFOD
   TYPE(TYPE_SFL_SFORC)    :: YSD_SFO
+
 END TYPE TYPE_SURF
 
 CONTAINS
 
 !=========================================================================
 
-SUBROUTINE INI_SFLP3(YDSC,YD,KFLDS,KLEVS,LDMTL,CDGRPNAME)
+SUBROUTINE INI_SFLP3(YDSC,YD,KLEVS,LDMTL,CDGRPNAME)
 ! Initialize 3-D surface field group
 TYPE(TYPE_SURF_GEN),INTENT(INOUT)    :: YDSC
 TYPE(TYPE_SURF_MTL_3D),INTENT(INOUT) :: YD(:)
-INTEGER(KIND=JPIM),INTENT(IN)        :: KFLDS
 INTEGER(KIND=JPIM),INTENT(IN)        :: KLEVS
 LOGICAL,INTENT(IN)                   :: LDMTL
 CHARACTER(LEN=*),INTENT(IN)          :: CDGRPNAME
 
-INTEGER(KIND=JPIM) :: JFLD, IMAXF
+INTEGER(KIND=JPIM) :: JFLD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:INI_SFLP3',0,ZHOOK_HANDLE)
 
-IMAXF = SIZE(YD)
-YDSC%NUMFLDS = KFLDS
+YDSC%FINALISED = .FALSE.
 YDSC%NLEVS = KLEVS
 YDSC%IPTR  = 1
 YDSC%LMTL  = LDMTL
@@ -1144,64 +837,17 @@ YDSC%NDIM5 = 0
 YDSC%NOFFTRAJ = NOFFTRAJ
 YDSC%NOFFTRAJ_CST = NOFFTRAJ_CST
 
-NSURF = NSURF+YDSC%NUMFLDS
-NSURFL = NSURFL+YDSC%NUMFLDS*YDSC%NLEVS
-IF(LDMTL) THEN
-  NPROGSURF = NPROGSURF+YDSC%NUMFLDS
-  NPROGSURFL = NPROGSURFL+YDSC%NUMFLDS*YDSC%NLEVS
-ENDIF
-
-IF(LDMTL) THEN
-  IF (LTWOTL) THEN
-    YDSC%NDIM = 2*YDSC%NUMFLDS
-  ELSE
-    YDSC%NDIM = 3*YDSC%NUMFLDS
-  ENDIF
-ELSE
-  YDSC%NDIM = YDSC%NUMFLDS
-ENDIF  
-NDIMSURF = NDIMSURF + YDSC%NDIM    
-NDIMSURFL = NDIMSURFL + YDSC%NDIM*YDSC%NLEVS
-    
-DO JFLD=1,KFLDS
-  ALLOCATE(YD(JFLD)%IGRBCODE(KLEVS))
-  ALLOCATE(YD(JFLD)%CNAME(KLEVS))
-  ALLOCATE(YD(JFLD)%REFVALI(KLEVS))
-  ALLOCATE(YD(JFLD)%NREQIN(KLEVS))
-  YD(JFLD)%IGRBCODE(:) = -999
-  YD(JFLD)%CNAME(:) = ''
-  YD(JFLD)%REFVALI(:) = 0.0_JPRB
-  YD(JFLD)%NREQIN(:) = -1
-  YD(JFLD)%MP = JFLD
-  IF (YDSC%LMTL) THEN
-    YD(JFLD)%MP0 = YD(JFLD)%MP
-    IF(LTWOTL) THEN
-      YD(JFLD)%MP9 = YD(JFLD)%MP0
-      YD(JFLD)%MP1 = YD(JFLD)%MP0+YDSC%NUMFLDS
-    ELSE
-      YD(JFLD)%MP9 = YD(JFLD)%MP0+YDSC%NUMFLDS
-      YD(JFLD)%MP1 = YD(JFLD)%MP0+2*YDSC%NUMFLDS
-    ENDIF
-  ELSE
-    YD(JFLD)%MP0 = NUNDEFLD
-    YD(JFLD)%MP9 = NUNDEFLD
-    YD(JFLD)%MP1 = NUNDEFLD
-  ENDIF
-  YD(JFLD)%MP5 = NUNDEFLD
-  YD(JFLD)%ITRAJ = 0
-ENDDO
-
-DO JFLD=KFLDS+1,IMAXF
+DO JFLD=1,SIZE(YD)
   YD(JFLD)%MP  = NUNDEFLD
   YD(JFLD)%MP0 = NUNDEFLD
   YD(JFLD)%MP9 = NUNDEFLD
   YD(JFLD)%MP1 = NUNDEFLD
-  YD(JFLD)%MP5 = NUNDEFLD
   YD(JFLD)%ITRAJ = 0
+  YD(JFLD)%LSET = .FALSE.
+  YD(JFLD)%IBUGFINDER = JFLD  ! For debug use only
 ENDDO
 
 WRITE(NULOUT,*) 'INITIALIZING 3-D SURFACE FIELD GROUP ', YDSC%CGRPNAME
-WRITE(NULOUT,*) 'NUMFLDS=',YDSC%NUMFLDS,' NLEVS=',YDSC%NLEVS,' LMTL=',YDSC%LMTL 
 
 IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:INI_SFLP3',1,ZHOOK_HANDLE)
 END SUBROUTINE INI_SFLP3
@@ -1209,7 +855,7 @@ END SUBROUTINE INI_SFLP3
 !=========================================================================
 
 SUBROUTINE SETUP_SFLP3(YDSC,YD,KGRIB,CDNAME,PDEFAULT,KTRAJ,KREQIN)
-! Setup 3-D surface field 
+! Setup 3-D surface field
 TYPE(TYPE_SURF_GEN),INTENT(INOUT)      :: YDSC
 TYPE(TYPE_SURF_MTL_3D),INTENT(INOUT)   :: YD
 INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN) :: KGRIB(:)
@@ -1224,34 +870,73 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:SETUP_SFLP3',0,ZHOOK_HANDLE)
+
 IPTR = YDSC%IPTR
-IF(IPTR > YDSC%NUMFLDS) THEN
+IF(IPTR > JPMAXSFLDS-1) THEN
+  ! We are about to set the last element which is generally used as a
+  ! "missing field" placeholder.
   WRITE(NULERR,*) 'SURFACE FIELDS UNDER-DIMENSIONED - GROUP ',&
-   & YDSC%CGRPNAME,YDSC%NUMFLDS,KGRIB(1),CDNAME(1)
-  CALL ABOR1('IPTR > YDSC%NUMFLDS')
+   & YDSC%CGRPNAME,KGRIB(1),CDNAME(1)
+  CALL ABOR1('IPTR > JPMAXSFLDS-1')
 ENDIF
+
+IF (YDSC%FINALISED) THEN
+  WRITE(NULERR,*) 'ERROR - SETUP_SFLP3 CALLED FOR A GROUP WHICH HAS BEEN FINALISED',&
+ &  YDSC%CGRPNAME,KGRIB(1),CDNAME(1)
+  CALL ABOR1('SETUP_SFLP3 CALLED FOR A GROUP WHICH HAS BEEN FINALISED')
+ENDIF
+
+! If the YD(:) elements are not being set in order it's a possible sign of a 
+! bug - the caller may have passed in a pointer to the wrong element. Or it
+! might be entirely intentional and an abort is unnecessary.
+! This if-block and all other references to IBUGFINDER can be commented if
+! they cause a problem.
+IF (YD%IBUGFINDER /= IPTR) THEN
+  WRITE(NULERR,*) 'SETUP_SFLP3 NOT BEING CALLED FOR YD ELEMENTS IN ORDER. '//&
+    & '-POSSIBLY- A BUG.',YDSC%CGRPNAME,KGRIB(1),CDNAME(1)
+  CALL ABOR1('SETUP_SFLP3 NOT CALLED FOR YD ELEMENTS IN ORDER. POSSIBLE BUG.')
+ENDIF
+
+ALLOCATE(YD%IGRBCODE(YDSC%NLEVS))
+ALLOCATE(YD%CNAME(YDSC%NLEVS))
+ALLOCATE(YD%REFVALI(YDSC%NLEVS))
+ALLOCATE(YD%NREQIN(YDSC%NLEVS))
+
 IF(PRESENT(KGRIB)) THEN
   DO J=1,SIZE(YD%IGRBCODE)
     YD%IGRBCODE(J) = KGRIB(J)
   ENDDO
+ELSE
+  YD%IGRBCODE(:) = -999
 ENDIF
+
 IF(PRESENT(KREQIN)) THEN
   DO J=1,SIZE(YD%NREQIN)
     YD%NREQIN(J) = KREQIN(J)
   ENDDO
-ENDIF
+ELSE
+  YD%NREQIN(:) = -1
+ENDIF 
+
 IF(PRESENT(CDNAME)) THEN
   DO J=1,SIZE(YD%CNAME)
-    YD%CNAME(J)    = CDNAME(J)
+    YD%CNAME(J) = CDNAME(J)
   ENDDO
+ELSE
+  YD%CNAME(:) = ''
 ENDIF
+
 IF(PRESENT(PDEFAULT)) THEN
   DO J=1,SIZE(YD%REFVALI)
-    YD%REFVALI(j) = PDEFAULT(J)
+    YD%REFVALI(J) = PDEFAULT(J)
   ENDDO
+ELSE
+  YD%REFVALI(:) = 0.0_JPRB
 ENDIF
+
 IF(PRESENT(KTRAJ)) THEN
   IF(KTRAJ == 1) THEN
+    IF (NOFFTRAJ+YDSC%NLEVS > JPMAXSTRAJ) CALL ABOR1('JPMAXSTRAJ MUST BE INCREASED!')
     DO JLEV=1,YDSC%NLEVS
       NSTRAJGRIB(NOFFTRAJ+JLEV) = YD%IGRBCODE(JLEV)
     ENDDO
@@ -1263,19 +948,11 @@ IF(PRESENT(KTRAJ)) THEN
   ENDIF
   YD%ITRAJ = KTRAJ
   YDSC%NDIM5 = YDSC%NDIM5+1
-  YD%MP5 = YDSC%NDIM5
+ELSE
+  YD%ITRAJ = 0
 ENDIF
-DO JLEV=1,YDSC%NLEVS
-  IF(YDSC%LMTL) THEN
-    WRITE(NULOUT,'(1X,A,2I4,1X,A,6I6)') &
-     & YDSC%CGRPNAME(1:6),YDSC%IPTR,JLEV,YD%CNAME(JLEV),YD%IGRBCODE(JLEV),&
-     & YD%MP0,YD%MP9,YD%MP1,YD%ITRAJ,YD%NREQIN(JLEV)
-  ELSE
-    WRITE(NULOUT,'(1X,A,2I4,1X,A,4I6)') &
-     & YDSC%CGRPNAME(1:6),YDSC%IPTR,JLEV,YD%CNAME(JLEV),YD%IGRBCODE(JLEV),&
-     & YD%MP,YD%ITRAJ,YD%NREQIN(JLEV)
-  ENDIF
-ENDDO
+
+YD%LSET=.TRUE.
 YDSC%IPTR = YDSC%IPTR+1
   
 IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:SETUP_SFLP3',1,ZHOOK_HANDLE)
@@ -1283,39 +960,31 @@ END SUBROUTINE SETUP_SFLP3
 
 !=========================================================================
 
-SUBROUTINE INI_SFLP2(YDSC,YD,KFLDS,LDMTL,CDGRPNAME)
-! Initialize 2-D surface field group
+SUBROUTINE FINALISE_SFLP3(YDSC,YD)
+! Finalise 3-D surface field group
 TYPE(TYPE_SURF_GEN),INTENT(INOUT)    :: YDSC
-TYPE(TYPE_SURF_MTL_2D),INTENT(INOUT) :: YD(:)
-INTEGER(KIND=JPIM),INTENT(IN)        :: KFLDS
-LOGICAL,INTENT(IN)                   :: LDMTL
-CHARACTER(LEN=*),INTENT(IN)          :: CDGRPNAME
+TYPE(TYPE_SURF_MTL_3D),INTENT(INOUT) :: YD(:)
 
-INTEGER(KIND=JPIM) :: JFLD, IMAXF
+INTEGER(KIND=JPIM) :: JFLD, JLEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:FINALISE_SFLP3',0,ZHOOK_HANDLE)
 
-IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:INI_SFLP2',0,ZHOOK_HANDLE)
+YDSC%FINALISED=.TRUE.
+YDSC%NUMFLDS = YDSC%IPTR-1
 
-IMAXF = SIZE(YD)
-YDSC%NUMFLDS = KFLDS
-YDSC%NLEVS = -1
-YDSC%IPTR  = 1
-YDSC%LMTL  = LDMTL
-YDSC%CGRPNAME = CDGRPNAME
-YDSC%NDIM5 = 0
-YDSC%NOFFTRAJ = NOFFTRAJ 
-YDSC%NOFFTRAJ_CST = NOFFTRAJ_CST 
+WRITE(NULOUT,*) '3-D SURFACE FIELD GROUP INITIALIZED ', YDSC%CGRPNAME
+WRITE(NULOUT,*) 'NUMFLDS=',YDSC%NUMFLDS,' NLEVS=',YDSC%NLEVS,' LMTL=',YDSC%LMTL 
 
 NSURF = NSURF+YDSC%NUMFLDS
-NSURFL = NSURFL+YDSC%NUMFLDS
-IF(LDMTL) THEN
+NSURFL = NSURFL+YDSC%NUMFLDS*YDSC%NLEVS
+IF(YDSC%LMTL) THEN
   NPROGSURF = NPROGSURF+YDSC%NUMFLDS
-  NPROGSURFL = NPROGSURFL+YDSC%NUMFLDS
+  NPROGSURFL = NPROGSURFL+YDSC%NUMFLDS*YDSC%NLEVS
 ENDIF
 
-IF(LDMTL) THEN
+IF(YDSC%LMTL) THEN
   IF (LTWOTL) THEN
     YDSC%NDIM = 2*YDSC%NUMFLDS
   ELSE
@@ -1323,14 +992,12 @@ IF(LDMTL) THEN
   ENDIF
 ELSE
   YDSC%NDIM = YDSC%NUMFLDS
-ENDIF  
+ENDIF
 NDIMSURF = NDIMSURF + YDSC%NDIM    
-NDIMSURFL = NDIMSURFL + YDSC%NDIM    
-DO JFLD=1,KFLDS
-  YD(JFLD)%IGRBCODE = -999
-  YD(JFLD)%CNAME = ''
-  YD(JFLD)%REFVALI = 0.0_JPRB
-  YD(JFLD)%NREQIN = -1
+NDIMSURFL = NDIMSURFL + YDSC%NDIM*YDSC%NLEVS
+
+DO JFLD=1,YDSC%NUMFLDS
+
   YD(JFLD)%MP = JFLD
   IF (YDSC%LMTL) THEN
     YD(JFLD)%MP0 = YD(JFLD)%MP
@@ -1346,21 +1013,60 @@ DO JFLD=1,KFLDS
     YD(JFLD)%MP9 = NUNDEFLD
     YD(JFLD)%MP1 = NUNDEFLD
   ENDIF
-  YD(JFLD)%MP5 = NUNDEFLD
-  YD(JFLD)%ITRAJ = 0
+
+  DO JLEV=1,YDSC%NLEVS
+    IF(YDSC%LMTL) THEN
+      WRITE(NULOUT,'(1X,A,2I4,1X,A,6I6)') &
+       & YDSC%CGRPNAME(1:6),JFLD,JLEV,YD(JFLD)%CNAME(JLEV),YD(JFLD)%IGRBCODE(JLEV),&
+       & YD(JFLD)%MP0,YD(JFLD)%MP9,YD(JFLD)%MP1,YD(JFLD)%ITRAJ,YD(JFLD)%NREQIN(JLEV)
+    ELSE
+      WRITE(NULOUT,'(1X,A,2I4,1X,A,4I6)') &
+       & YDSC%CGRPNAME(1:6),JFLD,JLEV,YD(JFLD)%CNAME(JLEV),YD(JFLD)%IGRBCODE(JLEV),&
+       & YD(JFLD)%MP,YD(JFLD)%ITRAJ,YD(JFLD)%NREQIN(JLEV)
+    ENDIF
+  ENDDO
+
 ENDDO
-  
-DO JFLD=KFLDS+1,IMAXF
+
+IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:FINALISE_SFLP3',1,ZHOOK_HANDLE)
+END SUBROUTINE FINALISE_SFLP3
+
+!=========================================================================
+
+SUBROUTINE INI_SFLP2(YDSC,YD,LDMTL,CDGRPNAME)
+! Initialize 2-D surface field group
+TYPE(TYPE_SURF_GEN),INTENT(INOUT)    :: YDSC
+TYPE(TYPE_SURF_MTL_2D),INTENT(INOUT) :: YD(:)
+LOGICAL,INTENT(IN)                   :: LDMTL
+CHARACTER(LEN=*),INTENT(IN)          :: CDGRPNAME
+
+INTEGER(KIND=JPIM) :: JFLD
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!-------------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:INI_SFLP2',0,ZHOOK_HANDLE)
+
+YDSC%FINALISED = .FALSE.
+YDSC%NLEVS = -1
+YDSC%IPTR  = 1
+YDSC%LMTL  = LDMTL
+YDSC%CGRPNAME = CDGRPNAME
+YDSC%NDIM5 = 0
+YDSC%NOFFTRAJ = NOFFTRAJ
+YDSC%NOFFTRAJ_CST = NOFFTRAJ_CST
+
+DO JFLD=1,SIZE(YD)
   YD(JFLD)%MP  = NUNDEFLD
   YD(JFLD)%MP0 = NUNDEFLD
   YD(JFLD)%MP9 = NUNDEFLD
   YD(JFLD)%MP1 = NUNDEFLD
-  YD(JFLD)%MP5 = NUNDEFLD
   YD(JFLD)%ITRAJ = 0
+  YD(JFLD)%LSET = .FALSE.
+  YD(JFLD)%IBUGFINDER = JFLD  ! For debug use only.
 ENDDO
 
 WRITE(NULOUT,*) 'INITIALIZING 2-D SURFACE FIELD GROUP ', YDSC%CGRPNAME
-WRITE(NULOUT,*) 'NUMFLDS=',YDSC%NUMFLDS,' LMTL=',YDSC%LMTL 
 
 IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:INI_SFLP2',1,ZHOOK_HANDLE)
 END SUBROUTINE INI_SFLP2
@@ -1383,25 +1089,60 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:SETUP_SFLP2',0,ZHOOK_HANDLE)
+
 IPTR = YDSC%IPTR
-IF(IPTR > YDSC%NUMFLDS) THEN
-  WRITE(NULERR,*) 'SURFACE FIELDS UNDER-DIMENSINED - GROUP ',YDSC%CGRPNAME,YDSC%NUMFLDS,KGRIB,CDNAME
-  CALL ABOR1('IPTR > YDSC%NUMFLDS')
+IF(IPTR > JPMAXSFLDS-1) THEN
+  ! We are about to set the last element which is generally used as a
+  ! "missing field" placeholder.
+  WRITE(NULERR,*) 'SURFACE FIELDS UNDER-DIMENSINED - GROUP ',YDSC%CGRPNAME,&
+   &  KGRIB,CDNAME
+  CALL ABOR1('IPTR > JPMAXSFLDS-1')
 ENDIF
+
+IF (YDSC%FINALISED) THEN
+  WRITE(NULERR,*) 'ERROR - SETUP_SFLP2 CALLED FOR A GROUP WHICH HAS BEEN FINALISED',&
+ &  YDSC%CGRPNAME,KGRIB,CDNAME
+  CALL ABOR1('SETUP_SFLP2 CALLED FOR A GROUP WHICH HAS BEEN FINALISED')
+ENDIF
+
+! If the YD(:) elements are not being set in order it's a possible sign of a 
+! bug - the caller may have passed in a pointer to the wrong element. Or it
+! might be entirely intentional and an abort is unnecessary.
+! This if-block and all other references to IBUGFINDER can be commented if
+! they cause a problem.
+IF (YD%IBUGFINDER /= IPTR) THEN
+  WRITE(NULERR,*) 'SETUP_SFLP2 NOT BEING CALLED FOR YD ELEMENTS IN ORDER. '//&
+    & '-POSSIBLY- A BUG.',YDSC%CGRPNAME,KGRIB,CDNAME
+  CALL ABOR1('SETUP_SFLP2 NOT CALLED FOR YD ELEMENTS IN ORDER. POSSIBLE BUG.')
+ENDIF
+
 IF(PRESENT(KGRIB)) THEN
   YD%IGRBCODE = KGRIB
+ELSE
+  YD%IGRBCODE = -999
 ENDIF
+
 IF(PRESENT(KREQIN)) THEN
   YD%NREQIN = KREQIN
+ELSE
+  YD%NREQIN = -1
 ENDIF
+
 IF(PRESENT(CDNAME)) THEN
-  YD%CNAME    = CDNAME
+  YD%CNAME = CDNAME
+ELSE
+  YD%CNAME = ''
 ENDIF
+
 IF(PRESENT(PDEFAULT)) THEN
   YD%REFVALI = PDEFAULT
+ELSE
+  YD%REFVALI = 0.0_JPRB
 ENDIF
+
 IF(PRESENT(KTRAJ)) THEN
   IF(KTRAJ == 1) THEN
+    IF (NOFFTRAJ+1 > JPMAXSTRAJ) CALL ABOR1('JPMAXSTRAJ MUST BE INCREASED!')
     NSTRAJGRIB(NOFFTRAJ+1) = YD%IGRBCODE
     NOFFTRAJ = NOFFTRAJ+1
   ELSEIF(KTRAJ == 2) THEN
@@ -1411,20 +1152,87 @@ IF(PRESENT(KTRAJ)) THEN
   ENDIF
   YD%ITRAJ = KTRAJ
   YDSC%NDIM5 = YDSC%NDIM5+1
-  YD%MP5 = YDSC%NDIM5
-ENDIF
-IF(YDSC%LMTL) THEN
-  WRITE(NULOUT,'(1X,A,I4,1X,A,1x,I6,x,5I6)') &
-   & YDSC%CGRPNAME(1:6),YDSC%IPTR,YD%CNAME,YD%IGRBCODE,&
-   & YD%MP0,YD%MP9,YD%MP1,YD%ITRAJ,YD%NREQIN
 ELSE
-  WRITE(NULOUT,'(1X,A,I4,1X,A,1x,I6,x,3I6)') &
-   & YDSC%CGRPNAME(1:6),YDSC%IPTR,YD%CNAME,YD%IGRBCODE,YD%MP,YD%ITRAJ,YD%NREQIN
+  YD%ITRAJ = 0
 ENDIF
-  
+
+YD%LSET=.TRUE.
 YDSC%IPTR = YDSC%IPTR+1
+
 IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:SETUP_SFLP2',1,ZHOOK_HANDLE)
 END SUBROUTINE SETUP_SFLP2
+
+!=========================================================================
+
+SUBROUTINE FINALISE_SFLP2(YDSC,YD)
+! Finalise 2-D surface field group
+TYPE(TYPE_SURF_GEN),INTENT(INOUT)    :: YDSC
+TYPE(TYPE_SURF_MTL_2D),INTENT(INOUT) :: YD(:)
+
+INTEGER(KIND=JPIM) :: JFLD
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!-------------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:FINALISE_SFLP2',0,ZHOOK_HANDLE)
+
+YDSC%FINALISED=.TRUE.
+YDSC%NUMFLDS = YDSC%IPTR-1
+
+WRITE(NULOUT,*) '2-D SURFACE FIELD GROUP INITIALIZED ', YDSC%CGRPNAME
+WRITE(NULOUT,*) 'NUMFLDS=',YDSC%NUMFLDS,' LMTL=',YDSC%LMTL 
+
+NSURF = NSURF+YDSC%NUMFLDS
+NSURFL = NSURFL+YDSC%NUMFLDS
+IF(YDSC%LMTL) THEN
+  NPROGSURF = NPROGSURF+YDSC%NUMFLDS
+  NPROGSURFL = NPROGSURFL+YDSC%NUMFLDS
+ENDIF
+
+IF(YDSC%LMTL) THEN
+  IF (LTWOTL) THEN
+    YDSC%NDIM = 2*YDSC%NUMFLDS
+  ELSE
+    YDSC%NDIM = 3*YDSC%NUMFLDS
+  ENDIF
+ELSE
+  YDSC%NDIM = YDSC%NUMFLDS
+ENDIF
+NDIMSURF = NDIMSURF + YDSC%NDIM    
+NDIMSURFL = NDIMSURFL + YDSC%NDIM
+
+DO JFLD=1,YDSC%NUMFLDS
+
+  YD(JFLD)%MP = JFLD
+  IF (YDSC%LMTL) THEN
+    YD(JFLD)%MP0 = YD(JFLD)%MP
+    IF(LTWOTL) THEN
+      YD(JFLD)%MP9 = YD(JFLD)%MP0
+      YD(JFLD)%MP1 = YD(JFLD)%MP0+YDSC%NUMFLDS
+    ELSE
+      YD(JFLD)%MP9 = YD(JFLD)%MP0+YDSC%NUMFLDS
+      YD(JFLD)%MP1 = YD(JFLD)%MP0+2*YDSC%NUMFLDS
+    ENDIF
+  ELSE
+    YD(JFLD)%MP0 = NUNDEFLD
+    YD(JFLD)%MP9 = NUNDEFLD
+    YD(JFLD)%MP1 = NUNDEFLD
+  ENDIF
+
+  IF(YDSC%LMTL) THEN
+    WRITE(NULOUT,'(1X,A,I4,1X,A,1x,I6,x,5I6)') &
+     & YDSC%CGRPNAME(1:6),JFLD,YD(JFLD)%CNAME,YD(JFLD)%IGRBCODE,&
+     & YD(JFLD)%MP0,YD(JFLD)%MP9,YD(JFLD)%MP1,YD(JFLD)%ITRAJ,YD(JFLD)%NREQIN
+  ELSE
+    WRITE(NULOUT,'(1X,A,I4,1X,A,1x,I6,x,3I6)') &
+     & YDSC%CGRPNAME(1:6),JFLD,YD(JFLD)%CNAME,YD(JFLD)%IGRBCODE,&
+     & YD(JFLD)%MP,YD(JFLD)%ITRAJ,YD(JFLD)%NREQIN
+  ENDIF
+
+ENDDO
+
+IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:FINALISE_SFLP2',1,ZHOOK_HANDLE)
+END SUBROUTINE FINALISE_SFLP2
 
 !=========================================================================
 
@@ -1775,10 +1583,10 @@ ELSEIF(CDACT == 'GETTRAJ') THEN
     DO J=1,YDSC%NUMFLDS
       IF(YD(J)%ITRAJ == 1) THEN
         IPTR = IPTR+1
-        PFLD(:,YD(J)%MP5) = PFIELD(:,IPTR)
+        PFLD(:,YD(J)%MP) = PFIELD(:,IPTR)
       ELSEIF(YD(J)%ITRAJ == 2) THEN
         IPTR2 = IPTR2+1
-        PFLD(:,YD(J)%MP5) = PFIELD2(:,IPTR2)
+        PFLD(:,YD(J)%MP) = PFIELD2(:,IPTR2)
       ENDIF
     ENDDO
   ENDIF
@@ -1971,12 +1779,12 @@ ELSEIF(CDACT == 'GETTRAJ') THEN
       IF(YD(J)%ITRAJ == 1) THEN
         DO JLEV=1,YDSC%NLEVS
           IPTR = IPTR+1
-          PFLD(:,JLEV,YD(J)%MP5) = PFIELD(:,IPTR)
+          PFLD(:,JLEV,YD(J)%MP) = PFIELD(:,IPTR)
         ENDDO
       ELSEIF(YD(J)%ITRAJ == 2) THEN
         DO JLEV=1,YDSC%NLEVS
           IPTR2 = IPTR2+1
-          PFLD(:,JLEV,YD(J)%MP5) = PFIELD2(:,IPTR2)
+          PFLD(:,JLEV,YD(J)%MP) = PFIELD2(:,IPTR2)
         ENDDO
       ENDIF
     ENDDO
@@ -2102,6 +1910,8 @@ ALLOCATE(SD_X2(NPROMA,YSD_X2D%NDIM,NGPBLKS))
 ALLOCATE(SD_SFL(NPROMA,YSD_SFLD%NDIM,NGPBLKS))
 ALLOCATE(SD_SFO(NPROMA,YSD_SFOD%NDIM,NGPBLKS))
 
+IF(ASSOCIATED(SP_RR)) SP_RR = 0.0_JPRB
+
 IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:ALLO_SURF',1,ZHOOK_HANDLE)
 END SUBROUTINE ALLO_SURF
 
@@ -2109,284 +1919,1056 @@ END SUBROUTINE ALLO_SURF
 
 SUBROUTINE DEALLO_SURF
 ! Deallocate surface field arrays
+USE DEALLOCATE_IF_ASSOCIATED_MOD, ONLY : DEALLOCATE_IF_ASSOCIATED
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:DEALLO_SURF',0,ZHOOK_HANDLE)
 
 ! pronostic groups:
-IF(ASSOCIATED(SP_SB)) DEALLOCATE(SP_SB)
-IF(ASSOCIATED(SP_SG)) DEALLOCATE(SP_SG)
-IF(ASSOCIATED(SP_RR)) DEALLOCATE(SP_RR)
-IF(ASSOCIATED(SP_CL)) DEALLOCATE(SP_CL)
-IF(ASSOCIATED(SP_OM)) DEALLOCATE(SP_OM)                                               !KPP
-IF(ASSOCIATED(SP_EP)) DEALLOCATE(SP_EP)
-IF(ASSOCIATED(SP_X2)) DEALLOCATE(SP_X2)
-IF(ASSOCIATED(SP_CI)) DEALLOCATE(SP_CI)
+CALL DEALLOCATE_IF_ASSOCIATED(SP_SB)
+CALL DEALLOCATE_IF_ASSOCIATED(SP_SG)
+CALL DEALLOCATE_IF_ASSOCIATED(SP_RR)
+CALL DEALLOCATE_IF_ASSOCIATED(SP_CL)
+CALL DEALLOCATE_IF_ASSOCIATED(SP_OM)
+CALL DEALLOCATE_IF_ASSOCIATED(SP_EP)
+CALL DEALLOCATE_IF_ASSOCIATED(SP_X2)
+CALL DEALLOCATE_IF_ASSOCIATED(SP_CI)
 ! diagnostic groups:
-IF(ASSOCIATED(SD_VF)) DEALLOCATE(SD_VF)
-IF(ASSOCIATED(SD_VP)) DEALLOCATE(SD_VP)
-IF(ASSOCIATED(SD_VV)) DEALLOCATE(SD_VV)
-IF(ASSOCIATED(SD_VN)) DEALLOCATE(SD_VN)
-IF(ASSOCIATED(SD_VH)) DEALLOCATE(SD_VH)
-IF(ASSOCIATED(SD_VA)) DEALLOCATE(SD_VA)
-IF(ASSOCIATED(SD_VC)) DEALLOCATE(SD_VC)
-IF(ASSOCIATED(SD_V2)) DEALLOCATE(SD_V2)                                               !KPP
-IF(ASSOCIATED(SD_V3)) DEALLOCATE(SD_V3)                                               !KPP
-IF(ASSOCIATED(SD_VD)) DEALLOCATE(SD_VD)
-IF(ASSOCIATED(SD_WS)) DEALLOCATE(SD_WS)
-IF(ASSOCIATED(SD_WW)) DEALLOCATE(SD_WW)
-IF(ASSOCIATED(SD_VX)) DEALLOCATE(SD_VX)
-IF(ASSOCIATED(SD_XA)) DEALLOCATE(SD_XA)
-IF(ASSOCIATED(SD_XR)) DEALLOCATE(SD_XR)
-IF(ASSOCIATED(SD_X2)) DEALLOCATE(SD_X2)
-IF(ASSOCIATED(SD_SFL)) DEALLOCATE(SD_SFL)
-IF(ASSOCIATED(SD_SFO)) DEALLOCATE(SD_SFO)
+CALL DEALLOCATE_IF_ASSOCIATED(SD_VF)
+CALL DEALLOCATE_IF_ASSOCIATED(SD_VP)
+CALL DEALLOCATE_IF_ASSOCIATED(SD_VV)
+CALL DEALLOCATE_IF_ASSOCIATED(SD_VN)
+CALL DEALLOCATE_IF_ASSOCIATED(SD_VH)
+CALL DEALLOCATE_IF_ASSOCIATED(SD_VA)
+CALL DEALLOCATE_IF_ASSOCIATED(SD_VC)
+CALL DEALLOCATE_IF_ASSOCIATED(SD_V2)
+CALL DEALLOCATE_IF_ASSOCIATED(SD_V3)
+CALL DEALLOCATE_IF_ASSOCIATED(SD_VD)
+CALL DEALLOCATE_IF_ASSOCIATED(SD_WS)
+CALL DEALLOCATE_IF_ASSOCIATED(SD_WW)
+CALL DEALLOCATE_IF_ASSOCIATED(SD_VX)
+CALL DEALLOCATE_IF_ASSOCIATED(SD_XA)
+CALL DEALLOCATE_IF_ASSOCIATED(SD_XR)
+CALL DEALLOCATE_IF_ASSOCIATED(SD_X2)
+CALL DEALLOCATE_IF_ASSOCIATED(SD_SFL)
+CALL DEALLOCATE_IF_ASSOCIATED(SD_SFO)
 
 IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:DEALLO_SURF',1,ZHOOK_HANDLE)
 END SUBROUTINE DEALLO_SURF
 
 !=========================================================================
 
-SUBROUTINE SET_SURF(T)
+SUBROUTINE SET_SURF(SELF)
 
   IMPLICIT NONE
-  TYPE(TYPE_SURF), INTENT(IN) :: T
+  TYPE(TYPE_SURF), INTENT(IN) :: SELF
 
-  NSURF        = T%NSURF
-  NSURFL       = T%NSURFL
-  NDIMSURF     = T%NDIMSURF
-  NDIMSURFL    = T%NDIMSURFL
-  NPROGSURF    = T%NPROGSURF
-  NPROGSURFL   = T%NPROGSURFL
-  NOFFTRAJ     = T%NOFFTRAJ
-  NOFFTRAJ_CST = T%NOFFTRAJ_CST
-  NPTRSURF     = T%NPTRSURF
-  NSTRAJGRIB   = T%NSTRAJGRIB
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  
+  IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:SET_SURF',0,ZHOOK_HANDLE)
 
-  YDUPD = T%YDUPD
+  NSURF        = SELF%NSURF
+  NSURFL       = SELF%NSURFL
+  NDIMSURF     = SELF%NDIMSURF
+  NDIMSURFL    = SELF%NDIMSURFL
+  NPROGSURF    = SELF%NPROGSURF
+  NPROGSURFL   = SELF%NPROGSURFL
+  NOFFTRAJ     = SELF%NOFFTRAJ
+  NOFFTRAJ_CST = SELF%NOFFTRAJ_CST
+  NPTRSURF     = SELF%NPTRSURF
+  NSTRAJGRIB   = SELF%NSTRAJGRIB
+
+  YDUPD = SELF%YDUPD
 
   ! pronostic groups:
-  SP_SB        => T%SP_SB
-  YSP_SBD      =  T%YSP_SBD
-  YSP_SB       =  T%YSP_SB
-  YSP_ACT_SB   =  T%YSP_ACT_SB
-  SP_SG        => T%SP_SG 
-  YSP_SGD      =  T%YSP_SGD
-  YSP_SG       =  T%YSP_SG
-  YSP_ACT_SG   =  T%YSP_ACT_SG
-  SP_RR        => T%SP_RR
-  YSP_RRD      =  T%YSP_RRD
-  YSP_RR       =  T%YSP_RR
-  YSP_ACT_RR   =  T%YSP_ACT_RR
-  SP_CL        => T%SP_CL
-  YSP_CLD      =  T%YSP_CLD
-  YSP_CL       =  T%YSP_CL
-  YSP_ACT_CL   =  T%YSP_ACT_CL
-  SP_OM        => T%SP_OM
-  YSP_OMD      =  T%YSP_OMD 
-  YSP_OM       =  T%YSP_OM
-  YSP_ACT_OM   =  T%YSP_ACT_OM
-  SP_EP        => T%SP_EP
-  YSP_EPD      =  T%YSP_EPD
-  YSP_EP       =  T%YSP_EP 
-  YSP_ACT_EP   =  T%YSP_ACT_EP 
-  SP_X2        => T%SP_X2
-  YSP_X2D      =  T%YSP_X2D
-  YSP_X2       =  T%YSP_X2
-  YSP_ACT_X2   =  T%YSP_ACT_X2
-  SP_CI        => T%SP_CI
-  YSP_CID      =  T%YSP_CID
-  YSP_CI       =  T%YSP_CI
-  YSP_ACT_CI   =  T%YSP_ACT_CI
+  SP_SB        => SELF%SP_SB
+  YSP_SBD      =  SELF%YSP_SBD
+  YSP_SB       =  SELF%YSP_SB
+  SP_SG        => SELF%SP_SG 
+  YSP_SGD      =  SELF%YSP_SGD
+  YSP_SG       =  SELF%YSP_SG
+  SP_RR        => SELF%SP_RR
+  YSP_RRD      =  SELF%YSP_RRD
+  YSP_RR       =  SELF%YSP_RR
+  SP_CL        => SELF%SP_CL
+  YSP_CLD      =  SELF%YSP_CLD
+  YSP_CL       =  SELF%YSP_CL
+  SP_OM        => SELF%SP_OM
+  YSP_OMD      =  SELF%YSP_OMD 
+  YSP_OM       =  SELF%YSP_OM
+  SP_EP        => SELF%SP_EP
+  YSP_EPD      =  SELF%YSP_EPD
+  YSP_EP       =  SELF%YSP_EP 
+  SP_X2        => SELF%SP_X2
+  YSP_X2D      =  SELF%YSP_X2D
+  YSP_X2       =  SELF%YSP_X2
+  SP_CI        => SELF%SP_CI
+  YSP_CID      =  SELF%YSP_CID
+  YSP_CI       =  SELF%YSP_CI
 
   ! diagnostic groups:
-  SD_VF        => T%SD_VF
-  YSD_VFD      =  T%YSD_VFD
-  YSD_VF       =  T%YSD_VF
-  YSD_ACT_VF   =  T%YSD_ACT_VF
-  SD_VP        => T%SD_VP
-  YSD_VPD      =  T%YSD_VPD
-  YSD_VP       =  T%YSD_VP
-  YSD_ACT_VP   =  T%YSD_ACT_VP
-  SD_VV        => T%SD_VV
-  YSD_VVD      =  T%YSD_VVD
-  YSD_VV       =  T%YSD_VV
-  YSD_ACT_VV   =  T%YSD_ACT_VV
-  SD_VN        => T%SD_VN
-  YSD_VND      =  T%YSD_VND
-  YSD_VN       =  T%YSD_VN
-  YSD_ACT_VN   =  T%YSD_ACT_VN
-  SD_VH        => T%SD_VH
-  YSD_VHD      =  T%YSD_VHD
-  YSD_VH       =  T%YSD_VH
-  YSD_ACT_VH   =  T%YSD_ACT_VH
-  SD_VA        => T%SD_VA
-  YSD_VAD      =  T%YSD_VAD
-  YSD_VA       =  T%YSD_VA
-  YSD_ACT_VA   =  T%YSD_ACT_VA
-  SD_VC        => T%SD_VC
-  YSD_VCD      =  T%YSD_VCD
-  YSD_VC       =  T%YSD_VC
-  YSD_ACT_VC   =  T%YSD_ACT_VC
-  SD_V2        => T%SD_V2
-  YSD_V2D      =  T%YSD_V2D 
-  YSD_V2       =  T%YSD_V2 
-  YSD_ACT_V2   =  T%YSD_ACT_V2
-  SD_V3        => T%SD_V3
-  YSD_V3D      =  T%YSD_V3D 
-  YSD_V3       =  T%YSD_V3 
-  YSD_ACT_V3   =  T%YSD_ACT_V3
-  SD_VD        => T%SD_VD
-  YSD_VDD      =  T%YSD_VDD
-  YSD_VD       =  T%YSD_VD
-  YSD_ACT_VD   =  T%YSD_ACT_VD
-  SD_WS        => T%SD_WS
-  YSD_WSD      =  T%YSD_WSD
-  YSD_WS       =  T%YSD_WS
-  YSD_ACT_WS   =  T%YSD_ACT_WS
-  SD_WW        => T%SD_WW
-  YSD_WWD      =  T%YSD_WWD
-  YSD_WW       =  T%YSD_WW
-  YSD_ACT_WW   =  T%YSD_ACT_WW
-  SD_VX        => T%SD_VX
-  YSD_VXD      =  T%YSD_VXD
-  YSD_VX       =  T%YSD_VX
-  YSD_ACT_VX   =  T%YSD_ACT_VX
-  SD_XA        => T%SD_XA
-  YSD_XAD      =  T%YSD_XAD
-  YSD_XA       =  T%YSD_XA
-  SD_X2        => T%SD_X2
-  YSD_X2D      =  T%YSD_X2D
-  YSD_X2       =  T%YSD_X2
-  SD_SFL       => T%SD_SFL
-  YSD_SFLD     =  T%YSD_SFLD
-  YSD_SFL      =  T%YSD_SFL
-  SD_SFO       => T%SD_SFO
-  YSD_SFOD     =  T%YSD_SFOD
-  YSD_SFO      =  T%YSD_SFO
+  SD_VF        => SELF%SD_VF
+  YSD_VFD      =  SELF%YSD_VFD
+  YSD_VF       =  SELF%YSD_VF
+  SD_VP        => SELF%SD_VP
+  YSD_VPD      =  SELF%YSD_VPD
+  YSD_VP       =  SELF%YSD_VP
+  SD_VV        => SELF%SD_VV
+  YSD_VVD      =  SELF%YSD_VVD
+  YSD_VV       =  SELF%YSD_VV
+  SD_VN        => SELF%SD_VN
+  YSD_VND      =  SELF%YSD_VND
+  YSD_VN       =  SELF%YSD_VN
+  SD_VH        => SELF%SD_VH
+  YSD_VHD      =  SELF%YSD_VHD
+  YSD_VH       =  SELF%YSD_VH
+  SD_VA        => SELF%SD_VA
+  YSD_VAD      =  SELF%YSD_VAD
+  YSD_VA       =  SELF%YSD_VA
+  SD_VC        => SELF%SD_VC
+  YSD_VCD      =  SELF%YSD_VCD
+  YSD_VC       =  SELF%YSD_VC
+  SD_V2        => SELF%SD_V2
+  YSD_V2D      =  SELF%YSD_V2D 
+  YSD_V2       =  SELF%YSD_V2 
+  SD_V3        => SELF%SD_V3
+  YSD_V3D      =  SELF%YSD_V3D 
+  YSD_V3       =  SELF%YSD_V3 
+  SD_VD        => SELF%SD_VD
+  YSD_VDD      =  SELF%YSD_VDD
+  YSD_VD       =  SELF%YSD_VD
+  SD_WS        => SELF%SD_WS
+  YSD_WSD      =  SELF%YSD_WSD
+  YSD_WS       =  SELF%YSD_WS
+  SD_WW        => SELF%SD_WW
+  YSD_WWD      =  SELF%YSD_WWD
+  YSD_WW       =  SELF%YSD_WW
+  SD_VX        => SELF%SD_VX
+  YSD_VXD      =  SELF%YSD_VXD
+  YSD_VX       =  SELF%YSD_VX
+  SD_XA        => SELF%SD_XA
+  YSD_XAD      =  SELF%YSD_XAD
+  YSD_XA       =  SELF%YSD_XA
+  SD_X2        => SELF%SD_X2
+  YSD_X2D      =  SELF%YSD_X2D
+  YSD_X2       =  SELF%YSD_X2
+  SD_SFL       => SELF%SD_SFL
+  YSD_SFLD     =  SELF%YSD_SFLD
+  YSD_SFL      =  SELF%YSD_SFL
+  SD_SFO       => SELF%SD_SFO
+  YSD_SFOD     =  SELF%YSD_SFOD
+  YSD_SFO      =  SELF%YSD_SFO
+
+  IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:SET_SURF',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SET_SURF
 
 !=========================================================================
 
-SUBROUTINE SAVE_SURF(T)
+SUBROUTINE SAVE_SURF(SELF)
 
   IMPLICIT NONE
-  TYPE(TYPE_SURF), INTENT(OUT) :: T
+  TYPE(TYPE_SURF), INTENT(INOUT) :: SELF
 
-  T%NSURF        = NSURF
-  T%NSURFL       = NSURFL
-  T%NDIMSURF     = NDIMSURF
-  T%NDIMSURFL    = NDIMSURFL
-  T%NPROGSURF    = NPROGSURF
-  T%NPROGSURFL   = NPROGSURFL
-  T%NOFFTRAJ     = NOFFTRAJ
-  T%NOFFTRAJ_CST = NOFFTRAJ_CST
-  T%NPTRSURF     = NPTRSURF
-  T%NSTRAJGRIB   = NSTRAJGRIB
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  
+  IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:SAVE_SURF',0,ZHOOK_HANDLE)
 
-  T%YDUPD = YDUPD
+
+  SELF%NSURF        = NSURF
+  SELF%NSURFL       = NSURFL
+  SELF%NDIMSURF     = NDIMSURF
+  SELF%NDIMSURFL    = NDIMSURFL
+  SELF%NPROGSURF    = NPROGSURF
+  SELF%NPROGSURFL   = NPROGSURFL
+  SELF%NOFFTRAJ     = NOFFTRAJ
+  SELF%NOFFTRAJ_CST = NOFFTRAJ_CST
+  SELF%NPTRSURF     = NPTRSURF
+  SELF%NSTRAJGRIB   = NSTRAJGRIB
+
+  SELF%YDUPD = YDUPD
 
   ! pronostic groups:
-  T%SP_SB        => SP_SB
-  T%YSP_SBD      =  YSP_SBD
-  T%YSP_SB       =  YSP_SB
-  T%YSP_ACT_SB   =  YSP_ACT_SB
-  T%SP_SG        => SP_SG
-  T%YSP_SGD      =  YSP_SGD
-  T%YSP_SG       =  YSP_SG
-  T%YSP_ACT_SG   =  YSP_ACT_SG
-  T%SP_RR        => SP_RR
-  T%YSP_RRD      =  YSP_RRD
-  T%YSP_RR       =  YSP_RR
-  T%YSP_ACT_RR   =  YSP_ACT_RR
-  T%SP_CL        => SP_CL
-  T%YSP_CLD      =  YSP_CLD
-  T%YSP_CL       =  YSP_CL
-  T%YSP_ACT_CL   =  YSP_ACT_CL
-  T%SP_OM        => SP_OM
-  T%YSP_OMD      =  YSP_OMD 
-  T%YSP_OM       =  YSP_OM
-  T%YSP_ACT_OM   =  YSP_ACT_OM
-  T%SP_EP        => SP_EP
-  T%YSP_EPD      =  YSP_EPD
-  T%YSP_EP       =  YSP_EP 
-  T%YSP_ACT_EP   =  YSP_ACT_EP
-  T%SP_X2        => SP_X2
-  T%YSP_X2D      =  YSP_X2D
-  T%YSP_X2       =  YSP_X2
-  T%YSP_ACT_X2   =  YSP_ACT_X2
-  T%SP_CI        => SP_CI
-  T%YSP_CID      =  YSP_CID
-  T%YSP_CI       =  YSP_CI
-  T%YSP_ACT_CI   =  YSP_ACT_CI
+  SELF%SP_SB        => SP_SB
+  SELF%YSP_SBD      =  YSP_SBD
+  SELF%YSP_SB       =  YSP_SB
+  SELF%SP_SG        => SP_SG
+  SELF%YSP_SGD      =  YSP_SGD
+  SELF%YSP_SG       =  YSP_SG
+  SELF%SP_RR        => SP_RR
+  SELF%YSP_RRD      =  YSP_RRD
+  SELF%YSP_RR       =  YSP_RR
+  SELF%SP_CL        => SP_CL
+  SELF%YSP_CLD      =  YSP_CLD
+  SELF%YSP_CL       =  YSP_CL
+  SELF%SP_OM        => SP_OM
+  SELF%YSP_OMD      =  YSP_OMD 
+  SELF%YSP_OM       =  YSP_OM
+  SELF%SP_EP        => SP_EP
+  SELF%YSP_EPD      =  YSP_EPD
+  SELF%YSP_EP       =  YSP_EP 
+  SELF%SP_X2        => SP_X2
+  SELF%YSP_X2D      =  YSP_X2D
+  SELF%YSP_X2       =  YSP_X2
+  SELF%SP_CI        => SP_CI
+  SELF%YSP_CID      =  YSP_CID
+  SELF%YSP_CI       =  YSP_CI
 
   ! diagnostic groups:
-  T%SD_VF        => SD_VF
-  T%YSD_VFD      =  YSD_VFD
-  T%YSD_VF       =  YSD_VF
-  T%YSD_ACT_VF   =  YSD_ACT_VF
-  T%SD_VP        => SD_VP
-  T%YSD_VPD      =  YSD_VPD
-  T%YSD_VP       =  YSD_VP
-  T%YSD_ACT_VP   =  YSD_ACT_VP
-  T%SD_VV        => SD_VV
-  T%YSD_VVD      =  YSD_VVD
-  T%YSD_VV       =  YSD_VV
-  T%YSD_ACT_VV   =  YSD_ACT_VV
-  T%SD_VN        => SD_VN
-  T%YSD_VND      =  YSD_VND
-  T%YSD_VN       =  YSD_VN
-  T%YSD_ACT_VN   =  YSD_ACT_VN
-  T%SD_VH        => SD_VH
-  T%YSD_VHD      =  YSD_VHD
-  T%YSD_VH       =  YSD_VH
-  T%YSD_ACT_VH   =  YSD_ACT_VH
-  T%SD_VA        => SD_VA
-  T%YSD_VAD      =  YSD_VAD
-  T%YSD_VA       =  YSD_VA
-  T%YSD_ACT_VA   =  YSD_ACT_VA
-  T%SD_VC        => SD_VC
-  T%YSD_VCD      =  YSD_VCD
-  T%YSD_VC       =  YSD_VC
-  T%YSD_ACT_VC   =  YSD_ACT_VC
-  T%SD_V2        => SD_V2
-  T%YSD_V2D      =  YSD_V2D 
-  T%YSD_V2       =  YSD_V2 
-  T%YSD_ACT_V2   =  YSD_ACT_V2
-  T%SD_V3        => SD_V3
-  T%YSD_V3D      =  YSD_V3D 
-  T%YSD_V3       =  YSD_V3 
-  T%YSD_ACT_V3   =  YSD_ACT_V3
-  T%SD_VD        => SD_VD
-  T%YSD_VDD      =  YSD_VDD
-  T%YSD_VD       =  YSD_VD
-  T%YSD_ACT_VD   =  YSD_ACT_VD
-  T%SD_WS        => SD_WS
-  T%YSD_WSD      =  YSD_WSD
-  T%YSD_WS       =  YSD_WS
-  T%YSD_ACT_WS   =  YSD_ACT_WS
-  T%SD_WW        => SD_WW
-  T%YSD_WWD      =  YSD_WWD
-  T%YSD_WW       =  YSD_WW
-  T%YSD_ACT_WW   =  YSD_ACT_WW
-  T%SD_VX        => SD_VX
-  T%YSD_VXD      =  YSD_VXD
-  T%YSD_VX       =  YSD_VX
-  T%YSD_ACT_VX   =  YSD_ACT_VX
-  T%SD_XA        => SD_XA
-  T%YSD_XAD      =  YSD_XAD
-  T%YSD_XA       =  YSD_XA
-  T%SD_X2        => SD_X2
-  T%YSD_X2D      =  YSD_X2D
-  T%YSD_X2       =  YSD_X2
-  T%SD_SFL       => SD_SFL
-  T%YSD_SFLD     =  YSD_SFLD
-  T%YSD_SFL      =  YSD_SFL
-  T%SD_SFO       => SD_SFO
-  T%YSD_SFOD     =  YSD_SFOD
-  T%YSD_SFO      =  YSD_SFO
+  SELF%SD_VF        => SD_VF
+  SELF%YSD_VFD      =  YSD_VFD
+  SELF%YSD_VF       =  YSD_VF
+  SELF%SD_VP        => SD_VP
+  SELF%YSD_VPD      =  YSD_VPD
+  SELF%YSD_VP       =  YSD_VP
+  SELF%SD_VV        => SD_VV
+  SELF%YSD_VVD      =  YSD_VVD
+  SELF%YSD_VV       =  YSD_VV
+  SELF%SD_VN        => SD_VN
+  SELF%YSD_VND      =  YSD_VND
+  SELF%YSD_VN       =  YSD_VN
+  SELF%SD_VH        => SD_VH
+  SELF%YSD_VHD      =  YSD_VHD
+  SELF%YSD_VH       =  YSD_VH
+  SELF%SD_VA        => SD_VA
+  SELF%YSD_VAD      =  YSD_VAD
+  SELF%YSD_VA       =  YSD_VA
+  SELF%SD_VC        => SD_VC
+  SELF%YSD_VCD      =  YSD_VCD
+  SELF%YSD_VC       =  YSD_VC
+  SELF%SD_V2        => SD_V2
+  SELF%YSD_V2D      =  YSD_V2D 
+  SELF%YSD_V2       =  YSD_V2 
+  SELF%SD_V3        => SD_V3
+  SELF%YSD_V3D      =  YSD_V3D 
+  SELF%YSD_V3       =  YSD_V3 
+  SELF%SD_VD        => SD_VD
+  SELF%YSD_VDD      =  YSD_VDD
+  SELF%YSD_VD       =  YSD_VD
+  SELF%SD_WS        => SD_WS
+  SELF%YSD_WSD      =  YSD_WSD
+  SELF%YSD_WS       =  YSD_WS
+  SELF%SD_WW        => SD_WW
+  SELF%YSD_WWD      =  YSD_WWD
+  SELF%YSD_WW       =  YSD_WW
+  SELF%SD_VX        => SD_VX
+  SELF%YSD_VXD      =  YSD_VXD
+  SELF%YSD_VX       =  YSD_VX
+  SELF%SD_XA        => SD_XA
+  SELF%YSD_XAD      =  YSD_XAD
+  SELF%YSD_XA       =  YSD_XA
+  SELF%SD_X2        => SD_X2
+  SELF%YSD_X2D      =  YSD_X2D
+  SELF%YSD_X2       =  YSD_X2
+  SELF%SD_SFL       => SD_SFL
+  SELF%YSD_SFLD     =  YSD_SFLD
+  SELF%YSD_SFL      =  YSD_SFL
+  SELF%SD_SFO       => SD_SFO
+  SELF%YSD_SFOD     =  YSD_SFOD
+  SELF%YSD_SFO      =  YSD_SFO
+
+  IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:SAVE_SURF',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SAVE_SURF
+
+!-------------------------------------------------------------------------
+
+SUBROUTINE ZERO_SURF(SELF)
+ 
+  IMPLICIT NONE
+  TYPE(TYPE_SURF), INTENT(INOUT) :: SELF
+
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  
+  IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:ZERO_SURF',0,ZHOOK_HANDLE)
+
+  ! pronostic groups:
+  IF (ASSOCIATED(SELF%SP_SB))  SELF%SP_SB  = 0.0_JPRB
+  IF (ASSOCIATED(SELF%SP_SG))  SELF%SP_SG  = 0.0_JPRB
+  IF (ASSOCIATED(SELF%SP_RR))  SELF%SP_RR  = 0.0_JPRB
+  IF (ASSOCIATED(SELF%SP_CL))  SELF%SP_CL  = 0.0_JPRB
+  IF (ASSOCIATED(SELF%SP_OM))  SELF%SP_OM  = 0.0_JPRB
+  IF (ASSOCIATED(SELF%SP_EP))  SELF%SP_EP  = 0.0_JPRB
+  IF (ASSOCIATED(SELF%SP_X2))  SELF%SP_X2  = 0.0_JPRB
+  IF (ASSOCIATED(SELF%SP_CI))  SELF%SP_CI  = 0.0_JPRB
+
+  ! diagnostic groups:
+  IF (ASSOCIATED(SELF%SD_VF))  SELF%SD_VF  = 0.0_JPRB
+  IF (ASSOCIATED(SELF%SD_VP))  SELF%SD_VP  = 0.0_JPRB
+  IF (ASSOCIATED(SELF%SD_VV))  SELF%SD_VV  = 0.0_JPRB
+  IF (ASSOCIATED(SELF%SD_VN))  SELF%SD_VN  = 0.0_JPRB
+  IF (ASSOCIATED(SELF%SD_VH))  SELF%SD_VH  = 0.0_JPRB
+  IF (ASSOCIATED(SELF%SD_VA))  SELF%SD_VA  = 0.0_JPRB
+  IF (ASSOCIATED(SELF%SD_VC))  SELF%SD_VC  = 0.0_JPRB
+  IF (ASSOCIATED(SELF%SD_V2))  SELF%SD_V2  = 0.0_JPRB
+  IF (ASSOCIATED(SELF%SD_V3))  SELF%SD_V3  = 0.0_JPRB
+  IF (ASSOCIATED(SELF%SD_VD))  SELF%SD_VD  = 0.0_JPRB
+  IF (ASSOCIATED(SELF%SD_WS))  SELF%SD_WS  = 0.0_JPRB
+  IF (ASSOCIATED(SELF%SD_WW))  SELF%SD_WW  = 0.0_JPRB
+  IF (ASSOCIATED(SELF%SD_VX))  SELF%SD_VX  = 0.0_JPRB
+  IF (ASSOCIATED(SELF%SD_XA))  SELF%SD_XA  = 0.0_JPRB
+  IF (ASSOCIATED(SELF%SD_X2))  SELF%SD_X2  = 0.0_JPRB
+  IF (ASSOCIATED(SELF%SD_SFL)) SELF%SD_SFL = 0.0_JPRB
+  IF (ASSOCIATED(SELF%SD_SFO)) SELF%SD_SFO = 0.0_JPRB
+
+  IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:ZERO_SURF',1,ZHOOK_HANDLE)
+
+END SUBROUTINE ZERO_SURF
+
+!-------------------------------------------------------------------------
+
+SUBROUTINE COPY_SURF(SELF,RHS)
+ 
+  IMPLICIT NONE
+  TYPE(TYPE_SURF), INTENT(INOUT) :: SELF
+  TYPE(TYPE_SURF), INTENT(IN)    :: RHS
+  
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+
+  IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:COPY_SURF',0,ZHOOK_HANDLE)
+ 
+  ! pronostic groups:
+  IF (ASSOCIATED(SELF%SP_SB) .AND. ASSOCIATED(RHS%SP_SB)) THEN
+    IF (ALL(SHAPE(SELF%SP_SB) == SHAPE(RHS%SP_SB))) THEN
+      SELF%SP_SB = RHS%SP_SB
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:COPY SP_SB different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SP_SG) .AND. ASSOCIATED(RHS%SP_SG)) THEN
+    IF (ALL(SHAPE(SELF%SP_SG) == SHAPE(RHS%SP_SG))) THEN
+      SELF%SP_SG = RHS%SP_SG
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:COPY SP_SG different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SP_RR) .AND. ASSOCIATED(RHS%SP_RR)) THEN
+    IF (ALL(SHAPE(SELF%SP_RR) == SHAPE(RHS%SP_RR))) THEN
+      SELF%SP_RR = RHS%SP_RR
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:COPY SP_RR different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SP_CL) .AND. ASSOCIATED(RHS%SP_CL)) THEN
+    IF (ALL(SHAPE(SELF%SP_CL) == SHAPE(RHS%SP_CL))) THEN
+      SELF%SP_CL = RHS%SP_CL
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:COPY SP_CL different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SP_OM) .AND. ASSOCIATED(RHS%SP_OM)) THEN
+    IF (ALL(SHAPE(SELF%SP_OM) == SHAPE(RHS%SP_OM))) THEN
+      SELF%SP_OM = RHS%SP_OM
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:COPY SP_OM different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SP_EP) .AND. ASSOCIATED(RHS%SP_EP)) THEN
+    IF (ALL(SHAPE(SELF%SP_EP) == SHAPE(RHS%SP_EP))) THEN
+      SELF%SP_EP = RHS%SP_EP
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:COPY SP_EP different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SP_X2) .AND. ASSOCIATED(RHS%SP_X2)) THEN
+    IF (ALL(SHAPE(SELF%SP_X2) == SHAPE(RHS%SP_X2))) THEN
+      SELF%SP_X2 = RHS%SP_X2
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:COPY SP_X2 different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SP_CI) .AND. ASSOCIATED(RHS%SP_CI)) THEN
+    IF (ALL(SHAPE(SELF%SP_CI) == SHAPE(RHS%SP_CI))) THEN
+      SELF%SP_CI = RHS%SP_CI
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:COPY SP_CI different shapes")
+    ENDIF
+  ENDIF
+
+  ! diagnostic groups:
+  IF (ASSOCIATED(SELF%SD_VF) .AND. ASSOCIATED(RHS%SD_VF)) THEN
+    IF (ALL(SHAPE(SELF%SD_VF) == SHAPE(RHS%SD_VF))) THEN
+      SELF%SD_VF= RHS%SD_VF
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:COPY SD_VF different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SD_VP) .AND. ASSOCIATED(RHS%SD_VP)) THEN
+    IF (ALL(SHAPE(SELF%SD_VP) == SHAPE(RHS%SD_VP))) THEN
+      SELF%SD_VP= RHS%SD_VP
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:COPY SD_VP different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SD_VV) .AND. ASSOCIATED(RHS%SD_VV)) THEN
+    IF (ALL(SHAPE(SELF%SD_VV) == SHAPE(RHS%SD_VV))) THEN
+      SELF%SD_VV = RHS%SD_VV
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:COPY SD_VV different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SD_VN) .AND. ASSOCIATED(RHS%SD_VN)) THEN
+    IF (ALL(SHAPE(SELF%SD_VN) == SHAPE(RHS%SD_VN))) THEN
+      SELF%SD_VN = RHS%SD_VN
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:COPY SD_VN different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SD_VH) .AND. ASSOCIATED(RHS%SD_VH)) THEN
+    IF (ALL(SHAPE(SELF%SD_VH) == SHAPE(RHS%SD_VH))) THEN
+      SELF%SD_VH = RHS%SD_VH
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:COPY SD_VH different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SD_VA) .AND. ASSOCIATED(RHS%SD_VA)) THEN
+    IF (ALL(SHAPE(SELF%SD_VA) == SHAPE(RHS%SD_VA))) THEN
+      SELF%SD_VA = RHS%SD_VA
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:COPY SD_VA different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SD_VC) .AND. ASSOCIATED(RHS%SD_VC)) THEN
+    IF (ALL(SHAPE(SELF%SD_VC) == SHAPE(RHS%SD_VC))) THEN
+      SELF%SD_VC = RHS%SD_VC
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:COPY SD_VC different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SD_V2) .AND. ASSOCIATED(RHS%SD_V2)) THEN
+    IF (ALL(SHAPE(SELF%SD_V2) == SHAPE(RHS%SD_V2))) THEN
+      SELF%SD_V2 = RHS%SD_V2
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:COPY SD_V2 different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SD_V3) .AND. ASSOCIATED(RHS%SD_V3)) THEN
+    IF (ALL(SHAPE(SELF%SD_V3) == SHAPE(RHS%SD_V3))) THEN
+      SELF%SD_V3 = RHS%SD_V3
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:COPY SD_V3 different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SD_VD) .AND. ASSOCIATED(RHS%SD_VD)) THEN
+    IF (ALL(SHAPE(SELF%SD_VD) == SHAPE(RHS%SD_VD))) THEN
+      SELF%SD_VD = RHS%SD_VD
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:COPY SD_VD different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SD_WS) .AND. ASSOCIATED(RHS%SD_WS)) THEN
+    IF (ALL(SHAPE(SELF%SD_WS) == SHAPE(RHS%SD_WS))) THEN
+      SELF%SD_WS = RHS%SD_WS
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:COPY SD_WS different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SD_WW) .AND. ASSOCIATED(RHS%SD_WW)) THEN
+    IF (ALL(SHAPE(SELF%SD_WW) == SHAPE(RHS%SD_WW))) THEN
+      SELF%SD_WW = RHS%SD_WW
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:COPY SD_WW different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SD_VX) .AND. ASSOCIATED(RHS%SD_VX)) THEN
+    IF (ALL(SHAPE(SELF%SD_VX) == SHAPE(RHS%SD_VX))) THEN
+      SELF%SD_VX = RHS%SD_VX
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:COPY SD_VX different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SD_XA) .AND. ASSOCIATED(RHS%SD_XA)) THEN
+    IF (ALL(SHAPE(SELF%SD_XA) == SHAPE(RHS%SD_XA))) THEN
+      SELF%SD_XA = RHS%SD_XA
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:COPY SD_XA different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SD_X2) .AND. ASSOCIATED(RHS%SD_X2)) THEN
+    IF (ALL(SHAPE(SELF%SD_X2) == SHAPE(RHS%SD_X2))) THEN
+      SELF%SD_X2 = RHS%SD_X2
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:COPY SD_X2 different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SD_SFL) .AND. ASSOCIATED(RHS%SD_SFL)) THEN
+    IF (ALL(SHAPE(SELF%SD_SFL) == SHAPE(RHS%SD_SFL))) THEN
+      SELF%SD_SFL = RHS%SD_SFL
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:COPY SD_SFL different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SD_SFO) .AND. ASSOCIATED(RHS%SD_SFO)) THEN
+    IF (ALL(SHAPE(SELF%SD_SFO) == SHAPE(RHS%SD_SFO))) THEN
+      SELF%SD_SFO = RHS%SD_SFO
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:COPY SD_SFL different shapes")
+    ENDIF
+  ENDIF
+
+  IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:COPY_SURF',1,ZHOOK_HANDLE)
+
+END SUBROUTINE COPY_SURF
+
+!-------------------------------------------------------------------------
+
+SUBROUTINE MUL_SURF(SELF,PZ)
+ 
+  IMPLICIT NONE
+  TYPE(TYPE_SURF), INTENT(INOUT) :: SELF
+  REAL(KIND=JPRB),   INTENT(IN)    :: PZ
+
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  
+  IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:MUL_SURF',0,ZHOOK_HANDLE)
+
+  ! pronostic groups:
+  IF (ASSOCIATED(SELF%SP_SB))  SELF%SP_SB  = PZ*SELF%SP_SB
+  IF (ASSOCIATED(SELF%SP_SG))  SELF%SP_SG  = PZ*SELF%SP_SG
+  IF (ASSOCIATED(SELF%SP_RR))  SELF%SP_RR  = PZ*SELF%SP_RR
+  IF (ASSOCIATED(SELF%SP_CL))  SELF%SP_CL  = PZ*SELF%SP_CL
+  IF (ASSOCIATED(SELF%SP_OM))  SELF%SP_OM  = PZ*SELF%SP_OM
+  IF (ASSOCIATED(SELF%SP_EP))  SELF%SP_EP  = PZ*SELF%SP_EP
+  IF (ASSOCIATED(SELF%SP_X2))  SELF%SP_X2  = PZ*SELF%SP_X2
+  IF (ASSOCIATED(SELF%SP_CI))  SELF%SP_CI  = PZ*SELF%SP_CI
+
+  ! diagnostic groups:
+  IF (ASSOCIATED(SELF%SD_VF))  SELF%SD_VF  = PZ*SELF%SD_VF
+  IF (ASSOCIATED(SELF%SD_VP))  SELF%SD_VP  = PZ*SELF%SD_VP
+  IF (ASSOCIATED(SELF%SD_VV))  SELF%SD_VV  = PZ*SELF%SD_VV
+  IF (ASSOCIATED(SELF%SD_VN))  SELF%SD_VN  = PZ*SELF%SD_VN
+  IF (ASSOCIATED(SELF%SD_VH))  SELF%SD_VH  = PZ*SELF%SD_VH
+  IF (ASSOCIATED(SELF%SD_VA))  SELF%SD_VA  = PZ*SELF%SD_VA
+  IF (ASSOCIATED(SELF%SD_VC))  SELF%SD_VC  = PZ*SELF%SD_VC
+  IF (ASSOCIATED(SELF%SD_V2))  SELF%SD_V2  = PZ*SELF%SD_V2
+  IF (ASSOCIATED(SELF%SD_V3))  SELF%SD_V3  = PZ*SELF%SD_V3
+  IF (ASSOCIATED(SELF%SD_VD))  SELF%SD_VD  = PZ*SELF%SD_VD
+  IF (ASSOCIATED(SELF%SD_WS))  SELF%SD_WS  = PZ*SELF%SD_WS
+  IF (ASSOCIATED(SELF%SD_WW))  SELF%SD_WW  = PZ*SELF%SD_WW
+  IF (ASSOCIATED(SELF%SD_VX))  SELF%SD_VX  = PZ*SELF%SD_VX
+  IF (ASSOCIATED(SELF%SD_XA))  SELF%SD_XA  = PZ*SELF%SD_XA
+  IF (ASSOCIATED(SELF%SD_X2))  SELF%SD_X2  = PZ*SELF%SD_X2
+  IF (ASSOCIATED(SELF%SD_SFL)) SELF%SD_SFL = PZ*SELF%SD_SFL
+  IF (ASSOCIATED(SELF%SD_SFO)) SELF%SD_SFO = PZ*SELF%SD_SFO
+
+  IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:MUL_SURF',1,ZHOOK_HANDLE)
+
+END SUBROUTINE MUL_SURF
+
+!-------------------------------------------------------------------------
+
+SUBROUTINE AXPBY_SURF(SELF,PA,RHS,PB)
+ 
+  IMPLICIT NONE
+  TYPE(TYPE_SURF), INTENT(INOUT) :: SELF
+  REAL(KIND=JPRB), INTENT(IN)    :: PA
+  TYPE(TYPE_SURF), INTENT(IN)    :: RHS
+  REAL(KIND=JPRB), INTENT(IN)    :: PB
+
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  
+#include "abor1.intfb.h"
+
+  IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:AXPBY_SURF',0,ZHOOK_HANDLE)
+ 
+  ! pronostic groups:
+  IF (ASSOCIATED(SELF%SP_SB) .AND. ASSOCIATED(RHS%SP_SB)) THEN
+    IF (ALL(SHAPE(SELF%SP_SB) == SHAPE(RHS%SP_SB))) THEN
+      SELF%SP_SB = PA*SELF%SP_SB + PB*RHS%SP_SB
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:AXPBY SP_SB different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SP_SG) .AND. ASSOCIATED(RHS%SP_SG)) THEN
+    IF (ALL(SHAPE(SELF%SP_SG) == SHAPE(RHS%SP_SG))) THEN
+      SELF%SP_SG = PA*SELF%SP_SG + PB*RHS%SP_SG
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:AXPBY SP_SG different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SP_RR) .AND. ASSOCIATED(RHS%SP_RR)) THEN
+    IF (ALL(SHAPE(SELF%SP_RR) == SHAPE(RHS%SP_RR))) THEN
+      SELF%SP_RR = PA*SELF%SP_RR + PB*RHS%SP_RR
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:AXPBY SP_RR different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SP_CL) .AND. ASSOCIATED(RHS%SP_CL)) THEN
+    IF (ALL(SHAPE(SELF%SP_CL) == SHAPE(RHS%SP_CL))) THEN
+      SELF%SP_CL = PA*SELF%SP_CL + PB*RHS%SP_CL
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:AXPBY SP_CL different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SP_OM) .AND. ASSOCIATED(RHS%SP_OM)) THEN
+    IF (ALL(SHAPE(SELF%SP_OM) == SHAPE(RHS%SP_OM))) THEN
+      SELF%SP_OM = PA*SELF%SP_OM + PB*RHS%SP_OM
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:AXPBY SP_OM different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SP_EP) .AND. ASSOCIATED(RHS%SP_EP)) THEN
+    IF (ALL(SHAPE(SELF%SP_EP) == SHAPE(RHS%SP_EP))) THEN
+      SELF%SP_EP = PA*SELF%SP_EP + PB*RHS%SP_EP
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:AXPBY SP_EP different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SP_X2) .AND. ASSOCIATED(RHS%SP_X2)) THEN
+    IF (ALL(SHAPE(SELF%SP_X2) == SHAPE(RHS%SP_X2))) THEN
+      SELF%SP_X2 = PA*SELF%SP_X2 + PB*RHS%SP_X2
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:AXPBY SP_X2 different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SP_CI) .AND. ASSOCIATED(RHS%SP_CI)) THEN
+    IF (ALL(SHAPE(SELF%SP_CI) == SHAPE(RHS%SP_CI))) THEN
+      SELF%SP_CI = PA*SELF%SP_CI + PB*RHS%SP_CI
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:AXPBY SP_CI different shapes")
+    ENDIF
+  ENDIF
+
+  ! diagnostic groups:
+  IF (ASSOCIATED(SELF%SD_VF) .AND. ASSOCIATED(RHS%SD_VF)) THEN
+    IF (ALL(SHAPE(SELF%SD_VF) == SHAPE(RHS%SD_VF))) THEN
+      SELF%SD_VF = PA*SELF%SD_VF + PB*RHS%SD_VF
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:AXPBY SD_VF different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SD_VP) .AND. ASSOCIATED(RHS%SD_VP)) THEN
+    IF (ALL(SHAPE(SELF%SD_VP) == SHAPE(RHS%SD_VP))) THEN
+      SELF%SD_VP = PA*SELF%SD_VP + PB*RHS%SD_VP
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:AXPBY SD_VP different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SD_VV) .AND. ASSOCIATED(RHS%SD_VV)) THEN
+    IF (ALL(SHAPE(SELF%SD_VV) == SHAPE(RHS%SD_VV))) THEN
+      SELF%SD_VV = PA*SELF%SD_VV + PB*RHS%SD_VV
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:AXPBY SD_VV different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SD_VN) .AND. ASSOCIATED(RHS%SD_VN)) THEN
+    IF (ALL(SHAPE(SELF%SD_VN) == SHAPE(RHS%SD_VN))) THEN
+      SELF%SD_VN = PA*SELF%SD_VN + PB*RHS%SD_VN
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:AXPBY SD_VN different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SD_VH) .AND. ASSOCIATED(RHS%SD_VH)) THEN
+    IF (ALL(SHAPE(SELF%SD_VH) == SHAPE(RHS%SD_VH))) THEN
+      SELF%SD_VH = PA*SELF%SD_VH + PB*RHS%SD_VH
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:AXPBY SD_VH different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SD_VA) .AND. ASSOCIATED(RHS%SD_VA)) THEN
+    IF (ALL(SHAPE(SELF%SD_VA) == SHAPE(RHS%SD_VA))) THEN
+      SELF%SD_VA = PA*SELF%SD_VA + PB*RHS%SD_VA
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:AXPBY SD_VA different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SD_VC) .AND. ASSOCIATED(RHS%SD_VC)) THEN
+    IF (ALL(SHAPE(SELF%SD_VC) == SHAPE(RHS%SD_VC))) THEN
+      SELF%SD_VC = PA*SELF%SD_VC + PB*RHS%SD_VC
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:AXPBY SD_VC different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SD_V2) .AND. ASSOCIATED(RHS%SD_V2)) THEN
+    IF (ALL(SHAPE(SELF%SD_V2) == SHAPE(RHS%SD_V2))) THEN
+      SELF%SD_V2 = PA*SELF%SD_V2 + PB*RHS%SD_V2
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:AXPBY SD_V2 different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SD_V3) .AND. ASSOCIATED(RHS%SD_V3)) THEN
+    IF (ALL(SHAPE(SELF%SD_V3) == SHAPE(RHS%SD_V3))) THEN
+      SELF%SD_V3 = PA*SELF%SD_V3 + PB*RHS%SD_V3
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:AXPBY SD_V3 different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SD_VD) .AND. ASSOCIATED(RHS%SD_VD)) THEN
+    IF (ALL(SHAPE(SELF%SD_VD) == SHAPE(RHS%SD_VD))) THEN
+      SELF%SD_VD = PA*SELF%SD_VD + PB*RHS%SD_VD
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:AXPBY SD_VD different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SD_WS) .AND. ASSOCIATED(RHS%SD_WS)) THEN
+    IF (ALL(SHAPE(SELF%SD_WS) == SHAPE(RHS%SD_WS))) THEN
+      SELF%SD_WS = PA*SELF%SD_WS + PB*RHS%SD_WS
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:AXPBY SD_WS different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SD_WW) .AND. ASSOCIATED(RHS%SD_WW)) THEN
+    IF (ALL(SHAPE(SELF%SD_WW) == SHAPE(RHS%SD_WW))) THEN
+      SELF%SD_WW = PA*SELF%SD_WW + PB*RHS%SD_WW
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:AXPBY SD_WW different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SD_VX) .AND. ASSOCIATED(RHS%SD_VX)) THEN
+    IF (ALL(SHAPE(SELF%SD_VX) == SHAPE(RHS%SD_VX))) THEN
+      SELF%SD_VX = PA*SELF%SD_VX + PB*RHS%SD_VX
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:AXPBY SD_VX different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SD_XA) .AND. ASSOCIATED(RHS%SD_XA)) THEN
+    IF (ALL(SHAPE(SELF%SD_XA) == SHAPE(RHS%SD_XA))) THEN
+      SELF%SD_XA = PA*SELF%SD_XA + PB*RHS%SD_XA
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:AXPBY SD_XA different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SD_X2) .AND. ASSOCIATED(RHS%SD_X2)) THEN
+    IF (ALL(SHAPE(SELF%SD_X2) == SHAPE(RHS%SD_X2))) THEN
+      SELF%SD_X2 = PA*SELF%SD_X2 + PB*RHS%SD_X2
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:AXPBY SD_X2 different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SD_SFL) .AND. ASSOCIATED(RHS%SD_SFL)) THEN
+    IF (ALL(SHAPE(SELF%SD_SFL) == SHAPE(RHS%SD_SFL))) THEN
+      SELF%SD_SFL = PA*SELF%SD_SFL + PB*RHS%SD_SFL
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:AXPBY SD_SFL different shapes")
+    ENDIF
+  ENDIF
+
+  IF (ASSOCIATED(SELF%SD_SFO) .AND. ASSOCIATED(RHS%SD_SFO)) THEN
+    IF (ALL(SHAPE(SELF%SD_SFO) == SHAPE(RHS%SD_SFO))) THEN
+      SELF%SD_SFO = PA*SELF%SD_SFO + PB*RHS%SD_SFO
+    ELSE
+      CALL ABOR1("SURFACE_FIELDS_MIX:AXPBY SD_SFL different shapes")
+    ENDIF
+  ENDIF
+
+  IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:AXPBY_SURF',1,ZHOOK_HANDLE)
+
+END SUBROUTINE AXPBY_SURF
+
+!-------------------------------------------------------------------------
+
+SUBROUTINE DOT_PROD_SURF(FLD1,FLD2,PPROD)
+
+  IMPLICIT NONE
+  TYPE(TYPE_SURF), INTENT(IN)  :: FLD1
+  TYPE(TYPE_SURF), INTENT(IN)  :: FLD2
+  REAL(KIND=JPRB),   INTENT(OUT) :: PPROD
+  
+  REAL(KIND=JPRB)    :: ZTMP
+  REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+  
+#include "dotprod2.intfb.h"
+#include "dotprod3.intfb.h"
+
+  IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:DOT_PROD_SURF',0,ZHOOK_HANDLE)
+
+  PPROD = 0.0_JPRB
+
+  ! pronostic groups:
+  IF (ASSOCIATED(FLD1%SP_SB) .AND. ASSOCIATED(FLD2%SP_SB)) THEN
+    CALL DOTPROD3(FLD1%SP_SB,FLD2%SP_SB,ZTMP)
+    PPROD = PPROD + ZTMP
+  ENDIF
+
+  IF (ASSOCIATED(FLD1%SP_SG) .AND. ASSOCIATED(FLD2%SP_SG)) THEN
+    CALL DOTPROD2(FLD1%SP_SG,FLD2%SP_SG,ZTMP)
+    PPROD = PPROD + ZTMP 
+  ENDIF
+
+  IF (ASSOCIATED(FLD1%SP_RR) .AND. ASSOCIATED(FLD2%SP_RR)) THEN
+    CALL DOTPROD2(FLD1%SP_RR,FLD2%SP_RR,ZTMP)
+    PPROD = PPROD + ZTMP
+  ENDIF
+
+  IF (ASSOCIATED(FLD1%SP_CL) .AND. ASSOCIATED(FLD2%SP_CL)) THEN
+    CALL DOTPROD2(FLD1%SP_CL,FLD2%SP_CL,ZTMP)
+    PPROD = PPROD + ZTMP
+  ENDIF
+
+  IF (ASSOCIATED(FLD1%SP_OM) .AND. ASSOCIATED(FLD2%SP_OM)) THEN
+    CALL DOTPROD3(FLD1%SP_OM,FLD2%SP_OM,ZTMP)
+    PPROD = PPROD + ZTMP
+  ENDIF
+
+  IF (ASSOCIATED(FLD1%SP_EP) .AND. ASSOCIATED(FLD2%SP_EP)) THEN
+    CALL DOTPROD3(FLD1%SP_EP,FLD2%SP_EP,ZTMP)
+    PPROD = PPROD + ZTMP
+  ENDIF
+
+  IF (ASSOCIATED(FLD1%SP_X2) .AND. ASSOCIATED(FLD2%SP_X2)) THEN
+    CALL DOTPROD2(FLD1%SP_X2,FLD2%SP_X2,ZTMP)
+    PPROD = PPROD + ZTMP
+  ENDIF
+
+  IF (ASSOCIATED(FLD1%SP_CI) .AND. ASSOCIATED(FLD2%SP_CI)) THEN
+    CALL DOTPROD2(FLD1%SP_CI,FLD2%SP_CI,ZTMP)
+    PPROD = PPROD + ZTMP
+  ENDIF
+
+  ! diagnostic groups:
+  IF (ASSOCIATED(FLD1%SD_VF) .AND. ASSOCIATED(FLD2%SD_VF)) THEN
+    CALL DOTPROD2(FLD1%SD_VF,FLD2%SD_VF,ZTMP)
+    PPROD = PPROD + ZTMP
+  ENDIF
+
+  IF (ASSOCIATED(FLD1%SD_VP) .AND. ASSOCIATED(FLD2%SD_VP)) THEN
+    CALL DOTPROD2(FLD1%SD_VP,FLD2%SD_VP,ZTMP)
+    PPROD = PPROD + ZTMP
+  ENDIF
+
+  IF (ASSOCIATED(FLD1%SD_VV) .AND. ASSOCIATED(FLD2%SD_VV)) THEN
+    CALL DOTPROD2(FLD1%SD_VV,FLD2%SD_VV,ZTMP)
+    PPROD = PPROD + ZTMP
+  ENDIF
+
+  IF (ASSOCIATED(FLD1%SD_VN) .AND. ASSOCIATED(FLD2%SD_VN)) THEN
+    CALL DOTPROD2(FLD1%SD_VN,FLD2%SD_VN,ZTMP)
+    PPROD = PPROD + ZTMP
+  ENDIF
+
+  IF (ASSOCIATED(FLD1%SD_VH) .AND. ASSOCIATED(FLD2%SD_VH)) THEN
+    CALL DOTPROD2(FLD1%SD_VH,FLD2%SD_VH,ZTMP)
+    PPROD = PPROD + ZTMP
+  ENDIF
+
+  IF (ASSOCIATED(FLD1%SD_VA) .AND. ASSOCIATED(FLD2%SD_VA)) THEN
+    CALL DOTPROD2(FLD1%SD_VA,FLD2%SD_VA,ZTMP)
+    PPROD = PPROD + ZTMP
+  ENDIF
+
+  IF (ASSOCIATED(FLD1%SD_VC) .AND. ASSOCIATED(FLD2%SD_VC)) THEN
+    CALL DOTPROD2(FLD1%SD_VC,FLD2%SD_VC,ZTMP)
+    PPROD = PPROD + ZTMP
+  ENDIF
+
+  IF (ASSOCIATED(FLD1%SD_V2) .AND. ASSOCIATED(FLD2%SD_V2)) THEN
+    CALL DOTPROD2(FLD1%SD_V2,FLD2%SD_V2,ZTMP)
+    PPROD = PPROD + ZTMP
+  ENDIF
+
+  IF (ASSOCIATED(FLD1%SD_V3) .AND. ASSOCIATED(FLD2%SD_V3)) THEN
+    CALL DOTPROD3(FLD1%SD_V3,FLD2%SD_V3,ZTMP)
+    PPROD = PPROD + ZTMP
+  ENDIF
+
+  IF (ASSOCIATED(FLD1%SD_VD) .AND. ASSOCIATED(FLD2%SD_VD)) THEN
+    CALL DOTPROD2(FLD1%SD_VD,FLD2%SD_VD,ZTMP)
+    PPROD = PPROD + ZTMP
+  ENDIF
+
+  IF (ASSOCIATED(FLD1%SD_WS) .AND. ASSOCIATED(FLD2%SD_WS)) THEN
+    CALL DOTPROD2(FLD1%SD_WS,FLD2%SD_WS,ZTMP)
+    PPROD = PPROD + ZTMP
+  ENDIF
+
+  IF (ASSOCIATED(FLD1%SD_WW) .AND. ASSOCIATED(FLD2%SD_WW)) THEN
+    CALL DOTPROD2(FLD1%SD_WW,FLD2%SD_WW,ZTMP)
+    PPROD = PPROD + ZTMP
+  ENDIF
+
+  IF (ASSOCIATED(FLD1%SD_VX) .AND. ASSOCIATED(FLD2%SD_VX)) THEN
+    CALL DOTPROD2(FLD1%SD_VX,FLD2%SD_VX,ZTMP)
+    PPROD = PPROD + ZTMP
+  ENDIF
+
+  IF (ASSOCIATED(FLD1%SD_XA) .AND. ASSOCIATED(FLD2%SD_XA)) THEN
+    CALL DOTPROD3(FLD1%SD_XA,FLD2%SD_XA,ZTMP)
+    PPROD = PPROD + ZTMP
+  ENDIF
+
+  IF (ASSOCIATED(FLD1%SD_X2) .AND. ASSOCIATED(FLD2%SD_X2)) THEN
+    CALL DOTPROD2(FLD1%SD_X2,FLD2%SD_X2,ZTMP)
+    PPROD = PPROD + ZTMP
+  ENDIF
+
+  IF (ASSOCIATED(FLD1%SD_SFL) .AND. ASSOCIATED(FLD2%SD_SFL)) THEN
+    CALL DOTPROD2(FLD1%SD_SFL,FLD2%SD_SFL,ZTMP)
+    PPROD = PPROD + ZTMP
+  ENDIF
+
+  IF (ASSOCIATED(FLD1%SD_SFO) .AND. ASSOCIATED(FLD2%SD_SFO)) THEN
+    CALL DOTPROD2(FLD1%SD_SFO,FLD2%SD_SFO,ZTMP)
+    PPROD = PPROD + ZTMP
+  ENDIF
+
+  IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:DOT_PROD_SURF',1,ZHOOK_HANDLE)
+
+END SUBROUTINE DOT_PROD_SURF
+
+!-------------------------------------------------------------------------
+
+SUBROUTINE RANDOM_SURF(SELF)
+ 
+  IMPLICIT NONE
+  TYPE(TYPE_SURF), INTENT(INOUT) :: SELF
+
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  
+  IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:RANDOM_SURF',0,ZHOOK_HANDLE)
+
+  ! pronostic groups:
+  IF (ASSOCIATED(SELF%SP_SB)) THEN
+    CALL RANDOM_NUMBER(SELF%SP_SB)
+    SELF%SP_SB = 2.0_JPRB*SELF%SP_SB - 1.0_JPRB
+  ENDIF
+  IF (ASSOCIATED(SELF%SP_SG)) THEN
+    CALL RANDOM_NUMBER(SELF%SP_SG)
+    SELF%SP_SG = 2.0_JPRB*SELF%SP_SG - 1.0_JPRB
+  ENDIF
+  IF (ASSOCIATED(SELF%SP_RR)) THEN
+    CALL RANDOM_NUMBER(SELF%SP_RR)
+    SELF%SP_RR = 2.0_JPRB*SELF%SP_RR - 1.0_JPRB
+  ENDIF
+  IF (ASSOCIATED(SELF%SP_CL)) THEN
+    CALL RANDOM_NUMBER(SELF%SP_CL)
+    SELF%SP_CL = 2.0_JPRB*SELF%SP_CL - 1.0_JPRB
+  ENDIF
+  IF (ASSOCIATED(SELF%SP_OM)) THEN
+    CALL RANDOM_NUMBER(SELF%SP_OM)
+    SELF%SP_OM = 2.0_JPRB*SELF%SP_OM - 1.0_JPRB
+  ENDIF
+  IF (ASSOCIATED(SELF%SP_EP)) THEN
+    CALL RANDOM_NUMBER(SELF%SP_EP)
+    SELF%SP_EP = 2.0_JPRB*SELF%SP_EP - 1.0_JPRB
+  ENDIF
+  IF (ASSOCIATED(SELF%SP_X2)) THEN
+    CALL RANDOM_NUMBER(SELF%SP_X2)
+    SELF%SP_X2 = 2.0_JPRB*SELF%SP_X2 - 1.0_JPRB
+  ENDIF
+  IF (ASSOCIATED(SELF%SP_CI)) THEN
+    CALL RANDOM_NUMBER(SELF%SP_CI)
+    SELF%SP_CI = 2.0_JPRB*SELF%SP_CI - 1.0_JPRB
+  ENDIF
+
+  ! diagnostic groups:
+  IF (ASSOCIATED(SELF%SD_VF)) THEN
+    CALL RANDOM_NUMBER(SELF%SD_VF)
+    SELF%SD_VF = 2.0_JPRB*SELF%SD_VF - 1.0_JPRB
+  ENDIF
+  IF (ASSOCIATED(SELF%SD_VP)) THEN
+    CALL RANDOM_NUMBER(SELF%SD_VP)
+    SELF%SD_VP = 2.0_JPRB*SELF%SD_VP - 1.0_JPRB
+  ENDIF
+  IF (ASSOCIATED(SELF%SD_VV)) THEN
+    CALL RANDOM_NUMBER(SELF%SD_VV)
+    SELF%SD_VV = 2.0_JPRB*SELF%SD_VV - 1.0_JPRB
+  ENDIF
+  IF (ASSOCIATED(SELF%SD_VN)) THEN
+    CALL RANDOM_NUMBER(SELF%SD_VN)
+    SELF%SD_VN = 2.0_JPRB*SELF%SD_VN - 1.0_JPRB
+  ENDIF
+  IF (ASSOCIATED(SELF%SD_VH)) THEN
+    CALL RANDOM_NUMBER(SELF%SD_VH)
+    SELF%SD_VH = 2.0_JPRB*SELF%SD_VH - 1.0_JPRB
+  ENDIF
+  IF (ASSOCIATED(SELF%SD_VA)) THEN
+    CALL RANDOM_NUMBER(SELF%SD_VA)
+    SELF%SD_VA = 2.0_JPRB*SELF%SD_VA - 1.0_JPRB
+  ENDIF
+  IF (ASSOCIATED(SELF%SD_VC)) THEN
+    CALL RANDOM_NUMBER(SELF%SD_VC)
+    SELF%SD_VC = 2.0_JPRB*SELF%SD_VC - 1.0_JPRB
+  ENDIF
+  IF (ASSOCIATED(SELF%SD_V2)) THEN
+    CALL RANDOM_NUMBER(SELF%SD_V2)
+    SELF%SD_V2 = 2.0_JPRB*SELF%SD_V2 - 1.0_JPRB
+  ENDIF
+  IF (ASSOCIATED(SELF%SD_V3)) THEN
+    CALL RANDOM_NUMBER(SELF%SD_V3)
+    SELF%SD_V3 = 2.0_JPRB*SELF%SD_V3 - 1.0_JPRB
+  ENDIF
+  IF (ASSOCIATED(SELF%SD_VD)) THEN
+    CALL RANDOM_NUMBER(SELF%SD_VD)
+    SELF%SD_VD = 2.0_JPRB*SELF%SD_VD - 1.0_JPRB
+  ENDIF
+  IF (ASSOCIATED(SELF%SD_WS)) THEN
+    CALL RANDOM_NUMBER(SELF%SD_WS)
+    SELF%SD_WS = 2.0_JPRB*SELF%SD_WS - 1.0_JPRB
+  ENDIF
+  IF (ASSOCIATED(SELF%SD_WW)) THEN
+    CALL RANDOM_NUMBER(SELF%SD_WW)
+    SELF%SD_WW = 2.0_JPRB*SELF%SD_WW - 1.0_JPRB
+  ENDIF
+  IF (ASSOCIATED(SELF%SD_VX)) THEN
+    CALL RANDOM_NUMBER(SELF%SD_VX)
+    SELF%SD_VX = 2.0_JPRB*SELF%SD_VX - 1.0_JPRB
+  ENDIF
+  IF (ASSOCIATED(SELF%SD_XA)) THEN
+    CALL RANDOM_NUMBER(SELF%SD_XA)
+    SELF%SD_XA = 2.0_JPRB*SELF%SD_XA - 1.0_JPRB
+  ENDIF
+  IF (ASSOCIATED(SELF%SD_X2)) THEN
+    CALL RANDOM_NUMBER(SELF%SD_X2)
+    SELF%SD_X2 = 2.0_JPRB*SELF%SD_X2 - 1.0_JPRB
+  ENDIF
+  IF (ASSOCIATED(SELF%SD_SFL)) THEN
+    CALL RANDOM_NUMBER(SELF%SD_SFL)
+    SELF%SD_SFL = 2.0_JPRB*SELF%SD_SFL - 1.0_JPRB
+  ENDIF
+  IF (ASSOCIATED(SELF%SD_SFO)) THEN
+    CALL RANDOM_NUMBER(SELF%SD_SFO)
+    SELF%SD_SFO = 2.0_JPRB*SELF%SD_SFO - 1.0_JPRB
+  ENDIF
+
+  IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:RANDOM_SURF',1,ZHOOK_HANDLE)
+
+END SUBROUTINE RANDOM_SURF
 
 END MODULE SURFACE_FIELDS_MIX

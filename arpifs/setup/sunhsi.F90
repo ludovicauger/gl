@@ -3,22 +3,6 @@
 #endif
 SUBROUTINE SUNHSI(KULOUT,LDEB)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : NPRINTLEV
-USE YOMDIM   , ONLY : NFLEVG   
-USE YOMGEM   , ONLY : YRVAB
-USE YOMDYNA  , ONLY : LNH_PDVD ,LNH_GEOGW
-USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIDELP   ,SIRDEL   ,SITLAH   ,&
- & SITLAF   ,SIDPHI   ,SIB      ,SIMO     ,SIMI     ,SIVP     ,&
- & SIPR     ,SITR     ,SITIME   ,TDT      ,VNORM    ,LSIDG    ,NDLNPR
-USE YEMDYN   , ONLY : LESIDG
-USE YOMCST   , ONLY : RD       ,RCVD     ,RCPD
-USE YOMJG    , ONLY : JB_STRUCT ! SIBI
-USE YOMCVER  , ONLY : LRNHC1
-USE INTDYN_MOD,ONLY : YYTXYB
-
 !**** *SUNHSI*   - Initialize constants and control for the dynamics:
 !                  Semi-implicit scheme operators.
 !                  NH model.
@@ -73,7 +57,27 @@ USE INTDYN_MOD,ONLY : YYTXYB
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   I. Santos, I. Martinez (Mar 2010): Variable map factor for RTM.
 !   K. Yessad (Dec 2011): Use GPHPRE.
-!------------------------------------------------------------------------------
+!   M. Fisher   7-March-2012 Move SIBI out of Jb (to allow late Jb setup)
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCT0   , ONLY : NPRINTLEV
+USE YOMDIM   , ONLY : NFLEVG   
+USE YOMGEM   , ONLY : YRVAB
+USE YOMDYNA  , ONLY : LNH_PDVD ,LNH_GEOGW
+USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIDELP   ,SIRDEL   ,SITLAH   ,&
+ & SITLAF   ,SIDPHI   ,SIB      ,SIMO     ,SIMI     ,SIVP     ,&
+ & SIPR     ,SITR     ,SITIME   ,TDT      ,VNORM    ,LSIDG
+USE YOMDYNA  , ONLY : NDLNPR
+USE YEMDYN   , ONLY : LESIDG
+USE YOMCST   , ONLY : RD       ,RCVD     ,RCPD
+USE YOMJBSIBI_MOD, ONLY : SIBI
+USE YOMCVER  , ONLY : LRNHC1
+USE INTDYN_MOD,ONLY : YYTXYB
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -408,33 +412,33 @@ IF(SITIME /= TDT)THEN
 
   DO JL1=1,NFLEVG
     DO JL2=1,NFLEVG
-      JB_STRUCT%JB_DATA%SIBI(JL1,JL2) = SIB(JL1,JL2)
+      SIBI(JL1,JL2) = SIB(JL1,JL2)
     ENDDO
   ENDDO
 
   !* rescaling with ZDIAG_AVG: see comment above.
   ZDIAG_AVG=0.0_JPRB
   DO JL1=1,NFLEVG
-    ZDIAG_AVG = ZDIAG_AVG + ABS(JB_STRUCT%JB_DATA%SIBI(JL1,JL1))
+    ZDIAG_AVG = ZDIAG_AVG + ABS(SIBI(JL1,JL1))
   ENDDO
   ZDIAG_AVG = ZDIAG_AVG/REAL(NFLEVG,JPRB)
   ! rescaling
   IF( ZDIAG_AVG > 0.0_JPRB )THEN
     DO JL1=1,NFLEVG
       DO JL2=1,NFLEVG
-        JB_STRUCT%JB_DATA%SIBI(JL1,JL2)=JB_STRUCT%JB_DATA%SIBI(JL1,JL2)/ZDIAG_AVG
+        SIBI(JL1,JL2)=SIBI(JL1,JL2)/ZDIAG_AVG
       ENDDO
     ENDDO
   ENDIF
 
   ZEPS=100.0_JPRB*TINY(1.0_JPRB)
-  CALL MINV(JB_STRUCT%JB_DATA%SIBI,NFLEVG,NFLEVG,ZWORK,ZDET,ZEPS,0,1)
+  CALL MINV(SIBI,NFLEVG,NFLEVG,ZWORK,ZDET,ZEPS,0,1)
 
   ! rescaling back to original values
   IF( ZDIAG_AVG > 0.0_JPRB )THEN
     DO JL1=1,NFLEVG
       DO JL2=1,NFLEVG
-        JB_STRUCT%JB_DATA%SIBI(JL1,JL2)=JB_STRUCT%JB_DATA%SIBI(JL1,JL2)/ZDIAG_AVG
+        SIBI(JL1,JL2)=SIBI(JL1,JL2)/ZDIAG_AVG
       ENDDO
     ENDDO
   ENDIF

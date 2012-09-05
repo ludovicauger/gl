@@ -31,9 +31,11 @@ namelist/namobstat/ctitle,cexpver,cclass,cstream, &
          odsnorth,odssouth,odseast,odswest,odsflagfilter,ctovsornot, &
          lplotbias,lplotobs,lplotairsbias,lodswrite,lscatterwrite,lhovwrite, &
          lwmobufr,laddglobal,lplotglobal,lrunningmean,nstar,lplothistbias, &
-         lslimsql,lplotiasibias, loghistogram,ldatastream,lcoverage,lalldata,&
-         lgeogrib_norm,lgenopt,lalarm,lupdsoft,lscaling,hsris_plot,lnanqcheck,&
-         cstatfilter
+         lslimsql,lplotiasibias,lplotcrisbias,loghistogram,ldatastream,lcoverage,lalldata,&
+         lgeogrib_norm,lgrib_chan_split,lgenopt,lalarm,lupdsoft,&
+         lscaling,lminute,lwrsoftdefk8,&
+         gpsvertbin,hsris_plot,hsris_band_split,lnanqcheck,period_4d,&
+         window_length_4d,window_offset_4d
 
 ztiny=sqrt(tiny(zzz))  ! globvar constant initialization (smallest real)
 zhuge=sqrt(huge(zzz))  ! globvar constant initialization (big real)
@@ -72,7 +74,6 @@ ctovsornot='not_tovs'
 lrecycle=.false.
 lmerge=.false.
 lfilter=.false.
-cstatfilter='none'
 lwritestat=.true.
 lgeowrite=.false.
 if (nproc > 1) then
@@ -104,6 +105,7 @@ lplotbias=.true.
 lplotobs=.false.
 lplotairsbias=.false.
 lplotiasibias=.false.
+lplotcrisbias=.false.
 loghistogram=.false.
 ldatastream=.false.
 ldatastream=.true.
@@ -117,10 +119,14 @@ lplothistbias=.false.
 lrunningmean=.false.
 lcoverage=.false.
 lgeogrib_norm=.true.
+lgrib_chan_split=.false.
 lslimsql=.false.
 lalldata=.false.
 lgenopt=.true.
 lalarm=.false.
+lminute=.false.
+lwrsoftdefk8=.false.
+gpsvertbin=1000
 nstar=60
 humminlev=70.
 clayout='A4'
@@ -136,17 +142,29 @@ odseast=-999.
 odswest=-999.
 odsflagfilter=-999
 hsris_plot=3
+hsris_band_split=.true.
 lnanqcheck=.false.
+
+period_4d=12        
+window_length_4d=12  
+window_offset_4d=3 
 
 iunit=67
 iunitairs=68
 igeoid=69
 iunitiasi=70
+iunitcris=72
 
 ! read namelist
 open(iunit,file='_namelist')
 read(iunit,nml=namobstat)
 close(iunit)
+
+if (lminute) then
+ period_4d=period_4d*60                ! convert hours to minutes
+ window_length_4d=window_length_4d*60  ! convert hours to minutes
+ window_offset_4d=window_offset_4d*60  ! convert hours to minutes
+endif
 
 if (cbufrcfgFname/='undef') &
       ccodecfgFname=cbufrcfgFname   !use old name for backwards compatibility
@@ -178,6 +196,7 @@ if (myproc==1) then
   print*,'    loghistogram=',loghistogram,' ldatastream=',ldatastream, '  lfilter=',lfilter
   print*,'    minpop=',minpop,'    iverb=',iverb
   print*,'    imaxread=',imaxread,'    idatecycle=',idatecycle, 'hsris_plot=',hsris_plot
+  print*,'    period_4d=',period_4d,'   window_length_4d=',window_length_4d,'   window_offset_4d=',window_offset_4d
   if (odsnorth>-998. .or. odssouth>-998.) &
     & print*,'    odsnorth=',odsnorth,'    odssouth=',odssouth
   if (odseast>-998. .or. odswest>-998. .or. odsflagfilter>-998.) &
@@ -266,7 +285,6 @@ if (iverb>=0 .and. .not.(lplot.or.lmerge.or.lfilter)) then
   if (myproc==1) print*,'iniglob:      sql location    item      content '
   do jj=1,nbfbk_real+nbfbk_int
     isql=isqlloc(jj)
-    if (myproc==1) print*,'iniglob:',jj,isql 
     if (myproc==1) print*,'iniglob:',jj,isql, '    ',trim(cobit(isql))
   enddo
 endif

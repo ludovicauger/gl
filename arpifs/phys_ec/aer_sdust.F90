@@ -43,12 +43,13 @@ SUBROUTINE AER_SDUST &
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 2004-05-12
+!        P Bechtold 18/05/2012   Use RDAYI for 86400
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCST    ,ONLY : RTT
+USE YOMCST    ,ONLY : RTT, RDAYI
 
 IMPLICIT NONE
 
@@ -87,7 +88,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AER_SDUST',0,ZHOOK_HANDLE)
 
-ZAVDRYRATE=300._JPRB/365._JPRB*PTSTEP/86400._JPRB
+ZAVDRYRATE=300._JPRB/365._JPRB*PTSTEP/RDAYI
 ZFCTR=1._JPRB
 ZEPSIDD=1.E-06_JPRB
 

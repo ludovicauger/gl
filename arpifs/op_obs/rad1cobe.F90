@@ -35,6 +35,8 @@ SUBROUTINE RAD1COBE(KOBS, KSENSOR)
 !    V. Guidard   09.Jun.2010: Remove useless calls to getbias
 !    A. Geer      23.Mar.2011: All pre-VarBC stuff removed (=most of routine!)
 !    N. Bormann     11/03/22 : Add ATMS
+!    Tony Mc        11/10/11 : Add CRIS
+
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

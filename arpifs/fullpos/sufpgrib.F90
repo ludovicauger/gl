@@ -15,9 +15,6 @@ SUBROUTINE SUFPGRIB
 !        Explicit arguments :  None.
 !        --------------------
 
-!        Implicit arguments :  COMMON YOMGRB.
-!        --------------------
-
 !     Method.  
 !     -------  
 
@@ -42,14 +39,13 @@ SUBROUTINE SUFPGRIB
 !      K. Yessad (Jan 2010): remove useless variables.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMGRB   , ONLY : MSEC1    ,MSEC2SPP ,MSEC2SPM ,MSEC3    ,MSEC4    ,&
+USE YOMGRIB  , ONLY : MSEC1    ,MSEC2SPP ,MSEC2SPM ,MSEC3    ,MSEC4    ,&
  & NSTEPLPP ,SSEC3    ,MSEC2GG  ,SSEC2    ,MSMAXNP  ,NSEC1
 USE YOMCST   , ONLY : RPI
-USE YOMFPD   , ONLY : NLAT     ,NLON
+USE YOMFPD   , ONLY : NLAT, NLON
 USE YOMFPG   , ONLY : NFPMAX   ,NFPRGRI  ,FPVALH   ,FPVBH    ,&
  & NFPLEV   ,NFPHTYP  ,NFPTTYP  ,FPMUCEN  ,FPLOCEN  ,FPSTRET  ,RFPMU  
 

@@ -27,10 +27,10 @@ SUBROUTINE OBJTRUNC(PFILTRAW,KTRUNCOBJ)
 !      Original   09-
 !-----------------------------------------------------------------------
  
-USE PARKIND1 , ONLY : JPIM,JPRB
-USE YOMCST   , ONLY : RA,RPI
-USE YOMJG    , ONLY : JB_STRUCT ! NSMAXT
-USE YOMHOOK  , ONLY : LHOOK,DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMCST   , ONLY : RA, RPI
+USE YOMJG    , ONLY : JB_STRUCT
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : NFLEVL
 
 !-----------------------------------------------------------------------

@@ -1,9 +1,10 @@
 subroutine calcairspop(js,js2,itmpop,zbot,ztop,zbinsize,loverlay,inbin, &
-                       inbinpop,cpop,cpop2,ldairs,ldiasi)
+                       inbinpop,cpop,cpop2,ldairs,ldiasi,ldcris)
 
 ! Accumulate airs or GPS populaion statistics according to wavenumber bands or channel number band
 ! Modifications history
 ! 201101  M. DAHOUI     Upgrade to Magics++
+! 201111  M. DAHOUI     Add support to CrIS
 
 use statsoft
 
@@ -14,7 +15,7 @@ real, intent(in) :: zbot,ztop,zbinsize
 logical, intent(in) :: loverlay
 integer, intent(in) :: inbin,inbinpop  
 character (len=40), intent(out) :: cpop(inbinpop),cpop2(inbinpop)
-logical, intent(in) :: ldairs,ldiasi
+logical, intent(in) :: ldairs,ldiasi,ldcris
 
 ! Local variables
 
@@ -34,6 +35,9 @@ do jp=1,inbin
     ibin=nint((zval-zbot)/zbinsize+1.000001)
   elseif (ldiasi) then
     zval=iasifreq(jp)
+    ibin=nint((zval-zbot)/zbinsize+1.000001)
+  elseif (ldcris) then
+    zval=crisfreq(jp)
     ibin=nint((zval-zbot)/zbinsize+1.000001)
   else
     zval=jp

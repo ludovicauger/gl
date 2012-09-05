@@ -5,16 +5,15 @@
 //
 
 READONLY; // .. except those marked with  UPDATED
+NOREORDER;
 
 SET $kset = 0;
 SET $tslot = -1;
 
 CREATE VIEW decis_convbody_2 AS
-  SELECT seqno,                        // r/o; MUST BECOME FIRST
-         entryno,                      // r/o
-         level@conv_body,              // r/o
+  SELECT level@conv_body,              // r/o
          ppcode@conv_body,             // r/o
-  FROM   timeslot_index, index, hdr, body, conv_body
+  FROM   timeslot_index, index, hdr, conv, body, conv_body
   WHERE	 (kset = $kset)
     AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
     AND (obstype = $synop OR obstype = $temp OR obstype = $pilot)

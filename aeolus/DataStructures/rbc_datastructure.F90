@@ -27,48 +27,50 @@ module RBC_DataStructure
   !                             to not change the fileformat for now.
   !     21-Feb-2008 J. de Kloe  removed this workaround agian, since it was
   !                             caused by a misunderstanding on L1B side
+  !     05-Jul-2011 J. de Kloe  phase out use of verbosity module
+  !                             and implement AsciiWrite subroutines
+  !     18-Jul-2011 J. de Kloe  make str_cntr string variable a bit larger
   !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE FixedHeader, only: FH_type, Init_FH, Print_FH, Fill_FH_items
-  USE MainProductHeader, only: MPH_type, Init_MPH, Print_MPH, &
+  USE FixedHeader, only: FH_type, Init_FH, AsciiWrite_FH, Fill_FH_items
+  USE MainProductHeader, only: MPH_type, Init_MPH, AsciiWrite_MPH, &
                                Fill_MPH_items, GetByteSize_MPH_KVT
   USE RBC_SPH, only: RBC_SPH_type, Init_RBC_SPH, Fill_RBC_SPH_items, &
-                     Delete_RBC_SPH, Print_RBC_SPH, GetByteSize_RBC_SPH_KVT
+                     Delete_RBC_SPH, AsciiWrite_RBC_SPH, &
+                     GetByteSize_RBC_SPH_KVT
 
   ! support modules
   USE EE_CFI_Datatypes, only: DateTimeType, & !Construct_KVT_DateTime, &
        InitDateTime, SetDateTime, PrintDateTime, &
-       FAdoxy, c_bytelen_fadoxy, &
-       IntAl,  IntAs, &
-       IntAus, maxval_IntAus, maxlen_IntAus, SetIntAus, c_bytelen_IntAus, &
-       IntAul, maxval_IntAul, maxlen_IntAul, SetIntAul, c_bytelen_IntAul, &
-       IntAd,  maxval_IntAd,  maxlen_IntAd,  SetIntAd,  c_bytelen_IntAd,  &
+       FAdoxy, c_bytelen_fadoxy, maxlen_FAdoxy_full, SetFAdoFull_or_Missing, &
+       IntAl,  IntAs, SetIntAul_or_Missing, &
+       IntAus, maxval_IntAus, maxlen_IntAus, SetIntAus_or_Missing, &
+       c_bytelen_IntAus, &
+       IntAul, maxval_IntAul, maxlen_IntAul, SetIntAul_or_Missing, &
+       c_bytelen_IntAul, &
+       IntAd,  maxval_IntAd,  maxlen_IntAd,  SetIntAd_or_Missing,  &
+       c_bytelen_IntAd,  &
        write_IntAus_to_bin_file, read_IntAus_from_bin_file, &
        write_IntAul_to_bin_file, read_IntAul_from_bin_file, &
        write_IntAd_to_bin_file,  read_IntAd_from_bin_file, &
        write_FAdoxy_to_bin_file, read_FAdoxy_from_bin_file, &
        BufferedFile_type,&
-       read_IntAus_from_buffbin_file, &
-       read_IntAul_from_buffbin_file, &
-       read_IntAd_from_buffbin_file,  &
-       read_FAdoxy_from_buffbin_file
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-                              VerbosityReport, print_verbosity_setting
+       read_IntAus_from_buffbin_file, missing_indicator_IntAus, &
+       read_IntAul_from_buffbin_file, missing_indicator_IntAul, &
+       read_IntAd_from_buffbin_file,  missing_indicator_IntAd, &
+       read_FAdoxy_from_buffbin_file, missing_indicator_FAdoxy
   USE numerics, only: missing_indicator_real_r8
-  USE ErrorHandler, only: no_error, error_programming, error_allocate
+  USE ErrorHandler, only: no_error, error_programming, error_allocate, &
+                          error_writing_file
   USE Compiler_Features, only: newline
-
+  USE LunManager, only: fileunit_stdout
+  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
+  
   !  #]
   !  #[ Parameter and data type definitions
   implicit none
-
-  integer(IntAul), parameter :: missing_indicator_IntAul = maxval_IntAul
-  integer(IntAus), parameter :: missing_indicator_IntAus = maxval_IntAus
-  integer(IntAd),  parameter :: missing_indicator_IntAd  = maxval_IntAd
-  real(FAdoxy),    parameter :: missing_indicator_FAdoxy = &
-                                missing_indicator_real_r8
 
   ! see TN2.1, sec. 6.3.2, table 67
   TYPE Spec_Grid_TF_type
@@ -104,18 +106,18 @@ module RBC_DataStructure
 
   ! see TN2.1, sec. 6.3.2, table 65
   TYPE RBC_DS_Type
-     integer(IntAul),          dimension(:), pointer :: P_Grid
-     integer(IntAus),          dimension(:), pointer :: T_Grid
-     integer(IntAd),           dimension(:), pointer :: F_Gridtmp
+     integer(IntAul),          dimension(:), pointer :: P_Grid     ! [Pa]
+     integer(IntAus),          dimension(:), pointer :: T_Grid     ! [10-2K]
+     integer(IntAd),           dimension(:), pointer :: F_Gridtmp  ! [Hz]
      TYPE(Spec_Grid_PTF_type), dimension(:), pointer :: Spec_Grid_PTF
-     integer(IntAd),           dimension(:), pointer :: F_FP
+     integer(IntAd),           dimension(:), pointer :: F_FP       ! [Hz]
      real(FAdoxy),             dimension(:), pointer :: TA_FP
      real(FAdoxy),             dimension(:), pointer :: TB_FP
-     integer(IntAd),           dimension(:), pointer :: fd
+     integer(IntAd),           dimension(:), pointer :: fd         ! [Hz]
      real(FAdoxy),             dimension(:), pointer :: RR
      TYPE(Fcalib_PTR_type),    dimension(:), pointer :: Fcalib_PTR
      TYPE(Nab_PTFd_type),      dimension(:), pointer :: Nab_PTFd
-     integer(IntAd),           dimension(:), pointer :: Fint_R
+     integer(IntAd),           dimension(:), pointer :: Fint_R     ! [Hz]
   END TYPE RBC_DS_Type
 
   TYPE RBC_DataType
@@ -133,31 +135,16 @@ module RBC_DataStructure
   character(len=*), parameter:: not_associated = "( : ) [seems not associated]"
   character(len=*), parameter:: not_associated2 = " [seems not associated]"
 
-  ! the default verbosity setting is Err (as silent as possible)
-  integer, private, save :: LocalVerbosity = VerbosityError
+  ! debugging switch
+  logical, parameter :: debug = .false.
 
   !  #]
   !  #[ Module interface
   !     everything is public in this module,
   !     unless explicitely given the private keyword below
-  private :: PrintSizeAndGetStep
+  !private :: PrintSizeAndGetStep
   !  #]
 contains
-  !---------------------------------------------
-  subroutine Init_RBC_DataStruct_Module(ChoosenVerbosity)
-    !  #[
-    integer, intent(in), optional :: ChoosenVerbosity
-
-    IF (present(ChoosenVerbosity)) LocalVerbosity = ChoosenVerbosity
-
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
-       print *,"RBC_DataStructure module has been initialised"
-       call print_verbosity_setting(LocalVerbosity,&
-                                    ModuleName="RBC_DataStructure")
-    END IF
-
-  end subroutine Init_RBC_DataStruct_Module
-    !  #]
   !---------------------------------------------
   subroutine Init_Spec_Grid_TF(Spec_Grid_TF, Num_F, error_flag)
     !  #[
@@ -193,17 +180,32 @@ contains
 
   end subroutine Delete_Spec_Grid_TF
     !  #]
-  subroutine Print_Spec_Grid_TF(Spec_Grid_TF,prefix,error_flag,PrintAll)
+  subroutine Print_Spec_Grid_TF(Spec_Grid_TF,prefix,PrintAll,error_flag)
     !  #[
-    TYPE(Spec_Grid_TF_type), intent(in) :: Spec_Grid_TF
-    character(len=*),  intent(in)    :: prefix
-    integer,           intent(out)   :: error_flag
-    logical, optional, intent(in)    :: PrintAll
+    TYPE(Spec_Grid_TF_type), intent(in)  :: Spec_Grid_TF
+    character(len=*),        intent(in)  :: prefix
+    logical,                 intent(in)  :: PrintAll
+    integer,                 intent(out) :: error_flag
 
-    ! local variable
-    integer            :: s, step, i
-    character(len=256) :: text
-    character(len=15)  :: name
+    call AsciiWrite_Spec_Grid_TF(Spec_Grid_TF,fileunit_stdout, &
+                                 prefix,PrintAll,error_flag)
+
+  end subroutine Print_Spec_Grid_TF
+    !  #]
+  subroutine AsciiWrite_Spec_Grid_TF(Spec_Grid_TF,fileunit,prefix,PrintAll,&
+                                     error_flag)
+    !  #[
+    TYPE(Spec_Grid_TF_type), intent(in)  :: Spec_Grid_TF ! input
+    integer,                 intent(in)  :: fileunit     ! input
+    character(len=*),        intent(in)  :: prefix       ! input
+    logical,                 intent(in)  :: PrintAll     ! input
+    integer,                 intent(out) :: error_flag   ! output
+
+    ! local variables
+    integer                      :: s, step, i
+    character(len=15)            :: name
+    character(len=25)            :: str_cntr
+    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
 
     error_flag = no_error
 
@@ -211,18 +213,40 @@ contains
     IF (associated(Spec_Grid_TF%Spec_Grid_F)) THEN
        ! get the size of the array
        s = size(Spec_Grid_TF%Spec_Grid_F)
-       call PrintSizeAndGetStep(prefix,name,s,step,PrintAll)
-       print *,"REALACC(12)"
+       IF (PrintAll) THEN
+          step = 1
+       ELSE
+          step = s-1
+       END IF
+       write(fileunit,"(a)",err=999) "REALACC(12)"
        DO i=1,s,step
-          write(text,"(3a,i3,a)") trim(prefix),trim(name),"(",i,") = "
-          print *,trim(text),Spec_Grid_TF%Spec_Grid_F(i)
+          write(str_cntr,*,err=998) i
+          call SetFAdoFull_or_Missing(Spec_Grid_TF%Spec_Grid_F(i),str_FAdoxy,&
+                                      error_flag)
+          if (error_flag .ne. no_error) return
+          write(fileunit,"(a)",err=999) &
+               trim(prefix)//trim(name)//"("//&
+               trim(adjustl(str_cntr))//") = "//trim(str_FAdoxy)
        END DO
-       print *,"ENDREALACC"
+       write(fileunit,"(a)",err=999) "ENDREALACC"
     ELSE
-       print *,trim(prefix)//trim(name)//trim(not_associated)
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//trim(name)//trim(not_associated)
     END IF
 
-  end subroutine Print_Spec_Grid_TF
+    return
+
+998 call logmsg(log_error,"conversion error in AsciiWrite_Spec_Grid_TF:"//&
+                "could not convert the counter i to a string ..")
+    error_flag = error_writing_file
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_Spec_Grid_TF: "//&
+                "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_Spec_Grid_TF
     !  #]
   function GetByteSize_Spec_Grid_TF(Spec_Grid_TF) result(c_bytesize)
     !  #[
@@ -351,17 +375,32 @@ contains
   
   end subroutine Delete_Spec_Grid_PTF
     !  #]
-  subroutine Print_Spec_Grid_PTF(Spec_Grid_PTF,prefix,error_flag,PrintAll)
+  subroutine Print_Spec_Grid_PTF(Spec_Grid_PTF,prefix,&
+                                 PrintAll,error_flag)
     !  #[
-    TYPE(Spec_Grid_PTF_type), intent(in) :: Spec_Grid_PTF
-    character(len=*),  intent(in)    :: prefix
-    integer,           intent(out)   :: error_flag
-    logical, optional, intent(in)    :: PrintAll
+    TYPE(Spec_Grid_PTF_type), intent(in)  :: Spec_Grid_PTF
+    character(len=*),         intent(in)  :: prefix
+    logical,                  intent(in)  :: PrintAll
+    integer,                  intent(out) :: error_flag
+
+    call AsciiWrite_Spec_Grid_PTF(Spec_Grid_PTF,fileunit_stdout,prefix,&
+                                  PrintAll,error_flag)
+
+  end subroutine Print_Spec_Grid_PTF
+    !  #]
+  subroutine AsciiWrite_Spec_Grid_PTF(Spec_Grid_PTF,fileunit,prefix,&
+                                      PrintAll,error_flag)
+    !  #[
+    TYPE(Spec_Grid_PTF_type), intent(in)  :: Spec_Grid_PTF
+    integer,                  intent(in)  :: fileunit
+    character(len=*),         intent(in)  :: prefix
+    logical,                  intent(in)  :: PrintAll
+    integer,                  intent(out) :: error_flag
 
     ! local variable
     integer            :: s, step, i
-    character(len=256) :: text
     character(len=15)  :: name
+    character(len=25)  :: str_cntr
 
     error_flag = no_error
 
@@ -369,17 +408,36 @@ contains
     IF (associated(Spec_Grid_PTF%Spec_Grid_TF)) THEN
        ! get the size of the array
        s = size(Spec_Grid_PTF%Spec_Grid_TF)
-       call PrintSizeAndGetStep(prefix,name,s,step,PrintAll)
+       IF (PrintAll) THEN
+          step = 1
+       ELSE
+          step = s-1
+       END IF
        DO i=1,s,step
-          write(text,"(3a,i3,a)") trim(prefix),trim(name),"(",i,")"
-          call Print_Spec_Grid_TF(Spec_Grid_PTF%Spec_Grid_TF(i),text,&
-                                  error_flag,PrintAll)
+          write(str_cntr,*,err=998) i
+          call AsciiWrite_Spec_Grid_TF(Spec_Grid_PTF%Spec_Grid_TF(i),&
+                  fileunit, prefix=trim(prefix)//trim(name)//"("//&
+                  trim(adjustl(str_cntr))//")",PrintAll=PrintAll, &
+                  error_flag=error_flag)
        END DO
     ELSE
-       print *,trim(prefix)//trim(name)//trim(not_associated)
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//trim(name)//trim(not_associated)
     END IF
 
-  end subroutine Print_Spec_Grid_PTF
+    return
+
+998 call logmsg(log_error,"conversion error in AsciiWrite_Spec_Grid_PTF:"//&
+                "could not convert the counter i to a string ..")
+    error_flag = error_writing_file
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_Spec_Grid_PTF: "//&
+                "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_Spec_Grid_PTF
     !  #]
   function GetByteSize_Spec_Grid_PTF(Spec_Grid_PTF) result(c_bytesize)
     !  #[
@@ -453,7 +511,7 @@ contains
     
     error_flag = no_error
 
-    ! write the Spec_Grid_TF array of structs
+    ! read the Spec_Grid_TF array of structs
     s = size(Spec_Grid_PTF%Spec_Grid_TF)
     DO i=1,s
        call read_Spec_Grid_TF_buffbin_file(BufferedFile,&
@@ -503,17 +561,30 @@ contains
 
   end subroutine Delete_Nab_TFd
     !  #]
-  subroutine Print_Nab_TFd(Nab_TFd,prefix,error_flag,PrintAll)
+  subroutine Print_Nab_TFd(Nab_TFd,prefix,PrintAll,error_flag)
     !  #[
-    TYPE(Nab_TFd_type), intent(in)   :: Nab_TFd
-    character(len=*),  intent(in)    :: prefix
-    integer,           intent(out)   :: error_flag
-    logical, optional, intent(in)    :: PrintAll
+    TYPE(Nab_TFd_type), intent(in)  :: Nab_TFd
+    character(len=*),   intent(in)  :: prefix
+    logical,            intent(in)  :: PrintAll
+    integer,            intent(out) :: error_flag
+
+    call AsciiWrite_Nab_TFd(Nab_TFd,fileunit_stdout,prefix,PrintAll,error_flag)
+    
+  end subroutine Print_Nab_TFd
+    !  #]
+  subroutine AsciiWrite_Nab_TFd(Nab_TFd,fileunit,prefix,PrintAll,error_flag)
+    !  #[
+    TYPE(Nab_TFd_type), intent(in)  :: Nab_TFd
+    integer,            intent(in)  :: fileunit
+    character(len=*),   intent(in)  :: prefix
+    logical,            intent(in)  :: PrintAll
+    integer,            intent(out) :: error_flag
 
     ! local variable
     integer            :: s, step, i
-    character(len=256) :: text
     character(len=15)  :: name
+    character(len=25)            :: str_cntr
+    character(len=maxlen_IntAul) :: str_IntAul
 
     error_flag = no_error
 
@@ -521,33 +592,61 @@ contains
     IF (associated(Nab_TFd%Na_Fd)) THEN
        ! get the size of the array
        s = size(Nab_TFd%Na_Fd)
-       call PrintSizeAndGetStep(prefix,name,s,step,PrintAll)
-       print *,"REALACC(12)"
+       IF (PrintAll) THEN
+          step = 1
+       ELSE
+          step = s-1
+       END IF
        DO i=1,s,step
-          write(text,"(3a,i3,a)") trim(prefix),trim(name),"(",i,") = "
-          print *,trim(text),Nab_TFd%Na_Fd(i)
+          write(str_cntr,*,err=998) i
+          call SetIntAul_or_Missing(Nab_TFd%Na_Fd(i),str_IntAul,&
+                                    error_flag)
+          if (error_flag .ne. no_error) return
+          write(fileunit,"(a)",err=999) &
+               trim(prefix)//trim(name)//"("//&
+               trim(adjustl(str_cntr))//") = "//trim(str_IntAul)
        END DO
-       print *,"ENDREALACC"
-    ELSE
-       print *,trim(prefix)//trim(name)//trim(not_associated)
+    ELSE 
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//trim(name)//trim(not_associated)
     END IF
 
     name = "%Nb_Fd"
     IF (associated(Nab_TFd%Nb_Fd)) THEN
        ! get the size of the array
        s = size(Nab_TFd%Nb_Fd)
-       call PrintSizeAndGetStep(prefix,name,s,step,PrintAll)
-       print *,"REALACC(12)"
+       IF (PrintAll) THEN
+          step = 1
+       ELSE
+          step = s-1
+       END IF
        DO i=1,s,step
-          write(text,"(3a,i3,a)") trim(prefix),trim(name),"(",i,") = "
-          print *,trim(text),Nab_TFd%Nb_Fd(i)
+          write(str_cntr,*,err=998) i
+          call SetIntAul_or_Missing(Nab_TFd%Nb_Fd(i),str_IntAul,&
+                                    error_flag)
+          if (error_flag .ne. no_error) return
+          write(fileunit,"(a)",err=999) &
+               trim(prefix)//trim(name)//"("//&
+               trim(adjustl(str_cntr))//") = "//trim(str_IntAul)
        END DO
-       print *,"ENDREALACC"
     ELSE
-       print *,trim(prefix)//trim(name)//trim(not_associated)
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//trim(name)//trim(not_associated)
     END IF
 
-  end subroutine Print_Nab_TFd
+    return
+
+998 call logmsg(log_error,"conversion error in AsciiWrite_Nab_TFd:"//&
+                "could not convert the counter i to a string ..")
+    error_flag = error_writing_file
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_Nab_TFd: "//&
+                "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_Nab_TFd
     !  #]
   function GetByteSize_Nab_TFd(Nab_TFd) result(c_bytesize)
     !  #[
@@ -703,17 +802,31 @@ contains
   
   end subroutine Delete_Nab_PTFd
     !  #]
-  subroutine Print_Nab_PTFd(Nab_PTFd,prefix,error_flag,PrintAll)
+  subroutine Print_Nab_PTFd(Nab_PTFd,prefix,PrintAll,error_flag)
     !  #[
-    TYPE(Nab_PTFd_type), intent(in) :: Nab_PTFd
-    character(len=*),  intent(in)    :: prefix
-    integer,           intent(out)   :: error_flag
-    logical, optional, intent(in)    :: PrintAll
+    TYPE(Nab_PTFd_type), intent(in)  :: Nab_PTFd
+    character(len=*),    intent(in)  :: prefix
+    logical,             intent(in)  :: PrintAll
+    integer,             intent(out) :: error_flag
+
+    call AsciiWrite_Nab_PTFd(Nab_PTFd,fileunit_stdout,prefix,PrintAll,&
+                             error_flag)
+
+  end subroutine Print_Nab_PTFd
+    !  #]
+  subroutine AsciiWrite_Nab_PTFd(Nab_PTFd,fileunit,prefix,PrintAll,error_flag)
+    !  #[
+    TYPE(Nab_PTFd_type), intent(in)  :: Nab_PTFd
+    integer,             intent(in)  :: fileunit
+    character(len=*),    intent(in)  :: prefix
+    logical,             intent(in)  :: PrintAll
+    integer,             intent(out) :: error_flag
 
     ! local variable
     integer            :: s, step, i
     character(len=256) :: text
     character(len=15)  :: name
+    character(len=25)  :: str_cntr
 
     error_flag = no_error
 
@@ -721,17 +834,38 @@ contains
     IF (associated(Nab_PTFd%Nab_TFd)) THEN
        ! get the size of the array
        s = size(Nab_PTFd%Nab_TFd)
-       call PrintSizeAndGetStep(prefix,name,s,step,PrintAll)
+       IF (PrintAll) THEN
+          step = 1
+       ELSE
+          step = s-1
+       END IF
        DO i=1,s,step
+          write(str_cntr,*,err=998) i
+
           write(text,"(3a,i3,a)") trim(prefix),trim(name),"(",i,")"
-          call Print_Nab_TFd(Nab_PTFd%Nab_TFd(i),text,&
-                                  error_flag,PrintAll)
+          call AsciiWrite_Nab_TFd(Nab_PTFd%Nab_TFd(i),fileunit,&
+               prefix=trim(prefix)//trim(name)//"("//&
+               trim(adjustl(str_cntr))//")",&
+               PrintAll=PrintAll, error_flag=error_flag)
        END DO
     ELSE
-       print *,trim(prefix)//trim(name)//trim(not_associated)
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//trim(name)//trim(not_associated)
     END IF
 
-  end subroutine Print_Nab_PTFd
+    return
+
+998 call logmsg(log_error,"conversion error in AsciiWrite_Nab_PTFd:"//&
+                "could not convert the counter i to a string ..")
+    error_flag = error_writing_file
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_Nab_PTFd: "//&
+                "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_Nab_PTFd
     !  #]
   function GetByteSize_Nab_PTFd(Nab_PTFd) result(c_bytesize)
     !  #[
@@ -783,7 +917,7 @@ contains
     
     error_flag = no_error
 
-    ! write the Nab_TFd array of structs
+    ! read the Nab_TFd array of structs
     s = size(Nab_PTFd%Nab_TFd)
     DO i=1,s
        call read_Nab_TFd_from_bin_file(fileunit,&
@@ -805,7 +939,7 @@ contains
     
     error_flag = no_error
 
-    ! write the Nab_TFd array of structs
+    ! read the Nab_TFd array of structs
     s = size(Nab_PTFd%Nab_TFd)
     DO i=1,s
        call read_Nab_TFd_buffbin_file(BufferedFile,&
@@ -857,51 +991,98 @@ contains
 
   end subroutine Delete_Fcalib_TR
     !  #]
-  subroutine Print_Fcalib_TR(Fcalib_TR,prefix,error_flag,PrintAll)
+  subroutine Print_Fcalib_TR(Fcalib_TR,prefix,PrintAll,error_flag)
     !  #[
     TYPE(Fcalib_TR_type), intent(in)  :: Fcalib_TR
     character(len=*),     intent(in)  :: prefix
+    logical,              intent(in)  :: PrintAll
     integer,              intent(out) :: error_flag
-    logical,    optional, intent(in)  :: PrintAll
+
+    call AsciiWrite_Fcalib_TR(Fcalib_TR,fileunit_stdout,prefix,PrintAll,&
+                              error_flag)
+
+  end subroutine Print_Fcalib_TR
+    !  #]
+  subroutine AsciiWrite_Fcalib_TR(Fcalib_TR,fileunit,prefix,PrintAll,&
+                                  error_flag)
+    !  #[
+    TYPE(Fcalib_TR_type), intent(in)  :: Fcalib_TR
+    integer,              intent(in)  :: fileunit
+    character(len=*),     intent(in)  :: prefix
+    logical,              intent(in)  :: PrintAll
+    integer,              intent(out) :: error_flag
 
     ! local variable
-    integer            :: s, step, i
-    character(len=256) :: text
-    character(len=15)  :: name
+    integer                      :: s, step, i
+    character(len=15)            :: name
+    character(len=25)            :: str_cntr
+    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
 
     error_flag = no_error
 
     name = "%Fcalib_R"
     IF (associated(Fcalib_TR%Fcalib_R)) THEN
-        ! get the size of the array
+       ! get the size of the array
        s = size(Fcalib_TR%Fcalib_R)
-       call PrintSizeAndGetStep(prefix,name,s,step,PrintAll)
-       print *,"REALACC(12)"
+       IF (PrintAll) THEN
+          step = 1
+       ELSE
+          step = s-1
+       END IF
+       write(fileunit,"(a)",err=999) "REALACC(12)"
        DO i=1,s,step
-          write(text,"(3a,i3,a)") trim(prefix),trim(name),"(",i,") = "
-          print *,trim(text),Fcalib_TR%Fcalib_R(i)
+          write(str_cntr,*,err=998) i
+          call SetFAdoFull_or_Missing(Fcalib_TR%Fcalib_R(i),str_FAdoxy,&
+                                      error_flag)
+          if (error_flag .ne. no_error) return
+          write(fileunit,"(a)",err=999) &
+               trim(prefix)//trim(name)//"("//&
+               trim(adjustl(str_cntr))//") = "//trim(str_FAdoxy)
        END DO
-       print *,"ENDREALACC"
+       write(fileunit,"(a)",err=999) "ENDREALACC"
     ELSE
-       print *,trim(prefix)//trim(name)//trim(not_associated)
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//trim(name)//trim(not_associated)
     END IF
     
     name = "%Fcalib_R_error"
     IF (associated(Fcalib_TR%Fcalib_R_error)) THEN
-        ! get the size of the array
+       ! get the size of the array
        s = size(Fcalib_TR%Fcalib_R_error)
-       call PrintSizeAndGetStep(prefix,name,s,step,PrintAll)
-       print *,"REALACC(12)"
+       IF (PrintAll) THEN
+          step = 1
+       ELSE
+          step = s-1
+       END IF
+       write(fileunit,"(a)",err=999) "REALACC(12)"
        DO i=1,s,step
-          write(text,"(3a,i3,a)") trim(prefix),trim(name),"(",i,") = "
-          print *,trim(text),Fcalib_TR%Fcalib_R_error(i)
+          write(str_cntr,*,err=998) i
+          call SetFAdoFull_or_Missing(Fcalib_TR%Fcalib_R_error(i),str_FAdoxy,&
+                                      error_flag)
+          if (error_flag .ne. no_error) return
+          write(fileunit,"(a)",err=999) &
+               trim(prefix)//trim(name)//"("//&
+               trim(adjustl(str_cntr))//") = "//trim(str_FAdoxy)
        END DO
-       print *,"ENDREALACC"
+       write(fileunit,"(a)",err=999) "ENDREALACC"
     ELSE
-       print *,trim(prefix)//trim(name)//trim(not_associated)
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//trim(name)//trim(not_associated)
     END IF
 
-  end subroutine Print_Fcalib_TR
+    return
+
+998 call logmsg(log_error,"conversion error in AsciiWrite_Fcalib_TR:"//&
+                "could not convert the counter i to a string ..")
+    error_flag = error_writing_file
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_Fcalib_TR: "//&
+                "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_Fcalib_TR
     !  #]
   function GetByteSize_Fcalib_TR(Fcalib_TR) result(c_bytesize)
     !  #[
@@ -1060,33 +1241,69 @@ contains
 
   end subroutine Delete_Fcalib_PTR
     !  #]
-  subroutine Print_Fcalib_PTR(Fcalib_PTR,prefix,error_flag,PrintAll)
+  subroutine Print_Fcalib_PTR(Fcalib_PTR,prefix,PrintAll,error_flag)
     !  #[
     TYPE(Fcalib_PTR_type), intent(in)  :: Fcalib_PTR
     character(len=*),      intent(in)  :: prefix
+    logical,               intent(in)  :: PrintAll
     integer,               intent(out) :: error_flag
-    logical,     optional, intent(in)  :: PrintAll
+
+    call AsciiWrite_Fcalib_PTR(Fcalib_PTR,fileunit_stdout,prefix,PrintAll,&
+                               error_flag)
+
+  end subroutine Print_Fcalib_PTR
+    !  #]
+  subroutine AsciiWrite_Fcalib_PTR(Fcalib_PTR,fileunit,prefix,PrintAll,&
+                                   error_flag)
+    !  #[
+    TYPE(Fcalib_PTR_type), intent(in)  :: Fcalib_PTR
+    integer,               intent(in)  :: fileunit
+    character(len=*),      intent(in)  :: prefix
+    logical,               intent(in)  :: PrintAll
+    integer,               intent(out) :: error_flag
 
     ! local variable
     integer :: s, step, i
     character(len=256) :: text
     character(len=15)  :: name
+    character(len=2512)  :: str_cntr
 
     name = "%Fcalib_TR"
     IF (associated(Fcalib_PTR%Fcalib_TR)) THEN
         ! get the size of the array
        s = size(Fcalib_PTR%Fcalib_TR)
-       call PrintSizeAndGetStep(prefix,name,s,step,PrintAll)
+       IF (PrintAll) THEN
+          step = 1
+       ELSE
+          step = s-1
+       END IF
        DO i=1,s,step
+          write(str_cntr,*,err=998) i
+
           write(text,"(3a,i3,a)") trim(prefix),trim(name),"(",i,")"
-          call Print_Fcalib_TR(Fcalib_PTR%Fcalib_TR(i),text,&
-                               error_flag,PrintAll)
+          call AsciiWrite_Fcalib_TR(Fcalib_PTR%Fcalib_TR(i),fileunit,&
+               prefix=trim(prefix)//trim(name)//"("//&
+               trim(adjustl(str_cntr))//")",&
+               PrintAll=PrintAll,error_flag=error_flag)
        END DO
     ELSE
-       print *,trim(prefix)//trim(name)//trim(not_associated)
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//trim(name)//trim(not_associated)
     END IF
 
-  end subroutine Print_Fcalib_PTR
+    return
+
+998 call logmsg(log_error,"conversion error in AsciiWrite_Fcalib_PTR:"//&
+                "could not convert the counter i to a string ..")
+    error_flag = error_writing_file
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_Fcalib_PTR: "//&
+                "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_Fcalib_PTR
     !  #]
   function GetByteSize_Fcalib_PTR(Fcalib_PTR) result(c_bytesize)
     !  #[
@@ -1360,21 +1577,35 @@ contains
 
   end subroutine Delete_RBC_DS
     !  #]
-  subroutine Print_RBC_DS(RBC_DS,prefix,error_flag,PrintAll)
+  subroutine Print_RBC_DS(RBC_DS,prefix,PrintAll,error_flag)
     !  #[
     ! WARNING: PrintAll=.true. will generate about 274 MB ascii output !!!
     TYPE(RBC_DS_type), intent(in)  :: RBC_DS
     character(len=*),  intent(in)  :: prefix
+    logical,           intent(in)  :: PrintAll
     integer,           intent(out) :: error_flag
-    logical, optional, intent(in)  :: PrintAll
+
+    call AsciiWrite_RBC_DS(RBC_DS,fileunit_stdout,prefix,PrintAll,error_flag)
+
+  end subroutine Print_RBC_DS
+    !  #]
+  subroutine AsciiWrite_RBC_DS(RBC_DS,fileunit,prefix,PrintAll,error_flag)
+    !  #[
+    ! WARNING: PrintAll=.true. will generate about 274 MB ascii output !!!
+    TYPE(RBC_DS_type), intent(in)  :: RBC_DS
+    integer,           intent(in)  :: fileunit
+    character(len=*),  intent(in)  :: prefix
+    logical,           intent(in)  :: PrintAll
+    integer,           intent(out) :: error_flag
 
     ! local variables
     integer                      :: s, step, i
-    character(len=256)           :: text
     character(len=maxlen_IntAus) :: str_IntAus
     character(len=maxlen_IntAul) :: str_IntAul
     character(len=maxlen_IntAd)  :: str_IntAd
+    character(len=maxlen_FAdoxy_full) :: str_FAdoxy
     character(len=15)            :: name
+    character(len=25)            :: str_cntr
 
     error_flag = no_error
 
@@ -1383,16 +1614,22 @@ contains
     IF (associated(RBC_DS%P_Grid)) THEN
        ! get the size of the array
        s = size(RBC_DS%P_Grid)
-       call PrintSizeAndGetStep(prefix,name,s,step,PrintAll)
+       IF (PrintAll) THEN
+          step = 1
+       ELSE
+          step = s-1
+       END IF
        DO i=1,s,step
-          call SetIntAul(RBC_DS%P_Grid(i),str_IntAul,error_flag)
+          write(str_cntr,*,err=998) i
+          call SetIntAul_or_Missing(RBC_DS%P_Grid(i),str_IntAul,error_flag)
           if (error_flag .ne. no_error) return
-          write(text,"(3a,i3,3a)") trim(prefix),trim(name),"(",i,") = ",&
-               trim(str_IntAul)," [Pa]"
-          print *,trim(text)
+          write(fileunit,"(a)",err=999) &
+               trim(prefix)//trim(name)//"("//&
+               trim(adjustl(str_cntr))//") = "//trim(str_IntAul)//" [Pa]"
        END DO
     ELSE
-       print *,trim(prefix)//trim(name)//trim(not_associated)
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//trim(name)//trim(not_associated)
     END IF
     !  #]
     !  #[ T_Grid
@@ -1400,16 +1637,22 @@ contains
     IF (associated(RBC_DS%T_Grid)) THEN
        ! get the size of the array
        s = size(RBC_DS%T_Grid)
-       call PrintSizeAndGetStep(prefix,name,s,step,PrintAll)
+       IF (PrintAll) THEN
+          step = 1
+       ELSE
+          step = s-1
+       END IF
        DO i=1,s,step
-          call SetIntAus(RBC_DS%T_Grid(i),str_IntAus,error_flag)
+          write(str_cntr,*,err=998) i
+          call SetIntAus_or_Missing(RBC_DS%T_Grid(i),str_IntAus,error_flag)
           if (error_flag .ne. no_error) return
-          write(text,"(3a,i3,3a)") trim(prefix),trim(name),"(",i,") = ",&
-               trim(str_IntAus)," [10-2K]"
-          print *,trim(text)
+          write(fileunit,"(a)",err=999) &
+               trim(prefix)//trim(name)//"("//&
+               trim(adjustl(str_cntr))//") = "//trim(str_IntAul)//" [10-2K]"
        END DO
     ELSE
-       print *,trim(prefix)//trim(name)//trim(not_associated)
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//trim(name)//trim(not_associated)
     END IF
     !  #]
     !  #[ F_Gridtmp
@@ -1417,16 +1660,22 @@ contains
     IF (associated(RBC_DS%F_Gridtmp)) THEN
        ! get the size of the array
        s = size(RBC_DS%F_Gridtmp)
-       call PrintSizeAndGetStep(prefix,name,s,step,PrintAll)
+       IF (PrintAll) THEN
+          step = 1
+       ELSE
+          step = s-1
+       END IF
        DO i=1,s,step
-          call SetIntAd(RBC_DS%F_Gridtmp(i),str_IntAd,error_flag)
+          write(str_cntr,*,err=998) i
+          call SetIntAd_or_Missing(RBC_DS%F_Gridtmp(i),str_IntAd,error_flag)
           if (error_flag .ne. no_error) return
-          write(text,"(3a,i3,3a)") trim(prefix),trim(name),"(",i,") = ",&
-               trim(str_IntAd)," [Hz]"
-          print *,trim(text)
+          write(fileunit,"(a)",err=999) &
+               trim(prefix)//trim(name)//"("//&
+               trim(adjustl(str_cntr))//") = "//trim(str_IntAd)//" [Hz]"
        END DO
     ELSE
-       print *,trim(prefix)//trim(name)//trim(not_associated)
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//trim(name)//trim(not_associated)
     END IF
     !  #]
     !  #[ Spec_Grid_PTF
@@ -1434,14 +1683,21 @@ contains
     IF (associated(RBC_DS%Spec_Grid_PTF)) THEN
        ! get the size of the array
        s = size(RBC_DS%Spec_Grid_PTF)
-       call PrintSizeAndGetStep(prefix,name,s,step,PrintAll)
+       IF (PrintAll) THEN
+          step = 1
+       ELSE
+          step = s-1
+       END IF
        DO i=1,s,step
-          write(text,"(3a,i3,a)") trim(prefix),trim(name),"(",i,")"
-          call Print_Spec_Grid_PTF(RBC_DS%Spec_Grid_PTF(i),text,error_flag,&
-                                   PrintAll)
+          write(str_cntr,*,err=998) i
+          call AsciiWrite_Spec_Grid_PTF(RBC_DS%Spec_Grid_PTF(i),fileunit,&
+               prefix=trim(prefix)//trim(name)//&
+               "("//trim(adjustl(str_cntr))//")",&
+               PrintAll=PrintAll,error_flag=error_flag)
        END DO
     ELSE
-       print *,trim(prefix)//trim(name)//trim(not_associated)
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//trim(name)//trim(not_associated)
     END IF
     !  #]
     !  #[ F_FP
@@ -1449,16 +1705,22 @@ contains
     IF (associated(RBC_DS%F_FP)) THEN
        ! get the size of the array
        s = size(RBC_DS%F_FP)
-       call PrintSizeAndGetStep(prefix,name,s,step,PrintAll)
+       IF (PrintAll) THEN
+          step = 1
+       ELSE
+          step = s-1
+       END IF
        DO i=1,s,step
-          call SetIntAd(RBC_DS%F_FP(i),str_IntAd,error_flag)
+          write(str_cntr,*,err=998) i
+          call SetIntAd_or_Missing(RBC_DS%F_FP(i),str_IntAd,error_flag)
           if (error_flag .ne. no_error) return
-          write(text,"(3a,i3,3a)") trim(prefix),trim(name),"(",i,") = ",&
-               trim(str_IntAd)," [Hz]"
-          print *,trim(text)
+          write(fileunit,"(a)",err=999) &
+               trim(prefix)//trim(name)//"("//&
+               trim(adjustl(str_cntr))//") = "//trim(str_IntAd)//" [Hz]"
        END DO
     ELSE
-        print *,trim(prefix)//trim(name)//trim(not_associated)
+        write(fileunit,"(a)",err=999) &
+            trim(prefix)//trim(name)//trim(not_associated)
     END IF
     !  #]
     !  #[ TA_FP
@@ -1466,15 +1728,25 @@ contains
     IF (associated(RBC_DS%TA_FP)) THEN
        ! get the size of the array
        s = size(RBC_DS%TA_FP)
-       call PrintSizeAndGetStep(prefix,name,s,step,PrintAll)
-       print *,"REALACC(12)"
+       IF (PrintAll) THEN
+          step = 1
+       ELSE
+          step = s-1
+       END IF
+       write(fileunit,*,err=999) "REALACC(12)"
        DO i=1,s,step
-          write(text,"(3a,i3,a)") trim(prefix),trim(name),"(",i,") = "
-          print *,trim(text),RBC_DS%TA_FP(i)
+          write(str_cntr,*,err=998) i
+          call SetFAdoFull_or_missing(RBC_DS%TA_FP(i),str_FAdoxy,error_flag)
+          if (error_flag .ne. no_error) return
+
+          write(fileunit,"(a)",err=999) &
+               trim(prefix)//trim(name)//"("//&
+               trim(adjustl(str_cntr))//") = "//trim(str_FAdoxy)
        END DO
-       print *,"ENDREALACC"
+       write(fileunit,*,err=999) "ENDREALACC"
     ELSE
-       print *,trim(prefix)//trim(name)//trim(not_associated)
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//trim(name)//trim(not_associated)
     END IF
     !  #]
     !  #[ TB_FP
@@ -1482,15 +1754,24 @@ contains
     IF (associated(RBC_DS%TB_FP)) THEN
        ! get the size of the array
        s = size(RBC_DS%TB_FP)
-       call PrintSizeAndGetStep(prefix,name,s,step,PrintAll)
-       print *,"REALACC(12)"
+       IF (PrintAll) THEN
+          step = 1
+       ELSE
+          step = s-1
+       END IF
+       write(fileunit,*,err=999) "REALACC(12)"
        DO i=1,s,step
-          write(text,"(3a,i3,a)") trim(prefix),trim(name),"(",i,") = "
-          print *,trim(text),RBC_DS%TB_FP(i)
+          write(str_cntr,*,err=998) i
+          call SetFAdoFull_or_missing(RBC_DS%TB_FP(i),str_FAdoxy,error_flag)
+          if (error_flag .ne. no_error) return
+          write(fileunit,"(a)",err=999) &
+               trim(prefix)//trim(name)//"("//&
+               trim(adjustl(str_cntr))//") = "//trim(str_FAdoxy)
        END DO
-       print *,"ENDREALACC"
+       write(fileunit,*,err=999) "ENDREALACC"
     ELSE
-       print *,trim(prefix)//trim(name)//trim(not_associated)
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//trim(name)//trim(not_associated)
     END IF
     !  #]
     !  #[ fd
@@ -1498,16 +1779,22 @@ contains
     IF (associated(RBC_DS%fd)) THEN
        ! get the size of the array
        s = size(RBC_DS%fd)
-       call PrintSizeAndGetStep(prefix,name,s,step,PrintAll)
+       IF (PrintAll) THEN
+          step = 1
+       ELSE
+          step = s-1
+       END IF
        DO i=1,s,step
-          call SetIntAd(RBC_DS%fd(i),str_IntAd,error_flag)
+          write(str_cntr,*,err=998) i
+          call SetIntAd_or_Missing(RBC_DS%fd(i),str_IntAd,error_flag)
           if (error_flag .ne. no_error) return
-          write(text,"(3a,i3,3a)") trim(prefix),trim(name),"(",i,") = ",&
-               trim(str_IntAd)," [Hz]"
-          print *,trim(text)
+          write(fileunit,"(a)",err=999) &
+               trim(prefix)//trim(name)//"("//&
+               trim(adjustl(str_cntr))//") = "//trim(str_IntAd)//" [Hz]"
        END DO
     ELSE
-        print *,trim(prefix)//trim(name)//trim(not_associated)
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//trim(name)//trim(not_associated)
     END IF
     !  #]
     !  #[ RR
@@ -1515,15 +1802,24 @@ contains
     IF (associated(RBC_DS%RR)) THEN
        ! get the size of the array
        s = size(RBC_DS%RR)
-       call PrintSizeAndGetStep(prefix,name,s,step,PrintAll)
-       print *,"REALACC(12)"
+       IF (PrintAll) THEN
+          step = 1
+       ELSE
+          step = s-1
+       END IF
+       write(fileunit,*,err=999) "REALACC(12)"
        DO i=1,s,step
-          write(text,"(3a,i3,a)") trim(prefix),trim(name),"(",i,") = "
-          print *,trim(text),RBC_DS%RR(i)
+          write(str_cntr,*,err=998) i
+          call SetFAdoFull_or_missing(RBC_DS%RR(i),str_FAdoxy,error_flag)
+          if (error_flag .ne. no_error) return
+          write(fileunit,"(a)",err=999) &
+               trim(prefix)//trim(name)//"("//&
+               trim(adjustl(str_cntr))//") = "//trim(str_FAdoxy)
        END DO
-       print *,"ENDREALACC"
+       write(fileunit,*,err=999) "ENDREALACC"
     ELSE
-       print *,trim(prefix)//trim(name)//trim(not_associated)
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//trim(name)//trim(not_associated)
     END IF
     !  #]
     !  #[ Fcalib_PTR
@@ -1531,29 +1827,43 @@ contains
     IF (associated(RBC_DS%Fcalib_PTR)) THEN
        ! get the size of the array
        s = size(RBC_DS%Fcalib_PTR)
-       call PrintSizeAndGetStep(prefix,name,s,step,PrintAll)
+       IF (PrintAll) THEN
+          step = 1
+       ELSE
+          step = s-1
+       END IF
        DO i=1,s,step
-          write(text,"(3a,i3,a)") trim(prefix),trim(name),"(",i,")"
-          call Print_Fcalib_PTR(RBC_DS%Fcalib_PTR(i),text,error_flag,PrintAll)
+          write(str_cntr,*,err=998) i
+          call AsciiWrite_Fcalib_PTR(RBC_DS%Fcalib_PTR(i),fileunit,&
+               prefix=trim(prefix)//trim(name)//&
+               "("//trim(adjustl(str_cntr))//")",&
+               PrintAll=PrintAll,error_flag=error_flag)
        END DO
     ELSE
-       print *,trim(prefix)//trim(name)//trim(not_associated)
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//trim(name)//trim(not_associated)
     END IF
     !  #]
-
     !  #[ Nab_PTFd
     name = "%Nab_PTFd"
     IF (associated(RBC_DS%Nab_PTFd)) THEN
        ! get the size of the array
        s = size(RBC_DS%Nab_PTFd)
-       call PrintSizeAndGetStep(prefix,name,s,step,PrintAll)
+       IF (PrintAll) THEN
+          step = 1
+       ELSE
+          step = s-1
+       END IF
        DO i=1,s,step
-          write(text,"(3a,i3,a)") trim(prefix),trim(name),"(",i,")"
-          call Print_Nab_PTFd(RBC_DS%Nab_PTFd(i),text,error_flag,&
-                                   PrintAll)
+          write(str_cntr,*,err=998) i
+          call AsciiWrite_Nab_PTFd(RBC_DS%Nab_PTFd(i),fileunit,&
+               prefix=trim(prefix)//trim(name)//&
+               "("//trim(adjustl(str_cntr))//")",&
+               PrintAll=PrintAll,error_flag=error_flag)
        END DO
     ELSE
-       print *,trim(prefix)//trim(name)//trim(not_associated)
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//trim(name)//trim(not_associated)
     END IF
     !  #]
     !  #[ Fint_R
@@ -1561,20 +1871,38 @@ contains
     IF (associated(RBC_DS%Fint_R)) THEN
        ! get the size of the array
        s = size(RBC_DS%Fint_R)
-       call PrintSizeAndGetStep(prefix,name,s,step,PrintAll)
+       IF (PrintAll) THEN
+          step = 1
+       ELSE
+          step = s-1
+       END IF
        DO i=1,s,step
-          call SetIntAd(RBC_DS%Fint_R(i),str_IntAd,error_flag)
+          write(str_cntr,*,err=998) i
+          call SetIntAd_or_Missing(RBC_DS%Fint_R(i),str_IntAd,error_flag)
           if (error_flag .ne. no_error) return
-          write(text,"(3a,i3,3a)") trim(prefix),trim(name),"(",i,") = ",&
-               trim(str_IntAd)," [Hz]"
-          print *,trim(text)
+          write(fileunit,"(a)",err=999) &
+               trim(prefix)//trim(name)//"("//&
+               trim(adjustl(str_cntr))//") = "//trim(str_IntAd)//" [Hz]"
        END DO
     ELSE
-        print *,trim(prefix)//trim(name)//trim(not_associated)
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//trim(name)//trim(not_associated)
     END IF
     !  #]
 
-  end subroutine Print_RBC_DS
+    return
+
+998 call logmsg(log_error,"conversion error in AsciiWrite_RBC_DS:"//&
+                "could not convert the counter i to a string ..")
+    error_flag = error_writing_file
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_RBC_DS: "//&
+                "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_RBC_DS
     !  #]
   function GetByteSize_RBC_DS(RBC_DS) result(c_bytesize)
     !  #[
@@ -1814,7 +2142,7 @@ contains
        IF (error_flag .ne. no_error) return
 
     END DO
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *,"P_Grid succesfully read, s=",s
        print *,"RBC_DS%P_Grid(:) = ",RBC_DS%P_Grid(:)
     END IF
@@ -1825,7 +2153,7 @@ contains
        call read_IntAus_from_bin_file(fileunit,RBC_DS%T_Grid(i),error_flag)
        IF (error_flag .ne. no_error) return
     END DO
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *,"T_Grid succesfully read, s=",s
        print *,"RBC_DS%T_Grid(:) = ",RBC_DS%T_Grid(:)
     END IF
@@ -1836,7 +2164,7 @@ contains
        call read_IntAd_from_bin_file(fileunit,RBC_DS%F_Gridtmp(i),error_flag)
        IF (error_flag .ne. no_error) return
     END DO
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *,"F_Gridtmp succesfully read, s=",s
        print *,"RBC_DS%F_Gridtmp(1:10) = ",RBC_DS%F_Gridtmp(1:10)
        print *,"RBC_DS%F_Gridtmp(s-9:s) = ",RBC_DS%F_Gridtmp(s-9:s)
@@ -1848,10 +2176,10 @@ contains
        call read_SpecGridPTF_from_bin_file(fileunit,RBC_DS%Spec_Grid_PTF(i),&
                                            error_flag)
        IF (error_flag .ne. no_error) return
-       IF (LocalVerbosity .ge. VerbosityReport) &
+       IF (debug) &
             print *,"==>Spec_Grid_PTF succesfully read, i=",i," out of ",s
     END DO
-    IF (LocalVerbosity .ge. VerbosityReport) &
+    IF (debug) &
          print *,"Spec_Grid_PTF succesfully read, s=",s
 
     ! read the F_FP array
@@ -1860,7 +2188,7 @@ contains
        call read_IntAd_from_bin_file(fileunit,RBC_DS%F_FP(i),error_flag)
        IF (error_flag .ne. no_error) return
     END DO
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *,"F_FP succesfully read, s=",s
        print *,"RBC_DS%F_FP(1:10) = ",RBC_DS%F_FP(1:10)
        print *,"RBC_DS%F_FP(s-9:s) = ",RBC_DS%F_FP(s-9:s)
@@ -1872,7 +2200,7 @@ contains
        call read_FAdoxy_from_bin_file(fileunit,RBC_DS%TA_FP(i),error_flag)
        IF (error_flag .ne. no_error) return
     END DO
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *,"TA_FP succesfully read, s=",s
        print *,"REALACC(12)"
        print *,"RBC_DS%TA_FP(1:10) = ",RBC_DS%TA_FP(1:10)
@@ -1886,7 +2214,7 @@ contains
        call read_FAdoxy_from_bin_file(fileunit,RBC_DS%TB_FP(i),error_flag)
        IF (error_flag .ne. no_error) return
     END DO
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *,"TB_FP succesfully read, s=",s
        print *,"REALACC(12)"
        print *,"RBC_DS%TB_FP(1:10) = ",RBC_DS%TB_FP(1:10)
@@ -1900,7 +2228,7 @@ contains
        call read_IntAd_from_bin_file(fileunit,RBC_DS%fd(i),error_flag)
        IF (error_flag .ne. no_error) return
     END DO
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *,"fd succesfully read, s=",s
        print *,"RBC_DS%fd(:) = ",RBC_DS%fd(:)
     END IF
@@ -1911,7 +2239,7 @@ contains
        call read_FAdoxy_from_bin_file(fileunit,RBC_DS%RR(i),error_flag)
        IF (error_flag .ne. no_error) return
     END DO
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *,"RR succesfully read, s=",s
        print *,"REALACC(12)"
        print *,"RBC_DS%RR(:) = ",RBC_DS%RR(:)
@@ -1924,10 +2252,10 @@ contains
        call read_Fcalib_PTR_from_bin_file(fileunit,RBC_DS%Fcalib_PTR(i),&
                                           error_flag)
        IF (error_flag .ne. no_error) return
-       IF (LocalVerbosity .ge. VerbosityReport) &
+       IF (debug) &
             print *,"==>Fcalib_TR succesfully read, i=",i," out of ",s
     END DO
-    IF (LocalVerbosity .ge. VerbosityReport) &
+    IF (debug) &
          print *,"Fcalib_PTR succesfully read, s=",s
 
     ! read the Nab_PTFd array of structs
@@ -1936,10 +2264,10 @@ contains
        call read_NabPTFd_from_bin_file(fileunit,RBC_DS%Nab_PTFd(i),&
                                            error_flag)
        IF (error_flag .ne. no_error) return
-       IF (LocalVerbosity .ge. VerbosityReport) &
+       IF (debug) &
             print *,"==>Nab_PTFd succesfully read, i=",i," out of ",s
     END DO
-    IF (LocalVerbosity .ge. VerbosityReport) &
+    IF (debug) &
          print *,"Nab_PTFd succesfully read, s=",s
 
     ! read the Fint_R array
@@ -1948,7 +2276,7 @@ contains
        call read_IntAd_from_bin_file(fileunit,RBC_DS%Fint_R(i),error_flag)
        IF (error_flag .ne. no_error) return
     END DO
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *,"Fint_R succesfully read, s=",s
        print *,"RBC_DS%Fint_R(:) = ",RBC_DS%Fint_R(:)
     END IF
@@ -1973,7 +2301,7 @@ contains
                                           error_flag)
        IF (error_flag .ne. no_error) return
     END DO
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *,"P_Grid succesfully read, s=",s
        print *,"RBC_DS%P_Grid(:) = ",RBC_DS%P_Grid(:)
     END IF
@@ -1985,7 +2313,7 @@ contains
                                           error_flag)
        IF (error_flag .ne. no_error) return
     END DO
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *,"T_Grid succesfully read, s=",s
        print *,"RBC_DS%T_Grid(:) = ",RBC_DS%T_Grid(:)
     END IF
@@ -1997,7 +2325,7 @@ contains
                                          error_flag)
        IF (error_flag .ne. no_error) return
     END DO
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *,"F_Gridtmp succesfully read, s=",s
        print *,"RBC_DS%F_Gridtmp(1:10) = ",RBC_DS%F_Gridtmp(1:10)
        print *,"RBC_DS%F_Gridtmp(s-9:s) = ",RBC_DS%F_Gridtmp(s-9:s)
@@ -2009,10 +2337,10 @@ contains
        call read_SpecGridPTF_buffbin_file(BufferedFile,&
             RBC_DS%Spec_Grid_PTF(i), error_flag)
        IF (error_flag .ne. no_error) return
-       IF (LocalVerbosity .ge. VerbosityReport) &
+       IF (debug) &
             print *,"==>Spec_Grid_PTF succesfully read, i=",i," out of ",s
     END DO
-    IF (LocalVerbosity .ge. VerbosityReport) &
+    IF (debug) &
          print *,"Spec_Grid_PTF succesfully read, s=",s
 
     ! read the F_FP array
@@ -2022,7 +2350,7 @@ contains
                                          error_flag)
        IF (error_flag .ne. no_error) return
     END DO
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *,"F_FP succesfully read, s=",s
        print *,"RBC_DS%F_FP(1:10) = ",RBC_DS%F_FP(1:10)
        print *,"RBC_DS%F_FP(s-9:s) = ",RBC_DS%F_FP(s-9:s)
@@ -2035,7 +2363,7 @@ contains
                                           error_flag)
        IF (error_flag .ne. no_error) return
     END DO
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *,"TA_FP succesfully read, s=",s
        print *,"REALACC(12)"
        print *,"RBC_DS%TA_FP(1:10) = ",RBC_DS%TA_FP(1:10)
@@ -2050,7 +2378,7 @@ contains
                                           error_flag)
        IF (error_flag .ne. no_error) return
     END DO
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *,"TB_FP succesfully read, s=",s
        print *,"REALACC(12)"
        print *,"RBC_DS%TB_FP(1:10) = ",RBC_DS%TB_FP(1:10)
@@ -2064,7 +2392,7 @@ contains
        call read_IntAd_from_buffbin_file(BufferedFile,RBC_DS%fd(i),error_flag)
        IF (error_flag .ne. no_error) return
     END DO
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *,"fd succesfully read, s=",s
        print *,"RBC_DS%fd(:) = ",RBC_DS%fd(:)
     END IF
@@ -2075,7 +2403,7 @@ contains
        call read_FAdoxy_from_buffbin_file(BufferedFile,RBC_DS%RR(i),error_flag)
        IF (error_flag .ne. no_error) return
     END DO
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *,"RR succesfully read, s=",s
        print *,"REALACC(12)"
        print *,"RBC_DS%RR(:) = ",RBC_DS%RR(:)
@@ -2088,10 +2416,10 @@ contains
        call read_Fcalib_PTR_buffbin_file(BufferedFile,RBC_DS%Fcalib_PTR(i),&
                                          error_flag)
        IF (error_flag .ne. no_error) return
-       IF (LocalVerbosity .ge. VerbosityReport) &
+       IF (debug) &
             print *,"==>Fcalib_TR succesfully read, i=",i," out of ",s
     END DO
-    IF (LocalVerbosity .ge. VerbosityReport) &
+    IF (debug) &
          print *,"Fcalib_PTR succesfully read, s=",s
 
     ! read the Nab_PTFd array of structs
@@ -2100,10 +2428,10 @@ contains
        call read_NabPTFd_buffbin_file(BufferedFile,&
             RBC_DS%Nab_PTFd(i), error_flag)
        IF (error_flag .ne. no_error) return
-       IF (LocalVerbosity .ge. VerbosityReport) &
+       IF (debug) &
             print *,"==>Nab_PTFd succesfully read, i=",i," out of ",s
     END DO
-    IF (LocalVerbosity .ge. VerbosityReport) &
+    IF (debug) &
          print *,"Nab_PTFd succesfully read, s=",s
 
     ! read the Fint_R array
@@ -2112,7 +2440,7 @@ contains
        call read_IntAd_from_buffbin_file(BufferedFile,RBC_DS%Fint_R(i),error_flag)
        IF (error_flag .ne. no_error) return
     END DO
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *,"Fint_R succesfully read, s=",s
        print *,"RBC_DS%Fint_R(:) = ",RBC_DS%Fint_R(:)
     END IF
@@ -2354,17 +2682,32 @@ contains
 
   end subroutine Delete_RBC_DataStructure
     !  #]
-  subroutine Print_RBC_DataStructure(RBC, prefix, error_flag, PrintAll)
+  subroutine Print_RBC_DataStructure(RBC,prefix,PrintAll,error_flag)
     !  #[ ascii output to screen
     ! WARNING: PrintAll=.true. will generate about 274 MB ascii output !!!
 
     TYPE(RBC_DataType), intent(in)  :: RBC        ! input
     character(len=*),   intent(in)  :: prefix     ! input
+    logical,            intent(in)  :: PrintAll   ! input
     integer,            intent(out) :: error_flag ! output
-    logical,  optional, intent(in)  :: PrintAll   ! optional input
+
+    call AsciiWrite_RBC_DataStructure(RBC,fileunit_stdout,prefix,PrintAll, &
+                                      error_flag)
+
+  end subroutine Print_RBC_DataStructure
+    !  #]
+  subroutine AsciiWrite_RBC_DataStructure(RBC,fileunit,prefix,PrintAll, &
+                                          error_flag)
+    !  #[ ascii output to file
+    ! WARNING: PrintAll=.true. will generate about 274 MB ascii output !!!
+
+    TYPE(RBC_DataType), intent(in)  :: RBC        ! input
+    integer,            intent(in)  :: fileunit   ! input
+    character(len=*),   intent(in)  :: prefix     ! input
+    logical,            intent(in)  :: PrintAll   ! input
+    integer,            intent(out) :: error_flag ! output
 
     ! local variable
-    character(len=256) :: text
     character(len=15)  :: name
 
     ! init
@@ -2372,35 +2715,48 @@ contains
 
     name = "%FH"
     IF (associated(RBC%FH)) THEN
-       call Print_FH(RBC%FH,error_flag,prefix)
+       call AsciiWrite_FH(RBC%FH,fileunit,trim(prefix)//trim(name),error_flag)
     ELSE
-       print *,trim(prefix)//trim(name)//trim(not_associated2)
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//trim(name)//trim(not_associated2)
     END IF
 
     name = "%MPH"
     IF (associated(RBC%MPH)) THEN
-       call Print_MPH(RBC%MPH,error_flag,prefix)
+       call AsciiWrite_MPH(RBC%MPH,fileunit,trim(prefix)//trim(name),&
+                           error_flag)
     ELSE
-       print *,trim(prefix)//trim(name)//trim(not_associated2)
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//trim(name)//trim(not_associated2)
     END IF
 
     name = "%SPH"
     IF (associated(RBC%SPH)) THEN
-       call Print_RBC_SPH(RBC%SPH,error_flag)
+       call AsciiWrite_RBC_SPH(RBC%SPH,fileunit,trim(prefix)//trim(name),&
+                               error_flag)
        IF (error_flag .ne. no_error) return
     ELSE
-       print *,trim(prefix)//trim(name)//trim(not_associated2)
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//trim(name)//trim(not_associated2)
     END IF
 
     name = "%RBC_DS"
     IF (associated(RBC%RBC_DS)) THEN
-       write(text,"(2a)") trim(prefix),trim(name)
-       call Print_RBC_DS(RBC%RBC_DS,text,error_flag,PrintAll)
+       call AsciiWrite_RBC_DS(RBC%RBC_DS,fileunit,trim(prefix)//trim(name),&
+                              PrintAll,error_flag)
     ELSE
-       print *,trim(prefix)//trim(name)//trim(not_associated2)
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//trim(name)//trim(not_associated2)
     END IF
 
-  end subroutine Print_RBC_DataStructure
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_RBC_DataStructure: "//&
+                "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_RBC_DataStructure
     !  #]
   function GetByteSize_RBC_DataStruct_KVT(RBC) result(c_bytesize)
     !  #[
@@ -2420,33 +2776,6 @@ contains
     END IF
 
   end function GetByteSize_RBC_DataStruct_KVT
-    !  #]
-  !---------------------------------------------
-  subroutine PrintSizeAndGetStep(prefix,name,s,step,PrintAll)
-    !  #[
-    character(len=*),  intent(in)  :: prefix
-    character(len=*),  intent(in)  :: name
-    logical, optional, intent(in)  :: PrintAll
-    integer,           intent(in)  :: s
-    integer,           intent(out) :: step
-
-    ! local variables
-    logical                      :: do_PrintAll
-    character(len=256)           :: text
-
-    do_PrintAll = .false.
-    IF (present(PrintAll)) do_PrintAll = PrintAll
-
-    write(text,"(3a,i3)") trim(prefix),trim(name),"( : ) > size = ",s    
-    IF (do_PrintAll) THEN
-       print *,trim(text)
-       step = 1
-    ELSE
-       print *,trim(text),firstlast
-       step = s-1
-    END IF
-
-  end subroutine PrintSizeAndGetStep
     !  #]
   !---------------------------------------------
 end module RBC_DataStructure

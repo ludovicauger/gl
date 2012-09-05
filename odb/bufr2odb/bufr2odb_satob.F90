@@ -64,13 +64,11 @@ REAL(KIND=JPRB) :: str_real8
 REAL(KIND=JPRB), allocatable :: hdr(:,:)
 REAL(KIND=JPRB), allocatable :: errstat(:,:)
 REAL(KIND=JPRB), allocatable :: body(:,:)
-REAL(KIND=JPRB), allocatable :: bufr(:,:)
 REAL(KIND=JPRB), allocatable :: sat(:,:)
 REAL(KIND=JPRB), allocatable :: satob(:,:)
 
 INTEGER(KIND=JPIM) :: nrows_hdr, ncols_hdr
 INTEGER(KIND=JPIM) :: nrows_body, ncols_body
-INTEGER(KIND=JPIM) :: nrows_bufr, ncols_bufr
 INTEGER(KIND=JPIM) :: nrows_sat, ncols_sat 
 INTEGER(KIND=JPIM) :: nrows_satob, ncols_satob
 INTEGER(KIND=JPIM) :: nrows_errstat, ncols_errstat
@@ -165,7 +163,7 @@ INTEGER(KIND=JPIM), dimension( 4)                 :: B_list=(/ 010004, 012001, 0
 
 INTEGER(KIND=JPIM)                                :: br
 INTEGER(KIND=JPIM)                                :: ival,skip,width,irval
-INTEGER(KIND=JPIM)                                :: body_offset, bufr_offset, length
+INTEGER(KIND=JPIM)                                :: body_offset, length
 INTEGER(KIND=JPIM)                                :: sat_offset, satob_offset, errstat_offset
 INTEGER(KIND=JPIM)                                :: sat_length, satob_length
 
@@ -191,7 +189,7 @@ INTEGER(KIND=JPIM)              , intent(inout)   :: kerr
 
 REAL(KIND=JPRB)                                   :: ZHOOK_HANDLE
 
-LOGICAL                                           :: Lwrong_report
+LOGICAL                                           :: Lwrong_report, Lunknown_reportype
 
 ! External function
 
@@ -207,6 +205,17 @@ jobs=0
 ibufr=0
 
 Lwrong_report = .false.   ! We assume all reports are correct
+Lunknown_reportype=.false.
+
+
+ibufrtype = nvind
+isubtype = nvind
+iobstype = nvind
+icodetype = nvind
+isensor = nvind
+isatinst = nvind
+isatid = nvind
+
 
 ierr=0
 ksec1(7)=0
@@ -317,9 +326,6 @@ rc = ODB_getsize(h, '@body', nrows_body, ncols_body,poolno=pool_number)
 !   write(0,*) 'No. of columns in "body"-table: ',ncols_body
 !   write(0,*) 'No. of rows    in "body"-table: ',nrows_body
 
-rc = ODB_getsize(h, '@bufr', nrows_bufr, ncols_bufr,poolno=pool_number)
-!   write(0,*) 'No. of columns in "bufr"-table: ',ncols_bufr
-!   write(0,*) 'No. of rows    in "bufr"-table: ',nrows_bufr
 
 rc = ODB_getsize(h, '@sat', nrows_sat, ncols_sat,poolno=pool_number)
 !   write(0,*) 'No. of columns in "sat"-table: ',ncols_sat
@@ -331,7 +337,6 @@ rc = ODB_getsize(h, '@satob', nrows_satob, ncols_satob,poolno=pool_number)
 !   write(0,*) 'No. of rows    in "satob"-table: ',nrows_satob
 
 body_offset=nrows_body
-bufr_offset=nrows_bufr
 sat_offset =nrows_sat
 satob_offset=nrows_satob
 sequence_number=nrows_hdr
@@ -358,10 +363,6 @@ body=0
 nrows_errstat=number_of_variables*number_of_subsets
 if(.not. allocated(errstat)) allocate(errstat(nrows_errstat,0:ncols_errstat))
 errstat=-nvind
-
-nrows_bufr=iword
-if(.not.allocated(bufr)) allocate(bufr(nrows_bufr, 0:ncols_bufr))
-bufr=0
 
 nrows_sat=number_of_subsets   ! number of subsets
 
@@ -944,15 +945,11 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
   if(i == 1) then
     body_offset=body_offset
-    bufr_offset=bufr_offset
     satob_offset=satob_offset
     sat_offset=sat_offset
     errstat_offset=errstat_offset
 
     length=number_of_variables
-
-    hdr(iobs,i_bufr  )=bufr_offset
-    hdr(iobs,i_bufr+1)=iword
 
     hdr(iobs,i_body  )=body_offset
     hdr(iobs,i_body+1)=length
@@ -973,9 +970,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
     hdr(iobs,i_body  )=body_offset
     hdr(iobs,i_body+1)= length        !  length
 
-
-    hdr(iobs,i_bufr  )=bufr_offset
-    hdr(iobs,i_bufr+1)=iword
 
     hdr(iobs,i_sat   )=sat_offset
     hdr(iobs,i_sat+1 )=1
@@ -1031,6 +1025,33 @@ do i=1,ksec3(3)   !  1 to number of subsets
      hdr(iobs,i_codetype) = icodetype
      hdr(iobs,i_reportype) = ireportype
      hdr(iobs,i_groupid) = igroupid
+     if (ireportype == -nvind) then
+
+     if (.not. Lunknown_reportype) then
+       open(unit=88, form='formatted', file='unknown_reportype',status='unknown', position='append')
+     endif
+     write(88,*) '***********************************************************'
+     write(88,*) '*                                                         *'
+     write(88,*) '*         ERROR! Your reportype is unknown!               *'
+     write(88,*) '*         Bufrtype  = ', ibufrtype
+     write(88,*) '*         Subtype   = ', isubtype
+     write(88,*) '*         Obstype   = ', iobstype
+     write(88,*) '*         Codetype  = ', icodetype
+     write(88,*) '*         Sensor    = ', isensor
+     write(88,*) '*         Satellite instrument = ', isatinst
+     write(88,*) '*         Satellite identifier = ', isatid
+     write(88,*) '*         YOUR DATA CANNOT BE USED IN IFS                 *'
+     write(88,*) '*         To fix your problem:                            *'
+     write(88,*) '*          - Remove this data from your bufr file         *'
+     write(88,*) '*          - Add a new reportype in the ODB governance    *'
+     write(88,*) '*            database                                     *'
+     write(88,*) '*                                                         *'
+     write(88,*) '*         PLEASE CONTACT THE ODB GOVERNANCE GROUP         *'
+     write(88,*) '*                                                         *'
+     write(88,*) '***********************************************************'
+     Lunknown_reportype=.TRUE.
+   endif
+
 !*AF END 
 
   if(B_header_idx(2) /= 0 ) then
@@ -1082,6 +1103,7 @@ do i=1,ksec3(3)   !  1 to number of subsets
       satob(iobs,idx_satob%l_QI_fc        ) =  nvind
       satob(iobs,idx_satob%l_RFF          ) =  nvind
       satob(iobs,idx_satob%l_QI_nofc      ) =  nvind
+      satob(iobs,idx_satob%l_EE           ) =  nvind
       if(satob(iobs,idx_satob%l_dataproc) == 254) then !EUMETSAT 
          satob(iobs,idx_satob%l_QI_fc        ) = vals(B_header_idx(14)+1*klen)
          satob(iobs,idx_satob%l_RFF          ) = nvind
@@ -1091,6 +1113,10 @@ do i=1,ksec3(3)   !  1 to number of subsets
          satob(iobs,idx_satob%l_QI_fc        ) = vals(B_header_idx(14)+3*klen)
          satob(iobs,idx_satob%l_RFF          ) = vals(B_header_idx(14)+2*klen)
          satob(iobs,idx_satob%l_QI_nofc      ) = vals(B_header_idx(14)+1*klen)
+         if(kapp > 4) then                  ! 5th application present - "Expected Error"
+           satob(iobs,idx_satob%l_EE           ) = &
+            &    (100.0_JPRB - vals(B_header_idx(14)+4*klen))/10.0_JPRB
+         endif
       endif 
       if(satob(iobs,idx_satob%l_dataproc) ==  98) then !CIMSS/WISCONSIN BUFRised at ECMWF
          satob(iobs,idx_satob%l_QI_fc        ) = vals(B_header_idx(14)+1*klen)
@@ -1115,7 +1141,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
       endif 
       satob(iobs,idx_satob%l_segment_size_x) = vals(B_header_idx(21))
       satob(iobs,idx_satob%l_segment_size_y) = vals(B_header_idx(22))
-      satob(iobs,idx_satob%l_zenith        ) = vals(B_header_idx(23))
       satob(iobs,idx_satob%l_tb            ) = vals(B_header_idx(24))
       satob(iobs,idx_satob%l_chan_freq     ) = vals(B_header_idx(25))
       print*,'B_header_idx(27)=',B_header_idx(27),vals(B_header_idx(27))
@@ -1129,7 +1154,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
       satob(iobs,idx_satob%l_QI_nofc      ) =  nvind
       satob(iobs,idx_satob%l_segment_size_x) =  -nvind
       satob(iobs,idx_satob%l_segment_size_y) =  -nvind
-      satob(iobs,idx_satob%l_zenith        ) =  -nvind
       satob(iobs,idx_satob%l_tb            ) =  -nvind
       satob(iobs,idx_satob%l_chan_freq     ) =  -nvind
       satob(iobs,idx_satob%l_ham           ) =  nvind
@@ -1138,15 +1162,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
   ENDIF
      
 ENDDO   ! 1 to number of subsets
-
-
-
-!   Fill in bufr message
-!   --------------------
-do iii=1,iword
-  ibufr=ibufr+1
-  bufr(ibufr,1)=kbuff(iii)
-ENDDO
 
 
 
@@ -1177,7 +1192,6 @@ if (Lwrong_report) then
   deallocate(body)
   deallocate(sat)
   deallocate(satob)
-  deallocate(bufr)
 else
   rc = ODB_put(h, '@hdr', hdr, nrows_hdr, poolno=pool_number)
   deallocate(hdr)
@@ -1210,13 +1224,11 @@ else
   rc = ODB_put(h, '@satob', satob, nrows_satob, poolno=pool_number)
   deallocate(satob)
 
-  rc = ODB_put(h, '@bufr', bufr, nrows_bufr, poolno=pool_number)
-  deallocate(bufr)
-
 endif
 
 if(allocated(csgn)) deallocate(csgn)
 
+if (Lunknown_reportype) close(88)
 
 IF (LHOOK) CALL DR_HOOK('BUFR2ODB_SATOB',1,ZHOOK_HANDLE)
 

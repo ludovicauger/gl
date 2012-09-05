@@ -8,79 +8,91 @@ module EE_CFI_Datatypes
   !  Created:     29-Sep-2005
   !
   !  Modifications:
-  !     28-Nov-2005 P. Poli    Fixed bug in Convert_KVT_to_XML_DateTime
-  !     29-Nov-2005 P. Poli    Added routine Convert_DateTime_to_XMLKVT
-  !     01-Dec-2005 P. Poli    Changed Remove_Plus_Sign. Routine now also
-  !                            removes unnecessary zeros.
-  !     06-Jan-2006 J. de Kloe DateTime module updated to use r8_ for seconds
-  !     06-Jan-2006 J. de Kloe added helper routines for the new DateTimeType
-  !     23-Jan-2006 J. de Kloe added wrappers around the to/from_bin_file 
-  !                            routines to define which EE_CFI datatype maps
-  !                            to which routine in DirectBinaryIO
-  !     25-Jan-2006 J. de Kloe replaced the interface statements by renaming
-  !                            inside the use statement: "use ..=>.."
-  !     18-Feb-2006 J. de Kloe added SetBoolXML/KVT routines
-  !     20-Feb-2006 J. de Kloe added Real2Int*() functions
-  !     22-Feb-2006 J. de Kloe added Real8_to_Int*() functions
-  !     27-Feb-2006 D. Tan     fix for Real2IntAul
-  !     06-Mar-2006 D. Tan     Overload 5 Real2IntA* functions
-  !     13-Mar-2006 J. de Kloe added GetIntAuc and GetIntAus routines
-  !     15-Mar-2006 J. de Kloe added the SetFAdoFull_or_Missing routine
-  !     11-Apr-2006 J. de Kloe added the SetIntAs_or_missing,
-  !                            SetIntAus_or_missing and GetFAdoxy
-  !     12-May-2006 D. Tan     Null use of ParKind1 module
-  !     13-Sep-2006 J. de Kloe renamed the real8_to_Int* functions to
-  !                            FAdoxy_to_Int*, and deleted the realr_to_Int*
-  !                            functions and related interface blocks
-  !     31-Oct-2006 J. de Kloe resolved some gfortran compatibility ussues
-  !     01-Nov-2006 J. de Kloe added get_averaged_datetime/get_time_difference
-  !     06-Nov-2006 P. Poli    moved int2txt to the present module (to handle
-  !                            unsigned integers, unknown in module numerics)
-  !     15-Feb-2007 J. de Kloe added function Convert_JobOrd_to_Num_DateTime
-  !     09-Mar-2007 J. de Kloe added write_SpareBytes_to_bin_file and
-  !                            read_SpareBytes_from_bin_file aliasses
-  !     27-Jul-2007 J. de Kloe added function DateTimeMissing()
-  !                            added subroutine CheckWithinTimeRange()
-  !     31-Jul-2007 J. de Kloe added missing handlers for several DateTime
-  !                            subroutines and functions
-  !     13-Nov-2007 J. de Kloe changed xml datetime format to have
-  !                            microsecond precision
-  !     14-Nov-2007 J. de Kloe introduced missing string values
-  !                            missing_DateTime_XML and missing_DateTime_KVT
-  !     08-Jan-2008 J. de Kloe added subroutine GetIntAc
-  !     09-Jan-2008 J. de Kloe changed the XML/KVT missing string
-  !                            values for DateTime
-  !     16-Jan-2008 J. de Kloe phase out integer kind i_ 
-  !     21-Feb-2008 J. de Kloe made workarounds in the DateTime xml handling
-  !                            explicit with workaround switches
-  !     26-Feb-2008 P. Poli    Added SetIntAc_or_missing
-  !                            Removed int1_2txt from generic int2txt
-  !     10-Jun-2008 J. de Kloe added generic form of read_DateTime_from_bin_file
-  !     12-Jun-2008 J. de Kloe reversed printing order of bits in SetIntAucFlags
-  !     25-Sep-2008 J. de Kloe added aliases for write/read_logical1_to_bin_file
-  !     26-Sep-2008 J. de Kloe added a number of NaN and Inf tests
-  !     07-Oct-2008 J. de Kloe force input parameters of the btest() function to 
-  !                            have identical integer type, to prevent ANSI 
-  !                            warnings on SUNOS
-  !     13-Oct-2008 J. de Kloe fix the double '-' printing bug in SetIntAd
-  !                            and add some missing SetInt*_or_missing routines
-  !     23-Oct-2008 J. de Kloe added missing routines for the integer types
-  !     07-Nov-2008 J. de Kloe add handling for special start/end-of-mission
-  !                            datetime codes
-  !     11-Dec-2008 J. de Kloe fix bug in handling missing dates in
-  !                            function DateTime2String
-  !     12-Dec-2008 J. de Kloe workaround for gfortran bug in SetIntAd
-  !     21-Apr-2009 J. de Kloe added some extra date-time validity checks
-  !     05-Jan-2010 J. de Kloe added GetBoolXML, GetBoolKVT and
-  !                            moved the Get*from_xml_tree subroutines here 
-  !                            from the l2b_auxpar_datastructure module
-  !     19-Jan-2010 J. de Kloe added GetIntAuc_from_xml_tree
-  !                            and added some additional safety checks
-  !     16-Nov-2010 J. de Kloe reorganise some missing_indicators and added
-  !                            warn_only flag to the Check_Unit_from_xml_tree
-  !                            subroutine
-  !     01-Dec-2010 J. de Kloe add a silent flag to the call to 
-  !                            xml_tree_read_string_attribute
+  !  28-Nov-2005 P. Poli    Fixed bug in Convert_KVT_to_XML_DateTime
+  !  29-Nov-2005 P. Poli    Added routine Convert_DateTime_to_XMLKVT
+  !  01-Dec-2005 P. Poli    Changed Remove_Plus_Sign. Routine now also
+  !                         removes unnecessary zeros.
+  !  06-Jan-2006 J. de Kloe DateTime module updated to use r8_ for seconds
+  !  06-Jan-2006 J. de Kloe added helper routines for the new DateTimeType
+  !  23-Jan-2006 J. de Kloe added wrappers around the to/from_bin_file 
+  !                         routines to define which EE_CFI datatype maps
+  !                         to which routine in DirectBinaryIO
+  !  25-Jan-2006 J. de Kloe replaced the interface statements by renaming
+  !                         inside the use statement: "use ..=>.."
+  !  18-Feb-2006 J. de Kloe added SetBoolXML/KVT routines
+  !  20-Feb-2006 J. de Kloe added Real2Int*() functions
+  !  22-Feb-2006 J. de Kloe added Real8_to_Int*() functions
+  !  27-Feb-2006 D. Tan     fix for Real2IntAul
+  !  06-Mar-2006 D. Tan     Overload 5 Real2IntA* functions
+  !  13-Mar-2006 J. de Kloe added GetIntAuc and GetIntAus routines
+  !  15-Mar-2006 J. de Kloe added the SetFAdoFull_or_Missing routine
+  !  11-Apr-2006 J. de Kloe added the SetIntAs_or_missing,
+  !                         SetIntAus_or_missing and GetFAdoxy
+  !  12-May-2006 D. Tan     Null use of ParKind1 module
+  !  13-Sep-2006 J. de Kloe renamed the real8_to_Int* functions to
+  !                         FAdoxy_to_Int*, and deleted the realr_to_Int*
+  !                         functions and related interface blocks
+  !  31-Oct-2006 J. de Kloe resolved some gfortran compatibility ussues
+  !  01-Nov-2006 J. de Kloe added get_averaged_datetime/get_time_difference
+  !  06-Nov-2006 P. Poli    moved int2txt to the present module (to handle
+  !                         unsigned integers, unknown in module numerics)
+  !  15-Feb-2007 J. de Kloe added function Convert_JobOrd_to_Num_DateTime
+  !  09-Mar-2007 J. de Kloe added write_SpareBytes_to_bin_file and
+  !                         read_SpareBytes_from_bin_file aliasses
+  !  27-Jul-2007 J. de Kloe added function DateTimeMissing()
+  !                         added subroutine CheckWithinTimeRange()
+  !  31-Jul-2007 J. de Kloe added missing handlers for several DateTime
+  !                         subroutines and functions
+  !  13-Nov-2007 J. de Kloe changed xml datetime format to have
+  !                         microsecond precision
+  !  14-Nov-2007 J. de Kloe introduced missing string values
+  !                         missing_DateTime_XML and missing_DateTime_KVT
+  !  08-Jan-2008 J. de Kloe added subroutine GetIntAc
+  !  09-Jan-2008 J. de Kloe changed the XML/KVT missing string
+  !                         values for DateTime
+  !  16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !  21-Feb-2008 J. de Kloe made workarounds in the DateTime xml handling
+  !                         explicit with workaround switches
+  !  26-Feb-2008 P. Poli    Added SetIntAc_or_missing
+  !                         Removed int1_2txt from generic int2txt
+  !  10-Jun-2008 J. de Kloe added generic form of read_DateTime_from_bin_file
+  !  12-Jun-2008 J. de Kloe reversed printing order of bits in SetIntAucFlags
+  !  25-Sep-2008 J. de Kloe added aliases for write/read_logical1_to_bin_file
+  !  26-Sep-2008 J. de Kloe added a number of NaN and Inf tests
+  !  07-Oct-2008 J. de Kloe force input parameters of the btest() function to 
+  !                         have identical integer type, to prevent ANSI 
+  !                         warnings on SUNOS
+  !  13-Oct-2008 J. de Kloe fix the double '-' printing bug in SetIntAd
+  !                         and add some missing SetInt*_or_missing routines
+  !  23-Oct-2008 J. de Kloe added missing routines for the integer types
+  !  07-Nov-2008 J. de Kloe add handling for special start/end-of-mission
+  !                         datetime codes
+  !  11-Dec-2008 J. de Kloe fix bug in handling missing dates in
+  !                         function DateTime2String
+  !  12-Dec-2008 J. de Kloe workaround for gfortran bug in SetIntAd
+  !  21-Apr-2009 J. de Kloe added some extra date-time validity checks
+  !  05-Jan-2010 J. de Kloe added GetBoolXML, GetBoolKVT and
+  !                         moved the Get*from_xml_tree subroutines here 
+  !                         from the l2b_auxpar_datastructure module
+  !  19-Jan-2010 J. de Kloe added GetIntAuc_from_xml_tree
+  !                         and added some additional safety checks
+  !  16-Nov-2010 J. de Kloe reorganise some missing_indicators and added
+  !                         warn_only flag to the Check_Unit_from_xml_tree
+  !                         subroutine
+  !  01-Dec-2010 J. de Kloe add a silent flag to the call to 
+  !                         xml_tree_read_string_attribute
+  !  10-Mar-2011 J. de Kloe added function SetIntAusFlags
+  !  23-May-2011 J. de Kloe comment some (not yet) used variables
+  !  01-Jun-2011 J. de Kloe rename 'value' variable
+  !                         remove no longer used int2txt functions
+  !  03-Nov-2011 J. de Kloe remove obsolete fileformat workaround
+  !  18-Nov-2011 J. de Kloe added bit handling helper routines
+  !                         ee_bit_set, ee_bit_clear, ee_bit_test
+  !  02-Jan-2012 J. de Kloe added some int-to-real conversion functions
+  !  16-Feb-2012 J. de Kloe change c_bytelen_* parameters to default integer
+  !  14-Mar-2012 J. de Kloe add an extra safety check on missing dates
+  !                         in Get_Date_from_DateTime
+  !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -123,7 +135,8 @@ module EE_CFI_Datatypes
                         xml_tree_add_and_set_attribute, &
                         xml_tree_set_string_node_value
 
-  USE numerics, only: i8_, i4_, i2_, i1_, r8_, r4_, missing_real,&
+  USE numerics, only: i8_, i4_, i2_, i1_, r8_, r4_, &
+                      missing_real, missing_int, &
                       missing_indicator_integer_i2_, &
                       missing_indicator_integer_i4_, &
                       missing_indicator_integer_i8_, &
@@ -191,7 +204,7 @@ module EE_CFI_Datatypes
 
   !  #[ allowed lengths for Boolean
 
-  integer(IntAl), parameter :: c_bytelen_Bool = 1
+  integer, parameter :: c_bytelen_Bool = 1
   integer, parameter :: maxlen_BoolXML = 5 ! allowed values are: True/False
   integer, parameter :: maxlen_BoolKVT = 1 ! allowed values are: 1/0
 
@@ -211,8 +224,11 @@ module EE_CFI_Datatypes
   ! the L1BP uses 21 chars, and we prefer to have common KVT handling
   ! for all files, we will follow the size used by the L1B project.
  
-  ! IntAuc used for storing flags
+  ! IntAuc used for storing flags (8 bits)
   integer, parameter :: maxlen_IntAucFlags = 8  ! FFFFFFFF ... TTTTTTTT
+
+  ! IntAus used for storing flags (16 bits)
+  integer, parameter :: maxlen_IntAusFlags = 16 ! FFFF..FFFF ... TTTT..TTTT
 
   ! allowed integer ranges
   integer(IntAuc), parameter :: minval_IntAuc =      0
@@ -265,13 +281,13 @@ module EE_CFI_Datatypes
 
   ! to compose the DataSetDescriptors we need the size of these datatypes
   ! when written in c-format to the binary file, so specify them here:
-  integer(IntAl), parameter :: c_bytelen_IntAuc = 1
-  integer(IntAl), parameter :: c_bytelen_IntAc  = 1
-  integer(IntAl), parameter :: c_bytelen_IntAus = 2
-  integer(IntAl), parameter :: c_bytelen_IntAs  = 2
-  integer(IntAl), parameter :: c_bytelen_IntAul = 4
-  integer(IntAl), parameter :: c_bytelen_IntAl  = 4
-  integer(IntAl), parameter :: c_bytelen_IntAd  = 8
+  integer, parameter :: c_bytelen_IntAuc = 1
+  integer, parameter :: c_bytelen_IntAc  = 1
+  integer, parameter :: c_bytelen_IntAus = 2
+  integer, parameter :: c_bytelen_IntAs  = 2
+  integer, parameter :: c_bytelen_IntAul = 4
+  integer, parameter :: c_bytelen_IntAl  = 4
+  integer, parameter :: c_bytelen_IntAd  = 8
 
   !  #]
   !  #[ allowed length for DateTime
@@ -311,7 +327,7 @@ module EE_CFI_Datatypes
   character(len=*), parameter :: DateTime_EndOfMission_XML = &
                                  "UTC=9999-99-99T99:99:99"
 
-  integer(IntAl), parameter :: c_bytelen_DateTime = &
+  integer, parameter :: c_bytelen_DateTime = &
        c_bytelen_IntAl + 2*c_bytelen_IntAul ! = 3*4=12
 
   type(DateTimeType), parameter :: &
@@ -324,34 +340,48 @@ module EE_CFI_Datatypes
   !  #]
   !  #[ allowed real string lengths, ranges and formats
 
-  ! lengths needed to convert to strings        ! example
-  integer, parameter :: maxlen_FAdo06  = 8  !     +.123456
-  integer, parameter :: maxlen_FAdo14  = 7  !    +3.4567
-  integer, parameter :: maxlen_FAdo22  = 6  !   +23.45
-  integer, parameter :: maxlen_FAdo31  = 6  !  +123.4
-  integer, parameter :: maxlen_FAdo32  = 7  !  +123.45
-  integer, parameter :: maxlen_FAdo36  = 11 !  +123.456789
-  integer, parameter :: maxlen_FAdo56  = 13 ! +12345.123456
-  integer, parameter :: maxlen_FAdo41  = 7  ! +1234.5
-  integer, parameter :: maxlen_FAdo46  = 12 ! +1234.567123
-  integer, parameter :: maxlen_FAdo73  = 12 !     +.123456
+  ! lengths needed to convert to strings    ! example value
+  integer, parameter :: maxlen_FAdo06  = 8  !        +.123456
+  integer, parameter :: maxlen_FAdo14  = 7  !       +3.4567
+  integer, parameter :: maxlen_FAdo22  = 6  !      +23.45
+  integer, parameter :: maxlen_FAdo31  = 6  !     +123.4
+  integer, parameter :: maxlen_FAdo32  = 7  !     +123.45
+  integer, parameter :: maxlen_FAdo36  = 11 !     +123.456789
+  integer, parameter :: maxlen_FAdo41  = 7  !    +1234.5
+  integer, parameter :: maxlen_FAdo46  = 12 !    +1234.567123
+  integer, parameter :: maxlen_FAdo56  = 13 !   +12345.123456
+  integer, parameter :: maxlen_FAdo73  = 12 ! +1234567.123
+  integer, parameter :: maxlen_FAdo76  = 15 ! +1234567.123456
   ! the MDA L1B_iodd document (version 2, 6-5-2005)
   ! does not specify the values for xy, just the total field
   ! width of 15, so I'll need this next one too
-  integer, parameter :: maxlen_FAdoxy         = 15 !
-  integer, parameter :: maxlen_FAdoxy_full    = 25 !
+  integer, parameter :: maxlen_FAdoxy         = 35 ! 15 is too small !
+  ! we have used maxlen_FAdoxy by accident, even if we intended to use
+  ! maxlen_FAdoxy_full, and this trashes our code. So for safety
+  ! set both to a length of 35.
+  integer, parameter :: maxlen_FAdoxy_full    = 35 !
 
   ! allowed real ranges
   real(r8_), parameter :: minval_FAdo06  =   -0.999999_r8_
   real(r8_), parameter :: maxval_FAdo06  =    0.999999_r8_
   !
+  real(r8_), parameter :: minval_FAdo14  =   -9.9999_r8_
+  real(r8_), parameter :: maxval_FAdo14  =    9.9999_r8_
+  !
   real(r8_), parameter :: minval_FAdo22  =  -99.99_r8_
   real(r8_), parameter :: maxval_FAdo22  =   99.99_r8_
   !
+  real(r8_), parameter :: minval_FAdo31  = -999.9_r8_
+  real(r8_), parameter :: maxval_FAdo31  =  999.9_r8_
+  !
   real(r8_), parameter :: minval_FAdo32  = -999.99_r8_
   real(r8_), parameter :: maxval_FAdo32  =  999.99_r8_
+  !
   real(r8_), parameter :: minval_FAdo36  = -999.999999_r8_
   real(r8_), parameter :: maxval_FAdo36  =  999.999999_r8_
+  !
+  real(r8_), parameter :: minval_FAdo41  = -9999.9_r8_
+  real(r8_), parameter :: maxval_FAdo41  =  9999.9_r8_
   !
   real(r8_), parameter :: minval_FAdo46  = -9999.999999_r8_
   real(r8_), parameter :: maxval_FAdo46  =  9999.999999_r8_
@@ -359,28 +389,46 @@ module EE_CFI_Datatypes
   !                might be represented as: 10000.000000 !!!!!!!!!
   !                due to rounding/representation errors
   !
+  real(r8_), parameter :: minval_FAdo56  = -99999.999999_r8_
+  real(r8_), parameter :: maxval_FAdo56  =  99999.999999_r8_
+  !
   real(r8_), parameter :: minval_FAdo73  = -9999999.999_r8_
   real(r8_), parameter :: maxval_FAdo73  =  9999999.999_r8_
+  !
+  real(r8_), parameter :: minval_FAdo76  = -9999999.999999_r8_
+  real(r8_), parameter :: maxval_FAdo76  =  9999999.999999_r8_
 
   real(FAdoxy), parameter :: missing_indicator_FAdoxy = &
        missing_indicator_real_r8
 
   ! these are for use in textualt/xml output files only
   real(FAdoxy), parameter :: missing_indicator_FAdo06 = maxval_FAdo06
+  real(FAdoxy), parameter :: missing_indicator_FAdo14 = maxval_FAdo14
+  real(FAdoxy), parameter :: missing_indicator_FAdo22 = maxval_FAdo22
+  real(FAdoxy), parameter :: missing_indicator_FAdo31 = maxval_FAdo31
+  real(FAdoxy), parameter :: missing_indicator_FAdo32 = maxval_FAdo32
+  real(FAdoxy), parameter :: missing_indicator_FAdo36 = maxval_FAdo36
   real(FAdoxy), parameter :: missing_indicator_FAdo46 = maxval_FAdo46
+  real(FAdoxy), parameter :: missing_indicator_FAdo56 = maxval_FAdo56
   real(FAdoxy), parameter :: missing_indicator_FAdo73 = maxval_FAdo73
+  real(FAdoxy), parameter :: missing_indicator_FAdo76 = maxval_FAdo76
 
   ! real formats
   character(len=*), parameter :: format_FAdo06 = "(f8.6)"
+  character(len=*), parameter :: format_FAdo14 = "(f7.4)"
   character(len=*), parameter :: format_FAdo22 = "(f6.2)"
+  character(len=*), parameter :: format_FAdo31 = "(f6.1)"
   character(len=*), parameter :: format_FAdo32 = "(f7.2)"
   character(len=*), parameter :: format_FAdo36 = "(f11.6)"
+  character(len=*), parameter :: format_FAdo41 = "(f7.1)"
   character(len=*), parameter :: format_FAdo46 = "(f12.6)"
+  character(len=*), parameter :: format_FAdo56 = "(f13.6)"
   character(len=*), parameter :: format_FAdo73 = "(f12.3)"
+  character(len=*), parameter :: format_FAdo76 = "(f15.6)"
 
   ! to compose the DataSetDescriptors we need the size of these datatypes
   ! when written in c-format to the binary file, so specify them here:
-  integer(IntAl), parameter :: c_bytelen_FAdoxy = 8
+  integer, parameter :: c_bytelen_FAdoxy = 8
 
   !  #]
 
@@ -398,70 +446,164 @@ module EE_CFI_Datatypes
                       read_DateTime_frm_unbuffbinfile, &  ! old direct type
                       read_DateTime_from_genbin_file      ! new generic type
   END INTERFACE
-  ! overload the function int2txt
-  INTERFACE int2txt
-     module procedure int2_2txt, int4_2txt, int8_2txt
-  END INTERFACE
+  INTERFACE ee_bit_set
+     module procedure ee_bit_set_IntAuc, & !  8-bit version
+                      ee_bit_set_IntAus    ! 16-bit version
+  END INTERFACE ee_bit_set
+  INTERFACE ee_bit_clear
+     module procedure ee_bit_clear_IntAuc, & !  8-bit version
+                      ee_bit_clear_IntAus    ! 16-bit version
+  END INTERFACE ee_bit_clear
+  INTERFACE ee_bit_test
+     module procedure ee_bit_test_IntAuc, & !  8-bit version
+                      ee_bit_test_IntAus    ! 16-bit version
+  END INTERFACE ee_bit_test
   !  #]
   !  #[ Module interface
   ! all is public for the moment
   !  #]
 contains
   !---------------------------------------
-  subroutine GetBoolXML(str_value,value,error_flag)
+  !  #[ Remark on bit handling
+  ! This block of bit handling wrapper routines has been
+  ! added to make explicit that the bit counting by c-code
+  ! is reverse from the bit counting by fortran code
+  ! i.e. for a one byte unsigned integer with value -127
+  ! the L1B c code considers bit 1 to be set, but the standard
+  ! fortran btest() function considers bit 7 to be set.
+  ! On the oppsite side of the byte for value +1
+  ! the L1B c code considers bit 8 to be set, but the standard
+  ! fortran btest() function considers bit 0 to be set.
+  !
+  ! This was checked with this little piece of code:
+  ! program bit_testje
+  !   integer*1::i
+  !   i=1 !-128
+  !   print *,i
+  !   do j=1,8
+  !      IF (btest(i, j-1)) print *,'bit ',j,' is set'
+  !   end do
+  ! end program bit_testje
+  !
+  ! Even if this is easy to code in each place where we use bits,
+  ! it is better to make this explicit here since this is part
+  ! of the ee-binary-datatype definitions that we have to use.
+  !
+  !  #]
+  !---------------------------------------
+  subroutine ee_bit_set_IntAuc(byte_with_flags,bit_nr)
+    !  #[
+    integer(IntAuc), intent(inout) :: byte_with_flags ! modified
+    integer,         intent(in)    :: bit_nr ! allowed values are 1 upto 8
+
+    byte_with_flags = ibset(byte_with_flags, int(8-bit_nr,IntAuc))
+    
+  end subroutine ee_bit_set_IntAuc
+    !  #]
+  subroutine ee_bit_clear_IntAuc(byte_with_flags,bit_nr)
+    !  #[
+    integer(IntAuc), intent(inout) :: byte_with_flags ! modified
+    integer,         intent(in)    :: bit_nr ! allowed values are 1 upto 8
+
+    byte_with_flags = ibclr(byte_with_flags, int(8-bit_nr,IntAuc))
+
+  end subroutine ee_bit_clear_IntAuc
+    !  #]
+  function ee_bit_test_IntAuc(byte_with_flags,bit_nr) result(bit_is_set)
+    !  #[
+    integer(IntAuc), intent(in) :: byte_with_flags
+    integer,         intent(in) :: bit_nr ! allowed values are 1 upto 8
+    logical                     :: bit_is_set ! result
+
+    bit_is_set = .false.
+    IF (btest(byte_with_flags, int(8-bit_nr,IntAuc))) bit_is_set = .true.
+
+  end function ee_bit_test_IntAuc
+    !  #]
+  subroutine ee_bit_set_IntAus(bytes_with_flags,bit_nr)
+    !  #[
+    integer(IntAus), intent(inout) :: bytes_with_flags ! modified
+    integer,         intent(in)    :: bit_nr ! allowed values are 1 upto 16
+
+    bytes_with_flags = ibset(bytes_with_flags, int(16-bit_nr,IntAus))
+    
+  end subroutine ee_bit_set_IntAus
+    !  #]
+  subroutine ee_bit_clear_IntAus(bytes_with_flags,bit_nr)
+    !  #[
+    integer(IntAus), intent(inout) :: bytes_with_flags ! modified
+    integer,         intent(in)    :: bit_nr ! allowed values are 1 upto 16
+
+    bytes_with_flags = ibclr(bytes_with_flags, int(16-bit_nr,IntAus))
+
+  end subroutine ee_bit_clear_IntAus
+    !  #]
+  function ee_bit_test_IntAus(bytes_with_flags,bit_nr) result(bit_is_set)
+    !  #[
+    integer(IntAus), intent(in) :: bytes_with_flags
+    integer,         intent(in) :: bit_nr ! allowed values are 1 upto 16
+    logical                     :: bit_is_set ! result
+
+    bit_is_set = .false.
+    IF (btest(bytes_with_flags, int(16-bit_nr,IntAus))) bit_is_set = .true.
+
+  end function ee_bit_test_IntAus
+    !  #]
+  !---------------------------------------
+  subroutine GetBoolXML(str_value,value_bool,error_flag)
     !  #[
     character(len=maxlen_BoolXML), intent(in)  :: str_value
-    logical,                       intent(out) :: value
+    logical,                       intent(out) :: value_bool
     integer,                       intent(out) :: error_flag
 
     error_flag = no_error
 
     select case(str_value)
     case("False")
-       value = .false.
+       value_bool = .false.
     case("True")
-       value = .true.
+       value_bool = .true.
     case default
        call logmsg(log_error,"ERROR in GetBoolXML: "//&
             "Conversion from string to type Boolean failed "//&
             "for string: ["//trim(str_value)//&
             "]; allowed values are: [False|True]",&
              SignalFatalError = .true.,FatalError=error_reading_file)
-       value = .false.
+       value_bool = .false.
        return
     end select
 
   end subroutine GetBoolXML
     !  #]
-  subroutine GetBoolKVT(str_value,value,error_flag)
+  subroutine GetBoolKVT(str_value,value_bool,error_flag)
     !  #[
     character(len=maxlen_BoolKVT), intent(in)  :: str_value
-    logical,                       intent(out) :: value
+    logical,                       intent(out) :: value_bool
     integer,                       intent(out) :: error_flag
 
     error_flag = no_error
 
     select case(str_value)
     case("0")
-       value = .false.
+       value_bool = .false.
     case("1") 
-       value = .true.
+       value_bool = .true.
     case default
        call logmsg(log_error,"ERROR in GetBoolKVT: "//&
             "Conversion from string to type Boolean failed"//&
             "for string: ["//trim(str_value)//"]; allowed values are: [0|1]",&
              SignalFatalError = .true.,FatalError=error_reading_file)
-       value = .false.
+       value_bool = .false.
        return
     end select
 
   end subroutine GetBoolKVT
     !  #]
-  subroutine GetIntAuc(str_value,value,error_flag)
+  subroutine GetIntAuc(str_value,value_IntAuc,error_flag)
     !  #[
 
     character(len=maxlen_IntAuc), intent(in)  :: str_value
-    integer(IntAuc),              intent(out) :: value
+    integer(IntAuc),              intent(out) :: value_IntAuc
     integer,                      intent(out) :: error_flag
 
     ! local variable
@@ -470,18 +612,19 @@ contains
 
     error_flag = no_error
 
-    read(str_value,*,iostat=ios) value
+    read(str_value,*,iostat=ios) value_IntAuc
     IF (ios .ne. 0) THEN
        call logmsg(log_error,"ERROR in GetIntAuc: "//&
             "Conversion from string to type IntAuc failed"//&
             "for string: ["//trim(str_value)//"]",&
              SignalFatalError = .true.,FatalError=error_reading_file)
-       value = missing_indicator_IntAuc
+       value_IntAuc = missing_indicator_IntAuc
        return
     END IF
 
     ! check: see if value falls within allowed range
-    IF ( (value .lt. minval_IntAuc) .or. (value .gt. maxval_IntAuc)) THEN
+    IF ( (value_IntAuc .lt. minval_IntAuc) .or. &
+         (value_IntAuc .gt. maxval_IntAuc)) THEN
 ! This is an experiment for transforming the error prints that we
 ! have in this file into proper calls to the logmsg() function.
 ! Note that the FatalError needs to be checked later in the program
@@ -489,11 +632,12 @@ contains
 ! although it maybe missing in case of trouble.
 ! JK. 15-feb-2007
        write(error_text,"(a,i4,a,i4,a,i4)") &
-            "value out of range in: GetIntAuc(), value = ",value,&
+            "value out of range in: GetIntAuc(), value_IntAuc = ",&
+            value_IntAuc,&
             "allowed range: ",minval_IntAuc," ... ",maxval_IntAuc
        call logmsg(log_error,"ERROR in GetIntAuc: "//trim(error_text),&
             SignalFatalError = .true.,FatalError=error_reading_file)
-       value = missing_indicator_IntAuc
+       value_IntAuc = missing_indicator_IntAuc
        return
     END IF
 
@@ -501,10 +645,10 @@ contains
 
   end subroutine GetIntAuc
     !  #]
-  subroutine GetIntAc(str_value,value,error_flag)
+  subroutine GetIntAc(str_value,value_IntAc,error_flag)
     !  #[
     character(len=maxlen_IntAc), intent(in)  :: str_value
-    integer(IntAc),              intent(out) :: value
+    integer(IntAc),              intent(out) :: value_IntAc
     integer,                     intent(out) :: error_flag
 
     ! local variable
@@ -513,18 +657,19 @@ contains
 
     error_flag = no_error
 
-    read(str_value,*,iostat=ios) value
+    read(str_value,*,iostat=ios) value_IntAc
     IF (ios .ne. 0) THEN
        call logmsg(log_error,"ERROR in GetIntAc: "//&
             "Conversion from string to type IntAc failed"//&
             "for string: ["//trim(str_value)//"]",&
              SignalFatalError = .true.,FatalError=error_reading_file)
-       value = missing_indicator_IntAc
+       value_IntAc = missing_indicator_IntAc
        return
     END IF
 
     ! check: see if value falls within allowed range
-    IF ( (value .lt. minval_IntAc) .or. (value .gt. maxval_IntAc)) THEN
+    IF ( (value_IntAc .lt. minval_IntAc) .or. &
+         (value_IntAc .gt. maxval_IntAc)) THEN
 ! This is an experiment for transforming the error prints that we
 ! have in this file into proper calls to the logmsg() function.
 ! Note that the FatalError needs to be checked later in the program
@@ -532,11 +677,11 @@ contains
 ! although it maybe missing in case of trouble.
 ! JK. 15-feb-2007
        write(error_text,"(a,i4,a,i4,a,i4)") &
-            "value out of range in: GetIntAc(), value = ",value,&
+            "value out of range in: GetIntAc(), value_IntAc = ",value_IntAc,&
             "allowed range: ",minval_IntAc," ... ",maxval_IntAc
        call logmsg(log_error,"ERROR in GetIntAc: "//trim(error_text),&
             SignalFatalError = .true.,FatalError=error_reading_file)
-       value = missing_indicator_IntAc
+       value_IntAc = missing_indicator_IntAc
        return
     END IF
 
@@ -544,10 +689,10 @@ contains
 
   end subroutine GetIntAc
     !  #]
-  subroutine GetIntAus(str_value,value,error_flag)
+  subroutine GetIntAus(str_value,value_IntAus,error_flag)
     !  #[
     character(len=maxlen_IntAus), intent(in)  :: str_value
-    integer(IntAus),              intent(out) :: value
+    integer(IntAus),              intent(out) :: value_IntAus
     integer,                      intent(out) :: error_flag
 
     ! local variable
@@ -555,7 +700,7 @@ contains
 
     error_flag = no_error
 
-    read(str_value,*,iostat=ios) value
+    read(str_value,*,iostat=ios) value_IntAus
     IF (ios .ne. 0) THEN
        print *,"ERROR in GetIntAus:"
        print *,"Conversion from string to type IntAus failed"
@@ -566,8 +711,10 @@ contains
     END IF
 
     ! check: see if value falls within allowed range
-    IF ( (value .lt. minval_IntAus) .or. (value .gt. maxval_IntAus)) THEN
-       print *,"value out of range in: GetIntAus(), value = ",value
+    IF ( (value_IntAus .lt. minval_IntAus) .or. &
+         (value_IntAus .gt. maxval_IntAus)) THEN
+       print *,"value out of range in: GetIntAus(), value_IntAus = ",&
+            value_IntAus
        print *,"allowed range: ",minval_IntAus," ... ",maxval_IntAus
        error_flag = error_reading_file
        return
@@ -577,10 +724,10 @@ contains
 
   end subroutine GetIntAus
     !  #]
-  subroutine GetIntAs(str_value,value,error_flag)
+  subroutine GetIntAs(str_value,value_IntAs,error_flag)
     !  #[
     character(len=maxlen_IntAs), intent(in)  :: str_value
-    integer(IntAs),              intent(out) :: value
+    integer(IntAs),              intent(out) :: value_IntAs
     integer,                     intent(out) :: error_flag
 
     ! local variable
@@ -588,12 +735,13 @@ contains
 
     error_flag = no_error
 
-    read(str_value,*,iostat=ios) value
+    read(str_value,*,iostat=ios) value_IntAs
     IF (ios .ne. 0) goto 999
 
     ! check: see if value falls within allowed range
-    IF ( (value .lt. minval_IntAs) .or. (value .gt. maxval_IntAs)) THEN
-       print *,"value out of range in: GetIntAs(), value = ",value
+    IF ( (value_IntAs .lt. minval_IntAs) .or. &
+         (value_IntAs .gt. maxval_IntAs)) THEN
+       print *,"value out of range in: GetIntAs(), value_IntAs = ",value_IntAs
        print *,"allowed range: ",minval_IntAs," ... ",maxval_IntAs
        error_flag = error_reading_file
        return
@@ -609,10 +757,10 @@ contains
     
   end subroutine GetIntAs
     !  #]
-  subroutine GetIntAul(str_value,value,error_flag)
+  subroutine GetIntAul(str_value,value_IntAul,error_flag)
     !  #[
     character(len=maxlen_IntAul), intent(in)  :: str_value
-    integer(IntAul),              intent(out) :: value
+    integer(IntAul),              intent(out) :: value_IntAul
     integer,                      intent(out) :: error_flag
 
     ! local variable
@@ -620,7 +768,7 @@ contains
 
     error_flag = no_error
 
-    read(str_value,*,iostat=ios) value
+    read(str_value,*,iostat=ios) value_IntAul
     IF (ios .ne. 0) THEN
        print *,"ERROR in GetIntAul:"
        print *,"Conversion from string to type IntAul failed"
@@ -631,8 +779,10 @@ contains
     END IF
 
     ! check: see if value falls within allowed range
-    IF ( (value .lt. minval_IntAul) .or. (value .gt. maxval_IntAul)) THEN
-       print *,"value out of range in: GetIntAul(), value = ",value
+    IF ( (value_IntAul .lt. minval_IntAul) .or. &
+         (value_IntAul .gt. maxval_IntAul)) THEN
+       print *,"value out of range in: GetIntAul(), value_IntAul = ",&
+            value_IntAul
        print *,"allowed range: ",minval_IntAul," ... ",maxval_IntAul
        error_flag = error_reading_file
        return
@@ -642,10 +792,10 @@ contains
 
   end subroutine GetIntAul
     !  #]
-  subroutine GetIntAl(str_value,value,error_flag)
+  subroutine GetIntAl(str_value,value_IntAl,error_flag)
     !  #[
     character(len=maxlen_IntAl), intent(in)  :: str_value
-    integer(IntAl),              intent(out) :: value
+    integer(IntAl),              intent(out) :: value_IntAl
     integer,                     intent(out) :: error_flag
 
     ! local variable
@@ -653,12 +803,13 @@ contains
 
     error_flag = no_error
 
-    read(str_value,*,iostat=ios) value
+    read(str_value,*,iostat=ios) value_IntAl
     IF (ios .ne. 0) goto 999
 
     ! check: see if value falls within allowed range
-    IF ( (value .lt. minval_IntAl) .or. (value .gt. maxval_IntAl)) THEN
-       print *,"value out of range in: GetIntAl(), value = ",value
+    IF ( (value_IntAl .lt. minval_IntAl) .or. &
+         (value_IntAl .gt. maxval_IntAl)) THEN
+       print *,"value out of range in: GetIntAl(), value_IntAl = ",value_IntAl
        print *,"allowed range: ",minval_IntAl," ... ",maxval_IntAl
        error_flag = error_reading_file
        return
@@ -674,10 +825,10 @@ contains
     
   end subroutine GetIntAl
     !  #]
-  subroutine GetIntAd(str_value,value,error_flag)
+  subroutine GetIntAd(str_value,value_IntAl,error_flag)
     !  #[
     character(len=maxlen_IntAd), intent(in)  :: str_value
-    integer(IntAd),              intent(out) :: value
+    integer(IntAd),              intent(out) :: value_IntAl
     integer,                     intent(out) :: error_flag
 
     ! local variable
@@ -685,12 +836,13 @@ contains
 
     error_flag = no_error
 
-    read(str_value,*,iostat=ios) value
+    read(str_value,*,iostat=ios) value_IntAl
     IF (ios .ne. 0) goto 999
 
     ! check: see if value falls within allowed range
-    IF ( (value .lt. minval_IntAd) .or. (value .gt. maxval_IntAd)) THEN
-       print *,"value out of range in: GetIntAd(), value = ",value
+    IF ( (value_IntAl .lt. minval_IntAd) .or. &
+         (value_IntAl .gt. maxval_IntAd)) THEN
+       print *,"value out of range in: GetIntAd(), value_IntAl = ",value_IntAl
        print *,"allowed range: ",minval_IntAd," ... ",maxval_IntAd
        error_flag = error_reading_file
        return
@@ -724,67 +876,71 @@ contains
   ! REMARK 3: the *or_missing routines are intended for use in print
   !           and AsciiWrite routines. They might return the "[missing]" string
   !           which is not a valid result for KVT/XML use!
-  subroutine SetBoolXML(value,str_value)
+  subroutine SetBoolXML(value_bool,str_value)
     !  #[
-    logical,                       intent(in)  :: value
+    logical,                       intent(in)  :: value_bool
     character(len=maxlen_BoolXML), intent(out) :: str_value
 
     str_value="False"
-    IF (value) str_value="True"
+    IF (value_bool) str_value="True"
 
   end subroutine SetBoolXML
     !  #]
-  subroutine SetBoolKVT(value,str_value)
+  subroutine SetBoolKVT(value_bool,str_value)
     !  #[
-    logical,                       intent(in)  :: value
+    logical,                       intent(in)  :: value_bool
     character(len=maxlen_BoolKVT), intent(out) :: str_value
 
     str_value="0"
-    IF (value) str_value="1"
+    IF (value_bool) str_value="1"
 
   end subroutine SetBoolKVT
     !  #]
-  subroutine SetIntAuc(value,str_value,error_flag)
+  subroutine SetIntAuc(value_IntAuc,str_value,error_flag)
     !  #[
-    integer(IntAuc),              intent(in)  :: value
+    integer(IntAuc),              intent(in)  :: value_IntAuc
     character(len=maxlen_IntAuc), intent(out) :: str_value
     integer,                      intent(out) :: error_flag
 
     error_flag = no_error
 
     ! check: see if value falls within allowed range
-    IF ( (value .lt. minval_IntAuc) .or. (value .gt. maxval_IntAuc)) THEN
-       print *,"value out of range in: SetIntAuc(), value = ",value
+    IF ( (value_IntAuc .lt. minval_IntAuc) .or. &
+         (value_IntAuc .gt. maxval_IntAuc)) THEN
+       print *,"value out of range in: SetIntAuc(), value_IntAuc = ",&
+            value_IntAuc
        print *,"allowed range: ",minval_IntAuc," ... ",maxval_IntAuc
        error_flag = error_writing_file
        return
     END IF
 
-    write(str_value, format_IntAuc, err=999) abs(value)
+    write(str_value, format_IntAuc, err=999) abs(value_IntAuc)
 
-    call Add_Sign_to_KVT_String(str_value,value.ge.0,error_flag)
+    call Add_Sign_to_KVT_String(str_value,value_IntAuc.ge.0,error_flag)
     IF (error_flag .ne. no_error) return
 
     return
 
 999 print *,"ERROR in SetIntAuc:"
-    print *,"Conversion from type IntAuc to string failed for value: ",value
+    print *,"Conversion from type IntAuc to string failed for value: ",&
+         value_IntAuc
     error_flag = error_writing_file
     return
 
   end subroutine SetIntAuc
     !  #]
-  subroutine SetIntAc(value,str_value,error_flag)
+  subroutine SetIntAc(value_IntAc,str_value,error_flag)
     !  #[
-    integer(IntAc),              intent(in)  :: value
+    integer(IntAc),              intent(in)  :: value_IntAc
     character(len=maxlen_IntAc), intent(out) :: str_value
     integer,                     intent(out) :: error_flag
 
     error_flag = no_error
 
     ! check: see if value falls within allowed range
-    IF ( (value .lt. minval_IntAc) .or. (value .gt. maxval_IntAc)) THEN
-       print *,"value out of range in: SetIntAc(), value = ",value
+    IF ( (value_IntAc .lt. minval_IntAc) .or. &
+         (value_IntAc .gt. maxval_IntAc)) THEN
+       print *,"value out of range in: SetIntAc(), value_IntAc = ",value_IntAc
        print *,"allowed range: ",minval_IntAc," ... ",maxval_IntAc
        error_flag = error_writing_file
        return
@@ -796,67 +952,71 @@ contains
     ! with -128 if you do this .....
     ! We need to discuss the ranges and missing numbers 
     ! and agree on them with ESA.
-    !write(str_value, format_IntAc, err=999) abs(value)
+    !write(str_value, format_IntAc, err=999) abs(value_IntAc)
 
-    IF (value .eq. -128) THEN
+    IF (value_IntAc .eq. -128) THEN
        str_value = "-128"
     ELSE
-       write(str_value, format_IntAc, err=999) abs(value)
-       call Add_Sign_to_KVT_String(str_value,value.ge.0,error_flag)
+       write(str_value, format_IntAc, err=999) abs(value_IntAc)
+       call Add_Sign_to_KVT_String(str_value,value_IntAc.ge.0,error_flag)
        IF (error_flag .ne. no_error) return
     END IF
     return
 
 999 print *,"ERROR in SetIntAc:"
-    print *,"Conversion from type IntAc to string failed for value: ",value
+    print *,"Conversion from type IntAc to string failed for value: ",&
+         value_IntAc
     error_flag = error_writing_file
     return
 
   end subroutine SetIntAc
     !  #]
-  subroutine SetIntAus(value,str_value,error_flag)
+  subroutine SetIntAus(value_IntAus,str_value,error_flag)
     !  #[
 
-    integer(IntAus),              intent(in)  :: value
+    integer(IntAus),              intent(in)  :: value_IntAus
     character(len=maxlen_IntAus), intent(out) :: str_value
     integer,                      intent(out) :: error_flag
 
     error_flag = no_error
 
     ! check: see if value falls within allowed range
-    IF ( (value .lt. minval_IntAus) .or. (value .gt. maxval_IntAus)) THEN
-       print *,"value out of range in: SetIntAus(), value = ",value
+    IF ( (value_IntAus .lt. minval_IntAus) .or. &
+         (value_IntAus .gt. maxval_IntAus)) THEN
+       print *,"value out of range in: SetIntAus(), value_IntAus = ",&
+            value_IntAus
        print *,"allowed range: ",minval_IntAus," ... ",maxval_IntAus
        error_flag = error_writing_file
        return
     END IF
 
-    write(str_value, format_IntAus, err=999) abs(value)
+    write(str_value, format_IntAus, err=999) abs(value_IntAus)
 
-    call Add_Sign_to_KVT_String(str_value,value.ge.0,error_flag)
+    call Add_Sign_to_KVT_String(str_value,value_IntAus.ge.0,error_flag)
     IF (error_flag .ne. no_error) return
 
     return
 
 999 print *,"ERROR in SetIntAus:"
-    print *,"Conversion from type IntAus to string failed for value: ",value
+    print *,"Conversion from type IntAus to string failed for value: ",&
+         value_IntAus
     error_flag = error_writing_file
     return
 
   end subroutine SetIntAus
-
     !  #]
-  subroutine SetIntAs(value,str_value,error_flag)
+  subroutine SetIntAs(value_IntAs,str_value,error_flag)
     !  #[
-    integer(IntAs),              intent(in)  :: value
+    integer(IntAs),              intent(in)  :: value_IntAs
     character(len=maxlen_IntAs), intent(out) :: str_value
     integer,                     intent(out) :: error_flag
 
     error_flag = no_error
 
     ! check: see if value falls within allowed range
-    IF ( (value .lt. minval_IntAs) .or. (value .gt. maxval_IntAs)) THEN
-       print *,"value out of range in: SetIntAs(), value = ",value
+    IF ( (value_IntAs .lt. minval_IntAs) .or. &
+         (value_IntAs .gt. maxval_IntAs)) THEN
+       print *,"value out of range in: SetIntAs(), value_IntAs = ",value_IntAs
        print *,"allowed range: ",minval_IntAs," ... ",maxval_IntAs
        error_flag = error_writing_file
        return
@@ -868,66 +1028,71 @@ contains
     ! with -32768 if you do this .....
     ! We need to discuss the ranges and missing numbers 
     ! and agree on them with ESA.
-    !write(str_value, format_IntAs, err=999) abs(value)
+    !write(str_value, format_IntAs, err=999) abs(value_IntAs)
 
-    IF (value .eq. -32768) THEN
+    IF (value_IntAs .eq. -32768) THEN
        str_value = "-32768"
     ELSE
-       write(str_value, format_IntAs, err=999) abs(value)
-       call Add_Sign_to_KVT_String(str_value,value.ge.0,error_flag)
+       write(str_value, format_IntAs, err=999) abs(value_IntAs)
+       call Add_Sign_to_KVT_String(str_value,value_IntAs.ge.0,error_flag)
        IF (error_flag .ne. no_error) return
     END IF
 
     return
 
 999 print *,"ERROR in SetIntAs:"
-    print *,"Conversion from type IntAs to string failed for value: ",value
+    print *,"Conversion from type IntAs to string failed for value_IntAs: ",&
+         value_IntAs
     error_flag = error_writing_file
     return
 
   end subroutine SetIntAs
     !  #]
-  subroutine SetIntAul(value,str_value,error_flag)
+  subroutine SetIntAul(value_IntAul,str_value,error_flag)
     !  #[
-    integer(IntAul),              intent(in)  :: value
+    integer(IntAul),              intent(in)  :: value_IntAul
     character(len=maxlen_IntAul), intent(out) :: str_value
     integer,                      intent(out) :: error_flag
 
     error_flag = no_error
 
     ! check: see if value falls within allowed range
-    IF ( (value .lt. minval_IntAul) .or. (value .gt. maxval_IntAul)) THEN
-       print *,"value out of range in: SetIntAul(), value = ",value
+    IF ( (value_IntAul .lt. minval_IntAul) .or. &
+         (value_IntAul .gt. maxval_IntAul)) THEN
+       print *,"value out of range in: SetIntAul(), value_IntAul = ",&
+            value_IntAul
        print *,"allowed range: ",minval_IntAul," ... ",maxval_IntAul
        error_flag = error_writing_file
        return
     END IF
 
-    write(str_value, format_IntAul, err=999) abs(value)
+    write(str_value, format_IntAul, err=999) abs(value_IntAul)
 
-    call Add_Sign_to_KVT_String(str_value,value.ge.0,error_flag)
+    call Add_Sign_to_KVT_String(str_value,value_IntAul.ge.0,error_flag)
     IF (error_flag .ne. no_error) return
 
     return
 
 999 print *,"ERROR in SetIntAul:"
-    print *,"Conversion from type IntAul to string failed for value: ",value
+    print *,"Conversion from type IntAul to string failed for value_IntAul: ",&
+         value_IntAul
     error_flag = error_writing_file
     return
 
   end subroutine SetIntAul
     !  #]
-  subroutine SetIntAl(value,str_value,error_flag)
+  subroutine SetIntAl(value_IntAl,str_value,error_flag)
     !  #[
-    integer(IntAl),              intent(in)  :: value
+    integer(IntAl),              intent(in)  :: value_IntAl
     character(len=maxlen_IntAl), intent(out) :: str_value
     integer,                     intent(out) :: error_flag
 
     error_flag = no_error
 
     ! check: see if value falls within allowed range
-    IF ( (value .lt. minval_IntAl) .or. (value .gt. maxval_IntAl)) THEN
-       print *,"value out of range in: SetIntAl(), value = ",value
+    IF ( (value_IntAl .lt. minval_IntAl) .or. &
+         (value_IntAl .gt. maxval_IntAl)) THEN
+       print *,"value out of range in: SetIntAl(), value_IntAl = ",value_IntAl
        print *,"allowed range: ",minval_IntAl," ... ",maxval_IntAl
        error_flag = error_writing_file
        return
@@ -939,52 +1104,54 @@ contains
     ! with -2147483648 if you do this .....
     ! We need to discuss the ranges and missing numbers 
     ! and agree on them with ESA.
-    !write(str_value, format_IntAl, err=999) abs(value)
+    !write(str_value, format_IntAl, err=999) abs(value_IntAl)
 
     ! warning the constant -2147483648 is forbidden in gfortran
     ! so use minval_IntAl instead (which contains the same number)
-    !IF (value .eq. -2147483648) THEN
-    IF (value .eq. minval_IntAl) THEN
+    !IF (value_IntAl .eq. -2147483648) THEN
+    IF (value_IntAl .eq. minval_IntAl) THEN
        str_value = "-2147483648"
     ELSE
-       write(str_value, format_IntAl, err=999) abs(value)
-       call Add_Sign_to_KVT_String(str_value,value.ge.0,error_flag)
+       write(str_value, format_IntAl, err=999) abs(value_IntAl)
+       call Add_Sign_to_KVT_String(str_value,value_IntAl.ge.0,error_flag)
        IF (error_flag .ne. no_error) return
     END IF
 
     return
 
 999 print *,"ERROR in SetIntAl:"
-    print *,"Conversion from type IntAl to string failed for value: ",value
+    print *,"Conversion from type IntAl to string failed for value_IntAl: ",&
+         value_IntAl
     error_flag = error_writing_file
     return
 
   end subroutine SetIntAl
     !  #]
-  subroutine SetIntAd(value,str_value,error_flag)
+  subroutine SetIntAd(value_IntAd,str_value,error_flag)
     !  #[
-    integer(IntAd),              intent(in)  :: value
+    integer(IntAd),              intent(in)  :: value_IntAd
     character(len=maxlen_IntAd), intent(out) :: str_value
     integer,                     intent(out) :: error_flag
 
     error_flag = no_error
 
     ! check: see if value falls within allowed range
-    IF ( (value .lt. minval_IntAd) .or. (value .gt. maxval_IntAd)) THEN
-       print *,"value out of range in: SetIntAd(), value = ",value
+    IF ( (value_IntAd .lt. minval_IntAd) .or. &
+         (value_IntAd .gt. maxval_IntAd)) THEN
+       print *,"value out of range in: SetIntAd(), value_IntAd = ",value_IntAd
        print *,"allowed range: ",minval_IntAd," ... ",maxval_IntAd
        error_flag = error_writing_file
        return
     END IF
 
-    IF ( value .eq. minval_IntAd) THEN
+    IF ( value_IntAd .eq. minval_IntAd) THEN
        ! gfortran (and maybe other compilers?) stop with a runtime
        ! error when you try to get the abs() value of minval_IntAd
        ! which is out of the valid range of 8byte integer numbers.
        ! Therefore this exception is added:
-       write(str_value, format_IntAd, err=999) value
+       write(str_value, format_IntAd, err=999) value_IntAd
     ELSE
-       write(str_value, format_IntAd, err=999) abs(value)
+       write(str_value, format_IntAd, err=999) abs(value_IntAd)
     END IF
 
     ! WARNING: abs(value) is out-of-range if value=minval_IntAd
@@ -1003,58 +1170,58 @@ contains
     ! So str_value(1:1) needs to be checked as well.....
     if (str_value(1:1) .eq. '-') str_value(1:1)=' '
 
-    call Add_Sign_to_KVT_String(str_value,value.ge.0,error_flag)
+    call Add_Sign_to_KVT_String(str_value,value_IntAd.ge.0,error_flag)
     IF (error_flag .ne. no_error) return
 
     return
 
 999 print *,"ERROR in SetIntAd:"
-    print *,"Conversion from type IntAd to string failed for value: ",value
+    print *,"Conversion from type IntAd to string failed for value_IntAd: ",&
+         value_IntAd
     error_flag = error_writing_file
     return
 
   end subroutine SetIntAd
     !  #]
-
-  subroutine SetIntAuc_or_missing(value,str_value,error_flag)
+  subroutine SetIntAuc_or_missing(value_IntAuc,str_value,error_flag)
     !  #[
-    integer(IntAuc),              intent(in)  :: value
+    integer(IntAuc),              intent(in)  :: value_IntAuc
     character(len=maxlen_IntAuc), intent(out) :: str_value
     integer,                      intent(out) :: error_flag
 
     error_flag = no_error
 
     str_value(:)=' '
-    IF (value .eq. missing_indicator_IntAuc) THEN
+    IF (value_IntAuc .eq. missing_indicator_IntAuc) THEN
        str_value = "[mi]"
     ELSE
-       call SetIntAuc(value,str_value,error_flag)
+       call SetIntAuc(value_IntAuc,str_value,error_flag)
        if (error_flag .ne. no_error) return
     END IF
 
   end subroutine SetIntAuc_or_missing
     !  #]
-  subroutine SetIntAc_or_missing(value,str_value,error_flag)
+  subroutine SetIntAc_or_missing(value_IntAc,str_value,error_flag)
     !  #[
-    integer(IntAc),              intent(in)  :: value
+    integer(IntAc),              intent(in)  :: value_IntAc
     character(len=maxlen_IntAc), intent(out) :: str_value
     integer,                     intent(out) :: error_flag
 
     error_flag = no_error
 
     str_value(:)=' '
-    IF (value .eq. missing_indicator_IntAc) THEN
+    IF (value_IntAc .eq. missing_indicator_IntAc) THEN
        str_value = "[mi]"
     ELSE
-       call SetIntAc(value,str_value,error_flag)
+       call SetIntAc(value_IntAc,str_value,error_flag)
        if (error_flag .ne. no_error) return
     END IF
 
   end subroutine SetIntAc_or_missing
     !  #]
-  subroutine SetIntAus_or_missing(value,str_value,error_flag)
+  subroutine SetIntAus_or_missing(value_IntAus,str_value,error_flag)
     !  #[
-    integer(IntAus),              intent(in)  :: value
+    integer(IntAus),              intent(in)  :: value_IntAus
     character(len=maxlen_IntAus), intent(out) :: str_value
     integer,                      intent(out) :: error_flag
 
@@ -1063,18 +1230,18 @@ contains
     ! warning: using a generic missing_integer() routine is not possible
     ! here, since for the fortran compier IntAus and IntAl are identical
     ! since they are both mapped onto the i4_ 4 byte integer type.
-    IF (value .eq. missing_indicator_IntAus) THEN
+    IF (value_IntAus .eq. missing_indicator_IntAus) THEN
        str_value = "[miss]"
     ELSE
-       call SetIntAus(value,str_value,error_flag)
+       call SetIntAus(value_IntAus,str_value,error_flag)
        if (error_flag .ne. no_error) return
     END IF
 
   end subroutine SetIntAus_or_missing
     !  #]
-  subroutine SetIntAs_or_missing(value,str_value,error_flag)
+  subroutine SetIntAs_or_missing(value_IntAs,str_value,error_flag)
     !  #[
-    integer(IntAs),              intent(in)  :: value
+    integer(IntAs),              intent(in)  :: value_IntAs
     character(len=maxlen_IntAs), intent(out) :: str_value
     integer,                     intent(out) :: error_flag
 
@@ -1083,18 +1250,18 @@ contains
     ! warning: using a generic missing_integer() routine is not possible
     ! here, since for the fortran compier IntAs and IntAuc are identical
     ! since they are both mapped onto the i2_ 2 byte integer type.
-    IF (value .eq. missing_indicator_IntAs) THEN
+    IF (value_IntAs .eq. missing_indicator_IntAs) THEN
        str_value = "[miss]"
     ELSE
-       call SetIntAs(value,str_value,error_flag)
+       call SetIntAs(value_IntAs,str_value,error_flag)
        if (error_flag .ne. no_error) return
     END IF
 
   end subroutine SetIntAs_or_missing
     !  #]
-  subroutine SetIntAul_or_missing(value,str_value,error_flag)
+  subroutine SetIntAul_or_missing(value_IntAul,str_value,error_flag)
     !  #[
-    integer(IntAul),              intent(in)  :: value
+    integer(IntAul),              intent(in)  :: value_IntAul
     character(len=maxlen_IntAul), intent(out) :: str_value
     integer,                      intent(out) :: error_flag
 
@@ -1103,18 +1270,18 @@ contains
     ! warning: using a generic missing_integer() routine is not possible
     ! here, since for the fortran compier IntAul and IntAd are identical
     ! since they are both mapped onto the i8_ 8 byte integer type.
-    IF (value .eq. missing_indicator_IntAul) THEN
+    IF (value_IntAul .eq. missing_indicator_IntAul) THEN
        str_value = "[miss]"
     ELSE
-       call SetIntAul(value,str_value,error_flag)
+       call SetIntAul(value_IntAul,str_value,error_flag)
        if (error_flag .ne. no_error) return
     END IF
 
   end subroutine SetIntAul_or_missing
     !  #]
-  subroutine SetIntAl_or_missing(value,str_value,error_flag)
+  subroutine SetIntAl_or_missing(value_IntAl,str_value,error_flag)
     !  #[
-    integer(IntAl),              intent(in)  :: value
+    integer(IntAl),              intent(in)  :: value_IntAl
     character(len=maxlen_IntAl), intent(out) :: str_value
     integer,                     intent(out) :: error_flag
 
@@ -1123,18 +1290,18 @@ contains
     ! warning: using a generic missing_integer() routine is not possible
     ! here, since for the fortran compier IntAus and IntAl are identical
     ! since they are both mapped onto the i4_ 4 byte integer type.
-    IF (value .eq. missing_indicator_IntAl) THEN
+    IF (value_IntAl .eq. missing_indicator_IntAl) THEN
        str_value = "[missing]"
     ELSE
-       call SetIntAl(value,str_value,error_flag)
+       call SetIntAl(value_IntAl,str_value,error_flag)
        if (error_flag .ne. no_error) return
     END IF
 
   end subroutine SetIntAl_or_missing
     !  #]
-  subroutine SetIntAd_or_missing(value,str_value,error_flag)
+  subroutine SetIntAd_or_missing(value_IntAd,str_value,error_flag)
     !  #[
-    integer(IntAd),              intent(in)  :: value
+    integer(IntAd),              intent(in)  :: value_IntAd
     character(len=maxlen_IntAd), intent(out) :: str_value
     integer,                     intent(out) :: error_flag
 
@@ -1143,20 +1310,19 @@ contains
     ! warning: using a generic missing_integer() routine is not possible
     ! here, since for the fortran compier IntAus and IntAl are identical
     ! since they are both mapped onto the i4_ 4 byte integer type.
-    IF (value .eq. missing_indicator_IntAd) THEN
+    IF (value_IntAd .eq. missing_indicator_IntAd) THEN
        str_value = "[missing]"
     ELSE
-       call SetIntAd(value,str_value,error_flag)
+       call SetIntAd(value_IntAd,str_value,error_flag)
        if (error_flag .ne. no_error) return
     END IF
 
   end subroutine SetIntAd_or_missing
     !  #]
 
-  subroutine SetIntAucFlags(value,str_value,error_flag)
+  subroutine SetIntAucFlags(value_IntAuc,str_value,error_flag)
     !  #[
-
-    integer(IntAuc),                   intent(in)  :: value
+    integer(IntAuc),                   intent(in)  :: value_IntAuc
     character(len=maxlen_IntAucFlags), intent(out) :: str_value
     integer,                           intent(out) :: error_flag
 
@@ -1166,8 +1332,10 @@ contains
     error_flag = no_error
 
     ! check: see if value falls within allowed range
-    IF ( (value .lt. minval_IntAuc) .or. (value .gt. maxval_IntAuc)) THEN
-       print *,"value out of range in: SetIntAucFlags(), value = ",value
+    IF ( (value_IntAuc .lt. minval_IntAuc) .or. &
+         (value_IntAuc .gt. maxval_IntAuc)) THEN
+       print *,"value out of range in: SetIntAucFlags(), value_IntAuc = ",&
+            value_IntAuc
        print *,"allowed range: ",minval_IntAuc," ... ",maxval_IntAuc
        error_flag = error_writing_file
        return
@@ -1176,8 +1344,8 @@ contains
     str_value(:) = ' '
     DO bit=1,8
        ! NOTE: it is custom to print the LSB on the right side
-       ! therefore the couning inside the string is reversed by using 9-bit
-       IF (btest(value,int(bit-1,IntAuc))) THEN
+       ! therefore the counting inside the string is reversed by using 9-bit
+       IF (btest(value_IntAuc,int(bit-1,IntAuc))) THEN
           str_value(9-bit:9-bit) = 'T'
        ELSE
           str_value(9-bit:9-bit) = 'F'
@@ -1188,31 +1356,68 @@ contains
 
   end subroutine SetIntAucFlags
     !  #]
-  subroutine Do_NaN_Inf_Check(value,error_flag)
+  subroutine SetIntAusFlags(value_IntAus,str_value,error_flag)
     !  #[
-    real(FAdoxy), intent(in)  :: value
+    integer(IntAus),                   intent(in)  :: value_IntAus
+    character(len=maxlen_IntAusFlags), intent(out) :: str_value
+    integer,                           intent(out) :: error_flag
+
+    ! local variable
+    integer :: bit
+
+    error_flag = no_error
+
+    ! check: see if value falls within allowed range
+    IF ( (value_IntAus .lt. minval_IntAus) .or. &
+         (value_IntAus .gt. maxval_IntAus)) THEN
+       print *,"value out of range in: SetIntAusFlags(), value_IntAus = ",&
+            value_IntAus
+       print *,"allowed range: ",minval_IntAus," ... ",maxval_IntAus
+       error_flag = error_writing_file
+       return
+    END IF
+
+    str_value(:) = ' '
+    DO bit=1,16
+       ! NOTE: it is custom to print the LSB on the right side
+       ! therefore the counting inside the string is reversed by using 17-bit
+       IF (btest(value_IntAus,int(bit-1,IntAus))) THEN
+          str_value(17-bit:17-bit) = 'T'
+       ELSE
+          str_value(17-bit:17-bit) = 'F'
+       END IF
+    END DO
+
+    return
+
+  end subroutine SetIntAusFlags
+    !  #]
+
+  subroutine Do_NaN_Inf_Check(value_FAdoxy,error_flag)
+    !  #[
+    real(FAdoxy), intent(in)  :: value_FAdoxy
     integer,      intent(out) :: error_flag
 
     ! init
     error_flag = no_error
 
     ! check for invalid NaN content
-    IF (is_NaN(value)) THEN
+    IF (is_NaN(value_FAdoxy)) THEN
        error_flag = error_numerics_NaN_detected
        return
     END IF
 
     ! check for invalid Inf content
-    IF (is_PosInf(value) .or. is_NegInf(value)) THEN
+    IF (is_PosInf(value_FAdoxy) .or. is_NegInf(value_FAdoxy)) THEN
        error_flag = error_numerics_Inf_detected
        return
     END IF
 
   end subroutine Do_NaN_Inf_Check
     !  #]
-  subroutine SetFAdoxy(value,x,y,str_value,error_flag)
+  subroutine SetFAdoxy(value_FAdoxy,x,y,str_value,error_flag)
     !  #[
-    real(FAdoxy),     intent(in)  :: value
+    real(FAdoxy),     intent(in)  :: value_FAdoxy
     integer,          intent(in)  :: x ! ndigits before .
     integer,          intent(in)  :: y ! ndigits after  .
     character(len=*), intent(out) :: str_value
@@ -1247,15 +1452,15 @@ contains
     end if
 
     ! check for invalid NaN or Inf content
-    call Do_NaN_Inf_Check(value,error_flag)
+    call Do_NaN_Inf_Check(value_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
 
     ! workaround for missing numbers
-    tmp_value = value
-    IF (missing_real(value)) tmp_value = max_value
+    tmp_value = value_FAdoxy
+    IF (missing_real(value_FAdoxy)) tmp_value = max_value
 
     !print *,"test inside SetFAdoxy:"
-    !print *,"xy = ",xy," value = ",tmp_value
+    !print *,"xy = ",xy," value_FAdoxy = ",tmp_value
     !print *,"allowed range: ",min_value," ... ",max_value
     !print *,"format_FAdoxy = [",format_FAdoxy,"]"
     !stop 1
@@ -1285,15 +1490,16 @@ contains
     return
 
 999 print *,"ERROR in SetFAdoxy:"
-    print *,"Conversion from type FAdoxy to string failed for value: ",value
+    print *,"Conversion from type FAdoxy to string failed for value_FAdoxy: ",&
+         value_FAdoxy
     error_flag = error_writing_file
     return
 
   end subroutine SetFAdoxy
     !  #]
-  subroutine SetFAdo06(value,str_value,error_flag)
+  subroutine SetFAdo06(value_FAdoxy,str_value,error_flag)
     !  #[
-    real(FAdoxy),                 intent(in)  :: value
+    real(FAdoxy),                 intent(in)  :: value_FAdoxy
     character(len=maxlen_FAdo06), intent(out) :: str_value
     integer,                      intent(out) :: error_flag
 
@@ -1305,12 +1511,12 @@ contains
     str_value(:) = ' '
 
     ! check for invalid NaN or Inf content
-    call Do_NaN_Inf_Check(value,error_flag)
+    call Do_NaN_Inf_Check(value_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
 
     ! workaround for missing numbers
-    tmp_value = value
-    IF (missing_real(value)) tmp_value = minval_FAdo06
+    tmp_value = value_FAdoxy
+    IF (missing_real(value_FAdoxy)) tmp_value = minval_FAdo06
 
     ! check: see if value falls within allowed range
     IF ( (tmp_value .lt. minval_FAdo06) .or. &
@@ -1330,15 +1536,16 @@ contains
     return
 
 999 print *,"ERROR in SetFAdo06:"
-    print *,"Conversion from type FAdo06 to string failed for value: ",value
+    print *,"Conversion from type FAdo06 to string failed for value_FAdoxy: ",&
+         value_FAdoxy
     error_flag = error_writing_file
     return
 
   end subroutine SetFAdo06
     !  #]
-  subroutine SetFAdo22(value,str_value,error_flag)
+  subroutine SetFAdo22(value_FAdoxy,str_value,error_flag)
     !  #[
-    real(FAdoxy),                 intent(in)  :: value
+    real(FAdoxy),                 intent(in)  :: value_FAdoxy
     character(len=maxlen_FAdo22), intent(out) :: str_value
     integer,                      intent(out) :: error_flag
 
@@ -1350,12 +1557,12 @@ contains
     str_value(:) = ' '
 
     ! check for invalid NaN or Inf content
-    call Do_NaN_Inf_Check(value,error_flag)
+    call Do_NaN_Inf_Check(value_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
 
     ! workaround for missing numbers
-    tmp_value = value
-    IF (missing_real(value)) tmp_value = minval_FAdo22
+    tmp_value = value_FAdoxy
+    IF (missing_real(value_FAdoxy)) tmp_value = minval_FAdo22
 
     ! check: see if value falls within allowed range
     IF ( (tmp_value .lt. minval_FAdo22) .or. &
@@ -1374,15 +1581,16 @@ contains
     return
 
 999 print *,"ERROR in SetFAdo22:"
-    print *,"Conversion from type FAdo22 to string failed for value: ",value
+    print *,"Conversion from type FAdo22 to string failed for value_FAdoxy: ",&
+         value_FAdoxy
     error_flag = error_writing_file
     return
 
   end subroutine SetFAdo22
     !  #]
-  subroutine SetFAdo32(value,str_value,error_flag)
+  subroutine SetFAdo32(value_FAdoxy,str_value,error_flag)
     !  #[
-    real(FAdoxy),                 intent(in)  :: value
+    real(FAdoxy),                 intent(in)  :: value_FAdoxy
     character(len=maxlen_FAdo32), intent(out) :: str_value
     integer,                      intent(out) :: error_flag
 
@@ -1394,12 +1602,12 @@ contains
     str_value(:) = ' '
 
     ! check for invalid NaN or Inf content
-    call Do_NaN_Inf_Check(value,error_flag)
+    call Do_NaN_Inf_Check(value_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
 
     ! workaround for missing numbers
-    tmp_value = value
-    IF (missing_real(value)) tmp_value = minval_FAdo32
+    tmp_value = value_FAdoxy
+    IF (missing_real(value_FAdoxy)) tmp_value = minval_FAdo32
 
     ! check: see if value falls within allowed range
     IF ( (tmp_value .lt. minval_FAdo32) .or. &
@@ -1418,15 +1626,16 @@ contains
     return
 
 999 print *,"ERROR in SetFAdo32:"
-    print *,"Conversion from type FAdo32 to string failed for value: ",value
+    print *,"Conversion from type FAdo32 to string failed for value_FAdoxy: ",&
+         value_FAdoxy
     error_flag = error_writing_file
     return
 
   end subroutine SetFAdo32
     !  #]
-  subroutine SetFAdo36(value,str_value,error_flag)
+  subroutine SetFAdo36(value_FAdoxy,str_value,error_flag)
     !  #[
-    real(FAdoxy),                 intent(in)  :: value
+    real(FAdoxy),                 intent(in)  :: value_FAdoxy
     character(len=maxlen_FAdo36), intent(out) :: str_value
     integer,                      intent(out) :: error_flag
 
@@ -1438,12 +1647,12 @@ contains
     str_value(:) = ' '
 
     ! check for invalid NaN or Inf content
-    call Do_NaN_Inf_Check(value,error_flag)
+    call Do_NaN_Inf_Check(value_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
 
     ! workaround for missing numbers
-    tmp_value = value
-    IF (missing_real(value)) tmp_value = minval_FAdo36
+    tmp_value = value_FAdoxy
+    IF (missing_real(value_FAdoxy)) tmp_value = minval_FAdo36
 
     ! check: see if value falls within allowed range
     IF ( (tmp_value .lt. minval_FAdo36) .or. &
@@ -1462,15 +1671,16 @@ contains
     return
 
 999 print *,"ERROR in SetFAdo36:"
-    print *,"Conversion from type FAdo36 to string failed for value: ",value
+    print *,"Conversion from type FAdo36 to string failed for value_FAdoxy: ",&
+         value_FAdoxy
     error_flag = error_writing_file
     return
 
   end subroutine SetFAdo36
     !  #]
-  subroutine SetFAdo46(value,str_value,error_flag)
+  subroutine SetFAdo46(value_FAdoxy,str_value,error_flag)
     !  #[
-    real(FAdoxy),                 intent(in)  :: value
+    real(FAdoxy),                 intent(in)  :: value_FAdoxy
     character(len=maxlen_FAdo46), intent(out) :: str_value
     integer,                      intent(out) :: error_flag
 
@@ -1482,12 +1692,12 @@ contains
     str_value(:) = ' '
 
     ! check for invalid NaN or Inf content
-    call Do_NaN_Inf_Check(value,error_flag)
+    call Do_NaN_Inf_Check(value_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
 
     ! workaround for missing numbers
-    tmp_value = value
-    IF (missing_real(value)) tmp_value = minval_FAdo46
+    tmp_value = value_FAdoxy
+    IF (missing_real(value_FAdoxy)) tmp_value = minval_FAdo46
 
     ! check: see if value falls within allowed range
     IF ( (tmp_value .lt. minval_FAdo46) .or. &
@@ -1506,15 +1716,16 @@ contains
     return
 
 999 print *,"ERROR in SetFAdo46:"
-    print *,"Conversion from type FAdo46 to string failed for value: ",value
+    print *,"Conversion from type FAdo46 to string failed for value_FAdoxy: ",&
+         value_FAdoxy
     error_flag = error_writing_file
     return
 
   end subroutine SetFAdo46
     !  #]
-  subroutine SetFAdo73(value,str_value,error_flag)
+  subroutine SetFAdo73(value_FAdoxy,str_value,error_flag)
     !  #[
-    real(FAdoxy),                 intent(in)  :: value
+    real(FAdoxy),                 intent(in)  :: value_FAdoxy
     character(len=maxlen_FAdo73), intent(out) :: str_value
     integer,                      intent(out) :: error_flag
 
@@ -1526,12 +1737,12 @@ contains
     str_value(:) = ' '
 
     ! check for invalid NaN or Inf content
-    call Do_NaN_Inf_Check(value,error_flag)
+    call Do_NaN_Inf_Check(value_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
 
     ! workaround for missing numbers
-    tmp_value = value
-    IF (missing_real(value)) tmp_value = minval_FAdo73
+    tmp_value = value_FAdoxy
+    IF (missing_real(value_FAdoxy)) tmp_value = minval_FAdo73
 
     ! check: see if value falls within allowed range
     IF ( (tmp_value .lt. minval_FAdo73) .or. &
@@ -1550,26 +1761,72 @@ contains
     return
 
 999 print *,"ERROR in SetFAdo73:"
-    print *,"Conversion from type FAdo73 to string failed for value: ",value
+    print *,"Conversion from type FAdo73 to string failed for value_FAdoxy: ",&
+         value_FAdoxy
     error_flag = error_writing_file
     return
 
   end subroutine SetFAdo73
     !  #]
+  subroutine SetFAdo76(value_FAdoxy,str_value,error_flag)
+    !  #[
+    real(FAdoxy),                 intent(in)  :: value_FAdoxy
+    character(len=maxlen_FAdo76), intent(out) :: str_value
+    integer,                      intent(out) :: error_flag
+
+    ! local variable
+    real(FAdoxy) :: tmp_value
+
+    ! initialise
+    error_flag = no_error
+    str_value(:) = ' '
+
+    ! check for invalid NaN or Inf content
+    call Do_NaN_Inf_Check(value_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+
+    ! workaround for missing numbers
+    tmp_value = value_FAdoxy
+    IF (missing_real(value_FAdoxy)) tmp_value = minval_FAdo76
+
+    ! check: see if value falls within allowed range
+    IF ( (tmp_value .lt. minval_FAdo76) .or. &
+         (tmp_value .gt. maxval_FAdo76)      ) THEN
+       print *,"value out of range in: SetFAdo76(), value = ",tmp_value
+       print *,"allowed range: ",minval_FAdo76," ... ",maxval_FAdo76
+       error_flag = error_writing_file
+       return
+    END IF
+
+    write(str_value, format_FAdo76, err=999) abs(tmp_value)
+
+    call Add_Sign_to_KVT_String(str_value,tmp_value.ge.0.,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    return
+
+999 print *,"ERROR in SetFAdo76:"
+    print *,"Conversion from type FAdo76 to string failed for value_FAdoxy: ",&
+         value_FAdoxy
+    error_flag = error_writing_file
+    return
+
+  end subroutine SetFAdo76
+    !  #]
 
   ! remark: we could also give x and y to the next routine and
   !         check for the correct location of the dot, but thats not yet
   !         implemented now
-  subroutine GetFAdoxy(str_value,value,error_flag)
+  subroutine GetFAdoxy(str_value,value_FAdoxy,error_flag)
     !  #[
     character(len=*), intent(in)   :: str_value
-    real(FAdoxy),     intent(out)  :: value
+    real(FAdoxy),     intent(out)  :: value_FAdoxy
     integer,          intent(out)  :: error_flag    
 
     ! local variable
     integer :: ios
 
-    read(str_value,*,iostat=ios) value
+    read(str_value,*,iostat=ios) value_FAdoxy
     IF (ios .ne. 0) goto 999
 
     return
@@ -1588,9 +1845,9 @@ contains
   !         loose some digits, so I defined the routine below for that
   ! besides, I think these routines handling the ee_cfi types like FAdoxy
   ! belong in this module. JK.
-  subroutine SetFAdoFull_or_Missing(value,str_value,error_flag)
+  subroutine SetFAdoFull_or_Missing(value_FAdoxy,str_value,error_flag)
     !  #[
-    real(FAdoxy),     intent(in)  :: value
+    real(FAdoxy),     intent(in)  :: value_FAdoxy
     character(len=*), intent(out) :: str_value
     integer,          intent(out) :: error_flag
 
@@ -1601,21 +1858,21 @@ contains
     error_flag = no_error
 
     ! give the string "[missing]" for missing numbers
-    IF (missing_real(value)) THEN
+    IF (missing_real(value_FAdoxy)) THEN
        str_value = "[missing]"
-    ELSE IF (is_NaN(value)) THEN
+    ELSE IF (is_NaN(value_FAdoxy)) THEN
        str_value = "[not-a-number]"
-    ELSE IF (is_PosInf(value)) THEN
+    ELSE IF (is_PosInf(value_FAdoxy)) THEN
        str_value = "[+Infinite]"
-    ELSE IF (is_NegInf(value)) THEN
+    ELSE IF (is_NegInf(value_FAdoxy)) THEN
        str_value = "[-Infinite]"
     ELSE
-       write(temp_string, *, err=999) value
+       write(temp_string, *, err=999) value_FAdoxy
        needed_length = len_trim(adjustl(temp_string))
        IF (needed_length .gt. len(str_value) ) THEN
           print *,"ERROR in SetFAdoFull_or_Missing:"
-          print *,"Conversion from type FAdoxy to string failed for value: ",&
-               value
+          print *,"Conversion from type FAdoxy to string failed for "//&
+               "value_FAdoxy: ",value_FAdoxy
           print *,"available string str_value has length ",len(str_value)
           print *,"needed_length = ",needed_length
           print *,"temp_string = [",trim(temp_string),"]"
@@ -1629,7 +1886,8 @@ contains
     return
 
 999 print *,"ERROR in SetFAdoFull_or_Missing:"
-    print *,"Conversion from type FAdoxy to string failed for value: ",value
+    print *,"Conversion from type FAdoxy to string failed for "//&
+         "value_FAdoxy: ",value_FAdoxy
     print *,"(Are you sure this fits within the 50 characters of the"
     print *," available temporaty string ?)"
     error_flag = error_writing_file
@@ -1945,81 +2203,179 @@ contains
   END function FAdoxy_to_IntAul
     !  #]
   !---------------------------------------
+  ! conversion from Int* types to real(r_), taking missing into account
+  !---------------------------------------
+  function IntAuc_to_FAdoxy(ival,scale) result(rval)
+    !  #[
+    integer(IntAuc),     intent(in) :: ival  ! input
+    real(r8_)                       :: rval  ! result
+    real(r8_), optional, intent(in) :: scale ! optionalinput
+
+    IF (ival .eq. missing_indicator_IntAuc) THEN
+       rval = missing_indicator_FAdoxy
+    ELSE
+       ! convert
+       if (present(scale)) then
+          rval = real(ival,FAdoxy)*scale
+       else
+          rval = real(ival,FAdoxy)
+       end if
+    END IF
+
+  END function IntAuc_to_FAdoxy
+    !  #]
+  function IntAs_to_FAdoxy(ival,scale) result(rval)
+    !  #[
+    integer(IntAs),      intent(in) :: ival  ! input
+    real(r8_)                       :: rval  ! result
+    real(r8_), optional, intent(in) :: scale ! optionalinput
+
+    IF (ival .eq. missing_indicator_IntAs) THEN
+       rval = missing_indicator_FAdoxy
+    ELSE
+       ! convert
+       if (present(scale)) then
+          rval = real(ival,FAdoxy)*scale
+       else
+          rval = real(ival,FAdoxy)
+       end if
+    END IF
+
+  END function IntAs_to_FAdoxy
+    !  #]
+  function IntAus_to_FAdoxy(ival,scale) result(rval)
+    !  #[
+    integer(IntAus),     intent(in) :: ival  ! input
+    real(r8_)                       :: rval  ! result
+    real(r8_), optional, intent(in) :: scale ! optionalinput
+
+    IF (ival .eq. missing_indicator_IntAus) THEN
+       rval = missing_indicator_FAdoxy
+    ELSE
+       ! convert
+       if (present(scale)) then
+          rval = real(ival,FAdoxy)*scale
+       else
+          rval = real(ival,FAdoxy)
+       end if
+    END IF
+
+  END function IntAus_to_FAdoxy
+    !  #]
+  function IntAl_to_FAdoxy(ival,scale) result(rval)
+    !  #[
+    integer(IntAl),      intent(in) :: ival  ! input
+    real(r8_)                       :: rval  ! result
+    real(r8_), optional, intent(in) :: scale ! optionalinput
+
+    IF (ival .eq. missing_indicator_IntAl) THEN
+       rval = missing_indicator_FAdoxy
+    ELSE
+       ! convert
+       if (present(scale)) then
+          rval = real(ival,FAdoxy)*scale
+       else
+          rval = real(ival,FAdoxy)
+       end if
+    END IF
+
+  END function IntAl_to_FAdoxy
+    !  #]
+  function IntAul_to_FAdoxy(ival,scale) result(rval)
+    !  #[
+    integer(IntAul),     intent(in) :: ival  ! input
+    real(r8_)                       :: rval  ! result
+    real(r8_), optional, intent(in) :: scale ! optionalinput
+
+    IF (ival .eq. missing_indicator_IntAul) THEN
+       rval = missing_indicator_FAdoxy
+    ELSE
+       ! convert
+       if (present(scale)) then
+          rval = real(ival,FAdoxy)*scale
+       else
+          rval = real(ival,FAdoxy)
+       end if
+    END IF
+
+  END function IntAul_to_FAdoxy
+    !  #]
+  !---------------------------------------
   ! routines to check for missing
   !---------------------------------------
-  function missing_IntAc(value) result(missing)
+  function missing_IntAc(value_IntAc) result(missing)
     !  #[
-    integer(IntAc), intent(in)  :: value   ! input
-    logical                     :: missing ! result
+    integer(IntAc), intent(in)  :: value_IntAc ! input
+    logical                     :: missing     ! result
 
     missing = .false.
-    IF (value .eq. missing_indicator_IntAc) &
+    IF (value_IntAc .eq. missing_indicator_IntAc) &
          missing = .true.
 
   end function missing_IntAc
     !  #]
-  function missing_IntAuc(value) result(missing)
+  function missing_IntAuc(value_IntAuc) result(missing)
     !  #[
-    integer(IntAuc), intent(in)  :: value   ! input
-    logical                      :: missing ! result
+    integer(IntAuc), intent(in)  :: value_IntAuc ! input
+    logical                      :: missing      ! result
 
     missing = .false.
-    IF (value .eq. missing_indicator_IntAuc) &
+    IF (value_IntAuc .eq. missing_indicator_IntAuc) &
          missing = .true.
 
   end function missing_IntAuc
     !  #]
-  function missing_IntAs(value) result(missing)
+  function missing_IntAs(value_IntAs) result(missing)
     !  #[
-    integer(IntAs), intent(in)  :: value   ! input
-    logical                     :: missing ! result
+    integer(IntAs), intent(in)  :: value_IntAs ! input
+    logical                     :: missing     ! result
 
     missing = .false.
-    IF (value .eq. missing_indicator_IntAs) &
+    IF (value_IntAs .eq. missing_indicator_IntAs) &
          missing = .true.
 
   end function missing_IntAs
     !  #]
-  function missing_IntAus(value) result(missing)
+  function missing_IntAus(value_IntAus) result(missing)
     !  #[
-    integer(IntAus), intent(in)  :: value   ! input
-    logical                      :: missing ! result
+    integer(IntAus), intent(in)  :: value_IntAus ! input
+    logical                      :: missing      ! result
 
     missing = .false.
-    IF (value .eq. missing_indicator_IntAus) &
+    IF (value_IntAus .eq. missing_indicator_IntAus) &
          missing = .true.
 
   end function missing_IntAus
     !  #]
-  function missing_IntAl(value) result(missing)
+  function missing_IntAl(value_IntAl) result(missing)
     !  #[
-    integer(IntAl), intent(in)  :: value   ! input
-    logical                     :: missing ! result
+    integer(IntAl), intent(in)  :: value_IntAl ! input
+    logical                     :: missing     ! result
 
     missing = .false.
-    IF (value .eq. missing_indicator_IntAl) &
+    IF (value_IntAl .eq. missing_indicator_IntAl) &
          missing = .true.
 
   end function missing_IntAl
     !  #]
-  function missing_IntAul(value) result(missing)
+  function missing_IntAul(value_IntAul) result(missing)
     !  #[
-    integer(IntAul), intent(in)  :: value   ! input
-    logical                      :: missing ! result
+    integer(IntAul), intent(in)  :: value_IntAul ! input
+    logical                      :: missing      ! result
 
     missing = .false.
-    IF (value .eq. missing_indicator_IntAul) &
+    IF (value_IntAul .eq. missing_indicator_IntAul) &
          missing = .true.
 
   end function missing_IntAul
     !  #]
-  function missing_IntAd(value) result(missing)
+  function missing_IntAd(value_IntAd) result(missing)
     !  #[
-    integer(IntAd), intent(in)  :: value   ! input
-    logical                     :: missing ! result
+    integer(IntAd), intent(in)  :: value_IntAd ! input
+    logical                     :: missing     ! result
 
     missing = .false.
-    IF (value .eq. missing_indicator_IntAd) &
+    IF (value_IntAd .eq. missing_indicator_IntAd) &
          missing = .true.
 
   end function missing_IntAd
@@ -2317,7 +2673,16 @@ contains
        call set_date_to_missing(date)
        return
     end if
+
     intdate = conv_daycount_to_date(int(sum_daycount))
+
+    if (missing_int(intdate)) then
+       print *,"call to conv_daycount_to_date failed !!!"
+       print *,"input was: ",int(sum_daycount)
+       call set_date_to_missing(date)
+       return
+    end if
+
     date = convert_int_to_date(intdate)
 
     !print *,"daycount_20000101 = ",daycount_20000101
@@ -2825,12 +3190,10 @@ contains
 
   end function Convert_KVT_to_Num_DateTime
     !  #]
-  function Convert_XML_to_Num_DateTime(DateTime_XML,WorkaroundMicroSeconds) &
-       result(DateTime)
+  function Convert_XML_to_Num_DateTime(DateTime_XML) result(DateTime)
     !  #[
     character(len=maxlen_DateTime_XML), intent(in) :: DateTime_XML
     TYPE(DateTimeType)                             :: DateTime ! result
-    logical, optional,                  intent(in) :: WorkaroundMicroSeconds
 
     ! local variables
     integer          :: ios
@@ -2843,26 +3206,14 @@ contains
     character(len=2) :: Hour
     character(len=2) :: Minute
     character(len=9) :: Seconds_XML
-    logical          :: old_format
-
-    ! remark: the XML datetime format also uses microseconds now !
-    ! to allow using the old style without microseconds,
-    ! use the WorkaroundMicroSeconds flag
 
     ! example XML DateTime: UTC=2007-10-02T00:00:01.123456
     !                       123456789012345678901234567890
-
-    ! example old format:   UTC=1970-01-01T00:00:00
-    !                       12345678901234567890123
 
     ! init
     call InitDateTime(DateTime)
     call init_date(date)
     call init_time(time)
-
-    old_format=.false.
-    if (present(WorkaroundMicroSeconds)) &
-         old_format = WorkaroundMicroSeconds
 
     ! return when datetime is missing
     ! note that the xml missing indicator currently is just an empty
@@ -2879,30 +3230,14 @@ contains
     Day         = DateTime_XML(13:14)
     Hour        = DateTime_XML(16:17)
     Minute      = DateTime_XML(19:20)
-    if (old_format) then
-       Seconds_XML = DateTime_XML(22:23)//".000000"
-    else
-       Seconds_XML = DateTime_XML(22:30)
-    end if
+    Seconds_XML = DateTime_XML(22:30)
 
     CorrectFormat = .true.
 
     ! check the string length
-    if (old_format) then
-       ! workaround.
-       ! many old input files are still in use (mainly L1B)
-       ! which use the convention of having NO microseconds
-       ! in the xml fields. For now, silently allow this, and fill
-       ! the microseconds with zeros
-       if (len_trim(DateTime_XML) .ne. maxlen_DateTime_XML_old) then
-          CorrectFormat = .false.
-          goto 111
-       end if
-    else
-       if (len_trim(DateTime_XML) .ne. maxlen_DateTime_XML) then
-          CorrectFormat = .false.
-          goto 111
-       end if
+    if (len_trim(DateTime_XML) .ne. maxlen_DateTime_XML) then
+       CorrectFormat = .false.
+       goto 111
     end if
 
     ! check "UTC=", '-' and 'T' and ':'
@@ -2912,9 +3247,7 @@ contains
     IF (DateTime_XML(15:15) .ne. 'T'   ) CorrectFormat = .false.
     IF (DateTime_XML(18:18) .ne. ':'   ) CorrectFormat = .false.
     IF (DateTime_XML(21:21) .ne. ':'   ) CorrectFormat = .false.
-    if (.not. old_format) then
-       IF (DateTime_XML(24:24) .ne. '.'   ) CorrectFormat = .false.
-    end if
+    IF (DateTime_XML(24:24) .ne. '.'   ) CorrectFormat = .false.
 
     ! check if the numbers are really numbers
     IF (verify(Year,       "0123456789") .ne. 0) CorrectFormat = .false.
@@ -2990,12 +3323,8 @@ contains
     IF (.not. CorrectFormat) THEN
        print *,"ERROR in Convert_XML_to_Num_DateTime()"
        print *,"Could not interpret XML DateTime string, since it does"
-       if (old_format) then
-          print *,"not conform to the definition: <UTC=YYYY-MM-DDTHH:MM:SS>"
-       else
-          print *,"not conform to the definition: "//&
+       print *,"not conform to the definition: "//&
                "<UTC=YYYY-MM-DDTHH:MM:SS.UUUUUU>"
-       end if
        print *,"DateTime_XML = ",trim(DateTime_XML)
        ! leave the DateTime value missing
        return
@@ -3114,19 +3443,16 @@ contains
 
   end function Convert_KVT_to_XML_DateTime
     !  #]
-  function Convert_XML_to_KVT_DateTime(DateTime_XML,WorkaroundMicroSeconds) &
-       result(DateTime_KVT)
+  function Convert_XML_to_KVT_DateTime(DateTime_XML) result(DateTime_KVT)
     !  #[
     character(len=maxlen_DateTime_XML), &
                             intent(in) :: DateTime_XML ! len = 30 (or 23)
     character(len=maxlen_DateTime_KVT) :: DateTime_KVT ! result    ! len = 27
-    logical, optional,      intent(in) :: WorkaroundMicroSeconds
 
     ! local variable
     TYPE(DateTimeType)  :: DateTime
 
-    DateTime     = Convert_XML_to_Num_DateTime(DateTime_XML, &
-                                               WorkaroundMicroSeconds)
+    DateTime     = Convert_XML_to_Num_DateTime(DateTime_XML)
     DateTime_KVT = Construct_KVT_DateTime(DateTime)
 
   end function Convert_XML_to_KVT_DateTime
@@ -3506,132 +3832,120 @@ contains
 
   end subroutine add_xml_item
     !  #]
- 
-  !---------------------------------------
-  ! some old print routines (to be phased out?)
-  !---------------------------------------
-  function int1_2txt(r,int_type) result(txt)
-    !  #[
-    !     Poli   21-02-2006
-    ! convert an integer to text, taking into account that
-    ! the input integer might have the missing value
+  subroutine verify_correct_kvt_format(str_value,data_type,field_name,&
+                                       verified_str_value, error_flag)
+    !  #[ ensure correct kvt format, and issue a warning if it was wrong
+    ! method: convert to a numerical value first.
+    ! then convert back to the KVT string format
+    ! finally verify that the result is identical to the input string
 
-    integer(i1_),      intent(in)  :: r
-    character(len=*),  optional, intent(in) :: int_type
-    character(len=13)              :: txt ! result
+    character(len=*), intent(in) :: str_value  ! input
+    character(len=*), intent(in) :: data_type  ! input
+    character(len=*), intent(in) :: field_name ! input
+    character(len=len(str_value)), &
+                      intent(out) :: verified_str_value ! output
+    integer,          intent(out) :: error_flag         ! output
 
-    ! local variable
-    character(len=10) :: formatstring
-    logical           :: missing_value
+    ! local variables 
+    integer           :: expected_str_length
+!    integer(IntAc)    :: num_value_IntAc
+!    integer(IntAuc)   :: num_value_IntAuc
+!    integer(IntAs)    :: num_value_IntAs
+!    integer(IntAus)   :: num_value_IntAus
+    integer(IntAl)    :: num_value_IntAl
+!    integer(IntAul)   :: num_value_IntAul
+!    integer(IntAd)    :: num_value_IntAd
+    real(FAdoxy)      :: num_value_FAdoxy
+!    character(len=maxlen_IntAc)  :: str_value_IntAc
+!    character(len=maxlen_IntAuc) :: str_value_IntAuc
+!    character(len=maxlen_IntAs)  :: str_value_IntAs
+!    character(len=maxlen_IntAus) :: str_value_IntAus
+    character(len=maxlen_IntAl)  :: str_value_IntAl
+!    character(len=maxlen_IntAul) :: str_value_IntAul
+!    character(len=maxlen_IntAd)  :: str_value_IntAd
+    character(len=maxlen_FAdo76) :: str_value_FAdo76
+
+    ! init to an invalid value that will surely be noticed downstream
+    verified_str_value(:) = '!'
+    error_flag = no_error
+    expected_str_length = -1
+
+    select case(trim(data_type))
+    case('IntAl')
+       !  #[ verify the IntAl format
+       expected_str_length = maxlen_IntAl
+       if (len_trim(str_value) .gt. 0) then
+          read(str_value,*,err=950) num_value_IntAl
+       else
+          num_value_IntAl = missing_indicator_IntAl
+       end if
+       call SetIntAl(num_value_IntAl,str_value_IntAl,error_flag)
+       IF (error_flag .ne. no_error) goto 999
+       verified_str_value = str_value_IntAl
+       !  #]
+    case('FAdo76')
+       !  #[ verify the FAdo76 format
+       expected_str_length = maxlen_FAdo76
+       if (len_trim(str_value) .gt. 0) then
+          read(str_value,*,err=950) num_value_FAdoxy
+       else
+          num_value_FAdoxy = missing_indicator_FAdoxy
+       end if
+       call SetFAdo76(num_value_FAdoxy,str_value_FAdo76,error_flag)
+       IF (error_flag .ne. no_error) goto 999
+       verified_str_value = str_value_FAdo76
+       !  #]
+    case default
+       !  #[ catch unknown data types
+       call logmsg(log_warn,'WARNING in verify_correct_kvt_format: '//&
+            'a check has not yet been implemented for datatype: '//&
+            trim(data_type)//'. Please use this testcase to implement it.')
+       verified_str_value = str_value
+       return 
+       !  #]
+    end select
+
+    if (len(str_value) .ne. expected_str_length) then
+       if (len(str_value) .lt. expected_str_length) then
+          call logmsg(log_warn,'ERROR in verify_correct_kvt_format: '//&
+               'string length seems to short to hold a kvt number of '//&
+               'type '//trim(data_type)//' for '//&
+               'fieldname: '//trim(field_name))
+          error_flag = error_programming
+          return
+       else
+          call logmsg(log_warn,'WARNING in verify_correct_kvt_format: '//&
+               'string length seems to long for a kvt number of '//&
+               'type '//trim(data_type)//&
+               '. Result will have additional spaces. '//&
+               'fieldname: '//trim(field_name))
+       end if
+    end if
     
-    formatstring = "(i13)"
+    if (trim(verified_str_value) .ne. trim(str_value)) then
+       call logmsg(log_warn,"WARNING in verify_correct_kvt_format: "//&
+            "KVT string format check failed for field: "//&
+            trim(field_name)//". Current string value is: "//&
+            trim(str_value)//" but this should be: "//trim(verified_str_value))
+    end if
 
-    missing_value=.false.
-    missing_value=r.eq.missing_indicator_IntAc
-    if (present(int_type)) then
-       print *,'ERROR: int1_2txt received an optional argument ',int_type
-    endif
-    
-    if (missing_value) then
-       txt = "[missing]"
-    else
-       write(txt,formatstring) r
-    endif
+    return
 
-  end function int1_2txt
-    !  #]
-  function int2_2txt(r,int_type) result(txt)
-    !  #[
-    !     Poli   21-02-2006
-    ! convert an integer to text, taking into account that
-    ! the input integer might have the missing value
+950 call logmsg(log_error,'ERROR in verify_correct_kvt_format: '//&
+         'could not convert input string to numercial value for field: '//&
+         trim(field_name)//". Current string value is: "//&
+         trim(str_value)//". Datetype was expected to be: "//&
+         trim(data_type))
+    error_flag = error_programming
+    return
 
-    integer(i2_),      intent(in)  :: r
-    character(len=*),  optional, intent(in) :: int_type
-    character(len=13)              :: txt ! result
+999 call logmsg(log_error,'ERROR in verify_correct_kvt_format: '//&
+         'string conversion failed. Premature exit of '//&
+         'subroutine verify_correct_kvt_format...')
+    error_flag = error_programming
+    return
 
-    ! local variable
-    character(len=10) :: formatstring
-    logical           :: missing_value
-    
-    formatstring = "(i13)"
-
-    missing_value=.false.
-    missing_value=r.eq.missing_indicator_IntAs
-    if (present(int_type)) then
-       if (trim(int_type) .eq. 'IntAuc') &
-          missing_value=r.eq.missing_indicator_IntAuc
-    endif
-
-    if (missing_value) then
-       txt = "[missing]"
-    else
-       write(txt,formatstring) r
-    endif
-
-  end function int2_2txt
-    !  #]
-  function int4_2txt(r,int_type) result(txt)
-    !  #[
-    !     Poli   21-02-2006
-    ! convert an integer to text, taking into account that
-    ! the input integer might have the missing value
-
-    integer(i4_),      intent(in)  :: r
-    character(len=*),  optional, intent(in) :: int_type
-    character(len=13)              :: txt ! result
-
-    ! local variable
-    character(len=10) :: formatstring
-    logical           :: missing_value
-    
-    formatstring = "(i13)"
-
-    missing_value=.false.
-    missing_value=r.eq.missing_indicator_IntAl
-    if (present(int_type)) then
-       if (trim(int_type) .eq. 'IntAus') &
-          missing_value=r.eq.missing_indicator_IntAus
-    endif
-
-    if (missing_value) then
-       txt = "[missing]"
-    else
-       write(txt,formatstring) r
-    endif
-
-  end function int4_2txt
-    !  #]
-  function int8_2txt(r,int_type) result(txt)
-    !  #[
-    !     Poli   21-02-2006
-    ! convert an integer to text, taking into account that
-    ! the input integer might have the missing value
-
-    integer(i8_),      intent(in)  :: r
-    character(len=*),  optional, intent(in) :: int_type
-    character(len=13)              :: txt ! result
-
-    ! local variable
-    character(len=10) :: formatstring
-    logical           :: missing_value
-    
-    formatstring = "(i13)"
-
-    missing_value=.false.
-    missing_value=r.eq.missing_indicator_IntAd
-    if (present(int_type)) then
-       if (trim(int_type) .eq. 'IntAul') &
-          missing_value=r.eq.missing_indicator_IntAul
-    endif
-
-    if (missing_value) then
-       txt = "[missing]"
-    else
-       write(txt,formatstring) r
-    endif
-
-  end function int8_2txt
+  end subroutine verify_correct_kvt_format
     !  #]
   !---------------------------------------
 end module EE_CFI_Datatypes

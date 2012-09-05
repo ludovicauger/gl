@@ -18,14 +18,15 @@ SUBROUTINE OBATABS(KTSLOTNO,&
 
 !**   MODIFICATIONS
 !     -------------
-!      M. Janousek 01-04-16 : Replace EGGDIR by ELALO2XY
-!      S. Kertesz 02-06 : Corrected ELON1, ELON2 for LAM test
-!      C. Fischer 03-04-09 : cleaned out lam+tovs+sm case (obsolete)
-!      C. Fischer 04-10-07 : print warning if obs outside LAM domain
-!                            with a 'grepgeom' tag for listing check
-!      JD. Gril 23-Nov-2004 : Modifs for Mercator Rotated Tilted
+!        M. Janousek 01-04-16 : Replace EGGDIR by ELALO2XY
+!        S. Kertesz 02-06 : Corrected ELON1, ELON2 for LAM test
+!        C. Fischer 03-04-09 : cleaned out lam+tovs+sm case (obsolete)
+!        C. Fischer 04-10-07 : print warning if obs outside LAM domain
+!                              with a 'grepgeom' tag for listing check
+!        JD. Gril 23-Nov-2004 : Modifs for Mercator Rotated Tilted
 !      R. Randriamampianina 28-May-2009 : Skip first area check of obs, if LRPLANE
-!      K. Yessad (Jan 2010): remove useless variables.
+!        K. Yessad (Jan 2010): remove useless variables.
+!        A. Geer   (Jan 2012): new obstype for all-sky
 !     ------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -38,7 +39,8 @@ USE YOMCMA   , ONLY : NMXOTP
 USE YOMLUN   , ONLY : NULERR   ,NULOUT
 USE YOMCST   , ONLY : RPI      
 USE YOMCOCTP , ONLY : NSATEM   ,NSTMCD   ,NSTOVS   ,NSTRESAT   ,&
- & NGTHR1   ,NGTHRB   ,NGTHR2   ,NSSMI   ,NSCATT, NSMOS, NTCWC 
+ & NGTHR1   ,NGTHRB   ,NGTHR2   ,NSSMI   ,NSCATT, NSMOS, NTCWC ,&
+ & NALLSKY 
 USE YOMGEM   , ONLY : NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET
 USE YEMGEO   , ONLY : ELON1    ,ELAT1    ,ELON2    ,ELAT2    ,&
  & EDELX    ,EDELY    ,ELON0    ,ELAT0    ,ELONC    ,ELATC    ,&
@@ -147,7 +149,7 @@ DO JOBS = 1 , KOBTOT
 
 !*          1.1.5 MAPPING OF OBS. ARRAY TO MODEL ARRAYS
 
-  IF (IOTP == NSATEM) THEN
+  IF (IOTP == NSATEM .OR. IOTP == NALLSKY) THEN
     ICDTYP = ROBHDR(JOBS,MDB_CODETYPE_AT_HDR)
     IF (ICDTYP == NGTHR1 .OR. ICDTYP == NGTHR2 .OR.&
        & ICDTYP == NGTHRB .OR.&

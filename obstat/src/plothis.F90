@@ -1,4 +1,4 @@
-subroutine plothis(js,js2,xdim,ydim,ctypar,cpif,lpublish,ldairs,ldiasi,ldplothistbias,ldloghistogram)
+subroutine plothis(js,js2,xdim,ydim,ctypar,cpif,lpublish,ldairs,ldiasi,ldcris,ldplothistbias,ldloghistogram)
 
    ! Generate a classic histogram plot for stat no.js
    ! In a Magics page of size (xdim,ydim)
@@ -20,6 +20,7 @@ real, intent(in) :: xdim,ydim   ! dimension of allocated plot page
 logical, intent(in) :: lpublish ! alters plot for publishing
 logical, intent(in) :: ldairs   ! airs data
 logical, intent(in) :: ldiasi   ! iasi data
+logical, intent(in) :: ldcris   ! CrIS data
 logical, intent(in) :: ldplothistbias   ! plot bias histogram
 logical, intent(in) :: ldloghistogram   ! plot y-axis with log scaling
 
@@ -71,7 +72,6 @@ call psetr('TEXT_BOX_X_POSITION',0.02)
 call psetr('TEXT_BOX_X_LENGTH',xdim-0.02)
 call psetr('TEXT_BOX_Y_POSITION',ydim-ydim*yamtit )
 call psetr('TEXT_BOX_Y_LENGTH',ydim*yamtit-0.02)
-call psetc('TEXT_QUALITY','MEDIUM')
 call psetc('TEXT_COLOUR','BLACK')
 call psetc('TEXT_JUSTIFICATION','LEFT')
 call pseti('TEXT_LINE_COUNT',3)
@@ -79,8 +79,11 @@ call psetc('TEXT_LINE_1',trim(ctitle) )
 call psetc('TEXT_LINE_2',ctypar)
 call psetc('TEXT_LINE_3',cpif)
 call psetr('Text_font_size',xdim*zgap/3.3)
-call psetc('text_quality','medium')
 call ptext
+! To fix a temporary problem with magics++
+call psetc('LEGEND', 'OFF')
+call psetc('GRAPH_SHADE_COLOUR', 'WHITE')
+! end of fix 
 
       ! 2. Subtitles
 
@@ -234,6 +237,7 @@ call psetc('SUBPAGE_FRAME','OFF')
 call psetc('SUBPAGE_FRAME_COLOUR','BLACK')
 xsubdim=xdim/2.-1.3*xdim*zgap
 call psetr('SUBPAGE_X_LENGTH',xsubdim )
+call psetr('SUBPAGE_X_POSITION',xdim/2.+xdim*zgap )
 if (inumhist==1) call psetr('SUBPAGE_X_POSITION',xdim*zgap )
 if (inumhist==2) call psetr('SUBPAGE_X_POSITION',xdim/2.+xdim*zgap )
 zylen=ydim*(1.-yamtit-yamsub)-2.*ydim*zgap
@@ -275,6 +279,7 @@ else
   imaxloc=sta(js)%nbbin
 endif
 inumbin=imaxloc-iminloc+1
+
 call psetr('AXIS_MIN_VALUE',zvalxx(iminloc))
 call psetr('AXIS_MAX_VALUE',zvalxx(imaxloc))
 call psetc ('AXIS_MINOR_TICK',    'OFF')
@@ -329,13 +334,13 @@ else
 endif
 call psetr('AXIS_MAX_VALUE',ymax)
 call psetc('AXIS_TICK_LABEL_TYPE','NUMBER')
-call psetr('AXIS_TICK_LABEL_HEIGHT',ydim*zgap/4. )
+call psetr('AXIS_TICK_LABEL_HEIGHT',ydim*zgap/3. )
 call paxis
 
            ! Plot histogram(s)
 
 call psetc('GRAPH_TYPE','BAR')
-call psetc('GRAPH_SHADE','OFF')
+call psetc('GRAPH_SHADE','ON')
 call pseti('GRAPH_LINE_THICKNESS',1)
 ! width is nbbin-1 because the edge bars have half-width only
 !!!call psetr('GRAPH_BAR_WIDTH',xsubdim/abs(sta(js)%nbbin-1+ztiny) )
@@ -407,8 +412,7 @@ if(lwhiskers)then
     call psetc('GRAPH_LINE_COLOUR',cplcolour(  max(1,size(cplcolour) )))
     call pset1r('GRAPH_CURVE_X_VALUES',zx2,sta(js)%nbbin)
     zx2(:)=zx2(:)*zmult
-    !!!!!!!!!!zy2(:)=zy(:)*.98
-    zy2(:)=zy(:)*0.85
+    zy2(:)=zy(:)*0.95
     call pset1r('GRAPH_CURVE_Y_VALUES',zy2,sta(js)%nbbin)
     call pgraph
   endif

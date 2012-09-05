@@ -2,7 +2,7 @@ MODULE YOMDB
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
-USE PARCMA, ONLY : JPMXUP, JPMXENKF, JPMXFCDIAG, JPXTSL, JPMX_SATOB_WEIGHT, JPMX_LIMB_TAN, &
+USE PARCMA, ONLY : JPMXUP, JPMXENKF, JPMXENDA, JPMXFCDIAG, JPXTSL, JPMX_SATOB_WEIGHT, JPMX_LIMB_TAN, &
   & JPMX_RADAR_NIV, JPMX_AK, JP_NUMEV
 USE OML_MOD , ONLY : OML_MY_THREAD
 IMPLICIT NONE
@@ -39,16 +39,14 @@ CHARACTER(LEN= 20) :: CSTATUSDB(JPMAXSIMDB) = (/(' ', i=1,JPMAXSIMDB)/)
 INTEGER(KIND=JPIM), allocatable :: nactivedb(:) ! Index to NHANDLEDB() for active DB
 CHARACTER(LEN= 20), allocatable :: cactivedb(:) ! Say 'ECMA' or 'CCMA'
 
-!***  NPOOLS_* for most common databases
-INTEGER(KIND=JPIM) :: NPOOLS_CCMA    = 0
-INTEGER(KIND=JPIM) :: NPOOLS_ECMA    = 0
-INTEGER(KIND=JPIM) :: NPOOLS_ECMASCR = 0
 !***  Miscellaneous
 LOGICAL :: L_DEBUG   = .FALSE.
 LOGICAL :: L_SWAPOUT = .FALSE.
 LOGICAL :: L_CANARI  = .FALSE.
 LOGICAL :: L_CANALT  = .FALSE.
 LOGICAL :: L_REDUC   = .FALSE.
+LOGICAL :: L_SETACTIVE   = .FALSE.   ! when true it will set data to active if true_obsvalue!=obsvalue (for averaging) 
+                                     ! This allows to use obsort SQLs request to shuffle from ECMA to CCMA
 
 TYPE robaux_t
 SEQUENCE

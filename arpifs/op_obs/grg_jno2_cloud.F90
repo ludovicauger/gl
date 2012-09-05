@@ -127,8 +127,11 @@ IF (LHOOK) CALL DR_HOOK('GRG_JNO2_CLOUD',0,ZHOOK_HANDLE)
 ZSZA(:)=0._JPRB
 !*       1.   Convert solar elevation to SZA
 DO JL=KSTART,KPROF
-  IF (ZSOL(JL) == RMDI) ZSOL(JL)=45.0_JPRB  !Set missing SOE values to 45 deg
-  ZSOL(JL) = 90._JPRB-PSOL(JL)
+  IF (PSOL(JL) == RMDI) THEN
+    ZSOL(JL)=45.0_JPRB  !Set missing SOE values to 45 deg
+  ELSE
+    ZSOL(JL) = 90._JPRB-PSOL(JL)
+  ENDIF
   ZSZA_H(JL)=COS(RPI/180.0_JPRB*(ZSOL(JL)))
   ZSZA(JL) = MAX(0.01_JPRB,ZSZA_H(JL))
 ENDDO

@@ -24,7 +24,7 @@ CREATE VIEW obsdist_hdr2allsky_body AS
        AND (codetype = $codetype OR $codetype = -1)
        AND (sensor = $sensor OR $sensor = -1)
        AND (window_offset = $hdr_min OR $hdr_min = -1)
-       AND (obstype = $satem) AND (codetype = $ssmi)
+       AND (obstype = $allsky) AND (codetype = $ssmi)
        AND  allsky_body.len > 0
        AND  allsky_body.len == body.len
        AND  paral($pe, distribid)

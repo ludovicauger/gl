@@ -47,25 +47,19 @@ sta1_loop: do js=1,insdef
 
   if ((sta(js)%kind==4).or.(sta(js)%kind==7)) cycle sta1_loop
 
-  if (cstatfilter /= 'none' .and. &
-      index(sta(js)%comment,trim(cstatfilter)) .ge. 1) cycle sta1_loop
-
   sta2_loop: do js2=1,insdef2
     if (linboth(js2)) cycle
-     !!if (ipointer_set2(js)/=-999) cycle sta2_loop
     if ((sta2(js2)%kind==4).or.(sta2(js2)%kind==7)) cycle sta2_loop
-    if (cstatfilter /= 'none' .and. &
-      index(sta2(js)%comment,trim(cstatfilter)) .ge. 1) cycle sta2_loop
 
-    if (sta(js)%kind/=sta2(js2)%kind) cycle sta2_loop         ! stat kind diff
+     !!if (ipointer_set2(js)/=-999) cycle sta2_loop
+    if (sta(js)%kind/=sta2(js2)%kind) cycle sta2_loop   ! stat kind diff
     if (sta(js)%north/=sta2(js2)%north) cycle sta2_loop ! north lim diff
     if (sta(js)%south/=sta2(js2)%south) cycle sta2_loop ! south lim diff
-    if (sta(js)%east/=sta2(js2)%east) cycle sta2_loop  ! mergesoft: east lim diff
+    if (sta(js)%east/=sta2(js2)%east) cycle sta2_loop   ! mergesoft: east lim diff
     if (sta(js)%west/=sta2(js2)%west) cycle sta2_loop  ! mergesoft: west lim diff
     if (sta(js)%vmin/=sta2(js2)%vmin) cycle sta2_loop  ! mergesoft: vmin lim diff
     if (sta(js)%vmax/=sta2(js2)%vmax) cycle sta2_loop  ! mergesoft: vmax lim diff
     if (sta(js)%flagsel(1)/=sta2(js2)%flagsel(1)) cycle sta2_loop  ! mergesoft: flagsel diff
-    if (sta(js)%nbtyp/=sta2(js2)%nbtyp) cycle sta2_loop  ! mergesoft: nbtyp diff
     if (sta(js)%nbpar/=sta2(js2)%nbpar) cycle sta2_loop  ! mergesoft: nbpar diff
     if (sta(js)%nbins/=sta2(js2)%nbins) cycle sta2_loop  ! mergesoft: nbinstrum diff
     if (sta(js)%nbitm/=sta2(js2)%nbitm) cycle sta2_loop  ! mergesoft: nbitm diff
@@ -75,15 +69,27 @@ sta1_loop: do js=1,insdef
     if (sta(js)%idirec.neqv.sta2(js2)%idirec) cycle sta2_loop  ! mergesoft: idirec diff
     if (sta(js)%isvect.neqv.sta2(js2)%isvect) cycle sta2_loop  ! mergesoft: isvect diff
     if (sta(js)%irhum.neqv.sta2(js2)%irhum) cycle sta2_loop  ! mergesoft: irhum diff
-    do jj=1,sta(js)%nbtyp
-      if (sta(js)%typ(jj)/=sta2(js2)%typ(jj)) cycle sta2_loop  ! mergesoft: type diff
-    enddo
+    ! check types only if the stat block reportype is not defined
+    if (sta(js)%instrum(1) /= -1 .and. sta2(js2)%instrum(1) /= -1) then
+     if (sta(js)%nbtyp/=sta2(js2)%nbtyp) cycle sta2_loop  ! mergesoft: nbtyp diff
+     do jj=1,sta(js)%nbtyp
+       if (sta(js)%typ(jj)/=sta2(js2)%typ(jj)) cycle sta2_loop  ! mergesoft: type diff
+     enddo
+    endif
     do jj=1,sta(js)%nbpar
       if (sta(js)%par(jj)/=sta2(js2)%par(jj)) cycle sta2_loop  ! mergesoft: param diff
     enddo
+    do jj=1,sta(js)%nbsurf
+      if (sta(js)%surfs(jj)/=sta2(js2)%surfs(jj)) cycle sta2_loop  ! mergesoft: param diff
+    enddo
     do jj=1,sta(js)%nbins
-      if (sta(js)%instrum(jj)/=sta2(js2)%instrum(jj)) &
+      if (sta(js)%reportype(jj) /= -1 .and. sta2(js2)%reportype(jj) /= -1) then
+        if (sta(js)%reportype(jj)/=sta2(js2)%reportype(jj)) &
                                            cycle sta2_loop  ! mergesoft: instrum diff
+      else
+        if (sta(js)%instrum(jj)/=sta2(js2)%instrum(jj)) &
+                                           cycle sta2_loop  ! mergesoft: instrum diff
+      endif
     enddo
 
     do jj2=1,sta2(js2)%nbitm
@@ -102,7 +108,8 @@ sta1_loop: do js=1,insdef
     endif
     ! nbbin must be the same for histogram, rmsplot (rmsplot default=0)
     !                            timeprofile,autocovariances
-    if ((sta(js)%kind==1).or.(sta(js)%kind==2).or. &
+    !if ((sta(js)%kind==1).or.(sta(js)%kind==2).or. &
+    if ((sta(js)%kind==2).or. &
         (sta(js)%kind==5).or.(sta(js)%kind==6)) then
       if (sta(js)%nbbin/=sta2(js2)%nbbin) cycle sta2_loop  ! mergesoft: nbbin diff
     endif
@@ -140,7 +147,7 @@ if (.not.ldmerge .and. .not.lfilter) return   ! do not actually merge if only ch
 
 do js=1,insdef
   is2=ipointer_set2(js)
-  if ( cstatfilter /= 'none' .and. index(sta(js)%comment,trim(cstatfilter)) .ge. 1 ) then
+  if ( index(sta(js)%comment,'NEWSTATB') .ge. 1 ) then
       ! Reset auxiliary soft stats (for security)
       sta(js)%pop(:,:,:,:)=0
       sta(js)%stat(:,:,:,:,idxmin)=zhuge
@@ -189,7 +196,10 @@ do js=1,insdef
   elseif (lfilter) then
       ! Reset auxiliary soft stats (for security)
       sta(js)%pop(:,:,:,:)=0
-      sta(js)%stat(:,:,:,:,:)=0.
+      sta(js)%stat(:,:,:,:,idxmin)=zhuge
+      sta(js)%stat(:,:,:,:,idxmax)=-zhuge
+      sta(js)%stat(:,:,:,:,idxavg)=0.
+      sta(js)%stat(:,:,:,:,idxrms)=0.
   else
     print*,'mergesoft: Warning! No match found for statdef no.',js
   endif

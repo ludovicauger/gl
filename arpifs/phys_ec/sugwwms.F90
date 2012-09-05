@@ -11,6 +11,7 @@ SUBROUTINE SUGWWMS(KSMAX)
 !          MODIFICATIONS
 !          -------------
 !          P. Bechtold, ECMWF (October 2008) Redefine computation of launch level
+!                ""           (October 2011) Switch off LRFRIC if NFLEVG=137
 
 
 !--------------------------------------------------------------------------------
@@ -18,7 +19,7 @@ SUBROUTINE SUGWWMS(KSMAX)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 USE YOMDIM    ,ONLY : NFLEVG
 USE YOMSTA    ,ONLY : STPRE
-USE YOMCT0    ,ONLY : NCONF
+USE YOMCT0    ,ONLY : NCONF, LRFRIC
 USE YOMDYN    ,ONLY : TSTEP
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN    ,ONLY : NULOUT,NULNAM
@@ -96,6 +97,13 @@ ENDIF
 CALL POSNAM(NULNAM,'NAMGWWMS')
 READ (NULNAM,NAMGWWMS)
 GTPHYGWWMS=INT(GTPHYGWWMS/TSTEP)*TSTEP
+
+!*  SET RAYLEIGH FRICTION TO FALSE IF NFLEVG>100 AND PTOP<1hPa
+!*  ----------------------------------------------------------
+IF (LRFRIC.AND.NFLEVG==137) THEN
+   LRFRIC=.FALSE.
+   WRITE(UNIT=NULOUT,FMT='('' SUGWWMS: ATTENTION LRFRIC RESET TO '',L1,'' FOR NFLEVG = '',I4)') LRFRIC,NFLEVG
+ENDIF
 
 WRITE(UNIT=NULOUT,FMT='('' SUGWWMS: ZLAUNCHP = '',F7.1,'' GFLUXLAUN = '',F7.5,&
       & '' GCSTAR = '',F5.1,'' GTPHYGWWMS = '',F6.0)') ZLAUNCHP,GFLUXLAUN,GCSTAR,GTPHYGWWMS

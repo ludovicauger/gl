@@ -6,22 +6,23 @@ program GenerateRBCdata
   !     written by: P. Poli
   !     created:    11-04-2006
   !
-  !     Modifications:
-  !     D. Tan,     03-May-2006 Rename T1_FP to TA_FP, T2_FP to TB_FP.
-  !     12-May-2006  D. Tan       Null use of ParKind1 module
-  !     07-Aug-2006  D. Tan       Switch Model_Tenti to select i/o filenames
-  !     30-Oct-2006  J. de Kloe   added r8_ to some constants 
-  !                               and added the use_read_grid switch
-  !     30-Jan-2007  P. Poli      modified text outputs to reflect value 
-  !                               of the Model_Tenti switch
-  !     30-Jul-2007  J. de Kloe   adapt to changed interface of Fill_FH_Items
-  !     16-Oct-2007  P. Poli      change RBC default dates
-  !     14-Nov-2007  J. de Kloe   decrease validity_period with 1 ms
-  !     07-Dec-2007  J. de Kloe   adapted to changed FH/MPH interface
-  !     16-Jan-2008  J. de Kloe   phase out integer kind i_
-  !     25-Feb-2008  D. Tan       New FixedHeader.System and MPH.Proc_Center
-  !     12-Mar-2008  J. de Kloe   adapt to changed interface of DirectBinaryIO
-  !     04-Sep-2009  D. Tan       added r8_ precision to some constants
+  ! Modifications:
+  ! D. Tan,     03-May-2006 Rename T1_FP to TA_FP, T2_FP to TB_FP.
+  ! 12-May-2006  D. Tan       Null use of ParKind1 module
+  ! 07-Aug-2006  D. Tan       Switch Model_Tenti to select i/o filenames
+  ! 30-Oct-2006  J. de Kloe   added r8_ to some constants 
+  !                           and added the use_read_grid switch
+  ! 30-Jan-2007  P. Poli      modified text outputs to reflect value 
+  !                           of the Model_Tenti switch
+  ! 30-Jul-2007  J. de Kloe   adapt to changed interface of Fill_FH_Items
+  ! 16-Oct-2007  P. Poli      change RBC default dates
+  ! 14-Nov-2007  J. de Kloe   decrease validity_period with 1 ms
+  ! 07-Dec-2007  J. de Kloe   adapted to changed FH/MPH interface
+  ! 16-Jan-2008  J. de Kloe   phase out integer kind i_
+  ! 25-Feb-2008  D. Tan       New FixedHeader.System and MPH.Proc_Center
+  ! 12-Mar-2008  J. de Kloe   adapt to changed interface of DirectBinaryIO
+  ! 04-Sep-2009  D. Tan       added r8_ precision to some constants
+  ! 07-Jul-2011  J. de Kloe   remove workarounds to read old L1B file versions
   !
   !  #]
   !  #[ Modules used
@@ -34,10 +35,8 @@ program GenerateRBCdata
        maxlen_file_class, maxlen_system
   USE MainProductHeader, only: maxlen_proc_stage, maxlen_proc_center
 
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-                              VerbosityReport, print_verbosity_setting
   USE Compiler_Features, only: newline
-  USE ErrorHandler, only: no_error, program_abort, error_allocate, &
+  USE ErrorHandler, only: no_error, error_allocate, &
                           error_programming, request_program_to_stop
   USE Numerics, only: r8_
   USE EE_CFI_Datatypes, only: IntAs, PrintDateTime, SetDateTime, &
@@ -47,7 +46,7 @@ program GenerateRBCdata
                               IncrementDateTime
   USE TentiSpectrum, only: read_tentispectrum, read_trans, read_grid
   USE LunManager, only: get_lun, free_lun
-  USE Logging, only: logmsg,log_error
+  USE Logging, only: logmsg,log_error,program_abort
   USE GenerateRBC_settings, only : Model_Tenti, &
                                    set_default_GenRBC_settings, &
                                    get_cmdline_options_GenRBC, &
@@ -135,8 +134,7 @@ program GenerateRBCdata
   standalone_version=.true.
 
 !  call InitWriteRBCfileModule(error_flag)
-  call InitWriteRBCfileModule(standalone_version,&
-                              error_flag, ChoosenVerbosity=VerbosityReport)
+  call InitWriteRBCfileModule(standalone_version,error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitWriteRBCfileModule()")
 

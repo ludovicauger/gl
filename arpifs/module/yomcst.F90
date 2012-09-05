@@ -25,12 +25,14 @@ REAL(KIND=JPRB) :: RNAVO
 
 ! A1.1 Astronomical constants
 ! * RDAY         : duration of the solar day
+! * RDAYI        : invariant time unit of 86400s
 ! * REA          : astronomical unit (mean distance Earth-sun)
 ! * REPSM        : polar axis tilting angle
 ! * RSIYEA       : duration of the sideral year
 ! * RSIDAY       : duration of the sideral day
 ! * ROMEGA       : angular velocity of the Earth rotation
 REAL(KIND=JPRB) :: RDAY
+REAL(KIND=JPRB) :: RDAYI
 REAL(KIND=JPRB) :: REA
 REAL(KIND=JPRB) :: REPSM
 REAL(KIND=JPRB) :: RSIYEA
@@ -67,7 +69,6 @@ REAL(KIND=JPRB) :: RI0
 ! * RMCO2        : CO2 (carbon dioxyde) molar mass
 ! * RMCH4        : CH4 (methane) molar mass
 ! * RMN2O        : N2O molar mass
-! * RMSF6        : SF6 molar mass
 ! * RMCO         : CO (carbon monoxyde) molar mass
 ! * RMHCHO       : HCHO molar mass
 ! * RMNO2        : NO2 (nitrogen dioxyde) molar mass
@@ -88,7 +89,6 @@ REAL(KIND=JPRB) :: RETV
 REAL(KIND=JPRB) :: RMCO2
 REAL(KIND=JPRB) :: RMCH4
 REAL(KIND=JPRB) :: RMN2O
-REAL(KIND=JPRB) :: RMSF6
 REAL(KIND=JPRB) :: RMCO
 REAL(KIND=JPRB) :: RMHCHO
 REAL(KIND=JPRB) :: RMNO2

@@ -15,7 +15,7 @@ SAFEGUARD;
 CREATE VIEW obsort_allsky AS
   SELECT target, seqno, "*@allsky"
     FROM index, hdr, sat, radiance, allsky
-   WHERE obstype = $satem
+   WHERE obstype = $allsky
      AND codetype = $ssmi
      AND (   ($all = 1)
 	  OR ($all = 0 AND report_status.active = 1)

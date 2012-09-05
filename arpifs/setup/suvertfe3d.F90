@@ -1,12 +1,5 @@
 SUBROUTINE SUVERTFE3D
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG
-USE YOMGEM   , ONLY : YRVETA
-USE YOMCVER  , ONLY : RDERI
-
 !**** *SUVERTFE3D*  - Setup VERTical Finite Element Derivative based on
 !                    cubic (3) elements
 
@@ -25,11 +18,6 @@ USE YOMCVER  , ONLY : RDERI
 
 !        Implicit arguments :
 !        --------------------
-!        YOMDIM
-!        YOMLUN
-!        YOMGEM
-!        YOMCVER
-!        YOMMP
 
 !     Method.
 !     -------
@@ -50,6 +38,15 @@ USE YOMCVER  , ONLY : RDERI
 !     --------------
 !        Original : 2004-10
 !        K. Yessad (Sep 2008): use VFE_ETAH and VFE_ETAF
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMGEM   , ONLY : YRVETA
+USE YOMVERTFE, ONLY : RDERI
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

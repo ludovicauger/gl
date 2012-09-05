@@ -1,4 +1,4 @@
-#!/bin/csh
+#!/usr/bin/env csh
 
 # these settings may be changed before starting the L2BP installation
 

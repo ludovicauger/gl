@@ -66,22 +66,23 @@ SUBROUTINE SUVPOS(CDCONF,PPLEV,KPPLEV,KI2FLD,KN2FLD,KI3FLD,KN3FLD,KINDLEV,&
 !      R. El Khatib : 03-04-17 Fullpos improvments
 !      R. El Khatib : 03-11-13 Fix on QFPTYPE%ISPD
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib: 19-Jul-2012 LFIT* => NFIT* + NFITS, NFITH, NSPFIL*
 !     ------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARFPOS  , ONLY : JPOSDYN
+USE YOMLUN   , ONLY : NULOUT
 USE YOMAFN   , ONLY : TFP_DYNDS,TFP_U    ,TFP_V    ,TFP_PSI  ,TFP_KHI  ,&
- & TFP_ABS  ,TFP_VOR  ,TFP_DIV  ,TFP_TN   ,TFP_TX   ,TFP_HUN  ,&
- & TFP_HUX  ,TFP_P    ,TFP_TH   ,TFP_PV   ,&
- & TFP_SMC  ,TFP_ASMC ,TFP_T
-USE YOMFPC   , ONLY : NFPDOM   ,CFPFMT   ,NFPXLEV  ,LFITP    ,LFITT    ,&
- & LFITV    ,LFITI
+ & TFP_ABS  ,TFP_VOR  ,TFP_DIV  ,TFP_TN   ,TFP_TX   ,TFP_HUN  ,TFP_HUX  ,&
+ & TFP_SMC  ,TFP_ASMC
+USE YOMFPC   , ONLY : NFPDOM   ,CFPFMT   ,NFPXLEV  ,LTRACEFP ,&
+ & NFITP    ,NFITT    ,NFITV    ,NFITI    ,NFITH    ,NFITS
 USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN ,MYSFSET
 USE YOMCT0   , ONLY : NPRTRV
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMMP    , ONLY : MYSETV
-USE YOMFPF   , ONLY : LFPBED
+USE YOMFPF   , ONLY : LFPBED   ,NSPFILP  ,NSPFILT  ,NSPFILV  ,NSPFILI  ,NSPFILH  ,NSPFILS
 
 IMPLICIT NONE
 
@@ -110,7 +111,7 @@ INTEGER(KIND=JPIM) :: ILOC(1)
 
 LOGICAL :: LLSUPL  ! a supplementary condition
 LOGICAL :: LLMODEL ! .T. if post-processing on model grid
-LOGICAL :: LLFIT   ! Overwriting of the atribute fit/no-fit
+INTEGER(KIND=JPIM) :: IFIT   ! Overwriting of the atribute fit/no-fit
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -145,19 +146,22 @@ IF (CDCONF /= 'M') THEN
       SELECT CASE (TFP_DYNDS(ICOD)%LLGP)
       CASE (.TRUE.)
         IF (ICOD == TFP_ASMC%ICOD .OR. ICOD == TFP_SMC%ICOD) THEN
-!           Force spectral fit
+!         Force spectral fit
           QFPTYPE%ISF(ICOD)=MAX(TFP_DYNDS(ICOD)%ISF,1)
         ELSE
-!           No spectral fit
+!         No spectral fit
           QFPTYPE%ISF(ICOD)=0
         ENDIF
       CASE DEFAULT
-        SELECT CASE (CDCONF)
-        CASE ('Z','E')
-          QFPTYPE%ISF(ICOD)=0
-        CASE DEFAULT
-          QFPTYPE%ISF(ICOD)=TFP_DYNDS(ICOD)%ISF
-        END SELECT
+        QFPTYPE%ISF(ICOD)=TFP_DYNDS(ICOD)%ISF
+!       Monitoring of the spectral fit on 2D fields :
+        IF (LTRACEFP) THEN
+          IF (QFPTYPE%LL(ICOD) .AND. QFPTYPE%ISF(ICOD) > 0) THEN
+            WRITE(NULOUT,'(''SUVPOS : SPECTRAL TREATMENT ACTIVE(ISF='',I1,'') ON FIELD '',A16, &
+             & '' FOR CONFIGURATION '',A1)') &
+             & QFPTYPE%ISF(ICOD),TFP_DYNDS(ICOD)%CLNAME(1:16),CDCONF
+          ENDIF
+        ENDIF
       END SELECT
       QFPTYPE%ILEV(ICOD)=1
       QFPTYPE%ILVP(1,ICOD)=1
@@ -175,23 +179,32 @@ IF (CDCONF /= 'M') THEN
 
   SELECT CASE (CDCONF)
   CASE ('B')
-    ISFPPLEV=TFP_P%ISF
-    LLFIT=LFITP
+    ISFPPLEV=NSPFILP
+    IFIT=NFITP
   CASE ('T')
-    ISFPPLEV=TFP_TH%ISF
-    LLFIT=LFITT
+    ISFPPLEV=NSPFILT
+    IFIT=NFITT
   CASE ('V')
-    ISFPPLEV=TFP_PV%ISF
-    LLFIT=LFITV
+    ISFPPLEV=NSPFILV
+    IFIT=NFITV
   CASE ('K')
-    ISFPPLEV=TFP_T%ISF
-    LLFIT=LFITI
+    ISFPPLEV=NSPFILI
+    IFIT=NFITI
+  CASE ('H')
+    ISFPPLEV=NSPFILH
+    IFIT=NFITH
+  CASE ('Z')
+    ISFPPLEV=NSPFILH
+    IFIT=NFITH
   CASE ('S')
-    ISFPPLEV=1
-    LLFIT=.TRUE.
+    ISFPPLEV=NSPFILS
+    IFIT=NFITS
+  CASE ('E')
+    ISFPPLEV=NSPFILS
+    IFIT=NFITS
   CASE DEFAULT
     ISFPPLEV=0
-    LLFIT=.FALSE.
+    IFIT=0
   END SELECT
 
   DO J=1,KN3FLD
@@ -203,10 +216,15 @@ IF (CDCONF /= 'M') THEN
 !       No spectral fit
       QFPTYPE%ISF(ICOD)=0
     CASE DEFAULT
-      SELECT CASE (LLFIT)
-      CASE (.TRUE.)
+      SELECT CASE (IFIT)
+      CASE (1)
+!       Use the highest order filter
         QFPTYPE%ISF(ICOD)=MAX(TFP_DYNDS(ICOD)%ISF,ISFPPLEV)
+      CASE (2)
+!       Restrain to spectral fit + gaussian filter possibly
+        QFPTYPE%ISF(ICOD)=MIN(2,MAX(TFP_DYNDS(ICOD)%ISF,ISFPPLEV))
       CASE DEFAULT
+!       The filter is switched off
         QFPTYPE%ISF(ICOD)=0
       END SELECT
     END SELECT

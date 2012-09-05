@@ -20,6 +20,8 @@ SUBROUTINE COD_OP &
 !           ZCLWF5     = cloud liquid water (INPUT)
 !           ZCIWF5     = cloud ice water (INPUT)
 !           ZXPP       = TOTAL Cloud optical depth at 550 nm (OUTPUT)
+!           
+
 
 !**   INTERFACE.
 !     ----------
@@ -49,7 +51,7 @@ USE YOECLOP550,ONLY : RSA55, RSB55, RFA55
 USE YOERAD    ,ONLY : RCCNLND, RCCNSEA, RRe2De , RMINICE
 USE YOERDU    ,ONLY : REPLOG, REPSCW
 USE YOETHF   , ONLY : RTICE
-USE YOMLUN    ,ONLY : NULERR
+USE YOMLUN    ,ONLY : NULOUT, NULERR
 USE YOMDIM    ,ONLY : NFLEVG
 
 IMPLICIT NONE

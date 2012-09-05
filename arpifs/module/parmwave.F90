@@ -30,11 +30,6 @@ integer (kind=jpim), parameter :: nmwave_p = 2 ! Observed ; simulated
 integer (kind=jpim), parameter :: imwave_p_obs = 1 
 integer (kind=jpim), parameter :: imwave_p_sim = 2 
 
-! Normalised polarisation difference arrays - ODB storage (see also JP_NMWAVE_P; as above)
-integer (kind=jpim), parameter :: iodb_mwave_p_obs = 1  ! observed value
-integer (kind=jpim), parameter :: iodb_mwave_p_fg  = 2  ! first guess value
-integer (kind=jpim), parameter :: iodb_mwave_p_tbv = 3  ! working value; eventually == analysis 
-
 real (kind=jprb), parameter :: rmissing_angle= -999.0_JPRB
 
 ! could be set to 0.02 to safely allow a lot more island and coastal data

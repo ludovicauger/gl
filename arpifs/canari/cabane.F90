@@ -166,6 +166,8 @@ ENDDO
 
 ! NB : cela fait que les data sont en niveaux sigma variable avec YRVAB%VAH et YRVAB%VBH !
 ZPRESH(NFLEVG)=101325._JPRB
+! ky: call to GPPRE must be replaced by:
+! CALL GPHPRE(1,NFLEVG,1,1,YRVAB,ZPRESH,PRESF=ZPRESF)
 CALL GPPRE(1, 1, 1, NFLEVG, YRVAB%VAH, YRVAB%VBH, ZPRESH, ZPRESF)
 
 ISTLAT=1

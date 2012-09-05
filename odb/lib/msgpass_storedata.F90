@@ -244,18 +244,18 @@ enddo
 icnt_not_active = COUNT(.not.LL_include_tbl(:))
 nactive_tables = ntables - icnt_not_active
 if (ODBMP_myproc == 1) then
-  write(0,*)'***WARNING: Considering the following ',&
+  write(0,*)'***INFO: Considering the following ',&
    & nactive_tables,' tables for database="'//trim(dbname)//'" :' 
-  do jt=1,ntables
-    if (LL_include_tbl(jt)) write(0,*)'  '//trim(cltable(jt))
-  enddo
+! do jt=1,ntables
+!   if (LL_include_tbl(jt)) write(0,*)'  '//trim(cltable(jt))
+! enddo
   if (icnt_not_active == 0) then
-    write(0,*)'***WARNING: All tables considered'
+    write(0,*)'***INFO: All tables considered'
   endif
 endif
 
 if (nactive_tables <= 0) then
-  if (ODBMP_myproc == 1) write(0,*)'***WARNING: No active tables'
+  if (ODBMP_myproc == 1) write(0,*)'***INFO: No active tables'
   kret = 0
   goto 99999
 endif

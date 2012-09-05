@@ -67,17 +67,12 @@ REAL(KIND=JPRB) :: str_real8
 
 REAL(KIND=JPRB), allocatable :: hdr(:,:)
 REAL(KIND=JPRB), allocatable :: body(:,:)
-REAL(KIND=JPRB), allocatable :: bufr(:,:)
 REAL(KIND=JPRB), allocatable :: errstat(:,:)
-REAL(KIND=JPRB), allocatable :: update(:,:,:)
 
 INTEGER(KIND=JPIM) :: nrows_hdr, ncols_hdr
 INTEGER(KIND=JPIM) :: nrows_body, ncols_body
-INTEGER(KIND=JPIM) :: nrows_bufr, ncols_bufr
 INTEGER(KIND=JPIM) :: nrows_errstat, ncols_errstat
 
-INTEGER(KIND=JPIM), dimension(:), allocatable :: nrows_update
-INTEGER(KIND=JPIM), dimension(:), allocatable :: ncols_update
 
 
 !   Local variable
@@ -117,7 +112,6 @@ INTEGER(KIND=JPIM)                 :: i_033211h, i_033210h, i_008024h, i_008023h
 INTEGER(KIND=JPIM)                 :: f_obs_fg
 INTEGER(KIND=JPIM)                 :: f_obs_an
 
-INTEGER(KIND=JPIM), dimension(:,:), allocatable    :: f_update
 
 ! Used in errstat table
 
@@ -167,9 +161,8 @@ INTEGER(KIND=JPIM), dimension( 2)                 :: B_index
 INTEGER(KIND=JPIM), dimension( 2)                 :: B_list=(/ 013013 , 020062/)
 
 INTEGER(KIND=JPIM)                                :: br
-INTEGER(KIND=JPIM)                                :: body_offset, bufr_offset, length, errstat_offset
+INTEGER(KIND=JPIM)                                :: body_offset, length, errstat_offset
 
-INTEGER(KIND=JPIM), dimension(:), allocatable     :: update_offset
 
 INTEGER(KIND=JPIM)                                :: iobs, jobs, ibufr
 INTEGER(KIND=JPIM)                                :: number_of_subsets
@@ -187,6 +180,7 @@ INTEGER(KIND=JPIM)              , intent(inout)    :: kerr
 LOGICAL                         , intent(in)       :: lsurface
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+LOGICAL                                           :: Lwrong_report, Lunknown_reportype
 
 !--------------------------------------------------------------------------------------
 
@@ -199,6 +193,18 @@ nbytpw=jbpw/8
 iobs=0
 jobs=0
 ibufr=0
+
+Lwrong_report = .false.   ! We assume all reports are correct
+Lunknown_reportype=.false.
+
+ibufrtype = nvind
+isubtype = nvind
+iobstype = nvind
+icodetype = nvind
+isensor = nvind
+isatinst = nvind
+isatid = nvind
+
 
 ierr=0
 ksec1(7)=0
@@ -299,32 +305,13 @@ rc = ODB_getsize(h, '@body', nrows_body, ncols_body,poolno=pool_number)
 !   write(0,*) 'No. of columns in "body"-table: ',ncols_body
 !   write(0,*) 'No. of rows    in "body"-table: ',nrows_body
 
-!   rc = ODB_getsize(h, '@bufr_tables', nrows_bufr_tables, ncols_bufr_tables,poolno=pool_number)
-!   write(0,*) 'No. of columns in "bufr_tables"-table: ',ncols_bufr_tables
-!   write(0,*) 'No. of rows    in "bufr_tables"-table: ',nrows_bufr_tables
-
-rc = ODB_getsize(h, '@bufr', nrows_bufr, ncols_bufr,poolno=pool_number)
-!   write(0,*) 'No. of columns in "bufr"-table: ',ncols_bufr
-!   write(0,*) 'No. of rows    in "bufr"-table: ',nrows_bufr
-
 
 body_offset=nrows_body
-bufr_offset=nrows_bufr
 sequence_number=nrows_hdr
 errstat_offset=nrows_errstat
 
 !-- Create poolno=pool_number
 
-
-!   nrows_bufr_tables=1
-
-!   if(.not.allocated(bufr_tables)) allocate(bufr_tables(nrows_bufr_tables, 0:ncols_bufr_tables))
-!   bufr_tables=0
-
-
-!   fill in bufr_tables
-
-!   bufr_tables(1,1)=bcd_tables(1:bcd_len)    ! bcd_len in words
 
 !-- hdr
 
@@ -343,10 +330,6 @@ body=0
 nrows_errstat=number_of_variables*number_of_subsets
 if(.not. allocated(errstat)) allocate(errstat(nrows_errstat,0:ncols_errstat))
 errstat=0
-
-nrows_bufr=iword
-if(.not.allocated(bufr)) allocate(bufr(nrows_bufr, 0:ncols_bufr))
-bufr=0
 
 if(.not.allocated(csgn)) allocate(csgn(ksec3(3)))
 csgn=' '
@@ -405,7 +388,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
     f_obs_fg=0
     f_obs_an=0
-    if(allocated(f_update)) f_update=0      ! is array
 
     f_final_obs_error=0
     f_obs_error=0
@@ -584,6 +566,33 @@ end if
     hdr(iobs,i_codetype) = icodetype
     hdr(iobs,i_reportype) = ireportype
     hdr(iobs,i_groupid) = igroupid
+     if (ireportype == -nvind) then
+
+     if (.not. Lunknown_reportype) then
+       open(unit=88, form='formatted', file='unknown_reportype',status='unknown', position='append')
+     endif
+     write(88,*) '***********************************************************'
+     write(88,*) '*                                                         *'
+     write(88,*) '*         ERROR! Your reportype is unknown!               *'
+     write(88,*) '*         Bufrtype  = ', ibufrtype
+     write(88,*) '*         Subtype   = ', isubtype
+     write(88,*) '*         Obstype   = ', iobstype
+     write(88,*) '*         Codetype  = ', icodetype
+     write(88,*) '*         Sensor    = ', isensor
+     write(88,*) '*         Satellite instrument = ', isatinst
+     write(88,*) '*         Satellite identifier = ', isatid
+     write(88,*) '*         YOUR DATA CANNOT BE USED IN IFS                 *'
+     write(88,*) '*         To fix your problem:                            *'
+     write(88,*) '*          - Remove this data from your bufr file         *'
+     write(88,*) '*          - Add a new reportype in the ODB governance    *'
+     write(88,*) '*            database                                     *'
+     write(88,*) '*                                                         *'
+     write(88,*) '*         PLEASE CONTACT THE ODB GOVERNANCE GROUP         *'
+     write(88,*) '*                                                         *'
+     write(88,*) '***********************************************************'
+     Lunknown_reportype=.TRUE.
+   endif
+
 !   print *,'Additional Land Report for snow:'
 !   print *,'iobstype,icodetype,ireportype,igroupid',iobstype,icodetype,ireportype,igroupid
 !*AF END 
@@ -634,13 +643,9 @@ end if
 
   if(i == 1) then
     body_offset=body_offset
-    bufr_offset=bufr_offset
     errstat_offset=errstat_offset
 
     length=number_of_variables
-
-    hdr(iobs,i_bufr  )=bufr_offset
-    hdr(iobs,i_bufr+1)=iword
 
     hdr(iobs,i_body  )=body_offset
     hdr(iobs,i_body+1)=length
@@ -657,9 +662,6 @@ end if
     hdr(iobs,i_body  )=body_offset
     hdr(iobs,i_body+1)= length        !  length
 
-    hdr(iobs,i_bufr  )=bufr_offset
-    hdr(iobs,i_bufr+1)=iword
-
     hdr(iobs,i_errstat  )=errstat_offset
     hdr(iobs,i_errstat+1)=length
 
@@ -667,15 +669,6 @@ end if
 
 
 ENDDO
-
-
-!   Fill in bufr message
-!   --------------------
-do iii=1,iword
-  ibufr=ibufr+1
-  bufr(ibufr,1)=kbuff(iii)
-ENDDO
-
 
 
 !   Write data into ODB
@@ -686,6 +679,24 @@ ENDDO
 where(hdr(1:nrows_hdr,1:ncols_hdr) == rvind)
   hdr(1:nrows_hdr,1:ncols_hdr)=-nvind
 ENDWHERE
+
+do i=1, nrows_hdr
+  if (hdr(i, i_lat) < -90.0 .or. hdr(i, i_lat) > 90.0) then
+    Lwrong_report=.true.
+    write(0,*) 'WARNING ***: some latitudes are incorrect - iobs = ', i
+  endif
+  if (hdr(i, i_lon) < -180.0 .or. hdr(i, i_lon) > 180.0) then
+    Lwrong_report=.true.
+    write(0,*) 'WARNING ***: some longitudes are incorrect - iobs = ', i
+  endif
+enddo
+
+if (Lwrong_report) then
+  write(0,*) ' WARNING ********** Wrong report found in BUFR file: data will not be written to ODB!!! '
+  deallocate(hdr)
+  deallocate(errstat)
+  deallocate(body)
+else
 
 rc = ODB_put(h, '@hdr', hdr, nrows_hdr, poolno=pool_number)
 deallocate(hdr)
@@ -705,19 +716,12 @@ rc = ODB_put(h, '@body', body, nrows_body, poolno=pool_number)
 deallocate(body)
 
 
-rc = ODB_put(h, '@bufr', bufr, nrows_bufr, poolno=pool_number)
-deallocate(bufr)
-
-!   rc = ODB_put(h, '@bufr_tables', bufr_tables, nrows_bufr_tables, poolno=pool_number)
-!    deallocate(bufr_tables)
-
-if(allocated(nrows_update)) deallocate(nrows_update)
-if(allocated(ncols_update)) deallocate(ncols_update)
-if(allocated(update_offset))deallocate(update_offset)
-if(allocated(f_update)) deallocate(f_update)
 if(allocated(csgn)) deallocate(csgn)
 
 endif
+endif
+
+if (Lunknown_reportype) close(88)
 
 IF (LHOOK) CALL DR_HOOK('BUFR2ODB_SNOW',1,ZHOOK_HANDLE)
 

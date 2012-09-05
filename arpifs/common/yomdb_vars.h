@@ -43,85 +43,16 @@ TYPE(robaux_t) :: iml(JPMAX_AUX_CASES) ! iml == InterMediateLayer
 !*** dynamic mdb-pointers
 
 ! Aeolus_hdr, scalars
-INTEGER(KIND=JPIM) :: mdb_track_at_aeolus_hdr       !  'track@aeolus_hdr'
-INTEGER(KIND=JPIM) :: mdb_cellno_at_aeolus_hdr      !  'cellno@aeolus_hdr'
-INTEGER(KIND=JPIM) :: mdb_prodflag_at_aeolus_hdr    !  'prodflag@aeolus_hdr'
-INTEGER(KIND=JPIM) :: mdb_azimuth_at_aeolus_hdr     !  'azimuth@aeolus_hdr'
-!
 INTEGER(KIND=JPIM) :: mdb_aeo_hdrflag_at_aeolus_hdr !  'aeo_hdrflag@aeolus_hdr'
-INTEGER(KIND=JPIM) :: mdb_geoid_seprtn_at_aeolus_hdr ! 'geoid_seprtn@aeolus_hdr'
-!
-INTEGER(KIND=JPIM) :: mdb_mie_gwdhls_at_aeolus_hdr   ! 'mie_gwdhls@aeolus_hdr'
-INTEGER(KIND=JPIM) :: mdb_mie_gwdhlswt_at_aeolus_hdr ! 'mie_gwdhlswt@aeolus_hdr'
-INTEGER(KIND=JPIM) :: mdb_ray_gwdhls_at_aeolus_hdr   ! 'ray_gwdhls@aeolus_hdr'
-INTEGER(KIND=JPIM) :: mdb_ray_gwdhlswt_at_aeolus_hdr ! 'ray_gwdhlswt@aeolus_hdr'
-!
-INTEGER(KIND=JPIM) :: mdb_laser_wavlen_at_aeolus_hdr ! 'laser_wavlen@aeolus_hdr'
-!
-INTEGER(KIND=JPIM) :: mdb_mie_cal_valid_at_aeolus_hdr
-!
-INTEGER(KIND=JPIM) :: mdb_mie_msmnsens_at_aeolus_hdr ! 'mie_msmnsens@aeolus_hdr'
-INTEGER(KIND=JPIM) :: mdb_mie_mszrfreq_at_aeolus_hdr ! 'mie_mszrfreq@aeolus_hdr'
-INTEGER(KIND=JPIM) :: mdb_mie_msrspesd_at_aeolus_hdr ! 'mie_msrpsesd@aeolus_hdr'
-INTEGER(KIND=JPIM) :: mdb_mie_rpmnsens_at_aeolus_hdr ! 'mie_rpmnsens@aeolus_hdr'
-!
-INTEGER(KIND=JPIM) :: mdb_ray_cal_valid_at_aeolus_hdr
-!
-INTEGER(KIND=JPIM) :: mdb_ray_msmnsens_at_aeolus_hdr ! 'ray_msmnsens@aeolus_hdr'
-INTEGER(KIND=JPIM) :: mdb_ray_mszrfreq_at_aeolus_hdr ! 'ray_mszrfreq@aeolus_hdr'
-INTEGER(KIND=JPIM) :: mdb_ray_msrspesd_at_aeolus_hdr ! 'ray_mszrfreq@aeolus_hdr'
-INTEGER(KIND=JPIM) :: mdb_ray_rpmnsens_at_aeolus_hdr ! 'ray_rpmnsens@aeolus_hdr'
-!
-INTEGER(KIND=JPIM) :: mdb_dem_int_lat_at_aeolus_hdr  ! 'dem_int_lat@aeolus_hdr'
-INTEGER(KIND=JPIM) :: mdb_dem_int_lon_at_aeolus_hdr  ! 'dem_int_lon@aeolus_hdr'
-INTEGER(KIND=JPIM) :: mdb_dem_int_alt_at_aeolus_hdr  ! 'dem_int_alt@aeolus_hdr'
 
-! Aeolus_hdr, vectors
-INTEGER(KIND=JPIM) :: mdb_productname_at_aeolus_hdr(8)   ! 'product_name@aeolus_hdr'
-INTEGER(KIND=JPIM) :: mdb_mie_errquant_at_aeolus_hdr(3)  ! 'mie_errquant@aeolus_hdr'
-INTEGER(KIND=JPIM) :: mdb_ray_errquant_at_aeolus_hdr(4)  ! 'ray_errquant@aeolus_hdr'
-INTEGER(KIND=JPIM) :: mdb_tripod_corrn_at_aeolus_hdr(16) ! 'tripod_corrn@aeolus_hdr'
 
 ! Aeolus_hdr, links
 ! 
 INTEGER(KIND=JPIM) :: mlnk_sat2aeolus_hdr(2)
-INTEGER(KIND=JPIM) :: mlnk_aeolus_hdr2aeolus_hdr_cal(2)
-INTEGER(KIND=JPIM) :: mlnk_aeolus_hdr2aeolus_1b(2)
 INTEGER(KIND=JPIM) :: mlnk_aeolus_hdr2aeolus_auxmet(2)
-INTEGER(KIND=JPIM) :: mlnk_aeolus_hdr2aeolus_2b(2)
-
-! Aeolus_hdr_calib, scalars
-! Not yet implemented.
-
-! Aeolus_1b, scalars
-INTEGER(KIND=JPIM) :: mdb_azimuth_at_aeolus_1b         !  'azimuth@aeolus_1b'
-INTEGER(KIND=JPIM) :: mdb_channel_at_aeolus_1b         !  'channel@aeolus_1b'
-INTEGER(KIND=JPIM) :: mdb_aeolus_bin1b_at_aeolus_1b    !  'aeolus_bin1b@aeolus_1b'
-INTEGER(KIND=JPIM) :: mdb_aeolus_meas_at_aeolus_1b     !  'aeolus_meas@aeolus_1b'
-INTEGER(KIND=JPIM) :: mdb_lat_at_aeolus_1b             !  'lat@aeolus_1b'
-INTEGER(KIND=JPIM) :: mdb_lon_at_aeolus_1b             !  'lon@aeolus_1b'
-INTEGER(KIND=JPIM) :: mdb_altitude_at_aeolus_1b         !  'altitude@aeolus_1b'
-INTEGER(KIND=JPIM) :: mdb_doppler_shift_at_aeolus_1b   !  'doppler_shift@aeolus_1b'
-INTEGER(KIND=JPIM) :: mdb_aocs_los_veloc_at_aeolus_1b !  'aocs_los_veloc@aeolus_1b'
-INTEGER(KIND=JPIM) :: mdb_scat_ratio_at_aeolus_1b     !  'scat_ratio@aeolus_1b'
-INTEGER(KIND=JPIM) :: mdb_raya_refpulse_at_aeolus_1b  !  'raya_refpulse@aeolus_1b'
-INTEGER(KIND=JPIM) :: mdb_rayb_refpulse_at_aeolus_1b  !  'rayb_refpulse@aeolus_1b'
-INTEGER(KIND=JPIM) :: mdb_mie_usefulsig_at_aeolus_1b  !  'mie_usefulsig@aeolus_1b'
-INTEGER(KIND=JPIM) :: mdb_raya_usefulsig_at_aeolus_1b !  'raya_usefulsig@aeolus_1b'
-INTEGER(KIND=JPIM) :: mdb_rayb_usefulsig_at_aeolus_1b !  'rayb_usefulsig@aeolus_1b'
-
-INTEGER(KIND=JPIM) :: mdb_msbininvalid_at_aeolus_1b   !  'msbininvalid@aeolus_1b'
-INTEGER(KIND=JPIM) :: mdb_mie_snr_at_aeolus_1b        !  'mie_snr@aeolus_1b'
-INTEGER(KIND=JPIM) :: mdb_raya_snr_at_aeolus_1b       !  'raya_snr@aeolus_1b'
-INTEGER(KIND=JPIM) :: mdb_rayb_snr_at_aeolus_1b       !  'rayb_snr@aeolus_1b'
-
-! Aeolus_1b, vectors
-INTEGER(KIND=JPIM) :: mdb_mie_ref_pulse_at_aeolus_1b(20)  ! 'mie_ref_pulse@aeolus_1b' 
-INTEGER(KIND=JPIM) :: mdb_mie_meas_data_at_aeolus_1b(20)  ! 'mie_meas_data@aeolus_1b' 
+INTEGER(KIND=JPIM) :: mlnk_aeolus_hdr2aeolus_l2c(2)
 
 ! Aeolus_auxmet, all scalars
-INTEGER(KIND=JPIM) :: mdb_lat_at_aeolus_auxmet     !  'lat@aeolus_auxmet'
-INTEGER(KIND=JPIM) :: mdb_lon_at_aeolus_auxmet     !  'lon@aeolus_auxmet'
 INTEGER(KIND=JPIM) :: mdb_lev_at_aeolus_auxmet     !  'lev@aeolus_auxmet'
 INTEGER(KIND=JPIM) :: mdb_ptop_at_aeolus_auxmet    !  'ptop@aeolus_auxmet'
 INTEGER(KIND=JPIM) :: mdb_pnom_at_aeolus_auxmet    !  'pnom@aeolus_auxmet'
@@ -141,22 +72,41 @@ INTEGER(KIND=JPIM) :: mdb_error_t_at_aeolus_auxmet       !  'error_t@aeolus_auxm
 INTEGER(KIND=JPIM) :: mdb_error_rh_at_aeolus_auxmet      !  'error_rh@aeolus_auxmet'
 INTEGER(KIND=JPIM) :: mdb_error_p_at_aeolus_auxmet       !  'error_p@aeolus_auxmet'
 
-! Aeolus_2b, scalars
-INTEGER(KIND=JPIM) :: mdb_azimuth_at_aeolus_2b         !  'azimuth@aeolus_2b'
-INTEGER(KIND=JPIM) :: mdb_channel_at_aeolus_2b         !  'channel@aeolus_2b'
-INTEGER(KIND=JPIM) :: mdb_bin2b_at_aeolus_2b           !  'bin2b@aeolus_2b'
-INTEGER(KIND=JPIM) :: mdb_hlos_method_at_aeolus_2b     !  'hlos_method@aeolus_2b'
-INTEGER(KIND=JPIM) :: mdb_cog_lat_at_aeolus_2b         !  'cog_lat@aeolus_2b'
-INTEGER(KIND=JPIM) :: mdb_cog_lon_at_aeolus_2b         !  'cog_lon@aeolus_2b'
-INTEGER(KIND=JPIM) :: mdb_cog_zbase_at_aeolus_2b       !  'cog_zbase@aeolus_2b'
-INTEGER(KIND=JPIM) :: mdb_cog_ztop_at_aeolus_2b        !  'cog_ztop@aeolus_2b'
-INTEGER(KIND=JPIM) :: mdb_hlos_at_aeolus_2b            !  'hlos@aeolus_2b'
-INTEGER(KIND=JPIM) :: mdb_hlos_err_at_aeolus_2b        !  'hlos_err@aeolus_2b'
+! Aeolus_l2c, scalars
+INTEGER(KIND=JPIM) :: mdb_hlos_ob_err_at_aeolus_l2c   !  'hlos_ob_err@aeolus_l2c'
+INTEGER(KIND=JPIM) :: mdb_hlos_fg_at_aeolus_l2c       !  'hlos_fg@aeolus_l2c'   
+INTEGER(KIND=JPIM) :: mdb_u_fg_at_aeolus_l2c          !  'u_fg@aeolus_l2c'
+INTEGER(KIND=JPIM) :: mdb_u_fg_err_at_aeolus_l2c      !  'u_fg_err@aeolus_l2c'
+INTEGER(KIND=JPIM) :: mdb_v_fg_at_aeolus_l2c          !  'v_fg@aeolus_l2c'
+INTEGER(KIND=JPIM) :: mdb_v_fg_err_at_aeolus_l2c      !  'v_fg_err@aeolus_l2c'
+INTEGER(KIND=JPIM) :: mdb_hlos_fg_err_at_aeolus_l2c   !  'hlos_fg_err@aeolus_l2c'
+INTEGER(KIND=JPIM) :: mdb_hlos_an_at_aeolus_l2c       !  'hlos_an@aeolus_l2c'
+INTEGER(KIND=JPIM) :: mdb_hlos_an_err_at_aeolus_l2c   !  'hlos_an_err@aeolus_l2c'
+INTEGER(KIND=JPIM) :: mdb_u_an_at_aeolus_l2c          !  'u_an@aeolus_l2c'
+INTEGER(KIND=JPIM) :: mdb_v_an_at_aeolus_l2c          !  'v_an@aeolus_l2c'
 
 
 ! enkf scalars
 INTEGER(KIND=JPIM) :: mdb_member_at_enkf(jpmxenkf)   ! 'member@enkf[$NENKF]'
 INTEGER(KIND=JPIM) :: mdb_hprior_at_enkf(jpmxenkf)   ! 'hprior@enkf[$NENKF]'
+
+! enda columns
+INTEGER(KIND=JPIM) :: mdb_member_at_enda(jpmxenda)   ! 'member@enda[$NENDA]'
+INTEGER(KIND=JPIM) :: mdb_report_status_at_enda(jpmxenda)   ! 'report_status@enda[$NENDA]'
+INTEGER(KIND=JPIM) :: mdb_report_event1_at_enda(jpmxenda)   ! 'report_event1@enda[$NENDA]'
+INTEGER(KIND=JPIM) :: mdb_obsvalue_at_enda(jpmxenda)   ! 'obsvalue@enda[$NENDA]'
+INTEGER(KIND=JPIM) :: mdb_datum_anflag_at_enda(jpmxenda)   ! 'datum_anflag@enda[$NENDA]'
+INTEGER(KIND=JPIM) :: mdb_datum_status_at_enda(jpmxenda)   ! 'datum_status@enda[$NENDA]'
+INTEGER(KIND=JPIM) :: mdb_datum_event1_at_enda(jpmxenda)   ! 'datum_event1@enda[$NENDA]'
+INTEGER(KIND=JPIM) :: mdb_biascorr_at_enda(jpmxenda)   ! 'biascorr@enda[$NENDA]'
+INTEGER(KIND=JPIM) :: mdb_biascorr_fg_at_enda(jpmxenda)   ! 'biascorr_fg@enda[$NENDA]'
+INTEGER(KIND=JPIM) :: mdb_an_depar_at_enda(jpmxenda)   ! 'an_depar@enda[$NENDA]'
+INTEGER(KIND=JPIM) :: mdb_fg_depar_at_enda(jpmxenda)   ! 'fg_depar@enda[$NENDA]'
+INTEGER(KIND=JPIM) :: mdb_qc_pge_at_enda(jpmxenda)   ! 'qc_pge@enda[$NENDA]'
+INTEGER(KIND=JPIM) :: mdb_final_obs_error_at_enda(jpmxenda)   ! 'final_obs_error@enda[$NENDA]'
+INTEGER(KIND=JPIM) :: mdb_obs_error_at_enda(jpmxenda)   ! 'obs_error@enda[$NENDA]'
+INTEGER(KIND=JPIM) :: mdb_fg_error_at_enda(jpmxenda)   ! 'fg_error@enda[$NENDA]'
+INTEGER(KIND=JPIM) :: mdb_skintemp_at_enda(3,jpmxenda)   ! 'skintemp[3]@enda[$NENDA]'
 
 INTEGER(KIND=JPIM) :: mdb_albedo  ! 'albedo@modsurf' 
 INTEGER(KIND=JPIM) :: mdb_andate_at_desc  ! 'andate@desc' 
@@ -201,6 +151,7 @@ INTEGER(KIND=JPIM) :: mdbsbdpt ! 'dataproc@satob'
 INTEGER(KIND=JPIM) :: mdb_qi_fc_at_satob ! 'qi_fc@satob'
 INTEGER(KIND=JPIM) :: mdb_rff_at_satob ! 'rff@satob'
 INTEGER(KIND=JPIM) :: mdb_qi_nofc_at_satob ! 'qi_nofc@satob'
+INTEGER(KIND=JPIM) :: mdb_ee_at_satob ! 'ee@satob'
 INTEGER(KIND=JPIM) ::   mdb_tb_at_satob ! 'tb@satob' 
 INTEGER(KIND=JPIM) ::   mdb_t_at_satob ! 't@satob' 
 INTEGER(KIND=JPIM) ::   mdb_shear_at_satob ! 'shear@satob' 
@@ -302,12 +253,15 @@ INTEGER(KIND=JPIM) :: mdb_kset_at_index  ! 'kset@index'
 INTEGER(KIND=JPIM) :: mdb_tslot_at_index  ! 'timeslot@index' 
 INTEGER(KIND=JPIM) :: mdb_abnob_at_index  ! 'abnob@index' 
 INTEGER(KIND=JPIM) :: mdb_mapomm_at_index ! 'mapomm@index'
+INTEGER(KIND=JPIM) :: mdb_maptovscv_at_index ! 'maptovscv@index'
 INTEGER(KIND=JPIM) :: mdb_thinningkey_at_hdr(jp_numthbox) ! 'thinningkey@hdr' 
 INTEGER(KIND=JPIM) :: mdb_thinningtimekey_at_hdr ! 'thinningtimekey@hdr' 
 INTEGER(KIND=JPIM) :: mlnk_index2hdr(2) 
 INTEGER(KIND=JPIM) :: mlnk_hdr2body(2) 
 INTEGER(KIND=JPIM) :: mlnk_hdr2update(2,jpmxup) 
-INTEGER(KIND=JPIM) :: mlnk_hdr2enkf(2,jpmxenkf) 
+INTEGER(KIND=JPIM) :: mlnk_hdr2ensemble(2) 
+INTEGER(KIND=JPIM) :: mlnk_ensemble2enkf(2,jpmxenkf) 
+INTEGER(KIND=JPIM) :: mlnk_ensemble2enda(2,jpmxenda) 
 INTEGER(KIND=JPIM) :: mlnk_desc2fcdiag(2)
 INTEGER(KIND=JPIM) :: mlnk_fcdiag2fcdiag_body(2,jpmxfcdiag)
 INTEGER(KIND=JPIM) :: mlnk_hdr2errstat(2) 
@@ -358,6 +312,7 @@ INTEGER(KIND=JPIM) :: mdboer ! 'obs_error@errstat'
 INTEGER(KIND=JPIM) :: mdbrer ! 'repres_error@errstat'
 INTEGER(KIND=JPIM) :: mdbper ! 'pers_error@errstat'
 INTEGER(KIND=JPIM) :: mdbfge ! 'fg_error@errstat'
+INTEGER(KIND=JPIM) :: mdb_eda_spread ! 'eda_spread@errstat'
 INTEGER(KIND=JPIM) :: mdb_actual_depar ! 'actual_depar@body'
 INTEGER(KIND=JPIM) :: mdb_obscorev_at_errstat(jp_numev) ! 'obs_corr_ev[$NUMEV]@errstat'
 INTEGER(KIND=JPIM) :: mdb_obscormask_at_errstat ! 'obs_corr_mask@errstat'
@@ -407,6 +362,8 @@ INTEGER(KIND=JPIM) ::   mdb_cldptop2_at_radiance  ! 'cldptop2@radiance'
 INTEGER(KIND=JPIM) ::   mdb_cldne2_at_radiance  ! 'cldne2@radiance' 
 INTEGER(KIND=JPIM) ::   mdb_cldptop3_at_radiance  ! 'cldptop3@radiance' 
 INTEGER(KIND=JPIM) ::   mdb_cldne3_at_radiance  ! 'cldne3@radiance' 
+INTEGER(KIND=JPIM) ::   mdb_nobs_averaged  ! 'nobs_averaged@radiance_body' 
+INTEGER(KIND=JPIM) ::   mdb_stdev_averaged  ! 'stdev_averaged@radiance_body'
 INTEGER(KIND=JPIM) :: mdbresatit ! 'instrument_type@resat'
 INTEGER(KIND=JPIM) :: mdbresatpt ! 'product_type@resat'
 INTEGER(KIND=JPIM) :: mdbresatla1 ! 'lat_fovcorner_1@resat'
@@ -425,35 +382,20 @@ INTEGER(KIND=JPIM) :: mdbresatqr ! 'quality_retrieval@resat'
 INTEGER(KIND=JPIM) :: mdbresatnl ! 'number_layers@resat'
 INTEGER(KIND=JPIM) :: mdbaersii ! 'snow_ice_indicator@resat'
 INTEGER(KIND=JPIM) :: mdbaerstf ! 'surface_type_indicator@resat'
-INTEGER(KIND=JPIM) :: mdb_source_at_desc    ! 'source@desc' 
-INTEGER(KIND=JPIM) :: mdb_version_at_desc   ! 'version@desc' 
-INTEGER(KIND=JPIM) :: mdb_acl_at_desc       ! 'acl@desc' 
 INTEGER(KIND=JPIM) :: mdb_creadate_at_desc  ! 'creadate@desc' 
 INTEGER(KIND=JPIM) :: mdb_creatime_at_desc  ! 'creatime@desc' 
 INTEGER(KIND=JPIM) :: mdb_creaby_at_desc    ! 'creaby@desc' 
 INTEGER(KIND=JPIM) :: mdb_moddate_at_desc   ! 'moddate@desc' 
 INTEGER(KIND=JPIM) :: mdb_modtime_at_desc   ! 'modtime@desc' 
 INTEGER(KIND=JPIM) :: mdb_modby_at_desc     ! 'modby@desc' 
-INTEGER(KIND=JPIM) :: mdb_fulldesc_at_desc(jp_maxdesc)  ! 'fulldesc@desc' 
 INTEGER(KIND=JPIM) :: mlnk_desc2hdr(2) 
-INTEGER(KIND=JPIM) :: mlnk_hdr2bufr(2) 
-INTEGER(KIND=JPIM) :: mdb_subclass_at_hdr  ! 'subclass@hdr' 
-INTEGER(KIND=JPIM) :: mdb_rdbtype_at_hdr   ! 'rdbtype@hdr' 
 INTEGER(KIND=JPIM) :: mdb_subtype_at_hdr   ! 'subtype@hdr' 
 INTEGER(KIND=JPIM) :: mdb_bufrtype_at_hdr  ! 'bufrtype@hdr' 
 INTEGER(KIND=JPIM) :: mdb_groupid_at_hdr   ! 'groupid@hdr'
 INTEGER(KIND=JPIM) :: mdb_reportype_at_hdr ! 'reportype@hdr'
-INTEGER(KIND=JPIM) :: mdb_flag_at_hdr      ! 'flag@hdr' 
 INTEGER(KIND=JPIM) :: mdb_numlev_at_hdr    ! 'numlev@hdr' 
 INTEGER(KIND=JPIM) :: mdb_numactiveb_at_hdr ! 'numactiveb@hdr'
 INTEGER(KIND=JPIM) :: mdb_duplseqno_at_hdr(jp_maxdupl)  ! 'duplseqno@hdr' 
-INTEGER(KIND=JPIM) :: mdb_msg_at_bufr      ! 'msg@bufr' 
-INTEGER(KIND=JPIM) :: mdb_thinbox_at_hdr   ! 'thinbox@hdr' 
-INTEGER(KIND=JPIM) :: mdb_msec_at_hdr      ! 'msec@hdr' 
-INTEGER(KIND=JPIM) :: mlnk_hdr2inbufr(2)  
-INTEGER(KIND=JPIM) :: mdb_msg_at_inbufr    ! 'msg@inbufr' 
-INTEGER(KIND=JPIM) :: mlnk_hdr2outbufr(2) 
-INTEGER(KIND=JPIM) :: mdb_msg_at_outbufr   ! 'msg@outbufr' 
 !*** New items added due to direct BUFR2ODB conversion
 INTEGER(KIND=JPIM) :: mdb_mpc_at_scatt_body ! 'mpc@scatt_body' 
 INTEGER(KIND=JPIM) :: mdb_wvc_qf ! 'wvc_qf@scatt' 
@@ -473,6 +415,7 @@ INTEGER(KIND=JPIM) :: mdb_body_count_at_poolmask ! 'body_count@poolmask'
 INTEGER(KIND=JPIM) :: mdb_max_bodylen_at_poolmask ! 'max_bodylen@poolmask' 
 !*** New items added due to introduction of 'timeslot_index'-table
 INTEGER(KIND=JPIM) :: mdb_timeslot_at_timeslot_index ! 'timeslot@timeslot_index' 
+INTEGER(KIND=JPIM) :: mdb_modstep_at_timeslot_index ! 'model_timestep@timeslot_index'
 INTEGER(KIND=JPIM) :: mdb_enddate_at_timeslot_index ! 'enddate@timeslot_index' 
 INTEGER(KIND=JPIM) :: mdb_endtime_at_timeslot_index ! 'endtime@timeslot_index' 
 INTEGER(KIND=JPIM) :: mlnk_desc2timeslot_index(2)
@@ -490,8 +433,6 @@ INTEGER(KIND=JPIM) :: mdb_areatype_at_hdr ! 'areatype@hdr'
 !*** Additional @satob entries requested by Niels Bormann  [20/11/2001]
 INTEGER(KIND=JPIM) :: mdb_segment_size_x_at_satob ! 'segment_size_x@satob' 
 INTEGER(KIND=JPIM) :: mdb_segment_size_y_at_satob ! 'segment_size_y@satob' 
-!*** New item(s)
-INTEGER(KIND=JPIM) :: mdb_report_description_at_hdr(4)      ! 'report_description@hdr' 
 !*** New @satob table item suggested by Niels Bormann [7/11/2002]
 INTEGER(KIND=JPIM) :: mdb_chan_freq_at_satob ! 'chan_freq@satob'
 !*** New @body & @atovs entries proposed by Christina Koepken [26/11/2002]
@@ -504,6 +445,12 @@ INTEGER(KIND=JPIM) :: mdb_source_at_hdr     ! 'source@hdr'
 !*** VarBC-related @body entries by Dick Dee [23/10/2007]
 INTEGER(KIND=JPIM) :: mdb_biascorr_fg_at_body  ! 'biascorr_fg@body'
 INTEGER(KIND=JPIM) :: mdb_varbc_ix_at_body  ! 'varbc_ix@body'
+!*** Table for ASRs
+INTEGER(KIND=JPIM) :: mdb_asr_pclear ! 'asr_pclear@radiance' 
+INTEGER(KIND=JPIM) :: mdb_asr_pcloudy ! 'asr_pcloudy@radiance' 
+INTEGER(KIND=JPIM) :: mdb_asr_pcloudy_low ! 'asr_pcloudy_low@radiance' 
+INTEGER(KIND=JPIM) :: mdb_asr_pcloudy_middle ! 'asr_pcloudy_middle@radiance' 
+INTEGER(KIND=JPIM) :: mdb_asr_pcloudy_high ! 'asr_pcloudy_high@radiance' 
 !    vector of MDB_OBSCORDIAG_AT_ERRSTAT [15/3/11 AF]
 INTEGER(KIND=JPIM) :: mdb_obscordiag_at_errstat(jp_numdiag)  ! 'obs_corr_diag@errstat' 
 !*** latlon_rad@desc added to flag whether (lat,lon) are in radians or not [23/1/04 SS]
@@ -634,10 +581,9 @@ INTEGER(KIND=JPIM) :: mdb_camter_at_cloud_sink ! 'camter@cloud_sink'
 INTEGER(KIND=JPIM) :: mdb_camtinc_at_cloud_sink ! 'camtinc@cloud_sink'
 INTEGER(KIND=JPIM) :: mdb_camt_at_cloud_sink(jpmxup) ! 'camt@cloud_sink'
 
+INTEGER(KIND=JPIM) :: mdb_nensemble_at_ensemble   ! 'nensemble@ensemble'
 !*** Ensemble Data Assimilation (enda) by Sami Saarinen [26/08/2005]
 INTEGER(KIND=JPIM) :: mdb_enda_member_at_desc ! 'enda_member@desc'
-INTEGER(KIND=JPIM) :: mdb_enda_count_at_hdr   ! 'enda_count@hdr'
-INTEGER(KIND=JPIM) :: mdb_enda_count_at_body  ! 'enda_count@body'
 
 !*** Dialing country code for the future speedup of SELECT ... WHERE inside(lat,lon,'country_name') [28/09/2005/SS]
 
@@ -654,8 +600,6 @@ INTEGER(KIND=JPIM) ::  mdb_obs_diags(2,jpmxup) ! f.ex. obs_diags[7]@update[5] i.
 !*** Changes due to BoM/MetOffice -compatibility (by SS, from their odb_CY32R2.039.tgz around 21-Nov-2007)
 INTEGER(KIND=JPIM) :: mdb_dd_best_at_satob ! 'dd_best@satob'
 INTEGER(KIND=JPIM) :: mdb_ff_best_at_satob ! 'ff_best@satob'
-INTEGER(KIND=JPIM) :: mdb_sel_wnd_indx_at_scatt_body ! 'sel_wnd_indx@scatt_body'
-INTEGER(KIND=JPIM) :: mdb_prcp_prob_at_scatt_body ! 'prcp_prob@scatt_body'
 
 !*** New entry to hdr table for extended GEMS resat bufr by A. Dethof [05/03/2007]
 INTEGER(KIND=JPIM) :: mdb_retrsource_at_resat ! retrsource@resat
@@ -745,9 +689,17 @@ INTEGER(KIND=JPIM) :: mdb_corr_version_at_radiance      ! corr_version@radiance
 INTEGER(KIND=JPIM) :: mdb_tbcorr_at_body                ! tbcorr@body
 INTEGER(KIND=JPIM) :: mdb_skintemper_at_radiance         ! skintemper@radiance
 INTEGER(KIND=JPIM) :: mdb_skintemp_at_radiance(jpmxup)  ! skintemp@radiance
+INTEGER(KIND=JPIM) :: mdb_scatterindex_89_157           ! scatterindex_89_157@radiance
+INTEGER(KIND=JPIM) :: mdb_scatterindex_23_89            ! scatterindex_23_89@radiance
+INTEGER(KIND=JPIM) :: mdb_scatterindex_23_165           ! scatterindex_23_165@radiance
+INTEGER(KIND=JPIM) :: mdb_lwp_obs                       ! lwp_obs@radiance
 
 !*** New @body entries proposed by Tony McNally [29/11/2002]  TO BE CLEANED for AIRS AND IASI ONLY!!!
 INTEGER(KIND=JPIM) :: mdb_rank_cld ! 'rank_cld@radiance_body' 
+INTEGER(KIND=JPIM) :: mdb_jacobian_peak   ! 'jacobian_peak@body'
+INTEGER(KIND=JPIM) :: mdb_jacobian_peakl  ! 'jacobian_peakl@body'
+INTEGER(KIND=JPIM) :: mdb_jacobian_hpeak  ! 'jacobian_hpeak@body'
+INTEGER(KIND=JPIM) :: mdb_jacobian_hpeakl ! 'jacobian_hpeakl@body'
 
 !*** New entries for forecast_diagnostic table - asked by Gabor Radnoti
 INTEGER(KIND=JPIM) :: mdb_max_fcdiag_at_fcdiag                ! 'max_fcdiag@fcdiagnostic'
@@ -766,3 +718,7 @@ INTEGER(KIND=JPIM) :: mdb_flight_dp_o_dt_at_conv               ! flight_dp_o_dt@
 INTEGER(KIND=JPIM) :: mdb_station_type_at_conv                 ! 'station_type@conv'
 INTEGER(KIND=JPIM) :: mlnk_hdr2conv(2)                            
 INTEGER(KIND=JPIM) :: mlnk_conv2conv_body(2)
+
+!*** New entry for re-analysis [21/06/2011] - asked by Hans Hersbach
+INTEGER(KIND=JPIM) :: mdb_cid_at_conv     ! 'collection_identifier@conv'
+

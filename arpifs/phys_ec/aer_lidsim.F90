@@ -65,8 +65,6 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG , RMD , RMCO2 , RMNO2 , RMO3  , RNAVO , RPI
-!USE YOMCT0   , ONLY : NSTART
-!USE YOMCT3   , ONLY : NSTEP
 
 USE YOEAERLID, ONLY : JWLID, NWLID, RWLID, RLICLS, RLICO2, RLINO2, RLIO2, RLIO3, &
   & RLIDELT, RLINS, RLIPREF, RLITREF, RLIT0
@@ -75,6 +73,7 @@ USE YOEAEROP  , ONLY : ALF_SU, OMG_SU, ALF_OM, OMG_OM, &
   & RALI_BC,RALI_DD,RALI_OM,RALI_SU,RALI_SS
 USE YOEAERSNK ,ONLY : RRHTAB
 USE YOEAERSRC ,ONLY : NMAXTAER, NTYPAER 
+USE YOEAERVOL ,ONLY : NVOLOPTP
 
 USE YOM_YGFL, ONLY : NACTAERO
 
@@ -105,7 +104,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLISIS(KLON,NWLID,0:KLEV), PLISIT(KLON,NWLID
 !*       0.1   LOCAL ARRAYS
 !              ------------
 
-INTEGER(KIND=JPIM) :: IAER, IBIN, ICAER, IK, ITYP, IWAVL, IWL, ITAER
+INTEGER(KIND=JPIM) :: IAER, IBIN, ICAER, IEFRH, IIRH, IK, ITYP, IWAVL, IWL, ITAER
 INTEGER(KIND=JPIM) :: JAER, JL, JK, JTAB, JWL
 INTEGER(KIND=JPIM) :: INAER(15), IRH(KLON,KLEV)
 
@@ -144,7 +143,7 @@ IF (LHOOK) CALL DR_HOOK('AER_LIDSIM',0,ZHOOK_HANDLE)
 ! CO2      |         no         |         no         |        yes          |
 ! O2       |         no         |         no         |        yes          |
 ! O3       |        yes         |        yes         |        yes          |
-! NO2      |        yes         |        yes         |	      yes          |
+! NO2      |        yes         |        yes         |        yes          |
 
 !*    --------------------------------------------------------------------------
 
@@ -155,8 +154,10 @@ IF (LHOOK) CALL DR_HOOK('AER_LIDSIM',0,ZHOOK_HANDLE)
 ZREF=RLITREF/RLIPREF
 ZO2=RMO3*2._JPRB/3._JPRB
 ZEPSAER=1.E-16_JPRB
+!-- the effective relative hunidity is the low value (20%) assumed for hydrophobic component of OM
+IEFRH=3
+
 LLPRINT=.FALSE.
-!IF (NSTEP == NSTART) LLPRINT=.TRUE.
 
 !IF (LLPRINT) write (NULOUT,9000) rlitref,rlipref,zref, zo2, zepsaer
 9000 format(1x,'lidsim_0',1x,5E13.5)
@@ -268,7 +269,7 @@ DO JWL=1,NWLID
 ENDDO
 
 
-!-- to start with	 (and to be replaced by more proper quantities once debugged!)
+!-- to start with (and to be replaced by more proper quantities once debugged!)
 ZMCO2= 357.E-06_JPRB*RMCO2/RMD
 ZMO2 = 0.20947_JPRB *ZO2  /RMD
    
@@ -342,34 +343,52 @@ DO JWL=1,NWLID
 
     DO JK=1,KLEV
       DO JL=KIDIA,KFDIA
+        IIRH=IRH(JL,JK)
         IF (ITYP == 1) THEN
-          ZALF(JAER)=ALF_SS(IRH(JL,JK),IWAVL,IBIN)
-          ZOMG(JAER)=OMG_SS(IRH(JL,JK),IWAVL,IBIN)
-          ZLIR(JAER)=RALI_SS(IRH(JL,JK),IWAVL,IBIN)
+          ZALF(JAER)= ALF_SS(IIRH,IWAVL,IBIN)
+          ZOMG(JAER)= OMG_SS(IIRH,IWAVL,IBIN)
+          ZLIR(JAER)=RALI_SS(IIRH,IWAVL,IBIN)
         ELSEIF (ITYP == 2) THEN
-          ZALF(JAER)=ALF_DD(IBIN,IWAVL)
-          ZOMG(JAER)=OMG_DD(IBIN,IWAVL)
+          ZALF(JAER)= ALF_DD(IBIN,IWAVL)
+          ZOMG(JAER)= OMG_DD(IBIN,IWAVL)
           ZLIR(JAER)=RALI_DD(IBIN,IWAVL)
         ELSEIF (ITYP == 3) THEN
-          ZALF(JAER)=ALF_OM(IRH(JL,JK),IWAVL)
-          ZOMG(JAER)=OMG_OM(IRH(JL,JK),IWAVL)
-          ZLIR(JAER)=RALI_OM(IRH(JL,JK),IWAVL)
-        ELSEIF (ITYP == 4 .OR. ITYP == 6) THEN
-          ZALF(JAER)=ALF_BC(IWAVL)
-          ZOMG(JAER)=OMG_BC(IWAVL)
+          IF (IBIN == 2) IIRH=IEFRH
+          ZALF(JAER)= ALF_OM(IIRH,IWAVL)
+          ZOMG(JAER)= OMG_OM(IIRH,IWAVL)
+          ZLIR(JAER)=RALI_OM(IIRH,IWAVL)
+        ELSEIF (ITYP == 4) THEN
+          ZALF(JAER)= ALF_BC(IWAVL)
+          ZOMG(JAER)= OMG_BC(IWAVL)
           ZLIR(JAER)=RALI_BC(IWAVL)
         ELSEIF (ITYP == 5 .OR. ITYP == 7 .OR. ITYP == 8) THEN
-!          ZALF(JAER)=ALF_SU(IRH(JL,JK),IWAVL)/RMSO4
-          ZALF(JAER)=ALF_SU(IRH(JL,JK),IWAVL)
-          ZOMG(JAER)=OMG_SU(IRH(JL,JK),IWAVL)
-          ZLIR(JAER)=RALI_SU(IRH(JL,JK),IWAVL)
+!          ZALF(JAER)=ALF_SU(IIRH,IWAVL)/RMSO4
+          ZALF(JAER)= ALF_SU(IIRH,IWAVL)
+          ZOMG(JAER)= OMG_SU(IIRH,IWAVL)
+          ZLIR(JAER)=RALI_SU(IIRH,IWAVL)
 !-- SO2 does not contribute to optical depth, only SO4 does.
           IF (ITYP == 5 .AND. IBIN == 2) THEN
             ZALF(JAER)=0._JPRB
             ZOMG(JAER)=0._JPRB
             ZLIR(JAER)=0._JPRB
           ENDIF
+        ELSEIF (ITYP == 6) THEN
+          IF (NVOLOPTP == 1) THEN
+            IIRH=IEFRH
+            ZALF(JAER)= ALF_SU(IIRH, IWAVL)
+            ZOMG(JAER)= OMG_SU(IIRH, IWAVL)
+            ZLIR(JAER)=RALI_SU(IIRH, IWAVL)
+          ELSEIF (NVOLOPTP == 2) THEN
+            ZALF(JAER)= ALF_BC(IWAVL)
+            ZOMG(JAER)= OMG_BC(IWAVL)
+            ZLIR(JAER)=RALI_BC(IWAVL)
+          ELSEIF (NVOLOPTP == 3) THEN
+            ZALF(JAER)= ALF_DD(3,IWAVL)
+            ZOMG(JAER)= OMG_DD(3,IWAVL)
+            ZLIR(JAER)=RALI_DD(3,IWAVL)
+          ENDIF
         ENDIF
+
 !        IF (NAERLISI == 1 .AND. ZLIR(JAER) /= 0._JPRB) THEN
         IF (ZLIR(JAER) /= 0._JPRB) THEN
           ZLIDRAT=1._JPRB/ZLIR(JAER)
@@ -439,7 +458,7 @@ DO JWL=1,NWLID
       IF (JL == KIDIA) THEN
         IF(LLPRINT) WRITE(NULOUT,9043) JWL,JK,PDZ(JL,JK),PLISIT(JL,JWL,JK),ZPATHT(JL,JWL,JK), &
            & ZPATHT(JL,JWL,JK-1),ZTRTOT,ZCAER(JL),ZCRAY(JL),ZCOZO(JL),ZCNO2(JL),ZCOXY(JL),ZCCO2(JL)
-9043    FORMAT(1X,'LiSi ',2I3,4E10.3,F12.8,6E12.5)
+9043    FORMAT(1X,'LiSiT ',2I3,4E10.3,F12.8,6E12.5)
       ENDIF
 
 
@@ -454,8 +473,14 @@ DO JWL=1,NWLID
 !-- attenuation seen from surface to level JK
       ZTRSOT=EXP(-ZUSOT)
 
-!-- lidar signal seen from the surface
-      PLISIS(JL,JWL,IK)=RLICLS*ZBSC(JL,JWL,IK+1)*ZTRSOT/PDZ(JL,IK)
+!-- lidar signal seen from the surface   (there is a bug somewhere preventing this to work!)
+!      PLISIS(JL,JWL,IK)=RLICLS*ZBSC(JL,JWL,IK+1)*ZTRSOT/PDZ(JL,IK)
+
+!      IF (JL == KIDIA) THEN
+!        IF(LLPRINT) WRITE(NULOUT,9044) JWL,JK,PDZ(JL,JK),PLISIS(JL,JWL,IK),ZPATHS(JL,JWL,IK), &
+!           & ZPATHS(JL,JWL,IK+1),ZTRSOT,ZCAER(JL),ZCRAY(JL),ZCOZO(JL),ZCNO2(JL),ZCOXY(JL),ZCCO2(JL)
+9044    FORMAT(1X,'LiSiS ',2I3,4E10.3,F12.8,6E12.5)
+!      ENDIF
 
     ENDDO
   ENDDO

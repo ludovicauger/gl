@@ -61,37 +61,32 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULERR, NULOUT
 USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LARPEGEF ,LRPLANE  ,LSLAG    ,&
- & LSPRT    ,LCANARI  ,LSFORC   ,LR3D     ,LR2D
-USE YOMCT0B  , ONLY : LECMWF
+ & LSPRT    ,LCANARI  ,LSFORC   ,LECMWF   ,LR3D     ,LR2D
 !!later USE YOMSLPHY , ONLY : LSLPHY
 USE YOMPHY   , ONLY : LMPHYS   ,LNEBN    ,LNEBR    ,LRRGUST  ,LCVRA    ,&
- & LPROCLD  ,LCVPRO   ,LCDDPRO  ,LENTCH   ,L3MT,LGPCMT,LSTRAPRO, LRKCDEV ,&
- & LECT
+ & LPROCLD  ,LCVPRO   ,LCDDPRO  ,LENTCH   ,L3MT,LGPCMT,LSTRAPRO, LRKCDEV ,LECT
 USE YOMARPHY , ONLY : LMPA
 USE YOEPHY   , ONLY : LEPHYS   ,LEPCLD   ,LEO3CH
-USE YOMINI   , ONLY : NEINI
-USE YOMDYNA  , ONLY : LSLHD    ,LSLHDQUAD,LSLHD_OLD,SLHDKMIN ,SLHDKMAX ,L3DTURB
-USE YOMCVER  , ONLY : LVSPLIP
-USE YOM_YGFL , ONLY : YQ_NL    ,YI_NL    ,YL_NL    ,YS_NL    ,YR_NL    , &
+USE YOMINI   , ONLY : LDFI
+USE YOMDYNA  , ONLY : LVSPLIP  ,LSLHD    ,LSLHDQUAD,LSLHD_OLD,SLHDKMIN ,SLHDKMAX ,L3DTURB
+USE YOM_YGFL , ONLY : YQ_NL, YI_NL, YL_NL, YS_NL, YR_NL, &
+ & YG_NL, YH_NL, YTKE_NL, YA_NL, YO3_NL, YEXT_NL, YCPF_NL  , &
+ & YSPF_NL, YSRC_NL, YCVGQ_NL, YAERO_NL, YGHG_NL, YGRG_NL, YCHEM_NL, YTRAC_NL, &
+ & YSDSAT_NL, YCVV_NL, YFORC_NL, YQVA_NL, YERA40_NL, YEZDIAG_NL, YUOM_NL, &
+ & YUAL_NL, YDOM_NL, YDAL_NL, YUEN_NL, YUNEBH_NL, YRKTH_NL, YRKTQV_NL, YRKTQC_NL, &
+ & YNOGW_NL, YUVP_NL, YAEROUT_NL, YSLDIA_NL, YIRAD_NL, YLRAD_NL, &
  & YLCONV_NL,YICONV_NL,YRCONV_NL,YSCONV_NL, &
- & YG_NL    ,YH_NL  ,YTKE_NL   ,YA_NL    ,YO3_NL   ,YEXT_NL  ,YCPF_NL  , &
- & YSPF_NL  ,YSRC_NL,YCVGQ_NL  ,YAERO_NL ,YGHG_NL  ,YGRG_NL  ,YTRAC_NL , &
- & YSDSAT_NL,YCVV_NL,YFORC_NL  ,YQVA_NL  ,YERA40_NL,YEZDIAG_NL, &
- & YUOM_NL  ,YUAL_NL  ,YDOM_NL  ,YDAL_NL  ,YUEN_NL  ,YUNEBH_NL, &
- & YRKTH_NL ,YRKTQV_NL,YRKTQC_NL, &
- & YNOGW_NL ,YUVP_NL  ,YAEROUT_NL,YSLDIA_NL, &
- & YIRAD_NL    ,YLRAD_NL, &
- & JPAERO   ,JPGHG    ,JPGRG    ,JPTRAC   ,JPFORC   ,JPEZDIAG ,JPERA40  , &
- & JPNOGW   ,JPUVP    ,JPAEROUT ,JPSLDIA  , &
- & NGFL_EXT ,NAERO    ,NGHG     ,NGRG     ,NTRAC    ,NERA40   ,NGFL_FORC, &
- & NGFL_EZDIAG, NSLDIA, NNOGW, NUVP, NAEROUT, YGRGTEND_NL, YLRCH4_NL, YCH4S_NL
+ & JPAERO, JPGHG, JPGRG, JPTRAC, JPCHEM, JPFORC, JPEZDIAG, JPERA40, &
+ & JPNOGW, JPUVP, JPAEROUT, JPSLDIA, JPPHYS, &
+ & NGFL_EXT, NAERO, NGHG, NGRG, NTRAC, NCHEM, NERA40, NGFL_FORC, &
+ & NGFL_EZDIAG, NSLDIA, NNOGW, NUVP, NAEROUT, NGFL_PHYS, YGRGTEND_NL, YLRCH4_NL, YCH4S_NL
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: JGFL
-LOGICAL :: LLCOMPUTE_CVGQ
+LOGICAL :: LLCOMPUTE_CVGQ, LLACTIVE
  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -143,6 +138,7 @@ IF (YQ_NL%LVSPLIP &
  & .OR. ANY(YGHG_NL(:)%LVSPLIP) &
  & .OR. ANY(YTRAC_NL(:)%LVSPLIP) &
  & .OR. ANY(YGRG_NL(:)%LVSPLIP) &
+ & .OR. ANY(YCHEM_NL(:)%LVSPLIP) &
  & .OR. ANY(YGRGTEND_NL(:)%LVSPLIP) &
  & .OR. ANY(YAERO_NL(:)%LVSPLIP) &
  & .OR. ANY(YERA40_NL(:)%LVSPLIP) &
@@ -213,6 +209,10 @@ DO JGFL=1,JPGRG
   LVSPLIP = LVSPLIP.OR.(YGRGTEND_NL(JGFL)%LVSPLIP)
 ENDDO
 
+DO JGFL=1,JPCHEM
+  LVSPLIP = LVSPLIP.OR.(YCHEM_NL(JGFL)%LVSPLIP)
+ENDDO
+
 DO JGFL=1,JPAERO
   LVSPLIP = LVSPLIP.OR.(YAERO_NL(JGFL)%LVSPLIP)
 ENDDO
@@ -270,6 +270,7 @@ IF (YQ_NL%LHV .OR. YA_NL%LHV .OR. YI_NL%LHV .OR. YL_NL%LHV &
  & .OR. ANY(YGHG_NL(:)%LHV) &
  & .OR. ANY(YTRAC_NL(:)%LHV) &
  & .OR. ANY(YGRG_NL(:)%LHV) &
+ & .OR. ANY(YCHEM_NL(:)%LHV) &
  & .OR. ANY(YGRGTEND_NL(:)%LHV) &
  & .OR. ANY(YAERO_NL(:)%LHV) &
  & .OR. ANY(YERA40_NL(:)%LHV) &
@@ -347,6 +348,10 @@ ENDDO
 
 DO JGFL=1,JPGRG
   LSLHD = LSLHD.OR.(YGRGTEND_NL(JGFL)%LSLHD) 
+ENDDO
+
+DO JGFL=1,JPCHEM
+  LSLHD = LSLHD.OR.(YCHEM_NL(JGFL)%LSLHD)
 ENDDO
 
 DO JGFL=1,JPAERO
@@ -437,6 +442,12 @@ DO JGFL=1,NGRG
   IF(YGRG_NL(JGFL)%LGP.AND..NOT.LSLAG.AND.NSTOP > 0) THEN
     WRITE(NULERR,*) ' GRIDPOINT GEMS-GRG NOT ALLOWED IN EULERIAN.'
     CALL ABOR1(' SUCTRL_GFLATTR: 1.4_GRG')
+  ENDIF
+ENDDO
+DO JGFL=1,NCHEM
+  IF(YCHEM_NL(JGFL)%LGP.AND..NOT.LSLAG.AND.NSTOP > 0) THEN
+    WRITE(NULERR,*) ' GRIDPOINT CHEM NOT ALLOWED IN EULERIAN.'
+    CALL ABOR1(' SUCTRL_GFLATTR: 1.4_CHEM')
   ENDIF
 ENDDO
 IF(NGHG > 0) THEN
@@ -588,6 +599,7 @@ IF(LR2D .OR. ANY(SPREAD(NCONF,1,3) == (/923,931,932/))) THEN
   YGHG_NL(:)%LSP= .FALSE.
   YTRAC_NL(:)%LSP= .FALSE.
   YGRG_NL(:)%LSP= .FALSE.
+  YCHEM_NL(:)%LSP= .FALSE.
   YAERO_NL(:)%LSP= .FALSE.
   YLRCH4_NL%LSP= .FALSE.
   YCH4S_NL%LSP= .FALSE.
@@ -636,6 +648,7 @@ IF(LR2D .OR. ANY(SPREAD(NCONF,1,3) == (/923,931,932/))) THEN
   YGHG_NL(:)%LGP= .FALSE.
   YTRAC_NL(:)%LGP= .FALSE.
   YGRG_NL(:)%LGP= .FALSE.
+  YCHEM_NL(:)%LGP= .FALSE.
   YAERO_NL(:)%LGP= .FALSE.
   YLRCH4_NL%LGP= .FALSE.
   YCH4S_NL%LGP= .FALSE.
@@ -818,6 +831,14 @@ DO JGFL=1,JPGRG
     WRITE(NULERR,'(A,I3)') ' For reactive gas number',JGFL
     WRITE(NULERR,'(''BOTH YGRG_NL%LGP AND YGRG_NL%LSP TRUE'')')
     CALL ABOR1(' SUCTRL_GFLATTR 4.1_GRG')
+  ENDIF
+ENDDO
+
+DO JGFL=1,JPCHEM
+  IF(YCHEM_NL(JGFL)%LGP.AND.YCHEM_NL(JGFL)%LSP) THEN
+    WRITE(NULERR,'(A,I3)') ' For chemical species number',JGFL
+    WRITE(NULERR,'(''BOTH YCHEM_NL%LGP AND YCHEM_NL%LSP TRUE'')')
+    CALL ABOR1(' SUCTRL_GFLATTR 4.1_CHEM')
   ENDIF
 ENDDO
 
@@ -1451,7 +1472,7 @@ ENDIF
 LLCOMPUTE_CVGQ=LMPHYS.AND.(.NOT.LMPA)
 IF (LLCOMPUTE_CVGQ) THEN
   IF (YQ_NL%LGP .AND. .NOT. (YCVGQ_NL%LGP .OR. YCVGQ_NL%LSP) &
-   & .AND. (NSTOP>0.OR.NEINI>0)) THEN
+   & .AND. (NSTOP>0.OR.LDFI)) THEN
     WRITE(NULERR,'(''WHEN NON-AROME FRENCH PHYSICS IS ACTIVATED'')')
     WRITE(NULERR,'(''YQ GRID POINT REQUIRES YCVGQ ACTIVE'')')
     CALL ABOR1(' SUCTRL_GFLATTR 4.8_CVGQ')
@@ -1485,100 +1506,106 @@ ENDIF
 !*       5.     CHECK for some GFL that N[GFL class] < or = JP[GFL class]
 !               ---------------------------------------------------------
 
-!*       5.1    Check aerosols.
-
+!* Check aerosols.
 IF(NAERO > JPAERO) THEN
   WRITE(NULERR,*)' Too many aerosols have been asked for!',&
    &' Increase parameter JPAERO in yom_ygfl.F90',&
    &' and JPOSAERO in parfpos.F90 to at least NAERO.' 
-  CALL ABOR1('SUCTRL_GFLATTR 5.1')
+  CALL ABOR1('SUCTRL_GFLATTR 5_AERO')
 ENDIF
 
-!*       5.2    Check greenhouse gases.
-
+!* Check greenhouse gases.
 IF(NGHG > JPGHG) THEN
   WRITE(NULERR,*)' Too many greenhouse gases have been asked for!',&
    &' Increase parameter JPGHG in yom_ygfl.F90',&
    &' and JPOSGHG in parfpos.F90 to at least NGHG.' 
-  CALL ABOR1('SUCTRL_GFLATTR 5.2')
+  CALL ABOR1('SUCTRL_GFLATTR 5_GHG')
 ENDIF
 
-!*       5.3    Check tracers.
-
+!* Check tracers.
 IF(NTRAC > JPTRAC) THEN
   WRITE(NULERR,*)' Too many tracers have been asked for!',&
    &' Increase parameter JPTRAC in yom_ygfl.F90',&
    &' and JPOSTRAC in parfpos.F90 to at least NTRAC.'
-  CALL ABOR1('SUCTRL_GFLATTR 5.3')
+  CALL ABOR1('SUCTRL_GFLATTR 5_TRAC')
 ENDIF
 
-!*       5.4    Check reactive gases.
-
+!* Check reactive gases.
 IF(NGRG > JPGRG) THEN
   WRITE(NULERR,*)' Too many reactive gases have been asked for!',&
    &' Increase parameter JPGRG in yom_ygfl.F90',&
    &' and JPOSGRG in parfpos.F90 to at least NGRG.' 
-  CALL ABOR1('SUCTRL_GFLATTR 5.4')
+  CALL ABOR1('SUCTRL_GFLATTR 5_GRG')
 ENDIF
 
-!*       5.5    Check forcings.
+!* Check chemical species.
+IF(NCHEM > JPCHEM) THEN
+  WRITE(NULERR,*)' Too many chemical species have been asked for!',&
+   &' Increase parameter JPCHEM in yom_ygfl.F90',&
+   &' and JPOSCHEM in parfpos.F90 to at least NCHEM.'
+  CALL ABOR1('SUCTRL_GFLATTR 5_CHEM')
+ENDIF
 
+!* Check forcings.
 IF(NGFL_FORC > JPFORC) THEN
   WRITE(NULERR,*)' Too many forcings have been asked for!',&
    &' Increase parameter JPFORC in yom_ygfl.F90',&
    &' and JPOSFORC in parfpos.F90 to at least NGFL_FORC.'
-  CALL ABOR1('SUCTRL_GFLATTR 5.5')
+  CALL ABOR1('SUCTRL_GFLATTR 5_FORC')
 ENDIF
 
-!*       5.6    Check easy diagnostics.
-
+!* Check easy diagnostics.
 IF(NGFL_EZDIAG > JPEZDIAG) THEN
   WRITE(NULERR,*)' Too many easy diagnostics have been asked for!',&
    &' Increase parameter JPEZDIAG in yom_ygfl.F90',&
    &' and JPOSEZDIAG in parfpos.F90 to at least NGFL_EZDIAG.'
-  CALL ABOR1('SUCTRL_GFLATTR 5.6')
+  CALL ABOR1('SUCTRL_GFLATTR 5_EZDIAG')
 ENDIF
 
-!*       5.7    Check ERA40 fields.
-
+!* Check ERA40 fields.
 IF(NERA40 > JPERA40) THEN
   WRITE(NULERR,*)' Too many ERA40 GFL fields have been asked for!',&
    &' Increase parameter JPERA40 in yom_ygfl.F90',&
    &' and JPOSERA40 in parfpos.F90 to at least NERA40.'
-  CALL ABOR1('SUCTRL_GFLATTR 5.7')
+  CALL ABOR1('SUCTRL_GFLATTR 5_ERA40')
 ENDIF
 ! Additional checking for this class of GFL: currently only NERA40=0 or
 !  NERA40=14 is allowed.
 IF(NERA40 /= 0 .AND. NERA40 /= 14 .AND. NERA40 /= 4 ) THEN
   WRITE(NULERR,*) ' Allowed values for NERA40 are 0,4,14 '
-  CALL ABOR1('SUCTRL_GFLATTR 5.7b')
+  CALL ABOR1('SUCTRL_GFLATTR 5b_ERA40')
 ENDIF
 
-!*       5.8    Check NORO GWD SCHEME fields.
-
+!* Check NORO GWD SCHEME fields.
 IF(NNOGW > JPNOGW) THEN
   WRITE(NULERR,*)' Too many NORO GWD SCHEME fields have been asked for!',&
    &' Increase parameter JPNOGW in yom_ygfl.F90',&
    &' and JPOSNOGW in parfpos.F90 to at least NNOGW.'
-  CALL ABOR1('SUCTRL_GFLATTR 5.8')
+  CALL ABOR1('SUCTRL_GFLATTR 5_NOGW')
 ENDIF
 
-!*       5.9    Check aerosol output fields.
-
+!* Check UV processor output fields.
 IF(NUVP > JPUVP) THEN
   WRITE(NULERR,*)' Too many aerosol output fields have been asked for!',&
    &' Increase parameter JPUVP in yom_ygfl.F90',&
    &' and JPOSUVP in parfpos.F90 to at least NUVP.'
-  CALL ABOR1('SUCTRL_GFLATTR 5.9')
+  CALL ABOR1('SUCTRL_GFLATTR 5_UPV')
 ENDIF
 
-!*       5.10   Check UV processor output fields.
+!* Check PHYS output fields.
+IF(NGFL_PHYS > JPPHYS) THEN
+  WRITE(NULERR,*)' Too many PHYS output fields have been asked for!',&
+   &' Increase parameter JPPHYS in yom_ygfl.F90',&
+   &' to at least NGFL_PHYS.'
+  CALL ABOR1('SUCTRL_GFLATTR 5_PHYS')
+ENDIF
 
+!* Check aerosol output fields.
 IF(NAEROUT > JPAEROUT) THEN
   WRITE(NULERR,*)' Too many UV processor output fields have been asked for!',&
    &' Increase parameter JPAEROUT in yom_ygfl.F90',&
    &' and JPOSAEROUT in parfpos.F90 to at least NAEROUT.'
-  CALL ABOR1('SUCTRL_GFLATTR 5.10')
+  CALL ABOR1('SUCTRL_GFLATTR 5_AEROUT')
 ENDIF
 
 !     ------------------------------------------------------------------

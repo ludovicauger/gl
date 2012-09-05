@@ -23,14 +23,18 @@ SUBROUTINE RRTM_RRTM_140GP_MCICA &
 !     JJMorcrette 20050110 McICA version revisited (changes in RRTM_ECRT, RRTM_RTRN)
 !        NEC           25-Oct-2007 Optimisations
 !     JJMorcrette 20080424 3D fields of CO2, CH4, N2O, NO2, CFC11, 12, 22 and CCL4
+!     JJMorcrette 20110613 flexible number of g-points
+!     P Bechtold 14/05/2012 replace ZHEATF by core constants RG*RDAY/RCPD
+!                           and put arrays to scalars
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE PARRRTM  , ONLY : JPBAND   ,JPXSEC   ,JPGPT    ,&
- & JPINPX  
+USE PARRRTM  , ONLY : JPBAND   ,JPXSEC   ,JPINPX 
+USE YOERRTM   ,ONLY : JPGPT  
+USE YOMCST    ,ONLY : RG, RDAY, RDAYI, RCPD
 !------------------------------Arguments--------------------------------
 
 ! Input arguments
@@ -99,7 +103,7 @@ INTEGER(KIND=JPIM) :: JL, JK
 INTEGER(KIND=JPIM) :: ISTART
 INTEGER(KIND=JPIM) :: IEND
 
-REAL(KIND=JPRB) :: ZFLUXFAC(KIDIA:KFDIA), ZHEATFAC(KIDIA:KFDIA), ZPI(KIDIA:KFDIA)
+REAL(KIND=JPRB) :: ZFLUXFAC, ZHEATFAC, ZPI
 REAL(KIND=JPRB) :: ZEPSEC
 
 !- from AER
@@ -172,7 +176,8 @@ ZEPSEC = 1.E-06_JPRB
 ZONEMINUS = 1.0_JPRB - ZEPSEC
 ZPI = 2.0_JPRB*ASIN(1.0_JPRB)
 ZFLUXFAC = ZPI * 2.E+4
-ZHEATFAC = 8.4391_JPRB
+!ZHEATFAC = 8.4391_JPRB
+ZHEATFAC = RG*RDAYI/RCPD*1.E-2_JPRB
 
 ! *** mji ***
 
@@ -239,10 +244,10 @@ DO JL = KIDIA,KFDIA
 
   PEMIT(JL) = ZSEMISLW(JL)
   DO JK = 0, KLEV
-    PFLUC(JL,1,JK+1) =  ZTOTUFLUC(JL,JK)*ZFLUXFAC(JL)
-    PFLUC(JL,2,JK+1) = -ZTOTDFLUC(JL,JK)*ZFLUXFAC(JL)
-    PFLUX(JL,1,JK+1) =  ZTOTUFLUX(JL,JK)*ZFLUXFAC(JL)
-    PFLUX(JL,2,JK+1) = -ZTOTDFLUX(JL,JK)*ZFLUXFAC(JL)
+    PFLUC(JL,1,JK+1) =  ZTOTUFLUC(JL,JK)*ZFLUXFAC
+    PFLUC(JL,2,JK+1) = -ZTOTDFLUC(JL,JK)*ZFLUXFAC
+    PFLUX(JL,1,JK+1) =  ZTOTUFLUX(JL,JK)*ZFLUXFAC
+    PFLUX(JL,2,JK+1) = -ZTOTDFLUX(JL,JK)*ZFLUXFAC
   ENDDO
 ENDDO
 

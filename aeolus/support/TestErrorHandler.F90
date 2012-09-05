@@ -59,13 +59,13 @@ program TestErrorHandler
   error_text = get_error_text(error_allocate,"dummy_module_name1")
   print *,trim(error_text)
 
-  print *,"testing: program_abort (with abort_on_error = .false.)"
-  call program_abort(error_allocate,"dummy_module_name2")
+  print *,"testing: program_abort1 (with abort_on_error = .false.)"
+  call program_abort1(error_allocate,"dummy_module_name2")
 
   call InitErrorHandler(abort_on_error = .true.)
 
-  print *,"testing: program_abort (with abort_on_error = .true.)"
-  call program_abort(error_allocate,"dummy_module_name2")
+  print *,"testing: program_abort1 (with abort_on_error = .true.)"
+  call program_abort1(error_allocate,"dummy_module_name2")
 
   print *,"this print should not be reached !!!"
 

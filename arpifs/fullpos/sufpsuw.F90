@@ -26,6 +26,7 @@ SUBROUTINE SUFPSUW
 !   K. Yessad: 28-Feb-2007: optimisation of distributed memory in FULL-POS.
 !   K. Yessad (oct 2010): multi-linear interpolations.
 !   G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived types SL_STRUCT, TCSGLEG
+!   R. El Khatib  24-Jul-2012 LFPDISTRIB replaced by NFPDISTRIB
 ! End Modifications
 !-----------------------------------------------------------------------------
 
@@ -40,7 +41,7 @@ USE YOMDIM   , ONLY : NDGLG    ,NDGSAFPH ,NDGENFPH ,NDGUXG   ,NDLUXG
 USE YOMLEG   , ONLY : YRCSGLEG
 USE YOMFPC   , ONLY : NFPMASK  ,NFPSURFEX,LFPML_LAN,LFPML_SEA,RFPCR_LAN,RFPCR_SEA
 USE YOMFPG   , ONLY : NFPRGPL_DEP,NFPRGPL  ,RFPLA_DEP,RFPLO_DEP,RFPGMS_DEP,&
- & LFPOSBUF ,LFPDISTRIB
+ & LFPOSBUF ,NFPDISTRIB
 USE YOMPHY1  , ONLY : TMERGL
 USE YOMWFPDS , ONLY : LWLAN12  ,LWSEA12  ,LWLAN04  ,LWSEA04  ,LQUAD    ,LWIC
 USE YOMWFPB  , ONLY : YRMWFPB  ,WLAN04   ,WLAN12   ,WLANML   ,WSEA04   ,WSEA12   ,WSEAML
@@ -49,6 +50,9 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMCST   , ONLY : RPI      ,RA
 USE YOMGEM   , ONLY : NLOENG   ,R4JP     ,RSTRET   ,RC2P1    ,RC2M1
 USE EINT_MOD , ONLY : YRFP
+USE SURFACE_FIELDS_MIX,  ONLY : & 
+ & SP_SB, SP_SG, SP_RR, SP_CI, SD_WS, SD_VD, SD_VX,&
+ & SD_VF, SD_VV, SD_VP, SD_VA, SD_VC, SD_X2
 
 !-----------------------------------------------------------------------------
 
@@ -147,15 +151,21 @@ ENDDO
 
 ! Land-Sea mask in input/output :
 ICOD(1)=GFP_LSM%ICOD
-CALL CPCLIMI(1,ICOD,ZMASKIN,ZMASKOUT)
+CALL CPCLIMI(1,ICOD,&
+ & SP_SB, SP_SG, SP_RR, SP_CI, SD_WS, SD_VD, SD_VX,&
+ & SD_VF, SD_VV, SD_VP, SD_VA, SD_VC, SD_X2, &
+ & ZMASKIN,ZMASKOUT)
 IF (NFPMASK >= 1) THEN
   ! Land proportion in output :
   ICOD(1)=GFP_LAN%ICOD
-  CALL CPCLIMI(1,ICOD,ZLANDIN,ZLANDOUT)
+  CALL CPCLIMI(1,ICOD,&
+ & SP_SB, SP_SG, SP_RR, SP_CI, SD_WS, SD_VD, SD_VX,&
+ & SD_VF, SD_VV, SD_VP, SD_VA, SD_VC, SD_X2, &
+ & ZLANDIN,ZLANDOUT)
 ENDIF
 
 ! Transposition between arrival geometry and departure geometry DM-partitions:
-IF (LFPDISTRIB.AND.LFPOSBUF) THEN
+IF (NFPDISTRIB>0) THEN
   IC=1
   IFLDS=1
   CALL FPTRATOD(IC,IFLDS,ZMASKOUT,ZMASKOUT_DEP)

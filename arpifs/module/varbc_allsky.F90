@@ -17,6 +17,7 @@ MODULE varbc_allsky
 !   10-Jun-2009    Alan Geer   Make allsky parameter estimation more responsive
 !   23-Oct-2009    WB/AJG      Add TMI (& thickness) predictor to SSMIS chs
 !   03-Mar-2011    Paul Poli   Specify quality control parameters, allsky-only coldstart
+!   03-Jan-2012    Alan Geer   New all-sky obstype
 !-------------------------------------------------------------------------------
 
 USE parkind1, ONLY : JPIM, JPRB
@@ -24,8 +25,8 @@ USE yomhook , ONLY : LHOOK, DR_HOOK
 USE yomlun  , ONLY : NULOUT, NULNAM
 USE yomancs , ONLY : RMDI 
 USE yomcosjo, ONLY : JOT
-USE yomcoctp, ONLY : NSATEM, NSSMI
-USE yomtvrad, ONLY : SATGRP_TABLE, NSATGRP, MXSENSOR, &
+USE yomcoctp, ONLY : NALLSKY, NSSMI
+USE yomsats,  ONLY : SATGRP_TABLE, NSATGRP, MXSENSOR, &
                    & msensor_MSU, msensor_AMSUA, msensor_AMSUB, msensor_SSMI, &
                    & msensor_MHS, msensor_SSMIS, msensor_AMSRE, msensor_TMI, &
                    & msensor_MWTS,msensor_MWHS,  msensor_MWRI, &
@@ -199,7 +200,7 @@ DO ic = 1, 4
   yconfig(msensor_MSU, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
 ENDDO
 
-DO ic = 1, 14
+DO ic = 1, 15
   SELECT case (ic)
   case (1:4)
     yconfig(msensor_AMSUA, ic)%nparam = 7
@@ -207,6 +208,9 @@ DO ic = 1, 14
   case (5:14)
     yconfig(msensor_AMSUA, ic)%nparam = 8
     yconfig(msensor_AMSUA, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
+  case (15)
+    yconfig(msensor_AMSUA, ic)%nparam = 7
+    yconfig(msensor_AMSUA, ic)%npredcs(1:7) = (/0,3,4,7,8,9,10/)
   END SELECT 
 ENDDO
 
@@ -479,7 +483,7 @@ DO j = 1, NSATGRP
   IF (SATGRP_TABLE(j)%bufrid  /=ibufrid) CYCLE  
   IF (SATGRP_TABLE(j)%sensor  /=isensor) CYCLE 
   WRITE(cldesc,'(a,4x,a,4x,a,i0)') 'allsky radiance', &
-          &  TRIM(JOT(NSATEM)%jost(j)%sname), 'channel=', ichannl 
+          &  TRIM(JOT(NALLSKY)%jost(j)%sname), 'channel=', ichannl 
 ENDDO
 
 ilen = LEN(cldesc)

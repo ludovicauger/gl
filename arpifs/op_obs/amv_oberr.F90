@@ -1,6 +1,6 @@
 SUBROUTINE AMV_OBERR(kdlen,klen,kobstype,porog,presh5,presf5,   &
  & pxp5,pxpd5,puf5,pvf5,ptf5,pqf5,po3f5,pclwf5,pciwf5,pccf5,ptstar5,   &
- & pt05,plnpr5,palph5,plat,plon,YDGOM)  
+ & pt05,plnpr5,palph5,plat,plon)  
 
 !**** *AMV_OBERR - Specify observation error for AMVs, including
 !                  translating pressure uncertainty into a wind error
@@ -45,15 +45,12 @@ SUBROUTINE AMV_OBERR(kdlen,klen,kobstype,porog,presh5,presf5,   &
 !     -------------
 !----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG, NPPM
-USE YOMDB
 USE YOMVNMB  , ONLY : NVNUMB
-!USE YOMNMEV  , ONLY : ND1EVENT
+USE YOMDB
 USE YOM_AMV_OBERROR, ONLY : AMV_ERROR_TABLE
-USE GOMS_MIX , ONLY : TYPE_GOMALL
 
 
 IMPLICIT NONE
@@ -61,7 +58,7 @@ IMPLICIT NONE
 ! Arguments
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN ! Number of obs in set for dimensioning
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN ! Actual number of obs in set
-INTEGER(KIND=JPIM)               :: KOBSTYPE ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOBSTYPE ! Obs. type
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(KDLEN) ! Orography
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESH5(KDLEN,0:NFLEVG) ! Model half level pressure [Pa]
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,NFLEVG) ! Model full level pressure [Pa]
@@ -81,7 +78,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR5(KDLEN,NFLEVG) ! Log of the ratio of p
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH5(KDLEN,NFLEVG) ! Coefficients of the hydrostatics
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT(KDLEN) ! Latitude of profile/obs
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON(KDLEN) ! Longitude of profile/obs
-TYPE(TYPE_GOMALL) ,INTENT(INOUT) :: YDGOM
 
 REAL(KIND=JPRB) :: ZSIGMA 
 REAL(KIND=JPRB) :: ZTRACKE
@@ -141,7 +137,7 @@ ICOUNT = IMXCOUNT
 CALL PPOBSA(KDLEN,KLEN,IMXCOUNT,'U',KOBSTYPE,ICOUNT,NFLEVG,NPPM,ZPRES,POROG,&
  & PRESH5,PRESF5,PXP5,PXPD5,PUF5,PVF5,PTF5,PQF5,PO3F5,&
  & PCLWF5,PCIWF5,PCCF5,PTSTAR5,PT05,PLNPR5,PALPH5,&
- & 2,ZRESULT,YDGOM)  
+ & 2,ZRESULT)  
 
 !*   2   Calculate difference profile
 
@@ -234,14 +230,6 @@ DO JOBS = 1,KLEN
 
     ! Check for cases for which error due to p uncertainty is large
   ENDDO
-
-  ! Cases with too large p uncertainty are rejected here
-  IF(.NOT.LLHEROK)THEN
-    DO IBODY = MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
-!      ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(IBODY,MDBDSTA))
-!      ROBODY(IBODY,MDBDEV1) = ZCHEV1( ROBODY(IBODY,MDBDEV1),ND1EVENT(22))
-    ENDDO
-  ENDIF
 
 ENDDO
 

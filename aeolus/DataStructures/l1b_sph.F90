@@ -12,62 +12,80 @@ module L1B_SPH
   !
   ! Written by J. de Kloe (KNMI)
   !
-  !     Modifications:
-  !        29-Sep-2005  J. de Kloe   Original version
-  !        19-Oct-2005  D. Tan       Add Measurement_DSD + Geoid_Model_DSD
-  !        02-Mar-2006  J. de Kloe   adapted to changes in XML_module
-  !        13-Mar-2006  J. de Kloe   added error_flag/prefix to print_DSD 
-  !        12-May-2006  D. Tan       Null use of ParKind1 module
-  !        03-Nov-2006  P. Poli      upgrade to L1BP v1.04 ;
-  !                                  moved and cleaned-up reading part
-  !        07-May-2007  J. de Kloe   added dsd handling in Read_L1B_SPH_KVT
-  !                                  and adapted to enable reading L1BP v1.06 
-  !                                  files
-  !        08-Jun-2007  J. de Kloe   adapted to changed xml interface, and
-  !                                  implemented Get_L1B_SPH_from_xml_tree()
-  !        15-Jun-2007  J. de Kloe   changed to check for integer L1B version 
-  !                                  numbers when doing a few workarounds
-  !        03-Sep-2007  P. Poli      added tests to prevent allocation of 
-  !                                  DSDs if they have already been allocated
-  !                                  inside routine Get_L1B_SPH_from_xml_tree
-  !        03-Jan-2008  J. de Kloe   added nullify statements to make the code
-  !                                  more robust
-  !        16-Jan-2008  J. de Kloe   phase out integer kind i_ 
-  !        18-Jan-2008  J. de Kloe   implemented workaround for changed tag
-  !                                  name for the DSD's in v1.08
-  !        21-Feb-2008  J. de Kloe   adapted to L1B v1.09
-  !        01-Oct-2008  J. de Kloe   make a number of string truncations 
-  !                                  explicit to avoid warnings with gfortran
-  !        07-Nov-2008  J. de Kloe   updated to Dorits L1B product version 5.00
-  !        26-Jan-2009  J. de Kloe   updated to Dorits L1B product version 5.02
-  !        18-Nov=2010  J. de Kloe   implemented units for those items that
-  !                                  need it and added and activated the
-  !                                  AsciiWrite routine
+  ! Modifications:
+  ! 29-Sep-2005  J. de Kloe   Original version
+  ! 19-Oct-2005  D. Tan       Add Measurement_DSD + Geoid_Model_DSD
+  ! 02-Mar-2006  J. de Kloe   adapted to changes in XML_module
+  ! 13-Mar-2006  J. de Kloe   added error_flag/prefix to print_DSD 
+  ! 12-May-2006  D. Tan       Null use of ParKind1 module
+  ! 03-Nov-2006  P. Poli      upgrade to L1BP v1.04 ;
+  !                           moved and cleaned-up reading part
+  ! 07-May-2007  J. de Kloe   added dsd handling in Read_L1B_SPH_KVT
+  !                           and adapted to enable reading L1BP v1.06 
+  !                           files
+  ! 08-Jun-2007  J. de Kloe   adapted to changed xml interface, and
+  !                           implemented Get_L1B_SPH_from_xml_tree()
+  ! 15-Jun-2007  J. de Kloe   changed to check for integer L1B version 
+  !                           numbers when doing a few workarounds
+  ! 03-Sep-2007  P. Poli      added tests to prevent allocation of 
+  !                           DSDs if they have already been allocated
+  !                           inside routine Get_L1B_SPH_from_xml_tree
+  ! 03-Jan-2008  J. de Kloe   added nullify statements to make the code
+  !                           more robust
+  ! 16-Jan-2008  J. de Kloe   phase out integer kind i_ 
+  ! 18-Jan-2008  J. de Kloe   implemented workaround for changed tag
+  !                           name for the DSD's in v1.08
+  ! 21-Feb-2008  J. de Kloe   adapted to L1B v1.09
+  ! 01-Oct-2008  J. de Kloe   make a number of string truncations 
+  !                           explicit to avoid warnings with gfortran
+  ! 07-Nov-2008  J. de Kloe   updated to Dorits L1B product version 5.00
+  ! 26-Jan-2009  J. de Kloe   updated to Dorits L1B product version 5.02
+  ! 18-Nov-2010  J. de Kloe   implemented units for those items that
+  !                           need it and added and activated the
+  !                           AsciiWrite routine
+  ! 22-Mar-2011  J. de Kloe   added get_N_Meas_Max, get_NF_Order_Max functions,
+  !                           and fill_L1B_SPH_items, Copy_L1B_SPH_to_xml_tree 
+  !                           routines
+  ! 23-Mar-2011  J. de Kloe   added getByteSize and Write subroutines and
+  !                           replaced all print statements by logmsg calls
+  ! 24-Mar-2011  J. de Kloe   adapt to changed datasetdescriptor interface
+  ! 08-Apr-2011  J. de Kloe   corrected mistake in KVT field names
+  ! 08-Apr-2011  J. de Kloe   added units in XML HDR file
+  ! 15-Apr-2011  J. de Kloe   updated initialisation and added extra 
+  !                           verification checks on the KVT formatting
+  ! 03-Nov-2011  J. de Kloe   remove workarounds
+  ! 16-Feb-2012  J. de kloe   simplify Get_ByteSize* functions
   !
   !  #] 
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE XML_module, only: xml_node_type, xml_node_get_string, &
                         ee_h_name, ee_vh_name, ee_sph_name, &
-                        check_length_xml_item, xml_tree_read_string_attribute
-!                        check_string_length
+                        check_length_xml_item, xml_tree_read_string_attribute, &
+                        check_string_length, xml_tree_add_and_set_attribute, &
+                        xml_tree_add_child, xml_add_SPH_item
 
-  USE EE_CFI_Datatypes, only: maxlen_IntAl, maxlen_FAdoxy, &
-                              Check_Unit_from_xml_tree
+  USE EE_CFI_Datatypes, only: maxlen_IntAl, maxlen_FAdoxy, IntAl, FAdoxy, &
+       Check_Unit_from_xml_tree, missing_indicator_IntAl, &
+       SetIntAl, maxlen_FAdo76, SetFAdo76, missing_indicator_FAdoxy, &
+       SetFAdoFull_or_Missing, Remove_Plus_Sign, verify_correct_kvt_format
   USE DataSetDescriptor, only: DSD_type, Init_DSD, &
                                maxlen_DS_Name, maxlen_DS_Type, &
                                Read_DSD_from_KVT, Get_DSD_from_xml_tree, &
-                               AsciiWrite_DSD
+                               AsciiWrite_DSD, Add_DSD_to_xml_SPH, &
+                               GetByteSize_DSD_KVT, Write_DSD_to_KVT, &
+                               get_start_of_ds, get_end_of_ds
   ! support modules
   USE LunManager, only: fileunit_stdout
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE KVT_module, only: max_str_len, Init_KVT_module, &
                         read_kvt_string, read_spare_kvt_string, &
-                        Compare_XML_to_KVT_item_Repl
+                        Compare_XML_to_KVT_item_Repl, write_kvt_string, &
+                        write_spare_kvt_string
   USE ErrorHandler, only: no_error, error_allocate, error_programming, &
                           error_reading_file, error_writing_file
   USE Numerics, only: i8_, i4_
-
+  USE Compiler_Features, only: newline
   !  #]
   !  #[ Type definitions and parameters
   implicit none
@@ -129,32 +147,38 @@ module L1B_SPH
   character(len=maxlen_DS_Type) ,parameter :: L1B_DS_Type_DEM                 = "R"
   character(len=maxlen_DS_Type) ,parameter :: L1B_DS_Type_Geoid_Model         = "R"
 
-  integer, parameter :: maxlen_SPH_Descriptor = 28
+  integer,          parameter :: maxlen_SPH_Descriptor = 28
+  ! these next 2 seem to be FAdo76
+  integer,          parameter :: maxlen_Sat_Track = 15
+  integer,          parameter :: maxlen_Base_Laser_Frequency = 15
+  character(len=2), parameter :: Num_DSD_string_L1B = "17"
+  integer,          parameter :: Num_DSD_L1B = 17
+  integer,          parameter :: Num_DS_L1B = 8 ! used by the l1b writer
 
   TYPE L1B_SPH_type ! see section 6.2 of the L1B_iodd_2.1
      !  #[ the L1B specific product header
      character(len=maxlen_SPH_Descriptor) :: SPH_Descriptor
-     character(len=maxlen_IntAl)          :: Intersect_Start_Lat
-     character(len=maxlen_IntAl)          :: Intersect_Start_Long
-     character(len=maxlen_IntAl)          :: Intersect_Stop_Lat
-     character(len=maxlen_IntAl)          :: Intersect_Stop_Long
-     character(len=maxlen_FAdoxy)         :: Sat_Track
-     ! Spare 1
+     character(len=maxlen_IntAl)          :: Intersect_Start_Lat  ! [10-6DegN]
+     character(len=maxlen_IntAl)          :: Intersect_Start_Long ! [10-6DegE]
+     character(len=maxlen_IntAl)          :: Intersect_Stop_Lat   ! [10-6DegN]
+     character(len=maxlen_IntAl)          :: Intersect_Stop_Long  ! [10-6DegE]
+     character(len=maxlen_Sat_Track)      :: Sat_Track            ! [deg]
+     ! Spare 1 (KVT length 50)
      !                                       1234567890123456789012345678901
-     character(len=maxlen_FAdoxy)         :: Base_Laser_Frequency
-     character(len=maxlen_IntAl)          :: N_Max
-     character(len=maxlen_IntAl)          :: N_Max_Actual
+     character(len=maxlen_Base_Laser_Frequency) :: Base_Laser_Frequency ! [GHz]
+     character(len=maxlen_IntAl)          :: N_Max        ! array size
+     character(len=maxlen_IntAl)          :: N_Max_Actual ! actual num meas. used
      character(len=maxlen_IntAl)          :: Total_Num_of_Observations
      character(len=maxlen_IntAl)          :: Total_Num_of_Measurements
      character(len=maxlen_IntAl)          :: Total_Num_of_Reference_Pulses
-     ! Spare 2
+     ! Spare 2 (KVT length 50)
      character(len=maxlen_IntAl)          :: Num_of_Mie_Obs_Used
      character(len=maxlen_IntAl)          :: Num_of_Rayleigh_Obs_Used
      character(len=maxlen_IntAl)          :: Num_of_Mie_Meas_Used
      character(len=maxlen_IntAl)          :: Num_of_Rayleigh_Meas_Used
      character(len=maxlen_IntAl)          :: Num_of_Mie_Ref_Pulses_Used
      character(len=maxlen_IntAl)          :: Num_of_Rayleigh_Ref_Pulses_Used
-     ! Spare 3
+     ! Spare 3 (KVT length 100)
      !                                       1234567890123456789012345678901
      character(len=maxlen_IntAl)          :: Num_of_Mie_Zero_Wind_Detected
      character(len=maxlen_IntAl)          :: Num_of_Rayleigh_Zero_Wind_Det
@@ -162,7 +186,7 @@ module L1B_SPH
      character(len=maxlen_IntAl)          :: Num_Mie_Meas_Ground_Echo_Det
      ! this one was renamed in v5.02. Old name: Num_of_Rayleigh_Grnd_Echo_Bins
      character(len=maxlen_IntAl)          :: Num_Rayl_Meas_Ground_Echo_Det
-     ! Spare 4
+     ! Spare 4 (KVT length 100)
      character(len=maxlen_IntAl)          :: Tnum_of_Meas_Laser_Fr_Unlocked
      character(len=maxlen_IntAl)          :: Tnum_of_Ref_Pls_Lsr_Fr_Unlocked
      character(len=maxlen_IntAl)          :: Tnum_of_Sat_Not_on_Target_Meas
@@ -172,10 +196,10 @@ module L1B_SPH
      character(len=maxlen_IntAl)          :: Tnum_of_Corr_Rayleigh_Ref_Pulss
      ! added in L1B v1.04:
      character(len=maxlen_IntAl)          :: NF_Order
-     ! Spare 5
+     ! Spare 5 (KVT length 100)
      !                                       1234567890123456789012345678901
-     ! the list of 16 DSD's
-     logical :: DSDs_are_available ! set .true. when reading was successfull
+     ! the list of 17 DSD's
+
      TYPE(DSD_type), pointer :: Geolocation_DSD
      TYPE(DSD_type), pointer :: Product_Conf_Data_DSD
      TYPE(DSD_type), pointer :: Ground_Wind_Detection_DSD
@@ -194,21 +218,13 @@ module L1B_SPH
      TYPE(DSD_type), pointer :: Digital_Elevation_Model_DSD ! added in v1.06
      TYPE(DSD_type), pointer :: Geoid_Model_DSD
      !
-     ! the next items are numerical values derived from the stringvalues above
-     ! (since only numbers we actually use need to be converted)
-     integer :: N_Meas_Max    ! corresponds to N_Max
-     integer :: NF_Order_Max
   END TYPE L1B_SPH_type
     !  #]
 
   !  #]
   !  #[ Module interface
-
-  ! Type definitions
-  public :: L1B_SPH_type  
-  ! subroutines
-  public :: Init_L1B_SPH, Print_L1B_SPH, Delete_L1B_SPH, Read_L1B_SPH_KVT, &
-            Get_L1B_SPH_from_xml_tree
+  ! all is public for the moment
+  public
   !  #]
 contains
   !---------------------------------
@@ -219,8 +235,8 @@ contains
     
     error_flag = no_error
     IF (.not. associated(L1B_SPH)) THEN
-       print *,"ERROR in Init_L1B_SPH():"
-       print *,"The pointer to this L1B_SPH seems not associated !!"
+       call logmsg(log_error,"ERROR in Init_L1B_SPH(): "//&
+            "The pointer to this L1B_SPH seems not associated !!")
        error_flag = error_programming
        return
     END IF
@@ -229,42 +245,133 @@ contains
     ! the form x(:)=' ' to initialise the strings
 
     L1B_SPH%SPH_Descriptor(:)       = ' '
-    L1B_SPH%Intersect_Start_Lat(:)  = ' '
-    L1B_SPH%Intersect_Start_Long(:) = ' '
-    L1B_SPH%Intersect_Stop_Lat(:)   = ' '
-    L1B_SPH%Intersect_Stop_Long(:)  = ' '
-    L1B_SPH%Sat_Track(:)            = ' '
+
+    call SetIntAl(missing_indicator_IntAl,&
+                  L1B_SPH%Intersect_Start_Lat,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAl(missing_indicator_IntAl,&
+                  L1B_SPH%Intersect_Start_Long,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAl(missing_indicator_IntAl,&
+                  L1B_SPH%Intersect_Stop_Lat,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAl(missing_indicator_IntAl,&
+                  L1B_SPH%Intersect_Stop_Long,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetFAdo76(missing_indicator_FAdoxy,&
+                   L1B_SPH%Sat_Track,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
     ! Spare 1
-    L1B_SPH%Base_Laser_Frequency(:)          = ' '
-    L1B_SPH%N_Max(:)                         = ' '
-    L1B_SPH%N_Max_Actual(:)                  = ' '
-    L1B_SPH%Total_Num_of_Observations(:)     = ' '
-    L1B_SPH%Total_Num_of_Measurements(:)     = ' '
-    L1B_SPH%Total_Num_of_Reference_Pulses(:) = ' '
+
+    call SetFAdo76(missing_indicator_FAdoxy,&
+                   L1B_SPH%Base_Laser_Frequency,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAl(missing_indicator_IntAl,&
+                  L1B_SPH%N_Max,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAl(missing_indicator_IntAl,&
+                  L1B_SPH%N_Max_Actual,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAl(missing_indicator_IntAl,&
+                  L1B_SPH%Total_Num_of_Observations,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAl(missing_indicator_IntAl,&
+                  L1B_SPH%Total_Num_of_Measurements,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAl(missing_indicator_IntAl,&
+                  L1B_SPH%Total_Num_of_Reference_Pulses,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
     ! Spare 2
-    L1B_SPH%Num_of_Mie_Obs_Used(:)             = ' '
-    L1B_SPH%Num_of_Rayleigh_Obs_Used(:)        = ' '
-    L1B_SPH%Num_of_Mie_Meas_Used(:)            = ' '
-    L1B_SPH%Num_of_Rayleigh_Meas_Used(:)       = ' '
-    L1B_SPH%Num_of_Mie_Ref_Pulses_Used(:)      = ' '
-    L1B_SPH%Num_of_Rayleigh_Ref_Pulses_Used(:) = ' '
+    call SetIntAl(missing_indicator_IntAl,&
+                  L1B_SPH%Num_of_Mie_Obs_Used,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAl(missing_indicator_IntAl,&
+                  L1B_SPH%Num_of_Rayleigh_Obs_Used,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAl(missing_indicator_IntAl,&
+                  L1B_SPH%Num_of_Mie_Meas_Used,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAl(missing_indicator_IntAl,&
+                  L1B_SPH%Num_of_Rayleigh_Meas_Used,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAl(missing_indicator_IntAl,&
+                  L1B_SPH%Num_of_Mie_Ref_Pulses_Used,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAl(missing_indicator_IntAl,&
+                  L1B_SPH%Num_of_Rayleigh_Ref_Pulses_Used,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
     ! Spare 3
-    L1B_SPH%Num_of_Mie_Zero_Wind_Detected(:)   = ' '
-    L1B_SPH%Num_of_Rayleigh_Zero_Wind_Det(:)   = ' '
-    L1B_SPH%Num_Mie_Meas_Ground_Echo_Det(:)    = ' '
-    L1B_SPH%Num_Rayl_Meas_Ground_Echo_Det(:)   = ' '
+
+    call SetIntAl(missing_indicator_IntAl,&
+                  L1B_SPH%Num_of_Mie_Zero_Wind_Detected,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAl(missing_indicator_IntAl,&
+                  L1B_SPH%Num_of_Rayleigh_Zero_Wind_Det,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAl(missing_indicator_IntAl,&
+                  L1B_SPH%Num_Mie_Meas_Ground_Echo_Det,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAl(missing_indicator_IntAl,&
+                  L1B_SPH%Num_Rayl_Meas_Ground_Echo_Det,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
     ! Spare 4
-    L1B_SPH%Tnum_of_Meas_Laser_Fr_Unlocked(:)  = ' '
-    L1B_SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked(:) = ' '
-    L1B_SPH%Tnum_of_Sat_Not_on_Target_Meas(:)  = ' '
-    L1B_SPH%Tnum_of_Corrupt_Mie_Meas(:)        = ' '
-    L1B_SPH%Tnum_of_Corrupt_Rayleigh_Meas(:)   = ' '
-    L1B_SPH%Tnum_of_Corrupt_Mie_Ref_Pulses(:)  = ' '
-    L1B_SPH%Tnum_of_Corr_Rayleigh_Ref_Pulss(:) = ' '
-    L1B_SPH%NF_Order(:)                        = ' '
+
+    call SetIntAl(missing_indicator_IntAl,&
+                  L1B_SPH%Tnum_of_Meas_Laser_Fr_Unlocked,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAl(missing_indicator_IntAl,&
+                  L1B_SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAl(missing_indicator_IntAl,&
+                  L1B_SPH%Tnum_of_Sat_Not_on_Target_Meas,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAl(missing_indicator_IntAl,&
+                  L1B_SPH%Tnum_of_Corrupt_Mie_Meas,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAl(missing_indicator_IntAl,&
+                  L1B_SPH%Tnum_of_Corrupt_Rayleigh_Meas,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAl(missing_indicator_IntAl,&
+                  L1B_SPH%Tnum_of_Corrupt_Mie_Ref_Pulses,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAl(missing_indicator_IntAl,&
+                  L1B_SPH%Tnum_of_Corr_Rayleigh_Ref_Pulss,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call SetIntAl(missing_indicator_IntAl,&
+                  L1B_SPH%NF_Order,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
     ! Spare 5
+
     ! the list of 14 DSD's
-    L1B_SPH%DSDs_are_available = .false.
     nullify(L1B_SPH%Geolocation_DSD)
     nullify(L1B_SPH%Product_Conf_Data_DSD)
     nullify(L1B_SPH%Ground_Wind_Detection_DSD)
@@ -282,64 +389,37 @@ contains
     nullify(L1B_SPH%Orbit_Scenario_File_DSD)
     nullify(L1B_SPH%Digital_Elevation_Model_DSD)
     nullify(L1B_SPH%Geoid_Model_DSD)
+    
+    return
 
-    ! the derived numerical values
-    L1B_SPH%N_Meas_Max = -1
-    L1B_SPH%NF_Order_Max = -1
+999 call logmsg(log_error,'aborting Init_L1B_SPH')
+    return
+
   end subroutine Init_L1B_SPH
     !  #]
-  subroutine Print_L1B_SPH(L1B_SPH, prefix, &
-                           Software_Version_Major_Number, &
-                           Software_Version_Minor_Number, &
-                           error_flag)
+  subroutine Print_L1B_SPH(L1B_SPH, prefix, error_flag)
     !  #[
     TYPE(L1B_SPH_type), pointer     :: L1B_SPH
     character(len=*),   intent(in)  :: prefix    
-    integer,            intent(in)  :: Software_Version_Major_Number
-    integer,            intent(in)  :: Software_Version_Minor_Number
     integer,            intent(out) :: error_flag
 
-    call AsciiWrite_L1B_SPH(L1B_SPH, fileunit_stdout, prefix,&
-                            Software_Version_Major_Number, &
-                            Software_Version_Minor_Number, &
-                            error_flag)
+    call AsciiWrite_L1B_SPH(L1B_SPH, fileunit_stdout, prefix, error_flag)
     if (error_flag .ne. no_error) return
     
   end subroutine Print_L1B_SPH
     !  #]
-  subroutine AsciiWrite_L1B_SPH(L1B_SPH, fileunit, prefix,&
-                                Software_Version_Major_Number, &
-                                Software_Version_Minor_Number, &
-                                error_flag)
+  subroutine AsciiWrite_L1B_SPH(L1B_SPH, fileunit, prefix, error_flag)
     !  #[
     TYPE(L1B_SPH_type), pointer     :: L1B_SPH
     integer,            intent(in)  :: fileunit
     character(len=*),   intent(in)  :: prefix
-    integer,            intent(in)  :: Software_Version_Major_Number
-    integer,            intent(in)  :: Software_Version_Minor_Number
     integer,            intent(out) :: error_flag
 
     ! local variable
     character(len=256) :: txt
-    logical :: workaround_pre_5_00
-    logical :: workaround_pre_5_02
 
+    ! init
     error_flag = no_error
-
-    workaround_pre_5_00 = .false.
-    IF (Software_Version_Major_Number .lt. 5) THEN
-       workaround_pre_5_00 = .true.
-    END IF
-
-    workaround_pre_5_02 = .false.
-    IF (Software_Version_Major_Number .lt. 5) THEN
-       workaround_pre_5_02 = .true.
-    END IF
-    IF (Software_Version_Major_Number .eq. 5) THEN
-       IF (Software_Version_Minor_Number .lt. 2) THEN
-          workaround_pre_5_02 = .true.
-       END IF
-    END IF
 
     IF (.not. associated(L1B_SPH)) THEN
        write(fileunit,"(a)",err=999) trim(prefix)//"[seems not associated]"
@@ -386,7 +466,7 @@ contains
     txt = L1B_SPH%Base_Laser_Frequency
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"...%Base_Laser_Frequency            = "//&
+         trim(prefix)//"%Base_Laser_Frequency            = "//&
          trim(txt)//" [GHz]"
 
     txt = L1B_SPH%N_Max
@@ -460,23 +540,13 @@ contains
 
     txt = L1B_SPH%Num_Mie_Meas_Ground_Echo_Det
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    if (workaround_pre_5_02) then
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%Num_of_Mie_Ground_Echo_Bins     = "//trim(txt)
-    else
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%Num_Mie_Meas_Ground_Echo_Det    = "//trim(txt)
-    end if
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_Mie_Meas_Ground_Echo_Det    = "//trim(txt)
 
     txt = L1B_SPH%Num_Rayl_Meas_Ground_Echo_Det
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    if (workaround_pre_5_02) then
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%Num_of_Rayleigh_Grnd_Echo_Bins  = "//trim(txt)
-    else
-       write(fileunit,"(a)",err=999) &
-            trim(prefix)//"%Num_Rayl_Meas_Ground_Echo_Det   = "//trim(txt)
-    end if
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_Rayl_Meas_Ground_Echo_Det   = "//trim(txt)
 
     ! Spare 4
 
@@ -540,11 +610,9 @@ contains
          trim(prefix)//"%Measurement_DSD",error_flag)
     IF (error_flag .ne. no_error) return
 
-    if (.not. workaround_pre_5_00) then
-       call AsciiWrite_DSD(L1B_SPH%Mie_Core_Params_DSD,fileunit,&
+    call AsciiWrite_DSD(L1B_SPH%Mie_Core_Params_DSD,fileunit,&
          trim(prefix)//"%Mie_Core_Params_DSD",error_flag)
-       IF (error_flag .ne. no_error) return
-    end if
+    IF (error_flag .ne. no_error) return
 
     call AsciiWrite_DSD(L1B_SPH%Cal_DSD,fileunit,&
          trim(prefix)//"%Cal_DSD",error_flag)
@@ -696,11 +764,1710 @@ contains
 
   end subroutine Delete_L1B_SPH
     !  #]
-  subroutine Read_L1B_SPH_KVT(SPH, fileunit, &
-                              Software_Version_Major_Number, &
-                              Software_Version_Minor_Number, &
-                              error_flag, Compare)
-    !  #[ read the specific product header (SVT values)
+  subroutine fill_L1B_SPH_items(L1B_SPH,&
+       SPH_Descriptor, Intersect_Start_Lat, Intersect_Start_Long,&
+       Intersect_Stop_Lat, Intersect_Stop_Long, Sat_Track,&
+       Base_Laser_Frequency, N_Max, N_Max_Actual,&
+       Total_Num_of_Observations, Total_Num_of_Measurements,&
+       Total_Num_of_Reference_Pulses, Num_of_Mie_Obs_Used,&
+       Num_of_Rayleigh_Obs_Used, Num_of_Mie_Meas_Used,&
+       Num_of_Rayleigh_Meas_Used, Num_of_Mie_Ref_Pulses_Used,&
+       Num_of_Rayleigh_Ref_Pulses_Used, Num_of_Mie_Zero_Wind_Detected,&
+       Num_of_Rayleigh_Zero_Wind_Det, Num_Mie_Meas_Ground_Echo_Det,&
+       Num_Rayl_Meas_Ground_Echo_Det, Tnum_of_Meas_Laser_Fr_Unlocked,&
+       Tnum_of_Ref_Pls_Lsr_Fr_Unlocked, Tnum_of_Sat_Not_on_Target_Meas,&
+       Tnum_of_Corrupt_Mie_Meas, Tnum_of_Corrupt_Rayleigh_Meas,&
+       Tnum_of_Corrupt_Mie_Ref_Pulses, Tnum_of_Corr_Rayleigh_Ref_Pulss,&
+       NF_Order, error_flag)
+    !  #[
+    TYPE(L1B_SPH_type), pointer :: L1B_SPH  ! filled on output
+    
+    character(len=maxlen_SPH_Descriptor) :: SPH_Descriptor
+    integer(IntAl),  intent(in)          :: Intersect_Start_Lat  ! [10-6DegN]
+    integer(IntAl),  intent(in)          :: Intersect_Start_Long ! [10-6DegE]
+    integer(IntAl),  intent(in)          :: Intersect_Stop_Lat   ! [10-6DegN]
+    integer(IntAl),  intent(in)          :: Intersect_Stop_Long  ! [10-6DegE]
+    real(FAdoxy),    intent(in)          :: Sat_Track            ! [deg]
+    real(FAdoxy),    intent(in)          :: Base_Laser_Frequency ! [GHz]
+    integer(IntAl),  intent(in)          :: N_Max        ! array size
+    integer(IntAl),  intent(in)          :: N_Max_Actual ! actual num meas. used
+    integer(IntAl),  intent(in)          :: Total_Num_of_Observations
+    integer(IntAl),  intent(in)          :: Total_Num_of_Measurements
+    integer(IntAl),  intent(in)          :: Total_Num_of_Reference_Pulses
+    integer(IntAl),  intent(in)          :: Num_of_Mie_Obs_Used
+    integer(IntAl),  intent(in)          :: Num_of_Rayleigh_Obs_Used
+    integer(IntAl),  intent(in)          :: Num_of_Mie_Meas_Used
+    integer(IntAl),  intent(in)          :: Num_of_Rayleigh_Meas_Used
+    integer(IntAl),  intent(in)          :: Num_of_Mie_Ref_Pulses_Used
+    integer(IntAl),  intent(in)          :: Num_of_Rayleigh_Ref_Pulses_Used
+    integer(IntAl),  intent(in)          :: Num_of_Mie_Zero_Wind_Detected
+    integer(IntAl),  intent(in)          :: Num_of_Rayleigh_Zero_Wind_Det
+    integer(IntAl),  intent(in)          :: Num_Mie_Meas_Ground_Echo_Det
+    integer(IntAl),  intent(in)          :: Num_Rayl_Meas_Ground_Echo_Det
+    integer(IntAl),  intent(in)          :: Tnum_of_Meas_Laser_Fr_Unlocked
+    integer(IntAl),  intent(in)          :: Tnum_of_Ref_Pls_Lsr_Fr_Unlocked
+    integer(IntAl),  intent(in)          :: Tnum_of_Sat_Not_on_Target_Meas
+    integer(IntAl),  intent(in)          :: Tnum_of_Corrupt_Mie_Meas
+    integer(IntAl),  intent(in)          :: Tnum_of_Corrupt_Rayleigh_Meas
+    integer(IntAl),  intent(in)          :: Tnum_of_Corrupt_Mie_Ref_Pulses
+    integer(IntAl),  intent(in)          :: Tnum_of_Corr_Rayleigh_Ref_Pulss
+    integer(IntAl),  intent(in)          :: NF_Order
+    integer,         intent(out)         :: error_flag    ! output
+
+    ! local variables
+    character(len=maxlen_IntAl)  :: txt_IntAl
+    character(len=maxlen_FAdoxy) :: txt_FAdoxy
+
+    ! local constants (for now)
+    integer, parameter :: Allowed_N_Max = 67
+
+    ! init
+    error_flag = no_error
+    
+    call check_string_length(SPH_Descriptor,"Sph_Descriptor",&
+                             maxlen_SPH_Descriptor,"Fill_L1B_SPH_items") 
+    L1B_SPH%SPH_Descriptor = SPH_Descriptor
+
+    call SetIntAl(Intersect_Start_Lat,L1B_SPH%Intersect_Start_Lat,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call SetIntAl(Intersect_Start_Long,L1B_SPH%Intersect_Start_Long,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call SetIntAl(Intersect_Stop_Lat,L1B_SPH%Intersect_Stop_Lat,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call SetIntAl(Intersect_Stop_Long,L1B_SPH%Intersect_Stop_Long,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    IF (Sat_Track .lt. -360. .or. Sat_Track .gt. 360.) THEN
+       call SetFAdoFull_or_Missing(Sat_Track,txt_FAdoxy,error_flag)
+       IF (error_flag .ne. no_error) return
+       call logmsg(log_warn,"WARNING in Fill_L1B_SPH_items(): "//&
+            "Sat_Track ="//trim(txt_FAdoxy),realacc_precision=12)
+    END IF
+    call SetFAdo76(Sat_Track,L1B_SPH%Sat_Track,error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    call SetFAdo76(Base_Laser_Frequency,L1B_SPH%Base_Laser_Frequency,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    IF ( (N_Max .lt. 0) .or. &
+         (N_Max .gt. Allowed_N_Max) ) THEN
+       call SetIntAl(N_Max,txt_IntAl,error_flag)
+       IF (error_flag .ne. no_error) return
+       call logmsg(log_warn,"WARNING in Fill_L1B_SPH_items(): "//&
+            "unlikely value N_Max = "//trim(txt_IntAl))
+    END IF
+    call SetIntAl(N_Max,L1B_SPH%N_Max,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    IF ( (N_Max_Actual .lt. 0) .or. &
+         (N_Max_Actual .gt. N_Max) ) THEN
+       call SetIntAl(N_Max_Actual,txt_IntAl,error_flag)
+       IF (error_flag .ne. no_error) return
+       call logmsg(log_warn,"WARNING in Fill_L1B_SPH_items(): "//&
+            "unlikely value N_Max = "//trim(txt_IntAl))
+    END IF
+    call SetIntAl(N_Max_Actual,L1B_SPH%N_Max_Actual,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call SetIntAl(Total_Num_of_Observations,&
+         L1B_SPH%Total_Num_of_Observations,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call SetIntAl(Total_Num_of_Measurements,&
+         L1B_SPH%Total_Num_of_Measurements,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call SetIntAl(Total_Num_of_Reference_Pulses,&
+         L1B_SPH%Total_Num_of_Reference_Pulses,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call SetIntAl(Num_of_Mie_Obs_Used,&
+         L1B_SPH%Num_of_Mie_Obs_Used,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call SetIntAl(Num_of_Rayleigh_Obs_Used,&
+         L1B_SPH%Num_of_Rayleigh_Obs_Used,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call SetIntAl(Num_of_Mie_Meas_Used,&
+         L1B_SPH%Num_of_Mie_Meas_Used,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call SetIntAl(Num_of_Rayleigh_Meas_Used,&
+         L1B_SPH%Num_of_Rayleigh_Meas_Used,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call SetIntAl(Num_of_Mie_Ref_Pulses_Used,&
+         L1B_SPH%Num_of_Mie_Ref_Pulses_Used,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call SetIntAl(Num_of_Rayleigh_Ref_Pulses_Used,&
+         L1B_SPH%Num_of_Rayleigh_Ref_Pulses_Used,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call SetIntAl(Num_of_Mie_Zero_Wind_Detected,&
+         L1B_SPH%Num_of_Mie_Zero_Wind_Detected,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call SetIntAl(Num_of_Rayleigh_Zero_Wind_Det,&
+         L1B_SPH%Num_of_Rayleigh_Zero_Wind_Det,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call SetIntAl(Num_Mie_Meas_Ground_Echo_Det,&
+         L1B_SPH%Num_Mie_Meas_Ground_Echo_Det,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call SetIntAl(Num_Rayl_Meas_Ground_Echo_Det,&
+         L1B_SPH%Num_Rayl_Meas_Ground_Echo_Det,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call SetIntAl(Tnum_of_Meas_Laser_Fr_Unlocked,&
+         L1B_SPH%Tnum_of_Meas_Laser_Fr_Unlocked,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call SetIntAl(Tnum_of_Ref_Pls_Lsr_Fr_Unlocked,&
+         L1B_SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call SetIntAl(Tnum_of_Sat_Not_on_Target_Meas,&
+         L1B_SPH%Tnum_of_Sat_Not_on_Target_Meas,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call SetIntAl(Tnum_of_Corrupt_Mie_Meas,&
+         L1B_SPH%Tnum_of_Corrupt_Mie_Meas,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call SetIntAl(Tnum_of_Corrupt_Rayleigh_Meas,&
+         L1B_SPH%Tnum_of_Corrupt_Rayleigh_Meas,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call SetIntAl(Tnum_of_Corrupt_Mie_Ref_Pulses,&
+         L1B_SPH%Tnum_of_Corrupt_Mie_Ref_Pulses,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call SetIntAl(Tnum_of_Corr_Rayleigh_Ref_Pulss,&
+         L1B_SPH%Tnum_of_Corr_Rayleigh_Ref_Pulss,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call SetIntAl(NF_Order,L1B_SPH%NF_Order,error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine fill_L1B_SPH_items
+    !  #]
+  subroutine Copy_L1B_SPH_to_xml_tree(L1B_SPH, path_in, xml_tree, error_flag)
+    !  #[
+    TYPE(L1B_SPH_type),  pointer     :: L1B_SPH     ! input
+    character(len=*),    intent(in)  :: path_in
+    TYPE(xml_node_type), pointer     :: xml_tree    ! points to updated struct
+    integer,             intent(out) :: error_flag  ! result
+
+    ! local variables
+    character(len=max_str_len) :: path
+    character(len=max_str_len) :: path_dsd
+    integer                    :: which_DSD
+    character(len=max_str_len) :: dsd_count_string
+
+    ! init
+    error_flag = no_error
+
+    ! add the <Specific_Product_Header></Specific_Product_Header> tags
+    path = trim(path_in)//"/"//ee_vh_name
+    call xml_tree_add_child(xml_tree,path,ee_sph_name,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    ! fill all items inside the L1B_SPH
+    call xml_add_SPH_item(xml_tree, path_in, "Sph_Descriptor",&
+                          L1B_SPH%SPH_Descriptor, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, "Intersect_Start_Lat",&
+                          Remove_Plus_Sign(L1B_SPH%Intersect_Start_Lat),&
+                          error_flag, phys_unit='10-6DegN')
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, "Intersect_Start_Long",&
+                          Remove_Plus_Sign(L1B_SPH%Intersect_Start_Long),&
+                          error_flag, phys_unit='10-6DegE')
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, "Intersect_Stop_Lat",&
+                          Remove_Plus_Sign(L1B_SPH%Intersect_Stop_Lat),&
+                          error_flag, phys_unit='10-6DegN')
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, "Intersect_Stop_Long",&
+                          Remove_Plus_Sign(L1B_SPH%Intersect_Stop_Long),&
+                          error_flag, phys_unit='10-6DegE')
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, "Sat_Track",&
+                          Remove_Plus_Sign(L1B_SPH%Sat_Track),&
+                          error_flag, phys_unit='deg')
+    IF (error_flag .ne. no_error) return
+
+    ! Spare_1
+    call xml_add_SPH_item(xml_tree, path_in,"Spare_1",&
+                          newline,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, "Base_Laser_Frequency",&
+                          Remove_Plus_Sign(L1B_SPH%Base_Laser_Frequency),&
+                          error_flag, phys_unit='GHz')
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, "N_Max",&
+                          Remove_Plus_Sign(L1B_SPH%N_Max),&
+                          error_flag )
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, "N_Max_Actual",&
+                          Remove_Plus_Sign(L1B_SPH%N_Max_Actual),&
+                          error_flag )
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, "Total_Num_of_Observations",&
+                          Remove_Plus_Sign(L1B_SPH%Total_Num_of_Observations),&
+                          error_flag )
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, "Total_Num_of_Measurements",&
+                          Remove_Plus_Sign(L1B_SPH%Total_Num_of_Measurements),&
+                          error_flag )
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, "Total_Num_of_Reference_Pulses",&
+                          Remove_Plus_Sign(L1B_SPH%Total_Num_of_Reference_Pulses),&
+                          error_flag )
+    IF (error_flag .ne. no_error) return
+
+    ! Spare_2
+    call xml_add_SPH_item(xml_tree, path_in,"Spare_2",&
+                          newline,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, "Num_Mie_Observations_Used",&
+                          Remove_Plus_Sign(L1B_SPH%Num_of_Mie_Obs_Used),&
+                          error_flag )
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, "Num_Rayleigh_Observations_Used",&
+                          Remove_Plus_Sign(L1B_SPH%Num_of_Rayleigh_Obs_Used),&
+                          error_flag )
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, "Num_Mie_Measurements_Used",&
+                          Remove_Plus_Sign(L1B_SPH%Num_of_Mie_Meas_Used),&
+                          error_flag )
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, "Num_Rayleigh_Measurements_Used",&
+                          Remove_Plus_Sign(L1B_SPH%Num_of_Rayleigh_Meas_Used),&
+                          error_flag )
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, "Num_Mie_Reference_Pulses_Used",&
+                          Remove_Plus_Sign(L1B_SPH%Num_of_Mie_Ref_Pulses_Used),&
+                          error_flag )
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, "Num_Rayleigh_Reference_Pulses_Used",&
+                          Remove_Plus_Sign(L1B_SPH%Num_of_Rayleigh_Ref_Pulses_Used),&
+                          error_flag )
+    IF (error_flag .ne. no_error) return
+
+    ! Spare_3
+    call xml_add_SPH_item(xml_tree, path_in,"Spare_3",newline,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, "Num_Mie_Zero_Wind_Detected",&
+                          Remove_Plus_Sign(L1B_SPH%Num_of_Mie_Zero_Wind_Detected),&
+                          error_flag )
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, "Num_Rayleigh_Zero_Wind_Detected",&
+                          Remove_Plus_Sign(L1B_SPH%Num_of_Rayleigh_Zero_Wind_Det),&
+                          error_flag )
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, &
+                          "Num_Mie_Measurements_Ground_Echo_Detected",&
+                          Remove_Plus_Sign(L1B_SPH%Num_Mie_Meas_Ground_Echo_Det),&
+                          error_flag )
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, &
+                          "Num_Rayleigh_Measurements_Ground_Echo_Detected",&
+                          Remove_Plus_Sign(L1B_SPH%Num_Rayl_Meas_Ground_Echo_Det),&
+                          error_flag )
+    IF (error_flag .ne. no_error) return
+
+    ! Spare_4
+    call xml_add_SPH_item(xml_tree, path_in,"Spare_4",newline,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, &
+                          "Total_Num_of_Measurement_Laser_Freq_Unlocked",&
+                          Remove_Plus_Sign(L1B_SPH%Tnum_of_Meas_Laser_Fr_Unlocked),&
+                          error_flag )
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, &
+                          "Total_Num_of_Reference_Pulse_Laser_Freq_Unlocked",&
+                          Remove_Plus_Sign(L1B_SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked),&
+                          error_flag )
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, &
+                          "Total_Num_of_Sat_Not_on_Target_Measurements",&
+                          Remove_Plus_Sign(L1B_SPH%Tnum_of_Sat_Not_on_Target_Meas),&
+                          error_flag )
+    IF (error_flag .ne. no_error) return
+
+
+    call xml_add_SPH_item(xml_tree, path_in, &
+                          "Total_Num_of_Corrupt_Mie_Measurements",&
+                          Remove_Plus_Sign(L1B_SPH%Tnum_of_Corrupt_Mie_Meas),&
+                          error_flag )
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, &
+                          "Total_Num_of_Corrupt_Rayleigh_Measurements",&
+                          Remove_Plus_Sign(L1B_SPH%Tnum_of_Corrupt_Rayleigh_Meas),&
+                          error_flag )
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, &
+                          "Total_Num_of_Corrupt_Mie_Reference_Pulses",&
+                          Remove_Plus_Sign(L1B_SPH%Tnum_of_Corrupt_Mie_Ref_Pulses),&
+                          error_flag )
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, &
+                          "Total_Num_of_Corrupt_Rayleigh_Reference_Pulses",&
+                          Remove_Plus_Sign(L1B_SPH%Tnum_of_Corr_Rayleigh_Ref_Pulss),&
+                          error_flag )
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, "NF_Order",&
+                          Remove_Plus_Sign(L1B_SPH%NF_Order), error_flag )
+    IF (error_flag .ne. no_error) return
+
+    ! Spare_5
+    call xml_add_SPH_item(xml_tree, path_in,"Spare_5",newline,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    ! add the <List_of_DSDs></List_of_DSDs> tags
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name
+    call xml_tree_add_child(xml_tree,path,"List_of_Dsds",error_flag)
+    IF (error_flag .ne. no_error) return
+
+    dsd_count_string = Num_DSD_string_L1B
+    path_dsd = trim(path)//"/List_of_Dsds"
+    call xml_tree_add_and_set_attribute(xml_tree,path_dsd,"count",&
+                                        trim(dsd_count_string),&
+                                        error_flag)
+    IF (error_flag .ne. no_error) return
+
+    which_DSD = 0
+
+    which_DSD = which_DSD + 1
+    call Add_DSD_to_xml_SPH(xml_tree, path_in,L1B_SPH%Geolocation_DSD, &
+                            which_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    which_DSD = which_DSD + 1
+    call Add_DSD_to_xml_SPH(xml_tree, path_in,L1B_SPH%Product_Conf_Data_DSD, &
+                            which_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    which_DSD = which_DSD + 1
+    call Add_DSD_to_xml_SPH(xml_tree, path_in,L1B_SPH%Ground_Wind_Detection_DSD, &
+                            which_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    which_DSD = which_DSD + 1
+    call Add_DSD_to_xml_SPH(xml_tree, path_in,L1B_SPH%Measurement_DSD, &
+                            which_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    which_DSD = which_DSD + 1
+    call Add_DSD_to_xml_SPH(xml_tree, path_in,L1B_SPH%Mie_Core_Params_DSD, &
+                            which_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    which_DSD = which_DSD + 1
+    call Add_DSD_to_xml_SPH(xml_tree, path_in,L1B_SPH%Cal_DSD, &
+                            which_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    which_DSD = which_DSD + 1
+    call Add_DSD_to_xml_SPH(xml_tree, path_in,L1B_SPH%Useful_Signal_DSD, &
+                            which_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    which_DSD = which_DSD + 1
+    call Add_DSD_to_xml_SPH(xml_tree, path_in,L1B_SPH%Wind_Velocity_DSD, &
+                            which_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    which_DSD = which_DSD + 1
+    call Add_DSD_to_xml_SPH(xml_tree, path_in,L1B_SPH%Aeolus_L1A_Product_DSD, &
+                            which_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    which_DSD = which_DSD + 1
+    call Add_DSD_to_xml_SPH(xml_tree, path_in,L1B_SPH%Aeolus_MRC_DSD, &
+                            which_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    which_DSD = which_DSD + 1
+    call Add_DSD_to_xml_SPH(xml_tree, path_in,L1B_SPH%Aeolus_RRC_DSD, &
+                            which_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    which_DSD = which_DSD + 1
+    call Add_DSD_to_xml_SPH(xml_tree, path_in,L1B_SPH%Aeolus_ZWC_DSD, &
+                            which_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    which_DSD = which_DSD + 1
+    call Add_DSD_to_xml_SPH(xml_tree, path_in,L1B_SPH%L1B_Proc_Params_DSD, &
+                            which_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    which_DSD = which_DSD + 1
+    call Add_DSD_to_xml_SPH(xml_tree, path_in,L1B_SPH%Sat_Characterisation_DSD, &
+                            which_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    which_DSD = which_DSD + 1
+    call Add_DSD_to_xml_SPH(xml_tree, path_in,L1B_SPH%Orbit_Scenario_File_DSD, &
+                            which_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    which_DSD = which_DSD + 1
+    call Add_DSD_to_xml_SPH(xml_tree, path_in,L1B_SPH%Digital_Elevation_Model_DSD, &
+                            which_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    which_DSD = which_DSD + 1
+    call Add_DSD_to_xml_SPH(xml_tree, path_in,L1B_SPH%Geoid_Model_DSD, &
+                            which_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    return
+
+  end subroutine Copy_L1B_SPH_to_xml_tree
+    !  #]
+  subroutine Get_L1B_SPH_from_xml_tree(xml_tree, path_in, L1B_SPH, error_flag)
+    !  #[ read the specific product header (XML values)
+
+    TYPE(xml_node_type), pointer     :: xml_tree         ! input
+    character(len=*),    intent(in)  :: path_in          ! input
+    TYPE(L1B_SPH_type),  pointer     :: L1B_SPH          ! result
+    integer,             intent(out) :: error_flag       ! output
+
+    ! local variables
+    character(len=max_str_len) :: path
+    character(len=max_str_len) :: text
+    character(len=max_str_len) :: attr_value
+    character(len=10)          :: expected_unit
+    character(len=2)           :: expected_dsd_count
+    integer                    :: AllocStatus
+    integer                    :: which_DSD
+
+    ! init
+    error_flag = no_error
+
+    IF (.not. associated(L1B_SPH)) THEN
+       call logmsg(log_error,"ERROR in Get_L1B_SPH_from_xml_tree(): "//&
+            "the pointer L1B_SPH seems not associated !!!")
+       error_flag = error_programming
+       return
+    END IF
+
+    IF (.not. associated(xml_tree)) THEN
+       call logmsg(log_error,"ERROR in Get_L1B_SPH_from_xml_tree(): "//&
+            "the pointer xml_tree seems not associated !!!")
+       error_flag = error_programming
+       return
+    END IF
+
+    !----------------------------------!
+    ! copying the L1B_SPH XML elements !
+    !----------------------------------!
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Sph_Descriptor"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L1B_SPH%SPH_Descriptor = &
+         check_length_xml_item(text,path,maxlen_SPH_Descriptor,&
+                               "Get_L1B_SPH_from_xml_tree")
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Intersect_Start_Lat"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L1B_SPH%Intersect_Start_Lat = &
+         check_length_xml_item(text,path,maxlen_IntAl,&
+                               "Get_L1B_SPH_from_xml_tree")
+
+    ! check the unit
+    expected_unit = '10-6DegN'
+    call Check_Unit_from_xml_tree(xml_tree,path,&
+                                  expected_unit, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Intersect_Start_Long"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L1B_SPH%Intersect_Start_Long = &
+         check_length_xml_item(text,path,maxlen_IntAl,&
+                               "Get_L1B_SPH_from_xml_tree")
+
+    ! check the unit
+    expected_unit = '10-6DegE'
+    call Check_Unit_from_xml_tree(xml_tree,path,&
+                                  expected_unit, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Intersect_Stop_Lat"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L1B_SPH%Intersect_Stop_Lat = &
+         check_length_xml_item(text,path,maxlen_IntAl,&
+                               "Get_L1B_SPH_from_xml_tree")
+
+    ! check the unit
+    expected_unit = '10-6DegN'
+    call Check_Unit_from_xml_tree(xml_tree,path,&
+                                  expected_unit, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Intersect_Stop_Long"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L1B_SPH%Intersect_Stop_Long = &
+         check_length_xml_item(text,path,maxlen_IntAl,&
+                               "Get_L1B_SPH_from_xml_tree")
+
+    ! check the unit
+    expected_unit = '10-6DegE'
+    call Check_Unit_from_xml_tree(xml_tree,path,&
+                                  expected_unit, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Sat_Track"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L1B_SPH%Sat_Track = &
+         check_length_xml_item(text,path,maxlen_FAdoxy,&
+                               "Get_L1B_SPH_from_xml_tree")
+
+    ! Spare_1: no need to read this one
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Base_Laser_Frequency"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L1B_SPH%Base_Laser_Frequency = &
+         check_length_xml_item(text,path,maxlen_FAdoxy,&
+                               "Get_L1B_SPH_from_xml_tree")
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/N_Max"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L1B_SPH%N_Max = &
+         check_length_xml_item(text,path,maxlen_IntAl,&
+                               "Get_L1B_SPH_from_xml_tree")
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/N_Max_Actual"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L1B_SPH%N_Max_Actual = &
+         check_length_xml_item(text,path,maxlen_IntAl,&
+                               "Get_L1B_SPH_from_xml_tree")
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Total_Num_of_Observations"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L1B_SPH%Total_Num_of_Observations = &
+         check_length_xml_item(text,path,maxlen_IntAl,&
+                               "Get_L1B_SPH_from_xml_tree")
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Total_Num_of_Measurements"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L1B_SPH%Total_Num_of_Measurements = &
+         check_length_xml_item(text,path,maxlen_IntAl,&
+                               "Get_L1B_SPH_from_xml_tree")
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Total_Num_of_Reference_Pulses"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L1B_SPH%Total_Num_of_Reference_Pulses = &
+         check_length_xml_item(text,path,maxlen_IntAl,&
+                               "Get_L1B_SPH_from_xml_tree")
+
+    ! Spare_2: no need to read this one
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Num_Mie_Observations_Used"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L1B_SPH%Num_of_Mie_Obs_Used = &
+         check_length_xml_item(text,path,maxlen_IntAl,&
+                               "Get_L1B_SPH_from_xml_tree")
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Num_Rayleigh_Observations_Used"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L1B_SPH%Num_of_Rayleigh_Obs_Used = &
+         check_length_xml_item(text,path,maxlen_IntAl,&
+                               "Get_L1B_SPH_from_xml_tree")
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Num_Mie_Measurements_Used"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L1B_SPH%Num_of_Mie_Meas_Used = &
+         check_length_xml_item(text,path,maxlen_IntAl,&
+                               "Get_L1B_SPH_from_xml_tree")
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Num_Rayleigh_Measurements_Used"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L1B_SPH%Num_of_Rayleigh_Meas_Used = &
+         check_length_xml_item(text,path,maxlen_IntAl,&
+                               "Get_L1B_SPH_from_xml_tree")
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Num_Mie_Reference_Pulses_Used"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L1B_SPH%Num_of_Mie_Ref_Pulses_Used = &
+         check_length_xml_item(text,path,maxlen_IntAl,&
+                               "Get_L1B_SPH_from_xml_tree")
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Num_Rayleigh_Reference_Pulses_Used"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L1B_SPH%Num_of_Rayleigh_Ref_Pulses_Used = &
+         check_length_xml_item(text,path,maxlen_IntAl,&
+                               "Get_L1B_SPH_from_xml_tree")
+
+    ! Spare_3: no need to read this one
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Num_Mie_Zero_Wind_Detected"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L1B_SPH%Num_of_Mie_Zero_Wind_Detected = &
+         check_length_xml_item(text,path,maxlen_IntAl,&
+                               "Get_L1B_SPH_from_xml_tree")
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Num_Rayleigh_Zero_Wind_Detected"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L1B_SPH%Num_of_Rayleigh_Zero_Wind_Det = &
+         check_length_xml_item(text,path,maxlen_IntAl,&
+                               "Get_L1B_SPH_from_xml_tree")
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Num_Mie_Measurements_Ground_Echo_Detected"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L1B_SPH%Num_Mie_Meas_Ground_Echo_Det = &
+         check_length_xml_item(text,path,maxlen_IntAl,&
+                               "Get_L1B_SPH_from_xml_tree")
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Num_Rayleigh_Measurements_Ground_Echo_Detected"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L1B_SPH%Num_Rayl_Meas_Ground_Echo_Det = &
+         check_length_xml_item(text,path,maxlen_IntAl,&
+                               "Get_L1B_SPH_from_xml_tree")
+
+    ! Spare_4: no need to read this one
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Total_Num_of_Measurement_Laser_Freq_Unlocked"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L1B_SPH%Tnum_of_Meas_Laser_Fr_Unlocked = &
+         check_length_xml_item(text,path,maxlen_IntAl,&
+                               "Get_L1B_SPH_from_xml_tree")
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Total_Num_of_Reference_Pulse_Laser_Freq_Unlocked"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L1B_SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked = &
+         check_length_xml_item(text,path,maxlen_IntAl,&
+                               "Get_L1B_SPH_from_xml_tree")
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Total_Num_of_Sat_Not_on_Target_Measurements"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L1B_SPH%Tnum_of_Sat_Not_on_Target_Meas = &
+         check_length_xml_item(text,path,maxlen_IntAl,&
+                               "Get_L1B_SPH_from_xml_tree")
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Total_Num_of_Corrupt_Mie_Measurements"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L1B_SPH%Tnum_of_Corrupt_Mie_Meas = &
+         check_length_xml_item(text,path,maxlen_IntAl,&
+                               "Get_L1B_SPH_from_xml_tree")
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Total_Num_of_Corrupt_Rayleigh_Measurements"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L1B_SPH%Tnum_of_Corrupt_Rayleigh_Meas = &
+         check_length_xml_item(text,path,maxlen_IntAl,&
+                               "Get_L1B_SPH_from_xml_tree")
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Total_Num_of_Corrupt_Mie_Reference_Pulses"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L1B_SPH%Tnum_of_Corrupt_Mie_Ref_Pulses = &
+         check_length_xml_item(text,path,maxlen_IntAl,&
+                               "Get_L1B_SPH_from_xml_tree")
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/Total_Num_of_Corrupt_Rayleigh_Reference_Pulses"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L1B_SPH%Tnum_of_Corr_Rayleigh_Ref_Pulss = &
+         check_length_xml_item(text,path,maxlen_IntAl,&
+                               "Get_L1B_SPH_from_xml_tree")
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/NF_Order"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    L1B_SPH%NF_Order = &
+         check_length_xml_item(text,path,maxlen_IntAl,&
+                               "Get_L1B_SPH_from_xml_tree")
+
+    ! Spare_5: no need to read this one
+
+    ! check the count arribute for the List_of_Dsds tag
+    expected_dsd_count = "17"
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/List_of_Dsds"
+
+    call xml_tree_read_string_attribute(xml_tree,path,"count",attr_value,&
+                                        error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    if (trim(attr_value) .ne. trim(expected_dsd_count)) then
+       call logmsg(log_error,"ERROR in count attribute for List_of_Dsds:"//&
+            "expected count ["//trim(expected_dsd_count)//&
+            "] differs from actual count ["//trim(attr_value)//"]")
+       error_flag = error_reading_file
+       return
+    end if
+
+    which_DSD = 0
+    !  #[ DSD 1 Geolocation_DSD
+    which_DSD = which_DSD + 1
+    IF (.not.associated(L1B_SPH%Geolocation_DSD)) THEN
+       allocate(L1B_SPH%Geolocation_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
+
+       call Init_DSD(L1B_SPH%Geolocation_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+    ! get the DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree,path_in,&
+                               L1B_SPH%Geolocation_DSD,which_DSD,&
+                               L1B_DS_Name_Geolocation_ADS, &
+                               L1B_DS_Type_Geolocation_ADS, &
+                               error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ DSD 2 Product_Conf_Data_DSD
+    which_DSD = which_DSD + 1
+    IF (.not.associated(L1B_SPH%Product_Conf_Data_DSD)) THEN
+       allocate(L1B_SPH%Product_Conf_Data_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
+
+       call Init_DSD(L1B_SPH%Product_Conf_Data_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+    ! get the DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree,path_in,&
+                               L1B_SPH%Product_Conf_Data_DSD,which_DSD,&
+                               L1B_DS_Name_Prod_Conf_Data_ADS, &
+                               L1B_DS_Type_Prod_Conf_Data_ADS, &
+                               error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ DSD 3 Ground_Wind_Detection_DSD
+    which_DSD = which_DSD + 1
+    IF (.not.associated(L1B_SPH%Ground_Wind_Detection_DSD)) THEN
+       allocate(L1B_SPH%Ground_Wind_Detection_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
+
+       call Init_DSD(L1B_SPH%Ground_Wind_Detection_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+    ! get the DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree,path_in,&
+                               L1B_SPH%Ground_Wind_Detection_DSD,which_DSD,&
+                               L1B_DS_Name_Ground_Wind_Det_ADS, &
+                               L1B_DS_Type_Ground_Wind_Det_ADS, &
+                               error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ DSD 4 Measurement_DSD
+    which_DSD = which_DSD + 1
+    IF (.not.associated(L1B_SPH%Measurement_DSD)) THEN
+       allocate(L1B_SPH%Measurement_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
+
+       call Init_DSD(L1B_SPH%Measurement_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+    ! get the DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree,path_in,&
+                               L1B_SPH%Measurement_DSD,which_DSD,&
+                               L1B_DS_Name_Measurement_ADS, &
+                               L1B_DS_Type_Measurement_ADS, &
+                               error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ DSD 5 Mie_Core_Params_DSD
+    which_DSD = which_DSD + 1
+    IF (.not.associated(L1B_SPH%Mie_Core_Params_DSD)) THEN
+       allocate(L1B_SPH%Mie_Core_Params_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
+       
+       call Init_DSD(L1B_SPH%Mie_Core_Params_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+    
+    ! get the DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree,path_in,&
+                               L1B_SPH%Mie_Core_Params_DSD,which_DSD,&
+                               L1B_DS_Name_Mie_Core_Pars_GADS, &
+                               L1B_DS_Type_Mie_Core_Pars_GADS, &
+                               error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ DSD 6 Cal_DSD
+    which_DSD = which_DSD + 1
+    IF (.not.associated(L1B_SPH%Cal_DSD)) THEN
+       allocate(L1B_SPH%Cal_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
+
+       call Init_DSD(L1B_SPH%Cal_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+    ! get the DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree,path_in,&
+                               L1B_SPH%Cal_DSD,which_DSD,&
+                               L1B_DS_Name_Calibr_Char_GADS, &
+                               L1B_DS_Type_Calibr_Char_GADS, &
+                               error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ DSD 7 Useful_Signal_DSD
+    which_DSD = which_DSD + 1
+    IF (.not.associated(L1B_SPH%Useful_Signal_DSD)) THEN
+       allocate(L1B_SPH%Useful_Signal_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
+
+       call Init_DSD(L1B_SPH%Useful_Signal_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+    ! get the DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree,path_in,&
+                               L1B_SPH%Useful_Signal_DSD,which_DSD,&
+                               L1B_DS_Name_Useful_Signal_DSD, &
+                               L1B_DS_Type_Useful_Signal_DSD, &
+                               error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ DSD 8 Wind_Velocity_DSD
+    which_DSD = which_DSD + 1
+    IF (.not.associated(L1B_SPH%Wind_Velocity_DSD)) THEN
+       allocate(L1B_SPH%Wind_Velocity_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
+
+       call Init_DSD(L1B_SPH%Wind_Velocity_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+    ! get the DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree,path_in,&
+                               L1B_SPH%Wind_Velocity_DSD,which_DSD,&
+                               L1B_DS_Name_Wind_Velocity_MDS, &
+                               L1B_DS_Type_Wind_Velocity_MDS, &
+                               error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ DSD 9 Aeolus_L1A_Product_DSD
+    which_DSD = which_DSD + 1
+    IF (.not.associated(L1B_SPH%Aeolus_L1A_Product_DSD)) THEN
+       allocate(L1B_SPH%Aeolus_L1A_Product_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
+
+       call Init_DSD(L1B_SPH%Aeolus_L1A_Product_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+    ! get the DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree,path_in,&
+                               L1B_SPH%Aeolus_L1A_Product_DSD,which_DSD,&
+                               L1B_DS_Name_Aeolus_L1AP, &
+                               L1B_DS_Type_Aeolus_L1AP, &
+                               error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ DSD 10 Aeolus_MRC_DSD
+    which_DSD = which_DSD + 1
+    IF (.not.associated(L1B_SPH%Aeolus_MRC_DSD)) THEN
+       allocate(L1B_SPH%Aeolus_MRC_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
+
+       call Init_DSD(L1B_SPH%Aeolus_MRC_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+    ! get the DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree,path_in,&
+                               L1B_SPH%Aeolus_MRC_DSD,which_DSD,&
+                               L1B_DS_Name_Aeolus_MRC, &
+                               L1B_DS_Type_Aeolus_MRC, &
+                               error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ DSD 11 Aeolus_RRC_DSD
+    which_DSD = which_DSD + 1
+    IF (.not.associated(L1B_SPH%Aeolus_RRC_DSD)) THEN
+       allocate(L1B_SPH%Aeolus_RRC_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
+
+       call Init_DSD(L1B_SPH%Aeolus_RRC_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+    ! get the DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree,path_in,&
+                               L1B_SPH%Aeolus_RRC_DSD,which_DSD,&
+                               L1B_DS_Name_Aeolus_RRC, &
+                               L1B_DS_Type_Aeolus_RRC, &
+                               error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ DSD 12 Aeolus_ZWC_DSD
+    which_DSD = which_DSD + 1
+    IF (.not.associated(L1B_SPH%Aeolus_ZWC_DSD)) THEN
+       allocate(L1B_SPH%Aeolus_ZWC_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
+
+       call Init_DSD(L1B_SPH%Aeolus_ZWC_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+    ! get the DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree,path_in,&
+                               L1B_SPH%Aeolus_ZWC_DSD,which_DSD,&
+                               L1B_DS_Name_Aeolus_ZWC, &
+                               L1B_DS_Type_Aeolus_ZWC, &
+                               error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ DSD 13 L1B_Proc_Params_DSD
+    which_DSD = which_DSD + 1
+    IF (.not.associated(L1B_SPH%L1B_Proc_Params_DSD)) THEN
+       allocate(L1B_SPH%L1B_Proc_Params_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
+
+       call Init_DSD(L1B_SPH%L1B_Proc_Params_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+    ! get the DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree,path_in,&
+                               L1B_SPH%L1B_Proc_Params_DSD,which_DSD,&
+                               L1B_DS_Name_L1B_Proc_Pars, &
+                               L1B_DS_Type_L1B_Proc_Pars, &
+                               error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ DSD 14 Sat_Characterisation_DSD
+    which_DSD = which_DSD + 1
+    IF (.not.associated(L1B_SPH%Sat_Characterisation_DSD)) THEN
+       allocate(L1B_SPH%Sat_Characterisation_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
+
+       call Init_DSD(L1B_SPH%Sat_Characterisation_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+    ! get the DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree,path_in,&
+                               L1B_SPH%Sat_Characterisation_DSD,which_DSD,&
+                               L1B_DS_Name_Sat_Char, &
+                               L1B_DS_Type_Sat_Char, &
+                               error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ DSD 15 Orbit_Scenario_File_DSD
+    which_DSD = which_DSD + 1
+    IF (.not.associated(L1B_SPH%Orbit_Scenario_File_DSD)) THEN
+       allocate(L1B_SPH%Orbit_Scenario_File_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
+
+       call Init_DSD(L1B_SPH%Orbit_Scenario_File_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+    ! get the DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree,path_in,&
+                               L1B_SPH%Orbit_Scenario_File_DSD,which_DSD,&
+                               L1B_DS_Name_Orbit_Scenario_File, &
+                               L1B_DS_Type_Orbit_Scenario_File, &
+                               error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ DSD 16 Digital_Elevation_Model_DSD
+    which_DSD = which_DSD + 1
+    IF (.not.associated(L1B_SPH%Digital_Elevation_Model_DSD)) THEN
+       allocate(L1B_SPH%Digital_Elevation_Model_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
+       
+       call Init_DSD(L1B_SPH%Digital_Elevation_Model_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+       
+    ! get the DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree,path_in,&
+                               L1B_SPH%Digital_Elevation_Model_DSD,which_DSD,&
+                               L1B_DS_Name_DEM, &
+                               L1B_DS_Type_DEM, &
+                               error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ DSD 17 Geoid_Model_DSD
+    which_DSD = which_DSD + 1
+    IF (.not.associated(L1B_SPH%Geoid_Model_DSD)) THEN
+       allocate(L1B_SPH%Geoid_Model_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
+
+       call Init_DSD(L1B_SPH%Geoid_Model_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+    ! get the DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree,path_in,&
+                               L1B_SPH%Geoid_Model_DSD,which_DSD,&
+                               L1B_DS_Name_Geoid_Model, &
+                               L1B_DS_Type_Geoid_Model, &
+                               error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+
+    return
+
+  end subroutine Get_L1B_SPH_from_xml_tree
+    !  #]
+  !---------------------------------
+  subroutine Write_L1B_SPH_to_KVT(L1B_SPH, fileunit, error_flag)
+    !  #[ write the specific product header (KVT values)
+    TYPE(L1B_SPH_type), pointer     :: L1B_SPH      ! input
+    integer,            intent(in)  :: fileunit     ! input
+    integer,            intent(out) :: error_flag   ! output
+
+    ! local variables
+    character(len=64) :: var_name
+    character(len=64) :: var_value
+    character(len=64) :: phys_unit
+    integer           :: max_value_length,begpos,endpos
+    integer(IntAl)    :: size_SPH_calc
+    !integer(IntAl)    :: num_value_IntAl
+    !real(FAdoxy)      :: num_value_FAdoxy
+    !character(len=maxlen_IntAl)  :: str_value_IntAl
+    character(len=maxlen_IntAl)  :: verified_str_value_IntAl
+    !character(len=maxlen_FAdo76) :: str_value_FAdo76
+    character(len=maxlen_FAdo76) :: verified_str_value_FAdo76
+    character(len=30) :: txt_size1, txt_size2
+
+    !---------------------------------
+    ! writing the L1B SPH KVT elements
+    !---------------------------------
+
+    ! init
+    error_flag = no_error
+
+    IF (.not. associated(L1B_SPH)) THEN
+       call logmsg(log_error,"ERROR in Read_L1B_SPH_KVT(): "//&
+            "The pointer to this SPH seems not associated !!")
+       error_flag = error_programming
+       return
+    END IF
+
+    ! save start position
+    inquire(unit=fileunit,nextrec=begpos)
+
+    !  #[ SPH_Descriptor 
+    var_name="SPH_DESCRIPTOR"
+    var_value=L1B_SPH%SPH_Descriptor
+    max_value_length=maxlen_SPH_Descriptor ! =28
+    call write_kvt_string(fileunit,var_name,var_value,max_value_length,&
+                          error_flag,use_quotes=.true.)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Intersect_Start_Lat
+    var_name="INTERSECT_START_LAT"
+    max_value_length=maxlen_IntAl  ! =11
+    phys_unit="10-6DegN"
+    call verify_correct_kvt_format(L1B_SPH%Intersect_Start_Lat,'IntAl',&
+         'L1B_SPH%Intersect_Start_Lat',verified_str_value_IntAl,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call write_kvt_string(fileunit,var_name,verified_str_value_IntAl,&
+                          max_value_length,error_flag, &
+                          phys_unit=phys_unit)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Intersect_Start_Lat
+    var_name="INTERSECT_START_LONG"
+    max_value_length=maxlen_IntAl  ! =11
+    phys_unit="10-6DegE"
+    call verify_correct_kvt_format(L1B_SPH%Intersect_Start_Long,'IntAl',&
+         'L1B_SPH%Intersect_Start_Long',verified_str_value_IntAl,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call write_kvt_string(fileunit,var_name,verified_str_value_IntAl,&
+                          max_value_length,error_flag, &
+                          phys_unit=phys_unit)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Intersect_Stop_Lat
+    var_name="INTERSECT_STOP_LAT"
+    max_value_length=maxlen_IntAl  ! =11
+    phys_unit="10-6DegN"
+    call verify_correct_kvt_format(L1B_SPH%Intersect_Stop_Lat,'IntAl',&
+         'L1B_SPH%Intersect_Stop_Lat',verified_str_value_IntAl,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call write_kvt_string(fileunit,var_name,verified_str_value_IntAl,&
+                          max_value_length,error_flag, &
+                          phys_unit=phys_unit)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Intersect_Stop_Lat
+    var_name="INTERSECT_STOP_LONG"
+    max_value_length=maxlen_IntAl  ! =11
+    phys_unit="10-6DegE"
+    call verify_correct_kvt_format(L1B_SPH%Intersect_Stop_Long,'IntAl',&
+         'L1B_SPH%Intersect_Stop_Long',verified_str_value_IntAl,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call write_kvt_string(fileunit,var_name,verified_str_value_IntAl,&
+                          max_value_length,error_flag, &
+                          phys_unit=phys_unit)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Sat_Track
+    var_name="SAT_TRACK"
+    max_value_length=maxlen_FAdo76  ! =15
+    phys_unit="deg"
+    call verify_correct_kvt_format(L1B_SPH%Sat_Track,'FAdo76',&
+         'L1B_SPH%Sat_Track',verified_str_value_FAdo76,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call write_kvt_string(fileunit,var_name,verified_str_value_FAdo76,&
+                          max_value_length,error_flag, &
+                          phys_unit=phys_unit)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+
+    !  #[ Spare_1: this is a spare value without content
+    max_value_length = 50
+    call write_spare_kvt_string(fileunit,max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+
+    !  #[ Base_Laser_Frequency
+    var_name="BASE_LASER_FREQUENCY"
+    max_value_length=maxlen_FAdo76  ! =15
+    phys_unit="GHz"
+    call verify_correct_kvt_format(L1B_SPH%Base_Laser_Frequency,'FAdo76',&
+         'L1B_SPH%Base_Laser_Frequency',verified_str_value_FAdo76,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call write_kvt_string(fileunit,var_name,verified_str_value_FAdo76,&
+                          max_value_length,error_flag, &
+                          phys_unit=phys_unit)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ N_Max
+    var_name="N_MAX"
+    max_value_length=maxlen_IntAl  ! =11
+    phys_unit="10-6DegE"
+    call verify_correct_kvt_format(L1B_SPH%N_Max,'IntAl',&
+         'L1B_SPH%N_Max',verified_str_value_IntAl,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call write_kvt_string(fileunit,var_name,verified_str_value_IntAl, &
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ N_Max_Actual
+    var_name="N_MAX_ACTUAL"
+    max_value_length=maxlen_IntAl  ! =11
+    call verify_correct_kvt_format(L1B_SPH%N_Max_Actual,'IntAl',&
+         'L1B_SPH%N_Max_Actual',verified_str_value_IntAl,&
+         error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call write_kvt_string(fileunit,var_name,verified_str_value_IntAl, &
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Total_Num_of_Observations
+    var_name="TOTAL_NUM_OF_OBSERVATIONS"
+    max_value_length=maxlen_IntAl  ! =11
+    call verify_correct_kvt_format(L1B_SPH%Total_Num_of_Observations,'IntAl',&
+         'L1B_SPH%Total_Num_of_Observations',verified_str_value_IntAl,&
+         error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call write_kvt_string(fileunit,var_name,verified_str_value_IntAl, &
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Total_Num_of_Measurements
+    var_name="TOTAL_NUM_OF_MEASUREMENTS"
+    max_value_length=maxlen_IntAl  ! =11
+    call verify_correct_kvt_format(L1B_SPH%Total_Num_of_Measurements,'IntAl',&
+         'L1B_SPH%Total_Num_of_Measurements',verified_str_value_IntAl,&
+         error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call write_kvt_string(fileunit,var_name,verified_str_value_IntAl, &
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Total_Num_of_Reference_Pulses
+    var_name="TOTAL_NUM_OF_REFERENCE_PULSES"
+    max_value_length=maxlen_IntAl  ! =11
+    call verify_correct_kvt_format(L1B_SPH%Total_Num_of_Reference_Pulses,&
+         'IntAl','L1B_SPH%Total_Num_of_Reference_Pulses',&
+         verified_str_value_IntAl,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call write_kvt_string(fileunit,var_name,verified_str_value_IntAl, &
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+
+    !  #[ Spare_2: this is a spare value without content
+    max_value_length = 50
+    call write_spare_kvt_string(fileunit,max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    
+    !  #[ Num_of_Mie_Obs_Used
+    var_name="NUM_MIE_OBSERVATIONS_USED"
+    max_value_length=maxlen_IntAl  ! =11
+    call verify_correct_kvt_format(L1B_SPH%Num_of_Mie_Obs_Used,'IntAl',&
+         'L1B_SPH%Num_of_Mie_Obs_Used',verified_str_value_IntAl,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call write_kvt_string(fileunit,var_name,verified_str_value_IntAl, &
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Num_of_Rayleigh_Obs_Used
+    var_name="NUM_RAYLEIGH_OBSERVATIONS_USED"
+    max_value_length=maxlen_IntAl  ! =11
+    call verify_correct_kvt_format(L1B_SPH%Num_of_Rayleigh_Obs_Used,'IntAl',&
+         'L1B_SPH%Num_of_Rayleigh_Obs_Used',&
+         verified_str_value_IntAl,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call write_kvt_string(fileunit,var_name,verified_str_value_IntAl, &
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Num_of_Mie_Meas_Used
+    var_name="NUM_MIE_MEASUREMENTS_USED"
+    max_value_length=maxlen_IntAl  ! =11
+    call verify_correct_kvt_format(L1B_SPH%Num_of_Mie_Meas_Used,'IntAl',&
+         'L1B_SPH%Num_of_Mie_Meas_Used',verified_str_value_IntAl,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call write_kvt_string(fileunit,var_name,verified_str_value_IntAl, &
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Num_of_Rayleigh_Meas_Used
+    var_name="NUM_RAYLEIGH_MEASUREMENTS_USED"
+    var_value=L1B_SPH%Num_of_Rayleigh_Meas_Used
+    max_value_length=maxlen_IntAl  ! =11
+    call verify_correct_kvt_format(L1B_SPH%Num_of_Rayleigh_Meas_Used,'IntAl',&
+         'L1B_SPH%Num_of_Rayleigh_Meas_Used',&
+         verified_str_value_IntAl,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call write_kvt_string(fileunit,var_name,verified_str_value_IntAl, &
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Num_of_Mie_Ref_Pulses_Used
+    var_name="NUM_MIE_REFERENCE_PULSES_USED"
+    max_value_length=maxlen_IntAl  ! =11
+    call verify_correct_kvt_format(L1B_SPH%Num_of_Mie_Ref_Pulses_Used,'IntAl',&
+         'L1B_SPH%Num_of_Mie_Ref_Pulses_Used',&
+         verified_str_value_IntAl,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call write_kvt_string(fileunit,var_name,verified_str_value_IntAl, &
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Num_of_Rayleigh_Ref_Pulses_Used
+    var_name="NUM_RAYLEIGH_REFERENCE_PULSES_USED"
+    max_value_length=maxlen_IntAl  ! =11
+    call verify_correct_kvt_format(L1B_SPH%Num_of_Rayleigh_Ref_Pulses_Used,&
+         'IntAl','L1B_SPH%Num_of_Rayleigh_Ref_Pulses_Used',&
+         verified_str_value_IntAl,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call write_kvt_string(fileunit,var_name,verified_str_value_IntAl, &
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+
+    !  #[ Spare_3: this is a spare value without content
+    max_value_length = 100
+    call write_spare_kvt_string(fileunit,max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+
+    !  #[ Num_of_Mie_Zero_Wind_Detected
+    var_name="NUM_MIE_ZERO_WIND_DETECTED"
+    max_value_length=maxlen_IntAl  ! =11
+    call verify_correct_kvt_format(L1B_SPH%Num_of_Mie_Zero_Wind_Detected,&
+         'IntAl','L1B_SPH%Num_of_Mie_Zero_Wind_Detected',&
+         verified_str_value_IntAl,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call write_kvt_string(fileunit,var_name,verified_str_value_IntAl, &
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Num_of_Rayleigh_Zero_Wind_Det
+    var_name="NUM_RAYLEIGH_ZERO_WIND_DETECTED"
+    max_value_length=maxlen_IntAl  ! =11
+    call verify_correct_kvt_format(L1B_SPH%Num_of_Rayleigh_Zero_Wind_Det,&
+         'IntAl','L1B_SPH%Num_of_Rayleigh_Zero_Wind_Det',&
+         verified_str_value_IntAl,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call write_kvt_string(fileunit,var_name,verified_str_value_IntAl, &
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Num_Mie_Meas_Ground_Echo_Det
+    var_name="NUM_MIE_MEASUREMENTS_GROUND_ECHO_DETECTED"
+    max_value_length=maxlen_IntAl  ! =11
+    call verify_correct_kvt_format(L1B_SPH%Num_Mie_Meas_Ground_Echo_Det,&
+         'IntAl','L1B_SPH%Num_Mie_Meas_Ground_Echo_Det',&
+         verified_str_value_IntAl,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call write_kvt_string(fileunit,var_name,verified_str_value_IntAl, &
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Num_Rayl_Meas_Ground_Echo_Det
+    var_name="NUM_RAYLEIGH_MEASUREMENTS_GROUND_ECHO_DETECTED"
+    max_value_length=maxlen_IntAl  ! =11
+    call verify_correct_kvt_format(L1B_SPH%Num_Rayl_Meas_Ground_Echo_Det,&
+         'IntAl','L1B_SPH%Num_Rayl_Meas_Ground_Echo_Det',&
+         verified_str_value_IntAl,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call write_kvt_string(fileunit,var_name,verified_str_value_IntAl, &
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+
+    !  #[ Spare_4: this is a spare value without content
+    max_value_length = 100
+    call write_spare_kvt_string(fileunit,max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+
+    !  #[ Tnum_of_Meas_Laser_Fr_Unlocked
+    var_name="TOTAL_NUM_OF_MEASUREMENT_LASER_FREQ_UNLOCKED"
+    max_value_length=maxlen_IntAl  ! =11
+    call verify_correct_kvt_format(L1B_SPH%Tnum_of_Meas_Laser_Fr_Unlocked,&
+         'IntAl','L1B_SPH%Tnum_of_Meas_Laser_Fr_Unlocked',&
+         verified_str_value_IntAl,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call write_kvt_string(fileunit,var_name,verified_str_value_IntAl, &
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Tnum_of_Ref_Pls_Lsr_Fr_Unlocked
+    var_name="TOTAL_NUM_OF_REFERENCE_PULSE_LASER_FREQ_UNLOCKED"
+    max_value_length=maxlen_IntAl  ! =11
+    call verify_correct_kvt_format(L1B_SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked,&
+         'IntAl','L1B_SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked',&
+         verified_str_value_IntAl,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call write_kvt_string(fileunit,var_name,verified_str_value_IntAl, &
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Tnum_of_Sat_Not_on_Target_Meas
+    var_name="TOTAL_NUM_OF_SAT_NOT_ON_TARGET_MEASUREMENTS"
+    max_value_length=maxlen_IntAl  ! =11
+    call verify_correct_kvt_format(L1B_SPH%Tnum_of_Sat_Not_on_Target_Meas,&
+         'IntAl','L1B_SPH%Tnum_of_Sat_Not_on_Target_Meas',&
+         verified_str_value_IntAl,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call write_kvt_string(fileunit,var_name,verified_str_value_IntAl, &
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Tnum_of_Corrupt_Mie_Meas
+    var_name="TOTAL_NUM_OF_CORRUPT_MIE_MEASUREMENTS"
+    max_value_length=maxlen_IntAl  ! =11
+    call verify_correct_kvt_format(L1B_SPH%Tnum_of_Corrupt_Mie_Meas,&
+         'IntAl','L1B_SPH%Tnum_of_Corrupt_Mie_Meas',&
+         verified_str_value_IntAl,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call write_kvt_string(fileunit,var_name,verified_str_value_IntAl, &
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Tnum_of_Corrupt_Rayleigh_Meas
+    var_name="TOTAL_NUM_OF_CORRUPT_RAYLEIGH_MEASUREMENTS"
+    max_value_length=maxlen_IntAl  ! =11
+    call verify_correct_kvt_format(L1B_SPH%Tnum_of_Corrupt_Rayleigh_Meas,&
+         'IntAl','L1B_SPH%Tnum_of_Corrupt_Rayleigh_Meas',&
+         verified_str_value_IntAl,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call write_kvt_string(fileunit,var_name,verified_str_value_IntAl, &
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Tnum_of_Corrupt_Mie_Ref_Pulses
+    var_name="TOTAL_NUM_OF_CORRUPT_MIE_REFERENCE_PULSES"
+    max_value_length=maxlen_IntAl  ! =11
+    call verify_correct_kvt_format(L1B_SPH%Tnum_of_Corrupt_Mie_Ref_Pulses,&
+         'IntAl','L1B_SPH%Tnum_of_Corrupt_Mie_Ref_Pulses',&
+         verified_str_value_IntAl,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call write_kvt_string(fileunit,var_name,verified_str_value_IntAl, &
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ Tnum_of_Corr_Rayleigh_Ref_Pulss
+    var_name="TOTAL_NUM_OF_CORRUPT_RAYLEIGH_REFERENCE_PULSES"
+    max_value_length=maxlen_IntAl  ! =11
+    call verify_correct_kvt_format(L1B_SPH%Tnum_of_Corr_Rayleigh_Ref_Pulss,&
+         'IntAl','L1B_SPH%Tnum_of_Corr_Rayleigh_Ref_Pulss',&
+         verified_str_value_IntAl,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call write_kvt_string(fileunit,var_name,verified_str_value_IntAl, &
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+    !  #[ NF_Order
+    var_name="NF_ORDER"
+    max_value_length=maxlen_IntAl  ! =11
+    call verify_correct_kvt_format(L1B_SPH%NF_Order,&
+         'IntAl','L1B_SPH%NF_Order',&
+         verified_str_value_IntAl,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call write_kvt_string(fileunit,var_name,verified_str_value_IntAl, &
+                          max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+
+    !  #[ Spare_5: this is a spare value without content
+    max_value_length = 100
+    call write_spare_kvt_string(fileunit,max_value_length,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    !  #]
+
+    ! Write Geolocation_DSD
+    call Write_DSD_to_KVT(L1B_SPH%Geolocation_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
+    ! Write Product_Conf_Data_DSD
+    call Write_DSD_to_KVT(L1B_SPH%Product_Conf_Data_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
+    ! Write Ground_Wind_Detection_DSD
+    call Write_DSD_to_KVT(L1B_SPH%Ground_Wind_Detection_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
+    ! Write Measurement_DSD
+    call Write_DSD_to_KVT(L1B_SPH%Measurement_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
+    ! Write Mie_Core_Params_DSD
+    call Write_DSD_to_KVT(L1B_SPH%Mie_Core_Params_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
+    ! Write Cal_DSD
+    call Write_DSD_to_KVT(L1B_SPH%Cal_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
+    ! Write Useful_Signal_DSD
+    call Write_DSD_to_KVT(L1B_SPH%Useful_Signal_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
+    ! Write Wind_Velocity_DSD
+    call Write_DSD_to_KVT(L1B_SPH%Wind_Velocity_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
+    ! Write Aeolus_L1A_Product_DSD
+    call Write_DSD_to_KVT(L1B_SPH%Aeolus_L1A_Product_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
+    ! Write Aeolus_MRC_DSD
+    call Write_DSD_to_KVT(L1B_SPH%Aeolus_MRC_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
+    ! Write Aeolus_RRC_DSD
+    call Write_DSD_to_KVT(L1B_SPH%Aeolus_RRC_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
+    ! Write Aeolus_ZWC_DSD
+    call Write_DSD_to_KVT(L1B_SPH%Aeolus_ZWC_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
+    ! Write L1B_Proc_Params_DSD
+    call Write_DSD_to_KVT(L1B_SPH%L1B_Proc_Params_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
+    ! Write Sat_Characterisation_DSD
+    call Write_DSD_to_KVT(L1B_SPH%Sat_Characterisation_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
+    ! Write Orbit_Scenario_File_DSD
+    call Write_DSD_to_KVT(L1B_SPH%Orbit_Scenario_File_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
+    ! Write Digital_Elevation_Model_DSD
+    call Write_DSD_to_KVT(L1B_SPH%Digital_Elevation_Model_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
+    ! Write Geoid_Model_DSD
+    call Write_DSD_to_KVT(L1B_SPH%Geoid_Model_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    
+    ! save end position
+    inquire(unit=fileunit,nextrec=endpos)
+
+    ! calculate L1B SPH Size
+    size_SPH_calc = int(endpos-begpos,IntAl)
+
+    ! compare size with GetByteSize result
+    IF (size_SPH_calc .ne. GetByteSize_L1B_SPH_KVT()) THEN
+       write(txt_size1,*,err=996) size_SPH_calc
+       write(txt_size2,*,err=997) GetByteSize_L1B_SPH_KVT()
+       call logmsg(log_error,"ERROR in Write_L1B_SPH_to_KVT: "//&
+            "SPH size calculated by GetByteSize_L1B_SPH_KVT does not "//&
+            "match actual nr of bytes written to file !!! "//&
+            "size_SPH_calc = "//trim(txt_size1)//&
+            " GetByteSize_L1B_SPH_KVT() = "//trim(txt_size2))
+       error_flag = error_programming
+       return
+    ENDIF
+
+    !------------------------------
+    ! done
+    !------------------------------
+
+    return
+
+996 call logmsg(log_error,"ERROR: could not convert integer to string "//&
+         "for variable: size_SPH_calc")
+    error_flag = error_programming
+    goto 998
+
+997 call logmsg(log_error,"ERROR: could not convert integer to string "//&
+         "for result of function: GetByteSize_L1B_SPH_KVT()")
+    error_flag = error_programming
+    goto 998
+
+998 call logmsg(log_error,"ABORTING subroutine Write_L1B_SPH_KVT")
+    return
+
+  end subroutine Write_L1B_SPH_to_KVT
+    !  #]
+  subroutine Read_L1B_SPH_KVT(SPH, fileunit, error_flag, Compare)
+    !  #[ read the specific product header (KVT values)
 
     ! compare with the file:
     ! L1bP_Draft_1/aeolus/common/PFR/src/PFR_LevelOneBRead.cc
@@ -708,8 +2475,6 @@ contains
 
     TYPE(L1B_SPH_type), pointer     :: SPH
     integer,            intent(in)  :: fileunit
-    integer,            intent(in)  :: Software_Version_Major_Number
-    integer,            intent(in)  :: Software_Version_Minor_Number
     integer,            intent(out) :: error_flag
     logical, optional,  intent(in)  :: Compare
 
@@ -722,13 +2487,10 @@ contains
     integer(i8_)               :: DS_distance
     integer                    :: filepos
     character(len=max_str_len) :: value
-    integer                    :: exp_val_length, N_Meas_Max, NF_Order_Max, ios
+    integer                    :: exp_val_length
     integer                    :: which_DSD, AllocStatus
     logical                    :: do_Compare
-    logical                    :: workaround_pre_1_06
-    logical                    :: workaround_pre_5_00
-    logical                    :: workaround_pre_5_02
-    logical                    :: workaround_pre_5_06
+    character(len=30)          :: txt1, txt2
 
     !------------------------------
     ! reading the SPH KVT elements
@@ -737,37 +2499,12 @@ contains
     ! init
     error_flag = no_error
 
-    workaround_pre_1_06 = .false.
-    IF ( (Software_Version_Major_Number .eq. 1) .and. &
-         (Software_Version_Minor_Number .lt. 6)       ) THEN
-       workaround_pre_1_06 = .true.
-    END IF
-
-    workaround_pre_5_00 = .false.
-    workaround_pre_5_02 = .false.
-    workaround_pre_5_06 = .false.
-    IF (Software_Version_Major_Number .lt. 5) THEN
-       workaround_pre_5_00 = .true.
-       workaround_pre_5_02 = .true.
-       workaround_pre_5_06 = .true.
-    END IF
-    
-    IF ( (Software_Version_Major_Number .eq. 5) .and. &
-         (Software_Version_Minor_Number .lt. 2)       ) THEN
-       workaround_pre_5_02 = .true.
-    END IF
-
-    IF ( (Software_Version_Major_Number .eq. 5) .and. &
-         (Software_Version_Minor_Number .lt. 6)       ) THEN
-       workaround_pre_5_06 = .true.
-    END IF
-
     do_Compare = .false.
     IF (present(Compare)) do_Compare = Compare
 
     IF (.not. associated(SPH)) THEN
-       print *,"ERROR in Read_L1B_SPH_KVT():"
-       print *,"The pointer to this SPH seems not associated !!"
+       call logmsg(log_error,"ERROR in Read_L1B_SPH_KVT(): "//&
+            "The pointer to this SPH seems not associated !!")
        error_flag = error_programming
        return
     END IF
@@ -881,11 +2618,7 @@ contains
     !  #[ read the Base Laser Transmit frequency
     exp_val_length = len(SPH%Base_Laser_Frequency)
     exp_name       = "BASE_LASER_FREQUENCY"
-    if (workaround_pre_5_06) then
-       phys_unit="GigaHertz"
-    else
-       phys_unit="GHz"
-    end if
+    phys_unit="GHz"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,expected_phys_unit=phys_unit)
     IF (error_flag .ne. no_error) return
@@ -1131,11 +2864,7 @@ contains
     !  #]
     !  #[ read the nr of Mie Measurement ground echo detections
     exp_val_length = len(SPH%Num_Mie_Meas_Ground_Echo_Det)
-    if (workaround_pre_5_02) then
-       exp_name = "NUM_MIE_GROUND_ECHO_BINS"
-    else
-       exp_name = "NUM_MIE_MEASUREMENTS_GROUND_ECHO_DETECTED"
-    end if
+    exp_name = "NUM_MIE_MEASUREMENTS_GROUND_ECHO_DETECTED"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) return
@@ -1152,11 +2881,7 @@ contains
     !  #]
     !  #[ read the nr of Rayleigh Measurement ground echo detections
     exp_val_length = len(SPH%Num_Rayl_Meas_Ground_Echo_Det)
-    if (workaround_pre_5_02) then
-       exp_name = "NUM_RAYLEIGH_GROUND_ECHO_BINS"
-    else
-       exp_name = "NUM_RAYLEIGH_MEASUREMENTS_GROUND_ECHO_DETECTED"
-    end if
+    exp_name = "NUM_RAYLEIGH_MEASUREMENTS_GROUND_ECHO_DETECTED"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) return
@@ -1330,7 +3055,8 @@ contains
     IF (.not. associated(SPH%Geolocation_DSD)) THEN
        allocate(SPH%Geolocation_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Read_L1B_SPH_KVT:"
+          call logmsg(log_error,"Allocation failure in subroutine "//&
+               "Read_L1B_SPH_KVT")
           error_flag = error_allocate
           return
        END IF
@@ -1355,7 +3081,8 @@ contains
     IF (.not. associated(SPH%Product_Conf_Data_DSD)) THEN
        allocate(SPH%Product_Conf_Data_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Read_L1B_SPH_KVT:"
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L1B_SPH_KVT")
           error_flag = error_allocate
           return
        END IF
@@ -1380,7 +3107,8 @@ contains
     IF (.not. associated(SPH%Ground_Wind_Detection_DSD)) THEN
        allocate(SPH%Ground_Wind_Detection_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Read_L1B_SPH_KVT:"
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L1B_SPH_KVT")
           error_flag = error_allocate
           return
        END IF
@@ -1405,7 +3133,8 @@ contains
     IF (.not. associated(SPH%Measurement_DSD)) THEN
        allocate(SPH%Measurement_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Read_L1B_SPH_KVT:"
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L1B_SPH_KVT")
           error_flag = error_allocate
           return
        END IF
@@ -1425,42 +3154,39 @@ contains
        IF (error_flag .ne. no_error) goto 998
     END IF
     !  #]
-
-    ! skip this DSD for software versions: "ADM_L1bP/1.04" upto "ADM_L1bP/1.11"
-    IF (.not. workaround_pre_5_00) THEN
-       !  #[ DSD 5 Mie_Core_Params_DSD
-       which_DSD = which_DSD + 1
-       IF (.not. associated(SPH%Mie_Core_Params_DSD)) THEN
-          allocate(SPH%Mie_Core_Params_DSD,STAT=AllocStatus)
-          IF (AllocStatus .ne. 0) THEN
-             print *,"Allocation failure in subroutine Read_L1B_SPH_KVT:"
-             error_flag = error_allocate
-             return
-          END IF
-          call Init_DSD(SPH%Mie_Core_Params_DSD,error_flag)
-          IF (error_flag .ne. no_error) return
-          
-          ! Read the Mie_Core_Params_DSD without comparing
-          call Read_DSD_from_KVT(SPH%Mie_Core_Params_DSD, fileunit, &
-               L1B_DS_Name_Mie_Core_Pars_GADS, L1B_DS_Type_Mie_Core_Pars_GADS, &
-               error_flag)
-          IF (error_flag .ne. no_error) goto 998
-       ELSE
-          ! Read the Mie_Core_Params_DSD and compare if needed
-          call Read_DSD_from_KVT(SPH%Mie_Core_Params_DSD,fileunit,&
-               L1B_DS_Name_Mie_Core_Pars_GADS, L1B_DS_Type_Mie_Core_Pars_GADS, &
-               error_flag,Compare=.true.)
-          IF (error_flag .ne. no_error) goto 998
+    !  #[ DSD 5 Mie_Core_Params_DSD
+    which_DSD = which_DSD + 1
+    IF (.not. associated(SPH%Mie_Core_Params_DSD)) THEN
+       allocate(SPH%Mie_Core_Params_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L1B_SPH_KVT")
+          error_flag = error_allocate
+          return
        END IF
-       !  #]
+       call Init_DSD(SPH%Mie_Core_Params_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+       
+       ! Read the Mie_Core_Params_DSD without comparing
+       call Read_DSD_from_KVT(SPH%Mie_Core_Params_DSD, fileunit, &
+            L1B_DS_Name_Mie_Core_Pars_GADS, L1B_DS_Type_Mie_Core_Pars_GADS, &
+            error_flag)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       ! Read the Mie_Core_Params_DSD and compare if needed
+       call Read_DSD_from_KVT(SPH%Mie_Core_Params_DSD,fileunit,&
+            L1B_DS_Name_Mie_Core_Pars_GADS, L1B_DS_Type_Mie_Core_Pars_GADS, &
+            error_flag,Compare=.true.)
+       IF (error_flag .ne. no_error) goto 998
     END IF
-
-    !  #[ DSD 5 (or 6) Calibration_Char_GADS
+    !  #]
+    !  #[ DSD 6 Calibration_Char_GADS
     which_DSD = which_DSD + 1
     IF (.not. associated(SPH%Cal_DSD)) THEN
        allocate(SPH%Cal_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Read_L1B_SPH_KVT:"
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L1B_SPH_KVT")
           error_flag = error_allocate
           return
        END IF
@@ -1480,24 +3206,15 @@ contains
        IF (error_flag .ne. no_error) goto 998
     END IF
     !  #]
-    !  #[ DSD 6 (or 7) Useful_Signal_DSD
+    !  #[ DSD 7 Useful_Signal_DSD
 
     which_DSD = which_DSD + 1
-    IF (Software_Version_Major_Number .eq. 1) THEN
-       select case(Software_Version_Minor_Number)
-       case (4,5) ! workaround
-          ! Poli: this is inconsistent with L1B IODD v1.04 (M)
-          exp_ds_type = "A" 
-       case default
-          exp_ds_type = L1B_DS_Type_Useful_Signal_DSD
-       end select
-    ELSE
-       exp_ds_type = L1B_DS_Type_Useful_Signal_DSD
-    END IF
+    exp_ds_type = L1B_DS_Type_Useful_Signal_DSD
     IF (.not. associated(SPH%Useful_Signal_DSD)) THEN
        allocate(SPH%Useful_Signal_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Read_L1B_SPH_KVT:"
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L1B_SPH_KVT")
           error_flag = error_allocate
           return
        END IF
@@ -1518,24 +3235,15 @@ contains
     END IF
 
     !  #]
-    !  #[ DSD 7 (or 8) Wind_Velocity_DSD
+    !  #[ DSD 8 Wind_Velocity_DSD
 
     which_DSD = which_DSD + 1
-    IF (Software_Version_Major_Number .eq. 1) THEN
-       select case(Software_Version_Minor_Number)
-       case (4,5) ! workaround
-          ! Poli: this is inconsistent with L1B IODD v1.04 (M)
-          exp_ds_type = "A" 
-       case default
-          exp_ds_type = L1B_DS_Type_Wind_Velocity_MDS
-       end select
-    ELSE
-       exp_ds_type = L1B_DS_Type_Wind_Velocity_MDS
-    END IF
+    exp_ds_type = L1B_DS_Type_Wind_Velocity_MDS
     IF (.not. associated(SPH%Wind_Velocity_DSD)) THEN
        allocate(SPH%Wind_Velocity_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Read_L1B_SPH_KVT:"
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L1B_SPH_KVT")
           error_flag = error_allocate
           return
        END IF
@@ -1556,12 +3264,13 @@ contains
     END IF
 
     !  #]
-    !  #[ DSD 8 (or 9) Aeolus_L1A_Product_DSD
+    !  #[ DSD 9 Aeolus_L1A_Product_DSD
     which_DSD = which_DSD + 1
     IF (.not. associated(SPH%Aeolus_L1A_Product_DSD)) THEN
        allocate(SPH%Aeolus_L1A_Product_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Read_L1B_SPH_KVT:"
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L1B_SPH_KVT")
           error_flag = error_allocate
           return
        END IF
@@ -1581,12 +3290,13 @@ contains
        IF (error_flag .ne. no_error) goto 998
     END IF
     !  #]       
-    !  #[ DSD 9 (or 10) Aeolus_MRC_DSD
+    !  #[ DSD 10 Aeolus_MRC_DSD
     which_DSD = which_DSD + 1
     IF (.not. associated(SPH%Aeolus_MRC_DSD)) THEN
        allocate(SPH%Aeolus_MRC_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Read_L1B_SPH_KVT:"
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L1B_SPH_KVT")
           error_flag = error_allocate
           return
        END IF
@@ -1606,12 +3316,13 @@ contains
        IF (error_flag .ne. no_error) goto 998
     END IF
     !  #]       
-    !  #[ DSD 10 (or 11) Aeolus_RRC_DSD
+    !  #[ DSD 11 Aeolus_RRC_DSD
     which_DSD = which_DSD + 1
     IF (.not. associated(SPH%Aeolus_RRC_DSD)) THEN
        allocate(SPH%Aeolus_RRC_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Read_L1B_SPH_KVT:"
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L1B_SPH_KVT")
           error_flag = error_allocate
           return
        END IF
@@ -1631,12 +3342,13 @@ contains
        IF (error_flag .ne. no_error) goto 998
     END IF
     !  #]       
-    !  #[ DSD 11 (or 12) Aeolus_ZWC_DSD
+    !  #[ DSD 12 Aeolus_ZWC_DSD
     which_DSD = which_DSD + 1
     IF (.not. associated(SPH%Aeolus_ZWC_DSD)) THEN
        allocate(SPH%Aeolus_ZWC_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Read_L1B_SPH_KVT:"
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L1B_SPH_KVT")
           error_flag = error_allocate
           return
        END IF
@@ -1656,12 +3368,13 @@ contains
        IF (error_flag .ne. no_error) goto 998
     END IF
     !  #]       
-    !  #[ DSD 12 (or 13) Level_1B_Proc_Params_DSD
+    !  #[ DSD 13 Level_1B_Proc_Params_DSD
     which_DSD = which_DSD + 1
     IF (.not. associated(SPH%L1B_Proc_Params_DSD)) THEN
        allocate(SPH%L1B_Proc_Params_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Read_L1B_SPH_KVT:"
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L1B_SPH_KVT")
           error_flag = error_allocate
           return
        END IF
@@ -1681,12 +3394,13 @@ contains
        IF (error_flag .ne. no_error) goto 998
     END IF
     !  #]       
-    !  #[ DSD 13 (or 14) Sat_Characterisation_DSD
+    !  #[ DSD 14 Sat_Characterisation_DSD
     which_DSD = which_DSD + 1
     IF (.not. associated(SPH%Sat_Characterisation_DSD)) THEN
        allocate(SPH%Sat_Characterisation_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Read_L1B_SPH_KVT:"
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L1B_SPH_KVT")
           error_flag = error_allocate
           return
        END IF
@@ -1706,12 +3420,13 @@ contains
        IF (error_flag .ne. no_error) goto 998
     END IF
     !  #]       
-    !  #[ DSD 14 (or 15) Orbit_Scenario_File_DSD
+    !  #[ DSD 15 Orbit_Scenario_File_DSD
     which_DSD = which_DSD + 1
     IF (.not. associated(SPH%Orbit_Scenario_File_DSD)) THEN
        allocate(SPH%Orbit_Scenario_File_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Read_L1B_SPH_KVT:"
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L1B_SPH_KVT")
           error_flag = error_allocate
           return
        END IF
@@ -1731,43 +3446,39 @@ contains
        IF (error_flag .ne. no_error) goto 998
     END IF
     !  #]       
-
-    ! skip this DSD for software versions: "ADM_L1bP/1.04","ADM_L1bP/1.05"
-    IF (.not. workaround_pre_1_06) THEN
-       ! this DSD has been added in version 1.06
-       !  #[ DSD 15 Digital_Elevation_Model
-       which_DSD = which_DSD + 1
-       IF (.not. associated(SPH%Digital_Elevation_Model_DSD)) THEN
-          allocate(SPH%Digital_Elevation_Model_DSD,STAT=AllocStatus)
-          IF (AllocStatus .ne. 0) THEN
-             print *,"Allocation failure in subroutine Read_L1B_SPH_KVT:"
-             error_flag = error_allocate
-             return
-          END IF
-          call Init_DSD(SPH%Digital_Elevation_Model_DSD,error_flag)
-          IF (error_flag .ne. no_error) return
-          
-          ! Read the Digital_Elevation_Model_DSD without comparing
-          call Read_DSD_from_KVT(SPH%Digital_Elevation_Model_DSD, fileunit, &
-               L1B_DS_Name_DEM, L1B_DS_Type_DEM, &
-               error_flag)
-          IF (error_flag .ne. no_error) goto 998
-       ELSE
-          ! Read the Digital_Elevation_Model_DSD and compare if needed
-          call Read_DSD_from_KVT(SPH%Digital_Elevation_Model_DSD,fileunit,&
-               L1B_DS_Name_DEM, L1B_DS_Type_DEM, &
-               error_flag,Compare=.true.)
-          IF (error_flag .ne. no_error) goto 998
+    !  #[ DSD 16 Digital_Elevation_Model
+    which_DSD = which_DSD + 1
+    IF (.not. associated(SPH%Digital_Elevation_Model_DSD)) THEN
+       allocate(SPH%Digital_Elevation_Model_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L1B_SPH_KVT")
+          error_flag = error_allocate
+          return
        END IF
-       !  #]       
+       call Init_DSD(SPH%Digital_Elevation_Model_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+       
+       ! Read the Digital_Elevation_Model_DSD without comparing
+       call Read_DSD_from_KVT(SPH%Digital_Elevation_Model_DSD, fileunit, &
+            L1B_DS_Name_DEM, L1B_DS_Type_DEM, &
+            error_flag)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       ! Read the Digital_Elevation_Model_DSD and compare if needed
+       call Read_DSD_from_KVT(SPH%Digital_Elevation_Model_DSD,fileunit,&
+            L1B_DS_Name_DEM, L1B_DS_Type_DEM, &
+            error_flag,Compare=.true.)
+       IF (error_flag .ne. no_error) goto 998
     END IF
-
-    !  #[ DSD 15 (or 16 or 17) Geoid_Model
+    !  #]       
+    !  #[ DSD 17 Geoid_Model
     which_DSD = which_DSD + 1
     IF (.not. associated(SPH%Geoid_Model_DSD)) THEN
        allocate(SPH%Geoid_Model_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Read_L1B_SPH_KVT:"
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L1B_SPH_KVT")
           error_flag = error_allocate
           return
        END IF
@@ -1790,26 +3501,27 @@ contains
     
     !  #[ check if the DS's are in the expected order
     order_as_expected = .true.
-    IF ( SPH%Geolocation_DSD%start_of_ds .gt. &
-         SPH%Product_Conf_Data_DSD%start_of_ds) order_as_expected = .false.
-    IF ( SPH%Product_Conf_Data_DSD%start_of_ds .gt. &
-         SPH%Ground_Wind_Detection_DSD%start_of_ds) order_as_expected = .false.
-    IF ( SPH%Ground_Wind_Detection_DSD%start_of_ds .gt. &
-         SPH%Measurement_DSD%start_of_ds) order_as_expected = .false.
-    IF (workaround_pre_5_00) THEN
-       IF ( SPH%Measurement_DSD%start_of_ds .gt. &
-            SPH%Cal_DSD%start_of_ds) order_as_expected = .false.
-    ELSE
-       IF ( SPH%Measurement_DSD%start_of_ds .gt. &
-            SPH%Mie_Core_Params_DSD%start_of_ds) order_as_expected = .false.
-       IF ( SPH%Mie_Core_Params_DSD%start_of_ds .gt. &
-            SPH%Cal_DSD%start_of_ds) order_as_expected = .false.
-    END IF
-
-    IF ( SPH%Cal_DSD%start_of_ds .gt. &
-         SPH%Useful_Signal_DSD%start_of_ds) order_as_expected = .false.    
-    IF ( SPH%Useful_Signal_DSD%start_of_ds .gt. &
-         SPH%Wind_Velocity_DSD%start_of_ds) order_as_expected = .false.    
+    IF ( get_start_of_ds(SPH%Geolocation_DSD) .gt. &
+         get_start_of_ds(SPH%Product_Conf_Data_DSD)) &
+         order_as_expected = .false.
+    IF ( get_start_of_ds(SPH%Product_Conf_Data_DSD) .gt. &
+         get_start_of_ds(SPH%Ground_Wind_Detection_DSD)) &
+         order_as_expected = .false.
+    IF ( get_start_of_ds(SPH%Ground_Wind_Detection_DSD) .gt. &
+         get_start_of_ds(SPH%Measurement_DSD)) &
+         order_as_expected = .false.
+    IF ( get_start_of_ds(SPH%Measurement_DSD) .gt. &
+         get_start_of_ds(SPH%Mie_Core_Params_DSD)) &
+         order_as_expected = .false.
+    IF ( get_start_of_ds(SPH%Mie_Core_Params_DSD) .gt. &
+         get_start_of_ds(SPH%Cal_DSD)) &
+         order_as_expected = .false.
+    IF ( get_start_of_ds(SPH%Cal_DSD) .gt. &
+         get_start_of_ds(SPH%Useful_Signal_DSD)) &
+         order_as_expected = .false.    
+    IF ( get_start_of_ds(SPH%Useful_Signal_DSD) .gt. &
+         get_start_of_ds(SPH%Wind_Velocity_DSD)) &
+         order_as_expected = .false.    
        
     ! these have been checked:
     !     Geolocation_DSD
@@ -1833,11 +3545,10 @@ contains
     !     Digital_Elevation_Model_DSD
     !     Geoid_Model_DSD
     
-    print *,"-------------------------------------------------"
     IF (order_as_expected) THEN
-       print *,"DSD order is OK"
+       call logmsg(log_debug,"DSD order is OK")
     ELSE
-       print *,"DSD order is not as expected"
+       call logmsg(log_warn,"DSD order is not as expected")
     END IF
     !  #]
 
@@ -1847,86 +3558,82 @@ contains
     ! request a filepointer pointing to the first byte AFTER
     ! the last byte of the KVT header
     inquire(unit=fileunit,nextrec=filepos)
-    DS_distance = filepos - SPH%Geolocation_DSD%start_of_ds
+    DS_distance = filepos - get_start_of_ds(SPH%Geolocation_DSD)
     IF ( DS_distance .ne. 0) THEN
-       print *,"WARNING: there seem to be unexpected extra bytes"
-       print *,"between the KVT header and the Geolocation_ADS"
-       print *,"DS_distance = ",DS_distance
+       write(txt1,*,err=990) DS_distance
+       call logmsg(log_warn,"WARNING: there seem to be unexpected "//&
+            "extra bytes between the KVT header and the Geolocation_ADS; "//&
+            "DS_distance = "//trim(adjustl(txt1)))
        distance_check_ok = .false.
     END IF
     
-    DS_distance = SPH%Product_Conf_Data_DSD%start_of_ds - &
-                  SPH%Geolocation_DSD%end_of_ds - 1
+    DS_distance = get_start_of_ds(SPH%Product_Conf_Data_DSD) - &
+                  get_end_of_ds(SPH%Geolocation_DSD) - 1
     IF ( DS_distance .ne. 0) THEN
-       print *,"WARNING: there seem to be unexpected extra bytes"
-       print *,"between the Geolocation_ADS and the Product_Conf_ADS"
-       print *,"DS_distance = ",DS_distance
+       write(txt1,*,err=990) DS_distance
+       call logmsg(log_warn,"WARNING: there seem to be unexpected "//&
+            "extra bytes between the Geolocation_ADS and the "//&
+            "Product_Conf_ADS; DS_distance = "//trim(adjustl(txt1)))
        distance_check_ok = .false.
     END IF
     
-    DS_distance = SPH%Ground_Wind_Detection_DSD%start_of_ds - &
-                  SPH%Product_Conf_Data_DSD%end_of_ds - 1
+    DS_distance = get_start_of_ds(SPH%Ground_Wind_Detection_DSD) - &
+                  get_end_of_ds(SPH%Product_Conf_Data_DSD) - 1
     IF ( DS_distance .ne. 0) THEN
-       print *,"WARNING: there seem to be unexpected extra bytes"
-       print *,"between the Product_Conf_ADS and the Ground_Wind_Detection_ADS"
-       print *,"DS_distance = ",DS_distance
+       write(txt1,*,err=990) DS_distance
+       call logmsg(log_warn,"WARNING: there seem to be unexpected "//&
+            "extra bytes between the Product_Conf_ADS and the "//&
+            "Ground_Wind_Detection_ADS; DS_distance = "//trim(adjustl(txt1)))
        distance_check_ok = .false.
     END IF
        
-    DS_distance = SPH%Measurement_DSD%start_of_ds - &
-                  SPH%Ground_Wind_Detection_DSD%end_of_ds - 1
-
+    DS_distance = get_start_of_ds(SPH%Measurement_DSD) - &
+                  get_end_of_ds(SPH%Ground_Wind_Detection_DSD) - 1
     IF ( DS_distance .ne. 0) THEN
-       print *,"WARNING: there seem to be unexpected extra bytes"
-       print *,"between the Ground_Wind_Detection_ADS and the Measurement_ADS"
-       print *,"DS_distance = ",DS_distance
+       write(txt1,*,err=990) DS_distance
+       call logmsg(log_warn,"WARNING: there seem to be unexpected "//&
+            "extra bytes between the Ground_Wind_Detection_ADS and the "//&
+            "Measurement_ADS; DS_distance = "//trim(adjustl(txt1)))
        distance_check_ok = .false.
     END IF
        
-    IF (workaround_pre_5_00) THEN
-       DS_distance = SPH%Cal_DSD%start_of_ds - &
-                     SPH%Measurement_DSD%end_of_ds - 1
-       IF ( DS_distance .ne. 0) THEN
-          print *,"WARNING: there seem to be unexpected extra bytes"
-          print *,"between the Measurement_ADS and the Cal_ADS"
-          print *,"DS_distance = ",DS_distance
-          distance_check_ok = .false.
-       END IF
-    ELSE
-       DS_distance = SPH%Mie_Core_Params_DSD%start_of_ds - &
-                     SPH%Measurement_DSD%end_of_ds - 1
-       IF ( DS_distance .ne. 0) THEN
-          print *,"WARNING: there seem to be unexpected extra bytes"
-          print *,"between the Measurement_ADS and the Mie_Core_Params_GADS"
-          print *,"DS_distance = ",DS_distance
-          distance_check_ok = .false.
-       END IF
-
-       DS_distance = SPH%Cal_DSD%start_of_ds - &
-                     SPH%Mie_Core_Params_DSD%end_of_ds - 1
-       IF ( DS_distance .ne. 0) THEN
-          print *,"WARNING: there seem to be unexpected extra bytes"
-          print *,"between the Mie_Core_Params_GADS and the Cal_GADS"
-          print *,"DS_distance = ",DS_distance
-          distance_check_ok = .false.
-       END IF
+    DS_distance = get_start_of_ds(SPH%Mie_Core_Params_DSD) - &
+                  get_end_of_ds(SPH%Measurement_DSD) - 1
+    IF ( DS_distance .ne. 0) THEN
+       write(txt1,*,err=990) DS_distance
+       call logmsg(log_warn,"WARNING: there seem to be unexpected "//&
+            "extra bytes between the Measurement_ADS and the "//&
+            "Mie_Core_Params_GADS; DS_distance = "//trim(adjustl(txt1)))
+       distance_check_ok = .false.
+    END IF
+    
+    DS_distance = get_start_of_ds(SPH%Cal_DSD) - &
+                  get_end_of_ds(SPH%Mie_Core_Params_DSD) - 1
+    IF ( DS_distance .ne. 0) THEN
+       write(txt1,*,err=990) DS_distance
+       call logmsg(log_warn,"WARNING: there seem to be unexpected "//&
+            "extra bytes between the Mie_Core_Params_GADS and the "//&
+            "Cal_GADS; DS_distance = "//trim(adjustl(txt1)))
+       distance_check_ok = .false.
     END IF
 
-    DS_distance = SPH%Useful_Signal_DSD%start_of_ds - &
-                  SPH%Cal_DSD%end_of_ds - 1
+    DS_distance = get_start_of_ds(SPH%Useful_Signal_DSD) - &
+                  get_end_of_ds(SPH%Cal_DSD) - 1
     IF ( DS_distance .ne. 0) THEN
-       print *,"WARNING: there seem to be unexpected extra bytes"
-       print *,"between the Cal_GADS and the Useful_Signal_MDS"
-       print *,"DS_distance = ",DS_distance
+       write(txt1,*,err=990) DS_distance
+       call logmsg(log_warn,"WARNING: there seem to be unexpected "//&
+            "extra bytes between the Cal_GADS and the "//&
+            "Useful_Signal_MDS; DS_distance = "//trim(adjustl(txt1)))
        distance_check_ok = .false.
     END IF
        
-    DS_distance = SPH%Wind_Velocity_DSD%start_of_ds - &
-                  SPH%Useful_Signal_DSD%end_of_ds - 1
+    DS_distance = get_start_of_ds(SPH%Wind_Velocity_DSD) - &
+                  get_end_of_ds(SPH%Useful_Signal_DSD) - 1
     IF ( DS_distance .ne. 0) THEN
-       print *,"WARNING: there seem to be unexpected extra bytes"
-       print *,"between the Useful_Signal_MDS and the Wind_Velocity_MDS"
-       print *,"DS_distance = ",DS_distance
+       write(txt1,*,err=990) DS_distance
+       call logmsg(log_warn,"WARNING: there seem to be unexpected "//&
+            "extra bytes between the Useful_Signal_MDS and the "//&
+            "Wind_Velocity_MDS; DS_distance = "//trim(adjustl(txt1)))
        distance_check_ok = .false.
     END IF
        
@@ -1952,9 +3659,9 @@ contains
     !     Geoid_Model_DSD
 
     IF (distance_check_ok) THEN
-       print *,"DS distance check OK"
+       call logmsg(log_debug,"DS distance check OK")
     ELSE
-       print *,"DS distance check failed"
+       call logmsg(log_warn,"DS distance check failed")
     END IF
     !  #]
 
@@ -1963,916 +3670,197 @@ contains
          .not. distance_check_ok      ) THEN
        !  #[ print binary dataset start/end filepointers
 
-       print *,"-------------------------------------------------"
-       ! check filepos
+       call logmsg(log_error,"--------------------------------------------")
+       
+       ! retrieve filepos
        inquire(unit=fileunit,nextrec=filepos)
-       print *,"filepos = ",filepos
+       write(txt1,*,err=991) filepos
+       call logmsg(log_error,"filepos = "//trim(adjustl(txt1)))
        
-       print *,"SPH%Geolocation_DSD%start_of_ds           = ",&
-            SPH%Geolocation_DSD%start_of_ds
-       print *,"SPH%Geolocation_DSD%end_of_ds             = ",&
-            SPH%Geolocation_DSD%end_of_ds
+       write(txt1,*,err=992) get_start_of_ds(SPH%Geolocation_DSD)
+       write(txt2,*,err=993) get_end_of_ds(SPH%Geolocation_DSD)
+       call logmsg(log_error,"SPH%Geolocation_DSD%start_of_ds = "//&
+            trim(adjustl(txt1)))
+       call logmsg(log_error,"SPH%Geolocation_DSD%end_of_ds   = "//&
+            trim(adjustl(txt2)))
+
+       write(txt1,*,err=992) get_start_of_ds(SPH%Product_Conf_Data_DSD)
+       write(txt2,*,err=993) get_end_of_ds(SPH%Product_Conf_Data_DSD)
+       call logmsg(log_error,"SPH%Product_Conf_Data_DSD%start_of_ds = "//&
+            trim(adjustl(txt1)))
+       call logmsg(log_error,"SPH%Product_Conf_Data_DSD%end_of_ds   = "//&
+            trim(adjustl(txt2)))
        
-       print *,"SPH%Product_Conf_Data_DSD%start_of_ds     = ",&
-            SPH%Product_Conf_Data_DSD%start_of_ds
-       print *,"SPH%Product_Conf_Data_DSD%end_of_ds       = ",&
-            SPH%Product_Conf_Data_DSD%end_of_ds
+       write(txt1,*,err=992) get_start_of_ds(SPH%Ground_Wind_Detection_DSD)
+       write(txt2,*,err=993) get_end_of_ds(SPH%Ground_Wind_Detection_DSD)
+       call logmsg(log_error,"SPH%Ground_Wind_Detection_DSD%start_of_ds = "//&
+            trim(adjustl(txt1)))
+       call logmsg(log_error,"SPH%Ground_Wind_Detection_DSD%end_of_ds   = "//&
+            trim(adjustl(txt2)))
        
-       print *,"SPH%Ground_Wind_Detection_DSD%start_of_ds = ",&
-            SPH%Ground_Wind_Detection_DSD%start_of_ds
-       print *,"SPH%Ground_Wind_Detection_DSD%end_of_ds   = ",&
-            SPH%Ground_Wind_Detection_DSD%end_of_ds
+       write(txt1,*,err=992) get_start_of_ds(SPH%Measurement_DSD)
+       write(txt2,*,err=993) get_end_of_ds(SPH%Measurement_DSD)
+       call logmsg(log_error,"SPH%Measurement_DSD%start_of_ds = "//&
+            trim(adjustl(txt1)))
+       call logmsg(log_error,"SPH%Measurement_DSD%end_of_ds   = "//&
+            trim(adjustl(txt2)))
        
-       print *,"SPH%Measurement_DSD%start_of_ds           = ",&
-            SPH%Measurement_DSD%start_of_ds
-       print *,"SPH%Measurement_DSD%end_of_ds             = ",&
-            SPH%Measurement_DSD%end_of_ds
+       write(txt1,*,err=992) get_start_of_ds(SPH%Cal_DSD)
+       write(txt2,*,err=993) get_end_of_ds(SPH%Cal_DSD)
+       call logmsg(log_error,"SPH%Cal_Char_DSD%start_of_ds = "//&
+            trim(adjustl(txt1)))
+       call logmsg(log_error,"SPH%Cal_Char_DSD%end_of_ds   = "//&
+            trim(adjustl(txt2)))
        
-       print *,"SPH%Cal_Char_DSD%start_of_ds              = ",&
-            SPH%Cal_DSD%start_of_ds
-       print *,"SPH%Cal_Char_DSD%end_of_ds                = ",&
-            SPH%Cal_DSD%end_of_ds
+       write(txt1,*,err=992) get_start_of_ds(SPH%Useful_Signal_DSD)
+       write(txt2,*,err=993) get_end_of_ds(SPH%Useful_Signal_DSD)
+       call logmsg(log_error,"SPH%Useful_Signal_DSD%start_of_ds = "//&
+            trim(adjustl(txt1)))
+       call logmsg(log_error,"SPH%Useful_Signal_DSD%end_of_ds   = "//&
+            trim(adjustl(txt2)))
        
-       print *,"SPH%Useful_Signal_DSD%start_of_ds         = ",&
-            SPH%Useful_Signal_DSD%start_of_ds
-       print *,"SPH%Useful_Signal_DSD%end_of_ds           = ",&
-            SPH%Useful_Signal_DSD%end_of_ds
+       write(txt1,*,err=992) get_start_of_ds(SPH%Wind_Velocity_DSD)
+       write(txt2,*,err=993) get_end_of_ds(SPH%Wind_Velocity_DSD)
+       call logmsg(log_error,"SPH%Wind_Velocity_DSD%start_of_ds = "//&
+            trim(adjustl(txt1)))
+       call logmsg(log_error,"SPH%Wind_Velocity_DSD%end_of_ds   = "//&
+            trim(adjustl(txt2)))
        
-       print *,"SPH%Wind_Velocity_DSD%start_of_ds         = ",&
-            SPH%Wind_Velocity_DSD%start_of_ds
-       print *,"SPH%Wind_Velocity_DSD%end_of_ds           = ",&
-            SPH%Wind_Velocity_DSD%end_of_ds
-       
-       print *,"-------------------------------------------------"
-       print *,"Please check whether the datafile definition"
-       print *,"has been updated ......"
-       print *,"-------------------------------------------------"
-       !       error_flag = error_reading_file
-       !       return
+       call logmsg(log_error,"--------------------------------------------")
+       call logmsg(log_error,"Please check whether the datafile "//&
+            "definition has been updated ......")
+       call logmsg(log_error,"--------------------------------------------")
+
+       error_flag = error_reading_file
+       return
     END IF
     
     !  #]
     
-    SPH%DSDs_are_available = .true.
-
-    !------------------------------
-    ! convert some selected strings to their numerical value
-    !------------------------------
-
-    read(SPH%N_MAX, "(i11)",iostat=ios) N_Meas_Max
-    IF (ios .ne. 0) goto 999
-    SPH%N_Meas_Max = N_Meas_Max
-
-    read(SPH%NF_ORDER, "(i11)",iostat=ios) NF_Order_Max
-    IF (ios .ne. 0) goto 999
-    SPH%NF_Order_Max = NF_Order_Max
-
     !------------------------------
     ! done
     !------------------------------
 
     return
+990 call logmsg(log_error,"could not convert DS_distance from "//&
+         "integer to string")
+    error_flag = error_programming
+    goto 998
 
-998 print *,"ABORTING subroutine Read_L1B_SPH_KVT"
-    return
+991 call logmsg(log_error,"could not convert filepos from "//&
+         "integer to string")
+    error_flag = error_programming
+    goto 998
 
-999 print *,"ERROR in Read_L1B_SPH_KVT:"
-    print *,"could not read integer from string: ",trim(SPH%N_MAX)
-    error_flag = error_reading_file
+992 call logmsg(log_error,"could not convert "//&
+         "...%start_of_ds from integer to string")
+    error_flag = error_programming
+    goto 998
+
+993 call logmsg(log_error,"could not convert "//&
+         "...%end_of_ds from integer to string")
+    error_flag = error_programming
+    goto 998
+
+998 call logmsg(log_error,"ABORTING subroutine Read_L1B_SPH_KVT")
     return
 
   end subroutine Read_L1B_SPH_KVT
     !  #]
-  !---------------------------------------------
-! to add to this next routine:
-! -a check to see if the count attribute in <List_of_Dsds count="14">
-!  has the correct value
-  subroutine Get_L1B_SPH_from_xml_tree(xml_tree, path_in, L1B_SPH, &
-       Software_Version_Major_Number, Software_Version_Minor_Number, &
-       error_flag)
-    !  #[ read the specific product header (XML values)
+  !---------------------------------
+  function GetByteSize_L1B_SPH_KVT() result(KVT_bytesize)
+    !  #[
+    integer :: KVT_bytesize ! result
 
-    TYPE(xml_node_type), pointer     :: xml_tree         ! input
-    character(len=*),    intent(in)  :: path_in          ! input
-    TYPE(L1B_SPH_type),  pointer     :: L1B_SPH          ! result
-    integer,             intent(in)  :: Software_Version_Major_Number ! input
-    integer,             intent(in)  :: Software_Version_Minor_Number ! input
-    integer,             intent(out) :: error_flag       ! output
+    ! KVT sizes have size(key)+size(=)+size(value)+size(terminator)
+    KVT_bytesize = &
+         !     len(key)                len(=)  len(value)      len(unit)   len(terminator)
+         !                                                  or len(quotes)
+         len("Sph_Descriptor")       + 1 + maxlen_SPH_Descriptor + 2         + 1 + &
+         len("Intersect_Start_Lat")  + 1 + maxlen_IntAl  + len("<10-6DegN>") + 1 + &
+         len("Intersect_Start_Long") + 1 + maxlen_IntAl  + len("<10-6DegE>") + 1 + &
+         len("Intersect_Stop_Lat")   + 1 + maxlen_IntAl  + len("<10-6DegN>") + 1 + &
+         len("Intersect_Stop_Long")  + 1 + maxlen_IntAl  + len("<10-6DegE>") + 1 + &
+         len("Sat_Track")            + 1 + maxlen_FAdo76 + len("<deg>")      + 1
+ 
+    KVT_bytesize = KVT_bytesize + &
+         50+1+& ! spare_1
+         len("Base_Laser_Frequency") + 1 + maxlen_FAdo76+  len("<GHz>")      + 1 + &
+         len("N_Max")                         + 1 + maxlen_IntAl             + 1 + &
+         len("N_Max_Actual")                  + 1 + maxlen_IntAl             + 1 + &
+         len("Total_Num_of_Observations")     + 1 + maxlen_IntAl             + 1 + &
+         len("Total_Num_of_Measurements")     + 1 + maxlen_IntAl             + 1 + &
+         len("Total_Num_of_Reference_Pulses") + 1 + maxlen_IntAl             + 1
 
-    ! local variables
-    character(len=max_str_len) :: path
-    character(len=max_str_len) :: text
-    character(len=max_str_len) :: attr_value
-    character(len=1)           :: exp_ds_type
-    character(len=10)          :: expected_unit
-    character(len=2)           :: expected_dsd_count
-    integer                    :: AllocStatus
-    integer                    :: which_DSD
-    logical                    :: workaround_pre_1_06
-    logical                    :: workaround_1_08
-    logical                    :: workaround_pre_5_00
-    logical                    :: workaround_pre_5_02
-    logical                    :: workaround_pre_5_06
+    KVT_bytesize = KVT_bytesize + &
+         50+1+& ! spare_2
+         len("Num_Mie_Observations_Used")          + 1 + maxlen_IntAl             + 1 + &
+         len("Num_Rayleigh_Observations_Used")     + 1 + maxlen_IntAl             + 1 + &
+         len("Num_Mie_Measurements_Used")          + 1 + maxlen_IntAl             + 1 + &
+         len("Num_Rayleigh_Measurements_Used")     + 1 + maxlen_IntAl             + 1 + &
+         len("Num_Mie_Reference_Pulses_Used")      + 1 + maxlen_IntAl             + 1 + &
+         len("Num_Rayleigh_Reference_Pulses_Used") + 1 + maxlen_IntAl             + 1
 
-    ! init
-    error_flag = no_error
+    KVT_bytesize = KVT_bytesize + &
+         100+1+& ! spare_3
+         len("Num_Mie_Zero_Wind_Detected")        + 1 + maxlen_IntAl             + 1 + &
+         len("Num_Rayleigh_Zero_Wind_Detected")   + 1 + maxlen_IntAl             + 1 + &
+         len("Num_Mie_Measurements_Ground_Echo_Detected")    + 1 + maxlen_IntAl             + 1 + &
+         len("Num_Rayleigh_Measurements_Ground_Echo_Detected")   + 1 + maxlen_IntAl             + 1
 
-    workaround_pre_1_06 = .false.
-    IF ( (Software_Version_Major_Number .lt. 1)          .or. &
-         ( (Software_Version_Major_Number .eq. 1) .and. &
-           (Software_Version_Minor_Number .lt. 6)       )     ) THEN
-       workaround_pre_1_06 = .true.
-    END IF
+    KVT_bytesize = KVT_bytesize + &
+         100+1+& ! spare_4
+         len("Total_num_of_Measurement_Laser_Freq_Unlocked")     + 1 + maxlen_IntAl             + 1 + &
+         len("Total_num_of_Reference_Pulse_Laser_Freq_Unlocked") + 1 + maxlen_IntAl             + 1 + &
+         len("Total_num_of_Sat_Not_on_Target_Measurements")      + 1 + maxlen_IntAl             + 1 + &
+         len("Total_num_of_Corrupt_Mie_Measurements")            + 1 + maxlen_IntAl             + 1 + &
+         len("Total_num_of_Corrupt_Rayleigh_Measurements")       + 1 + maxlen_IntAl             + 1 + &
+         len("Total_num_of_Corrupt_Mie_Reference_Pulses")        + 1 + maxlen_IntAl             + 1 + &
+         len("Total_num_of_Corrupt_Rayleigh_Reference_Pulses")   + 1 + maxlen_IntAl             + 1 + &
+         len("NF_Order")                                         + 1 + maxlen_IntAl             + 1
 
-    workaround_1_08 = .false.
-    IF ( (Software_Version_Major_Number .eq. 1) .and. &
-         (Software_Version_Minor_Number .eq. 8)       ) THEN
-       ! this is a workaround for the xml format change in the DSD's 
-       ! that has been added in version 1.08. This was a mistake
-       ! and has been reverted in L1B v1.09
-       workaround_1_08 = .true.
-    END IF
+    KVT_bytesize = KVT_bytesize + &
+         100+1+& ! spare_5
+         Num_DSD_L1B*GetByteSize_DSD_KVT() ! the 17 L1B DSD's
 
-    workaround_pre_5_00 = .false.
-    workaround_pre_5_02 = .false.
-    workaround_pre_5_06 = .false.
-    IF (Software_Version_Major_Number .lt. 5) THEN
-       workaround_pre_5_00 = .true.
-       workaround_pre_5_02 = .true.
-       workaround_pre_5_06 = .true.
-    END IF
-
-    IF ( (Software_Version_Major_Number .eq. 5) .and. &
-         (Software_Version_Minor_Number .lt. 2)       ) THEN
-       workaround_pre_5_02 = .true.
-    END IF
-
-    IF ( (Software_Version_Major_Number .eq. 5) .and. &
-         (Software_Version_Minor_Number .lt. 6)       ) THEN
-       workaround_pre_5_06 = .true.
-    END IF
-
-    IF (.not. associated(L1B_SPH)) THEN
-       print *,"ERROR in Get_L1B_SPH_from_xml_tree():"
-       print *,"the pointer L1B_SPH seems not associated !!!"
-       error_flag = error_programming
-       return
-    END IF
-
-    IF (.not. associated(xml_tree)) THEN
-       print *,"ERROR in Get_L1B_SPH_from_xml_tree():"
-       print *,"the pointer xml_tree seems not associated !!!"
-       error_flag = error_programming
-       return
-    END IF
-
-    !----------------------------------!
-    ! copying the L1B_SPH XML elements !
-    !----------------------------------!
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Sph_Descriptor"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L1B_SPH%SPH_Descriptor = &
-         check_length_xml_item(text,path,maxlen_SPH_Descriptor,&
-                               "Get_L1B_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Intersect_Start_Lat"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L1B_SPH%Intersect_Start_Lat = &
-         check_length_xml_item(text,path,maxlen_IntAl,&
-                               "Get_L1B_SPH_from_xml_tree")
-
-    ! check the unit
-    expected_unit = '10-6DegN'
-    call Check_Unit_from_xml_tree(xml_tree,path,&
-                                  expected_unit, error_flag, &
-                                  warn_only=workaround_pre_5_06)
-    IF (error_flag .ne. no_error) return
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Intersect_Start_Long"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L1B_SPH%Intersect_Start_Long = &
-         check_length_xml_item(text,path,maxlen_IntAl,&
-                               "Get_L1B_SPH_from_xml_tree")
-
-    ! check the unit
-    expected_unit = '10-6DegE'
-    call Check_Unit_from_xml_tree(xml_tree,path,&
-                                  expected_unit, error_flag, &
-                                  warn_only=workaround_pre_5_06)
-    IF (error_flag .ne. no_error) return
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Intersect_Stop_Lat"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L1B_SPH%Intersect_Stop_Lat = &
-         check_length_xml_item(text,path,maxlen_IntAl,&
-                               "Get_L1B_SPH_from_xml_tree")
-
-    ! check the unit
-    expected_unit = '10-6DegN'
-    call Check_Unit_from_xml_tree(xml_tree,path,&
-                                  expected_unit, error_flag, &
-                                  warn_only=workaround_pre_5_06)
-    IF (error_flag .ne. no_error) return
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Intersect_Stop_Long"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L1B_SPH%Intersect_Stop_Long = &
-         check_length_xml_item(text,path,maxlen_IntAl,&
-                               "Get_L1B_SPH_from_xml_tree")
-
-    ! check the unit
-    expected_unit = '10-6DegE'
-    call Check_Unit_from_xml_tree(xml_tree,path,&
-                                  expected_unit, error_flag, &
-                                  warn_only=workaround_pre_5_06)
-    IF (error_flag .ne. no_error) return
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Sat_Track"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L1B_SPH%Sat_Track = &
-         check_length_xml_item(text,path,maxlen_FAdoxy,&
-                               "Get_L1B_SPH_from_xml_tree")
-
-    ! Spare_1: no need to read this one
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Base_Laser_Frequency"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L1B_SPH%Base_Laser_Frequency = &
-         check_length_xml_item(text,path,maxlen_FAdoxy,&
-                               "Get_L1B_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/N_Max"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L1B_SPH%N_Max = &
-         check_length_xml_item(text,path,maxlen_IntAl,&
-                               "Get_L1B_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/N_Max_Actual"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L1B_SPH%N_Max_Actual = &
-         check_length_xml_item(text,path,maxlen_IntAl,&
-                               "Get_L1B_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Total_Num_of_Observations"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L1B_SPH%Total_Num_of_Observations = &
-         check_length_xml_item(text,path,maxlen_IntAl,&
-                               "Get_L1B_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Total_Num_of_Measurements"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L1B_SPH%Total_Num_of_Measurements = &
-         check_length_xml_item(text,path,maxlen_IntAl,&
-                               "Get_L1B_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Total_Num_of_Reference_Pulses"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L1B_SPH%Total_Num_of_Reference_Pulses = &
-         check_length_xml_item(text,path,maxlen_IntAl,&
-                               "Get_L1B_SPH_from_xml_tree")
-
-    ! Spare_2: no need to read this one
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Mie_Observations_Used"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L1B_SPH%Num_of_Mie_Obs_Used = &
-         check_length_xml_item(text,path,maxlen_IntAl,&
-                               "Get_L1B_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Rayleigh_Observations_Used"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L1B_SPH%Num_of_Rayleigh_Obs_Used = &
-         check_length_xml_item(text,path,maxlen_IntAl,&
-                               "Get_L1B_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Mie_Measurements_Used"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L1B_SPH%Num_of_Mie_Meas_Used = &
-         check_length_xml_item(text,path,maxlen_IntAl,&
-                               "Get_L1B_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Rayleigh_Measurements_Used"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L1B_SPH%Num_of_Rayleigh_Meas_Used = &
-         check_length_xml_item(text,path,maxlen_IntAl,&
-                               "Get_L1B_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Mie_Reference_Pulses_Used"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L1B_SPH%Num_of_Mie_Ref_Pulses_Used = &
-         check_length_xml_item(text,path,maxlen_IntAl,&
-                               "Get_L1B_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Rayleigh_Reference_Pulses_Used"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L1B_SPH%Num_of_Rayleigh_Ref_Pulses_Used = &
-         check_length_xml_item(text,path,maxlen_IntAl,&
-                               "Get_L1B_SPH_from_xml_tree")
-
-    ! Spare_3: no need to read this one
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Mie_Zero_Wind_Detected"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L1B_SPH%Num_of_Mie_Zero_Wind_Detected = &
-         check_length_xml_item(text,path,maxlen_IntAl,&
-                               "Get_L1B_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Num_Rayleigh_Zero_Wind_Detected"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L1B_SPH%Num_of_Rayleigh_Zero_Wind_Det = &
-         check_length_xml_item(text,path,maxlen_IntAl,&
-                               "Get_L1B_SPH_from_xml_tree")
-
-    if (workaround_pre_5_02) then
-       path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-            "/Num_Mie_Ground_Echo_Bins"
-    else
-       path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-            "/Num_Mie_Measurements_Ground_Echo_Detected"
-    end if
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L1B_SPH%Num_Mie_Meas_Ground_Echo_Det = &
-         check_length_xml_item(text,path,maxlen_IntAl,&
-                               "Get_L1B_SPH_from_xml_tree")
-
-    if (workaround_pre_5_02) then
-       path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-            "/Num_Rayleigh_Ground_Echo_Bins"
-    else
-       path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-            "/Num_Rayleigh_Measurements_Ground_Echo_Detected"
-    end if
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L1B_SPH%Num_Rayl_Meas_Ground_Echo_Det = &
-         check_length_xml_item(text,path,maxlen_IntAl,&
-                               "Get_L1B_SPH_from_xml_tree")
-
-    ! Spare_4: no need to read this one
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Total_Num_of_Measurement_Laser_Freq_Unlocked"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L1B_SPH%Tnum_of_Meas_Laser_Fr_Unlocked = &
-         check_length_xml_item(text,path,maxlen_IntAl,&
-                               "Get_L1B_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Total_Num_of_Reference_Pulse_Laser_Freq_Unlocked"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L1B_SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked = &
-         check_length_xml_item(text,path,maxlen_IntAl,&
-                               "Get_L1B_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Total_Num_of_Sat_Not_on_Target_Measurements"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L1B_SPH%Tnum_of_Sat_Not_on_Target_Meas = &
-         check_length_xml_item(text,path,maxlen_IntAl,&
-                               "Get_L1B_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Total_Num_of_Corrupt_Mie_Measurements"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L1B_SPH%Tnum_of_Corrupt_Mie_Meas = &
-         check_length_xml_item(text,path,maxlen_IntAl,&
-                               "Get_L1B_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Total_Num_of_Corrupt_Rayleigh_Measurements"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L1B_SPH%Tnum_of_Corrupt_Rayleigh_Meas = &
-         check_length_xml_item(text,path,maxlen_IntAl,&
-                               "Get_L1B_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Total_Num_of_Corrupt_Mie_Reference_Pulses"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L1B_SPH%Tnum_of_Corrupt_Mie_Ref_Pulses = &
-         check_length_xml_item(text,path,maxlen_IntAl,&
-                               "Get_L1B_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Total_Num_of_Corrupt_Rayleigh_Reference_Pulses"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L1B_SPH%Tnum_of_Corr_Rayleigh_Ref_Pulss = &
-         check_length_xml_item(text,path,maxlen_IntAl,&
-                               "Get_L1B_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/NF_Order"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    L1B_SPH%NF_Order = &
-         check_length_xml_item(text,path,maxlen_IntAl,&
-                               "Get_L1B_SPH_from_xml_tree")
-
-    ! Spare_5: no need to read this one
-
-    ! check the count arribute for the List_of_Dsds tag
-    expected_dsd_count = "17"
-    if (workaround_pre_5_00) expected_dsd_count = "16"
-    if (workaround_pre_1_06) expected_dsd_count = "15"
-
-    if (workaround_1_08) then
-       path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-            "/List_of_Data_Set_Descriptors"
-    else
-       path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-            "/List_of_Dsds"
-    end if
-
-    call xml_tree_read_string_attribute(xml_tree,path,"count",attr_value,&
-                                        error_flag)
-    IF (error_flag .ne. no_error) return
-    
-    if (trim(attr_value) .ne. trim(expected_dsd_count)) then
-       call logmsg(log_error,"ERROR in count attribute for List_of_Dsds:"//&
-            "expected count ["//trim(expected_dsd_count)//&
-            "] differs from actual count ["//trim(attr_value)//"]")
-       error_flag = error_reading_file
-       return
-    end if
-
-    which_DSD = 0
-    !  #[ DSD 1 Geolocation_DSD
-    which_DSD = which_DSD + 1
-    IF (.not.associated(L1B_SPH%Geolocation_DSD)) THEN
-       allocate(L1B_SPH%Geolocation_DSD,STAT=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          error_flag = error_allocate
-          return
-       END IF
-
-       call Init_DSD(L1B_SPH%Geolocation_DSD,error_flag)
-       IF (error_flag .ne. no_error) return
-    END IF
-
-    ! get the DSD from the xml_tree structure
-    call Get_DSD_from_xml_tree(xml_tree,path_in,&
-                               L1B_SPH%Geolocation_DSD,which_DSD,&
-                               L1B_DS_Name_Geolocation_ADS, &
-                               L1B_DS_Type_Geolocation_ADS, &
-                               error_flag, &
-                               workaround = workaround_1_08, &
-                               workaround2 = workaround_pre_5_06)
-    IF (error_flag .ne. no_error) return
+  end function GetByteSize_L1B_SPH_KVT
     !  #]
-    !  #[ DSD 2 Product_Conf_Data_DSD
-    which_DSD = which_DSD + 1
-    IF (.not.associated(L1B_SPH%Product_Conf_Data_DSD)) THEN
-       allocate(L1B_SPH%Product_Conf_Data_DSD,STAT=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          error_flag = error_allocate
-          return
-       END IF
+  function get_N_Meas_Max(L1B_SPH) result(N_Meas_Max)
+    !  #[ get the numerical value of L1B_SPH%N_MAX
+    TYPE(L1B_SPH_type),  pointer :: L1B_SPH
+    integer :: N_Meas_Max, ios
 
-       call Init_DSD(L1B_SPH%Product_Conf_Data_DSD,error_flag)
-       IF (error_flag .ne. no_error) return
-    END IF
-
-    ! get the DSD from the xml_tree structure
-    call Get_DSD_from_xml_tree(xml_tree,path_in,&
-                               L1B_SPH%Product_Conf_Data_DSD,which_DSD,&
-                               L1B_DS_Name_Prod_Conf_Data_ADS, &
-                               L1B_DS_Type_Prod_Conf_Data_ADS, &
-                               error_flag, &
-                               workaround = workaround_1_08, &
-                               workaround2 = workaround_pre_5_06)
-    IF (error_flag .ne. no_error) return
-    !  #]
-    !  #[ DSD 3 Ground_Wind_Detection_DSD
-    which_DSD = which_DSD + 1
-    IF (.not.associated(L1B_SPH%Ground_Wind_Detection_DSD)) THEN
-       allocate(L1B_SPH%Ground_Wind_Detection_DSD,STAT=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          error_flag = error_allocate
-          return
-       END IF
-
-       call Init_DSD(L1B_SPH%Ground_Wind_Detection_DSD,error_flag)
-       IF (error_flag .ne. no_error) return
-    END IF
-
-    ! get the DSD from the xml_tree structure
-    call Get_DSD_from_xml_tree(xml_tree,path_in,&
-                               L1B_SPH%Ground_Wind_Detection_DSD,which_DSD,&
-                               L1B_DS_Name_Ground_Wind_Det_ADS, &
-                               L1B_DS_Type_Ground_Wind_Det_ADS, &
-                               error_flag, &
-                               workaround = workaround_1_08, &
-                               workaround2 = workaround_pre_5_06)
-    IF (error_flag .ne. no_error) return
-    !  #]
-    !  #[ DSD 4 Measurement_DSD
-    which_DSD = which_DSD + 1
-    IF (.not.associated(L1B_SPH%Measurement_DSD)) THEN
-       allocate(L1B_SPH%Measurement_DSD,STAT=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          error_flag = error_allocate
-          return
-       END IF
-
-       call Init_DSD(L1B_SPH%Measurement_DSD,error_flag)
-       IF (error_flag .ne. no_error) return
-    END IF
-
-    ! get the DSD from the xml_tree structure
-    call Get_DSD_from_xml_tree(xml_tree,path_in,&
-                               L1B_SPH%Measurement_DSD,which_DSD,&
-                               L1B_DS_Name_Measurement_ADS, &
-                               L1B_DS_Type_Measurement_ADS, &
-                               error_flag, &
-                               workaround = workaround_1_08, &
-                               workaround2 = workaround_pre_5_06)
-    IF (error_flag .ne. no_error) return
-    !  #]
-
-    ! skip this DSD for software versions: "ADM_L1bP/1.04" upto "ADM_L1bP/1.11"
-    IF (.not. workaround_pre_5_00) THEN
-
-       !  #[ DSD 5 Mie_Core_Params_DSD
-       which_DSD = which_DSD + 1
-       IF (.not.associated(L1B_SPH%Mie_Core_Params_DSD)) THEN
-          allocate(L1B_SPH%Mie_Core_Params_DSD,STAT=AllocStatus)
-          IF (AllocStatus .ne. 0) THEN
-             error_flag = error_allocate
-             return
-          END IF
-          
-          call Init_DSD(L1B_SPH%Mie_Core_Params_DSD,error_flag)
-          IF (error_flag .ne. no_error) return
-       END IF
-       
-       ! get the DSD from the xml_tree structure
-       call Get_DSD_from_xml_tree(xml_tree,path_in,&
-                                  L1B_SPH%Mie_Core_Params_DSD,which_DSD,&
-                                  L1B_DS_Name_Mie_Core_Pars_GADS, &
-                                  L1B_DS_Type_Mie_Core_Pars_GADS, &
-                                  error_flag, &
-                                  workaround2=workaround_pre_5_06)
-       IF (error_flag .ne. no_error) return
-       !  #]
-    END IF
-
-    !  #[ DSD 5 (or 6) Cal_DSD
-    which_DSD = which_DSD + 1
-    IF (.not.associated(L1B_SPH%Cal_DSD)) THEN
-       allocate(L1B_SPH%Cal_DSD,STAT=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          error_flag = error_allocate
-          return
-       END IF
-
-       call Init_DSD(L1B_SPH%Cal_DSD,error_flag)
-       IF (error_flag .ne. no_error) return
-    END IF
-
-    ! get the DSD from the xml_tree structure
-    call Get_DSD_from_xml_tree(xml_tree,path_in,&
-                               L1B_SPH%Cal_DSD,which_DSD,&
-                               L1B_DS_Name_Calibr_Char_GADS, &
-                               L1B_DS_Type_Calibr_Char_GADS, &
-                               error_flag, &
-                               workaround = workaround_1_08, &
-                               workaround2 = workaround_pre_5_06)
-    IF (error_flag .ne. no_error) return
-    !  #]
-    !  #[ DSD 6 (or 7) Useful_Signal_DSD
-    which_DSD = which_DSD + 1
-    IF (.not.associated(L1B_SPH%Useful_Signal_DSD)) THEN
-       allocate(L1B_SPH%Useful_Signal_DSD,STAT=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          error_flag = error_allocate
-          return
-       END IF
-
-       call Init_DSD(L1B_SPH%Useful_Signal_DSD,error_flag)
-       IF (error_flag .ne. no_error) return
-    END IF
-
-    IF (Software_Version_Major_Number .eq. 1) THEN
-       select case(Software_Version_Minor_Number)
-       case (4,5) ! workaround
-          ! Poli: this is inconsistent with L1B IODD v1.04 (M)
-          exp_ds_type = "A" 
-       case default
-          exp_ds_type = L1B_DS_Type_Useful_Signal_DSD
-       end select
-    ELSE
-       exp_ds_type = L1B_DS_Type_Useful_Signal_DSD
-    END IF
-    ! get the DSD from the xml_tree structure
-    call Get_DSD_from_xml_tree(xml_tree,path_in,&
-                               L1B_SPH%Useful_Signal_DSD,which_DSD,&
-                               L1B_DS_Name_Useful_Signal_DSD, &
-                               exp_ds_type, &
-                               error_flag, &
-                               workaround = workaround_1_08, &
-                               workaround2 = workaround_pre_5_06)
-    IF (error_flag .ne. no_error) return
-    !  #]
-    !  #[ DSD 7 (or 8) Wind_Velocity_DSD
-    which_DSD = which_DSD + 1
-    IF (.not.associated(L1B_SPH%Wind_Velocity_DSD)) THEN
-       allocate(L1B_SPH%Wind_Velocity_DSD,STAT=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          error_flag = error_allocate
-          return
-       END IF
-
-       call Init_DSD(L1B_SPH%Wind_Velocity_DSD,error_flag)
-       IF (error_flag .ne. no_error) return
-    END IF
-
-    IF (Software_Version_Major_Number .eq. 1) THEN
-       select case(Software_Version_Minor_Number)
-       case (4,5) ! workaround
-          ! Poli: this is inconsistent with L1B IODD v1.04 (M)
-          exp_ds_type = "A" 
-       case default
-          exp_ds_type = L1B_DS_Type_Wind_Velocity_MDS
-       end select
-    ELSE
-       exp_ds_type = L1B_DS_Type_Wind_Velocity_MDS
-    END IF
-    ! get the DSD from the xml_tree structure
-    call Get_DSD_from_xml_tree(xml_tree,path_in,&
-                               L1B_SPH%Wind_Velocity_DSD,which_DSD,&
-                               L1B_DS_Name_Wind_Velocity_MDS, &
-                               exp_ds_type, &
-                               error_flag, &
-                               workaround = workaround_1_08, &
-                               workaround2 = workaround_pre_5_06)
-    IF (error_flag .ne. no_error) return
-    !  #]
-    !  #[ DSD 8 (or 9) Aeolus_L1A_Product_DSD
-    which_DSD = which_DSD + 1
-    IF (.not.associated(L1B_SPH%Aeolus_L1A_Product_DSD)) THEN
-       allocate(L1B_SPH%Aeolus_L1A_Product_DSD,STAT=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          error_flag = error_allocate
-          return
-       END IF
-
-       call Init_DSD(L1B_SPH%Aeolus_L1A_Product_DSD,error_flag)
-       IF (error_flag .ne. no_error) return
-    END IF
-
-    ! get the DSD from the xml_tree structure
-    call Get_DSD_from_xml_tree(xml_tree,path_in,&
-                               L1B_SPH%Aeolus_L1A_Product_DSD,which_DSD,&
-                               L1B_DS_Name_Aeolus_L1AP, &
-                               L1B_DS_Type_Aeolus_L1AP, &
-                               error_flag, &
-                               workaround = workaround_1_08, &
-                               workaround2 = workaround_pre_5_06)
-    IF (error_flag .ne. no_error) return
-    !  #]
-    !  #[ DSD 9 (or 10) Aeolus_MRC_DSD
-    which_DSD = which_DSD + 1
-    IF (.not.associated(L1B_SPH%Aeolus_MRC_DSD)) THEN
-       allocate(L1B_SPH%Aeolus_MRC_DSD,STAT=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          error_flag = error_allocate
-          return
-       END IF
-
-       call Init_DSD(L1B_SPH%Aeolus_MRC_DSD,error_flag)
-       IF (error_flag .ne. no_error) return
-    END IF
-
-    ! get the DSD from the xml_tree structure
-    call Get_DSD_from_xml_tree(xml_tree,path_in,&
-                               L1B_SPH%Aeolus_MRC_DSD,which_DSD,&
-                               L1B_DS_Name_Aeolus_MRC, &
-                               L1B_DS_Type_Aeolus_MRC, &
-                               error_flag, &
-                               workaround = workaround_1_08, &
-                               workaround2 = workaround_pre_5_06)
-    IF (error_flag .ne. no_error) return
-    !  #]
-    !  #[ DSD 10 (or 11) Aeolus_RRC_DSD
-    which_DSD = which_DSD + 1
-    IF (.not.associated(L1B_SPH%Aeolus_RRC_DSD)) THEN
-       allocate(L1B_SPH%Aeolus_RRC_DSD,STAT=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          error_flag = error_allocate
-          return
-       END IF
-
-       call Init_DSD(L1B_SPH%Aeolus_RRC_DSD,error_flag)
-       IF (error_flag .ne. no_error) return
-    END IF
-
-    ! get the DSD from the xml_tree structure
-    call Get_DSD_from_xml_tree(xml_tree,path_in,&
-                               L1B_SPH%Aeolus_RRC_DSD,which_DSD,&
-                               L1B_DS_Name_Aeolus_RRC, &
-                               L1B_DS_Type_Aeolus_RRC, &
-                               error_flag, &
-                               workaround = workaround_1_08, &
-                               workaround2 = workaround_pre_5_06)
-    IF (error_flag .ne. no_error) return
-    !  #]
-    !  #[ DSD 11 (or 12) Aeolus_ZWC_DSD
-    which_DSD = which_DSD + 1
-    IF (.not.associated(L1B_SPH%Aeolus_ZWC_DSD)) THEN
-       allocate(L1B_SPH%Aeolus_ZWC_DSD,STAT=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          error_flag = error_allocate
-          return
-       END IF
-
-       call Init_DSD(L1B_SPH%Aeolus_ZWC_DSD,error_flag)
-       IF (error_flag .ne. no_error) return
-    END IF
-
-    ! get the DSD from the xml_tree structure
-    call Get_DSD_from_xml_tree(xml_tree,path_in,&
-                               L1B_SPH%Aeolus_ZWC_DSD,which_DSD,&
-                               L1B_DS_Name_Aeolus_ZWC, &
-                               L1B_DS_Type_Aeolus_ZWC, &
-                               error_flag, &
-                               workaround = workaround_1_08, &
-                               workaround2 = workaround_pre_5_06)
-    IF (error_flag .ne. no_error) return
-    !  #]
-    !  #[ DSD 12 (or 13) L1B_Proc_Params_DSD
-    which_DSD = which_DSD + 1
-    IF (.not.associated(L1B_SPH%L1B_Proc_Params_DSD)) THEN
-       allocate(L1B_SPH%L1B_Proc_Params_DSD,STAT=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          error_flag = error_allocate
-          return
-       END IF
-
-       call Init_DSD(L1B_SPH%L1B_Proc_Params_DSD,error_flag)
-       IF (error_flag .ne. no_error) return
-    END IF
-
-    ! get the DSD from the xml_tree structure
-    call Get_DSD_from_xml_tree(xml_tree,path_in,&
-                               L1B_SPH%L1B_Proc_Params_DSD,which_DSD,&
-                               L1B_DS_Name_L1B_Proc_Pars, &
-                               L1B_DS_Type_L1B_Proc_Pars, &
-                               error_flag, &
-                               workaround = workaround_1_08, &
-                               workaround2 = workaround_pre_5_06)
-    IF (error_flag .ne. no_error) return
-    !  #]
-    !  #[ DSD 13 (or 14) Sat_Characterisation_DSD
-    which_DSD = which_DSD + 1
-    IF (.not.associated(L1B_SPH%Sat_Characterisation_DSD)) THEN
-       allocate(L1B_SPH%Sat_Characterisation_DSD,STAT=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          error_flag = error_allocate
-          return
-       END IF
-
-       call Init_DSD(L1B_SPH%Sat_Characterisation_DSD,error_flag)
-       IF (error_flag .ne. no_error) return
-    END IF
-
-    ! get the DSD from the xml_tree structure
-    call Get_DSD_from_xml_tree(xml_tree,path_in,&
-                               L1B_SPH%Sat_Characterisation_DSD,which_DSD,&
-                               L1B_DS_Name_Sat_Char, &
-                               L1B_DS_Type_Sat_Char, &
-                               error_flag, &
-                               workaround = workaround_1_08, &
-                               workaround2 = workaround_pre_5_06)
-    IF (error_flag .ne. no_error) return
-    !  #]
-    !  #[ DSD 14 (or 15) Orbit_Scenario_File_DSD
-    which_DSD = which_DSD + 1
-    IF (.not.associated(L1B_SPH%Orbit_Scenario_File_DSD)) THEN
-       allocate(L1B_SPH%Orbit_Scenario_File_DSD,STAT=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          error_flag = error_allocate
-          return
-       END IF
-
-       call Init_DSD(L1B_SPH%Orbit_Scenario_File_DSD,error_flag)
-       IF (error_flag .ne. no_error) return
-    END IF
-
-    ! get the DSD from the xml_tree structure
-    call Get_DSD_from_xml_tree(xml_tree,path_in,&
-                               L1B_SPH%Orbit_Scenario_File_DSD,which_DSD,&
-                               L1B_DS_Name_Orbit_Scenario_File, &
-                               L1B_DS_Type_Orbit_Scenario_File, &
-                               error_flag, &
-                               workaround = workaround_1_08, &
-                               workaround2 = workaround_pre_5_06)
-    IF (error_flag .ne. no_error) return
-    !  #]
-
-    ! skip this DSD for software versions: "ADM_L1bP/1.04","ADM_L1bP/1.05"
-    IF (.not. workaround_pre_1_06) THEN
-       ! this DSD has been added in version 1.06
-       !  #[ DSD 15 (or 16) Digital_Elevation_Model_DSD
-       which_DSD = which_DSD + 1
-       IF (.not.associated(L1B_SPH%Digital_Elevation_Model_DSD)) THEN
-       allocate(L1B_SPH%Digital_Elevation_Model_DSD,STAT=AllocStatus)
-          IF (AllocStatus .ne. 0) THEN
-             error_flag = error_allocate
-             return
-          END IF
-       
-          call Init_DSD(L1B_SPH%Digital_Elevation_Model_DSD,error_flag)
-          IF (error_flag .ne. no_error) return
-       END IF
-       
-       ! get the DSD from the xml_tree structure
-       call Get_DSD_from_xml_tree(xml_tree,path_in,&
-                                  L1B_SPH%Digital_Elevation_Model_DSD,which_DSD,&
-                                  L1B_DS_Name_DEM, &
-                                  L1B_DS_Type_DEM, &
-                                  error_flag, &
-                                  workaround = workaround_1_08, &
-                                  workaround2 = workaround_pre_5_06)
-       IF (error_flag .ne. no_error) return
-       !  #]
-    END IF
-
-    !  #[ DSD 15 (or 16 or 17) Geoid_Model_DSD
-    which_DSD = which_DSD + 1
-    IF (.not.associated(L1B_SPH%Geoid_Model_DSD)) THEN
-       allocate(L1B_SPH%Geoid_Model_DSD,STAT=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          error_flag = error_allocate
-          return
-       END IF
-
-       call Init_DSD(L1B_SPH%Geoid_Model_DSD,error_flag)
-       IF (error_flag .ne. no_error) return
-    END IF
-
-    ! get the DSD from the xml_tree structure
-    call Get_DSD_from_xml_tree(xml_tree,path_in,&
-                               L1B_SPH%Geoid_Model_DSD,which_DSD,&
-                               L1B_DS_Name_Geoid_Model, &
-                               L1B_DS_Type_Geoid_Model, &
-                               error_flag, &
-                               workaround = workaround_1_08, &
-                               workaround2 = workaround_pre_5_06)
-    IF (error_flag .ne. no_error) return
-    !  #]
+    read(L1B_SPH%N_MAX, "(i11)",iostat=ios) N_Meas_Max
+    IF (ios .ne. 0) goto 999
 
     return
 
-  end subroutine Get_L1B_SPH_from_xml_tree
+    999 call logmsg(log_error,"ERROR in get_N_Meas_Max: "//&
+             "could not read integer from string L1B_SPH%N_MAX: "//&
+             trim(L1B_SPH%N_MAX))
+    N_Meas_Max = -1 ! use -1 here to signal the error
+    return
 
+  end function get_N_Meas_Max
     !  #]
-  !---------------------------------
+  function get_NF_Order_Max(L1B_SPH) result(NF_Order_Max)
+    !  #[ get the numerical value of L1B_SPH%NF_ORDER
+    TYPE(L1B_SPH_type),  pointer :: L1B_SPH
+    integer :: NF_Order_Max, ios
+
+    read(L1B_SPH%NF_ORDER, "(i11)",iostat=ios) NF_Order_Max
+    IF (ios .ne. 0) goto 999
+
+    return
+
+    999 call logmsg(log_error,"ERROR in get_NF_Order_Max: "//&
+             "could not read integer from string L1B_SPH%NF_ORDER: "//&
+             trim(L1B_SPH%NF_ORDER))
+    NF_Order_Max = -1 ! use -1 here to signal the error
+    return
+
+  end function get_NF_Order_Max
+    !  #]
+
+  !---------------------------------------------
 end module L1B_SPH

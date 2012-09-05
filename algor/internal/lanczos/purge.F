@@ -49,12 +49,6 @@ C     .. Local Arrays ..
 C     .. External Functions ..
       REAL DDOT
       INTEGER          IDAMAX
-      EXTERNAL         DDOT, IDAMAX
-C     .. External Subroutines ..
-      EXTERNAL         ANGLES, DAXPY, OPM, PRANGL, PRRULE, STORE,
-     $  OPM_OBSCOR
-C     .. Intrinsic Functions ..
-      INTRINSIC        ABS, SQRT
 C     .. Common blocks ..
       COMMON           /RDATA/RNM, ANORM, TOL, EPS, EPS1, RCEPS1, EPSN,
      *                 REPS, EPS34

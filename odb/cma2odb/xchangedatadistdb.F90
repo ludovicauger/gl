@@ -50,7 +50,7 @@ INTEGER(KIND=JPIM), allocatable :: idx(:)
 INTEGER(KIND=JPIM)              :: jpool, j, jcol, jrow, jpoolid, iret, jup, itype
 INTEGER(KIND=JPIM)              :: nrows, nra, ncols, icount, ime, isum
 INTEGER(KIND=JPIM)              :: itgtidx, iwinidx, ksetidx, mapommidx, abnobidx, tslotidx
-INTEGER(KIND=JPIM)              :: ifailmsg, idctx, imxupd, imxenkf, imxfcdiag, iexecv
+INTEGER(KIND=JPIM)              :: ifailmsg, idctx, imxupd, imxenkf, imxenda, imxfcdiag, iexecv
 INTEGER(KIND=JPIM)              :: iobstype, icodetype, isensor
 REAL(KIND=JPRB)                 :: ZINFO(0)
 REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
@@ -116,8 +116,9 @@ CALL ctxid(COPENDB(NACTIVEDB), clview, itype, idctx, ifailmsg, iret)
 if (iret < 0) then
   imxupd = ODB_getval(khandle_in, '$nmxupd')
   imxenkf = ODB_getval(khandle_in, '$nmxenkf')
+  imxenda = ODB_getval(khandle_in, '$nmxenda')
   imxfcdiag = ODB_getval(khandle_in, '$nmxfcdiag')
-  CALL ctxinitdb(COPENDB(NACTIVEDB), clview, itype, imxupd, imxenkf, imxfcdiag)
+  CALL ctxinitdb(COPENDB(NACTIVEDB), clview, itype, imxupd, imxenkf, imxenda, imxfcdiag)
   CALL ctxid(COPENDB(NACTIVEDB), clview, itype, idctx, ifailmsg, iret)
 endif
 

@@ -50,6 +50,8 @@ SUBROUTINE SUCLDP
 !        A.Tompkins/RF  Jul 2009   Many new constants for multi-phase microphysics
 !                                  Addition of namcldp namelist
 !        R.Forbes       20110301   Added ice deposition parameters
+!        R.Forbes       20111001   Decreased ice fall speed RVICE
+!        N.Semane+P.Becht 20120607 Small planet modified fall speeds for gravity
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY :  JPIM     ,JPRB
@@ -76,10 +78,11 @@ USE YOECLDP  , ONLY :  RAMID    ,RCLDIFF  ,RKCONV   ,&
 USE YOMLUN   , ONLY : NULNAM    ,NULOUT  
 USE YOMDIM   , ONLY : NFLEVG 
 USE YOMSTA   , ONLY : STPRE
+USE YOMDYNCORE, ONLY : RPLRG
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB) :: ZX
+REAL(KIND=JPRB) :: ZX, ZPLRG
 INTEGER(KIND=JPIM) :: IX, JLEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -119,7 +122,7 @@ RCLDIFF=3.E-6_JPRB
 RCLCRIT      = 4.E-4_JPRB ! critical autoconversion threshold
 RCLCRIT_SEA  = 3.E-4_JPRB ! critical autoconversion threshold over ocean
 RCLCRIT_LAND = 5.E-4_JPRB ! critical autoconversion threshold over land
-RKCONV=1._JPRB/6000._JPRB   ! 1/autoconversion time scale (s)
+RKCONV=1._JPRB*RPLRG/(6000._JPRB)  ! 1/autoconversion time scale (s)
 
 !--------------------------------
 ! Snow auto conversion constants
@@ -133,9 +136,11 @@ RLCRITSNOW=3.0E-5_JPRB ! critical autoconversion threshold
 !-----------------------------------
 ! Base hydrometeor fall speeds m/s
 !-----------------------------------
-RVICE=0.15_JPRB
-RVRAIN=4.0_JPRB
-RVSNOW=1.0_JPRB
+!ZPLRG=SQRT(RPLRG)
+ZPLRG=1.0_JPRB
+RVICE =0.13_JPRB*ZPLRG
+RVRAIN=4.0_JPRB*ZPLRG
+RVSNOW=1.0_JPRB*ZPLRG
 
 !---------------------------------------------------
 ! Used in ice fall-speed modification by air density
@@ -155,7 +160,7 @@ RCCN=125.0_JPRB
 !---------------------------------------------------
 RCLDTOPCF       = 0.01_JPRB   ! Cloud fraction threshold that defines cloud top 
 RDEPLIQREFRATE  = 0.1_JPRB    ! Fraction of deposition rate in cloud top layer
-RDEPLIQREFDEPTH = 500.0_JPRB  ! Depth of supercooled liquid water layer (m)
+RDEPLIQREFDEPTH = 500.0_JPRB/RPLRG  ! Depth of supercooled liquid water layer (m)
 
 !------------------------------
 ! initial mass of ice particle
@@ -172,7 +177,6 @@ RTHOMO=RTT-38.0_JPRB ! threshold for homogeneous freezing
 !--------------------------
 RPRECRHMAX=0.7_JPRB  ! Max threshold RH for evaporation for
                      ! a precip coverage of zero 
-                     ! RMFsens20081111  
 RPECONS=5.44E-4_JPRB/RG !evaporation rate coefficient
 RCOVPMIN=0.1_JPRB  
 

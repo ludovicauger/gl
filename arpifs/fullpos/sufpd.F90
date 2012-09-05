@@ -56,6 +56,7 @@ SUBROUTINE SUFPD
 !      D. Degrauwe (feb 2012): boyd periodization
 !      D. Degrauwe  : Feb 2012 alternative extension zone (E')
 !      R. El Khatib : 01-Mar-2012 LFPSPEC => NFPOS
+!      R. El Khatib : 27-Jul-2012 More prints
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -731,8 +732,8 @@ IF(LTRACEFP) THEN
        & (J,CFPDOM(J),NLAT(J),NLON(J),RLONC(J),RLATC(J),RDELX(J),RDELY(J),RFPMS(J),&
        & J=1,NFPDOM)  
     ENDIF
-    WRITE(UNIT=NULOUT,FMT='('' NFPLUX = '',I4,'' NFPGUX = '',I4)') &
-     & NFPLUX,NFPGUX  
+    WRITE(UNIT=NULOUT,FMT='('' NFPLUX = '',I4,'' NFPGUX = '',I4, &
+     & '' NFPNOEXTZL = '',I4,'' NFPNOEXTZG = '',I4)') NFPLUX,NFPGUX,NFPNOEXTZL,NFPNOEXTZG
   ENDIF
 ENDIF
 

@@ -10,7 +10,10 @@ L1B_Cal_ADS%MRC_First_Start_of_Obs_DateTime =
 L1B_Cal_ADS%MRC_Last_Start_of_Obs_DateTime  = 
 L1B_Cal_ADS%RRC_First_Start_of_Obs_DateTime = 
 L1B_Cal_ADS%RRC_Last_Start_of_Obs_DateTime  = 
+REALACC(12)
 L1B_Cal_ADS%L1B_Char_Data%Sat_Char_Data%Laser_Wavelength = [missing] [nm]
+ENDREALACC
+REALACC(12)
 L1B_Cal_ADS%L1B_Char_Data%Sat_Char_Data%Err_Quant%Mie_Err_Quant_K1   = [missing]
 L1B_Cal_ADS%L1B_Char_Data%Sat_Char_Data%Err_Quant%Mie_Err_Quant_K2   = [missing]
 L1B_Cal_ADS%L1B_Char_Data%Sat_Char_Data%Err_Quant%Mie_Err_Quant_K3   = [missing]
@@ -18,9 +21,13 @@ L1B_Cal_ADS%L1B_Char_Data%Sat_Char_Data%Err_Quant%Rayl_Err_Quant_Ka2 = [missing]
 L1B_Cal_ADS%L1B_Char_Data%Sat_Char_Data%Err_Quant%Rayl_Err_Quant_Ka3 = [missing]
 L1B_Cal_ADS%L1B_Char_Data%Sat_Char_Data%Err_Quant%Rayl_Err_Quant_Kb2 = [missing]
 L1B_Cal_ADS%L1B_Char_Data%Sat_Char_Data%Err_Quant%Rayl_Err_Quant_Kb3 = [missing]
+ENDREALACC
+REALACC(12)
 L1B_Cal_ADS%L1B_Char_Data%Sat_Char_Data%Tripod_Obscur_Cor(01) = [missing]
 L1B_Cal_ADS%L1B_Char_Data%Sat_Char_Data%Tripod_Obscur_Cor(16) = [missing]
+ENDREALACC
 L1B_Cal_ADS%L1B_Char_Data%Sat_Char_Data%NF_Order         = [miss]
+REALACC(12)
 L1B_Cal_ADS%L1B_Char_Data%Sat_Char_Data%Mie_harmonic_bias_coeff_A(0001) = [missing]
 L1B_Cal_ADS%L1B_Char_Data%Sat_Char_Data%Mie_harmonic_bias_coeff_A(0006) = [missing]
 L1B_Cal_ADS%L1B_Char_Data%Sat_Char_Data%Mie_harmonic_bias_coeff_B(0001) = [missing]
@@ -29,15 +36,21 @@ L1B_Cal_ADS%L1B_Char_Data%Sat_Char_Data%Rayl_harmonic_bias_coeff_A(0001) = [miss
 L1B_Cal_ADS%L1B_Char_Data%Sat_Char_Data%Rayl_harmonic_bias_coeff_A(0006) = [missing]
 L1B_Cal_ADS%L1B_Char_Data%Sat_Char_Data%Rayl_harmonic_bias_coeff_B(0001) = [missing]
 L1B_Cal_ADS%L1B_Char_Data%Sat_Char_Data%Rayl_harmonic_bias_coeff_B(0006) = [missing]
+ENDREALACC
 L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Calib_Valid = Not Valid
+L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Num_Mie_Results = [miss]
+REALACC(12)
 L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(01)%Freq_Offset             = [missing]
+ENDREALACC
 L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(01)%Freq_Valid              = Not Valid
 L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(01)%Meas_Resp_Valid         = Not Valid
 L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(01)%Ref_Pulse_Resp_Valid    = Not Valid
+REALACC(12)
 L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(01)%Meas_Resp               = [missing]
 L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(01)%Meas_Err_Mie_Resp       = [missing]
 L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(01)%Ref_Pulse_Resp          = [missing]
 L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(01)%Ref_Pulse_Err_Mie_Resp  = [missing]
+ENDREALACC
 L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(01)%Freq_Step_Data_Stat%Num_Valid_Meas             = [missing]
 L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(01)%Freq_Step_Data_Stat%Num_Meas_Usable            = [missing]
 L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(01)%Freq_Step_Data_Stat%Num_Ref_Pulse_Usable       = [missing]
@@ -46,28 +59,36 @@ L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(01)%Freq_Step_Da
 L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(01)%Freq_Step_Data_Stat%Num_Sat_Not_On_Target_Meas = [missing]
 L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(01)%Freq_Step_Data_Stat%Num_Corrupt_Meas           = [missing]
 L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(01)%Freq_Step_Data_Stat%Num_Corrupt_Ref_Pulse      = [missing]
-L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(40)%Freq_Offset             = [missing]
-L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(40)%Freq_Valid              = Not Valid
-L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(40)%Meas_Resp_Valid         = Not Valid
-L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(40)%Ref_Pulse_Resp_Valid    = Not Valid
-L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(40)%Meas_Resp               = [missing]
-L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(40)%Meas_Err_Mie_Resp       = [missing]
-L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(40)%Ref_Pulse_Resp          = [missing]
-L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(40)%Ref_Pulse_Err_Mie_Resp  = [missing]
-L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(40)%Freq_Step_Data_Stat%Num_Valid_Meas             = [missing]
-L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(40)%Freq_Step_Data_Stat%Num_Meas_Usable            = [missing]
-L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(40)%Freq_Step_Data_Stat%Num_Ref_Pulse_Usable       = [missing]
-L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(40)%Freq_Step_Data_Stat%Num_Meas_Freq_Unlock       = [missing]
-L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(40)%Freq_Step_Data_Stat%Num_Ref_Pulse_Freq_Unlock  = [missing]
-L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(40)%Freq_Step_Data_Stat%Num_Sat_Not_On_Target_Meas = [missing]
-L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(40)%Freq_Step_Data_Stat%Num_Corrupt_Meas           = [missing]
-L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(40)%Freq_Step_Data_Stat%Num_Corrupt_Ref_Pulse      = [missing]
+REALACC(12)
+L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(60)%Freq_Offset             = [missing]
+ENDREALACC
+L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(60)%Freq_Valid              = Not Valid
+L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(60)%Meas_Resp_Valid         = Not Valid
+L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(60)%Ref_Pulse_Resp_Valid    = Not Valid
+REALACC(12)
+L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(60)%Meas_Resp               = [missing]
+L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(60)%Meas_Err_Mie_Resp       = [missing]
+L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(60)%Ref_Pulse_Resp          = [missing]
+L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(60)%Ref_Pulse_Err_Mie_Resp  = [missing]
+ENDREALACC
+L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(60)%Freq_Step_Data_Stat%Num_Valid_Meas             = [missing]
+L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(60)%Freq_Step_Data_Stat%Num_Meas_Usable            = [missing]
+L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(60)%Freq_Step_Data_Stat%Num_Ref_Pulse_Usable       = [missing]
+L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(60)%Freq_Step_Data_Stat%Num_Meas_Freq_Unlock       = [missing]
+L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(60)%Freq_Step_Data_Stat%Num_Ref_Pulse_Freq_Unlock  = [missing]
+L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(60)%Freq_Step_Data_Stat%Num_Sat_Not_On_Target_Meas = [missing]
+L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(60)%Freq_Step_Data_Stat%Num_Corrupt_Meas           = [missing]
+L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Freq_Step_Res(60)%Freq_Step_Data_Stat%Num_Corrupt_Ref_Pulse      = [missing]
+REALACC(12)
 L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Meas_Resp_Calib%Meas_Mean_Sensitivity    = [missing]
 L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Meas_Resp_Calib%Meas_Zero_Freq           = [missing]
 L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Mie_Meas_Resp_Calib%Meas_Err_Mie_Resp_Stdev = [missing]
+ENDREALACC
+REALACC(12)
 L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_DataMie_Ref_Pulse_Resp_Calib%Ref_Pulse_Mean_Sensitivity    = [missing]
 L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_DataMie_Ref_Pulse_Resp_Calib%Ref_Pulse_Zero_Freq           = [missing]
 L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_DataMie_Ref_Pulse_Resp_Calib%Ref_Pulse_Err_Mie_Resp_Stdev  = [missing]
+ENDREALACC
 L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Meas_Calib_Valid%Mean_Sensitivity_Valid = Not Valid
 L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Meas_Calib_Valid%Error_Resp_Stdev_Valid = Not Valid
 L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Meas_Calib_Valid%Zero_Freq_Resp_Valid   = Not Valid
@@ -77,14 +98,19 @@ L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Ref_Pulse_Calib_Valid%Error_Resp_S
 L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Ref_Pulse_Calib_Valid%Zero_Freq_Resp_Valid   = Not Valid
 L1B_Cal_ADS%L1B_Char_Data%Mie_Resp_Calib_Data%Ref_Pulse_Calib_Valid%Data_Monotonic         = False
 L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Calib_Valid = Not Valid
+L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Num_Rayleigh_Results = [miss]
+REALACC(12)
 L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(01)%Freq_Offset             = [missing]
+ENDREALACC
 L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(01)%Freq_Valid              = Not Valid
 L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(01)%Meas_Resp_Valid         = Not Valid
 L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(01)%Ref_Pulse_Resp_Valid    = Not Valid
+REALACC(12)
 L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(01)%Meas_Resp               = [missing]
 L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(01)%Meas_Err_Rayl_Resp      = [missing]
 L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(01)%Ref_Pulse_Resp          = [missing]
 L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(01)%Ref_Pulse_Err_Rayl_Resp = [missing]
+ENDREALACC
 L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(01)%Freq_Step_Data_Stat%Num_Valid_Meas             = [missing]
 L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(01)%Freq_Step_Data_Stat%Num_Meas_Usable            = [missing]
 L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(01)%Freq_Step_Data_Stat%Num_Ref_Pulse_Usable       = [missing]
@@ -93,28 +119,36 @@ L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(01)%Freq_Step_
 L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(01)%Freq_Step_Data_Stat%Num_Sat_Not_On_Target_Meas = [missing]
 L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(01)%Freq_Step_Data_Stat%Num_Corrupt_Meas           = [missing]
 L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(01)%Freq_Step_Data_Stat%Num_Corrupt_Ref_Pulse      = [missing]
-L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(40)%Freq_Offset             = [missing]
-L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(40)%Freq_Valid              = Not Valid
-L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(40)%Meas_Resp_Valid         = Not Valid
-L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(40)%Ref_Pulse_Resp_Valid    = Not Valid
-L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(40)%Meas_Resp               = [missing]
-L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(40)%Meas_Err_Rayl_Resp      = [missing]
-L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(40)%Ref_Pulse_Resp          = [missing]
-L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(40)%Ref_Pulse_Err_Rayl_Resp = [missing]
-L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(40)%Freq_Step_Data_Stat%Num_Valid_Meas             = [missing]
-L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(40)%Freq_Step_Data_Stat%Num_Meas_Usable            = [missing]
-L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(40)%Freq_Step_Data_Stat%Num_Ref_Pulse_Usable       = [missing]
-L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(40)%Freq_Step_Data_Stat%Num_Meas_Freq_Unlock       = [missing]
-L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(40)%Freq_Step_Data_Stat%Num_Ref_Pulse_Freq_Unlock  = [missing]
-L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(40)%Freq_Step_Data_Stat%Num_Sat_Not_On_Target_Meas = [missing]
-L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(40)%Freq_Step_Data_Stat%Num_Corrupt_Meas           = [missing]
-L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(40)%Freq_Step_Data_Stat%Num_Corrupt_Ref_Pulse      = [missing]
+REALACC(12)
+L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(60)%Freq_Offset             = [missing]
+ENDREALACC
+L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(60)%Freq_Valid              = Not Valid
+L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(60)%Meas_Resp_Valid         = Not Valid
+L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(60)%Ref_Pulse_Resp_Valid    = Not Valid
+REALACC(12)
+L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(60)%Meas_Resp               = [missing]
+L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(60)%Meas_Err_Rayl_Resp      = [missing]
+L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(60)%Ref_Pulse_Resp          = [missing]
+L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(60)%Ref_Pulse_Err_Rayl_Resp = [missing]
+ENDREALACC
+L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(60)%Freq_Step_Data_Stat%Num_Valid_Meas             = [missing]
+L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(60)%Freq_Step_Data_Stat%Num_Meas_Usable            = [missing]
+L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(60)%Freq_Step_Data_Stat%Num_Ref_Pulse_Usable       = [missing]
+L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(60)%Freq_Step_Data_Stat%Num_Meas_Freq_Unlock       = [missing]
+L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(60)%Freq_Step_Data_Stat%Num_Ref_Pulse_Freq_Unlock  = [missing]
+L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(60)%Freq_Step_Data_Stat%Num_Sat_Not_On_Target_Meas = [missing]
+L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(60)%Freq_Step_Data_Stat%Num_Corrupt_Meas           = [missing]
+L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(60)%Freq_Step_Data_Stat%Num_Corrupt_Ref_Pulse      = [missing]
+REALACC(12)
 L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Meas_Resp_Calib%Meas_Mean_Sensitivity    = [missing]
 L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Meas_Resp_Calib%Meas_Zero_Freq           = [missing]
 L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Rayl_Meas_Resp_Calib%Meas_Err_Rayl_Resp_Stdev = [missing]
+ENDREALACC
+REALACC(12)
 L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_DataRayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Mean_Sensitivity    = [missing]
 L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_DataRayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Zero_Freq           = [missing]
 L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_DataRayl_Ref_Pulse_Resp_Calib%Ref_Pulse_Err_Rayl_Resp_Stdev = [missing]
+ENDREALACC
 L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Meas_Calib_Valid%Mean_Sensitivity_Valid = Not Valid
 L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Meas_Calib_Valid%Error_Resp_Stdev_Valid = Not Valid
 L1B_Cal_ADS%L1B_Char_Data%Rayl_Resp_Calib_Data%Meas_Calib_Valid%Zero_Freq_Resp_Valid   = Not Valid

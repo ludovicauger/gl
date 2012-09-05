@@ -17,7 +17,8 @@ CREATE VIEW obsort_hdr2conv_body AS
    WHERE (   ($all = 1)
 	  OR ($all = 0 AND report_status.active@hdr = 1 AND datum_status.active@body = 1)
 	  OR ($all = 2 ) )
-     AND  paral($pe, target)
+     AND groupid = 17
      AND (#conv_body >= 1)
      AND (conv_body.len@conv > 0)
+     AND  paral($pe, target)
 ;

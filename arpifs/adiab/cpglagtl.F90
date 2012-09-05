@@ -1,21 +1,5 @@
-SUBROUTINE CPGLAGTL (KNUMB,&
- & PB2,YDGSGEOM,PGMV,PGMVS,PGFL,PGMVT1,PGMVT1S,PGFLT1)  
-
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE PTRSLB2  , ONLY : MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2SPSI,MSLB2PDSI, &
- &                    MSLB2VDSI,MSLB2T15 ,MSLB2Q15
-USE YOMCST   , ONLY : RD      ,RV
-USE YOMCT0   , ONLY : LNHDYN   ,LPC_FULL ,LSPRT
-USE YOMCT2   , ONLY : NSTOP2
-USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMDYN   , ONLY : NCURRENT_ITER   ,LDRY_ECMWF
-USE YOMGEM   , ONLY : RSTRET
-USE YOMGMV   , ONLY : YT1      ,NDIMGMV  ,NDIMGMVS
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMSC2   , ONLY : NFLDSLB2
-USE YOM_YGFL , ONLY : YGFL     ,YQ
-USE YOMGC    , ONLY : TGSGEOM
+SUBROUTINE CPGLAGTL(KGPCOMP,&
+ & PB2,YDGSGEOM,PGMV,PGMVS,PGFL,PGMVT1,PGMVT1S,PGFLT1)
 
 !**** *CPGLAGTL* - Grid point calculations lagged part.Tan. linear.
 
@@ -30,9 +14,9 @@ USE YOMGC    , ONLY : TGSGEOM
 !        Explicit arguments :
 !        --------------------
 
-!        KNUMB     : number of elements of arrays for which computations
+!        KGPCOMP   : number of elements of arrays for which computations
 !                    are performed (used in message passing version)
-!        PB2       : "SLB2" second buffer.
+!        PB2       : "SLB2" buffer.
 !        YDGSGEOM  : Grid point geometry
 !        PGMV      : "t-dt" and "t" GMV upper air variables.
 !        PGMVS     : "t-dt" and "t" GMV surface variables.
@@ -76,23 +60,41 @@ USE YOMGC    , ONLY : TGSGEOM
 ! End Modifications
 !------------------------------------------------------------------------------
 
-IMPLICIT NONE
-
-INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PB2(NPROMA,NFLDSLB2) 
-TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1S(NPROMA,YT1%NDIMS) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1)
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE PTRSLB2  , ONLY : MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2SPSI,MSLB2PDSI, &
+ &                    MSLB2VDSI,MSLB2T15 ,MSLB2Q15
+USE YOMCST   , ONLY : RD       ,RV
+USE YOMCT0   , ONLY : LNHDYN   ,LPC_FULL ,LSPRT
+USE YOMCT2   , ONLY : NSTOP2
+USE YOMCT3   , ONLY : NSTEP
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA,NGPBLKS
+USE YOMDYN   , ONLY : NCURRENT_ITER   ,LDRY_ECMWF
+USE YOMGEM   , ONLY : RSTRET
+USE YOMGMV   , ONLY : YT1      ,NDIMGMV  ,NDIMGMVS
+USE YOMSC2   , ONLY : NFLDSLB2
+USE YOM_YGFL , ONLY : YGFL     ,YQ
+USE YOMGC    , ONLY : TGSGEOM
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IEND, ILEV, IST, JLEV, JROF
+IMPLICIT NONE
 
-LOGICAL :: LLLSTEP, LLSTR
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGPCOMP
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PB2(NPROMA,NFLDSLB2,NGPBLKS)
+TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM(NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV,NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS,NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM,NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM,NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1S(NPROMA,YT1%NDIMS,NGPBLKS)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1,NGPBLKS)
+
+!     ------------------------------------------------------------------
+
+INTEGER(KIND=JPIM) :: IEND, ILEV, IST, JLEV, JROF, JKGLO, IBL
+
+LOGICAL :: LLLSTEP, LLSTR, LLTF1
 REAL(KIND=JPRB) :: ZEPS
 REAL(KIND=JPRB) :: ZR5   ,ZR
 
@@ -103,18 +105,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gptf1.intfb.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('CPGLAGTL',0,ZHOOK_HANDLE)
-
 !     ------------------------------------------------------------------
 
-!*       1.    Interface to global arrays.
-!              ---------------------------
-
-!*       1.1   INITIAL COMPUTATIONS
-
-IST   = 1
-IEND  = KNUMB
+!*       1.    INITIAL COMPUTATIONS
+!              --------------------
 
 ZEPS=100.0_JPRB*TINY(1.0_JPRB)
 LLSTR=(ABS(RSTRET-1.0_JPRB)>ZEPS)
@@ -125,78 +120,92 @@ ELSE
   LLLSTEP=.TRUE.
 ENDIF
 
-!     ------------------------------------------------------------------
-
-!*    4.    TIME FILTER (PART 1).
-!           ---------------------
-
+LLTF1=.FALSE.
 IF (NCURRENT_ITER == 0) THEN
-  CALL GPTF1(IST,IEND,LLLSTEP,PGMV,PGMVS,PGFL)  
+  LLTF1=.TRUE.
 ENDIF
+
+IST=1
 
 !     ------------------------------------------------------------------
 
-!*       5.   FINISH
-!             ------
+!*       2.    LOOP ON JKGLO
+!              -------------
 
-!*       5.1  TRANSFER FROM BUFFER TO T+DT ARRAYS (USUAL CASE)
+CALL GSTATS(1008,0)
 
-IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JKGLO,IEND,IBL,JLEV,ILEV,JROF,ZR5,ZR)
+DO JKGLO=1,KGPCOMP,NPROMA
 
-  DO JLEV=1,NFLEVG
-    ILEV = JLEV-1
-    DO JROF=IST,IEND
-      PGMVT1(JROF,JLEV,YT1%MU)=PGMVT1(JROF,JLEV,YT1%MU)+PB2(JROF,MSLB2USI+ILEV)
-      PGMVT1(JROF,JLEV,YT1%MV)=PGMVT1(JROF,JLEV,YT1%MV)+PB2(JROF,MSLB2VSI+ILEV)
-      PGMVT1(JROF,JLEV,YT1%MT)=PGMVT1(JROF,JLEV,YT1%MT)+PB2(JROF,MSLB2TSI+ILEV)
-    ENDDO
-    IF (LNHDYN) THEN
+  IEND=MIN(NPROMA,KGPCOMP-JKGLO+1)
+  IBL=(JKGLO-1)/NPROMA+1
+
+  !*    2.3   TIME FILTER (PART 1).
+  !           ---------------------
+
+  CALL GPTF1(LLTF1,IST,IEND,LLLSTEP,PGMV(1,1,1,IBL),PGMVS(1,1,IBL),PGFL(1,1,1,IBL))
+
+  !*    2.5  TRANSFER FROM BUFFER TO T+DT ARRAYS
+  !          -----------------------------------
+
+  IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
+
+    DO JLEV=1,NFLEVG
+      ILEV = JLEV-1
       DO JROF=IST,IEND
-        PGMVT1(JROF,JLEV,YT1%MSPD)=PGMVT1(JROF,JLEV,YT1%MSPD)+&
-         & PB2(JROF,MSLB2PDSI+ILEV)  
-        PGMVT1(JROF,JLEV,YT1%MSVD)=PGMVT1(JROF,JLEV,YT1%MSVD)+&
-         & PB2(JROF,MSLB2VDSI+ILEV)  
+        PGMVT1(JROF,JLEV,YT1%MU,IBL)=PGMVT1(JROF,JLEV,YT1%MU,IBL)+PB2(JROF,MSLB2USI+ILEV,IBL)
+        PGMVT1(JROF,JLEV,YT1%MV,IBL)=PGMVT1(JROF,JLEV,YT1%MV,IBL)+PB2(JROF,MSLB2VSI+ILEV,IBL)
+        PGMVT1(JROF,JLEV,YT1%MT,IBL)=PGMVT1(JROF,JLEV,YT1%MT,IBL)+PB2(JROF,MSLB2TSI+ILEV,IBL)
       ENDDO
-    ENDIF
-  ENDDO
-  DO JROF=IST,IEND
-    PGMVT1S(JROF,YT1%MSP)=PGMVT1S(JROF,YT1%MSP)+PB2(JROF,MSLB2SPSI)
-  ENDDO
-ENDIF
-
-IF (LSPRT) THEN
-  ! Note:  Trajectories are not updated here because they are apparently
-  !        of no further use.
-
-  ! Following code doesn't reflect the NL model using GPRCPTL and GPRCP routines.
-  ! It might be nice to consider an update of this old code for the future,
-  ! especially when cloud variables become control variables in TL/AD model.
-
-  DO JLEV=1,NFLEVG
-    ILEV=JLEV-1
-    DO JROF=IST,IEND
-      ZR5=RD+(RV-RD)*PB2(JROF,MSLB2Q15+ILEV)
-      IF (LDRY_ECMWF) THEN
-        PGMVT1(JROF,JLEV,YT1%MT)=ZR5*PGMVT1(JROF,JLEV,YT1%MT)/RD
-      ELSE
-        ZR=(RV-RD)*PGFLT1(JROF,JLEV,YQ%MP1)
-        PGMVT1(JROF,JLEV,YT1%MT)=(ZR5*PGMVT1(JROF,JLEV,YT1%MT) &
-         & +ZR*PB2(JROF,MSLB2T15+ILEV))/RD
+      IF(LNHDYN) THEN
+        DO JROF=IST,IEND
+          PGMVT1(JROF,JLEV,YT1%MSPD,IBL)=PGMVT1(JROF,JLEV,YT1%MSPD,IBL)+&
+           & PB2(JROF,MSLB2PDSI+ILEV,IBL)
+          PGMVT1(JROF,JLEV,YT1%MSVD,IBL)=PGMVT1(JROF,JLEV,YT1%MSVD,IBL)+&
+           & PB2(JROF,MSLB2VDSI+ILEV,IBL)
+        ENDDO
       ENDIF
     ENDDO
-  ENDDO
-ENDIF
-
-!*       5.3  DIVIDE BY MAP FACTOR
-
-IF(LLSTR) THEN
-  DO JLEV=1,NFLEVG
     DO JROF=IST,IEND
-      PGMVT1(JROF,JLEV,YT1%MU) = PGMVT1(JROF,JLEV,YT1%MU)/YDGSGEOM%GM(JROF)
-      PGMVT1(JROF,JLEV,YT1%MV) = PGMVT1(JROF,JLEV,YT1%MV)/YDGSGEOM%GM(JROF)
+      PGMVT1S(JROF,YT1%MSP,IBL)=PGMVT1S(JROF,YT1%MSP,IBL)+PB2(JROF,MSLB2SPSI,IBL)
     ENDDO
-  ENDDO
-ENDIF
+  ENDIF
+
+  IF (LSPRT) THEN
+    ! Note:  Trajectories are not updated here because they are apparently of no further use.
+    ! Following code doesn't reflect the NL model using GPRCPTL and GPRCP routines.
+    ! It might be nice to consider an update of this old code for the future,
+    ! especially when cloud variables become control variables in TL/AD model.
+    DO JLEV=1,NFLEVG
+      ILEV=JLEV-1
+      DO JROF=IST,IEND
+        ZR5=RD+(RV-RD)*PB2(JROF,MSLB2Q15+ILEV,IBL)
+        IF (LDRY_ECMWF) THEN
+          PGMVT1(JROF,JLEV,YT1%MT,IBL)=ZR5*PGMVT1(JROF,JLEV,YT1%MT,IBL)/RD
+        ELSE
+          ZR=(RV-RD)*PGFLT1(JROF,JLEV,YQ%MP1,IBL)
+          PGMVT1(JROF,JLEV,YT1%MT,IBL)=(ZR5*PGMVT1(JROF,JLEV,YT1%MT,IBL) &
+           & +ZR*PB2(JROF,MSLB2T15+ILEV,IBL))/RD
+        ENDIF
+      ENDDO
+    ENDDO
+  ENDIF
+
+  !*    2.6  DIVIDE U AND V BY MAP FACTOR
+  !          ----------------------------
+
+  IF(LLSTR) THEN
+    DO JLEV=1,NFLEVG
+      DO JROF=IST,IEND
+        PGMVT1(JROF,JLEV,YT1%MU,IBL)=PGMVT1(JROF,JLEV,YT1%MU,IBL)/YDGSGEOM(IBL)%GM(JROF)
+        PGMVT1(JROF,JLEV,YT1%MV,IBL)=PGMVT1(JROF,JLEV,YT1%MV,IBL)/YDGSGEOM(IBL)%GM(JROF)
+      ENDDO
+    ENDDO
+  ENDIF
+
+ENDDO ! JKGLO
+!$OMP END PARALLEL DO
+CALL GSTATS(1008,1)
 
 !     ------------------------------------------------------------------
 

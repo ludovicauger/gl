@@ -1,6 +1,6 @@
 SUBROUTINE SUDIM2
 
-!**** *SUDIM2* - Setting up of the dimensioning of the model
+!**** *SUDIM2* - Setting up of the dimensioning of the model. Part 2.
 
 !     Purpose.
 !     --------
@@ -68,6 +68,7 @@ SUBROUTINE SUDIM2
 !   D. Degrauwe (Feb 2012): allow uneven number of longitudes in LAM grid (NDSUR1=3)
 !   R. El Khatib 16-Mar-2012 NPROMA9, NPROMNH9, NPROMVC9, NPROMM9
 !   B. Bochenek (Apr 2012) NPROM* setup moved to SUOPTPROMA
+!   G. Mozdzynski (Aug 2011): support higher order interpolation
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -78,20 +79,19 @@ USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGSUR   ,&
  & NDGSAG   ,NDGENG   ,NDLON    ,NDSUR1   ,NDLSUR   ,NDLSM    ,&
  & NFLEVL   ,NFLEVLMX ,NFLEVG   ,NFTHER   ,NFAUX    ,NF3D     ,&
  & NFD2D    ,NFC2D    ,NPROMA   ,NFLSUR   ,NPPM     ,&
- & NPROMB   ,NPROMC   ,NVARMAX  ,NMSMAX   ,&
+ & NVARMAX  ,NMSMAX   ,&
  & NSMAX    ,NSEFRE   ,NSPECG   ,NSPEC2G  ,NS3D     ,&
  & NS2D     ,NS1D     ,NSAUX    ,NCMAX    ,NTCMAX   ,NTMAX    ,&
- & NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NXMAX    ,NXPECG   ,&
- & LVOR     ,LADER    ,LUVDER   ,LSPT     ,NIOLEVG
+ & NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
+ & LVOR     ,LADER    ,LUVDER   ,LSPT     ,NIOLEVG  ,NSTENCILWIDE
 USE YOMLUN   , ONLY : NULOUT   
 USE YOMCT0   , ONLY : NCONF    ,NPRTRV   ,LSLAG    ,NSTOP     ,&
  & LNHDYN   ,LELAM    ,LRUBC    ,LR3D     ,LR2D     ,LFPART2
 USE YOMMP    , ONLY : MYSETV   ,NUMLL    ,NPSURF   ,NPSP
 USE YOMRCOEF , ONLY : LRCOEF   ,NG3SR    ,NGMTR    ,NLATWR   ,NLATRD   ,&
  & NPCKFSR  ,NPCKFTHR , NEXPBSR ,NEXPBTHR  
-USE YOMCVER  , ONLY : LVSPLIP
 USE YOM_YGFL , ONLY : YGFL
-USE YOMDYNA  , ONLY : LNHX
+USE YOMDYNA  , ONLY : LVSPLIP  ,LNHX
 
 USE YEMDIM, ONLY : NNOEXTZL, NNOEXTZG
 USE YOMFPD, ONLY : NFPNOEXTZL, NFPNOEXTZG
@@ -103,12 +103,11 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM) :: IAL1, IAL2, IDLSUR, IFD2DD, IFD2DU, &
  & ILEVPP, IPRUSED, IREST, IWIND, JJ, JROCB
 
-LOGICAL :: LLAEQB,  LLGRID
+LOGICAL :: LLGRID
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "suedim.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -124,8 +123,6 @@ IWIND =1
 IF (ANY(SPREAD(NCONF,1,3) == (/923,931,932/))) THEN
   IWIND =0
 ENDIF
-!     KEEP TRACK OF THE NAMELIST WILL "NPROMA=NPROMB" BEFORE ADAPTING NPROMA
-LLAEQB=(NPROMA == NPROMB)
 
 IF(LR3D .OR. ANY(SPREAD(NCONF,1,2) == (/701,901/))) THEN  
   IFD2DD=1
@@ -165,9 +162,8 @@ NDGNH =(NDGLG+1)/2
 IF (LELAM) THEN
   NDGSUR=0
 ELSE
-! number of extra-latitudes needed for SL, OBS, FULL-POS 
-! and RADIATION interpolations
-  NDGSUR=2
+  ! number of extra-latitudes needed for horizontal interpolations
+  NDGSUR=NSTENCILWIDE
 ENDIF
 NDGSAG=1-NDGSUR
 NDGENG=NDGLG+NDGSUR
@@ -182,24 +178,19 @@ IF (LELAM) THEN
 ELSE
   IDLSUR=MAX(NDLON,2*NSMAX+1)
 ENDIF
-NDSUR1=3!-MOD(NDLON,2)
+NDSUR1=NSTENCILWIDE*2-1
 NDLSUR=IDLSUR+NDSUR1
-IF (NPROMC  /=  0) THEN
-  NPROMC=NPROMC+1-MOD(NPROMC,2)
-ENDIF
 
 NDLSM=NDLSUR-1
-!     RESTORE THE NAMELIST WILL "NPROMA=NPROMB"
-IF(LLAEQB)NPROMB=NPROMA
 
 WRITE(NULOUT,'('' COLLOCATION GRID DIMENSIONING '')')
 WRITE(UNIT=NULOUT,FMT='('' NDGLG ='',I6,'' NDGNH ='',I6,&
  & '' NDGSUR='',I6,'' NDGSAG ='',I6,'' NDGENG ='',I6,/,&
  & '' NDLON ='',I6,'' NDSUR1='',I6,'' NDLSUR='',I6,'' NDLSM ='',I6,/,&
  & '' NDGUNG ='',I6,'' NDGUXG ='',I6,'' NDLUNG ='',I6,'' NDLUXG ='',I6,/,&
- & '' NPROMA='',I6,'' NPROMB='',I6,'' NPROMC='',I6)')&
+ & '' NPROMA='',I6)')&
  & NDGLG ,NDGNH ,NDGSUR,NDGSAG,NDGENG,NDLON ,NDSUR1,NDLSUR,NDLSM,&
- & NDGUNG,NDGUXG,NDLUNG,NDLUXG,NPROMA,NPROMB,NPROMC
+ & NDGUNG,NDGUXG,NDLUNG,NDLUXG,NPROMA
 
 !*       2.3 check that Eulerian scheme is not being used on linear grid
 
@@ -260,9 +251,6 @@ NUMLL(IPRUSED+1:NPRTRV+1)=0
 
 NFLEVL=NUMLL(MYSETV)
 NFLEVLMX=NUMLL(1)
-IF(LVSPLIP.AND.NFLEVL /= NFLEVG) CALL ABOR1&
- & (' ABORT IN SUDIM2: NFLEVL /= NFLEVG => GLOBAL VERTICAL SPLINE&
- & INTERPOLATION NOT POSSIBLE! Set LVSPLIP=.F. in suct0.')  
 
 DO JROCB=1,IPRUSED
   NPSURF(JROCB)=0
@@ -324,7 +312,6 @@ NS3D  =NF3D
 NS2D  =NFD2D+NFC2D
 NS1D  =2
 NSAUX=NFAUX
-NXPECG=(NXMAX+1)*(NXMAX+2)/2
 
 !     Local view versions of NSPEC, NSPEC2, .. are defined in sump.F
 !     Calculation of NSEFRE in the case of ALADIN and ARPEGE
@@ -357,9 +344,7 @@ WRITE(NULOUT,'('' NSMAX ='',I6,'' NMSMAX='',I6,&
  & NSMAX ,NMSMAX,NSEFRE,NSPECG,NSPEC2G,NS3D,NS2D,NS1D,NSAUX  
 WRITE(NULOUT,'('' NVARMAX ='',I6)') NVARMAX
 WRITE(NULOUT,'('' NTCMAX ='',I6)') NTCMAX
-WRITE(NULOUT,'('' NCMAX ='',I6,&
- & '' NXMAX ='',I6,'' NXPECG='',I6,'' NTMAX ='',I6)')&
- & NCMAX ,NXMAX ,NXPECG ,NTMAX  
+WRITE(NULOUT,'('' NCMAX ='',I6,'' NTMAX ='',I6)') NCMAX, NTMAX
 WRITE(NULOUT,'('' NPSURF '')')
 WRITE(UNIT=NULOUT,FMT='(20(1X,I4))')(NPSURF(JJ),JJ=1,NPRTRV)
 

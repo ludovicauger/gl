@@ -46,6 +46,7 @@ SUBROUTINE ETENC(KPROF,KSTGLO,PSPT0,PSPT0L,PSPT0M,PSPT9,PSPT9L,PSPT9M)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      JM. Audoin    20-jan-2004 new reading according to GFL structure
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!      K. Yessad (May 2012): externalisation of coupling.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -88,8 +89,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+INTERFACE
+#include "esc2r.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
-#include "esc2r.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ETENC',0,ZHOOK_HANDLE)

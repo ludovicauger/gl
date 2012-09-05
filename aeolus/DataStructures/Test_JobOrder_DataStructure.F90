@@ -11,7 +11,8 @@ program Test_JobOrder_DataStructure
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE JobOrder_DataStructure, only: Init_JobOrderData, Print_JobOrderData, &
                                     Delete_JobOrderData, JobOrderData_type
-  USE ErrorHandler, only: no_error, program_abort
+  USE ErrorHandler, only: no_error
+  USE Logging, only: program_abort
   !  #]
   !  #[ variables
   implicit none

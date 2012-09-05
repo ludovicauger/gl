@@ -112,14 +112,13 @@ SUBROUTINE REDUN(KTSLOT)
 !     27/11/2001 A. Deckmyn  : added profiler redundancy check (3.)
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   
 USE YOMDB
 USE YOMOBS
-USE YOMCT0B  , ONLY : LECMWF
-USE OML_MOD, ONLY : OML_SET_LOCK, OML_UNSET_LOCK
+USE YOMCT0   , ONLY : LECMWF
+USE OML_MOD  , ONLY : OML_SET_LOCK, OML_UNSET_LOCK
 
 !     ------------------------------------------------------------------
 

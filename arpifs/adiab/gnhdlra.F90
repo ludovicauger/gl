@@ -77,7 +77,7 @@ SUBROUTINE GNHDLRA( &
 !---------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMCST   , ONLY : RA       ,RG 
+USE YOMCST   , ONLY : RD       ,RA       ,RG 
 USE YOMDYNA  , ONLY : LRWSDLR
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMGEM   , ONLY : YRVAB
@@ -172,12 +172,14 @@ IF (PRESENT(PGFL)) THEN
   ! use PGFL. 
   CALL GPRCP(KPROMA,KST,KEND,NFLEVG,PGFL=PGFL,PR=ZR,KGFLTYP=KGFLTYP)
 ELSE
-  ! use individual GFL: PQ,PI,PL...
-  IF (.NOT.(PRESENT(PQ).AND.PRESENT(PL).AND.PRESENT(PI).AND.PRESENT(PR) &
-   & .AND.PRESENT(PS).AND.PRESENT(PG))) &
-   & CALL ABOR1(' GNHDLRA: missing optional input PQ to PG')
-  CALL GPRCP(KPROMA,KST,KEND,NFLEVG,PQ=PQ,PQI=PI,PQL=PL,PQR=PR,PQS=PS, &
-   & PQG=PG,PR=ZR)  
+  IF (PRESENT(PQ).AND.PRESENT(PL).AND.PRESENT(PI).AND.PRESENT(PR) &
+   & .AND.PRESENT(PS).AND.PRESENT(PG)) THEN
+    ! use individual GFL: PQ,PI,PL...
+    CALL GPRCP(KPROMA,KST,KEND,NFLEVG,PQ=PQ,PQI=PI,PQL=PL,PQR=PR,PQS=PS,PQG=PG,PR=ZR)  
+  ELSE
+    ! ignore hydrometeores to compute ZR: ZR=R_dry.
+    ZR(KST:KEND,1:NFLEVG)=RD
+  ENDIF
 ENDIF
 
 ! * Compute 'pre-presim' quantities.

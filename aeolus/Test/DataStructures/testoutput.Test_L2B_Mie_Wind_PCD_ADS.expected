@@ -1,0 +1,71 @@
+---------------------
+Output to stdout was:
+---------------------
+ testing l2b_mie_wind_pcd_ads module
+ initialise ...
+ ===
+ Testing type: Mie_Wind_QC_Type
+ === test init
+ === test write
+ === test init
+ === test read
+ === test AsciiWrite
+REALACC(12)
+test_Mie_Wind_QC%Hlos_Error_Estimate = 0.10000000000000001 [m/s]
+test_Mie_Wind_QC%flags1              = FFFFFFFF
+test_Mie_Wind_QC%flags2               = FFFFFFFF
+test_Mie_Wind_QC%flags3               = FFFFFFFF
+test_Mie_Wind_QC%IntRef_Fitting_Amplitude   = [missing]
+test_Mie_Wind_QC%IntRef_Fitting_Residual    = [missing]
+test_Mie_Wind_QC%IntRef_Fitting_Offset      = [missing]
+test_Mie_Wind_QC%IntRef_Fitting_FWHM        = [missing]
+test_Mie_Wind_QC%Fitting_Amplitude   = [missing]
+test_Mie_Wind_QC%Fitting_Residual    = [missing]
+test_Mie_Wind_QC%Fitting_Offset      = [missing]
+test_Mie_Wind_QC%Fitting_FWHM        = 2.1000000000000001
+test_Mie_Wind_QC%Mie_SNR             = 68.500000000000000
+test_Mie_Wind_QC%Extinction          = [missing] [1/m]
+test_Mie_Wind_QC%Scattering_Ratio    = [missing]
+ENDREALACC
+test_Mie_Wind_QC%Variability_Measure = [missing]
+ === test size
+ GetByteSize_Mie_Wind_QC() =          101
+ Done testing type: Mie_Wind_QC_Type
+ ===
+ Testing type: L2B_Mie_Wind_PCD_ADS_type
+ === test init
+ === test write
+ === test init
+ === test read
+ === test AsciiWrite
+test_L2B_Mie_Wind_PCD_ADS%wind_result_id     = +0000000000
+test_L2B_Mie_Wind_PCD_ADS%start_of_obs_datetime = [missing]
+REALACC(12)
+test_L2B_Mie_Wind_PCD_ADS%Mie_Wind_QC%Hlos_Error_Estimate = 0.20000000000000001 [m/s]
+test_L2B_Mie_Wind_PCD_ADS%Mie_Wind_QC%flags1              = FFFFFFFF
+test_L2B_Mie_Wind_PCD_ADS%Mie_Wind_QC%flags2               = FFFFFFFF
+test_L2B_Mie_Wind_PCD_ADS%Mie_Wind_QC%flags3               = FFFFFFFF
+test_L2B_Mie_Wind_PCD_ADS%Mie_Wind_QC%IntRef_Fitting_Amplitude   = [missing]
+test_L2B_Mie_Wind_PCD_ADS%Mie_Wind_QC%IntRef_Fitting_Residual    = [missing]
+test_L2B_Mie_Wind_PCD_ADS%Mie_Wind_QC%IntRef_Fitting_Offset      = [missing]
+test_L2B_Mie_Wind_PCD_ADS%Mie_Wind_QC%IntRef_Fitting_FWHM        = [missing]
+test_L2B_Mie_Wind_PCD_ADS%Mie_Wind_QC%Fitting_Amplitude   = [missing]
+test_L2B_Mie_Wind_PCD_ADS%Mie_Wind_QC%Fitting_Residual    = [missing]
+test_L2B_Mie_Wind_PCD_ADS%Mie_Wind_QC%Fitting_Offset      = [missing]
+test_L2B_Mie_Wind_PCD_ADS%Mie_Wind_QC%Fitting_FWHM        = 2.2340000000000000
+test_L2B_Mie_Wind_PCD_ADS%Mie_Wind_QC%Mie_SNR             = 57.299999999999997
+test_L2B_Mie_Wind_PCD_ADS%Mie_Wind_QC%Extinction          = [missing] [1/m]
+test_L2B_Mie_Wind_PCD_ADS%Mie_Wind_QC%Scattering_Ratio    = [missing]
+ENDREALACC
+test_L2B_Mie_Wind_PCD_ADS%Mie_Wind_QC%Variability_Measure = [missing]
+ === test size
+ GetByteSize_L2B_MieWind_PCD_ADS() =          137
+ Actual filesize for test file:          137
+ Done testing type: Mie_Wind_QC_Type
+ test ended succesfully
+---------------------
+Output to stderr was:
+---------------------
+---------------------
+command exit status = [0]
+---------------------

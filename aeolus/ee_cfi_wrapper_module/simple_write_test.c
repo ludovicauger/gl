@@ -54,10 +54,10 @@ int main(int argc, char **argv)
 	
    /* String reading variables */
    char 	string_value [ XF_MAX_VALUE_LENGTH ], 
-         string_array [ XF_MAX_ARRAY_SIZE ][ XF_MAX_VALUE_LENGTH ], 
-	      element_node [ XF_MAX_XML_NODE_NAME_LENGTH ], 
-	      attr_name [ XF_MAX_XML_NODE_NAME_LENGTH ], 
-	      attr_value [ XF_MAX_VALUE_LENGTH ];
+                string_array [ XF_MAX_ARRAY_SIZE ][ XF_MAX_VALUE_LENGTH ], 
+	        element_node [ XF_MAX_XML_NODE_NAME_LENGTH ], 
+	        attr_name [ XF_MAX_XML_NODE_NAME_LENGTH ], 
+	        attr_value [ XF_MAX_VALUE_LENGTH ];
    static char 	string_element[]  = "TAI_of_ANX";
    
    /* Integer reading variables */

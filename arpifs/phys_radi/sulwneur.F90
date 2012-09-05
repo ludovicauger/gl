@@ -83,6 +83,8 @@ SELECT CASE (KLEV)
     KLEV_NN = 60 
   CASE(91)
     KLEV_NN = 60        
+  CASE(137)
+    KLEV_NN = 60        
   CASE DEFAULT
     WRITE(0,*) 'Model vertical resolution for LW neural networks'
     WRITE(0,*) 'not in the list in set-up routine SULWNEUR.'

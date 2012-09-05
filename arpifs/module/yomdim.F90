@@ -35,6 +35,7 @@ SAVE
 ! NDGUXL : local last row in C+I zone in distributed memory Aladin
 ! NDLON  : length of a row of latitude near equator
 ! NDSUR1 : over dimensioning of NDLON for technical reasons (at least 2)
+! NSTENCILWIDE : max stencil width / 2, default = 2
 ! NDLSUR = NDLON+NDSUR1
 ! NDLSM  = NDLSUR-1
 ! NDLUNG : first meridian of the area of interest in Aladin
@@ -45,8 +46,6 @@ SAVE
 ! NDLUXL : local last meridian in C+I zone in distributed memory Aladin
 ! NPROMA : working dimension for grid-point computations
 ! NPROMA9: working dimension for grid-point computations specifically at t9
-! NPROMB : working dimension for a 2nd call to DMN physics
-! NPROMC : working dimension for a 2nd call to DMN physics
 ! NPROMM : working dimension for Meteo-France physics computations
 ! NPROMM9 : working dimension for Meteo-France physics computations specifically at t9
 ! NPROMNH: working dimension for arrays used only in the non hydrostatic model
@@ -80,6 +79,7 @@ INTEGER(KIND=JPIM) :: NDGUNL
 INTEGER(KIND=JPIM) :: NDGUXL
 INTEGER(KIND=JPIM) :: NDLON
 INTEGER(KIND=JPIM) :: NDSUR1
+INTEGER(KIND=JPIM) :: NSTENCILWIDE
 INTEGER(KIND=JPIM) :: NDLSUR
 INTEGER(KIND=JPIM) :: NDLSM
 INTEGER(KIND=JPIM) :: NDLUNG
@@ -88,8 +88,6 @@ INTEGER(KIND=JPIM),ALLOCATABLE:: NDLUNL(:,:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NDLUXL(:,:)
 INTEGER(KIND=JPIM) :: NPROMA
 INTEGER(KIND=JPIM) :: NPROMA9
-INTEGER(KIND=JPIM) :: NPROMB
-INTEGER(KIND=JPIM) :: NPROMC
 INTEGER(KIND=JPIM) :: NPROMM
 INTEGER(KIND=JPIM) :: NPROMM9
 INTEGER(KIND=JPIM) :: NPROMNH
@@ -179,9 +177,6 @@ LOGICAL :: LSPT
 ! NCMAX  : upper trunc. order for dilatation matrices (used in TRAGEO, fullpos)
 ! NCPEC  : number of complex spectral coefficients for truncation NCMAX (local)
 ! NCPEC2 : 2*NCPEC, where NCPEC (local)
-! NXMAX  : truncation order for NMI
-! NXPECG : number of complex spectral coefficients for NMI (global)
-! NXPEC  : number of complex spectral coefficients for NMI (local)
 ! NTMAX  : truncation order for tendencies (on n, m<= NSMAX)
 ! NTPEC2 : 2*'number of complex spectral coefficients' for tendencies
 
@@ -198,21 +193,16 @@ INTEGER(KIND=JPIM) :: NTCMAX
 INTEGER(KIND=JPIM) :: NCMAX
 INTEGER(KIND=JPIM) :: NCPEC
 INTEGER(KIND=JPIM) :: NCPEC2
-INTEGER(KIND=JPIM) :: NXMAX
-INTEGER(KIND=JPIM) :: NXPECG
-INTEGER(KIND=JPIM) :: NXPEC
 INTEGER(KIND=JPIM) :: NTMAX
 INTEGER(KIND=JPIM) :: NTPEC2
 
 ! === DISTRIBUTED MEMORY DIMENSIONS ===========================================
 
 ! NUMP  :  Number of spectral waves handled by this processor
-! NUMXP :  Same as NUMP, but related to NXMAX
 ! NUMCP :  Same as NUMP, but related to NCMAX
 ! NUMTP :  Same as NUMP, but related to NTMAX
 
 INTEGER(KIND=JPIM) :: NUMP
-INTEGER(KIND=JPIM) :: NUMXP
 INTEGER(KIND=JPIM) :: NUMCP
 INTEGER(KIND=JPIM) :: NUMTP
 

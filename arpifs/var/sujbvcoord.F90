@@ -47,13 +47,13 @@ SUBROUTINE SUJBVCOORD (KNUMB,KSTGLO,PTT0,PQT0,PSPT0)
 !      K. Yessad (Jan 2011): remove useless overdimension.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG, NPROMA
 USE YOMCST   , ONLY : RKAPPA, RG
 USE YOMGEM   , ONLY : YRVAB
 USE YOMLUN   , ONLY : NULERR
-USE YOMJG    , ONLY : JB_STRUCT ! BLTOP, GPBUF_JBVCOORD
+USE YOMJG    , ONLY : JB_STRUCT
 
 !     ------------------------------------------------------------------
 
@@ -135,6 +135,9 @@ IENDC = KNUMB
 
 ZPRSH(IST:IEND,NFLEVG)= EXP(PSPT0(IST:IEND))
 
+! ky: call to GPPREH+GPXYB must be replaced by:
+! CALL GPHPRE(NPROMA,NFLEVG,IST,IEND,YRVAB,ZPRSH,PXYB=ZXYB0)
+! [ZDELP0,ZRDELP0,ZLNPR0,ZALPH0,ZRTGR0,ZRPRE0,ZRPP0] must be replaced by ZXYB0 (last dim YYTXYB%NDIM)
 CALL GPPREH (NPROMA,IST,IEND,NFLEVG,YRVAB%VAH,YRVAB%VBH,ZPRSH)
 
 !      Calculate geopotential (minus orography)

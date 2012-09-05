@@ -118,6 +118,8 @@ INTEGER(KIND=JPIM) :: I_LEVM(K_IMXCOUNT) ! model level number
 LOGICAL         :: LLD_QC1(K_IMXCOUNT), LLD_QC2(K_IMXCOUNT)
 REAL(KIND=JPRB) :: Z_ZGT(K_IMXCOUNT)  ! obs geopotential height
 REAL(KIND=JPRB) :: Z_TEMPATOBSL(K_IMXCOUNT) ! temperature at obs geop. height
+REAL(KIND=JPRB) :: Z_PWT(K_IMXCOUNT)  ! For estimating the pressure at the ob.
+REAL(KIND=JPRB) :: Z_PRES_AT_OB
 
 ! new compressibility factors
 
@@ -245,11 +247,47 @@ DO i = 1, klen
    & Z_D2NDZ2,   &
    & I_LEVM,     &
    & LLD_QC1,     &
-   & LLD_QC2)
+   & LLD_QC2,     &
+   & Z_PWT)
 
 ! Now store the bending angles
 
   P_ZXPP(i,1:K_IMXCOUNT) = Z_ALPHA(1:K_IMXCOUNT)           
+
+! Now estimate pressure at the ob. and store
+
+  j=1
+  I_L=1
+       
+  DO I_K = MLNKH2B(i),MLNKH2B(i+1) - 1
+     
+    IF (K_IVNMRQ(i,I_L) == nvnumb(76)) THEN
+
+       IF (Z_ALPHA(j) == RMDI .OR. Z_PWT(j) == RMDI) THEN
+       
+           ROBODY(I_K,MDB_JACOBIAN_PEAK) = RMDI
+       ELSE   
+
+! interpolate pressure between model levels to ob.
+           Z_PRES_AT_OB = & 
+          &Z_PWT(j)*LOG(Z_PRES(I_LEVM(j))) + (1.0_JPRB- Z_PWT(j))*LOG(Z_PRES(I_LEVM(j)+1))    
+
+           Z_PRES_AT_OB = EXP(Z_PRES_AT_OB)
+! store value in body
+           ROBODY(I_K,MDB_JACOBIAN_PEAK) = Z_PRES_AT_OB
+
+       ENDIF  
+
+      j=j+1
+
+    ENDIF 
+      
+    I_L = I_L + 1
+      
+    IF (j > K_IMXCOUNT) EXIT
+            
+  ENDDO
+
 
 ! Store refractivity and refractivity vertical gradient, if required
 

@@ -16,11 +16,12 @@ J. de Kloe         11-Sep-2006   adapted to ThinLayer requirements
 J. de Kloe         06-Apr-2007   changed file_types
 D. Tan             18-May-2007   changed Report filetype to ALD_REP_2B
 D. Tan             12-Apr-2010   Software_version 01.50
+J. de Kloe         31-Aug-2011   Software_version 02.00
 ==========================================================================-->
 <Ipf_Job_Order xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="JobOrder.xsd">
    <Ipf_Conf>
       <Processor_Name>AE_L1B_L2B_WIND</Processor_Name>
-      <Version>01.50</Version>
+      <Version>02.00</Version>
       <Order_Type>RPRO</Order_Type>
       <Stdout_Log_Level>DEBUG</Stdout_Log_Level>
       <Stderr_Log_Level>NOOP</Stderr_Log_Level> <!-- Warning: non-standard level to prevent duplicate log messages on the console while testing -->
@@ -37,7 +38,7 @@ D. Tan             12-Apr-2010   Software_version 01.50
    <List_of_Ipf_Procs count="2">
       <Ipf_Proc> <!-- Level 2B Processor Task -->
          <Task_Name>IPF2B_L1B_L2B</Task_Name>
-         <Task_Version>01.50</Task_Version>
+         <Task_Version>02.00</Task_Version>
          <Breakpoint>
             <List_of_Brk_Files count="0"></List_of_Brk_Files>
          </Breakpoint>
@@ -51,7 +52,7 @@ D. Tan             12-Apr-2010   Software_version 01.50
                <List_of_Time_Intervals count="1">
                   <Time_Interval>
                      <Start>20071002_000000000000</Start>
-                     <Stop>20071002_235959000000</Stop>
+                     <Stop>20171002_235959000000</Stop>
                      <File_Name>test1</File_Name>
                   </Time_Interval>
                </List_of_Time_Intervals>
@@ -60,13 +61,13 @@ D. Tan             12-Apr-2010   Software_version 01.50
                <File_Type>AUX_PAR_2B</File_Type>
                <File_Name_Type>Physical</File_Name_Type>
                <List_of_File_Names count="1">
-                  <File_Name>AE_TEST_AUX_PAR_2B_20050113T000000_20110113T000000_0013.EEF</File_Name>
+                  <File_Name>dummy_AUX_PAR_2B.EEF</File_Name>
                </List_of_File_Names>
                <List_of_Time_Intervals count="1">
                   <Time_Interval>
                      <Start>20040704_000000000000</Start>
-                     <Stop>20040704_235959000000</Stop>
-                     <File_Name>AE_TEST_AUX_PAR_2B_20050113T000000_20110113T000000_0013.EEF</File_Name>
+                     <Stop>20140704_235959000000</Stop>
+                     <File_Name>dummy_AUX_PAR_2B.EEF</File_Name>
                   </Time_Interval>
                </List_of_Time_Intervals>
             </Input>
@@ -79,7 +80,7 @@ D. Tan             12-Apr-2010   Software_version 01.50
                <List_of_Time_Intervals count="1">
                   <Time_Interval>
                      <Start>20040704_000000000000</Start>
-                     <Stop>20090704_235959000000</Stop>
+                     <Stop>20190704_235959000000</Stop>
                      <File_Name>test2</File_Name>
                   </Time_Interval>
                </List_of_Time_Intervals>
@@ -93,7 +94,7 @@ D. Tan             12-Apr-2010   Software_version 01.50
                <List_of_Time_Intervals count="1">
                   <Time_Interval>
                      <Start>20040704_000000000000</Start>
-                     <Stop>20040704_235959000000</Stop>
+                     <Stop>20140704_235959000000</Stop>
                      <File_Name>test3</File_Name>
                   </Time_Interval>
                </List_of_Time_Intervals>
@@ -102,13 +103,13 @@ D. Tan             12-Apr-2010   Software_version 01.50
                <File_Type>AUX_CLM_L2</File_Type>
                <File_Name_Type>Stem</File_Name_Type>
                <List_of_File_Names count="1">
-                  <File_Name>AE_TEST_AUX_CLM_L2_20050331T000000_20111231T000000_0000</File_Name>
+                  <File_Name>dummy_AUX_CLM_L2</File_Name>
                </List_of_File_Names>
                <List_of_Time_Intervals count="1">
                   <Time_Interval>
                      <Start>20040704_154927000000</Start>
-                     <Stop>20040704_155100000000</Stop>
-                     <File_Name>AE_TEST_AUX_CLM_L2_20050331T000000_20111231T000000_0000</File_Name>
+                     <Stop>20140704_155100000000</Stop>
+                     <File_Name>dummy_AUX_CLM_L2</File_Name>
                   </Time_Interval>
                </List_of_Time_Intervals>
             </Input>
@@ -116,13 +117,13 @@ D. Tan             12-Apr-2010   Software_version 01.50
                <File_Type>AUX_CAL_L2</File_Type>
                <File_Name_Type>Stem</File_Name_Type>
                <List_of_File_Names count="1">
-                  <File_Name>../../input_data/aux_cal/AE_TEST_AUX_CAL_L2_20071002T000000_20171002T000000_0001</File_Name>
+                  <File_Name>dummy_AUX_CAL_L2</File_Name>
                </List_of_File_Names>
                <List_of_Time_Intervals count="1">
                   <Time_Interval>
                      <Start>20011002_000000000000</Start>
                      <Stop>20171002_000441000000</Stop>
-                     <File_Name>../../input_data/aux_cal/AE_TEST_AUX_CAL_L2_20071002T000000_20171002T000000_0001</File_Name>
+                     <File_Name>dummy_AUX_CAL_L2</File_Name>
                   </Time_Interval>
                </List_of_Time_Intervals>
             </Input>
@@ -151,7 +152,7 @@ D. Tan             12-Apr-2010   Software_version 01.50
                <List_of_Time_Intervals count="1">
                   <Time_Interval>
                      <Start>20040704_154927000000</Start>
-                     <Stop>20040704_155100000000</Stop>
+                     <Stop>20140704_155100000000</Stop>
                      <File_Name>working/90001/90001.log</File_Name>
                   </Time_Interval>
                </List_of_Time_Intervals>

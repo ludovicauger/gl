@@ -4,6 +4,7 @@ subroutine odbscaling(podb,kfbkdim,kcols,kindata,pindef)
 
 use obsdata
 use globvar
+use bufrcodes
 
 ! Convert relative humidity from fraction to percentage
 implicit none
@@ -15,7 +16,7 @@ real,         intent(in)    :: pindef
 ! Local variables
 
 real zindef,zmult
-integer jj, itype
+integer jj, itype, irt, ii
 
 if (pindef>0.) call abor1('odbscaling: rindef expected negative')
 
@@ -28,8 +29,18 @@ do jj=1,kindata
 
   itype=podb(jj,idtyp)
 
+  if ( irtyp /= nindef ) then
+     irt=podb(jj,irtyp)
+  elseif ( ireporttype /= nindef ) then
+   loopreport: do ii=1, size(iireporttype)
+    if ( podb(jj,ireporttype) == iireporttype(ii) ) then
+      irt=reporttype_codetype(ii)
+      exit loopreport
+    endif
+   enddo loopreport
+  endif
 
-  if (podb(jj,irtyp)==250) then
+  if (irt ==250) then
 
     if (podb(jj,ifgdp)>= -zindef) podb(jj,ifgdp)=-podb(jj,ifgdp)  ! Temporary fix for GPS
     if (podb(jj,iandp)>= -zindef) podb(jj,iandp)=-podb(jj,iandp)  ! Temporary fix for GPS
@@ -71,14 +82,14 @@ do jj=1,kindata
   elseif (itype==188) then
     ! CH4  measurements multiplied by 1,000,000,000
     zmult=1000000000.
-  elseif (podb(jj,irtyp)==250) then
+  elseif (irt==250) then
     ! GPS measurements multiplied by 1000000.
     zmult=1000000.
   endif
 
 
 
-  if (any(itype==(/1,29,57,58,181,182,183,184,185,186,188,206,193/)) .or. podb(jj,irtyp)==250) then
+  if (any(itype==(/1,29,57,58,181,182,183,184,185,186,188,206,193/)) .or. irt==250) then
     if (podb(jj,ifgdp)>=zindef) podb(jj,ifgdp)=podb(jj,ifgdp)*zmult
     if (podb(jj,iandp)>=zindef) podb(jj,iandp)=podb(jj,iandp)*zmult
     if (podb(jj,idval)>=zindef) podb(jj,idval)=podb(jj,idval)*zmult

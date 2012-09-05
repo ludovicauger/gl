@@ -416,10 +416,10 @@ contains
     ! local variables
     integer :: size_p, size_t, size_f
     integer :: i,j,k,ios
-    character(len=25) :: txt_i,txt_j,txt_k
+    character(len=30) :: txt_i,txt_j,txt_k
     real(r8_) :: spectrum_val!, minsp,maxsp
     integer(IntAs) :: value_Num_P, value_Num_T, value_Num_F
-    character(len=25) :: txt_val
+    character(len=30) :: txt_val
 
     ! init
     error_flag = no_error
@@ -699,7 +699,7 @@ contains
     integer        :: i, ios
     integer(IntAs) :: value_Num_FP
     character(maxlen_IntAd) :: txt_val
-    character(len=25)       :: txt_i
+    character(len=30)       :: txt_i
 
     ! init
     error_flag = no_error
@@ -769,7 +769,7 @@ contains
     integer        :: i, ios
     integer(IntAs) :: value_Num_FP
     character(maxlen_IntAd) :: txt_val
-    character(len=25)       :: txt_i
+    character(len=30)       :: txt_i
 
     ! init
     error_flag = no_error
@@ -963,7 +963,7 @@ contains
     integer        :: i, ios
     integer(IntAs) :: value_Num_RR
     character(maxlen_IntAd) :: txt_val, txt_val2
-    character(len=25)       :: txt_i
+    character(len=30)       :: txt_i
     real(r8_) :: actual_RR_min, actual_RR_max
     real(r8_) :: step, prev_step
     character(maxlen_IntAd) :: txtval_step, txtval_prev_step
@@ -1123,10 +1123,10 @@ contains
     ! local variables
     integer :: size_p, size_T, size_RR1, size_RR2
     integer :: i,j,k,ios
-    character(len=25) :: txt_i,txt_j,txt_k
+    character(len=30) :: txt_i,txt_j,txt_k
     real(r8_) :: freq_val!, freq_err_val!, minfc,maxfc,minfce,maxfce
     integer(IntAs) :: value_Num_P, value_Num_T, value_Num_RR
-    character(len=25) :: txt_val
+    character(len=30) :: txt_val
 
     ! typical values for Fcalib_R are in the range -1.5e9 to 1.5e9
     ! typical values for Fcalib_R_error are 1.7e38 (so missing)

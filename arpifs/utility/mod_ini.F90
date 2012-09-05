@@ -51,9 +51,10 @@ SUBROUTINE MOD_INI(KUDATE,KUSSSS,KSTEP,KUCONF,KUSTOP,&
 !        Carla Cardinali    13 January 2009 KUDATE not update for 801
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0B   ,ONLY : LECMWF
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : LECMWF
+!USE YOMCST   , ONLY : RDAY
 
 IMPLICIT NONE
 
@@ -141,6 +142,8 @@ WRITE (KULOUT,*)' 801 mod_ini NINDAT=', kudate, 'HOUR= ',KUSSSS
   ISSS = INSSS - ISECRUN + KSTEP
   DO WHILE (ISSS < 0)
     ISSS = ISSS+86400
+! Do not set to RDAY as this has not been set yet!
+!   ISSS = ISSS+INT(RDAY)
     ICD  = ICD-1
   ENDDO
 

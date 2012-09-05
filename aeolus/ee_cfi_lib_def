@@ -8,19 +8,24 @@
 # Modifications:
 # 13-Feb-2006 J. de Kloe   original version
 # 18-Apr-2007 J. de Kloe   added ALLTARGETS_EE_CFI_WRAPPER_MODULE
+# 19-Jul-2011 J. de Kloe   added EELIBWRAPPERPATH and EELIBWRAPPERWITHPATH
+# 11-Apr-2012 J. de Kloe   remove an obsolete variable, and add extra slash
 
-OS           = LINUX
-EE_XML_DIR   = $(EE_DIR)explorer_file_handling/
-EE_TOOLS     = $(EE_DIR)aux_tools/libxml/$(OS)/lib/
-EE_LIB       = $(EE_DIR)lib/$(OS)/
-EE_INC       = $(EE_DIR)include/
+OS           = $(OSNAME)$(PROC_BITS)
+#no longer used
+#EE_XML_DIR   = $(EE_DIR)/explorer_file_handling/
+EE_TOOLS     = $(EE_DIR)/aux_tools/libxml/$(OS)/lib/
+EE_LIB       = $(EE_DIR)/lib/$(OS)/
+EE_INC       = $(EE_DIR)/include/
 INC          = -I$(EE_INC) -I$(EE_XML_INC)
 LIBS_DIR     = -L$(EE_LIB) -L$(EE_TOOLS)
 LIBS         = -lexplorer_lib \
                -lexplorer_data_handling \
                -lexplorer_file_handling \
                -lxml2 -lm -lc
+EELIBWRAPPERPATH = ../support/
 EELIBWRAPPER = ee_lib_wrapper.o
+EELIBWRAPPERWITHPATH = $(EELIBWRAPPERPATH)$(EELIBWRAPPER)
 
 #
 # some includes to allow the makefile in the ee_cfi_wrapper_module

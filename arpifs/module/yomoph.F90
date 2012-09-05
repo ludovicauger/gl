@@ -1,4 +1,4 @@
-MODULE YOMOP
+MODULE YOMOPH
 
 USE PARKIND1  ,ONLY : JPIM, JPRB
 
@@ -29,8 +29,6 @@ SAVE
 ! CFANS  : pfn for files containing only surface fields assimilation.
 ! CFNBGV : pfn for random background vector file
 ! CFNCGL : pfn for (scaled) eigenvector of the Hessian (CGL algorithm)
-! CFNSKFY: pfn for 'y' vector of the simplified Kalman filter
-! CFNSKFZ: pfn for 'z' vector of the simplified Kalman filter
 ! CFNFGI : pfn for background low resolution (incremental) SH
 ! CFNANI : pfn for analysis low resolution (incremental) SH
 ! CFNFGIG: pfn for background low resolution (incremental) GP
@@ -94,8 +92,6 @@ CHARACTER(LEN=16) :: CFNFGI
 CHARACTER(LEN=16) :: CFNANI
 CHARACTER(LEN=16) :: CFNFGIG
 CHARACTER(LEN=16) :: CFNANIG
-CHARACTER(LEN=16) :: CFNSKFY
-CHARACTER(LEN=16) :: CFNSKFZ
 CHARACTER(LEN=17) :: CFNTRAJHRGRID
 CHARACTER(LEN=17) :: CFNTRAJHRSPEC
 CHARACTER(LEN=20) :: CFNTRAJHRSURF
@@ -126,4 +122,4 @@ INTEGER(KIND=JPIM) :: NCADFORM
 REAL(KIND=JPRB),ALLOCATABLE :: VALHIO(:)
 REAL(KIND=JPRB),ALLOCATABLE :: VBHIO(:)
 !     ------------------------------------------------------------------
-END MODULE YOMOP
+END MODULE YOMOPH

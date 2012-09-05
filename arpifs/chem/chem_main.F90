@@ -1,0 +1,479 @@
+ SUBROUTINE CHEM_MAIN &
+ &    (KSTART, KSTEP, KIDIA  , KFDIA , KLON, KLEV , KVCLIS, KTRAC, KCHEM ,  &
+ &     PTSTEP, KFLDX  , KFLDX2 , KLEVX, &
+ &       PEXTRA , PEXTR2 ,PDELP, PRS1, PRSF1, PGEOH, PQP, PTP, &
+ &     PLP, PIP, PAP,   PFPLCL , PFPLCN , PFPLSL , PFPLSN , PCOVPTOT, &
+ &      PALB, PLSM, PCSZA, PGELAT, PGELAM, PGEMU, PKOZO, PCFLX, PDV, PGFL, PTENGFL, PCEN ,PTENC) 
+
+!**   DESCRIPTION 
+!     ----------
+!
+!   MAIN routine for IFS chemistry 
+!
+!
+!
+!**   INTERFACE.
+!     ----------
+!          *CHEM_MAIN* IS CALLED FROM *CALLPAR*.
+
+! INPUTS:
+! -------
+! KSTART:  Time step at start
+! KSTEP :  Time step 
+! KIDIA :  Start of Array  
+! KFDIA :  End  of Array 
+! KLON  :  Length of Arrays 
+! KLEV  :  Number of Levels
+! KVCLIS : Number Cariolle chmeistry coefficinets
+! KTRAC :  Number tracers 
+! KCHEM :  Array maops chemical species into tracer array  (NCHEM <= KTRAC)
+! PTSTEP:  Time step in seconds 
+! PDELP(KLON,KLEV)             : PRESSURE DELTA in PRESSURE UNITES      (Pa)
+! PRS1(KLON,0:KLEV)            : HALF-LEVEL PRESSURE           (Pa)
+! PRSF1(KLON,KLEV)             : FULL-LEVEL PRESSURE           (Pa)
+! PGEOH(KLON,0:KLEV)           : GEOPOTENTIAL                 (m*m/s*s)
+! PQP     (KLON,KLEV)         :  SPECIFIC HUMIDITY            (kg/kg)
+! PTP     (KLON,KLEV)         :  TEMPERATURE                  (K)
+! PLP     (KLON,KLEV)         :  LCWC                         (kg/kg)
+! PIP     (KLON,KLEV)         :  ICWC                         (kg/kg)
+! PAP     (KLON,KLEV)         :  CLOUD FRACTION                0..1  
+! PCOVPTOT(KLON,KLEV)         :  PRECIP FRACTION               0..1  
+! PFPLCL (KLON,KLEV+1)        : CONVECTIVE PRECIPITATION AS RAIN  (kg/m2s)
+! PFPLCN (KLON,KLEV+1)        : CONVECTIVE PRECIPITATION AS SNOW  (kg/m2s)
+! PFPLSL (KLON,KLEV+1)        : STRATIFORM PRECIPITATION AS RAIN  (kg/m2s)
+! PFPLSN (KLON,KLEV+1)        : STRATIFORM PRECIPITATION AS SNOW .(kg/m2s) 
+! PALB(KLON)                  : Surface albedo
+! PLSM(KLON)                  : Land Sea Mask
+! PCSZA(KLON)                 : COS of Solar Zenit Angle
+! PGELAM(KLON)                : LONGITUDE (RADIANS)
+! PGELAT(KLON)                : LATITUDE (RADIANS) 
+! PGEMU(KLON)                 : SINE OF LATITUDE! 
+! PKOZO(KLON,KLEV,KVCLIS)     : PHOTOCHEMICAL COEFFICIENTS COMPUTED FROM A 2D PHOTOCHEMICAL MODEL (KVCLIS=8)!
+! PCFLX(KLON,KTRAC)           : SURFACE FLUX            (kg/m2s) for DIAGNOSTICS
+! PDV(KLON,NCHEM_DV)          : DRY Deposition velocities     (m/s) for application in chemistry scheme if LCHEM_DDFLX = false 
+! PGFL(KLON,KLEV,YGFL%NDIM)   : GLF fields as of start of callpar
+! PTENGFL(KLON,KLEV,YGFL%NDIM1): GFL tendencies as of start of callpar 
+! PCEN(KLON,KLEV,KTRAC)       : CONCENTRATION OF TRACERS           (kg/kg)
+! PTENC(KLON,KLEV,KTRAC)      : TOTAL TENDENCY OF CONCENTRATION OF TRACERS BEFORE(kg/kg s-1)
+!
+! OUTPUTS:
+! -------
+! PTENC  (KLON,KLEV,KTRAC)     : TENDENCY OF CONCENTRATION OF TRACERS including chemistry(kg/kg s-1)
+!
+! INOUPUTS:
+!--------
+!
+! PEXTRA(KLON,KLEVX,KFLDX)     : extra 3d field for diagnostics
+! PEXTR2(KLON,KFLDX2)          : extra 2d field for diagnostics 
+!
+! LOCAL:
+! -------
+!
+! ZCON(KLON,KLEV,NCHEM)        : CONCENTRATION OF TRACERS           (kg/kg)
+! ZTENC0(KLON,KLEV,NCHEM)       : TOTAL TENDENCY OF CONCENTRATION OF TRACERS before (kg/kg s-1)
+! ZTENC1(KLON,KLEV,NCHEM)       : TOTAL TENDENCY OF CONCENTRATION OF TRACERS after (kg/kg s-1)
+! ZWLOSS(KLON,NCHEM_SCV)           : TOTAL WET DEPOSITION FLUX   (kg/(m2s))
+! ZDLOSS(KLON,NCHEM_DV)            : TOTAL DRY DEPOSITION FLUX   (kg/(m2s))
+! ZBUDR(KLON,KLEV,NCHEM)           : PARTIAL TENDENCY OF CONCENTRATION OF TRACERS DUE TO REACTION TO OH (kg/kg s-1)
+! ZBUDJ(KLON,KLEV,NCHEM)           : PARTIAL TENDENCY OF CONCENTRATION OF TRACERS DUE TO PHOTOLYSIS / O3 PROD & LOSS (kg/kg s-1)
+! ZJOUT(KLON,KLEV,NPHOTO+1)           : Photolysis Rates   O3, NO2, TAU_CLOUD   
+! 
+!     Externals.  
+!     ---------                  
+!                 CHEM_MOCAGE   
+!                 CHEM_MOZART   
+!                 CHEM_TM5   
+!                 CHEM_DECAY   
+
+!
+!     AUTHOR.
+!     -------
+!        JOHANNES FLEMMING  *ECMWF*
+
+!     MODIFICATIONS.
+!     --------------
+!        ORIGINAL : 2009-07-22
+
+
+
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+! NCHEM : number of chemical species
+! YCHEM : Data structure with Chemistry meta data 
+USE YOM_YGFL , ONLY : NCHEM , NCHEM_DV, NCHEM_SCV, YCHEM, YGFL, YEXT   
+USE CHEM_MIX, ONLY : CHEM_SCHEME, LCHEM_DIA, LCHEM_DIAC, LCHEM_DDFLX, LCHEM_ACNOX, LCHEM_LIGHT, &
+                   &  IEXTR_EM, IEXTR_DD, IEXTR_WD, IEXTR_CH, IEXTR_NG, IEXTR_FE, &
+                   &  IEXTR_ROH, IEXTR_ROH_TROP
+!USE YOMLUN   , ONLY : NULOUT 
+
+USE TM5_CHEM_MODULE, ONLY : NPHOTO, NREAC
+
+IMPLICIT NONE
+
+!-----------------------------------------------------------------------
+!*       0.1  ARGUMENTS
+!             ---------
+
+INTEGER(KIND=JPIM),INTENT(IN) :: KSTART, KSTEP, KIDIA , KFDIA , KLON , KLEV, KVCLIS
+INTEGER(KIND=JPIM),INTENT(IN) :: KTRAC, KLEVX, KFLDX, KFLDX2
+INTEGER(KIND=JPIM),INTENT(IN) :: KCHEM(NCHEM)
+
+REAL(KIND=JPRB),INTENT(IN)    :: PTSTEP
+REAL(KIND=JPRB),INTENT(INOUT) :: PEXTRA(KLON,KLEVX,KFLDX),PEXTR2(KLON,KFLDX2)
+REAL(KIND=JPRB),INTENT(IN)    :: PDELP(KLON,KLEV)
+REAL(KIND=JPRB),INTENT(IN)    :: PRSF1(KLON,KLEV)
+REAL(KIND=JPRB),INTENT(IN)    :: PRS1(KLON,0:KLEV)
+REAL(KIND=JPRB),INTENT(IN)    :: PGEOH(KLON,0:KLEV)
+REAL(KIND=JPRB),INTENT(IN)    :: PQP(KLON,KLEV)
+REAL(KIND=JPRB),INTENT(IN)    :: PTP(KLON,KLEV)
+REAL(KIND=JPRB),INTENT(IN)    :: PLP(KLON,KLEV)
+REAL(KIND=JPRB),INTENT(IN)    :: PIP(KLON,KLEV)
+REAL(KIND=JPRB),INTENT(IN)    :: PAP(KLON,KLEV)
+REAL(KIND=JPRB),INTENT(IN)    :: PCOVPTOT(KLON,KLEV)
+REAL(KIND=JPRB),INTENT(IN)    :: PFPLCL(KLON,0:KLEV) 
+REAL(KIND=JPRB),INTENT(IN)    :: PFPLCN(KLON,0:KLEV) 
+REAL(KIND=JPRB),INTENT(IN)    :: PFPLSL(KLON,0:KLEV) 
+REAL(KIND=JPRB),INTENT(IN)    :: PFPLSN(KLON,0:KLEV) 
+REAL(KIND=JPRB),INTENT(IN)    :: PCFLX(KLON,KTRAC)
+REAL(KIND=JPRB),INTENT(INOUT) :: PTENC(KLON,KLEV,KTRAC)
+REAL(KIND=JPRB),INTENT(IN)    :: PCEN(KLON,KLEV,KTRAC) 
+REAL(KIND=JPRB),INTENT(IN)    :: PCSZA(KLON)                  
+REAL(KIND=JPRB),INTENT(IN)    :: PALB(KLON)                   
+REAL(KIND=JPRB),INTENT(IN)    :: PLSM(KLON)                   
+REAL(KIND=JPRB),INTENT(IN)    :: PGELAT(KLON)
+REAL(KIND=JPRB),INTENT(IN)    :: PGELAM(KLON)
+REAL(KIND=JPRB),INTENT(IN)    :: PGEMU(KLON)
+REAL(KIND=JPRB),INTENT(IN)    :: PDV(KLON,NCHEM_DV)
+REAL(KIND=JPRB),INTENT(IN)    :: PKOZO(KLON,KLEV,KVCLIS)
+REAL(KIND=JPRB),INTENT(IN)    :: PGFL(KLON,KLEV,YGFL%NDIM)
+REAL(KIND=JPRB),INTENT(IN)    :: PTENGFL(KLON,KLEV,YGFL%NDIM1)
+
+!
+!*       0.5   LOCAL VARIABLES
+!              ---------------
+INTEGER(KIND=JPIM) :: JK, JL, JT, INO
+REAL(KIND=JPRB)    :: ZDELP(KLON,KLEV)
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+REAL(KIND=JPRB)    :: ZCON(KLON,KLEV,NCHEM) 
+REAL(KIND=JPRB)    :: ZTENC0(KLON,KLEV,NCHEM) 
+REAL(KIND=JPRB)    :: ZTENC1(KLON,KLEV,NCHEM) 
+REAL(KIND=JPRB)    :: ZWLOSS(KLON,NCHEM_SCV)
+REAL(KIND=JPRB)    :: ZDLOSS(KLON,NCHEM_DV)
+REAL(KIND=JPRB)    :: ZBUDR(KLON,KLEV,NCHEM)
+REAL(KIND=JPRB)    :: ZBUDJ(KLON,KLEV,NCHEM)
+REAL(KIND=JPRB)    :: ZJOUT(KLON,KLEV,NPHOTO+1)
+REAL(KIND=JPRB)    :: ZNGFLX(KLON,0:KLEV) 
+REAL(KIND=JPRB)    :: ZCONIN(KLON,KLEV), ZTENCIN(KLON,KLEV), ZTENCOUT(KLON,KLEV)  
+REAL(KIND=JPRB)    :: ZPTROP
+INTEGER(KIND=JPIM) :: IKLEVTROP(KLON)
+!-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
+#include "chem_mocage.intfb.h"
+#include "chem_mozart.intfb.h"
+#include "chem_tm5.intfb.h"
+#include "chem_decay.intfb.h"
+#include "abor1.intfb.h"
+#include "chem_negat.intfb.h"
+#include "chem_scav.intfb.h"
+#include "chem_drydep.intfb.h"
+#include "chem_emi3d.intfb.h"
+#include "chem_inext.intfb.h"
+
+IF (LHOOK) CALL DR_HOOK('CHEM_MAIN',0,ZHOOK_HANDLE)
+
+!*       1.0   Set local values
+!              ---------------
+ ! calculate delta p from full level pressure to make sure that the FE delta p's are not used
+ DO JK=1,KLEV
+   DO JL=KIDIA,KFDIA
+       ZDELP(JL,JK) = PRS1(JL,JK)- PRS1(JL,JK-1)   
+    ENDDO
+ ENDDO
+
+!! calculate no-conservation of diffusion and convection tendencies 
+IF (LCHEM_DIA) THEN
+  DO JT=1,NCHEM
+    DO JK=1,KLEV
+      DO JL=KIDIA,KFDIA
+        ZTENC1(JL,JK,JT) = PTENC(JL,JK,KCHEM(JT))   
+        IF (YCHEM(JT)%LADV ) THEN  
+          ZTENC0(JL,JK,JT) = PTENGFL(JL,JK,YCHEM(JT)%MP1)   
+        ELSE
+          ZTENC0(JL,JK,JT) = 0.0_JPRB  
+        ENDIF 
+      ENDDO
+    ENDDO
+   ENDDO 
+   ZCONIN=0.0_JPRB 
+   CALL CHEM_INEXT( KIDIA , KFDIA  , KLON , KLEV , NCHEM, KLEVX,  ZDELP, PTSTEP,ZTENC1, ZTENC0, ZCONIN)
+   DO JT=1,NCHEM
+     DO JL=KIDIA,KFDIA
+       PEXTRA(JL,JT, IEXTR_FE ) =  PEXTRA(JL,JT, IEXTR_FE ) +  ZCONIN(JL,JT) + PCFLX(JL,KCHEM(JT)) * PTSTEP   
+     ENDDO
+   ENDDO  
+ENDIF
+
+! set starting fields 
+DO JT=1,NCHEM
+    IF (YCHEM(JT)%LADV ) THEN
+      DO JK=1,KLEV
+        DO JL=KIDIA,KFDIA
+       ! set to callpar concentration 
+       ! these concentrations  contain advection and diffusion since update of ZCEN in callpar 
+        ZCON(JL,JK,JT) = PCEN(JL,JK,KCHEM(JT))   
+       ! test use of gfl concentration, i.e. at the start of callpar + full callpar tendencies
+       ! ZCON(JL,JK,JT)  =  PGFL(JL,JK,YCHEM(JT)%MP9_PH) +  PTENC(JL,JK,KCHEM(JT)) * PTSTEP   
+        ZTENC1(JL,JK,JT) = 0.0_JPRB 
+        ZTENC0(JL,JK,JT) = 0.0_JPRB 
+        ENDDO
+      ENDDO
+    ELSE    
+     DO JK=1,KLEV
+      DO JL=KIDIA,KFDIA
+       ! if no advection also no vertical transport, i.e. as at start of callpar 
+         ZCON(JL,JK,JT)  =  PGFL(JL,JK,YCHEM(JT)%MP9_PH) 
+         ZTENC1(JL,JK,JT)  =  0.0_JPRB 
+         ZTENC0(JL,JK,JT)  =  0.0_JPRB 
+      ENDDO
+     ENDDO
+    ENDIF 
+ ENDDO  
+
+
+!*       2.0   Chemistry 
+!              ---------------
+
+SELECT CASE (TRIM(CHEM_SCHEME))
+
+  CASE ("mocage")         
+         
+    CALL CHEM_MOCAGE  (KIDIA  , KFDIA , KLON, KLEV ,  &
+ &     PTSTEP ,ZDELP, PRS1, PRSF1, PTP,PALB, PCSZA,  ZCON ,ZTENC1) 
+      
+  CASE ("mozart")         
+         
+   CALL CHEM_MOZART (KIDIA  , KFDIA , KLON, KLEV ,  &
+ &     PTSTEP ,ZDELP, PRS1, PRSF1, PTP,PALB, PCSZA,  ZCON ,ZTENC1) 
+ 
+      
+  CASE ("tm5")         
+    ! chem_tm5 does not update tendencies         
+    CALL CHEM_TM5 (KSTEP, KIDIA  , KFDIA , KLON, KLEV , KVCLIS,  &
+ &     PTSTEP ,ZDELP, PRS1, PRSF1, PGEOH, PQP, PTP, &
+ &     PLP, PIP, PAP, PALB, PLSM, PCSZA, PGELAT, PGELAM, &
+ &     PGEMU, PKOZO, PDV, ZCON, ZTENC1, ZBUDR, ZBUDJ, ZJOUT ) 
+
+
+! write jo3, jno2 and tau_cloud in extra files 
+!       IF (LCHEM_JOUT) THEN
+!          IPHOTO_MAX=2_JPIM ! only save O3 & NO2 photolysis rates
+!          IPOS = 0 
+!          IF (LCHEM_DIA) IPOS = IEXTR_FE
+!          IF (LCHEM_DIAC) IPOS = IEXTR_PH_TROP 
+!          DO JT = 1, IPHOTO_MAX
+!          DO JK=1,KLEV 
+!          DO JL=KIDIA,KFDIA
+!            PEXTRA(JL,JK,IPOS+JT) =  ZJOUT(JL,JK,JT) 
+!          ENDDO
+!          ENDDO
+!          ENDDO
+!          DO JK=1,6 
+!          DO JL=KIDIA,KFDIA
+!            PEXTRA(JL,JK,IPOS+IPHOTO_MAX+1)=ZJOUT(JL,JK,NPHOTO+1) 
+!          ENDDO
+!          ENDDO
+!          DO JK=7,KLEV 
+!          DO JL=KIDIA,KFDIA
+!             PEXTRA(JL,JK,IPOS+IPHOTO_MAX+1)=0.0_JPRB 
+!          ENDDO
+!          ENDDO
+!       ENDIF 
+
+
+       ! Diagnostics in 3d extra fields
+    IF (LCHEM_DIA) THEN
+      ! chemistry tendencies 
+      CALL CHEM_INEXT( KIDIA , KFDIA  , KLON , KLEV , NCHEM, KLEVX,ZDELP,PTSTEP,ZTENC1,ZTENC0,PEXTRA(:,:, IEXTR_CH))
+
+!          special chemistry diagnostics 
+    IF (LCHEM_DIAC) THEN 
+      ! accumulate tendencies due to reaction with OH
+      CALL CHEM_INEXT( KIDIA , KFDIA  , KLON , KLEV , NCHEM, KLEVX,  ZDELP, PTSTEP, ZBUDR,ZTENC0,PEXTRA(:,:,IEXTR_ROH))
+      ! accumulate tendencies due to photolysis and more detailed O3 budgets
+      CALL CHEM_INEXT( KIDIA , KFDIA  , KLON , KLEV , NCHEM, KLEVX,  ZDELP, PTSTEP, ZBUDJ,ZTENC0, PEXTRA(:,:,IEXTR_ROH))
+
+      ! find approximate trop-strat interface, required for detailed budget information
+       DO JL=KIDIA,KFDIA
+         ZPTROP=23000_JPRB - 14800_JPRB * (COS(PGELAT(JL)))**4_JPIM
+         DO JK = 1,KLEV
+           IF (PRSF1(JL,JK) < ZPTROP) THEN
+             IKLEVTROP(JL) = JK 
+           ELSE
+          ! level found; exit this loop
+              CYCLE
+           ENDIF
+         ENDDO
+       ENDDO
+   
+       ! accumulate tendencies due to reaction with OH, troposphere only 
+       CALL CHEM_INEXT(KIDIA, KFDIA, KLON, KLEV, NCHEM, KLEVX, ZDELP, PTSTEP,  & 
+      &  ZBUDR,ZTENC0,PEXTRA(:,:, IEXTR_ROH_TROP),KTOP=IKLEVTROP)
+        ! accumulate tendencies due to photolysis and more detailed O3 budgets, troposphere only  
+       CALL CHEM_INEXT(KIDIA, KFDIA, KLON, KLEV, NCHEM, KLEVX, ZDELP, PTSTEP, & 
+      &    ZBUDJ,ZTENC0,PEXTRA(:,:, IEXTR_ROH_TROP),KTOP=IKLEVTROP)
+
+      ENDIF ! (LCHEM_DIAC) 
+    ENDIF
+      
+  CASE ("decay")         
+         
+   CALL CHEM_DECAY(KIDIA,KFDIA,KLON,KLEV,PTSTEP, PRSF1, PGELAT, ZCON,ZTENC1) 
+
+  CASE ("linco") 
+
+   ZTENC1(:,:,:) = 0.0_JPRB 
+        
+  CASE DEFAULT
+      
+    CALL ABOR1(" NO CHEMISTRY SCHEME "//TRIM(CHEM_SCHEME) )   
+        
+END SELECT 
+
+!*    3.0 wet deposition
+!           ------------------
+
+  ZTENC0(KIDIA:KFDIA,1:KLEV,1:NCHEM)=ZTENC1(KIDIA:KFDIA,1:KLEV,1:NCHEM) 
+
+! CHEM_SCAV updates tendency 
+!* convective precip 
+
+CALL  CHEM_SCAV &
+  & ( KIDIA , KFDIA  , KLON , KLEV , NCHEM ,NCHEM_SCV,  KSTEP, PTSTEP, &
+  &   PRSF1, ZDELP, PTP, PFPLCL, PFPLCN, PAP, PLP, PIP, ZCON, ZTENC0,  &
+  &   ZTENC1, ZWLOSS )
+
+! write to extra fields for diagnostic  
+IF (LCHEM_DIA) THEN
+  CALL CHEM_INEXT( KIDIA , KFDIA  , KLON , KLEV , NCHEM, KLEVX,  ZDELP, PTSTEP, ZTENC1,ZTENC0, PEXTRA(:,:, IEXTR_WD ))
+ENDIF
+
+
+
+ZTENC0(KIDIA:KFDIA,1:KLEV,1:NCHEM)=ZTENC1(KIDIA:KFDIA,1:KLEV,1:NCHEM) 
+
+! * Grid-scale precip 
+CALL  CHEM_SCAV &
+   & ( KIDIA , KFDIA  , KLON , KLEV , NCHEM ,NCHEM_SCV , KSTEP, PTSTEP, &
+   &   PRSF1, ZDELP, PTP, PFPLSL, PFPLSN, PAP, PLP, PIP, ZCON, ZTENC0,  &
+   &   ZTENC1, ZWLOSS,  PPRCOV = PCOVPTOT )
+
+
+! write flux to extra fields for diagnostic of wet deposition  
+IF (LCHEM_DIA) THEN
+  CALL CHEM_INEXT( KIDIA , KFDIA  , KLON , KLEV , NCHEM, KLEVX,  ZDELP, PTSTEP,ZTENC1,ZTENC0, PEXTRA(:,:, IEXTR_WD ))
+ENDIF
+
+! direct application of dry deposition if not LCHEM_DDFLX or LCHEM_
+!*     3.5 Dry deposition
+!           ------------------
+IF ( .NOT. LCHEM_DDFLX ) THEN
+  ZTENC0(KIDIA:KFDIA,1:KLEV,1:NCHEM)=ZTENC1(KIDIA:KFDIA,1:KLEV,1:NCHEM) 
+  CALL CHEM_DRYDEP &
+ & (  KIDIA , KFDIA  , KLON, KLEV , NCHEM , NCHEM_DV, PTSTEP, &
+ &    PGEOH, ZDELP, PDV, ZCON, ZTENC0, ZTENC1 , ZDLOSS )
+
+! write flux to extra fields for diagnostic of dry deposition 
+! if LCHEM_DDFLX pextra(:,:,IEXTR_DD) has been filled in gems init 
+  IF (LCHEM_DIA) THEN
+    CALL CHEM_INEXT( KIDIA , KFDIA  , KLON , KLEV , NCHEM, KLEVX,  ZDELP, PTSTEP, ZTENC1,ZTENC0,PEXTRA(:,:, IEXTR_DD ))
+  ENDIF
+ENDIF
+
+!*   4.0 add 3D  NO emissions ifrom Air craft and Lightning, see culight
+!*
+IF (LCHEM_ACNOX .OR. LCHEM_LIGHT) THEN
+  INO=-1
+  DO JT=1,NCHEM
+    IF (TRIM (YCHEM(JT)%CNAME) == 'NO' ) INO=JT 
+  ENDDO 
+  IF ( TRIM(YEXT(1)%CNAME) == 'EMIAC' .AND. LCHEM_ACNOX ) THEN  
+    ZTENC0(KIDIA:KFDIA,1:KLEV,INO)=ZTENC1(KIDIA:KFDIA,1:KLEV,INO) 
+    ZTENCIN(KIDIA:KFDIA,1:KLEV) = PGFL(KIDIA:KFDIA,1:KLEV,YEXT(1)%MP9_PH)
+    CALL  CHEM_EMI3D &
+     & ( KIDIA , KFDIA  , KLON , KLEV , NCHEM , ZDELP, ZTENCIN, ZTENC0(:,:,INO), ZTENC1(:,:,INO))
+    IF (LCHEM_DIA) THEN
+      CALL CHEM_INEXT(KIDIA, KFDIA, KLON, KLEV,1,1,ZDELP,PTSTEP,ZTENC1(:,:,INO),ZTENC0(:,:,INO),PEXTRA(:,NCHEM+1,IEXTR_EM))
+    ENDIF
+  ELSE
+    CALL ABOR1(" 3d EMIAC field not defined - check namelist ")
+  ENDIF
+
+  IF ( TRIM(YEXT(2)%CNAME) == 'EMILI' .AND. LCHEM_LIGHT ) THEN  
+    ZTENC0(KIDIA:KFDIA,1:KLEV,INO)=ZTENC1(KIDIA:KFDIA,1:KLEV,INO) 
+    ZTENCIN(KIDIA:KFDIA,1:KLEV) = PGFL(KIDIA:KFDIA,1:KLEV,YEXT(2)%MP9_PH)
+    CALL  CHEM_EMI3D &
+ &   ( KIDIA , KFDIA  , KLON , KLEV , NCHEM , ZDELP, ZTENCIN, ZTENC0(:,:,INO), ZTENC1(:,:,INO))
+    IF (LCHEM_DIA) THEN
+      CALL CHEM_INEXT(KIDIA, KFDIA, KLON, KLEV, 1, 1,ZDELP, PTSTEP,ZTENC1(:,:,INO),ZTENC0(:,:,INO),PEXTRA(:,NCHEM+2,IEXTR_EM))
+    ENDIF
+  ELSE
+    CALL ABOR1(" 3d EMILI field not defined - check namelist ")
+  ENDIF
+ENDIF
+
+!*       5.0   Update tendencies 
+!              ---------------
+DO JT=1,NCHEM 
+     ! WRITE(NULOUT,*) ' Species ', JT , YCHEM(JT)%CNAME,  
+    ! loop over levels
+    DO JK=1,KLEV
+     ! loop over points  
+     DO JL=KIDIA,KFDIA
+         ! add new tendency to input tendency  
+         !        PTENC(JL,JK,KCHEM(JT))  =  0.0_JPRB 
+        PTENC(JL,JK,KCHEM(JT))  =  PTENC(JL,JK,KCHEM(JT)) + &
+  &                                 ZTENC1(JL,JK,JT)
+      ENDDO
+    ENDDO
+ENDDO
+
+!*       6.0   correct negative tendencies 
+! in order to use aert-neg we set aer minval to chem minval 
+!              ---------------
+ 
+ DO JT=1,NCHEM
+  IF(YCHEM(JT)%LNEGFIX) THEN
+
+     ZCONIN(KIDIA:KFDIA,1:KLEV)  = PGFL(KIDIA:KFDIA,1:KLEV,YCHEM(JT)%MP9_PH)    
+     ZTENCIN(KIDIA:KFDIA,1:KLEV) = PTENC(KIDIA:KFDIA,1:KLEV,KCHEM(JT))    
+
+     CALL CHEM_NEGAT &
+      & ( KIDIA   , KFDIA , KLON , KLEV, &
+      &   PTSTEP  ,   ZCONIN , ZTENCIN, PRS1, &
+      &   ZNGFLX , ZTENCOUT )
+
+!    DO JK=1,KLEV
+!      DO JL=KIDIA,KFDIA
+!        IF ( ZCONIN(JL,JK) + PTSTEP* ZTENCOUT(JL,JK) < 0.0_JPRB ) THEN
+!          WRITE(NULOUT,*) ' NEGATIVE  CONC PROJECTED in CHEM_MAIN after correction',JL,JK, JT , YCHEM(JT)%CNAME
+!          WRITE(NULOUT,*) ' MINVALUES ',ZCONIN(JK,JL) + PTSTEP* ZTENCOUT(JL,JK), ZCONIN(JK,JL), ZTENCOUT(JL,JK) 
+!          CALL ABOR1( " IN CHEM_MAIN AER_NEG did not work ")
+!        ENDIF
+!      ENDDO
+!    ENDDO  
+
+   IF (LCHEM_DIA) THEN
+     PEXTRA(KIDIA:KFDIA,JT,IEXTR_NG ) =  PEXTRA(KIDIA:KFDIA,JT,IEXTR_NG ) -  ZNGFLX(KIDIA:KFDIA,KLEV) * PTSTEP 
+   ENDIF
+
+     ! adapted tendency back in tendency array
+      PTENC(KIDIA:KFDIA,1:KLEV,KCHEM(JT)) = ZTENCOUT(KIDIA:KFDIA,1:KLEV)
+   ENDIF
+ENDDO
+
+IF (LHOOK) CALL DR_HOOK('CHEM_MAIN',1,ZHOOK_HANDLE )
+END SUBROUTINE CHEM_MAIN 
+
+

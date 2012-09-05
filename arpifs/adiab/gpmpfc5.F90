@@ -60,7 +60,7 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMDIM   , ONLY : LVOR     ,LUVDER
 USE YOMDYNA  , ONLY : LNHXDER
-USE YOMGMV   , ONLY : YT5
+USE YOMGMV5  , ONLY : YT5
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 
 !     ------------------------------------------------------------------

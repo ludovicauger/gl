@@ -17,6 +17,7 @@ MODULE varbc_rad
 !   11/03/2009   W. Bell  Windsat changes
 !   Paul Poli   2011/03/03   Specify quality control parameters, RAD-only coldstart
 !   22/03/2011   Niels Bormann  Add ATMS
+!   23/11/2011  C. Lupu Add ch8 for Met-9 ASR
 !------------------------------------------------------------------------
 USE parkind1, ONLY : JPIM, JPRB
 USE parcma  , ONLY : JPMXTOCH 
@@ -25,16 +26,16 @@ USE yomlun  , ONLY : NULOUT, NULNAM
 USE yomancs , ONLY : RMDI 
 USE yomcosjo, ONLY : JOT
 USE yomcoctp, ONLY : NSATEM, NGTHRB
-USE yomct0b , ONLY : LECMWF
-USE yomtvrad, ONLY : SATGRP_TABLE, NSATGRP, MXSENSOR, &
+USE yomct0  , ONLY : LECMWF
+USE yomsats , ONLY : SATGRP_TABLE, NSATGRP, MXSENSOR, &
                    & msensor_HIRS, msensor_MSU, msensor_SSU, &
                    & msensor_IRAS, msensor_MWTS, msensor_MWHS, msensor_MWRI, &
                    & msensor_AMSUA, msensor_AMSUB, msensor_MHS, msensor_SSMI, &
                    & msensor_METEOSAT, msensor_GOESIMG, msensor_AIRS, &
                    & msensor_MTSATIMG, msensor_MSG, msensor_MSG_HR, msensor_VISSR, &
                    & msensor_SSMIS, msensor_AMSRE, msensor_TMI, &
-                   & msensor_IASI, msensor_WINDSAT, msensor_ATMS,  &
-                   & AIRSCHAN, IASICHAN, M__NumIASICHANs
+                   & msensor_IASI, msensor_CRIS, msensor_WINDSAT, msensor_ATMS,  &
+                   & AIRSCHAN, IASICHAN, M__NumIASICHANs, CRISCHAN, M__NumCRISCHANs
 USE varbc_pred, ONLY: NPREDCS_RAD, NQCPARMS
 USE varbc_table, ONLY: CSTART_ZERO, CSTART_MODE
 
@@ -119,12 +120,12 @@ TYPE(type_config)  :: yconfig(0:MXSENSOR,1:JPMXTOCH)
 LOGICAL            :: lbc_rad, lcoldstart_rad
 LOGICAL            :: lbc_HIRS,  lbc_MSU,      lbc_SSU,   lbc_AMSUA, lbc_AMSUB, &
                     & lbc_IRAS,  lbc_MWTS,     lbc_MWHS,  lbc_MWRI, &
-                    & lbc_SSMI,  lbc_METEOSAT, lbc_AIRS,  lbc_IASI,  lbc_GOESIMG, &
+                    & lbc_SSMI,  lbc_METEOSAT, lbc_AIRS,  lbc_IASI, lbc_CRIS, lbc_GOESIMG, &
                     & lbc_MSG,   lbc_MTSATIMG, lbc_VISSR, lbc_MHS,   lbc_SSMIS, &
                     & lbc_AMSRE, lbc_TMI,      lbc_MSG_HR, lbc_WINDSAT, lbc_ATMS
 INTEGER(KIND=JPIM) :: nbg_HIRS,  nbg_MSU,      nbg_SSU,   nbg_AMSUA, nbg_AMSUB, &
                     & nbg_IRAS,  nbg_MWTS,     nbg_MWHS,  nbg_MWRI, &
-                    & nbg_SSMI,  nbg_METEOSAT, nbg_AIRS,  nbg_IASI,  nbg_GOESIMG, &
+                    & nbg_SSMI,  nbg_METEOSAT, nbg_AIRS,  nbg_IASI, nbg_CRIS,  nbg_GOESIMG, &
                     & nbg_MSG,   nbg_MTSATIMG, nbg_VISSR, nbg_MHS,   nbg_SSMIS, &
                     & nbg_AMSRE, nbg_TMI,      nbg_MSG_HR, nbg_WINDSAT, nbg_ATMS
 LOGICAL            :: lconst             ! Keep all VarBC parameters fixed
@@ -139,12 +140,12 @@ NAMELIST /NAMVARBC_RAD/ yconfig, &
                 & lcoldstart_rad, &
                 & lbc_HIRS,  lbc_MSU,      lbc_SSU,   lbc_AMSUA, lbc_AMSUB, &
                 & lbc_IRAS,  lbc_MWTS,     lbc_MWHS,  lbc_MWRI, &
-                & lbc_SSMI,  lbc_METEOSAT, lbc_AIRS,  lbc_IASI,  lbc_GOESIMG, &
+                & lbc_SSMI,  lbc_METEOSAT, lbc_AIRS,  lbc_IASI,   lbc_CRIS, lbc_GOESIMG, &
                 & lbc_MSG,   lbc_MTSATIMG, lbc_VISSR, lbc_MHS,   lbc_SSMIS, &
                 & lbc_AMSRE, lbc_TMI,      lbc_MSG_HR, lbc_WINDSAT, lbc_ATMS, & 
                 & nbg_HIRS,  nbg_MSU,      nbg_SSU,   nbg_AMSUA, nbg_AMSUB, &
                 & nbg_IRAS,  nbg_MWTS,     nbg_MWHS,  nbg_MWRI, &
-                & nbg_SSMI,  nbg_METEOSAT, nbg_AIRS,  nbg_IASI,  nbg_GOESIMG, &
+                & nbg_SSMI,  nbg_METEOSAT, nbg_AIRS,  nbg_IASI,  nbg_CRIS, nbg_GOESIMG, &
                 & nbg_MSG,   nbg_MTSATIMG, nbg_VISSR, nbg_MHS,   nbg_SSMIS, &
                 & nbg_AMSRE, nbg_TMI,      nbg_MSG_HR, nbg_WINDSAT, nbg_ATMS,&
                 & lconst, lmode, lmaskrs, lcld_AIRS, ncld_AIRS, ncstart_rad
@@ -158,6 +159,7 @@ END INTERFACE
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "read_iasichans.intfb.h"
+#include "read_crischans.intfb.h"
 
 ! ========
 CONTAINS
@@ -321,12 +323,12 @@ yconfig(msensor_METEOSAT, 1)%npredcs(1:4) = (/0,1,2,4/)
 yconfig(msensor_METEOSAT, 2)%nparam = 1
 yconfig(msensor_METEOSAT, 2)%npredcs(1:1) = (/0/)
 
-DO ic = 2, 7
+DO ic = 2, 8
   SELECT case (ic)
   case (2:3)
     yconfig(msensor_MSG, ic)%nparam = 4
     yconfig(msensor_MSG, ic)%npredcs(1:4) = (/0,1,2,4/)
-  case (6)
+  case (6,8)
     yconfig(msensor_MSG, ic)%nparam = 1
     yconfig(msensor_MSG, ic)%npredcs(1:1) = (/0/)
   case (4,7)
@@ -393,6 +395,23 @@ DO i = 1, SIZE(IASICHAN)
   END SELECT
 ENDDO
 ENDIF
+
+IF (.NOT.(ALLOCATED(CRISCHAN))) THEN
+  CALL read_crischans(ierr)        ! Get the cris channels if required
+  IF (ierr==1) CALL ABOR1(myname//': Problem reading crisCHAN')
+ENDIF
+
+IF (M__NumCRISCHANs > 0) THEN
+DO i = 1, SIZE(CRISCHAN)
+  ic = CRISCHAN(i)
+  SELECT case (ic)
+  case default
+    yconfig(msensor_CRIS, ic)%nparam = 4
+    yconfig(msensor_CRIS, ic)%npredcs(1:4) = (/0,8,9,10/)
+  END SELECT
+ENDDO
+ENDIF
+
 
 DO ic = 1, 24
   SELECT case (ic)
@@ -461,6 +480,7 @@ lbc_MTSATIMG = .true.
 lbc_VISSR    = .true.
 lbc_AIRS     = .true.
 lbc_IASI     = .true.
+lbc_CRIS     = .true.
 lbc_SSMIS    = .true.
 lbc_AMSRE    = .true.
 lbc_TMI      = .true.
@@ -493,6 +513,7 @@ nbg_MTSATIMG = 5000
 nbg_VISSR    = 5000
 nbg_AIRS     = 5000
 nbg_IASI     = 5000
+nbg_CRIS     = 5000
 nbg_SSMIS    = 5000
 nbg_AMSRE    = 5000
 nbg_TMI      = 5000
@@ -547,6 +568,7 @@ IF (.NOT. lbc_MTSATIMG) yconfig(msensor_MTSATIMG,:)%nparam = 0
 IF (.NOT. lbc_VISSR   ) yconfig(msensor_VISSR   ,:)%nparam = 0
 IF (.NOT. lbc_AIRS    ) yconfig(msensor_AIRS    ,:)%nparam = 0  
 IF (.NOT. lbc_IASI    ) yconfig(msensor_IASI    ,:)%nparam = 0  
+IF (.NOT. lbc_CRIS    ) yconfig(msensor_CRIS    ,:)%nparam = 0  
 IF (.NOT. lbc_SSMIS   ) yconfig(msensor_SSMIS   ,:)%nparam = 0 
 IF (.NOT. lbc_AMSRE   ) yconfig(msensor_AMSRE   ,:)%nparam = 0 
 IF (.NOT. lbc_TMI     ) yconfig(msensor_TMI     ,:)%nparam = 0
@@ -572,6 +594,7 @@ yconfig(msensor_MTSATIMG,:)%nbgstdv = nbg_MTSATIMG
 yconfig(msensor_VISSR   ,:)%nbgstdv = nbg_VISSR   
 yconfig(msensor_AIRS    ,:)%nbgstdv = nbg_AIRS    
 yconfig(msensor_IASI    ,:)%nbgstdv = nbg_IASI    
+yconfig(msensor_CRIS    ,:)%nbgstdv = nbg_CRIS    
 yconfig(msensor_SSMIS   ,:)%nbgstdv = nbg_SSMIS   
 yconfig(msensor_AMSRE   ,:)%nbgstdv = nbg_AMSRE   
 yconfig(msensor_TMI     ,:)%nbgstdv = nbg_TMI     

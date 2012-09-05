@@ -93,9 +93,6 @@ integer :: days_since_beginning_of_the_year(13)=(/0,31, 59, 90, 120, 151, 181,21
        date_yy=dd+days_since_beginning_of_the_year(mm)
      endif
    endif
-   
-   
-
 
 end subroutine date_year
 

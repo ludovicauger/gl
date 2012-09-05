@@ -4,7 +4,7 @@
 #                                          #
 #    Written by:  Jos de Kloe, KNMI        #
 #    created:     22-Nov-2005              #
-#    last change: 01-Aug-2007              #
+#    last change: 19-Jul-2011              #
 #------------------------------------------#
 
 # General settings and compiler options
@@ -12,6 +12,11 @@ include  ../Makeoptions
 
 # include a little file defining which support objects to use
 include ../support/Objects.txt
+
+# include the ee_cfi library in case we wish to use it
+# this defines the LIBS_DIR and LIBS variables
+include ../Systemsettings
+include ../library_definition
 
 # include the dependency to the support modules in the compiler options
 MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT)
@@ -32,7 +37,7 @@ all: $(EXECUTABLE1)
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE1) \
-                $(EXECUTABLE1).o $(OBJECTS1)
+                $(EXECUTABLE1).o $(OBJECTS1) $(LIBS_DIR) $(LIBS)
 
 # make all needed object files
 $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)

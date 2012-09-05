@@ -1,27 +1,10 @@
 SUBROUTINE SUGEM1A
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMARG   , ONLY : NULOEN   ,NUMEN    ,NARGS    ,NUHTYP   ,NUSTTYP  ,&
- & USTRET   ,UMUCEN   ,ULOCEN  
-USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGSUR   ,NDGSAG   ,&
- & NDGENG   ,NDLON    ,NSMAX    ,NCMAX    ,NTMAX  
-USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,NSTTYP   ,NHTYP    ,&
- & REFLCAPE ,REFLKUO  ,REFLRHC  ,NDGLU ,&
- & RMUCEN   ,RLOCEN   ,RSTRET   ,RNLGINC  
-USE YOMCT0   , ONLY : LFPART2  ,NCONF     ,NPRINTLEV,LOUTPUT
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
-USE YOEPHY   , ONLY : LEPHYS
-USE YOMNMIA  , ONLY : LRPIMP   ,LTRANS   ,LNOINI
-USE YOMFPG   , ONLY : FPNLGINC
-
 !**** *SUGEM1A*  - Initialize geometry parameters - first part
 
 !     Purpose.
 !     --------
-!           Initialize geometry
+!           Initialize geometry: compute NMENG and NDGLU.
 
 !**   Interface.
 !     ----------
@@ -40,10 +23,7 @@ USE YOMFPG   , ONLY : FPNLGINC
 
 !     Externals.
 !     ----------
-!                   SUGAWA -  calculate Gaussian latitudes
-!                   SURGRI -  read NLOEN on namelist
-!                   SUNMEN -  initialize NMENG
-!                   Is called by SU0YOMB
+
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
@@ -60,349 +40,123 @@ USE YOMFPG   , ONLY : FPNLGINC
 !      F. Bouyssel 05-03-01 REFLRHC
 !      K. Yessad (Sept 2008): Gaussian lat and weights => dummy arg
 !      K. Yessad (Sept 2008): Prune conf 951.
-!      K.Yessad (Nov 2008): rename arp/SUGAW into arp/SUGAWA.
+!      K. Yessad (Nov 2008): rename arp/SUGAW into arp/SUGAWA.
 !      K. Yessad (Aug 2009): prune conf 912, externalise conf 911.
+!      K. Yessad (May 2012): simplifications; namelist variables in SUGEM_NAML.
+!     ------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+
+USE YOMARG   , ONLY : NUMEN    ,NARGS
+USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGSUR   ,NDGSAG   ,NDGENG   ,NSMAX
+USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV,LOUTPUT ,LECMWF
+USE YOMLUN   , ONLY : NULOUT
+USE YOMGEM   , ONLY : NMENG    ,NDGLU    ,RNLGINC  
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-!     ------------------------------------------------------------------
-
-#include "namgem.h"
-
-!     ------------------------------------------------------------------
-!     IFFTP0(J) : 0 ===> possible to use J for the FFT 's
-!                 1 ===> not possible
 INTEGER(KIND=JPIM) :: IDGLU(0:NSMAX,NDGSAG:NDGNH)
-REAL(KIND=JPRB) :: ZMU(NDGLG)
-REAL(KIND=JPRB) :: ZSQM2(NDGSAG:NDGENG),ZW(NDGLG),ZNLGINC
-
-INTEGER(KIND=JPIM) ::  J, JGL, JGLSUR, JM,IDNLGINC
-
-LOGICAL :: LLGRID
-
-! -- ky: for call to SUGAWA --------------
-INTEGER(KIND=JPIM) :: IDGLG,ISTART,IK,IODD,JN
-REAL(KIND=JPRB),ALLOCATABLE :: ZFN(:,:), ZFNLAT(:)
-REAL(KIND=JPRB) :: ZFNN
-! ----------------------------------------
+INTEGER(KIND=JPIM) :: IDIF(1:(NDGLG+1)/2)
+INTEGER(KIND=JPIM) :: JGL,JM
+LOGICAL :: LL_FROM_CL, LL_RECOMPUTE_NMENG
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
-#include "posnam.intfb.h"
-#include "sugawa.intfb.h"
-#include "sunmen.intfb.h"
-#include "surgri.intfb.h"
+INTERFACE
+#include "trans_inq.h"
+END INTERFACE
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SUGEM1A',0,ZHOOK_HANDLE)
-
 !     ------------------------------------------------------------------
-!*       1.    Initialize YOMGEM.
-!              ------------------
 
-!*    1.1   SET DEFAULT VALUES.
+!*       1.    Get NMENG and NDGLU from transform setup.
+!              -----------------------------------------
 
-REFLKUO=17558._JPRB
-REFLCAPE=89558._JPRB
-REFLRHC=150000._JPRB
-
-!        1.1.1 Set implicit default values
-
-IF (NARGS /= 0.OR.LFPART2) THEN
-  RMUCEN =UMUCEN
-  RLOCEN =ULOCEN
-  RSTRET =USTRET
-  NSTTYP =NUSTTYP
-  NHTYP  =NUHTYP
-! We try to guess the value of RNLGINC : 0., 0.1, 0.2, ...,0.5, ... or 1. : 
-  IF (ABS(RSTRET-1.0_JPRB)>100.0_JPRB*TINY(1.0_JPRB)) THEN
-    ZNLGINC=REAL(NDLON-3-2*NSMAX,JPRB)/REAL(NSMAX,JPRB)
-  ELSE
-    ZNLGINC=REAL(NDLON-1-2*NSMAX,JPRB)/REAL(NSMAX,JPRB)
-  ENDIF
-  IDNLGINC=NINT(ZNLGINC*10._JPRB)
-  RNLGINC=REAL(IDNLGINC,JPRB)/10._JPRB
-ELSE
-  RMUCEN =1._JPRB
-  RLOCEN =0._JPRB
-  RSTRET =1._JPRB
-  NSTTYP =1
-  NHTYP  =0
-  RNLGINC=1._JPRB
-ENDIF
-
-!        1.1.2 Modify default values according to LECMWF
-
-IF (LECMWF) THEN
-  LLGRID=NSMAX > (NDLON+3)/3
-  IF (LLGRID) THEN
-    RNLGINC=0._JPRB
-  ELSE
-    RNLGINC=1._JPRB
-  ENDIF
-ENDIF
-
-!*    1.2 MODIFY VALUES
-
-!        1.2.1  READ NAMELIST.
-
-CALL POSNAM(NULNAM,'NAMGEM')
-READ(NULNAM,NAMGEM)
-
-!        1.2.2  OVERWRITE NAMELIST WITH COMMAND LINE ARGUMENTS
-IF (NARGS /= 0.OR.LFPART2) THEN
-  IF (RSTRET /= USTRET) THEN
-    RSTRET=USTRET
-    WRITE(NULERR,*) 'RSTRET  OVERWRITTEN BY COMAND LINE'
-  ENDIF
-  IF (RMUCEN /= UMUCEN) THEN
-    RMUCEN=UMUCEN
-    WRITE(NULERR,*) 'RMUCEN  OVERWRITTEN BY COMAND LINE'
-  ENDIF
-  IF (RLOCEN /= ULOCEN) THEN
-    RLOCEN=ULOCEN
-    WRITE(NULERR,*) 'RLOCEN  OVERWRITTEN BY COMAND LINE'
-  ENDIF
-  IF (NHTYP /= NUHTYP) THEN
-    NHTYP=NUHTYP
-    WRITE(NULERR,*) 'NHTYP  OVERWRITTEN BY COMAND LINE'
-  ENDIF
-  IF (NSTTYP /= NUSTTYP) THEN
-    NSTTYP=NUSTTYP
-    WRITE(NULERR,*) 'NSTTYP  OVERWRITTEN BY COMAND LINE'
-  ENDIF
-ENDIF
-
-!        1.2.3  RESET VARIABLES AND TEST
-
-IF (LEPHYS.AND.NSTTYP /= 1) THEN
-  WRITE(NULOUT,FMT='('' ERROR NSTTYP MUST BE 1 IF LEPHYS=.TRUE.'')')
-  CALL ABOR1(' SUGEM1A ')
-ENDIF
-
-IF (NSTTYP == 1) THEN
-  RMUCEN=1._JPRB
-  RLOCEN=0._JPRB
-ENDIF
-
-IF (LFPART2) THEN
-  RNLGINC=FPNLGINC
-ENDIF
-RNLGINC=MIN(1.0_JPRB,MAX(0.0_JPRB,RNLGINC))
-
-WRITE(NULOUT,FMT='('' NSTTYP = '',I6,&
- & '' RMUCEN = '',E13.7,'' RLOCEN = '',E13.7,&
- & '' RSTRET = '',E13.7)')NSTTYP,RMUCEN,RLOCEN,RSTRET  
-WRITE(NULOUT,FMT='('' NHTYP  = '',I6)') NHTYP
-
-!*    1.3   CHECK LOGICAL SWITCHES IN YOMNMIA
-
-! RSTRET < 1. not allowed
-IF ((RSTRET-1.0_JPRB) < -1.E-14_JPRB)&
- & CALL ABOR1( ' RSTRET < 1. NOT ALLOWED, CHANGE THE POLE !')  
-! No stretching or rotation : normal modes on transformed sphere not allowed
-IF (ABS(RSTRET-1.0_JPRB) < 1.E-14_JPRB .OR. NSTTYP /= 1.OR. LRPIMP) THEN
-  IF (.NOT.LNOINI .AND. LTRANS)CALL ABOR1(' LTRANS=.T. NOT ALLOWED !')
-ENDIF
-! Normal modes are to be used in config. 1
-IF ((NCONF == 1.OR.NCONF == 302).AND. .NOT.LNOINI) THEN
-! No stretching
-  IF (ABS(RSTRET-1.0_JPRB) < 1.E-14_JPRB) THEN
-    IF (NTMAX /= NSMAX)CALL ABOR1(' IF NO STRETCHING NTMAX=NSMAX !')
-    IF (NCMAX /= NSMAX)CALL ABOR1(' IF NO STRETCHING NCMAX=NSMAX !')
-  ELSE
-! Stretching
-    IF (NTMAX > NSMAX+10) CALL ABOR1(' CHECK NTMAX !')
-    IF (LTRANS .AND. NTMAX /= NCMAX)&
-     & CALL ABOR1(' NNMI ON TRANSF. SPHERE REQUIRES NTMAX=NCMAX !')  
-    IF (.NOT.LTRANS.AND.NCMAX < NINT(RSTRET*NSMAX))&
-     & WRITE(NULOUT,FMT='('' WARNING : NCMAX < RSTRET*NSMAX !'')')  
-  ENDIF
+CALL TRANS_INQ(KNMENG=NMENG(1:NDGLG),KDGLU=NDGLU(0:NSMAX))
+IF (NDGSUR > 0) THEN
+!DIR$ IVDEP
+  DO JGL=1,NDGSUR
+    NMENG(1-JGL)=NMENG(JGL)
+    NMENG(NDGLG+JGL)=NMENG(NDGLG+1-JGL)
+  ENDDO
 ENDIF
 
 !     ------------------------------------------------------------------
-!*       3.    Initialize NLOENG and NMENG.
-!              --------------------------
 
-!*    3.1   Preparations
+!*       2.    Correct NMENG and NDGLU from command line if required.
+!              ------------------------------------------------------
 
-! ky: Calls a version of SUGAW which should be the mirror of the
-!     current version of tfl/module/sugaw_mod.F90.
-!     We cannot currently call tfl/module/sugaw_mod.F90 here because
-!     a subset of the TFL setup must be computed before (work expected
-!     to be done for CY37).
-!     Not that Gaussian weights and latitudes are re-computed by
-!     tfl/module/sugaw_mod.F90 during the TFL set-up calculations.
+LL_FROM_CL=(.NOT.LECMWF .AND. (NARGS /= 0) .AND. .NOT.LFPART2)
 
-! * preliminary calculations to compute input quantity ZFNLAT
-!   (k.y.: coded after what I found in tfl/module/suleg_mod.F90).
-IDGLG=NDGLG
-ISTART=1
-ALLOCATE(ZFN(0:IDGLG,0:IDGLG))
-ALLOCATE(ZFNLAT(0:IDGLG/2))
-! Belousov, Swarztrauber use ZFN(0,0)=SQRT(2._JPRB)
-! IFS normalisation chosen to be 0.5*Integral(Pnm**2) = 1
-ZFN(0,0)=2._JPRB
-DO JN=ISTART,IDGLG
-  ZFNN=ZFN(0,0)
-  DO JGL=1,JN
-    ZFNN=ZFNN*SQRT(1._JPRB-0.25_JPRB/REAL(JGL**2,JPRB))
-  ENDDO
-  IODD=MOD(JN,2)
-  ZFN(JN,JN)=ZFNN
-  DO JGL=2,JN-IODD,2
-    ZFN(JN,JN-JGL)=ZFN(JN,JN-JGL+2) &
-     & *REAL((JGL-1)*(2*JN-JGL+2),JPRB)/REAL(JGL*(2*JN-JGL+1),JPRB)
-  ENDDO
-ENDDO
-IODD=MOD(IDGLG,2)
-IK=IODD
-DO JGL=IODD,IDGLG,2
-  ZFNLAT(IK)=ZFN(IDGLG,JGL)
-  IK=IK+1
-ENDDO
+IF (LL_FROM_CL) THEN
 
-! * call to SUGAWA:
-CALL SUGAWA(NDGLG,ZFNLAT,ZSQM2(1),ZMU,ZW)
+  ! NMENG taken from command line (file frame):
 
-! * deallocations:
-DEALLOCATE(ZFN)
-DEALLOCATE(ZFNLAT)
+  ! First we control that the value of RNLGINC correspond to what is in file
+  ! if not we overwrite NMENG with the input file values
+  ! but we signal this mismatch by setting RNLGINC=999.
 
-DO JGL = 1, NDGLG
-  ZSQM2(JGL)=SQRT(1.0_JPRB-ZMU(JGL)*ZMU(JGL))
-ENDDO
-IF (NDGSAG <= -1) THEN
-!DIR$ IVDEP
-!OCL NOVREC
-  DO JGLSUR = 1, NDGSUR
-    ZSQM2(1-JGLSUR)=ZSQM2(JGLSUR)
-  ENDDO
-!DIR$ IVDEP
-!OCL NOVREC
-  DO JGLSUR = 1, NDGSUR
-    ZSQM2(NDGLG+JGLSUR)=ZSQM2(NDGLG+1-JGLSUR)
-  ENDDO
-ENDIF
-
-!*    3.2   Initialize NLOENG, NHTYP = 0
-IF (NHTYP == 0) THEN
-  DO JGL = NDGSAG, NDGENG
-    NLOENG(JGL)=NDLON
-  ENDDO
-
-!*    3.3   Initialize NLOENG, NHTYP = 1
-ELSEIF (NHTYP == 1) THEN
-
-  CALL ABOR1('SUGEM2 : NHTYP=1 HAS BEEN REMOVED') 
-
-!*    3.4   Initialize NLOENG from namelist namgem1, NHTYP = 2
-ELSEIF (NHTYP == 2) THEN
-  IF (NARGS /= 0.OR.LFPART2) THEN
-    DO J = 1, (NDGLG+1)/2
-      NLOENG(J)=NULOEN(J)
-    ENDDO
-    DO J = (NDGLG+1)/2+1, NDGLG
-      NLOENG(J)=NULOEN(NDGLG-J+1)
-    ENDDO
-    IF (NDGSAG <= 0) THEN
-      NLOENG(0)=NLOENG(1)
-      NLOENG(NDGLG+1)=NLOENG(NDGLG)
-    ENDIF
-  ELSE
-    CALL SURGRI(NULNAM,NULOUT,NDGLG,NDGSAG,NDGENG,NLOENG)
-  ENDIF
-
-  IF (NDGSAG <= -1) THEN
-!DIR$ IVDEP
-!OCL NOVREC
-    DO JGLSUR = 1, NDGSUR
-      NLOENG(1-JGLSUR)=NLOENG(JGLSUR)
-      NLOENG(NDGLG+JGLSUR)=NLOENG(NDGLG+1-JGLSUR)
-    ENDDO
-  ENDIF
-ELSE
-  WRITE(NULOUT,FMT='('' ERROR NHTYP '')')
-  CALL ABOR1(' SUGEM1A ')
-ENDIF
-
-!*    3.5   initialisation NMEN
-
-WRITE(NULOUT,FMT='('' RNLGINC  = '',E13.7)') RNLGINC
-
-CALL SUNMEN(NSMAX,NHTYP,NDGLG,NLOENG,ZSQM2,NDGSAG,NDGENG,NMENG,RNLGINC)
-
-IF (.NOT.LECMWF .AND. (NARGS /= 0) .AND. .NOT.LFPART2) THEN
-
-! First we control that the value of RNLGINC correspond to what is in file
-! if not we overwrite NMENG with the input file values
-! but we signal this mismatch by setting RNLGINC=999.
   DO JGL = 1, (NDGLG+1)/2
-    IF ( NMENG(JGL) /= NUMEN(JGL) ) THEN
-      WRITE(NULOUT,'(''NMENG IN FILE AND RNLGINC IN NAMELIST OR COMMAND'', &
-       & '' LINE MISMATCH'')')  
-      RNLGINC=999._JPRB
-      WRITE(NULOUT,FMT='('' RNLGINC RESET TO '',E13.7)') RNLGINC
-      DO J = 1, (NDGLG+1)/2
-        NMENG(J)=NUMEN(J)
-      ENDDO
-      DO J = (NDGLG+1)/2+1, NDGLG
-        NMENG(J)=NUMEN(J)
-      ENDDO
-      IF (NDGSAG <= 0) THEN
-        NMENG(0)=NMENG(1)
-        NMENG(NDGLG+1)=NMENG(NDGLG)
-      ENDIF
-      IF (NDGSAG <= -1) THEN
+    IDIF(JGL)=NMENG(JGL)-NUMEN(JGL)
+  ENDDO
+  LL_RECOMPUTE_NMENG=.FALSE.
+  IF (ANY(IDIF(1:(NDGLG+1)/2) /= 0)) THEN
+    WRITE(NULOUT,'('' SUGEM1A: NMENG IN FILE AND RNLGINC IN NAMELIST OR COMMAND LINE MISMATCH'')')  
+    RNLGINC=999._JPRB
+    WRITE(NULOUT,FMT='('' RNLGINC RESET TO '',E13.7, '' IN SUGEM1A '')') RNLGINC
+    LL_RECOMPUTE_NMENG=.TRUE.
+  ENDIF
+
+  IF (LL_RECOMPUTE_NMENG) THEN
+    ! NMENG got from TRANS_INQ has not the right value; copy NUMEN on NMENG.
+    NMENG(1:NDGLG)=NUMEN(1:NDGLG)
+    IF (NDGSUR > 0) THEN
 !DIR$ IVDEP
-        DO JGLSUR = 1, NDGSUR
-          NMENG(1-JGLSUR)=NMENG(JGLSUR)
-          NMENG(NDGLG+JGLSUR)=NMENG(NDGLG+1-JGLSUR)
-        ENDDO
-      ENDIF
-      EXIT
+      DO JGL=1,NDGSUR
+        NMENG(1-JGL)=NMENG(JGL)
+        NMENG(NDGLG+JGL)=NMENG(NDGLG+1-JGL)
+      ENDDO
     ENDIF
+  ENDIF
+
+  ! Compute NDGLU from NMENG:
+  DO JGL=NDGSAG,NDGNH
+    DO JM=0,NMENG(JGL)
+      IDGLU(JM,JGL)=1
+    ENDDO
+    DO JM=NMENG(JGL)+1,NSMAX
+      IDGLU(JM,JGL)=0
+    ENDDO
+  ENDDO
+  DO JM=0,NSMAX
+    NDGLU(JM)=0
+    DO JGL=1,NDGNH
+      NDGLU(JM)=NDGLU(JM)+IDGLU(JM,JGL)
+    ENDDO
   ENDDO
 
 ENDIF
 
-!*    3.6   Prints NLOENG, NMENG
+!     ------------------------------------------------------------------
+
+!*       3.    Printings.
+!              ----------
 
 IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
-  WRITE(NULOUT,FMT='('' (JGL,NLOENG,NMENG) '')')
-  WRITE(NULOUT,FMT='(8(1X,''('',I4,I4,I4,'')''))')&
-   & (JGL,NLOENG(JGL),NMENG(JGL),JGL=NDGSAG,NDGENG)  
-ENDIF
-
-!*       3.7    Initialize NDGLU.
-
-DO JGL=NDGSAG,NDGNH
-  DO JM=NMENG(JGL)+1,NSMAX
-    IDGLU(JM,JGL)=0
-  ENDDO
-ENDDO
-DO JGL=NDGSAG,NDGNH
-  DO JM=0,NMENG(JGL)
-    IDGLU(JM,JGL)=1
-  ENDDO
-ENDDO
-DO JM=0,NSMAX
-  NDGLU(JM)=0
-  DO JGL=1,NDGNH
-    NDGLU(JM)=NDGLU(JM)+IDGLU(JM,JGL)
-  ENDDO
-ENDDO
-IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
+  WRITE(NULOUT,*) ' '
+  WRITE(NULOUT,*) ' --- Printings in SUGEM1A:'
+  WRITE(NULOUT,FMT='('' (JGL,NMENG) '')')
+  WRITE(NULOUT,FMT='(8(1X,''('',I4,I5,'')''))') (JGL,NMENG(JGL),JGL=NDGSAG,NDGENG)  
   WRITE(NULOUT,FMT='('' (JM,NDGLU) '')')
-  WRITE(NULOUT,FMT='(10(1X,''('',I4,I4,'')''))')&
-   & (JM,NDGLU(JM),JM=0,NSMAX)  
+  WRITE(NULOUT,FMT='(10(1X,''('',I4,I4,'')''))') (JM,NDGLU(JM),JM=0,NSMAX)  
 ENDIF
 
-!!     ------------------------------------------------------------------
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUGEM1A',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGEM1A

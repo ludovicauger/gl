@@ -49,6 +49,7 @@ SUBROUTINE SUFPSC2
 !      R. El Khatib : 23-may-2005 NFPBLOFF
 !      M. Jidane    : 19-04-2006  Correction of a bug in allocation of NFPBLOFF
 !      K. Yessad    : 27-Feb-2007 Adapt to arrival geometry, clean.
+!      R. El Khatib : 16-Jul-2012 Enable NFPROMA < 0
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -87,25 +88,23 @@ IF (LHOOK) CALL DR_HOOK('SUFPSC2',0,ZHOOK_HANDLE)
 !*       1. COMPUTES SEGMENTATION 
 !           ---------------------
 
-SELECT CASE (LFPOSBUF)
+NFPROMA=NPROMA
 
-CASE (.TRUE.)
+IF (LFPOSBUF) THEN
 
   !      1.1 Read namelist & control
 
-  NFPROMA=NPROMA
   CALL POSNAM(NULNAM,'NAMFPSC2')
   READ(NULNAM,NAMFPSC2)
 
-  IPROMA=MIN(NFPROMA,NFPRGPL)
-  NFPROMA=MAX(1,IPROMA+1-MOD(IPROMA,2))
+  IF (NFPROMA < 0 ) THEN
+    NFPROMA=-NFPROMA
+  ELSE
+    IPROMA=MIN(NFPROMA,NFPRGPL)
+    NFPROMA=MAX(1,IPROMA+1-MOD(IPROMA,2))
+  ENDIF
 
-CASE DEFAULT
-
-  ! Use model-shaped buffer segmentation :
-  NFPROMA=NPROMA
-
-END SELECT
+ENDIF
 
 !     ------------------------------------------------------------------
 

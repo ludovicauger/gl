@@ -1,0 +1,98 @@
+SUBROUTINE SUSC2C
+
+USE PARKIND1  ,ONLY : JPIM, JPRB
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
+USE YOMLUN   , ONLY : NULOUT
+USE YOMDIM   , ONLY : NPROMA, NFLEVG, NGPBLKS
+USE YOM_YGFL , ONLY : YGFL
+USE YOMCT0   , ONLY : LALLOPR, NPRINTLEV, LFPART2
+USE YOMGFL   , ONLY : GFL, GFLSLP, GFLPT, GFLPC
+USE GMV_SUBS_MOD , ONLY : SETUP_GMV
+USE SURFACE_FIELDS_MIX , ONLY : ALLO_SURF
+
+
+!**** *SUSC2C*  Allocate fields in gridpoint space
+
+!     Purpose.
+!     -------
+!        Extracted allocations from SUSC2B which belong to the OOPS
+!        fieldset object.
+
+!     Interface.
+!     ---------
+!        *CALL*  *SUSC2C*
+
+!        Explicit arguments : None
+!        ------------------
+
+!        Implicit arguments : see above "USE MODULE"
+!        ------------------
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+!        ALLO_SURF, SETUP_GMV
+
+!     Author.
+!     ------
+!        Tomas Wilhelmsson  * ECMWF *
+
+!     Modifications.
+!     -------------
+!        Original  : 11-08-30
+!     ------------------------------------------------------------------
+
+IMPLICIT NONE
+
+LOGICAL :: LLP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!    -------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUSC2C',0,ZHOOK_HANDLE)
+!    -------------------------------------------------------------------
+
+CALL GSTATS(1939,0)
+
+LLP = NPRINTLEV >= 1.OR. LALLOPR
+
+!*        1.  BUFFER ALLOCATIONS.
+!         -----------------------
+
+!         1.1   SETUP GMV STRUCTURE
+
+CALL SETUP_GMV
+
+!*        1.2   SURFACE FIELDS
+
+CALL ALLO_SURF
+
+!*        1.3   ALLOCATE GFL ARRAYS
+
+IF(LFPART2) DEALLOCATE(GFL)
+ALLOCATE(GFL(NPROMA,NFLEVG,YGFL%NDIM,NGPBLKS))
+IF (LLP) WRITE(NULOUT,9) 'GFL      ',SIZE(GFL),SHAPE(GFL)
+
+IF(LFPART2) DEALLOCATE(GFLSLP)
+ALLOCATE(GFLSLP(NPROMA,NFLEVG,YGFL%NDIMSLP,NGPBLKS))
+IF (LLP) WRITE(NULOUT,9) 'GFLSLP   ',SIZE(GFLSLP),SHAPE(GFLSLP)
+
+WRITE(NULOUT,*)'YGFL%NDIMPT=',YGFL%NDIMPT
+IF(LFPART2) DEALLOCATE(GFLPT)
+ALLOCATE(GFLPT(NPROMA,NFLEVG,YGFL%NDIMPT,NGPBLKS))
+IF (LLP) WRITE(NULOUT,9) 'GFLPT    ',SIZE(GFLPT),SHAPE(GFLPT)
+
+WRITE(NULOUT,*)'YGFL%NDIMPC=',YGFL%NDIMPC
+IF(LFPART2) DEALLOCATE(GFLPC)
+ALLOCATE(GFLPC(NPROMA,NFLEVG,YGFL%NDIMPC,NGPBLKS))
+IF (LLP) WRITE(NULOUT,9) 'GFLPC    ',SIZE(GFLPC),SHAPE(GFLPC)
+
+!    -------------------------------------------------------------------
+
+9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+
+CALL GSTATS(1939,1)
+IF (LHOOK) CALL DR_HOOK('SUSC2C',1,ZHOOK_HANDLE)
+END SUBROUTINE SUSC2C

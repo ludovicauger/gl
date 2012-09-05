@@ -9,6 +9,7 @@ CREATE TABLE satob AS (
   QI_fc pk1int,                         // EUMETSAT Quality Indicators: with forecast dependence
   QI_nofc pk1int,                       // EUMETSAT Quality Indicators: without forecast dependence
   RFF pk1int,                           // CIMSS Quality Indicator: Recursive Filter Flag
+  EE pk9real,                           // Expected Error [m/s]
   segment_size_x pk9real,               // RESOLUTION, x-direction
   segment_size_y pk9real,               // RESOLUTION, y-direction
   chan_freq pk9real,                    // Satellite Channel Centre Frequency [Hz] (02197) for subtype=87 only

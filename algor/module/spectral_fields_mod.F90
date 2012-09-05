@@ -19,6 +19,7 @@ MODULE SPECTRAL_FIELDS_MOD
 !     Y.Tremolet  22-Jul-2004 SPECTRAL_FIELDS_OPER_MOD for basic operators.
 !     M.Fisher    23-Aug-2004 Added RANDOM_SPECTRAL_FIELD
 !     C. Fischer  20-May-2005 RANDOM_SPECTRAL_FIELD updated for Aladin
+!     M. Fisher   7-March-2012 Use DEALLOCATE_IF_ASSOCIATED
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -36,6 +37,7 @@ USE SPECTRAL_FIELDS_PARA_MOD, ONLY: DOT_PRODUCT, SPECTRAL_NORM, &
 IMPLICIT NONE
 PRIVATE
 PUBLIC SPECTRAL_FIELD, SETUP_SPEC, ALLOCATE_SPEC, DEALLOCATE_SPEC, &
+     & ALLOCATED_SPEC, &
      & ASSIGNMENT(=), OPERATOR(.EQV.), OPERATOR(.NEQV.), &
      & SELF_ADD, SELF_SUB, SELF_MUL, INQ_SPEC,  RANDOM_SPECTRAL_FIELD, &
      & DOT_PRODUCT, SPECTRAL_NORM, SPECTRAL_NORM_LEVS, SPECTRAL_MAX_LEVS
@@ -300,11 +302,20 @@ END SUBROUTINE allocate_spec
 
 ! ------------------------------------------------------------------
 
+LOGICAL FUNCTION ALLOCATED_SPEC (ydsp)
+  TYPE (SPECTRAL_FIELD), INTENT(IN) :: ydsp
+  ALLOCATED_SPEC = ASSOCIATED(ydsp%sp2d)
+END FUNCTION ALLOCATED_SPEC
+
+! ------------------------------------------------------------------
+
 SUBROUTINE deallocate_spec(ydsp)
 
-TYPE (SPECTRAL_FIELD), INTENT(INOUT) :: ydsp
+USE DEALLOCATE_IF_ASSOCIATED_MOD, ONLY : DEALLOCATE_IF_ASSOCIATED
 
+TYPE (SPECTRAL_FIELD), INTENT(INOUT) :: ydsp
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_MOD:DEALLOCATE_SPEC',0,ZHOOK_HANDLE)
 
 NULLIFY(ydsp%div)
@@ -317,20 +328,21 @@ NULLIFY(ydsp%scal)
 NULLIFY(ydsp%ngrib2)
 NULLIFY(ydsp%ngrib3)
 
-IF (ASSOCIATED(ydsp%sp2d   )) DEALLOCATE(ydsp%sp2d)
-IF (ASSOCIATED(ydsp%sp3d   )) DEALLOCATE(ydsp%sp3d)
-IF (ASSOCIATED(ydsp%sp1d   )) DEALLOCATE(ydsp%sp1d)
-IF (ASSOCIATED(ydsp%nasm0  )) DEALLOCATE(ydsp%nasm0)
-IF (ASSOCIATED(ydsp%nasm0g )) DEALLOCATE(ydsp%nasm0g)
-IF (ASSOCIATED(ydsp%nesm0  )) DEALLOCATE(ydsp%nesm0)
-IF (ASSOCIATED(ydsp%nesm0g )) DEALLOCATE(ydsp%nesm0g)
-IF (ASSOCIATED(ydsp%ncpl4m )) DEALLOCATE(ydsp%ncpl4m)
-IF (ASSOCIATED(ydsp%numpp  )) DEALLOCATE(ydsp%numpp)
-IF (ASSOCIATED(ydsp%ms_proc)) DEALLOCATE(ydsp%ms_proc)
-IF (ASSOCIATED(ydsp%numll  )) DEALLOCATE(ydsp%numll)
-IF (ASSOCIATED(ydsp%nptrll )) DEALLOCATE(ydsp%nptrll)
-IF (ASSOCIATED(ydsp%ns2l   )) DEALLOCATE(ydsp%ns2l)
-IF (ASSOCIATED(ydsp%ngrib  )) DEALLOCATE(ydsp%ngrib)
+CALL DEALLOCATE_IF_ASSOCIATED(ydsp%sp2d   )
+CALL DEALLOCATE_IF_ASSOCIATED(ydsp%sp3d   )
+CALL DEALLOCATE_IF_ASSOCIATED(ydsp%sp1d   )
+CALL DEALLOCATE_IF_ASSOCIATED(ydsp%nasm0  )
+CALL DEALLOCATE_IF_ASSOCIATED(ydsp%nasm0g )
+CALL DEALLOCATE_IF_ASSOCIATED(ydsp%nesm0  )
+CALL DEALLOCATE_IF_ASSOCIATED(ydsp%nesm0g )
+CALL DEALLOCATE_IF_ASSOCIATED(ydsp%ncpl4m )
+CALL DEALLOCATE_IF_ASSOCIATED(ydsp%numpp  )
+CALL DEALLOCATE_IF_ASSOCIATED(ydsp%ms_proc)
+CALL DEALLOCATE_IF_ASSOCIATED(ydsp%numll  )
+CALL DEALLOCATE_IF_ASSOCIATED(ydsp%nptrll )
+CALL DEALLOCATE_IF_ASSOCIATED(ydsp%ns2l   )
+CALL DEALLOCATE_IF_ASSOCIATED(ydsp%ngrib  )
+CALL DEALLOCATE_IF_ASSOCIATED(ydsp%nparamid)
 
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_MOD:DEALLOCATE_SPEC',1,ZHOOK_HANDLE)
 END SUBROUTINE deallocate_spec
@@ -349,10 +361,13 @@ INTEGER(KIND=JPIM) :: idum1,idum2(0:ksmax),idum3,idum4, &
            & idum5(NPRTRW+1),idum6(0:ksmax),jp,jm,imaxms, &
            & imdim,il,ik,ind,ipos,ikm
 INTEGER(KIND=JPIM) :: IKNTMP(0:kmsmax),IKMTMP(0:ksmax),icpl4m(0:kmsmax)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "ini_spec_dist.h"
 END INTERFACE
+
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_MOD:INQ_SPEC',0,ZHOOK_HANDLE)
 
 IF (LELAM) THEN
   CALL ELLIPS(ksmax,kmsmax,IKNTMP,IKMTMP)
@@ -468,6 +483,7 @@ ELSE
   NULLIFY(ydsp%sp1d )
 ENDIF
 
+IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_MOD:INQ_SPEC',1,ZHOOK_HANDLE)
 END SUBROUTINE inq_spec
 ! ------------------------------------------------------------------
 

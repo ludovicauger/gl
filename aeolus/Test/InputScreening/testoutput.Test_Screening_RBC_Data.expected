@@ -4,18 +4,21 @@ Output to stdout was:
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] In Init_Logging(): Stdout log level set to: DEBUG
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] In Init_Logging(): Stderr log level set to: NOOP
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] InitBuffering: no mpi capabilities available
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Reading RBC header file...
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] ReadRBCfile_HDR: the xml file was successfully read
  copying items to the FH datastructure
  copying items to the MPH datastructure
  copying items to the SPH datastructure
- Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
- Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] deallocating xml items
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] done with reading RBC header file
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Reading RBC binary file: AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001.DBL
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
  Read_RBC_SPH_from_KVT: reading and comparing RBC SPH-KVT items
  with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Rayleigh_Brillouin_ADS DSD with the XML items in memory
- Read_DSD_from_KVT: reading and comparing DSD-KVT items 
- for Fabry_Perot_MDS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Rayleigh_Brillouin_ADS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] Read_DSD_from_KVT: reading and comparing DSD-KVT items for Fabry_Perot_MDS DSD with the XML items in memory
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] done with reading RBC binary file
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] RBC screening starting
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] screening RBC%RBC_DS%P_grid done
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] screening RBC%RBC_DS%T_grid done

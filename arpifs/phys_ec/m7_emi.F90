@@ -79,7 +79,6 @@ INTEGER(KIND=JPIM) :: JAER
 #include "m7_emi_so2.intfb.h"
 #include "m7_emi_ss_mon.intfb.h"
 #include "m7_emi_ss_lsce.intfb.h"
-#include "m7_drydep.intfb.h"
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
@@ -186,13 +185,13 @@ PAEROU1(KIDIA:KFDIA,ISTO1:ISTO2) = ZFLXM7(KIDIA:KFDIA,1:ITRACM7)
 !*      2.   DRY DEPOSITION
 !            --------------
 
-CALL M7_DRYDEP &
-  &( KIDIA , KFDIA, KLON  , KLEV , KTILES, &
-  &  LDLAND, &
-  &  PAPH  , PCI  , PDENS , PFRTI, PFWMLT, PLSM , PSNS, &
-  &  PTIA  , PTS  , PTSPHY, PWS1 , PWSMX , ZXTM1, &
-  &  ZFLXM7 &
-  & )
+!CALL M7_DRYDEP &
+!  &( KIDIA , KFDIA, KLON  , KLEV , KTILES, &
+!  &  LDLAND, &
+!  &  PAPH  , PCI  , PDENS , PFRTI, PFWMLT, PLSM , PSNS, &
+!  &  PTIA  , PTS  , PTSPHY, PWS1 , PWSMX , ZXTM1, &
+!  &  ZFLXM7 &
+!  & )
 
 !*      2.5  FILL THE 2-D DIAGNOSTICS WITH DRY DEPOSITION FLUXES
 !            ---------------------------------------------------

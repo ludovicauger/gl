@@ -5,6 +5,7 @@
  &  PTOTDFLUC,PTOTDFLUX,PTOTUFLUC,PTOTUFLUX,&
  &  PTAVEL,PTZ,PTBOUND,PFRAC,PSEMISS,PSEMISLW )  
 
+
 !-* This program calculates the upward fluxes, downward fluxes,
 !   and heating rates for an arbitrary atmosphere.  The input to
 !   this program is the atmospheric profile and all Planck function
@@ -22,12 +23,14 @@
 !     --------------
 !      McICA JJMorcrette       ECMWF, 20050110
 !      NEC           25-Oct-2007 Optimisations
+!      JJMorcrette 20110613 flexible number of g-points
 ! ---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE PARRRTM  , ONLY : JPBAND   ,JPGPT
+USE PARRRTM  , ONLY : JPBAND
+USE YOERRTM  , ONLY : JPGPT
 USE YOERRTAB , ONLY : BPADE
 USE YOERRTWN , ONLY : TOTPLNK  ,DELWAVE
 USE YOERRTFTR, ONLY : NGB

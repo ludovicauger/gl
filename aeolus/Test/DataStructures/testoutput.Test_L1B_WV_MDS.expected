@@ -4,67 +4,62 @@ Output to stdout was:
  testing L1B_WV_MDS
  initialising
  printing datastructure: 
- WV_MDS%...
- ...%start_of_obs_datetime: 
- ...%Line_of_Sight_wind_flag = +000
- ...%Obs_Wind_Profile%...
- ...%Mie_ref_pulse_quality_flag      =        0
- ...%Rayleigh_ref_pulse_quality_flag =        0
- Wind_Profile%Mie_alt_bin_wind_info
-==> size(Wind_Profile%Mie_alt_bin_wind_info) = 24 [printing first and last one]
- Wind_Profile%Mie_alt_bin_wind_info(01)%...
- ...%bin_quality_flag =        0
- ...%wind_velocity    = [missing]    
- Wind_Profile%Mie_alt_bin_wind_info(24)%...
- ...%bin_quality_flag =        0
- ...%wind_velocity    = [missing]    
- Wind_Profile%Rayleigh_alt_bin_wind_info
-==> size(Wind_Profile%Rayleigh_alt_bin_wind_info) = 24 [printing first and last one]
- Wind_Profile%Rayleigh_alt_bin_wind_info(01)%...
- ...%bin_quality_flag =        0
- ...%wind_velocity    = [missing]    
- Wind_Profile%Rayleigh_alt_bin_wind_info(24)%...
- ...%bin_quality_flag =        0
- ...%wind_velocity    = [missing]    
-==> size(WV_MDS%Meas_Wind_Profile) = 67 [printing first and last one]
- WV_MDS%Meas_Wind_Profile(01)%...
- ...%Mie_ref_pulse_quality_flag      =        0
- ...%Rayleigh_ref_pulse_quality_flag =        0
- Wind_Profile%Mie_alt_bin_wind_info
-==> size(Wind_Profile%Mie_alt_bin_wind_info) = 24 [printing first and last one]
- Wind_Profile%Mie_alt_bin_wind_info(01)%...
- ...%bin_quality_flag =        0
- ...%wind_velocity    = [missing]    
- Wind_Profile%Mie_alt_bin_wind_info(24)%...
- ...%bin_quality_flag =        0
- ...%wind_velocity    = [missing]    
- Wind_Profile%Rayleigh_alt_bin_wind_info
-==> size(Wind_Profile%Rayleigh_alt_bin_wind_info) = 24 [printing first and last one]
- Wind_Profile%Rayleigh_alt_bin_wind_info(01)%...
- ...%bin_quality_flag =        0
- ...%wind_velocity    = [missing]    
- Wind_Profile%Rayleigh_alt_bin_wind_info(24)%...
- ...%bin_quality_flag =        0
- ...%wind_velocity    = [missing]    
- WV_MDS%Meas_Wind_Profile(67)%...
- ...%Mie_ref_pulse_quality_flag      =        0
- ...%Rayleigh_ref_pulse_quality_flag =        0
- Wind_Profile%Mie_alt_bin_wind_info
-==> size(Wind_Profile%Mie_alt_bin_wind_info) = 24 [printing first and last one]
- Wind_Profile%Mie_alt_bin_wind_info(01)%...
- ...%bin_quality_flag =        0
- ...%wind_velocity    = [missing]    
- Wind_Profile%Mie_alt_bin_wind_info(24)%...
- ...%bin_quality_flag =        0
- ...%wind_velocity    = [missing]    
- Wind_Profile%Rayleigh_alt_bin_wind_info
-==> size(Wind_Profile%Rayleigh_alt_bin_wind_info) = 24 [printing first and last one]
- Wind_Profile%Rayleigh_alt_bin_wind_info(01)%...
- ...%bin_quality_flag =        0
- ...%wind_velocity    = [missing]    
- Wind_Profile%Rayleigh_alt_bin_wind_info(24)%...
- ...%bin_quality_flag =        0
- ...%wind_velocity    = [missing]    
+WV_MDS%start_of_obs_datetime: [missing]
+WV_MDS%Line_of_Sight_wind_flag = [mi]
+WV_MDS%Obs_Wind_Profile%Mie_ref_pulse_quality_flag      = FFFFFFFF
+WV_MDS%Obs_Wind_Profile%Rayleigh_ref_pulse_quality_flag = FFFFFFFF
+WV_MDS%Obs_Wind_Profile%Mie_alt_bin_wind_info(01)%Bin_Quality_Flag = FFFFFFFFFFFFFFFF
+REALACC(12)
+WV_MDS%Obs_Wind_Profile%Mie_alt_bin_wind_info(01)%wind_velocity    = [missing] [m/s]
+ENDREALACC
+WV_MDS%Obs_Wind_Profile%Mie_alt_bin_wind_info(24)%Bin_Quality_Flag = FFFFFFFFFFFFFFFF
+REALACC(12)
+WV_MDS%Obs_Wind_Profile%Mie_alt_bin_wind_info(24)%wind_velocity    = [missing] [m/s]
+ENDREALACC
+WV_MDS%Obs_Wind_Profile%Rayleigh_alt_bin_wind_info(01)%Bin_Quality_Flag = FFFFFFFFFFFFFFFF
+REALACC(12)
+WV_MDS%Obs_Wind_Profile%Rayleigh_alt_bin_wind_info(01)%wind_velocity    = [missing] [m/s]
+ENDREALACC
+WV_MDS%Obs_Wind_Profile%Rayleigh_alt_bin_wind_info(24)%Bin_Quality_Flag = FFFFFFFFFFFFFFFF
+REALACC(12)
+WV_MDS%Obs_Wind_Profile%Rayleigh_alt_bin_wind_info(24)%wind_velocity    = [missing] [m/s]
+ENDREALACC
+WV_MDS%Meas_Wind_Profile(01)%Mie_ref_pulse_quality_flag      = FFFFFFFF
+WV_MDS%Meas_Wind_Profile(01)%Rayleigh_ref_pulse_quality_flag = FFFFFFFF
+WV_MDS%Meas_Wind_Profile(01)%Mie_alt_bin_wind_info(01)%Bin_Quality_Flag = FFFFFFFFFFFFFFFF
+REALACC(12)
+WV_MDS%Meas_Wind_Profile(01)%Mie_alt_bin_wind_info(01)%wind_velocity    = [missing] [m/s]
+ENDREALACC
+WV_MDS%Meas_Wind_Profile(01)%Mie_alt_bin_wind_info(24)%Bin_Quality_Flag = FFFFFFFFFFFFFFFF
+REALACC(12)
+WV_MDS%Meas_Wind_Profile(01)%Mie_alt_bin_wind_info(24)%wind_velocity    = [missing] [m/s]
+ENDREALACC
+WV_MDS%Meas_Wind_Profile(01)%Rayleigh_alt_bin_wind_info(01)%Bin_Quality_Flag = FFFFFFFFFFFFFFFF
+REALACC(12)
+WV_MDS%Meas_Wind_Profile(01)%Rayleigh_alt_bin_wind_info(01)%wind_velocity    = [missing] [m/s]
+ENDREALACC
+WV_MDS%Meas_Wind_Profile(01)%Rayleigh_alt_bin_wind_info(24)%Bin_Quality_Flag = FFFFFFFFFFFFFFFF
+REALACC(12)
+WV_MDS%Meas_Wind_Profile(01)%Rayleigh_alt_bin_wind_info(24)%wind_velocity    = [missing] [m/s]
+ENDREALACC
+WV_MDS%Meas_Wind_Profile(67)%Mie_ref_pulse_quality_flag      = FFFFFFFF
+WV_MDS%Meas_Wind_Profile(67)%Rayleigh_ref_pulse_quality_flag = FFFFFFFF
+WV_MDS%Meas_Wind_Profile(67)%Mie_alt_bin_wind_info(01)%Bin_Quality_Flag = FFFFFFFFFFFFFFFF
+REALACC(12)
+WV_MDS%Meas_Wind_Profile(67)%Mie_alt_bin_wind_info(01)%wind_velocity    = [missing] [m/s]
+ENDREALACC
+WV_MDS%Meas_Wind_Profile(67)%Mie_alt_bin_wind_info(24)%Bin_Quality_Flag = FFFFFFFFFFFFFFFF
+REALACC(12)
+WV_MDS%Meas_Wind_Profile(67)%Mie_alt_bin_wind_info(24)%wind_velocity    = [missing] [m/s]
+ENDREALACC
+WV_MDS%Meas_Wind_Profile(67)%Rayleigh_alt_bin_wind_info(01)%Bin_Quality_Flag = FFFFFFFFFFFFFFFF
+REALACC(12)
+WV_MDS%Meas_Wind_Profile(67)%Rayleigh_alt_bin_wind_info(01)%wind_velocity    = [missing] [m/s]
+ENDREALACC
+WV_MDS%Meas_Wind_Profile(67)%Rayleigh_alt_bin_wind_info(24)%Bin_Quality_Flag = FFFFFFFFFFFFFFFF
+REALACC(12)
+WV_MDS%Meas_Wind_Profile(67)%Rayleigh_alt_bin_wind_info(24)%wind_velocity    = [missing] [m/s]
+ENDREALACC
  deleting
  test ended succesfull
 ---------------------

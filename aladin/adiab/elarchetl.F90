@@ -1,6 +1,6 @@
 !option! -O nomove
 !OCL NOEVAL
-SUBROUTINE ELARCHETL(KPROMA,KSTART,KPROF,KFLEV,YDGSGEOM,PSCO,PCCO,PSCO5,PCCO5)
+SUBROUTINE ELARCHETL(KPROMA,KSTART,KPROF,KFLEV,YDSL,YDGSGEOM,PSCO,PCCO,PSCO5,PCCO5)
 
 !**** *ELARCHETL - semi-Lagrangian scheme (tangent-linear version):
 !                  research of (lat,lon) coordinates of the origin point
@@ -27,6 +27,7 @@ SUBROUTINE ELARCHETL(KPROMA,KSTART,KPROF,KFLEV,YDGSGEOM,PSCO,PCCO,PSCO5,PCCO5)
 !       KSTART      - start of work
 !       KPROF       - depth of work
 !       KFLEV       - vertical dimension
+!       YDSL        - SL_STRUCT definition.
 !       YDGSGEOM    - grid point geometry
 !       PSCO        - information about position of interpol. point in the
 !                     fractional system (not in metres!).
@@ -93,7 +94,6 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LVERCOR
-USE YOMDIM   , ONLY : NDGUNG   ,NDLUNG
 USE YOMDYN   , ONLY : LADVF    ,LADVFW
 USE YOMCST   , ONLY : ROMEGA   ,RA
 USE YEMGEO   , ONLY : EDELX    ,EDELY    ,LMAP     ,LMRT
@@ -101,6 +101,7 @@ USE YEMGSL   , ONLY : REGPK    ,RLON0R   ,RHSUD    ,RMERCAT  ,RELONC   ,RELATC
 USE YOMJFH   , ONLY : N_VMASS
 USE INTDYN_MOD,ONLY : YYTCCO   ,YYTSCO
 USE YOMGC    , ONLY : TGSGEOM
+USE EINT_MOD , ONLY : SL_STRUCT
 
 ! ----------------------------------------------------------------------
 
@@ -110,6 +111,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
+TYPE(SL_STRUCT),   INTENT(IN)    :: YDSL
 TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCO(KPROMA,KFLEV,YYTSCO%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCCO(KPROMA,KFLEV,YYTCCO%NDIM)
@@ -187,8 +189,8 @@ IF(N_VMASS > 0) THEN
 ENDIF
 
 ZEPS    = EPSILON(1.0_JPRB)*100.0_JPRB
-ZDLUN   = REAL(NDLUNG,JPRB)
-ZDGUN   = REAL(NDGUNG,JPRB)
+ZDLUN   = REAL(YDSL%NDLUNG,JPRB)
+ZDGUN   = REAL(YDSL%NDGUNG,JPRB)
 
 LLCOMPUTE_OMVAK_O= &
  & (((.NOT.LVERCOR).AND.LADVF).OR.(LVERCOR.AND.(LADVF.OR.LADVFW)))  

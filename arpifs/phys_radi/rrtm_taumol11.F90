@@ -13,12 +13,14 @@ SUBROUTINE RRTM_TAUMOL11 (KIDIA,KFDIA,KLEV,P_TAU,&
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      NEC           25-Oct-2007 Optimisations
+!      JJMorcrette 20110613 flexible number of g-points
 ! ---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE PARRRTM  , ONLY : JPBAND ,JPGPT  ,NG11  ,NGS10
+USE PARRRTM  , ONLY : JPBAND
+USE YOERRTM  , ONLY : JPGPT  ,NG11  ,NGS10
 USE YOERRTWN , ONLY :      NSPA   ,NSPB
 USE YOERRTA11, ONLY : ABSA   ,ABSB   ,FRACREFA, FRACREFB,SELFREF
 USE YOMDIM , ONLY : NFLEVG

@@ -22,6 +22,7 @@ J. de Kloe         19-Jan-2010   add a number of new screening switches
 D. Tan             25-Jan-2010   Increase xmlns and ref_doc to 01.50
 J. de Kloe         23-Mar-2010   several new elements and unit corrections
 J. de Kloe         19-Nov-2010   added units in MPH and SPH
+J. de Kloe         22-Sep-2011   added BRC_Grouping_Params
 =========================================================================-->
 <Earth_Explorer_File xmlns="http://www.esa.int/schemas/ae/AUX_PAR_2B_01.50">
   <Earth_Explorer_Header>
@@ -133,11 +134,19 @@ J. de Kloe         19-Nov-2010   added units in MPH and SPH
       <WVM_Params>
         <File_Type>ALD_U_N_2B</File_Type>
         <Sph_Descriptor>AEOLUS_WVM_SPECIFIC_HEADER</Sph_Descriptor>
-        <Warmup_Pulse_Min_Height unit="m">0.0</Warmup_Pulse_Min_Height>
         <Rangebin_Mismatch_Tolerance unit="m">1.0</Rangebin_Mismatch_Tolerance>
         <Line_of_Sight_Wind_Flag>true</Line_of_Sight_Wind_Flag>
         <N_Obs_Mie_Max>5</N_Obs_Mie_Max>
         <N_Obs_Rayleigh_Max>5</N_Obs_Rayleigh_Max>
+        <BRC_Grouping_Params>
+	  <Grouping_Method>classic</Grouping_Method>
+	  <Max_Vertical_Rangebin_Misalignment_Mie unit="m">10.0</Max_Vertical_Rangebin_Misalignment_Mie>
+	  <Max_Vertical_Rangebin_Misalignment_Rayleigh unit="m">10.0</Max_Vertical_Rangebin_Misalignment_Rayleigh>
+	  <Max_Horizontal_Accumulation_Length_Mie unit="km">221.0</Max_Horizontal_Accumulation_Length_Mie>
+	  <Max_Horizontal_Accumulation_Length_Rayleigh unit="km">450.0</Max_Horizontal_Accumulation_Length_Rayleigh>
+	  <Max_Allowed_Gap_Between_Mie_Measurements unit="km">160.0</Max_Allowed_Gap_Between_Mie_Measurements>
+	  <Max_Allowed_Gap_Between_Rayleigh_Measurements unit="km">160.0</Max_Allowed_Gap_Between_Rayleigh_Measurements>
+        </BRC_Grouping_Params>
         <Classification_Params>
           <Classification_Type_Mie>Class_Backscat_Ratio</Classification_Type_Mie>
           <Classification_Type_Rayleigh>Class_Backscat_Ratio</Classification_Type_Rayleigh>
@@ -238,7 +247,7 @@ J. de Kloe         19-Nov-2010   added units in MPH and SPH
         </Mie_Algorithm_Params>
         <RBC_Algorithm_Params>
           <Rayleigh_Height_Assignment_Method>use_fixed_weight</Rayleigh_Height_Assignment_Method>
-          <Rayleigh_Height_Weight_Upper>0.4</Rayleigh_Height_Weight_Upper>
+          <Rayleigh_Height_Weight_Upper>0.49</Rayleigh_Height_Weight_Upper>
           <Do_Mie_Decontamination>True</Do_Mie_Decontamination>
         </RBC_Algorithm_Params>
         <AMD_Matchup_Params>
@@ -288,24 +297,24 @@ J. de Kloe         19-Nov-2010   added units in MPH and SPH
             <L1B_Laser_UV_Energy_Threshold unit="mJ">200.0</L1B_Laser_UV_Energy_Threshold>
             <L1B_Laser_Freq_Offs_Stdev_Threshold unit="GHz">0.0</L1B_Laser_Freq_Offs_Stdev_Threshold>
             <L1B_Laser_UV_Energy_Stdev_Threshold unit="mJ">100.0</L1B_Laser_UV_Energy_Stdev_Threshold>
-            <L1B_Mie_Mean_Emit_Freq_Min unit="GHz">0.0</L1B_Mie_Mean_Emit_Freq_Min>
-            <L1B_Mie_Mean_Emit_Freq_Max unit="GHz">0.0</L1B_Mie_Mean_Emit_Freq_Max>
-            <L1B_Mie_Emit_Freq_Stdev_Threshold unit="GHz">0.0</L1B_Mie_Emit_Freq_Stdev_Threshold>
-            <L1B_Rayleigh_Mean_Emit_Freq_Min unit="GHz">0.0</L1B_Rayleigh_Mean_Emit_Freq_Min>
-            <L1B_Rayleigh_Mean_Emit_Freq_Max unit="GHz">0.0</L1B_Rayleigh_Mean_Emit_Freq_Max>
-            <L1B_Rayleigh_Emit_Freq_Stdev_Threshold unit="GHz">0.0</L1B_Rayleigh_Emit_Freq_Stdev_Threshold>
+            <L1B_Mie_Mean_Emit_Freq_Min unit="GHz">-1.0</L1B_Mie_Mean_Emit_Freq_Min>
+            <L1B_Mie_Mean_Emit_Freq_Max unit="GHz">1.0</L1B_Mie_Mean_Emit_Freq_Max>
+            <L1B_Mie_Emit_Freq_Stdev_Threshold unit="GHz">0.01</L1B_Mie_Emit_Freq_Stdev_Threshold>
+            <L1B_Rayleigh_Mean_Emit_Freq_Min unit="GHz">-0.1</L1B_Rayleigh_Mean_Emit_Freq_Min>
+            <L1B_Rayleigh_Mean_Emit_Freq_Max unit="GHz">0.1</L1B_Rayleigh_Mean_Emit_Freq_Max>
+            <L1B_Rayleigh_Emit_Freq_Stdev_Threshold unit="GHz">0.01</L1B_Rayleigh_Emit_Freq_Stdev_Threshold>
             <L1B_Sat_Not_on_Target_Threshold>0</L1B_Sat_Not_on_Target_Threshold>
             <L1B_Mie_Corrupt_Threshold>0</L1B_Mie_Corrupt_Threshold>
             <L1B_Rayleigh_Corrupt_Threshold>0</L1B_Rayleigh_Corrupt_Threshold>
             <L1B_Mie_Ref_Pulses_Corrupt_Threshold>0</L1B_Mie_Ref_Pulses_Corrupt_Threshold>
             <L1B_Rayl_Ref_Pulses_Corrupt_Threshold>0</L1B_Rayl_Ref_Pulses_Corrupt_Threshold>
-            <L1B_Mie_Invalid_Meas_Threshold>0</L1B_Mie_Invalid_Meas_Threshold>
-            <L1B_Mie_Invalid_Ref_Pulses_Threshold>0</L1B_Mie_Invalid_Ref_Pulses_Threshold>
-            <L1B_Rayl_Invalid_Meas_Threshold>0</L1B_Rayl_Invalid_Meas_Threshold>
-            <L1B_Rayl_Invalid_Ref_Pulses_Threshold>0</L1B_Rayl_Invalid_Ref_Pulses_Threshold>
+            <L1B_Mie_Invalid_Meas_Threshold>30</L1B_Mie_Invalid_Meas_Threshold>
+            <L1B_Mie_Invalid_Ref_Pulses_Threshold>15</L1B_Mie_Invalid_Ref_Pulses_Threshold>
+            <L1B_Rayl_Invalid_Meas_Threshold>30</L1B_Rayl_Invalid_Meas_Threshold>
+            <L1B_Rayl_Invalid_Ref_Pulses_Threshold>15</L1B_Rayl_Invalid_Ref_Pulses_Threshold>
           </L1B_Obs_Screening_Params>
           <L1B_Mie_Meas_Screening_Params>
-            <L1B_Mie_Meas_Invalid_Ref_Pulses_Threshold>0</L1B_Mie_Meas_Invalid_Ref_Pulses_Threshold>
+            <L1B_Mie_Meas_Invalid_Ref_Pulses_Threshold>15</L1B_Mie_Meas_Invalid_Ref_Pulses_Threshold>
             <L1B_Avg_Laser_Freq_Offset_Min unit="GHz">0.0</L1B_Avg_Laser_Freq_Offset_Min>
             <L1B_Avg_Laser_Freq_Offset_Max unit="GHz">0.11</L1B_Avg_Laser_Freq_Offset_Max>
             <L1B_Avg_UV_Energy_Min unit="mJ">0.0</L1B_Avg_UV_Energy_Min>
@@ -314,13 +323,13 @@ J. de Kloe         19-Nov-2010   added units in MPH and SPH
             <L1B_UV_Energy_Stdev_Threshold unit="mJ">110.0</L1B_UV_Energy_Stdev_Threshold>
             <L1B_Vel_of_Att_Uncertainty_Error_Min unit="m/s">0.0</L1B_Vel_of_Att_Uncertainty_Error_Min>
             <L1B_Vel_of_Att_Uncertainty_Error_Max unit="m/s">50000.0</L1B_Vel_of_Att_Uncertainty_Error_Max>
-            <L1B_Mie_Mean_Emitted_Freq_Min unit="GHz">0.0</L1B_Mie_Mean_Emitted_Freq_Min>
-            <L1B_Mie_Mean_Emitted_Freq_Max unit="GHz">0.0</L1B_Mie_Mean_Emitted_Freq_Max>
-            <L1B_Mie_Emitted_Freq_Stdev_Threshold unit="GHz">0.0</L1B_Mie_Emitted_Freq_Stdev_Threshold>
+            <L1B_Mie_Mean_Emitted_Freq_Min unit="GHz">-1.0</L1B_Mie_Mean_Emitted_Freq_Min>
+            <L1B_Mie_Mean_Emitted_Freq_Max unit="GHz">1.0</L1B_Mie_Mean_Emitted_Freq_Max>
+            <L1B_Mie_Emitted_Freq_Stdev_Threshold unit="GHz">0.1</L1B_Mie_Emitted_Freq_Stdev_Threshold>
             <L1B_Meas_Reference_Pulse_FWHM_Min unit="PixelIndex">0.0</L1B_Meas_Reference_Pulse_FWHM_Min>
             <L1B_Meas_Reference_Pulse_FWHM_Max unit="PixelIndex">16.0</L1B_Meas_Reference_Pulse_FWHM_Max>
             <L1B_Scattering_Ratio_Min>1.0</L1B_Scattering_Ratio_Min>
-            <L1B_Scattering_Ratio_Max>100.0</L1B_Scattering_Ratio_Max>
+            <L1B_Scattering_Ratio_Max>999.0</L1B_Scattering_Ratio_Max>
             <L1B_Mie_SNR_Threshold>0.0</L1B_Mie_SNR_Threshold>
             <Mie_Ground_Bin_Thickness_Threshold unit="m">0.0</Mie_Ground_Bin_Thickness_Threshold>
             <Max_Signal_Derivative unit="PixelLevel">0</Max_Signal_Derivative>
@@ -328,7 +337,7 @@ J. de Kloe         19-Nov-2010   added units in MPH and SPH
             <Ignore_Mie_Meas_Invalid_Switch>False</Ignore_Mie_Meas_Invalid_Switch>
           </L1B_Mie_Meas_Screening_Params>
           <L1B_Rayleigh_Meas_Screening_Params>
-            <L1B_Rayleigh_Meas_Invalid_Ref_Pulses_Threshold>0</L1B_Rayleigh_Meas_Invalid_Ref_Pulses_Threshold>
+            <L1B_Rayleigh_Meas_Invalid_Ref_Pulses_Threshold>15</L1B_Rayleigh_Meas_Invalid_Ref_Pulses_Threshold>
             <L1B_Avg_Laser_Freq_Offset_Min unit="GHz">0.0</L1B_Avg_Laser_Freq_Offset_Min>
             <L1B_Avg_Laser_Freq_Offset_Max unit="GHz">0.12</L1B_Avg_Laser_Freq_Offset_Max>
             <L1B_Avg_UV_Energy_Min unit="mJ">0.0</L1B_Avg_UV_Energy_Min>
@@ -337,9 +346,9 @@ J. de Kloe         19-Nov-2010   added units in MPH and SPH
             <L1B_UV_Energy_Stdev_Threshold unit="mJ">120.0</L1B_UV_Energy_Stdev_Threshold>
             <L1B_Vel_of_Att_Uncertainty_Error_Min unit="m/s">0.0</L1B_Vel_of_Att_Uncertainty_Error_Min>
             <L1B_Vel_of_Att_Uncertainty_Error_Max unit="m/s">50010.0</L1B_Vel_of_Att_Uncertainty_Error_Max>
-            <L1B_Rayleigh_Mean_Emitted_Freq_Min unit="GHz">0.0</L1B_Rayleigh_Mean_Emitted_Freq_Min>
-            <L1B_Rayleigh_Mean_Emitted_Freq_Max unit="GHz">0.0</L1B_Rayleigh_Mean_Emitted_Freq_Max>
-            <L1B_Rayleigh_Emitted_Freq_Stdev_Threshold unit="GHz">0.0</L1B_Rayleigh_Emitted_Freq_Stdev_Threshold>
+            <L1B_Rayleigh_Mean_Emitted_Freq_Min unit="GHz">-0.1</L1B_Rayleigh_Mean_Emitted_Freq_Min>
+            <L1B_Rayleigh_Mean_Emitted_Freq_Max unit="GHz">0.1</L1B_Rayleigh_Mean_Emitted_Freq_Max>
+            <L1B_Rayleigh_Emitted_Freq_Stdev_Threshold unit="GHz">0.1</L1B_Rayleigh_Emitted_Freq_Stdev_Threshold>
             <L1B_Rayleigh_SNR_Min>0.0</L1B_Rayleigh_SNR_Min>
             <L1B_Rayleigh_SNR_Max>400.0</L1B_Rayleigh_SNR_Max>
             <Rayleigh_Ground_Bin_Thickness_Threshold unit="m">0.0</Rayleigh_Ground_Bin_Thickness_Threshold>

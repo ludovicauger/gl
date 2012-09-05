@@ -26,8 +26,9 @@ program Test_L2B_Proc_Settings
                                Print_L2B_Proc_Settings
   USE L2B_AuxPar_DataStructure, only: Init_L2B_AuxPar_Data, &
                                       Delete_L2B_AuxPar!, Print_L2B_AuxPar
-  USE ErrorHandler, only: no_error, program_abort, error_allocate, &
+  USE ErrorHandler, only: no_error, error_allocate, &
                           request_program_to_stop
+  USE Logging, only: program_abort
   !  #]
   !  #[ Variables
   implicit none

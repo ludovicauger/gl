@@ -5,8 +5,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 use mpl_module
 USE yomdb
 USE parcma, only : JPMXUP
-USE yomct0b, only : LECMWF
+USE yomct0, only : LECMWF
 USE yomcma
+USE YOMVAR, ONLY : LMONITOR_OBSTATFC
 
 !== This program will, depending on given parameters,
 !   shuffle observations across processors to obtain
@@ -44,12 +45,13 @@ character(len=4) ::  cfintraj
 INTEGER(KIND=JPIM) :: basedate, basetime
 INTEGER(KIND=JPIM) :: lmargin, rmargin, numtsl, mxup_traj
 INTEGER(KIND=JPIM) :: numargs, j, rc, errflg
-logical :: LLscreen, LLminim, LLmatchup, LLfintraj_ECMA, LLmandalay
+logical :: LLscreen, LLminim, LLmatchup, LLfintraj_ECMA, LLmandalay, LLinit_odb_tables
 logical :: LLinputdb_writable, LL_internal_odb2ecma
 logical :: LLswapout, LLbufr2odb, LLrevmatchup, LLsink, LLIFS
 character(len=256) :: env, arg
 INTEGER(KIND=JPIM) :: info(2), iresupd
 INTEGER(KIND=JPIM) :: iWTMETHOD, inumsubwin         ! AF [31/10/2008] inumsubwin - number of subwindows
+INTEGER(KIND=JPIM) :: iobs_averaged
 logical :: LL_fulldb  ! =.T. <=> force selection of all observations in shuffle ECMA->CCMA
 logical :: LLWTINDEP, LLWTREMAP, LLignore_timeslots
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -79,6 +81,7 @@ LLignore_timeslots = .FALSE.
 basedate=0
 LLrevmatchup = .FALSE.
 LLsink = .FALSE.
+LLinit_odb_tables=.FALSE.
 
 numargs = MPL_iargc()
 do j=1,numargs
@@ -120,6 +123,13 @@ do j=1,numargs
     read(arg(3:),*,err=99,end=99) iwtmethod
   else if (arg(1:2) == '-c') then          ! AF [31/10/2008] subwindows which means revmatchupdb would have to revert seqno / subseqno
     read(arg(3:),*,err=99,end=99) inumsubwin
+  else if (arg(1:2) == '-n') then          ! AF [23/06/2011] numberof observations to average (iobs_averaged x iobs_averaged)
+    read(arg(3:),*,err=99,end=99) iobs_averaged
+  else if (arg(1:2) == '-t') then
+    LLinit_odb_tables=.TRUE.
+  else if (arg(1:2) == '-f') then
+    LMONITOR_OBSTATFC = .TRUE.
+    write(0,*) 'Shuffle LMONITOR_OBSTATFC is TRUE'
   else
     errflg = errflg + 1
   endif
@@ -146,6 +156,10 @@ if (env /= ' ') L_canari = (trim(env) == '1')
 L_reduc = .false.
 call codb_getenv('TO_ODB_REDUC',env)
 if (env /= ' ') L_reduc = (trim(env) == '1')
+
+L_setactive = .false.
+call codb_getenv('TO_ODB_SETACTIVE',env)
+if (env /= ' ') L_setactive = (trim(env) == '1')
 
 L_canalt = .false.
 call codb_getenv('TO_ODB_CANALT',env)
@@ -180,6 +194,8 @@ if (errflg > 0) then
    & ' -P(erform internal ECMA-file create)'//char(10)// &
    & ' -F[ECMA|CCMA] (final traj. was done with ECMA or CCMA)'//char(10)// &
    & ' -w <n> (weighting method; default <n>=107)'//char(10)// &
+   & ' -t (init_odb_table is called)'//char(10)// &
+   & ' -f (forecast diagnostic)'//char(10)// &
    & ' ',errflg) 
 endif
 
@@ -251,8 +267,8 @@ if (LLminim) then
    & lmargin,  rmargin, &
    & numtsl, &
    & nproca, nprocb, &
-   & iWTMETHOD, LLWTINDEP, LLWTREMAP, LLIFS, &
-   & LL_fulldb )
+   & iWTMETHOD, LLWTINDEP, LLWTREMAP, LLIFS, iobs_averaged, & 
+   & force_all=LL_fulldb )
 else if (LLmandalay) then
   if (myproc == 1) write(log_io,*) '== ECMASCR  ==> ECMA (all obs.; Mandalay-way)'
   info(1) = 0 ! The actual no. of pools upon return from OPENDB
@@ -267,18 +283,30 @@ else if (LLmandalay) then
    & lmargin,  rmargin, &
    & numtsl, &
    & nproca, nprocb, &
-   & iWTMETHOD, LLWTINDEP, LLWTREMAP, LLIFS,LL_fulldb)
+   & iWTMETHOD, LLWTINDEP, LLWTREMAP, LLIFS, &
+   & force_all=LL_fulldb)
   CALL setactivedb('ECMASCR')
   CALL CLOSEDB(.FALSE.)
 else if (LLbufr2odb) then
   if (myproc == 1) write(log_io,*) '== ECMA  ==> ECMA (update all obs.)'
   LLinputdb_writable = .TRUE.
+   info(1) = 0  ! The actual no. of pools upon return
+  CALL OPENDB(inbase, 'OLD', info, 2)
+  if (mxup_traj == -1) mxup_traj = info(2)
+
   CALL SHUFFLE_ODB(log_io, inbase, outbase, LLinputdb_writable, LLswapout,&
    & basedate, basetime, mxup_traj, &
    & lmargin,  rmargin, &
    & numtsl, &
    & nproca, nprocb, &
-   & iWTMETHOD, LLWTINDEP, LLWTREMAP, LLIFS,LL_fulldb)
+   & iWTMETHOD, LLWTINDEP, LLWTREMAP, LLIFS, &
+   & force_all=LL_fulldb)
+  
+  if (LLinit_odb_tables) then
+    call init_odb_tables
+  endif
+  CALL CLOSEDB(LLinputdb_writable)
+
 else if (LLmatchup) then
   if (myproc == 1) then
     write(log_io,*) '== Matchup from CCMA ==> ECMA : LLsink = ',LLsink

@@ -8,6 +8,7 @@ SUBROUTINE SUGFL1
 !      Initialization of YOM_YGFL, part 1.
 !      Reads NAMGFL.
 !      Does checkings on Y[X]_NL attributes.
+!      If NCHEM>0 NAMCHEM is read too.
 
 !**   Interface.
 !     ----------
@@ -39,28 +40,35 @@ SUBROUTINE SUGFL1
 !     Modifications.
 !     --------------
 !      K. YESSAD (Nov 2011) former GFL SUDIM1 code put in new SUGFL1
+!      A. Inness  23 Mar 2012 Changes for CHEM fields
+!      M. Diamantakis Jun-2012: support Bermejo & Conde quasi-monotone mass fixer
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLUN   , ONLY : NULNAM
+USE YOMLUN   , ONLY : NULNAM, NULOUT
 USE YOMDYNA  , ONLY : LSLDIA
 
 USE YOM_YGFL , ONLY : YQ_NL    ,YI_NL    ,YL_NL    ,YS_NL    ,YR_NL    , &
  & YLCONV_NL,YICONV_NL,YRCONV_NL,YSCONV_NL, &
  & YG_NL    ,YH_NL   ,YTKE_NL  ,YA_NL    ,YO3_NL   ,YEXT_NL  ,YCPF_NL  , &
- & YSPF_NL  , YSRC_NL,YCVGQ_NL ,YAERO_NL ,YGHG_NL  ,YGRG_NL  ,YTRAC_NL , &
+ & YSPF_NL  , YSRC_NL,YCVGQ_NL ,YAERO_NL ,YGHG_NL  ,YGRG_NL  ,YTRAC_NL ,YCHEM_NL , &
  & YSDSAT_NL, YCVV_NL,YFORC_NL ,YQVA_NL  ,YEZDIAG_NL, YUOM_NL  ,YUAL_NL, &
  & YDOM_NL  , YDAL_NL,YUEN_NL  ,YUNEBH_NL,YERA40_NL ,NGFL_EXT  ,YNOGW_NL, NACTAERO,&
- & YIRAD_NL    ,YLRAD_NL    , &
+ & YIRAD_NL    ,YLRAD_NL    ,NPMFIX   ,NOPTMFIX,   NOPTVFE, NMFDIAGLEV, &
  & NAERO    , NGHG   ,NGRG     ,NTRAC    ,NGFL_FORC ,NGFL_EZDIAG,NERA40, &
  & YRKTH_NL ,YRKTQV_NL,YRKTQC_NL, &
- & LAEROSFC ,LAERODIU,LFIRE    ,LSF6SFC, LGRGSFC, LCO2SFC, YGRGTEND_NL , &
- & LCH4SFC, YLRCH4_NL, YCH4S_NL, LTRCMFIX, NGRG_ASSIM, NGRG_CPLO4 , &
- & NSLDIA, NSLDIAGP, YSLDIA_NL, YAEROUT_NL, YUVP_NL, NAEROUT, NUVP, LAEROUT, LUVPOUT
+ & LAEROSFC ,LAERODIU,LFIRE    ,LCO2SFC, YGRGTEND_NL , &
+ & LCH4SFC, YLRCH4_NL, YCH4S_NL, LTRCMFIX, LTRCMFBC, LEXTRADF, NGRG_ASSIM, NGRG_CPLO4 , &
+ & NSLDIA, NSLDIAGP, YSLDIA_NL, YAEROUT_NL, YUVP_NL, NAEROUT, NUVP, LAEROUT, LUVPOUT, &
+ & NCHEM , NCHEM_ASSIM, NCHEM_FLX, NCHEM_DV, NCHEM_TC, NCHEM_SCV, YPHYS_NL, NGFL_PHYS
 USE TYPE_GEMS_PROFILES, ONLY : NGEMS
-USE YOMGRB, ONLY : NGRBGRG, NGRBGRGSFC, NGRBTCGRG, NGRBTRAC, NGRBTRACSFC, NGRBTCTRAC
+USE CHEM_MIX , ONLY : CHEM_SCHEME, LCHEM_DIA, LCHEM_DDFLX, LCHEM_ACNOX, &
+ & LCHEM_LIGHT, LCHEM_DIAC, LCHEM_ANAO3, LCHEM_JOUT, &
+ & LCHEM_NOXADV, LCHEM_STMA, LTRCMFP, LTRCMFA_DIF, LTRCMFA_VER, LTRCMFA_LAP, &
+ & LTRCMFIX_PS, LCHEM_0NOX
+USE YOMGRIB, ONLY : NGRBGRG, NGRBGRGSFC, NGRBTCGRG, NGRBTRAC, NGRBTRACSFC, NGRBTCTRAC
 
 !     ------------------------------------------------------------------
 
@@ -71,6 +79,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+#include "namchem.h"
 #include "namgfl.h"
 
 !     ------------------------------------------------------------------
@@ -108,6 +117,13 @@ NUVP=0
 NGFL_FORC=0
 NGFL_EZDIAG=0
 NGFL_EXT=0
+NCHEM=0
+NCHEM_ASSIM=0
+NCHEM_FLX=0
+NCHEM_DV=0
+NCHEM_SCV=0
+NCHEM_TC=0
+NGFL_PHYS=8
 
 !        1.2  Set implicit default values for logical variables other than GFL attributes
 
@@ -115,12 +131,16 @@ LAEROUT=.FALSE.
 LUVPOUT=.FALSE.
 LAEROSFC=.FALSE.
 LAERODIU=.FALSE.
-LGRGSFC=.FALSE.
 LCO2SFC=.FALSE.
 LFIRE=.FALSE.
-LSF6SFC=.FALSE.
 LCH4SFC=.FALSE.
 LTRCMFIX=.FALSE.
+LTRCMFBC=.FALSE.
+LEXTRADF=.FALSE.
+NOPTMFIX=1
+NOPTVFE=0
+NPMFIX=1
+NMFDIAGLEV=0
 
 !        1.3  Set implicit default values for GFL attributes
 !             All the GFL attributes defaults computed before reading the
@@ -188,6 +208,63 @@ IF(NTRAC > 0 ) THEN
     NGRBTRACSFC(JGFL) = YTRAC_NL(JGFL)%IGRIBSFC
     NGRBTCTRAC(JGFL) = YTRAC_NL(JGFL)%IGRIBTC
   ENDDO 
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       6. SOME PRINTINGS
+!           --------------
+
+IF (LTRCMFIX.AND.LTRCMFBC) THEN
+  IF ( NOPTMFIX == 1 ) THEN
+    WRITE(NULOUT,*) 'MODIFIED BERMEJO & CONDE FIXER USING ECMWF QM SCHEME IS ON'
+  ELSEIF ( NOPTMFIX == 2 ) THEN
+    WRITE(NULOUT,*) 'STANDARD BERMEJO & CONDE FIXER IS ON'
+  ELSEIF ( NOPTMFIX == 3 ) THEN
+    WRITE(NULOUT,*) 'MODIFIED BERMEJO & CONDE FIXER USING ABS VALUE WEIGHT IS ON'
+  ELSE
+    WRITE(NULOUT,*) 'INVALID BERMEJO & CONDE FIXER OPTION NOPTMFIX:',NOPTMFIX
+    WRITE(NULOUT,*) 'RESET TO NOPTMFIX=1'
+  ENDIF
+  IF ( NOPTVFE == 1 ) &
+   &  WRITE(NULOUT,*) 'VERTICAL FE IS IN USE IN TOTAL MASS BUDGET CALCULATIONS'
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       7. ADDITIONAL SETTINGS FOR CHEMISTRY SURFACE FIELDS "CHEM"
+!           -------------------------------------------------------
+
+IF(NCHEM > 0 ) THEN
+  DO JGFL = 1, NCHEM
+    IF (YCHEM_NL(JGFL)%IGRIBDV  > 0 ) NCHEM_DV=NCHEM_DV + 1
+    IF (YCHEM_NL(JGFL)%IGRIBSFC > 0 ) NCHEM_FLX=NCHEM_FLX + 1
+    IF (YCHEM_NL(JGFL)%IGRIBTC  > 0 ) NCHEM_TC=NCHEM_TC + 1
+    IF (YCHEM_NL(JGFL)%HENRYA   > 0 ) NCHEM_SCV=NCHEM_SCV + 1
+    IF (YCHEM_NL(JGFL)%LASSIM       ) NCHEM_ASSIM=NCHEM_ASSIM + 1
+  ENDDO
+
+  LCHEM_LIGHT=.FALSE.
+  LCHEM_ACNOX=.FALSE.
+  LCHEM_DIA=.FALSE.
+  LCHEM_DIAC=.FALSE.
+  LCHEM_JOUT=.FALSE.
+  LCHEM_DDFLX=.FALSE.
+  LCHEM_NOXADV=.FALSE.
+  LCHEM_STMA=.FALSE.
+  LTRCMFP=.TRUE.
+  LTRCMFA_DIF=.FALSE.
+  LTRCMFA_VER=.FALSE.
+  LTRCMFA_LAP=.FALSE.
+  LCHEM_ANAO3=.FALSE.
+  LTRCMFIX_PS=.FALSE.
+  LCHEM_0NOX=.FALSE.
+
+  CALL POSNAM(NULNAM,'NAMCHEM')
+  READ(NULNAM,NAMCHEM)
+
+  ! ky: printings of NAMCHEM variables could be useful there.
+
 ENDIF
 
 !     ------------------------------------------------------------------

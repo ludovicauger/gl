@@ -2549,40 +2549,7 @@ function make_exec_2 {
             $SPLIBS -lodb \
             $ECLIB $EMOSLIB $REGEXLIB $MALLOCLIB \
             -o split_bufr_data.x -lodbdummy
-
-    myprint "## Creating executable 'fbnew2old.x'"
-    ar -xo$v $libname Fbnew2old.o || extraction_error $libname Fbnew2old.o
-    fc_link Fbnew2old.o \
-            -L $workdir -lodbport -lodb \
-            -L$LIBDIR -l$_LOBSORT -l$_LOBSPROC -l$_LIFS -l$_LIFSAUX \
-            $SPLIBS -lodb \
-            $ECLIB $EMOSLIB $REGEXLIB $MALLOCLIB \
-            -o fbnew2old.x -lodbdummy
   fi
-
-  #-- ecma2ecmascr_copy.x
-  #myprint "## Creating executable 'ecma2ecmascr_copy.x' ..."
-  #ar -xo$v $libname ecma2ecmascr_copy.o || extraction_warning $libname ecma2ecmascr_copy.o
-  #if [[ -f ecma2ecmascr_copy.o ]] ; then
-  #  fc_link ecma2ecmascr_copy.o \
-  #          -L $workdir -lodb \
-  #          $SPLIBS \
-  #          $REGEXLIB $MALLOCLIB \
-  #          -o ecma2ecmascr_copy.x -lodbdummy
-  #fi
-
-  #-- dynamically linkable dl_odbtools.x (infrastructure not there yet)
-  #myprint "## Creating executable 'dl_odbtools.x' ..."
-  #ar -xo$v $libname Odbtools.o || extraction_error $libname Odbtools.o
-  #fc_link Odbtools.o \
-  #        -L$workdir -lodbport -lodb \
-  #        -L$LIBDIR -lobsort -lobsproc -lifs \
-  #        $MPLIBS -lodb -lodbdummy \
-  #        $ECLIB $EMOSLIB $REGEXLIB $MALLOCLIB \
-  #        -o dl_odbtools.x
-  #ln -s dl_odbtools.x dl_shuffle.x 2>/dev/null || true
-  #ln -s dl_odbtools.x dl_to_ecma.x 2>/dev/null || true
-  #ln -s dl_odbtools.x dl_to_odb.x  2>/dev/null || true
 
   #-- odbtools.x
   myprint "## Creating executable 'odbtools.x' ..."

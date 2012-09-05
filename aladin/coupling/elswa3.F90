@@ -51,6 +51,7 @@ SUBROUTINE ELSWA3
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Modified 07-07-04 : R. Radu : optional spectral coupling
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!      K. Yessad (May 2012): externalisation of coupling.
 !     ------------------------------------------------------------------ 
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -86,11 +87,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+INTERFACE
+#include "epak3w.h"
+#include "epak3wsp.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
-#include "epak3w.intfb.h"
 #include "erdlsgrad.intfb.h"
 #include "etransinvh.intfb.h"
-#include "epak3wsp.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ELSWA3',0,ZHOOK_HANDLE)

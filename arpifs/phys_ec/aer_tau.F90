@@ -86,6 +86,7 @@ LLPRINT=.FALSE.
 !    LLPRINT=.TRUE.
 !  ENDIF
 !ENDDO
+LLPRINT=.false.
 
 !-- units:
 !   ------

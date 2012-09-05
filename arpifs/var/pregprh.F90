@@ -33,8 +33,11 @@ USE PARKIND1   , ONLY : JPIM     ,JPRB
 USE YOMHOOK    , ONLY : LHOOK    ,DR_HOOK
 USE YOMDIM     , ONLY : NFLEVG   ,NPROMA
 USE YOMGEM     , ONLY : YRVAB
-USE YOMJG      , ONLY : JB_STRUCT, TYPE_JBCHVAR ! LJB_SUPSAT, JBCHVAR
+USE YOMJG      , ONLY : JB_STRUCT, TYPE_JBCHVAR
 USE YOMCST     , ONLY : RETV
+
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN) :: KNUMB
 INTEGER(KIND=JPIM),INTENT(OUT):: KLTROP(NPROMA)
@@ -43,17 +46,23 @@ REAL(KIND=JPRB), INTENT(OUT)  :: PQP(NPROMA,NFLEVG), PES(NPROMA,NFLEVG),&
                                & PQRH(NPROMA,NFLEVG), PRSH(NPROMA,0:NFLEVG),&
                                & PRSF(NPROMA,NFLEVG)
 
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IST, IEND, JROF, JLEV, JLEVM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZQSSTR, ZQSTRO, ZQSMIX, ZRHMAX
+
+!     ------------------------------------------------------------------
 
 #include "gppre.intfb.h"
 #include "troplev.intfb.h"
 #include "qneglim.intfb.h"
 #include "fjbchvar.h"
 #include "gprh.intfb.h"
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('PREGPRH',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('PREGPRH',0,ZHOOK_HANDLE)
 IST=1
 IEND=KNUMB
 
@@ -65,6 +74,8 @@ ENDDO
 
 !              P(ETA)
 
+! ky: call to GPPRE must be replaced by:
+! CALL GPHPRE(NPROMA,NFLEVG,IST,IEND,YRVAB,PRSH,PRESF=PRSF)
 CALL GPPRE(NPROMA,IST,IEND,NFLEVG,YRVAB%VAH,YRVAB%VBH,PRSH,PRSF)
 
 !              TROPOPAUSE

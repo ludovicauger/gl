@@ -134,9 +134,9 @@ elseif (trim(ctovsornot)=='radwd') then
 elseif (trim(ctovsornot)=='radrefl') then
   isqltype=8
 elseif (trim(ctovsornot)=='radhure') then
-  isqltype=9  
+  isqltype=9
 elseif (trim(ctovsornot)=='conv') then
-  isqltype=10  
+  isqltype=10
 elseif (lera40) then
   clodbview='obstat_era40'
   isqltype=99
@@ -228,7 +228,7 @@ do jj=1,nc
     case('scanline@radiance','scanline@atovs')
       llscanline=.true.
       iscanlinesql=jj
-    case('cldcover@radiance')
+    case('cldcover@radiance','cldcover@atovs')
       llcloudcover=.true.
       icloudcoversql=jj
     case('product_type@reo3','product_type@resat')
@@ -300,19 +300,19 @@ pool_loop: do jpool=1,ntotchunk
   rc = ODB_get(ihandle,clodbview, odbdata, indata, poolno=jpool)
   ! close view
   rc = ODB_cancel(ihandle,clodbview, poolno=jpool)
-
+ 
   ! Conversion from ODB to obstat format & units
   
   ! bitmaps require some shifting around to reproduce BUFR practice
   
-  odbdata(1:indata,idsta) = ishft(int(odbdata(1:indata,idsta)),1)   ! status@body
-  odbdata(1:indata,irsta) = ishft(int(odbdata(1:indata,irsta)),1)   ! status@hdr
-  odbdata(1:indata,irevt) = ishft(int(odbdata(1:indata,irevt)),-1)  ! status@hdr  divide by 4 !!
-  odbdata(1:indata,idflg) = int(odbdata(1:indata,idflg))            ! anflag@body
-  odbdata(1:indata,idevt) = ishft(int(odbdata(1:indata,idevt)),1)   ! event1@body
+  if (idsta/=nindef) odbdata(1:indata,idsta) = ishft(int(odbdata(1:indata,idsta)),1)   ! status@body
+  if (irsta/=nindef) odbdata(1:indata,irsta) = ishft(int(odbdata(1:indata,irsta)),1)   ! status@hdr
+  if (irevt/=nindef) odbdata(1:indata,irevt) = ishft(int(odbdata(1:indata,irevt)),-1)  ! status@hdr  divide by 4 !!
+  if (idflg/=nindef) odbdata(1:indata,idflg) = int(odbdata(1:indata,idflg))            ! anflag@body
+  if (idevt/=nindef) odbdata(1:indata,idevt) = ishft(int(odbdata(1:indata,idevt)),1)   ! event1@body
 
   ! convert lat/lon to degrees
-  
+
   if (.not.lslimsql) then
     odbdata(1:indata,irlat) = odbdata(1:indata,irlat)*180./rpi
     odbdata(1:indata,irlon) = odbdata(1:indata,irlon)*180./rpi
@@ -334,11 +334,21 @@ pool_loop: do jpool=1,ntotchunk
     !                              !instype bit10// INS. TYPE
     !                              !retrtype bit6// RETRIEVAL TYPE
 !   iobscodetype=ibits(int(odbdata(jj,irtyp)),0,10)   !obstype
-    iobscodetype     =odbdata(jj,irtyp)  !obstype
+    if ( irtyp /= nindef ) then
+     iobscodetype=odbdata(jj,irtyp)  !obstype
+    elseif ( ireporttype /= nindef ) then ! derive obs type from the report type definition list
+     loopreport: do ii=1, size(iireporttype)
+      if ( odbdata(jj,ireporttype) == iireporttype(ii) ) then
+        iobscodetype=reporttype_codetype(ii)
+        exit loopreport
+      endif 
+     enddo loopreport 
+    endif
     if (lera40) then
       ! Convert from old codetype numbering convention used for ERA40 to new style naming
       if (iobscodetype==54) iobscodetype=210
     endif
+
 
 !   Auxiliary sql values only used in odbread.F90 are at the end of the request
 !   instrument type,  retrieval type, area type and scanline
@@ -358,7 +368,7 @@ pool_loop: do jpool=1,ntotchunk
       iprod_type = 0
     endif
     ! Sonde type only available for conv and still optional
-    if ((isqltype==10 .or. isqltype==0) .and. llsonde_type) then
+    if ((isqltype==0 .or. isqltype==10) .and. llsonde_type) then
       isonde_type =nint(odbdata(jj,isondesql))
     else
       isonde_type = 0
@@ -374,7 +384,7 @@ pool_loop: do jpool=1,ntotchunk
       endif
       if (abs(zradcurv) <= 0.99*abs(rindef) .and.  &
        &  abs(odbdata(jj,idpre)) <= 0.99*abs(rindef)) then
-        odbdata(jj,idpre)=nint((odbdata(jj,idpre)-zradcurv)*0.001)
+        odbdata(jj,idpre)=nint((odbdata(jj,idpre)-zradcurv)/gpsvertbin)
       else
         odbdata(jj,idpre)=rindef
       endif
@@ -399,7 +409,7 @@ pool_loop: do jpool=1,ntotchunk
     endif
 
     if (iobscodetype.eq.0) iobscodetype=1  !!!GPS related temporary modification!!!
-    odbdata(jj,irtyp)=iobscodetype
+    if ( irtyp /= nindef) odbdata(jj,irtyp)=iobscodetype
   
   
     ! station ID string
@@ -409,15 +419,37 @@ pool_loop: do jpool=1,ntotchunk
       isatid=-1        ! security, part I
       read(chstid(jj),fmt='(i8)',err=995) isatid
   995 continue
-    elseif (istid == nindef .and. ireporttype /= nindef) then
+    elseif (ireporttype /= nindef) then 
       isatid=-1
     else
       call abor1('error: The Satellite ID is not defined')
     endif
 
-    if (istid /= nindef) then
+    ! Build the instrument code to match the format used in the statistics definition 
+    ! If the report type is available in the ODB, the instrument code will be based on it
+    ! In case the report type is not available, the instrument code is generated using
+    ! the satellite ID, sensor and computation method/gpsro orientation and ozone product type
+    if ( ireporttype /= nindef) then
+      iinst=0
+      !if (iobscodetype==88 .or. iobscodetype==89 .or. iobscodetype==90 .and. icomp_method/=nindef) then
+      if (iobscodetype==88 .or. iobscodetype==89 .or. iobscodetype==90 .and. irins_item/=nindef) then
+        iinst=odbdata(jj,irins)
+      elseif (iobscodetype==250) then
+        iinst=ioccult
+      elseif (iobscodetype==206) then
+        iinst=iprod_type
+      endif 
+      if ( int(odbdata(jj,ireporttype)) == -1*nindef ) then
+         ! there are occasions when a data doesn't contain a valid reportype 
+         ! This occurs when the data is new and not yet defined in the report types data base (should not occur normally)
+         if (iverb>1) print*, 'The reportype is not set for some data in the ODB. These data will be ignored!'
+         iinst=-1
+      else
+         iinst=odbdata(jj,ireporttype)*10000+iinst
+      endif
+    else
     !generate the composite intrument code (if report type not defined)
-
+  
       if (iobscodetype==212.or.iobscodetype==210..or.iobscodetype==52.or. &
        &  iobscodetype==122.or.iobscodetype==300.or.iobscodetype==301.or. &
        &  iobscodetype==139.or.iobscodetype==215.or.iobscodetype==200.or. &
@@ -428,7 +460,7 @@ pool_loop: do jpool=1,ntotchunk
           !! call abor1('error: non-numeric satellite ID')
         endif
       endif
-
+  
       iinst=99999  ! means 'no instrument'
       isens=int(odbdata(jj,irins))   ! sensor@hdr  (or satinst@hdr for gpsro)
 !      if (abs(isens) == nindef) isens=0
@@ -436,13 +468,14 @@ pool_loop: do jpool=1,ntotchunk
 
       iinst_tempo(jj)=int(odbdata(jj,irins))
 
+  
       jlayer=0
 
       if (iobscodetype==212) then  ! for TOVS/RTOVS
         zcloud=0.
         iinst=100*isatid
       elseif (iobscodetype==210) then   ! TOVS1C: sat ID, cloudiness (0=unknown 1=clear 2=part 3=cloudy)
-        if ( any(isatid==(/50,51,52,54,55,56,171,172,252,253,254,255,256,257/)) ) then
+        if ( any(isatid==(/50,51,52,54,55,56,171,172,252,253,254,255,256,257,258,259/)) ) then
           iinst=isatid
         else
           iinst=100*isatid+isens
@@ -486,8 +519,6 @@ pool_loop: do jpool=1,ntotchunk
       else
         iinst=99999  ! Default value means 'no instrument'.
       endif
-    elseif ( ireporttype /= nindef ) then
-      iinst=odbdata(jj,ireporttype)
     endif
 
     odbdata(jj,irins)=iinst
@@ -564,9 +595,20 @@ pool_loop: do jpool=1,ntotchunk
 
   ! load mfbk and rfbk
 
-  rfbk(1:indata,1:nbfbk_real)=odbdata(1:indata,1:nbfbk_real)
-  mfbk(1:indata,nbfbk_real+1:nbfbk_real+nbfbk_int)= &
-   & int(odbdata(1:indata,nbfbk_real+1:nbfbk_real+nbfbk_int))
+  if (lnanqcheck) then
+    loopdata:do jj=1, indata
+      do ii=1, nbfbk_real
+        if (odbdata(jj,ii) .lt. rindef .or. odbdata(jj,ii).gt.-1*rindef) cycle loopdata
+      enddo
+      rfbk(jj,1:nbfbk_real)=odbdata(jj,1:nbfbk_real)
+      mfbk(jj,nbfbk_real+1:nbfbk_real+nbfbk_int)= &
+        & int(odbdata(jj,nbfbk_real+1:nbfbk_real+nbfbk_int))
+    enddo loopdata
+  else
+    rfbk(1:indata,1:nbfbk_real)=odbdata(1:indata,1:nbfbk_real)
+    mfbk(1:indata,nbfbk_real+1:nbfbk_real+nbfbk_int)= &
+     & int(odbdata(1:indata,nbfbk_real+1:nbfbk_real+nbfbk_int))
+  endif
 
   if ( lcoverage ) then
     do jj=1, indata

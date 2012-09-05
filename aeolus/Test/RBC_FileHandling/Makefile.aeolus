@@ -4,11 +4,11 @@
 #                                                       #
 #    Written by:  Jos de Kloe/David Tan                 #
 #    created:     22-Feb-2006                           #
-#    last change: 27-Apr-2010                           #
+#    last change: 05-Sep-2011                           #
 #-------------------------------------------------------#
 
 # implemented tests:
-# run the TestWriteRBCdata to produce to RBC file
+# run the TestWriteRBCdata to produce an RBC file
 # run the TestReadRBCdata to read the RBC file
 # run the GenerateRBCdata tool to produce this data
 # TODO: move the testing of this tool into 
@@ -20,8 +20,8 @@
 # General settings and compiler options
 include  ../../Makeoptions
 
-# Settings for the Tests (defines the OSTYPE and the diff command)
-include  ../TestMakeoptions
+# defines the OSNAME variable
+# include  ../../Systemsettings
 
 # directory in which the module to be tested can be found
 TESTINGDIR  = ../../RBC_FileHandling/
@@ -39,7 +39,7 @@ OUTPUTFILE1  = AE_TEST_AUX_RBC_L2_20010312T123456_20020312T123456_0001
 OUTPUTFILE1HDR = $(OUTPUTFILE1).HDR
 OUTPUTFILE1DBL = $(OUTPUTFILE1).DBL
 EXPECTEDOUTPUTFILE1HDR = $(OUTPUTFILE1HDR).expected
-EXPECTEDOUTPUTFILE1DBL = $(OUTPUTFILE1DBL).expected.$(OSNAME)_$(F90)
+EXPECTEDOUTPUTFILE1DBL = $(OUTPUTFILE1DBL).expected
 
 TESTOUTPUT1         = testoutput1.$(EXECUTABLE1)
 TESTOUTPUT2         = testoutput2.$(EXECUTABLE2)
@@ -51,7 +51,7 @@ OUTPUTFILE5 = AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001
 OUTPUTFILE5HDR = $(OUTPUTFILE5).HDR
 OUTPUTFILE5DBL = $(OUTPUTFILE5).DBL
 EXPECTEDOUTPUTFILE5HDR = $(OUTPUTFILE5HDR).expected
-EXPECTEDOUTPUTFILE5DBL = $(OUTPUTFILE5DBL).expected.$(OSNAME)_$(F90)
+EXPECTEDOUTPUTFILE5DBL = $(OUTPUTFILE5DBL).expected
 
 TESTOUTPUT5         = testoutput5.$(EXECUTABLE5)
 EXPECTEDTESTOUTPUT5 = $(TESTOUTPUT5).expected
@@ -65,7 +65,7 @@ OUTPUTFILE8 = AE_TEST_AUX_RBC_L2_20071026T123456_20081025T123456_0001
 OUTPUTFILE8HDR = $(OUTPUTFILE8).HDR
 OUTPUTFILE8DBL = $(OUTPUTFILE8).DBL
 EXPECTEDOUTPUTFILE8HDR = $(OUTPUTFILE8HDR).expected
-EXPECTEDOUTPUTFILE8DBL = $(OUTPUTFILE8DBL).expected.$(OSNAME)_$(F90)
+EXPECTEDOUTPUTFILE8DBL = $(OUTPUTFILE8DBL).expected
 
 TESTOUTPUT8         = testoutput8.$(EXECUTABLE5)
 EXPECTEDTESTOUTPUT8 = $(TESTOUTPUT8).expected
@@ -184,17 +184,24 @@ $(TEST10): $(OUTPUTFILE8DBL) $(EXPECTEDOUTPUTFILE8DBL)
 # execute the executables to be tested
 #--------------------------------------------------------------------
 $(TESTOUTPUT1) $(OUTPUTFILE1HDR) $(OUTPUTFILE1DBL): $(EXECUTABLE1)
-	@-./$(EXECUTABLE1) > $(TESTOUTPUT1)
+	@-./$(EXECUTABLE1) > $(TESTOUTPUT1).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT1).tmp $(TESTOUTPUT1)
 
 # this one reads the file, so produces no outputs
 $(TESTOUTPUT2): $(EXECUTABLE2) 
-	@-./$(EXECUTABLE2) $(OUTPUTFILE1) > $(TESTOUTPUT2)
+	@-./$(EXECUTABLE2) $(OUTPUTFILE1) -checkdummycontent > \
+            $(TESTOUTPUT2).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT2).tmp $(TESTOUTPUT2)
 
-$(TESTOUTPUT5) $(OUTPUTFILE5HDR) $(OUTPUTFILE5DBL): $(EXECUTABLE5) $(DATAFILE1) $(DATAFILE2) $(DATAFILE3)
-	@-./$(EXECUTABLE5) $(FLAGS5) > $(TESTOUTPUT5)
+$(TESTOUTPUT5) $(OUTPUTFILE5HDR) $(OUTPUTFILE5DBL): \
+        $(EXECUTABLE5) $(DATAFILE1) $(DATAFILE2) $(DATAFILE3)
+	@-./$(EXECUTABLE5) $(FLAGS5) > $(TESTOUTPUT5).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT5).tmp $(TESTOUTPUT5)
 
-$(TESTOUTPUT8) $(OUTPUTFILE8HDR) $(OUTPUTFILE8DBL): $(EXECUTABLE5) $(DATAFILE1GAUSS) $(DATAFILE2GAUSS) $(DATAFILE3GAUSS)
-	@-./$(EXECUTABLE5) $(FLAGS8) > $(TESTOUTPUT8)
+$(TESTOUTPUT8) $(OUTPUTFILE8HDR) $(OUTPUTFILE8DBL): \
+        $(EXECUTABLE5) $(DATAFILE1GAUSS) $(DATAFILE2GAUSS) $(DATAFILE3GAUSS)
+	@-./$(EXECUTABLE5) $(FLAGS8) > $(TESTOUTPUT8).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT8).tmp $(TESTOUTPUT8)
 
 #--------------------------------------------------------------------
 # make symlinks to the executables
@@ -254,31 +261,6 @@ $(TESTINGDIRRBCDATA)$(DATAFILE2GAUSS):
 	cd $(TESTINGDIRRBCDATA); make -f Makefile.aeolus $(DATAFILE2GAUSS)
 $(TESTINGDIRRBCDATA)$(DATAFILE3GAUSS):
 	cd $(TESTINGDIRRBCDATA); make -f Makefile.aeolus $(DATAFILE3GAUSS)
-
-#
-# make a symlink from the pgf90 to the g95 result for the time being
-# (this saves 35 MB in the binary datapack, since the files are identical 
-#  anyway on my machine, for both compilers, except for the date-time stamp)
-#
-# Commented out by DT, 09-Mar-2007, now done in datapack
-#
-#$(OUTPUTFILE1DBL).expected.LINUX_g95: $(OUTPUTFILE1DBL).expected.LINUX_pgf90
-#	@-../check_datafile_exists $(OUTPUTFILE1DBL).expected.LINUX_pgf90
-#	@$(LN) $(LNFLAGS) $(OUTPUTFILE1DBL).expected.LINUX_pgf90 \
-#                          $(OUTPUTFILE1DBL).expected.LINUX_g95 
-
-#
-# make a symlink from the pgf90 to the gfortran result for the time being
-# (this saves another 35 MB in the binary datapack, since the files are 
-#  identical anyway on my machine, for both compilers, except for the
-#  date-time stamp)
-#
-# Commented out by DT, 09-Mar-2007, now done in datapack
-#
-#$(OUTPUTFILE1DBL).expected.LINUX_gfortran: $(OUTPUTFILE1DBL).expected.LINUX_pgf90
-#	@-../check_datafile_exists $(OUTPUTFILE1DBL).expected.LINUX_pgf90
-#	@$(LN) $(LNFLAGS) $(OUTPUTFILE1DBL).expected.LINUX_pgf90 \
-#                          $(OUTPUTFILE1DBL).expected.LINUX_gfortran 
 
 $(EXPECTEDOUTPUTFILE5HDR):
 	@-../check_datafile_exists $(TESTINGDIRRBCDATA)$(OUTPUTFILE5HDR)

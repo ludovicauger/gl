@@ -1,7 +1,7 @@
 SUBROUTINE RTL_HOP_2D(KDLEN,KLEN,KHORIZ,KMXRAD,KNRAD,KOBSTYPE,YDLIMBGRP, &
   & PICHAN ,PITAN,POROG5,                                                &
   & PPRESH5,PPRESF5,PPXP5,PPXPD5,PUF5,PVF5,PTF5,PQF5,PO3F5,              &
-  & PCLWF5,PCIWF5,PCCF5,PTSTAR5,PT05,PLNPR5,PALPH5,PXPP,YDGOM)
+  & PCLWF5,PCIWF5,PCCF5,PTSTAR5,PT05,PLNPR5,PALPH5,PXPP)
 
 
 !**** *RTL_HOP_2D* - Top level observation operator for RTLIMB
@@ -62,6 +62,7 @@ SUBROUTINE RTL_HOP_2D(KDLEN,KLEN,KHORIZ,KMXRAD,KNRAD,KOBSTYPE,YDLIMBGRP, &
 !**   MODIFICATIONS
 !     -------------
 !       J. Hague: 21-Mar-2011 YDGOM Derived type added
+!       A. Geer   26-Mar-2012 GOM modernisation
 !     -------------------------------------------------------------------------
 
  USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -75,7 +76,6 @@ SUBROUTINE RTL_HOP_2D(KDLEN,KLEN,KHORIZ,KMXRAD,KNRAD,KOBSTYPE,YDLIMBGRP, &
   &                    PP_TOLERANCE, PP_MESO_DT_BY_DLNP, PP_MESO_P,    &
   &                    DTHETA
  USE YOMDB
- USE GOMS_MIX , ONLY : TYPE_GOMALL
 
  IMPLICIT NONE
 
@@ -121,7 +121,6 @@ SUBROUTINE RTL_HOP_2D(KDLEN,KLEN,KHORIZ,KMXRAD,KNRAD,KOBSTYPE,YDLIMBGRP, &
  REAL(KIND=JPRB),   INTENT(IN)    :: PALPH5(KDLEN,NFLEVG,KHORIZ)
 
  REAL(KIND=JPRB),   INTENT(OUT)   :: PXPP(KDLEN,KMXRAD)
- TYPE(TYPE_GOMALL), INTENT(INOUT) :: YDGOM
 
  ! Local variables
 
@@ -199,7 +198,7 @@ SUBROUTINE RTL_HOP_2D(KDLEN,KLEN,KHORIZ,KMXRAD,KNRAD,KOBSTYPE,YDLIMBGRP, &
     & PCLWF5(:,:,JHORIZ),PCIWF5(:,:,JHORIZ),PCCF5(:,:,JHORIZ),       &
     & PTSTAR5(:,JHORIZ),PT05(:,JHORIZ),                              &
     & PLNPR5(:,:,JHORIZ),PALPH5(:,:,JHORIZ),                         &
-    & NPNAV_RTL,ZTQOZPP5(:,:,:,JHORIZ),YDGOM) 
+    & NPNAV_RTL,ZTQOZPP5(:,:,:,JHORIZ)) 
  ENDDO 
 
 !*    2)     Replace temperature and geopotential extrapolated above model's 

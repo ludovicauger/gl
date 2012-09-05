@@ -1,15 +1,13 @@
-SUBROUTINE SUJBCOVNOISE (PCOVTPS,PCOVP,PCOVD,PCOVQ,&
- & KLEV,KNUMB)  
+SUBROUTINE SUJBCOVNOISE (PCOVTPS,PCOVP,PCOVD,PCOVQ,KLEV,KNUMB)  
  
-USE PARKIND1  ,ONLY  : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY  : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY  : NDGLG     ,NDGNH    ,NSMAX    ,NTMAX
+USE PARKIND1 , ONLY  : JPIM, JPRB
+USE YOMHOOK  , ONLY  : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY  : NDGLG, NDGNH, NSMAX, NTMAX
 USE YOMCT0   , ONLY  : NPRTRW
-USE YOMJG    , ONLY  : JB_STRUCT ! NSMAXT, WJBCONF%N_BGMEMBERS
+USE YOMJG    , ONLY  : JB_STRUCT
 USE YOMLEG   , ONLY  : YRCSGLEG
 USE YOMLUN   , ONLY  : NULOUT
-USE YOMMP    , ONLY  : NPRCIDS  ,MYPROC, MYSETW   ,NPROCM   ,&
- & MYSETV  
+USE YOMMP    , ONLY  : NPRCIDS, MYPROC, MYSETW, NPROCM, MYSETV  
 USE YOMTAG   , ONLY  : MTAGFCE
 USE MPL_MODULE
  
@@ -24,7 +22,7 @@ USE MPL_MODULE
 
 !     Explicit arguments : In/out : PCOVx    = covariances for parameter x
 !     -------------------- In     : KLEV     = number of levels in PCOVx
-!		           In     : KNUMB    = number of spectral matrices in PCOVx
+!                          In     : KNUMB    = number of spectral matrices in PCOVx
  
 !     Method.
 !     -------
@@ -140,7 +138,7 @@ VAR_LOOP : DO JFIL=1,IVARMAX
   ZCOVGPSQ(:,:)=0.0_JPRB
   ZPSE    (:,:)=0.0_JPRB
  
-!     Loop on levels	
+!     Loop on levels
 
   IF (JFIL==1) THEN
     CLNAME='power_noise_T'
@@ -211,7 +209,7 @@ VAR_LOOP : DO JFIL=1,IVARMAX
       ENDDO
     ENDDO
  
-! 	  2.5  Calculate the power spectrum  
+!   2.5  Calculate the power spectrum  
     
     DO JN=0,JB_STRUCT%CONFIG%NSMAXT
       ZPSE(JLEV,JN)=ZCOVSP(JLEV,JN)

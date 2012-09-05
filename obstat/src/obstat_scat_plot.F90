@@ -22,53 +22,41 @@ program sat_scat_plot
 
   integer            :: unit_in=10                ! input unit number
 
-  integer, parameter :: maxsteps=360           ,&
-                        maxnxscat=150          ,&
-                        maxnyscat=150          ,&
-                        maxlevels=50           ,&
-                        maxscats=20            ,&
-                        maxareas=6             ,&
-                        maxflags=6             
-
-  integer            :: satellite, sensor
   integer            :: nvalx,nvaly            ,& ! number of bins to plot per axis
                         nfacx(maxlevels)       ,& ! number of bins to plot per axis (derived for each channel)
                         nfacy(maxlevels)          ! number of bins to plot per axis (derived for each channel)
-  integer            :: date_start,date_end    ,& ! date of each data recoed (yyyymmddhh) 
-                        hour,hh,delt           ,& ! hour to select 
-                        nobs=0                    ! total number of selected data
-  integer            :: nlevels,ndates,dtime   ,&
-                        nbinx,nbiny            ,& ! number of bins on y,x axis
+  integer            :: nlevels,nbinx,nbiny    ,& ! number of bins on y,x axis
                         ibin_x,ibin_y             ! index bins on y,x axis
-  integer            :: isel_chan(maxlevels)   ,& ! list of channels/levels to produce scatter plots for
-                        isel_flag(maxflags)       ! list of flags to produce scatter plots for
   integer            :: itime, idate,idate1    ,&
                         idate2,itime1,itime2   ,&
                         count_t                   ! number of times available in the input file
-  integer            :: iyymmddhh,it,ict,il,iy ,&
+
+  integer            :: it,ict,il,iy ,&
                         if,ia,iaa,ik,ii,jj
-  integer            :: yy1,mm1,dd1,hh1        ,&! start date decomposition
-                        yy2,mm2,dd2,hh2          ! end date decomposition
 
-  integer            :: ill, iyy, iff, ix,isctx,&
+  integer            :: ill, iyy, flag_scat, ix,isctx,&
                         iscty, i,j
+  integer            :: iyymmddhh
+  integer            :: nobs=0            ! total number of selected data
 
-  integer            :: binx_id(maxscats)      ,& 
-                        biny_id(maxscats)
 
-  integer            :: igsat, igsensor,nblev  ,&
+  integer            :: sat_scat,sensor_scat,nblev  ,&
                         nbflag,nbscateritems   ,& ! number of flags, scats and areas in the input file
                         nbareas
   integer            :: time_min, date_s, date_e
   integer            :: nxscatt,nyscatt,nsumt     ! 
   integer            :: ierr
 
+  integer            :: binx_id(maxscats)      ,& 
+                        biny_id(maxscats)
   integer,allocatable:: nxscat(:,:,:),nyscat(:,:,:)
   integer,allocatable:: nsum(:,:,:,:,:), nsumxy(:,:,:,:,:,:,:)
   integer,allocatable:: scatitemx(:), scatitemy(:),flagsel(:)
   integer,allocatable:: times(:), times_in(:)
 
   integer,allocatable:: nsumxyt(:,:)
+
+  real               :: fac_data=1      ! multiplication factor (=1 by default)
 
   real               :: fac(2)                 ,& ! scaling factor for x-axis data
                         miss_nc=1.e20          ,& ! missing value indicator
@@ -93,8 +81,7 @@ program sat_scat_plot
                         bin_tic_yx(2)=(/10.,10./)   
 
 
-  real               :: pres_bb, pres_t(maxlevels)    ,&
-                        pres_b(maxlevels), level(maxlevels)               ! tick frequency for x and y axis
+  real               :: level(maxlevels)      ! tick frequency for x and y axis
 
   real               :: zbinx0, zbiny0,zincxt,zincyt
   real               :: zmaxxt,zminxt,zmaxyt,zminyt ,&
@@ -116,19 +103,13 @@ program sat_scat_plot
   
   character(len=280) :: file_in                   ! input file
 
-  character(len=90)  :: ctitle1="Scatterplot"  ,& ! plot title
-                        ctitle2=" "            ,& ! plot title
-                        ctitle3=" "            ,& ! plot title
-                        ctitle4=" "            ,& ! plot title
-                        ctitle=" "            ,& ! plot title
-                        ctext_h=" "  
-  character(len=40)  :: ctext=" "              ,& ! plot title
-                        ctext_zz=" "           ,&     ! title of field that's being plotted
-                        unit_yx(2)=" "         ,& ! unit for both axes
+  character(len=90)  :: ctext_h=" "  
+  character(len=40)  :: ctext_zz=" "           ,&        ! title of field that's being plotted
+                        unit_yx(2)=" "         ,&        ! unit for both axes
                         units(maxscats,2)=" "         ,& ! unit for both axes for items in the namelist
                         scat_units(maxscats,2)=" "    ,& ! unit for both axes from the input file
-                        title_yx(maxscats,2)=" "        ,& !
-                        titlep_yx(maxscats,2)=" "          ! title for data on both axes
+                        title_yx(maxscats,2)=" "      ,& !
+                        titlep_yx(maxscats,2)=" "        ! title for data on both axes
   character (len=12) :: ctem
   character (len=16) :: cdate_start=" ", cdate_end=" "
   character (len=3)  :: cpress
@@ -137,8 +118,7 @@ program sat_scat_plot
 
   character (len=80), allocatable:: scat_it_x(:), scat_it_y(:)
   character (len=80):: scat_it
-  character (len=10):: isel_area(maxareas)
-  character (len=20):: cflag
+  character (len=10):: isel_area(maxarea)
 
 
   character(len=20) :: ckey
@@ -162,24 +142,27 @@ program sat_scat_plot
 
   logical :: lct, ltstart, ltend
   logical :: ldata, ldata_found,lswap_axis
-  logical :: onescat
-
-  logical, allocatable :: ltimes(:)
+  logical :: onescat=.false.
+  logical :: lpercent
 
   integer :: nareas=1, nflags=1, nscats=1, nchans=1
   integer :: iscat,iarea,iflag,ichan
 
 ! namelist input
 !--------------------
-  namelist /data/mode,file_in,satellite,sensor,nscats,binx_id,biny_id,titlep_yx,unit_yx
-  namelist /select/date_start,date_end,delt,onescat,nchans,isel_chan,nflags,isel_flag,nareas,isel_area,pres_t,pres_b
-  namelist /plot/l_level_list,nlevels,level,l_corr,l_mean_x,l_mean_y,nvalx,nvaly,&
-             ctitle1,ctitle2,ctitle3,ctitle4
+  namelist /data/mode,file_in,satellite,sensor,nscats,binx_id,&
+                 biny_id,titlep_yx,unit_yx,fac_data
+  namelist /select/date_start,date_end,step,nchans           ,&
+                 isel_chan,nflags,isel_flag,nareas,isel_area ,&
+                 pres_t,pres_b
+  namelist /plot/l_level_list,nlevels,level,l_corr,l_mean_x  ,&
+                 l_mean_y,lpercent,nvalx,nvaly,ctitle1      ,&
+                 ctitle2,ctitle3,ctitle4
 
 !-------------------------------------------------------------------------------
 ! Begin program sat_scat_plot
 !-------------------------------------------------------------------------------
- print*,'Begin of sat_scat_plot'
+! print*,'Begin of sat_scat_plot'
  
 !-------------------------------------------------------------------------------
 ! Section 0: set up defaults
@@ -191,7 +174,7 @@ program sat_scat_plot
   level(2)=100.
   
 !-------------------------------------------------------------------------------
-! Section 1: read namelists and evaluate
+! read namelists and evaluate
 !-------------------------------------------------------------------------------
   read(*,data,END=11)
 11 continue
@@ -203,12 +186,6 @@ program sat_scat_plot
 14 continue
 
  ctitle=trim(ctitle2)
-
-
-!-------------------------------------------------------------------------------
-! Section 2: Open input file
-!            Set up bins, read the populations 
-!-------------------------------------------------------------------------------
 
 ! Define the number of time steps
   yy1=date_start/1000000
@@ -224,26 +201,27 @@ program sat_scat_plot
      print *,'ERROR in HOURDIFF, date1/2 :',yy1,mm1,dd1,hh1,yy2,mm2,dd2,hh2
      call exit(1)
   endif
-  ndates=dtime/delt +1
+  ndates=dtime/step +1
   print *,'Plotting scatter plot from ',date_start,' to ',date_end
 
 
   open(unit_in,file=file_in,form='formatted',status='old',err=200)
   print*,'Opened file_in ',trim(file_in)
 
+  ! variables for dates counting
   count_t=1
   ict=1
   lct=.false.
 
+  ! Open the file and read metadata and data
   read_loop: do
-
    read(unit_in,'(a15)',END=100) ckey
    if (ckey(1:15) /= "#obstat scatter") backspace(unit_in)
    read(unit_in,'(a7,1x,2(i8.8,1x,i4.4,1x),i3.3,1x,i3.3,1x,i3.3,1x,i3.3,1x,i3.3,1x,I1)',END=100) &
-      ckey,idate1,itime1,idate2,itime2,igsat,igsensor,nbscateritems,nblev,nbflag,nbareas
+      ckey,idate1,itime1,idate2,itime2,sat_scat,sensor_scat,nbscateritems,nblev,nbflag,nbareas
    read(unit_in,'(a6,2x,a90)') ckey, ctitle2
 
-   if ( igsat .ne. satellite .or. igsensor .ne. sensor ) then
+   if ( sat_scat .ne. satellite .or. sensor_scat .ne. sensor ) then
       WRITE(*,*)  "This scat file does not contain data related to the requested satellite or sensor:"
       WRITE(*,*)  "Please Check"
       STOP
@@ -255,45 +233,47 @@ program sat_scat_plot
    endif
 
    if (.not.allocated(times_in)) allocate (times_in(ndates))
-   if (.not.allocated(ltimes)) allocate (ltimes(ndates))
-
+   if (.not.allocated(ltimes)) allocate (ltimes(1,ndates))
 
 
    iyymmddhh=(idate1*100)+itime1/100
    if ( count_t == 1 ) then
-      times_in(count_t)=iyymmddhh
-      count_t=count_t+1
+    times_in(count_t)=iyymmddhh
+    count_t=count_t+1
    else
-      lct=.false.
-      looptime1: do i=1, count_t
-        if ( iyymmddhh == times_in(i) ) then
-           ict=i
-           lct=.true.
-           exit looptime1
-        endif
-      enddo looptime1
-      if (.not.lct) then
-         times_in(count_t)=iyymmddhh
-         ict=count_t
-         count_t=count_t+1
+     lct=.false.
+     looptime1: do i=1, count_t
+      if ( iyymmddhh == times_in(i) ) then
+         ict=i
+         lct=.true.
+         exit looptime1
       endif
+     enddo looptime1
+     if (.not.lct) then
+       times_in(count_t)=iyymmddhh
+       ict=count_t
+       count_t=count_t+1
+     endif
    endif
 
    allocate(scatitemx(nbscateritems))
    allocate(scatitemy(nbscateritems))
    allocate(flagsel(nbflag))
    allocate(areas(nbareas))
+
    read(unit_in,'(a6,1x,a)') ckey, cpress
 
+   !in case of pressure levels, read the top and bottom pressure values
    if (trim(cpress) == 'yes') then
-     allocate(pres_top(nblev))
-     allocate(pres_bot(nblev))
-     read(unit_in,fmt='(a240)') cline
-     read(cline,fmt=*) ckey,(pres_top(il),il=1,nblev)
-     read(unit_in,fmt='(a240)') cline
-     read(cline,fmt=*) ckey,(pres_bot(il),il=1,nblev)
+    allocate(pres_top(nblev))
+    allocate(pres_bot(nblev))
+    read(unit_in,fmt='(a240)') cline
+    read(cline,fmt=*) ckey,(pres_top(il),il=1,nblev)
+    read(unit_in,fmt='(a240)') cline
+    read(cline,fmt=*) ckey,(pres_bot(il),il=1,nblev)
    endif
 
+   ! Get the scat items, flags and areas
    read(unit_in,*) scatitemx(:)
    read(unit_in,*) scatitemy(:)
    read(unit_in,*) flagsel(:)
@@ -302,68 +282,80 @@ program sat_scat_plot
    if (.not.allocated(scatitemx_names)) allocate(scatitemx_names(nbscateritems))
    if (.not.allocated(scatitemy_names)) allocate(scatitemy_names(nbscateritems))
 
-   do ia=1, nbscateritems
-     read(unit_in,'(a)') scatitemx_names(ia)
-     read(unit_in,'(a)') scatitemy_names(ia)
-     scat_units(ia,1)=unit_yx(1)
-     scat_units(ia,2)=unit_yx(2)
+   ! get the scat items names
+   do ii=1, nbscateritems
+     read(unit_in,'(a)') scatitemx_names(ii)
+     read(unit_in,'(a)') scatitemy_names(ii)
+     scat_units(ii,1)=unit_yx(1)
+     scat_units(ii,2)=unit_yx(2)
+     fac(:)=fac_data
      ! Short names for selected items to avoid long titles
      ! The names in the metadata are longer
-     select case (scatitemx(ia))
+     select case (scatitemx(ii))
      case(80) 
-       scatitemx_names(ia)='FG'
+       scatitemx_names(ii)='FG'
      case(90)
-       scatitemx_names(ia)='AN'
+       scatitemx_names(ii)='AN'
      case(4)
-       scatitemx_names(ia)='LAT'
-       scat_units(ia,1)='[deg]'
+       scatitemx_names(ii)='LAT'
+       scat_units(ii,1)='[deg]'
+       fac(1)=1
      case(5)
-       scatitemx_names(ia)='LON'
-       scat_units(ia,1)='[deg]'
+       scatitemx_names(ii)='LON'
+       scat_units(ii,1)='[deg]'
+       fac(1)=1
      case(8)
-       scatitemx_names(ia)='OBS'
+       scatitemx_names(ii)='OBS'
      case(9)
-       scatitemx_names(ia)='FG_DEPAR'
+       scatitemx_names(ii)='FG_DEPAR'
      case(10)
-       scatitemx_names(ia)='AN_DEPAR'
+       scatitemx_names(ii)='AN_DEPAR'
      case(34)
-       scatitemx_names(ia)='Solar Elevation'
-       scat_units(ia,1)='[deg]'
+       scatitemx_names(ii)='Solar Elevation'
+       scat_units(ii,1)='[deg]'
+       fac(1)=1
      case(38)
-       scatitemx_names(ia)='Field Of View'
-       scat_units(ia,1)=''
+       scatitemx_names(ii)='Field Of View'
+       scat_units(ii,1)=''
+       fac(1)=1
      case(46)
-       scatitemx_names(ia)='QI1'
-       scat_units(ia,1)='[%]'
+       scatitemx_names(ii)='QI1'
+       scat_units(ii,1)='[%]'
+       fac(1)=1
      end select
 
 
-     select case (scatitemy(ia))
+     select case (scatitemy(ii))
      case(80) 
-       scatitemy_names(ia)='FG'
+       scatitemy_names(ii)='FG'
      case(90)
-       scatitemy_names(ia)='AN'
+       scatitemy_names(ii)='AN'
      case(4)
-       scatitemy_names(ia)='LAT'
-       scat_units(ia,2)='[deg]'
+       scatitemy_names(ii)='LAT'
+       scat_units(ii,2)='[deg]'
+       fac(2)=1
      case(5)
-       scatitemy_names(ia)='LON'
-       scat_units(ia,2)='[deg]'
+       scatitemy_names(ii)='LON'
+       scat_units(ii,2)='[deg]'
+       fac(2)=1
      case(8)
-       scatitemy_names(ia)='OBS'
+       scatitemy_names(ii)='OBS'
      case(9)
-       scatitemy_names(ia)='FG_DEPAR'
+       scatitemy_names(ii)='FG_DEPAR'
      case(10)
-       scatitemy_names(ia)='AN_DEPAR'
+       scatitemy_names(ii)='AN_DEPAR'
      case(34)
-       scatitemy_names(ia)='Solar Elevation'
-       scat_units(ia,2)='[deg]'
+       scatitemy_names(ii)='Solar Elevation'
+       scat_units(ii,2)='[deg]'
+       fac(2)=1
      case(38)
-       scatitemy_names(ia)='Field Of View'
-       scat_units(ia,2)=''
+       scatitemy_names(ii)='Field Of View'
+       scat_units(ii,2)=''
+       fac(2)=1
      case(46)
-       scatitemy_names(ia)='QI1'
-       scat_units(ia,2)='[%]'
+       scatitemy_names(ii)='QI1'
+       scat_units(ii,2)='[%]'
+       fac(2)=1
      end select
    enddo
 
@@ -372,36 +364,37 @@ program sat_scat_plot
 
 !  Get the scat items names from the input file
    do iscat=1, nscats
-     do ia=1, nbscateritems
-      if (binx_id(iscat) == scatitemx(ia)) then
-        scat_it_x(iscat)=trim(scatitemx_names(ia))
-        units(iscat,1)=scat_units(ia,1)
+     do ii=1, nbscateritems
+      if (binx_id(iscat) == scatitemx(ii)) then
+        scat_it_x(iscat)=trim(scatitemx_names(ii))
+        units(iscat,1)=scat_units(ii,1)
       endif
-      if (binx_id(iscat) == scatitemy(ia)) then
-        scat_it_x(iscat)=trim(scatitemy_names(ia))
-        units(iscat,1)=scat_units(ia,2)
+      if (binx_id(iscat) == scatitemy(ii)) then
+        scat_it_x(iscat)=trim(scatitemy_names(ii))
+        units(iscat,1)=scat_units(ii,2)
       endif
-      if (biny_id(iscat) == scatitemx(ia)) then
-        scat_it_y(iscat)=trim(scatitemx_names(ia))
-        units(iscat,2)=scat_units(ia,1)
+      if (biny_id(iscat) == scatitemx(ii)) then
+        scat_it_y(iscat)=trim(scatitemx_names(ii))
+        units(iscat,2)=scat_units(ii,1)
       endif
-      if (biny_id(iscat) == scatitemy(ia)) then
-        scat_it_y(iscat)=trim(scatitemy_names(ia))
-        units(iscat,2)=scat_units(ia,2)
+      if (biny_id(iscat) == scatitemy(ii)) then
+        scat_it_y(iscat)=trim(scatitemy_names(ii))
+        units(iscat,2)=scat_units(ii,2)
       endif
      enddo
    enddo
 
 
+   ! Now read and accumulate the populations
    ldata=.false.
    ldata_found=.false.
    lswap_axis=.false.
-   do ia=1, nbareas
-   do il=1, nblev
-    do iy=1, nbscateritems
-      do if=1, nbflag
-        read(unit_in,'(a15,1x,5(i3.3,1x),4(f8.2,1x),2(i3.3,1x))') ckey,iaa,ill,iff,isctx,iscty,&
-          zbinx0,zbiny0,zincxt,zincyt,nxscatt,nyscatt
+   looparea1: do ia=1, nbareas
+    looplevel1: do il=1, nblev
+     loopitem1: do iy=1, nbscateritems
+      loopflag1: do if=1, nbflag
+        read(unit_in,'(a15,1x,5(i3.3,1x),4(f8.2,1x),2(i3.3,1x))') ckey,iaa,ill,flag_scat,&
+          isctx,iscty,zbinx0,zbiny0,zincxt,zincyt,nxscatt,nyscatt
         read(unit_in,'(a13,1x,a)') ckey,cline
         read(cline,fmt=*)  zmaxxt,zminxt,zmaxyt,zminyt,zsumxt,zsumyt,&
                 zsumxxt,zsumyyt,zsumxyt,zsumxy2t,nsumt
@@ -415,7 +408,7 @@ program sat_scat_plot
 
         iflag=-1
         do ii=1, nflags
-          if (isel_flag(ii) == iff) iflag=ii
+          if (isel_flag(ii) == flag_scat) iflag=ii
         enddo
 
         iarea=-1
@@ -425,17 +418,21 @@ program sat_scat_plot
 
         iscat=-1
         do ii=1, nscats
-          if ( binx_id(ii) == isctx .and. biny_id(ii) == iscty ) then
-            iscat=ii
-          elseif (  binx_id(ii) == iscty .and. biny_id(ii) == isctx ) then
-            iscat=ii
-            lswap_axis=.true.
-          endif 
+         if ( binx_id(ii) == isctx .and. biny_id(ii) == iscty ) then
+           iscat=ii
+         elseif (  binx_id(ii) == iscty .and. biny_id(ii) == isctx ) then
+           iscat=ii
+           lswap_axis=.true.
+         endif 
         enddo
 
         ichan=-1
         do ii=1, nchans
-           if ( isel_chan(ii) == ill ) ichan=ii
+          if (trim(cpress) == 'yes') then
+            if ( pres_t(ii) == pres_top(ill) .and. pres_b(ii) == pres_bot(ill) ) ichan=ii
+          else
+            if ( isel_chan(ii) == ill ) ichan=ii
+          endif
         enddo
 
         ldata_found=.false.
@@ -481,9 +478,9 @@ program sat_scat_plot
              enddo
              if (ict > 1) then
                if ( zbinx(ichan,iscat,0,ict) .ne. zbinx(ichan,iscat,0,ict-1) .or. &
-                     zbinx(ichan,iscat,1,ict) .ne. zbinx(ichan,iscat,1,ict-1) &
-                    .or. nxscat(ichan,iscat,ict) .ne. nxscat(ichan,iscat,ict-1)&
-                    .or. nyscat(ichan,iscat,ict).ne. nyscat(ichan,iscat,ict-1) ) then 
+                    zbinx(ichan,iscat,1,ict) .ne. zbinx(ichan,iscat,1,ict-1)      &
+                   .or. nxscat(ichan,iscat,ict) .ne. nxscat(ichan,iscat,ict-1)    &
+                   .or. nyscat(ichan,iscat,ict).ne. nyscat(ichan,iscat,ict-1) ) then 
                   WRITE(*,*)  "The binning setting is not the same for the whole period"
                   WRITE(*,*)  "Please Check"
                   STOP
@@ -502,9 +499,9 @@ program sat_scat_plot
              zsumxy2(ichan,iscat,iflag,iarea,ict)=zsumxy2t
              nsum(ichan,iscat,iflag,iarea,ict)=nsumt
              do i=1, nxscatt
-               do j=1, nyscatt
-                  nsumxy(ichan,iscat,iflag,iarea,ict,j,i)=nsumxyt(i,j)
-               enddo
+              do j=1, nyscatt
+                nsumxy(ichan,iscat,iflag,iarea,ict,j,i)=nsumxyt(i,j)
+              enddo
              enddo 
            else
              if (.not.allocated(zbinx)) allocate(zbinx(nchans,nscats,0:maxnxscat,ndates))
@@ -525,10 +522,10 @@ program sat_scat_plot
                zbiny(ichan,iscat,i,ict)=zbiny(ichan,iscat,i-1,ict)+zincyt
              enddo
              if (ict > 1) then
-               if ( zbinx(ichan,iscat,0,ict) .ne. zbinx(ichan,iscat,0,ict-1) &
-                    .or. zbinx(ichan,iscat,1,ict) .ne. zbinx(ichan,iscat,1,ict-1) &
-                    .or. nxscat(ichan,iscat,ict) .ne. nxscat(ichan,iscat,ict-1) &
-                    .or. nyscat(ichan,iscat,ict).ne. nyscat(ichan,iscat,ict-1) ) then 
+               if ( zbinx(ichan,iscat,0,ict) .ne. zbinx(ichan,iscat,0,ict-1)    &
+                  .or. zbinx(ichan,iscat,1,ict) .ne. zbinx(ichan,iscat,1,ict-1) &
+                  .or. nxscat(ichan,iscat,ict) .ne. nxscat(ichan,iscat,ict-1)   &
+                  .or. nyscat(ichan,iscat,ict).ne. nyscat(ichan,iscat,ict-1) ) then 
                   WRITE(*,*)  "The binning setting is not the same for the whole period"
                   WRITE(*,*)  "Please Check"
                   STOP
@@ -547,17 +544,17 @@ program sat_scat_plot
              zsumxy2(ichan,iscat,iflag,iarea,ict)=zsumxy2t
              nsum(ichan,iscat,iflag,iarea,ict)=nsumt
              do i=1, nxscatt
-               do j=1, nyscatt
-                  nsumxy(ichan,iscat,iflag,iarea,ict,i,j)=nsumxyt(i,j)
-               enddo
+              do j=1, nyscatt
+                nsumxy(ichan,iscat,iflag,iarea,ict,i,j)=nsumxyt(i,j)
+              enddo
              enddo 
            endif
         endif  
         deallocate(nsumxyt)
-      enddo
-    enddo
-   enddo
-   enddo
+      enddo loopflag1
+     enddo loopitem1
+    enddo looplevel1
+   enddo looparea1
 
     if (allocated(scatitemx)) deallocate(scatitemx)
     if (allocated(scatitemy)) deallocate(scatitemy)
@@ -568,6 +565,7 @@ program sat_scat_plot
 
    count_t=count_t-1
   
+   ! Time ordering if necessary
    if (.not.onescat .and. ldata) then
 
      do it=1, count_t
@@ -632,21 +630,20 @@ program sat_scat_plot
      enddo
    endif
 
-
-   ltimes(:)=.false.
-   if (onescat) ltimes(:)=.true.
+   ltimes(:,:)=.false.
+   if (onescat) ltimes(:,:)=.true.
    if (ldata) then
      if (.not.onescat) then
       ik=0
       date_s=date_start
       date_e=date_end
       looptime2:do i=1, count_t
-          if ( times_in(i) .ge. date_s .and. times_in(i) .le. date_e) then
-             ltimes(i)=.true.
-             ik=ik+1
-             if (ik == 1) date_start=times_in(i)
-             date_end=times_in(i)
-          endif
+       if ( times_in(i) .ge. date_s .and. times_in(i) .le. date_e) then
+        ltimes(1,i)=.true.
+        ik=ik+1
+        if (ik == 1) date_start=times_in(i)
+        date_end=times_in(i)
+       endif
       enddo looptime2
       if (ik == 0) then
         WRITE (*,*)  "There are no data for the requested period"
@@ -675,6 +672,8 @@ program sat_scat_plot
     if (trim(MODE) == "co2") MODE_TITLE="Carbone dioxide from"
     if (trim(MODE) == "no2") MODE_TITLE="Nitrogen dioxide from"
     if ( trim(ctitle) .ne. " " ) ctitle2=trim(ctitle)
+    if (trim(MODE) == "o3" .and. sensor==207) ctitle2="Ozone from SEVIRI" 
+
 
     call POPEN
 
@@ -693,53 +692,36 @@ program sat_scat_plot
 
      loopscat: do iscat=1, nscats
       allocate(array(nxscat(ichan,iscat,1),nyscat(ichan,iscat,1)))
-      loopflag: do iflag=1, nflags
+      zbinx(ichan,iscat,:,:)=zbinx(ichan,iscat,:,:)*fac(1)
+      zincx(ichan,iscat,:)=zincx(ichan,iscat,:)*fac(1)
+      zbiny(ichan,iscat,:,:)=zbiny(ichan,iscat,:,:)*fac(2)
+      zincy(ichan,iscat,:)=zincy(ichan,iscat,:)*fac(2)
+      loopflag2: do iflag=1, nflags
        select case(isel_flag(iflag))
        case(1)
-         cflag="Active"
+         cselect="Active"
        case(2)
-         cflag="ALL"
+         cselect="ALL"
        case(3)
-         cflag="Non active"
+         cselect="Non active"
        case(5)
-         cflag="USED"
+         cselect="USED"
        case(7)
-         cflag="Blacklisted"
+         cselect="Blacklisted"
        case(8)
-         cflag="Failed"
+         cselect="Failed"
        case(9)
-         cflag="Obs passed FG check"
+         cselect="Obs passed FG check"
        case(10)
-         cflag="(Non rejected obs)"
+         cselect="(Non rejected obs)"
        case(11)
-         cflag="(Varbc passive)"
-       case(15)
-         if (trim(MODE) == 'windspeed' ) cflag="All Non QI"
-         if (trim(MODE) == 'o3' .or. trim(MODE) == 'co' .or. trim(mode) == 'co2' .or. &
-                    trim(mode) == 'no2' .or. trim(mode) == 'go3' ) cflag="Day time data"
-       case(16)
-         if (trim(MODE) == 'windspeed' ) cflag="All with QI"
-         if (trim(MODE) == 'o3' .or. trim(MODE) == 'co'  .or. trim(mode) == 'co2' .or. &
-                    trim(mode) == 'no2' .or. trim(mode) == 'go3') cflag="Night time data"
-       case(17)
-         if (trim(MODE) == 'windspeed' ) cflag="QI.GE.65"
-       case(18)
-         if (trim(MODE) == 'windspeed' ) cflag="QI.GE.80"
-         if (trim(MODE) == 'o3' .or. trim(MODE) == 'co'  .or. trim(mode) == 'co2' .or. &
-                    trim(mode) == 'no2' .or. trim(mode) == 'go3') cflag="Good data"
+         cselect="(Varbc passive)"
        end select
 
-       if (lswap_axis) then
-         title_yx(iscat,1)=trim(scat_it_y(iscat))//' '//trim(units(iscat,1))
-         title_yx(iscat,2)=trim(scat_it_x(iscat))//' '//trim(units(iscat,2))
-         titlep_yx(iscat,1)=trim(scat_it_y(iscat))
-         titlep_yx(iscat,2)=trim(scat_it_x(iscat))
-       else
-         title_yx(iscat,1)=trim(scat_it_y(iscat))//' '//trim(units(iscat,2))
-         title_yx(iscat,2)=trim(scat_it_x(iscat))//' '//trim(units(iscat,1))
-         titlep_yx(iscat,1)=trim(scat_it_y(iscat))
-         titlep_yx(iscat,2)=trim(scat_it_x(iscat))
-       endif
+       title_yx(iscat,1)=trim(scat_it_y(iscat))//' '//trim(units(iscat,2))
+       title_yx(iscat,2)=trim(scat_it_x(iscat))//' '//trim(units(iscat,1))
+       titlep_yx(iscat,1)=trim(scat_it_y(iscat))
+       titlep_yx(iscat,2)=trim(scat_it_x(iscat))
 
        if (nvalx == 999) then
           nfacx(ichan)=1
@@ -753,7 +735,7 @@ program sat_scat_plot
        endif
 
        looparea: do iarea=1, nareas
-        write(ctext_h,'(3A)') trim(cflag)//' - '//trim(isel_area(iarea))
+        write(ctext_h,'(3A)') trim(cselect)//' - '//trim(isel_area(iarea))
  
         ctitle1='Scatter plot of '//trim(scat_it_x(iscat))//' versus '//trim(scat_it_y(iscat)) 
  
@@ -772,18 +754,18 @@ program sat_scat_plot
   
         array(:,:)=0.
         do it=1, count_t
-         if (ltimes(it)) then
+         if (ltimes(1,it)) then
            array(:,:)=array(:,:)+nsumxy(ichan,iscat,iflag,iarea,it,:,:)
-           sumx = sumx + zsumx(ichan,iscat,iflag,iarea,it)
-           sumy = sumy + zsumy(ichan,iscat,iflag,iarea,it)
-           sumxx = sumxx + zsumxx(ichan,iscat,iflag,iarea,it)
-           sumyy = sumyy + zsumyy(ichan,iscat,iflag,iarea,it)
-           sumxy = sumxy + zsumxy(ichan,iscat,iflag,iarea,it)
-           sumxy2 = sumxy2 + zsumxy2(ichan,iscat,iflag,iarea,it)
-           colp_dat_yx_max(1)=MAX(colp_dat_yx_max(1),zmaxy(ichan,iscat,iflag,iarea,it))
-           colp_dat_yx_min(1)=Min(colp_dat_yx_min(1),zminy(ichan,iscat,iflag,iarea,it))
-           colp_dat_yx_max(2)=MAX(colp_dat_yx_max(2),zmaxx(ichan,iscat,iflag,iarea,it))
-           colp_dat_yx_min(2)=Min(colp_dat_yx_min(2),zminx(ichan,iscat,iflag,iarea,it))
+           sumx = sumx + zsumx(ichan,iscat,iflag,iarea,it)*fac(1)
+           sumy = sumy + zsumy(ichan,iscat,iflag,iarea,it)*fac(2)
+           sumxx = sumxx + zsumxx(ichan,iscat,iflag,iarea,it)*fac(1)**2
+           sumyy = sumyy + zsumyy(ichan,iscat,iflag,iarea,it)*fac(2)**2
+           sumxy = sumxy + zsumxy(ichan,iscat,iflag,iarea,it)*fac(1)*fac(2)
+           sumxy2 = sumxy2 + zsumxy2(ichan,iscat,iflag,iarea,it)*fac_data
+           colp_dat_yx_max(1)=MAX(colp_dat_yx_max(1),zmaxy(ichan,iscat,iflag,iarea,it))*fac(2)
+           colp_dat_yx_min(1)=Min(colp_dat_yx_min(1),zminy(ichan,iscat,iflag,iarea,it))*fac(2)
+           colp_dat_yx_max(2)=MAX(colp_dat_yx_max(2),zmaxx(ichan,iscat,iflag,iarea,it))*fac(1)
+           colp_dat_yx_min(2)=Min(colp_dat_yx_min(2),zminx(ichan,iscat,iflag,iarea,it))*fac(1)
            nobs=nobs+nsum(ichan,iscat,iflag,iarea,it)
          endif
         enddo
@@ -816,19 +798,22 @@ program sat_scat_plot
           IF (XHELP.GT.0.) RV     = 1. - XPT*SUMXY2/XHELP
           IF (stdevx.NE.0. .AND. stdevy.NE.0.) &
               corr   = (SUMXY-XPT*xmean*ymean)/(stdevx*stdevy*(XPT-1.))
+          if (lpercent) then
+             array=array*100/nobs 
+          endif
         endif
+
       
-  
         call plot_scatter(array, iscat,&
                     nyscat(ichan,iscat,1),zbiny(ichan,iscat,:,1),zincy(ichan,iscat,1),nfacy(ichan)*zincy(ichan,iscat,1),&
                     zbiny(ichan,iscat,0,1),zbiny(ichan,iscat,nyscat(ichan,iscat,1),1)               ,&
                     nxscat(ichan,iscat,1),zbinx(ichan,iscat,:,1),zincx(ichan,iscat,1),nfacx(ichan)*zincx(ichan,iscat,1),&
                     zbinx(ichan,iscat,0,1),zbinx(ichan,iscat,nxscat(ichan,iscat,1),1)               ,&
-                    l_level_list,nlevels,level,&
+                    l_level_list,nlevels,level,lpercent,&
                     xmean, ymean, stdevx, stdevy, bias, rmse, stdevd, corr)
  
       enddo looparea
-     enddo loopflag
+     enddo loopflag2
      deallocate(array)
      enddo loopscat
     enddo loopchan
@@ -846,7 +831,7 @@ contains
 
 subroutine plot_scatter(array_plot,iscat,nbiny,biny,inc,inc_axis,bin_min,bin_max,&
                        nbinx,binx,incx,inc_axisx,bin_minx,bin_maxx           ,&
-                       l_level_list,nlevels,level, &
+                       l_level_list,nlevels,level,lpercent,&
                        xmean, ymean, stdevx, stdevy, bias, rmse, stdevd, corr)
 
   implicit none
@@ -873,12 +858,12 @@ subroutine plot_scatter(array_plot,iscat,nbiny,biny,inc,inc_axis,bin_min,bin_max
   character (len=2)      :: chelp1=" ",chelp2=" ",chelp3=" "
 
   logical                :: mask(nbinx,nbiny)
-  logical, intent(in) :: l_level_list
+  logical, intent(in)    :: l_level_list, lpercent
 
 !-------------------------------------------------------------------------------
 ! Begin subroutine plot_scatter
 !-------------------------------------------------------------------------------
-  print*,'Begin plot_scatter.f90'
+  !print*,'Begin plot_scatter.f90'
 
 !-------------------------------------------------------------------------------
 ! Section 0: Set up super_page layout
@@ -911,6 +896,9 @@ subroutine plot_scatter(array_plot,iscat,nbiny,biny,inc,inc_axis,bin_min,bin_max
 ! Section 1.2: Plot scatter diagram
 !-------------------------------------------------------------------------------
   call pltcnt(array_plot,nbinx,nbiny,bin_minx,bin_maxx,bin_min,bin_max,l_level_list,nlevels,level)
+  call psetc('LEGEND','OFF')
+  call pgraph
+  call psetc('LEGEND','ON')
 
 !-------------------------------------------------------------------------------
 ! Section 1.3: Plot title 
@@ -1005,15 +993,16 @@ subroutine plot_scatter(array_plot,iscat,nbiny,biny,inc,inc_axis,bin_min,bin_max
   mask=.false.
   WHERE (array_plot(:,:) < miss_nc ) mask=.true.
   zmax = maxval(array_plot,MASK=mask)
-  print*,'minval(array_plot) ',minval(array_plot)
-  print*,'maxval(array_plot) ',maxval(array_plot)
+  if (lpercent) zmax=zmax*nobs/100
+  !print*,'minval(array_plot) ',minval(array_plot)
+  !print*,'maxval(array_plot) ',maxval(array_plot)
 
 !-------------------------------------------------------------------------------
 ! Section 2.2: Plot statistics
 !-------------------------------------------------------------------------------
 ! Section 2.2a: Set up new page and textbox
 !-------------------------------------------------------------------------------
-  print*,'plotting stats'
+  !print*,'plotting stats'
   call PNEW("PAGE")
 
   call psetc ('TEXT_COLOUR', 'BLACK')
@@ -1029,7 +1018,7 @@ subroutine plot_scatter(array_plot,iscat,nbiny,biny,inc,inc_axis,bin_min,bin_max
 !------------
   call psetc('SUBPAGE_FRAME' ,'off')
   call psetr ('TEXT_BOX_Y_POSITION', 8.5)
-  call psetr ('TEXT_BOX_X_POSITION', 5.)
+  call psetr ('TEXT_BOX_X_POSITION', 5.7)
   call psetr ('TEXT_BOX_X_length', 8.)
   call psetr ('TEXT_BOX_Y_length', 12.0)
 
@@ -1042,7 +1031,6 @@ subroutine plot_scatter(array_plot,iscat,nbiny,biny,inc,inc_axis,bin_min,bin_max
   call pseti ('TEXT_LINE_COUNT', 2)
 
   call psetr ('text_font_size', 0.4)
-  call psetc ('TEXT_QUALITY', 'MEDIUM')
   call psetr ('TEXT_LINE_HEIGHT_RATIO_1', 1.5)
   call psetr ('TEXT_LINE_HEIGHT_RATIO_2', 1.5)
   call PTEXT
@@ -1050,7 +1038,7 @@ subroutine plot_scatter(array_plot,iscat,nbiny,biny,inc,inc_axis,bin_min,bin_max
 ! Second box
 !------------
   call psetr ('TEXT_BOX_Y_POSITION', 7.)
-  call psetr ('TEXT_BOX_X_POSITION', 4.9)
+  call psetr ('TEXT_BOX_X_POSITION', 5.6)
   call psetr ('TEXT_BOX_X_length', 8.)
   call psetr ('TEXT_BOX_Y_length', 12.0)
 
@@ -1069,7 +1057,7 @@ subroutine plot_scatter(array_plot,iscat,nbiny,biny,inc,inc_axis,bin_min,bin_max
   IF (l_corr(iscat)) THEN
      call psetc('TEXT_BORDER', 'OFF')
      call psetr ('TEXT_BOX_Y_POSITION', 4.)
-     call psetr ('TEXT_BOX_X_POSITION', 4.9)
+     call psetr ('TEXT_BOX_X_POSITION', 5.6)
      call psetr ('TEXT_BOX_X_length', 8.)
      call psetr ('TEXT_BOX_Y_length', 3.0)
      call pseti ('TEXT_LINE_COUNT', 5)
@@ -1085,7 +1073,6 @@ subroutine plot_scatter(array_plot,iscat,nbiny,biny,inc,inc_axis,bin_min,bin_max
      call psetc ('TEXT_LINE_5', trim(TXT1))
    
      call psetr ('text_font_size', 0.4)
-     call psetc ('TEXT_QUALITY', 'MEDIUM')
      call psetr ('TEXT_LINE_HEIGHT_RATIO_1', 1.0)
      call psetr ('TEXT_LINE_HEIGHT_RATIO_2', 1.0)
      call psetr ('TEXT_LINE_HEIGHT_RATIO_3', 1.0)
@@ -1104,7 +1091,6 @@ subroutine plot_scatter(array_plot,iscat,nbiny,biny,inc,inc_axis,bin_min,bin_max
      call pseti ('TEXT_LINE_COUNT', 1)
      call psetc ('TEXT_LINE_1', trim(ctext_zz))
      call psetr ('text_font_size', .5)
-     call psetc ('TEXT_QUALITY', 'MEDIUM')
      call psetr ('TEXT_LINE_HEIGHT_RATIO_1', 0.5)
      call PTEXT
      call PNEW("PAGE")
@@ -1280,7 +1266,7 @@ subroutine curvef(px,py,kpt,kthick,kline)
         call pseti('GRAPH_LinE_THICKNESS',kthick)
         call psetc('GRAPH_LinE_STYLE',cstyle(kline))
         call psetc('GRAPH_LinE_COLOUR','BLACK')
-        call psetc('GRAPH_LEGEND','OFF')
+        call psetc('LEGEND','OFF')
         call pgraph
       else
         write(6,*) 'curvef: kline out of range ',kline
@@ -1402,7 +1388,7 @@ IMPLICIT NONE
 
       call psetc('LEGEND','ON')
       call psetc('LEGEND_BOX_MODE','POSITIONAL')
-      call psetr('LEGEND_BOX_X_POSITION',16.3 )
+      call psetr('LEGEND_BOX_X_POSITION',17.2 )
       call psetr('LEGEND_BOX_Y_POSITION',2.3 )
       call psetr('LEGEND_BOX_X_LENGTH',4. )
       CALL PSETR('LEGEND_BOX_Y_LENGTH',14.5)

@@ -93,6 +93,7 @@ SUBROUTINE CLDPP ( KIDIA  , KFDIA , KLON   , KLEV,&
 !        R.Forbes      15-Oct-2007 Add MCICA generalised overlap option
 !        G.Mozdzynski  30-Jun-2008 Compute cloud cover diagnostics only when needed
 !        R.Forbes      01-Apr-2010 Add latitude dependence of decorr scale
+!        P.Bechtold    24-Apr-2012 Use correct general parameters RG, RD
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM    ,JPRB
@@ -104,6 +105,7 @@ USE YOMCST    ,ONLY : RPI
 USE YOECLD    ,ONLY : RETAHB  ,RETAMB  ,REPSEC  ,RDECORR_CF
 USE YOERDI    ,ONLY : REPCLC
 USE YOERAD    ,ONLY : NMcICA, NDECOLAT
+USE YOMCST    ,ONLY : RG, RD
 USE RANDOM_NUMBERS_MIX  , ONLY : RANDOMNUMBERSTREAM, UNIFORM_DISTRIBUTION
 
 IMPLICIT NONE
@@ -113,9 +115,7 @@ IMPLICIT NONE
 
 REAL(KIND=JPRB), PARAMETER :: &
  & M2KM  = 1.0_JPRB/1000.0_JPRB, & ! Convert meters to kilometers
- & CUT   = 0.001_JPRB          , & ! Cutoff for cloud amount    
- & RG    = 9.80665_JPRB        , & ! Gravitational acceleration,   (M s-2)
- & RGASD = 287.05_JPRB             ! Gas constant for dry air (J K-1 kg-1)
+ & CUT   = 0.001_JPRB              ! Cutoff for cloud amount    
  
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
@@ -344,7 +344,7 @@ IF (LDCLDCOVER) THEN
     ENDDO
 
     ! Compute the heights of mid-layers
-    ZROG=RGASD/RG    
+    ZROG=RD/RG    
     DO JK = 1, KLEV-1
       DO JL = KIDIA, KFDIA
         ZZETAR = PAPM1(JL,JK+1)/PAPM1(JL,JK)

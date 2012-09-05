@@ -49,10 +49,9 @@ subroutine odb2read(kmaxread)
 ! chstid is converted from statid@hdr (which is genuine 64-bit data)
 
 !     Made in collaboration between CNRM and ECMWF 2002.
-!     Modifications
 !     -------------
 !     M. DAHOUI          ECMWF        2011/03   Initial (from odbread.F90) to  handle ODB2 format
-!                                               This routine is to be removed from the obstat package when 
+!                                               This routine is to be removed from the obstat package when
 !                                               obstat is to be used in an environment where ODB2 is not installed
 !     R. El Khatib     Meteo-France 17-Apr-2012 use cpp macro ODB_API_SUPPORT to protect ODB-2
 !     R. El Khatib     Meteo-France 17-Apr-2012 Change funcs into obstat_funcs to avoid confusion with odb funcs
@@ -63,6 +62,7 @@ use bufrcodes
 use obsdata
 use stathard
 use statsoft
+use msgpass
 use obstat_funcs
 use odb_c_binding
 use, intrinsic :: iso_c_binding
@@ -84,6 +84,7 @@ logical LL_use_twindow
 character(len=10) CL_basedate ! in format YYYYMMDDHH
 character(len=8) :: cstatid
 character(len=18) :: clodbview
+character(len=64) :: cdummy
 real :: rpi=3.14159265358979
 real zrlat,zrlon,zrtim,zdate,zrsta,zrevt
 real zoch,zscanline,zradcurv
@@ -110,7 +111,7 @@ integer imon1,imon2,iyear1,iyear2,imindiff,iret,itime
 integer imin1,imin2,ihour1,ihour2,iday1,iday2
 integer isql, k, j, nb_rows, ierr
 
-integer(kind=C_INT) :: cerr
+integer(kind=C_INT) :: cerr, len_string
 integer(kind=C_INT) :: odb2_type = -1
 integer(kind=C_INT) :: new_dataset
 
@@ -161,6 +162,7 @@ else
   isqltype=0
 endif
 
+! Get column names from the ODB
 odb2name = trim(cfbFname)//C_NULL_CHAR
 call odb_start()
 
@@ -186,15 +188,14 @@ colname(:)=' '
 
 isql=0
 do while (isql<ncols)
-  cerr = odb_read_get_column_name(odb2_it, isql, tab_ptr)
+  cerr = odb_read_get_column_name(odb2_it, isql, tab_ptr, len_string)
   if (cerr /= 0) then
     print*, "Error ", cerr, " on odb_read_get_column_name"
     STOP
   end if
-  call C_F_POINTER(CPTR=tab_ptr, FPTR=odb2_colname, shape=(/cerr/))
+  call C_F_POINTER(CPTR=tab_ptr, FPTR=odb2_colname, shape=(/len_string/))
   k=0
-  do j=1, max_varlen
-    if (odb2_colname(j) .eq. char(0)) exit
+  do j=1, size(odb2_colname)
     k = j+1
     col(j:j)  = odb2_colname(j)
   enddo
@@ -213,13 +214,13 @@ llscanline=.false.
 llcloudcover=.false.
 llreo3prodtype=.false.
 lsatinst=.false.
-do jj=1,ncols
+do jj=1,odb2sqlnbcol
 
-  select case(trim(colname(jj)))
+  select case(trim(odb2sqlcolnames(jj)))
     case('sonde_type@hdr','sonde_type@conv','sonde_type')
       llsonde_type=.true.
       isondesql=jj
-    case('radcurv@hdr','radcurv')
+    case('radcurv@gnssro','radcurv')
       llradcurv=.true.
       iradcurvsql=jj
     case('retrtype@hdr','retrtype')
@@ -231,7 +232,7 @@ do jj=1,ncols
     case('cldcover@atovs','cldcover@radiance','cldcover')
       llcloudcover=.true.
       icloudcoversql=jj
-    case('product_type@reo3','product_type')
+    case('product_type@reo3','product_type@resat','product_type')
       llreo3prodtype=.true.
       ireo3prodtypesql=jj
     case('satinst@hdr','satellite_instrument@hdr','satinst','satellite_instrument')
@@ -247,33 +248,38 @@ if (ierr /= 0) then
 end if
 
 ! Prepare mfbk/rfbk arrays, enlarging as required.
-if (.not.allocated(odbdata)) allocate (odbdata(nfbkdim,0:ncols))
+if (.not.allocated(odbdata)) allocate (odbdata(nfbkdim,0:odb2sqlnbcol))
 if (.not.allocated(rfbk)) allocate (rfbk(nfbkdim,nbfbk_real))
 if (.not.allocated(mfbk)) allocate (mfbk(nfbkdim,nbfbk_real+1:nbfbk_real+nbfbk_int))
 if (.not.allocated(chstid)) allocate (chstid(nfbkdim))
 if (.not.allocated(iinst_tempo)) allocate (iinst_tempo(nfbkdim))
 
 ! The data will be subdevised in chunks (each chunck contains a maximum obs of nfbkdim
-jpool=1
+jpool=0
 indata=1
 loop_pool: do while (.not.lend)
  lend=(odb_read_get_next_row(odb2_it, ncols, data_next, new_dataset)/=0)
  if (indata <= nfbkdim+1 .and. .not.lend) then
-  do k=1, ncols
-   odbdata(indata,k)=data_next(k-1)
+  do k=1, odb2sqlnbcol
+   odbdata(indata,k)=data_next(odb2sqlidxcol(k)-1)
   enddo
   indata = indata + 1
  endif
  if (indata >= nfbkdim+1 .or. lend) then
   jpool=jpool+1
   indata=indata-1
-  write(6,'(A,I10,1x,I3)') 'odbread: number of data/columns for chunk no.',indata, jpool
+  if ((nproc==myproc .and. mod(jpool,nproc)/=0) .or. &
+   & (nproc/=myproc .and. mod(jpool,nproc)/=myproc)) then
+    indata=1
+    cycle loop_pool
+  endif
+  write(6,'(A,I10,1x,I5)') 'odbread: number of data/columns for chunk no.',indata, jpool
   ! bitmaps require some shifting around to reproduce BUFR practice
-  odbdata(1:indata,idsta) = ishft(int(odbdata(1:indata,idsta)),1)   ! status@body
-  odbdata(1:indata,irsta) = ishft(int(odbdata(1:indata,irsta)),1)   ! status@hdr
-  odbdata(1:indata,irevt) = ishft(int(odbdata(1:indata,irevt)),-1)  ! status@hdr  divide by 4 !!
-  odbdata(1:indata,idflg) = int(odbdata(1:indata,idflg))            ! anflag@body
-  odbdata(1:indata,idevt) = ishft(int(odbdata(1:indata,idevt)),1)   ! event1@body
+  if (idsta/=nindef) odbdata(1:indata,idsta) = ishft(int(odbdata(1:indata,idsta)),1)   ! status@body
+  if (irsta/=nindef) odbdata(1:indata,irsta) = ishft(int(odbdata(1:indata,irsta)),1)   ! status@hdr
+  if (irevt/=nindef) odbdata(1:indata,irevt) = ishft(int(odbdata(1:indata,irevt)),-1)  ! status@hdr  divide by 4 !!
+  if (idflg/=nindef) odbdata(1:indata,idflg) = int(odbdata(1:indata,idflg))            ! anflag@body
+  if (idevt/=nindef) odbdata(1:indata,idevt) = ishft(int(odbdata(1:indata,idevt)),1)   ! event1@body
 
   ! convert lat/lon to degrees
   !odbdata(1:indata,irlat) = odbdata(1:indata,irlat)*180./rpi
@@ -295,7 +301,16 @@ loop_pool: do while (.not.lend)
     !                              !instype bit10// INS. TYPE
     !                              !retrtype bit6// RETRIEVAL TYPE
 !   iobscodetype=ibits(int(odbdata(jj,irtyp)),0,10)   !obstype
-    iobscodetype     =odbdata(jj,irtyp)  !obstype
+    if ( irtyp /= nindef ) then
+     iobscodetype=odbdata(jj,irtyp)  !obstype
+    elseif ( ireporttype /= nindef ) then
+     loopreport: do ii=1, size(iireporttype)
+      if ( odbdata(jj,ireporttype) == iireporttype(ii) ) then
+        iobscodetype=reporttype_codetype(ii)
+        exit loopreport
+      endif
+     enddo loopreport
+    endif
     if (lera40) then
       ! Convert from old codetype numbering convention used for ERA40 to new style naming
       if (iobscodetype==54) iobscodetype=210
@@ -310,8 +325,10 @@ loop_pool: do while (.not.lend)
     zscanline = 0.
     if (isqltype==1 .or. isqltype==6) then
       if (llscanline) zscanline= odbdata(jj,iscanlinesql)
-      if (llcloudcover .and. odbdata(jj,icloudcoversql)> 99.99)  &
+      if (llcloudcover) then
+        if (odbdata(jj,icloudcoversql)> 99.99)  &
         & odbdata(jj,icloudcoversql)=rindef
+      endif
     endif
     ! Only for reo3
     if (llreo3prodtype .and. iobscodetype == 206) then
@@ -336,7 +353,7 @@ loop_pool: do while (.not.lend)
       endif
       if (abs(zradcurv) <= 0.99*abs(rindef) .and.  &
        &  abs(odbdata(jj,idpre)) <= 0.99*abs(rindef)) then
-        odbdata(jj,idpre)=nint((odbdata(jj,idpre)-zradcurv)*0.001)
+        odbdata(jj,idpre)=nint((odbdata(jj,idpre)-zradcurv)/gpsvertbin)
       else
         odbdata(jj,idpre)=rindef
       endif
@@ -361,7 +378,7 @@ loop_pool: do while (.not.lend)
     endif
 
     if (iobscodetype.eq.0) iobscodetype=1  !!!GPS related temporary modification!!!
-    odbdata(jj,irtyp)=iobscodetype
+    if (irtyp /= nindef) odbdata(jj,irtyp)=iobscodetype
   
   
     ! station ID string
@@ -376,14 +393,31 @@ loop_pool: do while (.not.lend)
         isatid=odbdata(jj,istid)
       endif
   995 continue
-    elseif (istid == nindef .and. ireporttype /= nindef) then 
+    elseif (ireporttype /= nindef) then 
       isatid=-1
     else
       call abor1('error: The Satellite ID is not defined')
     endif
 
   
-    if (istid /= nindef) then
+    if ( ireporttype /= nindef ) then
+      iinst=0
+      if (iobscodetype==88 .or. iobscodetype==89 .or. iobscodetype==90 .and. icomp_method/=nindef) then
+        iinst=odbdata(jj,icomp_method)
+      elseif (iobscodetype==250) then
+        iinst=ioccult
+      elseif (iobscodetype==206) then
+        iinst=iprod_type
+      endif
+      if ( int(odbdata(jj,ireporttype)) == -1*nindef ) then
+         ! there are occasions when a data doesn't contain a valid reportype
+         ! This occurs when the data is new and not yet defined in the ODB (should not occur normally)
+         if (iverb>1) print*, 'The reportype is not set for some data in the ODB. These data will be ignored!'
+         iinst=-1
+      else
+         iinst=odbdata(jj,ireporttype)*10000+iinst
+      endif
+    else
     !generate the composite intrument code (if report type not defined)
   
       if (iobscodetype==212.or.iobscodetype==210..or.iobscodetype==52.or. &
@@ -411,7 +445,7 @@ loop_pool: do while (.not.lend)
         zcloud=0.
         iinst=100*isatid
       elseif (iobscodetype==210) then   ! TOVS1C: sat ID, cloudiness (0=unknown 1=clear 2=part 3=cloudy)
-        if ( any(isatid==(/50,51,52,54,55,56,171,172,252,253,254,255,256,257/)) ) then
+        if ( any(isatid==(/50,51,52,54,55,56,171,172,252,253,254,255,256,257,258,259/)) ) then
           iinst=isatid
         else
           iinst=100*isatid+isens
@@ -455,8 +489,6 @@ loop_pool: do while (.not.lend)
       else
         iinst=99999  ! Default value means 'no instrument'.
       endif
-    elseif ( ireporttype /= nindef ) then
-      iinst=odbdata(jj,ireporttype)
     endif
 
     odbdata(jj,irins)=iinst
@@ -501,26 +533,6 @@ loop_pool: do while (.not.lend)
       endif
      endif
 
-    do js=1, insdef
-      if (sta(js)%orbitstat == 'y' .and. sta(js)%instrum(1)==iinst) then
-        if ( sta(js)%lstime == -99 ) then
-          if (allocated(iorbitsatid)) then
-            looporbit:do ii=1, norbits
-               if (iorbitsatid(ii) == sta(js)%satellite) then
-                 sta(js)%lstime=iorbittime(ii)
-                 sta(js)%orbitmode=iorbitmode(ii)
-                 exit looporbit
-               endif
-            enddo looporbit
-          endif
-          if (sta(js)%lstime == -99) then
-            if (abs(odbdata(jj,irlat)) .lt. 60. .and. sta(js)%lstime==99) then
-             call utc_to_solartime(int(odbdata(jj,idate)),int(odbdata(jj,irtim)),real(odbdata(jj,irlon)),sta(js)%lstime)
-            endif
-          endif
-        endif
-      endif
-    enddo
   enddo data_loop
 
 

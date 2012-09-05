@@ -4,38 +4,43 @@ module XML_module
   !     explorer_file_handling library from the 
   !     ee_cfi_software package.
   !
-  !     created by:  J. de Kloe, KNMI
-  !     modifications:
-  !        21-Jun-2005 D. Tan     Take model_name and version_number from input
-  !        03-Jan-2006 J. de Kloe added code to force setting SaveNoEmptyTags
-  !        02-Mar-2006 J. de Kloe added xml_tree_add_and_set_attribute
-  !                               and added use of the xml_node_type
-  !        04-Apr-2006 D. Tan     Cleanup in eof/error handling
-  !        12-May-2006 D. Tan     Null use of ParKind1 module
-  !        21-Jul-2006 J. de Kloe adapted to ee_cfi 3.5
-  !        28-Jul-2006 J. de Kloe added deletion of tempfile and use of pid
-  !        09-Mar-2007 D. Tan     Update ee_mph_name, ee_sph_name, make public
-  !        07-May-2007 J. de Kloe added routine xml_check_node_exists
-  !        11-Jun-2007 J. de Kloe adapted to new requirement that HDR files no
-  !                               longer use Earth_Explorer_File root tag
-  !        20-Jul-2007 J. de Kloe added subroutine xml_tree_set_schema()
-  !        05-Nov-2007 J. de Kloe added subroutine xml_tree_set_namespace()
-  !        12-Nov-2007 J. de Kloe implemented routine xml_tree_get_namespace
-  !                               (a workaround for now that bypasses the
-  !                                ee_cfi library)
-  !        16-Jan-2008 J. de Kloe phase out integer kind i_ 
-  !        28-Jan-2008 J. de Kloe added initialisation of pos variable
-  !                               to suppres an uninitialized warning in g95
-  !        26-Jan-2009 J. de Kloe adapted xml_check_node_exists to recognise
-  !                               another c-error that might occur
-  !        17-Mar-2009 J. de Kloe adapted to prevent some warnings on 
-  !                               unused variables
-  !        24-Nov-2010 J. de Kloe disable deallocation of the xmltree
-  !                               in xml_print_error, to allow recovery
-  !                               from xml errors in case of workarounds
-  !                               for old L1B file formats
-  !        01-Dec-2010 J. de Kloe add a silent flag to the subroutine
-  !                               xml_tree_read_string_attribute
+  ! created by:  J. de Kloe, KNMI
+  ! modifications:
+  !   21-Jun-2005 D. Tan     Take model_name and version_number from input
+  !   03-Jan-2006 J. de Kloe added code to force setting SaveNoEmptyTags
+  !   02-Mar-2006 J. de Kloe added xml_tree_add_and_set_attribute
+  !                          and added use of the xml_node_type
+  !   04-Apr-2006 D. Tan     Cleanup in eof/error handling
+  !   12-May-2006 D. Tan     Null use of ParKind1 module
+  !   21-Jul-2006 J. de Kloe adapted to ee_cfi 3.5
+  !   28-Jul-2006 J. de Kloe added deletion of tempfile and use of pid
+  !   09-Mar-2007 D. Tan     Update ee_mph_name, ee_sph_name, make public
+  !   07-May-2007 J. de Kloe added routine xml_check_node_exists
+  !   11-Jun-2007 J. de Kloe adapted to new requirement that HDR files no
+  !                          longer use Earth_Explorer_File root tag
+  !   20-Jul-2007 J. de Kloe added subroutine xml_tree_set_schema()
+  !   05-Nov-2007 J. de Kloe added subroutine xml_tree_set_namespace()
+  !   12-Nov-2007 J. de Kloe implemented routine xml_tree_get_namespace
+  !                          (a workaround for now that bypasses the
+  !                           ee_cfi library)
+  !   16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !   28-Jan-2008 J. de Kloe added initialisation of pos variable
+  !                          to suppres an uninitialized warning in g95
+  !   26-Jan-2009 J. de Kloe adapted xml_check_node_exists to recognise
+  !                          another c-error that might occur
+  !   17-Mar-2009 J. de Kloe adapted to prevent some warnings on 
+  !                          unused variables
+  !   24-Nov-2010 J. de Kloe disable deallocation of the xmltree
+  !                          in xml_print_error, to allow recovery
+  !                          from xml errors in case of workarounds
+  !                          for old L1B file formats
+  !   01-Dec-2010 J. de Kloe add a silent flag to the subroutine
+  !                          xml_tree_read_string_attribute
+  !   08-Apr-2011 J. de Kloe add phys_unit handling to xml_add_SPH_item
+  !   28-Apr-2011 J. de Kloe adapt to use on 64-bit platforms
+  !   08-Sep-2011 J. de Kloe make all integers default to let it work on 64-bit
+  !   10-Apr-2012 J. de Kloe make fully portable to 64-bit systems
+  !
   !  #]
   !  #[ Modules used:
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -46,7 +51,7 @@ module XML_module
                           error_allocate, error_c_interface
   USE c_support, only: remove_file, get_process_id
   USE LunManager, only: get_lun, free_lun
-  USE numerics, only: i4_
+  USE numerics, only: i2_, i4_, i8_,nbytes_i4_,nbytes_i8_
   !  #]
   !  #[ Parameter/Variable/Type declarations
   implicit none
@@ -70,7 +75,9 @@ module XML_module
   ! a little struct to allow having an identical interface 
   ! with the simple_xml module
   type xml_node_type
-     private
+     !private
+     ! force this one to a 4-byte integer, since this also seems
+     ! needed on my 64-linux machine
      integer                    :: x
      character(len=max_str_len) :: xml_schema_ref
      character(len=max_str_len) :: xml_namespace_uri
@@ -85,45 +92,80 @@ module XML_module
   ! making the interfaces explicit enables the fortran compiler 
   ! to check the parameter types, and thus prevents programming errors
   ! (this replaces the old external statement)
+
+  ! interface definition to a little helper function                            
+  ! that requests the size of a c long type                                     
+  ! (returns the value of sizeof(long))                                         
+  interface
+     function get_size_of_long() result(size)
+       USE numerics, only:i2_
+       integer(i2_) :: size
+     end function get_size_of_long
+  end interface
+
   interface
      subroutine force_SaveNoEmptyTags()
      end subroutine force_SaveNoEmptyTags
   end interface
 
   interface
-     function xf_tree_create(c_error) result(xml_tree)
+     function xf_tree_create_c4(c_error) result(xml_tree)
        USE numerics, only: i4_
        integer(i4_) :: c_error  ! result
        integer(i4_) :: xml_tree ! result
-     end function xf_tree_create
+     end function xf_tree_create_c4
+     function xf_tree_create_c8(c_error) result(xml_tree)
+       USE numerics, only: i8_
+       integer(i8_) :: c_error  ! result
+       integer(i8_) :: xml_tree ! result
+     end function xf_tree_create_c8
   end interface
 
   interface
-     subroutine xf_tree_create_root(xml_tree,name,c_error) 
+     subroutine xf_tree_create_root_c4(xml_tree,name,c_error) 
        USE numerics, only: i4_
        integer(i4_),     intent(in)  :: xml_tree ! input
        character(len=*), intent(in)  :: name     ! input
        integer(i4_),     intent(out) :: c_error  ! result
-     end subroutine xf_tree_create_root
+     end subroutine xf_tree_create_root_c4
+     subroutine xf_tree_create_root_c8(xml_tree,name,c_error) 
+       USE numerics, only: i8_
+       integer(i8_),     intent(in)  :: xml_tree ! input
+       character(len=*), intent(in)  :: name     ! input
+       integer(i8_),     intent(out) :: c_error  ! result
+     end subroutine xf_tree_create_root_c8
   end interface
 
   interface
-     subroutine xf_tree_write(xml_tree,filename,c_error) 
+     subroutine xf_tree_write_c4(xml_tree,filename,c_error) 
        USE numerics, only: i4_
        integer(i4_),     intent(in)  :: xml_tree ! input
        character(len=*), intent(in)  :: filename ! input
        integer(i4_),     intent(out) :: c_error  ! result
-     end subroutine xf_tree_write
+     end subroutine xf_tree_write_c4
+     subroutine xf_tree_write_c8(xml_tree,filename,c_error) 
+       USE numerics, only: i8_
+       integer(i8_),     intent(in)  :: xml_tree ! input
+       character(len=*), intent(in)  :: filename ! input
+       integer(i8_),     intent(out) :: c_error  ! result
+     end subroutine xf_tree_write_c8
   end interface
 
   interface
-     subroutine xf_set_schema(filename,xml_schema_ref,action,c_error) 
+     subroutine xf_set_schema_c4(filename,xml_schema_ref,action,c_error) 
        USE numerics, only: i4_
        character(len=*), intent(in)  :: filename       ! input
        character(len=*), intent(in)  :: xml_schema_ref ! input
        integer(i4_),     intent(in)  :: action         ! input
        integer(i4_),     intent(out) :: c_error        ! result
-     end subroutine xf_set_schema
+     end subroutine xf_set_schema_c4
+     subroutine xf_set_schema_c8(filename,xml_schema_ref,action,c_error) 
+       USE numerics, only: i8_
+       character(len=*), intent(in)  :: filename       ! input
+       character(len=*), intent(in)  :: xml_schema_ref ! input
+       integer(i8_),     intent(in)  :: action         ! input
+       integer(i8_),     intent(out) :: c_error        ! result
+     end subroutine xf_set_schema_c8
   end interface
 
   interface
@@ -138,25 +180,37 @@ module XML_module
   end interface
 
   interface
-     subroutine xf_tree_cleanup_parser(xml_tree,c_error)
+     subroutine xf_tree_cleanup_parser_c4(xml_tree,c_error)
        USE numerics, only: i4_
-       integer(i4_),     intent(in)  :: xml_tree ! input
-       integer(i4_),     intent(out) :: c_error  ! result
-     end subroutine xf_tree_cleanup_parser
+       integer(i4_), intent(in)  :: xml_tree ! input
+       integer(i4_), intent(out) :: c_error  ! result
+     end subroutine xf_tree_cleanup_parser_c4
+     subroutine xf_tree_cleanup_parser_c8(xml_tree,c_error)
+       USE numerics, only: i8_
+       integer(i8_), intent(in)  :: xml_tree ! input
+       integer(i8_), intent(out) :: c_error  ! result
+     end subroutine xf_tree_cleanup_parser_c8
   end interface
 
   interface
-     subroutine xf_tree_add_child(xml_tree,parent,name,c_error) 
+     subroutine xf_tree_add_child_c4(xml_tree,parent,name,c_error) 
        USE numerics, only: i4_
        integer(i4_),     intent(in)  :: xml_tree ! input
        character(len=*), intent(in)  :: parent   ! input
        character(len=*), intent(in)  :: name     ! input
        integer(i4_),     intent(out) :: c_error  ! result
-     end subroutine xf_tree_add_child
+     end subroutine xf_tree_add_child_c4
+     subroutine xf_tree_add_child_c8(xml_tree,parent,name,c_error) 
+       USE numerics, only: i8_
+       integer(i8_),     intent(in)  :: xml_tree ! input
+       character(len=*), intent(in)  :: parent   ! input
+       character(len=*), intent(in)  :: name     ! input
+       integer(i8_),     intent(out) :: c_error  ! result
+     end subroutine xf_tree_add_child_c8
   end interface
 
   interface
-     subroutine xf_tree_set_string_node_value(xml_tree,&
+     subroutine xf_tree_set_str_node_value_c4(xml_tree,&
           path,text,formatstring,c_error) 
        USE numerics, only: i4_
        integer(i4_),     intent(in)  :: xml_tree     ! input
@@ -164,33 +218,55 @@ module XML_module
        character(len=*), intent(in)  :: text         ! input
        character(len=*), intent(in)  :: formatstring ! input
        integer(i4_),     intent(out) :: c_error      ! result
-     end subroutine xf_tree_set_string_node_value
+     end subroutine xf_tree_set_str_node_value_c4
+     subroutine xf_tree_set_str_node_value_c8(xml_tree,&
+          path,text,formatstring,c_error) 
+       USE numerics, only: i8_
+       integer(i8_),     intent(in)  :: xml_tree     ! input
+       character(len=*), intent(in)  :: path         ! input
+       character(len=*), intent(in)  :: text         ! input
+       character(len=*), intent(in)  :: formatstring ! input
+       integer(i8_),     intent(out) :: c_error      ! result
+     end subroutine xf_tree_set_str_node_value_c8
   end interface
 
   interface
-     subroutine xf_tree_add_attribute(xml_tree,path,attr,c_error) 
+     subroutine xf_tree_add_attribute_c4(xml_tree,path,attr,c_error) 
        USE numerics, only: i4_
        integer(i4_),     intent(in)  :: xml_tree     ! input
        character(len=*), intent(in)  :: path         ! input
        character(len=*), intent(in)  :: attr         ! input
        integer(i4_),     intent(out) :: c_error      ! result
-     end subroutine xf_tree_add_attribute
+     end subroutine xf_tree_add_attribute_c4
+     subroutine xf_tree_add_attribute_c8(xml_tree,path,attr,c_error) 
+       USE numerics, only: i8_
+       integer(i8_),     intent(in)  :: xml_tree     ! input
+       character(len=*), intent(in)  :: path         ! input
+       character(len=*), intent(in)  :: attr         ! input
+       integer(i8_),     intent(out) :: c_error      ! result
+     end subroutine xf_tree_add_attribute_c8
   end interface
 
   interface
-     subroutine xf_tree_create_header(xml_tree,header_type,c_error) 
+     subroutine xf_tree_create_header_c4(xml_tree,header_type,c_error) 
        USE numerics, only: i4_
-       integer(i4_),     intent(in)  :: xml_tree    ! input
-       integer(i4_),     intent(in)  :: header_type ! input
-       integer(i4_),     intent(out) :: c_error     ! result
-     end subroutine xf_tree_create_header
+       integer(i4_), intent(in)  :: xml_tree    ! input
+       integer(i4_), intent(in)  :: header_type ! input
+       integer(i4_), intent(out) :: c_error     ! result
+     end subroutine xf_tree_create_header_c4
+     subroutine xf_tree_create_header_c8(xml_tree,header_type,c_error) 
+       USE numerics, only: i8_
+       integer(i8_), intent(in)  :: xml_tree    ! input
+       integer(i8_), intent(in)  :: header_type ! input
+       integer(i8_), intent(out) :: c_error     ! result
+     end subroutine xf_tree_create_header_c8
   end interface
 
   interface
-     subroutine xf_tree_set_fixed_header_items(xml_tree,&
+     subroutine xf_tree_set_fixed_hdr_items_c4(xml_tree,&
           file_name, file_description, notes, mission, file_class, file_type,&
           validity_start, validity_stop, file_version, system, creator, &
-          creator_version, creation_date, c_error) 
+          creator_version, creation_date, c_error)
        USE numerics, only: i4_
        integer(i4_),     intent(in)  :: xml_tree         ! input
        character(len=*), intent(in)  :: file_name        ! input
@@ -207,14 +283,35 @@ module XML_module
        character(len=*), intent(in)  :: creator_version  ! input
        character(len=*), intent(in)  :: creation_date    ! input
        integer(i4_),     intent(out) :: c_error          ! result
-     end subroutine xf_tree_set_fixed_header_items
+     end subroutine xf_tree_set_fixed_hdr_items_c4
+     subroutine xf_tree_set_fixed_hdr_items_c8(xml_tree,&
+          file_name, file_description, notes, mission, file_class, file_type,&
+          validity_start, validity_stop, file_version, system, creator, &
+          creator_version, creation_date, c_error)
+       USE numerics, only: i8_
+       integer(i8_),     intent(in)  :: xml_tree         ! input
+       character(len=*), intent(in)  :: file_name        ! input
+       character(len=*), intent(in)  :: file_description ! input
+       character(len=*), intent(in)  :: notes            ! input
+       character(len=*), intent(in)  :: mission          ! input
+       character(len=*), intent(in)  :: file_class       ! input
+       character(len=*), intent(in)  :: file_type        ! input
+       character(len=*), intent(in)  :: validity_start   ! input
+       character(len=*), intent(in)  :: validity_stop    ! input
+       integer(i8_),     intent(in)  :: file_version     ! input
+       character(len=*), intent(in)  :: system           ! input
+       character(len=*), intent(in)  :: creator          ! input
+       character(len=*), intent(in)  :: creator_version  ! input
+       character(len=*), intent(in)  :: creation_date    ! input
+       integer(i8_),     intent(out) :: c_error          ! result
+     end subroutine xf_tree_set_fixed_hdr_items_c8
   end interface
 
   interface
-     subroutine xf_tree_get_fixed_header_items(xml_tree,&
+     subroutine xf_tree_get_fixed_hdr_items_c4(xml_tree,&
           file_name, file_description, notes, mission, file_class, file_type,&
-          validity_start, validity_stop, file_version, system, creator, &
-          creator_version, creation_date, c_error) 
+          validity_start, validity_stop, file_version_i4, system, creator, &
+          creator_version, creation_date, c_error)
        USE numerics, only: i4_
        integer(i4_),     intent(in)  :: xml_tree         ! input
        character(len=*), intent(out) :: file_name        ! result
@@ -225,128 +322,222 @@ module XML_module
        character(len=*), intent(out) :: file_type        ! result
        character(len=*), intent(out) :: validity_start   ! result
        character(len=*), intent(out) :: validity_stop    ! result
-       integer(i4_),     intent(out) :: file_version     ! result
+       integer(i4_),     intent(out) :: file_version_i4  ! result
        character(len=*), intent(out) :: system           ! result
        character(len=*), intent(out) :: creator          ! result
        character(len=*), intent(out) :: creator_version  ! result
        character(len=*), intent(out) :: creation_date    ! result
        integer(i4_),     intent(out) :: c_error          ! result
-     end subroutine xf_tree_get_fixed_header_items
+     end subroutine xf_tree_get_fixed_hdr_items_c4
+     subroutine xf_tree_get_fixed_hdr_items_c8(xml_tree,&
+          file_name, file_description, notes, mission, file_class, file_type,&
+          validity_start, validity_stop, file_version_i4, system, creator, &
+          creator_version, creation_date, c_error) 
+       USE numerics, only: i8_
+       integer(i8_),     intent(in)  :: xml_tree         ! input
+       character(len=*), intent(out) :: file_name        ! result
+       character(len=*), intent(out) :: file_description ! result
+       character(len=*), intent(out) :: notes            ! result
+       character(len=*), intent(out) :: mission          ! result
+       character(len=*), intent(out) :: file_class       ! result
+       character(len=*), intent(out) :: file_type        ! result
+       character(len=*), intent(out) :: validity_start   ! result
+       character(len=*), intent(out) :: validity_stop    ! result
+       integer(i8_),     intent(out) :: file_version_i4  ! result
+       character(len=*), intent(out) :: system           ! result
+       character(len=*), intent(out) :: creator          ! result
+       character(len=*), intent(out) :: creator_version  ! result
+       character(len=*), intent(out) :: creation_date    ! result
+       integer(i8_),     intent(out) :: c_error          ! result
+     end subroutine xf_tree_get_fixed_hdr_items_c8
   end interface
 
   interface
-     function xf_tree_init_parser(filename, c_error) result(xml_tree)
+     function xf_tree_init_parser_c4(filename, c_error) result(xml_tree)
        USE numerics, only: i4_
        integer(i4_)     :: xml_tree    ! input
-       character(len=*) :: filename    ! input
+       character(len=*), intent(in) :: filename    ! input
        integer(i4_)     :: c_error     ! result
-     end function xf_tree_init_parser
+     end function xf_tree_init_parser_c4
+     function xf_tree_init_parser_c8(filename, c_error) result(xml_tree)
+       USE numerics, only: i8_
+       integer(i8_)     :: xml_tree    ! input
+       character(len=*), intent(in) :: filename    ! input
+       integer(i8_)     :: c_error     ! result
+     end function xf_tree_init_parser_c8
   end interface
 
   interface
-     subroutine xf_tp_read_string_node_value(xml_tree,path,value,c_error) 
+     subroutine xf_tp_read_string_node_value_c4(xml_tree,path,value,c_error)
        USE numerics, only: i4_
        integer(i4_),     intent(in)  :: xml_tree    ! input
        character(len=*), intent(in)  :: path        ! input
        character(len=*), intent(out) :: value       ! result
        integer(i4_),     intent(out) :: c_error     ! result
-     end subroutine xf_tp_read_string_node_value
+     end subroutine xf_tp_read_string_node_value_c4
+     subroutine xf_tp_read_string_node_value_c8(xml_tree,path,value,c_error)
+       USE numerics, only: i8_
+       integer(i8_),     intent(in)  :: xml_tree    ! input
+       character(len=*), intent(in)  :: path        ! input
+       character(len=*), intent(out) :: value       ! result
+       integer(i8_),     intent(out) :: c_error     ! result
+     end subroutine xf_tp_read_string_node_value_c8
   end interface
 
   interface
-     subroutine xf_tree_go_to_path_node(xml_tree,path,c_error) 
+     subroutine xf_tree_go_to_path_node_c4(xml_tree,path,c_error) 
        USE numerics, only: i4_
        integer(i4_),     intent(in)  :: xml_tree    ! input
        character(len=*), intent(in)  :: path        ! input
        integer(i4_),     intent(out) :: c_error     ! result
-     end subroutine xf_tree_go_to_path_node
+     end subroutine xf_tree_go_to_path_node_c4
+     subroutine xf_tree_go_to_path_node_c8(xml_tree,path,c_error) 
+       USE numerics, only: i8_
+       integer(i8_),     intent(in)  :: xml_tree    ! input
+       character(len=*), intent(in)  :: path        ! input
+       integer(i8_),     intent(out) :: c_error     ! result
+     end subroutine xf_tree_go_to_path_node_c8
   end interface
 
   interface
-     subroutine xf_tree_rewind(xml_tree,c_error)
+     subroutine xf_tree_rewind_c4(xml_tree,c_error)
        USE numerics, only: i4_
-       integer(i4_),     intent(in)  :: xml_tree    ! input
-       integer(i4_),     intent(out) :: c_error     ! result
-    end subroutine xf_tree_rewind
+       integer(i4_), intent(in)  :: xml_tree    ! input
+       integer(i4_), intent(out) :: c_error     ! result
+     end subroutine xf_tree_rewind_c4
+     subroutine xf_tree_rewind_c8(xml_tree,c_error)
+       USE numerics, only: i8_
+       integer(i8_), intent(in)  :: xml_tree    ! input
+       integer(i8_), intent(out) :: c_error     ! result
+     end subroutine xf_tree_rewind_c8
   end interface
 
   interface
-     subroutine  xf_tree_get_curr_element_name(xml_tree,name,c_error)
+     subroutine  xf_tree_get_curr_elem_name_c4(xml_tree,name,c_error)
        USE numerics, only: i4_
        integer(i4_),     intent(in)  :: xml_tree    ! input
        character(len=*), intent(out) :: name        ! output
        integer(i4_),     intent(out) :: c_error     ! output
-     end subroutine xf_tree_get_curr_element_name
+     end subroutine xf_tree_get_curr_elem_name_c4
+     subroutine  xf_tree_get_curr_elem_name_c8(xml_tree,name,c_error)
+       USE numerics, only: i8_
+       integer(i8_),     intent(in)  :: xml_tree    ! input
+       character(len=*), intent(out) :: name        ! output
+       integer(i8_),     intent(out) :: c_error     ! output
+     end subroutine xf_tree_get_curr_elem_name_c8
   end interface
 
   interface
-     function get_xf_header_format_eef() result(header_type)
+     function get_xf_header_format_eef_c4() result(header_type)
        USE numerics, only: i4_
        integer(i4_) :: header_type ! result
-     end function get_xf_header_format_eef
+     end function get_xf_header_format_eef_c4
+     function get_xf_header_format_eef_c8() result(header_type)
+       USE numerics, only: i8_
+       integer(i8_) :: header_type ! result
+     end function get_xf_header_format_eef_c8
   end interface
 
   interface
-     function get_xf_header_format_hdr() result(header_type)
+     function get_xf_header_format_hdr_c4() result(header_type)
        USE numerics, only: i4_
        integer(i4_) :: header_type ! result
-     end function get_xf_header_format_hdr
+     end function get_xf_header_format_hdr_c4
+     function get_xf_header_format_hdr_c8() result(header_type)
+       USE numerics, only: i8_
+       integer(i8_) :: header_type ! result
+     end function get_xf_header_format_hdr_c8
   end interface
 
   interface
-     function get_xf_max_error_msg_length() result(max_err_length)
+     function get_xf_max_error_msg_length_c4() result(max_err_length)
        USE numerics, only: i4_
        integer(i4_) :: max_err_length ! result
-     end function get_xf_max_error_msg_length
+     end function get_xf_max_error_msg_length_c4
+     function get_xf_max_error_msg_length_c8() result(max_err_length)
+       USE numerics, only: i8_
+       integer(i8_) :: max_err_length ! result
+     end function get_xf_max_error_msg_length_c8
   end interface
 
   interface
-     function get_xf_max_value_length() result(max_val_length)
+     function get_xf_max_value_length_c4() result(max_val_length)
        USE numerics, only: i4_
        integer(i4_) :: max_val_length ! result
-     end function get_xf_max_value_length
+     end function get_xf_max_value_length_c4
+     function get_xf_max_value_length_c8() result(max_val_length)
+       USE numerics, only: i8_
+       integer(i8_) :: max_val_length ! result
+     end function get_xf_max_value_length_c8
   end interface
 
   interface
-     function get_xf_max_path_length() result(max_path_length)
+     function get_xf_max_path_length_c4() result(max_path_length)
        USE numerics, only: i4_
        integer(i4_) :: max_path_length ! result
-     end function get_xf_max_path_length
+     end function get_xf_max_path_length_c4
+     function get_xf_max_path_length_c8() result(max_path_length)
+       USE numerics, only: i8_
+       integer(i8_) :: max_path_length ! result
+     end function get_xf_max_path_length_c8
   end interface
 
   interface
-     function get_xf_cfi_ok() result(cfi_ok_code)
+     function get_xf_cfi_ok_c4() result(cfi_ok_code)
        USE numerics, only: i4_
        integer(i4_) :: cfi_ok_code ! result
-     end function get_xf_cfi_ok
+     end function get_xf_cfi_ok_c4
+     function get_xf_cfi_ok_c8() result(cfi_ok_code)
+       USE numerics, only: i8_
+       integer(i8_) :: cfi_ok_code ! result
+     end function get_xf_cfi_ok_c8
   end interface
 
   interface
-     function get_xf_cfi_empty_element() result(cfi_empty_element)
+     function get_xf_cfi_empty_element_c4() result(cfi_empty_element)
        USE numerics, only: i4_
        integer(i4_) :: cfi_empty_element ! result
-     end function get_xf_cfi_empty_element
+     end function get_xf_cfi_empty_element_c4
+     function get_xf_cfi_empty_element_c8() result(cfi_empty_element)
+       USE numerics, only: i8_
+       integer(i8_) :: cfi_empty_element ! result
+     end function get_xf_cfi_empty_element_c8
   end interface
 
   interface
-     function get_xf_cfi_bad_input_argument() result(cfi_bad_input_argument)
+     function get_xf_cfi_bad_input_arg_c4() result(cfi_bad_input_argument)
        USE numerics, only: i4_
        integer(i4_) :: cfi_bad_input_argument ! result
-     end function get_xf_cfi_bad_input_argument
+     end function get_xf_cfi_bad_input_arg_c4
+     function get_xf_cfi_bad_input_arg_c8() result(cfi_bad_input_argument)
+       USE numerics, only: i8_
+       integer(i8_) :: cfi_bad_input_argument ! result
+     end function get_xf_cfi_bad_input_arg_c8
   end interface
 
   interface
-     function get_xf_cfi_no_element_found() result(cfi_no_element_found)
+     function get_xf_cfi_no_element_found_c4() result(cfi_no_element_found)
        USE numerics, only: i4_
        integer(i4_) :: cfi_no_element_found ! result
-     end function get_xf_cfi_no_element_found
+     end function get_xf_cfi_no_element_found_c4
+     function get_xf_cfi_no_element_found_c8() result(cfi_no_element_found)
+       USE numerics, only: i8_
+       integer(i8_) :: cfi_no_element_found ! result
+     end function get_xf_cfi_no_element_found_c8
   end interface
 
   interface
-     function get_xf_change_schema_and_vers() result(xf_change_schema_and_version)
+     function get_xf_change_schema_and_ver_c4() &
+          !   1234567890123456789012345678901
+          result(xf_change_schema_and_version)
        USE numerics, only: i4_
        integer(i4_) :: xf_change_schema_and_version ! result
-     end function get_xf_change_schema_and_vers
+     end function get_xf_change_schema_and_ver_c4
+     function get_xf_change_schema_and_ver_c8() &
+          result(xf_change_schema_and_version)
+       USE numerics, only: i8_
+       integer(i8_) :: xf_change_schema_and_version ! result
+     end function get_xf_change_schema_and_ver_c8
   end interface
   !  #]             
   !  #[ Module interface
@@ -375,11 +566,18 @@ contains
   ! public functions/subroutines
   subroutine Init_XML(error_flag, ChoosenVerbosity)
     !  #[
-
     integer,           intent(out) :: error_flag
     integer, optional, intent(in)  :: ChoosenVerbosity
 
+    ! local variables
+    integer(i2_) :: longsize
+    integer :: exp_xml_no_c_error
+    integer :: exp_max_value_length
+    integer :: exp_max_path_length
+    integer :: exp_max_error_msg_length
+
     error_flag = no_error
+    longsize = get_size_of_long()
 
     IF (present(ChoosenVerbosity)) LocalVerbosity = ChoosenVerbosity
 
@@ -387,32 +585,41 @@ contains
          call print_verbosity_setting(LocalVerbosity,&
                                       ModuleName="Classification")
 
+    if (longsize .eq. nbytes_i4_) then
+       exp_xml_no_c_error       = int(get_xf_cfi_ok_c4())
+       exp_max_value_length     = int(get_xf_max_value_length_c4())
+       exp_max_path_length      = int(get_xf_max_path_length_c4())
+       exp_max_error_msg_length = int(get_xf_max_error_msg_length_c4())
+    else
+       exp_xml_no_c_error       = int(get_xf_cfi_ok_c8())
+       exp_max_value_length     = int(get_xf_max_value_length_c8())
+       exp_max_path_length      = int(get_xf_max_path_length_c8())
+       exp_max_error_msg_length = int(get_xf_max_error_msg_length_c8())
+    end if
+
     ! get some numbers from the explorer_file_handling.h header file
     ! and check whether we have set our constants correct or not
-    IF (xml_no_c_error .ne. get_xf_cfi_ok()) THEN
+    IF (xml_no_c_error .ne. exp_xml_no_c_error) THEN
        print *,"ERROR: the value of the xml_no_c_error parameter is wrong!"
        print *,"the module xml_module (in ee_cfi_wrapper) will not work"
        print *,"correctly until this is fixed !!!"
        error_flag = error_programming
        return
     END IF
-    IF (max_str_len .lt. get_xf_max_value_length()) THEN
+    IF (max_str_len .lt. exp_max_value_length) THEN
        print *,"WARNING: the value of max_str_len may be too low!"
        print *,"WARNING: max_str_len = ",max_str_len
-       print *,"but get_xf_max_value_length() = ",&
-                    get_xf_max_value_length()
+       print *,"but get_xf_max_value_length() = ",exp_max_value_length
     END IF
-    IF (max_str_len .lt. get_xf_max_path_length()) THEN
+    IF (max_str_len .lt. exp_max_path_length) THEN
        print *,"WARNING: the value of max_str_len may be too low!"
        print *,"WARNING: max_str_len = ",max_str_len
-       print *,"but get_xf_max_path_length() = ",&
-                    get_xf_max_path_length()
+       print *,"but get_xf_max_path_length() = ",exp_max_path_length
     END IF
-    IF (max_str_len .lt. get_xf_max_error_msg_length()) THEN
+    IF (max_str_len .lt. exp_max_error_msg_length) THEN
        print *,"WARNING: the value of max_str_len may be too low!"
        print *,"WARNING: max_str_len = ",max_str_len
-       print *,"but get_xf_max_error_msg_length() = ",&
-                    get_xf_max_error_msg_length()
+       print *,"but get_xf_max_error_msg_length() = ",exp_max_error_msg_length
     END IF
 
     call force_SaveNoEmptyTags()
@@ -428,10 +635,14 @@ contains
     integer, intent(out) :: error_flag
 
     ! local variables
-    integer      :: status
-    integer(i4_) :: c_error
+    integer(i2_) :: longsize
+    integer :: status
+    integer :: c_error
+    integer(i4_) :: c_error_c4
+    integer(i8_) :: c_error_c8
 
     error_flag = no_error
+    longsize = get_size_of_long()
 
     IF (.not. module_is_initialised) THEN
        call Init_XML(error_flag)
@@ -447,7 +658,13 @@ contains
     end if
 
     c_error = xml_no_c_error ! init to be sure
-    xml_tree%x = xf_tree_create(c_error)
+    if (longsize .eq. nbytes_i4_) then
+       xml_tree%x = int(xf_tree_create_c4(c_error_c4))
+       c_error = int(c_error_c4)
+    else
+       xml_tree%x = int(xf_tree_create_c8(c_error_c8))
+       c_error = int(c_error_c8)
+    end if
     IF (c_error .lt. xml_no_c_error) THEN
        print *,"c_error = ",c_error
        print *,"occurred when calling: xf_tree_create()"
@@ -468,9 +685,15 @@ contains
     integer, intent(out) :: error_flag
 
     ! local variables
-    integer(i4_) :: c_error
+    integer(i2_) :: longsize
+    integer :: c_error
+    integer(i4_) :: c_error_c4
+    integer(i8_) :: c_error_c8
+    integer(i4_) :: x_node_c4
+    integer(i8_) :: x_node_c8
 
     error_flag = no_error
+    longsize = get_size_of_long()
 
     IF (.not. associated(xml_tree) ) THEN
        print *,"problem: tree seems not associated ..."
@@ -483,7 +706,15 @@ contains
     ! we should always initialise the error to 0 before
     ! calling any of the xf routines ....
     c_error = xml_no_c_error ! init to be sure
-    call xf_tree_cleanup_parser(xml_tree%x, c_error)
+    if (longsize .eq. nbytes_i4_) then
+       x_node_c4 = int(xml_tree%x,i4_)
+       call xf_tree_cleanup_parser_c4(x_node_c4, c_error_c4)
+       c_error = int(c_error_c4)
+    else
+       x_node_c8 = int(xml_tree%x,i8_)
+       call xf_tree_cleanup_parser_c8(x_node_c8, c_error_c8)
+       c_error = int(c_error_c8)
+    end if
     IF (c_error .lt. xml_no_c_error) THEN
        print *,"c_error = ",c_error
        print *,"occurred when calling: xf_tree_cleanup_parser()"
@@ -506,9 +737,17 @@ contains
     integer,          intent(out) :: error_flag
 
     ! local variable
-    integer(i4_) :: header_type, c_error
+    integer(i2_) :: longsize
+    integer(i4_) :: header_type_c4
+    integer(i8_) :: header_type_c8
+    integer :: c_error
+    integer(i4_) :: c_error_c4
+    integer(i8_) :: c_error_c8
+    integer(i4_) :: x_node_c4
+    integer(i8_) :: x_node_c8
 
     error_flag = no_error
+    longsize = get_size_of_long()
 
     IF (.not. associated(xml_tree) ) THEN
        print *,"problem: tree seems not associated ..."
@@ -532,13 +771,24 @@ contains
        return
     END IF
 
-    if (trim(xml_root) .eq. ee_root_name) &
-         header_type = get_xf_header_format_eef()
-    if (trim(xml_root) .eq. ee_h_name) &
-         header_type = get_xf_header_format_hdr()
-
     c_error = xml_no_c_error ! init to be sure
-    call xf_tree_create_header(xml_tree%x, header_type, c_error)
+    if (longsize .eq. nbytes_i4_) then
+       if (trim(xml_root) .eq. ee_root_name) &
+            header_type_c4 = get_xf_header_format_eef_c4()
+       if (trim(xml_root) .eq. ee_h_name) &
+            header_type_c4 = get_xf_header_format_hdr_c4()
+       x_node_c4 = int(xml_tree%x,i4_)
+       call xf_tree_create_header_c4(x_node_c4, header_type_c4, c_error_c4)
+       c_error = int(c_error_c4)
+    else
+       if (trim(xml_root) .eq. ee_root_name) &
+            header_type_c8 = get_xf_header_format_eef_c8()
+       if (trim(xml_root) .eq. ee_h_name) &
+            header_type_c8 = get_xf_header_format_hdr_c8()
+       x_node_c8 = int(xml_tree%x,i8_)
+       call xf_tree_create_header_c8(x_node_c8, header_type_c8, c_error_c8)
+       c_error = int(c_error_c8)
+    end if
     IF (c_error .lt. xml_no_c_error) THEN
        print *,"c_error = ",c_error
        print *,"occurred when calling: xf_tree_create_header()"
@@ -574,9 +824,17 @@ contains
     integer,          intent(out) :: error_flag
 
     ! local variables
-    integer(i4_) :: c_error
+    integer(i2_) :: longsize
+    integer :: c_error
+    integer(i4_) :: c_error_c4
+    integer(i8_) :: c_error_c8
+    integer(i4_) :: x_node_c4
+    integer(i8_) :: x_node_c8
+    integer(i4_) :: file_version_c4
+    integer(i8_) :: file_version_c8
 
     error_flag = no_error
+    longsize = get_size_of_long()
 
     IF (.not. associated(xml_tree) ) THEN
        print *,"problem: tree seems not associated ..."
@@ -585,17 +843,34 @@ contains
     END IF
 
     c_error = xml_no_c_error ! init to be sure
-    call xf_tree_set_fixed_header_items(xml_tree%x, &
-         string_f90_to_c(file_name),      string_f90_to_c(file_description),&
-         string_f90_to_c(notes),          string_f90_to_c(mission), &
-         string_f90_to_c(file_class),     string_f90_to_c(file_type), &
-         string_f90_to_c(validity_start), string_f90_to_c(validity_stop) ,&
-         file_version,                    string_f90_to_c(system), &
-         string_f90_to_c(creator),        string_f90_to_c(creator_version), &
-         string_f90_to_c(creation_date),  c_error)
+    if (longsize .eq. nbytes_i4_) then
+       x_node_c4 = int(xml_tree%x,i4_)
+       file_version_c4 = int(file_version,i4_)
+       call xf_tree_set_fixed_hdr_items_c4(x_node_c4, &
+            string_f90_to_c(file_name),      string_f90_to_c(file_description),&
+            string_f90_to_c(notes),          string_f90_to_c(mission), &
+            string_f90_to_c(file_class),     string_f90_to_c(file_type), &
+            string_f90_to_c(validity_start), string_f90_to_c(validity_stop) ,&
+            file_version_c4,                 string_f90_to_c(system), &
+            string_f90_to_c(creator),        string_f90_to_c(creator_version), &
+            string_f90_to_c(creation_date),  c_error_c4)
+       c_error = int(c_error_c4)
+    else
+       x_node_c8 = int(xml_tree%x,i8_)
+       file_version_c8 = file_version
+       call xf_tree_set_fixed_hdr_items_c8(x_node_c8, &
+            string_f90_to_c(file_name),      string_f90_to_c(file_description),&
+            string_f90_to_c(notes),          string_f90_to_c(mission), &
+            string_f90_to_c(file_class),     string_f90_to_c(file_type), &
+            string_f90_to_c(validity_start), string_f90_to_c(validity_stop) ,&
+            file_version_c8,                 string_f90_to_c(system), &
+            string_f90_to_c(creator),        string_f90_to_c(creator_version), &
+            string_f90_to_c(creation_date),  c_error_c8)
+       c_error = int(c_error_c8)
+    end if
     IF (c_error .lt. xml_no_c_error) THEN
        print *,"c_error = ",c_error
-       print *,"occurred when calling: xf_tree_set_fixed_header_items()"
+       print *,"occurred when calling: xf_tree_set_fixed_hdr_items()"
        call xml_print_error(c_error)
        ! this next print is just to prevent "unused warnings" for this item
        print *,"path_FH = "//trim(path_FH)
@@ -635,7 +910,14 @@ contains
     integer,                    intent(out) :: error_flag
 
     ! local variables
-    integer(i4_) :: c_error
+    integer(i2_) :: longsize
+    integer :: c_error
+    integer(i4_) :: c_error_c4
+    integer(i8_) :: c_error_c8
+    integer(i4_) :: x_node_c4
+    integer(i8_) :: x_node_c8
+    integer(i4_) :: file_version_c4
+    integer(i8_) :: file_version_c8
     character(len=max_str_len) :: &
          c_file_name, c_file_description, c_notes, c_mission, &
          c_file_class, c_file_type, c_validity_start, c_validity_stop,&
@@ -643,6 +925,7 @@ contains
 
     ! init
     error_flag = no_error
+    longsize = get_size_of_long()
 
     file_name(:)        = ' '
     file_description(:) = ' '
@@ -664,14 +947,28 @@ contains
     END IF
 
     c_error = xml_no_c_error ! init to be sure
-    call xf_tree_get_fixed_header_items(xml_tree%x, &
-         c_file_name, c_file_description, c_notes, c_mission, &
-         c_file_class, c_file_type, c_validity_start, c_validity_stop,&
-         file_version, c_system, c_creator, c_creator_version, &
-         c_creation_date,  c_error)
+    if (longsize .eq. nbytes_i4_) then
+       x_node_c4 = int(xml_tree%x,i4_)
+       call xf_tree_get_fixed_hdr_items_c4(x_node_c4, &
+            c_file_name, c_file_description, c_notes, c_mission, &
+            c_file_class, c_file_type, c_validity_start, c_validity_stop,&
+            file_version_c4, c_system, c_creator, c_creator_version, &
+            c_creation_date,  c_error_c4)
+       file_version = int(file_version_c4)
+       c_error = int(c_error_c4)
+    else
+       x_node_c8 = int(xml_tree%x,i8_)
+       call xf_tree_get_fixed_hdr_items_c8(x_node_c8, &
+            c_file_name, c_file_description, c_notes, c_mission, &
+            c_file_class, c_file_type, c_validity_start, c_validity_stop,&
+            file_version_c8, c_system, c_creator, c_creator_version, &
+            c_creation_date,  c_error_c8)
+       file_version = int(file_version_c8)
+       c_error = int(c_error_c8)
+    end if
     IF (c_error .lt. xml_no_c_error) THEN
        print *,"c_error = ",c_error
-       print *,"occurred when calling: xf_tree_get_fixed_header_items()"
+       print *,"occurred when calling: xf_tree_get_fixed_hdr_items()"
        call xml_print_error(c_error)
        ! this next print is just to prevent "unused warnings" for this item
        print *,"path_FH = "//trim(path_FH)
@@ -687,6 +984,7 @@ contains
     file_type        = string_c_to_f90(c_file_type)
     validity_start   = string_c_to_f90(c_validity_start)
     validity_stop    = string_c_to_f90(c_validity_stop)
+    !file_version     = int(file_version_c4) or int(file_version_c8)
     system           = string_c_to_f90(c_system)
     creator          = string_c_to_f90(c_creator)
     creator_version  = string_c_to_f90(c_creator_version)
@@ -694,8 +992,8 @@ contains
 
   end subroutine xml_get_fixed_header
     !  #]
-
-  subroutine xml_add_SPH_item(xml_tree, path_in, item_name, item, error_flag)
+  subroutine xml_add_SPH_item(xml_tree, path_in, item_name, item, &
+                              error_flag, phys_unit)
     !  #[
     TYPE(xml_node_type), pointer :: xml_tree
     !integer,             intent(in)  :: xml_tree   ! points to updated struct
@@ -703,6 +1001,7 @@ contains
     character(len=*),    intent(in)  :: item_name
     character(len=*),    intent(in)  :: item
     integer,             intent(out) :: error_flag
+    character(len=*), optional, intent(in) :: phys_unit ! optional input
 
     ! local variables
     character(len=max_str_len) :: path
@@ -725,6 +1024,12 @@ contains
                                         error_flag)
     IF (error_flag .ne. no_error) return
 
+    if (present(phys_unit)) then
+       call xml_tree_add_and_set_attribute(xml_tree,path,&
+                                           "unit", trim(phys_unit),&
+                                           error_flag)
+    end if
+
   end subroutine xml_add_SPH_item
     !  #]                           
   subroutine xml_tree_create_root(xml_tree, name, error_flag)
@@ -735,9 +1040,15 @@ contains
     integer,          intent(out) :: error_flag
 
     ! local variables
-    integer(i4_) :: c_error
+    integer(i2_) :: longsize
+    integer :: c_error
+    integer(i4_) :: c_error_c4
+    integer(i8_) :: c_error_c8
+    integer(i4_) :: x_node_c4
+    integer(i8_) :: x_node_c8
 
     error_flag = no_error
+    longsize = get_size_of_long()
 
     IF (.not. associated(xml_tree) ) THEN
        print *,"problem: tree seems not associated ..."
@@ -746,7 +1057,17 @@ contains
     END IF
 
     c_error = xml_no_c_error ! init to be sure
-    call xf_tree_create_root(xml_tree%x, string_f90_to_c(name), c_error)
+    if (longsize .eq. nbytes_i4_) then
+       x_node_c4 = int(xml_tree%x,i4_)
+       call xf_tree_create_root_c4(x_node_c4, string_f90_to_c(name), &
+                                   c_error_c4)
+       c_error = int(c_error_c4)
+    else
+       x_node_c8 = int(xml_tree%x,i8_)
+       call xf_tree_create_root_c8(x_node_c8, string_f90_to_c(name), &
+                                   c_error_c8)
+       c_error = int(c_error_c8)
+    end if
     IF (c_error .lt. xml_no_c_error) THEN
        print *,"c_error = ",c_error
        print *,"occurred when calling: xf_tree_create_root()"
@@ -767,9 +1088,15 @@ contains
     integer,          intent(out) :: error_flag
 
     ! local variables
-    integer(i4_) :: c_error
+    integer(i2_) :: longsize
+    integer :: c_error
+    integer(i4_) :: c_error_c4
+    integer(i8_) :: c_error_c8
+    integer(i4_) :: x_node_c4
+    integer(i8_) :: x_node_c8
 
     error_flag = no_error
+    longsize = get_size_of_long()
 
     IF (.not. associated(xml_tree) ) THEN
        print *,"problem: tree seems not associated ..."
@@ -778,8 +1105,17 @@ contains
     END IF
 
     c_error = xml_no_c_error ! init to be sure
-    call xf_tree_add_child(xml_tree%x,string_f90_to_c(path),&
-                           string_f90_to_c(name),c_error)
+    if (longsize .eq. nbytes_i4_) then
+       x_node_c4 = int(xml_tree%x,i4_)
+       call xf_tree_add_child_c4(x_node_c4,string_f90_to_c(path),&
+                                 string_f90_to_c(name),c_error_c4)
+       c_error = int(c_error_c4)
+    else
+       x_node_c8 = int(xml_tree%x,i8_)
+       call xf_tree_add_child_c8(x_node_c8,string_f90_to_c(path),&
+                                 string_f90_to_c(name),c_error_c8)
+       c_error = int(c_error_c8)
+    end if
     IF (c_error .lt. xml_no_c_error) THEN
        print *,"c_error = ",c_error
        print *,"occurred when calling: xf_tree_add_child()"
@@ -801,9 +1137,15 @@ contains
     integer,          intent(out) :: error_flag
 
     ! local variables
-    integer(i4_) :: c_error
+    integer(i2_) :: longsize
+    integer :: c_error
+    integer(i4_) :: c_error_c4
+    integer(i8_) :: c_error_c8
+    integer(i4_) :: x_node_c4
+    integer(i8_) :: x_node_c8
 
     error_flag = no_error
+    longsize = get_size_of_long()
 
     IF (.not. associated(xml_tree) ) THEN
        print *,"problem: tree seems not associated ..."
@@ -812,8 +1154,17 @@ contains
     END IF
 
     c_error = xml_no_c_error ! init to be sure
-    call xf_tree_add_attribute(xml_tree%x,string_f90_to_c(path),&
-                               string_f90_to_c(attribute),c_error)
+    if (longsize .eq. nbytes_i4_) then
+       x_node_c4 = int(xml_tree%x,i4_)
+       call xf_tree_add_attribute_c4(x_node_c4,string_f90_to_c(path),&
+                                     string_f90_to_c(attribute),c_error_c4)
+       c_error = int(c_error_c4)
+    else
+       x_node_c8 = int(xml_tree%x,i8_)
+       call xf_tree_add_attribute_c8(x_node_c8,string_f90_to_c(path),&
+                                     string_f90_to_c(attribute),c_error_c8)
+       c_error = int(c_error_c8)
+    end if
     IF (c_error .lt. xml_no_c_error) THEN
        print *,"c_error = ",c_error
        print *,"occurred when calling: xf_tree_add_attribute()"
@@ -837,10 +1188,16 @@ contains
     integer,          intent(out) :: error_flag
 
     ! local variables
-    integer(i4_) :: c_error
+    integer(i2_) :: longsize
+    integer :: c_error
+    integer(i4_) :: c_error_c4
+    integer(i8_) :: c_error_c8
+    integer(i4_) :: x_node_c4
+    integer(i8_) :: x_node_c8
     character(len=10) :: strformat
 
     error_flag = no_error
+    longsize = get_size_of_long()
 
     IF (.not. associated(xml_tree) ) THEN
        print *,"problem: tree seems not associated ..."
@@ -850,8 +1207,17 @@ contains
 
     ! add a new empty attribute to the given path
     c_error = xml_no_c_error ! init to be sure
-    call xf_tree_add_attribute(xml_tree%x,string_f90_to_c(path),&
-                               string_f90_to_c(attr_name),c_error)
+    if (longsize .eq. nbytes_i4_) then
+       x_node_c4 = int(xml_tree%x,i4_)
+       call xf_tree_add_attribute_c4(x_node_c4,string_f90_to_c(path),&
+                                     string_f90_to_c(attr_name),c_error_c4)
+       c_error = int(c_error_c4)
+    else
+       x_node_c8 = int(xml_tree%x,i8_)
+       call xf_tree_add_attribute_c8(x_node_c8,string_f90_to_c(path),&
+                                     string_f90_to_c(attr_name),c_error_c8)
+       c_error = int(c_error_c8)
+    end if
     IF (c_error .lt. xml_no_c_error) THEN
        print *,"c_error = ",c_error
        print *,"occurred when calling: xf_tree_add_attribute()"
@@ -864,12 +1230,22 @@ contains
     
     c_error = xml_no_c_error ! init to be sure
     strformat = "%s"
-    call xf_tree_set_string_node_value( &
-         xml_tree%x, string_f90_to_c(trim(path)//"/@"//trim(attr_name)), &
-         string_f90_to_c(attr_value), string_f90_to_c(strformat), c_error)
+    if (longsize .eq. nbytes_i4_) then
+       x_node_c4 = int(xml_tree%x,i4_)
+       call xf_tree_set_str_node_value_c4( &
+            x_node_c4, string_f90_to_c(trim(path)//"/@"//trim(attr_name)), &
+            string_f90_to_c(attr_value), string_f90_to_c(strformat), c_error_c4)
+        c_error = int(c_error_c4)
+    else
+       x_node_c8 = int(xml_tree%x,i8_)
+       call xf_tree_set_str_node_value_c8( &
+            x_node_c8, string_f90_to_c(trim(path)//"/@"//trim(attr_name)), &
+            string_f90_to_c(attr_value), string_f90_to_c(strformat), c_error_c8)
+       c_error = int(c_error_c8)
+    end if
     IF (c_error .lt. xml_no_c_error) THEN
        print *,"c_error = ",c_error
-       print *,"occurred when calling: xf_tree_set_string_node_value()"
+       print *,"occurred when calling: xf_tree_set_str_node_value()"
        print *,"with path:           ",trim(path)
        print *,"and attribute name:  ",trim(attr_name)
        print *,"and attribute value: ",trim(attr_value)
@@ -892,12 +1268,18 @@ contains
     logical, optional, intent(in) :: silent
 
     ! local variables
-    integer(i4_) :: c_error
+    integer(i2_) :: longsize
+    integer :: c_error
+    integer(i4_) :: c_error_c4
+    integer(i8_) :: c_error_c8
+    integer(i4_) :: x_node_c4
+    integer(i8_) :: x_node_c8
     character(len=max_str_len) :: c_string_attr_value
     logical :: be_silent
 
     error_flag = no_error
     attr_value(:) = ' '
+    longsize = get_size_of_long()
 
     be_silent = .false.
     if (present(silent)) be_silent = silent
@@ -920,9 +1302,19 @@ contains
     !call xf_tree_read_string_attribute(xml_tree,string_f90_to_c(path),&
     !              string_f90_to_c(attr_name),c_string_attr_value,c_error)
     ! replace this by the following call:
-    call xf_tp_read_string_node_value( &
-         xml_tree%x, string_f90_to_c(trim(path)//"/@"//trim(attr_name)), &
-         c_string_attr_value, c_error)
+    if (longsize .eq. nbytes_i4_) then
+       x_node_c4 = int(xml_tree%x,i4_)
+       call xf_tp_read_string_node_value_c4(x_node_c4, &
+            string_f90_to_c(trim(path)//"/@"//trim(attr_name)), &
+            c_string_attr_value, c_error_c4)
+       c_error = int(c_error_c4)
+    else
+       x_node_c8 = int(xml_tree%x,i8_)
+       call xf_tp_read_string_node_value_c8(x_node_c8, &
+            string_f90_to_c(trim(path)//"/@"//trim(attr_name)), &
+            c_string_attr_value, c_error_c8)
+       c_error = int(c_error_c8)
+    end if
     IF (c_error .lt. xml_no_c_error) THEN
        if (.not. be_silent) then
           print *,"c_error = ",c_error
@@ -959,16 +1351,31 @@ contains
     ! and the namespace xmlns:xsi="" will be set
 
     ! local variables
+    integer(i2_) :: longsize
     character(len=max_str_len) :: xml_root_name
     character(len=max_str_len) :: attr_name
     character(len=max_str_len) :: c_string_value
-    integer(i4_) :: c_error
+    integer :: c_error
+    integer(i4_) :: c_error_c4
+    integer(i8_) :: c_error_c8
+    integer(i4_) :: x_node_c4
+    integer(i8_) :: x_node_c8
 
     ! init
     error_flag = no_error
-
+    longsize = get_size_of_long()
+    
     ! rewind the xml pointer to the root tag
-    call xf_tree_rewind(xml_tree%x,c_error)
+    c_error = xml_no_c_error ! init to be sure
+    if (longsize .eq. nbytes_i4_) then
+       x_node_c4 = int(xml_tree%x,i4_)
+       call xf_tree_rewind_c4(x_node_c4,c_error_c4)
+       c_error = int(c_error_c4)
+    else
+       x_node_c8 = int(xml_tree%x,i8_)
+       call xf_tree_rewind_c8(x_node_c8,c_error_c8)
+       c_error = int(c_error_c8)
+    end if
     IF (c_error .lt. xml_no_c_error) THEN
        print *,"ERROR in xml_tree_set_namespace: "
        print *,"c_error = ",c_error
@@ -979,18 +1386,26 @@ contains
     END IF
 
     ! get the name of the root-tag 
-    call xf_tree_get_curr_element_name(xml_tree%x,c_string_value,c_error)
+    c_error = xml_no_c_error ! init to be sure
+    if (longsize .eq. nbytes_i4_) then
+       x_node_c4 = int(xml_tree%x,i4_)
+       call xf_tree_get_curr_elem_name_c4(x_node_c4,c_string_value,c_error_c4)
+       c_error = int(c_error_c4)
+    else
+       x_node_c8 = int(xml_tree%x,i8_)
+       call xf_tree_get_curr_elem_name_c8(x_node_c8,c_string_value,c_error_c8)
+       c_error = int(c_error_c8)
+    end if
     IF (c_error .lt. xml_no_c_error) THEN
        print *,"ERROR in xml_tree_set_namespace: "
        print *,"c_error = ",c_error
-       print *,"occurred when calling: xf_tree_get_current_element_name()"
+       print *,"occurred when calling: xf_tree_get_curr_elem_name()"
        call xml_print_error(c_error)
        error_flag = error_xml
        return
     END IF
 
     xml_root_name = "/"//trim(string_c_to_f90(c_string_value))
-
     if (present(xml_scope_name))then
        if (len_trim(xml_scope_name) .eq. 0) then
           print *,"ERROR in xml_tree_set_namespace: "
@@ -1040,7 +1455,7 @@ contains
 !    character(len=max_str_len) :: xml_root_name
 !    character(len=max_str_len) :: attr_name
 !    character(len=max_str_len) :: c_string_value
-!    integer(i4_)               :: c_error
+!    integer                    :: c_error
 
 ! the code seems not to work for now, with ee_cfi 3.4 or 3.7.1
 ! so use this workaround:
@@ -1078,11 +1493,11 @@ contains
 !    END IF
 !
 !    ! get the name of the root-tag
-!    call xf_tree_get_curr_element_name(xml_tree%x,c_string_value,c_error)
+!    call xf_tree_get_curr_elem_name(xml_tree%x,c_string_value,c_error)
 !    IF (c_error .lt. xml_no_c_error) THEN
 !       print *,"ERROR in xml_tree_get_namespace: "
 !       print *,"c_error = ",c_error
-!       print *,"occurred when calling: xf_tree_get_current_element_name()"
+!       print *,"occurred when calling: xf_tree_get_curr_elem_name()"
 !       call xml_print_error(c_error)
 !       error_flag = error_xml
 !       return
@@ -1129,10 +1544,16 @@ contains
     integer,          intent(out) :: error_flag
     
     ! local variables
+    integer(i2_) :: longsize
     character(len=10) :: strformat
-    integer(i4_) :: c_error
+    integer :: c_error
+    integer(i4_) :: c_error_c4
+    integer(i8_) :: c_error_c8
+    integer(i4_) :: x_node_c4
+    integer(i8_) :: x_node_c8
 
     error_flag = no_error
+    longsize = get_size_of_long()
 
     IF (.not. associated(xml_tree) ) THEN
        print *,"problem: tree seems not associated ..."
@@ -1142,11 +1563,20 @@ contains
 
     c_error = xml_no_c_error ! init to be sure
     strformat = "%s"
-    call xf_tree_set_string_node_value(xml_tree%x,string_f90_to_c(path),&
-         string_f90_to_c(text),string_f90_to_c(strformat),c_error)
+    if (longsize .eq. nbytes_i4_) then
+       x_node_c4 = int(xml_tree%x,i4_)
+       call xf_tree_set_str_node_value_c4(x_node_c4,string_f90_to_c(path),&
+            string_f90_to_c(text),string_f90_to_c(strformat),c_error_c4)
+       c_error = int(c_error_c4)
+    else
+       x_node_c8 = int(xml_tree%x,i8_)
+       call xf_tree_set_str_node_value_c8(x_node_c8,string_f90_to_c(path),&
+            string_f90_to_c(text),string_f90_to_c(strformat),c_error_c8)
+       c_error = int(c_error_c8)
+    end if
     IF (c_error .lt. xml_no_c_error) THEN
        print *,"c_error = ",c_error
-       print *,"occurred when calling: xf_tree_set_string_node_value()"
+       print *,"occurred when calling: xf_tree_set_str_node_value()"
        print *,"with path: ",trim(path)
        print *,"and text:  ",trim(text)
        call xml_print_error(c_error)
@@ -1167,10 +1597,17 @@ contains
     integer,          intent(out) :: error_flag ! result
 
     ! local variables
-    integer(i4_) :: c_error
+    integer(i2_) :: longsize
+    integer :: c_error
+    integer(i4_) :: c_error_c4
+    integer(i8_) :: c_error_c8
+    integer(i4_) :: x_node_c4
+    integer(i8_) :: x_node_c8
     character(len=max_str_len) :: c_string_value
+    integer :: exp_c_error
 
     error_flag = no_error
+    longsize = get_size_of_long()
 
     IF (.not. associated(xml_tree) ) THEN
        print *,"problem: tree seems not associated ..."
@@ -1185,10 +1622,24 @@ contains
     !  xf_tree_path_read_string_node_value_()
     ! but this exceeds the 31 char limit for fortran
     ! so I had to shorten it a bit
-    call xf_tp_read_string_node_value( &
-         xml_tree%x, string_f90_to_c(path), c_string_value, c_error)
+    if (longsize .eq. nbytes_i4_) then
+       x_node_c4 = int(xml_tree%x,i4_)
+       call xf_tp_read_string_node_value_c4(x_node_c4, &
+            string_f90_to_c(path), c_string_value, c_error_c4)
+       c_error = int(c_error_c4)
+    else
+       x_node_c8 = int(xml_tree%x,i8_)
+       call xf_tp_read_string_node_value_c8(x_node_c8, &
+            string_f90_to_c(path), c_string_value, c_error_c8)
+       c_error = int(c_error_c8)
+    end if
     IF (c_error .lt. xml_no_c_error) THEN
-       IF (c_error .eq. get_xf_cfi_empty_element() ) THEN
+       if (longsize .eq. nbytes_i4_) then
+          exp_c_error = int(get_xf_cfi_empty_element_c4())
+       else
+          exp_c_error = int(get_xf_cfi_empty_element_c8())
+       end if
+       IF (c_error .eq. exp_c_error) THEN
           ! exception: in case of an empty node, just issue a warning, no error
           IF (LocalVerbosity .ge. VerbosityWarn) THEN
              print *,"WARNING: this node seems to be empty !!!!!!!"
@@ -1220,9 +1671,16 @@ contains
     integer,          intent(out) :: error_flag ! result
 
     ! local variables
-    integer(i4_) :: c_error
+    integer(i2_) :: longsize
+    integer :: c_error
+    integer(i4_) :: c_error_c4
+    integer(i8_) :: c_error_c8
+    integer(i4_) :: x_node_c4
+    integer(i8_) :: x_node_c8
+    integer :: exp_c_error1, exp_c_error2
 
     error_flag = no_error
+    longsize = get_size_of_long()
 
     IF (.not. associated(xml_tree) ) THEN
        print *,"problem: tree seems not associated ..."
@@ -1231,11 +1689,27 @@ contains
     END IF
 
     c_error = xml_no_c_error ! init to be sure
-
-    call xf_tree_go_to_path_node( xml_tree%x, string_f90_to_c(path), c_error)
+    if (longsize .eq. nbytes_i4_) then
+       x_node_c4 = int(xml_tree%x,i4_)
+       call xf_tree_go_to_path_node_c4(x_node_c4, string_f90_to_c(path), &
+                                       c_error_c4)
+       c_error = int(c_error_c4)
+    else
+       x_node_c8 = int(xml_tree%x,i8_)
+       call xf_tree_go_to_path_node_c8(x_node_c8, string_f90_to_c(path), &
+                                       c_error_c8)
+       c_error = int(c_error_c8)
+    end if
     IF (c_error .lt. xml_no_c_error) THEN
-       IF ( (c_error .eq.  get_xf_cfi_bad_input_argument() ) .or. &
-            (c_error .eq.  get_xf_cfi_no_element_found()   )      ) THEN
+       if (longsize .eq. nbytes_i4_) then
+          exp_c_error1 = int(get_xf_cfi_bad_input_arg_c4())
+          exp_c_error2 = int(get_xf_cfi_no_element_found_c4())
+       else
+          exp_c_error1 = int(get_xf_cfi_bad_input_arg_c8())
+          exp_c_error2 = int(get_xf_cfi_no_element_found_c8())
+       end if
+       IF ( (c_error .eq. exp_c_error1) .or. &
+            (c_error .eq. exp_c_error2)      ) THEN
           ! cfi_no_element_found is the expected error in case a tag is missing
           exists = .false.
           return
@@ -1243,7 +1717,7 @@ contains
           ! for all other c_errors print the message
           exists = .false.
           print *,"c_error = ",c_error
-          print *,"occurred when calling: xf_tp_read_string_node_value()"
+          print *,"occurred when calling: xf_tree_go_to_path_node()"
           print *,"with path: ",trim(path)
           call xml_print_error(c_error)
           error_flag = error_xml
@@ -1363,10 +1837,18 @@ contains
     integer,          intent(out) :: error_flag
 
     ! local variables
-    integer(i4_) :: action
-    integer(i4_) :: c_error
+    integer(i2_) :: longsize
+    !integer :: action
+    integer(i4_) :: action_c4
+    integer(i8_) :: action_c8
+    integer :: c_error
+    integer(i4_) :: c_error_c4
+    integer(i8_) :: c_error_c8
+    integer(i4_) :: x_node_c4
+    integer(i8_) :: x_node_c8
 
     error_flag = no_error
+    longsize = get_size_of_long()
 
     IF (.not. associated(xml_tree) ) THEN
        print *,"problem: tree seems not associated ..."
@@ -1375,7 +1857,15 @@ contains
     END IF
 
     c_error = xml_no_c_error ! init to be sure
-    call xf_tree_write(xml_tree%x, string_f90_to_c(filename), c_error);
+    if (longsize .eq. nbytes_i4_) then
+       x_node_c4 = int(xml_tree%x,i4_)
+       call xf_tree_write_c4(x_node_c4, string_f90_to_c(filename), c_error_c4);
+       c_error = int(c_error_c4)
+    else
+       x_node_c8 = int(xml_tree%x,i8_)
+       call xf_tree_write_c8(x_node_c8, string_f90_to_c(filename), c_error_c8);
+       c_error = int(c_error_c8)
+    end if
     IF (c_error .lt. xml_no_c_error) THEN
        print *,"c_error = ",c_error
        print *,"occurred when calling: xf_tree_write()"
@@ -1386,11 +1876,22 @@ contains
     END IF
 
     if (len_trim(xml_tree%xml_schema_ref) .gt. 0) then
-       ! add a schema reference to the root tag
-       action = get_xf_change_schema_and_vers()
-       call xf_set_schema(string_f90_to_c(filename),&
-                          string_f90_to_c(xml_tree%xml_schema_ref),&
-                          action, c_error)
+
+       c_error = xml_no_c_error ! init to be sure
+       if (longsize .eq. nbytes_i4_) then
+          ! add a schema reference to the root tag
+          action_c4 = get_xf_change_schema_and_ver_c4()
+          call xf_set_schema_c4(string_f90_to_c(filename),&
+                                string_f90_to_c(xml_tree%xml_schema_ref),&
+                                action_c4, c_error_c4)
+          c_error = int(c_error_c4)
+       else
+          action_c8 = get_xf_change_schema_and_ver_c8()
+          call xf_set_schema_c8(string_f90_to_c(filename),&
+                                string_f90_to_c(xml_tree%xml_schema_ref),&
+                                action_c8, c_error_c8)
+          c_error = int(c_error_c8)
+       end if
        IF (c_error .lt. xml_no_c_error) THEN
           print *,"c_error = ",c_error
           print *,"occurred when calling: xf_set_schema()"
@@ -1412,7 +1913,11 @@ contains
     integer,             intent(out) :: error_flag
 
     ! local variables
-    integer(i4_) :: c_error, status
+    integer(i2_) :: longsize
+    integer :: c_error
+    integer(i4_) :: c_error_c4
+    integer(i8_) :: c_error_c8
+    integer :: status
 
     ! needed for the xmlns workaround
     integer :: fileunit, pos
@@ -1424,6 +1929,7 @@ contains
 
     error_flag = no_error
     pos = -1 ! needed to suppres an uninitialized warning in g95
+    longsize = get_size_of_long()
 
     IF (.not. module_is_initialised) THEN
        call Init_XML(error_flag)
@@ -1513,7 +2019,15 @@ contains
     !     trim(xml_tree%xml_namespace_uri)//"]"
 
     c_error = xml_no_c_error ! init to be sure
-    xml_tree%x = xf_tree_init_parser(string_f90_to_c(filename), c_error);
+    if (longsize .eq. nbytes_i4_) then
+       xml_tree%x = int(xf_tree_init_parser_c4(string_f90_to_c(filename), &
+                                               c_error_c4))
+       c_error = int(c_error_c4)
+    else
+       xml_tree%x = int(xf_tree_init_parser_c8(string_f90_to_c(filename), &
+                                               c_error_c8))
+       c_error = int(c_error_c8)
+    end if
     IF (c_error .lt. xml_no_c_error) THEN
        print *,"c_error = ",c_error
        print *,"occurred when calling: xf_tree_init_parser()"
@@ -1586,7 +2100,7 @@ contains
     ! the error is stored internelly in the cfi code
     ! so needs not to be passed as a parameter
 
-    integer(i4_), intent(in) :: c_error
+    integer, intent(in) :: c_error
 
     ! local variables
     character(len=max_str_len) :: error_message

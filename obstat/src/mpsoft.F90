@@ -4,7 +4,7 @@ SUBROUTINE mpsoft
 
 use msgpass
 use statsoft
-use globvar, only : zhuge
+use globvar, only : zhuge, cobsformat, odbfiletype
 
 implicit none
 
@@ -15,7 +15,7 @@ integer :: idim1, idim2, idim3, idim4, idim5, idim6
 
 integer, allocatable :: ipop(:,:,:)
 
-real(8) :: default
+real(8) :: badvalue
 real(8) :: ztreat
 
 real(8), allocatable :: pmaxx(:), pmaxy(:), pminx(:), pminy(:), psumx(:)
@@ -32,7 +32,7 @@ if (nproc == 1) return
 !-- collect stat to root PE#1
 !   Note: we don't have ODBMP_global for real*4 ;-(
 
-  default=badvalue
+  badvalue=grib_missing
 
 
   do j=1,insdef
@@ -88,13 +88,13 @@ if (nproc == 1) return
                  stat1DG(:,:)=statgridG(j)%StatG(idim1,idim2,idim3,idim4,idim5)%stat2D(:,:)
                endif
                mask_undef=.false.
-               where (stat1DG==default) 
+               where (stat1DG==badvalue) 
                  stat1DG=0.
                  mask_undef=.true.
                end where
                call ODBMP_global('SUM', stat1DG, root=1, LDREPROD=.true.)
                if ( idim4 .le. 2*sta(j)%nbitm ) then
-                 where (stat1DG==0. .and. mask_undef) stat1DG=default
+                 where (stat1DG==0. .and. mask_undef) stat1DG=badvalue
                endif
                if (myproc==1) then
                  statgridG(j)%StatG(idim1,idim2,idim3,idim4,idim5)%stat2D(:,:)=&
@@ -139,13 +139,13 @@ if (nproc == 1) return
                  stat2DG(:,:)=statgridH(j)%StatH(idim1,idim2,idim3,idim4,idim5,idim6)%stat2D(:,:)
                endif
                mask_undef=.false.
-               where (stat2DG==default) 
+               where (stat2DG==badvalue) 
                  stat2DG=0.
                  mask_undef=.true.
                end where
                call ODBMP_global('SUM', stat2DG, root=1, LDREPROD=.true.)
                if ( idim4 .le. 2*sta(j)%nbitm ) then
-                 where (stat2DG==0. .and. mask_undef) stat2DG=default
+                 where (stat2DG==0. .and. mask_undef) stat2DG=badvalue
                endif
                if (myproc == 1) then
                  statgridH(j)%StatH(idim1,idim2,idim3,idim4,idim5,idim6)%stat2D(:,:)=&
@@ -185,13 +185,13 @@ if (nproc == 1) return
                 stat3DG(:,:)=statgridSOL(j)%StatH(idim1,idim2,idim3,idim4,idim5,1)%stat2D(:,:)
               endif
               mask_undef=.false.
-              where (stat3DG==default) 
+              where (stat3DG==badvalue) 
                  stat3DG=0.
                  mask_undef=.true.
               end where
               call ODBMP_global('SUM', stat3DG, root=1, LDREPROD=.true.)
               if ( idim4 .le. 2*sta(j)%nbitm ) then
-                where (stat3DG==0. .and. mask_undef) stat3DG=default
+                where (stat3DG==0. .and. mask_undef) stat3DG=badvalue
               endif
               if (myproc==1) then
                 statgridSOL(j)%StatH(idim1,idim2,idim3,idim4,idim5,1)%stat2D(:,:)=&
@@ -231,13 +231,13 @@ if (nproc == 1) return
                 stat4DG(:,:)=statgridFV(j)%StatFV(idim1,idim2,idim3,idim4,idim5)%stat2D(:,:)
               endif
               mask_undef=.false.
-              where (stat4DG==default) 
+              where (stat4DG==badvalue) 
                 stat4DG=0.
                 mask_undef=.true.
               end where
               call ODBMP_global('SUM', stat4DG, root=1, LDREPROD=.true.)
               if ( idim4 .le. 2*sta(j)%nbitm ) then
-                where (stat4DG==0. .and. mask_undef) stat4DG=default
+                where (stat4DG==0. .and. mask_undef) stat4DG=badvalue
               endif
               if (myproc==1) then
                 statgridFV(j)%StatFV(idim1,idim2,idim3,idim4,idim5)%stat2D(:,:)=&
@@ -281,13 +281,13 @@ if (nproc == 1) return
                  stat2DG(:,:)=statgridloc(j)%StatH(idim1,idim2,idim3,idim4,idim5,idim6)%stat2D(:,:)
                endif
                mask_undef=.false.
-               where (stat2DG==default)
+               where (stat2DG==badvalue)
                  stat2DG=0.
                  mask_undef=.true.
                end where
                call ODBMP_global('SUM', stat2DG, root=1, LDREPROD=.true.)
                if ( idim4 .le. 2*sta(j)%nbitm ) then
-                 where (stat2DG==0. .and. mask_undef) stat2DG=default
+                 where (stat2DG==0. .and. mask_undef) stat2DG=badvalue
                endif
                if (myproc == 1) then
                  statgridloc(j)%StatH(idim1,idim2,idim3,idim4,idim5,idim6)%stat2D(:,:)=&
@@ -317,6 +317,7 @@ if (nproc == 1) return
         do idim1=1, sta(j)%nbscatareas
          do idim2=1, sta(j)%nbscateritems
           do idim3=1, nlevs
+           if (sta(j)%lscatitem(idim3,idim2)) then
             allocate(stat3D(nbflags,statscat(j)%ScatG(idim1,idim3,idim2)%nxscat,&
               statscat(j)%ScatG(idim1,idim3,idim2)%nyscat))
             pmaxx(:)=statscat(j)%ScatG(idim1,idim3,idim2)%zmaxx
@@ -356,6 +357,7 @@ if (nproc == 1) return
                  &  real(stat3D(:,:,:),kind(statscat(j)%ScatG(1,1,1)%scat4D))
             endif
             deallocate(stat3D)
+           endif
           enddo
          enddo
         enddo

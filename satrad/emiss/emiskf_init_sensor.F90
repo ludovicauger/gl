@@ -10,7 +10,7 @@
 
 !        Explicit arguments :
 !        --------------------
-!        MSENSOR  - sensor ID (as defined in ifs/module/yomtvrad.F90) (IN)
+!        MSENSOR  - sensor ID (as defined in ifs/module/yomsats.F90) (IN)
 !        NCHAN    - number of channels (IN)
 !        CHANLIST(1:NCHAN) - emissivity channel number for each sensor channel (IN)
 !                    (example: AMSU-A uses ch.3 to calulate emissivity, so this
@@ -47,7 +47,7 @@ SUBROUTINE EMISKF_INIT_SENSOR (MSENSOR, NCHAN, CHANLIST)
   USE PARKIND1, ONLY: JPIM, JPRB
   USE MOD_KFGRID
   USE MOD_EMISKF
-  USE YOMTVRAD
+  USE YOMSATS
   USE YOMLUN, ONLY: NULOUT
   USE YOMHOOK, ONLY: LHOOK, DR_HOOK
 

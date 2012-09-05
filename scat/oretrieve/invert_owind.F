@@ -1,4 +1,4 @@
-      SUBROUTINE INVERT_OWIND(XDAT,WIND)
+      SUBROUTINE INVERT_OWIND(XDAT,WIND,LSPBIAS)
 
       USE OINVERT
       USE DATSTAT
@@ -11,16 +11,18 @@
       TYPE (OWIND) :: WIND(NWVC)
 
       INTEGER      :: IANT,IWVC,ISEL,IWIND,IMIS,NSIG
+      INTEGER      :: SOL, speed_bin
       REAL	   :: APPO_WIND  
+      REAL         :: WS,sel_bias,ws_corr
       !INTEGER	   :: nWsolval(NWVC)	
       !REAL	   :: wdir(nWsolval,NWVC)
+      ! REAL         :: BIAS(NWVC,SPBIN)
+      LOGICAL      :: LSPBIAS
       
       real default
       default = 1.7e38
 C   - ---------------------------------------------------------------
-
-       
-    
+   
       DO IWVC=1,NWVC ; DO IANT=1,NANT
          nsig    = xdat(iwvc,iant,jsig)%nd
 	 nWsolval= xdat(iwvc,1,jnsol)%nd
@@ -31,9 +33,6 @@ C   - ---------------------------------------------------------------
 	 
       ENDDO	; ENDDO
       
-       
-      
-      
 C   - ---------------------------------------------------------------
 C   - For OCEANSAT-2 the wind inversion is not performed in-house. 
 C   - Winds are extracted from the KNMI L2B products. 
@@ -41,12 +40,8 @@ C   - No wind inversion procedure is needed.
 
       !call oscat_invert50
 c -   convert oceanographic to meteorological convention
-      !do iwvc=1,nwvc
-      !   do iwind=1,nWsolval(iwvc)
-      !     ! wdir(iwind,iwvc) = xdat(iwvc,1:iwind,jwidi)%xm
-      !	    wdir(iwind,iwvc) = mod(wdir(iwind,iwvc)+900.,360.)
-      !        end do
-      !    end do
+      ! No conversion is needed as data extracted from KNMI files are already 
+      !    in meteorological convention
 
       DO IWVC=1,NWVC
          
@@ -69,6 +64,34 @@ c -   convert oceanographic to meteorological convention
          CALL UPDATE_WINDSTAT(WIND(IWVC)%NSOL,IWVC)
       ENDDO
         
-
-      END
 C   - ---------------------------------------------------------------
+C   - Perform the Wind Speed Bias Correction on the extracted winds
+
+c      write(*,*) 'LSPBIAS ', LSPBIAS
+      if (.NOT.LSPBIAS) call read_speed_bias(bias,lspbias)
+         DO IWVC=1,NWVC
+	    if (WIND(IWVC)%nsol .gt. 0) then 
+	    
+	    DO SOL=1,NAMB 
+	      WS=WIND(IWVC)%WSPEED(SOL)
+	    	    
+	      if (WS .ne. default .AND. WS > 0.25 ) then
+	      	speed_bin=NINT(WS*2)
+	      	sel_bias=bias(IWVC,speed_bin)
+	      	ws_corr=WS+sel_bias
+ 
+                WIND(IWVC)%WSPEED(SOL)=ws_corr
+c                write(*,*) 'N ',IWVC,'WS ',WS,'bin ',speed_bin,
+c     + 		'bias ',sel_bias,ws_corr 
+c                write(*,*) 'NEW WIND ', WIND(IWVC)%WSPEED(SOL)
+ 
+      
+	      endif
+	    ENDDO 
+	    endif
+         ENDDO    
+     
+      END
+
+
+

@@ -12,8 +12,6 @@ C     .. Array Arguments ..
       REAL DX(*), DY(*)
 C     .. Local Scalars ..
       INTEGER         I, IX, IY, M, MP1
-C     .. Intrinsic Functions ..
-      INTRINSIC       MOD
 C     .. Executable Statements ..
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('DATX',0,ZHOOK_HANDLE)

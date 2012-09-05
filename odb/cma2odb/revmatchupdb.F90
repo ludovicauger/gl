@@ -9,7 +9,7 @@ USE odbsort, only    : keysort
 USE odbmp, ONLY      : ODBMP_myproc, ODBMP_nproc
 USE yomvar, only     : NUPTRA
 USE OML_MOD, ONLY    : OML_MAX_THREADS, OML_MY_THREAD
-USE yomct0b   , only : LECMWF
+USE yomct0, only     : LECMWF
 
 implicit none
 INTERFACE

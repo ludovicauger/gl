@@ -30,12 +30,14 @@ module RBC_SPH
   !    16-Jan-2008 J. de Kloe phase out integer kind i_
   !    01-Oct-2008 J. de Kloe make a number of string truncations 
   !                           explicit to avoid warnings with gfortran
+  !    24-Mar-2011 J. de Kloe phase out use of verbosity module
+  !    05-Jul-2011 J. de Kloe implement AsciiWrite subroutine
   !
   !  #] 
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE XML_module, only: xml_node_type, &
-                    max_str_len, xml_node_get_string, xml_set_fixed_header, &
+                    max_str_len, xml_node_get_string, &
                     check_length_xml_item, check_string_length, &
                     xml_tree_set_string_node_value, xml_tree_add_child, &
                     ee_vh_name, ee_sph_name, xml_add_SPH_item, &
@@ -47,7 +49,7 @@ module RBC_SPH
                               IntAd, &
                               FAdoxy, maxlen_FAdo36, maxlen_FAdo56, &
                               SetFAdoxy, Remove_Plus_Sign
-  USE DataSetDescriptor, only: DSD_type, Init_DSD, Print_DSD, &
+  USE DataSetDescriptor, only: DSD_type, Init_DSD, AsciiWrite_DSD, &
                                Add_DSD_to_xml_SPH, Write_DSD_to_KVT, &
                                Get_DSD_from_xml_tree, GetByteSize_DSD_KVT, &
                                Read_DSD_from_KVT, &
@@ -56,12 +58,11 @@ module RBC_SPH
                         read_kvt_string, read_spare_kvt_string, &
                         Compare_XML_to_KVT_item_Repl
   ! support modules
+  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE ErrorHandler, only: no_error, error_allocate, error_programming, &
-                          error_reading_file
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-                              VerbosityReport, print_verbosity_setting
+                          error_reading_file, error_writing_file
   USE Compiler_Features, only: newline
-
+  USE LunManager, only: fileunit_stdout
   !  #]
   !  #[ Type definitions and parameters
   implicit none
@@ -120,12 +121,6 @@ module RBC_SPH
   END TYPE RBC_SPH_type
     !  #]
 
-  ! the default verbosity setting is Err (as silent as possible)
-  ! (this switch is not yet set by an init routine, and can be set 
-  !  to VerbosityReport manually for debugging purposes)
-  integer, save :: LocalVerbosity = VerbosityError
-!  integer, save :: LocalVerbosity = VerbosityReport
-  
   !  #]
   !  #[ Module interface
   ! all is public for the moment, unless specified explicitely otherwise
@@ -180,131 +175,172 @@ contains
 
   end subroutine Init_RBC_SPH
     !  #]
-  subroutine Print_RBC_SPH(RBC_SPH,error_flag,prefix)
+  subroutine Print_RBC_SPH(RBC_SPH,prefix,error_flag)
     !  #[
     TYPE(RBC_SPH_type), pointer     :: RBC_SPH
+    character(len=*),   intent(in)  :: prefix
     integer,            intent(out) :: error_flag
-    character(len=*), optional, intent(in) :: prefix
+
+    call AsciiWrite_RBC_SPH(RBC_SPH,fileunit_stdout,prefix,error_flag)
+    
+  end subroutine Print_RBC_SPH
+    !  #]
+  subroutine AsciiWrite_RBC_SPH(RBC_SPH,fileunit,prefix,error_flag)
+    !  #[
+    TYPE(RBC_SPH_type), pointer     :: RBC_SPH
+    integer,            intent(in)  :: fileunit
+    character(len=*),   intent(in)  :: prefix
+    integer,            intent(out) :: error_flag
 
     ! local variable
     character(len=256) :: txt
-    character(len=256) :: tmp_prefix
 
     error_flag = no_error
 
-    tmp_prefix = "..."
-    IF (present(prefix)) tmp_prefix = prefix
-
     IF (.not. associated(RBC_SPH)) THEN
-       print *,"[pointer to RBC_SPH is not associated so nothing to print]"
+       write(fileunit,"(a)",err=999) trim(prefix)//"[seems not associated]"
        return
     END IF
 
     txt = RBC_SPH%SPH_Descriptor
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Sph_Descriptor = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Sph_Descriptor = "//trim(txt)
 
     ! Spare 1
 
     txt = RBC_SPH%Ref_RBC_Suite
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Ref_RBC_Suite  = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Ref_RBC_Suite  = "//trim(txt)
 
     txt = RBC_SPH%Num_P
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Num_P          = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_P          = "//trim(txt)
 
     txt = RBC_SPH%Num_T
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Num_T          = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_T          = "//trim(txt)
 
     txt = RBC_SPH%Num_F
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Num_F          = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_F          = "//trim(txt)
 
     txt = RBC_SPH%Num_FP
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Num_FP         = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_FP         = "//trim(txt)
 
     txt = RBC_SPH%Num_Fd
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Num_Fd         = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_Fd         = "//trim(txt)
 
     txt = RBC_SPH%Num_RR
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Num_RR         = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_RR         = "//trim(txt)
 
     ! Spare 2
 
     txt = RBC_SPH%P_min
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%P_min          = ",trim(txt)," <Pa>"
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%P_min          = "//trim(txt)//" <Pa>"
 
     txt = RBC_SPH%P_max
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%P_max          = ",trim(txt)," <Pa>"
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%P_max          = "//trim(txt)//" <Pa>"
 
     txt = RBC_SPH%T_min
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%T_min          = ",trim(txt)," <10-2K>"
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%T_min          = "//trim(txt)//" <10-2K>"
 
     txt = RBC_SPH%T_max
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%T_max          = ",trim(txt)," <10-2K>"
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%T_max          = "//trim(txt)//" <10-2K>"
 
     !
     txt = RBC_SPH%Laser_Freq_Offset_Start
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Laser_Freq_Offset_Start       = ",trim(txt)," <MHz>"
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Laser_Freq_Offset_Start       = "//&
+         trim(txt)//" <MHz>"
 
     txt = RBC_SPH%Laser_Freq_Offset_Stop
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Laser_Freq_Offset_Stop        = ",trim(txt)," <MHz>"
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Laser_Freq_Offset_Stop        = "//&
+         trim(txt)//" <MHz>"
 
     txt = RBC_SPH%Total_Num_of_Observations
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Total_Num_of_Observations     = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Total_Num_of_Observations     = "//trim(txt)
 
     txt = RBC_SPH%Total_Num_of_Measurements
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Total_Num_of_Measurements     = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Total_Num_of_Measurements     = "//trim(txt)
 
     txt = RBC_SPH%Total_Num_of_Reference_Pulses
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Total_Num_of_Reference_Pulses = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Total_Num_of_Reference_Pulses = "//trim(txt)
 
     txt = RBC_SPH%Total_Num_of_Corrupt_Mie_Meas
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Total_Num_of_Corrupt_Mie_Meas = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Total_Num_of_Corrupt_Mie_Meas = "//trim(txt)
 
     txt = RBC_SPH%Total_Num_of_Corrupt_Ray_Meas
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Total_Num_of_Corrupt_Ray_Meas = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Total_Num_of_Corrupt_Ray_Meas = "//trim(txt)
 
     txt = RBC_SPH%Total_Num_of_Corrupt_Mie_RefP
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Total_Num_of_Corrupt_Mie_RefP = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Total_Num_of_Corrupt_Mie_RefP = "//trim(txt)
 
     txt = RBC_SPH%Total_Num_of_Corrupt_Ray_RefP
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Total_Num_of_Corrupt_Ray_RefP = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Total_Num_of_Corrupt_Ray_RefP = "//trim(txt)
 
     txt = RBC_SPH%Average_Error_FP_Response_A
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Average_Error_FP_Response_A   = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Average_Error_FP_Response_A   = "//trim(txt)
 
     txt = RBC_SPH%Average_Error_FP_Response_B
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%Average_Error_FP_Response_B   = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Average_Error_FP_Response_B   = "//trim(txt)
 
     ! Spare 3
 
-    call Print_DSD(RBC_SPH%RBC_DSD,trim(tmp_prefix)//"%RBC_DSD",error_flag)
+    call AsciiWrite_DSD(RBC_SPH%RBC_DSD,fileunit,&
+                        trim(prefix)//"%RBC_DSD",error_flag)
     if (error_flag .ne. no_error) return
-    call Print_DSD(RBC_SPH%FP_DSD,trim(tmp_prefix)//"%FP_DSD",error_flag)
+    call AsciiWrite_DSD(RBC_SPH%FP_DSD,fileunit,&
+                        trim(prefix)//"%FP_DSD",error_flag)
     if (error_flag .ne. no_error) return
 
-  end subroutine Print_RBC_SPH
+    return
+    
+999 call logmsg(log_error,"error writing to ascii output file")
+    error_flag = error_writing_file
+    
+    return
+    
+  end subroutine AsciiWrite_RBC_SPH
     !  #]
   subroutine Delete_RBC_SPH(RBC_SPH)
     !  #[
@@ -858,6 +894,7 @@ contains
     integer           :: max_value_length
     integer           :: filepos_end,filepos_start
     integer           :: nbytes_written, nbytes_expected
+    character(len=30) :: filepos_txt
 
     !---------------------------------
     ! Writing the RBC SPH KVT elements
@@ -875,8 +912,10 @@ contains
     ! to what was expected from the GetByteSize_RBC_SPH_KVT() function
     ! so store the filepointer before we write anything
     inquire(unit=fileunit,nextrec=filepos_start)
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"in Write_RBC_SPH_to_KVT: filepos_start = ",filepos_start
+
+    write(filepos_txt,*,err=999) filepos_start
+    call logmsg(log_debug,"in Write_RBC_SPH_to_KVT: "//&
+         "filepos_start = "//trim(adjustl(filepos_txt)))
 
     ! SPH_Descriptor 
     varname          = "Sph_Descriptor"
@@ -1063,8 +1102,10 @@ contains
     ! as double check, compare the number of bytes written
     ! to what was expected from the GetByteSize_RBC_SPH_KVT() function
     inquire(unit=fileunit,nextrec=filepos_end)
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"in Write_RBC_SPH_to_KVT: filepos_end = ",filepos_end
+
+    write(filepos_txt,*,err=999) filepos_end
+    call logmsg(log_debug,"in Write_RBC_SPH_to_KVT: "//&
+         "filepos_end = "//trim(adjustl(filepos_txt)))
 
     nbytes_written  = filepos_end-filepos_start
     nbytes_expected = GetByteSize_RBC_SPH_KVT()
@@ -1085,6 +1126,10 @@ contains
     return
 
 998 print *,"ABORTING subroutine Write_RBC_SPH_to_KVT"
+    return
+
+999 print *,"could nog convert filepos_start or filepos_end to a string"
+    error_flag = error_programming
     return
 
   end subroutine Write_RBC_SPH_to_KVT

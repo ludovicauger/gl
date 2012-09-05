@@ -8,29 +8,31 @@ module WriteRBCdata
   ! created:     15-Feb-2006 by J. de Kloe
   !
   ! History:
-  !    16-Feb-2006 J. de Kloe  added MPH handling
-  !    22-Feb-2006 J. de Kloe  added SPH handling
-  !    02-Mar-2006 J. de Kloe  adapted to changes in the XML_module
-  !    07-Mar-2006 J. de Kloe  added writing of binary *.DBL file
-  !    27-Mar-2006 D. Tan      added FP_DSD and quality parameters
-  !    12-May-2006 D. Tan      Null use of ParKind1 module
-  !    18-Jul-2006 D. Tan      Use RBC_DS_[Name/Type]_RBC_ADS.
-  !    17-Nov-2006 J. de Kloe  small interface change in Fill_DSD_items
-  !    21-Nov-2006 J. de Kloe  removed filename from 1st Fill_DSD_items call
-  !    24-Apr-2007 J. de Kloe  phase out the SummaryVars code
-  !    07-Jun-2007 J. de Kloe  adapted to changed xml interface
-  !    20-Jul-2007 J. de Kloe  added call to xml_tree_set_schema()
-  !    30-Jul-2007 J. de Kloe  adapt to changed interface of Fill_FH_Items
-  !    18-Oct-2007 J. de Kloe  adapt to changed interface of Fill_MPH_Items
-  !    05-Nov-2007 J. de Kloe  added setting of the xml namespace
-  !    07-Dec-2007 J. de Kloe  adapted to changed FH/MPH interface
-  !    16-Jan-2008 J. de Kloe  phase out integer kind i_
-  !    21-Jan-2008 J. de kloe  added workaround in call to Write_MPH_to_KVT
-  !                            to not change the fileformat for now.
-  !    21-Feb-2008 J. de Kloe  removed the workaround again since it was
-  !                            caused by a misunderstanding on L1B side
-  !    22-Feb-2008 D. Tan      Change Ref_Doc value
-  !    12-Mar-2008 J. de Kloe  adapted to changed interface of DirectBinaryIO
+  !   16-Feb-2006 J. de Kloe  added MPH handling
+  !   22-Feb-2006 J. de Kloe  added SPH handling
+  !   02-Mar-2006 J. de Kloe  adapted to changes in the XML_module
+  !   07-Mar-2006 J. de Kloe  added writing of binary *.DBL file
+  !   27-Mar-2006 D. Tan      added FP_DSD and quality parameters
+  !   12-May-2006 D. Tan      Null use of ParKind1 module
+  !   18-Jul-2006 D. Tan      Use RBC_DS_[Name/Type]_RBC_ADS.
+  !   17-Nov-2006 J. de Kloe  small interface change in Fill_DSD_items
+  !   21-Nov-2006 J. de Kloe  removed filename from 1st Fill_DSD_items call
+  !   24-Apr-2007 J. de Kloe  phase out the SummaryVars code
+  !   07-Jun-2007 J. de Kloe  adapted to changed xml interface
+  !   20-Jul-2007 J. de Kloe  added call to xml_tree_set_schema()
+  !   30-Jul-2007 J. de Kloe  adapt to changed interface of Fill_FH_Items
+  !   18-Oct-2007 J. de Kloe  adapt to changed interface of Fill_MPH_Items
+  !   05-Nov-2007 J. de Kloe  added setting of the xml namespace
+  !   07-Dec-2007 J. de Kloe  adapted to changed FH/MPH interface
+  !   16-Jan-2008 J. de Kloe  phase out integer kind i_
+  !   21-Jan-2008 J. de kloe  added workaround in call to Write_MPH_to_KVT
+  !                           to not change the fileformat for now.
+  !   21-Feb-2008 J. de Kloe  removed the workaround again since it was
+  !                           caused by a misunderstanding on L1B side
+  !   22-Feb-2008 D. Tan      Change Ref_Doc value
+  !   12-Mar-2008 J. de Kloe  adapted to changed interface of DirectBinaryIO
+  !   13-Apr-2011 J. de Kloe  adapt to changed interface of Fill_FH_Items
+  !   06-Jul-2011 J. de Kloe  phase out verbosity module 
   !
   !  #]
   !  #[ Modules used:
@@ -73,8 +75,6 @@ module WriteRBCdata
   USE ErrorHandler, only: no_error, error_xml, error_programming, &
                           error_opening_file, & ! error_reading_file,&
                           error_writing_file, error_allocate
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-                              VerbosityReport, print_verbosity_setting
   USE LunManager, only: get_lun, free_lun
   USE Compiler_Features, only: newline
   USE EE_CFI_Datatypes, only: IntAd, IntAul, IntAl, IntAs, IntAus, FAdoxy, &
@@ -87,6 +87,7 @@ module WriteRBCdata
 !                              DateTime2String, GetCurrentDateTime
   USE AeolusConstants, only: software_version_L2BP => software_version, &
                              iodd_version_AuxRBC, Ref_Doc_AuxRBC
+  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
 
   !  #]  
   !  #[ Parameter/Variable/Type declarations
@@ -95,9 +96,6 @@ module WriteRBCdata
 
   ! make all module contents public, unless explicitely stated otherwise
   public
-
-  ! the default verbosity setting is Error (as silent as possible)
-  integer, private, save :: LocalVerbosity = VerbosityError
 
   ! remember the initialisation state of the module
   logical, private, save :: module_is_initialised = .false.
@@ -108,19 +106,12 @@ module WriteRBCdata
   !  #]
 contains
   !---------------------------------
-  subroutine InitWriteRBCfileModule(standalone_version, error_flag, &
-                                    ChoosenVerbosity)
+  subroutine InitWriteRBCfileModule(standalone_version, error_flag)
     !  #[
     logical,           intent(in)  :: standalone_version
     integer,           intent(out) :: error_flag
-    integer, optional, intent(in)  :: ChoosenVerbosity
 
     error_flag = no_error
-
-    IF (present(ChoosenVerbosity)) LocalVerbosity = ChoosenVerbosity
-
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         call print_verbosity_setting(LocalVerbosity,ModuleName="WriteRBCfile")
 
     call Init_KVT_module()
 
@@ -129,7 +120,7 @@ contains
                                     error_flag=error_flag)
     if (error_flag .ne. no_error) return
 
-    call Init_XML(error_flag) ! (ChoosenVerbosity=VerbosityReport)
+    call Init_XML(error_flag)
     if (error_flag .ne. no_error) return
 
     module_is_initialised = .true.
@@ -189,8 +180,7 @@ contains
        return
     END IF
 
-    !IF (LocalVerbosity .ge. VerbosityReport) &
-    print *,"WriteRBCfile: Writing RBC output file..."
+    call logmsg(log_info,"WriteRBCfile: Writing RBC output file...")
 
     ! allocate a datastructure to hold the xml data
     ! get a pointer to it, and fill it with the xml root tag pair:
@@ -229,23 +219,21 @@ contains
     call Copy_RBC_SPH_to_xml_tree(RBC%SPH, path, xml_tree, error_flag)
     IF (error_flag .ne. no_error) return
 
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
-       print *,"WriteRBCfile: Writing XML header file ..."
-       print *,trim(filename_hdr)
-    END IF
+    call logmsg(log_debug,"WriteRBCfile: Writing XML header file: "//&
+                trim(filename_hdr))
 
     ! Write the HDR file including FH, MPH, and SPH (with DSD)
     call xml_tree_write(xml_tree, filename_hdr, error_flag)
     IF (error_flag .ne. no_error) return
 
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
+    !IF (debug) THEN
        !print *,"==================="
        !print *,"the generated xml tree was successfully written to file"
        !print *,"==================="
        !call xml_tree_print(xml_tree, error_flag)
        !IF (error_flag .ne. no_error) return
        !print *,"==================="
-    END IF
+    !END IF
 
     call delete_xml_tree(xml_tree,error_flag)
     IF (error_flag .ne. no_error) return
@@ -253,8 +241,7 @@ contains
     ! Write the DBL file including MPH, SPH, and data and figure out size
     call WriteRBCtoBinaryFile(RBC,filename_dbl,error_flag)
 
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"WriteRBCfile: done writing RBC output file"
+    call logmsg(log_info,"WriteRBCfile: done writing RBC output file")
 
   end subroutine WriteRBCfile
     !  #]
@@ -273,23 +260,19 @@ contains
     
     error_flag = no_error
 
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
-       print *,"WriteRBCtoBinaryFile: writing RBC data to binary file: "
-       print *,trim(filename_dbl)
-    END IF
+    call logmsg(log_debug,"WriteRBCtoBinaryFile: writing RBC data to "//&
+                "binary file: "//trim(filename_dbl))
 
     call OpenDirectBinaryFile(filename_dbl,"write",fileunit,error_flag)
     IF (error_flag .ne. no_error) return
 
     ! 2. write RBC MPH
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,'WriteRBCtoBinaryFile: writing MPH'
+    call logmsg(log_debug,'WriteRBCtoBinaryFile: writing MPH')
     call Write_MPH_to_KVT(RBC%MPH,fileunit,error_flag)
     IF (error_flag .ne. no_error) goto 999 ! abort writing the file
 
     ! 3. write RBC SPH
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,'WriteRBCtoBinaryFile: writing SPH'
+    call logmsg(log_debug,'WriteRBCtoBinaryFile: writing SPH')
     call Write_RBC_SPH_to_KVT(RBC%SPH,fileunit,error_flag)
     IF (error_flag .ne. no_error) goto 999 ! abort writing the file
 
@@ -377,8 +360,8 @@ contains
     Integer(IntAs),     intent(in)   :: Num_RR ! = 101
     real(r8_),          intent(in)   :: P_min  ! in [Pa]
     real(r8_),          intent(in)   :: P_max  ! in [Pa]
-    real(r8_),          intent(in)   :: T_min  ! in [K]
-    real(r8_),          intent(in)   :: T_max  ! in [K]
+    real(r8_),          intent(in)   :: T_min  ! in [10-2K]
+    real(r8_),          intent(in)   :: T_max  ! in [10-2K]
     !
     real(FAdoxy),       intent(in)  :: Laser_Freq_Offset_Start
     real(FAdoxy),       intent(in)  :: Laser_Freq_Offset_Stop
@@ -452,7 +435,9 @@ contains
     call Fill_FH_items(RBC%FH, &
          file_description, notes, file_class, file_type, &
          validity_start_datetime, validity_stop_datetime, &
-         file_version, system, creator, creator_version, error_flag)
+         file_version, system, creator, creator_version, &
+         StartStopConvention=.true.,&
+         error_flag=error_flag)
     IF (error_flag .ne. no_error) return
     
     print *,'Handle_RBC_Headers: Filled FH'

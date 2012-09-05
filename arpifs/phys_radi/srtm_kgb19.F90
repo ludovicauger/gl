@@ -1,11 +1,3 @@
-!option! -Nv -NO
-#ifdef VPP
-!OCL SCALAR
-#endif
-#ifdef RS6K
-@PROCESS NOOPTIMIZE
-#endif 
-!pgi$r opt=0
 SUBROUTINE SRTM_KGB19
 
 !     Originally by J.Delamere, Atmospheric & Environmental Research.

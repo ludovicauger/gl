@@ -15,8 +15,10 @@ SAVE
 
 ! SRSWD   - downward SW radiation at the surface 
 ! SRLWD   - downward LW radiation at the surface
-! SRSWDCS - clear-sky downward SW radiation at the surface
-! SRLWDCS - clear-sky downward LW radiation at the surface 
+! SRLWDC  - clear-sky downward LW radiation at the surface
+! SRSWDC  - clear-sky downward SW radiation at the surface
+! SRSWDCS - clear-sky NET SW radiation at the surface
+! SRLWDCS - clear-sky NET LW radiation at the surface
 ! SRSWDV  - downward SW visible radiation at the surface
 ! SRSWDUV - downward SW ultraviolet/visible radiation at the surface
 ! SRSWPAR - downward SW PAR radiation at the surface
@@ -37,7 +39,9 @@ REAL(KIND=JPRB),ALLOCATABLE :: EMTU(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: TAUAER(:,:,:,:)
 
 REAL(KIND=JPRB),ALLOCATABLE :: SRSWD(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: SRLWDC(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: SRLWD(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: SRSWDC(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: SRSWDCS(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: SRLWDCS(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: SRSWDV(:,:)

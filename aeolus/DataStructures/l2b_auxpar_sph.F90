@@ -16,12 +16,13 @@ module L2B_AuxPar_SPH
   !      09-Mar-2007  D. Tan       Remove un-needed RBC code
   !      07-Jun-2007  J. de Kloe   adapted to changed xml interface
   !      16-Jan-2008  J. de Kloe   phase out integer kind i_ 
+  !      24-Mar-2011  J. de Kloe   phase out use of verbosity module
   !
   !  #] 
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE XML_module, only: xml_node_type, &
-                    max_str_len, xml_node_get_string, xml_set_fixed_header, &
+                    max_str_len, xml_node_get_string, &
                     check_length_xml_item, check_string_length, &
                     xml_tree_set_string_node_value, xml_tree_add_child, &
                     ee_vh_name, ee_sph_name, xml_add_SPH_item, &
@@ -39,8 +40,6 @@ module L2B_AuxPar_SPH
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE ErrorHandler, only: no_error, error_allocate, error_programming, &
                           error_reading_file, error_writing_file
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-                              VerbosityReport, print_verbosity_setting
   USE LunManager, only: fileunit_stdout
   USE Compiler_Features, only: newline
   !  #]
@@ -64,12 +63,6 @@ module L2B_AuxPar_SPH
   END TYPE L2B_AuxPar_SPH_type
     !  #]
 
-  ! the default verbosity setting is Err (as silent as possible)
-  ! (this switch is not yet set by an init routine, and can be set 
-  !  to VerbosityReport manually for debugging purposes)
-  integer, save :: LocalVerbosity = VerbosityError
-!  integer, save :: LocalVerbosity = VerbosityReport
-  
   !  #]
   !  #[ Module interface
   ! all is public for the moment, unless specified explicitely otherwise

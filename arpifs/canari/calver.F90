@@ -1,4 +1,4 @@
-SUBROUTINE CALVER(KDLEN,KDBDY,KSET,KMXCOUNT,KPNLV,PRES,KCOUNT,PRESF5,KCMXXX,YDGOM)
+SUBROUTINE CALVER(KDLEN,KDBDY,KSET,KMXCOUNT,KPNLV,PRES,KCOUNT,PRESF5,KCMXXX,GOM)
 !-----------------------------------------------------------------------
 ! Vertical interpolation of the model errors to observation points.
 !-----------------------------------------------------------------------
@@ -13,6 +13,7 @@ SUBROUTINE CALVER(KDLEN,KDBDY,KSET,KMXCOUNT,KPNLV,PRES,KCOUNT,PRESF5,KCMXXX,YDGO
 !     -------------
 !           J. Hague      21-03-2011  YDGOM Derived type added
 !           F. Taillefer  05-01-2012  use new QACOST type structure
+!     A. Geer         26-Mar-2012 : GOM modernisation
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -28,34 +29,37 @@ USE YOMDB
 USE QALBAR   , ONLY : LRESCPL
 USE QALORI   , ONLY : QCAOBS   ,QCAOBSET
 USE QACOST   , ONLY : TYPE_QACOST
-USE GOMS_MIX , ONLY : TYPE_GOMALL
+USE GOM_MOD , ONLY : TYPE_GOM, GOM_GET, GID
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN) :: KDLEN
-INTEGER(KIND=JPIM),INTENT(IN) :: KMXCOUNT
-INTEGER(KIND=JPIM),INTENT(IN) :: KDBDY
-INTEGER(KIND=JPIM),INTENT(IN) :: KSET
-INTEGER(KIND=JPIM),INTENT(IN) :: KPNLV(KDLEN,KDBDY)
-REAL(KIND=JPRB)   ,INTENT(IN) :: PRES(KDLEN,KMXCOUNT)
-INTEGER(KIND=JPIM),INTENT(IN) :: KCOUNT(KDLEN)
-REAL(KIND=JPRB)   ,INTENT(IN) :: PRESF5(KDLEN,NFLEVG)
-INTEGER(KIND=JPIM),INTENT(IN) :: KCMXXX
-TYPE(TYPE_GOMALL), INTENT(INOUT) :: YDGOM
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMXCOUNT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDBDY
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSET 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPNLV(KDLEN,KDBDY) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES(KDLEN,KMXCOUNT) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCOUNT(KDLEN) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,NFLEVG) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCMXXX 
+
+TYPE(TYPE_GOM), INTENT(IN) :: GOM
 
 !-----------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZPHI(0:NFLEVG) , ZHUM(0:NFLEVG) , ZSTRET(2)
+REAL(KIND=JPRB) :: ZPHI(0:NFLEVG,1) , ZHUM(0:NFLEVG,1) , ZSTRET(2)
 
 INTEGER(KIND=JPIM) :: IPOSM, IBODY, ICMXXX, IGPTSK, IPOS, &
  & INUMB, IPB, JJPB, JLEV, JOBS, JWAG
 
 TYPE(TYPE_QACOST)  :: YLCOST
 
-REAL(KIND=JPRB) :: Z_PRESLOG(1), ZA, ZA2, ZB, ZKZ, ZLAT, ZNU2, ZQVAL, ZRCORI
-REAL(KIND=JPRB) :: ZSST, ZT2, ZSN, ZH2, ZV1
+LOGICAL :: LLGOT
+
+REAL(KIND=JPRB) :: Z_PRESLOG(1), ZA, ZA2, ZB, ZKZ, ZLAT, ZNU2, ZQVAL, ZRCORI(1)
+REAL(KIND=JPRB) :: ZSST(1), ZT2(1), ZSN(1), ZH2(1), ZV1(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
@@ -85,7 +89,8 @@ IF ( .NOT. LRESCPL ) RETURN
 
 DO JOBS = 1 , MLNSET(KSET)
   IPOSM     = ROBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
-  ZRCORI    = MAX( ABS(YDGOM%YEC(IPOSM)%ECCORI) , ROMEGA )
+  LLGOT     = GOM_GET(GOM, IPOSM, GID%CORI, ZRCORI)
+  ZRCORI(1) = MAX( ZRCORI(1), ROMEGA )
   ZLAT      = ROBHDR(JOBS,MDBLAT)
   IPOS      = QCAOBSET(KSET,JOBS)
   ZSTRET(1) = QCAOBS(1,IPOS)
@@ -119,16 +124,13 @@ DO JOBS = 1 , MLNSET(KSET)
 !  et des champs de surface
 !  --------------------------------------------------
 
-    DO JLEV = 1 , NFLEVG
-      ZHUM(JLEV) = YDGOM%YCANA(IPOSM)%EMMH(JLEV)
-      ZPHI(JLEV) = YDGOM%YCANA(IPOSM)%EMMZ(JLEV)
-    ENDDO
-
-    ZSST  = YDGOM%YCAN(IPOSM)%EMMST
-    ZSN   = YDGOM%YCAN(IPOSM)%EMMSN
-    ZT2   = YDGOM%YCAN(IPOSM)%EMMT2
-    ZH2   = YDGOM%YCAN(IPOSM)%EMMH2
-    ZV1   = YDGOM%YCAN(IPOSM)%EMMV1
+    LLGOT = GOM_GET(GOM, IPOSM, GID%EH,  ZHUM(1:NFLEVG,:))
+    LLGOT = GOM_GET(GOM, IPOSM, GID%EZ,  ZPHI(1:NFLEVG,:))
+    LLGOT = GOM_GET(GOM, IPOSM, GID%EST, ZSST(:))
+    LLGOT = GOM_GET(GOM, IPOSM, GID%ESN, ZSN(:))
+    LLGOT = GOM_GET(GOM, IPOSM, GID%ET2, ZT2(:))
+    LLGOT = GOM_GET(GOM, IPOSM, GID%EH2, ZH2(:))
+    LLGOT = GOM_GET(GOM, IPOSM, GID%EV1, ZV1(:))
 
     INUMB = ROBODY(IBODY,MDBVNM)
 
@@ -146,15 +148,15 @@ DO JOBS = 1 , MLNSET(KSET)
 
       IF ( IPB == 1 ) THEN
 !  l'obs. se trouve au-dessus du dernier niveau du modele.
-        ZQVAL = ZHUM(1)
+        ZQVAL = ZHUM(1,1)
       ELSEIF ( IPB == 0 ) THEN
 !  l'obs. se trouve au-dessous du dernier niveau du modele.
-        ZQVAL = ZHUM(NFLEVG)
+        ZQVAL = ZHUM(NFLEVG,1)
       ELSE
 !  cas normal : on interpole l'humidite lineairement en log(p)
-        ZA    = (ZHUM(IPB-1)-ZHUM(IPB))/&
+        ZA    = (ZHUM(IPB-1,1)-ZHUM(IPB,1))/&
          & LOG(PRESF5(JOBS,IPB-1)/PRESF5(JOBS,IPB))  
-        ZB    = ZHUM(IPB)-ZA*LOG(PRESF5(JOBS,IPB))
+        ZB    = ZHUM(IPB,1)-ZA*LOG(PRESF5(JOBS,IPB))
         ZQVAL = ZA*LOG(PRES(JOBS,JWAG)) + ZB
       ENDIF
 
@@ -167,15 +169,15 @@ DO JOBS = 1 , MLNSET(KSET)
 
       IF ( IPB == 1 ) THEN
 ! l'obs se trouve au-dessus du dernier niveau du modele
-        ZQVAL = ZPHI(1)
+        ZQVAL = ZPHI(1,1)
       ELSEIF ( IPB == 0 ) THEN
 ! l'obs se trouve au-dessous du dernier niveau du modele
-        ZQVAL = ZPHI(NFLEVG)
+        ZQVAL = ZPHI(NFLEVG,1)
       ELSE
 ! cas normal : on interpole le geopotentiel lineairement en log(p)
-        ZA    = (ZPHI(IPB-1)-ZPHI(IPB))/&
+        ZA    = (ZPHI(IPB-1,1)-ZPHI(IPB,1))/&
          & LOG(PRESF5(JOBS,IPB-1)/PRESF5(JOBS,IPB))
-        ZB    = ZPHI(IPB)-ZA*LOG(PRESF5(JOBS,IPB))
+        ZB    = ZPHI(IPB,1)-ZA*LOG(PRESF5(JOBS,IPB))
         ZQVAL = ZA*LOG(PRES(JOBS,JWAG)) + ZB
       ENDIF
 
@@ -186,26 +188,26 @@ DO JOBS = 1 , MLNSET(KSET)
     IF ( INUMB == NVNUMB( 5) ) THEN
       ROBODY(IBODY,ICMXXX) = ZQVAL
     ELSEIF ( INUMB == NVNUMB( 1)) THEN
-      ROBODY(IBODY,ICMXXX) = FSIGU(ZQVAL/ZRCORI,ZA2,ZNU2)
+      ROBODY(IBODY,ICMXXX) = FSIGU(ZQVAL/ZRCORI(1),ZA2,ZNU2)
       ROBODY(IBODY+1,ICMXXX) = ROBODY(IBODY,ICMXXX)
     ELSEIF ( INUMB == NVNUMB(3) .OR. INUMB == NVNUMB(4)  ) THEN
       ROBODY(IBODY,ICMXXX) = ZQVAL
     ELSEIF ( INUMB == NVNUMB( 8)) THEN
       ROBODY(IBODY,ICMXXX) = FSIGT(ZQVAL/RD,ZKZ)
     ELSEIF ( INUMB == NVNUMB(12)) THEN
-      ROBODY(IBODY,ICMXXX) = ZSST
+      ROBODY(IBODY,ICMXXX) = ZSST(1)
     ELSEIF ( INUMB == NVNUMB(25) .OR. INUMB == NVNUMB(34) .OR.&
        & INUMB == NVNUMB(46)                          ) THEN
-      ROBODY(IBODY,ICMXXX) = ZSN
+      ROBODY(IBODY,ICMXXX) = ZSN(1)
     ELSEIF ( INUMB == NVNUMB( 7)) THEN
-      ROBODY(IBODY,ICMXXX) = ZH2
+      ROBODY(IBODY,ICMXXX) = ZH2(1)
     ELSEIF ( INUMB == NVNUMB(10)) THEN
-      ROBODY(IBODY,ICMXXX) = ZT2
+      ROBODY(IBODY,ICMXXX) = ZT2(1)
     ELSEIF ( INUMB == NVNUMB(56)) THEN
-      ROBODY(IBODY,ICMXXX) = ZV1
+      ROBODY(IBODY,ICMXXX) = ZV1(1)
       ROBODY(IBODY+1,ICMXXX) = ROBODY(IBODY,ICMXXX)
     ELSEIF ( INUMB == NVNUMB(62)) THEN
-      ROBODY(IBODY,ICMXXX) = ZV1
+      ROBODY(IBODY,ICMXXX) = ZV1(1)
       ROBODY(IBODY+1,ICMXXX) = ROBODY(IBODY,ICMXXX)
     ELSE
       WRITE(NULOUT,FMT='('' Erreur dans CALVER '')')

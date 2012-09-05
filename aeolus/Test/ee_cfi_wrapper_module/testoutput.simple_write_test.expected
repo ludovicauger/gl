@@ -12,9 +12,9 @@
 ... Reading filename ...
 
 ... satellite_id ---> 41
-... file_class   ---> 
+... file_class   ---> CCCC
 ... file_type    ---> TTTTTTTTTT
-... instance_id  ---> 
+... instance_id  ---> yyyymmddThhmmss_YYYYMMDDTHHMMSS_vvvv
 *** Test SaveNoEmptyTags switch ***
 global setting for this switch:
 xmlSaveNoEmptyTags = 0

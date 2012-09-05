@@ -6,7 +6,7 @@
 #    Written by:  Jos de Kloe/David Tan    #
 #    split from the KVT_module: 12-07-2005 #
 #                                          #
-#    last change: 14-Sep-2009              #
+#    last change: 19-Jul-2011              #
 #------------------------------------------#
 
 # General settings and compiler options
@@ -19,6 +19,10 @@ include ../Systemsettings
 
 # include a little file defining which support objects to use
 include ../support/Objects.txt
+
+# include the ee_cfi library in case we wish to use it
+# this defines the LIBS_DIR and LIBS variables
+include ../library_definition
 
 # include the dependency to the support modules in the compiler options
 MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT)
@@ -63,28 +67,28 @@ all: $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3) \
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE1) \
-                $(EXECUTABLE1).o $(OBJECTS1)
+                $(EXECUTABLE1).o $(OBJECTS1) $(LIBS_DIR) $(LIBS)
 
 $(EXECUTABLE2): $(EXECUTABLE2).o
 	@echo linking the program
 	$(CLINK) $(CLINKFLAGS) $(MYCLINKFLAGS) -o $(EXECUTABLE2) \
-                 $(EXECUTABLE2).o
+                 $(EXECUTABLE2).o $(LIBS_DIR) $(LIBS)
 
 $(EXECUTABLE3): $(EXECUTABLE3).o $(OBJECTS3)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE3) \
-                $(EXECUTABLE3).o $(OBJECTS3)
+                $(EXECUTABLE3).o $(OBJECTS3) $(LIBS_DIR) $(LIBS)
 
 #$(EXECUTABLE4): $(EXECUTABLE4).o $(OBJECTS4) $(INPUTFILE4)
 $(EXECUTABLE4): $(EXECUTABLE4).o $(OBJECTS4)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE4) \
-                $(EXECUTABLE4).o $(OBJECTS4)
+                $(EXECUTABLE4).o $(OBJECTS4) $(LIBS_DIR) $(LIBS)
 
 $(EXECUTABLE5): $(EXECUTABLE5).o $(OBJECTS5)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE5) \
-                $(EXECUTABLE5).o $(OBJECTS5)
+                $(EXECUTABLE5).o $(OBJECTS5) $(LIBS_DIR) $(LIBS)
 
 # make all needed object files
 $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
@@ -123,7 +127,7 @@ aeolus_mpi.F90:
 # generate the Makeoptions include file, in case it is not yet present
 #--------------------------------------------------------------------
 ../Makeoptions:
-	cd ..; ./Set_Makeoptions
+	cd ..; ./Set_Makeoptions.sc
 
 #--------------------------------------------------------------------
 # some code to clean up and build again
@@ -141,6 +145,7 @@ clean:
 	@-$(RM) $(RMFLAGS) *.o
 	@-$(RM) $(RMFLAGS) *~
 	@-$(RM) $(RMFLAGS) uf.bin
+	@-$(RM) $(RMFLAGS) aeolus_mpi.F90
 	@-$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
 	@-$(RM) $(RMFLAGS) $(EXECUTABLE4) $(EXECUTABLE5)
 	@-$(RM) $(RMFLAGS) $(DATAFILE1) $(DATAFILE2)

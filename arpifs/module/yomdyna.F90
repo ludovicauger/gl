@@ -9,6 +9,7 @@ SAVE
 ! ----------------------------------------------------------------------
 
 !=========== VARIABLES FOR DYNAMICS: FIRST PART ===============================
+! We put there not geometry-dependent variables for dynamics.
 
 ! ------ NH model ------------------------------------------------------
 
@@ -62,6 +63,18 @@ SAVE
 !          .F. => vertical derivative applied to "gw".
 !          .T. => vertical derivative applied to pseudo NH departure of "gw".
 
+INTEGER(KIND=JPIM) :: NPDVAR
+INTEGER(KIND=JPIM) :: NVDVAR
+INTEGER(KIND=JPIM) :: ND4SYS
+LOGICAL :: LNH_PDVD
+LOGICAL :: LNH_GEOGW
+LOGICAL :: LNHX
+LOGICAL :: LNHXDER
+LOGICAL :: LGWADV
+INTEGER(KIND=JPIM) :: NGWADVSI
+LOGICAL :: LRDBBC
+LOGICAL :: LGWOPT1
+
 ! ------ SLHD diffusion ------------------------------------------------
 
 !          SLHD (= horizontal diffusion using damping properties of some
@@ -76,12 +89,30 @@ SAVE
 !                use static value instead:
 !                  SLHDKMIN for undiffused fields
 !                  SLHDKMAX for diffused fields
-! LSLHDQUAD : internal model switch indicating need to precompute quadratic
-!             weights
+! LSLHDQUAD : internal model switch indicating need to precompute quadratic weights
 ! SLHDKMIN  : minimum value for the kappa function
 ! SLHDKMAX  : maximum value for the kappa function
 ! SLHDEPSH  : dimensionless strength of horizontal Laplacian smoothing
 ! SLHDEPSV  : dimensionless strength of vertical Laplacian smoothing
+
+LOGICAL :: LSLHD
+LOGICAL :: LSLHD_W
+LOGICAL :: LSLHD_T
+LOGICAL :: LSLHD_SPD
+LOGICAL :: LSLHD_SVD
+LOGICAL :: LSLHD_OLD
+LOGICAL :: LSLHD_STATIC
+LOGICAL :: LSLHDQUAD
+REAL(KIND=JPRB) :: SLHDKMIN
+REAL(KIND=JPRB) :: SLHDKMAX
+REAL(KIND=JPRB) :: SLHDEPSH
+REAL(KIND=JPRB) :: SLHDEPSV
+
+! ------ Other diffusive processes ------------------------------------------
+
+! LRFRICISOTR: isotropic Rayleigh friction.
+
+LOGICAL :: LRFRICISOTR
 
 ! ------ Deep-layer equations: Wood and Staniforth formulation ---------
 
@@ -97,60 +128,65 @@ SAVE
 ! LRWSDLG   : vertical variations of "g" taken into account (requires LRWSDLR=T)
 ! LCURVW    : takes account of inertial curvature term -(w/r) V in the RHS of wind equation,
 !             if "w" terms are activated in the Coriolis term.
+! NITPRHS   : number of iterations in GNH_CONV_PRHS (LRWSDLR=T) to find "r/a".
+!             not relevant if LRWSDLR=F
+! RC_PD1    : coefficient in factor of log(presim/prehyd).
+!             This quantity is used in the PDVD NH model (NPDVAR=2),
+!             for PD variable, when LRWSDLR=T.
+!             In this case, we apply a correction in order to recover
+!             a variable not too far from log(pre/prehyd).
+
+LOGICAL :: LRWSDLW
+LOGICAL :: LRWSDLR
+LOGICAL :: LRWSDLR2
+LOGICAL :: LRWSDLG
+LOGICAL :: LCURVW
+INTEGER(KIND=JPIM) :: NITPRHS
+REAL(KIND=JPRB) :: RC_PD1
 
 ! ------ 3D turbulence ------------------------------------------------------
 
 ! L3DTURB   : main key to activate 3D turbulence
+
+LOGICAL :: L3DTURB
 
 ! ------ Dynamics diagnostics -----------------------------------------------
 
 ! LSLDIA    : switch on semi-lagrangian dynamics diagnostics
 ! LRPRSLTRJ : more detailed printings in LARMES/ELARMES (SL displacement).
 
+LOGICAL :: LSLDIA
+LOGICAL :: LRPRSLTRJ
+
 ! ------ Semi-Lagrangian scheme ---------------------------------------------
 
 ! LRALTVDISP : alternate way to compute vertical displacement (semi-Lagrangian advection),
 !              in order to avoid trajectories going out of the atmosphere.
+! LVSPLIP    : .T. if vertical spline cubic SL interpolations.
 
-! ------ Diffusive processes ------------------------------------------------
-
-! LRFRICISOTR: isotropic Rayleigh friction.
-
-! ----------------------------------------------------------------------
-
-INTEGER(KIND=JPIM) :: NPDVAR
-INTEGER(KIND=JPIM) :: NVDVAR
-INTEGER(KIND=JPIM) :: ND4SYS
-LOGICAL :: LNH_PDVD
-LOGICAL :: LNH_GEOGW
-LOGICAL :: LNHX
-LOGICAL :: LNHXDER
-LOGICAL :: LGWADV
-INTEGER(KIND=JPIM) :: NGWADVSI
-LOGICAL :: LRDBBC
-LOGICAL :: LGWOPT1
-LOGICAL :: LSLHD
-LOGICAL :: LSLHD_W
-LOGICAL :: LSLHD_T
-LOGICAL :: LSLHD_SPD
-LOGICAL :: LSLHD_SVD
-LOGICAL :: LSLHD_OLD
-LOGICAL :: LSLHD_STATIC
-LOGICAL :: LSLHDQUAD
-REAL(KIND=JPRB) :: SLHDKMIN
-REAL(KIND=JPRB) :: SLHDKMAX
-REAL(KIND=JPRB) :: SLHDEPSH
-REAL(KIND=JPRB) :: SLHDEPSV
-LOGICAL :: LRWSDLW
-LOGICAL :: LRWSDLR
-LOGICAL :: LRWSDLR2
-LOGICAL :: LRWSDLG
-LOGICAL :: LCURVW
-LOGICAL :: L3DTURB
-LOGICAL :: LSLDIA
-LOGICAL :: LRPRSLTRJ
 LOGICAL :: LRALTVDISP
-LOGICAL :: LRFRICISOTR
+LOGICAL :: LVSPLIP
+
+! ------ Vertical discretisation --------------------------------------------
+
+! LAPRXPK : way of computing full-levels pressures in primitive equation
+!           hydrostatic model.
+!           .T.: full levels are computed by PK=(PK+1/2 + PK-1/2)*0.5
+!           .F.: full levels are computed by a more complicated formula
+!                consistent with "alpha" in geopotential formula.
+! NDLNPR  : NDLNPR=0: conventional formulation of delta, i.e. ln(P(l)/P(l-1)).
+!           NDLNPR=1: formulation of delta used in non hydrostatic model,
+!                     i.e. (P(l)-P(l-1))/SQRT(P(l)*P(l-1)).
+! RHYDR0  : value given to "alpha(1) = depth of log(Pi) between top and full level nr 1"
+!           in case where general formula to compute "alpha" gives an infinite value
+!           (used only if LVERTFE=F, NDLNPR=0).
+!           This quantity is never used in the following cases:
+!            LVERTFE=T.
+!            LVERTFE=F with NDLNPR=1.
+
+LOGICAL :: LAPRXPK
+INTEGER(KIND=JPIM) :: NDLNPR
+REAL(KIND=JPRB) :: RHYDR0
 
 ! ----------------------------------------------------------------------
 END MODULE YOMDYNA

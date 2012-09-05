@@ -21,7 +21,6 @@ Output to stdout was:
  ...%Num_Computed_Locations        = [empty]
  ...%Num_Input_Files               = +00000
  ...%Num_Files_Predict_Orbit       = +00000
- ...%DSDs_are_available            =  F
  L2B_AMD_SPH%GeoADS1_DSD%...
 ... [seems not associated]
  L2B_AMD_SPH%GeoADS2_DSD%...

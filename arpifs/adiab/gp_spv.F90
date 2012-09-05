@@ -1,6 +1,6 @@
 SUBROUTINE GP_SPV( &
  ! - INPUT --------------------------------------------------------------
- & LDLADNMI,LDTL,KST,KEND,&
+ & LDTL,KST,KEND,&
  & PSPT0,PSPT0L,PSPT0M,PSPT9,PSPT9L,PSPT9M,&
  ! - OUTPUT -------------------------------------------------------------
  & PRE0,PRE0L,PRE0M,PRE9,PRE9L,PRE9M)
@@ -29,7 +29,6 @@ USE YOMSIMPHL, ONLY : LSIMPH
 
 !        INPUT:
 !        ------
-!        LDLADNMI           : .T.: adiabatic NMI
 !        LDTL               : true if gp_spv is called from TL/AD models
 !        KST                : start of work
 !        KEND               : depth of work
@@ -72,7 +71,6 @@ USE YOMSIMPHL, ONLY : LSIMPH
 
 IMPLICIT NONE
 
-LOGICAL           ,INTENT(IN)    :: LDLADNMI 
 LOGICAL           ,INTENT(IN)    :: LDTL 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
@@ -99,7 +97,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GP_SPV',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-IF (.NOT.((((LSIMPH.AND..NOT.LDLADNMI).OR.LNHDYN).AND.LDTL).OR..NOT.LDTL)) THEN
+IF (.NOT.(((LSIMPH.OR.LNHDYN).AND.LDTL).OR..NOT.LDTL)) THEN
   LLPRE9=.FALSE.
 ELSE
   IF (LTWOTL) THEN

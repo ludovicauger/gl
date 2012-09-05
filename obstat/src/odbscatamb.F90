@@ -2,8 +2,9 @@ subroutine odbscatamb(podb,kfbkdim,kcols,kindata,pindef)
 
 ! Select the 'correct' SCAT ambiguous wind.
 
-use obsdata, only : irtyp, idtyp, idevt, iandp, idsta, irlon, irlat
-use globvar, only : iverb
+use obsdata, only : irtyp, idtyp, idevt, iandp, idsta, irlon, irlat, ireporttype
+use globvar, only : iverb, nindef
+use bufrcodes
 
 implicit none
 
@@ -13,7 +14,7 @@ real,         intent(in)    :: pindef
 
 !     Local variables
 
-integer jj,jl,inum,iminloc,icodetype
+integer jj,jl,ii,inum,iminloc,icodetype
 integer, parameter :: jpmaxnumwinds=4
 integer iposu(jpmaxnumwinds), iposv(jpmaxnumwinds),iu,iv
 real zu1,zv1,zu(jpmaxnumwinds),zv(jpmaxnumwinds),zdiffmin,zdiff
@@ -32,7 +33,16 @@ inum=0
 
 do jj=1,kindata
 
-  icodetype=int(podb(jj,irtyp))
+  if ( irtyp /= nindef ) then
+    icodetype=podb(jj,irtyp)
+  elseif ( ireporttype /= nindef ) then
+   loopreport: do ii=1, size(iireporttype)
+    if ( podb(jj,ireporttype) == iireporttype(ii) ) then
+      icodetype=reporttype_codetype(ii)
+      exit loopreport
+    endif
+   enddo loopreport
+  endif
 
   ! Set an event to mark the best SCAT ambiguous wind as used, the other as rejected.
 

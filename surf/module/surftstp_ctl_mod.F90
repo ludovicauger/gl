@@ -32,6 +32,8 @@ SUBROUTINE SURFTSTP_CTL(KIDIA , KFDIA , KLON  , KLEVS , KTILES,&
  & PUO0    ,PVO0    ,PUOC    ,PVOC    ,PTO0     ,&
  & PSO0    ,PADVT   ,PADVS   ,PTRI0   ,PTRI1    ,&
  & PSWDK_SAVE, PUSTRC ,PVSTRC, &
+ & PUSTOKES,PVSTOKES,PPHIOC  ,PPHIAW  ,&
+ & PTAUOC  ,PEMEAN  ,PFMEAN  ,&
 !-DIAGNOSTICS OUTPUT
  & PTSDFL  , PROFD , PROFS,&
  & PWFSD   , PMELT , PFWEV, PENES,&
@@ -64,6 +66,7 @@ USE YOS_SOIL  , ONLY : RDAW, LEVGEN, LESN09,RALFMINPSN,RHOMAXSN
 USE YOS_VEG   , ONLY : LECTESSEL
 USE YOS_FLAKE , ONLY : LEFLAKE, RH_ICE_MIN_FLK
 USE YOS_OCEAN_ML , ONLY : LEOCML 
+USE YOS_MLM, ONLY : LOCMLTKE 
 USE SRFENE_MOD
 USE SRFSN_MOD
 USE SRFSN_LWIMP_MOD
@@ -79,6 +82,7 @@ USE SRFWNG_MOD
 USE SRFVEGEVOL_MOD
 USE FLAKE_DRIVER_MOD 
 USE OCEAN_ML_DRIVER_MOD   !KPP
+USE OCEAN_ML_DRIVER_V2_MOD   !MIXED_LAYER_PJ
 
 !**** *SURFTSTP* - UPDATES LAND VALUES OF TEMPERATURE, MOISTURE AND SNOW.
 
@@ -147,6 +151,13 @@ USE OCEAN_ML_DRIVER_MOD   !KPP
 !    *PSO0*         SALINITY OF OCEAN MIXED LAYER MODEL             !KPP
 !    *PADVT*        TEMPERATURE ADVECTION TERM FOR OCEAN MIXED LAYER MODEL !KPP
 !    *PADVS*        SALINITY ADVECTION TERM FOR OCEAN MIXED LAYER MODEL    !KPP
+!    *PUSTOKES*     X-COMPONENT STOKES DRIFT
+!    *PVSTOKES*     Y-COMPONENT STOKES DRIFT
+!    *PPHIOC*       NORMALIZED ENERGY FLUX INTO OCEAN                   
+!    *PPHIAW*       NORMALIZED ENERGY FLUX FROM AIR TO OCEAN WAVES              
+!    *PTAUOC*       NORMALIZED STRESS APPLIED BY OCEAN WAVES TO OCEAN           
+!    *PEMEAN*       WAVE VARIANCE           
+!    *PFMEAN*       MEAN FREQUENCY           
 
 !     INPUT PARAMETERS (LOGICAL):
 !    *LDLAND*     LAND/SEA MASK (TRUE/FALSE)
@@ -266,8 +277,10 @@ USE OCEAN_ML_DRIVER_MOD   !KPP
 !     G. Balsamo    03-07-2004      Add soil type and orographic var (runoff)
 !     V. Stepanenko/G. Balsamo 01-05-2008   Add lake parameterization (FLAKE)
 !     Y. Takaya     07-10-2008      Add ocean mixed layer model (KPP scheme)
-!     E. Dutra      12-11.2008     Include new snow parameterization 
-!     E. Dutra      16-11-2009     snow 2009 cleaning
+!     E. Dutra      12-11.2008      Include new snow parameterization 
+!     E. Dutra      16-11-2009      snow 2009 cleaning
+!     P. JANSSEN    02-08-2011      ADD OCEAN MIXED LAYER MODEL THAT INCLUDES
+!                                   SEA STATE EFFECTS
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -433,6 +446,13 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSWDK_SAVE(:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFM(:,:)   
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFT(:,:)   
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFS(:,:)  
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUSTOKES(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSTOKES(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPHIOC(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPHIAW(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAUOC(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMEAN(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFMEAN(:) 
 
 !*         0.2    DECLARATION OF LOCAL VARIABLES.
 !                 ----------- -- ----- ----------
@@ -682,6 +702,16 @@ IF(LEOCML) THEN
  &   PSWDK_SAVE )
 ENDIF
 
+IF(LOCMLTKE) THEN
+  CALL OCEAN_ML_DRIVER_V2 &
+ & ( KIDIA    ,KFDIA    ,KLON     ,KLEVO    ,PTSPHY   ,&
+ &   PGEMU    ,PSSRFLTI(:,1)      ,PSLRFL(:),&
+ &   PAHFSTI(:,1), PEVAPTI(:,1),PUSTRTI(:,1), PVSTRTI(:,1),&
+ &   PUSTOKES ,PVSTOKES ,PEMEAN   ,PFMEAN   ,PPHIOC   ,&
+ &   PPHIAW   ,PTAUOC   ,PSST     ,&
+ &   PUO0     ,PVO0     ,PTO0     ,PSO0     ,PUOE1    ,&
+ &   PVOE1    ,PTOE1    ,PSOE1    )
+ENDIF
 !     ------------------------------------------------------------------
 !*         5.     COMPUTE TENDENCIES (TEND. FOR TSK COMP. IN VDIFF)
 !                 ------- ---------- ------------------------------

@@ -4,7 +4,7 @@
 #                                             #
 #    Written by:  Jos de Kloe/David Tan       #
 #    created:     09-Jun-2006                 #
-#    last change: 26-Sep-2008                 #
+#    last change: 02-Dec-2011                 #
 #---------------------------------------------#
 
 # General settings and compiler options
@@ -15,6 +15,10 @@ include ../support/Objects.txt
 
 # include a little file defining which DataStructures objects to use
 include ../DataStructures/Objects.txt
+
+# include the ee_cfi library in case we wish to use it
+# this defines the LIBS_DIR and LIBS variables
+include ../library_definition
 
 # include a little file defining which xml objects to use
 # this file defines the library switches: XML_LIBS_DIR and XML_LIBS
@@ -39,6 +43,12 @@ include ../L2B_AuxPar_file_handling/Objects.txt
 # definition of objects related to RBC processing
 include ../RayleighBrillouinProcessing/Objects.txt
 
+# Definition of the objects needed to do BRC grouping
+include ../L1B_BRC_Grouping/Objects.txt
+
+# Definition of the objects for AMD_file_handling module
+include ../AMD_file_handling/Objects.txt
+
 # include the dependency to the support and other modules 
 # in the compiler options
 MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
@@ -47,14 +57,17 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
               $(MODINCFLAG)$(DEP_KVT_MODULE) \
               $(MODINCFLAG)$(DEP_DIRECTBINARYIO) \
               $(MODINCFLAG)$(DEP_L1B_FILE_HANDLING) \
+              $(MODINCFLAG)$(DEP_AMD_FILE_HANDLING) \
               $(MODINCFLAG)$(DEP_RBC_FILE_HANDLING) \
               $(MODINCFLAG)$(DEP_L2B_AUXPAR_FILE_HANDLING) \
-              $(MODINCFLAG)$(DEP_RAYLEIGHBRILLOUINPROCESSING)
+              $(MODINCFLAG)$(DEP_RAYLEIGHBRILLOUINPROCESSING) \
+              $(MODINCFLAG)$(DEP_BRC_GROUPING)
 MYLINKFLAGS = $(MYF90FLAGS)
 
 # executables to be made by this script
 EXECUTABLE1 = Test_Screening_L1B_Data
 EXECUTABLE2 = Test_Screening_RBC_Data
+EXECUTABLE3 = Test_Screening_AMD_Data
 
 # objects needed by the executables
 DEP_OBJECTS = $(OBJECTS_SUPPORT) \
@@ -67,36 +80,49 @@ OBJECTS1     = screening_l1b_data.o \
                screening_checks.o \
                $(DEP_OBJECTS) \
                $(OBJECTS_L1B_FILE_HANDLING) \
-               $(OBJECTS_L2B_AUXPAR_FILE_HANDLING)
+               $(OBJECTS_L2B_AUXPAR_FILE_HANDLING) \
+               $(OBJECTS_BRC_GROUPING)
 OBJECTS2     = screening_rbc_data.o \
                screening_checks.o \
                $(DEP_OBJECTS) \
                $(OBJECTS_RBC_FILE_HANDLING) \
                $(OBJECTS_RAYLEIGHBRILLOUINPROCESSING)
-#               $(OBJECTS_L2B_AUXPAR_FILE_HANDLING) \
+OBJECTS3     = screening_amd_data.o \
+               screening_checks.o \
+               $(DEP_OBJECTS) \
+               $(OBJECTS_AMD_FILE_HANDLING)
 
 # make all test programs and symlinks to datafiles 
 # when make is used without options
-all: $(EXECUTABLE1) $(EXECUTABLE2)
+all: $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
 
 # link the first executable
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE1) \
                 $(EXECUTABLE1).o $(OBJECTS1) \
-                $(XML_LIBS_DIR) $(XML_LIBS)
+                $(LIBS_DIR) $(LIBS)
 
 # link the second executable
 $(EXECUTABLE2): $(EXECUTABLE2).o $(OBJECTS2)
 	@echo linking the program
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE2) \
                 $(EXECUTABLE2).o $(OBJECTS2) \
-                $(XML_LIBS_DIR) $(XML_LIBS)
+                $(LIBS_DIR) $(LIBS)
+
+# link the second executable
+$(EXECUTABLE3): $(EXECUTABLE3).o $(OBJECTS3)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE3) \
+                $(EXECUTABLE3).o $(OBJECTS3) \
+                $(LIBS_DIR) $(LIBS)
 
 # make all needed object files
 $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
 
 $(EXECUTABLE2).o: $(EXECUTABLE2).F90 $(OBJECTS2)
+
+$(EXECUTABLE3).o: $(EXECUTABLE3).F90 $(OBJECTS3)
 
 # make the l1b screening module
 screening_l1b_data.o: screening_l1b_data.F90 screening_checks.o $(DEP_OBJECTS)
@@ -106,11 +132,18 @@ screening_rbc_data.o: screening_rbc_data.F90 screening_checks.o \
                       $(OBJECTS_RAYLEIGHBRILLOUINPROCESSING) \
                       $(DEP_OBJECTS)
 
+# make the amd screening module
+screening_amd_data.o: screening_amd_data.F90 screening_checks.o $(DEP_OBJECTS)
+
 screening_checks.o: screening_checks.F90 $(DEP_OBJECTS)
 
-# make the classification module, if needed
+# make the L1B file handling module, if needed
 $(OBJECTS_L1B_FILE_HANDLING):
 	cd $(DEP_L1B_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
+
+# make the AMD file handling module, if needed
+$(OBJECTS_AMD_FILE_HANDLING):
+	cd $(DEP_AMD_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
 
 # make the modules holding the data structures, if needed
 $(OBJECTS_DATASTRUCTURES):
@@ -138,24 +171,14 @@ $(OBJECTS_RBC_FILE_HANDLING):
 $(OBJECTS_RAYLEIGHBRILLOUINPROCESSING):
 	cd $(DEP_RAYLEIGHBRILLOUINPROCESSING); $(MAKE) -f Makefile.aeolus
 
-#--------------------------------------------------------------------
-# make symlinks to some test datafiles
-#--------------------------------------------------------------------
-# TO BE REMOVED
-#$(DATAFILE1): 
-#	ln -fs $(DATADIR_L1B)$(DATAFILE1) $(DATAFILE1)
-#
-#$(DATAFILE2): 
-#	ln -fs $(DATADIR_L1B)$(DATAFILE2) $(DATAFILE2)
-#
-#$(DATAFILE_AUXPAR):
-#	$(LN) $(LNFLAGS) $(DATADIR_L2B_AUXPAR)$(DATAFILE_AUXPAR)
+$(OBJECTS_BRC_GROUPING):
+	cd $(DEP_BRC_GROUPING); $(MAKE) -f Makefile.aeolus
 
 #--------------------------------------------------------------------
 # generate the Makeoptions include file, in case it is not yet present
 #--------------------------------------------------------------------
 ../Makeoptions:
-	cd ..; ./Set_Makeoptions
+	cd ..; ./Set_Makeoptions.sc
 
 #--------------------------------------------------------------------
 # some code to clean up and build again
@@ -172,6 +195,6 @@ clean:
 	$(RM) $(RMFLAGS)  *.mod
 	$(RM) $(RMFLAGS)  *.o
 	$(RM) $(RMFLAGS)  *~
-	$(RM) $(RMFLAGS)  $(EXECUTABLE1) $(EXECUTABLE2)
+	$(RM) $(RMFLAGS)  $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
 #--------------------------------------------------------------------
 

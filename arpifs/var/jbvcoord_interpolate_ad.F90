@@ -26,11 +26,11 @@ SUBROUTINE JBVCOORD_INTERPOLATE_AD (CDCONF,KNUMB,KSTGLO,PGP3JB,PGP2JB)
 !        E.Holm        20-Oct-2005 Introduce PGP3JB and PGP2JB
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMJG    , ONLY : JB_STRUCT ! GPBUF_JBVCOORD
-USE YOMCVA  , ONLY : NVA3D, NVA2D
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NFLEVG, NPROMA
+USE YOMJG    , ONLY : JB_STRUCT
+USE YOMCVA   , ONLY : NVA3D, NVA2D
 
 !     ------------------------------------------------------------------
 

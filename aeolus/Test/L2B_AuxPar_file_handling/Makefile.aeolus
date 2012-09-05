@@ -5,7 +5,7 @@
 #                                                       #
 #    Written by:  Jos de Kloe/David Tan/Paul Poli       #
 #    created:     24-Apr-2006                           #
-#    last change: 24-Apr-2006                           #
+#    last change: 22-Sep-2011                           #
 #-------------------------------------------------------#
 
 # implemented tests:
@@ -16,10 +16,6 @@
 
 # General settings and compiler options
 include  ../../Makeoptions
-
-# Settings for the Tests (defines the OSTYPE and the diff command)
-# no longer used
-#include  ../TestMakeoptions
 
 # directory in which the module to be tested can be found
 TESTINGDIR  = ../../L2B_AuxPar_file_handling/
@@ -48,7 +44,7 @@ $(TEST1): $(TESTOUTPUT1)
 # execute the executables to be tested
 #--------------------------------------------------------------------
 $(TESTOUTPUT1): $(EXECUTABLE1) $(DATAFILE1)
-	@-./$(EXECUTABLE1) > $(TESTOUTPUT1)
+	@-./$(EXECUTABLE1) $(DATAFILE1) > $(TESTOUTPUT1)
 
 #--------------------------------------------------------------------
 # make symlinks to the executables

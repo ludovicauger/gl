@@ -56,8 +56,10 @@ c     Unit numbers for output file
       integer return_code,iwvc,ip,nsub
       logical :: lok
       integer :: iant,ival,iyear,imonth,iday,ihour
-      integer :: imin,ioff,ipol,nsig,iwind
+      integer :: imin,ioff,ipol,nsig,iwind,ckwind
+      integer :: countsp,countdir,minsolv
       real    :: xwvc
+      real    :: sp_val, dr_val,sp,dr
 
 !     3.1 Initialize values array
 
@@ -67,7 +69,21 @@ c     Unit numbers for output file
       do iwvc=1,nwvc
 c        Only write out when there are a sufficient number of ambiguities
          if(wind(iwvc)%nsol<nsolmin) cycle
-	 	 
+	 
+c        Consistency check between the number of solutions and valid wind solutions
+         countsp=0 
+	 countdir=0
+	 minsolv=min(wind(iwvc)%nsol,namb)
+         do ckwind=1,minsolv
+	    sp_val=wind(iwvc)%wspeed(ckwind)
+	    dr_val=wind(iwvc)%wdirec(ckwind)
+	    if (sp_val.ge.0 .and. sp_val .le. 99) countsp=countsp+1
+	    if (( dr_val.ge.0) .and. dr_val.le.360) countdir=countdir+1	      
+	 enddo
+	 if (countsp.ne.countdir .or. countsp.ne.minsolv) then 
+	    cycle
+	 endif   
+	    	 
 c        Some QC on WVC
          xwvc=xdat(iwvc,1,jcross)%xm
 	 
@@ -112,7 +128,8 @@ c        values(24,nsub)=xdat(iwvc,iant,jlat  )%nd
 	 iday=nint(xdat(iwvc,iant,jday)%xm)
 	 ihour=nint(xdat(iwvc,iant,jhour)%xm)
 	 imin=nint(xdat(iwvc,iant,jmin)%xm)
-	 	 
+	 
+	 
 c        Fill inverted wind part
          values(19,nsub)=wind(iwvc)%iwvc_qcflag
          values(22,nsub)=wind(iwvc)%nsol
@@ -126,6 +143,9 @@ c        Fill inverted wind part
             values(ioff+ 5,nsub)=wind(iwvc)%xmle  (iwind)
          enddo
 
+        
+	 
+ 
 c        Fill sigma0 part
          do iant=1,nant
             ioff=npid + namb*npwind + (iant-1)*(1 + nps0*ms0)

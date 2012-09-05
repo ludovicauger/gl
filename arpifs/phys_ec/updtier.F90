@@ -39,6 +39,8 @@ SUBROUTINE UPDTIER(KSTEP,KRADFR,PTSTEP)
 !     Modifications.
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      P Bechtold 18/05/2012   Introduce invariant RDAYI for ZWSOVRM
+!                              otherwise SW wrong for small planet
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -47,7 +49,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LTWOTL
 USE YOERIP   , ONLY : RCODECM  ,RSIDECM  ,RCOVSRM  ,RSIVSRM
 USE YOMRIP   , ONLY : NSSSSS   ,RTIMST   ,RTIMTR
-USE YOMCST   , ONLY : RPI      ,RDAY     ,REA      ,REPSM    ,&
+USE YOMCST   , ONLY : RPI      ,RDAY     ,RDAYI     ,REA      ,REPSM    ,&
  & RI0      ,RV       ,RCPV     ,RETV     ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
@@ -111,7 +113,7 @@ ELSE
   ZEQTIMM=RET(ZTETA)
 ENDIF
 ZSOVRM =ZEQTIMM+ZHGMT
-ZWSOVRM=ZSOVRM*2.0_JPRB*RPI/RDAY
+ZWSOVRM=ZSOVRM*2.0_JPRB*RPI/RDAYI
 
 IF (NHINCSOL /= 0) THEN
   ZI0=RSOLINC

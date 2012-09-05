@@ -26,17 +26,16 @@ SUBROUTINE OBSV(CDOBJOB)
 !      R. El Kathib  :  28-Aug-2009 Optimization.
 !----------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIMO  , ONLY : NACTIM   ,NOBTOT
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMO  , ONLY : NACTIM, NOBTOT
 USE YOMLUN   , ONLY : NULOUT   
-USE YOMCT0   , ONLY : NCONF    ,LCANARI  ,LSCREEN  ,LOBSC1   ,LOBSREF ,NPRINTLEV 
+USE YOMCT0   , ONLY : LECMWF, NCONF, LCANARI, LSCREEN, LOBSC1, LOBSREF, NPRINTLEV 
 USE YOMCOSJO , ONLY : LTC
-USE YOMECTAB , ONLY : YECVAR ,NTSLTOB, NTSLTOBOFF
+USE YOMECTAB , ONLY : YECVAR, NTSLTOB, NTSLTOBOFF
 USE YOMOBSET , ONLY : NSETOT
-USE YOMVAR   , ONLY : NSIM4D   ,NDIAG    ,NSIM4DL
-USE YOMCT0B  , ONLY : LECMWF
+USE YOMVAR   , ONLY : NSIM4D, NDIAG, NSIM4DL
+USE GOM_MOD  , ONLY : GOM, GOM_PRINT_RMS
 IMPLICIT NONE
 
 INTERFACE
@@ -46,7 +45,6 @@ END INTERFACE
 #include "castor.intfb.h"
 #include "comtc.intfb.h"
 #include "ecset.intfb.h"
-#include "prtgom.intfb.h"
 #include "taskob.intfb.h"
 
 CHARACTER(LEN=2)  ,INTENT(IN)    :: CDOBJOB 
@@ -120,7 +118,13 @@ ENDIF
 
 IF((NCONF/100 == 1 .OR. LSCREEN) .AND. NDIAG /= 0 .AND. &
    & (NSIM4D == 0 .OR. NSIM4D == NSIM4DL) ) THEN  
-  IF(LECMWF.OR.NPRINTLEV/= 0)CALL PRTGOM(1,NSETOT)
+  IF(LECMWF.OR.NPRINTLEV/= 0) THEN
+
+    WRITE(NULOUT,*) '------------------------------------------------------'
+    WRITE(NULOUT,*)'OBSERVATION POOL TRAJECTORY GOM ARRAYS'
+    CALL GOM_PRINT_RMS(GOM)
+
+  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------

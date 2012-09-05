@@ -39,16 +39,19 @@ SUBROUTINE BLACKHAT(KTSLOT,KSET)
 !     S. Healy  2004/10/27:  changed IBLACKVIEWS(8) for GPSRO processing
 !     08/02/06  C. Facani : Add view for radars
 !     07/04/10  A. Fouilloux: Add new codetype for MERIS
+!     06/07/11  M. Rennie:  Add new obstype, NLIDAR
+!     22/09/11  Antje Inness: Add new codetype for in-situ atm. compostion data
+!     12-Jan-2012 A. Geer  : New obstype for all-sky 
+!     25-May-2012 P. Poli  : Clean-up all non-CONV data from view no.1
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIMO  , ONLY : NMXSET
 USE YOMOBSET_THSAFE
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCOCTP
-USE YOMTVRAD , ONLY : SATGRP_TABLE
+USE YOMSATS  , ONLY : SATGRP_TABLE
 USE OML_MOD, ONLY : OML_MY_THREAD
 
 IMPLICIT NONE
@@ -78,7 +81,7 @@ END INTERFACE
 
 IF (LHOOK) CALL DR_HOOK('BLACKHAT',0,ZHOOK_HANDLE)
 ITID = OML_MY_THREAD()
-WRITE(NULOUT,'('' *** BLACKHAT (BLACKLIST)     SET:'',I10)') KSET
+!WRITE(NULOUT,'('' *** BLACKHAT (BLACKLIST)     SET:'',I10)') KSET
 
 IF (KSET < 1 .OR. KSET > NMXSET) THEN
   WRITE(NULERR,'(1X,A,I10,A,I10)') &
@@ -100,7 +103,7 @@ IRET = 0
 !           1.1   CODETYPE FOR THIS SET, ONLY SATEM DATA
 
 IOBSTYPE = MOD(OBSET(ITID)%MTYPOB(KSET),100)
-IF(IOBSTYPE == NSATEM) THEN
+IF(IOBSTYPE == NSATEM .OR. IOBSTYPE == NALLSKY) THEN
   ISATGRP = MOD(OBSET(ITID)%MTYPOB(KSET)/100,100)
   ICDTYP_TOVS = SATGRP_TABLE(ISATGRP)%codetype
   ISENSOR = SATGRP_TABLE(ISATGRP)%sensor
@@ -122,23 +125,33 @@ ENDIF
 !                 and -- of course -- the monster routine "odb/cma2odb/ctxinitdb.F90"
 !                 (SS/15-Dec-2004)
 
-LL_USE_BLACK_VIEWS(1) = (IOBSTYPE == NAIREP .OR. &
+LL_USE_BLACK_VIEWS(1) = (IOBSTYPE == NSYNOP .OR. &
+                       & IOBSTYPE == NAIREP .OR. &
                        & IOBSTYPE == NDRIBU .OR. &
+                       & IOBSTYPE == NTEMP  .OR. &
                        & IOBSTYPE == NPILOT .OR. &
-                       & (IOBSTYPE == NSATEM .AND. &
-                       & (ICDTYP_TOVS == NSTMCD .OR. ICDTYP_TOVS == NSTOVS)) .OR. &
-                       & IOBSTYPE == NPAOB  .OR. &
-                       & IOBSTYPE == NGBRAD)
+                       & IOBSTYPE == NPAOB)
+
 LL_USE_BLACK_VIEWS(2) = (IOBSTYPE == NSATOB)
 LL_USE_BLACK_VIEWS(3) = (IOBSTYPE == NSCATT)
 LL_USE_BLACK_VIEWS(4) = (IOBSTYPE == NSATEM .AND. ICDTYP_TOVS == NGTHRB)
 LL_USE_BLACK_VIEWS(5) = .FALSE. ! rtovs has been shut down for good
-LL_USE_BLACK_VIEWS(6) = (IOBSTYPE == NSATEM .AND. (ICDTYP_TOVS == NSSMI .OR. ICDTYP_TOVS == NTCWC))
+LL_USE_BLACK_VIEWS(6) = ((IOBSTYPE == NSATEM .OR. IOBSTYPE == NALLSKY) &
+                      & .AND. (ICDTYP_TOVS == NSSMI .OR. ICDTYP_TOVS == NTCWC) )
 LL_USE_BLACK_VIEWS(7) = (IOBSTYPE == NSATEM .AND. ICDTYP_TOVS == NSTRESAT)
 LL_USE_BLACK_VIEWS(8) = (IOBSTYPE == NLIMB) 
 LL_USE_BLACK_VIEWS(9) = (IOBSTYPE == NRADAR)
-LL_USE_BLACK_VIEWS(10) = (IOBSTYPE == NTEMP .OR. IOBSTYPE == NSYNOP )
+LL_USE_BLACK_VIEWS(10) = ((IOBSTYPE == NSATEM .AND. &
+                       & (ICDTYP_TOVS == NSTMCD .OR. ICDTYP_TOVS == NSTOVS)) .OR. &
+                       & IOBSTYPE == NRALT  .OR. &
+                       & IOBSTYPE == NGBRAD .OR. &
+                       & IOBSTYPE == NISAC  .OR. &
+                       & IOBSTYPE == NLIDAR)
+
 IREPCOUNT=0
+
+!write(NULERR,*) 'BLACKHAT: THREAD# ', ITID, ' TSLOT#',KTSLOT,': OBS.TYPE=',IOBSTYPE,' (CODETYPE=',ICDTYP_TOVS, &
+!  & ', SENSOR=',ISENSOR, ' LL_USE_BLACK_VIEWS(1:10) = ', LL_USE_BLACK_VIEWS(:)
 
 DO JVIEW=1,IBLACK_VIEWS
   IF (.not.LL_USE_BLACK_VIEWS(JVIEW)) CYCLE
@@ -152,6 +165,7 @@ DO JVIEW=1,IBLACK_VIEWS
     CALL BLACKHAT_CHECK_ERROR(JVIEW)
 
 !           2.1.2 BLACKLISTING
+
     CALL BLACK(KSET,IRET)
 
   ENDIF
@@ -161,9 +175,10 @@ DO JVIEW=1,IBLACK_VIEWS
 
 !           2.1.4 END LOOP OVER ODB VIEWS
 ENDDO
-WRITE(NULOUT,'(1X,A,I3,A,I3,A,I4,A,I3,A,I10)') &
- & 'BLACKHAT: TSLOT#',KTSLOT,': OBS.TYPE=',IOBSTYPE,' (CODETYPE=',ICDTYP_TOVS, &
- & ', SENSOR=',ISENSOR,') : NUMBER OF REPORTS SUBJECTED TO BLACKLISTING=',IREPCOUNT
+
+!WRITE(NULOUT,'(1X,A,I3,A,I3,A,I4,A,I3,A,I10)') &
+!& 'BLACKHAT: TSLOT#',KTSLOT,': OBS.TYPE=',IOBSTYPE,' (CODETYPE=',ICDTYP_TOVS, &
+!& ', SENSOR=',ISENSOR,') : NUMBER OF REPORTS SUBJECTED TO BLACKLISTING=',IREPCOUNT
 
 IF (LHOOK) CALL DR_HOOK('BLACKHAT',1,ZHOOK_HANDLE)
 

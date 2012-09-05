@@ -6,7 +6,7 @@ Output to stdout was:
  ERROR in Init_AMD_Geoloc_ADS: 
  pointer AMD_Geoloc_ADS seems not associated !!!
  error reported by Init_AMD_Geoloc_ADS():
- error_flag =             7
+ error_flag =  8
  Geoloc_ADS [seems not associated]
  next try, after allocating this ADS
  Geoloc_ADS%...
@@ -15,7 +15,7 @@ Output to stdout was:
  ...%Longitude           = +2147483647 [10^-6 degE]
  ...%geoid_height        = +2147483647 [cm]
  reporting size:
- c_bytesize for AMD_Geoloc_ADS =            24
+ c_bytesize for AMD_Geoloc_ADS =  24
  done
 ---------------------
 Output to stderr was:

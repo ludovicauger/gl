@@ -1,8 +1,7 @@
 MODULE ELTDIR_MOD
 CONTAINS
 SUBROUTINE ELTDIR(KF_FS,KF_UV,KF_SCALARS,KLED2,&
- & PSPVOR,PSPDIV,PSPSCALAR,&
- & PSPSC3A,PSPSC3B,PSPSC2 , &
+ & PSPVOR,PSPDIV,PSPSCALAR,PSPSC3A,PSPSC3B,PSPSC2,&
  & KFLDPTRUV,KFLDPTRSC,PSPMEANU,PSPMEANV)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -11,14 +10,12 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE TPM_DIM
 USE TPM_DISTR
 USE TPMALD_DIM
-USE PRLE2_MOD
-USE PREPSNM_MOD
+
 USE EPRFI2_MOD
-USE LDFOU2_MOD
 USE ELEDIR_MOD
-USE ELDSPC2_MOD
+USE EUVTVD_MOD
 USE EUPDSP_MOD  
- 
+USE EUVTVD_COMM_MOD 
 USE EXTPER_MOD
 
 !**** *ELTDIR* - Control of Direct Legendre transform step
@@ -33,8 +30,8 @@ USE EXTPER_MOD
 !        *CALL* *ELTDIR(...)*
 
 !        Explicit arguments : 
-!        --------------------  KM     - zonal wavenumber
-!                              KMLOC  - local zonal wavenumber
+!        --------------------  IM     - zonal wavenumber
+!                              JM  - local zonal wavenumber
 
 !        Implicit arguments :  None
 !        --------------------
@@ -44,13 +41,13 @@ USE EXTPER_MOD
 
 !     Externals.
 !     ----------
-!         PRLE2   - prepares the Legendre polonymials for truncation NTMAX.
-!         PREPSNM - prepare REPSNM for wavenumber KM
-!         PRFI2   - prepares the Fourier work arrays for model variables.
-!         LDFOU2  - computations in Fourier space
-!         LEDIR   - direct Legendre transform
-!         LDSPC2  - computations in spectral space
-!         UPDSP   - updating of spectral arrays (fields)
+!         EPRFI2      - prepares the Fourier work arrays for model variables
+!         ELEDIR      - direct Legendre transform
+!         EUVTVD      -
+!         EUPDSP      - updating of spectral arrays (fields)
+!         EUVTVD_COMM -
+!         EXTPER      -
+
 
 !     Reference.
 !     ----------
@@ -79,6 +76,7 @@ USE EXTPER_MOD
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        F. Vana + NEC 28-Apr-2009 MPI-OpenMP fix
 !        D. Degrauwe  (Feb 2012): Alternative extension zone (E')
+!        N. Lopes & R. El Khatib 15-Jun-2012 Scalability enhancement
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -96,91 +94,109 @@ INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)  :: KFLDPTRSC(:)
 REAL(KIND=JPRB)    ,OPTIONAL, INTENT(OUT) :: PSPMEANU(:)
 REAL(KIND=JPRB)    ,OPTIONAL, INTENT(OUT) :: PSPMEANV(:)
 
-INTEGER(KIND=JPIM) :: IFC, INDEX(2*KF_FS), JF, JDIM
-INTEGER(KIND=JPIM) :: KM
-INTEGER(KIND=JPIM) :: KMLOC
+INTEGER(KIND=JPIM) :: IFC, IINDEX(2*KF_FS), JF, JDIM
+INTEGER(KIND=JPIM) :: IM
+INTEGER(KIND=JPIM) :: JM
+INTEGER(KIND=JPIM) :: IUS,IUE,IVS,IVE,IVORS,IVORE,IDIVS,IDIVE 
 
 REAL(KIND=JPRB) :: ZFFT(RALD%NDGLSUR+R%NNOEXTZG,KLED2,D%NUMP)
 REAL(KIND=JPRB) :: ZVODI(RALD%NDGLSUR+R%NNOEXTZG,MAX(4*KF_UV,1),D%NUMP)
-REAL(KIND=JPRB) :: ZFFT2(KLED2,RALD%NDGLSUR+R%NNOEXTZG,D%NUMP)
+REAL(KIND=JPRB) :: ZFFT2(KLED2,RALD%NDGLSUR+R%NNOEXTZG)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL DR_HOOK('ELTDIR_MOD:ELTDIR',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-! pushed loop was inserted and split up into three parts
-! the first and third one can be parallelized
-! the second part must not be parallelized because it does include communication
+IF (LHOOK) CALL DR_HOOK('ELTDIR_MOD:ELTDIR',0,ZHOOK_HANDLE)
 
-!$OMP PARALLEL DO PRIVATE(KMLOC,KM)
-DO KMLOC=1,D%NUMP
-  KM = D%MYMS(KMLOC)
+IF( KF_UV > 0 ) THEN
+  IUS = 1
+  IUE = 2*KF_UV
+  IVS = 2*KF_UV+1
+  IVE = 4*KF_UV
+  IVORS = 1
+  IVORE = 2*KF_UV
+  IDIVS = 2*KF_UV+1
+  IDIVE = 4*KF_UV
+ENDIF
+IFC = 2*KF_FS
+
+!$OMP PARALLEL DO PRIVATE(JM,IM,JF,JDIM,IINDEX,ZFFT2)
+DO JM=1,D%NUMP
+  IM = D%MYMS(JM)
 
 !*     1.    PREPARE WORK ARRAYS.
-!        --------------------
+!            --------------------
 
-  ZFFT(:,:,KMLOC)=0.0_JPRB
-  ZVODI(:,:,KMLOC)=0.0_JPRB
-  CALL EPRFI2(KM,KMLOC,KF_FS,ZFFT(:,:,KMLOC))
+  ZFFT(:,:,JM)=0.0_JPRB
+  ZVODI(:,:,JM)=0.0_JPRB
+  CALL EPRFI2(IM,JM,KF_FS,ZFFT(:,:,JM))
 
-  IFC = 2*KF_FS
+
+!*     2.    PERIODICIZATION IN Y DIRECTION
+!            ------------------------------
+
   IF(R%NNOEXTZG>0) THEN
-!    Periodization of fields in "y" direction
     DO JF = 1,IFC
       DO JDIM = 1,R%NDGL
-        ZFFT2(JF,JDIM,KMLOC)=ZFFT(JDIM,JF,KMLOC)
+        ZFFT2(JF,JDIM)=ZFFT(JDIM,JF,JM)
       ENDDO
     ENDDO
-    INDEX(1)=0
-    CALL EXTPER(ZFFT2(:,:,KMLOC),R%NDGL+R%NNOEXTZG,1,R%NDGL,IFC,1,INDEX,0)
+    IINDEX(1)=0
+    CALL EXTPER(ZFFT2(:,:),R%NDGL+R%NNOEXTZG,1,R%NDGL,IFC,1,IINDEX,0)
     DO JF = 1,IFC
       DO JDIM = 1,R%NDGL+R%NNOEXTZG
-        ZFFT(JDIM,JF,KMLOC) = ZFFT2(JF,JDIM,KMLOC)
+        ZFFT(JDIM,JF,JM) = ZFFT2(JF,JDIM)
       ENDDO
     ENDDO
   ENDIF
 
-!     ------------------------------------------------------------------
 
-!*     2.    DIRECT LEGENDRE TRANSFORM.
-!        --------------------------
+!*     3.    DIRECT LEGENDRE TRANSFORM.
+!            --------------------------
 
-  IFC = 2*KF_FS
-  CALL ELEDIR(KM,IFC,KLED2,ZFFT(:,:,KMLOC))
+  CALL ELEDIR(IM,IFC,KLED2,ZFFT(:,:,JM))
 
-END DO
-!$OMP END PARALLEL DO
 
-!     ------------------------------------------------------------------
-
-!*       5.    COMPUTE VORTICITY AND DIVERGENCE.
-!              ---------------------------------
+!*     4.    COMPUTE VORTICITY AND DIVERGENCE.
+!            ---------------------------------
 
   IF( KF_UV > 0 ) THEN
-
-DO KMLOC=1,D%NUMP
-  KM = D%MYMS(KMLOC)
-
-    CALL ELDSPC2(KM,KMLOC,KF_UV,KFLDPTRUV,ZFFT(:,:,KMLOC), &
- &   ZVODI(:,:,KMLOC),PSPMEANU,PSPMEANV)
-
-END DO
-
+    CALL EUVTVD(IM,JM,KF_UV,KFLDPTRUV,ZFFT(:,IUS:IUE,JM),ZFFT(:,IVS:IVE,JM),&
+     & ZVODI(:,IVORS:IVORE,JM),ZVODI(:,IDIVS:IDIVE,JM),PSPMEANU,PSPMEANV)
   ENDIF
 
-!     ------------------------------------------------------------------
+ENDDO
+!$OMP END PARALLEL DO
+
+
+!*     5.    COMMUNICATION OF MEAN WIND
+!            --------------------------
+
+IF( KF_UV > 0 ) THEN
+
+  DO JM=1,D%NUMP
+    IM = D%MYMS(JM)
+
+    CALL EUVTVD_COMM(IM,JM,KF_UV,KFLDPTRUV,ZFFT(:,IUS:IUE,JM), &
+     & ZFFT(:,IVS:IVE,JM),ZVODI(:,IVORS:IVORE,JM),ZVODI(:,IDIVS:IDIVE,JM), &
+     & PSPMEANU,PSPMEANV)
+
+  ENDDO
+
+ENDIF
+
 
 !*       6.    UPDATE SPECTRAL ARRAYS.
 !              -----------------------
 
-!$OMP PARALLEL DO PRIVATE(KMLOC,KM)
-DO KMLOC=1,D%NUMP
-  KM = D%MYMS(KMLOC)
+!$OMP PARALLEL DO PRIVATE(JM,IM)
+DO JM=1,D%NUMP
+  IM = D%MYMS(JM)
 
-  CALL EUPDSP(KM,KF_UV,KF_SCALARS,ZFFT(:,:,KMLOC),ZVODI(:,:,KMLOC), &
- & PSPVOR,PSPDIV,PSPSCALAR,PSPSC3A,PSPSC3B,PSPSC2 ,KFLDPTRUV,KFLDPTRSC)  
+  CALL EUPDSP(IM,KF_UV,KF_SCALARS,ZFFT(:,:,JM),ZVODI(:,:,JM), &
+   & PSPVOR,PSPDIV,PSPSCALAR,PSPSC3A,PSPSC3B,PSPSC2,KFLDPTRUV,KFLDPTRSC)  
 
-END DO
+ENDDO
 !$OMP END PARALLEL DO
 
 IF (LHOOK) CALL DR_HOOK('ELTDIR_MOD:ELTDIR',1,ZHOOK_HANDLE)

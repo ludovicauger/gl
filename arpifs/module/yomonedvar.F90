@@ -7,15 +7,12 @@ implicit none
 
 save
 
-real (kind=jprb), allocatable:: rcor_t (:,:)                               ! B for T
-real (kind=jprb), allocatable:: rcor_q (:,:)                               ! B for q
-real (kind=jprb), allocatable:: rcor_r (:,:)                               ! B for rh'
+real (kind=jprb), allocatable:: rcor_t (:,:)         ! B for T
+real (kind=jprb), allocatable:: rcor_q (:,:)         ! B for q
           
-real    (kind=jprb) :: rlimit_rr                     ! rr limit for fg            [kg/m^2/s^1]
 real    (kind=jprb) :: rlimit_sf                     ! snow fraction limit        []
 real    (kind=jprb) :: rlimit_an_dep                 ! AN-departure growth limit  []
 real    (kind=jprb) :: rlimit_inc                    ! TCWV increment check limit []
-real    (kind=jprb) :: rlimit_ls                     ! land-sea fraction limit    []
 real    (kind=jprb) :: rlimit_lat_1dv                ! upper sin(latitude) limit  []
 real    (kind=jprb) :: rlimit_sd_1dv                 ! search distance limit      [m]
 real    (kind=jprb) :: rconvergence                  ! convergence target         []

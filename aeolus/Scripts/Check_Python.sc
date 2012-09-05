@@ -1,4 +1,4 @@
-#!/bin/csh
+#!/usr/bin/env csh
 
 echo "dummy line for csplit on Meteo-France NEC platform"
 echo "checking python installation"

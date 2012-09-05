@@ -17,7 +17,8 @@ subroutine iniitemloc
   !                                             if obstat is to be used in an environment where ODB2 is not installed 
   !                                             please remove reference to ODB2 from this file (check where 
   !                                             odbfiletype=='MFB' .or. odbfiletype=='OFB')
-  !     R. El Khatib     Meteo-France 17-Apr-2012 use cpp macro ODB_API_SUPPORT to protect ODB-2
+  ! D. PUECH        METEO-FRANCE 2011/11        Add more printing
+  ! R. El Khatib    Meteo-France 17-Apr-2012    use cpp macro ODB_API_SUPPORT to protect ODB-2
 
 use globvar
 use msgpass
@@ -30,17 +31,20 @@ integer iloc
 integer isqltype, nc, rc, ihandle, isql, nbparams, ip, it
 
 integer, allocatable :: colnum(:)
+integer, allocatable :: colidx(:)
+character(len=64) :: cdummy
 
 integer :: NewParamNum(10),& 
            NewParamGribNum(10)
 
-integer(kind=C_INT) :: cerr
+integer(kind=C_INT) :: cerr, len_string
 integer(kind=C_INT) :: odb2_type = -1
 
-integer             :: k, j, i
+integer             :: k, j, i, ke
 
 character(len=18) :: clodbview
 character(len=64), allocatable :: colname(:)
+character(len=64), allocatable :: SQLcolname(:)
 character(len=64) :: col
 character(len=160) :: cline, ckey
 
@@ -55,7 +59,8 @@ character(kind=C_CHAR), dimension(:), pointer  :: odb2_colname
 type(C_PTR) :: odb2, odb2_it
 type(C_PTR) :: tab_ptr
 
-logical :: lodb, lnewparams,luser,luserdata,lblkdef
+logical :: lodb, lnewparams,luser,luserdata,lblkdef,lodbsql
+
 
 !! Setup obs pointers EXACTLY like in module obsdata with their comments !!
 !! It is expected that all real variables are first in the ODB request,
@@ -231,8 +236,16 @@ ifc1fit_item=nindef
 ifc1fit=nindef
 ifc2fit_item=nindef
 ifc2fit=nindef
+icomp_method=nindef
+icomp_method_item=nindef
 newpar_item(1:10)=nindef
 newpar(1:5)=nindef
+idwak(1:50)=nindef
+idpak(1:50)=nindef
+idapak(1:50)=nindef
+idwak_item(1:50)=nindef
+idpak_item(1:50)=nindef
+idapak_item(1:50)=nindef
 
 luser=(cobsformat=='USER' .and. .not.lplot .and. .not.lmerge .and. .not.lfilter)
 
@@ -293,6 +306,7 @@ if (lnewparams)  then
     enddo
 100 continue
     close(iunitparams)
+    nbparams=nbparams-1   
 endif
 
 
@@ -327,15 +341,14 @@ if (lodb .and. (odbfiletype=='MFB' .or. odbfiletype=='OFB')) then
 
   isql=0
   do while (isql<nc)
-    cerr = odb_read_get_column_name(odb2_it, isql, tab_ptr)
+    cerr = odb_read_get_column_name(odb2_it, isql, tab_ptr, len_string)
     if (cerr /= 0) then
       print*, "Error ", cerr, " on odb_read_get_column_name"
       STOP
     end if
-    call C_F_POINTER(CPTR=tab_ptr, FPTR=odb2_colname, shape=(/cerr/))
+    call C_F_POINTER(CPTR=tab_ptr, FPTR=odb2_colname, shape=(/len_string/))
     k=0
-    do j=1, 64
-      if (odb2_colname(j) .eq. char(0)) exit  
+    do j=1, size(odb2_colname)
       k = j+1
       col(j:j)  = odb2_colname(j)
     enddo
@@ -347,6 +360,72 @@ if (lodb .and. (odbfiletype=='MFB' .or. odbfiletype=='OFB')) then
     isql=isql+1
   enddo
   cerr=odb_read_delete(odb2)
+
+! Now read the SQL column provided in the SQL request
+  lodbsql=.false.
+  inquire(file="obstat_odb2sql",exist=lodbsql)
+  if (lodbsql)  then
+    odb2sqlnbcol=1
+    allocate(SQLcolname(200))
+    open(unit=iunitparams,FILE="obstat_odb2sql",form='formatted')
+    do while (odb2sqlnbcol < 200)
+      read(iunitparams,fmt=*,end=200) SQLcolname(odb2sqlnbcol)
+      odb2sqlnbcol=odb2sqlnbcol+1
+    enddo
+200 continue
+    close(iunitparams)
+    odb2sqlnbcol=odb2sqlnbcol-1
+
+  else
+    call abor1('iniitemloc: The obstat_odb2sql request is not present!')
+  endif
+
+! Check the availability of the requested SQL columns
+  allocate(colidx(odb2sqlnbcol))
+  colidx=-1
+  it=1
+  do j=1, odb2sqlnbcol
+    do i=1, nc
+     cdummy=trim(colname(i))
+     k=index(colname(i),'@')
+     ke=index(colname(i),'@enda')
+     if (k/=0 .and. k/=-1 .and. ke==0) cdummy=cdummy(1:k-1)
+     if (trim(SQLcolname(j))==trim(colname(i)) .or. &
+     trim(SQLcolname(j))==trim(cdummy)) then
+       colidx(j)=i
+       it=it+1
+     endif
+    enddo
+  enddo
+  it=it-1
+
+! Now keep only the available SQL columns
+  nc=it
+  deallocate(colname)
+  allocate(odb2sqlcolnames(nc))
+  allocate(odb2sqlidxcol(nc))
+  allocate (colname(nc))
+  k=1
+  do j=1, odb2sqlnbcol
+   if (colidx(j)/=-1) then
+     odb2sqlidxcol(k)=colidx(j)
+     odb2sqlcolnames(k)=SQLcolname(j)
+     colname(k)=SQLcolname(j)
+     k=k+1
+   endif
+  enddo
+  odb2sqlnbcol=nc
+
+! Special treatment for ENDA
+  do j=1, odb2sqlnbcol
+   cdummy=trim(colname(j))
+   k=index(colname(j),'@enda')
+   if (k/=0 .and. k/=-1) cdummy=cdummy(1:k-1)
+   colname(j)=cdummy
+  enddo
+
+  if (allocated(SQLcolname)) deallocate(SQLcolname)
+  if (allocated(colidx)) deallocate(colidx)
 #endif
 elseif (lodb) then
   clodbview='obstat_'//trim(ctovsornot)
@@ -365,7 +444,7 @@ elseif (lodb) then
     isqltype=5
   elseif (trim(ctovsornot)=='tovs_skin') then
     isqltype=6
-  elseif (trim(ctovsornot)=='radwd') then
+  elseif (trim(ctovsornot)=='radar') then
     isqltype=7
   elseif (lera40) then
     clodbview='obstat_era40'
@@ -412,6 +491,7 @@ do isql=1, nc
       cobit(idtyp_item)='Datum parameter code'
       ifbkloc(idtyp_item)=iloc
       isqlloc(iloc)=idtyp_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vreal',isql,trim(colname(isql)),idtyp_item,iloc,trim(cobit(idtyp_item))
     endif
   elseif (luser) then
     if (TRIM(colname(isql)) == 'varno' .and. idtyp_item == nindef .and. colnum(isql) /= 0) then 
@@ -440,6 +520,7 @@ do isql=1, nc
       cobit(irlat_item)='Report latitude'
       ifbkloc(irlat_item)=iloc
       isqlloc(iloc)=irlat_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vreal',isql,trim(colname(isql)),irlat_item,iloc,trim(cobit(irlat_item))
     endif
   elseif (luser) then
     if ( TRIM(colname(isql)) == 'lat' .and. irlat_item == nindef .and. colnum(isql) /= 0 ) then
@@ -468,6 +549,7 @@ do isql=1, nc
       cobit(irlon_item)='Report longitude'
       ifbkloc(irlon_item)=iloc
       isqlloc(iloc)=irlon_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vreal',isql,trim(colname(isql)),irlon_item,iloc,trim(cobit(irlon_item))
     endif
   elseif (luser) then
     if ( TRIM(colname(isql)) == 'lon' .and. irlon_item == nindef .and. colnum(isql) /= 0 ) then
@@ -497,6 +579,7 @@ do isql=1, nc
       cobit(imodlsm_item)='Land Sea Mask'
       ifbkloc(imodlsm_item)=iloc
       isqlloc(iloc)=imodlsm_item 
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vreal',isql,trim(colname(isql)),imodlsm_item,iloc,trim(cobit(imodlsm_item))
     endif
   elseif (luser) then
     if ( TRIM(colname(isql)) == 'modlsm' .and. imodlsm_item==nindef .and. colnum(isql) /= 0 ) then
@@ -526,6 +609,7 @@ do isql=1, nc
       cobit(idpre_item)='Datum vertical coordinate'
       ifbkloc(idpre_item)=iloc
       isqlloc(iloc)=idpre_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vreal',isql,trim(colname(isql)),idpre_item,iloc,trim(cobit(idpre_item))
     endif
   elseif(luser) then
     if ( TRIM(colname(isql)) == 'press' .and. idpre_item==nindef .and. colnum(isql) /= 0  ) then
@@ -555,6 +639,8 @@ do isql=1, nc
       ifbkloc(idval_item)=iloc
       isqlloc(iloc)=idval_item
       statgribParams(idval_item)=2
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30,i5)') 'Vreal',isql,trim(colname(isql)),idval_item,iloc, &
+         trim(cobit(idval_item)),statgribParams(idval_item)
     endif
   elseif (luser) then
     if ( TRIM(colname(isql)) == 'obsvalue' .and. idval_item==nindef .and. colnum(isql) /= 0 ) then
@@ -586,6 +672,8 @@ do isql=1, nc
       ifbkloc(ifgdp_item)=iloc
       isqlloc(iloc)=ifgdp_item
       statgribParams(ifgdp_item)=4
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30,i5)') 'Vreal',isql,trim(colname(isql)),ifgdp_item,iloc, &
+         trim(cobit(ifgdp_item)),statgribParams(ifgdp_item)
     endif
   elseif (luser) then
     if ( TRIM(colname(isql)) == 'fg_depar' .and. ifgdp_item==nindef .and. colnum(isql) /= 0 ) then
@@ -618,6 +706,7 @@ do isql=1, nc
       ifbkloc(ifcdp1_item)=iloc
       isqlloc(iloc)=ifcdp1_item
       statgribParams(ifcdp1_item)=40
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vreal',isql,trim(colname(isql)),ifcdp1_item,iloc,trim(cobit(ifcdp1_item))  
     endif
   elseif (luser) then
     if ( TRIM(colname(isql)) == 'fc_depar_1' .and. ifcdp1_item==nindef .and. colnum(isql) /= 0 ) then
@@ -650,6 +739,7 @@ do isql=1, nc
       ifbkloc(ifcdp2_item)=iloc
       isqlloc(iloc)=ifcdp2_item
       statgribParams(ifcdp2_item)=42
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vreal',isql,trim(colname(isql)),ifcdp2_item,iloc,trim(cobit(ifcdp2_item))  
     endif
   elseif (luser) then
     if ( TRIM(colname(isql)) == 'fc_depar_2' .and. ifcdp2_item==nindef .and. colnum(isql) /= 0 ) then
@@ -681,6 +771,8 @@ do isql=1, nc
       ifbkloc(iandp_item)=iloc
       isqlloc(iloc)=iandp_item
       statgribParams(iandp_item)=6
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30,i5)') 'Vreal',isql,trim(colname(isql)),iandp_item,iloc, &
+        trim(cobit(iandp_item)),statgribParams(iandp_item)
     endif
   elseif (luser) then
     if ( TRIM(colname(isql)) == 'an_depar' .and. iandp_item==nindef .and. colnum(isql) /= 0 ) then
@@ -712,6 +804,8 @@ do isql=1, nc
       ifbkloc(iober_item)=iloc
       isqlloc(iloc)=iober_item
       statgribParams(iober_item)=8
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30,i5)') 'Vreal',isql,trim(colname(isql)),iober_item,iloc, &
+        trim(cobit(iober_item)),statgribParams(iober_item)
     endif
   elseif (luser) then
     if ( TRIM(colname(isql)) == 'obs_error' .and. iober_item==nindef .and. colnum(isql) /= 0 ) then
@@ -743,6 +837,8 @@ do isql=1, nc
       ifbkloc(ifger_item)=iloc
       isqlloc(iloc)=ifger_item
       statgribParams(ifger_item)=10
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30,i5)') 'Vreal',isql,trim(colname(isql)),ifger_item,iloc, &
+        trim(cobit(ifger_item)),statgribParams(ifger_item)
     endif
   elseif (luser) then
     if ( TRIM(colname(isql)) == 'fg_error' .and. ifger_item==nindef .and. colnum(isql) /= 0 ) then
@@ -778,6 +874,8 @@ if (.not.(lslimsql.or.lera40)) then
       ifbkloc(il1dp_item)=iloc
       isqlloc(iloc)=il1dp_item
       statgribParams(il1dp_item)=12
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30,i5)') 'Vreal',isql,trim(colname(isql)),il1dp_item,iloc, &
+        trim(cobit(il1dp_item)),statgribParams(il1dp_item)
     endif
   elseif (luser) then
     if ( TRIM(colname(isql)) == 'final@update_1' .and. il1dp_item==nindef .and. colnum(isql) /= 0 ) then
@@ -810,6 +908,8 @@ if (.not.(lslimsql.or.lera40)) then
       ifbkloc(ih1dp_item)=iloc
       isqlloc(iloc)=ih1dp_item
       statgribParams(ih1dp_item)=14
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30,i5)') 'Vreal',isql,trim(colname(isql)),ih1dp_item,iloc, &
+        trim(cobit(ih1dp_item)),statgribParams(ih1dp_item)
     endif
   elseif (luser) then
     if ( TRIM(colname(isql)) == 'hires@update_2' .and. ih1dp_item==nindef .and. colnum(isql) /= 0 ) then
@@ -841,6 +941,8 @@ if (.not.(lslimsql.or.lera40)) then
       ifbkloc(il2dp_item)=iloc
       isqlloc(iloc)=il2dp_item
       statgribParams(il2dp_item)=16
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30,i5)') 'Vreal',isql,trim(colname(isql)),il2dp_item,iloc, &
+        trim(cobit(il2dp_item)),statgribParams(il2dp_item)
     endif
   elseif (luser) then
     if ( TRIM(colname(isql)) == 'final@update_2' .and. il2dp_item==nindef .and. colnum(isql) /= 0 ) then
@@ -872,6 +974,7 @@ if (.not.(lslimsql.or.lera40)) then
       cobit(ipbgr_item)='Probability of gross error'
       ifbkloc(ipbgr_item)=iloc
       isqlloc(iloc)=ipbgr_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vreal',isql,trim(colname(isql)),ipbgr_item,iloc,trim(cobit(ipbgr_item))
     endif
   elseif (luser) then
     if ( TRIM(colname(isql)) == 'fg_check_1' .and. ipbgr_item==nindef .and. colnum(isql) /= 0 ) then
@@ -901,6 +1004,7 @@ if (.not.(lslimsql.or.lera40)) then
       cobit(ipval_item)='Range of possible values'
       ifbkloc(ipval_item)=iloc
       isqlloc(iloc)=ipval_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vreal',isql,trim(colname(isql)),ipval_item,iloc,trim(cobit(ipval_item))
     endif
   elseif (luser) then
     if ( TRIM(colname(isql)) == 'fg_check_2' .and. ipval_item==nindef .and. colnum(isql) /= 0 ) then
@@ -931,6 +1035,8 @@ endif
       ifbkloc(ibcor_item)=iloc
       isqlloc(iloc)=ibcor_item
       statgribParams(ibcor_item)=18
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30,i5)') 'Vreal',isql,trim(colname(isql)),ibcor_item,iloc, &
+        trim(cobit(ibcor_item)),statgribParams(ibcor_item)
     endif
   elseif (luser) then
     if ( TRIM(colname(isql)) == 'biascorr' .and. ibcor_item==nindef .and. colnum(isql) /= 0 ) then
@@ -963,6 +1069,7 @@ endif
       cobit(istid_item)='Integer station ID'
       ifbkloc(istid_item)=iloc
       isqlloc(iloc)=istid_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vreal',isql,trim(colname(isql)),istid_item,iloc,trim(cobit(istid_item))
     endif
   elseif (luser) then
     if ( TRIM(colname(isql)) == 'statid' .and. istid_item==nindef .and. colnum(isql) /= 0 ) then
@@ -994,6 +1101,8 @@ if (.not.lera40) then
       ifbkloc(ibcctrl_item)=iloc
       isqlloc(iloc)=ibcctrl_item
       statgribParams(ibcctrl_item)=20
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30,i5)') 'Vreal',isql,trim(colname(isql)),ibcctrl_item,iloc, &
+        trim(cobit(ibcctrl_item)),statgribParams(ibcctrl_item)
     endif
   elseif (luser) then
     if ( TRIM(colname(isql)) == 'biasctrl' .and. ibcctrl_item==nindef .and. colnum(isql) /= 0 ) then
@@ -1029,6 +1138,7 @@ if (trim(ctovsornot)=='reo3' .or. trim(ctovsornot)=='resat') then
       cobit(isoe_item)='Solar elevation'
       ifbkloc(isoe_item)=iloc
       isqlloc(iloc)=isoe_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vreal',isql,trim(colname(isql)),isoe_item,iloc,trim(cobit(isoe_item))
     endif
   else
     isoe_item=34
@@ -1052,6 +1162,7 @@ if (trim(ctovsornot)=='reo3' .or. trim(ctovsornot)=='resat') then
       cobit(ireo3qc_item)='Reo3 quality'
       ifbkloc(ireo3qc_item)=iloc
       isqlloc(iloc)=ireo3qc_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vreal',isql,trim(colname(isql)),ireo3qc_item,iloc,trim(cobit(ireo3qc_item))
     endif
   else
     ireo3qc_item=53
@@ -1084,7 +1195,6 @@ elseif (luser) then
       isqlloc(iloc)=ireo3qc_item
   endif
 endif
-
 if (.not.lupdstat .or. trim(ctovsornot)=='tovs' .or. trim(ctovsornot)=='tovs_skin') then
   ! Field of view (fov)  fov@atovs 
   ! Only retrieved for radiance data, otherwise missing data indicator
@@ -1097,6 +1207,7 @@ if (.not.lupdstat .or. trim(ctovsornot)=='tovs' .or. trim(ctovsornot)=='tovs_ski
       cobit(ifov_item)='Field of view'
       ifbkloc(ifov_item)=iloc
       isqlloc(iloc)=ifov_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vreal',isql,trim(colname(isql)),ifov_item,iloc,trim(cobit(ifov_item))
     endif
   else
     ifov_item=38
@@ -1119,6 +1230,7 @@ if (.not.lupdstat .or. trim(ctovsornot)=='tovs' .or. trim(ctovsornot)=='tovs_ski
       cobit(icldcover_item)='Cloud cover'
       ifbkloc(icldcover_item)=iloc
       isqlloc(iloc)=icldcover_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vreal',isql,trim(colname(isql)),icldcover_item,iloc,trim(cobit(icldcover_item))
     endif
   else
     icldcover_item=42
@@ -1165,6 +1277,7 @@ if (.not.lupdstat .or. trim(ctovsornot)=='smos' .or. trim(ctovsornot)=='smos_lan
       cobit(ifov_item)='SMOS Field of Fiew'
       ifbkloc(ifov_item)=iloc
       isqlloc(iloc)=ifov_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vreal',isql,trim(colname(isql)),ifov_item,iloc,trim(cobit(ifov_item))
     endif
   else
     ifov_item=38
@@ -1197,6 +1310,7 @@ if (.not.lupdstat .or. trim(ctovsornot)=='scatt') then
       cobit(ifov_item)='Field of Fiew'
       ifbkloc(ifov_item)=iloc
       isqlloc(iloc)=ifov_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vreal',isql,trim(colname(isql)),ifov_item,iloc,trim(cobit(ifov_item)) 
     endif
   else
     ifov_item=38
@@ -1230,6 +1344,7 @@ if (.not.lupdstat .or. trim(ctovsornot)=='resat') then
       cobit(ifov_item)='Field of view'
       ifbkloc(ifov_item)=iloc
       isqlloc(iloc)=ifov_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vreal',isql,trim(colname(isql)),ifov_item,iloc,trim(cobit(ifov_item))
     endif
   else
     ifov_item=38
@@ -1262,6 +1377,7 @@ if (.not.lupdstat .or. trim(ctovsornot)=='tovs_skin') then
       cobit(ioskint_item)='Obs Skin Temp'
       ifbkloc(ioskint_item)=iloc
       isqlloc(iloc)=ioskint_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vreal',isql,trim(colname(isql)),ioskint_item,iloc,trim(cobit(ioskint_item))
     endif
   else
     ioskint_item=49
@@ -1283,6 +1399,7 @@ if (.not.lupdstat .or. trim(ctovsornot)=='tovs_skin') then
       cobit(imskint_item)='Model Skin Temp'
       ifbkloc(imskint_item)=iloc
       isqlloc(iloc)=imskint_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vreal',isql,trim(colname(isql)),imskint_item,iloc,trim(cobit(imskint_item))
     endif
   else
     imskint_item=50
@@ -1331,6 +1448,7 @@ if (.not.lupdstat .or. trim(ctovsornot)=='satob') then
       cobit(iqi1_item)='SATOB QI (fc)'
       ifbkloc(iqi1_item)=iloc
       isqlloc(iloc)=iqi1_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vreal',isql,trim(colname(isql)),iqi1_item,iloc,trim(cobit(iqi1_item))
     endif
   else
     iqi1_item=46
@@ -1353,6 +1471,7 @@ if (.not.lupdstat .or. trim(ctovsornot)=='satob') then
       cobit(iqi3_item)='SATOB QI (nofc)'
       ifbkloc(iqi3_item)=iloc
       isqlloc(iloc)=iqi3_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vreal',isql,trim(colname(isql)),iqi3_item,iloc,trim(cobit(iqi3_item))
     endif
   else
     iqi3_item=47
@@ -1362,6 +1481,7 @@ if (.not.lupdstat .or. trim(ctovsornot)=='satob') then
     ifbkloc(iqi3_item)=iloc
     isqlloc(iloc)=iqi3_item
   endif
+
 elseif (.not.lupdstat .or. luser) then
   ! Quality indicator 1 for SATOB
   ! Only retrieved for SATOB data, otherwise missing data indicator
@@ -1393,13 +1513,15 @@ if (.not.lupdstat .or. trim(ctovsornot)=='geos') then
   ! So only retrieved for GEOS data, otherwise missing data indicator
   if (lodb) then
     if ( (TRIM(colname(isql)) == 'csr_pclear@body' .or. &
-      & TRIM(colname(isql)) == 'csr_pclear') .and. ipclear_item==nindef ) then
+      & TRIM(colname(isql)) == 'csr_pclear' .or. TRIM(colname(isql)) == 'csr_pclear@radiance_body') &
+      & .and. ipclear_item==nindef ) then
       ipclear_item=48
       iloc=isql
       ipclear=iloc
       cobit(ipclear_item)='% clear pixels'
       ifbkloc(ipclear_item)=iloc
       isqlloc(iloc)=ipclear_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vreal',isql,trim(colname(isql)),ipclear_item,iloc,trim(cobit(ipclear_item))
     endif
   else
     ipclear_item=48
@@ -1433,6 +1555,8 @@ endif
       ifbkloc(iansens_item)=iloc
       isqlloc(iloc)=iansens_item
       statgribParams(iansens_item)=34
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30,i5)') 'Vreal',isql,trim(colname(isql)),iansens_item,iloc, &
+        trim(cobit(iansens_item)),statgribParams(iansens_item)
     endif
   elseif (luser) then
     if ( TRIM(colname(isql)) == 'an_sens_obs' .and. iansens_item==nindef .and. colnum(isql) /= 0 ) then
@@ -1467,6 +1591,8 @@ endif
       ifbkloc(ifcsens_item)=iloc
       isqlloc(iloc)=ifcsens_item
       statgribParams(ifcsens_item)=30
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30,i5)') 'Vreal',isql,trim(colname(isql)),ifcsens_item,iloc,&
+         trim(cobit(ifcsens_item)),statgribParams(ifcsens_item)
     endif
   elseif (luser) then
     if ( TRIM(colname(isql)) == 'fc_sens_obs' .and. ifcsens_item==nindef .and. colnum(isql) /= 0 ) then
@@ -1503,6 +1629,7 @@ else
      cobit(idprl_item)='Datum 2nd vertical coordinate'
      ifbkloc(idprl_item)=iloc
      isqlloc(iloc)=idprl_item
+     write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vreal',isql,trim(colname(isql)),idprl_item,iloc,trim(cobit(idprl_item))
     endif
   elseif (luser) then
     if ( TRIM(colname(isql)) == 'press_rl' .and. idprl_item==nindef .and. colnum(isql) /= 0 ) then
@@ -1523,7 +1650,7 @@ else
   endif
 endif
 
-if (trim(ctovsornot)=='radwd' .or. trim(ctovsornot)=='radrefl' .or. trim(ctovsornot)=='radhure') then
+if (trim(ctovsornot)=='radar') then
   ! Radar elevation: only retrieved for radar data, otherwise missing data indicator
   if (lodb) then
     if ( (TRIM(colname(isql)) == 'elevation@radar_body' .or. &
@@ -1534,6 +1661,7 @@ if (trim(ctovsornot)=='radwd' .or. trim(ctovsornot)=='radrefl' .or. trim(ctovsor
       cobit(ielev_item)='Radar elevation'
       ifbkloc(ielev_item)=iloc
       isqlloc(iloc)=ielev_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vreal',isql,trim(colname(isql)),ielev_item,iloc,trim(cobit(ielev_item))
     endif
   else
     ielev_item=81
@@ -1553,6 +1681,7 @@ if (trim(ctovsornot)=='radwd' .or. trim(ctovsornot)=='radrefl' .or. trim(ctovsor
       cobit(iazim_item)='Radar azimuth'
       ifbkloc(iazim_item)=iloc
       isqlloc(iloc)=iazim_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vreal',isql,trim(colname(isql)),iazim_item,iloc,trim(cobit(iazim_item))
     endif
   else
     iazim_item=82
@@ -1583,6 +1712,68 @@ elseif (luser) then
   endif
 endif
 
+! Averaged kernels
+if (lodb) then
+ if ((TRIM(colname(isql)) == 'wak_1@reo3_body' .or. TRIM(colname(isql)) == 'wak_1' .or. &
+   TRIM(colname(isql)) == 'wak_1@resat_averaging_kernel') .and. idwak_item(1)==nindef ) then
+   do j=1, 50
+    idwak_item(j)=600+(j-1)
+    iloc=isql+(j-1)
+    idwak(j)=iloc
+    cobit(idwak_item(j))='wak'
+    ifbkloc(idwak_item(j))=iloc
+    isqlloc(iloc)=idwak_item(j)
+   enddo
+ endif
+ if ((TRIM(colname(isql)) == 'pak_1@reo3_body' .or. TRIM(colname(isql)) == 'pak_1' .or. &
+   TRIM(colname(isql)) == 'pak_1@resat_averaging_kernel') .and. idpak_item(1)==nindef ) then
+   do j=1, 50
+    idpak_item(j)=650+(j-1)
+    iloc=isql+(j-1)
+    idpak(j)=iloc
+    cobit(idpak_item(j))='pak'
+    ifbkloc(idpak_item(j))=iloc
+    isqlloc(iloc)=idpak_item(j)
+   enddo
+ endif
+ if ((TRIM(colname(isql)) == 'apak_1@reo3_body' .or. TRIM(colname(isql)) == 'apak_1'  &
+    .or. TRIM(colname(isql)) == 'apak_1@resat_averaging_kernel') .and. idapak_item(1)==nindef ) then
+   do j=1, 50
+    idapak_item(j)=700+(j-1)
+    iloc=isql+(j-1)
+    idapak(j)=iloc
+    cobit(idapak_item(j))='apak'
+    ifbkloc(idapak_item(j))=iloc
+    isqlloc(iloc)=idapak_item(j)
+   enddo
+ endif
+else
+ do j=1, 50
+  idwak_item(j)=600+(j-1)
+  iloc=iloc+1
+  idwak(j)=iloc
+  cobit(idwak_item(j))='wak'
+  ifbkloc(idwak_item(j))=iloc
+  isqlloc(iloc)=idwak_item(j)
+ enddo
+ do j=1, 50
+  idpak_item(j)=650+(j-1)
+  iloc=iloc+1
+  idpak(j)=iloc
+  cobit(idpak_item(j))='pak'
+  ifbkloc(idpak_item(j))=iloc
+  isqlloc(iloc)=idpak_item(j)
+ enddo
+ do j=1, 50
+  idapak_item(j)=700+(j-1)
+  iloc=iloc+1
+  idapak(j)=iloc
+  cobit(idapak_item(j))='apak'
+  ifbkloc(idapak_item(j))=iloc
+  isqlloc(iloc)=idapak_item(j)
+ enddo
+endif
+
 ! User defined obstat parameters (Only those defined in the SQL query are taken into account)
 if (lnewparams) then
  if (lodb) then
@@ -1596,6 +1787,8 @@ if (lnewparams) then
          ifbkloc(newpar_item(ip))=iloc
          isqlloc(iloc)=newpar_item(ip)
          statgribParams(newpar_item(ip))=NewParamGribNum(ip)
+         write(6,'(a5,i4,1x,a30,i5,i5,1x,a30,i5)') 'Vnew ',isql,trim(colname(isql)),newpar_item(ip),iloc,&
+            trim(cobit(newpar_item(ip))),statgribParams(newpar_item(ip))
       endif
     endif
   enddo
@@ -1647,6 +1840,7 @@ do isql=1, nc
       cobit(irtyp_item)='Report type'
       ifbkloc(irtyp_item)=iloc
       isqlloc(iloc)=irtyp_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vint ',isql,trim(colname(isql)),irtyp_item,iloc,trim(cobit(irtyp_item))
     endif
   elseif (luser) then
     if ( TRIM(colname(isql)) == 'codetype' .and. irtyp_item==nindef .and. colnum(isql) /= 0 ) then
@@ -1676,6 +1870,7 @@ do isql=1, nc
       cobit(iobtyp_item)='Obs type'
       ifbkloc(iobtyp_item)=iloc
       isqlloc(iloc)=iobtyp_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vint ',isql,trim(colname(isql)),iobtyp_item,iloc,trim(cobit(iobtyp_item))
     endif
   elseif (luser) then
     if ( TRIM(colname(isql)) == 'obstype' .and. iobtyp_item==nindef .and. colnum(isql) /= 0 ) then
@@ -1705,6 +1900,7 @@ do isql=1, nc
       cobit(iobsubtyp_item)='Obs subtype'
       ifbkloc(iobsubtyp_item)=iloc
       isqlloc(iloc)=iobsubtyp_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vint ',isql,trim(colname(isql)),iobsubtyp_item,iloc,trim(cobit(iobsubtyp_item))
     endif
   elseif (luser) then
     if ( TRIM(colname(isql)) == 'subtype' .and. iobsubtyp_item==nindef .and. colnum(isql) /= 0 ) then
@@ -1766,6 +1962,7 @@ do isql=1, nc
       cobit(irins_item)='Report instrument/sensor type'
       ifbkloc(irins_item)=iloc
       isqlloc(iloc)=irins_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vint ',isql,trim(colname(isql)),irins_item,iloc,trim(cobit(irins_item))
     endif
   elseif (luser) then
     if ( TRIM(colname(isql)) == 'sensor' .and. irins_item==nindef .and. colnum(isql) /= 0 ) then
@@ -1785,6 +1982,19 @@ do isql=1, nc
     isqlloc(iloc)=irins_item
   endif
 
+  ! Computation method
+  if (lodb) then
+   if ( (TRIM(colname(isql)) == 'comp_method@satob' .or. TRIM(colname(isql)) == 'comp_method') &
+      .and. icomp_method_item==nindef ) then
+     icomp_method_item=55
+     iloc=isql
+     icomp_method=iloc
+     cobit(icomp_method_item)='SATOB computation method'
+     ifbkloc(icomp_method_item)=iloc
+     isqlloc(iloc)=icomp_method_item
+   endif
+  endif
+
 ! idatastream possibly available for tovs data
 if ((.not.lupdstat .or. .not.lslimsql) .or. (ldatastream .and. (trim(ctovsornot)=='tovs'  & 
     .or. trim(ctovsornot)=='tovs_skin' .or. trim(ctovsornot)=='satob' &
@@ -1799,6 +2009,7 @@ if ((.not.lupdstat .or. .not.lslimsql) .or. (ldatastream .and. (trim(ctovsornot)
       cobit(idatastream_item)='Datastream'
       ifbkloc(idatastream_item)=iloc
       isqlloc(iloc)=idatastream_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vint ',isql,trim(colname(isql)),idatastream_item,iloc,trim(cobit(idatastream_item))
     endif
   else
     idatastream_item =54
@@ -1832,6 +2043,7 @@ endif
       cobit(iscanline_item)='Scan line'
       ifbkloc(iscanline_item)=iloc
       isqlloc(iloc)=iscanline_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vint ',isql,trim(colname(isql)),iscanline_item,iloc,trim(cobit(iscanline_item))
     endif
   elseif (luser) then
     if ( TRIM(colname(isql)) == 'scanline' .and. iscanline_item==nindef .and. colnum(isql) /= 0 ) then
@@ -1860,6 +2072,7 @@ endif
       cobit(irtim_item)='Report time (hours)'
       ifbkloc(irtim_item)=iloc
       isqlloc(iloc)=irtim_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vint ',isql,trim(colname(isql)),irtim_item,iloc,trim(cobit(irtim_item))
     endif
   elseif (luser) then
     if ( TRIM(colname(isql)) == 'time' .and. irtim_item==nindef .and. colnum(isql) /= 0 ) then
@@ -1888,6 +2101,7 @@ endif
       cobit(idate_item)='Date yyyymmdd'
       ifbkloc(idate_item)=iloc
       isqlloc(iloc)=idate_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vint ',isql,trim(colname(isql)),idate_item,iloc,trim(cobit(idate_item))
     endif
   elseif (luser) then
     if ( TRIM(colname(isql)) == 'date' .and. idate_item==nindef .and. colnum(isql) /= 0 ) then
@@ -1917,6 +2131,7 @@ endif
       cobit(ipolarisation_item)='SMOS polarisation'
       ifbkloc(ipolarisation_item)=iloc
       isqlloc(iloc)=ipolarisation_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vint ',isql,trim(colname(isql)),ipolarisation,iloc,trim(cobit(ipolarisation))
     endif
   elseif (luser) then
     if ( TRIM(colname(isql)) == 'polarisation' .and. ipolarisation_item==nindef .and. colnum(isql) /= 0 ) then
@@ -1969,6 +2184,7 @@ endif
       cobit(irsta_item)='report status (bits 27-30)'
       ifbkloc(irsta_item)=iloc
       isqlloc(iloc)=irsta_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vint ',isql,trim(colname(isql)),irsta_item,iloc,trim(cobit(irsta_item))
     endif
   elseif (.not.luser) then
     irsta_item =23
@@ -1990,6 +2206,7 @@ endif
       cobit(irevt_item)='report/blk events (17+15bits)'
       ifbkloc(irevt_item)=iloc
       isqlloc(iloc)=irevt_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vint ',isql,trim(colname(isql)),irevt_item,iloc,trim(cobit(irevt_item))
     endif
   elseif (.not.luser) then
     irevt_item =24
@@ -2011,6 +2228,7 @@ endif
       cobit(irspe_item)='report-type specific events'
       ifbkloc(irspe_item)=iloc
       isqlloc(iloc)=irspe_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vint ',isql,trim(colname(isql)),irspe_item,iloc,trim(cobit(irspe_item))
     endif
   elseif (.not.luser) then
     irspe_item =25
@@ -2032,6 +2250,7 @@ endif
       cobit(idflg_item)='datum flags (4+4+4+4bits 16-31)'
       ifbkloc(idflg_item)=iloc
       isqlloc(iloc)=idflg_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vint ',isql,trim(colname(isql)),idflg_item,iloc,trim(cobit(idflg_item))
     endif
   elseif (.not.luser) then
     idflg_item =26
@@ -2053,6 +2272,7 @@ endif
       cobit(idevt_item)='datum events (bits 4-30)'
       ifbkloc(idevt_item)=iloc
       isqlloc(iloc)=idevt_item
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vint ',isql,trim(colname(isql)),idevt_item,iloc,trim(cobit(idevt_item))
     endif
   elseif (.not.luser) then
     idevt_item =27
@@ -2075,6 +2295,7 @@ if (trim(ctovsornot)=='mwimg' .or. trim(ctovsornot)=='not_tovs') then
       cobit(itbcloud_item)='Cloud/rain status'
       ifbkloc(itbcloud_item)=iloc
       isqlloc(iloc)=itbcloud_item 
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30)') 'Vint ',isql,trim(colname(isql)),itbcloud_item,iloc,trim(cobit(itbcloud_item))
     endif
   else
     itbcloud_item=75
@@ -2197,7 +2418,10 @@ endif
 
 enddo
 
+
 if (luser) iloc=maxval(colnum(:))
+
+
 
 
 nbfbk_int=iloc-nbfbk_real 
@@ -2321,6 +2545,24 @@ cobit(ifc2fit_item)='Normalised Forecast departure 2 fit'
 ifbkloc(ifc2fit_item)=iloc
 statgribParams(ifc2fit_item)=46
 
+write(6,'(a7,i5,i5,1x,a35,i5)') 'Virtual',28,ifbkloc(28),trim(cobit(28)),statgribParams(28)
+write(6,'(a7,i5,i5,1x,a35,i5)') 'Virtual',29,ifbkloc(29),trim(cobit(29)),statgribParams(29)
+write(6,'(a7,i5,i5,1x,a35)') 'Virtual',30,ifbkloc(30),trim(cobit(30))
+write(6,'(a7,i5,i5,1x,a35)') 'Virtual',31,ifbkloc(31),trim(cobit(31))
+write(6,'(a7,i5,i5,1x,a35,i5)') 'Virtual',32,ifbkloc(32),trim(cobit(32)),statgribParams(32)
+write(6,'(a7,i5,i5,1x,a35)') 'Virtual',33,ifbkloc(33),trim(cobit(33))
+write(6,'(a7,i5,i5,1x,a35,i5)') 'Virtual',35,ifbkloc(35),trim(cobit(35)),statgribParams(35)
+write(6,'(a7,i5,i5,1x,a35)') 'Virtual',36,ifbkloc(36),trim(cobit(36))
+write(6,'(a7,i5,i5,1x,a35)') 'Virtual',37,ifbkloc(37),trim(cobit(37))
+write(6,'(a7,i5,i5,1x,a35)') 'Virtual',39,ifbkloc(39),trim(cobit(39))
+write(6,'(a7,i5,i5,1x,a35)') 'Virtual',40,ifbkloc(40),trim(cobit(40))
+write(6,'(a7,i5,i5,1x,a35)') 'Virtual',41,ifbkloc(41),trim(cobit(41))
+write(6,'(a7,i5,i5,1x,a35)') 'Virtual',41,ifbkloc(41),trim(cobit(41))
+write(6,'(a7,i5,i5,1x,a35)') 'Virtual',43,ifbkloc(43),trim(cobit(43))
+write(6,'(a7,i5,i5,1x,a35)') 'Virtual',44,ifbkloc(44),trim(cobit(44))
+write(6,'(a7,i5,i5,1x,a35)') 'Virtual',45,ifbkloc(45),trim(cobit(45))
+write(6,'(a7,i5,i5,1x,a35,i5)') 'Virtual',56,ifbkloc(56),trim(cobit(56)),statgribParams(56)
+
 ! User defined obstat parameters (We treat here virtual items)
 if (lnewparams) then
  do ip=1, nbparams
@@ -2331,6 +2573,8 @@ if (lnewparams) then
      cobit(newpar_item(ip))=TRIM(NewParamName(ip))
      ifbkloc(newpar_item(ip))=iloc
      statgribParams(newpar_item(ip))=NewParamGribNum(ip)
+      write(6,'(a5,i4,1x,a30,i5,i5,1x,a30,i5)') 'VNEW ',isql,'--',newpar_item(ip),iloc,&
+         trim(cobit(newpar_item(ip))),statgribParams(newpar_item(ip)) 
    endif
  enddo
 endif
@@ -2358,16 +2602,16 @@ if (luser) then
   if (idflag_rej == nindef) call abor1('iniitemloc: idflag_rej is mandatory. Please add it to your request')
   if (idflag_pas == nindef) call abor1('iniitemloc: idflag_pas is mandatory. Please add it to your request')
 else
-  if (irtyp == nindef) call abor1('iniitemloc: codetype@hdr is mandatory. Please add it to your request')
+  if (irtyp == nindef .and. ireporttype == nindef) &
+  call abor1('iniitemloc: codetype@hdr is mandatory. Please add it to your request')
   if (idtyp == nindef) call abor1('iniitemloc: varno@body is mandatory. Please add it to your request')
   if (irins == nindef) call abor1('iniitemloc: sensor@hdr is mandatory. Please add it to your request')
   if (irlat == nindef) call abor1('iniitemloc: lat@hdr is mandatory. Please add it to your request')
   if (irlon == nindef) call abor1('iniitemloc: lon@hdr is mandatory. Please add it to your request')
   if (istid == nindef .and. ireporttype == nindef) &
-       call abor1('iniitemloc: statid@hdr or reportype@hdr is mandatory. Please add it to your request')
+  call abor1('iniitemloc: statid@hdr or reportype@hdr is mandatory. Please add it to your request')
   if (irtim == nindef) call abor1('iniitemloc: time@hdr is mandatory. Please add it to your request')
   if (idate == nindef) call abor1('iniitemloc: date@hdr is mandatory. Please add it to your request')
-  if (idflg == nindef) call abor1('iniitemloc: anflag@body is mandatory. Please add it to your request')
   if (idval == nindef) call abor1('iniitemloc: obsvalue@body is mandatory. Please add it to your request')
   if (idpre == nindef) call abor1('iniitemloc: press@body is mandatory. Please add it to your request')
   if (ifgdp == nindef) call abor1('iniitemloc: fg_depar@body is mandatory. Please add it to your request')
@@ -2376,5 +2620,7 @@ endif
 
 write(6,fmt='(3(A,I3))') 'iniitemloc:Calculated nbfbk_real=',nbfbk_real, &
     & '   nbfbk_int= ',nbfbk_int,'   nvirtual=  ',nvirtual
+
+  if (allocated(colname)) deallocate(colname)
 
 end

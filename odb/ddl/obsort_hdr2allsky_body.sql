@@ -20,5 +20,5 @@ CREATE VIEW obsort_hdr2allsky_body AS
      AND  paral($pe, target)
      AND (#allsky_body >= 1)
      AND (allsky_body.len@allsky > 0)
-     AND (obstype = $satem AND codetype = $ssmi)
+     AND (obstype = $allsky AND codetype = $ssmi)
 ;

@@ -1,0 +1,21 @@
+---------------------
+Output to stdout was:
+---------------------
+ Setting loglevel PROGRESS for stdout
+ Setting loglevel NOOP     for stderr
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] (BUFFERED) This is a test progress log message (1)
+ REALACC(7)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] (BUFFERED) This is a test warning log message (1)
+ ENDREALACC
+ REALACC(6)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] (BUFFERED) This is a test error log message (1)
+ ENDREALACC
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] This is a test progress log message (2)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] This is a test warning log message (2)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] This is a test error log message (2)
+---------------------
+Output to stderr was:
+---------------------
+---------------------
+command exit status = [0]
+---------------------

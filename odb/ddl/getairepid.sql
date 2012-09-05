@@ -14,3 +14,4 @@ CREATE VIEW getairepid AS
             varno==$t and obsvalue IS NOT NULL
       ORDERBY codetype, statid@hdr
 ;
+

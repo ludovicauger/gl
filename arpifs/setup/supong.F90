@@ -281,6 +281,10 @@ ELSEIF ( NSPONGE == 2 ) THEN
   ! determine mean geopotential of levels
   ! -----
 
+  ! ky: call to GPPREH+GPXYB+GPPREF must be replaced by:
+  ! CALL GPHPRE(1,NFLEVG,1,1,YRVAB,ZPIH,PXYB=ZXYB,PRESF=ZPIF)
+  ! [ZDPI,ZRDPI,ZLNPR,ZALPH,ZRTGR,ZRPI,ZRPP] must be replaced by ZXYB (last dim YYTXYB%NDIM)
+
   ! compute half level pressure
   ZPIH(NFLEVG) = ZPIS
   CALL GPPREH( &

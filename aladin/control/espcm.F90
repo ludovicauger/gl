@@ -16,7 +16,6 @@ SUBROUTINE ESPCM(CDCONF,LDESPCL,KCPLSPEC2,KCPLSPEC2V)
 !                        CDCONF='0': nothing done
 !                        CDCONF='A': SI scheme and horizontal diffusion done.
 !                        CDCONF='I': SI scheme done; no horizontal diffusion.
-!                        CDCONF='P': call to SPOS  
 !       LDESPCL        - T if spectral nudging at this time step.
 !       KCPLSPEC2      - local spectral dimension for spectral nudging.
 !       KCPLSPEC2V     - full-columns local spectral dimension for spectral nudging.
@@ -59,6 +58,8 @@ SUBROUTINE ESPCM(CDCONF,LDESPCL,KCPLSPEC2,KCPLSPEC2V)
 !        K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !        R. El Khatib and F. Voitus (Mar 2011): optimisations.
 !        K. Yessad (Feb 2012): simplifications for tests and CDCONF.
+!        K. Yessad (May 2012): externalisation of coupling.
+!        R. El Khatib 18-Jul-2012 Fullpos move away
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -133,14 +134,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+INTERFACE
+#include "espcpl.h"
+#include "espsc2r.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
 #include "espchor.intfb.h"
-#include "espcpl.intfb.h"
 #include "espcsi.intfb.h"
 #include "espnhsi.intfb.h"
 #include "espnhsi_geogw.intfb.h"
-#include "espsc2r.intfb.h"
-#include "spos.intfb.h"
 #include "trmtos.intfb.h"
 #include "trstom.intfb.h"
 
@@ -169,13 +172,7 @@ ELSE
   IOFF=NPTRSV(MYSETV)-1
 ENDIF
 
-IF (CDCONF == 'P') THEN
-
-  ! * FILTERING OF FULL-POS SPECTRAL FIELDS.
-
-  CALL SPOS
-
-ELSEIF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
+IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
 
  IF (LR3D) THEN
 

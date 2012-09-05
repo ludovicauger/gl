@@ -1,4 +1,4 @@
-SUBROUTINE LARMES2(YDSL,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,KFLDX,&
+SUBROUTINE LARMES2(YDSL,KPROMA,KSTART,KPROF,KFLDN,KFLDX,&
  & KULOUT,KSTABUF,&
  & KVLAG,KWLAG,&
  & KITER,PVMAX1,PVMAX2,LDPLANE,LDSETTLS,LDELTRA,&
@@ -35,8 +35,6 @@ SUBROUTINE LARMES2(YDSL,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,KFLDX,&
 !          KSTART  - first element of arrays where
 !                    computations are performed.
 !          KPROF   - depth of work.
-!          KGLN    - lower dimension for latitude.
-!          KGLX    - upper dimension for latitude.
 !          KFLDN   - number of the first field.
 !          KFLDX   - number of the last field.
 !          KULOUT  - output logical unit.
@@ -119,6 +117,7 @@ SUBROUTINE LARMES2(YDSL,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,KFLDX,&
 !      K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !      G. Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !      G. Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TCSGEOM
+!      G. Mozdzynski (May 2012): further cleaning
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -134,14 +133,12 @@ IMPLICIT NONE
 
 TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KGLN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KGLX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(KGLN:KGLX) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(YDSL%NDGSAH:YDSL%NDGENH) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVLAG 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KWLAG 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KITER 
@@ -167,8 +164,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTS62
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTS22 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOCEN 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMUCEN 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(KGLN:KGLX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLATI(KGLN:KGLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(YDSL%NDGSAH:YDSL%NDGENH) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLATI(YDSL%NDGSAH:YDSL%NDGENH) 
 TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
 TYPE(TCSGEOM)     ,INTENT(IN)    :: YDCSGEOM
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLON(KPROMA) 
@@ -358,7 +355,7 @@ DO JITER=1,KITER
 !                   ZZUZ0,ZZVZ0,LLQMHW,LLQMHP
 !                   are not used in this call of LARCIN2.
 
-    CALL LARCIN2(YDSL,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,KFLDX,&
+    CALL LARCIN2(YDSL,KPROMA,KSTART,KPROF,KFLDN,KFLDX,&
      & KSTABUF,&
      & IWISA,IXLAG,IROT,LDPLANE,&
      & LLQMHW,LLQMHP,&

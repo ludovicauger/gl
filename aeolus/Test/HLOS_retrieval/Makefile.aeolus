@@ -4,7 +4,7 @@
 #                                                      #
 #    Written by:  Jos de Kloe/David Tan                #
 #    created:     31-Aug-2006                          #
-#    last change: 31-Aug-2006                          #
+#    last change: 01-Jun-2011                          #
 #------------------------------------------------------#
 
 # implemented tests:
@@ -17,10 +17,6 @@
 # General settings and compiler options
 include  ../../Makeoptions
 
-# Settings for the Tests (defines the OSTYPE and the diff command)
-# not used anymore
-#include  ../TestMakeoptions
-
 # directory in which the module to be tested can be found
 TESTINGDIR  = ../../HLOS_retrieval/
 
@@ -31,10 +27,10 @@ EXECUTABLE1 = Test_HLOS_Retrieval
 DATADIR     = ../../input_rpt/
 DATAFILE    = backscatterdata.dat
 
-#------------------------------------------------------------------------------------
+#----------------------------------------------------------------------------
 # run the simple test on the multiple BRC datafiles introduced in view amd9
 # these datafiles have differing rangebin definition for Mie and Rayleigh
-#------------------------------------------------------------------------------------
+#----------------------------------------------------------------------------
 
 DATAFILE8   = backscatterdata_scene_S_desertdust.dat
 
@@ -58,7 +54,8 @@ $(TEST10): $(TESTOUTPUT10)
 #--------------------------------------------------------------------
 $(TESTOUTPUT10): $(EXECUTABLE1)
 	@$(LN) $(LNFLAGS) $(DATAFILE8) $(DATAFILE)
-	@-./$(EXECUTABLE1) -nocloud > $(TESTOUTPUT10)
+	@-./$(EXECUTABLE1) -nocloud > $(TESTOUTPUT10).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT10).tmp $(TESTOUTPUT10)
 
 #--------------------------------------------------------------------
 # make symlinks to the executables and datafiles
@@ -80,5 +77,5 @@ clean:
 	@$(RM) $(RMFLAGS) $(DATAFILE8)
 	@$(RM) $(RMFLAGS) $(DATAFILE)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE1)
-
+	@$(RM) $(RMFLAGS) *.tmp
 #--------------------------------------------------------------------

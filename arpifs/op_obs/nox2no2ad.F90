@@ -213,6 +213,8 @@ ENDDO
 
 !*    1.4.2 Calculate integrated cloud cover above level - adapted from cldpp.f90
 ALLOCATE(ZCCINT5(KDLEN,NFLEVG))
+!DJS Fix
+ZCCINT5=0.0_JPRB
 DO JLEN=1,ILEN
   ZCCINT5(JLEN,1)=1.0_JPRB-MIN(MAX(PCCF5(JLEN,1),REPCLC),1.0_JPRB-REPCLC)
 ENDDO

@@ -62,7 +62,7 @@ C
       INTEGER           :: IOBS,NROWS,IMAXOBS
       INTEGER		:: IBEAM(1:4)
       LOGICAL           :: LASC,LDESC,LOUTER,LINNER,LFORE,LAFT,LFLUSH
-      LOGICAL           :: LEND,LOK,LBUCK
+      LOGICAL           :: LEND,LOK,LBUCK,LSPBIAS
   
 C     STATS
       TYPE (DSTAT)      :: XDAT(NWVC,NANT,NVALS)
@@ -80,6 +80,7 @@ C*          1. CRACK OPTIONS
 C              -------------
 C     DEFAULT VALUES
       CINPUT="" ; COUTPUT="" ; CBIAS="" ; IMAXOBS=NMAXOBS
+      LSPBIAS=.FALSE.
       
       DO
         IOPTVAL=GETOPT(OPTIONS,CARG)
@@ -209,7 +210,7 @@ C   -   End statistics
 C   -  Invert wind for given row and write to BUFR output file
         IF (LFLUSH) THEN
 		   
-	CALL INVERT_OWIND(XDAT,WIND)
+	CALL INVERT_OWIND(XDAT,WIND,LSPBIAS)
 	   	   
 	CALL OSCAT_WRITE_BUFR(IU_OUT,XDAT,WIND)
 	   GO TO 100
@@ -220,10 +221,34 @@ C   -  Extract data from BUFR
            
        DO NBEAM=1,NANT 
 		
-	IFLAG =NINT(BVALS(JOFLAG,NBEAM))
-	IFLS  =NINT(BVALS(JOFLS, NBEAM))
-	IWVQF =NINT(BVALS(JWVQF, NBEAM))
-	IDISAT=BVALS(JDISAT,NBEAM)
+! DJS Fix 
+!       IFLAG =NINT(BVALS(JOFLAG,NBEAM))
+!       IFLS  =NINT(BVALS(JOFLS, NBEAM))
+!       IWVQF =NINT(BVALS(JWVQF, NBEAM))
+!       IDISAT=BVALS(JDISAT,NBEAM)
+
+        IF(BVALS(JOFLAG,NBEAM) .NE. 1.7E38 )THEN
+          IFLAG =NINT(BVALS(JOFLAG,NBEAM))
+        ELSE
+          CYCLE
+        ENDIF
+        IF(BVALS(JOFLS, NBEAM) .NE. 1.7E38 )THEN
+          IFLS  =NINT(BVALS(JOFLS, NBEAM))
+        ELSE
+          CYCLE
+        ENDIF
+        IF(BVALS(JWVQF, NBEAM) .NE. 1.7E38 )THEN
+          IWVQF =NINT(BVALS(JWVQF, NBEAM))
+        ELSE
+          CYCLE
+        ENDIF
+        IF(BVALS(JDISAT, NBEAM) .NE. 1.7E38 )THEN
+          IDISAT=BVALS(JDISAT,NBEAM)
+        ELSE
+          CYCLE
+        ENDIF
+! DJS Fix 
+
 	
 	CALL DECODE_OSCAT_FLAG(IFLAG,IFLS,IWVQF,IDISAT,
      +                         LOK,LASC,LDESC,IBEAM,NBEAM)

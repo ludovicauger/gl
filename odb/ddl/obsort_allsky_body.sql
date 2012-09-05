@@ -12,7 +12,7 @@ SET $pe = 0;
 CREATE VIEW obsort_allsky_body AS
   SELECT target, seqno, "*@allsky_body"
     FROM index, hdr, sat, radiance, allsky, allsky_body, body
-   WHERE obstype = $satem
+   WHERE obstype = $allsky
      AND codetype = $ssmi
      AND (   ($all = 1)
 	  OR ($all = 0 AND report_status.active@hdr = 1 AND datum_status.active@body = 1)

@@ -14,9 +14,9 @@ program TestL2BC_SPH
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2BC_SPH, only: L2BC_SPH_type, Init_L2BC_SPH, Print_L2BC_SPH, &
-                      GetByteSize_L2B_SPH_KVT
-  USE ErrorHandler, only: no_error, program_abort
-  USE Logging, only: logmsg,log_error
+                      GetByteSize_L2BC_SPH_KVT
+  USE ErrorHandler, only: no_error
+  USE Logging, only: logmsg,log_error, program_abort
   USE L2BC_DS_Settings, only: Set_Default_L2BCds_Settings, &
                               Get_Cmdline_Options_L2BCds,  &
                               Print_L2BCds_Settings
@@ -64,10 +64,10 @@ program TestL2BC_SPH
   call print_L2BC_SPH(test_L2BC_SPH, "test_L2BC_SPH", L2C_flag,error_flag)
   if (error_flag .ne. no_error) call program_abort(error_flag,"print_L2BC_SPH")
 
-  size = GetByteSize_L2B_SPH_KVT()
-  print *,"GetByteSize_L2B_SPH_KVT()                = ",size
-  size = GetByteSize_L2B_SPH_KVT(L2C_flag=.true.)
-  print *,"GetByteSize_L2B_SPH_KVT(L2C_flag=.true.) = ",size
+  size = GetByteSize_L2BC_SPH_KVT()
+  print *,"GetByteSize_L2BC_SPH_KVT()                = ",size
+  size = GetByteSize_L2BC_SPH_KVT(L2C_flag=.true.)
+  print *,"GetByteSize_L2BC_SPH_KVT(L2C_flag=.true.) = ",size
 
   deallocate(test_L2BC_SPH)
 
