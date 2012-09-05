@@ -907,13 +907,15 @@ write(0,*) 'BEGIN of sat_hist_plot'
                       statH(ig,isat)%array_data(ifov,jf,is,ichan1,iflag,ip,ict) /= 0. ) then
                     znum(ig,jf,it)=znum(ig,jf,it)+statH(ig,isat)%array_data(ifov,idx_nbr,is,ichan1,iflag,ip,ict)
                     plotarr(ig,jf,it)=plotarr(ig,jf,it)+&
-                     statH(ig,isat)%array_data(ifov,jf,is,ichan1,iflag,ip,ict)*statH(ig,isat)%array_data(ifov,idx_nbr,is,ichan1,iflag,ip,ict)
+                     statH(ig,isat)%array_data(ifov,jf,is,ichan1,iflag,ip,ict)*statH(ig,isat)%array_data(ifov,idx_nbr,is,ichan1, &
+                      & iflag,ip,ict)
                   endif
                   if ( lmerge_orbit .and. statH2(ig,isat)%array_data(ifov,jf,is,ichan1,iflag,ip,ict) /= grib_missing .and. &
                      statH2(ig,isat)%array_data(ifov,jf,is,ichan1,iflag,ip,ict) /= 0. ) then
                     znum(ig,jf,it)=znum(ig,jf,it)+statH2(ig,isat)%array_data(ifov,idx_nbr,is,ichan1,iflag,ip,ict)
                     plotarr(ig,jf,it)=plotarr(ig,jf,it)+&
-                     statH2(ig,isat)%array_data(ifov,jf,is,ichan1,iflag,ip,ict)*statH2(ig,isat)%array_data(ifov,idx_nbr,is,ichan1,iflag,ip,ict)
+                     statH2(ig,isat)%array_data(ifov,jf,is,ichan1,iflag,ip,ict)*statH2(ig,isat)%array_data(ifov,idx_nbr,is, &
+                       & ichan1,iflag,ip,ict)
                   endif
                 endif
               endif

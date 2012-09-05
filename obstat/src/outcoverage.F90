@@ -192,7 +192,8 @@ read(chst,fmt='(i8)',err=995) IGsat
              qc_pge
            elseif (mfbk(jd,iobtyp) == 1 ) then
              coverage_type="SYNOP"
-             WRITE(iunit_coverage_used, '(A,X,I8.8,X,I6.6,3(X,I3.3),X,2(X,F7.2),X,A1,A,A1,X,5(X,F14.2),4(X,I1),X,F9.2,X,F9.2,X,F5.3)') &
+             WRITE(iunit_coverage_used, &
+               & '(A,X,I8.8,X,I6.6,3(X,I3.3),X,2(X,F7.2),X,A1,A,A1,X,5(X,F14.2),4(X,I1),X,F9.2,X,F9.2,X,F5.3)') &
              coverage_type,mfbk(jd,idate),mfbk(jd,irtim),coverage_obstype,mfbk(jd,irtyp),mfbk(jd,iobsubtyp),rfbk(jd,irlat),&
              rfbk(jd,irlon),"'",TRIM(chst),"'",rfbk(jd,idtyp),&
              rfbk(jd,idval),rfbk(jd,ibcor),rfbk(jd,iandp),rfbk(jd,ifgdp),iactive,ipassive,irejected,ibklisted,rfbk(jd,idpre),&
@@ -213,14 +214,16 @@ read(chst,fmt='(i8)',err=995) IGsat
              qc_pge
            elseif (mfbk(jd,iobtyp) == 5 ) then
              coverage_type="RS"
-             WRITE(iunit_coverage_used, '(A,X,I8.8,X,I6.6,3(X,I3.3),X,2(X,F7.2),X,A1,A,A1,X,F9.2,X,5(X,F14.2),4(X,I1),X,I3.3,X,F5.3)') &
+             WRITE(iunit_coverage_used, &
+               & '(A,X,I8.8,X,I6.6,3(X,I3.3),X,2(X,F7.2),X,A1,A,A1,X,F9.2,X,5(X,F14.2),4(X,I1),X,I3.3,X,F5.3)') &
              coverage_type,mfbk(jd,idate),mfbk(jd,irtim),coverage_obstype,mfbk(jd,irtyp),mfbk(jd,iobsubtyp),rfbk(jd,irlat),&
              rfbk(jd,irlon),"'",TRIM(chst),"'",rfbk(jd,idpre),rfbk(jd,idtyp),&
              rfbk(jd,idval),rfbk(jd,ibcor),rfbk(jd,iandp),rfbk(jd,ifgdp),iactive,ipassive,irejected,ibklisted, isonde_type,&
              qc_pge
            elseif (mfbk(jd,iobtyp) == 6) then
              coverage_type="PILOT"
-             WRITE(iunit_coverage_used, '(A,X,I8.8,X,I6.6,3(X,I3.3),X,2(X,F7.2),X,A1,A,A1,X,F9.2,X,5(X,F14.2),4(X,I1),X,I3.3,X,F5.3)') &
+             WRITE(iunit_coverage_used, &
+               & '(A,X,I8.8,X,I6.6,3(X,I3.3),X,2(X,F7.2),X,A1,A,A1,X,F9.2,X,5(X,F14.2),4(X,I1),X,I3.3,X,F5.3)') &
              coverage_type,mfbk(jd,idate),mfbk(jd,irtim),coverage_obstype,mfbk(jd,irtyp),mfbk(jd,iobsubtyp),rfbk(jd,irlat),&
              rfbk(jd,irlon),"'",TRIM(chst),"'",rfbk(jd,idpre),rfbk(jd,idtyp),&
              rfbk(jd,idval),rfbk(jd,ibcor),rfbk(jd,iandp),rfbk(jd,ifgdp),iactive,ipassive,irejected,ibklisted, isonde_type,&

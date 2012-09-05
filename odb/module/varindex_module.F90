@@ -106,7 +106,8 @@ USE init_module
     INTEGER(KIND=JPIM)                                :: r_cldcover
     INTEGER(KIND=JPIM)                                :: r_rad_body
     INTEGER(KIND=JPIM)                                :: r_collocated_imager_info
-    INTEGER(KIND=JPIM)                                :: r_asr_pclear, r_asr_pcloudy, r_asr_pcloudy_low, r_asr_pcloudy_middle, r_asr_pcloudy_high
+    INTEGER(KIND=JPIM)                                :: r_asr_pclear, r_asr_pcloudy, r_asr_pcloudy_low, r_asr_pcloudy_middle, &
+                                                       & r_asr_pcloudy_high
     end type rad_t
 
     type (rad_t)                                      :: idx_rad

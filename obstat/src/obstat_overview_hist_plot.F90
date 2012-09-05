@@ -574,7 +574,8 @@ program sat_overview_hist_plot
                      endif
                      if ( lmerge_orbit .and. statH2(ig,isat)%array_data(ifov,jf,isurf,ich,1,ip,ict) /= grib_missing) then
                        znum(jf,it)=znum(jf,it)+statH2(ig,isat)%array_data(ifov,jf,isurf,ich,1,ip,ict)
-                       plotarr(ig,ich,iarea,jf,it)=plotarr(ig,ich,iarea,jf,it)+statH2(ig,isat)%array_data(ifov,jf,isurf,ich,1,ip,ict)
+                       plotarr(ig,ich,iarea,jf,it)=plotarr(ig,ich,iarea,jf,it)+statH2(ig,isat)%array_data(ifov,jf,isurf,ich,1,ip,&
+                         & ict)
                      endif
                    elseif (jf == idx_nbr .or. jf == idx_nbr_disp) then
                      if ( statH(ig,isat)%array_data(ifov,jf,isurf,ich,iflag,ip,ict) /= grib_missing) then
@@ -750,7 +751,8 @@ program sat_overview_hist_plot
           if (runthrough == 1) then
                 !PRINT*,'Plotting departures'
                 if (lscan) then
-                  ctitle4='Departures'//TRIM(y_tit(1))//': blue = uncorrected, red = bias corrected +/- SD (dots) [scan pos in x-axis]'
+                  ctitle4='Departures'//TRIM(y_tit(1))// &
+                    & ': blue = uncorrected, red = bias corrected +/- SD (dots) [scan pos in x-axis]'
                 else
                   ctitle4='Departures'//TRIM(y_tit(1))//': blue = uncorrected, red = bias corrected +/- SD (dots)'
                 endif

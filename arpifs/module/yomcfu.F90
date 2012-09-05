@@ -9,87 +9,47 @@ SAVE
 
 !     ------------------------------------------------------------
 
-!*    CONTROLS FLUX ACCUMULATION
+!*    Contains variables to control activation of cumulated fluxes.
 
-! LCUMFU = .F.   ===> EVERYTHING SWITCH OFF
-! LREACFU= .T.   ===> READ FIRST INPUT ON HISTORY FILE
+INTEGER(KIND=JPIM), PARAMETER :: JPFUST=40    ! maximum number of timesteps where CFU can be activated
+INTEGER(KIND=JPIM), PARAMETER :: JPMXCFU=99   ! maximum number of CFU fields
+INTEGER(KIND=JPIM) :: NCFUTS(0:JPFUST)        ! array containing flux accumulation write-up steps
+INTEGER(KIND=JPIM) :: NFRRC                   ! frequency for clear sky radiation calculation
+INTEGER(KIND=JPIM) :: NFRCFU                  ! frequency of write up of flux diagnostics
+INTEGER(KIND=JPIM) :: NFDCFU                  ! total number of fields in buffer
+INTEGER(KIND=JPIM) :: NTYPCFU                 ! number of fluxes types in buffer
 
-! LSTRD  = .T.   ===> GRAVITY WAVE DRAG MOMENTUM FLUX
-! LTSTRD  = .T.       => AT ALL LEVELS
-! LSTRC  = .T.   ===> CONVECTIVE  Q,CPT,MOMENTUM FLUXES
-! LTSTRC  = .T.       => AT ALL LEVELS
-! LSTRT  = .T.   ===> TURBULENT   Q,CPT,MOMENTUM FLUXES
-! LTSTRT  = .T.       => AT ALL LEVELS
-! LFPLC  = .T.   ===> CONVECTIVE PRECIP
-! LTFPLC  = .T.       => AT ALL LEVELS
-! LFPLCG  = .T.   ===> CONVECTIVE PRECIP as GRAUPEL
-! LFPLCH  = .T.   ===> CONVECTIVE PRECIP as HAIL
-! LFPLS  = .T.   ===> STRATIFORM PRECIP
-! LTFPLS  = .T.       => AT ALL LEVELS
-! LFPLSG  = .T.   ===> STRATIFORM PRECIP as GRAUPEL
-! LFPLSH  = .T.   ===> STRATIFORM PRECIP as HAIL
-! LFR    = .T.   ===> RADIATION FLUXES
-! LTFR    = .T.       => AT ALL LEVELS
-! LTNEB   = .T.   ===> CLOUDINESS AT ALL LEVELS
-! LNEBTT = .T.   ===> TOTAL CLOUDINESS
-! LNEBPAR= .T.   ===> PARTIAL CLOUDINESS
-! LFSF   = .T.   ===> SURFACE FLUXES
-! LFSOIL = .T.   ===> SOIL FLUXES
-! LAMIP  = .T.   ===> AMIP OUTPUT
-! LFRRC  = .T.   ===> CLEAR SKY RADIATION CALCULATION
-! LRAYS  = .T.   ===> MORE RADIATIVE FLUXES
-! LRAYD  = .T.   ===> DOWNWARDS SURFACE RADIATIVE FLUXES
-! LFDUTP = .T.   ===> FILTERED DURATION OF TOTAL PRECIPITATIONS
-! LMOON = .T.    ===> MOON RADIATION
+TYPE(fluxes_descriptor) :: TYPE_CFU(JPMXCFU)  ! contains the fluxes descriptor for the CFU
 
-! NFRRC               FREQUENCY FOR CLEAR SKY RADIATION CALCULATION
-
-! NFRCFU  : FREQUENCY OF WRITE UP OF FLUX DIAGNOSTICS
-! NCFUTS  : ARRAY CONTAINING FLUX ACCUMULATION WRITE-UP STEPS
-!     SEE YOMCT0 FOR EXPLANATION
-
-! NFDCFU : total number of fields in buffer
-! NTYPCFU: number of fluxes types in buffer
-
-INTEGER(KIND=JPIM), PARAMETER :: JPFUST=40
-INTEGER(KIND=JPIM), PARAMETER :: JPMXCFU=99
-INTEGER(KIND=JPIM) :: NCFUTS(0:JPFUST)
-INTEGER(KIND=JPIM) :: NFRRC
-INTEGER(KIND=JPIM) :: NFRCFU
-INTEGER(KIND=JPIM) :: NFDCFU
-INTEGER(KIND=JPIM) :: NTYPCFU
-
-TYPE(fluxes_descriptor) :: TYPE_CFU(JPMXCFU)
-
-LOGICAL :: LCUMFU
-LOGICAL :: LREACFU
-LOGICAL :: LSTRD
-LOGICAL :: LSTRC
-LOGICAL :: LSTRT
-LOGICAL :: LFPLC
-LOGICAL :: LFPLCG
-LOGICAL :: LFPLCH
-LOGICAL :: LFPLS
-LOGICAL :: LFPLSG
-LOGICAL :: LFPLSH
-LOGICAL :: LFR
-LOGICAL :: LAMIP
-LOGICAL :: LRAYS
-LOGICAL :: LRAYD
-LOGICAL :: LNEBTT
-LOGICAL :: LFSF
-LOGICAL :: LFSOIL
-LOGICAL :: LNEBPAR
-LOGICAL :: LTSTRD
-LOGICAL :: LTSTRC
-LOGICAL :: LTSTRT
-LOGICAL :: LTFPLC
-LOGICAL :: LTFPLS
-LOGICAL :: LTFR
-LOGICAL :: LTNEB
-LOGICAL :: LFDUTP
-LOGICAL :: LMOON
-LOGICAL :: LFRRC
+LOGICAL :: LCUMFU                             ! controls switch on/off all CFU
+LOGICAL :: LREACFU                            ! read first input on historic file if .T.
+LOGICAL :: LSTRD                              ! activates gravity wave drag momentum CFU if .T.
+LOGICAL :: LSTRC                              ! activates contribution of convection to U, V, q and (cp T) CFU if .T.
+LOGICAL :: LSTRT                              ! activates contribution of turbulence to U, V, q and (cp T) CFU if .T.
+LOGICAL :: LFPLC                              ! activates convective precipitation CFU if .T.
+LOGICAL :: LFPLCG                             ! activates convective graupels CFU if .T.
+LOGICAL :: LFPLCH                             ! activates convective hail CFU if .T.
+LOGICAL :: LFPLS                              ! activates stratiform precipitation CFU if .T.
+LOGICAL :: LFPLSG                             ! activates stratiform graupels CFU if .T.
+LOGICAL :: LFPLSH                             ! activates stratiform hail CFU if .T.
+LOGICAL :: LFR                                ! activates radiation CFU if .T.
+LOGICAL :: LAMIP                              ! activates AMIP output if .T.
+LOGICAL :: LRAYS                              ! activates more radiative CFU if .T.
+LOGICAL :: LRAYD                              ! activates downwards surface radiative CFU if .T.
+LOGICAL :: LNEBTT                             ! activates total cloudiness CFU if .T.
+LOGICAL :: LFSF                               ! activates surface CFU if .T.
+LOGICAL :: LFSOIL                             ! activates soil CFU if .T.
+LOGICAL :: LNEBPAR                            ! activates partial cloudiness CFU if .T.
+LOGICAL :: LTSTRD                             ! activates gravity wave drag momentum CFU at all levels if .T.
+LOGICAL :: LTSTRC                             ! activates contribution of convection to U, V, q and (cp T) CFU at all levels if .T.
+LOGICAL :: LTSTRT                             ! activates contribution of turbulence to U, V, q and (cp T) CFU at all levels if .T.
+LOGICAL :: LTFPLC                             ! activates convective precipitation CFU at all levels if .T.
+LOGICAL :: LTFPLS                             ! activates stratiform precipitation CFU at all levels if .T.
+LOGICAL :: LTFR                               ! activates radiation CFU at all levels if .T.
+LOGICAL :: LTNEB                              ! activates cloudiness CFU at all levels if .T.
+LOGICAL :: LFDUTP                             ! activates filtered duration of total precipitations CFU if .T.
+LOGICAL :: LMOON                              ! activates moon radiation CFU if .T.
+LOGICAL :: LFRRC                              ! activates clear sky radiation calculation if .T.
 
 !     ------------------------------------------------------------
 END MODULE YOMCFU

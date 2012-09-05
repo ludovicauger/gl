@@ -214,7 +214,8 @@ do jpool=1,nmypools
             reshaped_values(j_time, x(jr, ii_scanpos))%time = int(x(jr, ii_time))
             if (reshaped_values(j_time, x(jr, ii_scanpos))%done) then
             jf=index_row(j_time, x(jr, ii_scanpos))
-            write(0,*) 'Error done already! ',  x(jr, 1), x(jf, 1), jr, x(jr, ii_scanpos), current_satid, x(jr,ii_date), x(jr, ii_time), x(jr,11), &
+            write(0,*) 'Error done already! ',  x(jr, 1), x(jf, 1), jr, x(jr, ii_scanpos), current_satid, x(jr,ii_date), &
+              & x(jr, ii_time), x(jr,11), &
             jf, x(jf, ii_scanpos), x(jf,ii_date), x(jf, ii_time), x(jf, 11), & 
             tdiff, ref_tdiff, pred_date, pred_time
           endif
@@ -306,7 +307,8 @@ contains
                       if (nb_elem  == sum(m%mask_values) )  then
                          x(index_row(js+m%center_y-1, jp+m%center_x-1), ii_obsvalue) = newvalue / nb_elem
                          if (nb_elem > 1) then
-                           variance = nb_elem/(nb_elem-1)*(newvalue2/nb_elem - x(index_row(js+m%center_y-1, jp+m%center_x-1), ii_obsvalue)**2)
+                           variance = nb_elem/(nb_elem-1)*(newvalue2/nb_elem - x(index_row(js+m%center_y-1, jp+m%center_x-1), &
+                             & ii_obsvalue)**2)
                            x(index_row(js+m%center_y-1, jp+m%center_x-1), ii_stdev_averaged) &
                              &                 = sqrt(max(0.0_JPRB,variance))
                          endif

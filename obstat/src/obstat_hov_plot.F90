@@ -788,14 +788,16 @@ PROGRAM sat_hov_plot
                   if (l_stdv(jf) .or. l_rms(jf)) Z12=statH(1,isat)%array_data(ifov,fields_idx(jf),1,ichan1,iflag,ip,ict)
                   if (lsubstract) ZN2=statH(2,isat)%array_data(ifov,idx_nbr,1,ichan1,iflag,ip,ict)
                   if (lsubstract) Z21=statH(2,isat)%array_data(ifov,jf,1,ichan1,iflag,ip,ict)
-                  if (lsubstract .and. (l_stdv(jf) .or. l_rms(jf))) Z22=statH(2,isat)%array_data(ifov,fields_idx(jf),1,ichan1,iflag,ip,ict)
+                  if (lsubstract .and. (l_stdv(jf) .or. l_rms(jf))) Z22=statH(2,isat)%array_data(ifov,fields_idx(jf),1,&
+                    & ichan1,iflag,ip,ict)
                   if (lmerge_orbit) then
                     ZN1_2=statH2(1,isat)%array_data(ifov,idx_nbr,1,ichan1,iflag,ip,ict)
                     Z11_2=statH2(1,isat)%array_data(ifov,jf,1,ichan1,iflag,ip,ict)
                     if (l_stdv(jf) .or. l_rms(jf)) Z12_2=statH2(1,isat)%array_data(ifov,fields_idx(jf),1,ichan1,iflag,ip,ict)
                     if (lsubstract) ZN2_2=statH2(2,isat)%array_data(ifov,idx_nbr,1,ichan1,iflag,ip,ict)
                     if (lsubstract) Z21_2=statH2(2,isat)%array_data(ifov,jf,1,ichan1,iflag,ip,ict)
-                    if (lsubstract .and. (l_stdv(jf) .or. l_rms(jf))) Z22_2=statH2(2,isat)%array_data(ifov,fields_idx(jf),1,ichan1,iflag,ip,ict)
+                    if (lsubstract .and. (l_stdv(jf) .or. l_rms(jf))) Z22_2=statH2(2,isat)%array_data(ifov,fields_idx(jf),&
+                      & 1,ichan1,iflag,ip,ict)
                   endif
                   ! for missing grid points set values to zero
                   if (Z11 == grib_missing) ZN1=0.
@@ -2308,7 +2310,8 @@ SUBROUTINE mag_hov(mode,array,ndata,times,yval_plot,xval_plot,l_hov_lat,l_hov_lo
      CALL PSETC('AXIS_TITLE_TEXT',trim(cyaxis))
    ENDIF
 
-   IF (.not.l_hov_lat .and. .not.l_hov_lon .and. (trim(mode) == 'iasi' .OR. trim(mode) == 'airs' .OR. trim(mode) == 'windspeed') ) THEN
+   IF (.not.l_hov_lat .and. .not.l_hov_lon .and. (trim(mode) == 'iasi' .OR. trim(mode) == 'airs' &
+     & .OR. trim(mode) == 'windspeed') ) THEN
         CALL PSETC ('AXIS_TICK_LABEL_TYPE','LABEL_LIST')
         CALL PSET1C('AXIS_TICK_LABEL_LIST',yval_plot_chan, nyvals+1)
         call psetc('AXIS_TICK_LABEL_FORMAT','(I4)')

@@ -10,113 +10,63 @@ SAVE
 
 !     ------------------------------------------------------------
 
-!*    CONTROLS INSTANTANEOUS FLUXES
+!*    Contains variables to control activation of instantaneous fluxes.
 
-! LXFU = .F.     ===> EVERYTHING SWITCH OFF
-! LREAXFU= .T.   ===> READ FIRST INPUT ON HISTORY FILE
+INTEGER(KIND=JPIM), PARAMETER :: JPFUXT=240  ! maximum number of timesteps where XFU can be activated
+INTEGER(KIND=JPIM), PARAMETER :: JPMXXFU=199 ! maximum number of XFU fields
 
-! LXTRD  = .T.   ===> GRAVITY WAVE DRAG MOMENTUM FLUX
-! LTXTRD  = .T.       => AT ALL LEVELS
-! LXTRC  = .T.   ===> CONVECTIVE  Q,CPT,MOMENTUM FLUXES
-! LTXTRC  = .T.       => AT ALL LEVELS
-! LXTRT  = .T.   ===> TURBULENT   Q,CPT,MOMENTUM FLUXES
-! LTXTRT  = .T.       => AT ALL LEVELS
-! LXPLC  = .T.   ===> CONVECTIVE PRECIP
-! LXPLCG  = .T.   ===> CONVECTIVE PRECIP as GRAUPEL
-! LXPLCH  = .T.   ===> CONVECTIVE PRECIP as HAIL
-! LXPLS  = .T.   ===> STRATIFORM PRECIP
-! LXPLSG  = .T.   ===> STRATIFORM PRECIP as GRAUPEL
-! LXPLSH  = .T.   ===> STRATIFORM PRECIP as HAIL
-! LXR    = .T.   ===> RADIATION FLUXES
-! LTXR    = .T.       => AT ALL LEVELS
-! LTXNEB  = .T.   ===> CLOUDINESS AT ALL LEVELS
-! LTXQICE = .T.   ===> TOTAL ICE WATER CONTENT AT ALL LEVELS
-! LTXQLI  = .T.   ===> TOTAL LIQUID WATER CONTENT AT ALL LEVELS
-! LXNEBTT= .T.   ===> TOTAL CLOUDINESS
-! LXNEBPA= .T.   ===> PARTIAL CLOUDINESS
-! LXCLS  = .T.   ===> U,V,T,Q,RH AT 2 OR 10 M HEIGHT (TIME T-DT)
-! LXMWINDCLS = .T.  ===> mean of U and V at 10m
-! LXSOIL = .T.   ===> SOIL FLUXES
-! LXICV = .T.    ===> INDEXES OF CONVECTION (CAPE & MOCON)
-! LXCLP = .T.    ===> Height (in meters) of PBL
-! LXTGST = .T.   ===> Gusts as U & V
-! LXXGST = .T.   ===> Extreme gusts as U & V
-! LXTTCLS = .T.  ===> Extreme temperatures at 2 meters
-! LXHHCLS = .T.  ===> Extreme relative moistures at 2 meters
-! LXQCLS = .T.   ===> Specific moisture at 2 meters
-! LXTHW = .T.    ==> Theta'w' surface flux
-! LXXDIAGH = .T. ==> Extreme value of hail diagnostic (AROME) 
+TYPE(fluxes_descriptor) :: TYPE_XFU(JPMXXFU) ! contains the fluxes descriptor for the XFU
 
-! NFRXFU  : FREQUENCY OF WRITE UP OF FLUX DIAGNOSTICS
-! NXFUTS  : ARRAY CONTAINING INSTANTANEOUS FLUX WRITE-UP STEPS
-! NFRRAZ  : FREQUENCY OF RESET OF FLUX DIAGNOSTICS
-! NRAZTS  : ARRAY CONTAINING INSTANTANEOUS FLUX RESET STEPS
-! N1RAZ   : OVER-RIDING SWITCH FOR INSTANTANEOUS FLUX RESET (0=FALSE)
-!     SEE YOMCT0 FOR EXPLANATION
+REAL(KIND=JPRB),ALLOCATABLE:: RMWINDCALC(:)  ! needed for mean wind calculation
+INTEGER(KIND=JPIM) :: MEANPERIOD             ! period (in seconds) for the mean calculation
+INTEGER(KIND=JPIM) :: NMEANSTEPS             ! number of timesteps involved in mean calculation
+INTEGER(KIND=JPIM) :: NXGSTPERIOD            ! period for maximum gusts
+                                             !  > 0: seconds before historic output
+                                             !   -1: as for extreme temperature and moisture under LRESET CONTROL
+INTEGER(KIND=JPIM) :: NXGSTTS                ! number of timesteps involved in max gust calculation
+INTEGER(KIND=JPIM) :: NTYPXFU                ! number of fluxes types in buffer
+INTEGER(KIND=JPIM) :: NXFUTS(0:JPFUXT)       ! array containing flux accumulation write-up steps
+INTEGER(KIND=JPIM) :: NFRXFU                 ! frequency of write up of flux diagnostics
+INTEGER(KIND=JPIM) :: NRAZTS(0:JPFUXT)       ! array containing instantaneous flux reset steps
+INTEGER(KIND=JPIM) :: NFRRAZ                 ! frequency of reset of flux diagnostics
+INTEGER(KIND=JPIM) :: N1RAZ                  ! over-riding switch for instantaneous flux reset (0 = false)
+INTEGER(KIND=JPIM) :: NFDXFU                 ! total number of fields in buffer
 
-! LRESET =.T.   ====> RESET AT THIS STEP (EXTREME TEMP. MOIST. and maybe 
-!                                         GUSTS, cf. infra)
-
-! RMWINDCALC : NEEDED FOR MEAN WIND CALCULATION
-! NMEANSTEPS : NUMBER OF TIME STEPS INVOLVED IN MEAN CALCULATION
-! MEANPERIOD : PERIOD (IN SECONDS) FOR THE MEAN CALCULATION
-
-! NXGSTPERIOD : PERIOD FOR MAX GUSTS
-!               > 0 => SECONDS BEFORE HISTORIC OUTPUT
-!               -1  => AS FOR EXTREME TEMP AND MOIST UNDER LRESET CONTROL
-! NXGSTTS    : NUMBER OF TIME STEPS INVOLVED IN MAX GUST CALCULATION
-
-INTEGER(KIND=JPIM), PARAMETER :: JPFUXT=240
-INTEGER(KIND=JPIM), PARAMETER :: JPMXXFU=199
-
-TYPE(fluxes_descriptor) :: TYPE_XFU(JPMXXFU)
-
-REAL(KIND=JPRB),ALLOCATABLE:: RMWINDCALC(:)
-INTEGER(KIND=JPIM) :: MEANPERIOD
-INTEGER(KIND=JPIM) :: NMEANSTEPS
-INTEGER(KIND=JPIM) :: NXGSTPERIOD
-INTEGER(KIND=JPIM) :: NXGSTTS
-INTEGER(KIND=JPIM) :: NTYPXFU
-INTEGER(KIND=JPIM) :: NXFUTS(0:JPFUXT)
-INTEGER(KIND=JPIM) :: NFRXFU
-INTEGER(KIND=JPIM) :: NRAZTS(0:JPFUXT)
-INTEGER(KIND=JPIM) :: NFRRAZ
-INTEGER(KIND=JPIM) :: N1RAZ
-INTEGER(KIND=JPIM) :: NFDXFU
-LOGICAL :: LXFU
-LOGICAL :: LRESET
-LOGICAL :: LREAXFU
-LOGICAL :: LXTRD
-LOGICAL :: LXTRC
-LOGICAL :: LXTRT
-LOGICAL :: LXPLC
-LOGICAL :: LXPLCG
-LOGICAL :: LXPLCH
-LOGICAL :: LXPLS
-LOGICAL :: LXPLSG
-LOGICAL :: LXPLSH
-LOGICAL :: LXR
-LOGICAL :: LXNEBTT
-LOGICAL :: LXNEBPA
-LOGICAL :: LXCLS
-LOGICAL :: LXMWINDCLS
-LOGICAL :: LXTTCLS
-LOGICAL :: LXHHCLS
-LOGICAL :: LXSOIL
-LOGICAL :: LTXTRD
-LOGICAL :: LTXTRC
-LOGICAL :: LTXTRT
-LOGICAL :: LTXR
-LOGICAL :: LTXNEB
-LOGICAL :: LTXQICE
-LOGICAL :: LTXQLI
-LOGICAL :: LXICV
-LOGICAL :: LXCLP
-LOGICAL :: LXTGST
-LOGICAL :: LXXGST
-LOGICAL :: LXQCLS
-LOGICAL :: LXTHW
-LOGICAL :: LXXDIAGH
+LOGICAL :: LXFU                              ! controls switch on/off all XFU
+LOGICAL :: LRESET                            ! reset extreme temperatures to zero
+LOGICAL :: LREAXFU                           ! read first input on historic file if .T.
+LOGICAL :: LXTRD                             ! activates gravity wave drag momentum XFU if .T.
+LOGICAL :: LXTRC                             ! activates contribution of convection to U, V, q and (cp T) XFU if .T.
+LOGICAL :: LXTRT                             ! activates contribution of turbulence to U, V, q and (cp T) XFU if .T.
+LOGICAL :: LXPLC                             ! activates convective precipitation XFU if .T.
+LOGICAL :: LXPLCG                            ! activates convective graupels CFU if .T.
+LOGICAL :: LXPLCH                            ! activates convective hail CFU if .T.
+LOGICAL :: LXPLS                             ! activates stratiform precipitation XFU if .T.
+LOGICAL :: LXPLSG                            ! activates stratiform graupels CFU if .T.
+LOGICAL :: LXPLSH                            ! activates stratiform hail CFU if .T.
+LOGICAL :: LXR                               ! activates radiation XFU if .T.
+LOGICAL :: LXNEBTT                           ! activates total cloudiness XFU if .T.
+LOGICAL :: LXNEBPA                           ! activates partial cloudiness XFU if .T.
+LOGICAL :: LXCLS                             ! activates U, V, T, q and relative humidity at 2 or 10 m (time t-dt) if .T.
+LOGICAL :: LXMWINDCLS                        ! activates mean of U and V at 10 m if .T.
+LOGICAL :: LXTTCLS                           ! activates extreme temperatures at 2 m if .T.
+LOGICAL :: LXHHCLS                           ! activates extreme relative moistures at 2 m if .T
+LOGICAL :: LXSOIL                            ! activates soil XFU if .T.
+LOGICAL :: LTXTRD                            ! activates gravity wave drag momentum XFU at all levels if .T.
+LOGICAL :: LTXTRC                            ! activates contribution of convection to U, V, q and (cp T) XFU if .T.
+LOGICAL :: LTXTRT                            ! activates contribution of turbulence to U, V, q and (cp T) XFU if .T.
+LOGICAL :: LTXR                              ! activates radiation XFU at all levels if .T.
+LOGICAL :: LTXNEB                            ! activates cloudiness XFU at all levels if .T.
+LOGICAL :: LTXQICE                           ! total ice water content at all levels
+LOGICAL :: LTXQLI                            ! total liquid water content at all levels
+LOGICAL :: LXICV                             ! activates indices of convection
+                                             ! (CAPE and moisture convergence) XFU at all levels if .T.
+LOGICAL :: LXCLP                             ! activates height (in meters) of PBL XFU at all levels if .T.
+LOGICAL :: LXTGST                            ! activates gusts as U and V components XFU at all levels if .T.
+LOGICAL :: LXXGST                            ! activates extreme gusts as U and V components XFU at all levels if .T.
+LOGICAL :: LXQCLS                            ! activates specific moisture at 2 meters
+LOGICAL :: LXTHW                             ! activates "theta'_w" surface flux
+LOGICAL :: LXXDIAGH                          ! activates extreme value of hail diagnostic
 
 !     ------------------------------------------------------------
 END MODULE YOMXFU

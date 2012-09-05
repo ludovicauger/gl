@@ -83,7 +83,8 @@ interface gom_set
   module procedure gom_set_1d, gom_set_2d, gom_set_3d
 end interface
 
-public gid, ginterp, gom, gom5, type_gom, ngomvar, type_gom_interp, type_gom_id, gom_missing_value
+public gid, ginterp, gom, gom5, type_gom, ngomvar, type_gom_interp, type_gom_id, gom_missing_value, &
+  & type_gom_store, type_pre_interpolation
 public gom_initialise, gom_destroy, &
   & gom_make_pre_interp, gom_finish_pre_interp, &
   & gom_make_post_interp, gom_finish_post_interp, &
@@ -143,13 +144,11 @@ end type
 ! Pre-interpolation buffer and its indexing 
 type type_pre_interpolation
 
-  private
-
   ! Public access is granted only to cobs, slextpol in cobsall and to use rparob1 in slint...
-  real(kind=jprb),pointer,public :: storage(:,:) ! Storage area: (grid points , fields)
-  real(kind=jprb),pointer,public :: rparob1(:)   ! Parities for interpolation across pole (grid points) 
-  integer(kind=jpim),public      :: ilen_storage ! Total fields (e.g. sum over variables and levels)
-  logical, public                :: on(ngomvar)  ! Is this variable required for interpolation?
+  real(kind=jprb),pointer :: storage(:,:) ! Storage area: (grid points , fields)
+  real(kind=jprb),pointer :: rparob1(:)   ! Parities for interpolation across pole (grid points) 
+  integer(kind=jpim)      :: ilen_storage ! Total fields (e.g. sum over variables and levels)
+  logical                 :: on(ngomvar)  ! Is this variable required for interpolation?
 
   integer(kind=jpim) :: isize(ngomvar)   ! Number of fields for this variable (e.g. number of levels)
   integer(kind=jpim) :: istart(ngomvar)  ! Start point in the storage area for this variable
@@ -165,17 +164,17 @@ type type_gom
   type(type_pre_interpolation)  :: pre
 
   ! (observation space) GOM info  
-  type(type_gom_store), private :: post ! After interpolation on my PE
-  type(type_gom_store), private :: pool ! In observation space on my PE
+  type(type_gom_store) :: post ! After interpolation on my PE
+  type(type_gom_store) :: pool ! In observation space on my PE
 
   ! Interpolation settings on a per obstype, per variable basis
   integer(kind=jpim) :: interp_type(jpnotp,ngomvar)
   logical            :: linterp(jpnotp,ngomvar)
 
   ! Field sizes 
-  integer(kind=jpim), private :: inlevels           ! Number of vertical levels
-  integer(kind=jpim), private :: ivar_nlev(ngomvar) ! =1 if it's a surface variable, else =inlevels                                     
-  integer(kind=jpim), private :: insubvar(ngomvar)  ! Normally 1 but not for GHG, GRG, PHYS etc.
+  integer(kind=jpim) :: inlevels           ! Number of vertical levels
+  integer(kind=jpim) :: ivar_nlev(ngomvar) ! =1 if it's a surface variable, else =inlevels                                     
+  integer(kind=jpim) :: insubvar(ngomvar)  ! Normally 1 but not for GHG, GRG, PHYS etc.
 
   ! Mapping of the message passing (set up by mkglobstab)
   type(tglobs), pointer :: glob
@@ -859,7 +858,7 @@ logical, intent(out)             :: linterp   ! Signals a new run is ready to in
 
 integer(kind=jpim),intent(out)      :: klen         ! Number of variables/levels
 integer(kind=jpim),intent(out)      :: kinterp_type ! Interpolation type
-real(kind=jprb),pointer,intent(out) :: ppre(:,:), ppost(:) ! pointers to GOM storage areas 
+real(kind=jprb),pointer             :: ppre(:,:), ppost(:) ! pointers to GOM storage areas 
 
 logical, optional, intent(in)       :: ldad ! true if we are in adjoint
 
@@ -939,7 +938,7 @@ subroutine gom_get_pre_buffer(g,kid,ppre)
 
 type(type_gom),    intent(in) :: g   ! 
 integer(kind=jpim),intent(in) :: kid ! GOM variable ID
-real(kind=jprb),pointer,intent(out) :: ppre(:,:)  ! pointer into GOM storage area 
+real(kind=jprb),pointer       :: ppre(:,:)  ! pointer into GOM storage area 
 
 real(kind=jprb)    :: zhook_handle
 
@@ -1464,7 +1463,7 @@ subroutine pointer_assign_1d(knDim1,pstorage_area,pgom_component)
 
 integer(kind=jpim), intent(in) :: knDim1
 real(kind=jprb), target,  intent(in)  :: pstorage_area(knDim1)
-real(kind=jprb), pointer, intent(out) :: pgom_component(:)
+real(kind=jprb), pointer              :: pgom_component(:)
 
 ! Do not add DR HOOK to this routine: it causes very poor performance
 
@@ -1489,7 +1488,7 @@ subroutine pointer_assign_2d(knDim1,knDim2,pstorage_area,pgom_component)
 
 integer(kind=jpim), intent(in) :: knDim1,knDim2
 real(kind=jprb), target,  intent(in)  :: pstorage_area(knDim1,knDim2)
-real(kind=jprb), pointer, intent(out) :: pgom_component(:,:)
+real(kind=jprb), pointer              :: pgom_component(:,:)
 
 ! Do not add DR HOOK to this routine: it causes very poor performance
 
@@ -1505,7 +1504,7 @@ subroutine pointer_assign_3d(knDim1,knDim2,knDim3,pstorage_area,pgom_component)
 
 integer(kind=jpim), intent(in) :: knDim1,knDim2,knDim3
 real(kind=jprb), target,  intent(in)  :: pstorage_area(knDim1,knDim2,knDim3)
-real(kind=jprb), pointer, intent(out) :: pgom_component(:,:,:)
+real(kind=jprb), pointer              :: pgom_component(:,:,:)
 
 ! Do not add DR HOOK to this routine: it causes very poor performance
 
@@ -1529,7 +1528,7 @@ logical function gom_access_1d(g, kobs, kid, pvar, ldpost)
 type(type_gom),target,  intent( in)  :: g    ! GOM structure
 integer(kind=jpim),     intent( in)  :: kobs ! Observation number within the GOM structure
 integer(kind=jpim),     intent( in)  :: kid  ! GOM variable ID
-real(kind=jprb),pointer,intent(out) :: pvar(:)
+real(kind=jprb),pointer              :: pvar(:)
 logical, optional,      intent( in)  :: ldpost ! Accesses POST buffer instead of the default POOL buffer.
 
 type(type_gom_store), pointer :: s    ! GOM storage area
@@ -1561,7 +1560,7 @@ logical function gom_access_2d(g, kobs, kid, pvar, ldpost)
 type(type_gom),target,  intent( in)  :: g    ! GOM structure
 integer(kind=jpim),     intent( in)  :: kobs ! Observation number within the GOM structure
 integer(kind=jpim),     intent( in)  :: kid  ! GOM variable ID
-real(kind=jprb),pointer,intent(out)  :: pvar(:,:)
+real(kind=jprb),pointer              :: pvar(:,:)
 logical, optional,      intent( in)  :: ldpost ! Accesses POST buffer instead of the default POOL buffer.
 
 type(type_gom_store), pointer :: s    ! GOM storage area
@@ -1593,7 +1592,7 @@ logical function gom_access_3d(g, kobs, kid, pvar, ldpost)
 type(type_gom), target,  intent( in) :: g    ! GOM structure
 integer(kind=jpim),      intent( in) :: kobs ! Observation number within the GOM structure
 integer(kind=jpim),      intent( in) :: kid  ! GOM variable ID
-real(kind=jprb), pointer,intent(out) :: pvar(:,:,:)
+real(kind=jprb), pointer             :: pvar(:,:,:)
 logical, optional,       intent( in) :: ldpost ! Accesses POST buffer instead of the default POOL buffer.
 
 type(type_gom_store), pointer :: s    ! GOM storage area

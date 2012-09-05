@@ -499,15 +499,16 @@ if (sta(idx)%fovgrib == 'y') then
          statgridFV(idx)%StatFV(it,il,ij,if,isc)%stat2D(:,:)=missingValue
        endwhere
        where (statgridFV(idx)%StatFV(it,il,2*nparams+1+ij,if,isc)%stat2D(:,:)/=0 .and. &
-         statgridFV(idx)%StatFV(it,il,2*nparams+1+ij,if,isc)%stat2D(:,:)/=statgridFV(idx)%StatFV(it,il,2*nparams+1,if,isc)%stat2D(:,:))
+               & statgridFV(idx)%StatFV(it,il,2*nparams+1+ij,if,isc)%stat2D(:,:)/=&
+               & statgridFV(idx)%StatFV(it,il,2*nparams+1,if,isc)%stat2D(:,:))
          statgridFV(idx)%StatFV(it,il,ij,if,isc)%stat2D(:,:)=&
-            statgridFV(idx)%StatFV(it,il,ij,if,isc)%stat2D(:,:)*&
-            statgridFV(idx)%StatFV(it,il,2*nparams+1,if,isc)%stat2D(:,:)&
-            /statgridFV(idx)%StatFV(it,il,2*nparams+1+ij,if,isc)%stat2D(:,:)
+            & statgridFV(idx)%StatFV(it,il,ij,if,isc)%stat2D(:,:)*&
+            & statgridFV(idx)%StatFV(it,il,2*nparams+1,if,isc)%stat2D(:,:)&
+            & /statgridFV(idx)%StatFV(it,il,2*nparams+1+ij,if,isc)%stat2D(:,:)
          statgridFV(idx)%StatFV(it,il,ij+nparams,if,isc)%stat2D(:,:)=&
-            statgridFV(idx)%StatFV(it,il,ij+nparams,if,isc)%stat2D(:,:)*&
-            statgridFV(idx)%StatFV(it,il,2*nparams+1,if,isc)%stat2D(:,:)&
-            /statgridFV(idx)%StatFV(it,il,2*nparams+1+ij,if,isc)%stat2D(:,:)
+            & statgridFV(idx)%StatFV(it,il,ij+nparams,if,isc)%stat2D(:,:)*&
+            & statgridFV(idx)%StatFV(it,il,2*nparams+1,if,isc)%stat2D(:,:)&
+            & /statgridFV(idx)%StatFV(it,il,2*nparams+1+ij,if,isc)%stat2D(:,:)
         endwhere
       enddo
      enddo
@@ -724,16 +725,18 @@ if (sta(idx)%highresgrib == 'y') then
      endif
      if (lgrib_chan_split .and. lgeogrib_norm) then
        if (istream /= 255) then
-         write(geo_grib,'(5(A,A1),I3.3,A1,I3.3,A1,I1.1,A4,I6.6,A1,I6.6,A1,I8.8,A1,I4.4)') 'GEOgrib','_',cexpver,'_',TRIM(cstream),'_',&
-          trim(sta(idx)%typnam),'_',TRIM(mode),'_',IGsat,'_',IGsensor,'_',istream,trim(clev),&
-          ichan,'_',ichan2,'_',dataDate,'_',datatime
-         write(26,'(5(A,A1),I3.3,A1,I3.3,A1,I1.1,A4,I6.6,A1,I6.6)') 'GEOgrib','_',cexpver,'_',TRIM(cstream),'_',trim(sta(idx)%typnam),'_',&
-            trim(mode),'_',IGsat,'_',IGsensor,'_',istream,trim(clev),ichan,'_',ichan2
+         write(geo_grib,'(5(A,A1),I3.3,A1,I3.3,A1,I1.1,A4,I6.6,A1,I6.6,A1,I8.8,A1,I4.4)') 'GEOgrib','_',cexpver,'_', &
+          & TRIM(cstream),'_',&
+          & trim(sta(idx)%typnam),'_',TRIM(mode),'_',IGsat,'_',IGsensor,'_',istream,trim(clev),&
+          & ichan,'_',ichan2,'_',dataDate,'_',datatime
+         write(26,'(5(A,A1),I3.3,A1,I3.3,A1,I1.1,A4,I6.6,A1,I6.6)') 'GEOgrib','_',cexpver,'_',TRIM(cstream),'_', &
+          & trim(sta(idx)%typnam),'_',&
+          & trim(mode),'_',IGsat,'_',IGsensor,'_',istream,trim(clev),ichan,'_',ichan2
        else
          write(geo_grib,'(5(A,A1),I3.3,A1,I3.3,A4,I6.6,A1,I6.6,A1,I8.8,A1,I4.4)') 'GEOgrib','_',cexpver,'_',TRIM(cstream),'_',&
-            trim(sta(idx)%typnam),'_',TRIM(mode),'_',IGsat,'_',IGsensor,trim(clev),ichan,'_',ichan2,'_',dataDate,'_',datatime
+           & trim(sta(idx)%typnam),'_',TRIM(mode),'_',IGsat,'_',IGsensor,trim(clev),ichan,'_',ichan2,'_',dataDate,'_',datatime
          write(26,'(5(A,A1),I3.3,A1,I3.3,A4,I6.6,A1,I6.6)') 'GEOgrib','_',cexpver,'_',TRIM(cstream),'_',trim(sta(idx)%typnam),'_',&
-            trim(mode),'_',IGsat,'_',IGsensor,trim(clev),ichan,'_',ichan2
+           & trim(mode),'_',IGsat,'_',IGsensor,trim(clev),ichan,'_',ichan2
        endif
        lgrib_open=.false.
      endif
