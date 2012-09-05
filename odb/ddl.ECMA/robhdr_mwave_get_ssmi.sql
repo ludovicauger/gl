@@ -1,1 +1,0 @@
-../ddl/robhdr_mwave_get_ssmi.sql
