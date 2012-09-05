@@ -3,7 +3,9 @@
 #include <fcntl.h>
 #include <string.h>
 #include <stdlib.h>
+#ifdef RS6K
 #include <dlfcn.h>
+#endif
 #include <sys/time.h>
 
 long long int jio_time_()

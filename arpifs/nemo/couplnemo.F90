@@ -83,9 +83,11 @@ ENDDO
 
 ! Update fluxes in the NEMO interface
 
+#ifdef WITH_NEMO
 CALL NEMOGCMCOUP_UPDATE( MYPROC-1, NPROC, MPL_COMM, NGPTOT, &
    &                     ZSTRSU, ZSTRSV, ZFRSOS, ZFCHAS, ZFHUMS, &
    &                     KSTEP+1, LNEMOFLUXNC )
+#endif
 
 
 ! Run the NEMO model for NEMONSTEP time steps
@@ -95,10 +97,14 @@ DO JSTPNEMO=NEMOCSTEP,NEMOCSTEP+NEMONSTEP-1
    WRITE(NULOUT,*)'CALLING NEMO FOR STEP : ', JSTPNEMO
 
    ! Update NEMO fluxes
+#ifdef WITH_NEMO
    CALL NEMOGCMCOUP_PUT( JSTPNEMO )
+#endif
 
    ! Advance the NEMO model 1 time step
+#ifdef WITH_NEMO
    CALL NEMOGCMCOUP_STEP( JSTPNEMO, IDATE, ITIME )
+#endif
 
 ENDDO
 

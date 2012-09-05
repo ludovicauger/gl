@@ -120,4 +120,16 @@ external/yomlun_ifsaux_dummy.F90
 external/dummy_odb_module.F90
 support/parkind1_dummy.F90
 support/GetByteSizeInt.c
-support/GetByteSizeLong.c 
+support/GetByteSizeLong.c
+AMD_file_handling/ODB_to_AMDdata.F90
+external/odb2_module.F90
+L1B_geolocation_extraction/L1B_pred_orb_to_ODB.F90
+L2B_WindResultExtraction/WindResultExtraction_to_ODB.F90
+L2C_construction/L2C_Processor.F90
+BUFR_file_handling/bufr_l2b_geoloc.F90
+BUFR_file_handling/bufr_l2b_pcd.F90
+BUFR_file_handling/bufr_l2b_mie_mds.F90
+BUFR_file_handling/bufr_l2b_rayleigh_mds.F90
+BUFR_file_handling/bufr_l2b_wind.F90
+L2C_construction/append_l2c.F90
+BUFR_file_handling/L2BC_ee2bufr.F90

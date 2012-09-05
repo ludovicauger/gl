@@ -1,5 +1,6 @@
 
 program odb2_to_odb1_era
+#ifdef ODB_API_SUPPORT
 
   use odb1
   use odb2
@@ -423,5 +424,6 @@ subroutine odb12_compress(db1,db2)
 end subroutine odb12_compress
 
 !-----------------------------------------------------------------------------------------
+#endif
 
 end program odb2_to_odb1_era

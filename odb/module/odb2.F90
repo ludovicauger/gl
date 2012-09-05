@@ -6,6 +6,8 @@
 !-----------------------------------------------------------------------------------------
 
 module odb2
+
+# ifdef ODB_API_SUPPORT
 !! Contains information in one odb-2 database
    implicit none
 
@@ -178,6 +180,7 @@ subroutine odb2_read(db2,fodb2)
 end subroutine odb2_read
 
 !-----------------------------------------------------------------------------------------
+#endif
 
 end module odb2
 

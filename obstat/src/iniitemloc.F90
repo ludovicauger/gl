@@ -1,5 +1,5 @@
 subroutine iniitemloc
-
+#ifdef ODB_API_SUPPORT
   ! set pointers that links the item location in the obstat code to the
   ! location in the odb sql and BUFR feedback
   ! The mapping is not any more static. All obstat items are disabled and
@@ -2622,5 +2622,5 @@ write(6,fmt='(3(A,I3))') 'iniitemloc:Calculated nbfbk_real=',nbfbk_real, &
     & '   nbfbk_int= ',nbfbk_int,'   nvirtual=  ',nvirtual
 
   if (allocated(colname)) deallocate(colname)
-
-end
+#endif
+end subroutine iniitemloc

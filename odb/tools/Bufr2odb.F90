@@ -1,4 +1,5 @@
 PROGRAM bufr2odb
+#ifdef ODB_API_SUPPORT
  USE PARKIND1  ,ONLY : JPIM, JPRB
  USE MPL_MODULE  ,ONLY : MPL_INIT, MPL_END
 !
@@ -837,5 +838,5 @@ else
   call codb_sleep(20)
 endif
 END SUBROUTINE usage
-
+#endif
  END PROGRAM bufr2odb

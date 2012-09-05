@@ -1,3 +1,4 @@
+#ifdef ODB_API_SUPPORT
 !----------------------------------------------------------------------
 function odb_no_of_local_pools_c(handle) bind(C, name="odb_no_of_local_pools_f90")
   use, intrinsic :: iso_c_binding
@@ -748,3 +749,76 @@ function odb_update_links_c(handle, dtname, dtname_length, poolno, odb_hdr_array
 end function odb_update_links_c
 
 !----------------------------------------------------------------------
+#else
+
+FUNCTION odb_no_of_local_pools_c()
+USE PARKIND1, ONLY : JPIM
+IMPLICIT NONE
+INTEGER(KIND=JPIM) :: odb_no_of_local_pools_c
+odb_no_of_local_pools_c = 0
+END FUNCTION odb_no_of_local_pools_c
+
+FUNCTION odb_get_local_pools_c()
+USE PARKIND1, ONLY : JPIM
+IMPLICIT NONE
+INTEGER(KIND=JPIM) :: odb_get_local_pools_c
+odb_get_local_pools_c = 0
+END FUNCTION odb_get_local_pools_c
+
+FUNCTION odb_open_c()
+USE PARKIND1, ONLY : JPIM
+IMPLICIT NONE
+INTEGER(KIND=JPIM) :: odb_open_c
+odb_open_c = 0
+END FUNCTION odb_open_c
+
+FUNCTION odb_close_c()
+USE PARKIND1, ONLY : JPIM
+IMPLICIT NONE
+INTEGER(KIND=JPIM) :: odb_close_c
+odb_close_c = 0
+END FUNCTION odb_close_c
+
+FUNCTION odb_swapout_c()
+USE PARKIND1, ONLY : JPIM
+IMPLICIT NONE
+INTEGER(KIND=JPIM) :: odb_swapout_c
+odb_swapout_c = 0
+END FUNCTION odb_swapout_c
+
+FUNCTION odb_get_no_of_columns_c()
+USE PARKIND1, ONLY : JPIM
+IMPLICIT NONE
+INTEGER(KIND=JPIM) :: odb_get_no_of_columns_c
+odb_get_no_of_columns_c = 0
+END FUNCTION odb_get_no_of_columns_c
+
+FUNCTION odb_create_index_c()
+USE PARKIND1, ONLY : JPIM
+IMPLICIT NONE
+INTEGER(KIND=JPIM) :: odb_create_index_c
+odb_create_index_c = 0
+END FUNCTION odb_create_index_c
+
+FUNCTION ODB_whatis()
+USE PARKIND1, ONLY : JPIM
+IMPLICIT NONE
+INTEGER(KIND=JPIM) :: ODB_whatis
+ODB_whatis = 0
+END FUNCTION ODB_whatis
+
+FUNCTION odb_put_one_row_c()
+USE PARKIND1, ONLY : JPIM
+IMPLICIT NONE
+INTEGER(KIND=JPIM) :: odb_put_one_row_c
+odb_put_one_row_c = 0
+END FUNCTION odb_put_one_row_c
+
+FUNCTION odb_update_links_c()
+USE PARKIND1, ONLY : JPIM
+IMPLICIT NONE
+INTEGER(KIND=JPIM) :: odb_update_links_c
+odb_update_links_c = 0
+END FUNCTION odb_update_links_c
+
+#endif

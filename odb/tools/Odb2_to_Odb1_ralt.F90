@@ -1,4 +1,5 @@
 PROGRAM odb2odb1_ralt
+#ifdef ODB_API_SUPPORT
  USE PARKIND1  ,ONLY : JPIM, JPRB
  USE odb_module
  USE mpl_module
@@ -455,4 +456,5 @@ subroutine delete_info_dataset(ltables)
  enddo 
  IF (LHOOK) CALL DR_HOOK('DELETE_INFO_DATASET',1,ZHOOK_HANDLE)
 end subroutine delete_info_dataset
+#endif
  END PROGRAM odb2odb1_ralt

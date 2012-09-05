@@ -14,6 +14,7 @@
 
 ! ------------------------------------------------------------------------------
 
+#ifdef ODB_API_SUPPORT
 subroutine mpi_setup_c() bind(c,name='mpi_setup_f90')
 use iso_c_binding
 USE MPL_DATA_MODULE, ONLY  : MPLUSERCOMM, LMPLUSERCOMM
@@ -62,6 +63,17 @@ write(0,*) "MPI_SETUP_F90: MPLUSERCOMM=",MPLUSERCOMM
 
 end subroutine mpi_print_info_c
 
-
-
 ! ------------------------------------------------------------------------------
+
+#else
+
+subroutine mpi_setup_c()
+end subroutine mpi_setup_c
+
+subroutine mpi_finalize_c()
+end subroutine mpi_finalize_c
+
+subroutine mpi_print_info_c()
+end subroutine mpi_print_info_c
+
+#endif

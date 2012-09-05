@@ -1,4 +1,5 @@
 module odbi
+#ifdef ODB_API_SUPPORT
   use iso_c_binding
   use odb_c_binding
   use odb_module
@@ -278,4 +279,5 @@ implicit none
  if (associated(b2o_info%ODBcoltype)) deallocate(b2o_info%ODBcoltype)
 end subroutine delete_header_table
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+#endif
 end module odbi
