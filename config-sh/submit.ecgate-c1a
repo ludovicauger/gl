@@ -115,6 +115,9 @@ $nproc_high =  $nodes_high * $tasks_high ;
 $memory_high = int(50000/$tasks_high)-50 ;
 $npools= $nproc_high ;
 
+# Canari pools, could be different
+$npools_canari= $nproc_high ;
+
 #4DVAR low resolution jobs
 $nprocx4 = $nprocx ;
 $nprocy4 = $nprocy / 2 ;
@@ -283,7 +286,8 @@ for $task ( '4DVprolog','fpl2h_fg','fpl2h_an' ) {
 # Set NPOOLS correctly
 $job_list{'FirstGuess'}{'ZNPOOLS'}  = 'export NPOOLS='.$npools ;
 $job_list{'RunBatodb'}{'ZNPOOLS'}   = 'export NPOOLS='.$npools ;
-$job_list{'RunCanari'}{'ZNPOOLS'}   = 'export NPOOLS='.$npools ;
+$job_list{'RunBatodb'}{'ZNPOOLS_CANARI'}   = 'export NPOOLS_CANARI='.$npools_canari ;
+$job_list{'RunCanari'}{'ZNPOOLS'}   = 'export NPOOLS='.$npools_canari ;
 
 # Set Memory correctly
 $job_list{'RunBatodb'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(16000 MB)' ;

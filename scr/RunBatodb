@@ -50,6 +50,9 @@ set -x
 ulimit -S -c unlimited || ulimit -c
 ulimit -S -s unlimited || ulimit -s
 
+# Allow for different number of pools in CANARI
+NPOOLS=${NPOOLS_CANARI:-$NPOOLS}
+
 #-- get blacklist files
 cp ${HM_LIB}/nam/LISTE_NOIRE_DIAP . || \
                 { echo "No BLACKLIST to run OULAN!" ; exit 1 ; }
