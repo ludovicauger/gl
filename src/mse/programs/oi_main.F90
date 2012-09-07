@@ -39,7 +39,7 @@ PROGRAM OI_MAIN
  USE MODN_IO_OFFLINE, ONLY : CSURF_FILETYPE
  USE MODD_IO_SURF_LFI,ONLY : CFILEIN_LFI, CFILEOUT_LFI
  USE MODD_IO_SURF_FA, ONLY : CFILEIN_FA, CDNOMC
- USE MODD_CSTS,       ONLY : XDAY, XPI, XG, XRHOLW, XLVTT, NDAYSEC
+ USE MODD_CSTS,       ONLY : XDAY, XPI, XG, XRHOLW, XLVTT, XTT, NDAYSEC
  USE MODD_SURF_PAR,   ONLY : XUNDEF
  USE MODI_CONVERT_COVER_FRAC
  USE MODI_GET_SIZE_FULL_n
@@ -90,7 +90,7 @@ USE PARKIND1  ,ONLY : JPRB
                                             PTPC, PWSC, PWPC, PSNC, ZEVAP, ZEVAPTR, PGELAT, PGELAM, PGEMU,             &
                                             ZWSINC, ZWPINC,   ZTSINC, ZTPINC, ZTLINC, ZSNINC, ZSNS, ZPX, ZPY,          &
                                             PSM_O,  PSIG_SMO, PLSM_O, PWS_O,  ZWGINC ,                                 &
-                                            PLST, PTRD3, ZSST, ZALT 
+                                            PLST, PTRD3, ZSST, ZALT, PSNA, PSNR, ZSNA, ZSNR 
 !
  INTEGER                                :: I,J
  CHARACTER(LEN=10)                      :: YVAR    ! Name of the prognostic variable (in LFI file)
@@ -105,7 +105,7 @@ USE PARKIND1  ,ONLY : JPRB
  REAL                                   :: PLAT0,PLON0,PRPK,PLATOR,PLONOR,DELX,DELY,PBETA,ZTHRES
  REAL                                   :: ZFMIN, ZFMAX, ZFMEAN
 !
- LOGICAL, DIMENSION(:), ALLOCATABLE     :: OINTERP_NATURE
+ LOGICAL, DIMENSION(:), ALLOCATABLE     :: OINTERP_NATURE, OINTERP_SN
  REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
  NAMELIST/NAM_NACVEG/NECHGU,RCLIMCA,RCLISST,SIGH2MO,SIGT2MO,SIGWGO,SIGWGB,SIGW2B, &
@@ -223,6 +223,8 @@ USE PARKIND1  ,ONLY : JPRB
  ALLOCATE (PTL(NDIM_FULL))
  ALLOCATE (PSST(NDIM_FULL))
  ALLOCATE (PSNS(NDIM_FULL))
+ ALLOCATE (PSNA(NDIM_FULL))
+ ALLOCATE (PSNR(NDIM_FULL))
  ALLOCATE (PLAI(NDIM_FULL))
  ALLOCATE (PVEG(NDIM_FULL))
  ALLOCATE (PRSMIN(NDIM_FULL))
@@ -238,6 +240,7 @@ USE PARKIND1  ,ONLY : JPRB
  ALLOCATE (PTRD3(NDIM_FULL))
 !
  ALLOCATE (OINTERP_NATURE(NDIM_FULL))
+ ALLOCATE (OINTERP_SN(NDIM_FULL))
  ALLOCATE (ZSST(NDIM_FULL))
  ALLOCATE (ZALT(NDIM_FULL))
 !
@@ -249,6 +252,8 @@ USE PARKIND1  ,ONLY : JPRB
  CALL READ_SURF(YPROGRAM,'TG2',       PTP,   IRESP)
  CALL READ_SURF(YPROGRAM,'WGI2',      PTL,   IRESP)
  CALL READ_SURF(YPROGRAM,'WSNOW_VEG1',PSNS,  IRESP)
+ CALL READ_SURF(YPROGRAM,'RSNOW_VEG1',PSNR,  IRESP)
+ CALL READ_SURF(YPROGRAM,'ASNOW_VEG', PSNA,  IRESP)
 !
  IF ( NSIZE_SEA > 0 ) THEN
     CALL READ_SURF(YPROGRAM,'SST',       PSST,  IRESP)
@@ -293,6 +298,8 @@ USE PARKIND1  ,ONLY : JPRB
   PRINT *,'value in PREP file => TG2       ',PTP(j)
   PRINT *,'value in PREP file => WGI2      ',PTL(j)
   PRINT *,'value in PREP file => WSNOW_VEG1',PSNS(j)
+  PRINT *,'value in PREP file => ASNOW_VEG1',PSNA(j)
+  PRINT *,'value in PREP file => RSNOW_VEG1',PSNR(j)
   PRINT *,'value in PREP file => SST       ',PSST(j)
   PRINT *,'value in PREP file => LAI       ',PLAI(j)
   PRINT *,'value in PREP file => VEG       ',PVEG(j)
@@ -319,6 +326,8 @@ USE PARKIND1  ,ONLY : JPRB
  ALLOCATE (ZTS(NDIM_FULL))
  ALLOCATE (ZTP(NDIM_FULL))
  ALLOCATE (ZSNS(NDIM_FULL))
+ ALLOCATE (ZSNA(NDIM_FULL))
+ ALLOCATE (ZSNR(NDIM_FULL))
  ALLOCATE (ZTCLS(NDIM_FULL))
  ALLOCATE (ZHCLS(NDIM_FULL))
  ALLOCATE (ZUCLS(NDIM_FULL))
@@ -660,8 +669,15 @@ USE PARKIND1  ,ONLY : JPRB
  ZEVAP(:)   =  (PEVAP(:)/XLVTT*XDAY)/(NECHGU*3600.) ! conversion W/m2 -> mm/day
  ZEVAPTR(:) =  PEVAPTR(:)*XDAY
  IF ( LAESNM ) THEN
-   ! Snow analysis in CANARI
-   ZSNS(:)   =  PSNS_O(:)
+! Snow analysis in CANARI
+   ZSNS(:)   = XUNDEF
+   WHERE ( PSNS(:)/=XUNDEF )
+      ZSNS(:)   =  PSNS_O(:)
+   END WHERE
+! Set snow=0 where 1. guess = 0 and Ts>0, to avoid that the snow analysis introduce snow where it is no snow.
+   WHERE ( PSNS(:)/=XUNDEF .AND. PSNS(:)<1.0E-10 .AND. PTS(:)>XTT )
+      ZSNS(:)   = 0.0
+   END WHERE
  ELSE
    ZSNS(:)   =  PSNS(:)
  ENDIF
@@ -708,8 +724,50 @@ USE PARKIND1  ,ONLY : JPRB
    PWS(:)  = ZWS(:)/(RD1*XRHOLW)
    PWP(:)  = ZWP(:)/(PD2(:)*XRHOLW)
    PTL(:)  = ZTL(:)/(PD2(:)*XRHOLW)
-   PSNS(:) = ZSNS(:)
  END WHERE
+
+!
+!  Define snow analyses over NATURE points
+!
+ OINTERP_NATURE = .FALSE.
+ OINTERP_SN     = .FALSE.
+ WHERE (PSNS(:)/=XUNDEF)
+
+! Snow albedo and density are extrapolated in points which get initial snow in the snow analysis
+   WHERE ( PSNS(:) < 1.0E-10 .AND. ZSNS(:)>= 1.0E-10 )
+     OINTERP_SN(:) = .TRUE.
+     PSNA(:)       = XUNDEF
+     PSNR(:)       = XUNDEF
+   END WHERE
+   PSNS(:)       = ZSNS(:)
+
+! Snow Water Equivalent, albedo and density are extrapolated at 'CANARI water points' 
+   WHERE ( PITM(:) < 0.5 )
+     OINTERP_NATURE(:) = .TRUE.
+     PSNS(:)           = XUNDEF
+     OINTERP_SN(:)     = .TRUE.
+     PSNA(:)           = XUNDEF
+     PSNR(:)           = XUNDEF
+   END WHERE
+ END WHERE
+
+ ZSNS(:) = PSNS(:)
+ CALL OI_HOR_EXTRAPOL_SURF(NDIM_FULL,PLAT,PLON,ZSNS,PLAT,PLON,PSNS,OINTERP_NATURE)
+
+ ZSNA(:) = PSNA(:)
+ CALL OI_HOR_EXTRAPOL_SURF(NDIM_FULL,PLAT,PLON,ZSNA,PLAT,PLON,PSNA,OINTERP_SN)
+
+ ZSNR(:) = PSNR(:)
+ CALL OI_HOR_EXTRAPOL_SURF(NDIM_FULL,PLAT,PLON,ZSNR,PLAT,PLON,PSNR,OINTERP_SN)
+
+!
+! Removes very small SWE values and set density and albedo to UNDEF
+ WHERE ( PSNS(:)/=XUNDEF .AND. PSNS(:)<1.0E-10 )
+   PSNS(:) = 0.0
+   PSNA(:) = XUNDEF
+   PSNR(:) = XUNDEF
+ END WHERE
+
 !
 !  Perform temperature analysis according to surface types
 !
@@ -725,14 +783,17 @@ USE PARKIND1  ,ONLY : JPRB
    PTP(:)    = ZTP(:)
  END WHERE
 
+! NATURE point values where CANARI land fraction defines water are set to UNDEF
+! These grid point values MIGTH be useless
  OINTERP_NATURE=.FALSE.
- DO I=1,NDIM_FULL
-   IF (PTS(I)/=XUNDEF) THEN
-     IF (PITM(I) <= 0.5 ) THEN
-       OINTERP_NATURE(I)  = .TRUE.
-     ENDIF
-   ENDIF
- ENDDO
+ WHERE ( PTS(:)/=XUNDEF .AND. PITM(:) < 0.5 )
+   OINTERP_NATURE(:)  = .TRUE.
+   PWS(:)  = XUNDEF
+   PWP(:)  = XUNDEF
+   PTL(:)  = XUNDEF
+   PTS(:)  = XUNDEF
+   PTP(:)  = XUNDEF
+ END WHERE
 
 ! Search for the nearest grid point values for land surface fields
 ! at locations where the CANARI land fraction is less than 50%
@@ -748,8 +809,8 @@ USE PARKIND1  ,ONLY : JPRB
  CALL OI_HOR_EXTRAPOL_SURF(NDIM_FULL,PLAT,PLON,ZWP,PLAT,PLON,PWP,OINTERP_NATURE,ZALT)
  ZTL(:) = PTL(:)
  CALL OI_HOR_EXTRAPOL_SURF(NDIM_FULL,PLAT,PLON,ZTL,PLAT,PLON,PTL,OINTERP_NATURE,ZALT)
- ZSNS(:) = PSNS(:)
- CALL OI_HOR_EXTRAPOL_SURF(NDIM_FULL,PLAT,PLON,ZSNS,PLAT,PLON,PSNS,OINTERP_NATURE,ZALT)
+
+!
 
 !
 ! b) Temperature analysis of SEA and LAKE points
@@ -810,6 +871,7 @@ USE PARKIND1  ,ONLY : JPRB
  DEALLOCATE (PWS_O)
  DEALLOCATE (ZALT)
  DEALLOCATE (OINTERP_NATURE)
+ DEALLOCATE (OINTERP_SN)
 !
 !   Write analysis in LFI file PREP
 !
@@ -846,6 +908,12 @@ USE PARKIND1  ,ONLY : JPRB
  YVAR='WSNOW_VEG1'
  YPREFIX='X_Y_WSNOW_VEG1 (kg/m2)                            '
  CALL WRITE_SURF(YPROGRAM,YVAR,PSNS,IRESP,HCOMMENT=YPREFIX)
+ YVAR='RSNOW_VEG1'
+ YPREFIX='X_Y_RSNOW_VEG1 (kg/m3)                            '
+ CALL WRITE_SURF(YPROGRAM,YVAR,PSNR,IRESP,HCOMMENT=YPREFIX)
+ YVAR='ASNOW_VEG'
+ YPREFIX='X_Y_ASNOW_VEG1 (%)                            '
+ CALL WRITE_SURF(YPROGRAM,YVAR,PSNA,IRESP,HCOMMENT=YPREFIX)
 !
  CALL END_IO_SURF_n(YPROGRAM)
  CALL IO_BUFF_CLEAN_n
