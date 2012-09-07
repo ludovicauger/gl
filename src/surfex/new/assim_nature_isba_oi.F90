@@ -221,6 +221,9 @@ SUBROUTINE ASSIM_NATURE_ISBA_OI(YPROGRAM, KI,                     &
  CALL READ_SURF(YPROGRAM,'LAI',       PLAI,  IRESP)
  CALL READ_SURF(YPROGRAM,'VEG',       PVEG,  IRESP)
 
+ ! Set PIVEG (SURFIND.VEG.DOMI) since it is not available
+ PIVEG = 0.0
+
  !   Find current time
  !
  CALL READ_SURF(YPROGRAM,'DTCUR',TTIME,IRESP)
