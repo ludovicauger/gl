@@ -5,19 +5,17 @@
 CollectLogs.sms
 %end
 
-[ $SMSTRYNO -gt 1 ] && sleep 15
+[ ${SMSTRYNO-1} -gt 1 ] && sleep 15
 
 %ENVT% perl -S CollectLogs.pl %ARGS%
+
+eval %ENVT%
+[ "$FROM" ] || { echo "FROM not set? - abort!"; exit 1; }
+FROM=$( basename $FROM )
 
 #
 # Get timing information
 #
-
-if [ $SMSGRANDPARENT = $EXP ] ; then
-   LOGARCHIVE=$SMSPARENT
-else
-   LOGARCHIVE=$SMSGRANDPARENT
-fi
 
 if [ "$YMD" ] ; then
    LARCHIVE=$ARCHIVE
@@ -27,26 +25,26 @@ fi
 
 [[ -s $LARCHIVE ]] || mkdir -p $LARCHIVE
 
-cp $HM_DATA/$PLAYFILE.log $LARCHIVE/${LOGARCHIVE}_$PLAYFILE.log
-Get_timing.pl -e $LARCHIVE/${LOGARCHIVE}_$PLAYFILE.log -g $LOGARCHIVE > $LARCHIVE/${LOGARCHIVE}_timing.dat
+cp $HM_DATA/$PLAYFILE.log $LARCHIVE/${FROM}_$PLAYFILE.log
+Get_timing.pl -e $LARCHIVE/${FROM}_$PLAYFILE.log -g $FROM > $LARCHIVE/${FROM}_timing.dat
 
 #
-# Archive the build logfile on ecfs if we are on ECMWF
+# Archive the logfile on ecfs if we are on ECMWF
 #
 
-if [ "$COMPCENTRE" == "ECMWF" -a $ARCHIVE_ECMWF == "yes" ] ; then
+if [ "$COMPCENTRE" == "ECMWF" -a "$ARCHIVE_ECMWF" == "yes" ] ; then
 
   # Make sure we have directories with correct permissions
   Access_lpfs -mkdir $HM_EXP
 
-  if [ "$SMSGRANDPARENT" = "$EXP" ] ; then
+  if [ ! "$YMD" ] ; then
 
-    ! Archive the build log file
+    # Archive the log file
 
-    buildlog="$HM_DATA/HM_Build_00.html"
-    if [ -f $buildlogs ] ; then
-      file=$( basename $buildlog )
-      Access_lpfs -to $buildlog ${ECFSLOC}:${HM_EXP}/$file
+    log="$HM_DATA/HM_${FROM}_00.html"
+    if [ -f $log ] ; then
+      file=$( basename $log )
+      Access_lpfs -to $log ${ECFSLOC}:${HM_EXP}/$file
     fi
 
   fi

@@ -105,10 +105,10 @@ if ( $nfailed ) {
 print DOC &html_tail;
 close(DOC);
 
-# Archive if not build job. Build log is in HM_DATA
-if ( $doc ne "HM_Build_00.html" ){
+# Archive if in a Date:Hour loop. Other logs are in HM_DATA
+if ( $DTG =~ /^\d{10}$/ ) {
   print "Archiving $doc in $ENV{ARCHIVE}\n";
-  system("[ -d $ENV{ARCHIVE} ] || mkdir -p $ENV{ARCHIVE}");
+  system("mkdir -p $ENV{ARCHIVE}") unless (-d $ENV{ARCHIVE});
   system("mv $doc $ENV{ARCHIVE}");
 }
 

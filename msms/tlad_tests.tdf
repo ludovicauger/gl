@@ -122,11 +122,12 @@ ifeq($ENV{SURFACE},surfex)
 endif
          endfamily # Boundaries
 
-         task CollectLogs
-             edit SMSTRIES 2
-             trigger ( Boundaries == complete )
-             edit ENVT 'FROM=../MakeCycleInput noABTonABT=1'
       endfamily # Hour
+
+      task CollectLogs
+         trigger ( Hour == aborted or Hour == complete )
+         edit ENVT 'FROM=MakeCycleInput'
+
    endfamily # MakeCycleInput
 
    family Date	
@@ -154,10 +155,11 @@ endif
             endif
 
       endfamily # Tests 
-         task CollectLogs
-             edit SMSTRIES 2
-             trigger ( Tests == complete )
-         edit ENVT 'FROM=../Date noABTonABT=1'
+
+      task CollectLogs
+         trigger ( Tests == aborted or Tests == complete )
+         edit ENVT 'FROM=../Date'
+
       endfamily # Hour
    endfamily # Date
 endsuite

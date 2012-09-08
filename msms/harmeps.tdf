@@ -84,26 +84,26 @@ if( $ENV{CREATE_CLIMATE} eq 'no' )
             complete 1
 endif
             trigger ( Prepare_cycle == complete )
-            family PGD
-if( $ENV{SURFACE} ne 'surfex' )
-               complete 1
-endif
-               task Prepare_pgd_lfi
-               task Prepare_pgd_fa
-            endfamily # PGD
-            task Climate
-               trigger ( PGD == complete )
-            task ExtractBDclim
-if( $ENV{HOST_MODEL} eq 'hir' or $ENV{HOST_MODEL} eq 'ifs' or $ENV{COMPCENTRE} ne 'ECMWF' )
-               complete 1
-endif
-if( not ($ENV{HOST_MODEL} =~ /a/ or $ENV{BD_METHOD} eq 'gl_only' or $ENV{SURFACE} ne 'surfex' ) )
-            task ClimateInter
-               trigger ( ExtractBDclim == complete )
-endif
-if( &Env('ANAATMO','any','4DVAR') )
-            task ClimateLowres
-endif
+               family PGD
+    if( $ENV{SURFACE} ne 'surfex' )
+                  complete 1
+    endif
+                  task Prepare_pgd_lfi
+                  task Prepare_pgd_fa
+               endfamily # PGD
+               task Climate
+                  trigger ( PGD == complete )
+               task ExtractBDclim
+    if( $ENV{HOST_MODEL} eq 'hir' or $ENV{HOST_MODEL} eq 'ifs' or $ENV{COMPCENTRE} ne 'ECMWF' )
+                  complete 1
+    endif
+    if( not ($ENV{HOST_MODEL} =~ /a/ or $ENV{BD_METHOD} eq 'gl_only' or $ENV{SURFACE} ne 'surfex' ) )
+               task ClimateInter
+                  trigger ( ExtractBDclim == complete )
+    endif
+    if( &Env('ANAATMO','any','4DVAR') )
+               task ClimateLowres
+    endif
          endfamily # Climate
 
          task MARS_prefetch_bd
@@ -185,11 +185,12 @@ endif
 endloop # ENSMBR
          endfamily # Observations
 
-         task CollectLogs
-             edit SMSTRIES 2
-             trigger ( Boundaries == complete and Observations == complete )
-             edit ENVT 'FROM=../MakeCycleInput noABTonABT=1'
       endfamily # Hour
+
+      task CollectLogs
+         trigger ( Hour == aborted or Hour == complete )
+         edit ENVT 'FROM=MakeCycleInput'
+
    endfamily # MakeCycleInput
 
    family Date	
@@ -401,18 +402,19 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
     endif
             endfamily #Listen2Forecast
          endfamily # Forecasting
-      endfamily # Mbr@EEE@
+         endfamily # Mbr@EEE@
   endif # ENSMSELX
 endloop # ENSMBR
-   endfamily # Cycle 
+      endfamily # Cycle 
 
-   task CollectLogs
-      trigger ( Cycle == complete )
-      edit SMSTRIES 2
-      edit ENVT 'FROM=../../Date noABTonABT=1'
-   task LogProgress
-      trigger ( Cycle == complete )
-   endfamily # Hour
+      task CollectLogs
+         trigger ( Cycle == aborted or Cycle == complete )
+         edit ENVT 'FROM=../Date'
+
+      task LogProgress
+         trigger ( Cycle == complete )
+
+      endfamily # Hour
    endfamily # Date
 
    family Postprocessing
@@ -498,20 +500,21 @@ if( $ENV{HOST1} )
          task SaniDisk_host1
 endif
       endfamily # Disk_cleaning
-      task CollectLogs
-         edit SMSTRIES 2
-         trigger ( Disk_cleaning == complete )
-         edit ENVT 'FROM=../Postprocessing noABTonABT=1' 
       task Archive_ecgate
 if( $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{ARCHIVE_ECMWF} eq 'no' )
          complete 1
 endif
          edit SMSTRIES 2
-         trigger ( CollectLogs == complete )
+         trigger ( Disk_cleaning == complete )
       task LogProgress
          edit PP PP
          trigger ( Archive_ecgate == complete )
-      endfamily # Hour
+   endfamily # Hour
+
+   task CollectLogs
+      trigger ( Hour == aborted or Hour == complete )
+      edit ENVT 'FROM=Postprocessing' 
+
    endfamily # Postprocessing
    task Wrapup
       trigger ( Postprocessing == complete )

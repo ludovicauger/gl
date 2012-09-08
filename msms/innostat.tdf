@@ -74,11 +74,12 @@ endif
                trigger ( ../Climate == complete and RunInit == complete )
          endfamily # Observations
 
-         task CollectLogs
-             edit SMSTRIES 2
-             trigger ( Observations == complete )
-             edit ENVT 'FROM=../MakeCycleInput noABTonABT=1'
       endfamily # Hour
+
+      task CollectLogs
+         trigger ( Hour == aborted or Hour == complete )
+         edit ENVT 'FROM=MakeCycleInput'
+
    endfamily # MakeCycleInput
 
    family Date	
@@ -140,11 +141,12 @@ endif
       endfamily # Cycle 
 
       task CollectLogs
-         edit SMSTRIES 2
-         trigger ( Cycle == complete )
-         edit ENVT 'FROM=../Date noABTonABT=1'
+         trigger ( Cycle == aborted or Cycle == complete )
+         edit ENVT 'FROM=../Date'
+
       task LogProgress
          trigger ( Cycle == complete )
+
       endfamily # Hour
    endfamily # Date
 
@@ -172,15 +174,16 @@ endif
                trigger ( odb2ascii == complete )
          endfamily # obsmonitor
 
-         task CollectLogs
-            edit SMSTRIES 2
-            trigger ( obsmonitor == complete )
-            edit ENVT 'FROM=../Postprocessing noABTonABT=1' 
-            edit SMSTRIES 2
          task LogProgress
-            trigger ( CollectLogs == complete )
+            trigger ( obsmonitor == complete )
             edit PP PP
+
       endfamily # Hour
+
+      task CollectLogs
+         trigger ( Hour == aborted or Hour == complete )
+         edit ENVT 'FROM=Postprocessing' 
+
    endfamily # Postprocessing
    task Wrapup
       trigger ( Postprocessing == complete )

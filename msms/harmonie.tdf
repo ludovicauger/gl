@@ -154,11 +154,12 @@ endif
                trigger ( RunInit == complete )
          endfamily # Observations
 
-         task CollectLogs
-             edit SMSTRIES 2
-             trigger ( Boundaries == complete and Observations == complete )
-             edit ENVT 'FROM=../MakeCycleInput noABTonABT=1'
       endfamily # Hour
+
+      task CollectLogs
+         trigger ( Hour == aborted or Hour == complete )
+         edit ENVT 'FROM=MakeCycleInput'
+
    endfamily # MakeCycleInput
 
    family Date	
@@ -382,13 +383,15 @@ endif
       endfamily # Cycle 
 
       task CollectLogs
-         edit SMSTRIES 2
-         trigger ( Cycle == complete )
-         edit ENVT 'FROM=../Date noABTonABT=1'
+         trigger ( Cycle == aborted or Cycle == complete )
+         edit ENVT 'FROM=../Date'
+
       task LogProgress
          trigger ( Cycle == complete )
+
       endfamily # Hour
    endfamily # Date
+
    family Postprocessing
       trigger ( Build == complete )
       repeat date YMD $ENV{StartDatePP} $ENV{EndDate}
@@ -485,20 +488,21 @@ if( $ENV{HOST1} )
             task SaniDisk_host1
 endif
          endfamily # Disk_cleaning
-         task CollectLogs
-            edit SMSTRIES 2
-            trigger ( Disk_cleaning == complete )
-            edit ENVT 'FROM=../Postprocessing noABTonABT=1' 
          task Archive_ecgate
 if( $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{ARCHIVE_ECMWF} eq 'no' )
             complete 1
 endif
             edit SMSTRIES 2
-            trigger ( CollectLogs == complete )
+            trigger ( Disk_cleaning == complete )
          task LogProgress
             edit PP PP
             trigger ( Archive_ecgate == complete )
       endfamily # Hour
+
+      task CollectLogs
+         trigger ( Hour == aborted or Hour == complete )
+         edit ENVT 'FROM=Postprocessing' 
+
    endfamily # Postprocessing
    task Wrapup
       trigger ( Postprocessing == complete )

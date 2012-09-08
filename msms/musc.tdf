@@ -41,11 +41,7 @@ edit SMSCMD "perl -S Submit.pl -o %SMSJOBOUT% %SMSJOB% >> mSMS.log 2>&1"
       trigger ( MakeCycleInput:YMD lt ( Postprocessing:YMD + 3 ))
 
       family Hour
-        if($ENV{FCINT} lt 24)
-         repeat integer HH 0 23 $ENV{FCINT} # but skip head and tail:
-        else
-         repeat integer HH $ENV{StartHour} 23 $ENV{FCINT} # but skip head and tail:
-        endif
+         repeat integer HH $ENV{FirstHour} 23 $ENV{FCINT} # but skip head and tail:
          trigger ( ../InitRun == complete && ../Build == complete )
          complete ( ( ( ../MakeCycleInput:YMD le $ENV{StartDate} ) and \
                                     ( Hour:HH lt $ENV{StartHour} ) ) or \
@@ -62,11 +58,12 @@ edit SMSCMD "perl -S Submit.pl -o %SMSJOBOUT% %SMSJOB% >> mSMS.log 2>&1"
                   trigger ( Boundary_strategy == complete )
          endfamily # Boundaries
 
-         task CollectLogs
-             edit SMSTRIES 2
-             trigger ( Boundaries == complete )
-             edit ENVT 'FROM=../MakeCycleInput noABTonABT=1'
       endfamily # Hour
+
+      task CollectLogs
+         trigger ( Hour == aborted or Hour == complete )
+         edit ENVT 'FROM=MakeCycleInput'
+
    endfamily # MakeCycleInput
 
    family Date	
@@ -74,11 +71,7 @@ edit SMSCMD "perl -S Submit.pl -o %SMSJOBOUT% %SMSJOB% >> mSMS.log 2>&1"
       trigger ( Build == complete )
 
       family Hour
-        if($ENV{FCINT} lt 24)
-         repeat integer HH 0 23 $ENV{FCINT} # but skip head and tail:
-        else
-         repeat integer HH $ENV{StartHour} 23 $ENV{FCINT} # but skip head and tail:
-        endif
+         repeat integer HH $ENV{FirstHour} 23 $ENV{FCINT} # but skip head and tail:
          complete ( ( ( ../Date:YMD le $ENV{StartDate} ) and \
                           ( Hour:HH lt $ENV{StartHour} ) ) or \
                     ( ( ../Date:YMD ge $ENV{EndDate}   ) and \
@@ -96,11 +89,12 @@ edit SMSCMD "perl -S Submit.pl -o %SMSJOBOUT% %SMSJOB% >> mSMS.log 2>&1"
          endfamily # Forecasting
 
          task CollectLogs
-            edit SMSTRIES 2
-            trigger ( Forecasting == complete )
-            edit ENVT 'FROM=../Date noABTonABT=1'
+            trigger ( Forecasting == aborted or Forecasting == complete )
+            edit ENVT 'FROM=../Date'
+
          task LogProgress
             trigger ( Forecasting == complete )
+
       endfamily # Hour
    endfamily # Date
 
@@ -108,11 +102,7 @@ edit SMSCMD "perl -S Submit.pl -o %SMSJOBOUT% %SMSJOB% >> mSMS.log 2>&1"
       trigger ( Build == complete )
       repeat date YMD $ENV{StartDatePP} $ENV{EndDate}
       family Hour
-        if($ENV{FCINT} lt 24)
-         repeat integer HH 0 23 $ENV{FCINT} # but skip head and tail:
-        else
-         repeat integer HH $ENV{StartHourPP} 23 $ENV{FCINT} # but skip head and tail:
-        endif
+         repeat integer HH $ENV{FirstHour} 23 $ENV{FCINT} # but skip head and tail:
          complete ( ( ( ../Postprocessing:YMD le $ENV{StartDatePP} ) and \
                                     ( Hour:HH lt $ENV{StartHourPP} ) ) or \
                     ( ( ../Postprocessing:YMD ge $ENV{EndDate}     ) and \
@@ -129,20 +119,21 @@ if( $ENV{COMPCENTRE} ne 'ECMWF' )
             complete 1
 endif
          endfamily # Disk_cleaning
-         task CollectLogs
-            edit SMSTRIES 2
-            trigger ( Disk_cleaning == complete )
-            edit ENVT 'FROM=../Postprocessing noABTonABT=1' 
          task Archive_ecgate
 if( $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{ARCHIVE_ECMWF} eq 'no' )
             complete 1
 endif
             edit SMSTRIES 2
-            trigger ( CollectLogs == complete )
+            trigger ( Disk_cleaning == complete )
          task LogProgress
             edit PP PP
             trigger ( Archive_ecgate == complete )
       endfamily # Hour
+
+      task CollectLogs
+         trigger ( Hour == aborted or Hour == complete )
+         edit ENVT 'FROM=Postprocessing' 
+
    endfamily # Postprocessing
    task Wrapup
       trigger ( Postprocessing == complete )

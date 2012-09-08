@@ -50,12 +50,8 @@ else
  endif
       endfamily # Utilities
 endif
-      task CollectLogs 
-         edit SMSTRIES 2
-if ( $ENV{MAKEUP} eq 'yes' )
-         trigger ( Utilities == complete )
-else
-         trigger (Build_others == complete and Utilities == complete )
-endif
-         edit ENVT 'FROM=Build noABTonABT=1'
    endfamily # Build
+
+   task CollectLogs
+      trigger ( Build == aborted or Build == complete )
+      edit ENVT 'FROM=Build'

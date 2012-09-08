@@ -59,9 +59,8 @@ edit SMSCMD "perl -S Submit.pl -o %SMSJOBOUT% %SMSJOB% >> mSMS.log 2>&1"
       trigger ( Testbed == complete )
       task Testbed_comp
       task CollectLogs 
-         edit SMSTRIES 2
-         trigger (Testbed_comp == complete )
-         edit ENVT 'FROM=Finalize_testbed noABTonABT=1'
+         trigger ( Testbed_comp == aborted or Testbed_comp == complete )
+         edit ENVT 'FROM=Finalize_testbed'
    endfamily # Finalize_testbed
 
    task Wrapup
