@@ -58,7 +58,7 @@ endif
       endfamily # MARS
 
       family Hour
-         repeat integer HH $ENV{FirstHour} 23 $ENV{FCINT} # but skip head and tail:
+         repeat integer HH $ENV{FirstHour} 23 &Env('FCINT','min') # but skip head and tail:
          trigger ( ../InitRun == complete and ../Build == complete )
          complete ( ( ( ../MakeCycleInput:YMD <= $ENV{StartDate} ) and \
                                     ( Hour:HH <  $ENV{StartHour} ) ) or \
@@ -77,13 +77,16 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
   endif
 endloop
 
-!! TODO: member specific climate generation (if needed)
-
          family Climate
 if( $ENV{CREATE_CLIMATE} eq 'no' )
             complete 1
 endif
             trigger ( Prepare_cycle == complete )
+loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
+  if( $ENV{ENSMSELX} =~ /\b@EEE@\b/ )
+            family Mbr@EEE@
+               complete ( (../../Hour:HH + 24 - $ENV{BeginHour}) % &Env('FCINT','@EEE@') )
+               edit ENSMBR @EEE@
                family PGD
     if( $ENV{SURFACE} ne 'surfex' )
                   complete 1
@@ -104,6 +107,9 @@ endif
     if( &Env('ANAATMO','any','4DVAR') )
                task ClimateLowres
     endif
+            endfamily
+  endif
+endloop
          endfamily # Climate
 
          task MARS_prefetch_bd
@@ -198,7 +204,7 @@ endloop # ENSMBR
       trigger ( Build == complete )
 
       family Hour
-         repeat integer HH $ENV{FirstHour} 23 $ENV{FCINT} # but skip head and tail:
+         repeat integer HH $ENV{FirstHour} 23 &Env('FCINT','min') # but skip head and tail:
          complete ( ( ( ../Date:YMD le $ENV{StartDate} ) and \
                           ( Hour:HH lt $ENV{StartHour} ) ) or \
                     ( ( ../Date:YMD ge $ENV{EndDate}   ) and \
@@ -367,11 +373,10 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
 !! TODO: add more initial perturbation methods
 
          family Perturbations
-    if ( $ENV{ENSINIPERT} eq 'bnd' and '@EEE@' > 0 )
+    if ( $ENV{ENSINIPERT} eq 'bnd' )
             task PertAna
-      if ( &Env('ANAATMO','000') =~ /VAR/ )
-               trigger ( ../../Mbr000/Analysis == complete )
-      endif
+               complete ( &Env('ENSCTL','@EEE@') == @EEE@ )
+               trigger ( ../../Mbr&Env('ENSCTL','@EEE@')/Analysis == complete )
     else
             complete 1
     endif
@@ -389,7 +394,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                trigger ( ( Forecast == active ) || ( Forecast == complete ) || ( Forecast == aborted ) )
 !! may need EnsListener
                task Listen
-                  meter progress -1 $ENV{LLMAX_TS} $ENV{FCINT}
+                  meter progress -1 $ENV{LLMAX_TS} &Env('FCINT','@EEE@')
 
     if($ENV{POSTP} eq 'yes')
                task Listen4Postpp
@@ -421,7 +426,7 @@ endloop # ENSMBR
       trigger ( Build == complete )
       repeat date YMD $ENV{StartDatePP} $ENV{EndDate}
       family Hour
-         repeat integer HH $ENV{FirstHour} 23 $ENV{FCINT} # but skip head and tail:
+         repeat integer HH $ENV{FirstHour} 23 &Env('FCINT','min') # but skip head and tail:
          complete ( ( ( ../Postprocessing:YMD <= $ENV{StartDatePP} ) and \
                                     ( Hour:HH <  $ENV{StartHourPP} ) ) or \
                     ( ( ../Postprocessing:YMD >= $ENV{EndDate}     ) and \

@@ -504,6 +504,11 @@ sub Gscheduler{
 
 # obtain the current status
   $LNr++; $SCHEDULER .= $indent. '$oldstatus = $VAR_V{"'.$path.'"};'."#$LNr\n";
+# treat a trigger, if instructed so
+  if ( $trigger ) {
+      $trigger = Pcondition($trigger,$path, 'TRIGGER' );
+      $LNr++; $SCHEDULER .= $indent. "if ( $trigger ) { # trigger for $path#$LNr\n";
+  }
 # treat a complete, if instructed so
   if ( $complete ) {
       $complete = Pcondition($complete,$path, 'COMPLETE');
@@ -517,11 +522,6 @@ sub Gscheduler{
         $LNr++; $SCHEDULER .= $indent
           .'} else {'
           ."#$LNr\n";
-  }
-# treat a trigger, if instructed so
-  if ( $trigger ) {
-      $trigger = Pcondition($trigger,$path, 'TRIGGER' );
-      $LNr++; $SCHEDULER .= $indent. "if ( $trigger ) { # trigger for $path#$LNr\n";
   }
 
 # loop over all lines for this node
@@ -564,8 +564,8 @@ sub Gscheduler{
         $LNr++; $SCHEDULER .= $indent .'SnodeStC("'.$path.'",$STSGNF[$status]);' . "#$LNr\n";
      }
 # closing
-  if($trigger) { $LNr++; $SCHEDULER .= $indent. "} # close trigger#$LNr\n";}
   if($complete) { $LNr++; $SCHEDULER .= $indent. "} # close complete#$LNr\n";}
+  if($trigger) { $LNr++; $SCHEDULER .= $indent. "} # close trigger#$LNr\n";}
 # repeat if instructed so
   if ($repeat) {
      $LNr++; $SCHEDULER .= $indent
@@ -1133,15 +1133,9 @@ sub Lcomplete{
 # Lcomplete: treat a `complete' line in the suite definition file
 # synopsis: Lcomplete($Line)
 # author: Gerard Cats, 13 June 2000
-# modified: Ole Vignes, May 2012: allow for function calls in condition
 # for later reference, the line number is prepended
    my $Line=shift(@_);
    if ( $COMPLETE{$path} ) {ErrMsg(3,"Line $.: more than 1 complete for node $path");return}
-   while ( $Line =~ /^(.+)(\&[\w_]+\([^\)]+\))(.+)$/ ) {
-      my $result = eval $2;
-      if ($@) { ErrMsg(3,$@); return; }
-      $Line = $1 . $result . $3;
-   }
    $COMPLETE{$path}="$. $Line";
 }
 # ------------------------------------------------------------------------------
@@ -1716,7 +1710,8 @@ sub PdependencyTree{
 }
 # ------------------------------------------------------------------------------
 sub PrepDef{
-# PrepDef: create .def file from template .tdf by inserting environment variables
+# PrepDef: create .def file from template .tdf
+# by inserting environment variables and evaluating function calls
 # synopsis: PrepDef($DefinitionFile)
 # author: Gerard Cats, 14 June 2000
 # replace ! by #, if the first non-white character on a line
@@ -1724,6 +1719,7 @@ sub PrepDef{
 # interpret conditional blocks (ifeq, ifgt, iflike etc.)
 # interpret loops with arbitrary nesting
 # replace $ENV{V} by the value of the environment variable V
+# replace function calls &f() by the function result
 
 # 0.1 Identify yourself
 #     -----------------
@@ -1841,6 +1837,7 @@ sub PrepDef{
 
 # replace ! by #
       s/^(\s*)\!/$1#/;
+
 # replace environment variables unless in comment, read-loop mode (except loop head), or inactive conditional block
       if ( ( ! /^\s*#/ && ! $loop ) || /^\s*loop/ ) {
          if ( $activeblock && ! /^\s*(els)?if\b/ ) {
@@ -1991,6 +1988,17 @@ sub PrepDef{
             s/#line (\d+) loop/#line $1 inactive loop/;
             $pbuf = $_;
             next LINE;
+         }
+      }
+
+# evaluate function calls unless in comment, read-loop mode (except loop head), or inactive conditional block
+      if ( ( ! /^\s*#/ && ! $loop ) || /^\s*loop/ ) {
+         if ( $activeblock && ! /^\s*(els)?if\b/ ) {
+            while ( /^(.+)(\&[\w_]+\([^\)]+\))(.*)$/ ) {
+	       my $result = eval $2;
+	       die "FATAL ERROR, $inp line $LNr: $@\n" if ($@);
+	       $_ = $1 . $result . $3 . "\n";
+	    }
          }
       }
 

@@ -15,13 +15,16 @@
 ##
 
 %env = (
-	'ANAATMO' => { 0 => '3DVAR' },
-	'FCINT' => [ 6, 12, 12 ],
-	'PHYSICS' => [ 'arome','alaro','arome' ],
+##	'ANAATMO' => { '000' => '3DVAR', '001' => '3DVAR' },
+	'ANAATMO' => { '000' => '3DVAR' },
+##	'PHYSICS' => [ 'arome', 'alaro' ],
+##	'ENSCTL' => [ '000', '001' ],
+	'ENSCTL' => [ '000' ],
 	'ARCHIVE' => '${ARCHIVE}mbr@EEE@/',
+	'CLIMDIR' => '$CLIMDIR/mbr@EEE@',
 	'BDDIR' => '$BDDIR/mbr@EEE@',
-	'INT_BDFILE' => '${INT_BDFILE}mbr@EEE@',
-	'INT_SINI_FILE' => '${INT_SINI_FILE}mbr@EEE@',
+##	'INT_BDFILE' => '${INT_BDFILE}mbr@EEE@',
+##	'INT_SINI_FILE' => '${INT_SINI_FILE}mbr@EEE@',
 	'VFLDEXP' => '${EXP}mbr@EEE@',
 	);
 
@@ -31,45 +34,51 @@
 
 sub Env {
 # Usage: Env('var','mbr'[,'test'])
-# If 'mbr' is a number, 'test' is ignored (should be empty).
+# If 'mbr' is a number or 'min' or 'max', then 'test' is ignored (should be empty).
 # If 'mbr' is 'any' or 'all', 'test' should be a string.
 
    my $var = shift;
    my $mbr = shift;
    my $test = shift;
-#  die "Nonexistent environment variable '$var' in &Env\n"
-#      unless (exists $ENV{$var});
+##  die "Nonexistent environment variable '$var' in &Env\n"
+##      unless (exists $ENV{$var});
    die "Illegal second argument '$mbr' in &Env\n"
-       unless ($mbr =~ /^\d+$/ or $mbr eq 'all' or $mbr eq 'any');
+       unless ($mbr =~ /^(\d+|all|any|min|max)$/);
    my $dbg = ($DEBUG > 2);
 
-   my $result = 0;
-   $result = 1 if ($mbr eq 'all');
+   my %inires = ( 'all'=>1, 'min'=>2147483647, 'max'=>-2147483647 );
+   my $result = ( exists $inires{$mbr} ? $inires{$mbr} : 0 );
    my @elist = split(':',$ENV{ENSMSELX});
    for (my $i=0; $i<=$#elist; $i++) {
-      my $e = $elist[$i];
+      my $eee = $elist[$i];
+      my $e = sprintf("%d",$eee);
       my $val = $ENV{$var};
       if ( exists $env{$var} ) {
 	 if ( ref($env{$var}) eq 'HASH' ) {
 	    if ( exists $env{$var}{$e} ) {
 	       $val = $env{$var}{$e};
+	    } elsif ( exists $env{$var}{$eee} ) {
+	       $val = $env{$var}{$eee};
 	    }
 	 } elsif ( ref($env{$var}) eq 'ARRAY' ) {
 	    my $alen = scalar(@{$env{$var}});
 	    my $aix = $i % $alen;   # cycle array if too short
 	    $val = $env{$var}[$aix];
 	 } else {
-	    my $eee = sprintf("%03d",$e);
 	    $val = $env{$var};
 	    $val =~ s/\@EEE\@/$eee/g;
 	 }
       } else {
-	 return $val;
+	 return $val unless ($mbr eq 'any' or $mbr eq 'all');
       }
       if ($mbr eq 'any') {
-	 $result = $result or ($val eq $test);
+	 $result |= ($val eq $test);
       } elsif ($mbr eq 'all') {
-	 $result = $result and ($val eq $test);
+	 $result &= ($val eq $test);
+      } elsif ($mbr eq 'min') {
+	 $result = $val if ($val < $result);
+      } elsif ($mbr eq 'max') {
+	 $result = $val if ($val > $result);
       } elsif ($mbr == $e) {
 	 print DEBUG "Env($var,$mbr) -> $val\n" if $dbg;
 	 return $val;

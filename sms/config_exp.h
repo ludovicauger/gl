@@ -173,6 +173,7 @@ ENSMSEL=                                # Ensemble member selection, comma separ
                                         # m1,m2,m3-m4,m5-m6:step    mb-me == mb-me:1 == mb,mb+1,mb+2,...,me
                                         # 0=control. ENSMFIRST, ENSMLAST, ENSSIZE derived automatically from ENSMSEL.
 ENSINIPERT=bnd                          # Ensemble perturbation method (bnd). Not yet implemented: etkf, hmsv, slaf.
+ENSCTL=000                              # Which member is my control member? Needed for ENSINIPERT=bnd
 ENSMFAIL=                               # Failure tolerance for all members. Not yet implemented.
 ENSMDAFAIL=                             # Failure tolerance for members doing own DA. Not yet implemented.
 
@@ -286,7 +287,7 @@ export INT_BDFILE INT_SINI_FILE
 export TL_TEST AD_TEST
 export ECOCLIMAP_VERSION
 
-export ENSMSEL ENSINIPERT ENSMFAIL ENSMDAFAIL
+export ENSMSEL ENSINIPERT ENSCTL ENSMFAIL ENSMDAFAIL
 
 # Define your testbed list here
 # The definition of the different configurations can be found in scr/Harmonie_testbed.pl
