@@ -5,6 +5,7 @@
 #
 
 . header.sh
+. functions.ksh
 
 cd $WRK
 WDIR=`hostname`$$
@@ -79,7 +80,8 @@ fi
 # Get BGROUND from the previous cycle
 #
 
-bground="$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/BGROUND_$FGYY$FGMM$FGDD$FGHH.DAT"
+adir=$( ArchDir $ARCHIVE_ROOT $FGYY $FGMM $FGDD $FGHH )
+bground="$adir/BGROUND_$FGYY$FGMM$FGDD$FGHH.DAT"
 if [ -s $bground ] ; then
    cp $bground BGROUNDin
 elif [ $( mandtg $DTG - $DTGBEG ) -eq $FCINT ] ; then

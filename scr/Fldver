@@ -3,11 +3,13 @@
 set -x 
 
 . header.sh
+. functions.ksh
 
 function fetch_file {
  if [ ! -s $1 ]; then
   F=$( basename $1 )
-  Access_lpfs -from $AR_EXP/$YYYY/$MM/$DD/$HH/$F $1 || echo "Could not find $1"
+  adir=$( ArchDir $AR_EXP $YYYY $MM $DD $HH )
+  Access_lpfs -from $adir/$F $1 || echo "Could not find $1"
  fi
  echo ""
 }
@@ -61,7 +63,7 @@ YYYY=$( mandtg -year  $DTG )
 # Change the definition of ARCHIVE to match this DTG
 
 if [ ! "$HM_DATA" = "" ] ; then
-   ARCHIVE=${ARCHIVE-$HM_DATA/archive/$YYYY/$MM/$DD/$HH/}
+   ARCHIVE=${ARCHIVE-`ArchDir $ARCHIVE_ROOT $YYYY $MM $DD $HH`}
    [ ${ENSMBR--1} -ge 0 ] && ARCHIVE=${ARCHIVE}mbr$ENSMBR/ 
    [[ -s $ARCHIVE ]] || { echo "$ARCHIVE does not exist, exit" ; exit 1 ; } 
    SFC_FILE=$ARCHIVE/ICMSHANAL+0000

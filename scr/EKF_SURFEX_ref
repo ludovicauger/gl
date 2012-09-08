@@ -5,6 +5,7 @@
 #
 
 . header.sh
+. functions.ksh
 
 cd $WRK
 WDIR=`hostname`$$
@@ -62,10 +63,12 @@ done
 #
 # Get the SURFEX first initial values
 #
+
+adir=$( ArchDir $ARCHIVE_ROOT $FGYY $FGMM $FGDD $FGHH )
 if [ "${FGYY}${FGMM}${FGDD}${FGHH}" == "$DTGBEG" ]; then
-  IVS=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/PREP_init.lfi
+  IVS=$adir/PREP_init.lfi
 else
-  IVS=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/PREP.lfi
+  IVS=$adir/PREP.lfi
 fi
 if [ -s $IVS ]; then
   cp $IVS $WRK/PREP_REF.lfi

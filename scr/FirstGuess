@@ -10,15 +10,13 @@ set -x
 #
 
 . header.sh
+. functions.ksh
 
 cd $WRK
 WDIR=`hostname`$$
 Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
-
-ICMSH=ICMSH
-[ ${ENSMBR--1} -ge 0 ] && ICMSH=mbr$ENSMBR/ICMSH
 
 # Check first guess
 
@@ -48,8 +46,9 @@ if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF != none ] ; then
       LLLDFI=$( perl -e "printf('%4.4i', $ZFCINT)" )
    fi
 
-   FG=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/${ICMSH}${CNMEXP}+$LLL
-   FGDFI=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/${ICMSH}${CNMEXP}+$LLLDFI
+   adir=$( ArchDir $ARCHIVE_ROOT $FGYY $FGMM $FGDD $FGHH )
+   FG=$adir/ICMSH${CNMEXP}+$LLL
+   FGDFI=$adir/ICMSH${CNMEXP}+$LLLDFI
 
    if [ "$FIRST_FG" -a $DTG -eq $DTGBEG ] ; then
       # Redefine FG if given by user
@@ -71,8 +70,9 @@ if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF != none ] ; then
      [[ -s $FGD ]] || { 
         $MKDIR $FGD || { echo "Could not create directory for first guess $FGD" ; exit 1 ; }
      } 
-
-     Access_lpfs -from ${HM_EXP}/$FGYY/$FGMM/$FGDD/$FGHH/$FF $FG || {
+ 
+     adir=$( ArchDir $HM_EXP $FGYY $FGMM $FGDD $FGHH )
+     Access_lpfs -from $adir/$FF $FG || {
        echo " Could not find $FG "
        exit 1
      }
@@ -104,7 +104,8 @@ if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF != none ] ; then
    # Check the SURFEX FGS
    if [ $SURFACE = "surfex" ] ; then
 
-      FGS=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/AROMOUT_.${LLL}.lfi
+      adir=$( ArchDir $ARCHIVE_ROOT $FGYY $FGMM $FGDD $FGHH )
+      FGS=$adir/AROMOUT_.${LLL}.lfi
 
       if [ "$FIRST_FGS" -a $DTG -eq $DTGBEG ] ; then
          # Redefine FGS if given by user
@@ -126,7 +127,8 @@ if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF != none ] ; then
             $MKDIR $FGD || { echo "Could not create directory for first guess $FGD" ; exit 1 ; }
          } 
     
-         Access_lpfs -from ${HM_EXP}/$FGYY/$FGMM/$FGDD/$FGHH/$FF $FGS || {
+         adir=$( ArchDir $HM_EXP $FGYY $FGMM $FGDD $FGHH )
+         Access_lpfs -from $adir/$FF $FGS || {
            echo " Could not find $FGS"
            exit 1
          }
@@ -211,7 +213,8 @@ if [ $ANAATMO = "blending" ] ; then
 
    LLL=$( perl -e "printf('%4.4i', $ZFCINT)" )
 
-   BG=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/${ICMSH}${CNMEXP}+$LLL
+   adir=$( ArchDir $ARCHIVE_ROOT $FGYY $FGMM $FGDD $FGHH )
+   BG=$adir/ICMSH${CNMEXP}+$LLL
    FC_START=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
    echo "Use $FC_START as initial file for blending"
    [[ -s $FC_START ]] || { echo "Could not find $FC_START" ; exit 1 ; }

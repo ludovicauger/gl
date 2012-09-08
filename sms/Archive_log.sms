@@ -5,6 +5,8 @@
 Archive log files
 %end
 
+. functions.ksh
+
 if [ $FULLSMS == "no" ] ; then
 
   if [ $SMSGRANDPARENT = $EXP ] ; then
@@ -16,7 +18,7 @@ if [ $FULLSMS == "no" ] ; then
   if [ "$YMD" ] ; then
    LARCHIVE=$ARCHIVE
   else
-   LARCHIVE=$HM_DATA/archive
+   LARCHIVE=$ARCHIVE_ROOT
   fi
 
   [[ -s $LARCHIVE ]] || mkdir -p $LARCHIVE
@@ -47,8 +49,9 @@ if [ "$COMPCENTRE" = ECMWF -a "$LOGARCHIVE" = Postprocessing ] ; then
    tar cvf all_logs.tar log*.tar.gz
    tar cvf all_timings.tar *_timing.dat
 
-   Access_lpfs -to all_logs.tar ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/all_logs.tar
-   Access_lpfs -to all_timings.tar ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/all_timings.tar
+   adir=$( ArchDir ${ECFSLOC}:${HM_EXP} $YY $MM $DD $HH )
+   Access_lpfs -to all_logs.tar $adir/all_logs.tar
+   Access_lpfs -to all_timings.tar $adir/all_timings.tar
 
 fi
 

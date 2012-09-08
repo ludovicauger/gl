@@ -59,12 +59,14 @@ my $BDLIB;
 my $HM_DATA;
 my $OBDIR;
 my $EXTRARCH;
+my $ARCHIVE_ROOT;
 
 if ( exists $ENV{CYCLEDIR} ) { $CYCLEDIR=$ENV{CYCLEDIR} }else{ die("ERROR: CYCLEDIR is not set!") }
 if ( exists $ENV{BDLIB} )    { $BDLIB=$ENV{BDLIB} }      else{ die("ERROR: BDLIB is not set!") }
 if ( exists $ENV{HM_DATA} )  { $HM_DATA=$ENV{HM_DATA} }  else{ die("ERROR: HM_DATA is not set!") }
 if ( exists $ENV{OBDIR} )    { $OBDIR=$ENV{OBDIR} }      else{ die("ERROR: OBDIR is not set!") }
 if ( exists $ENV{EXTRARCH} ) { $EXTRARCH=$ENV{EXTRARCH} }else{ die("ERROR: EXTRARCH is not set!") }
+if ( exists $ENV{ARCHIVE_ROOT} ) { $ARCHIVE_ROOT=$ENV{ARCHIVE_ROOT} }else{ die("ERROR: ARCHIVE_ROOT is not set!") }
 
 # current date/time:
 (my $date,my $time)=CYCLEDIR2datetime($CYCLEDIR);
@@ -103,7 +105,7 @@ if ( $keep_cycle >= 0){
 ##################################################################################
 # ARCHIVE AND BDDIR  PATH/YYYY/MM/DD/HH
 ###################################################################################
-my $ARCHIVE="$HM_DATA/archive/";
+my $ARCHIVE="$ARCHIVE_ROOT/";
 if ( $keep_archive>=0){
   print "Checking ARCHIVE....\n";
   print "keep_archive: $keep_archive hours for $ARCHIVE\n\n";

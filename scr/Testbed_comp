@@ -50,7 +50,7 @@ echo >> $LOGFILE
 # Create testbed archive
 #
 cd $HM_DATA
-ARCHIVE=$HM_DATA/archive
+ARCHIVE=$ARCHIVE_ROOT
 $MKDIR $ARCHIVE
 
 REFDIR=$( dirname $HM_DATA )

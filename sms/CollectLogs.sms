@@ -20,7 +20,7 @@ FROM=$( basename $FROM )
 if [ "$YMD" ] ; then
    LARCHIVE=$ARCHIVE
 else
-   LARCHIVE=$HM_DATA/archive
+   LARCHIVE=$ARCHIVE_ROOT
 fi
 
 [[ -s $LARCHIVE ]] || mkdir -p $LARCHIVE

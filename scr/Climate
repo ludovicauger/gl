@@ -64,7 +64,8 @@ fi
 
 [ -s $LCLIMDIR ] || $MKDIR $LCLIMDIR || exit
 
-CC=$( basename $LCLIMDIR )
+CLARCH=$HM_EXP/climate
+[ ${ENSMBR--1} -ge 0 ] && CLARCH=$CLARCH/mbr$ENSMBR
 
 #
 # Check if data are in archive (ECFS)
@@ -73,7 +74,7 @@ CC=$( basename $LCLIMDIR )
 NM=$MONTHS 
 MONTHS=""
 for MM in $NM ; do
-  Access_lpfs -from $HM_EXP/$CC/m$MM $LCLIMDIR || MONTHS=${MONTHS}" "${MM}
+  Access_lpfs -from $CLARCH/m$MM $LCLIMDIR || MONTHS=${MONTHS}" "${MM}
 done
 
 if [ "$MONTHS" = "" ] ; then
@@ -489,11 +490,10 @@ done
 
 # Archive climate data
 if [ "$HM_EXP" ] ; then
-CC=$(  basename $LCLIMDIR )
-Access_lpfs -mkdir ${HM_EXP}/$CC
-for MM in $MONTHS ;do
-  Access_lpfs -to $LCLIMDIR/m$MM ${HM_EXP}/$CC/m$MM || exit
-done
+  Access_lpfs -mkdir $CLARCH
+  for MM in $MONTHS ;do
+    Access_lpfs -to $LCLIMDIR/m$MM $CLARCH/m$MM || exit
+  done
 fi
 
 cd ..

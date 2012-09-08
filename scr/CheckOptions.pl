@@ -20,7 +20,7 @@ for my $var ( sort keys %domain_props ) {
 # Get the required environment variables
 # -----------------------------------------
 foreach $var ( qw/ HM_LIB 
-                   DOMAIN
+                   DOMAIN ARCHIVE_ROOT
                    PHYSICS DYNAMICS SURFACE DFI
                    ANAATMO ANASURF 
                    FCINT BDINT 
@@ -335,6 +335,9 @@ if ( not $dry and $ensmbr < 0 ) {
   }
 
   print CU "\n\n# Other definitions for domain ".$DOMAIN."\n";
+
+  # Archive path
+  print CU 'export ARCHIVE=$ARCHIVE_ROOT/$YY/$MM/$DD/$HH/'."\n";
 
   # Check LMPOFF
   unless ( $ENV{LMPOFF} ) { print CU "export LMPOFF=.FALSE. \n" ; }

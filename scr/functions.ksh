@@ -82,3 +82,22 @@ function CopyEcObs
 }
 
 #-------------------------------------------------------------------------------
+
+function ArchDir {
+    # Return name of archive directory given date information
+    if [ $# -lt 5 -o $# -gt 6 ]; then
+        echo "Usage: ArchDir rootdir YYYY MM DD HH [ensmbr]"
+        exit 1
+    fi
+    adir=$1/$2/$3/$4/$5
+    if [ $# -eq 6 ]; then
+        ensmbr=$6
+    else
+        ensmbr=${ENSMBR--1}
+    fi
+    if [ $ensmbr -ge 0 ]; then
+        eee=$( perl -e 'printf("%03d",shift)' $ensmbr )
+	adir=$adir/mbr$eee
+    fi
+    echo $adir/
+}

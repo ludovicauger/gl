@@ -56,7 +56,7 @@ if [ $LVARBC = "T" ]; then
          DD=`mandtg -day $CHECK_DATE`
          HH=`mandtg -hour $CHECK_DATE`
 
-         DLOCVARBC=$HM_DATA/archive/$YY/$MM/$DD/$HH
+         DLOCVARBC=$( ArchDir $ARCHIVE_ROOT $YY $MM $DD $HH )
          [[ -s ${DLOCVARBC} ]] || mkdir -p ${DLOCVARBC}
         
          # Set the proper VARBC period for coefficients
@@ -90,13 +90,14 @@ if [ $LVARBC = "T" ]; then
       DD=`mandtg -day $PREV_DATE`
       HH=`mandtg -hour $PREV_DATE`
 
-      DLOCVARBC=$HM_DATA/archive/$YY/$MM/$DD/$HH
+      DLOCVARBC=$( ArchDir $ARCHIVE_ROOT $YY $MM $DD $HH )
 
       if [ ! -s $DLOCVARBC/VARBC.cycle ] ; then
 
          # Fetch data from archive (ECFS)
 
-         Access_lpfs -from $HM_EXP/$YY/$MM/$DD/$HH/odb_stuff.tar $DLOCVARBC/. && {
+         adir=$( ArchDir $HM_EXP $YY $MM $DD $HH )
+         Access_lpfs -from $adir/odb_stuff.tar $DLOCVARBC/. && {
             cd $DLOCVARBC
             tar xvf odb_stuff.tar VARBC.cycle
             cd -
@@ -104,7 +105,7 @@ if [ $LVARBC = "T" ]; then
       fi
 
       [[ -s $DLOCVARBC/VARBC.cycle ]] || \
-      { echo "You don t have a VARBC table in $DLOCVARBC from the earlier run" ; exit 1 ; }
+      { echo "You don't have a VARBC table in $DLOCVARBC from the earlier run" ; exit 1 ; }
 
       cp $DLOCVARBC/VARBC.cycle  $WRK/VARBC.cycle
 

@@ -89,6 +89,8 @@ sub create_mitraillette_job{
   unless(defined($HM_LIB)) { print "ERROR: HM_LIB is not set!\n"; exit}
   my $HM_DATA=$ENV{'HM_DATA'};
   unless(defined($HM_DATA)) { print "ERROR: HM_DATA is not set!\n"; exit}
+  my $ARCHIVE_ROOT=$ENV{'ARCHIVE_ROOT'};
+  unless(defined($ARCHIVE_ROOT)) { print "ERROR: ARCHIVE_ROOT is not set!\n"; exit}
 
   ##############################################################################
   #
@@ -190,8 +192,8 @@ sub create_mitraillette_job{
 
       print MITJOB "\n\necho \"Saving ouput\"\n";
       for my $output ( sort keys %{ $conf_def{$config}{'output'} } ) {
-        mkdir("$HM_DATA/archive",0755);
-        print MITJOB "cp $output $HM_DATA/archive/".$conf_def{$config}{'output'}{$output}."\n";
+        mkdir("$ARCHIVE_ROOT",0755);
+        print MITJOB "cp $output $ARCHIVE_ROOT/".$conf_def{$config}{'output'}{$output}."\n";
       }
 
       print MITJOB "\n\n#Namelist used\n";

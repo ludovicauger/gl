@@ -5,6 +5,7 @@
 #
 
 . header.sh
+. functions.ksh
 
 cd $WRK
 WDIR=`hostname`$$
@@ -107,11 +108,13 @@ EOF
         echo "Create forcing is not implemented for ifs and hir boundaries"
         exit
       else
-        FORCING_FA=$( grep "${LLL}|" $HM_DATA/archive/$FORCING_YY/$FORCING_MM/$FORCING_DD/$FORCING_HH/bdstrategy | awk '{print substr($3,1)}' )
+        adir=$( ArchDir $ARCHIVE_ROOT $FORCING_YY $FORCING_MM $FORCING_DD $FORCING_HH )
+        FORCING_FA=$( grep "${LLL}|" $adir/bdstrategy | awk '{print substr($3,1)}' )
       fi
     else
       # Offline for EKF. Previous forecast
-      FORCING_FA=$HM_DATA/archive/$FORCING_YY/$FORCING_MM/$FORCING_DD/$FORCING_HH/ICMSH${CNMEXP}+$LLLL 
+      adir=$( ArchDir $ARCHIVE_ROOT $FORCING_YY $FORCING_MM $FORCING_DD $FORCING_HH )
+      FORCING_FA=$adir/ICMSH${CNMEXP}+$LLLL 
     fi
     if [ -s $FORCING_FA ] ; then
       FORC_FILES="$FORC_FILES $FORCING_FA"

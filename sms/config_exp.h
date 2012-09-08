@@ -41,10 +41,10 @@ WRK=$HM_DATA/$CYCLEDIR                  # Work directory
 # **** Paths to archive ****
 # We need to define ARCHIVE early since it might be used further down
 
-ARCHIVE=$HM_DATA/archive/$YY/$MM/$DD/$HH/    # Archive
-ECFSLOC=ectmp                                # Archiving site at ECMWF-ECFS: "ec" or ECFS-TMP "ectmp"
-ECFSGROUP=hirald                             # Group in which to chgrp the ECMWF archive, "default" or "hirald"
-EXTRARCH=$HM_DATA/archive/extract            # Archive for fld/obs-extractions
+ARCHIVE_ROOT=$HM_DATA/archive           # Archive root directory
+ECFSLOC=ectmp                           # Archiving site at ECMWF-ECFS: "ec" or ECFS-TMP "ectmp"
+ECFSGROUP=hirald                        # Group in which to chgrp the ECMWF archive, "default" or "hirald"
+EXTRARCH=$ARCHIVE_ROOT/extract          # Archive for fld/obs-extractions
 
 
 # **** Running mode ****
@@ -266,7 +266,7 @@ MAPBIN=MAPBIN=$HM_DATA/lib/util/mapbin
 
 
 # Exporting variables for the system
-export ARCHIVE EXTRARCH BINDIR LL WRK CLIMDIR MODEL
+export ARCHIVE_ROOT EXTRARCH BINDIR LL WRK CLIMDIR MODEL
 export BDLIB BDDIR BDINT BDSTRATEGY BD_METHOD
 export HOST_MODEL BDNLON BDNLAT TFLAG OUTINT SURFEXOUTPUT POSTP PPTYPE MAKEGRIB
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO 
