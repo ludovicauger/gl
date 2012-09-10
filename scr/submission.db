@@ -247,12 +247,22 @@ EOH
 sub return_job
 {
     my $tmp ;
+
     $family = shift ;
+    $kill   = '' ;
+
+    if ( exists( $job_list{$family}{'KILL'} ) ){
+      $kill = $job_list{$family}{'KILL'} ;
+      delete($job_list{$family}{'KILL'});
+    };
+
     for $role ( sort keys %{ $job_list{$family} } ) {
          $tmp.= "$job_list{$family}{$role} \n";
-    } ;
-    if ( $tmp ) { return ($tmp,$submit,0,$SMSHOST) ; }
-           else { return ("","$jobfile-q > $jobout 2>&1 &",0,$SMSHOST) ; }
+    };
+
+    if ( $tmp ) { return ($tmp,$submit,0,$SMSHOST,$kill) ; }
+           else { return ("","$jobfile-q > $jobout 2>&1 &",0,$SMSHOST,'KillPid $$') ; }
+
 }
 # ------------------------------------------------------------------------------
 sub build_list

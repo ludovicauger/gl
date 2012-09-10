@@ -52,6 +52,7 @@ $npools= $nprocx * $nprocy ;
    'OUTFILE'         => $submit_type.'  -o '.$jobout,
    'ERRFILE'         => $submit_type.'  -e '.$jobout,
    'NAME'            => $submit_type.'  -J '.$job,
+   'KILL'            => "scancel \$SLURM_JOB_ID",
    'MAIL'            => $submit_type.'  --mail-type=FAIL',
    'ZNPROC'          => 'export NPROC=1' ,
    'ZNPROCX'         => 'export NPROCX=1' ,
