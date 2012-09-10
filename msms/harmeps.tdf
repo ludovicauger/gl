@@ -443,9 +443,13 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
             complete ( (../../Hour:HH + 24 - $ENV{BeginHour}) % &Env('FCINT','@EEE@') )
             edit ENSMBR @EEE@
             family obsmonitor
+    if( $ENV{OBSMONITOR} eq "no" )
+               complete 1
+    endif
     if( &Env('ANAATMO','@EEE@') =~ /[34]DVAR/ )
       if( $ENV{OBSMONITOR} =~ /obstat/ or $ENV{OBSMONITOR} =~ /sabimon/ )
                task odb2ascii
+      endif
       if( $ENV{OBSMONITOR} =~ /obstat/ )
                task plotstat
                   trigger ( odb2ascii == complete )
