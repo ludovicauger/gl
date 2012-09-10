@@ -16,15 +16,15 @@
 
 %env = (
 ##	'ANAATMO' => { '000' => '3DVAR', '001' => '3DVAR' },
-	'ANAATMO' => { '000' => '3DVAR' },
+##	'ANAATMO' => { '000' => '3DVAR' },
 ##	'PHYSICS' => [ 'arome', 'alaro' ],
 ##	'ENSCTL' => [ '000', '001' ],
-	'ENSCTL' => [ '000' ],
+##	'ENSCTL' => [ '000' ],
+###
+### Normally NO NEED to change the variables below
 	'ARCHIVE' => '${ARCHIVE}mbr@EEE@/',
 	'CLIMDIR' => '$CLIMDIR/mbr@EEE@',
 	'BDDIR' => '$BDDIR/mbr@EEE@',
-##	'INT_BDFILE' => '${INT_BDFILE}mbr@EEE@',
-##	'INT_SINI_FILE' => '${INT_SINI_FILE}mbr@EEE@',
 	'VFLDEXP' => '${EXP}mbr@EEE@',
 	);
 
