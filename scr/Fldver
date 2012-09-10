@@ -64,7 +64,6 @@ YYYY=$( mandtg -year  $DTG )
 
 if [ ! "$HM_DATA" = "" ] ; then
    ARCHIVE=${ARCHIVE-`ArchDir $ARCHIVE_ROOT $YYYY $MM $DD $HH`}
-   [ ${ENSMBR--1} -ge 0 ] && ARCHIVE=${ARCHIVE}mbr$ENSMBR/ 
    [[ -s $ARCHIVE ]] || { echo "$ARCHIVE does not exist, exit" ; exit 1 ; } 
    SFC_FILE=$ARCHIVE/ICMSHANAL+0000
     AN_FILE=$ARCHIVE/ANAB1999+0000
