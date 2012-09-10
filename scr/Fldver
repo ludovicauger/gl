@@ -69,7 +69,7 @@ if [ ! "$HM_DATA" = "" ] ; then
     AN_FILE=$ARCHIVE/ANAB1999+0000
     FC_FILE=$ARCHIVE/ICMSH${CNMEXP}+0@LLL@
    FILE_FLAG="-f -p"
-   AR_EXP=$HM_EXP
+   AR_EXP=$ARCHIVE_ROOT
 
 # Create namelist for Harmonie
 
