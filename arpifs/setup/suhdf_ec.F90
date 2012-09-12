@@ -11,24 +11,7 @@ SUBROUTINE SUHDF_EC
 !     --------
 
 !         COMPUTES HORIZONTAL DIFFUSION COEFFICIENTS BY USE OF SHAPE FUNCTION
-!          (copied from *SUDYN* without any change)
-
-!         Some remarks:
-!          - The code of suhdf.F90 is valid for ARPEGE, the corresponding
-!            code for ALADIN is computed in suehdf.F90 (project ALD).
-!          - the vertical profile computed in Z_PDILEV and Z_PDILEV_VOR
-!            is significantly different between ECMWF and METEO-FRANCE.
-!            Z_PDILEV_VOR is not used at ECMWF (because in this case
-!            it is always equal to Z_PDILEV, so only Z_PDILEV is used in
-!            this case).
-!          - There are some differences between the way of computing
-!            Z_PDILEV and Z_PDILEV_VOR between ARPEGE and ALADIN: in ALADIN 
-!            there is only a subset of options available, which match
-!            Z_PDILEV=Z_PDILEV_VOR, so Z_PDILEV is used (in suehdf.F90) but
-!            not Z_PDILEV_VOR.
-!          - For GFL variables, the old passive scalars are now considered
-!            as obsolete features, and there are not any longer diffused;
-!            GFL variables other than "q" and "O3" are not diffused.
+!         ECMWF version.
 
 !**   Interface.
 !     ----------
@@ -53,34 +36,16 @@ SUBROUTINE SUHDF_EC
 
 !     Author.
 !     -------
-!      G. Radnoti CNRM/GMAP MICECO
-!      Original : 92-12-24
+!      ECMWF, after SUHDF, 2012
 
 !     Modifications.
 !     --------------
-!      R. El Khatib : 01-08-07 Pruning options
-!      M.Hamrud     : 03-08-01 GFL introduction
-!      F. Vana and K. YESSAD: 03-08-25 new vertical profile of diffusion
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      K.YESSAD (Dec 2003): cleaning horizontal diffusion.
-!      F. Vana and K. Yessad: modify diffusion when LSLHD=T.
-!      K. Yessad: (jul 2004) bound the increase of hor diffusion
-!       in the upper stratosphere.
-!      F. Vana : (Nov-2004) avoiding double division of RRDXTAU
-!      F. Vana : (Feb-2005) split of the global LSLHD key + cleaning
-!      K. Yessad 08-Feb-2005: horizontal diffusion for NH variables (case c=1)
-!      K. Yessad (Aug 2005): calculation of RCORDI... moved in SURCORDI.
-!      K. Yessad (Aug 2005): calculation of RKRF moved in SURAYFRIC.
-!      R. El Khatib 28-Jul-2006 Porting to NEC
-!      N. Wedi (Nov 2007): adapt HD for NH model at ECMWF
-!      F. Vana  13-Jan-2009 : removed argument + recognized LSLHD_STATIC
-!      F. Vana  22-Feb-2011 : SLHD extensnion to LECMWF=.T. code
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMCST   , ONLY : RA
-USE YOMDIM   , ONLY : NDLON    ,NFLEVL   ,NFLEVG   ,NSMAX   ,LSPT
+USE YOMDIM   , ONLY : NDLON    ,NFLEVL   ,NFLEVG   ,NSMAX
 USE YOMGEM   , ONLY : YRVAB
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LNHDYN
@@ -89,13 +54,9 @@ USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_T  ,LSLHD_SVD,LSLHD_SPD,&
 USE YOMDYNDIFF , ONLY : LGPSTRESS, LHDIFFM, NDIFFACT
 USE YOMDYN   , ONLY : RDIVOR    ,RDIDIV   ,RDITG    ,RDIGFL   ,&
  & RDIPD    ,RDIVD    ,RDISP    ,RDSVOR   ,RDSDIV   ,RDSVD    ,&
- & NSREFDH  ,REXPDH   ,HDIRVOR  ,HDIRDIV  ,HDIRT    ,&
+ & REXPDH   ,HDIRVOR  ,HDIRDIV  ,HDIRT    ,&
  & HDIRQ    ,HDIRO3   ,HDIRPD   ,HDIRSP   ,&
- & HRDIRVOR ,HRDIRDIV ,HRDIRT   ,&
- & HRDIRQ   ,HRDIRO3  ,HRDIRPD  ,HRDIRVD  ,HRDIRSP  ,&
- & FRANDH   ,SLEVDH   ,SLEVDH2  ,SLEVDH3  ,&
- & HRDSRVOR ,HRDSRDIV ,HRDSRVD  ,REXPDHS  ,SLEVDHS  ,SLEVDHS2 ,SDRED, TSTEP
-USE YOMSTA   , ONLY : STPRE
+ & FRANDH   ,HRDSRVOR ,HRDSRDIV ,HRDSRVD  ,REXPDHS  ,SDRED, TSTEP
 USE YOMMP    , ONLY : MYLEVS
 USE YOM_YGFL , ONLY : YQ        ,YO3      ,YQ_NL    ,YO3_NL
 
@@ -104,19 +65,13 @@ USE YOM_YGFL , ONLY : YQ        ,YO3      ,YQ_NL    ,YO3_NL
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZPRESH(0:NFLEVG)
-REAL(KIND=JPRB) :: Z_PDILEV_VOR(NFLEVG)
 REAL(KIND=JPRB) :: Z_PDILEV(NFLEVG)
 REAL(KIND=JPRB) :: Z_PDILEV_SLD(NFLEVG)
 
-INTEGER(KIND=JPIM) :: IL, ILEV, INSDH, ISTDV2, JL, JLEV, JLEVG, JN
-
+INTEGER(KIND=JPIM) :: IL, ILEV, ISTDV2, JL, JLEV, JLEVG, JN
 LOGICAL :: LLGRID, LLMESO, LLSLHD_W  ,LLSLHD_T  ,LLSLHD_Q  ,LLSLHD_O3 ,&
  & LLSLHD_SVD ,LLSLHD_SPD ,LLSLHD
-
-REAL(KIND=JPRB) :: ZBDH, ZBDHVOR,&
- & ZDILEV, ZEFOLD, ZEFOLV, ZENSTDF, ZEPS, ZP1DH, &
- & ZP2DH, ZPKDH, ZPKDH_REF, ZPKDH_SLHD, &
- & ZPKDHVOR, ZPKDHVOR_REF, ZPKDHVOR_SLHD, ZPRES, ZZDIR
+REAL(KIND=JPRB) :: ZDILEV, ZEFOLD, ZEFOLV, ZENSTDF, ZEPS, ZPRES, ZZDIR
 REAL(KIND=JPRB) :: ZLSL_T, ZLSL_W, ZLSL_SPD
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -135,7 +90,6 @@ REAL(KIND=JPRB) :: PDISPEL
 REAL(KIND=JPRB) :: PDISPEX
 REAL(KIND=JPRB) :: PDISPEX_L91
 REAL(KIND=JPRB) :: PDISPEX_L137
-REAL(KIND=JPRB) :: PDISPVOR
 INTEGER(KIND=JPIM) :: KL, KMAX, KN
 REAL(KIND=JPRB) :: PEXPDH
 REAL(KIND=JPRB) :: PLSL
@@ -143,11 +97,6 @@ REAL(KIND=JPRB) :: PLSL
 ! * HORIZONTAL DIFFUSION SHAPE FUNCTIONS:
 PDISPE(KN,KMAX,PEXPDH)=( MAX ( 0.0_JPRB ,&
  & (SQRT(REAL(KN*(KN+1),JPRB)/REAL(KMAX*(KMAX+1),JPRB))-FRANDH)&
- & /(1.0_JPRB-FRANDH) ) )**PEXPDH  
-PDISPVOR(KN,KMAX,PEXPDH)=( MAX ( 0.0_JPRB ,&
- & (SQRT(MAX(0.0_JPRB,REAL(KN*(KN+1)-MIN(REAL(KMAX,JPRB),2.0_JPRB),JPRB) &
- & /REAL(KMAX*(KMAX+1)-MIN(REAL(KMAX,JPRB),2.0_JPRB),JPRB))) &
- & -FRANDH)&
  & /(1.0_JPRB-FRANDH) ) )**PEXPDH  
 ! modified
 PDISPEL(KN,KMAX,PEXPDH,KL,PLSL)=&

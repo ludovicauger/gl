@@ -19,6 +19,7 @@ SUBROUTINE SUEQLIMSAT
 !     2004-09-27: Original
 !     A.Bogatchev 15-10-2010  : Fixes + cleaning
 !     T. Montmerle (May 2011) : oopsimization
+!     A.Bogatchev 2-09-2012  : Fixed bug
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -142,53 +143,55 @@ LSPRT=.FALSE.
 !*    2.    Adjust Grid-Point specific humidity if LGPQ
 !*          otherwise spectral Q.
 !           -------------------------------------------
-IF (.NOT. JB_STRUCT%CONFIG%LJB_NONLINEAR_CVHUM) THEN
+IF(ASSOCIATED(JB_STRUCT)) THEN
+ IF (.NOT. JB_STRUCT%CONFIG%LJB_NONLINEAR_CVHUM) THEN
 
-  DO JST=1,NGPTOT,NPROMA
-
-    IST=JST
-    IEND=MIN(IST+NPROMA-1,NGPTOT)
-    IPROF=IEND-IST+1
+   DO JST=1,NGPTOT,NPROMA
+ 
+     IST=JST
+     IEND=MIN(IST+NPROMA-1,NGPTOT)
+     IPROF=IEND-IST+1
 
 !*       2.1  FIND SURFACE PRESSURE
 
-    DO JROF=IST,IEND
-      ZPRSHO(JROF-IST+1,NFLEVG) = EXP(ZSPGP(JROF))
-    ENDDO
-
+     DO JROF=IST,IEND
+       ZPRSHO(JROF-IST+1,NFLEVG) = EXP(ZSPGP(JROF))
+     ENDDO
+ 
 !*       2.2  COMPUTE PRESSURES OF ETA LEVELS
 
-    CALL GPHPRE(NPROMA,NFLEVG,1,IPROF,YRVAB,ZPRSHO,PRESF=ZPRSFO)
-
+     CALL GPHPRE(NPROMA,NFLEVG,1,IPROF,YRVAB,ZPRSHO,PRESF=ZPRSFO)
+ 
 !*       2.25 LOOP OVER ALL VERTICAL LEVELS
 
-    DO JLEVEL=NFLEVG,1,-1
+     DO JLEVEL=NFLEVG,1,-1
 
 
 !*       2.3   TREAT LEVELS 
 
-      DO JROF=1,IPROF
-        ZFULLP(JROF)=ZPRSFO(JROF,JLEVEL)
-        IIND=JROF+IST-1
-        ZT=ZREET(IIND,JLEVEL)
-        ZPRESS=ZFULLP(JROF)
-        IF (LNEIGE) THEN
-          ZDELTA=MAX(0.0_JPRB,SIGN(1.0_JPRB,RTT-ZT))
-        ELSE
-          ZDELTA=0.0_JPRB
-        ENDIF
-        ZESLEV=FOEW(ZT,ZDELTA)
-        ZQSAT=FOQS(ZESLEV/ZPRESS)
+       DO JROF=1,IPROF
+         ZFULLP(JROF)=ZPRSFO(JROF,JLEVEL)
+         IIND=JROF+IST-1
+         ZT=ZREET(IIND,JLEVEL)
+         ZPRESS=ZFULLP(JROF)
+         IF (LNEIGE) THEN
+           ZDELTA=MAX(0.0_JPRB,SIGN(1.0_JPRB,RTT-ZT))
+         ELSE
+           ZDELTA=0.0_JPRB
+         ENDIF
+         ZESLEV=FOEW(ZT,ZDELTA)
+         ZQSAT=FOQS(ZESLEV/ZPRESS)
 !*            LIMIT VALUES
 
-        ZREEQ(IIND,JLEVEL)=MAX(0.0_JPRB,MIN(ZREEQ(IIND,JLEVEL),ZQSAT))
-      ENDDO
+         ZREEQ(IIND,JLEVEL)=MAX(0.0_JPRB,MIN(ZREEQ(IIND,JLEVEL),ZQSAT))
+       ENDDO
 
-    ENDDO
+     ENDDO
 
-  ENDDO
+   ENDDO
 
-ENDIF
+ ENDIF
+ENDIF 
 
 
 !*       3.1   Convert to RT from T, if necessary.

@@ -15,10 +15,7 @@ SUBROUTINE PPAKTL(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEV_AK,KPPM,KLEVB,&
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *PPAKTL(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEV_AK,KLEVB,
-!                      PRES,PLNPRES,LDBELS,LDBLES,PWEIGHT,PRXP,PRXPD,PGRGF,
-!                      PGRGPP,
-!                      PRXP5,PRXPD5,PGRGF5)
+!        *CALL* *PPAKTL(...)
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
@@ -79,6 +76,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
@@ -103,6 +102,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRXP5(KPROMA,0:KFLEV,KPPM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRXPD5(KPROMA,0:KFLEV,KPPM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGRGF5(KPROMA,0:KFLEV)
 
+!     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: ISLCT, JL, JLEVP,IAK
 INTEGER(KIND=JPIM) :: IAB, IBL
@@ -111,9 +111,13 @@ REAL(KIND=JPRB) :: ZCOL(KPROMA,0:KFLEV),ZGRG(KPROMA,KLEVP,0:KLEV_AK),ZRGI
 REAL(KIND=JPRB) :: ZCOL5(KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "gppwc.intfb.h"
 #include "gppwctl.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('PPAKTL',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    POST-PROCESS GRG field
@@ -121,7 +125,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*       1.1   COMPUTE PWC ON MODEL HALF LEVELS. PWC=0 AT TOP OF MODEL.
 
-IF (LHOOK) CALL DR_HOOK('PPAKTL',0,ZHOOK_HANDLE)
 CALL GPPWC(KPROMA,KSTART,KPROF,KFLEV,ZCOL5,PGRGF5(1,1),PRXP5)
 CALL GPPWCTL(KPROMA,KSTART,KPROF,KFLEV,ZCOL,PGRGF(1,1),PRXP,PGRGF5(1,1),PRXP5)
 
@@ -131,7 +134,7 @@ ZGRG(:,:,0)=0.0_JPRB
 ISLCT=3
 
 DO JLEVP=KLOLEV,KLEVP
-!*       1.2    LINEAR INTERPOLATION AND UPWARD EXTRAPOLATION of GRG column.
+  ! LINEAR INTERPOLATION AND UPWARD EXTRAPOLATION of GRG column.
   DO IAK=1,KLEV_AK
     IF(LDBLES(IAK,JLEVP)) THEN
       DO JL=KSTART,KPROF
@@ -163,7 +166,6 @@ DO JLEVP=KLOLEV,KLEVP
   ENDDO
 ENDDO
 
-
 !*       1.3   EXTRAPOLATE GRG FIELD DOWNWARDS.
 !*             ASSUME GRG=0 below surface
 
@@ -173,11 +175,9 @@ DO JLEVP=KLOLEV,KLEVP
     IF(LDBLES(IAK,JLEVP)) THEN
       DO JL=KSTART,KPROF
         IF(LDBELS(JL,IAK,JLEVP)) THEN
-!          ZGRG(JL,JLEVP)=0.0_JPRB
           ZGRG(JL,JLEVP,IAK)=ZCOL(JL,KFLEV)&
            & + ( -PGRGF5(JL,KFLEV)*PRXP(JL,KFLEV,1)&
            & +PGRGF(JL,KFLEV)*(PRES(JL,JLEVP,IAK)-PRXP5(JL,KFLEV,1)) )*ZRGI
-
         ENDIF
       ENDDO
     ENDIF
@@ -185,12 +185,6 @@ DO JLEVP=KLOLEV,KLEVP
 ENDDO
 
 !*       1.4   COMPUTE SUM(ZGRG*PWEIGHT)
-
-!PGRGPP(:,:)=0.0_JPRB
-!DO IAK=1,KLEV_AK
-!    PGRGPP(:,:)=PGRGPP(:,:) + &
-!     &         (ZGRG(:,:,IAK)-ZGRG(:,:,IAK-1))*PWEIGHT(:,:,IAK)
-!ENDDO
 
 PGRGPP(:,:)=0.0_JPRB
 DO IAK=1,KLEV_AK

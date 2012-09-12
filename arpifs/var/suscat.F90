@@ -40,12 +40,9 @@ IMPLICIT NONE
 
 LOGICAL :: LLP
 
-INTEGER(KIND=JPIM) :: IK
 INTEGER(KIND=JPIM) :: IU
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-
 
 !===============================================================
 

@@ -68,7 +68,7 @@ USE YOMRFPDS , ONLY : NRFPOS
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN) :: KMDLRESOL
+INTEGER(KIND=JPIM), INTENT(IN) :: KMDLRESOL
 CHARACTER (LEN = 35) ::  CLINE=' '
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -76,7 +76,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "sualfpos.intfb.h"
 #include "sufpf.intfb.h"
-#include "sufpgaw.intfb.h"
 #include "sufptrans.intfb.h"
 #include "sufpios.intfb.h"
 #include "sufpoph.intfb.h"
@@ -88,6 +87,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sufprfpbuf.intfb.h"
 #include "sufpwfpbuf.intfb.h"
 #include "fpiniphy.intfb.h"
+#include "suefpmapf.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -109,21 +109,11 @@ CALL GSTATS(2001,0)
   WRITE(NULOUT,*) ' == Full-Pos : allocate time-dependent arrays == ',CLINE
   CALL SUALFPOS
 
-!*       2. SETUP OUTPUT SPECTRAL TRANSFORMS
+!*       3. SETUP OUTPUT SPECTRAL TRANSFORMS
 !           --------------------------------
 
   WRITE(NULOUT,*) ' == Full-Pos : setup output spectral transforms == ',CLINE
-  IF (PRESENT(KMDLRESOL)) THEN
-    CALL SUFPTRANS(KMDLRESOL=KMDLRESOL)
-  ELSE
-    CALL SUFPTRANS
-  ENDIF
-
-!*       3. SETUP SINES OF OUTPUT GAUSSIAN LATITUDES
-!           ----------------------------------------
-
-  WRITE(NULOUT,*) ' == Full-Pos : setup gaussian grid == ',CLINE
-  CALL SUFPGAW
+  CALL SUFPTRANS(KMDLRESOL)
 
 
 !*       4. INITIALIZE DISTRIBUTION AND SLICING
@@ -149,7 +139,7 @@ CALL GSTATS(2001,0)
 !           ---------------------------
 
   WRITE(NULOUT,*) ' == Full-Pos : setup spectral filters == ',CLINE
-  CALL SUFPF
+  CALL SUFPF(KMDLRESOL)
 
 !*       8. INITIALIZE OUTPUT FILES HANDLING
 !           --------------------------------
@@ -170,7 +160,12 @@ CALL GSTATS(2001,0)
   WRITE(NULOUT,*) ' == Full-Pos : setup I/O handling == ',CLINE
   CALL SUFPIOS
 
-!*      11 . INITIALIZE MODULE BUFFER CONTROL ARRAYS
+!*      11 . MAP FACTOR 
+!           -----------
+  WRITE(NULOUT,*) ' == Full-Pos : setup map factor for LAM == ',CLINE
+  CALL SUEFPMAPF
+
+!*      12 . INITIALIZE MODULE BUFFER CONTROL ARRAYS
 !           ----------------------------------------
 
   WRITE(NULOUT,*) ' == Full-Pos : fill auxilary data arrays == ',CLINE

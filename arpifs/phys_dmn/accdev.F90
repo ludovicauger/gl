@@ -161,7 +161,7 @@ USE YOMCST   , ONLY : RG        ,RDT      ,RD       ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
  & RALPD    ,RBETD    ,RMD      ,RMV      ,RCPD
 USE YOMPHY   , ONLY : LSTRAPRO, LNEIGE, LSMNIMBT, LSMGCDEV, LXRCDEV,&
- & LRKCDEV   , LSMITH_CDEV, LCVPPKF
+ & LRKCDEV   , LSMITH_CDEV
 USE YOMPHY0  , ONLY : RSMDTX, RDTFAC, GCVTAUDE
 USE YOMPHY2  , ONLY : TSPHY
 !-----------------------------------------------------------------------

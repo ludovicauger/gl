@@ -1,4 +1,4 @@
-SUBROUTINE FPFILLB(KST,KND,PGIN,KCOD,PCLI,PAUX,CDCONF,POUT)
+SUBROUTINE FPFILLB(KST,KND,PGIN,KCOD,PCLI,PAUX,CDCONF,KFIELDS,POUT)
 
 !**** *FPFILLB*
 
@@ -16,9 +16,12 @@ SUBROUTINE FPFILLB(KST,KND,PGIN,KCOD,PCLI,PAUX,CDCONF,POUT)
 !       PCLI    : Climatology fields array
 !       PAUX    : Auxilary fields array
 !       CDCONF  : Configuration of work :
-!                 'A' <=> Dynamics
+!                 'A' <=> Dynamics / gridpoint fields
+!                 'F' <=> Dynamics / fitted gridpoint fields
+!                 'B' <=> Dynamics / all fields
 !                 'P' <=> Physics (auxilary fields possibly available)
 !                 'G' <=> auxilary fields (no auxilary data)
+!       KFIELDS : number of fields
 !       POUT    : Array of fields to biperiodicize
 
 !     METHOD.
@@ -50,11 +53,10 @@ USE YOMAFN   , ONLY : TFP_SP   ,GFP_ST   ,GFP_DST  ,GFP_ARG  ,GFP_LSM  , &
  & GFP_IVEG  ,GFP_SAB  ,GFP_CDSW ,GFP_CSSW ,GFP_SSW  ,GFP_FSSW , GFP_SST ,&
  & GFP_DSW   ,GFP_FDSW ,GFP_SD   , GFP_X2T ,GFP_X2RH ,GFP_PSRHU, &
  & GFP_D2    ,GFP_PHYDS  
-USE YOMFPC   , ONLY : WSXI     ,WDXI     ,NFPCLI
+USE YOMFPC   , ONLY : WSXI     ,WDXI     ,NFPCLI   ,LFPLOSP
 USE PTRFPB2  , ONLY : NFPVT0   ,MAFPTR
 USE YOMRFPDS , ONLY : NRFPOS   ,MOFPTR
 USE YOMFPSC2 , ONLY : NFPROMA
-USE YOMFPDIM , ONLY : NFPBFOUT
 USE YOMPHY   , ONLY : LSOLV
 USE YOMARPHY , ONLY : LMSE
 USE YOMFPG   , ONLY : LFPOSHOR
@@ -65,12 +67,13 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KND 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGIN(NFPROMA,NFPBFOUT) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KCOD(NFPBFOUT) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGIN(NFPROMA,KFIELDS) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCOD(KFIELDS) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLI(NFPROMA,NRFPOS) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAUX(NFPROMA,NFPVT0) 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: POUT(NFPROMA,NFPBFOUT) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: POUT(NFPROMA,KFIELDS) 
 
 !     ------------------------------------------------------------------
 
@@ -101,11 +104,11 @@ IF (LHOOK) CALL DR_HOOK('FPFILLB',0,ZHOOK_HANDLE)
 
 SELECT CASE (CDCONF)
 
-CASE ('A') ! Fill row with fields from dynamics
+CASE ('A','F','B') ! Fill row with fields from dynamics
 
-  DO JF=1,NFPBFOUT
-    IF (KCOD(JF) == TFP_SP%ICOD) THEN
-!       Replace Ps by Ln(Ps) :
+  DO JF=1,KFIELDS
+    IF (KCOD(JF) == TFP_SP%ICOD .AND. .NOT.LFPLOSP) THEN
+!     Replace Ps by Ln(Ps) :
       DO JI=KST,KND
         POUT(JI,JF)=LOG(PGIN(JI,JF))
       ENDDO
@@ -127,7 +130,7 @@ CASE ('G','P') ! Fill row with fields from physics
   IALSM=0
   IAIVG=0
   IASAB=0
-  DO JF=1,NFPBFOUT
+  DO JF=1,KFIELDS
     IC=KCOD(JF)
     IF (IC == GFP_ST%ICOD) THEN
       IATS0=JF
@@ -267,7 +270,7 @@ CASE ('G','P') ! Fill row with fields from physics
     LLIVG=.FALSE.
   ENDIF
 
-  DO JF=1,NFPBFOUT
+  DO JF=1,KFIELDS
 
     IC=KCOD(JF)
     IF (LFPOSHOR) THEN

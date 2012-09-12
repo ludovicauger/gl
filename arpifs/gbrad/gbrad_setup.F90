@@ -11,7 +11,7 @@ subroutine gbrad_setup
 !**** Modules
 
 !* kind     
-use parkind1, only : jpim, jprb
+use parkind1, only : jprb
 
 !* others
 use yomhook , only : lhook,   dr_hook

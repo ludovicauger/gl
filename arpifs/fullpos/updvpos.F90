@@ -103,16 +103,18 @@ SUBROUTINE UPDVPOS(CDCONF,&
 !      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !      R. El Khatib : 03-04-17 Fullpos improvments
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib 22-Aug-2012 cfpfmt=model replaced by nfpos/lfpart2
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMCT0   , ONLY : LECMWF   ,LFPART2
-USE YOMFPC   , ONLY : NFPXLEV  ,CFPFMT   ,RFP3P    ,RFP3H    ,RFP3TH   ,&
+USE YOMCT0   , ONLY : LECMWF   ,LFPART2   ,NFPOS
+USE YOMFPC   , ONLY : NFPXLEV  ,RFP3P    ,RFP3H    ,RFP3TH   ,&
  & RFP3PV   ,NRFP3S   ,NFPDOM   ,NFP2DF   ,&
  & NFP3DFS  ,NFP3DFP  ,NFP3DFT  ,NFP3DFH  ,NFP3DFV  ,&
  & NFP3P    ,NFP3H    ,NFP3TH   ,NFP3PV   ,NFP3S    ,&
  & RFP3I    ,NFP3DFI  ,NFP3I
+USE YOMFPG   , ONLY : LHPOS
 
 IMPLICIT NONE
 
@@ -179,11 +181,27 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              ------------------------------
 
 IF (LHOOK) CALL DR_HOOK('UPDVPOS',0,ZHOOK_HANDLE)
-IF (CFPFMT == 'MODEL') THEN
+
+! This purpose of this piece of code is to attribute the 2D fields to a 3D pp step in
+! order to save computational time ; otherwise we would need 2 supplementary pp
+! steps : one for 2D surface-independent fields (like msl pressure) and one for the 2D
+! surface-dependent fields (like surface pressure).
+! The trick (yes it is tricky) is to "guess" if the pp request is for a change
+! of geometry (then we prefer the pp on eta levels) or for backend
+! post-processing (then we prefer the pp on pressure levels).
+IF (NFPOS==2 .OR. LFPART2) THEN
   IF (NFP3S > 0) THEN
-    CL2VH='S'
+    IF (LHPOS) THEN
+      CL2VH='E'
+    ELSE
+      CL2VH='S'
+    ENDIF
   ELSEIF(NFP3H > 0) THEN
-    CL2VH='H'
+    IF (LHPOS) THEN
+      CL2VH='Z'
+    ELSE
+      CL2VH='H'
+    ENDIF
   ELSEIF (NFP3P > 0 .OR. (NFP3TH == 0 .AND. NFP3PV == 0 .AND. NFP3I == 0)) THEN
     CL2VH='B'
   ELSEIF(NFP3TH > 0) THEN
@@ -192,6 +210,8 @@ IF (CFPFMT == 'MODEL') THEN
     CL2VH='V'
   ELSEIF(NFP3I > 0) THEN
     CL2VH='K'
+  ELSE
+    CL2VH=' '
   ENDIF
   CL2CP=CL2VH
 ELSE
@@ -203,6 +223,8 @@ ELSE
     CL2VH='V'
   ELSEIF(NFP3I > 0) THEN
     CL2VH='K'
+  ELSE
+    CL2VH=' '
   ENDIF
   IF (NFP3H > 0 .OR. NFP3S == 0) THEN
     CL2CP='Z'
@@ -217,7 +239,7 @@ LLSURF = (CDCONF == CL2VH .OR. CDCONF == CL2CP)
 ! spectral fields (151 and 152) are arbitrarely stored at pressure level 1000mb
 IF(LECMWF) THEN
   IF(.NOT. LFPART2) THEN
-    IF(CFPFMT == 'MODEL' .AND. CDCONF == 'B') LLSURF=.TRUE.
+     LLSURF=(NFPOS==2 .AND. CDCONF == 'B')
   ENDIF
 ENDIF
 

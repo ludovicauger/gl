@@ -79,7 +79,8 @@ REAL(KIND=JPRB)            :: ZCL(NPROMA,NFLEVG), ZHCL(NPROMA,NFLEVG)
 ! -----------------------------------------------------------------------------
 REAL(KIND=JPRB) :: Z_PDILEV(NFLEVG)
 
-REAL(KIND=JPRB)            :: ZN, ZFAC, ZEPS, ZDIV, ZPRES, ZDILEV, ZZW, ZDU, ZDV, ZDT
+REAL(KIND=JPRB)            :: ZN, ZFAC, ZEPS, ZDIV, ZPRES, ZDILEV, ZZW
+!! REAL(KIND=JPRB)         :: ZDU, ZDV, ZDT
 INTEGER(KIND=JPIM) :: JROF, JKGLO, IBL, IOFF, IST, ICEND, J, JL, IGG, JSP, IN, ISHIFT, & 
  & JB, IFLDSIN, IFLD, INLOC, ICUT
 LOGICAL :: LLEXTRA

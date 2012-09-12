@@ -54,17 +54,19 @@ SUBROUTINE INI1WRFP(CDCONF,LDCOSP,KFIELDS,KPTR,KREC,LDYN,KSIZEG,KSIZPK)
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!    R. El Khatib : 10-Aug-2012 Replace model dimensionning by transforms dimensionning
+!      R. El Khatib 31-Aug-2012 new E-zone management
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMFPC   , ONLY : NFPDOM
-USE YOMFPD   , ONLY : NFPSIZEG ,NFPSIZEL
+USE YOMFPD   , ONLY : NFPSIZEG
 USE PTRFP4   , ONLY : YRQGFP
 USE YOMFPDIM , ONLY : NFPBFOUT
 USE YOMFP4L  , ONLY : NDOMFPL  ,NINDFPL  ,NDYNFPL  ,NFPSPBG
-USE YOMDIM   , ONLY : NSPEC2G
+USE YOMFPTRANS, ONLY : NFPRESOL
 
 IMPLICIT NONE
 
@@ -77,8 +79,15 @@ LOGICAL           ,INTENT(OUT)   :: LDYN
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KSIZEG(NFPDOM) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KSIZPK(NFPDOM) 
 INTEGER(KIND=JPIM) :: JD, JF, JL
+LOGICAL :: LLETRANS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+INTERFACE
+#include "trans_inq.h"
+#include "etrans_inq.h"
+END INTERFACE
+
+#include "updtrans.intfb.h"
 !     ------------------------------------------------------------------
 
 !*       1. COMPUTE GLOBAL SIZE RESERVED FOR EACH SUBDOMAIN AND POINTERS
@@ -86,12 +95,19 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('INI1WRFP',0,ZHOOK_HANDLE)
 IF (LDCOSP) THEN
-  KSIZEG(:)=NSPEC2G
-  KSIZPK(:)=NSPEC2G+2 ! See FACOND for justification
+  DO JD=1,NFPDOM
+    CALL UPDTRANS(NFPRESOL(JD),LLETRANS)
+    IF (LLETRANS) THEN
+      CALL ETRANS_INQ(KRESOL=NFPRESOL(JD),KSPEC2G=KSIZEG(JD))
+    ELSE
+      CALL TRANS_INQ(KRESOL=NFPRESOL(JD),KSPEC2G=KSIZEG(JD))
+    ENDIF
+  ENDDO
+  KSIZPK(:)=KSIZEG(:)+2 ! See FACOND for justification
 ELSE
   DO JD=1,NFPDOM
-    KSIZEG(JD)=NFPSIZEG(JD)+NFPSIZEL(JD)
-    KSIZPK(JD)=NFPSIZEG(JD)+NFPSIZEL(JD)+2 ! See FACOND for justification
+    KSIZEG(JD)=NFPSIZEG(JD)
+    KSIZPK(JD)=NFPSIZEG(JD)+2 ! See FACOND for justification
   ENDDO
 ENDIF
 KPTR(1)=1

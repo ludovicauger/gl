@@ -74,10 +74,10 @@ WRITE(UNIT=NULOUT,FMT='('' START GRBSPA'')')
 !         1. Open file
 
       CLFILE='gribdiff'
-      IF (JPVERB > 1) PRINT*,' grbspa - opening file ',CLFILE
+      IF (JPVERB > 1) WRITE (NULOUT,*) ' grbspa - opening file ',CLFILE
       CALL PBOPEN(ILUN,CLFILE,'w',IRET)
 !     OPEN(UNIT=89,FILE=CLFILE,FORM='UNFORMATTED')
-      IF(IRET/=0) PRINT*,' ERROR - pbopen failed, retcode=',IRET
+      IF(IRET/=0) WRITE (NULOUT,*) ' ERROR - pbopen failed, retcode=',IRET
       IF(IRET/=0) CALL ABOR1(' ERROR - pbopen failed')
       WRITE(0,*) 'KSPEC2 KSMAX KFLEV = ',KSPEC2,KSMAX,KFLEV
       WRITE(0,*) 'KDATE = ',KDATE,' KSSSSS = ',KSSSSS
@@ -169,7 +169,7 @@ WRITE(UNIT=NULOUT,FMT='('' START GRBSPA'')')
 !         WRITE(0,*) ' Writ ',IWORD,' words of GRIBEX out ISEC0.'&
 !       &,ISEC0(1),ISEC0(2)
           IF(IWORD >= JPDIM)THEN
-            PRINT*,'Error : too many words, enlarge array IGRIB.'
+            WRITE (NULOUT,*) 'Error : too many words, enlarge array IGRIB.'
             STOP
           ENDIF
           INBYT=IWORD*4
@@ -193,7 +193,7 @@ WRITE(UNIT=NULOUT,FMT='('' START GRBSPA'')')
        &KSPEC2,IGRIB,KSPEC2,IWORD,'C',IRET)
 !       WRITE(0,*) ' Writ ',IWORD,' words of GRIBEX out to disk...'
         IF(IWORD > JPDIM)THEN
-          PRINT*,'Error : too many words, enlarge array IGRIB.'
+          WRITE (NULOUT,*) 'Error : too many words, enlarge array IGRIB.'
           STOP
         ENDIF
         INBYT=IWORD*4
@@ -214,7 +214,7 @@ WRITE(UNIT=NULOUT,FMT='('' START GRBSPA'')')
        &KSPEC2,IGRIB,KSPEC2,IWORD,'C',IRET)
 !       WRITE(0,*) ' Writ ',IWORD,' words of GRIBEX out to disk...'
         IF(IWORD > JPDIM)THEN
-          PRINT*,'Error : too many words, enlarge array IGRIB.'
+          WRITE (NULOUT,*) 'Error : too many words, enlarge array IGRIB.'
           STOP
         ENDIF
         INBYT=IWORD*4

@@ -22,17 +22,15 @@ SUBROUTINE DEALMOD
 !        JJMorcrette 20070321 Prognostic aerosols for rad and clouds
 !        JJMorcrette 20091201 Total and clear-sky direct SW radiation flux at surface 
 !        M.Leutbecher  04-Nov-2009  Fields for stochastic tendency pertns
+!        R. El Khatib 20-Aug-2012 GAUXBUF removed and replaced by HFPBUF
 !        M Ahlgrimm 31 Oct 2011 Surface Downward clear-sky LW and SW fluxes
 !     M. Fisher   7-March-2012 Use DEALLOCATE_IF_ASSOCIATED
 !------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMAUXB  , ONLY : GAUXBUF
 USE YOMRINC  , ONLY : SPA3I    ,SPA2I
 USE YOMSP    , ONLY : SPA3     ,SPA2
-USE GRIDPOINT_BUFFERS_MIX , ONLY : ALLOCATED_GRIDPOINT_BUFFER ,&
- & DEALLOCATE_GRIDPOINT_BUFFER  
 USE YOMSLPHY , ONLY : SAVTEND
 USE YOMRADF  , ONLY : EMTD     ,TRSW     ,EMTC     ,TRSC     ,&
  & TAUAER   ,SRLWDC   ,SRSWD    ,SRLWD    ,SRSWDC  ,SRSWDCS  ,SRLWDCS ,SRSWDV   ,& 
@@ -55,11 +53,6 @@ IF (LHOOK) CALL DR_HOOK('DEALMOD',0,ZHOOK_HANDLE)
 
 !*        1.    DEALLOCATE
 !               ----------
-
-!*           1.2   DECLARED IN YOMAUXB
-
-IF(ALLOCATED_GRIDPOINT_BUFFER (GAUXBUF)  ) &
- & CALL DEALLOCATE_GRIDPOINT_BUFFER (GAUXBUF)  
 
 !*           1.6   DECLARED IN YOMRINC
 

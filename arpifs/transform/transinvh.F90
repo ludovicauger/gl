@@ -85,7 +85,7 @@ CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF
 !     ------------------------------------------------------------------
 
 LOGICAL :: LLDERR,LLADGJ,LLBEHK,LLCFIL,LLFSCOMP
-LOGICAL :: LLDUM, LLVFP
+LOGICAL :: LLVFP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -117,9 +117,8 @@ LLVFP =  (CDCONF(5:5) == 'B').OR.(CDCONF(5:5) == 'H')&
  & .OR.(CDCONF(5:5) == 'K')
 
 IF(LLADGJ) THEN
-  IF (CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.CDCONF(3:3) == 'P'.OR.&
-     & CDCONF(3:3) == '1') THEN
-    IF( LGRADSP.AND.(CDCONF(8:8)/= 'P') ) THEN
+  IF (CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.CDCONF(3:3) == '1') THEN
+    IF (LGRADSP) THEN
       CALL TRANSINV_MDL(SPVOR,SPDIV,SPSP,SPHV,SPGFL,&
        & GMV,GMVS,GFL,LLDERR,LLVFP,LLFSCOMP,&
        & SPTNDSI_VOR,SPTNDSI_DIV,SPTNDSI_T,&

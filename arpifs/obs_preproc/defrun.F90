@@ -169,7 +169,7 @@ USE PARERSCA , ONLY : JPQCELL,JPICELL
 USE YOMPHY   , ONLY : LBLVAR
 USE YOMEMIS  , ONLY : LATLAS_EMIS, LDYN_EMIS, LDYN_TSKIN, MEMIS_CHAN, &
                     & DATA_EMIS_AN1, DATA_EMIS_AN2, DATA_MODEL, ATLAS_SSMI, &
-                    & TOT_EM_AN1, TOT_EM_AN2, TOT_EM_SSMI
+                    & TOT_EM_SSMI !! ,TOT_EM_AN1, TOT_EM_AN2
 USE SATS_MIX , ONLY : LCLD_RTCALC_SCREEN, LCLD_RTCALC_ASSIM, SUSATS
 !     ------------------------------------------------------------------
 

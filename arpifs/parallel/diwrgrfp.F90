@@ -106,21 +106,6 @@ IF (PRESENT (KHDRS)) IHDRS = KHDRS
 
 !     -------------------------------------------------------------------------
 
-!*     1. PREPARATIONS
-!         ------------
-
-!IF (KNFL /= KNFD(MYPROC)) THEN
-!  CALL ABOR1('DIWRGRFP : INTERNAL ERROR KNFL/KNFD')
-!ENDIF
-!IF (KGPL /= KGPD(MYPROC)) THEN
-!  CALL ABOR1('DIWRGRFP : INTERNAL ERROR KGPL/KGPD')
-!ENDIF
-!IF (KGPLX < MAXVAL(KGPD)) THEN
-!  CALL ABOR1('DIWRGRFP : INTERNAL ERROR KGPLX/KGPD')
-!ENDIF
-
-!     -------------------------------------------------------------------------
-
 !*     2. LOOP TO SEND GRIDPOINT-DISTRIBUTED FIELDS 
 !         -----------------------------------------
 

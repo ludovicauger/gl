@@ -52,7 +52,6 @@ USE IOSTREAM_MIX , ONLY : INI_IOSTREAM
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-INTEGER(KIND=JPIM) :: JLEV
 
 !     ------------------------------------------------------------------
 

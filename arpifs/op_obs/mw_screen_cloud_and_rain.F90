@@ -49,7 +49,7 @@ REAL(KIND=JPRB) :: ZSI23_89_THRESHOLD(MSENSOR_CHANCOUNT(KSENSOR))
 REAL(KIND=JPRB) :: ZSI89_157_THRESHOLD(MSENSOR_CHANCOUNT(KSENSOR))
 REAL(KIND=JPRB) :: ZLWP_RAIN(MSENSOR_CHANCOUNT(KSENSOR))
 REAL(KIND=JPRB) :: ZLWP_CLOUD(MSENSOR_CHANCOUNT(KSENSOR))
-REAL(KIND=JPRB) :: D0, D1, D2
+REAL(KIND=JPRB) :: ZD0, ZD1, ZD2
 REAL(KIND=JPRB) :: ZCTHETA
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -104,13 +104,13 @@ SELECT CASE (KSENSOR)
        & .AND. ZOBS(1) < 285.0_JPRB .AND. ZOBS(2) < 285.0_JPRB)THEN
 
         ZCTHETA=COS(PZENANG * RADIANS)
-        D0  =  8.240_JPRB - (2.622_JPRB - 1.846_JPRB * ZCTHETA) * ZCTHETA
-        D1  =  0.754_JPRB
-        D2  = -2.265_JPRB
+        ZD0  =  8.240_JPRB - (2.622_JPRB - 1.846_JPRB * ZCTHETA) * ZCTHETA
+        ZD1  =  0.754_JPRB
+        ZD2  = -2.265_JPRB
 
         SATHDR(KOBS,MDB_LWP_OBS) = &
-         &                 ZCTHETA * (D0 + D1 * LOG(285.0_JPRB - ZOBS(1)) &
-         &                               + D2 * LOG(285.0_JPRB - ZOBS(2)))
+         &                 ZCTHETA * (ZD0 + ZD1 * LOG(285.0_JPRB - ZOBS(1)) &
+         &                               + ZD2 * LOG(285.0_JPRB - ZOBS(2)))
         ZLWP_CLOUD(1:6) = 0.12_JPRB ! Thresholds for cloud/precip classification
         ZLWP_CLOUD(7)   = 0.15_JPRB ! over sea
         ZLWP_RAIN(1:7)  = 0.3_JPRB  
@@ -136,7 +136,7 @@ SELECT CASE (KSENSOR)
           ENDIF
         ENDDO
       ENDIF
-    ELSE IF(PLS5 > 0.5_JPRB)THEN
+    ELSEIF(PLS5 > 0.5_JPRB)THEN
 
       ! Land 
 
@@ -202,12 +202,12 @@ SELECT CASE (KSENSOR)
        & .AND. ZOBS(1) < 285.0_JPRB .AND. ZOBS(2) < 285.0_JPRB)THEN
 
       ZCTHETA=COS(PZENANG * RADIANS)
-      D0  =  8.240_JPRB - (2.622_JPRB - 1.846_JPRB * ZCTHETA) * ZCTHETA
-      D1  =  0.754_JPRB
-      D2  = -2.265_JPRB
+      ZD0  =  8.240_JPRB - (2.622_JPRB - 1.846_JPRB * ZCTHETA) * ZCTHETA
+      ZD1  =  0.754_JPRB
+      ZD2  = -2.265_JPRB
 
-      SATHDR(KOBS,MDB_LWP_OBS) = ZCTHETA * (D0 + D1 * LOG(285.0_JPRB - ZOBS(1)) &
-       &                                       + D2 * LOG(285.0_JPRB - ZOBS(2)))
+      SATHDR(KOBS,MDB_LWP_OBS) = ZCTHETA * (ZD0 + ZD1 * LOG(285.0_JPRB - ZOBS(1)) &
+       &                                       + ZD2 * LOG(285.0_JPRB - ZOBS(2)))
 
       ZLWP_CLOUD(1:7) = 0.12_JPRB  ! Thresholds for cloud/precip classification
       ZLWP_CLOUD(8)   = 0.15_JPRB

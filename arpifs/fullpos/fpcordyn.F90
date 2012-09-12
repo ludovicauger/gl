@@ -1,4 +1,4 @@
-SUBROUTINE FPCORDYN(KFIELDS,KGPST,KGPEND,PROW,KFPROMA)
+SUBROUTINE FPCORDYN(KFIELDS,KGPST,KGPEND,PROW,KFPROMA,CDCONF)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -29,6 +29,10 @@ USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN  ,NFPTRDYN
 !         KGPST    : first output point in row.
 !         KGPEND   : last output point in row.
 !         KFPROMA  : length of the output row.
+!         CDCONF   : configuration of work
+!           'A' = gridpoint fields
+!           'F' = spectrally fitted gridpoint fields
+!           'B' = all dynamical fields (default)
 !        INPUT/OUTPUT:
 !         PROW     : fields rows to correct.
 
@@ -70,9 +74,11 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFPROMA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPEND 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PROW(KFPROMA,KFIELDS) 
+CHARACTER(LEN=1)  ,INTENT(IN), OPTIONAL :: CDCONF 
 REAL(KIND=JPRB) :: ZDUM(KFPROMA), ZMIN(KFPROMA), ZMAX(KFPROMA)
 
 INTEGER(KIND=JPIM) :: ICOR, JFLD, JI, IJ, IPTR, INC, JL, IFLD
+CHARACTER(LEN=1) :: CLCONF 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -81,9 +87,18 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('FPCORDYN',0,ZHOOK_HANDLE)
+
+IF (PRESENT(CDCONF)) THEN
+  CLCONF=CDCONF
+ELSE
+  CLCONF='B'
+ENDIF
+
 IPTR=1
 DO JFLD=1,NFPOSDYN
   IJ=NFPTRDYN(JFLD)
+  IF ((QFPTYPE%ISF(IJ) == 0 .AND. CLCONF=='A').OR.(QFPTYPE%ISF(IJ) >= 1 .AND. CLCONF=='F').OR.CLCONF=='B') THEN
+
   INC=QFPTYPE%ILEV(IJ)
   IF (IJ==TFP_HU%ICOD) THEN
     ZMIN(KGPST:KGPEND)=0.0_JPRB
@@ -157,6 +172,8 @@ DO JFLD=1,NFPOSDYN
     ENDDO
   ENDIF
   IPTR=IPTR+INC
+
+  ENDIF
 ENDDO
 IF (IPTR-1 /= KFIELDS) CALL ABOR1('FPCORDYN : INTERNAL ERROR')
 

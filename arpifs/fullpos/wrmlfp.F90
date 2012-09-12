@@ -59,6 +59,8 @@ SUBROUTINE WRMLFP(CDCONF)
 !      H. Hersbach : 04-Dec-2009: 10m-neutral wind and friction velocity
 !      P. Bechtold : 20110809   : CIN, Convective Indices
 !      R. El Khatib: 29-Feb-2012 simplified interface to norms computation
+!      R. El Khatib: 10-Aug-2012 prepare for Fullpos-2
+!      R. El Khatib 20-Aug-2012 GAUXBUF removed and replaced by HFPBUF
 !      A. Inness   : 23-Mar-2012: Add total column CHEM fields
 !     ------------------------------------------------------------------
 
@@ -66,10 +68,10 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMMP    , ONLY : LSPLITOUT, MYPROC, MYSETV   
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NCONF    ,LFDBOP  ,LOBSC1, NPROC
+USE YOMCT0   , ONLY : NCONF    ,LFDBOP  ,LOBSC1, NPROC  ,NFPOS   ,LFPART2
 USE YOMCT3   , ONLY : NSTEP    !KPP
 USE YOMFPCT0 , ONLY : NFPCT0
-USE YOMDIM   , ONLY : NPROMA   ,NSPEC2   
+USE YOMDIM   , ONLY : NPROMA
 USE YOMPHY   , ONLY : LMPHYS
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMOPH   , ONLY : CFNPL    
@@ -100,9 +102,8 @@ USE YOMGRIB  , ONLY : &
  & NGRBOCLDP,NGRBOCLZ ,&  !KPP
  & NGRBOCUC  ,NGRBOCVC  
 USE YOMCST   , ONLY : RG
-USE YOMAUXB  , ONLY : GAUXBUF
 USE YOMAFN   , ONLY : TFP_DYNDS, GFP_PHYDS
-USE YOMFPC   , ONLY : CFPFMT   ,MFP3DFS  ,MFPPHY   ,&
+USE YOMFPC   , ONLY : MFP3DFS  ,MFPPHY   ,&
  & NFP3DFS  ,NFP2DF   ,NFPPHY   ,NFPCFU   ,NFPXFU     
 USE YOMFPG   , ONLY : NFPMAX   ,NFPRGPL  ,NFPRGPG
 USE YOMDFPB  , ONLY : HFPBUF
@@ -112,6 +113,7 @@ USE PTRFP4   , ONLY : YRQGFP
 USE YOMFPDIM , ONLY : NFPBFOUT
 USE YOMFPSP  , ONLY : SPBFP
 USE YOMFPSC2 , ONLY : NFPROMA
+USE YOMFPTRANS,ONLY : NFPRESOL
 USE YOMVPOS  , ONLY : QFPTYPE
 USE YOECLDP  , ONLY : RLMIN    ,RAMIN
 USE YOETHF   , ONLY : RHOH2O
@@ -160,11 +162,11 @@ TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST
 #include "fcttim.h"
 
 INTERFACE
-#include "specnorm.h"
+#include "trans_inq.h"
 END INTERFACE
 
 #include "abor1.intfb.h"
-!#include "fpspnorm.intfb.h"
+#include "fpspnorm.intfb.h"
 #include "prepfdb.intfb.h"
 #include "wroutgpgb.intfb.h"
 #include "wroutspgb.intfb.h"
@@ -191,7 +193,6 @@ ELSEIF (CDCONF == 'Z') THEN
 ENDIF
 
 ISPECG=(NFPMAX(1)+1)*(NFPMAX(1)+2)/2
-ISPEC2  = NSPEC2
 
 ILENF =ISPECG*2
 ILENG = NFPRGPG
@@ -231,7 +232,7 @@ ENDIF
 !*       2.1   EXTRACT AND COPY SPECTRAL FIELDS
 !              --------------------------------
 
-IF (NFPSPBG > 0.AND.CFPFMT == 'MODEL'.AND.LLDYN) THEN
+IF (NFPSPBG > 0.AND.(NFPOS==2 .OR. LFPART2).AND.LLDYN) THEN
 
 ! Initialise igribiosh data structure
 !   1 - grib code
@@ -250,6 +251,7 @@ IF (NFPSPBG > 0.AND.CFPFMT == 'MODEL'.AND.LLDYN) THEN
     IGRIBIOSH(3,JF)=NFPSSETG(JF)
     IGRIBIOSH(4,JF)=NFPSLOCG(JF)
   ENDDO
+  CALL TRANS_INQ(KRESOL=NFPRESOL(1),KSPEC2=ISPEC2)
   ALLOCATE(ZPTRFLD(ISPEC2,NFPSPBL))
   IFF=0
   DO JF=1,NFPSPBG
@@ -266,8 +268,7 @@ IF (NFPSPBG > 0.AND.CFPFMT == 'MODEL'.AND.LLDYN) THEN
 
 ! Compute and write out spectral norms
   WRITE(NULOUT,FMT='(''FULL-POS SPNORMS'')')
-!  CALL FPSPNORM(SPBFP,1,NFPSSETG,NFPSLOCG,ZSD)
-  CALL SPECNORM(PSPEC=SPBFP,KVSET=NFPSSETG,KMASTER=1,PNORM=ZSD)
+  CALL FPSPNORM(KRESOL=NFPRESOL(1),PSPEC=SPBFP,KVSET=NFPSSETG,KMASTER=1,PNORM=ZSD)
   IF (MYPROC == 1) THEN
     DO JF=1,NFPSPBG
       IGRIBCD = IGRIBIOSH(1,JF)
@@ -288,7 +289,7 @@ IF (NFPSPBG > 0.AND.CFPFMT == 'MODEL'.AND.LLDYN) THEN
   
 !  Gather global fields and write out
 
-  CALL WROUTSPGB(ZPTRFLD,NFPSPBG,IGRIBIOSH,'m')
+  CALL WROUTSPGB(ZPTRFLD,NFPSPBG,IGRIBIOSH,'m',KRESOL=NFPRESOL(1))
   DEALLOCATE(ZPTRFLD)
 
 ENDIF
@@ -535,19 +536,9 @@ IF (LLDYN.AND.(NFP3DFS+NFP2DF) > 0) THEN
 
   IFIELDST = NDYNFPL
 
-  IF( CFPFMT == 'GAUSS' ) THEN
+! (cfpfmt /= gauss) => (cfpfmt == model) => (lfposbuf=F) => (ngptot,nproma)=(nfprgpl,nfproma).REK.
     IJUMP = MIN(NFPRGPL,NFPROMA)
     IMAXPTS=NFPRGPL
-  ELSE
-    IJUMP = MIN(NGPTOT,NPROMA)
-    IMAXPTS=NGPTOT
-    IF( .NOT. ALLOCATED_GRIDPOINT_BUFFER(GAUXBUF).AND.(IFIELDST>0)) THEN
-      CALL ABOR1('WRMLFP:GAUXBUF NOT ALLOCATED')
-    ENDIF
-    IF( .NOT. GAUXBUF%LFILLED.AND.(IFIELDST>0)) THEN
-      CALL ABOR1('WRMLFP:GAUXBUF NOT FILLED')
-    ENDIF
-  ENDIF
 
 !     Loop over all fields
 
@@ -567,16 +558,9 @@ IF (LLDYN.AND.(NFP3DFS+NFP2DF) > 0) THEN
       DO IST=1,IMAXPTS,IJUMP
         IEND=MIN(IST+IJUMP-1,IMAXPTS)
         ISKIP=IEND-IST+1
-        IF( CFPFMT == 'GAUSS' ) THEN
           DO J=IST,IEND
             ZREAL(J,IFF) = HFPBUF(II*IJUMP+(IFLDPTU(JF)-1)*ISKIP+J-IST+1)
           ENDDO
-        ELSE
-          DO J=IST,IEND
-!mf This needs changing. Gridpoint buffers should be accessed using SC2RDG.
-            ZREAL(J,IFF) = GAUXBUF%GPBUF(II*IJUMP+(IFLDPTU(JF)-1)*ISKIP+J-IST+1)
-          ENDDO
-        ENDIF
         II=II+IMAXDYFLD
       ENDDO
  
@@ -638,6 +622,10 @@ IF (YSP_OMD%NUMFLDS>0) THEN
 ENDIF
 
 IF( YSP_OMD%NUMFLDS > 0 ) THEN
+  IF (NPROMA /= NFPROMA .OR. NGPTOT /= NFPRGPL) THEN
+!   A mixture of model output and fullpos geometry change are incompatible with Fullpos-2
+    CALL ABOR1('I DON T KNOW HOW TO FIX THIS. REK')
+  ENDIF
   DO JF=1,YSP_OMD%NUMFLDS
     DO JLEV =1, YSP_OMD%NLEVS
       IGGMAX = IGGMAX+1
@@ -662,6 +650,10 @@ IF( NSTEP == 0 ) THEN
   ENDIF
 
   IF( YSD_V2D%NUMFLDS > 0 ) THEN
+    IF (NPROMA /= NFPROMA .OR. NGPTOT /= NFPRGPL) THEN
+!     A mixture of model output and fullpos geometry change are incompatible with Fullpos-2
+      CALL ABOR1('I DON T KNOW HOW TO FIX THIS. REK')
+    ENDIF
     DO JF=1,YSD_V2D%NUMFLDS
       WRITE(NULOUT,'(A,I4,I6)') ' OML 2D DIAGNOSTIC FIELDS :',JF, YSD_V2%YV2(JF)%IGRBCODE
       IGGMAX = IGGMAX+1
@@ -678,6 +670,10 @@ IF( NSTEP == 0 ) THEN
   ENDIF
 
   IF( YSD_V3D%NUMFLDS > 0 ) THEN
+    IF (NPROMA /= NFPROMA .OR. NGPTOT /= NFPRGPL) THEN
+!     A mixture of model output and fullpos geometry change are incompatible with Fullpos-2
+      CALL ABOR1('I DON T KNOW HOW TO FIX THIS. REK')
+    ENDIF
     DO JF=1,YSD_V3D%NUMFLDS
       WRITE(NULOUT,'(A,I4,I6)') ' OML 3D DIAGNOSTIC FIELDS :',JF, YSD_V3%YV3(JF)%IGRBCODE(1)
       IF(YSD_V3%YV3(JF)%IGRBCODE(1) == NGRBOCLZ  .OR. &   !layer depth       
@@ -733,7 +729,6 @@ IF (LLDYN.AND.(NFP3DFS+NFP2DF) > 0) THEN
   DEALLOCATE(ILEVELU)
   DEALLOCATE(ISKIPU)
   DEALLOCATE(IGRIBIOSH)
-  IF (ALLOCATED(SPBFP)) DEALLOCATE(SPBFP)
 ENDIF
 
 IF (LLPHY.AND.(NFPPHY+NFPCFU+NFPXFU) > 0) THEN

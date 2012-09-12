@@ -23,7 +23,6 @@ SUBROUTINE INI3WRFP(CDFPFN,CDLEC,KUNIT,KBARP,KFPCT0)
 !            KFPCT0 : Kind of call to CNT0 => kind of file to set up
 !                     0 or 1  => Output post-processing file
 !                     -1      => Intermediate post-processing file "PX"
-!                     2 or -2 => Background file for bogussing
 !                     -9  => output climatology
 
 !        IMPLICIT ARGUMENTS
@@ -55,6 +54,7 @@ SUBROUTINE INI3WRFP(CDFPFN,CDLEC,KUNIT,KBARP,KFPCT0)
 !    R. El Khatib : 04-08-10 Use an explicit granularity factor
 !    P. Marguinaud: 27-05-10 One output file per NSTROUT proc (NDISTIO(1)==1)
 !    P. Marguinaud: 26-04-12 Handle minutes in file name
+!    R. El Khatib : 10-Aug-2012 Replace cfpfmt
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -64,11 +64,12 @@ USE YOMLUN   , ONLY : NPPPSH   ,NULFP01  ,NULFP02  ,&
  & NULFP08 ,NULFP09  ,NULFP10  ,NULFP11  ,NULFP12  ,&
  & NULFP13 ,NULFP14  ,NULFP15  
 USE PARFPOS  , ONLY : JPOSDOM
-USE YOMFPC   , ONLY : NFPDOM   ,CFPFMT  ,CFPDOM
+USE YOMFPC   , ONLY : NFPDOM   ,CFPDOM
+USE YOMCT0   , ONLY : NFPOS    ,LFPART2
 USE YOMDYN   , ONLY : TSTEP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMOPH   , ONLY : CFNPL    ,LINC     ,NTIMEFMT
-USE YOMFPOP  , ONLY : CFPFN    ,CFPCA    ,CFPFNBG  ,CFPCABG
+USE YOMFPOP  , ONLY : CFPFN    ,CFPCA
 USE YOM4FPOS , ONLY : NFPOSPHY
 USE YOMFP4L  , ONLY : NDYNFPL  ,NFPSPBG
 USE YOMFPF   , ONLY : NFPGLFI
@@ -153,12 +154,6 @@ ELSEIF (KFPCT0 == 0.OR.KFPCT0 == 1) THEN
       CDFPFN(JD) = TRIM (CDFPFN(JD))//CLINC_MM
     ENDIF
   ENDDO
-ELSEIF (ABS(KFPCT0) == 2) THEN
-  DO JD=1,NFPDOM
-    CDFPFN(JD)=CFPFNBG(JD)
-    KUNIT (JD)=IULFP(JD)
-    CDLEC (JD)=CFPCABG(JD)
-  ENDDO
 ELSEIF (KFPCT0 == -9) THEN
   DO JD=1,NFPDOM
     ILEN=INDEX(CFPDOM(JD)//' ',' ')-1
@@ -178,7 +173,7 @@ ENDDO
 
 !*    3. Miscellaneous
 
-IF (CFPFMT == 'MODEL') THEN
+IF (NFPOS==2 .OR. LFPART2) THEN
   KBARP = NFPSPBG+NDYNFPL+NFPOSPHY
 ELSE
   KBARP = NDYNFPL+NFPOSPHY

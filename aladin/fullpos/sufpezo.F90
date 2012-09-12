@@ -1,7 +1,8 @@
-SUBROUTINE SUFPEZO(LDLAMBUF,PFPGM,PFPNORX,PFPNORY)
+SUBROUTINE SUFPEZO(KLUX,KGUX,KLON,KLAT,PLONC,PLATC,PDELX,PDELY,PGELAM,PGELAT,PGM,PGNORX,PGNORY)
 
 !**** *SUFPEZO*  - Setup of variables related to postprocessing on EZONE ;
-!                - Biperiodicization of map-factor and compass (Full-POS)
+!                  * coordinates
+!                  * map factor & compass 
 
 !**   INTERFACE.
 !     ----------
@@ -9,10 +10,20 @@ SUBROUTINE SUFPEZO(LDLAMBUF,PFPGM,PFPNORX,PFPNORY)
 
 !        EXPLICIT ARGUMENTS
 !        ------------------
-!        LDLAMBUF: model buffer shape is used
-!        PFPGM  :  map-factor on  C+I domain      (DM global)
-!        PFPNORX,
-!        PFPNORY: compass on C+I domain
+!        KLUX : number of longitude in C+I
+!        KGUX : number of latitude in C+I
+!        KLON : number of longitude in C+I+E
+!        KLAT : number of latitude in C+I+E
+!        PLONC: longitude of the center of target domain (rad)
+!        PLATC: latitude of the center of target domain (rad)
+!        PDELX: mesh size along x
+!        PDELY: mesh size along y
+!        PGELAM : longitude
+!        PGELAT : latitude
+!        PGM  : map factor
+!        PGNORX,
+!        PGNORY: compass
+!        Arrays are dimensionned for C+I+E
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -41,44 +52,46 @@ SUBROUTINE SUFPEZO(LDLAMBUF,PFPGM,PFPNORX,PFPNORY)
 !      R. El Khatib : 01-08-07 Pruning options
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      A. Stanesic   18-Apr-2008 Externalise biperiodicisation
+!      R. El Khatib 31-Aug-2012 new E-zone management
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NPROC    ,LALLOPR
-USE YOMFPD   , ONLY : NLON     ,NLAT     ,NFPLUX   ,NFPGUX
-USE YOMFPG   , ONLY : NFPRGPG
-USE YOMFPEZO , ONLY : EFPGM    ,EFPNORX  ,EFPNORY  ,NFPSTAE  ,NFPEL    , &
- & NFPEG    ,NSTREFP  ,NFPROMEL ,NFPEX    ,NFPEBLKS ,NEFPSTART,NEFPEND
-USE YOMMP    , ONLY : MYPROC
+USE YOMCT0   , ONLY : LELAM    ,NPROC
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
+USE YOMCST   , ONLY : RPI      ,RA
+USE YEMGEO   , ONLY : ELON1    ,ELON2    ,ELAT1    ,ELAT2    ,EDELX   ,EDELY , &
+ & ELONC    ,ELATC
+USE YOMFPC   , ONLY : LFPBOYD
+USE YOMFPG   , ONLY : LFPEZO   ,FPLON0   ,FPLAT0   ,FPRPK   ,LFPMRT
+USE YOMFPEZO , ONLY : NSTREFP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-LOGICAL           ,INTENT(IN)    :: LDLAMBUF 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPGM(NFPRGPG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPNORX(NFPRGPG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPNORY(NFPRGPG) 
+INTEGER(KIND=JPIM), INTENT(IN)    :: KLUX
+INTEGER(KIND=JPIM), INTENT(IN)    :: KGUX
+INTEGER(KIND=JPIM), INTENT(IN)    :: KLON
+INTEGER(KIND=JPIM), INTENT(IN)    :: KLAT
+REAL(KIND=JPRB),    INTENT(IN)    :: PLONC
+REAL(KIND=JPRB),    INTENT(IN)    :: PLATC
+REAL(KIND=JPRB),    INTENT(IN)    :: PDELX
+REAL(KIND=JPRB),    INTENT(IN)    :: PDELY
+REAL(KIND=JPRB),    INTENT(INOUT) :: PGELAM(:) 
+REAL(KIND=JPRB),    INTENT(INOUT) :: PGELAT(:) 
+REAL(KIND=JPRB),    INTENT(INOUT) :: PGM(:) 
+REAL(KIND=JPRB),    INTENT(INOUT) :: PGNORX(:) 
+REAL(KIND=JPRB),    INTENT(INOUT) :: PGNORY(:) 
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: JPFLD
-PARAMETER(JPFLD=3)
+INTEGER(KIND=JPIM) :: IGP,IND, ISTART, JLAT, JLON, IST1
+INTEGER(KIND=JPIM) :: IGIVO, ISOTRP, IMRT
 
-REAL(KIND=JPRB) :: ZGPBI(NFPRGPG+NFPEG,JPFLD)
-
-!     IFPEL  : dimension of local extension zone for each processor
-!     IPROCG : working array to prepare the distribution of the extension zone
-INTEGER(KIND=JPIM) :: IFPEL(NPROC)
-INTEGER(KIND=JPIM), ALLOCATABLE :: IPROCG(:)
-
-INTEGER(KIND=JPIM) :: IDIM, IFIELDS, IFPROMEL, IND, IND1, IND2,&
- & ISTART, JE, JLAT, JLON, JROC, J  
-
-CHARACTER(LEN=39) :: CLFMT='(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)'
+REAL(KIND=JPRB) :: ZLONE, ZLATE, Z180SPI, ZRPK, ZLONC, ZLATC, ZDELX, ZDELY, ZPIS180
+REAL(KIND=JPRB) :: ZLON0, ZLAT0, ZLONR, ZLATR, ZLATS, ZLATN, ZLONW, ZBETA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -93,153 +106,103 @@ END INTERFACE
 #include "nemfpezo.h"
 
 !     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SUFPEZO',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
-
-IF (LDLAMBUF) THEN
-
-  IND1=NFPGUX*NFPLUX
-  ZGPBI(1:IND1,1)=PFPGM  (1:IND1)
-  ZGPBI(1:IND1,2)=PFPNORX(1:IND1)
-  ZGPBI(1:IND1,3)=PFPNORY(1:IND1)
-
-  IFIELDS=JPFLD
-  IDIM=NFPRGPG
-  CALL FPBIPERE(NFPLUX,NFPGUX,NLON(1),NLAT(1),IFIELDS,IDIM,ZGPBI,0)
-
-  PFPGM  (1:NFPRGPG)=ZGPBI(1:NFPRGPG,1)
-  PFPNORX(1:NFPRGPG)=ZGPBI(1:NFPRGPG,2)
-  PFPNORY(1:NFPRGPG)=ZGPBI(1:NFPRGPG,3)
-
-ELSE
 
 !     1. READ NAMELIST
 !        -------------
 
 !*    Set defaults
 
-  NSTREFP=1
-  NFPROMEL=NFPEG
+NSTREFP=1
 
 !*    Read namelist
 
+! Useless if there is no extension zone to compute
+IF (LFPEZO) THEN
   CALL POSNAM(NULNAM,'NEMFPEZO')
   READ(NULNAM,NEMFPEZO)
+ENDIF
 
 !*    Controls
 
-  NSTREFP=MAX(1,MIN(NSTREFP,NPROC))
+NSTREFP=MAX(1,MIN(NSTREFP,NPROC))
 
-!     2. DISTRIBUTION
-!        ------------
+WRITE(NULOUT,'('' MODULE YOMFPEZO : '')')
+WRITE(UNIT=NULOUT,FMT='('' NSTREFP = '',I5)') NSTREFP
 
-  ALLOCATE(IPROCG(NFPEG))
-  IPROCG(:) = -999
-  DO JE=1,NFPEG
-    IPROCG(JE)=MOD(JE-1,NSTREFP)+1
-  ENDDO
-  DO JROC=1,NPROC
-    IFPEL(JROC)=COUNT(IPROCG == JROC)
-  ENDDO
-  DEALLOCATE(IPROCG)
+!     2. COMPUTE E-ZONE
+!        --------------
 
-  ALLOCATE(NFPSTAE(NSTREFP))
-  IF (LALLOPR) THEN
-    WRITE(NULOUT,9990) 'NFPSTAE',SIZE(NFPSTAE),SHAPE(NFPSTAE)
+! Since the E-zone is included in the 'real data' flow, its initialization must
+! take place even if there is no extension zone to compute
+
+IGP=KLON*KLAT
+IF (IGP /= SIZE(PGM,1)) CALL ABOR1('SUFPEZO : INTERNAL ERROR IGP/SIZE(PGM)')
+IF (IGP /= SIZE(PGNORX,1)) CALL ABOR1('SUFPEZO : INTERNAL ERROR IGP/SIZE(PGNORX)')
+IF (IGP /= SIZE(PGNORY,1)) CALL ABOR1('SUFPEZO : INTERNAL ERROR IGP/SIZE(PGNORY)')
+IF (IGP /= SIZE(PGELAM,1)) CALL ABOR1('SUFPEZO : INTERNAL ERROR IGP/SIZE(PGELAM)')
+IF (IGP /= SIZE(PGELAT,1)) CALL ABOR1('SUFPEZO : INTERNAL ERROR IGP/SIZE(PGELAT)')
+
+IF (LFPBOYD) THEN
+! Recall eggx to compute geometry over the whole domain of computation
+  ZPIS180= RPI/180._JPRB
+  ZLON0 = FPLON0 * ZPIS180
+  ZLAT0 = FPLAT0 * ZPIS180
+  ZLONR=0._JPRB
+  ZLATR=0._JPRB
+  ZLATS=0._JPRB
+  ZLATN=0._JPRB
+  ZLONW=0._JPRB
+  ZLONE=0._JPRB
+  ZBETA=0._JPRB
+  IGIVO=0
+  ISOTRP=0
+  IST1=1
+  ZRPK=FPRPK
+  ZLONC = PLONC
+  ZLATC = PLATC
+  ZDELX = PDELX
+  ZDELY = PDELY
+  IMRT=-1
+  IF (LFPMRT) IMRT=IMRT-1
+  CALL EGGX_N(RPI,RA,IMRT,ZLONR,ZLATR,ZBETA,ZLONW,ZLATS,ZLONE,ZLATN,ZLON0, &
+   & ZLAT0,FPRPK,NULOUT,ISOTRP,IGIVO,PGELAM,PGELAT,PGM,PGNORX,PGNORY, &
+   & IST1,KLUX,IST1,KGUX,IST1,KLUX,IST1,KGUX,ZDELX,ZDELY,ZLONC,ZLATC)
+ELSEIF (IGP > KLUX*KGUX) THEN
+! Fill the extension zone with appropriate values
+! Set the coordinates to be as far as possible from the target C+I domain
+  Z180SPI = 180.0_JPRB/RPI
+  IF (LELAM) THEN
+    IF (PLATC > ELATC) THEN
+      ZLATE=ELAT1+3._JPRB*EDELY/RA
+    ELSE
+      ZLATE=ELAT2-3._JPRB*EDELY/RA
+    ENDIF
+    IF (PLONC > ELONC) THEN
+      ZLONE=ELON1+3._JPRB*EDELX/RA
+    ELSE
+      ZLONE=ELON2-3._JPRB*EDELX/RA
+    ENDIF
+  ELSE
+    ZLONE=MOD(PLONC+RPI,2._JPRB*RPI)
+    ZLATE=-PLATC
   ENDIF
-  NFPSTAE(1)=1
-  DO JROC=2,NSTREFP
-    NFPSTAE(JROC)=NFPSTAE(JROC-1)+IFPEL(JROC-1)
-  ENDDO
-
-  NFPEL=IFPEL(MYPROC)
-  NFPEX=MAXVAL(IFPEL)
-
-  IFPROMEL=MIN(NFPROMEL,NFPEL)
-  NFPROMEL=MAX(1,IFPROMEL+1-MOD(IFPROMEL,2))
-
-  SELECT CASE (NFPEL)
-  CASE (1:)
-    NFPEBLKS=(NFPEL-1)/NFPROMEL + 1
-  CASE (0)
-    NFPEBLKS=0
-  CASE DEFAULT
-    CALL ABOR1('SUFPEZO : ERROR NFPEL')
-  END SELECT
-
-  ALLOCATE(NEFPSTART(NFPEBLKS))
-  ALLOCATE(NEFPEND(NFPEBLKS))
-  IF (LALLOPR) THEN
-    WRITE(NULOUT,CLFMT) 'NEFPSTART ',SIZE(NEFPSTART),SHAPE(NEFPSTART)
-    WRITE(NULOUT,CLFMT) 'NEFPEND   ',SIZE(NEFPEND),SHAPE(NEFPEND)
-  ENDIF
-  DO J=1,NFPEBLKS-1
-    NEFPSTART(J)=1
-    NEFPEND  (J)=NFPROMEL
-  ENDDO
-  IF (NFPEBLKS > 0) THEN
-    NEFPSTART(NFPEBLKS)=1
-    NEFPEND  (NFPEBLKS)=NFPEL-(NFPEBLKS-1)*NFPROMEL
-  ENDIF
-
-!     3. PRINTS OUT
-!        ----------
-
-  WRITE(NULOUT,'('' YOMFPEZO : '')')
-  WRITE(UNIT=NULOUT,FMT='('' NFPROMEL = '',I7,'' NSTREFP = '',I5, &
-   & '' NFPEL = '',I5,'' NFPEX = '',I5,'' NFPEBLKS = '',I5)') NFPROMEL, &
-   & NSTREFP,NFPEL,NFPEX,NFPEBLKS  
-  WRITE(NULOUT,'('' (IBLOC NFPSTART NFPEND) '')')
-  WRITE(NULOUT,'(4(1X,''('',I4,2I6,'')''))') &
-   & (J,NEFPSTART(J),NEFPEND(J), J=1, NFPEBLKS)  
-  WRITE(UNIT=NULOUT,FMT=*) '(JROC IFPEL NFPSTAE)'
-  WRITE(UNIT=NULOUT,FMT='(I4,2I7)')&
-   & (JROC,IFPEL(JROC),NFPSTAE(JROC),JROC=1,NSTREFP)  
-
-!     4. BIPERIODICISATION OF EXTENSION ZONE & DISTRIBUTION
-!        --------------------------------------------------
-
-  ALLOCATE(EFPGM(NFPEL))
-  ALLOCATE(EFPNORX(NFPEL))
-  ALLOCATE(EFPNORY(NFPEL))
-  IF (LALLOPR) THEN
-    WRITE(NULOUT,9990) 'EFPGM  ',SIZE(EFPGM  ),SHAPE(EFPGM  )
-    WRITE(NULOUT,9990) 'EFPNORX',SIZE(EFPNORX),SHAPE(EFPNORX)
-    WRITE(NULOUT,9990) 'EFPNORY',SIZE(EFPNORY),SHAPE(EFPNORY)
-  ENDIF
-
-  IF (NFPEL > 0) THEN
-
-    ZGPBI(1:NFPRGPG,1)=PFPGM  (1:NFPRGPG)
-    ZGPBI(1:NFPRGPG,2)=PFPNORX(1:NFPRGPG)
-    ZGPBI(1:NFPRGPG,3)=PFPNORY(1:NFPRGPG)
-
-    IFIELDS=JPFLD
-    IDIM=NFPRGPG+NFPEG
-    CALL FPBIPERE(NFPLUX,NFPGUX,NLON(1),NLAT(1),IFIELDS,IDIM,ZGPBI,0)
-
-    IND1=1
-    IND2=1
-    DO JLAT=1,NLAT(1)
-      ISTART=1+NFPLUX*MIN(1,NFPGUX/JLAT)
-      DO JLON=ISTART,NLON(1)
-        IND=(JLAT-1)*NLON(1)+JLON
-        IF (IND1 >= NFPSTAE(MYPROC).AND.IND2 <= NFPEL) THEN
-          EFPGM  (IND2)=ZGPBI(IND,1)
-          EFPNORX(IND2)=ZGPBI(IND,2)
-          EFPNORY(IND2)=ZGPBI(IND,3)
-          IND2=IND2+1
-        ENDIF
-        IND1=IND1+1
-      ENDDO
+  WRITE(NULOUT,*) ' LOCATION OF E-ZONE IN DEGREES : LONGITUDE = ', &
+   & ZLONE*Z180SPI,'LATITUDE = ',ZLATE*Z180SPI
+  CALL FPBIPERE(KLUX,KGUX,KLON,KLAT,1,IGP,PGM,0,LDZON=.TRUE.)
+  DO JLAT=1,KLAT
+    ISTART=1+KLUX*MIN(1,KGUX/JLAT)
+    DO JLON=ISTART,KLON
+      IND=(JLAT-1)*KLON + JLON
+      PGELAM(IND)=ZLONE
+      PGELAT(IND)=ZLATE 
+      PGNORX(IND)=0._JPRB
+      PGNORY(IND)=1._JPRB
     ENDDO
-
-  ENDIF
-
+  ENDDO
 ENDIF
 
-! ---------------------------------------------------------------------
-9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
-
 IF (LHOOK) CALL DR_HOOK('SUFPEZO',1,ZHOOK_HANDLE)
+
 END SUBROUTINE SUFPEZO

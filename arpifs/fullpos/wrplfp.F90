@@ -45,6 +45,8 @@ SUBROUTINE WRPLFP(CDCONF)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib: 29-Feb-2012 simplified interface to norms computation
 !      R. El Khatib: 19-Jul-2012 LFIT* => NFIT*
+!      R. El Khatib: 10-Aug-2012 prepare for Fullpos-2
+!      R. El Khatib 20-Aug-2012 GAUXBUF removed and replaced by HFPBUF
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -52,19 +54,18 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP    , ONLY : LSPLITOUT,MYPROC   ,MYSETV   
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LFDBOP  
-USE YOMDIM   , ONLY : NPROMA   ,NSPEC2   
+USE YOMCT0   , ONLY : LFDBOP    ,NFPOS   ,LFPART2
 USE YOM_GRIB_CODES  , ONLY : NGRBZ    ,NGRBSP   ,NGRBMSL  ,NGRBLNSP   
-USE YOMGEM   , ONLY : NGPTOT
-USE YOMAUXB  , ONLY : GAUXBUF
 USE YOMAFN   , ONLY : TFP_DYNDS
-USE YOMFPC   , ONLY : CFPFMT   ,MFP3DFP  ,NFP3DFP  ,NFP2DF   ,NFITP  
-USE YOMFPG   , ONLY : NFPRGPL
+USE YOMFPC   , ONLY : MFP3DFP  ,&
+ & NFP3DFP  ,NFP2DF   ,NFITP  
+USE YOMFPG   , ONLY : NFPRGPL  ,NFPRGPG  ,NFPRGPLX
 USE YOMDFPB  , ONLY : HFPBUF
 USE YOMFP4L  , ONLY : NFLDFPL  ,NDYNFPL  ,NFPSPBL  ,NFPSPBG  ,RFPSLEVG ,&
  & LFPSSRFG ,NFPSFLDG ,LFPSRFL  ,NFPSSETG ,NFPSLOCG ,RLEVFPL  
 USE YOMFPSP  , ONLY : SPBFP
 USE YOMFPSC2 , ONLY : NFPROMA
+USE YOMFPTRANS,ONLY : NFPRESOL
 
 !     ------------------------------------------------------------------
 
@@ -98,9 +99,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 INTERFACE
-#include "specnorm.h"
+#include "trans_inq.h"
 END INTERFACE
 
+#include "fpspnorm.intfb.h"
 #include "prepfdb.intfb.h"
 #include "wroutgpgb.intfb.h"
 #include "wroutspgb.intfb.h"
@@ -127,8 +129,6 @@ ELSEIF (CDCONF == 'M') THEN
 ELSEIF (CDCONF == 'Z') THEN
   CLP='S'
 ENDIF
-
-ISPEC2  = NSPEC2
 
 !     *  COMPUTE FIELD POINTERS
 
@@ -162,7 +162,7 @@ ENDIF
 !*       2.1   EXTRACT AND COPY SPECTRAL FIELDS
 !              --------------------------------
 
-IF (NFPSPBG > 0.AND.(NFITP>0).AND.CFPFMT == 'MODEL'.AND.LLDYN) THEN
+IF (NFPSPBG > 0.AND.(NFITP>0).AND.(NFPOS==2 .OR. LFPART2).AND.LLDYN) THEN
 
 ! Initialise igribiosh data structure
 !   1 - grib code
@@ -185,6 +185,7 @@ IF (NFPSPBG > 0.AND.(NFITP>0).AND.CFPFMT == 'MODEL'.AND.LLDYN) THEN
     IGRIBIOSH(3,IF)=NFPSSETG(JF)
     IGRIBIOSH(4,IF)=NFPSLOCG(JF)
   ENDDO
+  CALL TRANS_INQ(KRESOL=NFPRESOL(1),KSPEC2=ISPEC2)
   ALLOCATE(ZPTRFLD(ISPEC2,NFPSPBL))
   IFF=0
   IF=0
@@ -205,7 +206,7 @@ IF (NFPSPBG > 0.AND.(NFITP>0).AND.CFPFMT == 'MODEL'.AND.LLDYN) THEN
 
 ! Compute and write out spectral norms
   WRITE(NULOUT,FMT='(''FULL-POS SPNORMS'')')
-  CALL SPECNORM(PSPEC=SPBFP,KVSET=NFPSSETG,KMASTER=1,PNORM=ZSD)
+  CALL FPSPNORM(KRESOL=NFPRESOL(1),PSPEC=SPBFP,KVSET=NFPSSETG,KMASTER=1,PNORM=ZSD)
   IF (MYPROC == 1) THEN
     IF=0
     DO JF=1,NFPSPBG
@@ -229,7 +230,7 @@ IF (NFPSPBG > 0.AND.(NFITP>0).AND.CFPFMT == 'MODEL'.AND.LLDYN) THEN
 
 !  Gather global fields and write out
 
-  CALL WROUTSPGB(ZPTRFLD,IFLDS,IGRIBIOSH,'p')
+  CALL WROUTSPGB(ZPTRFLD,IFLDS,IGRIBIOSH,'p',KRESOL=NFPRESOL(1))
   DEALLOCATE(ZPTRFLD)
 
 ENDIF
@@ -284,13 +285,9 @@ IF (LLDYN.AND.(NFP3DFP+NFP2DF) > 0) THEN
 
   IFIELDST = NDYNFPL
 
-  IF( CFPFMT == 'GAUSS' ) THEN
+! (cfpfmt /= gauss) => (cfpfmt == model) => (lfposbuf=F) => (ngptot,nproma)=(nfprgpl,nfproma).REK.
     IJUMP    = MIN(NFPRGPL,NFPROMA)
     IMAXPTS  = NFPRGPL
-  ELSE
-    IJUMP    = MIN(NGPTOT,NPROMA)
-    IMAXPTS  = NGPTOT
-  ENDIF
 
 ! Loop over all fields
   ALLOCATE(ZREAL(NFPRGPL,IFF))
@@ -310,12 +307,7 @@ IF (LLDYN.AND.(NFP3DFP+NFP2DF) > 0) THEN
         IEND  = MIN(IST+IJUMP-1,IMAXPTS)
         ISKIP = IEND-IST+1
         DO J=IST,IEND
-          IF( CFPFMT == 'GAUSS' ) THEN
             ZREAL(J,IFF) = HFPBUF(II*IJUMP+(IFLDPTU(JF)-1)*ISKIP+J-IST+1)
-          ELSE
-!mf This needs changing. Gridpoint buffers should be accessed using SC2RDG.
-            ZREAL(J,IFF) = GAUXBUF%GPBUF(II*IJUMP+(IFLDPTU(JF)-1)*ISKIP+J-IST+1)
-          ENDIF
         ENDDO
         II = II+IMAXDYFLD
       ENDDO
@@ -343,7 +335,6 @@ IF (LLDYN.AND.(NFP3DFP+NFP2DF) > 0) THEN
   IF( NFITP>0 ) THEN
     DEALLOCATE(IGRIBIOSH)
   ENDIF
-  IF (ALLOCATED(SPBFP)) DEALLOCATE(SPBFP)
 ENDIF
 
 !     ------------------------------------------------------------------

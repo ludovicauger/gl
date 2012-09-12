@@ -1,14 +1,14 @@
 SUBROUTINE SURGRI(KULNAM,KULOUT,KDGL,KDGSA,KDGEN,KLOEN)
 
-!**** *SURGRI*  - Routine to read or compute NLOEN from Namelist
+!**** *SURGRI*  - Routine to read or compute KLOEN from Namelist
 
 !     Purpose.
 !     --------
 !        Reads from namelist NRGRI,which corresponds to NLOEN without
 !        extra-rows, this interface is necessary because
-!     static dimensioning seems necessary for namelists ; compute also
-!     the reduced grid according to the allowed rate of aliasing given
-!     in namelist
+!        static dimensioning seems necessary for namelists ; compute also
+!        the reduced grid according to the allowed rate of aliasing given
+!        in namelist
 
 !**   Interface.
 !     ----------
@@ -25,7 +25,7 @@ SUBROUTINE SURGRI(KULNAM,KULOUT,KDGL,KDGSA,KDGEN,KLOEN)
 !     KDGEN :  as NDGENG of YOMDIM
 
 !     * OUTPUT:
-!     KLOEN :  as NLOEN of YOMGEM
+!     KLOEN :  as NLOENG of YOMGEM
 
 !        Implicit arguments :
 !        --------------------
@@ -57,6 +57,8 @@ USE PARDIM   , ONLY : JPMXGL
 USE YOMDIM   , ONLY : NDGNH
 USE YOMRGRI  , ONLY : NRGRI
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGSA 
@@ -66,8 +68,12 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGL 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLOEN(KDGSA:KDGEN) 
 
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: ILOTOT, J, JGL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
@@ -75,25 +81,25 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "namrgri.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SURGRI',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
-!*         0. READ NAMELIST
+!*         1. READ NAMELIST
 !          ----------------
 
-IF (LHOOK) CALL DR_HOOK('SURGRI',0,ZHOOK_HANDLE)
 IF(KDGL >= JPMXGL)THEN
   CALL ABOR1('SURGRI:KDGL >= JPMXGL')
 ENDIF
 
 CALL POSNAM(KULNAM,'NAMRGRI')
 READ(KULNAM,NAMRGRI)
-WRITE(KULOUT,FMT='('' COMMON YOMRGRI'')')
+
 !     ------------------------------------------------------------------
 
-!*         3. MODIFY REDUCED GRID ACCORDING TO NAMELIST
+!*         2. MODIFY REDUCED GRID ACCORDING TO NAMELIST
 !          --------------------------------------------
 
-CALL POSNAM(KULNAM,'NAMRGRI')
-READ(KULNAM,NAMRGRI)
+WRITE(KULOUT,FMT='('' COMMON YOMRGRI'')')
 DO J=1,(KDGL+1)/2
   KLOEN(J)=NRGRI(J)
 ENDDO
@@ -107,13 +113,13 @@ IF(KDGSA <= 0)THEN
 ENDIF
 
 DO JGL=1,NDGNH
-  WRITE(KULOUT,FMT='(''   NRGRI('',I3,'')='',I3)')JGL,NRGRI(JGL)
+  WRITE(KULOUT,FMT='(''   NRGRI('',I4,'')='',I4)')JGL,NRGRI(JGL)
 ENDDO
 ILOTOT=0
 DO JGL=1,KDGL
   ILOTOT=ILOTOT+NRGRI(JGL)
 ENDDO
-WRITE(KULOUT,FMT='('' NUMBER OF POINTS ON REDUCED GRID = '',I6)') ILOTOT
+WRITE(KULOUT,FMT='('' NUMBER OF POINTS ON REDUCED GRID = '',I8)') ILOTOT
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SURGRI',1,ZHOOK_HANDLE)

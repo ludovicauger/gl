@@ -329,6 +329,8 @@ ENDIF
 !           levels
 
 IF (JB_STRUCT%CONFIG%L_JBVCOORD) THEN
+  ! ky: non-existing clconf(2:3)='IB' leading to ABOR1 in TRANSINVH => obsolete piece of code.
+  CALL ABOR1(' SUECGES: non existing conf CLCONF(2:3)=IB ')
   ALLOCATE (JB_STRUCT%JB_DATA%BLTOP(NGPTOT))
   CALL SUGRIDF(1,SPOR,LLSPOR,JB_STRUCT%JB_DATA%BLTOP)
   WRITE(NULOUT,'(/'' Initializing Jb Vertical Coordinate''/)')

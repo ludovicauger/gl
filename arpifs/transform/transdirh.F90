@@ -35,7 +35,6 @@ SUBROUTINE TRANSDIRH(CDCONF)
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMOMPDIST , ONLY : GPP
 
 IMPLICIT NONE
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
@@ -48,8 +47,6 @@ IF (LHOOK) CALL DR_HOOK('TRANSDIRH',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 CALL TRANSDIR_MDL(CDCONF(8:8))
-
-IF (ALLOCATED(GPP)) DEALLOCATE(GPP)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('TRANSDIRH',1,ZHOOK_HANDLE)

@@ -34,7 +34,6 @@ use yommwave, only: mwave_phys_type, mwave_rad_type, mwave_id, n_satsens, &
  & rscale_snow
 use parmwave, only: rmissing_angle, & 
  & imwave_cfrac, rmwave_no_emis
-use yomcst  , only: rpi
 use yomcoctp, only : nssmi
 
 implicit none

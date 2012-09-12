@@ -2,7 +2,7 @@ MODULE YOMFPD
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
-USE PARFPOS
+USE PARFPOS  ,ONLY : JPOSDOM
 
 IMPLICIT NONE
 
@@ -31,8 +31,7 @@ SAVE
 ! RFPMS: resolution of the output grid, always given in metres
 !  (squared average between zonal and meridian resolutions).
 
-! NFPSIZEG : number of points in each complete core of subdomain.
-! NFPSIZEL : number of points in each complete extension zone of subdomain.
+! NFPSIZEG : number of points in each complete subdomain.
 
 !========== FOR ALADIN SUBDOMAIN AS OUTPUT ONLY =============
 
@@ -52,12 +51,10 @@ SAVE
 !     NFPBLX     : first point of Boyd domain in x dir.
 !     NFPBUX     : last point of Boyd domain in x dir.
 !     NFPBEX     : width of technical extension zone in x dir.
-!     NFPBMSMAX  : spectral truncation for Boyd in x direction
 !     NFPBWY     : width of Boyd extension zone in y direction
 !     NFPBLY     : first point of Boyd domain in y dir.
 !     NFPBUY     : last point of Boyd domain in y dir.
 !     NFPBEY     : width of technical extension zone in y dir.
-!     NFPBSMAX   : spectral truncation for Boyd in y direction
 !     RFPBSCAL   : scalar parameter for Boyd periodization ("L" in Boyd's paper)
 
 
@@ -68,7 +65,6 @@ REAL(KIND=JPRB) :: RLATS(JPOSDOM)
 REAL(KIND=JPRB) :: RLONW(JPOSDOM)
 REAL(KIND=JPRB) :: RLONE(JPOSDOM)
 INTEGER(KIND=JPIM) :: NFPSIZEG(JPOSDOM)
-INTEGER(KIND=JPIM) :: NFPSIZEL(JPOSDOM)
 
 INTEGER(KIND=JPIM) :: NFPLUX
 INTEGER(KIND=JPIM) :: NFPGUX
@@ -92,8 +88,6 @@ INTEGER(KIND=JPIM) :: NFPBLY
 INTEGER(KIND=JPIM) :: NFPBUX
 INTEGER(KIND=JPIM) :: NFPBUY
 INTEGER(KIND=JPIM) :: NFPBEY
-INTEGER(KIND=JPIM) :: NFPBMSMAX
-INTEGER(KIND=JPIM) :: NFPBSMAX
 REAL(KIND=JPRB) :: RFPBSCAL
 
 

@@ -44,10 +44,9 @@ SUBROUTINE FREEMEM
 !      M. Fisher   7-March-2012 Replace DEALGES by DEALLOCATE_JB_STRUCT
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRB
+USE PARKIND1  ,ONLY : JPIM    ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0    ,ONLY : LELAM
-USE YOMFPTRANS,ONLY : LETRANS
 USE YOMARPHY  ,ONLY : LMSE
 USE YOMJG     ,ONLY : JB_STRUCT, DEALLOCATE_JB_STRUCT
 USE SPNG_MOD  ,ONLY : DEALLO_SPNG
@@ -57,9 +56,17 @@ USE SPGEOM_MOD,ONLY : DEALLO_SPGEOM
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM) :: JRESOL, IDEF_RESOL
+LOGICAL, ALLOCATABLE :: LLETRANS(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+
+INTERFACE
+#include "trans_inq.h"
+#include "trans_end.h"
+#include "etrans_end.h"
+END INTERFACE
 
 #include "dealcan.intfb.h"
 #include "dealcos.intfb.h"
@@ -156,12 +163,18 @@ JB_STRUCT => NULL()
 !*       15.    RELEASE SPACE ALLOCATED BY TRANSFORM PACKAGE
 !               --------------------------------------------
 
-IF (ANY(LETRANS(:))) THEN 
+CALL TRANS_INQ(KDEF_RESOL=IDEF_RESOL)
+ALLOCATE(LLETRANS(IDEF_RESOL))
+DO JRESOL=1,IDEF_RESOL
+  CALL TRANS_INQ(KRESOL=JRESOL,LDLAM=LLETRANS(JRESOL))
+ENDDO
+IF (ANY(LLETRANS(:))) THEN 
   ! etrans_end will release anything that is needed in a global model resolution
   CALL ETRANS_END('FINAL')
 ELSE
   CALL TRANS_END('FINAL')
 ENDIF
+DEALLOCATE(LLETRANS)
 
 !*       16.    RELEASE SPACE ALLOCATED BY SURFEX
 !               --------------------------------------------

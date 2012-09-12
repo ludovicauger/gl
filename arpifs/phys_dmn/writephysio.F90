@@ -367,8 +367,8 @@ IF (LLTIME_OK) THEN
       !
       LLOK=MOD(JLON,-NSCM_SPACE_S) == 0
     ELSE
-      PRINT*,'writephysio/ERROR: NSCM_SPACE_S unexpected!...'
-      PRINT*,NSCM_SPACE_S
+      WRITE (NULOUT,*) 'writephysio/ERROR: NSCM_SPACE_S unexpected!...'
+      WRITE (NULOUT,*) NSCM_SPACE_S
       CALL ABOR1('writephysio/ERROR: NSCM_SPACE_S unexpected!')
     ENDIF
     IF (LLOK) THEN

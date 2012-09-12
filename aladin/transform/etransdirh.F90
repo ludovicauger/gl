@@ -34,9 +34,8 @@ SUBROUTINE ETRANSDIRH(CDCONF)
 !        R. El Khatib 18-Jul-2012 Fullpos move away
 !     ------------------------------------------------------------------
 
-USE PARKIND1  , ONLY : JPRB
-USE YOMHOOK   , ONLY : LHOOK,   DR_HOOK
-USE YOMOMPDIST, ONLY : GPP
+USE PARKIND1  ,ONLY : JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !     ------------------------------------------------------------------
 
@@ -56,8 +55,6 @@ IF (LHOOK) CALL DR_HOOK('ETRANSDIRH',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 CALL ETRANSDIR_MDL(CDCONF=CDCONF(8:8))
-
-IF (ALLOCATED(GPP)) DEALLOCATE(GPP)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ETRANSDIRH',1,ZHOOK_HANDLE)

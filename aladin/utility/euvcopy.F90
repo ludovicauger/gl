@@ -43,8 +43,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARDIM   , ONLY : JPMXLE
 USE YOMSP    , ONLY : SPA1     ,SPUB     ,SPVB
 USE YOMDIM   , ONLY : NFLEVL
-USE YOMCT0   , ONLY : LALLOPR
-USE YOMLUN   , ONLY : NULOUT
 
 !     ------------------------------------------------------------------
 

@@ -73,7 +73,7 @@ LOGICAL,INTENT(IN) :: LDVERBOSE
 
 INTEGER(KIND=JPIM) :: IREF, JL, JLEV
 
-REAL(KIND=JPRB) :: ZD1, ZD2, ZD3, ZD4, ZD5, ZD6, ZDVETAH, ZEPS, ZFAC  
+REAL(KIND=JPRB) :: ZD1, ZD2, ZD3, ZD4, ZD5, ZD6, ZFAC  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------

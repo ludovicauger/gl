@@ -65,6 +65,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY :        RCPD
 USE YOETHF   , ONLY : RVTMP2
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
@@ -86,20 +88,20 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PBN(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBH(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PT2M(KPROMA) 
 
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JL
 REAL(KIND=JPRB) :: ZCBN, ZCBN5, ZCBS, ZCBS5, ZCBU, ZCBU5, ZH2M,&
  & ZH2M5, ZRAT, ZRAT5, ZRED, ZRED5  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     1.     DEFINITION OF THE CONSTANTS
-!            ---------------------------
-!     ZHTQ=2.*RG
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('PPT2MTL',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !     2.    TANGENT LINEAR COMPUTATION
 
-IF (LHOOK) CALL DR_HOOK('PPT2MTL',0,ZHOOK_HANDLE)
 DO JL=KIDIA,KFDIA
-!       ZRAT5=ZHTQ/PAPHI5(JL)
   ZRAT5=PINTH(JL)/PAPHI5(JL)
   ZCBN5=LOG(1.0_JPRB+(EXP(PBN5(JL))-1.0_JPRB)*ZRAT5)
   ZCBS5=-(PBN5(JL)-PBH5(JL))*ZRAT5
@@ -110,7 +112,6 @@ DO JL=KIDIA,KFDIA
     ZRED5=(ZCBN5+ZCBU5)/PBH5(JL)
   ENDIF
   ZH2M5=PCPTS5(JL)+ZRED5*(PCPTGZ5(JL)-PCPTS5(JL))
-!       ZRAT=-ZHTQ/PAPHI5(JL)**2*PAPHI(JL)
   ZRAT=-PINTH(JL)/PAPHI5(JL)**2*PAPHI(JL)
   ZCBN=1.0_JPRB/(1.0_JPRB+(EXP(PBN5(JL))-1.0_JPRB)*ZRAT5)*&
    & ( EXP(PBN5(JL))*ZRAT5*PBN(JL)&
@@ -125,9 +126,6 @@ DO JL=KIDIA,KFDIA
     ZRED=1.0_JPRB/PBH5(JL)*(ZCBN+ZCBU)-(ZCBN5+ZCBU5)/PBH5(JL)**2*PBH(JL)
   ENDIF
   ZH2M=(1.0_JPRB-ZRED5)*PCPTS(JL)+ZRED5*PCPTGZ(JL)+(PCPTGZ5(JL)-PCPTS5(JL))*ZRED
-!       PT2M(JL)=1./(RCPD*(1.+RVTMP2*PQ5(JL)))*ZH2M
-!    &          -(ZH2M5-ZHTQ)/(RCPD*(1.+RVTMP2*PQ5(JL))**2)
-!    &          *RVTMP2*PQ(JL)
   PT2M(JL)=1.0_JPRB/(RCPD*(1.0_JPRB+RVTMP2*PQ5(JL)))*ZH2M &
    & -(ZH2M5-PINTH(JL))/(RCPD*(1.0_JPRB+RVTMP2*PQ5(JL))**2)&
    & *RVTMP2*PQ(JL)  

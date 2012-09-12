@@ -64,7 +64,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARRRTM   ,ONLY : JPBAND   ,JPXSEC   ,JPINPX
 USE YOERRTM   ,ONLY : JPGPT   
-USE YOMCST    ,ONLY : RG, RDAY, RDAYI, RCPD
+USE YOMCST    ,ONLY : RG, RDAYI, RCPD
 !------------------------------Arguments--------------------------------
 
 ! Input arguments

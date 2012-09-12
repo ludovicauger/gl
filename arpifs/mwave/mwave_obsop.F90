@@ -46,7 +46,7 @@ use yomhook ,   only: lhook, dr_hook
 
 !* IFS
 use yommwave,   only: mwave_phys_type, mwave_rad_type, mwave_id, &
-                    & mwave_negative_q, rscale_snow, rlimit_obs_err, &
+                    & mwave_negative_q, rscale_snow, &
                     & mwave_land, mwave_contaminated, &
                     & ldmwave_land, mwave_serious
 use parmwave,   only: rmissing_angle, imwave_cfrac, rmostly_ocean 

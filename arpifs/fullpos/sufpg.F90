@@ -44,45 +44,48 @@ SUBROUTINE SUFPG(KNUMRESOL)
 !      R. El Khatib : 26-Jul-2012 computation of linear grid and gaussian
 !                     latitudes moved to SUFPGAUSS + fusion with SUFPG1
 !      R. El Khatib : 31-Jul-2012 LLSAME replaced by (LFPNEWGRID,LFPNEWSPEC)
+!      R. El Khatib : 22-Aug-2012 LHPOS
+!      R. El Khatib 31-Aug-2012 new E-zone management
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
 USE PARDIM   , ONLY : JPMXLE
-USE YOMCT0   , ONLY : LECMWF   ,NPRINTLEV,LELAM    ,LOUTPUT  ,NPROC
+USE YOMCT0   , ONLY : LECMWF   ,NPRINTLEV,LELAM    ,LOUTPUT  ,NPROC    ,NFPOS, NPRGPEW ,LFPART2
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMDIM   , ONLY : NDGLG    ,NFLEVG   ,NSMAX    ,NDLON    ,NDLUXG   ,NDGUXG   ,NMSMAX  
-USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NRFP3S   ,NFPDOM   ,NFP3S    ,&
- & LTRACEFP ,NFPSURFEX, NFITP    ,NFITI    ,NFITH    ,NFITS   ,NFITT    ,NFITV
+USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NRFP3S   ,NFPDOM   ,NFP3S    ,NFPCLI ,&
+ & LTRACEFP ,NFPSURFEX, NFITP    ,NFITI    ,NFITH    ,NFITS   ,NFITT    ,NFITV ,LFPBOYD
 USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLONC    ,RLATC    ,NFPLUX   ,&
  & NFPGUX   ,RLONW    ,RLONE    ,RLATS    ,RLATN   ,RDELX    ,RDELY    ,&
- & NFPSIZEG ,NFPSIZEL  
+ & NFPSIZEG ,NFPBWX   ,NFPBWY   ,NFPBLX   ,NFPBLY   ,NFPBUX   ,NFPBUY  ,&
+ & NFPBEX, NFPBEY
 USE YOMFPG   , ONLY :  NFPMAX   ,NFPRGRI  ,FPVALH   ,FPVBH    ,LFPNEWGRID,&
  & NFPLEV   ,NFPHTYP  ,NFPTTYP  ,NMFPMAX  ,FPMUCEN  ,FPLOCEN  ,LFPNEWSPEC,&
  & FPSTRET  ,FPLX     ,FPLY     ,FPLON0   ,FPLAT0   ,FPRPK    ,FPNLGINC ,&
  & LFPMAP   ,LFPMRT   ,LFPOSVER ,NFPRGPG  ,LFPEZO   ,LFPOSBUF ,NFPTRANS, &
- & NFPGRID  ,NFPDISTRIB
+ & NFPGRID  ,NFPDISTRIB,LHPOS
 USE YOMGEM   , ONLY : YRVAB     ,NLOENG   ,NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET
 USE YOMCST   , ONLY : RPI
 USE YEMGEO   , ONLY : ELON0    ,ELAT0    ,ELX      ,ELY      ,LMAP     ,&
- & EDELX    ,EDELY    ,ELONC    ,ELATC    ,LMRT
-USE YOMFPEZO , ONLY : NFPEG
+ & EDELX    ,EDELY    ,ELONC    ,ELATC    ,LMRT     ,ERPK
 USE IOSTREAM_MIX , ONLY : INI_IOSTREAM
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM), INTENT(OUT) :: KNUMRESOL
-
 !-----------------------------------------------------------------------
 
+INTEGER(KIND=JPIM), INTENT(OUT) :: KNUMRESOL
+
 CHARACTER (LEN = 39) :: CL
-INTEGER(KIND=JPIM) :: IERR, J, JGL, JLEV
+INTEGER(KIND=JPIM) :: IERR, J, JGL, JLEV, IEGP, ILON, ILAT
 LOGICAL :: LLESAME
 LOGICAL :: LLFPTRANS ! .TRUE. if output spectral transforms should take place
 REAL(KIND=JPRB) :: Z, Z1, Z2, ZEPS, ZNFMAX, ZNFPMAX, ZRDTODG
+
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -97,8 +100,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "namfpg.h"
 
 !-----------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SUFPG',0,ZHOOK_HANDLE)
-!-----------------------------------------------------------------------
 
 !*       1. SET DEFAULT VALUES
 !           -------------------
@@ -152,8 +155,10 @@ IF (.NOT.LELAM) THEN
     FPNLGINC = 1._JPRB
 
     DO J = 1, NFPDOM
-      Z1=(360._JPRB*REAL(NLON(J),JPRB)/MAX(RLONE(J)-RLONW(J),ZEPS)-1.0_JPRB)/3._JPRB  
-      Z2=(360._JPRB*REAL(NLAT(J),JPRB)/MAX(RLATN(J)-RLATS(J),ZEPS)-1.0_JPRB)/3._JPRB  
+      Z1=(360._JPRB*REAL(NLON(J),JPRB)/MAX(RLONE(J)-RLONW(J),ZEPS)-1.0_JPRB)/ &
+       & 3._JPRB  
+      Z2=(360._JPRB*REAL(NLAT(J),JPRB)/MAX(RLATN(J)-RLATS(J),ZEPS)-1.0_JPRB)/ &
+       & 3._JPRB  
       ZNFMAX=MIN(Z1,Z2)
       NFPMAX(J)=INT(ZNFMAX)
     ENDDO
@@ -178,10 +183,15 @@ IF (.NOT.LELAM) THEN
     ENDDO
     FPNLGINC = 1._JPRB
 
-    Z1=(REAL(NLAT(1),JPRB)-1.0_JPRB)/3._JPRB+ZEPS
-    Z2=(REAL(NLON(1),JPRB)-1.0_JPRB)/3._JPRB+ZEPS
-    NFPMAX(1) = INT(Z1)
-    NMFPMAX   = INT(Z2)
+    IF (LFPBOYD) THEN
+      NFPMAX(1) = (NFPBUY-NFPBLY+1)/2 ! linear truncation as default
+      NMFPMAX   = (NFPBUX-NFPBLX+1)/2 ! linear truncation as default
+    ELSE
+      Z1=(REAL(NLAT(1),JPRB)-1.0_JPRB)/3._JPRB+ZEPS
+      Z2=(REAL(NLON(1),JPRB)-1.0_JPRB)/3._JPRB+ZEPS
+      NFPMAX(1) = INT(Z1)
+      NMFPMAX   = INT(Z2)
+    ENDIF
 
     FPLX = RDELX(1)*REAL(NLON(1),JPRB)
     FPLY = RDELY(1)*REAL(NLAT(1),JPRB)
@@ -222,7 +232,7 @@ IF (.NOT.LELAM) THEN
       FPLON0= 2.57831001_JPRB
       FPLAT0= 46.46884918_JPRB
     ELSE
-      !     Old domain ALADIN-FRANCE
+!           Old domain ALADIN-FRANCE
       LFPMRT=.FALSE.
       FPLON0= 2.57831001_JPRB
       FPLAT0= 46.46884918_JPRB
@@ -230,30 +240,7 @@ IF (.NOT.LELAM) THEN
 
   ENDIF
 ELSE
-  IF (CFPFMT == 'GAUSS') THEN
-
-    FPSTRET = 1._JPRB
-    NFPTTYP = 1
-    FPMUCEN = 1
-    FPLOCEN = 0._JPRB
-    NFPHTYP = 0
-    DO JGL = 1,NLAT(1)
-      NFPRGRI(JGL) = NLON(1)
-    ENDDO
-    FPNLGINC = 1._JPRB
-
-    Z1=(REAL(NLON(1),JPRB)-1.0_JPRB)/3._JPRB+ZEPS
-    NFPMAX(1) = INT(Z1)
-    NMFPMAX   = 1
-
-    FPLON0 = 0._JPRB
-    FPLAT0 = 0._JPRB
-    LFPMRT=.FALSE.
-    FPRPK = -9._JPRB
-    FPLX = 0._JPRB
-    FPLY = 0._JPRB
-
-  ELSEIF (CFPFMT == 'LALON') THEN
+  IF (CFPFMT == 'LALON') THEN
 
     FPSTRET = 1._JPRB
     NFPTTYP = 1
@@ -276,7 +263,7 @@ ELSE
     FPLX=ELX
     FPLY=ELY
 
-  ELSEIF (CFPFMT == 'LELAM'.OR.CFPFMT == 'MODEL') THEN
+  ELSE
 
     FPSTRET = 1._JPRB
     NFPTTYP = 1
@@ -288,10 +275,16 @@ ELSE
     ENDDO
     FPNLGINC = 1._JPRB
 
-    Z1=(REAL(NLAT(1),JPRB)-1.0_JPRB)/3._JPRB+ZEPS
-    Z2=(REAL(NLON(1),JPRB)-1.0_JPRB)/3._JPRB+ZEPS
-    NFPMAX(1) = INT(Z1)
-    NMFPMAX   = INT(Z2)
+    IF (LFPBOYD) THEN
+      NFPMAX(1) = (NFPBUY-NFPBLY+1)/2 ! linear truncation as default
+      NMFPMAX   = (NFPBUX-NFPBLX+1)/2 ! linear truncation as default
+    ELSE
+      Z1=(REAL(NLAT(1),JPRB)-1.0_JPRB)/3._JPRB+ZEPS
+      Z2=(REAL(NLON(1),JPRB)-1.0_JPRB)/3._JPRB+ZEPS
+      NFPMAX(1) = INT(Z1)
+      NMFPMAX   = INT(Z2)
+    ENDIF
+
 
     FPLON0=ELON0*ZRDTODG
     FPLAT0=ELAT0*ZRDTODG
@@ -311,9 +304,9 @@ CALL POSNAM(NULNAM,'NAMFPG')
 READ(NULNAM,NAMFPG)
 
 IF (NFPLEV /= NFLEVG) THEN
-  !     Set a default value for FPVALH,FPVBH if possible
+!       Set a default value for FPVALH,FPVBH if possible
   CALL SUDEFO_VV1(LECMWF,NFPLEV,FPVALH,FPVBH,YRVAB%VP00)
-  !     Posible modification of FPVALH,FPVBH from namelist
+!       Posible modification of FPVALH,FPVBH from namelist
   CALL POSNAM(NULNAM,'NAMFPG')
   READ(NULNAM,NAMFPG)
 ENDIF
@@ -343,7 +336,7 @@ IF (CFPFMT == 'MODEL'.AND..NOT.LELAM) THEN
   DO JGL = 1,NDGLG
     NFPRGRI(JGL) = NLOENG(JGL)
   ENDDO
-  FPNLGINC = 999._JPRB
+  IF (.NOT.LFPART2) FPNLGINC = 999._JPRB
   NFPMAX(1) = NSMAX
   NMFPMAX   = 1
 
@@ -353,6 +346,7 @@ IF (CFPFMT == 'MODEL'.AND..NOT.LELAM) THEN
   FPLX = 0._JPRB
   FPLY = 0._JPRB
   LFPMAP = .TRUE.
+  FPRPK = -9._JPRB
 
 ELSEIF (CFPFMT == 'LALON') THEN
 
@@ -362,8 +356,10 @@ ELSEIF (CFPFMT == 'LALON') THEN
 
   IF (.NOT.LELAM) THEN
     DO J = 1, NFPDOM
-      Z1=(360._JPRB*REAL(NLON(J),JPRB)/MAX(RLONE(J)-RLONW(J),ZEPS)-1.0_JPRB)/3._JPRB  
-      Z2=(360._JPRB*REAL(NLAT(J),JPRB)/MAX(RLATN(J)-RLATS(J),ZEPS)-1.0_JPRB)/3._JPRB  
+      Z1=(360._JPRB*REAL(NLON(J),JPRB)/MAX(RLONE(J)-RLONW(J),ZEPS)-1.0_JPRB)/ &
+       & 3._JPRB  
+      Z2=(360._JPRB*REAL(NLAT(J),JPRB)/MAX(RLATN(J)-RLATS(J),ZEPS)-1.0_JPRB)/ &
+       & 3._JPRB  
       ZNFMAX=MIN(Z1,Z2)
       NFPMAX(J) = INT(ZNFMAX)
     ENDDO
@@ -395,7 +391,7 @@ ELSEIF (CFPFMT == 'MODEL'.AND.LELAM) THEN
   DO JGL = 1,NLAT(1)
     NFPRGRI(JGL) = NLON(1)
   ENDDO
-  FPNLGINC = 999._JPRB
+  IF (.NOT.LFPART2) FPNLGINC = 999._JPRB
 
   NFPMAX(1) = NSMAX
   NMFPMAX   = NMSMAX
@@ -406,6 +402,7 @@ ELSEIF (CFPFMT == 'MODEL'.AND.LELAM) THEN
   FPLX=ELX
   FPLY=ELY
   LFPMAP=LMAP
+  FPRPK=ERPK
 
 ELSEIF (CFPFMT == 'GAUSS') THEN
 
@@ -414,7 +411,7 @@ ELSEIF (CFPFMT == 'GAUSS') THEN
       NFPRGRI(JGL) = NLON(1)
     ENDDO
   ELSE
-    ! Ensure symetry of the grid
+!   Ensure symetry of the grid
     DO JGL = 1, NLAT(1)/2
       NFPRGRI(NLAT(1)+1-JGL) = NFPRGRI(JGL)
     ENDDO
@@ -570,53 +567,65 @@ ENDIF
 
 LLESAME=LELAM.AND.(.NOT.LFPNEWGRID).AND.(NLON(1) == NDLON).AND.(NLAT(1) == NDGLG)
 
-LFPEZO=(CFPFMT == 'LELAM').AND.&
- &    (NLAT(1)*NLON(1)-NFPLUX*NFPGUX > 0).AND.&
- &    .NOT.LLESAME
+! Actual number of points in the extension zone
+IF (LFPBOYD) THEN
+  ILON=NFPBUX-NFPBLX+NFPBWX+1
+  ILAT=NFPBUY-NFPBLY+NFPBWY+1
+  IEGP=ILON*ILAT-(ILON-NFPBEX)*(ILAT-NFPBEY)
+ELSE
+  IEGP=NLAT(1)*NLON(1)-NFPLUX*NFPGUX
+ENDIF
+LFPEZO=(CFPFMT == 'LELAM').AND.(IEGP > 0).AND..NOT.LLESAME
 
 IF (CFPFMT=='MODEL') THEN
   LFPNEWSPEC=.FALSE.
 ELSE
-  ! Test on latitudes, longitudes to check the linearity of the grid.
-  LFPNEWSPEC=(NFPMAX(1) /= NSMAX .OR. NLON(1) /= NDLON)
-  IF (LELAM) THEN
-    LFPNEWSPEC=LFPNEWSPEC .OR. (NMFPMAX /= NMSMAX .OR. NLAT(1) /= NDGLG)
+! Test on latitudes, longitudes to check the linearity of the grid.
+  IF (LFPBOYD) THEN
+    LFPNEWSPEC=(NFPMAX(1) /= NSMAX .OR. (NFPBUX-NFPBLX+NFPBWX+1) /= NDLON)
+    IF (LELAM) THEN
+      LFPNEWSPEC=LFPNEWSPEC .OR. (NMFPMAX /= NMSMAX .OR. (NFPBUY-NFPBLY+NFPBWY+1) /= NDGLG)
+    ENDIF
+  ELSE
+    LFPNEWSPEC=(NFPMAX(1) /= NSMAX .OR. NLON(1) /= NDLON)
+    IF (LELAM) THEN
+      LFPNEWSPEC=LFPNEWSPEC .OR. (NMFPMAX /= NMSMAX .OR. NLAT(1) /= NDGLG)
+    ENDIF
   ENDIF
 ENDIF
+
+LHPOS=LFPNEWGRID.OR.LFPEZO
+! Unfortunately, for now climatology is supported only through the horizontal
+! interpolations mechanizm, so we should extend the activation of lhpos :
+LHPOS=LHPOS.OR.(NFPCLI>0)
+! Should only the truncation change, the lhpos could remain .false. But this
+! mean going to apache via pos, which is what we currently do in nfpos=927 under
+! the condition lfpart2. For now, lfpart2 is not yet replaced by a more flexible
+! code in pos/vpos, therefore we force lhpos=true (though the mechanism already
+! works for surface-independent post-processing) :
+LHPOS=LHPOS.OR.(NFPOS==2 .AND. LFPNEWSPEC)
+! Alas again, if nfpos=1 there is no mechanism yet to transfer the output arrays from
+! pos.f90 (gpp, hfpbuf) directly to the input arrays for fullpos I/Os (hfpbuf)
+! so we should extend again the activation of lhpos :
+LHPOS=LHPOS.OR.(NFPOS==1)
+! (However it would work exceptionally if no spectral fit).
 
 
 !*       5. GLOBAL NUMBER OF OUTPUT POINTS
 !           ------------------------------
 
 NFPRGPG = 0
-NFPEG  = 0
 NFPSIZEG(:)=0
 DO J=1, NFPDOM
   IF (CFPFMT == 'GAUSS'.OR.(CFPFMT == 'MODEL'.AND..NOT.LELAM)) THEN
-    !     Gaussian grid
+!   Gaussian grid
     DO JGL = 1, NLAT(J)
       NFPSIZEG(J) = NFPSIZEG(J) + NFPRGRI(JGL)
     ENDDO
-    NFPSIZEL(J) = 0
-  ELSEIF (CFPFMT == 'LELAM'.OR.(CFPFMT == 'MODEL'.AND.LELAM)) THEN
-    !     LAM domain => 
-    IF (LFPNEWGRID.OR.LFPEZO) THEN
-      ! select C+I area if true horizontal processing
-      ! (interpolations or biperiodicisation)
-      NFPSIZEG(J)=NFPLUX*NFPGUX
-      NFPSIZEL(J)=NLAT(J)*NLON(J)-NFPLUX*NFPGUX
-    ELSE
-      !       else : full buffer transfers
-      NFPSIZEG(J)=NLAT(J)*NLON(J)
-      NFPSIZEL(J)=0
-    ENDIF
   ELSE
-    !     LAtxLON subdomains
     NFPSIZEG(J)=NLAT(J)*NLON(J)
-    NFPSIZEL(J)=0
   ENDIF
   NFPRGPG=NFPRGPG+NFPSIZEG(J)
-  NFPEG=NFPEG+NFPSIZEL(J)
 ENDDO
 IF (NFPRGPG <= 0) THEN
   CALL ABOR1('SUFPG : NO GRIDPOINT FOR POST-PROCESSING (NFPRGPG<=0) !?')
@@ -632,43 +641,80 @@ ELSE
   LFPOSBUF=.NOT.LLESAME
 ENDIF
 
-LLFPTRANS=(NFITP==2 .OR. NFITT==2 .OR. NFITV==2 .OR. NFITI==2 .OR. NFITH==2 .OR. NFITS==2)
+LLFPTRANS=(LFPNEWGRID.OR.LFPNEWSPEC.OR.LFPEZO) .AND. &
+        & (NFITP==2 .OR. NFITT==2 .OR. NFITV==2 .OR. NFITI==2 .OR. NFITH==2 .OR. NFITS==2)
+! In the case of the configuration e928 the spectral transforms are forced
+! in order to smooth the map factor in spectral space and validate nfpos=2
+! The conf 927 is left bugged for safe validation ;-)
+! However this can work only with the new E-zone management and nproc=1
+! unless the distribution nfpdistrib=1 can match the spectral distribution
+IF ((CFPFMT == 'LELAM').AND.(NFPOS==928)) THEN
+  IF (LFPBOYD) THEN
+    IF (NPROC==1 .OR.(MOD((NFPBUY-NFPBLY+NFPBWY+1),NPROC)==0 .AND. NPRGPEW==1)) THEN
+      LLFPTRANS=.TRUE.
+    ELSE
+      WRITE(NULOUT,*) 'POSSIBLE PROBLEMS :'
+      WRITE(NULOUT,*) ' NPRGPEW > 1'
+      WRITE(NULOUT,*) ' MOD((NFPBUY-NFPBLY+NFPBWY+1),NPROC) /= 0'
+      CALL ABOR1('SUFPG:(E)E928 usage is restricted to match (E)E002')
+    ENDIF
+  ELSE
+    IF (NPROC==1 .OR.(MOD(NLAT(1),NPROC)==0 .AND. NPRGPEW==1)) THEN
+      LLFPTRANS=.TRUE.
+    ELSE
+      WRITE(NULOUT,*) 'POSSIBLE PROBLEMS :'
+      WRITE(NULOUT,*) ' NPRGPEW > 1'
+      WRITE(NULOUT,*) ' MOD(NLAT(1),NPROC) /= 0'
+      CALL ABOR1('SUFPG:(E)E928 usage is restricted to match (E)E002')
+    ENDIF
+  ENDIF
+ENDIF
 
 ! Overwrite the value of NFPDISTRIB if necessary :
 IF (LFPOSBUF) THEN
   IF (NPROC > 1) THEN
     IF (LLFPTRANS) THEN
-      ! The enhanced distribution is mandatory
+!     The enhanced distribution is mandatory
       NFPDISTRIB=2
+!     Temporary
+      IF ((CFPFMT == 'LELAM').AND.(NFPOS==928)) THEN
+        IF (LFPBOYD) THEN
+          IF (NPROC==1 .OR.(MOD((NFPBUY-NFPBLY+NFPBWY+1),NPROC)==0 .AND. NPRGPEW==1)) THEN
+            NFPDISTRIB=1
+          ENDIF
+        ELSE
+          IF (NPROC==1 .OR.(MOD(NLAT(1),NPROC)==0 .AND. NPRGPEW==1)) THEN
+            NFPDISTRIB=1
+          ENDIF
+        ENDIF
+      ENDIF
     ELSEIF (NFPSURFEX == 1) THEN
-      ! Distribution is mandatory but we can (still) use the basic one
+!     Distribution is mandatory but we can (still) use the basic one
       NFPDISTRIB=MIN(MAX(NFPDISTRIB,1),2)
     ELSE
-      ! Distribution is optional
+!     Distribution is optional
       NFPDISTRIB=MIN(MAX(NFPDISTRIB,0),2)
     ENDIF
   ELSE
-    ! Distribution is meaningless
+!   Distribution is meaningless
     NFPDISTRIB=0
   ENDIF
 ELSE
-  ! No fullpos buffer => Distribution is meaningless
+! No fullpos buffer => Distribution is meaningless
   NFPDISTRIB=0
 ENDIF
 
-! Compute NFPTRANS & NFPGRID from NFPDISTRIB :
-IF (NFPDISTRIB==2) THEN
-  IF (LLFPTRANS) THEN
-    ! Needs to setup a spectral transform for each subdomain
-    NFPTRANS=NFPDOM
-    NFPGRID=0
-  ELSE
-    ! Needs to setup a gridpoint distribution for each subdomain
-    NFPTRANS=0
-    NFPGRID=NFPDOM
-  ENDIF
-ELSEIF (CFPFMT=='GAUSS' .AND. LFPNEWGRID) THEN
-  ! Needs to setup a gridpoint distribution to get the gaussian latitudes & linear grid
+! Compute NFPTRANS & NFPGRID :
+IF (LLFPTRANS) THEN
+! Needs to setup a spectral transform for each subdomain
+  NFPTRANS=NFPDOM
+  NFPGRID=0
+ELSEIF (NFPDISTRIB==2) THEN
+! Needs to setup a gridpoint distribution for each subdomain
+  NFPTRANS=0
+  NFPGRID=NFPDOM
+ELSEIF (CFPFMT=='GAUSS' .AND. (LFPNEWGRID .OR. LFPNEWSPEC)) THEN
+! Needs to setup a gridpoint distribution to get the gaussian latitudes & linear grid anyway
   NFPTRANS=0
   NFPGRID=NFPDOM
 ELSE
@@ -698,13 +744,13 @@ IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
   IF (.NOT.LFPMAP) THEN
     WRITE(UNIT=NULOUT,FMT='('' FPLX = '',E15.7,'' FPLY = '',E15.7)') FPLX, FPLY
   ENDIF
-  WRITE(UNIT=NULOUT,FMT='('' FPLON0 = '',E15.7,'' FPLAT0 = '',E15.7)')&
-   & FPLON0,FPLAT0  
+  WRITE(UNIT=NULOUT,FMT='('' FPLON0 = '',E15.7,'' FPLAT0 = '',E15.7, &
+   & '' FPRPK = '',E15.7)') FPLON0,FPLAT0,FPRPK
   WRITE(UNIT=NULOUT,FMT='('' LFPMRT = '',L2)') LFPMRT
-  WRITE(UNIT=NULOUT,FMT='('' (J  NFPMAX  NFPSIZEG NFPSIZEL) '')')
-  WRITE(UNIT=NULOUT,FMT='(10('' ('',I2,2X,I5,2X,I5,2X,I5,'')''))')&
-   & (J,NFPMAX(J),NFPSIZEG(J),NFPSIZEL(J), J = 1,NFPDOM)  
-  WRITE(UNIT=NULOUT,FMT='('' NMFPMAX = '',I6, '' NFPEG = '',I6)')NMFPMAX, NFPEG
+  WRITE(UNIT=NULOUT,FMT='('' (J  NFPMAX  NFPSIZEG) '')')
+  WRITE(UNIT=NULOUT,FMT='(10('' ('',I2,2X,I5,2X,I5,'')''))')&
+   & (J,NFPMAX(J),NFPSIZEG(J), J = 1,NFPDOM)  
+  WRITE(UNIT=NULOUT,FMT='('' NMFPMAX = '',I6)')NMFPMAX
 
   WRITE(UNIT=NULOUT,FMT='('' NFPLEV  = '',I6)') NFPLEV
   DO JLEV = 0,NFPLEV
@@ -714,9 +760,10 @@ IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
   ENDDO
 ENDIF
 IF(LTRACEFP) THEN
-  WRITE(UNIT=NULOUT,FMT='('' LFPEZO = '',L2,&
-   & '' LFPNEWGRID = '',L2,'' LFPNEWSPEC = '',L2'' LLESAME = '',L2, &
-   & '' LFPOSBUF = '',L2)') LFPEZO,LFPNEWGRID, LFPNEWSPEC, LLESAME, LFPOSBUF  
+  WRITE(UNIT=NULOUT,FMT='('' LFPEZO = '',L2,'' LFPNEWGRID = '',L2, &
+   & '' LFPNEWSPEC = '',L2'' LLESAME = '',L2, '' LFPOSBUF = '',L2, &
+   & '' LHPOS = '',L2)')  &
+   & LFPEZO,LFPNEWGRID, LFPNEWSPEC, LLESAME, LFPOSBUF, LHPOS
   WRITE(UNIT=NULOUT,FMT='('' NFPRGPG = '',I6)') NFPRGPG
   WRITE(UNIT=NULOUT,FMT='('' NFPDISTRIB = '',I2, '' NFPTRANS = '',I2, &
    &  '' NFPGRID = '',I2)') NFPDISTRIB, NFPTRANS, NFPGRID

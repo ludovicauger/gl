@@ -155,19 +155,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "set2pe.intfb.h"
 
 !     -------------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SUSPECA',0,ZHOOK_HANDLE)
-
 !     -------------------------------------------------------------------------
 
 ! Preliminar initialisations
-
 ISTRIN=MIN(NSTRIN,NPRTRW)
 I3DINI=N3DINI
 LLINOR=LDINOR
 
 ! Open file
-
 IF (KFILE == 4) THEN
   CALL ABOR1('SUSPECA : BLENDING REMOVED')
 ELSE
@@ -179,44 +175,36 @@ ELSE
 ENDIF
 
 ! Count fields
-
 CALL IOSPECA_COUNT (NSPECACT_READ, IFLDSPG, LDINOR=LLINOR, K3DINI=I3DINI)
 
 IF (IFLDSPG > 0) THEN
 
   CALL IOSPECA_START (NSPECACT_READ)
 
-
-! Setup various local variables related to file
-
+  ! Setup various local variables related to file
   ALLOCATE (CLPREF (IFLDSPG), CLSUFF( IFLDSPG), ILEVG (IFLDSPG), &
           & ILEVL (IFLDSPG), IVSET (IFLDSPG))
-
 
   CALL IOSPECA_SELECTD (NSPECACT_READ, CLPREF, ILEVG, ILEVL, CLSUFF, IVSET, &
                       & LDINOR=LLINOR, K3DINI=I3DINI)
 
-! Setup chunks of fields
-
+  ! Setup chunks of fields
   ALLOCATE(IFLDSCH(NPRTRV))
   ALLOCATE(IVSETOFF(NPRTRV))
-
   DO JSETV = 1, NPRTRV
     IFLDSCH (JSETV)  = COUNT (IVSET == JSETV)
   ENDDO
-
   IVSETOFF (1) = 0 
   DO JSETV = 2, NPRTRV
     IVSETOFF (JSETV) = IFLDSCH (JSETV-1) + IVSETOFF (JSETV-1)
   ENDDO
 
-! Setup distribution among I/O processors
+  ! Setup distribution among I/O processors
   CALL SUMPIOH(NPRTRW,ISTRIN,IFLDSCH(MYSETV),INFD,IFLDOFF)
 
-! Read and distribute data
+  ! Read and distribute data
 
-! I/O processors read and send fields to their own V-set processors
-
+  ! I/O processors read and send fields to their own V-set processors
   IF (INFD(MYSETW) > 0) THEN
 
     ALLOCATE (ZSPBUFG (NSPEC2G,INFD(MYSETW)))
@@ -224,41 +212,28 @@ IF (IFLDSPG > 0) THEN
     ALLOCATE (LLREORD (INFD(MYSETW)))
 
     DO JFLD = 1, INFD(MYSETW) 
-
       IFLDG = IVSETOFF(MYSETV) + IFLDOFF(MYSETW) + JFLD
       IOLEV = ILEVG(IFLDG) + NIOLEVG - NFLEVG
-
       CALL FANION (IREP, IUNTIN, CLPREF(IFLDG), IOLEV, CLSUFF(IFLDG), &
        & LLEXIST, LLCOSP, INGRIB, INBITS, ISTRON, IPUILA)
-
       LLREORD(JFLD) = (.NOT.(INGRIB==-1 .OR. INGRIB==3))         
-
       IF (LLREORD(JFLD)) THEN
-
         CALL FACILE (IREP, IUNTIN, CLPREF(IFLDG), IOLEV, &
                    & CLSUFF(IFLDG), ZDATA(1,JFLD), LLCOSP)
-
       ELSE
-
         CALL FACILE (IREP, IUNTIN, CLPREF(IFLDG), IOLEV, &
                    & CLSUFF(IFLDG), ZSPBUFG(1,JFLD), LLCOSP) 
-
       ENDIF
-
     ENDDO
 
     IF (ALL (LLREORD)) THEN
-
       CALL SPREORD(INFD(MYSETW),ZDATA,ZSPBUFG,LLFILE_TO_MODEL)
-
     ELSE
-
       DO JFLD = 1, INFD(MYSETW) 
         IF (LLREORD(JFLD)) THEN
           CALL SPREORD(1,ZDATA(1,JFLD),ZSPBUFG(1,JFLD),LLFILE_TO_MODEL)
         ENDIF
       ENDDO
-
     ENDIF
 
     DEALLOCATE (ZDATA)
@@ -269,10 +244,8 @@ IF (IFLDSPG > 0) THEN
        & NPOSSP,NPRTRW,ZSPBUFG)  
     ENDIF
 
-! set-V procs (possibly receive and) split the spectral buffer
-
+    ! set-V procs (possibly receive and) split the spectral buffer
     ISPOFF=NPOSSP(MYSETW)-1
-
     CALL IOSPECA_SELECTF (NSPECACT_READ, INFD(MYSETW), IVSETOFF(MYSETV)+IFLDOFF(MYSETW), &
                         & ISPOFF, CLPREF, CLSUFF, ILEVG, ILEVL, ZSPBUFG,                 &
                         & PSPVOR=PSPVOR, PSPDIV=PSPDIV, PSPT=PSPT,     PSPGFL=PSPGFL,    &
@@ -282,33 +255,24 @@ IF (IFLDSPG > 0) THEN
 
   ENDIF
 
-! set-V procs (possibly receive and) split the spectral buffer
-
+  ! set-V procs (possibly receive and) split the spectral buffer
   DO JSETW = 1, NPRTRW
-
     IF (JSETW /= MYSETW .AND. INFD(JSETW) > 0) THEN
-
-! I receive from the others :
-
+      ! I receive from the others :
       ISPOFF=0
       ALLOCATE(ZSPBUFL(NSPEC2,INFD(JSETW)))
       CALL SET2PE(IPROC,0,0,JSETW,MYSETV)
       CALL DISSPEC0(IPROC,MYSETV,1,1,NSPEC2,INFD(JSETW),NPOSSP,&
        & NPRTRW,ZSPBUFL)  
-
       CALL IOSPECA_SELECTF (NSPECACT_READ, INFD(JSETW), IVSETOFF(MYSETV)+IFLDOFF(JSETW), &
                           & ISPOFF, CLPREF, CLSUFF, ILEVG, ILEVL, ZSPBUFL,               &
                           & PSPVOR=PSPVOR, PSPDIV=PSPDIV, PSPT=PSPT,     PSPGFL=PSPGFL,  &
                           & PSPSP=PSPSP,   PSPOR=PSPOR,   PSPSPD=PSPSPD, PSPSVD=PSPSVD)
-   
       DEALLOCATE(ZSPBUFL)
-
     ENDIF
-
   ENDDO
   
-! special treatment of Spectral GFL not read in initial file
-
+  ! special treatment of Spectral GFL not read in initial file
   DO JGFL=1, YGFL%NUMFLDS
     IF (YGFLC(JGFL)%LSP) THEN
       IF ( YGFLC(JGFL)%NREQIN== -1) THEN
@@ -338,12 +302,11 @@ IF (IFLDSPG > 0) THEN
     ENDIF
   ENDDO
 
-! Release descriptors
-
+  ! Release descriptors
   DEALLOCATE (CLPREF, CLSUFF, ILEVG, ILEVL, IVSET)
   DEALLOCATE (IFLDSCH, IVSETOFF)
 
-! Ensure the pronostic variable is Ln(Ps)
+  ! Ensure the pronostic variable is Ln(Ps)
 
   ! unless KFILE=3 (file contains increments)
   IF (KFILE /= 3) THEN
@@ -357,8 +320,7 @@ IF (IFLDSPG > 0) THEN
     ENDIF
   ENDIF
 
-! Compute Vorticity, Divergence & mean wind from geographical wind
-
+  ! Compute Vorticity, Divergence & mean wind from geographical wind
   CALL IOSPECA_FINISH (NSPECACT_READ, &
                      & PSPVOR=PSPVOR, PSPDIV=PSPDIV, &
                      & PSPUB=PSPUB, PSPVB=PSPVB)
@@ -371,18 +333,6 @@ IF (LLISIO) THEN
   CALL FAIRME(IREP,IUNTIN,'UNKNOWN')
 ENDIF
 
-! Initialize with artificial data
-
-! This can never happen, suspeca is only called if N3DINI == 0 /MH
-!!$IF (I3DINI /= 0) THEN
-!!$  LLINOR=.FALSE.
-!!$  IF (LELAM .OR. LNHDYN) THEN
-!!$    CALL ABOR1('SUSPECA : MISSING CODE IN SUSPECG1')
-!!$  ENDIF
-!!$  CALL SUSPECG1(PSPVOR,PSPDIV,PSPT,PSPGFL,PSPSP,PSPOR,&
-!!$   & LLINOR,LLSPOR)  
-!!$ENDIF
-
+!     -------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUSPECA',1,ZHOOK_HANDLE)
-
 END SUBROUTINE SUSPECA

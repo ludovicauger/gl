@@ -172,7 +172,7 @@ INTEGER(KIND=JPIM) :: ICONF, IFACTD, INIMES
 INTEGER(KIND=JPIM) :: INBFPRESOL ! number of spectral transforms resolutions needed by Fullpos
 INTEGER(KIND=JPIM) :: IMDLRESOL ! resolution indicator of the model
 
-LOGICAL :: LLIMST
+LOGICAL :: LLIMST, LLDIMO
 
 INTEGER(KIND=JPIM) :: JGFL, ISTEP, JSTGLO, ICEND, IBL
 LOGICAL :: LLASTRAJ
@@ -297,10 +297,8 @@ CLINE='----------------------------------'
 ICONF=NCONF/100
 
 !*    Initialize vertical coordinate
-IF (.NOT.(NIOLEVG == 1 .AND. NFLEVG == 1)) THEN
-  WRITE(NULOUT,*) '---- Set up vertical coordinate -------',CLINE
-  CALL SUVV1
-ENDIF
+WRITE(NULOUT,*) '---- Set up vertical coordinate -------',CLINE
+CALL SUVV1
 
 !*    Initialize vertical interpolator
 WRITE(NULOUT,*) '---- Set up vertical interpolator ---',CLINE
@@ -382,9 +380,15 @@ ELSE
   CALL SULEGA
 ENDIF
 
-WRITE(NULOUT,*) ' JB_STRUCT%WJBCONF%LJBWAVSTATS = ', JB_STRUCT%WJBCONF%LJBWSTATS
 WRITE(NULOUT,*) ' LIFSMIN = ', LIFSMIN
-IF (.NOT. JB_STRUCT%WJBCONF%LJBWSTATS .OR. .NOT. LIFSMIN) THEN ! OBSERVATION SETUP CAN BE SKIPPED WHEN COMPUTING JB
+IF(ASSOCIATED(JB_STRUCT)) THEN
+  LLDIMO=.NOT. JB_STRUCT%WJBCONF%LJBWSTATS .OR. .NOT. LIFSMIN
+  WRITE(NULOUT,*) ' JB_STRUCT%WJBCONF%LJBWAVSTATS = ', JB_STRUCT%WJBCONF%LJBWSTATS
+ELSE
+  LLDIMO=.NOT. LIFSMIN
+ENDIF
+
+IF (LLDIMO) THEN ! OBSERVATION SETUP CAN BE SKIPPED WHEN COMPUTING JB
   WRITE(NULOUT,*) 'Initialize dimensions for obs. processing...'
 
   !     Initialize dimensions for obs. processing, Jo and Jg related arrays
@@ -407,8 +411,36 @@ IF (.NOT. JB_STRUCT%WJBCONF%LJBWSTATS .OR. .NOT. LIFSMIN) THEN ! OBSERVATION SET
       IF (NVAPARAM==0) LVARBC = .false.
     ENDIF
   ENDIF
-ENDIF
+else
+ IF (.NOT. LIFSMIN) THEN ! OBSERVATION SETUP CAN BE SKIPPED WHEN COMPUTING JB
+   WRITE(NULOUT,*) 'Initialize dimensions for obs. processing...'
 
+!     Initialize dimensions for obs. processing, Jo and Jg related
+!     arrays
+   CALL SUDIMO(NULOUT)
+
+!     Setup observation array format
+   IF (LOBS) THEN
+     WRITE(NULOUT,*) '------ Set up observation format ---',CLINE
+     CALL SUOAF
+     CALL SUALOBS ! was originally in ./ifs/setup/suallo.F90
+   ENDIF
+
+!     Set up for variational bias
+!     correction. For now, do not
+!     allow
+!     any other parameters to be
+!     part of the control vector.
+   NVAPARAM=0
+   IF (LOBS .AND. LVARBC) THEN
+     CALL VARBC_PRED_SETUP
+     IF (IABS(NCONF/100)==1) THEN
+       CALL VARBC_SETUP_MIN (NVAPARAM)
+       IF (NVAPARAM==0) LVARBC = .false.
+     ENDIF
+   ENDIF
+ ENDIF
+endif  
 !     Allocate spectral arrays
 WRITE(NULOUT,*) '-- Set up spectral arrays allocation-',CLINE
 IF(NCONF /= 901.AND.NCONF /= 923) THEN
@@ -418,7 +450,7 @@ CALL SUALSPA1
 
 !*    Initialize Jb
 
-SETUP_JB: IF (LBACKG .OR. LOBSC1 .OR. NCONF == 401 .OR. NCONF == 601 .OR. NCONF == 801) THEN
+SETUP_JB: IF (LBACKG .OR. LOBSC1 .OR. NCONF == 401 .OR. NCONF == 501 .OR. NCONF == 601 .OR. NCONF == 801) THEN
   WRITE(NULOUT,*) '------ Set up Jb parameters ------------',CLINE
   IF (NCONF /= 201) THEN
     ALLOCATE(JB_STRUCT)
@@ -686,8 +718,15 @@ ENDIF
 
 !     Allocate space for control variable
 IF (NCONF/100 /= 9 .AND. NCONF /= 1 .AND. NCONF /= 302 .AND. NCONF /= 201) THEN
-  WRITE(NULOUT,*) '-- Allocate control variable-',CLINE
-  CALL SUALCTV
+  IF(ASSOCIATED(JB_STRUCT)) THEN
+    WRITE(NULOUT,*) '-- Allocate control variable-',CLINE
+    CALL SUALCTV
+  ELSE
+    ! ky: call to SUALCTV requires allocation of JB_STRUCT.
+    ! If we go in this ABOR1 that means an inconsistency between conditions
+    ! allocating JB_STRUCT (and calling SUJB) and conditions calling SUALCTV.
+    CALL ABOR1(' SU0YOMB: case where JB_STRUCT must be allocated ')
+  ENDIF
 ENDIF
 
 !*    Initialize incremental 3D/4D-var

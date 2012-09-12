@@ -4,11 +4,11 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOEPHY   , ONLY : LECURR   ,LE4ALB   
-USE YOMMCC   , ONLY : N923     ,NCLIMTOT ,NCLIMR   ,NCLIGC   ,NCLIAER, &
+USE YOMMCC   , ONLY : NCLIMTOT ,NCLIMR   ,NCLIGC   ,NCLIAER, &
  & NDIFC    ,NJDCR    ,NP1      ,NP2      ,CLIMR    ,&
- & NOACOMM  ,LMCC01   ,LMCC02   ,LMCC03   ,LMCC04   ,&
- & LMCCEC   ,LMCCIEC  ,LMCCICEIC,&
- & LMCC05   ,NFRCPL   ,LCURR    ,LGELATO  ,&
+ & NOACOMM  ,LMCC03   ,LMCC04   ,&
+ & LMCCEC   ,LMCCIEC  ,&
+ & LMCC05   ,NFRCPL   ,&
  & LNEMOCOUP, LNEMO1WAY
 USE YOMCT0   , ONLY : NSTOP    ,NPRINTLEV,LALLOPR
 USE YOMDYN   , ONLY : TSTEP
@@ -56,7 +56,7 @@ USE YOM_YGFL , ONLY : NACTAERO
 !                                 coupled model in UPDCPL mode (LMCC05,NFRCPL)
 !      JJMorcrette, 20060605 MODIS albedo
 !      JJMorcrette, 20061026 DU, BC, OM, SU, VOL, SOA climatological fields
-!      S. Boussetta/G.Balsamo      May 2009   (Add switch for variable LAI: LELAIV)
+!      S. Boussetta/G.Balsamo      May 2009   (Add switch for variable LAI: LLELAIV)
 !      A.Alias    ,20091014 new keys LCURR and LGELAT added
 !                           MPI1 + ocean currents (J-F. Gueremy)
 !                           Print of NOACOMM added (E.Maisonnave)
@@ -68,7 +68,7 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 INTEGER(KIND=JPIM)               :: IOPROC, ISTEP, ITIM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-LOGICAL    :: LLP, LELAIV
+LOGICAL    :: LLP, LLELAIV
 
 !      ----------------------------------------------------------------
 
@@ -93,18 +93,18 @@ ENDIF
 ! To initialize the YOMCOM common used by the COM coupling.
 
 NCLIGC(:)=-999
-LELAIV = .TRUE.
+LLELAIV = .TRUE.
 
 IF (LMCCEC) THEN  !BOUNDARY CONDITIONS UPDATED BY ECMWF ROUTINES
   IF (LMCC04.AND.(.NOT.LNEMO1WAY)) THEN !OASIS COUPLER ACTIVE IN ECMWF ROUTINES
-    IF((.not.LE4ALB) .and. (.not.LELAIV) .and. (.not.LECURR) ) THEN !NO( MODIS albedo + variable LAI + ocean current)
+    IF((.not.LE4ALB) .and. (.not.LLELAIV) .and. (.not.LECURR) ) THEN !NO( MODIS albedo + variable LAI + ocean current)
         NCLIMTOT=3
         NCLIMR=1
         NCLIGC(1)=174
         NCLIGC(2)=139
         NCLIGC(3)=31
      ENDIF
-    IF((.not.LE4ALB) .and. (.not.LELAIV) .and. (LECURR) ) THEN !NO( MODIS albedo + variable LAI) + ocean current
+    IF((.not.LE4ALB) .and. (.not.LLELAIV) .and. (LECURR) ) THEN !NO( MODIS albedo + variable LAI) + ocean current
         NCLIMTOT=5
         NCLIMR=1
         NCLIGC(1)=174
@@ -113,7 +113,7 @@ IF (LMCCEC) THEN  !BOUNDARY CONDITIONS UPDATED BY ECMWF ROUTINES
         NCLIGC(4)=131
         NCLIGC(5)=132
      ENDIF
-    IF((LE4ALB) .and. (.not.LELAIV) .and. (.not.LECURR) ) THEN ! MODIS albedo + No(variable LAI + ocean current)
+    IF((LE4ALB) .and. (.not.LLELAIV) .and. (.not.LECURR) ) THEN ! MODIS albedo + No(variable LAI + ocean current)
         NCLIMTOT=7
         NCLIMR=5
         NCLIGC(1)=174
@@ -124,7 +124,7 @@ IF (LMCCEC) THEN  !BOUNDARY CONDITIONS UPDATED BY ECMWF ROUTINES
         NCLIGC(6)=139
         NCLIGC(7)=31
     ENDIF
-    IF((.not.LE4ALB) .and. (LELAIV) .and. (.not.LECURR) ) THEN ! variable LAI  + No(MODIS albedo + ocean current)
+    IF((.not.LE4ALB) .and. (LLELAIV) .and. (.not.LECURR) ) THEN ! variable LAI  + No(MODIS albedo + ocean current)
         NCLIMTOT=5
         NCLIMR=3
         NCLIGC(1)=174
@@ -133,7 +133,7 @@ IF (LMCCEC) THEN  !BOUNDARY CONDITIONS UPDATED BY ECMWF ROUTINES
         NCLIGC(4)=66
         NCLIGC(5)=67
     ENDIF
-    IF((LE4ALB) .and. (.not.LELAIV) .and. (LECURR) ) THEN !No variable LAI  + (MODIS albedo + ocean current)
+    IF((LE4ALB) .and. (.not.LLELAIV) .and. (LECURR) ) THEN !No variable LAI  + (MODIS albedo + ocean current)
         NCLIMTOT=9
         NCLIMR=5
         NCLIGC(1)=174
@@ -146,7 +146,7 @@ IF (LMCCEC) THEN  !BOUNDARY CONDITIONS UPDATED BY ECMWF ROUTINES
         NCLIGC(8)=131
         NCLIGC(9)=132
     ENDIF
-    IF((LE4ALB) .and. (LELAIV) .and. (.not.LECURR) ) THEN !( variable LAI  + MODIS albedo) + No ocean current
+    IF((LE4ALB) .and. (LLELAIV) .and. (.not.LECURR) ) THEN !( variable LAI  + MODIS albedo) + No ocean current
         NCLIMTOT=9
         NCLIMR=7
         NCLIGC(1)=174
@@ -159,7 +159,7 @@ IF (LMCCEC) THEN  !BOUNDARY CONDITIONS UPDATED BY ECMWF ROUTINES
         NCLIGC(8)=139
         NCLIGC(9)=31
     ENDIF
-    IF((.not.LE4ALB) .and. (LELAIV) .and. (LECURR) ) THEN !(variable LAI  + ocean current) + No MODIS albedo 
+    IF((.not.LE4ALB) .and. (LLELAIV) .and. (LECURR) ) THEN !(variable LAI  + ocean current) + No MODIS albedo 
         NCLIMTOT=7
         NCLIMR=3
         NCLIGC(1)=174
@@ -170,7 +170,7 @@ IF (LMCCEC) THEN  !BOUNDARY CONDITIONS UPDATED BY ECMWF ROUTINES
         NCLIGC(6)=131
         NCLIGC(7)=132
     ENDIF
-    IF((LE4ALB) .and. (LELAIV) .and. (LECURR) ) THEN ! variable LAI  + MODIS albedo +  ocean current
+    IF((LE4ALB) .and. (LLELAIV) .and. (LECURR) ) THEN ! variable LAI  + MODIS albedo +  ocean current
         NCLIMTOT=11
         NCLIMR=7
         NCLIGC(1)=174
@@ -204,14 +204,14 @@ IF (LMCCEC) THEN  !BOUNDARY CONDITIONS UPDATED BY ECMWF ROUTINES
     ENDIF
 
   ELSE  !OASIS COUPLER NOT ACTIVE IN ECMWF ROUTINES
-    IF((.not.LE4ALB) .and. (.not.LELAIV)) THEN !NO( MODIS albedo + variable LAI)
+    IF((.not.LE4ALB) .and. (.not.LLELAIV)) THEN !NO( MODIS albedo + variable LAI)
         NCLIMR=3
         NCLIMTOT=NCLIMR
         NCLIGC(1)=31
         NCLIGC(2)=139
         NCLIGC(3)=174
      ENDIF
-    IF((LE4ALB) .and. (.not.LELAIV)) THEN ! MODIS albedo + No(variable LAI)
+    IF((LE4ALB) .and. (.not.LLELAIV)) THEN ! MODIS albedo + No(variable LAI)
         NCLIMR=7
         NCLIMTOT=NCLIMR
         NCLIGC(1)=31
@@ -222,7 +222,7 @@ IF (LMCCEC) THEN  !BOUNDARY CONDITIONS UPDATED BY ECMWF ROUTINES
         NCLIGC(6)=17
         NCLIGC(7)=18
     ENDIF
-    IF((.not.LE4ALB) .and. (LELAIV)) THEN ! variable LAI  + No(MODIS albedo)
+    IF((.not.LE4ALB) .and. (LLELAIV)) THEN ! variable LAI  + No(MODIS albedo)
         NCLIMR=5
         NCLIMTOT=NCLIMR
         NCLIGC(1)=31
@@ -231,7 +231,7 @@ IF (LMCCEC) THEN  !BOUNDARY CONDITIONS UPDATED BY ECMWF ROUTINES
         NCLIGC(4)=66
         NCLIGC(5)=67
     ENDIF
-    IF((LE4ALB) .and. (LELAIV)) THEN ! variable LAI  + MODIS albedo
+    IF((LE4ALB) .and. (LLELAIV)) THEN ! variable LAI  + MODIS albedo
         NCLIMR=9
         NCLIMTOT=NCLIMR
         NCLIGC(1)=31

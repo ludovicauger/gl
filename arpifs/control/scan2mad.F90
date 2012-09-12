@@ -83,7 +83,6 @@ CHARACTER(LEN=9), INTENT(IN) :: CDCONF
 
 INTEGER(KIND=JPIM) :: IBL, ICEND, IEND,ICSTA,IOFF,JKGLO,IST
 INTEGER(KIND=JPIM) :: JGFL, JROF, JLEV
-LOGICAL :: LLMODEL
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -104,13 +103,6 @@ IF (LHOOK) CALL DR_HOOK('SCAN2MAD',0,ZHOOK_HANDLE)
 !    -------------------------------------------------------------------
 !*       1.    INITIAL SETUP, MAIN LOOP CONTROL.
 !    -------------------------------------------------------------------
-
-! Try to guess when we are in an actual model time step...
-LLMODEL =       (CDCONF(2:2)=='A') &
-        & .AND. (CDCONF(3:3)=='A') &
-        & .AND. (CDCONF(4:4)=='0' .OR. CDCONF(4:4)=='A') &
-        & .AND. (CDCONF(5:5)=='0') &
-        & .AND. (CDCONF(6:6)=='0' .OR. CDCONF(6:6)=='V')
 
 !    -------------------------------------------------------------------
 !*       2.   TRAJECTORY HANDLING

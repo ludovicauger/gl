@@ -56,6 +56,7 @@ SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDLINEAR_GRID,LDSPLIT,&
 !        A.Bogatchev   16-Sep-2010 Phasing cy37
 !        D. Degrauwe  (Feb 2012): Alternative extension zone (E')
 !        R. El Khatib 02-Mar-2012 Support for mixed multi-resolutions
+!        R. El Khatib 09-Aug-2012 %LAM in GEOM_TYPE
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -137,6 +138,7 @@ IF(.NOT. ALLOCATED(DIM_RESOL)) THEN
   ALLOCATE(GEOM_RESOL(NMAX_RESOL))
   ALLOCATE(DISTR_RESOL(NMAX_RESOL))
   ALLOCATE(FFT_RESOL(NMAX_RESOL))
+  GEOM_RESOL(:)%LAM=.FALSE.
 ELSE
   NDEF_RESOL = NDEF_RESOL+1
   IF(NDEF_RESOL > NMAX_RESOL) THEN
@@ -175,6 +177,9 @@ RALD%NDGUX=KDGUX
 R%NDGL  = KDGL
 RALD%NDGLSUR=KDGL+2
 R%NDLON =KLOEN(1)
+
+! IMPLICIT argument :
+G%LAM = .TRUE.
 
 IF (KDGL <= 0) THEN
   CALL ABORT_TRANS ('ESETUP_TRANS: KDGL IS NOT A POSITIVE NUMBER')

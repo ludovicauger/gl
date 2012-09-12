@@ -126,6 +126,7 @@ SUBROUTINE POS(&
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !   H. Hersbach   : 01-04-2011 auxiliary diagnostic radiation fields
 !   K. Yessad (Dec 2011): various contributions.
+!   R. El Khatib 22-Aug-2012 cfpfmt=model replaced by .not.lhpos
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -141,9 +142,9 @@ USE YOMCST   , ONLY : RG       ,RATM     ,RD       ,RV       ,RCPD     ,&
  & RKAPPA   ,RTT  
 USE YOMSTA   , ONLY : NLEXTRAP
 USE YOMCVER  , ONLY : LVERTFE
-USE YOMFPC   , ONLY : LFPLOSP  ,LFPRH100 ,CFPFMT   ,FPBL     ,LFPQ     ,&
+USE YOMFPC   , ONLY : LFPLOSP  ,LFPRH100 ,FPBL     ,LFPQ     ,&
  & FPRHMIN  ,FPRHMAX
-USE YOMFPG   , ONLY : LFPOSVER
+USE YOMFPG   , ONLY : LFPOSVER ,LHPOS
 USE YOMVPOS  , ONLY : QFPTYPE
 USE YOMAFN   , ONLY : TFP_ABS  ,TFP_DIV  ,TFP_ETH  ,TFP_FIS  ,&
  & TFP_FOL  ,TFP_FSU  ,TFP_FUA  ,TFP_GM   ,TFP_KHI  ,TFP_LNSP ,&
@@ -1750,7 +1751,7 @@ IF (LL_VOR.OR.LL_ABS) THEN
     ENDDO
   ENDIF
   IF (LL_ABS) THEN
-    IF (CFPFMT == 'MODEL') THEN
+    IF (.NOT.LHPOS) THEN
       DO JLEVP=1,KOPLEV
         ZPPABS(KST:KND,JLEVP)=ZPPVOR(KST:KND,JLEVP)+PRCORI(KST:KND)
       ENDDO

@@ -191,7 +191,7 @@ REAL(KIND=JPRB) ::    ZDQSUDZ, ZDQTUDZ, ZLCLFAC(KLON), ZEPSCFLFAC, ZQLWORK, ZLCR
 
 !CGL iteration
 INTEGER(KIND=JPIM) :: IITER, IPARCEL
-INTEGER(KIND=JPIM) :: NITER 
+INTEGER(KIND=JPIM) :: INITER 
 LOGICAL            :: LDLDONE_ITER(KLON,KDRAFT,10) 
 
 REAL(KIND=JPRB) ::    ZHOOK_HANDLE
@@ -242,10 +242,10 @@ PZPLCL(:,KD) = -100._JPRB
 KPLCL(:,KD) = 0
 
 !CGL iteration
-NITER = 2                   ! number of iterations; max = 10
-IF ( KD .eq. 1 ) NITER = 1  ! no use to do iteration for test parcel
+INITER = 2                   ! number of iterations; max = 10
+IF ( KD == 1 ) INITER = 1  ! no use to do iteration for test parcel
 
-DO IITER=1,NITER 
+DO IITER=1,INITER 
   DO JL=KIDIA,KFDIA
   LDLDONE_ITER(JL,KD,IITER) = LDLDONE(JL,KD)
   ENDDO
@@ -293,7 +293,7 @@ ENDDO
   
 !CGL iteration; start iteration
 
-DO IITER=1,NITER 
+DO IITER=1,INITER 
 
 ! prevent residual wu values after first iteration
 
@@ -317,44 +317,44 @@ DO IITER=1,NITER
         ZDZ           = (PGEOH(JL,JK) - PGEOH(JL,JK+1))*ZRG
         PEPS(JL,JK+1,KD) = 1.0_JPRB / ( ZWUH(JL,JK+1) * PTAUEPS(JL) ) !& ! eps=1/(w,up*tau)
 
-        IF (KD .eq. 1 ) then  ! testparcel ; 
-	
-	     PEPS(JL,JK+1,KD) = 1.0_JPRB / ( ZWUH(JL,JK+1) * PTAUEPS(JL)  ) !& ! eps=1/(w,up*tau)
- 	   
-	ELSE if (KD .eq. 2 ) then 
-	   	   	    
-            IF (IITER.EQ.1) THEN
-	      IF ( KPLCL(JL,IPARCEL) .NE. 0 ) THEN 
-	        IITOP =  KPLCL(JL,IPARCEL) ! cloud    : take lcl
-              ELSE		
-	        IITOP =  KPTOP(JL,IPARCEL) ! no cloud : take BLT 
+        IF (KD == 1 ) then  ! testparcel ; 
+
+          PEPS(JL,JK+1,KD) = 1.0_JPRB / ( ZWUH(JL,JK+1) * PTAUEPS(JL)  ) !& ! eps=1/(w,up*tau)
+
+        ELSE if (KD == 2 ) then 
+
+            IF (IITER == 1) THEN
+              IF ( KPLCL(JL,IPARCEL) .NE. 0 ) THEN 
+                IITOP =  KPLCL(JL,IPARCEL) ! cloud    : take lcl
+              ELSE
+                IITOP =  KPTOP(JL,IPARCEL) ! no cloud : take BLT 
               ENDIF
-	    ELSE  
-	      IITOP = KPTOP(JL,IPARCEL) ! take BLT
-	    ENDIF   
-	    		    
-	    if (JK+1 .ge. IITOP ) then
+            ELSE  
+              IITOP = KPTOP(JL,IPARCEL) ! take BLT
+            ENDIF   
+
+            if (JK+1 >= IITOP ) then
                ! below inversion; fixes at top of ~ 1 / 40. better numerics
                PEPS(JL,JK+1,KD)=0.40_JPRB* ( 1._JPRB/(ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV)))  &
-	 &       +1._JPRB/(ZRG*(PGEOH(JL,IITOP)-PGEOH(JL,KLEV))-ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV)) + 40.) )
+               & +1._JPRB/(ZRG*(PGEOH(JL,IITOP)-PGEOH(JL,KLEV))-ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV)) + 40.) )
             else 
                !  something has to be done if z > z_dry inversion (lcl,or blt); take eps(jk+1)=eps(jk+2) ie constant with height 
                PEPS(JL,JK+1,KD) =  MAX(PEPS(JL,JK+2,KD),1E-10_JPRB)
             endif
-	  
-	ELSE IF (KD .eq. 3 ) THEN 
+ 
+        ELSEIF (KD == 3 ) THEN 
 
 !   Refinement eps function for moist updraft.
 !   zeps_lcl=1.65/zlcl
 !
-	    ZEPS_LCL = max(0.0005_JPRB,1.65_JPRB/(ZRG*(PGEOH(JL,KPLCL(JL,IPARCEL)) &
+            ZEPS_LCL = max(0.0005_JPRB,1.65_JPRB/(ZRG*(PGEOH(JL,KPLCL(JL,IPARCEL)) &
       &              -PGEOH(JL,KLEV))))
-	    ZEPS_LCL = min(0.05_JPRB,ZEPS_LCL)
-	    
-            if (JK+1 .gt. KPLCL(JL,IPARCEL) ) then  
+            ZEPS_LCL = min(0.05_JPRB,ZEPS_LCL)
+  
+            if (JK+1 > KPLCL(JL,IPARCEL) ) then  
 
-	     ! below LCL; take quad. profile  	       
-	       ZCOR =  0.2_JPRB * (ZRG*(PGEOH(JL,KPLCL(JL,IPARCEL)) &
+             ! below LCL; take quad. profile
+              ZCOR =  0.2_JPRB * (ZRG*(PGEOH(JL,KPLCL(JL,IPARCEL)) &
         &      -PGEOH(JL,KLEV)))/1.45_JPRB
                PEPS(JL,JK+1,KD) = 0.20_JPRB*( 1._JPRB/(ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV)))  &
         &   +1._JPRB/(MAX(ZRG*(PGEOH(JL,KPLCL(JL,IPARCEL))-PGEOH(JL,KLEV))- &
@@ -375,7 +375,7 @@ DO IITER=1,NITER
             ZBUOYRED(JL)=0.67_JPRB
            ENDIF
 
- 	       
+
          ENDIF
 
 
@@ -592,13 +592,13 @@ DO IITER=1,NITER
 ENDDO  ! loop over IITER
 
   DO JL=KIDIA,KFDIA
-    LDLDONE(JL,KD)=LDLDONE_ITER(JL,KD,NITER)
+    LDLDONE(JL,KD)=LDLDONE_ITER(JL,KD,INITER)
   ENDDO 
 ! CGL iteration  
   
 
 ! CGL safety; precent negative values to be output
-	  	    
+
   PWU2H(KIDIA:KFDIA,:,:) = MAX(0.0_JPRB,PWU2H(KIDIA:KFDIA,:,:))
 
   !protect for updrafts that have reached top level (let's hope this is unnecessary!)

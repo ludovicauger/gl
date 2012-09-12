@@ -43,7 +43,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: POST(KFIELDS)       ! Fields in osbervation 
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IPOINT, IPNT1, IPNT2, JLEV
+INTEGER(KIND=JPIM) :: IPOINT, IPNT1, IPNT2
 
 REAL(KIND=JPRB) :: ZW11, ZW12, ZW21, ZW22, ZWMAX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

@@ -30,7 +30,7 @@ use yomhook , only: lhook, dr_hook
 
 use yomlun  , only: nulerr
 !* IFS
-use yommwave, only: mwave_phys_type, mwave_rad_type, n_satsens, mwave_id, &    
+use yommwave, only: mwave_phys_type, mwave_rad_type, mwave_id, &    
  & mwave_ok, mwave_ok_a1, mwave_ok_a3     
 use yomcst,   only: rpi
 implicit none

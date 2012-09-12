@@ -1,5 +1,5 @@
 SUBROUTINE PPOBSN(KDLEN,KLEN,KDCOUNT,CDPAR,KCOUNT,KFLEVG,PALTI,POROG,&
- & PTF5,PTSF5,KDPP,PXPP,GOM)
+ & PTF5,PTSF5,KDPP,PXPP,YDGOM)
 !****-------------------------------------------------------------------
 !****   PPOBSN : CANARI SURFACE POST-PROCESSING FOR SNOW
 !****-------------------------------------------------------------------
@@ -66,7 +66,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTF5(KDLEN,0:KFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSF5(KDLEN) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDPP
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXPP(KDLEN,KDCOUNT,KDPP) 
-TYPE(TYPE_GOM) ,INTENT(IN) :: GOM
+TYPE(TYPE_GOM) ,INTENT(IN) :: YDGOM
 
 !-----------------------------------------------------------------------
 !     ZSNS    : HAUTEUR DE NEIGE.
@@ -84,10 +84,10 @@ LOGICAL::LLGOT
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------
 #include "openmp_obs.h"
-
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PPOBSN',0,ZHOOK_HANDLE)
-
 !**---------------------------------------------------------------------
 !**  1.  REMPLISSAGE DES TABLEAUX LOCAUX
 !**      -------------------------------
@@ -110,9 +110,9 @@ ENDIF
 DO JROF = IST , ILEN
   IPOSM = ROBHDR(JROF,MDB_MAPOMM_AT_INDEX)
 
-  LLGOT = GOM_GET(GOM, IPOSM, GID%SG_F,    ZSNS(JROF,:),  LD_NO_MULTIPOINT=.TRUE.)
-  LLGOT = GOM_GET(GOM, IPOSM, GID%X2_PRWA, ZRRRR(JROF,:), LD_NO_MULTIPOINT=.TRUE.)
-  LLGOT = GOM_GET(GOM, IPOSM, GID%X2_PRSN, ZRRSN(JROF,:), LD_NO_MULTIPOINT=.TRUE.)
+  LLGOT = GOM_GET(YDGOM, IPOSM, GID%SG_F,    ZSNS(JROF,:),  LD_NO_MULTIPOINT=.TRUE.)
+  LLGOT = GOM_GET(YDGOM, IPOSM, GID%X2_PRWA, ZRRRR(JROF,:), LD_NO_MULTIPOINT=.TRUE.)
+  LLGOT = GOM_GET(YDGOM, IPOSM, GID%X2_PRSN, ZRRSN(JROF,:), LD_NO_MULTIPOINT=.TRUE.)
 ENDDO
 
 !**---------------------------------------------------------------------
@@ -123,32 +123,12 @@ DO JROF = IST , ILEN
 
   IF (CDPAR == 'SN') THEN
     PXPP(JROF,1,1) = ZSNS(JROF,1)
-
   ELSEIF (CDPAR == 'RR') THEN
-
-!  ZRRRR est le flux de precipitations non-neigeuses cumulees sur la meme
-!  duree que l'observation
-!  ZRRSN est le flux de precipitations neigeuses cumulees sur la meme
-!  duree que l'observation
-
+    !  ZRRRR est le flux de precipitations non-neigeuses cumulees sur la meme
+    !  duree que l'observation
+    !  ZRRSN est le flux de precipitations neigeuses cumulees sur la meme
+    !  duree que l'observation
     PXPP(JROF,1,1) = ZRRRR(JROF,1) + ZRRSN(JROF,1)
-
-!CCCCC  Pb a resoudre  (cf BU)
-!               IF(ZRRPP(JOBS,JNOB) + ZRNPP(JOBS,JNOB).NE.0) THEN
-!C S'il y a des RR totales dans le modele, la version modele de RR
-!C total est la version modele du RR neigeux
-!C incrementee par l'observation RR total ponderee par la proportion
-!C de RR non neigeux du modele
-!                  ZRRPP(JOBS,JNOB) = ZRNPP(JOBS,JNOB)/
-!     S             (ZRRPP(JOBS,JNOB) + ZRNPP(JOBS,JNOB))*
-!     S             ROBSAR(IPOSRR(JOBS,JNOB)+NCMVAR)+ZRRPP(JOBS,JNOB)
-!                ELSE
-!C S'il n'y a pas de RR totales dans le modele,
-!C la version modele de RR total est egale a l'observation RR total
-!                 ZRRPP(JOBS,JNOB) = ROBSAR(IPOSRR(JOBS,JNOB)+NCMVAR)
-!              ENDIF
-!CCCCC
-
   ELSE
     WRITE(NULOUT,'('' *** ERROR IN PPOBSN'')')
     WRITE(NULOUT,'('' *** REQUESTED PARAMETER='',A)') CDPAR

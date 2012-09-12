@@ -64,6 +64,7 @@ SUBROUTINE SUSC2B
 !        O. Spaniel  27-Sep-10 fix the array allocation size for NSLCORE
 !        G. Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !        F. Vana  22-Feb-2011: Auxiliary quantities for horizontal turbulence.
+!        R. El Khatib 20-Aug-2012 GAUXBUF removed and replaced by HFPBUF
 !        T.Wilhelmsson (Aug 2011): Move some allocations to new routine SUSC2C
 !     ------------------------------------------------------------------
 
@@ -98,7 +99,6 @@ USE YOMXFU   , ONLY : NFDXFU   ,LXFU
 USE SURFACE_FIELDS_MIX , ONLY : YSP_SBD
 USE YOMGFUB  , ONLY : GFUBUF
 USE YOMXFUB  , ONLY : XFUBUF
-USE YOMAUXB  , ONLY : GAUXBUF
 USE YOMTPHY  , ONLY : NLENGT95B,NLENGTT5B,NLENGTS5B,TRAJPHYS ,TRAJPHTE,TRAJPHSF  
 USE YOMVWRK  , ONLY : NLENGTSLB,TRAJSL   ,NTRSLTYPE ,NPCKSLTRAJ  
 USE YOMTNH   , ONLY : NLENNH95B,TRAJNH
@@ -700,8 +700,6 @@ ENDIF
 !            --------------------------------
 
 !*        4.3   GRIDPOINT BUFFERS WITHOUT DEDICATED SETUP
-
-NULLIFY(GAUXBUF%GPBUF)
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 

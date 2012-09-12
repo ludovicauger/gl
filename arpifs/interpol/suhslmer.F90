@@ -67,10 +67,6 @@ REAL(KIND=JPRB) :: ZD1, ZD2, ZD3, ZD4, ZD5, ZD6
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
-#include "abor1.intfb.h"
-
 !    -------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUHSLMER',0,ZHOOK_HANDLE)
 !    -------------------------------------------------------------------
@@ -148,8 +144,8 @@ ELSE
   DO JGL= KGLN,KGLX
     IGLGLO=JGL+NFRSTLOFF
 
-    ! ky: this condition should be always T if SUHSLMER is called (otherwise there is a bug somewhere).
     IF(IGLGLO >= 0.AND.IGLGLO <= NDGLG) THEN
+      ! assumes that ndgsag <= -1 and ndgeng >= ndglg+2
 
       ! * RIPI arrays
       ZD1=YRCSGLEG%RLATIG(IGLGLO-1)-YRCSGLEG%RLATIG(IGLGLO)
@@ -205,7 +201,11 @@ ELSE
 
     ELSE
 
-      CALL ABOR1('SUHSLMER: error on IGLGLO, some bug somewhere!')
+      ! fill arrays with absurd values (these parts of arrays should not be used).
+      RIPI(JGL,:)=-9999._JPRB
+      RSLD(JGL,:)=-9999._JPRB
+      RSLDW(:,:,JGL)=-9999._JPRB 
+      R3DTW(:,:,JGL)=-9999._JPRB 
 
     ENDIF ! IGLGLO
   ENDDO ! JGL

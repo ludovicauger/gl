@@ -1,4 +1,4 @@
-SUBROUTINE SUEFPBIP(LDAUX,LDBIP)
+SUBROUTINE SUEFPBIP(KFIELDS,CDCONF,LDBIP)
 
 !**** *SUEFPBIP: Set up the list of fields to be biperiodicised
 
@@ -9,11 +9,17 @@ SUBROUTINE SUEFPBIP(LDAUX,LDBIP)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SUEFPBIP(LDAUX,LDBIP)*
+!        *CALL* *SUEFPBIP(KFIELDS,CDCONF,LDBIP)*
 
 !     Explicit arguments :
 !     --------------------
-!        LDAUX : .TRUE. if secondary buffer list to setup
+!        KFIELDS : Number of fields in row
+!        CDCONF - Configuration of work :
+!                 'A' : dynamic fields / gp fields only
+!                 'F' : dynamic fields / fitted fields only
+!                 'B' : dynamic fields / all of them
+!                 'G' : auxilary surface fields
+!                 'P' : surface fields
 !        LDBIP  : .TRUE. if the field should be biperiodicised
 
 !     Implicit arguments :  See modules below
@@ -49,21 +55,23 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PTRFPB2  , ONLY : NFPVT0
 USE YOMRFPDS , ONLY : NRFPOS
 USE YOMFPC   , ONLY : NFPCLI
-USE YOMFPDIM , ONLY : NFPBFOUT
+USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN  ,NFPTRDYN
+USE YOMAFN   , ONLY : TFP_FIS
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-LOGICAL           ,INTENT(IN)    :: LDAUX 
-LOGICAL           ,INTENT(OUT)   :: LDBIP(NFPBFOUT) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS
+CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF
+LOGICAL           ,INTENT(OUT)   :: LDBIP(KFIELDS) 
 
 !     ------------------------------------------------------------------
 
 LOGICAL :: LLINTER
-LOGICAL :: LLCLI(NFPBFOUT), LLNIL(NFPBFOUT)
+LOGICAL :: LLCLI(KFIELDS), LLNIL(KFIELDS)
 
-INTEGER(KIND=JPIM) :: IEND, IPROMA, IST, J
+INTEGER(KIND=JPIM) :: IEND, IPROMA, IST, JF, IJ, IPTR, JL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -91,20 +99,75 @@ LDBIP (:)=.TRUE.
 !        2.    DECIDE WHICH FIELDS TO BIPERIODICISE
 !              ------------------------------------
 
-LLCLI (:)=.FALSE.
-IF (NFPCLI > 0) THEN
-  CALL FPCLIPHY(NFPBFOUT,IST,IEND,IPROMA,NRFPOS,LDCLI=LLCLI)
-ENDIF
-
-LLNIL (:)=.FALSE.
-IF (.NOT.LDAUX .AND. NFPVT0 > 0) THEN
-  LLINTER=.FALSE.
-  CALL FPNILPHY(NFPBFOUT,IST,IEND,IPROMA,NFPVT0,LLINTER,LDNIL=LLNIL)
-ENDIF
-
-DO J=1,NFPBFOUT
-  LDBIP(J)=.NOT.(LLNIL(J).OR.LLCLI(J))
-ENDDO
+SELECT CASE (CDCONF)
+CASE ('A')
+  IPTR=0
+  DO JF=1,NFPOSDYN
+    IJ=NFPTRDYN(JF)
+    IF(QFPTYPE%ISF(IJ) == 0) THEN
+      DO JL=1,QFPTYPE%ILEV(IJ)
+        IPTR=IPTR+1
+        IF (IJ==TFP_FIS%ICOD) THEN
+!         Do not biperiodicize the spectral surface geopotential because
+!         it is either the climatology or the spectrally fitted
+!         interpolated orography at this stage
+          LDBIP(IPTR)=.FALSE.
+        ENDIF
+      ENDDO
+    ENDIF
+  ENDDO
+  IF (IPTR /= KFIELDS) CALL ABOR1('PREFPBIPOS : INTERNAL ERROR IN IPTR')
+CASE ('F')
+  IPTR=0
+  DO JF=1,NFPOSDYN
+    IJ=NFPTRDYN(JF)
+    IF (QFPTYPE%ISF(IJ) >= 1) THEN
+      DO JL=1,QFPTYPE%ILEV(IJ)
+        IPTR=IPTR+1
+        IF (IJ==TFP_FIS%ICOD) THEN
+!         Do not biperiodicize the spectral surface geopotential because
+!         it is either the originally spectral climatology field or the 
+!         spectrally fitted interpolated orography at this stage
+          LDBIP(IPTR)=.FALSE.
+        ENDIF
+      ENDDO
+    ENDIF
+  ENDDO
+  IF (IPTR /= KFIELDS) CALL ABOR1('PREFPBIPOS : INTERNAL ERROR IN IPTR')
+CASE ('B')
+! Biperiodicization can be applied on all fields (surface geopotential is
+! gridpoint)
+CASE ('G')
+  LLCLI (:)=.FALSE.
+  IF (NFPCLI > 0) THEN
+    CALL FPCLIPHY(KFIELDS,IST,IEND,IPROMA,NRFPOS,LDCLI=LLCLI)
+  ENDIF
+  LLNIL (:)=.FALSE.
+! ?? ldaux=.f. = on y passe ??
+  IF (NFPVT0 > 0) THEN
+    LLINTER=.FALSE.
+    CALL FPNILPHY(KFIELDS,IST,IEND,IPROMA,NFPVT0,LLINTER,LDNIL=LLNIL)
+  ENDIF
+  DO JF=1,KFIELDS
+    LDBIP(JF)=.NOT.(LLNIL(JF).OR.LLCLI(JF))
+  ENDDO
+CASE ('P')
+  LLCLI (:)=.FALSE.
+  IF (NFPCLI > 0) THEN
+    CALL FPCLIPHY(KFIELDS,IST,IEND,IPROMA,NRFPOS,LDCLI=LLCLI)
+  ENDIF
+  LLNIL (:)=.FALSE.
+! ?? ldaux=.t. = on n'y passe pas ??
+!!  IF (.NOT.LDAUX .AND. NFPVT0 > 0) THEN
+!!    LLINTER=.FALSE.
+!!    CALL FPNILPHY(KFIELDS,IST,IEND,IPROMA,NFPVT0,LLINTER,LDNIL=LLNIL)
+!!  ENDIF
+  DO JF=1,KFIELDS
+    LDBIP(JF)=.NOT.(LLNIL(JF).OR.LLCLI(JF))
+  ENDDO
+CASE DEFAULT
+  CALL ABOR1('FPEZO2H : UNKNOWN CONFIGURATION')
+END SELECT
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEFPBIP',1,ZHOOK_HANDLE)

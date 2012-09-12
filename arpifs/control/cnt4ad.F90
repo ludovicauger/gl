@@ -693,6 +693,10 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
         ELSE
           CLCONF(3:3) = 'C'
           CLCONF(6:6) = 'V'
+          IF (CLCONF(2:3) == 'AC') THEN
+            ! ky: non-existing conf, leading to ABOR1 in TRANSINVH => obsolete piece of code.
+            CALL ABOR1(' CNT4AD: non existing conf CLCONF(2:3)=AC ')
+          ENDIF
         ENDIF
         WRITE(UNIT=NULOUT,FMT='('' CNT4AD (TEMPORAL LOOP);'' &
          & ,'' TIME SLOT NO : '',I3 &

@@ -1,5 +1,5 @@
 SUBROUTINE PREPACKA(KDOM,PREAL,CDPREF,KLEV,CDSUFF,KFLDS,KDIMG,KMASK,LDCOSP, &
- & KGRIB,KBITS,CDLEC,KNOMA,KLONGA,CDNOMA,KSTART,KLEN,KLENPACK)  
+ & KGRIB,KBITS,CDLEC,KNOMA,KLONGA,CDNOMA,KSTART,KLEN,KLENPACK,KRESOL,PSPECG)  
 
 !**** *PREPACKA*  - preliminar packing of gridpoint or spectral data 
 !                   before writing out to file
@@ -18,7 +18,7 @@ SUBROUTINE PREPACKA(KDOM,PREAL,CDPREF,KLEV,CDSUFF,KFLDS,KDIMG,KMASK,LDCOSP, &
 !        --------------------
 
 !            KDOM    : number of subdomains
-!            PREAL   : global fields to pack
+!            PREAL   : global fields packed (input/output)
 !            CDPREF  : prefix of field names
 !            KLEV    : level  of field names
 !            CDSUFF  : suffix of field names
@@ -36,6 +36,9 @@ SUBROUTINE PREPACKA(KDOM,PREAL,CDPREF,KLEV,CDSUFF,KFLDS,KDIMG,KMASK,LDCOSP, &
 !            KSTART  : start adress of fields in PREAL
 !            KLEN    : actual size of fields in PREAL
 !            KLENPACK: OVERDIMENSIONED size of fields for packing in PREAL 
+!            KRESOL  : spectral transforms resolution indicator
+!            PSPECG  : global spectral fields to pack (input)
+!                      with reverse dimensions compared to PREAL
 
 !        Implicit arguments :
 !        --------------------
@@ -65,18 +68,15 @@ SUBROUTINE PREPACKA(KDOM,PREAL,CDPREF,KLEV,CDSUFF,KFLDS,KDIMG,KMASK,LDCOSP, &
 !      R. El Ouaraini : 03-Oct-06 GRIBEX: INGRIG is computed from KGRIB(NFPGRIB) instead of INGRIB(NVGRIB)
 !      P.Marguinaud   : 26-Apr-2012 : Adapt for IO server (compression now performed
 !                                     in PREPACKA1)
+!      R. El Khatib : 20-Aug-2012 PSPECG + KRESOL and replace model dimensionning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NSCRTCH
-USE YOMDIM   , ONLY : NSEFRE, NSMAX, NMSMAX
 USE YOMFPD   , ONLY : NLAT, NLON, NCPLSIZE, NBITEXP, NBITMANT, &
                     & LWRITECOMPACT
-USE YEMDIM   , ONLY : NISMAX
-USE YEMLAP   , ONLY : NCPL4M
-USE YOMCT0   , ONLY : LELAM 
 
 
 IMPLICIT NONE
@@ -99,6 +99,9 @@ CHARACTER(LEN=*)  ,INTENT(OUT)   :: CDNOMA(KFLDS,KDOM)
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KSTART(KDOM) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN(KDOM) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLENPACK(KDOM) 
+INTEGER(KIND=JPIM),INTENT(IN),OPTIONAL :: KRESOL
+REAL(KIND=JPRB)   ,INTENT(IN),OPTIONAL :: PSPECG(:,:) 
+
 INTEGER(KIND=JPIM) :: JPMAXBIT
 INTEGER(KIND=JPIM) :: JPFAOVRSZ
 
@@ -110,23 +113,71 @@ CHARACTER (LEN=6) ::  CLSTTU, CLNAME
 REAL(KIND=JPRB) :: ZWORK(KDIMG)
 REAL(KIND=JPRB), ALLOCATABLE :: ZFIELD(:,:), ZVALCO(:), ZORDER(:,:)
 LOGICAL :: LLNOM, LLERFA, LLIMST, LLFILE_TO_MODEL
+LOGICAL :: LLETRANS
 
-INTEGER(KIND=JPIM) :: IBIT, ICOD, IDMOPL, INBARI, INBARP, INBCSP, INBPDG, II, IJ
-INTEGER(KIND=JPIM) :: INGRIB, INIMES, IPUILA, IREP, ISTRON, IUNTIN, JFLD, JD, IGPTOTG,IPACK
+INTEGER(KIND=JPIM) :: INBARI, INBARP, II, IJ, JM, ISEFRE, ISMAX, IMSMAX
+INTEGER(KIND=JPIM) :: INIMES, IREP, IUNTIN, JFLD, JD, IGPTOTG,IPACK
 INTEGER(KIND=JPIM) :: JI, INGRIG
+INTEGER(KIND=JPIM),ALLOCATABLE :: IISNAX(:),IISMAX(:), ICPL4M(:)
+
 INTEGER(KIND=JPRB),ALLOCATABLE :: IVALPACK(:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZGP_PACK(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
+#include "get_current.h"
+#include "trans_inq.h"
+#include "etrans_inq.h"
 #include "compact.h"
 END INTERFACE
 
+#include "abor1.intfb.h"
+
+#include "updtrans.intfb.h"
 #include "prepacka1.intfb.h"
 
 !      -----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PREPACKA',0,ZHOOK_HANDLE)
 !      -----------------------------------------------------------
+
+IF (LDCOSP .AND. KDOM > 1) CALL ABOR1('PREPACKA : NOT SUITABLE FOR MULTI-SPECTRAL PACKING')
+IF (PRESENT(PSPECG)) THEN
+  IF (.NOT.LDCOSP) CALL ABOR1('PREPACKA:PSPECG NEEDS LDCOSP=T')
+  IF (SIZE(PSPECG,1) < KFLDS)  CALL ABOR1('PREPACKA: FIRST DIMENSION OF PSPECG IS TOO SMALL')
+  IF (SIZE(PSPECG,2) < KLEN(1))  CALL ABOR1('PREPACKA: SECOND DIMENSION OF PSPECG IS TOO SMALL')
+ENDIF
+IF (LDCOSP) THEN
+  IF (PRESENT(KRESOL)) THEN
+    CALL UPDTRANS(KRESOL,LLETRANS)
+    IF (LLETRANS) THEN
+      CALL ETRANS_INQ(KRESOL=KRESOL,KSMAX=ISMAX,KMSMAX=IMSMAX)
+    ELSE
+      CALL TRANS_INQ(KRESOL=KRESOL,KSMAX=ISMAX)
+      IMSMAX=ISMAX
+    ENDIF
+  ELSE
+    CALL GET_CURRENT(LDLAM=LLETRANS)
+    IF (LLETRANS) THEN
+      CALL ETRANS_INQ(KSMAX=ISMAX,KMSMAX=IMSMAX)
+    ELSE
+      CALL TRANS_INQ(KSMAX=ISMAX)
+      IMSMAX=ISMAX
+    ENDIF
+  ENDIF
+  ALLOCATE(IISMAX(0:ISMAX),IISNAX(0:IMSMAX),ICPL4M(0:IMSMAX))
+  IF (LLETRANS) THEN
+    CALL ELLIPS(ISMAX,IMSMAX,IISNAX,IISMAX)
+    DO JM=0,IMSMAX
+      ICPL4M(JM) = 4*(IISNAX(JM)+1)
+    ENDDO
+    ISEFRE=SUM(ICPL4M(:))
+  ELSE
+    IISMAX(:)=HUGE(1_JPIM)
+    ICPL4M(:)=HUGE(1_JPIM)
+    ISEFRE=(ISMAX+1)*(ISMAX+1)
+  ENDIF
+ENDIF
+
 
 !*    1.    SETUP PACKING ENVIRONMENT WITHOUT OPENING FILE
 !           ----------------------------------------------
@@ -147,7 +198,7 @@ CLSTTU='NEW'
 LLFILE_TO_MODEL=.FALSE.
 ALLOCATE(ZFIELD(1,MAXVAL(KLEN)))
 ALLOCATE(ZVALCO(MAXVAL(KLENPACK)))
-IF (LDCOSP) ALLOCATE(ZORDER(1,NSEFRE))
+IF (LDCOSP) ALLOCATE(ZORDER(1,ISEFRE))
 
 ! Space data before packing
 IF (KDOM > 1) THEN
@@ -182,13 +233,19 @@ DO JD=1,KDOM
 
 !*        2.1 Extract a global field from global array
 
-      DO JI=1,KLEN(JD)
-        ZFIELD(1,JI)=PREAL(KSTART(JD)-1+JI,JFLD)
-      ENDDO 
+      IF (PRESENT(PSPECG)) THEN
+        DO JI=1,KLEN(JD)
+          ZFIELD(1,JI)=PSPECG(JFLD,KSTART(JD)-1+JI)
+        ENDDO 
+      ELSE
+        DO JI=1,KLEN(JD)
+          ZFIELD(1,JI)=PREAL(KSTART(JD)-1+JI,JFLD)
+        ENDDO 
+      ENDIF
       
       CALL PREPACKA1 (KBITS (JFLD), IUNTIN, KGRIB, LDCOSP, KLEN (JD), KLENPACK (JD), CDPREF (JFLD), &
-                    & KLEV (JFLD), CDSUFF (JFLD), ZFIELD, NSEFRE, LELAM, NSMAX, NMSMAX, NCPL4M, &
-                    & NISMAX, KLONGA (JFLD,JD), KNOMA (JFLD,JD) , CDNOMA (JFLD,JD), ZVALCO)
+                    & KLEV (JFLD), CDSUFF (JFLD), ZFIELD, ISEFRE, LLETRANS, ISMAX, IMSMAX, ICPL4M, &
+                    & IISMAX, KLONGA (JFLD,JD), KNOMA (JFLD,JD) , CDNOMA (JFLD,JD), ZVALCO)
 
       IF (.NOT. (LDCOSP .AND. INGRIG==0)) THEN
          IF (LWRITECOMPACT) THEN
@@ -227,6 +284,7 @@ DO JD=1,KDOM
 
 ENDDO
 IF (LDCOSP) DEALLOCATE(ZORDER)
+IF (LDCOSP) DEALLOCATE(IISMAX,IISNAX,ICPL4M)
 DEALLOCATE(ZFIELD)
 DEALLOCATE(ZVALCO)
 

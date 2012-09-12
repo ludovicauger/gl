@@ -298,7 +298,7 @@ SUBROUTINE AROINI_SURF (CDCONFSFX,CDSURFEX_FNAME,CDPGD_FNAME,LDELAM,KULOUT,&
                       & KDGLG,KDGUXG,KDLON,PDISTR_E,LD_GATHERV_WRGP, LDFMWRIT,LDFMREAD, &
                       & KYEAR, KMONTH, KDAY, KSSSSS, KEXTI,KEXTJ,KYPROC,PCO2,&
                       & PMU0,&
-                      & PDIR_ALB,PSCA_ALB,PEMIS,PTSRAD,PSW_BANDS,OMCC03,PITM,KGPGLO,&
+                      & PDIR_ALB,PSCA_ALB,PEMIS,PTSRAD,PSW_BANDS,LDOMCC03,PITM,KGPGLO,&
                       & PLOCEN,PSTRET,LDOUT,CDSUFF)
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -414,7 +414,7 @@ REAL(KIND=JPRB),             DIMENSION(KDIM),  INTENT(OUT) :: PTSRAD    ! radiat
 REAL(KIND=JPRB),             DIMENSION(KSWB),  INTENT(IN)  :: PSW_BANDS ! centers of spectral bands
 LOGICAL, INTENT(IN)     :: LDFMWRIT
 LOGICAL, INTENT(IN)     :: LDFMREAD
-LOGICAL,                          INTENT(IN)      :: OMCC03    ! Oceanic variables are given by the coupler
+LOGICAL,                          INTENT(IN)      :: LDOMCC03  ! Oceanic variables are given by the coupler
 REAL(KIND=JPRB), DIMENSION(KDIM), INTENT(OUT)     :: PITM      ! land-sea mask
 INTEGER(KIND=JPIM),   INTENT(IN)                  :: KGPGLO    ! DIM of array excepted for Gaussian grid
 REAL(KIND=JPRB),      INTENT(IN)                  :: PLOCEN    ! Longitude of the pole of stretching
@@ -432,24 +432,24 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUPHMSE_SURFACE:AROINI_SURF',0,ZHOOK_HANDLE)
 
 IF (CDCONFSFX >= 'A') &
-CALL AROINI_SURFA (CDSURFEX_FNAME, CDPGD_FNAME,LDELAM, KULOUT, KPRINTLEV,&
-                   KDIM, KGPTOT_CAP, KPROMA,                            &
-                   K_REGIONS_NS, K_REGIONS_EW, KDIMREGIONS,             &
-                   K_REGIONS, KDGSAG, KDGENG, KPROC,                    &
-                   K_BARRINC_DIWRGRID, KTAGDISTGP,                      &
-                   KSTA, KONL, KPTRFRSTLAT, KFRSTLAT, KLSTLAT,          &
-                   KPRCIDS, KGPSET2PE, KLOENG, KGPTOTL,                 &
-                   KDGLG, KDGUXG, KDLON, PDISTR_E, LD_GATHERV_WRGP,     &
-                   LDFMWRIT, LDFMREAD,                                  &
-                   KEXTI, KEXTJ, KYPROC, KGPGLO)
+ & CALL AROINI_SURFA (CDSURFEX_FNAME, CDPGD_FNAME,LDELAM, KULOUT, KPRINTLEV,&
+                 & KDIM, KGPTOT_CAP, KPROMA,                            &
+                 & K_REGIONS_NS, K_REGIONS_EW, KDIMREGIONS,             &
+                 & K_REGIONS, KDGSAG, KDGENG, KPROC,                    &
+                 & K_BARRINC_DIWRGRID, KTAGDISTGP,                      &
+                 & KSTA, KONL, KPTRFRSTLAT, KFRSTLAT, KLSTLAT,          &
+                 & KPRCIDS, KGPSET2PE, KLOENG, KGPTOTL,                 &
+                 & KDGLG, KDGUXG, KDLON, PDISTR_E, LD_GATHERV_WRGP,     &
+                 & LDFMWRIT, LDFMREAD,                                  &
+                 & KEXTI, KEXTJ, KYPROC, KGPGLO)
 
 IF (CDCONFSFX >= 'B') &
-CALL AROINI_SURFB (KYEAR, KMONTH, KDAY, KSSSSS, PLOCEN, PSTRET, CDSUFF)
+ & CALL AROINI_SURFB (KYEAR, KMONTH, KDAY, KSSSSS, PLOCEN, PSTRET, CDSUFF)
 
 
 IF (CDCONFSFX >= 'C') &
-CALL AROINI_SURFC (KSV, KSWB, PCO2, PMU0, PDIR_ALB, PSCA_ALB,           &
-                 & PEMIS, PTSRAD, PSW_BANDS, OMCC03, PITM, LDOUT )
+ & CALL AROINI_SURFC (KSV, KSWB, PCO2, PMU0, PDIR_ALB, PSCA_ALB,           &
+                 & PEMIS, PTSRAD, PSW_BANDS, LDOMCC03, PITM, LDOUT )
 
 IF (LHOOK) CALL DR_HOOK('SUPHMSE_SURFACE:AROINI_SURF',1,ZHOOK_HANDLE)
 

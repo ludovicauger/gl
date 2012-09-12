@@ -1,4 +1,4 @@
-SUBROUTINE SPOS
+SUBROUTINE SPOS(KRESOL,PSPBFP,LDACTIVE)
 
 !**** *SPOS*  - SPECTRAL POST-PROCESSING - FULL POS
 
@@ -14,6 +14,9 @@ SUBROUTINE SPOS
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
+!          KRESOL : Resolution indicator
+!          PSPBFP : spectral data arrray
+!          LDACTIVE : .TRUE. if at least one field may have been filtered
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -47,24 +50,25 @@ SUBROUTINE SPOS
 !      M.Hamrud     : 01-Oct-2003 CY28 Cleaning
 !      F. Taillefer : 06-04-01 called by ALADIN too (instead of ESPOS)
 !      K. Yessad    : Nov 2010 new treatment for stretched geometry.
+!      R. El Khatib 08-Aug-2012 Move away the computation of psi,khi and the gaussian filters
+!                               Replace model dimensionning by transforms variables
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMAFN   , ONLY : TFP_KHI  ,TFP_PSI,  TFP_DYNDS
-USE YOMDIM   , ONLY : NSMAX    ,NUMP     ,NSPEC2
-USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,RLAPIN
-USE YOMFPSP  , ONLY : SPBFP
 USE YOMFPDIM , ONLY : NFPSPD
-USE YOMFPF   , ONLY : LFPFIL   ,RFPFIL   ,LFPMAT   ,RFPMAT   ,RFPEXPC  ,LSTRFPF
+USE YOMFPF   , ONLY : LFPFIL   ,RFPFIL   ,LFPMAT   ,RFPMAT   ,LSTRFPF
 USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN ,MYSFSET
 USE YOMFPC   , ONLY : NFPDOM
-USE YOMCT0   , ONLY : LELAM
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
+
+INTEGER(KIND=JPIM), INTENT(IN) :: KRESOL
+REAL(KIND=JPRB), INTENT(INOUT) :: PSPBFP(:,:)
+LOGICAL, INTENT(OUT) :: LDACTIVE
 
 !     II    : =1 if IM=0 ; =2 if not
 !     ZSPD  : ALL input derivatives for the working wavenumber
@@ -76,77 +80,67 @@ IMPLICIT NONE
 REAL(KIND=JPRB),ALLOCATABLE :: ZSPD(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZSPB(:,:,:)
 
-INTEGER(KIND=JPIM) :: IN, JDOM, JSE, J, IJ, JL, ISPB, IM, IDOM
-INTEGER(KIND=JPIM) :: IDIM, II, ISE, ISM, JN, ISPD, JD, JMLOC, IFPSPB
+INTEGER(KIND=JPIM) :: IN, JDOM, JSE, J, IJ, JL, ISPB, IM, IDOM, ISPEC2, INUMP
+INTEGER(KIND=JPIM) :: IDIM, II, ISE, ISM, JN, ISPD, JD, JMLOC, IFPSPB, ISMAX
+INTEGER(KIND=JPIM) :: INVALUE(SIZE(PSPBFP,DIM=2))
+INTEGER(KIND=JPIM), ALLOCATABLE :: IMYMS(:), IASM0(:)
 INTEGER(KIND=JPIM) :: ISRANGE
+LOGICAL :: LLETRANS
 
-LOGICAL :: LLPSIKHI
-
-REAL(KIND=JPRB) :: ZB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 INTERFACE
+#include "trans_inq.h"
+#include "etrans_inq.h"
 #include "mxmaop.h"
 END INTERFACE
 
 #include "abor1.intfb.h"
+#include "updtrans.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SPOS',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
+LDACTIVE=.FALSE.
+IFPSPB=SIZE(PSPBFP,DIM=1)
+ISPEC2=SIZE(PSPBFP,DIM=2)
+CALL UPDTRANS(KRESOL,LLETRANS)
+
 !*       1.    COMPUTATIONS FOR NON-DILATED OR NON-STRETCHED FIELDS
 !              ----------------------------------------------------
 
-IFPSPB=SIZE(SPBFP,DIM=1)
+IF (LLETRANS) THEN
+  CALL ETRANS_INQ(KRESOL=KRESOL,KNVALUE=INVALUE(:))
+ELSE
+  CALL TRANS_INQ(KRESOL=KRESOL,KNVALUE=INVALUE(:))
+ENDIF
 
 ISPB=1
 DO J=1,NFPOSDYN
   IJ=NFPTRDYN(J)
   SELECT CASE (QFPTYPE%ISF(IJ))
   CASE (1:)
-    LLPSIKHI=(IJ == TFP_KHI%ICOD .OR. IJ == TFP_PSI%ICOD)
-    SELECT CASE (QFPTYPE%ISF(IJ))
-    CASE (2) 
-      ZB=-0.5_JPRB*TFP_DYNDS(IJ)%ZFK
-    CASE DEFAULT 
-      ZB=0.0_JPRB 
-    END SELECT
     DO JL=1,QFPTYPE%ILEV(IJ)
       IF (QFPTYPE%ISET(JL,IJ)==MYSFSET) THEN
         DO JDOM=1,QFPTYPE%ISPD(JL,IJ) 
-
-!           1.1 Compute stream function & velocity potential from U & V
-
-          IF (LLPSIKHI) THEN
-            DO JSE=1,NSPEC2
-              SPBFP(ISPB,JSE) = SPBFP(ISPB,JSE)*RLAPIN(NVALUE(JSE))
-            ENDDO
-          ENDIF
-
-!           1.2 Spectral filters
-  
           SELECT CASE (QFPTYPE%ISF(IJ))
-          CASE (2)
-            DO JSE=1,NSPEC2
-              SPBFP(ISPB,JSE)=SPBFP(ISPB,JSE)*EXP(ZB*RFPEXPC(JSE))
-            ENDDO
           CASE (3)
             IDOM=QFPTYPE%IDMP(JDOM,JL,IJ)
             IF ((.NOT.(LFPMAT.OR.LSTRFPF)).AND.LFPFIL(IDOM)) THEN
-              IF (LELAM) THEN
-                SPBFP(ISPB,:)=SPBFP(ISPB,:)*RFPFIL(:,IDOM)
+              LDACTIVE=.TRUE.
+              IF (LLETRANS) THEN
+                PSPBFP(ISPB,:)=PSPBFP(ISPB,:)*RFPFIL(:,IDOM)
               ELSE
-                DO JSE=1,NSPEC2
-                  IN=NVALUE(JSE)
-                  SPBFP(ISPB,JSE)=SPBFP(ISPB,JSE)*RFPFIL(IN,IDOM)
+                DO JSE=1,ISPEC2
+                  IN=INVALUE(JSE)
+                  PSPBFP(ISPB,JSE)=PSPBFP(ISPB,JSE)*RFPFIL(IN,IDOM)
                 ENDDO
               ENDIF
             ENDIF
           END SELECT
-
           ISPB=ISPB+1
         ENDDO
       ENDIF
@@ -162,11 +156,21 @@ IF (ISPB-1 /= IFPSPB) CALL ABOR1('SPOS:INTERNAL ERROR IN ISPB')
 
 IF ((LFPMAT.OR.LSTRFPF) .AND. ANY(LFPFIL)) THEN
 
-  ISM=1
-  DO JMLOC=1,NUMP
+  LDACTIVE=.TRUE.
 
-    IM=MYMS(JMLOC)
-    ISRANGE=NSMAX+1-IM
+  IF (LLETRANS) THEN
+    CALL ABOR1('SPOS: WASNT IT A BUG USING NASM0 INSTEAD OF NESM0 ??')
+  ELSE
+    CALL TRANS_INQ(KRESOL=KRESOL,KNUMP=INUMP,KSMAX=ISMAX)
+    ALLOCATE(IMYMS(INUMP),IASM0(0:ISMAX))
+    CALL TRANS_INQ(KRESOL=KRESOL,KMYMS=IMYMS(:),KASM0=IASM0(:))
+  ENDIF
+
+  ISM=1
+  DO JMLOC=1,INUMP
+
+    IM=IMYMS(JMLOC)
+    ISRANGE=ISMAX+1-IM
 
 !*            2.1 Allocations
 
@@ -184,10 +188,10 @@ IF ((LFPMAT.OR.LSTRFPF) .AND. ANY(LFPFIL)) THEN
         DO JL=1,QFPTYPE%ILEV(IJ)
           IF (QFPTYPE%ISET(JL,IJ)==MYSFSET) THEN
             IF (QFPTYPE%ISF(IJ)==3) THEN
-              DO JN=IM,NSMAX
-                ISE=NASM0(IM)+2*(JN-IM)
-                ZSPD(JN+1-IM,ISPD,1)=SPBFP(ISPB,ISE  )
-                ZSPD(JN+1-IM,ISPD,2)=SPBFP(ISPB,ISE+1)
+              DO JN=IM,ISMAX
+                ISE=IASM0(IM)+2*(JN-IM)
+                ZSPD(JN+1-IM,ISPD,1)=PSPBFP(ISPB,ISE  )
+                ZSPD(JN+1-IM,ISPD,2)=PSPBFP(ISPB,ISE+1)
               ENDDO
               ISPD=ISPD+1
             ENDIF
@@ -217,10 +221,10 @@ IF ((LFPMAT.OR.LSTRFPF) .AND. ANY(LFPFIL)) THEN
                 IF (QFPTYPE%ISF(IJ)==3) THEN
                   DO JD=1,QFPTYPE%IDOM(JL,IJ)
                     IF (QFPTYPE%IDMP(JD,JL,IJ) == JDOM) THEN
-                      DO JN=IM,NSMAX
-                        ISE=NASM0(IM)+2*(JN-IM)
-                        SPBFP(ISPB+JD-1,ISE  )=ZSPB(JN+1-IM,ISPD,1)
-                        SPBFP(ISPB+JD-1,ISE+1)=ZSPB(JN+1-IM,ISPD,2)
+                      DO JN=IM,ISMAX
+                        ISE=IASM0(IM)+2*(JN-IM)
+                        PSPBFP(ISPB+JD-1,ISE  )=ZSPB(JN+1-IM,ISPD,1)
+                        PSPBFP(ISPB+JD-1,ISE+1)=ZSPB(JN+1-IM,ISPD,2)
                       ENDDO
                       EXIT
                     ENDIF
@@ -244,6 +248,8 @@ IF ((LFPMAT.OR.LSTRFPF) .AND. ANY(LFPFIL)) THEN
     ISM=ISM+ISRANGE**2
 
   ENDDO
+
+  DEALLOCATE(IMYMS,IASM0)
 
 ENDIF
 

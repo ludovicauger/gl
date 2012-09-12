@@ -94,7 +94,7 @@ USE YOMFPC   , ONLY : CFPDIR   ,CFPFMT   ,CFPIDEN  ,CFPDOM    ,&
  & NFITT    ,NFITV    ,LFPQ     ,LPUTZS   ,LFPCAPEX ,&
  & LFPNHPD  ,LFPNHVD  ,LFPNHVW  ,RFPCSAB  ,RFPCD2   ,&
  & LFPMOIS  ,LMOCONVAR,RENTRA   ,FPRHMIN  ,FPRHMAX  ,&
- & NFPINCR  ,NFPCAPE  ,LTRACEFP ,LFPCNT   ,&
+ & NFPINCR  ,NFPCAPE  ,LTRACEFP ,LFPCNT   ,LALLOFP  ,&
  & NFPINDYN ,NFPINPHY ,LFPRH100 ,NFPLAKE  ,NFPSURFEX,&
  & LFPISOPV ,NITERPV  ,NFPCHKDAT ,LFPTTOP, L_READ_MODEL_DATE,&
  & LFPML_STD,LFPML_LAN,LFPML_SEA ,RFPCR_STD,RFPCR_LAN,RFPCR_SEA,&
@@ -151,6 +151,7 @@ IF (LHOOK) CALL DR_HOOK('SUFPC',0,ZHOOK_HANDLE)
 CFPDIR='PF'
 CFPIDEN='FULLPOS'
 LTRACEFP=.NOT.LECMWF
+LALLOFP=.FALSE.
 IF (LECMWF) THEN
   NFPGRIB=2
 ELSE
@@ -436,6 +437,7 @@ IF (NFPOS/10==92) THEN
     ENDDO
   ELSE
 !   Special initialization for the second part :
+    LFPBOYD=.FALSE. ! A security, I believe useless. REK
     CFPFMT='MODEL'
     NFPCLI=0
     NFPLAKE=0
@@ -450,18 +452,18 @@ ELSE
 ENDIF
 
 ! NFIT* validity
-IF (CFPFMT=='MODEL') THEN
-! Spectral fit allowed only in input geometry (no nead to setup output spectral geometries)
-  NFITP=MIN(NFITP,1)
-  NFITT=MIN(NFITT,1)
-  NFITV=MIN(NFITV,1)
-  NFITI=MIN(NFITI,1)
-  NFITH=MIN(NFITH,1)
-  NFITS=MIN(NFITS,1)
-ELSEIF (NFPOS==1) THEN
-! Spectral fit for terrain-following levels is excluded ; => reset to 0 if not 2 :
+IF (NFPOS==1) THEN
+! Spectral fit for terrain-following levels on model geometry is excluded ; => reset to 0 if not 2 :
   IF (NFITH==1) NFITH=0
   IF (NFITS==1) NFITS=0
+ELSEIF (NFPOS==2) THEN
+! Spectral fit on model geometry is excluded ; => change to 2 if not 0 :
+  IF (NFITP /= 0) NFITP=2
+  IF (NFITT /= 0) NFITT=2
+  IF (NFITV /= 0) NFITV=2
+  IF (NFITI /= 0) NFITI=2
+  IF (NFITH /= 0) NFITH=2
+  IF (NFITS /= 0) NFITS=2
 ENDIF
 
 DO J=1, JPOSDOM
@@ -942,9 +944,9 @@ IF(LTRACEFP) THEN
   WRITE(UNIT=NULOUT,FMT='('' LTRACEFP = '',L2,&
    & '' LFPCNT = '',L2,'' LFPMOIS = '',L2,&
    & '' NFPGRIB = '',I2,&
-   & '' LFPNHPD = '',L2,'' LFPNHVD = '',L2,'' LFPNHVW = '',L2)')&
+   & '' LFPNHPD = '',L2,'' LFPNHVD = '',L2,'' LFPNHVW = '',L2,'' LALLOFP = '',L2)')&
    & LTRACEFP,LFPCNT,LFPMOIS,NFPGRIB,&
-   & LFPNHPD,LFPNHVD,LFPNHVW
+   & LFPNHPD,LFPNHVD,LFPNHVW,LALLOFP
   WRITE(UNIT=NULOUT,FMT='('' NFITP = '',I2,'' NFITT = '',I2,'' NFITV = '',I2,'' NFITI = '',I2,'' NFITH = '',I2, &
    & '' NFITS = '',I2)') NFITP, NFITT, NFITV,NFITI, NFITH, NFITS
   WRITE(UNIT=NULOUT,FMT='('' NFPLAKE = '',I2,'' NFPCLI = '',I1,'' NFPINCR = '',&

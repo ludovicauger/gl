@@ -332,8 +332,8 @@ else ! .not.LECMWF
   if (iret > 0) then
     if (num_time_slots <= 0) then
 !MTO  num_time_slots=int(maxval(ROBHDR(:, MDB_TIMESLOT_AT_TIMESLOT_INDEX))) !PB ???
-      allocate(itnumtsl(ubound(ROBHDR,1))) 
-        itnumtsl(:)=int(ROBHDR(:,MDB_TIMESLOT_AT_TIMESLOT_INDEX))
+      allocate(itnumtsl(iret)) 
+        itnumtsl(:)=int(ROBHDR(1:iret,MDB_TIMESLOT_AT_TIMESLOT_INDEX))
         num_time_slots=maxval(itnumtsl) ; deallocate(itnumtsl)
       CALL ref_time(i_start_date,i_start_time,init_ref_time)
       i_end_date=int(ROBHDR(iret, MDB_ENDDATE_AT_TIMESLOT_INDEX)) ! last row contains last timeslot because it is ordered in time_info.sql
@@ -492,7 +492,10 @@ CALL GETDB('OBSORT', iversion, iret, info(4), 4, ZINFO, 0, &
          & -1, MDIDB, -1, MDIDB, MDIDB, MDIDB) 
 
 if (iret > 0) then
-  ROBSU(:, MDB_TARGET_AT_INDEX) = ROBSU(:, MDB_DISTRIBID_AT_HDR) + MPL_NPROC()
+! MTO  ROBSU(:, MDB_TARGET_AT_INDEX) = ROBSU(:, MDB_DISTRIBID_AT_HDR) + MPL_NPROC()
+  do j=1,iret
+    ROBSU(j, MDB_TARGET_AT_INDEX) = ROBSU(j, MDB_DISTRIBID_AT_HDR) + MPL_NPROC()
+  enddo
   CALL PUTDB('OBSORT', iversion, iret, info, 0, ZINFO, 0)
 endif
 

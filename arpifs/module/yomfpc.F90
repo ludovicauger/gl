@@ -53,7 +53,8 @@ SAVE
 !     NRFP3S : post-processing eta levels (CONF. 927 only)
 
 !     LFPCNT : control varying output variables according to time step
-!     LTRACEFP: trace for Full-POS
+!     LTRACEFP: trace for Full-POS computations
+!     LALLOFP : trace for Full-POS allocations/deallocations
 !     NFPGRIB : level of GRIB coding in output file ARPEGE/ALADIN.
 !               0 : no packing at all
 !               1 : standart GRIB encoding
@@ -267,6 +268,7 @@ INTEGER(KIND=JPIM) :: NFITH
 INTEGER(KIND=JPIM) :: NFITS
 LOGICAL :: LFPQ
 LOGICAL :: LTRACEFP
+LOGICAL :: LALLOFP
 LOGICAL :: LFPCNT
 LOGICAL :: LFPNHPD
 LOGICAL :: LFPNHVD

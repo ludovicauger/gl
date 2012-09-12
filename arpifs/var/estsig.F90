@@ -489,10 +489,10 @@ MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
               IF (IPTJBGRG(IGRG)/=HUGE(IPTJBGRG(IGRG))) THEN
                 zvalm(istc:iendc,jlev) = &
                    & zlimfac*JB_STRUCT%JB_DATA%FCEMN3D(jlev,iptjbgrg(igrg))
-		IF(IGRG == 1) THEN
-		  zvalm(istc:iendc,jlev)=zlimfac*2.0E-9
-		ENDIF
-               ELSE
+                IF(IGRG == 1) THEN
+                  zvalm(istc:iendc,jlev)=zlimfac*2.0E-9
+                ENDIF
+              ELSE
                 CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR GRG NOT IN JB: 1')
               ENDIF
             ENDIF
@@ -559,7 +559,7 @@ MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
             IF (IPTJBGRG(IGRG)/=HUGE(IPTJBGRG(IGRG))) THEN
               zsigmodV = zmodfac*JB_STRUCT%JB_DATA%FCEMN3D(jlev,iptjbgrg(igrg))
               IF(IGRG == 1) THEN
-		zsigmodV=zmodfac*2.0E-9
+                zsigmodV=zmodfac*2.0E-9
               ENDIF
             ELSE
               CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR GRG NOT IN JB: 2')

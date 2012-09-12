@@ -105,6 +105,7 @@ SUBROUTINE HPOS(CDCONF,KNUMB,KSTGLO,YDGSGEOM,YDOROG,&
 !    T. Wilhelmsson : 20-Dec-10 Add 3 hourly min/max fields
 !    G.Balsamo/S.Boussetta : 17-Apr-11 Add land carbon dioxide
 !    G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TOROG
+!    R. El Khatib 20-Aug-2012 GAUXBUF removed and replaced by HFPBUF
 !    M. Ahlgrimm 31 Oct 2011   Clear-sky downward radiation at surface
 !    R.Engelen    (Oct 2011): Clean-up SF6
 !    A. Inness    : 23-Mar-2012 Add total column CHEM fields
@@ -115,7 +116,7 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE PARFPOS  , ONLY : JPOSFSU  ,JPOSVX2
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMFPDIM , ONLY : NFPBFIN  ,NFPBFOUT ,NFPGT0B  ,NFPAUXB
-USE YOMAUXB  , ONLY : GAUXBUF
+USE YOMDFPB  , ONLY : HFPBUF   ,NSTAHFPB
 USE SURFACE_FIELDS_MIX , ONLY : NSURF,&
  & YSP_SB, YSP_SG, YSP_RR, YSP_CI, YSD_WS, YSD_VD, YSD_VX,&
  & YSD_VF, YSD_VV, YSD_VP, YSD_VA, YSD_VC, YSD_X2, &
@@ -276,6 +277,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "acsolw.intfb.h"
 #include "cvlaniso.intfb.h"
 #include "sc2rdg.intfb.h"
+#include "sc2rdgfp.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('HPOS',0,ZHOOK_HANDLE)
@@ -308,7 +310,7 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I') THEN
 
   IF (NFPAUXB > 0) THEN
     ALLOCATE(ZAUX(NPROMA,NFPAUXB))
-    CALL SC2RDG(GAUXBUF,KSTGLO,IST,IEND,ZAUX)
+    CALL SC2RDGFP(NPROMA,NFPAUXB,HFPBUF,NSTAHFPB(IBL),IST,IEND,ZAUX)
   ENDIF
 
   DO JI=IST,IEND

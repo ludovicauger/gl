@@ -1,4 +1,4 @@
-SUBROUTINE FPEZONE(LDBIP,PBIBUF,KLENBUF,KSTABUF,PEBUF,KLENEBUF,KSTAEBUF,LDYN,PBIBUF2)
+SUBROUTINE FPEZONE(LDBIP,PBIBUF,KLENBUF,KSTABUF,KFIELDS,LDYN,PBIBUF2)
 
 !**** *FPEZONE* - Interface to FPBIPERE
 
@@ -16,11 +16,9 @@ SUBROUTINE FPEZONE(LDBIP,PBIBUF,KLENBUF,KSTABUF,PEBUF,KLENEBUF,KSTAEBUF,LDYN,PBI
 !        PBIBUF  : biperiodicisation buffer
 !        KLENBUF : length of biperiodicisation buffer
 !        KSTABUF : starting address of rows in biperiodicisation buffer
-!        PEBUF   : E-zone buffer
-!        KLENEBUF: length of E-zone buffer
-!        KSTAEBUF: starting address of rows in E-zone buffer
+!        KFIELDS : Number of fields
 !        LDYN    : dynamical fields requiring biper
-!        PBIBUF2 : modified values in C+I zone, that should go back into HFPBUF
+!        PBIBUF2 : modified values in C+I+E that should go back into HFPBUF
 
 !      Implicit arguments :  see USE above
 !      --------------------
@@ -40,36 +38,31 @@ SUBROUTINE FPEZONE(LDBIP,PBIBUF,KLENBUF,KSTABUF,PEBUF,KLENEBUF,KSTAEBUF,LDYN,PBI
 !       A. Stanesic   18-Apr-2008 Externalise biperiodicisation
 !       P.Marguinaud   28-May-2010 Change SUMPIOH interface
 !       D, Degrauwe   Feb-2012 Boyd periodization
+!      R. El Khatib 31-Aug-2012 new E-zone management
 !     -------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NPROC,LFPART2
 USE YOMMP    , ONLY : MYPROC
-USE YOMFPEZO , ONLY : NSTREFP  ,NFPEG    ,NFPEBLKS
-USE YOMFPD   , ONLY : NFPSIZEG ,NLAT     ,NLON     ,NFPLUX   ,NFPGUX, &
+USE YOMFPD   , ONLY : NLAT     ,NLON     ,NFPLUX   ,NFPGUX, &
  & NFPBLX, NFPBUX, NFPBWX, NFPBLY, NFPBUY, NFPBWY, RFPBSCAL
-USE YOMFPC   , ONLY : NFPDOM, LFPBOYD
+USE YOMFPC   , ONLY : LFPBOYD
 USE YOMFPIOS , ONLY : NFPXFLD
 USE YOMFPSC2 , ONLY : NFPBLOCS, NFPROMA  ,NFPSTART ,NFPEND,NFPSORT
-USE YOMFPDIM , ONLY : NFPBFOUT
 USE YOMTAG   , ONLY : MTAGDISTGP
 USE YOMFPGIND, ONLY : NFPRGPNUM,NFPRGPIND
-USE YOMFPG   , ONLY : NFPRGPL  ,NFPRGPLX
-
-USE MPL_MODULE
-
+USE YOMFPG   , ONLY : NFPRGPL  ,NFPRGPLX  ,NFPRGPG
+USE YOMFPEZO , ONLY : NSTREFP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLENBUF 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLENEBUF 
-LOGICAL           ,INTENT(IN)    :: LDBIP(NFPBFOUT) 
+LOGICAL           ,INTENT(IN)    :: LDBIP(KFIELDS) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBIBUF(KLENBUF) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(NFPBLOCS) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEBUF(KLENEBUF) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTAEBUF(NFPEBLKS) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS
 LOGICAL           ,INTENT(IN)    :: LDYN
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBIBUF2(KLENBUF)
 
@@ -77,18 +70,12 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBIBUF2(KLENBUF)
 
 !     INFD     : number of fields in the current chunk for each processor
 !     IFLDOFF  : fields offset after distribution among procs in charge of biperiodicisation.
-!     IPTR0    : pointer of each subdomain in the global output array
-!     ISIZEG   : global size of a field for each subdomain (including Ezone)
 INTEGER(KIND=JPIM) :: INFD(NPROC), IFLDOFF(NPROC)
-INTEGER(KIND=JPIM) :: IPTR0(NFPDOM), ISIZEG(NFPDOM)
 
-!     ZREAL    : field distributed (C+I)-zone data to biperiodicise
-!     ZFIELDEG : field distributed extension zone
+!     ZREAL    : field distributed (C+I+E) data to biperiodicise
 REAL(KIND=JPRB), ALLOCATABLE :: ZREAL(:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZREAL2(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZREALL(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGFP(:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZFIELDEG(:,:)
 
 !     IFLDSCH  : maximum number of fields in a chunk
 !     ICHUNKS  : number of chunks of fields
@@ -96,13 +83,10 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZFIELDEG(:,:)
 !     IEFA     : Absolute last  field to be extracted
 !     INFG     : total number of fields in the current chunk
 !     INFL     : local number of fields in the current chunk
-!     IZVAL    : number of points in the global output array
-INTEGER(KIND=JPIM) :: IBFA, IBFAL, ICHUNKS, IEFA, IEFAL, IFIELD,&
- & IFLDA, IFLDSCH, IND, IND1, INFG, &
- & INFL, IPRBIP, ISTART, IZVAL, JCH, JD, JDOM, &
- & JFIELD, JLAT, JLON
-INTEGER(KIND=JPIM) :: IFLD, IST, IEND, JBLOC, JFLD, JFP, IND2
-LOGICAL :: LLBOYD
+INTEGER(KIND=JPIM) :: IBFA, IBFAL, ICHUNKS, IEFA, IEFAL, IFIELD
+INTEGER(KIND=JPIM) :: IFLDA, IFLDSCH, INFG, INFL, IPRBIP, JCH, JFIELD
+INTEGER(KIND=JPIM) :: IFLD, IST, IEND, JBLOC, JFLD, JFP
+LOGICAL :: LLBOYD, LLCIE
 REAL(KIND=JPRB) :: ZLBOYD
 INTEGER(KIND=JPIM) :: JBOYD(6)
 
@@ -115,7 +99,6 @@ INTERFACE
 END INTERFACE
 
 #include "extfpf.intfb.h"
-#include "incfpezo.intfb.h"
 #include "sumpioh.intfb.h"
 #include "disgridfp.intfb.h"
 #include "sc2wrgfp.intfb.h"
@@ -129,28 +112,18 @@ IF (LHOOK) CALL DR_HOOK('FPEZONE',0,ZHOOK_HANDLE)
 
 !     Maximum size of fields chunks :
 IF (NFPXFLD <= 0) THEN
-  IFLDSCH=NFPBFOUT
+  IFLDSCH=KFIELDS
 ELSE
   IFLDSCH=NFPXFLD
 ENDIF
-ICHUNKS=(NFPBFOUT-1)/IFLDSCH+1
+ICHUNKS=(KFIELDS-1)/IFLDSCH+1
 
-DO JD=1,NFPDOM
-  ISIZEG(JD)=NFPSIZEG(JD)+NFPEG
-ENDDO
-IPTR0(1)=1
-DO JD=2,NFPDOM
-  IPTR0(JD)=IPTR0(JD-1)+ISIZEG(JD-1)
-ENDDO
-IZVAL=0
-DO JD=1,NFPDOM
-  IZVAL=IZVAL+ISIZEG(JD)
-ENDDO
+LLCIE=.TRUE.
 
 ! Boyd options
 LLBOYD=.FALSE.
 IF (LFPBOYD.AND..NOT.LFPART2) THEN
-  LLBOYD=.TRUE.
+  LLBOYD=LDYN
   JBOYD(1)=NFPBLX
   JBOYD(2)=NFPBUX
   JBOYD(3)=NFPBWX
@@ -161,31 +134,30 @@ IF (LFPBOYD.AND..NOT.LFPART2) THEN
 ENDIF
 
 
-!*       2. EXTRACTION OF (C+I), BIPERIODICISATION AND INCLUSION OF (E)
-!           -----------------------------------------------------------
+!*       2. EXTRACTION OF (C+I+E) THEN BIPERIODICISATION
+!           --------------------------------------------
 
 DO JCH=1,ICHUNKS
 
-!*       2.1 SETUP DISTRIBUTION AMONG PROCESSOR COMPUTING E-ZONE (<=> INFL>0)
+!*       2.1 SETUP DISTRIBUTION AMONG PROCESSOR
 
   IBFA=(JCH-1)*IFLDSCH+1
-  IEFA=MIN(JCH*IFLDSCH,NFPBFOUT)
+  IEFA=MIN(JCH*IFLDSCH,KFIELDS)
   INFG=IEFA-IBFA+1
-  IPRBIP=NSTREFP ! but it could be NSTROUT, NSTRIN, NPROC ... as well
+  IPRBIP=NSTREFP
   CALL SUMPIOH(NPROC,IPRBIP,INFG,INFD,IFLDOFF)
   INFL=INFD(MYPROC)
 
 !*       2.2 ALLOCATE FIELD-DISTRIBUTED ARRAYS
 
-  ALLOCATE(ZREAL(IZVAL,INFL))
-  ALLOCATE(ZFIELDEG(NFPEG,INFL))
+  ALLOCATE(ZREAL(NFPRGPG,INFL))
 
-!*       2.3 EXTRACT CORE AND DISTRIBUTE IT TO PROCESSOR COMPUTING E-ZONE
+!*       2.3 EXTRACT C+I+E AND DISTRIBUTE IT TO PROCESSOR COMPUTING E-ZONE
 
-  CALL EXTFPF(INFG,INFL,NFPBFOUT,PBIBUF,KLENBUF,KSTABUF,IBFA,ZREAL,IZVAL,INFD,&
+  CALL EXTFPF(INFG,INFL,KFIELDS,PBIBUF,KLENBUF,KSTABUF,IBFA,ZREAL,NFPRGPG,INFD,&
    & IFLDOFF)  
 
-!*       2.4 "E-ZONE" PROCESSORS BIPERIODICISE THEN EXTRACT GLOBAL E-ZONE
+!*       2.4 "E-ZONE" PROCESSORS BIPERIODICISE
 
   IF (INFL > 0) THEN
 
@@ -193,92 +165,51 @@ DO JCH=1,ICHUNKS
     IEFAL=IBFA-1+IFLDOFF(MYPROC)+INFL
 
     IF (ALL(LDBIP(IBFAL:IEFAL))) THEN
-      CALL FPBIPERE(NFPLUX,NFPGUX,NLON(1),NLAT(1),INFL,IZVAL,ZREAL,0, &
+      CALL FPBIPERE(NFPLUX,NFPGUX,NLON(1),NLAT(1),INFL,NFPRGPG,ZREAL,0,LDZON=LLCIE, &
        & LDBOYD=LLBOYD,KDBOYD=JBOYD,PLBOYD=ZLBOYD)
     ELSE
       IFIELD=1
       DO JFIELD=1,INFL
         IFLDA=IBFAL-1+JFIELD
         IF (LDBIP(IFLDA)) THEN
-          CALL FPBIPERE(NFPLUX,NFPGUX,NLON(1),NLAT(1),IFIELD,IZVAL,&
-           & ZREAL(1,JFIELD),0,LDBOYD=LLBOYD,KDBOYD=JBOYD,PLBOYD=ZLBOYD)
+          CALL FPBIPERE(NFPLUX,NFPGUX,NLON(1),NLAT(1),IFIELD,NFPRGPG,&
+           & ZREAL(1,JFIELD),0,LDZON=LLCIE,LDBOYD=LLBOYD,KDBOYD=JBOYD,PLBOYD=ZLBOYD)
         ENDIF
       ENDDO
     ENDIF
 
-    DO JFIELD=1,INFL
-      IFLDA=IBFAL-1+JFIELD
-      IF (LDBIP(IFLDA)) THEN
-        IND1=1
-        DO JDOM=1,NFPDOM
-          DO JLAT=1,NLAT(JDOM)
-            ISTART=1+NFPLUX*MIN(1,NFPGUX/JLAT)
-            DO JLON=ISTART,NLON(JDOM)
-              IND=IPTR0(JDOM)-1 + (JLAT-1)*NLON(JDOM) + JLON
-              ZFIELDEG(IND1,JFIELD)=ZREAL(IND,JFIELD)
-              IND1=IND1+1
-            ENDDO
-          ENDDO
-        ENDDO
-      ELSE
-!             Fill array for safety
-        ZFIELDEG(:,JFIELD)=0.0_JPRB
-      ENDIF
-    ENDDO
-
   ENDIF
 
-  ! Boyd business: put zreal back into buffer, since values in C+I zone are changed ...
-  IF (LFPBOYD.AND..NOT.LFPART2.AND.LDYN) THEN
+! ---
+! inverse of EXTFPF : put zreal back into buffer because it contains the modified (C+I+)E
+
+  ALLOCATE(ZGFP(NFPROMA,KFIELDS), ZREALL(NFPRGPL,INFG))
+
+  ! 1. transpose field-distributed arrays to gridpoint-distributed arrays
+  CALL DISGRIDFP(MTAGDISTGP,INFG,NFPRGPG,NFPRGPL,NFPRGPLX,INFL, &
+   & NFPRGPIND,NFPRGPNUM,INFD,IFLDOFF,ZREAL,ZREALL)
+   
+  ! 2. reorder according to NFPSORT
+  DO JBLOC=1,NFPBLOCS
   
-    ! inverse  from FPBIPERE
-    ALLOCATE(ZREAL2(IZVAL,INFL))
-    ! reorder to from C+I+E zone to C+I zone
-    DO JFLD=1,INFL
-      DO JLAT=1,NFPGUX
-        DO JLON=1,NFPLUX
-          IND1=(NLON(1)+0)*(JLAT-1)+JLON
-          IND2=NFPLUX*(JLAT-1)+JLON
-          ZREAL2(IND2,JFLD)=ZREAL(IND1,JFLD)
-        ENDDO
+    IST =NFPSTART(JBLOC)
+    IEND=NFPEND(JBLOC)
+
+    DO JFLD=1,INFG
+      IFLD=JFLD+IBFA-1
+      DO JFP=IST,IEND
+        ZGFP(JFP,IFLD)=ZREALL(NFPSORT(JFP,JBLOC),JFLD)
       ENDDO
     ENDDO
-  
-    ! inverse of EXTFPF
-    ALLOCATE(ZGFP(NFPROMA,NFPBFOUT), ZREALL(NFPRGPL,INFG))
-
-    ! 1. transpose field-distributed arrays to gridpoint-distributed arrays
-    CALL DISGRIDFP(MTAGDISTGP,INFG,IZVAL,NFPRGPL,NFPRGPLX,INFL, &
-     & NFPRGPIND,NFPRGPNUM,INFD,IFLDOFF,ZREAL2,ZREALL)
-     
-    ! 2. reorder according to NFPSORT
-    DO JBLOC=1,NFPBLOCS
     
-      IST =NFPSTART(JBLOC)
-      IEND=NFPEND(JBLOC)
+    CALL SC2WRGFP(NFPROMA,KFIELDS,PBIBUF2,KSTABUF(JBLOC),IST,IEND,ZGFP)
 
-      DO JFLD=1,INFG
-        IFLD=JFLD+IBFA-1
-        DO JFP=IST,IEND
-          ZGFP(JFP,IFLD)=ZREALL(NFPSORT(JFP,JBLOC),JFLD)
-        ENDDO
-      ENDDO
-      
-      CALL SC2WRGFP(NFPROMA,NFPBFOUT,PBIBUF2,KSTABUF(JBLOC),IST,IEND,ZGFP)
+  ENDDO
 
-    ENDDO
-    
-    DEALLOCATE(ZREAL2,ZGFP,ZREALL)
-  ENDIF
+  DEALLOCATE(ZGFP,ZREALL)
+! ---
 
   DEALLOCATE(ZREAL)
-
-!*      2.5 GO FROM FIELD-DISTRIBUTED E-ZONE TO E-ZONE-DISTRIBUTED FIELDS
-
-  CALL INCFPEZO(INFG,INFL,NFPBFOUT,PEBUF,KLENEBUF,KSTAEBUF,IBFA,ZFIELDEG,INFD,&
-   & IFLDOFF)  
-
-  DEALLOCATE(ZFIELDEG)
 
 ENDDO
 

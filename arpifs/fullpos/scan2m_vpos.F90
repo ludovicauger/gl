@@ -1,6 +1,4 @@
-SUBROUTINE SCAN2M_VPOS(CDCONF, &
- & PGMV,PGMVS,PGFL, &
- & PSP_SG,PSP_RR,PSD_VF,PSD_VV,PSD_XA,PSD_XR)
+SUBROUTINE SCAN2M_VPOS(CDCONF)
 
 !****-------------------------------------------------------------------
 !**** *SCAN2M_VPOS* - Fullpos grid-point space computations
@@ -12,14 +10,8 @@ SUBROUTINE SCAN2M_VPOS(CDCONF, &
 !     ----------
 !        *CALL* *SCAN2M_VPOS (..)
 
-!        Explicit arguments :
+!        Explicit arguments :  CDCONF - configuration of work (see doc.)
 !        --------------------  
-!        CDCONF       : configuration of work (see doc.)
-!        PGMV         : upper air GMV variables at t and t-dt.
-!        PGMVS        : surface GMV variables at t and t-dt.
-!        PGFL         : unified_treatment grid-point fields at t
-!        PSP_..       : prognostic "surface_fields" dataflow buffers
-!        PSD_..       : diagnostic "surface_fields" dataflow buffers
 
 !        Implicit arguments :  None.
 !        --------------------
@@ -43,35 +35,24 @@ SUBROUTINE SCAN2M_VPOS(CDCONF, &
 !   original 18-Jul-2012 from SCAN2M
 !-----------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NSPEC2   ,NPROMA   ,NGPBLKS  ,NFLEVG
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMDIM   , ONLY : NSPEC2   ,NPROMA
 USE YOMCT0   , ONLY : LELAM  ,LFPART2
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMGC    , ONLY : YRGSGEOM ,YROROG
+USE YOMGFL     , ONLY : GFL
 USE YOM_YGFL , ONLY : YGFL
-USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS
-USE SURFACE_FIELDS_MIX, ONLY : YSP_SGD, YSP_RRD, YSD_VFD, YSD_VVD, YSD_XAD, YSD_XRD
+USE YOMGMV , ONLY : GMV,GMVS,NDIMGMV,NDIMGMVS
 USE TYPE_GFLFLDS, ONLY: TYPE_IGFLFLDD,TYPE_LGFLFLDD
 USE TYPE_GMVS, ONLY : TYPE_T0
 USE YOMMCUF  , ONLY : RMCUFFP  ,RMCUFGP  ,NCUFNR
-USE YOMOMPDIST,ONLY : GPP
-USE YOMFPDIM , ONLY : NFPGT1
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-CHARACTER(LEN=9),INTENT(IN) :: CDCONF
-REAL(KIND=JPRB) ,INTENT(INOUT), TARGET :: PGMV(NPROMA,NFLEVG,NDIMGMV,NGPBLKS)
-REAL(KIND=JPRB) ,INTENT(INOUT), TARGET :: PGMVS(NPROMA,NDIMGMVS,NGPBLKS)
-REAL(KIND=JPRB) ,INTENT(INOUT), TARGET :: PGFL(NPROMA,NFLEVG,YGFL%NDIM,NGPBLKS)
-REAL(KIND=JPRB) ,INTENT(INOUT), TARGET :: PSP_SG(NPROMA,YSP_SGD%NDIM,NGPBLKS)
-REAL(KIND=JPRB) ,INTENT(INOUT), TARGET :: PSP_RR(NPROMA,YSP_RRD%NDIM,NGPBLKS)
-REAL(KIND=JPRB) ,INTENT(INOUT), TARGET :: PSD_VF(NPROMA,YSD_VFD%NDIM,NGPBLKS)
-REAL(KIND=JPRB) ,INTENT(INOUT), TARGET :: PSD_VV(NPROMA,YSD_VVD%NDIM,NGPBLKS)
-REAL(KIND=JPRB) ,INTENT(IN)   , TARGET :: PSD_XA(NPROMA,YSD_XAD%NLEVS,YSD_XAD%NDIM,NGPBLKS)
-REAL(KIND=JPRB) ,INTENT(IN)   , TARGET :: PSD_XR(NPROMA,YSD_XRD%NLEVS,YSD_XRD%NDIM,NGPBLKS)
+CHARACTER(LEN=1),INTENT(IN) :: CDCONF
 
 !     ------------------------------------------------------------------
 
@@ -96,8 +77,8 @@ END INTERFACE
 #include "vpos_prep.intfb.h"
 
 !     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SCAN2M_VPOS',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
 
 
 !*       2.    INITIAL GRIDPOINT COMPUTATIONS
@@ -129,11 +110,8 @@ DO JKGLO=1,NGPTOT,NPROMA
   IOFF=JKGLO
   IST1=1
   IEND1=MIN(NPROMA,NGPTOT-JKGLO+1)
-  CALL VPOS(IST1,IEND1,IOFF,YGFL%NDIM,NDIMGMV,NDIMGMVS,NFPGT1,CDCONF(5:5),YLIN_GFL,YLGFL,YLIN_GMV, &
-   & YRGSGEOM(IBL),YROROG(IBL), &
-   & PSP_RR(1,1,IBL),PSD_VF(1,1,IBL),PSD_VV(1,1,IBL), &
-   & PSD_XA(1,1,1,IBL),PSD_XR(1,1,1,IBL),PSP_SG(1,1,IBL), &
-   & PGMV(1,1,1,IBL),PGMVS(1,1,IBL),PGFL(1,1,1,IBL),GPP(1,1,IBL))
+  CALL VPOS(IST1,IEND1,IOFF,YGFL%NDIM,NDIMGMV,NDIMGMVS,CDCONF,YLIN_GFL,YLGFL,YLIN_GMV, &
+   & YRGSGEOM(IBL),YROROG(IBL),GMV(:,:,:,IBL),GMVS(:,:,IBL),GFL(:,:,:,IBL))
 ENDDO
 !$OMP END DO
 !$OMP END PARALLEL

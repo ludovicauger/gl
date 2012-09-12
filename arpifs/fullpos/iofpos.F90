@@ -1,0 +1,114 @@
+SUBROUTINE IOFPOS(CDW)
+
+!**** *IOFPOS*  - Controls Fullpos I/Os
+
+!     Purpose.
+!     --------
+!        CONTROLS THE POST-PROCESSING.
+
+!**   Interface.
+!     ----------
+!        *CALL* *IOFPOS(CDW)
+
+!        Explicit arguments :
+!        --------------------
+!         CDW : configuration of I/Os for post-processing (in)
+
+!        Implicit arguments :
+!        --------------------
+!        None
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.    see includes below.
+!     ----------
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!      Ryad El Khatib  *Meteo-France*
+!      Original : 10-Aug-2012 from IOPACK
+
+! Modifications
+! -------------
+! End Modifications
+!------------------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMMP    , ONLY : NOUTTYPE
+USE YOMCT0   , ONLY : LFDBOP   ,LARPEGEF ,NCONF, NFPOS, LFPART2
+USE YOMFPG   , ONLY : FPRPK
+
+!      -----------------------------------------------------------
+
+IMPLICIT NONE
+
+CHARACTER(LEN=1)  ,INTENT(IN)    :: CDW
+
+LOGICAL :: LLFDBOP
+INTEGER(KIND=JPIM) :: IOUTTYPE
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!      -----------------------------------------------------------
+
+#include "espfp.intfb.h"
+#include "wrhfp.intfb.h"
+#include "wrsfp.intfb.h"
+#include "wrmlfp.intfb.h"
+#include "wrplfp.intfb.h"
+#include "wrpvlfp.intfb.h"
+#include "wrthlfp.intfb.h"
+
+!      -----------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('IOFPOS',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
+!*       8.    IO
+!              --
+
+IF (LARPEGEF) THEN
+  IF (NFPOS==2.OR.LFPART2) THEN
+    IF (FPRPK > 0._JPRB) THEN
+      CALL ESPFP
+    ENDIF
+    CALL WRSFP(CDW)
+  ELSE
+    CALL WRHFP(CDW)
+  ENDIF
+ELSE
+  IF(NCONF/100 == 1) THEN
+    LLFDBOP=LFDBOP
+    LFDBOP=.FALSE.
+    IOUTTYPE=NOUTTYPE
+    NOUTTYPE=1
+  ENDIF 
+  IF (CDW == 'E') THEN
+    CALL WRPLFP(CDW)
+  ELSEIF (CDW == 'Y') THEN
+    CALL WRPVLFP(CDW)
+  ELSEIF (CDW == 'M') THEN
+    CALL WRTHLFP(CDW)
+  ELSE
+    CALL WRMLFP(CDW)
+  ENDIF
+  IF(NCONF/100 == 1) THEN
+    LFDBOP=LLFDBOP
+    NOUTTYPE=IOUTTYPE
+  ENDIF
+ENDIF
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('IOFPOS',1,ZHOOK_HANDLE)
+
+END SUBROUTINE IOFPOS
