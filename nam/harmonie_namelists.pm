@@ -133,6 +133,7 @@
  },
  NAMPAR1=>{
   'NCOMBFLEN' => '8000000,',
+  'L_GATHERV_WRGP' => ("$ENV{L_GATHERV_WRGP}" or '.TRUE.').',',
  },
 );
 

@@ -34,8 +34,9 @@ export GRIB_TEMPLATES_PATH=$HM_LIB/util/grib_api/grib_api-1.9.9/samples
 export GRIB_SAMPLES_PATH=$HM_LIB/util/grib_api/grib_api-1.9.9/samples
 export GRIB_DEFINITION_PATH=$HM_LIB/util/grib_api/grib_api-1.9.9/definitions
 
-# No mpi
+# No mpi => L_GATHERV_WRGP=F
 export LMPOFF=.TRUE.
+export L_GATHERV_WRGP=.FALSE.
 
 # Climate data location
 export HM_CLDATA=$HOME/climdata
