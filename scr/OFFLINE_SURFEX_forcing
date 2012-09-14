@@ -49,7 +49,7 @@ else
   NDLAT=`grep NDLAT domain.txt | cut -d"=" -f2  | sed 's/ //g'`
   NDLAT=$(( $NDLAT - $EZONE ))
   PPDELTAX=`grep PPDELTAX domain.txt | cut -d"=" -f2  | sed 's/ //g'`
-  PPDELTAX=$(echo $PPDELTAX*1000 | bc)
+  PPDELTAX=$( perl -e 'printf "%d",'$PPDELTAX*1000 )
   ELONC=`grep ELONC domain.txt | cut -d"=" -f2  | sed 's/ //g'`
   ELATC=`grep ELATC domain.txt | cut -d"=" -f2  | sed 's/ //g'`
   ELON0=`grep ELON0 domain.txt | cut -d"=" -f2  | sed 's/ //g'`
