@@ -158,7 +158,7 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
                 'CollectLogs','Finalize_test_case',
                 'obs_usage_timeseries','sabimon',
                 'Verify_harmonie','Field_monitor',
-                'plotstat','Follow_exp');
+                'Plotlog','plotstat','Follow_exp');
 
 # Background jobs on ecgate
 @backg_ecgate_list  = ('InitRun','LogProgress','Create_exp',
