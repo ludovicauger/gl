@@ -320,7 +320,8 @@ MODULE fa_and_grib
 
   TYPE(trans)    :: t
 
-  txt = ''
+  txt  = ''
+  unit = ''
   IF ( k%name /='#' ) THEN
      CALL find_fa(k%name,t)
   ELSE
