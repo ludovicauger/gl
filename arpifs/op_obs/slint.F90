@@ -1,4 +1,4 @@
-SUBROUTINE SLINT(KPROMB,KTSLOT,YDSL,GOM,KLSOBS,PLAT,PLON,KOBSTYP,POBSST)
+SUBROUTINE SLINT(KPROMB,KTSLOT,YDSL,YDGOM,KLSOBS,PLAT,PLON,KOBSTYP,POBSST)
 
 !**** *SLINT* - Horizontal interpolation of the model variables
 !               from grid points to observation points by using
@@ -18,6 +18,7 @@ SUBROUTINE SLINT(KPROMB,KTSLOT,YDSL,GOM,KLSOBS,PLAT,PLON,KOBSTYP,POBSST)
 !            KPROMB    : Length of work.                          (in)
 !            KTSLOT    : Observation timeslot                     (in)
 !            YDSL      : SL_STRUCT definition                     (inout)
+!            YDGOM     : contains GOMS                            (inout)
 !            KLSOBS    :                                          (in)
 !            PLAT      : Latitude of interpolation point.         (in)
 !            PLON      : Longitude of interpolation point.        (in)
@@ -77,7 +78,7 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMB
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTSLOT
 TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
-TYPE(TYPE_GOM), INTENT(INOUT)    :: GOM
+TYPE(TYPE_GOM), INTENT(INOUT)    :: YDGOM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLSOBS(KPROMB) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT(KPROMB) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON(KPROMB) 
@@ -162,7 +163,7 @@ IF ( IWIS /= 201.AND. IWIS /= 203 ) THEN
   CALL ABOR1('SLINT: UNKNOWN INTERPOL. NO:')
 ENDIF
 IFLDN=1
-IFLDX=GOM%PRE%ILEN_STORAGE
+IFLDX=YDGOM%PRE%ILEN_STORAGE
 IHOR=0
 IHVI=0
 ZDEPI=2.0_JPRB*RPI
@@ -262,7 +263,7 @@ IF(LCANARI .AND. (LSLREJ .OR. LRLOI)) THEN
 
   ! Create modified weights for LSM-dependent interpolation
   CALL SLINT_CANARI(KPROMB,KLSOBS,IL0ULI,ZDSLON,ZDSLAT, &
-    &   ZDSLON_LSM,ZDSLAT_LSM,ZDSLON_OCEAN,ZDSLAT_OCEAN,GOM)
+    &   ZDSLON_LSM,ZDSLAT_LSM,ZDSLON_OCEAN,ZDSLAT_OCEAN,YDGOM)
 
 ENDIF
 
@@ -275,7 +276,7 @@ DO JOBS = 1,KPROMB
 
     ! Find contiguous runs of fields for interpolation (important for 
     ! performance here) and get access to the pre and post-interpolation buffers
-    CALL GOM_GET_INTERPOLATION_BUFFERS(JOBS, GOM, ID, LLINTERP, ILEN, INT, ZPRE, ZPOST)
+    CALL GOM_GET_INTERPOLATION_BUFFERS(JOBS, YDGOM, ID, LLINTERP, ILEN, INT, ZPRE, ZPOST)
     IF (LLINTERP) THEN
 
       IF (INT==GINTERP%DEFAULT) INT=INT_DEFAULT

@@ -48,6 +48,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULNAM, NULOUT
+USE YOMCT0   , ONLY : LECMWF
 USE YOMDYNA  , ONLY : LSLDIA
 
 USE YOM_YGFL , ONLY : YQ_NL    ,YI_NL    ,YL_NL    ,YS_NL    ,YR_NL    , &
@@ -123,7 +124,11 @@ NCHEM_FLX=0
 NCHEM_DV=0
 NCHEM_SCV=0
 NCHEM_TC=0
-NGFL_PHYS=8
+IF (LECMWF) THEN
+  NGFL_PHYS=8
+ELSE
+  NGFL_PHYS=0
+ENDIF
 
 !        1.2  Set implicit default values for logical variables other than GFL attributes
 

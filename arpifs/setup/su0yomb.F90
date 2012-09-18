@@ -117,7 +117,7 @@ SUBROUTINE SU0YOMB
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NDGLG, NDGNH, NSMAX, NCMAX, NTMAX, &
+USE YOMDIM   , ONLY : NDGLG, NSMAX, NCMAX, NTMAX, &
  & NDLSUR, NDGSAG, NDGENG, NPROMA, NFLEVG, NIOLEVG, NGPBLKS
 USE YOMLEG   , ONLY : YRCSGLEG
 USE YOMLUN   , ONLY : NULOUT
@@ -411,36 +411,8 @@ IF (LLDIMO) THEN ! OBSERVATION SETUP CAN BE SKIPPED WHEN COMPUTING JB
       IF (NVAPARAM==0) LVARBC = .false.
     ENDIF
   ENDIF
-else
- IF (.NOT. LIFSMIN) THEN ! OBSERVATION SETUP CAN BE SKIPPED WHEN COMPUTING JB
-   WRITE(NULOUT,*) 'Initialize dimensions for obs. processing...'
+ENDIF
 
-!     Initialize dimensions for obs. processing, Jo and Jg related
-!     arrays
-   CALL SUDIMO(NULOUT)
-
-!     Setup observation array format
-   IF (LOBS) THEN
-     WRITE(NULOUT,*) '------ Set up observation format ---',CLINE
-     CALL SUOAF
-     CALL SUALOBS ! was originally in ./ifs/setup/suallo.F90
-   ENDIF
-
-!     Set up for variational bias
-!     correction. For now, do not
-!     allow
-!     any other parameters to be
-!     part of the control vector.
-   NVAPARAM=0
-   IF (LOBS .AND. LVARBC) THEN
-     CALL VARBC_PRED_SETUP
-     IF (IABS(NCONF/100)==1) THEN
-       CALL VARBC_SETUP_MIN (NVAPARAM)
-       IF (NVAPARAM==0) LVARBC = .false.
-     ENDIF
-   ENDIF
- ENDIF
-endif  
 !     Allocate spectral arrays
 WRITE(NULOUT,*) '-- Set up spectral arrays allocation-',CLINE
 IF(NCONF /= 901.AND.NCONF /= 923) THEN

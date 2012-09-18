@@ -52,7 +52,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
 USE PARDIM   , ONLY : JPMXLE
-USE YOMCT0   , ONLY : LECMWF   ,NPRINTLEV,LELAM    ,LOUTPUT  ,NPROC    ,NFPOS, NPRGPEW ,LFPART2
+USE YOMCT0   , ONLY : LECMWF   ,NPRINTLEV,LELAM    ,LOUTPUT  ,NPROC    ,NFPOS, LFPART2
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMDIM   , ONLY : NDGLG    ,NFLEVG   ,NSMAX    ,NDLON    ,NDLUXG   ,NDGUXG   ,NMSMAX  
 USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NRFP3S   ,NFPDOM   ,NFP3S    ,NFPCLI ,&
@@ -646,28 +646,8 @@ LLFPTRANS=(LFPNEWGRID.OR.LFPNEWSPEC.OR.LFPEZO) .AND. &
 ! In the case of the configuration e928 the spectral transforms are forced
 ! in order to smooth the map factor in spectral space and validate nfpos=2
 ! The conf 927 is left bugged for safe validation ;-)
-! However this can work only with the new E-zone management and nproc=1
-! unless the distribution nfpdistrib=1 can match the spectral distribution
 IF ((CFPFMT == 'LELAM').AND.(NFPOS==928)) THEN
-  IF (LFPBOYD) THEN
-    IF (NPROC==1 .OR.(MOD((NFPBUY-NFPBLY+NFPBWY+1),NPROC)==0 .AND. NPRGPEW==1)) THEN
-      LLFPTRANS=.TRUE.
-    ELSE
-      WRITE(NULOUT,*) 'POSSIBLE PROBLEMS :'
-      WRITE(NULOUT,*) ' NPRGPEW > 1'
-      WRITE(NULOUT,*) ' MOD((NFPBUY-NFPBLY+NFPBWY+1),NPROC) /= 0'
-      CALL ABOR1('SUFPG:(E)E928 usage is restricted to match (E)E002')
-    ENDIF
-  ELSE
-    IF (NPROC==1 .OR.(MOD(NLAT(1),NPROC)==0 .AND. NPRGPEW==1)) THEN
-      LLFPTRANS=.TRUE.
-    ELSE
-      WRITE(NULOUT,*) 'POSSIBLE PROBLEMS :'
-      WRITE(NULOUT,*) ' NPRGPEW > 1'
-      WRITE(NULOUT,*) ' MOD(NLAT(1),NPROC) /= 0'
-      CALL ABOR1('SUFPG:(E)E928 usage is restricted to match (E)E002')
-    ENDIF
-  ENDIF
+  LLFPTRANS=.TRUE.
 ENDIF
 
 ! Overwrite the value of NFPDISTRIB if necessary :
@@ -676,18 +656,6 @@ IF (LFPOSBUF) THEN
     IF (LLFPTRANS) THEN
 !     The enhanced distribution is mandatory
       NFPDISTRIB=2
-!     Temporary
-      IF ((CFPFMT == 'LELAM').AND.(NFPOS==928)) THEN
-        IF (LFPBOYD) THEN
-          IF (NPROC==1 .OR.(MOD((NFPBUY-NFPBLY+NFPBWY+1),NPROC)==0 .AND. NPRGPEW==1)) THEN
-            NFPDISTRIB=1
-          ENDIF
-        ELSE
-          IF (NPROC==1 .OR.(MOD(NLAT(1),NPROC)==0 .AND. NPRGPEW==1)) THEN
-            NFPDISTRIB=1
-          ENDIF
-        ENDIF
-      ENDIF
     ELSEIF (NFPSURFEX == 1) THEN
 !     Distribution is mandatory but we can (still) use the basic one
       NFPDISTRIB=MIN(MAX(NFPDISTRIB,1),2)

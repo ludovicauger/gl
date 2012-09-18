@@ -15,8 +15,7 @@ SUBROUTINE FPTRDTOA(KC,KFLDS,PFIELD_DEP,PFIELD_ARR)
 !        EXPLICIT ARGUMENTS
 !        --------------------
 !         INPUT:
-!          KC:         1: one call of DIWRGRFP+DISGRIDFP per field
-!                      2: one call of DIWRGRFP+DISGRIDFP for all fields
+!          KC:         NOT used
 !          KFLDS:      number of fields to be transposed.
 !          PFIELD_DEP: array with departure geometry DM-distribution.
 
@@ -43,21 +42,22 @@ SUBROUTINE FPTRDTOA(KC,KFLDS,PFIELD_DEP,PFIELD_ARR)
 !     -------
 !        K. Yessad (CNRM/GMAP)
 !        ORIGINAL : 21-Mar-2007
-!        P.Marguinaud : 26-Apr-2012 : Fix array dimension in call
 
 !     MODIFICATIONS.
 !     --------------
+!        P.Marguinaud : 26-Apr-2012 : Fix array dimension in call
+!        R. El Khatib 17-Sep-2012 rewrite
 !     End modifications
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMFPG   , ONLY : NFPRGPG  ,NFPRGPL  ,NFPRGPLX ,NFPRGPL_DEP,NFPRGPLX_DEP
 USE YOMCT0   , ONLY : NPROC
 USE YOMMP    , ONLY : MYPROC
-USE YOMTAG   , ONLY : MTAGDISTGP         ,MTAGDISTGP_DEP
-USE YOMFPGIND, ONLY : NFPRGPIND,NFPRGPNUM,NFPRGPIND_DEP,NFPRGPNUM_DEP
+USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPBLOCS_DEP,NFPROMA_DEP
+USE YOMFPGIND, ONLY : NFP2SEND ,NFP2RECV ,NFPSOURCE, NFPTARGET
+USE MPL_MODULE,ONLY : MPL_ALLTOALLV ,MPL_BARRIER
 
 !     ------------------------------------------------------------------
 
@@ -65,23 +65,17 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN) :: KC
 INTEGER(KIND=JPIM),INTENT(IN) :: KFLDS
-REAL(KIND=JPRB),INTENT(IN)    :: PFIELD_DEP(NFPRGPL_DEP,KFLDS)
-REAL(KIND=JPRB),INTENT(OUT)   :: PFIELD_ARR(NFPRGPL,KFLDS)
+REAL(KIND=JPRB),INTENT(IN)    :: PFIELD_DEP(NFPROMA_DEP,KFLDS,NFPBLOCS_DEP)
+REAL(KIND=JPRB),INTENT(OUT)   :: PFIELD_ARR(NFPROMA,KFLDS,NFPBLOCS)
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZFIELDG(NFPRGPG,1+(KC-1)*(KFLDS-1))
-INTEGER(KIND=JPIM) :: IAFPIO(KFLDS)
-LOGICAL :: LLMASK(KFLDS)
+INTEGER(KIND=JPIM) :: JROC, JFP, JFLD, IOFF, ISENDS(NPROC), IRECVS(NPROC), IOFFPROC
+INTEGER(KIND=JPIM) :: IBLOC, IGP, IBLS, IGPS
+REAL(KIND=JPRB), ALLOCATABLE :: ZBUFSEND(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZBUFRECV(:)
 
-INTEGER(KIND=JPIM) :: ISTRIN, JFIELD
-INTEGER(KIND=JPIM) :: INFG, INFL, INFD(NPROC), IFLDOFF(NPROC)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!     ------------------------------------------------------------------
-
-#include "disgridfp.intfb.h"
-#include "diwrgrfp.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -89,74 +83,85 @@ IF (LHOOK) CALL DR_HOOK('FPTRDTOA',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
-!*       1. READ OR COMPUTE OUTPUT CLIMATOLOGY
-!           ----------------------------------
 
-ISTRIN=NPROC
+!*          1. COUNT MESSAGES TO SEND/RECV
+!              ---------------------------
 
-IF (KFLDS > 0) THEN
-
-  IAFPIO(:) = -999
-  LLMASK(:) = .FALSE.
-  DO JFIELD=1,KFLDS
-    IAFPIO(JFIELD) = MOD(JFIELD-1,ISTRIN)+1
-    LLMASK(JFIELD) = MYPROC /= IAFPIO(JFIELD)
-  ENDDO
-
-  IF (NPROC == 1) THEN
-    ! Data transfers
-    PFIELD_ARR(:,:)=PFIELD_DEP(:,:)
-  ELSE
-
-    IF (KC == 2) THEN
-
-      ! One call of DIWRGRFP+DISGRIDFP for all fields.
-      !  Probably more efficient than KC=1.
-      !  Coding not yet complete.
-      INFG=KFLDS
-      INFL=0
-      DO JFIELD=1,KFLDS
-        IF (.NOT.LLMASK(JFIELD)) INFL=INFL+1
-      ENDDO
-      INFD(1:NPROC)=1 !! ky: not OK, I don't know what to put in!
-      IFLDOFF(1:NPROC)=0 !! ky: not OK, I don't know what to put in!
-      CALL DIWRGRFP(MTAGDISTGP_DEP,INFG,NFPRGPG,NFPRGPL_DEP,NFPRGPLX_DEP,INFL, &
-       & NFPRGPIND_DEP,NFPRGPNUM_DEP,INFD,IFLDOFF, &
-       & PFIELD_DEP(1:NFPRGPL_DEP,1:KFLDS),ZFIELDG(1:NFPRGPG,1:KFLDS))
-      CALL DISGRIDFP(MTAGDISTGP,INFG,NFPRGPG,NFPRGPL,NFPRGPLX,INFL, &
-       & NFPRGPIND,NFPRGPNUM,INFD,IFLDOFF,ZFIELDG(1:NFPRGPG,1:KFLDS), &
-       & PFIELD_ARR(1:NFPRGPL,1:KFLDS))
-
-    ELSEIF (KC == 1) THEN
-
-      ! One call of DIWRGRFP+DISGRIDFP per field.
-      INFG=1
-      IFLDOFF(1:NPROC)=0
-      DO JFIELD=1,KFLDS
-        ! INFL is 1 when the current proc collects the DM-global array ZFIELDG,
-        !  0 otherwise
-        ! (if 0, DISGRIDFP only receives data, DIWRGRFP only sends data).
-        IF (.NOT.LLMASK(JFIELD)) THEN
-          INFL=1
-        ELSE
-          INFL=0
-        ENDIF
-        ! INFD is 1 for the proc which collects the DM-global array ZFIELDG,
-        !  0 otherwise.
-        INFD(1:NPROC)=0
-        INFD(IAFPIO(JFIELD))=1
-        CALL DIWRGRFP(MTAGDISTGP_DEP,INFG,NFPRGPG,NFPRGPL_DEP,NFPRGPLX_DEP,INFL, &
-         & NFPRGPIND_DEP,NFPRGPNUM_DEP,INFD,IFLDOFF,PFIELD_DEP(1,JFIELD), &
-         & ZFIELDG(1:NFPRGPG,1:1))
-        CALL DISGRIDFP(MTAGDISTGP,INFG,NFPRGPG,NFPRGPL,NFPRGPLX,INFL, &
-         & NFPRGPIND,NFPRGPNUM,INFD,IFLDOFF,ZFIELDG(1,1),&
-         & PFIELD_ARR(1,JFIELD))
-      ENDDO
-
-    ENDIF
-
+DO JROC = 1, NPROC
+  IF (JROC /= MYPROC) THEN
+    ISENDS(JROC)=NFP2SEND(JROC)*KFLDS
+    IRECVS(JROC)=NFP2RECV(JROC)*KFLDS
   ENDIF
-ENDIF
+ENDDO
+ISENDS(MYPROC)=0
+IRECVS(MYPROC)=0
+
+!*          2. FILL COMMUNICATION BUFFER
+!              -------------------------
+
+ALLOCATE(ZBUFSEND(SUM(ISENDS(:))))
+ALLOCATE(ZBUFRECV(SUM(IRECVS(:))))
+
+IOFFPROC=0
+DO JROC = 1, NPROC
+  IF (JROC /= MYPROC) THEN
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JFLD,JFP,IOFF,IBLOC,IGP)
+    DO JFLD=1,KFLDS
+      IOFF=IOFFPROC+(JFLD-1)*NFP2SEND(JROC)
+      DO JFP=1,NFP2SEND(JROC)
+        IBLOC=(NFPSOURCE(JFP,JROC)-1)/NFPROMA_DEP+1
+        IGP=NFPSOURCE(JFP,JROC)-((IBLOC-1)*NFPROMA_DEP)
+        ZBUFSEND(JFP+IOFF)=PFIELD_DEP(IGP,JFLD,IBLOC)
+      ENDDO
+    ENDDO
+!$OMP END PARALLEL DO
+  ENDIF
+  IOFFPROC=IOFFPROC+ISENDS(JROC)
+ENDDO
+
+!*          3. ALL-TO-ALL COMMUNICATIONS
+!              -------------------------
+
+! Load imbalance absorber :
+CALL MPL_BARRIER(CDSTRING='FPTRDTOA')
+
+CALL MPL_ALLTOALLV(PSENDBUF=ZBUFSEND(:),KSENDCOUNTS=ISENDS(:), &
+ & PRECVBUF=ZBUFRECV(:),KRECVCOUNTS=IRECVS(:),CDSTRING='FPTRDTOA:')
+
+!*          2. DUMP COMMUNICATION BUFFER
+!              -------------------------
+
+IOFFPROC=0
+DO JROC = 1, NPROC
+  IF (JROC /= MYPROC) THEN
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JFLD,JFP,IOFF,IBLOC,IGP)
+    DO JFLD=1,KFLDS
+      IOFF=IOFFPROC+(JFLD-1)*NFP2RECV(JROC)
+      DO JFP=1,NFP2RECV(JROC)
+        IBLOC=(NFPTARGET(JFP,JROC)-1)/NFPROMA+1
+        IGP=NFPTARGET(JFP,JROC)-((IBLOC-1)*NFPROMA)
+        PFIELD_ARR(IGP,JFLD,IBLOC)=ZBUFRECV(JFP+IOFF)
+      ENDDO
+    ENDDO
+!$OMP END PARALLEL DO
+  ELSE
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JFLD,JFP,IBLOC,IGP,IBLS,IGPS)
+    DO JFLD=1,KFLDS
+      DO JFP=1,NFP2RECV(JROC)
+        IBLS=(NFPSOURCE(JFP,JROC)-1)/NFPROMA_DEP+1
+        IGPS=NFPSOURCE(JFP,JROC)-((IBLS-1)*NFPROMA_DEP)
+        IBLOC=(NFPTARGET(JFP,JROC)-1)/NFPROMA+1
+        IGP=NFPTARGET(JFP,JROC)-((IBLOC-1)*NFPROMA)
+        PFIELD_ARR(IGP,JFLD,IBLOC)=PFIELD_DEP(IGPS,JFLD,IBLS)
+      ENDDO
+    ENDDO
+!$OMP END PARALLEL DO
+  ENDIF
+  IOFFPROC=IOFFPROC+IRECVS(JROC)
+ENDDO
+
+DEALLOCATE(ZBUFSEND)
+DEALLOCATE(ZBUFRECV)
 
 ! ---------------------------------------------------------------------
 
