@@ -1720,6 +1720,7 @@ sub PrepDef{
 # interpret loops with arbitrary nesting
 # replace $ENV{V} by the value of the environment variable V
 # replace function calls &f() by the function result
+# evaluate [ ] tests in completes
 
 # 0.1 Identify yourself
 #     -----------------
@@ -1839,11 +1840,12 @@ sub PrepDef{
       s/^(\s*)\!/$1#/;
 
 # replace environment variables unless in comment, read-loop mode (except loop head), or inactive conditional block
-      if ( ( ! /^\s*#/ && ! $loop ) || /^\s*loop/ ) {
-         if ( $activeblock && ! /^\s*(els)?if\b/ ) {
-            while (s/\$ENV\{(\w+)\}/$ENV{$1}/) {
-               die "FATAL ERROR, $inp line $LNr: $1 not in the environment; stopped" unless defined $ENV{$1};
-            }
+# also drop it in pure if-statements and [] tests as these will be eval'ed by perl anyway
+      my $do_replace = ( ( ! /^\s*#/ && ! $loop ) || /^\s*loop/ ) && $activeblock
+			   && ! /^\s*(els)?if\b/ && ! /^\s*complete\s*\[/ ;
+      if ( $do_replace ) {
+         while (s/\$ENV\{(\w+)\}/$ENV{$1}/) {
+            die "FATAL ERROR, $inp line $LNr: $1 not in the environment; stopped" unless defined $ENV{$1};
          }
       }
 
@@ -1942,13 +1944,15 @@ sub PrepDef{
       if ( $inloop ) {
          # do variable substitution down to current nesting level
          for $loop (1 .. $inloop) {
-           s/\@$index[$loop][$count[$loop]]\@/$ff[$loop][0]/g;
-           # substitute any pointer to a former index of the loop
-           s/\@$index[$loop][$count[$loop]]-(\d+)\@/$ff[$loop][$1]/g;
-           my $i = $1;
-           if ( $activeblock && $i && $ii[$loop] - $i < 0 ) {
-              die "FATAL ERROR, loop index in line $LNr (\@$index[$loop][$count[$loop]]-$1\@) points outside the loop range\n";
-           }
+            s/\@$index[$loop][$count[$loop]]\@/$ff[$loop][0]/g;
+            # substitute any pointer to a former index of the loop
+	    while ( /\@$index[$loop][$count[$loop]]-(\d+)\@/ ) {
+	       my $i = $1;
+	       $_ = $` . $ff[$loop][$i] . $';
+	       if ( $activeblock && $i && $ii[$loop] - $i < 0 ) {
+		  die "FATAL ERROR, loop index in line $LNr (\@$index[$loop][$count[$loop]]-$1\@) points outside the loop range\n";
+	       } 
+	    }
          }
          # check whether current loop body is processed
          while ($inloop > 0 and $#{$LineBuf[$inloop]} < 0) {
@@ -1991,14 +1995,12 @@ sub PrepDef{
          }
       }
 
-# evaluate function calls unless in comment, read-loop mode (except loop head), or inactive conditional block
-      if ( ( ! /^\s*#/ && ! $loop ) || /^\s*loop/ ) {
-         if ( $activeblock && ! /^\s*(els)?if\b/ ) {
-            while ( /^(.+)(\&[\w_]+\([^\)]+\))(.*)$/ ) {
-	       my $result = eval $2;
-	       die "FATAL ERROR, $inp line $LNr: $@\n" if ($@);
-	       $_ = $1 . $result . $3 . "\n";
-	    }
+# evaluate function calls under same conditions as for environment variables, but after @X@ replacement
+      if ( $do_replace ) {
+         while ( /\&[\w_]+\([^\)]+\)/ ) {
+            my $result = eval $&;
+	    die "FATAL ERROR, $inp line $LNr: $@\n" if ($@);
+	    $_ = $` . $result . $';
          }
       }
 
@@ -2144,6 +2146,17 @@ sub PrepDef{
          next LINE;
       }
 # end of if processing
+
+# evaluate [ test ] in complete
+      if ( $activeblock && ! $loop && /^(\s*complete)\s*\[(.+)\]\s*$/ ) {
+         my $comp = $1;
+	 my $test = $2;
+         my $ret = eval $test ? 1 : 0;
+	 die "FATAL ERROR, line $LNr, [ $test ]: $@" if($@);
+	 print OUT "#line $LNr [ $test ] -> '$ret'\n";
+         next LINE unless $ret;   # no need to include 'complete 0'
+	 $_ = "$comp 1\n";
+      }
 
       print OUT;
 

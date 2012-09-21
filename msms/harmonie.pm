@@ -25,12 +25,12 @@
 	'ARCHIVE' => '${ARCHIVE}mbr@EEE@/',
 	'CLIMDIR' => '$CLIMDIR/mbr@EEE@',
 	'BDDIR' => '$BDDIR/mbr@EEE@',
-	'VFLDEXP' => '${EXP}mbr@EEE@',
+###	'VFLDEXP' => '${EXP}mbr@EEE@',
 	);
 
 
 ## ============================================================================
-## No need to change below unless you know what you are doing
+## No need to change the subroutine below unless you know what you are doing
 
 sub Env {
 # Usage: Env('var','mbr'[,'test'])
@@ -40,10 +40,10 @@ sub Env {
    my $var = shift;
    my $mbr = shift;
    my $test = shift;
-##  die "Nonexistent environment variable '$var' in &Env\n"
-##      unless (exists $ENV{$var});
+   die "Nonexistent environment variable '$var' in &Env\n"
+      unless (exists $ENV{$var});
    die "Illegal second argument '$mbr' in &Env\n"
-       unless ($mbr =~ /^(\d+|all|any|min|max)$/);
+       unless ($mbr =~ /^([+-]?\d+|all|any|min|max)$/);
    my $dbg = ($DEBUG > 2);
 
    my %inires = ( 'all'=>1, 'min'=>2147483647, 'max'=>-2147483647 );
@@ -66,7 +66,8 @@ sub Env {
 	    $val = $env{$var}[$aix];
 	 } else {
 	    $val = $env{$var};
-	    $val =~ s/\@EEE\@/$eee/g;
+	    $val =~ s|\@EEE\@|$eee|g;
+	    $val =~ s|/mbr\-1||g;
 	 }
       } else {
 	 return $val unless ($mbr eq 'any' or $mbr eq 'all');

@@ -146,19 +146,14 @@ StartHourPP=`mandtg -hour $DTGPP`	export StartHourPP
 					export LL
 FirstHour=$(( $StartHour % $FCINT ))    export FirstHour
 
-# Compute derived EPS quantities, needed in harmeps.tdf
+# Compute derived EPS quantities, needed in harmonie.tdf
 export ENSSIZE ENSMFIRST ENSMLAST
 ENSSIZE=`perl -S Ens_util.pl ENSSIZE`
 ENSMFIRST=`perl -S Ens_util.pl ENSMFIRST`
 ENSMLAST=`perl -S Ens_util.pl ENSMLAST`
+ENSCTL=`perl -S Ens_util.pl ENSCTL $ENSCTL`
 
-if [ ! "$PLAYFILE" ]; then
-  if [ $ENSSIZE -gt 0 ]; then
-    PLAYFILE=harmeps
-  else
-    PLAYFILE=harmonie
-  fi
-fi
+[ "$PLAYFILE" ] || PLAYFILE=harmonie
 export PLAYFILE
 # Make sure the PLAYFILE is a part of the environment regardless if it is set as CLA
 HM_CLA="$HM_CLA PLAYFILE=$PLAYFILE "

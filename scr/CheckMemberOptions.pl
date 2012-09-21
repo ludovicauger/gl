@@ -5,7 +5,7 @@
 ##}
 
 # look for suite specific configuration file
-my $suite = $ENV{PLAYFILE} || 'harmeps';
+my $suite = $ENV{PLAYFILE} || 'harmonie';
 eval { require $ENV{HM_LIB}."/msms/$suite.pm"; };
 if ( $@ ) {
    print STDERR "$@\n";

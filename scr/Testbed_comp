@@ -63,6 +63,14 @@ EB=$( echo $EXP | perl -pe 's/(.*)_((\d){1,})\Z/$1/' )
 
 ls -1 | grep  $EB | grep -v child > $HM_DATA/foo$$
 EXP2=$( tail -2 $HM_DATA/foo$$ | head -1 | sed 's/ //g' )
+if [ "$EXP2" = "$EXP" ]; then
+   EXP2=$( tail -1 $HM_DATA/foo$$ | sed 's/ //g' )
+   if [ "$EXP2" = "$EXP" ]; then
+      echo "Not comparing $EXP against itself!"
+      rm -f foo$$
+      exit 1
+   fi
+fi
 rm -f foo$$
 
 echo "Compare revision $EXP and $EXP2" >> $LOGFILE

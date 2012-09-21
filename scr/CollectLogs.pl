@@ -113,6 +113,14 @@ if ( $DTG =~ /^\d{10}$/ ) {
 }
 
 $nfailed = 0 if $ENV{noABTonABT};
+if ( $nfailed ) {
+   print "##########################################################################\n";
+   print "# NOTE: CollectLogs aborts because one or more tasks failed, not because #\n";
+   print "# there was a problem in CollectLogs itself. If you resubmit your failed #\n";
+   print "# task(s) through mXCdp, you should also requeue or resubmit CollectLogs #\n";
+   print "# to continue and to have the new logs properly collected and archived.  #\n";
+   print "##########################################################################\n";
+}
 exit $nfailed;
 # ------------------------------------------------------------------------------
 sub wanted{

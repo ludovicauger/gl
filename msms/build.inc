@@ -2,9 +2,7 @@
 # Template for build part of tdf files
 #
    family Build
-ifeq($ENV{BUILD},no)
-      complete 1
-endif
+      complete [ $ENV{BUILD} eq 'no' ]
       trigger ( InitRun == complete )
 if ( $ENV{MAKEUP} eq 'yes' )
       task Makeup_sync
@@ -13,25 +11,23 @@ if ( $ENV{MAKEUP} eq 'yes' )
       task Makeup
          trigger ( Makeup_configure == complete )
       family Utilities
-         if ( $ENV{HOST1} )
+  if ( $ENV{HOST1} )
          task Make_monitor
-         endif
+  endif
          task Make_gl_grib_api
             trigger ( ../Makeup == complete )
       endfamily # Utilities
 else
       family Rootpack_family
- ifeq($ENV{BUILD_ROOTPACK},no)
-         complete 1
- endif
+         complete [ $ENV{BUILD_ROOTPACK} eq 'no' ]
          task Build_gmkpack
          task Build_rootpack
             trigger ( Build_gmkpack == complete )
- ifeq($ENV{PLAYFILE},Install_rootpack)
+  if( $ENV{PLAYFILE} eq 'Install_rootpack' )
             edit FORCE_BUILD yes
- else
+  else
             edit FORCE_BUILD no
- endif
+  endif
       endfamily # Rootpack_family
       task Build_master
          trigger ( Rootpack_family == complete )
@@ -45,9 +41,9 @@ else
             trigger ( ../Build_master == complete )
          task Make_monitor
          task Make_oulan
- iflike($ENV{HOST0},ecga)
+  if( $ENV{HOST0} =~ /^ecga/ )
          task Make_gl_ecgate
- endif
+  endif
       endfamily # Utilities
 endif
    endfamily # Build

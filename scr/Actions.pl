@@ -353,7 +353,7 @@ sub Prod{
    }
 # get optional environment
 #	some have  a default
-   $ENV{PLAYFILE} = $ENV{PLAYFILE} || ( $ENV{ENSMSEL} eq '' ? "harmonie" : "harmeps" );
+   $ENV{PLAYFILE} = $ENV{PLAYFILE} || "harmonie";
    $ENV{PROD}     = $ENV{PROD}     || 1;
 #	transfer into the corresponding local variables
    foreach ( @env ) {
@@ -500,7 +500,7 @@ sub AnalyseLog{
 # author: Gerard Cats, 3 January 2004
 
    my $HM_DATA = $ENV{ HM_DATA };
-   my $PLAYFILE = $ENV{PLAYFILE} || ( $ENV{ENSMSEL} eq '' ? "harmonie" : "harmeps" );
+   my $PLAYFILE = $ENV{PLAYFILE} || "harmonie";
    die "Cannot read $HM_DATA/$PLAYFILE.log\n" unless -s "$HM_DATA/$PLAYFILE.log";
 
    print " submitd  active  - complete or aborted   note   node\n";
