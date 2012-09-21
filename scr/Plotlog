@@ -12,6 +12,37 @@
 # Ulf Andrae, SMHI, 2012
 #
 
+####### Functions ############
+function webdef {
+
+cat > input.js << EOF
+title='$1'
+
+loc = ['l','t','t','t','t']
+mname=['Parameter','Period','Day','Hour','Month']
+order = [0,4,1,2,3]
+
+v[0]=[$LABEL]
+t[0]=v[0]
+v[1] = ['gen_date','YYYYMMDDHH',$DTG,$DTGS]
+t[1] = v[1]
+v[2] = ['month_num',1,31]
+t[2] = ['month_num',1,31]
+v[3] = ['00','06','12','18']
+t[3] = ['00','06','12','18']
+v[4] = ['gen_date','YYYYMM',$MONTH,$MONTHS]
+t[4] = v[4]
+
+ext='png'
+
+my_con     = ['$2/[0]_[1].png','$2/[0]_[4][2][3].png','$2/[0]_[4].png'];
+my_con_txt = ['Continous','Per cycle','Year-month'];
+my_con_title = 'View';
+EOF
+
+}
+####### End functions ############
+
 #
 # Create working directory
 #
@@ -19,7 +50,6 @@ WRK=$EXTRARCH/logmonitor
 [[ -s $WRK ]] || $MKDIR $WRK
 
 cd $WRK
-set -x 
 
 # Define WebgraF interface and create a copy under archive/extract
 
@@ -42,107 +72,62 @@ NSEARCH=5
 # Scan the log files
 find $ARCHIVE -name "HM_Date_*.html" | xargs -l1 Scan_harmonie_log.pl
 
+# Plot the gpnom, spnorm and CPU
 if [ -s gpnorm_$DTG.dat -o -s spnorm_$DTG.dat ] ; then
 
-rm -f *.gp *.png 
+ rm -f *.gp *.png 
 
-# Grid point and spectral norms, current and average
-for NORM in cpu gpnorm spnorm ; do
-  norm_plot.pl -t $NORM  -d $DTG -n $NSEARCH || exit 
-  norm_plot.pl -t $NORM  -d $MONTH -c 00 -a -s . || exit 
-done
+ # Grid point and spectral norms, current and average
 
-tar cvf plots.tar *.png
+ for NORM in gpnorm spnorm ; do
+   norm_plot.pl -t $NORM  -d $DTG -n $NSEARCH || exit 
+   norm_plot.pl -t $NORM  -d $MONTH -a -s . || exit 
+ done
 
+ # Special treatment of CPU
+ NORM=cpu
+ NSEARCH=0
+ norm_plot.pl -t $NORM  -d $DTG -n $NSEARCH || exit 
+ norm_plot.pl -t $NORM  -d $MONTH -a -s . || exit 
 
-# Create the WebgraF definition file
-GP=$( head -1 gpnorm_$DTG.dat | sed "s/# //" )
-SP=$( head -1 spnorm_$DTG.dat | sed "s/# //" )
-LABEL="'$( echo $GP $SP CPU | sed "s/ /\',\'/g" )'"
+ tar cvf plots.tar *.png
 
+ # Create the WebgraF definition file and the page
+ GP=$( head -1 gpnorm_$DTG.dat | sed "s/# //" )
+ SP=$( head -1 spnorm_$DTG.dat | sed "s/# //" )
+ LABEL="'$( echo $GP $SP CPU | sed "s/ /\',\'/g" )'"
 
-cat > norms_dtg.js << EOF
-title='Gridpoint and spectral norms evolutaion and average values'
+ webdef 'Gridpoint and spectral norms evolutaion and average values' norms
+ $WEBCALL -e norms -f plots.tar
+ $WEBCALL -e norms -f input.js
 
-loc = ['l','t']
-mname=['Parameter','Period']
-
-v[0]=[$LABEL]
-t[0]=v[0]
-v[1] = ['$DTG','$MONTH']
-t[1] = v[1]
-
-sep = '_'
-ext='png'
-
-pdir='norms/'
-EOF
-
-cat > norms_ave.js << EOF
-title='Gridpoint and spectral norms evolutaion and average values"
-
-loc = ['l','t']
-mname=['Parameter','Period']
-
-v[0]=[$LABEL]
-t[0]=v[0]
-v[1] = ['gen_date','YYYYMM',$MONTHS,$MONTH]
-t[1] = v[1]
-
-sep = '_'
-ext='png'
-
-pdir='norms/'
-EOF
-
-$WEBCALL -e norms -f plots.tar
-$WEBCALL -e norms -f norms_dtg.js
-$WEBCALL -e norms_ave -f norms_ave.js
-
-rm -f plots.tar *.png 
+ rm -f plots.tar *.png 
 
 fi
 
-
 # Plot the cost function
-if [ -s costfun_$DTG.dat ] ; then
+TARGET=costfun
+if [ -s ${TARGET}_$DTG.dat ] ; then
 
- norm_plot.pl -t costfun -d $DTG -n 0 || exit 
+ norm_plot.pl -t $TARGET -d $DTG -n 0 || exit 
  tar cvf plots.tar *.png
 
- LABEL="'$( head -1 costfun_$DTG.dat | sed "s/# //" | sed "s/ /\',\'/g" )'"
+ LABEL="'$( head -1 ${TARGET}_$DTG.dat | sed "s/# //" | sed "s/ /\',\'/g" )'"
 
- # Create WebgraF interface
- cat > costfun.js << EOF
-title='Cost function evolution'
-
-loc = ['l','t']
-mname=['Parameter','Period']
-
-v[0]=[$LABEL]
-t[0]=v[0]
-v[1] = ['$DTG']
-v[1] = ['gen_date','YYYYMMDDHH',$DTGBEG,$DTG]
-t[1] = v[1]
-
-sep = '_'
-ext='png'
-
-pdir='costfun/'
-EOF
-
- $WEBCALL -e costfun -f plots.tar
- $WEBCALL -e costfun -f costfun.js
+ # Create WebgraF interface and page
+ 
+ webdef 'Cost function evoultion' $TARGET
+ $WEBCALL -e $TARGET -f plots.tar
+ $WEBCALL -e $TARGET -f input.js
 
  rm -f plots.tar *.png
 
 fi
 
 
-
 if [ -s obsuse_$DTG.dat ] ; then
 
- # Observation usage
+# Observation usage
  obs_usage_plot.pl . $MONTH
 
  tar cvf plots.tar *.png
@@ -153,6 +138,8 @@ if [ -s obsuse_$DTG.dat ] ; then
 fi
 
 rm -f *.gp *.js *.tar
+
+cd -
 
 # Exit
 trap 0

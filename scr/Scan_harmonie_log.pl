@@ -10,6 +10,11 @@
 #
 
 
+my @expected_files = ('cpu','gpnorm','obsuse','spnorm');
+$do_forecast  = 0 ;
+$do_minim     = 0 ;
+
+
 push @INC, "$ENV{HM_LIB}/scr";
 require log_parser;
 
@@ -19,25 +24,29 @@ $infile=$ARGV[0] or die "Please give an infile \n";
 $date= pop(@tmp) ;
 $date =~ s/\.html//g ;
 $date =~ s/ //g;
+
+print "Scan $infile\n";
 $outfile="$date.dat" ;
 
+# Check what we need to parse and exit if nothing is to be done.
+
+$do_forecast = 1 unless ( -s "cpu_$date.dat" && -s "gpnorm_$date.dat" && -s "spnorm_$date.dat" ) ;
+$do_minim    = 1 unless ( -s "obsuse_$date.dat" || $ENV{ANAUA} != "none" ) ;
+exit if ( $do_forecast == 0 && $do_minim == 0 ) ;
 
 $lnhdyn=0;
 my $step  ;
 open FILE, "< $infile" or die "Could not open $infile \n";
 
-print "Scanning $infile \n";
-
-
 SEARCH : while ( <FILE> ) {
 
-  if ( $_ =~/MINIMISATION JOB/ ) {
+  if ( $_ =~/MINIMISATION JOB/ && $do_minim) {
     print "Start scan minim \n";
     &scan_minim ;
     print "Complete scan minim \n\n";
   } ;
 
-  if ( $_ =~/script: (.*)Forecast/ ) {
+  if ( $_ =~/script: (.*)Forecast/ && $do_forecast) {
     $step=0 ;
     print "Start scan forecast \n";
     &scan_forecast ;

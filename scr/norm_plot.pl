@@ -83,12 +83,12 @@ print "Scan $psdir for files of type $type for period $dtg \n";
 opendir MYDIR, "$psdir" ;
 @FILES = grep !/^\.\.?/, readdir MYDIR ;
 close MYDIR ;
+
 @FILES = grep /$type/, @FILES ;
 @FILES = grep /$dtg/, @FILES ;
 @FILES = grep /$cycle.dat/, @FILES ;
+@FILES = grep !/${dtg}_(.*)/, @FILES ;
 @FILES = sort @FILES  ;
-
-print "FILES:@FILES \n";
 
 %norm = () ;
 %times = () ;
@@ -102,6 +102,7 @@ $outfile="${type}_${dtg}_$cycle.dat";
    open FILE, "< $file ";  
    print "Read $file \n";
    @headers = split(" ",<FILE>);
+   $nheaders = scalar (@headers) ;
    shift @headers ;
    while (<FILE>) {
      @line = split(" ",$_) ;
@@ -121,9 +122,11 @@ $outfile="${type}_${dtg}_$cycle.dat";
  };
 
  # Calc the average
- for $time ( sort keys %{$norm} ) {
-   if ( $times{$time} gt 0 ) {
-     $norm{$time}{$header} = $norm{$time}{$header} / $times{$time} ;
+ for $time ( sort keys %times ) {
+   for $header ( sort keys %{ $norm{$time} } ) {
+     if ( $times{$time} gt 0 ) {
+       $norm{$time}{$header} = $norm{$time}{$header} / $times{$time} * $nheaders ;
+     } ;
    } ;
  } ;
 
