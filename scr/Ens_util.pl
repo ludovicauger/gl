@@ -32,11 +32,15 @@ if ($var eq 'ENSMSEL') {
    for my $item ( sort { $a <=> $b } keys %Mbrs ) {
       push @list, sprintf("%03d",$item);
    }
-   print join(':',@list);
+   if ( @list ) {
+      print join(':',@list);
+   } else {
+      print '-1';
+   }
    exit 0;
 }
 
-my $ENSMSEL = $value || $ENV{ENSMSELX} || '';
+my $ENSMSEL = $value || $ENV{ENSMSELX} || '-1';
 my $emslen = length($ENSMSEL);
 my $ENSSIZE = int( ($emslen + 1)/4 );
 
@@ -54,6 +58,20 @@ if ($var eq 'ENSSIZE') {
 
    print ( $ENSSIZE > 0 ? substr($ENSMSEL,$emslen-3,3) : '-1' );
    exit 0;
+
+} elsif ($var eq 'ENSCTL') {
+
+   if ( $value =~ /^\d+$/ ) {
+      if ( exists $ENV{ENSMFIRST} and $value < $ENV{ENSMFIRST}
+         or exists $ENV{ENSMLAST} and $value > $ENV{ENSMLAST} ) {
+	 die "$0: ENSCTL=$value is invalid!\n";
+      } else {
+	 printf "%03d", $value;
+	 exit 0;
+      }
+   } elsif ( $value ne '' ) {
+      die "$0: ENSCTL=$value is invalid!\n";
+   }
 
 } else {
 
