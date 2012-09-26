@@ -139,7 +139,7 @@
 # AROME SPECIFICS
 %arome_prep=(
  NAM_PREP_SEAFLUX=>{
-   LSEA_SBL     => '.TRUE.,',
+   LSEA_SBL     => '.FALSE.,',
  },
 );
 
