@@ -210,11 +210,16 @@ cat  >rejstat.dat <<**EOF**
   rm -f *.ps *.png fig.tar
 
   $WEBCALL -t
+
 else
   echo "No CCMA or ECMA exist!"
   echo "CCMA: $EXTRARCH/ccma_$DTG.gz"
   echo "ECMA: $EXTRARCH/ecma_conv_$DTG.gz"
 fi
+
+# Fix softlinks
+$HM_LIB/util/monitor/scr/Link2file $EXTRARCH/WebgraF || exit
+
 
 # Normal exit 
 cd $WRK

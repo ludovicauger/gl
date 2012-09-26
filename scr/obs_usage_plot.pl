@@ -112,7 +112,7 @@ FILL : while ( $firstdate <= $lastdate ) {
 @OFILES = () ;
 @CT     = () ;
 
-$i=0;
+$i = ( $lastdate % 100 ) % $fcint  ;
 while ( $i < 24) { @HOURS = (@HOURS,$i); $i+=$fcint ;} ;
 
 for $codetype ( keys(%ct) ) {
@@ -191,11 +191,11 @@ EOF
 $i=1;
 for $var (@VAR) {
   $i++ ;
-  print GP "'$FILE' using 1:$i title  '$var' with lines lt $i lw 10, ";
+  print GP "'$FILE' using 1:$i title  '$var' with lines lt $i lw 4, ";
 };
 
 $i++ ;
-print GP "'$FILE' using 1:$i title  '$lastvar' with lines lt $i lw 10\n";
+print GP "'$FILE' using 1:$i title  '$lastvar' with lines lt $i lw 4\n";
 close GP ;
 
 print "Plot $fileout.png\n";

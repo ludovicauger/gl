@@ -11,9 +11,6 @@
 
 
 my @expected_files = ('cpu','gpnorm','obsuse','spnorm');
-$do_forecast  = 0 ;
-$do_minim     = 0 ;
-
 
 push @INC, "$ENV{HM_LIB}/scr";
 require log_parser;
@@ -30,23 +27,25 @@ $outfile="$date.dat" ;
 
 # Check what we need to parse and exit if nothing is to be done.
 
-$do_forecast = 1 unless ( -s "cpu_$date.dat" && -s "gpnorm_$date.dat" && -s "spnorm_$date.dat" ) ;
-$do_minim    = 1 unless ( -s "obsuse_$date.dat" || $ENV{ANAUA} != "none" ) ;
-exit if ( $do_forecast == 0 && $do_minim == 0 ) ;
-
 $lnhdyn=0;
 my $step  ;
 open FILE, "< $infile" or die "Could not open $infile \n";
 
 SEARCH : while ( <FILE> ) {
 
-  if ( $_ =~/MINIMISATION JOB/ && $do_minim) {
+  if ( $_ =~/SURFEX OFFLINE DATA ASSIMILATION/ || $_ =~/ENTER OI_ASSIM/ ) {
+    print "Start scan surfass \n";
+    &scan_surfass ;
+    print "Complete scan surfass \n\n";
+  } ;
+
+  if ( $_ =~/MINIMISATION JOB/ ) {
     print "Start scan minim \n";
     &scan_minim ;
     print "Complete scan minim \n\n";
   } ;
 
-  if ( $_ =~/script: (.*)Forecast/ && $do_forecast) {
+  if ( $_ =~/script: (.*)Forecast/ ) {
     $step=0 ;
     print "Start scan forecast \n";
     &scan_forecast ;
@@ -78,6 +77,43 @@ sub get_codetype() {
 #####################################
 #####################################
 
+sub scan_surfass(){
+
+   %surfass = ();
+
+
+   SURF_SCAN : while ( <FILE> ) {
+
+     # Terminate scan
+     if ( $_ =~/SODA ENDS CORRECTLY/ || $_ =~/after write in PREP file/ ) { 
+        last SURF_SCAN ;
+     }; 
+
+     # Store the increments
+     if ( $_ =~ /Mean (.*) increments/ ) {
+       @tmp = split(" ",$_);
+       if ( $tmp[3] =~ /over/ ) {
+         if ( $tmp[4] =~ /inland/ ) {
+           $surfass{0}{$tmp[1]} = $tmp[6] ;
+         } else {
+           $surfass{0}{$tmp[1]} = $tmp[5] ;
+         } ;
+       } else {
+         $surfass{0}{$tmp[1]} = $tmp[3] ;
+       } ;
+     };
+
+   } ;
+
+   $outfile="surfass_$date.dat" ;
+   &print_norm($outfile,'surfass');
+
+};
+
+#####################################
+#####################################
+#####################################
+
 sub scan_forecast(){
 
    %spnorm = ();
@@ -85,9 +121,8 @@ sub scan_forecast(){
    %cpu    = ();
    @times  = () ;
 
-   my $continue = 1;
    SCAN : while ( <FILE> ) {
-     chmop ;
+     chomp ;
 
      # Terminate scan
      if ( $_ =~/END CNT3/ ) { 
@@ -99,7 +134,7 @@ sub scan_forecast(){
 
      # Check NH status
      if ( $_ =~/LNHDYN =/ ) { @tmp = split(" ",$_);
-       $lnhdyn=1 if ( $tmp[5] = ~/T/ ) ;
+       $lnhdyn=1 if ( $tmp[5] =~ /T/ ) ;
      };
 
      # Update current step
@@ -170,7 +205,6 @@ sub scan_minim () {
    print "Writing to $outfile\n";
    open OUTFILE,"> $outfile ";
 
-   my $continue = 1;
    GREP : while ( <FILE> ) {
 
      chomp ;

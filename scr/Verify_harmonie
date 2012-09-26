@@ -270,6 +270,9 @@ EOF
 ./Run_verobs_surface $WRK/Env_exp || exit
 ./Run_verobs_temp    $WRK/Env_exp || exit
 
+# Fix softlinks
+$HM_LIB/util/monitor/scr/Link2file $EXTRARCH/WebgraF || exit
+
 # Normal exit
 cd $WRK 
 rm -fr $WDIR

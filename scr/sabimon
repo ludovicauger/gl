@@ -170,7 +170,12 @@ EOF
   CURDTG=`mandtg $CURDTG + ${INT_HH}`
 done
 
+# Fix softlinks
+$HM_LIB/util/monitor/scr/Link2file $EXTRARCH/WebgraF || exit
+
+# Create a transport file
 $WEBCALL -t
+
 
 # Normal exit 
 cd $WRK

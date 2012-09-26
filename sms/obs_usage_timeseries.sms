@@ -53,6 +53,9 @@ $WEBCALL -e obs_usage -f input.js
 tar cvf fig.tar *.png
 $WEBCALL -e obs_usage -f fig.tar
 
+# Fix softlinks
+$HM_LIB/util/monitor/scr/Link2file $EXTRARCH/WebgraF || exit
+
 
 # Clean exit
 

@@ -21,7 +21,7 @@ $usage .=" -h Displays this help \n" ;
 $usage .=" -t Set type gpnorm|spnorm|costfun \n";
 $usage .=" -d DTG or subpart of DTG ( for average )\n";
 $usage .=" -n NSEARCH number of old cycles to plot \n";
-$usage .=" -f forecast intervall \n";
+$usage .=" -f forecast interval \n";
 $usage .=" -s search directory when doing average \n";
 $usage .=" -a Create an average for files matching DTG \n";
 $usage .=" -c cycle to be used for average, leave empty for all \n";
@@ -37,14 +37,16 @@ $nsearch = 0;
 $type    = "gpnorm";
 $psdir   = ".";
 $average = 0;
+$timeplot = 0;
 $cycle   = "";
 
 $n = 0 ;
-while ( <@ARGV> ) {
+INPUT : while ( <@ARGV> ) {
 
    if ( /-h/) { die $usage ; } ;
    if ( /-t/) { $type = $ARGV[($n + 1)] } ;
    if ( /-f/) { $fcint = $ARGV[($n + 1)] } ;
+   if ( /-ds/){ $sdtg = $ARGV[($n + 1)] ; $timeplot = 1 ; $n++ ; next INPUT ; } ;
    if ( /-d/) { $dtg  = $ARGV[($n + 1)] } ;
    if ( /-c/) { $cycle  = $ARGV[($n + 1)] } ;
    if ( /-s/) { $psdir  = $ARGV[($n + 1)] } ;
@@ -58,7 +60,12 @@ while ( <@ARGV> ) {
 unless ( $fcint ) { $fcint=$ENV{FCINT} or $fcint=06 ; } ;
 die $usage unless ( $dtg ) ;
 
-if ( $average ) {
+if ( $timeplot ) {
+
+  &time_plot($type,$sdtg,$dtg) ;
+  exit ;
+
+} elsif ( $average ) {
   &ave_norm ;
   $nsearch = 0 ;
   $infile="${type}_${dtg}_$cycle.dat";
@@ -100,7 +107,7 @@ $outfile="${type}_${dtg}_$cycle.dat";
    if ( $file eq $outfile ) { next SCAN ; } ;
    
    open FILE, "< $file ";  
-   print "Read $file \n";
+   print "Working with $file \n";
    @headers = split(" ",<FILE>);
    $nheaders = scalar (@headers) ;
    shift @headers ;

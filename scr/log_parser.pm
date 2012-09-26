@@ -20,11 +20,25 @@
  #LIQUID_WATER => { ymin => 1.e-9, ymax => 5.e-5, },
  #HUMI_SPECIFI => { ymin => 1.e-3, ymax => 5.e-3, },
 
- CPU => { lw => 1, },
+ CPU => { lw => 1, unit => 'seconds', },
  JO  => { xlabel => "Iterations", xscale => 1,},
  JB  => { xlabel => "Iterations", xscale => 1,},
  JC  => { xlabel => "Iterations", xscale => 1,},
  JT  => { xlabel => "Iterations", xscale => 1,},
+
+ HU2m => { title =>"Relative humidity 2m",          unit => "%",         },
+  T2m => { title =>"Temperatuer 2m",                unit => "K",         },
+
+ LST => { title =>"Lake surface temperature",       unit => "K",         },
+ SST => { title =>"Sea surface temperature",        unit => "K",         },
+  TS => { title =>"Surface temperature (nature)",   unit => "K",         },
+  TL => { title =>"Deep temperature (nature)",      unit => "K",         },
+  TL => { title =>"Deep temperature (nature)",      unit => "K",         },
+  T_ROAD3 => { title =>"Road temperature (town)",   unit => "K",         },
+  WP => { title =>"Surface soil water",             unit => "m3/m3",     },
+  WS => { title =>"Deep soil water ",               unit => "m3/m3",     },
+  TP => { title =>"Bottom layer soil water",        unit => "m3/m3",     },
+  SN => { title =>"Snow water equvivalent",         unit => "kg/m2",     },
 
 );
 
@@ -59,6 +73,12 @@ sub plot_norm {
      $yrange="";
    } ;
 
+   if ( exists($axis{$label}{unit}) ) {
+     $ylabel="$axis{$label}{unit}" 
+   } else {
+     $ylabel="" ;
+   } ;
+
    if ( exists($axis{$label}{xlabel}) ) {
       $xlabel="$axis{$label}{xlabel}" 
    } else {
@@ -66,13 +86,14 @@ sub plot_norm {
    } ;
 
    $xscale=$axis{$label}{xscale} or $xscale = 3600;
-   $lw=$axis{$label}{lw} or $lw=8;
+   $lw=$axis{$label}{lw} or $lw=4;
 
    print GP <<EOF;
     set terminal png
     set output '$fileout.png'
     set title "$label"
-    set xlabel"$xlabel" ;
+    set xlabel "$xlabel" ;
+    set ylabel "$ylabel";
     $yrange
     set grid
     plot \\
@@ -151,6 +172,79 @@ sub print_norm () {
   };
 
   close OUTFILE ;
+
+} ;
+
+###############################
+###############################
+###############################
+
+sub time_plot {
+
+ #
+ # Create gnuplot file and png plots
+ #
+
+ $type = shift @_ ;
+ $sdtg = shift @_ ;
+ $dtg  = shift @_ ;
+
+ print "$type $sdtg $dtg \n";
+
+ # Concatenate files
+ while ( $sdtg <= $dtg ) {
+   $infile="${type}_$sdtg.dat" ;
+   if ( open INFILE, "<$infile" ) {
+      @labels = split(' ',<INFILE>);
+      $times{$sdtg} = <INFILE> ;
+      print "read $sdtg \n" ;
+      close INFILE ;
+   } ;
+   $sdtg =`mandtg $sdtg + $fcint` or die "ERROR\n"; chop $sdtg;
+ } ;
+
+ # Print the temporary file
+ $fileout = "foo" ;
+ open FILEOUT, ">foo" ;
+ for $sdtg ( sort keys %times ) {
+  $ymd = substr( $sdtg, 0, 8 ) ;
+  $h   = substr( $sdtg, 8, 2 ) ;
+  $times{$sdtg} =~ s/^0 /$ymd $h / ;
+  print FILEOUT "$times{$sdtg}" ;
+ } ; 
+
+ shift @labels ;
+ $ym = substr( $sdtg, 0, 6 ) ;
+
+ $j = 2 ;
+ foreach $label (@labels) {
+
+   $j++ ;
+
+   $fileout = "${label}_${ym}";
+  
+   open GP, ">$fileout.gp";
+
+   $xlabel="Date\\nTime" ;
+
+   print GP <<EOF;
+    set terminal png
+    set output '$fileout.png'
+    set title "$axis{$label}{title} for $ym"
+    set ylabel "$axis{$label}{unit}"
+    set xlabel"$xlabel" 
+    set timefmt "%Y%m%d %H"
+    set xdata time
+    set format x "%d/%m \\n %H:00"
+    set grid
+    plot 'foo' using 1:$j notitle with lines lw 5
+EOF
+
+   print "Plot $fileout.png\n";
+   system("gnuplot $fileout.gp") ;
+
+ } ;
+
 
 } ;
 

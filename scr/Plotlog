@@ -1,11 +1,13 @@
 #!/bin/sh
+set -x 
 
 #
 # Plotlog, the main driver for parsing of IFS logfiles
 # - Scan logfiles
-# - Create grid point and spectral norm plots for the current cycle 
+# - Create cpu cost and grid point and spectral norm plots for the current cycle 
 #   as well as average over several cycles
 # - Create cost function plots for the current cycle 
+# - Plot surface assimilation increments as given by SODA logfiles
 # - Plot observation usage statistics
 # - Present all plots in WebgraF
 #
@@ -24,12 +26,12 @@ order = [0,4,1,2,3]
 
 v[0]=[$LABEL]
 t[0]=v[0]
-v[1] = ['gen_date','YYYYMMDDHH',$DTG,$DTGS]
+v[1] = ['gen_date','YYYYMMDDHH',$DTG,$DTGS,$FCINT]
 t[1] = v[1]
 v[2] = ['month_num',1,31]
 t[2] = ['month_num',1,31]
-v[3] = ['00','06','12','18']
-t[3] = ['00','06','12','18']
+v[3] = [$HOURS]
+t[3] = [$HOURS]
 v[4] = ['gen_date','YYYYMM',$MONTH,$MONTHS]
 t[4] = v[4]
 
@@ -69,22 +71,48 @@ MONTH=$( echo $DTG | cut -c1-6 )
 MONTHS=$( echo $DTGS | cut -c1-6 )
 NSEARCH=5
 
+HH=$(( $(( $DTG % 100 ))  %  $FCINT ))
+HOURS=$( perl -e "printf('%2.2i', '$HH')" )
+while [ $HH -lt $(( 24 - $FCINT )) ] ;do
+  HH=$(( $HH + $FCINT ))
+  HOURS="$HOURS $( perl -e "printf('%2.2i', '$HH')" )"
+done
+HOURS="'$( echo $HOURS | sed "s/ /\',\'/g" )'"
+
+
 # Scan the log files
 find $ARCHIVE -name "HM_Date_*.html" | xargs -l1 Scan_harmonie_log.pl
 
 # Plot the gpnom, spnorm and CPU
 if [ -s gpnorm_$DTG.dat -o -s spnorm_$DTG.dat ] ; then
 
- rm -f *.gp *.png 
-
+ #
  # Grid point and spectral norms, current and average
+ #
 
  for NORM in gpnorm spnorm ; do
    norm_plot.pl -t $NORM  -d $DTG -n $NSEARCH || exit 
    norm_plot.pl -t $NORM  -d $MONTH -a -s . || exit 
  done
 
+ tar cvf plots.tar *.png
+
+ # Create the WebgraF definition file and the page
+ GP=$( head -1 gpnorm_$DTG.dat | sed "s/# //" | sed "s/EZDIAG[0-9][0-9] //g" )
+ SP=$( head -1 spnorm_$DTG.dat | sed "s/# //" )
+
+ LABEL="'$( echo $GP $SP | sed "s/ /\',\'/g" )'"
+ webdef 'Gridpoint and spectral norms evolutaion and average values' norms
+ $WEBCALL -e norms -f plots.tar
+ $WEBCALL -e norms -f input.js
+
+ rm -f plots.tar *.png *.gp
+
+
+ #
  # Special treatment of CPU
+ #
+
  NORM=cpu
  NSEARCH=0
  norm_plot.pl -t $NORM  -d $DTG -n $NSEARCH || exit 
@@ -92,42 +120,77 @@ if [ -s gpnorm_$DTG.dat -o -s spnorm_$DTG.dat ] ; then
 
  tar cvf plots.tar *.png
 
- # Create the WebgraF definition file and the page
- GP=$( head -1 gpnorm_$DTG.dat | sed "s/# //" )
- SP=$( head -1 spnorm_$DTG.dat | sed "s/# //" )
- LABEL="'$( echo $GP $SP CPU | sed "s/ /\',\'/g" )'"
+ LABEL="'CPU'"
+ webdef 'CPU cost' $NORM
+ $WEBCALL -e $NORM -f plots.tar
+ $WEBCALL -e $NORM -f input.js
 
- webdef 'Gridpoint and spectral norms evolutaion and average values' norms
- $WEBCALL -e norms -f plots.tar
- $WEBCALL -e norms -f input.js
-
- rm -f plots.tar *.png 
+ rm -f plots.tar *.png *.gp
 
 fi
 
+#
+# Plot the surface assimilation increments
+#
+
+if [ -s surfass_$DTG.dat ] ; then
+ # Surface assimilation
+ norm_plot.pl -t surfass -d $DTG -ds $DTGS || exit
+ tar cvf plots.tar *.png
+ LABEL="'$( head -1 surfass_$DTG.dat | sed "s/# //" | sed "s/ /\',\'/g" )'"
+ 
+ echo $LABEL
+
+cat > input.js << EOF
+title='Surface assimilation increments'
+
+mname=['Parameter','Period']
+
+v[0]=[$LABEL]
+t[0]=v[0]
+v[1] = ['gen_date','YYYYMM',$MONTH,$MONTHS]
+t[1] = v[1]
+loc = ['l','t']
+
+pdir ='surfass/'
+ext='png'
+
+EOF
+
+ $WEBCALL -e surfass -f plots.tar
+ $WEBCALL -e surfass -f input.js
+ rm -f *.png  input.js *.gp
+
+fi 
+
+
+#
 # Plot the cost function
+#
+
 TARGET=costfun
 if [ -s ${TARGET}_$DTG.dat ] ; then
 
  norm_plot.pl -t $TARGET -d $DTG -n 0 || exit 
  tar cvf plots.tar *.png
 
- LABEL="'$( head -1 ${TARGET}_$DTG.dat | sed "s/# //" | sed "s/ /\',\'/g" )'"
-
  # Create WebgraF interface and page
- 
+ LABEL="'JT','JB','JO'"
  webdef 'Cost function evoultion' $TARGET
  $WEBCALL -e $TARGET -f plots.tar
  $WEBCALL -e $TARGET -f input.js
 
- rm -f plots.tar *.png
+ rm -f plots.tar *.png *.gp
 
 fi
 
 
 if [ -s obsuse_$DTG.dat ] ; then
 
+ #
 # Observation usage
+ #
+
  obs_usage_plot.pl . $MONTH
 
  tar cvf plots.tar *.png
@@ -136,6 +199,9 @@ if [ -s obsuse_$DTG.dat ] ; then
  $WEBCALL -e obs_usage -f plots.tar
 
 fi
+
+# Fix softlinks
+$HM_LIB/util/monitor/scr/Link2file $EXTRARCH/WebgraF || exit
 
 rm -f *.gp *.js *.tar
 
