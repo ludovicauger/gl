@@ -21,6 +21,7 @@
 !     15.01.08 -- A.Storto: Support to GPS-ZTD
 !     23.05.08 -- A.Storto: Support to Scatterometers data
 !     22.09.08 -- A.Storto: Better handling of TEMP subtypes
+!     25.09.12 -- E.Whelan: Better handling of BUFR types/subtypes 
 !
 !
 !     SYNOP (land/auto)      -> synop
@@ -30,13 +31,13 @@
 !     TEMP  (mobile)         -> tempm
 !     PILOT (land/ship)      -> pilo
 !     EUROPR(land/ship)      -> europ
-!     BUOY  (dribu)	     -> buoy
-!     AIREP        	     -> airep
+!     BUOY  (dribu)          -> buoy
+!     AIREP                  -> airep
 !     AMDAR                  -> amdar
 !     ACARS                  -> acars
-!     SATOB/AMV		     -> satob2,3,4,5,6,7  
-!     ATOVS		     -> amsua, amsub
-!     IASI 		     -> iasi
+!     SATOB/AMV              -> satob2,3,4,5,6,7  
+!     ATOVS                  -> amsua, amsub
+!     IASI                   -> iasi
 !     GPS-ZTD                -> gpsso
 !     QUICKSCAT              -> qscat
 !     ASCAT                  -> ascat
@@ -70,7 +71,7 @@
       INTEGER,PARAMETER :: JPELEM=80000
       INTEGER :: NTDLST(JPELEM),NTDLEN,NTDEXP(JPELEM),NTDEXL
 !--- Counters
-      INTEGER :: KSHIP,KTYPE,NSUBTYPE,IERRAMSUB,INAQUA
+      INTEGER :: KSHIP,KTYPE,NTYPE,NSUBTYPE,NDATTYPE,IERRAMSUB,INAQUA
       INTEGER :: NSYN,NSYNLAND,NSYNAUTO,NSYNREC,NSYNAUREC,NTEM,NTELAND,&
     & NTESHIP,NTEDROP,NTEMOBI,NPIL,NPILAND,NPISHIP,NBUOY,NDRIBU,&
     & NSHIP,NSA,NSS,NAS,NSSR,NSR,NSAR,NOTHER,NAIR,NAMD,NACAR,NAIRCRAFT,&
@@ -322,21 +323,28 @@
          IF( IRET.NE.0) THEN 
            SKIPTHISMES=.TRUE.
          ELSE
-    
-         NSUBTYPE=KSEC1(7)
+
+         NTYPE=KSEC1(6)
+         IF((KSEC1(7).EQ.0.OR.KSEC1(7).EQ.255).AND.KSEC1(17).GT.0)THEN
+           NSUBTYPE=KSEC1(17)
+         ELSE
+           NSUBTYPE=KSEC1(7)
+         ENDIF
+         NDATTYPE=(NTYPE*1000)+NSUBTYPE
+         WRITE (*,*) 'SHUFFLE : = ', KSEC1(6),KSEC1(7),KSEC1(17),NDATTYPE
 
 !--- HERE THE INFORMATION ABOUT OBS SUBTYPE IS COLLECTED
 !    AND USED TO ADDRESS THE MESSAGE TO THE RIGHT 
 !    OUTPUT FILE
 
-         SELECT CASE (NSUBTYPE)
+         SELECT CASE (NDATTYPE)
          
-           CASE(138) !--- QUICKSCAT
+           CASE(12138) !--- QUICKSCAT
            
             NQSCAT=NQSCAT + 1
             KTYPE=21
 
-           CASE(122) !--- ASCAT
+           CASE(12139) !--- ASCAT
            
             NASCAT=NASCAT + 1
             KTYPE=22
@@ -375,68 +383,86 @@
             SKIPTHISMES=.TRUE.
            END IF
 
-           CASE(91)   !--- PILOT LAND
+           CASE(2091)   !--- PILOT LAND
            
             NPILAND=NPILAND+1
             NPIL=NPIL+1
             KTYPE=2
 
-           CASE(92)   !--- PILOT SHIP - useless ;-) 
+           CASE(2092)   !--- PILOT SHIP - useless ;-) 
            
             NPISHIP=NPISHIP+1
             NPIL=NPIL+1
             KTYPE=2
 
-           CASE(96)   !--- EUROPROFILER
+           CASE(2096)   !--- EUROPROFILER
 
             NEUROP=NEUROP+1
             NPIL=NPIL+1
             KTYPE=8
  
-           CASE(101)   !--- TEMP LAND
+           CASE(2101)   !--- TEMP LAND
            
             NTELAND=NTELAND+1
             NTEM=NTEM+1
             KTYPE=3
 
-           CASE(102)   !--- TEMP SHIP
+           CASE(2102)   !--- TEMP SHIP
            
             NTESHIP=NTESHIP+1
             NTEM=NTEM+1
             KTYPE=9
 
-           CASE(103)   !--- TEMP DROP
+           CASE(2103)   !--- TEMP DROP
            
             NTEDROP=NTEDROP+1
             NTEM=NTEM+1
             KTYPE=10
 
-            CASE(106)   !--- TEMP MOBILE
+            CASE(2004)   !--- TEMP LAND (BUFR)
+           
+            NTELAND=NTELAND+1
+            NTEM=NTEM+1
+            KTYPE=3
+
+            CASE(2005)   !--- TEMP SHIP (BUFR)
+           
+            NTESHIP=NTESHIP+1
+            NTEM=NTEM+1
+            KTYPE=9
+            
+            CASE(2006)   !--- TEMP MOBILE (BUFR)
            
             NTEMOBI=NTEMOBI+1
             NTEM=NTEM+1
             KTYPE=23
 
-            CASE(142)   !--- AIREP
+            CASE(2106)   !--- TEMP MOBILE
+           
+            NTEMOBI=NTEMOBI+1
+            NTEM=NTEM+1
+            KTYPE=23
+
+            CASE(4142)   !--- AIREP
 
             NAIRCRAFT=NAIRCRAFT+1
             NAIR=NAIR+1
             KTYPE=5
 
-            CASE(144)   !--- AMDAR
+            CASE(4144)   !--- AMDAR
 
             NAIRCRAFT=NAIRCRAFT+1
             NAMD=NAMD+1
             KTYPE=6
 
-            CASE(145)   !--- ACAR
+            CASE(4145)   !--- ACAR
 
             NAIRCRAFT=NAIRCRAFT+1
             NACAR=NACAR + 1
             KTYPE=7
 
  
-            CASE(9)     !--- SYNOP SHIP ABBREV.
+            CASE(1009)     !--- SYNOP SHIP ABBREV.
              
            IF (LSHIP) THEN
             NSA=NSA+1
@@ -448,7 +474,7 @@
            END IF
 
 
-            CASE(11)    !--- SYNOP SHIP
+            CASE(1011)    !--- SYNOP SHIP
 
            IF (LSHIP) THEN
             NSS=NSS+1
@@ -459,7 +485,7 @@
             SKIPTHISMES=.TRUE.
            END IF
  
-            CASE(12)    !--- SYNOP SHIP RECORD
+            CASE(1012)    !--- SYNOP SHIP RECORD
 
            IF (LSHIP.AND.LRECORD) THEN
             NSR=NSR+1
@@ -470,7 +496,7 @@
             SKIPTHISMES=.TRUE.
            END IF
  
-            CASE(13)    !--- SYNOP AUTO SHIP
+            CASE(1013)    !--- SYNOP AUTO SHIP
 
            IF (LSHIP) THEN
             NAS=NAS+1
@@ -481,7 +507,7 @@
             SKIPTHISMES=.TRUE.
            END IF
  
-            CASE(14)    !--- SYNOP SHIP AUTO RECORD
+            CASE(1014)    !--- SYNOP SHIP AUTO RECORD
 
            IF (LSHIP.AND.LRECORD) THEN
             NSAR=NSAR+1
@@ -492,7 +518,7 @@
             SKIPTHISMES=.TRUE.
            END IF
  
-            CASE(19)    !--- SYNOP SHIP REDUCED
+            CASE(1019)    !--- SYNOP SHIP REDUCED
 
            IF (LSHIP) THEN
             NSSR=NSSR+1
@@ -503,86 +529,97 @@
             SKIPTHISMES=.TRUE.
            END IF
 
-            CASE(110)    !--- ZTD from GPS
+            CASE(14)    !--- ZTD from GPS (EGVAP)
 
             NGPSSOL=NGPSSOL+1
             KTYPE=20
 
-            CASE(255)    !--- RO  from GPS
+            CASE(1110)    !--- ZTD from GPS (ECMWF)
+
+            NGPSSOL=NGPSSOL+1
+            KTYPE=20
+
+            CASE(3250)    !--- RO  from GPS
 
             NGPSRO=NGPSRO+1
             KTYPE=24
  
-            CASE(21)    !--- DRIBU SURFACE
+            CASE(1021)    !--- DRIBU SURFACE
 
             NDRIBU=NDRIBU+1
             KTYPE=4
 
-            CASE(82)    !--- SATOB2
+            CASE(3082)    !--- SATOB2
 
             NSATOB=NSATOB+1
             NSATO2=NSATO2+1
             KTYPE=11
  
-            CASE(83)    !--- SATOB3
+            CASE(3083)    !--- SATOB3
 
             NSATOB=NSATOB+1
             NSATO3=NSATO3+1
             KTYPE=12
  
-            CASE(84)    !--- SATOB4
+            CASE(3084)    !--- SATOB4
 
             NSATOB=NSATOB+1
             NSATO4=NSATO4+1
             KTYPE=13
  
-            CASE(85)    !--- SATOB5
+            CASE(3085)    !--- SATOB5
 
             NSATOB=NSATOB+1
             NSATO5=NSATO5+1
             KTYPE=14
  
-            CASE(86)    !--- High resolution winds
+            CASE(3086)    !--- High resolution winds
 
             NSATOB=NSATOB+1
             NSATO6=NSATO6+1
             KTYPE=15
  
-            CASE(10)    !--- High density unified format satwind
+            CASE(5087)    !--- High density unified format satellite winds
+
+            NSATOB=NSATOB+1
+            NSATO6=NSATO6+1
+            KTYPE=15
+ 
+            CASE(3010)    !--- High density unified format satwind
 
             NSATOB=NSATOB+1
             NSATO7=NSATO7+1
             KTYPE=16
 
-            CASE(55)	!--- ATOVS data
+            CASE(3055)   !--- ATOVS data
 
-	    NATOVS=NATOVS+1
+            NATOVS=NATOVS+1
 
-	    IF (.NOT.LAMSU) THEN
-		NOTHER = NOTHER + 1
-            	SKIPTHISMES=.TRUE.
-	    ELSE
+            IF (.NOT.LAMSU) THEN
+                NOTHER = NOTHER + 1
+                SKIPTHISMES=.TRUE.
+            ELSE
                 KEL=JWORK/KSUP(6)
-		IF (KEL > KELEM) KEL=KELEM
- 		CALL BUFREX(ILEN,IBUFF,KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,&
+                IF (KEL > KELEM) KEL=KELEM
+                CALL BUFREX(ILEN,IBUFF,KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,&
      &                  KEL,CNAMES,CUNITS,JWORK,VALUES,CVALS,IRET)
-         	IF( IRET.NE.0 ) THEN
-               	   WRITE(*,*)'WARNING: ERROR IN BUFREX IERR=',IRET
+                IF( IRET.NE.0 ) THEN
+                   WRITE(*,*)'WARNING: ERROR IN BUFREX IERR=',IRET
                    SKIPTHISMES=.TRUE.
                 END IF
 
-		IF (.NOT. SKIPTHISMES) THEN
-            	   CALL BUSEL(NTDLEN,NTDLST,NTDEXL,NTDEXP,IRET)
+                IF (.NOT. SKIPTHISMES) THEN
+                   CALL BUSEL(NTDLEN,NTDLST,NTDEXL,NTDEXP,IRET)
                    IF( IRET.NE.0 ) THEN
-               		WRITE(*,*)'WARNING: ERROR IN BUSEL IERR=',IRET
-               		SKIPTHISMES = .TRUE.
+                        WRITE(*,*)'WARNING: ERROR IN BUSEL IERR=',IRET
+                        SKIPTHISMES = .TRUE.
                    END IF
                 END IF
 
                 IF (.NOT. SKIPTHISMES) THEN
 
-		    ISENSOR = 15
-		    ISATID  = 1023
+                    ISENSOR = 15
+                    ISATID  = 1023
                     DO JJ=1,21
                        IF( VALUES(JJ).LT.1.E+38 ) THEN
                           IF( NTDEXP(JJ).EQ.2048) ISENSOR=NINT(VALUES(JJ))
@@ -590,63 +627,63 @@
                        END IF
                     END DO
 
-		END IF
+                END IF
 
-		IF (ISENSOR .eq. 3 ) THEN 			! AMSU-A
-			KTYPE=17	
-			NAMSUA=NAMSUA+1
-		ELSEIF (ISENSOR .eq. 4 ) THEN			! AMSU-B
-			KTYPE=18	
-			NAMSUB=NAMSUB+1
-		ELSEIF (ISENSOR .eq. 15 .and. ISATID .ge. 3 & 	! METOP-MHS
-		& .and. ISATID .le. 10 ) THEN
-			KTYPE=18	
-			NMHS=NMHS+1
+                IF (ISENSOR .eq. 3 ) THEN                       ! AMSU-A
+                        KTYPE=17
+                        NAMSUA=NAMSUA+1
+                ELSEIF (ISENSOR .eq. 4 ) THEN                   ! AMSU-B
+                        KTYPE=18
+                        NAMSUB=NAMSUB+1
+                ELSEIF (ISENSOR .eq. 15 .and. ISATID .ge. 3 &   ! METOP-MHS
+                & .and. ISATID .le. 10 ) THEN
+                        KTYPE=18        
+                        NMHS=NMHS+1
                 ELSEIF (ISENSOR .eq. 15 .and. ISATID .ge. 206 &  ! ATOVS-MHS
                 & .and. ISATID .le. 224 ) THEN
                         KTYPE=18
                         NMHS=NMHS+1
-		ELSE				! SKIP
-			NATOTHER=NATOTHER+1
-            	        SKIPTHISMES=.TRUE.
-		END IF
+                ELSE                                             ! SKIP
+                        NATOTHER=NATOTHER+1
+                        SKIPTHISMES=.TRUE.
+                END IF
 
-		IF ( 	(ISATID .ne. 3 ) .and. &	! METOP-A
-		& 	(ISATID .ne. 4 ) .and. &	! METOP-B
-		& 	(ISATID .ne. 5 ) .and. &	! METOP-C
-		& 	(ISATID .ne.200) .and. &	! NOAA-8
-		& 	(ISATID .ne.201) .and. &        ! NOAA-9
-		& 	(ISATID .ne.202) .and. &        ! NOAA-10
-		& 	(ISATID .ne.203) .and. &        ! NOAA-11
-		& 	(ISATID .ne.204) .and. &        ! NOAA-12
-		& 	(ISATID .ne.205) .and. &        ! NOAA-14
-		& 	(ISATID .ne.206) .and. &        ! NOAA-15
-		& 	(ISATID .ne.207) .and. &        ! NOAA-16
-		& 	(ISATID .ne.208) .and. &        ! NOAA-17
-		& 	(ISATID .ne.209) .and. &        ! NOAA-18
-                &       (ISATID .ne.223) .and. &        ! NOAA-19
-                &       (ISATID .ne.224) ) then         ! NOAA-20 (NPP)
-	   		INAQUA = INAQUA + 1
-			SKIPTHISMES=.TRUE.
-		ELSE
-			IF (ISATID .ge. 200) THEN
-                               IF (ISATID .le. 209) THEN
-                                    INOAA=( ISATID - 200) + 1
-                                 END IF
-                                 IF (ISATID .eq. 223) THEN
-                                    INOAA=( ISATID - 213 ) + 1
-                                 END IF
-				NOAA_COUNT(INOAA) = NOAA_COUNT(INOAA) + 1
-			ELSE
-				IMETOP=( ISATID - 4 ) + 1
-				METOP_COUNT(IMETOP) = METOP_COUNT(IMETOP) + 1
-			END IF
-		END IF
+                IF (      (ISATID .ne. 3 ) .and. &        ! METOP-A
+                &  (ISATID .ne. 4 ) .and. &        ! METOP-B
+                &  (ISATID .ne. 5 ) .and. &        ! METOP-C
+                &  (ISATID .ne.200) .and. &        ! NOAA-8
+                &  (ISATID .ne.201) .and. &        ! NOAA-9
+                &  (ISATID .ne.202) .and. &        ! NOAA-10
+                &  (ISATID .ne.203) .and. &        ! NOAA-11
+                &  (ISATID .ne.204) .and. &        ! NOAA-12
+                &  (ISATID .ne.205) .and. &        ! NOAA-14
+                &  (ISATID .ne.206) .and. &        ! NOAA-15
+                &  (ISATID .ne.207) .and. &        ! NOAA-16
+                &  (ISATID .ne.208) .and. &        ! NOAA-17
+                &  (ISATID .ne.209) .and. &        ! NOAA-18
+                &  (ISATID .ne.223) .and. &        ! NOAA-19
+                &  (ISATID .ne.224) ) then         ! NOAA-20 (NPP)
+                        INAQUA = INAQUA + 1
+                        SKIPTHISMES=.TRUE.
+                ELSE
+                        IF (ISATID .ge. 200) THEN
+                           IF (ISATID .le. 209) THEN
+                              INOAA=( ISATID - 200) + 1
+                           END IF
+                           IF (ISATID .eq. 223) THEN
+                              INOAA=( ISATID - 213 ) + 1
+                           END IF
+                           NOAA_COUNT(INOAA) = NOAA_COUNT(INOAA) + 1
+                        ELSE
+                           IMETOP=( ISATID - 4 ) + 1
+                           METOP_COUNT(IMETOP) = METOP_COUNT(IMETOP) + 1
+                        END IF
+                END IF
 
 
             END IF
 
-           CASE(240)    !--- IASI
+           CASE(3240)    !--- IASI
 
             NIASI=NIASI+1
             KTYPE=19
@@ -781,16 +818,15 @@
       WRITE(*,*) ' '
       WRITE(*,*) '      ** Satellites inventory ** '    
 
-	DO II=1,MAX_NOAA
-		IF (NOAA_COUNT(II) .gt. 0) &
-	& WRITE(*,*) '      ',CNOAA(II),'                 :', NOAA_COUNT(II)
-	END DO
+        DO II=1,MAX_NOAA
+                IF (NOAA_COUNT(II) .gt. 0) &
+        & WRITE(*,*) '      ',CNOAA(II),'                 :', NOAA_COUNT(II)
+        END DO
 
-	DO II=1,MAX_METOP	
-		IF (METOP_COUNT(II) .gt. 0) &
-	& WRITE(*,*) '      ',CMETOP(II),'                 :', METOP_COUNT(II)
-
-	END DO
+        DO II=1,MAX_METOP
+                IF (METOP_COUNT(II) .gt. 0) &
+        & WRITE(*,*) '      ',CMETOP(II),'                 :', METOP_COUNT(II)
+        END DO
 
       WRITE(*,*) '      UNSUPPORTED SATELLITES  :',  INAQUA
       WRITE(*,*) ' '
