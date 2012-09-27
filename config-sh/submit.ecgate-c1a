@@ -173,13 +173,13 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
                   'Build_gmkpack');
 
 # Serial batch jobs on c1a
-@serial_c1a_list = ('default','RunBatodb','RunCanari','Prep_ini_surfex',
+@serial_c1a_list = ('default','RunBatodb','Prep_ini_surfex',
                 'OI_main','gl_bd','Testbed_comp',
                 'Prepare_pgd_fa','Prepare_pgd_lfi');
 
 # Parallel batch jobs on c1a
 @par_list = ('Dfi','Forecast','Postpp','Postpp_all','e927_bd','RunScreening','RunMinim','Build_rootpack',
-	     '4DVprolog','4DVtraj','4DVminim','4DVscreen','fph2l','fpl2h_fg','fpl2h_an','Makeup');
+	     '4DVprolog','4DVtraj','4DVminim','4DVscreen','fph2l','fpl2h_fg','fpl2h_an','Makeup','RunCanari');
 
 
 # First guess must be submitted if it is a single obs experiment
@@ -274,13 +274,13 @@ for $task ( 'Postpp','Postpp_all','fph2l' ) {
     $job_list{$task}{'ZNPROCY'}       = 'export NPROCY=3' ;
 }
 
-for $task ( '4DVprolog','fpl2h_fg','fpl2h_an' ) {
-    $job_list{$task}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = 6' ;
+for $task ( 'RunCanari','4DVprolog','fpl2h_fg','fpl2h_an' ) {
+    $job_list{$task}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = 12' ;
     $job_list{$task}{'NODE'}          = $submit_type.'node = 1' ;
-    $job_list{$task}{'RESOURCES'}     = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(8000 MB)' ;
-    $job_list{$task}{'ZNPROC'}        = 'export NPROC=6' ;
+    $job_list{$task}{'RESOURCES'}     = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(4000 MB)' ;
+    $job_list{$task}{'ZNPROC'}        = 'export NPROC=12' ;
     $job_list{$task}{'ZNPROCX'}       = 'export NPROCX=1' ;
-    $job_list{$task}{'ZNPROCY'}       = 'export NPROCY=6' ;
+    $job_list{$task}{'ZNPROCY'}       = 'export NPROCY=12' ;
 }
 
 # Set NPOOLS correctly
@@ -291,7 +291,6 @@ $job_list{'RunCanari'}{'ZNPOOLS'}   = 'export NPOOLS='.$npools_canari ;
 
 # Set Memory correctly
 $job_list{'RunBatodb'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(16000 MB)' ;
-$job_list{'RunCanari'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(16000 MB)' ;
 
 ###########################
 # End of user definitions #
