@@ -49,7 +49,8 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
  twork(:,:,:),           &
  fwork(:,:,:),           &
  zweights(:,:,:),        &
-    xx(:,:,:,:)
+    xx(:,:,:,:),         &
+   ahl(:)
 
  REAL(KIND=jprb) :: zh(1)
 
@@ -336,10 +337,14 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
     ALLOCATE(fi(geo%nlon,geo%nlat,geo%nlev+1))
 
     !
-    ! Calculate geopotential
+    ! Calculate geopotential and make sure the top is well defined
     !
 
-    CALL gpocom(fis,ps,t,q,fi,ah,bh,geo%nlon,geo%nlat,geo%nlev)
+    ALLOCATE(ahl(geo%nlev+1)) 
+    ahl = ah
+    ahl(1) = ah(2)/4._JPRB
+    CALL gpocom(fis,ps,t,q,fi,ahl,bh,geo%nlon,geo%nlat,geo%nlev)
+    DEALLOCATE(ahl)
  
  ENDIF
 
