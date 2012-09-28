@@ -7,6 +7,8 @@ push @INC, split(":",$ENV{PATH});
 eval 'require "Env_submit"' ;
 if ( $@ ) { print STDERR "$@\n"; }
 
+require $ENV{HM_LIB}.'/msms/harmonie.pm';
+
 $instructions = <<EOI;
 This file is the data file to be used by "Submit.pl".
 A job file will be constructed and this job file will be submitted
@@ -72,7 +74,39 @@ if ( $dtg eq $ENV{DTGBEG} and
      $complete = 1 if ( $ENV{ANASURF} ne 'none' and ($SMSNAME =~ m~Boundaries/Prep_ini_surfex~ )) ;
 }
 
-exit if $complete;
+# a sample algorithm (how to vary LL with time of day: long forecast at main hours only) 
+# note that still LL may be overwritten by a command-line argument 
+if ( $ENV{LLMAIN} ) { 
+   # Run shorter forecasts at 06/18 if LLMAIN is set
+   if ( exists $ENV{ENSMBR} and $ENV{ENSMBR} >= 0 ) {
+      $llshort = sprintf("%02d", &Env('FCINT',$ENV{ENSMBR}));
+   } else {
+      $llshort = sprintf("%02d", $ENV{FCINT});
+   }
+   if ( $HH % 12 ) { $LL = $llshort; } else { $LL = $ENV{LLMAIN}; } 
+} else { 
+   $LL=$ENV{LL}; 
+}
+
+# Set boundary jobs that have nothing to do complete immediately,
+# without invoking background or batch jobs
+if ( $SMSNAME =~ m|Boundaries/(\w*)/?LBC(\d+)/| ) {
+   $mll = $2;
+   $mbr = $1;
+   if ( $mbr =~ /^Mbr(\d{3})$/ ) {
+      $mbr = $1;
+   } else {
+      $mbr = -1;
+   }
+   $bdint = &Env('BDINT',$mbr);
+   $bdllmax = int( ($LL - 1)/$bdint + 1 ) * $bdint;
+   $complete = 1 if ($mll > $bdllmax);
+}
+
+if ( $complete ) {
+   print STDERR "$SMSNAME was set complete by submission.db\n";
+   exit;
+}
 
 # replace a directory structure by a long title, separated by % - signs:
 $smsname = $SMSNAME; $smsname =~ s~/~%~g;
@@ -130,18 +164,7 @@ $SETENV = ${"HM_LIB$host"} . "/config-sh/PseudoEnvironment";
 
 $headers	= &Headers ( $SMSNAME,$submit_commands,$kill_cmd );
 
-# Handle different forecast lengths 
-# a sample algorithm (how to vary LL with time of day: long forecast at main hours only) 
-# note that still LL may be overwritten by a command-line argument 
- 
-if ( $ENV{LLMAIN} ) { 
-   # Run shorter forecasts at 06/18 if LLMAIN is set 
-   $llshort = sprintf("%02d", $ENV{FCINT}); 
-   if ( $HH % 12 ) { $LL = $llshort; } else { $LL = $ENV{LLMAIN}; } 
-} else { 
-  $LL=$ENV{LL}; 
-}
- 
+# Handle different forecast lengths, $LL is computed above 
 $headers.= "LL=$LL\n" if ($LL ne '');
 
 # create trailers

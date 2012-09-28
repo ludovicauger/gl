@@ -1,6 +1,7 @@
 #!/usr/bin/perl 
 
-require($ENV{'HM_LIB'}."/scr/bd_settings.pm");
+require($ENV{HM_LIB}.'/scr/bd_settings.pm');
+require($ENV{HM_LIB}.'/msms/harmonie.pm');
 
 # Find best fitted boundaries in BDPATH
 #
@@ -111,6 +112,9 @@ $strategy   = $ENV{BDSTRATEGY};
 $bdint      = $ENV{BDINT};
 $host_model = $ENV{HOST_MODEL};
 $bdcycle    = &get_bdcycle ;
+$ensmbr     = $ENV{ENSMBR};
+$ensbdmbr   = &Env('ENSBDMBR',$ensmbr);
+if ( $ensbdmbr eq '' and $ensmbr >= 0 ) { $ensbdmbr = $ensmbr };
 
 if ( ( $strategy eq 'eps_ec'  or $strategy eq 'enda' ) && $host_model ne 'ifs') { die "$strategy only meaningful for HOST_MODEL=ifs\n"; } ;
 
@@ -124,7 +128,8 @@ print "     BDINT: $bdint\n";
 print "   BDCYCLE: $bdcycle\n";
 print "  STRATEGY: $strategy\n";
 print "     BDDIR: $ENV{BDDIR}\n";
-print "    ENSMBR: $ENV{ENSMBR}\n";
+print "    ENSMBR: $ensmbr\n";
+print "  ENSBDMBR: $ensbdmbr\n";
 if ( $ENV{BDFILE}     ) { 
      $rules{$host_model}{BDFILE}     = $ENV{BDFILE}      ; 
      print "    BDFILE: $ENV{BDFILE}\n";
@@ -189,15 +194,13 @@ print "# BDFILE                is the input boundary file\n";
 print "# BDFILE_REQUEST_METHOD is the method to the request BDFILE from e.g. MARS, ECFS or via scp\n\n";
 
 
-$i = 0;
+for ($i=0; $i <= $ll + $bdint - 1; $i += $bdint) {
 
-for ($i; $i <= $ll + $bdint - 1; $i = $i + $bdint) {
-
-     $nsearch = 0;
+  $nsearch = 0;
   $found_file_bd = 0;
   $found_file_sfx = 0;
 
-  SEARCH : while ( $found_file == 0 && $found_file_sfx == 0 ) { 
+  SEARCH : while ( $found_file_bd == 0 && $found_file_sfx == 0 ) { 
 
     $int_bdfile = $rules{$host_model}{INT_BDFILE} ;
     $bdpath     = $rules{$host_model}{BDDIR} ;
@@ -446,17 +449,17 @@ for ($i; $i <= $ll + $bdint - 1; $i = $i + $bdint) {
            $write_surf_ini = 0;
          }
           if ( $write_bd ) { print "$pi|$vdtg $bdpath\n";} 
-       } ;
+       }
        
        if ( $write_bd ) { $found_file_bd = 1;}
        if ( $write_surf_ini == 0 ) {$found_file_sfx = 1;}
-    } ;
+    }
 
-   } ;
+   }
 
-} ;
+}
 
-sub change_key(){
+sub change_key {
 
  my ($old,$new,$tmp) = @_ ;
 

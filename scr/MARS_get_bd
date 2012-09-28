@@ -37,6 +37,7 @@ unset SOURCE
     FILE=marsreq$$
 LEVELIST=ALL
 ENSMBR=${ENSMBR--1}
+[ "$ENSBDMBR" ] && ENSMBR=$ENSBDMBR
 
 while getopts c:f:d:h:i:l:m:s:t: opt; do
    case $opt in
@@ -362,7 +363,7 @@ $MARS_COMMAND,
     NUMBER = $ENSMBR,
 EOF
 else
-cat >> $FILE <<EOF         
+cat >> $FILE <<EOF
 $MARS_COMMAND,
 EOF
 

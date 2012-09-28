@@ -15,12 +15,11 @@
 ##
 
 %env = (
-##	'ANAATMO' => { '000' => '3DVAR', '001' => '3DVAR' },
-##	'ANAATMO' => { '000' => '3DVAR' },
-##	'PHYSICS' => [ 'arome', 'alaro' ],
-##	'ENSCTL' => [ '000', '001' ],
-##	'ENSCTL' => [ '000' ],
-###
+##        'ANAATMO' => { 0 => '3DVAR', 1 => '3DVAR' },
+##        'FCINT'   => { 0 => 6,       1 => 6 },
+##        'PHYSICS' => [ 'arome','alaro','alaro','arome' ],
+##        'ENSCTL'  => [ '000',  '001',  '001',  '000' ],
+##        'ENSBDMBR' => [ 0, 0, 1..50 ],
 ### Normally NO NEED to change the variables below
 	'ARCHIVE' => '${ARCHIVE}mbr@EEE@/',
 	'CLIMDIR' => '$CLIMDIR/mbr@EEE@',

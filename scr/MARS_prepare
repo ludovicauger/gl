@@ -19,14 +19,14 @@ if [ $MODE == "STAGE" ] ; then
   # Step to the current DTG
   #
 
-  while [ $DTG -lt $DTGBEG ] ; do
-    DTG=$( mandtg $DTG + $FCINT ) 
-  done
+  if [ $DTG -lt $DTGBEG ]; then
+    DTG=$DTGBEG
+  fi
 
 fi
 
 HH=$( mandtg -hour $DTG ) 
-MAXDIFF=$( expr 24 - $HH )
+MAXDIFF=$(( 24 - $HH ))
 SDTG=$DTG
 DIFF=0
 LWRK=$WRK
@@ -87,7 +87,7 @@ if [ -s $WRK/mars_$MODE ] ; then
 
   #
   # Sort the requests and make sure we do not call MARS more than
-  # ones for every unique request
+  # once for every unique request
   #
 
   pp_marsreq.pl < $WRK/mars_$MODE > $WRK/mars_${MODE}_sorted
@@ -102,14 +102,14 @@ if [ -s $WRK/mars_$MODE ] ; then
   while [ $mars_failed -eq 1 -a $i -le 2 ] ; do
      mars_failed=0
      mars $WRK/mars_${MODE}_sorted || { mars_failed=1 ; }
-     i=$( expr $i + 1 )
+     i=$(( $i + 1 ))
   done
 
   [[ $mars_failed -eq 1 ]] && { echo "MARS failed in MODE $MODE" ; exit 1 ; }
 
 else
 
- echo "All MARS files available, no $MDOE launched"
+ echo "All MARS files available, no $MODE launched"
 
 fi
 

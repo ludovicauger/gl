@@ -168,12 +168,14 @@ BDSTRATEGY=simulate_operational # Which boundary strategy to follow
 
 SURFEX_PREP="no"                # Use offline surfex prep facility (Alt. gl + Fullpos + prep )
 
-# *** Ensemble mode settings ***
+# *** Ensemble mode general settings. ***
+# *** For member specific settings use msms/harmonie.pm ***
 ENSMSEL=                                # Ensemble member selection, comma separated list, and/or range(s):
                                         # m1,m2,m3-m4,m5-m6:step    mb-me == mb-me:1 == mb,mb+1,mb+2,...,me
                                         # 0=control. ENSMFIRST, ENSMLAST, ENSSIZE derived automatically from ENSMSEL.
-ENSINIPERT=bnd                          # Ensemble perturbation method (bnd). Not yet implemented: etkf, hmsv, slaf.
-ENSCTL=0                                # Which member is my control member? Needed for ENSINIPERT=bnd
+ENSINIPERT=                             # Ensemble perturbation method (bnd). Not yet implemented: etkf, hmsv, slaf.
+ENSCTL=                                 # Which member is my control member? Needed for ENSINIPERT=bnd. See harmonie.pm.
+ENSBDMBR=                               # Which host member is used for my boundaries? Use harmonie.pm to set.
 ENSMFAIL=                               # Failure tolerance for all members. Not yet implemented.
 ENSMDAFAIL=                             # Failure tolerance for members doing own DA. Not yet implemented.
 
@@ -287,7 +289,7 @@ export INT_BDFILE INT_SINI_FILE
 export TL_TEST AD_TEST
 export ECOCLIMAP_VERSION
 
-export ENSMSEL ENSINIPERT ENSCTL ENSMFAIL ENSMDAFAIL
+export ENSMSEL ENSBDMBR ENSINIPERT ENSCTL ENSMFAIL ENSMDAFAIL
 
 # Define your testbed list here
 # The definition of the different configurations can be found in scr/Harmonie_testbed.pl

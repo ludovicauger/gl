@@ -24,7 +24,7 @@ open FILE, "< $ifile" or die "Could not open $ifile\n";
 %oper_hours = ();
 %scda_hours = ();
 
-@ensmbr = ();
+@ensbdmbr = ();
 $ensctrl = -1;
 
 @non_scda_strategies = ('enda','eps_ec');
@@ -45,27 +45,27 @@ while ( <FILE> ) {
 
     if ( grep /$TMP[1]/,@non_scda_strategies) { $do_scda = 0 ; }
   
- } elsif ( /ENSMBR:/  ) {
+ } elsif ( /ENSBDMBR:/  ) {
     
-    # Extract the ensemble member
+    # Extract the ensemble boundary member
     # the control member is handled separately
     @TMP = split(' ');
     $TMP[1] =~ s/ //g;
     $TMP[1] = $TMP[1]*1;
     if ( $TMP[1] > 0 ) { 
-      unless ( grep /$TMP[1]/,@ensmbr) { push @ensmbr , $TMP[1] ; }
+      unless ( grep /$TMP[1]/,@ensbdmbr) { push @ensbdmbr, $TMP[1] ; }
       $is_ensemble = 1;
-    } elsif ( $TMP[1] eq 0 ) {
+    } elsif ( $TMP[1] == 0 ) {
       $ensctrl = 0;
       $is_ensemble = 1;
-    } ;
+    }
   
  } elsif ( /^[0-9]{3}\|/  ) {
 
     @TMP = split(' ');
 
     #
-    # Extract file names and check for existance
+    # Extract file names and check for existence
     #
 
     $int_bdfile = $TMP[1];
@@ -110,13 +110,11 @@ while ( <FILE> ) {
 $number="";
 $ensmbr="";
 if ( $is_ensemble ) { 
-   if (scalar(@ensmbr) > 0 ) { 
-     @ensmbr = sort @ensmbr ;
-     $ensmbr = join("/", @ensmbr ); 
-     $ensmbr = " -m $ensmbr" ;
-   } ;
+   if (scalar(@ensbdmbr) > 0 ) { 
+     $ensmbr = ' -m '. join('/', sort @ensbdmbr); 
+   }
    $number = ".[number]"; 
-} ;
+}
 
 for $date ( sort keys %{dates} ) {
 
@@ -140,16 +138,16 @@ for $date ( sort keys %{dates} ) {
        system("$syscall");
      }
 
-  } ;
+  }
 
   if ( exists ( $scda_hours{$date} ) ) {
     $hh = join("/", @{ $scda_hours{$date} } );
     $syscall = "$basecall -h $hh -s SCDA -t ${basefile}" ;
     print "$syscall \n";
     system("$syscall");
-  } ;
+  }
 
-} ;
+}
 
 #
 # and second for LL=0
