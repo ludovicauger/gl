@@ -162,6 +162,7 @@ while [ $FF -le $BDLL ] ; do
    II=$( expr $II + 1 )
 done
 
+ln -sf $WRK/fc_start ELSCF${CNMEXP}ALBC"000"
 #
 # Execute
 #
