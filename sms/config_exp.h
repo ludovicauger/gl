@@ -101,6 +101,7 @@ SST=BOUNDARY                            # Which SST fields to be used in surface
                                         # BOUNDARY          : SST interpolated from the boundary file. ECMWF boundaries utilize a special method.
                                         #                     HIRLAM and HARMONIE boundaries applies T0M which should be SST over sea. 
 LSMIXBC=no                              # Spectral mixing of LBC0 file before assimilation
+[ "$ANAATMO" = 3DVAR ] && LSMIXBC=yes
 JB_INTERPOL=no                          # Interpolation of structure functions from a pre-defined domain to your domain
 
 FCINT=06                                # Assimilation cycle interval [h]
