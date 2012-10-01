@@ -16,7 +16,8 @@ default.sms:  the default SMS container
  HM_FOLLOW=$( dirname $HM_DATA )
     MY_EXP=${EXP}_child
 
- # Archive data from this experiment
+ # Archive data from this experiment, remove existing archive first
+ [[ -s $HM_DATA/archive_$TEST_EXP ]] && rm -rf $HM_DATA/archive_$TEST_EXP
  mv $HM_FOLLOW/$MY_EXP/archive $HM_DATA/archive_$TEST_EXP || true
 
  # Wait a bit before we submit next experiment
