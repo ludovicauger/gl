@@ -27,17 +27,16 @@
  JT  => { xlabel => "Iterations", xscale => 1,},
 
  HU2m => { title =>"Relative humidity 2m",          unit => "%",         },
-  T2m => { title =>"Temperatuer 2m",                unit => "K",         },
+  T2m => { title =>"Temperature 2m",                unit => "K",         },
 
  LST => { title =>"Lake surface temperature",       unit => "K",         },
  SST => { title =>"Sea surface temperature",        unit => "K",         },
   TS => { title =>"Surface temperature (nature)",   unit => "K",         },
-  TL => { title =>"Deep temperature (nature)",      unit => "K",         },
-  TL => { title =>"Deep temperature (nature)",      unit => "K",         },
+  TP => { title =>"Deep soil temperature (nature)", unit => "K",         },
   T_ROAD3 => { title =>"Road temperature (town)",   unit => "K",         },
-  WP => { title =>"Surface soil water",             unit => "m3/m3",     },
-  WS => { title =>"Deep soil water ",               unit => "m3/m3",     },
-  TP => { title =>"Bottom layer soil water",        unit => "m3/m3",     },
+  WS => { title =>"Surface soil water",             unit => "m3/m3",     },
+  WP => { title =>"Root soil water ",               unit => "m3/m3",     },
+  TL => { title =>"Root frozen soil water",         unit => "m3/m3",     },
   SN => { title =>"Snow water equvivalent",         unit => "kg/m2",     },
 
 );
