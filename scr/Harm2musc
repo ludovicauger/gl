@@ -21,6 +21,7 @@ trap "Trapbody $WDIR ; exit 1" 0
 
 set -x
 
+ export DR_HOOK=0
  INDIR=""
  OUTDIR=$WRK
 
