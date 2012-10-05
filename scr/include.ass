@@ -366,7 +366,8 @@ fi
 #---------------------------------------------------
 # BIAS CORRECTION SETTINGS
 #---------------------------------------------------
-export LVARBC="T"        # T|F
+export LVARBC="F"        # T|F
+[ $AMSUA_OBS -eq 1 -o  $AMSUA_OBS -eq 1 -o $IASI_OBS -eq 1 ] && LVARBC="T"
 
 # Start with empty VARBC coefficients
 export VARBC_COLD_START=no # yes|no
