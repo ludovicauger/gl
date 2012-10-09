@@ -409,7 +409,9 @@ END DO
 !-------------------------------------------------------------------------
 
 ! VERBOSE_OUTPUT
-
+             IF ( LDEBUG ) THEN
+               WRITE(*,*) 'RECORD NUMBER: ',N_MESS
+             ENDIF
              IF(LBUFRVERBOSE) THEN
                CALL BUPRS0(KSEC0)
                CALL BUPRS1(KSEC1)
@@ -418,7 +420,7 @@ END DO
                & KVALS,VALUES,KSUP,KSEC1,IERR)
                WRITE(NULOUT,*) '---------------------------'
                DO II=1,13
-                  WRITE(NULOUT,'(A,I2.2,A,E12.6)') 'VALUES(',II,')=',VALUES(II)
+                  WRITE(NULOUT,'(A,I2.2,A,E13.6)') 'VALUES(',II,')=',VALUES(II)
                END DO
                   WRITE(NULOUT,*) '---------------------------'
              ENDIF
@@ -472,6 +474,8 @@ END DO
 
      IF (.NOT.SKIPTHIS) THEN
 
+       ZALAT=ZVERR
+       ZALON=ZVERR
 !--- First, look for Coarse accuracy coordinates
 
           DO J=1,21
@@ -490,12 +494,13 @@ END DO
               END IF
           END DO
 
-         IF ( (ZALAT.LT. ZLATS) .OR. (ZALAT .GT.ZLATN) .OR. &
-        & (ZALON .LT. ZLONW) .OR. (ZALON .GT. ZLONE) ) THEN
-           SKIPTHIS=.TRUE.
-           NSKIPPED(7) = NSKIPPED(7) + 1
-         END IF
-
+         IF (( ZALAT .NE. ZVERR ) .AND. ( ZALON .NE. ZVERR )) THEN
+           IF ( (ZALAT.LT. ZLATS) .OR. (ZALAT .GT.ZLATN) .OR. &
+          & (ZALON .LT. ZLONW) .OR. (ZALON .GT. ZLONE) ) THEN
+             SKIPTHIS=.TRUE.
+             NSKIPPED(7) = NSKIPPED(7) + 1
+           END IF
+         ENDIF
       END IF
 
     END IF
@@ -530,7 +535,13 @@ END DO
 
 
                  DO J=ISTART+(JLEV-1)*7,ISTART+JLEV*7-1
-                    IF( NTDEXP(J).EQ. 7004 ) PS(JLEV)   = VALUES(J)*0.01
+                    IF( NTDEXP(J).EQ. 7004 ) THEN
+                      IF (VALUES(J) .LT. 1.E+38 ) THEN
+                        PS(JLEV)   = VALUES(J)*0.01
+                      ELSE
+                        SKIPTHISLEV=.TRUE.
+                      ENDIF
+                    ENDIF
                     IF( NTDEXP(J).EQ.10003 ) GP(JLEV)   = VALUES(J)
                     IF( NTDEXP(J).EQ.12001 ) TT(JLEV)   = VALUES(J)
                     IF( NTDEXP(J).EQ.12003 ) TD(JLEV)   = VALUES(J)
