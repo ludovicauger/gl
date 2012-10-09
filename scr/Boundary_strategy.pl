@@ -182,6 +182,15 @@ if ( ( $strategy eq 'enda' )
    $hh_offset = $hh % $bdcycle;
 }
 
+if ( $hh == 3 || $hh == 9 || $hh == 15 || $hh == 21 ) {
+   if ( ( $strategy eq 'simulate_operational' ) {
+      $hh_offset = 9;
+   } else {
+      $hh_offset = 3;
+   } ;
+   $mdtg=`mandtg $dtg + -$hh_offset`; chop $mdtg; $first_dtg=$mdtg;
+}
+
 print " HH_OFFSET: $hh_offset\n";
 
 print "\n# The output bdstrategy file has the format of \n";
