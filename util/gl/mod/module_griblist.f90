@@ -7,7 +7,7 @@ MODULE griblist
  USE glkind, ONLY: jpim,jprb
  USE typez,            ONLY : gribkey,gribhead,geometry,init_geo
  USE sections
- USE namelist_control, ONLY : maxkey
+ USE namelist_control, ONLY : maxkey,input_format
  USE fa_and_grib,      ONLY : grib_text
  USE mars  
 
@@ -848,19 +848,32 @@ MODULE griblist
 
     CHARACTER(LEN=*), INTENT(IN) :: prefix
 
-    CHARACTER(LEN=100) :: txt = ' ',tmp = ' ', unit = ' '
+    CHARACTER(LEN=100) :: tmp = ' ', unit = ' '
     CHARACTER(LEN=200) :: wrk = ' '
+    CHARACTER(LEN=19) :: par,dtg
+    CHARACTER(LEN=35) :: txt = ''
+    CHARACTER(LEN=56) :: mmm = ''
+    CHARACTER(LEN=4) :: nnn,f0
+    CHARACTER(LEN=8) :: tri
 
     TYPE(gribkey) :: key
 
+    wrk = ''
+    txt = ''
     CALL grib_text(key,txt,unit)
 
-    ! Write the basic information
-    WRITE(wrk,'(1X,2(I3.3,A1),I5.5,A1,I3.3,A1,I4,I2.2,3(I2.2,A),I4.4)')     &
-    key%GGG,':', &
-    key%PPP,'-', &
-    key%LLL,'-', &
-    key%TTT,'@', &
+    IF ( key%ggg > 0 ) THEN
+      ! Write the basic information
+      WRITE(par,'(1X,2(I3.3,A1),I5.5,A1,I3.3,A1)')     &
+      key%GGG,':', &
+      key%PPP,'-', &
+      key%LLL,'-', &
+      key%TTT,'@'
+    ELSE
+      WRITE(par,'(19X)')
+    ENDIF
+
+    WRITE(dtg,'(I4,I2.2,3(I2.2,A),I4.4)')     &
     key%yy,      &
     key%mm,      &
     key%dd,'_',  &
@@ -873,34 +886,41 @@ MODULE griblist
       wrk = ' '//TRIM(prefix)//TRIM(wrk)
     ENDIF
 
-    ! Add forecast start interval
-    IF ( key%f0 /= 0 ) THEN
-       tmp = ''
-       WRITE(tmp,'(A,I2.2)')'-',key%f0
-       wrk = TRIM(wrk)//TRIM(tmp)
+    IF ( key%ggg > 0 ) THEN
+      ! Add forecast start interval
+      IF ( key%f0 /= 0 ) THEN
+         WRITE(f0,'(A1,I2.2)')'-',key%f0
+      ELSE
+         WRITE(f0,'(3X)')
+      ENDIF
+  
+      ! Add Time range indicator
+      tmp = ''
+      WRITE(tri,'(A5:I3.3)')' tri:',key%tri
+    ELSE
+      WRITE(f0,'(3X)')
+      WRITE(tri,'(8X)')
     ENDIF
-
-    ! Add Time range indicator
-    tmp = ''
-    WRITE(tmp,'(I3.3)')key%tri
-    wrk = TRIM(wrk)//' tri:'//TRIM(tmp)//' '
 
     ! Spectral information if this looks like an FA file.....
-    IF ( TRIM(prefix) /= '' ) THEN
-       tmp = ''
-       WRITE(tmp,'(I3.3)')key%nnn
-       wrk = TRIM(wrk)//' '//TRIM(tmp)
+    IF ( TRIM(input_format) == 'FA' ) THEN
+      WRITE(nnn,'(I3.3)')key%nnn
+    ELSE
+      WRITE(nnn,'(3X)')
     ENDIF
 
-    wrk = TRIM(wrk)//' '//txt(1:30)//' '//TRIM(unit)
+    IF ( key%ggg > 0 ) THEN
+      txt = txt(1:25)//' '//unit(1:9)
+    ELSE
+      WRITE(txt,'(35X)')
+    ENDIF
 
     ! Add min/mean/max information
     IF ( lmakemean ) THEN
-       tmp = ''
-       WRITE(tmp,'(4en14.3e3)')key%fmin,key%fmen,key%fmax,key%fstd
-       wrk = TRIM(wrk)//' '//TRIM(tmp)
+       WRITE(mmm,'(4en14.3e3)')key%fmin,key%fmen,key%fmax,key%fstd
     ENDIF
 
+    wrk = TRIM(prefix)//par//dtg//TRIM(f0)//tri//' '//TRIM(nnn)//' '//txt//' '//TRIM(mmm)
     WRITE(6,'(A)')TRIM(wrk)
 
     RETURN

@@ -45,7 +45,9 @@ SUBROUTINE fla(infile,klun,framework)
  LOGICAL :: lexists,lspectral
 
  !---------------------------------------------------------------
- ! klun = 53
+ !klun = 53
+
+ IF ( .NOT. lgribprint ) trans_printlev = 0
 
  !
  !      Open LFI file and set diagnostics
@@ -85,12 +87,22 @@ SUBROUTINE fla(infile,klun,framework)
     key%ggg = t%tab
     key%ppp = t%par
     key%ttt = t%typ
-    key%lll = t%lev
+    if ( t%typ == 117 ) then
+      key%lll = 100*t%lev
+    else
+      key%lll = t%lev
+    endif
     key%tri = t%tri
     key%nnn = 0
 
     CALL fanion(iret,klun,t%cpar,t%flev,t%ctyp,lexists,lspectral, &
                 kngrib,knbits,kstron,puila)
+
+    IF ( knbits /= 0 ) THEN
+       key%nobits = knbits
+    ELSE
+       key%nobits = 24
+    ENDIF
 
 
     IF( lspectral ) key%nnn = 1
@@ -110,8 +122,8 @@ SUBROUTINE fla(infile,klun,framework)
        key%fmin = MINVAL(gpwrk)
        key%fmax = MAXVAL(gpwrk)
        key%fmen = SUM(gpwrk)/FLOAT(geo%nlon*geo%nlat)
-       key%fstd = SQRT( SUM(gpwrk*gpwrk)/FLOAT(geo%nlon*geo%nlat) - &
-            (SUM(gpwrk)/FLOAT(geo%nlon*geo%nlat))**2 )
+       key%fstd= SQRT( ABS(SUM(gpwrk*gpwrk)/FLOAT(geo%nlon*geo%nlat) - &
+                      (SUM(gpwrk)/FLOAT(geo%nlon*geo%nlat))**2))
     ENDIF
 
     IF (lgribprint) THEN
@@ -133,6 +145,8 @@ SUBROUTINE fla(infile,klun,framework)
     CALL print_geo(glist%geo)
 
  ENDIF
+
+ trans_printlev = 1
 
  RETURN
 

@@ -1,4 +1,4 @@
-SUBROUTINE openlfi(klun,infile,geo,key,knrec)
+SUBROUTINE openlfi(klun,infile)
 
  !
  ! Open lfi file used in SURFEX
@@ -23,15 +23,15 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
  
  INTEGER(KIND=jpim),  INTENT(IN )  :: klun
  CHARACTER(LEN=*), INTENT(IN )  :: infile
- TYPE(geometry),   INTENT(OUT)  :: geo
- TYPE(gribkey),    INTENT(OUT)  :: key
- INTEGER(KIND=jpim),          INTENT(OUT ) :: knrec
+ !TYPE(geometry),   INTENT(OUT)  :: geo
+ !TYPE(gribkey),    INTENT(OUT)  :: key
 
 
  ! Local
  
  INTEGER(KIND=jpim) :: iret,ilen,ipos,ii,jj,n,i,j,&
                        kk,kmax,kmin,icc
+ INTEGER(KIND=jpim) :: knrec
  CHARACTER(LEN=16 ) :: cname
  CHARACTER(LEN=120) :: com
 
@@ -261,7 +261,10 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
  !
 
  glist%geo%projection = 3
- glist%geo%nlev       = 1
+ glist%geo%nlev       = 0
+ ALLOCATE(glist%ahalf(1),glist%bhalf(1))
+ glist%ahalf = 0.0_jprb
+ glist%bhalf = 1.0_jprb
 
  IF ( glist%geo%projection == 3 ) THEN
 
@@ -321,8 +324,6 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
     glist%key(j)%ff = k%ff
  ENDDO
 
- key = glist%key(1)
-
  !
  ! Print info if requested
  !
@@ -331,8 +332,6 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
     call print_allkeys(glist%key(1:n),n)
     call print_geo(glist%geo)
  ENDIF
-
- geo = glist%geo
 
  ! Clear memory
  IF ( ALLOCATED(zz) ) DEALLOCATE(zz)

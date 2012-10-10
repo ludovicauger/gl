@@ -31,8 +31,7 @@ SUBROUTINE fl(infile,klun)
          kngrib,knbits,kstron,&
          puila,ibari,ibari2
 
-
- CHARACTER(len=16) :: cname
+ CHARACTER(LEN=16) :: cname
  CHARACTER(LEN=100) :: txt = ' '
 
  TYPE(geometry) :: geo
