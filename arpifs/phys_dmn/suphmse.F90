@@ -90,7 +90,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "suphmse_surface.intfb.h"
 #include "fctast.h"
 #include "fcttim.h"
 !#include "aroini_frommpa.h"
@@ -98,6 +97,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "aroini_nsv.h"
 #include "aroini_surf.h"
 !#include "aroini_wet_dep.h"
+#include "suphmse_surface.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUPHMSE',0,ZHOOK_HANDLE)

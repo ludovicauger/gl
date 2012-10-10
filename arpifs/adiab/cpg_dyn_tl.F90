@@ -271,7 +271,7 @@ ENDIF
 !        4.    Read elements for semi-lagrangian trajectory into PB.
 !              -----------------------------------------------------
 
-IF (NTRSLTYPE == 2) THEN
+IF (LSLAG .AND. NTRSLTYPE == 2) THEN
   IBLK=(KSTGLO-1)/NPROMA+1
   CALL GET_TRAJ_SLAG(&
    & PB15(1,MSLB1U95+1-NFLSA),PB15(1,MSLB1V95+1-NFLSA),&

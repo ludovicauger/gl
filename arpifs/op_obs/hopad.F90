@@ -2524,9 +2524,14 @@ ENDIF
 
 !*          5.4.4 Convert u and v in geographical axes
 
+! Note: The call to PREINTUV(AD) is only necessary when the model winds are not
+! projected upon regular meridian and zonal directions (North,East).
+! This happen on stretched grids (NSTTYP>1) or LAM grids (Stereo-Polar, Lambert 
+! or Rotated-Tilted-Mercator projections).
+
 IF ( NSTTYP > 1 .OR. LELAM ) THEN
-  IF (YDGOM%LINTERP(IOBSTYPE ,GID%U)) THEN
-    CALL PREINTUVAD(ILEN,YDGOM,YDGOM5)
+  IF (YDGOM%LINTERP(IOBSTYPE ,GID%U) .OR. YDGOM%LINTERP(IOBSTYPE ,GID%UL)) THEN
+    CALL PREINTUVAD(ILEN,KHORIZ,YDGOM,YDGOM5)
   ENDIF
 ENDIF
 

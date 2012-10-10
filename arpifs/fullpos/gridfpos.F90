@@ -104,6 +104,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------------
 
+#include "fp2sx1.h"
+
 #include "fpezo2h.intfb.h"
 #include "fpmodcfu.intfb.h"
 #include "fpmodxfu.intfb.h"
@@ -115,7 +117,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrhfp.intfb.h"
 #include "wrmlfp.intfb.h"
 #include "wrmlfpl.intfb.h"
-#include "fp2sx1.intfb.h"
 #include "fposhor.intfb.h"
 #include "sufporog.intfb.h"
 

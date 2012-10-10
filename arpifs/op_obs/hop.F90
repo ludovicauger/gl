@@ -654,9 +654,14 @@ CALL HVNMTLT(JPMXVAR,CLV,IVARL,ZLAYL)
 
 !*          2.0   Convert u and v in geographical axes
 
+! Note: The call to PREINTUV is only necessary when the model winds are not 
+! projected upon regular meridian and zonal directions (North,East).
+! This happen on stretched grids (NSTTYP>1) or LAM grids (Stereo-Polar, Lambert
+! or Rotated-Tilted-Mercator projections).
+
 IF ( NSTTYP > 1 .OR. LELAM ) THEN
-  IF (YDGOM%LINTERP(IOBSTYPE ,GID%U)) THEN
-    CALL PREINTUV(ILEN,YDGOM)
+  IF (YDGOM%LINTERP(IOBSTYPE ,GID%U) .OR. YDGOM%LINTERP(IOBSTYPE ,GID%UL)) THEN
+    CALL PREINTUV(ILEN,KHORIZ,YDGOM)
   ENDIF
 ENDIF
 

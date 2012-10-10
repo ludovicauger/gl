@@ -33,8 +33,7 @@ module gom_mod
 ! There are also a few special cases:
 
 ! GOM**8  - (here) Surface U/V wind polar interpolation 
-! GOM**9  - (obshor.F90) Upper air U/V wind (post interpolation)
-! GOM**10 - (sugoms.F90) If adding a new 3D variable, specify its size
+! GOM**9  - (sugoms.F90) If adding a new 3D variable, specify its size
 
 ! Elsewhere, GOM variables will be treated generically. 
 
@@ -91,7 +90,7 @@ public gom_initialise, gom_destroy, &
   & gom_get_interpolation_buffers, gom_get_pre_buffer, &
   & gom_message_passing, gom_message_passing_ad, &
   & gom_model_get, gom_model_set, &
-  & gom_available, gom_access, gom_get, gom_set, &
+  & gom_available, gom_get, gom_set, &
   & gom_set_all, gom_copy, gom_print_rms 
 
 ! Interpolation strategy 
@@ -507,7 +506,7 @@ g%pre%filled=.false.
 ! Initial setting to 1:
 g%pre%rparob1=1.0_JPRB
 
-! U and V interpolation special cases (GOM**9)
+! U and V interpolation special cases (GOM**8)
 
 ! Change into -1 for U and V (GMV):
 if (g%pre%on(gid%u)) g%pre%rparob1(g%pre%istart(gid%u):g%pre%iend(gid%u))=-1.0_JPRB

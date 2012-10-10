@@ -102,7 +102,7 @@ REAL(KIND=JPRB),     INTENT(IN)    :: PLOCEN    ! Longitude of the pole of stret
 REAL(KIND=JPRB),     INTENT(IN)    :: PSTRET    ! Stretching factor
 CHARACTER(LEN=16),   INTENT(IN)    :: CDSUFF (:)
 
-#include "sugridsfx.intfb.h"
+#include "sugridsfx.h"
 #include "abor1.intfb.h"
 
 !

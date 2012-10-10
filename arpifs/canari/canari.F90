@@ -84,6 +84,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !---------------------------------------------------------------------------
 
+#include "canari_sx_ics.h"
+
 #include "ca0dgu.intfb.h"
 #include "caclsst.intfb.h"
 #include "cadavr.intfb.h"
@@ -110,7 +112,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "spnorm.intfb.h"
 #include "stepo.intfb.h"
 #include "updtim.intfb.h"
-#include "canari_sx_ics.intfb.h"
 #include "sugoms.intfb.h"
 
 #include "openmp_obs.h"

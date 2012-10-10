@@ -98,6 +98,11 @@ IF (LHOOK) CALL DR_HOOK('CPG5',0,ZHOOK_HANDLE)
 
 !       * Preliminary fill buffers with zero.
 
+IF (.NOT.LSLAG) THEN
+  ! This routine should not be called if LSLAG=F.
+  CALL ABOR1(' CPG5 should not be called for Eulerian advection scheme!')
+ENDIF
+
 IST =1
 IEND=KNUMB
 
@@ -122,12 +127,10 @@ IF (NTRSLTYPE == 2) THEN
    & PB15(1,MSLB1SP95)  , &
    & NSTEP,IBLK,IST,IEND)  
 
-  IF (LSLAG) THEN
-    ! Copy SP95 to C05 (multiple copies):
-    DO JLEV=1,NFLEVG
-      PB15(IST:IEND,MSLB1C05-NFLSA+JLEV)=PB15(IST:IEND,MSLB1SP95)
-    ENDDO
-  ENDIF
+  ! Copy SP95 to C05 (multiple copies):
+  DO JLEV=1,NFLEVG
+    PB15(IST:IEND,MSLB1C05-NFLSA+JLEV)=PB15(IST:IEND,MSLB1SP95)
+  ENDDO
 
   IF (LSLHD.AND.LSLHD_STATIC) THEN
     ! In case of static SLHD (= two different standard SL interpolations)

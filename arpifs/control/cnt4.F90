@@ -838,11 +838,15 @@ DO JSTEP=NSTAR2,ISTOP
     IF (NFPOS /= 0) THEN
       ! Finish the current model outputs :
       IF (CLCONF(1:1) /= '0') CALL STEPO(CLCONF(1:1)//'00000000')
-      ! Prepare input data for post-processing
-      CALL PREDYNFPOS(.TRUE.)
-      ! Now FullPos-2 is coming on !!
       IF (NFPCT0 >= 1) THEN
+      ! Now FullPos-2 is coming on !!
+      ! Prepare input data for post-processing
+        CALL PREDYNFPOS(.TRUE.)
         CALL DYNFPOS
+      ! Recover input data after post-processing
+        CALL PREDYNFPOS(.FALSE.)
+      ! Do not re-do the current model outputs
+        CLCONF(1:1)= '0'
       ELSE
         CALL CPREP4(LLOVER)
         IF (.NOT.LLOVER) THEN
@@ -850,10 +854,6 @@ DO JSTEP=NSTAR2,ISTOP
           RETURN
         ENDIF
       ENDIF
-      ! Recover input data after post-processing
-      CALL PREDYNFPOS(.FALSE.)
-      ! Do not re-do the current model outputs
-      CLCONF(1:1)= '0'
     ENDIF ! NFPOS
 
     IF(LVAREPS) THEN

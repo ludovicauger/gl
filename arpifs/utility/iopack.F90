@@ -78,6 +78,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+#include "aro_surf_diagh.h"
+
 #include "abor1.intfb.h"
 #include "add3to5.intfb.h"
 #include "coptra.intfb.h"
@@ -92,7 +94,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrmlpplg.intfb.h"
 #include "wrresf.intfb.h"
 #include "wrtcfou.intfb.h"
-#include "aro_surf_diagh.intfb.h"
 
 !     ------------------------------------------------------------------
 CLIOPACK='IOPACK<'//CDCONF//'>'

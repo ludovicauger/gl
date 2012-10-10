@@ -4,7 +4,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   
-USE YOMCT0   , ONLY : NCONF    ,LECMWF   ,LNHDYN   ,LSLAG
+USE YOMCT0   , ONLY : LR2D     ,LECMWF   ,LNHDYN   ,LSLAG
 USE YOMDYNA  , ONLY : LNH_GEOGW,LGWADV
 
 IMPLICIT NONE
@@ -110,7 +110,6 @@ SUBROUTINE SUCVER
 !      ----------------------------------------------------------------
 
 IMPLICIT NONE
-LOGICAL :: LL2D
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
@@ -120,11 +119,8 @@ IF (LHOOK) CALL DR_HOOK('YOMCVER:SUCVER',0,ZHOOK_HANDLE)
 !*       1.    SET DEFAULT VALUES.
 !              -------------------
 
-! must be replaced later by LR2D
-LL2D=(NCONF/100 == 2).OR.(MOD(NCONF,100)/10 == 2)
-
 IF (LECMWF) THEN
-  IF(.NOT.LNHDYN .AND. .NOT.LL2D) THEN
+  IF(.NOT.LNHDYN .AND. .NOT.LR2D) THEN
     IF(LSLAG) THEN
       LVERTFE=.TRUE.
       NVSCH=3

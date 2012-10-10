@@ -111,6 +111,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+#include "wrsfx.h"
+
 #include "especrt.intfb.h"
 #include "inifaout.intfb.h"
 #include "specrt.intfb.h"
@@ -124,7 +126,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrxfu.intfb.h"
 #include "wrfu.intfb.h"
 #include "wrgpa.intfb.h"
-#include "wrsfx.intfb.h"
 
 !     ------------------------------------------------------------------
 

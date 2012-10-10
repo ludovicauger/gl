@@ -299,7 +299,7 @@ DO JOBS=1,IRET
 
 CALL PUTDB('SUGOMS', 0, IRET, INFO, 0, ZINFO, 0)
 
-! Size of special 3D GOM variables (GOM**10)
+! Size of special 3D GOM variables (GOM**9)
 JFIELDS3D(:)        = 1
 JFIELDS3D(GID%GHG)  = COUNT(YGHG(1:NGHG)%LACTIVE)
 JFIELDS3D(GID%GRG)  = COUNT(YGRG(1:NGRG)%LACTIVE)

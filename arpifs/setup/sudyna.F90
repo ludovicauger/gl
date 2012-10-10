@@ -478,13 +478,13 @@ CALL SUDYNCORE
 
 CALL SUCVER
 
-! * LAPRXPK reset to T if LVERTFE=T
-IF (LVERTFE) LAPRXPK=.TRUE.
-WRITE(UNIT=KULOUT,FMT='('' SUDYNA: VFE => LAPRXPK reset to TRUE '')')
-
-! * NDLNPR reset to 0 if LVERTFE=T
-IF (LVERTFE) NDLNPR=0
-WRITE(UNIT=KULOUT,FMT='('' SUDYNA: VFE => NDLNPR reset to 0 '')')
+! * (LAPRXPK,NDLNPR) reset to (T,0) if LVERTFE=T
+IF (LVERTFE) THEN
+  LAPRXPK=.TRUE.
+  WRITE(UNIT=KULOUT,FMT='('' SUDYNA: VFE => LAPRXPK reset to TRUE '')')
+  NDLNPR=0
+  WRITE(UNIT=KULOUT,FMT='('' SUDYNA: VFE => NDLNPR reset to 0 '')')
+ENDIF
 
 !     ------------------------------------------------------------------
 

@@ -517,6 +517,7 @@ C
 C
 C            Saborde le programme.
 C
+          CALL FLUSH(LFI%NULOUT)
           CALL SDL_SRLABORT
         ENDIF
 C

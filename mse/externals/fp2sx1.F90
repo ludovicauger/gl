@@ -1,0 +1,262 @@
+SUBROUTINE FP2SX1
+
+! Purpose :
+! -------
+!   *FP2SX1* Subcontract some work from Fullpos to Surfex
+
+! Interface :
+! ---------
+
+! Externals :
+! ---------
+!   ATM2SX_ENV
+!   ATM2SX_FIELD
+!   INI_PREP_SURFEX_ARO
+!   PREP_SURF_ARO
+!   CLOSE_BUFFER_SURFEX
+!   SC2RDGFP   
+!   SUPPDATE
+
+! Method :
+! ------
+
+! Reference :
+! ---------
+
+! Author :
+! ------
+!   23-Mar-2005 R. El Khatib  *METEO-FRANCE*
+
+! Modifications :
+! -------------
+!   Jun 2007 A.Alias ajout de la variable NGPTOTG pour envoi a SURFEX
+!   Feb 2008 F.Bouyssel envoi de l'orographie "atmospherique" a SURFEX
+!    G. Kerdraon: 10-09-02 IDTIME: read date from model if L_READ_MODEL_DATE=.TRUE.
+!   P.Marguinaud: 12-01-01 Handle FA format (1 proc only)
+!   P.Marguinaud: 12-04-26 Disable call to SURFEX cache dump
+! End Modifications
+!-----------------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
+
+USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPSTART ,NFPEND   ,NFPSORT
+USE YOMFPDIM , ONLY : NFPBFOUT
+USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM   ,LPUTZS   ,L_READ_MODEL_DATE
+USE YOMFPD   , ONLY : NFPLUX   ,NFPGUX   ,NLAT     ,NLON, &
+ & RLATS, RLONW, RDELX, RDELY
+USE YOMFPG   , ONLY : NFPRGPL, FPLAT0, FPLON0, FPRPK
+USE YOMPFPB  , ONLY : GFPBUF   ,NSTAGFPB
+USE PTRFPB2  , ONLY : NFP2SX1  ,CFP2SX1  ,MFP2SX1 ,MFPVT0
+USE YOMFPGIND, ONLY : NFPRGPNUM
+USE YOMCT0   , ONLY : NPOSTS   ,NFRPOS   ,N3DINI  ,JPNPST   , &
+ & LELAM    ,NPROC 
+USE YOMCT1   , ONLY : N1POS
+USE YOMMP    , ONLY : MYPROC   ,NPRCIDS
+USE YOMTAG   , ONLY : MTAGDISTGP
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULFP01
+USE YOMCST   , ONLY : RG
+USE YOMAFN   , ONLY : GFP_GFIS
+USE YOMGEM   , ONLY : RLOCEN   ,RMUCEN   ,RSTRET  ,NGPTOTG
+USE YOMMSE   , ONLY : LFMREAD  ,LFMWRIT  ,LPGDFWR ,LHISFWR
+
+USE MODD_IO_SURF_ARO, ONLY : SURFEX_FIELD_BUF_DUMP,    &
+                           & SURFEX_FIELD_BUF_WRITE,   &
+                           & SURFEX_FIELD_BUF_READ,    &
+                           & YSURFEX_CACHE_OUT,        &
+                           & YSURFEX_CACHE_IN,         &
+                           & CPGD_SUFFIX,              &
+                           & SURFEX_FIELD_BUF_DEALLOC, &
+                           & SURFEX_FIELD_BUF_ADDEXTZ, &
+                           & SURFEX_FIELD_BUF_DELEXTZ, &
+                           & SURFEX_FIELD_BUF_GET2DF,  &
+                           & SURFEX_FIELD_BUF_SET_CBLS
+
+USE YOMFPOP  , ONLY : CFPFN    ,CFPCA
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM) :: JBLOC  ! Index of current NFPROMA block
+INTEGER(KIND=JPIM) :: IST    ! Start adress of current block
+INTEGER(KIND=JPIM) :: IEND   ! End adress of current block
+INTEGER(KIND=JPIM) :: IFLD   ! Index of current fullpos field
+INTEGER(KIND=JPIM) :: IFLDFIS! Index of fullpos field for surface geopotential
+INTEGER(KIND=JPIM) :: JFLD   ! Index of current surfex field
+INTEGER(KIND=JPIM) :: JFP    ! Index of current point
+INTEGER(KIND=JPIM) :: JD     ! Index of current subdomain
+INTEGER(KIND=JPIM) :: IGPTOT ! local number of gridpoint per subdomain
+INTEGER(KIND=JPIM) :: IHH    ! Time range for Surfex
+INTEGER(KIND=JPIM) :: IDTIME ! time indicator ;
+!                              1 = date of the start. file + model fcast range
+
+INTEGER(KIND=JPIM) :: IDATEF(11) ! *FA* date array
+
+REAL(KIND=JPRB) :: ZGFP(NFPROMA,NFPBFOUT)  ! Extracted fields per blocks
+REAL(KIND=JPRB) :: ZREAL(NFPRGPL,NFPBFOUT) ! Extracted fields (per node)
+LOGICAL :: LLCHKCFA
+CHARACTER(LEN=16),  POINTER :: CLSUFFIX (:)
+CHARACTER(LEN=16) :: CLCFA
+INTEGER (KIND=JPIM) :: INUMER, INBARI, IREP
+
+NAMELIST/NAMPHMSE/LFMWRIT,LFMREAD,LPGDFWR,LHISFWR,LLCHKCFA
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "sc2rdgfp.intfb.h"
+#include "suppdate.intfb.h"
+#include "abor1.intfb.h"
+#include "posnam.intfb.h"
+
+#include "atm2sx_env.h"
+#include "atm2sx_field.h"
+#include "ini_prep_surfex_aro.h"
+#include "prep_surf_aro.h"
+#include "close_buffer_surfex.h"
+#include "aro_put_zs.h"
+
+!-----------------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('FP2SX1',0,ZHOOK_HANDLE)
+
+CALL POSNAM(NULNAM,'NAMPHMSE')
+READ (NULNAM, NAMPHMSE)
+
+WRITE (NULOUT, *) " LFMWRIT = ", LFMWRIT, " LFMREAD = ", LFMREAD, &
+                & " LPGDFWR = ", LPGDFWR, " LHISFWR = ", LHISFWR
+
+IF (.NOT. LFMREAD) THEN
+
+  INUMER = NULFP01
+  INBARI = 0
+
+  IF (LLCHKCFA) THEN
+    CLCFA = CFPCA (1)
+  ELSE
+    CLCFA = 'SURFEX-CLIM'
+  ENDIF
+
+  CALL FAITOU (IREP, INUMER, .TRUE., 'Const.Clim.sfx', &
+            & 'OLD', .TRUE., .FALSE., 2, 0, INBARI, CLCFA)
+
+  CALL SURFEX_FIELD_BUF_READ (YSURFEX_CACHE_IN, INUMER)
+  CALL FAIRME (IREP, INUMER, 'KEEP')
+  IF (.FALSE.) CALL SURFEX_FIELD_BUF_DUMP (YSURFEX_CACHE_IN, LDVAL = .TRUE., KUNIT = 20)
+
+  IF (.NOT. LPGDFWR) THEN
+    CALL SURFEX_FIELD_BUF_GET2DF (YSURFEX_CACHE_IN, CDSUFFIX=CLSUFFIX)
+    ALLOCATE (CPGD_SUFFIX (SIZE (CLSUFFIX)))
+    CPGD_SUFFIX = CLSUFFIX
+  ENDIF
+
+  IF (CFPFMT == 'LELAM') THEN
+    CALL SURFEX_FIELD_BUF_DELEXTZ (YSURFEX_CACHE_IN,NFPLUX,NFPGUX,NLON(1)-NFPLUX,NLAT(1)-NFPGUX)
+  ENDIF
+
+ENDIF
+
+!     1. prepare date for surfex
+
+IF (L_READ_MODEL_DATE) THEN
+   IDTIME=0
+ELSE
+   IDTIME=1-N3DINI
+ENDIF
+
+CALL SUPPDATE(KDTIME=IDTIME,KEVENTTS=NPOSTS,KDIME=JPNPST,KFREVENT=NFRPOS, &
+ & K1EVENT=N1POS,KPPDATE=IDATEF)
+IHH=IDATEF(4)*3600 + IDATEF(5)*60
+IF (IDATEF(6) == 1) THEN
+  IHH=IHH+IDATEF(7)*3600
+ELSEIF(IDATEF(6) == 2) THEN
+  IHH=IHH+IDATEF(7)*3600*24
+ENDIF
+
+!     2. Extract fields on core zone
+
+DO JBLOC=1,NFPBLOCS
+  IST =NFPSTART(JBLOC)
+  IEND=NFPEND(JBLOC)
+  CALL SC2RDGFP(NFPROMA,NFPBFOUT,GFPBUF,NSTAGFPB(JBLOC),IST,IEND,ZGFP)
+  DO JFLD=1,NFPBFOUT
+    DO JFP=IST,IEND
+      ZREAL(NFPSORT(JFP,JBLOC),JFLD)=ZGFP(JFP,JFLD)
+    ENDDO
+  ENDDO
+ENDDO
+
+!     3. Call surfex
+ 
+IF (NFPDOM > 1) THEN
+  CALL ABOR1('FP2SX1 : NOT READY FOR NFPDOM > 1')
+! needs to set KGPTOT, KOFFSET for a new distribution !!
+ELSE
+  IGPTOT=NFPRGPL
+ENDIF
+
+DO JD=1,NFPDOM
+
+!     3.1 Setup environment
+
+  IF (CFPFMT == 'LELAM') THEN
+    CALL ATM2SX_ENV(KGPTOT=NFPRGPNUM(1:NPROC),KDLUXG=NFPLUX,KDGUXG=NFPGUX, &
+     & KEXTI=0,KEXTJ=0,KYEAR=IDATEF(1),KMONTH=IDATEF(2),KDAY=IDATEF(3),&
+     & KTIME=IHH,KYPROC=MYPROC,KPRCIDS=NPRCIDS(1:NPROC),KTAG=MTAGDISTGP,KLUOUT=NULOUT)
+  ELSEIF(CFPFMT == 'GAUSS'.OR.CFPFMT == 'MODEL') THEN
+    CALL ATM2SX_ENV(KGPTOT=NFPRGPNUM(1:NPROC),KDLUXG=NLON(JD),KDGUXG=NLAT(JD),&
+     & KEXTI=0,KEXTJ=0,KGPGLO=NGPTOTG,KYEAR=IDATEF(1),KMONTH=IDATEF(2),KDAY=IDATEF(3),&
+     & KTIME=IHH,KYPROC=MYPROC,KPRCIDS=NPRCIDS(1:NPROC),KTAG=MTAGDISTGP,KLUOUT=NULOUT)
+  ELSE
+    CALL ATM2SX_ENV(KGPTOT=NFPRGPNUM(1:NPROC),KDLUXG=NLON(JD),KDGUXG=NLAT(JD),&
+     & KEXTI=0,KEXTJ=0,KYEAR=IDATEF(1),KMONTH=IDATEF(2),KDAY=IDATEF(3),&
+     & KTIME=IHH,KYPROC=MYPROC,KPRCIDS=NPRCIDS(1:NPROC),KTAG=MTAGDISTGP,KLUOUT=NULOUT)
+  ENDIF
+
+!     3.2 Re-direct surface fields in surfex buffer
+
+  DO JFLD=1,NFP2SX1
+    IFLD=MFP2SX1(JFLD)
+    CALL ATM2SX_FIELD(PFIELD=ZREAL(1:IGPTOT,IFLD),HNAME=TRIM(CFP2SX1(JFLD)))
+    IF ( MFPVT0(MFP2SX1(JFLD)) == GFP_GFIS%ICOD ) IFLDFIS=IFLD
+  ENDDO
+
+!     3.r3 Invoke Surfex
+
+  IF (.NOT.LPGDFWR) THEN
+    CALL SURFEX_FIELD_BUF_SET_CBLS (YSURFEX_CACHE_OUT, CPGD_SUFFIX)
+  ENDIF
+
+  CALL INI_PREP_SURFEX_ARO(FPLAT0, FPLON0, FPRPK, RLATS(1), RLONW(1),&
+ &  NFPLUX, NFPGUX, RDELX(1), RDELY(1), RLOCEN, RMUCEN, RSTRET, LFMREAD, LFMWRIT)
+  IF (LPUTZS) CALL ARO_PUT_ZS('AROME ',IGPTOT,ZREAL(1:IGPTOT,IFLDFIS)/RG)
+  CALL PREP_SURF_ARO  (LPGDFWR, LHISFWR)
+  CALL CLOSE_BUFFER_SURFEX
+
+  IF (.NOT. LFMWRIT) THEN
+
+    INUMER = NULFP01
+    INBARI = 0
+    CALL FAITOU (IREP, INUMER, .TRUE., TRIM (CFPFN (JD))//'+0000.sfx', &
+              & 'NEW', .TRUE., .FALSE., 2, 0, INBARI, CFPCA (JD))
+    CALL FANDAR (IREP, INUMER, IDATEF)
+
+    CALL SURFEX_FIELD_BUF_ADDEXTZ (YSURFEX_CACHE_OUT, NFPLUX, NFPGUX, &
+                                 & NLON(1)-NFPLUX, NLAT(1)-NFPGUX)
+    CALL SURFEX_FIELD_BUF_WRITE (YSURFEX_CACHE_OUT, INUMER)
+    CALL FAIRME (IREP, INUMER, 'KEEP')
+
+    IF (.FALSE.) CALL SURFEX_FIELD_BUF_DUMP (YSURFEX_CACHE_OUT, LDVAL = .TRUE., KUNIT = 20)
+    CALL SURFEX_FIELD_BUF_DEALLOC (YSURFEX_CACHE_OUT)
+
+  ENDIF
+
+ENDDO
+
+IF (.NOT. LFMREAD) THEN
+  CALL SURFEX_FIELD_BUF_DEALLOC (YSURFEX_CACHE_IN)
+ENDIF
+
+IF (LHOOK) CALL DR_HOOK('FP2SX1',1,ZHOOK_HANDLE)
+
+!-----------------------------------------------------------------------------
+
+END SUBROUTINE FP2SX1
