@@ -30,7 +30,7 @@ SUBROUTINE ll(infile,klun)
  !      Open LFI file and set diagnostics
  !
 
- CALL openlfi(klun,infile,geo,key,knrec)
+ CALL openlfi(klun,infile)
 
  RETURN
 

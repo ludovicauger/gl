@@ -304,6 +304,8 @@ PROGRAM xtool
 #ifdef ALADIN
     CASE('-f')
        iform = 'FA'
+    CASE('-l')
+       iform = 'LFI'
 #endif
 
     CASE DEFAULT
@@ -495,6 +497,8 @@ PROGRAM xtool
 #ifdef ALADIN
            CASE('FA')
              CALL fairme(iret,fhead(i)%unit,'KEEP')
+           CASE('LFI')
+             CALL lfifer(iret,fhead(i)%unit,'CLOSE')
 #endif
           END SELECT
 
@@ -528,6 +532,10 @@ PROGRAM xtool
        fhead(id)%unit = 30 + id 
        WRITE(framework(id)(4:5),'(I2.2)')fhead(id)%unit
        CALL fla(fhead(id)%file,fhead(id)%unit,framework(id))
+    CASE('LFI')
+       fhead(id)%unit = 30 + id 
+       CALL openlfi(fhead(id)%unit,fhead(id)%file)
+       fhead(id)%geo%nlev = glist%geo%nlev
 #endif
     CASE DEFAULT
 
@@ -686,6 +694,21 @@ PROGRAM xtool
 
             IF ( TRIM(key%name) == 'SURFPRESSION' .AND.  MAXVAL(tmp) < 100._jprb ) &
             tmp = EXP(tmp)
+          ELSE
+            IF ( printlev > 0 ) &
+            CALL print_gribkey('Missing',key)
+            lmisval_field = .TRUE.
+            tmp = misval
+          ENDIF
+
+       CASE('LFI')
+
+          IF ( key%pos /= -1 ) THEN
+            CALL  lfiread(fhead(id)%unit,  &
+                      fhead(id)%geo%nlon,  &
+                      fhead(id)%geo%nlat,  &
+                      key,tmp)
+
           ELSE
             IF ( printlev > 0 ) &
             CALL print_gribkey('Missing',key)
@@ -1330,7 +1353,7 @@ SUBROUTINE xtool_help
        WRITE(6,*)' -llN LLL          : Forecast length to use                    '
        WRITE(6,*)' -fcint HH         : Forecast cycle interval in hours          '
 #ifdef ALADIN
-       WRITE(6,*)' -iN               : format of the input file GRIB/FA          '
+       WRITE(6,*)' -iN               : format of the input file GRIB/FA/LFI      '
 #endif
        WRITE(6,*)' -s                : Run silent                                '
 #ifdef ALADIN
@@ -1342,6 +1365,7 @@ SUBROUTINE xtool_help
        WRITE(6,*)' -p                : Use FA file without extension zone        '
 #ifdef ALADIN
        WRITE(6,*)' -f                : Global FA switch                          '
+       WRITE(6,*)' -l                : Global LFI switch                          '
 #endif
        WRITE(6,*)' -a FILE           : Accumulation file to be read              '
        WRITE(6,*)' -n namelist       : Use namelist to set additional options    '

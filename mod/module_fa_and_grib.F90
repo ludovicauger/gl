@@ -189,9 +189,6 @@ MODULE fa_and_grib
       ENDIF
 
   ELSE   
-     IF ( trans_printlev > 0 ) THEN
-        WRITE(6,*)'Could not identify ',full_name
-     ENDIF
      
      !
      ! No translation found, make a split with spaces in the second part
