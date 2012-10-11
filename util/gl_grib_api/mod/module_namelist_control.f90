@@ -77,6 +77,7 @@ MODULE namelist_control
  LOGICAL :: lignore_duplicates = .FALSE.   ! Ignore duplicated fields
  LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
                                            ! Soil Wetness Index
+ LOGICAL :: loldtessel         = .FALSE.   ! Host model uses TESSEL instead of HTESSEL (constant wilting point and field capacity)
  LOGICAL :: luse_any_sfc_time  = .FALSE.   ! Copy date/time information for surface fields 
                                            ! from the input file. Allows more flexibility
  LOGICAL :: lskip_surface                  ! Skip surface fields in ECMWF boundary interpolation
@@ -119,6 +120,7 @@ MODULE namelist_control
            ldemand_inside,                         &
            lignore_duplicates,                     &
            lswiconv,                               &
+           loldtessel,                             &
            luse_any_sfc_time,                      &
            lskip_surface,                          &
            ldemand_all_levels,                     &

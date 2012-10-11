@@ -3,9 +3,10 @@ SUBROUTINE setup_ecmwf_sst(nreadkey,climgeo)
  ! Setup the namelist for interpolation of ECMWF SST and SIC with Land Sea Mask
  !
  ! Copy of setup_ecmwf:
- ! Setup the namelist for ALADIN LBC coupling with ECMWF
+ ! Setup the namelist for ALADIN LBC coupling with ECMWF or RACMO
  ! 
  ! Ulf Andrae, SMHI, 2006
+ ! Jisk Attema, KNMI, 2012 Add RACMO as possible host model
  !
 
  USE glkind, ONLY: jpim,jprb
@@ -40,21 +41,40 @@ SUBROUTINE setup_ecmwf_sst(nreadkey,climgeo)
  ! Surface gridpoint fields to be read from a previous 
  ! forecast or ECMWF
  !
- !   ALADIN                        ECMWF              DESCRIPTION
+ !   ALADIN     RACMO              ECMWF              DESCRIPTION
  ! 
- ! 1 -                             031                Sea Ice Concentration
- ! 2 -                             0'v' (K)            SST
- ! 3 -                             235 (K)            Surface temperature
+ ! 1 -          91-102-0           031                Sea Ice Concentration
+ ! 2 -          11-102-0           0'v' (K)           SST
+ ! 3 -          11-105-0           235 (K)            Surface temperature
  !
 
  iis = 1
  iie = 3
  gid = nhead
 
- readkey(iis:iie)%shortname = (/'ci ','sst','skt'/)
- readkey(iis:iie)%levtype   = 'surface'
- readkey(iis:iie)%level     = 000
- readkey(iis:iie)%nnn       = 000
+ SELECT CASE(TRIM(input_source))
+  CASE('ifs')
+     WRITE(6,*)'This is the ECMWF SST converter'
+     readkey(iis:iie)%shortname = (/'ci ','sst','skt'/)
+     readkey(iis:iie)%levtype   = 'surface'
+     readkey(iis:iie)%level     = 000
+     readkey(iis:iie)%nnn       = 000
+  CASE('racmo')
+     WRITE(6,*)'This is the RACMO SST converter'
+     readkey(iis:iie)%shortname = (/'unknown','unknown','unknown'/)
+     readkey(iis:iie)%pid       = (/  91, 11, 11 /)
+     readkey(iis:iie)%levtype   = (/'meanSea          ',&
+                                    'meanSea          ',&
+                                    'heightAboveGround' /)
+     readkey(iis:iie)%level     = 000
+     readkey(iis:iie)%nnn       = 000
+  CASE DEFAULT
+     WRITE(6,*)'This is the default SST converter'
+     readkey(iis:iie)%shortname = (/'ci ','sst','skt'/)
+     readkey(iis:iie)%levtype   = 'surface'
+     readkey(iis:iie)%level     = 000
+     readkey(iis:iie)%nnn       = 000
+ END SELECT
  readkey(iis:iie)%faname = (/ &
   'SURFSEA.ICECONC',&
   'SURFSEA.TEMPERA',&

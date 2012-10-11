@@ -4,9 +4,11 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
 
  ! 
  ! Setup the namelist for HARMONIE LBC coupling 
- ! with ECMWF or HIRLAM
+ ! with ECMWF, RACMO, or HIRLAM
  ! 
  ! Ulf Andrae, SMHI, 2011
+ ! Jisk Attema, KNMI, 2012  Add RACMO as possible host model. Set shortnames
+ !                          to 'unknown' and pid to corresponding RACMO fields
  !
 
  USE glkind, ONLY: jpim,jprb
@@ -183,8 +185,8 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
  ! 
  ! 1 SURFTEMPERATURE  (K)          skt (K)            Surface temperature 
  ! 2 SURFRESERV.EAU   (kg/m2)      swvl1 (m3/m3)      Surface soil wetness
- ! 3 PROFTEMPERATURE  (K)          stvl1 (K)          Deep soil temperature
- ! 4 PROFRESERV.EAU   (kg/m2)      swvl1 (m3/m3)      Deep soil wetness
+ ! 3 PROFTEMPERATURE  (K)          stl2  (K)          Deep soil temperature
+ ! 4 PROFRESERV.EAU   (kg/m2)      swvl2 (m3/m3)      Deep soil wetness
  ! 5 SURFRESERV.INTER (kg/m2)      198 (kg/m2)        Interception content
  ! 6 SURFRESERV.NEIGE (kg/m2)      sd (kg/m2)         Snow depth
  ! 7 SURFALBEDO NEIGE              as                 Snow albedo
@@ -204,34 +206,75 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
  iis = iie + 1
  iie = iis + npar_surf - 1
 
- readkey(iis:iie)%shortname = (/ &
-  'skt  ', &
-  'swvl1', &
-  'stl2 ', &
-  'swvl2', &
-  'src  ', &
-  'sd   ', &
-  'asn  ', &
-  'rsn  ', &
-  '#    ', &
-  '#    ', &
-  '#    '/)
- readkey(iis:iie)%level     = (/    0,      0,     7,      7,    0,   0,    0,   0,-1,-1,-1/)
- readkey(iis:iie)%levtype   = (/ &
-  'surface            ', &
-  'depthBelowLandLayer', &
-  'depthBelowLandLayer', &
-  'depthBelowLandLayer', &
-  'surface            ', &
-  'surface            ', &
-  'surface            ', &
-  'surface            ', &
-  '#                  ', &
-  '#                  ', &
-  '#                  '/)
+ SELECT CASE(input_source)
 
- ! Data is pure gridpoint 
- readkey(iis:iie)%nnn = 0
+  CASE('ifs','hir')
+
+   readkey(iis:iie)%shortname = (/ &
+    'skt  ', &
+    'swvl1', &
+    'stl2 ', &
+    'swvl2', &
+    'src  ', &
+    'sd   ', &
+    'asn  ', &
+    'rsn  ', &
+    '#    ', &
+    '#    ', &
+    '#    '/)
+   readkey(iis:iie)%level     = (/    0,      0,     7,      7,    0,   0,    0,   0,-1,-1,-1/)
+   readkey(iis:iie)%levtype   = (/ &
+    'surface            ', &
+    'depthBelowLandLayer', &
+    'depthBelowLandLayer', &
+    'depthBelowLandLayer', &
+    'surface            ', &
+    'surface            ', &
+    'surface            ', &
+    'surface            ', &
+    '#                  ', &
+    '#                  ', &
+    '#                  '/)
+   !readkey(iis:iie)%t2v = (/128,128,128,128,128,128,128,128,-1,-1,-1/)
+
+   ! Data is pure gridpoint 
+   readkey(iis:iie)%nnn = 0
+
+  CASE('racmo')
+
+   readkey(iis:iie)%shortname = (/ &
+    'unknown', &
+    'unknown', &
+    'unknown', &
+    'unknown', &
+    'unknown', &
+    'unknown', &
+    'unknown', &
+    'unknown', &
+    '#      ', &
+    '#      ', &
+    '#      '/)
+   !                                skt,  swvl1,  stl2,  swvl2,  src,  sd,  asn, rsn, #, #, #
+   readkey(iis:iie)%pid       = (/   11,     86,    11,     86,  194,  66,  156, 157,-1,-1,-1/)
+   readkey(iis:iie)%level     = (/  999,    999,   998,    998,    0,   0,    0,   0,-1,-1,-1/)
+   readkey(iis:iie)%levtype   = (/ &
+    'heightAboveGround', &
+    'heightAboveGround', &
+    'heightAboveGround', &
+    'heightAboveGround', &
+    'heightAboveGround', &
+    'heightAboveGround', &
+    'heightAboveGround', &
+    'heightAboveGround', &
+    '#                ', &
+    '#                ', &
+    '#                '/)
+   !readkey(iis:iie)%t2v = (/128,128,128,128,128,128,128,128,-1,-1,-1/)
+
+   ! Data is pure gridpoint 
+   readkey(iis:iie)%nnn = 0
+
+ END SELECT 
 
  readkey(iis:iie)%faname = (/ &
   'SURFTEMPERATURE ', &
@@ -247,7 +290,7 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
   'SURFRES.EVAPOTRA'/)
 
 
-  IF ( input_source == 'ifs' ) THEN
+  IF ( input_source == 'ifs' .OR. input_source == 'racmo' ) THEN
     ! Do not require ice nor evapotranspration
     readkey(iie-2:iie)%loptional = (/.TRUE.,.TRUE.,.TRUE./)
   ENDIF
@@ -269,7 +312,7 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
     readkey(iis:iie)%shortname = (/'lnsp','z   '/)
     readkey(iis:iie)%level     = 1
     readkey(iis:iie)%levtype   = 'hybrid'
-  CASE('hir')
+  CASE('hir','racmo')
     readkey(iis:iie)%shortname = (/'pres','z   '/)
     readkey(iis:iie)%level     = 0
     readkey(iis:iie)%levtype   = 'heightAboveGround'

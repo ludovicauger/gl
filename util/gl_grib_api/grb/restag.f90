@@ -5,6 +5,9 @@ SUBROUTINE restag(f,nlon,nlat,s_stag,t_stag,par)
  ! for a given component (U,V)
  ! 
  ! Ulf Andrae, SMHI, 2005
+ ! Jisk Attema, 2012, KNMI Identify fields *also* by faname, as fields from host
+ !                         model RACMO have non-standard grib codes and 
+ !                         shortnames set to 'unknown'
  !
 
  USE glkind, ONLY: jpim,jprb
@@ -33,7 +36,7 @@ SUBROUTINE restag(f,nlon,nlat,s_stag,t_stag,par)
  ! Return if equal
  IF ( s_stag == t_stag ) RETURN
 
- UV_TEST :IF ( par == 'u' ) THEN
+ UV_TEST :IF ( par == 'u' .OR. par == 'WIND.U.PHYS' ) THEN
 
   !
   ! U - component
@@ -90,7 +93,7 @@ SUBROUTINE restag(f,nlon,nlat,s_stag,t_stag,par)
 
   END SELECT
 
- ELSEIF ( par == 'v' ) THEN
+ ELSEIF ( par == 'v' .OR. par == 'WIND.V.PHYS' ) THEN
 
   !
   ! V - component
@@ -149,6 +152,11 @@ SUBROUTINE restag(f,nlon,nlat,s_stag,t_stag,par)
 
   END SELECT
 
+ ELSE
+
+    WRITE(6,*)'Can not handle this parameter ',par
+    CALL abort
+   
  ENDIF UV_TEST
 
  RETURN

@@ -4,7 +4,8 @@ SUBROUTINE any2harm(infile,outfile)
  ! Main subroutine for preparation of LBC for HARMONIE
  !
  ! Ulf Andrae, 2011, SMHI
- !
+ ! Jisk Attema, 2012, KNMI Identify fields by faname, not shortname, as fields from host model RACMO
+ !                         have non-standard grib codes and shortnames set to 'unknown'
 
  ! Modules
 
@@ -73,6 +74,8 @@ SUBROUTINE any2harm(infile,outfile)
     WRITE(6,*)'This is the ECMWF to HARMONIE converter'
   CASE('hir')
     WRITE(6,*)'This is the HIRLAM to HARMONIE converter'
+  CASE('racmo')
+    WRITE(6,*)'This is the RACMO to HARMONIE converter'
   CASE DEFAULT
     WRITE(6,*)'No such converter implemented:',input_source
     CALL abort
@@ -248,7 +251,7 @@ SUBROUTINE any2harm(infile,outfile)
 
   SELECT CASE(input_source)
 
-   CASE('ifs')
+   CASE('ifs','racmo')
     CALL  intp_ecmwf_surface(       &
        gid,nreadkey,maxkey,order,   &
        npar_surf,npar_surf_clim,    &
@@ -324,8 +327,8 @@ SUBROUTINE any2harm(infile,outfile)
     ! Destag wind components if needed
     !
 
-    IF ( (TRIM(readkey(j)%shortname) == 'u'   .OR.         &
-          TRIM(readkey(j)%shortname) == 'v'       ) .AND.  &
+    IF ( (TRIM(readkey(j)%faname(5:)) == 'WIND.U.PHYS'   .OR.   &
+          TRIM(readkey(j)%faname(5:)) == 'WIND.V.PHYS')  .AND.  &
           TRIM(readkey(j)%levtype)   == 'hybrid'  )  THEN
 
           IF (printlev > 1 ) CALL print_grib_api_key('Restag:',readkey(j))
@@ -333,7 +336,7 @@ SUBROUTINE any2harm(infile,outfile)
           CALL restag(fullfld,                  &
                ingeo%nlon,ingeo%nlat,           &
                ingeo%arakawa,outgeo%arakawa,    &
-               readkey(j)%shortname)
+               readkey(j)%faname(5:))
 
     ENDIF
 
@@ -363,15 +366,15 @@ SUBROUTINE any2harm(infile,outfile)
 
  J_LOOP : DO j=1,nreadkey
 
-    IF ( readkey(j)%shortname == 'u'      .AND.         &
-         readkey(j)%levtype   == 'hybrid' .AND.         &
-         readkey(j)%level     <= ingeo%nlev ) THEN
+    IF ( readkey(j)%faname(5:) == 'WIND.U.PHYS' .AND.    &
+         readkey(j)%levtype    == 'hybrid'      .AND.    &
+         readkey(j)%level      <= ingeo%nlev ) THEN
 
             DO jj=1,nreadkey
 
-               IF ( readkey(jj)%shortname == 'v'                .AND.  &
-                    readkey(jj)%levtype   == readkey(j)%levtype .AND.  &
-                    readkey(jj)%level     == readkey(j)%level       ) THEN
+               IF ( readkey(jj)%faname(5:) == 'WIND.V.PHYS'      .AND.  &
+                    readkey(jj)%levtype    == readkey(j)%levtype .AND.  &
+                    readkey(jj)%level      == readkey(j)%level          ) THEN
 
                     CALL rotate_winds(ingeo,intpgeo,               &
                          allfld(:,:, j), &
@@ -408,6 +411,7 @@ SUBROUTINE any2harm(infile,outfile)
  DO jj=5,npar_mlev
 
     surfkey%shortname = mlevkey(jj)%shortname
+    surfkey%pid       = mlevkey(jj)%pid
     surfkey%level     = 001
     surfkey%levtype   = 'hybrid'
     CALL soft_check_key(surfkey,readkey,nreadkey)
@@ -445,14 +449,14 @@ SUBROUTINE any2harm(infile,outfile)
 
        IF ( readkey(j)%faname(5:) == atmkey(i)%faname(5:) ) THEN
           allfld(:,:,j)  = MAX(0.0_jprb,allfld(:,:,j))
-    !     WRITE(6,*)'Modified:',readkey(j)%faname
+          IF (printlev > 1 ) WRITE(6,*)'Modified:',readkey(j)%faname
        ENDIF
 
     ENDDO
 
     IF ( readkey(j)%faname(5:) == 'HUMI.SPECIFI' ) THEN
        allfld(:,:,j)  = MAX(0.0_jprb,allfld(:,:,j))
-    !  WRITE(6,*)'Modified:',readkey(j)%faname
+       IF (printlev > 1 ) WRITE(6,*)'Modified:',readkey(j)%faname
     ENDIF
 
  ENDDO

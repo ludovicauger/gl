@@ -6,6 +6,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  ! Based on ec2ald by Ulf Andrae, 2005, SMHI
  ! Mariken Homleid, 2008, met.no
  !
+ ! Jisk Attema, KNMI, 2012 Add RACMO as possible host model
 
  ! Modules
 
@@ -158,20 +159,24 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  ! Read ECMWF SST, SIC
  !
 
- WRITE(6,*)'Read ECMWF SST, SIC and Ts '
+ WRITE(6,*)'Read SST, SIC and Ts '
 
  DO j=1,nreadkey
 
 
     ! Store position of fields
-    SELECT CASE(readkey(j)%shortname)
+    SELECT CASE(readkey(j)%faname)
 
-    CASE('sst')
+    CASE('SURFSEA.TEMPERA')
       ksst = j
-    CASE('ci')
+    CASE('SURFSEA.ICECONC')
       kice = j
-    CASE('skt')
+    CASE('SURFTEMPERATURE')
       kts = j
+    CASE DEFAULT
+      WRITE(6,*)'Dont know key:'
+      CALL print_grib_api_key('Could not find:',readkey(j))
+      CALL abort
     END SELECT
   
     !
