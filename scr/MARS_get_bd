@@ -224,13 +224,17 @@ else
 fi
 
 if [ $BDSTRATEGY == "enda" ]; then
-   if [ $DTG -gt 2006110100 ] ; then
+   if [ $DTG -gt 2006091412 ] ; then
 
        ENS_MEMBER=${ENS_MEMBER-1}
 
    cat >> $FILE <<EOF         
 $MARS_COMMAND,
     NUMBER     = $ENS_MEMBER,
+EOF
+   else
+   cat >> $FILE <<EOF         
+$MARS_COMMAND,
 EOF
    fi
 elif [ $BDSTRATEGY == "eps_ec" ] ; then
@@ -361,13 +365,19 @@ else
 fi
 
 if [ $BDSTRATEGY == "enda" ] ; then
+   if [ $DTG -gt 2006091412 ] ; then
 
-   ENS_MEMBER=${ENS_MEMBER-1}
+       ENS_MEMBER=${ENS_MEMBER-1}
 
-cat >> $FILE <<EOF         
+   cat >> $FILE <<EOF         
 $MARS_COMMAND,
     NUMBER     = $ENS_MEMBER,
 EOF
+   else
+   cat >> $FILE <<EOF         
+$MARS_COMMAND,
+EOF
+   fi
 elif [ $BDSTRATEGY == "eps_ec" ] ; then
 cat >> $FILE <<EOF
 $MARS_COMMAND,
