@@ -243,7 +243,7 @@ for ($i=0; $i <= $ll + $bdint - 1; $i += $bdint) {
        last SWITCH;
     }
 
-    if ( $strategy eq 'analysis_only') { 
+    if ( $strategy eq 'analysis_only' || $strategy eq 'era' ) { 
        $ii   = 0;
        $n    = int ($i/$bdcycle) * $bdcycle - $hh_offset ;
        $mdtg = $dtg;
@@ -275,7 +275,9 @@ for ($i=0; $i <= $ll + $bdint - 1; $i += $bdint) {
 
     }
 
-    if ( $strategy =~ /analysis_only/ && $bdint < $bdcycle ) { die "ERROR: BDCYCLE must be less than BDINT \n\n"; } ;
+    if ( ( $strategy eq 'analysis_only' || $strategy eq 'era' ) && $bdint < $bdcycle ) { 
+      die "ERROR: BDCYCLE($bdcycle) must not be greater than BDINT($bdint) \n\n"; 
+    } ;
 
     
     # Sanity check

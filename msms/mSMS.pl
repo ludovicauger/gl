@@ -2496,10 +2496,19 @@ sub Srepeat{
             $VAR_state{$var} = 0;
          } elsif ( $NoAdv == 0 ) {
             if ( $VAR_T{$var} eq D ) {  # increment date
-               $VAR_V{$var} = newdate($VAR_V{$var}, $rint);
+              if ( $rint < 0 ) { 
+ 	           # Make sure we only pass the month 
+ 	           $VAR_V{$var} = substr $VAR_V{$var},0,-2; 
+ 	           $VAR_V{$var} = $VAR_V{$var}."01"; 
+ 	           $VAR_V{$var} = newdate($VAR_V{$var}, 31); 
+ 	           $VAR_V{$var} = substr $VAR_V{$var},0,-2; 
+ 	           $VAR_V{$var} = $VAR_V{$var}."01"; 
+ 	          } else { 
+ 	           $VAR_V{$var} = newdate($VAR_V{$var}, $rint); 
+ 	          }  
             } else {
-               $VAR_V{$var} = $VAR_V{$var} + ($rint);
-            }
+	           $VAR_V{$var} = $VAR_V{$var} + ($rint);
+ 	        }  
 # checkpointing: record the advanced value
             print CKPFILE "$var $VAR_V{$var} %rep%\n"; $CKPlines++;
             $TouchCKPtim = $nowtime;

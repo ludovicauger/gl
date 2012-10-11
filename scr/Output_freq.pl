@@ -118,11 +118,11 @@ if ( $ENV{OUTINT} > 0 ) {
    if ( $ENV{TFLAG} eq "min" ) {
      if ( ($ii * 60 ) % 60 == 0 ) {
        $outlist="$outlist $ii";
-       if ( $ii != 0 ) { $sfxlist=$sfxlist." ".$ii; }
+       $sfxlist=$sfxlist." ".$ii;
      }
    } else {
      $outlist="$outlist $ii";
-     if ( $ii != 0 ) { $sfxlist=$sfxlist." ".$ii; }
+     $sfxlist=$sfxlist." ".$ii;
    }
  }
  $outlist="$outlist $fcll";
@@ -240,6 +240,10 @@ if ( $ENV{OUTINT} > 0 ) {
      }
    }
  }
+
+ # Make sure we write the last surfex file
+ if ( $ENV{SIMULATION_TYPE} eq "climate" ) { $sfxlist=$sfxlist." ".$fcll ; }
+
  # Create an uniqe list of post-processing times inside the forecast scope
  # postlist is based on PWRITUPTIMES 
  $last_written=-99;

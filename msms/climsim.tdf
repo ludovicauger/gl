@@ -1,0 +1,190 @@
+! $Id$
+<PRE>
+
+suite $ENV{EXP}
+
+edit USER $ENV{USER}
+set OWNER $ENV{USER}
+
+edit SMSINCLUDE $ENV{HM_LIB}/sms
+edit SMSFILES   $ENV{HM_LIB}/sms
+edit EXP $ENV{EXP}
+edit ARGS ""		             # default arguments to a script
+edit ENVT ""		             # default environment to a script
+edit YMD ""		                 # YMD not yet set
+edit HH "0"		                 # hour not yet set, assume 0
+edit Env_system $ENV{ENV_SYSTEM} # default
+edit TARGETNODE %SMSHOST%        # default is to compile native
+edit HM_REV $ENV{HM_REV}	     # effectively define HARMONIE version
+edit R_HOST ""		             # remote host (for file copies etc)
+edit SRC_DIR ""		             # directory on remote host (for file copies etc)
+edit PP ""		                 # for progress.log and progressPP.log
+edit ENSMBR -1                   # ensemble member, -1 for deterministic mode
+edit EEE -1                      # ensemble member, -1 for deterministic mode
+edit SMSTRIES 1
+edit HM_WD $ENV{HM_WD}
+edit DTGBEG $ENV{DTGBEG}
+edit DTGEND $ENV{DTGEND}
+ifeq($ENV{FULLSMS},yes)
+edit _mSMS_DocURL ""
+endif
+
+edit SMSJOBOUT $ENV{JOBOUTDIR}%SMSNAME%.%SMSTRYNO%
+edit SMSCMD "perl -S Submit.pl -o %SMSJOBOUT% %SMSJOB% >> mSMS.log 2>&1"
+edit SKIPifDONE 0  # default is 1 to skip a component if the output file exists
+
+   task InitRun
+
+   include build.inc
+
+   family MakeCycleInput
+      repeat date YMD $ENV{StartDate} $ENV{EndDate} -1
+      complete ( MakeCycleInput:YMD ge $ENV{EndDate} )
+      trigger ( InitRun == complete and Build == complete and \
+              ( MakeCycleInput:YMD lt ( Postprocessing:YMD + 300 )))
+
+         task Prepare_cycle
+
+         family Climate
+            complete [ $ENV{CREATE_CLIMATE} eq 'no' ]
+            trigger ( Prepare_cycle == complete )
+
+            family PGD
+               complete [ $ENV{SURFACE} ne 'surfex' ]
+               task Prepare_pgd_lfi
+               task Prepare_pgd_fa
+            endfamily # PGD
+
+            task Climate
+               trigger ( PGD == complete )
+            task ExtractBDclim
+if( $ENV{HOST_MODEL} eq 'hir' || $ENV{HOST_MODEL} eq 'ifs' || $ENV{COMPCENTRE} ne 'ECMWF' )
+               complete 1
+endif
+if( ! ($ENV{HOST_MODEL} =~ /a/ || $ENV{BD_METHOD} eq 'gl_only' || $ENV{SURFACE} ne 'surfex' ) )
+            task ClimateInter
+               trigger ( ExtractBDclim == complete )
+endif
+         endfamily # Climate
+
+         task MARS_prefetch_bd
+            trigger ( Climate == complete and \
+                      Prepare_cycle == complete )
+            complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{HOST_MODEL} =~ /^a/ or $ENV{HOST_MODEL} eq 'hir' ]
+
+         family Boundaries
+            trigger ( Climate == complete and MARS_prefetch_bd == complete )
+            task Boundary_strategy
+
+            family LBC0
+              trigger ( Boundary_strategy == complete )
+              edit LBCN 0
+              include bdgen.inc
+            endfamily # LBC0
+            family LBCn
+              trigger ( Boundary_strategy == complete )
+              repeat integer LBCN 0 $ENV{BDLLMAX} $ENV{BDSTEP}
+loop(N,1,$ENV{NBDMAX},1)
+              family LBC@N@
+                include bdgen.inc
+              endfamily # LBC@N@
+endloop
+            endfamily # LBCn
+
+    if( $ENV{SURFACE} eq 'surfex' )
+      if( $ENV{HOST_MODEL} eq 'aro' )
+               task Addsurf
+                 trigger ( LBC0/ExtractBD == complete )
+      endif
+               task Prep_ini_surfex
+      if( $ENV{HOST_MODEL} eq 'aro' )
+               trigger ( Addsurf == complete )
+      else
+               trigger ( LBC0/ExtractBD == complete )
+      endif
+    endif
+         endfamily # Boundaries
+
+         task CollectLogs
+            trigger ( Boundaries == aborted or Boundaries == complete )
+            edit ENVT 'FROM=MakeCycleInput'
+
+   endfamily # MakeCycleInput
+
+   family Date	
+      repeat date YMD $ENV{StartDate} $ENV{EndDate} -1
+      complete ( Date:YMD ge $ENV{EndDate} )
+      trigger ( ( MakeCycleInput == complete ) or \
+                ( MakeCycleInput:YMD gt Date:YMD ) or \
+                ( MakeCycleInput:YMD == Date:YMD ) )
+
+      family StartData
+          trigger ( ( ../MakeCycleInput == complete ) or \
+                    ( ../MakeCycleInput:YMD gt ../Date:YMD ) or \
+                  ( ( ../MakeCycleInput:YMD == ../Date:YMD ) and \
+ifeq($ENV{SURFACE},surfex)
+                    ( ../MakeCycleInput/Boundaries/Prep_ini_surfex == complete ) and \
+endif
+                    ( ../MakeCycleInput/Boundaries/LBC0 == complete ) ) )
+
+         task FirstGuess
+      endfamily
+
+      family Forecasting
+         trigger ( ( StartData == complete ) and \
+                    ( ( ../MakeCycleInput == complete ) or \
+                      ( ../MakeCycleInput:YMD gt ../Date:YMD ) or \
+                    ( ( ../MakeCycleInput:YMD == ../Date:YMD ) and \
+                      ( ../MakeCycleInput/Boundaries == complete ) ) ) )
+         task Forecast
+
+         task Archive_fc
+         trigger ( Forecast == complete )
+
+      endfamily # Forecasting
+
+      task CollectLogs
+         trigger ( Forecasting == aborted or Forecasting == complete )
+         edit ENVT 'FROM=Date'
+      task LogProgress
+         trigger ( Forecasting == complete )
+   endfamily # Date
+
+   family Postprocessing
+     repeat date YMD $ENV{StartDate} $ENV{EndDate} -1
+     complete ( Postprocessing:YMD ge $ENV{EndDate} )
+     trigger ( Date == complete or Date:YMD gt Postprocessing:YMD ) 
+
+     family PPtasks
+
+       task Archive_c1a
+          complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{ARCHIVE_ECMWF} eq 'no' ]
+          edit SMSTRIES 2
+
+       family Disk_cleaning
+         trigger ( Archive_c1a == complete )
+         task SaniDisk
+        if( $ENV{HOST1} )
+         task SaniDisk_host1
+        endif
+        endfamily # Disk_cleaning
+	
+        task Archive_ecgate
+          complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{ARCHIVE_ECMWF} eq 'no' ]
+          edit SMSTRIES 2
+          trigger ( Disk_cleaning == complete )
+
+     endfamily # PPtasks
+
+     task CollectLogs
+       trigger ( PPtasks == aborted or PPtasks == complete )
+       edit ENVT 'FROM=Postprocessing'
+
+   endfamily # Postprocessing
+
+   task Wrapup
+      trigger ( Postprocessing == complete )
+
+endsuite
+
+</PRE>

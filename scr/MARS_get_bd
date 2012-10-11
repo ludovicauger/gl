@@ -212,6 +212,11 @@ elif [ $BDSTRATEGY == "eps_ec" ] ; then
     TYPE=CF
     [ $ENSCTRL -gt 0 ] && TYPE=PF
     SFCTYPE=$TYPE
+elif [ $BDSTRATEGY == "era" ] ; then
+    CLASS=EI
+    EXPVER=1
+    TYPE=$TYPE
+    STREAM=OPER
 else
     CLASS=OD
     EXPVER=1
@@ -296,10 +301,11 @@ EOF
 
 
 # SST and SIC, should always be analysis
+# Only extract soiltype (43) from the operational suite
 
 SURFPARAM="31/34/43"
 [ $DTG -lt 2007060500 ] && SURFPARAM="31/34"
-[ $BDSTRATEGY == "eps_ec" ] && SURFPARAM="31/34"
+[ $BDSTRATEGY == "eps_ec" -o $BDSTRATEGY == "era" ] && SURFPARAM="31/34"
 
 cat >> $FILE <<EOF         
 $MARS_COMMAND,
@@ -343,6 +349,11 @@ elif [ $BDSTRATEGY == "eps_ec" ] ; then
     TYPE=CF
     [ $ENSCTRL -gt 0 ] && TYPE=PF
     REPRES=GG
+elif [ $BDSTRATEGY == "era" ] ; then
+      CLASS=EI
+      EXPVER=1
+      STREAM=OPER
+      TYPE=$TYPE
 else
       CLASS=OD
       EXPVER=1

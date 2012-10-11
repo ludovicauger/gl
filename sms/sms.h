@@ -23,6 +23,7 @@ SMSTRYNO=%SMSTRYNO%	export SMSTRYNO
 HH=%HH%			export HH
 YMD=%YMD%		export YMD
 HM_REV=%HM_REV% 	export HM_REV
+LBCN=%LBCN%             export LBCN
 
 ERROR() {
    if [ "$1" = XCPU ]; then

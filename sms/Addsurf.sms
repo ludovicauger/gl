@@ -5,6 +5,17 @@
 default.sms:  the default SMS container
 %end
 
+ if [ $SIMULATION_TYPE = "climate" ] ; then
+   LL=$( Update_LL )
+ fi 
+
+ LBCN=%LBCN%
+ export BD_NR
+ BD_NR=`echo $SMSPARENT | perl -ne 'print $1 if (/(\d+)$/);'`
+ if [ ! -z "${BD_NR##*[!0-9]*}" ] ;then
+   BD_NR=$(( $LBCN + $BD_NR * $BDINT ))
+ fi
+
  %TASK%
 
 %include <end.h>

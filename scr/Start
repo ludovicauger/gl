@@ -49,11 +49,15 @@ cd $HM_WD
 # Find longest forecast and boundary file lengths
 # mSMS needs this for the PLAYFILE
 export LLMAX=0
-if [ "$LL" ] ;then
-  LLMAX=$LL
-fi
-if [ "$LLMAIN" ] ; then
-  [[ $LLMAIN -gt $LLMAX ]] && LLMAX=$LLMAIN
+if [ $SIMULATION_TYPE = "climate" ] ; then
+  LLMAX=$(( 31 * 24 ))
+else
+  if [ "$LL" ] ;then
+    LLMAX=$LL
+  fi
+  if [ "$LLMAIN" ] ; then
+    [[ $LLMAIN -gt $LLMAX ]] && LLMAX=$LLMAIN
+  fi
 fi
 
 # Check options and create additional updated config file
@@ -74,6 +78,8 @@ if [ "$TFLAG" == "min" ]; then
 else
    export LLMAX_TS=$LLMAX
 fi
+
+export BDSTEP=$(( $BDINT * $NBDMAX ))
 
 #===== preparatory actions
 
@@ -153,9 +159,14 @@ ENSMFIRST=`perl -S Ens_util.pl ENSMFIRST`
 ENSMLAST=`perl -S Ens_util.pl ENSMLAST`
 ENSCTL=`perl -S Ens_util.pl ENSCTL $ENSCTL`
 
-[ "$PLAYFILE" ] || PLAYFILE=harmonie
+# Make sure the PLAYFILE is defined and a part of the environment regardless if it is set as CLA
+[ "$PLAYFILE" ] || 
+if [ $SIMULATION_TYPE = "climate" ] ; then
+  PLAYFILE=climsim
+else
+  PLAYFILE=harmonie
+fi
 export PLAYFILE
-# Make sure the PLAYFILE is a part of the environment regardless if it is set as CLA
 HM_CLA="$HM_CLA PLAYFILE=$PLAYFILE "
 
 # Check options for individual ensemble members if relevant
@@ -208,7 +219,7 @@ fi
 if [ "$QSUB" = yes -a -s $HM_LIB/scr/mSMS.job ]; then
    cp $HM_LIB/scr/mSMS.job $HM_DATA
    # no automatic monitor in this case
-   [ ${mSMS_WEBPORT-1} -eq 1 ] && export mSMS_WEBPORT=2
+   #[ ${mSMS_WEBPORT-1} -eq 1 ] && export mSMS_WEBPORT=2
    export SMSOPTS
    export_ENV.pl $HM_DATA/.mSMS_env_sh
    echo "--prepare" > $HM_DATA/.msmsopts

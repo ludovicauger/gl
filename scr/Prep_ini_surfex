@@ -106,15 +106,15 @@ else
    echo BHALF=$( perl -S Vertical_levels.pl $PREP_VLEV BHALF ) >> naminterp
 
    LSWICONV=T
+   LOLDTESSEL=F
    if [ $BDSTRATEGY = "eps_ec" ]; then
-      LSWICONV=F
-   elif [ $DTG -lt 2007060500 -a $HOST_MODEL = "ifs" ] ; then
-      LSWICONV=F
+     LSWICONV=F
+   elif [ $DTG -lt 2007060500 -a $HOST_MODEL = "ifs" -o $BDSTRATEGY = "era" ] ; then
+     LOLDTESSEL=T
    fi
+   echo LOLDTESSEL=$LOLDTESSEL >> naminterp
    echo LSWICONV=$LSWICONV >> naminterp
-
    echo '/' >> naminterp
-
 
    #### First GRIB to ALADIN/FA by gl
 

@@ -105,6 +105,14 @@ else
    ZNEN2=6
 fi
 
+
+# selective namelists
+LFPOS=F
+if [ $INLINE_FULLPOS == "yes" ]; then
+  LFPOS=T
+  PF_OUT=$((3600/$TSTEP))		# Output PF-files every hour
+fi
+
 #  Get namelist name
 NAMELIST=$WRK/$WDIR/namelist_forecast
 Get_namelist forecast $NAMELIST
@@ -127,7 +135,13 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/RTDFI=RTDFI/RTDFI=$RTDFI/g" \
     -e "s/NSTDFI=NSTDFI/NSTDFI=$NSTDFI/g" \
     -e "s/LDIVONLY=LDIVONLY/LDIVONLY=$LDIVONLY/g" \
+    -e "s/NFRPOS=NFRPOS/NFRPOS=$PF_OUT/g" \
+    -e "s/LFPOS=LFPOS/LFPOS=$LFPOS/g" \
     $NAMELIST > fort.4
+
+if [ $INLINE_FULLPOS == "yes" ]; then       # selective namelists
+  Setup_inline_postp
+fi
 
 #
 # Setup SURFEX files if applicable
@@ -177,10 +191,14 @@ $MPPEXEC $BINDIR/$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -fh$LL -
 
 Cat_logs NODE.* OUTPUT_LISTING
 
-# Store data in $WRK
+# Store data in $ARCHIVE
 
 for F in $( ls -1 DHFDL${CNMEXP}+*) ; do
-   mv $F $WRK/.
+   mv $F $ARCHIVE/.
+done
+
+for F in $( ls -1 PF${CNMEXP}${DOMAIN}+*) ; do
+   mv $F $ARCHIVE/.
 done
 
 # Normal exit

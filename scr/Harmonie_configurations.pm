@@ -126,6 +126,25 @@ sub Harmonie_configurations{
       'VLEV'        => '65',
     },
 
+    # AROME no 3D-VAR but default blending of upper air from boundaries
+    'AROME_CLIMSIM' => {
+      'description' => 'AROME climate simulation',
+      'SIMULATION_TYPE' => 'climate',
+      'PLAYFILE'    => 'climsim',
+      'BDSTRATEGY'  => 'era',
+      'PHYSICS'     => 'arome',
+      'SURFACE'     => 'surfex',
+      'DYNAMICS'    => 'nh',
+      'ANAATMO'     => 'none',
+      'ANASURF'     => 'none',
+      'DFI'         => 'none',
+      'HOST_MODEL'  => 'ifs',
+      'DOMAIN'      => 'DENMARK',
+      'BDINT'       => '6',
+      'VLEV'        => '65',
+    },
+
+
     # Standard ALARO 3DVAR
     'ALARO_3DVAR' => {
       'description' => 'Harmonie 3DVAR aladin',

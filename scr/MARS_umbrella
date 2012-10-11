@@ -25,6 +25,8 @@ TARGET=UNDEFINED
 DATE=UNDEFINED
 HH=UNDEFINED
 LL=UNDEFINED
+COMMAND=RETRIEVE
+FILE=marsreq$$
 
 while getopts d:h:l:t: opt; do
    case $opt in
@@ -54,4 +56,3 @@ else
 fi
 
 MARS_get_bd -d $DATE -h $HH -l $LL -t $TARGET -i $FILE_PREFETCH || exit
-

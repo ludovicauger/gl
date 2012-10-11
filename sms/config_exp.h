@@ -53,6 +53,8 @@ RUNNING_MODE=research                   # Research or operational mode (research
                                         # - Not STAGE is done for MARS requests
                                         # - No assimilation is done if no obserations are found by Bator
 
+SIMULATION_TYPE=nwp                     # Type of simulation (nwp|climate)
+
 
 # **** Model geometry ****
 DOMAIN=DENMARK                          # See definitions in scr/Harmonie_domains.pm
@@ -135,8 +137,7 @@ HOST_SURFEX="no"                        # yes if the host model is run with SURF
 BD_METHOD=gl_only                       # How to interpolate for a NH or/and a SURFEX run (gl_only|old)
                                         # only meaningful if HOST_MODEL=hir|ifs
 
-BDINT=3                                 # Boundary interval in hours
-[ "$DTG" -gt 2011111512 -a "$HOST_MODEL" = "ifs" ] && BDINT=1
+NBDMAX=4                                # Number of parallel interpolation tasks
 BDLIB=ECMWF                             # Boundary experiment, set:
                                         # ECMWF to use MARS data
                                         # RCRa  to use RCRa data from ECFS
@@ -156,6 +157,7 @@ BDSTRATEGY=simulate_operational # Which boundary strategy to follow
                                 #                        i.e. 6 hour old boundaries
                                 # same_forecast        : Use all boundaries from the same forecast, start from analysis
                                 # analysis_only        : Use only analysises as boundaries
+                                # era                  : As for analysis_only but using ERA interim data
                                 # latest               : Use the latest possible boundary with the shortest forecast length
                                 # RCR_operational      : Mimic the behaviour of the RCR runs, ie
                                 #                        12h old boundaries at 00 and 12 and
@@ -166,6 +168,9 @@ BDSTRATEGY=simulate_operational # Which boundary strategy to follow
                                 #                        with this you should export ENS_MEMBER=some_number
                                 # eps_ec               : ECMWF EPS members (on reduced gaussian grid)
                                 #                      : Only meaningful with ENSMSEL non-empty, i.e., ENSSIZE > 0
+
+BDINT=3                                 # Boundary interval in hours
+[ "$DTG" -gt 2011111512 -a "$HOST_MODEL" = "ifs" -a $BDSTRATEGY = "simulate_operational" ] && BDINT=1
 
 SURFEX_PREP="no"                # Use offline surfex prep facility (Alt. gl + Fullpos + prep )
 
@@ -220,7 +225,7 @@ SURFEXOUTPUT=large                      # Surfex output type (large|small|none).
 ARCHIVE_ECMWF=yes                       # Archive to $ECFSLOC at ECMWF (yes|no)
 
 # **** Postprocessing ****
-POSTP=no                                # Postprocessing by Fullpos (yes|no)
+POSTP=no                                # Offline postprocessing by Fullpos (yes|no)
 # Postprocessing times (space separated list)
 PWRITUPTIMES="00 03 06 09 12 15 18 21 24 30 36 42 48 54 60"
 PPTYPE=""                               # Postprocessing type, space separated list
@@ -228,6 +233,11 @@ PPTYPE=""                               # Postprocessing type, space separated l
                                         # md = model level diagnostics
                                         # zz = height levels
                                         # sat = satellite radiances (AROME)
+
+INLINE_FULLPOS=no                       # Inline postprocessing by Fullpos (no|yes)
+                                        # For setup of variables and frequency see scr/Setup_inline_postp
+                                        # This is still experimental!!!!!
+
 
 # **** GRIB ****
 MAKEGRIB=no                             # Conversion to GRIB (yes|no)
@@ -271,8 +281,8 @@ MAPBIN=MAPBIN=$HM_DATA/lib/util/mapbin
 
 # Exporting variables for the system
 export ARCHIVE_ROOT EXTRARCH BINDIR LL WRK CLIMDIR MODEL
-export BDLIB BDDIR BDINT BDSTRATEGY BD_METHOD
-export HOST_MODEL BDNLON BDNLAT TFLAG OUTINT SURFEXOUTPUT POSTP PPTYPE MAKEGRIB
+export BDLIB BDDIR BDINT BDSTRATEGY BD_METHOD NBDMAX
+export HOST_MODEL BDNLON BDNLAT TFLAG OUTINT SURFEXOUTPUT POSTP PPTYPE MAKEGRIB INLINE_FULLPOS
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO 
 export VERITIMES OBSEXTR FLDEXTR VOBSDIR
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
@@ -289,6 +299,7 @@ export CNMEXP RUNNING_MODE
 export INT_BDFILE INT_SINI_FILE
 export TL_TEST AD_TEST
 export ECOCLIMAP_VERSION
+export SIMULATION_TYPE
 
 export ENSMSEL ENSBDMBR ENSINIPERT ENSCTL ENSMFAIL ENSMDAFAIL
 
@@ -300,9 +311,10 @@ export TESTBED_LIST="AROME AROME_1D AROME_3DVAR AROME_MUSC \
                      AROME_EPS AROME_EPS_COMP \
                      ALADIN_3DVAR_SURFEX \
                      ALADIN_TLAD \
-                     AROME_BD_ARO"
+                     AROME_BD_ARO AROME_BD_ALA \
+                     AROME_CLIMSIM"
 
 # Let the testbed continue when a child fails
-export CONT_ON_FAILURE=1
+export CONT_ON_FAILURE=0
 
 export MITRAILLETTE=no

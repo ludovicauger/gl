@@ -164,8 +164,34 @@ else
       # Redefine FG if given by user
       [[ -s $FIRST_FG ]] || { echo "Could not find first FG $FIRST_FG" ; exit 1 ; }
       FG=$FIRST_FG
+   elif [ $DTG -gt $DTGBEG -a $SIMULATION_TYPE == "climate" ] ; then
+      # Use the last file from the previous month as initial condition
+
+      YY=$( mandtg -year  $DTG )
+      MM=$( mandtg -month $DTG )
+
+      FGDTG=$( mandtg $YY${MM}0100 + -24 )
+
+      FGYY=$( mandtg -year  $FGDTG )
+      FGMM=$( mandtg -month $FGDTG )
+
+      FGDTG=${FGYY}${FGMM}0100
+      if [ $FGDTG -lt $DTGBEG ] ; then
+         FGDTG=$DTGBEG
+      fi
+
+      FGYY=$( mandtg -year  $FGDTG )
+      FGMM=$( mandtg -month $FGDTG )
+      FGDD=$( mandtg -day   $FGDTG )
+      FGHH=$( mandtg -hour  $FGDTG )
+
+      FG=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/next_first_guess
+      [[ -s $FG ]] || { echo "Could not find $FG" ; exit 1 ; }
+
    fi
+
    [[ -s $FG ]] || { echo "Could not find $FG" ; exit 1 ; }
+
    echo "Use $FG as forecast start file"
    ln -sf $FG $WRK/fc_start
 
@@ -177,6 +203,8 @@ else
          # Redefine FGS if given by user
          [[ -s $FIRST_FGS ]] || { echo "Could not find first FGS $FIRST_FGS" ; exit 1 ; }
          FGS=$FIRST_FGS
+      elif [ $DTG -gt $DTGBEG -a $SIMULATION_TYPE == "climate" ] ; then
+         FGS=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/next_first_guess_sfx
       fi
 
       [[ -s $FGS ]] || { echo "Could not find $FGS" ; exit 1 ; }

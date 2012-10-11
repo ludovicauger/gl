@@ -57,6 +57,9 @@ if [ $NAMELIST == ALL ] ; then
  LMPOFF=${LMPOFF-.FALSE.}
  TSTEP=${TSTEP-60}
  SURFEX_PREP=${SURFEX_PREP-no}
+ SIMULATION_TYPE=${SIMULATION_TYPE-nwp}
+ INLINE_FULLPOS=${INLINE_FULLPOS-no}	
+ LFPOS=${LFPOS-no}	
 
 else
  LMPOFF=${LMPOFF-.FALSE.}
@@ -111,6 +114,11 @@ if [ $DOMAIN == MUSC ] ; then
  EXTRA_FORECAST_OPTIONS="$EXTRA_FORECAST_OPTIONS musc"
 fi
 
+# Climate simulation
+if [ $SIMULATION_TYPE == "climate" ] ; then
+ EXTRA_FORECAST_OPTIONS="$EXTRA_FORECAST_OPTIONS cc01_mse"
+fi
+
 
 # Namelist rules
 # The order of aruments is important!
@@ -123,6 +131,9 @@ for NAMELIST in $NAMELISTS ; do
 
  forecast|dfi|traj4d)
     NAMELIST_CONFIG="$DEFAULT dynamics $DYNAMICS $PHYSICS_OPTIONS $SURFACE $EXTRA_FORECAST_OPTIONS"
+    if [ $INLINE_FULLPOS == "yes" -a $NAMELIST == "forecast" ] ; then
+      NAMELIST_CONFIG="$NAMELIST_CONFIG -r NAMFPC"
+    fi
     [[ $NAMELIST == dfi ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG dfi"
     [[ $NAMELIST == traj4d ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG varbc traj4d"
     ;;

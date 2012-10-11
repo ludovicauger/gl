@@ -58,17 +58,15 @@ endif
          task Prepare_cycle
 
          family Climate
-ifeq($ENV{CREATE_CLIMATE},no)
-            complete 1
-endif
+            complete [ $ENV{CREATE_CLIMATE} eq 'no' ]
             trigger ( Prepare_cycle == complete )
+
             family PGD
-if( $ENV{SURFACE} ne 'surfex' )
-                  complete 1
-endif
+               complete [ $ENV{SURFACE} ne 'surfex' ]
                task Prepare_pgd_lfi
                task Prepare_pgd_fa
             endfamily # PGD
+
             task Climate
                trigger ( PGD == complete )
             task ExtractBDclim
@@ -81,45 +79,42 @@ if( ! ($ENV{HOST_MODEL} =~ /a/ || $ENV{BD_METHOD} eq 'gl_only' || $ENV{SURFACE} 
 endif
          endfamily # Climate
 
+         task MARS_prefetch_bd
+            trigger ( Climate == complete and \
+                      Prepare_cycle == complete )
+            complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{HOST_MODEL} =~ /^a/ or $ENV{HOST_MODEL} eq 'hir' ]
+
          family Boundaries
-            trigger ( Climate == complete and ../MARS/MARS_stage_bd == complete )
-               task Boundary_strategy
-loop(N,0,$ENV{BDLLMAX},$ENV{BDINT})
-            family LBC@N@
-               trigger ( Boundary_strategy == complete )
-               task ExtractBD
-               task gl_bd
-  if( ! ($ENV{HOST_MODEL} eq 'hir' || $ENV{HOST_MODEL} eq 'ifs') )
-                  complete 1
-  endif
-                  trigger ( ExtractBD == complete )
-  if( $ENV{HOST_MODEL} eq 'ala' && ( $ENV{PHYSICS} eq 'aladin' || $ENV{PHYSICS} eq 'arome' ) )
-               task Addsurf
-                  trigger ( gl_bd == complete and ExtractBD == complete )
-  endif
-               task e927_bd
-  if( ($ENV{HOST_MODEL} eq 'hir' || $ENV{HOST_MODEL} eq 'ifs' ) && $ENV{BD_METHOD} eq 'gl_only' )
-                  complete 1
-  endif
-  if( $ENV{HOST_MODEL} eq 'ala' && ( $ENV{PHYSICS} eq 'aladin' || $ENV{PHYSICS} eq 'arome' ) )
-                  trigger ( Addsurf == complete )
-  else
-                  trigger ( gl_bd == complete and ExtractBD == complete )
-  endif
-            endfamily # LBC@N@
+            trigger ( Climate == complete and MARS_prefetch_bd == complete )
+            task Boundary_strategy
+
+            family LBC0
+              trigger ( Boundary_strategy == complete )
+              edit LBCN 0
+              include bdgen.inc
+            endfamily # LBC0
+            family LBCn
+              trigger ( Boundary_strategy == complete )
+              repeat integer LBCN 0 $ENV{BDLLMAX} $ENV{BDSTEP}
+loop(N,1,$ENV{NBDMAX},1)
+              family LBC@N@
+                include bdgen.inc
+              endfamily # LBC@N@
 endloop
-ifeq($ENV{SURFACE},surfex)
-  ifeq($ENV{HOST_MODEL},aro)
-            task Addsurf
-               trigger ( LBC0/ExtractBD == complete )
-  endif
-            task Prep_ini_surfex
-  ifeq($ENV{HOST_MODEL},aro)
+            endfamily # LBCn
+
+    if( $ENV{SURFACE} eq 'surfex' )
+      if( $ENV{HOST_MODEL} eq 'aro' )
+               task Addsurf
+                 trigger ( LBC0/ExtractBD == complete )
+      endif
+               task Prep_ini_surfex
+      if( $ENV{HOST_MODEL} eq 'aro' )
                trigger ( Addsurf == complete )
-  else
+      else
                trigger ( LBC0/ExtractBD == complete )
-  endif
-endif
+      endif
+    endif
          endfamily # Boundaries
 
       endfamily # Hour

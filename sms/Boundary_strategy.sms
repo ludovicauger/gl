@@ -5,6 +5,11 @@
 default.sms:  the default SMS container
 %end
 
+ if [ $SIMULATION_TYPE == "climate" ] ; then
+   LL=$( Update_LL )
+ fi
+
+ export StartHour=%%StartHour%
  Boundary_strategy.pl > $ARCHIVE/bdstrategy || exit
 
  ln -sf $ARCHIVE/bdstrategy $WRK/bdstrategy

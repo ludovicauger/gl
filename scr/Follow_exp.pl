@@ -35,9 +35,7 @@ SWEEP:
            print CKPFILE_COPY "$_";
 
            next if /^\s*eval\s+/;
-           next if /:YMD/;
-           next if /:HH/;
-           next if /:progress/;
+           next if /:/;
 
            ($path, $status, $rep) = split(/\s+/);
            next if ( $path eq "/" ) ;

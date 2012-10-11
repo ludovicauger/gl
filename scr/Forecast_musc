@@ -35,6 +35,7 @@ else
 fi
 
 #  Get namelist name
+INLINE_FULLPOS=no
 NAMELIST=$WRK/$WDIR/namelist_forecast
 Get_namelist forecast $NAMELIST
 
@@ -50,6 +51,8 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/NBPROC/1/g" \
     -e "s/NPROCX/1/g" \
     -e "s/NPROCY/1/g" \
+    -e "s/NFRPOS=NFRPOS/NFRPOS=1/g" \
+    -e "s/LFPOS=LFPOS/LFPOS=F/g" \
     $NAMELIST > fort.4
 
 Cat_logs fort.4

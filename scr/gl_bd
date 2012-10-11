@@ -105,19 +105,21 @@ if [ $PHYSICS == "arome" ] ; then
    echo LQGP=$LQGP >> naminterp
 fi 
 
+LOLDTESSEL=F
 LSWICONV=T
 if [ $BDSTRATEGY = "eps_ec" ]; then
-   LSWICONV=F
-elif [ $DTG -lt 2007060500 -a $HOST_MODEL = "ifs" ] ; then
-   LSWICONV=F
+  LSWICONV=F
+elif [ $DTG -lt 2007060500 -a $HOST_MODEL = "ifs" -o $BDSTRATEGY = "era" ] ; then
+  LOLDTESSEL=T
 fi
+echo LOLDTESSEL=$LOLDTESSEL >> naminterp
 echo LSWICONV=$LSWICONV >> naminterp
 
 #
 # We do not need to bother about surface fields for the
 # boundary files, only for the initial file
 #
-if [ $MLL -gt 0 ] ; then
+if [ $MLL -gt 0 -a $SIMULATION_TYPE = "nwp" ] ; then
    echo LSKIP_SURFACE=T, >> naminterp
 fi
 

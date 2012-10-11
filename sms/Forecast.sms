@@ -1,1 +1,18 @@
-default.sms
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+default.sms:  the default SMS container
+%end
+
+if [ $SIMULATION_TYPE == "climate" ] ; then
+  LL=$( Update_LL )
+fi
+
+%ENVT% %TASK% %ARGS%
+
+%include <end.h>
+
+%comment
+$Id$
+%end

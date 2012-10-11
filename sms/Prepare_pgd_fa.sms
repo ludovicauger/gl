@@ -5,6 +5,8 @@
 default.sms:  the default SMS container
 %end
 
+# Avoid race conditions between fa/lfi generation
+sleep 5
 Prepare_pgd fa || exit
 
 %include <end.h>

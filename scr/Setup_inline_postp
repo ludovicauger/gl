@@ -1,0 +1,210 @@
+#!/bin/sh
+
+set -x
+
+#
+# Setup inline postprocessing  
+#
+# 1. Define the variables and levels you would like to postprocess for in NAMFPC
+# 2. Define the selection of variables you would like to output with different frequency
+#
+
+# Link the appropriate climate file(s)
+ln -sf $CLIMDIR/m$( mandtg -month $DTG ) Const.Clim
+ln -sf $CLIMDIR/m$( mandtg -month $DTG ) const.clim.$DOMAIN
+
+# Redfine DOMAIN locally
+DOMAIN="'"$DOMAIN"'"
+
+case $PHYSICS in
+
+ arome)
+
+cat << EOF >> fort.4 
+&NAMFPC
+   CFPFMT='LELAM',
+   CFPDOM(1) = $DOMAIN,
+   CFP3DF(1) = 'GEOPOTENTIEL',
+   CFP3DF(2) = 'TEMPERATURE',
+   CFP3DF(3) = 'HUMI_RELATIVE',
+   CFP3DF(4) = 'PRESSURE',
+   CFP3DF(5) = 'TEMPE_POTENT',
+   CFPXFU(1) = 'CLSTEMPERATURE',
+   CFPXFU(2) = 'CLSMAXI.TEMPERAT',
+   CFPXFU(3) = 'CLSMINI.TEMPERAT',
+   CFP2DF(1) = 'SURFPRESSION',
+   CFP2DF(2) = 'MSLPRESSURE',
+   CFPPHY(1) = 'SURFACCPLUIE'
+   CFPPHY(2) = 'SURFACCNEIGE'
+   CFPPHY(3) = 'SURFACCGRAUPEL'
+   RFP3P(1)  = 50000.,
+   RFP3P(2)  = 85000.,
+ /
+EOF
+
+cat << EOF > namfpphy
+&NAMFPPHY
+  CLXFU(1)='CLSTEMPERATURE',
+  CLDXFU(1)=$DOMAIN,
+  CLXFU(2)='CLSMAXI.TEMPERAT',
+  CLDXFU(2)=$DOMAIN,
+  CLXFU(3)='CLSMINI.TEMPERAT',
+  CLDXFU(3)=$DOMAIN,
+  CLPHY(1)='SURFACCPLUIE'
+  CLDPHY(1)=$DOMAIN,
+  CLPHY(2)='SURFACCNEIGE'
+  CLDPHY(2)=$DOMAIN,
+  CLPHY(3)='SURFACCGRAUPEL'
+  CLDPHY(3)=$DOMAIN,
+/
+EOF
+ ;;
+ *)
+cat << EOF >> fort.4 
+&NAMFPC
+   CFPFMT='LELAM',
+   CFPDOM(1) = $DOMAIN,
+   CFP3DF(1) = 'GEOPOTENTIEL',
+   CFP3DF(2) = 'TEMPERATURE',
+   CFP3DF(3) = 'HUMI_RELATIVE',
+   CFP3DF(4) = 'PRESSURE',
+   CFP3DF(5) = 'TEMPE_POTENT',
+   CFPXFU(1) = 'CLSTEMPERATURE',
+   CFPXFU(2) = 'CLSMAXI.TEMPERAT',
+   CFPXFU(3) = 'CLSMINI.TEMPERAT',
+   CFP2DF(1) = 'SURFPRESSION',
+   CFP2DF(2) = 'MSLPRESSURE',
+   RFP3P(1)  = 50000.,
+   RFP3P(2)  = 85000.,
+ /
+EOF
+
+cat << EOF > namfpphy
+&NAMFPPHY
+  CLXFU(1)='CLSTEMPERATURE',
+  CLDXFU(1)=$DOMAIN,
+  CLXFU(2)='CLSMAXI.TEMPERAT',
+  CLDXFU(2)=$DOMAIN,
+  CLXFU(3)='CLSMINI.TEMPERAT',
+  CLDXFU(3)=$DOMAIN,
+/
+EOF
+
+ ;;
+esac
+
+# Output for t=0 and every day at 00
+cat << EOF > select_p0
+&NAMFPDY2
+  CL2DF(1)='SURFPRESSION',
+  CLD2DF(1)=$DOMAIN,
+  CL2DF(2)='MSLPRESSURE',
+  CLD2DF(2)=$DOMAIN,
+/
+&NAMFPDYP
+  CL3DF(1)='GEOPOTENTIEL',
+  IL3DF(1,1)=1,2,
+  CLD3DF(1,1)=$DOMAIN,
+  CL3DF(2)='TEMPERATURE',
+  IL3DF(1,2)=1,2,
+  CLD3DF(1,2)=$DOMAIN,
+  CL3DF(3)='HUMI_RELATIVE',
+  IL3DF(1,3)=1,2,
+  CLD3DF(1,3)=$DOMAIN,
+  CL3DF(4)='PRESSURE',
+  IL3DF(1,4)=1,2,
+  CLD3DF(1,4)=$DOMAIN,
+  CL3DF(5)='TEMPE_POTENT',
+  IL3DF(1,5)=1,2,
+  CLD3DF(1,5)=$DOMAIN,
+/
+&NAMPPC
+/
+&NAMFPDYH
+/
+&NAMFPDYT
+/
+&NAMFPDYV
+/
+&NAMFPDYS
+/
+&NAMFPDYI
+/
+EOF
+cat namfpphy >> select_p0
+
+
+# Output every hour but at 00
+cat << EOF > select_p1
+&NAMFPDY2
+  CL2DF(1)='SURFPRESSION',
+  CLD2DF(1)=$DOMAIN,
+  CL2DF(2)='MSLPRESSURE',
+  CLD2DF(2)=$DOMAIN,
+/
+&NAMFPDYP
+  CL3DF(1)='GEOPOTENTIEL',
+  IL3DF(1,1)=1,2,
+  CLD3DF(1,1)=$DOMAIN,
+  CL3DF(2)='TEMPERATURE',
+  IL3DF(1,2)=1,2,
+  CLD3DF(1,2)=$DOMAIN,
+  CL3DF(3)='HUMI_RELATIVE',
+  IL3DF(1,3)=1,2,
+  CLD3DF(1,3)=$DOMAIN,
+  CL3DF(4)='PRESSURE',
+  IL3DF(1,4)=1,2,
+  CLD3DF(1,4)=$DOMAIN,
+  CL3DF(5)='TEMPE_POTENT',
+  IL3DF(1,5)=1,2,
+  CLD3DF(1,5)=$DOMAIN,
+/
+&NAMPPC
+/
+&NAMFPDYH
+/
+&NAMFPDYT
+/
+&NAMFPDYV
+/
+&NAMFPDYS
+/
+&NAMFPDYI
+/
+EOF
+
+cat namfpphy >> select_p1
+
+
+# Output at initial time and every day at 00
+ln -sf select_p0 xxt00000000
+ln -sf select_p0 xxtdddd00mm
+
+# Output at every hour but not at 00
+ln -sf select_p1 xxtdddd01mm
+ln -sf select_p1 xxtdddd02mm
+ln -sf select_p1 xxtdddd03mm
+ln -sf select_p1 xxtdddd04mm
+ln -sf select_p1 xxtdddd05mm
+ln -sf select_p1 xxtdddd06mm
+ln -sf select_p1 xxtdddd07mm
+ln -sf select_p1 xxtdddd08mm
+ln -sf select_p1 xxtdddd09mm
+ln -sf select_p1 xxtdddd10mm
+ln -sf select_p1 xxtdddd11mm
+ln -sf select_p1 xxtdddd12mm
+ln -sf select_p1 xxtdddd13mm
+ln -sf select_p1 xxtdddd14mm
+ln -sf select_p1 xxtdddd15mm
+ln -sf select_p1 xxtdddd16mm
+ln -sf select_p1 xxtdddd17mm
+ln -sf select_p1 xxtdddd18mm
+ln -sf select_p1 xxtdddd19mm
+ln -sf select_p1 xxtdddd20mm
+ln -sf select_p1 xxtdddd21mm
+ln -sf select_p1 xxtdddd22mm
+ln -sf select_p1 xxtdddd23mm
+
+# Make a list of choices
+ls -1 xxt* > dirlst
+

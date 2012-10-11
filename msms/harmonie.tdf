@@ -31,6 +31,7 @@ edit HM_WD $ENV{HM_WD}
 edit DTGBEG $ENV{DTGBEG}
 edit DTGEND $ENV{DTGEND}
 edit FORCE_BUILD ""
+edit LBCN 0
 if($ENV{FULLSMS} eq 'yes')
    edit _mSMS_DocURL ""
 endif
@@ -127,32 +128,26 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
     endif
                edit ENSMBR @EEE@
                task Boundary_strategy
-    loop(N,0,$ENV{BDLLMAX},$ENV{BDINT})
-            family LBC@N@
-               trigger ( Boundary_strategy == complete )
-               task ExtractBD
-               task gl_bd
-                  complete [ $ENV{HOST_MODEL} ne 'hir' and $ENV{HOST_MODEL} ne 'ifs' ]
-                  trigger ( ExtractBD == complete )
-      if( $ENV{HOST_MODEL} eq 'ala' and ( &Env('PHYSICS','@EEE@') eq 'aladin' or &Env('PHYSICS','@EEE@') eq 'arome' ) )
-               task Addsurf
-                  trigger ( gl_bd == complete and ExtractBD == complete )
-      endif
-               task e927_bd
-                  complete [ ( $ENV{HOST_MODEL} eq 'hir' or $ENV{HOST_MODEL} eq 'ifs' ) and $ENV{BD_METHOD} eq 'gl_only' ]
-      if( $ENV{HOST_MODEL} eq 'ala' and ( &Env('PHYSICS','@EEE@') eq 'aladin' or &Env('PHYSICS','@EEE@') eq 'arome' ) )
-                  trigger ( Addsurf == complete )
-      else
-                  trigger ( gl_bd == complete and ExtractBD == complete )
-      endif
-            endfamily # LBC@N@
+               family LBC0
+                 edit LBCN 0
+                 trigger ( Boundary_strategy == complete )
+                 include bdgen.inc
+               endfamily # LBC0
+               family LBCn
+                 trigger ( Boundary_strategy == complete )
+                 repeat integer LBCN 0 $ENV{LLMAX} $ENV{BDSTEP}
+    loop(N,1,$ENV{NBDMAX},1)
+                 family LBC@N@
+                   include bdgen.inc
+                 endfamily # LBC@N@
     endloop
+               endfamily # LBCn
     if( $ENV{SURFACE} eq 'surfex' )
       if( $ENV{HOST_MODEL} eq 'aro' )
-            task Addsurf
-               trigger ( LBC0/ExtractBD == complete )
+               task Addsurf
+                 trigger ( LBC0/ExtractBD == complete )
       endif
-            task Prep_ini_surfex
+               task Prep_ini_surfex
       if( $ENV{HOST_MODEL} eq 'aro' )
                trigger ( Addsurf == complete )
       else

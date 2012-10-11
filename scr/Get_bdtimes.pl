@@ -27,7 +27,7 @@ open FILE, "< $ifile" or die "Could not open $ifile\n";
 @ensbdmbr = ();
 $ensctrl = -1;
 
-@non_scda_strategies = ('enda','eps_ec');
+@non_scda_strategies = ('enda','eps_ec','era');
 $do_scda = 1;
 $is_ensemble = 0;
 

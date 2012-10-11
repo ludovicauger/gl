@@ -111,6 +111,7 @@ my $DECOMPOSITION = '2D';
    'OBDIR'          => '$HM_REV/testbed_data/observations/',
    'CLIMDIR'        => '$HM_REV/testbed_data/climate/$DOMAIN/$PHYSICS',
    'JBDIR'          => '$HM_REV/testbed_data/jb_data',
+   'INLINE_FULLPOS' => 'yes',
   },
 
   'ecgate' => {
@@ -119,6 +120,7 @@ my $DECOMPOSITION = '2D';
    'OBDIR'      => '$HM_DATA/../'.$EXP.'/observations/',
    'LARGE_EC_BD' => 'no',
    'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
+   'INLINE_FULLPOS' => 'yes',
   },
 
   'njord' => {
@@ -232,6 +234,7 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
  $test_defs{'ALADIN_TLAD'}{'SURFACE'}  = 'old_surface' ;
  $test_defs{'ALADIN_TLAD'}{'DYNAMICS'} = 'h' ;
  $test_defs{'ALADIN_TLAD'}{'DTGEND'}   = $dtg ;
+ $test_defs{'ALADIN_TLAD'}{'BDINT'}    = '3' ;
  $test_defs{'ALADIN_TLAD'}{'LL'}       = '3' ;
 
  $test_defs{'ALADIN_SURFEX'}{'config'}   = 'ALADIN' ;
@@ -263,6 +266,9 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
  ###########################################################################################################################
  # AROME deviations                                                                                                        #
  ###########################################################################################################################
+ $test_defs{'AROME_CLIMSIM'}{'DTG'}     = '2012053100',
+ $test_defs{'AROME_CLIMSIM'}{'DTGEND'}  = '2012060200',
+
  $test_defs{'AROME_MUSC'}{'config'}     = 'AROME';
  $test_defs{'AROME_MUSC'}{'ANAATMO'}    = 'none' ;
  $test_defs{'AROME_MUSC'}{'ANASURF'}    = 'none' ;
@@ -360,9 +366,13 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
  $test_defs{'AROME_BD_ALA'}{'DOMAIN'}     = $NESTED_2WAY;
  $test_defs{'AROME_BD_ALA'}{'BDLIB'}      = 'ALARO_3DVAR' ;
  $test_defs{'AROME_BD_ALA'}{'HOST_MODEL'} = 'ala' ;
- $test_defs{'AROME_BD_ALA'}{'BDINT'}      = '1' ;
- $test_defs{'AROME_BD_ALA'}{'BDSTRATEGY'} = 'available' ;
- $test_defs{'AROME_BD_ALA'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/'.$NESTED_1WAY ;
+ $test_defs{'AROME_BD_ALA'}{'HOST_SURFEX'}= 'yes' ;
+ $test_defs{'AROME_BD_ALA'}{'SURFEX_PREP'}= 'yes' ;
+ $test_defs{'AROME_BD_ALA'}{'BDINT'}      = '3' ;
+ $test_defs{'AROME_BD_ALA'}{'BDSTRATEGY'} = 'same_forecast' ;
+ $test_defs{'AROME_BD_ALA'}{'ANAATMO'}    = 'none' ;
+ $test_defs{'AROME_BD_ALA'}{'ANASURF'}    = 'none' ;
+ $test_defs{'AROME_BD_ALA'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/'.$NESTED_1WAY.'/alaro/' ;
  $test_defs{'AROME_BD_ALA'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_ALARO_3DVAR/@YYYY@/@MM@/@DD@/@HH@/';
 
  # ALADIN_3DVAR -> AROME_BD_ALD -> AROME_BD_AROME_ALD

@@ -191,6 +191,15 @@
  },
 );
 
+###############################
+# CLIMATE SIMULATION SETTINGS #
+###############################
+%cc01_mse=(
+ NAMMCC=>{
+  'LMCC01_MSE' => '.TRUE.',
+ },
+),
+
 
 #####################
 # DYNAMICS SETTINGS #
@@ -198,7 +207,7 @@
 # Main dynamics switches
 %dynamics=(
  NAMCT0=>{
-  'LFPOS' => '.FALSE.,',
+  'LFPOS' => 'LFPOS',
   'LREGETA' => '.FALSE.,',
   'LTWOTL' => '.TRUE.,',
   'NFRDHFD' => '1,',
@@ -207,7 +216,10 @@
   'NFRISP' => '2,',
   'NFRSDI' => '15,',
   'NHISTS' => 'WRITELIST',
+  'NFRPOS' => 'NFRPOS',
   'NPISPS(0)' => '0,',
+  'NPOSTS(0)' => '0,',
+  'CNPPATH' => '\'.\',',
  },
  NAMCT1=>{
   'LRFILAF' => '.FALSE.,',
@@ -577,7 +589,6 @@ NAMPHY2=>{
  },
  NAMCT0=>{
   'LAROME' => '.TRUE.,',
-  'LFPOS' => '.FALSE.,',
   'LNHDYN' => '.TRUE.,',
   'LPC_FULL' => '.FALSE.,',
   'LPC_NESC' => '.FALSE.,',
@@ -587,9 +598,6 @@ NAMPHY2=>{
   'NFRHIS' => '1,',
   'NFRISP' => '2,',
   'NFRSDI' => '15,',
- },
- NAMCT1=>{
-  'N1POS' => '0,',
  },
  NAMDYN=>{
   'LADVF' => '.TRUE.,',
@@ -841,7 +849,6 @@ NAMPHY2=>{
   'LRAYD' => '.TRUE.,',
  },
  NAMCT0=>{
-  'LFPOS' => '.FALSE.,',
   'LOPT_SCALAR' => '.TRUE.,',
   'LREGETA' => '.TRUE.,',
   'LSPRT' => '.TRUE.,',

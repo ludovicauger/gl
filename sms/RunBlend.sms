@@ -7,16 +7,7 @@ default.sms:  the default SMS container
 
  RUNTHIS=1
 
- if [ "$SMSPARENT" == "Assim_SURFEX" ]; then
- 
-    FILE2=$WRK/very_first_guess
-    FILE1=$WRK/first_guess
-    FILE3=$ARCHIVE/blended_sfcan_first_guess
-
-    FG_POINTER=$FILE3
-    FC_POINTER=$FILE3
-
- elif [ $ANAATMO = "blending" ] ; then
+ if [ $ANAATMO = "blending" ] ; then
 
     FILE1=$WRK/fc_start
     FILE2=$WRK/blend_first_guess

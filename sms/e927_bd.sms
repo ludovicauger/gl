@@ -5,7 +5,15 @@
 default.sms:  the default SMS container
 %end
 
+ # Extract the forecast length to process
+ LBCN=%LBCN%
  MLL=`echo $SMSPARENT | awk '{print substr($1,4,7)}'`
+ MLL=$(( $LBCN + $MLL * $BDINT ))
+ 
+
+ if [ $SIMULATION_TYPE = "climate" ] ; then
+   LL=$( Update_LL )
+ fi
 
  # Only run if this is a used forecast length
  BDLLMAX=$(( ((( $LL - 1 ) / $BDINT) +1 ) * $BDINT ))
@@ -15,7 +23,7 @@ default.sms:  the default SMS container
     N=`perl -e "printf('%%3.3i', '$MLL')"`
     OUTFILE=$( grep "${N}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
 
-    if [ -s $OUTFILE ] ; then
+    if [[ -s $OUTFILE ]] ; then
 
       echo E927: Found $OUTFILE
 
