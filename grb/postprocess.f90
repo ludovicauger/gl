@@ -282,6 +282,64 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
 
         ENDIF
 
+     CASE(184)
+
+        !
+        ! Total snow
+        !
+
+        ! Set time range indicator 
+
+        ! Accumulated snow
+        inkey%ppp = 184
+        inkey%lll = 000
+        inkey%ttt = 105
+        inkey%tri = 004 
+        CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
+
+        IF ( inkey%pos /= -1 ) THEN
+
+          !
+          ! AROME 
+          ! Total snow is already available, just make a copy
+          !
+          allfld(:,:,j)=allfld(:,:,inkey%pos)
+
+        ELSE
+
+          readkey(j)%tri = 4
+          allfld(:,:,j)=0._jprb
+
+           !
+           ! ALARO or ALADIN?
+           ! Calculate total precipitation from
+           ! 
+           ! SURFPREC.NEI.CON:078 Accumulated convective snow
+           ! SURFPREC.NEI.GEC:079 Accumulated stratiform Snow
+           !
+
+           ! Accumulated convective snow
+           inkey%ppp = 078
+           inkey%lll = 000
+           inkey%ttt = 105
+           inkey%tri = 004 
+           CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
+           IF ( inkey%pos /= -1 ) THEN
+              allfld(:,:,j) = allfld(:,:,j) + allfld(:,:,inkey%pos)
+           ENDIF
+
+           ! Accumulated convective snow
+           inkey%ppp = 079
+           inkey%lll = 000
+           inkey%ttt = 105
+           inkey%tri = 004 
+           CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
+           IF ( inkey%pos /= -1 ) THEN
+              allfld(:,:,j) = allfld(:,:,j) + allfld(:,:,inkey%pos)
+           ENDIF
+
+        ENDIF
+
      CASE DEFAULT
 
         !
