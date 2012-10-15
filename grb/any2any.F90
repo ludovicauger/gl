@@ -1,4 +1,5 @@
 SUBROUTINE any2any(infile,outfile)
+
  
  !
  ! This subroutine can:
@@ -8,19 +9,22 @@ SUBROUTINE any2any(infile,outfile)
  ! Project on spectral space
  ! Output as GRIB, FA, lfi or single ascii grindpoint file
  !
- ! Ulf Andrae, 2004-2008, SMHI
+ ! Ulf Andrae, 2004-2012, SMHI
  !
 
  ! Modules
 
  USE glkind, ONLY: jpim,jprb
+ USE output_control,  ONLY : clear_output
+ USE spectral,  ONLY : clear_spectral
+ USE cadre,     ONLY : clear_cadre,clear_falfi
  USE typez,     ONLY : geometry,gribkey,trans
 
  USE konstants, ONLY : refpres,degm,radi
 
- USE griblist,  ONLY : glist,lgribprint,lgribinfo,maxkey,               &
+ USE griblist,  ONLY : glist,lgribprint,lgribinfo,                      &
                        soft_check_key,check_geo,print_geo,print_gribkey,&
-                       print_allkeys,lmakemean
+                       print_allkeys,lmakemean,clear_gribhead
 
  USE fa_and_grib,  ONLY : find_fa
 
@@ -108,6 +112,8 @@ SUBROUTINE any2any(infile,outfile)
  lmakemean = .FALSE.
  SELECT CASE(TRIM(input_format))
 
+ CASE('MEMORY')
+    CALL mopen
  CASE('GRIB','grib')
     CALL gropen(lunit,infile)
 #ifdef ALADIN
@@ -287,6 +293,8 @@ SUBROUTINE any2any(infile,outfile)
 
     SELECT CASE(TRIM(input_format))
 
+    CASE('MEMORY')
+       CALL mread(filegeo%nlon,filegeo%nlat,inkey,infldp)
     CASE('GRIB')
        CALL gread(lunit,filegeo%nlon,filegeo%nlat,inkey,infldp)
 #ifdef ALADIN
@@ -397,11 +405,21 @@ SUBROUTINE any2any(infile,outfile)
 
     CALL aclose(lunit,input_format ,'READ' ,iret)
     CALL aclose(ounit,output_format,'WRITE',iret)
+
+    ! Cleanup
     CALL clear_interpol
     IF ( ALLOCATED(ltmp)) DEALLOCATE(ltmp)
     IF (rot_diff) CALL clear_uv_buffer
     IF (rot_diff) CALL clear_rotation
 
+#ifdef ALADIN
+    CALL clear_cadre
+    CALL clear_falfi
+    CALL clear_spectral
+#endif
+    CALL clear_output
+    CALL clear_gribhead(glist)
+   
     RETURN
 
  ENDIF
@@ -748,6 +766,10 @@ SUBROUTINE any2any(infile,outfile)
 
        CALL output_2_gp(allfld,nreadkey,outfile)
 
+    CASE('MEMORY')
+
+       CALL output_2_memory(allfld,nreadkey,outgeo)
+
     CASE DEFAULT
 
        WRITE(6,*)'Can not handle output format ',TRIM(output_format)
@@ -768,6 +790,15 @@ SUBROUTINE any2any(infile,outfile)
  IF ( ALLOCATED(allfld)) DEALLOCATE(allfld)
  IF ( ALLOCATED(rp_lat)) DEALLOCATE(rp_lat,rp_lon)
  IF ( ALLOCATED(gp_lat)) DEALLOCATE(gp_lat,gp_lon)
+
+ ! Cleanup
+#ifdef ALADIN
+ CALL clear_cadre
+ CALL clear_falfi
+ CALL clear_spectral
+#endif
+ CALL clear_output
+ CALL clear_gribhead(glist)
    
  RETURN
 

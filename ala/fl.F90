@@ -9,11 +9,12 @@ SUBROUTINE fl(infile,klun)
 
 
  USE glkind, ONLY: jpim,jprb
- USE cadre
+ USE cadre,  ONLY : 
  USE typez
  USE konstants
  USE griblist, ONLY : print_geo,glist,print_vlev,&
-                      lgribprint,lmakemean,print_gribkey
+                      lgribprint,lmakemean,print_gribkey, &
+                      allocate_gribhead
  USE spectral
  USE fa_and_grib
 
@@ -52,8 +53,9 @@ SUBROUTINE fl(infile,klun)
  !      Open LFI file and set diagnostics
  !
 
- CALL openfa(klun,infile,glist%geo,key,knrec)
- geo = glist%geo
+ CALL openfa(klun,infile,geo,key,knrec)
+ CALL allocate_gribhead(glist,knrec-7)
+ glist%geo = geo
 
  !
  ! Decode the body
@@ -72,8 +74,6 @@ SUBROUTINE fl(infile,klun)
  call lfinim(iret,klun,0)         ! lower print level
  call lfimst(iret,klun,0)         ! do not print stats
 
- IF (glist%allocated) DEALLOCATE(glist%key)
- ALLOCATE(glist%key(knrec-7))
 
  DO i=8,knrec
 
@@ -132,7 +132,6 @@ SUBROUTINE fl(infile,klun)
     glist%key(i-7) = key
 
  ENDDO
-
  glist%nkey = knrec - 7 
 
  IF (lgribprint) THEN

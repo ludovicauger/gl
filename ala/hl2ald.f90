@@ -10,7 +10,7 @@ SUBROUTINE hl2ald(infile,outfile)
 
  USE glkind, ONLY: jpim,jprb
  USE typez,     ONLY : geometry,gribkey,levels
- USE griblist,  ONLY : glist,lgribprint,lgribinfo,maxkey,               &
+ USE griblist,  ONLY : glist,lgribprint,lgribinfo,                      &
                        clear_gribhead,                                  &
                        soft_check_key,check_geo,print_geo,print_gribkey,&
                        lmakemean,check_key,soft_check_key_name

@@ -31,7 +31,7 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,allfld)
  ! Local
 
  INTEGER(KIND=jpim) :: j,iret,ounit
- INTEGER(KIND=jpim) :: IREP,IUFD,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL,INGRIG
+ INTEGER(KIND=jpim) :: IREP,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL,INGRIG
 
  REAL(KIND=jprb),  ALLOCATABLE :: spfld(:),spout(:),gpout(:,:)
 

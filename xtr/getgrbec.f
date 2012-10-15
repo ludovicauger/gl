@@ -17,7 +17,7 @@ C-------------------------------------------------------------------
 C
 C    0.1  INPUT AND OUTPUT PARAMETERS
 C
-      INTEGER(KIND=jpim) ntyp,ityp
+      INTEGER(KIND=jpim) ntyp
       PARAMETER(ntyp=5)
       INTEGER(KIND=jpim) NLEV,NX,NY,nlev_t
       REAL(KIND=jprb) FIS(NX*NY),         PS(NX*NY),
@@ -32,8 +32,7 @@ C
      x    u10m(nx*ny),       v10m(nx*ny),
      x  accprl(nx*ny),     accprc(nx*ny),
      x      sn(nx*ny),     gust(nx*ny),    gus6(nx*ny),
-     x      pmslp(nx*ny),     ntotal(nx*ny),fmask(nx*ny),
-     x  twork(nx*ny,ntyp),fwork(nx*ny,ntyp),work(nx*ny)
+     x      pmslp(nx*ny),     ntotal(nx*ny),fmask(nx*ny)
       REAL(KIND=jprb)    AFULL(NLEV),BFULL(NLEV),
      x        AHALF(nlev+1),BHALF(nlev+1),land_limit,
      x        err_ind
@@ -50,7 +49,7 @@ C-----------------------------------------------------------------------
 
 C    0.3  LOCAL DECLARATIONS
 C
-      INTEGER(KIND=jpim) IERR,ILEV,len,lenm3,lenm6,keyf0
+      INTEGER(KIND=jpim) IERR,ILEV,lenm3,lenm6,keyf0
       REAL(KIND=jprb)    ZT2C, ZTD2C, ENUM, EDEN
 
 C

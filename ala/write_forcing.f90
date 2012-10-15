@@ -134,7 +134,7 @@ WRITE(OUT_FORMAT2,'(A,I10.10,A)') '(',NPOINTS,'(F20.5))'
 !        solar time computation
 !               ----------------------
 
-CPROGNAME="LFI    "
+CPROGNAME="LFI   "
 
 CALL ALLOC_SURFEX(1)
 CALL GOTO_SURFEX(1,.TRUE.)

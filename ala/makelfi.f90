@@ -1,4 +1,4 @@
-SUBROUTINE makelfi(outfile,outgeo,outkey,  &
+SUBROUTINE makelfi(outfile,outgeo,  &
                    inature,isea,itown,iwater)
 
  !        
@@ -17,7 +17,6 @@ SUBROUTINE makelfi(outfile,outgeo,outkey,  &
  ! Input
  CHARACTER(LEN=*), INTENT(IN   ) :: outfile
  TYPE(geometry),   INTENT(INOUT) :: outgeo
- TYPE(gribkey),    INTENT(INOUT) :: outkey
  INTEGER(KIND=jpim) :: inature,isea,itown,iwater
 
  ! Local

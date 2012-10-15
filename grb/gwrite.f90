@@ -89,7 +89,7 @@ SUBROUTINE gwrite(ounit,geo,key,fld)
  ENDIF
 
  CALL pbwrite(ounit,grib,word*jpbyte,iret)
- IF (printlev > 0 ) CALL print_gribkey('Write:',key)
+! IF (printlev > 0 ) CALL print_gribkey('Write:',key)
 
  RETURN
 

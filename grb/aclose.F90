@@ -18,6 +18,7 @@ SUBROUTINE aclose(lunit,file_format,oper,ierr)
 
     SELECT CASE(TRIM(file_format))
  
+    CASE('MEMORY')
     CASE('GRIB')
         CALL pbclose(lunit,ierr)
 #ifdef ALADIN
@@ -33,6 +34,7 @@ SUBROUTINE aclose(lunit,file_format,oper,ierr)
 
     SELECT CASE(TRIM(file_format))
  
+    CASE('MEMORY')
     CASE('GRIB')
         CALL pbclose(lunit,ierr)
 #ifdef ALADIN

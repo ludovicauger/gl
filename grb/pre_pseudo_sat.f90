@@ -9,7 +9,7 @@ SUBROUTINE pre_pseudo_sat(par_ind,nreadkey,readkey,geo,allfld)
 
  USE glkind, ONLY: jpim,jprb
  USE typez,            ONLY : geometry,gribkey
- USE griblist,         ONLY : glist,soft_check_key,maxkey
+ USE griblist,         ONLY : glist,soft_check_key
 
  IMPLICIT NONE
 
