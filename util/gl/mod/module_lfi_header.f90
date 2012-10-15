@@ -28,8 +28,6 @@ MODULE lfi_header
 
    IMPLICIT NONE
 
-   INTEGER :: i
-
    ALLOCATE(lfih%conf(maxconf))
 
    lfih%conf(:)%txt = '#'

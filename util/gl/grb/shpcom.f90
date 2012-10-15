@@ -37,7 +37,7 @@ SUBROUTINE shpcom(nhor,nlev,          &
 
  ! Local
 
- INTEGER(KIND=jpim) :: i,j,k,zindex
+ INTEGER(KIND=jpim) :: i,zindex
 
  REAL(KIND=jprb) :: alfa,fi,arg,tzero,tstar,zweights,pff(nlev+1)
 

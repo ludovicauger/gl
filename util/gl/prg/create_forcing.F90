@@ -46,14 +46,13 @@ PROGRAM create_forcing
  INTEGER(KIND=jpim), PARAMETER :: nunit = 09
  INTEGER(KIND=jpim), PARAMETER :: npar  = 1
 
- INTEGER(KIND=jpim) :: i,iret,numarg,ierr,lunit=30,nfiles=0
+ INTEGER(KIND=jpim) :: i,iret,numarg,nfiles=0
    
  INTEGER(KIND=jpim) :: base_date,base_time,valid_date,valid_time,fclength
  INTEGER(KIND=jpim) :: prev_date,prev_time,prev_fclength,ntry
  INTEGER(KIND=jpim) :: tstep,nrealtimes
  LOGICAL :: found_namelist = .false.
  LOGICAL :: found_model    = .false.
- LOGICAL :: found_times    = .false.
 
  !-------------------------------------
 

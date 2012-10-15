@@ -15,7 +15,7 @@ MODULE griblist
 
  SAVE
 
- TYPE (gribhead) :: glist
+ TYPE (gribhead) :: glist,mem
 
  LOGICAL :: lgribinfo    = .false.
  LOGICAL :: lgribprint   = .true.
@@ -40,30 +40,27 @@ MODULE griblist
  !------------------------------------------------
  !
 
- SUBROUTINE allocate_gribhead
+ SUBROUTINE allocate_gribhead(g,nkey)
 
     IMPLICIT NONE
 
+    TYPE(gribhead), INTENT(INOUT) :: g
+    INTEGER, INTENT(IN)           :: nkey
+
     !------------------------------------------
 
-    IF (glist%allocated) DEALLOCATE(glist%key)
-    ALLOCATE(glist%key(maxkey))
+    IF (g%allocated) CALL abort
+    ALLOCATE(g%key(nkey))
 
     glist%key = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,-1,-1, &
          0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
 
-    glist%nkey       = 0
-    glist%allocated  = .true.
-    glist%get_vlev   = .true.
+    g%nkey       = 0
+    g%allocated  = .true.
+    g%get_vlev   = .true.
 
-    CALL init_geo(glist%geo)
-
-    IF (ASSOCIATED(glist%ahalf)) DEALLOCATE(glist%ahalf)
-    IF (ASSOCIATED(glist%bhalf)) DEALLOCATE(glist%bhalf)
-    IF (ASSOCIATED(glist%afull)) DEALLOCATE(glist%afull)
-    IF (ASSOCIATED(glist%bfull)) DEALLOCATE(glist%bfull)
-
-    glist%geo%nlev = 0
+    CALL init_geo(g%geo)
+    g%geo%nlev = 0
 
     RETURN
 
@@ -81,16 +78,19 @@ MODULE griblist
 
     TYPE(gribhead), INTENT(INOUT) :: g
 
-    IF (g%allocated) DEALLOCATE(g%key)
+    IF (ASSOCIATED(g%key  )) DEALLOCATE(g%key  )
     IF (ASSOCIATED(g%ahalf)) DEALLOCATE(g%ahalf)
     IF (ASSOCIATED(g%bhalf)) DEALLOCATE(g%bhalf)
     IF (ASSOCIATED(g%afull)) DEALLOCATE(g%afull)
     IF (ASSOCIATED(g%bfull)) DEALLOCATE(g%bfull)
+    IF (ASSOCIATED(g%fld  )) DEALLOCATE(g%fld  )
 
+    NULLIFY(g%key  )
     NULLIFY(g%ahalf)
     NULLIFY(g%bhalf)
     NULLIFY(g%afull)
     NULLIFY(g%bfull)
+    NULLIFY(g%fld  )
 
     g%nkey       = 0
     g%allocated  = .FALSE.

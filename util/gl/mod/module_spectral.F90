@@ -197,8 +197,7 @@ END INTERFACE
     CALL abort
  ENDIF
 
- IF(.NOT.ALLOCATED(zgpbuf)) ALLOCATE(zgpbuf(ngptot,1,1))
- IF(.NOT.ALLOCATED(zspbuf)) ALLOCATE(zspbuf(1,nspec))
+ ALLOCATE(zgpbuf(ngptot,1,1),zspbuf(1,nspec))
 
  DO jj=1,dimy
   zgpbuf(dimx*(jj-1)+1:dimx*(jj-1)+dimx,1,1)=p2d(:,jj)
@@ -207,6 +206,8 @@ END INTERFACE
  zspbuf=0._jprb
  CALL edir_trans(pspscalar=zspbuf,pgp=zgpbuf)
  p1d = zspbuf(1,:)
+
+ DEALLOCATE(zgpbuf,zspbuf)
 
 RETURN
 
@@ -244,8 +245,7 @@ SUBROUTINE spg(p1d,ksp,p2d,kx,ky)
     CALL abort
  ENDIF
 
- IF(.NOT.ALLOCATED(zspbuf)) ALLOCATE(zspbuf(1,nspec))
- IF(.NOT.ALLOCATED(zgpbuf)) ALLOCATE(zgpbuf(ngptot,1,1))
+ ALLOCATE(zspbuf(1,nspec),zgpbuf(ngptot,1,1))
 
  zspbuf(1,:)=p1d
  CALL einv_trans(pspscalar=zspbuf,pgp=zgpbuf)
@@ -255,6 +255,8 @@ SUBROUTINE spg(p1d,ksp,p2d,kx,ky)
  DO jj=1,dimy
   p2d(:,jj)=zgpbuf(dimx*(jj-1)+1:dimx*jj,1,1)
  ENDDO
+
+ DEALLOCATE(zspbuf,zgpbuf)
 
  RETURN
 

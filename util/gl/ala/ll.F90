@@ -16,13 +16,6 @@ SUBROUTINE ll(infile,klun)
  CHARACTER(LEN=*), INTENT(IN   ):: infile
  INTEGER(KIND=jpim),          INTENT(INOUT) :: klun
 
- ! Local
-
- INTEGER(KIND=jpim) :: knrec          ! number of records in LFI file
-
- TYPE(geometry) :: geo
- TYPE(gribkey)  :: key
-
  !---------------------------------------------------------------
  klun = 53
 

@@ -28,7 +28,7 @@ SUBROUTINE output_2_musc_forcing( &
  ! Local
 
  INTEGER(KIND=jpim),PARAMETER  :: ounit = 31
- INTEGER(KIND=jpim) :: i,j,k,iymd,ihms,eymd,ehms,&
+ INTEGER(KIND=jpim) :: i,iymd,ihms,eymd,ehms,&
                        nforce
 
  LOGICAL :: lqcgrp

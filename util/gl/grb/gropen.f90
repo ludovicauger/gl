@@ -4,7 +4,7 @@ SUBROUTINE gropen (lunit,gribfile)
  USE sections
  USE griblist
  USE namelist_control, ONLY : imisval,rmisval,nobits_default, &
-                              qgropen
+                              qgropen,maxkey
                
  !
  ! Open gribfile using emoslib and fill table of content
@@ -45,7 +45,7 @@ SUBROUTINE gropen (lunit,gribfile)
 
  ! Allocate space for grib header information
 
- CALL allocate_gribhead
+ CALL allocate_gribhead(glist,maxkey)
 
  ! Init counters
 

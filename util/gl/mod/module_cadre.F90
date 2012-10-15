@@ -56,6 +56,28 @@ MODULE cadre
  !------------------------------------------------------------------------
  !------------------------------------------------------------------------
 
+ SUBROUTINE clear_falfi
+
+  USE fa_mod
+  USE lfimod
+
+  IMPLICIT NONE
+  
+  INTEGER :: ierr
+
+  CALL free_fa(fa_com_default,ierr)
+  CALL free_lfi(lficom_default,ierr)
+
+  fa_com_default_init = .FALSE.
+  lficom_default_init = .FALSE.
+
+ END SUBROUTINE clear_falfi
+
+ !------------------------------------------------------------------------
+ !------------------------------------------------------------------------
+ !------------------------------------------------------------------------
+
+
  SUBROUTINE set_lfi_xundef(version)
 
   IMPLICIT NONE

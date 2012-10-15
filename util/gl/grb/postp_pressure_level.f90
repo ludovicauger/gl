@@ -24,7 +24,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
  REAL(KIND=jprb),TARGET,    INTENT(INOUT) :: allfld(geo%nlon,geo%nlat,nreadkey)
 
  ! Local
- INTEGER(KIND=jpim) :: i,ii,npar,ntyp,     &
+ INTEGER(KIND=jpim) :: i,ii,npar,     &
             parpos(999),        &
             parind(999),        &
             mslp_ind
@@ -37,7 +37,6 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
    shp(:,:),             &
     ps(:,:),             &
    t2m(:,:),             &
-  work(:,:),             &
      t(:,:,:),           &
      q(:,:,:),           &
     rh(:,:,:),           &
@@ -46,7 +45,6 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
    fif(:,:,:),           &
     ph(:,:,:),           &
     pf(:,:,:),           &
- twork(:,:,:),           &
  fwork(:,:,:),           &
  zweights(:,:,:),        &
     xx(:,:,:,:),         &

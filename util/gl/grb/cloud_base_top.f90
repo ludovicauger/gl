@@ -8,7 +8,7 @@ SUBROUTINE cloud_base_top(par_ind,nreadkey,readkey,geo,allfld)
 
  USE glkind, ONLY: jpim,jprb
  USE typez,            ONLY : geometry,gribkey
- USE griblist,         ONLY : glist,soft_check_key,maxkey
+ USE griblist,         ONLY : glist,soft_check_key
 
  IMPLICIT NONE
 
@@ -19,7 +19,7 @@ SUBROUTINE cloud_base_top(par_ind,nreadkey,readkey,geo,allfld)
  REAL(KIND=jprb),    TARGET,    INTENT(INOUT) :: allfld(geo%nlon,geo%nlat,nreadkey)
 
  ! Local
- INTEGER(KIND=jpim) :: i,ii,jx,jy,jk,n8
+ INTEGER(KIND=jpim) :: i,jx,jy,jk,n8
 
  REAL(KIND=jprb) :: afull, bfull, zdiff
 

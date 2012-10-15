@@ -14,7 +14,7 @@ SUBROUTINE openlfi(klun,infile)
  USE fa_and_grib
  USE cadre, ONLY : lfi_version, set_lfi_xundef,xundef
  USE namelist_control, ONLY : lfihh,lfiyy,lfimm,lfidd,lfill, &
-                              printlev,nobits_default
+                              printlev,nobits_default,maxkey
 
  IMPLICIT NONE
 
@@ -30,7 +30,7 @@ SUBROUTINE openlfi(klun,infile)
  ! Local
  
  INTEGER(KIND=jpim) :: iret,ilen,ipos,ii,jj,n,i,j,&
-                       kk,kmax,kmin,icc
+                       icc
  INTEGER(KIND=jpim) :: knrec
  CHARACTER(LEN=16 ) :: cname
  CHARACTER(LEN=120) :: com
@@ -54,7 +54,7 @@ SUBROUTINE openlfi(klun,infile)
  ! Init types
 
  IF ( store_lfi_header ) CALL setup_lfi_header
- CALL allocate_gribhead
+ CALL allocate_gribhead(glist,maxkey)
 
  k%yy = 2005
  k%mm = 12

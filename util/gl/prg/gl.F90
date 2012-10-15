@@ -21,7 +21,7 @@ PROGRAM gl
  USE konstants
  USE fa_and_grib, ONLY : print_trans_tab,print_param_list
 #ifdef ALADIN
- USE cadre,       ONLY : clear_cadre,lfainfo
+ USE cadre,       ONLY : clear_cadre,lfainfo,clear_falfi
  USE spectral,    ONLY : clear_spectral
 #endif
 
@@ -38,14 +38,13 @@ PROGRAM gl
  !
 
  CHARACTER(LEN=200) ::  infile = 'domain',   &
-                        outfile= ' ',        &
                         arg    = ' '
  CHARACTER(LEN= 10) ::  action = 'DEFAULT'
 
  INTEGER(KIND=jpim), PARAMETER :: nunit = 09
  INTEGER(KIND=jpim), PARAMETER :: npar  = 1
 
- INTEGER(KIND=jpim) :: i,iret,          &
+ INTEGER(KIND=jpim) :: i,n,iret,        &
             numarg,ierr,                &
             lunit = 30,                 &
             ounit = 31
@@ -338,19 +337,35 @@ PROGRAM gl
     ! Make interpolation/copy according to namelist
     !
 
+    
     CALL check_namelist
     CALL any2any(infile,outfile)
+
 
  CASE ('DEFAULT')
 
     IF (found_namelist) THEN
 
-    !
-    ! Make interpolation/copy according to namelist
-    !
+      !
+      ! Make interpolation/copy according to namelist
+      !
+      
+      n = 1
+      NAM_LOOP : DO
+  
+         CALL check_namelist
+         CALL any2any(infile,outfile)
 
-    CALL check_namelist
-    CALL any2any(infile,outfile)
+         ! Reset some values
+         do_set_ksec = .TRUE.
+         CALL init_naminterp
+  
+         n = n + 1
+         WRITE(6,*)'Read namelist number',n
+         READ(nunit,naminterp,IOSTAT=iret)
+         IF (iret /= 0 ) EXIT NAM_LOOP
+
+      ENDDO NAM_LOOP
 
     ELSE
 
@@ -386,8 +401,10 @@ PROGRAM gl
  ! Cleanup
 #ifdef ALADIN
  CALL clear_cadre
+ CALL clear_falfi
  CALL clear_spectral
 #endif
  CALL clear_gribhead(glist)
+ CALL clear_gribhead(mem)
 
 END PROGRAM gl

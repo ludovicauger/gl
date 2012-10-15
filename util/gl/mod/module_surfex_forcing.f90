@@ -219,7 +219,6 @@ subroutine set_surfex_forc_z0(nx,ny,field_in)
 
   implicit none
   integer(KIND=jpim),INTENT(IN)                :: nx,ny
-  integer(KIND=jpim)                           :: ii,jj
   real(kind=jprb),dimension(nx,ny),intent(in)  :: field_in
   real(kind=jprb),dimension(nx*ny)             :: field
 
@@ -254,7 +253,7 @@ subroutine set_surfex_const_forc(nx,ny)
   integer(KIND=jpim)                 :: i
   integer(kind=jpim),intent(in)      :: nx,ny
   integer(kind=jpim)                 :: nhor
-  integer(KIND=jpim)                 :: ii,jj
+  integer(KIND=jpim)                 :: ii
   real(kind=jprb),dimension(nx*ny)   :: field
   real(kind=jprb),dimension(nx*ny,2) :: ph
   real(kind=jprb),dimension(nx*ny)   :: pf
@@ -322,7 +321,7 @@ subroutine make_surfex_compatible(i,nx,ny,field_in)
 
   implicit none
   integer(KIND=jpim),INTENT(IN)                :: i,nx,ny
-  integer(KIND=jpim)                           :: ii,jj
+  integer(KIND=jpim)                           :: ii
   real(kind=jprb),dimension(nx,ny),intent(in)  :: field_in
   real(kind=jprb),dimension(nx*ny)             :: field,tmp
   integer(kind=jpim)                           :: basedate,basetime,validdate,validtime
@@ -601,7 +600,7 @@ subroutine convert2dto1d(nx,ny,field_in,field)
 
   implicit none
   integer(KIND=jpim),INTENT(IN)                :: nx,ny
-  integer(KIND=jpim)                           :: ii,jj,i
+  integer(KIND=jpim)                           :: ii,jj
   real(kind=jprb),dimension(nx,ny),intent(in)  :: field_in
   real(kind=jprb),dimension(nx*ny),intent(out) :: field
 

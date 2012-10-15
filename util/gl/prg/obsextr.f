@@ -52,7 +52,6 @@ c     arrays for SYNOP data
 c
       integer(kind=jpim) n_dim_s,n_s,n_s_useful
       parameter (n_dim_s=20000)
-      character*40 nam_s(n_dim_s)
       integer(kind=jpim) stnr_s(n_dim_s)
 
       real(kind=jprb) lat_s(n_dim_s),lon_s(n_dim_s),

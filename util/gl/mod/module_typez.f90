@@ -124,7 +124,7 @@ MODULE typez
     INTEGER(KIND=jpim) :: unit = 0
 
     REAL(KIND=jprb), POINTER :: ahalf(:),bhalf(:),     &
-                     afull(:),bfull(:)
+                                afull(:),bfull(:)
 
     LOGICAL :: allocated    = .FALSE.
     LOGICAL :: key_filled   = .FALSE.
@@ -135,7 +135,7 @@ MODULE typez
     TYPE(geometry)         :: geo
     TYPE(gribkey), POINTER :: key(:)
 
-    REAL(KIND=jprb), POINTER          :: fld(:,:,:)
+    REAL(KIND=jprb), POINTER :: fld(:,:,:)
 
  END TYPE gribhead
 

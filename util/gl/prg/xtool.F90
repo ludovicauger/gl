@@ -66,7 +66,6 @@ PROGRAM xtool
  CHARACTER(LEN=8) :: framework(mid)='ALD',&
                      iform(mid)
  CHARACTER(LEN=150) :: arg,unit,          &
-                       outfile='test.grb',&
                        path(mid),         &
                        accu_input_file ='#'
  
@@ -384,8 +383,10 @@ PROGRAM xtool
  WRITE(6,'(2A)')'Operator is ',TRIM(operator)
  WRITE(6,*)'nid is',nid
  WRITE(6,'(2A)')'Output format is ',TRIM(output_format)
- IF ( TRIM(output_format) /= 'SCREEN' ) &
- WRITE(6,'(2A)')'Output file is ',TRIM(outfile)
+ IF ( TRIM(output_format) /= 'SCREEN' ) THEN
+    IF ( LEN(TRIM(outfile)) == 0 ) outfile = 'test.grb'
+    WRITE(6,'(2A)')'Output file is ',TRIM(outfile)
+ ENDIF
  IF (rescaling) THEN 
    WRITE(6,*)'!!!!!!!!!!!!!!!!!!!!!!'
    WRITE(6,*)'Output is rescaled by ',rescale_value
@@ -484,6 +485,8 @@ PROGRAM xtool
        nmiss = nmiss + 1
        WRITE(6,'(2A)')'Could not find  :',TRIM(fhead(id)%file)
        WRITE(6,*)'Skip this time '
+
+       IF ( demand_equal ) CALL abort
 
        DO i = 1,id-1
 
@@ -1371,6 +1374,8 @@ SUBROUTINE xtool_help
        WRITE(6,*)' -n namelist       : Use namelist to set additional options    '
        WRITE(6,*)' -igd              : Set lignore_duplicates=F                  '
        WRITE(6,*)' -r VALUE          : Rescale the output with a constant VALUE  '
+       WRITE(6,*)' -de               : Abort if the difference between two files '
+       WRITE(6,*)'                     is not zero for all fields.               '
        WRITE(6,*)
 
        STOP

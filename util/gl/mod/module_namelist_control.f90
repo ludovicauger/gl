@@ -27,6 +27,8 @@ MODULE namelist_control
  INTEGER(KIND=jpim) :: mars_oro_param(3)              ! GRIB (PAR,TYPE,LEV) parameters used for 
                                                       ! IFS orography extracted from MARS
 
+ CHARACTER(LEN=200) :: outfile = ' '
+
  ! LFI files does not (yet) contain start time of forecast
  !
  LOGICAL :: lffmin       = .FALSE.                    ! Time unit in minutes 
@@ -152,7 +154,7 @@ MODULE namelist_control
            change_keys,do_shp,sfis,                &
            user_trans,                             &
            mlevlist,forc_interv,forc_tstep,        &
-           yforcing_filetype,iforce
+           yforcing_filetype,iforce,outfile
  
  ! --------------------------------------------------------
  ! --------------------------------------------------------

@@ -30,15 +30,12 @@ SUBROUTINE output_2_lfi(outkey,nreadkey,outfile,allfld)
 
  ! Local
 
- INTEGER(KIND=jpim) :: j,jj,jjc,iret,ounit,ilen,ngpout,ilenc,&
+ INTEGER(KIND=jpim) :: j,jjc,iret,ngpout,ilenc,&
                        inature,itown,isea,iwater
 
  REAL(KIND=8), ALLOCATABLE :: fld(:,:)
 
  LOGICAL :: lmusc = .FALSE.
-
- CHARACTER(LEN=40) :: prefix = ' '
- CHARACTER(LEN=250) :: cout = ' '
 
  TYPE(trans)   :: t
  TYPE(gribkey) :: key
@@ -93,7 +90,7 @@ SUBROUTINE output_2_lfi(outkey,nreadkey,outfile,allfld)
  ! Create a LFI file
  !
 
- CALL makelfi(outfile,outgeo,key,&
+ CALL makelfi(outfile,outgeo,&
               inature,isea,itown,iwater)
 
  ALLOCATE(fld(0:outgeo%nlon+1,0:outgeo%nlat+1))
