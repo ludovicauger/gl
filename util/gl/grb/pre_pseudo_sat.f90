@@ -70,7 +70,7 @@ SUBROUTINE pre_pseudo_sat(par_ind,nreadkey,readkey,geo,allfld)
        lci = .true.
     ENDIF
 
-    key%ppp = 079
+    key%ppp = 184
     CALL soft_check_key(key,readkey,nreadkey)
     IF ( key%pos == -1 ) THEN
        snow(:,:,i) = 0._jprb
@@ -113,24 +113,14 @@ SUBROUTINE pre_pseudo_sat(par_ind,nreadkey,readkey,geo,allfld)
 
  CALL soft_check_key(key,readkey,nreadkey)
 
- IF ( key%pos == -1 ) THEN
-
-    ! fraction of land in AROME
-    key%ppp = 001
-    key%lll = 000
-    key%ttt = 113
-  
-    CALL soft_check_key(key,readkey,nreadkey)
-    IF (key%pos == -1) THEN
-       WRITE(6,*)'coast not found for aromefile'
-       CALL abort
-    ELSE
+  IF (key%pos == -1) THEN
+    WRITE(6,*)'coast not found for aromefile'
+    CALL abort
+  ELSE
        coast = 1 - allfld(:,:,key%pos)
-    ENDIF
+  ENDIF
 
- ELSE
-    coast = allfld(:,:,key%pos)
- ENDIF
+ !In ALADIN and HIRLAM, coast=allfld(:,:,key%pos)
 
  CALL pseudo_sat(lci,geo%nlev,geo%nlon,geo%nlat,          &
                  ci,cw,snow,q,t,ps,t0m,coast,             &

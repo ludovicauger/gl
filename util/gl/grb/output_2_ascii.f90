@@ -58,7 +58,7 @@ SUBROUTINE output_2_ascii(nreadkey,      &
 
     DO j=1,outgeo%nlat
        DO i=1,outgeo%nlon
-          WRITE(ounit,*)readkey(k)%name,allfld(i,j,k)
+          WRITE(ounit,*)lat(i,j),lon(i,j),allfld(i,j,k) 
        ENDDO
     ENDDO
 
