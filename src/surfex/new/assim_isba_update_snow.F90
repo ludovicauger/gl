@@ -28,8 +28,8 @@ SUBROUTINE ASSIM_ISBA_UPDATE_SNOW(YPROGRAM, KI, PSWE, PSWE_ORIG, LINITSNOW, LINC
  USE MODN_IO_OFFLINE,  ONLY : CPREPFILE
  USE YOMHOOK,          ONLY : LHOOK,DR_HOOK
  USE PARKIND1,         ONLY : JPRB
-!TA  USE MODD_CSTS,        ONLY : XTT
-!TA  USE MODD_SURF_PAR,    ONLY : XUNDEF
+ USE MODD_CSTS,        ONLY : XTT
+ USE MODD_SURF_PAR,    ONLY : XUNDEF
 !
 ! USE MODI_ABOR1_SFX
  USE MODI_INIT_IO_SURF_n 
@@ -57,7 +57,7 @@ SUBROUTINE ASSIM_ISBA_UPDATE_SNOW(YPROGRAM, KI, PSWE, PSWE_ORIG, LINITSNOW, LINC
  INTEGER                           :: IRESP
  REAL, DIMENSION(KI)               :: ZSWE     ! Snow before update
  REAL, DIMENSION(KI)               :: ZSWEINC
-!TA  REAL, DIMENSION(KI)               :: PTS
+ REAL, DIMENSION(KI)               :: PTS
 !
 !
 ! ----------------------------------------------------------------------------------
@@ -75,17 +75,17 @@ SUBROUTINE ASSIM_ISBA_UPDATE_SNOW(YPROGRAM, KI, PSWE, PSWE_ORIG, LINITSNOW, LINC
 #endif
    CALL INIT_IO_SURF_n(YPROGRAM,'NATURE','SURF  ','READ ')
    CALL READ_SURF(YPROGRAM,'WSNOW_VEG1',ZSWE,  IRESP)
-!TA   CALL READ_SURF(YPROGRAM,'TG1',       PTS,   IRESP)
+   CALL READ_SURF(YPROGRAM,'TG1',       PTS,   IRESP)
    CALL END_IO_SURF_n(YPROGRAM)
    CALL IO_BUFF_CLEAN_n
 
    PSWE_ORIG=ZSWE
 
    ZSWE=PSWE
-!TA   ! Set snow=0 where 1. guess = 0 and Ts>0, to avoid that the snow analysis introduce snow where it is no snow.
-!TA   WHERE ( PSWE(:)/=XUNDEF .AND. PSWE(:)<1.0E-10 .AND. PTS(:)>XTT )
-!TA      ZSWE(:)   = 0.0
-!TA   END WHERE
+   ! Set snow=0 where 1. guess = 0 and Ts>0, to avoid that the snow analysis introduce snow where it is no snow.
+   WHERE ( PSWE(:)/=XUNDEF .AND. PSWE(:)<1.0E-10 .AND. PTS(:)>XTT )
+      ZSWE(:)   = 0.0
+   END WHERE
  ENDIF
 
 
