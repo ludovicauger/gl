@@ -47,26 +47,7 @@ FAPATH ?= $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)
 FAINC_PATH ?= $(FAPATH)
 FALIB_PATH ?= $(FAPATH)/lib
 
-FAMOD   :=                      -I$(FAINC_PATH)/src/local/tal/module \
-                                -I$(FAINC_PATH)/src/local/arp/module \
-                                -I$(FAINC_PATH)/src/local/tfl/module \
-                                -I$(FAINC_PATH)/src/local/xrd/module \
-                                -I$(FAINC_PATH)/src/main/tal/module \
-                                -I$(FAINC_PATH)/src/main/arp/module \
-                                -I$(FAINC_PATH)/src/main/tfl/module \
-                                -I$(FAINC_PATH)/src/main/xrd/module
-
-FAINC   :=                      -I$(FAINC_PATH)/src/local/tal/interface \
-                                -I$(FAINC_PATH)/src/local/tfl/interface \
-                                -I$(FAINC_PATH)/src/local/arp/namelist \
-                                -I$(FAINC_PATH)/src/local/odb/interface \
-                                -I$(FAINC_PATH)/src/local/.intfb/arp \
-                                -I$(FAINC_PATH)/src/main/tal/interface \
-                                -I$(FAINC_PATH)/src/main/tfl/interface \
-                                -I$(FAINC_PATH)/src/main/arp/namelist \
-                                -I$(FAINC_PATH)/src/main/odb/interface \
-                                -I$(FAINC_PATH)/src/main/.intfb/arp
-
+include $(ROOTDIR)/config/mod_inc_list
 
 FALIB   := -L$(FALIB_PATH) -lbip.local -lxrd.local -ltal.local -ltfl.local -lxla.local -larp.local
 

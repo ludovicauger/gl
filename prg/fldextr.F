@@ -320,6 +320,7 @@ c
 
       end if
 
+      CALL clear_gribhead(glist)
       SELECT CASE(model) 
       CASE(-1,0,4,5)
 

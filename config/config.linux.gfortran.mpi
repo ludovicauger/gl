@@ -43,50 +43,7 @@ NETCDF ?= $(HOME)/netcdf
 FAINC_PATH ?= $(FAPATH)
 FALIB_PATH ?= $(FAPATH)/lib
 
-FAMOD   :=                      -I$(FAINC_PATH)/src/local/tal/module \
-                                -I$(FAINC_PATH)/src/local/arp/module \
-                                -I$(FAINC_PATH)/src/local/tfl/module \
-                                -I$(FAINC_PATH)/src/local/xrd/module \
-                                -I$(FAINC_PATH)/src/local/surfex/surf_atm/module \
-                                -I$(FAINC_PATH)/src/local/surfex/offlin/io \
-                                -I$(FAINC_PATH)/src/local/surfex/offlin/module \
-                                -I$(FAINC_PATH)/src/local/surfex/isba/module \
-                                -I$(FAINC_PATH)/src/local/surfex/isba/phys \
-                                -I$(FAINC_PATH)/src/local/surfex/aux \
-                                -I$(FAINC_PATH)/src/main/tal/module \
-                                -I$(FAINC_PATH)/src/main/arp/module \
-                                -I$(FAINC_PATH)/src/main/tfl/module \
-                                -I$(FAINC_PATH)/src/main/xrd/module \
-                                -I$(FAINC_PATH)/src/main/surfex/surf_atm/module \
-                                -I$(FAINC_PATH)/src/main/surfex/offlin/io \
-                                -I$(FAINC_PATH)/src/main/surfex/offlin/module \
-                                -I$(FAINC_PATH)/src/main/surfex/isba/phys \
-                                -I$(FAINC_PATH)/src/main/surfex/isba/module \
-                                -I$(FAINC_PATH)/src/main/surfex/aux
-
-FAINC   :=                      -I$(FAINC_PATH)/src/local/tal/interface \
-                                -I$(FAINC_PATH)/src/local/tfl/interface \
-                                -I$(FAINC_PATH)/src/local/arp/namelist \
-                                -I$(FAINC_PATH)/src/local/odb/interface \
-                                -I$(FAINC_PATH)/src/local/.intfb/arp \
-                                -I$(FAINC_PATH)/src/local/surfex/surf_atm/module \
-                                -I$(FAINC_PATH)/src/local/surfex/offlin/io \
-                                -I$(FAINC_PATH)/src/local/surfex/offlin/module \
-                                -I$(FAINC_PATH)/src/local/surfex/isba/module \
-                                -I$(FAINC_PATH)/src/local/surfex/isba/phys \
-                                -I$(FAINC_PATH)/src/local/surfex/aux \
-                                -I$(FAINC_PATH)/src/main/tal/interface \
-                                -I$(FAINC_PATH)/src/main/tfl/interface \
-                                -I$(FAINC_PATH)/src/main/arp/namelist \
-                                -I$(FAINC_PATH)/src/main/odb/interface \
-                                -I$(FAINC_PATH)/src/main/.intfb/arp \
-                                -I$(FAINC_PATH)/src/main/surfex/surf_atm/module \
-                                -I$(FAINC_PATH)/src/main/surfex/offlin/io \
-                                -I$(FAINC_PATH)/src/main/surfex/offlin/module \
-                                -I$(FAINC_PATH)/src/main/surfex/isba/phys \
-                                -I$(FAINC_PATH)/src/main/surfex/isba/module \
-                                -I$(FAINC_PATH)/src/main/surfex/aux \
-                                -I$(NETCDF)/include
+include $(ROOTDIR)/config/mod_inc_list
 
 FALIB   := -L$(FALIB_PATH) -lbip.local -ltal.local -ltfl.local -lxla.local -larp.local -lsurfex.local -lmse.local -lmpa.local -lxrd.local -L$(AUXLIBS) -lmpidummyR64 -L$(NETCDF)/lib -lnetcdff -lnetcdf
 
