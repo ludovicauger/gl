@@ -1,9 +1,12 @@
 module surfex_forcing
 
+use typez, only : gribkey
 use glkind, only: jpim,jprb
 USE namelist_control, ONLY : pppkey,lwrite_pponly,yforcing_filetype
 
 implicit none
+
+save
 
 INTEGER(KIND=jpim),PARAMETER                 :: sfxdim=11
 INTEGER(KIND=jpim),PARAMETER                 :: sfxdim_const=4
@@ -41,6 +44,8 @@ REAL(KIND=jprb), ALLOCATABLE, DIMENSION(:)      :: PLON      ! longitude (degree
 REAL(KIND=jprb), ALLOCATABLE, DIMENSION(:)      :: PLAT      ! latitude  (degrees)
 
 REAL(KIND=jprb), ALLOCATABLE, DIMENSION(:,:)    :: LASTACC   
+
+TYPE(gribkey) :: forcing_key
 
 contains
 

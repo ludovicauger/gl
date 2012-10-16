@@ -794,7 +794,7 @@ SUBROUTINE any2any(infile,outfile)
  ! Cleanup
 #ifdef ALADIN
  CALL clear_cadre
- CALL clear_falfi
+! CALL clear_falfi
  CALL clear_spectral
 #endif
  CALL clear_output
