@@ -14,7 +14,6 @@ PROGRAM create_forcing
  !
 
  USE glkind, ONLY: jpim,jprb
- USE griblist, ONLY: glist,clear_gribhead
  USE namelist_control, only : printlev,forc_tstep,forc_interv,lffmin,&
                               input_format,output_format,naminterp,&
                               init_naminterp,check_namelist,lignore_duplicates,&
@@ -64,6 +63,7 @@ PROGRAM create_forcing
  CALL init_naminterp
 
  ntry = 0
+
 
 #ifdef ALADIN
  ! Make sure Dr Hook does not call MPI init
@@ -182,13 +182,13 @@ PROGRAM create_forcing
    CALL any2any(trim(infiles(ifile)),dummy)
 
    ! Check that the read time match with the last read + intervall
-   base_date=glist%key(2)%yy*10000+glist%key(2)%mm*100+glist%key(2)%dd
-   base_time=glist%key(2)%hh*10000+glist%key(2)%mn*100
+   base_date=forcing_key%yy*10000+forcing_key%mm*100+forcing_key%dd
+   base_time=forcing_key%hh*10000+forcing_key%mn*100
    if (lffmin) then
-     fclength=glist%key(2)%ff*forc_tstep
+     fclength=forcing_key%ff*forc_tstep
      tstep=forc_interv*forc_tstep
    else
-     fclength=glist%key(2)%ff*3600
+     fclength=forcing_key%ff*3600
      tstep=forc_interv*3600
    endif
    call adddtg(base_date,base_time,fclength,valid_date,valid_time)
@@ -232,7 +232,6 @@ PROGRAM create_forcing
 #ifdef ALADIN
    CALL clear_cadre
 #endif
-   CALL clear_gribhead(glist)
    ! Clear the readkey otherwise setup_readkey will mess things up
    readkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,-1,-1, &
              0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)

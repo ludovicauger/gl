@@ -24,6 +24,9 @@ SUBROUTINE output_2_surfex_forcing( nreadkey,      &
  INTEGER :: i,j
  LOGICAL :: lfound
 
+
+ forcing_key = glist%key(2)
+
  do i=1,sfxdim
   lfound = .FALSE.
   do j=1,nreadkey
