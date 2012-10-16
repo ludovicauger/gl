@@ -525,6 +525,7 @@ PROGRAM xtool
     IF ( bookkeeping ) &
     WRITE(6,'(2A)')'BOOKKEEPING Use ',TRIM(fhead(id)%file)
 
+    CALL clear_gribhead(glist)
     SELECT CASE(TRIM(iform(id)))
 
     CASE('GRIB')

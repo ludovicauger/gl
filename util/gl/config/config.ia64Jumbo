@@ -41,6 +41,9 @@ FAPATH ?= $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)
 FAINC_PATH ?= $(FAPATH)
 FALIB_PATH ?= $(FAPATH)/lib
 
+<<<<<<< .mine
+include $(ROOTDIR)/config/mod_inc_list
+=======
 FAMOD   :=                      -I$(FAINC_PATH)/src/local/tal/module \
                                 -I$(FAINC_PATH)/src/local/arp/module \
                                 -I$(FAINC_PATH)/src/local/tfl/module \
@@ -61,27 +64,7 @@ FAMOD   :=                      -I$(FAINC_PATH)/src/local/tal/module \
                                 -I$(FAINC_PATH)/src/main/surfex/isba/phys \
                                 -I$(FAINC_PATH)/src/main/surfex/isba/module \
                                 -I$(FAINC_PATH)/src/main/surfex/aux
-
-FAINC   :=                      -I$(FAINC_PATH)/src/local/tal/interface \
-                                -I$(FAINC_PATH)/src/local/tfl/interface \
-                                -I$(FAINC_PATH)/src/local/arp/namelist \
-                                -I$(FAINC_PATH)/src/local/odb/interface \
-                                -I$(FAINC_PATH)/src/local/.intfb/arp \
-                                -I$(FAINC_PATH)/src/local/surfex/surf_atm/module \
-                                -I$(FAINC_PATH)/src/local/surfex/offlin/io \
-                                -I$(FAINC_PATH)/src/local/surfex/isba/module \
-                                -I$(FAINC_PATH)/src/local/surfex/isba/phys \
-                                -I$(FAINC_PATH)/src/local/surfex/aux \
-                                -I$(FAINC_PATH)/src/main/tal/interface \
-                                -I$(FAINC_PATH)/src/main/tfl/interface \
-                                -I$(FAINC_PATH)/src/main/arp/namelist \
-                                -I$(FAINC_PATH)/src/main/odb/interface \
-                                -I$(FAINC_PATH)/src/main/.intfb/arp \
-                                -I$(FAINC_PATH)/src/main/surfex/surf_atm/module \
-                                -I$(FAINC_PATH)/src/main/surfex/offlin/io \
-                                -I$(FAINC_PATH)/src/main/surfex/isba/phys \
-                                -I$(FAINC_PATH)/src/main/surfex/isba/module \
-                                -I$(FAINC_PATH)/src/main/surfex/aux
+>>>>>>> .r10562
 
 FALIB   := -L$(FAPATH) -Xlinker -\( -lbip.local -larp.local -ltal.local -ltfl.local -lbip.local -ldummyodb.local -lxla.local -lxrd.local -lsurfex.local -lmse.local -Xlinker -\) -lunsxref-verbose.local -L$(AUXLIBS) -lfdbdummyR64
 

@@ -11,7 +11,7 @@ CCFLAGS := -O0 -g  $(MACHINECPP)
 
 # Fortran
 FC := ifort
-MYFCFLAGS := -O2 -xS -traceback -g -DLITTLE_ENDIAN
+MYFCFLAGS := -O2 -traceback -g -DLITTLE_ENDIAN
 
 # Modules
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
@@ -19,7 +19,7 @@ MODEXT := mod
 
 # Link
 LD          := $(FC)
-LDFLAGS     := -O2 -xS -traceback -g
+LDFLAGS     := -O2 -traceback -g
 
 # AR
 AR      := ar
@@ -37,51 +37,11 @@ RMDIR   := rmdir
 ALADINFLAG := -DALADIN
 
 ifeq ($(ALADINFLAG),-DALADIN)
-FAPATH ?= /nobackup/smhid8/sm_uandr/rootpack/36h1_main.01.INTEL11_1_064.x
+FAPATH ?= /nobackup/smhid9/sm_uandr/rootpack/37h1_main.01.INTEL12_0_3_174.x
 FAINC_PATH ?= $(FAPATH)
 FALIB_PATH ?= $(FAPATH)/lib
 
-FAMOD   :=                      -I$(FAINC_PATH)/src/local/tal/module \
-                                -I$(FAINC_PATH)/src/local/arp/module \
-                                -I$(FAINC_PATH)/src/local/tfl/module \
-                                -I$(FAINC_PATH)/src/local/xrd/module \
-                                -I$(FAINC_PATH)/src/local/surfex/surf_atm/module \
-                                -I$(FAINC_PATH)/src/local/surfex/offlin/io \
-                                -I$(FAINC_PATH)/src/local/surfex/offlin/module \
-                                -I$(FAINC_PATH)/src/local/surfex/isba/module \
-                                -I$(FAINC_PATH)/src/local/surfex/isba/phys \
-                                -I$(FAINC_PATH)/src/local/surfex/aux \
-                                -I$(FAINC_PATH)/src/main/tal/module \
-                                -I$(FAINC_PATH)/src/main/arp/module \
-                                -I$(FAINC_PATH)/src/main/tfl/module \
-                                -I$(FAINC_PATH)/src/main/xrd/module \
-                                -I$(FAINC_PATH)/src/main/surfex/surf_atm/module \
-                                -I$(FAINC_PATH)/src/main/surfex/offlin/io \
-                                -I$(FAINC_PATH)/src/main/surfex/offlin/module \
-                                -I$(FAINC_PATH)/src/main/surfex/isba/phys \
-                                -I$(FAINC_PATH)/src/main/surfex/isba/module \
-                                -I$(FAINC_PATH)/src/main/surfex/aux
-
-FAINC   :=                      -I$(FAINC_PATH)/src/local/tal/interface \
-                                -I$(FAINC_PATH)/src/local/tfl/interface \
-                                -I$(FAINC_PATH)/src/local/arp/namelist \
-                                -I$(FAINC_PATH)/src/local/odb/interface \
-                                -I$(FAINC_PATH)/src/local/.intfb/arp \
-                                -I$(FAINC_PATH)/src/local/surfex/surf_atm/module \
-                                -I$(FAINC_PATH)/src/local/surfex/offlin/io \
-                                -I$(FAINC_PATH)/src/local/surfex/isba/module \
-                                -I$(FAINC_PATH)/src/local/surfex/isba/phys \
-                                -I$(FAINC_PATH)/src/local/surfex/aux \
-                                -I$(FAINC_PATH)/src/main/tal/interface \
-                                -I$(FAINC_PATH)/src/main/tfl/interface \
-                                -I$(FAINC_PATH)/src/main/arp/namelist \
-                                -I$(FAINC_PATH)/src/main/odb/interface \
-                                -I$(FAINC_PATH)/src/main/.intfb/arp \
-                                -I$(FAINC_PATH)/src/main/surfex/surf_atm/module \
-                                -I$(FAINC_PATH)/src/main/surfex/offlin/io \
-                                -I$(FAINC_PATH)/src/main/surfex/isba/phys \
-                                -I$(FAINC_PATH)/src/main/surfex/isba/module \
-                                -I$(FAINC_PATH)/src/main/surfex/aux
+include $(ROOTDIR)/config/mod_inc_list
 
 FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbip.local -larp.local -ltal.local -ltfl.local -lxla.local -lxrd.local -lsurfex.local -lmse.local -Xlinker -\)  
 
