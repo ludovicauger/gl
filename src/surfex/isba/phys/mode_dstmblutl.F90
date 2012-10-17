@@ -248,8 +248,8 @@ contains
     do lon_idx=1,plon
        wnd_frc_fsh_frc(lon_idx)=  &! [frc] MaB95 p. 16420, GMB98 p. 6207
              +1.0d0-log(rgh_mmn_mbl(lon_idx)/rgh_mmn_smt)/log(0.35d0*((0.1d0/rgh_mmn_smt)**0.8d0)) 
-       wnd_frc_fsh_frc(lon_idx)=min(1.d0,wnd_frc_fsh_frc(lon_idx)) !exclude larger values than 1
-       wnd_frc_fsh_frc(lon_idx)=max(1.d-6,wnd_frc_fsh_frc(lon_idx)) !exclude smaller values than 1.d-6
+       wnd_frc_fsh_frc(lon_idx)=min(1.0,wnd_frc_fsh_frc(lon_idx)) !exclude larger values than 1
+       wnd_frc_fsh_frc(lon_idx)=max(1.e-6,wnd_frc_fsh_frc(lon_idx)) !exclude smaller values than 1.e-6
        if (wnd_frc_fsh_frc(lon_idx) <= 0.0d0.or.wnd_frc_fsh_frc(lon_idx) > 1.0d0) stop &
              'dst: ERROR frc_thr_ncr_drg_get() reports wnd_frc_fsh_frc out of range' 
        wnd_frc_fsh_frc_rcp(lon_idx)=1.0d0/wnd_frc_fsh_frc(lon_idx) ! [frc] 

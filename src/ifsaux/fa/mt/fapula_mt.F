@@ -300,7 +300,7 @@ C
 C     Et finalement, la puissance de laplacien, arrondie en un
 C     nombre entier de milliemes.
       ZP = -ZBETA1
-      ZP = MAX(-9.999D0, MIN(9.999D0, ZP))
+      ZP = MAX(-9.999_JPDBLR, MIN(9.999_JPDBLR, ZP))
       KPULAP = NINT( ZP * 1000.0D0 )
 C**
 C    10.  -  PHASE TERMINALE : MESSAGERIE EVENTUELLE,

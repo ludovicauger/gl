@@ -248,8 +248,8 @@ DO JK=IKB,IKE
 !1st try  ZLM(:,JK)=( 0.5* (MAX(ZLM(:,JK),1.E-10)**(-2./3.) + MAX(ZLWORK(:),1.E-10)**(-2./3.)) )**(-1.5)  ! final mixing length
 !2nd try of algebraic conversion for NEC
   DO J1D=1,IIU*IJU
-    ZLWORK1=MAX(ZLM(J1D,JK),1.D-10)
-    ZLWORK2=MAX(ZLWORK(J1D),1.D-10)
+    ZLWORK1=MAX(ZLM(J1D,JK),1.E-10)
+    ZLWORK2=MAX(ZLWORK(J1D),1.E-10)
     ZPOTE = ZLWORK1 / ZLWORK2
     ZLWORK2=1.d0 + ZPOTE**(2./3.)
     ZLM(J1D,JK) = Z2SQRT2*ZLWORK1/(ZLWORK2*SQRT(ZLWORK2))
