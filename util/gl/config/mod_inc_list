@@ -21,8 +21,7 @@ FAMOD   :=                      -I$(FAINC_PATH)/src/local/tal/module \
                                 -I$(FAINC_PATH)/src/main/surfex/offlin/module \
                                 -I$(FAINC_PATH)/src/main/surfex/isba/phys \
                                 -I$(FAINC_PATH)/src/main/surfex/isba/module \
-                                -I$(FAINC_PATH)/src/main/surfex/aux \
-                                -I$(NETCDF_DIR)/include
+                                -I$(FAINC_PATH)/src/main/surfex/aux
 
 FAINC   :=                      -I$(FAINC_PATH)/src/local/tal/interface \
                                 -I$(FAINC_PATH)/src/local/tfl/interface \
@@ -45,5 +44,4 @@ FAINC   :=                      -I$(FAINC_PATH)/src/local/tal/interface \
                                 -I$(FAINC_PATH)/src/main/surfex/offlin/module \
                                 -I$(FAINC_PATH)/src/main/surfex/isba/phys \
                                 -I$(FAINC_PATH)/src/main/surfex/isba/module \
-                                -I$(FAINC_PATH)/src/main/surfex/aux \
-                                -I$(NETCDF_DIR)/include 
+                                -I$(FAINC_PATH)/src/main/surfex/aux 
