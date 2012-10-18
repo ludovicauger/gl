@@ -57,7 +57,7 @@ if [[ -s $HM_LIB/util ]] ; then
 fi
 
 if [ "$HM_LIB" = "$MAKEUP_BUILD_DIR" ] ; then
-  # If we sync to our own directory we always singal rebuild
+  # If we sync to our own directory we always signal rebuild
   touch $HM_DATA/.makeup_changes
 else
 # Check if sync's were done and remove the file if regexp ^> is not found
