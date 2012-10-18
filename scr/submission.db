@@ -105,7 +105,8 @@ if ( $SMSNAME =~ m|Boundaries/(.*)/?LBC(\d+)/| ) {
    }
    $bdint = &Env('BDINT',$mbr);
    $mll=$LBCN + $mll * $bdint ;
-   $complete = 1 if ($mll > $LL);
+   $cll = $LL + $bdint - $LL % $bdint ;
+   $complete = 1 if ($mll > $cll);
 }
 
 if ( $complete ) {

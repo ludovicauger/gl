@@ -3,7 +3,7 @@
 #
 # Get time information from mSMS $PLAYFILE.log files
 #
-# Ulf Andrae, SMHI, 2010
+# Ulf Andrae, SMHI, 2010,2012
 #
 
 use Time::Local;
@@ -59,9 +59,33 @@ unless (@ARGV) {
            chomp ;
 
            last SCAN_FILE if /COMPLETE/;
-           next unless /LOG/;
 
-           # Get time and status
+           next unless ( /LOG/ || /TIME/ ) ;
+
+           if ( /TIME/ ) {
+ 
+             # Get time and status from the TIME statements
+
+             ($time,$rep)     = split(/\] /);
+             ($status,$path)  = split(/:/,$rep);
+             ($path,$rep)     = split(/ /,$path);
+             ($rep,$time)     = split(/\[/,$time);
+
+             # Clean path and skip empty ones
+             @path = split('/',$path); shift(@path) ; shift(@path) ; $path=join('/',@path);
+             $path =~ s/\/Execute$//g ;
+
+             next if ( $path =~ /$exclude/ ) ;
+
+             $status = "${status}_task";
+             #print "ADD $status $path $time \n";
+             ${$FILE}{$path}{$status} = $time ;
+
+             next ;
+           } ;
+
+           # Get time and status from the LOG statements
+
            ($dtg, $rep)     = split(/\] /);
            ($status, $path) = split(/:/,$rep);
 
@@ -88,7 +112,7 @@ unless (@ARGV) {
            # Only jobs are queued or submitted not families 
 
            if ( $status eq 'submitted' ) {
-              foreach $test (('submitted','active','complete')) {
+              foreach $test (('submitted','active','active_task','complete','complete_task')) {
                  delete ${$FILE}{$path}{$test} if ( exists ${$FILE}{$path}{$test} ) ;
               } ;
               ${$FILE}{$path}{node_type} = "job";
@@ -98,7 +122,7 @@ unless (@ARGV) {
               ${$FILE}{$path}{$status}      = $time ;
            } ;
 
-           if ( $status eq 'active' || $status eq 'complete') {
+           if ( $status eq 'active' || ( $status eq 'complete' && ! exists(${$FILE}{$path}{complete}) ) ) {
 
               if ( exists(${$FILE}{$path}{node_type}) ) {
                  if ( ${$FILE}{$path}{node_type} eq "job" ) {
@@ -122,11 +146,13 @@ unless (@ARGV) {
 
            unless ( exists( ${$FILE}{$key}{complete} ) ) {
               ${$FILE}{$key}{complete} = $file_mtime ;
+              ${$FILE}{$key}{complete_task} = $file_mtime ;
               ${$FILE}{$key}{running} = 1;
            } ;
 
            unless ( exists( ${$FILE}{$key}{active} ) ) {
               ${$FILE}{$key}{active} = $file_mtime ;
+              ${$FILE}{$key}{active_task} = $file_mtime ;
               ${$FILE}{$key}{running} = 1;
            } ;
 
@@ -168,6 +194,7 @@ unless (@ARGV) {
 
            unless ( exists( ${$FILE}{$key}{complete} ) ) {
               ${$FILE}{$key}{complete} = $file_mtime ;
+              ${$FILE}{$key}{complete_task} = $file_mtime ;
               ${$FILE}{$key}{running} = 1;
               #print "Add running to $key \n";
            } ;
@@ -183,6 +210,20 @@ unless (@ARGV) {
            $diff_s = ( $time_c - $time_s ) ;
 
            ( ${$FILE}{$key}{'atime'},${$FILE}{$key}{'stime'} ) = ($diff_a,$diff_s);
+
+           # Set the task time
+           if ( exists(${$FILE}{$key}{active_task}) ) {
+             $time_at=${$FILE}{$key}{active_task} ;
+           } else {
+             print "Missing: active_task $key \n";
+           };
+           if ( exists(${$FILE}{$key}{complete_task}) ) {
+             $time_ct=${$FILE}{$key}{complete_task} ;
+           } else {
+             print "Missing: complete_task $key \n";
+           };
+
+           ${$FILE}{$key}{'atime_t'} = ( $time_ct - $time_at ) ;
 
          } ;
 
@@ -205,7 +246,10 @@ unless (@ARGV) {
  } ;
  print "\n";
 
- print " Times are given as (job/job+queue) in seconds \n";
+ print " Times are given as (task/job/job+queue) in seconds as time difference between:\n";
+ print "  Task: complete and active semaphore file generation times \n";
+ print "   Job: complete and active semaphore times when noticed by mSMS\n";
+ print "   Job: complete and submitted semaphore times when noticed by mSMS\n";
  print "\n";
    
  LOOP : for $key ( sort keys %${file1} ) {
@@ -224,7 +268,13 @@ unless (@ARGV) {
         if ( ${$file1}{$key}{node_type} eq "job"    ) {
            $txt = "   Job $key:";
            ${$file1}{$key}{'complete_DTG'} = 'Still running' unless ( exists(${$file1}{$key}{'complete_DTG'}));
-           if ( $nfiles == 1 && $debug == 1 ) { $info = "| ${$file1}{$key}{'submitted_DTG'}/${$file1}{$key}{'active_DTG'} - ${$file1}{$key}{'complete_DTG'} "; } ;
+           if ( $nfiles == 1 && $debug == 1 ) { 
+             local ($at,$ct) ;
+             $at = gmtime(${$file1}{$key}{'active_task'}) ;
+             $ct = gmtime(${$file1}{$key}{'complete_task'}) ;
+             $info = "| $at - $ct / ";
+             $info = $info."${$file1}{$key}{'submitted_DTG'}/${$file1}{$key}{'active_DTG'} - ${$file1}{$key}{'complete_DTG'} ";
+           };
         } ;
 
         if ( ${$file1}{$key}{node_type} eq "family" ) { 
@@ -236,7 +286,11 @@ unless (@ARGV) {
 
         foreach $FILE (@FILES) {
            if ( exists ${$FILE}{$key}{'atime'}) {
+              if ( exists ${$FILE}{$key}{'atime_t'}) {
+                $txt = $txt."   ${$FILE}{$key}{'atime_t'}/${$FILE}{$key}{'atime'}/${$FILE}{$key}{'stime'} s";
+              } else {
               $txt = $txt."  ${$FILE}{$key}{'atime'}/${$FILE}{$key}{'stime'} s";
+              } ;
            } else {
               $txt = $txt."   ----- s";
            } ;
