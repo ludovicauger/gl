@@ -1,0 +1,170 @@
+#
+# HARMONIE system configuration for ecgate and c2a
+#
+
+
+
+# 1.  Identify and describe your system
+
+export COMPCENTRE
+COMPCENTRE=ECMWF		# computer centre
+
+export DR_HOOK=1
+
+# 1.0 define hosts and the location of this file on each host
+
+# lvfs: large volatile file system, should be fast
+   HOST0=`uname -n` export HOST0
+
+# at ECMWF, define second, compute host:
+   hostc=c2a			# compute host
+   HOST1=$hostc-batch export HOST1
+   HOST_INSTALL=0:1		# : separated list of hosts where the system will be needed
+
+# lvfs on the different hosts: replace 'home' in $HOME by ... see also below
+   lvfshost0=`echo $HOME | sed "s.home.scratch."`
+   lvfshost1=`echo $HOME | sed "s.home.scratch."`
+export HOST_INSTALL
+
+SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
+
+# 1.1 Location of archive directory
+
+export HM_ARC		# mass storage system. Access by script Access_lpfs
+HM_ARC=`perl -e '$_="'$HOME'"; s~^/.*/~/~; print $_, "/harmonie"'`
+
+# 2.  Set HARMONIE variables
+
+# 2.1 Climate data directory
+
+export HM_CLDATA
+HM_CLDATA=/ms_perm/hirlam/harmonie_climate   # climate data directory
+
+
+# 2.3 Experiment identifier and directories
+
+export HM_DATA HM_EXP HM_LIB HM_CMODS
+export HARMONIE_CONFIG
+
+EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
+
+export MAKEUP=${MAKEUP-yes}                    # Use makeup build?
+SMSHOST_COMP=$( echo $SMSHOST | sed "s/[0-9][0-9]//" )
+HOST0_COMP=$( echo $HOST0 | sed "s/[0-9][0-9]//" )
+if [ $SMSHOST_COMP = $HOST0_COMP ]; then
+   HM_DATA=$lvfshost0/hm_home/$EXP	# HM_DATA on main HARMONIE host
+   HARMONIE_CONFIG=ecgate			# GNU-make (FFLAGS, etc)
+elif [ $SMSHOST = "$HOST1" ]; then
+   HM_DATA=$lvfshost1/hm_home/$EXP	# HM_DATA on host HOST1
+   HARMONIE_CONFIG=c2a
+
+   # Load the appropriate modules
+   module load netcdf4/4.2
+else
+   echo "SMSHOST:$SMSHOST does not match available hosts $HOST0 and $HOST1" ; exit 1
+fi
+export PRECOMPILED=/scratch/ms/spsehlam/hlam/common_rootpack/trunk_precompiled
+# Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
+# These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
+# built on top of PRECOMPILED's compiled binaries.
+export MAKE_OWN_PRECOMPILED=no
+
+HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executables
+HM_EXP=$HM_ARC/$EXP		# experiment archive directory in LPFS
+HM_CMODS=/hm_common_mods	# user modifications to all experiments, in FPFS
+# Disable the re-location of the build until the makeup recompilation/rsync is solved
+#export BUILD_DIR=$HM_LIB
+
+# 3.  Path
+
+export PATH
+
+# add HARMONIE to the path
+
+PATH=/ms_perm/hirlam/local/bin:$HM_LIB/scr:$HM_LIB/$HARMONIE_CONFIG/bin:$HM_DATA/bin:$HM_LIB/msms:$HM_LIB:$PATH
+
+# BUFR
+export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_000381/bufrtables/	# directory with BUFR tables
+
+# 4. Utilities
+
+# 4.1 for the main unix platform
+
+export MAKE MKDIR WHENCE RSYNC
+MAKE=gmake
+MKDIR="mkdir -p"
+WHENCE=whence
+RSYNC="/usr/local/bin/rsync --rsh=rsh"
+
+# 4.2 For (mini-)SMS
+
+export FULLSMS
+FULLSMS=no
+
+export SMSMETER CDP
+SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
+CDP=${CDP-$HM_LIB/msms/sms_cdp}
+
+export PERL_TK		# Perl with Tk
+PERL_TK=/usr/local/bin/perl58
+
+export SMSTASKMAX
+SMSTASKMAX=20
+
+# 6.2 System libraries
+
+if [[ -x $MODULESHOME/$MODULE_VERSION/bin/modulecmd.tcl ]] ; then # on c2a
+  function module { eval `$TCLSH $MODULESHOME/$MODULE_VERSION/bin/modulecmd.tcl bash $*`; }
+  module swap fortran/xlf/12.1.0.0 fortran/xlf/12.1.0.3
+fi
+
+# 6.5 mini-SMS
+
+export PERLTKDIR		# the directory of the Perl-Tk toolkit
+PERLTKDIR=
+
+# JOBOUTDIR, as known on ecgate
+export JOBOUTDIR		# directory of job stdout/stderr files
+JOBOUTDIR=`echo $HOME | sed "s/home/$hostc\/perm/"`/HARMONIE
+
+# 6.6 GRIB API
+
+export GRIB_SAMPLES_PATH=/usr/local/lib/metaps/lib/grib_api/1.8.4/ifs_samples/grib1
+
+
+# 6.8 GMKPACK
+
+export GMKROOT=$HM_LIB/util/gmkpack
+export ROOTPACK=/scratch/ms/spsehlam/hlam/common_rootpack
+export GMKFILE=IBMP690.$HARMONIE_CONFIG
+export GMKTMP=$HM_DATA/gmktmp
+export PATH=.:$GMKROOT/util:$PATH
+export LIBFRT=XLF`perl -e "@A=split(' ','$(xlf90_r -qversion 2>&1)'); "$"T=pop(@A); "$"T=~s/(V|\.)//g;print "$"T"`
+
+# 6.9 GRIBEX
+
+export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_000370/gribtemplates
+export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_000370/gribtables
+
+# 8.  Derived environment variables
+
+# 9.  Obsolescing
+
+export HM_COMDAT
+HM_COMDAT=$HM_DATA/..
+
+# Directories to exclude when rsync the repository
+# leave empty to keep svn functionallity
+export RSYNC_EXCLUDE='--exclude=.svn --exclude=Precompiled'
+export SVN=/usr/local/apps/subversion/1.6.11/ILP32/bin/svn
+
+export PERM=/perm/ms/$GROUP/$USER
+
+# ECFS
+export ECFS_SYS_PATH=/usr/local/ecfs/prodn
+
+# Run mSMS as a batch job
+export QSUB=yes
+
+# MARS
+export MARS_MULTITARGET_STRICT_FORMAT=1
