@@ -52,7 +52,7 @@ FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbip.local -larp.local -ltal.local -ltf
 endif
 
 # Flags
-FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod
+FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(NETCDF_DIR)/include -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod
 CPPFLAGS := -DSFX_NETCDF $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DLITTLE_ENDIAN
 
 # depf90mod.x search extensions ( -f is default )
