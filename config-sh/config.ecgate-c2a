@@ -55,11 +55,31 @@ if [ $SMSHOST_COMP = $HOST0_COMP ]; then
    HM_DATA=$lvfshost0/hm_home/$EXP	# HM_DATA on main HARMONIE host
    HARMONIE_CONFIG=ecgate			# GNU-make (FFLAGS, etc)
 elif [ $SMSHOST = "$HOST1" ]; then
-   HM_DATA=$lvfshost1/hm_home/$EXP	# HM_DATA on host HOST1
-   HARMONIE_CONFIG=c2a
+  HM_DATA=$lvfshost1/hm_home/$EXP	# HM_DATA on host HOST1
+  HARMONIE_CONFIG=c2a
 
-   # Load the appropriate modules
+
+  # Load appropriate modules
+  . /usr/local/apps/module/init/${SHELL##*/}.in
+
+   module load version/1.114
+   module load ecmwf
+   module load verbose/true
+   module load fortran/xlf/13.1.0.9
+   module load c++/vacpp/11.1.0.9
+   module load mode/64
+   module load pesslsmp/3.3
+   module load emos/381
+   module load jasper/1.900.1
+   module load grib_api/1.9.16
+   module load nag/23
+   module load eclib/2008
+   module load perl/5.14.2_64m
    module load netcdf4/4.2
+
+  # recognize ECFS
+   export ECFS_SYS_PATH=/usr/local/ecfs/prodn
+
 else
    echo "SMSHOST:$SMSHOST does not match available hosts $HOST0 and $HOST1" ; exit 1
 fi
@@ -73,7 +93,7 @@ HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executables
 HM_EXP=$HM_ARC/$EXP		# experiment archive directory in LPFS
 HM_CMODS=/hm_common_mods	# user modifications to all experiments, in FPFS
 # Disable the re-location of the build until the makeup recompilation/rsync is solved
-#export BUILD_DIR=$HM_LIB
+export MAKEUP_BUILD_DIR=$HM_LIB
 
 # 3.  Path
 
@@ -159,9 +179,6 @@ export RSYNC_EXCLUDE='--exclude=.svn --exclude=Precompiled'
 export SVN=/usr/local/apps/subversion/1.6.11/ILP32/bin/svn
 
 export PERM=/perm/ms/$GROUP/$USER
-
-# ECFS
-export ECFS_SYS_PATH=/usr/local/ecfs/prodn
 
 # Run mSMS as a batch job
 export QSUB=yes

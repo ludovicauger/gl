@@ -27,7 +27,7 @@ $submit_type ='# @ ' ;
 #
 
  $jobout_c2a = $jobout ;
- $jobout_c2a = s/c2a\///;
+ $jobout_c2a =~ s/c2a\///;
 
  $backg_host = $ENV{HOST1} ;
  $backg_host =~ s/\-batch//;
@@ -35,7 +35,7 @@ $submit_type ='# @ ' ;
 %backg_c2a_job= (
 'ZEMPTY'     => '',
 'SMSHOST'    => $ENV{HOST1},
-'SUBMIT'     => "$RSH $backg_host /ws$jobfile-q > $jobout_c2a 2>&1 &",
+'SUBMIT'     => "$RSH $backg_host /ws$jobfile-q > $jobout 2>&1 &",
 'KILL'       => "$RSH \${HOSTNAME-`uname -n`} $HM_LIB1/scr/KillPid \$\$",
 'HOST'       => '1',
 ) ;
@@ -57,7 +57,6 @@ $backg_c2a_job{'SUBMIT'} =~ s/gpfs\///g ;
 'INPUT'         => $submit_type.'input            = /dev/null',
 'CLASS'         => $submit_type.'class            = ns',
 'TASK_PER_NODE' => $submit_type.'tasks_per_node   = 1',
-'NETWORK'       => $submit_type.'network.MPI      = css0,,us',
 'NOTIFICATION'  => $submit_type.'notification     = never',
 'ENV'           => $submit_type.'environment      = OMP_NUM_THREADS = 1',
 'OUTPUT'        => $submit_type.'output           = '.$jobout_c2a,
@@ -86,6 +85,7 @@ $backg_c2a_job{'SUBMIT'} =~ s/gpfs\///g ;
 'NOTIFICATION'  => $submit_type.'notification     = never',
 'OUTPUT'        => $submit_type.'output           = '.$jobout,
 'ERROR'         => $submit_type.'error            = '.$jobout,
+'NETWORK'       => $submit_type.'network.MPI      = sn_all,,us',
 'ZA_QUEUE'      => $submit_type.'queue',
 'ZNPROC'        => 'export NPROC=1' ,
 'ZNPROCX'       => 'export NPROCX=1' ,
