@@ -84,6 +84,7 @@ $scrnodes = int( ($scrnproc-1) / $scrtasks) + 1;
   'OUTPFILE'  => $submit_type." -o $ENV{HOME}/work/atmos/harmonie/tmp/".$job,
   'OUTPUT'    => $submit_type.' -j oe',
   'NAME'      => $submit_type.' -N '.$job_name,
+  'ACCOUNT'   => $submit_type.' -A mip000s',
   'VARS'      => $submit_type.' -V',
   'MAIL'      => $submit_type.' -m n',
   'ZAAALOG'   => 'umask 022; exec 1>'.$jobout.';exec 2>&1',
