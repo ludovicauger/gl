@@ -26,18 +26,18 @@
  JC  => { xlabel => "Iterations", xscale => 1,},
  JT  => { xlabel => "Iterations", xscale => 1,},
 
- HU2m => { title =>"Relative humidity 2m",          unit => "%",         },
-  T2m => { title =>"Temperature 2m",                unit => "K",         },
-
- LST => { title =>"Lake surface temperature",       unit => "K",         },
- SST => { title =>"Sea surface temperature",        unit => "K",         },
-  TS => { title =>"Surface temperature (nature)",   unit => "K",         },
-  TP => { title =>"Deep soil temperature (nature)", unit => "K",         },
-  T_ROAD3 => { title =>"Road temperature (town)",   unit => "K",         },
-  WS => { title =>"Surface soil water",             unit => "m3/m3",     },
-  WP => { title =>"Root soil water ",               unit => "m3/m3",     },
-  TL => { title =>"Root frozen soil water",         unit => "m3/m3",     },
-  SN => { title =>"Snow water equvivalent",         unit => "kg/m2",     },
+ HU2m         => { title =>"Relative humidity 2m",           unit => "%",       },
+ T2m          => { title =>"Temperature 2m",                 unit => "K",       },
+ T2m_TOWN     => { title =>"Temperature 2m (town)",          unit => "K",       },
+ LST_WATER    => { title =>"Lake surface temperature",       unit => "K",       },
+ SST_SEA      => { title =>"Sea surface temperature",        unit => "K",       },
+ TS_NATURE    => { title =>"Surface temperature (nature)",   unit => "K",       },
+ TP_NATURE    => { title =>"Deep soil temperature (nature)", unit => "K",       },
+ T_ROAD3_TOWN => { title =>"Road temperature (town)",        unit => "K",       },
+ WS_NATURE    => { title =>"Surface soil water",             unit => "m3/m3",   },
+ WP_NATURE    => { title =>"Root soil water ",               unit => "m3/m3",   },
+ TL_NATURE    => { title =>"Root frozen soil water",         unit => "m3/m3",   },
+ SN_NATURE    => { title =>"Snow water equvivalent",         unit => "kg/m2",   },
 
 );
 
@@ -225,11 +225,12 @@ sub time_plot {
    open GP, ">$fileout.gp";
 
    $xlabel="Date\\nTime" ;
+   $title="$axis{$label}{title}" or $title=$label ;
 
    print GP <<EOF;
     set terminal png
     set output '$fileout.png'
-    set title "$axis{$label}{title} for $ym"
+    set title "$title for $ym"
     set ylabel "$axis{$label}{unit}"
     set xlabel"$xlabel" 
     set timefmt "%Y%m%d %H"

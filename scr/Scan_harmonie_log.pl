@@ -4,6 +4,7 @@
 # - GPNORM and SPNORM from the forecast
 # - Observation usage from the minimzation
 # - Cost functions from the minimzation
+# - Surface increments from SODA/OI_MAIN
 #
 # The input is assumed to be HM_Date_YYYYMMDDHH.html files since the 
 # date is parsed from the file name.
@@ -81,7 +82,6 @@ sub scan_surfass(){
 
    %surfass = ();
 
-
    SURF_SCAN : while ( <FILE> ) {
 
      # Terminate scan
@@ -89,19 +89,17 @@ sub scan_surfass(){
         last SURF_SCAN ;
      }; 
 
-     # Store the increments
-     if ( $_ =~ /Mean (.*) increments/ ) {
-       @tmp = split(" ",$_);
-       if ( $tmp[3] =~ /over/ ) {
-         if ( $tmp[4] =~ /inland/ ) {
-           $surfass{0}{$tmp[1]} = $tmp[6] ;
-         } else {
-           $surfass{0}{$tmp[1]} = $tmp[5] ;
-         } ;
-       } else {
-         $surfass{0}{$tmp[1]} = $tmp[3] ;
-       } ;
-     };
+     # Recognize and store the increments
+     if ( $_ =~ /Mean (.*) increments(.*) (-{0,}\d{1,}(.*))/ ) {
+       my $var   = $1;      
+       my $label = $2;      
+       my $val   = $3;      
+       $label=~s/( ){0,}(over){0,}( ){0,}//g;
+       $var="${var}_${label}";
+       $var =~ s/_$//;
+       $val =~ s/ //g;
+       $surfass{0}{$var} = $val ;
+     } ;
 
    } ;
 
