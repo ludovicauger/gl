@@ -117,7 +117,7 @@ CALL IO_BUFF_CLEAN_n
 !
 ZT2INC(:) = PT2M_O(:) - ZTCLS(:)
 
-PRINT *,'Mean T2m increments  ',SUM(ZT2INC)/KI
+PRINT *,'Mean T2m increments over TOWN ',SUM(ZT2INC)/KI
 
 !
 ! c) Temperature analysis of TOWN points
