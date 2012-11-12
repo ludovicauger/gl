@@ -363,7 +363,7 @@ trans_tab( i ) = trans('SNNNFONC.COURANT','S','FONC.COURANT',1,253,35,1,109,0,'S
 i = i + 1
 trans_tab( i ) = trans('SNNNPOT.VITESSE','S','POT.VITESSE',1,253,36,1,109,0,'Velocity potential',m2_s_1) 
 i = i + 1
-trans_tab( i ) = trans('SNNNPRESSURE'    ,'S','PRESSURE'    ,1,253, 1,1,109,0,'Pressure',pers) 
+trans_tab( i ) = trans('SNNNPRESSURE'    ,'S','PRESSURE'    ,1,253, 1,1,109,0,'Pressure',pres) 
 i = i + 1
 trans_tab( i ) = trans('SNNNGEOPOTENTIEL','S','GEOPOTENTIEL',1,253, 6,1,109,0,'Geopotential',geop) 
 i = i + 1
@@ -471,7 +471,7 @@ trans_tab( i ) = trans('S001RAYT THER CL','S001','RAYT THER CL',1,253,131,0,008,
 !
 
 i = i + 1
-trans_tab( i ) = trans('ICAOTROP.PRESSUR','ICAO','TROP.PRESSUR',1,253,1,0,7,0,'Pressure','Pa ') 
+trans_tab( i ) = trans('ICAOTROP.PRESSUR','ICAO','TROP.PRESSUR',1,253,1,0,7,0,'Pressure',pres) 
 i = i + 1
 trans_tab( i ) = trans('ICAOTROP.TEMPERA','ICAO','TROP.TEMPERA',1,253,11,0,7,0,'Temperature   ',temp)
 
