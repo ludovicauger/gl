@@ -115,7 +115,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
     CASE(001,152)
        IF ( readkey(i)%ttt == 125 .OR. &
             readkey(i)%ttt == 109 ) do_p  = .TRUE.
-    CASE(6,8,129)
+    CASE(6,7,8,129)
        do_fif= .TRUE.
        do_fi = .TRUE.
        do_t  = .TRUE.
@@ -520,12 +520,26 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
 
     SELECT CASE(readkey(i)%ppp)
 
-    CASE(006)
+    CASE(006,007)
 
+       !
+       ! Calculate geopotential and make sure the top is well defined
+       !
+       ALLOCATE(ahl(geo%nlev+1))
+       ahl = ah
+       ahl(1) = ah(2)/4._JPRB
        CALL fipint(fi,ps,fis,t2m,                      &
                    geo%nlon,geo%nlat,geo%nlev,         &
                    100._jprb*readkey(i)%lll,           &
-                   allfld(:,:,i),ah,bh)
+                   allfld(:,:,i),ahl,bh)
+       allfld(:,:,i)=allfld(:,:,i)+fis(:,:)
+
+       ! Geopotential height
+       SELECT CASE(readkey(i)%ppp)
+         CASE(007)
+           allfld(:,:,i)=allfld(:,:,i)/gravit
+       END SELECT
+       DEALLOCATE(ahl)
  
     CASE(011)
 
