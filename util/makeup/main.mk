@@ -174,7 +174,7 @@ $(BLCOMP):
 	$(XLDCC) -DIS_MAIN_PROG -I . -I ../include *.c $(YACCLEX_LIBS) -o $@ ; \
 	/bin/rm -f y.tab.* lex.yy.c _lex.h lex.l.*
 
-C_code.o: $(BLCOMP)
+C_code.o: $(BLCOMP) bla/mf_blacklist.b
 	set -e; cd $(ROOT); \
 	ln -s bla/mf_blacklist.b . 2>/dev/null || : ; \
 	$(CMDROOT)/blcomp -c -C "$(CC)" $(INCL) -f "$(CCFLAGS)" -x $(BLCOMP) mf_blacklist.b
