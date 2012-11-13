@@ -191,6 +191,8 @@ $MPPEXEC $BINDIR/$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -fh$LL -
 
 Cat_logs NODE.* OUTPUT_LISTING
 
+[[ -s drhook.prof.1 ]] && { tar cvf ${TASK}_prof.tar drhook.prof.* ; mv ${TASK}_prof.tar $ARCHIVE ; }
+
 # Store data in $ARCHIVE
 
 for F in $( ls -1 DHFDL${CNMEXP}+*) ; do

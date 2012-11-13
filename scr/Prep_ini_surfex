@@ -200,6 +200,8 @@ else
 
   Cat_logs NODE.001_01 OUTPUT_LISTING
 
+  [[ -s drhook.prof.1 ]] && { tar cvf ${TASK}_prof.tar drhook.prof.* ; mv ${TASK}_prof.tar $ARCHIVE ; }
+
 fi
 
 

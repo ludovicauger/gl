@@ -200,6 +200,8 @@ export ODB_DATAPATH_ECMA=${d_DBVAR}/ECMA
 
         Cat_logs NODE.001_01
 
+        [[ -s drhook.prof.1 ]] && { tar cvf ${TASK}_prof.tar drhook.prof.* ; mv ${TASK}_prof.tar $ARCHIVE ; }
+
         if [ $LVARBC = "T" ]; then
            cp ./VARBC.cycle $WRK/VARBC.cycle
         fi

@@ -347,6 +347,8 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
 
     $MPPEXEC $BINDIR/BATOR > log${YMD}${HH}_var.dat || { echo "BATODB failed!" ; exit 1 ; }
 
+    [[ -s drhook.prof.1 ]] && { tar cvf ${TASK}_prof.tar drhook.prof.* ; mv ${TASK}_prof.tar $ARCHIVE ; }
+
     Cat_logs log${YMD}${HH}_var.dat
 
     if [ $RUNNING_MODE == "operational" ] ; then
@@ -485,6 +487,8 @@ if [ $ANASURF != "none" ] ; then
       $MPPEXEC $BINDIR/BATOR > log${YMD}${HH}_can.dat || { echo "BATODB for $ANASURF failed!" ; exit 1 ; }
 
       Cat_logs log${YMD}${HH}_can.dat
+
+      [[ -s drhook.prof.1 ]] && { tar cvf ${TASK}_canari_prof.tar drhook.prof.* ; mv ${TASK}_canari_prof.tar $ARCHIVE ; }
 
       if [ $RUNNING_MODE == "operational" ] ; then
          # Check if we have enough observations

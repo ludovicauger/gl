@@ -80,6 +80,8 @@ fi
 
 Cat_logs $log
 
+[[ -s drhook.prof.%d ]] && { tar cvf ${TASK}_prof.tar drhook.prof.* ; mv ${TASK}_prof.tar $ARCHIVE ; }
+
 # Archive result and redirect first guess
 
 mv PREP.lfi $ARCHIVE/PREP.lfi 
