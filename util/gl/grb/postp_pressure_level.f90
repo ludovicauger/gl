@@ -532,7 +532,6 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
                    geo%nlon,geo%nlat,geo%nlev,         &
                    100._jprb*readkey(i)%lll,           &
                    allfld(:,:,i),ahl,bh)
-       allfld(:,:,i)=allfld(:,:,i)-fis(:,:)
 
        ! Geopotential height
        SELECT CASE(readkey(i)%ppp)
