@@ -1,3 +1,4 @@
+# Config file for gl using grib_api
 ARCH=vilje
 
 
@@ -10,11 +11,11 @@ DEBUGFLAGS := -check all -O0 -ftrapuv  -align all -g
 # C
 CC      := gcc
 CCFLAGS :=  -O0 -g $(MACHINECPP) 
- # -xT
 
 # Fortran
 FC := ifort
 MYFCFLAGS := -O2 -traceback -g -DLITTLE_ENDIAN
+MYFCFLAGS := -O2 -traceback -g -DLITTLE_ENDIAN -noauto -convert big_endian -assume byterecl -fpic -O2 -fpe0 -fp-model strict -ftz
 
 # Modules
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
