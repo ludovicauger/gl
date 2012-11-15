@@ -80,6 +80,9 @@ die("\n") unless ( $ENV{TSTEP});
 die("\n") if ( 3600 % $ENV{TSTEP} != 0 );
 die("\n") if ( $ENV{TSTEP} <= 0 );
 
+$SURFEXOUTPUT=$ENV{SURFEXOUTPUT};
+$SURFEXOUTPUT="" unless ( $ENV{SURFEXOUTPUT} );
+
 # Settings for hourly based and minute (time-step) based output
 if ( $ENV{TFLAG} eq "min" ) {
   $sign="";
@@ -214,7 +217,10 @@ if ( $ENV{OUTINT} > 0 ) {
  $last_written=-99;
  @sslist = split(' ',$SWRITUPTIMES);
  $sfxlist="";
- for ( $ii=0; $ii<@sslist; $ii++ ) {
+
+ if ( $SURFEXOUTPUT ne "none" ) {
+
+  for ( $ii=0; $ii<@sslist; $ii++ ) {
    $ss=$sslist[$ii];
    # remove leading zeros
    $ss =~ s/^0+$ss//;
@@ -239,10 +245,11 @@ if ( $ENV{OUTINT} > 0 ) {
        $last_written=$ss;
      }
    }
- }
+  }
 
- # Make sure we write the last surfex file
- if ( $ENV{SIMULATION_TYPE} eq "climate" ) { $sfxlist=$sfxlist." ".$fcll ; }
+  # Make sure we write the last surfex file
+  if ( $ENV{SIMULATION_TYPE} eq "climate" ) { $sfxlist=$sfxlist." ".$fcll ; }
+ }
 
  # Create an uniqe list of post-processing times inside the forecast scope
  # postlist is based on PWRITUPTIMES 
@@ -412,8 +419,6 @@ if ( $type eq "NHISTS" ) {
 #
 if ( $type eq "NSHISTS" ) {
 
-  $SURFEXOUTPUT=$ENV{SURFEXOUTPUT};
-  $SURFEXOUTPUT="" unless ( $ENV{SURFEXOUTPUT} );
   if ( $SURFEXOUTPUT eq "none" ) {
     $last=$fcll+1;
     $nshists=$sign."1,".$sign.$last;

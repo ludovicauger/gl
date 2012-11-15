@@ -427,6 +427,8 @@ sub Prod{
    }
 # DTGEND defaults to DTG if unset
    $DTGEND = $ENV{DTGEND} || $DTG;
+   die "ERROR: DTGEND($DTGEND) should not be less than DTG($DTG)\n" if ( $DTGEND lt $DTG )  ;
+
 # transfer the corresponding local variables into the environment
    foreach ( @env ) {
       if ( $$_ ) {

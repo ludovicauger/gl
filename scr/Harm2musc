@@ -178,7 +178,7 @@ EOF
 
 # Generate the initial and forcing file for the atmosphere with gl
 
-Cat_logs naminterp_fa
+Cat_logs naminterp_fa naminterp_lfi
 
 $BINDIR/gl -l -n naminterp_fa  $INDIR/ICMSHHARM+0006    -o MUSC.fa  || exit
 
