@@ -228,42 +228,6 @@ MODULE typez
 
  !
  !------------------------------------------------
- !------------------------------------------------
- !------------------------------------------------
- !
-
- SUBROUTINE copy_key(inkey,outkey)
-
-    IMPLICIT NONE
-
-    TYPE(gribkey) :: inkey,outkey
-
-    outkey%ggg = inkey%ggg
-    outkey%ppp = inkey%ppp
-    outkey%lll = inkey%lll
-    outkey%ttt = inkey%ttt
-    outkey%yy  = inkey%yy 
-    outkey%mm  = inkey%mm 
-    outkey%dd  = inkey%dd 
-    outkey%hh  = inkey%hh 
-    outkey%ff  = inkey%ff 
-    outkey%f0  = inkey%f0 
-    outkey%nnn = inkey%nnn
-    outkey%pos = inkey%pos
-    outkey%fmin= inkey%fmin
-    outkey%fmen= inkey%fmen
-    outkey%fmax= inkey%fmax
-    outkey%fstd= inkey%fstd
-    outkey%name= inkey%name
-    outkey%nobits= inkey%nobits
-
-
-    RETURN
-
- END SUBROUTINE copy_key
-
- !
- !------------------------------------------------
  !
 
 
