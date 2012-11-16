@@ -16,8 +16,10 @@ SUBROUTINE any2any(infile,outfile)
 
  USE glkind, ONLY: jpim,jprb
  USE output_control,  ONLY : clear_output
+#ifdef ALADIN
  USE spectral,  ONLY : clear_spectral
  USE cadre,     ONLY : clear_cadre,clear_falfi
+#endif
  USE typez,     ONLY : geometry,gribkey,trans
 
  USE konstants, ONLY : refpres,degm,radi
