@@ -69,7 +69,7 @@ AUXSOURCES=sources.linux
 EXTMODS=netcdf
 
 ifeq ($(PROJ),utiloulan)
-FCFLAGS := $(subst -DLITTLE_ENDIAN,,$(FCFLAGS))
+FCFLAGS := $(subst -fpe0,,$(FCFLAGS))
 endif
 
 ifeq ($(PROJ),gribex)
