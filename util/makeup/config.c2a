@@ -21,7 +21,7 @@ CC=mpcc_r -g -q64
 CCFLAGS=-I/usr/lpp/ppe.poe/include $(COPT) $(CDEFS)
 
 FC=$(CMDROOT)/xlf_wrap -g -q64
-FC=mpxlf_r -g -q64
+FC=mpxlf90_r -g -q64
 FCFLAGS=$(FOPT) $(FDEFS)
 
 FCFREE=-qsuffix=cpp=F90 -qfree=F90
@@ -33,7 +33,8 @@ LDSERIAL:=$(subst mpxlf,xlf,$(LD))
 #LDFLAGS=-bloadmap:pnurmi -bmap:pnurmi
 LDFLAGS=
 LIBHPM=-L/usr/pmapi/lib -lpmapi
-SYSLIBS=-L/usr/lib -lessl -lmass -lmassvp7 $(NAGLIB) $(LIBHPM) $(GRIB_API_LIB) $(NETCDF_LIB)	
+#SYSLIBS=-L/usr/lib -lessl -lmass -lmassvp7 $(NAGLIB) $(LIBHPM) $(GRIB_API_LIB) $(NETCDF_LIB)	
+SYSLIBS=-L/usr/lib -lessl -lmass -lmassvp7 $(NAGLIB) $(LIBHPM) $(GRIB_API_LIB) -L/usr/local/apps/netcdf4/4.2/LP64/lib -lnetcdf -lnetcdff
 
 RANLIB=ls -l
 
@@ -41,7 +42,7 @@ RANLIB=ls -l
 #PRESEARCH=-Wl,--start-group
 POSTSEARCH=-lxrd -larp -lodb
 
-INCLDIRS=$(GRIB_API_INCLUDE) -I$(NETCDF_INCLUDE)
+INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INCLUDE)
 
 #MPIDIR=/usr/lpp/ppe.poe/include/thread64
 

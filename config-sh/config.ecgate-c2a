@@ -15,6 +15,7 @@ export DR_HOOK=1
 
 # lvfs: large volatile file system, should be fast
    HOST0=`uname -n` export HOST0
+   export SMSHOST=ecgate
 
 # at ECMWF, define second, compute host:
    hostc=c2a			# compute host
@@ -38,7 +39,7 @@ HM_ARC=`perl -e '$_="'$HOME'"; s~^/.*/~/~; print $_, "/harmonie"'`
 # 2.1 Climate data directory
 
 export HM_CLDATA
-HM_CLDATA=/ms_perm/hirlam/harmonie_climate   # climate data directory
+HM_CLDATA=/project/hirlam/harmonie_climate   # climate data directory
 
 
 # 2.3 Experiment identifier and directories
@@ -49,12 +50,14 @@ export HARMONIE_CONFIG
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 
 export MAKEUP=${MAKEUP-yes}                    # Use makeup build?
-SMSHOST_COMP=$( echo $SMSHOST | sed "s/[0-9][0-9]//" )
 HOST0_COMP=$( echo $HOST0 | sed "s/[0-9][0-9]//" )
-if [ $SMSHOST_COMP = $HOST0_COMP ]; then
+if [ $HOST0_COMP = ecga ]; then
+
    HM_DATA=$lvfshost0/hm_home/$EXP	# HM_DATA on main HARMONIE host
    HARMONIE_CONFIG=ecgate			# GNU-make (FFLAGS, etc)
-elif [ $SMSHOST = "$HOST1" ]; then
+
+else
+
   HM_DATA=$lvfshost1/hm_home/$EXP	# HM_DATA on host HOST1
   HARMONIE_CONFIG=c2a
 
@@ -80,9 +83,8 @@ elif [ $SMSHOST = "$HOST1" ]; then
   # recognize ECFS
    export ECFS_SYS_PATH=/usr/local/ecfs/prodn
 
-else
-   echo "SMSHOST:$SMSHOST does not match available hosts $HOST0 and $HOST1" ; exit 1
 fi
+
 export PRECOMPILED=/scratch/ms/spsehlam/hlam/common_rootpack/trunk_precompiled
 # Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
 # These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
@@ -156,7 +158,7 @@ export GRIB_SAMPLES_PATH=/usr/local/lib/metaps/lib/grib_api/1.8.4/ifs_samples/gr
 
 export GMKROOT=$HM_LIB/util/gmkpack
 export ROOTPACK=/scratch/ms/spsehlam/hlam/common_rootpack
-export GMKFILE=IBMP690.$HARMONIE_CONFIG
+export GMKFILE=IBMP7.$HARMONIE_CONFIG
 export GMKTMP=$HM_DATA/gmktmp
 export PATH=.:$GMKROOT/util:$PATH
 export LIBFRT=XLF`perl -e "@A=split(' ','$(xlf90_r -qversion 2>&1)'); "$"T=pop(@A); "$"T=~s/(V|\.)//g;print "$"T"`
@@ -185,3 +187,6 @@ export QSUB=yes
 
 # MARS
 export MARS_MULTITARGET_STRICT_FORMAT=1
+
+#MPI
+export MP_SHARED_MEMORY=no

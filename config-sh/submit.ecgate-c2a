@@ -85,7 +85,6 @@ $backg_c2a_job{'SUBMIT'} =~ s/gpfs\///g ;
 'NOTIFICATION'  => $submit_type.'notification     = never',
 'OUTPUT'        => $submit_type.'output           = '.$jobout,
 'ERROR'         => $submit_type.'error            = '.$jobout,
-'NETWORK'       => $submit_type.'network.MPI      = sn_all,,us',
 'ZA_QUEUE'      => $submit_type.'queue',
 'ZNPROC'        => 'export NPROC=1' ,
 'ZNPROCX'       => 'export NPROCX=1' ,
@@ -141,6 +140,7 @@ $par_job{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks_low ;
 $par_job{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_low.' MB)' ;
 $par_job{'NODE'}          = $submit_type.'node           = '.$nodes_low;
 $par_job{'ACCOUNT'}       = $submit_type.'account_no     = '.$ENV{HL_ACCOUNT} ;
+$par_job{'NETWORK'}       = $submit_type.'network.MPI      = sn_all,,us';
 $par_job{'ZNPROC'}        = 'export NPROC='.$nproc;
 $par_job{'ZNPROCX'}       = 'export NPROCX='.$nprocx;
 $par_job{'ZNPROCY'}       = 'export NPROCY='.$nprocy;

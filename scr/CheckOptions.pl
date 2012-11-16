@@ -308,13 +308,6 @@ if ( $ANAATMO eq "4DVAR" ){
 }
 
 #
-# Host specific checks
-#
-
-&ECMWF if ( $COMPCENTRE eq "ECMWF" and not $dry) ;
-
-
-#
 # 9.Error exit
 # ------------
 
@@ -375,28 +368,5 @@ if ( not $dry and $ensmbr < 0 ) {
   print CU "fi\n";
 
   close CU;
-
-}
-
-
-#
-sub ECMWF {
-
- # Check the quota on perm
- my $limit = 0.8;
- print " Checking disk quota ...\n";
- $quota = `rsh c1a /usr/local/bin/quota | grep s1a_perm`;
- @tmp = split(' ',$quota)  ;
-
- if ( $tmp[4] > 0 ) {
-   $q = $tmp[3]/$tmp[4] ;
- } else {
-   $q=0;
- }
-
- if ( $q > $limit ) {
-   $quotf = ` rsh c1a /usr/local/bin/quota `;
-   $error .= " Clean logfiles from $ENV{JOBOUTDIR}: ($q/$limit) \n $quotf \n";
- }
 
 }
