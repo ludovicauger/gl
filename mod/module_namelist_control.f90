@@ -59,7 +59,7 @@ MODULE namelist_control
                                            ! thresh_scale<=0, 
                                            ! threshold=abs(thresh_scale) 
 
- INTEGER(KIND=jpim) :: nobits_default =16  ! Default number of bits for encoding GRIB
+ INTEGER(KIND=jpim) :: nobits_default = 24 ! Default number of bits for encoding GRIB
  INTEGER(KIND=jpim) :: imisval             ! Missing value number for bitmap (en)coding
  REAL(KIND=jprb)    :: rmisval             ! Missing value number for bitmap (en)coding
  REAL(KIND=jprb)    :: misval              ! Missing value number for SAL verification
