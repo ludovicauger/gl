@@ -97,6 +97,8 @@ fi
 
 Cat_logs LISTING_PGD.txt
 
+[[ -s drhook.prof.%d ]] && { tar cvf ${TASK}_prof.tar drhook.prof.* ; mv ${TASK}_prof.tar $ARCHIVE ; }
+
 # Archive
 if [ "$HM_EXP" ] ; then 
  Access_lpfs -mkdir $CLARCH
