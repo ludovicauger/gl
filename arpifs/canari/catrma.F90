@@ -52,6 +52,7 @@ SUBROUTINE CATRMA (KTASK,KASELS,KOSELS,KNSELS,KNOUT,PCOVAR,PRESID,KNIV,YDCOST)
 !   R. El Khatib  04-Sep-2011 nodep directive
 !   F. Taillefer  11-Jan-2012 add YDCOST as argument (QACOST change)
 !   C. Soci       28-Feb-2012 Mesan corr fct added
+!   C. Soci       16-Oct-2012 fix bug when LVARSIGO and compute matrix diagonal
 !---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -1254,14 +1255,17 @@ ELSE
     DO JSEL = 1 , KNSELS(JJRE)
       IY = IY+1
       IAD = KOSELS(JJRE,JSEL)
-      ZOBSV = ROBODY(IAD,MDBVAR)
-
-      IF (ZOBSV < 260.0_JPRB) then
-        ZOB=1.5_JPRB+0.1_JPRB*(270.0_JPRB-ZOBSV)+0.15_JPRB*(260.0_JPRB-ZOBSV)
-      ELSEIF ((ZOBSV >= 260.0_JPRB) .and. (ZOBSV < 270.0_JPRB)) THEN
-        ZOB=1.5_JPRB+0.1_JPRB*(270.0_JPRB-ZOBSV)
+      IF(JJRE==JPPYT2) THEN
+        ZOBSV = ROBODY(IAD,MDBVAR)
+        IF (ZOBSV < 260.0_JPRB) then
+          ZOB=1.5_JPRB+0.1_JPRB*(270.0_JPRB-ZOBSV)+0.15_JPRB*(260.0_JPRB-ZOBSV)
+        ELSEIF ((ZOBSV >= 260.0_JPRB) .and. (ZOBSV < 270.0_JPRB)) THEN
+          ZOB=1.5_JPRB+0.1_JPRB*(270.0_JPRB-ZOBSV)
+        ELSE
+          ZOB=1.5_JPRB
+        ENDIF
       ELSE
-        ZOB=1.5_JPRB
+        ZOB = ROBODY(IAD,MDBOER)
       ENDIF
       ZRE = ROBODY(IAD,MDBRER)
       PCOVAR(IY,IY) = 1.0_JPRB + (ZOB*ZOB + ZRE*ZRE)/(ZFG(IY)*ZFG(IY))

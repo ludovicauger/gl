@@ -1,5 +1,4 @@
 subroutine iniitemloc
-#ifdef ODB_API_SUPPORT
   ! set pointers that links the item location in the obstat code to the
   ! location in the odb sql and BUFR feedback
   ! The mapping is not any more static. All obstat items are disabled and
@@ -23,8 +22,10 @@ subroutine iniitemloc
 use globvar
 use msgpass
 use obsdata
+#ifdef ODB_API_SUPPORT
 use odb_c_binding
 use, intrinsic :: iso_c_binding
+#endif
 
 implicit none
 integer iloc
@@ -37,8 +38,6 @@ character(len=64) :: cdummy
 integer :: NewParamNum(10),& 
            NewParamGribNum(10)
 
-integer(kind=C_INT) :: cerr, len_string
-integer(kind=C_INT) :: odb2_type = -1
 
 integer             :: k, j, i, ke
 
@@ -52,12 +51,17 @@ character(len=64) :: NewParamName(10),&
                      NewParamSQL(10),&
                      NewParamCOMP(10)
 
+#ifdef ODB_API_SUPPORT
+integer(kind=C_INT) :: cerr, len_string
+integer(kind=C_INT) :: odb2_type = -1
+
 character(kind=C_CHAR, len=64) :: odb2name
 character(kind=C_CHAR, len=64) :: config = C_NULL_CHAR
 character(kind=C_CHAR), dimension(:), pointer  :: odb2_colname
 
 type(C_PTR) :: odb2, odb2_it
 type(C_PTR) :: tab_ptr
+#endif
 
 logical :: lodb, lnewparams,luser,luserdata,lblkdef,lodbsql
 
@@ -2622,5 +2626,4 @@ write(6,fmt='(3(A,I3))') 'iniitemloc:Calculated nbfbk_real=',nbfbk_real, &
     & '   nbfbk_int= ',nbfbk_int,'   nvirtual=  ',nvirtual
 
   if (allocated(colname)) deallocate(colname)
-#endif
 end subroutine iniitemloc

@@ -109,7 +109,7 @@ if (sta(idx)%nbstreams .gt. 0 ) istream=sta(idx)%streams(1)
 
 ! Define report type
 if (allocated(iireporttype) .and. ireporttype /= nindef ) then
-  ireport=sta(idx)%reportype(1)
+  ireport=sta(idx)%reportype(1)/10000
 else
   ireport=0
 endif

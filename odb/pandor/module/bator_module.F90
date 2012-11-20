@@ -23,6 +23,8 @@ MODULE BATOR_MODULE
 !          08/02/2012 Guillaume F. : adding TS_ATMS declaration
 !          22/02/2012 Guillaume F. : adding NbTempMaxLevels, TempSondOrTraj
 !          07/03/2012 Payan C.     : ECTERO 2nd dimension increased for SCATT data, base 38_main
+!          26/06/2012 Guillaume F. : adding TS_SEVIRI declaration
+!          02/10/2012 Guidard V.   : adding TS_CRIS declaration
 !**************************************************************************************************
 
 USE PARKIND1, ONLY : JPIM, JPRB, JPIB
@@ -93,8 +95,9 @@ REAL(KIND=JPRB)                 :: RABSI, RABSO
 LOGICAL                                              :: LLPRINT
 INTEGER(KIND=JPIM)                                   :: NFREQ_SEV, NBSAUT
 INTEGER(KIND=JPIM)                                   :: NLON_GRIB,NLAT_GRIB
-! NSAMPL_RADAR : First arbitrary sampling of radar data
-INTEGER(KIND=JPIM)                                   :: NSAMPL_RADAR
+
+! zsampl_radar : First arbitrary sampling of radar data (in m)
+REAL(KIND=JPRB)    :: zsampl_radar
 
 ! satellite number for SEVIRI reading
 INTEGER(KIND=jpim) :: nsatidata
@@ -265,6 +268,10 @@ TYPE S_IASI
   TYPE(SATOBSSEL)                         :: t_select
 END TYPE S_IASI
 
+TYPE S_CRIS
+  TYPE(SATOBSSEL)                         :: t_select
+END TYPE S_CRIS
+
 TYPE S_HIRS
   TYPE(SATOBSSEL)                         :: t_select
 END TYPE S_HIRS
@@ -287,7 +294,12 @@ TYPE S_GEOWIND
   TYPE(SATOBSWIND)                        :: t_select
 END TYPE S_GEOWIND
 
+TYPE S_SEVIRI
+  TYPE(SATOBSSEL)                         :: t_select
+  TYPE(SATOBSSENS)                        :: t_satsens
+END TYPE S_SEVIRI
 
+TYPE(S_CRIS),DIMENSION(-1:NMxSat)        :: TS_CRIS
 TYPE(S_SSMIS),DIMENSION(-1:NMxSat)       :: TS_SSMIS
 TYPE(S_SSMI),DIMENSION(-1:NMxSat)        :: TS_SSMI
 TYPE(S_IASI),DIMENSION(-1:NMxSat)        :: TS_IASI
@@ -297,6 +309,7 @@ TYPE(S_AMSUB),DIMENSION(-1:NMxSat)       :: TS_AMSUB
 TYPE(S_AMSUB),DIMENSION(-1:NMxSat)       :: TS_ATMS
 TYPE(S_AIRS),DIMENSION(-1:NMxSat)        :: TS_AIRS
 TYPE(S_GEOWIND),DIMENSION(-1:NMxSat)     :: TS_GEOWIND
+TYPE(S_SEVIRI),DIMENSION(-1:NMxSat)      :: TS_SEVIRI
 
 ! aeolus declarations
 INTEGER(KIND=JPIM),PARAMETER :: naeolus_channel  =  2

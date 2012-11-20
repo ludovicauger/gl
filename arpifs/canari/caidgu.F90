@@ -134,7 +134,7 @@ IF (LHOOK) CALL DR_HOOK('CAIDGU',0,ZHOOK_HANDLE)
   ITAG5=ITAG4+1
   ITAG6=ITAG5+1
   ITAG7=ITAG6+1
-  ITAG9=ITAG7+1
+  ITAG8=ITAG7+1
   ITAG9=ITAG8+1
 
 !*     2.1   envoi resultat local au processeur 1

@@ -40,7 +40,7 @@ SUBROUTINE ASCATIF &
 
 ! ============ modification history =======================
 !
-!      G. De Chiara 23-Feb-2012: including a check on SATID to set uo the wind error
+!      G. De Chiara 23-Feb-2012: including a check on SATID to set up the wind error
 !
 
 !****************************************************************************** 

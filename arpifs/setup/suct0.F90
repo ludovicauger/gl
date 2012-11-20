@@ -378,6 +378,21 @@ IF (LECMWF) THEN
   LVFE_REGETA=.FALSE.
   CFPNCF='ncf927'
 ELSE
+  ! ky: set provisional value to avoid unitialised values;
+  !     some of them will be modified below according to conf.
+  DO J=0,JPNPST
+    NPOSTS(J)=0
+    NPISPS(J)=0
+    NHISTS(J)=0
+    NGDITS(J)=0
+    NSDITS(J)=0
+    NDHFGTS(J)=0
+    NDHFZTS(J)=0
+    NDHFDTS(J)=0
+    NDHPTS(J)=0
+    NSFXHISTS(J)=0
+  ENDDO
+
   IF(NUCONF == 2) THEN
     LOBSC1=.TRUE.
     NUCONF=1

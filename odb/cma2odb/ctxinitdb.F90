@@ -160,18 +160,16 @@ tables(26) = nameid_t('SATHDR', JPCASE_SATHDR, NSMOS*IMULT + NSATEM, 'smos', .TR
 
 tables(27) = nameid_t('RADIANCE_BODY', JPCASE_SATBODY, 0, 'radiance_body', .TRUE., ' ')
 
-tables(28) = nameid_t('SATHDR', JPCASE_SATHDR, NSMOS*IMULT + NSATEM, 'smos', .TRUE., ' ')
-
-tables(29) = nameid_t('COLLOCATED_IMAGER_INFORMATION', JPCASE_SATHDR, NGTHRB*IMULT + NSATEM , &
+tables(28) = nameid_t('COLLOCATED_IMAGER_INFORMATION', JPCASE_SATHDR, NGTHRB*IMULT + NSATEM , &
               &    'collocated_imager_information', .TRUE., ' ')
 
-tables(30) = nameid_t('SATHDR', JPCASE_SATHDR,  NGPSRO*IMULT + NLIMB, 'gnssro', .TRUE., 'hdr2gnssro_body')
+tables(29) = nameid_t('SATHDR', JPCASE_SATHDR,  NGPSRO*IMULT + NLIMB, 'gnssro', .TRUE., 'hdr2gnssro_body')
 
-tables(31) = nameid_t('SATBODY', JPCASE_SATBODY, NGPSRO*IMULT + NLIMB, 'gnssro_body', .TRUE., ' ')
+tables(30) = nameid_t('SATBODY', JPCASE_SATBODY, NGPSRO*IMULT + NLIMB, 'gnssro_body', .TRUE., ' ')
 
-tables(32) = nameid_t('CONV', JPCASE_SATHDR,  0, 'conv', .TRUE., 'hdr2conv_body')
+tables(31) = nameid_t('CONV', JPCASE_SATHDR,  0, 'conv', .TRUE., 'hdr2conv_body')
 
-tables(33) = nameid_t('CONV_BODY', JPCASE_SATBODY, 0, 'conv_body', .TRUE., ' ')
+tables(32) = nameid_t('CONV_BODY', JPCASE_SATBODY, 0, 'conv_body', .TRUE., ' ')
 
 jj = 0
 do j=size(tables)-knmxupd+1, size(tables)
@@ -1234,6 +1232,13 @@ if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
   enddo
 endif
+if (LLtranslator .and. LLCCMA) then
+  CALL next_context('SATRAD',version=0)
+  do it=1,inumt_actual
+    ctx(idctx,it)%view(1)%name = 'sat_radar'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+  enddo
+endif
 
 !== 'OBSORT' CANARI related views (only ECMA & ECMASCR involved)
 
@@ -2274,13 +2279,10 @@ else if (cdretr == 'VARBC_AIREP') then
 
 !== Retrievals for "VARBC_AIREP"
 
-  CALL next_context('VARBC_AIREP', nviews=2)
+  CALL next_context('VARBC_AIREP', nviews=1)
   do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'varbc_airep_robhdr'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
-    ctx(idctx,it)%view(1)%mlnkh2b = -2 
-    ctx(idctx,it)%view(2)%name = 'varbc_airep_robody'
-    ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
   enddo ! do it=1,inumt_actual
 
 else if (cdretr == 'VARBC_GBRAD') then

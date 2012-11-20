@@ -27,6 +27,7 @@ SUBROUTINE CVARGPTL(CDSELECT,KSCALE,PSP3,PSP2,PSP1,PGP3,PGP2)
 !                             Removed not used option W.
 
 !       26-05-09 A.Bogatchev: Activated calls to modified ejgnrgg ejgnrggi
+!       28-09-12 V.Guidard    Dummy arguments PSP* now POINTER
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -44,9 +45,9 @@ IMPLICIT NONE
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDSELECT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSCALE
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSP3(:,:,:)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSP2(:,:)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSP1(:,:)
+REAL(KIND=JPRB)   ,POINTER       :: PSP3(:,:,:)
+REAL(KIND=JPRB)   ,POINTER       :: PSP2(:,:)
+REAL(KIND=JPRB)   ,POINTER       :: PSP1(:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT), OPTIONAL :: PGP3(:,:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT), OPTIONAL :: PGP2(:,:,:)
 

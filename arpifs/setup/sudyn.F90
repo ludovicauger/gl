@@ -1426,11 +1426,10 @@ IF (LLCOMPUTE_CVGQ) THEN
   ENDIF
 ENDIF
 
-!*       3.16  Disable sponge in global model.
+!*       3.16  Disable (old obsolescent) sponge in configurations not designed for that.
 
-IF ( .NOT.LELAM ) THEN
-  NSPONGE = 0
-ENDIF
+IF (.NOT.LELAM) NSPONGE=0
+IF (LDFI) NSPONGE=0
 
 !*       3.17  3D turbulence.
 
@@ -1474,7 +1473,8 @@ ENDIF
 
 ! Requires final calculation of NSPLTHOI and NSLDIMK
 ! must be called after calling SUGFL3.
-CALL SUINTDYNSL
+! Useful if semi-Lagrangian scheme only.
+IF (LSLAG) CALL SUINTDYNSL
 
 !     ------------------------------------------------------------------
 

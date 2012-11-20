@@ -11,7 +11,7 @@ SET $pe = 0;
 
 CREATE VIEW obsort_gnssro_body AS
   SELECT target, seqno, "*@gnssro_body"
-    FROM index, hdr, gnssro, gnssro_body, body
+    FROM index, hdr, sat, gnssro, gnssro_body, body
    WHERE obstype = $limb
      AND codetype = $gpsro
      AND (   ($all = 1)

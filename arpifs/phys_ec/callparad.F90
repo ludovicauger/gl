@@ -474,6 +474,9 @@ TYPE (GBRAD_RR_TYPE), INTENT (INOUT) :: YD_GBRAD_RR (KLON)
 
 !     ------------------------------------------------------------------
 
+REAL(KIND=JPRB) :: ZTCOPY(KLON,KLEV)
+REAL(KIND=JPRB) :: ZQCOPY(KLON,KLEV)
+
 REAL(KIND=JPRB) :: Z_PVDISG5(KLON), Z_PUSTRG5(KLON),Z_PVSTRG5(KLON)
 
 REAL(KIND=JPRB) :: Z_PVDIS (KLON)
@@ -1333,12 +1336,14 @@ IF (LETRAJPT) THEN
           ZTENQ5(JL,JK) = ZTENQX5(JL,JK)
         ENDDO
       ENDDO
+      ZTCOPY=ZTENT5
+      ZQCOPY=ZTENQ5
       CALL CLOUDST &
        & (KIDIA  , KFDIA , KLON , KTDIA , KLEV, LDRAIN1D,&
        & TSPHY  , &
        & PAPRS5 , PAPRSF5, PQ5  , Z_PQSAT5  , PT5    , &
        & ZLUDE5 , ZLU5   , &
-       & ZTENT5 , ZTENT5 , ZTENQ5 , ZTENQ5 , &
+       & ZTENT5 , ZTCOPY , ZTENQ5 , ZQCOPY , &
        & ZPA5   , ZPI5   , ZPL5 , Z_PFPLSL5 , Z_PFPLSN5, &
        & Z_PFHPSL5, Z_PFHPSN5, ZCOVPTOT5 )  
 
@@ -1518,6 +1523,8 @@ ELSE
 !*         5.1    CALL CUCALLN2
 
 ! SIMPLIFIED MASS FLUX CONVECTION SCHEME (P. Lopez)
+      ZTCOPY=PTENT5
+      ZQCOPY=PTENQ5
 
       CALL CUCALLN2 &
        & ( KIDIA   , KFDIA , KLON  , KLEV,&
@@ -1526,7 +1533,7 @@ ELSE
        & PT5     , PQ5   ,  PU5    , PV5,&
        & PVERVEL5, Z_PDIFTQ5, Z_PDIFTS5, PAPRS5,&
        & PRSF15  , PRS15  , ZGEOM15, ZGEOMH5,&
-       & PTENT5  , PTENT5 , PTENQ5 , PTENQ5 , PTENU5 , PTENV5 , PACPR5,&
+       & PTENT5  , ZTCOPY , PTENQ5 , ZQCOPY , PTENU5 , PTENV5 , PACPR5,&
        & ITOPC   , IBASC  , ITYPE,&
        & ICBOT   , ICTOP  , IBOTSC , LLCUM  , LLSC,&
        & ZLU5    , ZLUDE5 , ZMFU5  , ZMFD5,&
@@ -1580,12 +1587,15 @@ ELSE
 
 !*         6.2     CALL CLOUDST
 
+    ZTCOPY=PTENT5
+    ZQCOPY=PTENQ5
+
     CALL CLOUDST &
      & (KIDIA  , KFDIA , KLON , KTDIA , KLEV, LDRAIN1D,&
      & TSPHY  , &
      & PAPRS5 , PAPRSF5, PQ5  , Z_PQSAT5  , PT5    , &
      & ZLUDE5 , ZLU5   , &
-     & PTENT5 , PTENT5 , PTENQ5 , PTENQ5 , &
+     & PTENT5 , ZTCOPY , PTENQ5 , ZQCOPY , &
      & ZPA5   , ZPI5   , ZPL5 , Z_PFPLSL5 , Z_PFPLSN5, &
      & Z_PFHPSL5, Z_PFHPSN5, ZCOVPTOT5 )  
   ENDIF

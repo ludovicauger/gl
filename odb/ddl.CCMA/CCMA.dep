@@ -130,4 +130,7 @@ VIEWS=\
 	update_hprior_118 \
 	update_hprior_119 \
 	update_hprior_120
+	obsort_gnssro_body \
+	obsort_hdr2gnssro_body \
+	obsort_hdr2scatt_body
 

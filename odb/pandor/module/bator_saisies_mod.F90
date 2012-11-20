@@ -98,6 +98,7 @@ SUBROUTINE bator_saisieloco
     ELSEIF (iotp == NSCATT ) THEN
       ZDATALOC(jobs,2) = icodmes
       ZDATALOC(jobs,3) = itypspe             ! code producteur
+      ZDATALOC(jobs,8) = ZENTSUP(jobs,1)     ! sensor
       ZDATALOC(jobs,9) = idivers             ! code sous-producteur (EARS Ascat=1 sinon =0)
     ELSEIF ( iotp == NLIMB .AND. icodmes == NGPSRO) THEN ! (gpsro)
       ZDATALOC(jobs,2) = icodmes

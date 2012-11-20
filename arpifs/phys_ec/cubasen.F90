@@ -117,6 +117,7 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
  & RALVDCP  ,RALSDCP  ,RALFDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
  & RTWAT_RTICECU_R    ,RTWAT_RTICE_R  
+USE YOMDYNCORE, ONLY : RPLRG
 
 IMPLICIT NONE
 
@@ -370,8 +371,8 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
         IF (LLGO_ON(JL)) THEN
           IS         = IS+1
           ZDZ(JL)    = (PGEOH(JL,JK) - PGEOH(JL,JK+1))*ZRG
-          ZEPS       = ZC2/((PGEOH(JL,JK)-PGEOH(JL,KLEV+1))*ZRG) + ZEPSADD
-          ZMIX(JL)   = 0.5_JPRB*ZDZ(JL)*ZEPS
+          ZEPS       = ZC2/((PGEOH(JL,JK)-PGEOH(JL,KLEV+1))*ZRG*RPLRG) + ZEPSADD
+          ZMIX(JL)   = 0.5_JPRB*ZDZ(JL)*RPLRG*ZEPS
           ZQF = (PQENH(JL,JK+1) + PQENH(JL,JK))*0.5_JPRB
           ZSF = (ZSENH(JL,JK+1) + ZSENH(JL,JK))*0.5_JPRB
           ZTMP = 1.0_JPRB/(1.0_JPRB+ZMIX(JL))

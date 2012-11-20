@@ -74,6 +74,7 @@ END INTERFACE
 #include "dealddh.intfb.h"
 #include "dealdyn_ddh.intfb.h"
 #include "dealfpos.intfb.h"
+#include "dealges.intfb.h"
 #include "deallo.intfb.h"
 #include "dealmod.intfb.h"
 #include "dealsc2.intfb.h"
@@ -159,6 +160,7 @@ IF (ASSOCIATED(JB_STRUCT)) THEN
   DEALLOCATE(JB_STRUCT)
 ENDIF
 JB_STRUCT => NULL()
+CALL DEALGES
 
 !*       15.    RELEASE SPACE ALLOCATED BY TRANSFORM PACKAGE
 !               --------------------------------------------

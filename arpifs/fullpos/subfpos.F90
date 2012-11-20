@@ -87,7 +87,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sufprfpbuf.intfb.h"
 #include "sufpwfpbuf.intfb.h"
 #include "fpiniphy.intfb.h"
-#include "suefpmapf.intfb.h"
+#include "sufpmapf.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -163,7 +163,7 @@ CALL GSTATS(2001,0)
 !*      11 . MAP FACTOR 
 !           -----------
   WRITE(NULOUT,*) ' == Full-Pos : setup map factor for LAM == ',CLINE
-  CALL SUEFPMAPF
+  CALL SUFPMAPF
 
 !*      12 . INITIALIZE MODULE BUFFER CONTROL ARRAYS
 !           ----------------------------------------

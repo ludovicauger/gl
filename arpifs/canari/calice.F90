@@ -22,7 +22,7 @@ SUBROUTINE CALICE
 !* ARGUMENT D'ENTREE :
 !* -----------------
 !*    Explicite : aucun
-!*    Implicite : YOMJG::JB_STRUCT%JB_DATA%ESIG, QAGPSF
+!*    Implicite : QASSET, QAGPSF
 
 !* ARGUMENT DE SORTIE :
 !* ------------------
@@ -44,10 +44,10 @@ USE YOMGEM   , ONLY : NGPTOT, NGPTOTG
 USE YOMLUN   , ONLY : NULOUT, NULASS
 USE YOMMP    , ONLY : MYPROC
 USE YOMOPH   , ONLY : NAGDIO
-USE QACTEX   , ONLY : LAEUVT   
+USE QACTEX   , ONLY : LAEUVT  
+USE QASSET   , ONLY : ESIG 
 USE QAGPSF   , ONLY : RSGHUM, RSGPHI
 USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
-USE YOMJG, ONLY : JB_STRUCT ! JBDATA%ESIG
 
 IMPLICIT NONE
 
@@ -67,7 +67,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CALICE',0,ZHOOK_HANDLE)
 
 IF ( .NOT. LAEUVT ) THEN
-  RSGPHI(:,:)=JB_STRUCT%JB_DATA%ESIG(1:NFLEVG,:)
+  RSGPHI(:,:)=ESIG(1:NFLEVG,:)
 ENDIF
 
 !**----------------------------------------------------------------------------
@@ -75,7 +75,7 @@ ENDIF
 !**         ------------------------
 
 !     IF ( .NOT. LAEHUM ) THEN
-RSGHUM(:,:)=JB_STRUCT%JB_DATA%ESIG(NFLEVG+1:2*NFLEVG,:)
+RSGHUM(:,:)=ESIG(NFLEVG+1:2*NFLEVG,:)
 !     ENDIF
 
 !**----------------------------------------------------------------------------

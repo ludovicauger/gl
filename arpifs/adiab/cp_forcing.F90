@@ -88,6 +88,7 @@ SUBROUTINE CP_FORCING( &
 !        E. Bazile and I. Beau 2011-01-18 : Nudging forcing.
 !        2011-09-07, Karim Yessad: call to CP_FORCING moved from CPG_DYN to CPG_GP.
 !        2011-09-07, J.M. Piriou: add DDH diagnostics of 1D model MUSC dynamical tendencies.
+!        2012-10-15, E. Bazile: Bug correction (found by R. Roehrig) Qv tendency.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -655,7 +656,7 @@ ENDIF
 !  assume that the increment is zero, so nothing is done in these two routines.
 
 DO JROF=KST,KEND
-  DO JLEV=1,NTRELAXQ
+  DO JLEV=1,NFLEVG
     PQT1(JROF,JLEV)=PQT1(JROF,JLEV)+PATND_Q(JROF,JLEV)*PDT
   ENDDO
 ENDDO

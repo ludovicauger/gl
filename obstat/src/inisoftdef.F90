@@ -658,6 +658,9 @@ if (ckey == 'instrument=') then
          reporttype_codetype(jk) == 90 .and.              & ! For AMVs, the sensor is based on the computation
          reporttype_satid(jk) == sta(idx)%satellite ) then  ! method rather than the satellite instrument ID
           lfound=.true.
+        elseif (sta(idx)%satellite==sta(idx)%sensor .and. (sta(idx)%typ(1)==210 .or. sta(idx)%typ(1)==215)) then
+          if (reporttype_satid(jk) == sta(idx)%satellite .and. reporttype_sensor(jk)==sta(idx)%sensor) &
+           lfound=.true.
         elseif (  sta(idx)%typ(1) == reporttype_codetype(jk) .and. reporttype_satid(jk) == sta(idx)%satellite .and. &
            (reporttype_sensor(jk)==sta(idx)%sensor .or. reporttype_satid(jk) == sta(idx)%sensor)) then
           lfound=.true.

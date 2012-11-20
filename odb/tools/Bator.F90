@@ -44,7 +44,6 @@ USE PARDIMO,            ONLY : jpnotp
 USE MPL_MODULE
 USE ODB_MODULE
 USE BUFR_MODULE
-USE BUFR_MODULE
 
 IMPLICIT NONE
 
@@ -201,6 +200,7 @@ ENDDO
 IF (INBOBS > 0) THEN
   ALLOCATE(CLSID(INBOBS),STAT=iretalloc)    ! obsoul
   IF (iretalloc /= 0) CALL Abor1('** ERROR - BATOR : cannot allocate memory for CLSID(:)')
+  CLSID(:)='xxxxxTBD'
   ALLOCATE(ZENT(INBOBS,NCILET),STAT=iretalloc)  ! obsoul
   IF (iretalloc /= 0) CALL Abor1('** ERROR - BATOR : cannot allocate memory for ZENT(:,:)')
   ZENT(:,:) = RABSO

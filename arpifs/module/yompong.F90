@@ -30,7 +30,7 @@ SAVE
 !                        2 - sponge on
 !---------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: NSPONGE
+INTEGER(KIND=JPIM) :: NSPONGE = 0
 
 REAL(KIND=JPRB) :: REPONBT, REPONTP, REPONTAU
 

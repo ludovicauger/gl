@@ -75,6 +75,7 @@ SUBROUTINE LWVTL &
 
 !     MODIFICATIONS.
 !     --------------
+!        M. Janiskova  02-Mar-2012 initialization for PCNTRB
 
 !-----------------------------------------------------------------------
 
@@ -172,6 +173,11 @@ DO JA=1,NSIL
     ZDWFSU (JL,JA) = 0.0_JPRB
     ZDWFSU5(JL,JA) = 0.0_JPRB
   ENDDO
+ENDDO
+
+DO JL=KIDIA,KFDIA
+  PCNTRB (JL,KLEV+1,KLEV+1) = 0.0_JPRB
+  PCNTRB5(JL,KLEV+1,KLEV+1) = 0.0_JPRB
 ENDDO
 
 !     ------------------------------------------------------------------

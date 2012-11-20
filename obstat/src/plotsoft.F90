@@ -126,7 +126,7 @@ loopstat : do js=1,insdef
   if (index(sta(js)%comment,'NEWSTATB') .ge. 1) cycle loopstat
   iins=max(sta(js)%instrum(1),sta(js)%reportype(1))
   llairs=(iins==78411 .or. iins==120010000)
-  lliasi=(iins==416 .or. iins==110010000)
+  lliasi=(iins==416 .or. iins==110010000 .or. iins==316 .or. iins==110020000)
   llcris=(iins==22427 .or. iins==360010000)
   jhsris_step=1
   if (hsris_band_split .and. (llairs .or. lliasi .or. llcris)) then

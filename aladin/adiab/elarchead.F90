@@ -266,9 +266,9 @@ IF (LMAP) THEN
         IF (((ZYY5(JROF)*RHSUD) /= 0.0_JPRB).AND. &
          &  (ZXX5(JROF) /= 0.0_JPRB)) THEN
           ZXX=ZXX-ZREGPK*RHSUD*ZYY5(JROF)*ZLON/ &
-           & ((RHSUD*ZYY5(JROF))**2.0_JPRB + ZXX5(JROF)*ZXX5(JROF))
+           & (RHSUD*RHSUD*ZYY5(JROF)*ZYY5(JROF) + ZXX5(JROF)*ZXX5(JROF))
           ZYY=ZYY+ZREGPK*RHSUD*ZXX5(JROF)*ZLON/ &
-           & ((RHSUD*ZYY5(JROF))**2.0_JPRB + ZXX5(JROF)*ZXX5(JROF))
+           & (RHSUD*RHSUD*ZYY5(JROF)*ZYY5(JROF) + ZXX5(JROF)*ZXX5(JROF))
         ENDIF
 
         ! * calculation of geographical latitude: sinus and cosinus

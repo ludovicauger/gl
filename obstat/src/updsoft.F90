@@ -1811,7 +1811,7 @@ loopdata : do jd=1,nbdata
       else 
         !the default bin index is the vertcoord itself i.e. the channel index
         llairs=(iins==78411 .or. iins==120010000)
-        lliasi=(iins==416 .or. iins==110010000)
+        lliasi=(iins==416 .or. iins==110010000 .or. iins==316 .or. iins==110020000)
         llcris=(iins==22427 .or. iins==360010000)
         if (llairs) then
           iairschan=int(rfbk(jd,idpre))

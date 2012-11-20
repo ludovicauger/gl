@@ -62,6 +62,7 @@ SUBROUTINE CACOVA ( KTASK , LDFLAI , KNLX , PLAT , PLON , PRESS ,&
 !   E. Sevault    18-May-2009 optimisation of a short loop with a specific
 !                              compiler directive on NEC
 !   F. Taillefer  11-Jan-2012 add YDCOST as argument (QACOST changes)
+!   C. Soci       16-Oct-2012 bugfix when LVARSIGO and computing cov for T2m
 !----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -993,13 +994,17 @@ ELSE
           DO JSEL = 1 , KNSELS(JIPRE)
             IY  = IY + 1
             IAD = KOSELS(JIPRE,JSEL)
-            ZOBSV= ROBODY(IAD,MDBVAR)
-            IF (ZOBSV < 260.0_JPRB) then
-              ZOBSE=1.5_JPRB+0.1_JPRB*(270.0_JPRB-ZOBSV)+0.15_JPRB*(260.0_JPRB-ZOBSV)
-            ELSEIF ((ZOBSV >= 260.0_JPRB) .and. (ZOBSV < 270.0_JPRB)) THEN
-              ZOBSE=1.5_JPRB+0.1_JPRB*(270.0_JPRB-ZOBSV)
+            IF ( JX == JPPXT2 ) THEN
+              ZOBSV= ROBODY(IAD,MDBVAR)
+              IF (ZOBSV < 260.0_JPRB) then
+                ZOBSE=1.5_JPRB+0.1_JPRB*(270.0_JPRB-ZOBSV)+0.15_JPRB*(260.0_JPRB-ZOBSV)
+              ELSEIF ((ZOBSV >= 260.0_JPRB) .and. (ZOBSV < 270.0_JPRB)) THEN
+                ZOBSE=1.5_JPRB+0.1_JPRB*(270.0_JPRB-ZOBSV)
+              ELSE
+                ZOBSE=1.5_JPRB
+              ENDIF
             ELSE
-              ZOBSE=1.5_JPRB
+              ZOBSE=ROBODY(IAD,MDBOER)
             ENDIF
             PCOVAR(IY,IX,JIP) = PCOREL(IY,IX,JIP)*PSIG(JX,JIP)
             PCOREL(IY,IX,JIP) = ABS(PCOREL(IY,IX,JIP)) / &

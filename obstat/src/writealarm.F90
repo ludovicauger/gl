@@ -244,6 +244,13 @@ logical, allocatable  :: mask_undef(:,:)
       ichan=mairschannel(idim1)
      endif
      ichan2=ichan
+    elseif ( sta(idx)%sensor == 27 ) then      !CrIs
+     if (sta(idx)%nbchannels .gt. 0 ) then
+      ichan=sta(idx)%channels(idim1)
+     else
+      ichan=mcrischannel(idim1)
+     endif
+     ichan2=ichan
     elseif (sta(idx)%llpress) then
      ichan=sta(idx)%pres_t(idim1)
      ichan2=sta(idx)%pres_b(idim1)

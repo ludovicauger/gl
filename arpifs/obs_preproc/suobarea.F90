@@ -31,6 +31,7 @@ SUBROUTINE SUOBAREA(KTSLOTNO,KOBTOT)
 !        A.Fouilloux  30-Mar-2010 changed MDB_IDENT_AT_HDR by MDB_SATID_AT_SAT
 !        M.Rennie     06-Jun-2011 Remove test on Aeolus
 !        A.Geer       05-Jan-2012 Add NALLSKY which acts like NSATEM & shares satgrp_table
+!      C.Payan     24-Sep-2012 Backphasing dig_CY38R1_test_ascatb on 38t1_bf
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -212,7 +213,6 @@ CALL GETDB('SUOBAREA_LIMB', 0, IRET_LIMB, INFO, 0, ZINFO, 0,&
 CALL GSTATS(1799,1)
 WRITE(NULOUT,*) ' SUOBAREA_LIMB: ',IRET_LIMB
 
-
 !*       8. Loop CMA observation array
 !           --------------------------
 
@@ -272,6 +272,7 @@ IF (IRET+IRET_SAT+IRET_SATOB+IRET_LIMB+IRET_SCATT /= IOBTOT) THEN
   CALL ABORTDB('SUOBAREA','INCONSISTENCIES FROM GETDB',&
    &   IRET+IRET_SAT+IRET_SATOB+IRET_LIMB+IRET_SCATT)
 ENDIF
+
 
 !*       9. Loop CMA observation array
 !           --------------------------

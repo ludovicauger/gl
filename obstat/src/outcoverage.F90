@@ -71,7 +71,7 @@ read(chst,fmt='(i8)',err=995) IGsat
          coverage_type="AIRS"
          lcoverage_used=.true.
          coverage_obstype=7
-  elseif ( mfbk(jd,irins) == 416 ) then
+  elseif ( mfbk(jd,irins) == 416 .or. mfbk(jd,irins) == 316 ) then
          coverage_type="IASI"
          lcoverage_used=.true.
          coverage_obstype=7

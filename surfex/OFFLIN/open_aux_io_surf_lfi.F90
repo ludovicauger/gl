@@ -82,6 +82,7 @@ ALLOCATE(ZFULL(IL))
 ALLOCATE(NMASK(IL))
 ZFULL=1.
 CALL GET_1D_MASK(IL,IL,ZFULL,NMASK)
+DEALLOCATE(ZFULL)
 !
 !------------------------------------------------------------------------------
 CMASK = HMASK

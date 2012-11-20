@@ -152,7 +152,6 @@ if (MYPROC == 1) write(0,*) 'Entering SHUFFLE_ODB for '//trim(cltransmode)
 
 iuptra = NUPTRA
 NUPTRA = -9999 ! Turn translator mode on
-!write(0,*) 'TURN NUPTRA ',iuptra,NUPTRA
 
 j = isopendb(dbase_in)
 L_swapout = force_swapout

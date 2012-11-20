@@ -1,4 +1,4 @@
-SUBROUTINE WRHFP(CDCONF)
+SUBROUTINE WRHFP(CDCONF,LDOPEN)
 
 !**** *WRHFP*  - WRITE OUT THE HORIZONTALLY POST-PROCESSED FIELDS TO
 !                ARPEGE/ALADIN FILES
@@ -15,6 +15,7 @@ SUBROUTINE WRHFP(CDCONF)
 !        EXPLICIT ARGUMENTS
 !        --------------------
 !        CDCONF : configuration of work
+!        LDOPEN : .TRUE. if file is not already opened
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -89,6 +90,8 @@ USE YOMIO_SERV_HDR, ONLY : IO_SERV_HDR,           &
 IMPLICIT NONE
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+LOGICAL, INTENT(IN), OPTIONAL    :: LDOPEN
+
 !     CLP     : prefix of field names
 !     CLSUFF  : suffix of field names
 !     ILEV    : field level to be written out on file
@@ -255,7 +258,7 @@ IOUTPROC=1
 IF ((MYPROC == IOUTPROC) .OR. (NDISTIO(1) == 1)) THEN
   INIMES = 0
   LLIMST=.TRUE.
-  CALL INI3WRFP(CLFPFN,CLFPCA,IULFP,INBARP,NFPCT0)
+  CALL INI3WRFP(CLFPFN,CLFPCA,IULFP,INBARP,NFPCT0,LDOPEN=LDOPEN)
 ENDIF
 
 IF (L_READ_MODEL_DATE) THEN
@@ -551,7 +554,11 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
       LLOPEN=.TRUE.
       LLCLOSE=.TRUE.
     ELSE
-      LLOPEN=LLFIRST
+      IF (PRESENT(LDOPEN)) THEN
+        LLOPEN=LLFIRST .AND. LDOPEN
+      ELSE
+        LLOPEN=LLFIRST
+      ENDIF
       LLCLOSE=LLLAST
     ENDIF
 

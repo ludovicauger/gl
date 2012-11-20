@@ -49,6 +49,7 @@ REAL    (KIND=JPRB), INTENT (OUT),   DIMENSION (KLON)        :: PFLS, PFLC
 
 !------------------------------------------------------------------------
 
+REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZTCOPY, ZQCOPY
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZU, ZV, ZW, ZTENU, ZTENV, ZQSAT, ZCAPE
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZGEOM1, ZMFUDE_RATE, ZMFDDE_RATE
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZLU, ZLUDE, ZMFU, ZMFD 
@@ -127,13 +128,15 @@ CALL SATUR (IIDIA, IFDIA, KLON, ITDIA, KLEV, PP, PT, ZQSAT, 2)
 
 !* Simplified convection scheme     
 ITRAC=0
+ZTCOPY=PTENT
+ZQCOPY=PTENQ
 CALL CUCALLN2 (IIDIA  , IFDIA , KLON  , KLEV                  , &
             &  ISTEP  , ISTART, LLLAND, LLSLPHY, LLRAIN1D     , &
             &  ZTSPHY                                         , &
             &  PT     , PQ    , ZU    , ZV                    , &
             &  ZW     , ZDIFTQ, ZDIFTS, PPH                   , &
             &  PP     , PPH   , ZGEOM1, ZGEOMH                , &
-            &  PTENT  , PTENT , PTENQ , PTENQ , ZTENU , ZTENV , &
+            &  PTENT  , ZTCOPY , PTENQ , ZQCOPY , ZTENU , ZTENV , &
             &  ZARPRC                                         , &
             &  ITOPC  , IBASC , JTYPE                         , &
             &  JBASEC , JTOPC , JBOTSC, LLCUM , LLSC          , & 
@@ -144,11 +147,13 @@ CALL CUCALLN2 (IIDIA  , IFDIA , KLON  , KLEV                  , &
             &  ITRAC   , ZCEN5  , ZTENC5 , ZSCAV5)
 
 !* Simplified clouds scheme
+ZTCOPY=PTENT
+ZQCOPY=PTENQ
 CALL CLOUDST (IIDIA,  IFDIA,  KLON,    ITDIA, KLEV, &
             & LLRAIN1D, ZTSPHY                    , &
             & PPH    , PP  ,    PQ,    ZQSAT, PT  , &
             & ZLUDE  , ZLU                        , &
-            & PTENT  , PTENT  , PTENQ , PTENQ     , &
+            & PTENT  , ZTCOPY  , PTENQ , ZQCOPY   , &
             & PDCC   , PDQI,   PDQL               , &
             & ZFPLSL , ZFPLSN, ZFHPSL, ZFHPSN     , &
             & ZCOVPTOT)

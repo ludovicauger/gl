@@ -683,6 +683,7 @@ if (lenretr >= 10) then
          cla = 'obsort_scatt'
       else if (kobstype == NLIMB) then
          cla = 'obsort_limb'
+         if (kcodetype == NGPSRO) cla = 'obsort_gnssro'
       else if (kobstype == NRADAR) then
          cla = 'obsort_radar'
       endif
@@ -845,6 +846,20 @@ ELSEIF (cdretr == 'OBSORT_SAT') then
 !     ROBSU(JLOOP, MLNK_SAT2RADAR(2)) = <LEAVE UNCHANGED>
     ENDDO
   ENDIF
+  LLsafe = (MLNK_SAT2SCATT(1) /= UNDEFDB_actual)
+  IF (LLsafe) THEN
+    DO JLOOP=1,NROWS_ROBSU
+      ROBSU(JLOOP, MLNK_SAT2SCATT(1)) = 0
+!     ROBSU(JLOOP, MLNK_SAT2SCATT(2)) = <LEAVE UNCHANGED>
+    ENDDO
+  ENDIF
+  LLsafe = (MLNK_SAT2GNSSRO(1) /= UNDEFDB_actual)  !*dp*  gnssro SATHDR
+  IF (LLsafe) THEN
+    DO JLOOP=1,NROWS_ROBSU
+      ROBSU(JLOOP, MLNK_SAT2GNSSRO(1)) = 0
+!     ROBSU(JLOOP, MLNK_SAT2GNSSRO(2)) = <LEAVE UNCHANGED>
+    ENDDO
+  ENDIF
 
   if (LLtarget_is_ECMA) then
 !-- The following are present for ECMA only
@@ -853,13 +868,6 @@ ELSEIF (cdretr == 'OBSORT_SAT') then
       DO JLOOP=1,NROWS_ROBSU
         ROBSU(JLOOP, MLNK_SAT2SATOB(1)) = 0
 !       ROBSU(JLOOP, MLNK_SAT2SATOB(2)) = <LEAVE UNCHANGED>
-      ENDDO
-    ENDIF
-    LLsafe = (MLNK_SAT2SCATT(1) /= UNDEFDB_actual)
-    IF (LLsafe) THEN
-      DO JLOOP=1,NROWS_ROBSU
-        ROBSU(JLOOP, MLNK_SAT2SCATT(1)) = 0
-!       ROBSU(JLOOP, MLNK_SAT2SCATT(2)) = <LEAVE UNCHANGED>
       ENDDO
     ENDIF
     LLsafe = (MLNK_SAT2SMOS(1) /= UNDEFDB_actual)
@@ -874,13 +882,6 @@ ELSEIF (cdretr == 'OBSORT_SAT') then
       DO JLOOP=1,NROWS_ROBSU
         ROBSU(JLOOP, MLNK_SAT2SSMI(1)) = 0
 !       ROBSU(JLOOP, MLNK_SAT2SSMI(2)) = <LEAVE UNCHANGED>
-      ENDDO
-    ENDIF
-    LLsafe = (MLNK_SAT2RADAR(1) /= UNDEFDB_actual)
-    IF (LLsafe) THEN
-      DO JLOOP=1,NROWS_ROBSU
-        ROBSU(JLOOP, MLNK_SAT2RADAR(1)) = 0
-!       ROBSU(JLOOP, MLNK_SAT2RADAR(2)) = <LEAVE UNCHANGED>
       ENDDO
     ENDIF
   endif
@@ -981,6 +982,36 @@ ELSEIF (cdretr == 'OBSORT_SATHDR') then
              ILEN = MLNKH2B(JLOOP+1) - MLNKH2B(JLOOP)
              ROBSU(JLOOP, MLNK_RADAR2RADAR_BODY(1)) = 0
              ROBSU(JLOOP, MLNK_RADAR2RADAR_BODY(2)) = ILEN ! Note: Here we do NOT have <LEAVE UNCHANGED> !!
+          ENDDO
+          CALL dealloc_hdr2body()
+       endif
+    else if (cla == 'obsort_scatt') then  !*dp*
+       ! Note: SATHDR now contains the result of the query 'obsort_scatt'
+       ! Also: Safeguard against the possibility that obsort_hdr2scatt_body.sql will NEVER be executed
+       LLsafe = associated(SATHDR) 
+       LLsafe = LLsafe .and. (MLNK_SCATT2SCATT_BODY(1) /= UNDEFDB_actual)
+       LLsafe = LLsafe .and. (MLNK_SCATT2SCATT_BODY(2) /= UNDEFDB_actual)
+       if (LLsafe) then
+          CALL alloc_hdr2body(NROWS_ROBSU, NROWS_SATHDR)
+          DO JLOOP=1,NROWS_ROBSU
+             ILEN = MLNKH2B(JLOOP+1) - MLNKH2B(JLOOP)
+             ROBSU(JLOOP, MLNK_SCATT2SCATT_BODY(1)) = 0
+             ROBSU(JLOOP, MLNK_SCATT2SCATT_BODY(2)) = ILEN ! Note: Here we do NOT have <LEAVE UNCHANGED> !!
+          ENDDO
+          CALL dealloc_hdr2body()
+       endif
+    else if (cla == 'obsort_gnssro') then  !*dp*
+       ! Note: SATHDR now contains the result of the query 'obsort_gnssro'
+       ! Also: Safeguard against the possibility that obsort_hdr2gnssro_body.sql will NEVER be executed
+       LLsafe = associated(SATHDR) 
+       LLsafe = LLsafe .and. (MLNK_GNSSRO2GNSSRO_BODY(1) /= UNDEFDB_actual)
+       LLsafe = LLsafe .and. (MLNK_GNSSRO2GNSSRO_BODY(2) /= UNDEFDB_actual)
+       if (LLsafe) then
+          CALL alloc_hdr2body(NROWS_ROBSU, NROWS_SATHDR)
+          DO JLOOP=1,NROWS_ROBSU
+             ILEN = MLNKH2B(JLOOP+1) - MLNKH2B(JLOOP)
+             ROBSU(JLOOP, MLNK_GNSSRO2GNSSRO_BODY(1)) = 0
+             ROBSU(JLOOP, MLNK_GNSSRO2GNSSRO_BODY(2)) = ILEN ! Note: Here we do NOT have <LEAVE UNCHANGED> !!
           ENDDO
           CALL dealloc_hdr2body()
        endif

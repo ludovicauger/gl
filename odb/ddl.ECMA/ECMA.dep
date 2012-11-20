@@ -267,4 +267,5 @@ VIEWS=\
 	sugoms \
 	suobarea_scatt \
 	update_modstep
+	obsort_hdr2scatt_body
 

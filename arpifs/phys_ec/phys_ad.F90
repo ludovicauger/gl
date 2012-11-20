@@ -67,6 +67,7 @@ REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON)        :: PFLS, PFLC
 
 !-------------------------------------------------------------------------
 
+REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZTCOPY, ZQCOPY
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZU5, ZV5, ZW5, ZTENU5, ZTENV5, ZQSAT5, ZCAPE5
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZGEOM15, ZMFUDE_RATE5, ZMFDDE_RATE5
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZLU5, ZLUDE5, ZMFU5, ZMFD5 
@@ -168,13 +169,15 @@ ZTENV55D(:,:)=ZTENV5(:,:)
 
 !* Simplified convection scheme
 ITRAC=0
+ZTCOPY=PTENT5
+ZQCOPY=PTENQ5
 CALL CUCALLN2 (IIDIA   , IFDIA  , KLON   , KLEV                     , &
             &  ISTEP   , ISTART , LLLAND , LLSLPHY, LLRAIN1D        , &
             &  ZTSPHY                                               , &
             &  PT5     , PQ5    , ZU5    , ZV5                      , &
             &  ZW5     , ZDIFTQ5, ZDIFTS5, PPH5                     , &
             &  PP5     , PPH5   , ZGEOM15, ZGEOMH5                  , &
-            &  PTENT5  , PTENT5 , PTENQ5 , PTENQ5 , ZTENU5 , ZTENV5 , &
+            &  PTENT5  , ZTCOPY , PTENQ5 , ZQCOPY , ZTENU5 , ZTENV5 , &
             &  ZARPRC5                                              , &
             &  ITOPC   , IBASC  , JTYPE                             , &
             &  JBASEC  , JTOPC  , JBOTSC , LLCUM  , LLSC            , & 
@@ -193,11 +196,13 @@ ZTENU55F(:,:)=ZTENU5(:,:)
 ZTENV55F(:,:)=ZTENV5(:,:)
 
 !* Simplified cloud scheme
+ZTCOPY=PTENT5
+ZQCOPY=PTENQ5
 CALL CLOUDST (IIDIA  , IFDIA  , KLON   , ITDIA,  KLEV, &
             & LLRAIN1D , ZTSPHY                      , &
             & PPH5   , PP5    , PQ5    , ZQSAT5, PT5 , &
             & ZLUDE5 , ZLU5                          , &
-            & PTENT5 , PTENT5 , PTENQ5 , PTENQ5      , &
+            & PTENT5 , ZTCOPY , PTENQ5 , ZQCOPY      , &
             & PDCC5  , PDQI5  , PDQL5                , &
             & ZFPLSL5, ZFPLSN5, ZFHPSL5, ZFHPSN5     , &
             & ZCOVPTOT5)

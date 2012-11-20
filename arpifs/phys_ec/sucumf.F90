@@ -13,6 +13,8 @@ SUBROUTINE SUCUMF(KSMAX)
 !          -------------
 !          P. Bechtold 2003-2012       Cleaning and revision of entrainment rates
 !                                      options implicit, tracers, perturb, stand atmos
+!                                      adding scaling factors for different planet
+!                                      (modified gravity)
 !          P. Lopez, ECMWF (Oct 2007)  Put reading of NAMCUMF back in.
 !          R. Forbes, May 2008         Changed factor in RTAUMEL from 
 !                                      1.5 to 0.66
@@ -32,7 +34,7 @@ USE YOECUMF  , ONLY : ENTRORG   ,ENTRDD   ,&
  & RMFCFL   ,RMFLIC   ,RMFLIA   ,RUVPER   ,&
  & NJKT1    ,NJKT2    ,NJKT3    ,NJKT4    ,NJKT5    ,NJKT6
 USE YOMSTA  , ONLY : STPRE
-USE YOMDYNCORE, ONLY : RPLRADI
+USE YOMDYNCORE, ONLY : RPLRADI, RPLRG
 
 IMPLICIT NONE
 
@@ -48,19 +50,21 @@ IF (LHOOK) CALL DR_HOOK('SUCUMF',0,ZHOOK_HANDLE)
 
 !     1.           SPECIFY PARAMETERS FOR MASSFLUX-SCHEME
 !                  --------------------------------------
+!Nota:     RPLRG is a scaling factor when gravity or scale height of planet
+!          is changed (eg for small planet), but for earth =1
 
 
 !     DETRPEN: AVERAGE DETRAINMENT RATE FOR PENETRATIVE CONVECTION (1/M)
 !     -------
 
-DETRPEN=0.75E-4_JPRB
+DETRPEN=0.75E-4_JPRB*RPLRG
 
 !         NOTA:SHALLOW/DEEP ENTRAINMENT RATES ARE 
 !              VERTICALLY SCALED BY FUNCTION  (qs/qsb)**3
 
 !     ENTRORG: ENTRAINMENT FOR POSITIVELY BUOYANT DEEP/SHALLOW CONVECTION 1/(M)
 !     -------
-ENTRORG =1.75E-3_JPRB
+ENTRORG =1.75E-3_JPRB*RPLRG
 
 !     ENTSHALP: SHALLOW ENTRAINMENT DEFINED AS ENTSHALP*ENTRORG
 ENTSHALP=2.0_JPRB
@@ -68,7 +72,7 @@ ENTSHALP=2.0_JPRB
 !     ENTRDD: AVERAGE ENTRAINMENT RATE FOR DOWNDRAFTS
 !     ------
 
-ENTRDD =3.0E-4_JPRB
+ENTRDD =3.0E-4_JPRB*RPLRG
 
 !     RMFCMAX:   MAXIMUM MASSFLUX VALUE ALLOWED FOR UPDRAFTS ETC
 !     -------
@@ -93,7 +97,7 @@ RDEPTHS=2.E4_JPRB
 !     RPRCON:    COEFFICIENTS FOR DETERMINING CONVERSION FROM CLOUD WATE
 !     ------
 
-RPRCON =1.4E-3_JPRB
+RPRCON =1.4E-3_JPRB*RPLRG
 
 !                COEFFICIENTS FOR RAIN EVAPORATION BELOW CLOUD
 !                AND MELTING
@@ -162,7 +166,7 @@ RMFLIA=0.0_JPRB   ! value of absolut mass flux limit
 !     -------
 
 IF (RMFSOLTQ > 0.5_JPRB) THEN
-  IF( KSMAX>=511 ) THEN
+  IF( REAL(KSMAX)/RPLRADI>=511 ) THEN
     RMFCFL=3.0_JPRB
   ELSE
     RMFCFL=5.0_JPRB

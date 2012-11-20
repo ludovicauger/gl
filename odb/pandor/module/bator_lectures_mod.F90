@@ -404,7 +404,7 @@ SUBROUTINE bator_lecbufr0(kfic)
   ENDIF
   TREF_FICOBS(kfic)%nbsubset = 1
   IF (TREF_FICOBS(kfic)%type == 'radarv') THEN
-    IF (ksup(6) > 1) inbloc = inbloc/512 ! cas des BUFR avec 512 subsets
+    IF (ksup(6) > 1) inbloc = inbloc/ksup(6) ! cas des BUFR avec multiples subsets
     TREF_FICOBS(kfic)%nbsubset = inbloc
     inbloc                     = 1
   ENDIF

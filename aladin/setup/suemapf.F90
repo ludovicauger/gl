@@ -29,7 +29,6 @@ SUBROUTINE SUEMAPF(PGM,KRESOL)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT 
-USE YOMCT0   , ONLY : LSLAG 
 
 !      ------------------------------------------------------------------
 
@@ -110,8 +109,7 @@ ELSE
   ISINF=MIN(ISMAX,IMSMAX)
 ENDIF
 
-!IF (LLINEAR) THEN
-IF (LSLAG) THEN
+IF (LLINEAR) THEN
   ! case of linear grid
   ITRUN=ISINF - 10
 ELSE

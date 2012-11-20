@@ -16,6 +16,7 @@ MODULE BATOR_UTIL_MOD
 ! bator_lamflag
 ! BATOR_FILTER_RADAR
 ! BATOR_RADAR_WIND_CLEANER
+! map_mfids
 !--------------------------------------------------------------------------------------------------
 ! History :
 !           08/07/2009 F. Guillaume : ajout de : print_satsel, print_satsid, print_satsens,
@@ -23,6 +24,7 @@ MODULE BATOR_UTIL_MOD
 !           16/09/2009 F. Guillaume : déplacement des routines precedentes dans bator_decodbufr_mod
 !           07/10/2009 F. Guillaume : supression de la routine bator_ctrltab
 !           18/06/2010 F. Guillaume : call to ABOR1() instead using STOP
+!           26/09/2012 C. Payan     : map_mfids added (mf map_reportype obverse)
 !**************************************************************************************************
 
 USE PARKIND1, ONLY     : JPIM, JPRB, JPIB
@@ -557,7 +559,6 @@ SUBROUTINE BATOR_FILTER_RADAR(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN,NCOL)
   INTEGER(KIND=JPIB), INTENT(IN) :: kbw
   INTEGER(KIND=JPIM), INTENT(IN) :: NLIN, NCOL
   REAL(KIND=JPRB), INTENT(INOUT) :: ztent(NLIN*NCOL,NCILET)
-!REAL(KIND=JPRB), INTENT(INOUT) :: ztwag(NLIN*NCOL*kbw*nb_elev,klw)
   REAL(KIND=JPRB), INTENT(INOUT) :: ztwag(kbw,klw)
   CHARACTER(len=4), INTENT(IN)   :: cvar
 
@@ -578,7 +579,7 @@ SUBROUTINE BATOR_FILTER_RADAR(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN,NCOL)
 ! nombre d elements du sous-tableau:
   NELT = (2*DX+1)*(2*DY+1)
 
-  ALLOCATE(PTAB_FILTRE(NLIN,NCOL),NBWAG(NLIN,NCOL),STAT=iretalloc)
+  ALLOCATE(PTAB_FILTRE(NCOL,NLIN),NBWAG(NCOL,NLIN),STAT=iretalloc)
   IF (iretalloc /= 0) CALL Abor1('** ERROR : BATOR_FILTER_RADAR() cannot allocate memory for PTAB_FILTRE(:,:),NBWAG(:,:)')
   NBWAG(:,:) = 0
 
@@ -697,7 +698,7 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
 ! COEFMEDIAN= nombre minimum de pixels pour le calcul des moyennes (MEAN_ERR et MEAN_VAL)
 !
 !  C. Faccani (CNRM/GMAP) : Mars 2007
-!  F. Guillaume 07/2012   : bugfix  
+!  F. Guillaume 07/2012   : bugfix
 ! -------------------------------------------------------------------------
 
 ! Declarations
@@ -714,7 +715,6 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
   INTEGER(KIND=JPIB), INTENT(IN) :: kbw
   INTEGER(KIND=JPIM), INTENT(IN) :: NLIN,NCOL
   REAL(KIND=JPRB), INTENT(INOUT) :: ztent(NLIN*NCOL,NCILET)
-!  REAL(KIND=JPRB), INTENT(INOUT) :: ztwag(NLIN*NCOL*kbw*nb_elev,klw)
   REAL(KIND=JPRB), INTENT(INOUT) :: ztwag(kbw,klw)
   INTEGER(KIND=JPIM)   :: DX, DY
   CHARACTER(len=4), INTENT(IN)   :: cvar
@@ -743,7 +743,7 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
   DX = 2
   DY = 2
 
-  ALLOCATE (LINE((2*DX+1)*(2*DY+1)),PTAB(NLIN,NCOL),NBWAG(NLIN,NCOL),STAT=iretalloc)
+  ALLOCATE (LINE((2*DX+1)*(2*DY+1)),PTAB(NCOL,NLIN),NBWAG(NCOL,NLIN),STAT=iretalloc)
   IF (iretalloc /= 0) CALL Abor1('** ERROR : BATOR_RADAR_WIND_CLEANER() cannot allocate memory for LINE(:),PTAB(:,:),NBWAG(:,:)')
   NBWAG(:,:) = 0
 
@@ -836,22 +836,10 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
             MEAN_ERR = MEAN_ERR /3.
             MEAN_VAL= MEAN_VAL /3.
           ELSE  ! not enough obs
-      !  write(BATOUT, *)' '
-      !  write(BATOUT, '(a,x,I3,a)')' Not enough observations for the analysis (',KK,&
-      !   '). Observation rejected'
-      !  write(BATOUT, *)' '
             PTAB(II,JJ)  = RABSO  
             CYCLE
           ENDIF
 
- ! write(BATOUT, *)' '
- ! write(BATOUT, *)' Error mean : ', MEAN_ERR, KK
- ! write(BATOUT, *)' Values mean: ', MEAN_VAL, KK
- ! write(BATOUT, *)' '
-
- ! check on PTAB(II,JJ): if PTAB(II,JJ) - MEAN_VAL is 
- ! too big, PTAB(II,JJ) is wrong! it must be rejected.
- ! -----------------------------------------------------------
 
           IF (filter) THEN  
             THRESHOLD = 5.   ! elevation check 
@@ -859,9 +847,6 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
             THRESHOLD = 10.  ! pixel check
           ENDIF
           IF (ABS(PTAB(II,JJ) - MEAN_VAL) > THRESHOLD)  THEN
-      !   write(BATOUT, *)' Difference with MEAN_VAL too big' 
-      !   write(BATOUT, *) PTAB(II,JJ),'  Rejected'
-      !   write(BATOUT, *)' '
             IF (filter) THEN
               PTAB(II,JJ)  = RABSO   ! remove the obs if elevation check
             ELSE
@@ -870,24 +855,16 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
           ELSE
 
             DO KI= 1,KK
-      !    write(BATOUT, *)' Diff: ', MEAN_ERR - LINE(KI)%ERR
               IF (ABS(MEAN_ERR - LINE(KI)%ERR) > 10.) THEN    ! error > 10 m/s --->
-      !     write(BATOUT, *)'remove: ', PTAB(LINE(KI)%IX,LINE(KI)%JY)
                 PTAB(LINE(KI)%IX,LINE(KI)%JY)=RABSO   ! valore eliminato
               ENDIF
             ENDDO
-      !  write(BATOUT, *) PTAB(II,JJ),' is good'
-      !  write(BATOUT, *)' '
           ENDIF
 
         ELSE    ! if_of_kk
        
  !  KK=0 ---> no other observations around! this is noise
- ! ------------------------------------------------------
 
-      !   write(BATOUT, *)' KK=0. No observations around'
-      !   write(BATOUT, *) PTAB(II,JJ),' rejected '
-      !   write(BATOUT, *)' '
           PTAB(II,JJ)  = RABSO
       
         ENDIF   if_of_kk
@@ -905,7 +882,8 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
   ENDIF
 
   WRITE(BATOUT,*)'   End of Cleaner. N of obs :', ptab_obs_final
-  WRITE(BATOUT,'(F6.1,a)') ptab_obs_ratio*100., '%  observations left'
+  WRITE(BATOUT,'(F6.1,a)') ptab_obs_ratio*100., &
+                         & '%  observations left'
 !----------------------------------------------
 
   IF (filter) THEN       ! elevation check
@@ -952,6 +930,78 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
   IF (LHOOK) CALL DR_HOOK('BATOR_RADAR_WIND_CLEANER',1,ZHOOK_HANDLE)
 
 END SUBROUTINE BATOR_RADAR_WIND_CLEANER
+!=============================================================
+
+SUBROUTINE map_mfids(kgroupid, ksatid, kobstype, kcodetype, ksensor, kreportype, ksatinst)
+!#########################################################################################
+!
+! Routine doing mapping between obs subsets ids from the IFS/AAA's old world to a new world,
+!   based on (ECMWF/...?) ODB governance, http://data-portal.ecmwf.int/odbgov/
+! Try to paste to ECMWF routine ~odb/cma2odb/map_reportype, for what is useful for MF (and
+!   Harmonie?) use.
+!
+! Author: christophe.payan@meteo.fr Date:27/09/2012 Base: cy38t1_r2, cy38t1
+!
+! Modifications:
+!   none
+!
+!#########################################################################################
+
+! Declarations
+!--------------
+
+integer(kind=JPIM), intent(out)  :: kgroupid
+integer(kind=JPIM), intent(in)   :: ksensor, ksatid
+integer(kind=JPIM), intent(in)   :: kobstype, kcodetype
+integer(kind=JPIM), intent(out)  :: kreportype, ksatinst
+real(kind=JPRB) :: ZHOOK_HANDLE
+
+! LHOOK set
+!--------------
+IF (LHOOK) CALL DR_HOOK('MAP_MFIDS',0,ZHOOK_HANDLE)
+
+! Mapping
+!--------------
+if ((ksensor == 150) .and. (ksatid == 2) .and. &
+(kobstype == 9) .and. (kcodetype == 122)) then
+  kgroupid = 10
+  kreportype = 9003
+  ksatinst = 150
+endif
+if ((ksensor == 313) .and. (ksatid == 281) .and. &
+(kobstype == 9) .and. (kcodetype == 301)) then
+  kgroupid = 10
+  kreportype = 9004
+  ksatinst = 313
+endif
+if ((ksensor == 190) .and. (ksatid == 4) .and. &
+(kobstype == 9) .and. (kcodetype == 139)) then
+  kgroupid = 10
+  kreportype = 9005
+  ksatinst = 190
+endif
+if ((ksensor == 288) .and. (ksatid == 421) .and. &
+(kobstype == 9) .and. (kcodetype == 302)) then
+  kgroupid = 10
+  kreportype = 9006
+  ksatinst = 288
+endif
+if ((ksensor == 190) .and. (ksatid == 3) .and. &
+(kobstype == 9) .and. (kcodetype == 139)) then
+  kgroupid = 10
+  kreportype = 9007
+  ksatinst = 190
+endif
+! Mapping end
+!--------------
+ 
+! LHOOK unset
+!--------------
+IF (LHOOK) CALL DR_HOOK('MAP_MFIDS',1,ZHOOK_HANDLE)
+
+END SUBROUTINE map_mfids
+
+!=====================================================================
 
 END MODULE BATOR_UTIL_MOD
-!=============================================================
+!=====================================================================

@@ -112,7 +112,7 @@ GKDRAG =0.15_JPRB
 GKWAKE =1.3_JPRB
 
 GRCRIT =0.25_JPRB
-GFRCRIT=0.5_JPRB
+GFRCRIT=0.40_JPRB
 
 !      ----------------------------------------------------------------
 

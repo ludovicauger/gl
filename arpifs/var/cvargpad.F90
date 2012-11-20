@@ -25,6 +25,7 @@ SUBROUTINE CVARGPAD(CDSELECT,KSCALE,PSP3,PSP2,PSP1,PGP3,PGP2)
 !                             and perform together with fcerror mult/div.
 
 !       26-05-209 A.Bogatchev: Activated calls to modified ejgnrggad ejgnrggiad
+!       28-09-12  V.Guidard   Dummy arguments PSP* now POINTER
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -42,9 +43,9 @@ IMPLICIT NONE
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDSELECT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSCALE
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSP3(:,:,:)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSP2(:,:)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSP1(:,:)
+REAL(KIND=JPRB)   ,POINTER :: PSP3(:,:,:)
+REAL(KIND=JPRB)   ,POINTER :: PSP2(:,:)
+REAL(KIND=JPRB)   ,POINTER :: PSP1(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT), OPTIONAL :: PGP3(:,:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT), OPTIONAL :: PGP2(:,:,:)
 

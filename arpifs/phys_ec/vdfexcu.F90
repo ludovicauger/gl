@@ -70,6 +70,7 @@ SUBROUTINE VDFEXCU(KIDIA  , KFDIA  , KLON   , KLEV   , PTMST  , PZ0MM  , &
 !                                  physics (now called separately)
 !      M. Ko"hler        1/11/2007 reduced K diffusion above surface or mixed layer
 !      M. Ko"hler        2/15/2008 added shear for K and Ri calculation
+!      N. Semane+P.Becht 8/06/2012 scaling for small planet
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -82,6 +83,7 @@ USE YOEVDFS  , ONLY : JPRITBL  ,RITBL    ,ARITBL   ,RCHBA    ,&
                     & RCHETA   ,RCHETB   ,RCDHALF  ,RCDHPI2  ,RIMAX    ,&
                     & DRITBL   ,DRI26  
 USE YOMJFH   , ONLY : N_VMASS
+USE YOMDYNCORE  , ONLY : RPLRG
 
 IMPLICIT NONE
 
@@ -153,8 +155,8 @@ ZENTRRAD  = 0.2_JPRB       ! factor for radiative based top entrainment
 ZCD       = 1.0_JPRB
 ZCB       = 5.0_JPRB
 ZEPS      = 1.E-10_JPRB
-ZKLEN     = 150.0_JPRB     ! asymptotic K length scale troposphere
-ZKLENMO   = 150.0_JPRB     ! transition length scale LTG to MO
+ZKLEN     = 150.0_JPRB/RPLRG ! asymptotic K length scale troposphere
+ZKLENMO   = 150.0_JPRB/RPLRG ! transition length scale LTG to MO
 
 CALL SURF_INQ(PREPUST=ZREPUST)
 

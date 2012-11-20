@@ -1,4 +1,4 @@
-SUBROUTINE INI3WRFP(CDFPFN,CDLEC,KUNIT,KBARP,KFPCT0)
+SUBROUTINE INI3WRFP(CDFPFN,CDLEC,KUNIT,KBARP,KFPCT0,LDOPEN)
 
 
 
@@ -24,6 +24,7 @@ SUBROUTINE INI3WRFP(CDFPFN,CDLEC,KUNIT,KBARP,KFPCT0)
 !                     0 or 1  => Output post-processing file
 !                     -1      => Intermediate post-processing file "PX"
 !                     -9  => output climatology
+!            LDOPEN : .TRUE. if the file is not already opened
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -82,6 +83,7 @@ CHARACTER(LEN=*)  ,INTENT(OUT)   :: CDLEC(NFPDOM)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KUNIT(NFPDOM) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KBARP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFPCT0 
+LOGICAL, INTENT(IN), OPTIONAL    :: LDOPEN
 CHARACTER :: CLINC*4
 CHARACTER :: CLINC_MM*3
 
@@ -92,6 +94,7 @@ INTEGER(KIND=JPIM) :: IULFP(JPOSDOM)
 INTEGER(KIND=JPIM) :: IINC, IINC_MM, ILEN, JD, IREP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 CHARACTER(LEN=8) :: CLPROC
+LOGICAL :: LLOPEN
 
 #include "abor1.intfb.h"
 
@@ -167,9 +170,17 @@ ENDIF
 
 !*    2. Granularity factor
 
-DO JD=1,NFPDOM
-  CALL LFIAFM(IREP,KUNIT(JD),NFPGLFI)
-ENDDO
+IF (PRESENT(LDOPEN)) THEN
+  LLOPEN=LDOPEN
+ELSE
+  LLOPEN=.TRUE.
+ENDIF
+! If the file is already opened, we assume the granularity has been set
+IF (LLOPEN) THEN
+  DO JD=1,NFPDOM
+    CALL LFIAFM(IREP,KUNIT(JD),NFPGLFI)
+  ENDDO
+ENDIF
 
 !*    3. Miscellaneous
 

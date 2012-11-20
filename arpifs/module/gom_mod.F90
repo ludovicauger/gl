@@ -1531,6 +1531,7 @@ real(kind=jprb),pointer              :: pvar(:)
 logical, optional,      intent( in)  :: ldpost ! Accesses POST buffer instead of the default POOL buffer.
 
 type(type_gom_store), pointer :: s    ! GOM storage area
+real(kind=jprb),pointer  :: snew (:)  ! A temporary pointer which is necessary just make NEC compiler work on the correct way
 
 ! Do not add DR HOOK to this routine: it causes poor performance
 
@@ -1544,8 +1545,8 @@ if(present(ldpost)) then
 endif
 
 if (s%index(kobs)%linterp(kid)) then 
-  call pointer_assign_1d( s%index(kobs)%inprofiles, &
-    & s%storage(s%index(kobs)%istart(kid):s%index(kobs)%iend(kid)), pvar)
+  snew=>s%storage(s%index(kobs)%istart(kid):s%index(kobs)%iend(kid))
+  call pointer_assign_1d( s%index(kobs)%inprofiles, snew, pvar)
   gom_access_1d = .true.
 else
   pvar => null()
@@ -1563,6 +1564,7 @@ real(kind=jprb),pointer              :: pvar(:,:)
 logical, optional,      intent( in)  :: ldpost ! Accesses POST buffer instead of the default POOL buffer.
 
 type(type_gom_store), pointer :: s    ! GOM storage area
+real(kind=jprb),pointer  :: snew (:)  ! A temporary pointer which is necessary just make NEC compiler work on the correct way
 
 ! Do not add DR HOOK to this routine: it causes poor performance
 
@@ -1576,8 +1578,8 @@ if(present(ldpost)) then
 endif
 
 if (s%index(kobs)%linterp(kid)) then 
-  call pointer_assign_2d( g%inlevels, s%index(kobs)%inprofiles, &
-    & s%storage(s%index(kobs)%istart(kid):s%index(kobs)%iend(kid)), pvar)
+  snew=>s%storage(s%index(kobs)%istart(kid):s%index(kobs)%iend(kid))
+  call pointer_assign_2d( g%inlevels, s%index(kobs)%inprofiles, snew, pvar)
   gom_access_2d = .true.
 else
   pvar => null()
@@ -1595,6 +1597,7 @@ real(kind=jprb), pointer             :: pvar(:,:,:)
 logical, optional,       intent( in) :: ldpost ! Accesses POST buffer instead of the default POOL buffer.
 
 type(type_gom_store), pointer :: s    ! GOM storage area
+real(kind=jprb),pointer  :: snew (:)  ! A temporary pointer which is necessary just make NEC compiler work on the correct way
 
 ! Do not add DR HOOK to this routine: it causes poor performance
 
@@ -1608,8 +1611,8 @@ if(present(ldpost)) then
 endif
 
 if (s%index(kobs)%linterp(kid)) then 
-  call pointer_assign_3d( g%inlevels, g%insubvar(kid), s%index(kobs)%inprofiles, &
-    & s%storage(s%index(kobs)%istart(kid):s%index(kobs)%iend(kid)), pvar)
+  snew=>s%storage(s%index(kobs)%istart(kid):s%index(kobs)%iend(kid))
+  call pointer_assign_3d( g%inlevels, g%insubvar(kid), s%index(kobs)%inprofiles, snew, pvar)
   gom_access_3d = .true.
 else
   pvar => null()

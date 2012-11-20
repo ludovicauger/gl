@@ -329,7 +329,9 @@ rc = ODB_close(h, save=.TRUE.)
 
 rc = ODB_end()
 
+call mpl_end()
 IF (LHOOK) CALL DR_HOOK('SIMULOBS2ODB',1,ZHOOK_HANDLE)
+
 
 CONTAINS
 

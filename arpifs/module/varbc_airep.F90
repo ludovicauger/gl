@@ -589,8 +589,7 @@ DO jg = 1, kng
     IF (clstid                           == clstatid .AND. &
       & ROBHDR(jobs,MDB_CODETYPE_AT_HDR) == isensor        ) THEN 
 
-      ibody = MLNKH2B(jobs+1) - 1
-      ROBODY(ibody,MDB_VARBC_IX_AT_BODY) = kix(jg)
+      ROBHDR(jobs,MDB_VARBC_IX_AT_BODY) = kix(jg)
 
     ENDIF
 

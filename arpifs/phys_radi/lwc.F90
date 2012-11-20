@@ -55,14 +55,17 @@ SUBROUTINE LWC &
 
 !     AUTHOR.
 !     -------
-!      JEAN-JACQUES MORCRETTE  *ECMWF*
-!      ORIGINAL : 89-07-14
+!        JEAN-JACQUES MORCRETTE  *ECMWF*
 
 !     MODIFICATIONS.
 !     --------------
-!      JJMorcrette 01-02-16 Hogan & Illingworth (2001)'s mixed overlap
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      M.Janiskova 24-Jan-2006 Raisanen overlap assumption optimization for cloudy part
+!        ORIGINAL : 89-07-14
+!        JJ Morcrette 97-04-18   Cleaning
+!        JJMorcrette 01-02-16 Hogan & Illingworth (2001)'s mixed overlap
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Janiskova 24-Jan-2006 Raisanen overlap assumption 
+!                               & optimization for cloudy part
+!        M.Janiskova 02-Mar-2012 bug correction for IKL
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -89,8 +92,14 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCNTRB(KLON,KLEV+1,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIT(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFLUC(KLON,2,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLUX(KLON,2,KLEV+1) 
+!-----------------------------------------------------------------------
+
+!*       0.1   ARGUMENTS
+!              ---------
 
 !-----------------------------------------------------------------------
+
+!              ------------
 
 REAL(KIND=JPRB) :: ZCLEAR(KLON)            , ZCLOUD(KLON)&
  & ,  ZCLM(KLON,KLEV+1,KLEV+1), ZDNF(KLON,KLEV+1,KLEV+1)&
@@ -295,6 +304,7 @@ IF (KTOPC /= KLEV) THEN
   ENDDO
 ELSE
   DO JK = 1,KLEV
+    IKL = KLEV + 1 - JK
     DO JL = KIDIA,KFDIA
       ZACLFR(JL,IKL) = PCLFR(JL,IKL)
 
