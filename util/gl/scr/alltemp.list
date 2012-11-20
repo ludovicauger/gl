@@ -34,6 +34,7 @@
   3774                 51080 359790  Crawley             
   3808                 50218 354672  CAMBORNE 
   3882                 50899    316  HERSTMONCEUX, WEST END 
+  3918                 54500 353666  CASTOR BAY 
   3920                 54480 353910  HILLSBOROUGH        
   3953                 51938 349756  VALENTIA OBSERVATORY 
   4018                 63980 337405  KEFLAVIKURFLUGVOLLUR 
@@ -98,7 +99,7 @@
  11035                 48248  16356  WIEN/HOHE WARTE 
  11120                 47257  11353  INNSBRUCK-FLUGHAFEN 
  11240                 46988  15441  GRAZ-THALERHOF-FLUGHAFEN 
- 11520                 50008  14446  PRAHA-LIBUS 
+ 11520                 50007  14446  PRAHA-LIBUS 
  11747                 49450  17133  PROSTEJOV           
  11952                 49033  20316  POPRAD-GANOVCE 
  12120                 54753  17534  LEBA 
@@ -112,10 +113,10 @@
  14240                 45821  16033  ZAGREB/MAKSIMIR 
  14430                 44096  15340  ZADAR RS 
  15120                 46777  23571  CLUJ-NAPOCA 
- 15420                 44500  26130  BANEASAt            
+ 15420                 44510  26078  BUCURESTI BANEASA 
  15421                 44500  26212  BUCURESTI AFUMATI 
  15614                 42650  23383  SOFIA (OBSERV.) 
- 16044                 46037  13188  UDINE/CAMPOFORMIDO 
+ 16044                 46037  13188  CAMPOFORMIDO RDS 
  16080                 45461   9283  MILANO LINATE RDS 
  16113                 44539   7612  CUNEO-LEVALDIGI RDS 
  16144                 44653  11622  S. PIETRO CAPOFIUME RDS 
@@ -141,6 +142,7 @@
  20674                 73513  80406  OSTROV DIKSON 
  20744                 72366  52700  MALYE KARMAKULY 
  20891                 72000 102566  HATANGA 
+ 20892                 72000 102566  HATANGA 
  21432                 76000 137866  OSTROV KOTEL'NYJ 
  21824                 71583 128916  TIKSI 
  21946                 70616 147883  CHOKURDAH 
@@ -156,8 +158,10 @@
  23078                 69347  88263  NORIL'SK 
  23205                 67625  53017  NAR'JAN-MAR 
  23330                 66531  66674  SALEHARD 
+ 23415                 65116  57100  PECHORA 
  23418                 65116  57100  PECHORA 
  23472                 65794  87988  TURUHANSK 
+ 23802                 61676  50780  SYKTYVKAR 
  23804                 61676  50780  SYKTYVKAR 
  23884                 61580  90030  BOR 
  23921                 60683  60450  IVDEL' 
@@ -197,7 +201,7 @@
  27612                 55930  37518  MOSKVA (DOLGOPRUDNYJ) 
  27707                 54100  35350  SUHINICHI 
  27730                 54633  39700  RYAZAN' 
- 27962                 53116  45016  PENZA 
+ 27962                 53122  45018  PENZA 
  27995                 52983  49433  SAMARA (BEZENCHUK) 
  28225                 57958  56197  PERM' 
  28275                 58150  68250  TOBOL'SK 
@@ -262,10 +266,12 @@
  34172                 51556  46039  SARATOV 
  34247                 50416  41050  KALACH 
  34300                 49966  36133  KHARKIV 
+ 34467                 48783  44333  VOLGOGRAD 
  34560                 48783  44350  VOLGOGRAD 
  34731                 47250  39816  ROSTOV-NA-DONU 
  34858                 45916  43350  DIVNOE 
  34880                 46283  47983  ASTRAHAN' 
+ 34882                 46283  47983  ASTRAHAN' 
  35121                 51692  55078  ORENBURG 
  35229                 50283  57150  AKTOBE 
  35394                 49800  73150  KARAGANDA 
@@ -274,9 +280,11 @@
  36003                 52300  76933  PAVLODAR 
  36096                 51710  94491  KYZYL 
  36872                 43363  77004  ALMATY 
+ 37011                 44100  39033  TUAPSE 
  37018                 44100  39033  TUAPSE 
  37054                 44216  43100  MINERAL'NYE VODY 
- 37259                 43016  47483  MAHACHKALA 
+ 37055                 44216  43100  MINERAL'NYE VODY 
+ 37259                 43000  47500  MAHACHKALA 
  37789                 40216  44501  YEREVAN AERO 
  37860                 40533  50000  MASHTAGA 
  37985                 38733  48833  LANKARAN 
@@ -433,6 +441,7 @@
  48657                  3783 103216  KUANTAN 
  48698                  1366 103983  SINGAPORE/CHANGI AIRPORT 
  48820                 21033 105800  HA NOI 
+ 48839                 20133 107716  BACH LONG VI 
  48855                 16066 108350  DA NANG 
  48900                 10816 106666  TAN SON HOA 
  50527                 49250 119700  HAILAR 
@@ -457,7 +466,7 @@
  52836                 36300  98100  DOULAN 
  52866                 36716 101750  XINING 
  52983                 35866 104150  YU ZHONG 
- 53068                 43650 112000  ERENHOT 
+ 53068                 43633 111950  ERENHOT 
  53463                 40816 111683  HOHHOT 
  53513                 40733 107366  LINHE 
  53614                 38466 106200  YINCHUAN 
@@ -481,7 +490,7 @@
  56080                 35000 102900  HEZUO 
  56137                 31150  97166  QAMDO 
  56146                 31616 100000  GARZE 
- 56187                 30700 103833  WENJIANG 
+ 56187                 30750 103866  WENJIANG 
  56294                 30666 104016  CHENGDU             
  56571                 27900 102266  XICHANG 
  56691                 26866 104283  WEINING 
@@ -961,7 +970,7 @@
  91938                -17555 210385  TAHITI-FAAA 
  91943                -14474 214961  TAKAROA 
  91948                -23130 225034  MANGAREVA 
- 91954                -23344 210522  TUBUAI 
+ 91954                -23369 210475  TUBUAI 
  91958                -27618 215665  RAPA 
  91997                -29250 182083  RAOUL ISLAND,  KERMADEC IS. 
  92035                 -9383 147216  PORT MORESBY W.O. 
@@ -971,9 +980,9 @@
  93308                -39010 174176  NEW PLYMOUTH AERODROME 
  93417                -40904 174983  PARAPARAUMU AERODROME 
  93614                -42714 170983  HOKITIKA AERODROME 
- 93844                -46417 168330  INVERCARGILL AIRPORT 
+ 93844                -46410 168317  INVERCARGILL AIRPORT 
  93986                -43956 183433  CHATHAM ISLAND 
- 93997                -29243 182071  RAOUL ISLAND, KERMADEC IS. 
+ 93997                -29244 182071  RAOUL ISLAND, KERMADEC IS. 
  94120                -12423 130892  DARWIN AIRPORT 
  94150                -12274 136820  GOVE AIRPORT 
  94170                -12677 141920  WEIPA AERO 
@@ -1030,7 +1039,7 @@
  96749                 -6116 106650  JAKARTA/SOEKARNO-HATTA 
  96781                 -6900 107583  BANDUNG/HUSEIN 
  96935                 -7366 112766  SURABAYA/JUANDA 
- 96996                -12183  96833  COCOS ISLAND AERO 
+ 96996                -12189  96834  COCOS ISLAND AERO 
  97014                  1533 124916  MENADO/ SAM RATULANGI 
  97072                  -683 119733  PALU/MUTIARA 
  97180                 -5066 119550  UJUNG PANDANG/HASANUDDIN 
