@@ -63,7 +63,7 @@ else
 
 
   # Load appropriate modules
-  . /usr/local/apps/module/init/${SHELL##*/}.in
+  . /usr/local/apps/module/init/ksh.in
 
    module load version/1.114
    module load ecmwf
