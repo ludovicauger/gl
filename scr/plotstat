@@ -37,7 +37,7 @@ WEBCALL="$HM_LIB/util/monitor/WebgraF/bin/WebgraF -p $EXP -b $EXTRARCH/WebgraF"
 [[ -s $EXTRARCH/WebgraF ]] || mkdir -p $EXTRARCH/WebgraF
 $WEBCALL -I "Monitoring for $EXP"
 
-cat > satarea.js << EOF
+cat > amsuaarea.js << EOF
 title='HARMONIE maps of amsua departures and bias-correction'
 v[0]=['amsua']
 t[0]=['amsua']
@@ -52,11 +52,34 @@ t[4]=['ob(raw)-fg','ob-fg','ob-an','bcorr']
 v[5]=['gen_date','YYYYMMDDHH',$DTG,$DTGBEG,$FCINT]
 t[5]=['gen_date','YYYYMMDDHH',$DTG,$DTGBEG,$FCINT]
 mname=['Instrument','Satellite','Dum','Channel','Type','Date']
-pdir='satarea/'
+pdir='amsuaarea/'
 ext='png'
 EOF
 
-$WEBCALL -e satarea -f satarea.js
+$WEBCALL -e amsuaarea -f amsuaarea.js
+
+
+cat > amsubarea.js << EOF
+title='HARMONIE maps of amsua departures and bias-correction'
+v[0]=['amsub']
+t[0]=['amsub']
+v[1]=['noaa15','noaa16','noaa18','noaa19','metop']
+t[1]=['NOAA15','NOAA16','NOAA18','NOAA19','METOP']
+v[2]=['bt_area']
+t[2]=['bt_area']
+v[3]=[3,4,5]
+t[3]=[3,4,5]
+v[4]=['fgdepraw','fgdep','andep','bcorr']
+t[4]=['ob(raw)-fg','ob-fg','ob-an','bcorr']
+v[5]=['gen_date','YYYYMMDDHH',$DTG,$DTGBEG,$FCINT]
+t[5]=['gen_date','YYYYMMDDHH',$DTG,$DTGBEG,$FCINT]
+mname=['Instrument','Satellite','Dum','Channel','Type','Date']
+pdir='amsubarea/'
+ext='png'
+EOF
+
+$WEBCALL -e amsubarea -f amsubarea.js
+
 
 cat > obstat.js << EOF
 title='HARMONIE usage maps and departues of conventional observations'
@@ -167,7 +190,7 @@ cat  >rejstat.dat <<**EOF**
   rm -f *.ps *.png fig.tar
 
   #######################################################
-  #               SATELITES                             #
+  #               SATELITE ATOVS AMSUA                  #
   #######################################################
 
   #
@@ -187,6 +210,7 @@ cat  >rejstat.dat <<**EOF**
     lairep=.false.,
     ltemp=.false.,
     lamsua=.true.,
+    lamsub=.false.
     lpreplo=.false.,
 /
 **EOF**
@@ -194,8 +218,9 @@ cat  >rejstat.dat <<**EOF**
   # Run executable
   $BINDIR/rejstat
 
+
   # Plot maps
-  $HM_LIB/util/monitor/scr/plotsatmap.job $JY$JM$JD $JH
+  $HM_LIB/util/monitor/scr/plotamsuamap.job $JY$JM$JD $JH
 
   for F in $( $HM_LIB/util/monitor/scr/Create_file_list.pl .png ) ; do
     # If plot and tar file exist
@@ -206,7 +231,54 @@ cat  >rejstat.dat <<**EOF**
       tar cvf fig.tar $F
     fi
   done
-  [ -s fig.tar ] && $WEBCALL -e satarea -f fig.tar
+  [ -s fig.tar ] && $WEBCALL -e amsuaarea -f fig.tar
+  rm -f *.ps *.png fig.tar
+
+  $WEBCALL -t
+
+
+  #######################################################
+  #               SATELITE ATOVS AMSUB                  #
+  #######################################################
+
+  #
+  # Create ASCII file with usage
+  #
+  # Link input file
+  ln -sf ccma_$DTG fort.10
+  # Generate namelist
+  cat  >rejstat.dat <<**EOF**
+&rejstat
+    lsatob=.false.,
+    lsynop=.false.,
+    lmetar=.false.,
+    lship=.false.,
+    ldribu=.false.,
+    lpilot=.false.,
+    lairep=.false.,
+    ltemp=.false.,
+    lamsua=.false.,
+    lamsub=.true.
+    lpreplo=.false.,
+/
+**EOF**
+
+  # Run executable
+  $BINDIR/rejstat
+
+  # Plot maps
+  $HM_LIB/util/monitor/scr/plotamsubmap.job $JY$JM$JD $JH
+
+  for F in $( $HM_LIB/util/monitor/scr/Create_file_list.pl .png ) ; do
+    # If plot and tar file exist
+    if [ -s $F -a -s fig.tar ]; then
+      tar rvf fig.tar $F
+    # For first plot also create tar file
+    elif [ -s $F ]; then 
+      tar cvf fig.tar $F
+    fi
+  done
+  [ -s fig.tar ] && $WEBCALL -e amsubarea -f fig.tar
   rm -f *.ps *.png fig.tar
 
   $WEBCALL -t
@@ -219,7 +291,6 @@ fi
 
 # Fix softlinks
 $HM_LIB/util/monitor/scr/Link2file $EXTRARCH/WebgraF || exit
-
 
 # Normal exit 
 cd $WRK

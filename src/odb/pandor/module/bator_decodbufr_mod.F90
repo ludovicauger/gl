@@ -867,6 +867,7 @@ END SUBROUTINE hirs
 !**************************************************************************************************
 SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,iterr)
 
+  USE BATOR_MODULE, ONLY   : BATOUT, LMFBUFR 
   INTEGER(KIND=jpim), INTENT(INOUT) :: kobs
   INTEGER(KIND=jpib), INTENT(INOUT) :: kw
   INTEGER(kind=jpim), INTENT(IN)    :: kel, kfic
@@ -874,17 +875,21 @@ SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
   INTEGER(KIND=jpim)                :: j, jc, iobs0
   INTEGER(KIND=jpim)                :: ifov,iscl
+  INTEGER(KIND=jpim)                :: i_fov,i_scn,ibox,j_scn,n_channel 
   INTEGER(KIND=jpim)                :: num_sat, sensor, inddate, iprodsec
   INTEGER(KIND=jpib)                :: kw0
+  REAL(KIND=jprb)                   :: rcount,angle 
   REAL(KIND=jprb)                   :: vlat, vlon
   REAL(KIND=jprb)                   :: zhook_handle
 
   IF (lhook) CALL Dr_Hook('AMSUB',0,zhook_handle)
 
   iobs0    = kobs
+  j_scn    = 0
 
 ! - boucle sur les subsets
     DO j=0, ksup(6)-1
+    j_scn = j_scn + 1
 
 ! --- recuperation et test du SID
       IF (values(j*kel+tconfig%iindice(001007)) /= rabsi) THEN
@@ -894,20 +899,52 @@ SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,iterr)
         iterr(1) = iterr(1) + 1
         CYCLE
       ENDIF
-
 ! --- recuperation et test du Field Of View et Scanline Number
       IF (values(j*kel+tconfig%iindice(005043)) /= rabsi .AND. values(j*kel+tconfig%iindice(005041)) /= rabsi) THEN
         ifov = NINT(values(j*kel+tconfig%iindice(005043)))
         iscl = NINT(values(j*kel+tconfig%iindice(005041)))
       ELSE
+       if (values(j*kel+25) /= RABSI) then                                                                       
+        angle=values(j*kel+25)                                                                                   
+        ibox=0                                                                                                   
+        i_fov=0                                                                                                  
+       fov : DO rcount=58.,-58.,-4.                                                                              
+         ibox=ibox+1                                                                                             
+         if ((angle<(rcount+2.)) .AND. (angle>(rcount-2.))) then                                                 
+           if (ksec1(3) /= 254 .or. nint(values(j*kel+7)) == 4 ) then                                            
+             i_fov = ibox                                                                                        
+           else                                                                                                  
+             i_fov = ibox + 1                                                                                    
+           endif                                                                                                 
+         endif                                                                                                   
+         ifov=i_fov                                                                                              
+         iscl=i_fov                                                                                              
+         if (i_fov /= 0) EXIT fov                                                                                
+        ENDDO fov                                                                                                
+       else 
         iterr(4) = iterr(4) + 1
         CYCLE
+       endif
       ENDIF
 
+! ----->> recuperation et test du ScanLine Number                                                                
+                                                                                                                       
+      if (values(j*kel+11) /= RABSI ) then                                                                         
+        i_scn = nint(values(j*kel+11))                                                                             
+       else                                                                                                         
+        if (values(j*kel+25) /= RABSI) then                                                                        
+          iscl = j_scn                                                                                              
+        else                                                                                                       
+          iterr(4) = iterr(4) + 1                                                                                  
+          cycle 
+        endif                                                                                                      
+      endif    
 ! --- selection des observation en FOV et SCANLINE
+     IF (LMFBUFR) THEN 
       IF (.NOT.(SelSclAndFov(iscl,ifov,ts_amsub(num_sat)%t_select))) THEN
         CYCLE
       ENDIF
+     ENDIF
 
 ! --- recuperation et test des Latitude et Longitude
       vlat = values(j*kel+tconfig%iindice(005001))
@@ -926,8 +963,15 @@ SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,iterr)
       ENDIF
 
 ! --- recuperation du sensor et traitement 
-      IF (values(j*kel+tconfig%iindice(002048)) /= rabsi) THEN
-        sensor = NINT(values(j*kel+tconfig%iindice(002048)))
+!     IF (values(j*kel+tconfig%iindice(002048)) /= rabsi) THEN
+!       sensor = NINT(values(j*kel+tconfig%iindice(002048)))
+     if (int(values((j)*kel+7)) == 4) values((j)*kel+8)=15
+     if (int(values((j)*kel+7)) == 207) values((j)*kel+8)=4
+     if (int(values((j)*kel+7)) == 208) values((j)*kel+8)=4
+     if (int(values((j)*kel+7)) == 209) values((j)*kel+8)=4
+     if (int(values((j)*kel+7)) == 223) values((j)*kel+8)=15
+      IF (values(j*kel+8) /= rabsi) THEN
+        sensor = NINT(values(j*kel+8))
         SELECT CASE (ts_amsub(num_sat)%t_satsens%ModSensor)
         CASE (-1)
         CASE (-9)
@@ -941,7 +985,6 @@ SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,iterr)
         iterr(6) = iterr(6) + 1
         CYCLE
       ENDIF
-
 ! --- recuperation et controle du sous-centre d'origine
       iprodsec = ksec1(16)
       IF (iprodsec == 0 .AND. values(j*kel+tconfig%iindice(001034)) /= RABSI ) THEN
@@ -963,21 +1006,22 @@ SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,iterr)
       zent(kobs,NCILON) = vlon
       zent(kobs,NCIRLN) = ktdlst(1)
 
-      if (num_sat == 4) sensor=15
 !     The line above will cure the problem (airs for mhs) only for METOP-I             
 !     MHS as well for other satellites in the EARS stream (noaa18, noaa19) 
       if ( ksec1(3) == 254 ) then
-        if ( sensor == 11 ) sensor=15
+        if ( ( sensor == 11 ) .and. ( num_sat /= 209 ) ) sensor=15
+        if ( ( sensor == 11 ) .and. ( num_sat == 209 ) ) sensor=4
       endif
-                     
-      if (num_sat == 209) sensor=4
-      if (num_sat == 223) sensor=15
-
+ 
       zentsup(kobs,1)   = sensor
       zentsup(kobs,2)   = iscl
       zentsup(kobs,3)   = ifov
       zentsup(kobs,5)   = values(j*kel+tconfig%iindice(007001))   ! hauteur station
-      zentsup(kobs,6)   = values(j*kel+tconfig%iindice(007024))   ! sat. zenith angle
+      IF (LMFBUFR) THEN 
+        zentsup(kobs,6)   = values(j*kel+tconfig%iindice(007024))   ! sat. zenith angle
+      ELSE
+        zentsup(kobs,6)   = ABS(values(j*kel+tconfig%iindice(007024)))   ! sat. zenith angle
+      END IF 
       zentsup(kobs,7)   = values(j*kel+tconfig%iindice(005021))   ! azimuth
       zentsup(kobs,9)   = values(j*kel+tconfig%iindice(007025))   ! solar zenith angle
       zentsup(kobs,10)  = values(j*kel+tconfig%iindice(005022))   ! solar azimuth
@@ -985,8 +1029,18 @@ SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,iterr)
 
 
       kw0 = 0
+      n_channel=0
 
       DO jc=0, tconfig%icheck(1) - 1
+
+        if ((num_sat==4) .AND. (n_channel <= 5)) then                                                                                                                                              
+           n_channel=n_channel + 1                                                                                                                                                                 
+           values(j*kel+tconfig%iindice(002150)+(jc*6))=n_channel+42                                                                                                                               
+        else if (num_sat==4) then                                                                                                                                                                  
+           n_channel=1                                                                                                                                                                             
+           values(j*kel+tconfig%iindice(002150)+(jc*6))=n_channel+42                                                                                                                               
+        endif
+ 
         IF (values(j*kel+tconfig%iindice(012063)+(jc*6)) /= rabsi .AND. &
           & SelChannels(NINT(values(j*kel+tconfig%iindice(002150)+(jc*6)))-42,TS_AMSUB(num_sat)%t_select)) THEN
           kw0                = kw0 + 1
@@ -1025,6 +1079,7 @@ END SUBROUTINE amsub
 !**************************************************************************************************
 SUBROUTINE Amsua(kobs,kw,kel,kfic,tconfig,iterr)
 
+  USE BATOR_MODULE, ONLY   : BATOUT, LMFBUFR
   INTEGER(KIND=jpim), INTENT(INOUT) :: kobs
   INTEGER(KIND=jpib), INTENT(INOUT) :: kw
   INTEGER(KIND=jpim), INTENT(IN)    :: kel, kfic
@@ -1033,15 +1088,19 @@ SUBROUTINE Amsua(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim)                :: j, jc, iobs0
   INTEGER(KIND=jpim)                :: ifov,iscl,num_sat,sid_prov,inddate,iprodsec
   INTEGER(KIND=jpib)                :: kw0
+  INTEGER(KIND=jpim)                :: i_fov,i_scn,ibox,j_scn
+  REAL(KIND=jprb)                   :: rcount,angle
   REAL(KIND=jprb)                   :: vlat, vlon, diffzen
   REAL(KIND=jprb)                   :: zhook_handle
 
   IF (lhook) CALL Dr_Hook('AMSUA',0,zhook_handle)
 
   iobs0    = kobs
+  j_scn    = 0
 
 ! - boucle sur les subsets
     DO j=0, ksup(6)-1
+     j_scn = j_scn + 1 
 
 ! --- recuperation et test du SID
       IF (values(j*kel+tconfig%iindice(001007)) /= rabsi) THEN
@@ -1067,15 +1126,51 @@ SUBROUTINE Amsua(kobs,kw,kel,kfic,tconfig,iterr)
         ifov = NINT(values(j*kel+tconfig%iindice(005043)))
         iscl = NINT(values(j*kel+tconfig%iindice(005041)))
       ELSE
-        iterr(4) = iterr(4) + 1
-        CYCLE
+           !/Fix amsu scanline from scan angle here                                                                 
+        if (values((j)*kel+25) /= RABSI) then                                                                    
+                                                                                                                                
+           angle=values((j)*kel+25)                                                                              
+           ibox=0                                                                                                
+           i_fov=0                                                                                               
+        fov : DO rcount=58.,-58.,-4.                                                                          
+                ibox=ibox+1                                                                                        
+             if ((angle<(rcount+2.)) .AND. (angle>(rcount-2.))) then                                            
+                if (ksec1(3) /= 254 .or. nint(values((j)*kel+7)) == 4 ) then                                    
+                   i_fov = ibox                                                                                 
+                else                                                                                            
+                   i_fov = ibox + 1                                                                             
+                endif                                                                                           
+             endif                                                                                              
+             ifov=i_fov                                                                                         
+             iscl=i_fov                                                                                         
+                                                                                                            
+             if (i_fov /= 0) EXIT fov                                                                           
+             ENDDO fov
+         else
+           iterr(4) = iterr(4) + 1
+           CYCLE
+         endif  
       ENDIF
 
+! ----->> recuperation et test du ScanLine Number                                                           
+                                                                                                                          
+      if (values((j)*kel+11) /= RABSI ) then                                                                      
+         iscl = nint(values((j)*kel+11))                                                                          
+      else                                                                                                        
+      if (values((j)*kel+25) /= RABSI) then                                                                    
+         iscl = j_scn                                                                                          
+      else                                                                                                     
+         iterr(4) = iterr(4) + 1                                                                               
+         cycle 
+        endif                                                                                                    
+      endif
+      
 ! --- selection des observations en FOV et SCANLINE
+    IF (LMFBUFR) THEN
       IF (.NOT.(SelSclAndFov(iscl,ifov,ts_amsua(sid_prov)%t_select))) THEN
         CYCLE
       ENDIF
-
+    ENDIF
 ! --- recuperation et test des Latitude et Longitude
       vlat = values(j*kel+tconfig%iindice(005001))
       vlon = values(j*kel+tconfig%iindice(006001))
@@ -1126,7 +1221,11 @@ SUBROUTINE Amsua(kobs,kw,kel,kfic,tconfig,iterr)
       zentsup(kobs,2)   = iscl
       zentsup(kobs,3)   = ifov
       zentsup(kobs,5)   = values(j*kel+tconfig%iindice(007001))   ! hauteur station
-      zentsup(kobs,6)   = values(j*kel+tconfig%iindice(007024))   ! sat. zenith angle
+      IF (LMFBUFR) THEN
+         zentsup(kobs,6)   = values(j*kel+tconfig%iindice(007024))   ! sat. zenith angle
+      ELSE
+         zentsup(kobs,6)   = ABS(values(j*kel+tconfig%iindice(007024)))   ! sat. zenith angle
+      END IF   
       zentsup(kobs,7)   = values(j*kel+tconfig%iindice(005021))   ! azimuth
       zentsup(kobs,9)   = values(j*kel+tconfig%iindice(007025))   ! solar zenith angle
       zentsup(kobs,10)  = values(j*kel+tconfig%iindice(005022))   ! solar azimuth

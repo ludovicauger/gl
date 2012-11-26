@@ -393,7 +393,19 @@ sub Harmonie_domains{
       'BDNLON' => '400',                               # Number of points in intermediate area (x)
       'BDNLAT' => '432',                               # Number of points in intermediate area (y)
    },
-   'DKA'=>{
+   'DKCOEXP'=>{
+      'TSTEP'  => '60',                                # Time step
+      'NLON'   => '648',                               # Number of points (x=>{
+      'NLAT'   => '648',                               # Number of points (y=>{
+      'LONC'   => '9.9',                               # Longitude of domain centre (degrees=>{
+      'LATC'   => '56.3',                              # Latitude of domain center (degrees=>{
+      'LON0'   => '0.0',                               # Reference longitude of the projection (degrees=>{
+      'LAT0'   => '56.3',                              # Reference latitude of the projection (degrees=>{
+      'GSIZE'  => '2500.',                             # Grid size in meters (x,y=>{
+      'BDNLON' => '675',                               # Number of points in intermediate area (x=>{
+      'BDNLAT' => '675',                               # Number of points in intermediate area (y=>{
+  },
+  'DKA'=>{
       'TSTEP'  => '60',                                 # Time step
       'NLON'   => '800',                                # Number of points (x)
       'NLAT'   => '600',                                # Number of points (y)
@@ -404,7 +416,7 @@ sub Harmonie_domains{
       'GSIZE'  => '2500.',                              # Grid size in meters (x ,y)
       'BDNLON' => '864',                                # Number of points in intermediate area (x)
       'BDNLAT' => '640',                                # Number of points in in termediate area (y)
-   },
+  },
    'GREENLAND'=>{
       'TSTEP'  => '150',                               # Time step
       'NLON'   => '576',                               # Number of points (x)

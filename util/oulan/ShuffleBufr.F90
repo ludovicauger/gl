@@ -55,7 +55,7 @@
       CHARACTER(len=200) :: COUTFILE(MAXT)
       LOGICAL :: LFILE,LEXIST, SKIPTHISMES,LINP,LRECORD,LSHIP,LAMSU
       INTEGER :: IARGC
-      INTEGER :: ISENSOR,ISATID
+      INTEGER :: ISENSOR,ISATID,ICHANNR
 !--- Bufr specifics
 #include "oulan_yombufr.h"
       INTEGER ::  KSUP(JSUP),KSEC0(JSEC0),KSEC1(JSEC1),KSEC2(JSEC2),&
@@ -623,6 +623,7 @@
                        IF( VALUES(JJ).LT.1.E+38 ) THEN
                           IF( NTDEXP(JJ).EQ.2048) ISENSOR=NINT(VALUES(JJ))
                           IF( NTDEXP(JJ).EQ.1007) ISATID =NINT(VALUES(JJ))
+                          IF( NTDEXP(JJ).EQ.2150) ICHANNR =NINT(VALUES(JJ))
                        END IF
                     END DO
 
@@ -638,14 +639,26 @@
                 & .and. ISATID .le. 10 ) THEN
                         KTYPE=18        
                         NMHS=NMHS+1
-                ELSEIF (ISENSOR .eq. 15 .and. ISATID .ge. 206 &  ! ATOVS-MHS
-                & .and. ISATID .le. 224 ) THEN
-                        KTYPE=18
-                        NMHS=NMHS+1
+		ELSEIF (ISENSOR .eq. 11 .and. ISATID .ge. 3 & 	! METOP-MHS
+		& .and. ISATID .le. 10 ) THEN
+			KTYPE=18	
+			NMHS=NMHS+1
+        ELSEIF (ISENSOR .eq. 15 .and. ISATID .ge. 206 &  ! ATOVS-MHS
+        & .and. ISATID .le. 224 ) THEN
+            KTYPE=18
+            NMHS=NMHS+1
+        ELSEIF (ISENSOR .eq. 11 .and. ISATID .ge. 206 &  ! ATOVS-MHS
+        & .and. ISATID .le. 224 ) THEN
+            KTYPE=18
+            NMHS=NMHS+1
                 ELSE                                             ! SKIP
                         NATOTHER=NATOTHER+1
                         SKIPTHISMES=.TRUE.
                 END IF
+        IF (ISENSOR .eq. 0 .and. ICHANNR .eq. 15) THEN
+           KTYPE=18
+           NMHS=NMHS+1
+        ENDIF
 
                 IF (      (ISATID .ne. 3 ) .and. &        ! METOP-A
                 &  (ISATID .ne. 4 ) .and. &        ! METOP-B

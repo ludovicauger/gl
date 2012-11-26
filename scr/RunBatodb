@@ -56,7 +56,7 @@ NPOOLS=${NPOOLS_CANARI:-$NPOOLS}
 #-- get blacklist files
 cp ${HM_LIB}/nam/LISTE_NOIRE_DIAP . || \
                 { echo "No BLACKLIST to run OULAN!" ; exit 1 ; }
-cp ${HM_LIB}/nam/LISTE_LOC . || \
+cp ${HM_LIB}/nam/LISTE_LOC ./LISTE_LOC || \
                 { echo "No LOCAL_BLACKLIST to run OULAN!" ; exit 1 ; }
 
 $BINDIR/domain_prop $CLIMDIR/m$MM -f -LOW_LEFT > $WRK/foo$$ || exit
@@ -254,18 +254,21 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
 
           echo "conv     OBSOUL   conv             ${YMD} ${HH}">> refdata
           ln -sf $OBSOUL ./OBSOUL.conv
+          cp ${HM_LIB}/nam/param_bator.cfg ./param.cfg
         fi
 
         # AMV
         if [ $AMV_OBS -eq 1 ]; then
           echo "geow     BUFR     geowind          ${YMD} ${HH}">>refdata
           ln -sf $WRK/oulan/sato7 ./BUFR.geow
+          cp ${HM_LIB}/nam/param_bator.cfg ./param.cfg
         fi
     
         # GPS-RO 
         if [ $LIMB_OBS -eq 1 ]; then
           echo "gpsro    BUFR     gpsro            ${YMD} ${HH}">>refdata
           ln -sf $WRK/oulan/gpsro ./BUFR.gpsro
+          cp ${HM_LIB}/nam/param_bator.cfg ./param.cfg
         fi
 
       # ASCAT observations 
@@ -274,8 +277,8 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
         if [ $SCATT_OBS -eq 1 ]; then
           echo "ascat    BUFR     ascat            ${YMD} ${HH}">>refdata
           ln -sf $WRK/oulan/ascat ./BUFR.ascat
+          cp ${HM_LIB}/nam/param_bator.cfg ./param.cfg
         fi
- 
       # AMSU-A observations
       elif [ $base = "amsua" ] ; then
         # AMSU-A
@@ -291,13 +294,13 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
           ln -sf $WRK/oulan/amsub ./BUFR.amsub
           cp ${HM_LIB}/nam/param_bator.cfg.amsub ./param.cfg
         fi
-  
       # IASI
       elif [ $base = "iasi"  ] ; then
         if [ $IASI_OBS -eq 1 ]; then
           echo "iasi     BUFR     iasi             ${YMD} ${HH}">>refdata
           ln -sf $WRK/oulan/iasi ./BUFR.iasi
           cp ${HM_LIB}/const/sat_const/iasichannels ./iasichannels
+          cp ${HM_LIB}/nam/param_bator.cfg ./param.cfg
         fi
       fi
     else

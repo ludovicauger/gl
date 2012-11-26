@@ -37,7 +37,7 @@ WEBCALL="$HM_LIB/util/monitor/WebgraF/bin/WebgraF -p $EXP -b $EXTRARCH/WebgraF"
 [[ -s $EXTRARCH/WebgraF ]] || mkdir -p $EXTRARCH/WebgraF
 $WEBCALL -I "Monitoring for $EXP"
 
-cat > satbias.js << EOF
+cat > amsuabias.js << EOF
 title='HARMONIE daily time-series of satelite bias correction'
 v[0]=['amsua_noaa15','amsua_noaa16','amsua_noaa18','amsua_noaa19','amsua_metop']
 t[0]=['NOAA15','NOAA16','NOAA18','NOAA19','METOP']
@@ -46,17 +46,36 @@ t[1]=v[1]
 v[2]=['gen_date','YYYYMMDDHH',$DTG,$DTGBEG,$FCINT]
 t[2]=['gen_date','YYYYMMDDHH',$DTG,$DTGBEG,$FCINT]
 mname=['Satellite','Channel','Date']
-pdir='satbias/'
+pdir='amsuabias/'
 ext='png'
 EOF
 
-$WEBCALL -e satbias -f satbias.js
+$WEBCALL -e amsuabias -f amsuabias.js
+
+
+cat > amsubbias.js << EOF
+title='HARMONIE daily time-series of satelite bias correction'
+v[0]=['amsub_noaa15','amsub_noaa16','amsub_noaa18','amsub_noaa19','amsub_metop']
+t[0]=['NOAA15','NOAA16','NOAA18','NOAA19','METOP']
+v[1]=['ch_3','ch_4','ch_5']
+t[1]=v[1]
+v[2]=['gen_date','YYYYMMDDHH',$DTG,$DTGBEG,$FCINT]
+t[2]=['gen_date','YYYYMMDDHH',$DTG,$DTGBEG,$FCINT]
+mname=['Satellite','Channel','Date']
+pdir='amsubbias/'
+ext='png'
+EOF
+
+$WEBCALL -e amsubbias -f amsubbias.js
+
 
 #
 # Loop over assimilation cycles
 #
-DTG_START=$DTGBEG
-DTG_END=$DTGEND
+dat=`mandtg ${DTG} + -234`
+DTG_START=${dat}
+mandtg ${dat} -gt ${DTGBEG} || DTG_START=$DTGBEG 
+DTG_END=$DTG
 INT_HH=$FCINT
 CURDTG=$DTG_START
 
@@ -103,6 +122,7 @@ while [ "$CURDTG" -le "$DTG_END" ]; do
     lairep=.false.,
     ltemp=.false.,
     lamsua=.true.,
+    lamsub=.true.,
     lpreplo=.true.,
 /
 **EOF**
@@ -111,12 +131,14 @@ while [ "$CURDTG" -le "$DTG_END" ]; do
       # Run executable
       $BINDIR/satbimon || exit
 
-      for FILE in amsua_noaa15 amsua_noaa16 amsua_noaa17 amsua_noaa18 amsua_noaa19 amsua_aqua amsua_metop; do
+      for FILE in amsua_noaa15 amsua_noaa16 amsua_noaa17 amsua_noaa18 amsua_noaa19 amsua_aqua amsua_metop \
+                  amsub_noaa15 amsub_noaa16 amsub_noaa17 amsub_noaa18 amsub_noaa19 amsub_aqua amsub_metop   ; do
         cp ${FILE}_hist.dat  $EXTRARCH/${FILE}_hist_${date}_${time}
       done
     fi
 
     # STEP II: Sort in different channels on different sensors
+    # AMSU-A
     count1=1
     count2=15
     while [ "$count1" -le "15" ]; do
@@ -128,9 +150,27 @@ while [ "$CURDTG" -le "$DTG_END" ]; do
       count1=$(( $count1 + 1 ))
       count2=$(( $count2 - 1 ))
     done
+    
+    DAY=`echo $CURDTG | cut -c1-8`
+
+    # AMSU-B/MHS
+    count1=1
+    count2=5
+    while [ "$count1" -le "5" ]; do
+      for FILE in amsub_noaa18 amsua_metop; do
+        awk 'NR==nbr{print $3 }' nbr=$count1 $EXTRARCH/${FILE}_hist_${date}_${time} >> ${FILE}_fgdep_ch_${count2}_tm_${JH}.dat
+        awk 'NR==nbr{print $4 }' nbr=$count1 $EXTRARCH/${FILE}_hist_${date}_${time} >> ${FILE}_andep_ch_${count2}_tm_${JH}.dat
+        awk 'NR==nbr{print $5 }' nbr=$count1 $EXTRARCH/${FILE}_hist_${date}_${time} >> ${FILE}_fgbi_ch_${count2}_tm_${JH}.dat
+      done
+      count1=$(( $count1 + 1 ))
+      count2=$(( $count2 - 1 ))
+    done
 
     DAY=`echo $CURDTG | cut -c1-8`
+
+
     # STEP III: Plotting
+    # AMSU-A
     for FILE in amsua_noaa15 amsua_noaa16 amsua_noaa17 amsua_noaa18 amsua_noaa19 amsua_aqua amsua_metop; do
       for ch in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
         OUTPUT=${FILE}_ch_${ch}_${DAY}${JH}
@@ -150,6 +190,9 @@ EOF
 
         gnuplot < pfil || echo ""
 
+      done
+    done
+
         rm -f fig.tar
         for F in $( $HM_LIB/util/monitor/scr/Create_file_list.pl .png ) ; do
           # If plot and tar file exist
@@ -160,14 +203,51 @@ EOF
             tar cvf fig.tar $F
           fi
         done
-        [ -s fig.tar ] && $WEBCALL -e satbias -f fig.tar
+        [ -s fig.tar ] && $WEBCALL -e amsuabias -f fig.tar
         rm -f *.ps *.png
+
+    # AMSU-B
+    for FILE in amsub_noaa18 amsub_metop; do
+      for ch in 1 2 3 4 5; do
+        OUTPUT=${FILE}_ch_${ch}_${DAY}${JH}
+        cat <<EOF > pfil
+set terminal png
+set xlabel "DAY"
+set ylabel "K"
+set title "${OUTPUT}"
+set output "${OUTPUT}.png"
+set datafile missing "0.00000000"
+set grid
+plot [ ] [-1.5:1.5] \
+"${FILE}_fgbi_ch_${ch}_tm_${JH}.dat" title "OB-FG RAW" with lines lw 2,\
+"${FILE}_fgdep_ch_${ch}_tm_${JH}.dat" title "OB-FG VBC" with lines lw 2,\
+"${FILE}_andep_ch_${ch}_tm_${JH}.dat" title "OB-AN VBC" with lines lw 2
+EOF
+
+        gnuplot < pfil || echo ""
+
       done
     done
+
+        rm -f fig.tar
+        for F in $( $HM_LIB/util/monitor/scr/Create_file_list.pl .png ) ; do
+          # If plot and tar file exist
+          if [ -s $F -a -s fig.tar ]; then
+            tar rvf fig.tar $F
+          # For first plot also create tar file
+          elif [ -s $F ]; then
+            tar cvf fig.tar $F
+          fi
+        done
+        [ -s fig.tar ] && $WEBCALL -e amsubbias -f fig.tar
+        rm -f *.ps *.png
+
   else
    echo "No CCMA extract for $CURDTG"
   fi
+
   CURDTG=`mandtg $CURDTG + ${INT_HH}`
+
 done
 
 # Fix softlinks
