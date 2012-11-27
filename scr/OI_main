@@ -56,13 +56,26 @@ else
 fi
 
 # Snow analysis from CANARI updated in OI_MAIN 
-LAESNM=.TRUE.
+if [ "$HH" -eq "06" ]; then
+  LAESNM=.TRUE.
+else
+  LAESNM=.FALSE.
+fi
+
+# Extrapolation of surface fields is performed only first cycle
+BEG_DIFF=`mandtg $DTG - $DTGBEG`
+if [ $BEG_DIFF -gt 6 ]; then
+  LEXTRAP_NATURE=.FALSE.
+else
+  LEXTRAP_NATURE=.TRUE.
+fi
 
 NAMELIST=$WRK/$WDIR/namelist_sfx_oi_main
 Get_namelist sfx_oi_main $NAMELIST
 sed -e "s/=LAROME/=$LAROME/" \
     -e "s/=LECSST/=$LECSST/" \
     -e "s/=LAESNM/=$LAESNM/" \
+    -e "s/=LEXTRAP_NATURE/=$LEXTRAP_NATURE/" \
     $NAMELIST > OPTIONS.nam
 
 # Show namelist

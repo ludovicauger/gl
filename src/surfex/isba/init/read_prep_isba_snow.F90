@@ -86,7 +86,7 @@ INTEGER           :: ILUOUT         ! output file logical unit
 INTEGER           :: ILUNAM         ! namelist file logical unit
 !-------------------------------------------------------------------------------
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-NAMELIST/NAM_PREP_ISBA_SNOW/LSNOW_NTEL, CSNOW, NSNOW_LAYER, XWSNOW, XTSNOW, XRSNOW, XASNOW
+NAMELIST/NAM_PREP_ISBA_SNOW/LSNOW_NTEL, CSNOW, NSNOW_LAYER, XWSNOW, XTSNOW, XRSNOW, XASNOW,LSWEMAX,XSWEMAX
 !-------------------------------------------------------------------------------
 !NAMELIST/NAM_PREP_ISBA_SNOW/LSNOW_NTEL  ! flag to use Crocus' formulation for
 !                                       maximum water holding capacity 
@@ -106,6 +106,8 @@ IF (LNAM_READ) THEN
  CSNOW = 'D95'
  NSNOW_LAYER = 1
  LSNOW_NTEL=.FALSE.
+ LSWEMAX=.FALSE.
+ XSWEMAX=500.
  !
  CALL GET_LUOUT(HPROGRAM,ILUOUT)
  CALL OPEN_NAMELIST(HPROGRAM,ILUNAM)

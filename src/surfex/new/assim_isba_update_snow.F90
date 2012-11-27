@@ -30,6 +30,7 @@ SUBROUTINE ASSIM_ISBA_UPDATE_SNOW(YPROGRAM, KI, PSWE, PSWE_ORIG, LINITSNOW, LINC
  USE PARKIND1,         ONLY : JPRB
  USE MODD_CSTS,        ONLY : XTT
  USE MODD_SURF_PAR,    ONLY : XUNDEF
+ USE MODD_SNOW_PAR,    ONLY : XANSMIN, XANSMAX, XRHOSMIN, XRHOSMAX
 !
 ! USE MODI_ABOR1_SFX
  USE MODI_INIT_IO_SURF_n 
@@ -58,6 +59,10 @@ SUBROUTINE ASSIM_ISBA_UPDATE_SNOW(YPROGRAM, KI, PSWE, PSWE_ORIG, LINITSNOW, LINC
  REAL, DIMENSION(KI)               :: ZSWE     ! Snow before update
  REAL, DIMENSION(KI)               :: ZSWEINC
  REAL, DIMENSION(KI)               :: PTS
+!    Addtional snow fields with D95 snow scheme
+ REAL, DIMENSION(KI)               :: ZSNR     ! Snow density
+ REAL, DIMENSION(KI)               :: ZSNA     ! Snow albedo
+
 !
 !
 ! ----------------------------------------------------------------------------------
@@ -101,6 +106,24 @@ SUBROUTINE ASSIM_ISBA_UPDATE_SNOW(YPROGRAM, KI, PSWE, PSWE_ORIG, LINITSNOW, LINC
    ZSWEINC(:) = ZSWE(:) - PSWE_ORIG(:)
    WRITE(*,'("  SURFRESERV.NEIGE - min, mean, max: ",3E13.4)') MINVAL(ZSWE),MAXVAL(ZSWE),SUM(ZSWE)/KI
    WRITE(*,*) 'Mean SN increments over NATURE ',SUM(ZSWEINC)/KI
+
+   !   read additional snow fields
+#ifdef LFI
+   CFILEIN_LFI = CPREPFILE        ! input PREP file (surface fields)
+#endif
+   CALL INIT_IO_SURF_n(YPROGRAM,'NATURE','SURF  ','READ ')
+   CALL READ_SURF(YPROGRAM,'RSNOW_VEG1',ZSNR,  IRESP)
+   CALL READ_SURF(YPROGRAM,'ASNOW_VEG', ZSNA,  IRESP)
+   CALL END_IO_SURF_n(YPROGRAM)
+   CALL IO_BUFF_CLEAN_n
+
+  ! Snow albedo and density are given initial values in points 
+  ! which get initial snow in the snow analysis
+  WHERE ( PSWE_ORIG(:) < 1.0E-10 .AND. ZSWE(:)>= 1.0E-10 )
+    ZSNA(:)    = 0.5 * ( XANSMIN + XANSMAX )
+    ZSNR(:)    = 0.5 * ( XRHOSMIN + XRHOSMAX )
+  END WHERE
+
  ENDIF
 
  ! Write updated snow
@@ -114,7 +137,14 @@ SUBROUTINE ASSIM_ISBA_UPDATE_SNOW(YPROGRAM, KI, PSWE, PSWE_ORIG, LINITSNOW, LINC
  YVAR='WSNOW_VEG1'
  YPREFIX='X_Y_WSNOW_VEG1 (kg/m2)                            '
  CALL WRITE_SURF(YPROGRAM,YVAR,ZSWE,IRESP,HCOMMENT=YPREFIX)
-
+ IF ( LINC ) THEN
+   YVAR='RSNOW_VEG1'
+   YPREFIX='X_Y_RSNOW_VEG1 (kg/m3)                            '
+   CALL WRITE_SURF(YPROGRAM,YVAR,ZSNR,IRESP,HCOMMENT=YPREFIX)
+   YVAR='ASNOW_VEG'
+   YPREFIX='X_Y_ASNOW_VEG1 (%)                            '
+   CALL WRITE_SURF(YPROGRAM,YVAR,ZSNA,IRESP,HCOMMENT=YPREFIX)
+ ENDIF
  CALL END_IO_SURF_n(YPROGRAM)
  CALL IO_BUFF_CLEAN_n
 

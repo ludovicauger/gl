@@ -169,7 +169,11 @@ else
 fi
 
 # Snow analysis in CANARI
-LAESNM=.TRUE.
+if [ "$HH" -eq "06" ]; then
+  LAESNM=.TRUE.
+else
+  LAESNM=.FALSE.
+fi
 
 # Large scale mixing of first boundary file
 lsmixbc=.FALSE.

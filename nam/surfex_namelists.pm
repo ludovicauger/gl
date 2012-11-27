@@ -111,6 +111,9 @@
  NAM_PREP_ISBA=>{
    LISBA_CANOPY  => '.TRUE.,',
  },
+ NAM_PREP_ISBA_SNOW=>{
+   LSWEMAX       => '.TRUE.,',
+ },
 );
 
 %fullpos_prep=(
@@ -257,7 +260,7 @@
    CASSIM_ISBA         => '"OI",',
    LEXTRAP_WATER       => '.TRUE.,',
    LEXTRAP_SEA         => '.TRUE.,',
-   LEXTRAP_NATURE      => '.TRUE.,',
+   LEXTRAP_NATURE      => 'LEXTRAP_NATURE,',
    LREAD_SST_FROM_FILE => '.TRUE.,',
    LWATERTG2           => '.TRUE.,',
    LAESNM              => 'LAESNM,',
