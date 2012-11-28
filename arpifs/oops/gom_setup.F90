@@ -8,8 +8,6 @@ USE GOM_MOD, ONLY : TYPE_GOM
 !---------USE for rd_obs_boxes---------
 USE YOMDIMO,  ONLY : NACTIM, NOBNTVBP, NOBTOVBP
 USE YOMCT0,   ONLY : NPROC
-!---------USE for mkglobstab---------
-USE YOMGLOBS, ONLY : TGLOBS
 !---------USE for sugoms---------
 USE YOMCT0,   ONLY : NCONF
 USE YOMVAR,   ONLY : LAEOLUSAMD
@@ -21,7 +19,6 @@ TYPE(TYPE_GOM), INTENT(INOUT) :: GOM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "rd_obs_boxes.intfb.h"
-#include "mkglobstab.intfb.h"
 #include "suobsaddr.intfb.h"
 #include "sugoms.intfb.h"
 
@@ -35,12 +32,6 @@ IF(.NOT.ALLOCATED(NOBNTVBP)) allocate(NOBNTVBP(NPROC))  ! allocated in sudimo in
 IF(.NOT.ALLOCATED(NOBTOVBP)) allocate(NOBTOVBP(NPROC))  ! allocated in sudimo in IFS
 !YT  LTOVSCV=.true.             ! set =T in suvar for NCONF=1 in IFS
 CALL RD_OBS_BOXES()        ! called from obadat in IFS
-!-----------------------------------------------
-
-ALLOCATE(GOM%GLOB)
-
-!---------MKGLOBSTAB Section--------------
-CALL MKGLOBSTAB(GOM%GLOB,LDOOPS=.TRUE.)
 !-----------------------------------------------
 
 !---------SUOBSADDR Section--------------

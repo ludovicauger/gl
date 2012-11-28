@@ -56,7 +56,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SRTM_INIT',0,ZHOOK_HANDLE)
 
-CALL SUSRTMCF
+!CALL SUSRTMCF
 CALL SUSRTM
 
 !-- read in the molecular absorption coefficients

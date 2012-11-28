@@ -65,7 +65,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('RRTM_INIT_140GP',0,ZHOOK_HANDLE)
 
-CALL SURRTMCF
+!CALL SURRTMCF
 CALL SURRTFTR
 
 ! Read the absorption-related coefficients over the 16 x 16 g-points

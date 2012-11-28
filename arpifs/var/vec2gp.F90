@@ -161,7 +161,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTERFACE
 #include "surf_inq.h"
 END INTERFACE
-!#include "bgobs.intfb.h"
+#include "bgobs.intfb.h"
 #include "sc2rdg.intfb.h"
 #include "sc2wrg.intfb.h"
 #include "sigam.intfb.h"
@@ -278,17 +278,17 @@ IF(LBGOBS) THEN
     ENDIF
   ENDDO
   ZRADM(:,:)=0.0_JPRB              ! BGOBS might not perform Radiance calc.
-  !call BGOBS(cdconf,ILEN,ICH,INRCH,POROG,PGELAT,PGELAM,&
-  ! & ZSD_VF5(ist,YSD_VF%YLSM%MP5),ZSP_RR5(ist,YSP_RR%YT%MP5),ZSP_SB5(ist,1,YSP_SB%YQ%MP5),&
-  ! & ZSP_SG5(1,YSP_SG%YF%MP5),ZSD_VF5(ist,YSD_VF%YZ0F%MP5),ZVEG ,ZCI,&
-  ! & PU(ist,1),PV(ist,1),PT(ist,1),&
-  ! & PQ(ist,1) ,PO3(ist,1),PGFL(ist,1,1),PSP(ist),PPERTTS(ist),&
-  ! & PU5(ist,1),PV5(ist,1),PT5(ist,1),&
-  ! & PQ5(ist,1),PO35(ist,1),PGFL5(ist,1,1),PSP5(ist),&
-  ! & ZUPP(ist,1),ZVPP(ist,1),ZTPP(ist,1),&
-  ! & ZRPP(ist,1),ZQPP(ist,1),ZO3PP(ist,1),ZGHGPP(ist,1,1),ZGRGPP(ist,1,1),ZAEROPP(ist,1,1),&
-  ! & ZRADM(ist,1),ZZPP(ist,1),ZTCW(ist),ZTO3(ist),&
-  ! & ZRH2M(ist),ZU10M(ist),ZV10M(ist),ZT2M(ist),YDGOM,YDGOM5)
+  call BGOBS(cdconf,ILEN,ICH,INRCH,POROG,PGELAT,PGELAM,&
+   & ZSD_VF5(ist,YSD_VF%YLSM%MP),ZSP_RR5(ist,YSP_RR%YT%MP),ZSP_SB5(ist,1,YSP_SB%YQ%MP),&
+   & ZSP_SG5(1,YSP_SG%YF%MP),ZSD_VF5(ist,YSD_VF%YZ0F%MP),ZVEG ,ZCI,&
+   & PU(ist,1),PV(ist,1),PT(ist,1),&
+   & PQ(ist,1) ,PO3(ist,1),PGFL(ist,1,1),PSP(ist),PPERTTS(ist),&
+   & PU5(ist,1),PV5(ist,1),PT5(ist,1),&
+   & PQ5(ist,1),PO35(ist,1),PGFL5(ist,1,1),PSP5(ist),&
+   & ZUPP(ist,1),ZVPP(ist,1),ZTPP(ist,1),&
+   & ZRPP(ist,1),ZQPP(ist,1),ZO3PP(ist,1),ZGHGPP(ist,1,1),ZGRGPP(ist,1,1),ZAEROPP(ist,1,1),&
+   & ZRADM(ist,1),ZZPP(ist,1),ZTCW(ist),ZTO3(ist),&
+   & ZRH2M(ist),ZU10M(ist),ZV10M(ist),ZT2M(ist),YDGOM,YDGOM5)
 ELSE
 !--- calculate linearized geopotential
   call SIGAM(NPROMA,1,ZZPP(ist,1),pt(ist,1),psp(ist),ILEN,NFLEVG)

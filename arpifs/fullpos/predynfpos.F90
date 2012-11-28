@@ -50,6 +50,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMINI   , ONLY : LDFI
 USE YOMSP    , ONLY : SPA3     ,SPA2
 USE SURFACE_FIELDS_MIX  , ONLY : SURF_STORE, SURF_RESTORE, YSP_RRD
+USE YOMDIM   , ONLY : LVOR
 
 !     ------------------------------------------------------------------
 
@@ -58,7 +59,7 @@ LOGICAL  ,INTENT(IN)    :: LDBEFORE
 
 !     ------------------------------------------------------------------
 
-LOGICAL :: LLKEEP,LLPACKING_ACTIVE,LLAFTER
+LOGICAL :: LLKEEP,LLPACKING_ACTIVE,LLAFTER,LLVOR_SAVE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -122,7 +123,11 @@ IF (LDBEFORE) THEN
 ! How clever, isn't it ? And how dangerous, too, to enter scan2m with "zero"
 ! gridpoint action ... REK.
   IF (.NOT.(NFPOS == 928 .AND. LFPART2)) THEN
+! Get Vorticity for FULLPOS
+    LLVOR_SAVE=LVOR
+    LVOR=.TRUE.
     CALL STEPO('0AA000000')
+    LVOR=LLVOR_SAVE 
   ENDIF
 
   IF (.NOT.(NSTOP > 0 .OR. LDFI)) THEN

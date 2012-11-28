@@ -97,7 +97,6 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
       
       print*,&
      'Pre-screening parameters: (on/off, CRIS_LINE_SELECT,CRIS_FOV_SELECT)'
-      print*,'CRIS  ',CRIS,CRIS_LINE_SELECT,CRIS_FOV_SELECT
 !
       IUNIT=1
       OUNIT=2
@@ -184,12 +183,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
         IFOV=NINT( VALUES((IK-1)*KEL+23) )
         LINE=NINT( VALUES((IK-1)*KEL+21) )
         IF(IFOV.EQ.CRIS_FOV_SELECT) IOK=0 
-        print*,'message contains CRIS (ISAT/ISSI/LINE/IFOV/SELECT/IOK):',ISAT,ISSI,LINE,IFOV,CRIS_FOV_SELECT,IOK
 
-      ELSE
-      
-        print*,'message NOT CRIS : contains ISAT ISSI:',ISAT,ISSI
-     
       ENDIF
 
       IF(IOK.EQ.0)THEN

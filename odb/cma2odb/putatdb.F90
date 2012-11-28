@@ -220,14 +220,12 @@ case ('@HDR')
       CALL rlinks('body'   , MLNK_HDR2BODY   , ROBHDR, .TRUE.)
       CALL rlinks('auxiliary'   , MLNK_HDR2AUXILIARY   , ROBHDR, .TRUE.)
       imxupd = ODB_getval(ihandle, '$nmxupd')
-      if (llzerolinkptr) then 
-        do j=1,size(MLNK_HDR2BODY)
-          ROBHDR(1:inrow,MLNK_HDR2ERRSTAT(j)) = ROBHDR(1:inrow,MLNK_HDR2BODY(j))
-          do jup=1,imxupd
-            ROBHDR(1:inrow,MLNK_HDR2UPDATE(j,jup)) = ROBHDR(1:inrow,MLNK_HDR2BODY(j))
-          enddo ! do jup=1,imxupd
-        enddo ! do j=1,size(MLNK_HDR2BODY)
-      endif
+      do j=1,size(MLNK_HDR2BODY)
+        ROBHDR(1:inrow,MLNK_HDR2ERRSTAT(j)) = ROBHDR(1:inrow,MLNK_HDR2BODY(j))
+        do jup=1,imxupd
+          ROBHDR(1:inrow,MLNK_HDR2UPDATE(j,jup)) = ROBHDR(1:inrow,MLNK_HDR2BODY(j))
+        enddo ! do jup=1,imxupd
+      enddo ! do j=1,size(MLNK_HDR2BODY)
     endif
 !*AF    write(0,*) 'PUTATDB table @HDR inrow = ', inrow, ' ipool = ', ipool
     iret = ODB_put(ihandle, cltable, ROBHDR, inrow, poolno=ipool)

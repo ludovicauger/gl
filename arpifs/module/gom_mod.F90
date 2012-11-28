@@ -82,16 +82,21 @@ interface gom_set
   module procedure gom_set_1d, gom_set_2d, gom_set_3d
 end interface
 
-public gid, ginterp, gom, gom5, type_gom, ngomvar, type_gom_interp, type_gom_id, gom_missing_value, &
-  & type_gom_store, type_pre_interpolation
+public gid, ginterp, gom, gom5, type_gom, ngomvar, type_gom_interp, &
+  & type_gom_id, gom_missing_value, type_pre_interp_access
 public gom_initialise, gom_destroy, &
   & gom_make_pre_interp, gom_finish_pre_interp, &
   & gom_make_post_interp, gom_finish_post_interp, &
   & gom_get_interpolation_buffers, gom_get_pre_buffer, &
   & gom_message_passing, gom_message_passing_ad, &
   & gom_model_get, gom_model_set, &
-  & gom_available, gom_get, gom_set, &
-  & gom_set_all, gom_copy, gom_print_rms 
+  & gom_get, gom_set, &
+  & gom_set_all, gom_copy, gom_print_rms, &
+  & gom_is_interpolated, gom_set_interpolated, gom_set_interp_type, &
+  & gom_pre_interp_access, gom_pre_on, &
+  & gom_sendobs_number, gom_sendobs_details, & 
+  & gom_sendobs_number_ad, gom_sendobs_details_ad, &
+  & gom_create_glob, gom_destroy_glob 
 
 ! Interpolation strategy 
 type type_gom_interp
@@ -114,6 +119,8 @@ type type_gvar
 end type
 
 type type_gom_index
+
+  private
 
   ! For one observation: indexes in the storage area plus other configuration.
   integer(kind=jpim) :: istart_obs           ! Start point of the observation record
@@ -143,7 +150,8 @@ end type
 ! Pre-interpolation buffer and its indexing 
 type type_pre_interpolation
 
-  ! Public access is granted only to cobs, slextpol in cobsall and to use rparob1 in slint...
+  private
+
   real(kind=jprb),pointer :: storage(:,:) ! Storage area: (grid points , fields)
   real(kind=jprb),pointer :: rparob1(:)   ! Parities for interpolation across pole (grid points) 
   integer(kind=jpim)      :: ilen_storage ! Total fields (e.g. sum over variables and levels)
@@ -157,7 +165,18 @@ type type_pre_interpolation
 
 end type
 
+! Public access for slextpol in cobsall and rparob1 in slint..
+type type_pre_interp_access
+
+  real(kind=jprb),pointer :: storage(:,:) ! Storage area: (grid points , fields)
+  real(kind=jprb),pointer :: rparob1(:)   ! Parities for interpolation across pole (grid points) 
+  integer(kind=jpim)      :: ilen_storage ! Total fields (e.g. sum over variables and levels)
+
+end type
+
 type type_gom
+
+  private
 
   ! Pre interpolation buffer (model space)
   type(type_pre_interpolation)  :: pre
@@ -176,7 +195,7 @@ type type_gom
   integer(kind=jpim) :: insubvar(ngomvar)  ! Normally 1 but not for GHG, GRG, PHYS etc.
 
   ! Mapping of the message passing (set up by mkglobstab)
-  type(tglobs), pointer :: glob
+  type(tglobs), pointer :: glob => null()
 
 end type
 
@@ -292,7 +311,12 @@ real(kind=jprb)    :: gom_missing_value ! Value supplied when GOM data is not av
 ! The actual GOMs. AJGDB ideally defined and owned by caller, NOT this module (see oops)
 type(type_gom), target :: gom, gom5
 
+! The global message passing arrays. Only one version should exist.
+type(tglobs), pointer  :: yglob => null()
+
 #include "abor1.intfb.h"
+#include "mkglobstab.intfb.h"
+#include "rmglobstab.intfb.h"
 
 contains
 
@@ -316,6 +340,8 @@ nullify(g%pre%storage)
 nullify(g%pre%rparob1)
 nullify(g%post%storage)
 nullify(g%post%index)
+
+g%glob => yglob
 
 ! -- Basic dimensions
 g%inlevels    = klev
@@ -1442,7 +1468,7 @@ do iobtyp = 1,jpnotp
         write(nulout,'(3x,a,e30.23)') gvar(ivar)%var_name, zrms_global(iobtyp,ivar)
       endif
     enddo
-    write(nulout,*) '-------------------------------------------------------'
+    write(nulout,*) '-------------------------------------------------------' 
   endif
 enddo
 
@@ -1847,20 +1873,218 @@ endif
 end function gom_set_3d
 ! ----------------------------------------------------------
 
-! -----------------------------------------------------------
-! Checks to see if a GOM variable is available in observation
-! space given the obs number and variable ID.
-! -----------------------------------------------------------
-logical function gom_available(g, kobs, kid)
+! --------------------------------------------------------------
+! Checks to see if a GOM variable is supposed to be interpolated, 
+! given the variable ID and the obtype
+! --------------------------------------------------------------
+logical function gom_is_interpolated(g, kid, kobtype)
 
 type(type_gom),       intent(in) :: g    ! GOM structure
-integer(kind=jpim),   intent(in) :: kobs ! Observation number within the GOM structure
+integer(kind=jpim),   intent(in) :: kid  ! GOM variable ID
+integer(kind=jpim),   intent(in) :: kobtype ! Observation type
+
+! Do not add DR HOOK to this routine: it causes poor performance
+
+gom_is_interpolated = g%linterp(kobtype,kid)
+
+end function gom_is_interpolated
+
+! -----------------------------------------------------------
+! Sets the interpolation status of a GOM variable 
+! AJGDB This is clunky but strict F95 and the NEC compiler
+! prevents us allowing direct public access to linterp in
+! type_gom, which would be less clunky
+! -----------------------------------------------------------
+subroutine gom_set_interpolated(g, kid, kobtype, ldinterp)
+
+type(type_gom),               intent(inout) :: g    ! GOM structure
+integer(kind=jpim), optional, intent(in)    :: kid     ! GOM variable ID
+integer(kind=jpim), optional, intent(in)    :: kobtype ! Observation type
+logical,                      intent(in)    :: ldinterp
+
+! Do not add DR HOOK to this routine: it causes poor performance
+
+if( present(kobtype) .and. present(kid) ) then
+
+  g%linterp(kobtype,kid) = ldinterp 
+
+elseif( present(kobtype) ) then
+
+  g%linterp(kobtype,:)   = ldinterp
+
+elseif( present(kid) ) then
+
+  g%linterp(:,kid)       = ldinterp
+
+else
+  g%linterp(:,:)         = ldinterp
+endif
+
+end subroutine gom_set_interpolated
+
+! -----------------------------------------------------------
+! Sets the interpolation method for a GOM variable 
+! -----------------------------------------------------------
+subroutine gom_set_interp_type(g, kid, kobtype, kinterp_type)
+
+type(type_gom),               intent(inout) :: g    ! GOM structure
+integer(kind=jpim), optional, intent(in)    :: kid     ! GOM variable ID
+integer(kind=jpim), optional, intent(in)    :: kobtype ! Observation type
+integer(kind=jpim),           intent(in)    :: kinterp_type
+
+! Do not add DR HOOK to this routine: it causes poor performance
+
+if( present(kobtype) .and. present(kid) ) then
+
+  g%interp_type(kobtype,kid) = kinterp_type 
+
+elseif( present(kobtype) ) then
+
+  g%interp_type(kobtype,:)   = kinterp_type
+
+elseif( present(kid) ) then
+
+  g%interp_type(:,kid)       = kinterp_type
+
+else
+  g%interp_type(:,:)         = kinterp_type
+endif
+
+end subroutine gom_set_interp_type
+
+! --------------------------------------------------------------
+! Gets access to the interpolation buffers used by slextpol etc.
+! --------------------------------------------------------------
+subroutine gom_pre_interp_access(g, pre)
+
+type(type_gom),               intent(in)  :: g   ! GOM structure
+type(type_pre_interp_access), intent(out) :: pre ! Access type
+
+pre%storage      => g%pre%storage
+pre%rparob1      => g%pre%rparob1
+pre%ilen_storage =  g%pre%ilen_storage
+
+end subroutine
+
+! --------------------------------------------------------------
+! Checks if a variable is on in the pre-interpolation buffer.
+! This is not obtype dependent.
+! --------------------------------------------------------------
+logical function gom_pre_on(g, kid)
+
+type(type_gom),       intent(in) :: g    ! GOM structure
 integer(kind=jpim),   intent(in) :: kid  ! GOM variable ID
 
 ! Do not add DR HOOK to this routine: it causes poor performance
 
-gom_available = g%pool%index(kobs)%linterp(kid)
+gom_pre_on = g%pre%on(kid)
 
-end function gom_available
+end function gom_pre_on
+
+! --------------------------------------------------------------
+! Number of observations to be sent in a particular timeslot
+! --------------------------------------------------------------
+integer function gom_sendobs_number(g,kts)
+
+type(type_gom),       intent(in) :: g    ! GOM structure
+integer(kind=jpim),   intent(in) :: kts  ! Timeslot number
+
+gom_sendobs_number = g%glob%mapsendobs(kts)
+
+end function gom_sendobs_number
+
+! --------------------------------------------------------------
+! Number of observations to be sent in a particular timeslot.
+! Adjoint version.
+! --------------------------------------------------------------
+integer function gom_sendobs_number_ad(g,kts)
+
+type(type_gom),       intent(in) :: g    ! GOM structure
+integer(kind=jpim),   intent(in) :: kts  ! Timeslot number
+
+gom_sendobs_number_ad = g%glob%maprecvobsad(kts)
+
+end function gom_sendobs_number_ad
+
+! --------------------------------------------------------------
+! Returns information describing the observations to be sent in a 
+! particular timeslot
+! --------------------------------------------------------------
+subroutine gom_sendobs_details(g,kts,plat,plon,kcdtyp,kcdret,kobtyp)
+
+type(type_gom),       intent(in) :: g    ! GOM structure
+integer(kind=jpim),   intent(in) :: kts  ! Timeslot number
+real(kind=jprb),      intent(out):: plat(:), plon(:) ! latitude, longitude
+integer(kind=jpim),   intent(out):: kcdtyp(:), kcdret(:), kobtyp(:) ! Codetype, ?, obstype
+
+integer(kind=jpim) :: ioffts, ipromb, jobs
+
+ioffts = g%glob%nstasend(1,kts)
+ipromb = g%glob%mapsendobs(kts)
+
+if ( size(plat) /= ipromb ) call abor1("GOM_SENDOBS_DETAILS: incorrect array size")
+
+do jobs = 1,ipromb
+  plat(jobs) = g%glob%rlatsend(ioffts+jobs)
+  plon(jobs) = g%glob%rlonsend(ioffts+jobs)
+  kcdtyp(jobs) = g%glob%nchsend(ioffts+jobs)
+  kcdret(jobs) = g%glob%nretsend(ioffts+jobs)
+  kobtyp(jobs) = mod(g%glob%ntypsend(ioffts+jobs),100)
+enddo
+
+end subroutine gom_sendobs_details
+
+! --------------------------------------------------------------
+! Returns information describing the observations to be sent in a 
+! particular timeslot. Adjoint version.
+! --------------------------------------------------------------
+subroutine gom_sendobs_details_ad(g,kts,plat,plon,kobtyp)
+
+type(type_gom),       intent(in) :: g    ! GOM structure
+integer(kind=jpim),   intent(in) :: kts  ! Timeslot number
+real(kind=jprb),      intent(out):: plat(:), plon(:) ! latitude, longitude
+integer(kind=jpim),   intent(out):: kobtyp(:) ! obstype
+
+integer(kind=jpim) :: ioffts, ipromb, jobs, iobs
+
+ioffts = g%glob%nstarecvad(1,kts)
+ipromb = g%glob%maprecvobsad(kts)
+
+if ( size(plat) /= ipromb ) call abor1("GOM_SENDOBS_DETAILS_AD: incorrect array size")
+
+do jobs=1,ipromb
+  iobs = g%glob%nglobkeyad(ioffts+jobs)
+  plat(iobs) = g%glob%rlatrecvad(ioffts+jobs)
+  plon(iobs) = g%glob%rlonrecvad(ioffts+jobs)
+  kobtyp(iobs) = mod(g%glob%ntyprecvad(ioffts+jobs),100)
+enddo
+
+end subroutine gom_sendobs_details_ad
+
+! -------------------------------------------------------------
+! Create global observation tables 
+! -------------------------------------------------------------
+subroutine gom_create_glob
+
+if(.not.associated(yglob)) then
+  allocate(yglob)
+  call mkglobstab(yglob)
+else
+  call abor1('GOM_MKGLOBSTAB: there can only be one GLOB table')
+endif
+
+end subroutine gom_create_glob
+
+! --------------------------------------------------------------
+! Destroys the GLOB table
+! --------------------------------------------------------------
+subroutine gom_destroy_glob
+
+if(associated(yglob)) then
+  call rmglobstab(yglob)
+  deallocate(yglob)
+endif
+
+end subroutine
 
 end module gom_mod

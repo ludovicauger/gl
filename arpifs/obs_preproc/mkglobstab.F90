@@ -1,4 +1,4 @@
-SUBROUTINE MKGLOBSTAB(YDG,LDOOPS)
+SUBROUTINE MKGLOBSTAB(YDG)
 !****-------------------------------------------------------------------
 !**** *MKGLOBSTAB* - create global obs tables needed for message
 !****                passing of obs. eq.
@@ -76,7 +76,6 @@ USE OML_MOD, ONLY : OML_MAX_THREADS, OML_MY_THREAD
 IMPLICIT NONE
 
 TYPE(TGLOBS), INTENT(INOUT) :: YDG
-LOGICAL,OPTIONAL,INTENT(IN) :: LDOOPS
 
 INTEGER(KIND=JPIM),ALLOCATABLE :: ISORTTBLAD(:,:) ! Help array for sorting
 INTEGER(KIND=JPIM),ALLOCATABLE :: IUSEQAD(:),IUSEQADPROF(:)

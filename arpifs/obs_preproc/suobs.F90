@@ -78,7 +78,6 @@ USE YOMCOSJO , ONLY : LOBSCOR,LOBSCORDIAG
 USE YOEPHY   , ONLY : LEGBRAD
 USE YOMVRTL , ONLY : LOBSTL 
 USE GOM_MOD , ONLY : GOM, GOM5
-USE YOMGLOBS  ,ONLY : YGLOB
 USE YOMDB
 IMPLICIT NONE
 
@@ -107,7 +106,6 @@ END INTERFACE
 #include "depererr.intfb.h"
 #include "iniersca.intfb.h"
 #include "mkcmarpl.intfb.h"
-#include "mkglobstab.intfb.h"
 #include "obatabs.intfb.h"
 #include "preamb.intfb.h"
 #include "preppcm.intfb.h"
@@ -388,19 +386,14 @@ CALL SULIMB
 
 CALL SUOBAREA(-1,NOBTOT)
 
-!*       2.6   CREATE GLOBAL OBSERVATION TABLES
-
-GOM%GLOB => YGLOB
-GOM5%GLOB => YGLOB
-
-IF(LECFIO) CALL MKGLOBSTAB(GOM%GLOB)
-
-! Make the GOM arrays after GLOB table has been computed
-IF(.NOT.LOBSTL) THEN
-  CALL SUGOMS(GOM,.FALSE.)    ! Direct (Traj) setup everything
-ELSE
-  CALL SUGOMS(GOM,.TRUE.)     ! TL (Min) setup partial
-  CALL SUGOMS(GOM5,.FALSE.)   ! TL (Min) setup everything
+!*       2.6   Make the GOM arrays (model-to-observation space interpolation)
+IF(LECFIO) THEN
+  IF(.NOT.LOBSTL) THEN
+    CALL SUGOMS(GOM,.FALSE.)    ! Direct (Traj) setup everything
+  ELSE
+    CALL SUGOMS(GOM5,.FALSE.)   ! TL (Min) setup everything
+    CALL SUGOMS(GOM,.TRUE.)     ! TL (Min) setup partial
+  ENDIF
 ENDIF
 
 !*       2.6.1 TOVS CONTROL VARIABLE

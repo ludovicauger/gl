@@ -228,7 +228,7 @@ IF (NSTEP == NSTOP .AND. LEPHYS) CALL RESET_SPERT(NSTEP)
 !     ------------------------------------------------------------------
 
 IF (CDCONF(6:6) == 'V' .OR. CDCONF(6:6) == 'F') THEN
-  CALL COBSALLAD(GOM%GLOB,GOM,YECVAR,GFL,GMV,GMVS,SD_VD,LDAFTER_GP_MODEL=.TRUE.)
+  CALL COBSALLAD(GOM,YECVAR,GFL,GMV,GMVS,SD_VD,LDAFTER_GP_MODEL=.TRUE.)
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -244,7 +244,7 @@ ENDIF
 CALL GSTATS(35,1)
 
 IF (CDCONF(6:6) == 'V' .OR. CDCONF(6:6) == 'F') THEN
-  CALL COBSALLAD(GOM%GLOB,GOM,YECVAR,GFL,GMV,GMVS,SD_VD,LDAFTER_GP_MODEL=.FALSE.)
+  CALL COBSALLAD(GOM,YECVAR,GFL,GMV,GMVS,SD_VD,LDAFTER_GP_MODEL=.FALSE.)
 ENDIF
 
 !    -------------------------------------------------------------------

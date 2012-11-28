@@ -712,7 +712,7 @@ SUBROUTINE bator_initloc
 
   WRITE(BATOUT,'(''ZSAMPL_RADAR = '',F14.5)') ZSAMPL_RADAR
   WRITE(BATOUT,'("NbTempMaxLevels = ", I5)') NbTempMaxLevels
-  WRITE(BATOUT, '("TempSondOrTraj = ", L)') TempSondOrTraj
+  WRITE(BATOUT, '("TempSondOrTraj = ", L8)') TempSondOrTraj
 
   IF (LHOOK) CALL DR_HOOK('BATOR_INITLOC',1,ZHOOK_HANDLE)
   RETURN
