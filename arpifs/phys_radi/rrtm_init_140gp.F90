@@ -26,7 +26,7 @@ INTEGER(KIND=JPIM) :: I, IBND, IG, IGC, IGCSM, IND, IPR, IPRSM, IPT
 REAL(KIND=JPRB) :: ZFP, ZRTFP, ZWTSUM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "surrtmcf.intfb.h"
+!#include "surrtmcf.intfb.h"
 #include "surrtftr.intfb.h"
 
 #include "rrtm_kgb1.intfb.h"

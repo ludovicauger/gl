@@ -21,7 +21,7 @@ REAL(KIND=JPRB)    :: ZWTSUM
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "susrtmcf.intfb.h"
+!#include "susrtmcf.intfb.h"
 #include "susrtm.intfb.h"
 #include "srtm_kgb16.intfb.h"
 #include "srtm_kgb17.intfb.h"
