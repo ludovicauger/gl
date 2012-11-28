@@ -43,6 +43,7 @@ SUBROUTINE pre_pseudo_sat(par_ind,nreadkey,readkey,geo,allfld)
  !
 
  key%ttt = 109
+ key%tri = 000
 
  DO i=1,geo%nlev
 
@@ -90,7 +91,7 @@ SUBROUTINE pre_pseudo_sat(par_ind,nreadkey,readkey,geo,allfld)
  key%ppp = 001
  key%lll = 000
  key%ttt = 105
-  
+ 
  CALL soft_check_key(key,readkey,nreadkey)
  ps = allfld(:,:,key%pos)
 

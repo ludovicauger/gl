@@ -284,61 +284,115 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
 
      CASE(184)
 
-        !
-        ! Total snow
-        !
+        IF ( readkey(j)%ttt == 200 ) THEN 
 
-        ! Set time range indicator 
+         !
+         ! Vertical integral of snow
+         !
 
-        ! Accumulated snow
-        inkey%ppp = 184
-        inkey%lll = 000
-        inkey%ttt = 105
-        inkey%tri = 004 
-        CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
-
-        IF ( inkey%pos /= -1 ) THEN
-
-          !
-          ! AROME 
-          ! Total snow is already available, just make a copy
-          !
-          allfld(:,:,j)=allfld(:,:,inkey%pos)
+         CALL column_integral(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
         ELSE
 
-          readkey(j)%tri = 4
-          allfld(:,:,j)=0._jprb
+         !
+         ! Total snow
+         !
+
+         ! Set time range indicator 
+
+         ! Accumulated snow
+         inkey%ppp = 184
+         inkey%lll = 000
+         inkey%ttt = 105
+         inkey%tri = 004 
+         CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
+
+         IF ( inkey%pos /= -1 ) THEN
 
            !
-           ! ALARO or ALADIN?
-           ! Calculate total precipitation from
-           ! 
-           ! SURFPREC.NEI.CON:078 Accumulated convective snow
-           ! SURFPREC.NEI.GEC:079 Accumulated stratiform Snow
+           ! AROME 
+           ! Total snow is already available, just make a copy
            !
+           allfld(:,:,j)=allfld(:,:,inkey%pos)
 
-           ! Accumulated convective snow
-           inkey%ppp = 078
-           inkey%lll = 000
-           inkey%ttt = 105
-           inkey%tri = 004 
-           CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
-           IF ( inkey%pos /= -1 ) THEN
-              allfld(:,:,j) = allfld(:,:,j) + allfld(:,:,inkey%pos)
-           ENDIF
+         ELSE
 
-           ! Accumulated convective snow
-           inkey%ppp = 079
-           inkey%lll = 000
-           inkey%ttt = 105
-           inkey%tri = 004 
-           CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
-           IF ( inkey%pos /= -1 ) THEN
-              allfld(:,:,j) = allfld(:,:,j) + allfld(:,:,inkey%pos)
-           ENDIF
+           readkey(j)%tri = 4
+           allfld(:,:,j)=0._jprb
+
+            !
+            ! ALARO or ALADIN?
+            ! Calculate total precipitation from
+            ! 
+            ! SURFPREC.NEI.CON:078 Accumulated convective snow
+            ! SURFPREC.NEI.GEC:079 Accumulated stratiform Snow
+            !
+ 
+            ! Accumulated convective snow
+            inkey%ppp = 078
+            inkey%lll = 000
+            inkey%ttt = 105
+            inkey%tri = 004 
+            CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
+            IF ( inkey%pos /= -1 ) THEN
+               allfld(:,:,j) = allfld(:,:,j) + allfld(:,:,inkey%pos)
+            ENDIF
+
+            ! Accumulated convective snow
+            inkey%ppp = 079
+            inkey%lll = 000
+            inkey%ttt = 105
+            inkey%tri = 004 
+            CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
+            IF ( inkey%pos /= -1 ) THEN
+               allfld(:,:,j) = allfld(:,:,j) + allfld(:,:,inkey%pos)
+            ENDIF
+
+         ENDIF
 
         ENDIF
+
+     CASE(144)
+
+          !
+          ! Calculate precipitation type
+          !
+
+          CALL prectype(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+
+     CASE(20)
+
+          !
+          ! Calculate visibility
+          !
+
+          CALL visibility(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+
+     CASE(67)
+   
+          !
+          ! Calculate boundary layer height
+          !
+
+          CALL boundary_layer_height(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+
+     CASE(135)
+ 
+          !
+          ! Calculate icing index
+          !
+
+          CALL icing(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+
+     CASE(76,58,181,201)
+
+          !
+          ! Calculate column integral of cloud water, cloud ice, rain 
+          ! or graupel. (Snow is calculated in 184 branch)
+          !
+
+          CALL column_integral(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+
 
      CASE DEFAULT
 

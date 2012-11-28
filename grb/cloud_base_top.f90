@@ -41,6 +41,7 @@ SUBROUTINE cloud_base_top(par_ind,nreadkey,readkey,geo,allfld)
  write(*,*)'in to cloud_base_top, ppp= ',readkey(par_ind)%ppp
 
  key%ttt = 109
+ key%tri = 000
 
  DO i=1,geo%nlev
 
