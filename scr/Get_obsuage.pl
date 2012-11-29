@@ -27,8 +27,9 @@ SEARCH : while ( $continue ) {
     $continue = 0 ;
     $found = 1 ;
     last SEARCH ;
- } ;
-} ;
+ }
+ last if eof(FILE);
+}
 
 my %usage = ();
 my $codetype ;
@@ -58,10 +59,10 @@ if ( $found ) {
 
         #print "CHECK $_";
 
-        if ( $_ =~/Codetype/ ) { &get_codetype ; next VAR ;};
-        if ( $_ =~/Variable/ ) { next VAR ;                };
+        if ( $_ =~/Codetype/ ) { &get_codetype ; next VAR ;}
+        if ( $_ =~/Variable/ ) { next VAR ;                }
 
-        if ( $_ =~/-----/ ) { last VAR ; } ;
+        if ( $_ =~/-----/ ) { last VAR ; }
          $_ =~ s/  / /g;
          @tmp = split(" ",$_);
          $var = $tmp[0] ;
@@ -69,10 +70,10 @@ if ( $found ) {
          #print "USAGE:$codetype:$var:$usage{$codetype}{$var} \n";
          print OUTFILE "$codetype:$var:$usage{$codetype}{$var} \n";
        }
-     } ;
-
-   } ;
-} ;
+     }
+     last if eof(FILE);
+   }
+}
 
 close FILE ;
 close OUTFILE ; 
