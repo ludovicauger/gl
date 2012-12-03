@@ -21,6 +21,7 @@ CFPATH="ICMSH"
 # Clean cycle directory for old forecast files and listener file
 rm -f $WRK/fc_aborted
 rm -f $WRK/${CFPATH}${CNMEXP}+*
+rm -f $WRK/PF${CNMEXP}${DOMAIN}+*
 rm -f $WRK/AROMOUT_.*.lfi
 rm -f $FC_SIGNALS
 ln -sf $FC_SIGNALS $CFNHWF
@@ -78,6 +79,13 @@ for FF in $OUTLIST; do
   IIII=`perl -e "printf('%4.4i', '$FF')"`
   ln -sf $WRK/${CFPATH}${CNMEXP}"+"$IIII ${CFPATH}${CNMEXP}"+"$IIII
 done
+if [ $INLINE_FULLPOS == "yes" ]; then
+  FPOUTLIST=$( perl -S Output_freq.pl FPOUTLIST )
+  for FF in $FPOUTLIST; do
+    IIII=`perl -e "printf('%4.4i', '$FF')"`
+    ln -sf $WRK/PF${CNMEXP}${DOMAIN}"+"$IIII PF${CNMEXP}${DOMAIN}"+"$IIII
+  done
+fi
 if [ $SURFACE == "surfex" -a $SURFEXOUTPUT != "none" ] ; then
  SFXLIST=$( perl -S Output_freq.pl SFXLIST )
  for FF in $SFXLIST; do
@@ -196,10 +204,6 @@ Cat_logs NODE.* OUTPUT_LISTING
 # Store data in $ARCHIVE
 
 for F in $( ls -1 DHFDL${CNMEXP}+*) ; do
-   mv $F $ARCHIVE/.
-done
-
-for F in $( ls -1 PF${CNMEXP}${DOMAIN}+*) ; do
    mv $F $ARCHIVE/.
 done
 

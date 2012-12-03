@@ -559,6 +559,10 @@ NAMPHY2=>{
   'NSW' => '6,',
  },
  NAMAFN=>{
+  'TFP_U%CLNAME' => '\'WIND.U.PHYS\',',
+  'TFP_V%CLNAME' => '\'WIND.V.PHYS\',',
+  'TFP_I%CLNAME' => '\'SOLID_WATER\',',
+  'TFP_L%CLNAME' => '\'LIQUID_WATER\',',
   'GFP_CLSS%CLNAME' => '\'SURFACCNEIGE\'',
   'GFP_CLSP%CLNAME' => '\'SURFACCPLUIE\'',
   'GFP_CLSG%CLNAME' => '\'SURFACCGRAUPEL\'',
@@ -793,6 +797,8 @@ NAMPHY2=>{
 'LXXGST' => '.TRUE.,',
 'LXTHW' => '.TRUE.,',
 'LXTRT' => '.TRUE.,',
+'LXICV' => '.TRUE.,',
+'LXXDIAGH' => '.TRUE.,',
 'LXTTCLS' => '.TRUE.,',
 },
  NEMELBC0A=>{

@@ -20,6 +20,7 @@
 # Output_freq.pl VERILIST     = returns VERITIMES list for full hours ( hour | time steps )
 # Output_freq.pl TDF_VERILIST = returns VERITIMES list for full hours for tdf file ( hour based )
 # Output_freq.pl OUTLIST      = returns combined output list ( hour | time steps )
+# Output_freq.pl FPOUTLIST    = returns combined inline output list ( hour | time steps )
 # Output_freq.pl TDF_OUTLIST  = returns combined output list for tdf file ( hour based )
 # Output_freq.pl POSTLIST     = returns post-processing list ( hour | time steps )
 # Output_freq.pl TDF_POSTLIST = returns post-processing list for tdf file ( hour based )
@@ -61,6 +62,7 @@ if ( @ARGV > 0 ) {
   # Return empty string if invalid option
   die("\n") unless ( ($type eq "NHISTS"   ) || ($type eq "NSHISTS"     ) || ($type eq "VERILIST"     ) || ($type eq "TDF_VERILIST" ) || 
                      ($type eq "POSTLIST" ) || ($type eq "TDF_OUTLIST" ) || ($type eq "TDF_POSTLIST" ) || ($type eq "OUTLIST"      ) ||
+                     ($type eq "FPOUTLIST") || 
                      ($type eq "SFXLIST"  ) || ($type eq "PP"          ) || ($type eq "MG"           ) || ($type eq "PP_TS"        ) ||
                      ($type eq "MG_TS"    ) || ($type eq "VL"          ) || ($type eq "VL_TS"        ) || ($type eq "MIN_VERI_DIFF") );
 }
@@ -97,6 +99,33 @@ if ( $ENV{TFLAG} eq "min" ) {
 $fcll =~ s/^0+$fcll//;
 $fcll2 =~ s/^0+$fcll2//;
 
+#
+# Define FPOUTLIST and based on regular output interval only
+#
+if ( $ENV{FPOUTINT} > 0 ) {
+
+ # Build OUTLIST, SFXLIST based on the regular output given by OUTINT.
+ $step=$ENV{FPOUTINT};
+ if ( $ENV{TFLAG} eq "min" ) {
+   # FPOUTINT * TSTEP  must be a whole minute otherwise it makes no sense to continue
+   die("\n") if (( $ENV{FPOUTINT} * $ENV{TSTEP} ) % 60 != 0  );
+   # TSTEP should be a factor of FPOUTINT*60 
+   die("\n") if (( $ENV{FPOUTINT} * 60 ) % $ENV{TSTEP} != 0 );
+   $step=($ENV{FPOUTINT}*60)/$ENV{TSTEP};
+ } 
+ $FPOUTLIST="";
+ for ( $ii=0; $ii<$fcll; $ii=$ii+$step ) {
+   # If TFLAG=min can only write full minutes 
+   if ( $ENV{TFLAG} eq "min" ) {
+     if ( ($ii * 60 ) % 60 == 0 ) {
+       $FPOUTLIST="$FPOUTLIST $ii";
+     }
+   } else {
+     $FPOUTLIST="$FPOUTLIST $ii";
+   }
+ }
+ $FPOUTLIST="$FPOUTLIST $fcll";
+}
 
 #
 # Define OUTLIST and SFXLIST based on predefined lists or
@@ -315,6 +344,14 @@ if ( $ENV{OUTINT} > 0 ) {
  }
 }
 
+#
+# Print FPOUTLIST. The list of hours (time steps if TFLAG=min) that should be written
+#
+ if ( $type eq "FPOUTLIST" ) {
+
+   print "$FPOUTLIST\n";
+
+}
 #
 # Print OUTLIST. The list of hours (time steps if TFLAG=min) that should be written
 #

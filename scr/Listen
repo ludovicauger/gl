@@ -33,6 +33,7 @@ signalfile=$WRK/fc_signals
 # File types to handle
 FILETYPES="his"
 [ $SURFACE == "surfex" ] && FILETYPES="$FILETYPES sfx"
+[ $INLINE_FULLPOS == "yes" ] && FILETYPES="$FILETYPES fp"
 #########################################################
 #########################################################
 
@@ -108,6 +109,9 @@ while [ "$FC_STEP" -le "$listenhour" ] ; do
         "sfx")
           LIST=`perl -S Output_freq.pl SFXLIST`
         ;;
+        "fp")
+          LIST=`perl -S Output_freq.pl FPOUTLIST`
+        ;;
         *)
           echo "File type $TYPE is not implemented"
           exit 1
@@ -126,6 +130,9 @@ while [ "$FC_STEP" -le "$listenhour" ] ; do
             ;;
             "sfx")
               FILE=$WRK/AROMOUT_.${FC_STEP4}.lfi
+            ;;
+            "fp")
+              FILE=$WRK/PF${CNMEXP}${DOMAIN}+${FC_STEP4}
             ;;
             *)
               echo "File type $TYPE is not implemented"
@@ -203,6 +210,18 @@ while [ "$FC_STEP" -le "$listenhour" ] ; do
                 grep "Makegrib $FC_STEP_LOOP sfx" $WRK/listener.txt > /dev/null || ret=1
                 if [ "$ret" -eq "1" ]; then
                   echo "Makegrib $FC_STEP_LOOP sfx" >> $WRK/listener.txt
+                fi
+              fi
+            ;;
+            "fp")
+              # Inline-fullpos files that should be converted to grib files
+              if [ "$MAKEGRIB" == "yes" ]; then
+                [ -f $WRK/listener.txt ] || touch $WRK/listener.txt
+                # Check if this hour is in file
+                ret=0
+                grep "Makegrib $FC_STEP_LOOP fp" $WRK/listener.txt > /dev/null || ret=1
+                if [ "$ret" -eq "1" ]; then
+                  echo "Makegrib $FC_STEP_LOOP fp" >> $WRK/listener.txt
                 fi
               fi
             ;;
