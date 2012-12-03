@@ -36,8 +36,9 @@
 !     AMDAR                  -> amdar
 !     ACARS                  -> acars
 !     SATOB/AMV              -> satob2,3,4,5,6,7  
-!     ATOVS                  -> amsua, amsub
+!     ATOVS                  -> amsua, amsub, mhs, atms
 !     IASI                   -> iasi
+!     CrIS                   -> cris
 !     GPS-ZTD                -> gpsso
 !     QUICKSCAT              -> qscat
 !     ASCAT                  -> ascat
@@ -48,7 +49,7 @@
 
       INTEGER,PARAMETER :: IBLEN=300000
       INTEGER :: IRET, ILEN, IBUFF(IBLEN), ILOOP, NUMTOTAL
-      INTEGER,PARAMETER :: IBFLEN=4*IBLEN, MAXT=25
+      INTEGER,PARAMETER :: IBFLEN=4*IBLEN, MAXT=27
       INTEGER :: NINPUT, IUNIT1,NMESSIN,NMESSOUT
       INTEGER :: II,NTOTARGS,JJ,NTOTF,NSOPT,IUNIT2(MAXT)
       CHARACTER(len=200) :: CNINPUT, YARG, YARG2
@@ -76,7 +77,8 @@
     & NTESHIP,NTEDROP,NTEMOBI,NPIL,NPILAND,NPISHIP,NBUOY,NDRIBU,&
     & NSHIP,NSA,NSS,NAS,NSSR,NSR,NSAR,NOTHER,NAIR,NAMD,NACAR,NAIRCRAFT,&
     & NEUROP,NSATOB,NSATO2,NSATO3,NSATO4,NSATO5,NSATO6,NSATO7,&
-    & NATOVS,NAMSUA,NAMSUB,NATOTHER,NMHS,NIASI,NGPSSOL,NASCAT,NQSCAT,NGPSRO
+    & NATOVS,NAMSUA,NAMSUB,NATOTHER,NMHS,NIASI,NGPSSOL,NASCAT,NQSCAT,&
+    & NCRIS,NATMS,NGPSRO
 !--- Verbose ATOVS
       INTEGER, PARAMETER :: MAX_NOAA=12, MAX_METOP=3
       INTEGER :: NOAA_COUNT(MAX_NOAA), METOP_COUNT(MAX_METOP)
@@ -135,7 +137,9 @@
       NAMSUA=0
       NAMSUB=0
       NMHS=0
+      NATMS=0
       NIASI=0
+      NCRIS=0
       NATOTHER=0
 
       NASCAT=0
@@ -155,10 +159,10 @@
       CNOAA(9) ='NOAA-17'
       CNOAA(10)='NOAA-18'
       CNOAA(11)='NOAA-19'
-      CNOAA(12)='NOAA-20'
+      CNOAA(12)='JPSS-0 ' ! or NPP
 
-      CMETOP(1)='METOP-A'
-      CMETOP(2)='METOP-B'
+      CMETOP(1)='METOP-B' ! second METOP has SATID 3 
+      CMETOP(2)='METOP-A' ! first  METOP has SATID 4
       CMETOP(3)='METOP-C'
 
 !---- GET INPUT FILE
@@ -231,7 +235,7 @@
 !---- DEFINE AND OPEN OUTPUT FILES
 !---- NTOTF is the actual number of output files
 
-      NTOTF=24
+      NTOTF=26
       COUTFILE(1)='synop'
       COUTFILE(2)='pilo'
       COUTFILE(3)='temp'
@@ -256,6 +260,8 @@
       COUTFILE(22)='ascat'
       COUTFILE(23)='tempm'
       COUTFILE(24)='gpsro'
+      COUTFILE(25)='atms'
+      COUTFILE(26)='cris'
 
     IF(LSHIP) THEN
       IF (NSOPT.EQ.3) THEN
@@ -347,6 +353,19 @@
            
             NASCAT=NASCAT + 1
             KTYPE=22
+
+           CASE(3061)  !--- ATMS or CrIS from AAPP bufr
+           
+            IF (KSEC1(17).eq.40) THEN
+              NATMS=NATMS + 1
+              KTYPE=25
+            ELSEIF (KSEC1(17).eq.30) THEN
+              NCRIS=NCRIS + 1
+              KTYPE=26
+            ELSE
+              NOTHER = NOTHER + 1
+              SKIPTHISMES=.TRUE.
+            ENDIF
 
            CASE(1)   !--- SYNOP LAND
            
@@ -660,8 +679,8 @@
            NMHS=NMHS+1
         ENDIF
 
-                IF (      (ISATID .ne. 3 ) .and. &        ! METOP-A
-                &  (ISATID .ne. 4 ) .and. &        ! METOP-B
+                IF (      (ISATID .ne. 4 ) .and. &        ! METOP-A has number 4 !
+                &  (ISATID .ne. 3 ) .and. &        ! METOP-B has number 3 !
                 &  (ISATID .ne. 5 ) .and. &        ! METOP-C
                 &  (ISATID .ne.200) .and. &        ! NOAA-8
                 &  (ISATID .ne.201) .and. &        ! NOAA-9
@@ -674,7 +693,7 @@
                 &  (ISATID .ne.208) .and. &        ! NOAA-17
                 &  (ISATID .ne.209) .and. &        ! NOAA-18
                 &  (ISATID .ne.223) .and. &        ! NOAA-19
-                &  (ISATID .ne.224) ) then         ! NOAA-20 (NPP)
+                &  (ISATID .ne.224) ) then         ! JPSS-0 (NPP)
                         INAQUA = INAQUA + 1
                         SKIPTHISMES=.TRUE.
                 ELSE
@@ -687,7 +706,7 @@
                            END IF
                            NOAA_COUNT(INOAA) = NOAA_COUNT(INOAA) + 1
                         ELSE
-                           IMETOP=( ISATID - 4 ) + 1
+                           IMETOP=( ISATID - 3 ) + 1
                            METOP_COUNT(IMETOP) = METOP_COUNT(IMETOP) + 1
                         END IF
                 END IF
@@ -696,6 +715,11 @@
             END IF
 
            CASE(3240)    !--- IASI
+
+            NIASI=NIASI+1
+            KTYPE=19
+
+           CASE(3222)    !--- IASI from EUMETCast
 
             NIASI=NIASI+1
             KTYPE=19
