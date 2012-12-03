@@ -237,6 +237,8 @@ PPTYPE=""                               # Postprocessing type, space separated l
 INLINE_FULLPOS=no                       # Inline postprocessing by Fullpos (no|yes)
                                         # For setup of variables and frequency see scr/Setup_inline_postp
                                         # This is still experimental!!!!!
+FPOUTINT="1"                            # Regular (inline) fp output interval if > 0 .
+                                        # not used if FPOUTINT <= 0.
 
 
 # **** GRIB ****
@@ -282,7 +284,7 @@ MAPBIN=MAPBIN=$HM_DATA/lib/util/mapbin
 # Exporting variables for the system
 export ARCHIVE_ROOT EXTRARCH BINDIR LL WRK CLIMDIR MODEL
 export BDLIB BDDIR BDINT BDSTRATEGY BD_METHOD NBDMAX
-export HOST_MODEL BDNLON BDNLAT TFLAG OUTINT SURFEXOUTPUT POSTP PPTYPE MAKEGRIB INLINE_FULLPOS
+export HOST_MODEL BDNLON BDNLAT TFLAG OUTINT SURFEXOUTPUT POSTP PPTYPE MAKEGRIB INLINE_FULLPOS FPOUTINT
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO 
 export VERITIMES OBSEXTR FLDEXTR VOBSDIR
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
