@@ -86,7 +86,7 @@ ODBGLUE=_odb_glue
 
 # util/gl
 
-DALADIN=-DALADIN -DPREC32
+DALADIN=-DALADIN -DPREC32 -DUSE_NETCDF
 
 # util/auxlibs/{rgb, gribex, bufr}
 

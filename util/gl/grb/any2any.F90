@@ -260,7 +260,6 @@ SUBROUTINE any2any(infile,outfile)
        demand_inside = ldemand_inside
        CALL setup_interpol(ingeo,outgeo)
        CALL setup_weights(order,outgeo,ingeo,ltmp)
-
     ENDIF
 
  ENDIF
@@ -281,8 +280,7 @@ SUBROUTINE any2any(infile,outfile)
 
  
  j=1
-
- READ_LOOP : DO 
+  READ_LOOP : DO 
 
     ! Copy key information
     inkey     = readkey(j)
@@ -302,7 +300,6 @@ SUBROUTINE any2any(infile,outfile)
 #ifdef ALADIN
     CASE('FA')
        CALL fread(lunit,filegeo%nlon,filegeo%nlat,inkey,infldp)
-
        IF (inkey%ppp == 001 .AND.      &
            inkey%lll == 000 .AND.      &
            inkey%ttt == 105 ) THEN
@@ -385,7 +382,6 @@ SUBROUTINE any2any(infile,outfile)
          CALL general_output(ounit,readkey(j),allfld,output_format)
 
        ENDIF
-
        j = j + 1
        IF ( j > nreadkey ) EXIT READ_LOOP
 
@@ -763,6 +759,15 @@ SUBROUTINE any2any(infile,outfile)
         IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.musc_forcing'
         CALL output_2_musc_forcing(allfld,nreadkey,outfile)
 
+#endif
+#ifdef USE_NETCDF
+    CASE('NETCDF')
+       write(6,*)'Before output2netcdf DEBUG'
+       IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.nc'
+       CALL output_2_netcdf(inkey,    &
+                            nreadkey, &
+                            outfile,  &
+                            allfld)
 #endif
     CASE('GP_ASCII')
 

@@ -80,6 +80,7 @@ else
   OUTGEO%PROJLAT2   = $ELAT0,
   OUTGEO%PROJECTION = 3,
   FORC_INTERV       = $interv,
+  YFORCING_FILETYPE = 'ASCII',
 /
 EOF
   else
@@ -89,6 +90,7 @@ EOF
     cat > namelist << EOF
 &naminterp
   FORC_INTERV       = $interv,
+  YFORCING_FILETYPE = 'ASCII',
 /
 EOF
   fi

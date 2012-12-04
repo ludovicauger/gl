@@ -6,12 +6,21 @@ include $(ROOTDIR)/config/config.$(ARCH)
 
 .DELETE_ON_ERROR:
 
-ifeq ($(ALADINFLAG),-DALADIN)
-   GENLINK   := ala grb mod
-   GLLINK    := xtr $(GENLINK)
-   ACADLINK  := aca ala
+ifeq ($(NETCDFFLAG),-DUSE_NETCDF)
+   GENLINK   := netcdf 
+   ACADLINK  := netcdf
 else
-   GENLINK   := grb mod
+   GENLINK   := 
+   ACADLINK  := 
+endif
+
+
+ifeq ($(ALADINFLAG),-DALADIN)
+   GENLINK   := ala $(GENLINK) grb mod
+   GLLINK    := xtr $(GENLINK)
+   ACADLINK  := aca $(ACADLINK) ala
+else
+   GENLINK   := $(GENLINK) grb mod
    GLLINK    := xtr $(GENLINK)
 endif
 
@@ -25,7 +34,7 @@ LIBSOBSX  := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(OBSXLINK))
 LIBSXTOOL := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(XTOOLLINK))
 
 ifeq ($(ALADINFLAG),-DALADIN)
-default: gl fldextr obsextr domain_prop xtool create_forcing
+default: gl create_forcing
 else
 default: gl fldextr obsextr domain_prop xtool
 endif
@@ -37,8 +46,14 @@ clean:
 
 GENLIBS   := mod grb 
 OBSXLIBS  := xtr grb
+
+ifeq ($(NETCDFFLAG),-DUSE_NETCDF)
+   GLLIBS := netcdf xtr
+else
+   GLLIBS := xtr
+endif
 ifeq ($(ALADINFLAG),-DALADIN)
-   GLLIBS := ala xtr
+   GLLIBS := ala $(GLLIBS)
    XTOOLLIBS  := sal ala
 else
    GLLIBS := xtr
@@ -71,11 +86,11 @@ prg : depf90mod.x ./$(ARCH)/lib mod
 .PHONY : $(GENLIBS) $(GLLIBS) $(ACADLIBS) $(XTOOLLIBS) prg
 
 gl: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
-	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(FALIB) $(LIBSGL) $(EMOSLIB)" LD="$(LD)" DEPS="$+" $@
+	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(FALIB) $(LIBSGL) $(EMOSLIB) $(NCLIB)" LD="$(LD)" DEPS="$+" $@
 
 ifeq ($(ALADINFLAG),-DALADIN)
 create_forcing: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
-	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(FALIB) $(LIBSGL) $(EMOSLIB)" LD="$(LD)" DEPS="$+" $@
+	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(FALIB) $(LIBSGL) $(EMOSLIB) $(NCLIB)" LD="$(LD)" DEPS="$+" $@
 endif
 
 fldextr: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg

@@ -36,6 +36,13 @@ SUBROUTINE general_output(ounit,okey,ofld,otype)
        CALL gwrite(ounit,ohead%geo,okey,ofld)
 
     ENDIF
+#if defined(ALADIN) && defined(USE_NETCDF) 
+CASE('NETCDF')
+   WRITE(6,*)'NETCDF output is not implemented yet'
+   WRITE(6,*)'ounit:',ounit
+   WRITE(6,*)'okey:',okey
+   WRITE(6,*)'SIZE(ofld):',SIZE(ofld)
+#endif
 
  CASE DEFAULT
     WRITE(6,*)'This option is not implemented',TRIM(otype)

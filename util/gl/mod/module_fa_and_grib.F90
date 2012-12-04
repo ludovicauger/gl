@@ -1,7 +1,7 @@
 MODULE fa_and_grib
 
  USE glkind, ONLY: jpim,jprb
- USE typez, ONLY : trans,gribkey,clen,full_name_len
+ USE typez, ONLY : trans,gribkey,clen,full_name_len,nctrans
  USE namelist_control, ONLY : user_trans,maxekey
 
  IMPLICIT NONE
@@ -35,11 +35,14 @@ MODULE fa_and_grib
 
  INTEGER(KIND=jpim), PARAMETER :: maxtrans = 2000
  INTEGER(KIND=jpim)            :: numtrans = 0
+ INTEGER(KIND=jpim)            :: numnctrans = 0
 
 
- TYPE(trans), SAVE :: trans_tab(maxtrans)
+ TYPE(trans),   SAVE :: trans_tab(maxtrans)
+ TYPE(nctrans), SAVE :: nc_tab(maxtrans)
 
  LOGICAL :: set_trans_tab = .TRUE.
+ LOGICAL :: set_nctrans_tab = .TRUE.
 
  INTEGER(KIND=jpim) :: trans_printlev = 1
 
@@ -113,6 +116,47 @@ MODULE fa_and_grib
   RETURN
 
  END SUBROUTINE init_trans
+
+! --------------------------------------------------------------
+! --------------------------------------------------------------
+! --------------------------------------------------------------
+
+ SUBROUTINE init_nctrans
+
+  IMPLICIT NONE
+
+  TYPE(nctrans) :: t
+
+  INTEGER :: i,j,k
+
+  !--------------------------------------------------------------
+
+  !
+  ! Empty field for unknown variables
+  !
+ 
+  i = 1
+  nc_tab( i ) = nctrans('#','#','#','#')
+
+#include "nc_tab.h"
+
+  IF ( i > maxtrans ) THEN
+     WRITE(6,*)'Increase maxtrans to ',i
+     CALL abort
+  ENDIF
+
+  numnctrans = i
+
+  ! 
+  ! Remove duplicated full names -> make sure
+  ! user given translations are used
+  ! 
+
+  set_nctrans_tab  = .FALSE.
+
+  RETURN
+
+ END SUBROUTINE init_nctrans
 
 ! --------------------------------------------------------------
 ! --------------------------------------------------------------
@@ -440,5 +484,66 @@ MODULE fa_and_grib
 ! --------------------------------------------------------------
 ! --------------------------------------------------------------
 ! --------------------------------------------------------------
+
+ SUBROUTINE find_nc(full_name,t)
+
+  !
+  ! Find netcdf parameters from a given FA-name
+  !
+
+  ! Input
+  CHARACTER(LEN=clen), INTENT( IN) :: full_name
+  TYPE(nctrans)      , INTENT(OUT) :: t
+
+  ! Local
+  CHARACTER(LEN=full_name_len) :: full_name_local
+  INTEGER(KIND=jpim) :: trans_index(maxtrans)
+  INTEGER(KIND=jpim) :: trans_i_loc(1)
+  INTEGER(KIND=jpim) :: i,j
+
+  !----------------------------------------------
+
+  !
+  ! Init table if not done
+  !
+  IF (set_nctrans_tab) CALL init_nctrans
+  
+  ! Set defaults
+  t = nctrans('#','#','#','#')
+
+  ! Search
+  trans_i_loc = -1
+  full_name_local = TRIM(full_name)
+
+
+  DO i=1,2
+
+     trans_index = 0
+     WHERE(TRIM(full_name_local) == nc_tab%full_name) trans_index =  10
+
+     trans_i_loc = MAXLOC(trans_index)
+
+     IF ( trans_index(trans_i_loc(1)) /= 0 ) EXIT
+
+     SELECT CASE(full_name_local(1:1))
+     CASE('P','H')
+        full_name_local(2:6) = 'NNNNN'
+     CASE DEFAULT
+        full_name_local(2:4) = 'NNN'
+     END SELECT
+
+  ENDDO
+
+  IF ( trans_index(trans_i_loc(1)) /= 0 ) THEN 
+
+      t = nc_tab(trans_i_loc(1))
+      t%full_name = full_name 
+
+  ENDIF
+
+  RETURN
+
+ END SUBROUTINE find_nc
+
 
 END MODULE fa_and_grib
