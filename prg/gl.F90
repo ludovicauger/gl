@@ -139,6 +139,11 @@ PROGRAM gl
           CALL abort
        ENDIF
 
+    CASE('-of')
+       i = i+1
+       CALL getarg(i,arg)
+       output_format  = TRIM(arg)
+
     CASE('-p')
        action         = 'CONVERT'
        lphys_area     = .TRUE.
@@ -147,6 +152,14 @@ PROGRAM gl
     CASE('-c')
        action         = 'CONVERT'
        input_format   = 'FA'
+
+#if defined(ALADIN) && defined(USE_NETCDF)
+    CASE('-nc')
+       action         = 'CONVERT'
+       lphys_area     = .TRUE.
+       input_format   = 'FA'
+       output_format  = 'NETCDF'
+#endif
 
     CASE('-f')
        input_format = 'FA'
@@ -254,6 +267,10 @@ PROGRAM gl
        WRITE(6,*)
        WRITE(6,*)'gl [-f] file, list the content of a file, -f for FA/lfi files  '
        WRITE(6,*)'-c    : Convert a FA/lfi file to grib ( -f implicit )          '
+#ifdef USE_NETCDF
+       WRITE(6,*)'-nc   : Convert a FA file to NetCDF output without extension zone'
+       WRITE(6,*)'        (-f implicit )                                  '
+#endif
        WRITE(6,*)'-p    : Convert a FA file to grib output without extension zone'
        WRITE(6,*)'        (-c and -f implicit )                                  '
        WRITE(6,*)'-musc : Convert a MUSC FA file ASCII ( -c implicit )           '

@@ -57,8 +57,8 @@ USE MODI_WRITE_NETCDF
 !      
 IMPLICIT NONE
 !
-#ifdef SFX_NETCDF
-include 'netcdf.inc'
+#ifdef USE_NETCDF
+#include "netcdf.inc"
 #endif
 !----------------------------------------------------------------------------
 !
@@ -243,8 +243,8 @@ ELSE IF (YFORCING_FILETYPE == 'ASCII ') THEN
   !
   !----------------------------------------------------------------------------
   !
+#ifdef USE_NETCDF
 ELSE IF (YFORCING_FILETYPE == 'NETCDF') THEN
-#ifdef SFX_NETCDF
   !      
   !*    4.     Writing of PARAMS.nc file
   !            -------------------------
@@ -408,9 +408,7 @@ ELSE IF (YFORCING_FILETYPE == 'NETCDF') THEN
   !                  ------------
   !
   IRET=NF_CLOSE(IFILE_ID)
-#else
-  WRITE(*,*) 'NETCDF interface is not compiled. You must compile with -DSFX_NETCDF to enable this.'
-  STOP
+
 #endif
 ELSE
   WRITE(*,*) ' ABORT: CHECK YFORCING_FILETYPE '

@@ -19,7 +19,7 @@ MODEXT := mod
 
 # Link
 LD          := $(FC)
-LDFLAGS     := -O2 -traceback -g
+LDFLAGS     := -O2 -traceback -g -openmp
 
 # AR
 AR      := ar
@@ -35,9 +35,10 @@ RMDIR   := rmdir
 #
 
 ALADINFLAG := -DALADIN
+NETCDFFLAG := -DNETCDF
 
 ifeq ($(ALADINFLAG),-DALADIN)
-FAPATH ?= /nobackup/smhid9/sm_uandr/hm_home/build_krypton/repository_copy/src
+FAPATH ?= /nobackup/smhid9/sm_uandr/hm_home/krypton_build_trunk_mkp_11113/repository_copy/src
 FAINC_PATH ?= $(FAPATH)
 FALIB_PATH ?= $(FAPATH)
 
@@ -47,13 +48,19 @@ FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbip -larp -ltal -ltfl -lxla -lxrd -lsu
 
 endif
 
+ifeq ($(NETCDFFLAG),-DNETCDF)
+NCLIB := -L$(NETCDF_DIR)/lib -lnetcdf -lnetcdff -Wl,-rpath=$(NETCDF_DIR)/lib
+NCINC := -I$(NETCDF_DIR)/include/
+NCMOD := -L$(NETCDF_DIR)/include/
+endif
+
 # Flags
-FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -module $(ROOTDIR)/$(ARCH)/mod
-CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DLITTLE_ENDIAN
+FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) $(NCMOD) -I$(ROOTDIR)/inc -module $(ROOTDIR)/$(ARCH)/mod
+CPPFLAGS := $(ALADINFLAG) $(NETCDFFLAG) -I$(ROOTDIR)/inc $(FAINC) $(NCINC) -DLITTLE_ENDIAN
 
 # depf90mod.x search extensions ( -f is default )
 MODEXTS=-E F90 -E F -E f90
 
 # EMOSLIB
 AUXLIBS ?= /home/harmonie/auxlibs/auxlibs_installer.1.5/INTEL/lib/
-EMOSLIB := -L$(FAPATH) -lgribex -lbufr
+EMOSLIB := -L$(FAPATH) -lgribex -lbufr 

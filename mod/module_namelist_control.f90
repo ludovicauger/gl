@@ -25,7 +25,15 @@ MODULE namelist_control
                                                       ! readkey%ttt=109 and readkey%lll=-1
 
  INTEGER(KIND=jpim) :: mars_oro_param(3)              ! GRIB (PAR,TYPE,LEV) parameters used for 
+ ! NetCDF
+ !INTEGER(KIND=jpim), PARAMETER :: hours_month1    = 744 ! Hours in months with 31 days
+ !INTEGER(KIND=jpim), PARAMETER :: hours_month2    = 672 ! Hours in months with 28 days
+ !INTEGER(KIND=jpim), PARAMETER :: hours_month2_ly = 696 ! Hours in months with 29 days
+ !INTEGER(KIND=jpim), PARAMETER :: hours_month4    = 720 ! Hours in months with 30 days
+ INTEGER(KIND=jpim), PARAMETER :: out_int         = 6   ! Out interval in gl -nc  
+
                                                       ! IFS orography extracted from MARS
+
 
  CHARACTER(LEN=200) :: outfile = ' '
 
@@ -43,7 +51,7 @@ MODULE namelist_control
  ! Namelist variables for generating offline surex forcing
  INTEGER(KIND=jpim) :: forc_interv=1                ! Forcing intervall in hours or timesteps (depending on lffmin)
  REAL(KIND=jprb)    :: forc_tstep=60.               ! Timestep (used if lffmin=.true)
- CHARACTER(LEN=6)   :: YFORCING_FILETYPE="ASCII"    ! output file type:'ASCII ', 'BINARY', 'NETCDF'
+ CHARACTER(LEN=6)   :: YFORCING_FILETYPE="NETCDF"    ! output file type:'ASCII ', 'BINARY', 'NETCDF'
 
 
  REAL(KIND=jprb)    :: afull(maxl),bfull(maxl),    &

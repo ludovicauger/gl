@@ -1,7 +1,7 @@
 !****************************************************************************
 MODULE MODI_WRITE_NETCDF
 
-#if defined(ALADIN) && defined(SFX_NETCDF)
+#if defined(ALADIN) && defined(USE_NETCDF)
 !
 !****************************************************************************
 ! Purpose: set of sebroutine to read and write subroutine.
@@ -141,7 +141,7 @@ END INTERFACE !WRITE_NETCDF
 #endif
 END MODULE MODI_WRITE_NETCDF
 
-#if defined(ALADIN) && defined(SFX_NETCDF)
+#if defined(ALADIN) && defined(USE_NETCDF)
 
 !****************************************************************************
 !
@@ -154,7 +154,7 @@ USE MODD_SURF_PAR
 USE MODI_HANDLE_ERR
 !
 IMPLICIT NONE
-INCLUDE "netcdf.inc"
+#include "netcdf.inc"
 
 INTEGER(KIND=JPIM),                     INTENT(IN) :: KFILE_ID
 CHARACTER(LEN=*),                       INTENT(IN) :: HNAME
@@ -212,7 +212,7 @@ USE MODD_SURF_PAR
 USE MODI_HANDLE_ERR
 !
 IMPLICIT NONE
-INCLUDE "netcdf.inc"
+#include "netcdf.inc"
 
 INTEGER(KIND=JPIM),                     INTENT(IN) :: KFILE_ID
 INTEGER(KIND=JPIM),                     INTENT(IN) :: KDIM_ID1,KDIM_ID2
@@ -272,7 +272,7 @@ USE MODD_SURF_PAR
 USE MODI_HANDLE_ERR
 !
 IMPLICIT NONE
-INCLUDE "netcdf.inc"
+#include "netcdf.inc"
 
 INTEGER(KIND=JPIM),                     INTENT(IN) :: KFILE_ID
 CHARACTER(LEN=*),                       INTENT(IN) :: HNAME
@@ -331,7 +331,7 @@ USE MODD_SURF_PAR
 USE MODI_HANDLE_ERR
 !
 IMPLICIT NONE
-INCLUDE "netcdf.inc"
+#include "netcdf.inc"
 
 INTEGER(KIND=JPIM),                     INTENT(IN) :: KFILE_ID
 CHARACTER(LEN=*),                       INTENT(IN) :: HNAME
@@ -386,7 +386,7 @@ USE MODD_SURF_PAR
 USE MODI_HANDLE_ERR
 !
 IMPLICIT NONE
-INCLUDE "netcdf.inc"
+#include "netcdf.inc"
 
 INTEGER(KIND=JPIM),                     INTENT(IN) :: KFILE_ID
 CHARACTER(LEN=*),                       INTENT(IN) :: HNAME
@@ -447,7 +447,7 @@ USE MODD_SURF_PAR
 USE MODI_HANDLE_ERR
 !
 IMPLICIT NONE
-INCLUDE "netcdf.inc"
+#include "netcdf.inc"
 
 INTEGER(KIND=JPIM),                     INTENT(IN) :: KFILE_ID
 CHARACTER(LEN=*),                       INTENT(IN) :: HNAME
@@ -500,7 +500,7 @@ USE MODD_SURF_PAR
 USE MODI_HANDLE_ERR
 !
 IMPLICIT NONE
-INCLUDE "netcdf.inc"
+#include "netcdf.inc"
 
 INTEGER(KIND=JPIM),                     INTENT(IN) :: KFILE_ID
 CHARACTER(LEN=*),                       INTENT(IN) :: HNAME
@@ -554,7 +554,7 @@ USE MODD_SURF_PAR
 USE MODI_HANDLE_ERR
 !
 IMPLICIT NONE
-INCLUDE "netcdf.inc"
+#include "netcdf.inc"
 
 INTEGER(KIND=JPIM),                     INTENT(IN) :: KFILE_ID
 CHARACTER(LEN=*),                       INTENT(IN) :: HNAME
@@ -614,7 +614,7 @@ USE MODD_SURF_PAR
 USE MODI_HANDLE_ERR
 !
 IMPLICIT NONE
-INCLUDE "netcdf.inc"
+#include "netcdf.inc"
 
 INTEGER(KIND=JPIM),                     INTENT(IN) :: KFILE_ID
 CHARACTER(LEN=*),                       INTENT(IN) :: HNAME
@@ -675,7 +675,7 @@ USE MODD_SURF_PAR
 USE MODI_HANDLE_ERR
 !
 IMPLICIT NONE
-INCLUDE "netcdf.inc"
+#include "netcdf.inc"
 !
 ! global variables
 INTEGER(KIND=JPIM),             INTENT(IN) :: KFILE_ID
@@ -711,7 +711,7 @@ USE MODD_SURF_PAR
 USE MODI_HANDLE_ERR
 !
 IMPLICIT NONE
-INCLUDE "netcdf.inc"
+#include "netcdf.inc"
 !
 ! global variables
 INTEGER(KIND=JPIM),             INTENT(IN) :: KFILE_ID

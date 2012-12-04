@@ -11,7 +11,8 @@ CCFLAGS := -O0 -g  $(MACHINECPP)
 
 # Fortran
 FC := ifort
-MYFCFLAGS := -O2 -traceback -g -DLITTLE_ENDIAN
+MYFCFLAGS := -O2 -traceback -g -pc 64 -noauto -convert big_endian -assume byterecl -fpic -fpe0 -fp-model strict -ftz  -DLITTLE_ENDIAN 
+
 
 # Modules
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
@@ -19,7 +20,7 @@ MODEXT := mod
 
 # Link
 LD          := $(FC)
-LDFLAGS     := -O2 -traceback -g
+LDFLAGS     := -g -traceback -nothreads -fp-stack-check 
 
 # AR
 AR      := ar
@@ -35,25 +36,32 @@ RMDIR   := rmdir
 #
 
 ALADINFLAG := -DALADIN
+NETCDFFLAG := -DUSE_NETCDF
 
 ifeq ($(ALADINFLAG),-DALADIN)
-FAPATH ?= /nobackup/smhid9/sm_uandr/rootpack/37h1_main.01.INTEL12_0_3_174.x
+FAPATH ?= /nobackup/smhid9/sm_uandr/rootpack/37h1_trunk_11107.01.INTEL12_0_3_174.x
 FAINC_PATH ?= $(FAPATH)
 FALIB_PATH ?= $(FAPATH)/lib
 
 include $(ROOTDIR)/config/mod_inc_list
 
-FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbip.local -larp.local -ltal.local -ltfl.local -lxla.local -lxrd.local -lsurfex.local -lmse.local -Xlinker -\)  
+FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbip.local -larp.local -ltal.local -ltfl.local -lxla.local -lxrd.local -lsurfex.local -lmse.local -Xlinker -\)
 
 endif
 
+ifeq ($(NETCDFFLAG),-DUSE_NETCDF)
+NCLIB := -L$(NETCDF_DIR)/lib -lnetcdf -lnetcdff -Wl,-rpath=$(NETCDF_DIR)/lib
+NCINC := -I$(NETCDF_DIR)/include/
+NCMOD := -I$(NETCDF_DIR)/include/
+endif
+
 # Flags
-FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -module $(ROOTDIR)/$(ARCH)/mod
-CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DLITTLE_ENDIAN
+FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) $(NCMOD) -I$(ROOTDIR)/inc -module $(ROOTDIR)/$(ARCH)/mod
+CPPFLAGS := $(ALADINFLAG) $(NETCDFFLAG) -I$(ROOTDIR)/inc $(FAINC) $(NCINC) -DLITTLE_ENDIAN
 
 # depf90mod.x search extensions ( -f is default )
 MODEXTS=-E F90 -E F -E f90
 
 # EMOSLIB
-AUXLIBS ?= /home/harmonie/auxlibs/auxlibs_installer.1.5/INTEL/lib/
+AUXLIBS ?= /home/harmonie/auxlibs/auxlibs_installer.1.5_ifort12/INTEL/lib/
 EMOSLIB := -L$(AUXLIBS) -lgribex -lbufr -lmpidummy
