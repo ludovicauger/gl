@@ -143,28 +143,28 @@ my $DECOMPOSITION = '2D';
   },
 
   'armoin' => {
-   'BDDIR'      => '/users/library/data/harmonie_testbed/ECMWF',
+   'BDDIR'      => '/users/library/data/harmonie_testbed/$BDLIB',
    'OBDIR'      => '/users/library/data/harmonie_testbed/observations',
    'JBDIR'      => '/users/library/data/harmonie_testbed/jb_data',
-   'CLIMDIR'    => '/users/library/data/harmonie_testbed/climate/$DOMAIN/$PHYSICS',
+   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
    'PPTYPE'     => "\'pp md zz\'",
    'OBSMONITOR' => 'no',
   },
 
   'stokes' => {
-   'BDDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/ECMWF',
+   'BDDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/$BDLIB',
    'OBDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/observations',
    'JBDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/jb_data',
-   'CLIMDIR'    => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/climate/$DOMAIN/$PHYSICS',
+   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
    'PPTYPE'     => "\'pp md zz\'",
    'OBSMONITOR' => 'no',
   },
 
   'stoney' => {
-   'BDDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/ECMWF',
+   'BDDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/$BDLIB',
    'OBDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/observations',
    'JBDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/jb_data',
-   'CLIMDIR'    => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/climate/$DOMAIN/$PHYSICS',
+   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
    'PPTYPE'     => "\'pp md zz\'",
    'OBSMONITOR' => 'no',
   },
