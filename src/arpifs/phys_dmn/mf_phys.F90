@@ -1121,10 +1121,9 @@ ENDIF
 
 !        2.3  Computes MOCON in the CLP.
 !             --------------------------
-
+PMOCON(KST:KEND)=0.0_JPRB
 IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LMPA)) THEN
 
-  PMOCON(KST:KEND)=0.0_JPRB
   IF (LTWOTL) THEN
     DO JLEV=1,NFLEVG
       DO JROF = KST, KEND
