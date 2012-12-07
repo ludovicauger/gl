@@ -19,7 +19,7 @@ if [ "$SURFACE" == "old_surface" ] && [ "$ANAATMO" == "blending" ]; then
   if [ "$ANASURF" != "none" ]; then
     echo "Use $FC_START as initial file to be blended with the CANARI analysis"
     set -x
-    cp $WRK/ICMSHANAL+0000 FILE1
+    cp $ARCHIVE/ICMSHANAL+0000 FILE1
     cp $FC_START FILE2
     cp $FC_START FILE3
     set +x
