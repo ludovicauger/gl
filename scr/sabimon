@@ -6,6 +6,8 @@
 #------------------------------------------
 #
 . header.sh
+trap "rm -f $EXTRARCH/WebgraF/.webgraf_lock ; Trapbody $WDIR ; exit 1" 0
+
 
 #
 # Create working directory
@@ -15,6 +17,7 @@
 #
 [[ -s $WRK ]] || WRK=$HM_DATA/obsmonitor
 [[ -s $WRK ]] || $MKDIR $WRK
+[[ -s $EXTRARCH/WebgraF ]] || $MKDIR $EXTRARCH/WebgraF
 
 cd $WRK
 WDIR=`hostname`$$
@@ -30,6 +33,8 @@ fi
 # Define WebgraF interface
 
 export WEBGRAF_BASE=$HM_LIB/util/monitor/WebgraF
+
+lockfile.sh $EXTRARCH/WebgraF/.webgraf_lock
 
 WEBCALL="$HM_LIB/util/monitor/WebgraF/bin/WebgraF -p $EXP -b $EXTRARCH/WebgraF"
 
@@ -256,6 +261,7 @@ $HM_LIB/util/monitor/scr/Link2file $EXTRARCH/WebgraF || exit
 # Create a transport file
 $WEBCALL -t
 
+rm -f $EXTRARCH/WebgraF/.webgraf_lock
 
 # Normal exit 
 cd $WRK

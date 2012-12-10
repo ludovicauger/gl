@@ -1,5 +1,7 @@
 #!/bin/sh
-set -x 
+
+trap "rm -f $EXTRARCH/WebgraF/.webgraf_lock" 0
+
 
 #
 # Plotlog, the main driver for parsing of IFS logfiles
@@ -50,10 +52,13 @@ EOF
 #
 WRK=$EXTRARCH/logmonitor
 [[ -s $WRK ]] || $MKDIR $WRK
+[[ -s $EXTRARCH/WebgraF/ ]] || $MKDIR $EXTRARCH/WebgraF/
 
 cd $WRK
 
 # Define WebgraF interface and create a copy under archive/extract
+
+lockfile.sh $EXTRARCH/WebgraF/.webgraf_lock
 
 export WEBGRAF_BASE=$HM_LIB/util/monitor/WebgraF
 WEBCALL="$HM_LIB/util/monitor/WebgraF/bin/WebgraF -p $EXP -b $EXTRARCH/WebgraF"
@@ -203,7 +208,7 @@ fi
 # Fix softlinks
 $HM_LIB/util/monitor/scr/Link2file $EXTRARCH/WebgraF || exit
 
-rm -f *.gp *.js *.tar
+rm -f *.gp *.js *.tar $EXTRARCH/WebgraF/.webgraf_lock
 
 cd -
 

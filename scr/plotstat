@@ -7,6 +7,7 @@
 #
 . header.sh
 
+
 #
 # Create working directory
 #
@@ -20,7 +21,7 @@ cd $WRK
 WDIR=`hostname`$$
 Workdir $WDIR
 
-trap "Trapbody $WDIR ; exit 1" 0
+trap "rm -f $EXTRARCH/WebgraF/.webgraf_lock ; Trapbody $WDIR ; exit 1" 0
 
 if [ "$HOST1" ] ; then
    # Copy data from HOST1 to HOST0 from HOST0
@@ -31,10 +32,12 @@ fi
 
 export WEBGRAF_BASE=$HM_LIB/util/monitor/WebgraF
 
+[[ -s $EXTRARCH/WebgraF ]] || $MKDIR $EXTRARCH/WebgraF
+lockfile.sh $EXTRARCH/WebgraF/.webgraf_lock
+
 WEBCALL="$HM_LIB/util/monitor/WebgraF/bin/WebgraF -p $EXP -b $EXTRARCH/WebgraF"
 
 # Create a copy of WebgraF
-[[ -s $EXTRARCH/WebgraF ]] || mkdir -p $EXTRARCH/WebgraF
 $WEBCALL -I "Monitoring for $EXP"
 
 cat > amsuaarea.js << EOF
@@ -293,6 +296,7 @@ fi
 $HM_LIB/util/monitor/scr/Link2file $EXTRARCH/WebgraF || exit
 
 # Normal exit 
+rm -f $EXTRARCH/WebgraF/.webgraf_lock 
 cd $WRK
 rm -fr $WDIR
 trap - 0
