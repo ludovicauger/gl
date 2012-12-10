@@ -34,7 +34,7 @@ LIBSOBSX  := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(OBSXLINK))
 LIBSXTOOL := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(XTOOLLINK))
 
 ifeq ($(ALADINFLAG),-DALADIN)
-default: gl create_forcing
+default: gl fldextr obsextr domain_prop xtool create_forcing 
 else
 default: gl fldextr obsextr domain_prop xtool
 endif
