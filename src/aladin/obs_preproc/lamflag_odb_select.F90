@@ -81,7 +81,8 @@ SUBROUTINE lamflag_odb_select
 !     JD. Gril 01-Feb-2006   fixing bug and rename namelist variables
 !---------------------------------------------------------------------------
 
-USE YOMDB
+USE YOMDB    ,ONLY : O_
+USE OML_MOD  ,ONLY : OML_MY_THREAD   !only used in itdef.h just to get ==1_
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE EGGANGLES , ONLY : ANGLE_DOMAIN
 USE EGGPACK  , ONLY : LOLA,PARAM_PROJ,XY,LATLON_TO_XY,REF_DATAS, &

@@ -1,5 +1,5 @@
 SUBROUTINE SUEJBCOSU (KPRT,PCOVTPS,PCOVP,PCOVD,PCOVQ,&
- & KLEV,KNUMB)  
+ & KLEV,KNUMB)
 
 !**** *SUEJBCOSU* - Enforce compactly supported correlations
 
@@ -18,7 +18,7 @@ SUBROUTINE SUEJBCOSU (KPRT,PCOVTPS,PCOVP,PCOVD,PCOVQ,&
 
 !     Method.
 !     -------
-!        Use bi-Fourier transforms to go between power spectra of 
+!        Use bi-Fourier transforms to go between power spectra of
 !     horizontal correlations and isotropic bi-periodic covariance structures.
 !        Take the square root of the input correlation for the convolution
 !     operator in physical space (i.e. for the multiplication in spectral
@@ -30,16 +30,16 @@ SUBROUTINE SUEJBCOSU (KPRT,PCOVTPS,PCOVP,PCOVD,PCOVQ,&
 !     space. This guarantees the positive definiteness and compacity of the
 !     result, as well as the fidelity to the original correlations inside
 !     the mask.
-!       (it is not possible to mask the correlation function itself because 
+!       (it is not possible to mask the correlation function itself because
 !        this may yield non-positive correlation matrices)
 
 !     The above only applies for compact support level by level. To extend
-!     the code to the whole covariance matrix, compact support is needed for 
+!     the code to the whole covariance matrix, compact support is needed for
 !     the correlation between all pairs of levels. In other words, instead
 !     of applying compact support to the diagonal of the covariance matrices only,
 !     apply it to the whole matrix. The approach is to form the symmetric square
 !     root of the covariance matrix, then apply the compact support to all
-!     pairs of levels of the symmetric square root following the approach above, 
+!     pairs of levels of the symmetric square root following the approach above,
 !     and then come back to the covariance matrix. Manipulating the symmetric
 !     square root only guarantees positive definite covariance matrices.
 
@@ -74,40 +74,40 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NMSMAX   ,NSMAX    ,NDGUXG   ,&
  & NDLUNG   ,NDLUXG   ,NSPEC2   ,NDLON    ,NPROMA  ,&
- & NGPBLKS  
+ & NGPBLKS
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMCT0   , ONLY : NPRTRW   ,NPRTRV
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMCST   , ONLY : RPI      
+USE YOMCST   , ONLY : RPI
 USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YEMLAP   , ONLY : RLEPINN  ,RLEPDIN  ,NPNE
 USE YEMVARGP , ONLY : ENIL1    ,ENIL2    ,LCORCOSU_AUTO,LCORCOSU_STAT,&
- & LCORCOSU_HBAL, ENILHBAL1, ENILHBAL2, LSTREAM  
+ & LCORCOSU_HBAL, ENILHBAL1, ENILHBAL2, LSTREAM
 USE YOMMP    , ONLY : NPRCIDS  ,MYSETW   ,NPROCM   ,&
- & MYSETV  
+ & MYSETV
 USE YOMTAG   , ONLY : MTAGFCE
 USE YOMJG    , ONLY : STPS     ,SDIV     ,SHUM     ,BFACT, SPJB_VARS_INFO
 USE YOMGRB   , ONLY : NGRBO3
-USE MPL_MODULE
+USE MPL_MODULE  ,ONLY : MPL_RECV, MPL_SEND
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPRT 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVTPS(KLEV+1,KLEV+1,0:KNUMB-1) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVP(KLEV,KLEV,0:KNUMB-1) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVD(KLEV,KLEV,0:KNUMB-1) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVQ(KLEV,KLEV,0:KNUMB-1) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPRT
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVTPS(KLEV+1,KLEV+1,0:KNUMB-1)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVP(KLEV,KLEV,0:KNUMB-1)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVD(KLEV,KLEV,0:KNUMB-1)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVQ(KLEV,KLEV,0:KNUMB-1)
 
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZCORSP(0:NSMAX),ZDIF(0:NSMAX)
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZCOV(:,:,:), ZMAT(:,:), ZVEC(:,:), ZVAL(:), ZVALSQRT(:)
-  
+
 INTEGER(KIND=JPIM) :: JLON, JFIL, JLEV1, JLEV2, JJ, JK, JL, JN, IVARMAX, I_KDIM, JM
 INTEGER(KIND=JPIM) :: INIL1, INIL2, IDUNX, II, IKSTAR, I_KDIM1, I_KDIM2, I_KDIM_3K, I3K
 INTEGER(KIND=JPIM) :: JROC, ISENDSETA, IBFLEN, IMSGLEN, IRECV, ISEND, ITAG
@@ -173,7 +173,7 @@ INIL1=NDLUNG+ENIL1/ZDEL
 INIL2=NDLUNG+ENIL2/ZDEL
 IDUNX=MIN(NDLUXG,NDGUXG)/2
 IF ((INIL1<NDLUNG).OR.(INIL2<NDLUNG).OR.(INIL1>IDUNX).OR.(INIL2>IDUNX)&
- & .OR.(INIL1>=INIL2)) CALL ABOR1(' SUEJBCOSU : ILLEGAL ENIL1 OR ENIL2')  
+ & .OR.(INIL1>=INIL2)) CALL ABOR1(' SUEJBCOSU : ILLEGAL ENIL1 OR ENIL2')
 ZFACT(:)=0.0_JPRB
 DO JLON=1,INIL1
   ZFACT(JLON)=1.0_JPRB
@@ -186,7 +186,7 @@ ENDDO
 CALL EFILL_ISOTROPIC(1,1,NDLON,NGPTOT,ZFACT,ZZFACT,'GP')
 
 !        0.2 Diffusion coefficients for spectrum to minimize ripples
-  
+
 ZDIF(:)=1.0_JPRB
 ZDIF(NSMAX  )=0.1_JPRB
 ZDIF(NSMAX-1)=0.2_JPRB
@@ -239,7 +239,7 @@ LCORCOSU_AUTO_TEST : IF (LCORCOSU_AUTO) THEN
       I_KDIM = KLEV
     ENDIF
     IF (KPRT>=1) WRITE(NULOUT,*) 'SUEJBCOSU - masking ',I_KDIM,'by',I_KDIM,&
-     & 'matrix - JFIL=',JFIL,' d1,d2(km)=',ENIL1/1000._JPRB,ENIL2/1000._JPRB  
+     & 'matrix - JFIL=',JFIL,' d1,d2(km)=',ENIL1/1000._JPRB,ENIL2/1000._JPRB
 
     ALLOCATE (ZCOV(I_KDIM,I_KDIM,0:KNUMB-1))
     ALLOCATE (ZMAT(I_KDIM,I_KDIM))
@@ -260,22 +260,22 @@ LCORCOSU_AUTO_TEST : IF (LCORCOSU_AUTO) THEN
         DO JLEV2=1,I_KDIM
           DO JN = 1,KNUMB-1
             ZCOV(JLEV1,JLEV2,JN) = ZCOV(JLEV1,JLEV2,JN) &
-             & * RLEPINN(NPNE(0)+JN)**2  
+             & * RLEPINN(NPNE(0)+JN)**2
           ENDDO
           ZCOV(JLEV1,JLEV2,0) = ZCOV(JLEV1,JLEV2,1)*2.0_JPRB - &
-           & ZCOV(JLEV1,JLEV2,2)*1.0_JPRB  
+           & ZCOV(JLEV1,JLEV2,2)*1.0_JPRB
           IF (KPRT>=2) WRITE(NULOUT,*) 'Extrapolated value : ',ZCOV(JLEV1,JLEV2,0), &
            & 'Value 1 : ',ZCOV(JLEV1,JLEV2,1), &
-           & 'Value 2 : ',ZCOV(JLEV1,JLEV2,2)  
+           & 'Value 2 : ',ZCOV(JLEV1,JLEV2,2)
         ENDDO
       ENDDO
     ENDIF
 
-!         1.1.  Convert from power spectra to modal variances 
+!         1.1.  Convert from power spectra to modal variances
 !               and calculate symmetric square root
-      
+
     DO JN=0,NSMAX
-      ZMAT(:,:)=ZCOV(:,:,JN) 
+      ZMAT(:,:)=ZCOV(:,:,JN)
       IF (KPRT>=2) WRITE(NULOUT,*) 'SUEJBCOSU - eigenvalues matrix',JN
       CALL EIGENMD(ZMAT,ZVEC,ZVAL,I_KDIM,LLEVI,LLEVN,LLEVZ)
       IF (LLEVI) THEN
@@ -289,7 +289,7 @@ LCORCOSU_AUTO_TEST : IF (LCORCOSU_AUTO) THEN
       IF (LLEVI.OR.LLEVN) CALL FLUSH(NULERR)
       DO JL=1,I_KDIM
         IF ((ZVAL(JL)<=0.0_JPRB).AND.(ABS(ZVAL(JL))>=1.E-20_JPRB))&
-         & CALL ABOR1(' SUEJBCOSU : Suspicious big negative eigenvalue ')  
+         & CALL ABOR1(' SUEJBCOSU : Suspicious big negative eigenvalue ')
       ENDDO
       IF (LLEVI.OR.LLEVN) CALL ABOR1(' SUEJBCOSU: ABOR1 nr 1.1a')
       ZVALSQRT(:)=SQRT(ABS(ZVAL(:))/ZWEIGHT(JN))
@@ -354,7 +354,7 @@ LCORCOSU_AUTO_TEST : IF (LCORCOSU_AUTO) THEN
 !         1.2.2  Convert into gridpoint structure with inverse bi-Fourier transform
 
       CALL EINV_TRANS(PSPSCALAR=ZZSPEC_3K,KPROMA=NPROMA,KVSETSC=IVSETSC,&
-       & PGP=ZZGP_3K)  
+       & PGP=ZZGP_3K)
 
 !         1.2.3  Mask the gridpoint structure
 
@@ -371,7 +371,7 @@ LCORCOSU_AUTO_TEST : IF (LCORCOSU_AUTO) THEN
 !         1.2.35  Convert back to spectral repres. with direct bi-Fourier transform
 
       CALL EDIR_TRANS(PSPSCALAR=ZZSPEC_3K,KPROMA=NPROMA,KVSETSC=IVSETSC,&
-       & PGP=ZZGP_3K)  
+       & PGP=ZZGP_3K)
 
 !         1.2.4  Collect sqrt isotropically (now compactly supported) and send to other procs
 
@@ -400,16 +400,16 @@ LCORCOSU_AUTO_TEST : IF (LCORCOSU_AUTO) THEN
           ISENDSETA=MYSENDSET(NPRTRW,MYSETW,JROC)
           CALL SET2PE(ISEND,0,0,ISENDSETA,MYSETV)
           CALL MPL_SEND(ZBUFS,KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
-           & CDSTRING='SUEJBCOSU:')  
+           & CDSTRING='SUEJBCOSU:')
         ENDDO
         DEALLOCATE(ZBUFS)
       ELSE
         ALLOCATE(ZBUFR(IBFLEN))
         CALL SET2PE(IRECV,0,0,NPROCM(0),MYSETV)
         CALL MPL_RECV(ZBUFR,KSOURCE=NPRCIDS(IRECV),KTAG=ITAG, &
-         & KOUNT=IMSGLEN,CDSTRING='SUEJBCOSU:')  
+         & KOUNT=IMSGLEN,CDSTRING='SUEJBCOSU:')
         IF (IMSGLEN/=IBFLEN) CALL ABOR1('SUEJBCOSU : RECEIVED'//&
-         & ' MESSAGE LENGTH OF WRONG SIZE')  
+         & ' MESSAGE LENGTH OF WRONG SIZE')
         ISHAPER(1)=I_KDIM
         ISHAPER(2)=NSMAX+1
         ZCORSP_3K(:,:)=RESHAPE(ZBUFR(1:IBFLEN),ISHAPER)
@@ -436,7 +436,7 @@ LCORCOSU_AUTO_TEST : IF (LCORCOSU_AUTO) THEN
 
 !         1.4.  Go back to covariances, squaring symmetric sqrt
 
-    IF (JFIL==1) THEN 
+    IF (JFIL==1) THEN
       PCOVTPS(:,:,:)=0.0_JPRB
       DO JN=0,NSMAX
         DO JJ=1,I_KDIM
@@ -464,7 +464,7 @@ LCORCOSU_AUTO_TEST : IF (LCORCOSU_AUTO) THEN
           DO JK=1,I_KDIM
             DO JN = 1,KNUMB-1
               PCOVP(JJ,JK,JN) = PCOVP(JJ,JK,JN) &
-               & * RLEPDIN(NPNE(0)+JN)**2  
+               & * RLEPDIN(NPNE(0)+JN)**2
             ENDDO
           ENDDO
         ENDDO
@@ -531,7 +531,7 @@ LCORCOSU_STAT_TEST : IF (LCORCOSU_STAT) THEN
     ENDIF
     I_KDIM_3K = I_KDIM2
     IF (KPRT>=1) WRITE(NULOUT,*) 'SUEJBCOSU - masking ',I_KDIM,'by',I_KDIM,&
-     & 'matrix - JFIL=',JFIL,' d1,d2(km)=',ENIL1/1000._JPRB,ENIL2/1000._JPRB  
+     & 'matrix - JFIL=',JFIL,' d1,d2(km)=',ENIL1/1000._JPRB,ENIL2/1000._JPRB
 
     ALLOCATE (ZCORSP_3K(I_KDIM_3K,0:KNUMB-1))
     ALLOCATE (ZZSPEC_3K(I_KDIM_3K,NSPEC2))
@@ -580,7 +580,7 @@ LCORCOSU_STAT_TEST : IF (LCORCOSU_STAT) THEN
 !         2.2.2  Convert into gridpoint structure with inverse bi-Fourier transform
 
       CALL EINV_TRANS(PSPSCALAR=ZZSPEC_3K,KPROMA=NPROMA,KVSETSC=IVSETSC,&
-       & PGP=ZZGP_3K)  
+       & PGP=ZZGP_3K)
 
 !         2.2.3  Mask the gridpoint structure
 
@@ -597,7 +597,7 @@ LCORCOSU_STAT_TEST : IF (LCORCOSU_STAT) THEN
 !         2.2.35  Convert back to spectral repres. with direct bi-Fourier transform
 
       CALL EDIR_TRANS(PSPSCALAR=ZZSPEC_3K,KPROMA=NPROMA,KVSETSC=IVSETSC,&
-       & PGP=ZZGP_3K)  
+       & PGP=ZZGP_3K)
 
 !         2.2.4  Collect isotropically (now compactly supported) and send to other procs
 
@@ -626,16 +626,16 @@ LCORCOSU_STAT_TEST : IF (LCORCOSU_STAT) THEN
           ISENDSETA=MYSENDSET(NPRTRW,MYSETW,JROC)
           CALL SET2PE(ISEND,0,0,ISENDSETA,MYSETV)
           CALL MPL_SEND(ZBUFS,KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
-           & CDSTRING='SUEJBCOSU:')  
+           & CDSTRING='SUEJBCOSU:')
         ENDDO
         DEALLOCATE(ZBUFS)
       ELSE
         ALLOCATE(ZBUFR(IBFLEN))
         CALL SET2PE(IRECV,0,0,NPROCM(0),MYSETV)
         CALL MPL_RECV(ZBUFR,KSOURCE=NPRCIDS(IRECV),KTAG=ITAG, &
-         & KOUNT=IMSGLEN,CDSTRING='SUEJBCOSU:')  
+         & KOUNT=IMSGLEN,CDSTRING='SUEJBCOSU:')
         IF (IMSGLEN/=IBFLEN) CALL ABOR1('SUEJBCOSU : RECEIVED'//&
-         & ' MESSAGE LENGTH OF WRONG SIZE')  
+         & ' MESSAGE LENGTH OF WRONG SIZE')
         ISHAPER(1)=I_KDIM_3K
         ISHAPER(2)=NSMAX+1
         ZCORSP_3K(:,:)=RESHAPE(ZBUFR(1:IBFLEN),ISHAPER)
@@ -672,7 +672,7 @@ LCORCOSU_HBAL_TEST : IF (LCORCOSU_HBAL) THEN
   INIL2=NDLUNG+ENILHBAL2/ZDEL
 
   IF ((INIL1<NDLUNG).OR.(INIL2<NDLUNG).OR.(INIL1>IDUNX).OR.(INIL2>IDUNX)&
-   & .OR.(INIL1>=INIL2)) CALL ABOR1(' SUEJBCOSU : ILLEGAL ENILHBAL1 OR ENILHBAL2')  
+   & .OR.(INIL1>=INIL2)) CALL ABOR1(' SUEJBCOSU : ILLEGAL ENILHBAL1 OR ENILHBAL2')
   ZFACT(:)=0.0_JPRB
   DO JLON=1,INIL1
     ZFACT(JLON)=1.0_JPRB
@@ -707,14 +707,14 @@ LCORCOSU_HBAL_TEST : IF (LCORCOSU_HBAL) THEN
       ISENDSETA=MYSENDSET(NPRTRW,MYSETW,JROC)
       CALL SET2PE(ISEND,0,0,ISENDSETA,MYSETV)
       CALL MPL_SEND(ZCORSP(:),KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
-       & CDSTRING='SUEJBCOSU:')  
+       & CDSTRING='SUEJBCOSU:')
     ENDDO
   ELSE
     CALL SET2PE(IRECV,0,0,NPROCM(0),MYSETV)
     CALL MPL_RECV(ZCORSP(:),KSOURCE=NPRCIDS(IRECV),KTAG=ITAG, &
-     & KOUNT=IMSGLEN,CDSTRING='SUEJBCOSU:')  
+     & KOUNT=IMSGLEN,CDSTRING='SUEJBCOSU:')
     IF (IMSGLEN/=IBFLEN) CALL ABOR1('SUEJBCOSU : RECEIVED'//&
-     & ' MESSAGE LENGTH OF WRONG SIZE')  
+     & ' MESSAGE LENGTH OF WRONG SIZE')
   ENDIF
 
 !         3.2.15 Fill a 2D spectral array from the 1D spectrum
@@ -753,14 +753,14 @@ LCORCOSU_HBAL_TEST : IF (LCORCOSU_HBAL) THEN
       ISENDSETA=MYSENDSET(NPRTRW,MYSETW,JROC)
       CALL SET2PE(ISEND,0,0,ISENDSETA,MYSETV)
       CALL MPL_SEND(ZCORSP(:),KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
-       & CDSTRING='SUEJBCOSU:')  
+       & CDSTRING='SUEJBCOSU:')
     ENDDO
   ELSE
     CALL SET2PE(IRECV,0,0,NPROCM(0),MYSETV)
     CALL MPL_RECV(ZCORSP(:),KSOURCE=NPRCIDS(IRECV),KTAG=ITAG, &
-     & KOUNT=IMSGLEN,CDSTRING='SUEJBCOSU:')  
+     & KOUNT=IMSGLEN,CDSTRING='SUEJBCOSU:')
     IF (IMSGLEN/=IBFLEN) CALL ABOR1('SUEJBCOSU : RECEIVED'//&
-     & ' MESSAGE LENGTH OF WRONG SIZE')  
+     & ' MESSAGE LENGTH OF WRONG SIZE')
   ENDIF
 
 !         3.4.  Go back to Inverse Laplacian on the torus

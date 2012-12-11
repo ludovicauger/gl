@@ -44,14 +44,14 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVAR   , ONLY : NSIM4D, LTWLCZ, LTWGRA
-USE CONTROL_VECTORS
+USE CONTROL_VECTORS ,ONLY : CONTROL_VECTOR
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PVEIG
-INTEGER(KIND=JPIM),INTENT(IN)      :: KEIG 
+INTEGER(KIND=JPIM),INTENT(IN)      :: KEIG
 
 !     ------------------------------------------------------------------
 

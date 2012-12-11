@@ -41,7 +41,7 @@ SUBROUTINE ESPTRLCZ(YD_PVIN,KWTRMIN,KWTRMAX)
 !     --------------
 !        Original : 03-03-26
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        C.Soci     07-Oct-2004 CY29 number of arguments in allocate_spec updated 
+!        C.Soci     07-Oct-2004 CY29 number of arguments in allocate_spec updated
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -49,15 +49,16 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCVA, ONLY: NGRBVAR
 USE YOMLAP, ONLY: NVALUE
 USE YEMLAP, ONLY: MVALUE
-USE SPECTRAL_FIELDS_MOD
-USE CONTROL_VECTORS
+USE SPECTRAL_FIELDS_MOD ,ONLY : SPECTRAL_FIELD, ASSIGNMENT(=), &
+     &                          ALLOCATE_SPEC, DEALLOCATE_SPEC
+USE CONTROL_VECTORS ,ONLY : CONTROL_VECTOR
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PVIN
-INTEGER(KIND=JPIM),INTENT(IN)      :: KWTRMIN 
-INTEGER(KIND=JPIM),INTENT(IN)      :: KWTRMAX 
+INTEGER(KIND=JPIM),INTENT(IN)      :: KWTRMIN
+INTEGER(KIND=JPIM),INTENT(IN)      :: KWTRMAX
 
 !     ------------------------------------------------------------------
 

@@ -45,14 +45,14 @@ USE YOMSPJB  , ONLY : SPJB
 USE YEMLAP   , ONLY : NESM0    ,NESPZERO
 USE YOMMP    , ONLY : NPSP
 USE YOMCVA   , ONLY : YVAZX     ,YVAZG   ,NVA2D    ,NVA3D
-USE RANDOM_NUMBERS_MIX
-USE SPECTRAL_FIELDS_MOD
+USE RANDOM_NUMBERS_MIX  ,ONLY : RANDOMNUMBERSTREAM, UNIFORM_DISTRIBUTION
+!USE SPECTRAL_FIELDS_MOD
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPRT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPRT
 
 !     ------------------------------------------------------------------
 
@@ -67,7 +67,7 @@ INTEGER(KIND=JPIM) :: JL, JXY, JJ
 LOGICAL :: LLSUBBG
 
 REAL(KIND=JPRB) :: ZS1, ZS1D, ZS1M, ZS1P, ZS1Q, ZS1T, ZS1V,&
- & ZS2, ZS2D, ZS2M, ZS2P, ZS2Q, ZS2T, ZS2V, ZS3D, ZSM  
+ & ZS2, ZS2D, ZS2M, ZS2P, ZS2Q, ZS2T, ZS2V, ZS3D, ZSM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 TYPE(randomNumberStream) :: YL_RANDOM_STREAM
 
@@ -127,14 +127,14 @@ LOOPXY : DO JXY=1,2
     ZX1(:,:)  =SPJB%SP1D(:,:)
     WRITE(NULOUT,*) ' Norm of perturbation X :',&
      & SUM(ZX3(:,:,:)*ZX3(:,:,:))+SUM(ZX2(:,1)*ZX2(:,1))&
-     & +SUM(ZX1(:,:)*ZX1(:,:))  
+     & +SUM(ZX1(:,:)*ZX1(:,:))
   ELSE
     ZY3(:,:,:)=SPJB%SP3D(:,:,:)
     ZY2(:,:)  =SPJB%SP2D(:,:)
     ZY1(:,:)  =SPJB%SP1D(:,:)
     WRITE(NULOUT,*) ' Norm of perturbation Y :',&
      & SUM(ZY3(:,:,:)*ZY3(:,:,:))+SUM(ZY2(:,1)*ZY2(:,1))&
-     & +SUM(ZY1(:,:)*ZY1(:,:))  
+     & +SUM(ZY1(:,:)*ZY1(:,:))
   ENDIF
 ENDDO LOOPXY
 
@@ -160,14 +160,14 @@ ZFY3(:,:,:)=SPJB%SP3D(:,:,:)
 ZFY2(:,:)  =SPJB%SP2D(:,:)
 ZFY1(:,:)  =SPJB%SP1D(:,:)
 ZS1=SUM(ZFX3(:,:,:)*ZY3(:,:,:))+SUM(ZFX2(:,1)*ZY2(:,1))+&
- & SUM(ZFX1(:,:)*ZY1(:,:))  
+ & SUM(ZFX1(:,:)*ZY1(:,:))
 ZS2=SUM(ZX3(:,:,:)*ZFY3(:,:,:))+SUM(ZX2(:,1)*ZFY2(:,1))+&
- & SUM(ZX1(:,:)*ZFY1(:,:))  
+ & SUM(ZX1(:,:)*ZFY1(:,:))
 WRITE(NULOUT,*) ' < CVAR2IN.X , Y >   = ',ZS1
 WRITE(NULOUT,*) ' < X , CVAR2INAD Y > = ',ZS2
 ZSM=ABS((ZS1+ZS2)/2.0_JPRB)
 IF (ZSM >TINY(ZSM)) WRITE(NULOUT,*) ' Relative error =',&
- & ABS(ZS2-ZS1)/ZSM/EPSILON(ZSM),' times the real epsilon'  
+ & ABS(ZS2-ZS1)/ZSM/EPSILON(ZSM),' times the real epsilon'
 !          this details the scalar product per variable (useful if univariate)
 ZS1V=SUM(ZFX3(:,:,1)*ZY3(:,:,1))
 ZS2V=SUM(ZX3(:,:,1)*ZFY3(:,:,1))
@@ -197,7 +197,7 @@ ENDIF
 
 WRITE(NULOUT,*) ' '
 WRITE(NULOUT,*) '    Testing inverse between CVAR2/CVAR2IN'
-SPJB%SP3D(:,:,:)=ZX3(:,:,:) 
+SPJB%SP3D(:,:,:)=ZX3(:,:,:)
 SPJB%SP2D(:,:)  =ZX2(:,:)
 SPJB%SP1D(:,:)  =ZX1(:,:)
 !FB      This tests cvaru3 only

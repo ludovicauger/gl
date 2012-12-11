@@ -32,16 +32,17 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT3   , ONLY : NSTEP
 USE YOMVAR   , ONLY : LTWGRA, LGRASCAL
-USE CONTROL_VECTORS
+USE CONTROL_VECTORS ,ONLY : CONTROL_VECTOR,                    &
+     &                      ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 EXTERNAL SIMUL
-TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PX 
-TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PG 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDX 
+TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PX
+TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PG
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDX
 
 !     ------------------------------------------------------------------
 

@@ -47,14 +47,14 @@ USE YOMCT0   , ONLY : NPRTRV   ,NPROC, NPRTRW
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG
 USE YOMSP    , ONLY : SPUB     ,SPVB
 USE YOMMP    , ONLY : NUMLL    ,MYPROC
-USE MPL_MODULE
+USE MPL_MODULE  ,ONLY : MPL_GATHERV
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KIOMASTER 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMEAN(NFLEVG) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIOMASTER
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMEAN(NFLEVG)
 
 !     ------------------------------------------------------------------
 
@@ -93,10 +93,10 @@ IF (NPRTRV == 1) THEN
   ENDDO
 ELSE
   CALL MPL_GATHERV(PSENDBUF=ZMEAN,KROOT=KIOMASTER,PRECVBUF=ZBUF, &
-   & KRECVCOUNTS=INUMLL,CDSTRING='ECOMMSPNORM:')  
+   & KRECVCOUNTS=INUMLL,CDSTRING='ECOMMSPNORM:')
   IF (MYPROC == KIOMASTER) THEN
     PMEAN(1:NFLEVG)=ZBUF(1:NFLEVG)
-  ENDIF 
+  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------

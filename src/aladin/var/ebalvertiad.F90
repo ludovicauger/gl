@@ -54,13 +54,13 @@ USE YOMLAP   , ONLY : NVALUE
 USE YEMLAP   , ONLY : MVALUE
 USE YOMJG    , ONLY : STPS     ,SDIV     ,SHUM
 USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V ,NPSP
-USE SPECTRAL_FIELDS_MOD
+USE SPECTRAL_FIELDS_MOD ,ONLY : SPECTRAL_FIELD
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPZZP(NFLSUR,NSPEC2) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPZZP(NFLSUR,NSPEC2)
 TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
 
 !     ------------------------------------------------------------------
@@ -96,7 +96,7 @@ ZGFL(:,:,IRANKQ)=YDSPEC%HUM(:,:)
 !     1.    Transpose data to vertical columns
 !           ----------------------------------
 
-! bc: q only gfl field in jb, mofify if this were to change. 
+! bc: q only gfl field in jb, mofify if this were to change.
 IF (NPSP==1) ZSP=YDSPEC%SPR
 
 CALL TRMTOS(&
@@ -117,7 +117,7 @@ DO JSP=1,NSPEC2V
   CALL MXMAOP(SHUM(1,1,IKSTAR),NFLEVG,1,&
    & ZHUM,1,NFLEVG,&
    & ZIH,1,3*NFLEVG+1,&
-   & 3*NFLEVG+1,NFLEVG,1)  
+   & 3*NFLEVG+1,NFLEVG,1)
   ZSZPG(1:NFLEVG,JSP)  = ZSZPG(1:NFLEVG,JSP) + ZIH(1:NFLEVG)
   ZSDIVG(1:NFLEVG,JSP) = ZSDIVG(1:NFLEVG,JSP) +ZIH(NFLEVG+1:2*NFLEVG)
   ZSPTG(1:NFLEVG,JSP)  = ZSPTG(1:NFLEVG,JSP) +ZIH(2*NFLEVG+1:3*NFLEVG)
@@ -129,7 +129,7 @@ DO JSP=1,NSPEC2V
   ZTPS(NFLEVG+1) = -ZSPSPG(JSP)
   CALL MXMAOP(STPS(1,1,IN),NFLEVG+1,1,&
    & ZTPS,1,NFLEVG+1,ZIN,1,2*NFLEVG,&
-   & 2*NFLEVG,NFLEVG+1,1)  
+   & 2*NFLEVG,NFLEVG+1,1)
   ZSZPG(1:NFLEVG,JSP)  = ZIN(1:NFLEVG)
   ZSDIVG(1:NFLEVG,JSP) = ZSDIVG(1:NFLEVG,JSP)+ZIN(NFLEVG+1:2*NFLEVG)
 
@@ -138,7 +138,7 @@ DO JSP=1,NSPEC2V
   ZDIV(1:NFLEVG) = -ZSDIVG(1:NFLEVG,JSP)
   CALL MXMAOP(SDIV(1,1,IN),NFLEVG,1,&
    & ZDIV,1,NFLEVG,ZBUF,1,NFLEVG,&
-   & NFLEVG,NFLEVG,1)  
+   & NFLEVG,NFLEVG,1)
   ZSZPG(1:NFLEVG,JSP) = ZSZPG(1:NFLEVG,JSP)+ZBUF(1:NFLEVG)
 
 ENDDO

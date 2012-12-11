@@ -22,7 +22,7 @@ SUBROUTINE SUESCAL
 !     -------
 !        See documentation
 
-!     Externals.    
+!     Externals.
 !     ----------
 !     Reference.
 !     ----------
@@ -54,13 +54,13 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NUMP     ,NFLEVL   ,NSPEC2
-USE YOMDYN   , ONLY : SIDELP   ,REFGEO   ,SITR     ,SIRPRG   ,SIRPRN 
+USE YOMDYN   , ONLY : SIDELP   ,REFGEO   ,SITR     ,SIRPRG   ,SIRPRN
 USE YOMLUN   , ONLY : NULOUT   ,NULUSR3
 USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS   ,LNHDYN   ,LBACKG
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCST   , ONLY : RCPD     ,RLVTT
 USE YOMLAP   , ONLY : MYMS
-USE YEMLAP   , ONLY : NCPL4M   ,RLEPINM  ,NESM0    ,NPME     
+USE YEMLAP   , ONLY : NCPL4M   ,RLEPINM  ,NESM0    ,NPME
 USE YOMSPJB  , ONLY : SPJB
 USE YOMCVA   , ONLY : NVAPARAM ,YSCALP ,YRSCALP, YSCALPSQRT, YRSCALPSQRT ,&
  & NVA2D, NVA3D
@@ -71,9 +71,10 @@ USE YOMWAVELET,ONLY : LJBWAVELET
 USE YOMTVRAD , ONLY : TOVSCVX
 USE YOMGEM   , ONLY : VAH      ,VBH
 USE YOMMP    , ONLY : MYLEVS   ,NPSP
-!  USE YOMMODEL_ERROR, ONLY: SPMODERR,NCOMP_MODERR 
-USE CONTROL_VECTORS_COMM_MOD
-USE CONTROL_VECTORS
+!  USE YOMMODEL_ERROR, ONLY: SPMODERR,NCOMP_MODERR
+!USE CONTROL_VECTORS_COMM_MOD
+USE CONTROL_VECTORS ,ONLY : CONTROL_VECTOR, ASSIGNMENT(=), INVERSE, &
+     &                      ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC
 USE YOMTS    , ONLY : TSCVX
 
 !     ------------------------------------------------------------------
@@ -121,10 +122,10 @@ ENDIF
 SPJB=1.0_JPRB
 
 
-!!!  got some strange compilation mistake here. not used further => commented 
+!!!  got some strange compilation mistake here. not used further => commented
 !IF (LMODERR) THEN
 !  DO JJ=1, NCOMP_MODERR
-!    SPMODERR(JJ) = 1.0_JPRB  
+!    SPMODERR(JJ) = 1.0_JPRB
 !  ENDDO
 !ENDIF
 
@@ -159,7 +160,7 @@ ENDIF
 
 IF((NCONF == 131 .AND..NOT.LGUESS).OR.&
    & (NCONF == 601 .AND. .NOT.L_UNPREDICTABLE_COMPONENTS) .OR. &
-   & ANY(SPREAD(NCONF,1,4) == (/1,401,501,801/))) THEN  
+   & ANY(SPREAD(NCONF,1,4) == (/1,401,501,801/))) THEN
   SPJB = 0.0_JPRB
   DO JMLOC=1,NUMP
     IM=MYMS(JMLOC)
@@ -178,7 +179,7 @@ IF((NCONF == 131 .AND..NOT.LGUESS).OR.&
         !obsolete   SPSVDJB(JLEV,INM)=ZMFACT &
         !obsolete    & *(RD*RD*SITR*SITR*SIDELP(ILEV)*SIDELP(ILEV)&
         !obsolete    & /(RG*RG*SITLAF(ILEV)*SITLAF(ILEV)))*&
-        !obsolete    & SIDELP(ILEV)/2.0_JPRB  
+        !obsolete    & SIDELP(ILEV)/2.0_JPRB
         !obsolete ENDIF
         ! ==========================================================
         IF(NCONF == 601) THEN
@@ -186,7 +187,7 @@ IF((NCONF == 131 .AND..NOT.LGUESS).OR.&
             SPJB%TEM(JLEV,INM)=ZMFACT*RCPD*SIDELP(ILEV)/SITR/2.0_JPRB
             SPJB%HUM(JLEV,INM)=COEQTERM*ZMFACT &
              & *( (RLVTT**2)/(RCPD*SITR) )&
-             & *SIDELP(ILEV)/2.0_JPRB  
+             & *SIDELP(ILEV)/2.0_JPRB
             ! =================================================================
             ! Obsolete (d0,P0) NH code, (d4,P2) NH code not yet coded.
             ! Use SPJB%SPD now instead of SPSPDJB
@@ -234,13 +235,13 @@ IF((NCONF == 131 .AND..NOT.LGUESS).OR.&
             ZQFACT=(ZPRES-30000.)/50000.
           ELSEIF(ZPRES>8.E4) THEN
             ZQFACT=((ZFRAC-1.)*ZPRES+1013.0E2-&
-             & 80000.*ZFRAC)/(1013.0E2-80000.)  
+             & 80000.*ZFRAC)/(1013.0E2-80000.)
           ENDIF
-          IF (ZQFACT /= 0.0_JPRB) ZQFACT=1./ZQFACT 
+          IF (ZQFACT /= 0.0_JPRB) ZQFACT=1./ZQFACT
 
           SPJB%HUM(JLEV,INM)=  COEQTERM*ZMFACT*ZQFACT &
            & *( (RLVTT**2)/(RCPD*SITR) )&
-           & *SIDELP(ILEV)/2.0_JPRB  
+           & *SIDELP(ILEV)/2.0_JPRB
         ELSE
           SPJB%TEM(JLEV,INM)=ZMFACT*RCPD*SIDELP(ILEV)/SITR/2.0_JPRB
           ! ===================================================================
@@ -280,7 +281,7 @@ ENDIF
 IF(NCONF == 601 .AND. NLANNORM == 3) THEN
   SPJB%SP1D=0.0_JPRB
 ELSEIF((NCONF == 131.AND..NOT.LGUESS).OR.&
-   & ANY(SPREAD(NCONF,1,5) == (/1,401,501,601,801/))) THEN  
+   & ANY(SPREAD(NCONF,1,5) == (/1,401,501,601,801/))) THEN
   DO JLEV=1,NFLEVL
     SPJB%SP1D(JLEV,:)=SIDELP(JLEV)/2.0_JPRB
   ENDDO
@@ -364,7 +365,7 @@ IF (LJBWAVELET) THEN
 ELSE
  YSCALP%INITCV=SPJB
 ENDIF
-                                                                                                                   
+
 IF (LMODERR)    CALL SUSCALMERR(YSCALP)
 IF (LTOVSCV)    YSCALP%TOVSCV(:)=1.0_JPRB
 YSCALP%LAMCV(       1:NFLEVL  )=SPJB%SP1D(1:NFLEVL,1)

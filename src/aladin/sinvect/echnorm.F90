@@ -55,14 +55,15 @@ USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
  & SPT      ,SPQ      ,SPSP     ,SPUB     ,SPVB
 USE YOMCVA   , ONLY : YSCALP
 USE YOMLCZ   , ONLY : NEWNORMT0
-USE CONTROL_VECTORS
+USE CONTROL_VECTORS ,ONLY : CONTROL_VECTOR, INVERSE,           &
+     &                      ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC
 
 !     ------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PVIN 
-TYPE(CONTROL_VECTOR),INTENT(OUT)   :: YD_PVOUT 
+TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PVIN
+TYPE(CONTROL_VECTOR),INTENT(OUT)   :: YD_PVOUT
 
 !     ------------------------------------------------------------
 

@@ -12,7 +12,7 @@ SUBROUTINE SUELLJK(KULOUT)
 !        --------------------
 !        KULOUT:  logical unit used for output
 
-!        Implicit arguments :  
+!        Implicit arguments :
 !        --------------------
 
 !     Method.
@@ -39,13 +39,13 @@ USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
 USE YOMDIM    ,ONLY : NFLSUR   ,NSPEC2   ,NMSMAX   ,NFD2D    ,NS3D
 USE YEMJK     ,ONLY : FJKNORM2 ,FJKNORM3 ,&
- &VAJKGRAVOR  ,VAJKGRADIV      ,VAJKGRAT ,VAJKGRAQ ,VAJKGRASP  
+ & VAJKGRAVOR  ,VAJKGRADIV      ,VAJKGRAT ,VAJKGRAQ ,VAJKGRASP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
 
 !     ------------------------------------------------------------------
 
@@ -58,7 +58,7 @@ IF (LHOOK) CALL DR_HOOK('SUELLJK',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 WRITE(KULOUT,9000)'SUELLJK- Initialization of the Jk at level 2'&
- & ,'Memory allocation for the gradients'  
+ & ,'Memory allocation for the gradients'
 9000 FORMAT(//,8X,A,/,17X,A)
 
 !     1. Memory allocation
