@@ -103,7 +103,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
 
         ENDIF
 
-     CASE(131:134)
+     CASE(136:139)
 
         !
         ! Create pseudo satellite variables
@@ -111,14 +111,14 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
 
         CALL pre_pseudo_sat(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
-     CASE(235:236)
+     CASE(186:187)
 
         !
         ! Calculate cloud base or cloud top
         !
         CALL cloud_base_top(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
-     CASE(77)
+     CASE(133)
 
         !
         ! Calculate mask of significant cloud amount

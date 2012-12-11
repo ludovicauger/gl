@@ -127,19 +127,19 @@ SUBROUTINE cloud_base_top(par_ind,nreadkey,readkey,geo,allfld)
 
  enddo
 
- if(readkey(par_ind)%ppp == 235)then
+ if(readkey(par_ind)%ppp == 186)then
     
     allfld(:,:,par_ind) = base(:,:)
 
  endif
 
- if(readkey(par_ind)%ppp == 236)then
+ if(readkey(par_ind)%ppp == 187)then
     
     allfld(:,:,par_ind) = top(:,:)
 
  endif
 
- if(readkey(par_ind)%ppp == 77)then
+ if(readkey(par_ind)%ppp == 133)then
     
     allfld(:,:,par_ind) = mask(:,:)
 
