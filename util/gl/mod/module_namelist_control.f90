@@ -37,21 +37,12 @@ MODULE namelist_control
 
  CHARACTER(LEN=200) :: outfile = ' '
 
- ! LFI files does not (yet) contain start time of forecast
- !
- LOGICAL :: lffmin       = .FALSE.                    ! Time unit in minutes 
- INTEGER(KIND=jpim) :: lfiyy                          ! lfi year
- INTEGER(KIND=jpim) :: lfimm                          ! lfi month
- INTEGER(KIND=jpim) :: lfidd                          ! lfi day
- INTEGER(KIND=jpim) :: lfihh                          ! lfi hour
- INTEGER(KIND=jpim) :: lfimn                          ! lfi minute
- INTEGER(KIND=jpim) :: lfill                          ! lfi forecast length in hours
- INTEGER(KIND=jpim) :: ffmin                          ! lfi forecast length in minutes used if lffmin = .TRUE.
+ INTEGER(KIND=jpim) :: time_unit                      ! Time unit according to GRIB1 table 4
 
  ! Namelist variables for generating offline surex forcing
- INTEGER(KIND=jpim) :: forc_interv=1                ! Forcing intervall in hours or timesteps (depending on lffmin)
- REAL(KIND=jprb)    :: forc_tstep=60.               ! Timestep (used if lffmin=.true)
- CHARACTER(LEN=6)   :: YFORCING_FILETYPE="NETCDF"    ! output file type:'ASCII ', 'BINARY', 'NETCDF'
+ INTEGER(KIND=jpim) :: forc_interv=1                ! Forcing interval in hours or timesteps (depending on lffmin)
+ REAL(KIND=jprb)    :: forc_tstep=3600.             ! Timestep for forcing
+ CHARACTER(LEN=6)   :: YFORCING_FILETYPE="NETCDF"   ! output file type:'ASCII ', 'BINARY', 'NETCDF'
 
 
  REAL(KIND=jprb)    :: afull(maxl),bfull(maxl),    &
@@ -148,9 +139,7 @@ MODULE namelist_control
            gplat,gplon,                            &
            readkey,pppkey,atmkey,xkey,             &
            exclkey,                                &
-           lfihh,lfimn,                            &
-           lfiyy,lfimm,lfidd,lfill,                &
-           lffmin,ffmin,                           &
+           time_unit,                              &
            polster_projlat,                        &
            vint_z_order,                           &
            operator,                               &
@@ -188,15 +177,7 @@ MODULE namelist_control
   jstart   = 0
   jstop    = 0
 
-  lfiyy    = 1111
-  lfimm    = 01
-  lfidd    = 01
-  lfihh    = 00
-  lfimn    = 00
-  lfill    = 00
-
-  lffmin       = .FALSE.
-  ffmin        = 0
+  time_unit = 1
 
   polster_projlat = 60._jprb
   

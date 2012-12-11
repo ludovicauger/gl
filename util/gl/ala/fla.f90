@@ -87,11 +87,7 @@ SUBROUTINE fla(infile,klun,framework)
     key%ggg = t%tab
     key%ppp = t%par
     key%ttt = t%typ
-    if ( t%typ == 117 ) then
-      key%lll = 100*t%lev
-    else
-      key%lll = t%lev
-    endif
+    key%lll = t%lev
     key%tri = t%tri
     key%nnn = 0
 

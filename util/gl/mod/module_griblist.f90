@@ -7,7 +7,7 @@ MODULE griblist
  USE glkind, ONLY: jpim,jprb
  USE typez,            ONLY : gribkey,gribhead,geometry,init_geo
  USE sections
- USE namelist_control, ONLY : maxkey,input_format
+ USE namelist_control, ONLY : maxkey,input_format,time_unit
  USE fa_and_grib,      ONLY : grib_text
  USE mars  
 
@@ -854,9 +854,12 @@ MODULE griblist
     CHARACTER(LEN=35) :: txt = ''
     CHARACTER(LEN=56) :: mmm = ''
     CHARACTER(LEN=4) :: nnn,f0
-    CHARACTER(LEN=8) :: tri
+    CHARACTER(LEN=8) :: tri,ll
 
     TYPE(gribkey) :: key
+
+    INTEGER :: ff,fh,fm
+
 
     wrk = ''
     txt = ''
@@ -864,7 +867,7 @@ MODULE griblist
 
     IF ( key%ggg > 0 ) THEN
       ! Write the basic information
-      WRITE(par,'(1X,2(I3.3,A1),I5.5,A1,I3.3,A1)')     &
+      WRITE(par,'(1X,2(I3.3,A1),I5.3,A1,I3.3,A1)')     &
       key%GGG,':', &
       key%PPP,'-', &
       key%LLL,'-', &
@@ -873,14 +876,25 @@ MODULE griblist
       WRITE(par,'(19X)')
     ENDIF
 
-    WRITE(dtg,'(I4,I2.2,3(I2.2,A),I4.4)')     &
+    WRITE(dtg,'(I4,I2.2,3(I2.2,A1))')     &
     key%yy,      &
     key%mm,      &
     key%dd,'_',  &
     key%hh,':',  &
-    key%mn,'+',  &
-    key%ff
+    key%mn,'+'
 
+    SELECT CASE(time_unit) 
+     CASE(0,1,13,14)
+      ff = key%ff*unit_of_time(time_unit)
+      fh = ff/60
+      fm = MOD(ff,60)
+      WRITE(ll,'(I3.3,A1,I2.2,A1)')fh,'h',fm,'m'
+     CASE(254)
+      WRITE(ll,'(I6.6,A1)')key%ff,'s'
+     CASE DEFAULT
+      WRITE(ll,'(I4.4)')key%ff
+    END SELECT
+    
     ! Add prefix
     IF ( TRIM(prefix) /= '' ) THEN
       wrk = ' '//TRIM(prefix)//TRIM(wrk)
@@ -920,7 +934,7 @@ MODULE griblist
        WRITE(mmm,'(4en14.3e3)')key%fmin,key%fmen,key%fmax,key%fstd
     ENDIF
 
-    wrk = TRIM(prefix)//par//dtg//TRIM(f0)//tri//' '//TRIM(nnn)//' '//txt//' '//TRIM(mmm)
+    wrk = TRIM(prefix)//par//TRIM(dtg)//TRIM(ll)//TRIM(f0)//tri//' '//TRIM(nnn)//' '//txt//' '//TRIM(mmm)
     WRITE(6,'(A)')TRIM(wrk)
 
     RETURN

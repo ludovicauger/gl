@@ -1,4 +1,4 @@
-SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin,    &
+SUBROUTINE set_ksec(inkey,ingeo,time_unit,    &
                     lbitmap,imisval,rmisval)
 
   USE glkind, ONLY: jpim,jprb
@@ -9,8 +9,8 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin,    &
 
   TYPE(gribkey),  INTENT(IN   ) :: inkey
   TYPE(geometry), INTENT(INOUT) :: ingeo
-  LOGICAL,        INTENT(IN   ) :: lffmin,lbitmap
-  INTEGER(KIND=jpim),        INTENT(IN   ) :: ffmin,imisval
+  LOGICAL,        INTENT(IN   ) :: lbitmap
+  INTEGER(KIND=jpim),        INTENT(IN   ) :: imisval,time_unit
   REAL(KIND=jprb),           INTENT(IN   ) :: rmisval
 
   !------------------------------------------------
@@ -69,27 +69,15 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin,    &
   oisec1(14) = inkey%mn
 
   !  KSEC1(15) : indicator of unit of time
-  IF( lffmin ) THEN
-   oisec1(15) = 0
-  ELSE
-   oisec1(15) = 1
-  ENDIF
+   oisec1(15) = time_unit
 
   !  KSEC1(16) : P1 period of time
   !  KSEC1(17) : P2 period of time
   IF( inkey%tri == 4 .or. inkey%tri == 2 ) THEN
     oisec1(16) = 0
-    IF( lffmin ) THEN
-     oisec1(17) = ffmin 
-    ELSE
-     oisec1(17) = inkey%ff
-    ENDIF
+    oisec1(17) = inkey%ff
   ELSE
-    IF( lffmin ) THEN
-     oisec1(16) = ffmin 
-    ELSE
-     oisec1(16) = inkey%ff
-    ENDIF
+    oisec1(16) = inkey%ff
     oisec1(17) = 0
   ENDIF
 

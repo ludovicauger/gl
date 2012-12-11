@@ -35,40 +35,56 @@ HH=$( mandtg -hour  $DTG )
 # 
 
 
-# FF is hour and timestep if TFLAG=min
+# FF is forecast length in hours or timestep if TFLAG=min
 FF=$MG
 if [ $TFLAG = "min" ] ; then
+  time_unit=${GRIB_TIME_UNIT:-0}
+  case $time_unit in
+   0)
+     # 1 min
+     TIME_SCALE=1
+   13)
+     # 15 min
+     TIME_SCALE=15
+   14)
+     # 30 min
+     TIME_SCALE=30
+    *)
+     echo "Time unit not handled in Makegrib:",$time_unit
+     exit 1
+   ;;
+  esac
   set +e
-  FF=$( expr $FF \* $TSTEP \/ 60 )
+  FF=$(( $FF * $TSTEP / 60 / $TIME_SCALE ))
   set -e 
-  USEMIN=".TRUE."  
 else
-  USEMIN=".FALSE."
+  # Hours
+  time_unit=1
 fi
 
 # Namelist for surfex
 cat > namelist_makegrib${MG}_sfx << EOF
 &naminterp
- lfiyy=$YY,
- lfimm=$MM,
- lfidd=$DD,
- lfihh=$HH,
- lfill=$FF,
- lffmin=$USEMIN,
- ffmin=$FF,
+ outkey%yy=$YY,
+ outkey%mm=$MM,
+ outkey%dd=$DD,
+ outkey%hh=$HH,
+ outkey%mn=00,
+ outkey%ff=$FF,
+ time_unit=$time_unit
 /
 EOF
 
 # Upper air 
 cat > namelist_makegrib${MG} << EOF
 &naminterp
- lfiyy=$YY,
- lfimm=$MM,
- lfidd=$DD,
- lfihh=$HH,
- lfill=$FF,
- lffmin=$USEMIN,
- ffmin=$FF,
+ outkey%yy=$YY,
+ outkey%mm=$MM,
+ outkey%dd=$DD,
+ outkey%hh=$HH,
+ outkey%mn=00,
+ outkey%ff=$FF,
+ time_unit=$time_unit
  PPPKEY(1:1)%ppp =   1, 
  PPPKEY(1:1)%ttt = 103,
  PPPKEY(1:1)%lll =   0,
@@ -78,13 +94,13 @@ EOF
 # Namelist for post-processed files
 cat > namelist_makegrib${MG}_pf << EOF
 &naminterp
- lfiyy=$YY,
- lfimm=$MM,
- lfidd=$DD,
- lfihh=$HH,
- lfill=$FF,
- lffmin=$USEMIN,
- ffmin=$FF,
+ outkey%yy=$YY,
+ outkey%mm=$MM,
+ outkey%dd=$DD,
+ outkey%hh=$HH,
+ outkey%mn=00,
+ outkey%ff=$FF,
+ time_unit=$time_unit
 /
 EOF
 

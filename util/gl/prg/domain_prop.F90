@@ -289,10 +289,10 @@ PROGRAM domain_prop
     WRITE(6,*)glist%geo%nlon*glist%geo%nlat
     WRITE(6,*)2
     WRITE(6,*)3600._jprb
-    WRITE(6,*)lfiyy
-    WRITE(6,*)lfimm
-    WRITE(6,*)lfidd
-    WRITE(6,*)lfihh
+    WRITE(6,*)outkey%yy
+    WRITE(6,*)outkey%mm
+    WRITE(6,*)outkey%dd
+    WRITE(6,*)outkey%hh
     DO j=1,glist%geo%nlat
        DO i=1,glist%geo%nlon
           WRITE(6,*)lat(i,j),lon(i,j),fld(i,j),hgt_low_mlev,hgt_low_mlev

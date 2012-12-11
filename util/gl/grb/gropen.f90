@@ -4,7 +4,7 @@ SUBROUTINE gropen (lunit,gribfile)
  USE sections
  USE griblist
  USE namelist_control, ONLY : imisval,rmisval,nobits_default, &
-                              qgropen,maxkey
+                              qgropen,maxkey,time_unit
                
  !
  ! Open gribfile using emoslib and fill table of content
@@ -146,6 +146,8 @@ SUBROUTINE gropen (lunit,gribfile)
     glist%key(i)%TRI = isec1(18)
     glist%key(i)%NACC= isec1(19)
     glist%key(i)%NMISS= isec1(20)
+
+    time_unit = isec1(15)
 
     IF ( isec1(18) >= 2 .AND. isec1(18) <= 5 ) THEN
        glist%key(i)%FF=isec1(17)
