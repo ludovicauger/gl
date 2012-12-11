@@ -44,6 +44,9 @@ USE MPL_MODULE
 USE ODB_MODULE
 USE BUFR_MODULE
 USE BUFR_MODULE
+#ifdef USE_HDF5
+USE BATOR_DECODHDF5_MOD
+#endif
 
 IMPLICIT NONE
 
@@ -172,6 +175,10 @@ DO jfic = 1, inbfic_loc(myproc)
     CALL Bator_LecBufr0(numfic)
   ELSE IF (trim(TREF_FICOBS(numfic)%format) == 'GRIB') THEN 
     CALL Bator_LecGrib0(numfic)
+#ifdef USE_HDF5
+  ELSE IF (trim(TREF_FICOBS(numfic)%format) == 'HDF5') THEN 
+    CALL bator_lechdf50(numfic)
+#endif
   ENDIF
   INBOBS = INBOBS + TREF_FICOBS(numfic)%nbobs
   INBWTOT = INBWTOT + TREF_FICOBS(numfic)%nbwag
@@ -235,6 +242,13 @@ DO jfic = 1, inbfic_loc(myproc)
     WRITE(BATOUT,203) 'GRIB.'//TRIM(TREF_FICOBS(numfic)%nomfic), &
                      & TRIM(TREF_FICOBS(numfic)%type)
     CALL bator_lecgrib(numfic,jobs,jw)
+#ifdef USE_HDF5
+  ELSE IF (TRIM(TREF_FICOBS(numfic)%format) == 'HDF5') THEN
+    WRITE(BATOUT,203) 'HDF5.'//TRIM(TREF_FICOBS(numfic)%nomfic), &
+                       & TRIM(TREF_FICOBS(numfic)%type)
+    write(batout,*) 'KW BEFORE LECHDF5 ',jobs,jw
+    CALL bator_lechdf5(numfic,jobs,jw)
+#endif
   ELSE
     WRITE (cl_error,FMT='("** ERROR - BATOR : unknown type ",A)') TRIM(TREF_FICOBS(numfic)%format)
     CALL Abor1(TRIM(cl_error))

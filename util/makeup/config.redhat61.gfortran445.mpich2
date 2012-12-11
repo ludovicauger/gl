@@ -40,7 +40,7 @@ NETCDFLIB=-L/usr/lib64/ -lnetcdf
 INCLDIRS=-I/usr/lib64/gfortran/modules/
 
 # External modules ( grib_api,netcdf), here we use the internal grib_api
-EXTMODS=netcdf
+EXTMODS=netcdf,hdf5
 
 SYSLIBS=-llapack -lblas -L$(MPIDIR)/lib -lmpich -lnetcdf -lnetcdff
 

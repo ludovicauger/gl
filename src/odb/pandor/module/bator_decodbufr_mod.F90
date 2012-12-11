@@ -2980,8 +2980,8 @@ SUBROUTINE  bator_lbufr_radar(nomfic,kobs,kw,kfic)
 ! INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
   INTEGER(KIND=jpim), DIMENSION(50) :: iterr
   INTEGER(KIND=jpim)                :: ioffset1,ioffset2,ioffset3
-  INTEGER(KIND=jpim)                :: dimhpix, hauteursta, hauteurant, iobs, ioff, sensibilite, constante
-  INTEGER(KIND=jpim)                :: nx, ny, no_col, no_raw, jlev, jpac, inlv, nblev
+  INTEGER(KIND=jpim)                :: dimhpix, hauteursta, hauteurant, iobs, ioff, sensibilite, constante, gridtype
+  INTEGER(KIND=jpim)                :: nx, nx_org, ny, no_col, no_raw, jlev, jpac, inlv, nblev
   INTEGER(KIND=jpim)                :: ivf, iflag, iretalloc
   LOGICAL                           :: empty    ! .FALSE. = doppler radar --> wind available
   REAL(KIND=jprb)                   :: vlat0, vlon0, vt ,vf, zlat, zlon, rae, zdoppler
@@ -2989,32 +2989,58 @@ SUBROUTINE  bator_lbufr_radar(nomfic,kobs,kw,kfic)
   REAL(KIND=jprb)                   :: zhook_handle
   REAL(KIND=jprb), DIMENSION(:,:),ALLOCATABLE :: ztent, ztwag
   REAL(KIND=jprb), DIMENSION(:),  ALLOCATABLE :: zazim, xelev, zdist
+  REAL(KIND=jprb), DIMENSION(:),  ALLOCATABLE :: zazimtmp, zdisttmp, zlattmp, zlontmp, zalttmp,dKM
+  INTEGER(KIND=jpim)                :: jlev2, nblev2, iobs2, dimhpix1, iobsind, thinrange, step1, step2
+  REAL(KIND=jprb)                   :: dist, cosDist
+  REAL(KIND=jprb)                   :: reflmaxdist, radvmaxdist, maxrefl, radvmaxelev
+  REAL(KIND=jprb)                   :: windgain, windoffset
+  REAL(KIND=jprb)                   :: wind_max_value, wind_min_value, wind_max_code, wind_min_code
+  integer                           :: iskip, idum(100), irad
+  integer                           :: igain, k
 
   IF (lhook) CALL Dr_Hook('bator_lbufr_radar',0,zhook_handle)
 
   WRITE(batout,*) "====>> RADAR"
 
+! Ridal: Initialtisation and parameters that will be moved to a namelist
+  iterr(:)    = 0
+  thinrange   = 3                  ! For polar grid thinning. 
+                                   ! Beyond nx/thinrange all azimuth angles are kept
+  reflmaxdist = 100000.            ! Maximum range from radar to accept reflectivities
+  maxrefl     = 254.               ! Maximum value of refelctivity to be used
+  radvmaxdist = 160000.            ! Maximum range from radar to accept radial winds
+  radvmaxelev = 10.                ! Maximum value of elevation angle to be used for radial wind
+
+
+
   iterr(:) = 0
   i_elev = 0                                   ! compteur d'elevation
   rae    = RA*4./3.
 
-! Read in bufr file
-!-----------------
-iret=0
+  ! Read in bufr file
+  !-----------------
+  iret=0
 
-call pbopen(nulbufr,trim(nomfic),'r',iret)
-IF (iret /= 0) CALL Abor1('** ERROR Radar : cannot open bufr file')
+  call pbopen(nulbufr,trim(nomfic),'r',iret)
+  IF (iret /= 0) CALL Abor1('** ERROR Radar : cannot open bufr file')
 
-nb_obs=TREF_FICOBS(kfic)%coobs
-nb_elev=TREF_FICOBS(kfic)%nbsubset
-ilw=TREF_FICOBS(kfic)%ilwag
-nbw=TREF_FICOBS(kfic)%nbwag
+  nb_obs=TREF_FICOBS(kfic)%coobs
+  nb_elev=TREF_FICOBS(kfic)%nbsubset
+  ilw=TREF_FICOBS(kfic)%ilwag
+  TREF_FICOBS(kfic)%nbwag = TREF_FICOBS(kfic)%coobs*3*nb_elev  !Ridal: Calculate nbwag instead of hard coding from bator_init
+  nbw=TREF_FICOBS(kfic)%nbwag
 
-allocate (ztent(nb_obs,NCILET),ztwag(nbw,ilw),xelev(nb_elev),zdist(nb_obs),zazim(nb_obs),STAT=iretalloc)
-IF (iretalloc /= 0) CALL Abor1('** ERROR Radar : cannot allocate memory for ztent(:,:),ztwag(:,:),xelev(:),zdist(:),zazim(:)')
-ztent(:,:)=RABSO ; ztent(:,NCINLV)=0 
-ztwag(:,:)=RABSO ; xelev(:) = RABSO
-zazim(:)=RABSO
+  if (allocated(ztent)) deallocate(ztent)
+  if (allocated(ztwag)) deallocate(ztwag)
+  if (allocated(xelev)) deallocate(xelev)
+  if (allocated(zdist)) deallocate(zdist)
+  if (allocated(zazim)) deallocate(zazim)
+
+  allocate (ztent(nb_obs,NCILET),ztwag(nbw,ilw),xelev(nb_elev),zdist(nb_obs),zazim(nb_obs),STAT=iretalloc)
+  IF (iretalloc /= 0) CALL Abor1('** ERROR Radar : cannot allocate memory for ztent(:,:),ztwag(:,:),xelev(:),zdist(:),zazim(:)')
+  ztent(:,:)=RABSO ; ztent(:,NCINLV)=0 
+  ztwag(:,:)=RABSO ; xelev(:) = RABSO
+  zazim(:)=RABSO
 
 100  continue
   call pbbufr(nulbufr,kbuff,jbyte,kbufl,iret)
@@ -3024,10 +3050,12 @@ zazim(:)=RABSO
   iword=kbufl/(jbpw/8)+1
   call bus012(iword,kbuff,ksup,ksec0,ksec1,ksec2,iret)
   IF (iret /= 0) CALL Abor1('** ERROR Radar : can''t expand bufr sections 0 to 2')
-  IF (ksup(6) /= 1 .AND. ksup(6) /= 512) THEN  ! test == 0
-    iterr(1)=iterr(1)+1
-    go to 100
-  ENDIF
+
+  !Ridal: Removed the 512 demand
+!  IF (ksup(6) /= 1 .AND. ksup(6) /= 512) THEN  ! test == 0
+!    iterr(1)=iterr(1)+1
+!    go to 100
+!  ENDIF
   kel=jwork/ksup(6)
   IF (kel > kelem) kel=kelem
   call bufrex(kbufl,kbuff,ksup,ksec0,ksec1,ksec2,ksec3,ksec4, &
@@ -3088,6 +3116,66 @@ zazim(:)=RABSO
 
   i_elev=i_elev+1
 
+
+! Ridal: Included quick fix for the reading of nx, ny and
+! alpha value (gain) for the wind with better precision
+! Also in bator_lectures_mod.F90
+! This assumes that the lowest elevation defines the largest
+! area. Also assumes that the first elevation angle is the lowest.
+!  IF(KSEC1(3).EQ.85.AND.KSEC1(6).EQ.6) THEN
+     if(i_elev == 1) then
+        ISKIP=8*8
+        CALL GBYTES(kbuff,IDUM,ISKIP,24,0,1)
+!        WRITE(6,*)'EW: LENGTH OF SEC1 = ', IDUM(1)
+        IRAD=IDUM(1)-16
+!        WRITE(6,*)'EW: IRAD = ', IRAD
+        ISKIP=25*8
+        CALL GBYTES(kbuff,IDUM(1),ISKIP,16,0,1)
+        nx=IDUM(1)
+        WRITE(6,*)'EW: nx         = ', nx
+        ISKIP=27*8
+        CALL GBYTES(kbuff,IDUM(1),ISKIP,16,0,1)
+        ny=IDUM(1)
+        WRITE(6,*)'EW: ny         = ', ny
+     endif
+     ISKIP=29*8
+     CALL GBYTES(kbuff,IDUM(1),ISKIP,16,0,1)
+     igain=IDUM(1)
+     WRITE(6,*)'EW: igain      = ', igain
+     ISKIP=31*8
+     CALL GBYTES(kbuff,IDUM(1),ISKIP,8,0,1)
+     K=IDUM(1)
+     WRITE(6,*)'EW: K          = ', K
+
+     windgain = real(igain)/10.**real(k)
+
+!  ELSE
+!     ny          = floor(values(ioffset1+3))
+!     nx          = floor(values(ioffset1+4))
+!  ENDIF
+
+  wind_min_code  = values(ioffset2+1)
+  wind_min_value = values(ioffset2+2)
+  wind_max_code  = values(ioffset2+3)
+  wind_max_value = values(ioffset2+4)
+  windoffset = 0.5*((wind_max_value+wind_min_value)-windgain*(wind_max_code+wind_min_code))
+
+
+! Ridal: Added a check to see if these parameters has valid values
+!        If not the bufr-file probably contains only reflectivity or 
+!        the wind shall not be used anyway
+  if (        (wind_min_code < 0) .or. (wind_min_code > 255) &
+       & .or. (wind_max_code < 0) .or. (wind_max_code > 255)) then
+     write(batout,*) 'No wind data, max and min code values set to default (0 and 255)'
+     write(batout,*) 'Offset and gain for wind will be unusable'
+     wind_min_code = 0
+     wind_max_code = 255
+     zdoppler = 0       ! To avoid cleaner and filter in case of no wind data
+  endif
+
+  IF (nint(zdoppler) == 1)  write(batout,*) 'Offset and Gain ',windoffset,windgain
+
+
 ! Check for multiple defined elevations.
   DO i = 1, i_elev - 1
      IF ( zelev == xelev(i) ) THEN
@@ -3105,19 +3193,22 @@ zazim(:)=RABSO
     go to 100
   ENDIF
 
+! Ridal: Moved to be read by all elevations
+  dimhpix     = floor(values(ioffset1+1)) 
+
+!  sensibilite = floor(values(40))
+!  constante   = floor(values(57))
+!  write(BATOUT,*)'la valeur de sensibilite vaut',sensibilite
+!  write(BATOUT,*)'la valeur de constante vaut',constante
+  write(BATOUT,*)'WARNING: sensibilite and constante may be disregarded.'
+
   IF (i_elev == 1) THEN
     i_indic=floor(values(10))*1000+floor(values(11))! recomposition de l'indicatif
-    dimhpix = floor(values(ioffset1+1)) 
     hauteursta = floor(values(18))
     hauteurant = floor(values(19))
-    nx = floor(values(ioffset1+3))
-    ny = floor(values(ioffset1+4))
+    gridtype   = floor(values(3))
     vlat0 = values(12)
     vlon0 = values(13)
-    sensibilite = floor(values(40))
-    constante = floor(values(57))
-     write(BATOUT,*)'la valeur de sensibilite vaut',sensibilite
-     write(BATOUT,*)'la valeur de constante vaut',constante
     IF ((abs(vlat0) > 90.).or.(abs(vlon0) > 180.)) THEN
       iterr(3)=iterr(3)+1
       i_elev = i_elev-1
@@ -3151,6 +3242,7 @@ zazim(:)=RABSO
 
   WRITE(batout,*) '  '
   WRITE(batout,*) '**** ELEVATION :  ', zelev
+  WRITE(batout,*) 'DIMHPIX        :  ', dimhpix
 
   iobs=0 ; iw=0
   ioff=ioffset3+2
@@ -3160,60 +3252,168 @@ zazim(:)=RABSO
   iligne = int(values(ioffset3+1))
   IF (ksup(6) > 1) iligne= ksup(6)
 
-  DO jpac=1,iligne 
   nblev=int(values(ioffset3+2)) 
+
+  DO jpac=1,iligne 
   DO jlev=1,nblev
     iobs=iobs+1 ; inlv=0
-    IF (i_elev == 1) THEN
-      no_col = modulo((iobs-1),nx)+1                                   ! numero de colonne
-      no_raw = ((iobs-1) - no_col + 1)/nx+1                            ! numero de rangee
-      zdistX = dimhpix * (no_col + 0.5 - (0.5 * nx))                    ! distance sur X en m
-      zdistY = dimhpix * (no_raw + 0.5 - (0.5 * nx))                    ! distance sur Y en m
-      zdist(iobs) = zdistX**2 + zdistY**2
-      zalt = RA + sqrt(zdist(iobs)) * zelev * RADIANS + zdist(iobs)/2./rae ! alt. du centre Terre
-      if ( ((RA**2 + zalt**2 - zdist(iobs)) / (2. * RA * zalt) < 1.) .and. &
-&          ((RA**2 + zalt**2 - zdist(iobs)) / (2. * RA * zalt)) > -1. ) then
-           zalpha = acos((RA**2 + zalt**2 - zdist(iobs)) / (2. * RA * zalt)) ! angle vis. du centre Terre
-      else 
-          nb_obs = 0
-          go to 200
-      endif
-      zlat = 180./RPI * asin(sin(vlat0 * RADIANS) * cos(zalpha) - &
-        & cos(vlat0 * RADIANS) * sin(zalpha) * zdistY / sqrt(zdist(iobs)))
-      zlon = vlon0  + 180./RPI * asin((sin(zalpha) * &
-        & (zdistX / sqrt(zdist(iobs)))) / cos(zlat * RADIANS))
 
-      ztent(iobs,NCILAT)= zlat          ! latitude du point (calcule 1 fois)
-      ztent(iobs,NCILON)= zlon          ! longitude du point (calcule 1 fois)
-      ztent(iobs,NCIOTP)= 13
-      ztent(iobs,NCIRFL)= 11111
-      ztent(iobs,NCIOCH)= 2
-      ztent(iobs,NCIALT)= hauteursta    ! hauteur station
-      ztent(iobs,NCIDAT)= il_date       ! date observation
-      ztent(iobs,NCIETM)= il_heure      ! heure observation
-      ztent(iobs,NCIRLN)= ktdlst(1)     ! type de codage bufr
+! Ridal: Added solution for polar stereographic coordinates
+!        and for different scanstrategies
+    if (gridtype==1) then                                                  ! polar stereographic
+       ! For the lowest elevation
+       IF (i_elev == 1) THEN
+          dimhpix1 = dimhpix
+          no_col  = modulo((iobs-1),nx)+1                                   ! numero de colonne
+          no_raw  = ((iobs-1) - no_col + 1)/nx+1                            ! numero de rangee
+       
+          zazim(iobs) = no_raw * 360/ny *RPI/180  ! Azimuth in rad
+          zdist(iobs) = jlev * dimhpix * cos(zelev*RPI/180)
 
-      IF (zdist(iobs) > 0. ) THEN
-          IF((zlat-vlat0) >= 0.) zazim(iobs)=ASIN(zdistX/sqrt(zdist(iobs)))
-          IF((zlat-vlat0) < 0.)  zazim(iobs)=RPI-ASIN(zdistX/sqrt(zdist(iobs)))
-          IF(zazim(iobs)  < 0.) zazim(iobs)=zazim(iobs)+2.*RPI
-          IF(zazim(iobs)  >= 2.*RPI ) zazim(iobs)=zazim(iobs)-2.*RPI
-      ENDIF
+          zalt   = RA + zdist(iobs) * zelev * RADIANS + (zdist(iobs)**2)/2./rae ! alt. du centre Terre
+          zlat   = asin(sin(vlat0*RADIANS) * cos(zdist(iobs)/zalt) + &
+               &   cos(vlat0*RADIANS)*sin(zdist(iobs)/zalt)*cos(zazim(iobs)))/RADIANS
+          zlon   = vlon0 + atan2(sin(zazim(iobs))*sin(zdist(iobs)/zalt)*cos(vlat0*RADIANS), &
+               &   cos(zdist(iobs)/zalt)-sin(vlat0*RADIANS)*sin(zlat*RADIANS))/RADIANS
+          
+          ztent(iobs,NCILAT)= zlat 
+          ztent(iobs,NCILON)= zlon 
+          ztent(iobs,NCIOTP)= 13
+          ztent(iobs,NCIRFL)= 11111
+          ztent(iobs,NCIOCH)= 2
+          ztent(iobs,NCIALT)= hauteursta    ! hauteur station
+          ztent(iobs,NCIDAT)= il_date       ! date observation
+          ztent(iobs,NCIETM)= il_heure      ! heure observation
+          ztent(iobs,NCIRLN)= ktdlst(1)     ! type de codage bufr
+       
+          zdist(iobs) = zdist(iobs)**2      ! To be consistent with later use
+          i0=3 * (nb_elev * (iobs-1)) + 1
+          i1=3 * nb_elev * iobs
+          ztwag(i0:i1,5) = zazim(iobs)*180./RPI ! azimuth in deg
+          ztwag(i0:i1,9) = sqrt(zdist(iobs))    ! distance horizontale du point
+          ztwag(i0:i1,10)= values(21)           ! polarisation
+          ztwag(i0:i1,11)= values(ioffset1+21)  ! anaprop
+      
+       ELSE
+          ! For all other elevations
+          ! Check if the same scan strategy is used (dimhpix). If not interpolation to 
+          ! the lat and lon for the lowest elevation is made.
+          IF (dimhpix /= dimhpix1) THEN
+             if (allocated(zdisttmp)) deallocate(zdisttmp)
+             if (allocated(zazimtmp)) deallocate(zazimtmp)
+             if (allocated(zlattmp)) deallocate(zlattmp)
+             if (allocated(zlontmp)) deallocate(zlontmp)
+             if (allocated(zalttmp)) deallocate(zalttmp)
+             if (allocated(dKM)) deallocate(dKM)
 
-      i0=3 * (nb_elev * (iobs-1)) + 1
-      i1=3 * nb_elev * iobs
-      ztwag(i0:i1,5) = zazim(iobs)*180./RPI ! azimuth in deg
-      ztwag(i0:i1,9) = sqrt(zdist(iobs))    ! distance horizontale du point
-      ztwag(i0:i1,10)= values(21)           ! polarisation
-      ztwag(i0:i1,11)= values(ioffset1+21)  ! anaprop
-    ELSE
-      zalt = RA + sqrt(zdist(iobs)) * zelev * RADIANS + zdist(iobs)/2./rae ! alt. du centre Terre
-    ENDIF
+             allocate (zdisttmp(nblev),zazimtmp(nblev),zlattmp(nblev),zlontmp(nblev),zalttmp(nblev),dKM(nblev))
 
+             ! In order to speed up only check only every second data point 
+             ! if the resolution is high
+	     step2=1
+             if (dimhpix .lt. 1000) step2=2
+             if (dimhpix .lt. 500) step2=4
+
+             DO jlev2=1,nblev,step2
+                zdisttmp(jlev2) = jlev2 * dimhpix * cos(zelev*RPI/180)
+                zalttmp(jlev2)  = RA + zdisttmp(jlev2) * zelev * RADIANS + (zdisttmp(jlev2)**2)/2./rae
+                
+                zlattmp(jlev2) = asin(sin(vlat0*RADIANS) * cos(zdisttmp(jlev2)/zalttmp(jlev2)) + &
+                     &           cos(vlat0*RADIANS)*sin(zdisttmp(jlev2)/zalttmp(jlev2))*cos(zazim(iobs)))/RADIANS
+                zlontmp(jlev2) = vlon0 + atan2(sin(zazim(iobs))*sin(zdisttmp(jlev2)/zalttmp(jlev2))*cos(vlat0*RADIANS), &
+                     &           cos(zdisttmp(jlev2)/zalttmp(jlev2))-sin(vlat0*RADIANS)*sin(zlattmp(jlev2)*RADIANS))/RADIANS
+
+                ! Calculate the distance between the observation at lowest elevation and the current
+                ! and choose the closest one
+                cosDist = sin(ztent(iobs,NCILAT)*RPI/180) * sin(zlattmp(jlev2)*RPI/180) + &
+                     &    cos(ztent(iobs,NCILAT)*RPI/180) * cos(zlattmp(jlev2)*RPI/180) * &
+                     &    cos((zlontmp(jlev2)-ztent(iobs,NCILON))*RPI/180);
+                dist=acos(cosDist);
+                dKM(jlev2) = dist*zalttmp(jlev2);
+
+!                WRITE(batout,*) 'dKM  : ',dKM(jlev2),ztent(iobs,NCILAT),zlattmp(jlev2),ztent(iobs,NCILON),zlontmp(jlev2)
+                IF (jlev2 > 1) THEN 
+                   IF (dKM(jlev2) > dKM(jlev2-step2) .and. dKM(jlev2-step2) < dimhpix) THEN
+                      iobsind = jlev2-step2
+                      zalt = zalttmp(jlev2-step2)
+!                      if (iobs==1 .and. jpac==1) WRITE(batout,*) 'IOBS5 : ',dKM(jlev2-step2),zdisttmp(jlev2-step2)
+!                      if (iobs==50 .and. jpac==1) WRITE(batout,*) 'IOBS50: ',dKM(jlev2-step2),zdisttmp(jlev2-step2)
+                      exit
+                   ELSEIF (jlev2 == nblev .and. dKM(jlev2) < dimhpix) THEN   ! If the last one is the closest
+                      iobsind = jlev2
+                      zalt = zalttmp(jlev2)
+                   ELSE
+                      iobsind = 3000    ! Means that the lowest level observation is beyond the range of the higher elevations
+                      vt = 255
+                      vf = 1
+                   ENDIF
+                ENDIF
+             ENDDO
+!             WRITE(batout,*) 'IOBSIND: ',iobsind,dKM(iobsind)
+          ELSE
+             zalt = RA + sqrt(zdist(iobs)) * zelev * RADIANS + (zdist(iobs))/2./rae ! alt. du centre Terre
+          ENDIF
+       ENDIF
+ 
+    else
+       IF (i_elev == 1) THEN
+          no_col = modulo((iobs-1),nx)+1                                   ! numero de colonne
+          no_raw = ((iobs-1) - no_col + 1)/nx+1                            ! numero de rangee
+          zdistX = dimhpix * (no_col + 0.5 - (0.5 * nx))                    ! distance sur X en m
+          zdistY = dimhpix * (no_raw + 0.5 - (0.5 * nx))                    ! distance sur Y en m
+          zdist(iobs) = zdistX**2 + zdistY**2
+          zalt = RA + sqrt(zdist(iobs)) * zelev * RADIANS + zdist(iobs)/2./rae ! alt. du centre Terre
+          if ( ((RA**2 + zalt**2 - zdist(iobs)) / (2. * RA * zalt) < 1.) .and. &
+               &          ((RA**2 + zalt**2 - zdist(iobs)) / (2. * RA * zalt)) > -1. ) then
+             zalpha = acos((RA**2 + zalt**2 - zdist(iobs)) / (2. * RA * zalt)) ! angle vis. du centre Terre
+          else 
+             nb_obs = 0
+             go to 200
+          endif
+          zlat = 180./RPI * asin(sin(vlat0 * RADIANS) * cos(zalpha) - &
+               & cos(vlat0 * RADIANS) * sin(zalpha) * zdistY / sqrt(zdist(iobs)))
+          zlon = vlon0  + 180./RPI * asin((sin(zalpha) * &
+               & (zdistX / sqrt(zdist(iobs)))) / cos(zlat * RADIANS))
+          
+          ztent(iobs,NCILAT)= zlat          ! latitude du point (calcule 1 fois)
+          ztent(iobs,NCILON)= zlon          ! longitude du point (calcule 1 fois)
+          ztent(iobs,NCIOTP)= 13
+          ztent(iobs,NCIRFL)= 11111
+          ztent(iobs,NCIOCH)= 2
+          ztent(iobs,NCIALT)= hauteursta    ! hauteur station
+          ztent(iobs,NCIDAT)= il_date       ! date observation
+          ztent(iobs,NCIETM)= il_heure      ! heure observation
+          ztent(iobs,NCIRLN)= ktdlst(1)     ! type de codage bufr
+          
+          IF (zdist(iobs) > 0. ) THEN
+             IF((zlat-vlat0) >= 0.) zazim(iobs)=ASIN(zdistX/sqrt(zdist(iobs)))
+             IF((zlat-vlat0) < 0.)  zazim(iobs)=RPI-ASIN(zdistX/sqrt(zdist(iobs)))
+             IF(zazim(iobs)  < 0.) zazim(iobs)=zazim(iobs)+2.*RPI
+             IF(zazim(iobs)  >= 2.*RPI ) zazim(iobs)=zazim(iobs)-2.*RPI
+          ENDIF
+
+          i0=3 * (nb_elev * (iobs-1)) + 1
+          i1=3 * nb_elev * iobs
+          ztwag(i0:i1,5) = zazim(iobs)*180./RPI ! azimuth in deg
+          ztwag(i0:i1,9) = sqrt(zdist(iobs))    ! distance horizontale du point
+          ztwag(i0:i1,10)= values(21)           ! polarisation
+          ztwag(i0:i1,11)= values(ioffset1+21)  ! anaprop
+       ELSE
+          zalt = RA + sqrt(zdist(iobs)) * zelev * RADIANS + zdist(iobs)/2./rae ! alt. du centre Terre
+       ENDIF
+    endif
 ! reflectivite
 
-    vt=values(ioff+1+(jlev-1)*3)
-    vf=values(ioff+2+(jlev-1)*3)
+    IF (dimhpix1 == dimhpix) THEN
+       vt=values(ioff+1+(jlev-1)*3)
+!       vf=values(ioff+2+(jlev-1)*3)
+       vf=0 
+    ELSEIF (dimhpix1 /= dimhpix .and. iobsind < nblev+1) THEN
+       vt=values(ioff+1+(iobsind-1)*3)
+!       vf=values(ioff+2+(iobsind-1)*3)
+       vf=0
+    ENDIF
+
     IF (vf < 256.) THEN
      ivf = nint(vf)
      iflag = ibits(ivf,0,4)
@@ -3237,21 +3437,31 @@ zazim(:)=RABSO
 
 !!!!!! prise en compte sensibilite exacte de chaque radar
       !!! reecriture de sensibilite pour prise en cpte pixels
-       if ((((vf > 6.).and. (sqrt(zdist(iobs))<160000.)) .and. (vt <= 100.))&
-&        .or.(((vf < 1.).and.(sqrt(zdist(iobs))<160000.)) .and. (vt <= 100.)&
-&        .and.((sensibilite - constante + 40 + 20.0*LOG10(sqrt(zdist(iobs))/100000.)) <= 0.))) then
-      inlv=inlv+1
-      ztwag(iw,4) = vt - 10.5
-      if ((vf < 1.)&
-&      .and. ((sensibilite - constante + 40 + 20.0*LOG10(sqrt(zdist(iobs))/100000.)) <= 0.)) then
-       ztwag(iw,4) = (sensibilite - constante + 40 + 20.0*LOG10(sqrt(zdist(iobs))/100000.))
-      endif
-    ENDIF
+!    if ((((vf > 6.).and. (sqrt(zdist(iobs))<160000.)) .and. (vt <= 100.))&
+!&        .or.(((vf < 1.).and.(sqrt(zdist(iobs))<160000.)) .and. (vt <= 100.)&
+!&        .and.((sensibilite - constante + 40 + 20.0*LOG10(sqrt(zdist(iobs))/100000.)) <= 0.))) then
+!      inlv=inlv+1
+!      ztwag(iw,4) = vt - 10.5
+!      if ((vf < 1.)&
+!&      .and. ((sensibilite - constante + 40 + 20.0*LOG10(sqrt(zdist(iobs))/100000.)) <= 0.)) then
+!       ztwag(iw,4) = (sensibilite - constante + 40 + 20.0*LOG10(sqrt(zdist(iobs))/100000.))
+!      endif
+!    endif
+
+!Ridal: Not using sensibility and constant  
+    if ((sqrt(zdist(iobs)) <= reflmaxdist) .and. (vt <= maxrefl) .and. &
+&      ((vf < 1.).or.(vf > 6.)))then
+       inlv=inlv+1
+       ztwag(iw,4) = vt - 10.5
+!       ztwag(iw,4) = vt
+    endif
+ 
     ztwag(iw,8) = vf
     ztwag(iw,1) = 192
     ztwag(iw,2) = zelev                                ! elevation du point
     ztwag(iw,3) = zalt - RA + hauteursta + hauteurant  ! hauteur pixel
     ztwag(iw,12)= il_heure_elev                        ! heure pour l'elevation
+
 ! adding of relative humidity wagon ewb for each reflectivity wagon
 !    if (((vt >= 9.5).and.(vt < 100.)).and.((vf < 1).or.(vf > 6))) THEN
 !       iw=3 * ((i_elev-1) + nb_elev * (iobs-1)) + 2
@@ -3260,9 +3470,13 @@ zazim(:)=RABSO
 !&      ((vf < 1.).or.(vf > 6.))) .or. (((vt >= 10.5).and.(vt < 100.))&
 !&     .and.((vf < 1.).or.(vf > 6.)).and. (sqrt(zdist(iobs))<160000.))) THEN
 
-      IF ((((vf > 6.).and. (sqrt(zdist(iobs))<160000.)) .and. (vt <= 100.))&
-&     .or.(((vf < 1.).and.(sqrt(zdist(iobs))<160000.)) .and. (vt <= 100.)&
-&     .and.((sensibilite - constante + 40 + 20.0*LOG10(sqrt(zdist(iobs))/100000.)) <= 0.))) then
+!    IF ((((vf > 6.).and. (sqrt(zdist(iobs))<160000.)) .and. (vt <= 100.))&
+!&     .or.(((vf < 1.).and.(sqrt(zdist(iobs))<160000.)) .and. (vt <= 100.)&
+!&     .and.((sensibilite - constante + 40 + 20.0*LOG10(sqrt(zdist(iobs))/100000.)) <= 0.))) then
+
+!Ridal: Same conditions as for reflectivity
+    if ((sqrt(zdist(iobs)) <= reflmaxdist) .and. (vt <= maxrefl) .and. &
+&      ((vf < 1.).or.(vf > 6.)))then
     iw=3 * ((i_elev-1) + nb_elev * (iobs-1)) + 2
        ztwag(iw,4) = 0.
        ztwag(iw,1) = 29
@@ -3272,22 +3486,21 @@ zazim(:)=RABSO
        ztwag(iw,12)= il_heure_elev                        ! heure pour l'elevation
        inlv = inlv + 1
     ENDIF
+
 ! Vitesse Doppler
-    vt=values(ioff+3+(jlev-1)*3) 
+    IF (dimhpix1 == dimhpix) THEN
+       vt=values(ioff+3+(jlev-1)*3)
+    ELSEIF (dimhpix1 /= dimhpix .and. iobsind < nblev+1) THEN
+       vt=values(ioff+3+(iobsind-1)*3)
+    ENDIF
+
     iw = 3 * ((i_elev-1) + nb_elev * (iobs-1)) + 3
-    IF (nint(zdoppler) == 1 .and. ((vf < 1) .or. (vf > 6)) .and. (sqrt(zdist(iobs))<150000.)) THEN
-      SELECT CASE (ksup(6))
-      CASE(1)
-        IF (vt >= 14. .and. vt <= 185.) THEN 
-          ztwag(iw,4) = vt * 0.7 - 69.65  ! 1 subset
-          inlv = inlv + 1
-        ENDIF
-      CASE(512)
-        IF (vt >= 0. .and. vt <= 240.) THEN
-          ztwag(iw,4) = vt * 0.5 - 59.75   ! 512 subsets
-          inlv = inlv + 1
-        ENDIF
-      END SELECT
+
+    IF (nint(zdoppler) == 1 .and. (vt <= wind_max_code) .and. &
+     & ((vf < 1) .or. (vf > 6)) .and. (sqrt(zdist(iobs)) <= radvmaxdist) .and. &
+     &  (zelev <= radvmaxelev)) THEN
+       ztwag(iw,4) = vt*windgain + windoffset
+       inlv=inlv+1
     ENDIF
     ztwag(iw,8) = vf
     ztwag(iw,1) = 195
@@ -3319,12 +3532,31 @@ zazim(:)=RABSO
 
 !* Sous echantillonnage des donnees radar
 !----------------------------------------
-   DO i=1,nx
-   DO j=1,ny
-     iobs=i + (j-1)*nx
-     IF ((mod(j,NSAMPL_RADAR) /= 0).or.(mod(i,NSAMPL_RADAR) /= 0)) ztent(iobs,NCINLV) = 0
-   ENDDO
-   ENDDO
+  IF (gridtype==1) THEN
+     DO j=1,ny
+        DO i=1,nx/thinrange
+           iobs=i + (j-1)*nx
+           IF ((mod(j,NSAMPL_RADAR) /= 0).or.(mod(i,NSAMPL_RADAR) /= 0))THEN
+              ztent(iobs,NCINLV) = 0
+           ENDIF
+        ENDDO
+     ENDDO
+     DO j=1,ny
+        DO i=nx/thinrange+1,nx
+           iobs=i + (j-1)*nx
+           IF ((mod(i,NSAMPL_RADAR) /= 0))THEN
+              ztent(iobs,NCINLV) = 0
+           ENDIF
+        ENDDO
+     ENDDO
+  ELSE
+     DO i=1,nx
+        DO j=1,ny
+           iobs=i + (j-1)*nx
+           IF ((mod(j,NSAMPL_RADAR) /= 0).or.(mod(i,NSAMPL_RADAR) /= 0)) ztent(iobs,NCINLV) = 0
+        ENDDO
+     ENDDO
+  ENDIF
 
 go to 100  ! Next elevation
 200 continue

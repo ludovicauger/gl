@@ -74,5 +74,5 @@ BUFR_CCFLAGS=$(GRIBEX_CCFLAGS)
 AUXSOURCES=sources.ibm_power6
 
 # comma-separated list of external module references
-EXTMODS=grib_api,netcdf
+EXTMODS=grib_api,netcdf,hdf5
 

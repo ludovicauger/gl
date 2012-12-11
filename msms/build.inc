@@ -16,6 +16,8 @@ if ( $ENV{MAKEUP} eq 'yes' )
   endif
          task Make_gl_grib_api
             trigger ( ../Makeup == complete )
+         task Make_conrad
+           trigger ( ../Makeup == complete )
       endfamily # Utilities
 else
       family Rootpack_family

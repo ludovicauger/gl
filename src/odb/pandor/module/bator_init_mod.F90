@@ -868,6 +868,15 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         knbw   =  8
         kilsup = 12
     END SELECT
+  ELSEIF(TRIM(kcdata) == 'HDF5') THEN  
+    kilsup = 0
+    SELECT CASE (kctype)
+      CASE ('radarv')
+        knbw   =      3
+        kilw   =     12
+        kilsup =      0
+        kcoobs = 262144
+    END SELECT
   ENDIF
 
 END SUBROUTINE bator_initlong

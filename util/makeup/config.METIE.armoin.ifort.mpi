@@ -32,7 +32,7 @@ LDFLAGS=-Wl,-M -v -fp-stack-check
 AUXSOURCES=sources.linux
 
 # comma-separated list of external module references 
-EXTMODS=grib_api,netcdf 
+EXTMODS=grib_api,netcdf,hdf5
 
 LD_SYS01 = -L/opt/intel/Compiler/11.1/072/lib/intel64 -lguide
 

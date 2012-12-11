@@ -553,6 +553,16 @@ sub Harmonie_domains{
       'LAT0'   => '64.0',                              # Reference latitude of the projection (degrees)
       'GSIZE'  => '2500.',                             # Grid size in meters (x,y)
    },
+   'METCOOP25B'=>{
+      'TSTEP'  => '60',                                # Time step
+      'NLON'   => '750',                               # Number of points (x)
+      'NLAT'   => '960',                               # Number of points (y)
+      'LONC'   => '15.0',                              # Longitude of domain centre (degrees)
+      'LATC'   => '63.5',                              # Latitude of domain center (degrees)
+      'LON0'   => '15.0',                              # Reference longitude of the projection (degrees)
+      'LAT0'   => '63.0',                              # Reference latitude of the projection (degrees)
+      'GSIZE'  => '2500.',                             # Grid size in meters (x,y)
+   },
    'LITHUANIA'=>{
       'TSTEP'  => '60',                                # Time step
       'NLON'   => '384',                               # Number of points (x)

@@ -11,6 +11,11 @@ USE BATOR_DECODGRIB_MOD
 USE BATOR_UTIL_MOD
 USE BATOR_SAISIES_MOD
 
+#ifdef USE_HDF5
+USE HDF5
+USE BATOR_DECODHDF5_MOD
+#endif
+
 IMPLICIT NONE
 
 !=============================================================
@@ -374,13 +379,20 @@ SUBROUTINE bator_lecbufr0(kfic)
   CHARACTER(LEN=13)              :: nomfic
   CHARACTER(LEN=256)             :: cl_error
 
+! Ridal: New variables
+  integer                        :: iskip, idum(100), irad
+  integer                        :: iveclength, isubsets
+  integer                        :: iveclength_fin, isubsets_fin
+
   IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR0',0,ZHOOK_HANDLE)
  
 ! lecture du bufr
 !----------------------------------
   inbloc = 0
   iret   = 0
-  
+  iveclength_fin = 0
+  isubsets_fin   = 0
+
   WRITE(nomfic,'(''BUFR.'',a8)') TREF_FICOBS(kfic)%nomfic
   write(batout,*) ' nomfic0  = ', nomfic
   CALL pbopen(nulbufr,TRIM(nomfic),'r',iret)
@@ -396,6 +408,31 @@ SUBROUTINE bator_lecbufr0(kfic)
   IF (iret /= 0) CALL Abor1('ERR : lecbufr0  Pb lecture bus012 ')
   iret   = 0
   inbloc = inbloc+ksup(6)
+
+! Ridal: Added reading of the field size
+! The final field size is determined by the 
+! maximum sizes (only veclength should differ)
+  IF (TREF_FICOBS(kfic)%type == 'radarv') THEN
+!    IF(KSEC1(3).EQ.85.AND.KSEC1(6).EQ.6) THEN
+       ISKIP=8*8
+       CALL GBYTES(kbuff,IDUM,ISKIP,24,0,1)
+       WRITE(6,*)'EW: LENGTH OF SEC1 = ', IDUM(1)
+       IRAD=IDUM(1)-16
+       WRITE(6,*)'EW: IRAD = ', IRAD
+       ISKIP=25*8
+       CALL GBYTES(kbuff,IDUM(1),ISKIP,16,0,1)
+       IVECLENGTH=IDUM(1)
+       WRITE(6,*)'EW: IVECLENGTH = ', IVECLENGTH
+       ISKIP=27*8
+       CALL GBYTES(kbuff,IDUM(1),ISKIP,16,0,1)
+       ISUBSETS=IDUM(1)
+       WRITE(6,*)'EW: ISUBSETS = ', ISUBSETS
+
+       if(IVECLENGTH > iveclength_fin) iveclength_fin=IVECLENGTH
+       if(ISUBSETS > isubsets_fin) isubsets_fin=ISUBSETS
+!    ENDIF
+  ENDIF
+
   GO TO 100
 200 continue
   CALL pbclose(nulbufr,iret)
@@ -406,7 +443,9 @@ SUBROUTINE bator_lecbufr0(kfic)
   ENDIF
   TREF_FICOBS(kfic)%nbsubset = 1
   IF (TREF_FICOBS(kfic)%type == 'radarv') THEN
-    IF (ksup(6) > 1) inbloc = inbloc/512 ! cas des BUFR avec 512 subsets
+     TREF_FICOBS(kfic)%coobs = iveclength_fin*isubsets_fin  ! Ridal: Calculation of coobs
+!    IF (ksup(6) > 1) inbloc = inbloc/512 ! cas des BUFR avec 512 subsets
+    IF (ksup(6) > 1) inbloc = inbloc/ksup(6) !Ridal: Removed hard coded value
     TREF_FICOBS(kfic)%nbsubset = inbloc
     inbloc                     = 1
   ENDIF
@@ -526,6 +565,115 @@ RETURN
 601 format(/,'fichier grib ',a15,' : INBOBS = ',i8,' INBWAG = ',i8)
 
 END SUBROUTINE bator_lecgrib0
+
+!===============================================================================
+#ifdef USE_HDF5
+SUBROUTINE bator_lechdf5(kfic,kobs,kw)
+
+!-------------------------------------------------------------
+!  M. Ridal    03/2012
+!          
+!-------------------------------------------------------------
+
+  INTEGER(KIND=JPIM), INTENT(IN)    :: kfic
+  INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
+  INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
+  CHARACTER(len=13)                 :: nomfic
+  REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
+
+  IF (LHOOK) CALL DR_HOOK('BATOR_LECHDF5',0,ZHOOK_HANDLE)
+ 
+! Decode HDF5 files
+!---------------------
+  WRITE(nomfic,'(''HDF5.'',a8)') TREF_FICOBS(kfic)%nomfic
+  write(batout, *) 'nomfic = ', nomfic,kobs,kw
+
+  SELECT CASE (TREF_FICOBS(kfic)%type)
+    CASE ('radarv')
+      CALL bator_lhdf5_radar(trim(nomfic),kobs,kw,kfic)
+    CASE DEFAULT
+      WRITE(BATOUT,701) TREF_FICOBS(kfic)%type
+      STOP 1
+  END SELECT
+
+  IF (LHOOK) CALL DR_HOOK('BATOR_LECHDF5',1,ZHOOK_HANDLE)
+  RETURN
+
+! formats
+!---------------------------------
+701 format(/,'ERR : type bufr inconnu   cf refdata : ',a8,/)
+
+END SUBROUTINE bator_lechdf5
+#endif
+
+!===============================================================================
+#ifdef USE_HDF5
+SUBROUTINE bator_lechdf50(kfic)
+
+!-------------------------------------------------------------
+!  M. Ridal       03/2012
+!  Objet : lecture preliminaire 
+!-------------------------------------------------------------
+
+  INTEGER(KIND=JPIM), INTENT(IN) :: kfic
+  INTEGER(KIND=JPIM)             :: iret, tmpxsize, tmpysize, inbloc
+  INTEGER(KIND=JPIM)             :: datasets,qualitysets, elevnumber
+  INTEGER(KIND=JPIM)             :: tmpxsize_fin, tmpysize_fin
+  CHARACTER(LEN=13)              :: nomfic  
+  character(len=16)              :: elevnamewhere
+  REAL(KIND=JPRB)                :: ZHOOK_HANDLE
+
+  IF (LHOOK) CALL DR_HOOK('BATOR_LECGRIB0',0,ZHOOK_HANDLE)
+
+  IF (TREF_FICOBS(kfic)%nbwag < 0) THEN
+    WRITE(BATOUT,701) TREF_FICOBS(kfic)%type
+    STOP 1
+  ENDIF
+  SELECT CASE (TREF_FICOBS(kfic)%type)
+  CASE ('radarv')
+     WRITE(nomfic,'(''HDF5.'',a8)') TREF_FICOBS(kfic)%nomfic
+
+     ! Get information about number of elevations in the file
+     datasets    = 0
+     qualitysets = 0
+     call read_hdf5_elevationinfo(trim(nomfic),"/",datasets,qualitysets)
+     
+     ! Get the largest number of bins and rays
+     do elevnumber=1,datasets
+        if(elevnumber .lt. 10) then
+           write(elevnamewhere,1114) elevnumber
+        else
+           write(elevnamewhere,1124) elevnumber
+        end if
+        
+        call read_hdf5_attribute_int(trim(nomfic),elevnamewhere,"nbins", 1, tmpxsize)
+        call read_hdf5_attribute_int(trim(nomfic),elevnamewhere,"nrays", 1, tmpysize)
+        
+        if(tmpxsize > tmpxsize_fin) tmpxsize_fin=tmpxsize
+        if(tmpysize > tmpysize_fin) tmpysize_fin=tmpysize
+     enddo
+!     TREF_FICOBS(kfic)%ilwag = datasets
+  END SELECT
+
+  TREF_FICOBS(kfic)%coobs = tmpxsize_fin*tmpysize_fin
+  TREF_FICOBS(kfic)%nbobs = tmpxsize_fin*tmpysize_fin
+  TREF_FICOBS(kfic)%nbsubset = datasets
+  TREF_FICOBS(kfic)%nbwag = tmpxsize_fin*tmpysize_fin*TREF_FICOBS(kfic)%nbwag*TREF_FICOBS(kfic)%nbsubset
+
+  WRITE(BATOUT,601) nomfic,tmpxsize_fin*tmpysize_fin,TREF_FICOBS(kfic)%nbwag
+
+IF (LHOOK) CALL DR_HOOK('BATOR_LECHDF50',1,ZHOOK_HANDLE)
+RETURN
+
+!  formats
+!---------------------------------
+601 format(/,'fichier hdf5 ',a15,' : INBOBS = ',i8,' INBWAG = ',i8)
+701 format(/,'ERR : type hdf5 inconnu   cf refdata : ',a8,/)
+1114 format('dataset',i1.0,'/where')
+1124 format('dataset',i2.0,'/where')
+
+END SUBROUTINE bator_lechdf50
+#endif
 
 !===============================================================================
 

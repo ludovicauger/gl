@@ -302,6 +302,50 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
           cp ${HM_LIB}/const/sat_const/iasichannels ./iasichannels
           cp ${HM_LIB}/nam/param_bator.cfg ./param.cfg
         fi
+      elif [ $base = "radarv"  ] ; then	
+        if [ "$RADAR_OBS" -eq "1" ]; then
+          cp ${HM_LIB}/nam/param_bator.cfg.radarv ./param.cfg
+          echo -e "\n\n\n Radar\n\n\n"
+          # Find available radars
+          RADAR=''
+          for F in $( ls -1 $WRK/radarbufr/ ) ; do
+            R=$( echo $F | cut -d "_" -f1 ) 
+            echo $RADAR | grep -q $R || RADAR="$RADAR $R"
+          done
+
+          for R in $RADAR ; do
+            FV=$( find $WRK/radarbufr -name "*${R}_vr.bfr" ) 
+            FR=$( find $WRK/radarbufr -name "*${R}_zh.bfr" ) 
+            H5V=$( find $WRK/radarbufr -name "*${R}_vr.h5" )  
+            H5R=$( find $WRK/radarbufr -name "*${R}_zh.h5" )  
+            echo "Checking for $FV"
+            if [ -e "$FV" ]; then
+              echo "${R}vr  BUFR     radarv           ${YMD} ${HH}">>refdata
+	          cat refdata
+              ln -sf $FV ./BUFR.${R}vr
+            fi
+            echo "Checking for $FR"
+	        if [ -e "$FR" ]; then
+              echo "${R}zh  BUFR     radarv           ${YMD} ${HH}">>refdata
+              cat refdata
+              ln -sf $FR ./BUFR.${R}zh
+            fi
+	        echo "Checking for $H5VR" 
+	        if [ -e "$H5V" ]; then 
+	          echo "${R}vr  HDF5     radarv           ${YMD} ${HH}">>refdata 
+	          cat refdata 
+	          ln -sf $H5V ./HDF5.${R}vr
+	        fi 
+	        echo "Checking for $H5R" 
+	        if [ -e "$H5R" ]; then 
+	          echo "${R}zh  HDF5     radarv           ${YMD} ${HH}">>refdata 
+	          cat refdata 
+	          ln -sf $H5R ./HDF5.${R}zh
+	        fi 
+          done
+        else
+          echo -e "\n\n\n No radar\n\n\n"
+        fi #RADAR_OBS
       fi
     else
       echo "Obs format not valid!"

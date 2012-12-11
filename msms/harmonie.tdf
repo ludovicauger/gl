@@ -174,8 +174,9 @@ if( ( &Env('ANAATMO','@EEE@') eq 'none' or &Env('ANAATMO','@EEE@') eq 'blending'
             edit _mSMS_skip 1
 endif
             task RunInit
-            task RunBatodb
-               trigger ( RunInit == complete )
+            task Radar2bufr 
+            task RunBatodb 
+               trigger ( RunInit == complete and Radar2bufr == complete )
     if( '@EEE@' ne '-1' )
          endfamily # Mbr@EEE@
     endif

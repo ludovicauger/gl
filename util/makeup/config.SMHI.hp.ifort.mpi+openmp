@@ -66,7 +66,7 @@ NPES=16
 AUXSOURCES=sources.linux
 
 # comma-separated list of external module references 
-EXTMODS=netcdf
+EXTMODS=netcdf,hdf5
 
 ifeq ($(PROJ),utiloulan)
 FCFLAGS := $(subst -fpe0,,$(FCFLAGS))

@@ -60,7 +60,9 @@
 #                  stabfiltn_TEST_8.bal.gz      Test structure functions for test domain
 # TEST_2.5       : stabfiltn_TEST_2.5.cv.gz     Test structure functions for test domain
 #                  stabfiltn_TEST_2.5.bal.gz    Test structure functions for test domain
- 
+# METCOOP25      : stabfiltn_MetCoOpHires1_20060920_168.bal.gz
+#                : stabfiltn_MetCoOpHires1_20060920_168.cv.gz
+
 export f_JBCV f_JBBAL JBDIR
 
 if [ ${f_JBCV:-"undef"} != undef -a ${f_JBBAL:-"undef"} != "undef" -a ${JBDIR:-"undef"} != "undef" ] ; then
@@ -200,7 +202,16 @@ elif [ "$DOMAIN" == "TEST_2.5" ]; then
    f_JBCV=stabfiltn_TEST_2.5.cv
    f_JBBAL=stabfiltn_TEST_2.5.bal
    fi
-else
+ elif [ "$DOMAIN" == "METCOOP25" ]; then
+#   JBDIR=${JBDIR-"ec:/smz/jbdata"}
+   JBDIR=${JBDIR-"/nobackup/smhid9/sm_ridal/jbdata"}
+   f_JBCV=stabfiltn_MetCoOpHires1_20060920_168.cv
+   f_JBBAL=stabfiltn_MetCoOpHires1_20060920_168.bal
+ elif [ "$DOMAIN" = METCOOP25B ]; then
+   JBDIR=${JBDIR-"/nobackup/smhid9/sm_ridal/jbdata"}
+   f_JBCV=stabfiltn_MetCoOpHires2_128.cv
+   f_JBBAL=stabfiltn_MetCoOpHires2_128.bal
+ else
 
    f_JBCV=undefined
    f_JBBAL=undefined
@@ -296,6 +307,9 @@ if [ "$DOMAIN" = RCR_POLAR ]; then
 elif [ "$DOMAIN" = SCANDINAVIA_5.5 ]; then
    REDNMC=0.6
    REDZONE=250.
+elif [ "$DOMAIN" = METCOOP25B ]; then
+   REDNMC=0.6
+   REDZONE=150.
 elif [ "$DOMAIN" = DENMARK ]; then
    REDNMC=0.6
 elif [ "$DOMAIN" = DKCOEXP ]; then
@@ -343,6 +357,7 @@ export IASI_RT_COEF=genln2     # genln2|kcarta
 export PAOB_OBS=0	# PAOB not defined everywhere
 export SCATT_OBS=0	# Scatterometer data not defined everywhere
 export LIMB_OBS=0       # LIMB observations, GPS Radio Occultations
+export RADAR_OBS=0	# Radar 
 
 
 #-- choice of ODB bases
@@ -364,6 +379,10 @@ fi
 if [[ ( $SCATT_OBS -eq 1 ) ]]; then
     # adding ascat/qscat
     types_BASE="$types_BASE ascat"
+fi
+if  [[  $RADAR_OBS -eq 1  ]]; then
+    # adding radar
+    types_BASE="$types_BASE radarv"
 fi
 
 #---------------------------------------------------

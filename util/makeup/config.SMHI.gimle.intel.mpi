@@ -74,7 +74,7 @@ NPES=8
 AUXSOURCES=sources.linux
 
 # comma-separated list of external module references 
-EXTMODS=grib_api,netcdf 
+EXTMODS=grib_api,netcdf,hdf5
 
 #ifeq ($(PROJ),mse)
 #prep_isba_%.o:  FCFLAGS := $(subst -O2,-O0,$(FCFLAGS))

@@ -71,5 +71,5 @@ BUFR_CCFLAGS=-DPOINTER_64 -DINTEGER_IS_INT -DLITTLE_ENDIAN -DTABLE_PATH=\"emos\"
 AUXSOURCES=sources.crayxt
 
 # comma-separated list of external module references 
-EXTMODS=grib_api,netcdf
+EXTMODS=grib_api,netcdf,hdf5
 

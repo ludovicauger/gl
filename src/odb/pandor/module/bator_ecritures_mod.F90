@@ -679,6 +679,7 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
     boucle_wagon_body : DO jw=1,inlv   ! boucle sans decompte des vents
       iwagon = iwagon + 1
       iovnm = INT(ZWAGON(iw0+jw,NCIVNM))
+!      write(BATOUT,*) 'IN ECRITURE',jobs,iovnm,ZWAGON(iw0+jw,4)
 ! partie fixe du wagon
       ROBODY(iwagon,MDBVNM) = iovnm                 ! pk5int:varno@body
       SELECT CASE (iovnm)    ! pk5int:vertco_type@body /1,2,3,4/=/p,h,rad,scat/
@@ -797,6 +798,7 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
 
 ! - I.2.3 - codes liste noire (NCMFLG et NCMDSTA)
 !---------------------------------------------------------
+!      write(BATOUT,*) 'IN ECRITURE',inlv,jw,iovnm,iw0
       idsta   = 0
       iflg = 0
       idsta = KBITEC(idsta,IPACTIF(iovnm),1)
