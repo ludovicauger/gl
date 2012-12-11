@@ -67,15 +67,15 @@ SUBROUTINE pseudo_sat(LCI,NLEV,NLON,NLAT,  &
 
 ! pseudo satellite images
 !=========================
-! 131 105 0 = cloud top temperature (infrared)
-! 132 105 0 = water vapour brightness temperature
-! 133 105 0 = water vapour br. temp. + correction for clouds
-! 134 105 0 = cloud water reflectivity (visible)
+! 136 105 0 = cloud top temperature (infrared)
+! 137 105 0 = water vapour brightness temperature
+! 138 105 0 = water vapour br. temp. + correction for clouds
+! 139 105 0 = cloud water reflectivity (visible)
 !
 ! See Hirlam newsletter 46 for the recipe that is used in the
 ! calculation of the pseudo satellite images
 !
-          IF( PARAMKEY .EQ. 131) THEN
+          IF( PARAMKEY .EQ. 136) THEN
 !*         8.1.4.22a Cloud top temperature image (radiation
 !                    temperature of clouds)
 !
@@ -95,7 +95,7 @@ SUBROUTINE pseudo_sat(LCI,NLEV,NLON,NLAT,  &
             END DO
             END DO
 
-          ELSE IF( PARAMKEY .EQ. 132) THEN
+          ELSE IF( PARAMKEY .EQ. 137) THEN
 
 !          8.1.4.22b Water vapour image (radiation temperature
 !                   of water vapour) with temperature and
@@ -119,7 +119,7 @@ SUBROUTINE pseudo_sat(LCI,NLEV,NLON,NLAT,  &
             END DO
             END DO
 
-          ELSE IF( PARAMKEY .EQ. 133) THEN
+          ELSE IF( PARAMKEY .EQ. 138) THEN
          
 !*         8.1.4.22b Water vapour image (radiation temperature
 !                    of water vapour) with temperature and
@@ -146,7 +146,7 @@ SUBROUTINE pseudo_sat(LCI,NLEV,NLON,NLAT,  &
             END DO
             END DO
        
-          ELSE IF( PARAMKEY .EQ. 134) THEN
+          ELSE IF( PARAMKEY .EQ. 139) THEN
       
 !*         8.1.4.22c Visible (reflectivity) image
 !                    (reflectivity of cloud water)
@@ -201,5 +201,3 @@ SUBROUTINE pseudo_sat(LCI,NLEV,NLON,NLAT,  &
           END IF
 
 END SUBROUTINE pseudo_sat
-
-! LocalWords:  NLEV

@@ -138,9 +138,9 @@ trans_tab( i ) = trans('SURFNEBUL.MOYENN','SURF','NEBUL.MOYENN',1,253,74,0,105,0
 i = i + 1
 trans_tab( i ) = trans('SURFNEBUL.HAUTE' ,'SURF','NEBUL.HAUTE',1,253,75,0,105,0,'High Cloud',frac) 
 i = i + 1
-trans_tab( i ) = trans('SURFCAPE.MOD.XFU','SURF','CAPE.MOD.XFU',1,253,160,0,105,0,'CAPE out of the model',j_kg_1) 
+trans_tab( i ) = trans('SURFCAPE.MOD.XFU','SURF','CAPE.MOD.XFU',1,253,160,0,105,0,'CAPE',j_kg_1) 
 i = i + 1
-trans_tab( i ) = trans('SURFCAPE.POS.F04','SURF','CAPE.POS.F04',1,253,160,0,105,0,'CAPE out of the model',j_kg_1) 
+trans_tab( i ) = trans('SURFCAPE.POS.F04','SURF','CAPE.POS.F04',1,253,160,0,105,0,'CAPE',j_kg_1) 
 i = i + 1
 trans_tab( i ) = trans('SURFFLU.RAY.SOLA','SURF','FLU.RAY.SOLA',1,253,111,0,105,4,'Surface SW net radiation',energy)
 i = i + 1
@@ -164,7 +164,7 @@ trans_tab( i ) = trans('SURFETP.GEOPOTEN','SURF','ETP.GEOPOTEN',1,253,129,0,105,
 i = i + 1
 trans_tab( i ) = trans('SURFFLU.CHA.SENS','SURF','FLU.CHA.SENS',1,253,122,0,105,4,'Sensible heat flux',energy) 
 i = i + 1
-trans_tab( i ) = trans('SURFFLU.LAT.MEVA','SURF','FLU.LAT.MEVA',1,253,131,0,105,4,'Latent heat evaporation',energy) 
+trans_tab( i ) = trans('SURFFLU.LAT.MEVA','SURF','FLU.LAT.MEVA',1,253,132,0,105,4,'Latent heat evaporation',energy) 
 i = i + 1
 trans_tab( i ) = trans('SURFCHAL LATENTE','SURF','CHAL LATENTE',1,253,121,0,105,4,'Latent heat flux',energy)
 i = i + 1
@@ -273,9 +273,9 @@ trans_tab( i ) = trans('CLSVENT.ZONAL','CLS','VENT.ZONAL',1,253,33,10,105,0,'U10
 i = i + 1
 trans_tab( i ) = trans('CLSVENT.MERIDIEN','CLS','VENT.MERIDIEN',1,253,34,10,105,0,'V10m',m_s) 
 i = i + 1
-trans_tab( i ) = trans('CLSU.RAF.MOD.XFU','CLS','U.RAF.MOD.XFU',1,253,162,10,105,2,'U-momentum of gusts out of the model',m_s) 
+trans_tab( i ) = trans('CLSU.RAF.MOD.XFU','CLS','U.RAF.MOD.XFU',1,253,162,10,105,2,'Gust U-component',m_s) 
 i = i + 1
-trans_tab( i ) = trans('CLSV.RAF.MOD.XFU','CLS','V.RAF.MOD.XFU',1,253,163,10,105,2,'V-momentum of gusts out of the model',m_s) 
+trans_tab( i ) = trans('CLSV.RAF.MOD.XFU','CLS','V.RAF.MOD.XFU',1,253,163,10,105,2,'Gust V-component',m_s) 
 i = i + 1
 trans_tab( i ) = trans('CLSRAFALES.POS','CLS','RAFALES.POS',1,253,228,10,105,2,'gust wind speed',m_s) 
 i = i + 1
@@ -292,9 +292,9 @@ i = i + 1
 trans_tab( i ) = trans('CLSMAXI.HUMI.REL','CLS','MAXI.HUMI.REL',1,253,242,2,105,2,'Maximum relative moisture at 2 meters',frac) 
 i = i + 1
 trans_tab( i ) = trans('CLPMHAUT.MOD.XFU','CLP','MHAUT.MOD.XFU',1,253,67,0,1,0, &
-                       'Height (in meters) of the PBL out of the model',hgt) 
+                       'Height (in meters) of the PBL',hgt) 
 i = i + 1
-trans_tab( i ) = trans('CLPMOCON.MOD.XFU','CLP','MOCON.MOD.XFU',1,253,166,0,1,0,'MOCON out of the model',kg_kg_s_1) 
+trans_tab( i ) = trans('CLPMOCON.MOD.XFU','CLP','MOCON.MOD.XFU',1,253,166,0,1,0,'MOCON',kg_kg_s_1) 
 i = i + 1
 trans_tab( i ) = trans('CLSWIND.VELOCITY','CLS','WIND.VELOCITY',1,253,32,10,105,0,'WinSpeed10m',m_s)
 
@@ -526,17 +526,32 @@ trans_tab( i ) = trans('TNNNDIVERGENCE','T','DIVERGENCE',1,253,44,1,113,0,'Diver
 !
 
 i = i + 1
+trans_tab( i ) = trans('#',' ',' ',1,253,31,10,105,0,'Wind direction screen level','Deg')
+i = i + 1
 trans_tab( i ) = trans('#',' ',' ',1,253,61,0,105,4,'Total precipitation',water)
 i = i + 1
 trans_tab( i ) = trans('#',' ',' ',1,253,185,0,105,4,'Total solid precipitation',water)
-
+i = i + 1
+trans_tab( i ) = trans('#',' ',' ',1,253,133,0,200,0,'Mask of significant cloud amount','')
+i = i + 1
+trans_tab( i ) = trans('#',' ',' ',1,253,136,0,105,0,'Cloud top temperature (infrared)',temp)
+i = i + 1
+trans_tab( i ) = trans('#',' ',' ',1,253,137,0,105,0,'Water vapour brightness temperature',temp)
+i = i + 1
+trans_tab( i ) = trans('#',' ',' ',1,253,138,0,105,0,'Water vapour br. temp. + cloud corr.',temp)
+i = i + 1
+trans_tab( i ) = trans('#',' ',' ',1,253,139,0,105,0,'Coud water reflectivity (visible)','')
+i = i + 1
+trans_tab( i ) = trans('#',' ',' ',1,253,186,0,105,0,'Cloud base',hgt)
+i = i + 1
+trans_tab( i ) = trans('#',' ',' ',1,253,187,0,105,0,'Cloud top',hgt)
 
 !
 ! Pure HIRLAM names
 !
 
 i = i + 1
-trans_tab( i ) = trans('#',' ',' ',1,1,011,998,105,0,'Deep soil temperature','')
+trans_tab( i ) = trans('#',' ',' ',1,1,011,998,105,0,'Deep soil temperature',temp)
 i = i + 1
 trans_tab( i ) = trans('#',' ',' ',1,1,086,998,105,0,'Deep soil moisture','')
 i = i + 1
@@ -546,7 +561,7 @@ trans_tab( i ) = trans('#',' ',' ',1,1,072,1,109,0,'Conv cloud cover','')
 i = i + 1
 trans_tab( i ) = trans('#',' ',' ',1,1,091,0,102,0,'Ice concentration','')
 i = i + 1
-trans_tab( i ) = trans('#',' ',' ',1,1,017,2,105,0,'Dew point','')
+trans_tab( i ) = trans('#',' ',' ',1,1,017,2,105,0,'Dew point',temp)
 i = i + 1
 trans_tab( i ) = trans('#',' ',' ',1,1,117,0,8,0,'TOA total radiation','')
 i = i + 1
@@ -605,7 +620,7 @@ trans_tab( i ) = trans('PNNNNNGRAUPEL'   ,'P','GRAUPEL'   ,1,253,201,1,100,0,'Gr
 i = i + 1
 trans_tab( i ) = trans('PNNNNNSIM_REFLEC','P','SIM_REFLEC',1,253,210,1,100,0,'Simulated reflectivity',dbz) 
 i = i + 1
-trans_tab( i ) = trans('PNNNNNSURFMOCON' ,'P','SURFMOCON' ,1,253,166,0,1,0,'MOCON out of the model',kg_kg_s_1) 
+trans_tab( i ) = trans('PNNNNNSURFMOCON' ,'P','SURFMOCON' ,1,253,166,0,1,0,'MOCON',kg_kg_s_1) 
 i = i + 1
 trans_tab( i ) = trans('PNNNNNO3','P','O3',1,159, 1,1,100,0,'','') 
 i = i + 1
