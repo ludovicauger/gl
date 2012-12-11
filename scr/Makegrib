@@ -43,16 +43,19 @@ if [ $TFLAG = "min" ] ; then
    0)
      # 1 min
      TIME_SCALE=1
+     ;;
    13)
      # 15 min
      TIME_SCALE=15
+     ;;
    14)
      # 30 min
      TIME_SCALE=30
+     ;;
     *)
      echo "Time unit not handled in Makegrib:",$time_unit
      exit 1
-   ;;
+     ;;
   esac
   set +e
   FF=$(( $FF * $TSTEP / 60 / $TIME_SCALE ))
