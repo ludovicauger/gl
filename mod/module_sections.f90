@@ -1,6 +1,11 @@
 MODULE sections
 
-USE glkind, ONLY: jpim,jprb
+ USE glkind, ONLY: jpim,jprb
+
+ IMPLICIT NONE
+
+ SAVE
+ 
 !
 !     Reference.
 !     ----------
@@ -71,6 +76,11 @@ USE glkind, ONLY: jpim,jprb
 !     the unpacked data may need to be 4 times as long as that
 !     for the packed data.
 !
+
+!     Table 4 conventions and conversion units
+
+      INTEGER(KIND=jpim) :: &
+      unit_of_time(0:15) = (/ 1,60,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,15,30,-1/)
 
  CONTAINS
 

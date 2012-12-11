@@ -13,7 +13,7 @@ SUBROUTINE openlfi(klun,infile)
  USE griblist
  USE fa_and_grib
  USE cadre, ONLY : lfi_version, set_lfi_xundef,xundef
- USE namelist_control, ONLY : lfihh,lfiyy,lfimm,lfidd,lfill, &
+ USE namelist_control, ONLY : outkey, &
                               printlev,nobits_default,maxkey
 
  IMPLICIT NONE
@@ -21,10 +21,10 @@ SUBROUTINE openlfi(klun,infile)
 
  ! Input
  
- INTEGER(KIND=jpim),  INTENT(IN )  :: klun
- CHARACTER(LEN=*), INTENT(IN )  :: infile
- !TYPE(geometry),   INTENT(OUT)  :: geo
- !TYPE(gribkey),    INTENT(OUT)  :: key
+ INTEGER(KIND=jpim), INTENT(IN )  :: klun
+ CHARACTER(LEN=*),   INTENT(IN )  :: infile
+ !TYPE(geometry),    INTENT(OUT)  :: geo
+ !TYPE(gribkey),     INTENT(OUT)  :: key
 
 
  ! Local
@@ -125,31 +125,32 @@ SUBROUTINE openlfi(klun,infile)
      IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
      CALL store_conf(cname,com,ilen,ii,zz)
    CASE('DTCUR%TDATE')
-         IF (lfiyy == 1111) THEN
+         IF (outkey%yy == -1) THEN
           k%yy = zz(ii  )
           k%mm = zz(ii+1)
           k%dd = zz(ii+2)
          ELSE
-          k%yy = lfiyy
-          k%mm = lfimm
-          k%dd = lfidd
+          k%yy = outkey%yy
+          k%mm = outkey%mm
+          k%dd = outkey%dd
          ENDIF
          IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',zz(ii:ii+2)
          CALL store_conf(cname,com,ilen,ii,zz)
    CASE('DTCUR%TIME')
-         IF (lfiyy == 1111) THEN
+         IF (outkey%yy == -1) THEN
           !
           ! Only valid time is stored in lfi files
-          ! not the forecast lenght
+          ! not the forecast length
           ! Use namelist variables to set correct time
           !
-          k%hh = NINT(TRANSFER(zz(ii),1.0_jprb)/3600._jprb)
+          k%hh = FLOOR(TRANSFER(zz(ii),1.0_jprb))/3600
+          k%mn = MOD(NINT(TRANSFER(zz(ii),1.0_jprb)),3600)/60
           k%ff = 0
          ELSE
-          k%hh = lfihh
-          k%ff = lfill
+          k%hh = outkey%hh
+          k%mn = outkey%mn
+          k%ff = outkey%ff
          ENDIF
-         k%mn = 0
          IF (lgribinfo) WRITE(6,*)'  ',TRIM(cname),' ',TRANSFER(zz(ii),1.0_jprb)
          CALL store_conf(cname,com,ilen,ii,zz)
    CASE('VERSION')

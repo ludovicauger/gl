@@ -1,8 +1,9 @@
 module surfex_forcing
 
-use typez, only : gribkey
-use glkind, only: jpim,jprb
-USE namelist_control, ONLY : pppkey,lwrite_pponly,yforcing_filetype
+USE typez, only : gribkey
+USE glkind, only: jpim,jprb
+USE sections, only: unit_of_time
+USE namelist_control, ONLY : pppkey,lwrite_pponly,yforcing_filetype,time_unit
 
 implicit none
 
@@ -322,7 +323,7 @@ end subroutine set_surfex_const_forc
 subroutine make_surfex_compatible(i,nx,ny,field_in)
   use griblist, only : glist
   use interpol, only : setup_interpol,lon,lat
-  use namelist_control, only : printlev,lffmin,outgeo,pppkey
+  use namelist_control, only : printlev,outgeo,pppkey
 
   implicit none
   integer(KIND=jpim),INTENT(IN)                :: i,nx,ny
@@ -346,11 +347,7 @@ subroutine make_surfex_compatible(i,nx,ny,field_in)
     ! Forecast base time + forecast length
     basedate=glist%key(2)%yy*10000+glist%key(2)%mm*100+glist%key(2)%dd
     basetime=glist%key(2)%hh*10000+glist%key(2)%mn*100
-    if (lffmin) then
-      tstep=glist%key(2)%mn*60
-    else
-      tstep=glist%key(2)%ff*3600
-    endif
+    tstep=glist%key(2)%ff*60*unit_of_time(time_unit)
 
     ! Set SURFEX start time from valid time of first file
     call adddtg(basedate,basetime,tstep,validdate,validtime)

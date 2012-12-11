@@ -3,8 +3,9 @@ SUBROUTINE gwrite(ounit,geo,key,fld)
  USE glkind, ONLY: jpim,jprb
  USE griblist
  USE sections
- USE namelist_control, ONLY : printlev,lffmin,ffmin,   &
-                              lmisval,imisval,rmisval
+ USE namelist_control, ONLY : printlev,time_unit,   &
+                              lmisval,imisval,rmisval, &
+                              outkey
 
  IMPLICIT NONE
 
@@ -20,6 +21,7 @@ SUBROUTINE gwrite(ounit,geo,key,fld)
 
  INTEGER(KIND=jpim) :: grib(jpack),word,ilen,olen,iret
  REAL(KIND=jprb), ALLOCATABLE :: tmp(:,:)
+ TYPE(gribkey) :: timekey
 
  ! ---------------------------------------------------
 
@@ -36,7 +38,17 @@ SUBROUTINE gwrite(ounit,geo,key,fld)
 
  IF (do_set_ksec) THEN
 
-    CALL set_ksec(key,geo,lffmin,ffmin,lmisval,imisval,rmisval)
+    timekey = key
+    IF ( outkey%yy /= -1 ) THEN
+      timekey%yy = outkey%yy
+      timekey%mm = outkey%mm
+      timekey%dd = outkey%dd
+      timekey%hh = outkey%hh
+      timekey%mn = outkey%mn
+      timekey%ff = outkey%ff
+    ENDIF
+
+    CALL set_ksec(timekey,geo,time_unit,lmisval,imisval,rmisval)
     CALL set_zsec2(geo)
 !    do_set_ksec = .FALSE.
 
@@ -89,7 +101,6 @@ SUBROUTINE gwrite(ounit,geo,key,fld)
  ENDIF
 
  CALL pbwrite(ounit,grib,word*jpbyte,iret)
-! IF (printlev > 0 ) CALL print_gribkey('Write:',key)
 
  RETURN
 

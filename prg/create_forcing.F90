@@ -14,7 +14,7 @@ PROGRAM create_forcing
  !
 
  USE glkind, ONLY: jpim,jprb
- USE namelist_control, only : printlev,forc_tstep,forc_interv,lffmin,&
+ USE namelist_control, only : printlev,forc_tstep,&
                               input_format,output_format,naminterp,&
                               init_naminterp,check_namelist,lignore_duplicates,&
                               lphys_area,readkey
@@ -164,12 +164,8 @@ PROGRAM create_forcing
     CALL check_namelist
  ENDIF
 
- ! Initalize forcing step intervall in seconds
- if (lffmin) then
-   ztstepfrc=forc_interv*forc_tstep
- else
-   ztstepfrc=forc_interv*3600.
- endif
+ ! Initalize forcing step interval in seconds
+ ztstepfrc=forc_tstep
 
  ! Initialize parameters for model
  call surfex_forcing_init()
@@ -184,13 +180,8 @@ PROGRAM create_forcing
    ! Check that the read time match with the last read + intervall
    base_date=forcing_key%yy*10000+forcing_key%mm*100+forcing_key%dd
    base_time=forcing_key%hh*10000+forcing_key%mn*100
-   if (lffmin) then
-     fclength=forcing_key%ff*forc_tstep
-     tstep=forc_interv*forc_tstep
-   else
-     fclength=forcing_key%ff*3600
-     tstep=forc_interv*3600
-   endif
+   fclength=forcing_key%ff*forc_tstep
+   tstep=forc_tstep
    call adddtg(base_date,base_time,fclength,valid_date,valid_time)
    if ( ifile > 1 ) then
      if ((valid_date /= newdate ) .or. (valid_time /= newtime)) then

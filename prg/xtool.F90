@@ -1063,7 +1063,8 @@ PROGRAM xtool
 
        CASE('DIFF')
 
-          WRITE(6,'(A2,3A4,A40,4A14)')'| ','PAR','LEV','TYP','DESC','BIAS','RMSE','MIN','MAX'
+          WRITE(6,'(A16,1X,A2,A4,A7,A4,A40,4A14)')&
+          'NAME','| ','PAR','LEV','TYP','DESC','BIAS','RMSE','MIN','MAX'
 
           DO i=1,nreadkey
         
@@ -1076,7 +1077,8 @@ PROGRAM xtool
              maxdiff = MAXVAL(allfld(:,:,i))
 
              CALL grib_text(readkey(i),arg,unit)
-             WRITE(6,'(A2,3(I4.3),A40,4en14.3e3)')'| ',&
+             WRITE(6,'(A16,1X,A2,I4.3,I6.3,I4.3,A40,4en14.3e3)')&
+             readkey(i)%name,'| ',                      &
              readkey(i)%ppp,                           &
              readkey(i)%lll,                           &
              readkey(i)%ttt,                           &
@@ -1231,7 +1233,8 @@ PROGRAM xtool
 
           CASE('DIFF')
 
-          WRITE(6,'(A2,3A4,A40,4A14)')'| ','PAR','LEV','TYP','DESC','BIAS','RMSE','MIN','MAX'
+          WRITE(6,'(A16,1X,A2,A4,A7,A4,A40,4A14)')&
+          'NAME','| ','PAR','LEV','TYP','DESC','BIAS','RMSE','MIN','MAX'
 
           lsame = .TRUE.
           DO i=1,nreadkey
@@ -1258,7 +1261,8 @@ PROGRAM xtool
              ENDIF
 
              CALL grib_text(readkey(i),arg,unit)
-             WRITE(6,'(A2,3(I4.3),A40,4en14.3e3)')'| ',&
+             WRITE(6,'(A16,1X,A2,I4.3,I6.3,I4.3,A40,4en14.3e3)')&
+             readkey(i)%name,'| ',                      &
              readkey(i)%ppp,                           &
              readkey(i)%lll,                           &
              readkey(i)%ttt,                           &

@@ -176,7 +176,7 @@ MODULE fa_and_grib
   CHARACTER(LEN=full_name_len) :: full_name_local
   INTEGER(KIND=jpim) :: trans_index(maxtrans)
   INTEGER(KIND=jpim) :: trans_i_loc(1)
-  INTEGER(KIND=jpim) :: i,j
+  INTEGER(KIND=jpim) :: i,j,is
 
   !----------------------------------------------
 
@@ -187,6 +187,7 @@ MODULE fa_and_grib
   
   ! Set defaults
   t = trans('#','#','#',0,-1,-1,-1,-1,-1,'#','#')
+  is = 1
 
   ! Search
   trans_i_loc = -1
@@ -229,7 +230,8 @@ MODULE fa_and_grib
          ENDIF
       ELSEIF ( full_name_local(2:4) == 'NNN' ) THEN
          READ(full_name(2:4),'(I3.3)')t%flev
-         t%lev = t%flev
+         IF ( t%typ == 117 ) is = 100
+         t%lev = t%flev * is
       ENDIF
 
   ELSE   
