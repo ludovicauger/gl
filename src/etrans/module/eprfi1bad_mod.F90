@@ -5,9 +5,7 @@ SUBROUTINE EPRFI1BAD(KM,PIA,PSPEC,KFIELDS,KFLDPTR)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE TPMALD_DISTR
-
-#ifdef DOC
+USE TPMALD_DISTR    ,ONLY : DALD
 
 !**** *EPRFI1BAD* - Prepare spectral fields for inverse Legendre transform
 
@@ -51,10 +49,10 @@ USE TPMALD_DISTR
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
-#endif
-
+!
 IMPLICIT NONE
-
+!
+!
 INTEGER(KIND=JPIM),INTENT(IN)    :: KM,KFIELDS
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPEC(:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIA(:,:)

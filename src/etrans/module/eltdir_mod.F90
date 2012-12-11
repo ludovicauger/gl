@@ -3,24 +3,23 @@ CONTAINS
 SUBROUTINE ELTDIR(KF_FS,KF_UV,KF_SCALARS,KLED2,&
  & PSPVOR,PSPDIV,PSPSCALAR,&
  & PSPSC3A,PSPSC3B,PSPSC2 , &
- & KFLDPTRUV,KFLDPTRSC,PSPMEANU,PSPMEANV)  
+ & KFLDPTRUV,KFLDPTRSC,PSPMEANU,PSPMEANV)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE TPM_DIM
-USE TPM_DISTR
-USE TPMALD_DIM
-USE PRLE2_MOD
-USE PREPSNM_MOD
-USE EPRFI2_MOD
-USE LDFOU2_MOD
-USE ELEDIR_MOD
-USE ELDSPC2_MOD
-USE EUPDSP_MOD  
-USE EXTPER_MOD
- 
-#ifdef DOC
+USE TPM_DIM         ,ONLY : R
+USE TPM_DISTR       ,ONLY : D
+USE TPMALD_DIM      ,ONLY : RALD
+
+!USE PRLE2_MOD
+!USE PREPSNM_MOD
+USE EPRFI2_MOD      ,ONLY : EPRFI2
+!USE LDFOU2_MOD
+USE ELEDIR_MOD      ,ONLY : ELEDIR
+USE ELDSPC2_MOD     ,ONLY : ELDSPC2
+USE EUPDSP_MOD      ,ONLY : EUPDSP
+USE EXTPER_MOD      ,ONLY : EXTPER
 
 !**** *ELTDIR* - Control of Direct y-direction Fourier transform step
 
@@ -33,7 +32,7 @@ USE EXTPER_MOD
 !     ----------
 !        *CALL* *ELTDIR(...)*
 
-!        Explicit arguments : 
+!        Explicit arguments :
 !        --------------------  KM     - zonal wavenumber
 !                              KMLOC  - local zonal wavenumber
 
@@ -72,7 +71,7 @@ USE EXTPER_MOD
 !        M.Hamrud  : 94-11-01 New conf 'G' - vor,div->vor,div
 !                             instead of u,v->vor,div
 !        MPP Group : 95-10-01 Support for Distributed Memory version
-!        K. YESSAD (AUGUST 1996): 
+!        K. YESSAD (AUGUST 1996):
 !               - Legendre transforms for transmission coefficients.
 !        Modified : 04/06/99 D.Salmond : change order of AIA and SIA
 !            01-03-14 G. Radnoti aladin version
@@ -80,10 +79,10 @@ USE EXTPER_MOD
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        F. Vana + NEC 28-Apr-2009 MPI-OpenMP fix
 !     ------------------------------------------------------------------
-#endif
-
+!
 IMPLICIT NONE
-
+!
+!
 INTEGER(KIND=JPIM),INTENT(IN)   :: KF_FS,KF_UV,KF_SCALARS,KLED2
 
 REAL(KIND=JPRB)  ,OPTIONAL, INTENT(OUT) :: PSPVOR(:,:)
@@ -178,7 +177,7 @@ DO KMLOC=1,D%NUMP
   KM = D%MYMS(KMLOC)
 
   CALL EUPDSP(KM,KF_UV,KF_SCALARS,ZFFT(:,:,KMLOC),ZVODI(:,:,KMLOC), &
- & PSPVOR,PSPDIV,PSPSCALAR,PSPSC3A,PSPSC3B,PSPSC2 ,KFLDPTRUV,KFLDPTRSC)  
+ & PSPVOR,PSPDIV,PSPSCALAR,PSPSC3A,PSPSC3B,PSPSC2 ,KFLDPTRUV,KFLDPTRSC)
 
 END DO
 !$OMP END PARALLEL DO

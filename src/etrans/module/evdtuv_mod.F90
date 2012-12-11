@@ -5,12 +5,11 @@ SUBROUTINE EVDTUV(KM,KFIELD,KFLDPTR,PVOR,PDIV,PU,PV,PSPMEANU,PSPMEANV)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE TPM_DIM
-USE TPM_FIELDS
-USE TPMALD_FIELDS
-USE TPMALD_GEO
-USE TPMALD_DISTR
-#ifdef DOC
+!USE TPM_DIM
+!USE TPM_FIELDS
+USE TPMALD_FIELDS   ,ONLY : FALD
+USE TPMALD_GEO      ,ONLY : GALD
+USE TPMALD_DISTR    ,ONLY : DALD
 
 !**** *VDTUV* - Compute U,V in  spectral space
 
@@ -66,10 +65,10 @@ USE TPMALD_DISTR
 !        01-08-27 : R. El Khatib Fix for NPROMATR /= 0
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
-
+!
 IMPLICIT NONE
-
+!
+!
 INTEGER(KIND=JPIM), INTENT(IN)  :: KM, KFIELD
 REAL(KIND=JPRB),    INTENT(IN)  :: PVOR(:,:),PDIV(:,:)
 REAL(KIND=JPRB),    INTENT(OUT) :: PU  (:,:),PV  (:,:)

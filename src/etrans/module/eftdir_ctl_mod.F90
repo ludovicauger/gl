@@ -3,7 +3,7 @@ CONTAINS
 SUBROUTINE EFTDIR_CTL(KF_UV_G,KF_SCALARS_G,KF_GP,KF_FS,KF_GPB, &
  & KVSETUV,KVSETSC,KPTRGP,&
  & KVSETSC3A,KVSETSC3B,KVSETSC2,&
- & PGP,PGPUV,PGP3A,PGP3B,PGP2,AUX_PROC)  
+ & PGP,PGPUV,PGP3A,PGP3B,PGP2,AUX_PROC)
 
 !**** *EFTDIR_CTL - Direct Fourier transform control
 
@@ -14,8 +14,8 @@ SUBROUTINE EFTDIR_CTL(KF_UV_G,KF_SCALARS_G,KF_GP,KF_FS,KF_GPB, &
 !     ----------
 !     CALL FTDIR_CTL(..)
 
-!     Explicit arguments : 
-!     -------------------- 
+!     Explicit arguments :
+!     --------------------
 !     KF_UV_G      - global number of spectral u-v fields
 !     KF_SCALARS_G - global number of scalar spectral fields
 !     KF_GP        - total number of output gridpoint fields
@@ -31,7 +31,7 @@ SUBROUTINE EFTDIR_CTL(KF_UV_G,KF_SCALARS_G,KF_GP,KF_FS,KF_GPB, &
 !     Method.
 !     -------
 
-!     Externals.  TRGTOL      - transposition routine 
+!     Externals.  TRGTOL      - transposition routine
 !     ----------  FOURIER_OUT - copy fourier data to Fourier buffer
 !                 FTDIR       - fourier transform
 
@@ -54,16 +54,17 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE TPM_GEN
-USE TPM_DIM
-USE TPMALD_DIM, ONLY : RALD
-USE TPM_GEOMETRY
-USE TPM_TRANS
-USE TPM_DISTR
+USE TPM_DIM         ,ONLY : R
+USE TPMALD_DIM      ,ONLY : RALD
+!USE TPM_GEOMETRY
+USE TPM_TRANS       ,ONLY : FOUBUF_IN
+USE TPM_DISTR       ,ONLY : D
 
-USE TRGTOL_MOD
-USE FOURIER_OUT_MOD
-USE FTDIR_MOD
-USE EXTPER_MOD
+USE TRGTOL_MOD      ,ONLY : TRGTOL
+USE FOURIER_OUT_MOD ,ONLY : FOURIER_OUT
+USE FTDIR_MOD       ,ONLY : FTDIR
+USE EXTPER_MOD      ,ONLY : EXTPER
+!
 
 IMPLICIT NONE
 
@@ -148,7 +149,7 @@ ENDIF
 
 CALL GSTATS(158,0)
 CALL TRGTOL(ZGTF,KF_FS,KF_GP,KF_SCALARS_G,IVSET,KPTRGP,&
- & PGP,PGPUV,PGP3A,PGP3B,PGP2)  
+ & PGP,PGPUV,PGP3A,PGP3B,PGP2)
 CALL GSTATS(158,1)
 CALL GSTATS(106,0)
 
@@ -158,7 +159,7 @@ IF(RALD%LNOEXTZ) THEN
 ELSE
   IF (PRESENT(AUX_PROC)) THEN
     CALL AUX_PROC(ZGTF,ZDUM,KF_FS,D%NLENGTF,1,D%NDGL_FS,0,.TRUE.,&
-     & D%NSTAGTF,INUL,INUL,INUL)  
+     & D%NSTAGTF,INUL,INUL,INUL)
   ENDIF
 ENDIF
 

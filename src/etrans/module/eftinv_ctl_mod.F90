@@ -3,7 +3,7 @@ CONTAINS
 SUBROUTINE EFTINV_CTL(KF_UV_G,KF_SCALARS_G,&
  & KF_UV,KF_SCALARS,KF_SCDERS,KF_GP,KF_FS,KF_OUT_LT,KVSETUV,KVSETSC,KPTRGP, &
  & KVSETSC3A,KVSETSC3B,KVSETSC2,&
- & PGP,PGPUV,PGP3A,PGP3B,PGP2)  
+ & PGP,PGPUV,PGP3A,PGP3B,PGP2)
 
 !**** *EFTINV_CTL - Inverse Fourier transform control
 
@@ -14,11 +14,11 @@ SUBROUTINE EFTINV_CTL(KF_UV_G,KF_SCALARS_G,&
 !     ----------
 !        CALL EFTINV_CTL(..)
 
-!        Explicit arguments : 
+!        Explicit arguments :
 !        --------------------
-!        PGP     -  gridpoint array 
+!        PGP     -  gridpoint array
 !        KF_UV_G      - global number of spectral u-v fields
-!        KF_SCALARS_G - global number of scalar spectral fields 
+!        KF_SCALARS_G - global number of scalar spectral fields
 !        KF_UV        - local number of spectral u-v fields
 !        KF_SCALARS   - local number of scalar spectral fields
 !        KF_SCDERS    - local number of derivatives of scalar spectral fields
@@ -34,7 +34,7 @@ SUBROUTINE EFTINV_CTL(KF_UV_G,KF_SCALARS_G,&
 !     Method.
 !     -------
 
-!     Externals.  TRLTOG      - transposition routine 
+!     Externals.  TRLTOG      - transposition routine
 !     ----------  FOURIER_IN  - copy fourier data from Fourier buffer
 !                 FTINV       - fourier transform
 !                 FSC         - Fourier space computations
@@ -46,7 +46,7 @@ SUBROUTINE EFTINV_CTL(KF_UV_G,KF_SCALARS_G,&
 !     Modifications.
 !     --------------
 !        Original : 00-03-03
-!        G. Hello : 03-10-14  old way of calling 
+!        G. Hello : 03-10-14  old way of calling
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        O.Spaniel     Oct-2004 phasing for AL29
 !     ------------------------------------------------------------------
@@ -54,17 +54,18 @@ SUBROUTINE EFTINV_CTL(KF_UV_G,KF_SCALARS_G,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE TPM_GEN
-USE TPM_DIM
-USE TPM_GEOMETRY
-USE TPM_TRANS
-USE TPM_DISTR
+USE TPM_GEN         ,ONLY : NERR
+!USE TPM_DIM
+!USE TPM_GEOMETRY
+USE TPM_TRANS       ,ONLY : FOUBUF, LDIVGP, LSCDERS, LUVDER, LVORGP
+USE TPM_DISTR       ,ONLY : D
 
-USE FOURIER_IN_MOD
-USE EFSC_MOD
-USE FTINV_MOD
-USE TRLTOG_MOD
-USE ABORT_TRANS_MOD
+USE FOURIER_IN_MOD  ,ONLY : FOURIER_IN
+USE EFSC_MOD        ,ONLY : EFSC
+USE FTINV_MOD       ,ONLY : FTINV
+USE TRLTOG_MOD      ,ONLY : TRLTOG
+USE ABORT_TRANS_MOD ,ONLY : ABORT_TRANS
+!
 
 IMPLICIT NONE
 
@@ -129,7 +130,7 @@ IF(KF_UV > 0 .OR. KF_SCDERS > 0) THEN
     ZUVDERS => ZGTF(IST:IST+2*KF_UV-1,:)
     IST = IST+2*KF_UV
   ELSE
-    ZUVDERS => ZDUM(1:1,:)  
+    ZUVDERS => ZDUM(1:1,:)
   ENDIF
   IF(KF_SCDERS > 0) THEN
     ZEWDERS => ZGTF(IST:IST+KF_SCDERS-1,:)
@@ -148,7 +149,7 @@ DO JGL=1,D%NDGL_FS
 
   IF(KF_UV > 0 .OR. KF_SCDERS > 0) THEN
     CALL EFSC(IGL,KF_UV,KF_SCALARS,KF_SCDERS,&
-     & ZUV,ZSCALAR,ZNSDERS,ZEWDERS,ZUVDERS)  
+     & ZUV,ZSCALAR,ZNSDERS,ZEWDERS,ZUVDERS)
   ENDIF
 
 !   3.  Fourier transform
@@ -179,7 +180,7 @@ IVSETSC(:)=-1
 IF(PRESENT(KVSETSC)) THEN
   IVSETSC(:) = KVSETSC(:)
 ELSEIF(PRESENT(KVSETSC2).OR.PRESENT(KVSETSC3A)&
-   & .OR.PRESENT(KVSETSC3B)) THEN  
+   & .OR.PRESENT(KVSETSC3B)) THEN
   IOFF=0
   IF(PRESENT(KVSETSC2)) THEN
     IFGP2=UBOUND(KVSETSC2,1)
@@ -248,7 +249,7 @@ ENDIF
 
 CALL GSTATS(157,0)
 CALL TRLTOG(ZGTF,KF_FS,KF_GP,KF_SCALARS_G,IVSET,KPTRGP,&
- & PGP,PGPUV,PGP3A,PGP3B,PGP2)  
+ & PGP,PGPUV,PGP3A,PGP3B,PGP2)
 CALL GSTATS(157,1)
 
 DEALLOCATE(ZGTF)

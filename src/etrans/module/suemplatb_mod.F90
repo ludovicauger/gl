@@ -2,7 +2,7 @@ MODULE SUEMPLATB_MOD
 CONTAINS
 SUBROUTINE SUEMPLATB(KDGSA,KDGL,KPROCA,KLOENG,LDSPLIT,&
  & PWEIGHT,LDWEIGHTED_DISTR,PMEDIAP,KPROCAGP,&
- & KMEDIAP,KRESTM,KINDIC,KLAST,KDGUX)  
+ & KMEDIAP,KRESTM,KINDIC,KLAST,KDGUX)
 
 !**** *SUMPLATB * - Routine to initialize parallel environment
 
@@ -14,7 +14,7 @@ SUBROUTINE SUEMPLATB(KDGSA,KDGL,KPROCA,KLOENG,LDSPLIT,&
 !        *CALL* *SUMPLATB *
 
 !     Explicit arguments - input :
-!     -------------------- 
+!     --------------------
 !                          KDGSA      -first latitude (grid-space)
 !                                      (may be different from NDGSAG)
 !                          KDGL       -last  latitude
@@ -26,11 +26,11 @@ SUBROUTINE SUEMPLATB(KDGSA,KDGL,KPROCA,KLOENG,LDSPLIT,&
 !                                       NDGL in Fourier space
 !                                       for having a good load-balance)
 !                          PWEIGHT    -weight per grid-point if weighted
-!                                          distribution 
-!                          LDWEIGHTED_DISTR -true if weighted distribution` 
+!                                          distribution
+!                          LDWEIGHTED_DISTR -true if weighted distribution`
 
 !     Explicit arguments - output:
-!     -------------------- 
+!     --------------------
 !                          KMEDIAP    -mean number of grid points per PE
 !                          KPROCAGP   -number of grid points per A set
 !                          KRESTM     -number of PEs with one extra point
@@ -70,10 +70,13 @@ SUBROUTINE SUEMPLATB(KDGSA,KDGL,KPROCA,KLOENG,LDSPLIT,&
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE ABORT_TRANS_MOD
 
+USE ABORT_TRANS_MOD ,ONLY : ABORT_TRANS
+!
+!
 IMPLICIT NONE
-
+!
+!
 !     * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)  :: KDGSA
 INTEGER(KIND=JPIM),INTENT(IN)  :: KDGL
@@ -87,7 +90,7 @@ INTEGER(KIND=JPIM),INTENT(OUT)  :: KMEDIAP
 INTEGER(KIND=JPIM),INTENT(OUT)  :: KRESTM
 INTEGER(KIND=JPIM),INTENT(OUT)  :: KINDIC(KPROCA)
 INTEGER(KIND=JPIM),INTENT(OUT)  :: KLAST(KPROCA)
-INTEGER(KIND=JPIM),INTENT(OUT)  :: KPROCAGP(KPROCA) 
+INTEGER(KIND=JPIM),INTENT(OUT)  :: KPROCAGP(KPROCA)
 REAL(KIND=JPRB),INTENT(OUT)     :: PMEDIAP
 
 INTEGER(KIND=JPIM) :: IPP1(KPROCA),ILAST1(KPROCA)
@@ -95,7 +98,7 @@ INTEGER(KIND=JPIM) :: IPP(KPROCA)
 INTEGER(KIND=JPIM) :: IFIRST(KPROCA)
 
 INTEGER(KIND=JPIM) :: ICOMP, IGL, IMAXI, IMAXIOL, IMEDIA, ITOT, JA, JGL,&
- & ILAST,IREST,ILIMIT,IFRST  
+ & ILAST,IREST,ILIMIT,IFRST
 LOGICAL   :: LLDONE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -107,9 +110,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     * Computation of KMEDIAP and KRESTM.
 
 IF (LHOOK) CALL DR_HOOK('SUEMPLATB_MOD:SUEMPLATB',0,ZHOOK_HANDLE)
-IF (LDWEIGHTED_DISTR) THEN 
-  CALL ABORT_TRANS ('SUMPLATBEQ: ALADIN CODE IS NOT PREPARED FOR WEIGHTED DISTRIBUTION') 
-ENDIF 
+IF (LDWEIGHTED_DISTR) THEN
+  CALL ABORT_TRANS ('SUMPLATBEQ: ALADIN CODE IS NOT PREPARED FOR WEIGHTED DISTRIBUTION')
+ENDIF
 IMEDIA = (KDGUX-KDGSA+1)*KLOENG
 KMEDIAP = IMEDIA / KPROCA
 IF (KMEDIAP  <  KLOENG) THEN
@@ -138,12 +141,12 @@ IF (LDSPLIT) THEN
         ITOT = ITOT+KLOENG
       ELSEIF(ITOT+KLOENG == ICOMP) THEN
         IREST = 0
-        KLAST(JA) = JGL 
+        KLAST(JA) = JGL
         KINDIC(JA) = 0
         EXIT
       ELSE
         IREST =  KLOENG -(ICOMP-ITOT)
-        KLAST(JA) = JGL 
+        KLAST(JA) = JGL
         KINDIC(JA) = JGL
         EXIT
       ENDIF
@@ -202,7 +205,7 @@ ELSE
     DO JA=1,KPROCA-1
       IF (IPP(JA) > IPP(JA+1)) THEN
         IF (IPP(JA)-IPP(JA+1)  >  IPP(JA+1) + 2 *&
-           & KLOENG -IPP(JA) ) THEN  
+           & KLOENG -IPP(JA) ) THEN
           IPP(JA) = IPP(JA) - KLOENG
           IPP(JA+1) = IPP(JA+1) + KLOENG
           IF (KLAST(JA+1)  ==  0) KLAST(JA+1) = KLAST(JA)
@@ -214,7 +217,7 @@ ELSE
       ELSE
         IF( IFIRST(JA+1) > 0 )THEN
           IF (IPP(JA+1)-IPP(JA)  >=  IPP(JA) + 2 *&
-             & KLOENG -IPP(JA+1) ) THEN  
+             & KLOENG -IPP(JA+1) ) THEN
             IPP(JA) = IPP(JA) + KLOENG
             IPP(JA+1) = IPP(JA+1) - KLOENG
             KLAST(JA) = IFIRST(JA+1)

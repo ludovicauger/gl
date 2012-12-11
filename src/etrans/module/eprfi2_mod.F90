@@ -14,7 +14,7 @@ SUBROUTINE EPRFI2(KM,KMLOC,KF_FS,PFFT)
 !     ----------
 !        *CALL* *EPRFI2(..)
 
-!        Explicit arguments : 
+!        Explicit arguments :
 !        --------------------  KM - zonal wavenumber
 !                              KMLOC - local zonal wavenumber
 !                              PAIA - antisymmetric part of Fourier
@@ -29,7 +29,7 @@ SUBROUTINE EPRFI2(KM,KMLOC,KF_FS,PFFT)
 !     -------
 
 !     Externals.   PRFI2B   - basic copying routine
-!     ----------  
+!     ----------
 
 !     Reference.
 !     ----------
@@ -59,12 +59,14 @@ SUBROUTINE EPRFI2(KM,KMLOC,KF_FS,PFFT)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE TPM_TRANS
+!USE TPM_TRANS
 
-USE EPRFI2B_MOD
-
+USE EPRFI2B_MOD     ,ONLY : EPRFI2B
+!
+!
 IMPLICIT NONE
-
+!
+!
 INTEGER(KIND=JPIM) , INTENT(IN) :: KM
 INTEGER(KIND=JPIM) , INTENT(IN) :: KMLOC
 INTEGER(KIND=JPIM) , INTENT(IN) :: KF_FS

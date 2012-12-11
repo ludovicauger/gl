@@ -5,11 +5,11 @@ SUBROUTINE EASRE1BAD(KFIELD,KM,KMLOC,PIA)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE TPM_DIM
-USE TPMALD_DIM
-USE TPM_TRANS
-USE TPM_GEOMETRY
-USE TPM_DISTR
+USE TPM_DIM         ,ONLY : R
+USE TPMALD_DIM      ,ONLY : RALD
+USE TPM_TRANS       ,ONLY : FOUBUF_IN
+!USE TPM_GEOMETRY
+USE TPM_DISTR       ,ONLY : D
 
 !**** *EASRE1BAD* - Recombine antisymmetric and symmetric parts - adjoint
 
@@ -23,9 +23,9 @@ USE TPM_DISTR
 !     ----------
 !        *CALL* *EASRE1BAD(..)
 
-!        Explicit arguments :  
+!        Explicit arguments :
 !        -------------------   KFIELD - number of fields (input-c)
-!                              KM - zonal wavenumber(input-c) 
+!                              KM - zonal wavenumber(input-c)
 !                              KMLOC - local version of KM (input-c)
 !                              PAOA - antisymmetric part of Fourier
 !                              fields for zonal wavenumber KM (input)

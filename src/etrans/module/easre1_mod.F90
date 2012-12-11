@@ -5,9 +5,9 @@ SUBROUTINE EASRE1(KM,KMLOC,KF_OUT_LT,PIA)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE TPM_TRANS
- 
-USE EASRE1B_MOD
+!USE TPM_TRANS
+
+USE EASRE1B_MOD     ,ONLY : EASRE1B
 
 !**** *ASRE1* - Recombine antisymmetric and symmetric parts
 
@@ -21,8 +21,8 @@ USE EASRE1B_MOD
 !     ----------
 !       *CALL* *ASRE1(...)
 
-!        Explicit arguments : 
-!        --------------------  
+!        Explicit arguments :
+!        --------------------
 !                              KM - zonal wavenumber
 !                              KMLOC - local zonal wavenumber
 !                              PAOA1 - antisymmetric part of Fourier

@@ -3,7 +3,7 @@ CONTAINS
 SUBROUTINE EUPDSPAD(KM,KF_UV,KF_SCALARS,PFFT,PVODI, &
  & PSPVOR,PSPDIV,PSPSCALAR,&
  & PSPSC3A,PSPSC3B,PSPSC2 , &
- & KFLDPTRUV,KFLDPTRSC)  
+ & KFLDPTRUV,KFLDPTRSC)
 
 !**** *EUPDSPAD* - Update spectral arrays after direct Legendre transform
 
@@ -16,8 +16,8 @@ SUBROUTINE EUPDSPAD(KM,KF_UV,KF_SCALARS,PFFT,PVODI, &
 !     ----------
 !        CALL EUPDSPAD(...)
 
-!        Explicit arguments : 
-!        -------------------- 
+!        Explicit arguments :
+!        --------------------
 !        KM - zonal wave-number
 !        POA1 - spectral fields for zonal wavenumber KM (basic var.)
 !        POA2 - spectral fields for zonal wavenumber KM (vor. div.)
@@ -25,7 +25,7 @@ SUBROUTINE EUPDSPAD(KM,KF_UV,KF_SCALARS,PFFT,PVODI, &
 !        PSPDIV - spectral divergence
 !        PSPSCALAR - spectral scalar variables
 
-!        Implicit arguments :  
+!        Implicit arguments :
 !        --------------------
 
 !     Method.
@@ -57,15 +57,16 @@ SUBROUTINE EUPDSPAD(KM,KF_UV,KF_SCALARS,PFFT,PVODI, &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE TPM_DIM
-USE TPM_TRANS
-USE TPM_DISTR
+!USE TPM_DIM
+USE TPM_TRANS       ,ONLY : NF_SC2, NF_SC3A, NF_SC3B
+!USE TPM_DISTR
 
-USE EUPDSPBAD_MOD
-
+USE EUPDSPBAD_MOD   ,ONLY : EUPDSPBAD
+!
+!
 IMPLICIT NONE
-
-
+!
+!
 INTEGER(KIND=JPIM), INTENT(IN)  :: KM,KF_UV,KF_SCALARS
 
 REAL(KIND=JPRB) , INTENT(OUT)  :: PFFT(:,:)

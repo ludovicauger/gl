@@ -48,19 +48,22 @@ SUBROUTINE EUVTVDAD(KM,KMLOC,KFIELD,KFLDPTR,PU,PV,PVOR,PDIV,PSPMEANU,PSPMEANV)
 !        01-08-27 : R. El Khatib Fix for NPROMATR /= 0
 !        03-03-03   G. Radnoti: b-level conform mean wind distribution
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        01-Dec-2004   A. Deckmyn    removed erasing of mean wind 
+!        01-Dec-2004   A. Deckmyn    removed erasing of mean wind
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE TPM_DIM
-USE TPM_FIELDS
+USE TPM_DIM         ,ONLY : R
+!USE TPM_FIELDS
 
-USE TPMALD_GEO
-USE TPMALD_DISTR
+USE TPMALD_GEO      ,ONLY : GALD
+USE TPMALD_DISTR    ,ONLY : DALD
+!
+!
 IMPLICIT NONE
-
+!
+!
 INTEGER(KIND=JPIM), INTENT(IN) :: KFIELD, KM, KMLOC
 REAL(KIND=JPRB), INTENT(IN)    :: PVOR(:,:),PDIV(:,:)
 REAL(KIND=JPRB), INTENT(INOUT) :: PU  (:,:),PV  (:,:)

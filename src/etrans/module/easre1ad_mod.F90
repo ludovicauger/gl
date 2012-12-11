@@ -5,9 +5,8 @@ SUBROUTINE EASRE1AD(KM,KMLOC,KF_OUT_LT,PIA)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE TPM_TRANS
- 
-USE EASRE1BAD_MOD
+!USE TPM_TRANS
+USE EASRE1BAD_MOD   ,ONLY : EASRE1BAD
 
 !**** *EASRE1AD* - Recombine antisymmetric and symmetric parts - adjoint
 
@@ -21,8 +20,8 @@ USE EASRE1BAD_MOD
 !     ----------
 !       *CALL* *EASRE1AD(...)
 
-!        Explicit arguments : 
-!        --------------------  
+!        Explicit arguments :
+!        --------------------
 !                              KM - zonal wavenumber
 !                              KMLOC - local zonal wavenumber
 !                              PAOA1 - antisymmetric part of Fourier
@@ -55,9 +54,9 @@ USE EASRE1BAD_MOD
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
-
+!
 IMPLICIT NONE
-
+!
 INTEGER(KIND=JPIM) , INTENT(IN)  :: KM
 INTEGER(KIND=JPIM) , INTENT(IN)  :: KMLOC
 INTEGER(KIND=JPIM) , INTENT(IN)  :: KF_OUT_LT

@@ -14,7 +14,7 @@ SUBROUTINE EPRFI2BAD(KFIELD,KM,KMLOC,PFFT)
 !     ----------
 !     *CALL* *EPRFI2BAD(..)
 
-!        Explicit arguments : 
+!        Explicit arguments :
 !        -------------------   KFIELD - number of fields
 !                              KM - zonal wavenumber
 !                              KMLOC - local zonal wavenumber
@@ -51,14 +51,16 @@ SUBROUTINE EPRFI2BAD(KFIELD,KM,KMLOC,PFFT)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE TPM_DIM
-USE TPMALD_DIM , ONLY : RALD
-USE TPM_TRANS
-USE TPM_GEOMETRY
-USE TPM_DISTR
-
+USE TPM_DIM         ,ONLY : R
+USE TPMALD_DIM      ,ONLY : RALD
+USE TPM_TRANS       ,ONLY : FOUBUF
+!USE TPM_GEOMETRY
+USE TPM_DISTR       ,ONLY : D
+!
+!
 IMPLICIT NONE
-
+!
+!
 INTEGER(KIND=JPIM),INTENT(IN)  :: KFIELD,KM,KMLOC
 REAL(KIND=JPRB)  , INTENT(IN)  :: PFFT(:,:)
 

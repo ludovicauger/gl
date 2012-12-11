@@ -7,9 +7,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE TPM_DIM
 
-USE EUVTVDAD_MOD
-
-#ifdef DOC
+USE EUVTVDAD_MOD    ,ONLY : EUVTVDAD
 
 !**** *ELDSPC2AD* - Spectral computations in direct Legendre transform
 
@@ -22,7 +20,7 @@ USE EUVTVDAD_MOD
 !     ----------
 !        CALL ELDSPC2AD(...)
 
-!        Explicit arguments :  
+!        Explicit arguments :
 !        --------------------  KM - zonal wave-number
 !                              PEPSNM - REPSNM for wavenumber
 !                              POA1 - spectral fields for zonal
@@ -57,10 +55,9 @@ USE EUVTVDAD_MOD
 !        01-08-27 : R. El Khatib Fix for NPROMATR /= 0
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
-
+!
 IMPLICIT NONE
-
+!
 INTEGER(KIND=JPIM) :: KM
 INTEGER(KIND=JPIM) :: KF_UV
 INTEGER(KIND=JPIM) :: KMLOC
@@ -91,7 +88,7 @@ IDIVE = 4*KF_UV
 PFFT(:,IUS:IVE) = 0.0_JPRB
 
 CALL EUVTVDAD(KM,KMLOC,KF_UV,KFLDPTRUV,PFFT(:,IUS:IUE),PFFT(:,IVS:IVE),&
- & PVODI(:,IVORS:IVORE),PVODI(:,IDIVS:IDIVE),PSPMEANU,PSPMEANV)  
+ & PVODI(:,IVORS:IVORE),PVODI(:,IDIVS:IDIVE),PSPMEANU,PSPMEANV)
 IF (LHOOK) CALL DR_HOOK('ELDSPC2AD_MOD:ELDSPC2AD',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------

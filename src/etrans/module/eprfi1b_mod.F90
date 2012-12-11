@@ -5,11 +5,10 @@ SUBROUTINE EPRFI1B(KM,PIA,PSPEC,KFIELDS,KFLDPTR)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE TPM_DIM
-USE TPM_DISTR
-USE TPMALD_DISTR
-#ifdef DOC
-
+!USE TPM_DIM
+!USE TPM_DISTR
+USE TPMALD_DISTR    ,ONLY : DALD
+!
 !**** *PRFI1* - Prepare spectral fields for inverse Legendre transform
 
 !     Purpose.
@@ -52,10 +51,10 @@ USE TPMALD_DISTR
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
-#endif
-
-IMPLICIT NONE
-
+!
+      IMPLICIT NONE
+!
+!
 INTEGER(KIND=JPIM),INTENT(IN)   :: KM,KFIELDS
 REAL(KIND=JPRB)   ,INTENT(IN)   :: PSPEC(:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)  :: PIA(:,:)
@@ -70,7 +69,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              --------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('EPRFI1B_MOD:EPRFI1B',0,ZHOOK_HANDLE)
-ILCM = DALD%NCPL2M(KM) 
+ILCM = DALD%NCPL2M(KM)
 IOFF = DALD%NESM0(KM)
 
 IF(PRESENT(KFLDPTR)) THEN

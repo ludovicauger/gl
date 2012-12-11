@@ -3,7 +3,7 @@ CONTAINS
 SUBROUTINE ELTINV_CTLAD(KF_OUT_LT,KF_UV,KF_SCALARS,KF_SCDERS,&
  & PSPVOR,PSPDIV,PSPSCALAR,&
  & PSPSC3A,PSPSC3B,PSPSC2,&
- & KFLDPTRUV,KFLDPTRSC,FSPGL_PROC,PSPMEANU,PSPMEANV)  
+ & KFLDPTRUV,KFLDPTRSC,FSPGL_PROC,PSPMEANU,PSPMEANV)
 
 !**** *ELTINV_CTLAD* - Control routine for inverse Legandre transform - adj.
 
@@ -24,13 +24,13 @@ SUBROUTINE ELTINV_CTLAD(KF_OUT_LT,KF_UV,KF_SCALARS,KF_SCDERS,&
 !     KFLDPTRUV(:) - field pointer array for vor./div.
 !     KFLDPTRSC(:) - field pointer array for PSPSCALAR
 !     FSPGL_PROC  - external procedure to be executed in fourier space
-!                   before transposition  
+!                   before transposition
 
 !     Method.
 !     -------
 
-!     Externals.  
-!     ----------  
+!     Externals.
+!     ----------
 
 !     Author.
 !     -------
@@ -44,15 +44,19 @@ SUBROUTINE ELTINV_CTLAD(KF_OUT_LT,KF_UV,KF_SCALARS,KF_SCDERS,&
 !     ------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE TPM_GEN
-USE TPM_DIM
-USE TPM_TRANS
-USE TPM_DISTR
-USE ELTINVAD_MOD
-USE TRLTOM_MOD
 
+!USE TPM_GEN
+!USE TPM_DIM
+USE TPM_TRANS       ,ONLY : FOUBUF, FOUBUF_IN
+USE TPM_DISTR       ,ONLY : D
+
+USE ELTINVAD_MOD    ,ONLY : ELTINVAD
+USE TRLTOM_MOD      ,ONLY : TRLTOM
+!
+!
 IMPLICIT NONE
-
+!
+!
 INTEGER(KIND=JPIM),INTENT(IN) :: KF_OUT_LT
 INTEGER(KIND=JPIM),INTENT(IN) :: KF_UV
 INTEGER(KIND=JPIM),INTENT(IN) :: KF_SCALARS
@@ -94,7 +98,7 @@ IF(KF_OUT_LT > 0) THEN
     CALL ELTINVAD(IM,JM,KF_OUT_LT,KF_UV,KF_SCALARS,KF_SCDERS,ILEI2,IDIM1,&
      & PSPVOR,PSPDIV,PSPSCALAR,&
      & PSPSC3A,PSPSC3B,PSPSC2 , &
-     & KFLDPTRUV,KFLDPTRSC,FSPGL_PROC,PSPMEANU,PSPMEANV)  
+     & KFLDPTRUV,KFLDPTRSC,FSPGL_PROC,PSPMEANU,PSPMEANV)
   ENDDO
 !$OMP END PARALLEL DO
 ENDIF

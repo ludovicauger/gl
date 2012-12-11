@@ -4,7 +4,7 @@ SUBROUTINE SUEMPLAT(KDGL,KPROCA,KMYSETA,LDSPLIT,LDEQ_REGIONS,&
  & KFRSTLAT,KLSTLAT,KFRSTLOFF,KPTRLAT,&
  & KPTRFRSTLAT,KPTRLSTLAT,KPTRFLOFF,&
  & PWEIGHT,LDWEIGHTED_DISTR,PMEDIAP,KPROCAGP,&
- & KMEDIAP,KRESTM,LDSPLITLAT)  
+ & KMEDIAP,KRESTM,LDSPLITLAT)
 
 !**** *SUEMPLAT * - Initialize gridpoint distrbution in N-S direction
 
@@ -16,32 +16,32 @@ SUBROUTINE SUEMPLAT(KDGL,KPROCA,KMYSETA,LDSPLIT,LDEQ_REGIONS,&
 !        *CALL* *SUEMPLAT *
 
 !     Explicit arguments - input :
-!     -------------------- 
+!     --------------------
 !                          KDGL       -last  latitude
 !                          KPROCA     -number of processors in A direction
 !                          KMYSETA    -process number in A direction
 !                          LDSPLIT    -true for latitudes shared between sets
-!                          PWEIGHT    -weight per grid-point if weighted 
-!                                      distribution 
-!                          LDEQ_REGIONS -true if eq_regions partitioning 
+!                          PWEIGHT    -weight per grid-point if weighted
+!                                      distribution
+!                          LDEQ_REGIONS -true if eq_regions partitioning
 !                          LDWEIGHTED_DISTR -true if weighted distribution
 
 !     Explicit arguments - output:
-!     -------------------- 
+!     --------------------
 !                          KMEDIAP    -mean number of grid points per PE
 !                          KRESTM     -number of PEs with one extra point
 !                          KFRSTLAT   -first latitude row on processor
 !                          KLSTLAT    -last  latitude row on processor
 !                          KFRSTLOFF  -offset for first latitude in set
 !                          KPROCAGP   -number of grid points per A set
-!                          KPTRLAT    -pointer to start of latitude    
+!                          KPTRLAT    -pointer to start of latitude
 !                          KPTRFRSTLAT-pointer to first latitude
 !                          KPTRLSTLAT -pointer to last  latitude
 !                          KPTRFLOFF  -offset for pointer to first latitude
 !                          LDSPLITLAT -true for latitudes which are split
 !                          PMEDIAP    -mean weight per PE if weighted
-!                                          distribution 
-!  
+!                                          distribution
+!
 
 !        Implicit arguments :
 !        --------------------
@@ -84,15 +84,18 @@ SUBROUTINE SUEMPLAT(KDGL,KPROCA,KMYSETA,LDSPLIT,LDEQ_REGIONS,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE TPM_GEN
-USE TPM_GEOMETRY
-USE TPM_DISTR
-USE SUEMPLATB_MOD
-USE TPMALD_DIM
-USE ABORT_TRANS_MOD
+USE TPM_GEN         ,ONLY : NOUT, NPRINTLEV
+USE TPM_GEOMETRY    ,ONLY : G
+USE TPM_DISTR       ,ONLY : MYPROC
 
-IMPLICIT NONE
-
+USE SUEMPLATB_MOD   ,ONLY : SUEMPLATB
+USE TPMALD_DIM      ,ONLY : RALD
+USE ABORT_TRANS_MOD ,ONLY : ABORT_TRANS
+!
+!
+      IMPLICIT NONE
+!
+!
 !     * DUMMY:
 INTEGER(KIND=JPIM),INTENT(OUT) :: KMEDIAP
 INTEGER(KIND=JPIM),INTENT(OUT) :: KRESTM
@@ -106,8 +109,8 @@ INTEGER(KIND=JPIM),INTENT(OUT) :: KPTRLAT(:)
 INTEGER(KIND=JPIM),INTENT(OUT) :: KPTRFRSTLAT(:)
 INTEGER(KIND=JPIM),INTENT(OUT) :: KPTRLSTLAT(:)
 INTEGER(KIND=JPIM),INTENT(OUT) :: KPTRFLOFF
-INTEGER(KIND=JPIM),INTENT(OUT) :: KPROCAGP(KPROCA) 
-REAL(KIND=JPRB),INTENT(OUT)    :: PMEDIAP 
+INTEGER(KIND=JPIM),INTENT(OUT) :: KPROCAGP(KPROCA)
+REAL(KIND=JPRB),INTENT(OUT)    :: PMEDIAP
 REAL(KIND=JPRB),INTENT(IN)     :: PWEIGHT(:)
 LOGICAL,INTENT(IN)  :: LDSPLIT
 LOGICAL,INTENT(IN)  :: LDEQ_REGIONS
@@ -128,11 +131,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              -----------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUEMPLAT_MOD:SUEMPLAT',0,ZHOOK_HANDLE)
- 
-INDIC(:)=0 
-ILAST(:)=0 
- 	 
-IF(LDWEIGHTED_DISTR.AND..NOT.LDEQ_REGIONS)THEN 
+INDIC(:)=0
+ILAST(:)=0
+
+IF(LDWEIGHTED_DISTR.AND..NOT.LDEQ_REGIONS)THEN
   CALL ABORT_TRANS ('SUEMPLAT: LDWEIGHTED_DISTR=T AND  LDEQ_REGIONS=F NOT SUPPORTED')
 ENDIF
 IF(RALD%LNOEXTZ) THEN
@@ -144,8 +146,8 @@ ELSE
   IENDLAT = KDGL
   IDLON = G%NLOEN(1)
 ENDIF
-CALL SUEMPLATB(ISTLAT,IENDLAT,KPROCA,IDLON,LDSPLIT,& 
- & PWEIGHT,LDWEIGHTED_DISTR,PMEDIAP,KPROCAGP,& 
+CALL SUEMPLATB(ISTLAT,IENDLAT,KPROCA,IDLON,LDSPLIT,&
+ & PWEIGHT,LDWEIGHTED_DISTR,PMEDIAP,KPROCAGP,&
  & KMEDIAP,KRESTM,INDIC,ILAST,RALD%NDGUXG)
 
 !      -----------------------------------------------------------------
@@ -156,21 +158,21 @@ CALL SUEMPLATB(ISTLAT,IENDLAT,KPROCA,IDLON,LDSPLIT,&
 
 !     * Computation of first and last latitude of processor sets
 !       -----------  in grid-point-space -----------------------
-IF(MYPROC==1.AND.LLDEBUG)THEN 
-  WRITE(0,'("")') 
-  WRITE(0,'("SUEMPLAT_MOD:LDWEIGHTED_DISTR=",L1)')LDWEIGHTED_DISTR 
-  WRITE(0,'("")') 
-  DO JA=1,KPROCA 
-    WRITE(0,'("SUEMPLAT_MOD: JA=",I3," ILAST=",I3," INDIC=",I3)')& 
-     &JA,ILAST(JA),INDIC(JA) 
-  ENDDO 
-  WRITE(0,'("")') 
-  IF( LDEQ_REGIONS .AND. LDSPLIT )THEN 
-    DO JA=1,KPROCA 
-      WRITE(0,'("SUEMPLAT_MOD: JA=",I3," KPROCAGP=",I8)')& 
-       &JA,KPROCAGP(JA) 
-    ENDDO 
-    WRITE(0,'("")') 
+IF(MYPROC==1.AND.LLDEBUG)THEN
+  WRITE(0,'("")')
+  WRITE(0,'("SUEMPLAT_MOD:LDWEIGHTED_DISTR=",L1)')LDWEIGHTED_DISTR
+  WRITE(0,'("")')
+  DO JA=1,KPROCA
+    WRITE(0,'("SUEMPLAT_MOD: JA=",I3," ILAST=",I3," INDIC=",I3)')&
+     &JA,ILAST(JA),INDIC(JA)
+  ENDDO
+  WRITE(0,'("")')
+  IF( LDEQ_REGIONS .AND. LDSPLIT )THEN
+    DO JA=1,KPROCA
+      WRITE(0,'("SUEMPLAT_MOD: JA=",I3," KPROCAGP=",I8)')&
+       &JA,KPROCAGP(JA)
+    ENDDO
+    WRITE(0,'("")')
   ENDIF
 ENDIF
 
@@ -182,9 +184,9 @@ ELSE
   KLSTLAT(KPROCA) = KDGL
 ENDIF
 DO JA=1,KPROCA-1
-  IF(MYPROC==1 .AND. NPRINTLEV > 1)THEN  
+  IF(MYPROC==1 .AND. NPRINTLEV > 1)THEN
     WRITE(NOUT,'("SUEMPLAT_MOD: JA=",I3," ILAST=",I3," INDIC=",I3)')&
-    &JA,ILAST(JA),INDIC(JA)  
+    &JA,ILAST(JA),INDIC(JA)
   ENDIF
   IF ((.NOT. LDSPLIT) .OR. INDIC(JA) == 0) THEN
     KFRSTLAT(JA+1) = ILAST(JA) + 1
@@ -223,21 +225,21 @@ DO JA=1,KPROCA
   ELSE
     KPTRFRSTLAT(JA)=KPTRLAT(KFRSTLAT(JA))
   ENDIF
-  IF( LDSPLITLAT(KLSTLAT(JA)) .AND. JA == KPROCA)THEN 
+  IF( LDSPLITLAT(KLSTLAT(JA)) .AND. JA == KPROCA)THEN
     KPTRLSTLAT(JA)=KPTRLAT(KLSTLAT(JA))+1
-  ELSE      
+  ELSE
     KPTRLSTLAT(JA)=KPTRLAT(KLSTLAT(JA))
   ENDIF
 ENDDO
 KPTRFLOFF=KPTRFRSTLAT(KMYSETA)-1
 IF(MYPROC==1 .AND. NPRINTLEV > 1)THEN
-  DO JGL=ISTLAT,IENDLAT    
+  DO JGL=ISTLAT,IENDLAT
     WRITE(NOUT,'("SUEMPLAT_MOD: JGL=",I3," KPTRLAT=",I3," LDSPLITLAT=",L4)')&
-    & JGL,KPTRLAT(JGL),LDSPLITLAT(JGL) 
+    & JGL,KPTRLAT(JGL),LDSPLITLAT(JGL)
   ENDDO
-  DO JA=1,KPROCA     
+  DO JA=1,KPROCA
     WRITE(NOUT,'("SUEMPLAT_MOD: JA=",I3," KFRSTLAT=",I3," KLSTLAT=",I3,&
-    & " KPTRFRSTLAT=",I3," KPTRLSTLAT=",I3)')&    
+    & " KPTRFRSTLAT=",I3," KPTRLSTLAT=",I3)')&
     & JA,KFRSTLAT(JA),KLSTLAT(JA),KPTRFRSTLAT(JA),KPTRLSTLAT(JA)
   ENDDO
 ENDIF

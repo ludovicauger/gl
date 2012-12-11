@@ -4,7 +4,7 @@ SUBROUTINE EINV_TRANS_CTLAD(KF_UV_G,KF_SCALARS_G,KF_GP,KF_FS,KF_OUT_LT,&
  & KF_UV,KF_SCALARS,KF_SCDERS,&
  & PSPVOR,PSPDIV,PSPSCALAR,KVSETUV,KVSETSC,PGP,&
  & PSPSC3A,PSPSC3B,PSPSC2,KVSETSC3A,KVSETSC3B,KVSETSC2,PGPUV,PGP3A,PGP3B,PGP2,&
- & PMEANU,PMEANV)  
+ & PMEANU,PMEANV)
 
 !**** *EINV_TRANS_CTLAD* - Control routine for inverse spectral transform adj.
 
@@ -16,8 +16,8 @@ SUBROUTINE EINV_TRANS_CTLAD(KF_UV_G,KF_SCALARS_G,KF_GP,KF_FS,KF_OUT_LT,&
 !     ----------
 !     CALL EINV_TRANS_CTLAD(...)
 
-!     Explicit arguments : 
-!     -------------------- 
+!     Explicit arguments :
+!     --------------------
 !     KF_UV_G      - global number of spectral u-v fields
 !     KF_SCALARS_G - global number of scalar spectral fields
 !     KF_GP        - total number of output gridpoint fields
@@ -29,30 +29,30 @@ SUBROUTINE EINV_TRANS_CTLAD(KF_UV_G,KF_SCALARS_G,KF_GP,KF_FS,KF_OUT_LT,&
 !     PSPVOR(:,:)  - spectral vorticity (input)
 !     PSPDIV(:,:)  - spectral divergence (input)
 !     PSPSCALAR(:,:) - spectral scalarvalued fields (input)
-!     KVSETUV(:)  - indicating which 'b-set' in spectral space owns a 
+!     KVSETUV(:)  - indicating which 'b-set' in spectral space owns a
 !                   vor/div field. Equivalant to NBSETLEV in the IFS.
 !                   The length of KVSETUV should be the GLOBAL number
 !                   of u/v fields which is the dimension of u and v releated
-!                   fields in grid-point space. 
+!                   fields in grid-point space.
 !     KVESETSC(:) - indicating which 'b-set' in spectral space owns a
 !                   scalar field. As for KVSETUV this argument is required
 !                   if the total number of processors is greater than
 !                   the number of processors used for distribution in
-!                   spectral wave space.  
+!                   spectral wave space.
 !     PGP(:,:,:)  - gridpoint fields (output)
 
-!                  The ordering of the output fields is as follows (all 
+!                  The ordering of the output fields is as follows (all
 !                  parts are optional depending on the input switches):
 
 !       vorticity     : KF_UV_G fields
 !       divergence    : KF_UV_G fields
 !       u             : KF_UV_G fields
 !       v             : KF_UV_G fields
-!       scalar fields : KF_SCALARS_G fields 
-!       N-S derivative of scalar fields : KF_SCALARS_G fields 
-!       E-W derivative of u : KF_UV_G fields 
-!       E-W derivative of v : KF_UV_G fields 
-!       E-W derivative of scalar fields : KF_SCALARS_G fields 
+!       scalar fields : KF_SCALARS_G fields
+!       N-S derivative of scalar fields : KF_SCALARS_G fields
+!       E-W derivative of u : KF_UV_G fields
+!       E-W derivative of v : KF_UV_G fields
+!       E-W derivative of scalar fields : KF_SCALARS_G fields
 
 !     Method.
 !     -------
@@ -76,19 +76,19 @@ SUBROUTINE EINV_TRANS_CTLAD(KF_UV_G,KF_SCALARS_G,KF_GP,KF_FS,KF_OUT_LT,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE TPM_GEN
-USE TPM_TRANS
-USE TPM_DISTR
+USE TPM_GEN         ,ONLY : NPROMATR
+USE TPM_TRANS       ,ONLY : LDIVGP, LSCDERS, LUVDER, LVORGP
+!USE TPM_DISTR
 
-USE SHUFFLE_MOD
-USE FIELD_SPLIT_MOD
-USE ELTINV_CTLAD_MOD
-USE EFTINV_CTLAD_MOD
-
+USE SHUFFLE_MOD     ,ONLY : SHUFFLE
+USE FIELD_SPLIT_MOD ,ONLY : FIELD_SPLIT
+USE ELTINV_CTLAD_MOD ,ONLY : ELTINV_CTLAD
+USE EFTINV_CTLAD_MOD ,ONLY : EFTINV_CTLAD
+!
 IMPLICIT NONE
-
+!
 ! Declaration of arguments
-
+!
 INTEGER(KIND=JPIM), INTENT(IN) :: KF_UV_G
 INTEGER(KIND=JPIM), INTENT(IN) :: KF_SCALARS_G
 INTEGER(KIND=JPIM), INTENT(IN) :: KF_GP
@@ -138,22 +138,20 @@ IF(NPROMATR > 0 .AND. IF_GPB > NPROMATR) THEN
   ! Fields to be split into packets
 
   CALL SHUFFLE(KF_UV_G,KF_SCALARS_G,ISHFUV_G,IVSETUV,ISHFSC_G,IVSETSC, &
-   & KVSETUV,KVSETSC)  
+   & KVSETUV,KVSETSC)
 
   IBLKS=(IF_GPB-1)/NPROMATR+1
 
   DO JBLK=1,IBLKS
-  
     CALL FIELD_SPLIT(JBLK,IF_GPB,KF_UV_G,IVSETUV,IVSETSC,&
      & ISTUV_G,IENUV_G,IF_UV_G,ISTSC_G,IENSC_G,IF_SCALARS_G,&
-     & ISTUV,IENUV,IF_UV,ISTSC,IENSC,IF_SCALARS)  
+     & ISTUV,IENUV,IF_UV,ISTSC,IENSC,IF_SCALARS)
 
     IF(LSCDERS) THEN
       IF_SCDERS = IF_SCALARS
     ELSE
       IF_SCDERS = 0
     ENDIF
-        
     IF_OUT_LT = 2*IF_UV + IF_SCALARS+IF_SCDERS
     IF(LVORGP) THEN
       IF_OUT_LT = IF_OUT_LT+IF_UV
@@ -249,24 +247,23 @@ IF(NPROMATR > 0 .AND. IF_GPB > NPROMATR) THEN
        & IF_UV,IF_SCALARS,IF_SCDERS,IF_GP,IF_FS,IF_OUT_LT,&
        & KVSETUV=IVSETUV(ISTUV_G:IENUV_G),&
        & KVSETSC=IVSETSC(ISTSC_G:IENSC_G),KPTRGP=IPTRGP,&
-       & PGP=PGP)  
+       & PGP=PGP)
     ELSEIF(IF_UV_G > 0) THEN
       CALL EFTINV_CTLAD(IF_UV_G,IF_SCALARS_G,&
        & IF_UV,IF_SCALARS,IF_SCDERS,IF_GP,IF_FS,IF_OUT_LT,&
        & KVSETUV=IVSETUV(ISTUV_G:IENUV_G),&
        & KPTRGP=IPTRGP,&
-       & PGP=PGP)  
+       & PGP=PGP)
     ELSEIF(IF_SCALARS_G > 0) THEN
       CALL EFTINV_CTLAD(IF_UV_G,IF_SCALARS_G,&
        & IF_UV,IF_SCALARS,IF_SCDERS,IF_GP,IF_FS,IF_OUT_LT,&
        & KVSETSC=IVSETSC(ISTSC_G:IENSC_G),KPTRGP=IPTRGP,&
-       & PGP=PGP)  
+       & PGP=PGP)
     ENDIF
     CALL ELTINV_CTLAD(IF_OUT_LT,IF_UV,IF_SCALARS,IF_SCDERS, &
      & PSPVOR=PSPVOR,PSPDIV=PSPDIV,PSPSCALAR=PSPSCALAR,&
      & KFLDPTRUV=IPTRSPUV,KFLDPTRSC=IPTRSPSC,&
-     & PSPMEANU=PMEANU,PSPMEANV=PMEANV)  
-    
+     & PSPMEANU=PMEANU,PSPMEANV=PMEANV)
   ENDDO
 
 ELSE
@@ -277,13 +274,12 @@ ELSE
    & KF_UV,KF_SCALARS,KF_SCDERS,KF_GP,KF_FS,KF_OUT_LT,&
    & KVSETUV=KVSETUV,KVSETSC=KVSETSC,&
    & KVSETSC3A=KVSETSC3A,KVSETSC3B=KVSETSC3B,KVSETSC2=KVSETSC2,&
-   & PGP=PGP,PGPUV=PGPUV,PGP3A=PGP3A,PGP3B=PGP3B,PGP2=PGP2)  
+   & PGP=PGP,PGPUV=PGPUV,PGP3A=PGP3A,PGP3B=PGP3B,PGP2=PGP2)
 
   CALL ELTINV_CTLAD(KF_OUT_LT,KF_UV,KF_SCALARS,KF_SCDERS, &
    & PSPVOR=PSPVOR,PSPDIV=PSPDIV,PSPSCALAR=PSPSCALAR,&
    & PSPSC3A=PSPSC3A,PSPSC3B=PSPSC3B,PSPSC2=PSPSC2,&
-   & PSPMEANU=PMEANU,PSPMEANV=PMEANV )  
- 
+   & PSPMEANU=PMEANU,PSPMEANV=PMEANV )
 ENDIF
 IF (LHOOK) CALL DR_HOOK('EINV_TRANS_CTLAD_MOD:EINV_TRANS_CTLAD',1,ZHOOK_HANDLE)
 

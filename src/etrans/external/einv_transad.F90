@@ -2,7 +2,7 @@ SUBROUTINE EINV_TRANSAD(PSPVOR,PSPDIV,PSPSCALAR,PSPSC3A,PSPSC3B,PSPSC2,&
  & FSPGL_PROC,&
  & LDSCDERS,LDVORGP,LDDIVGP,LDUVDER,KPROMA,KVSETUV,KVSETSC,KRESOL,&
  & KVSETSC3A,KVSETSC3B,KVSETSC2,&
- & PGP,PGPUV,PGP3A,PGP3B,PGP2,PMEANU,PMEANV)  
+ & PGP,PGPUV,PGP3A,PGP3B,PGP2,PMEANU,PMEANV)
 
 !**** *EINV_TRANSAD* - Inverse spectral transform - adjoint.
 
@@ -15,7 +15,7 @@ SUBROUTINE EINV_TRANSAD(PSPVOR,PSPDIV,PSPSCALAR,PSPSC3A,PSPSC3B,PSPSC2,&
 !     CALL EINV_TRANSAD(...)
 
 !     Explicit arguments : All arguments except from PGP are optional.
-!     -------------------- 
+!     --------------------
 !     PSPVOR(:,:) - spectral vorticity (input)
 !     PSPDIV(:,:) - spectral divergence (input)
 !     PSPSCALAR(:,:) - spectral scalarvalued fields (input)
@@ -23,22 +23,22 @@ SUBROUTINE EINV_TRANSAD(PSPVOR,PSPDIV,PSPSCALAR,PSPSC3A,PSPSC3B,PSPSC2,&
 !     PSPSC3B(:,:,:) - alternative to use of PSPSCALAR, see PGP3B below (input)
 !     PSPSC2(:,:)  - alternative to use of PSPSCALAR, see PGP2 below (input)
 !     FSPGL_PROC  - external procedure to be executed in fourier space
-!                   before transposition  
+!                   before transposition
 !     LDSCDERS    - indicating if derivatives of scalar variables are req.
 !     LDVORGP     - indicating if grid-point vorticity is req.
 !     LDDIVGP     - indicating if grid-point divergence is req.
 !     LDUVDER     - indicating if E-W derivatives of u and v are req.
 !     KPROMA      - required blocking factor for gridpoint output
-!     KVSETUV(:)  - indicating which 'b-set' in spectral space owns a 
+!     KVSETUV(:)  - indicating which 'b-set' in spectral space owns a
 !                   vor/div field. Equivalant to NBSETLEV in the IFS.
 !                   The length of KVSETUV should be the GLOBAL number
 !                   of u/v fields which is the dimension of u and v releated
-!                   fields in grid-point space. 
+!                   fields in grid-point space.
 !     KVESETSC(:) - indicating which 'b-set' in spectral space owns a
 !                   scalar field. As for KVSETUV this argument is required
 !                   if the total number of processors is greater than
 !                   the number of processors used for distribution in
-!                   spectral wave space.  
+!                   spectral wave space.
 !     KVSETSC3A(:) - as KVESETSC for PSPSC3A (distribution on first dimension)
 !     KVSETSC3B(:) - as KVESETSC for PSPSC3B (distribution on first dimension)
 !     KVSETSC2(:) - as KVESETSC for PSPSC2 (distribution on first dimension)
@@ -48,7 +48,7 @@ SUBROUTINE EINV_TRANSAD(PSPVOR,PSPDIV,PSPSCALAR,PSPSC3A,PSPSC3B,PSPSC2,&
 !                  PGP need to  dimensioned (NPROMA,IF_GP,NGPBLKS) where
 !                  NPROMA is the blocking factor, IF_GP the total number
 !                  of output fields and NGPBLKS the number of NPROMA blocks.
-!                  The ordering of the output fields is as follows (all 
+!                  The ordering of the output fields is as follows (all
 !                  parts are optional depending on the input switches):
 
 !       vorticity     : IF_UV_G fields (if psvor present and LDVORGP)
@@ -65,7 +65,7 @@ SUBROUTINE EINV_TRANSAD(PSPVOR,PSPDIV,PSPSCALAR,PSPSC3A,PSPSC3B,PSPSC2,&
 
 !       Here IF_UV_G is the GLOBAL number of u/v fields as given by the length
 !       of KVSETUV (or by PSPVOR if no split in spectral 'b-set' direction
-!       IF_SCALARS_G is the GLOBAL number of scalar fields as giben by the 
+!       IF_SCALARS_G is the GLOBAL number of scalar fields as giben by the
 !       length of KVESETSC (or by number of fields in PSPSCALAR if no spectral
 !       'b-set' split
 
@@ -77,7 +77,7 @@ SUBROUTINE EINV_TRANSAD(PSPVOR,PSPDIV,PSPSCALAR,PSPSC3A,PSPSC3B,PSPSC2,&
 
 !     PGPUV(:,:,:,:) - the 'u-v' related grid-point variables in the order
 !                      described for PGP. The second dimension of PGPUV should
-!                      be the same as the "global" first dimension of 
+!                      be the same as the "global" first dimension of
 !                      PSPVOR,PSPDIV (in the IFS this is the number of levels)
 !                      PGPUV need to be dimensioned(NPROMA,ILEVS,IFLDS,NGPBLKS)
 !                      IFLDS is the number of 'variables' (u,v,vor,div ...)
@@ -119,17 +119,18 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !ifndef INTERFACE
 
-USE TPM_GEN
-USE TPM_DIM
-USE TPM_TRANS
-USE TPM_DISTR
-USE TPM_GEOMETRY
-USE TPM_FIELDS
-USE TPM_FFT
+USE TPM_GEN         ,ONLY : NERR, NOUT, NPROMATR
+!USE TPM_DIM
+USE TPM_TRANS       ,ONLY : LDIVGP, LSCDERS, LUVDER, LVORGP,          &
+     &                      NF_SC2, NF_SC3A, NF_SC3B, NGPBLKS, NPROMA
+USE TPM_DISTR       ,ONLY : D, NPRTRV, MYSETV
+!USE TPM_GEOMETRY
+!USE TPM_FIELDS
+!USE TPM_FFT
 
-USE ESET_RESOL_MOD
-USE EINV_TRANS_CTLAD_MOD
-USE ABORT_TRANS_MOD
+USE ESET_RESOL_MOD  ,ONLY : ESET_RESOL
+USE EINV_TRANS_CTLAD_MOD ,ONLY : EINV_TRANS_CTLAD
+USE ABORT_TRANS_MOD ,ONLY : ABORT_TRANS
 
 !endif INTERFACE
 
@@ -137,30 +138,30 @@ IMPLICIT NONE
 
 ! Declaration of arguments
 
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)   :: PSPVOR(:,:) 
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)   :: PSPDIV(:,:) 
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)   :: PSPSCALAR(:,:) 
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)   :: PSPSC3A(:,:,:) 
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)   :: PSPSC3B(:,:,:) 
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)   :: PSPSC2(:,:) 
-LOGICAL           ,OPTIONAL,INTENT(IN)    :: LDSCDERS 
-LOGICAL           ,OPTIONAL,INTENT(IN)    :: LDVORGP 
-LOGICAL           ,OPTIONAL,INTENT(IN)    :: LDDIVGP 
-LOGICAL           ,OPTIONAL,INTENT(IN)    :: LDUVDER 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KPROMA 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KVSETUV(:) 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KVSETSC(:) 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KRESOL 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KVSETSC3A(:) 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KVSETSC3B(:) 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KVSETSC2(:) 
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PGP(:,:,:) 
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PGPUV(:,:,:,:) 
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PGP3A(:,:,:,:) 
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PGP3B(:,:,:,:) 
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PGP2(:,:,:) 
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)   :: PMEANU(:) 
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)   :: PMEANV(:) 
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)   :: PSPVOR(:,:)
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)   :: PSPDIV(:,:)
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)   :: PSPSCALAR(:,:)
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)   :: PSPSC3A(:,:,:)
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)   :: PSPSC3B(:,:,:)
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)   :: PSPSC2(:,:)
+LOGICAL           ,OPTIONAL,INTENT(IN)    :: LDSCDERS
+LOGICAL           ,OPTIONAL,INTENT(IN)    :: LDVORGP
+LOGICAL           ,OPTIONAL,INTENT(IN)    :: LDDIVGP
+LOGICAL           ,OPTIONAL,INTENT(IN)    :: LDUVDER
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KPROMA
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KVSETUV(:)
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KVSETSC(:)
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KRESOL
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KVSETSC3A(:)
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KVSETSC3B(:)
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KVSETSC2(:)
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PGP(:,:,:)
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PGPUV(:,:,:,:)
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PGP3A(:,:,:,:)
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PGP3B(:,:,:,:)
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PGP2(:,:,:)
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)   :: PMEANU(:)
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)   :: PMEANV(:)
 EXTERNAL  FSPGL_PROC
 OPTIONAL  FSPGL_PROC
 !ifndef INTERFACE
@@ -271,7 +272,7 @@ IF(PRESENT(KVSETSC3A)) THEN
     IF(KVSETSC3A(J) > NPRTRV .OR. KVSETSC3A(J) < 1) THEN
       WRITE(NERR,*) 'EINV_TRANSAD:KVSETSC3A(J) > NPRTRV ',J,KVSETSC3A(J),NPRTRV
       CALL ABORT_TRANS&
-       & ('INV_TRANSAD:KVSETSC3A TOO LONG OR CONTAINS VALUES OUTSIDE RANGE')  
+       & ('INV_TRANSAD:KVSETSC3A TOO LONG OR CONTAINS VALUES OUTSIDE RANGE')
     ENDIF
     IF(KVSETSC3A(J) == MYSETV) THEN
       IF_SCALARS = IF_SCALARS+UBOUND(PSPSC3A,3)
@@ -381,7 +382,7 @@ IF (IF_UV > 0) THEN
   ENDIF
   IF(UBOUND(PSPVOR,1) < IF_UV) THEN
     WRITE(NERR,*)'EINV_TRANSAD : UBOUND(PSPVOR,1) < IF_UV ',&
-     & UBOUND(PSPVOR,1),IF_UV  
+     & UBOUND(PSPVOR,1),IF_UV
     CALL ABORT_TRANS("EINV_TRANSAD : PSPVOR TOO SHORT")
   ENDIF
   IF(.NOT. PRESENT(PSPDIV) ) THEN
@@ -389,7 +390,7 @@ IF (IF_UV > 0) THEN
   ENDIF
   IF(UBOUND(PSPDIV,1) < IF_UV) THEN
     WRITE(NERR,*)'INV_TRANSAD : UBOUND(PSPDIV,1) < IF_UV ',&
-     & UBOUND(PSPDIV,1),IF_UV  
+     & UBOUND(PSPDIV,1),IF_UV
     CALL ABORT_TRANS("EINV_TRANSAD : PSPDIV TOO SHORT")
   ENDIF
 ENDIF
@@ -407,7 +408,7 @@ IF (IF_SCALARS > 0) THEN
     ENDIF
     IF(UBOUND(PSPSCALAR,1) < IF_SCALARS) THEN
       WRITE(NERR,*)'EINV_TRANS : UBOUND(PSPSCALAR,1) < IF_SCALARS) ',&
-       & UBOUND(PSPSCALAR,1),IF_SCALARS  
+       & UBOUND(PSPSCALAR,1),IF_SCALARS
       CALL ABORT_TRANS('EINV_TRANS : PSPSCALAR TOO SHORT')
     ENDIF
   ELSEIF(PRESENT(PSPSC3A)) THEN
@@ -421,27 +422,27 @@ ENDIF
 IF(NPRTRV >1) THEN
   IF(IF_UV > 0 .AND. .NOT. PRESENT(KVSETUV)) THEN
     WRITE(NERR,*)'NPRTRV >1 AND IF_UV > 0 AND NOT PRESENT(KVSETUV)',&
-     & NPRTRV,IF_UV  
+     & NPRTRV,IF_UV
     CALL ABORT_TRANS('EINV_TRANSAD: SPECIFY VERTICAL SPECTRAL DISTRIBUTION!')
   ENDIF
   IF(PRESENT(PSPSCALAR) .AND. .NOT. PRESENT(KVSETSC)) THEN
     WRITE(NERR,*)'NPRTRV >1 AND PRESENT(PSPSCALAR) AND NOT PRESENT(KVSETSC)',&
-     & NPRTRV  
+     & NPRTRV
     CALL ABORT_TRANS('EINV_TRANSAD: SPECIFY VERTICAL SPECTRAL DISTRIBUTION!')
   ENDIF
   IF(PRESENT(PSPSC2) .AND. .NOT. PRESENT(KVSETSC2)) THEN
     WRITE(NERR,*)'NPRTRV >1 AND PRESENT(PSPSC2) AND NOT PRESENT(KVSETSC2)',&
-     & NPRTRV  
+     & NPRTRV
     CALL ABORT_TRANS('EINV_TRANSAD: SPECIFY VERTICAL SPECTRAL DISTRIBUTION!')
   ENDIF
   IF(PRESENT(PSPSC3A) .AND. .NOT. PRESENT(KVSETSC3A)) THEN
     WRITE(NERR,*)'NPRTRV >1 AND PRESENT(PSPSC3A) AND NOT PRESENT(KVSETSC3A)',&
-     & NPRTRV  
+     & NPRTRV
     CALL ABORT_TRANS('EINV_TRANSAD: SPECIFY VERTICAL SPECTRAL DISTRIBUTION!')
   ENDIF
   IF(PRESENT(PSPSC3B) .AND. .NOT. PRESENT(KVSETSC3B)) THEN
     WRITE(NERR,*)'NPRTRV >1 AND PRESENT(PSPSC3B) AND NOT PRESENT(KVSETSC3B)',&
-     & NPRTRV  
+     & NPRTRV
     CALL ABORT_TRANS('EINV_TRANSAD: SPECIFY VERTICAL SPECTRAL DISTRIBUTION!')
   ENDIF
 ENDIF
@@ -467,7 +468,7 @@ IF(PRESENT(PGP)) THEN
   IF(IUBOUND(2) < IF_GP) THEN
     WRITE(NOUT,*)'EINV_TRANSAD:SEC. DIM. OF PGP TOO SMALL ',IUBOUND(2),IF_GP
     WRITE(NOUT,*)'IF_UV_G,IF_SCALARS_G,LSCDERS,LVORGP,LDIVGP,LUVDER ',&
-     & IF_UV_G,IF_SCALARS_G,LSCDERS,LVORGP,LDIVGP,LUVDER   
+     & IF_UV_G,IF_SCALARS_G,LSCDERS,LVORGP,LDIVGP,LUVDER
     CALL ABORT_TRANS('EINV_TRANSAD:SECOND DIMENSION OF PGP TOO SMALL ')
   ENDIF
   IF(IUBOUND(3) < NGPBLKS) THEN
@@ -502,7 +503,6 @@ IF(PRESENT(PGPUV)) THEN
     CALL ABORT_TRANS('EINV_TRANSAD:THIRD DIMENSION OF PGPUV TOO SMALL ')
   ENDIF
 ENDIF
- 
 IF(PRESENT(PGP2)) THEN
   IF(.NOT.PRESENT(PSPSC2)) THEN
     CALL ABORT_TRANS('EINV_TRANSAD:PSPSC2 HAS TO BE PRESENT WHEN PGP2 IS')
@@ -527,7 +527,6 @@ IF(IF_SC2_G > 0) THEN
     CALL ABORT_TRANS('EINV_TRANSAD:PGP2 MISSING')
   ENDIF
 ENDIF
- 
 IF(PRESENT(PGP3A)) THEN
   IF(.NOT.PRESENT(PSPSC3A)) THEN
     CALL ABORT_TRANS('EINV_TRANSAD:PSPSC3A HAS TO BE PRESENT WHEN PGP3A IS')
@@ -546,7 +545,7 @@ IF(IF_SC3A_G3 > 0) THEN
     ENDIF
     IF(IUBOUND(3) /= IF_SC3A_G3 ) THEN
       WRITE(NOUT,*)'EINV_TRANSAD:THIRD DIM. OF PGP3A INCONSISTENT ',&
-       & IUBOUND(3),IF_SC3A_G3  
+       & IUBOUND(3),IF_SC3A_G3
       CALL ABORT_TRANS('EINV_TRANSAD:THIRD DIMENSION OF PGP3A INCONSISTENT ')
     ENDIF
     IF(IUBOUND(4) < NGPBLKS) THEN
@@ -576,7 +575,7 @@ IF(IF_SC3B_G3 > 0) THEN
     ENDIF
     IF(IUBOUND(3) /= IF_SC3B_G3 ) THEN
       WRITE(NOUT,*)'EINV_TRANSAD:THIRD DIM. OF PGP3B INCONSISTENT ',&
-       & IUBOUND(3),IF_SC3B_G3  
+       & IUBOUND(3),IF_SC3B_G3
       CALL ABORT_TRANS('EINV_TRANSAD:THIRD DIMENSION OF PGP3B INCONSISTENT ')
     ENDIF
     IF(IUBOUND(4) < NGPBLKS) THEN
@@ -597,7 +596,7 @@ CALL EINV_TRANS_CTLAD(IF_UV_G,IF_SCALARS_G,IF_GP,IF_FS,IF_OUT_LT,&
  & IF_UV,IF_SCALARS,IF_SCDERS,&
  & PSPVOR,PSPDIV,PSPSCALAR,KVSETUV,KVSETSC,PGP,&
  & PSPSC3A,PSPSC3B,PSPSC2,KVSETSC3A,KVSETSC3B,KVSETSC2,PGPUV,PGP3A,PGP3B,PGP2,&
- & PMEANU,PMEANV)  
+ & PMEANU,PMEANV)
 IF (LHOOK) CALL DR_HOOK('EINV_TRANSAD',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------

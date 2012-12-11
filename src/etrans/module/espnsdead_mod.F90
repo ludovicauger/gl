@@ -5,13 +5,13 @@ SUBROUTINE ESPNSDEAD(KM,KF_SCALARS,PF,PNSD)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE TPM_GEN
-USE TPM_DIM
-USE TPM_FIELDS
-USE TPM_TRANS
+!USE TPM_GEN
+!USE TPM_DIM
+!USE TPM_FIELDS
+!USE TPM_TRANS
 
-USE TPMALD_DISTR
-USE TPMALD_GEO
+USE TPMALD_DISTR    ,ONLY : DALD
+USE TPMALD_GEO      ,ONLY : GALD
 
 
 !**** *ESPNSDEAD* - Compute North-South derivative in spectral space
@@ -25,7 +25,7 @@ USE TPMALD_GEO
 !        CALL ESPNSDEAD(...)
 
 !        Explicit arguments :
-!        -------------------- 
+!        --------------------
 !        KM -zonal wavenumber (input-c)
 !        PEPSNM - REPSNM for wavenumber KM (input-c)
 !        PF  (NLEI1,2*KF_SCALARS) - input field (input)
@@ -66,9 +66,10 @@ USE TPMALD_GEO
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
-
+!
 IMPLICIT NONE
-
+!
+!
 INTEGER(KIND=JPIM), INTENT(IN)    :: KM
 INTEGER(KIND=JPIM), INTENT(IN)    :: KF_SCALARS
 REAL(KIND=JPRB),    INTENT(INOUT) :: PF(:,:)
