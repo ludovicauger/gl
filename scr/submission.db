@@ -63,7 +63,7 @@ if ( $dtg eq $ENV{DTGBEG} and
    $complete = 1 if ($SMSNAME =~ m~PostAnalysis~);
    $complete = 1 if ($SMSNAME =~ m~/odb2ascii~);
    $complete = 1 if ($SMSNAME =~ m~/plotstat~);
-   $complete = 1 if ($SMSNAME =~ m~MakeCycleInput/Hour/Observations~);
+   $complete = 1 if ($SMSNAME =~ m~MakeCycleInput/Hour/Cycle/Observations~);
 
    # No dfi the first cycle if SURFEX and ASSIMILATION
    if ( $ENV{ANASURF} eq 'CANARI_OI_MAIN' or $ENV{ANASURF} eq 'CANARI_EKF_SURFEX' ) {
