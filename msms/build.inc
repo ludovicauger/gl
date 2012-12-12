@@ -17,6 +17,7 @@ if ( $ENV{MAKEUP} eq 'yes' )
          task Make_gl_grib_api
             trigger ( ../Makeup == complete )
          task Make_conrad
+           complete ( ( $ENV{RADAR_OBS} eq '0' ) )
            trigger ( ../Makeup == complete )
       endfamily # Utilities
 else
@@ -41,6 +42,9 @@ else
             trigger ( ../Build_master == complete )
          task Make_gl_grib_api
             trigger ( ../Build_master == complete )
+         task Make_conrad
+           complete ( ( $ENV{RADAR_OBS} eq '0' ) )
+           trigger ( ../Build_master == complete )
          task Make_monitor
          task Make_oulan
   if( $ENV{HOST0} =~ /^ecga/ )
