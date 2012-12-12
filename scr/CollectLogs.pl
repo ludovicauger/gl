@@ -35,6 +35,11 @@ foreach $dir ( @path ) {
   print "Looking in path: '$dir'\n";
 }
 
+unless ( @path ) {
+   print "No valid paths to search for log files, exit!\n";
+   exit 0;
+}
+
 find(\&wanted,@path);
 
 # open the document: $doc, with a header
