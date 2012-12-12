@@ -1,17 +1,18 @@
 # CollectLogs.pl
-# A previous family name is in environment variable FROM (may contain "../" and "./").
-# Collect all log files from that previous family at the same depth
-# of path as the family of this task.  Write them to $CYCLEDIR/HM_$FROM_$DTG.html
-# if $CYCLEDIR is a directory, else to HM_$FROM_$DTG
+# A (previous) family name is in environment variable FROM
+# (may contain "../" and "./", but these are useless and will be stripped).
+# Collect all log files from that previous family, depth is irrelevant.
+# Write them to $CYCLEDIR/HM_$FROM_$DTG.html if $CYCLEDIR is a directory, else to HM_$FROM.html
 # The files $CYCLEDIR/HM_$FROM_$DTG.html are copied to $ARCHIVE
 # author: Gerard Cats, 29 June 2000. 
-# Modified and simplified for Harmonie by Trygve Aspelien (met.no) in September 2010.
+# Modified and simplified for Harmonie by Trygve Aspelien (met.no) in September 2010,
+# and by Ole Vignes in December 2012.
 
 use File::Find;
 push @INC,split(":",$ENV{PATH});
 
 # get the required environment variables
-foreach $var ( qw/ DTG SMSNAME FROM CYCLEDIR JOBOUTDIR HM_DATA /) {
+foreach $var ( qw/ DTG EXP FROM CYCLEDIR JOBOUTDIR HM_DATA /) {
    die "$var not in the environment; stopped" unless (exists $ENV{$var});
    $$var=$ENV{$var};
 }
@@ -21,15 +22,17 @@ sleep 5;
 
 # find all files that qualify
 
-$base = $SMSNAME;
-$base =~ s(/[^/]+/[^/]+$)();
-foreach $dir ( ($JOBOUTDIR, $HM_DATA ) ) {
-   $path = $dir . $base . "/$FROM";
-   while ( $path =~ m~/\.\.?/~ ) {		# treat /./ and /../
-      $path =~ s~[^/]+/\.\./~~;
-      $path =~ s~/\./~/~;
-   }
-   push @path, $path;
+$from = $FROM;
+$from =~ s|\.||g;
+$from =~ s|\/||g;
+
+foreach $dir ( "$JOBOUTDIR/$EXP", $HM_DATA ) {
+  find(\&find_FROM,$dir);   # fills @path
+}
+
+## DEBUG:
+foreach $dir ( @path ) {
+  print "Looking in path: '$dir'\n";
 }
 
 find(\&wanted,@path);
@@ -37,13 +40,14 @@ find(\&wanted,@path);
 # open the document: $doc, with a header
 
 # if CYCLEDIR is legal, keep the logfile there; else in cwd:
-$from = $FROM;
-$from =~ s~\.\.~~g; $from =~ s~/~~g;
-$doc="HM_$from"."_$DTG.html";
-$doc="$CYCLEDIR/".$doc if ( -d $CYCLEDIR );
+if ( $DTG =~ /^\d{10}$/ ) {
+  $doc = "HM_${from}_$DTG.html";
+} else {
+  $doc = "HM_${from}.html";
+}
 
 open(DOC,">$doc") || die "$0: cannot open $doc: $!; stopped";
-print DOC html_head("loggings from $DTG");
+print DOC html_head("loggings from $from at $DTG");
 &DOC_intro;
 
 # make a sorted list of all files found
@@ -122,6 +126,14 @@ if ( $nfailed ) {
    print "##########################################################################\n";
 }
 exit $nfailed;
+# ------------------------------------------------------------------------------
+sub find_FROM {
+# find_FROM: find directory $from below some starting directory. Fills @path.
+# author: Ole Vignes, 11 Dec 2012
+  if ( -d $_ and $_ eq $from ) {
+    push @path, $File::Find::name;
+  }
+}
 # ------------------------------------------------------------------------------
 sub wanted{
 # wanted: to be used to find files: fill %mtime: $mtime{$file}=<modification time>

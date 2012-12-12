@@ -41,7 +41,7 @@ if [ "$COMPCENTRE" == "ECMWF" -a "$ARCHIVE_ECMWF" == "yes" ] ; then
 
     # Archive the log file
 
-    log="$HM_DATA/HM_${FROM}_00.html"
+    log="$HM_DATA/HM_${FROM}.html"
     if [ -f $log ] ; then
       file=$( basename $log )
       Access_lpfs -to $log ${ECFSLOC}:${HM_EXP}/$file

@@ -65,13 +65,13 @@ edit SMSCMD "ENSMBR=%ENSMBR% perl -S Submit.pl -o %SMSJOBOUT% %SMSJOB% >> mSMS.l
                                     ( Hour:HH <  $ENV{StartHour} ) ) or \
                     ( ( ../MakeCycleInput:YMD >= $ENV{EndDate}   ) and \
                                     ( Hour:HH >  $ENV{EndHour}   ) ) )
-
+      family Cycle
          task Prepare_cycle
 loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
   if( $ENV{ENSMSELX} =~ /@EEE@\b/ and '@EEE@' ne '-1' )
          family Mbr@EEE@
             trigger ( Prepare_cycle == complete )
-            complete ( (../Hour:HH + 24 - $ENV{BeginHour}) % &Env('FCINT','@EEE@') )
+            complete ( (../../Hour:HH + 24 - $ENV{BeginHour}) % &Env('FCINT','@EEE@') )
             edit ENSMBR @EEE@
             task Prepare_cycle
          endfamily
@@ -84,7 +84,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
   if( $ENV{ENSMSELX} =~ /@EEE@\b/ )
     if( '@EEE@' ne '-1' )
             family Mbr@EEE@
-               complete ( (../../Hour:HH + 24 - $ENV{BeginHour}) % &Env('FCINT','@EEE@') )
+               complete ( (../../../Hour:HH + 24 - $ENV{BeginHour}) % &Env('FCINT','@EEE@') )
     endif
                edit ENSMBR @EEE@
                family PGD
@@ -111,7 +111,7 @@ endloop
          endfamily # Climate
 
          task MARS_prefetch_bd
-            trigger ( ../MARS/MARS_stage_bd == complete and \
+            trigger ( ../../MARS/MARS_stage_bd == complete and \
                       Prepare_cycle == complete )
             complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{HOST_MODEL} =~ /^a/ or $ENV{HOST_MODEL} eq 'hir' ]
 
@@ -124,7 +124,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
   if( $ENV{ENSMSELX} =~ /@EEE@\b/ )
     if( '@EEE@' ne '-1' )
             family Mbr@EEE@
-               complete ( (../../Hour:HH + 24 - $ENV{BeginHour}) % &Env('FCINT','@EEE@') )
+               complete ( (../../../Hour:HH + 24 - $ENV{BeginHour}) % &Env('FCINT','@EEE@') )
     endif
                edit ENSMBR @EEE@
                task Boundary_strategy
@@ -162,12 +162,12 @@ endloop # ENSMBR
          endfamily # Boundaries
 
          family Observations
-            trigger ( Climate == complete and ../MARS/MARS_stage_obs == complete )
+            trigger ( Climate == complete and ../../MARS/MARS_stage_obs == complete )
 loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
   if( $ENV{ENSMSELX} =~ /@EEE@\b/ )
     if( '@EEE@' ne '-1' )
          family Mbr@EEE@
-            complete ( (../../Hour:HH + 24 - $ENV{BeginHour}) % &Env('FCINT','@EEE@') )
+            complete ( (../../../Hour:HH + 24 - $ENV{BeginHour}) % &Env('FCINT','@EEE@') )
     endif
             edit ENSMBR @EEE@
 if( ( &Env('ANAATMO','@EEE@') eq 'none' or &Env('ANAATMO','@EEE@') eq 'blending' ) and &Env('ANASURF','@EEE@') eq 'none' )
@@ -184,11 +184,13 @@ endif
 endloop # ENSMBR
          endfamily # Observations
 
-      endfamily # Hour
+      endfamily # Cycle
 
       task CollectLogs
-         trigger ( Hour == aborted or Hour == complete )
+         trigger ( Cycle == aborted or Cycle == complete )
          edit ENVT 'FROM=MakeCycleInput'
+
+      endfamily # Hour
 
    endfamily # MakeCycleInput
 
@@ -214,11 +216,11 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                       ( ../../../MakeCycleInput/Hour:HH >  ../../Hour:HH ) ) or \
                     ( ( ../../../MakeCycleInput:YMD == ../../../Date:YMD ) and \
                       ( ../../../MakeCycleInput/Hour:HH == ../../Hour:HH ) and \
-                      ( ../../../MakeCycleInput/Hour/Observations == complete ) and \
+                      ( ../../../MakeCycleInput/Hour/Cycle/Observations == complete ) and \
       if( $ENV{SURFACE} eq 'surfex' )
-                      ( ../../../MakeCycleInput/Hour/Boundaries/Mbr@EEE@/Prep_ini_surfex == complete ) and \
+                      ( ../../../MakeCycleInput/Hour/Cycle/Boundaries/Mbr@EEE@/Prep_ini_surfex == complete ) and \
       endif
-                      ( ../../../MakeCycleInput/Hour/Boundaries/Mbr@EEE@/LBC0 == complete ) ) )
+                      ( ../../../MakeCycleInput/Hour/Cycle/Boundaries/Mbr@EEE@/LBC0 == complete ) ) )
     else
          trigger ( ( ../../MakeCycleInput == complete ) or \
                    ( ../../MakeCycleInput:YMD >  ../../Date:YMD ) or \
@@ -226,11 +228,11 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                    ( ../../MakeCycleInput/Hour:HH >  ../Hour:HH ) ) or \
                  ( ( ../../MakeCycleInput:YMD == ../../Date:YMD ) and \
                    ( ../../MakeCycleInput/Hour:HH == ../Hour:HH ) and \
-                   ( ../../MakeCycleInput/Hour/Observations == complete ) and \
+                   ( ../../MakeCycleInput/Hour/Cycle/Observations == complete ) and \
       if( $ENV{SURFACE} eq 'surfex' )
-                ( ../../MakeCycleInput/Hour/Boundaries/Prep_ini_surfex == complete ) and \
+                ( ../../MakeCycleInput/Hour/Cycle/Boundaries/Prep_ini_surfex == complete ) and \
       endif
-                ( ../../MakeCycleInput/Hour/Boundaries/LBC0 == complete ) ) )
+                ( ../../MakeCycleInput/Hour/Cycle/Boundaries/LBC0 == complete ) ) )
     endif
             edit ENSMBR @EEE@
          family StartData
@@ -391,7 +393,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                            ( ../../../../MakeCycleInput/Hour:HH gt ../../../Hour:HH ) ) or \
                          ( ( ../../../../MakeCycleInput:YMD == ../../../../Date:YMD ) and \
                            ( ../../../../MakeCycleInput/Hour:HH == ../../../Hour:HH ) and \
-                           ( ../../../../MakeCycleInput/Hour/Boundaries == complete ) ) ) )
+                           ( ../../../../MakeCycleInput/Hour/Cycle/Boundaries == complete ) ) ) )
     else
                trigger ( ( StartData == complete and Analysis == complete ) and \
                          ( ( ../../../MakeCycleInput == complete ) or \
@@ -400,7 +402,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                            ( ../../../MakeCycleInput/Hour:HH gt ../../Hour:HH ) ) or \
                          ( ( ../../../MakeCycleInput:YMD == ../../../Date:YMD ) and \
                            ( ../../../MakeCycleInput/Hour:HH == ../../Hour:HH ) and \
-                           ( ../../../MakeCycleInput/Hour/Boundaries == complete ) ) ) )
+                           ( ../../../MakeCycleInput/Hour/Cycle/Boundaries == complete ) ) ) )
     endif
             task Dfi
                complete [ &Env('DFI','@EEE@') eq 'none' ]
@@ -432,7 +434,7 @@ endloop # ENSMBR
 
       task CollectLogs
          trigger ( Cycle == aborted or Cycle == complete )
-         edit ENVT 'FROM=../Date'
+         edit ENVT 'FROM=Date'
 
       task LogProgress
          trigger ( Cycle == complete )
@@ -509,33 +511,36 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                complete [ $ENV{FIELDMONITOR} eq 'no' ]
                task Field_monitor
             endfamily # Field_monitor
+            family Disk_cleaning
+               trigger ( Field_monitor == complete )
+               task SaniDisk
+if( $ENV{HOST1} )
+               task SaniDisk_host1
+endif
+            endfamily # Disk_cleaning
+            task Archive_ecgate
+               trigger ( Disk_cleaning == complete )
+               complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{ARCHIVE_ECMWF} eq 'no' ]
+               edit SMSTRIES 2
     if( '@EEE@' ne '-1' )
          endfamily # Mbr@EEE@
     endif
   endif # ENSMSELX
 endloop # ENSMBR
       endfamily # Cycle
-      family Disk_cleaning
-         trigger ( Cycle == complete )
-         task SaniDisk
-if( $ENV{HOST1} )
-         task SaniDisk_host1
-endif
-      endfamily # Disk_cleaning
-      task Archive_ecgate
-         complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{ARCHIVE_ECMWF} eq 'no' ]
-         edit SMSTRIES 2
-         trigger ( Disk_cleaning == complete )
+
+      task CollectLogs
+         trigger ( Cycle == aborted or Cycle == complete )
+         edit ENVT 'FROM=Postprocessing' 
+
       task LogProgress
          edit PP PP
-         trigger ( Archive_ecgate == complete )
-   endfamily # Hour
+         trigger ( Cycle == complete )
 
-   task CollectLogs
-      trigger ( Hour == aborted or Hour == complete )
-      edit ENVT 'FROM=Postprocessing' 
+      endfamily # Hour
 
    endfamily # Postprocessing
+
    task Wrapup
       trigger ( Postprocessing == complete )
 
