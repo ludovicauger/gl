@@ -142,6 +142,8 @@ trans_tab( i ) = trans('SURFCAPE.MOD.XFU','SURF','CAPE.MOD.XFU',1,253,160,0,105,
 i = i + 1
 trans_tab( i ) = trans('SURFCAPE.POS.F04','SURF','CAPE.POS.F04',1,253,160,0,105,0,'CAPE',j_kg_1) 
 i = i + 1
+trans_tab( i ) = trans('SURFDIAGHAIL','SURF','DIAGHAIL',1,253,161,0,105,0,'Hail diagositc',frac) 
+i = i + 1
 trans_tab( i ) = trans('SURFFLU.RAY.SOLA','SURF','FLU.RAY.SOLA',1,253,111,0,105,4,'Surface SW net radiation',energy)
 i = i + 1
 trans_tab( i ) = trans('SURFFLU.RAY.THER','SURF','FLU.RAY.THER',1,253,112,0,105,4,'Surface LW net radiation',energy)
@@ -294,7 +296,7 @@ i = i + 1
 trans_tab( i ) = trans('CLPMHAUT.MOD.XFU','CLP','MHAUT.MOD.XFU',1,253,67,0,1,0, &
                        'Height (in meters) of the PBL',hgt) 
 i = i + 1
-trans_tab( i ) = trans('CLPMOCON.MOD.XFU','CLP','MOCON.MOD.XFU',1,253,166,0,1,0,'MOCON',kg_kg_s_1) 
+trans_tab( i ) = trans('CLPMOCON.MOD.XFU','CLP','MOCON.MOD.XFU',1,253,166,0,105,0,'MOCON',kg_kg_s_1) 
 i = i + 1
 trans_tab( i ) = trans('CLSWIND.VELOCITY','CLS','WIND.VELOCITY',1,253,32,10,105,0,'WinSpeed10m',m_s)
 
