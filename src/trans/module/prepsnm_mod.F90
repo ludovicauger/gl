@@ -2,7 +2,6 @@ MODULE PREPSNM_MOD
 CONTAINS
 SUBROUTINE PREPSNM(KM,KMLOC,PEPSNM)
 
-#ifdef DOC
 
 !**** *PREPSNM* - Prepare REPSNM for wavenumber KM
 
@@ -20,7 +19,7 @@ SUBROUTINE PREPSNM(KM,KMLOC,PEPSNM)
 !                              PEPSNM - REPSNM for zonal
 !                                      wavenumber KM
 
-!        Implicit arguments :  
+!        Implicit arguments :
 !        --------------------
 
 !     Method.
@@ -40,13 +39,13 @@ SUBROUTINE PREPSNM(KM,KMLOC,PEPSNM)
 !        Original : 00-02-01 From LTINV in IFS CY22R1
 
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
-USE TPM_DIM
-USE TPM_FIELDS
-USE TPM_DISTR
+USE TPM_DIM         ,ONLY : R
+USE TPM_FIELDS      ,ONLY : F
+USE TPM_DISTR       ,ONLY : D
+!
 
 IMPLICIT NONE
 

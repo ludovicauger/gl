@@ -5,11 +5,10 @@ SUBROUTINE LDSPC2(KM,KF_UV,PEPSNM,POA1,POA2)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
-USE TPM_DIM
+USE TPM_DIM         ,ONLY : R
 
-USE UVTVD_MOD
+USE UVTVD_MOD       ,ONLY : UVTVD
 
-#ifdef DOC
 
 !**** *LDSPC2* - Spectral computations in direct Legendre transform
 
@@ -55,7 +54,6 @@ USE UVTVD_MOD
 !                            instead of u,v->vor,div
 !        MPP Group: 95-10-01 Support for Message Passing version
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

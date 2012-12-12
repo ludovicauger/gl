@@ -5,11 +5,10 @@ SUBROUTINE LDSPC2AD(KM,KF_UV,PEPSNM,POA1,POA2)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
-USE TPM_DIM
+USE TPM_DIM         ,ONLY : R
 
-USE UVTVDAD_MOD
+USE UVTVDAD_MOD     ,ONLY : UVTVDAD
 
-#ifdef DOC
 
 !**** *LDSPC2AD* - Spectral computations in direct Legendre transform
 
@@ -22,7 +21,7 @@ USE UVTVDAD_MOD
 !     ----------
 !        CALL LDSPC2AD(...)
 
-!        Explicit arguments :  
+!        Explicit arguments :
 !        --------------------  KM - zonal wave-number
 !                              PEPSNM - REPSNM for wavenumber
 !                              POA1 - spectral fields for zonal
@@ -55,7 +54,6 @@ USE UVTVDAD_MOD
 !                            instead of u,v->vor,div
 !        MPP Group: 95-10-01 Support for Message Passing version
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

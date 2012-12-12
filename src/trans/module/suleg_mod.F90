@@ -4,17 +4,16 @@ SUBROUTINE SULEG
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPIB
 
-USE TPM_GEN
-USE TPM_DIM
-USE TPM_CONSTANTS
-USE TPM_DISTR
-USE TPM_FIELDS
+USE TPM_GEN         ,ONLY : NOUT, NPRINTLEV
+USE TPM_DIM         ,ONLY : R
+USE TPM_CONSTANTS   ,ONLY : RA
+USE TPM_DISTR       ,ONLY : D, NPRTRW, MYSETW
+USE TPM_FIELDS      ,ONLY : F
 
-USE SUGAW_MOD
-USE SUPOL_MOD
-USE SUTRLE_MOD
+USE SUGAW_MOD       ,ONLY : SUGAW
+USE SUPOL_MOD       ,ONLY : SUPOL
+USE SUTRLE_MOD      ,ONLY : SUTRLE
 
-#ifdef DOC
 
 !**** *SULEG * - initialize the Legendre polynomials
 
@@ -47,7 +46,7 @@ USE SUTRLE_MOD
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
-!     
+!
 !     S.L. Belousov, Tables of normalized associated Legendre Polynomials, Pergamon Press (1962)
 !     P.N. Swarztrauber, On computing the points and weights for Gauss-Legendre quadrature,
 !     SIAM J. Sci. Comput. Vol. 24 (3) pp. 945-954 (2002)
@@ -92,8 +91,6 @@ USE SUTRLE_MOD
 !        Nils Wedi + Mats Hamrud, 2009-02-05 revised following Swarztrauber, 2002
 !     ------------------------------------------------------------------
 
-#endif
-
 
 IMPLICIT NONE
 
@@ -121,7 +118,7 @@ REAL(KIND=JPRB) :: ZFNN
 
 INTEGER(KIND=JPIM) :: KKN, KKM
 
-!     LOCAL 
+!     LOCAL
 INTEGER(KIND=JPIM) :: IGLLOC, INM, IM , ICOUNT,&
              &JGL,  JM, JMLOC, JN, JNM,&
              &ISTART, IODD, IK
@@ -156,9 +153,9 @@ IF(LLP1) WRITE(NOUT,*) '=== ENTER ROUTINE SULEG ==='
 CALL GSTATS(140,0)
 CALL GSTATS(1801,0)
 ALLOCATE(F%RMU(R%NDGL))
-IF (LLP2) WRITE(NOUT,9) 'F%RMU     ',SIZE(F%RMU ),SHAPE(F%RMU ) 
+IF (LLP2) WRITE(NOUT,9) 'F%RMU     ',SIZE(F%RMU ),SHAPE(F%RMU )
 ALLOCATE(F%RW(R%NDGL))
-IF (LLP2) WRITE(NOUT,9) 'F%RW      ',SIZE(F%RW  ),SHAPE(F%RW  ) 
+IF (LLP2) WRITE(NOUT,9) 'F%RW      ',SIZE(F%RW  ),SHAPE(F%RW  )
 
 
 !*       1.0 Initialize Fourier coefficients for ordinary Legendre polynomials
@@ -208,11 +205,11 @@ IF(.NOT.D%LGRIDONLY) THEN
   ALLOCATE(ZPNMG(R%NSPOLEG))
 
   ALLOCATE(F%R1MU2(R%NDGL))
-  IF (LLP2) WRITE(NOUT,9) 'F%R1MU2   ',SIZE(F%R1MU2),SHAPE(F%R1MU2 ) 
+  IF (LLP2) WRITE(NOUT,9) 'F%R1MU2   ',SIZE(F%R1MU2),SHAPE(F%R1MU2 )
   ALLOCATE(F%RACTHE(R%NDGL))
-  IF (LLP2) WRITE(NOUT,9) 'F%RACTHE  ',SIZE(F%RACTHE),SHAPE(F%RACTHE ) 
+  IF (LLP2) WRITE(NOUT,9) 'F%RACTHE  ',SIZE(F%RACTHE),SHAPE(F%RACTHE )
   ALLOCATE(F%RPNM(R%NLEI3,D%NSPOLEGL))
-  IF (LLP2) WRITE(NOUT,9) 'F%RPNM    ',SIZE(F%RPNM),SHAPE(F%RPNM) 
+  IF (LLP2) WRITE(NOUT,9) 'F%RPNM    ',SIZE(F%RPNM),SHAPE(F%RPNM)
   DO JNM=1,D%NSPOLEGL
     F%RPNM(R%NLEI3,JNM) = 0.0_JPRB
   ENDDO
@@ -297,7 +294,7 @@ IF(.NOT.D%LGRIDONLY) THEN
   ENDDO
 
   ALLOCATE(F%REPSNM(ICOUNT))
-  IF (LLP2) WRITE(NOUT,9) 'F%REPSNM  ',SIZE(F%REPSNM ),SHAPE(F%REPSNM ) 
+  IF (LLP2) WRITE(NOUT,9) 'F%REPSNM  ',SIZE(F%REPSNM ),SHAPE(F%REPSNM )
 
   ICOUNT = 0
   DO JMLOC=1,D%NUMP
@@ -310,11 +307,11 @@ IF(.NOT.D%LGRIDONLY) THEN
   ENDDO
 
   ALLOCATE(F%RN(-1:R%NTMAX+3))
-  IF (LLP2) WRITE(NOUT,9) 'F%RN      ',SIZE(F%RN     ),SHAPE(F%RN     ) 
+  IF (LLP2) WRITE(NOUT,9) 'F%RN      ',SIZE(F%RN     ),SHAPE(F%RN     )
   ALLOCATE(F%RLAPIN(-1:R%NSMAX+2))
-  IF (LLP2) WRITE(NOUT,9) 'F%RLAPIN  ',SIZE(F%RLAPIN ),SHAPE(F%RLAPIN ) 
+  IF (LLP2) WRITE(NOUT,9) 'F%RLAPIN  ',SIZE(F%RLAPIN ),SHAPE(F%RLAPIN )
   ALLOCATE(F%NLTN(-1:R%NTMAX+3))
-  IF (LLP2) WRITE(NOUT,9) 'F%NLTN    ',SIZE(F%NLTN ),SHAPE(F%NLTN ) 
+  IF (LLP2) WRITE(NOUT,9) 'F%NLTN    ',SIZE(F%NLTN ),SHAPE(F%NLTN )
 
   DO JN=-1,R%NTMAX+3
     F%RN(JN) = REAL(JN,JPRB)

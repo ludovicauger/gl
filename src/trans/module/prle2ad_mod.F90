@@ -18,14 +18,14 @@ SUBROUTINE PRLE2AD(KM,PLEPO)
 !        -------------------   PLEPO - Legendre polonomial for zonal
 !                                      wavenumber KM
 
-!        Implicit arguments :  
+!        Implicit arguments :
 !        --------------------
 
 !     Method.
 !     -------
 
 !     Externals.   NONE
-!     ----------  
+!     ----------
 
 !     Reference.
 !     ----------
@@ -45,10 +45,11 @@ SUBROUTINE PRLE2AD(KM,PLEPO)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
-USE TPM_DIM
-USE TPM_DISTR
-USE TPM_FIELDS
-USE TPM_GEOMETRY
+USE TPM_DIM         ,ONLY : R
+USE TPM_DISTR       ,ONLY : D
+USE TPM_FIELDS      ,ONLY : F
+USE TPM_GEOMETRY    ,ONLY : G
+!
 
 IMPLICIT NONE
 

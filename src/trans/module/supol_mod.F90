@@ -16,7 +16,7 @@ SUBROUTINE SUPOL(KNSMAX,PDDMU,PFN,PDDPOL,PDDA,PDDC,PDDD,PDDE,PDDH,PDDI)
 !        --------------------
 !        KNSMAX    :  Truncation  (triangular)                            [in]
 !        PDDMU     :  Abscissa at which the polynomials are computed (mu) [in]
-!        PFN       :  Fourier coefficients of series expansion 
+!        PFN       :  Fourier coefficients of series expansion
 !                     for the ordinary Legendre polynomials               [in]
 !        PDDPOL    :  Polynomials (the first index is m and the second n) [out]
 !        PDDA to PDDI: intermediate precomputed quantities (see caller)   [in]

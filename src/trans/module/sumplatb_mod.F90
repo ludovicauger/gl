@@ -14,7 +14,7 @@ SUBROUTINE SUMPLATB(KDGSA,KDGL,KPROCA,KLOENG,LDSPLIT,LDFOURIER,&
 !        *CALL* *SUMPLATB *
 
 !     Explicit arguments - input :
-!     -------------------- 
+!     --------------------
 !                          KDGSA      -first latitude (grid-space)
 !                                      (may be different from NDGSAG)
 !                          KDGL       -last  latitude
@@ -24,7 +24,7 @@ SUBROUTINE SUMPLATB(KDGSA,KDGL,KPROCA,KLOENG,LDSPLIT,LDFOURIER,&
 !                          LDFOURIER  -true for fourier space partitioning
 
 !     Explicit arguments - output:
-!     -------------------- 
+!     --------------------
 !                          KMEDIAP    -mean number of grid points per PE
 !                          KRESTM     -number of PEs with one extra point
 !                          KINDIC     -intermediate quantity for 'sumplat'
@@ -57,7 +57,7 @@ SUBROUTINE SUMPLATB(KDGSA,KDGL,KPROCA,KLOENG,LDSPLIT,LDFOURIER,&
 
 USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
 
-USE ABORT_TRANS_MOD
+!USE ABORT_TRANS_MOD
 
 IMPLICIT NONE
 
@@ -108,7 +108,6 @@ ELSE
   ENDDO
 
 ENDIF
-  
 IMEDIA = SUM(ICOST(KDGSA:KDGL))
 KMEDIAP = IMEDIA / KPROCA
 KRESTM = IMEDIA - KMEDIAP * KPROCA
@@ -134,18 +133,17 @@ IF (LDSPLIT) THEN
         ITOT = ITOT+ICOST(JGL)
       ELSEIF(ITOT+ICOST(JGL) == ICOMP) THEN
         IREST = 0
-        KLAST(JA) = JGL 
+        KLAST(JA) = JGL
         KINDIC(JA) = 0
         EXIT
       ELSE
         IREST =  ICOST(JGL) -(ICOMP-ITOT)
-        KLAST(JA) = JGL 
+        KLAST(JA) = JGL
         KINDIC(JA) = JGL
         EXIT
       ENDIF
     ENDDO
   ENDDO
-  
 ELSE
 
   KINDIC(:) = 0
@@ -176,10 +174,8 @@ ELSE
     IPP(:) = IPP1(:)
     IMAXIOL = IMAXI
   ENDDO
-  
 !       make the distribution more uniform
 !       ----------------------------------
-  
   IFIRST(1) = 0
   IF (KLAST(1) > 0) IFIRST(1) = 1
   DO JA=2,KPROCA
@@ -189,11 +185,9 @@ ELSE
       IFIRST(JA) = 0
     ENDIF
   ENDDO
-  
   LLDONE = .FALSE.
   DO WHILE( .NOT.LLDONE )
     LLDONE = .TRUE.
-  
     DO JA=1,KPROCA-1
       IF (IPP(JA) > IPP(JA+1)) THEN
         IF (IPP(JA)-IPP(JA+1)  >  IPP(JA+1) + 2 *&
@@ -226,8 +220,6 @@ ELSE
       ENDIF
     ENDDO
   ENDDO
-  
 ENDIF
-  
 END SUBROUTINE SUMPLATB
 END MODULE SUMPLATB_MOD

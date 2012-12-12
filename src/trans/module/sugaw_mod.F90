@@ -4,11 +4,11 @@ SUBROUTINE SUGAW(KN,PFN,PL,PDL,PW)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
-USE TPM_CONSTANTS ,ONLY : RA
+USE TPM_CONSTANTS   ,ONLY : RA
 
-USE TPM_GEN
-USE GAWL_MOD
-USE ABORT_TRANS_MOD
+USE TPM_GEN         ,ONLY : NOUT
+USE GAWL_MOD        ,ONLY : GAWL
+USE ABORT_TRANS_MOD ,ONLY : ABORT_TRANS
 
 !**** *SUGAW * - Routine to initialize the Gaussian
 !                 abcissa and the associated weights
@@ -105,7 +105,7 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-!*      2. Computes roots and weights for transformed theta 
+!*      2. Computes roots and weights for transformed theta
 !          ------------------------------------------------
 
 ZEPS = EPSILON(Z)

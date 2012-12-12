@@ -5,12 +5,11 @@ SUBROUTINE PRFI1(KM,KF_UV,KF_SCALARS,PIA,PSPVOR,PSPDIV,PSPSCALAR,&
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
-USE TPM_DISTR
-USE TPM_TRANS
+!USE TPM_DISTR
+!USE TPM_TRANS
 
-USE PRFI1B_MOD
+USE PRFI1B_MOD      ,ONLY : PRFI1B
 
-#ifdef DOC
 
 !**** *PRFI1* - Prepare spectral fields for inverse Legendre transform
 
@@ -54,7 +53,6 @@ USE PRFI1B_MOD
 !        Original : 00-02-01 From PRFI1 in IFS CY22R1
 
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

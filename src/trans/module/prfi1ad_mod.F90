@@ -5,12 +5,11 @@ SUBROUTINE PRFI1AD(KM,KF_UV,KF_SCALARS,PIA,PSPVOR,PSPDIV,PSPSCALAR,&
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
-USE TPM_DISTR
-USE TPM_TRANS
+!USE TPM_DISTR
+!USE TPM_TRANS
 
-USE PRFI1BAD_MOD
+USE PRFI1BAD_MOD   ,ONLY : PRFI1BAD
 
-#ifdef DOC
 
 !**** *PRFI1AD* - Prepare spectral fields for inverse Legendre transform
 
@@ -54,7 +53,6 @@ USE PRFI1BAD_MOD
 !        Original : 00-02-01 From PRFI1AD in IFS CY22R1
 
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -93,7 +91,7 @@ ENDIF
 
 IF(KF_SCALARS > 0)THEN
   IFIRST = ILAST+1
-  ILAST  = IFIRST - 1 + 2*KF_SCALARS 
+  ILAST  = IFIRST - 1 + 2*KF_SCALARS
   CALL PRFI1BAD(KM,PIA(:,IFIRST:ILAST),PSPSCALAR(:,:),KF_SCALARS,KFLDPTRSC)
 ENDIF
 

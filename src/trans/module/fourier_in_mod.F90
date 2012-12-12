@@ -16,7 +16,7 @@ SUBROUTINE FOURIER_IN(PREEL,KFIELDS,KGL)
 !     --------------------  KFIELDS - number of fields
 !
 !     Externals.  None.
-!     ----------  
+!     ----------
 
 !     Author.
 !     -------
@@ -30,12 +30,12 @@ SUBROUTINE FOURIER_IN(PREEL,KFIELDS,KGL)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
-USE TPM_DISTR
-USE TPM_TRANS
-USE TPM_GEOMETRY
-
+USE TPM_DISTR       ,ONLY : D, MYSETW
+USE TPM_TRANS       ,ONLY : FOUBUF
+USE TPM_GEOMETRY    ,ONLY : G
+!
 IMPLICIT NONE
-
+!
 INTEGER(KIND=JPIM),INTENT(IN) :: KFIELDS,KGL
 
 REAL(KIND=JPRB), INTENT(OUT) :: PREEL(:,:)

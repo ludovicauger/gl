@@ -4,10 +4,9 @@ SUBROUTINE PRFI1B(KM,PIA,PSPEC,KFIELDS,KFLDPTR)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
-USE TPM_DIM
-USE TPM_DISTR
+USE TPM_DIM         ,ONLY : R
+USE TPM_DISTR       ,ONLY : D
 
-#ifdef DOC
 
 !**** *PRFI1* - Prepare spectral fields for inverse Legendre transform
 
@@ -51,7 +50,6 @@ USE TPM_DISTR
 !        Original : 00-02-01 From PRFI1B in IFS CY22R1
 
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

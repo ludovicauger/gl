@@ -4,12 +4,11 @@ SUBROUTINE PRLE1(KM,PLEPO)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
-USE TPM_DIM
-USE TPM_DISTR
-USE TPM_FIELDS
-USE TPM_GEOMETRY
+USE TPM_DIM         ,ONLY : R
+USE TPM_DISTR       ,ONLY : D
+USE TPM_FIELDS      ,ONLY : F
+USE TPM_GEOMETRY    ,ONLY : G
 
-#ifdef DOC
 
 !**** *PRLE1* - Prepare Legendre polonomials for inverse tranform.
 
@@ -26,14 +25,14 @@ USE TPM_GEOMETRY
 !        -------------------   PLEPO - Legendre polonomial for zonal
 !                                      wavenumber KM
 
-!        Implicit arguments : 
+!        Implicit arguments :
 !        --------------------
 
 !     Method.
 !     -------
 
 !     Externals.   None
-!     ----------   
+!     ----------
 
 !     Reference.
 !     ----------
@@ -47,7 +46,6 @@ USE TPM_GEOMETRY
 !     --------------
 !        Original : 00-02-01 From PRLE1 in IFS CY22R1
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

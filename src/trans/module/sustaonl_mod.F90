@@ -14,7 +14,7 @@ SUBROUTINE SUSTAONL(KMEDIAP,KRESTM,LDWEIGHTED_DISTR,PWEIGHT,PMEDIAP,KPROCAGP)
 !     ----------
 !        *CALL* *SUSTAONL *
 
-!        Explicit arguments : 
+!        Explicit arguments :
 !        --------------------
 !                     KMEDIAP    - mean number of grid points per PE
 !                     KRESTM     - number of PEs with one extra point
@@ -53,21 +53,21 @@ SUBROUTINE SUSTAONL(KMEDIAP,KRESTM,LDWEIGHTED_DISTR,PWEIGHT,PMEDIAP,KPROCAGP)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE MPL_MODULE
 
-USE TPM_GEN
-USE TPM_DIM
-USE TPM_GEOMETRY
-USE TPM_DISTR
+USE MPL_MODULE  ,ONLY : MPL_ALLGATHERV, MPL_RECV, MPL_SEND
 
-USE SET2PE_MOD
-USE ABORT_TRANS_MOD
-USE EQ_REGIONS_MOD
+USE TPM_GEN         ,ONLY : NOUT, NPRINTLEV
+USE TPM_DIM         ,ONLY : R
+USE TPM_GEOMETRY    ,ONLY : G
+USE TPM_DISTR       ,ONLY : D, LEQ_REGIONS, MTAGPART, NPRCIDS, MYPROC, NPROC
 
+USE SET2PE_MOD      ,ONLY : SET2PE
+USE ABORT_TRANS_MOD ,ONLY : ABORT_TRANS
+USE EQ_REGIONS_MOD  ,ONLY : MY_REGION_NS, MY_REGION_EW,           &
+     &                      N_REGIONS, N_REGIONS_EW, N_REGIONS_NS
+!
 IMPLICIT NONE
-
-
-!     DUMMY 
+!     DUMMY
 INTEGER(KIND=JPIM),INTENT(IN) :: KMEDIAP
 INTEGER(KIND=JPIM),INTENT(IN) :: KRESTM
 REAL(KIND=JPRB),INTENT(IN)    :: PWEIGHT(:)
@@ -200,7 +200,6 @@ DO JB=1,N_REGIONS(MY_REGION_NS)
           ENDIF
         ENDIF
       ENDDO
-  
       IF (INXLAT >= I1 .AND. INXLAT <= I2) THEN
         IGL=D%NPTRFLOFF+INXLAT
         IF (D%NSTA(IGL,JB) == 0) THEN
@@ -230,7 +229,6 @@ DO JB=1,N_REGIONS(MY_REGION_NS)
           ENDIF
         ENDIF
       ENDDO
-  
       IF (INXLAT >= I1 .AND. INXLAT <= I2) THEN
         IGL=D%NPTRFLOFF+INXLAT
         IF (D%NSTA(IGL,JB) == 0) THEN
