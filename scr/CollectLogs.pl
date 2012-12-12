@@ -2,7 +2,8 @@
 # A (previous) family name is in environment variable FROM
 # (may contain "../" and "./", but these are useless and will be stripped).
 # Collect all log files from that previous family, depth is irrelevant.
-# Write them to $CYCLEDIR/HM_$FROM_$DTG.html if $CYCLEDIR is a directory, else to HM_$FROM.html
+# Write them to $CYCLEDIR/HM_$FROM_$DTG.html if $CYCLEDIR is a directory,
+# else to HM_$FROM.html or to HM_${FROM}_${WHEN}.html if $WHEN is set.
 # The files $CYCLEDIR/HM_$FROM_$DTG.html are copied to $ARCHIVE
 # author: Gerard Cats, 29 June 2000. 
 # Modified and simplified for Harmonie by Trygve Aspelien (met.no) in September 2010,
@@ -15,6 +16,11 @@ push @INC,split(":",$ENV{PATH});
 foreach $var ( qw/ DTG EXP FROM CYCLEDIR JOBOUTDIR HM_DATA /) {
    die "$var not in the environment; stopped" unless (exists $ENV{$var});
    $$var=$ENV{$var};
+}
+if ( exists $ENV{WHEN} ) {
+   $when = '_' . $ENV{WHEN};
+} else {
+   $when = '';
 }
 
 # a delay to allow files to be completed
@@ -48,7 +54,7 @@ find(\&wanted,@path);
 if ( $DTG =~ /^\d{10}$/ ) {
   $doc = "HM_${from}_$DTG.html";
 } else {
-  $doc = "HM_${from}.html";
+  $doc = "HM_${from}${when}.html";
 }
 
 open(DOC,">$doc") || die "$0: cannot open $doc: $!; stopped";

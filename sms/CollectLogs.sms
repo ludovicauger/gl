@@ -7,6 +7,8 @@ CollectLogs.sms
 
 [ ${SMSTRYNO-1} -gt 1 ] && sleep 15
 
+export WHEN=$( date '+%%Y%%m%%d-%%H%%M%%S' )
+
 %ENVT% perl -S CollectLogs.pl %ARGS%
 
 eval %ENVT%
@@ -41,7 +43,7 @@ if [ "$COMPCENTRE" == "ECMWF" -a "$ARCHIVE_ECMWF" == "yes" ] ; then
 
     # Archive the log file
 
-    log="$HM_DATA/HM_${FROM}.html"
+    log="$HM_DATA/HM_${FROM}_${WHEN}.html"
     if [ -f $log ] ; then
       file=$( basename $log )
       Access_lpfs -to $log ${ECFSLOC}:${HM_EXP}/$file
