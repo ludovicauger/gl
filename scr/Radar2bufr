@@ -20,8 +20,7 @@ set -x
 $MKDIR $WRK/radarbufr
 
 # Input data
-#RADARECFS=ec:/smx/radar_data
-RADARECFS=/nobackup/smhid9/sm_ridal/radardata
+RADARECFS=ec:/smx/radar_data
 
 # Location of radar data on disk
 $MKDIR $WRK/radar
@@ -40,23 +39,23 @@ echo $DATE
 # end conrad needs one input file per elevation angle
 #
 
-for COUNTRY in SE ; do
+for COUNTRY in SE NL IRE ; do
 
  case $COUNTRY in
 
   SE)
    FOUND_SE_DATA=0  # related to fix below
-   for file in `ls $RADARECFS/$COUNTRY/*.tgz | awk '{print $1}'`
-   do 
+   #At ECMWF
+   for file in `els $RADARECFS/$COUNTRY/*.tgz | awk '{print $9}'`
+      do 
    echo $file
-     if [ `basename $file` == "${DATE}_sweass.tgz" ] ; then
+     if [ `basename $file` == "${DATE}.tgz" ] ; then
        FOUND_SE_DATA=1  # related to fix below
    $MKDIR $RADARTMP/$COUNTRY 
-   if [ ! -s $RADARTMP/$COUNTRY/${DATE}_sweass.tgz ] ; then
-#     ecp -o $RADARECFS/$COUNTRY/$DATE.tgz $RADARTMP/$COUNTRY
-     cp $RADARECFS/$COUNTRY/${DATE}_sweass.tgz $RADARTMP/$COUNTRY
+   if [ ! -s $RADARTMP/$COUNTRY/${DATE}.tgz ] ; then
+     ecp -o $RADARECFS/$COUNTRY/$DATE.tgz $RADARTMP/$COUNTRY
      cd $RADARTMP/$COUNTRY
-     gzip -cd ${DATE}_sweass.tgz | tar xvf -
+     gzip -cd ${DATE}.tgz | tar xvf -
      cd -
    fi
 
@@ -114,10 +113,7 @@ EOF
 
    $BINDIR/conrad_main
 
-#   mv $R.bfr* $WRK/radarbufr/$R.bfr
    mv *.bfr* $WRK/radarbufr/.
-
-#   exit 1
 
    done
    fi
@@ -240,46 +236,6 @@ EOF
 
 
 done
-
-#if [ $FOUND_SE_DATA -eq 1 ] ; then
-# Temporary fix. Should be made in RunBatodb
-#if [ -f $WRK/radarbufr/ang.bfr ]; then
-#  mv $WRK/radarbufr/ang.bfr $WRK/radarbufr/02606.bfr
-#fi
-#if [ -f $WRK/radarbufr/ase.bfr ]; then
-#  mv $WRK/radarbufr/ase.bfr $WRK/radarbufr/02588.bfr
-#fi
-#if [ -f $WRK/radarbufr/arl.bfr ]; then
-#  mv $WRK/radarbufr/arl.bfr $WRK/radarbufr/02451.bfr
-#fi
-#if [ -f $WRK/radarbufr/hud.bfr ]; then
-#  mv $WRK/radarbufr/hud.bfr $WRK/radarbufr/02334.bfr
-#fi
-#if [ -f $WRK/radarbufr/kkr.bfr ]; then
-#  mv $WRK/radarbufr/kkr.bfr $WRK/radarbufr/02666.bfr
-#fi
-#if [ -f $WRK/radarbufr/kir.bfr ]; then
-#  mv $WRK/radarbufr/kir.bfr $WRK/radarbufr/02032.bfr
-#fi
-#if [ -f $WRK/radarbufr/lek.bfr ]; then
-#  mv $WRK/radarbufr/lek.bfr $WRK/radarbufr/02430.bfr
-#fi
-#if [ -f $WRK/radarbufr/lul.bfr ]; then
-#  mv $WRK/radarbufr/lul.bfr $WRK/radarbufr/02092.bfr
-#fi
-#if [ -f $WRK/radarbufr/ovi.bfr ]; then 
-#  mv $WRK/radarbufr/ovi.bfr $WRK/radarbufr/02262.bfr
-#fi
-#if [ -f $WRK/radarbufr/osu.bfr ]; then
-#  mv $WRK/radarbufr/osu.bfr $WRK/radarbufr/02200.bfr
-#fi
-#if [ -f $WRK/radarbufr/var.bfr ]; then
-#  mv $WRK/radarbufr/var.bfr $WRK/radarbufr/02600.bfr
-#fi
-#if [ -f $WRK/radarbufr/vil.bfr ]; then
-#  mv $WRK/radarbufr/vil.bfr $WRK/radarbufr/02570.bfr
-#fi
-#fi
 
 # Normal exit
 cd ..
