@@ -175,6 +175,7 @@ if( ( &Env('ANAATMO','@EEE@') eq 'none' or &Env('ANAATMO','@EEE@') eq 'blending'
 endif
             task RunInit
             task Radar2bufr 
+               complete ( ( $ENV{RADAR_OBS} eq '0' ) )
             task RunBatodb 
                trigger ( RunInit == complete and Radar2bufr == complete )
     if( '@EEE@' ne '-1' )
