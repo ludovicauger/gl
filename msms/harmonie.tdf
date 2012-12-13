@@ -437,7 +437,7 @@ endloop # ENSMBR
          edit ENVT 'FROM=Date'
 
       task LogProgress
-         trigger ( Cycle == complete )
+         trigger ( Cycle == complete and CollectLogs == complete )
 
       endfamily # Hour
    endfamily # Date
@@ -511,17 +511,6 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                complete [ $ENV{FIELDMONITOR} eq 'no' ]
                task Field_monitor
             endfamily # Field_monitor
-            family Disk_cleaning
-               trigger ( Field_monitor == complete )
-               task SaniDisk
-if( $ENV{HOST1} )
-               task SaniDisk_host1
-endif
-            endfamily # Disk_cleaning
-            task Archive_ecgate
-               trigger ( Disk_cleaning == complete )
-               complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{ARCHIVE_ECMWF} eq 'no' ]
-               edit SMSTRIES 2
     if( '@EEE@' ne '-1' )
          endfamily # Mbr@EEE@
     endif
@@ -529,13 +518,28 @@ endif
 endloop # ENSMBR
       endfamily # Cycle
 
+      family Disk_cleaning
+         trigger ( Cycle == complete )
+         task SaniDisk
+if( $ENV{HOST1} )
+         task SaniDisk_host1
+endif
+      endfamily # Disk_cleaning
+      task Archive_ecgate
+         trigger ( Disk_cleaning == complete )
+         complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{ARCHIVE_ECMWF} eq 'no' ]
+         edit SMSTRIES 2
+
       task CollectLogs
-         trigger ( Cycle == aborted or Cycle == complete )
+         trigger ( ( Cycle == complete and Disk_cleaning == complete and \
+                     Archive_ecgate == complete ) or \
+                   ( Cycle == aborted or Disk_cleaning == aborted or Archive_ecgate == aborted ) )
          edit ENVT 'FROM=Postprocessing' 
 
       task LogProgress
          edit PP PP
-         trigger ( Cycle == complete )
+         trigger ( Cycle == complete and Disk_cleaning == complete and \
+                   Archive_ecgate == complete and CollectLogs == complete )
 
       endfamily # Hour
 
