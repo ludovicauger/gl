@@ -1,3 +1,4 @@
+# Config file for gl using grib_api
 ARCH=vilje
 
 
@@ -5,15 +6,14 @@ ARCH=vilje
 MACHINECPP :=
 CPP        := /lib/cpp -E -traditional
 
-DEBUGFLAGS := -check all -O0 -ftrapuv  -align all -g
-
 # C
-CC      := icc
-CCFLAGS :=  -O2 -m64   -g  $(MACHINECPP) 
+CC      := gcc 
+CCFLAGS := -O0 -g  $(MACHINECPP) 
 
 # Fortran
 FC := ifort
-MYFCFLAGS := -O2 -m64 -traceback -g -i4 -r8 -DLITTLE_ENDIAN -convert big_endian
+MYFCFLAGS := -O2 -traceback -g -pc 64 -noauto -convert big_endian -assume byterecl -fpic -fpe0 -fp-model strict -ftz  -DLITTLE_ENDIAN 
+
 
 # Modules
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
@@ -21,7 +21,7 @@ MODEXT := mod
 
 # Link
 LD          := $(FC)
-LDFLAGS     := -O2 -traceback -g 
+LDFLAGS     := -g -traceback -nothreads -fp-stack-check 
 
 # AR
 AR      := ar
@@ -37,23 +37,28 @@ RMDIR   := rmdir
 #
 
 ALADINFLAG := -DALADIN
+NETCDFFLAG := -DUSE_NETCDF
 
 ifeq ($(ALADINFLAG),-DALADIN)
-
-
-FAPATH ?= $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)
+FAPATH ?= $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION) 
 FAINC_PATH ?= $(FAPATH)
 FALIB_PATH ?= $(FAPATH)/lib
 
 include $(ROOTDIR)/config/mod_inc_list
 
-FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbip.local -larp.local -ltal.local -ltfl.local -lxla.local -lxrd.local -lsurfex.local -lmse.local -lmpa.local -Xlinker -\)
+FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbip.local -larp.local -ltal.local -ltfl.local -lxla.local -lxrd.local -lsurfex.local -lmse.local -Xlinker -\)
 
 endif
 
+ifeq ($(NETCDFFLAG),-DUSE_NETCDF)
+NCLIB := -L$(NETCDF_DIR)/lib -lnetcdf -lnetcdff -Wl,-rpath=$(NETCDF_DIR)/lib
+NCINC := -I$(NETCDF_DIR)/include/
+NCMOD := -I$(NETCDF_DIR)/include/
+endif
+
 # Flags
-FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(NETCDF_DIR)/include -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod
-CPPFLAGS := -DSFX_NETCDF $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DLITTLE_ENDIAN
+FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) $(NCMOD) -I$(ROOTDIR)/inc -module $(ROOTDIR)/$(ARCH)/mod
+CPPFLAGS := $(ALADINFLAG) $(NETCDFFLAG) -I$(ROOTDIR)/inc $(FAINC) $(NCINC) -DLITTLE_ENDIAN
 
 # depf90mod.x search extensions ( -f is default )
 MODEXTS=-E F90 -E F -E f90
