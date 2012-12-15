@@ -12,7 +12,7 @@ sub get_job
    $TARGETNODE  = $SMSHOST;
    $host        = 0;
 
-   $nprocx=1;
+   $nprocx=2;
    $nprocy=4;
    $nproc=$nprocx*$nprocy;
    # Create default job with keywords
@@ -40,10 +40,10 @@ sub get_job
 
    # Scalar jobs
    @scalar_list = ('Climate','ClimateInter','e927_bd','hir2aro','Prep_ini_surfex',
-                   'Prepare_pgd_fa','Prepare_pgd_lfi','Postpp','RunBatodb','RunCanari');
+                   'Prepare_pgd_fa','Prepare_pgd_lfi','Postpp','RunBatodb');
 
    # Parallell jobs
-   @par_list    = ('Forecast');
+   @par_list    = ('Forecast','RunCanari','RunScreening','RunMinim');
 
    %job_list    = () ;
    &build_list() ;
