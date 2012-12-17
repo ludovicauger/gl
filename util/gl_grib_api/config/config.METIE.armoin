@@ -42,8 +42,8 @@ ifeq ($(ALADINFLAG),-DALADIN)
 
 # Some default settings for environment variables
 MAKEUP     ?= no
-GRIB_API_LIB  ?= -L/users/library/package/grib_api/1.9.9/intel/lib/ -lgrib_api_f90 -lgrib_api
-GRIB_API_INCLUDE  ?= -I/users/library/package/grib_api/1.9.9/intel/include
+GRIB_API_LIB  ?= -L/users/library/metlib/grib_api/1.9.16/intel/lib/ -lgrib_api_f90 -lgrib_api
+GRIB_API_INCLUDE  ?= -I/users/library/metlib/grib_api/1.9.16/intel/include
 
 ifeq ($(MAKEUP),yes)
 FAPATH     ?= $(HM_LIB)/$(ARCH)
