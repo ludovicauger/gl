@@ -93,7 +93,7 @@ FAINC   :=                      -I$(FAINC_PATH)/src/local/tal/interface \
                                 -I$(FAINC_PATH)/src/main/.intfb/arp
 
 
-FALIB   := -L$(FALIB_PATH) -lbip.local -lxrd.local -ltal.local -ltfl.local -lxla.local -larp.local -L/c1a/ms_perm/hirlam/harmonie/lib -lmpidummy
+FALIB   := -L$(FALIB_PATH) -lbip.local -lxrd.local -ltal.local -ltfl.local -lxla.local -larp.local -L/project/hirald/auxlibs/lib/ -lmpidummy
 EMOSLIB := -L/usr/local/lib/metaps/lib/000381 -lemos.R64.D64.I32
 
 endif

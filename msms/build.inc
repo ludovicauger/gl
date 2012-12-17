@@ -44,7 +44,6 @@ else
             trigger ( ../Build_master == complete )
          task Make_conrad
            complete ( ( $ENV{RADAR_OBS} eq '0' ) )
-           trigger ( ../Build_master == complete )
          task Make_monitor
          task Make_oulan
   if( $ENV{HOST0} =~ /^ecga/ )

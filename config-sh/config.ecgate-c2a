@@ -15,7 +15,7 @@ export DR_HOOK=1
 
 # lvfs: large volatile file system, should be fast
    HOST0=`uname -n` export HOST0
-   export SMSHOST=ecgate
+   SMSHOST=${SMSHOST-$HOST0}       # default is to run on HOST0
 
 # at ECMWF, define second, compute host:
    hostc=c2a			# compute host
