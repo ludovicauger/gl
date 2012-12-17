@@ -7,7 +7,6 @@
 #
 . header.sh
 
-
 #
 # Create working directory
 #
@@ -39,6 +38,13 @@ WEBCALL="$HM_LIB/util/monitor/WebgraF/bin/WebgraF -p $EXP -b $EXTRARCH/WebgraF"
 
 # Create a copy of WebgraF
 $WEBCALL -I "Monitoring for $EXP"
+
+# Build interface for satellite monitoring if requested
+set +e
+do_sabimon=`echo $OBSMONITOR | grep -c ":sabimon:"`
+set -e
+
+if [ $do_sabimon -eq 1 ] ; then
 
 cat > amsuaarea.js << EOF
 title='HARMONIE maps of amsua departures and bias-correction'
@@ -83,7 +89,10 @@ EOF
 
 $WEBCALL -e amsubarea -f amsubarea.js
 
+fi
 
+
+# Build interface for standard monitoring
 cat > obstat.js << EOF
 title='HARMONIE usage maps and departues of conventional observations'
 
@@ -192,6 +201,8 @@ cat  >rejstat.dat <<**EOF**
   $WEBCALL -e obstat -f fig.tar
   rm -f *.ps *.png fig.tar
 
+if [ $do_sabimon -eq 1 ] ; then
+
   #######################################################
   #               SATELITE ATOVS AMSUA                  #
   #######################################################
@@ -285,6 +296,8 @@ cat  >rejstat.dat <<**EOF**
   rm -f *.ps *.png fig.tar
 
   $WEBCALL -t
+
+fi 
 
 else
   echo "No CCMA or ECMA exist!"

@@ -69,11 +69,11 @@ $WEBCALL -I "Monitoring for $EXP"
 
 # Define time range [DTGS:$DTG] and [$MONTHS:$MONTH] for the average plots
 BACK=-240
-DTGS=$( mandtg $DTG + $BACK )
+MONTH=$( echo $DTG | cut -c1-6 )
+DTGS=${MONTH}0100
 [[ $DTGS -lt $DTGBEG ]] && DTGS=$DTGBEG
 
-MONTH=$( echo $DTG | cut -c1-6 )
-MONTHS=$( echo $DTGS | cut -c1-6 )
+MONTHS=$( echo $DTGBEG | cut -c1-6 )
 NSEARCH=5
 
 HH=$(( $(( $DTG % 100 ))  %  $FCINT ))
@@ -82,11 +82,11 @@ while [ $HH -lt $(( 24 - $FCINT )) ] ;do
   HH=$(( $HH + $FCINT ))
   HOURS="$HOURS $( perl -e "printf('%2.2i', '$HH')" )"
 done
-HOURS="'$( echo $HOURS | sed "s/ /\',\'/g" )'"
+HOURS=\'$( echo $HOURS | sed "s/ /\',\'/g" )\'
 
 
 # Scan the log files
-find $ARCHIVE -name "HM_Date_*.html" | xargs -l1 Scan_harmonie_log.pl
+Scan_harmonie_log.pl $ARCHIVE_ROOT/log/HM_Date_${DTG}.html || exit
 
 # Plot the gpnom, spnorm and CPU
 if [ -s gpnorm_$DTG.dat -o -s spnorm_$DTG.dat ] ; then
@@ -106,7 +106,7 @@ if [ -s gpnorm_$DTG.dat -o -s spnorm_$DTG.dat ] ; then
  GP=$( head -1 gpnorm_$DTG.dat | sed "s/# //" | sed "s/EZDIAG[0-9][0-9] //g" )
  SP=$( head -1 spnorm_$DTG.dat | sed "s/# //" )
 
- LABEL="'$( echo $GP $SP | sed "s/ /\',\'/g" )'"
+ LABEL=\'$( echo $GP $SP | sed "s/ /\',\'/g" )\'
  webdef 'Gridpoint and spectral norms evolutaion and average values' norms
  $WEBCALL -e norms -f plots.tar
  $WEBCALL -e norms -f input.js
@@ -125,7 +125,7 @@ if [ -s gpnorm_$DTG.dat -o -s spnorm_$DTG.dat ] ; then
 
  tar cvf plots.tar *.png
 
- LABEL="'CPU'"
+ LABEL=\'CPU\'
  webdef 'CPU cost' $NORM
  $WEBCALL -e $NORM -f plots.tar
  $WEBCALL -e $NORM -f input.js
@@ -142,10 +142,8 @@ if [ -s surfass_$DTG.dat ] ; then
  # Surface assimilation
  norm_plot.pl -t surfass -d $DTG -ds $DTGS || exit
  tar cvf plots.tar *.png
- LABEL="'$( head -1 surfass_$DTG.dat | sed "s/# //" | sed "s/ /\',\'/g" )'"
+ LABEL=\'$( head -1 surfass_$DTG.dat | sed "s/# //" | sed "s/ /\',\'/g" )\'
  
- echo $LABEL
-
 cat > input.js << EOF
 title='Surface assimilation increments'
 

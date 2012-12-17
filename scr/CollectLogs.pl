@@ -121,11 +121,11 @@ print DOC &html_tail;
 close(DOC);
 
 # Archive if in a Date:Hour loop. Other logs are in HM_DATA
-if ( $DTG =~ /^\d{10}$/ ) {
-  print "Archiving $doc in $ENV{ARCHIVE}\n";
-  system("mkdir -p $ENV{ARCHIVE}") unless (-d $ENV{ARCHIVE});
-  system("mv $doc $ENV{ARCHIVE}");
-}
+# Move the file to the log archive
+$archive="$ENV{ARCHIVE_ROOT}/log";
+print "Archiving $doc in $archive\n";
+system("mkdir -p $archive") unless (-d $archive);
+system("mv $doc $archive");
 
 $nfailed = 0 if $ENV{noABTonABT};
 if ( $nfailed ) {

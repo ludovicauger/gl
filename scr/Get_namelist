@@ -37,14 +37,14 @@ if [ $NAMELIST == ALL ] ; then
  TARGET=""
 
  # Set some default values
- DYNAMICS=${DYNAMICS-nh}
- SURFACE=${SURFACE-surfex}
- PHYSICS=${PHYSICS-arome}
- MASS_FLUX_SCHEME=${MASS_FLUX_SCHEME-edmfm}
- SURFEXOUTPUT=${SURFEXOUTPUT-large}
- CISBA=${CISBA-3-L}
- LNOEXTZ=${LNOEXTZ-.FALSE.}
- DOMAIN=${DOMAIN-TEST}
+ DYNAMICS=${DYNAMICS-nh}                       # h|nh
+ SURFACE=${SURFACE-surfex}                     # surfex|old_surface
+ PHYSICS=${PHYSICS-arome}                      # arome|alaro|aladin
+ MASS_FLUX_SCHEME=${MASS_FLUX_SCHEME-edmfm}    # edmfm|edkf
+ SURFEXOUTPUT=${SURFEXOUTPUT-large}            # large|small|none
+ CISBA=${CISBA-3-L}                            # 2-L|3-L
+ LNOEXTZ=${LNOEXTZ-.FALSE.}                    # .TRUE.|.FALSE.
+ DOMAIN=${DOMAIN-TEST}                         # Any domain
  LATC=${LATC-LATC}
  LONC=${LONC-LONC}
  LAT0=${LAT0-LAT0}
@@ -54,12 +54,14 @@ if [ $NAMELIST == ALL ] ; then
  NDLUXG=${NLUXG-NDLUXG}
  SINLAT0=${SINLAT0-SINLAT0}
  BDINT=${BDINT-3}
- LMPOFF=${LMPOFF-.FALSE.}
+ LMPOFF=${LMPOFF-.FALSE.}                      # .FALSE.|.TRUE.
  TSTEP=${TSTEP-60}
  SURFEX_PREP=${SURFEX_PREP-no}
- SIMULATION_TYPE=${SIMULATION_TYPE-nwp}
+ SIMULATION_TYPE=${SIMULATION_TYPE-nwp}        # nwp|climate
  INLINE_FULLPOS=${INLINE_FULLPOS-no}	
- LFPOS=${LFPOS-no}	
+ LFPOS=${LFPOS-.FALSE.}	                       # .FALSE.|.TRUE.
+ L_GATHERV_WRGP=${L_GATHERV_WRGP-.FALSE.}      # .FALSE.|.TRUE.
+ CROUGH=${CROUGH-"'Z01D'"}                     # "'Z01D'"|"'BE04'"
 
 else
  LMPOFF=${LMPOFF-.FALSE.}
@@ -211,7 +213,7 @@ for NAMELIST in $NAMELISTS ; do
  # Generate the namelist
  TARGET=${TARGET:-namelist_$NAMELIST}
  echo "Generate namelist for $NAMELIST"
- $HM_LIB/nam/gen_namelist.pl $NAMELIST_CONFIG > $TARGET || { echo "Could not create $TARGET" ; exit 1 ; } 
+ ./gen_namelist.pl $NAMELIST_CONFIG > $TARGET || { echo "Could not create $TARGET" ; exit 1 ; } 
 
  TARGET=""
 

@@ -19,6 +19,9 @@
 # From EXTRARCH: delete files $keep_ext before DTG
 # Assuming flat structure with files vfld$EXP$DTG.tar.gz and vobs$YMD.tar.gz 
 #
+# From LOGARCHIVE: delete files $keep_log before DTG
+# Assuming flat structure with files HM_*$DTG.html
+#
 # NOTE:
 # ONLY FOUND DIRECTORIES ARE DELETED AND IF THE ENVIRONMENT VARIABLE 
 # NOSANIDISK IS SET NO SANIDISK IS PERFORMED
@@ -37,6 +40,7 @@ my $keep_archive=-1;
 my $keep_extr=-1;
 my $keep_bd=-1;
 my $keep_ob=-1;
+my $keep_log=-1;
 
 ####################################
 
@@ -46,6 +50,7 @@ my @obfiles;
 my @bddirs;
 my @extrfiles;
 my @extrfiles_obs;
+my @logfiles;
 
 # skip any further processing in case of NOSANIDISK
 if ($ENV{NOSANIDISK}) {
@@ -119,6 +124,16 @@ if( $keep_bd >= 0) {
 }
 
 ##################################################################################
+# LOGFILES
+###################################################################################
+my $LOGARCHIVE="$ARCHIVE_ROOT/log";
+if ( $keep_log>=0){
+  print "Checking LOGFILES....\n";
+  print "keep_log: $keep_log hours for $LOGARCHIVE\n\n";
+  @logfiles=rmFilesDTGbrutal($LOGARCHIVE,$keep_log,"HM_",".html");
+}
+
+##################################################################################
 # OBSERVATIONS
 ###################################################################################
 if ($keep_ob >= 0){
@@ -133,7 +148,8 @@ if ($keep_ob >= 0){
 if ($keep_extr >= 0 ){
   print "Checking field extracts....\n";
   print "keep_extr: $keep_extr hours for $EXTRARCH\n\n";
-  @extrfiles=rmFilesDTG($EXTRARCH,$keep_extr,"vfldHM04exp",".tar.gz");
+  my $prefix = "vfld$ENV{EXP}" ;
+  @extrfiles=rmFilesDTG($EXTRARCH,$keep_extr,$prefix,".tar.gz");
   @extrfiles_obs=rmFilesDay($EXTRARCH,$keep_extr,"vobs",".tar.gz");
 }
 
@@ -192,13 +208,15 @@ if ( $keep_bd >= 0 ){
 
 if ( $keep_ob >= 0) {
   print "\nobservations to be removed:\n";
-  if ( @obfiles > 0 ){
+  if ( chdir($OBDIR)) {
+   if ( @obfiles > 0 ){
     foreach ( @obfiles ) { 
       print "rm  $_\n";
       unlink($_) || print "rm $_ failed: $!\n"; 
     };
-  }else{
+   }else{
     print "None\n";
+   }
   }
 }else{
   print "\nSanitising of observation files is de-activated\n\n"
@@ -206,25 +224,45 @@ if ( $keep_ob >= 0) {
 
 if ($keep_extr >= 0 ){
   print "\nextract files to be removed:\n";
-  if ( @extrfiles > 0 ){
+  if ( chdir($EXTRARCH)) {
+   if ( @extrfiles > 0 ){
     foreach ( @extrfiles ) {
       print "rm  $_\n";
       unlink($_) || print "rm $_ failed: $!\n";
     };
-  }else{
+   }else{
     print "No model extracts\n";
-  }
-  if ( @extrfiles_obs > 0 ){
+   }
+   if ( @extrfiles_obs > 0 ){
     foreach ( @extrfiles_obs ) {
       print "rm  $_\n";
       unlink($_) || print "rm $_ failed: $!\n";
     };
-  }else{
+   }else{
     print "No observations extracts\n";
+   }
   }
 }else{
   print "\nSanitising of extract files is de-activated\n\n"
 }
+
+if ($keep_log >= 0 ){
+  print "\nlog files to be removed:\n";
+  if ( chdir($LOGARCHIVE)) {
+   if ( @logfiles > 0 ){
+    foreach ( @logfiles ) {
+      print "rm  $_\n";
+      unlink($_) || print "rm $_ failed: $!\n";
+    };
+   }else{
+    print "No logfiles\n";
+   }
+  }
+}else{
+  print "\nSanitising of log files is de-activated\n\n"
+}
+
+
 
 #########################################################################
 #########################################################################
@@ -256,6 +294,39 @@ sub rmFilesDTG{
   }
   return @foundfiles;
 }
+#########################################################################
+#########################################################################
+#########################################################################
+sub rmFilesDTGbrutal{
+  my $dir=shift(@_);
+  my $keep=shift(@_);
+  my $prefix=shift(@_);
+  my $suffix=shift(@_);
+
+  my @foundfiles;
+
+  # Change directory to dir
+  if ( chdir($dir)) {
+
+    # loop over files in dir 
+    foreach (split /\s+/, `ls`) {
+      next if (-d $_);
+      # files are obsolete if verifying before DTG - $keep
+      if ( m(^($prefix)(.*)([0-9]{10})($suffix)) ) {
+        (my $d, my $t) = Newdatetime(DTG2datetime($3), $keep * 3600 );
+        if ( $d < $date || ( $d == $date && $t <= $time ) ) {
+          push (@foundfiles,$_);
+        }
+      }
+    }
+  } else{
+    print "Could not change directory to $dir\n\n";
+  }
+  return @foundfiles;
+}
+#########################################################################
+#########################################################################
+#########################################################################
 sub rmFilesDay{
   my $dir=shift(@_);
   my $keep=shift(@_);
