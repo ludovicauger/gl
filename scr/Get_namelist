@@ -213,7 +213,7 @@ for NAMELIST in $NAMELISTS ; do
  # Generate the namelist
  TARGET=${TARGET:-namelist_$NAMELIST}
  echo "Generate namelist for $NAMELIST"
- ./gen_namelist.pl $NAMELIST_CONFIG > $TARGET || { echo "Could not create $TARGET" ; exit 1 ; } 
+ $HM_LIB/nam/gen_namelist.pl $NAMELIST_CONFIG > $TARGET || { echo "Could not create $TARGET" ; exit 1 ; } 
 
  TARGET=""
 
