@@ -210,6 +210,7 @@ smscomplete()
 { echo > $SMSHOME/$smsname.complete; echo 'SMS-> complete'; }
 EOH
       } else {				# on a remote host: rcp to SMSNODE:SMSHOME
+      $SMSNODE =~ s/ecga(\d){2}/ecgate/;
       $lines .= <<EOH;
 smsinit()
 { echo \$\* > $smsname.active;   $RCP $smsname.active   $SMSNODE:$SMSHOME; rm -f $smsname.active;   }
