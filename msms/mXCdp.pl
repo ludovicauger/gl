@@ -8,6 +8,8 @@
 # If the mSMS server is not running, the monitor can still
 # be used, but with reduced functionality.
 # It will read the definition and checkpoint files, if found.
+# See also https://hirlam.org/trac/wiki/HirlamSystemDocumentation/scripts/mXCdp
+# -----------------------------------------------------------------------------
 
 BEGIN {
    $msmsdir = "$ENV{HM_LIB}/msms";
@@ -25,6 +27,7 @@ use LWP::UserAgent;
 use HTTP::Status;
 use FileHandle;
 use File::Basename;
+use Time::HiRes qw( gettimeofday tv_interval );
 
 ## Check proper invocation
 die "Usage: Harmonie mon\n" unless (exists $ENV{EXP} and exists $ENV{HM_DATA});
@@ -45,6 +48,10 @@ $ppid = &mygetppid;       # my parent pid
 $mSpidf = 'mSMS.pid';     # mSMS pid-file
 $wsfile = '.webserver';   # file giving URL of server
 $msms = $ENV{PLAYFILE} if (exists $ENV{PLAYFILE});
+## export mXCdp_fork=0 in Env_system if the child worker causes problems on some systems
+$Fork_child = ( exists $ENV{mXCdp_fork} ? $ENV{mXCdp_fork} : 1 );
+$Child_timeout = 30;      # max seconds to wait for child response
+$Parent_timeout = 600;    # how long the child waits for a parent request before it dies
 
 ## Give mSMS some time to start if we were invoked from Start script
 my $maxtry = 15;
@@ -134,6 +141,36 @@ unless ($wrunning or $die_msg) {
    &ParseDef($DEFFILE);
 }
 
+## Try to fork a worker to do (some of) the http requests
+use Socket;
+use IO::Handle;
+use Fcntl qw(F_GETFL F_SETFL O_NONBLOCK);
+use POSIX qw(:errno_h :sys_wait_h);
+$EOM = "\t\r\n";   # end of message on socket
+$SPID = -1;
+if ( $Fork_child and socketpair(CHILD,PARENT,AF_UNIX,SOCK_STREAM,PF_UNSPEC) ) {
+   CHILD->autoflush(1);
+   PARENT->autoflush(1);
+   $SPID = fork();
+   $SPID = -1 unless (defined $SPID);
+   if ( $SPID > 0 ) {
+      ## This is the parent
+      close PARENT;
+      # we need to read the child responses non-blocking
+      my $flags = fcntl(CHILD, F_GETFL, 0) or die "Can't get flags for socket: $!\n";
+      $flags = fcntl(CHILD, F_SETFL, $flags|O_NONBLOCK) or die "Can't set flags for socket: $!\n";
+      # try to detect it if the child dies for some reason
+      $SIG{CHLD} = \&WcheckChild;
+   } elsif ( $SPID == 0 ) {
+      ## This is the child. It also reads parent requests non-blocking.
+      close CHILD;
+      my $flags = fcntl(PARENT, F_GETFL, 0) or die "Child can't get flags for socket: $!\n";
+      $flags = fcntl(PARENT, F_SETFL, $flags | O_NONBLOCK) or die "Child can't set flags for socket: $!\n";
+      $WUA->agent("mXCdp${ppid}_child");
+      &WchildMainLoop();
+   }
+}
+
 ## Start graphics
 $folo = 1 - $wrunning;
 $xmon = &Xinit() or die "mXCdp graphics initialization failed - abort!\n";
@@ -144,6 +181,7 @@ if ($die_msg) {
    die "$die_msg\n";
 }
 
+## Open and read the checkpoint file
 &readCKPF($CKPFILE,1,1,0);
 $ckpf_size = (stat($CKPFILE))[7];
 
@@ -174,9 +212,10 @@ unless ($wrunning) {
    }
 }
 
+## Initialization before main loop
 $wuser = $wpasswd = '';
 $minSleep = 30;
-$maxSleep = 1770;
+$maxSleep = 570;
 $Sleep = $minSleep;
 $last_activity = time;
 $alarmed_aborted = 1;
@@ -201,15 +240,26 @@ while ( $xmon ) {
    }
    print STDERR "$curlog: Poll interval set to $Sleep\n" if ($Sleep != $oldSleep);
 }
+# close checkpoint file
 &readCKPF($CKPFILE,0,0,1);
 
-# remember geometry of the toplevel windows
+# remember geometry of the toplevel windows, ++
 if ( open(XRC,">$ENV{HOME}/.mxcdprc") ) {
    print XRC "\$xmgeometry = '$xmgeometry';\n" if defined($xmgeometry);
    print XRC "\$xvgeometry = '$xvgeometry';\n" if defined($xvgeometry);
    print XRC "\$xsgeometry = '$xsgeometry';\n" if defined($xsgeometry);
    print XRC "\$xlast_search = '$xlast_search';\n" if defined($xlast_search);
+   print XRC "\$xtrfont = '$xtrfont';\n" if defined($xtrfont);
    close(XRC);
+}
+# tell the child to die if it is still alive
+if ( $SPID > 0 ) {
+   print STDERR "$curlog: Telling child to terminate\n";
+   syswrite(CHILD,"DIE$EOM");
+   close CHILD;
+   waitpid($SPID,0);
+   &settimes();
+   print STDERR "$curlog: Child terminated, exit!\n";
 }
 # exit main program
 
@@ -230,46 +280,207 @@ sub WgetServerURL {
 sub WsendRequest {
 # send a request to the server
    my($uri,$funref,$content) = @_;
+###   local $DEBUG=3;
+###   local *DBFILE = *STDERR;
    my $url = $webhome . $uri;
    my $method = ( $content ? 'POST' : 'GET' );
-   my $req = new HTTP::Request($method,$url);
-##   $req->protocol("HTTP/1.1");
-##   $req->header('Connection' => 'close');
-   $req->content($content) if $content;
-   print DBFILE "Sent request: '$url'\n" if ($DEBUG>0);
+   my $req;
+   my $suxs = 1;
+   my $use_child = ($SPID > 0 and $uri eq '_state' ? 1 : 0);
+   if ( $use_child ) {
+      $req = $method . '|' . $url . '|' . $content . $EOM;
+      print DBFILE $req if ($DEBUG > 2);
+      unless ( syswrite(CHILD,$req) ) {
+	 print STDERR "$curlog: child write failed: $!\n";
+	 $SPID = -1;
+	 $use_child = 0;
+      }
+   }
+   if ( not $use_child ) {
+      $req = new HTTP::Request($method,$url);
+###      $req->protocol("HTTP/1.1");
+###      $req->header('Connection' => 'close');
+      $req->content($content) if $content;
+      print DBFILE "Sent request: '$url'\n" if ($DEBUG>0);
+   }
    if ($xmon) {
       $xcommind->configure(-image=>'comm_active');
       &XfastUpdate();
    }
-   ## send the request
-   my $resp = $WUA->request($req);
-   print DBFILE $resp->status_line . "\n" if ($DEBUG>5);
-   print DBFILE $resp->as_string . "++++++++++\n" if ($DEBUG>5);
-   unless ($resp->is_success) {
-      my $msg = "Error for request '$url':\n" . $resp->status_line . "\n";
-      print STDERR $msg;
-      print DBFILE $msg if ($DEBUG>0);
-      return 0;
+   $content = '';   # response content from now on
+   my $ret = 0;
+   my $t0 = [gettimeofday];
+   if ( $use_child ) {
+      ## read the child socket non-blocking
+      my $buffer = '';
+      my $buflen = 64*1024;
+      my $sleep = 0.25;
+      my $now = time;
+      my $maxtime = $now + $Child_timeout;
+      while ( $now < $maxtime ) {
+	 $ret = sysread(CHILD, $buffer, $buflen);
+	 if ( not defined($ret) and $! == EAGAIN ) {
+	    ## Nothing to read yet, keep GUI responsive
+	    &XfastUpdate();
+	    select(undef,undef,undef,$sleep);
+	    print DBFILE "sleeping $sleep waiting for socket\n" if ($DEBUG>5);
+	 } elsif ( not $ret ) {
+	    ## the child must have died
+	    print STDERR "$curlog: child seems dead, stop using it.\n";
+	    $SPID = -1;
+	    close CHILD;
+	    $content = 'ERROR';
+	    last;
+	 } else {
+	    ## The socket has content to be read
+	    $content .= $buffer;
+	    print DBFILE "buffer='$buffer'\n" if ($DEBUG>2);
+	    my $index = index($content,$EOM);
+	    if ($index > 0) {
+	       $content = substr($content,0,$index);
+	       last;
+	    }
+	 }
+	 $now = time;
+      }
+      print DBFILE "final content='$content'\n" if ($DEBUG>2);
+      $content = 'TIMEOUT' if ($now >= $maxtime);
+      $suxs = 0 if ($content =~ /^(ERROR|TIMEOUT)/);
+   } else {
+      ## the old way (SPID=-1) if not forking or fork failed
+      my $resp = $WUA->request($req);
+      print DBFILE $resp->status_line . "\n" if ($DEBUG>5);
+      print DBFILE $resp->as_string . "++++++++++\n" if ($DEBUG>5);
+      unless ($resp->is_success) {
+	 my $msg = "Error for request '$url':\n" . $resp->status_line . "\n";
+	 print STDERR $msg;
+	 print DBFILE $msg if ($DEBUG>0);
+	 $suxs = 0;
+      }
+      $content = $resp->content();
    }
-   ## Intermediate update to improve responsiveness of interface
-   &XfastUpdate() if $xmon;
+   my $elapsed = tv_interval($t0);
+   &settimes();
+   print STDERR "$curlog: request '$uri' took $elapsed sec.\n";
 
    ## invoke routine to handle the response
-   &{$funref}(\$resp);
+   &{$funref}($content) if $suxs;
 
    if ($xmon) {
       $xcommind->configure(-image=>'no_comm');
       &XfastUpdate();
    }
    $noresp = 0;
-   return 1;
+   return $suxs;
+}
+
+sub WchildMainLoop {
+# serve the parent until timeout or told to DIE
+###   local $DEBUG = 3;
+   if ($DEBUG > 0) {
+      close DBFILE;
+      open(DBFILE,">mXCdp_child$ppid.db");
+      DBFILE->autoflush(1);
+      print DBFILE "Child entering main loop.\n";
+   }
+   # Trap the most common signals
+   for my $signal ( 'TERM','QUIT','XCPU','INT','ILL','TRAP','BUS','SEGV' ) {
+      $SIG{$signal} = sub {
+	 close PARENT;
+	 print STDERR "!!! Child ($$) got signal: $_[0], exiting!\n";
+	 CORE::exit(0);
+      };
+   }
+   ## Enter main loop
+   my $buflen = 64*1024;
+   my $sleep = 0.5;
+   while (1) {
+      # look for a parent request, non-blocking
+      my $cmd = '';
+      my $buffer = '';
+      my $now = time;
+      my $maxtime = $now + $Parent_timeout;
+      while ( $now < $maxtime ) {
+	 my $ret = sysread(PARENT, $buffer, $buflen);
+	 if ( not defined($ret) and $! == EAGAIN ) {
+	    ## Nothing to read yet, take a break
+	    select(undef,undef,undef,$sleep);
+	    print DBFILE "child sleeping $sleep\n" if($DEBUG>5);
+	 } elsif ( not $ret ) {
+	    ## eof on socket, parent must have died
+	    print DBFILE "child thinks master is dead, exit!\n" if $DEBUG;
+	    close PARENT;
+	    CORE::exit(0);
+	 } else {
+	    ## The socket has content to be read
+	    $cmd .= $buffer;
+	    my $index = index($cmd,$EOM);
+	    if ( $index > 0 ) {
+	       $cmd = substr($cmd,0,$index);
+	       print DBFILE "cmd='$cmd'\n" if($DEBUG>2);
+	       last;
+	    }
+	 }
+	 $now = time;
+      }
+      if ($now >= $maxtime) {
+	 print DBFILE "Timeout waiting for parent request.\n" if $DEBUG;
+	 close PARENT;
+	 CORE::exit(0);
+      }
+      my($method,$url,$content) = split('\|',$cmd);
+      print DBFILE "method='$method', url='$url', content='$content'\n" if($DEBUG>2);
+      if ( $method eq 'GET' or $method eq 'POST' ) {
+	 $req = new HTTP::Request($method,$url);
+###         $req->protocol("HTTP/1.1");
+###         $req->header('Connection' => 'close');
+         $req->content($content) if $content;
+	 print DBFILE "Sent request: '$url'\n" if $DEBUG;
+	 my $resp = $WUA->request($req);
+	 print DBFILE $resp->status_line . "\n" if ($DEBUG>5);
+	 print DBFILE $resp->as_string . "++++++++++\n" if ($DEBUG>5);
+	 if ($resp->is_success) {
+	    $content = $resp->content();
+	 } else {
+	    $content = 'ERROR ' . $resp->status_line;
+	    print DBFILE "$content\n" if $DEBUG;
+	 }
+         # return response
+	 syswrite(PARENT,$content.$EOM);
+	 print DBFILE "content='$content'\n" if($DEBUG>2);
+      } elsif ( $method eq 'DIE' ) {
+	 print DBFILE "Got DIE, terminating!\n" if $DEBUG;
+	 close PARENT;
+	 CORE::exit(0);
+      }
+   }
+}
+
+sub WcheckChild {
+# health-check the child after receiving signal 'CHLD'
+   my $state = 'UNKNOWN';
+   select(undef,undef,undef,0.25);
+   if ( kill 0, $SPID ) {
+      my $kid = waitpid $SPID, WNOHANG;
+      $state = ($kid == 0 ? 'ALIVE' : 'ZOMBIE');
+   } elsif ( $! == ESRCH ) {
+      $state = 'DEAD';
+   }
+   print STDERR "$curlog: got signal: $_[0], state: $state\n";
+   unless ( $state eq 'ALIVE' ) {
+      &settimes;
+      print STDERR "$curlog: stop using child $SPID\n";
+      close CHILD;
+      waitpid $SPID, 0;
+      $SPID = -1;
+   }
 }
 
 sub WevalPL {
 # evaluate a response from the server
-   my $resp = $_[0];
+   my $content = $_[0];
    if ($DEBUG>0) {
-      for my $line (split("\n",$$resp->content)) {
+      for my $line (split("\n",$content)) {
 	 if ($line =~ /^[\$\@\%\&]\w/) {
 	    print DBFILE "Eval: '$line'\n" if ($DEBUG>5);
 	    eval $line;
@@ -279,7 +490,7 @@ sub WevalPL {
 	 }
       }
    } else {
-      eval $$resp->content;
+      eval $content;
       print STDERR "$@\n" if ($@);
    }
 }
@@ -294,40 +505,55 @@ sub WevalFile {
       print STDERR "$curlog: response file of size $size evaluated.\n";
    }
    unlink $file unless($DEBUG>5);
-# if this happened, response sizes are really big, so:
-   $minSleep = 30 if ($minSleep < 30);
 }
 
-sub WsS {
-# update status for suite/family/task
-   my($num,$nvarv,$nstat) = @_;
-   my $path = $VarNumber[$num];
-   my $ovarv = $VAR_V{$path};
-   my $ostat = $VAR_state{$path};
-   if ( $nvarv != $ovarv or $nstat != $ostat ) {
-      $VAR_state{$path} = $nstat;
-      $VAR_V{$path} = $nvarv;
-      XshowEmoticon($path,$nvarv);
-      XnodeStC($path,$STSGNF[$nvarv]);
+sub WgetState {
+# handle response of _state request
+   my $content = $_[0];
+   if ($content =~ /^F:(.+)$/) {
+      my $file = $1;
+      my $size = -s $file;
+      if ( $size > 0 ) {
+	 open(FH,$file);
+	 $content = <FH>;
+	 close(FH);
+      }
+      unlink $file unless($DEBUG>5);
    }
-}
-
-sub WsR {
+   my $n = 0;
+   for my $line (split(';',$content)) {
+      if ($line =~ /^S:(.+)$/) {
+# update status for suite/family/task
+	 my($num,$nvarv,$nstat) = split(',',$1);
+	 my $path = $VarNumber[$num];
+##	 my $ovarv = $VAR_V{$path};
+##	 my $ostat = $VAR_state{$path};
+##	 if ( $nvarv != $ovarv or $nstat != $ostat ) {
+	 $VAR_V{$path} = $nvarv;
+	 $VAR_state{$path} = $nstat;
+	 XshowEmoticon($path,$nvarv);
+	 XnodeStC($path,$STSGNF[$nvarv]);
+##       }
+      } elsif ($line =~ /^R:(.+)$/) {
 # update repeat counter
-   my($num,$rvar,$key,$state) = @_;
-   my $path = $VarNumber[$num];
-   $VAR_V{"$path:$rvar"} = $key;
-   Xrepeat($path);
-}
-
-sub WsM {
+	 my($num,$rvar,$key,$state) = split(',',$1);
+	 my $path = $VarNumber[$num];
+	 $VAR_V{"$path:$rvar"} = $key;
+	 Xrepeat($path);
+      } elsif ($line =~ /^M:(.+)$/) {
 # update meter
-   my($num,$meter,$val,$start,$end) = @_;
-   my $path = $VarNumber[$num];
-   $VAR_V{"$path:$meter"} = $val;
-   $METERS{$path}{$meter}[0] = $start;
-   $METERS{$path}{$meter}[1] = $end;
-   Xmeterchanges();
+	 my($num,$meter,$val,$start,$end) = split(',',$1);
+	 my $path = $VarNumber[$num];
+	 $VAR_V{"$path:$meter"} = $val;
+	 $METERS{$path}{$meter}[0] = $start;
+	 $METERS{$path}{$meter}[1] = $end;
+	 Xmeterchanges();
+##      } else {
+##	 print STDERR "Unrecognized line: '$line'\n";
+      }
+      $n++;
+##      XfastUpdate() unless ($n % 50);
+   }
 }
 
 sub WcheckServer {
@@ -438,7 +664,7 @@ sub SrunningActions {
    $ckpf_size = $size;
    if ($wrunning) {
       # ask the server for the current state of families and tasks
-      unless ( &WsendRequest('_state',\&WevalPL) ) {
+      unless ( &WsendRequest('_state',\&WgetState) ) {
 	 return unless $xmon;
 	 if (not -s $mSpidf or $noresp > 2) {
 	    if (not -s $mSpidf) {
@@ -463,7 +689,7 @@ sub SrunningActions {
 	 &WnewServer();
 	 # force repaint
 	 for ( keys %VAR_V ) { $VAR_V{$_} = $STSGNF{unknown}; }
-	 &WsendRequest('_state',\&WevalPL);
+	 &WsendRequest('_state',\&WgetState);
       } else {
 	 $folo = 1;
 	 &WnoServer();  # redundant(?)
@@ -768,10 +994,14 @@ sub Xinit {
       my $yoff   = int($XMW->screenheight * 0.05);
       $xvgeometry = "${width}x${height}+${xoff}+${yoff}";
    }
+#
+   unless( defined($xtrfont) ) {
+      $xtrfont = 'Verdana 9';
+   }
 
 # Appearance
-   $XMW -> optionAdd("*Entry.background", $XdefBgColor); # "userDefault");
-   $XMW -> optionAdd("*Button.background", $XdefBgColor); # "userDefault");
+   $XMW -> optionAdd("*Entry.background", $XdefBgColor); # "userDefault";
+   $XMW -> optionAdd("*Button.background", $XdefBgColor); # "userDefault";
    ## Frame for menu buttons
    $xfmenu = $XMW->Frame(-relief=>'raised', -borderwidth=>2);
    $xfmenu->pack(-side=>'top', -fill=>'x');
@@ -859,12 +1089,12 @@ sub Xinit {
 
 # change environment
    $xmctrlE  =
-   $xmctrl->command(-label=>'modify Environment (unsafe!)',
-                    -state => "disabled",
+   $xmctrl->command(-label=>'modify Environment (also in server)',
+                    -state => "normal",
                     -command=>[ \&XEnv ], -underline=>7);
    $xmctrlV  =
-   $xmctrl->command(-label=>'modify Variable (unsafe!)',
-                    -state => "disabled",
+   $xmctrl->command(-label=>'modify Variable (also in server)',
+                    -state => "normal",
                     -command=>[ \&XVar ], -underline=>7);
 
    $xmctrl->pack(-side=>'left');
@@ -896,6 +1126,14 @@ sub Xinit {
                                   -foreground => $XfgColor[$stat]);
    }
    $xmview -> cascade( -label => "colour scheme", -menu => $xmviewcolour);
+   $xmviewFN =
+       $xmview->command( -label => 'Change (family/task) font',
+			 -command=> [ \&XEntry,"a valid font name", \$xtrfont,
+				      "Font name for family/task tree:\n", "set font name",
+				      [ sub {
+					 for my $path (keys %Xnode) {
+					    $Xnode{$path}->configure(-font=>$xtrfont);
+					 } } ] ], -underline=>0);
    $xmview->pack(-side=>'left');
 
    ## Help menu
@@ -949,7 +1187,7 @@ sub Xinit {
       my $f1 = $xtree->Frame(-relief=>'flat')->pack(-expand=>1,-fill=>'both',-padx=>0,-pady=>0);
       my $f2 = $f1->Frame(-relief=>'raised',-borderwidth=>1);
       $Xnode{$path} = $f2->Label(-text=>" $name ",
-##maybe later				 -font=>'Verdana 9',
+				 -font=>$xtrfont,
 				 -background=>$XbgColor[$nstat],
 				 -foreground=>$XfgColor[$nstat]);
       $f2->pack(-expand=>0,-fill=>'none',-side=>'left',-padx=>0,-pady=>0);
@@ -1023,7 +1261,7 @@ sub Xinit {
 sub XbindNode{
 # XbindNode: establish the standard bindings to nodes
 # synopsis: XbindNode($widget, $path)
-# author: Gerard Cats, 27 Decenber 2001
+# author: Gerard Cats, 27 December 2001
    my $widget = shift;
    my $path = shift;
    $widget -> bind( '<Button-1>' =>[ \&Xpopup1, $path ]);
@@ -1035,7 +1273,7 @@ sub XbindNode{
 sub XdependencyTree{
 # XdependencyTree: Plot the tree of dependencies between all variables
 # synopsis: XdependencyTree($mode)
-# author: Gerard Cats, 27 Decenber 2001
+# author: Gerard Cats, 27 December 2001
 # $mode: if 'key', position the display with the key in the top left corner
 #	otherwise, place the selected node, or '/' if none, in the centre
 #	if 'smaller' or 'larger': change the scaling of the tree graph
@@ -1707,6 +1945,7 @@ sub Xmeterchanges {
 # the current trough colour corresponds to the value in $xmeter{$name}[2]
 # more elegant would be to have a -command on $xmeter, but this is
 # not recommended for efficiency
+   return unless $xmon;
    for $path ( keys %METERS ) {
       for $meter ( keys %{$METERS{$path}} ) {
          my $name = "$path:$meter";
@@ -1796,6 +2035,7 @@ sub Xrepeat {
 # Xrepeat: write the text in a repeat node widget
 # synopsis: Xrepeat($value, $path)
 # author: Gerard Cats, 7 January 2001
+   return unless $xmon;
    my ($path) = @_;
    if (exists $Xnode{$path} and exists $REPEAT{$path} ) {
       my ($rvar,$rstart,$rend,$rint) = split(/\s+/,$REPEAT{$path});
@@ -1817,6 +2057,7 @@ sub XnodeStC {
 # XnodeStC: register a node status change in the graphical monitor
 # synopsis: XnodeStC($path,$status[,$noac])
 # author: Ole Vignes, 9 November 2000
+   return unless $xmon;
    my($path,$status,$noac) = @_;
    my ($nstat, $item);
    return unless (exists $Xnode{$path});
@@ -1851,7 +2092,7 @@ sub XnodeStC {
          if ( $status eq 'complete' or $status eq 'queued' ) {
 	    $xtree->setmode($path,'close');
 	    $xtree->close($path);
-         } elsif ( $status eq 'submitted' or $status eq 'active' ) {
+         } elsif ( $status eq 'submitted' or $status eq 'active' or $status eq 'aborted') {
 	    $xtree->setmode($path,'open');
 	    $xtree->open($path);
          }
@@ -1897,7 +2138,7 @@ sub XnodeStC {
               $XnotifyExitButton =
               $f -> Button(-text=>"Exit $prog", -command=>sub { &Xquit($prog); $tl->destroy() })
                  -> pack(-side=>'left', -expand => 1, -fill =>'x', -padx=>5, -pady=>5);
-              $XnotifyExitButton     -> configure(-state => "disabled") if ( $status eq 'aborted' );
+              $XnotifyExitButton->configure(-state => "disabled") if ( $status eq 'aborted' );
            }
         }
 	$alarmed_aborted = 1 if ($status eq 'aborted');
@@ -1927,6 +2168,7 @@ sub Xupdate {
 # Xupdate: handle pending X events and sleep for the specified time
 # synopsis: Xupdate($sleep)  # $sleep is given in seconds
 # author: Ole Vignes, 9 November 2000
+   return unless $xmon;
    my $sleep = shift;
    my $sl    = $sleep;		# $sleep may be modified for auto-exiting
 
@@ -2010,6 +2252,7 @@ sub Xupdate {
 # ------------------------------------------------------------------------------
 sub XfastUpdate {
 # consume all pending events
+   return unless $xmon;
    my $nev=0;
    my $mxev=10000;
    while ( $nev < $mxev && Tk->DoOneEvent(2) ) { $nev++; }
@@ -2471,6 +2714,7 @@ sub XStC {
 ## XStC: change status by user interaction; parents become 'unknown'
 ## synopsis: XStC($Path, $NewS)
 ## author: Gerard Cats, 21 November 2000
+   return unless $xmon;
    my ( $Path, $NewS ) = @_;
    my $OldS = $VAR_state{$Path};
    my $url = '_ctrl/set?t=' . $Path . '&s=' . $STSGNF{$NewS};
@@ -2484,8 +2728,8 @@ sub XSubmit {
 ## XSubmit: submit job for task $Task
 ## synopsis: XSubmit($Task,$level)
 ## author: Gerard Cats, 16 January 2001
-   my($Task,$level) = @_;
    return unless $wrunning;
+   my($Task,$level) = @_;
    $smscmd{$Task} = '' if ($level == 0);
    if ( $smscmd{$Task} ) {
 ##      my $pressed = $XMW->Dialog(-title => "$SuiteList: submit $Task?",
@@ -2761,6 +3005,7 @@ sub XviewVars {
 ## XviewVars: view (some) internal variables for a family or task
 ## synopsis: XviewVars($path)
 ## author: Ole Vignes, 13 November 2000
+   return unless $xmon;
    my $path = shift;
    my ($hash,$key,$val);
    my $tl = $XMW->Toplevel();
@@ -2835,6 +3080,7 @@ sub Xquit {
 ## Xquit: end graphical monitoring, or end mini-SMS
 ## synopsis:  &Xquit("mXCdp") or Xquit("mSMS")
 ## author: Ole Vignes, 9 November 2000
+   return unless $xmon;
    my $level = shift;
    my @buttons = ( 'OK', 'Cancel' );
    if ( $level eq "mSMS" ) {
@@ -2884,6 +3130,7 @@ sub Xquit {
 sub WaskKillActive {
 ## Ask user whether to kill active jobs before scheduler exits
 ## If yes, ask scheduler to kill them, one by one
+   return unless $xmon;
   %KILL_CMD = ();
   my $content = "\%KILL_CMD\n";
   &WsendRequest('_eval',\&WevalPL,$content);
@@ -2898,14 +3145,15 @@ sub WaskKillActive {
 	&WsendRequest($url,\&WevalPL);
       }
       ## Should we check whether it worked?
-      sleep(5);
-      &WsendRequest('_state',\&WevalPL);
+      sleep 5;
+      &WsendRequest('_state',\&WgetState);
     }
   }
 }
 # ------------------------------------------------------------------------------
 sub XstartmSMS {
 ## Restart mini-SMS from the monitor
+   return unless $xmon;
    my $ask = $_[0];
    if ( -e $mSpidf ) {
       my $text = "Found $mSpidf in $HX_DATA. This indicates that mSMS is already running, unless it was killed. If you are absolutely sure mSMS is not running, you may proceed.";
@@ -2971,7 +3219,7 @@ sub XstartmSMS {
    &WnewServer();
    &WsendRequest('',\&WevalPL);  # to be consistent with server
    for ( keys %VAR_V ) { $VAR_V{$_} = $STSGNF{unknown}; }  # force repaint
-   &WsendRequest('_state',\&WevalPL);  # no delay here
+   &WsendRequest('_state',\&WgetState);  # no delay here
    $XMW->Unbusy;
    my $text = "mini-SMS is restarted in the halted state. You may need to sort out eventual inconsistencies before resuming. To do so, press 'OK' now and resume by choosing 'Control' -> 'Resume normal exectution' from the menu later. If happy with the current state press 'Resume now'.";
    my $pressed = $XMW->Dialog(-title => "Server halted",
@@ -2985,6 +3233,7 @@ sub XstartmSMS {
 # ------------------------------------------------------------------------------
 sub XpromptAuth {
 # prompt the monitoring user for authentication details (username,password)
+   return unless $xmon;
    my ($realm,$user,$pwd) = @_;
    print DBFILE "enter XpromptAuth, realm='$realm'\n" if ($DEBUG>8);
    my $ret;
@@ -3007,6 +3256,7 @@ sub XpromptAuth {
 # ------------------------------------------------------------------------------
 sub XshowComm {
 # show status of client/server communication (icon and tooltip) 
+   return unless $xmon;
    my($state) = @_;
    my($text,$img);
    if ($state < 0) {
@@ -3022,6 +3272,7 @@ sub XshowComm {
 # ------------------------------------------------------------------------------
 sub XnewManualSubmit {
 # register a new manual submit, remove old ones complete or aborted
+    return unless $xmon;
     my($Task) = @_;
     # New successful submit, remove old emoticons
     for my $task ( keys %Manually_submitted ) {
@@ -3038,6 +3289,7 @@ sub XnewManualSubmit {
 # ------------------------------------------------------------------------------
 sub XshowEmoticon {
 # display emoticon for manually submitted tasks that complete or abort
+    return unless $xmon;
     my($path,$status) = @_;
     my %image = ( 'complete'=>'smile','aborted'=>'frown' );
     my $xemoticon = $Xemoticon{$path};
@@ -3557,6 +3809,7 @@ sub readCKPF {
        open(CKPFILE,"<$file") || return 0;
    }
    if ($qread) {
+      my %newStat = ();
        while ( <CKPFILE> ) {
 	   next if /^\s*eval\s+/;
 	   my($path, $status, $rep) = split(/\s+/);
@@ -3572,13 +3825,13 @@ sub readCKPF {
 	      $VAR_V{$path} = $status;
 	   }
 	   if ( $rep eq "%rep%" ) {       # this is a repeated path
-	      my($rpath,$rvar) = split (/:/,$path);
+	    my($rpath,$rvar) = split (':',$path);
 	      Srepeat($rpath,1);          # repeat without advancing
 	   }
 # invoke the monitor for the node, not for the variable
 	   $status = $VAR_V{$path} if ( $path =~ s/:.*// );
            XshowEmoticon($path,$status);
-	   XnodeStC($path,$STSGNF[$status]);
+	 $newStat{$path} = $STSGNF[$status];
 # update repeat variable
 	   Xrepeat($path) if (exists $REPEAT{$path});
 # what about meters?
@@ -3597,10 +3850,14 @@ sub readCKPF {
 		     }
 		 }
 		 $VAR_V{$path} = $maxstat;
-		 XnodeStC($path,$STSGNF[$maxstat],$noac);
+	       $newStat{$path} = $STSGNF[$maxstat];
 	      } while ($i);
 	   }
        }
+      ## Now perform the status changes (avoid blinking)
+      for my $path (keys %newStat) {
+	 XnodeStC($path,$newStat{$path});
+      }
    }
    close(CKPFILE) if $qclose;
    return 1;

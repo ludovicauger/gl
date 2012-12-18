@@ -544,7 +544,7 @@ sub Wstate {
       if ($lang eq 'JS') {
 	 $content .= "setStatus('$path',$nvarv,$nstat);\n";
       } else {
-	 $content .= "&WsS($i,$nvarv,$nstat);\n";
+	 $content .= "S:$i,$nvarv,$nstat;";
       }
       if (exists $REPEAT{$path}) {
 	 my($rvar,$rstart,$rend,$rint) = split(' ',$REPEAT{$path});
@@ -552,7 +552,7 @@ sub Wstate {
 	 if ($lang eq 'JS') {
 	    $content .= "setRepeat('$path','$rvar','$key');\n";
 	 } else {
-	    $content .= "&WsR($i,'$rvar','$key');\n";
+	    $content .= "R:$i,$rvar,$key;";
 	 }
       }
       if (exists $METERS{$path}) {
@@ -562,7 +562,7 @@ sub Wstate {
 	    if ($lang eq 'JS') {
 	       $content .= "setMeter('$path','$meter','$val','$start','$end');\n";
 	    } else {
-	       $content .= "&WsM($i,'$meter','$val','$start','$end');\n";
+	       $content .= "M:$i,$meter,$val,$start,$end;";
 	    }
 	 }
       }
@@ -571,14 +571,13 @@ sub Wstate {
 		     $VAR_V{'/'} == $STSGNF{aborted} );
    if ($lang eq 'JS') {
       $content .= "tid = setTimeout('refresh()',rfint);\n" if $running;
-   }
-   if (length($content) > 64*1024) {
+   } elsif (length($content) > 64*1024) {
       ## The response is too long, put it in a file
       my $file = '_mXCdp_state' . time;
       if ( open(FH,">$file") ) {
 	 print FH $content;
 	 close(FH);
-	 $content = "&WevalFile('$file');";
+	 $content = "F:$file";
       }
    }
    $resp->content($content);
