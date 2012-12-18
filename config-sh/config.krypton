@@ -20,7 +20,7 @@ export HM_LIB=$HM_DATA/repository_copy		                  # Directory for script
 # These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
 # built on top of PRECOMPILED's compiled binaries.
 export MAKEUP=${MAKEUP-yes}
-#export MAKEUP_BUILD_DIR=$HM_LIB         # Directory for Makeup compilation
+export MAKEUP_BUILD_DIR=$HM_LIB         # Directory for Makeup compilation
 export MAKEUP_BUILD_GRIB_API_FLAG="-A"
 export PRECOMPILED=""
 export MAKE_OWN_PRECOMPILED=no
@@ -30,10 +30,10 @@ if [ "$MAKEUP" == "yes" ] ; then
    # BUFR
    export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_000381/bufrtables/	# directory with BUFR tables
    # GRIBEX
-   export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/krypton/util/auxlibs/gribex_000370/gribtemplates
-   export ECMWF_LOCAL_TABLE_PATH=HM_LIB/krypton/util/auxlibs/gribex_000370/gribtables/
+   export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_000370/gribtemplates
+   export ECMWF_LOCAL_TABLE_PATH=HM_LIB/util/auxlibs/gribex_000370/gribtables/
    # GRIB_API
-   export GRIB_API=$HM_LIB/krypton/util/grib_api/grib_api-1.9.9
+   export GRIB_API=$HM_LIB/util/grib_api/grib_api-1.9.9
    export GRIB_TEMPLATES_PATH=$GRIB_API/samples
    export GRIB_SAMPLES_PATH=$GRIB_API/samples
    export GRIB_DEFINITION_PATH=$GRIB_API/definitions
@@ -85,8 +85,14 @@ export PERLTKDIR=
 export RSYNC_EXCLUDE='--exclude=.svn'
 export SVN=svn
 
-# Turn off DR HOOK FPE trapping on GIMLE
+# Turn off DR HOOK FPE trapping on krypton
 #export DR_HOOK_IGNORE_SIGNALS=8
+#
+export DR_HOOK=${DR_HOOK-1}
+#export DR_HOOK_OPT=prof
+#export DR_HOOK_SHOW_PROCESS_OPTIONS=0
+#export DR_HOOK_PROFILE=drhook.prof.%d
+#
 #####################################################
 # Customization and special settings 
 # Normally you don't need to change below this line
