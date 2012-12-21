@@ -65,6 +65,8 @@ ELAT1=`grep ELAT1 4jb.txt | cut -d"=" -f2  | sed 's/ //g'`
 ELON1=`grep ELON1 4jb.txt | cut -d"=" -f2  | sed 's/ //g'`
 ELAT2=`grep ELAT2 4jb.txt | cut -d"=" -f2  | sed 's/ //g'`
 ELON2=`grep ELON2 4jb.txt | cut -d"=" -f2  | sed 's/ //g'`
+NDLON=`grep NDLON 4jb.txt | cut -d"=" -f2  | sed 's/ //g'`
+NDGUX=`grep NDGUX 4jb.txt | cut -d"=" -f2  | sed 's/ //g'`
 NEZONE=$(( $NDLON - $NDGUX ))
 
 cat > nl << *EOINFILE
