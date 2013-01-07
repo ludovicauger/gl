@@ -44,7 +44,7 @@
              CALL abort
          ENDIF
          k%pos = i
-         !EXIT CHECK_PID 
+         EXIT CHECK_PID 
       ENDIF
 
      ENDDO CHECK_PID
@@ -71,7 +71,7 @@
              CALL abort
          ENDIF
          k%pos = i
-         !EXIT CHECK_SHORTNAME
+         EXIT CHECK_SHORTNAME
       ENDIF
 
      ENDDO CHECK_SHORTNAME
