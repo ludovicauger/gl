@@ -72,8 +72,6 @@ C
       CHARACTER*(LFI%JPLSTX) CLSTTO
       CHARACTER*(LFI%JPLFTX) CLNOMF, CLNOMS
 
-      LOGICAL :: LLSAMIO
-
 C
 #include "lficom2.h"
 #include "lficom_mt.h"

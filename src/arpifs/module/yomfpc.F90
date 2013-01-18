@@ -175,7 +175,6 @@ SAVE
 !     RFPCR_STD  : coefficients for the ratio of mesh-sizes used if LFPML_STD=T
 !     RFPCR_LAN  : coefficients for the ratio of mesh-sizes used if LFPML_LAN=T
 !     RFPCR_SEA  : coefficients for the ratio of mesh-sizes used if LFPML_SEA=T
-!     LCRITSNOWTEMP: Use a critical surface temperature (0 C) to remove existing snow in input field
 !
 !
 ! Options for Boyd biperiodization (daand, 02/2012)
