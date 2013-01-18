@@ -100,13 +100,13 @@ SUBROUTINE makelfi(outfile,outgeo,  &
  lfih%conf(i)%val = outgeo%nlon*outgeo%nlat
 
  CALL get_lfih_ind('DIM_NATURE',i)
- lfih%conf(i)%val = inature
+ IF ( i > 0 ) lfih%conf(i)%val = inature
  CALL get_lfih_ind('DIM_TOWN',i)
- lfih%conf(i)%val = itown
+ IF ( i > 0 ) lfih%conf(i)%val = itown
  CALL get_lfih_ind('DIM_SEA',i)
- lfih%conf(i)%val = isea
+ IF ( i > 0 ) lfih%conf(i)%val = isea
  CALL get_lfih_ind('DIM_WATER',i)
- lfih%conf(i)%val = iwater
+ IF ( i > 0 ) lfih%conf(i)%val = iwater
 
  !
  ! Check the different tiles by checking existance and value of some parameters

@@ -20,7 +20,7 @@ MODULE spectral
 
  SAVE
 
- INTEGER(KIND=JPIM) :: dimx,dimy,exty,truncx,truncy,ngptot,nspec,ndgux
+ INTEGER(KIND=JPIM) :: dimx,dimy,truncx,truncy,ngptot,nspec,ndgux
  INTEGER(KIND=JPIM), ALLOCATABLE :: ispecini(:),ispecfin(:)
  INTEGER(KIND=JPIM), ALLOCATABLE :: fspecini(:),fspecfin(:)
  INTEGER(KIND=JPIM), ALLOCATABLE :: ndim0g(:)
@@ -29,7 +29,6 @@ MODULE spectral
  REAL(KIND=JPRB), ALLOCATABLE :: sp_oro(:)
 
  LOGICAL :: do_spectral = .TRUE.
- LOGICAL :: lnoextz = .FALSE.
 
  CONTAINS
 
@@ -98,22 +97,11 @@ SUBROUTINE setup_spectral(geo)
  !
  ! Copy data to get the right kind
  !
- exty   = geo%nlat_e
  truncx = geo%truncx
  truncy = geo%truncy
- IF(    exty /= 0 .OR. &
-    ( truncx == 0 .OR. &
-      truncy == 0 ) ) THEN
-   DIMX = GEO%NLON
-   DIMY = GEO%NLAT
-   NDGUX = DIMY - EXTY
- ELSE
-   NDGUX = GEO%NLAT
-   DIMX = (GEO%TRUNCX+1)*2
-   DIMY = (GEO%TRUNCY+1)*2
-   EXTY = DIMY - NDGUX
-   LNOEXTZ = .TRUE.
- ENDIF
+ dimx = GEO%NLON
+ dimy = GEO%NLAT
+ ndgux = dimy
 
  ALLOCATE(insnax(0:truncx))
  ALLOCATE(insmax(0:truncy))
@@ -126,13 +114,9 @@ SUBROUTINE setup_spectral(geo)
  !
  
  ALLOCATE(kloen(dimy))
- IF(LNOEXTZ) THEN
-   kloen = dimx - EXTY
- ELSE
-   kloen = dimx
- ENDIF
+ kloen = dimx
  call esetup_trans(kmsmax=truncx,ksmax=truncy,kdgux=ndgux,kdgl=dimy,&
-   &kloen=kloen,pexwn=z_exwn,peywn=z_eywn,LDGRIDONLY=LNOEXTZ)
+   &kloen=kloen,pexwn=z_exwn,peywn=z_eywn)
 
  !
  ! Load spectral array index table
@@ -143,11 +127,7 @@ SUBROUTINE setup_spectral(geo)
  ALLOCATE(ispecfin(0:truncx))
  ALLOCATE(  ndim0g(0:truncx))
 
- IF(LNOEXTZ) THEN
-   call etrans_inq(kgptot=ngptot)
- ELSE
-   call etrans_inq(kgptot=ngptot,kspec=nspec,kesm0=kesm0,kdim0g=ndim0g)
- ENDIF
+ call etrans_inq(kgptot=ngptot,kspec=nspec,kesm0=kesm0,kdim0g=ndim0g)
 
  ispecini(:)          = kesm0(:)
  ispecfin(0:truncx-1) = kesm0(1:truncx)-1

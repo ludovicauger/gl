@@ -14,7 +14,7 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,allfld)
  USE namelist_control, ONLY : outgeo,readkey,printlev,mars_oro_param,&
                               output_format
  USE spectral,         ONLY : setup_spectral,gps,do_spectral,nspec,&
-      &espareord,sp_oro,spg,LNOEXTZ, NGPTOT,clear_spectral
+      &espareord,sp_oro,spg,clear_spectral
  USE griblist,         ONLY : print_gribkey,glist,lmakemean
  USE fa_and_grib
 

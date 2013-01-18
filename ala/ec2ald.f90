@@ -13,7 +13,7 @@ SUBROUTINE ec2ald(infile,outfile)
  USE griblist,  ONLY : glist,lgribprint,lgribinfo,                      &
                        soft_check_key,check_geo,print_geo,print_gribkey,&
                        lmakemean,check_key,soft_check_key_name
- USE spectral , ONLY : truncx,lnoextz,do_spectral
+ USE spectral , ONLY : do_spectral
  USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,        &
                        int_print,clear_interpol
  USE rotations, ONLY : rotate_winds,clear_rotation
@@ -69,14 +69,7 @@ SUBROUTINE ec2ald(infile,outfile)
  faunit = 23
  CALL openfa(faunit,climate_file,climgeo,climkey,knrec)
  climgeo%nlev = -1
- truncx = climgeo%TRUNCX
- IF(CLIMGEO%NLON < 2*(TRUNCX+1)) THEN
-   LNOEXTZ = .TRUE.
-   do_spectral = .FALSE.
- ELSE
-   LNOEXTZ = .FALSE.
-   do_spectral = .TRUE.
- ENDIF
+ do_spectral = .TRUE.
  IF (printlev > 0 ) THEN
     WRITE(6,*)'Climate geometry:'
     CALL print_geo(climgeo)
@@ -186,13 +179,8 @@ SUBROUTINE ec2ald(infile,outfile)
  ! Do not interpolate the extention zone
  !
  intpgeo = outgeo
- IF(LNOEXTZ) THEN
-   intpgeo%nlon = outgeo%nlon
-   intpgeo%nlat = outgeo%nlat
- ELSE
-   intpgeo%nlon = outgeo%nlon - outgeo%nlon_e
-   intpgeo%nlat = outgeo%nlat - outgeo%nlat_e
- ENDIF
+ intpgeo%nlon = outgeo%nlon - outgeo%nlon_e
+ intpgeo%nlat = outgeo%nlat - outgeo%nlat_e
 
  !
  ! Allocate and initialize fields
@@ -394,13 +382,6 @@ SUBROUTINE ec2ald(infile,outfile)
  surfkey%name = '#'
  DO j=1,nreadkey
 
-    IF(LNOEXTZ) THEN
-      readkey(j)%nnn = 0
-      IF(readkey(j)%ppp == 129) THEN
-        readkey(j)%lll = 0
-        readkey(j)%ttt = 1
-      ENDIF
-    ENDIF
     DO i=1,max_atmkey
 
        IF ( readkey(j)%ppp == atmkey(i)%ppp ) THEN
