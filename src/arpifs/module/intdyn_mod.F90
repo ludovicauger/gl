@@ -139,6 +139,8 @@ END TYPE THWIND
 TYPE TTND
 INTEGER(KIND=JPIM) :: M_TNDU        ! tendency for U-wind equation
 INTEGER(KIND=JPIM) :: M_TNDV        ! tendency for V-wind equation
+INTEGER(KIND=JPIM) :: M_TNDU_NOC    ! tendency for U-wind equation without Coriolis term
+INTEGER(KIND=JPIM) :: M_TNDV_NOC    ! tendency for V-wind equation without Coriolis term
 INTEGER(KIND=JPIM) :: M_TNDASRU     ! tendency for (a/r)*U-wind equation
 INTEGER(KIND=JPIM) :: M_TNDASRV     ! tendency for (a/r)*V-wind equation
 INTEGER(KIND=JPIM) :: M_TNDT        ! tendency for temperature
@@ -678,23 +680,27 @@ IF (LHOOK) CALL DR_HOOK('INTDYN_MOD:SUPTR_TTND',0,ZHOOK_HANDLE)
 IF (LNHDYN) THEN
   YD%M_TNDU=1
   YD%M_TNDV=2
-  YD%M_TNDASRU=3
-  YD%M_TNDASRV=4
-  YD%M_TNDT=5
-  YD%M_TNDPD=6
-  YD%M_TNDVD=7
-  YD%M_TNDGW=8
-  YD%NDIM=8
+  YD%M_TNDU_NOC=3
+  YD%M_TNDV_NOC=4
+  YD%M_TNDASRU=5
+  YD%M_TNDASRV=6
+  YD%M_TNDT=7
+  YD%M_TNDPD=8
+  YD%M_TNDVD=9
+  YD%M_TNDGW=10
+  YD%NDIM=10
 ELSE
   YD%M_TNDU=1
   YD%M_TNDV=2
-  YD%M_TNDASRU=3
-  YD%M_TNDASRV=4
-  YD%M_TNDT=5
+  YD%M_TNDU_NOC=3
+  YD%M_TNDV_NOC=4
+  YD%M_TNDASRU=5
+  YD%M_TNDASRV=6
+  YD%M_TNDT=7
   YD%M_TNDPD=1
   YD%M_TNDVD=1
   YD%M_TNDGW=1
-  YD%NDIM=5
+  YD%NDIM=7
 ENDIF
 
 !--------------------------------------------------------------------------

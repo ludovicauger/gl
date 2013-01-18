@@ -6,7 +6,7 @@ SUBROUTINE WRMLPPA(CDCONF)
 
 !**   Interface.
 !     ----------
-!        *CALL* *WRMLPPA(...)
+!        *CALL* *WRMLPPA(CDCONF)
 
 !        Explicit arguments :     CDCONF - configuration of call
 !        --------------------
@@ -56,6 +56,10 @@ SUBROUTINE WRMLPPA(CDCONF)
 !   R. El Khatib : 18-Mar-2010 WRGRIDA + barrier
 !   P.Marguinaud : 18-May-2010 Use one file / NSTROUT proc (NDISTIO(1)==1)
 !   P.Marguinaud : 14-Jan-2011 Use WRGRIDALL & IO server
+!   R. El Khatib : 09-Aug-2011 LWRSPEC
+!   R. El Khatib : 01-Feb-2012 LLISIO is now an argument of inifaout
+!   D. Degrauwe  (Feb 2012): LARPEGEF_WRGP_HIST added
+!   P.Marguinaud : Call WRSFX (SURFEX fields) + cleaning
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -63,13 +67,13 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCFU   , ONLY : LCUMFU
 USE YOMCT0   , ONLY : LELAM    ,LFBDAP   ,LOBSC1   ,LOUTPUT ,LSPRT    , &
- & LNHDYN   ,NCONF   ,NPROC
+ & LNHDYN   ,NCONF   ,NPROC, LARPEGEF_WRGP_HIST
 USE YOMDYNA  , ONLY : LRWSDLR
-USE YOMCT1   , ONLY : LRFILAF
+USE YOMCT1   , ONLY : LRFILAF, LWRSPEC
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2   ,LNOEXTZ
 USE YOMLUN   , ONLY : NULHWF   ,NULOUT
-USE YOMMP    , ONLY : MYPROC   ,NSTROUT  ,NDISTIO, LUSEWRGRIDALL
+USE YOMMP    , ONLY : MYPROC   ,NDISTIO, LUSEWRGRIDALL
 USE YOMOP    , ONLY : CFNHWF
 USE YOMPHY   , ONLY : LMPHYS
 USE YOMPPC   , ONLY : LRSUP
@@ -99,6 +103,7 @@ LOGICAL :: LLWRGRIDA
 LOGICAL :: LLWRGRIDUA
 LOGICAL :: LLWRXFU
 LOGICAL :: LLWRFU
+LOGICAL :: LLSFX
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -106,18 +111,18 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "especrt.intfb.h"
 #include "inifaout.intfb.h"
-#include "io_serv_log.intfb.h"
 #include "specrt.intfb.h"
 #include "spnh_conv_nhvar.intfb.h"
 #include "spnh_conv_prhs.intfb.h"
-#include "sumpioh.intfb.h"
+#include "wrspeca.intfb.h"
+#include "io_serv_log.intfb.h"
 #include "wrgridall.intfb.h"
 #include "wrgrida.intfb.h"
 #include "wrgridua.intfb.h"
-#include "wrspeca.intfb.h"
-#include "wrgpa.intfb.h"
 #include "wrxfu.intfb.h"
 #include "wrfu.intfb.h"
+#include "wrgpa.intfb.h"
+#include "wrsfx.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -130,8 +135,6 @@ IF (LHOOK) CALL DR_HOOK('WRMLPPA',0,ZHOOK_HANDLE)
 
 IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPA NSTEP=',NSTEP
 
-CALL SUMPIOH(NPROC,NSTROUT,KMYPROC=MYPROC,LDISIO=LLISIO)
-
 LLUSE_IOSERV = IO_SERV_C001%NPROC_IO > 0
 
 IF (LLUSE_IOSERV) THEN
@@ -139,52 +142,13 @@ IF (LLUSE_IOSERV) THEN
   IF (IO_SERV_C001%LDBUG) CALL IO_SERV_LOG (IO_SERV_C001, 'wrmlppa', 1_JPIM)
   LLISIO = .FALSE.
 ELSE
-  CALL INIFAOUT(CDCONF,CLINC,IUNTIN)
-  CALL SUMPIOH(NPROC,NSTROUT,KMYPROC=MYPROC,LDISIO=LLISIO)
+  CALL INIFAOUT(CDCONF,CLINC,IUNTIN,LLISIO)
 ENDIF
 
-
-!     ------------------------------------------------------------
-
-!        1.2    COMPUTE T FROM RT AND Q
-!               -----------------------
-
-! * "Tv" is saved in ZSPT;
-!   one then computes "T" from "Tv" and "q" and fills SPT with "T".
-SELECT CASE (LSPRT)
-CASE (.TRUE.)
-  ALLOCATE(ZSPT(NFLSUR,NSPEC2))
-  ZSPT(1:NFLSUR,1:NSPEC2)=SPT(1:NFLSUR,1:NSPEC2)
-  SELECT CASE (LELAM)
-  CASE (.TRUE.)
-    CALL ESPECRT(1)
-  CASE DEFAULT
-    CALL SPECRT(1)
-  END SELECT
-END SELECT
-
-!       1.3     COMPUTE PD,VD
-!               -------------
-IF (LNHDYN) THEN
-  IF (LRWSDLR) ALLOCATE(ZSPSP(NSPEC2))
-  ALLOCATE(ZSPSPD(NFLSUR,NSPEC2))
-  ALLOCATE(ZSPSVD(NFLSUR,NSPEC2))
-  ALLOCATE(ZSPNHX(NFLSUR,NSPEC2))
-    
-!copy to avoid overwriting
-  IF (LRWSDLR) ZSPSP(:)=SPSP(:)
-  ZSPSPD(:,:)=SPSPD(:,:)
-  ZSPSVD(:,:)=SPSVD(:,:)
-  ZSPNHX(:,:)=SPNHX(:,:)
-    
-!scaling
-  CALL SPNH_CONV_NHVAR(.TRUE.)
-  IF (LRWSDLR) CALL SPNH_CONV_PRHS(.TRUE.)
-ENDIF
-
+LLSFX = (CDCONF == 'x')
 
 LLWRSPECA = ((CDCONF == 'A').OR.(CDCONF == 'F').OR.(CDCONF == 'D')&
-           & .OR.(CDCONF == 'J').OR.(CDCONF == 'Q'))
+           & .OR.(CDCONF == 'J').OR.(CDCONF == 'Q')).AND.LWRSPEC
 
 LLWRGRIDA = ((LRSUP.AND.LMPHYS.AND.(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'P'.OR.&
            & CDCONF == 'X'.OR.CDCONF == 'Q').OR.LOBSC1.OR.NCONF == 131).OR.(LELAM.AND.NCONF /= 601))
@@ -197,39 +161,84 @@ LLWRXFU = LXFU.AND.LFBDAP.AND.(CDCONF == 'A'.OR.CDCONF == 'F'&
 LLWRFU = (LCUMFU.AND.LFBDAP.AND.(((CDCONF == 'A'.OR.CDCONF == 'F'&
         & .OR.CDCONF == 'Q').AND.(NSTEP > 0)).OR.(CDCONF == 'G'))) 
 
-
 !     ------------------------------------------------------------
-!*       2.     SEND SPECTRAL DATA ON MODEL LEVELS.
-!               -----------------------------------
+
+!        2.    SPECTRAL FIELDS
+!              ---------------
 
 IF (LLWRSPECA) THEN  
-  IF(LNOEXTZ) THEN
+
+!        2.1    COMPUTE T FROM RT AND Q
+
+! * "Tv" is saved in ZSPT;
+!   one then computes "T" from "Tv" and "q" and fills SPT with "T".
+  SELECT CASE (LSPRT)
+  CASE (.TRUE.)
+    ALLOCATE(ZSPT(NFLSUR,NSPEC2))
+    ZSPT(1:NFLSUR,1:NSPEC2)=SPT(1:NFLSUR,1:NSPEC2)
+    SELECT CASE (LELAM)
+    CASE (.TRUE.)
+      CALL ESPECRT(1)
+    CASE DEFAULT
+      CALL SPECRT(1)
+    END SELECT
+  END SELECT
+
+!       2.2     COMPUTE PD,VD
+
+  IF (LNHDYN) THEN
+    IF (LRWSDLR) ALLOCATE(ZSPSP(NSPEC2))
+    ALLOCATE(ZSPSPD(NFLSUR,NSPEC2))
+    ALLOCATE(ZSPSVD(NFLSUR,NSPEC2))
+    ALLOCATE(ZSPNHX(NFLSUR,NSPEC2))
+ 
+!   copy to avoid overwriting
+    IF (LRWSDLR) ZSPSP(:)=SPSP(:)
+    ZSPSPD(:,:)=SPSPD(:,:)
+    ZSPSVD(:,:)=SPSVD(:,:)
+    ZSPNHX(:,:)=SPNHX(:,:)
+    
+!   scaling
+    CALL SPNH_CONV_NHVAR(.TRUE.)
+    IF (LRWSDLR) CALL SPNH_CONV_PRHS(.TRUE.)
+  ENDIF
+
+!       2.3     WRITE OUT SPECTRAL DATA
+
+  IF (LARPEGEF_WRGP_HIST) THEN
     CALL WRGPA(IUNTIN)
   ELSE
     CALL WRSPECA(IUNTIN)
   ENDIF
+
+!       1.4    RESTORE Tv IN SPECTRAL ARRAYS
+
+  SELECT CASE (LSPRT)
+  CASE (.TRUE.)
+    SPT(1:NFLSUR,1:NSPEC2)=ZSPT(1:NFLSUR,1:NSPEC2)
+    DEALLOCATE(ZSPT)
+  END SELECT
+
+!       2.4    RESTORE NH MODEL VARIABLES IN SPECTRAL ARRAYS
+
+  IF (LNHDYN) THEN
+    IF (LRWSDLR) SPSP(:)=ZSPSP(:)
+    SPSPD(:,:)=ZSPSPD(:,:)
+    SPSVD(:,:)=ZSPSVD(:,:)
+    SPNHX(:,:)=ZSPNHX(:,:)
+
+    IF (LRWSDLR) DEALLOCATE(ZSPSP) 
+    DEALLOCATE(ZSPSPD)
+    DEALLOCATE(ZSPSVD)
+    DEALLOCATE(ZSPNHX)
+  ENDIF
+
 ENDIF
 
-! * One now restores "Tv" in SPT.
-SELECT CASE (LSPRT)
-CASE (.TRUE.)
-  SPT(1:NFLSUR,1:NSPEC2)=ZSPT(1:NFLSUR,1:NSPEC2)
-  DEALLOCATE(ZSPT)
-END SELECT
-!restore NH-model variables
-IF (LNHDYN) THEN
-  IF (LRWSDLR) SPSP(:)=ZSPSP(:)
-  SPSPD(:,:)=ZSPSPD(:,:)
-  SPSVD(:,:)=ZSPSVD(:,:)
-  SPNHX(:,:)=ZSPNHX(:,:)
+!     ------------------------------------------------------------
 
-  IF (LRWSDLR) DEALLOCATE(ZSPSP) 
-  DEALLOCATE(ZSPSPD)
-  DEALLOCATE(ZSPSVD)
-  DEALLOCATE(ZSPNHX)
-ENDIF
-
-
+!        3.    GRIDPOINT FIELDS
+!              ----------------
 IF (LUSEWRGRIDALL) THEN
 
   CALL WRGRIDALL (IUNTIN, LLWRFU, LLWRGRIDA, LLWRGRIDUA, LLWRXFU)
@@ -240,12 +249,13 @@ ELSE
   IF (LLWRGRIDUA) CALL WRGRIDUA(IUNTIN)
   IF (LLWRXFU)    CALL WRXFU(IUNTIN)
   IF (LLWRFU)     CALL WRFU(IUNTIN)
+  IF (LLSFX)      CALL WRSFX(IUNTIN)
 
 ENDIF
 
-
 !     ------------------------------------------------------------------
-!*       7.    CLOSE FILES.
+
+!*       4.    CLOSE FILES.
 !              ------------
 
 IF (LLISIO) THEN
@@ -266,7 +276,6 @@ IF (LLISIO) THEN
   ENDIF
 ENDIF
 
-
 IF (LLUSE_IOSERV) THEN
   IF (IO_SERV_C001%LDBUG) CALL IO_SERV_LOG (IO_SERV_C001, 'wrmlppa', 2_JPIM)
 ENDIF
@@ -275,5 +284,3 @@ ENDIF
 
 IF (LHOOK) CALL DR_HOOK('WRMLPPA',1,ZHOOK_HANDLE)
 END SUBROUTINE WRMLPPA
-
-

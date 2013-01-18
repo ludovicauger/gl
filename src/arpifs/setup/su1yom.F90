@@ -49,6 +49,7 @@ SUBROUTINE SU1YOM
 !      R. El Khatib  26-Nov-2008  Cleaning
 !      A. Alias : 07-Aug-2009 N1SFXHIS added
 !      K. Yessad (Jan 2010): remove useless variables.
+!        R. El Khatib  09-Aug-2011 LWRSPEC
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -61,7 +62,7 @@ USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT1   , ONLY : N1POS    ,N1HIS    ,N1GDI    ,&
  & N1SDI    ,N1DHP    ,N1ISP    ,N1RES    ,N1XFU    ,&
  & N1DHFG   ,N1DHFZ   ,N1DHFD   ,N1CFU    ,&
- & LRFILAF  ,N1SFXHIS
+ & LRFILAF  ,N1SFXHIS, LWRSPEC
 USE YOMSP    , ONLY : SPA3, SPA2, SPA1, SPOR
 USE YOMLDDH  , ONLY : LSDDH    ,LHDPR    ,LHDEFG   ,LHDEFZ   ,LHDEFD
 USE YOMVRTL  , ONLY : L801TL
@@ -173,6 +174,7 @@ N1ISP=0
 N1RES=1
 N1SFXHIS=0
 LRFILAF=.TRUE.
+LWRSPEC=.TRUE.
 
 !        2.2 Modify default values according to LECMWF
 
@@ -219,7 +221,8 @@ WRITE(UNIT=NULOUT,FMT='('' N1POS = '',I1,'' N1HIS = '',I1,&
  & '' N1RES = '',I1,'' N1SFXHIS = '',I1)') &
  & N1POS,N1HIS,N1GDI,N1SDI,N1DHP,N1DHFG,N1DHFZ,N1DHFD,N1CFU,N1XFU,&
  & N1ISP,N1RES,N1SFXHIS  
-WRITE(UNIT=NULOUT,FMT='('' LRFILAF = '',L2)') LRFILAF
+WRITE(UNIT=NULOUT,FMT='('' LRFILAF = '',L2,'' LWRSPEC = '',L2)') & 
+ & LRFILAF, LWRSPEC
 
 !     ------------------------------------------------------------------
 

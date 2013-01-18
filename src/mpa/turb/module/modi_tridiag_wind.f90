@@ -3,9 +3,12 @@
 !     ########################
 INTERFACE
 !
-       SUBROUTINE TRIDIAG_WIND(PVARM,PA,PCOEFS,PTSTEP,PEXPL,PIMPL, &
+       SUBROUTINE TRIDIAG_WIND(KKA,KKU,KKL,PVARM,PA,PCOEFS,PTSTEP,PEXPL,PIMPL, &
                                              PRHODJA,PSOURCE,PVARP )
 !
+INTEGER,                  INTENT(IN)   :: KKA           !near ground array index  
+INTEGER,                  INTENT(IN)   :: KKU           !uppest atmosphere array index
+INTEGER,                  INTENT(IN)   :: KKL           !vert. levels type 1=MNH -1=AR
 REAL, DIMENSION(:,:,:),    INTENT(IN)  :: PVARM       ! variable at t-1  
 REAL, DIMENSION(:,:,:),    INTENT(IN)  :: PA          ! upper diag. elements
 REAL, DIMENSION(:,:),      INTENT(IN)  :: PCOEFS      ! implicit coeff for the

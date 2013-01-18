@@ -4,7 +4,7 @@
 SUBROUTINE CPG_GP_TL( &
  !---------------------------------------------------------------------
  ! - INPUT .
- & KST,KEND,LDLFSTEP,LDLADNMI,PTE,PGM, &
+ & KST,KEND,LDLFSTEP,LDLADNMI,PTE,YDGSGEOM, &
  & PGFL, &
  !---------------------------------------------------------------------
  ! - INPUT/OUTPUT .
@@ -13,7 +13,7 @@ SUBROUTINE CPG_GP_TL( &
  ! - OUTPUT .
  & PRE0,PRE0L,PRE0M,PRE0F,PXYB0, &
  !NYC-NH & PUVH0, &
- & PHI0,PHIF0,PRCP0,PCTY0,PKENE0,PSGRTL,PSGRTM,PRT0L,PRT0M,&
+ & PHI0,PHIF0,PRCP0,PCTY0,PKENE0,PRT0L,PRT0M,&
  & PRE9,PRE9F,PXYB9,PHI9,PHIF9,PRCP9, &
  & PGPPC,PB2,PGMVT1,PGMVT1S,PGFLT1,PATND, &
  !---------------------------------------------------------------------
@@ -63,7 +63,7 @@ SUBROUTINE CPG_GP_TL( &
 !        LDLFSTEP  : .T.: first time-step (T if NSTEP < or = NSTART-NITNMI)
 !        LDLADNMI  : .T. if adiabatic NNMI iteration.
 !        PTE       : 1. or 0. according to different configurations.
-!        PGM       : mapping factor.
+!        YDGSGEOM  : structure containing geographical space grid-point geometry.
 !        PGFL      : unified_treatment grid-point fields at t
 
 !     INPUT/OUTPUT:
@@ -84,8 +84,6 @@ SUBROUTINE CPG_GP_TL( &
 !        PRCP0     : contains "cp", "R" and "Kap=R/Cp" at t.
 !        PCTY0     : contains vertical velocities, vertical integral of divergence at t.
 !        PKENE0    : kinetic energy at t.
-!        PSGRTL    : semi-reduced zonal component of the pressure force grad.
-!        PSGRTM    : semi-reduced merid. component of the pressure force grad.
 !        PRT0L     : zonal component of "grad RT" at full levels.
 !        PRT0M     : meridian component of "grad RT" at full levels.
 !        PRE9      : hydrostatic pressure "prehyd" at half levels at t-dt.
@@ -165,6 +163,7 @@ SUBROUTINE CPG_GP_TL( &
 !   K. Yessad (Aug 2009): remove LPC_OLD in TL and AD codes.
 !   K. Yessad (Nov 2009): cleanings, DT/Dt now pre-computed in CPG_GP_TL.
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
+!   K. Yessad (Nov 2011): various contributions.
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -175,7 +174,7 @@ USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH  ,NFGPPC
 USE YOMCT0   , ONLY : LNHDYN   ,LTWOTL   ,LSPRT    ,LPC_FULL
 USE YOMCST   , ONLY : RD       ,RV
 USE YOMDYN   , ONLY : NCURRENT_ITER
-USE YOMGEM   , ONLY : VBH      ,VC       ,VDELB    ,RSTRET
+USE YOMGEM   , ONLY : YRVAB    ,YRVETA   ,RSTRET
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMSC2   , ONLY : NFLDSLB2
 USE YOMSIMPHL, ONLY : LSIMPH
@@ -186,6 +185,7 @@ USE INTDYN_MOD,ONLY : YYTTND  ,YYTCTY5  ,YYTCTY0  ,YYTXYBDER0,YYTXYBDER5, &
  & YYTRCP5  ,YYTRCP95 ,YYTRCP0  ,YYTRCP9  ,YYTXYB5  ,YYTXYB95 ,YYTXYB0  ,YYTXYB9  ,&
  & YYTGMVT95
 !NYC-NH ,YYTHW0   ,YYTHW9   ,YYTHW5
+USE YOMGC    , ONLY : TGSGEOM
 
 !     ------------------------------------------------------------------
 
@@ -196,7 +196,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KEND
 LOGICAL           ,INTENT(IN)    :: LDLFSTEP 
 LOGICAL           ,INTENT(IN)    :: LDLADNMI 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTE 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
+TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS) 
@@ -210,9 +210,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHI0(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHIF0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRCP0(NPROMA,NFLEVG,YYTRCP0%NDIM)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCTY0(NPROMA,0:NFLEVG,YYTCTY0%NDIM)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PKENE0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSGRTL(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSGRTM(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PKENE0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRT0L(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRT0M(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRE9(NPROMA,0:NFLEVG) 
@@ -220,8 +218,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRE9F(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXYB9(NPROMA,NFLEVG,YYTXYB9%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHI9(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHIF9(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRCP9(NPROMA,NFLEVG,YYTRCP9%NDIM) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPPC(NPROMA,NFGPPC+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRCP9(NPROMA,NFLEVG,YYTRCP9%NDIM)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPPC(NPROMA,NFGPPC+1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2(NPROMA,NFLDSLB2) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGMVT1S(NPROMA,YT1%NDIMS) 
@@ -272,6 +270,8 @@ REAL(KIND=JPRB) :: ZDUM(NPROMA,NFLEVG)
 
 !NYC-NH REAL(KIND=JPRB) :: ZRNHPPI0(NPROMNH,NFLEVG)
 REAL(KIND=JPRB) :: ZXYBDER0(NPROMA,NFLEVG,YYTXYBDER0%NDIM)
+REAL(KIND=JPRB) :: ZSGRTL(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZSGRTM(NPROMA,NFLEVG)
 
 !NYC-NH REAL(KIND=JPRB) :: ZSGRTSL(NPROMNH)
 !NYC-NH REAL(KIND=JPRB) :: ZSGRTSM(NPROMNH)
@@ -309,15 +309,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !NYC-NH #include "gphlwitl.intfb.h"
 #include "gpinislb.intfb.h"
 #include "gpmpfc.intfb.h"
-#include "gpmpfc_gmvs.intfb.h"
-#include "gppreftl.intfb.h"
-#include "gpprehtl.intfb.h"
+#include "gphpretl.intfb.h"
 #include "gprcptl.intfb.h"
 #include "gprttl.intfb.h"
 #include "gp_spvtl.intfb.h"
 #include "gptf2.intfb.h"
 !NYC-NH #include "gpuvs.intfb.h"
-#include "gpxybtl.intfb.h"
+#include "gp_tndlagadiab_uv_tl.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -367,31 +365,8 @@ ENDIF
 !   what is done in CPG_GP).
 
 IF(LLSTR) THEN
-
   IFLAG=0
-
-  CALL GPMPFC(&
-   ! --- INPUT ---------------------------------------------------------
-   & KST,KEND,IFLAG,PGM,&
-   ! --- INPUT/OUTPUT --------------------------------------------------
-   & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MDIV),&
-   & PGMV(1,1,YT0%MTL),PGMV(1,1,YT0%MTM),&
-   & PGMV(1,1,YT0%MSPDL),PGMV(1,1,YT0%MSPDM),&
-   & PGMV(1,1,YT0%MSVDL),PGMV(1,1,YT0%MSVDM),ZDUM,ZDUM,&
-   & PGMV(1,1,YT9%MU)   ,PGMV(1,1,YT9%MV)   ,PGMV(1,1,YT9%MDIV),&
-   & PGMV(1,1,YT9%MTL)  ,PGMV(1,1,YT9%MTM)  ,PGMV(1,1,YT9%MSPDL),&
-   & PGMV(1,1,YT9%MSPDM),PGMV(1,1,YT9%MSVDL),PGMV(1,1,YT9%MSVDM),&
-   & PGMV(1,1,YT0%MUL),PGMV(1,1,YT0%MVL),PGMV(1,1,YT0%MVOR),&
-   & PGMV(1,1,YT9%MUL),PGMV(1,1,YT9%MVL),PGMV(1,1,YT9%MVOR),&
-   & PGFL)
-
-  CALL GPMPFC_GMVS(&
-   ! --- INPUT ---------------------------------------------------------
-   & KST,KEND,IFLAG,PGM,&
-   ! --- INPUT/OUTPUT --------------------------------------------------
-   & PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),&
-   & PGMVS(1,YT9%MSPL),PGMVS(1,YT9%MSPM))
-
+  CALL GPMPFC(NPROMA,NFLEVG,KST,KEND,IFLAG,YDGSGEOM%GM,PGMV,PGMVS,PGFL)
 ENDIF
 
 CALL GP_SPVTL(LDLADNMI,KST,KEND,&
@@ -423,22 +398,13 @@ CALL GP_SPVTL(LDLADNMI,KST,KEND,&
 
 !*       3.1   TIME t0 CALCULATIONS.
 
-!*       3.1.1 COMPUTE HALF-LAYER HYDROSTATIC PRESSURE.
+!*       3.1.1 COMPUTE PRE0, PXYB0, PRE0F.
 
-CALL GPPREHTL(NPROMA,KST,KEND,NFLEVG,VBH,PRE0)
-
-!*       3.1.2 COMPUTE AUXILIARY ARRAYS RELATED TO THE VERTICAL
-!              AND FULL-LAYER HYDROSTATIC PRESSURE.
-
-CALL GPXYBTL(NPROMA,KST,KEND,NFLEVG,VDELB,VC,PRE0,&
- & PXYB0(1,1,YYTXYB0%M_DELP),PXYB0(1,1,YYTXYB0%M_RDELP),PXYB0(1,1,YYTXYB0%M_LNPR),PXYB0(1,1,YYTXYB0%M_ALPH),&
- & PXYB0(1,1,YYTXYB0%M_RTGR),PXYB0(1,1,YYTXYB0%M_RPRE),PXYB0(1,1,YYTXYB0%M_RPP),&
- & PRE5,PXYB5(1,1,YYTXYB5%M_DELP),PXYB5(1,1,YYTXYB5%M_RDELP),PXYB5(1,1,YYTXYB5%M_LNPR),&
- & PXYB5(1,1,YYTXYB5%M_RPRE),PXYB5(1,1,YYTXYB5%M_RPP))
-CALL GPPREFTL(NPROMA,KST,KEND,NFLEVG,PXYB0(1,1,YYTXYB0%M_ALPH),PRE0,PRE0F,&
- & PXYB5(1,1,YYTXYB5%M_ALPH),PRE5)
+CALL GPHPRETL(NPROMA,NFLEVG,KST,KEND,YRVAB,PRE0,PRE5,PXYB=PXYB0,PXYB5=PXYB5,PRESF=PRE0F)
 
 IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
+
+!*       3.1.2 COMPUTE ZRPRE0F AND ZXYBDER0.
 
   ! * Case of finite elements:
   IF(LVERTFE) THEN
@@ -449,7 +415,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
     ENDDO
   ENDIF
 
-  CALL GPGRXYBTL(NPROMA,KST,KEND,NFLEVG,VC,VBH,PRE0L,PRE0M,PXYB0,ZXYBDER0,&
+  CALL GPGRXYBTL(NPROMA,KST,KEND,NFLEVG,YRVAB,PRE0L,PRE0M,PXYB0,ZXYBDER0,&
    & PRE5L,PRE5M,PXYB5,PXYBDER5)
 
 !*       3.1.3 COMPUTE "R", "Cp" AND "Kap=R/Cp".
@@ -490,7 +456,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 !              Computation of the vertical velocities
 !              "etapt (d prehyd / d eta)" and "omega/prehyd".
 
-  CALL GPCTYTL(NPROMA,KST,KEND,NFLEVG,VDELB,VBH,&
+  CALL GPCTYTL(NPROMA,KST,KEND,NFLEVG,YRVAB,YRVETA,&
    & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MDIV),&
    & PXYB0,PRE0L,PRE0M,ZRPRE0F,PCTY0,&
    & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),PGMV5(1,1,YT5%MDIV),&
@@ -580,7 +546,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
    & ZGPHL,ZGPHM,Z_PHI0FL,Z_PHI0FM, &
    !NYC-VC & Z_PVCTS0F,Z_PVCMUS0F,ZVCMUS0FL,ZVCMUS0FM,&
    ! --- OUTPUT ---------------------------------------------------------------
-   & PSGRTL,PSGRTM, &
+   & ZSGRTL,ZSGRTM, &
    !NYC-NH & ZSGRTSL,ZSGRTSM, &
    ! --- INPUT-TRAJECTORY -----------------------------------------------------
    & PRT5,PRT5L,PRT5M,PRE5L,PRE5M,PXYB5,PXYBDER5, &
@@ -590,10 +556,11 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 
 !*     3.1.20a COMPUTES [D V/Dt].
 
-! Pressure gradient term + explicit Coriolis + Rayleigh friction
-! GNH_TNDLAGADIAB_UV_TL not yet coded, expected later. 
-! Code is currently in-lined in CPEULDYNTL and LATTEXTL.
-
+  ! Pressure gradient term + explicit Coriolis + Rayleigh friction
+  CALL GP_TNDLAGADIAB_UV_TL(KST,KEND,YDGSGEOM%RCORI,YDGSGEOM%GNORDL,YDGSGEOM%GNORDM,&
+   & ZSGRTL,ZSGRTM,PGMV,&
+   & PATND(1,1,YYTTND%M_TNDU),PATND(1,1,YYTTND%M_TNDV),&
+   & PATND(1,1,YYTTND%M_TNDU_NOC),PATND(1,1,YYTTND%M_TNDV_NOC))
 
 !*     3.1.24 COMPUTES [DT/Dt].
 
@@ -622,23 +589,10 @@ ENDIF
 
 IF(.NOT.LTWOTL .AND. NCURRENT_ITER == 0) THEN
 
-!*       3.2.1 COMPUTE HALF-LAYER HYDROSTATIC PRESSURE.
+!*       3.2.1 COMPUTE PRE9, PXYB9, PRE9F.
 
   IF ((LSIMPH.AND..NOT.LDLADNMI).OR.LNHDYN) THEN
-    CALL GPPREHTL(NPROMA,KST,KEND,NFLEVG,VBH,PRE9)
-  ENDIF
-
-!*       3.2.2 COMPUTE AUXILIARY ARRAYS RELATED TO THE VERTICAL
-!              AND FULL-LAYER HYDROSTATIC PRESSURE.
-
-  IF ((LSIMPH.AND..NOT.LDLADNMI).OR.LNHDYN) THEN
-    CALL GPXYBTL(NPROMA,KST,KEND,NFLEVG,VDELB,VC,&
-     & PRE9,PXYB9(1,1,YYTXYB9%M_DELP),PXYB9(1,1,YYTXYB9%M_RDELP),PXYB9(1,1,YYTXYB9%M_LNPR),PXYB9(1,1,YYTXYB9%M_ALPH),&
-     & PXYB9(1,1,YYTXYB9%M_RTGR),PXYB9(1,1,YYTXYB9%M_RPRE),PXYB9(1,1,YYTXYB9%M_RPP),&
-     & PRE95,PXYB95(1,1,YYTXYB95%M_DELP),PXYB95(1,1,YYTXYB95%M_RDELP), &
-     & PXYB95(1,1,YYTXYB95%M_LNPR),PXYB95(1,1,YYTXYB95%M_RTGR),PXYB95(1,1,YYTXYB95%M_RPP))
-    CALL GPPREFTL(NPROMA,KST,KEND,NFLEVG,PXYB9(1,1,YYTXYB9%M_ALPH),PRE9,PRE9F,&
-     & PXYB95(1,1,YYTXYB95%M_ALPH),PRE95)
+    CALL GPHPRETL(NPROMA,NFLEVG,KST,KEND,YRVAB,PRE9,PRE95,PXYB=PXYB9,PXYB5=PXYB95,PRESF=PRE9F)
   ENDIF
 
   ! * Case of finite elements: not done in the TL code (ZRPRE9F is useless).

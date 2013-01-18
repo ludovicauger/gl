@@ -6,7 +6,7 @@ USE PARDIMO, ONLY  : JPNOTP
 USE YOMCMA, ONLY   : NO1DVLV, NO1DVVA, NO1DVSLV, NO1DVLVS, NO1DVVAS, NO1DSLVS
 USE YOMCOCTP, ONLY : NGTHRB, NSATOB, NSATEM, NSYNOP, NRADAR, NPGPS, &
                    & NPILOT, NTEMP, NDRIBU, NSTB87, NSCATT, NSHSCD, NATSHS, NSSMI , NLIMB, &
-                   & NWPPCD, NEWPPCD, NDWLPCD, NSHRED, NABSCD, NAIREP, NPAOB
+                   & NWPPCD, NEWPPCD, NDWLPCD, NSHRED, NABSCD, NAIREP, NPAOB, MSQBYCTP
 USE YOMDB
 USE CONTEXT, ONLY  : mctx_debug_proc
 USE YOMVNMB, ONLY  : NVNUMB
@@ -1111,7 +1111,7 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
           iwagon = iwagon+1
 !x	if ((ZDATAWAG(jw0+jw,1) == NVNUMB(61)).or.(ZDATAWAG(jw0+jw,1) == NVNUMB(62))) then
           SATBODY(iwagon,MDBSCRES)  = ZDATAWAG(jw0+jw,3)   ! invresid@scatt_body
-          SATBODY(iwagon,MDB_LIKELIHOOD_AT_SCATT_BODY) = ZDATAWAG(iwagon,4) ! likelihood@scatt_body
+          SATBODY(iwagon,MDB_LIKELIHOOD_AT_SCATT_BODY) = ZDATAWAG(jw0+jw,4) ! likelihood@scatt_body
 !x        elseif (ZDATAWAG(jw0+jw,1) == NVNUMB(53)) then
           SATBODY(iwagon,MDB_MPC_AT_SCATT_BODY) = ZDATAWAG(jw0+jw,5)  ! mpc@scatt_body
           SATBODY(iwagon,MDBSCBAA)  = ZDATAWAG(jw0+jw,6)   ! azimuth@scatt_body
@@ -1124,8 +1124,8 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
           SATBODY(iwagon,MDBSCSMS)  = ZDATAWAG(jw0+jw,12)  ! soilmoist_sd@scatt_body
           SATBODY(iwagon,MDBSCSMC)  = ZDATAWAG(jw0+jw,13)  ! soilmoist_cf@scatt_body
           SATBODY(iwagon,MDBSCSMP)  = ZDATAWAG(jw0+jw,14)  ! soilmoist_pf@scatt_body        
-          SATBODY(iwagon,MDBSCSMW)  = ZDATAWAG(iwagon,15)  ! wetland_fraction@scatt_body
-          SATBODY(iwagon,MDBSCSMT)  = ZDATAWAG(iwagon,16)  ! topo_complex@scatt_body
+          SATBODY(iwagon,MDBSCSMW)  = ZDATAWAG(jw0+jw,15)  ! wetland_fraction@scatt_body
+          SATBODY(iwagon,MDBSCSMT)  = ZDATAWAG(jw0+jw,16)  ! topo_complex@scatt_body
 !x        endif
         ENDDO
       ENDIF
@@ -1311,8 +1311,8 @@ SUBROUTINE bator_ecrerrstat(kpool)
       ENDIF
 ! NSCATT
       IF (iotp == NSCATT) THEN                 
-        ROBODY(iwagon,MDBOER) = 2.0_JPRB
-! Modification sigmao par le coefficient SIGMAO_COEF
+        ROBODY(iwagon,MDBOER) = ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,1)
+! Sigmao tuning by SIGMAO_COEF coefficient 
         ROBODY(iwagon,MDBOER) = ROBODY(iwagon,MDBOER) * SIGMAO_COEF(iotp)
         ROBODY(iwagon,MDBFOE) = ROBODY(iwagon,MDBOER)
         CYCLE boucle_wagon

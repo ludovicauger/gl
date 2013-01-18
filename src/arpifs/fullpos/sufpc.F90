@@ -61,6 +61,8 @@ SUBROUTINE SUFPC(CDPATH)
 !    G. Kerdraon  : 10-09-02 add L_READ_MODEL_DATE
 !    K. Yessad (oct 2010): multi-linear interpolations, organigramme simplification.
 !    T. Aspelien  : 11-04-11 Add LCRITSNOWTEMP
+!      R. El Khatib : 01-Mar-2012 (LFPOS,LFPSPEC) => NFPOS
+!    D. Degrauwe (Feb 2012) : Boyd periodization
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -91,7 +93,7 @@ USE YOMFPC   , ONLY : CFPDIR   ,CFPFMT   ,CFPIDEN  ,CFPDOM    ,&
  & NFPINDYN ,NFPINPHY ,LFPRH100 ,NFPLAKE  ,NFPSURFEX,&
  & LFPISOPV ,NITERPV  ,NFPCHKDAT ,LFPTTOP, L_READ_MODEL_DATE,&
  & LFPML_STD,LFPML_LAN,LFPML_SEA ,RFPCR_STD,RFPCR_LAN,RFPCR_SEA,&
- & LFPCLSTOGMV, LCRITSNOWTEMP
+ & LFPCLSTOGMV, LCRITSNOWTEMP,LFPBOYD
 USE YOMAFN   , ONLY : GFP_PHYDS ,TFP_FIS  ,GFP_GFIS ,GFP_ST   ,GFP_RDST   , &
  & GFP_STL1   ,GFP_SSW   ,GFP_SWL1 ,GFP_CLSS ,GFP_CCSF ,GFP_CTO3   , &
  & GFP_CLSG   ,GFP_CCSG  ,GFP_CLSH ,GFP_CCSH , &
@@ -102,7 +104,7 @@ USE YOMAFN   , ONLY : GFP_PHYDS ,TFP_FIS  ,GFP_GFIS ,GFP_ST   ,GFP_RDST   , &
 USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LHMTO    ,LOZONE   ,LSOLV
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMCST   , ONLY : RG
-USE YOMCT0   , ONLY : CNPPATH  ,CFDIRLST ,LELAM    ,LFPSPEC
+USE YOMCT0   , ONLY : CNPPATH  ,CFDIRLST ,LELAM    ,NFPOS
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMARG   , ONLY : NUFLEV
 USE YOMDIM   , ONLY : NFLEVG
@@ -273,6 +275,9 @@ RFPCR_SEA(2)=0.0_JPRB
 
 LFPCLSTOGMV=.FALSE.
 
+! Don't use Boyd by default
+LFPBOYD=.FALSE.
+
 IF (LECMWF) THEN
   NFP3DF=0
   NFP3DFS=0
@@ -399,7 +404,7 @@ ELSE
 ENDIF
 
 !     Case "927" :
-IF (LFPSPEC) THEN
+IF (NFPOS > 1) THEN
   IF (NFPCT0 /= 0) THEN
 !         Correct initialization of internal variable NFPCT0/first part :
     IF (NFPINCR == 0) THEN
@@ -918,10 +923,10 @@ IF(LTRACEFP) THEN
    & '' LFPNHPD = '',L2,'' LFPNHVD = '',L2,'' LFPNHVW = '',L2)')&
    & LTRACEFP,LFPCNT,LFPMOIS,NFPGRIB,&
    & LFPNHPD,LFPNHVD,LFPNHVW
-  WRITE(UNIT=NULOUT,FMT='('' LFPSPEC = '',L2,'' LFITP = '',L2,              &
+  WRITE(UNIT=NULOUT,FMT='('' LFITP = '',L2,              &
    & '' LFITT = '',L2,'' LFITV = '',L2,'' LFITI = '',L2,'' NFPLAKE = '',I2, &
    & '' NFPCLI = '',I1,'' NFPINCR = '',I3,&
-   & '' NFPMASK = '',I3)') LFPSPEC,LFITP, LFITT, LFITV,LFITI, NFPLAKE, NFPCLI,&
+   & '' NFPMASK = '',I3)') LFITP, LFITT, LFITV,LFITI, NFPLAKE, NFPCLI,&
    & NFPINCR, NFPMASK
   WRITE(UNIT=NULOUT,FMT='('' LFPCAPEX = '',L2,'' NFPCAPE = '',I3)')&
    & LFPCAPEX, NFPCAPE
@@ -1112,6 +1117,9 @@ IF(LTRACEFP) THEN
   WRITE(UNIT=NULOUT,FMT='(I3,'' POINTS INTERP. FOR PHY. FIELDS'')')&
    & NFPINPHY
 ENDIF
+
+WRITE (NULOUT,*) 'LFPBOYD = ',LFPBOYD
+
 
 !     ------------------------------------------------------------------
 

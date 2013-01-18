@@ -4,7 +4,7 @@
 !
 INTERFACE 
 !
-      SUBROUTINE TURB_VER_DYN_FLUX(                                 &
+      SUBROUTINE TURB_VER_DYN_FLUX(KKA,KKU,KKL,                     &
                       OCLOSE_OUT,OTURB_FLX,KRR,                     &
                       HTURBDIM,PIMPL,PEXPL,                         &
                       PTSTEP,                                       &
@@ -19,6 +19,9 @@ INTERFACE
                       PDP,PTP                                       )
 !
 !
+INTEGER,                INTENT(IN)   :: KKA           !near ground array index  
+INTEGER,                INTENT(IN)   :: KKU           !uppest atmosphere array index
+INTEGER,                INTENT(IN)   :: KKL           !vert. levels type 1=MNH -1=AR 
 LOGICAL,                INTENT(IN)   ::  OCLOSE_OUT   ! switch for syncronous
                                                       ! file opening       
 LOGICAL,                INTENT(IN)   ::  OTURB_FLX    ! switch to write the

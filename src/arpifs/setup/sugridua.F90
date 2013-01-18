@@ -45,12 +45,13 @@ SUBROUTINE SUGRIDUA(KFILE)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Y. Seity 04-11-16 Initialisation of TKE for AROME
 !      Y. Bouteloup 06-April-2006 : No read of GFL in coupling file when NCOUPLING/=1
+!      R. El Khatib 10-Aug-2011 NIOLEVG management
+! End Modifications
 !------------------------------------------------------------------------------
-
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
+USE YOMDIM   , ONLY : NFLEVG   ,NIOLEVG   ,NPROMA
 USE YOMGEM   , ONLY : NGPTOT
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 USE YOMGFL   , ONLY : GFL 
@@ -105,7 +106,7 @@ DO JGFL=1,YGFL%NUMFLDS
       IOFF=(IGFL-1)*NFLEVG 
       DO JLEV=1,NFLEVG
         CLPREF(IOFF+JLEV)='S   '
-        ILEV(IOFF+JLEV)=JLEV
+        ILEV(IOFF+JLEV)=JLEV+NIOLEVG-NFLEVG
         CLSUFF(IOFF+JLEV)=YGFLC(JGFL)%CNAME(1:12)
       ENDDO
     END SELECT

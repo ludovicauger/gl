@@ -1,4 +1,4 @@
-!     ##################
+!     ######spl
       MODULE MODD_BUDGET
 !     ##################
 !
@@ -32,7 +32,7 @@
 !!      V. Masson       06/11/02    new flags for budget calls and time counters
 !!      V. Masson       27/11/02    add 2way nesting effect
 !!      P. Jabouille    07/07/04    add budget terms for microphysics
-!!              
+!!      C. Barthe       19/11/09    add budget terms for electricity
 !-------------------------------------------------------------------------------
 !
 !*       0.   DECLARATIONS
@@ -180,6 +180,8 @@ INTEGER, SAVE :: NDIFU      ! numerical diffusion
 INTEGER, SAVE :: NRELU      ! relaxation
 INTEGER, SAVE :: NHTURBU    ! horizontal TURBulence
 INTEGER, SAVE :: NVTURBU    ! vertical turbulence 
+INTEGER, SAVE :: NDRAGU     ! vegetation drag        
+INTEGER, SAVE :: NMAFLU     ! mass flux
 INTEGER, SAVE :: NPRESU     ! pressure term
 !     
 !      Allowed processes for the budget of RV (wind component along y)
@@ -201,6 +203,8 @@ INTEGER, SAVE :: NDIFV      ! numerical diffusion
 INTEGER, SAVE :: NRELV      ! relaxation
 INTEGER, SAVE :: NHTURBV    ! horizontal turbulence
 INTEGER, SAVE :: NVTURBV    ! vertical turbulence 
+INTEGER, SAVE :: NDRAGV     ! vegetation drag
+INTEGER, SAVE :: NMAFLV     ! mass flux
 INTEGER, SAVE :: NPRESV     ! pressure term
 !
 !      Allowed processes for the budget of RW (wind vertical component)
@@ -233,9 +237,10 @@ LOGICAL, SAVE :: LBU_RTH    ! True when the budget of RTH is performed
 !
 INTEGER, SAVE :: NASSETH    ! time filter
 INTEGER, SAVE :: NNESTTH    ! Efffect of 2way nesting on Th
-INTEGER, SAVE :: NADVXTH    ! advection along X
-INTEGER, SAVE :: NADVYTH    ! advection along Y
-INTEGER, SAVE :: NADVZTH    ! advection along Z 
+INTEGER, SAVE :: NADVTH     ! Total advection for PPM
+INTEGER, SAVE :: NADVXTH    ! advection along X (all except PPM)
+INTEGER, SAVE :: NADVYTH    ! advection along Y (all except PPM)
+INTEGER, SAVE :: NADVZTH    ! advection along Z (all except PPM)
 INTEGER, SAVE :: NFRCTH     ! forcing
 INTEGER, SAVE :: NNUDTH     ! nudging
 INTEGER, SAVE :: NPREFTH    ! theta source term due to the reference pressure
@@ -243,7 +248,8 @@ INTEGER, SAVE :: NPREFTH    ! theta source term due to the reference pressure
 INTEGER, SAVE :: NDIFTH     ! numerical diffusion
 INTEGER, SAVE :: NRELTH     ! relaxation
 INTEGER, SAVE :: NRADTH     ! RADiation
-INTEGER, SAVE :: NDCONVTH   ! Deep CONVection
+INTEGER, SAVE :: NDCONVTH   ! KAFR CONVection
+INTEGER, SAVE :: NMAFLTH    ! Mass flux
 INTEGER, SAVE :: NHTURBTH   ! horizontal turbulence
 INTEGER, SAVE :: NVTURBTH   ! vertical turbulence
 INTEGER, SAVE :: NDISSHTH   ! dissipative heating
@@ -274,14 +280,16 @@ INTEGER, SAVE :: NHMLTTH    ! melting of hail         ICE4
 LOGICAL, SAVE :: LBU_RTKE   ! True when the budget of RTKE is performed
 !
 INTEGER, SAVE :: NASSETKE   ! time filter
-INTEGER, SAVE :: NADVXTKE   ! advection along X
-INTEGER, SAVE :: NADVYTKE   ! advection along Y
-INTEGER, SAVE :: NADVZTKE   ! advection along Z 
+INTEGER, SAVE :: NADVTKE    ! Total advection for PPM
+INTEGER, SAVE :: NADVXTKE   ! advection along X (all except PPM)
+INTEGER, SAVE :: NADVYTKE   ! advection along Y (all except PPM)
+INTEGER, SAVE :: NADVZTKE   ! advection along Z (all except PPM)
 INTEGER, SAVE :: NFRCTKE    ! forcing
 INTEGER, SAVE :: NDIFTKE    ! numerical diffusion
 INTEGER, SAVE :: NRELTKE    ! relaxation
 INTEGER, SAVE :: NDPTKE     ! dynamic production of TKE
 INTEGER, SAVE :: NTPTKE     ! thermal production of TKE
+INTEGER, SAVE :: NDRAGTKE   ! vegetation drag
 INTEGER, SAVE :: NDISSTKE   ! dissipation of TKE
 INTEGER, SAVE :: NTRTKE     ! turbulent transport of TKE
 !
@@ -294,14 +302,16 @@ LOGICAL, SAVE :: LBU_RRV   ! true when the budget of RRV is performed
 !
 INTEGER, SAVE :: NASSERV   ! time filter
 INTEGER, SAVE :: NNESTRV   ! Effect of 2way nesting on Rv
-INTEGER, SAVE :: NADVXRV   ! advection along X
-INTEGER, SAVE :: NADVYRV   ! advection along Y
-INTEGER, SAVE :: NADVZRV   ! advection along Z 
+INTEGER, SAVE :: NADVRV    ! Total advection for PPM
+INTEGER, SAVE :: NADVXRV   ! advection along X (all except PPM)
+INTEGER, SAVE :: NADVYRV   ! advection along Y (all except PPM)
+INTEGER, SAVE :: NADVZRV   ! advection along Z (all except PPM)
 INTEGER, SAVE :: NFRCRV    ! forcing
 INTEGER, SAVE :: NNUDRV    ! nudging
 INTEGER, SAVE :: NDIFRV    ! numerical diffusion
 INTEGER, SAVE :: NRELRV    ! relaxation
-INTEGER, SAVE :: NDCONVRV  ! Deep CONVection
+INTEGER, SAVE :: NDCONVRV  ! KAFR CONVection
+INTEGER, SAVE :: NMAFLRV   ! Mass flux
 INTEGER, SAVE :: NHTURBRV  ! horizontal turbulence 
 INTEGER, SAVE :: NVTURBRV  ! vertical turbulence
 INTEGER, SAVE :: NNEGARV   ! negative correction                            
@@ -320,9 +330,10 @@ LOGICAL, SAVE :: LBU_RRC    ! True when the budget of RRC is performed
 !
 INTEGER, SAVE :: NASSERC    ! time filter
 INTEGER, SAVE :: NNESTRC    ! Efffect of 2way nesting on Rc
-INTEGER, SAVE :: NADVXRC    ! advection along X
-INTEGER, SAVE :: NADVYRC    ! advection along Y
-INTEGER, SAVE :: NADVZRC    ! advection along Z 
+INTEGER, SAVE :: NADVRC     ! Total advection for PPM
+INTEGER, SAVE :: NADVXRC    ! advection along X (all except PPM)
+INTEGER, SAVE :: NADVYRC    ! advection along Y (all except PPM)
+INTEGER, SAVE :: NADVZRC    ! advection along Z (all except PPM)
 INTEGER, SAVE :: NFRCRC     ! forcing
 INTEGER, SAVE :: NDIFRC     ! numerical diffusion
 INTEGER, SAVE :: NRELRC     ! relaxation
@@ -352,9 +363,10 @@ LOGICAL, SAVE :: LBU_RRR    ! True when the budget of RRR is performed
 !
 INTEGER, SAVE :: NASSERR    ! time filter
 INTEGER, SAVE :: NNESTRR    ! Efffect of 2way nesting on Rr
-INTEGER, SAVE :: NADVXRR    ! advection along X
-INTEGER, SAVE :: NADVYRR    ! advection along Y
-INTEGER, SAVE :: NADVZRR    ! advection along Z 
+INTEGER, SAVE :: NADVRR     ! Total advection for PPM
+INTEGER, SAVE :: NADVXRR    ! advection along X (all except PPM)
+INTEGER, SAVE :: NADVYRR    ! advection along Y (all except PPM)
+INTEGER, SAVE :: NADVZRR    ! advection along Z (all except PPM)
 INTEGER, SAVE :: NFRCRR     ! forcing
 INTEGER, SAVE :: NDIFRR     ! numerical diffusion
 INTEGER, SAVE :: NRELRR     ! relaxation
@@ -380,9 +392,10 @@ LOGICAL, SAVE :: LBU_RRI    ! True when the budget of RRI is performed
 !
 INTEGER, SAVE :: NASSERI    ! time filter
 INTEGER, SAVE :: NNESTRI    ! Efffect of 2way nesting on Ri
-INTEGER, SAVE :: NADVXRI    ! advection along X
-INTEGER, SAVE :: NADVYRI    ! advection along Y
-INTEGER, SAVE :: NADVZRI    ! advection along Z 
+INTEGER, SAVE :: NADVRI     ! Total advection for PPM
+INTEGER, SAVE :: NADVXRI    ! advection along X (all except PPM)
+INTEGER, SAVE :: NADVYRI    ! advection along Y (all except PPM)
+INTEGER, SAVE :: NADVZRI    ! advection along Z (all except PPM)
 INTEGER, SAVE :: NFRCRI     ! forcing
 INTEGER, SAVE :: NDIFRI     ! numerical diffusion
 INTEGER, SAVE :: NRELRI     ! relaxation
@@ -411,9 +424,10 @@ LOGICAL, SAVE :: LBU_RRS    ! True when the budget of RRS is performed
 !
 INTEGER, SAVE :: NASSERS    ! time filter
 INTEGER, SAVE :: NNESTRS    ! Efffect of 2way nesting on Rs
-INTEGER, SAVE :: NADVXRS    ! advection along X
-INTEGER, SAVE :: NADVYRS    ! advection along Y
-INTEGER, SAVE :: NADVZRS    ! advection along Z 
+INTEGER, SAVE :: NADVRS     ! Total advection for PPM
+INTEGER, SAVE :: NADVXRS    ! advection along X (all except PPM)
+INTEGER, SAVE :: NADVYRS    ! advection along Y (all except PPM)
+INTEGER, SAVE :: NADVZRS    ! advection along Z (all except PPM)
 INTEGER, SAVE :: NFRCRS     ! forcing
 INTEGER, SAVE :: NDIFRS     ! numerical diffusion
 INTEGER, SAVE :: NRELRS     ! relaxation
@@ -437,9 +451,10 @@ LOGICAL, SAVE :: LBU_RRG    ! True when the budget of RRG is performed
 !
 INTEGER, SAVE :: NASSERG    ! time filter
 INTEGER, SAVE :: NNESTRG    ! Efffect of 2way nesting on Rg
-INTEGER, SAVE :: NADVXRG    ! advection along X
-INTEGER, SAVE :: NADVYRG    ! advection along Y
-INTEGER, SAVE :: NADVZRG    ! advection along Z 
+INTEGER, SAVE :: NADVRG     ! Total advection for PPM
+INTEGER, SAVE :: NADVXRG    ! advection along X (all except PPM)
+INTEGER, SAVE :: NADVYRG    ! advection along Y (all except PPM)
+INTEGER, SAVE :: NADVZRG    ! advection along Z (all except PPM)
 INTEGER, SAVE :: NFRCRG     ! forcing
 INTEGER, SAVE :: NDIFRG     ! numerical diffusion
 INTEGER, SAVE :: NRELRG     ! relaxation
@@ -464,9 +479,10 @@ LOGICAL, SAVE :: LBU_RRH    ! True when the budget of RRH is performed
 !
 INTEGER, SAVE :: NASSERH    ! time filter
 INTEGER, SAVE :: NNESTRH    ! Efffect of 2way nesting on Rh
-INTEGER, SAVE :: NADVXRH    ! advection along X
-INTEGER, SAVE :: NADVYRH    ! advection along Y
-INTEGER, SAVE :: NADVZRH    ! advection along Z 
+INTEGER, SAVE :: NADVRH     ! Total advection for PPM
+INTEGER, SAVE :: NADVXRH    ! advection along X (all except PPM)
+INTEGER, SAVE :: NADVYRH    ! advection along Y (all except PPM)
+INTEGER, SAVE :: NADVZRH    ! advection along Z (all except PPM)
 INTEGER, SAVE :: NFRCRH     ! forcing
 INTEGER, SAVE :: NDIFRH     ! numerical diffusion
 INTEGER, SAVE :: NRELRH     ! relaxation
@@ -482,16 +498,93 @@ LOGICAL, SAVE :: LBU_RSV    ! True when the budget of RSVx is performed
 !
 INTEGER, SAVE :: NASSESV    ! Asselin-Robert time filter
 INTEGER, SAVE :: NNESTSV    ! Efffect of 2way nesting on Sv
-INTEGER, SAVE :: NADVXSV    ! advection along X
-INTEGER, SAVE :: NADVYSV    ! advection along Y
-INTEGER, SAVE :: NADVZSV    ! advection along Z
+INTEGER, SAVE :: NADVSV     ! Total advection for PPM
+INTEGER, SAVE :: NADVXSV    ! advection along X (all except PPM)
+INTEGER, SAVE :: NADVYSV    ! advection along Y (all except PPM)
+INTEGER, SAVE :: NADVZSV    ! advection along Z (all except PPM)
 INTEGER, SAVE :: NFRCSV     ! forcing
 INTEGER, SAVE :: NDIFSV     ! numerical diffusion
 INTEGER, SAVE :: NRELSV     ! relaxation
 INTEGER, SAVE :: NDCONVSV   !  Deep CONVection
+INTEGER, SAVE :: NMAFLSV    ! mass flux
 INTEGER, SAVE :: NHTURBSV   ! horizontal turbulence
 INTEGER, SAVE :: NVTURBSV   ! vertical turbulence
 INTEGER, SAVE :: NCHEMSV    ! chemistry activity
+!
+INTEGER, SAVE :: NNEGASV
+!
+! Allowed processes for the budget of electric charge carried by water vapor
+INTEGER, SAVE :: NDEPSQV
+INTEGER, SAVE :: NDEPGQV
+INTEGER, SAVE :: NREVAQV
+INTEGER, SAVE :: NDEPIQV
+INTEGER, SAVE :: NNEUTQV
+!
+! Allowed processes for the budget of electric charge carried by cloud droplets
+INTEGER, SAVE :: NAUTOQC
+INTEGER, SAVE :: NACCRQC
+INTEGER, SAVE :: NRIMQC
+INTEGER, SAVE :: NWETGQC
+INTEGER, SAVE :: NDRYGQC
+INTEGER, SAVE :: NIMLTQC
+INTEGER, SAVE :: NBERFIQC
+INTEGER, SAVE :: NDEPIQC
+INTEGER, SAVE :: NINDQC  ! inductive process
+INTEGER, SAVE :: NSEDIQC
+INTEGER, SAVE :: NNEUTQC
+!
+! Allowed processes for the budget of electric charge carried by rain drops
+INTEGER, SAVE :: NAUTOQR
+INTEGER, SAVE :: NACCRQR
+INTEGER, SAVE :: NREVAQR
+INTEGER, SAVE :: NACCQR
+INTEGER, SAVE :: NCFRZQR
+INTEGER, SAVE :: NWETGQR
+INTEGER, SAVE :: NDRYGQR
+INTEGER, SAVE :: NGMLTQR
+INTEGER, SAVE :: NSEDIQR
+INTEGER, SAVE :: NNEUTQR
+!
+! Allowed processes for the budget of electric charge carried by ice crystals
+INTEGER, SAVE :: NAGGSQI
+INTEGER, SAVE :: NAUTSQI
+INTEGER, SAVE :: NCFRZQI
+INTEGER, SAVE :: NWETGQI
+INTEGER, SAVE :: NDRYGQI
+INTEGER, SAVE :: NIMLTQI
+INTEGER, SAVE :: NBERFIQI
+INTEGER, SAVE :: NDEPIQI
+INTEGER, SAVE :: NNIISQI  ! non-inductive I-S
+INTEGER, SAVE :: NSEDIQI
+INTEGER, SAVE :: NNEUTQI
+!
+! Allowed processes for the budget of electric charge carried by snow
+INTEGER, SAVE :: NDEPSQS
+INTEGER, SAVE :: NAGGSQS
+INTEGER, SAVE :: NAUTSQS
+INTEGER, SAVE :: NRIMQS
+INTEGER, SAVE :: NACCQS
+INTEGER, SAVE :: NCMELQS
+INTEGER, SAVE :: NWETGQS
+INTEGER, SAVE :: NDRYGQS
+INTEGER, SAVE :: NNIISQS  ! non-inductive I-S
+INTEGER, SAVE :: NSEDIQS
+INTEGER, SAVE :: NNEUTQS
+!
+! Allowed processes for the budget of electric charge carried by graupel
+INTEGER, SAVE :: NDEPGQG
+INTEGER, SAVE :: NRIMQG
+INTEGER, SAVE :: NACCQG
+INTEGER, SAVE :: NCMELQG
+INTEGER, SAVE :: NCFRZQG
+INTEGER, SAVE :: NWETGQG
+INTEGER, SAVE :: NDRYGQG
+INTEGER, SAVE :: NGMLTQG
+INTEGER, SAVE :: NINDQG  ! inductive process
+INTEGER, SAVE :: NSEDIQG
+INTEGER, SAVE :: NNEUTQG
+!
+! must add processes for electric charge carried by hail
 !
 !
 REAL :: XTIME_BU          ! budget time in this time-step

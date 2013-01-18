@@ -14,13 +14,21 @@
 !                               NAMVLST_SATID,NAMVMAP_BUFRTYPBYPROD
 !   18/12/2009 : Payan C. : adding nscawsolmax_dcdascat
 !   09/07/2010 : F. Guillaume : adding INbTypeObs
+!   07/07/2011 : F. Guillaume : adding INbAllowedGpssol
+!   01/87/2011 : F. Guillaume : adding GpssolMethod
+!   28/11/2011 : F. Guillaume : adding llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3
+!                               and NbMaxLevel (used to decode gpsro data)
+!   02/02/2012 : F. Guillaume : adding TS_ATMS
+!   22/02/2012 : F. Guillaume : adding NbTempMaxLevels,TempSondOrTraj
 !-------------------------------------------------------------------
 
    NAMELIST / NADIRS / LLPRINT, NBSAUT, ECTERO, NFREQ_SEV, &
                      & LMKCMARPL, NLON_GRIB, NLAT_GRIB, ASCAT_RESOL,&
                      & SIGMAO_COEF, NSAMPL_RADAR, &
-                     & INbTypeObs, &
+                     & INbTypeObs,  INbAllowedGpssol,GpssolMethod, &
                      & TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_AMSUB, &
-                     & TS_HIRS, TS_AIRS, TS_GEOWIND,nscawsolmax_dcdascat,&
-                     & LMFBUFR
+                     & TS_HIRS, TS_AIRS, TS_GEOWIND, TS_ATMS, &
+                     & nscawsolmax_dcdascat, &
+                     & llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, &
+                     & NbMaxLevels,NbTempMaxLevels,TempSondOrTraj
 

@@ -198,6 +198,8 @@ SUBROUTINE CPEDIA(KPROMA,KIDIA,KFDIA,LDFSTEP,LDMLPP,LDRS6,LDRSACC,&
 !      Modified     : 01-Mar-10 R. Forbes TCRW, TCSW
 !      Modified     : 25-Mar-10 T. Wilhelmsson Add 6 hourly min/max fields
 !      K. Yessad (Jan 2011): remove useless overdimension.
+!      Modified     : 17-Apr-11 G.Balsamo/S.Boussetta Added land carbon dioxide
+!      R. El Khatib : 01-Mar-2012 LFPOS => LECFPOS
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -208,7 +210,7 @@ USE YOMDYN   , ONLY : TSTEP
 USE YOMSTA   , ONLY : NLEXTRAP
 USE YOMPPC   , ONLY : M2DGGP ,NO2DGG
 USE YOMFPC   , ONLY : MFPPHY ,NFPPHY
-USE YOMCT0   , ONLY : LFPOS
+USE YOMCT0   , ONLY : LECFPOS
 USE YOM_YGFL, ONLY :  YO3, YL, YI, YR, YS, &
                  &    YGHG, NGHG , YTRAC, NTRAC ,YGRG, NGRG, YAERO, NACTAERO , YCH4S  
 
@@ -483,7 +485,7 @@ LLMX2TPP =.FALSE.
 LLMN2TPP =.FALSE.
 LL10FGPP =.FALSE.
 IF(LDMLPP ) THEN
-  IF(LFPOS) THEN
+  IF(LECFPOS) THEN
     IMX2T = ISRCHEQ(NFPPHY,MFPPHY,1,201)
     IF(IMX2T <= NFPPHY) LLMX2TPP=.TRUE.
     IMN2T = ISRCHEQ(NFPPHY,MFPPHY,1,202)

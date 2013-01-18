@@ -61,6 +61,13 @@ SUBROUTINE SUDIM2
 !   K. Yessad (Aug 2009): prune conf 912, externalise conf 911.
 !   K. Yessad (Jan 2010): remove useless variables.
 !   K. Yessad (Jan 2011): remove NPROMT.
+!   R. El Khatib 10-Aug-2011 NIOLEVG management
+!   K. YESSAD (Nov 2011): move (NFLSUL,NFLSA,NFLEN) calc. from SUDIM2 to SUDIM1.
+!      R. El Khatib : 01-Mar-2012 Cleaning
+!   D. Degrauwe  (Feb 2012): Alternative extension zone (E')
+!   D. Degrauwe (Feb 2012): allow uneven number of longitudes in LAM grid (NDSUR1=3)
+!   R. El Khatib 16-Mar-2012 NPROMA9, NPROMNH9, NPROMVC9, NPROMM9
+!   B. Bochenek (Apr 2012) NPROM* setup moved to SUOPTPROMA
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -70,17 +77,18 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGSUR   ,&
  & NDGSAG   ,NDGENG   ,NDLON    ,NDSUR1   ,NDLSUR   ,NDLSM    ,&
  & NFLEVL   ,NFLEVLMX ,NFLEVG   ,NFTHER   ,NFAUX    ,NF3D     ,&
- & NFD2D    ,NFC2D    ,NPROMA   ,&
- & NFLSUR   ,NFLSUL   ,NFLSA    ,NFLEN    ,NPPM     ,&
+ & NFD2D    ,NFC2D    ,NPROMA   ,NFLSUR   ,NPPM     ,&
  & NPROMB   ,NPROMC   ,NPROMM   ,NVARMAX  ,NMSMAX   ,&
  & NSMAX    ,NSEFRE   ,NSPECG   ,NSPEC2G  ,NS3D     ,&
  & NS2D     ,NS1D     ,NSAUX    ,NCMAX    ,NTCMAX   ,NTMAX    ,&
  & NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NXMAX    ,NXPECG   ,&
  & NRLEVX   ,NPROMNH  ,LVOR     ,LADER    ,LUVDER   ,LSPT     ,&
- & NPROMVC  ,NPROMDLW ,NPROMDLR ,NPROMDLR2,NPROMDLG,LNOEXTZ
+ & NPROMA9  ,NPROMNH9 ,NPROMVC9 ,NPROMM9  ,&
+ & NPROMVC  ,NPROMDLW ,NPROMDLR ,NPROMDLR2,NPROMDLG ,NIOLEVG
 USE YOMLUN   , ONLY : NULOUT   
-USE YOMCT0   , ONLY : NCONF    ,NPRTRV   ,LSLAG    ,LFPOS    ,&
- & LNHDYN   ,LELAM    ,LRUBC    ,LVERCOR
+USE YOMCT0   , ONLY : NCONF    ,NPRTRV   ,LSLAG    ,NSTOP     ,&
+ & LNHDYN   ,LELAM    ,LRUBC    ,LVERCOR  ,LR3D     ,LR2D     ,&
+ & LFPART2  ,LTWOTL
 USE YOMPHY   , ONLY : LMPHYS   
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY   
 USE YOMMP    , ONLY : MYSETV   ,NUMLL    ,NPSURF   ,NPSP
@@ -91,6 +99,9 @@ USE YOMCVER  , ONLY : LVSPLIP
 USE YOM_YGFL , ONLY : YGFL
 USE YOMDYNA  , ONLY : LNHX     ,LRWSDLW  ,LRWSDLR  ,LRWSDLR2 ,LRWSDLG
 
+USE YEMDIM, ONLY : NNOEXTZL, NNOEXTZG
+USE YOMFPD, ONLY : NFPNOEXTZL, NFPNOEXTZG
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -98,7 +109,7 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM) :: IAL1, IAL2, IDLSUR, IFD2DD, IFD2DU, &
  & ILEVPP, IPRUSED, IREST, IWIND, JJ, JROCB
 
-LOGICAL :: LL2D, LLAEQB,  LLGRID, LLSHW, LLVEQ
+LOGICAL :: LLAEQB,  LLGRID
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -114,9 +125,6 @@ IF (LHOOK) CALL DR_HOOK('SUDIM2',0,ZHOOK_HANDLE)
 !*       1. DEFINE SOME SWITCHES.
 !        --------------------------
 
-LLSHW=NCONF == 201.OR.NCONF == 421.OR.NCONF == 521
-LLVEQ=NCONF == 202.OR.NCONF == 422.OR.NCONF == 522
-LL2D=LLSHW.OR.LLVEQ
 !     IWIND=0 allows to suppress the wind from the model working arrays
 IWIND =1
 IF (ANY(SPREAD(NCONF,1,3) == (/923,931,932/))) THEN
@@ -125,15 +133,14 @@ ENDIF
 !     KEEP TRACK OF THE NAMELIST WILL "NPROMA=NPROMB" BEFORE ADAPTING NPROMA
 LLAEQB=(NPROMA == NPROMB)
 
-IF(ANY(SPREAD(NCONF,1,12) == (/1,131,201,302,401,421,&
-   & 501,521,601,701,801,901/))) THEN  
+IF(LR3D .OR. ANY(SPREAD(NCONF,1,2) == (/701,901/))) THEN  
   IFD2DD=1
   IF(LRUBC) THEN
     IFD2DU=1
   ELSE
     IFD2DU=0
   ENDIF
-ELSEIF(ANY(SPREAD(NCONF,1,4) == (/421,422,521,522/))) THEN  
+ELSEIF(LR2D) THEN  
   IFD2DD=1
   IFD2DU=0
 ELSEIF (ANY(SPREAD(NCONF,1,3) == (/923,931,932/))) THEN
@@ -188,48 +195,12 @@ ELSE
   IDLSUR=MAX(NDLON,2*NSMAX+1)
   NDSUR1=3-MOD(NDLON,2)
 ENDIF
+NDSUR1=3!-MOD(NDLON,2)
 NDLSUR=IDLSUR+NDSUR1
 IF (NPROMC  /=  0) THEN
   NPROMC=NPROMC+1-MOD(NPROMC,2)
 ENDIF
-IF(LMPHYS.OR.(LEPHYS.AND..NOT.LAGPHY)) THEN
-  NPROMM=NPROMA
-ELSE
-  NPROMM=0
-ENDIF
-IF(LSIMPH) THEN
-  NPROMM=NPROMA
-ENDIF
-IF(LNHDYN) THEN
-  NPROMNH=NPROMA
-ELSE
-  NPROMNH=1
-ENDIF
-IF(LVERCOR) THEN
-  NPROMVC=NPROMA
-ELSE
-  NPROMVC=1
-ENDIF
-IF(LRWSDLW) THEN
-  NPROMDLW=NPROMA
-ELSE
-  NPROMDLW=1
-ENDIF
-IF(LRWSDLR) THEN
-  NPROMDLR=NPROMA
-ELSE
-  NPROMDLR=1
-ENDIF
-IF(LRWSDLR2) THEN
-  NPROMDLR2=NPROMA
-ELSE
-  NPROMDLR2=1
-ENDIF
-IF(LRWSDLG) THEN
-  NPROMDLG=NPROMA
-ELSE
-  NPROMDLG=1
-ENDIF
+
 NDLSM=NDLSUR-1
 !     RESTORE THE NAMELIST WILL "NPROMA=NPROMB"
 IF(LLAEQB)NPROMB=NPROMA
@@ -237,12 +208,9 @@ IF(LLAEQB)NPROMB=NPROMA
 WRITE(NULOUT,'('' COLLOCATION GRID DIMENSIONING '')')
 WRITE(UNIT=NULOUT,FMT='('' NDGLG ='',I6,'' NDGNH ='',I6,&
  & '' NDGSUR='',I6,'' NDGSAG ='',I6,'' NDGENG ='',I6,/,&
- & '' NDLON ='',I6,'' NDSUR1='',I6,'' NDLSUR='',I6,&
- & '' NDLSM ='',I6,/,&
- & '' NDGUNG ='',I6,'' NDGUXG ='',I6,'' NDLUNG ='',I6,&
- & '' NDLUXG ='',I6,/,&
- & '' NPROMA='',I6,'' NPROMM='',I6,&
- & '' NPROMNH='',I6,/,&
+ & '' NDLON ='',I6,'' NDSUR1='',I6,'' NDLSUR='',I6,'' NDLSM ='',I6,/,&
+ & '' NDGUNG ='',I6,'' NDGUXG ='',I6,'' NDLUNG ='',I6,'' NDLUXG ='',I6,/,&
+ & '' NPROMA='',I6,'' NPROMM='',I6,'' NPROMNH='',I6,/,&
  & '' NPROMB='',I6,'' NPROMC='',I6,'' NPROMVC='',I6 &
  & )')&
  & NDGLG ,NDGNH ,NDGSUR,NDGSAG,NDGENG,NDLON ,NDSUR1,NDLSUR,NDLSM,&
@@ -252,6 +220,8 @@ WRITE(UNIT=NULOUT,FMT='('' LNOEXTZ ='',L2)') LNOEXTZ
 WRITE(UNIT=NULOUT,FMT='('' NPROMDLW ='',I6,'' NPROMDLR ='',I6,&
  & '' NPROMDLR2 ='',I6,'' NPROMDLG ='',I6)')&
  & NPROMDLW,NPROMDLR,NPROMDLR2,NPROMDLG
+WRITE(UNIT=NULOUT,FMT='('' NPROMA9 ='',I6,'' NPROMM9 ='',I6,'' NPROMNH9 ='',I6, &
+ & '' NPROMVC9 ='',I6)') NPROMA9,NPROMM9,NPROMNH9,NPROMVC9
 
 !*       2.3 check that Eulerian scheme is not being used on linear grid
 
@@ -267,10 +237,8 @@ ENDIF
 !       must be kept at least for informatical validation.
 !       Such a recommandation is valid for all configurations using
 !       an advection scheme, not only for configuration 1.
-IF(.NOT.LFPOS) THEN
-  IF ((NCONF == 1.OR.NCONF == 302).AND.LLGRID.AND..NOT.LSLAG) THEN
-    WRITE(NULOUT,*) 'WARNING IN SUDIM2:SL SHOULD BE USED ON LINEAR GRID'
-  ENDIF
+IF ((NCONF == 1.OR.NCONF == 302).AND.LLGRID.AND..NOT.LSLAG.AND.NSTOP > 0) THEN
+  WRITE(NULOUT,*) 'WARNING IN SUDIM2:SL SHOULD BE USED ON LINEAR GRID'
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -327,32 +295,18 @@ NPSP=NPSURF(MYSETV)
 !!li  Fix until IFS works if NFLSUR>NFLEVL
 NFLSUR=NFLEVL
 
-IF (LL2D) THEN
-  NFLSUL=0
-ELSE
-  IF(LSLAG) THEN
-    NFLSUL=1
-  ELSE
-    NFLSUL=0
-  ENDIF
-ENDIF
-NFLSA=1-NFLSUL
-NFLEN=NFLEVG+NFLSUL
 NFD2D=IFD2DD+IFD2DU
 
 !     Some printings
 
 WRITE(NULOUT,'('' NUMBER OF FIELDS '')')
-WRITE(UNIT=NULOUT,FMT='('' NFLEVG ='',I6,'' NFLEVL ='',I6,&
+WRITE(UNIT=NULOUT,FMT='('' NFLEVL ='',I6,&
  & '' NPSP='',I6,'' NFTHER='',I6,&
  & '' NFAUX ='',I6,'' NF3D  ='',I6,&
  & '' NFD2D ='',I6,'' NFC2D ='',I6)')&
- & NFLEVG, NFLEVL,NPSP,NFTHER,NFAUX,NF3D,NFD2D ,NFC2D  
-WRITE(UNIT=NULOUT,FMT='(&
- & '' NFLSUR ='',I6,'' NPPM = '',I6,/,&
- & '' NFLSUL='',I6,'' NFLSA ='',I6,'' NFLEN ='',I6)')&
- & NFLSUR,NPPM,NFLSUL,NFLSA,NFLEN  
-WRITE(UNIT=NULOUT,FMT='('' NRLEVX='',I10)')NRLEVX
+ & NFLEVL,NPSP,NFTHER,NFAUX,NF3D,NFD2D ,NFC2D  
+WRITE(UNIT=NULOUT,FMT='('' NFLSUR ='',I6,'' NPPM = '',I6)') NFLSUR,NPPM
+WRITE(UNIT=NULOUT,FMT='('' NRLEVX='',I10, '' NIOLEVG = '',I10)') NRLEVX, NIOLEVG
 
 !     ------------------------------------------------------------------
 !*       5. Initialize grid point array dimensioning.
@@ -399,6 +353,17 @@ NXPECG=(NXMAX+1)*(NXMAX+2)/2
 
 IF (LELAM) THEN
   CALL SUEDIM(NSEFRE,NSPECG)
+  IF (LFPART2) THEN
+    NNOEXTZG=NFPNOEXTZG
+    NNOEXTZL=NFPNOEXTZL
+  ENDIF
+  ! daand: fix for run with E'-zone, in which case the C+I+E-zone may be odd.
+  ! I know this is quite dirty, but NNOEXTZG and NNOEXTZL are not known yet when NDLSUR is calculated.
+  IF (NNOEXTZG>0.OR.NNOEXTZL>0) THEN
+    IDLSUR=NDLON
+    NDSUR1=3
+    NDLSUR=IDLSUR+NDSUR1
+  ENDIF
 ELSE
   NSEFRE=(NSMAX+1)*(NSMAX+1)
   NSPECG=(NSMAX+1)*(NSMAX+2)/2

@@ -8,7 +8,6 @@ SUBROUTINE GNH_CONV_NHVAR( &
  & PSNHX &
  &)
 
-
 !* GNH_CONV_NHVAR - Conversion of NH variables (model to file and vice-versa)
 !                   Grid-point part.
 
@@ -79,6 +78,8 @@ SUBROUTINE GNH_CONV_NHVAR( &
 ! -------------
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Dec 2009): Finalise NH-deep layer model + bug corrections.
+!   G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TOROG
+!   K. Yessad (Dec 2011): Use GPHPRE.
 !------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -92,6 +93,7 @@ USE YOMGC    , ONLY : GM       ,OROG     ,OROGL    ,OROGM
 USE YOMGEM   , ONLY : VAH      ,VBH      ,VC       ,VDELB    ,NGPTOT
 USE YOM_YGFL , ONLY : YQ       ,YL       ,YI
 USE PAR_RDLR , ONLY : JP_DIMR  ,JP_RSAF  ,JP_ASRF  ,JP_RSAH  ,JP_ASRH
+USE INTDYN_MOD,ONLY : YYTXYB
 
 !------------------------------------------------------------------------------
 
@@ -133,13 +135,7 @@ LOGICAL            :: LLDER,LLGWF,LLGDWI
 REAL(KIND=JPRB) :: ZOROGL(NGPTOT)
 REAL(KIND=JPRB) :: ZOROGM(NGPTOT)
 REAL(KIND=JPRB) :: ZPDEP (NPROMA,  NFLEVG)
-REAL(KIND=JPRB) :: ZDELP (NPROMA,  NFLEVG)
-REAL(KIND=JPRB) :: ZRDELP(NPROMA,  NFLEVG)
-REAL(KIND=JPRB) :: ZLNPR (NPROMA,  NFLEVG)
-REAL(KIND=JPRB) :: ZALPH (NPROMA,  NFLEVG)
-REAL(KIND=JPRB) :: ZRTGR (NPROMA,  NFLEVG)
-REAL(KIND=JPRB) :: ZRPRE (NPROMA,  NFLEVG)
-REAL(KIND=JPRB) :: ZRPP  (NPROMA,  NFLEVG)
+REAL(KIND=JPRB) :: ZXYB  (NPROMA,  NFLEVG,YYTXYB%NDIM)
 REAL(KIND=JPRB) :: ZPREH (NPROMA,0:NFLEVG)
 REAL(KIND=JPRB) :: ZPREF (NPROMA,  NFLEVG)
 REAL(KIND=JPRB) :: ZX    (NPROMA,  NFLEVG)
@@ -159,11 +155,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gnhdlr.intfb.h"
 #include "gnhx.intfb.h"
 #include "gpgw.intfb.h"
-#include "gppref.intfb.h"
-#include "gppreh.intfb.h"
+#include "gphpre.intfb.h"
 #include "gprcp.intfb.h"
 #include "gpuvs.intfb.h"
-#include "gpxyb.intfb.h"
 
 !------------------------------------------------------------------------------
 
@@ -237,14 +231,7 @@ IF ( LDMODEL_TO_FILE ) THEN
     !* 1.1.1 COMPUTE PRESSURES
 
     ZPREH(1:IPROMA,NFLEVG)=EXP(PSP(IST:IEND))
-
-    CALL GPPREH(IPROMA,1,IPROMA,NFLEVG,VAH,VBH,ZPREH(1:IPROMA,:))
-    CALL GPXYB(IPROMA,1,IPROMA,NFLEVG,VDELB,VC, &
-     & ZPREH(1:IPROMA,:),ZDELP(1:IPROMA,:),ZRDELP(1:IPROMA,:), &
-     & ZLNPR(1:IPROMA,:),ZALPH(1:IPROMA,:),ZRTGR (1:IPROMA,:), &
-     & ZRPRE(1:IPROMA,:),ZRPP (1:IPROMA,:))  
-    CALL GPPREF(IPROMA,1,IPROMA,NFLEVG, &
-     & ZALPH(1:IPROMA,:),ZPREH(1:IPROMA,:),ZPREF(1:IPROMA,:))  
+    CALL GPHPRE(IPROMA,NFLEVG,1,IPROMA,YRVAB,ZPREH(1:IPROMA,:),PXYB=ZXYB(1:IPROMA,:,:),PRESF=ZPREF(1:IPROMA,:))
 
     !* 1.1.2 COMPUTE TERM X (IF NVDVAR=4)
 
@@ -286,8 +273,8 @@ IF ( LDMODEL_TO_FILE ) THEN
 
       ! Compute "r/a", "a/r":
       CALL GNHDLR(IPROMA,NFLEVG,1,IPROMA,PT(IST:IEND,:),ZR(1:IPROMA,:), &
-       & ZRNHPPI(1:IPROMA,:),ZLNPR(1:IPROMA,:),ZALPH(1:IPROMA,:), &
-       & OROG(IST:IEND),ZRDLR(1:IPROMA,0:NFLEVG,1:JP_DIMR))
+       & ZRNHPPI(1:IPROMA,:),ZXYB(1:IPROMA,:,YYTXYB%M_LNPR),ZXYB(1:IPROMA,:,YYTXYB%M_ALPH), &
+       & YROROG(IBL)%OROG,ZRDLR(1:IPROMA,0:NFLEVG,1:JP_DIMR))
 
     ENDIF
 
@@ -317,12 +304,12 @@ IF ( LDMODEL_TO_FILE ) THEN
       IF ( NVDVAR == 3 ) THEN
         ! dver -> -G(r**2/a**2)(dw) or -G*(d(r**2/a**2)w)
         PSVD(IST:IEND,JLEV) = RD*PT(IST:IEND,JLEV)* &
-         & ZLNPR(1:IPROMA,JLEV)*PSVD(IST:IEND,JLEV)/ &
+         & ZXYB(1:IPROMA,JLEV,YYTXYB%M_LNPR)*PSVD(IST:IEND,JLEV)/ &
          & ( PSPD(IST:IEND,JLEV)/ZPREF(1:IPROMA,JLEV)+1.0_JPRB )  
       ELSEIF ( NVDVAR == 4 ) THEN
         ! d4 -> -G(r**2/a**2)(dw) or -G*(d(r**2/a**2)w)
         PSVD(IST:IEND,JLEV) = (PSVD(IST:IEND,JLEV)-ZX(1:IPROMA,JLEV))* &
-         & RD*PT(IST:IEND,JLEV)*ZLNPR(1:IPROMA,JLEV)/ &
+         & RD*PT(IST:IEND,JLEV)*ZXYB(1:IPROMA,JLEV,YYTXYB%M_LNPR)/ &
          & ( PSPD(IST:IEND,JLEV)/ZPREF(1:IPROMA,JLEV)+1.0_JPRB)  
       ENDIF
 
@@ -344,7 +331,7 @@ IF ( LDMODEL_TO_FILE ) THEN
           LLGDWI=.TRUE.
           CALL GPGW(NFLEVG,IPROMA,1,IPROMA,LLGWF,LLGDWI, &
            & ZOROGL(IST:IEND),ZOROGM(IST:IEND), &
-           & ZLNPR(1:IPROMA,:),ZALPH(1:IPROMA,:),&
+           & ZXYB(1:IPROMA,:,YYTXYB%M_LNPR),ZXYB(1:IPROMA,:,YYTXYB%M_ALPH),&
            & ZUS(1:IPROMA),ZVS(1:IPROMA), &
            & PT(IST:IEND,:),PSVD(IST:IEND,:),ZRNHPPI(1:IPROMA,:), &
            & ZGWH(1:IPROMA,:),ZGWF(1:IPROMA,:),LDRWSDLR=LRWSDLR, &
@@ -384,14 +371,7 @@ ELSE
     !* 1.2.1 COMPUTE PRESSURES
 
     ZPREH(1:IPROMA,NFLEVG)=EXP(PSP(IST:IEND))
-
-    CALL GPPREH(IPROMA,1,IPROMA,NFLEVG,VAH,VBH,ZPREH(1:IPROMA,:))
-    CALL GPXYB(IPROMA,1,IPROMA,NFLEVG,VDELB,VC, &
-     & ZPREH(1:IPROMA,:),ZDELP(1:IPROMA,:),ZRDELP(1:IPROMA,:), &
-     & ZLNPR(1:IPROMA,:),ZALPH(1:IPROMA,:),ZRTGR (1:IPROMA,:), &
-     & ZRPRE(1:IPROMA,:),ZRPP (1:IPROMA,:))  
-    CALL GPPREF(IPROMA,1,IPROMA,NFLEVG, &
-     & ZALPH(1:IPROMA,:),ZPREH(1:IPROMA,:),ZPREF(1:IPROMA,:))  
+    CALL GPHPRE(IPROMA,NFLEVG,1,IPROMA,YRVAB,ZPREH(1:IPROMA,:),PXYB=ZXYB(1:IPROMA,:,:),PRESF=ZPREF(1:IPROMA,:))
 
     !* 1.2.2 Transform PD
 
@@ -401,10 +381,8 @@ ELSE
         ! LRWSDLR=F: save "pre-prehyd" in ZPDEP 
         ! LRWSDLR=T: save "pre-presim" in ZPDEP 
         ZPDEP(1:IPROMA,JLEV)=PSPD(IST:IEND,JLEV)
-        PSPD(IST:IEND,JLEV) = &
-         & LOG( PSPD(IST:IEND,JLEV)/ZPREF(1:IPROMA,JLEV)+1.0_JPRB )  
-        IF (LRWSDLR) &
-         & PSPD(IST:IEND,JLEV)=PSPD(IST:IEND,JLEV)+RC_PD1*RCORPDF(JLEV)
+        PSPD(IST:IEND,JLEV) = LOG( PSPD(IST:IEND,JLEV)/ZPREF(1:IPROMA,JLEV)+1.0_JPRB )  
+        IF (LRWSDLR) PSPD(IST:IEND,JLEV)=PSPD(IST:IEND,JLEV)+RC_PD1*RCORPDF(JLEV)
       ENDIF
 
       ! For the horizontal derivatives of "spd" the formula used is:
@@ -415,11 +393,11 @@ ELSE
         IF ( NPDVAR == 2 ) THEN
           PSPDL(IST:IEND,JLEV)= &
            & ( PSPDL(IST:IEND,JLEV) &
-           & - ZPDEP(1:IPROMA,JLEV)*ZRTGR(1:IPROMA,JLEV)*PSPL(IST:IEND) ) &
+           & - ZPDEP(1:IPROMA,JLEV)*ZXYB(1:IPROMA,JLEV,YYTXYB%M_RTGR)*PSPL(IST:IEND) ) &
            & /(ZPDEP(1:IPROMA,JLEV)+ZPREF(1:IPROMA,JLEV))
           PSPDM(IST:IEND,JLEV)= &
            & ( PSPDM(IST:IEND,JLEV) &
-           & - ZPDEP(1:IPROMA,JLEV)*ZRTGR(1:IPROMA,JLEV)*PSPM(IST:IEND) ) &
+           & - ZPDEP(1:IPROMA,JLEV)*ZXYB(1:IPROMA,JLEV,YYTXYB%M_RTGR)*PSPM(IST:IEND) ) &
            & /(ZPDEP(1:IPROMA,JLEV)+ZPREF(1:IPROMA,JLEV))
         ENDIF
       ENDIF
@@ -444,8 +422,8 @@ ELSE
 
       ! Compute "r/a", "a/r":
       CALL GNHDLR(IPROMA,NFLEVG,1,IPROMA,PT(IST:IEND,:),ZR(1:IPROMA,:), &
-       & ZRNHPPI(1:IPROMA,:),ZLNPR(1:IPROMA,:),ZALPH(1:IPROMA,:), &
-       & OROG(IST:IEND),ZRDLR(1:IPROMA,0:NFLEVG,1:JP_DIMR))
+       & ZRNHPPI(1:IPROMA,:),ZXYB(1:IPROMA,:,YYTXYB%M_LNPR),ZXYB(1:IPROMA,:,YYTXYB%M_ALPH), &
+       & YROROG(IBL)%OROG,ZRDLR(1:IPROMA,0:NFLEVG,1:JP_DIMR))
 
     ENDIF
 
@@ -467,7 +445,7 @@ ELSE
           LLGDWI=.TRUE.
           CALL GPGW(NFLEVG,IPROMA,1,IPROMA,LLGWF,LLGDWI, &
            & ZOROGL(IST:IEND),ZOROGM(IST:IEND), &
-           & ZLNPR(1:IPROMA,:),ZALPH(1:IPROMA,:),&
+           & ZXYB(1:IPROMA,:,YYTXYB%M_LNPR),ZXYB(1:IPROMA,:,YYTXYB%M_ALPH),&
            & ZUS(1:IPROMA),ZVS(1:IPROMA), &
            & PT(IST:IEND,:),PSVD(IST:IEND,:),ZRNHPPI(1:IPROMA,:), &
            & ZGWH(1:IPROMA,:),ZGWF(1:IPROMA,:),LDRWSDLR=LRWSDLR, &
@@ -493,7 +471,7 @@ ELSE
     ! Provides "dver".
     DO JLEV=1,NFLEVG
       PSVD(IST:IEND,JLEV) = PSVD(IST:IEND,JLEV)/ &
-       & ( RD*PT(IST:IEND,JLEV)*ZLNPR(1:IPROMA,JLEV) )* &
+       & ( RD*PT(IST:IEND,JLEV)*ZXYB(1:IPROMA,JLEV,YYTXYB%M_LNPR) )* &
        & ( ZPDEP(1:IPROMA,JLEV)/ZPREF(1:IPROMA,JLEV)+1.0_JPRB )  
     ENDDO
 

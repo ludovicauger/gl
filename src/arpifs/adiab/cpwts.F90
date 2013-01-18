@@ -52,7 +52,7 @@ SUBROUTINE CPWTS ( KPROMA, KSTART, KPROF, KCSS, PDT,&
 !       CONSTANTES UNIVERSELLES = COMMON /YOMCST /: RTT
 !       PROPRIETES DU SOL       = COMMON /YOMPHY1/: OMTPRO,OMWPRO,TMERGL
 !       CLIMAT                  = COMMON /YOMMCC/ : LMCCO2
-!       NOMBRE DE CHAMPS 2D     = YSD_VPD%NUMFLDS
+!       ACTION ON FIELDS        = YSD_ACT_VP%L_*
 
 !     SORTIES
 !     -------
@@ -67,13 +67,14 @@ SUBROUTINE CPWTS ( KPROMA, KSTART, KPROF, KCSS, PDT,&
 !      R. El Khatib : 01-08-07 Pruning options
 !      Modified 02-09-03 by E. Bazile    Schema de neige LVGSN.
 !      Modified 06-09-10 by A. Alias     relaxation reservoir profond (Michel Deque)
+!      R. El Khatib : 09-Mar-2012 Cleaning for the sake of bounds checking controls
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RTT
-USE SURFACE_FIELDS_MIX  , ONLY : YSD_VPD
+USE SURFACE_FIELDS_MIX  , ONLY : YSD_ACT_VP
 USE YOMPHY   , ONLY : LNEIGE   ,LSNV     ,LSOLV    ,LFGEL    ,LVGSN   
 USE YOMPHY1  , ONLY : ALBMAX   ,ALBMIN   ,OMTPRO   ,OMWPRO   ,&
  & RHOMAX   ,RHOMIN   ,NTVGLA  
@@ -146,7 +147,7 @@ DO JROF = KSTART,KPROF
 
 !        TEMPERATURE PROFONDE
 !        --------------------
-  IF (YSD_VPD%NUMFLDS  >=  1) THEN
+  IF (YSD_ACT_VP%L_TPC) THEN
     PTP1(JROF,KCSS) = PTP1(JROF,KCSS) +&
      & PDT * PLSM(JROF) * OMTPRO * (PTPCLI(JROF)-PTP1(JROF,KCSS))  
   ENDIF
@@ -169,7 +170,7 @@ IF (LSOLV) THEN
 !        RESERVOIR PROFOND
 !        -----------------
     PWP1(JROF) = PWP1(JROF) + PDT * PTDWP(JROF)
-    IF(YSD_VPD%NUMFLDS >= 2) THEN
+    IF(YSD_ACT_VP%L_WPC) THEN
       PWP1(JROF) = PWP1(JROF) +&
        &PDT * PLSM(JROF) * OMWPRO * (PWPCLI(JROF)-PWP1(JROF))
     ENDIF
@@ -190,7 +191,7 @@ ELSE
 !        RESERVOIR PROFOND
 !        -----------------
     PWP1(JROF) = PWP1(JROF) + PDT * PTDWP(JROF)
-    IF (YSD_VPD%NUMFLDS  >=  2) THEN
+    IF (YSD_ACT_VP%L_WPC) THEN
       PWP1(JROF) = PWP1(JROF) +&
        & PDT * PLSM(JROF) * OMWPRO * (PWPCLI(JROF)-PWP1(JROF))  
     ENDIF

@@ -1,7 +1,6 @@
-SUBROUTINE CASELA ( KTASK, LDFLAI,KNLX,  KNM,   PCORMIN,&
- & PLAT,  PLON,  PRESS, PSIG,  KNBPV,  KIV,&
- & KASELS,KOSELS,PDSELS,KNSELS,&
- & PDXMB, KNIN,  KNOUT)  
+SUBROUTINE CASELA ( KTASK, LDFLAI, KNLX, KNM, PCORMIN,&
+ & PLAT, PLON, PRESS, PSIG, KNBPV, KIV, KASELS,KOSELS,PDSELS, &
+ & PDIFORO, PDIFLSM, KNSELS, PDXMB, KNIN,  KNOUT, YDCOST )
 !****----------------------------------------------------------------------
 !****    CASELA : Selection statistique
 !****    ------
@@ -28,6 +27,7 @@ SUBROUTINE CASELA ( KTASK, LDFLAI,KNLX,  KNM,   PCORMIN,&
 !***   PDSELS : tableau des distances du point d'analyse aux predicteurs
 !***   KNSELS : tableau du nombre de predicteurs par type
 !***   KNIN   : > somme des KNSELS; sert a dimensionner ZCOVAR et ZCOREL
+!***   YDCOST : coefficient selection statistique du point d'analyse
 !***
 !*** Arguments de sortie :
 !*** -------------------
@@ -63,6 +63,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE QAPABL   , ONLY : JPNPM    ,JPKZMA
 USE QAPAVU   , ONLY : JPNVX    ,JPNVY
+USE QACOST   , ONLY : TYPE_QACOST
 
 IMPLICIT NONE
 
@@ -80,11 +81,15 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KIV
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KASELS(JPNVY,JPKZMA) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KOSELS(JPNVY,JPKZMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDSELS(JPNVY,JPKZMA) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIFORO(JPNVY,JPKZMA)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIFLSM(JPNVY,JPKZMA)
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KNSELS(JPNVY) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDXMB(JPNPM,KNLX,KNBPV*2) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNIN 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KNOUT 
-REAL(KIND=JPRB) ::    ZCOVAR(KNIN,KNLX,KNBPV), ZCOREL(KNIN,KNLX,KNBPV)
+TYPE(TYPE_QACOST) ,INTENT(IN)    :: YDCOST
+
+REAL(KIND=JPRB) :: ZCOVAR(KNIN,KNLX,KNBPV), ZCOREL(KNIN,KNLX,KNBPV)
 
 INTEGER(KIND=JPIM) :: JV, JX, JY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -98,16 +103,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !**        ---------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CASELA',0,ZHOOK_HANDLE)
-CALL CACOVA( KTASK  , LDFLAI , KNLX   , PLAT   , PLON   , PRESS  ,&
- & PSIG   , KNBPV  , KIV    , KASELS , KOSELS , PDSELS ,&
- & KNSELS , KNIN   , ZCOVAR , ZCOREL)  
+
+CALL CACOVA ( KTASK , LDFLAI , KNLX , PLAT , PLON , PRESS ,&
+ & PSIG , KNBPV , KIV , KASELS , KOSELS , PDSELS , PDIFORO, PDIFLSM,&
+ & KNSELS , KNIN , ZCOVAR , ZCOREL , YDCOST )
 
 !**---------------------------------------------------------------------
 !**  - 2 - SELECTION DES "MEILLEURS" PREDICTEURS.
 !**        -------------------------------------
 
-CALL CAMERA ( KASELS, KOSELS, PDSELS, KNSELS, ZCOVAR, ZCOREL,&
- & PCORMIN, KNM,   KNIN,   KNLX,   KNBPV,  KNOUT)  
+CALL CAMERA ( KASELS, KOSELS, PDSELS, PDIFORO, PDIFLSM, KNSELS, ZCOVAR, ZCOREL,&
+ & PCORMIN, KNM, KNIN, KNLX, KNBPV, KNOUT)
 
 !**---------------------------------------------------------------------
 !**  - 3 - RECUPERATION DU SECOND MEMBRE DU SYSTEME LINEAIRE

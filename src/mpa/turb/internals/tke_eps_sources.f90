@@ -1,6 +1,6 @@
 !     ######spl
-      SUBROUTINE TKE_EPS_SOURCES(KMI,PTKEM,PLM,PLEPS,PDP, PTRH,        &
-                      PRHODJ,PDZZ,PDXX,PDYY,PDZX,PDZY,PZZ,             &
+      SUBROUTINE TKE_EPS_SOURCES(KKA,KKU,KKL,KMI,PTKEM,PLM,PLEPS,PDP,  &
+                      PTRH,PRHODJ,PDZZ,PDXX,PDYY,PDZX,PDZY,PZZ,        &
                       PTSTEP,PIMPL,PEXPL,                              &
                       HTURBLEN,HTURBDIM,                               &
                       HFMFILE,HLUOUT,OCLOSE_OUT,OTURB_DIAG,            &
@@ -105,6 +105,10 @@
 !!                     Nov 06, 2002 (V. Masson) LES budgets
 !!                     July 20, 2003 (J.-P. Pinty P Jabouille) add the dissipative heating
 !!                     May   2006    Remove KEPS
+!!                     October 2009 (G. Tanguy) add ILENCH=LEN(YCOMMENT) after
+!!                                              change of YCOMMENT
+!!                     2012-02 Y. Seity,  add possibility to run with reversed 
+!!                                    vertical levels
 !! --------------------------------------------------------------------------
 !
 !*       0.   DECLARATIONS
@@ -138,7 +142,11 @@ IMPLICIT NONE
 !*       0.1  declarations of arguments
 !
 !
-INTEGER                               ::  KMI          ! model index number  
+INTEGER,                 INTENT(IN)   :: KKA           !near ground array index  
+INTEGER,                 INTENT(IN)   :: KKU           !uppest atmosphere array index
+INTEGER,                 INTENT(IN)   :: KKL           !vert. levels type 1=MNH -1=ARO
+
+INTEGER,                 INTENT(IN)   ::  KMI          ! model index number  
 REAL, DIMENSION(:,:,:),  INTENT(IN)   ::  PTKEM        ! TKE at t-deltat
 REAL, DIMENSION(:,:,:),  INTENT(IN)   ::  PLM          ! mixing length         
 REAL, DIMENSION(:,:,:),  INTENT(IN)   ::  PLEPS        ! dissipative length
@@ -213,11 +221,9 @@ IIE=IIU-JPHEXT
 IJB=1+JPHEXT
 IJU=SIZE(PTKEM,2)
 IJE=IJU-JPHEXT
-IKB=1+JPVEXT
-IKU=SIZE(PTKEM,3)
-IKE=IKU-JPVEXT
+IKB=KKA+JPVEXT*KKL
+IKE=KKU-JPVEXT*KKL
 !
-ILENCH=LEN(YCOMMENT)
 ! compute the effective diffusion coefficient at the mass point
 ZKEFF(:,:,:) = PLM(:,:,:) * SQRT(PTKEM(:,:,:)) 
 !
@@ -244,7 +250,7 @@ END IF
 !
 ! extrapolate the dynamic production with a 1/Z law from its value at the 
 ! W(IKB+1) value stored in PDP(IKB) to the mass localization tke(IKB)
-PDP(:,:,IKB) = PDP(:,:,IKB) * (1. + PDZZ(:,:,IKB+1)/PDZZ(:,:,IKB))
+PDP(:,:,IKB) = PDP(:,:,IKB) * (1. + PDZZ(:,:,IKB+KKL)/PDZZ(:,:,IKB))
 !
 ! Compute the source terms for TKE: ( ADVECtion + NUMerical DIFFusion + ..)
 ! + (Dynamical Production) + (Thermal Production) - (dissipation) 
@@ -259,11 +265,12 @@ ZSOURCE(:,:,:) = PRTKES(:,:,:) / PRHODJ(:,:,:) - PTKEM(:,:,:) / PTSTEP &
 ! matrix inverted in TRIDIAG 
 !
 ZA(:,:,:)     = - PTSTEP * XCET * &
-                MZM(ZKEFF) * MZM(PRHODJ) / PDZZ**2
+                MZM(KKA,KKU,KKL,ZKEFF) * MZM(KKA,KKU,KKL,PRHODJ) / PDZZ**2
 !
 ! Compute TKE at time t+deltat: ( stored in ZRES )
 !
-CALL TRIDIAG_TKE(PTKEM,ZA,PTSTEP,PEXPL,PIMPL,PRHODJ,ZSOURCE,PTSTEP*ZFLX,ZRES)
+CALL TRIDIAG_TKE(KKA,KKU,KKL,PTKEM,ZA,PTSTEP,PEXPL,PIMPL,PRHODJ,&
+            & ZSOURCE,PTSTEP*ZFLX,ZRES)
 !
 !* diagnose the dissipation
 !
@@ -288,20 +295,20 @@ IF ( LLES_CALL .OR.                         &
 ! Compute the cartesian vertical flux of TKE in ZFLX
 !
 
-  ZFLX(:,:,:)   = - XCET * MZM(ZKEFF) *   &
-                  DZM(PIMPL * ZRES + PEXPL * PTKEM ) / PDZZ
+  ZFLX(:,:,:)   = - XCET * MZM(KKA,KKU,KKL,ZKEFF) *   &
+                  DZM(KKA,KKU,KKL,PIMPL * ZRES + PEXPL * PTKEM ) / PDZZ
 !
-  ZFLX(:,:,IKB)   = 0.
-  ZFLX(:,:,IKB-1) = 0.
+  ZFLX(:,:,IKB) = 0.
+  ZFLX(:,:,KKA) = 0.
 !
 ! Compute the whole turbulent TRansport of TKE:
 !
-  ZTR(:,:,:)= ZTR - DZF( MZM(PRHODJ) * ZFLX / PDZZ ) /PRHODJ
+  ZTR(:,:,:)= ZTR - DZF(KKA,KKU,KKL, MZM(KKA,KKU,KKL,PRHODJ) * ZFLX / PDZZ ) /PRHODJ
 !
 ! Storage in the LES configuration
 !
   IF (LLES_CALL) THEN
-    CALL LES_MEAN_SUBGRID( MZF(ZFLX), X_LES_SUBGRID_WTke )
+    CALL LES_MEAN_SUBGRID( MZF(KKA,KKU,KKL,ZFLX), X_LES_SUBGRID_WTke )
     CALL LES_MEAN_SUBGRID( -ZTR, X_LES_SUBGRID_ddz_WTke )
   END IF
 !
@@ -356,7 +363,8 @@ IF ( OTURB_DIAG .AND. OCLOSE_OUT ) THEN
 !
   YRECFM  ='DP'
   YCOMMENT='X_Y_Z_DP (M**2/S**3)'
-  IGRID   = 1 
+  IGRID   = 1
+  ILENCH=LEN(YCOMMENT) 
   CALL FMWRIT(HFMFILE,YRECFM,HLUOUT,'XY',PDP,IGRID,ILENCH,YCOMMENT,IRESP)
 !
 ! stores the thermal production 
@@ -364,6 +372,7 @@ IF ( OTURB_DIAG .AND. OCLOSE_OUT ) THEN
   YRECFM  ='TP'
   YCOMMENT='X_Y_Z_TP (M**2/S**3)'
   IGRID   = 1
+  ILENCH=LEN(YCOMMENT)
   CALL FMWRIT(HFMFILE,YRECFM,HLUOUT,'XY',PTP,IGRID,ILENCH,YCOMMENT,IRESP)
 !
 ! stores the whole turbulent transport
@@ -371,6 +380,7 @@ IF ( OTURB_DIAG .AND. OCLOSE_OUT ) THEN
   YRECFM  ='TR'
   YCOMMENT='X_Y_Z_TR (M**2/S**3)'
   IGRID   = 1
+  ILENCH=LEN(YCOMMENT)
   CALL FMWRIT(HFMFILE,YRECFM,HLUOUT,'XY',ZTR,IGRID,ILENCH,YCOMMENT,IRESP)
 !
 ! stores the dissipation of TKE 
@@ -378,6 +388,7 @@ IF ( OTURB_DIAG .AND. OCLOSE_OUT ) THEN
   YRECFM  ='DISS'
   YCOMMENT='X_Y_Z_DISS (M**2/S**3)'
   IGRID   = 1
+  ILENCH=LEN(YCOMMENT)
   ZFLX(:,:,:) =-XCED * (PTKEM(:,:,:)**1.5) / PLEPS(:,:,:) 
   CALL FMWRIT(HFMFILE,YRECFM,HLUOUT,'XY',ZFLX,IGRID,ILENCH,YCOMMENT,IRESP)
 END IF

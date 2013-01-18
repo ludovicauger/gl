@@ -101,7 +101,8 @@ SUBROUTINE SUGRIDSPA(&
 !     Modifications.
 !     --------------
 !      Original     : Dec 2005.
-!      M. Hortal    : 27 Oct 2010 introduce call to EUVSPE
+!       E. Bazile 2011-08-29 : Change the threshold value for the pressure.
+!      R. El Khatib 10-Aug-2011 NIOLEVG management
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -109,8 +110,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMAFN   , ONLY : GFP_GFIS
 USE YOMLUN   , ONLY : NULOUT
-USE YOMMP    , ONLY : MYPROC
-USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2   ,NF3D, LNOEXTZ
+USE YOMDIM   , ONLY : NFLEVG   ,NIOLEVG  ,NFLSUR   ,NSPEC2   ,NF3D
 USE YOMDYNA  , ONLY : LNHX
 USE YOMCT0   , ONLY : N3DINI   ,LNHDYN   ,LELAM
 USE YOMFA    , ONLY : YFAT     ,YFAPD    ,YFAVD    ,YFASP    ,YFAUGEO  ,YFAVGEO
@@ -279,7 +279,7 @@ IF (I3DINI == 0 .AND. IFLDGPG > 0) THEN
     IOFF=(IFLD-1)*NFLEVG 
     DO JLEV=1,NFLEVG
       CLPREF(IOFF+JLEV)='S   '
-      ILEV(IOFF+JLEV)=JLEV
+      ILEV(IOFF+JLEV)=JLEV+NIOLEVG-NFLEVG
       CLSUFF(IOFF+JLEV)=YFAUGEO%CLNAME(1:12)
     ENDDO
     ! V:
@@ -288,7 +288,7 @@ IF (I3DINI == 0 .AND. IFLDGPG > 0) THEN
     IOFF=(IFLD-1)*NFLEVG 
     DO JLEV=1,NFLEVG
       CLPREF(IOFF+JLEV)='S   '
-      ILEV(IOFF+JLEV)=JLEV
+      ILEV(IOFF+JLEV)=JLEV+NIOLEVG-NFLEVG
       CLSUFF(IOFF+JLEV)=YFAVGEO%CLNAME(1:12)
     ENDDO
     ! Temperature :
@@ -297,7 +297,7 @@ IF (I3DINI == 0 .AND. IFLDGPG > 0) THEN
     IOFF=(IFLD-1)*NFLEVG 
     DO JLEV=1,NFLEVG
       CLPREF(IOFF+JLEV)='S   '
-      ILEV(IOFF+JLEV)=JLEV
+      ILEV(IOFF+JLEV)=JLEV+NIOLEVG-NFLEVG
       CLSUFF(IOFF+JLEV)=YFAT%CLNAME(1:12)
     ENDDO
     ! Pressure departure variable:
@@ -307,7 +307,7 @@ IF (I3DINI == 0 .AND. IFLDGPG > 0) THEN
       IOFF=(IFLD-1)*NFLEVG 
       DO JLEV=1,NFLEVG
         CLPREF(IOFF+JLEV)='S   '
-        ILEV(IOFF+JLEV)=JLEV
+        ILEV(IOFF+JLEV)=JLEV+NIOLEVG-NFLEVG
         CLSUFF(IOFF+JLEV)=YFAPD%CLNAME(1:12)
       ENDDO
     ENDIF
@@ -318,7 +318,7 @@ IF (I3DINI == 0 .AND. IFLDGPG > 0) THEN
       IOFF=(IFLD-1)*NFLEVG 
       DO JLEV=1,NFLEVG
         CLPREF(IOFF+JLEV)='S   '
-        ILEV(IOFF+JLEV)=JLEV
+        ILEV(IOFF+JLEV)=JLEV+NIOLEVG-NFLEVG
         CLSUFF(IOFF+JLEV)=YFAVD%CLNAME(1:12)
       ENDDO
     ENDIF
@@ -339,7 +339,7 @@ IF (I3DINI == 0 .AND. IFLDGPG > 0) THEN
         IOFF=(IFLD-1)*NFLEVG 
         DO JLEV=1,NFLEVG
           CLPREF(IOFF+JLEV)='S   '
-          ILEV(IOFF+JLEV)=JLEV
+          ILEV(IOFF+JLEV)=JLEV+NIOLEVG-NFLEVG
           CLSUFF(IOFF+JLEV)=YGFLC(JGFL)%CNAME(1:12)
         ENDDO
       END SELECT

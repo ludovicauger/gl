@@ -27,8 +27,11 @@ use mwave_const, only: coef_rttov, coef_scatt, cwn_19, cwn_37, cwn_range
 use rttov_const, only: errorstatus_fatal    ,&
                            & errorstatus_success  ,&
                            & default_err_unit
-use rttov_types, only: rttov_coef_scatt_ir  ,&
-                           & rttov_optpar_ir    
+use rttov_types, only: rttov_options   
+use rttov_distribute_mod, ONLY: rttov_distribute
+#ifdef NECSX
+use rttov_options_default_mod
+#endif
                        
 implicit none                       
       
@@ -68,8 +71,10 @@ type( rttov_optpar_ir)      :: optp
 
 if (lhook) call dr_hook('MWAVE_GET_RTCOEFF',0,zhook_handle)
 
-aerosol = .false.
-cloudy_ir = .false.
+! Compiler workaround. REK (11-Apr-2012)
+#ifdef NECSX
+  call rttov_options_default(opts)
+#endif
 
 !* Initialiase output indices
 i19v(:) = -1

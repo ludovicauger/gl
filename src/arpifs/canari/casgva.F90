@@ -1,4 +1,4 @@
-SUBROUTINE CASGVA (KTYPA,PDISTR,KMXGSL,KMXGQ,PLAT,PLON,KH,KTSK)
+SUBROUTINE CASGVA (KTYPA,PDISTR,KMXGSL,KMXGQ,PLAT,PLON,PMORO,PMLSM,KH,KTSK)
 !****------------------------------------------------------------------
 !****  CASGVA :  selection geographique des observations autour d'une
 !****  ------    verticale
@@ -12,7 +12,9 @@ SUBROUTINE CASGVA (KTYPA,PDISTR,KMXGSL,KMXGQ,PLAT,PLON,KH,KTSK)
 !           KMXGQ : nombre maximum d'obs. par type et par secteur
 !           PLAT  : latitude en radian
 !           PLON  : longitude en radian
-!           KH    : point traite --> position sur l'horizontale
+!           PMORO : altitude en m
+!           PMLSM : masque terre-mer
+!           KH    : nombre de points traites
 !           KTSK  : numero de tache
 
 !  SORTIE : implicite dans common QANADA
@@ -23,38 +25,38 @@ SUBROUTINE CASGVA (KTYPA,PDISTR,KMXGSL,KMXGQ,PLAT,PLON,KH,KTSK)
 !                   ET NIQSELG) SELECTIONNEES AU VOISINAGE DE LA
 !                   VERTICALE DE COORDONNEES (PLAT,PLON) SELON DES
 !                   CRITERES GEOGRAPHIQUES FIXES PAR (PDISTR,KMXGSL,KMXGQ).
+
+!  MODIFICATIONS:
+!  -------------
+!    R. El Khatib 16-Aug-2011 Optimization (loop pusing => less overhead)
+!    C. Soci      28-Feb-2012 Model orog + lsm for Mesan corr fct.
 !**
 !****------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCOCTP , ONLY : NTEMP    ,NSATEM
 USE PARDIMO  , ONLY : JPNOTP
 USE YOMOBA   , ONLY : MNBOTPG
 USE QANADA   , ONLY : NINSELG
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN) :: KTYPA 
-REAL(KIND=JPRB)   ,INTENT(IN) :: PDISTR(JPNOTP) 
-INTEGER(KIND=JPIM),INTENT(IN) :: KMXGSL(JPNOTP) 
-INTEGER(KIND=JPIM),INTENT(IN) :: KMXGQ(JPNOTP) 
-REAL(KIND=JPRB)   ,INTENT(IN) :: PLAT 
-REAL(KIND=JPRB)   ,INTENT(IN) :: PLON 
-INTEGER(KIND=JPIM),INTENT(IN) :: KH 
-INTEGER(KIND=JPIM),INTENT(IN) :: KTSK 
+INTEGER(KIND=JPIM),INTENT(IN) :: KTYPA
+INTEGER(KIND=JPIM),INTENT(IN) :: KH
+REAL(KIND=JPRB)   ,INTENT(IN) :: PDISTR(JPNOTP)
+INTEGER(KIND=JPIM),INTENT(IN) :: KMXGSL(JPNOTP)
+INTEGER(KIND=JPIM),INTENT(IN) :: KMXGQ(JPNOTP)
+REAL(KIND=JPRB)   ,INTENT(IN) :: PLAT(KH)
+REAL(KIND=JPRB)   ,INTENT(IN) :: PLON(KH)
+REAL(KIND=JPRB)   ,INTENT(IN) :: PMORO(KH)
+REAL(KIND=JPRB)   ,INTENT(IN) :: PMLSM(KH)
+INTEGER(KIND=JPIM),INTENT(IN) :: KTSK
 
-!  NOMBRE MIMIMUM DE TEMP DISPONIBLES AUTOUR D'UN SATEM A CONTROLER
-!  A PARTIR DUQUEL ON N'UTILISE PAS D'AUTRES SATEM POUR LE CONTROLER.
+INTEGER(KIND=JPIM),PARAMETER :: JPSEPT=7
 
-INTEGER(KIND=JPIM) :: JPSATE
-
-INTEGER(KIND=JPIM) :: JPSEPT
-
-PARAMETER (JPSATE=3, JPSEPT=7)
-
-INTEGER(KIND=JPIM) :: JJ, JI
+INTEGER(KIND=JPIM) :: JJ
+INTEGER(KIND=JPIM) :: IMXGSL  ! to dimension local arrays in casgqa
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -66,22 +68,18 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !**       ---------
 
 IF (LHOOK) CALL DR_HOOK('CASGVA',0,ZHOOK_HANDLE)
-DO JI = 1,JPNOTP
-  NINSELG(JI,KH,KTSK)=0
-ENDDO
+
+NINSELG(:,:,KTSK)=0
 
 !**--------------------------------------------------------------------
 !** - 2 - SELECTION GEOGRAPHIQUE PAR TYPE D'OBS
 !**       -------------------------------------
 
-DO JJ = 1,JPSEPT
+DO JJ = 1 , JPSEPT
   IF ( MNBOTPG(JJ) /= 0 .AND. KMXGSL(JJ) /= 0 ) THEN
-    IF ( KTYPA /= NSATEM .OR. JJ /= NSATEM .OR. &
-       & NINSELG(NTEMP,KH,KTSK) <= JPSATE )     THEN  
-      CALL CASGRA(KTYPA,JJ,KH,KTSK,PLAT,PLON,PDISTR(JJ),KMXGSL(JJ))
-      IF ( KMXGQ(JJ) > 0 ) THEN
-        CALL CASGQA(KMXGQ(JJ),KMXGSL(JJ),PLAT,PLON,JJ,KH,KTSK)
-      ENDIF
+    CALL CASGRA(KTYPA,JJ,KH,KTSK,PLAT,PLON,PMORO,PMLSM,PDISTR(JJ),IMXGSL)
+    IF ( KMXGQ(JJ) > 0 ) THEN
+      CALL CASGQA(KMXGQ(JJ),IMXGSL,PLAT,PLON,JJ,KH,KTSK)
     ENDIF
   ENDIF
 ENDDO

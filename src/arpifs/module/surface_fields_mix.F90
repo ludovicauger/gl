@@ -469,19 +469,21 @@ END TYPE TYPE_ACT_VCLIN
 
 ! * Group VH=VCLIH: convective cloud diagnostic fields:
 TYPE TYPE_SFL_VCLIH
-TYPE(TYPE_SURF_MTL_2D),POINTER :: YTCCH   ! total convective cloudiness
-TYPE(TYPE_SURF_MTL_2D),POINTER :: YSCCH   ! convective cloud summit
-TYPE(TYPE_SURF_MTL_2D),POINTER :: YBCCH   ! convective cloud base
-TYPE(TYPE_SURF_MTL_2D),POINTER :: YPBLH   ! PBL height
-TYPE(TYPE_SURF_MTL_2D),POINTER :: YSPSH   ! variable for prognostic convection scheme (ALARO)
-TYPE(TYPE_SURF_MTL_2D),POINTER :: YVH(:)
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YTCCH   ! total convective cloudiness
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YSCCH   ! convective cloud summit
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YBCCH   ! convective cloud base
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YPBLH   ! PBL height
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YSPSH   ! variable for prognostic convection scheme (ALARO)
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YQSH    ! surface moisture historic variable (used by TOUCANS)
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YVH(:)
 END TYPE TYPE_SFL_VCLIH
 TYPE TYPE_ACT_VCLIH
-LOGICAL :: L_TCCH
-LOGICAL :: L_SCCH
-LOGICAL :: L_BCCH
-LOGICAL :: L_PBLH
-LOGICAL :: L_SPSH
+  LOGICAL :: L_TCCH
+  LOGICAL :: L_SCCH
+  LOGICAL :: L_BCCH
+  LOGICAL :: L_PBLH
+  LOGICAL :: L_SPSH
+  LOGICAL :: L_QSH
 END TYPE TYPE_ACT_VCLIH
 
 ! * Group VA=VCLIA: aerosol diagnostic fields:

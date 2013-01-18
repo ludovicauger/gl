@@ -1,7 +1,16 @@
 C Jan-2011 P. Marguinaud Interface to thread-safe FA
-      PROGRAM TESTFA
+C R. El Khatib 30-Mar-2012 2nd argument to FANMSG + changed into S/P
+      SUBROUTINE TESTFA
       USE FA_MOD, ONLY : NEW_FA_DEFAULT
 
+      WRITE(0,*) ' WARNING !'
+      WRITE(0,*) ' BEFORE RUNNING THIS PROGRAM, MAKE SURE THE MEMORY ',
+     S 'STACK IS LARGE ENOUGH'
+      WRITE(0,*) ' Otherwise you may end in segmentation fault or ',
+     S 'memory fault'
+      WRITE(0,*) ' On Linux system, that may be ensured by setting : ',
+     S ' ulimit -s unlimited'
+      WRITE(0,*) ' '
       CALL NEW_FA_DEFAULT
       CALL DOTESTFA
 
@@ -29,10 +38,10 @@ C trop de memoire lors des tests. Cela permet aussi de mesurer
 C correctement l'impact memoire d'un changement de FA%JPXTRO ou FA%JPXLAT.
 C
       INTEGER JPXVAL
-      PARAMETER ( JPXVAL=2*(359**2) )
+      PARAMETER ( JPXVAL=2*(2000**2) )
 C
       INTEGER IREP, INPUT, J, INULOG, INUMER, INIMES, INBARP, INBARI, I1
-      INTEGER INIVAU, INGRIB, INBITS, ISTRON, IPUILA, INUME1, I2
+      INTEGER INIVAU, INGRIB, INBITS, ISTRON, IPUILA, INUME1, I2, IULOUT
       INTEGER INUME2, ITYPTR, ITRONC, INLATI, INXLON, INIVER, INPARH, I3
       INTEGER INOZMX, INPAHE, INIMPL, INGEOM, INALDO, INTROU, INARES
       INTEGER INAMAX, IXNIVV, IXTRON, IXLATI, IXLONG, INBPDG, INBCSP
@@ -656,17 +665,17 @@ C
         READ (UNIT=INPUT,FMT=*,END=100) INIVAU
         CALL LFINEG (INIVAU)
       ELSEIF (CLOPER.EQ.'NMSG') THEN
-        PRINT *,'INIVAU ?'
-        READ (UNIT=INPUT,FMT=*,END=100) INIVAU
-        CALL FANMSG (INIVAU)
+        PRINT *,'INIVAU, NULOUT ?'
+        READ (UNIT=INPUT,FMT=*,END=100) INIVAU,IULOUT
+        CALL FANMSG (INIVAU,IULOUT)
       ELSEIF (CLOPER.EQ.'NERG') THEN
         PRINT *,'INIVAU ?'
         READ (UNIT=INPUT,FMT=*,END=100) INIVAU
         CALL FANERG (INIVAU)
       ELSEIF (CLOPER.EQ.'NMG') THEN
-        PRINT *,'INIVAU ?'
-        READ (UNIT=INPUT,FMT=*,END=100) INIVAU
-        CALL LFINMG (INIVAU)
+        PRINT *,'INIVAU, NULOUT ?'
+        READ (UNIT=INPUT,FMT=*,END=100) INIVAU,IULOUT
+        CALL LFINMG (INIVAU,IULOUT)
       ELSEIF (CLOPER.EQ.'MISO') THEN
         PRINT *,'LLDEBU ?'
         READ (UNIT=INPUT,FMT=*,END=100) LLDEBU
@@ -721,9 +730,6 @@ C
 C
       IF (LHOOK) CALL DR_HOOK('DOTESTFA',1,ZHOOK_HANDLE)
 
-      END SUBROUTINE
+      END SUBROUTINE DOTESTFA
 
-      END
-
-
-
+      END SUBROUTINE TESTFA

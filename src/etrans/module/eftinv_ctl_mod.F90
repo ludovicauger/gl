@@ -49,6 +49,7 @@ SUBROUTINE EFTINV_CTL(KF_UV_G,KF_SCALARS_G,&
 !        G. Hello : 03-10-14  old way of calling
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        O.Spaniel     Oct-2004 phasing for AL29
+!        D. Degrauwe  (Feb 2012): Alternative extension zone (E')
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -111,6 +112,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('EFTINV_CTL_MOD:EFTINV_CTL',0,ZHOOK_HANDLE)
 CALL GSTATS(107,0)
 ALLOCATE(ZGTF(KF_FS,D%NLENGTF))
+ZGTF=0._JPRB
 
 IF(KF_UV > 0 .OR. KF_SCDERS > 0) THEN
   IST = 1

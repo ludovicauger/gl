@@ -266,7 +266,7 @@ ctxdebug_(const int *enforce,
 
   if (msg_len > 0) fprintf(stderr,"ctxdebug_: %s\n",p_msg);
   fprintf(stderr,
-	  "ctxdebug_: hashsize=%u, hashmin=%u, hashmax=%u, hashtable at 0x%x\n",
+	  "ctxdebug_: hashsize=%u, hashmin=%u, hashmax=%u, hashtable at %p\n",
 	  CTX_hashsize, CTX_hashmin, CTX_hashmax, CTX_hashtable);
 
   if (CTX_hashtable) {

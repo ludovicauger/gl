@@ -32,11 +32,6 @@ SUBROUTINE SUSC2B
 
 !     Modifications.
 !     -------------
-!        C.Temperton : 01-01-29 TL/AD of case LSPRT=.TRUE.
-!        C.Temperton : 01-01-25 Bit-reproducibility for NCONF=601,801
-!        G.Mozdzynski: 01-12-18 support radiation grid
-!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        R. El Khatib : 01-08-07 Pruning options
 !        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !         semi-lag advection of vertical divergence in the NH model.
 !        R. El Khatib : 02-21-20 Fullpos B-level distrib. + remove IO scheme
@@ -90,15 +85,15 @@ USE YOMDIM   , ONLY : NDGLL    ,NPROMA   ,NDGLG    ,NDGSAL   ,NFLEVG   ,&
 USE YOM_YGFL , ONLY : YGFL     ,YO3, NGHG, NGRG, YGHG, YGRG
 USE YOMCST   , ONLY : RPI      ,RA
 USE YOMDPHY  , ONLY : NTILES
-USE YOMCT0   , ONLY : NCONF    ,LALLOPR  ,NPRINTLEV,LSLAG    ,LTWOTL   ,&
- & LELAM    ,LOBSC1   ,LOBS    ,NPROC    ,LOUTPUT  ,NSTART   ,NSTOP    ,&
+USE YOMCT0   , ONLY : LR2D     ,NCONF    ,LALLOPR  ,NPRINTLEV,LSLAG    ,LTWOTL   ,&
+ & LELAM    ,LOBSC1   ,LOBS     ,NPROC    ,LOUTPUT  ,NSTOP    ,&
  & LSPRT    ,LNHDYN   ,LFPART2 ,LSFORC
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMGEM   , ONLY : NLOEN    ,RSTRET   ,NGPTOT   ,NGPTOTG  ,&
  & NMEN     ,NLOENG   ,NMENG    ,NGPTOT_CAP   
 USE YEMGEO   , ONLY : EDELX    ,EDELY
-USE YOMLEG   , ONLY : RLATIG   ,RLATI    ,RIPI0    ,RIPI1    ,RIPI2 ,RIPI ,&
- & RMU      ,RSQM2   ,RSLD1    ,RSLD2    ,RSLD3    ,RSLD     ,RSLDW ,R3DTW
+USE YOMLEG   , ONLY : YRCSGLEG ,RIPI0    ,RIPI1    ,RIPI2 ,RIPI ,&
+ & RSLD     ,RSLDW    ,R3DTW
 USE YOMDYN   , ONLY : TSTEP    ,VMAX1    ,VMAX2    ,LADVF    ,L2TLFF  
 USE YOMDYNA  , ONLY : LSLHD    ,LSLHDQUAD,SLHDEPSH ,L3DTURB
 USE YOMIOS   , ONLY : NPCKFCF  ,NPCKFXF  ,NPCKFGN  
@@ -172,7 +167,7 @@ INTEGER(KIND=JPIM) :: J, IU, JL, IDWIDE, ISTA, IEND, &
  & IBITS, JK, JM, IORDR, IREC, ILENPINB, &
  & IOBMAPLEN, ISLMAPLEN, IADMAPLEN, ISLWIDE, INFGPPC, INFGPPC5
 
-LOGICAL :: LL2D, LLINTERPSL, LLP, LLPHYS, LLO3, LLAERO
+LOGICAL :: LLINTERPSL, LLP, LLPHYS, LLO3, LLAERO
 
 REAL(KIND=JPRB) :: ZD1, ZD2, ZD3, ZD4, ZD5, ZD6, ZDL, ZISLWM2, ZLTRAJ, ZRAPVMAX
 
@@ -258,11 +253,28 @@ ENDIF
 !     in the future by using only NOBWIDE-based calculations in the observation
 !     interpolator (in this case NSLWIDE should be always 0 if LSLAG=F).
 
-IF (NCONF/100 == 2.OR. NCONF/10 == 42.OR. NCONF/10  == 52) THEN
-  LL2D = .TRUE.
-ELSE
-  LL2D = .FALSE.
+IF ( NCONF/100  ==  7 ) THEN
+  NFLDSLB1 = 0
+  NFLDSLB2 = 0
+  NFLDSLB15 = 0
+ELSE  
+  IF (LR2D) THEN
+    CALL SUSLB2
+  ELSE
+    CALL SUSLB
+  ENDIF
 ENDIF
+
+!         2.2.2 Computation of YR...%NSLWIDE.
+
+! ky: calculation of all the YR...%NSLWIDE must be now done there.
+!     Each value can be computed independently.
+!     - SL scheme required: YRSL%NSLWIDE > 2 (depending on VMAX2)
+!     - Eulerian scheme (or no advection scheme if no temporal advance): YRSL%NSLWIDE=0.
+!     - AD of SL scheme required and LSLADREP=T: YRAD%NSLWIDE=YRSL%NSLWIDE*2; otherwise YRAD%NSLWIDE=0.
+!     - Obs interpolator required: YROB%NSLWIDE=2; otherwise YROB%NSLWIDE=0.
+!     - AD of Obs interpolator required: YROA%NSLWIDE=4; otherwise YROA%NSLWIDE=0.
+!     - Radiation interpolator required: YRRI%NSLWIDE=2; otherwise YRRI%NSLWIDE=0.
 
 IF ( NCONF/100  ==  7 ) THEN
 
@@ -285,11 +297,12 @@ ELSE
     ENDIF
     IF (LELAM) THEN
       IF ( LSFORC ) THEN
-        NSLWIDE = IDWIDE
+        YRSL%NSLWIDE = IDWIDE
       ELSE
         ISLWM2=INT(ZLTRAJ*VMAX2*TSTEP*RSTRET/MIN(EDELX,EDELY))
-        NSLWIDE = ISLWM2 + 2
+        YRSL%NSLWIDE = ISLWM2 + 2
       ENDIF
+      ISLWIDE=YRSL%NSLWIDE
     ELSE
       ZDL=ZLTRAJ*VMAX2*TSTEP*RSTRET/RA
       IF (ZDL > (0.5_JPRB*RPI)) THEN
@@ -554,16 +567,8 @@ IF(LLINTERPSL)THEN
 
   ! ky: for RSLD.. arrays it is recommended to always allocate them,
   !     to avoid false alarms in "bound checking" runs.
-  ! ky: RSLD has replaced RSLD1 to RSLD3 in the SL and obs interpolators.
   ALLOCATE(RSLD(ILBRLATI:IUBRLATI,3))
   IF (LLP) WRITE(IU,9) 'RSLD     ',SIZE(RSLD),SHAPE(RSLD)
-  ! ky: RSLD1 to RSLD3 still used elsewhere
-  ALLOCATE(RSLD1(ILBRLATI:IUBRLATI))
-  IF (LLP) WRITE(IU,9) 'RSLD1    ',SIZE(RSLD1),SHAPE(RSLD1)
-  ALLOCATE(RSLD2(ILBRLATI:IUBRLATI))
-  IF (LLP) WRITE(IU,9) 'RSLD2    ',SIZE(RSLD2),SHAPE(RSLD2)
-  ALLOCATE(RSLD3(ILBRLATI:IUBRLATI))
-  IF (LLP) WRITE(IU,9) 'RSLD3    ',SIZE(RSLD3),SHAPE(RSLD3)
   ALLOCATE(RSLDW(3,3,ILBRLATI:IUBRLATI))
   IF (LLP) WRITE(IU,9) 'RSLDW    ',SIZE(RSLDW),SHAPE(RSLDW)
   ALLOCATE(R3DTW(3,3,ILBRLATI:IUBRLATI))
@@ -587,20 +592,14 @@ IF(LLINTERPSL)THEN
         ! These arrays are not used in ELASCAW, where corresponding
         ! weights are hardcoded for higher efficiency. Still they
         ! are correctly initialized here even for LELAM case.
-        RSLD1(JGL)=-1.0_JPRB
-        RSLD2(JGL)=-1.0_JPRB
-        RSLD3(JGL)=-0.25_JPRB
-        RSLD(JGL,1)=RSLD1(JGL)
-        RSLD(JGL,2)=RSLD2(JGL)
-        RSLD(JGL,3)=RSLD3(JGL)
+        RSLD(JGL,1)=-1.0_JPRB
+        RSLD(JGL,2)=-1.0_JPRB
+        RSLD(JGL,3)=-0.25_JPRB
       ELSE
         ! put an absurd value in these arrays which should not be used in this case.
-        RSLD1(JGL)=-9999._JPRB
-        RSLD2(JGL)=-9999._JPRB
-        RSLD3(JGL)=-9999._JPRB
-        RSLD(JGL,1)=RSLD1(JGL)
-        RSLD(JGL,2)=RSLD2(JGL)
-        RSLD(JGL,3)=RSLD3(JGL)
+        RSLD(JGL,1)=-9999._JPRB
+        RSLD(JGL,2)=-9999._JPRB
+        RSLD(JGL,3)=-9999._JPRB
       ENDIF
       IF (LSLHD) THEN
         ! this array is not used in ELASCAW, where corresponding
@@ -659,20 +658,14 @@ IF(LLINTERPSL)THEN
 
         ! * RSLD arrays
         IF (LSLHDQUAD) THEN
-          RSLD1(JGL)=(ZD6-ZD2)/ZD4
-          RSLD2(JGL)=(ZD1-ZD5)/ZD4
-          RSLD3(JGL)=-ZD4*ZD4/(ZD1*ZD2+ZD5*ZD6)
-          RSLD(JGL,1)=RSLD1(JGL)
-          RSLD(JGL,2)=RSLD2(JGL)
-          RSLD(JGL,3)=RSLD3(JGL) 
+          RSLD(JGL,1)=(ZD6-ZD2)/ZD4
+          RSLD(JGL,2)=(ZD1-ZD5)/ZD4
+          RSLD(JGL,3)=-ZD4*ZD4/(ZD1*ZD2+ZD5*ZD6)
         ELSE
           ! put an absurd value in these arrays which should not be used in this case.
-          RSLD1(JGL)=-9999._JPRB
-          RSLD2(JGL)=-9999._JPRB
-          RSLD3(JGL)=-9999._JPRB
-          RSLD(JGL,1)=RSLD1(JGL)
-          RSLD(JGL,2)=RSLD2(JGL)
-          RSLD(JGL,3)=RSLD3(JGL) 
+          RSLD(JGL,1)=-9999._JPRB
+          RSLD(JGL,2)=-9999._JPRB
+          RSLD(JGL,3)=-9999._JPRB
         ENDIF
         IF (LSLHD) THEN
           RSLDW(1,1,JGL)=1.0_JPRB-2.0_JPRB*SLHDEPSH*ZD4/ZD1
@@ -879,13 +872,13 @@ ENDIF
 
 IF (LSLAG) THEN
   IF (NTRSLTYPE <= 1) THEN
-    IF (LL2D) THEN
+    IF (LR2D) THEN
       IFLDSGTSL = 3
     ELSE
       CALL ABOR1(' SUSC2B 3.2.7a: NTRSLTYPE <= 1 not coded in 3D model')
     ENDIF
   ELSEIF (NTRSLTYPE == 2) THEN
-    IF (LL2D) THEN
+    IF (LR2D) THEN
       IFLDSGTSL = 14
     ELSE
       IFLDSGTSL = 14*NFLEVG+1
@@ -903,7 +896,7 @@ IF ((NCONF == 131.OR.NCONF == 401.OR.NCONF == 501.OR.&
    & NCONF == 421.OR.NCONF == 521.OR.NCONF == 601.OR.NCONF == 801)&
    & .AND.(LSLAG.OR.LSPRT)) THEN  
 
-  IF (LL2D) THEN
+  IF (LR2D) THEN
     ILEN=0
     DO JL=1,NGPTOT,NPROMA
       IS=MIN(NGPTOT-JL+1,NPROMA)

@@ -48,16 +48,19 @@ SUBROUTINE GP_MODEL_TL(CDCONF)
 !   09-Mar-2009 W. Bell    : Add azimuth angle for windsat-like sensors
 !   16-Dec-2009 F. Karbou  : Allow surface emissivity estimation
 !   04-Dec-2009 H. Hersbach: Tag for surface field update
-!   29-Oct-2010 M. Hortal  : Elimination of the extension zone from GP comp.
+!   21-Sep-2010 A. Geer    : Streamline the all-sky code
+!   G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
+!   G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
+!   F. Vana     19-03-2012 : bug fix for LSPRT
 ! End Modifications
 !------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
-USE YOEPHY   , ONLY : LEPHYS   ,LEMWAVE
-USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LELAM
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS   ,LNOEXTZ 
+USE YOEPHY   , ONLY : LEPHYS   ,LEMWAVE  ,LEGBRAD, NPRACCL
+USE YOMCT0   , ONLY : LR2D     ,LSLAG    ,LELAM
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS    
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB15,NFLDSLB2
 USE YOMGC    , ONLY : RCORI    ,GEMU     ,GSQM2    ,GELAM    ,GECLO    , &
  &                    GESLO    ,GM       ,GNORDL   ,GNORDM   ,OROG     , &
@@ -93,8 +96,6 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZSLBUF2(:,:,:)
 INTEGER(KIND=JPIM) :: IBL, ICEND, ICENDE, IGPCOMP, &
  & IOFF, JKGLO, JROF, JFLD, JBL, J
 
-LOGICAL :: LL2D
-
 REAL(KIND=JPRB) :: ZZZ
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZMWAVE_TB_BUF_TL(:,:,:), &
@@ -123,12 +124,6 @@ IF (LHOOK) CALL DR_HOOK('GP_MODEL_TL',0,ZHOOK_HANDLE)
 !    -------------------------------------------------------------------
 !*       1.    INITIALISATION
 !    -------------------------------------------------------------------
-
-IF(NCONF/100 == 2.OR.NCONF/10 == 42.OR.NCONF/10 == 52) THEN
-  LL2D=.TRUE.
-ELSE
-  LL2D=.FALSE.
-ENDIF
 
 ! Total number of grid points - ndglg*ndlon in global / ndguxg*ndlon in LAM
 ! or (ndguxg-ndgung+1)*(ndluxg-ndlung+1) if LNOEXTZ
@@ -218,7 +213,7 @@ ALLOCATE( IMWAVE_BUF(NGPTOT,NMAX_CHAN,N_SATSENS) )
 
 CALL GSTATS(1006,0)
 
-IF(.NOT.LL2D) THEN
+IF(.NOT.LR2D) THEN
 
   CALL CPGTL(&
    & CDCONF(4:4),IGPCOMP,&
@@ -304,7 +299,7 @@ CALL GSTATS(1006,1)
 !*       3.    SEMI_LAGRANGIAN INTERPOLATION
 !    -------------------------------------------------------------------
 
-IF(LSLAG.AND..NOT.LL2D)THEN
+IF(LSLAG.AND..NOT.LR2D)THEN
 
   CALL CALL_SL_TL(ZSLBUF1,ZSLBUF15,ZSLBUF2,GFLT1 )
 
@@ -332,7 +327,7 @@ IF(LEPHYS .AND. LETRAJP)THEN
     IBL=(JKGLO-1)/NPROMA+1
     IOFF=JKGLO
 
-    IF(.NOT.LL2D) THEN
+    IF(.NOT.LR2D) THEN
       CALL EC_PHYS_TL(CDCONF(4:4),IBL,ICEND,JKGLO,&
        & ZSLBUF2(1,1,IBL),&
        & GMV(1,1,1,IBL),GMVS(1,1,IBL),GFL(1,1,1,IBL),&
@@ -352,7 +347,7 @@ IF(LEPHYS .AND. LETRAJP)THEN
   CALL GSTATS_BARRIER(731)
 
 ! Tag that surface fields have been updated
-  IF(.NOT.LL2D)YDUPD%L_OK=.TRUE.
+  IF(.NOT.LR2D)YDUPD%L_OK=.TRUE.
 ENDIF
 
 IF(LEMWAVE_ACTIVE)THEN
@@ -371,12 +366,11 @@ DO JKGLO=1,IGPCOMP,NPROMA
   IBL=(JKGLO-1)/NPROMA+1
   IOFF=JKGLO
 
-  IF(.NOT.LL2D) THEN
+  IF(.NOT.LR2D) THEN
     CALL CPGLAGTL(ICEND, &
-     & ZSLBUF2(1,1,IBL),GM(IOFF),&
-     & GMV(1,1,1,IBL),GMVS(1,1,IBL),GFL(1,1,1,IBL),&
-     & GMVT1(1,1,1,IBL),GMVT1S(1,1,IBL))  
-
+     & ZSLBUF2(1,1,IBL),YRGSGEOM(IBL),&
+     & GMV(:,:,:,IBL),GMVS(:,:,IBL),GFL(:,:,:,IBL),&
+     & GMVT1(:,:,:,IBL),GMVT1S(:,:,IBL),GFLT1(:,:,:,IBL))  
   ELSE
     CALL CPG2LAGTL(ICEND,NASLB1,&
      & ZSLBUF1,ZSLBUF2(1,1,IBL),GMV(1,1,1,IBL),GMVS(1,1,IBL),&

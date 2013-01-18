@@ -45,6 +45,7 @@ SUBROUTINE EFTDIR_CTLAD(KF_UV_G,KF_SCALARS_G,KF_GP,KF_FS,KF_GPB, &
 !     19-11-01   G. Radnoti    bug correction by introducing CPL_INT interface
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R. El Khatib 05-03-15 remove HLOMP
+!        D. Degrauwe  (Feb 2012): Alternative extension zone (E')
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -96,6 +97,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('EFTDIR_CTLAD_MOD:EFTDIR_CTLAD',0,ZHOOK_HANDLE)
 CALL GSTATS(133,0)
 ALLOCATE(ZGTF(KF_FS,D%NLENGTF))
+ZGTF=0._JPRB
+
 !$OMP PARALLEL DO PRIVATE(J1,J2)
 DO J1=1,D%NLENGTF
   DO J2=1,KF_FS

@@ -835,8 +835,75 @@ module rttov_types
   End Type blob_type
 
 
-  Type rttov_temp
-    Type(profile_Type), Pointer :: profiles_COEF(:)     
+  Type rttov_coefs
+    Type(rttov_coef)           :: coef
+    Type(rttov_coef_scatt_ir)  :: coef_scatt_ir
+    Type(rttov_optpar_ir)      :: optp
+    type(rttov_coef_pccomp)    :: coef_pccomp
+  End Type
+
+! The next ifndef is a compiler bug workaround. REK (11-Apr-2012)
+#ifndef NECSX
+  Type rttov_options
+    Integer(Kind=jpim) :: ipcreg = -1_jpim
+    Real(Kind=jprb)    :: cldstr_threshold=0.05_jprb
+    Logical(Kind=jplm) :: addinterp  = .false.
+    Logical(Kind=jplm) :: addpc      = .false.
+    Logical(Kind=jplm) :: addradrec  = .false.
+    Logical(Kind=jplm) :: addsolar   = .false.
+    Logical(Kind=jplm) :: addaerosl  = .false.
+    Logical(Kind=jplm) :: addclouds  = .false.
+    Logical(Kind=jplm) :: switchrad  = .false.
+    Logical(Kind=jplm) :: spacetop   = .true.  ! treat user's model-top as space boundary
+    Logical(Kind=jplm) :: lgradp     = .true.
+    Logical(Kind=jplm) :: use_q2m    = .false. ! set to true to activate use of surface humidity
+    Logical(Kind=jplm) :: apply_reg_limits = .true. ! set to true makes rttov_checkinput reset the profiles
+                                                     ! variables to the regression limits if outside
+    Logical(Kind=jplm) :: verbose_checkinput_warnings = .true.
+    Logical(Kind=jplm) :: ozone_data = .false.
+    Logical(Kind=jplm) :: co2_data   = .false.
+    Logical(Kind=jplm) :: n2o_data   = .false.
+    Logical(Kind=jplm) :: co_data    = .false.
+    Logical(Kind=jplm) :: ch4_data   = .false.
+    Logical(Kind=jplm) :: clw_data   = .false.
+    logical(Kind=jplm) :: addrefrac  = .false.
+    Logical(Kind=jplm) :: do_checkinput = .true.
+  End Type
+#else
+ Type rttov_options
+    Integer(Kind=jpim) :: ipcreg
+    Real(Kind=jprb)    :: cldstr_threshold
+    Logical(Kind=jplm) :: addinterp
+    Logical(Kind=jplm) :: addpc
+    Logical(Kind=jplm) :: addradrec
+    Logical(Kind=jplm) :: addsolar
+    Logical(Kind=jplm) :: addaerosl
+    Logical(Kind=jplm) :: addclouds
+    Logical(Kind=jplm) :: switchrad
+    Logical(Kind=jplm) :: spacetop
+    Logical(Kind=jplm) :: lgradp
+    Logical(Kind=jplm) :: use_q2m
+    Logical(Kind=jplm) :: apply_reg_limits
+    Logical(Kind=jplm) :: verbose_checkinput_warnings
+    Logical(Kind=jplm) :: ozone_data
+    Logical(Kind=jplm) :: co2_data
+    Logical(Kind=jplm) :: n2o_data
+    Logical(Kind=jplm) :: co_data
+    Logical(Kind=jplm) :: ch4_data
+    Logical(Kind=jplm) :: clw_data
+    logical(Kind=jplm) :: addrefrac
+    Logical(Kind=jplm) :: do_checkinput
+  End Type
+#endif
+
+
+  Type rttov_traj
+!
+! Hold RTTOV trajectory; these variables have counterparts in TL, AD, K,
+! and their dimensions are known before running RTTOV (nlevels, nprofiles, nchannels)
+! it is possible to allocate these variables from outside RTTOV
+!
+    Type(profile_Type), Pointer :: profiles_COEF(:)
     Type(blob_type)             :: profiles_COEF_blob
     Type(predictors_Type)       :: predictors          
     Type(blob_type)             :: predictors_blob

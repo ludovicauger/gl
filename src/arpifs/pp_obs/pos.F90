@@ -33,6 +33,7 @@ SUBROUTINE POS(&
 !        CDCONF    : configuration of work
 !                    'B' <=> Pressure                 level pp.
 !                    'H' <=> Height (above orography) level pp.
+!                    'K' <=> Temperature              level pp.
 !                    'T' <=> Potential temperature    level pp.
 !                    'V' <=> Potential vorticity      level pp.
 !                    'M' <=> Model                    level pp. 
@@ -89,13 +90,10 @@ SUBROUTINE POS(&
 
 ! Modifications
 ! -------------
-!   R. El Khatib : 01-01-05 iso t=0 + iso t'w=0
-!   R. El Khatib : 01-03-28 Redefinition of QFPTYPE%ISKP + secondary pointer %IGT1
-!   R. El Khatib : 01-08-07 Pruning options
-!   R. El Khatib : 03-01-06 Computations savings and protections
 !   R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !   F. Vana      : 02-07-03 Virtual potential temperature
 !   R. El Khatib : 02-09-04 Iso -10 Celsius
+!   R. El Khatib : 03-01-06 Computations savings and protections
 !   R. El Khatib : 03-08-12 gfl
 !   R. El Khatib : 03-04-17 Fullpos improvemnts
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
@@ -123,6 +121,8 @@ SUBROUTINE POS(&
 !   K. Yessad (Aug 2009): rewrite vertical interpolator in post-processing.
 !   Y. Bouteloup  : 14-07-2009 Add radiative cloud water and ice (YIRAD and YLRAD)
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
+!   H. Hersbach   : 01-04-2011 auxiliary diagnostic radiation fields
+!   K. Yessad (Dec 2011): various contributions.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -425,15 +425,13 @@ LOGICAL :: LLBELSH(KPROMA,KOPLEV,0:1), LLBLESH(KOPLEV,0:1)
 #include "gpgrxyb.intfb.h"
 #include "gpgw.intfb.h"
 #include "gpiet.intfb.h"
-#include "gppref.intfb.h"
-#include "gppreh.intfb.h"
+#include "gphpre.intfb.h"
 #include "gpprs0d.intfb.h"
 #include "gppvo.intfb.h"
 #include "gprcp.intfb.h"
 #include "gprh.intfb.h"
 #include "gprt.intfb.h"
 #include "gpuvs.intfb.h"
-#include "gpxyb.intfb.h"
 #include "poaero.intfb.h"
 #include "pos_prepgfl.intfb.h"
 #include "pp2dint.intfb.h"
@@ -808,12 +806,8 @@ CALL GPRCP(KPROMA,KST,KND,NFLEVG,PQ=ZGFLT0(1,1,YLPPIC%IQ),&
 
 !*      2.1.2   MODEL LEVEL PRESSURES
 
-! ZPRESH, ZPRESF, and outputs of GPXYB.
-CALL GPPREH(KPROMA,KST,KND,NFLEVG,VAH,VBH,ZPRESH)
-CALL GPXYB(KPROMA,KST,KND,NFLEVG,VDELB,VC,ZPRESH,&
- & ZXYB(1,1,YYTXYBPP%M_DELP),ZXYB(1,1,YYTXYBPP%M_RDELP),ZXYB(1,1,YYTXYBPP%M_LNPR),ZXYB(1,1,YYTXYBPP%M_ALPH),&
- & ZXYB(1,1,YYTXYBPP%M_RTGR),ZXYB(1,1,YYTXYBPP%M_RPRE),ZXYB(1,1,YYTXYBPP%M_RPP))
-CALL GPPREF(KPROMA,KST,KND,NFLEVG,ZXYB(1,1,YYTXYBPP%M_ALPH),ZPRESH,ZPRESF)
+! ZPRESH, ZXYB and ZPRESF.
+CALL GPHPRE(KPROMA,KFLEVG,KST,KND,YRVAB,ZPRESH,PXYB=ZXYB,PRESF=ZPRESF)
 
 IF (LLDYN(1)) THEN
   ! 1/surface pressure and output of GPGRXYB.
@@ -824,7 +818,7 @@ IF (LLDYN(1)) THEN
       ENDDO
     ENDDO
   ENDIF
-  CALL GPGRXYB(KPROMA,KST,KND,NFLEVG,.FALSE.,VC,VBH,ZSP0L,ZSP0M,ZXYB,ZXYBDER)
+  CALL GPGRXYB(KPROMA,KST,KND,KFLEVG,.FALSE.,YRVAB,ZSP0L,ZSP0M,ZXYB,ZXYBDER)
 ENDIF
 
 !*      2.1.3   COMPUTATION OF RT and grad(RT)
@@ -928,7 +922,7 @@ ENDIF
 !               etadot Dprehyd/Dt and omega/prehyd.
 
 IF (LLDYN(3)) THEN
-  CALL GPCTY(KPROMA,KPROMVC,KST,KND,NFLEVG,LVERCOR,.FALSE.,VDELB,VBH,&
+  CALL GPCTY(KPROMA,KPROMVC,KST,KND,KFLEVG,LVERCOR,.FALSE.,YRVAB,YRVETA,&
    & ZUT0(1,1),ZVT0(1,1),ZDIVT0(1,1),PEV,&
    & ZXYB,ZSP0L,ZSP0M,ZVCRS,ZRPRESF,ZCTY,LDRWSDLR=LRWSDLR,PRDLR=ZRDLR)
   ! etadot is always computed at full levels.
@@ -1045,7 +1039,7 @@ ENDIF
 ! * parts 2.2 and 2.3 ignore deep-layer effects.
 ! * interpolations only use true pressures, and not the apparent variables
 !   used in the dynamics.
-! * retrieval is done for prehyd, pre, and output data of GPXYB.
+! * retrieval is done for prehyd, pre, and output data of GPHPRE.
 ! * transformation is ignored for output data of GPGRXYB and GPCTY (I don't know
 !   how to do that), and we assume for example that Dpresim/Dt is very close
 !   to Dprehyd/Dt.
@@ -1219,7 +1213,7 @@ ELSEIF (CDCONF == 'S') THEN
     ENDIF
   ELSE
     IF (LFPOSVER) THEN
-      ! cf. PPLETA but without (useless) call to GPPREH+GPXYB+GPPREF.
+      ! cf. PPLETA but without (useless) call to GPHPRE.
       DO JLEVP=1,KOPLEV
         IPTRLEV(JLEVP)=INT(PXLEV(JLEVP),JPIM)
         ZPRES(KST:KND,JLEVP)=ZPRESF(KST:KND,IPTRLEV(JLEVP))
@@ -1230,13 +1224,13 @@ ELSEIF (CDCONF == 'S') THEN
       IF (LRWSDLR) THEN
         ! ky: if LRWSDLR, pressure calculations inside PPLETA are currently
         !     not correct, and not easy to adapt.
-        !     GPPREH+GPXYB+GPPREF is only valid for "presim".
+        !     GPHPRE is only valid for "presim".
         !     But the output data ZPRES and ZPH should be "prehyd" pressures. 
         !     Not easy to manage.
         CALL ABOR1(' POS: PPLETA not properly updated for LRWSDLR')
       ENDIF
-      CALL PPLETA(KPROMA,KST,KND,KFPLEV,KOPLEV,PXLEV,PVAH,PVBH,&
-       & ZPRESH(1,NFLEVG),ZPRES,ZPH(1,1,1),ZPH(1,1,0))  
+      CALL PPLETA(KPROMA,KST,KND,KFPLEV,KOPLEV,PXLEV,&
+       & ZPRESH(1,KFLEVG),ZPRES,ZPH(1,1,1),ZPH(1,1,0),PVAH=PVAH,PVBH=PVBH)  
     ENDIF
     DO JLEVP=1,KOPLEV
       DO JROF=KST,KND
@@ -1527,15 +1521,15 @@ IF (LLAP) THEN
 
   IF (CDCONF == 'S') THEN
     IF (LRWSDLR) THEN
-      ! ky: call to GPPREH+GPXYB+GPPREF in PPLETA not designed for LRWSDLR=T
+      ! ky: call to GPHPRE in PPLETA not designed for LRWSDLR=T
       CALL ABOR1(' POS: PPLETA not properly updated for LRWSDLR')
     ENDIF
     ! recompute ZPPUAP, ZPH
     DO JLEVP=1,KOPLEV
       ZXLEV(JLEVP)=REAL(JLEVP,JPRB)
     ENDDO
-    CALL PPLETA(KPROMA,KST,KND,KOPLEV,KOPLEV,ZXLEV,PVAH,PVBH,&
-     & ZPPSP,ZPPUAP,ZPH(1,1,1),ZPH(1,1,0))
+    CALL PPLETA(KPROMA,KST,KND,KOPLEV,KOPLEV,ZXLEV,&
+     & ZPPSP,ZPPUAP,ZPH(1,1,1),ZPH(1,1,0),PVAH=PVAH,PVBH=PVBH)
   ENDIF
 
   ! APACHE returns ZPPSP=surface pressure (NOT log surface pressure)

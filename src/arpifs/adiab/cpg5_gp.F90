@@ -2,8 +2,7 @@ SUBROUTINE CPG5_GP( &
  !---------------------------------------------------------------------
  ! - INPUT .
  & KST,KEND,KSTGLO,LDLADNMI, &
- & PGM,POROG, &
- & POROGL_RE,POROGM_RE,POROGLL_RE,POROGMM_RE,POROGLM_RE, &
+ & YDGSGEOM,YDOROG, &
  !---------------------------------------------------------------------
  ! - INPUT/OUTPUT .
  & PGFL5,PGMV5,PGMV5S, &
@@ -54,13 +53,8 @@ SUBROUTINE CPG5_GP( &
 !        KEND      : last element of work.
 !        KSTGLO    : global offset.
 !        LDLADNMI  : .T. if adiabatic NNMI iteration.
-!        PGM       : mapping factor.
-!        POROG     : surface orography.
-!        POROGL_RE : zonal component of "vnabla'(surf orography)"
-!        POROGM_RE : meridian component of "vnabla'(surf orography)"
-!        POROGLL_RE: second order zonal reduced der. of the orography.
-!        POROGMM_RE: second order merid reduced der. of the orography.
-!        POROGLM_RE: second order crossed reduced der. of the orography.
+!        YDGSGEOM  : structure for geographical sphere horizontal geometry.
+!        YDOROG    : structure for orography.
 
 !     INPUT/OUTPUT:
 !     -------------
@@ -143,6 +137,7 @@ SUBROUTINE CPG5_GP( &
 !   K.Yessad (Aug 2009): remove LPC_OLD in TL and AD codes.
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures + cleanings.
 !   O.Riviere (Feb 11): add QL/QI in TL/AD
+!   K. Yessad (Nov 2011): various contributions.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -154,7 +149,8 @@ USE YOMIOPNH , ONLY : NG3NH95  ,LTRAJNH
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCST   , ONLY : RD       ,RV
 USE YOMDYN   , ONLY : SITLAF   ,NCURRENT_ITER
-USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB    ,RSTRET
+USE YOMGEM   , ONLY : YRVAB    ,YRVETA   ,RSTRET
+USE YOMGC    , ONLY : TGSGEOM  ,TOROG
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS  ,LPROCLDTL
 USE YOMIOP   , ONLY : NG3D95   ,NG2D95   ,NG2DS5
@@ -174,13 +170,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KST
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
 LOGICAL           ,INTENT(IN)    :: LDLADNMI 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL_RE(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM_RE(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGLL_RE(NPROMNH) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGMM_RE(NPROMNH) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGLM_RE(NPROMNH) 
+TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
+TYPE(TOROG)       ,INTENT(IN)    :: YDOROG
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL5(NPROMA,NFLEVG,YGFL%NDIM5) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV5(NPROMA,NFLEVG,YT5%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV5S(NPROMA,YT5%NDIMS) 
@@ -261,14 +252,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gpgrxyb.intfb.h"
 #include "gphluv.intfb.h"
 #include "gphlwi.intfb.h"
-#include "gpmpfc.intfb.h"
-#include "gpmpfc_gmvs.intfb.h"
-#include "gppref.intfb.h"
-#include "gppreh.intfb.h"
+#include "gpmpfc5.intfb.h"
+#include "gphpre.intfb.h"
 #include "gprcp.intfb.h"
 #include "gprt.intfb.h"
 #include "gp_spv.intfb.h"
-#include "gpxyb.intfb.h"
 #include "rdnhtrajm.intfb.h"
 #include "rdphtrajm.intfb.h"
 #include "rdphtrsf.intfb.h"
@@ -298,17 +286,21 @@ IF (LPROCLDTL) THEN
   IF (LTWOTL) THEN
     DO JLEV=1,NFLEVG
       DO JROF=KST,KEND
-        IF (PGFL5(JROF,JLEV,YL%MP) < ZEPS2) PGFL5(JROF,JLEV,YL%MP)=0.0_JPRB
-        IF (PGFL5(JROF,JLEV,YI%MP) < ZEPS2) PGFL5(JROF,JLEV,YI%MP)=0.0_JPRB
+        IF (PGFL5(JROF,JLEV,YL%MP5) < ZEPS2) PGFL5(JROF,JLEV,YL%MP5)=0.0_JPRB
+        IF (PGFL5(JROF,JLEV,YI%MP5) < ZEPS2) PGFL5(JROF,JLEV,YI%MP5)=0.0_JPRB
       ENDDO
     ENDDO
   ELSE
-    DO JLEV=1,NFLEVG
-      DO JROF=KST,KEND
-        IF (PGFL5(JROF,JLEV,YL%MP9) < ZEPS2) PGFL5(JROF,JLEV,YL%MP9)=0.0_JPRB
-        IF (PGFL5(JROF,JLEV,YI%MP9) < ZEPS2) PGFL5(JROF,JLEV,YI%MP9)=0.0_JPRB
-      ENDDO
-    ENDDO
+    ! ky: do we have to modify PGFL5(:,:,YL%MP5) and PGFL5(:,:,YI%MP5) too?
+
+    ! ky: the following piece of code found in CY38 is not correct, work must
+    !     be done on PGFLT95 after calling RDPHTRAJM.
+    !!bugged DO JLEV=1,NFLEVG
+    !!bugged   DO JROF=KST,KEND
+    !!bugged     IF (PGFL5(JROF,JLEV,YL%MP9) < ZEPS2) PGFL5(JROF,JLEV,YL%MP9)=0.0_JPRB
+    !!bugged     IF (PGFL5(JROF,JLEV,YI%MP9) < ZEPS2) PGFL5(JROF,JLEV,YI%MP9)=0.0_JPRB
+    !!bugged   ENDDO
+    !!bugged ENDDO
   ENDIF
 ENDIF
 
@@ -321,15 +313,15 @@ ENDIF
 !               -------------------------------------
 
 DO JROF=KST,KEND
-  POROGL(JROF)=POROGL_RE(JROF)*PGM(JROF)
-  POROGM(JROF)=POROGM_RE(JROF)*PGM(JROF)
+  POROGL(JROF)=YDOROG%OROGL(JROF)*YDGSGEOM%GM(JROF)
+  POROGM(JROF)=YDOROG%OROGM(JROF)*YDGSGEOM%GM(JROF)
 ENDDO
 IF(LNHDYN) THEN
   ! ky: curr. not used; may be necessary later in NH
   DO JROF=KST,KEND
-    ZOROGLL(JROF)=POROGLL_RE(JROF)*PGM(JROF)**2
-    ZOROGMM(JROF)=POROGMM_RE(JROF)*PGM(JROF)**2
-    ZOROGLM(JROF)=POROGLM_RE(JROF)*PGM(JROF)**2
+    ZOROGLL(JROF)=YDOROG%OROGLL(JROF)*YDGSGEOM%GM(JROF)**2
+    ZOROGMM(JROF)=YDOROG%OROGMM(JROF)*YDGSGEOM%GM(JROF)**2
+    ZOROGLM(JROF)=YDOROG%OROGLM(JROF)*YDGSGEOM%GM(JROF)**2
   ENDDO
 ENDIF
 
@@ -348,6 +340,14 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
     CALL RDPHTRAJM(NSTEP,KST,KEND,KSTGLO,IFIELDS,&
      & PGMVT95(1,1,YYTGMVT95%M_U),PGMVT95(1,1,YYTGMVT95%M_V),PGMVT95(1,1,YYTGMVT95%M_T),&
      & PGFLT95(1,1,YYTGFLT95%M_Q),PGFLT95(1,1,YYTGFLT95%M_L),PGFLT95(1,1,YYTGFLT95%M_I),ZPSPT95)
+    IF (LPROCLDTL .AND. .NOT.LTWOTL) THEN
+      DO JLEV=1,NFLEVG
+        DO JROF=KST,KEND
+          IF (PGFLT95(JROF,JLEV,YYTGFLT95%M_L) < ZEPS2) PGFLT95(JROF,JLEV,YYTGFLT95%M_L)=0.0_JPRB
+          IF (PGFLT95(JROF,JLEV,YYTGFLT95%M_I) < ZEPS2) PGFLT95(JROF,JLEV,YYTGFLT95%M_I)=0.0_JPRB
+        ENDDO
+      ENDDO
+    ENDIF
     CALL RDPHTRSF(NSTEP,KST,KEND,KSTGLO,NG2DS5,PQS,PTS,PSNS)
     I_KSTEP=NSTEP+1
     CALL RDPHTRSF(I_KSTEP,KST,KEND,KSTGLO,NG2DS5,PQS1,PTS1,ZSNS1)
@@ -376,30 +376,8 @@ ENDIF
 !               ----------
 
 IF(LLSTR) THEN
-
   IFLAG=0
-
-  CALL GPMPFC(&
-   ! --- INPUT ---------------------------------------------------------
-   & KST,KEND,IFLAG,PGM,&
-   ! --- INPUT/OUTPUT --------------------------------------------------
-   & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),PGMV5(1,1,YT5%MDIV),&
-   & PGMV5(1,1,YT5%MTL),PGMV5(1,1,YT5%MTM),&
-   & PGMV5(1,1,YT5%MSPDL),PGMV5(1,1,YT5%MSPDM),&
-   & PGMV5(1,1,YT5%MSVDL),PGMV5(1,1,YT5%MSVDM),&
-   & ZDUM,ZDUM,&
-   & ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,&
-   & PGMV5(1,1,YT5%MUL),PGMV5(1,1,YT5%MVL),PGMV5(1,1,YT5%MVOR),&
-   & ZDUM,ZDUM,ZDUM,&
-   & PGFL5)
-
-  CALL GPMPFC_GMVS(&
-   ! --- INPUT ---------------------------------------------------------
-   & KST,KEND,IFLAG,PGM,&
-   ! --- INPUT/OUTPUT --------------------------------------------------
-   & PGMV5S(1,YT5%MSPL),PGMV5S(1,YT5%MSPM),&
-   & ZDUMSPT,ZDUMSPT)
-
+  CALL GPMPFC5(NPROMA,NFLEVG,KST,KEND,IFLAG,YDGSGEOM%GM,PGMV5,PGMV5S,PGFL5)
 ENDIF
 
 !*       1.5    surface pressure variable and surface variables.
@@ -418,20 +396,13 @@ CALL GP_SPV(LDLADNMI,.TRUE.,KST,KEND,&
 !*       3.1   TIME t0 CALCULATIONS.
 !              ---------------------
 
-!*       3.1.1  Compute half layer hydrostatic pressure
+!*       3.1.1  COMPUTE PRE5, PXYB5, PRE5F.
 
-CALL GPPREH(NPROMA,KST,KEND,NFLEVG,VAH,VBH,PRE5)
-
-!*       3.1.2  Compute auxillary arrays related to the vertical
-!               and hydrostatic pressure at full levels
-
-CALL GPXYB(NPROMA,KST,KEND,NFLEVG,VDELB,VC,PRE5,&
- & PXYB5(1,1,YYTXYB5%M_DELP),PXYB5(1,1,YYTXYB5%M_RDELP),PXYB5(1,1,YYTXYB5%M_LNPR),PXYB5(1,1,YYTXYB5%M_ALPH),&
- & PXYB5(1,1,YYTXYB5%M_RTGR),PXYB5(1,1,YYTXYB5%M_RPRE),PXYB5(1,1,YYTXYB5%M_RPP))
-
-CALL GPPREF(NPROMA,KST,KEND,NFLEVG,PXYB5(1,1,YYTXYB5%M_ALPH),PRE5,PRE5F)
+CALL GPHPRE(NPROMA,NFLEVG,KST,KEND,YRVAB,PRE5,PXYB=PXYB5,PRESF=PRE5F)
 
 IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
+
+!*       3.1.2 COMPUTE PRPREF5 AND PXYBDER5.
 
   IF(LVERTFE) THEN
     DO JLEV=1,NFLEVG
@@ -441,7 +412,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
     ENDDO
   ENDIF
 
-  CALL GPGRXYB(NPROMA,KST,KEND,NFLEVG,.TRUE.,VC,VBH,PRE5L,PRE5M,PXYB5,PXYBDER5)
+  CALL GPGRXYB(NPROMA,KST,KEND,NFLEVG,.TRUE.,YRVAB,PRE5L,PRE5M,PXYB5,PXYBDER5)
 
 !*       3.1.3  Compute R, Cp and Kap=R/Cp
 
@@ -472,7 +443,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 !*       3.1.6  Solve continuity equation
 !               and compute some vertical velocities.
 
-  CALL GPCTY(NPROMA,IPROMVC,KST,KEND,NFLEVG,LLVERCOR,LRUBC,VDELB,VBH,&
+  CALL GPCTY(NPROMA,IPROMVC,KST,KEND,NFLEVG,LLVERCOR,LRUBC,YRVAB,YRVETA,&
    & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),PGMV5(1,1,YT5%MDIV),ZEVT0,&
    & PXYB5,PRE5L,PRE5M,ZDUM_VCRS,PRPREF5,PCTY5)
 
@@ -481,7 +452,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 
   ! * "gz" at full levels and half levels.
 
-  PHI5(KST:KEND,NFLEVG)=POROG(KST:KEND)
+  PHI5(KST:KEND,NFLEVG)=YDOROG%OROG(KST:KEND)
 
   IF(LNHDYN) THEN
     CALL GPGEO(NPROMA,KST,KEND,NFLEVG,PHI5,PHIF5,&
@@ -517,22 +488,12 @@ ENDIF
 
 IF (.NOT.LTWOTL) THEN
 
+!*       3.2.1  COMPUTE PRE95, PXYB95, PRE95F.
+
   IF ((LSIMPH.AND..NOT.LDLADNMI).OR.&
    & (LNHDYN.AND.((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)))&
    & )THEN
-
-!*       3.2.1  Compute half layer hydrostatic pressure
-
-    CALL GPPREH(NPROMA,KST,KEND,NFLEVG,VAH,VBH,PRE95)
-
-!*       3.2.2  Compute auxillary arrays related to the vertical
-!               and hydrostatic pressure at full levels.
-
-    CALL GPXYB(NPROMA,KST,KEND,NFLEVG,VDELB,VC,PRE95,&
-     & PXYB95(1,1,YYTXYB95%M_DELP),PXYB95(1,1,YYTXYB95%M_RDELP),PXYB95(1,1,YYTXYB95%M_LNPR),PXYB95(1,1,YYTXYB95%M_ALPH),&
-     & PXYB95(1,1,YYTXYB95%M_RTGR),PXYB95(1,1,YYTXYB95%M_RPRE),PXYB95(1,1,YYTXYB95%M_RPP))
-    CALL GPPREF(NPROMA,KST,KEND,NFLEVG,PXYB95(1,1,YYTXYB95%M_ALPH),PRE95,PRE95F)
-
+    CALL GPHPRE(NPROMA,NFLEVG,KST,KEND,YRVAB,PRE95,PXYB=PXYB95,PRESF=PRE95F)
   ENDIF
 
   IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
@@ -559,7 +520,7 @@ IF (.NOT.LTWOTL) THEN
 !               Computes the geopotential height "gz" and its gradient.
 
     IF (LSIMPH.AND..NOT.LDLADNMI) THEN
-      PHI95(KST:KEND,NFLEVG)=POROG(KST:KEND)
+      PHI95(KST:KEND,NFLEVG)=YDOROG%OROG(KST:KEND)
     ENDIF
 
     IF(LNHDYN) THEN

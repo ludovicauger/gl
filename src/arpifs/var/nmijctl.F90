@@ -53,6 +53,8 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOMVAR   , ONLY : LUSEJCNMI
 USE YOMMP    , ONLY : MYSETW   ,NPROCM   ,NUMVMO   ,NPSP
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZVORDI(NFLEVL,NSPEC2),ZDIVDI(NFLEVL,NSPEC2),&
@@ -65,6 +67,8 @@ REAL(KIND=JPRB) :: ZSPVOR(NFLEVL,NSPEC2),ZSPDIV(NFLEVL,NSPEC2),ZSPT(NFLEVL,NSPEC
 INTEGER(KIND=JPIM) :: IMODE, IMODES, ISPACE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "mo3dprj.intfb.h"
 #include "mo3dprjad.intfb.h"
@@ -76,13 +80,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "updtim.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('NMIJCTL',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       0.    PREAMBLE.
 !              ---------
 
 !*    0.2    DIAGNOSTICS.
 
-IF (LHOOK) CALL DR_HOOK('NMIJCTL',0,ZHOOK_HANDLE)
 IF (LRPIMP) THEN
   IF (NLEX == 0) THEN
     WRITE(NULOUT,'('' START JCTL : PURE IMPLICIT SCHEME  '')')
@@ -251,7 +256,7 @@ IF(LUSEJCNMI) THEN
     SPDIV(:,NASM0(0))=0.0_JPRB
   ENDIF
 
-  CALL STEPOAD('0AAF00AAB')
+  CALL STEPOAD('0AAF00AA0')
 
   IF (MYSETW == NPROCM(0)) THEN
     SPVOR(:,NASM0(0))=0.0_JPRB

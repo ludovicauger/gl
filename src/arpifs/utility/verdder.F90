@@ -65,7 +65,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: POUT(KPROMA,KFLEV)
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) ::  IDB
-! INTEGER(KIND=JPIM) ::  JLEV, JROF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -73,27 +72,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('VERDDER',0,ZHOOK_HANDLE)
-
 !     ------------------------------------------------------------------
 
 IF(.NOT.LVERTFE) CALL ABOR1(' ! LVERTFE=.F. IN VERDDER !!!')
-
-! MATRIX MULTIPLY REPLACED BY BLAS ROUTINE
-
-!DO JLEV=1,KFLEV
-!  DO JROF=KSTART,KPROF
-!    POUT(JROF,JLEV)=_ZERO_
-!  ENDDO
-!ENDDO
-!DO JLE=1,KFLEV
-!  DO JLEV=1,KFLEV
-!    DO JROF=KSTART,KPROF
-!      POUT(JROF,JLEV)=POUT(JROF,JLEV)+RDDERI(JLEV,JLE)*PIN(JROF,JLE)
-!    ENDDO
-!  ENDDO
-!ENDDO
 
 IDB=SIZE(RDDERI,DIM=1)
 IF (KPROF >= KSTART) THEN 

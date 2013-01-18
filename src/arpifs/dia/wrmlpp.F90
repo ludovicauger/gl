@@ -40,11 +40,14 @@ SUBROUTINE WRMLPP(CDCONF)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K.Yessad (Dec 2003): cleaning of horizontal diffusion.
 !      M.Hamrud      01-DEC-2003 CY28R1 Cleaning
+!      H.Varella     15-Nov-2011 Including the option LAVCGL for GRIB OUTPUT
+!      R. El Khatib : 01-Mar-2012 LFPOS => LECFPOS
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0   , ONLY : LGRBOP   ,LFPOS
+USE YOMCT0   , ONLY : LGRBOP   ,LECFPOS
+USE YOMVAR   , ONLY : LAVCGL
 
 !     ------------------------------------------------------------------
 
@@ -72,13 +75,13 @@ IF (LHOOK) CALL DR_HOOK('WRMLPP',0,ZHOOK_HANDLE)
 
 !*       1.1   GRIB OUTPUT
 
-IF(LGRBOP.AND.(.NOT.LFPOS)) THEN
-  CALL WRMLPPG(CDCONF)
+IF((LGRBOP.AND.(.NOT.LECFPOS)).OR.LAVCGL) THEN
+  CALL WRMLPPG
 ENDIF
 
 !*       1.2   ARPEGE FILE OUTPUT
 
-IF(.NOT.LGRBOP) THEN
+IF((.NOT.LGRBOP).AND.(.NOT.LAVCGL)) THEN
   CALL WRMLPPA(CDCONF)
 ENDIF
 

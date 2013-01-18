@@ -365,7 +365,7 @@ PUBLIC void BL_generate_C_code()
       TABS;
 
       fprintf(cfp,
-      "fprintf(stderr,\"\\tNAME_INDEX_LEN=%%ld, KDATA=%%ld\\n\",NAME_INDEX_LEN,KDATA);\n");
+      "fprintf(stderr,\"\\tNAME_INDEX_LEN=%%d, KDATA=%%d\\n\",NAME_INDEX_LEN,KDATA);\n");
       TABS;
 
       for (psym = BL_start_symbol(); psym != NULL; psym = psym->next) {
@@ -570,7 +570,7 @@ PUBLIC void BL_generate_C_code()
             gen_main ? "-lm -o C_code.x && ./C_code.x":"");
     printf("\t%s\n",unix_cmd);
     fflush(stdout);
-    system(unix_cmd);
+    (void) system(unix_cmd);
 
     { /* Check the outcome of the system command */
       struct stat buf; 

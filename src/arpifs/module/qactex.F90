@@ -25,6 +25,7 @@ SAVE
 !  * LAESST  : .T. SST analysis
 !  * LECSST  : .T. use ECMWF SST
 !  * LAEICS  : .T. surface fields initialisation
+!  * LAEICS_SX : .T. run inline oi_main (for surface fields initialisation)
 !  * LAECDS  : .T. surface diagnostic fields calculation
 !  * LAESTU  : .T. use assimilated statistics
 !  * LAESTA  : .T. statistics assimilation
@@ -63,6 +64,7 @@ LOGICAL :: LAEWIO
 LOGICAL :: LAERFO
 LOGICAL :: LAEUPFLG
 LOGICAL :: LVERAL
+LOGICAL :: LAEICS_SX
 INTEGER(KIND=JPIM) :: NAEINC
 REAL(KIND=JPRB) :: RCLIMCA
 REAL(KIND=JPRB) :: RCLISST

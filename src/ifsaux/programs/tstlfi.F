@@ -1,7 +1,18 @@
 C Jan-2011 P. Marguinaud Interface to thread-safe LFI
-      PROGRAM TSTLFI
+C R. El Khatib 30-Mar-2012 2nd argument to FANMSG + changed into S/P
+      SUBROUTINE TSTLFI
       USE LFIMOD,   ONLY : NEW_LFI_DEFAULT
 
+#ifdef f77
+      WRITE(0,*),' WARNING !'
+      WRITE(0,*),' BEFORE RUNNING THIS PROGRAM, MAKE SURE THE MEMORY ',
+     S 'STACK IS LARGE ENOUGH'
+      WRITE(0,*),' Otherwise you may end in segmentation fault or ',
+     S 'memory fault'
+      WRITE(0,*),' On Linux system, that may be ensured by setting : ',
+     S ' ulimit -s unlimited'
+      WRITE(0,*),' '
+#endif
       CALL NEW_LFI_DEFAULT
       CALL DOTSTLFI 
 
@@ -27,9 +38,9 @@ C
       INTEGER ILONG, IPOSEX, INALDO, INTROU, INARES, INAMAX, ILONUT
       INTEGER I1, I2, I3, IMULT, IADD, IOPTIO, INIVAU, INPUT2, IFACTM
       INTEGER IFACMD, INUMEX, IBMOEX, IBCAEX, ILAREX, IXCNEX, IFACEX
-      INTEGER INUTRA
+      INTEGER INUTRA, IULOUT
 #ifndef f77
-      INTEGER (KIND=JPDBLE)  ITAB (JPLTAB)
+      INTEGER (KIND=JPDBLE), ALLOCATABLE ::  ITAB (:)
 #else
       INTEGER ITAB (JPLTAB)
 #endif
@@ -43,6 +54,9 @@ C
 C
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('DOTSTLFI',0,ZHOOK_HANDLE)
+#ifndef f77
+      ALLOCATE(ITAB(JPLTAB))
+#endif
       IREP=LFI%JPNIL
       LFI%NBFIOU=0
       LFI%NFACTM=0
@@ -204,9 +218,9 @@ C
         CALL LFINEG (INIVAU)
 C
       ELSEIF (CLOPER.EQ.'NMG') THEN
-        PRINT *,'INIVAU ?'
-        READ (UNIT=INPUT,FMT=*,END=100) INIVAU
-        CALL LFINMG (INIVAU)
+        PRINT *,'INIVAU, NULOUT ?'
+        READ (UNIT=INPUT,FMT=*,END=100) INIVAU,IULOUT
+        CALL LFINMG (INIVAU,IULOUT)
 C
       ELSEIF (CLOPER.EQ.'DEB') THEN
         PRINT *,'LLDEBU ?'
@@ -337,11 +351,11 @@ C
 C
  1000 CONTINUE
 C
+#ifndef f77
+      DEALLOCATE(ITAB)
+#endif
       IF (LHOOK) CALL DR_HOOK('DOTSTLFI',1,ZHOOK_HANDLE)
 
-      END SUBROUTINE
+      END SUBROUTINE DOTSTLFI
 
-      END
-
-
-
+      END SUBROUTINE TSTLFI

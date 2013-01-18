@@ -55,7 +55,7 @@ C
         FA%LERRFA(0)=.TRUE.
         FA%NIVOMS(0)=0
         FA%NCPCAD=LEN (FA%CNOMCA(1))
-        FA%SPSMIN=45000.
+        FA%SPSMIN=60000.
         FA%SPSMAX=110000.
         FA%MPRESX=100000
         FA%NBIMAC=64
@@ -176,6 +176,20 @@ C
         FA%NIVDSC(0,12)=3
         FA%NIVDSC(2,12)=10**3-1
         FA%NIVDSC(3,12)=113
+C
+C           Niveau iso-hauteur (au-dessus du niveau moyen de la mer).
+C
+        FA%CTNPRF(13)='F'
+        FA%NIVDSC(0,13)=4
+        FA%NIVDSC(2,13)=10**4-1
+        FA%NIVDSC(3,13)=103
+C
+C           Niveau SURFEX
+C
+        FA%CTNPRF(14)='X'
+        FA%NIVDSC(0,14)=3
+        FA%NIVDSC(2,14)=10**3-1
+        FA%NIVDSC(3,14)=113
 
 C
 C  Initialisations pour la mise en oeuvre de GRIBEX

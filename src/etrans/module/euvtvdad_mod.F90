@@ -48,7 +48,8 @@ SUBROUTINE EUVTVDAD(KM,KMLOC,KFIELD,KFLDPTR,PU,PV,PVOR,PDIV,PSPMEANU,PSPMEANV)
 !        01-08-27 : R. El Khatib Fix for NPROMATR /= 0
 !        03-03-03   G. Radnoti: b-level conform mean wind distribution
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        01-Dec-2004   A. Deckmyn    removed erasing of mean wind
+!        01-Dec-2004   A. Deckmyn    removed erasing of mean wind 
+!        D. Degrauwe  (Feb 2012): Alternative extension zone (E')
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -113,7 +114,7 @@ ZKM=REAL(KM,JPRB)*GALD%EXWN
 DO J=1,KFIELD
   IR=2*J-1
   II=IR+1
-  DO JN=1,R%NDGL
+  DO JN=1,R%NDGL+R%NNOEXTZG
     PU(JN,II) = PU(JN,II) - ZKM * PDIV(JN,IR)
     PU(JN,IR) = PU(JN,IR) + ZKM * PDIV(JN,II)
     PV(JN,II) = PV(JN,II) - ZKM * PVOR(JN,IR)

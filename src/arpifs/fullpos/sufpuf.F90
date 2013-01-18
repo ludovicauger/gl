@@ -43,12 +43,12 @@ SUBROUTINE SUFPUF
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NSMAX    ,NUMP     ,NSPEC
-USE YOMDYN   , ONLY : GMR      ,LSTRHD
+USE YOMDIM   , ONLY : NSMAX    ,NUMP
 USE YOMFPC   , ONLY : NFPDOM
 USE YOMFPF   , ONLY : RFPMAT   ,RFPFIL   ,NEXPMFPSF
 USE YOMLUN   , ONLY : NULOUT
 USE YOMLAP   , ONLY : MYMS     ,NSE0L
+USE SPGEOM_MOD, ONLY : GMR
 
 !      ----------------------------------------------------------------
 
@@ -68,7 +68,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
 
-#include "suspgm.intfb.h"
 #include "suhert.h"
 #include "mxturhd.h"
 #include "mxtrma.h"
@@ -93,19 +92,6 @@ ENDDO
 IDIMAT=2*(IOFF(NUMP+1)/2)+1
 ALLOCATE(RFPMAT(IDIMAT,NFPDOM))
 WRITE(NULOUT,"(1X,'ARRAY ',A10,' ALLOCATED ',8I12)") 'RFPMAT   ',SIZE(RFPMAT),SHAPE(RFPMAT)
-
-! if LSTRHD=T, GMR has already been allocated in SUALDYN.
-! if LSTRHD=F, GMR must be allocated there.
-IF (.NOT.ALLOCATED(GMR)) THEN
-  ALLOCATE(GMR(NSPEC,2))
-  WRITE(NULOUT,"(1X,'ARRAY ',A10,' ALLOCATED ',8I8)") 'GMR      ',SIZE(GMR),SHAPE(GMR)
-ENDIF
-
-IF (.NOT.LSTRHD) THEN
-  ! if LSTRHD=T, GMR has already been computed under SUDYN.
-  ! if LSTRHD=F, GMR must be filled there.
-  CALL SUSPGM(NULOUT,GMR(1,1),GMR(1,2))
-ENDIF
 
 ZEPS=1.E-8
 

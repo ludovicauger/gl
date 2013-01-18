@@ -56,9 +56,6 @@ SUBROUTINE FPCORPHY(KBLOC,KST,KEND,KFPROMA,KFIELDS,PROW,KAUX,PAUX,KCLI,PCLI,&
 
 !     MODIFICATIONS.
 !     --------------
-!      R. El Khatib : 01-05-04 Duration of total precipitations,HUn,HUx
-!      R. El Khatib : 01-06-14 LFPLAKE => NFPLAKE
-!      R. El Khatib : 01-08-07 Pruning options
 !      R. El Khatib : 03-04-17 Fullpos improvemnts
 !      R. El Khatib : 03-04-23 Options ICOR reorganized
 !      R. El Khatib : 03-05-26 Fix for overshoot on soil wetness prop. (e923)
@@ -70,6 +67,7 @@ SUBROUTINE FPCORPHY(KBLOC,KST,KEND,KFPROMA,KFIELDS,PROW,KAUX,PAUX,KCLI,PCLI,&
 !      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !      R. El Khatib :  04-Feb-2010 Bugfix : do not call surf_inc if susurf has not
 !                    been called in the setup
+!      K. Yessad (Oct 2011): encapsulated FPLAKE.
 !    T. Aspelien : 11-04-11 Using option 7 if LCRITSNOWTEMP=.false.
 !     ------------------------------------------------------------------
 
@@ -94,12 +92,11 @@ USE YOMAFN   , ONLY : GFP_LSM  ,GFP_ST   ,GFP_DST  ,GFP_SSW  , &
  & GFP_Z0H  ,GFP_LAI  ,GFP_CI   ,GFP_XX2HU, &
  & GFP_ASN  ,GFP_RSN  ,GFP_CVL  ,GFP_CVH  ,GFP_IDZ0 , &
  & GFP_ITZ0 ,GFP_PVGMX,GFP_Z0V  ,GFP_PURB ,GFP_GFIS ,GFP_PHYDS  
-USE YOMFPC   , ONLY : WSXO     ,WDXO     ,NFPCLI   ,NFPLAKE   , &
+USE YOMFPC   , ONLY : WSXO     ,WDXO     ,NFPCLI   ,NFPLAKE  ,&
  & NFPMASK, LCRITSNOWTEMP
 USE YOMCST   , ONLY : RG       ,RTT
 USE YOMSTA   , ONLY : RDTDZ1
-USE YOMPHY1  , ONLY : ALBMAX   ,ALBMIN   ,RHOMAX   ,RHOMIN   ,GWPIMX    ,&
- & GWLMX  
+USE YOMPHY1  , ONLY : ALBMAX   ,ALBMIN   ,RHOMAX   ,RHOMIN   ,GWPIMX   ,GWLMX  
 USE YOMPHY   , ONLY : LMPHYS   ,LSOLV    ,LRAYFM15 ,LRAY
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMRFPDS , ONLY : MOFPTR
@@ -111,6 +108,8 @@ USE YOMCLI   , ONLY : SMASK    ,SZZ0N    ,SALBN    ,SALBX    ,SEMIN    ,&
  & SEMIX    ,SDEPN    ,SDEPX    ,SARGN    ,SARGX    ,SSABN    ,SSABX    ,&
  & SRSMN    ,SRSMX    ,SZZ0M    ,STHER  
 USE YOMARPHY , ONLY : LMSE
+USE YOMFPSC2 , ONLY : NFPROMA  ,NFPSTART ,NFPEND   ,NFPBLOFF
+USE YOMWFPB  , ONLY : MWIC
 
 !     ------------------------------------------------------------------
 
@@ -194,7 +193,6 @@ END INTERFACE
 #include "abor1.intfb.h"
 #include "acsolw.intfb.h"
 #include "fphor12.intfb.h"
-#include "fplake.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('FPCORPHY',0,ZHOOK_HANDLE)
@@ -1587,6 +1585,30 @@ DO JF=1,KFIELDS
 ENDDO
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('FPCORPHY',1,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
+CONTAINS
+
+SUBROUTINE FPLAKE(KBLOC,PCLI,PROW)
+!         KBLOC  : bloc number
+!         PCLI   : climatology field to use
+!         PROW  : output row for physics
+INTEGER(KIND=JPIM),INTENT(IN)    :: KBLOC
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLI(NFPROMA)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PROW(NFPROMA)
+
+INTEGER(KIND=JPIM) :: JI
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('FPCORPHY:FPLAKE',0,ZHOOK_HANDLE)
+
+DO JI=NFPSTART(KBLOC),NFPEND(KBLOC)
+  IF (MWIC(NFPBLOFF(KBLOC)+JI) /= 0) PROW(JI)=PCLI(JI)
+ENDDO
+
+IF (LHOOK) CALL DR_HOOK('FPCORPHY:FPLAKE',1,ZHOOK_HANDLE)
+END SUBROUTINE FPLAKE
+
+!     ------------------------------------------------------------------
 END SUBROUTINE FPCORPHY

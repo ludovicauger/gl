@@ -69,8 +69,8 @@ ODBScatterPutBits(int k1, int k2, const int *Index, void *Var, const double d[],
   Type *Ptr = UseDS(P, Dbase, Type, Var); \
   if (P->Var.d != Ptr || !Ptr || P->Var.dlen < Count) { \
     fprintf(stderr,\
-    "***Error in CopyGet_TABLE(%s, col#%d, @%s, d=0x%x, LdimD=%d, var=%s, Ptr=0x%x," \
-    " Var.d=0x%x, dlen=%d, Count=%d, type=(0x%x,%s))\n", \
+    "***Error in CopyGet_TABLE(%s, col#%d, @%s, d=%p, LdimD=%d, var=%s, Ptr=%p," \
+    " Var.d=%p, dlen=%d, Count=%d, type=(0x%x,%s))\n", \
     #Dbase, Num, #Table, D, LdimD, P->Var.name, Ptr, P->Var.d, P->Var.dlen, \
     Count, DataType, #Type); RAISE(SIGABRT); \
   } \
@@ -86,8 +86,8 @@ ODBScatterPutBits(int k1, int k2, const int *Index, void *Var, const double d[],
   int Dlen = P->Var.dlen; \
   if (P->Var.d + Offset != Ptr || !Ptr || P->Var.nalloc < Count) { \
     fprintf(stderr,\
-    "***Error in CopyPut_TABLE(%s, col#%d, @%s, d=0x%x, LdimD=%d, var=%s, Ptr=0x%x," \
-    " Var.d+%d=0x%x, nalloc=%d, Count=%d, type=(0x%x,%s))\n", \
+    "***Error in CopyPut_TABLE(%s, col#%d, @%s, d=%p, LdimD=%d, var=%s, Ptr=%p," \
+    " Var.d+%d=%p, nalloc=%d, Count=%d, type=(0x%x,%s))\n", \
     #Dbase, Num, #Table, D, LdimD, P->Var.name, Ptr, Offset, P->Var.d + Offset, P->Var.nalloc, \
     Count, DataType, #Type); RAISE(SIGABRT); \
   } \
@@ -120,8 +120,8 @@ ODBScatterPutBits(int k1, int k2, const int *Index, void *Var, const double d[],
     } \
     if (P->T_##Table->Var.d != Ptr || !Ptr || out_of_range > 0) { \
       fprintf(stderr,\
-      "***Error in GatherGet_VIEW(%s, col#%d, %s, d=0x%x, LdimD=%d, var=%s@%s, Ptr=0x%x, " \
-      "Var.d=0x%x, Var.dlen=%d, ncount=%d, low=%d, high=%d, out_of_range=%d, use_index=%d, row_offset=%d)\n", \
+      "***Error in GatherGet_VIEW(%s, col#%d, %s, d=%p, LdimD=%d, var=%s@%s, Ptr=%p, " \
+      "Var.d=%p, Var.dlen=%d, ncount=%d, low=%d, high=%d, out_of_range=%d, use_index=%d, row_offset=%d)\n", \
       #Dbase, Num, #View, D, LdimD, #Var, #Table, Ptr, \
       P->T_##Table->Var.d, P->T_##Table->Var.dlen, ncount, \
       low, high, out_of_range, use_index, row_offset); \
@@ -175,8 +175,8 @@ ODBScatterPutBits(int k1, int k2, const int *Index, void *Var, const double d[],
     } \
     if (P->T_##Table->Var.d != Ptr || !Ptr || out_of_range > 0) { \
       fprintf(stderr,\
-      "***Error in ScatterPut_VIEW(%s, col#%d, %s, d=0x%x, LdimD=%d, var=%s@%s, Ptr=0x%x, " \
-      "Var.d=0x%x, Var.dlen=%d, ncount=%d, low=%d, high=%d, out_of_range=%d)\n", \
+      "***Error in ScatterPut_VIEW(%s, col#%d, %s, d=%p, LdimD=%d, var=%s@%s, Ptr=%p, " \
+      "Var.d=%p, Var.dlen=%d, ncount=%d, low=%d, high=%d, out_of_range=%d)\n", \
       #Dbase, Num, #View, D, LdimD, #Var, #Table, Ptr, \
       P->T_##Table->Var.d, P->T_##Table->Var.dlen, ncount, \
       low, high, out_of_range); \
@@ -205,7 +205,7 @@ ODBScatterPutBits(int k1, int k2, const int *Index, void *Var, const double d[],
    int bytes = pf->common->is_considered ? pf->common->load(pf->data) : 0; \
    if (bytes < 0) { \
      fprintf(stderr,"***Error: Unable to load table '%s' (expected table '%s'): bytes=%d\n", \
-             pf->common->name, bytes, #xname); \
+             pf->common->name, #xname, bytes); \
      RAISE(SIGABRT); return bytes; \
    } \
    Nbytes += bytes; \
@@ -217,7 +217,7 @@ ODBScatterPutBits(int k1, int k2, const int *Index, void *Var, const double d[],
    int bytes = (pf->common->is_considered && pf->common->store) ? pf->common->store(pf->data) : 0; \
    if (bytes < 0) { \
      fprintf(stderr,"***Error: Unable to store table '%s' (expected table '%s') : bytes=%d\n", \
-             pf->common->name, bytes, #xname); \
+             pf->common->name, #xname, bytes); \
      RAISE(SIGABRT); return bytes; \
    } \
    Nbytes += bytes; \
@@ -295,7 +295,7 @@ PUBLIC Type *Dbase##_DoUnpackDS_##Type(DeclareDS(Type, *Pvar), int Offset, int A
 		      Pvar->dlen, Pvar->elemsize, Pvar->pdlen, Pvar->datatype); \
     if (!Pvar->d || Pvar->dlen < 0) { \
       fprintf(stderr,\
-              "Unable to unpack '%s:%s@%s' : d=0x%x dlen=%d x %d, pdlen=%d, method=%d, orig_method=%d\n", \
+              "Unable to unpack '%s:%s@%s' : d=%p dlen=%d x %d, pdlen=%d, method=%d, orig_method=%d\n", \
               Pvar->type, Pvar->name, Pvar->table, Pvar->d, \
 	      Pvar->dlen, Pvar->elemsize, Pvar->pdlen, \
 	      Pvar->pmethod, Pvar->pmethod_from_datatype); \
@@ -320,7 +320,7 @@ PUBLIC Type *Dbase##_DoUnpackDS_##Type(DeclareDS(Type, *Pvar), int Offset, int A
  } \
  else { \
    fprintf(stderr, \
-   "***Error: Cannot deliver pointer to '%s:%s@%s' at Offset=%d : Conflicting d=0x%x and/or dlen=%d, nalloc=%d, allocmore=%d\n", \
+   "***Error: Cannot deliver pointer to '%s:%s@%s' at Offset=%d : Conflicting d=%p and/or dlen=%d, nalloc=%d, allocmore=%d\n", \
            Pvar->type, Pvar->name, Pvar->table, Offset, Pvar->d, Pvar->dlen, Pvar->nalloc, AllocMore); \
    RAISE(SIGABRT); \
  } \

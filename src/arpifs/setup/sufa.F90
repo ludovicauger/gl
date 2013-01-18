@@ -8,7 +8,8 @@ USE YOMCT0   , ONLY : LARPEGEF ,NCONF    ,LAROME
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMFA    , ONLY : NVGRIB,   NBITPG   ,NBITCS   ,NSTRON   ,NPULAP   , &
  & YFAOROG  ,YFASP    ,YFAPSI   ,YFAKHI   ,YFAUGEO  ,YFAVGEO  , &
- & YFAT     ,YFAPD    ,YFAVD    ,YFAQ     ,YFAL     ,YFAI     , &
+ & YFAT     ,YFAPD    ,YFAVD    ,YFAQ     ,YFAL     ,YFALCONV ,YFAICONV , &
+ & YFARCONV ,YFASCONV ,YFAI     ,NVERBOSE , &
  & YFAO3    ,YFACLF   ,YFAS     ,YFAR     ,YFAG     ,YFAH     ,YFATKE   , &
  & YFACPF   ,YFASPF   ,YFAFSP1  ,YFAFSP2  ,YFAFSP3  ,YFAFSP4  , &
  & YFAFSP5  ,YFASRC   ,YFASDSAT ,YFACVV   ,YFACVGQ  ,YFAQVA   , &
@@ -77,6 +78,7 @@ USE TYPE_FADS, ONLY : YSUFAD
 !      M. Bellus 29-Sep-2006 add prognostic convection
 !           and MAC scheme (coded by L. Gerard 09-Mar-2005)
 !      Y. Bouteloup  : 01-05-2009 Add Total (radiative) cloud water and ice
+!      R. El Khatib 30-Mar-2012 fanmsg
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -140,6 +142,10 @@ SELECT CASE(LECMWF)
 CASE (.TRUE.)
   YFAQ    =YSUFAD(' HUMIDITY       ',-1)
   YFAL    =YSUFAD(' LIQUID WATER   ',-1)
+  YFALCONV=YSUFAD('QL_CONV         ',-1)
+  YFAICONV=YSUFAD('QI_CONV         ',-1)
+  YFARCONV=YSUFAD('QR_CONV         ',-1)
+  YFASCONV=YSUFAD('QS_CONV         ',-1)
   YFAI    =YSUFAD(' ICE WATER      ',-1)
   YFALRAD =YSUFAD('RAD_LIQUID_WATER',-1)
   YFAIRAD =YSUFAD('RAD_SOLID_WATER ',-1)
@@ -169,6 +175,10 @@ CASE (.TRUE.)
 CASE DEFAULT
   YFAQ    =YSUFAD('HUMI.SPECIFI    ',-1)
   YFAL    =YSUFAD('LIQUID_WATER    ',-1)
+  YFALCONV=YSUFAD('QL_CONV         ',-1)
+  YFAICONV=YSUFAD('QI_CONV         ',-1)
+  YFARCONV=YSUFAD('QR_CONV         ',-1)
+  YFASCONV=YSUFAD('QS_CONV         ',-1)
   YFAI    =YSUFAD('SOLID_WATER     ',-1)
   YFALRAD =YSUFAD('RAD_LIQUID_WATER',-1)
   YFAIRAD =YSUFAD('RAD_SOLID_WATER ',-1)
@@ -199,6 +209,10 @@ END SELECT
 IF (LAROME) THEN
   YFAQ    =YSUFAD('HUMI.SPECIFI    ',-1)
   YFAL    =YSUFAD('CLOUD_WATER     ',-1)
+  YFALCONV=YSUFAD('QL_CONV         ',-1)
+  YFAICONV=YSUFAD('QI_CONV         ',-1)
+  YFARCONV=YSUFAD('QR_CONV         ',-1)
+  YFASCONV=YSUFAD('QS_CONV         ',-1)
   YFAI    =YSUFAD('ICE_CRYSTAL     ',-1)
   YFAS    =YSUFAD('SNOW            ',-1)
   YFAR    =YSUFAD('RAIN            ',-1)
@@ -208,6 +222,9 @@ IF (LAROME) THEN
   YFACLF  =YSUFAD('CLOUD_FRACTI    ',-1)
   YFASRC  =YSUFAD('SRC             ',-1)
 ENDIF
+
+NVERBOSE=0
+
 !     ------------------------------------------------------------------
 
 !*       2. READ NAMELIST
@@ -216,10 +233,9 @@ ENDIF
 CALL POSNAM(NULNAM,'NAMFA')
 READ(NULNAM,NAMFA)
 WRITE(UNIT=NULOUT,FMT='(/,'' NAMELIST NAMFA'')')
-WRITE(UNIT=NULOUT,FMT=&
- & '(''   NVGRIB ='',I2,''   NBITPG ='',I3,''   NBITCS ='',I3,&
- & ''   NSTRON ='',I4,''   NPULAP ='',I2,/)')&
- & NVGRIB,NBITPG, NBITCS, NSTRON, NPULAP  
+WRITE(NULOUT,'(''   NVGRIB ='',I2,''   NBITPG ='',I3,''   NBITCS ='',I3, &
+ & ''   NSTRON ='',I4,''   NPULAP ='',I2, ''  NVERBOSE ='', I2)') NVGRIB,&
+ & NBITPG, NBITCS, NSTRON, NPULAP, NVERBOSE 
 
 !     ------------------------------------------------------------------
 
@@ -286,6 +302,11 @@ WRITE(UNIT=NULOUT,FMT='(3(''( '',A16,1X,I3,'') ''))') &
  & YFASDSAT ,YFACVV   ,YFAQVA   , &
  & YFAUOM   ,YFAUAL   ,YFADOM   ,YFADAL   ,YFAUEN   ,YFAUNEBH , &
  & YFARKTH  ,YFARKTQV ,YFARKTQC
+
+IF (LARPEGEF) THEN
+  CALL FANMSG(NVERBOSE,NULOUT)
+ENDIF
+
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUFA',1,ZHOOK_HANDLE)

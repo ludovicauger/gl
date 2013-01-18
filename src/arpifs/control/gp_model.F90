@@ -34,11 +34,6 @@ SUBROUTINE GP_MODEL(CDCONF)
 
 ! Modifications
 ! -------------
-!   C. Fischer   01-03-06: Merge LAM version into global code
-!   K. YESSAD    01-07-06: Update dummy arguments of CALL_SL.
-!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!   R. El Khatib 01-08-07: Pruning options
-!   D.Salmond (15-10-01) FULLIMP mods
 !   J.Vivoda (03-2002) PC schemes for NH dynamics (LPC_XXXX keys) 
 !   K. YESSAD (10-2002): option lwrtcfou=T: allow to store a temporal
 !    average of transmission coefficients + cleanings.
@@ -78,7 +73,10 @@ SUBROUTINE GP_MODEL(CDCONF)
 !   K. Yessad (Nov 2009): prune lpc_old.
 !   16-Dec-2009   F. Karbou	 Allow surface emissivity handling
 !   27-Sep-2010   O. Spaniel,K. Yessad	 Fix of the allocation of ZPB[X]P9 arrays
-!   M. Hortal Oct 2010: Elimination of the extension zone from GP comp.
+!   21-Sep-2010 A. Geer   Streamline the all-sky code
+!   Jan 2011    G.Mozdzynski  OOPS cleaning, use of derived type SL_STRUCT
+!   G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
+!   K. Yessad (Dec 2011): various contributions.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -88,7 +86,9 @@ USE YOMVAR , ONLY: NUPTRA, MUPTRA
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS  ,NDGENL   ,&
  & NDGLG    ,NDGSAG   ,NDGENG   ,NDGSAL ,LNOEXTZ 
 USE YOMCT0   , ONLY : NSTOP    ,LSLAG    ,NPROC    ,LRETCFOU ,LWRTCFOU ,&
- & NCONF    ,LELAM    ,LCANARI  ,LPC_FULL ,LTWOTL, LSCREEN, LCOUPLO4_ENV
+ & LR2D     ,LELAM    ,LCANARI  ,LPC_FULL ,LTWOTL, LSCREEN, LCOUPLO4_ENV, &
+ & LIFSTRAJ ,LIFSMIN
+USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT3   , ONLY : NSTEP
 USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RINDX    ,RINDY    ,NLOENG   ,&
  & RATATH   ,RATATX   ,NGPTOT   ,NGPTOT_CAP  ,VAH   ,VBH
@@ -120,12 +120,13 @@ USE YOMSMOS  , ONLY : LESMOS_ACTIVE, NPOL_MAX
 USE PARMWAVE , ONLY : NMAX_CHAN
 USE YOMPHY   , ONLY : LMPHYS
 USE YOM_SSMI , ONLY : RAIN_2DCHAN_GP
-USE YOMONEDVAR , ONLY : LERAIN_LB, STREAM1D_NUM, STREAM1D_MODE, &
-  & STREAM1D_ACTIVE
+USE YOMONEDVAR , ONLY : LERAIN_LB, STREAM1D_NUM, STREAM1D_MODE,STREAM1D_ACTIVE
 USE MPL_MODULE , ONLY : MPL_BARRIER, MPL_ALLGATHERV
 USE YOMDYNCORE, ONLY : LAQUA, LHELDSUAREZ
 USE YOMTVRAD , ONLY : MNSERIES 
-
+USE YOMPHY2  , ONLY : TSPHY
+USE EINT_MOD , ONLY : YRSL
+USE YOMGPDDH , ONLY : GMVTNDSL_DDH, GFLTNDSL_DDH
 USE YOE_CUCONVCA  , ONLY : LCUCONV_CA
 
 !     ------------------------------------------------------------------
@@ -150,12 +151,12 @@ INTEGER(KIND=JPIM) :: IBL,ICEND,IOFF,JKGLO,JROF,IGPCOMP,IBLKS
 INTEGER(KIND=JPIM) :: IVSEPC(NGPBLKS), IVSEPL(NGPBLKS)
 INTEGER(KIND=JPIM) :: IDUMARR(2)
 
-LOGICAL :: LLADNMI,LLINC,LLRETCFOU,LLWRTCFOU0,LL2D
+LOGICAL :: LLADNMI,LLINC,LLRETCFOU,LLWRTCFOU0
 LOGICAL :: LL_CALLRADDRV
 
 REAL(KIND=JPRB) :: ZZZ
 
-INTEGER(KIND=JPIM) :: IST, IEND, JLEV , JGFL
+INTEGER(KIND=JPIM) :: IST, IEND, JLEV , JGFL,  ISTGLO
 REAL(KIND=JPRB) :: ZPRE9(NPROMA,0:NFLEVG),ZPRE1(NPROMA,0:NFLEVG)
 
 REAL(KIND=JPRB) :: ZSPT1(NPROMA),ZSPT9(NPROMA)
@@ -208,7 +209,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "couplo4_exchange.intfb.h"
 #include "gpnorm1.intfb.h"
 #include "gppwc.intfb.h"
-#include "gppreh.intfb.h"
+#include "gphpre.intfb.h"
 #include "cuconvca.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -235,12 +236,6 @@ ELSE
   IGPCOMP=MIN(NGPTOT,NGPTOT_CAP)
 ENDIF
 
-IF(NCONF/100 == 2.OR.NCONF/10 == 42.OR.NCONF/10 == 52) THEN
-  LL2D = .TRUE.
-ELSE
-  LL2D = .FALSE.
-ENDIF
-
 LLRETCFOU = (.NOT.LAGPHY).AND.(CDCONF(3:3) == 'A'.OR.CDCONF(2:2) == 'E')&
  & .AND.LRETCFOU  
 LLWRTCFOU0 = (.NOT.LAGPHY).AND.(CDCONF(3:3) == 'A')&
@@ -258,10 +253,7 @@ IF (CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.CDCONF(3:3) == '1') THEN
   IF(LPC_FULL.AND..NOT.LTWOTL.AND..NOT.ALLOCATED(GFLPC)) THEN
     CALL ABOR1('GP_MODEL: GFLPC NOT ALLOCATED FOR 3TL PC SCHEME')
   ENDIF  
-ELSE
-
 ENDIF
-
 
 CALL GSTATS(1228,0)
 IF(.NOT.ALLOCATED(GMVT1))  THEN
@@ -362,7 +354,7 @@ IF(.NOT.((LEPHYS.OR.LAQUA.OR.LHELDSUAREZ) .AND. LAGPHY .AND. .NOT. LLADNMI) &
 !*       3.    DYNAMICS
 !     ------------------------------------------------------------------
 
-IF (.NOT.LL2D) THEN
+IF (.NOT.LR2D) THEN
 
   IF(LCPG_SPLIT) THEN
     IBLKS=NGPBLKS
@@ -420,7 +412,7 @@ LLADNMI = CDCONF(4:4) == 'E' .OR. CDCONF(4:4) == 'F'
 !*       4.     ECMWF RADIATION
 !     ------------------------------------------------------------------
 
-IF (.NOT.LL2D) THEN
+IF (.NOT.LR2D) THEN
   IF ( (LEPHYS.OR.LAQUA) .AND. LAGPHY .AND. .NOT.LLADNMI .AND. &
      & LERADI .AND. CDCONF(4:4) /= 'T') THEN
     IF (NRADFR == 0 ) THEN
@@ -472,7 +464,7 @@ IF (LSLAG) THEN
 ENDIF
 
 
-IF (.NOT.LL2D) THEN
+IF (.NOT.LR2D) THEN
 
   IVSEPC(:) = 0
   IVSEPL(:) = 0
@@ -525,13 +517,11 @@ IF (.NOT.LL2D) THEN
           ZPRE1 (JROF,NFLEVG) = EXP(ZSPT1(JROF))
         ENDDO
 
-        CALL GPPREH(NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZPRE9)
-        CALL GPPREH(NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZPRE1)
-
+        CALL GPHPRE(NPROMA,NFLEVG,IST,IEND,YRVAB,ZPRE9)
+        CALL GPHPRE(NPROMA,NFLEVG,IST,IEND,YRVAB,ZPRE1)
 
         CALL GPPWC(NPROMA,IST,IEND,NFLEVG,ZFIELD2DT0,ZFIELD3DT0,ZPRE9)
         CALL GPPWC(NPROMA,IST,IEND,NFLEVG,ZFIELD2DT1,ZFIELD3DT1,ZPRE1)
-
 
         DO JROF=IST,IEND
           ZFIELD1D(JROF,2*JGFL-1,IBL)=ZFIELD2DT0(JROF,NFLEVG)
@@ -614,7 +604,6 @@ ENDIF
 
   IF(((LEPHYS.OR.LAQUA.OR.LHELDSUAREZ) .AND. LAGPHY .AND. .NOT. LLADNMI)) THEN
     CLCONF=CDCONF(4:4)
-    IF(CDCONF(4:4)=='S')CLCONF='A'
     CALL EC_PHYS_DRV(CLCONF,ZSLBUF2,ZPBUP9,ZPBVP9,ZPBTP9,ZPBGFLP9,ZEXTRADYN, &
       &   ZMWAVE_OBS_BUF,ZMWAVE_ZEN_BUF,ZMWAVE_AZI_BUF,ZMWAVE_TB_BUF, &
       &   ZMWAVE_OERR_BUF,ZMWAVE_PERS1_BUF,&
@@ -653,18 +642,19 @@ ENDIF
 !*       7.    TRANSFER TO PUT1 ARRAYS
 !     ------------------------------------------------------------------
 
-  CALL GSTATS(1002,0)
-!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JKGLO,ICEND,IBL,IOFF)
+  CALL GSTATS(1040,0)
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JKGLO,ICEND,IBL,ISTGLO)
   DO JKGLO=1,IGPCOMP,NPROMA
     ICEND=MIN(NPROMA,IGPCOMP-JKGLO+1)
     IBL=(JKGLO-1)/NPROMA+1
-    IOFF=JKGLO
+    ISTGLO=JKGLO
 
-    CALL CPGLAG(CDCONF(4:4),ICEND,&
-     & GMV(1,1,1,IBL),GMVS(1,1,IBL),&
-     & GM(IOFF),OROG(IOFF),OROGL(IOFF),OROGM(IOFF),&
-     & ZSLBUF2(1,1,IBL),GFLT1(1,1,1,IBL),&
-     & GMVT1(1,1,1,IBL),GMVT1S(1,1,IBL),GFL(1,1,1,IBL))
+    CALL CPGLAG(CDCONF(4:4),ICEND,ISTGLO,IBL,&
+     & YRGSGEOM(IBL),YROROG(IBL),&
+     & GMV(:,:,:,IBL),GMVS(:,:,IBL),&
+     & ZSLBUF2(1,1,IBL),GFLT1(:,:,:,IBL),&
+     & GMVT1(:,:,:,IBL),GMVT1S(:,:,IBL),GFL(:,:,:,IBL),&
+     & GMVTNDSL_DDH(1,1,1,IBL),GFLTNDSL_DDH(1,1,1,IBL))
 
   ENDDO
 !$OMP END PARALLEL DO

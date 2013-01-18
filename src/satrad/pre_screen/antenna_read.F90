@@ -98,9 +98,11 @@ SUBROUTINE antenna_read(stat)
 
 
      ! I/O error
-999  CLOSE(effunit)
+999  CONTINUE
+     CLOSE(effunit)
      PRINT *, 'error reading input file'
      stat = 1
-1000 RETURN
+1000 CONTINUE
+     RETURN
 
 END SUBROUTINE

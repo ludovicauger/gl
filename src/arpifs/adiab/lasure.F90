@@ -1,8 +1,8 @@
 SUBROUTINE LASURE(&
  ! ----- INPUT ---------------------------------------------------------------
- & CDCONF,KSTART,KPROF,PDT,PGM,&
+ & KSTART,KPROF,PBETADT,PDT,YDGSGEOM,&
  ! ----- OUTPUT --------------------------------------------------------------
- & PDTS2,PBETA,PBT,LD2TLFF1,PBDT,PREDIV,PESGP,PESGM )  
+ & PDTS2,PBT,LD2TLFF1,PBDT,PREDIV,PESGP,PESGM )  
 
 !**** *LASURE*   Semi-Lagrangian scheme.
 !                Set-up for other subroutines called by LACDYN.
@@ -20,19 +20,18 @@ SUBROUTINE LASURE(&
 !        --------------------
 
 !        INPUT:
-!          CDCONF  : configuration.
 !          KSTART  : first element of work.
 !          KPROF   : depth of work.
+!          PBETADT : BETADT or 0 according to configuration.
 !          PDT     : time step for the first time-integration step of
 !                    a leap-frog scheme or all time-integration steps of
 !                    a two-time level scheme; 2*time step for the following
 !                    time-integration steps of a leap-frog scheme.
-!          PGM     : mapping factor.
+!          YDGSGEOM: structure for geographical sphere horizontal geometry
 
 !        OUTPUT:
 !          PDTS2   : 0.5*PDT.
-!          PBETA   : BETADT or zero according to the value of CDCONF.
-!          PBT     : PDTS2*PBETA.
+!          PBT     : PDTS2*PBETADT.
 !          LD2TLFF1: .T./.F.: Refined treatement of (2*Omega Vec r) at
 !                    the origin point when there is t-dt (or t in SL2TL)
 !                    physics / Other cases.
@@ -65,10 +64,10 @@ SUBROUTINE LASURE(&
 
 !     Modifications.
 !     --------------
-!      R. El Khatib : 01-08-07 Pruning options
 !      J.Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad Aug 2008: rationalisation of dummy argument interfaces
+!      K. Yessad (Dec 2011): use YDGSGEOM.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -77,20 +76,21 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOEPHY    ,ONLY : LEPHYS   ,LAGPHY
 USE YOMPHY    ,ONLY : LMPHYS
 USE YOMDIM    ,ONLY : NPROMA
-USE YOMDYN    ,ONLY : BETADT   ,LSIDG    ,VESL     ,L2TLFF
+USE YEMDYN   , ONLY : LESIDG
+USE YOMDYN    ,ONLY : LSIDG    ,VESL     ,L2TLFF
 USE YOMGEM    ,ONLY : RSTRET
+USE YOMGC    , ONLY : TGSGEOM
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBETADT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
+TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDTS2 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBETA 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBT 
 LOGICAL           ,INTENT(OUT)   :: LD2TLFF1 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBDT(NPROMA) 
@@ -115,23 +115,22 @@ IF (LHOOK) CALL DR_HOOK('LASURE',0,ZHOOK_HANDLE)
 !     * Time step.
 
 PDTS2 = 0.5_JPRB*PDT
-PBETA = 0.0_JPRB
-IF (CDCONF == 'A'.OR.CDCONF == 'B') THEN
-  PBETA = BETADT
-ELSEIF (CDCONF == 'E'.OR.CDCONF == 'F'.OR.CDCONF == 'M') THEN
-  PBETA = 0.0_JPRB
-ENDIF
-PBT = PDTS2*PBETA
+PBT = PDTS2*PBETADT
 
 IF (LSIDG) THEN
   DO JROF=KSTART,KPROF
     PBDT(JROF)  = PBT
     PREDIV(JROF)= 1.0_JPRB
   ENDDO
+ELSEIF (LESIDG) THEN
+  DO JROF=KSTART,KPROF
+    PBDT(JROF)  = PBT*YDGSGEOM%GMAPPA(JROF)/(YDGSGEOM%GM(JROF)*YDGSGEOM%GM(JROF))
+    PREDIV(JROF)= YDGSGEOM%GMAPPA(JROF)/(YDGSGEOM%GM(JROF)*YDGSGEOM%GM(JROF))
+  ENDDO
 ELSE
   DO JROF=KSTART,KPROF
-    PBDT(JROF)  = PBT*RSTRET*RSTRET/(PGM(JROF)*PGM(JROF))
-    PREDIV(JROF)= RSTRET*RSTRET/(PGM(JROF)*PGM(JROF))
+    PBDT(JROF)  = PBT*RSTRET*RSTRET/(YDGSGEOM%GM(JROF)*YDGSGEOM%GM(JROF))
+    PREDIV(JROF)= RSTRET*RSTRET/(YDGSGEOM%GM(JROF)*YDGSGEOM%GM(JROF))
   ENDDO
 ENDIF
 

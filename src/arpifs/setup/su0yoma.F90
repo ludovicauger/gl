@@ -57,6 +57,8 @@ SUBROUTINE SU0YOMA
 !      K. Yessad (Aug 2009): prune conf 912, externalise conf 911.
 !      R. El Khatib  29-Mar-2010 suclmicst moved in the setup.
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!      K. Yessad (Nov 2011): call to SUSAVTEND moved from SUDYN to SU0YOMA.
+!      B. Bochenek (Apr 2012): call to SUNDDH moved to SU0YOMB
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -105,10 +107,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sump0.intfb.h"
 #include "sumpini.intfb.h"
 #include "sumsc.intfb.h"
-#include "sunddh.intfb.h"
 #include "sunmi.intfb.h"
 #include "sunud.intfb.h"
 #include "surip.intfb.h"
+#include "susavtend.intfb.h"
 #include "sutim.intfb.h"
 #include "sutrajp.intfb.h"
 #include "suvar.intfb.h"
@@ -223,6 +225,9 @@ CALL SUNUD(NULOUT)
 WRITE(NULOUT,*) '------ Set up array dimensions(part 1)  ------',CLINE
 CALL SUDIM1
 
+!*    Initialize pointers to save ECMWF physical tendencies
+WRITE(NULOUT,*) '------ Set up pointers to save ECMWF physical tendencies ------',CLINE
+CALL SUSAVTEND
 
 ! ky: this call to GSTATS is suspicious, to be checked by ECMWF people!!!
 CALL GSTATS(1934,0)
@@ -255,10 +260,6 @@ CALL GSTATS(1934,0)
 !*    Initialize dimensions (part 2)
 WRITE(NULOUT,*) '------ Set up array dimensions(part 2)  ------',CLINE
 CALL SUDIM2
-
-!*    Initialize DDH (Horizontal domains diagnostics)
-WRITE(NULOUT,*) '------ Set up DDH diagnostics --------',CLINE
-CALL SUNDDH
 
 !*    Initialize full post processing (horizontal domains)
 WRITE(NULOUT,*) '------ Set up F-post processing domains ',CLINE

@@ -63,15 +63,34 @@ REAL(KIND=JPRB) :: REPSP1
 ! RDAMPSP  : local enhancing coefficient for diffusion of surface pressure.
 ! LNEWHD   : only for ECMWF: "new" or "historical" values of HD set-up
 
-! REXPDH   : order of the diffusion 
-!            (exponent for the wavenumber dependency).
-! FRANDH   : threshold for the wavenumber dependency.
-! SLEVDH   : first threshold for the pressure dependency scaled by VP00.
-! SLEVDH2  : second threshold for the pressure dependency scaled by VP00.
-! SLEVDH3  : third threshold for the pressure dependency scaled by VP00
-!            (used to bound the vertical increase of diffusion in the
-!            upper stratosphere).
-! NSREFDH  : threshold for the truncation dependency.
+! Coefficients RDI[X] generally write HRDIR[X]*g(l)*f(n,N(l),n0(X),x0,r) where n0
+!  is generally 0 excepted for vorticity where n0 may be 2 in some cases.
+! REXPDH   : order "r" of the diffusion (exponent for the wavenumber dependency).
+! FRANDH   : threshold "x0" for the wavenumber dependency.
+! SLEVDH   : first threshold for the pressure dependency scaled by VP00 used in function g(l).
+! SLEVDH1  : first threshold for the pressure dependency scaled by VP00 used in function N(l).
+! SLEVDH2  : second threshold for the pressure dependency scaled by VP00 used in function N(l).
+! SLEVDH3  : third threshold for the pressure dependency scaled by VP00 used in function g(l)
+!            (used to bound the vertical increase of diffusion in the upper stratosphere).
+! NSREFDH  : threshold for the truncation dependency used in function N(l).
+
+! NPROFILEHD : type of vertical profile (function g(l)) used in the horizontal diffusion.
+!              1: ECMWF-type profile.
+!              2: flexible profile using RPROFHDBT,RPROFHDTP,RPROFHDMX,RPROFHDEX.
+!              3: 1/prehyd profile (cleanly rewritten version of 4).
+!              4: old (and less flexible) version of 3.
+
+! RPROFHDBT to RPROFHDEX are used only if NPROFILEHD=2:
+!  For NPROFILEHD=2:
+!  * if "standard pressure > RPROFHDBT" same function as for NPROFILEHD=3
+!  * if "standard pressure in [RPROFHDTP,RPROFHDBT]" a specific function is applied,
+!    the inflexion point of which is controlled by the exponent RPROFHDEX.
+!  * if "standard pressure < RPROFHDTP" function is equal to its maximum equal to RPROFHDMX.
+!  a specific profile is used between pressure levels RPROFHDBT and RPROFHDTP
+
+! LRDISPE_EC : horizontal function used in the horizontal diffusion.
+!  LRDISPE_EC=T: ECMWF type function using PDISPEL, PDISPEE, PDISPE and PDISPEX (not implemented in LAM models).
+!  LRDISPE_EC=F: MF type function using PDISPE and PDISPVOR (global model) or BDISPE (LAM model).
 
 ! * LEVEL AND WAVENUMBER DEPENDENT INVERSE CHARACTERISTIC TIMES:
 ! RDIVOR   : for diffusion of vorticity.
@@ -82,7 +101,6 @@ REAL(KIND=JPRB) :: REPSP1
 ! RDIVD    : for diffusion of vertical divergence (NH).
 ! RDISP    : for diffusion of surface pressure.
 
-! GMR      : coefficients for spectral multiplication by GM.
 ! RDHI     : main horizontal diffusion operator used for stretched ARPEGE.
 
 ! LSTRHD   : .T.: main horizontal diffusion operator adapted to stretched ARP.
@@ -118,9 +136,16 @@ LOGICAL :: LNEWHD
 REAL(KIND=JPRB) :: REXPDH
 REAL(KIND=JPRB) :: FRANDH
 REAL(KIND=JPRB) :: SLEVDH
+REAL(KIND=JPRB) :: SLEVDH1
 REAL(KIND=JPRB) :: SLEVDH2
 REAL(KIND=JPRB) :: SLEVDH3
 INTEGER(KIND=JPIM) :: NSREFDH
+INTEGER(KIND=JPIM) :: NPROFILEHD
+REAL(KIND=JPRB) :: RPROFHDBT
+REAL(KIND=JPRB) :: RPROFHDTP
+REAL(KIND=JPRB) :: RPROFHDMX
+REAL(KIND=JPRB) :: RPROFHDEX
+LOGICAL :: LRDISPE_EC
 REAL(KIND=JPRB),ALLOCATABLE:: RDIVOR(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: RDIDIV(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: RDITG(:,:)
@@ -128,7 +153,6 @@ REAL(KIND=JPRB),ALLOCATABLE:: RDIGFL(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: RDIPD(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: RDIVD(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: RDISP(:)
-REAL(KIND=JPRB),ALLOCATABLE:: GMR(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: RDHI(:,:,:)
 LOGICAL :: LSTRHD
 REAL(KIND=JPRB) :: HDTIME_STRHD
@@ -164,10 +188,12 @@ REAL(KIND=JPRB) :: HDTIME_STRHD
 ! RDAMPVDS : local enhancing coefficient for HDS diffusion of vert. divergence
 ! RDAMPHDS : ratio HRDSRDIV/HRDIRDIV.
 
-! REXPDHS  : order of the diffusion 
-!            (exponent for the wavenumber dependency).
-! SLEVDHS  : first threshold for the pressure dependency scaled by VP00.
-! SLEVDHS2 : second threshold for the pressure dependency scaled by VP00.
+! Coefficients RDS[X] generally write HRDSR[X]*gs(l)*f(n,N(l),n0(X),x0,r) where n0
+!  is generally 0 excepted for vorticity where n0 may be 2 in some cases.
+! REXPDHS  : order "r" of the diffusion (exponent for the wavenumber dependency).
+! SLEVDHS  : first threshold for the pressure dependency scaled by VP00 used in function gs(l).
+! SLEVDHS1 : first threshold for the pressure dependency scaled by VP00 used in function N(l).
+! SLEVDHS2 : second threshold for the pressure dependency scaled by VP00 used in function N(l).
 ! SDRED    : variable modifying the vertical profile based on SLEVDH
 !            ( g(l) becomes g(l)-SDRED in the "main" diffusion).
 
@@ -196,6 +222,7 @@ REAL(KIND=JPRB) :: RDAMPVDS
 REAL(KIND=JPRB) :: RDAMPHDS
 REAL(KIND=JPRB) :: REXPDHS
 REAL(KIND=JPRB) :: SLEVDHS
+REAL(KIND=JPRB) :: SLEVDHS1
 REAL(KIND=JPRB) :: SLEVDHS2
 REAL(KIND=JPRB) :: SDRED
 REAL(KIND=JPRB),ALLOCATABLE:: RDSVOR(:,:)
@@ -253,11 +280,13 @@ INTEGER(KIND=JPIM) :: NDLNPR
 !                Rayleigh friction is applied, we set NMAXLEVRF=0
 ! RRFZ1        : reference value for height of profile
 ! RRFPLM       : pressure limit - no Rayleigh friction for p > RRFPLM
+! RRFTAU       : e-folding time for Rayleigh friction.
 
 REAL(KIND=JPRB),ALLOCATABLE:: RKRF(:) 
 INTEGER(KIND=JPIM) :: NMAXLEVRF
 REAL(KIND=JPRB) :: RRFZ1
 REAL(KIND=JPRB) :: RRFPLM
+REAL(KIND=JPRB) :: RRFTAU
  
 !==== UPPER RADIATIVE BOUNDARY CONDITION ======================================
 
@@ -279,6 +308,8 @@ INTEGER(KIND=JPIM) :: NRUBC
 
 ! BETADT  : coefficient for the semi-implicit treatment of divergence,
 !           temperature, continuity (and NH if required) equations.
+! RBT     : BETADT multiplied by coefficients depending on VESL, XIDT
+! RBTS2   : 0.5*RBT
 ! REFGEO  : reference geopotentiel for shallow-water model.
 ! SIPR    : reference surface pressure.
 ! SITR    : reference temperature.
@@ -313,8 +344,6 @@ INTEGER(KIND=JPIM) :: NRUBC
 ! SITLAF(NFLEVG)  : full-level pressures.
 ! SIDPHI(NFLEVG)  : geopotential differences across layers.
 
-! SCGMAP((NSMAX+1)*(NSMAX+2)/2,3): coefficients for multiplication by (GM**2)
-!                                  in spectral space.
 ! SIB(NFLEVG,NFLEVG)   : operator "B" of the SI scheme (DIV ===> DP/DT=B.DIV).
 ! SIMO(NFLEVG,NFLEVG)  : eigenvectors of "B".
 ! SIMI(NFLEVG,NFLEVG)  : SIMO**-1
@@ -341,6 +370,8 @@ INTEGER(KIND=JPIM) :: NRUBC
 
 LOGICAL :: LSIDG
 REAL(KIND=JPRB) :: BETADT
+REAL(KIND=JPRB) :: RBT
+REAL(KIND=JPRB) :: RBTS2
 REAL(KIND=JPRB) :: REFGEO
 REAL(KIND=JPRB) :: SIPR
 REAL(KIND=JPRB) :: SITR
@@ -362,7 +393,6 @@ REAL(KIND=JPRB),ALLOCATABLE:: SIRDEL(:)
 REAL(KIND=JPRB),ALLOCATABLE:: SITLAH(:)
 REAL(KIND=JPRB),ALLOCATABLE:: SITLAF(:)
 REAL(KIND=JPRB),ALLOCATABLE:: SIDPHI(:)
-REAL(KIND=JPRB),ALLOCATABLE:: SCGMAP(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: SIB(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: SIMO(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: SIMI(:,:)

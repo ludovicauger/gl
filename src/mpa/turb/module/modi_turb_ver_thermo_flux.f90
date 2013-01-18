@@ -4,7 +4,7 @@
 !
 INTERFACE 
 !
-      SUBROUTINE TURB_VER_THERMO_FLUX(KRR, KRRL, KRRI,              &
+      SUBROUTINE TURB_VER_THERMO_FLUX(KKA,KKU,KKL,KRR,KRRL,KRRI,    &
                       OCLOSE_OUT,OTURB_FLX,HTURBDIM,HTOM,           &
                       PIMPL,PEXPL,                                  &
                       PTSTEP,                                       &
@@ -19,8 +19,11 @@ INTERFACE
                       PRED2R3, PRED2THR3, PBLL_O_E, PETHETA,        &
                       PEMOIST, PREDTH1, PREDR1, PPHI3, PPSI3, PD,   &
                       PFWTH,PFWR,PFTH2,PFR2,PFTHR,PBL_DEPTH,        &
-                      PWTHV,PRTHLS,PRRS,PTHLP,PRP,PTP               )
+                      PWTHV,PRTHLS,PRRS,PTHLP,PRP,PTP,PWTH,PWRC     )
 !
+INTEGER,                INTENT(IN)   :: KKA           !near ground array index  
+INTEGER,                INTENT(IN)   :: KKU           !uppest atmosphere array index
+INTEGER,                INTENT(IN)   :: KKL           !vert. levels type 1=MNH -1=AR O
 INTEGER,                INTENT(IN)   :: KRR           ! number of moist var.
 INTEGER,                INTENT(IN)   :: KRRL          ! number of liquid water var.
 INTEGER,                INTENT(IN)   :: KRRI          ! number of ice water var.
@@ -102,7 +105,8 @@ REAL, DIMENSION(:,:,:),   INTENT(OUT)   :: PRP        ! guess of r at t+ deltat
 REAL, DIMENSION(:,:,:),   INTENT(INOUT)::  PTP       ! Dynamic and thermal
                                                      ! TKE production terms
 !
-!REAL, DIMENSION(:,:,:),   INTENT(OUT)   :: PWTH       ! heat flux
+REAL, DIMENSION(:,:,:),   INTENT(OUT)   :: PWTH       ! heat flux
+REAL, DIMENSION(:,:,:),   INTENT(OUT)   :: PWRC       ! cloud water flux
 !
 !
 END SUBROUTINE TURB_VER_THERMO_FLUX

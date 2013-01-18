@@ -54,10 +54,9 @@ USE YOMVAR   , ONLY : CFNSIGF  ,NSIM4D   ,NBGVECS  ,NITER    ,&
  & EVBCGL, LVARBC,  LPROPTL, L_ABS_CONVERGENCE, L_INFO_CONVERGENCE ,&
  & RTOL_CHECK_GRADIENT, LTSCV, LBACKGE, LMODERR, LJBIMPACT, &
  & LJCIMPACT, LBACKGECV
-USE YOMJG    , ONLY : LINFLATCALC
+USE YOMJG    , ONLY : JB_STRUCT ! LCTLFG, LINFLATCALC
 USE YOMCMA   , ONLY : NRESUPD
 USE YOMCVA   , ONLY : YVAZX, YVAZG, YVAZ0, YSCALPSQRT, YRSCALPSQRT
-USE YOMJG    , ONLY : LCTLFG
 USE YOMCT0   , ONLY : LBACKG   ,LOBS     ,LSIMOB   ,LELAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT1   , ONLY : N1POS    ,N1GDI    ,N1SDI
@@ -134,29 +133,33 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "djcdy.intfb.h"
 !     ------------------------------------------------------------------
 
-!        1.2 Diagnose background error setup
-!            -------------------------------
+!        1.2 Diagnose background error spread and/or setup, 
+!            and inflation factor
+!            ----------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('FORECAST_ERROR',0,ZHOOK_HANDLE)
-IF (LBACKGE) THEN
-  WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
-   & 'error variance of full variables from ensemble vectors ---'
-  CALL BGEVECS
-  IF(LWRISIGB)  CALL WRITESD('sigmab_ens_fullv','eb')
-ENDIF
-IF (LBACKGECV) THEN
-  WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
-   & 'error variance of control variables from ensemble vectors --'
-  CALL SUJBVARENS
-ENDIF
 IF (LBACKG) THEN
-  WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
+  IF (LBACKGECV) THEN
+    WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
+     & 'error variance of control variables from ensemble vectors --'
+    CALL SUJBVARENS
+  ELSE
+    IF (LBACKGE) THEN
+      WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
+     & 'error variance of full variables from ensemble vectors ---'
+      CALL BGEVECS
+      IF(LWRISIGB)  CALL WRITESD('sigmab_ens_fullv','eb')
+    ENDIF
+!
+    WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
    & 'error setup ----------------------------'
-  LBACKGE=.FALSE.
-  CALL BGVECS
-  IF(LWRISIGB)  CALL WRITESD(CFNSIGB,'eb')
-  IF (LINFLATCALC) THEN
-    CALL INFLCALC
+    LBACKGE=.FALSE.
+    CALL BGVECS
+    IF(LWRISIGB)  CALL WRITESD(CFNSIGB,'eb')
+!
+    IF (JB_STRUCT%CONFIG%LINFLATCALC) THEN
+      CALL INFLCALC
+    ENDIF
   ENDIF
 ENDIF
 

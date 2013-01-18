@@ -235,7 +235,7 @@ TableDump(FILE *fp, const IO_pool_t *ppool, const IO_tbl_t *ptbl_specific)
       if (ptbl_specific && ptbl != ptbl_specific) continue;
       if (ptbl->tblname) {
 	fprintf(fp,
-"[%d]: '%s', ksiz=%d, upd=%d, mode=%d, f=%s, incore=0x%x, n=%d, alloc=%d, ptr=%d, used=%d,\n\tread=%s,\n\tdel=%s\n",
+"[%d]: '%s', ksiz=%d, upd=%d, mode=%d, f=%s, incore=%p, n=%d, alloc=%d, ptr=%d, used=%d,\n\tread=%s,\n\tdel=%s\n",
 		jtbl, ptbl->tblname, ptbl->known_size, ptbl->updated, ptbl->open_mode, 
 		ptbl->file ? ptbl->file : NIL, 
 		ptbl->incore, ptbl->n_incore, ptbl->n_alloc, ptbl->incore_ptr, ptbl->in_use,
@@ -498,7 +498,7 @@ newio_Read32(int *fp_idx,
 	int maxcmaio = CMA_get_MAXCMAIO();
 	newio_Error32("newio_Read32: cma_readb_() failed possibly due to too small MAXCMAIO-value",
 		      filename, desc, entry, handle, poolno, bytes, rc, this_io_method,
-		      "newio_Read32: sizeof_data=%d, n=%d, *fp_idx=%d, data=0x%x, req_byteswap=%d.\n"
+		      "newio_Read32: sizeof_data=%d, n=%d, *fp_idx=%d, data=%p, req_byteswap=%d.\n"
 		      "newio_Read32: Suggesting to increase MAXCMAIO via 'export MAXCMAIO=%d' to %d before re-running",
 		      sizeof_data, n, *fp_idx, data, req_byteswap, maxcmaio, 10*maxcmaio);
       }
@@ -510,7 +510,7 @@ newio_Read32(int *fp_idx,
   if (rc != bytes) { 
     newio_Error32("newio_Read32", 
 		  filename, desc, entry, handle, poolno, bytes, rc, this_io_method, 
-		  "newio_Read32: sizeof_data=%d, n=%d, *fp_idx=%d, data=0x%x, req_byteswap=%d",
+		  "newio_Read32: sizeof_data=%d, n=%d, *fp_idx=%d, data=%p, req_byteswap=%d",
 		  sizeof_data, n, *fp_idx, data, req_byteswap); 
   }
 
@@ -580,7 +580,7 @@ newio_Write32(int *fp_idx,
 	  else if (ptbl->n_alloc - ptbl->incore_ptr < bytes) { /* allocate more */
 	    if (io_verbose == newio_myproc) {
 	      fprintf(stderr,
-		      "\tReallocation of %d bytes (n_alloc=%d, incore_ptr=%d, n_incore=%d, incore=0x%x)\n", 
+		      "\tReallocation of %d bytes (n_alloc=%d, incore_ptr=%d, n_incore=%d, incore=%p)\n", 
 		      bytes, ptbl->n_alloc, ptbl->incore_ptr, ptbl->n_incore, ptbl->incore);
 	      TableDump(stderr, ptbl->mypool, ptbl);
 	    }
@@ -607,7 +607,7 @@ newio_Write32(int *fp_idx,
   if (rc != bytes) { 
     newio_Error32("newio_Write32", 
 		  filename, desc, entry, handle, poolno, bytes, rc, this_io_method,
-		  "newio_Write32: sizeof_data=%d, n=%d, *fp_idx=%d, data=0x%x, req_byteswap=%d",
+		  "newio_Write32: sizeof_data=%d, n=%d, *fp_idx=%d, data=%p, req_byteswap=%d",
 		  sizeof_data, n, *fp_idx, data, req_byteswap); 
   }
 
@@ -841,7 +841,7 @@ newio_Open32(int *fp_idx,
 
       if (io_verbose == newio_myproc) {
 	fprintf(stderr,
-"newio_Open32(%s=%d,%s='%s',%s='%s',%s='%s',\n\t%s='%s',%s='%s',\n\t%s=%d,%s=%d,%s='%s',%s=%d,%s=0x%x,%s=%d)\n",
+"newio_Open32(%s=%d,%s='%s',%s='%s',%s='%s',\n\t%s='%s',%s='%s',\n\t%s=%d,%s=%d,%s='%s',%s=%d,%s=%p,%s=%d)\n",
 		"*fp_idx", *fp_idx,
 		"filename", filename,
 		"dbname", dbname,
@@ -1795,9 +1795,9 @@ newio_put_incore32_(const int *handle,
 
   if (io_verbose == newio_myproc) {
     fprintf(stderr,
-	    "newio_put_incore32_(h=%d, p=%d, d[]=0x%x, nb=%d, nr=%d, nc=%d, tbl_len=%d)\n",
+	    "newio_put_incore32_(h=%d, p=%d, d[]=%p, nb=%d, nr=%d, nc=%d, tbl_len=%d)\n",
 	    *handle, *poolno, data, *nbytes, *nrows, *ncols, table_len);
-    fprintf(stderr,"Handle=%d, Poolno=%d, this_io_method=%d, pdb=0x%x\n",
+    fprintf(stderr,"Handle=%d, Poolno=%d, this_io_method=%d, pdb=%p\n",
 	    Handle, Poolno, this_io_method, pdb);
   }
 

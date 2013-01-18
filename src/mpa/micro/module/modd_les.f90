@@ -1,10 +1,4 @@
-!-----------------------------------------------------------------
-!--------------- special set of characters for RCS information
-!-----------------------------------------------------------------
-! $Source: /sxturb1/data1/mesonh/sources/modd/modd_les.f90,v $ $Revision: 1.14 $ $Date: 2005/01/25 15:12:47 $
-!-----------------------------------------------------------------
-!-----------------------------------------------------------------
-!     ############### 
+!     ######spl
       MODULE MODD_LES
 !     ###############
 !
@@ -39,6 +33,8 @@
 !!       V. Masson  Jan.  20, 2000  New LES routines variables & //
 !!       V. Masson  Nov.   6, 2002  LES budgets
 !!       F. Couvreux Oct   1, 2006  LES PDF
+!!       J.Pergaud   Oct    , 2007  MF LES     
+!!       P. Aumond   Oct     , 2009  User multimaskS + 4th order
 !-------------------------------------------------------------------------------
 !
 !*       0.   DECLARATIONS
@@ -82,9 +78,11 @@ INTEGER :: NLES_IINF          ! definition of the cartesians mask
 INTEGER :: NLES_ISUP          !     for NLES_CART_MODNBR model
 INTEGER :: NLES_JINF          !               "
 INTEGER :: NLES_JSUP          !               "
-LOGICAL :: LLES_NEB_MASK      ! flag to use a 3D nebulosity mask
+LOGICAL :: LLES_NEB_MASK      ! flag to use a 2D nebulosity mask
 LOGICAL :: LLES_CORE_MASK     ! flag to use a 3D cloud core mask
 LOGICAL :: LLES_MY_MASK       ! flag to use its own mask (must be coded by user)
+INTEGER :: NLES_MASKS_USER    ! number of user masks for LES computations
+LOGICAL :: LLES_CS_MASK       ! flag to use conditional sampling mask
 INTEGER :: NPDF         ! number of pdf intervals
 !
 !-------------------------------------------------------------------------------
@@ -109,16 +107,22 @@ LOGICAL :: LLES_CALL          ! flag to compute the LES diagnostics at current
 !
 !
 LOGICAL, DIMENSION(:,:,:), ALLOCATABLE :: LLES_CURRENT_CART_MASK
-! 3D cartesian mask of the current model
+! 2D cartesian mask of the current model
 !
 LOGICAL, DIMENSION(:,:,:), ALLOCATABLE :: LLES_CURRENT_NEB_MASK
-! 3D nebulosity mask of the current model
+! 2D nebulosity mask of the current model
 !
 LOGICAL, DIMENSION(:,:,:), ALLOCATABLE :: LLES_CURRENT_CORE_MASK
-! 3D surface cloud core mask of the current model
+! 2D surface precipitations mask of the current model
 !
 LOGICAL, DIMENSION(:,:,:), ALLOCATABLE :: LLES_CURRENT_MY_MASK
-! 3D owner mask of the current model
+! 2D owner mask of the current model
+LOGICAL, DIMENSION(:,:,:,:), ALLOCATABLE :: LLES_CURRENT_MY_MASKS
+!
+LOGICAL, DIMENSION(:,:,:), ALLOCATABLE :: LLES_CURRENT_CS1_MASK
+LOGICAL, DIMENSION(:,:,:), ALLOCATABLE :: LLES_CURRENT_CS2_MASK
+LOGICAL, DIMENSION(:,:,:), ALLOCATABLE :: LLES_CURRENT_CS3_MASK
+! 2D conditional sampling mask of the current model
 !
 INTEGER :: NLES_CURRENT_TCOUNT
 ! current model LES time counter
@@ -165,7 +169,7 @@ REAL, DIMENSION(:,:,:), ALLOCATABLE :: XCOEFLIN_CURRENT_SPEC
 CHARACTER(LEN=28) :: CCURRENT_FMDIAC
 ! current CFMDIAC file
 !
-REAL :: XTIME_LES
+REAL,DIMENSION(2) :: XTIME_LES
 ! time spent in subgrid LES computations in this time-step in TURB
 !
 !-------------------------------------------------------------------------------
@@ -226,7 +230,7 @@ REAL, DIMENSION(:,:,:,:),ALLOCATABLE:: X_LES_RES_W_SBG_Sv2 !  <w'Sv'2>
 REAL, DIMENSION(:,:,:), ALLOCATABLE :: XLES_SUBGRID_RCSIGS ! rc sigmas
 !
 REAL, DIMENSION(:,:,:), ALLOCATABLE :: XLES_SUBGRID_RCSIGC ! rc sigmac
-!_____
+!                                                                            _____
 REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_RES_ddxa_U_SBG_UaU   !  <du'/dxa ua'u'>
 !                                                                            _____
 REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_RES_ddxa_V_SBG_UaV   !  <dv'/dxa ua'v'>
@@ -369,6 +373,38 @@ REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_LDiss  ! dissipative length
 REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_Km     ! eddy diffusivity for momentum
 !
 REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_Kh     ! eddy diffusivity for heat
+!
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_THLUP_MF  ! Thl of the Updraft
+!
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_RTUP_MF   ! Rt of the Updraft
+!
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_RVUP_MF   ! Rv of the Updraft
+!
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_RCUP_MF   ! Rc of the Updraft
+!
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_RIUP_MF   ! Ri of the Updraft
+!
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_WUP_MF    ! Thl of the Updraft
+!
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_MASSFLUX  ! Mass Flux
+!
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_DETR      ! Detrainment
+!
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_ENTR      ! Entrainment
+!
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_FRACUP    ! Updraft Fraction 
+!
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_THVUP_MF  ! Thv of the Updraft
+!
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_WTHLMF ! Flux of thl   
+!
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_WRTMF  ! Flux of rt
+!
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_WTHVMF ! Flux of thv 
+!
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_WUMF   ! Flux of u
+!
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_WVMF   ! Flux of v
 !
 !* surface variables
 !

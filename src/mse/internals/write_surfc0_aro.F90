@@ -17,26 +17,22 @@
 !!    EXTERNAL
 !!    --------
 !!
-!!     
-!!
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
-!!
 !!
 !!    REFERENCE
 !!    ---------
 !!
-!!
 !!    AUTHOR
 !!    ------
-!!
 !!      S.Malardel      *METEO-FRANCE*
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!
 !!      original                                                     01/08/03
 !!      A.Alias  12/2008 add write FA file (ARPEGE)
+!!      P.Marguinaud 07/2011 Use YSURFEX_CACHE_OUT + cleaning
+
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -44,8 +40,12 @@
 !
 USE MODI_FMWRIT
 !
-USE MODD_IO_SURF_ARO,        ONLY : COUT, COUTFILE, NLUOUT, CSTORAGE_TYPE, MYPROC,&
-                                    LWRITE, CFILETYPE
+USE MODD_IO_SURF_ARO,        ONLY : COUT, COUTFILE, NLUOUT, CSTORAGE_TYPE, MYPROC,   &
+                                  & LWRITE, CFILETYPE, SURFEX_FIELD_BUF_EXIST,       &
+                                  & SURFEX_FIELD_BUF_ADD, LFMWRIT, YSURFEX_CACHE_OUT
+USE MODE_WRITE_SURF_FA
+!
+
 !
 !
 IMPLICIT NONE
@@ -67,12 +67,17 @@ CHARACTER(LEN=100) :: YCOMMENT
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('WRITE_SURFC0_ARO',0,ZHOOK_HANDLE)
-IF (.NOT. LWRITE)  THEN 
-  IF (LHOOK) CALL DR_HOOK('WRITE_SURFC0_ARO',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
 !
 IF (MYPROC==1) THEN
+
+  IF (.NOT. LFMWRIT) THEN
+    IF (.NOT. SURFEX_FIELD_BUF_EXIST (YSURFEX_CACHE_OUT,HREC)) &
+      & CALL SURFEX_FIELD_BUF_ADD (YSURFEX_CACHE_OUT,HFIELD,HREC)
+     GOTO 999
+  ENDIF
+
+  IF (.NOT. LWRITE) GOTO 999
+
   IF (CFILETYPE=='LFI') THEN
 
     IF ( (CSTORAGE_TYPE=='PG' .OR. CSTORAGE_TYPE=='SU')  &
@@ -89,12 +94,14 @@ IF (MYPROC==1) THEN
     CALL FMWRIT(COUTFILE,HREC,COUT,ILEN,HFIELD,0,LEN(HCOMMENT),HCOMMENT,KRESP)
   
   ELSEIF (CFILETYPE=='FA') THEN
-    CALL WRITE_SURFC0_FA(HREC,HFIELD,KRESP,HCOMMENT)
+    CALL WRITE_SURF0_FA(HREC,HFIELD,KRESP,HCOMMENT)
   END IF
 !
   CALL ERROR_WRITE(NLUOUT,HREC,KRESP)
 !
 END IF
 !-------------------------------------------------------------------------------
+999 CONTINUE
+
 IF (LHOOK) CALL DR_HOOK('WRITE_SURFC0_ARO',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFC0_ARO

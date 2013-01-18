@@ -4,9 +4,9 @@
 !
 INTERFACE
 !     #################################################################
-      SUBROUTINE MF_TURB(KKB,KKE,KL,OMIXUV,                           &
+      SUBROUTINE MF_TURB(KKA,KKB,KKE,KKU,KKL,OMIXUV,                  &
                 ONOMIXLG,KSV_LGBEG,KSV_LGEND,                         &
-                PIMPL, KTCOUNT, PTSTEP,                               &
+                PIMPL, PTSTEP, PTSTEP_MET, PTSTEP_SV,                 &
                 PDZZ,                                                 &
                 PRHODJ,                                               &
                 PTHLM,PTHVM,PRTM,PUM,PVM,PSVM,                        &
@@ -21,19 +21,20 @@ INTERFACE
 !*               1.1  Declaration of Arguments
 !
 !
+INTEGER,                INTENT(IN)   :: KKA          ! near ground array index
 INTEGER,                INTENT(IN)   :: KKB          ! near ground physical index
-INTEGER,                INTENT(IN)   :: KKE
-INTEGER,                INTENT(IN)   :: KL          ! +1 if grid goes from ground to atmosphere top, -1 otherwise
+INTEGER,                INTENT(IN)   :: KKE          ! uppest atmosphere physical index
+INTEGER,                INTENT(IN)   :: KKU          ! uppest atmosphere array index
+INTEGER,                INTENT(IN)   :: KKL          ! +1 if grid goes from ground to atmosphere top, -1 otherwise
 
 LOGICAL,                INTENT(IN)   :: OMIXUV      ! True if mixing of momentum
 LOGICAL,                INTENT(IN)   :: ONOMIXLG  ! False if mixing of lagrangian tracer
 INTEGER,                INTENT(IN)   :: KSV_LGBEG ! first index of lag. tracer
 INTEGER,                INTENT(IN)   :: KSV_LGEND ! last  index of lag. tracer
 REAL,                   INTENT(IN)   :: PIMPL       ! degree of implicitness
-INTEGER,                INTENT(IN)   :: KTCOUNT     ! number of the current
-                                                    ! timestep
-REAL,                   INTENT(IN)   :: PTSTEP      ! 2* Time Step
-    ! Except for the start instant
+REAL,                 INTENT(IN)     ::  PTSTEP   ! Dynamical timestep 
+REAL,                 INTENT(IN)     ::  PTSTEP_MET! Timestep for meteorological variables                        
+REAL,                 INTENT(IN)     ::  PTSTEP_SV! Timestep for tracer variables
 !
 REAL, DIMENSION(:,:), INTENT(IN)   :: PDZZ        ! metric coefficients
 

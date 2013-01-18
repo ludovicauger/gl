@@ -147,6 +147,9 @@ LWRGRIDOPENMP=.FALSE.
 call posnam(kulnam,'NAMPAR1')
 read(kulnam,nampar1)
 
+WRITE(KULOUT,'(''LUSEWRGRIDALL = '',L2,'' LWRGRIDUNSCRAMBLE = '',L2, &
+ & '' LWRGRIDALLTOALL = '',L2)') LUSEWRGRIDALL, LWRGRIDUNSCRAMBLE, LWRGRIDALLTOALL
+WRITE(KULOUT,'(''NDISTIO = '',30I2)') NDISTIO
 if (ndistio(1) /= 0 .and. ndistio(1) /=1 .and. ndistio(1) /= 2) then
   WRITE(KULOUT,*) "NDISTIO(1) must be either 0, 1 or 2"
   CALL FLUSH(KULOUT)

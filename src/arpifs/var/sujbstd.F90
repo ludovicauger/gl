@@ -37,6 +37,7 @@ SUBROUTINE SUJBSTD(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVD,PCOVQ,&
 !     ---------------
 !      01-08-07 R. El Khatib : Pruning options 
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -246,6 +247,11 @@ IF ((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
         ZFCEMN_TU = FCEMN3D(JJ,IPTJBTU)
       ELSE
         ZFCEMN_TU = -999.0_JPRB
+      ENDIF
+      IF (IPTJBQ/=HUGE(IPTJBQ)) THEN
+        ZFCEMN_Q = JB_STRUCT%JB_DATA%FCEMN3D(JJ,IPTJBQ)
+      ELSE
+        ZFCEMN_Q = -999.0_JPRB
       ENDIF
       IF (IPTJBO3/=HUGE(IPTJBO3)) THEN
         ZFCEMN_O3 = FCEMN3D(JJ,IPTJBO3)

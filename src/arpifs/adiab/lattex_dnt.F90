@@ -84,7 +84,7 @@ USE YOMCT0   , ONLY : LPC_NESC ,LPC_FULL ,LPC_CHEAP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NPROMA   ,NFLEVG   ,NFLSA    ,NFLEN
 USE YOMDYN   , ONLY : XIDT     ,NCURRENT_ITER ,NSPLTHOI
-USE YOMLDDH  , ONLY : LRDDHDYN
+USE YOMLDDH  , ONLY : LRSIDDH
 
 !     ------------------------------------------------------------------
 
@@ -337,7 +337,7 @@ ENDDO
 ! 2.4  DDH computations for SI correction 
 !########################################################
 
-IF (LRDDHDYN) THEN
+IF (LRSIDDH) THEN
   IF ( .NOT.LLCT ) THEN
     IF (KXLAG >= 3) THEN
       IF (NSTEP <= 0 .OR. (LPC_FULL.AND.LLPC_NESC)) THEN

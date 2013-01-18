@@ -233,8 +233,8 @@ cmdb_reg_(const char *colname,
       if (p->mdbkey != mdbkey) {
 	fprintf(stderr,
 		"cmdb_reg_(it#%d): Cannot re-register colname='%s' to a "
-		"different (mdbname,addr)=('%s',0x%x)"
-		" since already registered to ('%s',0x%x, it#%d)\n",
+		"different (mdbname,addr)=('%s',%p)"
+		" since already registered to ('%s',%p, it#%d)\n",
 		it, p_colname, p_mdbname, mdbkey, p->mdbname, p->mdbkey, it);
 	rc = -1;
 	RAISE(SIGABRT);
@@ -648,7 +648,7 @@ cmdb_debug_(const int *enforce,
 
   if (msg_len > 0) fprintf(stderr,"cmdb_debug_: %s\n",p_msg);
   fprintf(stderr,
-          "cmdb_debug_: hashsize=%u, hashtable at 0x%x\n",
+          "cmdb_debug_: hashsize=%u, hashtable at %p\n",
           CMDBKEYS_hashsize, CMDBKEYS_hashtable);
 
   if (CMDBKEYS_hashtable) {
@@ -662,7 +662,7 @@ cmdb_debug_(const int *enforce,
         while (p && p->colname) {
           fprintf(stderr,
 		  "hash#%d [hit#%d, thread#%d] : '%s' alias '%s' = %d (0x%x) at "
-		  "addr=0x%x (active_cnt=%d)\n",
+		  "addr=%p (active_cnt=%d)\n",
                   j,k,it,
                   p->colname ? p->colname : NIL, 
                   p->mdbname ? p->mdbname : NIL,
@@ -708,7 +708,7 @@ cmdb_print_(const int *unit,
   if (!fp) goto finish;
 
   fprintf(fp,
-          "cmdb_print_(%s, only_active=%d, it#%d): hash: (size,table-addr)=(%u,0x%x)\n",
+          "cmdb_print_(%s, only_active=%d, it#%d): hash: (size,table-addr)=(%u,%p)\n",
           p_msg, Only_Active, it,
           CMDBKEYS_hashsize, CMDBKEYS_hashtable);
   fflush(fp);
@@ -721,7 +721,7 @@ cmdb_print_(const int *unit,
         print_it |= (Only_Active == 1 && (p->active_cnt > 0));
         if (print_it) {
           fprintf(fp,
-                  "\t[%s;#%d] : '%s' => '%s' = %d (0x%x) at addr=0x%x (active#%d)\n",
+                  "\t[%s;#%d] : '%s' => '%s' = %d (0x%x) at addr=%p (active#%d)\n",
                   p_msg, it,
                   p->colname ? p->colname : NIL, 
                   p->mdbname ? p->mdbname : NIL,

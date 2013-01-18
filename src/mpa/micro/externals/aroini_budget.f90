@@ -1,6 +1,7 @@
 !     ######spl
 SUBROUTINE AROINI_BUDGET(LDBU_ENABLE, HLUOUT,KULOUT, PTSTEP,KSV,KRR, &
-                         HRAD,HDCONV,HTURB,HTURBDIM,HCLOUD)
+                         HRAD,HDCONV,HSCONV,HTURB,HTURBDIM,HCLOUD,   &
+                         HMET_ADV_SCHEME, HSV_ADV_SCHEME)
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
@@ -51,7 +52,6 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 USE MODD_BUDGET  !!!!, ONLY : NBUMOD, LBUDGET_U, LBUDGET_V, LBUDGET_W, LBUDGET_SV&
 !                !!!!     &, LBUDGET_RV, LBUDGET_RC, LBUDGET_RI, LBUDGET_TH
-USE MODDB_BUDGET
 USE MODI_BUDGET
 USE MODI_INI_BUDGET
 !
@@ -68,17 +68,22 @@ INTEGER, INTENT(IN) :: KSV              ! number of scalar variables
 INTEGER, INTENT(IN) :: KRR              ! number of moist variables
 CHARACTER (LEN=*), INTENT(IN) :: HRAD   ! type of the radiation scheme
 CHARACTER (LEN=*), INTENT(IN) :: HDCONV ! type of the deep convection scheme
+CHARACTER (LEN=*), INTENT(IN) :: HSCONV ! type of the shallow convection scheme
 CHARACTER (LEN=*), INTENT(IN) :: HTURB  ! type of the turbulence scheme
 
 
 CHARACTER (LEN=*), INTENT(IN) :: HTURBDIM! dimensionnality of the turbulence 
                                         ! scheme
 CHARACTER (LEN=*), INTENT(IN) :: HCLOUD ! type of microphysical scheme
+CHARACTER (LEN=*), INTENT(IN) :: HMET_ADV_SCHEME ! type of advection scheme for meteorological scalar variables
+CHARACTER (LEN=*), INTENT(IN) :: HSV_ADV_SCHEME ! type of advection scheme for tracer scalar variables
 !
 !*       0.2   Declarations of local variables :
 !
 !
-LOGICAL  :: GNUMDIFF        ! switch to activate the numerical diffusion
+LOGICAL  :: GNUMDIFU        ! switch to activate momentum numerical diffusion
+LOGICAL  :: GNUMDIFTH       ! for theta
+LOGICAL  :: GNUMDIFSV       ! for scalars
 LOGICAL  :: GHORELAX_UVWTH  ! switch for the horizontal relaxation for U,V,W,TH
 LOGICAL  :: GHORELAX_RV     ! switch for the horizontal relaxation for Rv
 LOGICAL  :: GHORELAX_RC     ! switch for the horizontal relaxation for Rc
@@ -94,6 +99,7 @@ LOGICAL  :: GVE_RELAX        ! switch to activate the vertical
                                         ! relaxation
 LOGICAL  :: GCHTRANS         ! switch to activate convective 
                                         !transport for SV
+LOGICAL  :: GDRAGTREE        ! switch to activate vegetation drag
 LOGICAL  :: LLNUDGING
 REAL  :: ZTSTEP 
 !
@@ -147,7 +153,9 @@ ELSE
 !*       3.1.  Setting switches for not needed processes to FALS
 !
 !
-  GNUMDIFF        = .FALSE.  
+  GNUMDIFU        = .FALSE.  
+  GNUMDIFTH       = .FALSE.
+  GNUMDIFSV       = .FALSE.
   GHORELAX_UVWTH  = .FALSE.  
   GHORELAX_RV     = .FALSE.  
   GHORELAX_RC     = .FALSE.    
@@ -161,6 +169,7 @@ ELSE
   GCHTRANS        = .FALSE.  
   ALLOCATE(GHORELAX_SV(1))
   GHORELAX_SV(1)  = .FALSE.  
+  GDRAGTREE       = .FALSE.
 
 !
 !*       3.1.  Initialization
@@ -168,11 +177,13 @@ ELSE
 !
 LLNUDGING=.FALSE.
 ZTSTEP = PTSTEP
-  CALL INI_BUDGET(HLUOUT, ZTSTEP,KSV,KRR,                      &
-      GNUMDIFF,GHORELAX_UVWTH,GHORELAX_RV,GHORELAX_RC,GHORELAX_RR,    &
-      GHORELAX_RI,GHORELAX_RS, GHORELAX_RG, GHORELAX_RH,GHORELAX_TKE, & 
-      GHORELAX_SV,GVE_RELAX,GCHTRANS,LLNUDGING,HRAD,HDCONV,HTURB,HTURBDIM,&
-      &HCLOUD,KULOUT)
+  CALL INI_BUDGET(KULOUT, HLUOUT, ZTSTEP,KSV,KRR,                      &
+      &GNUMDIFU,GNUMDIFTH,GNUMDIFSV,                                   &
+      &GHORELAX_UVWTH,GHORELAX_RV,GHORELAX_RC,GHORELAX_RR,             &
+      &GHORELAX_RI,GHORELAX_RS, GHORELAX_RG, GHORELAX_RH,GHORELAX_TKE, &
+      &GHORELAX_SV,GVE_RELAX,GCHTRANS,LLNUDGING,GDRAGTREE,             &
+      &HRAD,HSCONV,HDCONV,HTURB,HTURBDIM,HCLOUD,                       &
+      &HMET_ADV_SCHEME,HSV_ADV_SCHEME)
 
 !  LBU_ENABLE=.FALSE.
 

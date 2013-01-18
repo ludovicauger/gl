@@ -39,7 +39,6 @@ SUBROUTINE SUFPRFPBUF
 
 !     MODIFICATIONS.
 !     --------------
-!      R. El Khatib : 01-08-07 Pruning options
 !      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !      R. El Khatib : 03-01-29 Remove SM aspects.
 !      R. El Khatib : 03-04-17 Fullpos improvments
@@ -90,9 +89,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "disgridfp.intfb.h"
 #include "ircvezon.intfb.h"
-!obsolete #include "ircvgpffp.intfb.h"
 #include "isndezon.intfb.h"
-!obsolete #include "isndgpffp.intfb.h"
 #include "rdclimo.intfb.h"
 #include "rdecclimo.intfb.h"
 #include "sc2wrgfp.intfb.h"
@@ -188,26 +185,6 @@ IF (NFPVSO > 0) THEN
         CALL DISGRIDFP(MTAGDISTGP,INFG,NFPRGPG,NFPRGPL,NFPRGPLX,INFL, &
          & NFPRGPIND,NFPRGPNUM,INFD,IFLDOFF,ZFIELDG(1,JFIELD),ZFIELD(1,JFIELD))
       ENDDO
-
-    !obsolete ELSE
-
-     !obsolete  ! Distributions from (fields) to (gridpoints) ; to be optimised
-     !obsolete  !  (obsolescent calls to ISNDGPFFP and IRCVGPFFP).
-     !obsolete  ! Loop to send : 
-     !obsolete  DO JFIELD=1,NFPVSO
-     !obsolete    IPARAM=JFIELD+250
-     !obsolete    IF (IAFPIO(JFIELD) == MYPROC) THEN
-     !obsolete      ! Send my fields to all processors
-     !obsolete      CALL ISNDGPFFP(ZFIELDG(1,JFIELD),ZFIELD(1,JFIELD),IPARAM,0)
-     !obsolete    ENDIF
-     !obsolete  ENDDO
-     !obsolete  ! Loop to receive : 
-     !obsolete  DO JFIELD=1,NFPVSO
-     !obsolete    IPARAM=JFIELD+250
-     !obsolete    ! Recieve fields from "input" processors :  
-     !obsolete    CALL IRCVGPFFP(ZFIELD(1,JFIELD),ZFIELDG(1,JFIELD),&
-     !obsolete     & IPARAM,0,IAFPIO(JFIELD))  
-     !obsolete  ENDDO
 
     ENDIF
 

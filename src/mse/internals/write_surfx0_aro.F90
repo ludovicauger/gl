@@ -17,26 +17,21 @@
 !!    EXTERNAL
 !!    --------
 !!
-!!     
-!!
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
-!!
 !!
 !!    REFERENCE
 !!    ---------
 !!
-!!
 !!    AUTHOR
 !!    ------
-!!
 !!      S.Malardel      *METEO-FRANCE*
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!
 !!      original                                                     01/08/03
 !!      A.Alias   12/2008  add writing FA file (ARPEGE) and use of ERROR_WRITE
+!!      P.Marguinaud 07/2011 use YSURFEX_CACHE_OUT + cleaning
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -44,8 +39,11 @@
 !
 USE MODI_FMWRIT
 !
-USE MODD_IO_SURF_ARO,        ONLY : COUT, COUTFILE, NLUOUT, CMASK, CSTORAGE_TYPE, MYPROC, &
-                                    CFILETYPE
+USE MODD_IO_SURF_ARO,        ONLY : COUT, COUTFILE, NLUOUT, CMASK, CSTORAGE_TYPE, MYPROC,    &
+                                  & CFILETYPE, SURFEX_FIELD_BUF_EXIST, SURFEX_FIELD_BUF_ADD, &
+                                  & LWRITE, LFMWRIT, YSURFEX_CACHE_OUT
+USE MODE_WRITE_SURF_FA
+
 !
 IMPLICIT NONE
 !
@@ -64,27 +62,41 @@ INTEGER           :: ILEN
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('WRITE_SURFX0_ARO',0,ZHOOK_HANDLE)
+
+
 IF(  ( HREC=='LAT0' .OR. HREC=='LON0'                                  &
                       .OR. HREC=='RPK' .OR. HREC=='BETA'               &
                       .OR. HREC=='LATORI'.OR. HREC=='LONORI'  )        &
    .AND. CSTORAGE_TYPE/='PG' .AND. CSTORAGE_TYPE/='SU'        ) THEN
 
-IF (LHOOK) CALL DR_HOOK('WRITE_SURFX0_ARO',1,ZHOOK_HANDLE)
-RETURN
+  GOTO 999
 !
 ELSE
 !
-   IF (MYPROC==1) THEN
-      IF (CFILETYPE=='LFI') THEN
-        CALL FMWRIT(COUTFILE,HREC,COUT,ILEN,PFIELD,0,LEN(HCOMMENT),HCOMMENT,KRESP)
-      ELSEIF (CFILETYPE=='FA') THEN
-        CALL WRITE_SURFX0_FA(HREC,PFIELD,KRESP,HCOMMENT)
-      ENDIF
+  IF (MYPROC==1) THEN
 
-      CALL ERROR_WRITE(NLUOUT,HREC,KRESP)
-   END IF
+    IF (.NOT. LFMWRIT) THEN
+      IF (.NOT. SURFEX_FIELD_BUF_EXIST (YSURFEX_CACHE_OUT,HREC)) &
+        & CALL SURFEX_FIELD_BUF_ADD (YSURFEX_CACHE_OUT,PFIELD,HREC)
+      GOTO 999
+    ENDIF
+
+    IF (.NOT. LWRITE) GOTO 999
+
+    IF (CFILETYPE=='LFI') THEN
+      CALL FMWRIT(COUTFILE,HREC,COUT,ILEN,PFIELD,0,LEN(HCOMMENT),HCOMMENT,KRESP)
+    ELSEIF (CFILETYPE=='FA') THEN
+      CALL WRITE_SURF0_FA(HREC,PFIELD,KRESP,HCOMMENT)
+    ENDIF
+
+    CALL ERROR_WRITE(NLUOUT,HREC,KRESP)
+
+  END IF
+
 END IF
 
 !-------------------------------------------------------------------------------
+999 CONTINUE
+
 IF (LHOOK) CALL DR_HOOK('WRITE_SURFX0_ARO',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFX0_ARO

@@ -47,6 +47,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
+USE YOMDIM   , ONLY : NFLEVG
 USE YOMDYN   , ONLY : LNEWHD   ,HDIRVOR, HDIRDIV, HDIRT, HDIRQ
 USE YOMVAREPS, ONLY : HDIRVOR_MA, HDIRDIV_MA, HDIRT_MA, HDIRQ_MA, &
                      &HDIRVOR_MB, HDIRDIV_MB, HDIRT_MB, HDIRQ_MB, &
@@ -68,6 +69,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "suhdf.intfb.h"
+#include "suhdf2.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -147,7 +149,12 @@ WRITE(NULOUT,'('' >>'')')
 !*       2.    Call SUHDF to re-define shape functions
 !              ---------------------------------------
 
-CALL SUHDF
+IF (NFLEVG>1) THEN
+  CALL SUHDF
+ELSE
+  ! shallow-water model
+  CALL SUHDF2
+ENDIF
 
 !     ------------------------------------------------------------------
 

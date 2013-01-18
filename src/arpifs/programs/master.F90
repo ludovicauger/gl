@@ -1,14 +1,16 @@
 PROGRAM MASTER
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE OML_MOD, ONLY : OML_INIT, OML_INIT_LOCK, OML_MAX_THREADS
-USE STACK_MIX
-USE YOMERRTRAP
-USE YOMABRT
-USE YOMIO_SERV, ONLY : IO_SERV_C001
+USE PARKIND1   ,ONLY : JPIM, JPIB, JPRB
+USE YOMHOOK    ,ONLY : LHOOK,   DR_HOOK
+USE OML_MOD    ,ONLY : OML_INIT_LOCK, OML_MAX_THREADS
+USE STACK_MIX  ,ONLY : INIT_STACK
+USE YOMABRT    ,ONLY : MAB_LOCK
+USE YOMIO_SERV ,ONLY : IO_SERV_C001
 #ifdef USE_SAMIO
 USE SAMIO_MOD
+#endif
+#ifdef RS6K
+USE YOMERRTRAP ,ONLY : SET_ERR_TRAP
 #endif
 
 IMPLICIT NONE
@@ -17,8 +19,10 @@ IMPLICIT NONE
 ! R. El Khatib  : 22-Mar-2011 : conditional support for IBM high perf monitoring
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-INTEGER(KIND=JPIM) :: I
 LOGICAL :: LLHOOK_SAVE
+INTEGER(KIND=JPIM) :: JI
+
+INTEGER(KIND=JPIB) :: IRTC
 
 #include "cnt0.intfb.h"
 #include "couplo4_inimpi.intfb.h"
@@ -33,12 +37,14 @@ CALL IO_SERV_OPEN (IO_SERV_C001)
 LLHOOK_SAVE = LHOOK
 LHOOK = .FALSE.
 
+#ifdef RS6K
 ! Must be first for signal handlers
-!$OMP PARALLEL DO PRIVATE(I),SCHEDULE(STATIC,1)
-DO I=1,OML_MAX_THREADS()
+!$OMP PARALLEL DO PRIVATE(JI),SCHEDULE(STATIC,1)
+DO JI=1,OML_MAX_THREADS()
   CALL SET_ERR_TRAP
 ENDDO
 !$OMP END PARALLEL DO 
+#endif
 
 ! OASIS3 or OASIS4 interface must be initialized before any DR_HOOK call.
 CALL COUPLO4_INIMPI
@@ -47,9 +53,12 @@ CALL COUPLO4_INIMPI
 CALL INIOASIS3
 #endif
 
+! Initialize SAMIO async I/O scheme before any DR_HOOK, too
+! ... but only when the French I/O server has not been set active as they may not co-exist
 #ifdef USE_SAMIO
-! Initialize async I/O scheme before any DR_HOOK, too
-CALL SAMIO_INIT(LLHOOK_SAVE)
+IF (.NOT.IO_SERV_C001%LIO_SERV) THEN
+   CALL SAMIO_INIT(LLHOOK_SAVE)
+ENDIF
 #endif
 
 LHOOK = LLHOOK_SAVE
@@ -69,6 +78,10 @@ ELSE
   CALL HPM_BEGT(99)
 #endif
 
+#ifdef RS6K
+WRITE(0,'(A,I20)') "JIO1 SYNC time=",IRTC()
+#endif
+
   CALL CNT0
   
 #ifdef IBM_HPM
@@ -79,11 +92,6 @@ ELSE
   IF (LHOOK) CALL DR_HOOK('MASTER',1,ZHOOK_HANDLE)
 
 ENDIF
-
-#ifdef PAPI
-CALL CSC_PERFMON_BEGIN()
-#endif
-
 
 ! OASIS3 or OASIS4 interface must be finalised after last DR_HOOK call.
 

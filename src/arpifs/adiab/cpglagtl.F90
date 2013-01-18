@@ -1,5 +1,5 @@
 SUBROUTINE CPGLAGTL (KNUMB,&
- & PB2,PGM,PGMV,PGMVS,PGFL,PGMVT1,PGMVT1S)  
+ & PB2,YDGSGEOM,PGMV,PGMVS,PGFL,PGMVT1,PGMVT1S,PGFLT1)  
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE PTRSLB2  , ONLY : MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2SPSI,MSLB2PDSI, &
@@ -38,6 +38,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YQ
 !        PGFL      : "t-dt" and "t" GFL variables.
 !        PGMVT1    : "t+dt" GMV upper air variables.
 !        PGMVT1S   : "t+dt" GMV surface variables.
+!        PGFLT1    : "t+dt" GFL variables.
 
 !        Implicit arguments :
 !        --------------------
@@ -69,6 +70,8 @@ USE YOM_YGFL , ONLY : YGFL     ,YQ
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
 !   08-Apr-2006 M. Jidane : Reintroduction of R dep on q varaibles under key
 !   K. Yessad (Dec 2008): cleanings
+!   G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
+!   F. Vana    19-03-2012: fix of LSPRT option (correct increments)
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -82,6 +85,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1S(NPROMA,YT1%NDIMS) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1)
 
 !     ------------------------------------------------------------------
 
@@ -159,11 +163,14 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
   ENDDO
 ENDIF
 
-! Case LSPRT=.TRUE. - Note that in order to prevent the adjoint from
-! being impossibly complicated, the "T15" and "Q15" values used here
-! are not really the correct ones!
-
 IF (LSPRT) THEN
+  ! Note:  Trajectories are not updated here because they are apparently
+  !        of no further use.
+
+  ! Following code doesn't reflect the NL model using GPRCPTL and GPRCP routines.
+  ! It might be nice to consider an update of this old code for the future,
+  ! especially when cloud variables become control variables in TL/AD model.
+
   DO JLEV=1,NFLEVG
     ILEV=JLEV-1
     DO JROF=IST,IEND
@@ -171,7 +178,7 @@ IF (LSPRT) THEN
       IF (LDRY_ECMWF) THEN
         PGMVT1(JROF,JLEV,YT1%MT)=ZR5*PGMVT1(JROF,JLEV,YT1%MT)/RD
       ELSE
-        ZR=(RV-RD)*PGFL(JROF,JLEV,YQ%MP1)
+        ZR=(RV-RD)*PGFLT1(JROF,JLEV,YQ%MP1)
         PGMVT1(JROF,JLEV,YT1%MT)=(ZR5*PGMVT1(JROF,JLEV,YT1%MT) &
          & +ZR*PB2(JROF,MSLB2T15+ILEV))/RD
       ENDIF

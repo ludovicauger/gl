@@ -32,11 +32,6 @@ SUBROUTINE SCAN2MAD(CDCONF)
 
 !     Modifications.
 !     --------------
-!      Modified 01-01-29 C. Temperton : case LSPRT=.TRUE.
-!      C. Fischer   01-03-06: Merge LAM version into global code
-!      Modified 01-06-20 D.Salmond   : Introduce GP_MODEL_AD
-!      Modified 01-08-24 E. Holm     : Modified calls to  JGNRAD/IAD
-!                                      because of new control variable for humidity
 !      Modified 02-09-30 P. Smolikova : Interface to SC2CGAP for d4 in NH
 !      Modified 03-06-02 C. Soci : nullify GPP when reallocated
 !      C. Fischer : 03-06-03 use igpcomp/ngptot_cap in call to cobs for LAM/Jo
@@ -50,7 +45,10 @@ SUBROUTINE SCAN2MAD(CDCONF)
 !      K. Yessad (Jan 2010): revised code (first draft)
 !      H. Hersbach Dec 2009: reset surface perts (moved from ec_phys_ad)
 !      O.Riviere Oct 2010 : move reset_spert under key lephys
-!        M. Hortal 29-Oct-2010: Elimination of the extension zone from GP comp.
+!      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
+!      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
+!      J.Hague Mar 2011: Replace part with COBSALLAD for Observation Interpolation
+!      F. vana 19-03-2012 : all time-steps treated consistently in terms Tv -> T conversion
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -149,7 +147,8 @@ ENDIF
 !*       2.   TRAJECTORY HANDLING
 !    -------------------------------------------------------------------
 
-IF(CDCONF(4:4) /= '0'.OR. CDCONF(6:6) == 'G' .OR. CDCONF(6:6) == 'X' ) THEN
+IF((CDCONF(4:4) /= '0'.OR. CDCONF(6:6) == 'G' .OR. CDCONF(6:6) == 'X' ) &
+ & .OR. LSPRT ) THEN
   IF( LTRAJGP )THEN
     ! retrieve grid-point trajectory
     IF (.NOT.ALLOCATED(GMV5)) ALLOCATE(GMV5(NPROMA,NFLEVG,YT5%NDIM,NGPBLKS))

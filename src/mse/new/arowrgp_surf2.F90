@@ -83,6 +83,7 @@ REAL    :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "diwrgrid_surf_ext2.intfb.h"
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 IF(LHOOK) CALL DR_HOOK('AROWRGP_SURF',0,ZHOOK_HANDLE)
@@ -150,7 +151,7 @@ ELSE
  
   WRITE(KLUOUT,*) ' '
   WRITE(KLUOUT,*) ' IO MODE DOES NOT EXIST YET'
-  CALL ABOR1_SFX('AROWRGP_SURF: IO MODE DOES NOT EXIST YET ') 
+  CALL ABOR1('AROWRGP_SURF: IO MODE DOES NOT EXIST YET ') 
 ENDIF
  
 !     ------------------------------------------------------------------

@@ -47,8 +47,8 @@
 !                                  averaging is performed on subclass(=patch) of nature
 !!                08/03/01        add chemical emission treatment (D.Gazen)
 !!    Modification 15/10/01       allow namelists in different orders (I.Mallet)
-!!    Modification 10/08/10       More parameters to goto_surfex
-!!    Modification 10/05/11       LNOCOMPRESS added
+!!    Modification    07/11       new routine write_pgd_surf_atmn.F90 for writing PGD field (B.Decharme)
+!!                                flag_update now in write_pgd_surf_atmn.F90 (B.Decharme)
 !!
 !!
 !!                   ################################
@@ -65,19 +65,32 @@ USE MODD_IO_SURF_FA
 USE MODD_IO_SURF_LFI
 USE MODI_OPEN_NAMELIST
 USE MODI_CLOSE_NAMELIST
-USE MODI_OPEN_FILE
-USE MODI_READ_ALL_NAMELISTS
 !      
 USE MODI_GET_LONLAT_n
-USE MODI_FLAG_UPDATE
-!      
+!
+USE MODI_GOTO_SURFEX
+USE MODI_IO_BUFF_CLEAN_n
+USE MODI_PGD_OROG_FILTER
+USE MODI_PGD_SURF_ATM
+USE MODI_PGD_GRID_SURF_ATM
+USE MODI_SPLIT_GRID
+USE MODI_WRITE_HEADER_FA
+USE MODI_WRITE_HEADER_MNH
+USE MODI_WRITE_PGD_SURF_ATM_n
+!
 USE MODE_POS_SURF
 !
 USE MODN_IO_OFFLINE
 USE MODN_WRITE_SURF_ATM
 !
+USE MODD_IO_SURF_FA, ONLY : LFANOCOMPACT
+!
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
+!
+USE MODI_ALLOC_SURFEX
+USE MODI_DEALLOC_SURFEX
+USE MODI_GET_LUOUT
 !
 IMPLICIT NONE
 !
@@ -109,25 +122,27 @@ OPEN(UNIT=ILUOUT,FILE=ADJUSTL(ADJUSTR(YLUOUT)//'.txt'),FORM='FORMATTED',ACTION='
 !
 !     1.3     output file name read in namelist
 !             ---------------------------------
-CALL OPEN_NAMELIST(CSURF_FILETYPE,ILUNAM,CNAMELIST)
+CALL OPEN_NAMELIST('ASCII ',ILUNAM,CNAMELIST)
 CALL POSNAM(ILUNAM,'NAM_IO_OFFLINE',GFOUND)
 IF (GFOUND) READ (UNIT=ILUNAM,NML=NAM_IO_OFFLINE)
 CALL POSNAM(ILUNAM,'NAM_WRITE_SURF_ATM',GFOUND)
 IF (GFOUND) READ (UNIT=ILUNAM,NML=NAM_WRITE_SURF_ATM)
-CALL CLOSE_NAMELIST(CSURF_FILETYPE,ILUNAM)
-
-CALL READ_ALL_NAMELISTS(CSURF_FILETYPE,'PGD')
-
+CALL CLOSE_NAMELIST('ASCII ',ILUNAM)
 !
 CFILEOUT     = ADJUSTL(ADJUSTR(CPGDFILE)//'.txt')      ! output of PGD program
-CFILEOUT_TXT = CFILEOUT
 CFILEOUT_FA  = ADJUSTL(ADJUSTR(CPGDFILE)//'.fa')
 CFILEOUT_LFI = CPGDFILE
 !
 !*    2.      Preparation of surface physiographic fields
 !             -------------------------------------------
 !
-CALL PGD_SURF_ATM(CSURF_FILETYPE,'                            ','      ',.FALSE.,.FALSE.)
+CALL PGD_GRID_SURF_ATM(CSURF_FILETYPE,'                            ','      ',.FALSE.)
+!
+CALL SPLIT_GRID('OFFLIN')
+!
+CALL PGD_SURF_ATM(CSURF_FILETYPE,'                            ','      ',.FALSE.)
+!
+CALL PGD_OROG_FILTER(CSURF_FILETYPE)
 !
 IF (LWRITE_COORD) CALL GET_LONLAT_n(CSURF_FILETYPE)
 !
@@ -136,18 +151,17 @@ IF (LWRITE_COORD) CALL GET_LONLAT_n(CSURF_FILETYPE)
 !
 !* building of the header for the opening of the file in case of Arpege file
 IF (CSURF_FILETYPE=='FA    ') THEN
-  LNOCOMPRESS=.TRUE.
+  LFANOCOMPACT = .TRUE.
   CALL WRITE_HEADER_FA(CSURF_FILETYPE,'PGD') 
 END IF
 !
 !* writing of the fields
 CALL IO_BUFF_CLEAN_n
-CALL FLAG_UPDATE(.FALSE.,.FALSE.,.TRUE.,.FALSE.,.FALSE.)
-CALL WRITE_SURF_ATM_n(CSURF_FILETYPE,'PGD')
+! FLAG_UPDATE now in WRITE_PGD_SURF_ATM_n
+CALL WRITE_PGD_SURF_ATM_n(CSURF_FILETYPE)
 !
 !* closes the file
 IF (CSURF_FILETYPE=='FA    ') THEN
-  CLOSE(NUNIT_TXT)
   CALL FAIRME(IRET,NUNIT_FA,'UNKNOWN')
 END IF
 !

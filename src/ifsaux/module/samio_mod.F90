@@ -591,7 +591,7 @@ INTEGER(KIND=JPIM) :: JROC, ICASE(1), IRET, IWORLD_NPROC, IUNIT
 INTEGER, SAVE :: ICALLCNT = 0
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK .and. ICALLCNT == 0 .and. SAMIO_NPROC > 0) THEN ! Fix DrHook-output of total PE-count for comp. PEs
-   IF (SAMIO_MYPE == 1 .or. .not. SAMIO_IS_IOPE()) THEN ! This is a computational PE (incl. coordinator I/O-PE
+   IF (SAMIO_MYPE == 1 .or. .not. SAMIO_IS_IOPE()) THEN ! This is a computational PE (incl. coordinator I/O-PE)
       IWORLD_NPROC = MPL_NUMPROC + SAMIO_NPROC - 1
       CALL C_DRHOOK_PROCESS_OPTIONS(1, MPL_RANK, IWORLD_NPROC)
    ENDIF

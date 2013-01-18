@@ -44,11 +44,15 @@ SAVE
 ! NDLUNL : local first meridian in C+I zone in distributed memory Aladin
 ! NDLUXL : local last meridian in C+I zone in distributed memory Aladin
 ! NPROMA : working dimension for grid-point computations
+! NPROMA9: working dimension for grid-point computations specifically at t9
 ! NPROMB : working dimension for a 2nd call to DMN physics
 ! NPROMC : working dimension for a 2nd call to DMN physics
-! NPROMM : working dimension for DMN   physics computations
-! NPROMNH: working dimension for non hydrostatic
-! NPROMVC: working dimension for some g.p. arrays used only when LVERCOR=T
+! NPROMM : working dimension for Meteo-France physics computations
+! NPROMM9 : working dimension for Meteo-France physics computations specifically at t9
+! NPROMNH: working dimension for arrays used only in the non hydrostatic model
+! NPROMNH9: working dimension for t9 arrays used only in the non hydrostatic model
+! NPROMVC: working dimension for t0 or t1 g.p. arrays used only when LVERCOR=T
+! NPROMVC9: working dimension for t9 g.p. arrays used only when LVERCOR=T 
 ! NPROMDLW : working dimension for some g.p. arrays used only when LRWSDLW=T
 ! NPROMDLR : working dimension for some g.p. arrays used only when LRWSDLR=T
 ! NPROMDLR2: working dimension for some g.p. arrays used only when LRWSDLR2=T
@@ -84,11 +88,15 @@ INTEGER(KIND=JPIM) :: NDLUXG
 INTEGER(KIND=JPIM),ALLOCATABLE:: NDLUNL(:,:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NDLUXL(:,:)
 INTEGER(KIND=JPIM) :: NPROMA
+INTEGER(KIND=JPIM) :: NPROMA9
 INTEGER(KIND=JPIM) :: NPROMB
 INTEGER(KIND=JPIM) :: NPROMC
 INTEGER(KIND=JPIM) :: NPROMM
+INTEGER(KIND=JPIM) :: NPROMM9
 INTEGER(KIND=JPIM) :: NPROMNH
+INTEGER(KIND=JPIM) :: NPROMNH9
 INTEGER(KIND=JPIM) :: NPROMVC
+INTEGER(KIND=JPIM) :: NPROMVC9
 INTEGER(KIND=JPIM) :: NPROMDLW
 INTEGER(KIND=JPIM) :: NPROMDLR
 INTEGER(KIND=JPIM) :: NPROMDLR2
@@ -99,17 +107,20 @@ LOGICAL :: LNOEXTZ
 
 ! === VERTICAL RESOLUTION =====================================================
 
-! NFLEVG : number of levels in grid point space
-! NFLEVL : number of levels in Fourier and Legendre space
+! NFLEVG : number of model levels in grid point space
+! NFLEVL : number of model levels in Fourier and Legendre space
 ! NFLEVLMX : maximum NFLEVL among all PEs
 ! NFLSUR : over dimensioning of NFLEVL for technical reasons, always odd
 ! NFLSUL : number of additional levels for semi-lagrangian
 ! NFLSA  = 1    -NFLSUL
 ! NFLEN  = NFLEVG+NFLSUL
+! NIOLEVG : number of levels in the whole atmosphere (used for I/Os and definitions) ; 
+!           NFLEVG can be a truncation of NIOLEVG
 
 INTEGER(KIND=JPIM) :: NFLEVL
 INTEGER(KIND=JPIM) :: NFLEVLMX
 INTEGER(KIND=JPIM) :: NFLEVG
+INTEGER(KIND=JPIM) :: NIOLEVG
 INTEGER(KIND=JPIM) :: NFLSUR
 INTEGER(KIND=JPIM) :: NFLSUL
 INTEGER(KIND=JPIM) :: NFLSA

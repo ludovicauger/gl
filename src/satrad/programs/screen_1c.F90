@@ -858,7 +858,8 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
 	
 !     -----------------------------------------------------------------
 !
- 400     print*,'Number of messages    ',n,' IRET=',IRET
+ 400     continue
+         print*,'Number of messages    ',n,' IRET=',IRET
          print*,'Number of messages out',ireto            
          print*,'Number of messages airs missing all ',iccn
          print*,' end of pre screening'

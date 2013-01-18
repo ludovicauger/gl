@@ -1,18 +1,5 @@
 SUBROUTINE SPC2AD(CDCONF,KM,KMLOC)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NSMAX
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPSP
-USE YOMCT0   , ONLY : NCONF    ,LSLAG
-USE YOMCST   , ONLY : ROMEGA
-USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDISP    ,RDHI     ,&
- & SCGMAP   ,SIVP     ,SIHEG    ,SIHEG2   ,TDT      ,LSTRHD   ,&
- & BETADT   ,VESL     ,LIMPF    ,LSIDG
-USE YOMLAP   , ONLY : NASM0    ,NSE0L    ,RLAPDI   ,RLAPIN
-USE YOMGEM   , ONLY : RSTRET
-
 !**** *SPC2AD* - SPECTRAL SPACE COMPUTATIONS MULTITASKED ON ZONAL WAVE NUMBER:
 !                 ADJOINT.
 
@@ -55,6 +42,22 @@ USE YOMGEM   , ONLY : RSTRET
 !      K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !     ------------------------------------------------------------------
 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NSMAX
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPSP
+USE YOMCT0   , ONLY : LR2D     ,LRSHW    ,LRVEQ
+USE YOMCST   , ONLY : ROMEGA
+USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDISP    ,RDHI     ,&
+ & SIVP     ,SIHEG    ,SIHEG2   ,TDT      ,LSTRHD   ,& 
+ & RBTS2    ,LIMPF    ,LSIDG
+USE YOMLAP   , ONLY : NASM0    ,NSE0L    ,RLAPDI   ,RLAPIN
+USE YOMGEM   , ONLY : RSTRET
+USE SPGEOM_MOD, ONLY : SCGMAP
+
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
@@ -84,8 +87,6 @@ REAL(KIND=JPRB) :: ZX(2,KM:NSMAX)
 
 INTEGER(KIND=JPIM) :: II, ILL, ILO, IS0, IS02, ISE, JI, JL, JN
 
-LOGICAL :: LLSHW, LLVEQ
-
 REAL(KIND=JPRB) :: ZAL, ZBDT, ZBDT2, ZEM, ZEN, ZF, ZTEMP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -109,16 +110,13 @@ II=1+MIN(1,IABS(KM))
 IS0=NSE0L(KMLOC)
 IS02=0
 
-LLSHW=NCONF == 201.OR.NCONF == 421.OR.NCONF == 521
-LLVEQ=NCONF == 202.OR.NCONF == 422.OR.NCONF == 522
-
-IF(.NOT.(LLSHW.OR.LLVEQ))THEN
+IF(.NOT.LR2D)THEN
   CALL ABOR1(' = SPC2AD = ERROR NCONF ')
 ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LLSHW.OR.LLVEQ) THEN
+IF (LR2D) THEN
 
   IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
 
@@ -197,7 +195,7 @@ IF (LLSHW.OR.LLVEQ) THEN
 !*       3.    SEMI-IMPLICIT SPECTRAL COMPUTATIONS FOR VORTICITY EQ. MODEL.
 !              ------------------------------------------------------------
 
-    IF (LLVEQ) THEN
+    IF (LRVEQ) THEN
       DO JI=1,II
         DO JN=KM,NSMAX
           ZSPDIV(JN,JI)=0.0_JPRB
@@ -211,15 +209,11 @@ IF (LLSHW.OR.LLVEQ) THEN
 !*       2.    SEMI-IMPLICIT SPECTRAL COMPUTATIONS FOR SHALLOW WATER MODEL.
 !              ------------------------------------------------------------
 
-    IF (LLSHW) THEN
+    IF (LRSHW) THEN
 
 !*      2.6  Preliminary initialisations.
 
-      IF (LSLAG) THEN
-        ZBDT=(1.0_JPRB+VESL)*0.5_JPRB*TDT*BETADT
-      ELSE
-        ZBDT=0.5_JPRB*TDT*BETADT
-      ENDIF
+      ZBDT=RBTS2*TDT
       ZBDT2=(ZBDT*RSTRET)**2
 
 !            Set up helper arrays for implicit Coriolis case

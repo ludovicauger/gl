@@ -1,5 +1,5 @@
 !     ######spl
-       SUBROUTINE TRIDIAG_WIND(PVARM,PA,PCOEFS,PTSTEP,PEXPL,PIMPL, &
+       SUBROUTINE TRIDIAG_WIND(KKA,KKU,KKL,PVARM,PA,PCOEFS,PTSTEP,PEXPL,PIMPL, &
                                              PRHODJA,PSOURCE,PVARP )
        USE PARKIND1, ONLY : JPRB
        USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -105,6 +105,8 @@
 !!     -------------
 !!       Original         November 16, 1995
 !!      (Stein)           February 28, 1995 no inversion in the explicit case
+!!      (Seity)           February 2012 add possibility to run with reversed
+!!                            vertical levels
 !! ---------------------------------------------------------------------
 !
 !*       0. DECLARATIONS
@@ -116,6 +118,9 @@ IMPLICIT NONE
 !
 !*       0.1 declarations of arguments
 !
+INTEGER,                  INTENT(IN)   :: KKA         !near ground array index  
+INTEGER,                  INTENT(IN)   :: KKU         !uppest atmosphere array index
+INTEGER,                  INTENT(IN)   :: KKL         !vert. levels type 1=MNH -1=ARO
 REAL, DIMENSION(:,:,:),    INTENT(IN)  :: PVARM       ! variable at t-1  
 REAL, DIMENSION(:,:,:),    INTENT(IN)  :: PA          ! upper diag. elements
 REAL, DIMENSION(:,:),      INTENT(IN)  :: PCOEFS      ! implicit coeff for the
@@ -133,8 +138,10 @@ REAL, DIMENSION(SIZE(PVARM,1),SIZE(PVARM,2),SIZE(PVARM,3))  :: ZY ,ZGAM
                                          ! RHS of the equation, 3D work array
 REAL, DIMENSION(SIZE(PVARM,1),SIZE(PVARM,2))                :: ZBET
                                          ! 2D work array
-INTEGER                              :: JK            ! loop counter
-INTEGER                              :: IKB,IKE       ! inner vertical limits
+INTEGER             :: JK            ! loop counter
+INTEGER             :: IKB,IKE       ! inner vertical limits
+INTEGER             :: IKT          ! array size in k direction
+INTEGER             :: IKTB,IKTE    ! start, end of k loops in physical domain 
 !
 ! ---------------------------------------------------------------------------
 !                                              
@@ -143,24 +150,28 @@ INTEGER                              :: IKB,IKE       ! inner vertical limits
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('TRIDIAG_WIND',0,ZHOOK_HANDLE)
-IKB=1+JPVEXT
-IKE=SIZE(PVARM,3)-JPVEXT
+IKT=SIZE(PVARM,3)          
+IKTB=1+JPVEXT              
+IKTE=IKT-JPVEXT
+IKB=KKA+JPVEXT*KKL
+IKE=KKU-JPVEXT*KKL
+
 !
 ! 
 ZY(:,:,IKB) = PVARM(:,:,IKB)  + PTSTEP*PSOURCE(:,:,IKB) -   &
-  PEXPL / PRHODJA(:,:,IKB) * PA(:,:,IKB+1) * (PVARM(:,:,IKB+1) - PVARM(:,:,IKB))
+  PEXPL / PRHODJA(:,:,IKB) * PA(:,:,IKB+KKL) * (PVARM(:,:,IKB+KKL) - PVARM(:,:,IKB))
 !
-DO JK=IKB+1,IKE-1
+DO JK=IKTB+1,IKTE-1
   ZY(:,:,JK)= PVARM(:,:,JK)  + PTSTEP*PSOURCE(:,:,JK) -               &
       PEXPL / PRHODJA(:,:,JK) *                                          &
-                             ( PVARM(:,:,JK-1)*PA(:,:,JK)                &
-                              -PVARM(:,:,JK)*(PA(:,:,JK)+PA(:,:,JK+1))   &
-                              +PVARM(:,:,JK+1)*PA(:,:,JK+1)              &
+                             ( PVARM(:,:,JK-KKL)*PA(:,:,JK)                &
+                              -PVARM(:,:,JK)*(PA(:,:,JK)+PA(:,:,JK+KKL))   &
+                              +PVARM(:,:,JK+KKL)*PA(:,:,JK+KKL)              &
                              ) 
 END DO
 ! 
 ZY(:,:,IKE)= PVARM(:,:,IKE) + PTSTEP*PSOURCE(:,:,IKE) +               &
-  PEXPL / PRHODJA(:,:,IKE) * PA(:,:,IKE) * (PVARM(:,:,IKE)-PVARM(:,:,IKE-1))
+  PEXPL / PRHODJA(:,:,IKE) * PA(:,:,IKE) * (PVARM(:,:,IKE)-PVARM(:,:,IKE-KKL))
 !
 !
 !*       2.  INVERSION OF THE TRIDIAGONAL SYSTEM
@@ -171,42 +182,42 @@ IF ( PIMPL > 1.E-10 ) THEN
   !
   !  going up
   !
-  ZBET(:,:) = 1. - PIMPL * (  PA(:,:,IKB+1) / PRHODJA(:,:,IKB) &  
+  ZBET(:,:) = 1. - PIMPL * (  PA(:,:,IKB+KKL) / PRHODJA(:,:,IKB) &  
                             + PCOEFS(:,:) *  PTSTEP        )   ! bet = b(ikb)
   PVARP(:,:,IKB) = ZY(:,:,IKB) / ZBET(:,:)                
   !
-  DO JK = IKB+1,IKE-1
-    ZGAM(:,:,JK) = PIMPL * PA(:,:,JK) / PRHODJA(:,:,JK-1) / ZBET(:,:)  
+  DO JK = IKB+KKL,IKE-KKL,KKL
+    ZGAM(:,:,JK) = PIMPL * PA(:,:,JK) / PRHODJA(:,:,JK-KKL) / ZBET(:,:)  
                                                     ! gam(k) = c(k-1) / bet
     ZBET(:,:)    = 1. - PIMPL * (  PA(:,:,JK) * (1. + ZGAM(:,:,JK))  &
-                                 + PA(:,:,JK+1)                      &
+                                 + PA(:,:,JK+KKL)                      &
                                 ) / PRHODJA(:,:,JK)  
                                                     ! bet = b(k) - a(k)* gam(k)  
     PVARP(:,:,JK)= ( ZY(:,:,JK) - PIMPL * PA(:,:,JK) / PRHODJA(:,:,JK) &
-                    * PVARP(:,:,JK-1)                                  &
+                    * PVARP(:,:,JK-KKL)                                  &
                    ) / ZBET(:,:)
                                         ! res(k) = (y(k) -a(k)*res(k-1))/ bet 
   END DO
   ! special treatment for the last level
-  ZGAM(:,:,IKE) = PIMPL * PA(:,:,IKE) / PRHODJA(:,:,IKE-1) / ZBET(:,:) 
+  ZGAM(:,:,IKE) = PIMPL * PA(:,:,IKE) / PRHODJA(:,:,IKE-KKL) / ZBET(:,:) 
                                                     ! gam(k) = c(k-1) / bet
   ZBET(:,:)    = 1. - PIMPL * (  PA(:,:,IKE) * (1. + ZGAM(:,:,IKE))  &
                               ) / PRHODJA(:,:,IKE)  
                                                     ! bet = b(k) - a(k)* gam(k)  
   PVARP(:,:,IKE)= ( ZY(:,:,IKE) - PIMPL * PA(:,:,IKE) / PRHODJA(:,:,IKE) &
-                                 * PVARP(:,:,IKE-1)                      &
+                                 * PVARP(:,:,IKE-KKL)                      &
                   ) / ZBET(:,:)
                                         ! res(k) = (y(k) -a(k)*res(k-1))/ bet 
   !
   !  going down 
   !
-  DO JK = IKE-1,IKB,-1
-    PVARP(:,:,JK) = PVARP(:,:,JK) - ZGAM(:,:,JK+1) * PVARP(:,:,JK+1) 
+  DO JK = IKE-KKL,IKB,-1*KKL
+    PVARP(:,:,JK) = PVARP(:,:,JK) - ZGAM(:,:,JK+KKL) * PVARP(:,:,JK+KKL) 
   END DO
 !
 ELSE
 ! 
-  PVARP(:,:,IKB:IKE) = ZY(:,:,IKB:IKE)
+  PVARP(:,:,IKTB:IKTE) = ZY(:,:,IKTB:IKTE)
 !
 END IF 
 !
@@ -214,8 +225,8 @@ END IF
 !*       3.  FILL THE UPPER AND LOWER EXTERNAL VALUES
 !            ----------------------------------------
 !
-PVARP(:,:,IKB-1)=PVARP(:,:,IKB)
-PVARP(:,:,IKE+1)=PVARP(:,:,IKE)
+PVARP(:,:,KKA)=PVARP(:,:,IKB)
+PVARP(:,:,KKU)=PVARP(:,:,IKE)
 !
 !-------------------------------------------------------------------------------
 ! 

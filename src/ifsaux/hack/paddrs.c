@@ -7,8 +7,6 @@
 
 void paddrs_ (char * s, void * p, int slen)
 {
-  int n = snprintf (s, slen, "0x%llx", p);
-  int i;
-  for (i = n; i < slen; i++)
-    s[i] = ' ';
+  int i, n = snprintf (s, slen, "%p", p);
+  for (i = n; i < slen; i++) s[i] = ' ';
 }

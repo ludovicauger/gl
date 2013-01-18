@@ -1046,7 +1046,8 @@ LLP = .FALSE.
       WRITE(NULOUT,*)'TOVSCODE: SUADVAR completed OK'   
       RETURN
 
- 999  CALL ABOR1(trim(ERR_MSSG))
+ 999  CONTINUE
+      CALL ABOR1(trim(ERR_MSSG))
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 !    ------------------------------------------------------------------

@@ -423,7 +423,7 @@ symref(const ODB_Symbol *p)
     }
   }
   ALLOC(s, len);
-  snprintf(s,len,"[0x%x,'%s']",p,name ? name : NIL);
+  snprintf(s,len,"[%p,'%s']",p,name ? name : NIL);
   return s;
 }
 
@@ -456,7 +456,7 @@ ODB_print_symbols(FILE *fp)
   { /* Symbol table */
     ODB_Symbol *p = ODB_start_symbol();
     for (; p != NULL; p = p->next) {
-      fprintf(fp,"symref=0x%x: name='%s', kind=(%d,%s), dval=%g, dname='%s', flag=0x%x\n",
+      fprintf(fp,"symref=%p: name='%s', kind=(%d,%s), dval=%g, dname='%s', flag=0x%x\n",
 	      p, p->name?p->name:NIL, 
 	      p->kind, ODB_keymap(p->kind),
 	      p->dval, p->dname ? p->dname : NIL,
@@ -468,7 +468,7 @@ ODB_print_symbols(FILE *fp)
     ODB_Type *p = ODB_start_type();
     for (; p != NULL; p = p->next) {
       char *s = symref(p->type);
-      fprintf(fp,"typeref=0x%x: symref=%s, nsym=%d, no_members=%d, bitstream=%d\n",
+      fprintf(fp,"typeref=%p: symref=%s, nsym=%d, no_members=%d, bitstream=%d\n",
 	      p, s, p->nsym, (int)p->no_members, (int)p->bitstream);
       FREE(s);
 
@@ -495,7 +495,7 @@ ODB_print_symbols(FILE *fp)
     ODB_Table *p = ODB_start_table();
     for (; p != NULL; p = p->next) {
       char *s = symref(p->table);
-      fprintf(fp,"tableref=0x%x: symref=%s, nsym=%d\n",
+      fprintf(fp,"tableref=%p: symref=%s, nsym=%d\n",
 	      p, s, p->nsym);
       FREE(s);
 
@@ -506,7 +506,7 @@ ODB_print_symbols(FILE *fp)
 	  ODB_Type *type = p->type[j];
 	  int linkmode;
 	  s = symref(type ? type->type : NULL);
-	  fprintf(fp,"\t0x%x : %s",type,s);
+	  fprintf(fp,"\t%p : %s",type,s);
 	  FREE(s);
 	  if (expname) {
 	    s = expname[j] ? expname[j] : NULL;
@@ -527,7 +527,7 @@ ODB_print_symbols(FILE *fp)
 	  fprintf(fp,"\tlink#%d, linkname='%s' ",j,s?s:NIL);
 	  if (p->link[j]) {
 	    s = symref(p->link[j]->table);
-	    fprintf(fp,": tableref=0x%x, symref=%s\n",
+	    fprintf(fp,": tableref=%p, symref=%s\n",
 		    p->link[j],s);
 	    FREE(s);
 	  }
@@ -544,13 +544,13 @@ ODB_print_symbols(FILE *fp)
     ODB_View *p = ODB_start_view();
     for (; p != NULL; p = p->next) {
       char *s = symref(p->view);
-      fprintf(fp,"viewref=0x%x: symref=%s\n",p, s);
+      fprintf(fp,"viewref=%p: symref=%s\n",p, s);
       FREE(s);
       fprintf(fp,"  : nselect=%d, nselect_all=%d, nfrom=%d, nwhere=%d, norderby=%d",
 	      p->nselect, p->nselect_all, p->nfrom, p->nwhere, p->norderby);
       fprintf(fp,", WHERE-code is %s",
 	      p->cond ? "present" : "NOT present");
-      if (p->cond) fprintf(fp," at 0x%x",p->cond);
+      if (p->cond) fprintf(fp," at %p",p->cond);
 
       if (p->nselect > 0) {
 	fprintf(fp,"  : symrefs(SELECT)=\n");
@@ -584,7 +584,7 @@ ODB_print_symbols(FILE *fp)
 	for (j=0; j<p->nfrom; j++) {
 	  ODB_Table *table = p->from[j];
 	  s = symref(table ? table->table : NULL);
-	  fprintf(fp,"\t0x%x : %s\n",table,s);
+	  fprintf(fp,"\t%p : %s\n",table,s);
 	  FREE(s);
 	}
       } /* if (p->nfrom > 0) */
@@ -1067,7 +1067,7 @@ ODB_copy_table(const ODB_Table *from, const char *name)
 	memcpy(new, from, sizeof(*new));
 	/*
 	  fprintf(stderr,
-		"$$$ copy_table: from=('%s' at 0x%x), to='%s' <i.e. '%s' at 0x%x>\n",
+		"$$$ copy_table: from=('%s' at %p), to='%s' <i.e. '%s' at %p>\n",
 		from->table->name, from,
 		name,
 		ptable->table->name, ptable);
@@ -1504,7 +1504,7 @@ ODB_link_massage()
 	CALLOC(ptcache,ODB_ntables);
 
 	if (debug) fprintf(stderr,
-			   "ptcache(ODB_ntables=%d) : Indirect LINKs (via ALIGN/ONELOOPER) : list=0x%x\n",
+			   "ptcache(ODB_ntables=%d) : Indirect LINKs (via ALIGN/ONELOOPER) : list=%p\n",
 			   ODB_ntables, list);
 
 	while (list) {
@@ -1617,7 +1617,7 @@ ODB_link_massage()
 	CALLOC(ptcache,ODB_ntables);
 
 	if (debug) fprintf(stderr,
-			   "ptcache(ODB_ntables=%d) : Iterate until convergence : saved_list=0x%x\n",
+			   "ptcache(ODB_ntables=%d) : Iterate until convergence : saved_list=%p\n",
 			   ODB_ntables, saved_list);
 	do {
 	  changed = 0;
@@ -2515,7 +2515,7 @@ ODB_popstr()
     POPSTACK(s,flag);
     if (stack_debug) {
       fprintf(stderr,
-	      "<<< ODB_popstr() = 0x%x ('%s') : flag=0x%x, flag_expected=0x%x\n",
+	      "<<< ODB_popstr() = %p ('%s') : flag=0x%x, flag_expected=0x%x\n",
 	      s?s:NULL,s?s:"(nil)",flag,flag_expected);
     }
     if (flag != flag_expected) stack_error("ODB_popstr(): flag != flag_expected");
@@ -2551,7 +2551,7 @@ ODB_popexpr()
     POPSTACK(expr,flag);
     if (stack_debug) {
       fprintf(stderr,
-	      "<<< ODB_popexpr() = 0x%x : flag=0x%x, flag_expected=0x%x\n",
+	      "<<< ODB_popexpr() = %p : flag=0x%x, flag_expected=0x%x\n",
 	      expr?expr:NULL,flag,flag_expected);
     }
     if (flag != flag_expected) stack_error("ODB_popexpr(): flag != flag_expected");
@@ -2570,7 +2570,7 @@ ODB_popFILE()
     POPSTACK(fp,flag);
     if (stack_debug) {
       fprintf(stderr,
-	      "<<< ODB_popFILE() = 0x%x : flag=0x%x, flag_expected=0x%x\n",
+	      "<<< ODB_popFILE() = %p : flag=0x%x, flag_expected=0x%x\n",
 	      fp?fp:NULL,flag,flag_expected);
     }
     if (flag != flag_expected) stack_error("ODB_popFILE(): flag != flag_expected");
@@ -2589,7 +2589,7 @@ ODB_popSYMBOL()
     POPSTACK(psym,flag);
     if (stack_debug) {
       fprintf(stderr,
-	      "<<< ODB_popSYMBOL() = 0x%x : flag=0x%x, flag_expected=0x%x\n",
+	      "<<< ODB_popSYMBOL() = %p : flag=0x%x, flag_expected=0x%x\n",
 	      psym?psym:NULL,flag,flag_expected);
     }
     if (flag != flag_expected) stack_error("ODB_popSYMBOL(): flag != flag_expected");
@@ -2608,7 +2608,7 @@ ODB_popSELECTEXPR()
     POPSTACK(sel,flag);
     if (stack_debug) {
       fprintf(stderr,
-	      "<<< ODB_popSELECTEXPR() = 0x%x : flag=0x%x, flag_expected=0x%x\n",
+	      "<<< ODB_popSELECTEXPR() = %p : flag=0x%x, flag_expected=0x%x\n",
 	      sel?sel:NULL,flag,flag_expected);
     }
     if (flag != flag_expected) stack_error("ODB_popSELECTEXPR(): flag != flag_expected");
@@ -2641,7 +2641,7 @@ ODB_pushstr(char *s)
   const unsigned int flag = 0x1;
   if (stack_first_time) check_stack_debug();
   if (stack_debug) {
-    fprintf(stderr,">>> ODB_pushstr(0x%x) '%s'\n",s?s:NULL,s?s:"(nil)");
+    fprintf(stderr,">>> ODB_pushstr(%p) '%s'\n",s?s:NULL,s?s:"(nil)");
   }
   PUSHSTACK(s,flag);
 }
@@ -2663,7 +2663,7 @@ ODB_pushexpr(ODB_Tree *expr)
   const unsigned int flag = 0x4;
   if (stack_first_time) check_stack_debug();
   if (stack_debug) {
-    fprintf(stderr,">>> ODB_pushexpr(0x%x)\n",expr?expr:NULL);
+    fprintf(stderr,">>> ODB_pushexpr(%p)\n",expr?expr:NULL);
   }
   PUSHSTACK(expr,flag);
 }
@@ -2674,7 +2674,7 @@ ODB_pushFILE(FILE *fp)
   const unsigned int flag = 0x8;
   if (stack_first_time) check_stack_debug();
   if (stack_debug) {
-    fprintf(stderr,">>> ODB_pushFILE(0x%x)\n",fp?fp:NULL);
+    fprintf(stderr,">>> ODB_pushFILE(%p)\n",fp?fp:NULL);
   }
   PUSHSTACK(fp,flag);
 }
@@ -2685,7 +2685,7 @@ ODB_pushSYMBOL(ODB_Symbol *psym)
   const unsigned int flag = 0x10;
   if (stack_first_time) check_stack_debug();
   if (stack_debug) {
-    fprintf(stderr,">>> ODB_pushSYMBOL(0x%x)\n",psym?psym:NULL);
+    fprintf(stderr,">>> ODB_pushSYMBOL(%p)\n",psym?psym:NULL);
   }
   PUSHSTACK(psym,flag);
 }
@@ -2696,7 +2696,7 @@ ODB_pushSELECTEXPR(ODB_SelectExpr *sel)
   const unsigned int flag = 0x20;
   if (stack_first_time) check_stack_debug();
   if (stack_debug) {
-    fprintf(stderr,">>> ODB_pushSELECTEXPR(0x%x)\n",sel?sel:NULL);
+    fprintf(stderr,">>> ODB_pushSELECTEXPR(%p)\n",sel?sel:NULL);
   }
   PUSHSTACK(sel,flag);
 }
@@ -3618,7 +3618,7 @@ ODB_oper(int what, void *p1, void *p2, void *p3, void *p4,
 
   if (debug) {
     fprintf(stderr,
-	    "0x%x = ODB_oper(what=%d i.e. %s [called from %s:%d], p1=0x%x, p2=0x%x, p3=0x%x, p4=0x%x)\n",
+	    "%p = ODB_oper(what=%d i.e. %s [called from %s:%d], p1=%p, p2=%p, p3=%p, p4=%p)\n",
 	    pnode, what, ODB_keymap(what), filename, lineno, p1, p2, p3, p4);
   }
 
@@ -3791,11 +3791,11 @@ ODB_oper(int what, void *p1, void *p2, void *p3, void *p4,
       }
       if (debug) {
 	fprintf(stderr,"what=ODB_QUERY (%d) near end ; fname='%s' :\n",what,fname);
-	fprintf(stderr,"p1 = 0x%x : poolmask = %s\n",p1,poolmask);
-	fprintf(stderr,"p2 = 0x%x : db = '%s'\n",p2,db);
-	fprintf(stderr,"p3 = 0x%x : query = '%s'\n",p3,query?query:NIL);
+	fprintf(stderr,"p1 = %p : poolmask = %s\n",p1,poolmask);
+	fprintf(stderr,"p2 = %p : db = '%s'\n",p2,db);
+	fprintf(stderr,"p3 = %p : query = '%s'\n",p3,query?query:NIL);
 	fprintf(stderr,"make_sort_unique = %d\n",(int)make_sort_unique);
-	fprintf(stderr,"p4 = 0x%x : numargs = %d (numargs+4 = %d)\n",p4,numargs,numargs+4);
+	fprintf(stderr,"p4 = %p : numargs = %d (numargs+4 = %d)\n",p4,numargs,numargs+4);
       }
       numargs += 4;
       pnode = ODBOPER2(ODB_FUNC, fname, &numargs); /* changed pnode !!!! */
@@ -5955,7 +5955,7 @@ ODB_setup_where(ODB_View *pview)
 	    pview->view->name,pview->andlen);
     for (j=0; j<pview->andlen; j++) {
       ODB_Tree *expr = pview->andlist[j].expr;
-      fprintf(stderr,"\t(%d) : addr=0x%x : maxfrom = %d (nfrom-1=%d, Views maxfrom=%d)\n",
+      fprintf(stderr,"\t(%d) : addr=%p : maxfrom = %d (nfrom-1=%d, Views maxfrom=%d)\n",
 	      j,
 	      expr, pview->andlist[j].maxfrom,
 	      nfrom - 1, pview->maxfrom);

@@ -4,18 +4,18 @@
 SUBROUTINE CPG_GPB_NHGEOGW( &
  !---------------------------------------------------------------------
  ! - INPUT .
- & KST,KEND,LDLDIAB,PRCORI, &
- & PRATATX,PRATATH,POROG,POROGL,POROGM,POROGLL,POROGMM,POROGLM, &
+ & KST,KEND,LDLDIAB,&
+ & YDGSGEOM,YDCSGEOM,POROG,POROGL,POROGM,POROGLL,POROGMM,POROGLM, &
  !---------------------------------------------------------------------
  ! - INPUT/OUTPUT .
  & PGFL,PGMV, &
  !---------------------------------------------------------------------
  ! - OUTPUT .
  & PRE0,PRE0L,PRE0M,PRE0F,PNHPRE0F,PNHPRE0H,PXYB0, &
- & PHI0,PHIF0,PHI0FL,PHI0FM,PRCP0,PRRED0,PCTY0,PGWFT0,PKENE0, &
- & PSGRTL,PSGRTM,PGPHL,PGPHM,PRT0L,PRT0M, &
+ & PHI0,PHIF0,PHI0FL,PHI0FM,PRCP0,PCTY0,PGWFT0,PKENE0, &
+ & PRT0L,PRT0M, &
  & PRE9,PRE9F,PNHPRE9F,PNHPRE9H,PXYB9,PHI9,PHIF9,PRCP9,PGWFT9, &
- & PTNDPD,PTNDVD,P3DIVG,PDBBC,&
+ & PATND,PDBBC,&
  & PNHXT0,PNHXT9,PQCHA0L,PQCHA0M)
 
 !**** *CPG_GPB_NHGEOGW* - Grid point calculations:
@@ -40,14 +40,8 @@ SUBROUTINE CPG_GPB_NHGEOGW( &
 !        KST       : first element of work.
 !        KEND      : last element of work.
 !        LDLDIAB   : .T. if complete physics is activated and predictor step.
-!        PRCORI    : f = 2 Omega sin(theta).
-!        PRATATX   : spherical geometry: zero
-!                    plane geometry: 2 S (sin(theta) - K_L)/(a cos(theta))
-!                    Used for curvature terms.
-!        PRATATH   : spherical geometry: 2 tan(theta_bne)/a
-!                    (theta_bne = tilted but not stretched sphere latitude)
-!                    plane geometry: 2 C (sin(theta) - K_L)/(a cos(theta))
-!                    Used for curvature terms.
+!        YDGSGEOM  : structure for geographical sphere horizontal geometry.
+!        YDCSGEOM  : structure for computational sphere horizontal geometry.
 !        POROG     : surface orography.
 !        POROGL    : zonal component of "grad(surf orography)"
 !        POROGM    : meridian component of "grad(surf orography)"
@@ -74,16 +68,9 @@ SUBROUTINE CPG_GPB_NHGEOGW( &
 !        PHI0FL    : zonal component of "grad (gz)" at t at full levels.
 !        PHI0FM    : meridian component of "grad (gz)" at t at full levels.
 !        PRCP0     : contains "cp", "R" and "Kap=R/Cp" at t.
-!        PRRED0    : reduced gas constant by (1.+Prond) in NH at t.
 !        PCTY0     : contains vertical velocities, vertical integral of divergence at t.
 !        PGWFT0    : [gw] at full layers at t.
 !        PKENE0    : kinetic energy at t.
-!        PSGRTL    : zonal component of the pressure force grad.
-!        PSGRTM    : merid. component of the pressure force grad.
-!        PGPHL     : zonal component of "gz" gradient
-!                    at half levels (cf. PHIHL in GPGRGEO (time t)).
-!        PGPHM     : meridian component of "gz" gradient
-!                    at half levels (cf. PHIHM in GPGRGEO (time t)).
 !        PRT0L     : zonal component of "grad RT" at full levels.
 !        PRT0M     : meridian component of "grad RT" at full levels.
 !        PRE9      : hydrostatic pressure "prehyd" at half levels at t-dt.
@@ -95,9 +82,7 @@ SUBROUTINE CPG_GPB_NHGEOGW( &
 !        PHIF9     : geopotential height "gz" at t-dt at full levels.
 !        PRCP9     : contains "cp", "R" and "Kap=R/Cp" at t-dt.
 !        PGWFT9    : [gw] at full layers at t-dt.
-!        PTNDPD    : [D(pressure departure variable)/Dt]_adiab
-!        PTNDVD    : [D(vertical divergence variable)/Dt]_adiab
-!        P3DIVG    : D3 at t (full levels).
+!        PATND     : adiabatic Lagrangian tendencies.
 !        PDBBC     : [D(gw)_surf/Dt]_adiab.
 !        PNHXT0    : term 'NHX' at t.
 !        PNHXT9    : term 'NHX' at t-dt.
@@ -128,10 +113,11 @@ SUBROUTINE CPG_GPB_NHGEOGW( &
 ! K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
 ! K. Yessad (Dec 2008): remove useless dummy arguments.
 ! K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
+! K. Yessad (Nov 2011): various contributions.
 ! End Modifications
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB 
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH  ,NPROMVC
@@ -139,12 +125,13 @@ USE YOMCT0   , ONLY : LTWOTL   ,LSPRT    ,LRUBC    ,LPC_FULL ,LRPLANE
 USE YOMCST   , ONLY : RD       ,RV
 USE YOMDYN   , ONLY : NCURRENT_ITER
 USE YOMDYNA  , ONLY : NPDVAR   ,NVDVAR   ,LGWOPT1 
-USE YOMGEM   , ONLY : VBF      ,VBH      ,VAH      ,VC       ,VDELB
+USE YOMGEM   , ONLY : TCSGEOM  ,YRVAB    ,YRVETA
+USE YOMGC    , ONLY : TGSGEOM
 USE YOM_YGFL , ONLY : YGFL     ,YQ
 USE YOMSIMPHL, ONLY : LSIMPH 
 USE YOMCVER  , ONLY : LVERTFE 
 USE YOMGMV   , ONLY : YT0      ,YT9      ,NDIMGMV
-USE INTDYN_MOD,ONLY : YYTVC    ,YYTCTY0  ,YYTXYBDER0,YYTRCP0  ,YYTRCP9  ,&
+USE INTDYN_MOD,ONLY : YYTVC    ,YYTTND   ,YYTCTY0  ,YYTXYBDER0,YYTRCP0  ,YYTRCP9  ,&
  & YYTXYB0  ,YYTXYB9
 
 !     ------------------------------------------------------------------
@@ -154,9 +141,8 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 LOGICAL           ,INTENT(IN)    :: LDLDIAB 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRATATX(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRATATH(NPROMA) 
+TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
+TYPE(TCSGEOM)     ,INTENT(IN)    :: YDCSGEOM
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(NPROMA) 
@@ -176,15 +162,10 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHI0(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHIF0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHI0FL(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHI0FM(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRCP0(NPROMA,NFLEVG,YYTRCP0%NDIM) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRRED0(NPROMNH,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRCP0(NPROMA,NFLEVG,YYTRCP0%NDIM)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCTY0(NPROMA,0:NFLEVG,YYTCTY0%NDIM)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGWFT0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKENE0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSGRTL(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSGRTM(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPHL(NPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPHM(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRT0L(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRT0M(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRE9(NPROMA,0:NFLEVG) 
@@ -196,9 +177,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHI9(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHIF9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRCP9(NPROMA,NFLEVG,YYTRCP9%NDIM)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGWFT9(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTNDPD(NPROMNH,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTNDVD(NPROMNH,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: P3DIVG(NPROMNH,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PATND(NPROMA,NFLEVG,YYTTND%NDIM)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDBBC(NPROMNH)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNHXT0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNHXT9(NPROMA,NFLEVG)
@@ -245,6 +224,11 @@ REAL(KIND=JPRB) :: ZVAL(NPROMNH)
 REAL(KIND=JPRB) :: ZTNDGWF_LAP(NPROMNH,NFLEVG)
 REAL(KIND=JPRB) :: ZTNDGWF_OTH(NPROMNH,NFLEVG)
 REAL(KIND=JPRB) :: ZGMV(NPROMNH,NFLEVG)
+REAL(KIND=JPRB) :: ZSGRTL(NPROMA,NFLEVG) 
+REAL(KIND=JPRB) :: ZSGRTM(NPROMA,NFLEVG) 
+REAL(KIND=JPRB) :: Z3DIVG(NPROMNH,NFLEVG)
+REAL(KIND=JPRB) :: ZGPHL(NPROMA,0:NFLEVG)
+REAL(KIND=JPRB) :: ZGPHM(NPROMA,0:NFLEVG)
 
 REAL(KIND=JPRB) :: ZDUHO(NPROMNH,0:NFLEVG)   ! useless output dummy arg
 REAL(KIND=JPRB) :: ZDUMI(NPROMNH)            ! useless input dummy arg
@@ -257,6 +241,8 @@ REAL(KIND=JPRB) :: ZERO(NPROMA,0:NFLEVG)     ! contains 0
 REAL(KIND=JPRB) :: ZERO3(NPROMA,NFLEVG,3)    ! contains 0
 REAL(KIND=JPRB) :: ZW1F(NPROMNH,NFLEVG)      ! work array nr1 at full levels
 REAL(KIND=JPRB) :: ZW2F(NPROMNH,NFLEVG)      ! work array nr2 at full levels
+
+REAL(KIND=JPRB) :: ZRCV
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -271,19 +257,18 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gnh_tndlagadiab_gw.intfb.h"
 #include "gnh_tndlagadiab_spd.intfb.h"
 #include "gnh_tndlagadiab_uvs.intfb.h"
+#include "gp_tndlagadiab_uv_geogw.intfb.h"
 #include "gpcty.intfb.h"
 #include "gpgeo.intfb.h"
 #include "gpgrgeo.intfb.h"
 #include "gpgrp.intfb.h"
 #include "gpgrxyb.intfb.h"
 #include "gpgw.intfb.h"
-#include "gppref.intfb.h"
-#include "gppreh.intfb.h"
+#include "gphpre.intfb.h"
 #include "gprcp.intfb.h"
 #include "gprt.intfb.h"
 #include "gpuvs.intfb.h"
 #include "gpxx.intfb.h"
-#include "gpxyb.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -314,19 +299,13 @@ LLVERCOR=.FALSE.
 !      3.1         TIME t0 CALCULATIONS
 !---------------------------------------------------
 
-!*     3.1.1 COMPUTE HALF-LAYER HYDROSTATIC PRESSURE.
+!*     3.1.1 COMPUTE PRE0, PXYB0, PRE0F.
 
-CALL GPPREH(NPROMA,KST,KEND,NFLEVG,VAH,VBH,PRE0)
-
-!*     3.1.2 COMPUTE AUXILIARY ARRAYS RELATED TO THE VERTICAL
-!            AND FULL-LAYER HYDROSTATIC PRESSURE.
-
-CALL GPXYB(NPROMA,KST,KEND,NFLEVG,VDELB,VC,PRE0,&
- & PXYB0(1,1,YYTXYB0%M_DELP),PXYB0(1,1,YYTXYB0%M_RDELP),PXYB0(1,1,YYTXYB0%M_LNPR),PXYB0(1,1,YYTXYB0%M_ALPH),&
- & PXYB0(1,1,YYTXYB0%M_RTGR),PXYB0(1,1,YYTXYB0%M_RPRE),PXYB0(1,1,YYTXYB0%M_RPP))  
-CALL GPPREF(NPROMA,KST,KEND,NFLEVG,PXYB0(1,1,YYTXYB0%M_ALPH),PRE0,PRE0F)
+CALL GPHPRE(NPROMA,NFLEVG,KST,KEND,YRVAB,PRE0,PXYB=PXYB0,PRESF=PRE0F)
 
 IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
+
+!*     3.1.2 COMPUTE ZRPRE0F AND ZXYBDER0.
 
   IF(LVERTFE) THEN
     DO JLEV=1,NFLEVG
@@ -335,7 +314,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
       ENDDO
     ENDDO
   ENDIF
-  CALL GPGRXYB(NPROMA,KST,KEND,NFLEVG,.FALSE.,VC,VBH,PRE0L,PRE0M,PXYB0,ZXYBDER0)
+  CALL GPGRXYB(NPROMA,KST,KEND,NFLEVG,.FALSE.,YRVAB,PRE0L,PRE0M,PXYB0,ZXYBDER0)
 
 !*     3.1.3 COMPUTE "R", "Cp" AND "kap=R/Cp".
 
@@ -369,10 +348,6 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
    & PNHPRE0F,ZNHPPI0,ZRNHPPI0,ZPDEP0, &
    & PLNPR=PXYB0(1,1,YYTXYB0%M_LNPR),PRT=ZRT0,POROG=POROG,PHIHYD=ZPHIHYDF)
 
-  DO JLEV=1,NFLEVG
-    PRRED0(KST:KEND,JLEV)=PRCP0(KST:KEND,JLEV,YYTRCP0%M_R)/ZNHPPI0(KST:KEND,JLEV)
-  ENDDO
-
   CALL GNHPREH(NPROMA,NFLEVG,KST,KEND,PGMV(1,1,YT0%MSPD),PRE0, &
    & PXYB0(1,1,YYTXYB0%M_DELP),PXYB0(1,1,YYTXYB0%M_LNPR),ZNHPPI0,PNHPRE0H,ZDELNHPRE0)
 
@@ -399,7 +374,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 !            Computation of the vertical velocities "etapt (d prehyd / d eta)"
 !            and "omega/prehyd".
 
-  CALL GPCTY(NPROMA,NPROMVC,KST,KEND,NFLEVG,LLVERCOR,LRUBC,VDELB,VBH,&
+  CALL GPCTY(NPROMA,NPROMVC,KST,KEND,NFLEVG,LLVERCOR,LRUBC,YRVAB,YRVETA,&
    & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MDIV),PGMV(1,1,YT0%MEDOT),&
    & PXYB0,PRE0L,PRE0M,ZDUM_VCRS,ZRPRE0F,PCTY0)
 
@@ -470,13 +445,13 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
   CALL GPGRP(LLVERCOR,NPROMA,NPROMVC,NPROMNH,KST,KEND,NFLEVG, &
    & ZRT0,PRT0L,PRT0M,PRE0L,PRE0M,PXYB0,ZXYBDER0, &
    & ZDELNHPRE0,ZLNNHPREF0L,ZLNNHPREF0M,ZRNHPPI0,PQCHA0L,PQCHA0M, &
-   & PGPHL,PGPHM,PHI0FL,PHI0FM, &
+   & ZGPHL,ZGPHM,PHI0FL,PHI0FM, &
    & ZERO3,ZERO(1,1),ZERO(1,1),ZERO(1,1),&
-   & PSGRTL,PSGRTM,ZSGRTSL,ZSGRTSM)  
+   & ZSGRTL,ZSGRTM,ZSGRTSL,ZSGRTSM)  
 
 !*     3.1.13 COMPUTES TERM "NHX".
 
-  CALL GPXX(NFLEVG,NPROMA,KST,KEND,PGPHL,PGPHM,PHI0FL,PHI0FM, &
+  CALL GPXX(NFLEVG,NPROMA,KST,KEND,ZGPHL,ZGPHM,PHI0FL,PHI0FM, &
    & PXYB0(1,1,YYTXYB0%M_LNPR),ZNHPPI0,PGMV(1,1,YT0%MT),PRCP0(1,1,YYTRCP0%M_R), &
    & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),ZDUHI,ZDUHI,PNHXT0)
 
@@ -556,13 +531,21 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 !*     3.1.18 COMPUTES D3.
 
   CALL GNHD3(NFLEVG,NPROMA,KST,KEND, &
-   & PGMV(1,1,YT0%MDIV),PNHXT0,ZDVER0,PRCP0(1,1,YYTRCP0%M_R),P3DIVG)
+   & PGMV(1,1,YT0%MDIV),PNHXT0,ZDVER0,PRCP0(1,1,YYTRCP0%M_R),Z3DIVG)
 
-!*     3.1.20 COMPUTES [D V_surf/Dt].
+!*     3.1.20a COMPUTES [D V/Dt].
+
+  CALL GP_TNDLAGADIAB_UV_GEOGW(KST,KEND,YDGSGEOM%RCORI,YDGSGEOM%GNORDL,YDGSGEOM%GNORDM,&
+   & ZSGRTL,ZSGRTM,&
+   & PGMV,PATND(1,1,YYTTND%M_TNDU),PATND(1,1,YYTTND%M_TNDV),&
+   & PATND(1,1,YYTTND%M_TNDU_NOC),PATND(1,1,YYTTND%M_TNDV_NOC),&
+   & PATND(1,1,YYTTND%M_TNDASRU),PATND(1,1,YYTTND%M_TNDASRV))
+
+!*     3.1.20b COMPUTES [D V_surf/Dt].
 
   IF (NVDVAR==5) THEN
     CALL GNH_TNDLAGADIAB_UVS(NPROMA,KST,KEND,LRPLANE, &
-     & PRCORI,ZDUMI,PRATATX,PRATATH,ZDUMI,ZDUMI,ZUS0,ZVS0,ZSGRTSL,ZSGRTSM,ZDUMI, &
+     & YDGSGEOM%RCORI,ZDUMI,YDCSGEOM%RATATX,YDCSGEOM%RATATH,ZDUMI,ZDUMI,ZUS0,ZVS0,ZSGRTSL,ZSGRTSM,ZDUMI, &
      & ZTNDUS,ZTNDVS)
   ENDIF
 
@@ -585,15 +568,24 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 !*     3.1.22 COMPUTES [D(pressure departure variable)/Dt].
 
   CALL GNH_TNDLAGADIAB_SPD(NFLEVG,NPROMA,KST,KEND, &
-   & PRCP0(1,1,YYTRCP0%M_KAP),P3DIVG,PCTY0(1,1,YYTCTY0%M_VVEL),PGWFT0, &
+   & PRCP0(1,1,YYTRCP0%M_KAP),Z3DIVG,PCTY0(1,1,YYTCTY0%M_VVEL),PGWFT0, &
    & PCTY0(1,0,YYTCTY0%M_EVEL),PXYB0(1,1,YYTXYB0%M_RDELP),PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),POROG,POROGL,POROGM, &
-   & PTNDPD)
+   & PATND(1,1,YYTTND%M_TNDPD))
 
 !*     3.1.23 COMPUTES [D(vertical divergence variable)/Dt].
 
   DO JLEV=1,NFLEVG
     DO JROF=KST,KEND
-      PTNDVD(JROF,JLEV)=ZTNDGWF_LAP(JROF,JLEV)+ZTNDGWF_OTH(JROF,JLEV)
+      PATND(JROF,JLEV,YYTTND%M_TNDVD)=ZTNDGWF_LAP(JROF,JLEV)+ZTNDGWF_OTH(JROF,JLEV)
+    ENDDO
+  ENDDO
+
+!*     3.1.24 COMPUTES [DT/Dt].
+
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KEND
+      ZRCV=1.0_JPRB/(1.0_JPRB-PRCP0(JROF,JLEV,YYTRCP0%M_KAP))-1.0_JPRB
+      PATND(JROF,JLEV,YYTTND%M_TNDT)=-ZRCV*PGMV(JROF,JLEV,YT0%MT)*Z3DIVG(JROF,JLEV)
     ENDDO
   ENDDO
 
@@ -605,17 +597,9 @@ ENDIF
 
 IF(.NOT.LTWOTL .AND. NCURRENT_ITER == 0) THEN
 
-!*     3.2.1 COMPUTE HALF-LAYER HYDROSTATIC PRESSURE.
+!*     3.2.1 COMPUTE PRE9, PXYB9, PRE9F.
 
-  CALL GPPREH(NPROMA,KST,KEND,NFLEVG,VAH,VBH,PRE9)
-
-!*     3.2.2 COMPUTE AUXILIARY ARRAYS RELATED TO THE VERTICAL
-!            AND FULL-LAYER HYDROSTATIC PRESSURE.
-
-  CALL GPXYB(NPROMA,KST,KEND,NFLEVG,VDELB,VC,PRE9,&
-   & PXYB9(1,1,YYTXYB9%M_DELP),PXYB9(1,1,YYTXYB9%M_RDELP),PXYB9(1,1,YYTXYB9%M_LNPR),PXYB9(1,1,YYTXYB9%M_ALPH),&
-   & PXYB9(1,1,YYTXYB9%M_RTGR),PXYB9(1,1,YYTXYB9%M_RPRE),PXYB9(1,1,YYTXYB9%M_RPP))  
-  CALL GPPREF(NPROMA,KST,KEND,NFLEVG,PXYB9(1,1,YYTXYB9%M_ALPH),PRE9,PRE9F)
+  CALL GPHPRE(NPROMA,NFLEVG,KST,KEND,YRVAB,PRE9,PXYB=PXYB9,PRESF=PRE9F)
 
 !*     3.2.3 COMPUTE "R", "Cp" AND "kap=R/Cp".
 
@@ -679,7 +663,7 @@ IF(.NOT.LTWOTL .AND. NCURRENT_ITER == 0) THEN
 !*     3.2.13 COMPUTES TERM "NHX".
 
   ! caution: must use "R" and "pre/prehyd" at time t.
-  CALL GPXX(NFLEVG,NPROMA,KST,KEND,PGPHL,PGPHM,PHI0FL,PHI0FM, &
+  CALL GPXX(NFLEVG,NPROMA,KST,KEND,ZGPHL,ZGPHM,PHI0FL,PHI0FM, &
    & PXYB9(1,1,YYTXYB9%M_LNPR),ZNHPPI0,PGMV(1,1,YT9%MT),PRCP0(1,1,YYTRCP0%M_R), &
    & PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),ZDUHI,ZDUHI,PNHXT9)
 

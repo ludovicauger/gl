@@ -6,6 +6,12 @@ SUBROUTINE SUGEM1B
 !     --------
 !           Initialize geometry
 
+!        Initialize some quantities of YOMGEM:
+!         * part 1: R4JP,RC2P1,RC2M1,RCOR0,RCOR1
+!         * part 2: NLOEN,NMEN,NMENTC
+!         * part 3: NSTAGP,NTSTAGP
+!         * Part 4: TEQK,TEQC,TEQK.
+
 !**   Interface.
 !     ----------
 !        *CALL* *SUGEM1B
@@ -43,6 +49,10 @@ SUBROUTINE SUGEM1B
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Modified: 05-03-01 F. Bouyssel (REFLRHC, TEQH).
 !      K. Yessad (Aug 2009): prune conf 912; externalise conf 911.
+!      G. Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TCSGEOM and TCSGLEG
+!      K. Yessad (jul 2011): move YRGSGEOM and YRCSGEOM calculations in SUGEM2.
+!      K. Yessad (jul 2011): reorder calculations for better consistency LAM/global model.
+!      K. Yessad (dec 2011): ensure consistency with LAM model (comments); rm useless RCOR2.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -50,10 +60,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RPI      ,RA
 USE YOMDIM   , ONLY : NDGLG    ,NDGLL    ,NDGSAL   ,NDGENL   ,NTCMAX   ,NDLON
-USE YOMGEM   , ONLY : RATATH   ,RATATX   ,NLOEN    ,NLOENG   ,&
- & NMEN     ,NMENTC   ,NMENG    ,NSTAGP   ,NGPTOT   ,RMUCEN   ,RSTRET   ,&
+USE YOMGEM   , ONLY : NLOEN    ,NLOENG   ,&
+ & NMEN     ,NMENTC   ,NMENG    ,NSTAGP   ,RMUCEN   ,RSTRET   ,&
  & R4JP     ,RC2P1    ,RC2M1    ,RCOR0    ,RCOR1    ,&
- & RCOR2    ,REFLCAPE ,REFLKUO  ,REFLRHC  ,TEQC     ,TEQK     ,TEQH
+ & REFLCAPE ,REFLKUO  ,REFLRHC  ,TEQC     ,TEQK     ,TEQH
 USE YOMCT0   , ONLY : NPRINTLEV,LOUTPUT  ,LALLOPR  ,LRETCFOU ,LWRTCFOU   
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : MY_REGION_EW   ,MYSETW   ,NPTRLS   ,NSTA     ,&
@@ -76,8 +86,39 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUGEM1B',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
+!*       1.     Initialize constants
+!                --------------------
+
+! ky: LAM counterpart of these calculations is in part 1 of SUEGEM1B.
+
+R4JP=(4._JPRB*REAL(NDGLG,JPRB)+2)/(4._JPRB*RPI)
+ZC=RSTRET
+RC2P1=ZC*ZC+1.0_JPRB
+RC2M1=ZC*ZC-1.0_JPRB
+! if c > 1. :
+! RCOR0/sin(latP)= a/b + (1-(a/b)**2)*ln(sqrt((a+b)/(a-b)))
+! RCOR1/sin(latP)= sqrt(3)* (1-(a/b)**2) * (1-(a/b)*ln(sqrt((a+b)/(a-b))) )
+! if c = 1. :
+! RCOR0= 0
+! RCOR1= sin(latP)/sqrt(3)
+! a=(c+1/c)/2 ; b=(c-1/c)/2 ; latP = latitude of the pole on the real sphere
+IF (ABS(RSTRET-1.0_JPRB) < 1.E-14_JPRB) THEN
+  RCOR0=0._JPRB
+  RCOR1=RMUCEN/SQRT(3._JPRB)
+ELSE
+  ZX=RC2P1/RC2M1
+  RCOR0=RMUCEN*(ZX+(1.0_JPRB-ZX*ZX)*LOG(ZC))
+  RCOR1=RMUCEN*SQRT(3._JPRB)*(1.0_JPRB-ZX*ZX)*(1.0_JPRB-ZX*LOG(ZC))
+ENDIF
+WRITE(UNIT=NULOUT,FMT='('' CORIOLIS EXPANSION : '',&
+ & ''RCOR0 = '',E13.7,''  RCOR1 = '',E13.7)') RCOR0,RCOR1
+
+!     ------------------------------------------------------------------
+
 !*       2.    Initialize NLOEN, NMEN, NMENTC.
 !              -------------------------------
+
+! ky: LAM counterpart of these calculations is in part 2 of SUEGEM1B.
 
 ISTAL=1
 IENDL=NDGLL
@@ -85,8 +126,8 @@ IENDL=NDGLL
 ! * Compute NMEN and NLOEN:
 DO JGL=ISTAL,IENDL
   IGLGLO = NPTRLS(MYSETW)+JGL-1
-  NMEN(JGL) = NMENG(IGLGLO)
-  NLOEN(JGL) = NLOENG(IGLGLO)
+  NMEN(JGL)=NMENG(IGLGLO)
+  NLOEN(JGL)=NLOENG(IGLGLO)
 ENDDO
 
 ! * Compute NMENTC:
@@ -166,15 +207,7 @@ TEQK=REFLKUO*NDLON/(2.0_JPRB*RPI*RA)
 TEQC=REFLCAPE*NDLON/(2.0_JPRB*RPI*RA)
 TEQH=REFLRHC*NDLON/(2.0_JPRB*RPI*RA)
 
-WRITE(UNIT=NULOUT,FMT='(4(A,E16.7))')&
- & ' REFLKUO= ',REFLKUO,' TEQK= ',TEQK,&
- & ' REFLCAPE= ',REFLCAPE,' TEQC= ',TEQC,&
- & ' REFLRHC= ',REFLRHC,' TEQH= ',TEQH  
-
-!     ------------------------------------------------------------------
-
-!*       5.     Compute NSTAGP
-!               --------------
+! ky: LAM counterpart of these calculations is in part 3 of SUEGEM1B.
 
 ISTALAT=NDGSAL
 IENDLAT=NDGENL
@@ -204,31 +237,18 @@ ENDIF
 !*       6.     Compute the curvature terms RATATH and RATATX.
 !               ----------------------------------------------
 
-!*       6.1    allocation of RATATH and RATATX.
+! ky: LAM counterpart of these calculations is in part 4 of SUEGEM1B.
+!     In case of modification consistency must be checked between SUEGEM1B and SUGEM1B.
 
-ALLOCATE(RATATH (NGPTOT))
-IF(LLP)WRITE(IU,9) 'RATATH   ',SIZE(RATATH   ),SHAPE(RATATH   )
-ALLOCATE(RATATX (NGPTOT))
-IF(LLP)WRITE(IU,9) 'RATATX   ',SIZE(RATATX   ),SHAPE(RATATX   )
-9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+!     Constant TEQC, TEQK, TEQH used as a threshold in the physics for inhibating convection.
+TEQK=REFLKUO*NDLON/(2.0_JPRB*RPI*RA)
+TEQC=REFLCAPE*NDLON/(2.0_JPRB*RPI*RA)
+TEQH=REFLRHC*NDLON/(2.0_JPRB*RPI*RA)
 
-!*       6.2    computation of RATATH and RATATX for non extrapolar latitudes.
-
-ISTALAT=NDGSAL
-IENDLAT=NDGENL
-
-IROF=0
-DO JGLLOC = ISTALAT,IENDLAT
-  IGL=MYLATS(JGLLOC)
-  IROF=NSTAGP(JGLLOC)-1
-  DO JLON = NSTA(NPTRFLOFF+JGLLOC,MY_REGION_EW),&
-     & NSTA(NPTRFLOFF+JGLLOC,MY_REGION_EW)+&
-     & NONL(NPTRFLOFF+JGLLOC,MY_REGION_EW)-1  
-    IROF=IROF+1
-    RATATH(IROF)=(RC2M1+RMU(IGL)*RC2P1)/(RSTRET*RA*RSQM2(IGL))
-    RATATX(IROF) = 0.0_JPRB
-  ENDDO
-ENDDO
+WRITE(UNIT=NULOUT,FMT='(6(A,E16.7))')&
+ & ' REFLKUO= ',REFLKUO,' TEQK= ',TEQK,&
+ & ' REFLCAPE= ',REFLCAPE,' TEQC= ',TEQC,&
+ & ' REFLRHC= ',REFLRHC,' TEQH= ',TEQH
 
 !     ------------------------------------------------------------------
 

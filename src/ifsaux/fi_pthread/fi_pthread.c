@@ -32,7 +32,7 @@ void fi_pthread_mutex_new_ (void ** pmutex)
   *pmutex = mutex;
 
   FI_PTHREAD_DEBUG (
-    printf ("pthread_mutex_init (0x%llx) @%d\n", mutex, pthread_self ());
+    printf ("pthread_mutex_init (%p) @%d\n", mutex, (int)pthread_self ());
     fflush (stdout);
   );
 }
@@ -42,7 +42,7 @@ void fi_pthread_mutex_destroy_ (void ** pmutex)
   pthread_mutex_t * mutex = *pmutex;
 
   FI_PTHREAD_DEBUG (
-    printf ("pthread_mutex_destroy (0x%llx) @%d\n", mutex, pthread_self ());
+    printf ("pthread_mutex_destroy (%p) @%d\n", mutex, (int)pthread_self ());
     fflush (stdout);
   );
 
@@ -56,7 +56,7 @@ void fi_pthread_mutex_lock_ (void ** pmutex)
   pthread_mutex_t * mutex = *pmutex;
 
   FI_PTHREAD_DEBUG (
-    printf ("pthread_mutex_lock (0x%llx) @%d\n", mutex, pthread_self ());
+    printf ("pthread_mutex_lock (%p) @%d\n", mutex, (int)pthread_self ());
     fflush (stdout);
   );
 
@@ -68,7 +68,7 @@ void fi_pthread_mutex_unlock_ (void ** pmutex)
   pthread_mutex_t * mutex = *pmutex;
 
   FI_PTHREAD_DEBUG (
-    printf ("pthread_mutex_unlock (0x%llx) @%d\n", mutex, pthread_self ());
+    printf ("pthread_mutex_unlock (%p) @%d\n", mutex, (int)pthread_self ());
     fflush (stdout);
   );
 
@@ -82,7 +82,7 @@ void fi_pthread_cond_new_ (void ** pcond)
   *pcond = cond;
 
   FI_PTHREAD_DEBUG (
-    printf ("pthread_cond_init (0x%llx) @%d\n", cond, pthread_self ());
+    printf ("pthread_cond_init (%p) @%d\n", cond, (int)pthread_self ());
     fflush (stdout);
   );
 }
@@ -92,7 +92,7 @@ void fi_pthread_cond_destroy_ (void ** pcond)
   pthread_cond_t * cond = *pcond;
 
   FI_PTHREAD_DEBUG (
-    printf ("pthread_cond_destroy (0x%llx) @%d\n", cond, pthread_self ());
+    printf ("pthread_cond_destroy (%p) @%d\n", cond, (int)pthread_self ());
     fflush (stdout);
   );
 
@@ -107,7 +107,7 @@ void fi_pthread_cond_wait_ (void ** pcond, void ** pmutex)
   pthread_mutex_t * mutex = *pmutex;
 
   FI_PTHREAD_DEBUG (
-    printf ("pthread_cond_wait (0x%llx, 0x%llx) @%d\n", cond, mutex, pthread_self ());
+    printf ("pthread_cond_wait (%p, %p) @%d\n", cond, mutex, (int)pthread_self ());
     fflush (stdout);
   );
 
@@ -119,7 +119,7 @@ void fi_pthread_cond_broadcast_ (void ** pcond)
   pthread_cond_t * cond = *pcond;
 
   FI_PTHREAD_DEBUG (
-    printf ("pthread_cond_broadcast (0x%llx) @%d\n", cond, pthread_self ());
+    printf ("pthread_cond_broadcast (%p) @%d\n", cond, (int)pthread_self ());
     fflush (stdout);
   );
 
@@ -134,7 +134,7 @@ void fi_pthread_create_ (void ** pthread, void * (*func)(void *), void * arg)
   pthread_t * thread = (pthread_t*)malloc (sizeof (pthread_t));
 
   FI_PTHREAD_DEBUG (
-    printf ("pthread_create (0x%llx, 0x%llx, 0x%llx, 0x%llx) @%d\n", thread, NULL, func, arg, pthread_self ());
+    printf ("pthread_create (%p, %p, %p, %p) @%d\n", thread, NULL, func, arg, (int)pthread_self ());
     fflush (stdout);
   );
 
@@ -161,7 +161,7 @@ void fi_pthread_join_ (void ** pthread)
   void * retval;
 
   FI_PTHREAD_DEBUG (
-    printf ("pthread_join (0x%llx, 0x%llx) @%d\n", thread, &retval, pthread_self ());
+    printf ("pthread_join (%p, %p) @%d\n", thread, &retval, (int)pthread_self ());
     fflush (stdout);
   );
 
@@ -172,7 +172,7 @@ void fi_pthread_join_ (void ** pthread)
 void fi_pthread_exit_ ()
 {
   FI_PTHREAD_DEBUG (
-    printf ("pthread_exit () @%d\n", pthread_self ());
+    printf ("pthread_exit () @%d\n", (int)pthread_self ());
     fflush (stdout);
   );
   pthread_exit (NULL);

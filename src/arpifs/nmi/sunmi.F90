@@ -38,6 +38,8 @@ SUBROUTINE SUNMI
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M. Drusch   : 07-02-01 introduce nconf 302
+!      K. Yessad (Feb 2012): use LRSHW, LR3D.
+!      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -53,32 +55,39 @@ USE YOMNMIA  , ONLY : FILTR    ,NLEX     ,NITNMI   ,&
  & LRSPSL   ,LCONMO   ,LCOIMP   ,LCOTYGR  ,&
  & LNOINI   ,LICONV   ,LNMIPR   ,&
  & LNMIFF   ,LASSI    ,NFILTM  
-USE YOMCT0   , ONLY : NCONF    ,LSLAG    
+USE YOMCT0   , ONLY : LRSHW    ,LR3D     ,NCONF    ,LSLAG    
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMVAR   , ONLY : LJCNMI   ,LJCNMTL
 USE YOMINI   , ONLY : NEINI
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) ::  J
 
-LOGICAL :: LL2D, LL3D, LL4, LL5, LL6
+LOGICAL :: LL4, LL5, LL6
 
 REAL(KIND=JPRB) :: ZFILT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
 #include "namnmi.h"
 
-!      -----------------------------------------------------------------
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUNMI',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !        1.    Initialize YOMNMIA - Default values
 !              ------------------------------------
 
+NFILTM=0
+
 ! First, Meteo-France defaults
-IF (LHOOK) CALL DR_HOOK('SUNMI',0,ZHOOK_HANDLE)
 IF (.NOT.LECMWF) THEN
 
 !      1.1 General variables
@@ -211,8 +220,6 @@ IF (.NOT.LECMWF) NVMODM = NVMOD
 LL4     = .FALSE.
 LL5     = .FALSE.
 LL6     = .FALSE.
-LL2D    = .FALSE.
-LL3D    = .FALSE.
 
 !     ------------------------------------------------------------------
 
@@ -281,14 +288,11 @@ IF (ZFILT == 0.0_JPRB)CALL ABOR1(' NAMNMI : STUPID VALUES IN FILTR')
 !      3.2 Initialization requested
 
 ! configuration
-LL2D=NCONF == 201.OR.NCONF == 421.OR.NCONF == 521
-LL3D=NCONF == 1.OR.NCONF == 131.OR.NCONF == 302 &
- & .OR.NCONF == 401.OR.NCONF == 501.OR.NCONF == 601.OR.NCONF == 801  
 
 IF (LNMIRQ.OR.NCONF == 131) THEN
 
 ! check configuration
-  IF (.NOT.(LL2D.OR.LL3D))&
+  IF (.NOT.(LRSHW.OR.LR3D))&
    & CALL ABOR1(' NMI NOT CODED FOR THIS CONFIGURATION !')  
 
   LNPROJ = .FALSE.
@@ -306,13 +310,13 @@ IF (LNMIRQ.OR.NCONF == 131) THEN
     IF (NITNMI < 1.AND. .NOT.LICONV)&
      & CALL ABOR1(' NNMI : AT LEAST 1 ITERATION REQUIRED !')  
 ! 2d nnmi --> adiabatic
-    IF (LL2D) THEN
+    IF (LRSHW) THEN
       LRSPSL = .FALSE.
     ENDIF
 ! linear NMI --> adiabatic
   ELSEIF (LNMI) THEN
 ! 3d lnmi performed with LNPROJ=LRPROJ=.TRUE.
-    IF (LL3D) THEN
+    IF (LR3D) THEN
       LL5 = .TRUE.
       LNMIRQ = .FALSE.
       LNPROJ = .TRUE.
@@ -327,7 +331,7 @@ ENDIF
 !      3.3 Projection requested
 
 IF (LNPROJ) THEN
-  IF (LL2D)CALL ABOR1(' PROJECTION PERFORMED WITH LNMI IF 2D !')
+  IF (LRSHW)CALL ABOR1(' PROJECTION PERFORMED WITH LNMI IF 2D !')
   IF (.NOT.LRPROJ.AND..NOT.LGPROJ)&
    & CALL ABOR1(' NAMNMI : TYPE OF PROJECTION NOT CHOSEN')  
 ENDIF

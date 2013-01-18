@@ -42,13 +42,14 @@ SUBROUTINE SUPHMPA(KULOUT)
 !           E. BAZILE : 01-09-2006 : Modified for LCVPPKF.
 !        Y. Seity : 28-March-2007 Move chemistry setup under suphmse       
 !        O.Riviere: 01/10/2008 removal of call to now obsolete aro_iniapft
+!        S.Riette: 24 Aug 2011 add call to AROINI_NEB
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDYN, ONLY : TSTEP
-USE YOMPARAR, ONLY : NSPLITR,NSV,LOWARM,LAROBU_ENABLE,NRR,CMICRO
+USE YOMPARAR, ONLY : NSPLITR,NSV,LOWARM,LAROBU_ENABLE,NRR,CMICRO,CSEDIM,CMF_UPDRAFT,XLINI
 USE YOMARPHY, ONLY : LMICRO,LTURB,LKFBCONV,LMFSHAL,LMPA
 USE YOMPHY, ONLY : LCVPPKF
 USE YOMLDDH   , ONLY : LSDDH
@@ -80,7 +81,10 @@ CHARACTER (LEN=4)   :: CLTURB     ! Kind of turbulence parameterization
 CHARACTER (LEN=4)   :: CLTURBDIM  ! dimensionality of the turbulence scheme
 CHARACTER (LEN=4)   :: CLRAD      ! Kind of radiation scheme
 CHARACTER (LEN=4)   :: CLDCONV    ! Kind of deep convection scheme
+CHARACTER (LEN=4)   :: CLSCONV    ! Kind of shallow convection scheme
 CHARACTER (LEN=4)   :: CLCLOUD    ! Kind of microphysical scheme
+CHARACTER (LEN=4)   :: CLMET_ADV_SCHEME ! type of advection scheme for meteorological scalar variables
+CHARACTER (LEN=4)   :: CLSV_ADV_SCHEME  ! type of advection scheme for tracer scalar variables
 
 !     ------------------------------------------------------------------
 
@@ -103,7 +107,7 @@ CALL AROINI_CSTMNH (KULOUT,LTWOTL,.NOT.LMAP)
 !       2. Initialisation for microphysics scheme
 
 ZTSTEP=TSTEP
-CALL AROINI_MICRO (KULOUT,ZTSTEP,LOWARM,CMICRO,NSPLITR) 
+CALL AROINI_MICRO (KULOUT,ZTSTEP,LOWARM,CMICRO,NSPLITR,CSEDIM)
 
 !       3. Initialisation of Budget
 
@@ -124,7 +128,10 @@ ENDIF
  
 CLUOUT     = 'AIBUO'
 CLRAD      = 'NONE'
- 
+CLSCONV    = CMF_UPDRAFT
+CLMET_ADV_SCHEME='XXXX'
+CLSV_ADV_SCHEME='XXXX'
+
 IF(LKFBCONV.OR.LCVPPKF) THEN
   CLDCONV    = 'KAFR'
 ELSE
@@ -147,7 +154,8 @@ ENDIF
  
 IF (LMPA.AND.LSDDH) THEN
 CALL AROINI_BUDGET(LAROBU_ENABLE,CLUOUT,KULOUT,ZTSTEP,ISV,IRR, &
-                   & CLRAD,CLDCONV,CLTURB,CLTURBDIM, CLCLOUD)
+                   & CLRAD,CLDCONV,CLSCONV,CLTURB,CLTURBDIM,   &
+                   & CLCLOUD,CLMET_ADV_SCHEME, CLSV_ADV_SCHEME)
 
 
 ENDIF
@@ -155,7 +163,7 @@ ENDIF
 
 !       4. Initialisation of Turbulence scheme
 
-CALL AROINI_TURB
+CALL AROINI_TURB(XLINI)
 
 !       5. Initialisation of Mass Flux Shallow convection scheme
 
@@ -167,6 +175,9 @@ IF(LKFBCONV.OR.LCVPPKF) THEN
   CALL SUCVMNH(KULOUT)
 ENDIF
 
+!       7. Initialisation of nebulosity computation
+
+CALL AROINI_NEB
 
 ! -----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUPHMPA',1,ZHOOK_HANDLE)

@@ -160,7 +160,7 @@ void *ODBI_connect
 	      case 'F':
 		FREE(rhs.s);
 		rhs.fp = va_arg(ap, FILE *);
-		 fprintf(stderr,"Vparam(at %%F): 0x%x, fileno=%d\n",rhs.fp,fileno(rhs.fp)); 
+		 fprintf(stderr,"Vparam(at %%F): %p, fileno=%d\n",rhs.fp,fileno(rhs.fp)); 
 		free_rhss = 0;
 		do_process = 1;
 		break;

@@ -1,6 +1,6 @@
 MODULE YOMOP
 
-USE PARKIND1  ,ONLY : JPIM
+USE PARKIND1  ,ONLY : JPIM, JPRB
 
 IMPLICIT NONE
 
@@ -66,6 +66,7 @@ SAVE
 ! NBGOUT : number of grid points file for OUTPUT
 ! NCADFORM:format of *FA* frames in new limited area files
 !          0=old format, 1=new format
+! VALHIO, VBHIO : vertical hybrid coordinate as defined in files headers
 
 CHARACTER(LEN=210):: CFNSH
 CHARACTER(LEN=16) :: CFNGG
@@ -119,5 +120,7 @@ LOGICAL :: LTIMEP0
 
 INTEGER(KIND=JPIM) :: NCADFORM
 
+REAL(KIND=JPRB),ALLOCATABLE :: VALHIO(:)
+REAL(KIND=JPRB),ALLOCATABLE :: VBHIO(:)
 !     ------------------------------------------------------------------
 END MODULE YOMOP

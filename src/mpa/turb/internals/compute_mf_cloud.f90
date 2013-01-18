@@ -1,11 +1,13 @@
 !     ######spl
-      SUBROUTINE COMPUTE_MF_CLOUD(KKE,KKL,KRRL,HMF_CLOUD,PRC_UP,PW_UP,PEMF, &
-                                  PTHL_UP, PRT_UP, PFRAC_UP, PTHLM, PRTM,   &
-                                  PATHETA, PAMOIST, PDZZ, KKLCL,            &
-                                  PRC_MF,PCF_MF,PSIGMF                      )
-
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      SUBROUTINE COMPUTE_MF_CLOUD(KKA,KKB,KKE,KKU,KKL,KRR,KRRL,KRRI,HMF_CLOUD,&
+                                  PFRAC_ICE,                                &
+                                  PRC_UP,PRI_UP,PEMF,                       &
+                                  PTHL_UP, PRT_UP, PFRAC_UP,                &
+                                  PTHV_UP, PFRAC_ICE_UP, PRSAT_UP,          &
+                                  PEXNM, PTHLM, PRTM, PTHM, PTHVM, PRM,     &
+                                  PDZZ, PZZ, KKLCL,                         &
+                                  PPABSM, PRHODREF,                         &
+                                  PRC_MF, PRI_MF, PCF_MF, PSIGMF, PDEPTH    )
 !     #################################################################
 !!
 !!****  *COMPUTE_MF_CLOUD* - 
@@ -33,16 +35,24 @@
 !!
 !!     AUTHOR
 !!     ------
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original
+!!      S. Riette Dec 2010 BIGA case
+!!      S. Riette Aug 2011 code is split into subroutines
+!!      S. Riette Jan 2012: support for both order of vertical levels
 !! --------------------------------------------------------------------------
 !
 !*      0. DECLARATIONS
 !          ------------
 !
-USE MODD_CST
-
-USE MODD_CMFSHALL
-
-USE MODI_SHUMAN_MF
+USE MODI_COMPUTE_MF_CLOUD_DIRECT
+USE MODI_COMPUTE_MF_CLOUD_STAT
+USE MODI_COMPUTE_MF_CLOUD_BIGAUS
+!
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 IMPLICIT NONE
 
@@ -50,170 +60,85 @@ IMPLICIT NONE
 !
 !
 !
+INTEGER,                INTENT(IN)   :: KKA          ! near ground array index
+INTEGER,                INTENT(IN)   :: KKB          ! near ground physical index
 INTEGER,                INTENT(IN)   :: KKE          ! uppest atmosphere physical index
-INTEGER,                INTENT(IN)   :: KKL          ! +1 if grid goes from ground to atmosphere top, -1 otherwise
-INTEGER,                  INTENT(IN)   ::  KRRL         ! number of liquid water var.
-CHARACTER (LEN=4),        INTENT(IN)   ::  HMF_CLOUD    ! Type of statistical cloud
-                                                        ! scheme
-REAL, DIMENSION(:,:),   INTENT(IN)   ::  PRC_UP,PW_UP,PEMF ! updraft characteritics
+INTEGER,                INTENT(IN)   :: KKU          ! uppest atmosphere array index
+INTEGER,                INTENT(IN)   ::  KKL          ! +1 if grid goes from ground to atmosphere top, -1 otherwise
+INTEGER,                INTENT(IN)   ::  KRR          ! number of moist var.
+INTEGER,                INTENT(IN)   ::  KRRL         ! number of liquid water var.
+INTEGER,                INTENT(IN)   ::  KRRI         ! number of ice water var.
+CHARACTER (LEN=4),      INTENT(IN)   ::  HMF_CLOUD    ! Type of statistical cloud scheme
+REAL, DIMENSION(:,:),   INTENT(IN)   ::  PFRAC_ICE    ! liquid/ice fraction
+REAL, DIMENSION(:,:),   INTENT(IN)   ::  PRC_UP,PRI_UP,PEMF! updraft characteritics
 REAL, DIMENSION(:,:),   INTENT(IN)   ::  PTHL_UP, PRT_UP   ! rc,w,Mass Flux,Thetal,rt
 REAL, DIMENSION(:,:),   INTENT(IN)   ::  PFRAC_UP          ! Updraft Fraction
+REAL, DIMENSION(:,:),   INTENT(IN)   ::  PTHV_UP           ! updraft thetaV
+REAL, DIMENSION(:,:),   INTENT(IN)   ::  PFRAC_ICE_UP      ! liquid/solid fraction in updraft
+REAL, DIMENSION(:,:),   INTENT(IN)   ::  PRSAT_UP          ! Rsat in updraft
+REAL, DIMENSION(:,:),   INTENT(IN)   ::  PEXNM             ! exner function
 REAL, DIMENSION(:,:),   INTENT(IN)   ::  PTHLM, PRTM       ! cons. var. at t-dt
-REAL, DIMENSION(:,:),   INTENT(IN)   ::  PATHETA, PAMOIST, PDZZ
-INTEGER, DIMENSION(:),  INTENT(IN)   ::  KKLCL          ! index of updraft condensation level
-REAL, DIMENSION(:,:),   INTENT(OUT)  ::  PRC_MF, PCF_MF ! cloud content and
-                                                          ! cloud fraction for MF scheme
-REAL, DIMENSION(:,:),   INTENT(OUT)  ::  PSIGMF ! SQRT(variance) for statistical cloud scheme
+REAL, DIMENSION(:,:),   INTENT(IN)   ::  PTHM, PTHVM       ! theta and thetaV
+REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PRM               ! water var. at t-dt
+REAL, DIMENSION(:,:),   INTENT(IN)   ::  PDZZ, PZZ
+INTEGER, DIMENSION(:),  INTENT(IN)   ::  KKLCL             ! index of updraft condensation level
+REAL, DIMENSION(:,:),   INTENT(IN)   ::  PPABSM, PRHODREF  ! environement
+REAL, DIMENSION(:,:),   INTENT(OUT)  ::  PRC_MF, PRI_MF    ! cloud content (INPUT=environment, OUTPUT=conv. cloud)
+REAL, DIMENSION(:,:),   INTENT(OUT)  ::  PCF_MF            ! and cloud fraction for MF scheme
+REAL, DIMENSION(:,:),   INTENT(OUT)  ::  PSIGMF            ! SQRT(variance) for statistical cloud scheme
+REAL, DIMENSION(:),     INTENT(IN)   ::  PDEPTH            ! Deepness of cloud
 
 !
 !                       1.2  Declaration of local variables
 !
-REAL, DIMENSION(SIZE(PTHLM,1),SIZE(PTHLM,2)) ::  ZFLXZ
-INTEGER  :: JI,JK
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !------------------------------------------------------------------------
 
 !                     1. INITIALISATION
-
+!
+IF (LHOOK) CALL DR_HOOK('COMPUTE_MF_CLOUD',0,ZHOOK_HANDLE)
+!
 !                     2.1 Internal domain
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('COMPUTE_MF_CLOUD',0,ZHOOK_HANDLE)
-PCF_MF = 0.
 PRC_MF = 0.
-
+PRI_MF = 0.
+PCF_MF = 0.
 PSIGMF = 0.
 
 IF (HMF_CLOUD == 'DIRE') THEN
-!
-!                    Direct cloud scheme
-!        This scheme may be activated only if the selected updraft model
-!        gives the updraft fraction as an output
-!        
-
-! attention, les variables de l'updraft sont en niveaux flux
-! ils faut les passer aux niveaux masse pour calculer PRC_MF et PCF_MF
-DO JI=1,SIZE(PCF_MF,1)
-
-DO JK=KKLCL(JI),KKE,KKL
-
-PCF_MF(JI,JK ) = XKCF_MF *0.5* (       &
-  &    PFRAC_UP(JI,JK) +  PFRAC_UP(JI,JK+KKL) )
-PRC_MF(JI,JK)  = 0.5* XKCF_MF * ( PFRAC_UP(JI,JK)*PRC_UP(JI,JK)  &
-                         + PFRAC_UP(JI,JK+KKL)*PRC_UP(JI,JK+KKL) )
-
-
-END DO
-END DO
-
-
+  !Direct cloud scheme
+  CALL COMPUTE_MF_CLOUD_DIRECT(KKE, KKL, &
+                              &KKLCL(:), PFRAC_UP(:,:), PRC_UP(:,:), PRI_UP(:,:),&
+                              &PRC_MF(:,:), PRI_MF(:,:), PCF_MF(:,:))
+  !
 ELSEIF (HMF_CLOUD == 'STAT') THEN
-
-!                    Statistical scheme
-! With this option, a formulation for the computation of the variance of the departure 
-! to saturation is proposed. This variance is used to compute the cloud fraction and 
-! the mean convective cloud content from the PDF proposed by Bougeault (81, 82) and 
-! Bechtold et al (95).
-
-
-!
-!----------------------------------------------------------------------------
-!
-!*      6. COMPUTE SIGMA_MF (saturation deviation variance)
-!          Soares et al (2004) formulation
-!          ------------------------------------------------
-!
-!
-IF (KRRL > 0)  THEN
-!
-!*       6.1 contribution from <THl THl> 
-!
-
-!
-    ZFLXZ(:,:) = -2 * XTAUSIGMF * PEMF(:,:)*(PTHL_UP(:,:)-MZM_MF(KKL,PTHLM(:,:))) * GZ_M_W_MF(KKL,PTHLM,PDZZ)
-!
-!   Avoid negative values
-    ZFLXZ(:,:) = MAX(0.,ZFLXZ(:,:))
-
-
-    PSIGMF(:,:) = MZF_MF(KKL,ZFLXZ(:,:)) * PATHETA(:,:)**2 
-
-! 
-!
-!*       6.2  contribution from <Rnp Rnp>
-!
-!
-!
-!
-    ZFLXZ(:,:) = -2 * XTAUSIGMF * PEMF(:,:)*(PRT_UP(:,:)-MZM_MF(KKL,PRTM(:,:))) * GZ_M_W_MF(KKL,PRTM(:,:),PDZZ) 
-!
-!   Avoid negative values
-    ZFLXZ(:,:) = MAX(0.,ZFLXZ(:,:))
-!
-
-    PSIGMF(:,:) = PSIGMF(:,:) + PAMOIST(:,:) **2 * MZF_MF(KKL,ZFLXZ(:,:))
-!
-!        6.3  Vertical part of Sigma_s
-!
-
-! Extrapolate PSIGMF at the ground and at the top
-  PSIGMF(:,1)   = PSIGMF(:,2)
-  PSIGMF(:,SIZE(PSIGMF,2)) = PSIGMF(:,SIZE(PSIGMF,2)-1)
-!
-
-  PSIGMF(:,:) =  SQRT( MAX (PSIGMF(:,:) , 1.E-12) )
-
-END IF
+  !Statistical scheme using the PDF proposed by Bougeault (81, 82) and
+  !Bechtold et al (95).
+  CALL COMPUTE_MF_CLOUD_STAT(KKA, KKB, KKE, KKU, KKL, KRR, KRRL, KRRI,&
+                            &PFRAC_ICE,&
+                            &PTHLM, PRTM, PPABSM, PRM,&
+                            &PDZZ, PTHM, PEXNM,&
+                            &PEMF, PTHL_UP, PRT_UP,&
+                            &PSIGMF)
+ELSEIF (HMF_CLOUD == 'BIGA') THEN
+  !Statistical scheme using the bi-gaussian PDF proposed by E. Perraud.
+  CALL COMPUTE_MF_CLOUD_BIGAUS(KKA, KKB, KKE, KKU, KKL,&
+                              &PRC_UP, PRI_UP, PEMF, PDEPTH,&
+                              &PRT_UP, PTHV_UP, PFRAC_ICE_UP, PRSAT_UP,&
+                              &PRTM, PTHM, PTHVM,&
+                              &PDZZ, PZZ, PRHODREF,&
+                              &PRC_MF, PRI_MF, PCF_MF)
+  !
 ELSEIF  (HMF_CLOUD == 'NONE') THEN
-! No CONVECTIVE CLOUD SCHEME
+  ! No CONVECTIVE CLOUD SCHEME
+  ! Nothing to do: PRC_MF, PRI_MF, PCF_MF, PSIGMF are already filled with zero
 ELSE
-!callabortstop
-CALL ABORT
-STOP
+  WRITE(*,*) ' STOP'
+  WRITE(*,*) ' Shallow convection cloud scheme not valid : HMF_CLOUD =',TRIM(HMF_CLOUD)
+  CALL ABORT
+  STOP
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('COMPUTE_MF_CLOUD',1,ZHOOK_HANDLE)
-
-CONTAINS
-      FUNCTION GZ_M_W_MF(KL,PY,PDZZ) RESULT(PGZ_M_W)
-!
-!!****  *GZ_M_W * - Compute the gradient along z direction for a 
-!!       variable localized at a mass point
-!!
-!              
-!                    dzm(PY)  
-!       PGZ_M_W =    ------- 
-!                     d*zz        
-!-------------------------------------------------------------------------------
-!
-INTEGER,                INTENT(IN)   :: KL          ! +1 if grid goes from ground to atmosphere top, -1 otherwise
-REAL, DIMENSION(:,:), INTENT(IN)  :: PDZZ ! Metric coefficient d*zz
-REAL, DIMENSION(:,:), INTENT(IN)  :: PY   ! variable at mass localization
-REAL, DIMENSION(SIZE(PY,1),SIZE(PY,2)) :: PGZ_M_W  ! result at flux
-                                                   ! side
-!
-INTEGER  IKU
-!
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('COMPUTE_MF_CLOUD:GZ_M_W_MF',0,ZHOOK_HANDLE)
-!-------------------------------------------------------------------------------
-!
-!*       1.    COMPUTE THE GRADIENT ALONG Z
-!              -----------------------------
-!
-IKU=SIZE(PY,2)
-IF (KL==1) THEN  ! vertical grid from bottom to top of atmosphere
-PGZ_M_W(:,2:IKU) =  (PY(:,2:IKU)-PY(:,1:IKU-1))  &
-                           / PDZZ(:,2:IKU)
-PGZ_M_W(:,1)=-999.
-ELSE ! vertical grid from top to bottom of atmosphere
-PGZ_M_W(:,1:IKU-1) =  (PY(:,1:IKU-1)-PY(:,2:IKU))  &
-                           / PDZZ(:,1:IKU-1)
-PGZ_M_W(:,IKU)=-999.
-END IF
-!
-!-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('COMPUTE_MF_CLOUD:GZ_M_W_MF',1,ZHOOK_HANDLE)
-!-------------------------------------------------------------------------------
-END FUNCTION GZ_M_W_MF
 
 END SUBROUTINE COMPUTE_MF_CLOUD

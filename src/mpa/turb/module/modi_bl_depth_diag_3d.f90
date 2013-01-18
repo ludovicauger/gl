@@ -6,8 +6,9 @@
 INTERFACE
 !
 !
-      FUNCTION BL_DEPTH_DIAG_3D(PSURF,PZS,PFLUX,PZZ,PFTOP_O_FSURF)
-
+      FUNCTION BL_DEPTH_DIAG_3D(KKB,KKE,PSURF,PZS,PFLUX,PZZ,PFTOP_O_FSURF)
+INTEGER,                INTENT(IN)           :: KKB          ! bottom point
+INTEGER,                INTENT(IN)           :: KKE          ! top point
 REAL, DIMENSION(:,:),   INTENT(IN)           :: PSURF        ! surface flux
 REAL, DIMENSION(:,:),   INTENT(IN)           :: PZS          ! orography
 REAL, DIMENSION(:,:,:), INTENT(IN)           :: PFLUX        ! flux

@@ -66,14 +66,14 @@ PRIVATE char *lld_dotify(ll_t n)
 if (print_title && print_newline) { \
   double wthis = util_walltime_(); \
   double wdelta = wthis - wlast; \
-  if (txt) fprintf(fp, "# %s in %.3f secs\n", txt, wdelta); \
+  if (txt) fprintf(fp, "# %s in %.3f secs\n", txt, wdelta);	\
   else if (nrows > 0 && ncols > 0) { \
     double rows_per_sec = nrows/wdelta; \
     ll_t nbytes = packed ? Nbytes : nrows * ((ll_t) ncols) * ((ll_t) sizeof(double)); \
     double MBytes_per_sec = (nbytes/wdelta)/MEGA; \
     char *dotified = lld_dotify(nbytes); \
     fprintf(fp, "# Total %lld row%s, %d col%s, %s %sbytes in %.3f secs : %.0f rows/s, %.0f MB/s\n", \
-            nrows, (nrows != 1) ? "s" : "", \
+            (long long int)nrows, (nrows != 1) ? "s" : "",		\
             ncols, (ncols != 1) ? "s" : "", \
             dotified, packed ? "packed-" : "", \
             wdelta, rows_per_sec, MBytes_per_sec); \
@@ -229,7 +229,7 @@ int main(int argc, char *argv[])
   if (!sql_query && !queryfile) ++errflg;
 
   if (errflg > 0) {
-    fprintf(stderr,USAGE);
+    fprintf(stderr,"%s",USAGE);
     return errflg;
   }
 

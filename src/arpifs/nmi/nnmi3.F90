@@ -47,6 +47,7 @@ SUBROUTINE NNMI3
 !   D.Salmond (15-10-01) FULLIMP mods
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   10-Jun-2004 J. Masek   NH cleaning (LFULLIMP)
+!      R. El Khatib : 01-Mar-2012 LFPOS => LECFPOS
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -63,7 +64,7 @@ USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODM   ,NVMOD    ,NFILTM   , &
  &                    LASSI  
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NPROC    ,LSLAG    ,LTWOTL   , &
- &                    LFPOS
+ &                    LECFPOS
 USE YOMCT1   , ONLY : N1SDI
 USE YOMCT3   , ONLY : NSTEP
 USE YOMMP    , ONLY : MYPROC   ,MYSETW   ,NPROCM   ,NUMVMO   ,NPSP
@@ -292,7 +293,8 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
 ! JITER=NITNMI+1 : projection of final tendencies on gravity modes,
 !                  to verify convergence; fields are restored
 
-  CALL RDSPEC(LFPOS)
+! Using LFPOS was not correct. Using LECFPOS is at least less incorrect. REK
+  CALL RDSPEC(LECFPOS)
 
   IF (JITER <= NITNMI) THEN
 ! Modify spectral arrays

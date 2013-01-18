@@ -42,6 +42,7 @@ SUBROUTINE WRPVLFP(CDCONF)
 !      D.Dent    : 02-05-15 Remove references to extra field 099
 !      R. El Khatib : 03-04-17 Fullpos improvments
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib: 29-Feb-2012 simplified interface to norms computation
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -89,7 +90,10 @@ LOGICAL :: LLDYN, LLSURF, LLUPPER
 REAL(KIND=JPRB) :: ZMEAN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fpspnorm.intfb.h"
+INTERFACE
+#include "specnorm.h"
+END INTERFACE
+
 #include "prepfdb.intfb.h"
 #include "wroutgpgb.intfb.h"
 #include "wroutspgb.intfb.h"
@@ -177,7 +181,7 @@ IF (NFPSPBG > 0.AND.LFITV.AND.CFPFMT == 'MODEL'.AND.LLDYN) THEN
 
 ! Compute and write out spectral norms
   WRITE(NULOUT,FMT='(''FULL-POS SPNORMS'')')
-  CALL FPSPNORM(SPBFP,NFPSPBL,NFPSPBG,1,NFPSSETG,NFPSLOCG,ZSD)
+  CALL SPECNORM(PSPEC=SPBFP,KVSET=NFPSSETG,KMASTER=1,PNORM=ZSD)
   IF (MYPROC == 1) THEN
     DO JF=1,NFPSPBG
       IGRIBCD = IGRIBIOSH(1,JF)

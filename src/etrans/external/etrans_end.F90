@@ -29,7 +29,7 @@ SUBROUTINE ETRANS_END(CDMODE)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Nmiri       15-Nov-2007 Phasing with TFL 32R3
 !        A.Bogatchev   16-Sep-2010 Phasing cy37 after G.Radnoti
-
+!        R. El Khatib 02-Mar-2012 Support for mixed multi-resolutions
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -119,7 +119,7 @@ IF (CLMODE == 'FINAL') THEN
  NULLIFY(G)
  IF(ALLOCATED(GEOM_RESOL)) DEALLOCATE(GEOM_RESOL)
  NULLIFY(GALD)
- IF(ALLOCATED(ALDGEO_RESOL)) DEALLOCATE(ALDGEO_RESOL)
+ IF (ALLOCATED(ALDGEO_RESOL)) DEALLOCATE(ALDGEO_RESOL)
 !TPM_TRANS
  IF(ALLOCATED(FOUBUF_IN)) DEALLOCATE(FOUBUF_IN)
  IF(ALLOCATED(FOUBUF)) DEALLOCATE(FOUBUF)

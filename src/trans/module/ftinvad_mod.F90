@@ -29,19 +29,17 @@ SUBROUTINE FTINVAD(PREEL,KFIELDS,KGL)
 !     Modifications.
 !     --------------
 !        Original : 00-03-03
+!        D. Degrauwe  (Feb 2012): Alternative extension zone (E')
 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
-USE TPM_DISTR       ,ONLY : D, MYSETW
-USE TPM_DIM         ,ONLY : R
-USE TPMALD_DIM      ,ONLY : RALD
-!USE TPM_TRANS
-USE TPM_GEOMETRY    ,ONLY : G
-USE EXTPER_MOD      ,ONLY : EXTPER
-USE TPM_FFT         ,ONLY : T
-!
+USE TPM_DISTR
+USE TPM_TRANS
+USE TPM_GEOMETRY
+USE TPM_FFT
+USE TPM_DIM
 
 IMPLICIT NONE
 
@@ -56,11 +54,7 @@ INTEGER(KIND=JPIM) :: ISTAGTF(R%NDGL)
 
 IJUMP = 1
 IGLG  = D%NPTRLS(MYSETW)+KGL-1
-IF(RALD%LNOEXTZ) THEN
-  ILOEN=R%NDLON
-ELSE
-  ILOEN = G%NLOEN(IGLG)
-ENDIF
+ILOEN = G%NLOEN(IGLG)+R%NNOEXTZL
 IST   = 2*(G%NMEN(IGLG)+1)+1
 ILEN  = ILOEN+3-IST
 IOFF  = D%NSTAGTF(KGL)

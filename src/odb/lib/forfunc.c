@@ -127,7 +127,7 @@ put_forfunc(ODB_Funcs *funcs,
 	if (p->key != funcs) {
 	  fprintf(stderr,
 		  "put_forfunc: (handle,dbname,poolno,it,dataname)="
-		  "(%d,%s,%d,%d,'%s') already assigned to address=0x%x, funcs=0x%x\n",
+		  "(%d,%s,%d,%d,'%s') already assigned to address=%p, funcs=%p\n",
 		  p->handle, dbname, p->poolno, it, p->dataname, p->key, funcs);
 	  rc = -1;
 	  RAISE(SIGABRT);
@@ -300,7 +300,7 @@ print_forfunc_(const int *enforce,
 
   if (msg_len > 0) fprintf(stderr,"print_forfunc_: %s\n",p_msg);
   fprintf(stderr,
-	  "print_forfunc_: hashsize=%u, hashtable at 0x%x\n",
+	  "print_forfunc_: hashsize=%u, hashtable at %p\n",
 	  FORFUNC_hashsize, FORFUNC_hashtable);
 
   if (FORFUNC_hashtable) {
@@ -313,7 +313,7 @@ print_forfunc_(const int *enforce,
 	if (p->dataname) entries++;
 	while (p && p->dataname) {
 	  fprintf(stderr,
-		  "hash#%d [hit#%d] : (hdle=%d,pool=%d,it=%d,'%s') maps to address=0x%x\n",
+		  "hash#%d [hit#%d] : (hdle=%d,pool=%d,it=%d,'%s') maps to address=%p\n",
 		  j,k,
 		  p->handle, 
 		  p->poolno, 

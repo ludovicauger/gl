@@ -42,6 +42,8 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    11/2010
+!!      S. Riette shallow_mf now outputs ice cloud
+!!      S. Riette Jan 2012: support for both order of vertical levels
 !!                                  
 !-------------------------------------------------------------------------------
 !
@@ -110,8 +112,10 @@ INTEGER :: IIB           ! Define the physical domain
 INTEGER :: IIE           !   
 INTEGER :: IJB           !
 INTEGER :: IJE           !
+INTEGER :: IKA
 INTEGER :: IKB           !
 INTEGER :: IKE           !
+INTEGER :: IKU
 INTEGER :: IKL           !
 INTEGER :: IKR           !
 INTEGER :: IKRL           !
@@ -125,14 +129,13 @@ REAL,DIMENSION(KIDIA:KFDIA,KLEV+2) :: ZEMF,ZDETR,ZENTR
 
 
 REAL, DIMENSION(KIDIA:KFDIA,KLEV+2)   :: ZDZZ,ZZZ,ZTHETA,ZEXNER,ZHRO,ZHRODJ,ZHRODREF
-REAL, DIMENSION(KIDIA:KFDIA,KLEV+2)   :: ZDUDT_TURB,ZDVDT_TURB,ZDRTDT_TURB,ZDTHLDT_TURB
 REAL, DIMENSION(KIDIA:KFDIA,KLEV+2,5) :: ZRM
 REAL, DIMENSION(KIDIA:KFDIA)          ::  ZSFTH,ZSFRV
 
 REAL          ::  ZIMPL        ! degree of implicitness
 REAL          ::  ZINVG, ZDT, ZEMF_MAX, ZTDCP, ZVMD
 
-REAL, DIMENSION(KIDIA:KFDIA,KLEV+2,1) ::  ZSVM, ZDSVDT_TURB, ZSVDT_MF
+REAL, DIMENSION(KIDIA:KFDIA,KLEV+2,1) ::  ZSVM, ZSVDT_MF
 
 CHARACTER (LEN=4) :: HMF_UPDRAFT, HMF_CLOUD
 
@@ -144,7 +147,7 @@ REAL, DIMENSION(KIDIA:KFDIA,KLEV+2)   ::  ZDVDT_MF     ! tendency of V   by mass
 REAL, DIMENSION(KIDIA:KFDIA,KLEV+2)   ::  ZDTHLDT_MF   ! tendency of thl by massflux scheme
 REAL, DIMENSION(KIDIA:KFDIA,KLEV+2)   ::  ZDRTDT_MF    ! tendency of rt  by massflux scheme
 
-REAL, DIMENSION(KIDIA:KFDIA,KLEV+2)  ::  ZSIGMF,ZRC_MF,ZCF_MF ! cloud info for the cloud scheme
+REAL, DIMENSION(KIDIA:KFDIA,KLEV+2)  ::  ZSIGMF,ZRC_MF,ZRI_MF,ZCF_MF ! cloud info for the cloud scheme
 REAL, DIMENSION(KIDIA:KFDIA,KLEV+2)  ::  ZFLXZTHVMF           ! Thermal production for TKE scheme
 REAL, DIMENSION(KIDIA:KFDIA,KLEV+2)  ::  ZTHL_UP   ! Thl updraft characteristics
 REAL, DIMENSION(KIDIA:KFDIA,KLEV+2)  ::  ZRT_UP    ! Rt  updraft characteristics
@@ -183,8 +186,10 @@ CALL INI_CMFSHALL
 
 
 ! Avec inversion des boucles 
-IKB=2        ! <== Bottom 
-IKE=KLEV+1   ! <== Top
+IKA=1        ! <== Bottom index of array
+IKB=2        ! <== Physical bottom
+IKE=KLEV+1   ! <== Physical top
+IKU=KLEV+2   ! <== Top index of array
 IKL=1        ! <== Loop increment to go from top to bottom
 
 !write(6,*) 'KLON : ',KLON,'  KIDIA : ',KIDIA,'  KFDIA : ',KFDIA
@@ -209,7 +214,7 @@ ZINVG = 1./RG
 ZIMPL=1.
 
 ! tableau a recalculer a chaque pas de temps
-! attention, ZDZZ est l'altitude entre deux niveaux (et pas l'épaisseur de la couche)
+! attention, ZDZZ est l'altitude entre deux niveaux (et pas l'ï¿½paisseur de la couche)
 
 ! Inversion des niveaux 
 
@@ -278,12 +283,6 @@ DO JL = IIB,IIE
    ENDDO
 ENDDO
 
-ZDUDT_TURB(KIDIA:KFDIA,:)   = 0.
-ZDVDT_TURB(KIDIA:KFDIA,:)   = 0.
-ZDRTDT_TURB(KIDIA:KFDIA,:)  = 0.
-ZDTHLDT_TURB(KIDIA:KFDIA,:) = 0.
-ZDSVDT_TURB(KIDIA:KFDIA,:,:)= 0.
-
 !stop
  ZAPRSF  (KIDIA:KFDIA,IKB-IKL)     = ZAPRSF  (KIDIA:KFDIA,IKB)      
  ZAPRSF  (KIDIA:KFDIA,IKE+IKL)     = ZAPRSF  (KIDIA:KFDIA,IKE)  
@@ -317,17 +316,6 @@ ZDSVDT_TURB(KIDIA:KFDIA,:,:)= 0.
  ZRM     (KIDIA:KFDIA,IKE+IKL,5)   = ZRM     (KIDIA:KFDIA,IKE,5)
  ZSVM    (KIDIA:KFDIA,IKB-IKL,:)   = ZSVM    (KIDIA:KFDIA,IKB,:)   
  ZSVM    (KIDIA:KFDIA,IKE+IKL,:)   = ZSVM    (KIDIA:KFDIA,IKE,:)  
- ZDUDT_TURB(KIDIA:KFDIA,IKB-IKL)   = ZDUDT_TURB(KIDIA:KFDIA,IKB)   
- ZDUDT_TURB(KIDIA:KFDIA,IKE+IKL)   = ZDUDT_TURB(KIDIA:KFDIA,IKE)  
- ZDVDT_TURB(KIDIA:KFDIA,IKB-IKL)   = ZDVDT_TURB(KIDIA:KFDIA,IKB)    
- ZDVDT_TURB(KIDIA:KFDIA,IKE+IKL)   = ZDVDT_TURB(KIDIA:KFDIA,IKE)  
- ZDTHLDT_TURB(KIDIA:KFDIA,IKB-IKL) = ZDTHLDT_TURB(KIDIA:KFDIA,IKB)  
- ZDTHLDT_TURB(KIDIA:KFDIA,IKE+IKL) = ZDTHLDT_TURB(KIDIA:KFDIA,IKE)  
- ZDRTDT_TURB(KIDIA:KFDIA,IKB-IKL)  = ZDRTDT_TURB(KIDIA:KFDIA,IKB)  
- ZDRTDT_TURB(KIDIA:KFDIA,IKE+IKL)  = ZDRTDT_TURB(KIDIA:KFDIA,IKE)  
- ZDSVDT_TURB(KIDIA:KFDIA,IKB-IKL,:)= ZDSVDT_TURB(KIDIA:KFDIA,IKB,:)
- ZDSVDT_TURB(KIDIA:KFDIA,IKE+IKL,:)= ZDSVDT_TURB(KIDIA:KFDIA,IKE,:)
- 
 
 DO JL = IIB,IIE
   ZSFTH(JL) = -PSFTH(JL)/ZHRO(JL,IKB)/RCPD
@@ -362,21 +350,19 @@ ZIMPL=1.
 ! 
 !  	      ---------------------------------
 
-  CALL SHALLOW_MF(KKB=IKB,KKE=IKE,KKL=IKL,KRR=IKR,KRRL=IKRL,KRRI=IKRI,   &
-       HMF_UPDRAFT=HMF_UPDRAFT, HMF_CLOUD=HMF_CLOUD,OMIXUV=LLOMIXUV,     &
+  CALL SHALLOW_MF(KKA=IKA,KKU=IKU,KKL=IKL,KRR=IKR,KRRL=IKRL,KRRI=IKRI,   &
+       HMF_UPDRAFT=HMF_UPDRAFT, HMF_CLOUD=HMF_CLOUD,HFRAC_ICE='N',OMIXUV=LLOMIXUV,     &
        ONOMIXLG=LLONOMIXLG,KSV_LGBEG=ISV_LGBEG,KSV_LGEND=ISV_LGEND,      &
-      PIMPL_MF=ZIMPL,KTCOUNT=ITCOUNT, PTSTEP=ZDT,                        &
+      PIMPL_MF=ZIMPL, PTSTEP=ZDT, PTSTEP_MET=ZDT, PTSTEP_SV=ZDT,                       &
       PDZZ=ZDZZ,PZZ=ZZZ,                                                 &
       PRHODJ=ZHRODJ,PRHODREF=ZHRODREF,                                   &
       PPABSM=ZAPRSF,PEXNM=ZEXNER,                                        &
       PSFTH=ZSFTH,PSFRV=ZSFRV,                                           &
       PTHM=ZTHETA,PRM=ZRM,PUM=ZU,PVM=ZV,PTKEM=ZTKE,PSVM=ZSVM,            &
-      PDUDT_TURB=ZDUDT_TURB,PDVDT_TURB=ZDVDT_TURB,                       &
-     PDTHLDT_TURB=ZDTHLDT_TURB,PDRTDT_TURB=ZDRTDT_TURB,PDSVDT_TURB=ZDSVDT_TURB, &
 !  Output
       PDUDT_MF=ZDUDT_MF,PDVDT_MF=ZDVDT_MF,                                      &
       PDTHLDT_MF=ZDTHLDT_MF,PDRTDT_MF=ZDRTDT_MF,PDSVDT_MF=ZSVDT_MF,             &
-      PSIGMF=ZSIGMF,PRC_MF=ZRC_MF,PCF_MF=ZCF_MF,PFLXZTHVMF=ZFLXZTHVMF,          &
+      PSIGMF=ZSIGMF,PRC_MF=ZRC_MF,PRI_MF=ZRI_MF,PCF_MF=ZCF_MF,PFLXZTHVMF=ZFLXZTHVMF,          &
       PFLXZTHMF=ZFLXZTHMF,PFLXZRMF=ZFLXZRMF,PFLXZUMF=ZFLXZUMF,PFLXZVMF=ZFLXZVMF,&
       PTHL_UP=ZTHL_UP,PRT_UP=ZRT_UP,PRV_UP=ZRV_UP,PRC_UP=ZRC_UP,PRI_UP=ZRI_UP,  &
       PU_UP=ZU_UP, PV_UP=ZV_UP, PTHV_UP=ZTHV_UP, PW_UP=ZW_UP,                   &
@@ -420,6 +406,7 @@ ENDDO
 
 
 ZRC_UP(:,:) = ZRC_UP(:,:)*ZFRAC_UP(:,:)
+ZRI_UP(:,:) = ZRI_UP(:,:)*ZFRAC_UP(:,:)
 PRODTH_CVPP(:,:) = 0.
 
 
@@ -434,7 +421,7 @@ DO JL = IIB,IIE
       PSTRTV(JL,IKK) = PSTRTV(JL,IKK) + ZFV_MF(JL,JK) 
 !     PRODTH_CVPP(JL,IKK) = ZFLXZTHVMF(JL,JK)   
       PRODTH_CVPP(JL,IKK) = RG/ZTHETA(JL,JK)*ZFLXZTHVMF(JL,JK)
-      PQLI(JL,IKK)    = ZRC_MF(JL,JK)
+      PQLI(JL,IKK)    = ZRC_MF(JL,JK)+ZRI_MF(JL,JK) ! with HFRAC_ICE='N', ZRI_MF=0
       PNEB(JL,IKK)    = ZCF_MF(JL,JK) 
    ENDDO
 ENDDO

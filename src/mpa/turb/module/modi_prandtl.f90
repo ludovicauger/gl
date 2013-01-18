@@ -4,7 +4,7 @@
 !
 INTERFACE
 !
-      SUBROUTINE PRANDTL(KRR,KRRI,OCLOSE_OUT,OTURB_DIAG,       &
+      SUBROUTINE PRANDTL(KKA,KKU,KKL,KRR,KRRI,OCLOSE_OUT,OTURB_DIAG,&
                          HTURBDIM,                             &
                          HFMFILE,HLUOUT,                       &
                          PDXX,PDYY,PDZZ,PDZX,PDZY,             &
@@ -17,6 +17,9 @@ INTERFACE
                          PETHETA, PEMOIST                      )
 !
 !
+INTEGER,                INTENT(IN)   :: KKA           !near ground array index  
+INTEGER,                INTENT(IN)   :: KKU           !uppest atmosphere array index
+INTEGER,                INTENT(IN)   :: KKL           !vert. levels type 1=MNH -1=ARO
 INTEGER,                INTENT(IN)   :: KRR           ! number of moist var.
 INTEGER,                INTENT(IN)   :: KRRI          ! number of ice var.
 !

@@ -19,6 +19,7 @@ CREATE VIEW canaco_robody AS
           repres_error,
           fg_error,
           fg_depar,
+          obsvalue,
 #ifdef CANARI
           mf_log_p,
           mf_stddev

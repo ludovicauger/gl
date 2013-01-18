@@ -13,6 +13,10 @@ SUBROUTINE ESPCM(CDCONF,LDESPCL,KCPLSPEC2,KCPLSPEC2V)
 !     --------------------
 !      INPUT:
 !       CDCONF         - configuration of work.
+!                        CDCONF='0': nothing done
+!                        CDCONF='A': SI scheme and horizontal diffusion done.
+!                        CDCONF='I': SI scheme done; no horizontal diffusion.
+!                        CDCONF='P': call to SPOS  
 !       LDESPCL        - T if spectral nudging at this time step.
 !       KCPLSPEC2      - local spectral dimension for spectral nudging.
 !       KCPLSPEC2V     - full-columns local spectral dimension for spectral nudging.
@@ -39,9 +43,6 @@ SUBROUTINE ESPCM(CDCONF,LDESPCL,KCPLSPEC2,KCPLSPEC2V)
 
 !     Modifications.
 !     --------------
-!        M. Szczech: 01-03-12 phasing->al15 (+ no more lmessp)
-!        M. Szczech: 01-03-16 thermodynamical ozone
-!        R. El Khatib : 01-12-06 Cleaning sm variables
 !        P. Smolikova 02-09-30 : variable d4 in NH
 !        R. El Khatib : 03-04-17 Harmonization espos/spos
 !        A. Bogatchev : 03-05-01 B-level - no modification
@@ -57,12 +58,13 @@ SUBROUTINE ESPCM(CDCONF,LDESPCL,KCPLSPEC2,KCPLSPEC2V)
 !        I. Santos, I. Martinez: (Mar 2010). Variable map factor for RTM.
 !        K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !        R. El Khatib and F. Voitus (Mar 2011): optimisations.
+!        K. Yessad (Feb 2012): simplifications for tests and CDCONF.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : LNHDYN
+USE YOMCT0   , ONLY : LR3D     ,LNHDYN
 USE YOMDIM   , ONLY : NFLEVG   ,NFLEVL   ,NS3D     ,NSPEC2   ,NSMAX    ,&
  & NDLON    ,NDGLG
 USE YEMDIM   , ONLY : NISNAX
@@ -82,7 +84,7 @@ USE YOMSPDDH , ONLY : SPTNDSI_VOR     ,SPTNDSI_DIV     ,SPTNDSI_T     ,&
  & SPTNDHD_SPD   ,SPTNDHD_SVD   ,SPTNDHD_SNHX  ,SPTNDSI_SPD   ,SPTNDSI_SVD
 USE YOMLDDH  , ONLY : LRSIDDH,LRHDDDH
 USE ELBC0A_MOD,ONLY : NEK0     ,NEK1     ,NEN1     ,NEN2     ,&
- & SPNUDVOR ,SPNUDDIV ,SPNUDT   ,SPNUDQ   ,SPNUDSP
+ & SPNUDVOR ,SPNUDDIV ,SPNUDT   ,SPNUDQ   ,SPNUDSP  ,LSPTENC  ,RNUTENC
 USE ELBC0B_MOD,ONLY : GT3SPBUF  ,NOFFGT3BSP,RNUDTFRAC,LSPNUSPDL,LNUDSPGFL
 USE ELBC3_MOD, ONLY : LESWLS,EWB1,EWB2
 USE OML_MOD  , ONLY : OML_GET_NUM_THREADS
@@ -122,6 +124,7 @@ REAL(KIND=JPRB) :: ZSPGFL3G(NFLEVG,KCPLSPEC2V,YGFL%NUMSPFLDS)
 REAL(KIND=JPRB) :: ZSPSP3(KCPLSPEC2), ZSPSP3G(KCPLSPEC2V)
 
 LOGICAL :: LLONEM
+LOGICAL :: LLESPCL, LLDOSI, LLDOHD
 
 INTEGER(KIND=JPIM) :: IOFF, IM, IEND, IMLOC, ISTA, JMLOCF, ISPEC
 INTEGER(KIND=JPIM) :: ITHRDS, IBLKS, JSTA
@@ -147,9 +150,6 @@ IF (LHOOK) CALL DR_HOOK('ESPCM',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
-!*       0.    PRELIMINARY CALCULATIONS:
-!              -------------------------
-
 ! LESIDG: like LSIDG but for ALADIN in the case where:
 !  - large domain where the variations of the mapping factor M are large.
 !  - type of projections where M is quasi constant on a latitude and
@@ -169,20 +169,15 @@ ELSE
   IOFF=NPTRSV(MYSETV)-1
 ENDIF
 
-!     ------------------------------------------------------------------
-
-!*       1.    LOOP OVER ZONAL WAVENUMBER M.
-!              -----------------------------
-
 IF (CDCONF == 'P') THEN
 
-  !       * FILTERING OF FULL-POS SPECTRAL FIELDS.
+  ! * FILTERING OF FULL-POS SPECTRAL FIELDS.
 
   CALL SPOS
 
-ELSEIF (CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I'.OR.CDCONF == 'S'.OR.CDCONF == 'T') THEN
+ELSEIF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
 
-  !       * SEMI-IMPLICIT SCMEME, SPECTRAL NUDGING, HORIZONTAL DIFFUSION AND TRANSPOSITIONS.
+ IF (LR3D) THEN
 
   CALL GSTATS(54,0)
 
@@ -206,71 +201,76 @@ ELSEIF (CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I'.OR.CDCONF == 'S'.OR.CDCO
 
   CALL GSTATS(9,0)
 
-  ! * SI scheme:
-  IF (LLONEM) THEN
+  ! * SEMI-IMPLICIT SCMEME.
+  LLDOSI=(CDCONF == 'A'.OR.CDCONF == 'I')
 
-    ! Each zonal wave number has to be treated separately
-    CALL GSTATS(1029,0)
+  IF (LLDOSI) THEN
+    IF (LLONEM) THEN
+
+      ! Each zonal wave number has to be treated separately
+      CALL GSTATS(1029,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC,1) PRIVATE(JMLOCF,IM,ISTA,IEND)
-    DO JMLOCF=NPTRMF(MYSETN),NPTRMF(MYSETN+1)-1
-      IM=MYMS(JMLOCF)
-      ISTA=NSPSTAF(IM)
-      IEND=ISTA+4*(NISNAX(IM)+1)-1
-      IF (LNHDYN) THEN
-        IF (LNH_PDVD) THEN
-          CALL ESPNHSI(CDCONF,IM,JMLOCF,ISTA,IEND,LLONEM,&
-           & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG,&
-           & ZSPTNDSI_VORG,ZSPTNDSI_DIVG,ZSPTNDSI_TG,ZSPTNDSI_SPDG,ZSPTNDSI_SVDG)
-        ELSEIF (LNH_GEOGW) THEN
-          CALL ESPNHSI_GEOGW(CDCONF,IM,JMLOCF,ISTA,IEND,LLONEM,&
-           & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG)
-        ENDIF
-      ELSE
-        CALL ESPCSI(CDCONF,IM,JMLOCF,ISTA,IEND,LLONEM,ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,&
-         & ZSPTNDSI_VORG,ZSPTNDSI_DIVG,ZSPTNDSI_TG)
-      ENDIF 
-    ENDDO
-!$OMP END PARALLEL DO
-    CALL GSTATS(1029,1)
-
-  ELSE
-
-    ! All spectral columns are done in one go
-    IF (NSPEC2V > 0) THEN
-      IM=-999
-      IMLOC=-999
-!$OMP PARALLEL&
-!$OMP& PRIVATE(ITHRDS,IBLKS,JSTA,IEND)
-      ITHRDS=OML_GET_NUM_THREADS()
-      IBLKS=(NSPEC2V-1+ITHRDS)/ITHRDS
-!$OMP DO SCHEDULE(STATIC)
-      DO JSTA=1,NSPEC2V,IBLKS
-        IEND=MIN(NSPEC2V,JSTA+IBLKS-1)
+      DO JMLOCF=NPTRMF(MYSETN),NPTRMF(MYSETN+1)-1
+        IM=MYMS(JMLOCF)
+        ISTA=NSPSTAF(IM)
+        IEND=ISTA+4*(NISNAX(IM)+1)-1
         IF (LNHDYN) THEN
           IF (LNH_PDVD) THEN
-            CALL ESPNHSI(CDCONF,IM,IMLOC,JSTA,IEND,LLONEM,&  
+            CALL ESPNHSI(IM,JMLOCF,ISTA,IEND,LLONEM,&
              & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG,&
              & ZSPTNDSI_VORG,ZSPTNDSI_DIVG,ZSPTNDSI_TG,ZSPTNDSI_SPDG,ZSPTNDSI_SVDG)
           ELSEIF (LNH_GEOGW) THEN
-            CALL ESPNHSI_GEOGW(CDCONF,IM,IMLOC,JSTA,IEND,LLONEM,&  
-             & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
+            CALL ESPNHSI_GEOGW(IM,JMLOCF,ISTA,IEND,LLONEM,&
+             & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG)
           ENDIF
         ELSE
-          CALL ESPCSI(CDCONF,IM,IMLOC,JSTA,IEND,LLONEM,ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,&
-           & ZSPTNDSI_VORG,ZSPTNDSI_DIVG,ZSPTNDSI_TG)  
-        ENDIF
+          CALL ESPCSI(IM,JMLOCF,ISTA,IEND,LLONEM,ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,&
+           & ZSPTNDSI_VORG,ZSPTNDSI_DIVG,ZSPTNDSI_TG)
+        ENDIF 
       ENDDO
+!$OMP END PARALLEL DO
+      CALL GSTATS(1029,1)
+
+    ELSE
+
+      ! All spectral columns are done in one go
+      IF (NSPEC2V > 0) THEN
+        IM=-999
+        IMLOC=-999
+!$OMP PARALLEL&
+!$OMP& PRIVATE(ITHRDS,IBLKS,JSTA,IEND)
+        ITHRDS=OML_GET_NUM_THREADS()
+        IBLKS=(NSPEC2V-1+ITHRDS)/ITHRDS
+!$OMP DO SCHEDULE(STATIC)
+        DO JSTA=1,NSPEC2V,IBLKS
+          IEND=MIN(NSPEC2V,JSTA+IBLKS-1)
+          IF (LNHDYN) THEN
+            IF (LNH_PDVD) THEN
+              CALL ESPNHSI(IM,IMLOC,JSTA,IEND,LLONEM,&  
+               & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG,&
+               & ZSPTNDSI_VORG,ZSPTNDSI_DIVG,ZSPTNDSI_TG,ZSPTNDSI_SPDG,ZSPTNDSI_SVDG)
+            ELSEIF (LNH_GEOGW) THEN
+              CALL ESPNHSI_GEOGW(IM,IMLOC,JSTA,IEND,LLONEM,&  
+               & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
+            ENDIF
+          ELSE
+            CALL ESPCSI(IM,IMLOC,JSTA,IEND,LLONEM,ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,&
+             & ZSPTNDSI_VORG,ZSPTNDSI_DIVG,ZSPTNDSI_TG)  
+          ENDIF
+        ENDDO
 !$OMP END DO
 !$OMP END PARALLEL
-    ENDIF
-  ENDIF
+      ENDIF
+    ENDIF ! LLONEM
+  ENDIF ! LLDOSI
 
-  ! * Spectral nudging:
-  IF (LDESPCL) THEN
+  ! * SPECTRAL NUDGING.
+  LLESPCL=LDESPCL.AND.(CDCONF == 'A'.OR.CDCONF == 'I')
+  IF (LLESPCL) THEN
 
     ! ky: ESPSC2R is externalisable part of spectral nudging.
     CALL ESPSC2R(NS3D,NSPEC2,NFLEVL,YQ%MPSP,NOFFGT3BSP, &
-     & LESWLS,YQ_NL%LSP,LSPNUSPDL,EWB1,EWB2,RNUDTFRAC,GT3SPBUF, &
+     & LESWLS,YQ_NL%LSP,LSPNUSPDL,LSPTENC,EWB1,EWB2,RNUDTFRAC,RNUTENC,GT3SPBUF, &
      & ZSPVOR3,ZSPDIV3,ZSPT3,ZSPGFL3,ZSPSP3)
 
     IF (ANY(LNUDSPGFL)) THEN
@@ -339,46 +339,50 @@ ELSEIF (CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I'.OR.CDCONF == 'S'.OR.CDCO
       ENDIF
     ENDIF
 
-  ENDIF
+  ENDIF ! LLESPCL
 
-  ! * Horizontal diffusion scheme:
-  IF (LLONEM) THEN
-    !   Each zonal wave number has to be treated separately
+  ! * HORIZONTAL DIFFUSION.
+  LLDOHD=(CDCONF == 'A')
+
+  IF (LLDOHD) THEN
+    IF (LLONEM) THEN
+      !   Each zonal wave number has to be treated separately
 !$OMP PARALLEL DO SCHEDULE(STATIC,1) PRIVATE(JMLOCF,IM,ISTA,IEND)
-    DO JMLOCF=NPTRMF(MYSETN),NPTRMF(MYSETN+1)-1
-      IM=MYMS(JMLOCF)
-      ISTA=NSPSTAF(IM)
-      IEND=ISTA+4*(NISNAX(IM)+1)-1
-      IF (ISPEC > 0) THEN
-        CALL ESPCHOR(CDCONF,ISTA,IEND,IOFF,&
-         & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPDG,ZSPSVDG,ZSPNHXG,ZSPGFLG,ZSPSPG,&
-         & ZSPTNDHD_VORG,ZSPTNDHD_DIVG,ZSPTNDHD_TG,&
-         & ZSPTNDHD_SPDG,ZSPTNDHD_SVDG,ZSPTNDHD_SNHXG,ZSPTNDHD_GFLG)
-      ENDIF
-    ENDDO
-!$OMP END PARALLEL DO
-  ELSE
-    !   All spectral columns are done in one go
-    IF (NSPEC2V > 0) THEN
-      IM=-999
-!$OMP PARALLEL&
-!$OMP& PRIVATE(ITHRDS,IBLKS,JSTA,IEND)
-      ITHRDS=OML_GET_NUM_THREADS()
-      IBLKS=(NSPEC2V-1+ITHRDS)/ITHRDS
-!$OMP DO SCHEDULE(STATIC)
-      DO JSTA=1,NSPEC2V,IBLKS
-        IEND=MIN(NSPEC2V,JSTA+IBLKS-1)
+      DO JMLOCF=NPTRMF(MYSETN),NPTRMF(MYSETN+1)-1
+        IM=MYMS(JMLOCF)
+        ISTA=NSPSTAF(IM)
+        IEND=ISTA+4*(NISNAX(IM)+1)-1
         IF (ISPEC > 0) THEN
-          CALL ESPCHOR(CDCONF,JSTA,IEND,IOFF,&
+          CALL ESPCHOR(ISTA,IEND,IOFF,&
            & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPDG,ZSPSVDG,ZSPNHXG,ZSPGFLG,ZSPSPG,&
            & ZSPTNDHD_VORG,ZSPTNDHD_DIVG,ZSPTNDHD_TG,&
            & ZSPTNDHD_SPDG,ZSPTNDHD_SVDG,ZSPTNDHD_SNHXG,ZSPTNDHD_GFLG)
         ENDIF
       ENDDO
+!$OMP END PARALLEL DO
+    ELSE
+      !   All spectral columns are done in one go
+      IF (NSPEC2V > 0) THEN
+        IM=-999
+!$OMP PARALLEL&
+!$OMP& PRIVATE(ITHRDS,IBLKS,JSTA,IEND)
+        ITHRDS=OML_GET_NUM_THREADS()
+        IBLKS=(NSPEC2V-1+ITHRDS)/ITHRDS
+!$OMP DO SCHEDULE(STATIC)
+        DO JSTA=1,NSPEC2V,IBLKS
+          IEND=MIN(NSPEC2V,JSTA+IBLKS-1)
+          IF (ISPEC > 0) THEN
+            CALL ESPCHOR(JSTA,IEND,IOFF,&
+             & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPDG,ZSPSVDG,ZSPNHXG,ZSPGFLG,ZSPSPG,&
+             & ZSPTNDHD_VORG,ZSPTNDHD_DIVG,ZSPTNDHD_TG,&
+             & ZSPTNDHD_SPDG,ZSPTNDHD_SVDG,ZSPTNDHD_SNHXG,ZSPTNDHD_GFLG)
+          ENDIF
+        ENDDO
 !$OMP END DO
 !$OMP END PARALLEL
-    ENDIF
-  ENDIF
+      ENDIF
+    ENDIF ! LLONEM
+  ENDIF ! LLDOHD
 
   CALL GSTATS(9,2)
 
@@ -432,12 +436,20 @@ ELSEIF (CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I'.OR.CDCONF == 'S'.OR.CDCO
 
   CALL GSTATS(9,1)
 
+ ELSE
+
+  CALL ABOR1('ESPCM MUST NOT BE CALLED FOR THIS VALUE OF NCONF')
+
+ ENDIF ! LR3D
+
 ELSE
+
   IF (CDCONF /= '0') THEN
     WRITE (NULOUT,*) 'CDCONF(9:9) = ', CDCONF
-    CALL ABOR1('CONFIGURATION NOT ALLOWED: CHECK CDCONF')
+    CALL ABOR1('ESPCM: CONFIGURATION NOT ALLOWED: CHECK CDCONF')
   ENDIF
-ENDIF
+
+ENDIF ! CDCONF
 
 !     ------------------------------------------------------------------
 

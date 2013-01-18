@@ -1,6 +1,6 @@
 !     ######spl
-      SUBROUTINE RMC01(HTURBLEN, PZZ, PDXX, PDYY, PDZZ, PDIRCOSZW, &
-                       PSBL_DEPTH, PLMO, PLK, PLEPS                )
+      SUBROUTINE RMC01(HTURBLEN,KKA, KKU, KKL, PZZ, PDXX, PDYY, &
+      PDZZ, PDIRCOSZW, PSBL_DEPTH, PLMO, PLK, PLEPS                )
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##############################################################
@@ -54,6 +54,9 @@ IMPLICIT NONE
 !              ------------------------
 !
 CHARACTER(LEN=4),         INTENT(IN)    :: HTURBLEN ! type of mixing length
+INTEGER,                   INTENT(IN)   :: KKA      !near ground array index  
+INTEGER,                   INTENT(IN)   :: KKU      !uppest atmosphere array index
+INTEGER,                   INTENT(IN)   :: KKL      !vert. levels type 1=MNH -1=ARO
 REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PZZ   ! altitude of flux points
 REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PDXX  ! width of grid mesh (X dir)
 REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PDYY  ! width of grid mesh (Y dir)
@@ -67,8 +70,10 @@ REAL, DIMENSION(:,:,:),   INTENT(INOUT) :: PLEPS ! Dissipative length
 !*       0.2   Declaration of local variables
 !              ------------------------------
 !
-INTEGER :: IKB        ! first physical level
+INTEGER :: IKB,IKE    ! first,last physical level
 INTEGER :: IKU        ! vertical boundary
+INTEGER :: IKT        ! array size in k direction
+INTEGER :: IKTB,IKTE  ! start, end of k loops in physical domain 
 INTEGER :: IIU        ! horizontal x boundary
 INTEGER :: IJU        ! horizontal y boundary
 INTEGER :: JK         ! loop counter
@@ -101,17 +106,21 @@ IIU=SIZE(PZZ,1)
 IJU=SIZE(PZZ,2)
 !
 ! vertical boundaries
-IKB=1+JPVEXT
-IKU=SIZE(PZZ,3)
+IKB=KKA+JPVEXT*KKL
+IKE=KKU-JPVEXT*KKL
+
+IKTB=1+JPVEXT
+IKT=SIZE(PZZ,3)
+IKTE=IKT-JPVEXT
 !
 ! altitude of mass points
-ZZZ=MZF(PZZ)
+ZZZ=MZF(KKA,KKU,KKL,PZZ)
 ! replace by height of mass points
-DO JK=1,IKU
+DO JK=1,IKT
   ZZZ(:,:,JK) = ZZZ(:,:,JK) - PZZ(:,:,IKB)
 END DO
 ! fill upper level with physical value
-ZZZ(:,:,IKU) = 2.*ZZZ(:,:,IKU-1) - ZZZ(:,:,IKU-2)
+ZZZ(:,:,KKU) = 2.*ZZZ(:,:,KKU-KKL) - ZZZ(:,:,KKU-2*KKL)
 !
 !-------------------------------------------------------------------------------
 !
@@ -160,11 +169,13 @@ SELECT CASE (HTURBLEN)
 !*     4. factor controling the transition between SBL and free isotropic turb. (3D case)
 !         --------------------------------------------------------------------
 !
-    ZGAM(:,:,1) = 0.
-    DO JK=2,IKU
+    ZGAM(:,:,KKA) = 0.
+    DO JK=IKTB,IKTE
       ZGAM(:,:,JK) = 1.  - EXP( -3.*(ZZZ(:,:,JK)-ZZZ(:,:,IKB))/(ZZC(:,:,JK)) )
-      WHERE (ZGAM(:,:,JK-1)>ZGAM(:,:,JK) .OR. ZGAM(:,:,JK-1)>0.99 ) ZGAM(:,:,JK) = 1.
+      WHERE (ZGAM(:,:,JK-KKL)>ZGAM(:,:,JK) .OR. ZGAM(:,:,JK-KKL)>0.99 ) ZGAM(:,:,JK) = 1.
     END DO
+    ZGAM(:,:,KKU) = 1.  - EXP( -3.*(ZZZ(:,:,KKU)-ZZZ(:,:,IKB))/(ZZC(:,:,KKU)) )
+    WHERE (ZGAM(:,:,KKU-KKL)>ZGAM(:,:,KKU) .OR. ZGAM(:,:,KKU-KKL)>0.99 ) ZGAM(:,:,KKU) = 1.
 !
 !
 !-------------------------------------------------------------------------------
@@ -175,12 +186,15 @@ SELECT CASE (HTURBLEN)
   CASE DEFAULT
 !* SBL depth is used
     ZGAM(:,:,:) = 1.
-    ZGAM(:,:,1) = 0.
-    DO JK=2,IKU
+    ZGAM(:,:,KKA) = 0.
+    DO JK=IKTB,IKTE
       WHERE(PSBL_DEPTH>0.) &
       ZGAM(:,:,JK) = TANH( (ZZZ(:,:,JK)-ZZZ(:,:,IKB))/PSBL_DEPTH(:,:) )
-      WHERE (ZGAM(:,:,JK-1)>0.99 ) ZGAM(:,:,JK) = 1.
+      WHERE (ZGAM(:,:,JK-KKL)>0.99 ) ZGAM(:,:,JK) = 1.
     END DO
+    WHERE(PSBL_DEPTH>0.) &
+      ZGAM(:,:,KKU) = TANH( (ZZZ(:,:,KKU)-ZZZ(:,:,IKB))/PSBL_DEPTH(:,:) )
+    WHERE (ZGAM(:,:,KKU-KKL)>0.99 ) ZGAM(:,:,JK) = 1.
 !
 !-------------------------------------------------------------------------------
 END SELECT
@@ -189,15 +203,15 @@ END SELECT
 !*     6. Modification of the mixing length
 !         ---------------------------------
 !
-DO JK=1,IKU
+DO JK=1,IKT
   ZL(:,:,JK) =  XKARMAN/SQRT(XALPSBL)/XCMFS                                      &
               * ZZZ(:,:,JK)*PDIRCOSZW(:,:)/(ZPHIM(:,:,JK)**2*SQRT(ZPHIE(:,:,JK)))
 END DO
 !
 PLK(:,:,:)=(1.-ZGAM)*ZL+ZGAM*PLK
 !
-PLK(:,:,IKB-1) = PLK(:,:,IKB  )
-PLK(:,:,IKU  ) = PLK(:,:,IKU-1)
+PLK(:,:,KKA) = PLK(:,:,IKB)
+PLK(:,:,KKU) = PLK(:,:,IKE)
 !-------------------------------------------------------------------------------
 !
 !*     7. Modification of the dissipative length
@@ -214,8 +228,8 @@ ENDWHERE
 !
 PLEPS(:,:,:)=(1.-ZGAM)*ZL+ZGAM*PLEPS
 !
-PLEPS(:,:,IKB-1) = PLEPS(:,:,IKB  )
-PLEPS(:,:,IKU  ) = PLEPS(:,:,IKU-1)
+PLEPS(:,:,KKA) = PLEPS(:,:,IKB)
+PLEPS(:,:,KKU  ) = PLEPS(:,:,IKE)
 !-------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('RMC01',1,ZHOOK_HANDLE)

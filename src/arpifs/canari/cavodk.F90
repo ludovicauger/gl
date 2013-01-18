@@ -24,6 +24,10 @@ SUBROUTINE CAVODK
 !***              - mise en memoire des obs que l'on veut controler
 !***              - CARNAK effectue les analyses par appel a CANEVA
 !***              - mise a jour des flags des obs controlees
+
+!  MODIFICATIONS:
+!  -------------
+!   C.Soci        27-02-2012  options for Mesan corr fct
 !****-------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -32,12 +36,12 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIMO  , ONLY : NOBTOT
 USE YOMDB
 USE YOMCOCTP , ONLY : NSATEM
+USE QALORI   , ONLY : LMESCAN
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: JPOB1,JPOB2,JPOB3
 
-PARAMETER ( JPOB1 = 3 , JPOB2 = 2 , JPOB3 = 8 )
 
 ! ces parametres servent a definir la 2eme dimension des tableaux qui contiendront
 ! les informations relatives aux parametres dont on aura besoin dans CARNAK
@@ -73,6 +77,16 @@ END INTERFACE
 IF (LHOOK) CALL DR_HOOK('CAVODK',0,ZHOOK_HANDLE)
 CALL CARATK
 
+IF (LMESCAN) THEN
+  JPOB1 = 5
+  JPOB2 = 2
+  JPOB3 = 8
+ELSE
+  JPOB1 = 3
+  JPOB2 = 2
+  JPOB3 = 8
+ENDIF
+
 !**---------------------------------------------------------------------
 !**  - 2 -  RECUPERATION DES OBS DE MON PROCESSEUR
 !**         --------------------------------------
@@ -99,6 +113,10 @@ IF (IRET > 0) THEN
   ZOBHDR(:,1)=ROBHDR(1:INDSIZ(1),MDBTLA)
   ZOBHDR(:,2)=ROBHDR(1:INDSIZ(1),MDBLAT)
   ZOBHDR(:,3)=ROBHDR(1:INDSIZ(1),MDBLON)
+  IF (LMESCAN) THEN
+    ZOBHDR(:,4)=ROBHDR(1:INDSIZ(1),MDB_OROGRAPHY)
+    ZOBHDR(:,5)=ROBHDR(1:INDSIZ(1),MDB_LSM)
+  ENDIF
   IOBODY(:,1)=ROBODY(:,MDBVNM)
   IOBODY(:,2)=ROBODY(:,MDBFLG)
   ZOBODY(:,1)=ROBODY(:,MDBFGE)

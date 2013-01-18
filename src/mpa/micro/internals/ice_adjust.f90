@@ -1,10 +1,8 @@
 !     ##########################################################################
-      SUBROUTINE ICE_ADJUST (KRR, KMI, HFMFILE, HLUOUT, HRAD,                  &
-                             HTURBDIM, OCLOSE_OUT, OSUBG_COND, OSIGMAS,        &
-                             CMF_UPDRAFT, LHGT_CLDVAR, PTSTEP,                 &
-                             PSIGQSAT,                                         &
+      SUBROUTINE ICE_ADJUST (KKA,KKU,KKL,KRR, KMI, HFMFILE, HLUOUT, HRAD,      &
+                             HTURBDIM, OSUBG_COND, OSIGMAS, PTSTEP, PSIGQSAT,  &
                              PRHODJ, PEXNREF, PPABSM, PSIGS,PMFCONV,PPABST,PZZ,&
-                             PCF_MF,PRC_MF,                                    &  
+                             PCF_MF,PRC_MF,PRI_MF,                             &
                              PRVT, PRCT, PRVS, PRCS, PTHS, PSRCS, PCLDFR ,     &
                              PRRT, PRRS, PRIT, PRIS, PRST,PRSS, PRGT, PRGS,    &
                              PRHT, PRHS       )
@@ -82,6 +80,8 @@
 !!      JP Pinty   29/11/02  add ICE2 and IC4 cases
 !!      (P. Jabouille) 27/05/04 safety test for case where esw/i(T)> pabs (~Z>40km)
 !!      J.Pergaud and S.Malardel Add EDKF case
+!!      S. Riette ice for EDKF
+!!      2012-02 Y. Seity,  add possibility to run with reversed vertical levels
 !!
 !-------------------------------------------------------------------------------
 !
@@ -103,6 +103,9 @@ IMPLICIT NONE
 !*       0.1   Declarations of dummy arguments :
 !
 !
+INTEGER,                  INTENT(IN)    :: KKA  !near ground array index  
+INTEGER,                  INTENT(IN)    :: KKU  !uppest atmosphere array index
+INTEGER,                  INTENT(IN)    :: KKL  !vert. levels type 1=MNH -1=ARO
 INTEGER,                  INTENT(IN)    :: KRR      ! Number of moist variables
 INTEGER,                  INTENT(IN)    :: KMI      ! Model index 
 CHARACTER(LEN=*),         INTENT(IN)    :: HFMFILE  ! Name of the output FM-file
@@ -112,8 +115,6 @@ CHARACTER(LEN=*),         INTENT(IN)    :: HLUOUT   ! Output-listing name for
 CHARACTER*4,              INTENT(IN)    :: HTURBDIM ! Dimensionality of the
                                                     ! turbulence scheme
 CHARACTER*4,              INTENT(IN)    :: HRAD     ! Radiation scheme name
-LOGICAL,                  INTENT(IN)    :: OCLOSE_OUT ! Conditional closure of 
-                                                    ! the OUTPUT FM-file
 LOGICAL,                  INTENT(IN)    :: OSUBG_COND ! Switch for Subgrid 
                                                     ! Condensation
 LOGICAL                                 :: OSIGMAS  ! Switch for Sigma_s: 
@@ -136,6 +137,7 @@ REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PZZ     ! height of model layer
 !
 REAL, DIMENSION(:,:,:),     INTENT(IN)    :: PCF_MF! Convective Mass Flux Cloud fraction 
 REAL, DIMENSION(:,:,:),     INTENT(IN)    :: PRC_MF! Convective Mass Flux liquid mixing ratio
+REAL, DIMENSION(:,:,:),     INTENT(IN)    :: PRI_MF! Convective Mass Flux ice mixing ratio
 !
 REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PRVT    ! Water vapor m.r. at t
 REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PRCT    ! Cloud water m.r. at t
@@ -203,8 +205,8 @@ IIB = 1 + JPHEXT
 IIE = IIU - JPHEXT
 IJB = 1 + JPHEXT
 IJE = IJU - JPHEXT
-IKB = 1 + JPVEXT
-IKE = IKU - JPVEXT
+IKB=KKA+JPVEXT*KKL
+IKE=KKU-JPVEXT*KKL
 !
 ZEPS= XMV / XMD
 !
@@ -274,9 +276,9 @@ END IF
   !   ZW3=water vapor    ZW1=rc (INOUT)  ZW2=ri (INOUT)   PSRC= s'rci'/Sigma_s^2
     ZW3= PRVS*PTSTEP;     ZW1=PRCS*PTSTEP;  ZW2=PRIS*PTSTEP
 
-  CALL CONDENSATION( IIU, IJU, IKU, IIB, IIE, IJB, IJE, IKB, IKE,                &
-   PPABST, PZZ, ZT, ZW3, ZW1, ZW2, PSIGS, PMFCONV, PCLDFR, PSRCS, .TRUE., &
-   OSIGMAS, PSIGQSAT, CMF_UPDRAFT, LHGT_CLDVAR )
+    CALL CONDENSATION( IIU, IJU, IKU, IIB, IIE, IJB, IJE, IKB, IKE, KKL,               &
+       PPABST, PZZ, ZT, ZW3, ZW1, ZW2, PSIGS, PMFCONV, PCLDFR, PSRCS, .TRUE., OSIGMAS, &
+       PSIGQSAT )
 !
 !*       3.2    compute the variation of mixing ratio
 !
@@ -412,7 +414,7 @@ END IF
       ZW3(:,:,:) = (ZCPH(:,:,:)/ZW5(:,:,:)) *                               &
                    (-ZW6(:,:,:) * ( 1.0 + 0.5*ZW6(:,:,:)*ZW7(:,:,:) )) / PTSTEP
       ZW1(:,:,:) = ZW3(:,:,:)*ZCND(:,:,:)                               ! RVCNDC
-      ZW2(:,:,:) = ZW3(:,:,:)*( 1 - ZCND(:,:,:) )                       ! RVDEPI
+      ZW2(:,:,:) = ZW3(:,:,:)*( 1.0 - ZCND(:,:,:) )                       ! RVDEPI
 !
     ELSEWHERE
 !
@@ -443,7 +445,7 @@ END IF
   ELSEWHERE
     ZW1(:,:,:) = MIN ( ZW1(:,:,:),  PRVS(:,:,:) )
   END WHERE
-! 
+!
   PRVS(:,:,:) = PRVS(:,:,:) - ZW1(:,:,:)
   PRCS(:,:,:) = PRCS(:,:,:) + ZW1(:,:,:)  
   PTHS(:,:,:) = PTHS(:,:,:) +        &
@@ -476,11 +478,20 @@ IF ( .NOT. OSUBG_COND ) THEN
     PSRCS(:,:,:) = PCLDFR(:,:,:) 
   END IF
 ELSE
+  !We limit PRC_MF+PRI_MF to PRVS*PTSTEP to avoid negative humidity
+  ZW1(:,:,:)=PRC_MF(:,:,:)
+  ZW2(:,:,:)=PRI_MF(:,:,:)
+  WHERE(ZW1(:,:,:)+ZW2(:,:,:)>PRVS(:,:,:)*PTSTEP)
+    ZW1(:,:,:)=ZW1(:,:,:)*PRVS(:,:,:)*PTSTEP/(ZW1(:,:,:)+ZW2(:,:,:))
+    ZW2(:,:,:)=PRVS(:,:,:)*PTSTEP-ZW1(:,:,:)
+  ENDWHERE
   PCLDFR(:,:,:)=MIN(1.,PCLDFR(:,:,:)+PCF_MF(:,:,:))
-  PRCS(:,:,:)=PRCS(:,:,:)+PRC_MF(:,:,:)/PTSTEP
-  PRVS(:,:,:)=PRVS(:,:,:)-PRC_MF(:,:,:)/PTSTEP
-  PTHS(:,:,:) = PTHS(:,:,:) + PRC_MF * ZLV(:,:,:) / ZCPH(:,:,:)     &
-            /  PEXNREF(:,:,:) /PTSTEP
+  PRCS(:,:,:)=PRCS(:,:,:)+ZW1(:,:,:)/PTSTEP
+  PRIS(:,:,:)=PRIS(:,:,:)+ZW2(:,:,:)/PTSTEP
+  PRVS(:,:,:)=PRVS(:,:,:)-(ZW1(:,:,:)+ZW2(:,:,:))/PTSTEP
+  PTHS(:,:,:) = PTHS(:,:,:) + &
+                (ZW1 * ZLV(:,:,:) + ZW2 * ZLS(:,:,:)) / ZCPH(:,:,:)     &
+                /  PEXNREF(:,:,:) /PTSTEP
 ENDIF
 !
 !

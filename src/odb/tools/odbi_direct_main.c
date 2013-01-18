@@ -491,7 +491,7 @@ main(int argc, char *argv[])
 	    fprintf(fp,"buffer_size=%d\n",-bufsize);
 	    fprintf(stderr,
 		    "***Error: Unable to allocate bufsize of %d x %d = %lld bytes\n",
-		    bufsize, sizeof(*data),
+		    bufsize, (int)sizeof(*data),
 		    (long long int)bufsize * sizeof(*data));
 	    errflg = -3;
 	    goto finish;

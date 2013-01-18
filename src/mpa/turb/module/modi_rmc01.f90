@@ -2,10 +2,13 @@
       MODULE MODI_RMC01
 !     ################
 INTERFACE
-      SUBROUTINE RMC01(HTURBLEN, PZZ, PDXX, PDYY, PDZZ, PDIRCOSZW, &
+      SUBROUTINE RMC01(HTURBLEN,KKA,KKU,KKL,PZZ,PDXX,PDYY,PDZZ,PDIRCOSZW, &
                        PSBL_DEPTH, PLMO, PLK, PLEPS                )
 !
 CHARACTER(LEN=4),         INTENT(IN)    :: HTURBLEN ! type of mixing length
+INTEGER,                  INTENT(IN)    :: KKA           !near ground array index  
+INTEGER,                  INTENT(IN)    :: KKU           !uppest atmosphere array index
+INTEGER,                  INTENT(IN)    :: KKL           !vert. levels type 1=MNH -1=ARO
 REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PZZ   ! altitude of flux points
 REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PDXX  ! width of grid mesh (X dir)
 REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PDYY  ! width of grid mesh (Y dir)

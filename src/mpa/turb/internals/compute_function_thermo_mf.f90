@@ -1,11 +1,7 @@
 !     ######spl
       SUBROUTINE COMPUTE_FUNCTION_THERMO_MF( KRR,KRRL,KRRI,                  &
-                                       PTH, PR, PEXN, PPABS,                 &
-                                       PT,PLVOCPEXN,PLSOCPEXN,               &
-                                       PAMOIST,PATHETA                       )
-
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+                                       PTH, PR, PEXN, PFRAC_ICE, PPABS,      &
+                                       PT,PAMOIST,PATHETA                    )
 !     #################################################################
 !
 !!
@@ -37,6 +33,8 @@
 !!    -------------
 !!     Original   24/02/03
 !!     Externalisation of computations done in TURB and MF_TURB (Malardel and Pergaud, fev. 2007)
+!!     Optimization : V.Masson, 09/2010
+!!     S. Riette Sept 2011 : remove of unused PL?OCPEXN, use of received ice fraction
 !!
 !! --------------------------------------------------------------------------
 !       
@@ -44,6 +42,8 @@
 !          ------------
 !
 USE MODD_CST
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 IMPLICIT NONE
 !
@@ -57,9 +57,9 @@ INTEGER,                INTENT(IN)   :: KRRI          ! number of ice water var.
 REAL, DIMENSION(:,:), INTENT(IN)   :: PTH      ! theta
 REAL, DIMENSION(:,:,:), INTENT(IN) :: PR       ! water species
 REAL, DIMENSION(:,:)  , INTENT(IN) :: PPABS,PEXN    ! pressure, Exner funct.
+REAL, DIMENSION(:,:)  , INTENT(IN) :: PFRAC_ICE     ! ice fraction
 
 REAL, DIMENSION(:,:), INTENT(OUT)   :: PT      ! temperature
-REAL, DIMENSION(:,:), INTENT(OUT)   :: PLVOCPEXN,PLSOCPEXN     ! L/(cp*Pi)
 
 REAL, DIMENSION(:,:), INTENT(OUT)  ::  PAMOIST,PATHETA
 !
@@ -72,25 +72,20 @@ REAL, DIMENSION(SIZE(PTH,1),SIZE(PTH,2)) ::     &
           ZCP,                        &  ! Cp 
           ZE,                         &  ! Saturation mixing ratio
           ZDEDT,                      &  ! Saturation mixing ratio derivative
-          ZFRAC_ICE,                  &  ! Ice fraction
           ZAMOIST_W,                  &  ! Coefficients for s = f (Thetal,Rnp)
           ZATHETA_W,                  &  !
           ZAMOIST_I,                  &  !
-          ZATHETA_I                      !
+          ZATHETA_I,                  &  !
+          ZLVOCP,ZLSOCP
 
 INTEGER             :: JRR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('COMPUTE_FUNCTION_THERMO_MF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('COMPUTE_FUNCTION_THERMO_MF',0,ZHOOK_HANDLE)
+!
   ZEPS = XMV / XMD
-
-  PLVOCPEXN(:,:) = 0.
-  PLSOCPEXN(:,:) = 0.
-  PAMOIST(:,:) = 0.
-  PATHETA(:,:) = 0.
-  ZFRAC_ICE(:,:) = 0.0
 
 !
 !*       Cph
@@ -118,7 +113,7 @@ IF ( KRRL >= 1 ) THEN
 !
 !*       Lv/Cph 
 !
-  PLVOCPEXN(:,:) = (XLVTT + (XCPV-XCL) *  (PT(:,:)-XTT) ) / ZCP(:,:)
+  ZLVOCP(:,:) = (XLVTT + (XCPV-XCL) *  (PT(:,:)-XTT) ) / ZCP(:,:)
 !
 !*      Saturation vapor pressure with respect to water
 !
@@ -135,13 +130,13 @@ IF ( KRRL >= 1 ) THEN
 !
 !*      Compute Amoist
 !
-  ZAMOIST_W(:,:)=  0.5 / ( 1.0 + ZDEDT(:,:) * PLVOCPEXN(:,:) )
+  ZAMOIST_W(:,:)=  0.5 / ( 1.0 + ZDEDT(:,:) * ZLVOCP(:,:) )
 !
 !*      Compute Atheta
 !
   ZATHETA_W(:,:)= ZAMOIST_W(:,:) * PEXN(:,:) *                          &
-        ( ( ZE(:,:) - PR(:,:,1) ) * PLVOCPEXN(:,:) /                    &
-          ( 1. + ZDEDT(:,:) * PLVOCPEXN(:,:) )           *              &
+        ( ( ZE(:,:) - PR(:,:,1) ) * ZLVOCP(:,:) /                    &
+          ( 1. + ZDEDT(:,:) * ZLVOCP(:,:) )           *              &
           (                                                             &
            ZE(:,:) * (1. + ZE(:,:)/ZEPS)                                &
                         * ( -2.*XBETAW/PT(:,:) + XGAMW ) / PT(:,:)**2   &
@@ -157,15 +152,9 @@ IF ( KRRL >= 1 ) THEN
   IF ( KRRI >= 1 ) THEN 
 
 !
-!*       Fraction of ice
-!
-    WHERE(PR(:,:,2)+PR(:,:,4)>0.0)
-      ZFRAC_ICE(:,:) = PR(:,:,4) / ( PR(:,:,2)+PR(:,:,4) )
-    END WHERE
-!
 !*       Ls/Cph 
 !
-    PLSOCPEXN(:,:) = (XLSTT + (XCPV-XCI) *  (PT(:,:)-XTT) ) / ZCP(:,:)
+    ZLSOCP(:,:) = (XLSTT + (XCPV-XCI) *  (PT(:,:)-XTT) ) / ZCP(:,:)
 !
 !*      Saturation vapor pressure with respect to ice
 !
@@ -182,13 +171,13 @@ IF ( KRRL >= 1 ) THEN
 !
 !*      Compute Amoist
 !
-    ZAMOIST_I(:,:)=  0.5 / ( 1.0 + ZDEDT(:,:) * PLSOCPEXN(:,:) )
+    ZAMOIST_I(:,:)=  0.5 / ( 1.0 + ZDEDT(:,:) * ZLSOCP(:,:) )
 !
 !*      Compute Atheta
 !
     ZATHETA_I(:,:)= ZAMOIST_I(:,:) * PEXN(:,:) *                        &
-        ( ( ZE(:,:) - PR(:,:,1) ) * PLSOCPEXN(:,:) /                    &
-          ( 1. + ZDEDT(:,:) * PLSOCPEXN(:,:) )           *              &
+        ( ( ZE(:,:) - PR(:,:,1) ) * ZLSOCP(:,:) /                    &
+          ( 1. + ZDEDT(:,:) * ZLSOCP(:,:) )           *              &
           (                                                             &
            ZE(:,:) * (1. + ZE(:,:)/ZEPS)                                &
                         * ( -2.*XBETAI/PT(:,:) + XGAMI ) / PT(:,:)**2   &
@@ -198,21 +187,20 @@ IF ( KRRL >= 1 ) THEN
          - ZDEDT(:,:)                                                   &
         )
 
-
+  ELSE
+    ZAMOIST_I(:,:)=0.
+    ZATHETA_I(:,:)=0.
   ENDIF
 
-  PAMOIST(:,:) = (1.0-ZFRAC_ICE(:,:))*ZAMOIST_W(:,:) &
-                         +ZFRAC_ICE(:,:) *ZAMOIST_I(:,:)
-  PATHETA(:,:) = (1.0-ZFRAC_ICE(:,:))*ZATHETA_W(:,:) &
-                         +ZFRAC_ICE(:,:) *ZATHETA_I(:,:)
+  PAMOIST(:,:) = (1.0-PFRAC_ICE(:,:))*ZAMOIST_W(:,:) &
+                         +PFRAC_ICE(:,:) *ZAMOIST_I(:,:)
+  PATHETA(:,:) = (1.0-PFRAC_ICE(:,:))*ZATHETA_W(:,:) &
+                         +PFRAC_ICE(:,:) *ZATHETA_I(:,:)
 
 !
-!*      Lv/Cph/Exner and  Ls/Cph/Exner
-!
-  PLVOCPEXN(:,:) = PLVOCPEXN(:,:) / PEXN(:,:)
-  PLSOCPEXN(:,:) = PLSOCPEXN(:,:) / PEXN(:,:)
-!
+ELSE
+  PAMOIST(:,:) = 0.
+  PATHETA(:,:) = 0.
 ENDIF
-
 IF (LHOOK) CALL DR_HOOK('COMPUTE_FUNCTION_THERMO_MF',1,ZHOOK_HANDLE)
 END SUBROUTINE COMPUTE_FUNCTION_THERMO_MF

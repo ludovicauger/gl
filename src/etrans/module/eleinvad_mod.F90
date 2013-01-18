@@ -44,6 +44,7 @@ SUBROUTINE ELEINVAD(KM,KFC,KF_OUT_LT,PIA)
 !     --------------
 !        Original : 00-02-01 From LEINVAD in IFS CY22R1
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        D. Degrauwe  (Feb 2012): Alternative extension zone (E')
 
 !     ------------------------------------------------------------------
 
@@ -75,32 +76,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ELEINVAD_MOD:ELEINVAD',0,ZHOOK_HANDLE)
-IF(RALD%LNOEXTZ) THEN
-! Periodization of fields in "y" direction
+CALL FFT992(PIA,TALD%TRIGSE,TALD%NFAXE,1,RALD%NDGLSUR+R%NNOEXTZG,R%NDGL+R%NNOEXTZG,KFC,-1)
 
-  DO JF = 1,KFC
-    DO JJ = RALD%NDGUNG,RALD%NDGUXG
-      ZFFT2(JF,JJ) = PIA(JJ,JF)
-    ENDDO
-  ENDDO
-  INDEX(1) = 0
-  CALL EXTPER(ZFFT2,R%NDGL,RALD%NDGUNG,RALD%NDGUXG,KFC,1,INDEX,0)
-  DO JF = 1,KFC
-    DO JJ = 1,R%NDGL
-      PIA(JJ,JF) = ZFFT2(JF,JJ)
-    ENDDO
-  ENDDO
-ENDIF
-CALL FFT992(PIA,TALD%TRIGSE,TALD%NFAXE,1,RALD%NDGLSUR,R%NDGL,KFC,-1)
-
-ZNORM=2.0_JPRB*REAL(R%NDGL,JPRB)
+ZNORM=2.0_JPRB*REAL(R%NDGL+R%NNOEXTZG,JPRB)
 DO JJ=1,1
   DO JF=1,KFC
     PIA(JJ,JF) = (ZNORM/2.0_JPRB) * PIA(JJ,JF)
   ENDDO
 ENDDO
 
-DO JJ=3,R%NDGL+1
+DO JJ=3,R%NDGL+R%NNOEXTZG+1
   DO JF=1,KFC
     PIA(JJ,JF) = ZNORM * PIA(JJ,JF)
   ENDDO

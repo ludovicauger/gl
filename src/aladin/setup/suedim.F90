@@ -43,12 +43,14 @@ SUBROUTINE SUEDIM(KSEFRE,KSPECG)
 !      R. Brozkova  : 05-07-19 Coupling of "X" part of divergence (NH)
 !      K. Yessad (Jan 2010): remove useless variables.
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!      D. Degrauwe  : Feb 2012 alternative extension zone (E')
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YEMDIM   , ONLY : NISMAX   ,NISNAX   ,NSECPLG  ,NBZONG   ,NBZONL   ,NEDOM
+USE YEMDIM   , ONLY : NISMAX   ,NISNAX   ,NSECPLG  ,NBZONG   ,NBZONL   ,NEDOM, &
+ & NBIPINCIX, NBIPINCIY, LBIPINCI, NNOEXTZL, NNOEXTZG
 USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NMSMAX   ,NSMAX
 USE YOMCT0   , ONLY : LFPART2  ,LALLOPR
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
@@ -91,6 +93,12 @@ ELSE
   NBZONL=8
   NEDOM  = 1
 ENDIF
+
+! part of biperiodization inside C+I zone (for avoiding SL truncation)
+NBIPINCIX=0
+NBIPINCIY=0
+NNOEXTZL=0
+NNOEXTZG=0
 
 !*       1.2 READ NAMELIST.
 
@@ -138,6 +146,14 @@ ENDDO
 KSPECG  = KSEFRE/2
 NSECPLG = KSEFRE/4
 
+! (Boyd) business of bip in C+I
+LBIPINCI=NBIPINCIX>0.OR.NBIPINCIY>0
+IF (LBIPINCI) THEN
+  NBZONL=NBZONL+NBIPINCIX
+  NBZONG=NBZONG+NBIPINCIY
+ENDIF
+WRITE(NULOUT,*) ' NBIPINCIX = ',NBIPINCIX,' NBIPINXIY = ',NBIPINCIY
+
 !     ------------------------------------------------------------------
 
 !*       3. Check for aliasing
@@ -159,6 +175,9 @@ WRITE(NULOUT,*) ' == SUEDIM == '
 WRITE(NULOUT,'('' DIMENSIONING OF ALADIN'')')
 WRITE(NULOUT,'('' NMSMAX ='',I6,'' NSECPLG='',I6)') NMSMAX,NSECPLG  
 WRITE(NULOUT,'('' NBZONG ='',I6,'' NBZONL ='',I6)') NBZONG,NBZONL
+WRITE(NULOUT,*) " Width of E' zone"
+WRITE(NULOUT,*) ' NNOEXTZL = ',NNOEXTZL,' NNOEXTZG = ',NNOEXTZG
+WRITE(NULOUT,*) ' '
 
 !     ------------------------------------------------------------------
 

@@ -1,4 +1,4 @@
-SUBROUTINE FPEZONE(LDBIP,PBIBUF,KLENBUF,KSTABUF,PEBUF,KLENEBUF,KSTAEBUF)
+SUBROUTINE FPEZONE(LDBIP,PBIBUF,KLENBUF,KSTABUF,PEBUF,KLENEBUF,KSTAEBUF,LDYN,PBIBUF2)
 
 !**** *FPEZONE* - Interface to FPBIPERE
 
@@ -19,6 +19,8 @@ SUBROUTINE FPEZONE(LDBIP,PBIBUF,KLENBUF,KSTABUF,PEBUF,KLENEBUF,KSTAEBUF)
 !        PEBUF   : E-zone buffer
 !        KLENEBUF: length of E-zone buffer
 !        KSTAEBUF: starting address of rows in E-zone buffer
+!        LDYN    : dynamical fields requiring biper
+!        PBIBUF2 : modified values in C+I zone, that should go back into HFPBUF
 
 !      Implicit arguments :  see USE above
 !      --------------------
@@ -37,19 +39,26 @@ SUBROUTINE FPEZONE(LDBIP,PBIBUF,KLENBUF,KSTABUF,PEBUF,KLENEBUF,KSTAEBUF)
 !       M.Hamrud      01-Oct-2003 CY28 Cleaning
 !       A. Stanesic   18-Apr-2008 Externalise biperiodicisation
 !       P.Marguinaud   28-May-2010 Change SUMPIOH interface
+!       D, Degrauwe   Feb-2012 Boyd periodization
 !     -------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NPROC
+USE YOMCT0   , ONLY : NPROC,LFPART2
 USE YOMMP    , ONLY : MYPROC
 USE YOMFPEZO , ONLY : NSTREFP  ,NFPEG    ,NFPEBLKS
-USE YOMFPD   , ONLY : NFPSIZEG ,NLAT     ,NLON     ,NFPLUX   ,NFPGUX
-USE YOMFPC   , ONLY : NFPDOM
+USE YOMFPD   , ONLY : NFPSIZEG ,NLAT     ,NLON     ,NFPLUX   ,NFPGUX, &
+ & NFPBLX, NFPBUX, NFPBWX, NFPBLY, NFPBUY, NFPBWY, RFPBSCAL
+USE YOMFPC   , ONLY : NFPDOM, LFPBOYD
 USE YOMFPIOS , ONLY : NFPXFLD
-USE YOMDIM   , ONLY : LNOEXTZ
-USE YOMFPSC2 , ONLY : NFPBLOCS
+USE YOMFPSC2 , ONLY : NFPBLOCS, NFPROMA  ,NFPSTART ,NFPEND,NFPSORT
 USE YOMFPDIM , ONLY : NFPBFOUT
+USE YOMTAG   , ONLY : MTAGDISTGP
+USE YOMFPGIND, ONLY : NFPRGPNUM,NFPRGPIND
+USE YOMFPG   , ONLY : NFPRGPL  ,NFPRGPLX
+
+USE MPL_MODULE
+
 
 !     ------------------------------------------------------------------
 
@@ -61,6 +70,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PBIBUF(KLENBUF)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(NFPBLOCS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEBUF(KLENEBUF) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTAEBUF(NFPEBLKS) 
+LOGICAL           ,INTENT(IN)    :: LDYN
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBIBUF2(KLENBUF)
 
 !     ------------------------------------------------------------------
 
@@ -74,6 +85,9 @@ INTEGER(KIND=JPIM) :: IPTR0(NFPDOM), ISIZEG(NFPDOM)
 !     ZREAL    : field distributed (C+I)-zone data to biperiodicise
 !     ZFIELDEG : field distributed extension zone
 REAL(KIND=JPRB), ALLOCATABLE :: ZREAL(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZREAL2(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZREALL(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZGFP(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZFIELDEG(:,:)
 
 !     IFLDSCH  : maximum number of fields in a chunk
@@ -86,7 +100,11 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZFIELDEG(:,:)
 INTEGER(KIND=JPIM) :: IBFA, IBFAL, ICHUNKS, IEFA, IEFAL, IFIELD,&
  & IFLDA, IFLDSCH, IND, IND1, INFG, &
  & INFL, IPRBIP, ISTART, IZVAL, JCH, JD, JDOM, &
- & JFIELD, JLAT, JLON , IFPGUX , IFPLUX 
+ & JFIELD, JLAT, JLON
+INTEGER(KIND=JPIM) :: IFLD, IST, IEND, JBLOC, JFLD, JFP, IND2
+LOGICAL :: LLBOYD
+REAL(KIND=JPRB) :: ZLBOYD
+INTEGER(KIND=JPIM) :: JBOYD(6)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -99,6 +117,8 @@ END INTERFACE
 #include "extfpf.intfb.h"
 #include "incfpezo.intfb.h"
 #include "sumpioh.intfb.h"
+#include "disgridfp.intfb.h"
+#include "sc2wrgfp.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('FPEZONE',0,ZHOOK_HANDLE)
@@ -127,7 +147,21 @@ DO JD=1,NFPDOM
   IZVAL=IZVAL+ISIZEG(JD)
 ENDDO
 
-!*       2. EXTRACTION OF (C+I)
+! Boyd options
+LLBOYD=.FALSE.
+IF (LFPBOYD.AND..NOT.LFPART2) THEN
+  LLBOYD=.TRUE.
+  JBOYD(1)=NFPBLX
+  JBOYD(2)=NFPBUX
+  JBOYD(3)=NFPBWX
+  JBOYD(4)=NFPBLY
+  JBOYD(5)=NFPBUY
+  JBOYD(6)=NFPBWY
+  ZLBOYD=RFPBSCAL
+ENDIF
+
+
+!*       2. EXTRACTION OF (C+I), BIPERIODICISATION AND INCLUSION OF (E)
 !           -----------------------------------------------------------
 
 DO JCH=1,ICHUNKS
@@ -158,19 +192,18 @@ DO JCH=1,ICHUNKS
     IBFAL=IBFA+IFLDOFF(MYPROC)
     IEFAL=IBFA-1+IFLDOFF(MYPROC)+INFL
 
-    IF(.NOT.LNOEXTZ) THEN
-      IF(ALL(LDBIP(IBFAL:IEFAL))) THEN
-        CALL FPBIPERE(NFPLUX,NFPGUX,NLON(1),NLAT(1),INFL,IZVAL,ZREAL,0)
-      ELSE
-        IFIELD=1
-        DO JFIELD=1,INFL
-          IFLDA=IBFAL-1+JFIELD
-          IF(LDBIP(IFLDA)) THEN
-            CALL FPBIPERE(NFPLUX,NFPGUX,NLON(1),NLAT(1),IFIELD,IZVAL,&
-             & ZREAL(1,JFIELD),0)
-          ENDIF
-        ENDDO
-      ENDIF
+    IF (ALL(LDBIP(IBFAL:IEFAL))) THEN
+      CALL FPBIPERE(NFPLUX,NFPGUX,NLON(1),NLAT(1),INFL,IZVAL,ZREAL,0, &
+       & LDBOYD=LLBOYD,KDBOYD=JBOYD,PLBOYD=ZLBOYD)
+    ELSE
+      IFIELD=1
+      DO JFIELD=1,INFL
+        IFLDA=IBFAL-1+JFIELD
+        IF (LDBIP(IFLDA)) THEN
+          CALL FPBIPERE(NFPLUX,NFPGUX,NLON(1),NLAT(1),IFIELD,IZVAL,&
+           & ZREAL(1,JFIELD),0,LDBOYD=LLBOYD,KDBOYD=JBOYD,PLBOYD=ZLBOYD)
+        ENDIF
+      ENDDO
     ENDIF
 
     DO JFIELD=1,INFL
@@ -200,6 +233,49 @@ DO JCH=1,ICHUNKS
       ENDIF
     ENDDO
 
+  ENDIF
+
+  ! Boyd business: put zreal back into buffer, since values in C+I zone are changed ...
+  IF (LFPBOYD.AND..NOT.LFPART2.AND.LDYN) THEN
+  
+    ! inverse  from FPBIPERE
+    ALLOCATE(ZREAL2(IZVAL,INFL))
+    ! reorder to from C+I+E zone to C+I zone
+    DO JFLD=1,INFL
+      DO JLAT=1,NFPGUX
+        DO JLON=1,NFPLUX
+          IND1=(NLON(1)+0)*(JLAT-1)+JLON
+          IND2=NFPLUX*(JLAT-1)+JLON
+          ZREAL2(IND2,JFLD)=ZREAL(IND1,JFLD)
+        ENDDO
+      ENDDO
+    ENDDO
+  
+    ! inverse of EXTFPF
+    ALLOCATE(ZGFP(NFPROMA,NFPBFOUT), ZREALL(NFPRGPL,INFG))
+
+    ! 1. transpose field-distributed arrays to gridpoint-distributed arrays
+    CALL DISGRIDFP(MTAGDISTGP,INFG,IZVAL,NFPRGPL,NFPRGPLX,INFL, &
+     & NFPRGPIND,NFPRGPNUM,INFD,IFLDOFF,ZREAL2,ZREALL)
+     
+    ! 2. reorder according to NFPSORT
+    DO JBLOC=1,NFPBLOCS
+    
+      IST =NFPSTART(JBLOC)
+      IEND=NFPEND(JBLOC)
+
+      DO JFLD=1,INFG
+        IFLD=JFLD+IBFA-1
+        DO JFP=IST,IEND
+          ZGFP(JFP,IFLD)=ZREALL(NFPSORT(JFP,JBLOC),JFLD)
+        ENDDO
+      ENDDO
+      
+      CALL SC2WRGFP(NFPROMA,NFPBFOUT,PBIBUF2,KSTABUF(JBLOC),IST,IEND,ZGFP)
+
+    ENDDO
+    
+    DEALLOCATE(ZREAL2,ZGFP,ZREALL)
   ENDIF
 
   DEALLOCATE(ZREAL)

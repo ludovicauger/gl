@@ -23,8 +23,8 @@ SUBROUTINE SUSTA
 !     -------
 !        See documentation
 
-!     Externals.  GPPRE  - COMPUTE PRESSURE AT MODEL LEVELS
-!     ----------  PPSTA  - TEMP. AND GEOPOTENTIAL OF THE STANDARD ATM.
+!     Externals.
+!     ----------
 
 !     Reference.
 !     ----------
@@ -45,6 +45,7 @@ SUBROUTINE SUSTA
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !      Modified 04-09-15 F. Bouyssel. Use STPREH 
 !      K. Yessad (Jan 2011): French comments translated into English.
+!      K. Yessad (Dec 2011): use GPHPRE.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -92,7 +93,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "namsta.h"
 !     ------------------------------------------------------------------
 
-#include "gppre.intfb.h"
+#include "gphpre.intfb.h"
 #include "posnam.intfb.h"
 #include "ppsta.intfb.h"
 
@@ -225,8 +226,8 @@ ENDDO
 !         geopotential (STPHI), density (STDEN),
 !         and pressure (STPRE) at modele levels.
 
-ZPRESH(NFLEVG)=VP00
-CALL GPPRE(1,1,1,NFLEVG,VAH,VBH,ZPRESH,ZPRESF)
+ZPRESH(NFLEVG)=YRVAB%VP00
+CALL GPHPRE(1,NFLEVG,1,1,YRVAB,ZPRESH,PRESF=ZPRESF)
 
 DO JLEV=1,NFLEVG
   ZLNPRESF(JLEV)=LOG(ZPRESF(JLEV))

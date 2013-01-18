@@ -1,17 +1,5 @@
 SUBROUTINE SUNHHEG
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NSPEC    ,NUMP
-USE YOMCT0   , ONLY : LSLAG    ,LTWOTL
-USE YOMDYN   , ONLY : SCGMAP   ,SIVP     ,SIHEG    ,SIHEG2   ,&
- & SIHEGB   ,SIHEGB2  ,SITR     ,&
- & BETADT   ,SITIME   ,VESL     ,XIDT     ,LSIDG
-USE YOMLAP   , ONLY : NSE0L    ,RLAPDI   ,RLAPIN   ,MYMS
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD
-
 !**** *SUNHHEG*   - Initialize the solver of the Helmholz equation
 !                   for NH model.
 
@@ -52,6 +40,20 @@ USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD
 !     --------------
 !   K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad and A. Mary (Feb 2012): new SPGEOM_MOD; optimisations.
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NSPEC    ,NUMP
+USE YOMDYN   , ONLY : SIVP     ,SIHEG    ,SIHEG2   ,&
+ & SIHEGB   ,SIHEGB2  ,SITR     ,RBTS2    ,SITIME   ,LSIDG
+USE YOMLAP   , ONLY : NSE0L    ,RLAPDI   ,RLAPIN   ,MYMS
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD
+USE SPGEOM_MOD, ONLY : SCGMAP
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -66,7 +68,7 @@ REAL(KIND=JPRB) :: ZCDEU,ZMUL
 
 INTEGER(KIND=JPIM) :: ILUX, IS0, ISE, JL, JN, JSE, IM, JMLOC
 
-REAL(KIND=JPRB) :: ZBETADT
+REAL(KIND=JPRB) :: ZBDT2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -96,16 +98,7 @@ WRITE(NULOUT,*) ' SUNHHEG: COMPUTES HELMHOLTZ EQUATION OPERATOR'&
 !        1.1 Initial settings.
 
 ILUX=NSPEC
-
-IF (LSLAG) THEN
-  IF (LTWOTL) THEN
-    ZBETADT=(1.0_JPRB+VESL)*(1.0_JPRB+XIDT)*BETADT
-  ELSE
-    ZBETADT=(1.0_JPRB+VESL)*BETADT
-  ENDIF
-ELSE
-  ZBETADT=BETADT
-ENDIF
+ZBDT2=(RBTS2*SITIME)**2
 
 DO JL=1,NFLEVG
   DO JSE=1,ILUX
@@ -141,22 +134,17 @@ DO JMLOC=1,NUMP
     DO JL=1,NFLEVG
       DO JN=0,NSMAX
         ISE=IS0+JN+1
-        ZD(JL,JN)=1.0_JPRB &
-         & -SIVP(JL)*RLAPDI(JN)*SCGMAP(ISE,1)*(ZBETADT*SITIME*0.5_JPRB)**2  
+        ZD(JL,JN)=1.0_JPRB-ZBDT2*SIVP(JL)*RLAPDI(JN)*SCGMAP(ISE,1)
       ENDDO
       DO JN=0,NSMAX-1
         ISE=IS0+JN+1
-        ZES(JL,JN)=-SIVP(JL)*RLAPDI(JN+1)*SCGMAP(ISE,2)&
-         & *(ZBETADT*SITIME*0.5_JPRB)**2  
-        ZE(JL,JN)=-SIVP(JL)*RLAPDI(JN)*SCGMAP(ISE,2)&
-         & *(ZBETADT*SITIME*0.5_JPRB)**2  
+        ZES(JL,JN)=-ZBDT2*SIVP(JL)*RLAPDI(JN+1)*SCGMAP(ISE,2)
+        ZE(JL,JN)=-ZBDT2*SIVP(JL)*RLAPDI(JN)*SCGMAP(ISE,2)
       ENDDO
       DO JN=0,NSMAX-2
         ISE=IS0+JN+1
-        ZFS(JL,JN)=-SIVP(JL)*RLAPDI(JN+2)*SCGMAP(ISE,3)&
-         & *(ZBETADT*SITIME*0.5_JPRB)**2  
-        ZF(JL,JN)=-SIVP(JL)*RLAPDI(JN)*SCGMAP(ISE,3)&
-         & *(ZBETADT*SITIME*0.5_JPRB)**2  
+        ZFS(JL,JN)=-ZBDT2*SIVP(JL)*RLAPDI(JN+2)*SCGMAP(ISE,3)
+        ZF(JL,JN)=-ZBDT2*SIVP(JL)*RLAPDI(JN)*SCGMAP(ISE,3)
       ENDDO
     ENDDO
     CALL SUHER(NSMAX+1,NFLEVG,NFLEVG,ZD(1,0),ZE(1,0),ZES(1,0),&
@@ -173,10 +161,9 @@ DO JMLOC=1,NUMP
     DO JL=1,NFLEVG
       DO JN=IM,NSMAX
         ISE=IS0+JN+1-IM
-        ZD(JL,JN)=RLAPIN(JN)&
-         & -SIVP(JL)*SCGMAP(ISE,1)*(ZBETADT*SITIME*0.5_JPRB)**2  
-        ZE(JL,JN)=-SIVP(JL)*SCGMAP(ISE,2)*(ZBETADT*SITIME*0.5_JPRB)**2
-        ZF(JL,JN)=-SIVP(JL)*SCGMAP(ISE,3)*(ZBETADT*SITIME*0.5_JPRB)**2
+        ZD(JL,JN)=RLAPIN(JN)-ZBDT2*SIVP(JL)*SCGMAP(ISE,1)
+        ZE(JL,JN)=-ZBDT2*SIVP(JL)*SCGMAP(ISE,2)
+        ZF(JL,JN)=-ZBDT2*SIVP(JL)*SCGMAP(ISE,3)
       ENDDO
     ENDDO
     CALL SUHES(NSMAX+1-IM,NFLEVG,NFLEVG,ZD(1,IM),ZE(1,IM),ZF(1,IM),&
@@ -195,7 +182,7 @@ ENDDO
 
 ! * constant C**2 in ZCDEU:
 ZCDEU=RD*SITR*(RCPD/RCVD)
-ZMUL=ZCDEU*(ZBETADT*SITIME*0.5_JPRB)**2
+ZMUL=ZCDEU*ZBDT2
 
 DO JL=1,NFLEVG
   DO JSE=1,ILUX

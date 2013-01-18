@@ -28,11 +28,6 @@ SUBROUTINE INCLI0
 
 !     MODIFICATIONS.
 !     --------------
-!      D. Giard     : 01-11-15 LVGSN should be set to .TRUE. temporarily 
-!      D. Giard     : 01-11-16 add DEALCLIA to deallocate PTRSPOR if required
-!      D. Giard     : 01-11-26 new default values for orography
-!      D. Giard     : 01-11-29 changes in YOMCLA/NAMCLA: -NPNPP, NFLIS->NLISSZ
-!      R. El Khatib : 01-08-07 Pruning options
 !      Y. Bouteloup : 02-03-29 INCLI8 => add A,B and C for climatological ozone profile
 !      D. Giard     : 02-11-25 new formulation for extension zone
 !      D. Giard     : 02-12-16 LNEWORO3 -> LNEWENV
@@ -47,6 +42,8 @@ SUBROUTINE INCLI0
 !      M. Hortal    : 05-09-07 spectral smoothing of orography by a diffusion operator 5del16
 !      F. Taillefer : 09-06-02 add LZ0THER
 !      K. Essaouini : 10-01-25 add LIPGD in namelist
+!      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
+!      K. Yessad (Jan 2012): remove old 923
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -57,7 +54,7 @@ USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NDGUNG   ,NDGUXG   ,&
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   
 USE YOMCT0   , ONLY : LELAM    ,NPROC
 USE YOMPHY   , ONLY : LSOLV    ,LVGSN
-USE YOMMCC   , ONLY : N923     ,LMCC12   ,LMCC19   ,LN923
+USE YOMMCC   , ONLY : N923
 USE YOMGEM   , ONLY : NSTAGP   ,NTSTAGP  ,RSTRET
 USE YOMGC    , ONLY : GELAM    ,GELAT
 USE YOMCST   , ONLY : RPI
@@ -92,8 +89,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "eincli8.intfb.h"
 #include "eincli9.intfb.h"
 #include "eincli10.intfb.h"
-#include "einclib.intfb.h"
-#include "einclir.intfb.h"
 #include "einter0.intfb.h"
 #include "incli1.intfb.h"
 #include "incli2.intfb.h"
@@ -105,8 +100,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "incli8.intfb.h"
 #include "incli9.intfb.h"
 #include "incli10.intfb.h"
-#include "inclib.intfb.h"
-#include "inclir.intfb.h"
 #include "inter0.intfb.h"
 #include "posnam.intfb.h"
 
@@ -238,15 +231,7 @@ IF (.NOT.LSOLV) SVEG = 0._JPRB
 
 !        1.2 Modify default values for YOMCLI according to YOMMCC
 
-IF (LMCC12) THEN
-  LIEEE =.TRUE.
-  NDATX =  2
-  NDATY = 64
-ELSEIF (LMCC19) THEN
-  LIEEE =.FALSE.
-  NDATX = 64
-  NDATY = 32
-ELSEIF (N923  ==  1) THEN
+IF (N923  ==  1) THEN
   LIEEE =.TRUE.
   NDATX = 8640
   NDATY = 4320
@@ -441,7 +426,7 @@ IF (.NOT.LELAM .AND. .NOT.LGLOBE .AND. N923 /= 5 .AND. N923 /= 7) THEN
 ENDIF
 
 !*** Temporary control for the albedos of vegetation and bare-ground
-IF (LELAM .AND. LN923 .AND. (N923 == 2 .OR. N923 == 4 .OR. N923 ==5) &
+IF (LELAM .AND. (N923 == 2 .OR. N923 == 4 .OR. N923 ==5) &
  & .AND. .NOT.LVGSN) CALL ABOR1(' SET LVGSN=.T. IN NAMPHY FOR SAFETY')  
 
 !        1.4 Print dataset description
@@ -463,7 +448,7 @@ ENDIF
 
 !        1.5  Read and check topography description (if required)
 
-IF ( LN923 .AND. N923 == 1 ) THEN
+IF ( N923 == 1 ) THEN
 
   CALL POSNAM(NULNAM,'NAMCLA')
   READ(NULNAM,NAMCLA)
@@ -526,129 +511,100 @@ ENDIF
 
 !*       2.1   MEMORY ALLOCATION
 
-IF ( LN923 .AND. N923 == 1 ) THEN
+IF ( N923 == 1 ) THEN
   CALL SUALCLIA
 ENDIF
 
 !*       2.2   NEW C923
 
-IF (LN923) THEN
 !  TOPOGRAPHY
-  IF (N923 == 1) THEN
-    IF (LELAM) THEN
-      CALL EINCLI1
-    ELSE
-      CALL INCLI1
-    ENDIF
-  ENDIF
-!  FIXED FIELDS
-  IF (N923 == 2) THEN
-    IF (LELAM) THEN
-      CALL EINCLI2
-    ELSE
-      CALL INCLI2
-    ENDIF
-  ENDIF
-!  OLD CLIMATOLOGY FOR SOIL TEMPERATURE AND MOISTURE
-  IF (N923 == 3) THEN
-    IF (LELAM) THEN
-      CALL EINCLI3
-    ELSE
-      CALL INCLI3
-    ENDIF
-  ENDIF
-!  OTHER MONTHLY VARYING FIELDS - VEGETATION
-  IF (N923 == 4) THEN
-    IF (LELAM) THEN
-      CALL EINCLI4
-    ELSE
-      CALL INCLI4
-    ENDIF
-  ENDIF
-!  LOCAL MODIFICATION OF FIELDS ON LAND
-  IF (N923 == 5) THEN
-    IF (LELAM) THEN
-      CALL EINCLI5
-    ELSE
-      CALL INCLI5
-    ENDIF
-  ENDIF
-!  NEW CLIMATOLOGY FOR SOIL TEMPERATURE AND MOISTURE
-  IF (N923 == 6) THEN
-    IF (LELAM) THEN
-      CALL EINCLI6
-    ELSE
-      CALL INCLI6
-    ENDIF
-  ENDIF
-!  LOCAL MODIFICATION OF FIELDS ON SEA/LAKES
-  IF (N923 == 7) THEN
-    IF (LELAM) THEN
-      CALL EINCLI7
-    ELSE
-      CALL INCLI7
-    ENDIF
-  ENDIF
-!  A, B, C COEFFICIENTS FOR OZONE PROFILES
-  IF (N923 == 8) THEN
-    IF (LELAM) THEN
-      CALL EINCLI8
-    ELSE
-      CALL INCLI8
-    ENDIF
-  ENDIF
-!  AEROSOLS (NEW)
-  IF (N923 == 9) THEN
-    IF (LELAM) THEN
-      CALL EINCLI9
-    ELSE
-      CALL INCLI9
-    ENDIF
-  ENDIF
-!  AQUA-PLANET
-  IF (N923 == 10) THEN
-    IF (LELAM) THEN
-      CALL EINCLI10
-    ELSE
-      CALL INCLI10
-    ENDIF
-  ENDIF
-!  SPECTRAL EMISSIVITY
-  IF (N923 == 11) THEN
-    CALL ABOR1('INCLI0 : PART 11 NOT YET READY')
-!    IF (LELAM) THEN
-!      CALL EINCLI11
-!    ELSE
-!      CALL INCLI11
-!    ENDIF
-  ENDIF
-
-!*       2.3   OLD C923
-
-ELSE
-!  OZONE PARAMETERIZATION
-  IF (LMCC12) THEN
-    IF (LELAM) THEN
-      CALL EINCLIB
-    ELSE
-      CALL INCLIB
-    ENDIF
-!  AEROSOLS (OLD)
-  ELSEIF (LMCC19) THEN
-    IF (LELAM) THEN
-      CALL EINCLIR
-    ELSE
-      CALL INCLIR
-    ENDIF
+IF (N923 == 1) THEN
+  IF (LELAM) THEN
+    CALL EINCLI1
   ELSE
-    CALL ABOR1('SORRY : NO MORE OLD CONF. 923 !')
+    CALL INCLI1
   ENDIF
-
+ENDIF
+!  FIXED FIELDS
+IF (N923 == 2) THEN
+  IF (LELAM) THEN
+    CALL EINCLI2
+  ELSE
+    CALL INCLI2
+  ENDIF
+ENDIF
+!  OLD CLIMATOLOGY FOR SOIL TEMPERATURE AND MOISTURE
+IF (N923 == 3) THEN
+  IF (LELAM) THEN
+    CALL EINCLI3
+  ELSE
+    CALL INCLI3
+  ENDIF
+ENDIF
+!  OTHER MONTHLY VARYING FIELDS - VEGETATION
+IF (N923 == 4) THEN
+  IF (LELAM) THEN
+    CALL EINCLI4
+  ELSE
+    CALL INCLI4
+  ENDIF
+ENDIF
+!  LOCAL MODIFICATION OF FIELDS ON LAND
+IF (N923 == 5) THEN
+  IF (LELAM) THEN
+    CALL EINCLI5
+  ELSE
+    CALL INCLI5
+  ENDIF
+ENDIF
+!  NEW CLIMATOLOGY FOR SOIL TEMPERATURE AND MOISTURE
+IF (N923 == 6) THEN
+  IF (LELAM) THEN
+    CALL EINCLI6
+  ELSE
+    CALL INCLI6
+  ENDIF
+ENDIF
+!  LOCAL MODIFICATION OF FIELDS ON SEA/LAKES
+IF (N923 == 7) THEN
+  IF (LELAM) THEN
+    CALL EINCLI7
+  ELSE
+    CALL INCLI7
+  ENDIF
+ENDIF
+!  A, B, C COEFFICIENTS FOR OZONE PROFILES
+IF (N923 == 8) THEN
+  IF (LELAM) THEN
+    CALL EINCLI8
+  ELSE
+    CALL INCLI8
+  ENDIF
+ENDIF
+!  AEROSOLS (NEW)
+IF (N923 == 9) THEN
+  IF (LELAM) THEN
+    CALL EINCLI9
+  ELSE
+    CALL INCLI9
+  ENDIF
+ENDIF
+!  AQUA-PLANET
+IF (N923 == 10) THEN
+  IF (LELAM) THEN
+    CALL EINCLI10
+  ELSE
+    CALL INCLI10
+  ENDIF
+ENDIF
+!  SPECTRAL EMISSIVITY
+IF (N923 == 11) THEN
+  CALL ABOR1('INCLI0 : PART 11 NOT YET READY')
 ENDIF
 
 !*       2.4   MEMORY DEALLOCATION
 
-IF ( LN923 .AND. N923 == 1 ) THEN
+IF ( N923 == 1 ) THEN
   CALL DEALCLIA
 ENDIF
 

@@ -23,6 +23,10 @@ TYPE TYPE_IGFLFLD
 ! * historical (advectable) variables:
 INTEGER(KIND=JPIM) :: IQ        ! Specific humidity
 INTEGER(KIND=JPIM) :: IL        ! Liquid water
+INTEGER(KIND=JPIM) :: ILCONV    ! Liquid water (CONV. PART)
+INTEGER(KIND=JPIM) :: IICONV    ! Ice    water (CONV. PART)
+INTEGER(KIND=JPIM) :: IRCONV    ! Rain         (CONV. PART)
+INTEGER(KIND=JPIM) :: ISCONV    ! Snow         (CONV. PART)
 INTEGER(KIND=JPIM) :: ILRAD     ! Total liquid water for radiation
 INTEGER(KIND=JPIM) :: II        ! Ice
 INTEGER(KIND=JPIM) :: IIRAD     ! Total ice for radiation
@@ -76,6 +80,18 @@ INTEGER(KIND=JPIM) :: IQM       !
 INTEGER(KIND=JPIM) :: IL        ! Liquid water
 INTEGER(KIND=JPIM) :: ILL       !
 INTEGER(KIND=JPIM) :: ILM       !
+INTEGER(KIND=JPIM) :: ILCONV    ! Liquid water (CONV. PART)
+INTEGER(KIND=JPIM) :: ILCONVL   !
+INTEGER(KIND=JPIM) :: ILCONVM   !
+INTEGER(KIND=JPIM) :: IICONV    ! Ice    water (CONV. PART)
+INTEGER(KIND=JPIM) :: IICONVL   !
+INTEGER(KIND=JPIM) :: IICONVM   !
+INTEGER(KIND=JPIM) :: IRCONV    ! Rain         (CONV. PART)
+INTEGER(KIND=JPIM) :: IRCONVL   !
+INTEGER(KIND=JPIM) :: IRCONVM   !
+INTEGER(KIND=JPIM) :: ISCONV    ! Snow         (CONV. PART)
+INTEGER(KIND=JPIM) :: ISCONVL   !
+INTEGER(KIND=JPIM) :: ISCONVM   !
 INTEGER(KIND=JPIM) :: ILRAD     ! Total liquid water for radiation
 INTEGER(KIND=JPIM) :: ILRADL    !
 INTEGER(KIND=JPIM) :: ILRADM    !
@@ -153,6 +169,18 @@ LOGICAL :: LLQM       !
 LOGICAL :: LLL        ! Liquid water
 LOGICAL :: LLLL       !
 LOGICAL :: LLLM       !
+LOGICAL :: LLLCONV    ! Liquid water (CONV. PART)
+LOGICAL :: LLLCONVL   !
+LOGICAL :: LLLCONVM   !
+LOGICAL :: LLICONV    ! Ice    water (CONV. PART)
+LOGICAL :: LLICONVL   !
+LOGICAL :: LLICONVM   !
+LOGICAL :: LLRCONV    ! Rain         (CONV. PART)
+LOGICAL :: LLRCONVL   !
+LOGICAL :: LLRCONVM   !
+LOGICAL :: LLSCONV    ! Snow         (CONV. PART)
+LOGICAL :: LLSCONVL   !
+LOGICAL :: LLSCONVM   !
 LOGICAL :: LLLRAD     ! Total liquid water for radiation
 LOGICAL :: LLLRADL    !
 LOGICAL :: LLLRADM    !

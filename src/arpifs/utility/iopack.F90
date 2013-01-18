@@ -44,13 +44,14 @@ SUBROUTINE IOPACK(CDCONF)
 !      Y.Seity      11-Jan-2008 add surfex output files (LLS)
 !      A.Alias      07-Aug-2009 modify LLA/LLR/LLS for surfex output files ('L'/'Q')
 !      K. Yessad: Sep 2010 : simplify organigramme.
+!      R. El Khatib : 01-Mar-2012 LFPOS => LECFPOS
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LARPEGEF ,NCONF   ,NSTOP   ,LFDBOP  ,LELAM ,LWRTCFOU, &
- & LGRBOP   ,LFPOS
+ & LGRBOP   ,LECFPOS
 USE YOMCT3   , ONLY : NSTEP
 USE YOMVRTL  , ONLY : LTLINT
 USE YOMFPC   , ONLY : CFPFMT
@@ -70,7 +71,7 @@ CHARACTER(LEN=1),INTENT(IN) :: CDCONF
 
 INTEGER(KIND=JPIM) :: IOUTTYPE
 
-LOGICAL :: LL801, LLA, LLB, LLC, LLFDBOP, LLHS,&
+LOGICAL :: LL801, LLA, LLB, LLFDBOP, LLHS,&
  & LLI, LLJ, LLL, LLR, LLS, LLT, LLV, LLW 
 CHARACTER(LEN=9) :: CLIOPACK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -109,10 +110,9 @@ IF (LHOOK) CALL DR_HOOK(CLIOPACK,0,ZHOOK_HANDLE)
 
 CALL GSTATS(11,0)
 
-! still unused letters: G,H,N,O,P,X
+! still unused letters: C,G,H,N,O,P,X
 LLA  = CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'D'.OR.CDCONF == 'Q'
 LLB  = CDCONF == 'B'
-LLC  = CDCONF == 'C'
 LLI  = CDCONF == 'I'
 LLJ  = CDCONF == 'J'
 LLR  = CDCONF == 'F'.OR.CDCONF == 'R'.OR.CDCONF == 'L'
@@ -182,17 +182,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       4.    WRITE PRESSURE LEVEL DATA.
-!              --------------------------
-
-IF (LLC) THEN
-  IF (LELAM) THEN
-    CALL ABOR1(" IOPACK: CONFIGURATION C IS NOT IN USE ANY MORE")
-  ENDIF
-ENDIF
-
-!     ------------------------------------------------------------------
-
 !*       5.    WRITE MODEL LEVEL DATA.
 !              -----------------------
 
@@ -206,7 +195,7 @@ ENDIF
 
 IF (LLL) THEN
   IF (.NOT.LARPEGEF .AND. LGRBOP) THEN
-    IF (LFPOS) THEN
+    IF (LECFPOS) THEN
       CALL WRMLFPL(CDCONF)
     ELSE
       CALL WRMLPPLG(CDCONF)

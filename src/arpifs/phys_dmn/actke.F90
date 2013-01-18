@@ -4,7 +4,8 @@ SUBROUTINE ACTKE ( KIDIA, KFDIA, KLON, KTDIAT, KTDIAN, KLEV,&
             & PCD, PCH, PGZ0, PTS, PQS, &
             & PQICE, PQLI, PECT, PPRODTH, PNLAB, PNLABCVP ,&
             & PKTROV, PKUROV, PXTROV, PXUROV, PNBVNO,&
-            & PNEBS, PQCS, PNEBS0, PQCS0, PCOEFN , PFECT , PECT1 )
+            & PNEBS, PQCS, PNEBS0, PQCS0, PCOEFN , &
+            & PFECT , PECT1 )
 
 !**** *ACTKE * - SCHEMA DE TURBULENCE TKE
 
@@ -32,6 +33,7 @@ SUBROUTINE ACTKE ( KIDIA, KFDIA, KLON, KTDIAT, KTDIAN, KLEV,&
 !      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !      2009-11-10 E. Bazile : Input of PDELP for ACEVOLET.
 !      2010-12-01 E. Bazile : Output for AROCLDIA of TKE(t+dt)
+!      2011-10-01 E. Bazile : TKE fluxes for DDH and use of HL2FL and FL2HL
 !-----------------------------------------------------------------------
 
 
@@ -122,9 +124,12 @@ USE PARKIND1  ,ONLY : JPIM   ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
-USE YOMPHY   , ONLY : LECTFL, LNSMLIS
+USE YOMPHY   , ONLY : LECTFL
 USE YOMPHY0  , ONLY : ECTMIN, RPRTH
 USE YOMPHY2  , ONLY : TSPHY
+USE YOMLSFORC, ONLY : LMUSCLFA,IMUSCLFA
+USE YOMLDDH  , ONLY : LFLEXDIA
+USE DDH_MIX  , ONLY : ADD_FIELD_3D 
 
 !-----------------------------------------------------------------------
 
@@ -171,14 +176,26 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOEFN(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PECT1(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFECT(KLON,0:KLEV) 
 
+
 !-----------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JLEV, JLON
+! Attention tableau pour acturb, acbl89, et acevolet de dim KLEV mais sur 
+! les 1/2 niveaux
 REAL(KIND=JPRB) :: ZUSLE  (KLON,KLEV), ZLMECT(KLON,KLEV), ZPHI3(KLON,KLEV)
-REAL(KIND=JPRB) :: ZPRODTH(KLON,KLEV)
-REAL(KIND=JPRB) :: ZECT(KLON,KLEV), ZECT1(KLON,KLEV), ZECT1FL(KLON,KLEV)
+REAL(KIND=JPRB) :: ZPRODTH(KLON,KLEV),ZPRDY(KLON,KLEV)
+REAL(KIND=JPRB) :: ZDIFF(KLON,KLEV),ZDISS(KLON,KLEV)
+REAL(KIND=JPRB) :: ZECT(KLON,KLEV), ZECT1(KLON,KLEV)
+REAL(KIND=JPRB) :: ZDELPSG(KLON,KLEV)
+!--------------------------------------------------------------------------
 REAL(KIND=JPRB) :: ZDET(KLON,KLEV)
 REAL(KIND=JPRB) :: ZKCLS(KLON), ZECTCLS(KLON)
+REAL(KIND=JPRB) :: ZTABHL(KLON,0:KLEV),ZTABFL(KLON,KLEV),ZDIFFAR(KLON,KLEV)
+! For DDH and MUSC and in future in CPTEND_NEW ???
+REAL(KIND=JPRB) :: ZFPRTH(KLON,0:KLEV),ZFPRDY(KLON,0:KLEV),&
+    & ZFDISS(KLON,0:KLEV),ZFDIFF(KLON,0:KLEV),ZFCORTKE(KLON,0:KLEV)
+REAL(KIND=JPRB) :: ZTPRTH(KLON,KLEV),ZTPRDY(KLON,KLEV),&
+    & ZTDISS(KLON,KLEV),ZTDIFF(KLON,KLEV),ZTCORTKE(KLON,KLEV)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -187,27 +204,44 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "acbl89.intfb.h"
 #include "acturb.intfb.h"
 #include "acevolet.intfb.h"
+#include "hl2fl.intfb.h"
+#include "fl2hl.intfb.h"
+#include "wrscmr.intfb.h"
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACTKE',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
+ZTDIFF(:,:)  =0.0_JPRB
+ZTDISS(:,:)  =0.0_JPRB
+ZTPRTH(:,:)  =0.0_JPRB
+ZTPRDY(:,:)  =0.0_JPRB
+ZTCORTKE(:,:)=0.0_JPRB
+ZFDIFF(:,:)  =0.0_JPRB
+ZFDISS(:,:)  =0.0_JPRB
+ZFPRTH(:,:)  =0.0_JPRB
+ZFPRDY(:,:)  =0.0_JPRB
+ZFCORTKE(:,:)=0.0_JPRB
+ZDET(:,:)=0.0_JPRB
+ZDELPSG(:,:)=0.0_JPRB
 !     ------------------------------------------------------------------
 ! 0.   Passage eventuel sur les demi-niveaux dans le cas ou LECTFL=.TRUE.
 !      en effet en sortie d'ACTKE on a passe l'ECT sur les niveaux pleins pour 
 !      l'advecter.
+ZDIFFAR(:,:)=0._JPRB
 IF (LECTFL) THEN
 ! PECT en entree sur les FL donc passage sur les HL pour les calculs physiques 
-   DO JLEV = 1, KLEV-1
+   CALL FL2HL ( KIDIA, KFDIA, KLON, 1, KLEV,&
+          & PAPRS, PAPRSF, PECT, ZECT, 1, 'FL2HL  ')
+   IF (LMUSCLFA) THEN
+      ZTABFL(:,:)=0._JPRB
+      CALL HL2FL ( KIDIA, KFDIA, KLON, 1, KLEV,&
+          & PAPRS, PAPRSF, ZECT, 1, ZTABFL, 'HL2FL  ')
+      DO JLEV = 1, KLEV
       DO JLON = KIDIA,KFDIA
-         ZECT(JLON,JLEV)=((PECT(JLON,JLEV+1)-PECT(JLON,JLEV))*PAPRS(JLON,JLEV)&
-                & + PECT(JLON,JLEV)*PAPRSF(JLON,JLEV+1) &
-                & - PECT(JLON,JLEV+1)*PAPRSF(JLON,JLEV))& 
-                & / (PAPRSF(JLON,JLEV+1)-PAPRSF(JLON,JLEV))
+         ZDIFFAR(JLON,JLEV)=(ZTABFL(JLON,JLEV)-PECT(JLON,JLEV))/TSPHY
       ENDDO
-   ENDDO
-   DO JLON = KIDIA,KFDIA
-      ZECT(JLON,KLEV)=ECTMIN
-   ENDDO
+      ENDDO 
+   ENDIF
 ELSE
 !  ECT toujours sur les demi-niveaux
    DO JLEV = 1, KLEV
@@ -240,6 +274,7 @@ ENDDO
 DO JLEV=KTDIAT,KLEV
   DO JLON=KIDIA,KFDIA
     ZECT(JLON,JLEV) = MAX( ECTMIN, ZECT(JLON,JLEV) )
+    ZDELPSG(JLON,JLEV)=PDELP(JLON,JLEV)/RG
   ENDDO
 ENDDO
 !- - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -268,83 +303,128 @@ CALL ACTURB   ( KIDIA, KFDIA, KLON, KTDIAT, KTDIAN, KLEV,&
 
 PNEBS0(:,:)=PNEBS(:,:)
 PQCS0(:,:)=PQCS(:,:)
-IF (LNSMLIS) THEN
-   DO JLEV=KTDIAT+1,KLEV-1
-   DO JLON=KIDIA,KFDIA
-   IF (PNEBS(JLON,JLEV)<MIN(PNEBS(JLON,JLEV-1),PNEBS(JLON,JLEV+1))) THEN
-      IF (PNEBS(JLON,JLEV-1)<PNEBS(JLON,JLEV+1)) THEN
-         PQCS0 (JLON,JLEV) = PQCS (JLON,JLEV-1)
-         PNEBS0(JLON,JLEV) = PNEBS(JLON,JLEV-1)
-      ELSE
-         PQCS0 (JLON,JLEV) = PQCS (JLON,JLEV+1)
-         PNEBS0(JLON,JLEV) = PNEBS(JLON,JLEV+1)
-      ENDIF
-   ENDIF
-   ENDDO
-   ENDDO
-ENDIF
-
 
 PXTROV(:,:)=1.0_JPRB
 PXUROV(:,:)=1.0_JPRB
 
-!- - - - - - - - - - - - - - - - - - - - - - - - - -
-! 1.2 Calcul du flux d'evolution de l'ECT
-!- - - - - - - - - - - - - - - - - - - - - - - - - -
-
-DO JLEV = KTDIAT, KLEV-1
+DO JLEV = KTDIAT, KLEV
    DO JLON = KIDIA,KFDIA
       ZPRODTH(JLON,JLEV)=ZPRODTH(JLON,JLEV)+ &
           &              RPRTH*MAX(0._JPRB,PPRODTH(JLON,JLEV))
    ENDDO
 ENDDO
-
+!- - - - - - - - - - - - - - - - - - - - - - - - - -
+! 1.2 Calcul d'evolution de l'ECT
+!- - - - - - - - - - - - - - - - - - - - - - - - - -
 CALL ACEVOLET ( KIDIA, KFDIA, KLON, KTDIAT, KTDIAN, KLEV, &
               & PAPHI, PAPHIF, PAPRS, PAPRSF, PDELP, ZECT, &
               & PKUROV, PR, PT, PU, PV, ZUSLE, ZPRODTH,&
               & ZKCLS, ZECTCLS,&
-              & PFECT, ZECT1)
+              & ZECT1, ZPRDY, ZDIFF, ZDISS)
 
 !     ------------------------------------------------------------------
 ! 2.   Passage eventuel sur les niveaux pleins dans le cas ou LECTFL=.TRUE.
 !      pour l'advecter.
+PECT1(:,:)=ECTMIN
 IF (LECTFL) THEN
 ! Passage de ZECT1 sur les niveaux pleins pour calculer la tendance sur les FL
 ! puis le flux  
-   DO JLEV = KTDIAT+1, KLEV
-      DO JLON = KIDIA,KFDIA
-         ZECT1FL(JLON,JLEV)=((ZECT1(JLON,JLEV)-ZECT1(JLON,JLEV-1)) &
-                & *PAPRSF(JLON,JLEV) &
-                & + ZECT1(JLON,JLEV-1)*PAPRS(JLON,JLEV) &
-                & - ZECT1(JLON,JLEV)*PAPRS(JLON,JLEV-1)) & 
-                & / (PAPRS(JLON,JLEV)-PAPRS(JLON,JLEV-1))
-         ZDET(JLON,JLEV)=(ZECT1FL(JLON,JLEV)-PECT(JLON,JLEV))/TSPHY
-      ENDDO
-   ENDDO
-   DO JLON = KIDIA,KFDIA
-      ZECT1FL(JLON,KTDIAT)=((ZECT1(JLON,KTDIAT)-ECTMIN) &
-                & *PAPRSF(JLON,KTDIAT) &
-                & + ECTMIN *PAPRS(JLON,KTDIAT) &
-                & - ZECT1(JLON,KTDIAT)*PAPRS(JLON,KTDIAT-1)) &
-                & / (PAPRS(JLON,KTDIAT)-PAPRS(JLON,KTDIAT-1))
-      ZDET(JLON,KTDIAT)=(ZECT1FL(JLON,KTDIAT)-PECT(JLON,KTDIAT))/TSPHY
-   ENDDO
+   CALL HL2FL ( KIDIA, KFDIA, KLON, 1, KLEV,&
+          & PAPRS, PAPRSF, ZECT1, 1, PECT1, 'HL2FL  ') 
    DO JLEV = KTDIAT, KLEV
       DO JLON = KIDIA,KFDIA
-         PFECT(JLON,JLEV)=PFECT(JLON,JLEV-1)- ZDET(JLON,JLEV) &
-               & * PDELP(JLON,JLEV)/RG
+         ZDET(JLON,JLEV)=(PECT1(JLON,JLEV)-PECT(JLON,JLEV))/TSPHY
       ENDDO
    ENDDO
+   IF (LMUSCLFA.OR.LFLEXDIA) THEN 
+      ! Terme de diffusion
+      CALL HL2FL ( KIDIA, KFDIA, KLON, 1, KLEV,&
+          & PAPRS, PAPRSF, ZDIFF, 1, ZTDIFF, 'HL2FL  ') 
+      ! Production dynamique
+      CALL HL2FL ( KIDIA, KFDIA, KLON, 1, KLEV,&
+         & PAPRS, PAPRSF, ZPRDY, 1, ZTPRDY, 'HL2FL  ') 
+      ! Production thermique
+      CALL HL2FL ( KIDIA, KFDIA, KLON, 1, KLEV,&
+         & PAPRS, PAPRSF, ZPRODTH, 1, ZTPRTH, 'HL2FL  ') 
+      ! Dissipation
+      CALL HL2FL ( KIDIA, KFDIA, KLON, 1, KLEV,&
+         & PAPRS, PAPRSF, ZDISS, 1, ZTDISS, 'HL2FL  ') 
+      DO JLEV = KTDIAT, KLEV
+      DO JLON = KIDIA,KFDIA
+         ZTCORTKE(JLON,JLEV)=ZDET(JLON,JLEV)-ZTPRTH(JLON,JLEV) &
+           & -ZTPRDY(JLON,JLEV)-ZTDIFF(JLON,JLEV)-ZTDISS(JLON,JLEV)
+         ZTDIFF(JLON,JLEV)=ZTDIFF(JLON,JLEV)+ZTCORTKE(JLON,JLEV)
+      ENDDO
+      ENDDO
+      IF (LMUSCLFA) CALL WRSCMR(IMUSCLFA,'PECT1',PECT1,KLON,KLEV)
+      IF (LMUSCLFA) CALL WRSCMR(IMUSCLFA,'ZDECT',ZDET,KLON,KLEV)
+      IF (LMUSCLFA) CALL WRSCMR(IMUSCLFA,'ZDIFF',ZTDIFF,KLON,KLEV)
+      IF (LMUSCLFA) CALL WRSCMR(IMUSCLFA,'ZDIFFAR',ZDIFFAR,KLON,KLEV)
+      IF (LMUSCLFA) CALL WRSCMR(IMUSCLFA,'ZPRDY',ZTPRDY,KLON,KLEV)
+      IF (LMUSCLFA) CALL WRSCMR(IMUSCLFA,'ZPRTH',ZTPRTH,KLON,KLEV)
+      IF (LMUSCLFA) CALL WRSCMR(IMUSCLFA,'ZDISS',ZTDISS,KLON,KLEV)
+      IF (LFLEXDIA) THEN
+         ZTABHL(:,:)=0._JPRB
+         DO JLEV = KTDIAT, KLEV
+         DO JLON = KIDIA,KFDIA
+            ZTPRTH(JLON,JLEV)=ZTPRTH(JLON,JLEV)*ZDELPSG(JLON,JLEV)
+            ZTPRDY(JLON,JLEV)=ZTPRDY(JLON,JLEV)*ZDELPSG(JLON,JLEV)
+            ZTDISS(JLON,JLEV)=ZTDISS(JLON,JLEV)*ZDELPSG(JLON,JLEV)
+            ZTDIFF(JLON,JLEV)=ZTDIFF(JLON,JLEV)*ZDELPSG(JLON,JLEV)
+         ENDDO
+         ENDDO
+         CALL ADD_FIELD_3D(ZTPRTH,'TKEPRTH','T','ARP',.TRUE.,.TRUE.)
+         CALL ADD_FIELD_3D(ZTPRDY,'TKEPRDY','T','ARP',.TRUE.,.TRUE.)
+         CALL ADD_FIELD_3D(ZTDISS,'TKEDISS','T','ARP',.TRUE.,.TRUE.)
+         CALL ADD_FIELD_3D(ZTDIFF,'TKEDIFF','T','ARP',.TRUE.,.TRUE.)
+      ENDIF
+   ENDIF
 ELSE
 !  ECT toujours sur les demi-niveaux
-   DO JLEV = 1, KLEV
+   DO JLEV = KTDIAT, KLEV
       DO JLON = KIDIA,KFDIA
-         PECT(JLON,JLEV)=ZECT(JLON,JLEV)
+         ZDET(JLON,JLEV) =(ZECT1(JLON,JLEV)-PECT(JLON,JLEV))/TSPHY
+         PECT1(JLON,JLEV)=ZECT1(JLON,JLEV)
       ENDDO
    ENDDO 
+   IF (LMUSCLFA) THEN
+      ZTABHL(:,:)=0._JPRB
+      ZTABHL(:,1:)= PECT1(:,:)
+      CALL WRSCMR(IMUSCLFA,'PECT1',ZTABHL,KLON,KLEV+1)
+      ZTABHL(:,1:)= ZDET(:,:)
+      CALL WRSCMR(IMUSCLFA,'ZDECT',ZTABHL,KLON,KLEV+1)
+      ZTABHL(:,1:)= ZPRDY(:,:)
+      CALL WRSCMR(IMUSCLFA,'ZPRDY',ZTABHL,KLON,KLEV+1)
+      ZTABHL(:,1:)= ZPRODTH(:,:)
+      CALL WRSCMR(IMUSCLFA,'ZPRTH',ZTABHL,KLON,KLEV+1)
+      ZTABHL(:,1:)= ZDISS(:,:)
+      CALL WRSCMR(IMUSCLFA,'ZDISS',ZTABHL,KLON,KLEV+1)
+      DO JLEV = KTDIAT, KLEV
+      DO JLON = KIDIA,KFDIA
+         ZTCORTKE(JLON,JLEV)=ZDET(JLON,JLEV)-ZPRODTH(JLON,JLEV) &
+           & -ZPRDY(JLON,JLEV)-ZDIFF(JLON,JLEV)-ZDISS(JLON,JLEV)
+         ZDIFF(JLON,JLEV)=ZDIFF(JLON,JLEV)+ZTCORTKE(JLON,JLEV)
+      ENDDO
+      ENDDO
+      ZTABHL(:,1:)= ZDIFF(:,:)
+      CALL WRSCMR(IMUSCLFA,'ZDIFF',ZTABHL,KLON,KLEV+1)
+   ENDIF
 ENDIF
-PECT1(:,:)=ECTMIN
-PECT1(:,:)=ZECT1FL(:,:)
+IF (LFLEXDIA) THEN
+   ZTABFL(:,:)=0._JPRB
+   ZTABFL(KIDIA:KFDIA,KTDIAT:KLEV)=PDELP(KIDIA:KFDIA,KTDIAT:KLEV) &
+         & *PECT1(KIDIA:KFDIA,KTDIAT:KLEV)
+   CALL ADD_FIELD_3D(ZTABFL,'VKE','V','ARP',.TRUE.,.TRUE.)
+ENDIF
+! CALCUL DU FLUX PAR INTEGRATION DE LA TENDANCE DE HAUTS EN BAS
+!         LES FLUX SONT SUPPOSES NULS AU PREMIER NIVEAU (KTDIA) DE
+!         CALCUL (FLUX AU NIVEAU DU MODELE).
+DO JLEV = KTDIAT, KLEV
+   DO JLON = KIDIA,KFDIA
+      PFECT(JLON,JLEV)=PFECT(JLON,JLEV-1)- ZDET(JLON,JLEV) &
+           & * ZDELPSG(JLON,JLEV)
+   ENDDO
+ENDDO
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACTKE',1,ZHOOK_HANDLE)
 END SUBROUTINE ACTKE

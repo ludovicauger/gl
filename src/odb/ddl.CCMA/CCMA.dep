@@ -44,9 +44,11 @@ VIEWS=\
 	obatabs_robhdr \
 	obatabs_robody \
 	obs_boxes \
+	obsortca_auxiliary \
 	obsortca_body \
 	obsortca_errstat \
 	obsortca_hdr \
+	obsortca_hdr2auxiliary_body \
 	obsortca_hdr2body \
 	obsortca_index \
 	obsortca_update \
@@ -71,22 +73,22 @@ VIEWS=\
 	prtdpst_robody \
 	matchup_rtovs_pred \
 	caifc1 \
-        camelo_robhdr \
-        camelo_robody \
-        canaco_robhdr \
-        canaco_robody \
-        cancer_robhdr \
-        cancer_robody \
-        cantik_robhdr \
-        cantik_robody \
-        carcfo \
-        castor \
-        caviso_robhdr \
-        caviso_robody \
-        cavodk_robhdr \
-        cavodk_robody \
-        hop_canari_robhdr \
-        hop_canari_robody \
+	camelo_robhdr \
+	camelo_robody \
+	canaco_robhdr_ccma \
+	canaco_robody \
+	cancer_robhdr \
+	cancer_robody \
+	cantik_robhdr \
+	cantik_robody \
+	carcfo \
+	castor \
+	caviso_robhdr \
+	caviso_robody \
+	cavodk_robhdr \
+	cavodk_robody \
+	hop_canari_robhdr \
+	hop_canari_robody \
 	satbody_radar \
 	sathdr_radar \
 	obsort_hdr2radar_body \

@@ -53,6 +53,9 @@ SUBROUTINE SUFPD
 !      Modified : 09-11-16 S. Martinez (Introduce EURAT01 domain)
 !      K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !      K. Yessad (oct 2010): compute RFPMS, multi-linear interpolations.
+!      D. Degrauwe (feb 2012): boyd periodization
+!      D. Degrauwe  : Feb 2012 alternative extension zone (E')
+!      R. El Khatib : 01-Mar-2012 LFPSPEC => NFPOS
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -60,14 +63,18 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
 USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NDGUXG   ,NDLUXG   ,NDGUNG   ,NDLUNG
-USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NFPDOM   ,LTRACEFP 
+USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NFPDOM   ,LTRACEFP, &
+ & LFPBOYD
 USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATC    ,RLONC    ,RDELX    ,RDELY    ,&
  & RFPMS    ,NFPLUX   ,NFPGUX   ,NCPLSIZE ,NBITEXP  ,NBITMANT,&
- & RLONW    ,RLONE    ,RLATS    ,RLATN    ,LWRITECOMPACT
+ & RLONW    ,RLONE    ,RLATS    ,RLATN    ,LWRITECOMPACT, &
+ & NFPBWX, NFPBLX, NFPBUX, NFPBMSMAX, NFPBEX,&
+ & NFPBWY, NFPBLY, NFPBUY, NFPBSMAX, NFPBEY, RFPBSCAL,&
+ & NFPNOEXTZG, NFPNOEXTZL
 USE YEMGEO   , ONLY : EDELX    ,EDELY    ,&
  & ELONC    ,ELATC    ,ELON0    ,ELAT0    ,RCORI_ACAD ,&
- & LMRT     ,LMAP , RLAT_ACAD, RLON_ACAD 
-USE YOMCT0   , ONLY : LFPART2  ,LELAM  ,LRPLANE ,LFPSPEC
+ & LMRT     ,LMAP , RLAT_ACAD, RLON_ACAD
+USE YOMCT0   , ONLY : LFPART2  ,LELAM  ,LRPLANE ,NFPOS
 USE YOMCST   , ONLY : RPI      ,RA
 USE YOMARG   , ONLY : NARGS    ,UGEMU
 
@@ -142,7 +149,7 @@ ELSEIF (LELAM.AND.(CFPFMT == 'LELAM'.OR.CFPFMT == 'MODEL')) THEN
   !     Default values as the LAM model
   NFPLUX=NDLUXG
   NFPGUX=NDGUXG
-  IF (CFPFMT == 'MODEL'.OR.LFPSPEC) THEN
+  IF (CFPFMT == 'MODEL'.OR.NFPOS > 1) THEN
     NLON(1)=NDLON
     NLAT(1)=NDGLG
   ELSE
@@ -231,7 +238,7 @@ ELSEIF (.NOT.LELAM.AND.CFPFMT == 'LELAM') THEN
     NFPLUX=169
     NFPGUX=169
   ENDIF
-  IF (LFPSPEC) THEN
+  IF (NFPOS > 1) THEN
     NLON(1)=NFPLUX+11
     NLAT(1)=NFPGUX+11
   ELSE
@@ -520,7 +527,22 @@ LWRITECOMPACT=.FALSE.
 NCPLSIZE=20
 NBITEXP=6
 NBITMANT=11
+! width of E' zone
+NFPNOEXTZL=0
+NFPNOEXTZG=0
 
+! Boyd defaults; values < 0 are set to appropriate defaults after reading the namelist
+NFPBWX=11
+NFPBWY=11
+NFPBLX=-1
+NFPBMSMAX=-1
+NFPBLY=-1
+NFPBUX=-1
+NFPBUY=-1
+NFPBSMAX=-1
+NFPBEX=-1
+NFPBEY=-1
+RFPBSCAL=3.
 
 !*       2. READ NAMELIST
 !           -------------
@@ -645,6 +667,46 @@ IF (CFPFMT == 'LELAM') THEN
       WRITE(NULERR,*) CL
     ENDIF
   ENDDO
+ENDIF
+
+! Boyd checks and defaults
+IF (LFPBOYD.AND..NOT.LFPART2) THEN
+  ! defaults
+  IF (NFPBLX<0) NFPBLX=NFPBWX+1
+  IF (NFPBUX<0) NFPBUX=NFPLUX-NFPBWX
+  IF (NFPBEX<0) NFPBEX=NFPBWX
+  IF (NFPBMSMAX<0) NFPBMSMAX=(NFPBUX-NFPBLX+1)/2 ! linear truncation as default
+  IF (NFPBLY<0) NFPBLY=NFPBWY+1
+  IF (NFPBUY<0) NFPBUY=NFPGUX-NFPBWY
+  IF (NFPBEY<0) NFPBEY=NFPBWY
+  IF (NFPBSMAX<0) NFPBSMAX=(NFPBUY-NFPBLY+1)/2 ! linear truncation as default
+  ! write out
+  WRITE (NULOUT,*) 'NFPBWX = ',NFPBWX,'; NFPBLX = ',NFPBLX,'; NFPBUX = ',NFPBUX,'; NFPBEX = ',NFPBEX
+  WRITE (NULOUT,*) 'NFPBWY = ',NFPBWY,'; NFPBLY = ',NFPBLY,'; NFPBUY = ',NFPBUY,'; NFPBEY = ',NFPBEY
+  ! check if G+P zone is still in C+I zone
+  IF (NFPBLX<=NFPBWX.OR.NFPBLY<=NFPBWY) THEN
+    IERR=IERR+1
+    WRITE(UNIT=CL,FMT='(''ERROR : NFPBWX > NFPBLX and/or NFPBWY > NFPBLY'')') 
+    WRITE(NULERR,*) CL
+  ENDIF
+  WRITE (NULOUT,*) NFPBUX,'>',NFPLUX-NFPBWX,' or ',NFPBUY,'>',NFPGUX-NFPBWY
+  IF (NFPBUX>NFPLUX-NFPBWX.OR.NFPBUY>NFPGUX-NFPBWY) THEN
+    IERR=IERR+1
+    WRITE(UNIT=CL,FMT='(''ERROR : NFPBUX > NFPLUX-NFPBWX and/or NFPBUY > NFPGUX-NFPBWY'')')
+    WRITE(NULERR,*) CL
+  ENDIF
+  ! check if technical E-zone (E) is smaller than the scientific E-zone (W)
+  IF (NFPBWX<NFPBEX .OR. NFPBWY<NFPBEY ) THEN
+    IERR=IERR+1
+    WRITE(UNIT=CL,FMT='(''ERROR : NFPBWX<NFPBEX or NFPBWY<NFPBEY'')')
+    WRITE(NULERR,*) CL
+  ENDIF
+  ! check if remainder of E-zone (W-E) can be divided into left and right zones
+  IF (MODULO(NFPBWX-NFPBEX,2) /= 0 .OR. MODULO(NFPBWY-NFPBEY,2) /=0 ) THEN
+    IERR=IERR+1
+    WRITE(UNIT=CL,FMT='(''ERROR : NFPBWX-NFPBEX and NFPBWY-NFPBEY should be even numbers'')')
+    WRITE(NULERR,*) CL
+  ENDIF
 ENDIF
 
 !*       4. PRINT OUT FINAL VALUES

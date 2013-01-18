@@ -41,36 +41,41 @@ SUBROUTINE WRGPA(KUNIT)
 !     Modifications.
 !     --------------
 !   Original : 22-06-10 from wrspeca  M. Hortal AEMET
+!      D. Degrauwe  : Feb 2012 Adaptation for cy38
+!      R. El Khatib : 23-Mar-2012 NIOLEVG management
 !     ----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLUN   , ONLY : NULOUT, NULERR
+USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFLSUR   ,NSPEC2   ,&
- & NF3D  
+ & NF3D     ,NIOLEVG  
 USE YOMLAP   , ONLY : NVALUE   ,RLAPIN   ,RLAPDI
-USE YOMCT0   , ONLY : NPROC    ,LNHDYN   ,LELAM    ,NPRTRV   ,NCONF 
+USE YOMCT0   , ONLY : LNHDYN   ,LELAM    ,NPRTRV   ,NCONF 
 USE YOMDYN   , ONLY : SIDELP
-USE YOMMP    , ONLY : NPTRLL   ,NBSETLEV ,&
- & NBSETSP  ,MYLEVS ,MYPROC 
+USE YOMMP    , ONLY : MYLEVS 
 USE YOMFA    , ONLY :   YFAPSI   ,YFAKHI   ,YFAT     ,YFAPD    ,YFAVD    , &
  & YFASP    ,YFAUGEO  ,YFAVGEO  ,YFAFSP1  ,YFAFSP2  ,YFAFSP3  ,YFAFSP4  , &
  & YFAFSP5
 USE YOMVAR   , ONLY : LTWGRA
 USE YOMDYNA  , ONLY : LNHX
 USE YOMSENS  , ONLY : LGRVOL
-USE YOMGEM   , ONLY : NGPTOT   ,VP00
+USE YOMGEM   , ONLY : NGPTOT   ,YRVAB
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC   
 USE YOMSP    , ONLY : SP5SP    ,SPDIV    ,SPGFL    ,SPOR     ,SPSP     ,&
  & SPSPD    ,SPSVD    ,SPVOR    ,SPT      ,SPUB     ,&
  & SPVB  
-USE YOMAFN   , ONLY : TFP_FIS, GFP_GFIS
+USE YOMAFN   , ONLY : GFP_GFIS
 USE YOMMCUF  , ONLY : NCUFNR   ,RMCUFFP
+
+!      -----------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM), INTENT(IN) :: KUNIT ! logical unit for file
+
+!      -----------------------------------------------------------
 
 !     IFLDSPG: total number of fields to read
 !     CLPREF : prefix of fields to read 
@@ -88,7 +93,7 @@ LOGICAL   :: LLFILE_TO_MODEL = .FALSE.
 LOGICAL   :: LLINOR
 REAL(KIND=JPRB)    ::    ZWGHT(NFLEVL)
 
-INTEGER(KIND=JPIM),    ALLOCATABLE :: ILEVG (:)
+INTEGER(KIND=JPIM),    ALLOCATABLE :: ILEVG (:), IOLEV(:)
 CHARACTER (LEN = 4),  ALLOCATABLE :: CLPREF(:)
 CHARACTER (LEN = 12), ALLOCATABLE :: CLSUFF(:)
 REAL(KIND=JPRB) ,      ALLOCATABLE :: ZSPBUF(:,:), ZSPU(:,:), ZSPV(:,:)
@@ -96,15 +101,20 @@ REAL(KIND=JPRB) ,      ALLOCATABLE :: ZGPBUF(:,:)
 REAL(KIND=JPRB) ,      ALLOCATABLE :: ZSPBUFTSP(:),ZGDSP(:),ZGD5SP(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!      -----------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "ereespe.intfb.h"
 #include "esperee.intfb.h"
 #include "evduvgeo.intfb.h"
+#include "reespe.intfb.h"
+#include "speree.intfb.h"
 #include "wrgp2fa.intfb.h"
 
 !      -----------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('WRGPA',0,ZHOOK_HANDLE)
+!      -----------------------------------------------------------
+
 I3DINI=0
 LLINOR = .TRUE.
 
@@ -147,14 +157,14 @@ ENDDO
 !*       2. WRITE TO FILE
 !           -------------
 
-IF (IFLDSPG > 0) THEN
-
 !        2.1 Setup various local variables related to file
 
-  ALLOCATE(CLPREF(IFLDSPG),CLSUFF(IFLDSPG),ILEVG (IFLDSPG))
+IF (IFLDSPG > 0) THEN
+
+  ALLOCATE(CLPREF(IFLDSPG),CLSUFF(IFLDSPG),ILEVG (IFLDSPG),IOLEV(IFLDSPG))
   IPT=0
 
-! Orography :
+  ! Orography :
   IF (LLINOR) THEN
     IPT=IPT+1
     CLPREF(IPT)=GFP_GFIS%CLNAME(1:4)
@@ -162,7 +172,7 @@ IF (IFLDSPG > 0) THEN
     CLSUFF(IPT)=GFP_GFIS%CLNAME(5:)
   ENDIF
 
-! Ps and 3D fields :
+  ! Ps and 3D fields :
   IF (I3DINI == 0) THEN
     IPT=IPT+1
     CLPREF(IPT)=YFASP%CLNAME(1:4)
@@ -203,7 +213,7 @@ IF (IFLDSPG > 0) THEN
       DO JFLD=IPT+1, IFLDSPG
         ILEVG (JFLD) = MOD(JFLD-(IPT+1),NFLEVG) + 1
       ENDDO 
-!     Psi & Khi or U & V :
+      ! Psi & Khi or U & V :
       IF (LELAM) THEN
         CLSUFF(IPT+1:IPT+NFLEVG)=YFAUGEO%CLNAME(1:12)
         CLSUFF(IPT+NFLEVG+1:IPT+2*NFLEVG)=YFAVGEO%CLNAME(1:12)
@@ -212,16 +222,16 @@ IF (IFLDSPG > 0) THEN
         CLSUFF(IPT+NFLEVG+1:IPT+2*NFLEVG)=YFAKHI%CLNAME(1:12)
       ENDIF
       IPT=IPT+2*NFLEVG
-!     Temperature :
+      ! Temperature :
       CLSUFF(IPT+1:IPT+NFLEVG)=YFAT%CLNAME(1:12)
       IPT=IPT+NFLEVG
-!     Pressure departure & Vertical divergence:
+      ! Pressure departure & Vertical divergence:
       IF (LNHDYN) THEN
         CLSUFF(IPT+1:IPT+NFLEVG)=YFAPD%CLNAME(1:12)
         CLSUFF(IPT+NFLEVG+1:IPT+2*NFLEVG)=YFAVD%CLNAME(1:12)
         IPT=IPT+2*NFLEVG
       ENDIF
-!     Other prognostic variables :
+      ! Other prognostic variables :
       DO JGFL=1, YGFL%NUMFLDS
         IF (YGFLC(JGFL)%LSP) THEN
           IF (YGFLC(JGFL)%LREQOUT) THEN
@@ -242,28 +252,40 @@ IF (IFLDSPG > 0) THEN
   DO JFLD=1,IFLDSPG
     IFLDG=JFLD
     IF (CLSUFF(IFLDG) == GFP_GFIS%CLNAME(5:)) THEN
-!             Orography :
+      ! Orography :
       DO JSP=1,NSPEC2
         ZSPBUF(JFLD,JSP)=SPOR(JSP)
       ENDDO
     ELSEIF (CLSUFF(IFLDG) == YFASP%CLNAME(5:)) THEN
-!             Surface pressure :
+      ! Surface pressure :
       IF (LTWGRA) THEN
-!               Write gradient w.r.t. surface pressure dJ/dps=dJ/(ps.dLogps)
+        ! Write gradient w.r.t. surface pressure dJ/dps=dJ/(ps.dLogps)
         WRITE(NULOUT,*) ' CONVERTING GRAD/LOGSP INTO GRAD/SP'
         ALLOCATE(ZSPBUFTSP(NSPEC2),ZGDSP(NGPTOT),ZGD5SP(NGPTOT))
         ZSPBUFTSP(1:NSPEC2)=SPSP(1:NSPEC2)
-        CALL ESPEREE(1,1,ZSPBUFTSP,ZGDSP)
+        IF (LELAM) THEN
+          CALL ESPEREE(1,1,ZSPBUFTSP,ZGDSP)
+        ELSE
+          CALL SPEREE(1,1,ZSPBUFTSP,ZGDSP)
+        ENDIF
         IF (NCONF/100 /= 1) THEN
           ZSPBUFTSP(1:NSPEC2)=SP5SP(1:NSPEC2)
-          CALL ESPEREE(1,1,ZSPBUFTSP,ZGD5SP)
+          IF (LELAM) THEN
+            CALL ESPEREE(1,1,ZSPBUFTSP,ZGD5SP)
+          ELSE
+            CALL SPEREE(1,1,ZSPBUFTSP,ZGD5SP)
+          ENDIF
         ELSE
-!                 In variational, SP5SP is corrupted by COSJC and COSJG
-!                 Use approximate Ps=1015hPa
-          ZGD5SP(1:NGPTOT)=LOG(VP00)
+          ! In variational, SP5SP is corrupted by COSJC and COSJG
+          ! Use approximate Ps=1015hPa
+          ZGD5SP(1:NGPTOT)=LOG(YRVAB%VP00)
         ENDIF
         ZGDSP(1:NGPTOT)=ZGDSP(1:NGPTOT)/EXP(ZGD5SP(1:NGPTOT))
-        CALL EREESPE(1,1,ZSPBUFTSP,ZGDSP)
+        IF (LELAM) THEN
+          CALL EREESPE(1,1,ZSPBUFTSP,ZGDSP)
+        ELSE
+          CALL REESPE(1,1,ZSPBUFTSP,ZGDSP)
+        ENDIF
         DO JSP=1,NSPEC2
           ZSPBUF(JFLD,JSP)=ZSPBUFTSP(JSP)
         ENDDO
@@ -277,42 +299,42 @@ IF (IFLDSPG > 0) THEN
         ZSPBUF(JFLD,JSP)=SPSP(JSP)
       ENDDO
     ELSEIF (CLSUFF(IFLDG) == YFAFSP1%CLNAME(5:) .AND. NCUFNR >=1) THEN
-!             Filtered ln Ps nr 1 for monitoring the coupling updates 
+      ! Filtered ln Ps nr 1 for monitoring the coupling updates 
       DO JSP=1,NSPEC2
         ZSPBUF(JFLD,JSP)=RMCUFFP(JSP,0,1)
       ENDDO
     ELSEIF (CLSUFF(IFLDG) == YFAFSP2%CLNAME(5:) .AND. NCUFNR >=2) THEN
-!             Filtered ln Ps nr 2 for monitoring the coupling updates 
+      ! Filtered ln Ps nr 2 for monitoring the coupling updates 
       DO JSP=1,NSPEC2
         ZSPBUF(JFLD,JSP)=RMCUFFP(JSP,0,2)
       ENDDO
     ELSEIF (CLSUFF(IFLDG) == YFAFSP3%CLNAME(5:) .AND. NCUFNR >=3) THEN
-!            Filtered ln Ps nr 3 for monitoring the coupling updates 
+      ! Filtered ln Ps nr 3 for monitoring the coupling updates 
       DO JSP=1,NSPEC2
         ZSPBUF(JFLD,JSP)=RMCUFFP(JSP,0,3)
       ENDDO
     ELSEIF (CLSUFF(IFLDG) == YFAFSP4%CLNAME(5:) .AND. NCUFNR >=4) THEN
-!            Filtered ln Ps nr 4 for monitoring the coupling updates 
+      ! Filtered ln Ps nr 4 for monitoring the coupling updates 
       DO JSP=1,NSPEC2
         ZSPBUF(JFLD,JSP)=RMCUFFP(JSP,0,4)
       ENDDO
     ELSEIF (CLSUFF(IFLDG) == YFAFSP5%CLNAME(5:) .AND. NCUFNR >=5) THEN
-!             Filtered ln Ps nr 5 for monitoring the coupling updates 
+      ! Filtered ln Ps nr 5 for monitoring the coupling updates 
       DO JSP=1,NSPEC2
         ZSPBUF(JFLD,JSP)=RMCUFFP(JSP,0,5)
       ENDDO
     ELSEIF (CLSUFF(IFLDG) == YFAUGEO%CLNAME(1:12)) THEN
-!             Wind/x momentum
+      ! Wind/x momentum
       DO JSP=1,NSPEC2
         ZSPBUF(JFLD,JSP)=ZSPU(ILEVG(IFLDG),JSP)
       ENDDO
     ELSEIF (CLSUFF(IFLDG) == YFAVGEO%CLNAME(1:12)) THEN
-!            Wind/y momentum :
+      ! Wind/y momentum :
       DO JSP=1,NSPEC2
         ZSPBUF(JFLD,JSP)=ZSPV(ILEVG(IFLDG),JSP)
       ENDDO
     ELSEIF (CLSUFF(IFLDG) == YFAPSI%CLNAME(1:12)) THEN
-!             Psi : 
+      ! Psi : 
       IF (LTWGRA) THEN
         IF (LGRVOL) THEN
           ZWGHT(1:NFLEVL)=1.0_JPRB/SIDELP(MYLEVS(1:NFLEVL))
@@ -331,28 +353,28 @@ IF (IFLDSPG > 0) THEN
         ENDDO
       ENDIF
     ELSEIF (CLSUFF(IFLDG) == YFAKHI%CLNAME(1:12)) THEN
-!             Khi :
+      ! Khi :
       DO JSP=1,NSPEC2
         ZSPBUF(JFLD,JSP)=&
             & SPVOR(ILEVG(IFLDG),JSP)*RLAPIN(NVALUE(JSP))  
       ENDDO
     ELSEIF (CLSUFF(IFLDG) == YFAT%CLNAME(1:12)) THEN
-!             Temperature :
+      ! Temperature :
       DO JSP=1,NSPEC2
         ZSPBUF(JFLD,JSP)=SPT(ILEVG(IFLDG),JSP)
       ENDDO
     ELSEIF (CLSUFF(IFLDG) == YFAPD%CLNAME(1:12)) THEN
-!            NH Pressure departure :
+      ! NH Pressure departure :
       DO JSP=1,NSPEC2
         ZSPBUF(JFLD,JSP)=SPSPD(ILEVG(IFLDG),JSP)
       ENDDO
     ELSEIF (CLSUFF(IFLDG) == YFAVD%CLNAME(1:12)) THEN
-!             NH vertical divergence :
+      ! NH vertical divergence :
       DO JSP=1,NSPEC2
         ZSPBUF(JFLD,JSP)=SPSVD(ILEVG(IFLDG),JSP)
       ENDDO
     ELSE
-!             Other prognostic variables :
+      ! Other prognostic variables :
       DO JGFL=1, YGFL%NUMFLDS
         IF (YGFLC(JGFL)%LSP) THEN
           IF (CLSUFF(IFLDG) == YGFLC(JGFL)%CNAME(1:12)) THEN
@@ -365,22 +387,29 @@ IF (IFLDSPG > 0) THEN
       ENDDO
     ENDIF
   ENDDO 
-  CALL ESPEREE(IFLDSPG,IFLDSPG,ZSPBUF,ZGPBUF)
+  IF (LELAM) THEN
+    CALL ESPEREE(IFLDSPG,IFLDSPG,ZSPBUF,ZGPBUF)
+  ELSE
+    CALL SPEREE(IFLDSPG,IFLDSPG,ZSPBUF,ZGPBUF)
+  ENDIF
   DEALLOCATE(ZSPBUF)
 
+  DO JFLD=1,IFLDSPG
+    IOLEV(JFLD)=ILEVG(JFLD) + NIOLEVG - NFLEVG
+  ENDDO 
   CALL WRGP2FA(ZGPBUF,CLPREF,ILEVG,CLSUFF,IFLDSPG,KUNIT)
-  DEALLOCATE(CLPREF,CLSUFF,ILEVG)
+  DEALLOCATE(CLPREF,CLSUFF,ILEVG,IOLEV)
   IF(ALLOCATED(ZGPBUF)) DEALLOCATE(ZGPBUF)
 
 ENDIF ! (IFLDSPG > 0)
 
-!        2.1 Release conditionnally allocated arrays
+!        2.2 Release conditionnally allocated arrays
 
 IF (LELAM) THEN
   DEALLOCATE(ZSPU)
   DEALLOCATE(ZSPV)
 ENDIF
 
+!      -----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('WRGPA',1,ZHOOK_HANDLE)
-
 END SUBROUTINE WRGPA

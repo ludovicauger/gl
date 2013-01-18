@@ -6,7 +6,7 @@ SUBROUTINE ACEVOLET (  KIDIA,  KFDIA,  KLON,  KTDIAT, KTDIAN, KLEV,&
  ! - INPUT  1D .
  & PKCLS,  PECTCLS,&
  ! - OUTPUT 2D .
- & PFECT, PECT1)
+ & PECT1, PPRDY, PDIFF, PDISS)
 
 !**** *ACEVOLET* - EVOLUTION DE L'ENERGIE CINETIQUE TURBULENTE.
 
@@ -74,15 +74,18 @@ SUBROUTINE ACEVOLET (  KIDIA,  KFDIA,  KLON,  KTDIAT, KTDIAN, KLEV,&
 ! - NOM DES VARIABLES DE LA PHYSIQUE (PAR ORDRE ALPHABETIQUE DANS CHAQUE
 !   CATEGORIE).
 
-! - 2D (0:KLEV) .
-
-! PFECT      : FLUX DE E.C.T.
-! PECT1      : NOUVELLE ECT (UTILISE QUE SI LECTFL EST TRUE DANS ACTKE)
-
+! PECT1      : NOUVELLE ECT.
+! PPRDY      : Dynamical production (m2/s3)
+! PDIFF      : TKE diffusion (m2/s3)
+! PDISS      : Dissipation (m2/s3)
 !-----------------------------------------------------------------------
 
 ! -   ARGUMENTS IMPLICITES.
 !     ---------------------
+
+! COMMON/YOMCST /
+! COMMON/YOMPHY0/
+! COMMON/YOMPHY2/
 
 !-----------------------------------------------------------------------
 
@@ -100,18 +103,21 @@ SUBROUTINE ACEVOLET (  KIDIA,  KFDIA,  KLON,  KTDIAT, KTDIAN, KLEV,&
 !     --------------
 !      2001-01  P. Marquet - Debug : ZDPHI in "low level resolution"
 !      2004-05  P. Marquet - Change KTDIAT into KTDIAN (at the end)
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      2007-04  Y. Bouteloup - a debug for ZD2 computations
 !      2009-11  F. Bouyssel - Security value on TKE (ECTMAX)
 !      2009-11  E. Bazile - Use of PDELP for the flux computations
 !                            (Corr. problem in case of  VFE) 
 !      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      2012-02  E. Bazile - Output of the term used in the TKE equation 
+!               for DDH and MUSC
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       
+USE YOMPHY   , ONLY : LECTREP
 USE YOMPHY0  , ONLY : ADISE     ,ADISI    ,ALPHAE   ,&
  & ECTMIN, ECTMAX
 USE YOMPHY2  , ONLY : TSPHY
@@ -137,21 +143,23 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PU(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PV(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUSLE(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PPRODTH(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PPRODTH(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKCLS(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PECTCLS(KLON) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFECT(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PECT(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PECT1(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPRDY(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFF(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDISS(KLON,KLEV) 
 
 !-----------------------------------------------------------------------
 
 REAL(KIND=JPRB) ::ZANKP1(KLON)
 
 REAL(KIND=JPRB) :: ZA(KLON,KLEV),ZE(KLON,KLEV),ZPA(KLON,KLEV)&
- & ,ZGKU(KLON,0:KLEV),ZDET (KLON,KLEV),ZFET (KLON,0:KLEV)&
- & ,ZPRDY(KLON,KLEV),  ZPRTH(KLON,KLEV)&
- & ,ZDISS(KLON,KLEV),  ZDIF (KLON,KLEV),ZGKEF (KLON,KLEV)
+ & ,ZGKU(KLON,0:KLEV),ZDET (KLON,KLEV)&
+ & ,ZGKEF (KLON,KLEV),ZCOR(KLON)
+
 
 INTEGER(KIND=JPIM) :: JLEV, JLON
 
@@ -160,12 +168,12 @@ REAL(KIND=JPRB) :: ZB, ZCIS, ZD, ZD1,&
  & ZGSDP, ZMDP, ZRHOF, ZRTI, ZUSGDT, ZX, ZY, &
  & ZZDIS, ZZGKEF, ZDPHI2
 
+REAL(KIND=JPRB) :: ZEPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACEVOLET',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
-
 !*
 !-----------------------------------------------------------------------
 !     I - CALCULS UTILES
@@ -175,7 +183,7 @@ IF (LHOOK) CALL DR_HOOK('ACEVOLET',0,ZHOOK_HANDLE)
 !     I-1  ON MULTIPLIE "PKUROV" PAR D(PHI)/ RHO
 !          IL RESTE : ZGKU = RG * KU
 !          - - - - - - - - - - - - - - - - - - - -
-
+ZEPS=1.E-14
 ZUSGDT=1.0_JPRB/(RG*TSPHY)
 
 DO JLEV=KTDIAN,KLEV-1
@@ -192,18 +200,10 @@ ENDDO   ! JLEV
 !     I.2  MISE A ZERO DES FLUX
 !          - - - - - - - - - - -
  
-ZPRDY(:,:)=0.0_JPRB
-ZPRTH(:,:)=0.0_JPRB
-ZDIF(:,:)=0.0_JPRB
-ZDISS(:,:)=0.0_JPRB
+PPRDY(:,:)=0.0_JPRB
+PDIFF(:,:)=0.0_JPRB
+PDISS(:,:)=0.0_JPRB
  
-DO JLEV=KTDIAT-1,KLEV
-  DO JLON=KIDIA,KFDIA
-    PFECT(JLON,JLEV)=0.0_JPRB
-    ZFET (JLON,JLEV)=0.0_JPRB
-  ENDDO ! JLON
-ENDDO   ! JLEV
-
 !-----------------------------------------------------------------------
 !     II - CALCUL DES COEFFICIENTS ET INVERSION DE LA MATRICE
 !-----------------------------------------------------------------------
@@ -294,9 +294,8 @@ DO JLEV=KTDIAN,KLEV-2
 !         -> PROD.dyn,  PROD.ther,  ADVEC.vert,  DISSIP(1)
 !         - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-    ZPRDY(JLON,JLEV)=    ZD2*ZGSDP
-    ZPRTH(JLON,JLEV)=    ZD3*ZGSDP
-    ZDISS(JLON,JLEV)= -ZZDIS*ZGSDP
+    PPRDY(JLON,JLEV)=    ZD2*ZGSDP
+    PDISS(JLON,JLEV)= -ZZDIS*ZGSDP
 
   ENDDO ! JLON
 ENDDO   ! JLEV
@@ -345,9 +344,8 @@ DO JLON=KIDIA,KFDIA
 !         -> PROD.dyn,  PROD.ther,  DISSIP(1)
 !       - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-  ZPRDY(JLON,KLEV-1)=    ZD2*ZGSDP
-  ZPRTH(JLON,KLEV-1)=    ZD3*ZGSDP
-  ZDISS(JLON,KLEV-1)= -ZZDIS*ZGSDP*(ADISI* ZA (JLON,KLEV)&
+  PPRDY(JLON,KLEV-1)=    ZD2*ZGSDP
+  PDISS(JLON,KLEV-1)= -ZZDIS*ZGSDP*(ADISI* ZA (JLON,KLEV)&
    & + ADISE*PECT(JLON,KLEV-1))  
 
 ENDDO ! JLON
@@ -355,25 +353,25 @@ ENDDO ! JLON
 !*
 !-----------------------------------------------------------------------
 !     IV  RESOLUTION DE LA TROISIEME RECURENCE
-!         -> les termes ZA et ZDISS(2)
+!         -> les termes ZA et PDISS(2)
 !-----------------------------------------------------------------------
 
 DO JLEV= KLEV-2,KTDIAN,-1
   DO JLON=KIDIA,KFDIA
     ZA(JLON,JLEV+1)=ZE(JLON,JLEV+1)*ZA(JLON,JLEV+2)+ZA(JLON,JLEV+1)
-    ZDISS(JLON,JLEV)=ZDISS(JLON,JLEV)*(ADISI* ZA (JLON,JLEV+1)&
+    PDISS(JLON,JLEV)=PDISS(JLON,JLEV)*(ADISI* ZA (JLON,JLEV+1)&
      & +ADISE*PECT(JLON,JLEV))  
   ENDDO ! JLON
 ENDDO   ! JLEV
 !*
 !-----------------------------------------------------------------------
 !     V   CALCUL DE LA DIFFUSION VERTICALE -D/DP ( K D/DZ (ECT) )
-!          -> le terme ZDIF.
+!          -> le terme PDIFF.
 !-----------------------------------------------------------------------
 
 DO JLON=KIDIA,KFDIA
   ZGSDP=RG/(PAPRSF(JLON,KLEV-1)-PAPRSF(JLON,KLEV))
-  ZDIF(JLON,KLEV-1)=( ZPA(JLON,KLEV-1)*(ZA(JLON,KLEV)-ZA(JLON,KLEV-1))&
+  PDIFF(JLON,KLEV-1)=( ZPA(JLON,KLEV-1)*(ZA(JLON,KLEV)-ZA(JLON,KLEV-1))&
    & -ZANKP1(JLON)    *(PECTCLS(JLON)-ZA(JLON,KLEV))&
    & )*ZGSDP  
 ENDDO ! JLON
@@ -381,77 +379,54 @@ ENDDO ! JLON
 DO JLEV=KLEV-2,KTDIAN,-1
   DO JLON=KIDIA,KFDIA
     ZGSDP=RG/(PAPRSF(JLON,JLEV)-PAPRSF(JLON,JLEV+1))
-    ZDIF(JLON,JLEV)=( ZPA(JLON,JLEV)  *(ZA(JLON,JLEV+1)-ZA(JLON,JLEV))&
+    PDIFF(JLON,JLEV)=( ZPA(JLON,JLEV)  *(ZA(JLON,JLEV+1)-ZA(JLON,JLEV))&
      & -ZPA(JLON,JLEV+1)*(ZA(JLON,JLEV+2)-ZA(JLON,JLEV+1))&
      & )*ZGSDP  
   ENDDO ! JLON
 ENDDO   ! JLEV
-
-!*
-!-----------------------------------------------------------------------
-!     VI CALCUL DES TENDANCES POUR L'EVOLUTION DE L'ECT.
-!        ON OBTIENT LA TENDANCE POUR L'INSTANT CONSIDERE
-!        EN S'ASSURANT QUE LE RESULTAT FINAL SERA SUPERIEUR
-!        A "ECTMIN" (CE QUI EVITE D'ECRETER "PET1" DANS
-!        "CPUTQY" EN GARDANT UN "MAX(PECT,ECTMIN)" EN ENTREE
-!        DE ACCOEFKE(n) ET ACEVOLET).
-
-!      -> KLEV  : CALCUL DE LA TENDANCE FICTIVE QUI REVIENT A
-!                 REMPLACER "PECT" PAR "PECTCLS" EN UN TEMPS "TSPHY"
-
-!      -> AUTRE : AJOUT DE TOUS LES TERMES SOURCES ET PUITS CALCULES.
-!                 (ZDIF+ZDISS+ZPRDY+ZPRTH)
-
-!-----------------------------------------------------------------------
-
-DO JLON = KIDIA,KFDIA
-  ZDET(JLON,KLEV)=(MIN(ECTMAX,MAX(ECTMIN,PECTCLS(JLON)))-PECT(JLON,KLEV))/TSPHY
-ENDDO ! JLON
-
+!
+!  Calcul de la nouvelle TKE et du terme correctif du aux ECTMIN/MAX
+!
+DO JLEV = KTDIAT,KTDIAN-1
+  DO JLON = KIDIA,KFDIA
+    ZDET(JLON,JLEV) = 0.0_JPRB
+    PECT1(JLON,JLEV) = PECT(JLON,JLEV) 
+  ENDDO ! JLON
+ENDDO   ! JLEV
 DO JLEV = KTDIAN,KLEV-1
   DO JLON = KIDIA,KFDIA
     ZDET(JLON,JLEV) = MIN( (ECTMAX-PECT(JLON,JLEV))/TSPHY ,&
                     & MAX( (ECTMIN-PECT(JLON,JLEV))/TSPHY ,&
-                    &       ZDIF (JLON,JLEV)+ZDISS(JLON,JLEV)&
-                    &      +ZPRDY(JLON,JLEV)+ZPRTH(JLON,JLEV)))
-  ENDDO ! JLON
-ENDDO   ! JLEV
-
-DO JLEV = KTDIAT,KTDIAN-1
-  DO JLON = KIDIA,KFDIA
-    ZDET(JLON,JLEV) = 0.0_JPRB
-  ENDDO ! JLON
-ENDDO   ! JLEV
-
-DO JLEV = KTDIAT,KLEV
-  DO JLON = KIDIA,KFDIA
+                    &       PDIFF (JLON,JLEV)+PDISS(JLON,JLEV)&
+                    &      +PPRDY(JLON,JLEV)+PPRODTH(JLON,JLEV)))
     PECT1(JLON,JLEV) = PECT(JLON,JLEV) + TSPHY*ZDET(JLON,JLEV)
   ENDDO ! JLON
 ENDDO   ! JLEV
-
-!*
-!-----------------------------------------------------------------------
-!     VII CALCUL DU FLUX PAR INTEGRATION DE LA TENDANCE DE HAUTS EN BAS
-!         LES FLUX SONT SUPPOSES NULS AU PREMIER NIVEAU (KTDIA) DE
-!         CALCUL (FLUX AU NIVEAU DU MODELE).
-!         DANS LE CAS DES SOUS-PAS DE TEMPS, ON REALISE L'EVOLUTION
-!         DE PECT DIRECTEMENT, AVEC UN CUMUL DES FLUX POUR QUE, LORS
-!         DE LA DERNIERE ITERATION, ON PUISSE DONNER LES BONS FLUX
-!         A CPTEND, PUIS LES BONNES TENDANCES A CPUTQY, AFIN DE FAIRE
-!         EVOLUER LE TABLEAU ZET9->ZET1 EN ENTREE DE CPUTQY.
-
-!         1) ON CALCULE LES FLUX PAR INTEGRATION DE LA TENDANCE (ZDET),
-!         EN PARTANT DU HAUT (FLUX <--> PAS DE TEMPS "TSPHY")
-
-!         2) ON CALCULE LE CUMUL DES FLUX (PAS DE TEMPS NORMAL : TSPHY)
-!-----------------------------------------------------------------------
-
-DO JLEV = KTDIAN,KLEV
-  DO JLON = KIDIA,KFDIA
-    PFECT(JLON,JLEV)=PFECT(JLON,JLEV-1)- ZDET(JLON,JLEV)*PDELP(JLON,JLEV)/RG
-  ENDDO ! JLON
-ENDDO   ! JLEV
- 
+!
+! Calcul pour la surface
+!
+IF (LECTREP) THEN
+   DO JLON = KIDIA,KFDIA
+      ZDET(JLON,KLEV)=(MIN(ECTMAX,MAX(ECTMIN,PECT1(JLON,KLEV-1))) &
+          & -PECT(JLON,KLEV))/TSPHY
+   ENDDO ! JLON
+ELSE
+   DO JLON = KIDIA,KFDIA
+      ZDET(JLON,KLEV)=(MIN(ECTMAX,MAX(ECTMIN,PECTCLS(JLON)))& 
+          &   -PECT(JLON,KLEV))/TSPHY
+   ENDDO ! JLON
+ENDIF
+! LIMITE INFERIEURE A PRIORI POUR AVOIR DES TERMES SYMPAS !!
+DO JLON = KIDIA,KFDIA
+   PECT1(JLON,KLEV) = PECT(JLON,KLEV) + TSPHY*ZDET(JLON,KLEV)
+   ZCOR(JLON)=ZDET(JLON,KLEV)/ &
+     & (SIGN(1._JPRB,ZDET(JLON,KLEV-1))*MAX(ZEPS,ABS(ZDET(JLON,KLEV-1))))
+   ZCOR(JLON)=MAX(1.,ZCOR(JLON))
+   PDIFF(JLON,KLEV) = PDIFF(JLON,KLEV-1)*ZCOR(JLON)
+   PDISS(JLON,KLEV) = PDISS(JLON,KLEV-1)*ZCOR(JLON)
+   PPRDY(JLON,KLEV) = PPRDY(JLON,KLEV-1)*ZCOR(JLON)
+   PPRODTH(JLON,KLEV) = PPRODTH(JLON,KLEV-1)*ZCOR(JLON)
+ENDDO ! JLON
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACEVOLET',1,ZHOOK_HANDLE)
 END SUBROUTINE ACEVOLET

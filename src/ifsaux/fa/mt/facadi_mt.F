@@ -182,13 +182,13 @@ C
       ENDIF
 
       IF (LLMLAM) THEN
-        IF (-2*KTYPTR+1.GT.KNXLON) THEN
-          KREP=-115
-          GOTO 1001
-        ELSEIF (2*KTRONC+1.GT.KNLATI) THEN
-          KREP=-116
-          GOTO 1001
-        ENDIF
+c        IF (-2*KTYPTR+1.GT.KNXLON) THEN
+c          KREP=-115
+c          GOTO 1001
+c        ELSEIF (2*KTRONC+1.GT.KNLATI) THEN
+c          KREP=-116
+c          GOTO 1001
+c        ENDIF
       ELSE
         IF (PCODIL.LT.1.) THEN
           KREP=-73

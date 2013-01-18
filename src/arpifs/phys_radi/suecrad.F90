@@ -72,6 +72,8 @@ SUBROUTINE SUECRAD (KULOUT, KLEV, PETAH )
 !        JJMorcrette 20090804 Change ice cloud De as f(latitude)
 !        JJMorcrette 20090805 Decorrelation for CF and CW as f(latitude)
 !        091201 JJMorcrette Total and clear-sky direct SW radiation flux at surface 
+!        010411 HHersbach Initialization of various new CMIP5 switches
+!      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -242,10 +244,23 @@ END INTERFACE
 #include "naerad.h"
 #include "namrgri.h"
 
+!*         0.       PREINITIALIZE DIMENSIONINGS USED LATER IN SL
+!                   --------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUECRAD',0,ZHOOK_HANDLE)
+
+YRRI%NSLWIDEN=0
+YRRI%NSLWIDES=0
+YRRI%NSLWIDEW=0
+YRRI%NSLWIDEE=0
+YRRO%NSLWIDEN=0
+YRRO%NSLWIDES=0
+YRRO%NSLWIDEW=0
+YRRO%NSLWIDEE=0
+
 !*         1.       INITIALIZE NEUROFLUX LONGWAVE RADIATION
 !                   ---------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUECRAD',0,ZHOOK_HANDLE)
 CALL GSTATS(1818,0)
 IF (LERADN2) THEN
   CALL SULWNEUR(KLEV)
@@ -1291,14 +1306,14 @@ IF( LERADI )THEN   ! START OF LERADI BLOCK
 ENDIF              ! END OF LERADI BLOCK
 
 
+! Default value of NPROMALW set to NPROMA
+
+NPROMALW = NPROMA
+
 ! Set-up for the linearized (TL/AD) longwave radiation
 
 IF (LERADLW2) THEN
   
-! Default value of NPROMALW set to NPROMA
-
-  NPROMALW = NPROMA
-
 !  Adjust NPROMALW to optimise for memory usage and vector length
 !  Only do this if LOPTLWPR is true
 

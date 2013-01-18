@@ -142,8 +142,8 @@ read_code(const unsigned char *p,
   *bitp += nbits;
 
   if (p - p_orig >= inlen) {
-    fprintf(stderr,"read_code: out of bounds by %d bytes\n",
-	    p - p_orig - inlen + 1);
+    fprintf(stderr,"read_code: out of bounds by %lld bytes\n",
+	    (long long int)(p - p_orig - inlen + 1));
     Rabort("read_code",__FILE__,__LINE__);
   }
 

@@ -169,6 +169,11 @@ SAVE
 !     RFPCR_STD  : coefficients for the ratio of mesh-sizes used if LFPML_STD=T
 !     RFPCR_LAN  : coefficients for the ratio of mesh-sizes used if LFPML_LAN=T
 !     RFPCR_SEA  : coefficients for the ratio of mesh-sizes used if LFPML_SEA=T
+!     LCRITSNOWTEMP: Use a critical surface temperature (0 C) to remove existing snow in input field
+!
+!
+! Options for Boyd biperiodization (daand, 02/2012)
+!     LFPBOYD    : periodization with Boyd's windowing method
 
 CHARACTER (LEN = JPOSDIR) ::  CFPDIR
 CHARACTER (LEN = 5) ::  CFPFMT
@@ -275,6 +280,8 @@ LOGICAL :: LFPML_STD
 LOGICAL :: LFPML_LAN
 LOGICAL :: LFPML_SEA
 LOGICAL :: LFPCLSTOGMV
+LOGICAL :: LFPBOYD
+LOGICAL :: LCRITSNOWTEMP
 REAL(KIND=JPRB) :: RFPCR_STD(2)
 REAL(KIND=JPRB) :: RFPCR_LAN(2)
 REAL(KIND=JPRB) :: RFPCR_SEA(2)
@@ -285,6 +292,7 @@ INTEGER(KIND=JPIM) :: NFPSURFEX
 INTEGER(KIND=JPIM) :: NFPMASK
 INTEGER(KIND=JPIM) :: NFPCHKDAT
 INTEGER(KIND=JPIM) :: NITERPV
+
 !     ------------------------------------------------------------------
 END MODULE YOMFPC
 

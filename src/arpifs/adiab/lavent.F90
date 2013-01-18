@@ -1,7 +1,6 @@
 !OCL  NOEVAL
-SUBROUTINE LAVENT(KST,KPROF,LD2TLFF1,&
- & PVCRS0,PRDLR0,PSGRTL,PSGRTM,PDTS2,PRCORI,PRCORIC,PGNORDL,PGNORDM,&
- & PRDELP,PEVEL,PVCW0F,PWDLW0F,PGMV,PB1,PB2)
+SUBROUTINE LAVENT(KST,KPROF,LD2TLFF1,PVCRS0,PRDLR0,PDTS2,PRDELP,PEVEL,PATND,&
+ & PGMV,PB1,PB2)
 
 !**** *LAVENT*   Semi-Lagrangian scheme.
 !                Computation of wind components necessary 
@@ -34,22 +33,13 @@ SUBROUTINE LAVENT(KST,KPROF,LD2TLFF1,&
 !                      physics / Other cases.
 !          PVCRS0    - array containing quantities for LVERCOR=T (for ex. rs/a) at t.
 !          PRDLR0    - array containing "r/a", "a/r", "grad(r/a)" at t.
-!          PSGRTL    - semi-reduced zonal component of the pressure force grad.
-!          PSGRTM    - semi-reduced merid component of the pressure force grad.
 !          PDTS2     - 0.5*(time step) for the first time-integration step of
 !                      a leap-frog scheme or all time-integration steps of
 !                      a two-time level scheme; time step for the following
 !                      time-integration steps of a leap-frog scheme.
-!          PRCORI    - Coriolis parameter "f = 2 Omega sin(theta)".
-!          PRCORIC   - 2 Omega cos(theta).
-!          PGNORDL   - zonal component ("Gnordl") of the unit vector
-!                      directed towards the true North pole.
-!          PGNORDM   - meridian component ("Gnordm") of the unit vector
-!                      directed towards the true North pole.
 !          PRDELP    - "1/(pressure depth of layers)" at t.
 !          PEVEL     - "etadot (d prehyd/d eta)" at t.
-!          PVCW0F    - pseudo-vertical velocity "W = Drs/Dt" at full lev at t.
-!          PWDLW0F   - vertical velocity " w = Dr/Dt " at full levels at t.
+!          PATND     - adiabatic Lagrangian tendencies.
 
 !        INPUT/OUTPUT:
 !          PGMV      - GMV variables at t-dt and t.
@@ -81,11 +71,6 @@ SUBROUTINE LAVENT(KST,KPROF,LD2TLFF1,&
 
 ! Modifications
 ! -------------
-!   K. YESSAD 01-06-20:
-!    - relaxation of thin layer hypothesis.
-!    - correction of false comments.
-!    - some cleanings, especially for better vectorization.
-!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !      Mar-2002 J. Vivoda  PC schemes for NH dynamics (LPC_XXXX keys)
 !   12-Oct-2002 J. Masek   PC bugfix
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
@@ -101,6 +86,7 @@ SUBROUTINE LAVENT(KST,KPROF,LD2TLFF1,&
 !   K. Yessad Nov 2009: rm case (lsettlst,lpc_nesct)=(f,f) for sl2tl
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !   F. Vana  22-Feb-2011: NWLAG=4
+!   K. Yessad (Nov 2011): use PATND for RHS of wind equation.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -111,8 +97,8 @@ USE YOMCST   , ONLY : RA
 USE YOMCT0   , ONLY : LAROME   ,LPC_FULL ,LPC_NESCT,LPC_CHEAP,LVERCOR  ,LTWOTL
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCVER  , ONLY : LVERTFE  ,LSVTSM
-USE YOMDIM   , ONLY : NPROMA   ,NPROMVC  ,NPROMDLW ,NPROMDLR ,NFLEVG   ,NFLSA
-USE YOMDYNA  , ONLY : LRWSDLW  ,LRWSDLR 
+USE YOMDIM   , ONLY : NPROMA   ,NPROMVC  ,NPROMDLR ,NFLEVG   ,NFLSA
+USE YOMDYNA  , ONLY : LRWSDLR 
 USE YOMDYN   , ONLY : LELTRA   ,LSETTLST ,NCURRENT_ITER ,NSPLTHOI ,NWLAG
 USE YOMGEM   , ONLY : VETAH
 USE YOMGMV   , ONLY : NDIMGMV  ,YT0      ,YT9
@@ -122,7 +108,7 @@ USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,MSLB1UR0 ,MSLB1VR0 ,MSLB1WR0 ,&
  & MSLB1WRA ,MSLB1UR9 ,MSLB1VR9 ,MSLB1UF9 ,MSLB1VF9
 USE PTRSLB2  , ONLY : MSLB2URL ,MSLB2VRL ,MSLB2WRL
 USE PAR_RDLR , ONLY : JP_ASRF  ,JP_DIMR0
-USE INTDYN_MOD,ONLY : YYTVC0
+USE INTDYN_MOD,ONLY : YYTVC0   ,YYTTND
 
 !     ------------------------------------------------------------------
 
@@ -133,17 +119,10 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
 LOGICAL           ,INTENT(IN)    :: LD2TLFF1 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCRS0(NPROMVC,0:NFLEVG,YYTVC0%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDLR0(NPROMDLR,0:NFLEVG,JP_DIMR0)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTL(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTM(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTS2 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(NPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORIC(NPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDL(NPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDM(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL(NPROMA,0:NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCW0F(NPROMVC,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PWDLW0F(NPROMDLW,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PATND(NPROMA,NFLEVG,YYTTND%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(NPROMA,NFLDSLB1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2(NPROMA,NFLDSLB2)
@@ -218,138 +197,38 @@ ENDIF
 
 IF (LTWOTL.AND.LELTRA) THEN
 
-  ! k.y.: some identical wind eqn RHS intermediate calculations are done also
-  !       in CPEULDYN, LATTEX, CPDYDDH: in the future it would be desirable to
-  !       do them once, in a new routine GP_TNDLAGADIAB_UV, called by CPG_GP.
-
   ! Use the RHS of momentum equation.
   IF (LVERCOR) THEN
-    ! * Eqn of (a/rs)*wind with additional W-terms. 
-    ! a/ DV/Dt:
     DO JLEV=1,NFLEVG
       DO JROF=KST,KPROF
-        PB1(JROF,MSLB1UR0+JLEV-NFLSA)=PGMV(JROF,JLEV,YT0%MU)-PDTS2*&
-         & (-PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MV)&
-         & +PGNORDM(JROF)*PRCORIC(JROF)*PVCW0F(JROF,JLEV)&
-         & +ZUSA*PVCRS0(JROF,JLEV,YYTVC0%M_VCASRSF)*PVCW0F(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MU)&
-         & +PVCRS0(JROF,JLEV,YYTVC0%M_VCASRSF)*PSGRTL(JROF,JLEV))&
-         & +PB1(JROF,ISLB1U9+JLEV-NFLSA)*0.5_JPRB
-        PB1(JROF,MSLB1VR0+JLEV-NFLSA)=PGMV(JROF,JLEV,YT0%MV)-PDTS2*&
-         & (PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MU)&
-         & -PGNORDL(JROF)*PRCORIC(JROF)*PVCW0F(JROF,JLEV)&
-         & +ZUSA*PVCRS0(JROF,JLEV,YYTVC0%M_VCASRSF)*PVCW0F(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MV)&
-         & +PVCRS0(JROF,JLEV,YYTVC0%M_VCASRSF)*PSGRTM(JROF,JLEV))&
-         & +PB1(JROF,ISLB1V9+JLEV-NFLSA)*0.5_JPRB
+        PB1(JROF,MSLB1UR0+JLEV-NFLSA)=PVCRS0(JROF,JLEV,YYTVC0%M_VCASRSF)* &
+         & (PGMV(JROF,JLEV,YT0%MU)+0.5_JPRB*PB1(JROF,ISLB1U9+JLEV-NFLSA)) &
+         & +PDTS2*PATND(JROF,JLEV,YYTTND%M_TNDASRU) 
+        PB1(JROF,MSLB1VR0+JLEV-NFLSA)=PVCRS0(JROF,JLEV,YYTVC0%M_VCASRSF)* &
+         & (PGMV(JROF,JLEV,YT0%MV)+0.5_JPRB*PB1(JROF,ISLB1V9+JLEV-NFLSA)) &
+         & +PDTS2*PATND(JROF,JLEV,YYTTND%M_TNDASRV) 
       ENDDO
     ENDDO
-    ! b/ (rs/a) * D((a/rs)*V)/Dt:
+  ELSEIF (LRWSDLR) THEN
     DO JLEV=1,NFLEVG
       DO JROF=KST,KPROF
-        PB1(JROF,MSLB1UR0+JLEV-NFLSA)=PB1(JROF,MSLB1UR0+JLEV-NFLSA)-PDTS2*ZUSA&
-         & *PVCRS0(JROF,JLEV,YYTVC0%M_VCASRSF)*PVCW0F(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MU)
-        PB1(JROF,MSLB1VR0+JLEV-NFLSA)=PB1(JROF,MSLB1VR0+JLEV-NFLSA)-PDTS2*ZUSA&
-         & *PVCRS0(JROF,JLEV,YYTVC0%M_VCASRSF)*PVCW0F(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MV)
-      ENDDO
-    ENDDO
-    ! c/ D((a/rs)*V)/Dt:
-    DO JLEV=1,NFLEVG
-      DO JROF=KST,KPROF
-        PB1(JROF,MSLB1UR0+JLEV-NFLSA)=PB1(JROF,MSLB1UR0+JLEV-NFLSA) &
-         & *PVCRS0(JROF,JLEV,YYTVC0%M_VCASRSF)
-        PB1(JROF,MSLB1VR0+JLEV-NFLSA)=PB1(JROF,MSLB1VR0+JLEV-NFLSA) &
-         & *PVCRS0(JROF,JLEV,YYTVC0%M_VCASRSF)
-      ENDDO
-    ENDDO
-  ELSEIF (LRWSDLW.AND.(.NOT.LRWSDLR)) THEN
-    ! * Eqn of wind with additional W-terms. 
-    ! a/ DV/Dt:
-    DO JLEV=1,NFLEVG
-      DO JROF=KST,KPROF
-        PB1(JROF,MSLB1UR0+JLEV-NFLSA)=PGMV(JROF,JLEV,YT0%MU)-PDTS2*&
-         & (-PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MV)&
-         & +PGNORDM(JROF)*PRCORIC(JROF)*PWDLW0F(JROF,JLEV)&
-         & +ZUSA*PWDLW0F(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MU)&
-         & +PSGRTL(JROF,JLEV))&
-         & +PB1(JROF,ISLB1U9+JLEV-NFLSA)*0.5_JPRB
-        PB1(JROF,MSLB1VR0+JLEV-NFLSA)=PGMV(JROF,JLEV,YT0%MV)-PDTS2*&
-         & (PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MU)&
-         & -PGNORDL(JROF)*PRCORIC(JROF)*PWDLW0F(JROF,JLEV)&
-         & +ZUSA*PWDLW0F(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MV)&
-         & +PSGRTM(JROF,JLEV))&
-         & +PB1(JROF,ISLB1V9+JLEV-NFLSA)*0.5_JPRB
-      ENDDO
-    ENDDO
-  ELSEIF (LRWSDLW.AND.LRWSDLR) THEN
-    ! * Eqn of (a/r)*wind with additional W-terms. 
-    ! a/ DV/Dt:
-    DO JLEV=1,NFLEVG
-      DO JROF=KST,KPROF
-        PB1(JROF,MSLB1UR0+JLEV-NFLSA)=PGMV(JROF,JLEV,YT0%MU)-PDTS2*&
-         & (-PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MV)&
-         & +PGNORDM(JROF)*PRCORIC(JROF)*PWDLW0F(JROF,JLEV)+ZUSA* &
-         & PRDLR0(JROF,JLEV,JP_ASRF)*PWDLW0F(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MU)&
-         & +PRDLR0(JROF,JLEV,JP_ASRF)*PSGRTL(JROF,JLEV))&
-         & +PB1(JROF,ISLB1U9+JLEV-NFLSA)*0.5_JPRB 
-        PB1(JROF,MSLB1VR0+JLEV-NFLSA)=PGMV(JROF,JLEV,YT0%MV)-PDTS2*&
-         & (PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MU)&
-         & -PGNORDL(JROF)*PRCORIC(JROF)*PWDLW0F(JROF,JLEV)+ZUSA* &
-         & PRDLR0(JROF,JLEV,JP_ASRF)*PWDLW0F(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MV)&
-         & +PRDLR0(JROF,JLEV,JP_ASRF)*PSGRTM(JROF,JLEV))&
-         & +PB1(JROF,ISLB1V9+JLEV-NFLSA)*0.5_JPRB
-      ENDDO
-    ENDDO
-    ! b/ (r/a) * D((a/r)*V)/Dt:
-    DO JLEV=1,NFLEVG
-      DO JROF=KST,KPROF
-        PB1(JROF,MSLB1UR0+JLEV-NFLSA)=PB1(JROF,MSLB1UR0+JLEV-NFLSA)-PDTS2*ZUSA*&
-         & PRDLR0(JROF,JLEV,JP_ASRF)*PWDLW0F(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MU)
-        PB1(JROF,MSLB1VR0+JLEV-NFLSA)=PB1(JROF,MSLB1VR0+JLEV-NFLSA)-PDTS2*ZUSA*&
-         & PRDLR0(JROF,JLEV,JP_ASRF)*PWDLW0F(JROF,JLEV)*PGMV(JROF,JLEV,YT0%MV)
-      ENDDO
-    ENDDO
-    ! c/ D((a/r)*V)/Dt:
-    DO JLEV=1,NFLEVG
-      DO JROF=KST,KPROF
-        PB1(JROF,MSLB1UR0+JLEV-NFLSA)=PB1(JROF,MSLB1UR0+JLEV-NFLSA) &
-         & *PRDLR0(JROF,JLEV,JP_ASRF)
-        PB1(JROF,MSLB1VR0+JLEV-NFLSA)=PB1(JROF,MSLB1VR0+JLEV-NFLSA) &
-         & *PRDLR0(JROF,JLEV,JP_ASRF)
-      ENDDO
-    ENDDO
-  ELSEIF ((.NOT.LRWSDLW).AND.LRWSDLR) THEN
-    ! * Eqn of (a/r)*wind, but without W-terms. 
-    ! a/ DV/Dt:
-    DO JLEV=1,NFLEVG
-      DO JROF=KST,KPROF
-        PB1(JROF,MSLB1UR0+JLEV-NFLSA)=PGMV(JROF,JLEV,YT0%MU)-PDTS2*&
-         & (-PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MV)&
-         & +PRDLR0(JROF,JLEV,JP_ASRF)*PSGRTL(JROF,JLEV))&
-         & +PB1(JROF,ISLB1U9+JLEV-NFLSA)*0.5_JPRB 
-        PB1(JROF,MSLB1VR0+JLEV-NFLSA)=PGMV(JROF,JLEV,YT0%MV)-PDTS2*&
-         & (PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MU)&
-         & +PRDLR0(JROF,JLEV,JP_ASRF)*PSGRTM(JROF,JLEV))&
-         & +PB1(JROF,ISLB1V9+JLEV-NFLSA)*0.5_JPRB
-      ENDDO
-    ENDDO
-    ! b/ D((a/r)*V)/Dt:
-    DO JLEV=1,NFLEVG
-      DO JROF=KST,KPROF
-        PB1(JROF,MSLB1UR0+JLEV-NFLSA)=PB1(JROF,MSLB1UR0+JLEV-NFLSA) &
-         & *PRDLR0(JROF,JLEV,JP_ASRF)
-        PB1(JROF,MSLB1VR0+JLEV-NFLSA)=PB1(JROF,MSLB1VR0+JLEV-NFLSA) &
-         & *PRDLR0(JROF,JLEV,JP_ASRF)
+        PB1(JROF,MSLB1UR0+JLEV-NFLSA)=PRDLR0(JROF,JLEV,JP_ASRF)* &
+         & (PGMV(JROF,JLEV,YT0%MU)+0.5_JPRB*PB1(JROF,ISLB1U9+JLEV-NFLSA)) &
+         & +PDTS2*PATND(JROF,JLEV,YYTTND%M_TNDASRU)
+        PB1(JROF,MSLB1VR0+JLEV-NFLSA)=PRDLR0(JROF,JLEV,JP_ASRF)* &
+         & (PGMV(JROF,JLEV,YT0%MV)+0.5_JPRB*PB1(JROF,ISLB1V9+JLEV-NFLSA)) &
+         & +PDTS2*PATND(JROF,JLEV,YYTTND%M_TNDASRV)
       ENDDO
     ENDDO
   ELSE
-    ! * Eqn of wind without W-terms.
     DO JLEV=1,NFLEVG
       DO JROF=KST,KPROF
-        PB1(JROF,MSLB1UR0+JLEV-NFLSA)=PGMV(JROF,JLEV,YT0%MU)-PDTS2*&
-         & (-PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MV)&
-         & +PSGRTL(JROF,JLEV))+PB1(JROF,ISLB1U9+JLEV-NFLSA)*0.5  
-        PB1(JROF,MSLB1VR0+JLEV-NFLSA)=PGMV(JROF,JLEV,YT0%MV)-PDTS2*&
-         & (PRCORI(JROF)*PGMV(JROF,JLEV,YT0%MU)&
-         & +PSGRTM(JROF,JLEV))+PB1(JROF,ISLB1V9+JLEV-NFLSA)*0.5  
+        PB1(JROF,MSLB1UR0+JLEV-NFLSA)= &
+         & PGMV(JROF,JLEV,YT0%MU)+0.5_JPRB*PB1(JROF,ISLB1U9+JLEV-NFLSA) &
+         & +PDTS2*PATND(JROF,JLEV,YYTTND%M_TNDU)
+        PB1(JROF,MSLB1VR0+JLEV-NFLSA)= &
+         & PGMV(JROF,JLEV,YT0%MV)+0.5_JPRB*PB1(JROF,ISLB1V9+JLEV-NFLSA) &
+         & +PDTS2*PATND(JROF,JLEV,YYTTND%M_TNDV)
       ENDDO
     ENDDO
   ENDIF

@@ -179,8 +179,8 @@ vaprs(t) = 6.1121 * EXP((17.502*t-4780.8463)/(t-32.19))
 ! Read in Namelist
 !-------------------------------------------------------------------------------
 
-! Switch off Dr Hook for offline version
-LHOOK=.FALSE.
+IF (LHOOK) CALL DR_HOOK('GENSATIM',0,ZHOOK_HANDLE)
+call c_drhook_init_signals(1)
 
 Lltracer(:)=.FALSE.
 

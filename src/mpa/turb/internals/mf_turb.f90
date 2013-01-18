@@ -1,7 +1,7 @@
 !     ######spl
-      SUBROUTINE MF_TURB(KKB,KKE,KL,OMIXUV,                           &
+      SUBROUTINE MF_TURB(KKA,KKB,KKE,KKU,KKL,OMIXUV,                  &
                 ONOMIXLG,KSV_LGBEG,KSV_LGEND,                         &
-                PIMPL, KTCOUNT, PTSTEP,                               &
+                PIMPL, PTSTEP, PTSTEP_MET, PTSTEP_SV,                 &
                 PDZZ,                                                 &
                 PRHODJ,                                               &
                 PTHLM,PTHVM,PRTM,PUM,PVM,PSVM,                        &
@@ -45,6 +45,11 @@
 !!
 !!    MODIFICATIONS
 !!    -------------
+!!  10/2009     (C.Lac)        Introduction of different PTSTEP according to the
+!!                              advection schemes
+!!  09/2010     (V.Masson)     Optimization
+!!     S. Riette Jan 2012: support for both order of vertical levels
+!!                         suppression of useless initialisations
 !!
 !! --------------------------------------------------------------------------
 !       
@@ -62,18 +67,19 @@ IMPLICIT NONE
 !*      0.1  declarations of arguments
 !
 !
+INTEGER,                INTENT(IN)   :: KKA          ! near ground array index
 INTEGER,                INTENT(IN)   :: KKB          ! near ground physical index
-INTEGER,                INTENT(IN)   :: KKE
-INTEGER,                INTENT(IN)   :: KL          ! +1 if grid goes from ground to atmosphere top, -1 otherwise
+INTEGER,                INTENT(IN)   :: KKE          ! uppest atmosphere physical index
+INTEGER,                INTENT(IN)   :: KKU          ! uppest atmosphere array index
+INTEGER,                INTENT(IN)   :: KKL          ! +1 if grid goes from ground to atmosphere top, -1 otherwise
 LOGICAL,                INTENT(IN)   :: OMIXUV      ! True if mixing of momentum
 LOGICAL,                INTENT(IN)   :: ONOMIXLG  ! False if mixing of lagrangian tracer
 INTEGER,                INTENT(IN)   :: KSV_LGBEG ! first index of lag. tracer
 INTEGER,                INTENT(IN)   :: KSV_LGEND ! last  index of lag. tracer
 REAL,                   INTENT(IN)   :: PIMPL       ! degree of implicitness
-INTEGER,                INTENT(IN)   :: KTCOUNT     ! number of the current
-                                                    ! timestep
-REAL,                   INTENT(IN)   :: PTSTEP      ! 2*Time Step
-    ! Except for the start instant
+REAL,                 INTENT(IN)     ::  PTSTEP   ! Dynamical timestep 
+REAL,                 INTENT(IN)     ::  PTSTEP_MET! Timestep for meteorological variables                        
+REAL,                 INTENT(IN)     ::  PTSTEP_SV! Timestep for tracer variables
 !
 REAL, DIMENSION(:,:), INTENT(IN)   :: PDZZ        ! metric coefficients
 
@@ -133,16 +139,7 @@ IF (LHOOK) CALL DR_HOOK('MF_TURB',0,ZHOOK_HANDLE)
 ISV=SIZE(PSVM,3)
 
 !
-PFLXZTHMF = 0.
-PFLXZRMF = 0.
-PFLXZTHVMF = 0.
-PFLXZUMF = 0.
-PFLXZVMF = 0.
 PFLXZSVMF = 0.
-PTHLDT = 0.
-PRTDT = 0.
-PUDT = 0.
-PVDT = 0.
 PSVDT = 0.
 
 !
@@ -155,15 +152,18 @@ PSVDT = 0.
 !   ( Resulting fluxes are in flux level (w-point) as PEMF and PTHL_UP )
 !
 
-PFLXZTHMF(:,:) = PEMF(:,:)*(PTHL_UP(:,:)-MZM_MF(KL,PTHLM(:,:)))
+PFLXZTHMF(:,:) = PEMF(:,:)*(PTHL_UP(:,:)-MZM_MF(KKA,KKU,KKL,PTHLM(:,:)))
 
-PFLXZRMF(:,:) =  PEMF(:,:)*(PRT_UP(:,:)-MZM_MF(KL,PRTM(:,:)))
+PFLXZRMF(:,:) =  PEMF(:,:)*(PRT_UP(:,:)-MZM_MF(KKA,KKU,KKL,PRTM(:,:)))
 
-PFLXZTHVMF(:,:) = PEMF(:,:)*(PTHV_UP(:,:)-MZM_MF(KL,PTHVM(:,:)))
+PFLXZTHVMF(:,:) = PEMF(:,:)*(PTHV_UP(:,:)-MZM_MF(KKA,KKU,KKL,PTHVM(:,:)))
 
 IF (OMIXUV) THEN
-  PFLXZUMF(:,:) =  PEMF(:,:)*(PU_UP(:,:)-MZM_MF(KL,PUM(:,:)))
-  PFLXZVMF(:,:) =  PEMF(:,:)*(PV_UP(:,:)-MZM_MF(KL,PVM(:,:)))
+  PFLXZUMF(:,:) =  PEMF(:,:)*(PU_UP(:,:)-MZM_MF(KKA,KKU,KKL,PUM(:,:)))
+  PFLXZVMF(:,:) =  PEMF(:,:)*(PV_UP(:,:)-MZM_MF(KKA,KKU,KKL,PVM(:,:)))
+ELSE
+  PFLXZUMF(:,:) = 0.
+  PFLXZVMF(:,:) = 0.
 ENDIF
 !
 !
@@ -179,78 +179,79 @@ ENDIF
 ! 3.1 Compute the tendency for the conservative potential temperature
 !     (PDZZ and flux in w-point and PRHODJ is mass point, result in mass point)
 !
-CALL TRIDIAG_MASSFLUX(KKB,KKE,KL,PTHLM,PFLXZTHMF,-PEMF,PTSTEP,PIMPL,  &
+CALL TRIDIAG_MASSFLUX(KKA,KKB,KKE,KKU,KKL,PTHLM,PFLXZTHMF,-PEMF,PTSTEP_MET,PIMPL,  &
                       PDZZ,PRHODJ,ZVARS )
 ! compute new flux
-PFLXZTHMF(:,:) = PEMF(:,:)*(PTHL_UP(:,:)-MZM_MF(KL,ZVARS(:,:)))
+PFLXZTHMF(:,:) = PEMF(:,:)*(PTHL_UP(:,:)-MZM_MF(KKA,KKU,KKL,ZVARS(:,:)))
 
 !!! compute THL tendency
 !
-PTHLDT(:,:)= (ZVARS(:,:)-PTHLM(:,:))/PTSTEP
+PTHLDT(:,:)= (ZVARS(:,:)-PTHLM(:,:))/PTSTEP_MET
 
 !
 ! 3.2 Compute the tendency for the conservative mixing ratio
 !
-CALL TRIDIAG_MASSFLUX(KKB,KKE,KL,PRTM(:,:),PFLXZRMF,-PEMF,PTSTEP,PIMPL,  &
+CALL TRIDIAG_MASSFLUX(KKA,KKB,KKE,KKU,KKL,PRTM(:,:),PFLXZRMF,-PEMF,PTSTEP_MET,PIMPL,  &
                                  PDZZ,PRHODJ,ZVARS )
 ! compute new flux
-PFLXZRMF(:,:) =  PEMF(:,:)*(PRT_UP(:,:)-MZM_MF(KL,ZVARS(:,:)))
+PFLXZRMF(:,:) =  PEMF(:,:)*(PRT_UP(:,:)-MZM_MF(KKA,KKU,KKL,ZVARS(:,:)))
 
 !!! compute RT tendency
-PRTDT(:,:) = (ZVARS(:,:)-PRTM(:,:))/PTSTEP
+PRTDT(:,:) = (ZVARS(:,:)-PRTM(:,:))/PTSTEP_MET
 !
 
 IF (OMIXUV) THEN
-!
-! 3.3 Compute the tendency for the (non conservative but treated as it) zonal momentum
-!     (PDZZ and flux in w-point and PRHODJ is mass point, result in mass point)
-!
+  !
+  ! 3.3 Compute the tendency for the (non conservative but treated as it) zonal momentum
+  !     (PDZZ and flux in w-point and PRHODJ is mass point, result in mass point)
+  !
 
- CALL TRIDIAG_MASSFLUX(KKB,KKE,KL,PUM,PFLXZUMF,-PEMF,PTSTEP,PIMPL,  &
+  CALL TRIDIAG_MASSFLUX(KKA,KKB,KKE,KKU,KKL,PUM,PFLXZUMF,-PEMF,PTSTEP,PIMPL,  &
                                  PDZZ,PRHODJ,ZVARS )
-! compute new flux
-PFLXZUMF(:,:) = PEMF(:,:)*(PU_UP(:,:)-MZM_MF(KL,ZVARS(:,:)))
+  ! compute new flux
+  PFLXZUMF(:,:) = PEMF(:,:)*(PU_UP(:,:)-MZM_MF(KKA,KKU,KKL,ZVARS(:,:)))
 
-! compute U tendency
+  ! compute U tendency
   PUDT(:,:)= (ZVARS(:,:)-PUM(:,:))/PTSTEP
 
-!
-!
-! 3.4 Compute the tendency for the (non conservative but treated as it for the time beiing) 
-!                                  meridian momentum
-!     (PDZZ and flux in w-point and PRHODJ is mass point, result in mass point)
-!
-  CALL TRIDIAG_MASSFLUX(KKB,KKE,KL,PVM,PFLXZVMF,-PEMF,PTSTEP,PIMPL,  &
+  !
+  !
+  ! 3.4 Compute the tendency for the (non conservative but treated as it for the time beiing)
+  !                                  meridian momentum
+  !     (PDZZ and flux in w-point and PRHODJ is mass point, result in mass point)
+  !
+  CALL TRIDIAG_MASSFLUX(KKA,KKB,KKE,KKU,KKL,PVM,PFLXZVMF,-PEMF,PTSTEP,PIMPL,  &
                                  PDZZ,PRHODJ,ZVARS )
-! compute new flux
-PFLXZVMF(:,:) = PEMF(:,:)*(PV_UP(:,:)-MZM_MF(KL,ZVARS(:,:)))
+  ! compute new flux
+  PFLXZVMF(:,:) = PEMF(:,:)*(PV_UP(:,:)-MZM_MF(KKA,KKU,KKL,ZVARS(:,:)))
 
-! compute V tendency
+  ! compute V tendency
   PVDT(:,:)= (ZVARS(:,:)-PVM(:,:))/PTSTEP
-
+ELSE
+  PUDT(:,:)=0.
+  PVDT(:,:)=0.
 ENDIF
 
 DO JSV=1,ISV 
 
   IF (ONOMIXLG .AND. JSV >= KSV_LGBEG .AND. JSV<= KSV_LGEND) CYCLE
   
-!*     compute mean flux of scalar variables at time t-dt       
-!   ( Resulting fluxes are in flux level (w-point) as PEMF and PTHL_UP )
+  !*     compute mean flux of scalar variables at time t-dt
+  !   ( Resulting fluxes are in flux level (w-point) as PEMF and PTHL_UP )
 
-  PFLXZSVMF(:,:,JSV) = PEMF(:,:)*(PSV_UP(:,:,JSV)-MZM_MF(KL,PSVM(:,:,JSV)))
+  PFLXZSVMF(:,:,JSV) = PEMF(:,:)*(PSV_UP(:,:,JSV)-MZM_MF(KKA,KKU,KKL,PSVM(:,:,JSV)))
   
-!
-! 3.5 Compute the tendency for scalar variables
-!     (PDZZ and flux in w-point and PRHODJ is mass point, result in mass point)
-!
-  CALL TRIDIAG_MASSFLUX(KKB,KKE,KL,PSVM(:,:,JSV),PFLXZSVMF(:,:,JSV),&
-                        -PEMF,PTSTEP,PIMPL,PDZZ,PRHODJ,ZVARS )
-! compute new flux
- 
-  PFLXZSVMF(:,:,JSV) = PEMF(:,:)*(PSV_UP(:,:,JSV)-MZM_MF(KL,ZVARS))
+  !
+  ! 3.5 Compute the tendency for scalar variables
+  !     (PDZZ and flux in w-point and PRHODJ is mass point, result in mass point)
+  !
+  CALL TRIDIAG_MASSFLUX(KKA,KKB,KKE,KKU,KKL,PSVM(:,:,JSV),PFLXZSVMF(:,:,JSV),&
+                        -PEMF,PTSTEP_SV,PIMPL,PDZZ,PRHODJ,ZVARS )
+  ! compute new flux
+  PFLXZSVMF(:,:,JSV) = PEMF(:,:)*(PSV_UP(:,:,JSV)-MZM_MF(KKA,KKU,KKL,ZVARS))
 
-! compute Sv tendency
-  PSVDT(:,:,JSV)= (ZVARS(:,:)-PSVM(:,:,JSV))/PTSTEP
+  ! compute Sv tendency
+  PSVDT(:,:,JSV)= (ZVARS(:,:)-PSVM(:,:,JSV))/PTSTEP_SV
 
 ENDDO
 !

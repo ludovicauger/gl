@@ -322,8 +322,8 @@ ODB_debug_print_index(FILE *fp, const char *View, int poolno, int n, int ntbl, .
       int j, jnext, newline;
       fprintf(fp,
 	      "\nDEBUG_PRINT :: myproc,it,poolno=<%d;%d;%d> ; View=%s ;"
-	      " Index_%s[0:n=%d) at 0x%x ;"
-	      " Nrows(table %s at 0x%x)=%d\n",
+	      " Index_%s[0:n=%d) at %p ;"
+	      " Nrows(table %s at %p)=%d\n",
 	      myproc, it, poolno, View, 
 	      Table, n, Index_Table, 
 	      Table, Table_addr, Nrows);

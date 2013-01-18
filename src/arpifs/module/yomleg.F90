@@ -24,8 +24,6 @@ SAVE
 ! RIPI0,RIPI1,RIPI2: bi-cubic interpolation coefficients
 !               (obsolescent, to be progressively replaced by RIPI)
 ! RIPI        : bi-cubic interpolation coefficients: RIPI(.,j)=RIPI[j-1](.)
-! RSLD1,RSLD2,RSLD3: auxiliary quantity for SLHD interpolation weights
-!               (obsolescent, to be progressively replaced by RSLD)
 ! RSLD        : auxiliary quantity for SLHD interpolation weights: RSLD(.,j)=RSLD[j](.)
 ! RSLDW       : weights for SLHD  Laplacian smoother in latitude
 ! R3DTW       : weights for 3D turb. Laplacian smoother in latitude
@@ -44,9 +42,6 @@ REAL(KIND=JPRB),ALLOCATABLE:: RIPI0(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RIPI1(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RIPI2(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RIPI(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: RSLD1(:)
-REAL(KIND=JPRB),ALLOCATABLE:: RSLD2(:)
-REAL(KIND=JPRB),ALLOCATABLE:: RSLD3(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RSLD(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: RSLDW(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: R3DTW(:,:,:)

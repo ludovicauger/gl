@@ -42,11 +42,6 @@ SUBROUTINE SU0YOMB
 
 !     MODIFICATIONS.
 !     --------------
-!        R. El Khatib  : 01-02-01  SUCFU/XFU moved from su0yoma to su0yomb
-!                        after calling susta
-!        P. Saez       : 00-12-12  SUSC2B, SUALSPA  not called by conf 901
-!        R. El Khatib  : 01-08-07  Pruning options
-!        J. Masek      : 01-05-25 modified interface to SUEGEO2
 !        F. Taillefer  : 02-03-30  SUSCAL not called if conf 7*
 !        Y. Tremolet   : 02-08-14 Moved SUALCTV here.
 !        C. Fischer    : 03-09-30 Remove call to suellr
@@ -83,6 +78,11 @@ SUBROUTINE SU0YOMB
 !        K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !        P. Marguinaud 01-Jan-2011 IO server setup (send parameters with MPI)
 !        G. Kerdraon   : Feb 2011 Call SU_GRIB_API if NOT LELAM
+!        K. Yessad (jul 2011): reorder calculations in order to use new structures in LAM models.
+!        K. Yessad (dec 2011): various contributions.
+!        R. El Khatib 09-Mar-2012 : Unconditional call to sualdyn_ddh
+!        R. El Khatib 23-Mar-2012 : Fix bounds checking issue
+!        B. Bochenek (Apr 2012): call to SUNDDH moved from SU0YOMA
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -90,16 +90,16 @@ USE PARKIND2  ,ONLY : JPRH
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGLG     ,NDGNH    ,NSMAX    ,&
- & NCMAX    ,NTMAX    ,NUNDEFLD,NDLSUR   ,NDGSAG   ,NDGENG  ,&
+ & NCMAX    ,NTMAX    ,NDLSUR   ,NDGSAG   ,NDGENG  ,&
  &NPROMA,  NFLEVG, NGPBLKS
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NCONF    ,LBACKG   ,LSPBSBAL, LFPART2  ,LELAM,&
+USE YOMCT0   , ONLY : LR2D     ,NCONF    ,LBACKG   ,LSPBSBAL, LFPART2  ,LELAM,&
  & LRETCFOU ,LWRTCFOU ,LOBS     ,LOBSC1, LSCREEN, LIFSTRAJ, LSFORC, LIFSMIN
 USE YOMGEM   , ONLY : RSTRET    ,NGPTOT
 USE YOMNMIA  , ONLY : NVMODM   ,LNOINI
-USE YOMLDDH  , ONLY : LSDDH    ,LRDDHDYN
-USE YOMVAR   , ONLY : LMODERR  ,LVARBC   ,LJCDFI
-USE YOMJG    , ONLY : LJBENER  ,LSPFCE
+USE YOMLDDH  , ONLY : LSDDH
+USE YOMVAR   , ONLY : LMODERR  ,LVARBC   ,LJCDFI   ,LMONITOR_OBSTATFC
+USE YOMJG    , ONLY : JB_STRUCT
 USE YOMJQ    , ONLY : LSTATMERR
 USE YOMWAVELET , ONLY : LJBWAVELET, N_WAVELET_SCALES
 USE YOMSIMPHL, ONLY : LRAYSP
@@ -122,13 +122,14 @@ USE STOPH_MIX, ONLY : LSTOPH
 USE YOMSPSDT,  ONLY : LSPSDT
 USE YOMSPJB  , ONLY : SPJB
 USE YOE_CUCONVCA, ONLY : INI_CUCONVCA
-USE YOMARPHY  ,ONLY : LMSE
 USE MODULE_RADTC_MIX, ONLY : YM_RADTC ,SUPTRTC
 USE YOMRCOEF , ONLY : LRCOEF
 USE YOMLEG   , ONLY : RLATIG
 USE IOSTREAM_MIX , ONLY : INI_IOSTREAM
 USE ELBC0B_MOD,ONLY : SUELBC0B
-USE YOMIO_SERV, ONLY : IO_SERV_C001
+USE YOMIO_SERV,ONLY : IO_SERV_C001
+USE SPGEOM_MOD,ONLY : SUSPGEOM
+USE SPNG_MOD  ,ONLY : SUSPNG
 
 !     ------------------------------------------------------------------
 
@@ -147,7 +148,7 @@ CHARACTER (LEN = 5)  ::  CLMODE
 
 INTEGER(KIND=JPIM) :: ICONF, IFACTD, INIMES
 
-LOGICAL :: LLIMST, LLSHW, LLVEQ, LL2D
+LOGICAL :: LLIMST
 
 INTEGER(KIND=JPIM) :: JGFL, ISTEP, JSTGLO, ICEND, IBL
 LOGICAL :: LLASTRAJ
@@ -177,13 +178,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sucfu.intfb.h"
 #include "sudfi.intfb.h"
 #include "sudyn.intfb.h"
-#include "sudyn_setgflattr.intfb.h"
-#include "suebig.intfb.h"
 #include "suecges.intfb.h"
 #include "suecuv.intfb.h"
 #include "suedyn.intfb.h"
-#include "suegeo1.intfb.h"
-#include "suegeo2.intfb.h"
+#include "suegem1a.intfb.h"
+#include "suegem1b.intfb.h"
+#include "suegem2.intfb.h"
 #include "suejbbal.intfb.h"
 #include "suejbcov.intfb.h"
 #include "suejk.intfb.h"
@@ -221,6 +221,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sumode3.intfb.h"
 #include "sumoderr.intfb.h"
 #include "sump.intfb.h"
+#include "sunddh.intfb.h"
 #include "suoph.intfb.h"
 #include "suphy.intfb.h"
 #include "supp.intfb.h"
@@ -262,10 +263,6 @@ CLINE='----------------------------------'
 
 ICONF=NCONF/100
 
-LLSHW=NCONF == 201.OR.NCONF == 421.OR.NCONF == 521
-LLVEQ=NCONF == 202.OR.NCONF == 422.OR.NCONF == 522
-LL2D=LLSHW.OR.LLVEQ
-
 !*    Initialize vertical interpolator
 WRITE(NULOUT,*) '---- Set up vertical interpolator ---',CLINE
 CALL SUPPVI
@@ -278,9 +275,12 @@ CALL SUPP(' ')
 WRITE(NULOUT,*) '---- Set up I/O scheme --------------',CLINE
 CALL SUIOS
 
-!*    Initialize geometry (very first part)
-IF (.NOT.LELAM) THEN
-  WRITE(NULOUT,*) '---- Set up geometry, part 1a -------',CLINE
+!*    Initialize geometry (very first part); read NAMGEM and NEMGEO
+IF (LELAM) THEN
+  WRITE(NULOUT,*) '---- Set up geometry, part 1a for LAM model -----',CLINE
+  CALL SUEGEM1A(ZGM,ZGNORX,ZGNORY,ZGELAM,ZGELAT)
+ELSE
+  WRITE(NULOUT,*) '---- Set up geometry, part 1a for global model -----',CLINE
   ! ky: SUTRANS, then TRANS_INQ, could be called there.
   CALL SUGEM1A(ZDLMU,ZZW)
 ENDIF
@@ -320,9 +320,17 @@ ELSE
   CALL SUMP
 ENDIF
 
-IF (.NOT.LELAM) THEN
-  !*    Initialize Legendre polynomials
-  WRITE(NULOUT,*) '---- Set up Legendre polynomials ----',CLINE
+!*    Initialize DDH (Horizontal domains diagnostics)
+WRITE(NULOUT,*) '------ Set up DDH diagnostics --------',CLINE
+CALL SUNDDH
+
+IF (LELAM) THEN
+  !*    Initialize YRCSGLEG (YOMLEG) for LAM models
+  WRITE(NULOUT,*) '---- Set up YRCSGLEG for LAM models ----',CLINE
+  CALL SUELEGA
+ELSE
+  !*    Initialize Legendre polynomials and YRCSGLEG (YOMLEG) for spherical geometry
+  WRITE(NULOUT,*) '---- Set up Legendre polynomials and YRCSGLEG ----',CLINE
   CALL SULEGA
 ENDIF
 
@@ -386,7 +394,7 @@ ELSE
 ENDIF
 
 !     Allocate Fourier arrays containing transmission coefficients.
-IF (LRETCFOU.OR.LWRTCFOU.OR.(NUNDEFLD > 0)) THEN
+IF (LRETCFOU.OR.LWRTCFOU) THEN
   WRITE(NULOUT,*) '-- Set up Fourier arrays allocation-',CLINE
   CALL SUALFOUTC
 ENDIF
@@ -406,8 +414,13 @@ IF (LELAM) CALL SUELAP
 !*    Initialize geometry (first part) and Legendre polynomials
 WRITE(NULOUT,*) '---- Set up vertical geometry -------',CLINE
 CALL SUVERT
-IF (.NOT.LELAM) THEN
-  WRITE(NULOUT,*) '---- Set up geometry, part 1b -------',CLINE
+
+!*    Initialize horizontal geometry (part 1b) and Legendre polynomials
+IF (LELAM) THEN
+  WRITE(NULOUT,*) '---- Set up geometry, part 1b for LAM model -----',CLINE
+  CALL SUEGEM1B
+ELSE
+  WRITE(NULOUT,*) '---- Set up geometry, part 1b for global model -------',CLINE
   WRITE(NULOUT,*) '---- Set up Legendre polynomials ----',CLINE
   CALL SUGEM1B
   CALL INI_IOSTREAM(PLATIG=RLATIG(1:NDGLG))
@@ -442,7 +455,7 @@ IF (.NOT.LELAM) THEN
 ENDIF
 
 !*    Initialize basis of Fourier coefficients for 'TC' coefficients.
-IF (LRETCFOU.OR.LWRTCFOU.OR.NUNDEFLD >= 1) THEN
+IF (LRETCFOU.OR.LWRTCFOU) THEN
   WRITE(NULOUT,*) '---- Set up basis of Fourier for TC -',CLINE
   CALL SURCOFTC
 ENDIF
@@ -453,10 +466,18 @@ CALL SUSC2A
 ! no call to susc2b at this place because of Aladin mismatch
 ! for LAM duplicatum the call to susc2b is moved down
 
-!*    Initialize biper. and spectral fit of yomgc in Aladin
+!*    Initialize spectral geometry (GMR,(E)SCGMAP)
+WRITE(NULOUT,*) '---- Set up spectral geometry (GMR,(E)SCGMAP) ----',CLINE
+CALL SUSPGEOM
+
+!*    Initialize geometry (second part)
+!     in particuliar, allocate and fill YRGSGEOM and YRCSGEOM
 IF (LELAM) THEN
-  WRITE(NULOUT,*) '---- Set up biper. and fit of gm ----',CLINE
-  CALL SUEBIG(ZGM,ZGNORX,ZGNORY,ZGELAM,ZGELAT)
+  WRITE(NULOUT,*) '---- Set up geometry, part 2 for LAM (+ set up biper. fit of gm) ----',CLINE
+  CALL SUEGEM2(ZGM,ZGNORX,ZGNORY,ZGELAM,ZGELAT)
+ELSE
+  WRITE(NULOUT,*) '---- Set up geometry, part 2 for global model --------',CLINE
+  CALL SUGEM2
 ENDIF
 
 !*    Initialize curvature terms in Aladin
@@ -472,9 +493,9 @@ WRITE(NULOUT,*) '---- Set up model dynamics ----------',CLINE
 CALL SUDYN(NULOUT)
 IF (LELAM) CALL SUEDYN
 
-!*    Initialize GFL attributes
-WRITE(NULOUT,*) '---- Set up GFL attributes ----------',CLINE
-CALL SUDYN_SETGFLATTR
+!*    Initialize new sponge
+WRITE(NULOUT,*) '---- Set up new sponge ----------',CLINE
+CALL SUSPNG
 
 !*    Initialize control of DFI: SUFW
 WRITE(NULOUT,*) '---- Set up DFI initialization: SUFW ',CLINE
@@ -490,7 +511,7 @@ IF (LSFORC) CALL SULSFORC(NULOUT)
 IF(NPHYINT > 0)CALL SUCOAPHY
 
 
-IF (.NOT.LL2D) THEN
+IF (.NOT.LR2D) THEN
 !*    Initialize Physics
   WRITE(NULOUT,*) '---- Set up model physics -----------',CLINE
   CALL SUPHY(NULOUT)
@@ -568,10 +589,8 @@ WRITE(NULOUT,*) '---- Set up DDH diags allocation --',CLINE
 CALL SUALTDH
 
 !*    Memory allocation for dynamical DDH tendencies arrays
-IF (LRDDHDYN) THEN
-  WRITE(NULOUT,*) '---- Set up dynamical DDH arrays allocation --',CLINE
-  CALL SUALDYN_DDH
-ENDIF
+WRITE(NULOUT,*) '---- Set up dynamical DDH arrays allocation --',CLINE
+CALL SUALDYN_DDH
 
 !*    Initialize normal modes if initialization code is actually used
 IF (.NOT.LNOINI.AND.(.NOT.LELAM)) THEN
@@ -750,13 +769,6 @@ IF (LSCREEN) THEN
   CALL INIFGER
 ENDIF
 
-!     Diagnose background error setup
-!EA   IF (LBACKG .AND. (LAVCGL .OR. NBGVECS>0) ) THEN
-!EA     WRITE(NULOUT,*) '-- Set up Jb : diagnose variances ---',CLINE
-!EA     CALL BGVECS
-!EA     IF (LWRISIGB .and. .not.LFDBOP)  CALL WRITESD (CFNSIGB,'eb')
-!EA   ENDIF
-
 !     Set up Stochastic Physics
 IF (.NOT.LFPART2) THEN
   WRITE(NULOUT,'(A72)') '--- Set up stochastic physics, SPBS, CABS '//CLINE
@@ -786,7 +798,6 @@ WRITE(NULOUT,*) ' '
 WRITE(NULOUT,*) ' '
 CALL FLUSH(NULOUT)
 CALL GSTATS(39,1)
-
 
 !     ------------------------------------------------------------------
 

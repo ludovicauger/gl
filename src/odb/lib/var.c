@@ -390,7 +390,7 @@ codb_print_vars_(const int *enforce,
 
   if (msg_len > 0) fprintf(stderr,"codb_print_vars_: %s\n",p_msg);
   fprintf(stderr,
-	  "codb_print_vars_: hashsize=%u, hashtable at 0x%x\n",
+	  "codb_print_vars_: hashsize=%u, hashtable at %p\n",
 	  VAR_hashsize, VAR_hashtable);
 
   if (VAR_hashtable) {
@@ -403,7 +403,7 @@ codb_print_vars_(const int *enforce,
 	if (p->symbol) entries++;
 	while (p && p->symbol) {
 	  fprintf(stderr,
-		  "hash#%d [hit#%d] : db='%s', symbol='%s', view='%s', it=%d : value=%.14g (at 0x%x)\n",
+		  "hash#%d [hit#%d] : db='%s', symbol='%s', view='%s', it=%d : value=%.14g (at %p)\n",
 		  j,k,
 		  p->dbname ? p->dbname : NIL, 
 		  p->symbol ? p->symbol : NIL, 

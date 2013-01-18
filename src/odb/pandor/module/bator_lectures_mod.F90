@@ -29,6 +29,7 @@ IMPLICIT NONE
 !     bator_leclloc : lecture liste locale  LISTE_LOC
 !     bator_leclnchaine
 !     ReadBufrConfig : lecture de param.cfg
+!     ReadGpssolWhiteList : lecture de liste blanche GPSSOL
 !=============================================================
 
 CONTAINS
@@ -449,6 +450,11 @@ SUBROUTINE bator_lecbufr0(kfic)
     TREF_FICOBS(kfic)%nbsubset = inbloc
     inbloc                     = 1
   ENDIF
+!FGFG
+  IF (TREF_FICOBS(kfic)%type == 'gpssol') THEN
+    inbloc = inbloc  + (INbAllowedGpssol * INBSLOT) ! rajouter le nombre d'obs active potentielles
+  ENDIF
+!FGFG
   inbloc                  = inbloc*TREF_FICOBS(kfic)%coobs
   TREF_FICOBS(kfic)%nbobs = inbloc
   TREF_FICOBS(kfic)%nbwag = inbloc*TREF_FICOBS(kfic)%nbwag*TREF_FICOBS(kfic)%nbsubset
@@ -1248,13 +1254,97 @@ SUBROUTINE ReadBufrConfig()
     ENDDO
     
     CLOSE(iunitficfg)
-    print *, "blocs prevus :",INbTypeObs," lus :",i_Bloc
+    print *, "template BUFR prevus :",INbTypeObs," lus :",i_Bloc
     INbTypeObs = i_Bloc
     print *, "Lecture de param.cfg OK."
 
   IF (lhook) CALL Dr_Hook('ReadBufrConfig',1,zhook_handle)
 
 END SUBROUTINE ReadBufrConfig
+
+!**************************************************************************************************
+! Subroutine/Function | ReadGpssolWhiteList
+! Source Filename     | bator_lecture_mod.F90
+! Author              | F. Guillaume (CNRM/GMAP/OBS)
+! Creation Date       | 08/07/2011
+!--------------------------------------------------------------------------------------------------
+! Description : read White list for Gpssol data (list.gpssol)
+!               
+!--------------------------------------------------------------------------------------------------
+! Global Variables : TS_Gpssol (bator_module.F90)
+!                    INbAllowedGpssol (bator_module.F90 - can be previously initialized via namelist)
+!                    inbslot
+!                    it_date_slot
+!                    CenterSlots
+!--------------------------------------------------------------------------------------------------
+! History :
+!           14/12/2011 Guillaume F. : dynamic allocation of TS_Gpssol (override INbAllowedGpssol)
+!**************************************************************************************************
+SUBROUTINE ReadGpssolWhiteList(INbAllowedGpssol,TS_Gpssol,GpssolMethod)
+
+  TYPE(T_Gpssol),DIMENSION(:),POINTER           :: TS_Gpssol
+  INTEGER(KIND=jpim),INTENT(INOUT)              :: INbAllowedGpssol
+  INTEGER(KIND=jpim),PARAMETER                  :: iunitficfg = 15
+  INTEGER(KIND=jpim)                            :: iret, iretalloc
+  INTEGER(KIND=jpim)                            :: i
+  TYPE(T_Gpssol)                                :: TS_tampon
+  REAL(KIND=jprb)                               :: zhook_handle
+  CHARACTER(LEN=256)                            :: cl_error
+  CHARACTER(LEN=4),INTENT(IN)                   :: GpssolMethod
+
+  IF (lhook) CALL Dr_Hook('ReadGpssolWhiteList',0,zhook_handle)
+
+  i = 0
+  
+  OPEN(iunitficfg,FILE='list_gpssol',ACTION='read',FORM='formatted',STATUS='old',IOSTAT=iret)
+  IF (iret /= 0) CALL abor1("** ERROR : ReadGpssolWhiteList() can't find list_gpssol file")
+
+  DO WHILE (iret == 0)
+    READ(iunitficfg,*,IOSTAT=iret) TS_tampon%WhiteList%statid, TS_tampon%WhiteList%lat, TS_tampon%WhiteList%lon,&
+                                 & TS_tampon%WhiteList%alt, TS_tampon%WhiteList%dt, TS_tampon%WhiteList%bias,&
+                                 & TS_tampon%WhiteList%future_use, TS_tampon%WhiteList%obserr
+    i = i + 1
+  ENDDO
+
+  REWIND(iunitficfg)
+  INbAllowedGpssol = i - 1
+  ALLOCATE(TS_Gpssol(INbAllowedGpssol),STAT=iretalloc)
+  IF (iretalloc /=0) CALL Abor1("** ERROR : bator_initloc can't allocate TS_Gpssol(:)")
+
+  iret = 0
+  i    = 0 
+
+  DO WHILE (iret == 0 .AND. i < INbAllowedGpssol)
+    i = i + 1
+    READ(iunitficfg,*,IOSTAT=iret) TS_Gpssol(i)%WhiteList%statid, TS_Gpssol(i)%WhiteList%lat, TS_Gpssol(i)%WhiteList%lon,&
+                                 & TS_Gpssol(i)%WhiteList%alt, TS_Gpssol(i)%WhiteList%dt, TS_Gpssol(i)%WhiteList%bias,&
+                                 & TS_Gpssol(i)%WhiteList%future_use, TS_Gpssol(i)%WhiteList%obserr
+    SELECT CASE (iret)
+    CASE (:-1)
+      i = i - 1
+    CASE (1:)
+      WRITE(cl_error,'("** ERROR : ReadGpssolWhiteList() ",I3," description block is incorrect.")') i
+      CALL Abor1(TRIM(cl_error))
+    CASE DEFAULT
+      IF (LEN_TRIM(TS_Gpssol(i)%WhiteList%statid) /= 8) i = i - 1
+      IF (TS_Gpssol(i)%WhiteList%bias < -1.e6 .OR. TS_Gpssol(i)%WhiteList%bias > 1.e6) TS_Gpssol(i)%WhiteList%bias = 0.
+      ALLOCATE(TS_Gpssol(i)%SlotList(inbslot),STAT=iretalloc)
+      IF (iretalloc /= 0) CALL Abor1("** ERROR : ReadGpssolWhiteList() can't allocate TS_Gpssol(:)%SlotList")
+    END SELECT
+  ENDDO
+  CLOSE(iunitficfg)
+  PRINT *, "Waited gpssol :",INbAllowedGpssol
+  INbAllowedGpssol = i
+  PRINT *, "list_gpssol reading OK."
+  IF (ANY(GpssolMethod == (/'CENT','MEAN'/))) THEN 
+    PRINT *, "Selection Method activated : ",GpssolMethod
+  ELSE
+    PRINT *, "** WARNING : Selection Method unknown !"
+  ENDIF
+
+  IF (lhook) CALL Dr_Hook('ReadGpssolWhiteList',1,zhook_handle)
+
+END SUBROUTINE ReadGpssolWhiteList
 
 END MODULE BATOR_LECTURES_MOD
 !=============================================================

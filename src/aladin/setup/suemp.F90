@@ -55,7 +55,8 @@ SUBROUTINE SUEMP
 !      A. Bogatchev Sep - 2010 Phasing CY37
 !      K. Yessad (Jan 2011): remove NPROMT.
 !      F. Vana  14-Mar-2011: NPROMA optimization (fixed and extended)
-!        O.Riviere Mars 2011- Add missing call to ini_iostream for LAM
+!      O.Riviere Mars 2011- Add missing call to ini_iostream for LAM
+!      B. Bochenek (Apr 2012): call for SUOPTPROMA, cleaning
 !     End Modifications
 !     ------------------------------------------------------------------
 
@@ -152,6 +153,7 @@ END INTERFACE
 #include "sualmp2.intfb.h"
 #include "suempvar.intfb.h"
 #include "suezone.intfb.h"
+#include "suoptproma.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -444,116 +446,11 @@ ELSE
   NSPEC2V_NHX=0
 ENDIF
 
-!  Adjust NPROMA to optimise for memory usage and vector length
-!  Only do this if LOPTPROMA is true
-IF (LOPTPROMA) THEN
-  IF (NGPTOTMX < NPROMA) THEN
-    NPROMA=NGPTOTMX
-  ELSE
-    ! Platform dependent parameters (defining lower: 100-IPLAT1 % and
-    !  upper: 100+IPLAT2 % bounds for NPROMA optimization)
-    IF (LOPT_SCALAR) THEN
-      IPLAT1=0
-      IPLAT2=5
-    ELSE
-      IPLAT1=10
-      IPLAT2=15
-    ENDIF
-    ! vector platforms require some minimal NPROMA to effectively feed
-    !  registers (for SX9 this is 1800).
-    IF (.NOT. LOPT_SCALAR) THEN
-      IF (NPROMA < 1800) THEN
-         NPROMA=1800
-         IPLAT1=0
-      ELSE
-        IPLAT1=MIN((NPROMA-1800)/NPROMA,IPLAT1)
-      ENDIF
-    ENDIF
+!     Set up NPROM* variables, moved from SUDIM2 
+!     NPROMA optimization
+WRITE(NULOUT,*) '------ Set up NPROM* --------'
+CALL SUOPTPROMA
 
-    ! now do some optimization within the given limits
-    ITHRMAX=OML_MAX_THREADS()
-    IF( ITHRMAX == 1 )THEN
-      ! Allow NPROMA to drift upwards if this results
-      ! in a reduction of the number of grid point blocks
-      IPROMABEG=NPROMA+1
-      IPROMAEND=IPROMABEG+NPROMA*IPLAT2/100
-      IGPBLKSMX=(NGPTOTMX-1)/NPROMA+1
-      NPROMA=(NGPTOTMX-1)/IGPBLKSMX+1
-      DO JJ=IPROMABEG,IPROMAEND
-        IMX=(NGPTOTMX-1)/JJ+1
-        IPR=(NGPTOTMX-1)/IMX+1
-        IF (IMX < IGPBLKSMX) THEN
-          IGPBLKSMX=IMX
-          NPROMA=IPR
-        ENDIF
-      ENDDO
-    ELSE
-      !   Optimise NPROMA to better balance the OMP threads
-      IPROMABEG=MAX(1,NPROMA*(100-IPLAT1)/100)
-      IPROMAEND=NPROMA*(100+IPLAT2)/100
-      IPROMAREF=NPROMA
-      NPROMA=(NGPTOT-1)/ITHRMAX+1
-      I=1
-      DO WHILE( NPROMA > IPROMAEND )
-        I=I+1
-        NPROMA=(NGPTOT-1)/(ITHRMAX*I)+1
-      ENDDO
-      !In case, there's no space for optimization within the given
-      !  interval, keep the original value.
-      IF (NPROMA < IPROMABEG) NPROMA=IPROMAREF
-    ENDIF
-    IPROMABEG=NPROMA
-
-    ! Finally some platform dependent optimizations:
-    IF (LOPT_SCALAR) THEN
-      !  Force NPROMA to be odd
-      IF( MOD(NPROMA,2) == 0 ) NPROMA=NPROMA+1
-    ELSE
-      ! Vector platforms require more constraints:
-      !  Make sure NPROMA is odd, NPROMA+1 is not multiple of 4 and
-      !  NPROMA= N * NBANKS + odd_offset
-      DO WHILE ( (NPROMA >= IPROMABEG) .AND. (NPROMA <= IPROMAEND) .AND. &
-       & ((MOD(NPROMA,2) == 0).OR.(MOD(NPROMA+1,4) == 0).OR. &
-       &  (MOD(MOD(NPROMA,256),2) == 0) ) )
-         NPROMA=NPROMA+1
-      ENDDO
-    ENDIF
-
-    ! At the end of optimization re-check the basic things...
-    IF (NGPTOTMX < NPROMA) NPROMA=NGPTOTMX
-  ENDIF
-
-  IF (LOUTPUT) WRITE(NULOUT,'("SUEMP: NPROMA OPTIMISED =",I6)') NPROMA
-  IF( NPROMM > 0)THEN
-    NPROMM=NPROMA
-    IF (LOUTPUT) WRITE(NULOUT,'("SUEMP: NPROMM OPTIMISED =",I6)') NPROMM
-  ENDIF
-  IF( NPROMNH > 1)THEN
-    NPROMNH=NPROMA
-    IF (LOUTPUT) WRITE(NULOUT,'("SUEMP: NPROMNH OPTIMISED =",I6)') NPROMNH
-  ENDIF
-  IF( NPROMVC > 1)THEN
-    NPROMVC=NPROMA
-    IF (LOUTPUT) WRITE(NULOUT,'("SUEMP: NPROMVC OPTIMISED =",I6)') NPROMVC
-  ENDIF
-  IF( NPROMDLW > 1)THEN
-    NPROMDLW=NPROMA
-    IF (LOUTPUT) WRITE(NULOUT,'("SUEMP: NPROMDLW OPTIMISED =",I6)') NPROMDLW
-  ENDIF
-  IF( NPROMDLR > 1)THEN
-    NPROMDLR=NPROMA
-    IF (LOUTPUT) WRITE(NULOUT,'("SUEMP: NPROMDLR OPTIMISED =",I6)') NPROMDLR
-  ENDIF
-  IF( NPROMDLR2 > 1)THEN
-    NPROMDLR2=NPROMA
-    IF (LOUTPUT) WRITE(NULOUT,'("SUEMP: NPROMDLR2 OPTIMISED =",I6)') NPROMDLR2
-  ENDIF
-  IF( NPROMDLG > 1)THEN
-    NPROMDLG=NPROMA
-    IF (LOUTPUT) WRITE(NULOUT,'("SUEMP: NPROMDLG OPTIMISED =",I6)') NPROMDLG
-  ENDIF
-  CALL FLUSH(NULOUT)
-ENDIF
 
 !  Calculate number of NPROMA-blocks of grid point data
 

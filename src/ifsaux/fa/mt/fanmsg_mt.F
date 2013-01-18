@@ -1,5 +1,6 @@
 C Jan-2011 P. Marguinaud Thread-safe FA
-      SUBROUTINE FANMSG_MT (FA,  KNIVAU )
+C R. El Khatib 30-Mar-2012 KULOUT
+      SUBROUTINE FANMSG_MT (FA,  KNIVAU, KULOUT )
       USE FA_MOD, ONLY : FA_COM
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -20,18 +21,23 @@ C         niveau de la messagerie pour ce fichier (Mode par defaut) .
 C     2 : Emettre tous les messages possibles, meme s'ils ne correspon-
 C         dent pas a un fichier ouvert avec le niveau de Messagerie 2 .
 C
+C                   KULOUT : logical unit number for printing
+C
 #include "precision.h"
 C
 C
       TYPE(FA_COM) :: FA
       INTEGER KNIVAU
+      INTEGER KULOUT
 C
       INTEGER IREP, INIMES, INUMER
 #include "facom_mt.h"
 C
 C
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
       IF (LHOOK) CALL DR_HOOK('FANMSG_MT',0,ZHOOK_HANDLE)
+
       IF (FA%FANMSG_LLPREA) THEN
         CALL FARINE_MT (FA, 2)
         FA%FANMSG_LLPREA=.FALSE.
@@ -40,7 +46,7 @@ C
       IF (KNIVAU.GE.0.AND.KNIVAU.LE.2) THEN
         INIMES=MAX (FA%NIMSGA,KNIVAU)
         FA%NIMSGA=KNIVAU
-        CALL LFINMG_MT (FA%LFI, KNIVAU)
+        CALL LFINMG_MT (FA%LFI, KNIVAU,KULOUT)
         IREP=0
       ELSE
         INIMES=FA%NIMSGA
@@ -76,4 +82,3 @@ C
 C
       IF (LHOOK) CALL DR_HOOK('FANMSG_MT',1,ZHOOK_HANDLE)
       END
-

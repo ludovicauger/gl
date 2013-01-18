@@ -1,4 +1,4 @@
-SUBROUTINE SPCHOR(CDCONF,KSTA,KEND, &
+SUBROUTINE SPCHOR(KSTA,KEND, &
  & PSPVOR,PSPDIV,PSPT,PSPSPD,PSPSVD,PSPSNHX,PSPGFL,PSPSP, &
  & PSPTNDHD_VOR,PSPTNDHD_DIV,PSPTNDHD_T,&
  & PSPTNDHD_SPD,PSPTNDHD_SVD,PSPTNDHD_SNHX,PSPTNDHD_GFL)
@@ -17,7 +17,6 @@ SUBROUTINE SPCHOR(CDCONF,KSTA,KEND, &
 !        Explicit arguments :
 !        --------------------  
 !         INPUT:
-!          CDCONF       : configuration (see doc.)
 !          KSTA         : First column processed
 !          KEND         : Last columns processed
 
@@ -75,6 +74,7 @@ SUBROUTINE SPCHOR(CDCONF,KSTA,KEND, &
 !   A. Alias 05-11-20  M. Deque : Nudging with wave-variable coefficients
 !   K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
 !   F. Vana 13-Jan-2009: recognized case LSLHD_STATIC
+!   K. Yessad (Feb 2012): new sponge; tests on CDCONF and NCONF in the caller.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -82,7 +82,7 @@ USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 USE YOMCST   , ONLY : RA
-USE YOMCT0   , ONLY : NCONF    ,LNHDYN   ,LSPBSBAL
+USE YOMCT0   , ONLY : LNHDYN   ,LSPBSBAL
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NFTHER   ,LSPT     ,NUMP     , &
  &                    NS3D     ,NPROMA   ,NFLEVG
@@ -106,15 +106,16 @@ USE YOMNUD   , ONLY : NFNUDG   ,NTNUDG   ,LNUDG    ,LNUDDI   ,LNUDLP   , &
  &                    XNUDSH   ,XNUDTE   ,XNUDVO   ,NSPNU1   ,NSPNU2
 USE YOMSNU   , ONLY : XPNUDG   ,TNUDTE   ,TNUDSH   ,TNUDDI   ,TNUDVO   , &
  &                    TNUDLP   ,XWNUDG
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ       ,YL       ,YI       , &
+ & YA       ,YO3
 USE YOMLDDH  , ONLY : LRHDDDH
 USE YOMMDDH  , ONLY : MHDDDH_Q
+USE SPNG_MOD , ONLY : LNSPONGE ,RSPONGF
 
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPVOR(:,:) 
@@ -138,6 +139,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTNDHD_GFL(:,:,:)
 REAL(KIND=JPRB) :: ZSPX(NFLEVL*NS3D+1,0:NSMAX,2)
 REAL(KIND=JPRB) :: ZSPY(NFLEVL*NS3D+1,0:NSMAX,2)
 REAL(KIND=JPRB) :: ZUSNUD2(KSTA:KEND),ZUSNUD1(KSTA:KEND)
+REAL(KIND=JPRB) :: ZCOEF(KSTA:KEND),ZCOEFVOR(KSTA:KEND)
 REAL(KIND=JPRB),ALLOCATABLE :: ZSPX_HDS(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZSPY_HDS(:,:,:)
 REAL(KIND=JPRB) :: ZREF(KSTA:KEND)
@@ -147,6 +149,7 @@ INTEGER(KIND=JPIM) :: IJSE, ILEV, ILEV0, ILEVG, IL, ILL, IM, IN, INUM_GFL0, &
 
 REAL(KIND=JPRB) :: ZDT, ZLAPDI, ZLAPIN
 REAL(KIND=JPRB) :: ZCON1
+LOGICAL :: LLDO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     local variables for stochastic backscatter------------------------
@@ -176,49 +179,34 @@ END INTERFACE
 IF (LHOOK) CALL DR_HOOK('SPCHOR',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-!  ILEV0 is the ordinal of the first level for this processor
-!  in the interval 1:NFLEVG
-
+!  ILEV0 is the ordinal of the first level for this processor in the interval 1:NFLEVG
 ILEV0=NPTRLL(MYSETV) - 1
-
-!  The use of NVALUE must match the definition in sulap.F
-!  NVALUE is the value of N for the index given (1:NSPEC2)
-
-!     ------------------------------------------------------------------
-
-IF (NCONF == 1 &
-   & .OR.NCONF == 131.OR.NCONF == 302.OR.NCONF == 401 &
-   & .OR.NCONF == 501.OR.NCONF == 601.OR.NCONF == 801)THEN  
-
-  IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
 
 !     ------------------------------------------------------------------
 
 !*        2.    MAIN HORIZONTAL DIFFUSION.
 !              ---------------------------
 
-    IF (CDCONF == 'A') THEN
+! Memory transfert for spectral HD tendencies
+IF (LRHDDDH) THEN
+  PSPTNDHD_VOR(1:NFLEVG,KSTA:KEND)=-PSPVOR(1:NFLEVG,KSTA:KEND)
+  PSPTNDHD_DIV(1:NFLEVG,KSTA:KEND)=-PSPDIV(1:NFLEVG,KSTA:KEND)
+  PSPTNDHD_T(1:NFLEVG,KSTA:KEND)=-PSPT(1:NFLEVG,KSTA:KEND)
+  IF (LNHDYN) THEN
+    PSPTNDHD_SPD(1:NFLEVG,KSTA:KEND)=-PSPSPD(1:NFLEVG,KSTA:KEND)
+    PSPTNDHD_SVD(1:NFLEVG,KSTA:KEND)=-PSPSVD(1:NFLEVG,KSTA:KEND)
+    IF (LNHX) PSPTNDHD_SNHX(1:NFLEVG,KSTA:KEND)=-PSPSNHX(1:NFLEVG,KSTA:KEND)
+  ENDIF
+  IF (YQ%LSP) THEN
+    DO JSP=KSTA,KEND
+      DO JLEV=1,NFLEVG
+        PSPTNDHD_GFL(JLEV,JSP,MHDDDH_Q)=-PSPGFL(JLEV,JSP,YQ%MPSP)
+      ENDDO
+    ENDDO
+  ENDIF
+ENDIF ! LRHDDDH
 
-      ! Memory transfert for spectral HD tendencies
-      IF (LRHDDDH) THEN
-        PSPTNDHD_VOR(1:NFLEVG,KSTA:KEND)=-PSPVOR(1:NFLEVG,KSTA:KEND)
-        PSPTNDHD_DIV(1:NFLEVG,KSTA:KEND)=-PSPDIV(1:NFLEVG,KSTA:KEND)
-        PSPTNDHD_T(1:NFLEVG,KSTA:KEND)=-PSPT(1:NFLEVG,KSTA:KEND)
-        IF (LNHDYN) THEN
-          PSPTNDHD_SPD(1:NFLEVG,KSTA:KEND)=-PSPSPD(1:NFLEVG,KSTA:KEND)
-          PSPTNDHD_SVD(1:NFLEVG,KSTA:KEND)=-PSPSVD(1:NFLEVG,KSTA:KEND)
-          IF (LNHX) PSPTNDHD_SNHX(1:NFLEVG,KSTA:KEND)=-PSPSNHX(1:NFLEVG,KSTA:KEND)
-        ENDIF
-        IF (YQ%LSP) THEN
-          DO JSP=KSTA,KEND
-            DO JLEV=1,NFLEVG
-              PSPTNDHD_GFL(JLEV,JSP,MHDDDH_Q)=-PSPGFL(JLEV,JSP,YQ%MPSP)
-            ENDDO
-          ENDDO
-        ENDIF
-      ENDIF
-
-      IF (LSTRHD) THEN
+IF (LSTRHD) THEN
 
 !           2.1  Diffusion when stretching.
 
@@ -229,669 +217,747 @@ IF (NCONF == 1 &
 !         - NH variables (SPD,SVD,NHX).
 !         - GFL variables.
 !         - GMVS variables.
-        INUM_GFL0=2+NFTHER
+  INUM_GFL0=2+NFTHER
 
-        ZSPX(:,:,:)=0.0_JPRB
-        ZSPY(:,:,:)=0.0_JPRB
+  ZSPX(:,:,:)=0.0_JPRB
+  ZSPY(:,:,:)=0.0_JPRB
 
-        DO JMLOC=1,NUMP
+  DO JMLOC=1,NUMP
 
-          IM=MYMS(JMLOC)
+    IM=MYMS(JMLOC)
 
-          DO JN=IM,NSMAX
-            IJSE=NASM0(IM)+2*(JN-IM)
-            INUM_THE0=0
-            ! * Vor,Div.
-            ZLAPIN=RLAPIN(JN)
-            DO JLEV=1,NFLEVL
-              ZSPX(JLEV         ,JN,1)=PSPVOR(JLEV,IJSE  )*ZLAPIN
-              ZSPX(JLEV         ,JN,2)=PSPVOR(JLEV,IJSE+1)*ZLAPIN
-              ZSPX(JLEV+  NFLEVL,JN,1)=PSPDIV(JLEV,IJSE  )*ZLAPIN
-              ZSPX(JLEV+  NFLEVL,JN,2)=PSPDIV(JLEV,IJSE+1)*ZLAPIN
-            ENDDO
-            INUM_THE0=INUM_THE0+2
-            ! * Temperature.
-            IF (LSPT) THEN
-              DO JLEV=1,NFLEVL
-                ILEVG=ILEV0+JLEV
-                ZSPX(JLEV+INUM_THE0*NFLEVL,JN,1)=PSPT(JLEV,IJSE  )&
-                 & -RCORDIT(ILEVG)*PSPSP(IJSE  )  
-                ZSPX(JLEV+INUM_THE0*NFLEVL,JN,2)=PSPT(JLEV,IJSE+1)&
-                 & -RCORDIT(ILEVG)*PSPSP(IJSE+1)  
-              ENDDO
-              INUM_THE0=INUM_THE0+1
-            ENDIF
-            ! * Pressure departure.
-            IF (LNHDYN) THEN
-              DO JLEV=1,NFLEVL
-                ZSPX(JLEV+INUM_THE0*NFLEVL,JN,1)=PSPSPD(JLEV,IJSE  )
-                ZSPX(JLEV+INUM_THE0*NFLEVL,JN,2)=PSPSPD(JLEV,IJSE+1)
-              ENDDO
-              INUM_THE0=INUM_THE0+1
-            ENDIF
-            ! * Vertical divergence.
-            IF (LNHDYN) THEN
-              DO JLEV=1,NFLEVL
-                ZSPX(JLEV+INUM_THE0*NFLEVL,JN,1)=PSPSVD(JLEV,IJSE  )
-                ZSPX(JLEV+INUM_THE0*NFLEVL,JN,2)=PSPSVD(JLEV,IJSE+1)
-              ENDDO
-              INUM_THE0=INUM_THE0+1
-            ENDIF
-            ! * NHX.
-            IF (LNHX) THEN
-              DO JLEV=1,NFLEVL
-                ZSPX(JLEV+INUM_THE0*NFLEVL,JN,1)=PSPSNHX(JLEV,IJSE  )
-                ZSPX(JLEV+INUM_THE0*NFLEVL,JN,2)=PSPSNHX(JLEV,IJSE+1)
-              ENDDO
-              INUM_THE0=INUM_THE0+1
-            ENDIF
-            ! * GFL.
-            DO JGFL=1,YGFL%NUMFLDS
-              IF (YGFLC(JGFL)%LSP) THEN
-                DO JLEV=1,NFLEVL
-                  ZSPX(JLEV+(INUM_GFL0+YGFLC(JGFL)%MPSP-1)*NFLEVL,JN,1)=&
-                   & PSPGFL(JLEV,IJSE  ,YGFLC(JGFL)%MPSP)  
-                  ZSPX(JLEV+(INUM_GFL0+YGFLC(JGFL)%MPSP-1)*NFLEVL,JN,2)=&
-                   & PSPGFL(JLEV,IJSE+1,YGFLC(JGFL)%MPSP)  
-                ENDDO
-              ENDIF
-            ENDDO
-          ENDDO
-
-          ! * ln(prehyds).
-          ILL=NFLEVL*NS3D+1
-          DO JN=IM,NSMAX
-            IJSE=NASM0(IM)+2*(JN-IM)
-            ZSPX(ILL,JN,1)=PSPSP(IJSE  )
-            ZSPX(ILL,JN,2)=PSPSP(IJSE+1)
-          ENDDO
-
-          IS0=NSE0L(JMLOC)
-          CALL MXTURHD(NSMAX+1-IM,ILL,ILL,-2,.TRUE.,&
-           & RDHI(1,IS0+1,1),RDHI(1,IS0+1,2),ZSPX(1,IM,1),ZSPY(1,IM,1))  
-          CALL MXTURHD(NSMAX+1-IM,ILL,ILL,3,.FALSE.,&
-           & RDHI(1,IS0+1,1),RDHI(1,IS0+1,3),ZSPX(1,IM,1),ZSPY(1,IM,1))  
-
-          IF (IM > 0) THEN
-            CALL MXTURHD(NSMAX+1-IM,ILL,ILL,-2,.TRUE.,&
-             & RDHI(1,IS0+1,1),RDHI(1,IS0+1,2),ZSPX(1,IM,2),ZSPY(1,IM,2))  
-            CALL MXTURHD(NSMAX+1-IM,ILL,ILL,3,.FALSE.,&
-             & RDHI(1,IS0+1,1),RDHI(1,IS0+1,3),ZSPX(1,IM,2),ZSPY(1,IM,2))  
-          ENDIF
-
-          DO JN=IM,NSMAX
-            IJSE=NASM0(IM)+2*(JN-IM)
-            INUM_THE0=0
-            ! * Vor,Div.
-            ZLAPDI=RLAPDI(JN)
-            DO JLEV=1,NFLEVL
-              ILEVG=ILEV0+JLEV
-              PSPVOR(JLEV,IJSE  )=ZSPY(JLEV       ,JN,1)*ZLAPDI
-              PSPVOR(JLEV,IJSE+1)=ZSPY(JLEV       ,JN,2)*ZLAPDI
-              PSPDIV(JLEV,IJSE  )=ZSPY(JLEV+NFLEVL,JN,1)*ZLAPDI
-              PSPDIV(JLEV,IJSE+1)=ZSPY(JLEV+NFLEVL,JN,2)*ZLAPDI
-            ENDDO
-            INUM_THE0=INUM_THE0+2
-            ! * Temperature.
-            IF (LSPT) THEN
-              DO JLEV=1,NFLEVL
-                ILEVG=ILEV0+JLEV
-                PSPT(JLEV,IJSE  )=ZSPY(JLEV+INUM_THE0*NFLEVL,JN,1)&
-                 & +RCORDIT(ILEVG)*ZSPY(ILL,JN,1)  
-                PSPT(JLEV,IJSE+1)=ZSPY(JLEV+INUM_THE0*NFLEVL,JN,2)&
-                 & +RCORDIT(ILEVG)*ZSPY(ILL,JN,2)  
-              ENDDO
-              INUM_THE0=INUM_THE0+1
-            ENDIF
-            ! * Pressure departure.
-            IF (LNHDYN) THEN
-              DO JLEV=1,NFLEVL
-                PSPSPD(JLEV,IJSE  )=ZSPY(JLEV+INUM_THE0*NFLEVL,JN,1)
-                PSPSPD(JLEV,IJSE+1)=ZSPY(JLEV+INUM_THE0*NFLEVL,JN,2)
-              ENDDO
-              INUM_THE0=INUM_THE0+1
-            ENDIF
-            ! * Vertical divergence.
-            IF (LNHDYN) THEN
-              DO JLEV=1,NFLEVL
-                PSPSVD(JLEV,IJSE  )=ZSPY(JLEV+INUM_THE0*NFLEVL,JN,1)
-                PSPSVD(JLEV,IJSE+1)=ZSPY(JLEV+INUM_THE0*NFLEVL,JN,2)
-              ENDDO
-              INUM_THE0=INUM_THE0+1
-            ENDIF
-            ! * NHX.
-            IF (LNHX) THEN
-              DO JLEV=1,NFLEVL
-                PSPSNHX(JLEV,IJSE  )=ZSPY(JLEV+INUM_THE0*NFLEVL,JN,1)
-                PSPSNHX(JLEV,IJSE+1)=ZSPY(JLEV+INUM_THE0*NFLEVL,JN,2)
-              ENDDO
-              INUM_THE0=INUM_THE0+1
-            ENDIF
-            ! * GFL.
-            DO JGFL=1,YGFL%NUMFLDS
-              IF (YGFLC(JGFL)%LSP) THEN
-                DO JLEV=1,NFLEVL
-                  PSPGFL(JLEV,IJSE  ,YGFLC(JGFL)%MPSP)=&
-                   & ZSPY(JLEV+(INUM_GFL0+YGFLC(JGFL)%MPSP-1)*NFLEVL,JN,1)  
-                  PSPGFL(JLEV,IJSE+1,YGFLC(JGFL)%MPSP)=&
-                   & ZSPY(JLEV+(INUM_GFL0+YGFLC(JGFL)%MPSP-1)*NFLEVL,JN,2)  
-                ENDDO
-              ENDIF
-            ENDDO
-          ENDDO
-
-          DO JN=IM,NSMAX
-            IJSE=NASM0(IM)+2*(JN-IM)
-            PSPSP(IJSE  )=ZSPY(ILL,JN,1)
-            PSPSP(IJSE+1)=ZSPY(ILL,JN,2)
-          ENDDO
-
+    DO JN=IM,NSMAX
+      IJSE=NASM0(IM)+2*(JN-IM)
+      INUM_THE0=0
+      ! * Vor,Div.
+      ZLAPIN=RLAPIN(JN)
+      DO JLEV=1,NFLEVL
+        ZSPX(JLEV         ,JN,1)=PSPVOR(JLEV,IJSE  )*ZLAPIN
+        ZSPX(JLEV         ,JN,2)=PSPVOR(JLEV,IJSE+1)*ZLAPIN
+        ZSPX(JLEV+  NFLEVL,JN,1)=PSPDIV(JLEV,IJSE  )*ZLAPIN
+        ZSPX(JLEV+  NFLEVL,JN,2)=PSPDIV(JLEV,IJSE+1)*ZLAPIN
+      ENDDO
+      INUM_THE0=INUM_THE0+2
+      ! * Temperature.
+      IF (LSPT) THEN
+        DO JLEV=1,NFLEVL
+          ILEVG=ILEV0+JLEV
+          ZSPX(JLEV+INUM_THE0*NFLEVL,JN,1)=PSPT(JLEV,IJSE  )&
+           & -RCORDIT(ILEVG)*PSPSP(IJSE  )  
+          ZSPX(JLEV+INUM_THE0*NFLEVL,JN,2)=PSPT(JLEV,IJSE+1)&
+           & -RCORDIT(ILEVG)*PSPSP(IJSE+1)  
         ENDDO
-
-        IF ((LSLHD_W.OR.LSLHD_SVD).AND.(.NOT.LSLHD_STATIC)) THEN
-
-          ! * Additional diffusion done in the direct integration only.
-          !   The order in ZSPX_HDS, ZSPY_HDS and also in RDHS is assumed to be
-          !   the following one: VOR,DIV,SVD,NHX.
-
-          ! * First compute the number of prognostic variables on which the HDS
-          !   diffusion is applied (currently IVTHS=(IL/NFLEVL) is between 0 and 4).
-          !   This piece of code must remain consistent with the equivalent one done
-          !   in SUHDU and SUALDYNB.
-          IVTHS=0
-          IF (LSLHD_W) IVTHS=IVTHS+2
-          IF (LNHDYN.AND.LSLHD_SVD) IVTHS=IVTHS+1
-          IF (LNHX.AND.LSLHD_SVD) IVTHS=IVTHS+1
-          IL=IVTHS*NFLEVL
-
-          ! * Allocate ZSPX_HDS,ZSPY_HDS, then fill them with zeros.
-          ALLOCATE(ZSPX_HDS(IL,0:NSMAX,2))
-          ALLOCATE(ZSPY_HDS(IL,0:NSMAX,2))
-          ZSPX_HDS(:,:,:)=0.0_JPRB
-          ZSPY_HDS(:,:,:)=0.0_JPRB
-
-          DO JMLOC=1,NUMP
-
-            IM=MYMS(JMLOC)
-
-            DO JN=IM,NSMAX
-              IJSE=NASM0(IM)+2*(JN-IM)
-              INUM_THE0=0
-              ! * Vor,Div.
-              IF (LSLHD_W) THEN
-                ZLAPIN=RLAPIN(JN)
-                DO JLEV=1,NFLEVL
-                  ZSPX_HDS(JLEV         ,JN,1)=PSPVOR(JLEV,IJSE  )*ZLAPIN
-                  ZSPX_HDS(JLEV         ,JN,2)=PSPVOR(JLEV,IJSE+1)*ZLAPIN
-                  ZSPX_HDS(JLEV+  NFLEVL,JN,1)=PSPDIV(JLEV,IJSE  )*ZLAPIN
-                  ZSPX_HDS(JLEV+  NFLEVL,JN,2)=PSPDIV(JLEV,IJSE+1)*ZLAPIN
-                ENDDO
-                INUM_THE0=INUM_THE0+2
-              ENDIF
-              ! * Vertical divergence.
-              IF (LNHDYN.AND.LSLHD_SVD) THEN
-                DO JLEV=1,NFLEVL
-                  ZSPX_HDS(JLEV+INUM_THE0*NFLEVL,JN,1)=PSPSVD(JLEV,IJSE  )
-                  ZSPX_HDS(JLEV+INUM_THE0*NFLEVL,JN,2)=PSPSVD(JLEV,IJSE+1)
-                ENDDO
-                INUM_THE0=INUM_THE0+1
-              ENDIF
-              ! * NHX.
-              IF (LNHX.AND.LSLHD_SVD) THEN
-                DO JLEV=1,NFLEVL
-                  ZSPX_HDS(JLEV+INUM_THE0*NFLEVL,JN,1)=PSPSNHX(JLEV,IJSE  )
-                  ZSPX_HDS(JLEV+INUM_THE0*NFLEVL,JN,2)=PSPSNHX(JLEV,IJSE+1)
-                ENDDO
-                INUM_THE0=INUM_THE0+1
-              ENDIF
-            ENDDO
-
-            ILL=IL
-            IS0=NSE0L(JMLOC)
-            CALL MXTURHD(NSMAX+1-IM,ILL,ILL,-2,.TRUE.,&
-             & RDHS(1,IS0+1,1),RDHS(1,IS0+1,2),&
-             & ZSPX_HDS(1,IM,1),ZSPY_HDS(1,IM,1))  
-            CALL MXTURHD(NSMAX+1-IM,ILL,ILL,3,.FALSE.,&
-             & RDHS(1,IS0+1,1),RDHS(1,IS0+1,3),&
-             & ZSPX_HDS(1,IM,1),ZSPY_HDS(1,IM,1))  
-
-            IF (IM > 0) THEN
-              CALL MXTURHD(NSMAX+1-IM,ILL,ILL,-2,.TRUE.,&
-               & RDHS(1,IS0+1,1),RDHS(1,IS0+1,2),&
-               & ZSPX_HDS(1,IM,2),ZSPY_HDS(1,IM,2))  
-              CALL MXTURHD(NSMAX+1-IM,ILL,ILL,3,.FALSE.,&
-               & RDHS(1,IS0+1,1),RDHS(1,IS0+1,3),&
-               & ZSPX_HDS(1,IM,2),ZSPY_HDS(1,IM,2))  
-            ENDIF
-
-            DO JN=IM,NSMAX
-              IJSE=NASM0(IM)+2*(JN-IM)
-              INUM_THE0=0
-              ! * Vor,Div.
-              IF (LSLHD_W) THEN
-                ZLAPDI=RLAPDI(JN)
-                DO JLEV=1,NFLEVL
-                  PSPVOR(JLEV,IJSE  )=ZSPY_HDS(JLEV       ,JN,1)*ZLAPDI
-                  PSPVOR(JLEV,IJSE+1)=ZSPY_HDS(JLEV       ,JN,2)*ZLAPDI
-                  PSPDIV(JLEV,IJSE  )=ZSPY_HDS(JLEV+NFLEVL,JN,1)*ZLAPDI
-                  PSPDIV(JLEV,IJSE+1)=ZSPY_HDS(JLEV+NFLEVL,JN,2)*ZLAPDI
-                ENDDO
-                INUM_THE0=INUM_THE0+2
-              ENDIF
-              ! * Vertical divergence.
-              IF (LNHDYN.AND.LSLHD_SVD) THEN
-                DO JLEV=1,NFLEVL
-                  PSPSVD(JLEV,IJSE  )=ZSPY_HDS(JLEV+INUM_THE0*NFLEVL,JN,1)
-                  PSPSVD(JLEV,IJSE+1)=ZSPY_HDS(JLEV+INUM_THE0*NFLEVL,JN,2)
-                ENDDO
-                INUM_THE0=INUM_THE0+1
-              ENDIF
-              ! * NHX.
-              IF (LNHX.AND.LSLHD_SVD) THEN
-                DO JLEV=1,NFLEVL
-                  PSPSNHX(JLEV,IJSE  )=ZSPY_HDS(JLEV+INUM_THE0*NFLEVL,JN,1)
-                  PSPSNHX(JLEV,IJSE+1)=ZSPY_HDS(JLEV+INUM_THE0*NFLEVL,JN,2)
-                ENDDO
-                INUM_THE0=INUM_THE0+1
-              ENDIF
-            ENDDO
-            
+        INUM_THE0=INUM_THE0+1
+      ENDIF
+      ! * Pressure departure.
+      IF (LNHDYN) THEN
+        DO JLEV=1,NFLEVL
+          ZSPX(JLEV+INUM_THE0*NFLEVL,JN,1)=PSPSPD(JLEV,IJSE  )
+          ZSPX(JLEV+INUM_THE0*NFLEVL,JN,2)=PSPSPD(JLEV,IJSE+1)
+        ENDDO
+        INUM_THE0=INUM_THE0+1
+      ENDIF
+      ! * Vertical divergence.
+      IF (LNHDYN) THEN
+        DO JLEV=1,NFLEVL
+          ZSPX(JLEV+INUM_THE0*NFLEVL,JN,1)=PSPSVD(JLEV,IJSE  )
+          ZSPX(JLEV+INUM_THE0*NFLEVL,JN,2)=PSPSVD(JLEV,IJSE+1)
+        ENDDO
+        INUM_THE0=INUM_THE0+1
+      ENDIF
+      ! * NHX.
+      IF (LNHX) THEN
+        DO JLEV=1,NFLEVL
+          ZSPX(JLEV+INUM_THE0*NFLEVL,JN,1)=PSPSNHX(JLEV,IJSE  )
+          ZSPX(JLEV+INUM_THE0*NFLEVL,JN,2)=PSPSNHX(JLEV,IJSE+1)
+        ENDDO
+        INUM_THE0=INUM_THE0+1
+      ENDIF
+      ! * GFL.
+      DO JGFL=1,YGFL%NUMFLDS
+        IF (YGFLC(JGFL)%LSP) THEN
+          DO JLEV=1,NFLEVL
+            ZSPX(JLEV+(INUM_GFL0+YGFLC(JGFL)%MPSP-1)*NFLEVL,JN,1)=&
+             & PSPGFL(JLEV,IJSE  ,YGFLC(JGFL)%MPSP)  
+            ZSPX(JLEV+(INUM_GFL0+YGFLC(JGFL)%MPSP-1)*NFLEVL,JN,2)=&
+             & PSPGFL(JLEV,IJSE+1,YGFLC(JGFL)%MPSP)  
           ENDDO
-
-          DEALLOCATE(ZSPX_HDS)
-          DEALLOCATE(ZSPY_HDS)
-
         ENDIF
+      ENDDO
+    ENDDO
 
-      ELSE
+    ! * ln(prehyds).
+    ILL=NFLEVL*NS3D+1
+    DO JN=IM,NSMAX
+      IJSE=NASM0(IM)+2*(JN-IM)
+      ZSPX(ILL,JN,1)=PSPSP(IJSE  )
+      ZSPX(ILL,JN,2)=PSPSP(IJSE+1)
+    ENDDO
+
+    IS0=NSE0L(JMLOC)
+    CALL MXTURHD(NSMAX+1-IM,ILL,ILL,-2,.TRUE.,&
+     & RDHI(1,IS0+1,1),RDHI(1,IS0+1,2),ZSPX(1,IM,1),ZSPY(1,IM,1))  
+    CALL MXTURHD(NSMAX+1-IM,ILL,ILL,3,.FALSE.,&
+     & RDHI(1,IS0+1,1),RDHI(1,IS0+1,3),ZSPX(1,IM,1),ZSPY(1,IM,1))  
+
+    IF (IM > 0) THEN
+      CALL MXTURHD(NSMAX+1-IM,ILL,ILL,-2,.TRUE.,&
+       & RDHI(1,IS0+1,1),RDHI(1,IS0+1,2),ZSPX(1,IM,2),ZSPY(1,IM,2))  
+      CALL MXTURHD(NSMAX+1-IM,ILL,ILL,3,.FALSE.,&
+       & RDHI(1,IS0+1,1),RDHI(1,IS0+1,3),ZSPX(1,IM,2),ZSPY(1,IM,2))  
+    ENDIF
+
+    DO JN=IM,NSMAX
+      IJSE=NASM0(IM)+2*(JN-IM)
+      INUM_THE0=0
+      ! * Vor,Div.
+      ZLAPDI=RLAPDI(JN)
+      DO JLEV=1,NFLEVL
+        ILEVG=ILEV0+JLEV
+        PSPVOR(JLEV,IJSE  )=ZSPY(JLEV       ,JN,1)*ZLAPDI
+        PSPVOR(JLEV,IJSE+1)=ZSPY(JLEV       ,JN,2)*ZLAPDI
+        PSPDIV(JLEV,IJSE  )=ZSPY(JLEV+NFLEVL,JN,1)*ZLAPDI
+        PSPDIV(JLEV,IJSE+1)=ZSPY(JLEV+NFLEVL,JN,2)*ZLAPDI
+      ENDDO
+      INUM_THE0=INUM_THE0+2
+      ! * Temperature.
+      IF (LSPT) THEN
+        DO JLEV=1,NFLEVL
+          ILEVG=ILEV0+JLEV
+          PSPT(JLEV,IJSE  )=ZSPY(JLEV+INUM_THE0*NFLEVL,JN,1)&
+           & +RCORDIT(ILEVG)*ZSPY(ILL,JN,1)  
+          PSPT(JLEV,IJSE+1)=ZSPY(JLEV+INUM_THE0*NFLEVL,JN,2)&
+           & +RCORDIT(ILEVG)*ZSPY(ILL,JN,2)  
+        ENDDO
+        INUM_THE0=INUM_THE0+1
+      ENDIF
+      ! * Pressure departure.
+      IF (LNHDYN) THEN
+        DO JLEV=1,NFLEVL
+          PSPSPD(JLEV,IJSE  )=ZSPY(JLEV+INUM_THE0*NFLEVL,JN,1)
+          PSPSPD(JLEV,IJSE+1)=ZSPY(JLEV+INUM_THE0*NFLEVL,JN,2)
+        ENDDO
+        INUM_THE0=INUM_THE0+1
+      ENDIF
+      ! * Vertical divergence.
+      IF (LNHDYN) THEN
+        DO JLEV=1,NFLEVL
+          PSPSVD(JLEV,IJSE  )=ZSPY(JLEV+INUM_THE0*NFLEVL,JN,1)
+          PSPSVD(JLEV,IJSE+1)=ZSPY(JLEV+INUM_THE0*NFLEVL,JN,2)
+        ENDDO
+        INUM_THE0=INUM_THE0+1
+      ENDIF
+      ! * NHX.
+      IF (LNHX) THEN
+        DO JLEV=1,NFLEVL
+          PSPSNHX(JLEV,IJSE  )=ZSPY(JLEV+INUM_THE0*NFLEVL,JN,1)
+          PSPSNHX(JLEV,IJSE+1)=ZSPY(JLEV+INUM_THE0*NFLEVL,JN,2)
+        ENDDO
+        INUM_THE0=INUM_THE0+1
+      ENDIF
+      ! * GFL.
+      DO JGFL=1,YGFL%NUMFLDS
+        IF (YGFLC(JGFL)%LSP) THEN
+          DO JLEV=1,NFLEVL
+            PSPGFL(JLEV,IJSE  ,YGFLC(JGFL)%MPSP)=&
+             & ZSPY(JLEV+(INUM_GFL0+YGFLC(JGFL)%MPSP-1)*NFLEVL,JN,1)  
+            PSPGFL(JLEV,IJSE+1,YGFLC(JGFL)%MPSP)=&
+             & ZSPY(JLEV+(INUM_GFL0+YGFLC(JGFL)%MPSP-1)*NFLEVL,JN,2)  
+          ENDDO
+        ENDIF
+      ENDDO
+    ENDDO
+
+    DO JN=IM,NSMAX
+      IJSE=NASM0(IM)+2*(JN-IM)
+      PSPSP(IJSE  )=ZSPY(ILL,JN,1)
+      PSPSP(IJSE+1)=ZSPY(ILL,JN,2)
+    ENDDO
+
+  ENDDO
+
+  IF ((LSLHD_W.OR.LSLHD_SVD).AND.(.NOT.LSLHD_STATIC)) THEN
+
+    ! * Additional diffusion done in the direct integration only.
+    !   The order in ZSPX_HDS, ZSPY_HDS and also in RDHS is assumed to be
+    !   the following one: VOR,DIV,SVD,NHX.
+
+    ! * First compute the number of prognostic variables on which the HDS
+    !   diffusion is applied (currently IVTHS=(IL/NFLEVL) is between 0 and 4).
+    !   This piece of code must remain consistent with the equivalent one done
+    !   in SUHDU and SUALDYNB.
+    IVTHS=0
+    IF (LSLHD_W) IVTHS=IVTHS+2
+    IF (LNHDYN.AND.LSLHD_SVD) IVTHS=IVTHS+1
+    IF (LNHX.AND.LSLHD_SVD) IVTHS=IVTHS+1
+    IL=IVTHS*NFLEVL
+
+    ! * Allocate ZSPX_HDS,ZSPY_HDS, then fill them with zeros.
+    ALLOCATE(ZSPX_HDS(IL,0:NSMAX,2))
+    ALLOCATE(ZSPY_HDS(IL,0:NSMAX,2))
+    ZSPX_HDS(:,:,:)=0.0_JPRB
+    ZSPY_HDS(:,:,:)=0.0_JPRB
+
+    DO JMLOC=1,NUMP
+
+      IM=MYMS(JMLOC)
+
+      DO JN=IM,NSMAX
+        IJSE=NASM0(IM)+2*(JN-IM)
+        INUM_THE0=0
+        ! * Vor,Div.
+        IF (LSLHD_W) THEN
+          ZLAPIN=RLAPIN(JN)
+          DO JLEV=1,NFLEVL
+            ZSPX_HDS(JLEV         ,JN,1)=PSPVOR(JLEV,IJSE  )*ZLAPIN
+            ZSPX_HDS(JLEV         ,JN,2)=PSPVOR(JLEV,IJSE+1)*ZLAPIN
+            ZSPX_HDS(JLEV+  NFLEVL,JN,1)=PSPDIV(JLEV,IJSE  )*ZLAPIN
+            ZSPX_HDS(JLEV+  NFLEVL,JN,2)=PSPDIV(JLEV,IJSE+1)*ZLAPIN
+          ENDDO
+          INUM_THE0=INUM_THE0+2
+        ENDIF
+        ! * Vertical divergence.
+        IF (LNHDYN.AND.LSLHD_SVD) THEN
+          DO JLEV=1,NFLEVL
+            ZSPX_HDS(JLEV+INUM_THE0*NFLEVL,JN,1)=PSPSVD(JLEV,IJSE  )
+            ZSPX_HDS(JLEV+INUM_THE0*NFLEVL,JN,2)=PSPSVD(JLEV,IJSE+1)
+          ENDDO
+          INUM_THE0=INUM_THE0+1
+        ENDIF
+        ! * NHX.
+        IF (LNHX.AND.LSLHD_SVD) THEN
+          DO JLEV=1,NFLEVL
+            ZSPX_HDS(JLEV+INUM_THE0*NFLEVL,JN,1)=PSPSNHX(JLEV,IJSE  )
+            ZSPX_HDS(JLEV+INUM_THE0*NFLEVL,JN,2)=PSPSNHX(JLEV,IJSE+1)
+          ENDDO
+          INUM_THE0=INUM_THE0+1
+        ENDIF
+      ENDDO
+
+      ILL=IL
+      IS0=NSE0L(JMLOC)
+      CALL MXTURHD(NSMAX+1-IM,ILL,ILL,-2,.TRUE.,&
+       & RDHS(1,IS0+1,1),RDHS(1,IS0+1,2),&
+       & ZSPX_HDS(1,IM,1),ZSPY_HDS(1,IM,1))  
+      CALL MXTURHD(NSMAX+1-IM,ILL,ILL,3,.FALSE.,&
+       & RDHS(1,IS0+1,1),RDHS(1,IS0+1,3),&
+       & ZSPX_HDS(1,IM,1),ZSPY_HDS(1,IM,1))  
+
+      IF (IM > 0) THEN
+        CALL MXTURHD(NSMAX+1-IM,ILL,ILL,-2,.TRUE.,&
+         & RDHS(1,IS0+1,1),RDHS(1,IS0+1,2),&
+         & ZSPX_HDS(1,IM,2),ZSPY_HDS(1,IM,2))  
+        CALL MXTURHD(NSMAX+1-IM,ILL,ILL,3,.FALSE.,&
+         & RDHS(1,IS0+1,1),RDHS(1,IS0+1,3),&
+         & ZSPX_HDS(1,IM,2),ZSPY_HDS(1,IM,2))  
+      ENDIF
+
+      DO JN=IM,NSMAX
+        IJSE=NASM0(IM)+2*(JN-IM)
+        INUM_THE0=0
+        ! * Vor,Div.
+        IF (LSLHD_W) THEN
+          ZLAPDI=RLAPDI(JN)
+          DO JLEV=1,NFLEVL
+            PSPVOR(JLEV,IJSE  )=ZSPY_HDS(JLEV       ,JN,1)*ZLAPDI
+            PSPVOR(JLEV,IJSE+1)=ZSPY_HDS(JLEV       ,JN,2)*ZLAPDI
+            PSPDIV(JLEV,IJSE  )=ZSPY_HDS(JLEV+NFLEVL,JN,1)*ZLAPDI
+            PSPDIV(JLEV,IJSE+1)=ZSPY_HDS(JLEV+NFLEVL,JN,2)*ZLAPDI
+          ENDDO
+          INUM_THE0=INUM_THE0+2
+        ENDIF
+        ! * Vertical divergence.
+        IF (LNHDYN.AND.LSLHD_SVD) THEN
+          DO JLEV=1,NFLEVL
+            PSPSVD(JLEV,IJSE  )=ZSPY_HDS(JLEV+INUM_THE0*NFLEVL,JN,1)
+            PSPSVD(JLEV,IJSE+1)=ZSPY_HDS(JLEV+INUM_THE0*NFLEVL,JN,2)
+          ENDDO
+          INUM_THE0=INUM_THE0+1
+        ENDIF
+        ! * NHX.
+        IF (LNHX.AND.LSLHD_SVD) THEN
+          DO JLEV=1,NFLEVL
+            PSPSNHX(JLEV,IJSE  )=ZSPY_HDS(JLEV+INUM_THE0*NFLEVL,JN,1)
+            PSPSNHX(JLEV,IJSE+1)=ZSPY_HDS(JLEV+INUM_THE0*NFLEVL,JN,2)
+          ENDDO
+          INUM_THE0=INUM_THE0+1
+        ENDIF
+      ENDDO
+            
+    ENDDO
+
+    DEALLOCATE(ZSPX_HDS)
+    DEALLOCATE(ZSPY_HDS)
+
+  ENDIF
+
+ELSE
 
 !           2.2  Diffusion when no stretching.
 
-        ZDT=ABS(TDT)
-        CALL GSTATS(1037,0)
+  ZDT=ABS(TDT)
+  CALL GSTATS(1037,0)
 !$OMP  PARALLEL&
 !$OMP& PRIVATE(JLEV,ILEVG,JSP,IN,JGFL)
 
 !$OMP DO SCHEDULE(STATIC)
-        DO JSP=KSTA,KEND
-          IN=NVALUE(JSP)
+  DO JSP=KSTA,KEND
+    IN=NVALUE(JSP)
 
-          ! * 2.2.1: GMV variables
+    ! * 2.2.1: GMV variables
 !OCL NOVREC
-          DO JLEV=1,NFLEVL
-            PSPVOR(JLEV,JSP)=PSPVOR(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVOR(JLEV,IN))
-            PSPDIV(JLEV,JSP)=PSPDIV(JLEV,JSP)/(1.0_JPRB+ZDT*RDIDIV(JLEV,IN))
-          ENDDO
-          IF (LSLHD_W.AND.(.NOT.LSLHD_STATIC)) THEN
-            ! * Additional diffusion 
+    DO JLEV=1,NFLEVL
+      PSPVOR(JLEV,JSP)=PSPVOR(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVOR(JLEV,IN))
+      PSPDIV(JLEV,JSP)=PSPDIV(JLEV,JSP)/(1.0_JPRB+ZDT*RDIDIV(JLEV,IN))
+    ENDDO
+    IF (LSLHD_W.AND.(.NOT.LSLHD_STATIC)) THEN
+      ! * Additional diffusion 
 !OCL NOVREC
-            DO JLEV=1,NFLEVL
-              PSPVOR(JLEV,JSP)=PSPVOR(JLEV,JSP)/(1.0_JPRB+ZDT*RDSVOR(JLEV,IN))
-              PSPDIV(JLEV,JSP)=PSPDIV(JLEV,JSP)/(1.0_JPRB+ZDT*RDSDIV(JLEV,IN))
-            ENDDO
-          ENDIF
-          IF (LSPT) THEN
+      DO JLEV=1,NFLEVL
+        PSPVOR(JLEV,JSP)=PSPVOR(JLEV,JSP)/(1.0_JPRB+ZDT*RDSVOR(JLEV,IN))
+        PSPDIV(JLEV,JSP)=PSPDIV(JLEV,JSP)/(1.0_JPRB+ZDT*RDSDIV(JLEV,IN))
+      ENDDO
+    ENDIF
+    IF (LSPT) THEN
 !OCL NOVREC
-            DO JLEV=1,NFLEVL
-              ILEVG=ILEV0+JLEV
-              PSPT  (JLEV,JSP)=(PSPT  (JLEV,JSP)&
-               & +RCORDIT(ILEVG)*PSPSP(JSP)*ZDT*RDITG(ILEVG,IN))&
-               & /(1.0_JPRB+ZDT*RDITG(ILEVG,IN))  
-            ENDDO
-          ENDIF
+      DO JLEV=1,NFLEVL
+        ILEVG=ILEV0+JLEV
+        PSPT  (JLEV,JSP)=(PSPT  (JLEV,JSP)&
+         & +RCORDIT(ILEVG)*PSPSP(JSP)*ZDT*RDITG(ILEVG,IN))&
+         & /(1.0_JPRB+ZDT*RDITG(ILEVG,IN))  
+      ENDDO
+    ENDIF
 
-          IF (LNHDYN) THEN
+    IF (LNHDYN) THEN
 !OCL NOVREC
-            DO JLEV=1,NFLEVL
-              PSPSPD(JLEV,JSP)=PSPSPD(JLEV,JSP)/(1.0_JPRB+ZDT*RDIPD(JLEV,IN))
-              PSPSVD(JLEV,JSP)=PSPSVD(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVD(JLEV,IN))
-            ENDDO
-            IF (LNHX) THEN
-              DO JLEV=1,NFLEVL
-                PSPSNHX(JLEV,JSP)= &
-                 & PSPSNHX(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVD(JLEV,IN))
-              ENDDO
-            ENDIF
-            IF (LSLHD_SVD.AND.(.NOT.LSLHD_STATIC)) THEN
-              ! * Additional diffusion
-!OCL NOVREC
-              DO JLEV=1,NFLEVL
-                PSPSVD(JLEV,JSP)=PSPSVD(JLEV,JSP)/(1.0_JPRB+ZDT*RDSVD(JLEV,IN))
-              ENDDO
-              IF (LNHX) THEN
-                DO JLEV=1,NFLEVL
-                  PSPSNHX(JLEV,JSP)= &
-                   & PSPSNHX(JLEV,JSP)/(1.0_JPRB+ZDT*RDSVD(JLEV,IN))
-                ENDDO
-              ENDIF
-            ENDIF
-          ENDIF
-
-          ! * 2.2.2: GFL variables
-          DO JGFL=1,YGFL%NUMFLDS
-            IF(YGFLC(JGFL)%LSP) THEN
-!OCL NOVREC
-              DO JLEV=1,NFLEVL
-                PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP) = &
-                 & PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP)/ &
-                 & (1.0_JPRB+ZDT*RDIGFL(JLEV,IN,YGFLC(JGFL)%MPSP))  
-              ENDDO
-            ENDIF
-          ENDDO
+      DO JLEV=1,NFLEVL
+        PSPSPD(JLEV,JSP)=PSPSPD(JLEV,JSP)/(1.0_JPRB+ZDT*RDIPD(JLEV,IN))
+        PSPSVD(JLEV,JSP)=PSPSVD(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVD(JLEV,IN))
+      ENDDO
+      IF (LNHX) THEN
+        DO JLEV=1,NFLEVL
+          PSPSNHX(JLEV,JSP)=PSPSNHX(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVD(JLEV,IN))
         ENDDO
+      ENDIF
+      IF (LSLHD_SVD.AND.(.NOT.LSLHD_STATIC)) THEN
+        ! * Additional diffusion
+!OCL NOVREC
+        DO JLEV=1,NFLEVL
+          PSPSVD(JLEV,JSP)=PSPSVD(JLEV,JSP)/(1.0_JPRB+ZDT*RDSVD(JLEV,IN))
+        ENDDO
+        IF (LNHX) THEN
+          DO JLEV=1,NFLEVL
+            PSPSNHX(JLEV,JSP)=PSPSNHX(JLEV,JSP)/(1.0_JPRB+ZDT*RDSVD(JLEV,IN))
+          ENDDO
+        ENDIF
+      ENDIF
+    ENDIF
+
+    ! * 2.2.2: GFL variables
+    DO JGFL=1,YGFL%NUMFLDS
+      IF(YGFLC(JGFL)%LSP) THEN
+!OCL NOVREC
+        DO JLEV=1,NFLEVL
+          PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP) = &
+           & PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP)/ &
+           & (1.0_JPRB+ZDT*RDIGFL(JLEV,IN,YGFLC(JGFL)%MPSP))  
+        ENDDO
+      ENDIF
+    ENDDO
+  ENDDO
 !$OMP END DO
 
-        ! * 2.2.3: GMVS variables
+  ! * 2.2.3: GMVS variables
 !OCL NOVREC
 !$OMP DO SCHEDULE(STATIC)
-        DO JSP=KSTA,KEND
-          PSPSP(JSP)=PSPSP(JSP)/(1.0_JPRB+ZDT*RDISP(NVALUE(JSP)))
-        ENDDO
+  DO JSP=KSTA,KEND
+    PSPSP(JSP)=PSPSP(JSP)/(1.0_JPRB+ZDT*RDISP(NVALUE(JSP)))
+  ENDDO
 !$OMP END DO
 
 !$OMP END PARALLEL
-        CALL GSTATS(1037,1)
+  CALL GSTATS(1037,1)
 
-      ENDIF
+ENDIF ! LSTRHD
 
-      ! Memory transfert for spectral HD tendencies
-      IF (LRHDDDH) THEN
-        PSPTNDHD_VOR(1:NFLEVG,KSTA:KEND)=PSPTNDHD_VOR(1:NFLEVG,KSTA:KEND)&
-         & + PSPVOR(1:NFLEVG,KSTA:KEND)
-        PSPTNDHD_DIV(1:NFLEVG,KSTA:KEND)=PSPTNDHD_DIV(1:NFLEVG,KSTA:KEND)&
-         & + PSPDIV(1:NFLEVG,KSTA:KEND)
-        PSPTNDHD_T(1:NFLEVG,KSTA:KEND)=PSPTNDHD_T(1:NFLEVG,KSTA:KEND)&
-         & + PSPT(1:NFLEVG,KSTA:KEND)
-        IF (LNHDYN) THEN
-          PSPTNDHD_SPD(1:NFLEVG,KSTA:KEND)=PSPTNDHD_SPD(1:NFLEVG,KSTA:KEND)&
-           & + PSPSPD(1:NFLEVG,KSTA:KEND)
-          PSPTNDHD_SVD(1:NFLEVG,KSTA:KEND)=PSPTNDHD_SVD(1:NFLEVG,KSTA:KEND)&
-           & + PSPSVD(1:NFLEVG,KSTA:KEND)
-          IF (LNHX) PSPTNDHD_SNHX(1:NFLEVG,KSTA:KEND)=PSPTNDHD_SNHX(1:NFLEVG,KSTA:KEND)&
-           & + PSPSNHX(1:NFLEVG,KSTA:KEND)
-        ENDIF
-        IF (YQ%LSP) THEN
-          DO JSP=KSTA,KEND
-            DO JLEV=1,NFLEVG
-              PSPTNDHD_GFL(JLEV,JSP,MHDDDH_Q)=PSPTNDHD_GFL(JLEV,JSP,1) &
-               & + PSPGFL(JLEV,JSP,YQ%MPSP)
-            ENDDO
-          ENDDO
-        ENDIF
-      ENDIF
+!           2.3  Sponge (= additional diffusion near the model top).
 
+IF (LNSPONGE) THEN
+
+  ! * 2.3.1: ZCOEF=0. for (m,n)=(0,0), 1. otherwise. 
+  DO JMLOC=1,NUMP
+    IM=MYMS(JMLOC)
+    DO JN=IM,NSMAX
+      IJSE=NASM0(IM)+2*(JN-IM)
+      ZCOEF(IJSE)=MAX(MIN(REAL(JN,JPRB)+REAL(IM,JPRB),1._JPRB),0._JPRB)
+      ZCOEF(IJSE+1)=MAX(MIN(REAL(JN,JPRB)+REAL(IM,JPRB),1._JPRB),0._JPRB)
+    ENDDO
+  ENDDO
+
+  ! * 2.3.2: ZCOEFVOR=0. for (m,n)=(0,0),(0,1) and (1,1), 1. otherwise. 
+  DO JMLOC=1,NUMP
+    IM=MYMS(JMLOC)
+    IF (IM <= 1) THEN
+      DO JN=IM,1
+        IJSE=NASM0(IM)+2*(JN-IM)
+        ZCOEFVOR(IJSE)=0._JPRB
+        ZCOEFVOR(IJSE+1)=0._JPRB
+      ENDDO
+      DO JN=2,NSMAX
+        IJSE=NASM0(IM)+2*(JN-IM)
+        ZCOEFVOR(IJSE)=1._JPRB
+        ZCOEFVOR(IJSE+1)=1._JPRB
+      ENDDO
+    ELSE
+      DO JN=IM,NSMAX
+        IJSE=NASM0(IM)+2*(JN-IM)
+        ZCOEFVOR(IJSE)=1._JPRB
+        ZCOEFVOR(IJSE+1)=1._JPRB
+      ENDDO
     ENDIF
+  ENDDO
+
+  ! * 2.3.3: Sponge for GMV.
+  DO JSP=KSTA,KEND
+!OCL NOVREC
+    DO JLEV=1,NFLEVL
+      PSPVOR(JLEV,JSP)=((1.0_JPRB-ZCOEFVOR(JSP))+ZCOEFVOR(JSP)*RSPONGF(JLEV,1))*PSPVOR(JLEV,JSP)
+      PSPDIV(JLEV,JSP)=((1.0_JPRB-ZCOEF(JSP))+ZCOEF(JSP)*RSPONGF(JLEV,1))*PSPDIV(JLEV,JSP)
+    ENDDO
+    IF (LSPT) THEN
+!OCL NOVREC
+      DO JLEV=1,NFLEVL
+        PSPT(JLEV,JSP)=((1.0_JPRB-ZCOEF(JSP))+ZCOEF(JSP)*RSPONGF(JLEV,1))*PSPT(JLEV,JSP)
+      ENDDO
+    ENDIF
+    IF (LNHDYN) THEN
+!OCL NOVREC
+      DO JLEV=1,NFLEVL
+        PSPSPD(JLEV,JSP)=((1.0_JPRB-ZCOEF(JSP))+ZCOEF(JSP)*RSPONGF(JLEV,1))*PSPSPD(JLEV,JSP)
+        PSPSVD(JLEV,JSP)=((1.0_JPRB-ZCOEF(JSP))+ZCOEF(JSP)*RSPONGF(JLEV,1))*PSPSVD(JLEV,JSP)
+      ENDDO
+    ENDIF
+    IF (LNHDYN.AND.LNHX) THEN
+!OCL NOVREC
+      DO JLEV=1,NFLEVL
+        PSPSNHX(JLEV,JSP)=((1.0_JPRB-ZCOEF(JSP))+ZCOEF(JSP)*RSPONGF(JLEV,1))*PSPSNHX(JLEV,JSP)
+      ENDDO
+    ENDIF
+  ENDDO
+
+  ! * 2.3.3: Sponge for GFL.
+  DO JGFL=1,YGFL%NUMFLDS
+    IF(YGFLC(JGFL)%LSP) THEN
+      ! sponge is applied to q,ql,qi,qa,O3 only.
+      LLDO=( (YGFLC(JGFL)%MPSP == YQ%MPSP) .OR. &
+       & (YGFLC(JGFL)%MPSP == YL%MPSP) .OR. (YGFLC(JGFL)%MPSP == YI%MPSP) .OR. &
+       & (YGFLC(JGFL)%MPSP == YA%MPSP) .OR. (YGFLC(JGFL)%MPSP == YO3%MPSP) )
+      IF (LLDO) THEN
+!OCL NOVREC
+        DO JSP=KSTA,KEND
+          DO JLEV=1,NFLEVL
+            PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP) = &
+             & ((1.0_JPRB-ZCOEF(JSP))+ZCOEF(JSP)*RSPONGF(JLEV,2)) &
+             & * PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP)
+          ENDDO
+        ENDDO
+      ENDIF
+    ENDIF
+  ENDDO
+
+ENDIF ! LNSPONGE
+
+! Memory transfert for spectral HD tendencies
+IF (LRHDDDH) THEN
+  PSPTNDHD_VOR(1:NFLEVG,KSTA:KEND)=PSPTNDHD_VOR(1:NFLEVG,KSTA:KEND)&
+   & + PSPVOR(1:NFLEVG,KSTA:KEND)
+  PSPTNDHD_DIV(1:NFLEVG,KSTA:KEND)=PSPTNDHD_DIV(1:NFLEVG,KSTA:KEND)&
+   & + PSPDIV(1:NFLEVG,KSTA:KEND)
+  PSPTNDHD_T(1:NFLEVG,KSTA:KEND)=PSPTNDHD_T(1:NFLEVG,KSTA:KEND)&
+   & + PSPT(1:NFLEVG,KSTA:KEND)
+  IF (LNHDYN) THEN
+    PSPTNDHD_SPD(1:NFLEVG,KSTA:KEND)=PSPTNDHD_SPD(1:NFLEVG,KSTA:KEND)&
+     & + PSPSPD(1:NFLEVG,KSTA:KEND)
+    PSPTNDHD_SVD(1:NFLEVG,KSTA:KEND)=PSPTNDHD_SVD(1:NFLEVG,KSTA:KEND)&
+     & + PSPSVD(1:NFLEVG,KSTA:KEND)
+    IF (LNHX) PSPTNDHD_SNHX(1:NFLEVG,KSTA:KEND)=PSPTNDHD_SNHX(1:NFLEVG,KSTA:KEND)&
+     & + PSPSNHX(1:NFLEVG,KSTA:KEND)
+  ENDIF
+  IF (YQ%LSP) THEN
+    DO JSP=KSTA,KEND
+      DO JLEV=1,NFLEVG
+        PSPTNDHD_GFL(JLEV,JSP,MHDDDH_Q)=PSPTNDHD_GFL(JLEV,JSP,1) &
+         & + PSPGFL(JLEV,JSP,YQ%MPSP)
+      ENDDO
+    ENDDO
+  ENDIF
+ENDIF ! LRHDDDH
 
 !     ------------------------------------------------------------------
 
 !*        2.B   UPDATE STOCHASTIC BACKSCATTER VORTICITY INCREMENT
 !               -------------------------------------------------
 
-    ! * Update stochastic backscatter vorticity increment every NFSTOPH_SPBS steps
+! * Update stochastic backscatter vorticity increment every NFSTOPH_SPBS steps
 
-    IF (CDCONF == 'A'.AND.(LSTOPH_SPBS.OR.LSTOPH_CASBS).AND.(MOD(NSTEP,NFRSTOPH_SPBS) == 0)) THEN
-      CALL DIR_TRANS(PSPSCALAR=SPSTREAM_FORC,KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GPSTREAM)
-      ! CALL DIR_TRANS(PSPSCALAR=SPVELPOT_FORC,KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GPVELPOT)
-      IF (LSTOPH_SPBS_T) CALL DIR_TRANS(PSPSCALAR=SPTEMP_FORC,KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GPTEMP)
+IF ((LSTOPH_SPBS.OR.LSTOPH_CASBS).AND.(MOD(NSTEP,NFRSTOPH_SPBS) == 0)) THEN
+  CALL DIR_TRANS(PSPSCALAR=SPSTREAM_FORC,KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GPSTREAM)
+  ! CALL DIR_TRANS(PSPSCALAR=SPVELPOT_FORC,KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GPVELPOT)
+  IF (LSTOPH_SPBS_T) CALL DIR_TRANS(PSPSCALAR=SPTEMP_FORC,KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GPTEMP)
 
-      IF (LSPBSBAL) THEN
-        ZCON1= RA**(-2)
-        DO JSP=KSTA,KEND
-          IN=NVALUE(JSP)
-          DO JLEV=1,NFLEVL
-            ZSPVORPERT(JLEV,JSP)   = -SPSTREAM_FORC(JLEV,JSP)*IN*(IN+1)*ZCON1*TDT
-            ! ZSPDIVPERT(JLEV,JSP)   = -SPVELPOT_FORC(JLEV,JSP)*IN*(IN+1)*ZCON1*TDT
-          ENDDO
-        ENDDO
-        IF (LJB_NONLINEAR_BALANCE) THEN
-          !                 In         In     out
-          CALL BALNONLINTL (ZSPVORPERT,PSPVOR,ZZP)
-          !            In                  out                  out
-          CALL BALVERT(ZZP,LDJBBAL=.FALSE.,PSPDIV=ZSPDIVBALPERT,PSPT=ZSPTPERT, &
-          !            out
-           & PSPSP=ZSPSPPERT)
-        ENDIF
-        IF (LJB_OMEGA_BALANCE) THEN
-          IF (.NOT.LJB_NONLINEAR_BALANCE) ZSPTPERT(:,:)=0.0_JPRB
-          !                In         In       In     In   Out
-          CALL BALOMEGATL (ZSPVORPERT,ZSPTPERT,PSPVOR,PSPT,ZSPDIVOMEGAPERT)
-        ENDIF
-
-        IF (LJB_NONLINEAR_BALANCE) THEN
-          PSPDIV(:,:) = PSPDIV(:,:) + ZSPDIVBALPERT(:,:)
-          PSPT(:,:)   = PSPT(:,:)   + ZSPTPERT(:,:)
-          PSPSP(:)    = PSPSP(:)    + ZSPSPPERT(:)
-        ENDIF
-        IF (LJB_OMEGA_BALANCE) THEN
-          PSPDIV(:,:) = PSPDIV(:,:) + ZSPDIVOMEGAPERT(:,:)
-        ENDIF
-      ENDIF
-    ENDIF
-
-    ! * Apply spectral stochastic vorticity increment at every step.
-
-    IF (CDCONF == 'A'.AND.(LSTOPH_SPBS.OR.LSTOPH_CASBS)) THEN
-      ZCON1= RA**(-2)
-      DO JSP=KSTA,KEND
-        IN=NVALUE(JSP)
-        DO JLEV=1,NFLEVL
-          ! convert streamfunction and velocity potential forcing to vorticity and divergence forcing
-          IF (LSTOPH_SPBS_VORT) THEN
-            ZSPVORPERT(JLEV,JSP)   =  SPSTREAM_FORC(JLEV,JSP)*TDT  ! SPSTREAM holds vorticity forcing
-          ELSE
-            ZSPVORPERT(JLEV,JSP)   = -SPSTREAM_FORC(JLEV,JSP)*IN*(IN+1)*ZCON1*TDT
-          ENDIF
-          ! ZSPDIVPERT(JLEV,JSP)   = -SPVELPOT_FORC(JLEV,JSP)*IN*(IN+1)*ZCON1*TDT
-        ENDDO
+  IF (LSPBSBAL) THEN
+    ZCON1= RA**(-2)
+    DO JSP=KSTA,KEND
+      IN=NVALUE(JSP)
+      DO JLEV=1,NFLEVL
+        ZSPVORPERT(JLEV,JSP)   = -SPSTREAM_FORC(JLEV,JSP)*IN*(IN+1)*ZCON1*TDT
+        ! ZSPDIVPERT(JLEV,JSP)   = -SPVELPOT_FORC(JLEV,JSP)*IN*(IN+1)*ZCON1*TDT
       ENDDO
-      IF (LSPBSNORM) THEN
-          CALL SPNORMBS(PSPVOR,PSPDIV*0._JPRB,ZSPVORPERT,ZSPVORPERT*0._JPRB,.FALSE.)
-      ENDIF
-
-      PSPVOR(:,:) = PSPVOR(:,:) + ZSPVORPERT(:,:)   !  add spectral stochastic vorticity increment
-      ! PSPDIV(:,:) = PSPDIV(:,:) + ZSPDIVPERT(:,:)   !  add spectral stochastic divergence increment
-!      IF (LSTOPH_SPBS_T) PSPT(:,:) = PSPT(:,:) + SPTEMP_FORC(:,:)*TDT    ! 2nd attempt scheme
-   
-
-      IF (LSTOPH_SPBS_T) THEN
-        ZCON1= RA**(-1)
-        DO JSP=KSTA,KEND
-          IN=NVALUE(JSP)
-          DO JLEV=1,NFLEVL
-            PSPT(JLEV,JSP)=  PSPT(JLEV,JSP) + SPTEMP_FORC(JLEV,JSP)*IN*ZCON1*TDT
-          ENDDO
-        ENDDO
-      ENDIF
-
+    ENDDO
+    IF (JB_STRUCT%CONFIG%LJB_NONLINEAR_BALANCE) THEN
+      !                 In         In     out
+      CALL BALNONLINTL (ZSPVORPERT,PSPVOR,ZZP)
+      !            In                  out                  out
+      CALL BALVERT(ZZP,LDJBBAL=.FALSE.,PSPDIV=ZSPDIVBALPERT,PSPT=ZSPTPERT, &
+      !            out
+       & PSPSP=ZSPSPPERT)
     ENDIF
+    IF (JB_STRUCT%CONFIG%LJB_OMEGA_BALANCE) THEN
+      IF (.NOT.JB_STRUCT%CONFIG%LJB_NONLINEAR_BALANCE) ZSPTPERT(:,:)=0.0_JPRB
+      !                In         In       In     In   Out
+      CALL BALOMEGATL (ZSPVORPERT,ZSPTPERT,PSPVOR,PSPT,ZSPDIVOMEGAPERT)
+    ENDIF
+
+    IF (JB_STRUCT%CONFIG%LJB_NONLINEAR_BALANCE) THEN
+      PSPDIV(:,:) = PSPDIV(:,:) + ZSPDIVBALPERT(:,:)
+      PSPT(:,:)   = PSPT(:,:)   + ZSPTPERT(:,:)
+      PSPSP(:)    = PSPSP(:)    + ZSPSPPERT(:)
+    ENDIF
+    IF (JB_STRUCT%CONFIG%LJB_OMEGA_BALANCE) THEN
+      PSPDIV(:,:) = PSPDIV(:,:) + ZSPDIVOMEGAPERT(:,:)
+    ENDIF
+  ENDIF
+ENDIF
+
+! * Apply spectral stochastic vorticity increment at every step.
+
+IF (LSTOPH_SPBS.OR.LSTOPH_CASBS) THEN
+  ZCON1= RA**(-2)
+  DO JSP=KSTA,KEND
+    IN=NVALUE(JSP)
+    DO JLEV=1,NFLEVL
+      ! convert streamfunction and velocity potential forcing to vorticity and divergence forcing
+      IF (LSTOPH_SPBS_VORT) THEN
+        ZSPVORPERT(JLEV,JSP)   =  SPSTREAM_FORC(JLEV,JSP)*TDT  ! SPSTREAM holds vorticity forcing
+      ELSE
+        ZSPVORPERT(JLEV,JSP)   = -SPSTREAM_FORC(JLEV,JSP)*IN*(IN+1)*ZCON1*TDT
+      ENDIF
+      ! ZSPDIVPERT(JLEV,JSP)   = -SPVELPOT_FORC(JLEV,JSP)*IN*(IN+1)*ZCON1*TDT
+    ENDDO
+  ENDDO
+  IF (LSPBSNORM) THEN
+      CALL SPNORMBS(PSPVOR,PSPDIV*0._JPRB,ZSPVORPERT,ZSPVORPERT*0._JPRB,.FALSE.)
+  ENDIF
+
+  PSPVOR(:,:) = PSPVOR(:,:) + ZSPVORPERT(:,:)   !  add spectral stochastic vorticity increment
+  ! PSPDIV(:,:) = PSPDIV(:,:) + ZSPDIVPERT(:,:)   !  add spectral stochastic divergence increment
+  ! IF (LSTOPH_SPBS_T) PSPT(:,:) = PSPT(:,:) + SPTEMP_FORC(:,:)*TDT    ! 2nd attempt scheme
+
+  IF (LSTOPH_SPBS_T) THEN
+    ZCON1= RA**(-1)
+    DO JSP=KSTA,KEND
+      IN=NVALUE(JSP)
+      DO JLEV=1,NFLEVL
+        PSPT(JLEV,JSP)=  PSPT(JLEV,JSP) + SPTEMP_FORC(JLEV,JSP)*IN*ZCON1*TDT
+      ENDDO
+    ENDDO
+  ENDIF
+
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       3     NUDGING.
 !              --------
 
-    IF (CDCONF == 'A'.AND.LNUDG) THEN
+IF (LNUDG) THEN
 
-      !     3.1 GMV VARIABLES:
+  !     3.1 GMV VARIABLES:
 
-      ! * Vorticity:
-      IF(LNUDVO)THEN
-        IF(XNUDVO <= 0) THEN
-          DO JSP=KSTA,KEND
-            ZUSNUD2(JSP)=XNUDVO
-            ZUSNUD1(JSP)=1.0_JPRB
-          ENDDO
-        ELSE
-          DO JSP=KSTA,KEND
-            ZUSNUD2(JSP)=XNUDVO*XWNUDG*&
-            &MIN(1.0_JPRB,MAX(0.0_JPRB,1.0_JPRB*(NSPNU2-NVALUE(JSP))/REAL(NSPNU2-NSPNU1)))
-            ZUSNUD1(JSP)=1.0_JPRB/(1.0_JPRB+ZUSNUD2(JSP))
-          ENDDO
-        ENDIF
-        DO JLEV=1,NFLEVL
-          ILEV=MYLEVS(JLEV)
-          IF (ILEV >= NTNUDG) THEN
-            ZREF(:)=0.0_JPRB
-            DO JSTEP=1,NFNUDG
-              DO JSP=KSTA,KEND
-                ZREF(JSP)=ZREF(JSP)+TNUDVO(JSP,JLEV,JSTEP)*XPNUDG(JSTEP)
-              ENDDO
-            ENDDO
-
-            DO JSP=KSTA,KEND
-              PSPVOR(JLEV,JSP)=(PSPVOR(JLEV,JSP)+ZUSNUD2(JSP)*ZREF(JSP))*ZUSNUD1(JSP)
-            ENDDO
-          ENDIF
-        ENDDO
-      ENDIF
-
-      ! * Divergence:
-      IF(LNUDDI)THEN
-        IF(XNUDDI <= 0) THEN
-          DO JSP=KSTA,KEND
-            ZUSNUD2(JSP)=XNUDDI
-            ZUSNUD1(JSP)=1.0_JPRB
-          ENDDO
-        ELSE
-          DO JSP=KSTA,KEND
-            ZUSNUD2(JSP)=XNUDDI*XWNUDG*&
-            &MIN(1.0_JPRB,MAX(0.0_JPRB,1.0_JPRB*(NSPNU2-NVALUE(JSP))/REAL(NSPNU2-NSPNU1)))
-            ZUSNUD1(JSP)=1.0_JPRB/(1.0_JPRB+ZUSNUD2(JSP))
-          ENDDO
-        ENDIF
-        DO JLEV=1,NFLEVL
-          ILEV=MYLEVS(JLEV)
-          IF (ILEV >= NTNUDG) THEN
-            ZREF(:)=0.0_JPRB
-            DO JSTEP=1,NFNUDG
-              DO JSP=KSTA,KEND
-                ZREF(JSP)=ZREF(JSP)+TNUDDI(JSP,JLEV,JSTEP)*XPNUDG(JSTEP)
-              ENDDO
-            ENDDO
-
-            DO JSP=KSTA,KEND
-              PSPDIV(JLEV,JSP)=(PSPDIV(JLEV,JSP)+ZUSNUD2(JSP)*ZREF(JSP))*ZUSNUD1(JSP)
-            ENDDO
-          ENDIF
-        ENDDO
-      ENDIF
-
-      ! * Temperature:
-      IF(LSPT.AND.LNUDTE)THEN
-        IF(XNUDTE <= 0) THEN
-          DO JSP=KSTA,KEND
-            ZUSNUD2(JSP)=XNUDTE
-            ZUSNUD1(JSP)=1.0_JPRB
-          ENDDO
-        ELSE
-          DO JSP=KSTA,KEND
-            ZUSNUD2(JSP)=XNUDTE*XWNUDG*&
-            &MIN(1.0_JPRB,MAX(0.0_JPRB,1.0_JPRB*(NSPNU2-NVALUE(JSP))/REAL(NSPNU2-NSPNU1)))
-            ZUSNUD1(JSP)=1.0_JPRB/(1.0_JPRB+ZUSNUD2(JSP))
-          ENDDO
-        ENDIF
-        DO JLEV=1,NFLEVL
-          ILEV=MYLEVS(JLEV)
-          IF (ILEV >= NTNUDG) THEN
-            ZREF(:)=0.0_JPRB
-            DO JSTEP=1,NFNUDG
-              DO JSP=KSTA,KEND
-                ZREF(JSP)=ZREF(JSP)+TNUDTE(JSP,JLEV,JSTEP)*XPNUDG(JSTEP)
-              ENDDO
-            ENDDO
-
-            DO JSP=KSTA,KEND
-              PSPT(JLEV,JSP)=(PSPT(JLEV,JSP)+ZUSNUD2(JSP)*ZREF(JSP))*ZUSNUD1(JSP)
-            ENDDO
-          ENDIF
-        ENDDO
-      ENDIF
-
-      ! * Pressure departure variable:
-      !   Currently not yet coded, no nudging is done on this variable.
-
-      ! * Vertical divergence variable:
-      !   Currently not yet coded, no nudging is done on this variable.
-
-
-      !     3.2 GFL VARIABLES
-
-      ! * In a final stage, this part of code must be valid for all
-      !   GFL variables with a loop on JGFL; for that it needs to
-      !   update the setup, i.e. define quantities TNUDGFL, LNUDGFL, XNUDGFL
-      !   replacing the current (TNUDSH,TNUDSV), (LNUDSH,LNUDSV),
-      !   (XNUDSH,XNUDSV).
-      !   The provisional way of updating the code which has been adopted
-      !   is to use LNUDSH,XNUDSH for all GFL variables.
-      !   Recoding the setup has not yet been done for the moment.
-
-      DO JGFL=1,YGFL%NUMFLDS
-        IF (YGFLC(JGFL)%LSP) THEN
-          IF(LNUDSH)THEN
-            IF(XNUDSH <= 0) THEN
-              DO JSP=KSTA,KEND
-                ZUSNUD2(JSP)=XNUDSH
-                ZUSNUD1(JSP)=1.0_JPRB
-              ENDDO
-            ELSE
-              DO JSP=KSTA,KEND
-                ZUSNUD2(JSP)=XNUDSH*XWNUDG*&
-                &MIN(1.0_JPRB,MAX(0.0_JPRB,1.0_JPRB*(NSPNU2-NVALUE(JSP))/REAL(NSPNU2-NSPNU1)))
-                ZUSNUD1(JSP)=1.0_JPRB/(1.0_JPRB+ZUSNUD2(JSP))
-              ENDDO
-            ENDIF
-            DO JLEV=1,NFLEVL
-              ILEV=MYLEVS(JLEV)
-              IF (ILEV >= NTNUDG) THEN
-                ZREF(:)=0.0_JPRB
-                DO JSTEP=1,NFNUDG
-                  DO JSP=KSTA,KEND
-                    ZREF(JSP)=ZREF(JSP)+TNUDSH(JSP,JLEV,JSTEP)*XPNUDG(JSTEP)
-                  ENDDO
-                ENDDO
-                DO JSP=KSTA,KEND
-                  PSPGFL(JLEV,JSP,YQ%MPSP)=(PSPGFL(JLEV,JSP,YQ%MPSP)+&
-                   & ZUSNUD2(JSP)*ZREF(JSP))*ZUSNUD1(JSP)
-                ENDDO
-              ENDIF
-            ENDDO
-          ENDIF
-        ENDIF
+  ! * Vorticity:
+  IF(LNUDVO)THEN
+    IF(XNUDVO <= 0) THEN
+      DO JSP=KSTA,KEND
+        ZUSNUD2(JSP)=XNUDVO
+        ZUSNUD1(JSP)=1.0_JPRB
       ENDDO
-
-
-      !     3.3 GMVS VARIABLES
-
-      ! * Logarithm of hydrostatic surface pressure:
-      IF(LNUDLP.AND.NPSP == 1)THEN
-        IF(XNUDLP <= 0) THEN
-          DO JSP=KSTA,KEND
-            ZUSNUD2(JSP)=XNUDLP
-            ZUSNUD1(JSP)=1.0_JPRB
-          ENDDO
-        ELSE
-          DO JSP=KSTA,KEND
-            ZUSNUD2(JSP)=XNUDLP*XWNUDG*&
-            &MIN(1.0_JPRB,MAX(0.0_JPRB,1.0_JPRB*(NSPNU2-NVALUE(JSP))/REAL(NSPNU2-NSPNU1)))
-            ZUSNUD1(JSP)=1.0_JPRB/(1.0_JPRB+ZUSNUD2(JSP))
-          ENDDO
-        ENDIF
+    ELSE
+      DO JSP=KSTA,KEND
+        ZUSNUD2(JSP)=XNUDVO*XWNUDG*&
+         &MIN(1.0_JPRB,MAX(0.0_JPRB,1.0_JPRB*(NSPNU2-NVALUE(JSP))/REAL(NSPNU2-NSPNU1)))
+        ZUSNUD1(JSP)=1.0_JPRB/(1.0_JPRB+ZUSNUD2(JSP))
+      ENDDO
+    ENDIF
+    DO JLEV=1,NFLEVL
+      ILEV=MYLEVS(JLEV)
+      IF (ILEV >= NTNUDG) THEN
         ZREF(:)=0.0_JPRB
         DO JSTEP=1,NFNUDG
           DO JSP=KSTA,KEND
-            ZREF(JSP)=ZREF(JSP)+TNUDLP(JSP,JSTEP)*XPNUDG(JSTEP)
+            ZREF(JSP)=ZREF(JSP)+TNUDVO(JSP,JLEV,JSTEP)*XPNUDG(JSTEP)
           ENDDO
         ENDDO
+
         DO JSP=KSTA,KEND
-          PSPSP(JSP)=(PSPSP(JSP)+ZUSNUD2(JSP)*ZREF(JSP))*ZUSNUD1(JSP)
+          PSPVOR(JLEV,JSP)=(PSPVOR(JLEV,JSP)+ZUSNUD2(JSP)*ZREF(JSP))*ZUSNUD1(JSP)
         ENDDO
       ENDIF
-
-    ENDIF
-
+    ENDDO
   ENDIF
 
-ENDIF
+  ! * Divergence:
+  IF(LNUDDI)THEN
+    IF(XNUDDI <= 0) THEN
+      DO JSP=KSTA,KEND
+        ZUSNUD2(JSP)=XNUDDI
+        ZUSNUD1(JSP)=1.0_JPRB
+      ENDDO
+    ELSE
+      DO JSP=KSTA,KEND
+        ZUSNUD2(JSP)=XNUDDI*XWNUDG*&
+         &MIN(1.0_JPRB,MAX(0.0_JPRB,1.0_JPRB*(NSPNU2-NVALUE(JSP))/REAL(NSPNU2-NSPNU1)))
+        ZUSNUD1(JSP)=1.0_JPRB/(1.0_JPRB+ZUSNUD2(JSP))
+      ENDDO
+    ENDIF
+    DO JLEV=1,NFLEVL
+      ILEV=MYLEVS(JLEV)
+      IF (ILEV >= NTNUDG) THEN
+        ZREF(:)=0.0_JPRB
+        DO JSTEP=1,NFNUDG
+          DO JSP=KSTA,KEND
+            ZREF(JSP)=ZREF(JSP)+TNUDDI(JSP,JLEV,JSTEP)*XPNUDG(JSTEP)
+          ENDDO
+        ENDDO
+
+        DO JSP=KSTA,KEND
+          PSPDIV(JLEV,JSP)=(PSPDIV(JLEV,JSP)+ZUSNUD2(JSP)*ZREF(JSP))*ZUSNUD1(JSP)
+        ENDDO
+      ENDIF
+    ENDDO
+  ENDIF
+
+  ! * Temperature:
+  IF(LSPT.AND.LNUDTE)THEN
+    IF(XNUDTE <= 0) THEN
+      DO JSP=KSTA,KEND
+        ZUSNUD2(JSP)=XNUDTE
+        ZUSNUD1(JSP)=1.0_JPRB
+      ENDDO
+    ELSE
+      DO JSP=KSTA,KEND
+        ZUSNUD2(JSP)=XNUDTE*XWNUDG*&
+         &MIN(1.0_JPRB,MAX(0.0_JPRB,1.0_JPRB*(NSPNU2-NVALUE(JSP))/REAL(NSPNU2-NSPNU1)))
+        ZUSNUD1(JSP)=1.0_JPRB/(1.0_JPRB+ZUSNUD2(JSP))
+      ENDDO
+    ENDIF
+    DO JLEV=1,NFLEVL
+      ILEV=MYLEVS(JLEV)
+      IF (ILEV >= NTNUDG) THEN
+        ZREF(:)=0.0_JPRB
+        DO JSTEP=1,NFNUDG
+          DO JSP=KSTA,KEND
+            ZREF(JSP)=ZREF(JSP)+TNUDTE(JSP,JLEV,JSTEP)*XPNUDG(JSTEP)
+          ENDDO
+        ENDDO
+
+        DO JSP=KSTA,KEND
+          PSPT(JLEV,JSP)=(PSPT(JLEV,JSP)+ZUSNUD2(JSP)*ZREF(JSP))*ZUSNUD1(JSP)
+        ENDDO
+      ENDIF
+    ENDDO
+  ENDIF
+
+  ! * Pressure departure variable:
+  !   Currently not yet coded, no nudging is done on this variable.
+
+  ! * Vertical divergence variable:
+  !   Currently not yet coded, no nudging is done on this variable.
+
+
+  !     3.2 GFL VARIABLES
+
+  ! * In a final stage, this part of code must be valid for all
+  !   GFL variables with a loop on JGFL; for that it needs to
+  !   update the setup, i.e. define quantities TNUDGFL, LNUDGFL, XNUDGFL
+  !   replacing the current (TNUDSH,TNUDSV), (LNUDSH,LNUDSV),
+  !   (XNUDSH,XNUDSV).
+  !   The provisional way of updating the code which has been adopted
+  !   is to use LNUDSH,XNUDSH for all GFL variables.
+  !   Recoding the setup has not yet been done for the moment.
+
+  DO JGFL=1,YGFL%NUMFLDS
+    IF (YGFLC(JGFL)%LSP) THEN
+      IF(LNUDSH)THEN
+        IF(XNUDSH <= 0) THEN
+          DO JSP=KSTA,KEND
+            ZUSNUD2(JSP)=XNUDSH
+            ZUSNUD1(JSP)=1.0_JPRB
+          ENDDO
+        ELSE
+          DO JSP=KSTA,KEND
+            ZUSNUD2(JSP)=XNUDSH*XWNUDG*&
+             &MIN(1.0_JPRB,MAX(0.0_JPRB,1.0_JPRB*(NSPNU2-NVALUE(JSP))/REAL(NSPNU2-NSPNU1)))
+            ZUSNUD1(JSP)=1.0_JPRB/(1.0_JPRB+ZUSNUD2(JSP))
+          ENDDO
+        ENDIF
+        DO JLEV=1,NFLEVL
+          ILEV=MYLEVS(JLEV)
+          IF (ILEV >= NTNUDG) THEN
+            ZREF(:)=0.0_JPRB
+            DO JSTEP=1,NFNUDG
+              DO JSP=KSTA,KEND
+                ZREF(JSP)=ZREF(JSP)+TNUDSH(JSP,JLEV,JSTEP)*XPNUDG(JSTEP)
+              ENDDO
+            ENDDO
+            DO JSP=KSTA,KEND
+              PSPGFL(JLEV,JSP,YQ%MPSP)=(PSPGFL(JLEV,JSP,YQ%MPSP)+&
+               & ZUSNUD2(JSP)*ZREF(JSP))*ZUSNUD1(JSP)
+            ENDDO
+          ENDIF
+        ENDDO
+      ENDIF
+    ENDIF
+  ENDDO
+
+
+  !     3.3 GMVS VARIABLES
+
+  ! * Logarithm of hydrostatic surface pressure:
+  IF(LNUDLP.AND.NPSP == 1)THEN
+    IF(XNUDLP <= 0) THEN
+      DO JSP=KSTA,KEND
+        ZUSNUD2(JSP)=XNUDLP
+        ZUSNUD1(JSP)=1.0_JPRB
+      ENDDO
+    ELSE
+      DO JSP=KSTA,KEND
+        ZUSNUD2(JSP)=XNUDLP*XWNUDG*&
+         &MIN(1.0_JPRB,MAX(0.0_JPRB,1.0_JPRB*(NSPNU2-NVALUE(JSP))/REAL(NSPNU2-NSPNU1)))
+        ZUSNUD1(JSP)=1.0_JPRB/(1.0_JPRB+ZUSNUD2(JSP))
+      ENDDO
+    ENDIF
+    ZREF(:)=0.0_JPRB
+    DO JSTEP=1,NFNUDG
+      DO JSP=KSTA,KEND
+        ZREF(JSP)=ZREF(JSP)+TNUDLP(JSP,JSTEP)*XPNUDG(JSTEP)
+      ENDDO
+    ENDDO
+    DO JSP=KSTA,KEND
+      PSPSP(JSP)=(PSPSP(JSP)+ZUSNUD2(JSP)*ZREF(JSP))*ZUSNUD1(JSP)
+    ENDDO
+  ENDIF
+
+ENDIF ! LNUDG
 
 !     ------------------------------------------------------------------
 
@@ -902,15 +968,15 @@ ENDIF
 !       STEPO -> TRANSINVH -> (new) TRANSINV_STOPH in the future,
 !       SPCHOR is not the right place to put spectral transforms!
 
-IF (CDCONF == 'A'.AND.( ((LSTOPH_SPBS.OR.LSTOPH_CASBS).AND.(MOD(NSTEP+2,NFRSTOPH_SPBS) == 0)) &
-  & .OR. (LVORTCON .AND. MOD(NSTEP,NFRSTOPH_VC) == 0))) THEN
+IF ( ((LSTOPH_SPBS.OR.LSTOPH_CASBS).AND.(MOD(NSTEP+2,NFRSTOPH_SPBS) == 0)) &
+  & .OR. (LVORTCON .AND. MOD(NSTEP,NFRSTOPH_VC) == 0) ) THEN
   ! compute horizontal vorticity gradients for +ve definite numerical diffusion scheme
   CALL INV_TRANS(PSPSCALAR=PSPVOR,KPROMA=NPROMA,LDSCDERS=.TRUE.,&
    &KVSETSC=NBSETLEV,PGP=GPVORTGRAD)
 ENDIF
 
 ! Transform spectral 'pattern' fields to gridpoint fields
-IF (CDCONF == 'A'.AND.LSTOPH_SPBS.AND.(MOD(NSTEP+1,NFRSTOPH_SPBS) == 0)) THEN
+IF (LSTOPH_SPBS.AND.(MOD(NSTEP+1,NFRSTOPH_SPBS) == 0)) THEN
   ! WRITE(NULOUT,*) 'spchor: convert psi forcing pattern to gridpoint space  at NSTEP=',NSTEP
   IF (LSTOPH_SPBS_VORT) THEN
   ! make spectral pattern a vorticity field
@@ -930,7 +996,7 @@ IF (CDCONF == 'A'.AND.LSTOPH_SPBS.AND.(MOD(NSTEP+1,NFRSTOPH_SPBS) == 0)) THEN
   IF (LSTOPH_SPBS_T) CALL INV_TRANS(PSPSCALAR=SPTEMP,KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GPTEMP)
 ENDIF
 
-IF (CDCONF == 'A'.AND.(LSTOPH_SPBS.OR.LSTOPH_CASBS).AND.(MOD(NSTEP+1,NFRSTOPH_SPBS) == 0)) THEN
+IF ((LSTOPH_SPBS.OR.LSTOPH_CASBS).AND.(MOD(NSTEP+1,NFRSTOPH_SPBS) == 0)) THEN
 
   ! convert unsmoothed dissipation rate to spectral space
 

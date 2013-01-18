@@ -2,7 +2,7 @@ SUBROUTINE MF_PHYSTL &
  !----------------------------------------------------------------------------
  ! - INPUT .
  & (KST,KEND,KGL3,KGL4,KOFF,KSTGLO,LDRETCFOU,PDTPHY, &
- & PGELAM,PGEMU,PGM,POROG, &
+ & YDGSGEOM,YDOROG, &
  & PGMV,PGFL,PRCP0,PXYB0,PHI0,PHIF0,PRE0,PRE0F,PCTY0, &
  & PRCP9,PXYB9,PHI9,PHIF9,PRE9,PRE9F, &
  & PQS,PQS1,PSNS,PTS,PTS1, &
@@ -41,10 +41,8 @@ SUBROUTINE MF_PHYSTL &
 !        KSTGLO    : global offset.
 !        LDRETCFOU : .T. -> CPPFTTCINV is called.
 !        PDTPHY    : timestep used in the physics.
-!        PGELAM    : geographic longitude.
-!        PGEMU     : sine of geographic latitude.
-!        PGM       : mapping factor.
-!        POROG     : surface orography.
+!        YDGSGEOM  : structure for geographical sphere horizontal geometry.
+!        YDOROG    : structure for orography.
 !        PGMV      : GMV at time t and t-dt.
 !        PGFL      : GFL at t and t-dt.
 !        PRCP0     : contains "cp", "R" and "Kap=R/Cp" at t.
@@ -118,8 +116,6 @@ SUBROUTINE MF_PHYSTL &
 !     Modifications.
 !     --------------
 !      Modified :
-!       K. YESSAD and F. BOUYSSEL (FEB 2001): adapt code to SL2TL + cleaning.
-!       01-03, mesospheric drag - F. Bouyssel
 !       M.Hamrud      01-Oct-2003 CY28 Cleaning
 !       K. YESSAD (Jan 2004): physics interpolated at O in the TL code.
 !       K. YESSAD (Jan 2004): make the code valid for any value of NFLSA.
@@ -132,6 +128,7 @@ SUBROUTINE MF_PHYSTL &
 !       K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !       O.Riviere (feb 11): Add QL/QI in dataflow+ZTRIGCONV for convection triggering
 !       O.Riviere (June 11): Retrieval of QL/i/r/s from trajectory if needed
+!       K. Yessad (Dec 2011): use YDOROG and YDGSGEOM.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -152,6 +149,7 @@ USE MODULE_RADTC_MIX, ONLY : YM_RADTC ,RFORADTC ,RFOAC
 USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,MSLB1T9  ,MSLB1GFL9
 USE YOMGMV   , ONLY : NDIMGMV  ,YT9      ,YT0      ,YT1      ,YT5
 USE YOM_YGFL , ONLY : YGFL     ,YQ       ,YL       ,YI
+USE YOMGC    , ONLY : TGSGEOM  ,TOROG
 USE INTDYN_MOD,ONLY : YYTCTY5  ,YYTCTY0  ,YYTRCP5  ,YYTRCP95 ,&
  & YYTRCP0  ,YYTRCP9  ,YYTXYB5  ,YYTXYB95 ,YYTXYB0  ,YYTXYB9  ,YYTGMVT95,YYTGFLT95
 
@@ -167,10 +165,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KOFF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
 LOGICAL           ,INTENT(IN)    :: LDRETCFOU
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTPHY
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAM(NPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(NPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(NPROMA)
+TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
+TYPE(TOROG)       ,INTENT(IN)    :: YDOROG
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCP0(NPROMA,NFLEVG,YYTRCP0%NDIM)
@@ -304,7 +300,7 @@ IF (LHOOK) CALL DR_HOOK('MF_PHYSTL',0,ZHOOK_HANDLE)
 TSPHY = MAX(PDTPHY,1.0_JPRB)
 
 CALL CPPHINPTL(KST,KEND,&
- & PGEMU,PGELAM,&
+ & YDGSGEOM%GEMU,YDGSGEOM%GELAM,&
  & PGMVT5(1,1,YT5%MU),PGMVT5(1,1,YT5%MV),PGFLT5(1,1,YQ%MP5),PGFLT5(1,1,YQ%MP5L),PGFLT5(1,1,YQ%MP5M),&
  & PXYB5(1,1,YYTXYB5%M_RDELP),PCTY5(1,0,YYTCTY5%M_EVEL),&
  & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGFL(1,1,YQ%MP),PGFL(1,1,YQ%MPL),PGFL(1,1,YQ%MPM),&
@@ -347,7 +343,7 @@ IF (LTWOTL) THEN
    & PSNS,PTS,PQS,PTS1,PQS1,&
    & PSD_VF5(1,YSD_VF%YGETRL%MP5),PSD_VF5(1,YSD_VF%YLSM%MP5),&
    & PSD_VF5(1,YSD_VF%YZ0F%MP5),PSD_VF5(1,YSD_VF%YVRLAN%MP5),PSD_VF5(1,YSD_VF%YVRLDI%MP5),&
-   & PSD_VF5(1,YSD_VF%YALBF%MP5),ZMU0,PGM,&
+   & PSD_VF5(1,YSD_VF%YALBF%MP5),ZMU0,YDGSGEOM%GM,&
    & ZAC_HC,ZRADTC(1,1,YM_RADTC%MCOR),&
    & ZRADTC(1,1,YM_RADTC%MRAB3C),ZRADTC(1,1,YM_RADTC%MRAB3N), &
    & ZRADTC(1,1,YM_RADTC%MRAB4C),ZRADTC(1,1,YM_RADTC%MRAB4N), &
@@ -383,7 +379,7 @@ ELSE
    & PSNS,PTS,PQS,PTS1,PQS1,&
    & PSD_VF5(1,YSD_VF%YGETRL%MP5),PSD_VF5(1,YSD_VF%YLSM%MP5),&
    & PSD_VF5(1,YSD_VF%YZ0F%MP5),PSD_VF5(1,YSD_VF%YVRLAN%MP5),PSD_VF5(1,YSD_VF%YVRLDI%MP5),&
-   & PSD_VF5(1,YSD_VF%YALBF%MP5),ZMU0,PGM,&
+   & PSD_VF5(1,YSD_VF%YALBF%MP5),ZMU0,YDGSGEOM%GM,&
    & ZAC_HC,ZRADTC(1,1,YM_RADTC%MCOR),&
    & ZRADTC(1,1,YM_RADTC%MRAB3C),ZRADTC(1,1,YM_RADTC%MRAB3N), &
    & ZRADTC(1,1,YM_RADTC%MRAB4C),ZRADTC(1,1,YM_RADTC%MRAB4N), &
@@ -435,7 +431,7 @@ IF (LTWOTL) THEN
    & PXYB0(1,1,YYTXYB0%M_RDELP),PHIF0,&
    & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT),&
    & PGFL(1,1,YQ%MP),PGFL(1,1,YL%MP),PGFL(1,1,YI%MP),&
-   & PQS,PTS,POROG,&
+   & PQS,PTS,YDOROG%OROG,&
    & ZTENDU5,ZTENDV5,ZTENDH5,ZTENDQ5,ZTENDQL5,ZTENDQI5,&
    & ZTENDU,ZTENDV,ZTENDH,ZTENDQ,ZTENDQL,ZTENDQI)  
 
@@ -462,7 +458,7 @@ ELSE
    & PXYB9(1,1,YYTXYB9%M_RDELP),PHIF9,&
    & PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),PGMV(1,1,YT9%MT),&
    & PGFL(1,1,YQ%MP9),PGFL(1,1,YL%MP9),PGFL(1,1,YI%MP9),&
-   & PQS,PTS,POROG,&
+   & PQS,PTS,YDOROG%OROG,&
    & ZTENDU5,ZTENDV5,ZTENDH5,ZTENDQ5,ZTENDQL5,ZTENDQI5,&
    & ZTENDU,ZTENDV,ZTENDH,ZTENDQ,ZTENDQL,ZTENDQI)  
 

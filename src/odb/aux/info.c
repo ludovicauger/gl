@@ -465,7 +465,7 @@ Do_RunOnceCheck(RunOnce_t *ro,
 	      if (closing_paren) *closing_paren = '\0';
 	      parse_tree = ParseTree(expr, &iret);
 	      ODB_fprintf(fp_echo,
-			  "Do_RunOnceCheck for Evalme of '%s' [iret = %d] : parse_tree = 0x%x\n",
+			  "Do_RunOnceCheck for Evalme of '%s' [iret = %d] : parse_tree = %p\n",
 			  expr, iret, parse_tree);
 	      FREE(expr);
 	    }
@@ -1796,9 +1796,9 @@ ODBc_print_info(FILE *fp, void *Info)
   if (info && fp) { /* Print contents of the info */    
     int j;
     const char colfmt[] = "  [%d] = '%s' : fetch_name = '%s' : "
-      "kind = %d : (pos,len) = (%d,%d) : table_id = %d @ 0x%x\n";
+      "kind = %d : (pos,len) = (%d,%d) : ioffset = %d : table_id = %d @ %p\n";
     const char nickcolfmt[] = "  [%d] = '%s'%s%s%s: fetch_name = '%s' : "
-      "kind = %d : (pos,len) = (%d,%d) : ioffset = %d : table_id = %d @ 0x%x\n";
+      "kind = %d : (pos,len) = (%d,%d) : ioffset = %d : table_id = %d @ %p\n";
     fprintf(fp,"Directory = '%s'\n",info->dir ? info->dir : NIL);
     fprintf(fp,"Host = '%s'\n",info->host ? info->host : NIL);
     fprintf(fp,"Timestamp = '%s'\n",info->tstamp ? info->tstamp : NIL);
@@ -1832,7 +1832,7 @@ ODBc_print_info(FILE *fp, void *Info)
     }
     fprintf(fp,"No. of 'Hollerith'-strings : %d\n",info->ns2d);
     for (j=0; j<info->ns2d; j++) {
-      fprintf(fp,"\t[%d] : '%s' = '%s' (saddr=0x%x)\n", 
+      fprintf(fp,"\t[%d] : '%s' = '%s' (saddr=%p)\n", 
 	      j, info->s2d[j].name, info->s2d[j].value, info->s2d[j].u.saddr);
     }
     fprintf(fp,"No. of tables in FROM-statement : %d\n", info->nfrom);
@@ -1840,8 +1840,8 @@ ODBc_print_info(FILE *fp, void *Info)
       table_t *t = &info->t[j];
       fprintf(fp,
 	      "\n"
-	      "\ttable_id = %d (%d) @ 0x%x : '%s' : linkcase=%d ('%s') >\n"
-	      "\t  prev=0x%x, next=0x%x, linkparent=0x%x, offset_parent=0x%x\n"
+	      "\ttable_id = %d (%d) @ %p : '%s' : linkcase=%d ('%s') >\n"
+	      "\t  prev=%p, next=%p, linkparent=%p, offset_parent=%p\n"
 	      "\t  linkparent_id=%d ('%s'), offset_parent_id=%d ('%s')  %s\n"
 	      "\t  [b,offset]=['%s','%s'],\n"
 	      "\t  [e,len]=['%s','%s'] :\n"

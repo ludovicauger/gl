@@ -98,7 +98,6 @@ USE MODI_READ_XKER_SDRYG
 USE MODI_READ_XKER_RDRYG
 USE MODI_READ_XKER_SWETH
 USE MODI_READ_XKER_GWETH
-!USE MODI_MNHGET_SURF_PARAM_n
 !
 IMPLICIT NONE
 !
@@ -133,12 +132,11 @@ REAL :: ZBOUND                ! XDCSLIM*Lbda_s: upper bound for the partial
 REAL :: ZEGS, ZEGR, ZEHS, ZEHG! Bulk collection efficiencies
 !
 INTEGER :: IND                ! Number of interval to integrate the kernels
-REAL :: ZALPHA, ZNU, ZP       ! Parameters to compute the value of the p_moment
-                              ! of the generalized Gamma function
 REAL :: ZESR                  ! Mean efficiency of rain-aggregate collection
 REAL :: ZFDINFTY              ! Factor used to define the "infinite" diameter
 !
-INTEGER  :: IRESP   ! Return code of FM-routines
+!
+!
 LOGICAL  :: GFLAG   ! Logical flag for printing the constatnts on the output
                     ! listing
 REAL     :: ZCONC_MAX ! Maximal concentration for snow
@@ -164,28 +162,40 @@ REAL     :: PWETLBDAS_MAX,PWETLBDAG_MAX,PWETLBDAS_MIN,PWETLBDAG_MIN
 REAL     :: PWETLBDAH_MAX,PWETLBDAH_MIN
 !-------------------------------------------------------------------------------
 !
-!        1.     INTIALIZE OUTPUT LISTING AND COMPUTE KSPLTR FOR EACH MODEL
-!               ---------------------------------------------------------
 !
+!*       0.     FUNCTION STATEMENTS
+!   	        -------------------
+!
+!
+!*       0.1    p_moment of the Generalized GAMMA function
+!
+!
+!
+!        1.     COMPUTE KSPLTR FOR EACH MODEL
+!               ---------------------------------------------------------
 !
 !*       1.1    Set the hailstones maximum fall velocity
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('INI_RAIN_ICE',0,ZHOOK_HANDLE)
-IF (HCLOUD == 'ICE4') THEN
+IF (CSEDIM == 'SPLI') THEN
+ IF (HCLOUD == 'ICE4') THEN
   ZVTRMAX = 40.
-ELSE IF (HCLOUD == 'ICE3') THEN
+ ELSE IF (HCLOUD == 'ICE3') THEN
   ZVTRMAX = 10.
-END IF 
+ END IF 
+END IF
 !
 !*       1.2    Compute the number of small time step integration
 !
 KSPLITR = 1
-SPLIT : DO
+IF (CSEDIM == 'SPLI') THEN
+ SPLIT : DO
   ZT = PTSTEP / FLOAT(KSPLITR)
   IF ( ZT * ZVTRMAX / PDZMIN .LT. 1.) EXIT SPLIT
   KSPLITR = KSPLITR + 1
-END DO SPLIT
+ END DO SPLIT
+END IF
 !
 IF (ALLOCATED(XRTMIN)) THEN       ! In case of nesting microphysics constants of
                                   ! MODD_RAIN_ICE_PARAM are computed only once,
@@ -1234,33 +1244,33 @@ IF (GFLAG) THEN
   WRITE(UNIT=KLUOUT,FMT='("            distribution:AL=",E13.6,"NU=",E13.6)') &
                                                       XALPHAH,XNUH
 END IF
+IF (LHOOK) CALL DR_HOOK('INI_RAIN_ICE',1,ZHOOK_HANDLE)
+CONTAINS
+!
+!------------------------------------------------------------------------------
+!
+  FUNCTION MOMG(PALPHA,PNU,PP) RESULT (PMOMG)
+!
+! auxiliary routine used to compute the Pth moment order of the generalized
+! gamma law
+!
+  USE MODI_GAMMA
+!
+  IMPLICIT NONE
+!
+  REAL     :: PALPHA ! first shape parameter of the dimensionnal distribution
+  REAL     :: PNU    ! second shape parameter of the dimensionnal distribution
+  REAL     :: PP     ! order of the moment
+  REAL     :: PMOMG  ! result: moment of order ZP
+!
+!------------------------------------------------------------------------------
+!
+!
+  PMOMG = GAMMA(PNU+PP/PALPHA)/GAMMA(PNU)
+!
+  END FUNCTION MOMG
 !
 !-------------------------------------------------------------------------------
 !
 !
-IF (LHOOK) CALL DR_HOOK('INI_RAIN_ICE',1,ZHOOK_HANDLE)
-CONTAINS
-
-!
-!*       11.    INTERNAL FUNCTIONS
-!   	        -------------------
-!
-!
-!*       11.1   p_moment of the Generalized GAMMA function
-!
-REAL FUNCTION MOMG(ZALPHA,ZNU,ZP) 
-
-  IMPLICIT NONE
-  REAL :: ZALPHA,ZNU,ZP
-  
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('INI_RAIN_ICE:MOMG',0,ZHOOK_HANDLE)
-  MOMG = GAMMA(ZNU+ZP/ZALPHA)/GAMMA(ZNU)
-
-IF (LHOOK) CALL DR_HOOK('INI_RAIN_ICE:MOMG',1,ZHOOK_HANDLE)
-END FUNCTION MOMG
-!
-!
-
-
 END SUBROUTINE INI_RAIN_ICE

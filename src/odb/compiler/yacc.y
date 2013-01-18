@@ -2729,7 +2729,7 @@ arrsort	: arrname opt_ascdesc {
 		int ad = $5;
 		char *s; 
 		if (d < 0) {
-		  SETMSG2("The value itself (%s) in ORDERBY-list cannot be negative when using %s",
+		  SETMSG2("The value itself (%g) in ORDERBY-list cannot be negative when using %s",
 			  d, (ad == 1) ? "ASC" : "DESC");
 		  YYerror(msg);
 		}

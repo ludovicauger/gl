@@ -10,7 +10,7 @@ INTEGER,                 INTENT(OUT):: KSPLITR   ! Number of small time step
                                                  ! integration for  rain
                                                  ! sedimendation
 !
-REAL,                    INTENT(IN) :: PTSTEP    ! Time step
+REAL,                    INTENT(IN) :: PTSTEP    ! Effective Time step
 !
 REAL,                    INTENT(IN) :: PDZMIN    ! minimun vertical mesh size
 !

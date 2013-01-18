@@ -44,6 +44,7 @@ SUBROUTINE ELEINV(KM,KFC,KF_OUT_LT,PIA)
 !     --------------
 !        Original : 00-02-01 From LEINV in IFS CY22R1
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        D. Degrauwe  (Feb 2012): Alternative extension zone (E')
 
 !     ------------------------------------------------------------------
 
@@ -74,7 +75,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                 --------------------------
 IF (LHOOK) CALL DR_HOOK('ELEINV_MOD:ELEINV',0,ZHOOK_HANDLE)
 IA=1
-CALL FFT992(PIA,TALD%TRIGSE,TALD%NFAXE,IA,RALD%NDGLSUR,R%NDGL,KFC,IA)
+CALL FFT992(PIA,TALD%TRIGSE,TALD%NFAXE,IA,RALD%NDGLSUR+R%NNOEXTZG,R%NDGL+R%NNOEXTZG,KFC,IA)
+
 IF (LHOOK) CALL DR_HOOK('ELEINV_MOD:ELEINV',1,ZHOOK_HANDLE)
 
 END SUBROUTINE ELEINV

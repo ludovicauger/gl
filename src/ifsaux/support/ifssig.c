@@ -164,7 +164,7 @@ void sigmaster_()
   int i;
   out=popen("hostname","r");
   i=getpid();
-  fscanf(out,"%s",&v1);
+  fscanf(out,"%s",v1);
   fprintf(stderr,"MASTER-HOSTNAME-PID %s %d\n",v1,i);
 }
 

@@ -3,7 +3,14 @@ MODULE YOE_CUCONVCA
   USE RANDOM_NUMBERS_MIX, ONLY: randomNumberStream
   IMPLICIT NONE
 
-  SAVE
+! Modified : 
+!    R. El Khatib 09-Mar-2012 Allocate RCUCONVCA/RNLCONVCA for safe bound checkings later
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE RANDOM_NUMBERS_MIX, ONLY: randomNumberStream
+
+IMPLICIT NONE
+
+SAVE
 
 !     ------------------------------------------------------
 
@@ -167,8 +174,117 @@ SUBROUTINE INI_CUCONVCA
 !     ----------------
 !     Read namelist
 !     ----------------
- CALL POSNAM(NULNAM,'NAMCA')
- READ(NULNAM,NAMCA)
+CALL POSNAM(NULNAM,'NAMCA')
+READ(NULNAM,NAMCA)
+
+IF (.NOT. LSLAG) LCUCONV_CA=.FALSE.
+
+ALLOCATE(RCUCONVCA(NGPTOT))
+RCUCONVCA=0.0
+ALLOCATE(RNLCONVCA(NGPTOT))
+RNLCONVCA=0.0 !NLIVES
+
+IF (.NOT. LCUCONV_CA) THEN
+  WRITE(NULOUT,*) 'convective CA not active!'
+ELSE
+  WRITE(NULOUT,*) 'Initializing convective CA:'
+  WRITE(NULOUT,*) 'CA settings are:'
+  WRITE(NULOUT,*) 'Number of lives: ',NLIVES
+  WRITE(NULOUT,*) 'Number of fertile Years: ',NFERTYRS
+  WRITE(NULOUT,*) 'Frequency of seeding: ',NFRCASEED
+  WRITE(NULOUT,*) '"semi-lagrangian" advection of CA: ',LCA_ADVECT
+  WRITE(NULOUT,*) 'Wind used: ', CA_WIND
+  WRITE(NULOUT,*) 'Forcing applied to convection: ', CA_FORC
+  WRITE(NULOUT,*) 'Probabilities used: ', CA_PROB
+
+  !   ----------------
+  !   Setup CA grid and allocate arrays
+  !   ----------------
+
+
+  ALLOCATE(RCAPECONVCA(NGPTOT))
+  RCAPECONVCA=0.0
+  ALLOCATE(RWASALIVE(NGPTOT))
+  RWASALIVE=0.0
+  ALLOCATE(NCELLCU(NGPTOT,NIJH*NIJH))
+  ALLOCATE(NFERTCU(NGPTOT,NIJH*NIJH))
+  ALLOCATE(NBLS(YRSL%NASLB1,NBmax))
+  ALLOCATE(NBSS(YRSL%NASLB1,2,NBmax,NIJH*NIJH))
+  ALLOCATE(NBNS(YRSL%NASLB1,NBmax,NIJH*NIJH))
+  ALLOCATE(NBEW(YRSL%NASLB1,NBmax,NIJH*NIJH))
+  ALLOCATE(NRNBLS(YRSL%NASLB1))
+  ALLOCATE(NRNBSS(YRSL%NASLB1,NIJH*NIJH))
+  ALLOCATE(RWGHTCU(NGPTOT))
+
+  NCELLCU=0
+  NFERTCU=0
+
+  NBLS=0
+  NBSS=0
+  NRNBLS=0
+  NRNBSS=0
+  NBNS=0
+  NBEW=0
+
+  !initialize random number stream (as function of ensemble member number and the date)
+  CALL SETRAN (NENSFNB,YD_RANDOM_STREAM_CA)
+
+  !initialize probabilities for CA
+  IF ( CA_PROB == 'WIND' ) THEN
+    ! wind dominated probabilities
+    !                        0      1      2      3      4      5      6      7      8      9
+    RPROB_FUN_FERT_S  = (/ 0.000, 0.500, 0.950, 0.950, 0.950, 0.700, 0.550, 0.000, 0.000, 0.000, &
+    !                       10     11     12     13     14     15     16
+                         & 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000 /)
+    !                        0      1      2      3      4      5      6      7      8      9
+    RPROB_FUN_UW_DW_S = (/ 0.000, 0.000, 0.000, 0.000, 0.000, 0.005, 0.100, 0.250, 0.700, 0.950, &
+    !                       10     11     12     13     14     15     16
+                         & 0.950, 0.900, 0.850, 0.750, 0.700, 0.650, 0.650 /)
+    !                        0      1      2      3      4      5      6      7      8      9
+    RPROB_FUN_FERT_B  = (/ 0.000, 0.950, 0.950, 0.700, 0.600, 0.300, 0.150 , 0.000, 0.000, 0.000, &
+    !                       10     11     12     13     14     15     16
+                         & 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000 /)
+    !                        0      1      2      3      4      5      6      7      8      9
+    RPROB_FUN_UW_DW_B = (/ 0.000, 0.000, 0.000, 0.000, 0.000, 0.005, 0.100, 0.250, 0.700, 0.950, &
+    !                       10     11     12     13     14     15     16
+                         & 0.950, 0.900, 0.850, 0.750, 0.700, 0.650, 0.650 /)
+  ELSEIF ( CA_PROB == 'NOWIND' ) THEN
+    ! equal probabilities for UW/DW
+    !                        0      1      2      3      4      5      6      7      8      9
+    RPROB_FUN_FERT_S  = (/ 0.000, 0.250, 0.600, 0.950, 0.950, 0.950, 0.800, 0.650, 0.500, 0.000, &
+    !                       10     11     12     13     14     15     16
+                         & 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000 /)
+    !                        0      1      2      3      4      5      6      7      8      9
+    RPROB_FUN_UW_DW_S = (/ 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, &
+    !                       10     11     12     13     14     15     16
+                         & 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000 /)
+    !                        0      1      2      3      4      5      6      7      8      9
+    RPROB_FUN_FERT_B  = (/ 0.000, 0.250, 0.950, 0.950, 0.700, 0.600, 0.300, 0.150 , 0.000, 0.000, &
+    !                       10     11     12     13     14     15     16
+                         & 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000 /)
+    !                        0      1      2      3      4      5      6      7      8      9
+    RPROB_FUN_UW_DW_B = (/ 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, &
+    !                       10     11     12     13     14     15     16
+                         & 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000 /)
+  ELSEIF ( CA_PROB == 'GOL' ) THEN
+    ! Deterministic rules, following 'the game of life'
+    !                        0      1      2      3      4      5      6      7      8      9
+    RPROB_FUN_FERT_S  = (/ 0.000, 0.000, 1.000, 1.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, &
+    !                       10     11     12     13     14     15     16
+                         & 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000 /)
+    !                        0      1      2      3      4      5      6      7      8      9
+    RPROB_FUN_UW_DW_S = (/ 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, &
+    !                       10     11     12     13     14     15     16
+                         & 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000 /)
+    !                        0      1      2      3      4      5      6      7      8      9
+    RPROB_FUN_FERT_B  = (/ 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 0.000 , 0.000, 0.000, &
+    !                       10     11     12     13     14     15     16
+                         & 0.000, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000 /)
+    !                        0      1      2      3      4      5      6      7      8      9
+    RPROB_FUN_UW_DW_B = (/ 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, &
+    !                       10     11     12     13     14     15     16
+                         & 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000 /)
+  ENDIF
 
  IF (.NOT. LSLAG) LCUCONV_CA=.FALSE.
 

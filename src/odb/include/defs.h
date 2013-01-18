@@ -128,7 +128,7 @@ PRIVATE char msg[MAXLINE];
   } else { \
     fprintf(stderr,"[%s:%d] : ", __FILE__, __LINE__); \
   } \
-  fprintf(stderr,s); \
+  fprintf(stderr,"%s",s);			\
 }
 
 #define PRTMSG3(s,filename,lineno) \
@@ -144,7 +144,7 @@ PRIVATE char msg[MAXLINE];
             __FILE__, __LINE__, \
             filename, lineno); \
   } \
-  fprintf(stderr,s); \
+  fprintf(stderr,"%s",s);			\
 }
 
 #define YYwarn(rc,s) { \

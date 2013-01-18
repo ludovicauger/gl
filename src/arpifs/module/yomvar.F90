@@ -98,6 +98,7 @@ SAVE
 ! LANOBS  : .T. ===> Compute and Store in ODB the analysis sensitivity to observations
 ! LWREINI : .T. ===> write perturbed initial file for LELAM and not LTEST
 ! LWRIBVEC: .T. ===> write random background vectors to files
+! LWRIBVEC_FULL: .T. ===> write random background vectors to gribfull files
 ! LREABVEC: .T. ===> read  random background vectors from files
 ! LWRIEVEC: .T. ===> write eigenvectors of the Hessian to files
 ! NWRIEVEC: Maximum number of Hessian eigenvectors to write
@@ -287,6 +288,7 @@ LOGICAL :: L_INFO_CONVERGENCE
 LOGICAL :: LTWBGV
 LOGICAL :: LTWCGL
 LOGICAL :: LWRIBVEC
+LOGICAL :: LWRIBVEC_FULL
 LOGICAL :: LREABVEC
 LOGICAL :: LWRIEVEC
 LOGICAL :: LEVECCNTL

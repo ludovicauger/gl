@@ -1,5 +1,5 @@
 !     ######spl
-       SUBROUTINE TRIDIAG_THERMO(PVARM,PF,PDFDDTDZ,PTSTEP,PIMPL,  &
+       SUBROUTINE TRIDIAG_THERMO(KKA,KKU,KKL,PVARM,PF,PDFDDTDZ,PTSTEP,PIMPL,  &
                                  PDZZ,PRHODJ,PVARP             )
        USE PARKIND1, ONLY : JPRB
        USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -121,6 +121,9 @@ IMPLICIT NONE
 !
 !*       0.1 declarations of arguments
 !
+INTEGER,              INTENT(IN)   :: KKA     !near ground array index  
+INTEGER,              INTENT(IN)   :: KKU     !uppest atmosphere array index
+INTEGER,              INTENT(IN)   :: KKL     !vert. levels type 1=MNH -1=ARO
 REAL, DIMENSION(:,:,:), INTENT(IN) :: PVARM   ! variable at t-1      at mass point
 REAL, DIMENSION(:,:,:), INTENT(IN) :: PF      ! flux in dT/dt=-dF/dz at flux point
 REAL, DIMENSION(:,:,:), INTENT(IN) :: PDFDDTDZ! dF/d(dT/dz)          at flux point
@@ -141,8 +144,10 @@ REAL, DIMENSION(SIZE(PVARM,1),SIZE(PVARM,2),SIZE(PVARM,3))  :: ZY ,ZGAM
                                          ! RHS of the equation, 3D work array
 REAL, DIMENSION(SIZE(PVARM,1),SIZE(PVARM,2))                :: ZBET
                                          ! 2D work array
-INTEGER                              :: JK            ! loop counter
-INTEGER                              :: IKB,IKE       ! inner vertical limits
+INTEGER             :: JK            ! loop counter
+INTEGER             :: IKB,IKE       ! inner vertical limits
+INTEGER             :: IKT          ! array size in k direction
+INTEGER             :: IKTB,IKTE    ! start, end of k loops in physical domain 
 !
 ! ---------------------------------------------------------------------------
 !                                              
@@ -151,10 +156,14 @@ INTEGER                              :: IKB,IKE       ! inner vertical limits
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('TRIDIAG_THERMO',0,ZHOOK_HANDLE)
-IKB=1+JPVEXT
-IKE=SIZE(PVARM,3)-JPVEXT 
+IKT=SIZE(PVARM,3)          
+IKTB=1+JPVEXT              
+IKTE=IKT-JPVEXT
+IKB=KKA+JPVEXT*KKL
+IKE=KKU-JPVEXT*KKL
+
 !
-ZMZM_RHODJ  = MZM(PRHODJ)
+ZMZM_RHODJ  = MZM(KKA,KKU,KKL,PRHODJ)
 ZRHODJ_DFDDTDZ_O_DZ2 = ZMZM_RHODJ*PDFDDTDZ/PDZZ**2
 !
 ZA=0.
@@ -166,27 +175,27 @@ ZY=0.
 !*      2.  COMPUTE THE RIGHT HAND SIDE
 !           ---------------------------
 !
-ZY(:,:,IKB) = PRHODJ(:,:,IKB)*PVARM(:,:,IKB)/PTSTEP              &
-    - ZMZM_RHODJ(:,:,IKB+1) * PF(:,:,IKB+1)/PDZZ(:,:,IKB+1)           &
-    + ZMZM_RHODJ(:,:,IKB  ) * PF(:,:,IKB  )/PDZZ(:,:,IKB  )           &
-    + ZRHODJ_DFDDTDZ_O_DZ2(:,:,IKB+1) * PIMPL * PVARM(:,:,IKB+1)&
-    - ZRHODJ_DFDDTDZ_O_DZ2(:,:,IKB+1) * PIMPL * PVARM(:,:,IKB  )
+ZY(:,:,IKB) = PRHODJ(:,:,IKB)*PVARM(:,:,IKB)/PTSTEP                  &
+    - ZMZM_RHODJ(:,:,IKB+KKL) * PF(:,:,IKB+KKL)/PDZZ(:,:,IKB+KKL)    &
+    + ZMZM_RHODJ(:,:,IKB  ) * PF(:,:,IKB  )/PDZZ(:,:,IKB  )          &
+    + ZRHODJ_DFDDTDZ_O_DZ2(:,:,IKB+KKL) * PIMPL * PVARM(:,:,IKB+KKL) &
+    - ZRHODJ_DFDDTDZ_O_DZ2(:,:,IKB+KKL) * PIMPL * PVARM(:,:,IKB  )
 !
-DO JK=IKB+1,IKE-1
-  ZY(:,:,JK) = PRHODJ(:,:,JK)*PVARM(:,:,JK)/PTSTEP               &
-    - ZMZM_RHODJ(:,:,JK+1) * PF(:,:,JK+1)/PDZZ(:,:,JK+1)              &
-    + ZMZM_RHODJ(:,:,JK  ) * PF(:,:,JK  )/PDZZ(:,:,JK  )              &
-    + ZRHODJ_DFDDTDZ_O_DZ2(:,:,JK+1) * PIMPL * PVARM(:,:,JK+1)  &
-    - ZRHODJ_DFDDTDZ_O_DZ2(:,:,JK+1) * PIMPL * PVARM(:,:,JK  )  &
-    - ZRHODJ_DFDDTDZ_O_DZ2(:,:,JK  ) * PIMPL * PVARM(:,:,JK  )  &
-    + ZRHODJ_DFDDTDZ_O_DZ2(:,:,JK  ) * PIMPL * PVARM(:,:,JK-1)
+DO JK=IKTB+1,IKTE-1
+  ZY(:,:,JK) = PRHODJ(:,:,JK)*PVARM(:,:,JK)/PTSTEP                 &
+    - ZMZM_RHODJ(:,:,JK+KKL) * PF(:,:,JK+KKL)/PDZZ(:,:,JK+KKL)     &
+    + ZMZM_RHODJ(:,:,JK  ) * PF(:,:,JK  )/PDZZ(:,:,JK  )           &
+    + ZRHODJ_DFDDTDZ_O_DZ2(:,:,JK+KKL) * PIMPL * PVARM(:,:,JK+KKL) &
+    - ZRHODJ_DFDDTDZ_O_DZ2(:,:,JK+KKL) * PIMPL * PVARM(:,:,JK  )   &
+    - ZRHODJ_DFDDTDZ_O_DZ2(:,:,JK    ) * PIMPL * PVARM(:,:,JK  )   &
+    + ZRHODJ_DFDDTDZ_O_DZ2(:,:,JK    ) * PIMPL * PVARM(:,:,JK-KKL)
 END DO
 ! 
-ZY(:,:,IKE) = PRHODJ(:,:,IKE)*PVARM(:,:,IKE)/PTSTEP              &
-    - ZMZM_RHODJ(:,:,IKE+1) * PF(:,:,IKE+1)/PDZZ(:,:,IKE+1)           &
-    + ZMZM_RHODJ(:,:,IKE  ) * PF(:,:,IKE  )/PDZZ(:,:,IKE  )           &
-    - ZRHODJ_DFDDTDZ_O_DZ2(:,:,IKE ) * PIMPL * PVARM(:,:,IKE  ) &
-    + ZRHODJ_DFDDTDZ_O_DZ2(:,:,IKE ) * PIMPL * PVARM(:,:,IKE-1)
+ZY(:,:,IKE) = PRHODJ(:,:,IKE)*PVARM(:,:,IKE)/PTSTEP               &
+    - ZMZM_RHODJ(:,:,IKE+KKL) * PF(:,:,IKE+KKL)/PDZZ(:,:,IKE+KKL) &
+    + ZMZM_RHODJ(:,:,IKE  ) * PF(:,:,IKE  )/PDZZ(:,:,IKE  )       &
+    - ZRHODJ_DFDDTDZ_O_DZ2(:,:,IKE ) * PIMPL * PVARM(:,:,IKE  )   &
+    + ZRHODJ_DFDDTDZ_O_DZ2(:,:,IKE ) * PIMPL * PVARM(:,:,IKE-KKL)
 !
 !
 !*       3.  INVERSION OF THE TRIDIAGONAL SYSTEM
@@ -198,15 +207,15 @@ IF ( PIMPL > 1.E-10 ) THEN
 !            --------------
 !
   ZB(:,:,IKB) =   PRHODJ(:,:,IKB)/PTSTEP                   &
-                - ZRHODJ_DFDDTDZ_O_DZ2(:,:,IKB+1) * PIMPL
-  ZC(:,:,IKB) =   ZRHODJ_DFDDTDZ_O_DZ2(:,:,IKB+1) * PIMPL
+                - ZRHODJ_DFDDTDZ_O_DZ2(:,:,IKB+KKL) * PIMPL
+  ZC(:,:,IKB) =   ZRHODJ_DFDDTDZ_O_DZ2(:,:,IKB+KKL) * PIMPL
 
-  DO JK=IKB+1,IKE-1
+  DO JK=IKTB+1,IKTE-1
     ZA(:,:,JK) =   ZRHODJ_DFDDTDZ_O_DZ2(:,:,JK  ) * PIMPL
     ZB(:,:,JK) =   PRHODJ(:,:,JK)/PTSTEP                   &
-                 - ZRHODJ_DFDDTDZ_O_DZ2(:,:,JK+1) * PIMPL &
+                 - ZRHODJ_DFDDTDZ_O_DZ2(:,:,JK+KKL) * PIMPL &
                  - ZRHODJ_DFDDTDZ_O_DZ2(:,:,JK  ) * PIMPL
-    ZC(:,:,JK) =   ZRHODJ_DFDDTDZ_O_DZ2(:,:,JK+1) * PIMPL
+    ZC(:,:,JK) =   ZRHODJ_DFDDTDZ_O_DZ2(:,:,JK+KKL) * PIMPL
   END DO
 
   ZA(:,:,IKE) =   ZRHODJ_DFDDTDZ_O_DZ2(:,:,IKE  ) * PIMPL
@@ -220,32 +229,32 @@ IF ( PIMPL > 1.E-10 ) THEN
   PVARP(:,:,IKB) = ZY(:,:,IKB) / ZBET(:,:)
 
   !
-  DO JK = IKB+1,IKE-1
-    ZGAM(:,:,JK) = ZC(:,:,JK-1) / ZBET(:,:)  
+  DO JK = IKB+KKL,IKE-KKL,KKL
+    ZGAM(:,:,JK) = ZC(:,:,JK-KKL) / ZBET(:,:)  
                                                     ! gam(k) = c(k-1) / bet
     ZBET(:,:)    = ZB(:,:,JK) - ZA(:,:,JK) * ZGAM(:,:,JK)
                                                     ! bet = b(k) - a(k)* gam(k)  
-    PVARP(:,:,JK)= ( ZY(:,:,JK) - ZA(:,:,JK) * PVARP(:,:,JK-1) ) / ZBET(:,:)
+    PVARP(:,:,JK)= ( ZY(:,:,JK) - ZA(:,:,JK) * PVARP(:,:,JK-KKL) ) / ZBET(:,:)
                                         ! res(k) = (y(k) -a(k)*res(k-1))/ bet 
   END DO 
   ! special treatment for the last level
-  ZGAM(:,:,IKE) = ZC(:,:,IKE-1) / ZBET(:,:) 
+  ZGAM(:,:,IKE) = ZC(:,:,IKE-KKL) / ZBET(:,:) 
                                                     ! gam(k) = c(k-1) / bet
   ZBET(:,:)     = ZB(:,:,IKE) - ZA(:,:,IKE) * ZGAM(:,:,IKE)
                                                     ! bet = b(k) - a(k)* gam(k)  
-  PVARP(:,:,IKE)= ( ZY(:,:,IKE) - ZA(:,:,IKE) * PVARP(:,:,IKE-1) ) / ZBET(:,:)
+  PVARP(:,:,IKE)= ( ZY(:,:,IKE) - ZA(:,:,IKE) * PVARP(:,:,IKE-KKL) ) / ZBET(:,:)
                                        ! res(k) = (y(k) -a(k)*res(k-1))/ bet 
 !
 !*       3.3 going down
 !            ----------
 !
-  DO JK = IKE-1,IKB,-1
-    PVARP(:,:,JK) = PVARP(:,:,JK) - ZGAM(:,:,JK+1) * PVARP(:,:,JK+1)
+  DO JK = IKE-KKL,IKB,-1*KKL
+    PVARP(:,:,JK) = PVARP(:,:,JK) - ZGAM(:,:,JK+KKL) * PVARP(:,:,JK+KKL)
   END DO
 !
 ELSE
 ! 
-  PVARP(:,:,IKB:IKE) = ZY(:,:,IKB:IKE) * PTSTEP / PRHODJ(:,:,IKB:IKE)
+  PVARP(:,:,IKTB:IKTE) = ZY(:,:,IKTB:IKTE) * PTSTEP / PRHODJ(:,:,IKTB:IKTE)
 !
 END IF 
 !
@@ -253,8 +262,8 @@ END IF
 !*       4.  FILL THE UPPER AND LOWER EXTERNAL VALUES
 !            ----------------------------------------
 !
-PVARP(:,:,IKB-1)=PVARP(:,:,IKB)
-PVARP(:,:,IKE+1)=PVARP(:,:,IKE)
+PVARP(:,:,KKA)=PVARP(:,:,IKB)
+PVARP(:,:,KKU)=PVARP(:,:,IKE)
 !
 !-------------------------------------------------------------------------------
 !

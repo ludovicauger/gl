@@ -215,7 +215,6 @@ PUBLIC void
 codb_analysis_datetime_(int *date_out, int *time_out)
 {
   int Date=19700101, Time=000000;
-  char buf[80];
   char *env_date, *env_time;
   boolean valid_date = 0;
   
@@ -239,8 +238,6 @@ codb_analysis_datetime_(int *date_out, int *time_out)
     }
   }
   
-  sprintf(buf,"%8.8d %6.6d", &Date, &Time);
-
   if (date_out) *date_out = Date;
   if (time_out) *time_out = Time;
 

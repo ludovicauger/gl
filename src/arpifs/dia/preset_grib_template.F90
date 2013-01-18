@@ -1,12 +1,16 @@
 SUBROUTINE PRESET_GRIB_TEMPLATE(CDTYPE)
 
+! No heading title ??
+!      R. El Khatib : 01-Mar-2012 LFPOS => NFPOS
+
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE PARDIM   , ONLY : JPMXLE    ,JPMXGL
 USE IOSTREAM_MIX, ONLY : NGRIB_HANDLE_SH, NGRIB_HANDLE_SH_ML, NGRIB_HANDLE_GG,&
  & NGRIB_HANDLE_GG_ML
 USE GRIB_API_INTERFACE, ONLY : IGRIB_NEW_FROM_TEMPLATE,IGRIB_SET_VALUE
-USE YOMCT0   , ONLY : CNMEXP, LFPOS, CFCLASS, NCYCLE, &
+USE YOMCT0   , ONLY : CNMEXP, NFPOS, CFCLASS, NCYCLE, &
  & LOBSC1   ,CTYPE    ,NSTEPINI,NCONF
+USE YOMCT0B  , ONLY : LECMWF 
 USE YOMDIM   , ONLY : NDGLG    ,NDLON , NFLEVG ,NSMAX
 USE YOMCST   , ONLY : RPI
 USE YOMGEM   , ONLY : NLOENG   ,VBH      ,VAH      ,NSTTYP   ,&
@@ -73,7 +77,11 @@ END SELECT
 CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'type',CTYPE)
 CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'localDefinitionNumber',NLOCGRB)
 
-IF(LFPOS) THEN
+IF(LECMWF .AND. NFPOS /= 0) THEN
+! "overwrite" templates with fullpos variables.
+! It supposes that pp data and historical data will not be written out in the
+! same configuration, unless they are both of the same geometry.
+! I would rather recommend to move this subroutine to the I/Os. REK.
   ISMAX = NFPMAX(1)
   ILATS = NLAT(1)
   ILONS = NLON(1)
@@ -100,6 +108,7 @@ ELSE
   ZVERT(IFLEV+2:2*(IFLEV+1)) = VBH(0:IFLEV)
 ENDIF
 
+ISHOUR=3600
 
 IDGNH =(ILATS+1)/2
 CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'generatingProcessIdentifier',NCYCLE)
@@ -127,8 +136,6 @@ ELSE
   ISSSSS=NSSSSS
 ENDIF
 !*       1.0.2  CHANGE GRIB HEADERS TO WRITE FC IF VAREPS
-
-ISHOUR=3600
 
 IF(LVAREPS.AND.(NLEG >= 2)) THEN
 

@@ -1,6 +1,6 @@
 !OCL  NOEVAL
 SUBROUTINE CPDYSLDIA(KPROMA,LDFSTEP,KSTART,KPROF,KFLEV,&
- & PGEMU,PGSQM2,PCOLON,PSP,PDELP,PRESF,PT,PGFL,PEXTRA)
+ & YDGSGEOM,YDCSGEOM,PSP,PDELP,PRESF,PT,PGFL,PEXTRA)
 
 !**** *CPDYSLDIA* - COMPUTATION OF semi-Lagrangian diagnostics
 
@@ -23,10 +23,8 @@ SUBROUTINE CPDYSLDIA(KPROMA,LDFSTEP,KSTART,KPROF,KFLEV,&
 !        KFLEV     : vertical dimension.
 !        KSTART    : first element of work.
 !        KPROF     : last element of work.
-!        PGEMU     : sinus of the grid-point geographical latitude.
-!        PGSQM2    : cosine of the grid-point geographical latitude.
-!        PCOLON    : cosine of the grid-point longitude on the
-!                    computational sphere.
+!        YDGSGEOM  : structure for geographical sphere horizontal geometry.
+!        YDCSGEOM  : structure for computational sphere horizontal geometry.
 !        PSP       : log(prehyds).
 !        PDELP     : hydrostatic pressure depth of layers.
 !        PRESF     : hydrostatic pressure "prehyd" at full levels.
@@ -59,6 +57,7 @@ SUBROUTINE CPDYSLDIA(KPROMA,LDFSTEP,KSTART,KPROF,KFLEV,&
 ! Modifications
 ! -------------
 !  K. Yessad (May 2009): cleanings + improve comments.
+!  K. Yessad (Dec 2011): use YDGSGEOM and YDCSGEOM.
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -70,7 +69,8 @@ USE YOMCST   , ONLY : RA, RPI, RD, RG
 USE YOMCVER  , ONLY : LVERTFE
 USE YOM_YGFL , ONLY : YGFL, YSLDIA, YSLDIA_NL, NSLDIA
 USE YOMDYN   , ONLY : TSTEP
-USE YOMGEM   , ONLY : VDELA, VDELB, VAH, VETAH, VETAF
+USE YOMGEM   , ONLY : YRVAB    ,YRVETA   ,TCSGEOM
+USE YOMGC    , ONLY : TGSGEOM
 USE YOMDYNCORE, ONLY: RJACSLDIA, RLIPSLDIA
 USE YOMDPHY  , ONLY : NVEXTRDYN
 
@@ -83,9 +83,8 @@ LOGICAL,INTENT(IN)               :: LDFSTEP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(KPROMA) 
+TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
+TYPE(TCSGEOM)     ,INTENT(IN)    :: YDCSGEOM
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELP(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF(KPROMA,KFLEV)
@@ -292,7 +291,7 @@ IF( .NOT.LDFSTEP ) THEN
       ! and away from +/-10 degrees around 90E/W longitude
       IF( ABS(PGFL(JROF,JLEV,ITHETA0)) < 0.99_JPRB .AND. & 
        & ABS(PGFL(JROF,JLEV,ILAMBDA0)) < 0.99_JPRB ) THEN 
-        ZFAC = RA**2 * PGSQM2(JROF) &
+        ZFAC = RA**2 * YDGSGEOM%GSQM2(JROF) &
          & /(SQRT(1._JPRB-PGFL(JROF,JLEV,ILAMBDA0)**2)&
          & *SQRT(1._JPRB-PGFL(JROF,JLEV,ITHETA0)**2))
 
@@ -328,8 +327,8 @@ IF( .NOT.LDFSTEP ) THEN
       IF( ISTEST(JROF) /= 0 ) THEN
         WRITE(NULERR,*) ' POINT= ',JROF,' MAX (ALL LEVELS) JACOBIAN = ',&
          & MAXVAL(ZJDIA(JROF,1:KFLEV,IDIA))
-        WRITE(NULERR,*) ' LON  = ',ACOS(PCOLON(JROF))*180._JPRB/RPI
-        WRITE(NULERR,*) ' LAT  = ',ASIN(PGEMU(JROF))*180._JPRB/RPI
+        WRITE(NULERR,*) ' LON  = ',ACOS(YDCSGEOM%RCOLON(JROF))*180._JPRB/RPI
+        WRITE(NULERR,*) ' LAT  = ',ASIN(YDGSGEOM%GEMU(JROF))*180._JPRB/RPI
       ENDIF
     ENDDO
   ENDIF
@@ -371,8 +370,8 @@ IF( .NOT.LDFSTEP ) THEN
       IF( ISTEST(JROF) /= 0 ) THEN
         WRITE(NULERR,*) ' POINT= ',JROF,' MAX (ALL LEVELS) LIPSCHITZ = ',&
          & MAXVAL(ZJDIA(JROF,1:KFLEV,IDIA))
-        WRITE(NULERR,*) ' LON  = ',ACOS(PCOLON(JROF))*180._JPRB/RPI
-        WRITE(NULERR,*) ' LAT  = ',ASIN(PGEMU(JROF))*180._JPRB/RPI
+        WRITE(NULERR,*) ' LON  = ',ACOS(YDCSGEOM%RCOLON(JROF))*180._JPRB/RPI
+        WRITE(NULERR,*) ' LAT  = ',ASIN(YDGSGEOM%GEMU(JROF))*180._JPRB/RPI
       ENDIF
     ENDDO
   ENDIF

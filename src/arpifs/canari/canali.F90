@@ -15,6 +15,7 @@ SUBROUTINE CANALI
 !   R. El Khatib : 01-08-07 Pruning options
 !   O.Spaniel    : 03-04-15 cleaning-syntax expression
 !   E. Bazile    : 01-2007 Initialisation of RSNSA, RSNSB, RWPIA, RWPIB
+!   C. Soci      : 27-02-2012 Initialization for MESAN correlation fct.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -32,12 +33,13 @@ USE YOMCT0   , ONLY : LELAM
 USE SURFACE_FIELDS_MIX  , ONLY : YSP_CID
 USE YEMGEO   , ONLY : ELON1    ,ELON2     ,ELAT1       ,ELAT2
 USE YOMANCS  , ONLY : RDEGREES
-USE QALORI   , ONLY : RCALPH   ,RCAPRP   ,NCAMNS   ,NCAPLS   ,LCORRF
+USE QALORI   , ONLY : RCALPH   ,RCAPRP   ,NCAMNS   ,NCAPLS   ,LCORRF   ,&
+ & LMESCAN, LVARSIGO, LCORGRADT
 USE QACTEX   , ONLY : LAEINC   ,LAEOMF   , &
  & LAEOMN   ,LAECHK   ,LAEPDS   ,LAEUVT   ,LAEHUM   ,&
  & LAET2M   ,LAEH2M   ,LAEV1M   ,LAESNM   ,LAESST   ,LECSST   ,&
  & LAEICS   ,LAECDS   ,LAESTU   ,LAESTA   ,LAEWIO   ,&
- & LAERFO   ,LVERAL   ,LAEUPFLG ,&
+ & LAERFO   ,LVERAL   ,LAEUPFLG ,LAEICS_SX,&
  & NAEINC   ,RCLIMCA  ,RCLISST  ,NSSTLIS  ,NSEAICE  ,&
  & RSNSA    ,RSNSB    ,RWPIA    ,RWPIB
 USE QACTAN   , ONLY : NCANLI   ,NCANLS   ,LANMASK  ,ALATNB   ,ALATSB   ,&
@@ -86,6 +88,9 @@ RCAPRP=0.0_JPRB
 NCAMNS=0
 NCAPLS=0
 LCORRF=.FALSE.
+LMESCAN=.FALSE.
+LVARSIGO=.FALSE.
+LCORGRADT=.TRUE.
 
 !  - 1.2 -  lecture de NALORI
 
@@ -94,7 +99,7 @@ READ (NULNAM,NALORI,ERR=701,END=713)
 
 !  - 1.3 -  impression de NALORI
 
-WRITE (NULOUT,811) RCALPH, LCORRF
+WRITE (NULOUT,811) RCALPH, LCORRF, LMESCAN, LVARSIGO, LCORGRADT
 
 !--------------------------------------------------------------------
 !  - 2 -  Initialisation et impression de NACTEX.
@@ -116,6 +121,7 @@ LAESNM  = .FALSE.
 LAESST  = .FALSE.
 LECSST  = .FALSE.
 LAEICS  = .FALSE.
+LAEICS_SX  = .FALSE.
 LAECDS  = .FALSE.
 LAESTU  = .FALSE.
 LAESTA  = .FALSE.
@@ -148,7 +154,7 @@ ENDIF
 WRITE (NULOUT,802) LAEINC , LAEOMF , LAEOMN , LAECHK , LAEPDS ,&
  & LAEUVT , LAEHUM , LAET2M , LAEH2M , LAEV1M ,&
  & LAESNM  
-WRITE (NULOUT,803) LAESST , LECSST , LAEICS , LAECDS , LAESTU , LAESTA ,&
+WRITE (NULOUT,803) LAESST, LECSST, LAEICS, LAEICS_SX, LAECDS, LAESTU, LAESTA,&
  & LAEWIO , LAERFO , LVERAL , NAEINC , RCLIMCA,&
  & RCLISST, NSSTLIS, NSEAICE , RSNSA, RSNSB, RWPIA, RWPIB 
 
@@ -558,6 +564,7 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
  & ' LAESST  = analyse temperature surface mer        :   .',L1,'.',/,&
  & ' LECSST  = use of ECMWF SST                       :   .',L1,'.',/,&
  & ' LAEICS  = initialisation champs de surface       :   .',L1,'.',/,&
+ & ' LAEICS_SX = initialisation surface par SURFEX    :   .',L1,'.',/,&
  & ' LAECDS  = calcul champs diagnostics surface      :   .',L1,'.',/,&
  & ' LAESTU  = utilisation de stat. assimilees        :   .',L1,'.',/,&
  & ' LAESTA  = assimilation des statistiques          :   .',L1,'.',/,&
@@ -598,7 +605,10 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
 811 FORMAT(/,' Impression de QALORI ',/,&
  & ' -------------------- ',/,&
  & ' RCALPH = alpha                                   : ',F6.2,/,&
- & ' LCORRF = nouvelle fonction correlation pour T2m/H2m : .',L1,'.')  
+ & ' LCORRF = nouvelle fonction correlation pour T2m/H2m : .',L1,'.',/,&
+ & ' LMESCAN= MESAN fonction correlation dans CANARI pour T2m/H2m : .',L1,'.',/,&
+ & ' LVARSIGO= Variable Sigma_o pour T2m : .',L1,'.',/,&
+ & ' LCORGRADT= Correction avec le grad T standard   : .',L1,'.')
 
 812 FORMAT(/,' Impression de QAMCOK ',/,&
  & ' -------------------- ',/,&

@@ -505,7 +505,7 @@ ODBc_new_res(const char *label, const char *file, int lineno,
   CALLOC(newres, 1);
 
   if (fp_echo && label) {
-    ODB_fprintf(fp_echo,"ODBc_new_res => %s (%s:%d) : addr=0x%x "
+    ODB_fprintf(fp_echo,"ODBc_new_res => %s (%s:%d) : addr=%p "
 		"nrows=%d, ncols=%d, nra=%d, row_wise=%s, poolno=%d\n",
 		label, file, lineno, newres,
 		nrows, ncols, nra, row_wise ? "true" : "false", poolno);
@@ -575,7 +575,7 @@ ODBc_merge_res(const char *label, const char *file, int lineno,
   } /* while (r) */
 
   if (fp_echo && label) {
-    ODB_fprintf(fp_echo,"ODBc_merge_res => %s (%s:%d) : addr=0x%x, info=0x%x "
+    ODB_fprintf(fp_echo,"ODBc_merge_res => %s (%s:%d) : addr=%p, info=%p "
 		"nrows=%d, ncols=%d, chain_len=%d, row_wise=%s\n",
 		label, file, lineno, res, info,
 		nrows, ncols, chain_len, row_wise ? "true" : "false");
@@ -707,7 +707,7 @@ ODBc_DebugPrintRes(const char *when, const result_t *r)
 	    when, r->nrows_out, r->ncols_out, r->nra, r->row_wise ? "true" : "false");
     u.res = (result_t *)r; /* not changing the const value, though */
     fprintf(fp_echo,
-	    "ODBc_DebugPrintRes: u.res = 0x%x, u.alias = %.14g, u.i[0:1] = (%d, %d)\n",
+	    "ODBc_DebugPrintRes: u.res = %p, u.alias = %.14g, u.i[0:1] = (%d, %d)\n",
 	    u.res, u.alias, u.i[0], u.i[1]);
     maxrows = MIN(100,r->nrows_out);
     for (j=0; j<maxrows; j++) {
@@ -1359,7 +1359,7 @@ ODBc_unget_data(void *Result)
       if (res->mem) FREE(res->mem);
       if (res->d) FREE(res->d);
       if (res->backup_file) FREE(res->backup_file);
-      ODB_fprintf(fp_echo,"ODBc_unget_data: releasing res @ 0x%x [#%d] : %d %d-byte words\n", 
+      ODB_fprintf(fp_echo,"ODBc_unget_data: releasing res @ %p [#%d] : %d %d-byte words\n", 
 		  res, ++cnt, res->nmem, sizeof(*res->mem));
       FREE(res);
       res = nextres;
@@ -1376,8 +1376,8 @@ ODBc_remove_duplicates(void *Result, const int keys[], int n_keys)
   result_t *res = Result;
   FILE *fp_echo = ODBc_get_debug_fp();
   DRHOOK_START(ODBc_remove_duplicates);
-  ODB_fprintf(fp_echo, "ODBc_remove_duplicates(): res @ 0x%x, "
-	      "res->nrows_out = %d, keys @ 0x%x, n_keys = %d\n",
+  ODB_fprintf(fp_echo, "ODBc_remove_duplicates(): res @ %p, "
+	      "res->nrows_out = %d, keys @ %p, n_keys = %d\n",
 	      res, res ? res->nrows_out : -1,
 	      keys, n_keys);
 #if 0
@@ -1640,7 +1640,7 @@ PrintData(const char *filename, FILE *fp, void *Result,
 
       ODB_fprintf(fp_echo,
 		  "is_netcdf: row_wise=%d, nra=%d, nrows=%d, ncols=%d, poolno=%d, "
-		  "nrows_in=%d, ncols_in=%d, res->next=0x%x, konvert=%d\n",
+		  "nrows_in=%d, ncols_in=%d, res->next=%p, konvert=%d\n",
 		  row_wise, nra, nrows, ncols, poolno,
 		  res->nrows_in, res->nrows_out, res->next, konvert);
 
@@ -2697,7 +2697,7 @@ ODBc_sort(void *Result, const int Keys_override[], int Nkeys_override)
 	    if (iret != nrows) {
 	      fprintf(stderr,"***Error in ODBc_sort(): "
 		      "Multikeysort has failed : iret = %d, "
-		      "expecting nrows=%d (ncols=%d, nra=%d, memptr=0x%x, nidx=%d)\n",
+		      "expecting nrows=%d (ncols=%d, nra=%d, memptr=%p, nidx=%d)\n",
 		      iret, nrows, ncols, nra, newres->mem, nidx);
 	      RAISE(SIGABRT);
 	    }
@@ -2994,7 +2994,7 @@ ODBc_aggr(void *Result, int phase_id)
 #if 0
 		  ODB_fprintf(fp_echo,
 			      "ii=%d, j=%d : before codb_calc_aggr_(phase_id=%d): i2nd=%d, "
-			      "info->colaux[%d] = %d, dtmp=0x%x, daux=0x%x, nr=%d\n",
+			      "info->colaux[%d] = %d, dtmp=%p, daux=%p, nr=%d\n",
 			      ii, j, phase_id, i2nd, j, info->colaux[j], dtmp, daux, nr);
 #endif
 		  codb_calc_aggr_(&phase_id, &aggrfuncflag, &i2nd, tmpval, &nr, dtmp, daux);
@@ -3054,7 +3054,7 @@ ODBc_print_file(FILE *fp_out, int *fpunit,
   DRHOOK_START(ODBc_print_file);
 
   ODB_fprintf(fp_echo,
-	      "<ODBc_print_file(fp_out=0x%x [stdout=0x%x], fpunit=(%d @ 0x%x), first_time=%s\n"
+	      "<ODBc_print_file(fp_out=%p [stdout=%p], fpunit=(%d @ %p), first_time=%s\n"
 	      "\toutfile='%s', format='%s', poolno=%d, view='%s')\n",
 	      fp_out, stdout, iounit, fpunit,
 	      first_time ? "true" : "false",
@@ -3140,7 +3140,7 @@ ODBc_print_file(FILE *fp_out, int *fpunit,
   if (fpunit) *fpunit = iounit;
 
   ODB_fprintf(fp_echo,
-	      ">ODBc_print_file(fp_out=0x%x [stdout=0x%x], fpunit=(%d @ 0x%x) ...)\n"
+	      ">ODBc_print_file(fp_out=%p [stdout=%p], fpunit=(%d @ %p) ...)\n"
 	      "\t>reopen_per_view=%s, reopen_per_pool=%s, use_gzip_pipe=%s\n",
 	      fp_out, stdout,
 	      iounit, fpunit,

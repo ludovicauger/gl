@@ -16,6 +16,8 @@ MODULE varbc_pred
 !   G. Mozdzynski 03-Jun-2009 VarBC reproducibility rework
 !   10-Jun-2008  Alan Geer   Calculate predictor covariances by obgroup
 !   26-Feb-2010  T. Wilhelmsson  More VarBC reproducibility rework
+!   P. Poli     2011/03/03   Surface observation predictors
+!   R. El Khatib 08-Mar-2012 Memory savings (avoid static arrays, please)
 !------------------------------------------------------------------------
 
 USE parkind1  , ONLY : JPIM, JPRB, JPIB
@@ -84,9 +86,9 @@ INTEGER(KIND=JPIM), PARAMETER :: npredcs_airep( 1) = (/0                        
 
 ! Arrays for computing predictor statistics
 ! -----------------------------------------
-INTEGER(KIND=JPIM) :: mpredxcnt(0:jpmxnpred,0:jpmxnpred,1:jpmxngroup)
-REAL(KIND=JPRB)    :: apredmean(0:jpmxnpred,1:jpmxngroup)
-REAL(KIND=JPRB)    :: apredxcov(0:jpmxnpred,0:jpmxnpred,1:jpmxngroup)
+INTEGER(KIND=JPIM), ALLOCATABLE  :: mpredxcnt(:,:,:)
+REAL(KIND=JPRB),    ALLOCATABLE  :: apredmean(:,:)
+REAL(KIND=JPRB),    ALLOCATABLE  :: apredxcov(:,:,:)
 
 ! Extra arrays for computing reproducible predictor statistics
 ! ------------------------------------------------------------

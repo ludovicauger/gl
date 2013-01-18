@@ -19,9 +19,13 @@ MODULE VARBC_setup
 !   Alan Geer      07-Sep-2009 Predictor covariances calculated by obgroup
 !   Guidard     2010/02/03  Enable optional filename and add copy method
 !   T. Wilhelmsson 08-Mar-2010 More VarBC reproducibility rework
-!------------------------------------------------------------------------
-
-USE parkind1, ONLY : JPIM, JPRB, JPIB
+!   Alan Geer      26-Jul-2010 Allow histogram computation after screening (mode-based)
+!   P. Lopez     27-Sep-2010 Added case of ground-based precipitation obs.
+!   Poli        2011/03/03  Added class for surface observations, and, for all classes: 
+!                           option to coldstart and specification of QC parameters
+!   R. El Khatib 08-Mar-2012 Memory savings (avoid static arrays, please)
+!--------------------------------------------------------------------------------------
+USE parkind1, ONLY : JPIM, JPRB
 USE yomhook , ONLY : LHOOK, DR_HOOK
 USE yomdimo , ONLY : NOBTOT
 USE yomct0  , ONLY : LSCREEN, LIFSTRAJ, NPROC, CNMEXP
@@ -224,6 +228,10 @@ IF (lhook) CALL dr_hook(myname,0,zhook_handle)
 CALL GSTATS(1978,0)
 
 WRITE(nulout,'(/,a)') myname//': Setting up variational bias correction (VarBC)'
+
+ALLOCATE(mpredxcnt(0:jpmxnpred,0:jpmxnpred,1:jpmxngroup))
+ALLOCATE(apredmean(0:jpmxnpred,1:jpmxngroup))
+ALLOCATE(apredxcov(0:jpmxnpred,0:jpmxnpred,1:jpmxngroup))
 
 IF (PRESENT(cdfilename)) THEN
   CALL load_table(cdfilename)

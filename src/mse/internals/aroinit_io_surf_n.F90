@@ -37,6 +37,9 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
+USE MODI_GET_SURF_MASK_n
+USE MODI_GET_TYPE_DIM_n
+USE MODI_INIT_IO_SURF_FA_n
 !
 USE MODD_IO_SURF_ARO, ONLY : COUT, NLUOUT,                  &
          NMASK, CMASK, CSTORAGE_TYPE, CMODE,                &

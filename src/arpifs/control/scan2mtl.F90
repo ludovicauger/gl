@@ -32,12 +32,6 @@ SUBROUTINE SCAN2MTL(CDCONF)
 
 !     Modifications.
 !     --------------
-!      Modified 01-01-29 C. Temperton: Case LSPRT=.TRUE.
-!      C. Fischer   01-03-06: Merge LAM version into global code
-!      Modified 01-06-20 D.Salmond   : Introduce GP_MODEL_TL
-!      Modified 01-08-24 E. Holm     : Imported modified JGNR/I and
-!                                      unmodified EJGNRGG/I from SCAN2M
-!                                      because of new control variable for humidity
 !      Modified 02-09-30 P. Smolikova : Interface to SC2CGAP for d4 in NH
 !      C. Fischer 03-06-03 : use igpcomp/ngptot_cap in call to cobs for LAM/Jo
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
@@ -49,6 +43,11 @@ SUBROUTINE SCAN2MTL(CDCONF)
 !      H.Varella : 2010-04-20 Divergence included
 !      H. Hersbach Dec 2009: reset surface perts (moved from ec_phys_tl).
 !      O. Riviere Oct 2010: reset_spert put under lephys key
+!      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
+!      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TOROG
+!      J.Hague Mar 2011: Replace part with COBSALLTL for Observation Interpolation
+!      J.Hague Jun 2011: Add Call to COBSALL for YGOM5
+!      F. vana 19-03-2012 : all time-steps treated consistently in terms Tv -> T conversion
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -164,7 +163,7 @@ ENDIF
 !*       2.   TRAJECTORY HANDLING
 !    -------------------------------------------------------------------
 
-IF(CDCONF(5:5) /= 'L') THEN
+IF((CDCONF(5:5) /= 'L').OR. LSPRT) THEN
   IF( LTRAJGP )THEN
 !             retrieve grid-point trajectory
     IF (.NOT.ALLOCATED(GMV5)) ALLOCATE (GMV5(NPROMA,NFLEVG,YT5%NDIM,NGPBLKS))

@@ -70,6 +70,9 @@ C
       CHARACTER CDNOMF*(*), CDSTTO*(*)
       CHARACTER*(LFI%JPLSTX) CLSTTO
       CHARACTER*(LFI%JPLFTX) CLNOMF, CLNOMS
+
+      LOGICAL :: LLSAMIO
+
 C
 #include "lficom2.h"
 #include "lficom_mt.h"
@@ -82,8 +85,9 @@ C-----------------------------------------------------------------------
 C
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('LFIOUV_MT',0,ZHOOK_HANDLE)
-C
+
       LLSAMIO = .FALSE.
+
       ILSTTU=MIN0 (LEN (CLSTTO), LEN (CDSTTO))
       IREPX=0
       IRANG=0
@@ -371,9 +375,9 @@ C
            IF (IREP /= 0) GOTO 902
 #endif
         ELSE
-           OPEN (UNIT=KNUMER,FILE=CDNOMF,STATUS=CLSTTO,ERR=902,
-     S          FORM='UNFORMATTED',ACCESS='DIRECT',
-     S          RECL=ILOREC,IOSTAT=IREP)
+           OPEN (UNIT=KNUMER,FILE=CDNOMF,STATUS=CLSTTO,
+     S          ERR=902,FORM='UNFORMATTED',ACCESS='DIRECT',RECL=ILOREC,
+     S          IOSTAT=IREP)
         ENDIF
 C
       ELSE
@@ -398,13 +402,14 @@ C     2.3 - L'"OPEN" S'EST BIEN PASSE... ON ESSAIE DE RECUPERER LE NOM
 C           *SYSTEME* EVENTUEL ASSOCIE A L'UNITE LOGIQUE.
 C-----------------------------------------------------------------------
 C
+
       IF (LLSAMIO) THEN
-        CLNOMS = CDNOMF
-        LLNOMS = .TRUE.
-        IREP = 0
+         CLNOMS = CDNOMF
+         LLNOMS = .TRUE.
+         IREP = 0
       ELSE
-        INQUIRE (UNIT=KNUMER,NAMED=LLNOMS,NAME=CLNOMS,ERR=901,
-     S           IOSTAT=IREP)
+         INQUIRE (UNIT=KNUMER,NAMED=LLNOMS,NAME=CLNOMS,ERR=901,
+     S            IOSTAT=IREP)
       ENDIF
 C
       IF (LLNOMS) THEN

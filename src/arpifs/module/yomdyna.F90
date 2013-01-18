@@ -95,6 +95,8 @@ SAVE
 ! LRWSDLR2  : metric terms taken into account also in the conversions
 !             between "dver" and "w" (requires LRWSDLR=T).
 ! LRWSDLG   : vertical variations of "g" taken into account (requires LRWSDLR=T)
+! LCURVW    : takes account of inertial curvature term -(w/r) V in the RHS of wind equation,
+!             if "w" terms are activated in the Coriolis term.
 
 ! ------ 3D turbulence ------------------------------------------------------
 
@@ -103,6 +105,16 @@ SAVE
 ! ------ Dynamics diagnostics -----------------------------------------------
 
 ! LSLDIA    : switch on semi-lagrangian dynamics diagnostics
+! LRPRSLTRJ : more detailed printings in LARMES/ELARMES (SL displacement).
+
+! ------ Semi-Lagrangian scheme ---------------------------------------------
+
+! LRALTVDISP : alternate way to compute vertical displacement (semi-Lagrangian advection),
+!              in order to avoid trajectories going out of the atmosphere.
+
+! ------ Diffusive processes ------------------------------------------------
+
+! LRFRICISOTR: isotropic Rayleigh friction.
 
 ! ----------------------------------------------------------------------
 
@@ -133,8 +145,12 @@ LOGICAL :: LRWSDLW
 LOGICAL :: LRWSDLR
 LOGICAL :: LRWSDLR2
 LOGICAL :: LRWSDLG
+LOGICAL :: LCURVW
 LOGICAL :: L3DTURB
 LOGICAL :: LSLDIA
+LOGICAL :: LRPRSLTRJ
+LOGICAL :: LRALTVDISP
+LOGICAL :: LRFRICISOTR
 
 ! ----------------------------------------------------------------------
 END MODULE YOMDYNA

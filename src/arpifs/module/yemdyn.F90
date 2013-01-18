@@ -38,20 +38,20 @@ REAL(KIND=JPRB),ALLOCATABLE:: RDSVORE(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: RDSDIVE(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: RDSVDE(:,:)
 
-!===========   RADIATIVE UPPER BOUNDARY CONDITION  ============================
-
-! XKCOEF   : RUBC coefficient
-
-REAL(KIND=JPRB),ALLOCATABLE:: XKCOEF(:)
-
 !===========   SEMI-IMPLICIT SCHEME ===========================================
 
 ! LESIDG   : .F.: Semi-implicit-scheme with reduced divergence.
 !            .T.: Semi-implicit scheme with not reduced divergence.
-! ESCGMAP(3): coefficients for multiplication by (GM**2) in spectral space.
+! RTHRESIDG: threshold on RSTRET for activation of LESIDG option
 
 LOGICAL :: LESIDG
-REAL(KIND=JPRB) :: ESCGMAP(3)
+REAL(KIND=JPRB) :: RTHRESIDG
+
+!===========   LAM MODEL MASS CORRECTOR =======================================
+
+! * XMALD:  imposed dry air mass for mass corrector in LAM models
+
+REAL(KIND=JPRB) :: XMALD
 
 !===========   MISCELLANEOUS  =================================================
 

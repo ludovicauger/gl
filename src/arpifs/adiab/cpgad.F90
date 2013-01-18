@@ -74,11 +74,6 @@ SUBROUTINE CPGAD(&
 
 !     Modifications.
 !     --------------
-!      Modified 01-02-07 K. Yessad and F. Bouyssel:
-!       - adapt MF_PHYSTL to SL2TL + cleaning of MF_PHYSTL.
-!      Modified 01-07-11 by K. YESSAD: relaxation of thin layer hyp for SL2TL.
-!      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!      R. El Khatib : 01-08-07 Pruning options
 !      Modified 03-2002  J.Vivoda  interface to SC2...9 routines
 !      Modified 03-2002  J.Vivoda : PC schemes for NH dynamics (LPC_XXXX keys)
 !      Modified 02-07-09 by C. Fischer and K. Yessad (as supervisor):
@@ -103,6 +98,9 @@ SUBROUTINE CPGAD(&
 !      K. Yessad (Nov 2009): cleanings, DT/Dt now pre-computed in CPG_GP_AD.
 !      K. Yessad (Jan 2011): introduce INTDYN_MOD structures + cleanings.
 !      O.Riviere (Feb 2011): add QL/QI in TL/AD.
+!      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
+!      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
+!      K. Yessad (Nov 2011): various contributions.
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -112,11 +110,10 @@ USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMM   ,NPROMNH  , &
  &                    NFGPPC   ,NGPBLKS
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LNHDYN   ,LRETCFOU ,LPC_FULL
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : TDT      ,NCURRENT_ITER      ,SLHDA    ,SLHDD0
-USE YOMGC    , ONLY : RCORI    ,GEMU     ,GELAM    ,GM       ,NGPLAT   ,&
- & OROG     ,OROGL    ,OROGM    ,OROGLL   ,OROGMM   ,OROGLM
-USE YOMGEM   , ONLY : NGPTOT   ,RATATH   ,RATATX   ,RSTRET
-USE YOMMP    , ONLY : NASLB1   ,NSLCORE  ,NFRSTLOFF
+USE YOMDYN   , ONLY : TDT      ,NCURRENT_ITER      ,SLHDA    ,SLHDD0   ,BETADT
+USE YOMGC    , ONLY : YRGSGEOM ,YROROG
+USE YOMGEM   , ONLY : YRCSGEOM ,NGPTOT   ,RSTRET
+USE YOMMP    , ONLY : NFRSTLOFF
 USE YOMSC2   , ONLY : NFLDSLB2 ,NFLDSLB1
 USE YOM_YGFL , ONLY : YGFL, YQ
 USE YOMGFL   , ONLY : GFL      ,GFL5
@@ -192,8 +189,6 @@ REAL(KIND=JPRB) :: ZRT0L(NPROMA,NFLEVG)             ! cf. PRT0L in CPG_GP_AD.
 REAL(KIND=JPRB) :: ZRT0M(NPROMA,NFLEVG)             ! cf. PRT0M in CPG_GP_AD.
 REAL(KIND=JPRB) :: ZXYB0(NPROMA,NFLEVG,YYTXYB0%NDIM) ! cf. PXYB0 in CPG_GP_AD.
 REAL(KIND=JPRB) :: ZRTR0(NPROMNH,NFLEVG)            ! cf. PRTR0 in CPG_GP_AD.
-REAL(KIND=JPRB) :: ZSGRTL(NPROMA,NFLEVG)            ! cf. PSGRTL in CPG_GP_AD.
-REAL(KIND=JPRB) :: ZSGRTM(NPROMA,NFLEVG)            ! cf. PSGRTM in CPG_GP_AD.
 REAL(KIND=JPRB) :: ZGRAWL(NPROMNH,0:NFLEVG)         ! cf. PGRAWL in CPG_GP_AD.
 REAL(KIND=JPRB) :: ZGRAWM(NPROMNH,0:NFLEVG)         ! cf. PGRAWM in CPG_GP_AD.
 REAL(KIND=JPRB) :: ZUVH0(NPROMNH,0:NFLEVG,YYTHW0%NDIM) ! cf. PUVH0 in CPG_GP_AD.
@@ -223,7 +218,7 @@ REAL(KIND=JPRB),ALLOCATABLE :: ZGPPC5(:,:)          ! cf. PGPPC5 in CPG5_GP.
 REAL(KIND=JPRB),ALLOCATABLE :: ZSLBUF1AU(:,:)       ! local version of SLBUF1 
 
 REAL(KIND=JPRB) :: ZEPS
-REAL(KIND=JPRB) :: ZDT, ZDTPHY, ZTE
+REAL(KIND=JPRB) :: ZDT, ZDTPHY, ZTE, ZBETADT
 REAL(KIND=JPRB) :: ZDUM(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZDUMSPT(NPROMA)
 
@@ -250,8 +245,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cpg_end_ad.intfb.h"
 #include "cpg_gp_ad.intfb.h"
 #include "cpg_zero_ad.intfb.h"
-#include "gpmpfc.intfb.h"
-#include "gpmpfc_gmvs.intfb.h"
+#include "gpmpfc5.intfb.h"
 #include "mf_physad.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -287,14 +281,16 @@ LLSTR=(ABS(RSTRET-1.0_JPRB)>ZEPS)
 ZDT=0.0_JPRB
 ZDTPHY=0.0_JPRB
 ZTE=0.0_JPRB
-IF (CDCONF == 'A'.OR.CDCONF == 'S') THEN
+IF (CDCONF == 'A') THEN
   ZDT=TDT
   ZDTPHY=TDT
   ZTE=1.0_JPRB
+  ZBETADT=BETADT
 ELSEIF (LLADNMI) THEN
   ZDT=1.0_JPRB
   ZDTPHY=0.0_JPRB
   ZTE=0.0_JPRB
+  ZBETADT=0.0_JPRB
 ENDIF
 
 IGPCOMP=KGPCOMP
@@ -316,7 +312,7 @@ ISTC=1
 !$OMP& PRIVATE ( ZSD_VF5, ZPRE95, ZPRE95F, ZXYB95)&
 !$OMP& PRIVATE ( ZGMVT95, ZGFLT95)&
 !$OMP& PRIVATE ( ZPRE0, ZPRE0F, ZPRE0L, ZPRE0M, ZRT0L, ZRT0M, ZXYB0)&
-!$OMP& PRIVATE ( ZRTR0, ZSGRTL, ZSGRTM)&
+!$OMP& PRIVATE ( ZRTR0)&
 !$OMP& PRIVATE ( ZGRAWL, ZGRAWM, ZUVH0)&
 !$OMP& PRIVATE ( ZRCP0, ZPHI0, ZPHIF0, ZCTY0)&
 !$OMP& PRIVATE ( ZKENE0, ZQS, ZQS1, ZTS, ZTS1, ZSNS)&
@@ -412,8 +408,7 @@ DO JKGLO=1,IGPCOMP,NPROMA
    !---------------------------------------------------------------------
    ! - INPUT .
    & IST,IEND,ISTGLO,LLADNMI, &
-   & GM(IOFF),OROG(IOFF), &
-   & OROGL(IOFF),OROGM(IOFF),OROGLL(IOFF),OROGMM(IOFF),OROGLM(IOFF), &
+   & YRGSGEOM(IBL),YROROG(IBL), &
    !---------------------------------------------------------------------
    ! - INPUT/OUTPUT .
    & GFL5(1,1,1,IBL),PGMV5(1,1,1,IBL),PGMV5S(1,1,IBL), &
@@ -435,18 +430,18 @@ DO JKGLO=1,IGPCOMP,NPROMA
   CALL CPG_ZERO_AD( &
    ! --------------------------------------------------------------------------
    ! - INPUT:
-   & CDCONF,IST,IEND,&
+   & LLADNMI,IST,IEND,&
    ! --------------------------------------------------------------------------
    ! - OUTPUT:
    & ZRT0L,ZRT0M,ZPRE0F,ZPRE0,ZPRE0L,ZPRE0M,ZRCP0,ZPHIF0,ZPHI0,ZKENE0,&
-   & ZSGRTL,ZSGRTM,ZXYB0,ZCTY0,ZRTR0,ZGRAWL,ZGRAWM,ZUVH0,&
+   & ZXYB0,ZCTY0,ZRTR0,ZGRAWL,ZGRAWM,ZUVH0,&
    & ZPRE9F,ZPRE9,ZRCP9,ZPHIF9,ZPHI9,ZXYB9,&
    & ZGPPC,ZATND)
 
   CALL CPG_END_AD( &
    !---------------------------------------------------------------------
    ! - INPUT in TL code.
-   & IST,IEND,ISTC,IENDC,ISTGLO,GM(IOFF), &
+   & IST,IEND,YRGSGEOM(IBL)%GM, &
    !---------------------------------------------------------------------
    ! - INPUT/OUTPUT in TL code.
    & GFL(1,1,1,IBL),PGMV(1,1,1,IBL),PGMVS(1,1,IBL))
@@ -476,17 +471,16 @@ DO JKGLO=1,IGPCOMP,NPROMA
 
   CALL CPG_DYN_AD( &
    ! --- INPUT IN TL ----------------------------------------------------
-   & CDCONF,IST,IEND,LLADNMI,ZDT, &
+   & IST,IEND,LLADNMI,ZBETADT,ZDT, &
    & SLHDA(IOFF),SLHDD0(IOFF), &
-   & GM(IOFF),RCORI(IOFF),RATATX(IOFF),RATATH(IOFF),&
-   & OROG(IOFF),ZOROGL,ZOROGM, &
-   & ZPRE0,ZXYB0(1,1,YYTXYB0%M_RDELP),ZPHI0,ZPHIF0,ZCTY0,ZKENE0,ZSGRTL,ZSGRTM,ZATND, &
-   & GFL(1,1,1,IBL),&
+   & YRCSGEOM(IBL),YRGSGEOM(IBL),YROROG(IBL),ZOROGL,ZOROGM, &
+   & ZPRE0,ZXYB0(1,1,YYTXYB0%M_RDELP),ZPHI0,ZPHIF0,ZCTY0,ZKENE0,ZATND, &
+   & GFL(:,:,:,IBL),&
    ! --- INPUT/OUTPUT IN TL ---------------------------------------------
    & PGMV(1,1,1,IBL),PGMVS(1,1,IBL),&
    & ZSLBUF1AU,PB2(1,1,IBL),PGMVT1(1,1,1,IBL),PGMVT1S(1,1,IBL),PGFLT1(1,1,1,IBL), &
    ! --- TRAJECTORY-INPUT -----------------------------------------------
-   & ZPRE5,ZXYB5(1,1,YYTXYB5%M_RDELP),ZPHI5,ZPHIF5,ZCTY5,ZSD_VF5,&
+   & ZPRE5,ZXYB5(1,1,YYTXYB5%M_RDELP),ZPHI5,ZCTY5,ZSD_VF5,&
    ! --- TRAJECTORY-INOUT -----------------------------------------------
    & PGMV5(1,1,1,IBL),PGMV5S(1,1,IBL),GFL5(1,1,1,IBL))
 
@@ -511,8 +505,8 @@ DO JKGLO=1,IGPCOMP,NPROMA
 
     CALL MF_PHYSAD &
      & (IST,IEND,IGL3,IGL4,IOFF,ISTGLO,LRETCFOU,ZDTPHY, &
-     & GELAM(IOFF),GEMU(IOFF),GM(IOFF),OROG(IOFF), &
-     & PGMV(1,1,1,IBL),GFL(1,1,1,IBL), &
+     & YRGSGEOM(IBL),YROROG(IBL), &
+     & PGMV(1,1,1,IBL),GFL(:,:,:,IBL), &
      & ZRCP0,ZXYB0,ZPHI0,ZPHIF0,ZPRE0,ZPRE0F,ZCTY0, &
      & ZRCP9,ZXYB9,ZPHI9,ZPHIF9,ZPRE9,ZPRE9F, &
      & ZQS,ZQS1,ZSNS,ZTS,ZTS1, &
@@ -544,7 +538,7 @@ DO JKGLO=1,IGPCOMP,NPROMA
   CALL CPG_GP_AD( &
    !---------------------------------------------------------------------
    ! - INPUT .
-   & IST,IEND,LLRSTEP,LLADNMI,ZTE,GM(IOFF), &
+   & IST,IEND,LLRSTEP,LLADNMI,ZTE,YRGSGEOM(IBL), &
    !---------------------------------------------------------------------
    ! - INPUT IN TL.
    & GFL(1,1,1,IBL), &
@@ -555,7 +549,7 @@ DO JKGLO=1,IGPCOMP,NPROMA
    ! - OUTPUT IN TL.
    & ZPRE0,ZPRE0L,ZPRE0M,ZPRE0F,ZXYB0, &
    !NYC-NH & ZUVH0, &
-   & ZPHI0,ZPHIF0,ZRCP0,ZCTY0,ZKENE0,ZSGRTL,ZSGRTM,ZRT0L,ZRT0M, &
+   & ZPHI0,ZPHIF0,ZRCP0,ZCTY0,ZKENE0,ZRT0L,ZRT0M, &
    & ZPRE9,ZPRE9F,ZXYB9,ZPHI9,ZPHIF9,ZRCP9, &
    & ZGPPC,PB2(1,1,IBL), &
    & PGMVT1(1,1,1,IBL),PGMVT1S(1,1,IBL),PGFLT1(1,1,1,IBL), &
@@ -582,32 +576,9 @@ DO JKGLO=1,IGPCOMP,NPROMA
 !              ------------------------------------------------------
 
   ! * Apply the mapping factor:
-
   IF(LLSTR) THEN
-
     IFLAG=1
-
-    CALL GPMPFC(&
-     ! --- INPUT ---------------------------------------------------------
-     & IST,IEND,IFLAG,GM(IOFF),&
-     ! --- INPUT/OUTPUT --------------------------------------------------
-     & PGMV5(1,1,YT5%MU,IBL),PGMV5(1,1,YT5%MV,IBL),PGMV5(1,1,YT5%MDIV,IBL),&
-     & PGMV5(1,1,YT5%MTL,IBL),PGMV5(1,1,YT5%MTM,IBL),&
-     & PGMV5(1,1,YT5%MSPDL,IBL),PGMV5(1,1,YT5%MSPDM,IBL),&
-     & PGMV5(1,1,YT5%MSVDL,IBL),PGMV5(1,1,YT5%MSVDM,IBL),&
-     & ZDUM,ZDUM,&
-     & ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,&
-     & PGMV5(1,1,YT5%MUL,IBL),PGMV5(1,1,YT5%MVL,IBL),PGMV5(1,1,YT5%MVOR,IBL),&
-     & ZDUM,ZDUM,ZDUM,&
-     & GFL5(1,1,1,IBL))
-
-    CALL GPMPFC_GMVS(&
-     ! --- INPUT ---------------------------------------------------------
-     & IST,IEND,IFLAG,GM(IOFF),&
-     ! --- INPUT/OUTPUT --------------------------------------------------
-     & PGMV5S(1,YT5%MSPL,IBL),PGMV5S(1,YT5%MSPM,IBL),&
-     & ZDUMSPT,ZDUMSPT)
-
+    CALL GPMPFC5(NPROMA,NFLEVG,IST,IEND,IFLAG,YRGSGEOM(IBL)%GM,PGMV5(1,1,1,IBL),PGMV5S(1,1,IBL),GFL5(:,:,:,IBL))
   ENDIF
 
 ENDDO

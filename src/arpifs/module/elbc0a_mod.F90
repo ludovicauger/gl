@@ -146,6 +146,7 @@ LOGICAL :: LRDLSG
 !   SPNUDSP  : spectral nudging coeficient for surface pressure
 
 LOGICAL :: LESPCPL
+LOGICAL :: LSPTENC
 INTEGER(KIND=JPIM) :: NEFRSPCPL
 INTEGER(KIND=JPIM) :: NEK0
 INTEGER(KIND=JPIM) :: NEK1
@@ -156,6 +157,7 @@ REAL(KIND=JPRB) :: SPNUDDIV
 REAL(KIND=JPRB) :: SPNUDT
 REAL(KIND=JPRB) :: SPNUDQ
 REAL(KIND=JPRB) :: SPNUDSP
+REAL(KIND=JPRB) :: RNUTENC
 
 !=============================================================================
 
@@ -259,6 +261,9 @@ SPNUDDIV=0._JPRB
 SPNUDT=0._JPRB
 SPNUDQ=0._JPRB
 SPNUDSP=0._JPRB
+LSPTENC=.FALSE.
+RNUTENC=0.0_JPRB
+
 
 !--------------------------------------------------------------------------
 
@@ -300,6 +305,7 @@ ENDIF
 IF (LELAM) THEN
   WRITE(NULOUT,*) ' --- PRINTINGS IN SUELBC0A --- '
   WRITE(NULOUT,*) ' LTENC = ',LTENC,' LALLTC = ',LALLTC,' RTENC = ',RTENC
+  WRITE(NULOUT,*) ' LSPTENC = ',LSPTENC,' RNUTENC = ',RNUTENC
   WRITE(NULOUT,*) ' NBICOU = ',NBICOU,' NBICOT = ',NBICOT,&
    & ' NBICOQ = ',NBICOQ,' NBICOP = ',NBICOP
   WRITE(NULOUT,*) ' NBICPD = ',NBICPD,' NBICVD = ',NBICVD,&

@@ -14,6 +14,8 @@ CREATE VIEW cancer_robhdr AS
          codetype,
          lat,
          trlat,
-         stalt
-  FROM   index, hdr
+         stalt,
+         orography  UPDATED,
+         lsm        UPDATED
+  FROM   index, hdr, modsurf
 ;

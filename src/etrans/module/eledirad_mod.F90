@@ -47,6 +47,8 @@ SUBROUTINE ELEDIRAD(KM,KFC,KLED2,PFFT)
 !        Modified : 93-03-19 D. Giard - NTMAX instead of NSMAX
 !        Modified : 04/06/99 D.Salmond : change order of AIA and SIA
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        D. Degrauwe  (Feb 2012): Alternative extension zone (E')
+
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -80,10 +82,10 @@ DO JJ=1,1
   ENDDO
 ENDDO
 
-CALL FFT992(PFFT,TALD%TRIGSE,TALD%NFAXE,1,RALD%NDGLSUR,R%NDGL,KFC,1)
+CALL FFT992(PFFT,TALD%TRIGSE,TALD%NFAXE,1,RALD%NDGLSUR+R%NNOEXTZG,R%NDGL+R%NNOEXTZG,KFC,1)
 
-ZNORM=1.0_JPRB/(2.0_JPRB*REAL(R%NDGL,JPRB))
-DO JJ=1,R%NDGL
+ZNORM=1.0_JPRB/(2.0_JPRB*REAL(R%NDGL+R%NNOEXTZG,JPRB))
+DO JJ=1,R%NDGL+R%NNOEXTZG
   DO JF=1,KFC
     PFFT(JJ,JF) = ZNORM * PFFT(JJ,JF)
   ENDDO

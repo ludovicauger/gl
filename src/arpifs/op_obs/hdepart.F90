@@ -42,6 +42,10 @@ SUBROUTINE HDEPART(KDOBS,KLEN,KDBDY,KMXBDY,KTYPE,&
 !     Y.Tremolet    22-Feb-2008 Obs space adjoint test
 !     A. Inness     19-Aug-2009 Add Varbc for GRG
 !     A.Geer        18-Aug-2009 Rationalise use of UPDATE table (hires, lores etc.)
+!     P. Lopez      07-Oct-2010 Added case of ground-based radar precipitation obs
+!     P. Poli       03-Mar-2011 VarBC for surface observations
+!     C. Soci       28-Feb-2012 Variable obs error for T2m - Mesan corr fct
+!     C. Payan      06-Mar-2012 KVNM<0 handling, base 38_main
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -60,6 +64,7 @@ USE YOMLUN   , ONLY : NULERR, NULOUT
 USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMCOSJO , ONLY : LADJOBS, MOBSENS
 USE TESTVAR_MIX, ONLY: LTWINTRUTH, TWINDEPART, LTESTADJH, LTESTADJB
+USE QALORI   , ONLY : LVARSIGO
 
 IMPLICIT NONE
 
@@ -110,12 +115,24 @@ DO IBODY=1,MLNKH2B(KLEN+1)-1
   JBODY = IBODY + 1 - MLNKH2B(JOBS)
 
     IIVNM=KVNM(JOBS,JBODY)
-    IF(IIVNM == 0) CYCLE
+    IF(IIVNM <= 0) CYCLE   ! iivnm=-iivnm is no absorbing as iivnm=0, useful for scat wind bodies
+    IF(IIVNM == NVNUMB(97)) CYCLE      ! SMOS brightness temp
 
 !*          1.2.1 Pick up observed value, bias and obs error
 !                 As well as VarQC parameters
-    ZOBSV=ROBODY(IBODY,MDBVAR)
-    ZOBSE=ROBODY(IBODY,MDBFOE)
+    IF (LVARSIGO .AND. IIVNM == 39) THEN
+      ZOBSV=ROBODY(IBODY,MDBVAR)
+      IF (ZOBSV < 260.0_JPRB) THEN
+        ZOBSE=1.5_JPRB+0.1_JPRB*(270.0_JPRB-ZOBSV)+0.15_JPRB*(260.0_JPRB-ZOBSV)
+      ELSEIF ((ZOBSV >= 260.0_JPRB) .and. (ZOBSV < 270.0_JPRB)) THEN
+        ZOBSE=1.5_JPRB+0.1_JPRB*(270.0_JPRB-ZOBSV)
+      ELSE
+        ZOBSE=1.5_JPRB
+      ENDIF
+    ELSE
+      ZOBSV=ROBODY(IBODY,MDBVAR)
+      ZOBSE=ROBODY(IBODY,MDBFOE)
+    ENDIF
     IF(LOBSTL) THEN
       ZBIAS=0.0_JPRB
     ELSEIF(IIVNM == NVNUMB(50)      ) THEN   ! brightness temp.

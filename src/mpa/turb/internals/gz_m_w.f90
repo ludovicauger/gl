@@ -1,5 +1,5 @@
 !     ######spl
-      FUNCTION GZ_M_W(PY,PDZZ) RESULT(PGZ_M_W)
+      FUNCTION GZ_M_W(KKA,KKU,KL,PY,PDZZ) RESULT(PGZ_M_W)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################
@@ -60,6 +60,9 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments and results
 !              -------------------------------------
 !
+INTEGER,           INTENT(IN)     :: KKA, KKU ! near ground and uppest atmosphere array indexes
+INTEGER,           INTENT(IN)     :: KL     ! +1 if grid goes from ground to atmosphere top, -1 otherwise
+
                                                           ! Metric coefficient:
 REAL, DIMENSION(:,:,:), INTENT(IN)  :: PDZZ                   !d*zz
 !
@@ -68,7 +71,7 @@ REAL, DIMENSION(:,:,:), INTENT(IN)                :: PY       ! variable at mass
 REAL, DIMENSION(SIZE(PY,1),SIZE(PY,2),SIZE(PY,3)) :: PGZ_M_W  ! result at flux
                                                               ! side
 !
-INTEGER  IKU
+INTEGER :: IKT,IKTB,IKTE
 !-------------------------------------------------------------------------------
 !
 !*       1.    COMPUTE THE GRADIENT ALONG Z
@@ -76,10 +79,15 @@ INTEGER  IKU
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GZ_M_W',0,ZHOOK_HANDLE)
-IKU=SIZE(PY,3)
-PGZ_M_W(:,:,1+JPVEXT:IKU) =  (PY(:,:,1+JPVEXT:IKU)-PY(:,:,JPVEXT:IKU-1))  &
-                           / PDZZ(:,:,1+JPVEXT:IKU)
-PGZ_M_W(:,:,1)=-999.
+IKT=SIZE(PY,3)
+IKTB=1+JPVEXT              
+IKTE=IKT-JPVEXT
+
+PGZ_M_W(:,:,IKTB:IKTE) =  (PY(:,:,IKTB:IKTE)-PY(:,:,IKTB-KL:IKTE-KL))  &
+                           / PDZZ(:,:,IKTB:IKTE)
+PGZ_M_W(:,:,KKU)=  (PY(:,:,KKU)-PY(:,:,KKU-KL))  &
+                           / PDZZ(:,:,KKU)
+PGZ_M_W(:,:,KKA)=-999.
 !
 !-------------------------------------------------------------------------------
 !

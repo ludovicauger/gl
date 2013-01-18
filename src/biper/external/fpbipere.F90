@@ -1,4 +1,5 @@
-SUBROUTINE FPBIPERE(KDLUX,KDGUX,KDLON,KDGL,KNUBI,KD1,PGPBI,KDADD,LDZON)
+SUBROUTINE FPBIPERE(KDLUX,KDGUX,KDLON,KDGL,KNUBI,KD1,PGPBI,KDADD,LDZON, &
+ & LDBOYD, KDBOYD, PLBOYD)
 
 !****   *FPBIPERE*  - Full-POS interface for double periodicisation
 
@@ -22,6 +23,9 @@ SUBROUTINE FPBIPERE(KDLUX,KDGUX,KDLON,KDGL,KNUBI,KD1,PGPBI,KDADD,LDZON)
 !         PGPBI : input/output gridpoint array on C U I U E.
 !         LDZON : .true. if input grid on C U I U E (.false. if C U I)
 !         KDADD : 1 to test biperiodiz.
+!         LDBOYD: perform boyd periodization (inside C U I)
+!         KDBOYD: array containing dimensions of boyd domain
+!         PLBOYD: scalar parameter for boyd (variable L in paper)
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -49,13 +53,14 @@ SUBROUTINE FPBIPERE(KDLUX,KDGUX,KDLON,KDGL,KNUBI,KD1,PGPBI,KDADD,LDZON)
 !      M.Hamrud     : 01-Oct-2003 CY28 Cleaning
 !      F. Taillefer : 04-10-21 Add LDZON
 !      A. Stanesic  : 28-03-08: KDADD - test of externalized biper.
+!      D. Degrauwe  : feb 2012 Boyd periodization
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE ESPLINE_MOD
 USE ESMOOTHE_MOD
-
+USE EWINDOWE_MOD
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -69,12 +74,15 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDGL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDADD
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPBI(KD1,KNUBI) 
 LOGICAL, OPTIONAL ,INTENT(IN)    :: LDZON
+LOGICAL           ,INTENT(IN) ,OPTIONAL :: LDBOYD
+INTEGER(KIND=JPIM),INTENT(IN) ,OPTIONAL :: KDBOYD(6)
+REAL(KIND=JPRB)   ,INTENT(IN) ,OPTIONAL :: PLBOYD
 
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZGPBI(KDLON+KDADD,KNUBI,KDGL+KDADD)
 INTEGER(KIND=JPIM) :: IND, ISTAE, JGL, JLON, JNUBI
-LOGICAL         :: LLZON
+LOGICAL         :: LLZON, LLBOYD
 REAL(KIND=JPRB) :: ZALFA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -107,12 +115,26 @@ ENDDO
 !*         2. DOUBLY-PERIODICISE OR FILL EXTENSION ZONE
 !             -----------------------------------------
 
-ZALFA = 0.0_JPRB
-CALL ESPLINE(1,KDLON,1,KDGL,KDLUX,KDGUX,1,KDLON+KDADD,1,KDGL+KDADD,KNUBI,ZGPBI,&
- & ZALFA,.TRUE.,.TRUE.,KDADD)
 
-CALL ESMOOTHE(1,KDLON,1,KDGL,KDLUX,KDGUX,1,KDLON+KDADD,1,KDGL+KDADD,KNUBI,ZGPBI,&
- & .TRUE.,.TRUE.)
+! default for optional argument
+LLBOYD=.FALSE.
+IF (PRESENT(LDBOYD)) LLBOYD=LDBOYD
+
+IF (LLBOYD) THEN
+  IF (.NOT.PRESENT(KDBOYD)) CALL ABOR1('FPBIPERE: Boyd periodization requires KDBOYD argument')
+  IF (.NOT.PRESENT(PLBOYD)) CALL ABOR1('FPBIPERE: Boyd periodization requires PLBOYD argument')
+  CALL EWINDOWE(KDBOYD(1),KDBOYD(2),KDBOYD(3),KDBOYD(4),KDBOYD(5),KDBOYD(6),1,KDLON+KDADD,1,KDGL+KDADD,KNUBI,ZGPBI,&
+   & PLBOYD,.TRUE.,.TRUE.)
+
+
+ELSE
+  ZALFA = 0.0_JPRB
+  CALL ESPLINE(1,KDLON,1,KDGL,KDLUX,KDGUX,1,KDLON+KDADD,1,KDGL+KDADD,KNUBI,ZGPBI,&
+   & ZALFA,.TRUE.,.TRUE.,KDADD)
+
+  CALL ESMOOTHE(1,KDLON,1,KDGL,KDLUX,KDGUX,1,KDLON+KDADD,1,KDGL+KDADD,KNUBI,ZGPBI,&
+   & .TRUE.,.TRUE.)
+ENDIF
 
 !*         3. RE-ARRANGE OUTPUT ARRAY
 !             -----------------------

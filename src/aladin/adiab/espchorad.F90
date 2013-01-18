@@ -1,4 +1,4 @@
-SUBROUTINE ESPCHORAD(CDCONF,KSTA,KEND,LDONEM,&
+SUBROUTINE ESPCHORAD(KSTA,KEND,LDONEM,&
  & PSPVORG,PSPDIVG,PSPTG,PSPGFL,PSPSPG,&
  & PSPSPDG,PSPSVDG)  
 
@@ -14,7 +14,7 @@ SUBROUTINE ESPCHORAD(CDCONF,KSTA,KEND,LDONEM,&
 !     ----------
 !        *CALL* *ESPCHORAD(...)
 
-!        Explicit arguments :  CDCONF - configuration of work (see doc.)
+!        Explicit arguments :
 !        --------------------  KSTA   - first column processed
 !                              KEND   - last column processed
 !                              LDONEM - T if only one m if processed
@@ -46,6 +46,7 @@ SUBROUTINE ESPCHORAD(CDCONF,KSTA,KEND,LDONEM,&
 !   K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
 !   F. Vana 13-Jan-2009: supported diffusion if LSLHD
 !   F. Vana  13-Oct-2009: Optimization (improved vect., OpenMP)
+!   K. Yessad (Feb 2012): tests on CDCONF in the caller.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -69,7 +70,6 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
-CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 LOGICAL           ,INTENT(IN)    :: LDONEM 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPVORG(NFLEVG,KSTA:KEND) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDIVG(NFLEVG,KSTA:KEND) 
@@ -109,106 +109,101 @@ ENDIF
 !*       2.    Horizontal diffusion
 !              --------------------
 
-IF (CDCONF == 'A') THEN
+ZDT=ABS(TDT)
+CALL GSTATS(1035,0)
 
-  ZDT=ABS(TDT)
-  CALL GSTATS(1035,0)
-
-  DO JSP = KSTA, KEND
-    IN=NVALUE(JSP+IOFF)
-    IM=MVALUE(JSP+IOFF)
-    ISP_VEC(JSP)=NPME(IM)+IN
-  ENDDO
+DO JSP = KSTA, KEND
+  IN=NVALUE(JSP+IOFF)
+  IM=MVALUE(JSP+IOFF)
+  ISP_VEC(JSP)=NPME(IM)+IN
+ENDDO
 
 !$OMP PARALLEL&
 !$OMP& PRIVATE(JSP,JLEV,IN,IM,JGFL,ITHRDS,IBLKS,JI_KSTA,I_KEND)
-  ITHRDS=OML_GET_NUM_THREADS()
-  IBLKS=(KEND-KSTA+ITHRDS)/ITHRDS
+ITHRDS=OML_GET_NUM_THREADS()
+IBLKS=(KEND-KSTA+ITHRDS)/ITHRDS
 
-  ! * Log(prehyds):
+! * Log(prehyds):
 !cdir nodep
 !$OMP DO SCHEDULE(STATIC)
-  DO JSP=KSTA,KEND
-    PSPSPG (JSP)=PSPSPG (JSP)/(1.0_JPRB+ZDT*RDISPE(ISP_VEC(JSP)))
-  ENDDO
+DO JSP=KSTA,KEND
+  PSPSPG (JSP)=PSPSPG (JSP)/(1.0_JPRB+ZDT*RDISPE(ISP_VEC(JSP)))
+ENDDO
 !$OMP END DO
 
 !$OMP DO SCHEDULE(STATIC)
-  DO JI_KSTA =KSTA,KEND,IBLKS
-    I_KEND=MIN(KEND,JI_KSTA+IBLKS-1)
+DO JI_KSTA =KSTA,KEND,IBLKS
+  I_KEND=MIN(KEND,JI_KSTA+IBLKS-1)
 
-
-    ! * VOR,DIV:
-    IF (LSLHD_W.AND.(.NOT.LSLHD_STATIC)) THEN
-      ! * Additional diffusion
-      DO JSP=JI_KSTA,I_KEND
-        DO JLEV=1,NFLEVG
-!cdir nodep
-          PSPVORG(JLEV,JSP)=PSPVORG(JLEV,JSP) &
-           & /(1.0_JPRB+ZDT*RDSVORE(JLEV,ISP_VEC(JSP)))
-          PSPDIVG(JLEV,JSP)=PSPDIVG(JLEV,JSP) &
-           & /(1.0_JPRB+ZDT*RDSDIVE(JLEV,ISP_VEC(JSP)))
-        ENDDO
-      ENDDO
-    ENDIF
+  ! * VOR,DIV:
+  IF (LSLHD_W.AND.(.NOT.LSLHD_STATIC)) THEN
+    ! * Additional diffusion
     DO JSP=JI_KSTA,I_KEND
       DO JLEV=1,NFLEVG
 !cdir nodep
         PSPVORG(JLEV,JSP)=PSPVORG(JLEV,JSP) &
-         & /(1.0_JPRB+ZDT*RDIVORE(JLEV,ISP_VEC(JSP)))
+         & /(1.0_JPRB+ZDT*RDSVORE(JLEV,ISP_VEC(JSP)))
         PSPDIVG(JLEV,JSP)=PSPDIVG(JLEV,JSP) &
-         & /(1.0_JPRB+ZDT*RDIDIVE(JLEV,ISP_VEC(JSP)))
+         & /(1.0_JPRB+ZDT*RDSDIVE(JLEV,ISP_VEC(JSP)))
       ENDDO
     ENDDO
-
-    ! * Temperature:
-    IF (LSPT) THEN
-      DO JSP=JI_KSTA,I_KEND
-        DO JLEV=1,NFLEVG
+  ENDIF
+  DO JSP=JI_KSTA,I_KEND
+    DO JLEV=1,NFLEVG
 !cdir nodep
-          PSPSPG (JSP)=PSPSPG (JSP) +&
-           & RCORDIT(JLEV)*PSPTG(JLEV,JSP)*ZDT*RDITE(JLEV,ISP_VEC(JSP))&
-           & /(1.0_JPRB+ZDT*RDITE(JLEV,ISP_VEC(JSP)))  
-          PSPTG  (JLEV,JSP)=PSPTG(JLEV,JSP) &
-           & /(1.0_JPRB+ZDT*RDITE(JLEV,ISP_VEC(JSP)))
-        ENDDO
-      ENDDO
-    ENDIF
-
-    ! * NH variables:
-    IF (LNHDYN) THEN
-      DO JSP=JI_KSTA,I_KEND
-        DO JLEV=1,NFLEVG
-!cdir nodep
-          PSPSPDG(JLEV,JSP)=PSPSPDG(JLEV,JSP) &
-           & /(1.0_JPRB+ZDT*RDIPDE(JLEV,ISP_VEC(JSP)))
-          PSPSVDG(JLEV,JSP)=PSPSVDG(JLEV,JSP) &
-           & /(1.0_JPRB+ZDT*RDIVDE(JLEV,ISP_VEC(JSP)))
-        ENDDO
-      ENDDO
-    ENDIF
-
-    ! * GFL variables:
-    DO JGFL=1,YGFL%NUMFLDS
-      IF(YGFLC(JGFL)%LSP) THEN
-        DO JSP=JI_KSTA,I_KEND
-          DO JLEV=1,NFLEVG
-            PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP) = &
-             & PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP)/ &
-             & (1.0_JPRB+ZDT*RDIGFLE(JLEV,ISP_VEC(JSP),YGFLC(JGFL)%MPSP))  
-          ENDDO
-        ENDDO
-      ENDIF
+      PSPVORG(JLEV,JSP)=PSPVORG(JLEV,JSP) &
+       & /(1.0_JPRB+ZDT*RDIVORE(JLEV,ISP_VEC(JSP)))
+      PSPDIVG(JLEV,JSP)=PSPDIVG(JLEV,JSP) &
+       & /(1.0_JPRB+ZDT*RDIDIVE(JLEV,ISP_VEC(JSP)))
     ENDDO
-
   ENDDO
+
+  ! * Temperature:
+  IF (LSPT) THEN
+    DO JSP=JI_KSTA,I_KEND
+      DO JLEV=1,NFLEVG
+!cdir nodep
+        PSPSPG (JSP)=PSPSPG (JSP) +&
+         & RCORDIT(JLEV)*PSPTG(JLEV,JSP)*ZDT*RDITE(JLEV,ISP_VEC(JSP))&
+         & /(1.0_JPRB+ZDT*RDITE(JLEV,ISP_VEC(JSP)))  
+        PSPTG  (JLEV,JSP)=PSPTG(JLEV,JSP) &
+         & /(1.0_JPRB+ZDT*RDITE(JLEV,ISP_VEC(JSP)))
+      ENDDO
+    ENDDO
+  ENDIF
+
+  ! * NH variables:
+  IF (LNHDYN) THEN
+    DO JSP=JI_KSTA,I_KEND
+      DO JLEV=1,NFLEVG
+!cdir nodep
+        PSPSPDG(JLEV,JSP)=PSPSPDG(JLEV,JSP) &
+         & /(1.0_JPRB+ZDT*RDIPDE(JLEV,ISP_VEC(JSP)))
+        PSPSVDG(JLEV,JSP)=PSPSVDG(JLEV,JSP) &
+         & /(1.0_JPRB+ZDT*RDIVDE(JLEV,ISP_VEC(JSP)))
+      ENDDO
+    ENDDO
+  ENDIF
+
+  ! * GFL variables:
+  DO JGFL=1,YGFL%NUMFLDS
+    IF(YGFLC(JGFL)%LSP) THEN
+      DO JSP=JI_KSTA,I_KEND
+        DO JLEV=1,NFLEVG
+          PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP) = &
+           & PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP)/ &
+           & (1.0_JPRB+ZDT*RDIGFLE(JLEV,ISP_VEC(JSP),YGFLC(JGFL)%MPSP))  
+        ENDDO
+      ENDDO
+    ENDIF
+  ENDDO
+
+ENDDO
 !$OMP END DO
 
 !$OMP END PARALLEL
 
-  CALL GSTATS(1035,1)
-
-ENDIF
+CALL GSTATS(1035,1)
 
 !     ------------------------------------------------------------------
 

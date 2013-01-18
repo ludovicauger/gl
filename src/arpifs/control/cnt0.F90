@@ -271,12 +271,6 @@ ENDIF
 
 WRITE(NULOUT,*) ' *** END CNT0 *** '
 
-#ifdef PAPI
-IF (LLEND) THEN
-   CALL CSC_PERFMON_END()
-ENDIF
-#endif
-
 IF(LLEND.AND..NOT.LMPOFF) THEN
 !           free all still allocated (fortran) memory ... including NPRCIDS(:)
   CALL FREEMEM()

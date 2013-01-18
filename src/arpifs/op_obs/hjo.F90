@@ -41,34 +41,40 @@ SUBROUTINE HJO(KDOBS,KDBDY,KSET,KCMBDY,KOBSTYPE,KCDTYP,&
 
 !**   MODIFICATIONS
 !     -------------
-!     S. Healy        27/10/04 : Introduce GPSRO to JO tables
-!     Niels Bormann   23/12/04 : LIMBGRP-based JO table entries for LIMB obs
-!     S.Saarinen      18/08/06 : More vectorization by use of MBODYJOBS
-!     Gabor Radnoti   03/03/06 : Correlated obs errors
-!     H.Hersbach      22/11/07 : Flag non-closest ambiguities for scatterometer wind
-!     C.Payan         27/04/07 : 0.25_jprb replaced by WSCAT5_FAC in NSCAT5 case
-!     K. Scipal       10/04/08 : assured that combination of Jo's under point 1.4 is only carried out if
-!                                scat information is wind and not soil moisture
-!     Y.Tremolet    22-Feb-2008 Obs space adjoint test
-!     Y.Tremolet    29-May-2008 Print Jo table by bins
-!     C.Payan         12/06/06 : bf for scat (LLFIN definition and Jo calculation)
-!     R. El Kathib    28/08/09 : Optimizations - Inlining of NFLGDSE (keyword = VARQC)
-!     A. Fouilloux   31/03/10: use new codetype for MERIS data 
-!     C.Payan MF      02/04/10 : 36t2 NRESUPD no longer used
-!     C.Payan MF      23/08/11 : LLFIN support for 3DVAR (flag for SCATT data)
-!     C.Payan MF      04/10/11 : if NUPTRA=0, scat wind solution flagged fg2big if rank>nscawsolmax(codetype)
-!                               + fg2big for ambiguous components bodies only, base 37t1_bf.02
+!       27-Oct-2004  S. Healy      : Introduce GPSRO to JO tables
+!       23-Dec-2004  Niels Bormann : LIMBGRP-based JO table entries for LIMB obs
+!       18-Aug-2006  S.Saarinen    : More vectorization by use of MBODYJOBS
+!       03-Mar-2006  Gabor Radnoti : Correlated obs errors
+!       22-Nov-2007  H.Hersbach    : Flag non-closest ambiguities for scatterometer wind
+!       27-Avr-2007  C.Payan       : 0.25_jprb replaced by WSCAT5_FAC in NSCAT5 case
+!       10-Avr-2008  K. Scipal     : assured that combination of Jo's under point 1.4 is
+!                                    only carried out if scat information is wind and   
+!                                    not soil moisture
+!       22-Feb-2008  Y.Tremolet    : Obs space adjoint test
+!       29-May-2008  Y.Tremolet    : Print Jo table by bins
+!       12-Jun-2006  C.Payan       : bf for scat (LLFIN definition and Jo calculation)
+!       28-Aug-2009  R. El Kathib  : Optimizations - Inlining of NFLGDSE (keyword = VARQC)
+!       31-Mar-2010  A. Fouilloux  : use new codetype for MERIS data 
+!       02-Avr-2010  C.Payan MF    : 36t2 NRESUPD no longer used
+!       23-Aug-2011  C.Payan MF    : LLFIN support for 3DVAR (flag for SCATT data)
+!     C.Payan MF      04/10/11 : If NUPTRA=0, scat wind solution flagged fg2big if rank>nscawsolmax(codetype)
+!                               + fg2big for ambiguous components bodies only, base 37t1_bf.02/37t1_r3b.05
+!     C.Payan MF      23/11/11 : Different specified errors on wind-components supported in Jo computation
+!                               (IADD formulation change), base 37t1_bf.04 and 38_main
+!     C.Payan MF      16/01/12 : Still some modifications in scatt winds flagging part (bf + extension 
+!                               LSCATT_UPWDFLAG), base 37t1_bf.04 and 38_main
+!     End Modifications
 !  -----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE PARDIMO  , ONLY : JPXVAR
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0   , ONLY : LOBSREF  ,LOBSC1
+USE YOMCT0   , ONLY : LOBSREF  ,LOBSC1 ,LSCREEN
 USE YOMANCS  , ONLY : RMDI     ,RSQRT2PI ,NMDI
 USE YOMLUN   , ONLY : NULERR   ,NULOUT
 USE YOMCOCTP , ONLY : NSCATT   ,NSYNOP   ,NDRIBU   ,NTEMP    ,NTDROP   ,NGTHRB   ,NSATEM   ,&
  & MSQBYCTP ,NSATOB  ,NSCAT5   ,NSCAT6   ,NLIMB  ,NSSMI, NTCWC
-USE YOMCOSJO , ONLY : LQSCATT  ,LVARQCG  ,LVARQC   ,NITERQC  ,&
+USE YOMCOSJO , ONLY : LQSCATT  ,LSCATT_UPWDFLAG ,LVARQCG  ,LVARQC   ,NITERQC  ,&
  & LTC      ,RAQC     ,RLQC     ,FJOS     ,FJOADJ, &
  & NTCOBS_L ,NTCONM_L ,RTCNDP   ,RTCNDPHR ,NTCIXG_L ,&
  & LVARQC_RAD1C ,RAQC_RAD1C ,RLQC_RAD1C   ,&
@@ -115,7 +121,7 @@ REAL(KIND=JPRB) :: ZJ1P,ZJ2P&
  & ,ZJO_OFFSET,ZDEPHR,ZFJON,ZFJOQC,ZCLOSEST,ZPRES,ZHUBERRIGHT,ZHUBERLEFT &
  & ,ZSIGN,ZABSDEP,ZHUB,ZHUB2,ZOBSTEST, ZQ
 LOGICAL :: LL_AMBIG_REM,LLITERQC,LLVARQC,LLU,LLV,LLSM,LLUPDVQC,LLQVARQC_MIN
-LOGICAL :: LLERROR,LLFIN,LLACT,LLHUBERQC
+LOGICAL :: LLERROR,LLFIN,LLSCATT_UPWDFLAG,LLFLAG_DEPAR,LLACT,LLHUBERQC
 TYPE(randomNumberStream) :: YL_RANDOM_STREAM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -268,76 +274,97 @@ DO IBODY=1,MLNKH2B(ILEN+1)-1
   ENDIF
 ENDDO
 
+!*                    1.4 Scatterometer data
+
 !*          1.4.1 Identify the closest scatterometer ambiguity
-!*                at initial and final trajectory
+!*  at initial trajectory,
+!*  again at minimization step (3DVAR case) or at final trajectory (4DVAR case),
+!*  if LLSCATT_UPWDFLAG is set (during a trajectory run, 4DVAR case)
 
-!MUPTRA is the max of update of the trajectory for a current analysis and
-! can be tuned by namelist (MUPTRA<=NRESUPD and =2 currently at MF)
-!MUPTRA must be equal to 0 for 3DVAR else LLFIN occurs never
-LLFIN=NUPTRA==MUPTRA.AND.(MUPTRA>0_JPIM.OR.(.NOT.LOBSC1.AND.NSIM4D==NSIM4DL))
-IF(KOBSTYPE==NSCATT .AND. (NUPTRA==0 .OR. LLFIN) ) THEN ! screening or last minim(3DVar)/traj(4DVar)
-  IFLAG=10                     ! departure from first-guess
-  IF(LLFIN)IFLAG=11            ! departure from analysis
+IF ( KOBSTYPE==NSCATT ) THEN
 
-  INBSCAWSOL(:)=0
-  ICLOSEST(:)=NMDI
-  DO IBODY=1,MLNKH2B(ILEN+1)-1
-    JOBS  = MBODYJOBS(IBODY)
-    JBODY = IBODY + 1 - MLNKH2B(JOBS)
-    IF(JBODY==1)ZCLOSEST=HUGE(ZCLOSEST)
-      
-    LLACT=IBITS(INT(ROBODY(IBODY,MDBDSTA)),NCMDACBP,NCMDACOC) == 1
-    IF(KVNMRQ(JOBS,JBODY)/=NVNUMB(62)  ) CYCLE    ! ambiguous winds only
-    INBSCAWSOL(JOBS)=INBSCAWSOL(JOBS)+1    ! wind solutions counting, based on Uambig-bodies
-    ! in traj=0, only wind solutions, which may be active, are sorted, fg2big flag is set systematically for the others
-    IF(NUPTRA==0.AND.INBSCAWSOL(JOBS)>NSCAWSOLMAX(MSQBYCTP(KCDTYP(JOBS)))) CYCLE
-    IF(ZFJOS (JOBS,JBODY)==RMDI        ) CYCLE
-    IF(LLFIN.AND. .NOT. LLACT) CYCLE    ! active winds only
+  !MUPTRA is the max of update of the trajectory for a current analysis and
+  ! can be tuned by namelist (MUPTRA<=NRESUPD and =2 currently at MF(cy37))
+  !3DVAR: MUPTRA must be equal to 0 else LLFIN occurs never
+  LLFIN=NUPTRA==MUPTRA.AND.(MUPTRA/=0_JPIM.OR.(.NOT.LOBSC1.AND.NSIM4D==NSIM4DL))
+  LLSCATT_UPWDFLAG=LOBSC1.AND.LSCATT_UPWDFLAG !(updating) traj cases
+  !Note: if LSCATT_UPWDFLAG is set in screening, depar2big is set instead of fg2big
+  LLFLAG_DEPAR=LLFIN.OR.LLSCATT_UPWDFLAG
+  IF ( (LSCREEN .OR. LLFLAG_DEPAR) .AND. KSCAN==1 ) THEN
+  ! screening OR minim(3DVar)/last traj(4DVar) OR at each updating traj
+    IFLAG=10                   ! departure from first-guess (screening)
+    IF(LLFLAG_DEPAR)IFLAG=11   ! departure from analysis (3dvar-minim or last 4dvar-traj,...
+    ! ... current traj if LLSCATT_UPWDFLAG is set)
+  
+    INBSCAWSOL(:)=0
+    ICLOSEST(:)=NMDI
+    DO IBODY=1,MLNKH2B(ILEN+1)-1
+      JOBS  = MBODYJOBS(IBODY)
+      JBODY = IBODY + 1 - MLNKH2B(JOBS)
+      IF(JBODY==1)ZCLOSEST=HUGE(ZCLOSEST)
+        
+      IF(KVNMRQ(JOBS,JBODY)/=NVNUMB(62)  ) CYCLE  ! only selected ambiguous winds, see comments below
+      ! REMINDER: KVNMRQ=-KVNMRQ for the most distant solutions if dealiasing made in 
+      !  HQSCATT routine called in HOP under LQSCATT=T (3dvar-minimization).
+      ! So in this case, only the closest solution is tested
+      INBSCAWSOL(JOBS)=INBSCAWSOL(JOBS)+1    ! wind solutions counting, based on Uambig-bodies
+      ! in screening, only wind solutions, which may be active, are sorted, fg2big flag is set systematically for the others
+      IF(LSCREEN.AND.INBSCAWSOL(JOBS)>NSCAWSOLMAX(MSQBYCTP(KCDTYP(JOBS)))) CYCLE
+      IF(ZFJOS (JOBS,JBODY)==RMDI        ) CYCLE
 
-    IF(ZCLOSEST>ZFJOS(JOBS,JBODY)) THEN
-       ZCLOSEST=ZFJOS(JOBS,JBODY)
-       ICLOSEST(JOBS)=JBODY
-    ENDIF
-  ENDDO
+      LLACT=IBITS(INT(ROBODY(IBODY,MDBDSTA)),NCMDACBP,NCMDACOC) == 1
+      IF(LLFIN.AND. .NOT. LLACT) CYCLE ! active winds only
 
-  DO IBODY=1,MLNKH2B(ILEN+1)-1
-    JOBS  = MBODYJOBS(IBODY)
-    JBODY = IBODY + 1 - MLNKH2B(JOBS)
-    IF(.NOT.ANY(KVNMRQ(JOBS,JBODY)==(/NVNUMB(62),NVNUMB(61)/))) CYCLE ! ambiguous wind-components only
-    IF(.NOT.(JBODY==ICLOSEST(JOBS) .OR. JBODY==ICLOSEST(JOBS)+1)) THEN
-      ROBODY(IBODY,MDBDEV1) = ZCHEV1(ROBODY(IBODY,MDBDEV1),ND1EVENT(IFLAG))
-      IF(LLFIN) &
-     &ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT(ROBODY(IBODY,MDBDSTA))
-    ENDIF
-  ENDDO
-ENDIF
+      ! current flag is set systematically for the others
+      IF(ZCLOSEST>ZFJOS(JOBS,JBODY)) THEN
+        ZCLOSEST=ZFJOS(JOBS,JBODY)
+        ICLOSEST(JOBS)=JBODY
+      ENDIF
 
+    ENDDO
+  
+    DO IBODY=1,MLNKH2B(ILEN+1)-1
+      JOBS  = MBODYJOBS(IBODY)
+      JBODY = IBODY + 1 - MLNKH2B(JOBS)
+      IF(.NOT.ANY(ABS(KVNMRQ(JOBS,JBODY))==(/NVNUMB(62),NVNUMB(61)/))) CYCLE ! ambiguous wind-components only
+      ! REMINDER: KVNMRQ=-KVNMRQ for the most distant solutions if dealiasing done in HQSCATT (pure quadratic 3dvar-minimization)
+      IF(.NOT.(JBODY==ICLOSEST(JOBS) .OR. JBODY==ICLOSEST(JOBS)+1)) THEN
+        IF(LSCREEN.OR.LLFLAG_DEPAR) &
+          &ROBODY(IBODY,MDBDEV1) = ZCHEV1(ROBODY(IBODY,MDBDEV1),ND1EVENT(IFLAG))
+        IF(LLFIN) &
+          &ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT(ROBODY(IBODY,MDBDSTA))
+      ELSEIF(LLFLAG_DEPAR) THEN ! Unflag the closest wind if flag at each traj is set, forced for the last traj 
+      !(LSCATT_UPWDFLAG=T redundant with LLFIN in this case)
+        ROBODY(IBODY,MDBDEV1) = ZCLEV1(ROBODY(IBODY,MDBDEV1),ND1EVENT(IFLAG))
+      ENDIF
+    ENDDO
+  ENDIF
+  
 !*          1.4.2 For wind scatterometer Jo is a combination of first
 !*                and second ambiguous winds.
-!For QuikScat data, more than 2 winds are allowed
-! so not sure this calculation is valid in this case yet
 
-IF(LL_AMBIG_REM) THEN
-  IP=4_JPIM
-  DO JOBS=1,ILEN
-    IF(KCMBDY(JOBS) < 4_JPIM) CYCLE
-    IF (ZFJOS(JOBS,1)==RMDI    .OR. ZFJOS(JOBS,3)==RMDI .OR. &
-     & (ZFJOS(JOBS,1)==0.0_JPRB.AND.ZFJOS(JOBS,3)==0.0_JPRB)) THEN
-      IMASK=1_JPIM
-    ELSE
-      ZJ1P=ZFJOS(JOBS,1)**IP
-      ZJ2P=ZFJOS(JOBS,3)**IP
-      ZFJOS(JOBS,1)=((ZJ1P*ZJ2P)/(ZJ1P+ZJ2P))**(1.0_JPRB/IP)
-      IMASK=3_JPIM
-    ENDIF
-!V case already treated in 1.3 part
-    WHERE(KVNMRQ(JOBS,IMASK:)==NVNUMB(62)) ZFJOS(JOBS,IMASK:)=RMDI
-  ENDDO
-ENDIF
-
+  !For some data, more than 2 winds are allowed
+  ! so not sure this calculation in this case is still valid
+  IF(LL_AMBIG_REM) THEN
+    IP=4_JPIM
+    DO JOBS=1,ILEN
+      IF(KCMBDY(JOBS) < 4_JPIM) CYCLE
+      IF (ZFJOS(JOBS,1)==RMDI    .OR. ZFJOS(JOBS,3)==RMDI .OR. &
+       & (ZFJOS(JOBS,1)==0.0_JPRB.AND.ZFJOS(JOBS,3)==0.0_JPRB)) THEN
+        IMASK=1_JPIM
+      ELSE
+        ZJ1P=ZFJOS(JOBS,1)**IP
+        ZJ2P=ZFJOS(JOBS,3)**IP
+        ZFJOS(JOBS,1)=((ZJ1P*ZJ2P)/(ZJ1P+ZJ2P))**(1.0_JPRB/IP)
+        IMASK=3_JPIM
+      ENDIF
+  !V-comp case already treated in 1.3 part
+      WHERE(KVNMRQ(JOBS,IMASK:)==NVNUMB(62)) ZFJOS(JOBS,IMASK:)=RMDI
+    ENDDO
+  ENDIF
+  
 !*          1.4.3 Currently, for scatterometer data only allow wind and soilmoisture.
-
-IF(KOBSTYPE == NSCATT) THEN
+  
   DO IBODY=1,MLNKH2B(ILEN+1)-1
     JOBS = MBODYJOBS(IBODY)
     JBODY = IBODY + 1 - MLNKH2B(JOBS)
@@ -732,7 +759,7 @@ DO JOBS=1,ILEN
      & JOT(KOBSTYPE)%jost(ICTPSQ)%count(IIVAR,KTIME(JOBS)) + IADD
 
     JOT(KOBSTYPE)%jost(ICTPSQ)%obserr(IIVAR)= &
-     & JOT(KOBSTYPE)%jost(ICTPSQ)%obserr(IIVAR) + IADD*ROBODY(IBODY,MDBFOE)**2  
+     & JOT(KOBSTYPE)%jost(ICTPSQ)%obserr(IIVAR) + SUM(ROBODY(IBODY:IBODY+IADD-1,MDBFOE)**2)
 
     IF(JOT(KOBSTYPE)%jost(ICTPSQ)%bgerr(IIVAR) == RMDI) THEN
 !     DO Nothing
@@ -740,7 +767,7 @@ DO JOBS=1,ILEN
       JOT(KOBSTYPE)%jost(ICTPSQ)%bgerr(IIVAR) = RMDI
     ELSE
       JOT(KOBSTYPE)%jost(ICTPSQ)%bgerr(IIVAR)= &
-       & JOT(KOBSTYPE)%jost(ICTPSQ)%bgerr(IIVAR) + IADD*ROBODY(IBODY,MDBFGE)**2  
+       & JOT(KOBSTYPE)%jost(ICTPSQ)%bgerr(IIVAR) + SUM(ROBODY(IBODY:IBODY+IADD-1,MDBFGE)**2)
     ENDIF
 
   ENDDO

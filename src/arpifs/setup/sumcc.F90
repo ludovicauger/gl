@@ -8,13 +8,11 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMMCC   , ONLY : N923     ,NCLIMTOT ,NCLIMR   ,NCLIGC   ,NCLIAER, &
  & NDIFC    ,NJDCR    ,NP1      ,NP2      ,CLIMR    ,&
  & NOACOMM  ,LMCC01   ,LMCC02   ,LMCC03   ,LMCC04   ,&
- & LMCCEC   ,LMCCIEC  ,LMCC12   ,LMCC19   ,LN923    ,LMCCICEIC,&
- & LMCC05   ,NFRCPL   ,LCURR    ,LGELATO  ,LMCC01_MSE
-USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NFRCO     ,NPRINTLEV,LALLOPR
-USE YOMCT0B  , ONLY : LECMWF
+ & LMCCEC   ,LMCCIEC  ,LMCCICEIC,&
+ & LMCC05   ,NFRCPL   ,LCURR    ,LGELATO
+USE YOMCT0   , ONLY : NSTOP    ,NFRCO     ,NPRINTLEV,LALLOPR
 USE YOMDYN   , ONLY : TSTEP
 USE YOMGEM   , ONLY : NGPTOT
-
 USE YOMMP    , ONLY : MYPROC
 USE YOMCOM  , ONLY :  SSTMSK   ,OMLDTH   ,GTTLIN   ,SSTPRE
 USE YOM_YGFL , ONLY : NACTAERO
@@ -62,7 +60,8 @@ USE YOM_YGFL , ONLY : NACTAERO
 !      A.Alias    ,20091014 new keys LCURR and LGELAT added
 !                           MPI1 + ocean currents (J-F. Gueremy)
 !                           Print of NOACOMM added (E.Maisonnave)
-!-----------------------------------------------------------------------
+!      K. Yessad (Jan 2012): remove old 923
+!      ----------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -71,11 +70,16 @@ INTEGER(KIND=JPIM)               :: IOPROC, ISTEP, ITIM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 LOGICAL    :: LLP
 
+!      ----------------------------------------------------------------
+
 #include "inicou.intfb.h"
 #include "posnam.intfb.h"
 #include "sucom.intfb.h"
 
 #include "nammcc.h"
+
+!      ----------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUMCC',0,ZHOOK_HANDLE)
 !      ----------------------------------------------------------------
 
 !*       1.    SET DEFAULT VALUES.
@@ -83,30 +87,19 @@ LOGICAL    :: LLP
 
 !        1.1 Set implicit default values
 
-IF (LHOOK) CALL DR_HOOK('SUMCC',0,ZHOOK_HANDLE)
 LMCC01 = .FALSE.
 LMCC02 = .FALSE.
 LMCC03 = .FALSE.
 LMCC04 = .FALSE.
 LMCC05 = .FALSE.
-LMCC12 = .FALSE.
-LMCC19 = .FALSE.
 LMCCEC = .FALSE.
 LMCCIEC= .TRUE.
 LMCCICEIC = .FALSE.
-LN923  = .FALSE.
 N923 = 0
 NCLIGC=-999
 NOACOMM=2
 NFRCPL=999999
 LMCC01_MSE = .FALSE.
-
-!     1.2 Modify default values according to LECMWF
-
-IF (LECMWF) THEN
-ELSE
-  IF (NCONF == 923) LN923 = .TRUE.
-ENDIF
 
 !      ----------------------------------------------------------------
 
@@ -117,11 +110,6 @@ CALL POSNAM(NULNAM,'NAMMCC')
 READ(NULNAM,NAMMCC)
 
 N923 = MAX(0,MIN(11,N923))
-IF (N923  ==  0) LN923 = .FALSE.
-IF (LN923) THEN
-  LMCC12 = .FALSE.
-  LMCC19 = .FALSE.
-ENDIF
 IF (NFRCPL <= 0) THEN
   NFRCPL=NSTOP+1
   WRITE(KULOUT,*) ' IN SUMCC, NFRCPL REPLACED BY : ',NFRCPL
@@ -330,12 +318,12 @@ WRITE(UNIT=KULOUT,FMT='(&
  & '' LCURR = '',L2,'' LGELATO = '',L2, &
  & '' LMCC01 = '',L2,'' LMCC02 = '',L2,'' LMCC03 = '',L2, &
  & '' LMCC04 = '',L2,'' LMCCEC = '',L2,'' LMCCIEC= '',L2/ &
- & '' LMCCICEIC= '',L2,'' LMCC12 = '',L2,'' LMCC19 = '',L2/ &
- & '' LN923 = '',L2,'' N923 ='',I2,'' LMCC05 = '',L2, &
- & '' NFRCPL = '',I6,'' NOACOMM ='',I1,'' LMCC01_MSE ='',L2)')&
+ & '' LMCCICEIC= '',L2/ &
+ & '' N923 ='',I2,'' LMCC05 = '',L2, &
+ & '' NFRCPL = '',I6,'' NOACOMM ='',I1)')&
  & LCURR,LGELATO, &
  & LMCC01,LMCC02,LMCC03,LMCC04,LMCCEC,LMCCIEC,LMCCICEIC, &
- & LMCC12,LMCC19,LN923,N923,LMCC05, NFRCPL , NOACOMM, LMCC01_MSE
+ & N923,LMCC05, NFRCPL , NOACOMM
 !      ----------------------------------------------------------------
 
 !*       4.    PREPARES SIGNAL FOR OCEAN COUPLER.
@@ -358,6 +346,5 @@ IF((LMCC03.AND.NOACOMM /= 5).OR.(LMCC04))THEN
 ENDIF
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SUMCC',1,ZHOOK_HANDLE)
 END SUBROUTINE SUMCC

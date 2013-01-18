@@ -20,7 +20,7 @@ IOsetbuf(      FILE *fp,
     rc = IOgetsize(filename, &file_size, &blk_size);
     
     if (iostuff_debug) fprintf(stderr," : filesize=%d, blksize=%d",
-			       file_size, blksize);
+			       file_size, blk_size);
     
     if (iobuf->len > 0 || iobuf->len == -1) {
       /* Adjust buflen to prevent buffer becoming too excessive in size 
@@ -37,7 +37,7 @@ IOsetbuf(      FILE *fp,
     if (iobuf->len > 0) {
       SETBUF(iobuf);
       if (iostuff_debug) {
-	fprintf(stderr," : readIObuf=(%#x,%d)",
+	fprintf(stderr," : readIObuf=(%p,%d)",
 		iobuf->p, iobuf->len);
       }
     }
@@ -51,7 +51,7 @@ IOsetbuf(      FILE *fp,
     if (iobuf->len > 0) {
       SETBUF(iobuf);
       if (iostuff_debug) {
-	fprintf(stderr," : writeIObuf=(%#x,%d)",
+	fprintf(stderr," : writeIObuf=(%p,%d)",
 		iobuf->p, iobuf->len);
       }
     }

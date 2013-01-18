@@ -42,6 +42,7 @@ SUBROUTINE SUMP
 !      K. Yessad 07-03-2007: Remove useless (gw)_surf interpol. in NH+LGWADV.
 !      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !      K. Yessad (Jan 2011): remove NPROMT.
+!      B. Bochenek (Apr 2012): call for SUOPTPROMA, cleaning
 !     End Modifications
 !     ------------------------------------------------------------------
 
@@ -131,6 +132,7 @@ END INTERFACE
 #include "abor1.intfb.h"
 #include "sualmp1.intfb.h"
 #include "sualmp2.intfb.h"
+#include "suoptproma.intfb.h"
 #include "set2pe.intfb.h"
 #include "pe2set.intfb.h"
 
@@ -451,81 +453,10 @@ ELSE
   NSPEC2V_NHX=0
 ENDIF
 
-!  Adjust NPROMA to optimise for memory usage and vector length
-!  Only do this if LOPTPROMA is true
-
-IF (LOPTPROMA) THEN
-!   Allow nproma to drift upwards by up to 5 percent if this results
-!   in a reduction of the number of grid point blocks
-  ITHRMAX=OML_MAX_THREADS()
-  IF( ITHRMAX > 1 )THEN
-!  Optimise NPROMA for maximum number of threads
-    IPROMA=NPROMA*1.05
-    NPROMA=(NGPTOTMX-1)/ITHRMAX+1
-    I=1
-    DO WHILE( NPROMA > IPROMA )
-      I=I+1
-      NPROMA=(NGPTOTMX-1)/(ITHRMAX*I)+1
-    ENDDO
-! Check if we have enough blocks to switch to a more optimal nproma
-! i.e. more than 10 blocks per thread (for scalar only)
-    IGPBLKSMX=(NGPTOTMX-1)/NPROMA+1
-    IF( LOPT_SCALAR )THEN
-      IF( IGPBLKSMX/ITHRMAX > 10 )THEN
-        IF( NFLEVG <= 62 )THEN
-          NPROMA=56
-        ELSEIF( NFLEVG <= 91 )THEN
-          NPROMA=32
-        ELSE
-          NPROMA=24
-        ENDIF
-      ENDIF
-    ENDIF
-  ELSE
-    IPROMABEG=NPROMA+1
-    IPROMAEND=IPROMABEG+NPROMA*5/100
-    IGPBLKSMX=(NGPTOTMX-1)/NPROMA+1
-    NPROMA=(NGPTOTMX-1)/IGPBLKSMX+1
-    DO JJ=IPROMABEG,IPROMAEND
-      IMX=(NGPTOTMX-1)/JJ+1
-      IPR=(NGPTOTMX-1)/IMX+1
-      IF (IMX < IGPBLKSMX) THEN
-        IGPBLKSMX=IMX
-        NPROMA=IPR
-      ENDIF
-    ENDDO
-  ENDIF
-
-  IF (LOUTPUT) WRITE(NULOUT,'("SUMP: NPROMA OPTIMISED =",I6)') NPROMA
-  IF( NPROMM > 0)THEN
-    NPROMM=NPROMA
-    IF (LOUTPUT) WRITE(NULOUT,'("SUMP: NPROMM OPTIMISED =",I6)') NPROMM
-  ENDIF
-  IF( NPROMNH > 1)THEN
-    NPROMNH=NPROMA
-    IF (LOUTPUT) WRITE(NULOUT,'("SUMP: NPROMNH OPTIMISED =",I6)') NPROMNH
-  ENDIF
-  IF( NPROMVC > 1)THEN
-    NPROMVC=NPROMA
-    IF (LOUTPUT) WRITE(NULOUT,'("SUMP: NPROMVC OPTIMISED =",I6)') NPROMVC
-  ENDIF
-  IF( NPROMDLW > 1)THEN
-    NPROMDLW=NPROMA
-    IF (LOUTPUT) WRITE(NULOUT,'("SUMP: NPROMDLW OPTIMISED =",I6)') NPROMDLW
-  ENDIF
-  IF( NPROMDLR > 1)THEN
-    NPROMDLR=NPROMA
-    IF (LOUTPUT) WRITE(NULOUT,'("SUMP: NPROMDLR OPTIMISED =",I6)') NPROMDLR
-  ENDIF
-  IF( NPROMDLR2 > 1)THEN
-    NPROMDLR2=NPROMA
-    IF (LOUTPUT) WRITE(NULOUT,'("SUMP: NPROMDLR2 OPTIMISED =",I6)') NPROMDLR2
-  ENDIF
-  IF( NPROMDLG > 1)THEN
-    NPROMDLG=NPROMA
-    IF (LOUTPUT) WRITE(NULOUT,'("SUMP: NPROMDLG OPTIMISED =",I6)') NPROMDLG
-  ENDIF
-ENDIF
+!     Set up NPROM* variables, moved from SUDIM2 
+!     NPROMA optimization
+WRITE(NULOUT,*) '------ Set up NPROM* --------'
+CALL SUOPTPROMA
 
 !  Calculate number of NPROMA-blocks of grid point data
 

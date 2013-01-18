@@ -1,5 +1,5 @@
 SUBROUTINE CPGLAGAD (CDCONF,KNUMB,&
- & PB2,PGM,PGMV,PGMVS,PGFL,PGMVT1,PGMVT1S)  
+ & PB2,YDGSGEOM,PGMV,PGMVS,PGFL,PGMVT1,PGMVT1S,PGFLT1)  
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE PTRSLB2  , ONLY : MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2SPSI,MSLB2PDSI, &
@@ -39,6 +39,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
 !        PGFL      : "t-dt" and "t" GFL variables.
 !        PGMVT1    : "t+dt" GMV upper air variables.
 !        PGMVT1S   : "t+dt" GMV surface variables.
+!        PGFLT1    : "t+dt" GFL variables.
 
 !        Implicit arguments :
 !        --------------------
@@ -70,6 +71,8 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
 !   09-Apr-2006 M. Jidane  R dep. on q variables under key
 !   K. Yessad (Dec 2008): cleanings
+!   G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
+!   F. Vana    19-03-2012: fix of LSPRT option (correct increments)
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -84,6 +87,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMVT1S(NPROMA,YT1%NDIMS) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1)
 
 !     ------------------------------------------------------------------
 
@@ -139,17 +143,17 @@ ENDIF
 
 !*       5.1  TRANSFER FROM BUFFER TO T+DT ARRAYS
 
-! Case LSPRT=.TRUE. - see comments in CPGLAGTL
-
 IF (LSPRT) THEN
 
   DO JLEV=1,NFLEVG
     ILEV=JLEV-1
     DO JROF=IST,IEND
-      IF (.NOT. LDRY_ECMWF) ZR=PB2(JROF,MSLB2T15+ILEV)*PGMVT1(JROF,JLEV,YT1%MT)/RD
       ZR5=RD+(RV-RD)*PB2(JROF,MSLB2Q15+ILEV)
+      IF (.NOT. LDRY_ECMWF) THEN
+        ZR=PB2(JROF,MSLB2T15+ILEV)*PGMVT1(JROF,JLEV,YT1%MT)/RD
+        PGFLT1(JROF,JLEV,YQ%MP1)=PGFLT1(JROF,JLEV,YQ%MP1)+(RV-RD)*ZR
+      ENDIF
       PGMVT1(JROF,JLEV,YT1%MT)=ZR5*PGMVT1(JROF,JLEV,YT1%MT)/RD
-      IF (.NOT. LDRY_ECMWF) PGFL(JROF,JLEV,YQ%MP1)=PGFL(JROF,JLEV,YQ%MP1)+(RV-RD)*ZR
     ENDDO
   ENDDO
 

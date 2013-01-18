@@ -86,6 +86,7 @@ SUBROUTINE GNHX( &
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (March 2009): correct false comments for LRWSDLG=T
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
+!   K. Yessad (Dec 2011): Use GPHPRE.
 ! End Modifications
 !---------------------------------------------------------------------
 
@@ -186,12 +187,10 @@ REAL(KIND=JPRB),ALLOCATABLE :: ZRDLR(:,:,:)
 #include "gpgrxyb.intfb.h"
 #include "gphluv.intfb.h"
 #include "gphlwi.intfb.h"
-#include "gppref.intfb.h"
-#include "gppreh.intfb.h"
+#include "gphpre.intfb.h"
 #include "gprcp.intfb.h"
 #include "gprt.intfb.h"
 #include "gpxx.intfb.h"
-#include "gpxyb.intfb.h"
 
 ! -----------------------------------------------------------------------------
 
@@ -216,18 +215,10 @@ ENDDO
 DO JROF=KSTART,KEND
   ZPIH(JROF,NFLEVG)=ZPIS(JROF)
 ENDDO
-CALL GPPREH(KPROMA,KSTART,KEND,NFLEVG,VAH,VBH,ZPIH)
-
-! auxiliary quantities
-CALL GPXYB(KPROMA,KSTART,KEND,NFLEVG,VDELB,VC,ZPIH,&
- & ZXYB(1,1,YYTXYB%M_DELP),ZXYB(1,1,YYTXYB%M_RDELP),ZXYB(1,1,YYTXYB%M_LNPR),ZXYB(1,1,YYTXYB%M_ALPH), &
- & ZXYB(1,1,YYTXYB%M_RTGR),ZXYB(1,1,YYTXYB%M_RPRE),ZXYB(1,1,YYTXYB%M_RPP))
-
-! full level pressure
-CALL GPPREF(KPROMA,KSTART,KEND,NFLEVG,ZXYB(1,1,YYTXYB%M_ALPH),ZPIH,ZPIF)  
+CALL GPHPRE(KPROMA,NFLEVG,KSTART,KEND,YRVAB,ZPIH,PXYB=ZXYB,PRESF=ZPIF)
 
 ! additional auxiliary quantities (grad(delta) and grad(alpha) for ex.)
-CALL GPGRXYB(KPROMA,KSTART,KEND,NFLEVG,.FALSE.,VC,VBH,ZPISL,ZPISM,ZXYB,ZXYBDER)
+CALL GPGRXYB(KPROMA,KSTART,KEND,NFLEVG,.FALSE.,YRVAB,ZPISL,ZPISM,ZXYB,ZXYBDER)
 
 ! -----
 ! computation of R, cp, kappa

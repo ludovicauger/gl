@@ -40,6 +40,7 @@ SUBROUTINE ARORDGP_SURF2(KTAG,CDHMODE,KGPTOT,PGPTOT,KOFFSET,KLUOUT,KGPTOTG,PGPTO
  
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
  
+
 !*      0.1   Declarations of arguments
  
 IMPLICIT NONE
@@ -61,6 +62,7 @@ REAL     :: ZHOOK_HANDLE
 INTEGER  :: JI
 
 #include "disgrid_surf_ext2.intfb.h"
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -80,7 +82,7 @@ ELSE
  
   WRITE(KLUOUT,*) ' '
   WRITE(KLUOUT,*) ' IO MODE DOES NOT EXIST YET'
-  CALL ABOR1_SFX(' ARORDGP_SURF: IO MODE DOES NOT EXIST YET')
+  CALL ABOR1(' ARORDGP_SURF: IO MODE DOES NOT EXIST YET')
  
 ENDIF
 

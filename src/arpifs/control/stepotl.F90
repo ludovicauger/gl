@@ -18,7 +18,7 @@ SUBROUTINE STEPOTL(CDCONF)
 !   2 : configuration of ETRANSINVH inverse North/South Fourier tr. (LAM)
 !   3 : configuration of TRANSINVH  inverse Fourier transform
 !   3 : configuration of ETRANSINVH inverse East/West Fourier tr. (LAM)
-!   4 : configuration of CPCTL      lin. tan. grid point computations
+!   4 : configuration of SCAN2MTL   lin. tan. grid point computations
 !   5 : configuration of POSTL      post processing
 !   6 : configuration of OBSVTL     comparison to observations
 !   7 : configuration of TRANSDIRH  direct Fourier transform
@@ -49,8 +49,6 @@ SUBROUTINE STEPOTL(CDCONF)
 
 ! Modifications
 ! -------------
-!   C. Fischer  : 01-03-14 merge Aladin with Arp/IFS version
-!   G. Radnoti  : 01-03-15 Aladin spectral transform package
 !   J.Vivoda    : 03-2002  PC schemes for NH dynamics (LPC_XXXX keys)
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR)
@@ -58,11 +56,12 @@ SUBROUTINE STEPOTL(CDCONF)
 !   F. Vana     : 13-Jan-2009 Remove useless LSPC_FROM_DI key
 !   K. Yessad (Sep 2010): organigramme simplification.
 !   K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!   K. Yessad (Dec 2011): various contributions.
 ! End Modifications
 !------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LOPDIS   ,LELAM    ,LRUBC
+USE YOMCT0   , ONLY : LR2D     ,NCONF    ,NSTART   ,NSTOP    ,LOPDIS   ,LELAM    ,LRUBC
 USE YOMCT3   , ONLY : NSTEP
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
@@ -82,7 +81,7 @@ INTEGER(KIND=JPIM) :: ISPEC2, ISPEC2V
 INTEGER(KIND=JPIM) :: IJUM
 
 LOGICAL :: LLESPCL
-LOGICAL :: LLCPL, LL2D
+LOGICAL :: LLCPL
 
 REAL(KIND=JPRB) :: ZCT, ZJUM, ZVT, ZWT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -100,7 +99,7 @@ END INTERFACE
 #include "etransinvh.intfb.h"
 #include "iopack.intfb.h"
 #include "opdis.intfb.h"
-#include "scan2htl.intfb.h"
+#include "scan2mtl.intfb.h"
 #include "spcm.intfb.h"
 #include "spc2m.intfb.h"
 #include "transdirh.intfb.h"
@@ -134,13 +133,10 @@ IF (LOPDIS) THEN
   CALL OPDIS(CDCONF,'STEPOTL ',ZCT,ZVT,ZWT,RSTART,RVSTART,RTIMEF)
 ENDIF
 
-LL2D= NCONF/100 == 2 .OR. NCONF/10 == 42 .OR. NCONF/10 == 52
-
 !        0.1   Define configurations for coupling LBC in LAM
 
 IF (LELAM) THEN
-  LLCPL = (LECOBI.AND.NECRIPL == 1.AND.&
-   & .NOT.(LRUBC.AND.CDCONF(9:9) /= 'T')) &
+  LLCPL = (LECOBI.AND.NECRIPL == 1.AND..NOT.LRUBC) &
    &.AND.&
    & ((CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.&
    & CDCONF(6:6) == '1').AND.CDCONF(5:5) == '0')&
@@ -180,7 +176,7 @@ ENDIF
 
 IF(CDCONF(3:7) /= '00000') THEN
 
-  CALL SCAN2HTL(CDCONF)
+  CALL SCAN2MTL(CDCONF)
 
 ENDIF
 !     ------------------------------------------------------------------
@@ -212,7 +208,7 @@ ENDIF
 IF(CDCONF(9:9) /= '0')THEN
 
   IF (LELAM) THEN
-    IF (LL2D) THEN
+    IF (LR2D) THEN
       CALL ABOR1('STEPOTL : ESPC2M DOES NOT EXIST')
     ELSE
       ! no spectral nudging in TL code for the time being
@@ -222,7 +218,7 @@ IF(CDCONF(9:9) /= '0')THEN
       CALL ESPCM(CDCONF(9:9),LLESPCL,ISPEC2,ISPEC2V)
     ENDIF
   ELSE
-    IF (LL2D) THEN
+    IF (LR2D) THEN
       CALL SPC2M(CDCONF(9:9))
     ELSE
       CALL SPCM(CDCONF(9:9))

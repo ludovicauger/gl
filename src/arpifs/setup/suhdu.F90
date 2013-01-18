@@ -9,12 +9,13 @@ USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,LSPT     ,NS3D     ,NFTHER   ,&
 USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_SVD,LNHX     ,LSLHD_STATIC
 USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL   ,&
  & RDIPD    ,RDIVD    , &
- & RDISP    ,GMR      ,RDHI     ,TDT      ,LSTRHD   ,HDTIME_STRHD,&
+ & RDISP    ,RDHI     ,TDT      ,LSTRHD   ,HDTIME_STRHD,&
  & RDSVOR   ,RDSDIV   ,RDSVD    ,RDHS 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMLAP   , ONLY : MYMS     ,NSE0L
 USE YOMMP    , ONLY : MYSETV   ,NPTRLL
 USE YOM_YGFL , ONLY : YGFL
+USE SPGEOM_MOD, ONLY : GMR
 
 !**** *SUHDU*   - Initialize the tridiagonal horizontal diffusion operator
 !                 (stretched version of ARPEGE).

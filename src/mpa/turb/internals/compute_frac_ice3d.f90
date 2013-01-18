@@ -1,7 +1,5 @@
 !     ######spl
-      SUBROUTINE COMPUTE_FRAC_ICE3D(HFRAC_ICE,PFRAC_ICE,PP,PT)
-      USE PARKIND1, ONLY : JPRB
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      SUBROUTINE COMPUTE_FRAC_ICE3D(HFRAC_ICE,PFRAC_ICE,PT)
 !     #################################################################
 !
 !
@@ -31,56 +29,48 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original         13/03/06
+!!      S. Riette        April 2011 optimisation
 !!
 !! --------------------------------------------------------------------------
 !       
 !*      0. DECLARATIONS
 !          ------------
 !
-USE MODD_PARAMETERS
-USE MODD_CST
-USE MODD_CONVPAR
+USE PARKIND1, ONLY : JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+USE MODI_COMPUTE_FRAC_ICE1D
 !
 IMPLICIT NONE
 !
 !
 !*      0.1  declarations of arguments
 !
-CHARACTER*1           , INTENT(IN) :: HFRAC_ICE                                      
-REAL, DIMENSION(:,:,:), INTENT(IN) :: PP          ! Pressure
-REAL, DIMENSION(:,:,:), INTENT(IN) :: PT     ! theta(or theta tendency) to
-                                             ! transform into th (or tendency)
-REAL, DIMENSION(:,:,:), INTENT(INOUT) :: PFRAC_ICE                                             
+CHARACTER*1           , INTENT(IN)    :: HFRAC_ICE ! scheme to use
+REAL, DIMENSION(:,:,:), INTENT(IN)    :: PT        ! Temperature
+REAL, DIMENSION(:,:,:), INTENT(INOUT) :: PFRAC_ICE ! Ice fraction (1 for ice only, 0 for liquid only)
 !-------------------------------------------------------------------------
 !
 !       0.2  declaration of local variables
 !
-! Loop control
-REAL                                              :: ZEPS
-REAL, DIMENSION(SIZE(PT,1),SIZE(PT,2),SIZE(PT,3)) :: ZEW,ZEI
+INTEGER :: JJ, JK
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!-------------------------------------------------------------------------
+!
+!       0.3  Initialisation
+!
+IF (LHOOK) CALL DR_HOOK('COMPUTE_FRAC_ICE3D',0,ZHOOK_HANDLE)
+!
 !----------------------------------------------------------------------------
 !
-!*      1 Initialisation 
-!         --------------
-!
-!
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('COMPUTE_FRAC_ICE3D',0,ZHOOK_HANDLE)
-ZEPS   = XRD/XRV
-XTFRZ1 = 268.16
-XTFRZ2 = 248.16
-
-!       2 Compute FRAC_ICE
+!       1 Compute FRAC_ICE
 !         ----------------
+!
+DO JK=1, SIZE(PT,3)
+  DO JJ=1, SIZE(PT,2)
+    CALL COMPUTE_FRAC_ICE1D(HFRAC_ICE,PFRAC_ICE(:,JJ,JK),PT(:,JJ,JK))
+  ENDDO
+ENDDO
 
-IF (HFRAC_ICE=='T') THEN
-  ZEW(:,:,:) = EXP( XALPW - XBETAW / PT(:,:,:) - XGAMW * LOG( PT(:,:,:) ) )
-  ZEI(:,:,:) = EXP( XALPI - XBETAI / PT(:,:,:) - XGAMI * LOG( PT(:,:,:) ) )
-  ZEW(:,:,:) = ZEPS * ZEW(:,:,:) / ( PP(:,:,:) - ZEW(:,:,:) )
-  ZEI(:,:,:) = ZEPS * ZEI(:,:,:) / ( PP(:,:,:) - ZEI(:,:,:) )
-  PFRAC_ICE(:,:,:) = ( XTFRZ1 - PT(:,:,:) ) / ( XTFRZ1 - XTFRZ2 ) ! freezing interval
-  PFRAC_ICE(:,:,:) = MAX( 0., MIN(1., PFRAC_ICE(:,:,:) ) )
-ENDIF      
-     
 IF (LHOOK) CALL DR_HOOK('COMPUTE_FRAC_ICE3D',1,ZHOOK_HANDLE)
+
 END SUBROUTINE COMPUTE_FRAC_ICE3D

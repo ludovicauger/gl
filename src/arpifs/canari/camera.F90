@@ -1,8 +1,6 @@
-SUBROUTINE CAMERA (KASELS, KOSELS, PDSELS, KNSELS, PCOVAR, PCOREL,&
- & PCORMIN, KNM,   KNIN,   KNLX,   KNBPV,  KNOUT)  
+SUBROUTINE CAMERA (KASELS, KOSELS, PDSELS, PDIFORO, PDIFLSM, KNSELS, PCOVAR, PCOREL,&
+ & PCORMIN, KNM,   KNIN,   KNLX,   KNBPV,  KNOUT)
 !****------------------------------------------------------------------------
-!**** DK CAMERA
-!**** ---------
 !**** AUTEURS:  MCP 14/08/90; VC 03/92
 !**** -------
 !**** Selection des meilleurs predicteurs dans un ensemble pour lequel on
@@ -50,6 +48,11 @@ SUBROUTINE CAMERA (KASELS, KOSELS, PDSELS, KNSELS, PCOVAR, PCOREL,&
 !***      la limite qui est la somme des KNM * KNBPV, un predicteur une fois
 !***      retenu laisse les autres predictants choisir des predicteurs moins
 !***      bien correles que lui-meme
+!***
+!*** MODIFICATIONS:
+!*** -------------
+!***  R. El Khatib 04-Sep-2011 Use MAXLOC
+!***  C. Soci      28-Feb-2012 Orog+lsm diff for Mesan corr fct
 !****------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -62,24 +65,26 @@ USE QAPAVU   , ONLY : JPNVY
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KNIN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KNLX 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KNBPV 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KASELS(JPNVY,JPKZMA) 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KOSELS(JPNVY,JPKZMA) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDSELS(JPNVY,JPKZMA) 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KNSELS(JPNVY) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVAR(KNIN,KNLX*KNBPV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOREL(KNIN,KNLX*KNBPV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCORMIN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KNM(KNLX) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KNOUT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNIN
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNLX
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNBPV
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KASELS(JPNVY,JPKZMA)
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KOSELS(JPNVY,JPKZMA)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDSELS(JPNVY,JPKZMA)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIFORO(JPNVY,JPKZMA)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIFLSM(JPNVY,JPKZMA)
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KNSELS(JPNVY)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVAR(KNIN,KNLX*KNBPV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOREL(KNIN,KNLX*KNBPV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCORMIN
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNM(KNLX)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KNOUT
 
 !****------------------------------------------------------------------------
 
-INTEGER(KIND=JPIM), EXTERNAL :: ISMAX_1
+INTEGER(KIND=JPIM) :: ISMAX1(1)
 
-LOGICAL ::       LLGARD(KNIN)
+LOGICAL :: LLGARD(KNIN)
 
 INTEGER(KIND=JPIM) :: IJPRE, ISEL, IXV, IY, IYG, JJPRE, JJTYP, JSEL, JV, JX, JXV, JY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -93,7 +98,7 @@ IF (LHOOK) CALL DR_HOOK('CAMERA',0,ZHOOK_HANDLE)
 !**        ------------------------------------------------------------------
 
 ! calcul du nombre de predicteurs possibles
-KNOUT   = 0
+KNOUT = 0
 DO JJTYP = 1 , JPNVY
   KNOUT = KNOUT + KNSELS(JJTYP)
 ENDDO
@@ -109,14 +114,15 @@ DO JJPRE = 1 , KNOUT
   LLGARD(JJPRE) = .FALSE.
 ENDDO
 
-! choix par predictants d'au plus KNM(JX) predicteurs
+! choix par predictant d'au plus KNM(JX) predicteurs
 
 DO JV = 1 , KNBPV
   DO JX = 1 , KNLX
     IXV = JX+KNLX*(JV-1)
     DO JY = 1 , KNM(JX)
-      IJPRE = ISMAX_1(KNOUT, PCOREL(1,IXV))
-      IF (PCOREL(IJPRE,IXV)  <  PCORMIN) THEN
+      ISMAX1 = MAXLOC(PCOREL(1:KNOUT,IXV))
+      IJPRE = ISMAX1(1)
+      IF (PCOREL(IJPRE,IXV) < PCORMIN) THEN
         EXIT
       ELSE
         LLGARD(IJPRE) = .TRUE.
@@ -145,6 +151,8 @@ DO JJTYP = 1 , JPNVY
       KASELS(JJTYP,ISEL) = KASELS(JJTYP,JSEL)
       KOSELS(JJTYP,ISEL) = KOSELS(JJTYP,JSEL)
       PDSELS(JJTYP,ISEL) = PDSELS(JJTYP,JSEL)
+      PDIFORO(JJTYP,ISEL)= PDIFORO(JJTYP,JSEL)
+      PDIFLSM(JJTYP,ISEL)= PDIFLSM(JJTYP,JSEL)
 ! NO SHORTLOOP
       DO JXV = 1 , KNLX*KNBPV
         PCOVAR(IYG,JXV) = PCOVAR(IY,JXV)

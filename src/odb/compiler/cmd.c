@@ -28,7 +28,7 @@ ODB_new_cmd(ODB_Tree *node)
   pcmd->next = NULL;
 
   /*
-  fprintf(stderr,"ODB_new_cmd(#%d) : 0x%x\n",
+  fprintf(stderr,"ODB_new_cmd(#%d) : %p\n",
 	  ODB_lineno, pcmd);
 	  */
 

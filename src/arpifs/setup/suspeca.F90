@@ -65,14 +65,16 @@ SUBROUTINE SUSPECA(KFILE,LDATA,PSPVOR,PSPDIV,PSPT,PSPGFL,PSPSP,PSPOR,PSPSPD, &
 !                     general tests on NREQIN
 !      R. El Khatib : 30-Mar-2010 reduce overhead of call to spreord
 !      P.Marguinaud : 28-05-2010 Change SUMPIOH interface
+!      R. El Khatib : 10-Aug-2011 NIOLEVG management
+!      R. El Khatib : 01-Feb-2012 Extend I/O processors up to NPRTRV*NSTRIN
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMAFN   , ONLY : TFP_FIS
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2G  ,NSPEC2   ,&
- & NSEFRE   ,NF3D  
+USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2G  ,NSPEC2   ,NFLEVL   ,&
+ & NSEFRE   ,NF3D    ,NIOLEVG 
 USE YOMDYNA  , ONLY : LNHX
 USE YOMLAP   , ONLY : NVALUE   ,RLAPDI
 USE YOMCT0   , ONLY : N3DINI   ,NPROC    ,LNHDYN   ,LELAM    ,NPRTRV   ,&
@@ -106,18 +108,19 @@ LOGICAL           ,INTENT(IN)    :: LDINOR
 
 !     -------------------------------------------------------------------------
 
+!     ISTRIN : maximum number of I/O procs on a V-set
 !     IFLDSPG: total number of fields to read
-!     IFLDSCH: number of fields in each chunk
-!     ICHUNKS: number of chunks of fields
-!     ICHOFF : chunk offset for fields
-!     INFD   : number of fields in the current chunk for each processor
-!     IFLDOFF: fields offset after distribution among NSTRIN procs.
+!     IFLDSCH: number of fields in each V-set
+!     IVSETOFF: V-set offset for re-ordered fields
+!     INFD   : number of fields in the current chunk for each I/O processor
+!              (local variable with respect to the V-set)
+!     IFLDOFF: fields offset after distribution among ISTRIN procs.
+!              (local variable with respect to the V-set)
 !     CLPREF : prefix of fields to read 
 !     CLSUFF : suffix of fields to read
 !     ILEVG  : global level of fields to read
 !     ILEVL  : local level of fields to send/receive
 !     IVSET  : vertical set each field belongs (for 2nd level of distribution)
-!     IVDIS  : vertical set corresponding to each chunk
 !     IFLDG  : field index in global arrays
 !     ZDATA  : a spectral field read from file
 !     ZSPBUF : a chunk of of spectral buffer fields to distribute ; 
@@ -126,15 +129,15 @@ LOGICAL           ,INTENT(IN)    :: LDINOR
 !     ISPOFF : offset of spectral coefficient
 !     JACTION: action : 0 to read and send ; 1 to receive.
 
-INTEGER(KIND=JPIM) :: JCH, JV, JGFL, JSP, JFLD, JACTION, JROC, JLEV
-INTEGER(KIND=JPIM) :: IFLDSPG, ICHUNKS, ICHOFF, IPT, ISPOFF, I3DINI
-INTEGER(KIND=JPIM) :: IFLDG, ISEND, IRECV, IDEB, IFIN, IINDEX
-INTEGER(KIND=JPIM) :: INFD(NPROC), IFLDOFF(NPROC), IREP, IUNTIN
+INTEGER(KIND=JPIM) :: JSETV, JGFL, JSP, JFLD, JACTION, JSETW, JLEV
+INTEGER(KIND=JPIM) :: IFLDSPG, IPT, ISPOFF, I3DINI, IPROC
+INTEGER(KIND=JPIM) :: IFLDG, ISEND, IRECV, IDEB, IFIN, IINDEX, ISTRIN, IOLEV
+INTEGER(KIND=JPIM) :: INFD(NPRTRW), IFLDOFF(NPRTRW), IREP, IUNTIN
 INTEGER(KIND=JPIM) :: IDATEF(11)
 LOGICAL   :: LLFILE_TO_MODEL = .TRUE.
 LOGICAL   :: LLINOR
 
-INTEGER(KIND=JPIM), ALLOCATABLE :: ILEVG (:), IVSET (:), ILEVL (:), IVDIS(:) 
+INTEGER(KIND=JPIM), ALLOCATABLE :: ILEVG (:), IVSET (:), ILEVL (:), IVSETOFF(:) 
 INTEGER(KIND=JPIM), ALLOCATABLE :: ILEVG2(:), IVSET2(:), ILEVL2(:), IFLDSCH(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: INGRIB(:), INBITS(:),ISTRON(:),IPUILA(:)
 LOGICAL,            ALLOCATABLE :: LLCOSP(:), LLEXIST(:), LLREORD(:)
@@ -155,6 +158,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "spreord.intfb.h"
 #include "sumpioh.intfb.h"
 #include "suspsp.intfb.h"
+#include "set2pe.intfb.h"
 
 !     -------------------------------------------------------------------------
 
@@ -165,6 +169,7 @@ IF (LHOOK) CALL DR_HOOK('SUSPECA',0,ZHOOK_HANDLE)
 !*       0. PRELIMINAR INITIALISATIONS
 !           --------------------------
 
+ISTRIN=MIN(NSTRIN,NPRTRW)
 I3DINI=N3DINI
 LLINOR=LDINOR
 
@@ -180,7 +185,7 @@ IF (KFILE == 4) THEN
 ELSE
   LDATA = .TRUE.
 
-  CALL SUMPIOH (NPROC, NSTRIN, LDISIO=LLISIO, KMYPROC=MYPROC)
+  CALL SUMPIOH (NPRTRW, ISTRIN, LDISIO=LLISIO, KMYPROC=MYSETW)
   IF (LLISIO) THEN
     CALL OPENFA(KFILE,IUNTIN,IDEB,IFIN,IINDEX,IDATEF)
   ENDIF
@@ -351,134 +356,112 @@ IF (IFLDSPG > 0) THEN
 
 !        2.2 Setup chunks of fields
 
-  ! Within a chunk, all fields must belong to the same V-set
-  IF (NPROC > 1) THEN
-    ! * Spare communications
-    ICHUNKS=NPRTRV
-    ALLOCATE(IFLDSCH(NPRTRV))
-    ALLOCATE(IVDIS(NPRTRV))
-    IF (NPRTRV > 1) THEN
-      ! * Reorder descriptors array and count the number of fields per chunk
-      ALLOCATE(CLPREF2(IFLDSPG)) ; CLPREF2(:)=CLPREF(:)
-      ALLOCATE(CLSUFF2(IFLDSPG)) ; CLSUFF2(:)=CLSUFF(:)
-      ALLOCATE(ILEVG2 (IFLDSPG)) ; ILEVG2 (:)=ILEVG (:)
-      ALLOCATE(ILEVL2 (IFLDSPG)) ; ILEVL2 (:)=ILEVL (:)
-      ALLOCATE(IVSET2 (IFLDSPG)) ; IVSET2 (:)=IVSET (:)
-      IFLDG=0
-      DO JV=1, NPRTRV
-        IVDIS(JV)=JV
-        IFLDSCH(JV)=0
-        DO JFLD=1, IFLDSPG
-          IF (IVSET2(JFLD) == JV) THEN
-            IFLDG=IFLDG+1
-            CLPREF(IFLDG)=CLPREF2(JFLD)
-            CLSUFF(IFLDG)=CLSUFF2(JFLD)
-            ILEVG (IFLDG)=ILEVG2 (JFLD)
-            ILEVL (IFLDG)=ILEVL2 (JFLD)
-            IVSET (IFLDG)=IVSET2 (JFLD)
-            IFLDSCH(JV)=IFLDSCH(JV)+1
-          ENDIF
-        ENDDO
+  ALLOCATE(IFLDSCH(NPRTRV))
+  ALLOCATE(IVSETOFF(NPRTRV))
+  IF (NPRTRV > 1) THEN
+!   Reorder descriptors array per V-set (from 1 to NPRTRV) and count the offset of the V-set
+    ALLOCATE(CLPREF2(IFLDSPG)) ; CLPREF2(:)=CLPREF(:)
+    ALLOCATE(CLSUFF2(IFLDSPG)) ; CLSUFF2(:)=CLSUFF(:)
+    ALLOCATE(ILEVG2 (IFLDSPG)) ; ILEVG2 (:)=ILEVG (:)
+    ALLOCATE(ILEVL2 (IFLDSPG)) ; ILEVL2 (:)=ILEVL (:)
+    ALLOCATE(IVSET2 (IFLDSPG)) ; IVSET2 (:)=IVSET (:)
+    IFLDG=0
+    DO JSETV=1, NPRTRV
+      IFLDSCH(JSETV)=COUNT(IVSET2==JSETV)
+      IVSETOFF(JSETV)=IFLDG
+      DO JFLD=1, IFLDSPG
+        IF (IVSET2(JFLD) == JSETV) THEN
+          IFLDG=IFLDG+1
+          CLPREF(IFLDG)=CLPREF2(JFLD)
+          CLSUFF(IFLDG)=CLSUFF2(JFLD)
+          ILEVG (IFLDG)=ILEVG2 (JFLD)
+          ILEVL (IFLDG)=ILEVL2 (JFLD)
+          IVSET (IFLDG)=IVSET2 (JFLD)
+        ENDIF
       ENDDO
-      DEALLOCATE(CLPREF2)
-      DEALLOCATE(CLSUFF2)
-      DEALLOCATE(ILEVG2 )
-      DEALLOCATE(ILEVL2 )
-      DEALLOCATE(IVSET2 )
-    ELSE
-      IFLDSCH(:)=IFLDSPG
-      IVDIS(:)=1
-    ENDIF
+    ENDDO
+    DEALLOCATE(CLPREF2)
+    DEALLOCATE(CLSUFF2)
+    DEALLOCATE(ILEVG2 )
+    DEALLOCATE(ILEVL2 )
+    DEALLOCATE(IVSET2 )
     ISEND=0
-    IRECV=1
+  ELSEIF (NPROC > 1) THEN
+    IFLDSCH(:)=IFLDSPG
+    IVSETOFF(:)=0
+    ISEND=0
   ELSE
-    ! * Spare memory
-    ICHUNKS=IFLDSPG
-    ALLOCATE(IFLDSCH(ICHUNKS))
-    IFLDSCH(:)=1
-    ALLOCATE(IVDIS(ICHUNKS))
-    IVDIS(:)=1
+    IFLDSCH(:)=IFLDSPG
+    IVSETOFF(:)=0
     ISEND=1
-    IRECV=1
   ENDIF
+  IRECV=1
 
 !        2.3 Read and distribute data
 
   DO JACTION=ISEND,IRECV
 
-    ICHOFF=0
-
-    DO JCH=1, ICHUNKS
-
       !*   2.3.1 Setup distribution among I/O processors
 
-      CALL SUMPIOH(NPROC,NSTRIN,IFLDSCH(JCH),INFD,IFLDOFF)
+      CALL SUMPIOH(NPRTRW,ISTRIN,IFLDSCH(MYSETV),INFD,IFLDOFF)
 
-      !*   2.3.2 I/O processors read and send fields to set-V processors
+      !*   2.3.2 I/O processors read and send fields to their own V-set processors
 
-      IF (JACTION == ISEND .AND. INFD(MYPROC) > 0) THEN     
+      IF (JACTION == ISEND .AND. INFD(MYSETW) > 0) THEN
 
-        ALLOCATE(ZSPBUF(NSPEC2G,INFD(MYPROC)))
-        ALLOCATE(ZDATA(NSEFRE,INFD(MYPROC)))
-        DO JFLD=1,INFD(MYPROC) 
-          IFLDG=ICHOFF+IFLDOFF(MYPROC)+JFLD
-          CALL FANION(IREP,IUNTIN,CLPREF(IFLDG),ILEVG(IFLDG),CLSUFF(IFLDG),&
+        ALLOCATE(ZSPBUF(NSPEC2G,INFD(MYSETW)))
+        ALLOCATE(ZDATA(NSEFRE,INFD(MYSETW)))
+        DO JFLD=1,INFD(MYSETW) 
+          IFLDG=IVSETOFF(MYSETV)+IFLDOFF(MYSETW)+JFLD
+          IOLEV = ILEVG(IFLDG)+ NIOLEVG - NFLEVG
+          CALL FANION(IREP,IUNTIN,CLPREF(IFLDG),IOLEV,CLSUFF(IFLDG),&
            & LLEXIST(JFLD),LLCOSP(JFLD),INGRIB(JFLD),INBITS(JFLD),ISTRON(JFLD),IPUILA(JFLD))
-          LLREORD(JFLD)=(.NOT.(INGRIB(JFLD)==-1 .OR. INGRIB(JFLD)==3))
+          LLREORD(JFLD)=(.NOT.(INGRIB(JFLD)==-1 .OR. INGRIB(JFLD)==3))         
           IF (LLREORD(JFLD)) THEN
-            CALL FACILE(IREP,IUNTIN,CLPREF(IFLDG),ILEVG(IFLDG),CLSUFF(IFLDG),&
+            CALL FACILE(IREP,IUNTIN,CLPREF(IFLDG),IOLEV,CLSUFF(IFLDG),&
              & ZDATA(1,JFLD),LLCOSP)
           ELSE
-            CALL FACILE(IREP,IUNTIN,CLPREF(IFLDG),ILEVG(IFLDG),CLSUFF(IFLDG),&
-             & ZSPBUF(1,JFLD),LLCOSP)
+            CALL FACILE(IREP,IUNTIN,CLPREF(IFLDG),IOLEV,CLSUFF(IFLDG),&
+             & ZSPBUF(1,JFLD),LLCOSP) 
           ENDIF
         ENDDO
-        IF (ALL(LLREORD(1:INFD(MYPROC)))) THEN
-          CALL SPREORD(INFD(MYPROC),ZDATA,ZSPBUF,LLFILE_TO_MODEL)
+        IF (ALL(LLREORD(1:INFD(MYSETW)))) THEN
+          CALL SPREORD(INFD(MYSETW),ZDATA,ZSPBUF,LLFILE_TO_MODEL)
         ELSE
-          DO JFLD=1,INFD(MYPROC) 
+          DO JFLD=1,INFD(MYSETW) 
             IF (LLREORD(JFLD)) THEN
               CALL SPREORD(1,ZDATA(1,JFLD),ZSPBUF(1,JFLD),LLFILE_TO_MODEL)
             ENDIF
           ENDDO
         ENDIF
         DEALLOCATE(ZDATA)
-        IF (NPROC > 1) THEN
-          CALL DISSPEC0(MYPROC,IVDIS(JCH),JCH,ISEND,NSPEC2G,INFD(MYPROC),&
+        IF (NPRTRW > 1) THEN
+          CALL DISSPEC0(MYPROC,MYSETV,1,ISEND,NSPEC2G,INFD(MYSETW),&
            & NPOSSP,NPRTRW,ZSPBUF)  
         ENDIF
-        IF (IVDIS(JCH) /= MYSETV) THEN
-          ! Release array because we are not the same V-set (nothing more to do)
-          DEALLOCATE(ZSPBUF)
-        ENDIF
+
 
       ENDIF
 
       !*   2.3.3 set-V procs (possibly receive and) split the spectral buffer
 
-      IF (IVDIS(JCH) == MYSETV) THEN
+        DO JSETW=1,NPRTRW
 
-        ! Action because we are the proper V-set (actual reception)
-        DO JROC=1,NPROC
-
-          CALL SUMPIOH (NPROC, NSTRIN, LDISIO=LLISIO_JROC, KMYPROC=JROC)
-
-          IF (.NOT.LLISIO_JROC) CYCLE
-
-          IF (JACTION == ISEND .AND. JROC == MYPROC) THEN
+          IF (JACTION == ISEND .AND. JSETW == MYSETW) THEN
             ! I fill my own buffer :
             ISPOFF=NPOSSP(MYSETW)-1
-          ELSEIF(JACTION == IRECV .AND. JROC /= MYPROC .AND. INFD(JROC)>0) THEN
+          ELSEIF(JACTION == IRECV .AND. JSETW /= MYSETW .AND. INFD(JSETW)>0) THEN
             ! I receive from the others :
             ISPOFF=0
-            ALLOCATE(ZSPBUF(NSPEC2,INFD(JROC)))
-            CALL DISSPEC0(JROC,MYSETV,JCH,IRECV,NSPEC2,INFD(JROC),NPOSSP,&
+            ALLOCATE(ZSPBUF(NSPEC2,INFD(JSETW)))
+            CALL SET2PE(IPROC,0,0,JSETW,MYSETV)
+            CALL DISSPEC0(IPROC,MYSETV,1,IRECV,NSPEC2,INFD(JSETW),NPOSSP,&
              & NPRTRW,ZSPBUF)  
           ELSE
             CYCLE
           ENDIF
-          DO JFLD=1,INFD(JROC)
-            IFLDG=ICHOFF+IFLDOFF(JROC)+JFLD
+          DO JFLD=1,INFD(JSETW)
+            IFLDG=IVSETOFF(MYSETV)+IFLDOFF(JSETW)+JFLD
             IF (CLSUFF(IFLDG) == TFP_FIS%CLNAME(5:)) THEN
               ! Orography :
               DO JSP=1,NSPEC2
@@ -572,21 +555,15 @@ IF (IFLDSPG > 0) THEN
             ENDIF
           ENDDO
           
-          IF( (INFD(MYPROC) > 0 .AND. JACTION == ISEND) .OR. &
-             & (JACTION == IRECV .AND. INFD(JROC) > 0) ) THEN
+          IF( (INFD(MYSETW) > 0 .AND. JACTION == ISEND) .OR. &
+             & (JACTION == IRECV .AND. JSETW /= MYSETW .AND. INFD(JSETW) > 0) ) THEN
             DEALLOCATE(ZSPBUF)
           ENDIF
-          IF (JACTION == ISEND .AND. JROC == MYPROC) THEN
+          IF (JACTION == ISEND .AND. JSETW == MYSETW) THEN
             ! My waves are filled by myself :
             EXIT
           ENDIF
         ENDDO
-
-      ENDIF
-
-      ICHOFF=ICHOFF+IFLDSCH(JCH)
-
-    ENDDO ! JCH
 
   ENDDO ! JACTION
   
@@ -594,7 +571,7 @@ IF (IFLDSPG > 0) THEN
   DO JGFL=1, YGFL%NUMFLDS
     IF (YGFLC(JGFL)%LSP) THEN
       IF ( YGFLC(JGFL)%NREQIN== -1) THEN
-        DO JLEV=1,NFLEVG
+        DO JLEV=1,NFLEVL
           DO JSP=2,NSPEC2
             PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP) = 0._JPRB
           ENDDO  
@@ -606,9 +583,9 @@ IF (IFLDSPG > 0) THEN
   DO JGFL=1, YGFL%NUMFLDS
     IF (YGFLC(JGFL)%LSP) THEN
       IF ( YGFLC(JGFL)%NREQIN== 0) THEN
-        DO JLEV=1,NFLEVG
+        DO JLEV=1,NFLEVL
           DO JSP=1,NSPEC2
-            PSPGFL(ILEVL(IFLDG),JSP,YGFLC(JGFL)%MPSP) = 0._JPRB
+            PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP) = 0._JPRB
           ENDDO 
         ENDDO  
       ENDIF  
@@ -623,7 +600,7 @@ IF (IFLDSPG > 0) THEN
   DEALLOCATE(ILEVL )
   DEALLOCATE(IVSET )
   DEALLOCATE(IFLDSCH)
-  DEALLOCATE(IVDIS)
+  DEALLOCATE(IVSETOFF)
   DEALLOCATE(LLCOSP)
   DEALLOCATE(LLEXIST)
   DEALLOCATE(LLREORD)

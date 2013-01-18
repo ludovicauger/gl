@@ -84,13 +84,14 @@ SUBROUTINE SUNHBMAT_GEOGW(PDIAG)
 !     Modifications.
 !     --------------
 !   Original : Nov 2007
+!   K. Yessad (Feb 2012): use RBTS2.
 !     ------------------------------------------------------------------
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NFLEVG   
 USE YOMDYN   , ONLY : SIB      ,SIFAC    ,SIFACI   ,&
- & BETADT   ,SITR    ,SITRA    ,SITIME   ,VESL     ,XIDT
-USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,NPRINTLEV 
+ & RBTS2    ,SITR    ,SITRA    ,SITIME
+USE YOMCT0   , ONLY : NPRINTLEV 
 USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RCVD
 USE YOMCVER  , ONLY : LVFE_DBCS,LVFE_DBCT,LVFE_DERIB
 
@@ -107,7 +108,7 @@ REAL(KIND=JPRB),INTENT(OUT) :: PDIAG(NFLEVG,NFLEVG)
 
 INTEGER(KIND=JPIM) :: JL1, JL2
 
-REAL(KIND=JPRB) :: ZBETADT, ZBT, ZBT2
+REAL(KIND=JPRB) :: ZBT2
 REAL(KIND=JPRB) :: ZCOEF, ZDET, ZEPS, ZDIAG_AVG
 REAL(KIND=JPRB) :: ZD(0:NFLEVG+1,0:NFLEVG+1)
 REAL(KIND=JPRB) :: ZBB1(NFLEVG,NFLEVG)
@@ -156,17 +157,7 @@ DO JL1=0,NFLEVG+1
 ENDDO
 
 ! * Compute ZBT2 = (1+epsilon_uncentering)**2 * BETADT**2 * TSTEP**2:
-IF (LSLAG) THEN
-  IF (LTWOTL) THEN
-    ZBETADT=(1.0_JPRB+VESL)*(1.0_JPRB+XIDT)*BETADT
-  ELSE
-    ZBETADT=(1.0_JPRB+VESL)*BETADT
-  ENDIF
-ELSE
-  ZBETADT=BETADT
-ENDIF
-ZBT=ZBETADT*SITIME*0.5_JPRB
-ZBT2=ZBT*ZBT
+ZBT2=(RBTS2*SITIME)**2
 
 !      ---------------------------------------------------------------
 

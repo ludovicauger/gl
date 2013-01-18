@@ -30,6 +30,11 @@
                              & rttov_optpar_ir     
 
       Use onedvar_variables, only: coef_rttov, coef_scatt  ! the coefficient arrays are stored here.
+
+#ifdef NECSX
+use rttov_options_default_mod
+#endif
+
                         
       implicit none                       
       
@@ -63,8 +68,10 @@
 
       if (lhook) call dr_hook('ONEDVAR_GET_RTCOEFF',0,zhook_handle)
 
-      aerosol = .false.
-      cloudy_ir = .false.
+! Compiler workaround. REK (11-Apr-2012)
+#ifdef NECSX
+      call rttov_options_default(opts)
+#endif
 
 !* Initialise RTTOV error management with default value for the error unit number and fatal error message output
       Err_unit        = -1

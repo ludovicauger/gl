@@ -55,6 +55,9 @@ INTEGER                                    :: IRET     ! Error code response
 !-------------------------------------------------------------------------------
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+
 IF (LHOOK) CALL DR_HOOK('ATM2SX_FIELD',0,ZHOOK_HANDLE)
 CALL GET_LUOUT('AROME ',ILUOUT)
 !
@@ -67,7 +70,7 @@ IF (IRET /=0) THEN
   WRITE(ILUOUT,*) ' '
   WRITE(ILUOUT,*) 'error when burrering article', HNAME,' IRET=',IRET
   WRITE(ILUOUT,*) ' '
-  CALL ABOR1_SFX('error when burrering article')
+  CALL ABOR1('error when burrering article')
 ENDIF
 !
 IF (LHOOK) CALL DR_HOOK('ATM2SX_FIELD',1,ZHOOK_HANDLE)

@@ -31,6 +31,7 @@ SUBROUTINE ELSAC
 !     -------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!      K. Yessad (Oct 2011): in-line former ELSIN + cleanings.
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -43,10 +44,10 @@ USE ELBC0A_MOD,ONLY : LQCPL    ,LEREADINI
 USE ELBC0B_MOD,ONLY : LECOBI
 USE ELBC3_MOD, ONLY : LESWLS   ,NDD01
 USE YEMCT0   , ONLY : LSMIXBC, ERESBC, VEXPLSMIX
-USE YOMDIM   , ONLY : NFLEVG, NFLSUR, NSPEC2, NS3D, NS2D, NFLEVL, NSMAX, NMSMAX
+USE YOMDIM   , ONLY : NFLSUR, NSPEC2, NS3D, NS2D, NFLEVL, NSMAX, NMSMAX
 USE YOMMP    , ONLY : NPSP
 USE YOMSP    , ONLY : SPA3, SPA2, SPA1
-USE YOMGEM   , ONLY : VETAH
+USE YOMGEM   , ONLY : YRVETA
 USE YOMLAP   , ONLY : NVALUE
 USE YEMLAP   , ONLY : MVALUE
 USE YEMGEO   , ONLY : EDELX, EDELY
@@ -68,7 +69,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ----------------------------------------------------------------------
 
-#include "elsin.intfb.h"
+#include "dfi.intfb.h"
 #include "elsirf.intfb.h"
 #include "elswa3.intfb.h"
 #include "sp3to7.intfb.h"
@@ -78,13 +79,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ELSAC',0,ZHOOK_HANDLE)
 !     ----------------------------------------------------------------------
-
 !*    1. Save coupling values needed for classical temporal loop
 !    -------------------------------------------------------
 
 IF (LECOBI) THEN
   IEFLS=NEFLSS
-  NEFLSS=NEFLS
 ENDIF
 
 LLCOPY_3_TO_7=.FALSE.
@@ -92,6 +91,7 @@ IF ((NCONF == 501).AND.(.NOT.LEREADINI)) THEN
   CALL SP3TO7
   LLCOPY_3_TO_7=.TRUE.
 ENDIF
+
 !----------------------------------------------------------------------
 !*    2. Compute the number of initial and boundary data files
 !        and initialize some logicals
@@ -100,9 +100,7 @@ ENDIF
 ISTEP=1
 
 IF (LECOBI.AND..NOT.LFPART2.AND.(NSTOP /= 0.OR.NEINI /= 0) ) THEN
-!ms
-!ms  if LBIAS I have to read LBC for date & date-6h (for this in loop JFIC=0)
-!ms
+  !ms  if LBIAS I have to read LBC for date & date-6h (for this in loop JFIC=0)
   IF ( LBIAS ) THEN
     IFIC=0
     ISTEP=-1
@@ -130,15 +128,14 @@ ENDIF
 
 WRITE(UNIT=NULOUT,FMT='(''NMI on INITIAL FIELDS : '',L3)')LLENMI
 WRITE(UNIT=NULOUT,FMT='(''D.F. on INITIAL FIELDS : '',L3)')LLEDF
-!----------------------------------------------------------------------
 
+!----------------------------------------------------------------------
 !*    3. Loop on the boundary data files: Read/Write.
 !    ------------------------------------------------
 
 LLFIRST=.FALSE.
-NEFLSS=IEFLS
 NDD01=0
-!ms
+
 DO JFIC=1,IFIC,ISTEP
 
   CALL ELSIRF(JFIC,LLFIRST)
@@ -151,7 +148,6 @@ DO JFIC=1,IFIC,ISTEP
   IECLS=NEFLS+JFIC-1
 
 !*  ndd01 indicates the part of gt3buf, where 0 and T lbc will be written
-
   IF (LQCPL.AND.(IFIC == 2)) THEN
     NDD01=JFIC
   ENDIF
@@ -160,7 +156,6 @@ DO JFIC=1,IFIC,ISTEP
 
 ENDDO
 
-NEFLSS=NEFLS
 
 IF( LSMIXBC ) THEN
   LLMIXPS = VEXPLSMIX < 0.05_JPRB .OR. VEXPLSMIX > 8.001_JPRB
@@ -179,6 +174,7 @@ ENDIF
 LLFIRST=.TRUE.
 LLREAD_INITIAL_DATA=(NCONF /= 501).OR.LEREADINI
 
+! * read initial conditions:
 IF (LLREAD_INITIAL_DATA) THEN
   CALL ELSIRF(1,LLFIRST)
   IF (NCONF == 501) LEREADINI=.FALSE.
@@ -204,7 +200,7 @@ IF( LSMIXBC ) THEN
     IF ( LLMIXPS ) THEN
       ZWVER = 1.0_JPRB
     ELSE
-      ZWVER = 1.0_JPRB - VETAH(JLEV)**VEXPLSMIX
+      ZWVER = 1.0_JPRB - YRVETA%VETAH(JLEV)**VEXPLSMIX
     ENDIF
     WRITE(NULOUT,*) JLEV, ZWVER
     DO ISP=1,NSPEC2
@@ -223,7 +219,7 @@ IF( LSMIXBC ) THEN
       ZWTOT = ZWVER*ZWHOR
 ! Upper air fields: vor, div, T, q
       DO IPAR=1,NS3D
-	SPA3(JLEV,ISP,IPAR) = ZWTOT*ZSPA3BC(JLEV,ISP,IPAR) + &
+        SPA3(JLEV,ISP,IPAR) = ZWTOT*ZSPA3BC(JLEV,ISP,IPAR) + &
  &                 (1.0_JPRB-ZWTOT)*SPA3(JLEV,ISP,IPAR)
       ENDDO
     ENDDO
@@ -258,19 +254,17 @@ ENDIF
 
 
 !*         4.2 Initialisation of initial conditions:
-!              -------------------------------------
-
 LLINIT=((LLEDF).OR.(LLENMI).AND..NOT.LFPART2)
 IF (LLINIT) THEN
-  CALL ELSIN(LLENMI,LLEDF)
+  ! Normal Mode Initialization call
+  IF (LLENMI) WRITE(UNIT=NULOUT,FMT='(A)') 'NMI NOT YET IMPLENTED'
+  ! Digital filters initialization call
+  IF (LLEDF) CALL DFI
 ENDIF
+
 !----------------------------------------------------------------------
 !*    5. Restore coupling values needed for classical temporal loop
 !    -----------------------------------------------------------
-
-IF(LECOBI) THEN
-  NEFLSS=IEFLS
-ENDIF
 
 IF ((NCONF == 501).AND.LLCOPY_3_TO_7) THEN
   CALL SP7TO3

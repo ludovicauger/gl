@@ -1,5 +1,5 @@
 !     ######spl
-       SUBROUTINE TRIDIAG(PVARM,PA,PTSTEP,PEXPL,PIMPL, &
+       SUBROUTINE TRIDIAG(KKA,KKU,KKL,PVARM,PA,PTSTEP,PEXPL,PIMPL, &
                                   PRHODJ,PSOURCE,PVARP )
        USE PARKIND1, ONLY : JPRB
        USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -102,6 +102,8 @@
 !!      (Cuxart, Stein)  August 21, 1995  Bug correction for PRHODJ
 !!      (Stein)         November 16, 1995 new version
 !!      (Stein)         February 28, 1995 no inversion in the explicit case
+!!      (Seity)         February 2012 add possibility to run with reversed 
+!!                            vertical levels
 !! ---------------------------------------------------------------------
 !
 !*       0. DECLARATIONS
@@ -113,6 +115,9 @@ IMPLICIT NONE
 !
 !*       0.1 declarations of arguments
 !
+INTEGER,                   INTENT(IN)  :: KKA        !near ground array index  
+INTEGER,                   INTENT(IN)  :: KKU        !uppest atmosphere array index
+INTEGER,                   INTENT(IN)  :: KKL        !vert. levels type 1=MNH -1=ARO
 REAL, DIMENSION(:,:,:),    INTENT(IN)  :: PVARM       ! variable at t-1  
 REAL, DIMENSION(:,:,:),    INTENT(IN)  :: PA          ! upper diag. elements
 REAL,                      INTENT(IN)  :: PTSTEP      ! Double time step
@@ -130,6 +135,9 @@ REAL, DIMENSION(SIZE(PVARM,1),SIZE(PVARM,2))                :: ZBET
                                          ! 2D work array
 INTEGER                              :: JK            ! loop counter
 INTEGER                              :: IKB,IKE       ! inner vertical limits
+INTEGER                              :: IKT           ! array size in k direction
+INTEGER                              :: IKTB,IKTE     ! start, end of k loops in physical domain 
+
 !
 ! ---------------------------------------------------------------------------
 !                                              
@@ -138,24 +146,27 @@ INTEGER                              :: IKB,IKE       ! inner vertical limits
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('TRIDIAG',0,ZHOOK_HANDLE)
-IKB=1+JPVEXT
-IKE=SIZE(PVARM,3)-JPVEXT 
+IKTB=1+JPVEXT
+IKT=SIZE(PVARM,3)
+IKTE=IKT-JPVEXT 
+IKB=KKA+JPVEXT*KKL
+IKE=KKU-JPVEXT*KKL
 !
 !
 ZY(:,:,IKB) = PVARM(:,:,IKB)  + PTSTEP*PSOURCE(:,:,IKB) -   &
-  PEXPL / PRHODJ(:,:,IKB) * PA(:,:,IKB+1) * (PVARM(:,:,IKB+1) - PVARM(:,:,IKB))
+  PEXPL / PRHODJ(:,:,IKB) * PA(:,:,IKB+KKL) * (PVARM(:,:,IKB+KKL) - PVARM(:,:,IKB))
 !
-DO JK=IKB+1,IKE-1
+DO JK=IKTB+1,IKTE-1
   ZY(:,:,JK)= PVARM(:,:,JK)  + PTSTEP*PSOURCE(:,:,JK) -               &
       PEXPL / PRHODJ(:,:,JK) *                                           &
-                             ( PVARM(:,:,JK-1)*PA(:,:,JK)                &
-                              -PVARM(:,:,JK)*(PA(:,:,JK)+PA(:,:,JK+1))   &
-                              +PVARM(:,:,JK+1)*PA(:,:,JK+1)              &
+                             ( PVARM(:,:,JK-KKL)*PA(:,:,JK)                &
+                              -PVARM(:,:,JK)*(PA(:,:,JK)+PA(:,:,JK+KKL))   &
+                              +PVARM(:,:,JK+KKL)*PA(:,:,JK+KKL)              &
                              ) 
 END DO
 ! 
 ZY(:,:,IKE)= PVARM(:,:,IKE) + PTSTEP*PSOURCE(:,:,IKE) +               &
-  PEXPL / PRHODJ(:,:,IKE) * PA(:,:,IKE) * (PVARM(:,:,IKE)-PVARM(:,:,IKE-1))
+  PEXPL / PRHODJ(:,:,IKE) * PA(:,:,IKE) * (PVARM(:,:,IKE)-PVARM(:,:,IKE-KKL))
 !
 !
 !*       2.  INVERSION OF THE TRIDIAGONAL SYSTEM
@@ -166,41 +177,41 @@ IF ( PIMPL > 1.E-10 ) THEN
   !
   !  going up
   !
-  ZBET(:,:) = 1. - PIMPL * PA(:,:,IKB+1) / PRHODJ(:,:,IKB)  ! bet = b(ikb)
+  ZBET(:,:) = 1. - PIMPL * PA(:,:,IKB+KKL) / PRHODJ(:,:,IKB)  ! bet = b(ikb)
   PVARP(:,:,IKB) = ZY(:,:,IKB) / ZBET(:,:)                
   !
-  DO JK = IKB+1,IKE-1
-      ZGAM(:,:,JK) = PIMPL * PA(:,:,JK) / PRHODJ(:,:,JK-1) / ZBET(:,:)  
+  DO JK = IKB+KKL,IKE-KKL,KKL
+      ZGAM(:,:,JK) = PIMPL * PA(:,:,JK) / PRHODJ(:,:,JK-KKL) / ZBET(:,:)  
                                                     ! gam(k) = c(k-1) / bet
     ZBET(:,:)    = 1. - PIMPL * (  PA(:,:,JK) * (1. + ZGAM(:,:,JK))  &
-                                 + PA(:,:,JK+1)                      &
+                                 + PA(:,:,JK+KKL)                      &
                                 ) / PRHODJ(:,:,JK)  
                                                     ! bet = b(k) - a(k)* gam(k)  
     PVARP(:,:,JK)= ( ZY(:,:,JK) - PIMPL * PA(:,:,JK) / PRHODJ(:,:,JK) &
-                    * PVARP(:,:,JK-1)                                 &
+                    * PVARP(:,:,JK-KKL)                                 &
                    ) / ZBET(:,:)
                                         ! res(k) = (y(k) -a(k)*res(k-1))/ bet 
   END DO 
   ! special treatment for the last level
-  ZGAM(:,:,IKE) = PIMPL * PA(:,:,IKE) / PRHODJ(:,:,IKE-1) / ZBET(:,:) 
+  ZGAM(:,:,IKE) = PIMPL * PA(:,:,IKE) / PRHODJ(:,:,IKE-KKL) / ZBET(:,:) 
                                                     ! gam(k) = c(k-1) / bet
   ZBET(:,:)    = 1. - PIMPL * (  PA(:,:,IKE) * (1. + ZGAM(:,:,IKE))  &
                               ) / PRHODJ(:,:,IKE)  
                                                     ! bet = b(k) - a(k)* gam(k)  
   PVARP(:,:,IKE)= ( ZY(:,:,IKE) - PIMPL * PA(:,:,IKE) / PRHODJ(:,:,IKE) &
-                                * PVARP(:,:,IKE-1)                      &
+                                * PVARP(:,:,IKE-KKL)                      &
                  ) / ZBET(:,:)
                                        ! res(k) = (y(k) -a(k)*res(k-1))/ bet 
   !
   !  going down
   !
-  DO JK = IKE-1,IKB,-1
-    PVARP(:,:,JK) = PVARP(:,:,JK) - ZGAM(:,:,JK+1) * PVARP(:,:,JK+1) 
+  DO JK = IKE-KKL,IKB,-1*KKL
+    PVARP(:,:,JK) = PVARP(:,:,JK) - ZGAM(:,:,JK+KKL) * PVARP(:,:,JK+KKL) 
   END DO
 !
 ELSE
 ! 
-  PVARP(:,:,IKB:IKE) = ZY(:,:,IKB:IKE)
+  PVARP(:,:,IKTB:IKTE) = ZY(:,:,IKTB:IKTE)
 !
 END IF 
 !
@@ -208,8 +219,8 @@ END IF
 !*       3.  FILL THE UPPER AND LOWER EXTERNAL VALUES
 !            ----------------------------------------
 !
-PVARP(:,:,IKB-1)=PVARP(:,:,IKB)
-PVARP(:,:,IKE+1)=PVARP(:,:,IKE)
+PVARP(:,:,KKA)=PVARP(:,:,IKB)
+PVARP(:,:,KKU)=PVARP(:,:,IKE)
 !
 !-------------------------------------------------------------------------------
 !

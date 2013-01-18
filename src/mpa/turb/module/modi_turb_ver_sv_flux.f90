@@ -4,7 +4,7 @@
 !
 INTERFACE 
 !
-      SUBROUTINE TURB_VER_SV_FLUX(                                  &
+      SUBROUTINE TURB_VER_SV_FLUX(KKA,KKU,KKL,                      &
                       OCLOSE_OUT,OTURB_FLX,HTURBDIM,                &
                       PIMPL,PEXPL,                                  &
                       PTSTEP,                                       &
@@ -14,8 +14,11 @@ INTERFACE
                       PSFSVM,PSFSVP,                                &
                       PSVM,                                         &
                       PTKEM,PLM,PPSI_SV,                            &
-                      PRSVS                                         )
+                      PRSVS,PWSV                                    )
 !
+INTEGER,                INTENT(IN)   :: KKA           !near ground array index  
+INTEGER,                INTENT(IN)   :: KKU           !uppest atmosphere array index
+INTEGER,                INTENT(IN)   :: KKL           !vert. levels type 1=MNH -1=AR
 LOGICAL,                INTENT(IN)   ::  OCLOSE_OUT   ! switch for syncronous
                                                       ! file opening       
 LOGICAL,                INTENT(IN)   ::  OTURB_FLX    ! switch to write the
@@ -49,6 +52,8 @@ REAL, DIMENSION(:,:,:,:), INTENT(IN) ::  PPSI_SV      ! Inv.Turb.Sch.for scalars
 !
 REAL, DIMENSION(:,:,:,:), INTENT(INOUT) ::  PRSVS
                             ! cumulated sources for the prognostic variables
+REAL, DIMENSION(:,:,:,:), INTENT(OUT)  :: PWSV        ! scalar flux
+
 !
 !
 END SUBROUTINE TURB_VER_SV_FLUX

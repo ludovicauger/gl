@@ -43,6 +43,7 @@ SUBROUTINE WRPLFP(CDCONF)
 !      D. Salmond   : 05-22-02 Fix to stop Orography overwriting of Geopotential
 !      R. El Khatib : 03-04-17 Fullpos improvments
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib: 29-Feb-2012 simplified interface to norms computation
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -91,7 +92,10 @@ LOGICAL :: LLDYN, LLSURF, LLUPPER
 REAL(KIND=JPRB) :: ZMEAN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fpspnorm.intfb.h"
+INTERFACE
+#include "specnorm.h"
+END INTERFACE
+
 #include "prepfdb.intfb.h"
 #include "wroutgpgb.intfb.h"
 #include "wroutspgb.intfb.h"
@@ -195,7 +199,7 @@ IF (NFPSPBG > 0.AND.LFITP.AND.CFPFMT == 'MODEL'.AND.LLDYN) THEN
 
 ! Compute and write out spectral norms
   WRITE(NULOUT,FMT='(''FULL-POS SPNORMS'')')
-  CALL FPSPNORM(SPBFP,NFPSPBL,NFPSPBG,1,NFPSSETG,NFPSLOCG,ZSD)
+  CALL SPECNORM(PSPEC=SPBFP,KVSET=NFPSSETG,KMASTER=1,PNORM=ZSD)
   IF (MYPROC == 1) THEN
     IF=0
     DO JF=1,NFPSPBG

@@ -12,6 +12,8 @@ CREATE VIEW cavodk_robhdr AS
           obstype,
           lon,
           lat,
-          trlat
-  FROM    index, hdr
+          trlat,
+          orography,
+          lsm
+  FROM    index, hdr, modsurf
 ;

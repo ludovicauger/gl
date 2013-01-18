@@ -35,19 +35,9 @@ SUBROUTINE SCAN2M(CDCONF)
 
 ! Modifications
 ! -------------
-!   C. Fischer   01-03-06: Merge LAM version into global code
-!   K. YESSAD    01-08-20: complete rewriting and cleaning of CPG.
-!   C. Fischer   01-11-15: small bugfix for aladin Jo computation (AL15_op2)
-!   C. Fischer   01-03-06: Merge LAM version into global code
-!   C. Temperton 01-07-12: repair shallow-water code
-!   D.Salmond    01-06-20: Introduce GP_MODEL
-!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!   R. El Khatib 01-08-07: Pruning options
 !   J. Vivoda  03-2002     PC schemes for NH dynamics (LPC_XXXX keys)
 !   P. Smolikova 02-09-30 : variable d4 in NH (GPPAUX etc.)
 !   G. Desroziers 02-09-16 : also treat Aladin mean wind trajectory
-!   E. Holm      01-08-24: Move JGNR/I and EJGNRGG/I to SCAN2MTL
-!                          because of new control variable for humidity
 !   R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !   G.Mozdzynski: 02-10-01 support for radiation on-demand comms
 !   C. Fischer   03-07-16: gppaux becomes part of gmv
@@ -63,12 +53,12 @@ SUBROUTINE SCAN2M(CDCONF)
 !   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP)
 !   01-Jul-2004 K. Yessad  Make clearer the tests about PC schemes.
 !   R. El Khatib : 04-10-21 Fullpos fix for extra gfl
+!   Y. Seity : 04-11-16: new arguments to CTVTOT for R and Cp calc.
 !   14-Mar-2005 R. Engelen   Fullpos of greenhouse gases
 !   14-Mar-2005 A. Untch   Fullpos of aerosols
 !   Y.Tremolet    01-Aug-2005 Number sections consistently with TL and AD
 !   Y.Bouteloup : 05-01-19 : Add QL QI in the call to capotx
 !   Y.Bouteloup : 05-01-31 : Add YR in the call to VPOS
-!   Y. Seity : 04-11-16: new arguments to CTVTOT for R and Cp calc.
 !   G. Hello: 05-01-26 Fullpos fix for arome gfl
 !   M.Hamrud  15-Jan-2005  Revised GPRCP
 !   G. Desroziers and K. Yessad (sept 2005):
@@ -97,7 +87,11 @@ SUBROUTINE SCAN2M(CDCONF)
 !   K. Yessad Dec 2008: merge the different (E)SLEXTPOL.. -> (E)SLEXTPOL.
 !   K. Yessad (Aug 2009): rewrite vertical interpolator in post-processing.
 !   K. Yessad (Jan 2010): revised code (first draft)
-!   M. Hortal 29-Oct-2010: Eliminate the extension zone from GP comp.
+!   G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
+!   G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM and TOROG
+!   K. Yessad (Dec 2011)   : various contributions.
+!   C. Soci  27-02-2012    : add Model orog and lsm for Mesan corr function
+!   U. Andrae (Apr 2012)   : add graupels (ZGT) in the call to capotx
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -140,18 +134,22 @@ USE TRAJECTORY_MOD, ONLY: LTRAJSAVE, LTRAJCST, LTRAJHR, LREADGPTRAJ, &
  & STORE_TRAJ_MAIN, STORE_TRAJ_SFC, STORE_TRAJ_CST,  FORCE_SFC_TRAJ
 USE SURFACE_FIELDS_MIX, ONLY : YSP_SGD, SP_SG, YSP_RRD,SP_RR, YSD_VVD, SD_VV,&
  & YSD_VFD, SD_VF, YSP_CID,YSP_CI, SP_CI, YSP_X2D, SP_X2, YSP_SBD, SP_SB, &
- & YSD_VXD, SD_VX
+ & YSD_VXD, SD_VX, YSD_VX,  YSD_VF
 USE YOMLCZ   , ONLY : LFORCEWR ,GPFORCEU ,GPFORCEV ,GPFORCET ,&
  & GPFORCEQ ,GPFORCESP  
 USE TESTVAR_MIX, ONLY: LTESTINC
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ, YL, YI, YS, YR, YG
-USE YOMGMV , ONLY : GMV,GMVS,GMVT1,GMVT1S,YT0,YT5
-USE YOMVAR, ONLY: LMODERR
-USE YOMMODEL_ERROR, ONLY: NTYPE_MODERR, GPMODERR
+USE YOMGMV , ONLY : GMV,GMVS,GMVT1,GMVT1S,YT0,YT5,NDIMGMV,NDIMGMVS
 USE YOMFPG , ONLY : LFPOSBUF
 USE TYPE_GFLFLDS, ONLY: TYPE_IGFLFLDD,TYPE_LGFLFLDD
+USE TYPE_GMVS, ONLY : TYPE_T0
 USE YOMMCUF  , ONLY : RMCUFFP  ,RMCUFGP  ,NCUFNR
-USE MODULE_OBB1_MIX,ONLY : RPAROB1
+USE EINT_MOD , ONLY : YRFP
+USE GOMS_MIX   , ONLY : YGOM
+USE YOMECTAB   , ONLY : YECVAR
+USE YOMVRTL    , ONLY : L131TL, LOBSTL 
+USE YOMINI     , ONLY : LSCRINI
+USE YOMCST   , ONLY : RG
 
 !     ------------------------------------------------------------------
 
@@ -169,7 +167,7 @@ REAL(KIND=JPRB),ALLOCATABLE :: ZUT(:,:),ZVT(:,:),ZTT(:,:),ZQT(:,:),ZLT(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZIT(:,:),ZRT(:,:),ZST(:,:),ZGT(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZSP_SB(:,:,:),ZSP_SG(:,:),ZSP_RR(:,:),ZSP_CI(:,:),ZSP_X2(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZSD_VF(:,:),ZSD_VV(:,:),ZSD_VX(:,:)
-REAL(KIND=JPRB),DIMENSION(:),ALLOCATABLE :: ZPS,ZRCORI,ZGEMU
+REAL(KIND=JPRB),DIMENSION(:),ALLOCATABLE :: ZPS,ZRCORI,ZGEMU, ZMORO, ZMLSM
 REAL(KIND=JPRB),DIMENSION(:),ALLOCATABLE :: ZGM,ZGELAT,ZGELAM,ZGNORDL,ZGNORDM
 REAL(KIND=JPRB),DIMENSION(:,:),ALLOCATABLE :: ZCAGUE,ZESIG,ZSGPHI,ZSGHUM
 
@@ -184,11 +182,12 @@ INTEGER(KIND=JPIM) :: IBL, ICEND, IEND, IEND1, INBPT, INDEX, &
 INTEGER(KIND=JPIM) :: IDUMARR(2)
 INTEGER(KIND=JPIM) :: IDGLG, IDGSAG, IDGENG, IDGSAL, IDGENL
 
-LOGICAL :: LL2D, LLADNMI, LLDERR, LLHFP, LLJGNR, LLINC, LLVFP, LLMODEL
+LOGICAL :: LLADNMI, LLHFP, LLJGNR, LLINC, LLVFP, LLMODEL
 LOGICAL :: LLTRAJHR
 
-TYPE(TYPE_IGFLFLDD) :: YLIN
+TYPE(TYPE_IGFLFLDD) :: YLIN_GFL
 TYPE(TYPE_LGFLFLDD) :: YLGFL
+TYPE(TYPE_T0)       :: YLIN_GMV
 
 !     ------------------------------------------------------------------
 
@@ -210,7 +209,6 @@ END INTERFACE
 #include "gp_model.intfb.h"
 #include "hpos.intfb.h"
 #include "fposhor.intfb.h"
-#include "ini1scan2m.intfb.h"
 #include "save_test4dinc.intfb.h"
 #include "slcomm.intfb.h"
 #include "slextpol.intfb.h"
@@ -231,9 +229,22 @@ IF (LHOOK) CALL DR_HOOK('SCAN2M',0,ZHOOK_HANDLE)
 
 !*       1.1   INITIAL SETUP
 
-CALL INI1SCAN2M(CDCONF,NCONF,LLDERR,LL2D,LLVFP,LLHFP,LLJGNR)
+LLVFP =  (CDCONF(5:5) == 'B').OR.(CDCONF(5:5) == 'H')&
+ & .OR.(CDCONF(5:5) == 'V').OR.(CDCONF(5:5) == 'T')&
+ & .OR.(CDCONF(5:5) == 'S').OR.(CDCONF(5:5) == 'M')&
+ & .OR.(CDCONF(5:5) == 'Z').OR.(CDCONF(5:5) == 'E')&
+ & .OR.(CDCONF(5:5) == 'K')
 
-LLINC=.FALSE.
+! ky: references to CDCONF(5:5)='C','X' seem obsolete.
+LLHFP =  (CDCONF(5:5) == 'A').OR.(CDCONF(5:5) == 'I').OR.(CDCONF(5:5) == 'G')&
+ & .OR.(CDCONF(5:5) == 'P').OR.(CDCONF(5:5) == 'C').OR.(CDCONF(5:5) == 'X')
+
+! ky: references to CDCONF(6:6)='M','S','W','Y','Z' seem obsolete.
+LLJGNR = CDCONF(6:6) == 'A' .OR. CDCONF(6:6) == 'B' .OR.&
+ & CDCONF(6:6) == 'G' .OR. CDCONF(6:6) == 'H' .OR.&
+ & CDCONF(6:6) == 'M' .OR. CDCONF(6:6) == 'N' .OR.CDCONF(6:6) == 'S' .OR.&
+ & CDCONF(6:6) == 'W' .OR. CDCONF(6:6) == 'X' .OR.&
+ & CDCONF(6:6) == 'Y' .OR. CDCONF(6:6) == 'Z'
 
 ! Try to guess when we are in an actual model time step
 ! and do it only once per time step...
@@ -243,6 +254,8 @@ LLMODEL =     (CDCONF(1:1)=='0' .OR. CDCONF(1:1)=='A' .OR. CDCONF(1:1)=='T') &
       & .AND. (CDCONF(4:4)=='0' .OR. CDCONF(4:4)=='A') &
       & .AND. (CDCONF(5:5)=='0' .OR. CDCONF(5:5)=='B') &
       & .AND. (CDCONF(6:6)=='0' .OR. CDCONF(6:6)=='V')
+
+LLINC=.FALSE.
 
 ! Total number of grid points - ndglg*ndlon in global / ndguxg*ndlon in LAM
 ! or (ndguxg-ndgung+1)*(ndluxg-ndlung+1) if LNOEXTZ
@@ -295,13 +308,11 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 
     IST =1
     IBLK=0
-!    if(nstep == 0) then ! Reproduce old bug
     DO JKGLO=1,NGPTOT,NPROMA
       IBLK=IBLK+1
       IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
       CALL FORCE_SFC_TRAJ(NSTEP,IBLK,IST,IEND)
     ENDDO
-!    endif
 
   ENDIF
 
@@ -533,7 +544,7 @@ IF (CDCONF(5:5) /= '0') THEN
       IF (ALLOCATED(GPP)) DEALLOCATE(GPP)
       ALLOCATE(GPP(NPROMA,NFPGT1,NGPBLKS))
 
-      CALL VPOS_PREP(YLIN,YLGFL)
+      CALL VPOS_PREP(YLIN_GFL,YLGFL,YLIN_GMV)
 
       CALL GSTATS(1435,0)
       IF (.NOT. LFPART2)   THEN
@@ -548,26 +559,17 @@ IF (CDCONF(5:5) /= '0') THEN
         ENDDO
       ENDIF
 
-!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1)&
+!$OMP PARALLEL &
 !$OMP&PRIVATE(JKGLO,IBL,IOFF,IST1,IEND1,JGFL,JLEV)
+
+!$OMP DO SCHEDULE(DYNAMIC,1)
       DO JKGLO=1,NGPTOT,NPROMA
         IBL=(JKGLO-1)/NPROMA+1
         IOFF=JKGLO
         IST1=1
         IEND1=MIN(NPROMA,NGPTOT-JKGLO+1)
-
-        CALL VPOS(IST1,IEND1,IOFF,YGFL%NDIM,CDCONF(5:5),YLIN,YLGFL,           &
-         & RCORI(IOFF),GM(IOFF),GEMU(IOFF),GELAM(IOFF),OROG(IOFF),OROGL(IOFF),&
-         & OROGM(IOFF),                                                       &
-         & GMV(1,1,YT0%MEDOT,IBL),                                            &
-         & GMV(1,1,YT0%MU  ,IBL),GMV(1,1,YT0%MUL ,IBL),GMV(1,1,YT0%MDIV,IBL), &
-         & GMV(1,1,YT0%MV  ,IBL),GMV(1,1,YT0%MVL ,IBL),GMV(1,1,YT0%MVOR,IBL), &
-         & GMV(1,1,YT0%MT  ,IBL),GMV(1,1,YT0%MTL ,IBL),GMV(1,1,YT0%MTM ,IBL), &
-         & GMV(1,1,YT0%MSPD,IBL),GMV(1,1,YT0%MSPDL,IBL),GMV(1,1,YT0%MSPDM,IBL), &
-         & GMV(1,1,YT0%MSVD,IBL),GMV(1,1,YT0%MNHX,IBL),                       &
-         & GMVS(1,YT0%MSP,IBL),GMVS(1,YT0%MSPL,IBL),GMVS(1,YT0%MSPM,IBL),     &
-         & GFL(:,:,:,IBL))
-
+        CALL VPOS(IST1,IEND1,IOFF,YGFL%NDIM,NDIMGMV,NDIMGMVS,CDCONF(5:5),YLIN_GFL,YLGFL,YLIN_GMV, &
+         & YRGSGEOM(IBL),YROROG(IBL),GMV(:,:,:,IBL),GMVS(:,:,IBL),GFL(:,:,:,IBL))
       ENDDO
 !$OMP END PARALLEL DO
       IF (LFPART2 .AND. ALLOCATED(RMCUFGP)) DEALLOCATE(RMCUFGP)
@@ -698,6 +700,8 @@ IF (CDCONF(6:6) == '1') THEN
   ALLOCATE(ZGM(NPROMA))
   ALLOCATE(ZGELAT(NPROMA))
   ALLOCATE(ZGELAM(NPROMA))
+  ALLOCATE(ZMORO(NPROMA))
+  ALLOCATE(ZMLSM(NPROMA))
   ALLOCATE(ZGNORDL(NPROMA))
   ALLOCATE(ZGNORDM(NPROMA))
   ALLOCATE(ZGEMU(NPROMA))
@@ -755,13 +759,15 @@ IF (CDCONF(6:6) == '1') THEN
         ZSD_VF(INDEX,:) = SD_VF(JROF,:,IBL)
         ZSD_VV(INDEX,:) = SD_VV(JROF,:,IBL)
         ZSD_VX(INDEX,:) = SD_VX(JROF,:,IBL)
-        ZGM(INDEX)=GM(IOFF)
-        ZGELAT(INDEX)=GELAT(IOFF)
-        ZGELAM(INDEX)=GELAM(IOFF)
-        ZGNORDL(INDEX)=GNORDL(IOFF)
-        ZGNORDM(INDEX)=GNORDM(IOFF)
-        ZGEMU(INDEX)=GEMU(IOFF)
-        ZRCORI(INDEX)=RCORI(IOFF)
+        ZGM(INDEX)=YRGSGEOM(IBL)%GM(JROF)
+        ZGELAT(INDEX)=YRGSGEOM(IBL)%GELAT(JROF)
+        ZGELAM(INDEX)=YRGSGEOM(IBL)%GELAM(JROF)
+        ZMORO(INDEX)= SD_VX(JROF,YSD_VX%YORO%MP,IBL)/RG
+        ZMLSM(INDEX)= SD_VF(JROF,YSD_VF%YLSM%MP,IBL)
+        ZGNORDL(INDEX)=YRGSGEOM_NB%GNORDL(IOFF)
+        ZGNORDM(INDEX)=YRGSGEOM_NB%GNORDM(IOFF)
+        ZGEMU(INDEX)=YRGSGEOM(IBL)%GEMU(JROF)
+        ZRCORI(INDEX)=YRGSGEOM(IBL)%RCORI(JROF)
         ZCAGUE(:,INDEX)=QCAGUE(:,IOFF)
         ZESIG(:,INDEX)=ESIG(:,IOFF)
         ZSGPHI(:,INDEX)=RSGPHI(:,IOFF)
@@ -773,7 +779,7 @@ IF (CDCONF(6:6) == '1') THEN
 ! analysis
       CALL CAPOTX(ITASK,INBPT,ZUT,ZVT,ZTT,ZQT,ZLT,ZIT,ZRT,ZST,ZGT,ZPS,&
        & ZSP_SB,ZSP_SG,ZSP_RR,ZSP_CI,ZSP_X2,ZSD_VF,ZSD_VV,ZSD_VX,&
-       & ZGM,ZGELAT,ZGELAM,ZGNORDL,ZGNORDM,ZRCORI,&
+       & ZGM,ZGELAT,ZGELAM,ZMORO,ZMLSM,ZGNORDL,ZGNORDM,ZRCORI,&
        & ZGEMU,ZCAGUE,ZESIG,ZSGPHI,ZSGHUM)  
 ! results saving
       IOFF=JKGLO-1
@@ -804,7 +810,7 @@ IF (CDCONF(6:6) == '1') THEN
     ENDIF
   ENDDO
 
-  IF (ALLOCATED(GMVT1)) THEN
+  IF (ASSOCIATED(GMVT1)) THEN
      WRITE(NULOUT,*)'SCAN2M: SIZE(GMVT1)= ',SIZE(GMVT1), ' SIZE(GMV)= ',SIZE(GMV)
      WRITE(NULOUT,*)'SCAN2M: SHAPE(GMVT1)=',SHAPE(GMVT1),' SHAPE(GMV)=',SHAPE(GMV)
   ELSE
@@ -852,6 +858,8 @@ IF (CDCONF(6:6) == '1') THEN
   IF (ALLOCATED(ZESIG)) DEALLOCATE(ZESIG)
   IF (ALLOCATED(ZSGPHI)) DEALLOCATE(ZSGPHI)
   IF (ALLOCATED(ZSGHUM)) DEALLOCATE(ZSGHUM)
+  IF (ALLOCATED(ZMORO)) DEALLOCATE(ZMORO)
+  IF (ALLOCATED(ZMLSM)) DEALLOCATE(ZMLSM)
 
 ENDIF
 

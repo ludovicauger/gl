@@ -9,37 +9,31 @@
 !!    PURPOSE
 !!    -------
 !
-!
 !!**  METHOD
 !!    ------
 !!
 !!    EXTERNAL
 !!    --------
 !!
-!!     
-!!
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
-!!
 !!
 !!    REFERENCE
 !!    ---------
 !!
-!!
 !!    AUTHOR
 !!    ------
-!!
 !!      S.Malardel      *METEO-FRANCE*
 !!
 !!    MODIFICATIONS
 !!    -------------
-!!
 !!      original                                                     01/08/03
 !!        modularization in order to add the NPROMA loop (V. Masson) dec 2005
 !!        Jun 2007 Reading a field from a GAUSSian Grid (ARPEGE field) - EAC A.Alias
 !!        May 2008 Reading from a FA file for ARPEGE - A.Alias
 !!        Jul 2010 use cache + cleaning P.Marguinaud
 !!        Dec 2010 Reading from a FA file for ALADIN - A.Alias
+!!        Jul 2011 Use YSURFEX_CACHE_IN + cleaning
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -47,19 +41,24 @@
 !
 USE MODI_FMREAD
 !
-USE MODD_IO_SURF_ARO, ONLY : COUT, CFILE , NLUOUT,  NMASK,          &
-                          &  CMODE,                                 &
-                          &  NGPTOTG,MYPROC,                        &
-                          &  NI, NJ,                                &
+USE MODD_IO_SURF_ARO, ONLY : COUT, CFILE , NLUOUT,  NMASK,            &
+                          &  CMODE,                                   &
+                          &  NGPTOTG,MYPROC,                          &
+                          &  NI, NJ,                                  &
                           &  NEXTI, NEXTJ, NGPTOT, NOFFSET, CFILETYPE,&
                           &  NBLOCK, NPROMA, NINDX1, NINDX2, NKPROMA, &
                           &  LWRITE, LREAD,LGAUSS,                    &
                           &  SURFEX_FIELD_BUF_ADD,                    &
                           &  SURFEX_FIELD_BUF_GET,                    &
-                          &  SURFEX_FIELD_BUF_SIZE,                   &
-                          &  SURFEX_FIELD_BUF_EXIST
+                          &  SURFEX_MPI_TAG,                          &
+                          &  SURFEX_FIELD_BUF_EXIST,                  &
+                          &  YSURFEX_CACHE_IN,                        &
+                          &  LFMREAD
 !
 USE MODI_PACK_1D_1D
+
+USE MODE_READ_SURF_FA
+
 !
 IMPLICIT NONE
 !
@@ -94,6 +93,9 @@ LOGICAL :: LLNOREAD
 !-------------------------------------------------------------------------------
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+
 IF (LHOOK) CALL DR_HOOK('READ_SURFX1_ARO',0,ZHOOK_HANDLE)
 KRESP = 0
 !
@@ -111,25 +113,25 @@ IF (HDIR=='H') THEN
 !
 
   LLNOREAD = NBLOCK > 1
-  IF (.NOT.LLNOREAD) LLNOREAD = SURFEX_FIELD_BUF_EXIST(HREC)
+  IF (.NOT.LLNOREAD) LLNOREAD = SURFEX_FIELD_BUF_EXIST(YSURFEX_CACHE_IN,HREC)
 
   IF (LLNOREAD) THEN
 
-    CALL SURFEX_FIELD_BUF_GET(ZPFIELD, HREC)
+    CALL SURFEX_FIELD_BUF_GET(YSURFEX_CACHE_IN,ZPFIELD,HREC)
 
 !mask du tableau de taille FULL en fonction du type de surface
     CALL PACK_1D_1D(NMASK,ZPFIELD(NINDX1:NINDX2),PFIELD)
 
-  ELSE ! NBLOCK == 1
+  ELSE IF (LFMREAD) THEN ! NBLOCK == 1
 
 !ZGPTOT est un tableau de taille NGPTOT qui contient la zone
 !du champ total aladin associé au proc courant
   ALLOCATE(ZGPTOT(NGPTOT))
 
-    CALL SURFEX_FIELD_BUF_SIZE (ITAG)
+    CALL SURFEX_MPI_TAG (ITAG)
 
     ZGPTOT=0.
-  
+
     IF (MYPROC == 1) THEN
 
       IF (CFILETYPE=='FA') THEN
@@ -137,7 +139,7 @@ IF (HDIR=='H') THEN
 !* Reading of any 1D field in GAUSSian GRID
           IGPTOT=MAX(NGPTOTG,NI*NJ)
           ALLOCATE(ZWORKFA(IGPTOT))
-          CALL READ_SURFX1_FA(HREC,IGPTOT,ZWORKFA(:),KRESP,HCOMMENT,HDIR)
+          CALL READ_SURFN_FA(HREC,IGPTOT,ZWORKFA(:),KRESP,HCOMMENT,HDIR)
           CALL ERROR_READ(NLUOUT,HREC,KRESP)
           IF(LGAUSS) THEN
             ALLOCATE(ZWORKALD_FULL(IGPTOT))
@@ -197,14 +199,18 @@ IF (HDIR=='H') THEN
 
     ENDIF
 
-    CALL SURFEX_FIELD_BUF_ADD(ZGPTOT, HREC)
+    CALL SURFEX_FIELD_BUF_ADD(YSURFEX_CACHE_IN,ZGPTOT,HREC)
 
 !mask du tableau de taille FULL en fonction du type de surface
     CALL PACK_1D_1D(NMASK,ZGPTOT(NINDX1:NINDX2),PFIELD)
 
     DEALLOCATE(ZGPTOT)
 
-  END IF
+  ELSE
+
+    CALL ABOR1('READ_SURFX1_ARO: FIELD '//TRIM(HREC)//' COULD NOT BE READ')
+
+  ENDIF
 
 !-------------------------------------------------------------------------------
 ELSEIF (HDIR=='A') THEN
@@ -212,10 +218,8 @@ ELSEIF (HDIR=='A') THEN
 !
 !*      5.    Reading of a complete horizontal field
 !             --------------------------------------
-!
-!
 
-  CALL ABOR1_SFX('HDIR==A')
+  CALL ABOR1('HDIR==A')
 
   IF (.NOT. LREAD .AND. .NOT. LWRITE) THEN
     PFIELD = 0.
@@ -248,10 +252,9 @@ ELSE
 !*      6.    Reading of any 1D field
 !             -----------------------
 !
-!
 ! Reading of any 1D field
 !
-  CALL ABOR1_SFX('HDIR==unknown')
+  CALL ABOR1('HDIR==unknown')
   IF (CFILETYPE=='LFI') THEN
     CALL FMREAD(CFILE,HREC,COUT,SIZE(PFIELD),PFIELD(:),IGRID,ILENCH,HCOMMENT,KRESP)
     CALL ERROR_READ(NLUOUT,HREC,KRESP)
@@ -265,5 +268,3 @@ ENDIF
 IF (LHOOK) CALL DR_HOOK('READ_SURFX1_ARO',1,ZHOOK_HANDLE)
 
 END SUBROUTINE READ_SURFX1_ARO
-
-

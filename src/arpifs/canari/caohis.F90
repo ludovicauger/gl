@@ -28,6 +28,7 @@ SUBROUTINE CAOHIS (LDACT,KREP)
 !  --------------
 !   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !   K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
+!   R. El Khatib 30-Mar-2012 fanmsg moved to the setup
 !****--------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -86,8 +87,6 @@ IF (LHOOK) CALL DR_HOOK('CAOHIS',0,ZHOOK_HANDLE)
 KREP=1
 INIMES=1
 INBARP=20
-
-CALL FANMSG(0)
 
 !**----------------------------------------------------------------------------
 !**   2.    Traitement du fichier en entree.

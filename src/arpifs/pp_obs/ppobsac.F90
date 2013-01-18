@@ -53,7 +53,9 @@ SUBROUTINE PPOBSAC(KDLEN,KLEN,KDCOUNT,CDPAR,PINTH,KOBSTYPE,KCOUNT,&
 !     M.Hamrud      01-Jul-2006 Revised surface fields
 !     A. Alias   2007-10-11 : Change args in ACHMT, PRTI is introduced
 !     C. Payan   2008-11    : Neutral Wind
-!     K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!     K. Yessad (Jul 2009)  : remove CDLOCK + some cleanings
+!     J.Hague    21-Mar-11  : YDGOM Derived Type added
+!     C. Soci    27-02-2012 : LCORGRADT option for T2m
 !****-------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -73,7 +75,8 @@ USE SURFACE_FIELDS_MIX, ONLY : YSD_VVD
 USE YOMPHY   , ONLY : LSOLV    ,LFGEL
 USE YOMCOCTP , ONLY : NSYNOP   ,NSCATT
 USE YOMDB
-USE GOMS_MIX     , ONLY : YGOMEC, LGOMUA, YGOMV
+USE GOMS_MIX , ONLY : TYPE_GOMALL
+USE QALORI   , ONLY : LCORGRADT
 
 !-----------------------------------------------------------------------
 
@@ -272,9 +275,13 @@ ELSEIF (CDPAR == 'U10' .OR. CDPAR == 'FFS')     THEN
     WHERE(KCOUNT(1:ILEN) >= JC) PXPP(1:ILEN,JC,2)=PXPP(1:ILEN,1,2)
   ENDDO
 ELSEIF (CDPAR == 'T2') THEN
-  ZINCR(1:ILEN) = RDTDZ1*(POROG(1:ILEN)-PALTI(1:ILEN))/RG
-  WHERE(ABS(PALTI(1:ILEN)) > 90000._JPRB) ZINCR(1:ILEN)=0.0_JPRB
-  PXPP(1:ILEN,1,1) = ZTCLS(1:ILEN)-ZINCR(1:ILEN)
+  IF (LCORGRADT) THEN
+    ZINCR(1:ILEN) = RDTDZ1*(POROG(1:ILEN)-PALTI(1:ILEN))/RG
+    WHERE(ABS(PALTI(1:ILEN)) > 90000._JPRB) ZINCR(1:ILEN)=0.0_JPRB
+    PXPP(1:ILEN,1,1) = ZTCLS(1:ILEN)-ZINCR(1:ILEN)
+  ELSE
+    PXPP(1:ILEN,1,1) = ZTCLS(1:ILEN)
+  ENDIF
   DO JC = 2,IMXCNT
     WHERE(KCOUNT(1:ILEN) >= JC) PXPP(1:ILEN,JC,1)=PXPP(1:ILEN,1,1)
   ENDDO

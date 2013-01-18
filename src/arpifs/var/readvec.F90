@@ -1,4 +1,4 @@
-SUBROUTINE READVEC (cdfile,pritz,pbltop,LDJB)
+SUBROUTINE READVEC (cdfile,pritz,pbltop,LDJB,KIOPROC)
 
 !*** *READVEC*
 
@@ -25,6 +25,7 @@ SUBROUTINE READVEC (cdfile,pritz,pbltop,LDJB)
 !                     cdfile  -- name of file containing the vector
 !                     ldjb    -- .TRUE. (default) => read into SPA3JB
 !                                and SPA2JB (otherwise SPA3 and SPA2)
+!                     kioproc -- rank of the processor doing the reading
 !   Explicit Output:
 !                     pritz   -- optional argument. Used to return the
 !                                ritz value of a singular vector
@@ -45,6 +46,7 @@ SUBROUTINE READVEC (cdfile,pritz,pbltop,LDJB)
 !    M.Hamrud      01-Oct-2003 CY28 Cleaning
 !    M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !    M.Hamrud      01-May-2006 Generalized IO scheme
+!    H.Varella     01-March-2011 Consider the rank of the processor doing the reading
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -68,6 +70,7 @@ CHARACTER(LEN=*)           ,INTENT(IN)    :: CDFILE
 REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)   :: PRITZ 
 REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)   :: PBLTOP(NGPTOT) 
 LOGICAL           ,OPTIONAL,INTENT(IN)    :: LDJB
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KIOPROC
 
 LOGICAL :: LLJB
 INTEGER(KIND=JPIM) :: I2D,I3D,IRITZGBH1,IRITZGBH2,J3D,J2D,ICODE
@@ -123,9 +126,12 @@ ELSE
 ENDIF
 ALLOCATE(ZSPA3(NFLEVL,NSPEC2,I3D))
 ALLOCATE(ZSPA2(NSPEC2,I2D))
-!--- processor 1 does the IO
 
-CALL SETUP_IOSTREAM(YL_IOSTREAM,'CIO',TRIM(CDFILE),CDMODE='r',KIOMASTER=1,LDNOHELP=.TRUE.)
+IF (PRESENT(KIOPROC)) THEN
+  CALL SETUP_IOSTREAM(YL_IOSTREAM,'CIO',TRIM(CDFILE),CDMODE='r',KIOMASTER=KIOPROC,LDNOHELP=.TRUE.)
+ELSE
+  CALL SETUP_IOSTREAM(YL_IOSTREAM,'CIO',TRIM(CDFILE),CDMODE='r',KIOMASTER=1,LDNOHELP=.TRUE.)
+ENDIF
 CALL SETUP_IOREQUEST(YL_IOREQUEST,'SPECTRAL_FIELDS',LDGRIB=.TRUE.,&
  & KGRIB3D=IGRIB3D(1:I3D),KGRIB2D=IGRIB2D(1:I2D),KCHUNKSIZE=1)
 

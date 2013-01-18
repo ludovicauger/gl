@@ -3,15 +3,16 @@
 #endif
 SUBROUTINE CPG_DYN_AD( &
  ! --- INPUT IN TL ----------------------------------------------------
- & CDCONF,KST,KEND,LDLADNMI,PDT, &
- & PSLHDA,PSLHDD0,PGM,PRCORI,PRATATX,PRATATH,POROG,POROGL,POROGM, &
- & PRE0,PRDELP0,PHI0,PHIF0,PCTY0,PKENE0,PSGRTL,PSGRTM,PATND, &
+ & KST,KEND,LDLADNMI,PBETADT,PDT, &
+ & PSLHDA,PSLHDD0,&
+ & YDCSGEOM,YDGSGEOM,YDOROG,POROGL,POROGM, &
+ & PRE0,PRDELP0,PHI0,PHIF0,PCTY0,PKENE0,PATND, &
  & PGFL,&
  ! --- INPUT/OUTPUT IN TL ---------------------------------------------
  & PGMV,PGMVS,&
  & PB1,PB2,PGMVT1,PGMVT1S,PGFLT1, &
  ! --- TRAJECTORY-INPUT -----------------------------------------------
- & PRE5,PRDELP5,PHI5,PHIF5,PCTY5,PSD_VF5,&
+ & PRE5,PRDELP5,PHI5,PCTY5,PSD_VF5,&
  ! --- TRAJECTORY-INOUT -----------------------------------------------
  & PGMV5,PGMV5S,PGFL5)
 
@@ -31,26 +32,19 @@ SUBROUTINE CPG_DYN_AD( &
 
 !     INPUT:
 !     ------
-!        CDCONF    : configuration.
 !        KST       : first element of work.
 !        KEND      : last element of work.
 !        LDLADNMI  : .T. if adiabatic NNMI iteration.
+!        PBETADT   : BETADT or 0 according to configuration.
 !        PDT       : For a leap-frog scheme (three time level scheme):
 !                   'dt' at the first time-step, '2 dt' otherwise.
 !                    For a 2TL SL scheme: timestep 'dt'.
 !        PSLHDA    : Scaling factor of the deformation in f(d) function
 !                    (including the model resolution correction)
 !        PSLHDD0   : Treshold for deformation tensor enhancement
-!        PGM       : mapping factor.
-!        PRCORI    : Coriolis parameter "f = 2 Omega sin(theta)".
-!        PRATATX   : spherical geometry: zero
-!                    plane geometry: 2 S (sin(theta) - K_L)/(a cos(theta))
-!                    Used for curvature terms.
-!        PRATATH   : spherical geometry: 2 tan(theta_bne)/a
-!                    (theta_bne = tilted but not stretched sphere latitude)
-!                    plane geometry: 2 C (sin(theta) - K_L)/(a cos(theta))
-!                    Used for curvature terms.
-!        POROG     : surface orography.
+!        YDCSGEOM  : structure for computational sphere horizontal geometry
+!        YDGSGEOM  : structure for geographical sphere horizontal geometry
+!        YDOROG    : structure for orography
 !        POROGL    : zonal component of "rssavnabla(surf orography)"
 !        POROGM    : meridian component of "rssavnabla(surf orography)"
 !        PRE0      : hydrostatic pressure "prehyd" at half levels at time t.
@@ -59,8 +53,6 @@ SUBROUTINE CPG_DYN_AD( &
 !        PHIF0     : geopotential height "gz" at t at full levels.
 !        PCTY0     : contains vertical velocities, vertical integral of divergence at t.
 !        PKENE0    : kinetic energy at t.
-!        PSGRTL    : semi-reduced zonal component of the pressure force grad.
-!        PSGRTM    : semi-reduced merid. component of the pressure force grad.
 !        PATND     : adiabatic Lagrangian tendencies.
 !        PGFL      : unified_treatment grid-point fields at t.
 
@@ -78,7 +70,7 @@ SUBROUTINE CPG_DYN_AD( &
 !     TRAJECTORY (INPUT):
 !     -------------------
 !       PRE5,PRDELP5,
-!       PHI5,PHIF5,
+!       PHI5,
 !       PCTY5,
 !       PSD_VF5,
 !       They are computed in CPG5_GP, see in CPG5_GP for comments.
@@ -119,6 +111,7 @@ SUBROUTINE CPG_DYN_AD( &
 !   K. Yessad (Aug 2009): remove LPC_OLD in TL and AD codes.
 !   K. Yessad (Nov 2009): cleanings, DT/Dt now pre-computed in CPG_GP_AD.
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
+!   K. Yessad (Dec 2011): various modifications.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -136,24 +129,24 @@ USE YOMPHY   , ONLY : LMPHYS
 USE YOEPHY   , ONLY : LEPHYS
 USE PTRSLB1  , ONLY : MSLB1SP9 ,MSLB1C0
 USE SURFACE_FIELDS_MIX, ONLY : YSD_VFD, YSD_VF
+USE YOMGC    , ONLY : TGSGEOM  ,TOROG
+USE YOMGEM   , ONLY : TCSGEOM
 USE INTDYN_MOD,ONLY : YYTTND   ,YYTCTY5  ,YYTCTY0
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-CHARACTER(LEN=1)  ,INTENT(IN)       :: CDCONF
 INTEGER(KIND=JPIM),INTENT(IN)       :: KST
 INTEGER(KIND=JPIM),INTENT(IN)       :: KEND
 LOGICAL           ,INTENT(IN)       :: LDLADNMI
+REAL(KIND=JPRB)   ,INTENT(IN)       :: PBETADT
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PDT
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PSLHDA(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PSLHDD0(NPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)       :: PGM(NPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)       :: PRCORI(NPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)       :: PRATATX(NPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)       :: PRATATH(NPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)       :: POROG(NPROMA)
+TYPE(TCSGEOM)     ,INTENT(IN)       :: YDCSGEOM
+TYPE(TGSGEOM)     ,INTENT(IN)       :: YDGSGEOM
+TYPE(TOROG)       ,INTENT(IN)       :: YDOROG
 REAL(KIND=JPRB)   ,INTENT(IN)       :: POROGL(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: POROGM(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PRE0(NPROMA,0:NFLEVG)
@@ -162,8 +155,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PHI0(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PHIF0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PCTY0(NPROMA,0:NFLEVG,YYTCTY0%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PKENE0(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PSGRTL(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PSGRTM(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PATND(NPROMA,NFLEVG,YYTTND%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PGMV(NPROMA,NFLEVG,NDIMGMV)
@@ -176,7 +167,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PRE5(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PRDELP5(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PHI5(NPROMA,0:NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)       :: PHIF5(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PCTY5(NPROMA,0:NFLEVG,YYTCTY5%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PSD_VF5(NPROMA,YSD_VFD%NDIM5)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PGMV5(NPROMA,NFLEVG,YT5%NDIM)
@@ -235,9 +225,9 @@ IF(LSLAG.AND.((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))) THEN
      & +PB1(KST:KEND,MSLB1C0-NFLSA+JLEV)
   ENDDO
 
-  CALL LACDYNAD(CDCONF,KST,KEND,PDT,&
-   & PSLHDA,PSLHDD0,PGM,PRCORI,POROG,POROGL,POROGM,&
-   & PGFL,PRE0,PRDELP0,PCTY0,PSGRTL,PSGRTM,PATND,&
+  CALL LACDYNAD(KST,KEND,PBETADT,PDT,PSLHDA,PSLHDD0,&
+   & YDGSGEOM,YDOROG,POROGL,POROGM,&
+   & PGFL,PRE0,PRDELP0,PCTY0,PATND,&
    & PGMV(1,1,1),PGMVS(1,1),PB1(1,1),PB2(1,1),PGMVT1(1,1,1),PGMVT1S(1,1),&
    & PGFL5,PRE5,PRDELP5,PCTY5,PGMV5(1,1,1),PGMV5S(1,1))  
 
@@ -264,8 +254,8 @@ IF (.NOT.LSLAG.AND.((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)))
 
 !*       3.1   Dynamics with Eulerian advection treatment
 
-  CALL CPEULDYNAD(CDCONF,KST,KEND,PDT,&
-   & PRCORI,PGM,PRATATH,PRATATX,PGFL,PKENE0,PCTY0,PSGRTL,PSGRTM,&
+  CALL CPEULDYNAD(KST,KEND,PBETADT,PDT,&
+   & YDCSGEOM,YDGSGEOM,PGFL,PKENE0,PCTY0,&
    & PRE0,PRDELP0,PATND,&
    & PGFLT1,PGMVT1(1,1,1),PGMVT1S(1,1),PGMV(1,1,1),PGMVS(1,1),&
    & PB2(1,1),&

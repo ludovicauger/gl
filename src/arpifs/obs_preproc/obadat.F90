@@ -34,6 +34,7 @@ SUBROUTINE OBADAT
 !      N. Bormann    23/12/04 : RARAD becomes LIMB
 !      C. Payan      13/04/07 : LMKCMARPL 2D array
 !      K. Yessad (Jan 2010): remove useless variables.
+!      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -137,6 +138,8 @@ ENDIF
 
 CALL POSNAM(NULNAM,'NAMOBS')
 READ(NULNAM,NAMOBS)
+
+LODBDDRMOD=.FALSE.
 CALL POSNAM(NULNAM,'NAMMKODB')
 READ(NULNAM,NAMMKODB)
 IF(LODBDDRMOD) THEN

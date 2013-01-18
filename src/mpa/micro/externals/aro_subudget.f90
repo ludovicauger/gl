@@ -46,7 +46,6 @@
 !     ------------------------------------------------------------------
 !USE MODD_PARAMETERS, ONLY : LWARM
 USE MODD_BUDGET
-USE MODDB_BUDGET
 USE MODD_DYN, ONLY : LCORIO
 
 IMPLICIT NONE
@@ -190,7 +189,6 @@ NBUTIME = -1 ! not used
                             ! (Dyn. Sources) only present if KRR>0
   NDIFTH   = 3 ! numerical diffusion
   NRELTH   = 3 ! relaxation
-  NNEGATH1 = 1 ! first negative correction induced by hydrometeors in AROMEs
   NRADTH   = 1 ! RADiation
   NDCONVTH = 1 ! Deep CONVection
   NHTURBTH = 4 ! horizontal turbulence
@@ -249,7 +247,6 @@ NBUTIME = -1 ! not used
   NFRCRV   = 3 ! forcing
   NDIFRV   = 3 ! numerical diffusion
   NRELRV   = 3 ! relaxation
-  NNEGARV1 = 1 ! first negative correction in AROME
   NDCONVRV = 1 ! Deep CONVection
   NHTURBRV = 4 ! horizontal turbulence 
   NVTURBRV = 1 ! vertical turbulence
@@ -276,7 +273,6 @@ NBUTIME = -1 ! not used
   NFRCRC   = 3 ! forcing
   NDIFRC   = 3 ! numerical diffusion
   NRELRC   = 3 ! relaxation
-  NNEGARC1 = 1 ! first negative correction in AROME
   NDCONVRC = 1 ! Deep CONVection
   NHTURBRC = 4 ! horizontal turbulence 
   NVTURBRC = 1 ! vertical turbulence
@@ -336,7 +332,6 @@ NBUTIME = -1 ! not used
   NFRCRI   = 3 ! forcing
   NDIFRI   = 3 ! numerical diffusion
   NRELRI   = 3 ! relaxation
-  NNEGARI1 = 1 ! first negative correction in AROME
   NDCONVRI = 1 ! Deep CONVection
   NHTURBRI = 4 ! horizontal turbulence
   NVTURBRI = 1 ! vertical turbulence

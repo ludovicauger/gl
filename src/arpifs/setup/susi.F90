@@ -14,7 +14,8 @@ USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIDELP   ,SIRDEL   ,SITLAH   ,&
  & VNORM    ,LSIDG   
 USE YEMDYN   , ONLY : LESIDG 
 USE YOMCST   , ONLY : RD       
-USE YOMJG    , ONLY : SIBI
+USE YOMJG    , ONLY : JB_STRUCT ! SIBI
+USE INTDYN_MOD,ONLY : YYTXYB
 
 !**** *SUSI*   - Initialize constants and control for the dynamics:
 !                NMI and semi-implicit scheme operators.
@@ -53,8 +54,6 @@ USE YOMJG    , ONLY : SIBI
 !     Externals.
 !     ----------
 
-!     Called by SUDYN.
-
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
@@ -67,11 +66,12 @@ USE YOMJG    , ONLY : SIBI
 ! -------------
 !   Original : 08-Dec-2004
 !   I. Santos, I. Martinez (Mar 2010): Variable map factor for RTM.
+!   K. Yessad (Dec 2011): Use GPHPRE.
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
 
 !     ------------------------------------------------------------------
 
@@ -79,9 +79,7 @@ INTEGER(KIND=JPIM) :: JPLL
 PARAMETER(JPLL=1)
 
 REAL(KIND=JPRB) :: ZPRES(JPLL,0:NFLEVG),ZPRESF(JPLL,NFLEVG)
-REAL(KIND=JPRB) :: ZRPRE(JPLL,  NFLEVG),ZRPP  (JPLL,NFLEVG)
-REAL(KIND=JPRB) :: ZDELP(JPLL,NFLEVG),ZRDELP(JPLL,NFLEVG),ZLNPR(JPLL,NFLEVG)
-REAL(KIND=JPRB) :: ZALPH(JPLL,NFLEVG),ZRTGR(JPLL,NFLEVG)
+REAL(KIND=JPRB) :: ZXYB(JPLL,NFLEVG,YYTXYB%NDIM)
 REAL(KIND=JPRB) :: ZWORK(2*NFLEVG)
 REAL(KIND=JPRB) :: ZWO(NFLEVG+1),ZA(NFLEVG,NFLEVG),ZFR(NFLEVG)
 REAL(KIND=JPRB) :: ZFI(NFLEVG),ZMO(NFLEVG,NFLEVG)
@@ -98,9 +96,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "eigsol.h"
-#include "gppref.intfb.h"
-#include "gppreh.intfb.h"
-#include "gpxyb.intfb.h"
+#include "gphpre.intfb.h"
 #include "scordo.intfb.h"
 #include "submat.intfb.h"
 #include "sueheg.intfb.h"
@@ -126,21 +122,18 @@ DO JLON=1,JPLL
   ZPRES(JLON,NFLEVG)=SIPR
 ENDDO
 
-CALL GPPREH(JPLL,JPLL,JPLL,NFLEVG,VAH,VBH,ZPRES)
-CALL GPXYB(JPLL,JPLL,JPLL,NFLEVG,VDELB,VC,&
- & ZPRES,ZDELP,ZRDELP,ZLNPR,ZALPH,ZRTGR,ZRPRE,ZRPP)  
-CALL GPPREF(JPLL,JPLL,JPLL,NFLEVG,ZALPH,ZPRES,ZPRESF)
+CALL GPHPRE(JPLL,NFLEVG,JPLL,JPLL,YRVAB,ZPRES,PXYB=ZXYB,PRESF=ZPRESF)
 
 DO JLEV=1,NFLEVG
-  SIDELP(JLEV)=ZDELP(1,JLEV)
-  SIRDEL(JLEV)=ZRDELP(1,JLEV)
-  SILNPR(JLEV)=ZLNPR(1,JLEV)
-  SIALPH(JLEV)=ZALPH(1,JLEV)
+  SIDELP(JLEV)=ZXYB(1,JLEV,YYTXYB%M_DELP)
+  SIRDEL(JLEV)=ZXYB(1,JLEV,YYTXYB%M_RDELP)
+  SILNPR(JLEV)=ZXYB(1,JLEV,YYTXYB%M_LNPR)
+  SIALPH(JLEV)=ZXYB(1,JLEV,YYTXYB%M_ALPH)
   SITLAH(JLEV)=ZPRES(1,JLEV)
 ENDDO
 DO JLEV=1,NFLEVG
-  SITLAF(JLEV)=ZDELP(1,JLEV)/ZLNPR(1,JLEV)
-  SIDPHI(JLEV)=RD*SITR*ZLNPR(1,JLEV)
+  SITLAF(JLEV)=ZXYB(1,JLEV,YYTXYB%M_DELP)/ZXYB(1,JLEV,YYTXYB%M_LNPR)
+  SIDPHI(JLEV)=RD*SITR*ZXYB(1,JLEV,YYTXYB%M_LNPR)
 ENDDO
 DO JLEV=1,NFLEVG
   WRITE(UNIT=KULOUT,FMT='('' JLEV = '',I3.3,&

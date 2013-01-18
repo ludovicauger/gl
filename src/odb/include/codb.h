@@ -122,7 +122,7 @@ GEN_GET(const int *handle,
 	nr_orig = nr;
 
 	if (do_debug) {
-	  printf("<0>%s(myproc=%d): pf=0x%x, data=0x%x, d=0x%x, pool=%d :"
+	  printf("<0>%s(myproc=%d): pf=%p, data=%p, d=%p, pool=%d :"
 		 " k1=%d, noffset=%d, Nrows=%d, nc=%d,"
 		 " nr_orig=%d, Start=%d, Limit=%d, Nrows_polled=%d, GetInterMed=%d\n",
 		 p_dataname, myproc, pf, data, d, pool, 
@@ -151,7 +151,7 @@ GEN_GET(const int *handle,
 	Nrows -= nr;
 
 	if (do_debug) {
-	  printf("<1>%s(myproc=%d): pf=0x%x, data=0x%x, d=0x%x, pool=%d :"
+	  printf("<1>%s(myproc=%d): pf=%p, data=%p, d=%p, pool=%d :"
 		 " k1=%d, noffset=%d, Nrows=%d, nc=%d,"
 		 " nr=%d, Start=%d, Limit=%d, Nrows_polled=%d, row_offset=%d\n",
 		 p_dataname, myproc, pf, data, d, pool,
@@ -168,7 +168,7 @@ GEN_GET(const int *handle,
 	  int k2 = k1 + nr;
 
 	  if (do_debug) {
-	    printf("<2>%s(myproc=%d): k1=%d, k2=%d, nr=%d, nc=%d ; LdimD=%d, LdimD + k1=%d ; getfunc()=0x%x\n",
+	    printf("<2>%s(myproc=%d): k1=%d, k2=%d, nr=%d, nc=%d ; LdimD=%d, LdimD + k1=%d ; getfunc()=%p\n",
 		   p_dataname, myproc, k1, k2, nr, nc, LdimD, LdimD + k1, PFCOM->GEN_GETFUNC);
 	    fflush(stdout);
 	  }
@@ -415,7 +415,7 @@ GEN_PUT(const int *handle,
 	int offset = 0;
 
 	if (do_debug) {
-	  printf("<1>%s(myproc=%d): pf=0x%x, data=0x%x, d=0x%x, pool=%d, is_table=%d : k1=%d, PutInterMed=%d\n",
+	  printf("<1>%s(myproc=%d): pf=%p, data=%p, d=%p, pool=%d, is_table=%d : k1=%d, PutInterMed=%d\n",
 		 p_dataname, myproc, pf, data, d, pool, (int)is_table, k1, PutInterMed);
 	  fflush(stdout);
 	}
@@ -466,7 +466,7 @@ GEN_PUT(const int *handle,
 				 &count);
 
 	    if (do_debug) {
-	      printf("<3>%s(myproc=%d): k1=%d, k2=%d, nr=%d, nc=%d, count=%d ; LdimD=%d, LdimD + k1=%d ; putfunc()=0x%x\n",
+	      printf("<3>%s(myproc=%d): k1=%d, k2=%d, nr=%d, nc=%d, count=%d ; LdimD=%d, LdimD + k1=%d ; putfunc()=%p\n",
 		     p_dataname, myproc, k1, k2, nr, nc, count, LdimD, LdimD + k1, PFCOM->GEN_PUTFUNC);
 	      fflush(stdout);
 	    }

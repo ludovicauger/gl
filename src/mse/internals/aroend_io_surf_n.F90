@@ -36,6 +36,8 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
+USE MODI_END_IO_SURF_FA_n
+
 USE MODD_IO_SURF_ARO, ONLY : CACTION, CFILETYPE
 !
 IMPLICIT NONE
@@ -56,7 +58,7 @@ IF (LHOOK) CALL DR_HOOK('AROEND_IO_SURF_N',0,ZHOOK_HANDLE)
 CACTION='     '
 
 IF (CFILETYPE == 'FA' ) THEN
-   CALL END_IO_SURF_FA_N(CFILETYPE)
+   CALL END_IO_SURF_FA_N(HPROGRAM)
 ENDIF
 !
 !-------------------------------------------------------------------------------

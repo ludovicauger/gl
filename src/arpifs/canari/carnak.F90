@@ -1,5 +1,5 @@
 SUBROUTINE CARNAK(KLNKH2B,POBHDR,KOBODY,POBODY,KOB1,KOB2,KOB3,KINDSIZ,&
- & KPRE,KTYP)  
+ & KPRE,KTYP)
 !****-------------------------------------------------------------------
 !****   CARNAK : Controle de qualite des observations par coherence spatiale
 !****   ------   (called by CAVODK)
@@ -57,16 +57,16 @@ USE PARDIMO  , ONLY : JPNOTP
 USE YOMCT0   , ONLY : LELAM
 USE YOMANCS  , ONLY : RMDI
 USE YOMDIMO  , ONLY : NOBTOT
-USE QALORI   , ONLY : QCAOBS
+USE QALORI   , ONLY : QCAOBS   ,LMESCAN
 USE QAPAVU   , ONLY : JPNVX    ,JPPXZ    ,JPPXT    ,JPPXU    ,&
  & JPPXV    ,JPPXDZ   ,JPPXHU   ,JPPXST   ,JPPXSN   ,&
- & JPPXT2   ,JPPXH2   ,JPPXU1   ,JPPXV1   ,JPPXQ  
+ & JPPXT2   ,JPPXH2   ,JPPXU1   ,JPPXV1   ,JPPXQ
 USE QAKEKI   , ONLY : NCQFPI   ,NCQKCO   ,NCQKPC   ,NCQKPI   ,NCQKIN
 USE QAPREX   , ONLY : JPCHEK   ,NJPP     ,NPREK    ,NBPREK   ,&
  & NKZV     ,NKTT     ,NKHU     ,NKDZ     ,NKST     ,&
- & NKSN     ,NKT2     ,NKH2     ,NKV1     ,NKQQ  
+ & NKSN     ,NKT2     ,NKH2     ,NKV1     ,NKQQ
 USE QADORE   , ONLY : MINM     ,NMXGSL   ,NMXGQ    ,QDISTR   ,QDISTV
-USE QACOST   , ONLY : QPOVZ
+USE QACOST   , ONLY : TYPE_QACOST
 USE QAMCOK   , ONLY : RCOEFK
 USE QAVARA   , ONLY : NVXINV
 
@@ -74,16 +74,16 @@ USE QAVARA   , ONLY : NVXINV
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KOB1 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KOB2 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KOB3 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KINDSIZ(3) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLNKH2B(KINDSIZ(3)) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POBHDR(KINDSIZ(1),KOB1) 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KOBODY(KINDSIZ(2),KOB2) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: POBODY(KINDSIZ(2),KOB3) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOB1
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOB2
+INTEGER(KIND=JPIM),INTENT(IN)    :: KOB3
+INTEGER(KIND=JPIM),INTENT(IN)    :: KINDSIZ(3)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLNKH2B(KINDSIZ(3))
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POBHDR(KINDSIZ(1),KOB1)
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KOBODY(KINDSIZ(2),KOB2)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: POBODY(KINDSIZ(2),KOB3)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPRE
-INTEGER(KIND=JPIM),INTENT(IN)    :: KTYP(NOBTOT) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTYP(NOBTOT)
 
 !-----------------------------------------------------------------------
 
@@ -137,13 +137,15 @@ REAL(KIND=JPRB) :: ZNIV(KPRE), ZSIGG(KPRE*2), ZRESA(KPRE*2), ZSIGA(KPRE*2)
 REAL(KIND=JPRB) :: ZSTRET(2)
 
 INTEGER(KIND=JPIM) :: I, I2, IBP, IFINA, IFLAG, IFLG, IGPTSK, II, IJWFLG, ILEN, &
- & INBNIV, INLV, IPABON, IPPXX, IQUOI, &
- & ITYP, IVNM, IW, IWAG, IWU, IWV, IX, &
- & Ixx(JPNOTP), JJ, JJK, JW, JOBS  
+ & INBNIV, INLV, IPABON, IPPXX, IQUOI, ISZ, ITYP, IVNM, IW, IWAG, IWU, IWV, IX, &
+ & Ixx(JPNOTP), JJ, JJK, JW, JOBS
+
+TYPE(TYPE_QACOST),ALLOCATABLE :: YLCOST(:)
 
 REAL(KIND=JPRB) :: ZKZ, ZLAT(1), ZLON(1), ZRAPPW, ZVAGUE, ZVARAN, ZVAROB, Zxxx(JPNOTP)
 REAL(KIND=JPRB) :: ZDUM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: ZMORO(1), ZMLSM(1)
 
 !-----------------------------------------------------------------------
 
@@ -158,7 +160,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CARNAK',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
-
+ZMORO(:)=0._JPRB
+ZMLSM(:)=0._JPRB
 !--------------------------------------------------------------------
 !  - 1 -  Chargement global des observations
 !         ----------------------------------
@@ -169,14 +172,21 @@ CALL CANACO(-1)
 !  - 2 -  Boucle sur les observations de mon processeur
 !         ---------------------------------------------
 
+ISZ=1
+ALLOCATE(YLCOST(ISZ))
+
 DO JOBS = 1 , NOBTOT
 
   IF (LELAM .AND. POBHDR(JOBS,1) == RMDI) CYCLE
   INLV      = KLNKH2B(JOBS+1)-KLNKH2B(JOBS)
   ZSTRET(1) = QCAOBS(1,JOBS)
   ZSTRET(2) = QCAOBS(2,JOBS)
-  ZLAT(1)     = POBHDR(JOBS,2)
-  ZLON(1)     = POBHDR(JOBS,3)
+  ZLAT(1)   = POBHDR(JOBS,2)
+  ZLON(1)   = POBHDR(JOBS,3)
+  IF (LMESCAN) THEN
+    ZMORO(1) = POBHDR(JOBS,4)
+    ZMLSM(1) = POBHDR(JOBS,5)
+  ENDIF
 
   INWAG1 = 0
   IGPTSK = 1
@@ -233,8 +243,8 @@ DO JOBS = 1 , NOBTOT
     IQUOI = 0
     CALL CANEVA (IQUOI,KTYP(JOBS),IGPTSK,QDISTR(1,KTYP(JOBS)),&
      & QDISTV(1,KTYP(JOBS)),ZDUM,NMXGSL(1,KTYP(JOBS)),&
-     & NMXGQ(1,KTYP(JOBS)),ZDUM,ZSTRET,ZLAT,ZLON,Zxxx,&
-     & 1,1,Ixx,1,Ixx,1,Ixx,Zxxx,Zxxx,Zxxx,INPR)  
+     & NMXGQ(1,KTYP(JOBS)),ZDUM,ZSTRET,ZLAT,ZLON,ZMORO,ZMLSM,Zxxx,&
+     & ISZ,1,Ixx,1,Ixx,1,Ixx,Zxxx,Zxxx,Zxxx,INPR,YLCOST)
   ENDIF
 
 !-----------------------------------------------------------------------
@@ -374,9 +384,9 @@ DO JOBS = 1 , NOBTOT
 
     CALL CANEVA (IQUOI,ITYP,IGPTSK,Zxxx,&
      & QDISTV(1,KTYP(JOBS)),PPECNIV,Ixx,Ixx,&
-     & PPRMIN,ZSTRET,ZLAT,ZLON,ZNIV(1),1,INBNIV,&
+     & PPRMIN,ZSTRET,ZLAT,ZLON,ZMORO,ZMLSM,ZNIV(1),ISZ,INBNIV,&
      & IINMS(1),INBMS,NPREK(1,JJK),NBPREK(JJK),&
-     & INPBYP(1),ZSIGG(1),ZRESA(1),ZSIGA(1),INPR)  
+     & INPBYP(1),ZSIGG(1),ZRESA(1),ZSIGA(1),INPR,YLCOST)
 
 !  - 5.5 -  calcul des residus et ecart-types analyses pour chaque wagon
 
@@ -390,7 +400,7 @@ DO JOBS = 1 , NOBTOT
 
       IF ( JJK == NKDZ ) THEN
         I2     = IPOS(INWAG1(JPPXDZ)+IW)
-        ZKZ    = ( QPOVZ(II,IGPTSK) + QPOVZ(I2,IGPTSK) ) * 0.5_JPRB
+        ZKZ    = ( YLCOST(1)%PPOVZ(II) + YLCOST(1)%PPOVZ(I2) ) * 0.5_JPRB
         ZVARAN = FSIGDZ(ZSIGA(II),ZSIGA(I2),ZNIV(II),ZNIV(I2),ZKZ)**2
         ZRAPPW = ABS(ZRESA(II)-ZRESA(I2)-POBODY(I,7)) &
          & / SQRT(ZVAROB+ZVARAN)  

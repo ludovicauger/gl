@@ -296,7 +296,7 @@ cma2pcma_(const    int *method,
     if (*bytes_in != cmalen * sizeof(double)) {
       fprintf(stderr,
 	      "cma2pcma(): Inconsistent 'bytes_in'; Not equal to 'cmalen x %d' : bytes_in=%d, cmalen=%d\n",
-	      sizeof(double),*bytes_in,cmalen);
+	      (int)sizeof(double),*bytes_in,cmalen);
       rc = -1;
     }
   }

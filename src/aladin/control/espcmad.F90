@@ -1,17 +1,20 @@
 SUBROUTINE ESPCMAD(CDCONF)
 
-!**** *ESPCMAD* - Multi-tasking interface to ESPCSIAD/ESPNHSIAD/ESPCHORAD.
+!**** *ESPCMAD* - Interface to spectral calculations in LAM models (AD code)
 
 !     Purpose.
 !     --------
-!        Multi tasking interface - adjoint
 
 !**   Interface.
 !     ----------
 !        *CALL* *ESPCMAD
 
-!        Explicit arguments :  CDCONF - configuration of work (see doc.)
+!        Explicit arguments :
 !        --------------------
+!          CDCONF      - configuration of work (see doc.)
+!                        CDCONF='0': nothing done
+!                        CDCONF='A': SI scheme and horizontal diffusion done.
+!                        CDCONF='I': SI scheme done; no horizontal diffusion.
 
 !        Implicit arguments :  None.
 !        --------------------
@@ -21,9 +24,6 @@ SUBROUTINE ESPCMAD(CDCONF)
 
 !     Externals.
 !     ----------  
-!      Called by ESPCHAD.
-!      Calls ESPCSIAD/ESPNHSIAD/ESPCHORAD.
-!            TRMTOS,TRSTOM (transposition routines).
 
 !     Reference.
 !     ----------
@@ -36,7 +36,6 @@ SUBROUTINE ESPCMAD(CDCONF)
 
 !     Modifications.
 !     --------------
-!      M. Szczech 01-03-15 phasing->al15 (+ lmessp cleaning)
 !      P. Smolikova 02-09-30 : interface to ETRMTOS,ETRSTOM for d4 in NH
 !      A. Bogatchev 03-09-24 : introducing GFL structure
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
@@ -44,13 +43,14 @@ SUBROUTINE ESPCMAD(CDCONF)
 !      K.Yessad     : Feb 2005: split ESPCAD into ESPCHORAD,ESPCSIAD,ESPNHSIAD
 !      M.Janousek   : Sep 2005: replace ETRSTOM/ETRMTOS by TRSTOM/TRMTOS
 !      K. YESSAD: (Aug 2005). SI scheme in ALADIN done like in ARPEGE.
+!      K. Yessad (Feb 2012): simplifications for tests and CDCONF.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMCT0   , ONLY : LNHDYN
+USE YOMCT0   , ONLY : LR3D     ,LNHDYN
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,&
  & SPGFL   ,SPSPD    ,SPSVD    ,SPNHX    ,SPSP
 USE YOMMP    , ONLY : NSPEC2V  ,NSPEC2VF
@@ -72,6 +72,7 @@ INTEGER(KIND=JPIM) :: IM
 
 LOGICAL :: LLESIDG
 LOGICAL :: LLONEM
+LOGICAL :: LLDOSI, LLDOHD
 
 REAL(KIND=JPRB) ::  ZSPVORG(NFLEVG,MAX(NSPEC2V,NSPEC2VF))
 REAL(KIND=JPRB) ::  ZSPDIVG(NFLEVG,MAX(NSPEC2V,NSPEC2VF))
@@ -88,7 +89,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "espchorad.intfb.h"
 #include "espcsiad.intfb.h"
-#include "espnhsiad.intfb.h"
 #include "trmtos.intfb.h"
 #include "trstom.intfb.h"
 
@@ -112,9 +112,6 @@ ELSE
   INH=0
   INHX=0
 ENDIF
-ALLOCATE(ZSPSPDG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)*INH))
-ALLOCATE(ZSPSVDG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)*INH))
-ALLOCATE(ZSPNHXG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)*INHX))
 
 !     ------------------------------------------------------------------
 
@@ -133,8 +130,20 @@ ELSE
   LLONEM=.FALSE.
 ENDIF
 
-IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I'.OR.&
-   & CDCONF == 'P'.OR.CDCONF == 'S'.OR.CDCONF == 'T') THEN  
+IF (CDCONF == 'P') THEN
+
+  !       * FILTERING OF FULL-POS SPECTRAL FIELDS.
+
+  WRITE (NULOUT,*) 'NO ADJOINT FULL-POS AVAILABLE'
+  CALL ABOR1('ESPCMAD: NO ADJOINT POST-PROCESSING')
+
+ELSEIF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
+
+ IF (LR3D) THEN
+
+  ALLOCATE(ZSPSPDG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)*INH))
+  ALLOCATE(ZSPSVDG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)*INH))
+  ALLOCATE(ZSPNHXG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)*INHX))
 
   IF (LLONEM) THEN
     ! llonem not implemented so no false illusions are permitted
@@ -142,95 +151,102 @@ IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I'.OR.&
      & 'NPROC > 1  IN ALADIN'
     CALL ABOR1('ESPCMAD: LLONEM=.T. IMPOSSIBLE')
   ELSE
-    ! dummy argument KM not used in ESPCSIAD and ESPNHSIAD.
+    ! dummy argument KM not used in ESPCSIAD.
     IM=-999
   ENDIF
 
-  IF (CDCONF == 'P') THEN
+  CALL GSTATS(86,0)
 
-    !       * FILTERING OF FULL-POS SPECTRAL FIELDS.
-
-    WRITE (NULOUT,*) 'NO ADJOINT FULL-POS AVAILABLE'
-    CALL ABOR1('ESPCMAD: NO ADJOINT POST-PROCESSING')
-
+  ! ky: this call to TRMTOS has to be moved later between ESPCSIAD
+  !     and ESPCHORAD to be consistent with what is done in SPCMAD.
+  IF (YGFL%NUMSPFLDS > 0) THEN
+    CALL TRMTOS(PSPVOR=SPVOR,PSPDIV=SPDIV,PSPT=SPT,&
+     & PSPSPD=SPSPD,PSPSVD=SPSVD,PSPSNHX=SPNHX,&
+     & PSPGFL=SPGFL,PSPSP=SPSP,&
+     & PSPVORG=ZSPVORG,PSPDIVG=ZSPDIVG,PSPTG=ZSPTG,&
+     & PSPSPDG=ZSPSPDG,PSPSVDG=ZSPSVDG,PSPSNHXG=ZSPNHXG,&
+     & PSPGFLG=ZSPGFLG,PSPSPG=ZSPSPG)
   ELSE
-
-    !       * SEMI-IMPLICIT SCMEME AND TRANSPOSITIONS.
-    !   Old way :
-
-    CALL GSTATS(86,0)
-
-    ! ky: this call to TRMTOS has to be moved later between ESPCSIAD/ESPNHSIAD
-    !     and ESPCHORAD to be consistent with what is done in SPCMAD.
-    IF (YGFL%NUMSPFLDS > 0) THEN
-      CALL TRMTOS(PSPVOR=SPVOR,PSPDIV=SPDIV,PSPT=SPT,&
-       & PSPSPD=SPSPD,PSPSVD=SPSVD,PSPSNHX=SPNHX,&
-       & PSPGFL=SPGFL,PSPSP=SPSP,&
-       & PSPVORG=ZSPVORG,PSPDIVG=ZSPDIVG,PSPTG=ZSPTG,&
-       & PSPSPDG=ZSPSPDG,PSPSVDG=ZSPSVDG,PSPSNHXG=ZSPNHXG,&
-       & PSPGFLG=ZSPGFLG,PSPSPG=ZSPSPG)
-    ELSE
-      CALL TRMTOS(PSPVOR=SPVOR,PSPDIV=SPDIV,PSPT=SPT,&
-       & PSPSPD=SPSPD,PSPSVD=SPSVD,PSPSNHX=SPNHX,&
-       & PSPSP=SPSP,&
-       & PSPVORG=ZSPVORG,PSPDIVG=ZSPDIVG,PSPTG=ZSPTG,&
-       & PSPSPDG=ZSPSPDG,PSPSVDG=ZSPSVDG,PSPSNHXG=ZSPNHXG,&
-       & PSPSPG=ZSPSPG)
-    ENDIF
-
-    CALL GSTATS(86,2)
-
-    CALL GSTATS(36,0)
-
-    !   All spectral columns are done in one go
-    IF (NSPEC2V > 0) THEN
-      ! * Horizontal diffusion scheme:
-      CALL ESPCHORAD(CDCONF,1,NSPEC2V,LLONEM,&
-       & ZSPVORG,ZSPDIVG,ZSPTG,ZSPGFLG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
-      ! * Semi-implicit scheme:
-      IF (LNHDYN) THEN
-        CALL ESPNHSIAD(CDCONF,IM,1,NSPEC2V,LLONEM,&
-         & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
-      ELSE
-        CALL ESPCSIAD(CDCONF,IM,1,NSPEC2V,LLONEM,ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG)
-      ENDIF
-    ENDIF
-    CALL GSTATS(36,2)
-
-    CALL GSTATS(86,3)
-
-    IF (YGFL%NUMSPFLDS > 0) THEN
-      CALL TRSTOM(PSPVORG=ZSPVORG,PSPDIVG=ZSPDIVG,PSPTG=ZSPTG,&
-       & PSPSPDG=ZSPSPDG,PSPSVDG=ZSPSVDG,PSPSNHXG=ZSPNHXG,&
-       & PSPGFLG=ZSPGFLG,PSPSPG=ZSPSPG,&
-       & PSPVOR=SPVOR,PSPDIV=SPDIV,PSPT=SPT,&
-       & PSPSPD=SPSPD,PSPSVD=SPSVD,PSPSNHX=SPNHX,&
-       & PSPGFL=SPGFL,PSPSP=SPSP)
-    ELSE
-      CALL TRSTOM(PSPVORG=ZSPVORG,PSPDIVG=ZSPDIVG,PSPTG=ZSPTG,&
-       & PSPSPDG=ZSPSPDG,PSPSVDG=ZSPSVDG,PSPSNHXG=ZSPNHXG,&
-       & PSPSPG=ZSPSPG,&
-       & PSPVOR=SPVOR,PSPDIV=SPDIV,PSPT=SPT,&
-       & PSPSPD=SPSPD,PSPSVD=SPSVD,PSPSNHX=SPNHX,&
-       & PSPSP=SPSP)
-    ENDIF
-
-    CALL GSTATS(86,1)
-    CALL GSTATS(36,3)
-
-    CALL GSTATS(36,1)
+    CALL TRMTOS(PSPVOR=SPVOR,PSPDIV=SPDIV,PSPT=SPT,&
+     & PSPSPD=SPSPD,PSPSVD=SPSVD,PSPSNHX=SPNHX,&
+     & PSPSP=SPSP,&
+     & PSPVORG=ZSPVORG,PSPDIVG=ZSPDIVG,PSPTG=ZSPTG,&
+     & PSPSPDG=ZSPSPDG,PSPSVDG=ZSPSVDG,PSPSNHXG=ZSPNHXG,&
+     & PSPSPG=ZSPSPG)
   ENDIF
+
+  CALL GSTATS(86,2)
+
+  CALL GSTATS(36,0)
+
+  ! * HORIZONTAL DIFFUSION.
+  LLDOHD=(CDCONF == 'A')
+
+  !   All spectral columns are done in one go
+  IF (LLDOHD .AND. NSPEC2V > 0) THEN
+    CALL ESPCHORAD(1,NSPEC2V,LLONEM,&
+     & ZSPVORG,ZSPDIVG,ZSPTG,ZSPGFLG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
+  ENDIF
+
+  ! * SPECTRAL NUDGING.
+  !   no spectral nudging in the adjoint code.
+
+  ! * SEMI-IMPLICIT SCMEME.
+  LLDOSI=(CDCONF == 'A'.OR.CDCONF == 'I')
+
+  !   All spectral columns are done in one go
+  IF (LLDOSI .AND. NSPEC2V > 0) THEN
+    IF (LNHDYN) THEN
+      CALL ABOR1('ESPCMAD: Adjoint of NH model not coded')
+    ELSE 
+      CALL ESPCSIAD(IM,1,NSPEC2V,LLONEM,ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG)
+    ENDIF
+  ENDIF
+
+  CALL GSTATS(36,2)
+
+  CALL GSTATS(86,3)
+
+  IF (YGFL%NUMSPFLDS > 0) THEN
+    CALL TRSTOM(PSPVORG=ZSPVORG,PSPDIVG=ZSPDIVG,PSPTG=ZSPTG,&
+     & PSPSPDG=ZSPSPDG,PSPSVDG=ZSPSVDG,PSPSNHXG=ZSPNHXG,&
+     & PSPGFLG=ZSPGFLG,PSPSPG=ZSPSPG,&
+     & PSPVOR=SPVOR,PSPDIV=SPDIV,PSPT=SPT,&
+     & PSPSPD=SPSPD,PSPSVD=SPSVD,PSPSNHX=SPNHX,&
+     & PSPGFL=SPGFL,PSPSP=SPSP)
+  ELSE
+    CALL TRSTOM(PSPVORG=ZSPVORG,PSPDIVG=ZSPDIVG,PSPTG=ZSPTG,&
+     & PSPSPDG=ZSPSPDG,PSPSVDG=ZSPSVDG,PSPSNHXG=ZSPNHXG,&
+     & PSPSPG=ZSPSPG,&
+     & PSPVOR=SPVOR,PSPDIV=SPDIV,PSPT=SPT,&
+     & PSPSPD=SPSPD,PSPSVD=SPSVD,PSPSNHX=SPNHX,&
+     & PSPSP=SPSP)
+  ENDIF
+
+  CALL GSTATS(86,1)
+  CALL GSTATS(36,3)
+
+  CALL GSTATS(36,1)
+
+  IF (ALLOCATED(ZSPSPDG)) DEALLOCATE(ZSPSPDG)
+  IF (ALLOCATED(ZSPSVDG)) DEALLOCATE(ZSPSVDG)
+  IF (ALLOCATED(ZSPNHXG)) DEALLOCATE(ZSPNHXG)
+
+ ELSE
+
+  CALL ABOR1('ESPCMAD MUST NOT BE CALLED FOR THIS VALUE OF NCONF')
+
+ ENDIF ! LR3D
 
 ELSE
+
   IF (CDCONF /= '0') THEN
     WRITE (NULOUT,*) 'CDCONF(9:9) = ', CDCONF
-    CALL ABOR1('CONFIGURATION NOT ALLOWED: CHECK CDCONF')
+    CALL ABOR1('ESPCMAD: CONFIGURATION NOT ALLOWED: CHECK CDCONF')
   ENDIF
-ENDIF
 
-DEALLOCATE(ZSPSPDG)
-DEALLOCATE(ZSPSVDG)
-DEALLOCATE(ZSPNHXG)
+ENDIF ! CDCONF
+
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ESPCMAD',1,ZHOOK_HANDLE)

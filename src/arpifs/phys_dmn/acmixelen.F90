@@ -116,19 +116,18 @@ SUBROUTINE ACMIXELEN ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KMLTYPE,&
 !        F. Vana 03-Jun-2010: All computations rewritten to 'moist'
 !                               Brunt-Vaissala freq.
 !        F. Vana + I. Bastak Duran 15-Mar-2011: Phasing to CY37T1
+!        2011-06: M. Jerczynski - some cleaning to meet norms
+!        I. Bastak-Duran, F. Vana 27-Jan-2012: Various fixes
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
-USE YOMPHY   , ONLY : LCOEFK_QNSE, LCOEFKTKE,LRRGUST
+USE YOMPHY   , ONLY : LRRGUST
 USE YOMCST   , ONLY : RG       ,RATM     ,RKAPPA  ,RETV
 USE YOMPHY0  , ONLY : VKARMN   ,NUPTKE   ,TKEMULT, &
- &  C_EPSILON, ALMAV, GCISMIN, ETKE_R,ETKE_RIFC,C3TKEFREE
-USE YOMQNSE  , ONLY : CHI3QNSE_S1,CHI3QNSE_S2,CHI3QNSE_S3, &
- & CHI3QNSE_S4,CHI3QNSE_S5,CHI3QNSE_S6,CHI3QNSE_U1,CHI3QNSE_U2, &
- & CHI3QNSE_U3,CHI3QNSE_U4,CHI3QNSE_U5,CHI3QNSE_U6
+ &  C_EPSILON, ALMAV, GCISMIN
 USE YOM_YGFL , ONLY : YTKE_NL
 USE YOMCT2   , ONLY : NSTAR2
 USE YOMCT3   , ONLY : NSTEP
@@ -162,7 +161,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLMU(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLMT(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLML(KLON,0:KLEV) 
-LOGICAL :: LLCOEFK_RIPP
+LOGICAL :: LDCOEFK_RIPP
 
 INTEGER(KIND=JPIM) :: JLEV, JLON, JJLEV
 
@@ -172,8 +171,6 @@ REAL(KIND=JPRB) :: ZINTE(KLON),ZLWORK(KLON)
 REAL(KIND=JPRB) :: ZQV, ZQC, ZTESTM, ZTEST0, ZTEST, ZKONV, &
  &                 ZPOWERED2, ZRKONV, ZKONVH
 REAL(KIND=JPRB) :: ZDPHI, ZCIS, ZDTETA, ZRTI, ZSTA, ZGLU, ZZ
-REAL(KIND=JPRB) :: ZPHI3_CHI3_DIS, ZPHI3_CHI3_QNSE, ZPHI3_CHI3_CS
-REAL(KIND=JPRB) :: ZPHI3TKE, ZCHI3TKE,ZRIFTKE
 REAL(KIND=JPRB) :: ZQBLACK
 REAL(KIND=JPRB) :: ZEPS, ZLMAX
 
@@ -189,7 +186,6 @@ REAL(KIND=JPRB) :: ZC3(KLON,0:KLEV)
 REAL(KIND=JPRB) :: ZLMD(KLON,0:KLEV) 
 REAL(KIND=JPRB) :: ZLMU(KLON,0:KLEV) 
 REAL(KIND=JPRB) :: ZLMT(KLON,0:KLEV) 
-REAL(KIND=JPRB) :: ZRXTERM(KLON,0:KLEV) 
 REAL(KIND=JPRB) :: ZRITKE(KLON,0:KLEV)
 REAL(KIND=JPRB) :: ZDZZ (KLON,0:KLEV)
 REAL(KIND=JPRB) :: ZDZZ2(KLON,0:KLEV)
@@ -316,54 +312,6 @@ ZC3(KIDIA:KFDIA,KTDIA:KLEV-1)=PLMT(KIDIA:KFDIA,KTDIA:KLEV-1) &
   &                         / PLMU(KIDIA:KFDIA,KTDIA:KLEV-1)
 ZC3(KIDIA:KFDIA,KLEV)  = 1._JPRB
 
-! 0.3 X-term computation
-
-IF (LCOEFKTKE) THEN
-
-  DO JLEV=KTDIA,KLEV
-    DO JLON=KIDIA,KFDIA
-
-      IF (.NOT. LCOEFK_QNSE) THEN    !RRIFCC3 system
-        ZRIFTKE=-(sqrt((ETKE_R*(ZRITKE(JLON,JLEV)*C3TKEFREE+ETKE_RIFC))**2         &
-        &               -4.0_JPRB*ZRITKE(JLON,JLEV)*C3TKEFREE*ETKE_R*ETKE_RIFC**2) &
-        &    -(ZRITKE(JLON,JLEV)*C3TKEFREE+ETKE_RIFC)*ETKE_R)/(2.0_JPRB*ETKE_RIFC)
-        ZCHI3TKE=(1.0_JPRB-ZRIFTKE/ETKE_R)/(1.0_JPRB-ZRIFTKE)
-        ZPHI3TKE=(1.0_JPRB-ZRIFTKE/ETKE_RIFC)/(1.0_JPRB-ZRIFTKE)
-      ELSE !QNSE fit
-
-        IF (ZRITKE(JLON,JLEV) < 0) THEN
-          ZCHI3TKE=(ZRITKE(JLON,JLEV)*(CHI3QNSE_U1*ZRITKE(JLON,JLEV)+ &
-          & CHI3QNSE_U2)+CHI3QNSE_U3)/ &
-          & (ZRITKE(JLON,JLEV)*(CHI3QNSE_U4*ZRITKE(JLON,JLEV)+ &
-          & CHI3QNSE_U5)+CHI3QNSE_U6)
-        ELSE
-          ZCHI3TKE=(ZRITKE(JLON,JLEV)*(CHI3QNSE_S1*ZRITKE(JLON,JLEV)+ &
-          & CHI3QNSE_S2)+CHI3QNSE_S3)/ &
-          & (ZRITKE(JLON,JLEV)*(CHI3QNSE_S4*ZRITKE(JLON,JLEV)+ &
-          & CHI3QNSE_S5)+CHI3QNSE_S6)
-        ENDIF
-
-        ZPHI3_CHI3_CS=ZCHI3TKE+C3TKEFREE*ZRITKE(JLON,JLEV)/ETKE_RIFC
-        ZPHI3_CHI3_DIS=ZPHI3_CHI3_CS**2-4*C3TKEFREE*ZRITKE(JLON,JLEV)*ZCHI3TKE
-        ZPHI3_CHI3_QNSE=(ZPHI3_CHI3_CS-SQRT(ZPHI3_CHI3_DIS)) &
-         & /(2.0_JPRB*C3TKEFREE*ZRITKE(JLON,JLEV)*ZCHI3TKE)
-        ZPHI3TKE=ZCHI3TKE*ZPHI3_CHI3_QNSE
-      ENDIF
-
-      ! Computing the X-term
-      ! (here we use C3 with vertical profile)
-      ZRXTERM(JLON,JLEV)=ZCHI3TKE/sqrt(sqrt(ZCHI3TKE-ZC3(JLON,JLEV)* &
-        & ZRITKE(JLON,JLEV)*ZPHI3TKE)*ZCHI3TKE)
-
-    ENDDO
-  ENDDO
-  ! and a bit of security ...
-  ZRXTERM(KIDIA:KFDIA,KTDIA:KLEV)=MAX(ZEPS, &
-   &  ZRXTERM(KIDIA:KFDIA,KTDIA:KLEV))
-ELSE
-  ZRXTERM(KIDIA:KFDIA,KTDIA:KLEV)=1.0_JPRB
-ENDIF
-
 !---------------------------------------------------------------------
 !  1. mixing length computation
 
@@ -373,8 +321,8 @@ IF ((NSTEP <= NSTAR2).AND.(YTKE_NL%NREQIN == 0)) THEN
   ! special treatment for the first timestep
   DO JLEV=KTDIA,KLEV-1
     DO JLON=KIDIA,KFDIA
-      ZLMU(JLON,JLEV)=PLMU(JLON,JLEV)/ZRXTERM(JLON,JLEV)
-      ZLMT(JLON,JLEV)=PLMT(JLON,JLEV)/ZRXTERM(JLON,JLEV)
+      ZLMU(JLON,JLEV)=PLMU(JLON,JLEV)
+      ZLMT(JLON,JLEV)=PLMT(JLON,JLEV)
     ENDDO
   ENDDO
 
@@ -488,7 +436,7 @@ ELSE
           ZLMD(JLON,JLEV)=MAX(ZEPS,ZKONV*SQRT(2._JPRB*TKEMULT* &
            &  SQRT(PTKE(JLON,JLEV)*PTKE(JLON,JLEV+1))/ZBVMO(JLON,JLEV)))
         ELSE
-          ZLMD(JLON,JLEV)=PLMU(JLON,JLEV)/ZRXTERM(JLON,JLEV)
+          ZLMD(JLON,JLEV)=PLMU(JLON,JLEV)
         ENDIF
       ENDDO
     ENDDO
@@ -509,8 +457,8 @@ ELSE
     CASE (2) 
 
       WHERE (ZBVMO(KIDIA:KFDIA,KTDIA:KLEV-1) < 0.0_JPRB ) 
-        ZLMU(KIDIA:KFDIA,KTDIA:KLEV-1)=SQRT(ZLMU(KIDIA:KFDIA,KTDIA:KLEV-1) &
-         & *PLMU(KIDIA:KFDIA,KTDIA:KLEV-1)/ZRXTERM(KIDIA:KFDIA,KTDIA:KLEV-1))
+        ZLMU(KIDIA:KFDIA,KTDIA:KLEV-1)=MIN(SQRT(ZLMU(KIDIA:KFDIA,KTDIA:KLEV-1) &
+         & *PLMU(KIDIA:KFDIA,KTDIA:KLEV-1)),ZLMU(KIDIA:KFDIA,KTDIA:KLEV-1))
       ENDWHERE
       ZLMT(KIDIA:KFDIA,KTDIA:KLEV-1)=ZC3(KIDIA:KFDIA,KTDIA:KLEV-1) &
         &                         * ZLMU(KIDIA:KFDIA,KTDIA:KLEV-1)
@@ -536,7 +484,7 @@ ELSE
       DO JLEV=KTDIA,KLEV-1
         DO JLON=KIDIA,KFDIA
           IF (ZBVMO(JLON,JLEV) > 0.0_JPRB) THEN
-            zlwork1_= PLMU(JLON,JLEV)/ZRXTERM(JLON,JLEV)
+            zlwork1_= PLMU(JLON,JLEV)
             ZLMU(JLON,JLEV)= ZLMD(JLON,JLEV)*zlwork1_ / &
              & SQRT(ZLMD(JLON,JLEV)*ZLMD(JLON,JLEV)+zlwork1_*zlwork1_)
           ELSE
@@ -544,7 +492,7 @@ ELSE
           ENDIF
           ! more general but more expensive Blackadar formulae
           !IF (ZBVMO(JLON,JLEV) > 0.0_JPRB)  ZLMU(JLON,JLEV)= &
-          ! & BLACK(ZLMU(JLON,JLEV),PLMU(JLON,JLEV)/ZRXTERM(JLON,JLEV),ZQBLACK)
+          ! & BLACK(ZLMU(JLON,JLEV),PLMU(JLON,JLEV),ZQBLACK)
         ENDDO
       ENDDO
       ZLMT(KIDIA:KFDIA,KTDIA:KLEV-1)=ZC3(KIDIA:KFDIA,KTDIA:KLEV-1) &
@@ -564,30 +512,8 @@ ELSE
 
 ENDIF 
 
-! Conversion of l_m to L, this time half level
-! For compatibility reasons L is converted from l_m instead of
-! being derived from its original full level value
-PLML(KIDIA:KFDIA,KTDIA:KLEV-1)=ZRKONV*ZLMU(KIDIA:KFDIA,KTDIA:KLEV-1)
-
 !---------------------------------------------------------------------
-! 3. To finish previous L -> l_m, l_h conversion the stability
-!    X-term has to be applied. (Expressing implicit l from its
-!    explicit counterpart.)
-!    Note that this part is not activated for pTKE as there's
-!    no point to emulate Chi_3 and Phi_L from Louis scheme.
-
-
-DO JLEV=KTDIA,KLEV-1
-  DO JLON=KIDIA,KFDIA
-
-    ZLMU(JLON,JLEV)=ZLMU(JLON,JLEV)*ZRXTERM(JLON,JLEV)
-    ZLMT(JLON,JLEV)=ZLMT(JLON,JLEV)*ZRXTERM(JLON,JLEV)
-
-  ENDDO
-ENDDO
-
-!---------------------------------------------------------------------
-! 4. MOIST GUSTINESS CORRECTION 
+! 3. MOIST GUSTINESS CORRECTION 
 IF(LRRGUST) THEN
   DO JLEV=KTDIA,KLEV-1
     DO JLON=KIDIA,KFDIA
@@ -597,22 +523,26 @@ IF(LRRGUST) THEN
   ENDDO
 ENDIF
 
+! Conversion of l_m to L, this time half level
+! For compatibility reasons L is converted from l_m instead of
+! being derived from its original full level value
+PLML(KIDIA:KFDIA,KTDIA:KLEV-1)=ZRKONV*ZLMU(KIDIA:KFDIA,KTDIA:KLEV-1)
 
 !---------------------------------------------------------------------
-! 5. Treatment for upper and lower bounds and final export
+! 4. Treatment for upper and lower bounds and final export
 !    to output arrays.
 
-!lower bound (surface values)
+!lower bound (note, that TOM solver require full level value at the bb)
 ZLMU(KIDIA:KFDIA,KLEV)= PGZ0(KIDIA:KFDIA)*VKARMN/RG
 ZLMT(KIDIA:KFDIA,KLEV)= ZLMU(KIDIA:KFDIA,KLEV)
-PLML(KIDIA:KFDIA,KLEV)=ZRKONV*ZLMU(KIDIA:KFDIA,KLEV)  &
- &                        /ZRXTERM(KIDIA:KFDIA,KLEV)
+PLML(KIDIA:KFDIA,KLEV)=ZRKONV*ZLMU(KIDIA:KFDIA,KLEV)
 
 !uppermost level is probably not needed but anyway...
 ZLMU(KIDIA:KFDIA,KTDIA-1)=ZLMU(KIDIA:KFDIA,KTDIA)
 ZLMT(KIDIA:KFDIA,KTDIA-1)=ZLMT(KIDIA:KFDIA,KTDIA)
 ! is needed for 3D turbulence
 PLML(KIDIA:KFDIA,KTDIA-1)=PLML(KIDIA:KFDIA,KTDIA)
+
 
 ! Finaly overwrite the original mixing length by the new one.
 PLMU(KIDIA:KFDIA,KTDIA-1:KLEV)=ZLMU(KIDIA:KFDIA,KTDIA-1:KLEV)

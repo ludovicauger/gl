@@ -1,4 +1,4 @@
-SUBROUTINE CASGRA (KTYPA,KTYPO,KH,KTSK,PLAT,PLON,PDISTR,KMXGSL)
+SUBROUTINE CASGRA (KTYPA,KTYPO,KNBPH,KTSK,PLAT,PLON,PMORO,PMLSM,PDISTR,KMXGSL)
 !-------------------------------------------------------------------
 !    CASGRA : Extraction des observations dans le rayon PDISTR
 !    ------   (sur la sphere reelle) autour du point (PLAT,PLON)
@@ -12,7 +12,7 @@ SUBROUTINE CASGRA (KTYPA,KTYPO,KH,KTSK,PLAT,PLON,PDISTR,KMXGSL)
 !  Arguments d'entree   :
 !  ------------------
 !    KTYPO  : type des observations a selectionner
-!    KH     : position horizontale du point traite
+!    KNBPH  : nombre de points traites
 !    KTSK   : numero de tache
 !    PLAT   : latitude du point en radians
 !    PLON   : longitude du point en radians
@@ -31,36 +31,51 @@ SUBROUTINE CASGRA (KTYPA,KTYPO,KH,KTSK,PLAT,PLON,PDISTR,KMXGSL)
 !  Modifications:
 !  -------------
 !   M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   R. El Khatib  16-Aug-2011 Optimizations
+!   F. Taillefer  21-Feb-2012 Blacklisted obs no use (MDBRBLE)
+!   C. Soci       28-Feb-2012 Orog + lsm diff for Mesan corr fct
 !--------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE QAPABL   , ONLY : JP3KSE
 USE QAPABO   , ONLY : NBONBT
 USE YOMCST   , ONLY : RA
-USE YOMLUN   , ONLY : NULOUT
 USE YOMDB
-USE YOMANCS  , ONLY : RDEGREES
+USE YOMCOCTP , ONLY : NTEMP    ,NSATEM
 USE QABOIT   , ONLY : MPROBO   ,MNBOBO
-USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG
+USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG  ,RZDOROG  , RZDLSMG
+USE QALORI   , ONLY : LMESCAN
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KTYPA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KTYPO 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KH 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KTSK 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDISTR 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KMXGSL 
-INTEGER(KIND=JPIM) ::   INUMB(NBONBT), IAD(4000)
-REAL(KIND=JPRB) ::      ZD(4000)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTYPA
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTYPO
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNBPH
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTSK
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT(KNBPH)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON(KNBPH)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMORO(KNBPH)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMLSM(KNBPH)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDISTR
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KMXGSL
 
-INTEGER(KIND=JPIM) :: IBOITE, IDEC, IDEC1, ILNBB, INBOBS, JB, JOB, JTYPO
+LOGICAL :: LLTYP
 
-REAL(KIND=JPRB) :: ZLAT, ZLON
+!  NOMBRE MIMIMUM DE TEMP DISPONIBLES AUTOUR D'UN SATEM A CONTROLER
+!  A PARTIR DUQUEL ON N'UTILISE PAS D'AUTRES SATEM POUR LE CONTROLER :
+INTEGER(KIND=JPIM),PARAMETER :: JPSATE=3
+
+INTEGER(KIND=JPIM) ::   INUMB(NBONBT), IAD
+
+INTEGER(KIND=JPIM) :: IBOITE, IDEC, ILNBB, INBOBS, JB, JOB, JTYPO, JH, IMXGSL
+
+REAL(KIND=JPRB) :: ZD, ZDORO, ZDLSM
+REAL(KIND=JPRB) :: ZDISTR2
+REAL(KIND=JPRB) :: ZLAT, ZLON, ZLN, ZLNR, ZMORO, ZMLSM
+
+CHARACTER(len=20) :: CL_dbname
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cachbu.intfb.h"
@@ -69,58 +84,82 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "openmp_obs.h"
 
 !-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CASGRA',0,ZHOOK_HANDLE)
+
+! test type base
+CALL getenv('ODB_CMA', CL_dbname)
+
+IF (CL_dbname == 'CCMA') THEN
+  ZLNR=-1._JPRB
+ELSE
+  ZLNR=1._JPRB
+ENDIF
+
+DO JH = 1 , KNBPH
+
+!-----------------------------------------------------------------------
+!  - 0 -  Initializations
+!         ---------------
+
+  IF (KTYPA==NSATEM .AND. KTYPO==NSATEM .AND. NINSELG(NTEMP,JH,KTSK) > JPSATE) CYCLE
+
+  LLTYP = (KTYPA /= KTYPO) .AND. (KTYPA /= KTYPO+10)
+  ZDISTR2=PDISTR**2
+
+  IDEC = 0
+  DO JTYPO = 1 , KTYPO-1
+    IDEC = IDEC + NINSELG(JTYPO,JH,KTSK)
+  ENDDO
+  IMXGSL=0
+
+!-----------------------------------------------------------------------
 !  - 1 -  Quelles sont les boites qui coupent le cercle de recherche ?
 !         ------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CASGRA',0,ZHOOK_HANDLE)
-ILNBB = 0
-CALL CACHBU (PLAT, PLON, PDISTR, INUMB, ILNBB)
+  ILNBB = 0
+  CALL CACHBU (PLAT(JH), PLON(JH), PDISTR, INUMB, ILNBB)
 
 !-----------------------------------------------------------------------
 !  - 2 -  Extraction des observations
 !         ---------------------------
 
-DO JB = 1 , ILNBB
-  IBOITE = INUMB(JB)
-  INBOBS = MNBOBO(IBOITE,KTYPO)
-  DO JOB = 1 , INBOBS
-    IAD(JOB) = MPROBO(IBOITE,KTYPO)+JOB-1
-    ZLAT = ROBHDR(IAD(JOB),MDBLAT)
-    ZLON = ROBHDR(IAD(JOB),MDBLON)
-    ZD(JOB) = CADIT2(ZLAT,ZLON,PLAT,PLON)
-  ENDDO
-
-! selection si le critere distance est satisfait
-
-  IDEC = 0
-  DO JTYPO = 1 , KTYPO-1
-    IDEC = IDEC + NINSELG(JTYPO,KH,KTSK)
-  ENDDO
-  DO JOB = 1, INBOBS
-    IF (((KTYPA /= KTYPO .AND. KTYPA /= KTYPO+10) .OR. &
-       & ZD(JOB) > 0.0_JPRB) .AND. ZD(JOB) <= PDISTR**2 ) THEN  
-      IDEC1=IDEC+NINSELG(KTYPO,KH,KTSK)+1
-      IF ( IDEC1 > JP3KSE ) THEN
-        WRITE (NULOUT,291) KTYPO
-        IF (LHOOK) CALL DR_HOOK('CASGRA',1,ZHOOK_HANDLE)
-        RETURN
+  DO JB = 1 , ILNBB
+    IBOITE = INUMB(JB)
+    INBOBS = MNBOBO(IBOITE,KTYPO)
+    DO JOB = 1 , INBOBS
+      IAD = MPROBO(IBOITE,KTYPO)+JOB-1
+      IF (ZLNR > 0._JPRB) THEN
+        ZLN = ROBHDR(IAD,MDBRBLE)
+      ELSE
+        ZLN = 0._JPRB
       ENDIF
-      NINSELG(KTYPO,KH,KTSK)=NINSELG(KTYPO,KH,KTSK)+1
-      NIASELG(IDEC1,KH,KTSK)=IAD(JOB)
-      RZDSELG(IDEC1,KH,KTSK)=ZD(JOB)
-      IF ( NINSELG(KTYPO,KH,KTSK) == KMXGSL ) THEN
-        WRITE (NULOUT,292) JB,ILNBB,KTYPO,KMXGSL,PLAT*RDEGREES,PLON*RDEGREES
-        IF (LHOOK) CALL DR_HOOK('CASGRA',1,ZHOOK_HANDLE)
-        RETURN
+      IF ( ZLN < 0.5_JPRB ) THEN
+        ZLAT = ROBHDR(IAD,MDBLAT)
+        ZLON = ROBHDR(IAD,MDBLON)
+        ZD = CADIT2(ZLAT,ZLON,PLAT(JH),PLON(JH))
+
+        ZMORO = ROBHDR(IAD,MDB_OROGRAPHY)
+        ZMLSM = ROBHDR(IAD,MDB_LSM)
+        ZDORO = ABS(PMORO(JH)-ZMORO)
+        ZDLSM = ABS(PMLSM(JH)-ZMLSM)
+        IF ( (LLTYP.OR.ZD > 0.0_JPRB) .AND. ZD <= ZDISTR2 ) THEN
+          IDEC=IDEC+1
+          IMXGSL=IMXGSL+1
+          NIASELG(IDEC,JH,KTSK)=IAD
+          RZDSELG(IDEC,JH,KTSK)=ZD
+          IF (LMESCAN) THEN
+            RZDOROG(IDEC,JH,KTSK)=ZDORO
+            RZDLSMG(IDEC,JH,KTSK)=ZDLSM
+          ENDIF
+        ENDIF
       ENDIF
-    ENDIF
+    ENDDO
   ENDDO
+  NINSELG(KTYPO,JH,KTSK)=IMXGSL
+
 ENDDO
 
-291 FORMAT(' debordement nb total obs selectionnees (type=',I2,')')
-292 FORMAT(' no boite lue =',I4,' sur ',I4,'  KTYPO =',I2,&
- & '  KMXGSL =',I5,'  Lat. =',F6.2,' Lon. =',F7.2,&
- & '  *** Debordement dans CASGRA *** ')  
+KMXGSL=MAXVAL(NINSELG(KTYPO,1:KNBPH,KTSK))
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CASGRA',1,ZHOOK_HANDLE)

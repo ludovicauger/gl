@@ -1,6 +1,6 @@
 SUBROUTINE SPCSI(&
  ! --- INPUT -----------------------------------------------------------------
- & CDCONF,KM,KMLOC,KSTA,KEND,LDONEM,PSPAUXG, &
+ & KM,KMLOC,KSTA,KEND,LDONEM,PSPAUXG, &
  ! --- INOUT -----------------------------------------------------------------
  & PSPVORG,PSPDIVG,PSPTG,PSPSPG, &
  & PSPTNDSI_VORG,PSPTNDSI_DIVG,PSPTNDSI_TG)
@@ -14,7 +14,7 @@ SUBROUTINE SPCSI(&
 !     ----------
 !        *CALL* *SPCSI(..)
 
-!        Explicit arguments :  CDCONF  - configuration (see doc.)
+!        Explicit arguments :
 !        --------------------  KM      - Zonal wavenumber 
 !                              KMLOC   - Zonal wavenumber (DM-local numbering)
 !                              KSTA    - First column processed
@@ -45,7 +45,6 @@ SUBROUTINE SPCSI(&
 
 !     Modifications.
 !     --------------
-!      R. El Khatib : 01-08-07 Pruning options
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      N.Wedi        08-Mar-2005 remove mass correction      
 !      K.Yessad 09-Dec-2004: move mass correction in SPCMASCOR + cleanings.
@@ -54,6 +53,7 @@ SUBROUTINE SPCSI(&
 !      K. Yessad (Aug 2009): remove LSITRIC option.
 !      F. Voitus: add DDH diagnostics.
 !      T.Wilhelmsson 09-09-25: Remove LFULLM requirement for LIMPF
+!      K. Yessad (Feb 2012): tests on LL3D, LLDOSI in the caller, simplifications.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB
@@ -61,18 +61,17 @@ USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
 USE YOMMP    , ONLY : MYSETV, NPTRSV, NPTRSVF, NSPEC2V, NSPEC2VF
 USE YOMDIM   , ONLY : NFLEVG, NSMAX
-USE YOMCT0   , ONLY : NCONF, LSLAG, LTWOTL
-USE YOMDYN   , ONLY : SCGMAP, SIMO, SIMI, SIVP, SIHEG, SIHEG2, &
- & TDT, BETADT, VESL, LSIDG, XIDT, LIMPF
+USE YOMDYN   , ONLY : SIMO, SIMI, SIVP, SIHEG, SIHEG2, &
+ & TDT, RBTS2, LSIDG, LIMPF
 USE YOMLAP   , ONLY : NVALUE, NSE0L, RLAPDI, RLAPIN
 USE YOMGEM   , ONLY : RSTRET
 USE YOMLDDH  , ONLY : LRSIDDH
+USE SPGEOM_MOD, ONLY : SCGMAP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KM 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMLOC
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
@@ -102,8 +101,6 @@ REAL(KIND=JPRB) :: ZSPDIVPL(NFLEVG,KM:NSMAX,2)
 
 INTEGER(KIND=JPIM) :: II, IN, IOFF, IS0, IS02, ISE, ISPCOL, JLEV, JN, JSP  
 
-LOGICAL :: LL3D,LLDOSI
-
 REAL(KIND=JPRB) :: ZBDT, ZBDT2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -124,17 +121,10 @@ END INTERFACE
 IF (LHOOK) CALL DR_HOOK('SPCSI',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-LL3D=(NCONF == 1.OR.NCONF == 131.OR.NCONF == 302.OR.NCONF == 401 &
- & .OR.NCONF == 501.OR.NCONF == 601.OR.NCONF == 801)
-LLDOSI=LL3D.AND.(CDCONF == 'A'.OR.CDCONF == 'I'.OR. &
- & CDCONF == 'S' .OR. CDCONF == 'T')
-
-!     ------------------------------------------------------------------
-
 !*       1.    MEMORY TRANSFER.
 !              ----------------
 
-IF (LL3D .AND. LRSIDDH) THEN
+IF (LRSIDDH) THEN
   ! DDH memory transfer
   IF (LIMPF) PSPTNDSI_VORG(1:NFLEVG,KSTA:KEND)=-PSPVORG(1:NFLEVG,KSTA:KEND)
   PSPTNDSI_DIVG(1:NFLEVG,KSTA:KEND)=-PSPDIVG(1:NFLEVG,KSTA:KEND)
@@ -147,244 +137,230 @@ ENDIF
 !*       2.    SEMI-IMPLICIT SPECTRAL COMPUTATIONS.
 !              ------------------------------------
 
-IF (LLDOSI) THEN
+ALLOCATE(ZSDIVP(NFLEVG,MAX(NSPEC2V,NSPEC2VF)))
+ALLOCATE(ZSPDIVP(NFLEVG,MAX(NSPEC2V,NSPEC2VF)))
 
-  ALLOCATE(ZSDIVP(NFLEVG,MAX(NSPEC2V,NSPEC2VF)))
-  ALLOCATE(ZSPDIVP(NFLEVG,MAX(NSPEC2V,NSPEC2VF)))
+!*        2.1  Preliminary initialisations.
 
-  !*        2.1  Preliminary initialisations.
+IF (LDONEM) THEN
+  IOFF=NPTRSVF(MYSETV)-1
+ELSE
+  IOFF=NPTRSV(MYSETV)-1
+ENDIF
+ISPCOL=KEND-KSTA+1
 
-  IF (LDONEM) THEN
-    IOFF=NPTRSVF(MYSETV)-1
-  ELSE
-    IOFF=NPTRSV(MYSETV)-1
-  ENDIF
-  ISPCOL=KEND-KSTA+1
+ZBDT=RBTS2*TDT
+ZBDT2=(ZBDT*RSTRET)**2
 
-  IF (LSLAG) THEN
-    IF (LTWOTL) THEN
-      ZBDT=(1.0_JPRB+VESL)*0.5_JPRB*TDT*BETADT*(1.0_JPRB+XIDT)
-    ELSE
-      ZBDT=(1.0_JPRB+VESL)*0.5_JPRB*TDT*BETADT
-    ENDIF
-  ELSE
-    ZBDT=0.5_JPRB*TDT*BETADT
-  ENDIF
-  ZBDT2=(ZBDT*RSTRET)**2
+!*        2.3  Computes right-hand side of Helmholtz equation.
 
-  !*        2.3  Computes right-hand side of Helmholtz equation.
+IF( .NOT.LDONEM ) CALL GSTATS(1655,0)
+CALL SIGAM(1,NFLEVG,ZSDIV,PSPTG(:,KSTA:KEND),PSPSPG(KSTA:KEND),ISPCOL,NFLEVG)
+IF( .NOT.LDONEM ) CALL GSTATS(1655,1)
 
-  IF( .NOT.LDONEM ) CALL GSTATS(1655,0)
-  CALL SIGAM(1,NFLEVG,ZSDIV,PSPTG(:,KSTA:KEND),PSPSPG(KSTA:KEND),ISPCOL)
-  IF( .NOT.LDONEM ) CALL GSTATS(1655,1)
-
-  IF( .NOT.LDONEM ) CALL GSTATS(1656,0)
-  IF (LSIDG) THEN
-    IF (KM > 0) THEN
-!$OMP PARALLEL DO PRIVATE(JSP,JLEV,IN)
-      DO JSP=KSTA,KEND
-        DO JLEV=1,NFLEVG
-          IN=NVALUE(JSP+IOFF)
-          ZSDIV(JLEV,JSP)=RLAPIN(IN)*PSPDIVG(JLEV,JSP)&
-           & -ZBDT*ZSDIV(JLEV,JSP)      
-        ENDDO
-      ENDDO
-!$OMP END PARALLEL DO
-    ELSE
-!$OMP PARALLEL DO PRIVATE(JSP,JLEV,IN)
-      DO JSP=KSTA,KEND
-        DO JLEV=1,NFLEVG
-          IN=NVALUE(JSP+IOFF)
-          ZSDIV(JLEV,JSP)=PSPDIVG(JLEV,JSP)&
-           & -ZBDT*RLAPDI(IN)*ZSDIV(JLEV,JSP)  
-        ENDDO
-      ENDDO
-!$OMP END PARALLEL DO
-    ENDIF
-  ELSE
-
-    ! Case of No Stretching
+IF( .NOT.LDONEM ) CALL GSTATS(1656,0)
+IF (LSIDG) THEN
+  IF (KM > 0) THEN
 !$OMP PARALLEL DO PRIVATE(JSP,JLEV,IN)
     DO JSP=KSTA,KEND
       DO JLEV=1,NFLEVG
         IN=NVALUE(JSP+IOFF)
-        ZSDIV(JLEV,JSP)=PSPDIVG(JLEV,JSP)-ZBDT*RLAPDI(IN)*ZSDIV(JLEV,JSP)
+        ZSDIV(JLEV,JSP)=RLAPIN(IN)*PSPDIVG(JLEV,JSP)-ZBDT*ZSDIV(JLEV,JSP)      
+      ENDDO
+    ENDDO
+!$OMP END PARALLEL DO
+  ELSE
+!$OMP PARALLEL DO PRIVATE(JSP,JLEV,IN)
+    DO JSP=KSTA,KEND
+      DO JLEV=1,NFLEVG
+        IN=NVALUE(JSP+IOFF)
+        ZSDIV(JLEV,JSP)=PSPDIVG(JLEV,JSP)-ZBDT*RLAPDI(IN)*ZSDIV(JLEV,JSP)  
       ENDDO
     ENDDO
 !$OMP END PARALLEL DO
   ENDIF
+ELSE
 
-  !        Add [F] * result to rhs of Helmholtz equation
+  ! Case of No Stretching
+!$OMP PARALLEL DO PRIVATE(JSP,JLEV,IN)
+  DO JSP=KSTA,KEND
+    DO JLEV=1,NFLEVG
+      IN=NVALUE(JSP+IOFF)
+      ZSDIV(JLEV,JSP)=PSPDIVG(JLEV,JSP)-ZBDT*RLAPDI(IN)*ZSDIV(JLEV,JSP)
+    ENDDO
+  ENDDO
+!$OMP END PARALLEL DO
+ENDIF
+
+!        Add [F] * result to rhs of Helmholtz equation
+
+IF (LIMPF) THEN
+!$OMP PARALLEL DO PRIVATE(JSP,JLEV)
+  DO JSP=KSTA,KEND
+    DO JLEV=1,NFLEVG
+      ZSDIV(JLEV,JSP)=ZSDIV(JLEV,JSP) + PSPAUXG(JLEV,JSP)
+    ENDDO
+  ENDDO
+!$OMP END PARALLEL DO
+ENDIF
+IF( .NOT.LDONEM ) CALL GSTATS(1656,1)
+
+!*        2.4  Solve Helmholtz equation
+
+!           Current space --> vertical eigenmodes space.
+
+IF( .NOT.LDONEM ) CALL GSTATS(2020,0)
+CALL MXMAOP(SIMI,1,NFLEVG,ZSDIV,1,NFLEVG,ZSDIVP(:,KSTA:KEND),1,NFLEVG,&
+ & NFLEVG,NFLEVG,ISPCOL)  
+IF( .NOT.LDONEM ) CALL GSTATS(2020,1)
+
+IF (LSIDG) THEN
+
+  !             Inversion of two tridiagonal systems (Helmholtz equation)
+  !                --> (SIMI*DIVprim(t+dt)).
+
+  !             Reorganisation of divergence
+
+  IS0=NSE0L(KMLOC)
+  IS02=0
+  II=MIN(KM,1)+1
+  ZSDIVPL(:,:,:)=0.0_JPRB
+  ZSPDIVPL(:,:,:)=0.0_JPRB
+
+  DO JN=KM,NSMAX
+    ISE=KSTA+2*(JN-KM)
+    ZSDIVPL(:,JN,1:2)=ZSDIVP(:,ISE:ISE+1)
+  ENDDO
+  IF (KM > 0) THEN
+
+    !               Inversion of a symmetric matrix.
+
+    CALL MXTURS(NSMAX+1-KM,NFLEVG,NFLEVG,II,&
+     & SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3),&
+     & ZSDIVPL,ZSPDIVPL)  
+  ELSE
+
+    !               Inversion of a non-symmetric matrix.
+
+    CALL MXTURE(NSMAX+1-KM,NFLEVG,NFLEVG,II,-2,.TRUE.,&
+     & SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3),&
+     & ZSDIVPL,ZSPDIVPL)  
+    CALL MXTURE(NSMAX+1-KM,NFLEVG,NFLEVG,II,3,.FALSE.,&
+     & SIHEG(1,IS0+1,1),SIHEG2(1,IS02+1,2),&
+     & SIHEG2(1,IS02+1,3),ZSDIVPL,ZSPDIVPL)  
+  ENDIF
+
+  DO JN=KM,NSMAX
+    ISE=KSTA+2*(JN-KM)
+    ZSPDIVP(:,ISE:ISE+1)=ZSPDIVPL(:,JN,1:2)
+  ENDDO
+ELSE
+
+  !             Case with NO Stretching :
 
   IF (LIMPF) THEN
-!$OMP PARALLEL DO PRIVATE(JSP,JLEV)
-    DO JSP=KSTA,KEND
-      DO JLEV=1,NFLEVG
-        ZSDIV(JLEV,JSP)=ZSDIV(JLEV,JSP) + PSPAUXG(JLEV,JSP)
-      ENDDO
-    ENDDO
-!$OMP END PARALLEL DO
-  ENDIF
-  IF( .NOT.LDONEM ) CALL GSTATS(1656,1)
 
-  !*        2.4  Solve Helmholtz equation
+    !               Solve complex pentadiagonal system
 
-  !           Current space --> vertical eigenmodes space.
+    CALL SPCIMPFSOLVE(LDONEM,ZSDIVP,ZSPDIVP)
 
-  IF( .NOT.LDONEM ) CALL GSTATS(2020,0)
-  CALL MXMAOP(SIMI,1,NFLEVG,ZSDIV,1,NFLEVG,ZSDIVP(:,KSTA:KEND),1,NFLEVG,&
-   & NFLEVG,NFLEVG,ISPCOL)  
-  IF( .NOT.LDONEM ) CALL GSTATS(2020,1)
-
-  IF (LSIDG) THEN
-
-    !             Inversion of two tridiagonal systems (Helmholtz equation)
-    !                --> (SIMI*DIVprim(t+dt)).
-
-    !             Reorganisation of divergence
-
-    IS0=NSE0L(KMLOC)
-    IS02=0
-    II=MIN(KM,1)+1
-    ZSDIVPL(:,:,:)=0.0_JPRB
-    ZSPDIVPL(:,:,:)=0.0_JPRB
-
-    DO JN=KM,NSMAX
-      ISE=KSTA+2*(JN-KM)
-      ZSDIVPL(:,JN,1:2)=ZSDIVP(:,ISE:ISE+1)
-    ENDDO
-    IF (KM > 0) THEN
-
-      !               Inversion of a symmetric matrix.
-
-      CALL MXTURS(NSMAX+1-KM,NFLEVG,NFLEVG,II,&
-       & SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3),&
-       & ZSDIVPL,ZSPDIVPL)  
-    ELSE
-
-      !               Inversion of a non-symmetric matrix.
-
-      CALL MXTURE(NSMAX+1-KM,NFLEVG,NFLEVG,II,-2,.TRUE.,&
-       & SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3),&
-       & ZSDIVPL,ZSPDIVPL)  
-      CALL MXTURE(NSMAX+1-KM,NFLEVG,NFLEVG,II,3,.FALSE.,&
-       & SIHEG(1,IS0+1,1),SIHEG2(1,IS02+1,2),&
-       & SIHEG2(1,IS02+1,3),ZSDIVPL,ZSPDIVPL)  
-    ENDIF
-
-    DO JN=KM,NSMAX
-      ISE=KSTA+2*(JN-KM)
-      ZSPDIVP(:,ISE:ISE+1)=ZSPDIVPL(:,JN,1:2)
-    ENDDO
   ELSE
 
-    !             Case with NO Stretching :
+    !                 Inversion of a diagonal system (Helmholtz equation)
+    !                 --> (SIMI*DIVprim(t+dt)).
 
-    IF (LIMPF) THEN
-
-      !               Solve complex pentadiagonal system
-
-      CALL SPCIMPFSOLVE(LDONEM,ZSDIVP,ZSPDIVP)
-
-    ELSE
-
-      !                 Inversion of a diagonal system (Helmholtz equation)
-      !                 --> (SIMI*DIVprim(t+dt)).
-
-      DO JSP=KSTA,KEND
-        DO JLEV=1,NFLEVG
-          ZSPDIVP(JLEV,JSP)=ZSDIVP(JLEV,JSP)&
-           & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLAPDI(NVALUE(JSP+IOFF)))  
-        ENDDO
-      ENDDO
-    ENDIF
-  ENDIF
-
-  !           Vertical eigenmodes space --> current space.
-
-  IF( .NOT.LDONEM ) CALL GSTATS(2020,0)
-  CALL MXMAOP(SIMO,1,NFLEVG,ZSPDIVP(:,KSTA:KEND),1,NFLEVG,PSPDIVG(:,KSTA:KEND),1,&
-   & NFLEVG,NFLEVG,NFLEVG,ISPCOL)  
-  IF( .NOT.LDONEM ) CALL GSTATS(2020,1)
-
-  IF (LSIDG) THEN
-
-    !           ZSPDIV=(DIVprim(t+dt)) --> ZSPDIVG=(GM**2 * DIVprim(t+dt)) .
-
-    ZSDIVPL(:,:,:)=0.0_JPRB
-    ZSPDIVPL(:,:,:)=0.0_JPRB
-
-    !           Reorganisation of ZSDIVP (Back to the USSR)
-
-    DO JN=KM,NSMAX
-      ISE=KSTA+2*(JN-KM)
-      ZSDIVPL(:,JN,1:2)=PSPDIVG(:,ISE:ISE+1)
-    ENDDO
-
-    !        ZSPDIV=(DIVprim(t+dt)) --> ZPSPDIVG=(GMBAR**2 * DIVprim(t+dt)).
-
-    CALL MXPTMA(NSMAX+1-KM,NFLEVG,NFLEVG,II,SCGMAP(IS0+1,1),&
-     & SCGMAP(IS0+1,2),SCGMAP(IS0+1,3),&
-     & SCGMAP(IS0+1,2),SCGMAP(IS0+1,3),&
-     & ZSDIVPL,ZSPDIVPL)  
-
-    !           Reorganisation of ZSPDIVPL
-
-    DO JN=KM,NSMAX
-      ISE=KSTA+2*(JN-KM)
-      ZHELP(:,ISE:ISE+1)=ZSPDIVPL(:,JN,1:2)
-    ENDDO
-  ELSE
-
-    !       ZSPDIV=(DIVprim(t+dt)) --> ZSPDIVG=(GMBAR**2 * DIVprim(t+dt)) .
-
-    IF( .NOT.LDONEM ) CALL GSTATS(1656,0)
-!$OMP PARALLEL DO PRIVATE(JSP,JLEV)
     DO JSP=KSTA,KEND
       DO JLEV=1,NFLEVG
-        ZHELP(JLEV,JSP)=PSPDIVG(JLEV,JSP)*RSTRET*RSTRET
+        ZSPDIVP(JLEV,JSP)=ZSDIVP(JLEV,JSP)&
+         & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLAPDI(NVALUE(JSP+IOFF)))  
       ENDDO
     ENDDO
-!$OMP END PARALLEL DO
-    IF( .NOT.LDONEM ) CALL GSTATS(1656,1)
-
   ENDIF
+ENDIF
 
-  !       If LSIDG:
-  !         (GM**2 * DIVprim(t+dt)) --> [ tau * (GM**2 * DIVprim(t+dt)) ]
-  !                                 and [  nu * (GM**2 * DIVprim(t+dt)) ]
-  !       or if not LSIDG:
-  !         (GMBAR**2 * DIVprim(t+dt)) --> [ tau * (GMBAR**2 * DIVprim(t+dt)) ]
-  !                                    and [  nu * (GMBAR**2 * DIVprim(t+dt)) ]
+!           Vertical eigenmodes space --> current space.
 
-  IF( .NOT.LDONEM ) CALL GSTATS(1657,0)
-  CALL SITNU(1,NFLEVG,ZHELP,ZST,ZSP,ISPCOL)
-  IF( .NOT.LDONEM ) CALL GSTATS(1657,1)
+IF( .NOT.LDONEM ) CALL GSTATS(2020,0)
+CALL MXMAOP(SIMO,1,NFLEVG,ZSPDIVP(:,KSTA:KEND),1,NFLEVG,PSPDIVG(:,KSTA:KEND),1,&
+ & NFLEVG,NFLEVG,NFLEVG,ISPCOL)  
+IF( .NOT.LDONEM ) CALL GSTATS(2020,1)
 
-  !*       2.5  Increment Temperature and surface pressure
+IF (LSIDG) THEN
+
+  !           ZSPDIV=(DIVprim(t+dt)) --> ZSPDIVG=(GM**2 * DIVprim(t+dt)) .
+
+  ZSDIVPL(:,:,:)=0.0_JPRB
+  ZSPDIVPL(:,:,:)=0.0_JPRB
+
+  !           Reorganisation of ZSDIVP (Back to the USSR)
+
+  DO JN=KM,NSMAX
+    ISE=KSTA+2*(JN-KM)
+    ZSDIVPL(:,JN,1:2)=PSPDIVG(:,ISE:ISE+1)
+  ENDDO
+
+  !        ZSPDIV=(DIVprim(t+dt)) --> ZPSPDIVG=(GMBAR**2 * DIVprim(t+dt)).
+
+  CALL MXPTMA(NSMAX+1-KM,NFLEVG,NFLEVG,II,SCGMAP(IS0+1,1),&
+   & SCGMAP(IS0+1,2),SCGMAP(IS0+1,3),&
+   & SCGMAP(IS0+1,2),SCGMAP(IS0+1,3),&
+   & ZSDIVPL,ZSPDIVPL)  
+
+  !           Reorganisation of ZSPDIVPL
+
+  DO JN=KM,NSMAX
+    ISE=KSTA+2*(JN-KM)
+    ZHELP(:,ISE:ISE+1)=ZSPDIVPL(:,JN,1:2)
+  ENDDO
+ELSE
+
+  !       ZSPDIV=(DIVprim(t+dt)) --> ZSPDIVG=(GMBAR**2 * DIVprim(t+dt)) .
 
   IF( .NOT.LDONEM ) CALL GSTATS(1656,0)
 !$OMP PARALLEL DO PRIVATE(JSP,JLEV)
   DO JSP=KSTA,KEND
     DO JLEV=1,NFLEVG
-      PSPTG(JLEV,JSP)=PSPTG(JLEV,JSP)-ZBDT*ZST(JLEV,JSP)
+      ZHELP(JLEV,JSP)=PSPDIVG(JLEV,JSP)*RSTRET*RSTRET
     ENDDO
-    PSPSPG(JSP)=PSPSPG(JSP)-ZBDT*ZSP(JSP)
   ENDDO
 !$OMP END PARALLEL DO
   IF( .NOT.LDONEM ) CALL GSTATS(1656,1)
 
-  DEALLOCATE(ZSDIVP)
-  DEALLOCATE(ZSPDIVP)
-
 ENDIF
+
+!       If LSIDG:
+!         (GM**2 * DIVprim(t+dt)) --> [ tau * (GM**2 * DIVprim(t+dt)) ]
+!                                 and [  nu * (GM**2 * DIVprim(t+dt)) ]
+!       or if not LSIDG:
+!         (GMBAR**2 * DIVprim(t+dt)) --> [ tau * (GMBAR**2 * DIVprim(t+dt)) ]
+!                                    and [  nu * (GMBAR**2 * DIVprim(t+dt)) ]
+
+IF( .NOT.LDONEM ) CALL GSTATS(1657,0)
+CALL SITNU(1,NFLEVG,ZHELP,ZST,ZSP,ISPCOL)
+IF( .NOT.LDONEM ) CALL GSTATS(1657,1)
+
+!*       2.5  Increment Temperature and surface pressure
+
+IF( .NOT.LDONEM ) CALL GSTATS(1656,0)
+!$OMP PARALLEL DO PRIVATE(JSP,JLEV)
+DO JSP=KSTA,KEND
+  DO JLEV=1,NFLEVG
+    PSPTG(JLEV,JSP)=PSPTG(JLEV,JSP)-ZBDT*ZST(JLEV,JSP)
+  ENDDO
+  PSPSPG(JSP)=PSPSPG(JSP)-ZBDT*ZSP(JSP)
+ENDDO
+!$OMP END PARALLEL DO
+IF( .NOT.LDONEM ) CALL GSTATS(1656,1)
+
+DEALLOCATE(ZSDIVP)
+DEALLOCATE(ZSPDIVP)
 
 !     ------------------------------------------------------------------
 
 !*       3.    COMPUTATION OF SI TERM AT t+dt FOR DDH.
 !              ---------------------------------------
 
-IF (LL3D .AND. LRSIDDH) THEN
+IF (LRSIDDH) THEN
   IF (LIMPF) PSPTNDSI_VORG(1:NFLEVG,KSTA:KEND)=&
    & PSPTNDSI_VORG(1:NFLEVG,KSTA:KEND) + PSPVORG(1:NFLEVG,KSTA:KEND)
   PSPTNDSI_DIVG(1:NFLEVG,KSTA:KEND)=PSPTNDSI_DIVG(1:NFLEVG,KSTA:KEND)&

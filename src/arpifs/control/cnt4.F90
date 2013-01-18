@@ -37,10 +37,6 @@ SUBROUTINE CNT4
 
 ! Modifications
 ! -------------
-!   C. Temperton 01-01-23: bugfix for NCONF=601,801 and LSLAG=.T.
-!   D.Salmond (15-10-01) FULLIMP mods
-!   R. El Khatib  01-07-11 : use LNF to fix restart
-!   R. El Khatib : 01-08-07 Pruning options
 !   R. El Khatib : 02-01-17 Fix to initialize E-zone in CFU buffers
 !   J.Vivoda (03-2002) PC schemes for NH dynamics (LPC_XXXX keys)
 !   V.Guidard&C.Fischer: 02-09-30 3dfgat coupling switched on
@@ -82,6 +78,8 @@ SUBROUTINE CNT4
 !   K. Yessad (Dec 2009): CLCONF(4:4)='A' for corrector step too.
 !   S. Riette     24-fev-2010 computation of gusts over NXGSTPERIOD seconds
 !   K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!   K. Yessad (Feb 2012): various contributions.
+!      R. El Khatib : 01-Mar-2012 LFPOS => NFPOS
 ! End Modifications
 !      ----------------------------------------------------------------
 
@@ -94,16 +92,17 @@ USE YOMCT0   , ONLY : LNHDYN   ,CFPNCF   ,LFPART2  ,NCONF    ,NSTOP    ,&
  & NFRPOS   ,NFRISP   ,NFRHIS   ,NFRSFXHIS  ,NFRGDI   ,NFRSDI   ,&
  & NFRDHFG  ,NFRDHFZ  ,NFRDHFD  ,NFRDHP   ,NFRCO    ,&
  & NPROC    ,NPRINTLEV,NFRMASSCON,LFDBOP   ,&
- & LSMSSIG  ,LTWOTL   ,LFPOS    ,LIFSMIN  ,&
+ & LSMSSIG  ,LTWOTL   ,NFPOS    ,LIFSMIN  ,&
  & LOBSC1   ,LOBSREF  ,LELAM    ,LNF      ,&
- & LPC_FULL ,&
- & LWRTCFOU ,LSLAG    ,LOBS    ,NFRCORM, LIFSTRAJ, LCOUPLO4_ENV, LCALLSFX
+ & LPC_FULL ,LR2D     ,&
+ & LWRTCFOU ,LSLAG    ,LOBS    ,NFRCORM, LCOUPLO4_ENV, LCALLSFX
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
 USE YOMCT3   , ONLY : NSTEP
 USE YOMVAR   , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
  & NFRGRA   ,NSIM4DL  ,LTWANA  ,LAVARC   ,LMODERR  , NUPTRA, MUPTRA , LJCDFI
 USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NSITER   ,LSTRHD   ,LSIDG    ,&
  & NCURRENT_ITER,LRHDI_LASTITERPC
+USE YEMDYN   , ONLY : LESIDG
 USE YOMLDDH  , ONLY : LSDDH    ,LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP
 USE YOMCFU   , ONLY : NFRCFU   ,LCUMFU   ,LREACFU
 USE YOMXFU   , ONLY : NFRXFU   ,LXFU     ,LRESET   ,LREAXFU  ,NFRRAZ   ,&
@@ -176,8 +175,8 @@ INTEGER(KIND=JPIM) :: IACTIM, ICPLEN, IFILE, IHOUR, IINC, ILAG,&
  & IAVARE, IMIN, IOUTTYPE, IPPTR, ISTEP, &
  & ISTOP, ITIME, J, JSTEP, JSITER, JJ, JGFL, iweak, idiglst, ipersub, isub
 
-LOGICAL :: LL2D, LLCFU, LLCOLA,&
- & LLECH, LLECRAD, LLFDBOP, &
+LOGICAL :: LLCFU, LLCOLA,&
+ & LLECH, LLECRAD, LLFDBOP, LLKEEP, &
  & LLMLPP, LLSMLPP, LLOVER, LLPISP, &
  & LLPLPP, LLRQCFU, LLRQXFU, LLSLOT, &
  & LLSPNRM, LLGPNRM, LLSTOP, LLSTRC, LLWRRC, LLWRRE, &
@@ -280,6 +279,7 @@ END INTERFACE
 #include "suallavt.intfb.h"
 #include "sualspa.intfb.h"
 #include "sucpl0.intfb.h"
+#include "sueheg.intfb.h"
 #include "suhdfvareps.intfb.h"
 #include "suhdu.intfb.h"
 #include "suheg.intfb.h"
@@ -318,13 +318,6 @@ CALL GSTATS(1845,0)
 IF(MYPROC==1.AND.LSMSSIG)CALL SIGMASTER()
 CALL GSTATS(1845,1)
 
-IF(NCONF/100 == 2.OR.&
-   & NCONF/10 == 42.OR.&
-   & NCONF/10 == 52) THEN  
-  LL2D=.TRUE.
-ELSE
-  LL2D=.FALSE.
-ENDIF
 LLSTOP = .FALSE.
 LLWRRE = .FALSE.
 LLWRRC = .FALSE.
@@ -352,9 +345,10 @@ IF (LXFU.AND.(NCONF == 1.OR.NCONF == 302).AND.NSTOP > 0 .AND. LNF) THEN
                            ! (specific to aladin)
   XFUBUF%LFILLED=.TRUE.
   CALL STEPO(CLCONF)
-  CALL RDSPEC(LFPOS)
-! Make sure Physics will be called at least once for NSTEP=0 (SURFEX)
-  LCALLSFX=.TRUE.  ! Retrun to normal step configuration
+  LLKEEP=(NFPOS /= 0)
+  CALL RDSPEC(LLKEEP)
+  ! Make sure Physics will be called at least once for NSTEP=0 (SURFEX)
+  LCALLSFX=.TRUE.  ! Return to normal step configuration
 ENDIF
 IF (LCUMFU.AND.(NCONF == 1.OR.NCONF == 302).AND.NSTOP > 0 .AND. LNF) THEN
   GFUBUF%GPBUF(:)=0.0_JPRB
@@ -579,8 +573,12 @@ DO JSTEP=NSTAR2,ISTOP
     ELSE
 
       ! * SI scheme:
-      IF (LNHDYN .AND. (NSTOP > 0 .AND. .NOT.LFPART2)) THEN
-        CALL SUNHSI(NULOUT,.FALSE.)
+      IF (NSTOP > 0 .AND. .NOT.LFPART2) THEN
+        IF (LNHDYN) THEN
+          CALL SUNHSI(NULOUT,.FALSE.)
+        ELSE
+          IF (LESIDG) CALL SUEHEG
+        ENDIF
       ENDIF
 
     ENDIF
@@ -719,7 +717,7 @@ DO JSTEP=NSTAR2,ISTOP
 
 !*       3.8.1  Prepare Full post-processing
 
-  IF (LFPOS.AND.LLPLPP) THEN
+  IF ((NFPOS /= 0).AND.LLPLPP) THEN
     ITIME=JSTEP*TSTEP+0.5_JPRB
     CALL SU4FPOS(ITIME)
   ENDIF
@@ -775,7 +773,7 @@ DO JSTEP=NSTAR2,ISTOP
 
 !*       3.8.5  Not-lagged Full-post-processing on physics and fluxes
 
-  IF (LFPOS.AND.NFPCT0 >= 1.AND.LLPLPP) THEN
+  IF ((NFPOS /= 0).AND.NFPCT0 >= 1.AND.LLPLPP) THEN
 !   First horizontal interpolation with bogussed state (increment=+1.)
     IF (NFPINCR == 1) FPINCR=+1.0_JPRB
     CALL GRIDFPOS (LLRQCFU,LLRQXFU,.FALSE.)
@@ -799,7 +797,7 @@ DO JSTEP=NSTAR2,ISTOP
     ENDIF
   ENDIF
 
-  IF(LLPLPP.AND.LFPOS ) THEN
+  IF(LLPLPP.AND.(NFPOS /= 0)) THEN
     LLFPOS=.TRUE.
   ELSE
     LLFPOS=.FALSE.
@@ -875,7 +873,7 @@ DO JSTEP=NSTAR2,ISTOP
       RESTART=clconf(1:1)
     ENDIF
 
-    IF (LFPOS) THEN
+    IF (NFPOS /= 0) THEN
 !        Advanced Full Post-processing !!!
 
       IF (NFPCT0 >= 1) THEN
@@ -959,7 +957,7 @@ DO JSTEP=NSTAR2,ISTOP
         CLCONF(9:9)='A'
       ELSEIF (NSITER > 0) THEN
         IF (LRHDI_LASTITERPC) THEN
-          CLCONF(9:9)='T'
+          CLCONF(9:9)='I' ! no horizontal diffusion
         ELSE
           CLCONF(9:9)='A'
         ENDIF
@@ -972,7 +970,7 @@ DO JSTEP=NSTAR2,ISTOP
       CLCONF(9:9)='0'
     ENDIF
 
-    IF(LL2D)THEN
+    IF(LR2D)THEN
       CLCONF(2:2)='A'
       CLCONF(3:3)='A'
       CLCONF(4:4)='A'
@@ -1037,7 +1035,7 @@ DO JSTEP=NSTAR2,ISTOP
       !     - GPPCBUF is allocated in SUSC2B if a PC scheme is switched on.
       CLCONF(2:2)='A'
       CLCONF(3:3)='A'
-      IF(LLFPOS.AND..NOT.LL2D) THEN
+      IF(LLFPOS.AND..NOT.LR2D) THEN
         CLCONF(4:4)='B'
       ELSE
         CLCONF(4:4)='A'
@@ -1079,7 +1077,7 @@ DO JSTEP=NSTAR2,ISTOP
         CLCONF(9:9)='A'
       ELSEIF (NSITER > 0) THEN
         IF (LRHDI_LASTITERPC) THEN
-          CLCONF(9:9)='T'
+          CLCONF(9:9)='I' ! no horizontal diffusion
         ELSE
           CLCONF(9:9)='A'
         ENDIF
@@ -1119,11 +1117,9 @@ DO JSTEP=NSTAR2,ISTOP
       NCURRENT_ITER=JSITER
 
       IF (LRHDI_LASTITERPC) THEN
-        !!obsolete CLCONF(1:9)='0AAS00AAS'
-        CLCONF(1:9)='0AAA00AAS'
+        CLCONF(1:9)='0AAA00AAI' ! no horizontal diffusion
         RESTART=CLCONF(1:1)
       ELSE
-        !!obsolete CLCONF(1:9)='0AAS00AAA'
         CLCONF(1:9)='0AAA00AAA'
         RESTART=CLCONF(1:1)
       ENDIF
@@ -1141,7 +1137,6 @@ DO JSTEP=NSTAR2,ISTOP
 
     NCURRENT_ITER=NSITER
 
-    !!obsolete CLCONF(1:9)='0AAS00AAA'
     CLCONF(1:9)='0AAA00AAA'
     RESTART=CLCONF(1:1)
 
@@ -1161,7 +1156,7 @@ DO JSTEP=NSTAR2,ISTOP
   IF (LMODERR.AND.NTYPE_MODERR==2) CALL ADD_MODERR_TL(SPMODERR,GPMODERR,NSTEP)
 !*       3.14   Lagged Full-post-processing on physics and fluxes
 
-  IF (LFPOS.AND.NFPCT0 >= 1.AND.LLPLPP) THEN
+  IF ((NFPOS /= 0).AND.NFPCT0 >= 1.AND.LLPLPP) THEN
     IF (LAGPHY .AND. (NSTOP > 0) .AND. LEPHYS) THEN
       CALL GSTATS(17,0)
       CALL GRIDFPOS(LLRQCFU,LLRQXFU,.TRUE.)
@@ -1219,7 +1214,7 @@ DO JSTEP=NSTAR2,ISTOP
       ENDIF
     ENDIF
   ENDIF
-  IF (LFPOS.AND.NFPCT0 >= 1) THEN
+  IF ((NFPOS /= 0).AND.NFPCT0 >= 1) THEN
     IF (LLPLPP .AND. MYPROC == 1)  THEN
       CALL GSTATS(1941,0)
       OPEN (UNIT=NULFPOS,FILE=CFPNCF,FORM='FORMATTED')

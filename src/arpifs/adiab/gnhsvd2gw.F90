@@ -46,14 +46,16 @@ SUBROUTINE GNHSVD2GW( &
 !   03-Jun-2004 J. Masek   NH cleaning (NPDVAR, NVDVAR)
 !   25-Jan-2005 K. Yessad  Cleanings, more modularisation.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (Dec 2011): Use GPHPRE.
 !------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMDIM   , ONLY : NPROMA   ,NFLEVG
 USE YOMDYNA  , ONLY : LNH_GEOGW,LRWSDLR
 USE YOMGEM   , ONLY : VAH      ,VBH      ,VC       ,VDELB
 USE YOMCVER  , ONLY : LVERTFE  ,LVFE_GW
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE INTDYN_MOD,ONLY : YYTXYB
 
 ! -----------------------------------------------------------------------------
 
@@ -79,17 +81,11 @@ INTEGER(KIND=JPIM) :: JROF
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-REAL(KIND=JPRB) :: ZDELP (NPROMA,   NFLEVG)
-REAL(KIND=JPRB) :: ZRDELP(NPROMA,   NFLEVG)
-REAL(KIND=JPRB) :: ZLNPR (NPROMA,   NFLEVG)
-REAL(KIND=JPRB) :: ZALPH (NPROMA,   NFLEVG)
-REAL(KIND=JPRB) :: ZRTGR (NPROMA,   NFLEVG)
-REAL(KIND=JPRB) :: ZRPRE (NPROMA,   NFLEVG)
-REAL(KIND=JPRB) :: ZRPP  (NPROMA,   NFLEVG)
+REAL(KIND=JPRB) :: ZXYB  (NPROMA,   NFLEVG,YYTXYB%NDIM)
+REAL(KIND=JPRB) :: ZPREF (NPROMA,   NFLEVG)
 REAL(KIND=JPRB) :: ZNHPREF(NPROMA,  NFLEVG)
 REAL(KIND=JPRB) :: ZNHPPI(NPROMA,   NFLEVG)
 REAL(KIND=JPRB) :: ZRNHPPI(NPROMA,  NFLEVG)
-REAL(KIND=JPRB) :: ZPREF (NPROMA,   NFLEVG)
 REAL(KIND=JPRB) :: ZPDEP (NPROMA,   NFLEVG)
 REAL(KIND=JPRB) :: ZGWF  (NPROMA,   NFLEVG)
 REAL(KIND=JPRB) :: ZGWH  (NPROMA, 0:NFLEVG)
@@ -100,10 +96,8 @@ REAL(KIND=JPRB) :: ZDVER (NPROMA,   NFLEVG)
 
 #include "abor1.intfb.h"
 #include "gnhpre.intfb.h"
+#include "gphpre.intfb.h"
 #include "gpgw.intfb.h"
-#include "gppref.intfb.h"
-#include "gppreh.intfb.h"
-#include "gpxyb.intfb.h"
 
 ! -----------------------------------------------------------------------------
 
@@ -124,10 +118,7 @@ DO JROF = KST, KEND
 ENDDO
 
 ! compute half and full level pressures "pre"
-CALL GPPREH(NPROMA,KST,KEND,NFLEVG,VAH,VBH,ZPREH)
-CALL GPXYB(NPROMA,KST,KEND,NFLEVG,VDELB,VC,ZPREH,ZDELP,ZRDELP,ZLNPR, &
- & ZALPH,ZRTGR,ZRPRE,ZRPP)
-CALL GPPREF(NPROMA,KST,KEND,NFLEVG,ZALPH,ZPREH,ZPREF)
+CALL GPHPRE(NPROMA,NFLEVG,KST,KEND,YRVAB,ZPREH,PXYB=ZXYB,PRESF=ZPREF)
 
 ! transform NH pressure departure to (pre-prehyd)
 CALL GNHPRE(NPROMA,NFLEVG,KST,KEND,PSPD,ZPREF,ZNHPREF,ZNHPPI,ZRNHPPI,ZPDEP)
@@ -142,7 +133,7 @@ ENDIF
 ! transform "dver" into "gw"
 CALL GPGW( &
  & NFLEVG,NPROMA,KST,KEND,.FALSE.,.FALSE., &
- & POROGL,POROGM,ZLNPR,ZALPH,PUS,PVS, &
+ & POROGL,POROGM,ZXYB(:,:,YYTXYB%M_LNPR),ZXYB(:,:,YYTXYB%M_ALPH),PUS,PVS, &
  & PT,ZDVER,ZRNHPPI, &
  & ZGWH,ZGWF &
  & )

@@ -1,10 +1,8 @@
 #ifdef RS6K
 @PROCESS NOCHECK
 #endif
-SUBROUTINE VPOS(KST,KEND,KSTGLO,KGFL,CDCONF,YDIN,YDGFL, &
- & PRCORI,PGM,PGEMU,PGELAM,POROG,POROGL,POROGM, &
- & PEV,PU,PUL,PDIV,PV,PVL,PVOR,PT,PTL,PTM,PSPD,PSPDL,PSPDM,PSVD,PNHX,&
- & PSP,PSPL,PSPM,PGFL)
+SUBROUTINE VPOS(KST,KEND,KSTGLO,KGFL,KGMV,KGMVS,CDCONF,YDIN_GFL,YDGFL,YDIN_GMV, &
+ & YDGSGEOM,YDOROG,PGMV,PGMVS,PGFL)
 
 !**** *VPOS*  - VERTICAL POST-PROCESSING - FULL POS
 
@@ -21,28 +19,16 @@ SUBROUTINE VPOS(KST,KEND,KSTGLO,KGFL,CDCONF,YDIN,YDGFL, &
 ! KST,KEND     : First and last adress of computation in NPROMA-sized arrays
 ! KSTGLO       : Start adress of computation in NGPTOT-sized arrays
 ! KGFL         : Number of GFL fields in PGFL
-! CDCONF       : Configuration of work
-! YDIN         : Pointers allowing to retrieve individual fields in PGFL
+! KGMV         : Number of GMV fields in PGMV
+! KGMVS        : Number of GMVS fields in PGMVS
+! CDCONF       : Configuration of work (used in POS to know the vertical coord of interpolation)
+! YDIN_GFL     : Pointers allowing to retrieve individual fields in PGFL
 ! YDGFL        : says if GFL is active or not
-! PRCORI       : Coriolis parameter
-! PGM          : Map factor
-! PGEMU        : sine of geographic latitude
-! PGELAM       : geographic longitude
-! POROG        : Surface geopotential
-! POROGL,POROGM: Surface geopotential longitudinal/x and meridional/y derivatives
-! PEV          : <eta dot dp/deta> on top of the atmosphere
-! PU, PUL      : U-wind, its longitudinal/x derivative
-! PDIV         : Divergence
-! PV, PVL      : V-wind, its longitudinal/x derivative
-! PVOR         : Vorticity
-! PT           : Temperature (or virtual temperature if LSPRT)
-! PTL,PTM      : Temperature (or virtual temperature if LSPRT) longitudinal/x and meridional/y derivatives
-! PSPD         : pressure departure variable
-! PSPDL,PSPDM  : pressure departure variable longitudinal/x and meridional/y derivatives
-! PSVD         : vertical divergence variable
-! PNHX         : term NHX (NH model) 
-! PSP,PSPL,PSPM: Surface pressure var., its longitudinal/x and meridional/y derivatives
-!                (PSP contains log(presims) if lrwsdlr=T)
+! YDIN_GMV     : Pointers allowing to retrieve individual fields in PGMV and PGMVS
+! YDGSGEOM     : Grid point geometry
+! YDOROG       : Orography arrays
+! PGMV         : GMV fields
+! PGMVS        : GMVS fields
 ! PGFL         : GFL fields
 
 ! IMPLICIT ARGUMENTS
@@ -66,10 +52,7 @@ SUBROUTINE VPOS(KST,KEND,KSTGLO,KGFL,CDCONF,YDIN,YDGFL, &
 
 !     MODIFICATIONS.
 !     --------------
-!      N. Wedi   : 01-11-08 Correct fullpos extrapolation
-!      R. El Khatib : 01-04-23 send RHcls instead of Qcls to PHYMFPOS
-!      R. El Khatib : 01-08-07 Pruning options
-!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      R. El Khatib : (Fev 2002) Fullpos B-level distribution + remove IO scheme
 !      R. El Khatib : 03-08-12 gfl
 !      R. El Khatib : 03-04-17 Fullpos improvments
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
@@ -86,6 +69,10 @@ SUBROUTINE VPOS(KST,KEND,KSTGLO,KGFL,CDCONF,YDIN,YDGFL, &
 !      S. Serrar    : 17-07-2007 Two GFL fields methane related
 !      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !      K. Yessad (Aug 2009): rewrite vertical interpolator in post-processing.
+!      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TOROG
+!      H. Hersbach  : 01-04-2011 auxiliary diagnostic radiation fields
+!      K. Yessad (Dec 2011): various contributions.
+!      R. El Khatib : 23-Mar-2012 Fix bounds checking issues
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -113,9 +100,11 @@ USE SURFACE_FIELDS_MIX , ONLY : SP_RR, YSP_RR,&
  & SD_VF, YSD_VF, SD_VV, YSD_VV, SD_XA, SP_SG, YSP_SG
 USE YOMMCUF  , ONLY : RMCUFGP  ,NCUFNR
 USE TYPE_GFLFLDS, ONLY: TYPE_IGFLFLDD,TYPE_LGFLFLDD
-USE YOMAFN   , ONLY : TFP_T,TFP_Q
-USE YOMVPOS  , ONLY : QFPTYPE
+USE TYPE_GMVS, ONLY : TYPE_T0
+USE YOMAFN   , ONLY : TFP_T    ,TFP_Q
 USE YOMFPC   , ONLY : LFPCLSTOGMV
+USE YOMGC    , ONLY : TGSGEOM  ,TOROG
+USE INTDYN_MOD,ONLY : YYTXYB
 
 !     ------------------------------------------------------------------
 
@@ -125,40 +114,22 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KST
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGFL
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGMV
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGMVS
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
-TYPE(TYPE_IGFLFLDD),INTENT(IN)   :: YDIN
+TYPE(TYPE_IGFLFLDD),INTENT(IN)   :: YDIN_GFL
 TYPE(TYPE_LGFLFLDD),INTENT(IN)   :: YDGFL
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(KEND) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(KEND)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KEND) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAM(KEND)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(KEND) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(KEND) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(KEND)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PEV(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PU(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUL(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIV(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PV(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVL(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVOR(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTL(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTM(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPD(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDL(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDM(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVD(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHX(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPL(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPM(NPROMA) 
+TYPE(TYPE_T0)     ,INTENT(IN)    :: YDIN_GMV
+TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
+TYPE(TOROG)       ,INTENT(IN)    :: YDOROG
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV(NPROMA,NFLEVG,KGMV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMVS(NPROMA,KGMVS) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,KGFL) 
 
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JROF, JLEV, IBL
-INTEGER(KIND=JPIM) :: ICODLOC,JL,ILPT,ILOC
+INTEGER(KIND=JPIM) :: ICODLOC,ILOC
 
 REAL(KIND=JPRB) :: ZDTDZSG    ! dT/g.dZ
 
@@ -170,6 +141,7 @@ REAL(KIND=JPRB) :: ZAUX(NPROMA,NFPAUXB)   !
 REAL(KIND=JPRB) :: ZOROG(NPROMA),ZOROGL(NPROMA),ZOROGM(NPROMA)
 REAL(KIND=JPRB) :: ZGEMU(NPROMA),ZGELAM(NPROMA)
 REAL(KIND=JPRB) :: ZRCORI(NPROMA),ZGM(NPROMA),ZGRHL(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZMCUF(NPROMA,NCUFNR)
 REAL(KIND=JPRB) :: ZEW
 
 REAL(KIND=JPRB),ALLOCATABLE :: ZIPH(:,:), ZIPF(:,:), ZTSEA(:)
@@ -178,7 +150,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "ctstar.intfb.h"
-#include "gppre.intfb.h"
+#include "gphpre.intfb.h"
 #include "phymfpos.intfb.h"
 #include "pos.intfb.h"
 #include "sc2rdg.intfb.h"
@@ -231,9 +203,9 @@ ELSE
   ALLOCATE(ZIPF(NPROMA,NFLEVG))
   ALLOCATE(ZTSEA(NPROMA))
   DO JROF=KST,KEND
-    ZIPH(JROF,NFLEVG)=EXP(PSP(JROF))
+    ZIPH(JROF,NFLEVG)=EXP(PGMVS(JROF,YDIN_GMV%MSP))
   ENDDO
-  CALL GPPRE(NPROMA,KST,KEND,NFLEVG,VAH,VBH,ZIPH,ZIPF)
+  CALL GPHPRE(NPROMA,NFLEVG,KST,KEND,YRVAB,ZIPH,PRESF=ZIPF)
   IF (LNHDYN.AND.LRWSDLR) THEN
     ! ZIPH and ZIPF contain "presim", but CTSTAR requires something
     ! looking like "prehyd": simplified conversion done using a reference
@@ -243,7 +215,7 @@ ELSE
       ZIPF(JROF,NLEXTRAP)=(1.0_JPRB/EXP(RCORPDF(NLEXTRAP)))*ZIPF(JROF,NLEXTRAP)
     ENDDO
   ENDIF
-  CALL CTSTAR(NPROMA,KST,KEND,PT(1,NLEXTRAP),ZIPH(1,NFLEVG), &
+  CALL CTSTAR(NPROMA,KST,KEND,PGMV(1,NLEXTRAP,YDIN_GMV%MT),ZIPH(1,NFLEVG), &
    & ZIPF(1,NLEXTRAP),ZIOROG,ZTSI,ZTSEA)  
   DO JROF=KST,KEND
     ZTSO(JROF)=ZTSEA(JROF)+ZDTDZSG*ZOROG(JROF)
@@ -257,17 +229,30 @@ IF (NFDXFU > 0) THEN
   CALL SC2RDG(XFUBUF,KSTGLO,KST,KEND,ZXFU(1:NPROMA,1:NFDXFU))
 ENDIF
 
+IF (NCUFNR > 0) THEN
+  DO JLEV=1,NCUFNR
+    DO JROF=KST,KEND
+      ZMCUF(JROF,JLEV)=RMCUFGP(KSTGLO+JROF-1,JLEV)
+    ENDDO
+  ENDDO
+ENDIF
+
 !*       2.    PERFORM VERTICAL POST-PROCESSING
 !              --------------------------------
 
+! ky: passing PGMV and PGMVS in one step to POS expected for CY40.
 CALL POS(NPROMA,NPROMVC,NPROMDLR,KST,KEND,&
- & NXFPLEV,KGFL,NFPGT1,NFPAUXB,NFPLEV,CDCONF,&
- & YDIN,YDGFL,FPVALH,FPVBH,ZRCORI,ZGM,ZOROG,ZOROGL,ZOROGM,ZIOROG,&
- & XFPLEV,ZTSI,ZTSO,PEV, &
- & PU,PUL,PDIV,PV,PVL,PVOR,PT,PTL,PTM,PSPD,PSPDL,PSPDM,PSVD,PNHX,&
- & PSP,PSPL,PSPM,PGFL,&
- & SD_XA(1,1,1,IBL),RMCUFGP(KSTGLO:KSTGLO+NPROMA-1,1:NCUFNR),&
- & GPP(1,1,IBL),ZAUX)
+ & NXFPLEV,KGFL,NFPGT1,NFPAUXB,NFPLEV,NFLEVG,NPPM,CDCONF,&
+ & YDIN_GFL,YDGFL,FPVALH,FPVBH,ZRCORI,ZGM,ZOROG,ZOROGL,ZOROGM,ZIOROG,&
+ & XFPLEV,ZTSI,ZTSO,PGMV(1,1,YDIN_GMV%MEDOT), &
+ & PGMV(1,1,YDIN_GMV%MU),PGMV(1,1,YDIN_GMV%MUL),PGMV(1,1,YDIN_GMV%MDIV),&
+ & PGMV(1,1,YDIN_GMV%MV),PGMV(1,1,YDIN_GMV%MVL),PGMV(1,1,YDIN_GMV%MVOR),&
+ & PGMV(1,1,YDIN_GMV%MT),PGMV(1,1,YDIN_GMV%MTL),PGMV(1,1,YDIN_GMV%MTM),&
+ & PGMV(1,1,YDIN_GMV%MSPD),PGMV(1,1,YDIN_GMV%MSPDL),PGMV(1,1,YDIN_GMV%MSPDM),&
+ & PGMV(1,1,YDIN_GMV%MSVD),PGMV(1,1,YDIN_GMV%MNHX),&
+ & PGMVS(1,YDIN_GMV%MSP),PGMVS(1,YDIN_GMV%MSPL),PGMVS(1,YDIN_GMV%MSPM),PGFL,&
+ & SD_XA(:,:,:,IBL),SD_XR(:,:,:,IBL),ZMCUF(:,:),&
+ & GPP(:,:,IBL),ZAUX)
 
 !*       3.    PERFORM PHYSICO-DYNAMIC POST-PROCESSING OVER THE MODEL SURFACE
 !              --------------------------------------------------------------
@@ -277,25 +262,20 @@ IF(YDGFL%LLG) THEN
   DO JLEV=1,NFLEVG
     DO JROF=KST,KEND
       IF (YDGFL%LLH) THEN
-        ZGRHL(JROF,JLEV)=PGFL(JROF,JLEV,YDIN%IG)+PGFL(JROF,JLEV,YDIN%IH)
+        ZGRHL(JROF,JLEV)=PGFL(JROF,JLEV,YDIN_GFL%IG)+PGFL(JROF,JLEV,YDIN_GFL%IH)
       ELSE
-        ZGRHL(JROF,JLEV)=PGFL(JROF,JLEV,YDIN%IG)
+        ZGRHL(JROF,JLEV)=PGFL(JROF,JLEV,YDIN_GFL%IG)
       ENDIF
     ENDDO
   ENDDO
 ENDIF
 
-CALL PHYMFPOS(NPROMA,NPROMDLR,KST,KEND,NFPAUXB,NFPGT1,KGFL,YDIN,YDGFL,&
- & ZOROG,ZGM,ZGEMU,ZGELAM,PU,PV,PT,PSPD,ZGRHL,PGFL,PSP,&
- & SP_RR(1,YSP_RR%YT%MP0,IBL),&
- & SP_SG(1,YSP_SG%YF%MP0,IBL),SP_RR(1,YSP_RR%YW%MP0,IBL),&
- & SP_RR(1,YSP_RR%YRR(4)%MP0,IBL),SD_VV(1,YSD_VV%YHV%MP,IBL),&
- & SD_VF(1,YSD_VF%YZ0F%MP,IBL), SD_VF(1,YSD_VF%YLSM%MP,IBL),&
- & SD_VV(1,YSD_VV%YZ0H%MP,IBL),SD_VF(1,YSD_VF%YVEG%MP,IBL),&
- & SD_VV(1,YSD_VV%YIVEG%MP,IBL),SD_VV(1,YSD_VV%YARG%MP,IBL),&
- & SD_VV(1,YSD_VV%YD2%MP,IBL),SD_VV(1,YSD_VV%YSAB%MP,IBL),&
+CALL PHYMFPOS(NPROMA,NPROMDLR,KST,KEND,NFPAUXB,NFPGT1,KGFL,YDIN_GFL,YDGFL,&
+ & ZOROG,ZGM,ZGEMU,ZGELAM,PGMV(1,1,YDIN_GMV%MU),PGMV(1,1,YDIN_GMV%MV),&
+ & PGMV(1,1,YDIN_GMV%MT),PGMV(1,1,YDIN_GMV%MSPD),ZGRHL,PGFL,PGMVS(1,YDIN_GMV%MSP),&
+ & SP_RR(:,:,IBL),SP_SG(:,:,IBL),SD_VF(:,:,IBL),SD_VV(:,:,IBL),& 
  & ZXFU(1,MXTCLS),ZXFU(1,MXRHCLS),ZXFU(1,MXQCLS),&
- & ZXFU(1,MXUCLS),ZXFU(1,MXVCLS),ZAUX,GPP(1,1,IBL))  
+ & ZXFU(1,MXUCLS),ZXFU(1,MXVCLS),ZAUX,GPP(:,:,IBL))  
 
 ! Copy CLS fields T and Q into last model level, used for varpack when
 ! the last model level correspond approximatively to 2m height.
@@ -306,12 +286,12 @@ IF (LFPCLSTOGMV) THEN
       ILOC=QFPTYPE%IGT1(ICODLOC,1)+NXFPLEV-1
       GPP(KST:KEND,ILOC,IBL)=ZXFU(KST:KEND,MXTCLS)
       
-      ICODLOC=TFP_Q%ICOD
-      ILOC=QFPTYPE%IGT1(ICODLOC,1)+NXFPLEV-1
-      DO JL=KST,KEND
-         ZEW=FOEW(ZXFU(JL,MXTCLS),0._JPRB)
-         GPP(JL,ILOC,IBL)=(ZXFU(JL,MXRHCLS)*ZEW)/(exp(PSP(JL))*(RETV+1.0_JPRB)-RETV*ZEW*ZXFU(JL,MXRHCLS))
-     END DO
+    ICODLOC=TFP_Q%ICOD
+    ILOC=QFPTYPE%IGT1(ICODLOC,1)+NXFPLEV-1
+    DO JROF=KST,KEND
+      ZEW=FOEW(ZXFU(JROF,MXTCLS),0._JPRB)
+      GPP(JROF,ILOC,IBL)=(ZXFU(JROF,MXRHCLS)*ZEW)/(EXP(PGMVS(JROF,YDIN_GMV%MSP))*(RETV+1.0_JPRB)-RETV*ZEW*ZXFU(JROF,MXRHCLS))
+    ENDDO
 
    END IF
 END IF

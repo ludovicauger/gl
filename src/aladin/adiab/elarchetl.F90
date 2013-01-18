@@ -339,9 +339,7 @@ IF (LMAP) THEN
 
         ! * calculation of RT latitude theta" (sin and cos)
 
-        !ZSINLATS = -2.0_JPRB*ZAA/((1.0_JPRB+ZAA5(JROF))*(1.0_JPRB+ZAA5(JROF)))
-        ZSINLATS = -2.0_JPRB*ZSINLATS5(JROF)/(1.0_JPRB-ZAA5(JROF)*ZAA5(JROF)) &
-         & *ZAA
+        ZSINLATS = -2.0_JPRB*ZAA/((1.0_JPRB+ZAA5(JROF))*(1.0_JPRB+ZAA5(JROF)))
         IF (ABS(ZCOSLATS5(JROF)) > 0.0_JPRB) THEN
           ZCOSLATS = -ZSINLATS5(JROF)/ZCOSLATS5(JROF)*ZSINLATS
         ELSE

@@ -898,8 +898,8 @@ ODBc_put_regcache(regcache_kind kind,
     if (fp) {
       int jb;
       fprintf(fp,
-	      "ODBc_put_regcache(kind=%d ('%s'), n=%d, nb=%d, p->nboxes=%d, latband=0x%x, "
-	      "midlat=0x%x, stlon=0x%x, deltalon=0x%x, loncnt=0x%x)\n",
+	      "ODBc_put_regcache(kind=%d ('%s'), n=%d, nb=%d, p->nboxes=%d, latband=%p, "
+	      "midlat=%p, stlon=%p, deltalon=%p, loncnt=%p)\n",
 	      (int)kind, regcache_names[(int)kind], n, nb, p->nboxes, latband, 
 	      midlat, stlon, deltalon, loncnt);
 

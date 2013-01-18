@@ -57,6 +57,10 @@ subroutine sumpini(kulnam)
 !   K. Yessad (Sep 2010): organigramme simplification.
 !   K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !   A. Alias (Feb 2011): LSFXLSM added
+!   R. El Khatib 10-Aug-2011 LIOLEVG management
+!   D. Degrauwe  (Feb 2012): LARPEGEF_WRGP_HIST added
+!      R. El Khatib : 01-Mar-2012 (LFPOS,LFPSPEC) => NFPOS
+!      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -76,8 +80,7 @@ USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
  &                    NPRTRNS  ,NPRTRV   ,NPRTRN   ,LGRBOP   , &
  &                    LARPEGEF ,LSMSSIG  ,LSLAG    ,LAPRXPK  ,LTWOTL   , &
  &                    LARPEGEF_TRAJHR    ,LARPEGEF_TRAJBG,LVFE_REGETA  , &
- &                    LFPSPEC  , &
- &                    LFDBOP   ,LFPOS    ,LREGETA  ,LSPRT    ,LNHDYN   , &
+ &                    LFDBOP   ,NFPOS    ,LREGETA  ,LSPRT    ,LNHDYN   , &
  &                    LOLDPP   ,LGUESS   ,LOBS     ,LOBSC1   ,LSIMOB   , &
  &                    LELAM    ,LRPLANE  ,LFBDAP   ,LMPOFF   ,LBACKG   , &
  &                    LSCREEN  ,LREFOUT  ,LRUBC    ,LRFRIC   ,LMPDIAG  , &
@@ -88,7 +91,8 @@ USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
  &                    LPC_NESCT,NINTERPTRAJ,NINTERPINCR, LSCREEN_OPENMP, &
  &                    LAROME   ,NFRCORM, LSFORC, LSFORCS, LSCMEC, LCOUPLO4, LSPBSBAL, &
  &                    NSFXHISTS,LARPEGEF_RDGP_INIT,LARPEGEF_RDGP_TRAJHR, &
- &                    LARPEGEF_RDGP_TRAJBG,LCALLSFX,LSFXLSM
+ &                    LARPEGEF_RDGP_TRAJBG,LARPEGEF_WRGP_HIST,LCALLSFX,LSFXLSM,&
+ &                    LIOLEVG
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCVER  , ONLY : LVERTFE  ,NVSCH
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
@@ -192,6 +196,7 @@ mp_type=JP_BLOCKING_STANDARD
 mbx_size=0
 nconf=1
 LCOUPLO4  =.false.
+LSCMEC=.FALSE.
 nprintlev=0
 call posnam(kulnam,'NAMPAR0')
 read(kulnam,nampar0)
