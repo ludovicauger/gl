@@ -1,5 +1,7 @@
-subroutine mwave_obsop_ad (kstart, kend, kproma, klev, kmaxchannels, &       ! in: dimensions
-                        &  yd_mwave_phys_fw, yd_mwave_phys_ad, yd_mwave_rad) ! in/out: 2d/3d fields, FW/AD
+subroutine mwave_obsop_ad (kobs, klev, kmaxchannels, &   ! in: dimensions
+      &  kuse, kbl, &                                    ! in: obs to be processed, gp block         
+      &  yd_mwave_phys_fw, yd_mwave_phys_ad, yd_mwave_rad, & ! in/out: 2d/3d fields, FW/AD
+      &  ldmwave_adtest)
 
 !**** Adjoint of observation operator for 
 !     4D-Var in clouds/precipitation for microwave radiances 
@@ -20,6 +22,7 @@ subroutine mwave_obsop_ad (kstart, kend, kproma, klev, kmaxchannels, &       ! i
 !     10 June  2009   A. Geer   Per-channel status flag and passive mode enabled.
 !     16-Dec-2009     F. Karbou Surface emissivity estimation
 !     07-Apr-2010     A. Geer   Cloud / precip fraction consistent with physics 
+!     21-Sep-2010     A. Geer   All-sky AMSU-A
 
 !**** MODULES      
 
@@ -28,47 +31,70 @@ use parkind1, only: jpim, jprb
 use yomhook , only: lhook, dr_hook
 
 !* IFS
-use yommwave, only: mwave_phys_type, mwave_rad_type, mwave_id, mwave_ok, &
-                  & n_satsens, mwave_ok_a1, &
-                  & rlimit_obs_err, ldmwave_land      
-use parmwave, only: rmissing_angle, rmwave_no_emis  
+use yommwave, only: mwave_phys_type, mwave_rad_type, mwave_id, n_satsens, & 
+                  & rscale_snow, rlimit_obs_err, &
+                  & mwave_ok, mwave_ok_a1
+use parmwave, only: rmissing_angle, imwave_cfrac
 use yomcst  , only: rpi
 use yomtvrad, only: msensor_windsat
 use yomancs,  only: rmdi
+use yomvar,   only: lvarbc
+use varbc_eval, only: varbc_biasad
+use varbc_pred, only: jpmxnpred, varbc_pred_rad
+use yomcoctp, only : nssmi
 
 implicit none
           
 !* Common variables
-integer (kind=jpim), intent    (in)    :: kstart, kend, kproma, klev, kmaxchannels
+integer (kind=jpim), intent    (in)    :: kobs, klev, kmaxchannels
+integer (kind=jpim), intent    (in)    :: kuse(kobs)
+integer (kind=jpim), intent    (in)    :: kbl
 
-type (mwave_phys_type), intent (inout) :: yd_mwave_phys_fw (kproma), yd_mwave_phys_ad (kproma)
-type (mwave_rad_type) , intent (inout) :: yd_mwave_rad     (kproma, n_satsens)
+type (mwave_phys_type), intent (inout) :: yd_mwave_phys_fw (kobs), yd_mwave_phys_ad (kobs)
+type (mwave_rad_type) , intent (inout) :: yd_mwave_rad     (:)
+
+logical, intent(in), optional :: ldmwave_adtest
 
 !* OTHER
-integer (kind=jpim) :: iprof, inprof, i, jsat, inchan
-integer (kind=jpim), dimension (kproma) :: jprof
+integer (kind=jpim) :: iprof, inproc, inrt, i, inchan, ich, j, jsat, jduplicate, irt
+integer (kind=jpim) :: iduplicate
+integer (kind=jpim), dimension (kobs) :: jprof, jrt
+integer (kind=jpim), dimension (kobs) :: jobs
 
-real    (kind=jprb), dimension (kproma,klev+1) :: zphys_ph_fw
-real    (kind=jprb), dimension (kproma,klev)   :: zphys_rfl_fw, zphys_sfl_fw
-real    (kind=jprb), dimension (kproma,klev)   :: zphys_cwc_fw, zphys_cic_fw , zphys_cc_fw
-real    (kind=jprb), dimension (kproma,klev)   :: zphys_p_fw  , zphys_t_fw   , zphys_q_fw
-real    (kind=jprb), dimension (kproma)        :: zphys_u10_fw, zphys_v10_fw , zphys_t2m_fw , zphys_q2m_fw
-real    (kind=jprb), dimension (kproma)        :: zphys_lsm, zphys_tsfc_fw, zphys_lat, zphys_elevation
-real    (kind=jprb), dimension (kproma)        :: zrad_zen,zrad_azi
+real    (kind=jprb), dimension (kobs,klev+1) :: zphys_ph_fw
+real    (kind=jprb), dimension (kobs,klev)   :: zphys_rfl_fw, zphys_sfl_fw
+real    (kind=jprb), dimension (kobs,klev)   :: zphys_cwc_fw, zphys_cic_fw , zphys_cc_fw
+real    (kind=jprb), dimension (kobs,klev)   :: zphys_p_fw, zphys_t_fw, zphys_z_fw, zphys_q_fw
+real    (kind=jprb), dimension (kobs)        :: zphys_u10_fw, zphys_v10_fw , zphys_t2m_fw , zphys_q2m_fw
+real    (kind=jprb), dimension (kobs)        :: zphys_lsm, zphys_sim, zphys_tsfc_fw, zphys_lat, zphys_elevation
+real    (kind=jprb), dimension (kobs)        :: zrad_zen,zrad_azi
+
+real    (kind=jprb), dimension (kobs,klev+1) :: zphys_ph_ad  
+real    (kind=jprb), dimension (kobs,klev)   :: zphys_rfl_ad, zphys_sfl_ad  
+real    (kind=jprb), dimension (kobs,klev)   :: zphys_cwc_ad, zphys_cic_ad , zphys_cc_ad
+real    (kind=jprb), dimension (kobs,klev)   :: zphys_p_ad  , zphys_t_ad   , zphys_q_ad  
+real    (kind=jprb), dimension (kobs)        :: zphys_u10_ad, zphys_v10_ad , zphys_t2m_ad , zphys_q2m_ad
+real    (kind=jprb), dimension (kobs)        :: zphys_tsfc_ad
              
-real    (kind=jprb), dimension (kproma,klev+1) :: zphys_ph_ad  
-real    (kind=jprb), dimension (kproma,klev)   :: zphys_rfl_ad, zphys_sfl_ad  
-real    (kind=jprb), dimension (kproma,klev)   :: zphys_cwc_ad, zphys_cic_ad , zphys_cc_ad
-real    (kind=jprb), dimension (kproma,klev)   :: zphys_p_ad  , zphys_t_ad   , zphys_q_ad  
-real    (kind=jprb), dimension (kproma)        :: zphys_u10_ad, zphys_v10_ad , zphys_t2m_ad , zphys_q2m_ad
-real    (kind=jprb), dimension (kproma)        :: zphys_tsfc_ad
+real    (kind=jprb), dimension (kobs,kmaxchannels) :: zrad_tb_fw
+real    (kind=jprb), dimension (kobs,kmaxchannels) :: zrad_tb_ad
+real    (kind=jprb), dimension (kobs,kmaxchannels) :: zrad_ee_fw
+real    (kind=jprb), dimension (kobs,kmaxchannels) :: zrad_bias_ad
 
-real    (kind=jprb), dimension (kproma,kmaxchannels) :: zrad_tb_fw, zrad_tb_ad, zrad_ee_fw
+real    (kind=jprb), dimension (kobs)              :: zcfrac_fw, zcfrac_ad
 
-real    (kind=jprb), dimension (kproma)              :: zcfrac_fw, zcfrac_ad
+! Varbc stuff
+integer (kind=jpim), dimension (kobs)              :: icount
+real    (kind=jprb), dimension (kobs)              :: znv, zsolzenang, zsolhour
+real    (kind=jprb), dimension (kobs)              :: zlat,zlon
+integer (kind=jpim), dimension (kobs,kmaxchannels) :: ixvarbc
+real    (kind=jprb), dimension (0:jpmxnpred,kobs)  :: zxpred
+integer (kind=jpim)                                :: iscanpos(1)
+real    (kind=jprb)                                :: zzeang(1), znvang(1)
 
-logical :: lluse_channel(kproma,kmaxchannels)
-integer (kind=jpim) :: ich
+logical :: lluse_channel(kobs,kmaxchannels)
+logical :: lltestad
+logical :: llrtsim(kobs)
 
 ! adjustment variables
 real (kind=jprb) :: zhook_handle
@@ -76,99 +102,199 @@ real (kind=jprb) :: zhook_handle
 !* INTERFACES
 !#include "mwave_obsop_rttov_ad.intfb.h"
 #include "mwave_cpfrac.intfb.h"
+#include "hsatang.intfb.h"
 
 if (lhook) call dr_hook ('MWAVE_OBSOP_AD',0,zhook_handle)
 
-!* Loop over all satellite/sensor combinations
-do jsat = 1, n_satsens
+if (present(ldmwave_adtest)) then 
+  lltestad = ldmwave_adtest 
+else 
+  lltestad = .false.
+endif
 
-  lluse_channel(:,:) = .false.
+! Preparations
+do j = 1, kobs
 
+  i = kuse(j)      
+  jsat = yd_mwave_rad (i) % isat 
   inchan = mwave_id (jsat) % nchannels
 
-  !* Extract active profiles
-  inprof    = 0
-  jprof (:) = 0
+  !* Calculate cloud / precip fraction
+  call mwave_cpfrac ( &
+   & klev, &                 ! in  : dimensions   
+   & jsat,            &      ! in : satellite ID (for mwave) 
+   & yd_mwave_phys_fw (j), & ! in: 2d/3d fields, FW
+   & yd_mwave_rad (i) % diag (imwave_cfrac))  ! out: cloud/precip fraction
 
-  do i = kstart, kend
+  !* Get zenith (if not already known) and nadir viewing angles
+  iscanpos = yd_mwave_rad (i) % scanpos
+  call hsatang( 1, 1, 0, mwave_id(jsat) % satseries, nssmi, &
+    & mwave_id(jsat) % satgrp, znvang, zzeang, iscanpos)
+  if ( yd_mwave_rad (i) % zenith == rmissing_angle ) then 
+    yd_mwave_rad (i) % zenith = zzeang(1) ! Not in ODB for SSM/I, SSMIS, AMSR-E
+  endif
+  yd_mwave_rad (i) % nvang = znvang(1)
 
-    if (mwave_ok_a1(yd_mwave_rad (i,jsat) % screen(1:inchan))) then 
+enddo
 
-      inprof = inprof + 1
-      jprof (inprof) = i
+! Perform VarBC bias correction
+if (lvarbc .and. .not. lltestad) then
 
-      zphys_p_fw    (inprof,1:klev)   = yd_mwave_phys_fw (i) % p   (1:klev)
-      zphys_ph_fw   (inprof,1:klev+1) = yd_mwave_phys_fw (i) % ph  (1:klev+1)
-      zphys_t_fw    (inprof,1:klev)   = yd_mwave_phys_fw (i) % t   (1:klev) 
-      zphys_q_fw    (inprof,1:klev)   = yd_mwave_phys_fw (i) % q   (1:klev) 
+  ! Fill arrays for varbc
+  do j = 1, kobs
+    i = kuse(j)      
+    jsat = yd_mwave_rad (i) % isat 
+    inchan = mwave_id (jsat) % nchannels 
 
-      zphys_rfl_fw  (inprof,1:klev)   = yd_mwave_phys_fw (i) % rfl (1:klev) &
-                                    & + yd_mwave_phys_fw (i) % crfl(1:klev)
-      zphys_sfl_fw  (inprof,1:klev)   = yd_mwave_phys_fw (i) % sfl (1:klev) &
-                                    & + yd_mwave_phys_fw (i) % csfl(1:klev)  
-      zphys_cwc_fw  (inprof,1:klev)   = yd_mwave_phys_fw (i) % cwc (1:klev) 
-      zphys_cic_fw  (inprof,1:klev)   = yd_mwave_phys_fw (i) % cic (1:klev) 
-      zphys_cc_fw   (inprof,1:klev)   = yd_mwave_phys_fw (i) % cc  (1:klev)
+    icount(j)            = inchan
+    ixvarbc(j,1:inchan)  = yd_mwave_rad (i) % varbc_ix (1:inchan)
+    znv(j)               = yd_mwave_rad (i) % nvang
+    zsolzenang(j)        = RMDI ! not needed for all-sky yet
+    zsolhour(j)          = mod( yd_mwave_rad (i) % obtime / 10000 &
+                       & + mod( yd_mwave_rad (i) % obtime / 100, 100) / 60.0_jprb &
+                       & + yd_mwave_rad (i) % lon / 15.0_jprb + 24.0_jprb, 24.0_jprb) 
+    zlat(j)              = yd_mwave_rad (i) % lat
+    zlon(j)              = yd_mwave_rad (i) % lon
+    if (zlon(j) < 0.0_JPRB) zlon(j) = zlon(j) + 360.0_JPRB 
+    zphys_p_fw(j,1:klev) = yd_mwave_phys_fw (j) % p (1:klev) ! ugly to copy but F90 leaves no choice?
+    zphys_z_fw(j,1:klev) = yd_mwave_phys_fw (j) % z (1:klev)
+    zphys_q_fw(j,1:klev) = yd_mwave_phys_fw (j) % q (1:klev)
 
-      zphys_t2m_fw  (inprof) = yd_mwave_phys_fw (i) % t2m
-      zphys_q2m_fw  (inprof) = yd_mwave_phys_fw (i) % q2m
-      zphys_u10_fw  (inprof) = yd_mwave_phys_fw (i) % u10
-      zphys_v10_fw  (inprof) = yd_mwave_phys_fw (i) % v10
-      zphys_tsfc_fw (inprof) = yd_mwave_phys_fw (i) % tsk 
-
-      zphys_lsm     (inprof) = yd_mwave_phys_fw (i) % lsm
-      zphys_lat     (inprof) = asin( yd_mwave_phys_fw (i) % slat ) * 180.0_JPRB / rpi
-      zphys_elevation (inprof) = yd_mwave_phys_fw (i) % orog ! metres
-
-      if ( yd_mwave_rad (i,jsat) % zenith /= rmissing_angle ) then 
-        ! Zenith angle available from observation data
-        zrad_zen (inprof) = yd_mwave_rad (i,jsat) % zenith
+    do ich = 1,inchan
+      if ( mwave_ok(yd_mwave_rad (i) % screen(ich)) ) then 
+        zrad_bias_ad(j,ich) = yd_mwave_rad (i) % ad (ich)
       else
-        ! Fixed zenith angle (SSM/I, SSMIS, AMSR-E)
-        zrad_zen (inprof) = mwave_id (jsat) % zenith
-      endif
-
-      if ( yd_mwave_rad (i,jsat) % azimuth /= rmissing_angle .and. &
-        &  mwave_id(jsat) % sensid == msensor_windsat ) then 
-        ! Windsat requires azimuth angle for emissivity calculation
-        zrad_azi (inprof) = yd_mwave_rad (i,jsat) % azimuth
-      else
-        ! Set azimuth angle to RMDI to trigger FASTEM-2 behaviour, i.e.
-        ! no azimuth dependence.
-        zrad_azi (inprof) = rmdi 
-      endif
-
-      if (ldmwave_land) then  
-        ! get stored land surface emissivity  
-      zrad_ee_fw (inprof,1:inchan) = yd_mwave_rad (i,jsat) % pers1 (1:inchan)
-      else
-        ! use RTTOV's emissivity model
-        zrad_ee_fw (inprof,1:inchan) = rmwave_no_emis
-      endif
-
-      !* Set input perturbations
-      zrad_tb_ad (inprof,1:inchan) = yd_mwave_rad (i,jsat) % ad (1:inchan)
-      yd_mwave_rad (i,jsat) % ad (1:inchan) = 0.0_JPRB   
-      
-      !* Calculate cloud / precip fraction
-      call mwave_cpfrac ( &
-       & klev, &                  ! in  : dimensions   
-       & jsat,            &  ! in : satellite ID (for mwave) 
-       & yd_mwave_phys_fw (i),            &  ! in: 2d/3d fields, FW
-       & zcfrac_fw(inprof))     ! out: cloud/precip fraction
-
-      ! Adjoint & TL only : save time by not computing channels with v. high errors.
-    do ich = 1, inchan
-      if (yd_mwave_rad (i,jsat) % oerr(ich) < rlimit_obs_err &
-       &  .and. mwave_ok( yd_mwave_rad (i,jsat) % screen (ich) )) then
-        lluse_channel(inprof,ich) = .true.
+        zrad_bias_ad(j,ich) = 0.0_JPRB 
       endif
     enddo
+
+  enddo
+
+  ! VarBC predictor computations  
+  call varbc_pred_rad (kobs, kobs, maxval(icount), icount, ixvarbc(:,1:maxval(icount)), &
+   & zphys_p_fw, zphys_z_fw, zphys_q_fw, yd_mwave_phys_fw (:) % lsm, &
+   & yd_mwave_phys_fw (:) % sim, yd_mwave_phys_fw (:) % tsk, &
+   & yd_mwave_phys_fw (:) % u10, yd_mwave_phys_fw (:) % v10, &
+   & znv, zsolzenang, zsolhour, &
+   & klev, jpmxnpred, zxpred, ldstats=.false.)
+
+  ! VarBC bias computation 
+  call varbc_biasad ( kbl, ixvarbc(:,1:maxval(icount)), maxval(icount), icount, kobs, kobs, &
+   & jpmxnpred, zxpred, zlat, zlon, zrad_bias_ad(:,1:maxval(icount)))
+  zrad_bias_ad(:,1:maxval(icount)) = 0.0_JPRB
+
+      else
+  zrad_bias_ad(:,:) = 0.0_JPRB
+      endif
+
+! call RTTOV one satellite/sensor at a time
+do jsat = 1, n_satsens
+
+  inproc = 0
+  inrt   = 0
+  inchan = mwave_id (jsat) % nchannels
+  lluse_channel(:,:) = .false.
+
+  zrad_tb_ad (:,:) = 0.0_JPRB
+
+  do j = 1, kobs
+    i = kuse(j)
+
+    if( yd_mwave_rad (i) % isat /= jsat ) cycle 
+
+    if ( mwave_ok_a1(yd_mwave_rad (i) % screen(1:inchan)) ) then 
+
+      inproc = inproc + 1
+      jprof (inproc) = i
+      jobs  (inproc) = j
+
+      ! avoid simulating the same grid point more than once, if we don't need to
+      llrtsim(inproc) = .true.
+      do jduplicate = 1, inproc-1  
+        iduplicate = jprof(jduplicate)     
+
+        if (yd_mwave_rad (iduplicate) % jrof == yd_mwave_rad (i) % jrof) then
+          if( mwave_id(jsat) % lgridpoint  .or. &
+           &  abs(zrad_zen(jrt(jduplicate)) - yd_mwave_rad (i) % zenith) < 0.2_JPRB ) then
+
+            llrtsim(inproc) = .false. 
+            exit
+
+          endif
+      endif
+      enddo    
+      if(llrtsim(inproc)) then
+
+        inrt = inrt + 1
+        jrt(inproc) = inrt
+
+        zphys_p_fw    (inrt,1:klev)   = yd_mwave_phys_fw (j) % p   (1:klev)
+        zphys_ph_fw   (inrt,1:klev+1) = yd_mwave_phys_fw (j) % ph  (1:klev+1)
+        zphys_t_fw    (inrt,1:klev)   = yd_mwave_phys_fw (j) % t   (1:klev) 
+        zphys_z_fw    (inrt,1:klev)   = yd_mwave_phys_fw (j) % z   (1:klev) 
+        zphys_q_fw    (inrt,1:klev)   = yd_mwave_phys_fw (j) % q   (1:klev) 
+
+        zphys_rfl_fw  (inrt,1:klev)   = yd_mwave_phys_fw (j) % rfl (1:klev) &
+                                    & + yd_mwave_phys_fw (j) % crfl(1:klev)
+        zphys_sfl_fw  (inrt,1:klev)   = yd_mwave_phys_fw (j) % sfl (1:klev) * rscale_snow &
+                                    & + yd_mwave_phys_fw (j) % csfl(1:klev) * rscale_snow  
+        zphys_cwc_fw  (inrt,1:klev)   = yd_mwave_phys_fw (j) % cwc (1:klev) 
+        zphys_cic_fw  (inrt,1:klev)   = yd_mwave_phys_fw (j) % cic (1:klev) 
+        zphys_cc_fw   (inrt,1:klev)   = yd_mwave_phys_fw (j) % cc  (1:klev)
+
+        zphys_t2m_fw  (inrt) = yd_mwave_phys_fw (j) % t2m
+        zphys_q2m_fw  (inrt) = yd_mwave_phys_fw (j) % q2m
+        zphys_u10_fw  (inrt) = yd_mwave_phys_fw (j) % u10
+        zphys_v10_fw  (inrt) = yd_mwave_phys_fw (j) % v10
+        zphys_tsfc_fw (inrt) = yd_mwave_phys_fw (j) % tsk 
+
+        zphys_lsm     (inrt) = yd_mwave_phys_fw (j) % lsm
+        zphys_sim     (inrt) = yd_mwave_phys_fw (j) % sim
+        zphys_lat     (inrt) = asin( yd_mwave_phys_fw (j) % slat ) * 180.0_JPRB / rpi
+        zphys_elevation (inrt) = yd_mwave_phys_fw (j) % orog ! metres
+
+        zcfrac_fw (inrt) = yd_mwave_rad (i) % diag (imwave_cfrac)
+        zrad_zen  (inrt) = yd_mwave_rad (i) % zenith
+
+        if ( yd_mwave_rad (i) % azimuth /= rmissing_angle .and. &
+        &  mwave_id(jsat) % sensid == msensor_windsat ) then 
+        ! Windsat requires azimuth angle for emissivity calculation
+          zrad_azi (inrt) = yd_mwave_rad (i) % azimuth
+        else
+        ! Set azimuth angle to RMDI to trigger FASTEM-2 behaviour, i.e.
+        ! no azimuth dependence.
+          zrad_azi (inrt) = rmdi 
+        endif
+
+        zrad_ee_fw (inrt,1:inchan) = yd_mwave_rad (i) % pers1 (1:inchan)
+
+      else
+
+        ! This observation will not be explicitly simulated but will
+        ! use R/T output from another observation at same grid point
+        jrt(inproc) = jrt(jduplicate)
+      
+      endif
+
+      ! Adjoint & TL only : save time by not computing channels with v. high errors.
+      ! Where several observations are grouped into one R/T calculation, the smallest 
+      ! error will apply.
+    do ich = 1, inchan
+        if (yd_mwave_rad (i) % oerr(ich) < rlimit_obs_err &
+         &  .and. mwave_ok( yd_mwave_rad (i) % screen (ich)) ) then
+          lluse_channel(jrt(inproc),ich) = lluse_channel(jrt(inproc),ich) .or. .true.
+      endif
+    enddo
+
+      !* Set input perturbations
+      zrad_tb_ad (jrt(inproc),1:inchan) = zrad_tb_ad (jrt(inproc),1:inchan) + &
+        & yd_mwave_rad (i) % ad (1:inchan)
+      yd_mwave_rad (i) % ad (1:inchan) = 0.0_JPRB   
 
     endif
   enddo                          
 
-  if (inprof > 0) then
+  if (inrt > 0) then
                                 
     !* RTTOV-SCATT
     zphys_p_ad    (:,:) = 0.0_JPRB 
@@ -189,102 +315,108 @@ do jsat = 1, n_satsens
     zphys_cc_ad   (:,:) = 0.0_JPRB 
     zcfrac_ad     (:) = 0.0_JPRB 
 
-    call mwave_obsop_rttov_ad (klev, inprof, & ! in: levels, profiles
+    call mwave_obsop_rttov_ad (klev, inrt, & ! in: levels, profiles
       &  inchan                           , &  ! in: channels
-      &  lluse_channel  (1:inprof,1:inchan), & ! in: which channels to do computations for
+      &  lluse_channel  (1:inrt,1:inchan), & ! in: which channels to do computations for
       &  jsat                             , &  ! in: satellite/sensor index
-      &  zphys_p_fw    (1:inprof,:)       , &  ! in: pressure
-      &  zphys_ph_fw   (1:inprof,:)       , &  ! in: pressure half levels
-      &  zphys_t_fw    (1:inprof,:)       , &  ! in: temperature
-      &  zphys_q_fw    (1:inprof,:)       , &  ! in: spec. humidity
-      &  zphys_rfl_fw  (1:inprof,:)       , &  ! in: rain flux 
-      &  zphys_sfl_fw  (1:inprof,:)       , &  ! in: snow flux
-      &  zphys_cwc_fw  (1:inprof,:)       , &  ! in: cloud water content 
-      &  zphys_cic_fw  (1:inprof,:)       , &  ! in: cloud ice content 
-      &  zphys_cc_fw   (1:inprof,:)       , &  ! in: cloud coverage    
-      &  zphys_t2m_fw  (1:inprof)         , &  ! in: 2m-temperature
-      &  zphys_q2m_fw  (1:inprof)         , &  ! in: 2m-spec. humdity                            
-      &  zphys_u10_fw  (1:inprof)         , &  ! in: 10m-u windspeed
-      &  zphys_v10_fw  (1:inprof)         , &  ! in: 10m-v windspeed
-      &  zphys_tsfc_fw (1:inprof)         , &  ! in: skin temperature
-      &  zcfrac_fw     (1:inprof)         , &  ! in: cloud frac FW 
-      &  zphys_lsm     (1:inprof)         , &  ! in: land fraction
-      &  zphys_lat     (1:inprof)         , &  ! in: latitude (degrees)
-      &  zphys_elevation (1:inprof)       , &  ! in: surface elevation (m)
-      &  zrad_zen      (1:inprof)         , &  ! in: satellite zenith angle
-      &  zrad_azi      (1:inprof)         , &  ! in: satellite azimuth angle
-      &  zphys_p_ad    (1:inprof,:)       , &  ! inout: pressure, AD
-      &  zphys_ph_ad   (1:inprof,:)       , &  ! inout: pressure half levels, AD
-      &  zphys_t_ad    (1:inprof,:)       , &  ! inout: temperature, AD
-      &  zphys_q_ad    (1:inprof,:)       , &  ! inout: spec. humidity, AD
-      &  zphys_rfl_ad  (1:inprof,:)       , &  ! inout: rain flux, AD 
-      &  zphys_sfl_ad  (1:inprof,:)       , &  ! inout: snow flux, AD
-      &  zphys_cwc_ad  (1:inprof,:)       , &  ! inout: cloud water content, AD 
-      &  zphys_cic_ad  (1:inprof,:)       , &  ! inout: cloud ice content, AD 
-      &  zphys_cc_ad   (1:inprof,:)       , &  ! inout: cloud coverage, AD    
-      &  zphys_t2m_ad  (1:inprof)         , &  ! inout: 2m-temperature, AD
-      &  zphys_q2m_ad  (1:inprof)         , &  ! inout: 2m-spec. humdity, AD                            
-      &  zphys_u10_ad  (1:inprof)         , &  ! inout: 10m-u windspeed, AD
-      &  zphys_v10_ad  (1:inprof)         , &  ! inout: 10m-v windspeed, AD
-      &  zphys_tsfc_ad (1:inprof)         , &  ! inout: skin temperature, AD      
-      &  zcfrac_ad     (1:inprof)         , &  ! inout: cloud frac AD     
-      &  zrad_ee_fw    (1:inprof,1:inchan), &  !   
-      &  zrad_tb_fw    (1:inprof,1:inchan), &  ! out: TB's
-      &  zrad_tb_ad    (1:inprof,1:inchan))    ! in:  TB's, AD
+      &  zphys_p_fw    (1:inrt,:)       , &  ! in: pressure
+      &  zphys_ph_fw   (1:inrt,:)       , &  ! in: pressure half levels
+      &  zphys_t_fw    (1:inrt,:)       , &  ! in: temperature
+      &  zphys_q_fw    (1:inrt,:)       , &  ! in: spec. humidity
+      &  zphys_rfl_fw  (1:inrt,:)       , &  ! in: rain flux 
+      &  zphys_sfl_fw  (1:inrt,:)       , &  ! in: snow flux
+      &  zphys_cwc_fw  (1:inrt,:)       , &  ! in: cloud water content 
+      &  zphys_cic_fw  (1:inrt,:)       , &  ! in: cloud ice content 
+      &  zphys_cc_fw   (1:inrt,:)       , &  ! in: cloud coverage    
+      &  zphys_t2m_fw  (1:inrt)         , &  ! in: 2m-temperature
+      &  zphys_q2m_fw  (1:inrt)         , &  ! in: 2m-spec. humdity                            
+      &  zphys_u10_fw  (1:inrt)         , &  ! in: 10m-u windspeed
+      &  zphys_v10_fw  (1:inrt)         , &  ! in: 10m-v windspeed
+      &  zphys_tsfc_fw (1:inrt)         , &  ! in: skin temperature
+      &  zcfrac_fw     (1:inrt)         , &  ! in: cloud frac
+      &  zphys_lsm     (1:inrt)         , &  ! in: land fraction
+      &  zphys_lat     (1:inrt)         , &  ! in: latitude (degrees)
+      &  zphys_elevation (1:inrt)       , &  ! in: surface elevation (m)
+      &  zrad_zen      (1:inrt)         , &  ! in: satellite zenith angle
+      &  zrad_azi      (1:inrt)         , &  ! in: satellite azimuth angle
+      &  zphys_p_ad    (1:inrt,:)       , &  ! inout: pressure, AD
+      &  zphys_ph_ad   (1:inrt,:)       , &  ! inout: pressure half levels, AD
+      &  zphys_t_ad    (1:inrt,:)       , &  ! inout: temperature, AD
+      &  zphys_q_ad    (1:inrt,:)       , &  ! inout: spec. humidity, AD
+      &  zphys_rfl_ad  (1:inrt,:)       , &  ! inout: rain flux, AD 
+      &  zphys_sfl_ad  (1:inrt,:)       , &  ! inout: snow flux, AD
+      &  zphys_cwc_ad  (1:inrt,:)       , &  ! inout: cloud water content, AD 
+      &  zphys_cic_ad  (1:inrt,:)       , &  ! inout: cloud ice content, AD 
+      &  zphys_cc_ad   (1:inrt,:)       , &  ! inout: cloud coverage, AD    
+      &  zphys_t2m_ad  (1:inrt)         , &  ! inout: 2m-temperature, AD
+      &  zphys_q2m_ad  (1:inrt)         , &  ! inout: 2m-spec. humdity, AD                            
+      &  zphys_u10_ad  (1:inrt)         , &  ! inout: 10m-u windspeed, AD
+      &  zphys_v10_ad  (1:inrt)         , &  ! inout: 10m-v windspeed, AD
+      &  zphys_tsfc_ad (1:inrt)         , &  ! inout: skin temperature, AD      
+      &  zcfrac_ad     (1:inrt)         , &  ! inout: cloud frac AD     
+      &  zrad_ee_fw    (1:inrt,1:inchan), &  ! inout: emissivity  
+      &  zrad_tb_fw    (1:inrt,1:inchan), &  ! out: TB's
+      &  zrad_tb_ad    (1:inrt,1:inchan))    ! in:  TB's, AD
 
     !* Restore to kproma-array                     
-    do iprof = 1, inprof
+    do iprof = 1, inproc
       i = jprof (iprof)
+      j = jobs  (iprof)
+      irt = jrt (iprof)
 
+      yd_mwave_rad (i) % fw (1:inchan) = zrad_tb_fw (irt,1:inchan)
+      yd_mwave_rad (i) % pers1 (1:inchan) = zrad_ee_fw (irt,1:inchan)
+
+      if(llrtsim(iprof)) then
+   
       !* Calculate condensate paths and cloud / precip fraction - adjoint
       call mwave_cpfrac ( &
        & klev, &                  ! in  : dimensions   
        & jsat, &                  ! in : satellite ID (for mwave) 
-       & yd_mwave_phys_fw (i), &  ! in: 2d/3d fields, FW
-       & zcfrac_fw(iprof), &      ! out: cloud/precip fraction
-       & yd_mwave_phys_ad = yd_mwave_phys_ad (i), &  ! inout: 2d/3d fields, AD
-       & pcfrac_ad        = zcfrac_ad(iprof))        ! in: AD cloud/precip fraction
+         & yd_mwave_phys_fw (j), &  ! in: 2d/3d fields, FW
+         & zcfrac_fw(irt), &        ! out: cloud/precip fraction
+         & yd_mwave_phys_ad = yd_mwave_phys_ad (j), &  ! inout: 2d/3d fields, AD
+         & pcfrac_ad        = zcfrac_ad(irt))          ! in: AD cloud/precip fraction
 
-      yd_mwave_rad (i,jsat) % fw (1:inchan) = zrad_tb_fw (iprof,1:inchan)
-      yd_mwave_rad (i,jsat) % pers1 (1:inchan) = zrad_ee_fw (iprof,1:inchan)
+        yd_mwave_phys_ad (j) % u10 = yd_mwave_phys_ad (j) % u10 + zphys_u10_ad  (irt)           
+        yd_mwave_phys_ad (j) % v10 = yd_mwave_phys_ad (j) % v10 + zphys_v10_ad  (irt)                
+        yd_mwave_phys_ad (j) % t2m = yd_mwave_phys_ad (j) % t2m + zphys_t2m_ad  (irt)             
+        yd_mwave_phys_ad (j) % q2m = yd_mwave_phys_ad (j) % q2m + zphys_q2m_ad  (irt)                               
+        yd_mwave_phys_ad (j) % tsk = yd_mwave_phys_ad (j) % tsk + zphys_tsfc_ad (irt) 
               
-      yd_mwave_phys_ad (i) % u10 = yd_mwave_phys_ad (i) % u10 + zphys_u10_ad  (iprof)           
-      yd_mwave_phys_ad (i) % v10 = yd_mwave_phys_ad (i) % v10 + zphys_v10_ad  (iprof)                
-      yd_mwave_phys_ad (i) % t2m = yd_mwave_phys_ad (i) % t2m + zphys_t2m_ad  (iprof)             
-      yd_mwave_phys_ad (i) % q2m = yd_mwave_phys_ad (i) % q2m + zphys_q2m_ad  (iprof)                               
-      yd_mwave_phys_ad (i) % tsk = yd_mwave_phys_ad (i) % tsk + zphys_tsfc_ad (iprof) 
+        zphys_u10_ad  (irt) = 0.0_JPRB           
+        zphys_v10_ad  (irt) = 0.0_JPRB                
+        zphys_t2m_ad  (irt) = 0.0_JPRB             
+        zphys_q2m_ad  (irt) = 0.0_JPRB                               
+        zphys_tsfc_ad (irt) = 0.0_JPRB 
        
-      zphys_u10_ad  (iprof) = 0.0_JPRB           
-      zphys_v10_ad  (iprof) = 0.0_JPRB                
-      zphys_t2m_ad  (iprof) = 0.0_JPRB             
-      zphys_q2m_ad  (iprof) = 0.0_JPRB                               
-      zphys_tsfc_ad (iprof) = 0.0_JPRB 
+        yd_mwave_phys_ad (j) % p  (1:klev)   = yd_mwave_phys_ad (j) % p  (1:klev)   + zphys_p_ad   (irt,1:klev)
+        yd_mwave_phys_ad (j) % ph (1:klev+1) = yd_mwave_phys_ad (j) % ph (1:klev+1) + zphys_ph_ad  (irt,1:klev+1)
+        yd_mwave_phys_ad (j) % t  (1:klev)   = yd_mwave_phys_ad (j) % t  (1:klev)   + zphys_t_ad   (irt,1:klev)
+        yd_mwave_phys_ad (j) % q  (1:klev)   = yd_mwave_phys_ad (j) % q  (1:klev)   + zphys_q_ad   (irt,1:klev)
 
-      yd_mwave_phys_ad (i) % p  (1:klev)   = yd_mwave_phys_ad (i) % p  (1:klev)   + zphys_p_ad   (iprof,1:klev)
-      yd_mwave_phys_ad (i) % ph (1:klev+1) = yd_mwave_phys_ad (i) % ph (1:klev+1) + zphys_ph_ad  (iprof,1:klev+1)
-      yd_mwave_phys_ad (i) % t  (1:klev)   = yd_mwave_phys_ad (i) % t  (1:klev)   + zphys_t_ad   (iprof,1:klev)
-      yd_mwave_phys_ad (i) % q  (1:klev)   = yd_mwave_phys_ad (i) % q  (1:klev)   + zphys_q_ad   (iprof,1:klev)
+        zphys_p_ad   (irt,1:klev)   = 0.0_JPRB
+        zphys_ph_ad  (irt,1:klev+1) = 0.0_JPRB
+        zphys_t_ad   (irt,1:klev)   = 0.0_JPRB
+        zphys_q_ad   (irt,1:klev)   = 0.0_JPRB
                                 
-      zphys_p_ad   (iprof,1:klev)   = 0.0_JPRB
-      zphys_ph_ad  (iprof,1:klev+1) = 0.0_JPRB
-      zphys_t_ad   (iprof,1:klev)   = 0.0_JPRB
-      zphys_q_ad   (iprof,1:klev)   = 0.0_JPRB
+        yd_mwave_phys_ad (j) % rfl (1:klev) = yd_mwave_phys_ad (j) % rfl (1:klev) + zphys_rfl_ad (irt,1:klev)
+        yd_mwave_phys_ad (j) % sfl (1:klev) = yd_mwave_phys_ad (j) % sfl (1:klev) + zphys_sfl_ad (irt,1:klev) * rscale_snow
+        yd_mwave_phys_ad (j) % crfl(1:klev) = yd_mwave_phys_ad (j) % crfl(1:klev) + zphys_rfl_ad (irt,1:klev)
+        yd_mwave_phys_ad (j) % csfl(1:klev) = yd_mwave_phys_ad (j) % csfl(1:klev) + zphys_sfl_ad (irt,1:klev) * rscale_snow
+        yd_mwave_phys_ad (j) % cwc (1:klev) = yd_mwave_phys_ad (j) % cwc (1:klev) + zphys_cwc_ad (irt,1:klev)
+        yd_mwave_phys_ad (j) % cic (1:klev) = yd_mwave_phys_ad (j) % cic (1:klev) + zphys_cic_ad (irt,1:klev)
+        yd_mwave_phys_ad (j) % cc  (1:klev) = yd_mwave_phys_ad (j) % cc  (1:klev) + zphys_cc_ad  (irt,1:klev)
 
-      yd_mwave_phys_ad (i) % rfl (1:klev) = yd_mwave_phys_ad (i) % rfl (1:klev) + zphys_rfl_ad (iprof,1:klev)
-      yd_mwave_phys_ad (i) % sfl (1:klev) = yd_mwave_phys_ad (i) % sfl (1:klev) + zphys_sfl_ad (iprof,1:klev)
-      yd_mwave_phys_ad (i) % crfl(1:klev) = yd_mwave_phys_ad (i) % crfl(1:klev) + zphys_rfl_ad (iprof,1:klev)
-      yd_mwave_phys_ad (i) % csfl(1:klev) = yd_mwave_phys_ad (i) % csfl(1:klev) + zphys_sfl_ad (iprof,1:klev)
-      yd_mwave_phys_ad (i) % cwc (1:klev) = yd_mwave_phys_ad (i) % cwc (1:klev) + zphys_cwc_ad (iprof,1:klev)
-      yd_mwave_phys_ad (i) % cic (1:klev) = yd_mwave_phys_ad (i) % cic (1:klev) + zphys_cic_ad (iprof,1:klev)
-      yd_mwave_phys_ad (i) % cc  (1:klev) = yd_mwave_phys_ad (i) % cc  (1:klev) + zphys_cc_ad  (iprof,1:klev)
+        zphys_rfl_ad (irt,1:klev) = 0.0_JPRB
+        zphys_sfl_ad (irt,1:klev) = 0.0_JPRB
+        zphys_cwc_ad (irt,1:klev) = 0.0_JPRB
+        zphys_cic_ad (irt,1:klev) = 0.0_JPRB
+        zphys_cc_ad  (irt,1:klev) = 0.0_JPRB
 
-      zphys_rfl_ad (iprof,1:klev) = 0.0_JPRB
-      zphys_sfl_ad (iprof,1:klev) = 0.0_JPRB
-      zphys_cwc_ad (iprof,1:klev) = 0.0_JPRB
-      zphys_cic_ad (iprof,1:klev) = 0.0_JPRB
-      zphys_cc_ad  (iprof,1:klev) = 0.0_JPRB
-
+      endif
     enddo
+
   endif
 
 enddo

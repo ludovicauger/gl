@@ -11,6 +11,8 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] This is a test er
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] This triggers an error log message ERROR in logmsg(): msg_type [Q] is not one of the allowed types [DIPWE], this is a programming error ...
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] This also triggers an error
  due to the newline ERROR in logmsg(): msg_text contains one or more carriage-return or newline characters, this is not allowed !!!
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] This should also trigger an error log message due to the word error in the message ! ADDITIONAL ERROR: This message contains the word 'error'. This should not occur unless the error type is log_error !!!!
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] This should trigger an additional warning due to the word warn in the message ! ADDITIONAL WARNING: This message contains the word 'warn'. This should not occur unless the error type is log_warn !!!!
  FatalError =   F
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] This test signals a fatal error
  FatalError =   T
@@ -19,9 +21,15 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] This test signals
  some compilers print STOP, while others dont
  and some compilers (pgf90) seem to have exit status 0
  while others have exit status 1 (which I would have expected)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] the program will be stopped
+---------------------
+DIFFTOOLIGNORE
 ---------------------
 Output to stderr was:
 ---------------------
+    0
+---------------------
+DIFFTOOLENDIGNORE
 ---------------------
 command exit status = [0]
 ---------------------

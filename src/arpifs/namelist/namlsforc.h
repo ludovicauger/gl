@@ -9,6 +9,7 @@ NAMELIST/NAMLSFORC/                                                            &
  & LSOMEGA_FRC, NL_LSOMEGA_TIME, NLSOMEGA_FREQ, NLSOMEGA_DEB, NLSOMEGA_NUM, &
  & NL_SH_ADV_TIME, NSH_FORC_DEB, NSH_FORC_NUM, &
  & NL_LH_ADV_TIME, NLH_FORC_DEB, NLH_FORC_NUM, &
- & LT_NUDG, LQV_NUDG, LUV_NUDG, RELAX_TAUT, RELAX_TAUQ, RELAX_TAUU, NT_NUDG, NQV_NUDG, NU_NUDG, NV_NUDG,&
+ & LT_NUDG, LQV_NUDG, LUV_NUDG, RELAX_TAUT, RELAX_TAUQ, RELAX_TAUU, &
+ & NT_NUDG, NQV_NUDG, NU_NUDG, NV_NUDG,&
  & LMUSCLFA
 !       ------------------------------------------------------------------

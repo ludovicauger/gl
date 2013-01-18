@@ -56,14 +56,15 @@ SAVE
 !                where the increments are added: spectral part.
 ! CFNBGHRGG    : pfn for the high resolution background at all times
 !                where the increments are added: gridpoint part.
-! CNMCA  : name of standard frame of *FA*
-! LINC   : incremental switch for files (true : hour, false : time step)
-! LBCINC : incremental switch for input LBC files (true : hour, false : number)
-! LTIMEP0: switch for time written out on FA files : .t. => like a forecast.
-! CFPATH : directory name (ending with a '/') of time-dependent output files
-! NLPATH : length of CFPATH
-! NAGDIO : to read arpege DM grid point fields
-! NBGOUT : number of grid points file for OUTPUT
+! CNMCA    : name of standard frame of *FA*
+! LINC     : incremental switch for files (true : hour, false : time step)
+! NTIMEFMT : time format in output files; 0: +HHHH, 1: +HHHH.mm
+! LBCINC   : incremental switch for input LBC files (true : hour, false : number)
+! LTIMEP0  : switch for time written out on FA files : .t. => like a forecast.
+! CFPATH   : directory name (ending with a '/') of time-dependent output files
+! NLPATH   : length of CFPATH
+! NAGDIO   : to read arpege DM grid point fields
+! NBGOUT   : number of grid points file for OUTPUT
 ! NCADFORM:format of *FA* frames in new limited area files
 !          0=old format, 1=new format
 ! VALHIO, VBHIO : vertical hybrid coordinate as defined in files headers
@@ -111,6 +112,8 @@ CHARACTER :: CFNBGHRGG*16
 INTEGER(KIND=JPIM),ALLOCATABLE:: NAGDIO(:,:)
 
 LOGICAL :: LINC
+INTEGER(KIND=JPIM) :: NTIMEFMT = 0
+
 LOGICAL :: LBCINC
 INTEGER(KIND=JPIM) :: NFDBREF
 INTEGER(KIND=JPIM) :: NLPATH

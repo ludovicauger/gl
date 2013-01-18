@@ -96,18 +96,19 @@ LOGICAL   :: LLDONE
 
 IF( LDFOURIER )THEN
 
-  DO JGL=KDGSA,KDGL
+  DO JGL=1,KDGL
     ZLG=LOG(FLOAT(KLOENG(JGL)))
     ICOST(JGL)=KLOENG(JGL)*ZLG*SQRT(ZLG)
   ENDDO
 
 ELSE
 
-  DO JGL=KDGSA,KDGL
+  DO JGL=1,KDGL
     ICOST(JGL)=KLOENG(JGL)
   ENDDO
 
 ENDIF
+  
 IMEDIA = SUM(ICOST(KDGSA:KDGL))
 KMEDIAP = IMEDIA / KPROCA
 KRESTM = IMEDIA - KMEDIAP * KPROCA
@@ -144,6 +145,7 @@ IF (LDSPLIT) THEN
       ENDIF
     ENDDO
   ENDDO
+  
 ELSE
 
   KINDIC(:) = 0
@@ -158,7 +160,7 @@ ELSE
     IPP1(:) = 0
     DO JA=KPROCA,1,-1
       IGL = IFRST
-      LATS:DO JGL=IGL,KDGSA,-1
+      LATS:DO JGL=IGL,1,-1
         IF (IPP1(JA) < ILIMIT .OR. JA == 1) THEN
           IFRST = JGL-1
           IPP1(JA) = IPP1(JA) + ICOST(JGL)
@@ -174,8 +176,10 @@ ELSE
     IPP(:) = IPP1(:)
     IMAXIOL = IMAXI
   ENDDO
+  
 !       make the distribution more uniform
 !       ----------------------------------
+  
   IFIRST(1) = 0
   IF (KLAST(1) > 0) IFIRST(1) = 1
   DO JA=2,KPROCA
@@ -185,9 +189,11 @@ ELSE
       IFIRST(JA) = 0
     ENDIF
   ENDDO
+  
   LLDONE = .FALSE.
   DO WHILE( .NOT.LLDONE )
     LLDONE = .TRUE.
+  
     DO JA=1,KPROCA-1
       IF (IPP(JA) > IPP(JA+1)) THEN
         IF (IPP(JA)-IPP(JA+1)  >  IPP(JA+1) + 2 *&
@@ -220,6 +226,8 @@ ELSE
       ENDIF
     ENDDO
   ENDDO
+  
 ENDIF
+  
 END SUBROUTINE SUMPLATB
 END MODULE SUMPLATB_MOD

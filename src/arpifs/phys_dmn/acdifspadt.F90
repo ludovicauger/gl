@@ -115,6 +115,7 @@ SUBROUTINE ACDIFSPADT (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      2011-06: M. Jerczynski - some cleaning to meet norms
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

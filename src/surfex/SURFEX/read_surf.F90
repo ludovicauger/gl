@@ -174,8 +174,7 @@ USE MODD_TYPE_DATE_SURF
 CHARACTER(LEN=6)       ,  INTENT(IN)  :: HPROGRAM ! calling program
 
 CHARACTER(LEN=*)          ,INTENT(IN) ::HREC   ! name of the article to be read
-TYPE (DATE_TIME), &
-                             INTENT(OUT)::TFIELD ! array containing the data field  
+TYPE (DATE_TIME),        INTENT(INOUT)::TFIELD ! array containing the data field  
 
 INTEGER                  ,INTENT(OUT) :: KRESP          ! KRESP  : return-code if a problem appears
 CHARACTER(LEN=*),OPTIONAL,INTENT(OUT) :: HCOMMENT   ! name of the article to be read
@@ -189,8 +188,7 @@ USE MODD_TYPE_DATE_SURF
 CHARACTER(LEN=6)       ,  INTENT(IN)  :: HPROGRAM ! calling program
 
 CHARACTER(LEN=*)          ,INTENT(IN) ::HREC   ! name of the article to be read
-TYPE (DATE_TIME), DIMENSION(:), &
-                             INTENT(OUT)::TFIELD ! array containing the data field  
+TYPE (DATE_TIME), DIMENSION(:), INTENT(INOUT)::TFIELD ! array containing the data field  
 
 INTEGER                  ,INTENT(OUT) :: KRESP          ! KRESP  : return-code if a problem appears
 CHARACTER(LEN=*),OPTIONAL,INTENT(OUT) :: HCOMMENT   ! name of the article to be read
@@ -204,8 +202,7 @@ USE MODD_TYPE_DATE_SURF
 CHARACTER(LEN=6)       ,  INTENT(IN)  :: HPROGRAM ! calling program
 
 CHARACTER(LEN=*)          ,INTENT(IN) ::HREC   ! name of the article to be read
-TYPE (DATE_TIME), DIMENSION(:,:), &
-                             INTENT(OUT)::TFIELD ! array containing the data field  
+TYPE (DATE_TIME), DIMENSION(:,:), INTENT(INOUT)::TFIELD ! array containing the data field  
 
 INTEGER                  ,INTENT(OUT) :: KRESP          ! KRESP  : return-code if a problem appears
 CHARACTER(LEN=*),OPTIONAL,INTENT(OUT) :: HCOMMENT   ! name of the article to be read

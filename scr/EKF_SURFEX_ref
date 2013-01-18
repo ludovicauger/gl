@@ -47,11 +47,7 @@ case $FGHH in
     *) echo "Error in date $1 !!"; exit 1;;
 esac
 
-if [ "$SODA" == "yes" ]; then
-  log="LISTING_SODA.txt"
-else
-  log="LISTING_OUTPUT.txt"
-fi
+log="LISTING_SODA.txt"
 
 # Find the number of control variables
 INCVARS=`echo $INCV | sed -e 's/,/ /g'`
@@ -167,11 +163,7 @@ $NAMELIST > OPTIONS.nam
 
 Cat_logs OPTIONS.nam
 
-if [ "$SODA" == "yes" ]; then
-  $MPPEXEC $BINDIR/SODA || exit
-else
-  $MPPEXEC $BINDIR/EKF_MAIN || exit
-fi
+$MPPEXEC $BINDIR/SODA || exit
 
 Cat_logs $log
 

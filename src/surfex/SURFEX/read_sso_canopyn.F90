@@ -30,7 +30,7 @@
 !!    -------------
 !!      Original    05/2010 
 !!      B. Decharme 07/2011  initialize sso_canopy in prep
-!!      E. Martin   01/2012 Add LSBL_COLD_START
+!!      E. Martin   01/2012  Avoid writing of XUNDEF canopy fields
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS

@@ -1,4 +1,5 @@
 C Jan-2011 P. Marguinaud Thread-safe LFI
+C Nov-2012 P. Marguinaud Fix uninitialized variables
       SUBROUTINE LFIFER_MT (LFI, KREP, KNUMER, CDSTTC )
       USE LFIMOD, ONLY : LFICOM
       USE PARKIND1, ONLY : JPRB
@@ -74,6 +75,7 @@ C
       INAPHY=0
       LLVERF=.FALSE.
       LLVERG=.FALSE.
+      CLACTI=''
       CALL LFINUM_MT (LFI, KNUMER,IRANG)
 C
       IF (IRANG.EQ.0) THEN

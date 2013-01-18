@@ -2,14 +2,14 @@
 //-- ODB/SQL file 'sathdr_screen_aeolus_1b.sql'
 //
 //   Created:  2-Feb-2005
-//   Last modified: 27-Apr-2010
+//   Last modified: 11-Mar-2011
 //
 
 READONLY;
 SET $kset = 0;
 CREATE VIEW sathdr_screen_aeolus_1b AS
   SELECT seqno,                  // r/o; MUST BE FIRST
-         sonde_type,             // r/o; MUST BE SECOND
+         retrtype,             // r/o; MUST BE SECOND
          azimuth@aeolus_1b       READONLY,
          channel       READONLY,
          aeolus_bin1b  READONLY,
@@ -31,5 +31,5 @@ CREATE VIEW sathdr_screen_aeolus_1b AS
          raya_snr             READONLY,
          rayb_snr             READONLY,
   FROM index, hdr, sat, aeolus_hdr, aeolus_1b
-  WHERE ( ( kset = $kset ) AND ( sonde_type@hdr = 1 ) )
+  WHERE ( ( kset = $kset ) AND ( retrtype@hdr = 1 ) )
 ;

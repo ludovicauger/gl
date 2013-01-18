@@ -14,7 +14,7 @@ case $MAKEUP in
       BUILD_ROOTPACK=${BUILD_ROOTPACK-yes}    # Build your own ROOTPACK if it doesn't exists (yes|no)
                                               # This may take several hours!
                                               # Make sure you have write permissions in ROOTPACK directory defined in Env_system
-      REVISION=37h1                           # Revision ( or cycle ) number, has to be set even for the trunk!
+      REVISION=38h1                           # Revision ( or cycle ) number, has to be set even for the trunk!
       BRANCH=trunk
       VERSION=01                              # Version of revision/branch to use
       OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use
@@ -29,7 +29,7 @@ esac
 BINDIR=${BINDIR-$HM_DATA/bin}                 # Binary directory
 
 PROGRAM=masterodb                       # Main MODEL Program to compile gmkpack
-OTHER_PROGRAMS="oi_main ekf_main soda pgd blend odbtools bator ioassign odbsql blendsur addsurf surfex mandalay prep" # Other things to compile with gmkpack
+OTHER_PROGRAMS="soda pgd blend odbtools bator ioassign odbsql blendsur addsurf surfex mandalay prep" # Other things to compile with gmkpack
 MODEL=`echo $PROGRAM | tr '[a-z]' '[A-Z]'`
                                         # Forecast model to execute
 
@@ -90,9 +90,6 @@ ANASURF=CANARI_OI_MAIN                  # Surface analysis (CANARI|CANARI_OI_MAI
                                         # CANARI_OI_MAIN    : CANARI + SURFEX OI
                                         # CANARI_EKF_SURFEX : CANARI + SURFEX EKF ( experimental )
                                         # none              : No surface assimilation
-
-SODA="yes"                              # yes : Use Surfex Offline Data Asssimilation
-                                        # no  : Use OI_main
 
 ANASURF_MODE="before"                   # When ANASURF should be done
                                         # before            : Before ANAATMO
@@ -290,7 +287,7 @@ export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO CROUGH
 export VERITIMES OBSEXTR FLDEXTR VOBSDIR
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
 export WRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER SURFEX_PREP HOST_SURFEX
-export ANASURF_MODE SODA EXT_BDDIR EXT_BDFILE EXT_ACCESS JB_INTERPOL
+export ANASURF_MODE EXT_BDDIR EXT_BDFILE EXT_ACCESS JB_INTERPOL
 export FIELDMONITOR MAPBIN
 
 export DR_HOOK_NOT_MPI=""

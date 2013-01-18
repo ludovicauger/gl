@@ -156,6 +156,12 @@ CRACK:    {
 	elsif(/^ALLOCATABLE\b/) {
 	  $content='ALLOCATABLE';
 	}
+	elsif(/^CATCH\b/) {
+	  $content='CATCH';
+	}
+	elsif(/^TRY\b/) {
+	  $content='TRY';
+	}
 	elsif(/^COMMON\b/) {
 	  $content='COMMON';
 	}
@@ -180,6 +186,9 @@ CRACK:    {
 	}
 	elsif(/^IMPLICIT\b/) {
 	  $content='IMPLICIT';
+	}
+	elsif(/^INCLUDE\b/) {
+	  $content='INCLUDE';
 	}
 	elsif(/^INTENT\b/) {
 	  $content='INTENT';
@@ -1583,7 +1592,7 @@ sub parse_prog_unit {
     $type='program';
     $$unit_name=$1;
   }
-  elsif(/^ *(?:RECURSIVE)? *(SUBROUTINE) +($name)\b/io |
+  elsif(/^ *(?:RECURSIVE|ELEMENTAL)? *(SUBROUTINE) +($name)\b/io |
 	/^ *(?:$type_spec)?\s*(FUNCTION) +($name)\b/io) {
     $type=lc($1);
     $$unit_name=$2;
@@ -1799,6 +1808,7 @@ sub get_inc_lines{
 # Recurcivly get lines from include files, flatten into array of lines
   my ($fname,$lines) = @_;
   my ($VPATH,@vpath,@tmp_lines);
+  my $found = 0;
 
   $VPATH=$ENV{VPATH} or die "VPATH not defined ";
   @vpath=split(":",$VPATH);
@@ -1806,6 +1816,7 @@ sub get_inc_lines{
   foreach my $path (@vpath) {
     my $ffname=$path.'/'.$fname;
     if( -f $ffname) {
+      $found = 1;
 # Read lines from include file
       @tmp_lines = &readfile($ffname);
 #      print "$ffname \n";
@@ -1822,7 +1833,8 @@ sub get_inc_lines{
       last;
     }
   }
-  die "Include file $fname not found in VPATH=$VPATH " unless(@$lines);
+  #die "Include file $fname not found in VPATH=$VPATH " unless(@$lines);
+  die "Include file $fname not found in VPATH=$VPATH " unless $found;
 }
 
 #==========================================================================

@@ -18,6 +18,7 @@ TYPE DIM_TYPE
   INTEGER(KIND=JPIM) :: NSPEC2_G   ! 2*NSPEC_G
 
 ! COLLOCATION GRID DIMENSIONS
+  
   INTEGER(KIND=JPIM) :: NDGL       ! Number of rows of latitudes
   INTEGER(KIND=JPIM) :: NDLON      ! Maximum number of longitude points (near equator)
   INTEGER(KIND=JPIM) :: NDGNH      ! Number of rows in northern hemisphere

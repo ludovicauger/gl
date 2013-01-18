@@ -31,7 +31,6 @@ USE YOS_CST   ,ONLY : RLSTT
 
 USE SPPCFLSTL_MOD
 
-#ifdef DOC
 !------------------------------------------------------------------------
 
 !  PURPOSE:
@@ -125,7 +124,6 @@ USE SPPCFLSTL_MOD
 !    See Physics Volume of IFS documentation
 
 !------------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

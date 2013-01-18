@@ -1491,20 +1491,20 @@ fortint bitOffset = bitNumber - (byteOffset<<3);
 void * allocateMemory(size_t size) {
 void * memoryPointer = (void *) malloc(size);
 
-  if( DEBUG2 ) printf("allocateMemory: allocated %d memory bytes\n",size);
+ if( DEBUG2 ) printf("allocateMemory: allocated %lld memory bytes\n",(long long int)size);
   if( memoryPointer == NULL ) {
-    printf("allocateMemory: requested number of bytes = %d\n", size);
+    printf("allocateMemory: requested number of bytes = %lld\n", (long long int)size);
     perror("allocateMemory: memory allocation failed");
     exit(1);
   }
   if( DEBUG2 )
-    printf("allocateMemory: allocated memory pointer = %0x\n", memoryPointer);
+    printf("allocateMemory: allocated memory pointer = %p\n", memoryPointer);
   return memoryPointer;
 }
 
 void freeMemory(void * memoryPointer) {
   if( DEBUG2 )
-    printf("freeMemory: freeing memory pointer = %0x\n", memoryPointer);
+    printf("freeMemory: freeing memory pointer = %p\n", memoryPointer);
   if( memoryPointer != NULL ) free(memoryPointer);
   return;
 }

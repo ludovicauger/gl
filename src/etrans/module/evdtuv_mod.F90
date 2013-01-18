@@ -65,10 +65,9 @@ USE TPMALD_DISTR    ,ONLY : DALD
 !        01-08-27 : R. El Khatib Fix for NPROMATR /= 0
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-!
+
 IMPLICIT NONE
-!
-!
+
 INTEGER(KIND=JPIM), INTENT(IN)  :: KM, KFIELD
 REAL(KIND=JPRB),    INTENT(IN)  :: PVOR(:,:),PDIV(:,:)
 REAL(KIND=JPRB),    INTENT(OUT) :: PU  (:,:),PV  (:,:)

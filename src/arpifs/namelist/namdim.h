@@ -9,6 +9,7 @@ NAMELIST/NAMDIM/&
   &NFLEVG,NIOLEVG,NFAUX ,NTCMAX,NVARMAX,&
   &NMSMAX,NSMAX ,NCMAX ,NXMAX ,NTMAX ,NPROMA,&
   &NPROMB,NPROMC,&
-  &NUNDEFLD ,NUSE_ECCI ,LNOEXTZ
+! &NUNDEFLD ,NUSE_ECCI
+  &NUNDEFLD 
 !     ------------------------------------------------------------------
 

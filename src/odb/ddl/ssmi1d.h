@@ -3,7 +3,6 @@
 // These tables were used when ssmi data were assimilated with 1DVAR algorithm
 // Currently obsolete
 //
-#ifdef ECMA
 CREATE TABLE ssmi AS (
   iterno_conv_1dvar pk1int,         // NO. OF ITERATIONS 
   simno_conv_1dvar pk1int,          // NO. OF SIMULATIONS 
@@ -27,9 +26,7 @@ CREATE TABLE ssmi AS (
   iwp[4] pk9real,                   // ???
   ssmi_body @LINK,  
 );
-#endif //* ECMA *//
 
-#ifdef ECMA
 CREATE TABLE ssmi_body AS (
   tcwv_fg pk9real,         // TCWV OBS -> MDB1BPWS  Used for 1D only 
 
@@ -52,9 +49,5 @@ CREATE TABLE ssmi_body AS (
   q[2] pk9real,            // from mlev, SPEC. HUMIDITY
   rain[2] pk9real,         // new      , LIQUID PRECIP FLUX
   snow[2] pk9real,         // new      , FROZEN PRECIP FLUX.
-  clw[2] pk9real,          // new      , CLOUD WATER MIX. RATIO
-  ciw[2] pk9real,          // new      , CLOUD ICE MIX. RATIO
-  cc [2] pk9real,          // new      , CLOUD COVER, PROF.
 );
-#endif //* ECMA *//
 

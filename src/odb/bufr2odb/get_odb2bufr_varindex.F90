@@ -85,9 +85,8 @@ hdrname(19)='report_status@hdr'
 hdrname(20)='report_event2@hdr'
 hdrname(21)='station_type@hdr'
 hdrname(22)='sensor@hdr'
-hdrname(23)='satellite_instrument@hdr'
-hdrname(24)='report_description_1@hdr'
-hdrname(25)='report_description_2@hdr'
+hdrname(23)='report_description_1@hdr'
+hdrname(24)='report_description_2@hdr'
 
 
 rc = ODB_varindex(h, 'fb_gethdr',hdrname(1:hdrlen), hdridx(1:hdrlen))
@@ -114,9 +113,8 @@ i_status                   = hdridx(19)
 i_event2                   = hdridx(20)
 i_station_type             = hdridx(21)
 i_sensor                   = hdridx(22)
-i_satinst                  = hdridx(23)
-i_report_description_1     = hdridx(24)
-i_report_description_2     = hdridx(25)
+i_report_description_1     = hdridx(23)
+i_report_description_2     = hdridx(24)
 
 
 
@@ -228,41 +226,29 @@ m_fg_error        = errstatidx( 5)
 atovs_predname=' '
 atovs_predname( 1)='lsm@modsurf'
 atovs_predname( 2)='orography@modsurf'
-atovs_predname( 3)='predictor_3@atovs_pred'
-atovs_predname( 4)='snow_depth@modsurf'
-atovs_predname( 5)='predictor_5@atovs_pred'
-atovs_predname( 6)='t2m@modsurf'
-atovs_predname( 7)='albedo@modsurf'
-atovs_predname( 8)='windspeed10m@modsurf'
-atovs_predname( 9)='predictor_9@atovs_pred'
-atovs_predname(10)='predictor_10@atovs_pred'
-atovs_predname(11)='predictor_11@atovs_pred'
-atovs_predname(12)='predictor_12@atovs_pred'
-atovs_predname(13)='predictor_13@atovs_pred'
-atovs_predname(14)='predictor_14@atovs_pred'
-atovs_predname(15)='predictor_15@atovs_pred'
-atovs_predname(16)='predictor_16@atovs_pred'
-atovs_predname(17)='skintemp@atovs_pred'
+atovs_predname( 3)='snow_depth@modsurf'
+atovs_predname( 4)='surface_class@modsurf'
+atovs_predname( 5)='t2m@modsurf'
+atovs_predname( 6)='albedo@modsurf'
+atovs_predname( 7)='windspeed10m@modsurf'
+atovs_predname( 8)='skintemper@radiance'
+atovs_predname( 9)='skintemp_1@radiance'
+atovs_predname(10)='skintemp_2@radiance'
+atovs_predname(11)='skintemp_3@radiance'
 
 rc = ODB_varindex(h, 'fb_getatovs_pred', atovs_predname(1:atovs_predlen), atovs_predidx(1:atovs_predlen))
 
-i_predictor_1=atovs_predidx( 1)
-i_predictor_2=atovs_predidx( 2)
-i_predictor_3=atovs_predidx( 3)
-i_predictor_4=atovs_predidx( 4)
-i_predictor_5=atovs_predidx( 5)
-i_predictor_6=atovs_predidx( 6)
-i_predictor_7=atovs_predidx( 7)
-i_predictor_8=atovs_predidx( 8)
-i_predictor_9=atovs_predidx( 9)
-i_predictor_10=atovs_predidx(10)
-i_predictor_11=atovs_predidx(11)
-i_predictor_12=atovs_predidx(12)
-i_predictor_13=atovs_predidx(13)
-i_predictor_14=atovs_predidx(14)
-i_predictor_15=atovs_predidx(15)
-i_predictor_16=atovs_predidx(16)
-i_skintemp     =atovs_predidx(17)
+i_lsm=atovs_predidx( 1)
+i_orography=atovs_predidx( 2)
+i_snow_depth=atovs_predidx( 3)
+i_surface_class=atovs_predidx( 4)
+i_t2m=atovs_predidx( 5)
+i_albedo=atovs_predidx( 6)
+i_windspeed10m=atovs_predidx( 7)
+i_skintemper=atovs_predidx( 8)
+i_skintemp_1=atovs_predidx( 9)
+i_skintemp_2=atovs_predidx(10)
+i_skintemp_3=atovs_predidx(11)
 
 !-- Get ODBtable components for scatt
 

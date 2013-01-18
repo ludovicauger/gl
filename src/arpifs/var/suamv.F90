@@ -70,6 +70,9 @@ SUBROUTINE SUAMV
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        N.Bormann     14-Nov-2007 Adjustments for AVHRR winds 
 !        Y.Tremolet    29-May-2008 Print Jo table by bins
+!        N.Bormann     1-Nov-2010  Activate slow speed check for MODIS AMVs
+!        A.Geer        29-Nov-2010 Event and status summary in JO diag table
+!        K.Salonen     1-Apr-2011 Call to amv_read_oberror
 !---------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -86,6 +89,8 @@ USE YOMTVRAD , ONLY : SATOBGRP_TABLE,NSATOBGRP, MXGEOSATN, CHGEOSATN,CHMETHOD,&
  & MXMETHOD  
 USE YOMCOSJO , ONLY : JOT      ,NJOTTSZ  ,NJOTISZ, NPRTBINS
 USE YOMCOCTP , ONLY : NSATOB   ,CCMOOTP
+USE YOMNMEV  , ONLY : NODEV1
+
 USE YOMDB
 
 IMPLICIT NONE
@@ -117,6 +122,7 @@ CHARACTER(LEN=jpmax_nam_len),       &
  & DIMENSION(jpmax_npreds)           :: clpred_names       ! Names of predictors used  
 REAL(KIND=JPRB)                      :: zsat_lon           ! Longitude of satellite
 LOGICAL                              :: lasym_fgcheck      ! Asym check on/off
+LOGICAL                              :: llow_spd_check     ! Exclude low wind speeds on/off
 CHARACTER(LEN=32)                    :: clobs_oper         ! Obs operator method
 REAL(KIND=JPRB)                      :: zsigma             ! Sigma used for obs operator
 REAL(KIND=JPRB)                      :: zrejmod_factor     ! Factor for fg check tuning
@@ -124,7 +130,7 @@ REAL(KIND=JPRB)                      :: zoerr_factor       ! Factor for obs erro
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 NAMELIST  /amv_pcor_in/  isat_id, icomp_method_number, ipreds,&
- & clpred_names, zsat_lon, clobs_oper, zsigma, lasym_fgcheck,zrejmod_factor,&
+ & clpred_names, zsat_lon, clobs_oper, zsigma, lasym_fgcheck,llow_spd_check,zrejmod_factor,&
  & zoerr_factor  
 
 INTERFACE
@@ -134,8 +140,11 @@ INTERFACE
 END INTERFACE
 
 #include "abor1.intfb.h"
+#include "amv_read_oberror.intfb.h"
+
 
 #include "openmp_obs.h"
+
 
 !========================================================
 
@@ -199,8 +208,8 @@ do J=1,NSATOBGRP
 ! Boxcar average implemeted, but remains passive
 !  SATOBGRP_TABLE(J)%obs_oper = 'Boxcar average'
   SATOBGRP_TABLE(J)%asym_fgcheck = .TRUE.
-!  SATOBGRP_TABLE(J)%sigma    = 0.0_JPRB
-  SATOBGRP_TABLE(J)%sigma    = 5000.0_JPRB
+  SATOBGRP_TABLE(J)%low_spd_check = .FALSE.
+  SATOBGRP_TABLE(J)%sigma    = 0.0_JPRB
   SATOBGRP_TABLE(J)%zrejmod_factor = 1.0_JPRB
   SATOBGRP_TABLE(J)%oerr_factor = 1.0_JPRB
   SATOBGRP_TABLE(J)%ipcor = 0
@@ -212,6 +221,8 @@ do J=1,NSATOBGRP
 
   ALLOCATE(JOT(NSATOB)%jost(j)%cost (JPXVAR,NPRTBINS))
   ALLOCATE(JOT(NSATOB)%jost(j)%count(JPXVAR,NPRTBINS))
+  ALLOCATE(JOT(NSATOB)%jost(j)%countall(JPXVAR,NPRTBINS))
+  ALLOCATE(JOT(NSATOB)%jost(j)%event1(JPXVAR,NODEV1))
   ALLOCATE(JOT(NSATOB)%jost(j)%obimpact(JPXVAR,NPRTBINS))
 
   JOT(NSATOB)%jost(J)%codetype    = ICDTYP
@@ -220,6 +231,9 @@ do J=1,NSATOBGRP
   JOT(NSATOB)%jost(J)%bgerr(:)    = 0.0_JPRB
   JOT(NSATOB)%jost(J)%obimpact(:,:) = 0.0_JPRB
   JOT(NSATOB)%jost(J)%count(:,:)    = 0
+  JOT(NSATOB)%jost(J)%countall(:,:) = 0
+  JOT(NSATOB)%jost(J)%status(:,:)   = 0
+  JOT(NSATOB)%jost(J)%event1(:,:)   = 0
   JOT(NSATOB)%jost(J)%sname(1:32) = '                                '
   WRITE(JOT(NSATOB)%jost(J)%sname(10:14),'(I5)') &
          &    SATOBGRP_TABLE(J)%bufrid
@@ -251,6 +265,11 @@ do J=1,NSATOBGRP
 !         CALL ABORTDB('SUAMV','IMETHOD OUT OF RANGE', IMETHOD)
       ENDIF
   ENDIF
+
+  IF(      SATOBGRP_TABLE(J)%bufrid == 783 &
+   &  .OR. SATOBGRP_TABLE(J)%bufrid == 784 ) THEN
+    SATOBGRP_TABLE(J)%low_spd_check = .TRUE.
+  ENDIF 
 enddo
 CALL GSTATS(1785,0)
 CALL PUTDB('GETSATOBID', 0, IRET_SATOB, INFO, 0, ZINFO, 0)
@@ -258,10 +277,18 @@ CALL GSTATS(1785,1)
 
 !     ------------------------------------------------------------------
 
-!*      2.  READ HEIGHT REASSIGNMENT FILE
+!*      2.  READ FILE FOR OBSERVATION ERROR SPECIFICATION
+!       -------------------------------------------------
+
+CALL AMV_READ_OBERROR
+
+
+!     ------------------------------------------------------------------
+
+!*      3.  READ HEIGHT REASSIGNMENT FILE
 !       ---------------------------------
 
-!       2.1 Open file and set up
+!       3.1 Open file and set up
    
 IF(.NOT. lamv_reassign_passive) THEN
   WRITE(nulout,*) 'suamv: No additional info for AMV/SATOBs.'
@@ -307,31 +334,32 @@ llgood_pc_info = .FALSE.
 
 WRITE(nulout,*) 'INFO suamv: Reading correction info for ',nandat
 
-!       2.2   Read the correction file
+!       3.2   Read the correction file
 
 DO jcor = 1,npc_info 
   icomp_method_number = 1
   ipreds = 0
   isat_id = -1
   lasym_fgcheck = .TRUE.
+  llow_spd_check = .FALSE.
   clobs_oper = 'Single level'
   zsigma = 5000._JPRB
   zrejmod_factor = 1.0_JPRB
   zoerr_factor = 1.0_JPRB
 
-!       2.2.1  Read the namelist part 
+!       3.2.1  Read the namelist part 
 
   READ(UNIT = iutmp, NML = amv_pcor_in, IOSTAT = istat)
   IF (istat /= 0) THEN
     EXIT
   ENDIF
 
-!       2.2.2  Check that this satob group actually exists
+!       3.2.2  Check that this satob group actually exists
   
   llgood_pc_info(jcor) = ANY(icomp_method_number == satobgrp_table%method    &
    & .AND. isat_id       == satobgrp_table%bufrid)  
  
-!       2.2.3 Store values
+!       3.2.3 Store values
 
   IF(zsigma < 1._JPRB)THEN
     WRITE(nulout,*) 'ERROR suamv: zsigma too small :',zsigma
@@ -343,6 +371,7 @@ DO jcor = 1,npc_info
     satobgrp_table%obs_oper     = clobs_oper
     satobgrp_table%sigma        = zsigma
     satobgrp_table%asym_fgcheck = lasym_fgcheck 
+    satobgrp_table%low_spd_check  = llow_spd_check
     satobgrp_table%zrejmod_factor = zrejmod_factor
     satobgrp_table%oerr_factor    = zoerr_factor
   ENDWHERE
@@ -362,7 +391,7 @@ DO jcor = 1,npc_info
   YL_TMP_PC_INFO(jcor)%sat_lon      = zsat_lon
 
   IF (ipreds > 0) THEN
-!       2.2.4  Search for next "REGRESSIONS" keyword
+!       3.2.4  Search for next "REGRESSIONS" keyword
 
     DO 
       READ(UNIT = iutmp,FMT='(A20)',IOSTAT = istat) cldum
@@ -391,7 +420,7 @@ DO jcor = 1,npc_info
       CYCLE
     ENDIF
 
-!       2.2.5  Read the coefficients and pick the one requested
+!       3.2.5  Read the coefficients and pick the one requested
 
     DO 
       READ(UNIT = iutmp,FMT='(A256)',IOSTAT = istat) cldum
@@ -410,7 +439,7 @@ DO jcor = 1,npc_info
 ENDDO
 CLOSE(iutmp)
 
-!       2.3   Throw out unsuccessful or superflous correction models
+!       3.3   Throw out unsuccessful or superflous correction models
 !             Store reassignment info in final place
 
 npc_info = COUNT(llgood_pc_info)
@@ -425,7 +454,7 @@ ALLOCATE(tpc_info(npc_info))
 tpc_info = PACK(YL_TMP_PC_INFO, MASK = llgood_pc_info)
 DEALLOCATE(YL_TMP_PC_INFO,llgood_pc_info)
 
-!       2.4   Match up satobgrp_table and correction models
+!       3.4   Match up satobgrp_table and correction models
 
 DO jcor=1,npc_info
   WHERE(tpc_info(jcor)%comp_method == satobgrp_table%method   &
@@ -443,7 +472,7 @@ IF(ANY( SATOBGRP_TABLE%ipcor <= 0         &
   ENDWHERE
 ENDIF
 
-!       2.5   Give overview of information read
+!       3.5   Give overview of information read
 
 WRITE(nulout,*) 'Correction/obs operator information'
 WRITE(nulout,*) '==================================='
@@ -454,6 +483,7 @@ DO j=1,nsatobgrp
    & TRIM(chmethod(MOD(satobgrp_table(j)%method,100)))  
   WRITE(nulout,*) '  (',satobgrp_table(j)%method,')'
   WRITE(nulout,*) 'Asymmetric check: ',satobgrp_table(j)%asym_fgcheck
+  WRITE(nulout,*) 'Low speed check: ',satobgrp_table(j)%low_spd_check
   WRITE(nulout,*) 'Obs operator method: ',satobgrp_table(j)%obs_oper
   IF(TRIM(satobgrp_table(j)%obs_oper) == 'Gauss average' .OR.&
     & TRIM(satobgrp_table(j)%obs_oper) == 'Boxcar average')THEN

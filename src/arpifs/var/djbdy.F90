@@ -16,13 +16,13 @@ SUBROUTINE DJBDY(kiter,kmaxit,YDCGLWK,pwork,YDVAZX,YDVAZ0)
 
 USE PARKIND1 , ONLY: JPIM     ,JPRB
 USE YOMHOOK  , ONLY: LHOOK,   DR_HOOK
-USE YOMVAR   , ONLY: NUPTRA, LMODERR, LINITCV, LJCDFI, MUPTRA
+USE YOMVAR   , ONLY: NUPTRA,  LJCDFI
 USE YOMCOSJO , ONLY: FJOADJ, LADJOBS, MOBSENS
 USE YOMCVA   , ONLY: YSCALP, NVA3D, NVA2D
 USE YOMDIM   , ONLY: NFLEVL, NSPEC2
 USE YOMDIMO  , ONLY: NOBTOT
 USE YOMLUN   , ONLY: NULOUT
-USE YOMJG    , ONLY: LSUBBG, LCTLFG
+USE YOMJG    , ONLY: JB_STRUCT ! LSUBBG, LCTLFG
 USE YOMCT0   , ONLY: LGUESS
 USE YOMMODEL_ERROR, ONLY: NDIM_MODERR
 USE MPL_MODULE, ONLY: MPL_ALLREDUCE
@@ -56,7 +56,7 @@ CALL allocate_ctlvec(YLVAZX)
 CALL allocate_ctlvec(YLWORK)
 ALLOCATE(FJOADJ(NOBTOT))
 
-LLA=LSUBBG; LSUBBG=.false.
+LLA=JB_STRUCT%JB_DATA%LSUBBG; JB_STRUCT%JB_DATA%LSUBBG=.false.
 LLB=LGUESS; LGUESS=.false.
 LLC=LJCDFI; LJCDFI=.false.
 
@@ -81,14 +81,14 @@ DO jgrad=1,igrad
   YLVAZX=0.0_JPRB
   SELECT CASE (jgrad)
   CASE(1)       ! Jb+Jq+Jp: full impact
-    IF (LCTLFG) THEN
+    IF (JB_STRUCT%CONFIG%LCTLFG) THEN
       YLVAZX=YDVAZX
     ELSE
       YLVAZX%data(:)=YDVAZX%data(:)-YDVAZ0%data(:)
     ENDIF
     clj='Full'
   CASE(2)       ! Jb
-    IF (LCTLFG) THEN
+    IF (JB_STRUCT%CONFIG%LCTLFG) THEN
       YLVAZX%initcv(:)=YDVAZX%initcv(:)
     ELSE
       YLVAZX%initcv(:)=YDVAZX%initcv(:)-YDVAZ0%initcv(:)
@@ -99,7 +99,7 @@ DO jgrad=1,igrad
     ii=jerr*il
     write(nulout,*)'djbdy: il,ii,nerr=',il,ii,SIZE(YLVAZX%moderr(:))
     DO jj=1,il
-      IF (LCTLFG) THEN
+      IF (JB_STRUCT%CONFIG%LCTLFG) THEN
         YLVAZX%moderr(ii+jj)=YDVAZX%moderr(ii+jj)
       ELSE
         YLVAZX%moderr(ii+jj)=YDVAZX%moderr(ii+jj)-YDVAZ0%moderr(ii+jj)
@@ -110,7 +110,8 @@ DO jgrad=1,igrad
     clj='Jq  '
     write(clj(3:4),'(I2)')jerr
   END SELECT
-  write(nulout,*)'djbdy: jgrad,clj,mobsens,lctlfg=',jgrad,clj,mobsens,lctlfg
+  write(nulout,*)'djbdy: jgrad,clj,mobsens,lctlfg=',jgrad,clj,mobsens, &
+                                                  & JB_STRUCT%CONFIG%lctlfg
 
 ! Scalar product in control space
 ! -------------------------------
@@ -166,7 +167,7 @@ ENDDO
 
 ! ------------------------------------------------------------------
 
-LSUBBG=LLA; LGUESS=LLB; LJCDFI=LLC
+JB_STRUCT%JB_DATA%LSUBBG=LLA; LGUESS=LLB; LJCDFI=LLC
 DEALLOCATE(FJOADJ)
 CALL deallocate_ctlvec(YLVAZX)
 CALL deallocate_ctlvec(YLWORK)

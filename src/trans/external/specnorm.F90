@@ -49,9 +49,9 @@ USE SPNORM_CTL_MOD  ,ONLY : SPNORM_CTL
 USE ABORT_TRANS_MOD ,ONLY : ABORT_TRANS
 
 !endif INTERFACE
-!
+
 IMPLICIT NONE
-!
+
 ! Declaration of arguments
 
 

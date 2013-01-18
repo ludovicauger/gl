@@ -46,11 +46,28 @@ INTEGER(KIND=JPIM) :: NGFL_FORC
 INTEGER(KIND=JPIM) :: NGFL_EZDIAG
 INTEGER(KIND=JPIM) :: NGHG
 INTEGER(KIND=JPIM) :: NTRAC
-INTEGER(KIND=JPIM) :: NGRG, NGRG_CPLO4, NGRG_ASSIM
-INTEGER(KIND=JPIM) :: NAERO  , NACTAERO, NDDHAERO,NERA40, NNOGW, NAEROUT, NUVP
-INTEGER(KIND=JPIM) :: NSLDIA, NSLDIAGP
-LOGICAL ::            LCO2SFC, LCH4SFC, LAEROSFC, LSF6SFC , LFIRE, LAERODIU, LGRGSFC , LTRCMFIX
-LOGICAL ::            LAEROUT, LUVPOUT
+INTEGER(KIND=JPIM) :: NGRG
+INTEGER(KIND=JPIM) :: NGRG_CPLO4
+INTEGER(KIND=JPIM) :: NGRG_ASSIM
+INTEGER(KIND=JPIM) :: NAERO
+INTEGER(KIND=JPIM) :: NACTAERO
+INTEGER(KIND=JPIM) :: NDDHAERO
+INTEGER(KIND=JPIM) :: NERA40
+INTEGER(KIND=JPIM) :: NNOGW
+INTEGER(KIND=JPIM) :: NAEROUT
+INTEGER(KIND=JPIM) :: NUVP
+INTEGER(KIND=JPIM) :: NSLDIA
+INTEGER(KIND=JPIM) :: NSLDIAGP
+LOGICAL :: LCO2SFC
+LOGICAL :: LCH4SFC
+LOGICAL :: LAEROSFC
+LOGICAL :: LSF6SFC
+LOGICAL :: LFIRE
+LOGICAL :: LAERODIU
+LOGICAL :: LGRGSFC
+LOGICAL :: LTRCMFIX
+LOGICAL :: LAEROUT
+LOGICAL :: LUVPOUT
 
 TYPE(TYPE_GFLD) :: YGFL
 TYPE(TYPE_GFL_COMP), TARGET  :: YGFLC(JPGFL)    ! General descriptor of all components
@@ -101,12 +118,12 @@ TYPE(TYPE_GFL_COMP),POINTER  :: YRKTQV      => NULL() ! Rasch-Kristjansson Qv te
 TYPE(TYPE_GFL_COMP),POINTER  :: YRKTQC      => NULL() ! Rasch-Kristjansson Qc tendency
 
 ! Prognostic convection variables: add 6 named components
-TYPE(TYPE_GFL_COMP),POINTER  :: YUOM          ! Updraught vert velocity
-TYPE(TYPE_GFL_COMP),POINTER  :: YUAL          ! Updraught mesh fraction
-TYPE(TYPE_GFL_COMP),POINTER  :: YDOM          ! Downdraught vert velocity
-TYPE(TYPE_GFL_COMP),POINTER  :: YDAL          ! Downdraught mesh fraction
-TYPE(TYPE_GFL_COMP),POINTER  :: YUEN          ! Updraught entrainment
-TYPE(TYPE_GFL_COMP),POINTER  :: YUNEBH        ! pseudo-historic convective
+TYPE(TYPE_GFL_COMP),POINTER  :: YUOM        => NULL() ! Updraught vert velocity
+TYPE(TYPE_GFL_COMP),POINTER  :: YUAL        => NULL() ! Updraught mesh fraction
+TYPE(TYPE_GFL_COMP),POINTER  :: YDOM        => NULL() ! Downdraught vert velocity
+TYPE(TYPE_GFL_COMP),POINTER  :: YDAL        => NULL() ! Downdraught mesh fraction
+TYPE(TYPE_GFL_COMP),POINTER  :: YUEN        => NULL() ! Updraught entrainment
+TYPE(TYPE_GFL_COMP),POINTER  :: YUNEBH      => NULL() ! pseudo-historic convective
 
 ! Extra fields
 
@@ -160,15 +177,261 @@ TYPE(TYPE_GFL_NAML)  :: YCVV_NL               ! Convective Vertical Velocity
 TYPE(TYPE_GFL_NAML)  :: YFORC_NL(JPFORC)      ! Forcing precursor
 TYPE(TYPE_GFL_NAML)  :: YEZDIAG_NL(JPEZDIAG)  ! Easy diagnostics
 TYPE(TYPE_GFL_NAML)  :: YEXT_NL(JPGFL-JPNAMED_GFL-JPGHG-JPGRG-JPFORC-JPEZDIAG-JPAERO-JPTRAC-JPERA40-&
- &                      JPNOGW-JPSLDIA-JPCH4S-JPAEROUT-JPUVP) ! Extra fields
+ &                              JPNOGW-JPSLDIA-JPCH4S-JPAEROUT-JPUVP) ! Extra fields
 
 ! Prognostic convection variables: 6 more namelist components
-TYPE(TYPE_GFL_NAML)  :: YUOM_NL          ! Updraught vert velocity
-TYPE(TYPE_GFL_NAML)  :: YUAL_NL          ! Updraught mesh fraction
-TYPE(TYPE_GFL_NAML)  :: YDOM_NL          ! Downdraught vert velocity
-TYPE(TYPE_GFL_NAML)  :: YDAL_NL          ! Downdraught mesh fraction
-TYPE(TYPE_GFL_NAML)  :: YUEN_NL          ! Updraught entrainment
-TYPE(TYPE_GFL_NAML)  :: YUNEBH_NL        ! Pseudi Hist Conv cloud fraction
+TYPE(TYPE_GFL_NAML)  :: YUOM_NL               ! Updraught vert velocity
+TYPE(TYPE_GFL_NAML)  :: YUAL_NL               ! Updraught mesh fraction
+TYPE(TYPE_GFL_NAML)  :: YDOM_NL               ! Downdraught vert velocity
+TYPE(TYPE_GFL_NAML)  :: YDAL_NL               ! Downdraught mesh fraction
+TYPE(TYPE_GFL_NAML)  :: YUEN_NL               ! Updraught entrainment
+TYPE(TYPE_GFL_NAML)  :: YUNEBH_NL             ! Pseudi Hist Conv cloud fraction
 
 !------------------------------------------------------------------
+
+TYPE TYPE_YOM_YGFL
+  PRIVATE
+  INTEGER(KIND=JPIM) :: NGFL_EXT
+  INTEGER(KIND=JPIM) :: NGFL_FORC
+  INTEGER(KIND=JPIM) :: NGFL_EZDIAG
+  INTEGER(KIND=JPIM) :: NGHG
+  INTEGER(KIND=JPIM) :: NTRAC
+  INTEGER(KIND=JPIM) :: NGRG
+  INTEGER(KIND=JPIM) :: NGRG_CPLO4
+  INTEGER(KIND=JPIM) :: NGRG_ASSIM
+  INTEGER(KIND=JPIM) :: NAERO
+  INTEGER(KIND=JPIM) :: NACTAERO
+  INTEGER(KIND=JPIM) :: NDDHAERO
+  INTEGER(KIND=JPIM) :: NERA40
+  INTEGER(KIND=JPIM) :: NNOGW
+  INTEGER(KIND=JPIM) :: NAEROUT
+  INTEGER(KIND=JPIM) :: NUVP
+  INTEGER(KIND=JPIM) :: NSLDIA
+  INTEGER(KIND=JPIM) :: NSLDIAGP
+  LOGICAL :: LCO2SFC
+  LOGICAL :: LCH4SFC
+  LOGICAL :: LAEROSFC
+  LOGICAL :: LSF6SFC
+  LOGICAL :: LFIRE
+  LOGICAL :: LAERODIU
+  LOGICAL :: LGRGSFC
+  LOGICAL :: LTRCMFIX
+  LOGICAL :: LAEROUT
+  LOGICAL :: LUVPOUT
+
+  TYPE(TYPE_GFLD) :: YGFL
+  TYPE(TYPE_GFL_COMP) :: YGFLC(JPGFL)
+  TYPE(TYPE_GFL_COMP),POINTER  :: YQ          => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YI          => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YL          => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YIRAD       => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YLRAD       => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YS          => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YR          => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YG          => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YH          => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YTKE        => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YA          => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YO3         => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YSRC        => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YCPF        => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YSPF        => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YCVGQ       => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YQVA        => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YGHG(:)     => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YGRG(:)     => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YGRGTEND(:) => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YAERO(:)    => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YTRAC(:)    => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YLRCH4      => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YCH4S       => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YFORC(:)    => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YEZDIAG(:)  => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YERA40(:)   => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YNOGW(:)    => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YSLDIA(:)   => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YAEROUT(:)  => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YUVP(:)     => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YSDSAT      => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YCVV        => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YRKTH       => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YRKTQV      => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YRKTQC      => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YUOM        => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YUAL        => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YDOM        => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YDAL        => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YUEN        => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YUNEBH      => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YEXT(:)     => NULL()
+END TYPE TYPE_YOM_YGFL
+
+!     -------------------------------------------------------------------------
+
+CONTAINS
+
+SUBROUTINE SET_YOM_YGFL(T)
+
+  IMPLICIT NONE
+  TYPE(TYPE_YOM_YGFL), INTENT(IN) :: T
+
+  NGFL_EXT    =  T%NGFL_EXT
+  NGFL_FORC   =  T%NGFL_FORC
+  NGFL_EZDIAG =  T%NGFL_EZDIAG
+  NGHG        =  T%NGHG
+  NTRAC       =  T%NTRAC
+  NGRG        =  T%NGRG
+  NGRG_CPLO4  =  T%NGRG_CPLO4
+  NGRG_ASSIM  =  T%NGRG_ASSIM
+  NAERO       =  T%NAERO
+  NACTAERO    =  T%NACTAERO
+  NDDHAERO    =  T%NDDHAERO
+  NERA40      =  T%NERA40
+  NNOGW       =  T%NNOGW
+  NAEROUT     =  T%NAEROUT
+  NUVP        =  T%NUVP
+  NSLDIA      =  T%NSLDIA
+  NSLDIAGP    =  T%NSLDIAGP
+  LCO2SFC     =  T%LCO2SFC
+  LCH4SFC     =  T%LCH4SFC
+  LAEROSFC    =  T%LAEROSFC
+  LSF6SFC     =  T%LSF6SFC
+  LFIRE       =  T%LFIRE
+  LAERODIU    =  T%LAERODIU
+  LGRGSFC     =  T%LGRGSFC
+  LTRCMFIX    =  T%LTRCMFIX
+  LAEROUT     =  T%LAEROUT
+  LUVPOUT     =  T%LUVPOUT
+
+  YGFL        =  T%YGFL
+  YGFLC       =  T%YGFLC
+  YQ          => T%YQ
+  YI          => T%YI
+  YL          => T%YL
+  YIRAD       => T%YIRAD
+  YLRAD       => T%YLRAD
+  YS          => T%YS
+  YR          => T%YR
+  YG          => T%YG
+  YH          => T%YH
+  YTKE        => T%YTKE
+  YA          => T%YA
+  YO3         => T%YO3
+  YSRC        => T%YSRC
+  YCPF        => T%YCPF
+  YSPF        => T%YSPF
+  YCVGQ       => T%YCVGQ
+  YQVA        => T%YQVA
+  YGHG        => T%YGHG
+  YGRG        => T%YGRG
+  YGRGTEND    => T%YGRGTEND
+  YAERO       => T%YAERO
+  YTRAC       => T%YTRAC
+  YLRCH4      => T%YLRCH4
+  YCH4S       => T%YCH4S
+  YFORC       => T%YFORC
+  YEZDIAG     => T%YEZDIAG
+  YERA40      => T%YERA40
+  YNOGW       => T%YNOGW
+  YSLDIA      => T%YSLDIA
+  YAEROUT     => T%YAEROUT
+  YUVP        => T%YUVP
+  YSDSAT      => T%YSDSAT
+  YCVV        => T%YCVV
+  YRKTH       => T%YRKTH
+  YRKTQV      => T%YRKTQV
+  YRKTQC      => T%YRKTQC
+  YUOM        => T% YUOM
+  YUAL        => T%YUAL
+  YDOM        => T%YDOM
+  YDAL        => T%YDAL
+  YUEN        => T%YUEN
+  YUNEBH      => T%YUNEBH
+  YEXT        => T%YEXT
+
+END SUBROUTINE SET_YOM_YGFL
+
+!     -------------------------------------------------------------------------
+
+SUBROUTINE SAVE_YOM_YGFL(T)
+
+  IMPLICIT NONE
+  TYPE(TYPE_YOM_YGFL), INTENT(OUT) :: T
+
+  T%NGFL_EXT    =  NGFL_EXT
+  T%NGFL_FORC   =  NGFL_FORC
+  T%NGFL_EZDIAG =  NGFL_EZDIAG
+  T%NGHG        =  NGHG
+  T%NTRAC       =  NTRAC
+  T%NGRG        =  NGRG
+  T%NGRG_CPLO4  =  NGRG_CPLO4
+  T%NGRG_ASSIM  =  NGRG_ASSIM
+  T%NAERO       =  NAERO
+  T%NACTAERO    =  NACTAERO
+  T%NDDHAERO    =  NDDHAERO
+  T%NERA40      =  NERA40
+  T%NNOGW       =  NNOGW
+  T%NAEROUT     =  NAEROUT
+  T%NUVP        =  NUVP
+  T%NSLDIA      =  NSLDIA
+  T%NSLDIAGP    =  NSLDIAGP
+  T%LCO2SFC     =  LCO2SFC
+  T%LCH4SFC     =  LCH4SFC
+  T%LAEROSFC    =  LAEROSFC
+  T%LSF6SFC     =  LSF6SFC
+  T%LFIRE       =  LFIRE
+  T%LAERODIU    =  LAERODIU
+  T%LGRGSFC     =  LGRGSFC
+  T%LTRCMFIX    =  LTRCMFIX
+  T%LAEROUT     =  LAEROUT
+  T%LUVPOUT     =  LUVPOUT
+
+  T%YGFL        =  YGFL
+  T%YGFLC       =  YGFLC
+  T%YQ          => YQ
+  T%YI          => YI
+  T%YL          => YL
+  T%YIRAD       => YIRAD
+  T%YLRAD       => YLRAD
+  T%YS          => YS
+  T%YR          => YR
+  T%YG          => YG
+  T%YH          => YH
+  T%YTKE        => YTKE
+  T%YA          => YA
+  T%YO3         => YO3
+  T%YSRC        => YSRC
+  T%YCPF        => YCPF
+  T%YSPF        => YSPF
+  T%YCVGQ       => YCVGQ
+  T%YQVA        => YQVA
+  T%YGHG        => YGHG
+  T%YGRG        => YGRG
+  T%YGRGTEND    => YGRGTEND
+  T%YAERO       => YAERO
+  T%YTRAC       => YTRAC
+  T%YLRCH4      => YLRCH4
+  T%YCH4S       => YCH4S
+  T%YFORC       => YFORC
+  T%YEZDIAG     => YEZDIAG
+  T%YERA40      => YERA40
+  T%YNOGW       => YNOGW
+  T%YSLDIA      => YSLDIA
+  T%YAEROUT     => YAEROUT
+  T%YUVP        => YUVP
+  T%YSDSAT      => YSDSAT
+  T%YCVV        => YCVV
+  T%YRKTH       => YRKTH
+  T%YRKTQV      => YRKTQV
+  T%YRKTQC      => YRKTQC
+  T%YUOM        =>  YUOM
+  T%YUAL        => YUAL
+  T%YDOM        => YDOM
+  T%YDAL        => YDAL
+  T%YUEN        => YUEN
+  T%YUNEBH      => YUNEBH
+  T%YEXT        => YEXT
+
+END SUBROUTINE SAVE_YOM_YGFL
+
 END MODULE YOM_YGFL

@@ -178,7 +178,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "errstat.intfb.h"
-#include "finoerr.intfb.h"
+#include "finoerev.intfb.h"
 #include "getsete.intfb.h"
 #include "obinstp.intfb.h"
 #include "ppvafl.intfb.h"
@@ -421,7 +421,7 @@ IPSTAFLG   = 0
 Ps0_LOOP: DO JPs = MLNKH2B(KSYNP),MLNKH2B(KSYNP+1)-1
   IF(ROBODY(JPs  ,MDBVNM) == NVNUMB( 47)) THEN
     IPS     = JPs
-    IPCODE = ROBODY(IPS  ,MDBSYPC)
+    IPCODE = ROBODY(IPS  ,MDB_PPCODE_AT_CONV_BODY)
 
 !*          4.0.1.1     STATION LEVEL PRESSURE
 
@@ -630,7 +630,7 @@ DDFF_LOOP: DO JDDFF = MLNKH2B(KSYNP),MLNKH2B(KSYNP+1)-1
       ZFFPERR  = 1.0_JPRB ! Rough first estimate of persistence error
     ENDIF
     ZFFOERR  = 2.0_JPRB ! Rough first estimate of obs. error =2 m/s
-    CALL FINOERR(ZFFPERR,ZFFOERR,ZFFFERR)
+    CALL FINOEREV(ZFFPERR,ZFFOERR,RMDI,ZFFFERR)
 
 !*          4.2.2.4     STATUS, EVENTS, FLAGS
 
@@ -989,7 +989,7 @@ Ps_LOOP: DO JPs = MLNKH2B(KSYNP),MLNKH2B(KSYNP+1)-1
   IF(ROBODY(JPs  ,MDBVNM) == NVNUMB( 47)) THEN
     IPS      = JPs
     IVNM     = NVNUMB( 47)
-    IPRESCD  = ROBODY(IPS  ,MDBSYPC)
+    IPRESCD  = ROBODY(IPS  ,MDB_PPCODE_AT_CONV_BODY)
 
 !*          4.11.0      SET/GET
 
@@ -1065,7 +1065,7 @@ Ps_LOOP: DO JPs = MLNKH2B(KSYNP),MLNKH2B(KSYNP+1)-1
 
 !*          4.11.3.3    PRESSURE FINAL OBSERVATION ERROR
 
-    CALL FINOERR(ZPSPERR,ZPSOERR,ZPSFERR)
+    CALL FINOEREV(ZPSPERR,ZPSOERR,RMDI,ZPSFERR)
 
 !*          4.11.4      STATUS, EVENTS, FLAGS
 

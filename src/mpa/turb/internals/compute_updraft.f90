@@ -324,6 +324,7 @@ GTESTETL(:)=.FALSE.
 
 DO JK=KKB,KKE-KKL,KKL
 
+! IF the updraft top is reached for all column, stop the loop on levels
   ITEST=COUNT(GTEST)
   IF (ITEST==0) CYCLE
 

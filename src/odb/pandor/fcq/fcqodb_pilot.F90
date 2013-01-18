@@ -129,11 +129,7 @@ boucle_data : do jdata=1,3
             endif
           endif
         else
-          if ( ROBODY(jw,MDBIOMN(1)) /= RMDI ) then
-            icu = 1
-          else
             icu = 2
-          endif
         endif
       endif
       ip=IPOS(int(ROBHDR(jobs,MDBOTP)),ivnm)

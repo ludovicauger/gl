@@ -22,7 +22,7 @@
 #            AWK           : awk program 
 #            LIST_EXTENSION: filename extension for listings
 #            GMKROOT       : gmkpack root directory
-#            INTFBLIST     : Interface blocks projects list
+#            INTFB_ALL_LIST : Interface blocks projects list
 #            ICS_NC_DIR     : directory for norms reports
 #            ICS_NC_SEVERITY: norms checker severity level
 #            ICS_F90_CPP    : .F90 flags
@@ -55,9 +55,27 @@ else
   OPT_F77_NOCPP="$ICS_F77_EXP $DBL_FRTFLAGS $F77Flags"
 fi
 
-for vob in $(cut -d "/" -f1 $1 | sort -u) ; do
+# Support for auto-generated interfaces encapsulated inside modules :
+# first directory is $GMKINTFB, not the vob name itself.
+# Therefore we should define precisely the list of "vob"s
+VOBLIST_INTFB="$(echo $(cut -d "/" -f1-2 $1 | sort -u | grep "^${GMKINTFB}\/"))"
+VOBLIST_TRUE="$(echo $(cut -d "/" -f1 $1 | sort -u | grep -v "^${GMKINTFB}"))"
+
+for pseudo in $VOBLIST_INTFB $VOBLIST_TRUE ; do
+  vob=$(echo $pseudo | cut -d "/" -f2)
+  unset NormsChecker
   if [ "$branch" = "$GMKLOCAL" ] ; then
-    Intfb=$(echo $INTFBLIST | grep -c $vob)
+    if [ $(echo $pseudo | grep -c "/") -eq 0 ] ; then
+#     This is an interface block 
+#     Intfb=$(echo $INTFB_ALL_LIST | tr " " "[\012*]" | grep -c "^$vob$")
+      Intfb=$(find $MKTOP/*/$GMKINTFB -name "[^\.]*" -type d -follow -print | awk -F "/" '{print $NF}' | sort -u | grep -c "^$vob$")
+      if [ $ICS_NC_SEVERITY -gt 0 ] ; then
+        NormsChecker=$(\ls -1 $GMKROOT/norms/$vob/norms_checker.sh 2>/dev/null)
+      fi
+    else
+#     This is not an auto-generated interface block
+      Intfb=0
+    fi 
   else
     Intfb=0
   fi
@@ -72,7 +90,7 @@ for vob in $(cut -d "/" -f1 $1 | sort -u) ; do
       SPECIFIC="$DBL_FRTFLAGS"
     fi
   fi
-  for file in $(grep "^${vob}/" $1) ; do
+  for file in $(egrep "(^${vob}/|^${GMKINTFB}/${vob}/)" $1) ; do
     base=$(basename $file)
     ext=$(echo $base | $AWK -F"." '{print $NF}')
     dir=$(dirname $file)
@@ -97,32 +115,33 @@ for vob in $(cut -d "/" -f1 $1 | sort -u) ; do
       LnCmd="ln -s"
     fi
 
-    echo "${CplOpts} ${ICS_ECHO_INCDIR}$branch/$file"
+    if [ "$NormsChecker" ] || [ $Intfb -ne 0 ] ; then
+      list=$(basename $obj .o).$LIST_EXTENSION
+    fi
+#   Compile
+    echo "${CplOpts} ${ICS_ECHO_INCDIR} $branch/$file"
     if [ "$ext" = "F90" ] && [ $Intfb -ne 0 ] ; then
       $LnCmd $MKTOP/$branch/$file $base
-      if [ $ICS_NC_SEVERITY -gt 0 ] ; then
-        norms=$ICS_NC_DIR/$file
-      else
-        norms="norms"
-      fi
-      list=$(basename $obj .o).$LIST_EXTENSION
-      $GMKROOT/aux/intfbF90.sh $base $list "$CplOpts $ICS_INCPATH" $norms
-      \rm -f $base
+      $GMKROOT/intfb/$vob/wrapperF90.sh $base $list "$CplOpts $ICS_INCPATH"
     elif [ "$ext" = "mnh" ] ; then
       locbase=$(basename $base mnh)f90
       $LnCmd $MKTOP/$branch/$file $locbase
       $CplOpts $ICS_INCPATH $locbase
-      \rm -f $locbase
     elif [ "$ext" = "MNH" ] ; then
       locbase=$(basename $base MNH)F90
       $LnCmd $MKTOP/$branch/$file $locbase
       $CplOpts $ICS_INCPATH $locbase
-      \rm -f $locbase
     else
       $LnCmd $MKTOP/$branch/$file $base 
       $CplOpts $ICS_INCPATH $base
-      \rm -f $base
     fi
+#   Check norms
+    if [ "$NormsChecker" ] ; then
+      norms=$ICS_NC_DIR/$file
+      $NormsChecker $base $list $norms
+    fi
+    \rm -f $base $locbase
+
 # Link modules to .include/ directory
 # make it silent, because missing target directory should just mean a change of gmkpack to version >= 6.4.0
     for module in $(find * -name "*.$MODEXT" -type f -print 2>/dev/null) ; do

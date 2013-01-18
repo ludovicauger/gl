@@ -2,6 +2,7 @@
 /* This is NOT a shared memory thread-safe code */
 
 #include <stdio.h>
+#include <stdlib.h>
 
 void numarg_error(int numargs, int low, int high, char *function_name)
 {

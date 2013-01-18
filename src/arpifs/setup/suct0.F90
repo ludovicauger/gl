@@ -245,6 +245,11 @@ IF(NUSLAG >= 0) LSLAG=(NUSLAG==3)
 
 LALLOPR  =.FALSE.
 NPRINTLEV= 0
+NFRGDI=1
+NFRHIS=1
+NFRISP=1
+NFRPOS=1
+NFRSDI=1
 NFRMASSCON=NSTOP+999999
 NMASSCONS(:)=0
 
@@ -389,6 +394,21 @@ IF (LECMWF) THEN
   NFPOS=0
   CFPNCF='ncf927'
 ELSE
+  ! ky: set provisional value to avoid unitialised values;
+  !     some of them will be modified below according to conf.
+  DO J=0,JPNPST
+    NPOSTS(J)=0
+    NPISPS(J)=0
+    NHISTS(J)=0
+    NGDITS(J)=0
+    NSDITS(J)=0
+    NDHFGTS(J)=0
+    NDHFZTS(J)=0
+    NDHFDTS(J)=0
+    NDHPTS(J)=0
+    NSFXHISTS(J)=0
+  ENDDO
+
   IF(NUCONF == 2) THEN
     LOBSC1=.TRUE.
     NUCONF=1
@@ -522,6 +542,7 @@ ELSE
     NPISPS(0)=1
     NPISPS(1)=100000
   ENDIF
+  N6BINS=0
   LREGETA=.FALSE.
   LVFE_REGETA=.FALSE.
   IF (NCONF == 701) THEN

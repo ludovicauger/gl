@@ -20,9 +20,10 @@ IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 LOGICAL :: LLHOOK_SAVE
-INTEGER(KIND=JPIM) :: JI
 
-INTEGER(KIND=JPIB) :: IRTC
+#ifdef RS6K
+INTEGER(KIND=JPIB) :: IRTC,JI
+#endif
 
 #include "cnt0.intfb.h"
 #include "couplo4_inimpi.intfb.h"

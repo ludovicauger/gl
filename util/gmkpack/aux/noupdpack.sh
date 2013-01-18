@@ -52,13 +52,16 @@ fi
 egrep "(\.h$|\.inc$)" input_list.loc | sed -e "s/h$/ok/" -e "s/inc$/ok/" | cut -d "@" -f2 > ok_list
 if [ -s ok_list ] ; then
   cd $MKMAIN
-  touch $(cat $WORKING_DIR/ok_list)
+  split $WORKING_DIR/ok_list $WORKING_DIR/ok_list_split
+  for file in $WORKING_DIR/ok_list_split* ; do
+    touch $(cat $file)
+  done
   for vob in $STDLIST ; do
     for file in $(cut -d "@" -f2 $WORKING_DIR/input_list.loc | egrep "(^${vob}.*\.h$|^${vob}.*\.inc$)") ; do
       \ln -s -f ../../../$file .include/$(echo $file | cut -d "/" -f1)/headers/$(basename $file)
     done
   done
-  for vob in $INTFBLIST ; do
+  for vob in $INTFB_ALL_LIST ; do
   for file in $(cut -d "@" -f2 $WORKING_DIR/input_list.loc | egrep "(^${vob}.*\.h$|^${vob}.*\.inc$)" | grep -v "\.intfb\.h$") ; do
       \ln -s -f ../../../$file .include/$(echo $file | cut -d "/" -f1)/headers/$(basename $file)
     done
@@ -73,12 +76,12 @@ if [ -s ok_list ] ; then
 fi
 
 # Select compilable elements :
-egrep "(\.f$|\.F$|\.f90$|\.F90$|\.mnh$|\.MNH$|\.c$|\.cpp$|\.sql$)" input_list.loc > $2
+egrep "(\.f$|\.F$|\.f90$|\.F90$|\.mnh$|\.MNH$|\.c$|\.cpp$|\.cc$|\.sql$)" input_list.loc > $2
 
 
 # Make objects list:
 # Fortran and C/C++ files:
-grep -v "\.sql$" $2 | cut -d "@" -f2 | sed -e "s/f$/o/g" -e "s/F$/o/g" -e "s/f90$/o/g" -e "s/F90$/o/g" -e "s/mnh$/o/g" -e "s/MNH$/o/g" -e "s/c$/o/g" -e "s/cpp$/o/g" > $3
+grep -v "\.sql$" $2 | cut -d "@" -f2 | sed -e "s/f$/o/g" -e "s/F$/o/g" -e "s/f90$/o/g" -e "s/F90$/o/g" -e "s/mnh$/o/g" -e "s/MNH$/o/g" -e "s/[^c]c$/o/g" -e "s/cpp$/o/g"  -e "s/cc$/o/g" > $3
 # sql requests : file Base MUST be identified to get the proper object name:
 # odb/ddl.${BASE}/request.sql => odb/ddl.${BASE}/${BASE}_request.o
 grep "\.sql$" $2 | cut -d "@" -f2 | sed -e "s/sql$/o/" -e "s/\/ddl\.\(.*\)\//\/ddl\.\1\/\1_/" >> $3

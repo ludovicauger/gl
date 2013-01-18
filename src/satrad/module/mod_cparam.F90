@@ -39,9 +39,7 @@ MODULE MOD_CPARAM
   !
   ! Imported Type Definitions:
   use rttov_types, only : &  ! for coefficient structure
-    & rttov_coef,           &
-    & rttov_coef_scatt_ir,  &
-    & rttov_optpar_ir
+    & rttov_coefs
 
   Use parkind1, Only : jpim     ,jprb
   IMPLICIT NONE
@@ -55,10 +53,10 @@ MODULE MOD_CPARAM
 #endif
   Integer(Kind=jpim), PARAMETER :: jpch   = 8461     ! Max. no. of channels 
   Integer(Kind=jpim), PARAMETER :: jpchus = 8461     ! Max. no. of channels computed/call 
-  Integer(Kind=jpim), PARAMETER :: jpnsat = 50       ! Max no sensors to be used 
+  Integer(Kind=jpim), PARAMETER :: jpnsat = 60       ! Max no sensors to be used 
   !----------------------------------------------------------------------
   !Global parameters normally not changed by users
-  Integer(Kind=jpim), PARAMETER :: jplev  = 43       ! No. of pressure levels
+  Integer(Kind=jpim), PARAMETER :: jplev  = 44       ! No. of pressure levels
   Integer(Kind=jpim), PARAMETER :: jpnav  =  8       ! No. of profile variables
   Integer(Kind=jpim), PARAMETER :: jpnsav =  5       ! No. of surface air variables
   Integer(Kind=jpim), PARAMETER :: jpnssv =  6       ! No. of skin variables
@@ -87,9 +85,9 @@ MODULE MOD_CPARAM
   Integer(Kind=jpim) :: njpcofo     ! Ozone coeffs (max)
   Integer(Kind=jpim) :: nmwcldtop   ! Upper level for lwp calcs
 
-  type( rttov_coef ), target :: coef(jpnsat)         ! coefficients 
-  type( rttov_coef_scatt_ir ), target :: coef_scatt_ir(jpnsat)
-  type( rttov_optpar_ir)    , target :: optp(jpnsat)
+  type( rttov_coefs ), target :: coef(jpnsat)    ! combined coefficients 
+
+  Real(Kind=jprb), parameter  :: default_ocean_salinity = 35.0_JPRB  ! in %o
 
   !-----End of header----------------------------------------------------
 

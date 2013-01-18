@@ -36,6 +36,7 @@ SUBROUTINE SUGRXFU(KFILE)
 !     Modifications.
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -45,7 +46,7 @@ USE YOMCT0   , ONLY : LRPLANE
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMXFU   , ONLY : NFDXFU   ,NTYPXFU  ,TYPE_XFU
 USE YOMXFUB  , ONLY : XFUBUF
-USE YOMGC    , ONLY : GM
+USE YOMGC    , ONLY : YRGSGEOM_NB
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE 
@@ -92,7 +93,7 @@ CALL RDPXFA(ZFIELD,CLPREF,ILEV,CLSUFF,NFDXFU,IFILE)
 !           --------------------
 
 IF (LRPLANE) THEN
-  Z1SGM(1:NGPTOT)=1.0_JPRB/GM(1:NGPTOT)
+  Z1SGM(1:NGPTOT)=1.0_JPRB/YRGSGEOM_NB%GM(1:NGPTOT)
   DO JF=1,NFDXFU
     IF (IPAR(JF) == 1) THEN
       ZFIELD(1:NGPTOT,JF)=ZFIELD(1:NGPTOT,JF)*Z1SGM(1:NGPTOT)

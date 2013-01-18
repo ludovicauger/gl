@@ -57,7 +57,7 @@ egrep "(\.h$|\.inc$)" input_list.loc > headers_list
 if [ -s headers_list ] ; then
 # prepare list of intfb projects:
   touch $WORKING_DIR/vob_list
-  for vob in $INTFBLIST ; do
+  for vob in $INTFB_ALL_LIST ; do
     echo $vob >> $WORKING_DIR/vob_list
   done
 # Remove out-of-date object file :
@@ -178,14 +178,14 @@ if [ -s c_list ] ; then
 fi
 
 # Select C++ code :
-grep "\.cpp$" input_list.loc > c_list
+egrep "(\.cpp$|\.cc$)" input_list.loc > c_list
 if [ -s c_list ] ; then
   cd $MKMAIN
   i=-1
   for element in $(cat $WORKING_DIR/c_list) ; do
 #   Define characteristics :
     file=$(echo $element | cut -d"@" -f2)
-    object=$(echo $file | sed -e "s/cpp$/o/")
+    object=$(echo $file | sed -e "s/cpp$/o/" -e "s/cc$/o/")
 #   Remove out-of-date object file :
     if [ -f $object ] ; then
       find $(dirname $file) -name "$(basename $file)" -newer "$object" -exec \rm -f $object \; 2> /dev/null

@@ -45,6 +45,7 @@
       LOGICAL             :: LREJECT    
     
 !*  set parameters for pre-screening
+      CALL BUFR_ALLOC
       IUNIT  = 1
       IOUNIT = 2
 

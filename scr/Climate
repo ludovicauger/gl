@@ -26,7 +26,6 @@ LNLON=${2?"Give NLON in config_exp.h before running Climate"}
 LNLAT=${3?"Give NLAT in config_exp.h before running Climate"}
 LNSMAX_LINE=${4?"Give NSMAX_LINE in config_exp.h before running Climate"}
 LNMSMAX_LINE=${5?"Give NMSMAX_LINE in config_exp.h before running Climate"}
-LNOEXTZ=${6-.false.}
 
 ##########################################
 # Check if the climate file(s) exist     #
@@ -150,7 +149,6 @@ cat << EOF > nam923_smoothing_description
    NDLUXG=$NDLUXG,
    NFLEVG=1,
    NMSMAX=$LNMSMAX_LINE
-   LNOEXTZ=$LNOEXTZ,
  /
  &NAMGEM
    NHTYP=0,
@@ -190,7 +188,6 @@ cat << EOF > nam923_description
    NDLUXG=$NDLUXG,
    NFLEVG=1,
    NMSMAX=$LNMSMAX_LINE,
-   LNOEXTZ=$LNOEXTZ,
  /
  &NAMGEM
    NHTYP=0,
@@ -294,6 +291,8 @@ ln -sf ${cdb1}/Dh_over_Dx_Dh_over_Dy  Dh_over_Dx_Dh_over_Dy
 ln -sf ${cdb1}/Dh_over_Dx_square      Dh_over_Dx_square
 ln -sf ${cdb1}/Dh_over_Dy_square      Dh_over_Dy_square
 ln -sf ${cdb1}/Hmax-HxH-Hmin_ov4      Hmax-HxH-Hmin_ov4
+ln -sf $HM_LIB/const/rrtm_const/MCICA MCICA
+ln -sf $HM_LIB/const/rrtm_const/RADSRTM RADSRTM
 
 cp nam923_1_smoothing fort.4
 Cat_logs fort.4

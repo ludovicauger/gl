@@ -1,9 +1,11 @@
 SUBROUTINE SPCSI(&
  ! --- INPUT -----------------------------------------------------------------
- & KM,KMLOC,KSTA,KEND,LDONEM,PSPAUXG, &
+ & KM,KMLOC,KSTA,KEND,LDONEM, &
  ! --- INOUT -----------------------------------------------------------------
  & PSPVORG,PSPDIVG,PSPTG,PSPSPG, &
- & PSPTNDSI_VORG,PSPTNDSI_DIVG,PSPTNDSI_TG)
+ & PSPTNDSI_VORG,PSPTNDSI_DIVG,PSPTNDSI_TG, &
+ ! --- INPUT OPTIONAL --------------------------------------------------------               
+ & PSPAUXG)                                                                      
 
 !**** *SPCSI* - SPECTRAL SPACE SEMI-IMPLICIT COMPUTATIONS FOR HYD MODEL.
 
@@ -54,6 +56,7 @@ SUBROUTINE SPCSI(&
 !      F. Voitus: add DDH diagnostics.
 !      T.Wilhelmsson 09-09-25: Remove LFULLM requirement for LIMPF
 !      K. Yessad (Feb 2012): tests on LL3D, LLDOSI in the caller, simplifications.
+!      P. Marguinaud (Nov 2012): Fix unallocated array arguments
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB
@@ -77,7 +80,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KMLOC
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 LOGICAL           ,INTENT(IN)    :: LDONEM 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPAUXG(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPVORG(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDIVG(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTG(:,:) 
@@ -85,6 +87,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPG(:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTNDSI_VORG(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTNDSI_DIVG(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTNDSI_TG(:,:)
+REAL(KIND=JPRB)   ,INTENT(IN), OPTIONAL :: PSPAUXG(:,:) 
 
 !     ------------------------------------------------------------------
 

@@ -5,7 +5,9 @@ MODULE MODD_DIAG_IN_RUN
 !
 IMPLICIT NONE
 
-LOGICAL                             :: LDIAG_IN_RUN   ! flag for diagnostics
+SAVE
+
+LOGICAL                             :: LDIAG_IN_RUN=.FALSE.   ! flag for diagnostics
 !
 REAL, DIMENSION(:,:),   ALLOCATABLE :: XCURRENT_RN    ! net radiation
 REAL, DIMENSION(:,:),   ALLOCATABLE :: XCURRENT_H     ! sensible heat flux

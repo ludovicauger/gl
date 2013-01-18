@@ -67,11 +67,26 @@ if [ -s included_C ] ; then
     fi
   done
 fi
+# Headers can be included from sub-directories :
+find $MKMAIN -name "*.h" -o -name "*.c" \
+ | xargs grep -h '[ ]*[^I]*[#]\{0,1\}include[ ]*[^I]*\.[hc]"' | grep "/" \
+ | cut -d '"' -f2 | sed "s/\/[^\/]*\.[hc]//" | egrep -v "(\.h$|\.c$)" | sort -u > included_dirs
+if [ -s included_dirs ] ; then
+  for dir in $(cat included_dirs) ; do
+    for absdir in $(cat $1 | egrep "(\.h$|\.c$)"| sed "s/\/[^\/]*\.[hc]//" | sort -u | grep ".*/${dir}") ; do
+      vob=$(echo $absdir | cut -d "/" -f1)
+      mkdir -p $MKMAIN/.include/$vob/headers/$(echo $sdir | cut -d "/" -f1)
+      if [ ! -h $MKMAIN/.include/$vob/headers/$(echo $sdir | cut -d "/" -f1) ] ; then
+        \ln -s ../../../$absdir $MKMAIN/.include/$vob/headers/$(echo $sdir | cut -d "/" -f1)
+      fi
+    done
+  done
+fi
 \mv incpath $MKTOP/.incpath.local
 #
 # Local source paths :
 # ------------------
-egrep "(\.F90$|\.F$|\.f90$|\.f$|\.c$|\.cpp$|\.mnh$|\.MNH$)" $1 | sed -e "s/\/[^/]*$//" | sort -u > $MKTOP/.srcpath
+egrep "(\.F90$|\.F$|\.f90$|\.f$|\.c$|\.cpp$|\.cc$|\.mnh$|\.MNH$)" $1 | sed -e "s/\/[^/]*$//" | sort -u > $MKTOP/.srcpath
 #
 if [ $ICS_ECHO -gt 1 ] ; then
   echo Include path :

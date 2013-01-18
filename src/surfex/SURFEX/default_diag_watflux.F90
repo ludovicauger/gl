@@ -1,6 +1,6 @@
 !     #########
-      SUBROUTINE DEFAULT_DIAG_WATFLUX(K2M,OSURF_BUDGET,ORAD_BUDGET,PDIAG_TSTEP, &
-                                        OSURF_BUDGETC,ORESET_BUDGETC              )  
+      SUBROUTINE DEFAULT_DIAG_WATFLUX(K2M,OSURF_BUDGET,O2M_MIN_ZS,ORAD_BUDGET,OCOEF,OSURF_VARS,&
+                                      OSURF_BUDGETC,ORESET_BUDGETC,PDIAG_TSTEP                )  
 !     ########################################################################
 !
 !!****  *DEFAULT_DIAG_WATFLUX* - routine to set default values for the choice of diagnostics
@@ -48,10 +48,13 @@ IMPLICIT NONE
 !
 INTEGER,  INTENT(OUT) :: K2M           ! flag for operational 2m quantities
 LOGICAL,  INTENT(OUT) :: OSURF_BUDGET  ! flag for surface budget
+LOGICAL,  INTENT(OUT) :: O2M_MIN_ZS
 LOGICAL,  INTENT(OUT) :: ORAD_BUDGET   ! flag for radiative budget
-REAL,     INTENT(OUT) :: PDIAG_TSTEP   ! time-step for writing
+LOGICAL,  INTENT(OUT) :: OCOEF
+LOGICAL,  INTENT(OUT) :: OSURF_VARS
 LOGICAL,  INTENT(OUT) :: OSURF_BUDGETC ! flag for cumulated surface budget
 LOGICAL,  INTENT(OUT) :: ORESET_BUDGETC! flag for cumulated surface budget
+REAL,     INTENT(OUT) :: PDIAG_TSTEP   ! time-step for writing
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*       0.2   Declarations of local variables
@@ -62,10 +65,18 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DEFAULT_DIAG_WATFLUX',0,ZHOOK_HANDLE)
 K2M = 0
 OSURF_BUDGET = .FALSE.
+!
+O2M_MIN_ZS   = .FALSE.
+!
 ORAD_BUDGET  = .FALSE.
-PDIAG_TSTEP  = XUNDEF
+!
+OCOEF        = .FALSE.
+OSURF_VARS   = .FALSE.
+!
 OSURF_BUDGETC= .FALSE.
 ORESET_BUDGETC= .FALSE.
+!
+PDIAG_TSTEP  = XUNDEF
 IF (LHOOK) CALL DR_HOOK('DEFAULT_DIAG_WATFLUX',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------

@@ -154,12 +154,12 @@ USE MODD_PACK_DIAG_ISBA, ONLY : XP_Z0EFF, XP_Z0_WITH_SNOW, XP_Z0H_WITH_SNOW,   &
 !                         
 USE MODD_PACK_CH_ISBA,   ONLY : XP_SOILRC_SO2, XP_SOILRC_O3, XP_DEP
 
-USE MODD_CH_ISBA_n,      ONLY : CSV, CCH_DRY_DEP, LCH_BIO_FLUX, XDEP,           &
-                                  NBEQ, NSV_CHSBEG, NSV_CHSEND, NBEQ,             &
+USE MODD_CH_ISBA_n,      ONLY : CSV, CCH_DRY_DEP, LCH_BIO_FLUX, XDEP,             &
+                                  NBEQ, NSV_CHSBEG, NSV_CHSEND,                   &
                                   NSV_DSTBEG, NSV_DSTEND, NAEREQ, NDSTEQ, NSLTEQ, &
                                   NSV_AERBEG, NSV_AEREND, NSV_SLTBEG, NSV_SLTEND  
 USE MODD_DATA_COVER_PAR, ONLY : NVT_NO, NVT_ROCK
-
+!
 USE MODD_AGRI,           ONLY : LAGRIP
 USE MODD_DEEPSOIL,       ONLY : LDEEPSOIL
 !
@@ -990,23 +990,23 @@ IF(NDSTEQ>0)THEN
             )  
 
 !Modify fluxes due to dry deposition, we introduce a negative flux where dust is lost
-  CALL DSLT_DEP(PSV(:,NSV_DSTBEG:NSV_DSTEND), PSFTS(:,NSV_DSTBEG:NSV_DSTEND),   &
-                ZP_USTAR, XP_RESA, PTA, PRHOA, XEMISSIG_DST, XEMISRADIUS_DST,   &
-                JPMODE_DST, XDENSITY_DST, XMOLARWEIGHT_DST, ZCONVERTFACM0_DST,  &
-                ZCONVERTFACM6_DST, ZCONVERTFACM3_DST, LVARSIG_DST, LRGFIX_DST,  &
+  CALL DSLT_DEP(ZP_SV(:,NSV_DSTBEG:NSV_DSTEND), ZP_SFTS(:,NSV_DSTBEG:NSV_DSTEND), &
+                ZP_USTAR, XP_RESA, ZP_TA, ZP_RHOA, XEMISSIG_DST, XEMISRADIUS_DST, &
+                JPMODE_DST, XDENSITY_DST, XMOLARWEIGHT_DST, ZCONVERTFACM0_DST,    &
+                ZCONVERTFACM6_DST, ZCONVERTFACM3_DST, LVARSIG_DST, LRGFIX_DST,    &
                 CVERMOD  )
 
  !Transfer these fluxes to fluxes understandable by all moments
-  CALL MASSFLUX2MOMENTFLUX(         &
-    PSFTS(:,NSV_DSTBEG:NSV_DSTEND), & !I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
-    PRHOA,                          & !I [kg/m3] air density
-    XEMISRADIUS_DST,                &!I [um] emitted radius for the modes (max 3)
-    XEMISSIG_DST,                   &!I [-] emitted sigma for the different modes (max 3)
-    NDSTMDE,                        &
-    ZCONVERTFACM0_DST,              &
-    ZCONVERTFACM6_DST,              &
-    ZCONVERTFACM3_DST,              &
-    LVARSIG_DST, LRGFIX_DST         )   
+  CALL MASSFLUX2MOMENTFLUX(           &
+    ZP_SFTS(:,NSV_DSTBEG:NSV_DSTEND), & !I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
+    ZP_RHOA,                          & !I [kg/m3] air density
+    XEMISRADIUS_DST,                  &!I [um] emitted radius for the modes (max 3)
+    XEMISSIG_DST,                     &!I [-] emitted sigma for the different modes (max 3)
+    NDSTMDE,                          &
+    ZCONVERTFACM0_DST,                &
+    ZCONVERTFACM6_DST,                &
+    ZCONVERTFACM3_DST,                &
+    LVARSIG_DST, LRGFIX_DST           )   
 
 ENDIF !Check on CDSTYN
 !
@@ -1015,21 +1015,21 @@ ENDIF !Check on CDSTYN
 ! --------------------------------------------------------------------------------------
 !
 IF (NSLTEQ>0) THEN
-  CALL DSLT_DEP(PSV(:,NSV_SLTBEG:NSV_SLTEND), PSFTS(:,NSV_SLTBEG:NSV_SLTEND),   &
-                ZP_USTAR, XP_RESA, PTA, PRHOA, XEMISSIG_SLT, XEMISRADIUS_SLT,   &
-                JPMODE_SLT, XDENSITY_SLT, XMOLARWEIGHT_SLT, ZCONVERTFACM0_SLT,  &
-                ZCONVERTFACM6_SLT, ZCONVERTFACM3_SLT, LVARSIG_SLT, LRGFIX_SLT,  &
+  CALL DSLT_DEP(ZP_SV(:,NSV_SLTBEG:NSV_SLTEND), ZP_SFTS(:,NSV_SLTBEG:NSV_SLTEND), &
+                ZP_USTAR, XP_RESA, ZP_TA, ZP_RHOA, XEMISSIG_SLT, XEMISRADIUS_SLT, &
+                JPMODE_SLT, XDENSITY_SLT, XMOLARWEIGHT_SLT, ZCONVERTFACM0_SLT,    &
+                ZCONVERTFACM6_SLT, ZCONVERTFACM3_SLT, LVARSIG_SLT, LRGFIX_SLT,    &
                 CVERMOD  )  
 
-  CALL MASSFLUX2MOMENTFLUX(         &
-    PSFTS(:,NSV_SLTBEG:NSV_SLTEND), & !I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
-    PRHOA,                          & !I [kg/m3] air density
-    XEMISRADIUS_SLT,                &!I [um] emitted radius for the modes (max 3)
-    XEMISSIG_SLT,                   &!I [-] emitted sigma for the different modes (max 3)
-    NSLTMDE,                        &
-    ZCONVERTFACM0_SLT,              &
-    ZCONVERTFACM6_SLT,              &
-    ZCONVERTFACM3_SLT,              &
+  CALL MASSFLUX2MOMENTFLUX(           &
+    ZP_SFTS(:,NSV_SLTBEG:NSV_SLTEND), & !I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
+    ZP_RHOA,                          & !I [kg/m3] air density
+    XEMISRADIUS_SLT,                  &!I [um] emitted radius for the modes (max 3)
+    XEMISSIG_SLT,                     &!I [-] emitted sigma for the different modes (max 3)
+    NSLTMDE,                          &
+    ZCONVERTFACM0_SLT,                &
+    ZCONVERTFACM6_SLT,                &
+    ZCONVERTFACM3_SLT,                &
     LVARSIG_SLT, LRGFIX_SLT         ) 
 ENDIF !Check on CSLTYN
 !
@@ -1140,7 +1140,7 @@ ENDIF
 !
 ! Get output dust flux if we are calculating dust
 IF (NDSTMDE .GE. 1) IMOMENT = INT(IDST / NDSTMDE)
-IF (NBEQ>0) THEN
+IF (NDSTEQ>0) THEN
   DO JSV = 1,NDSTMDE
     IF (IMOMENT == 1) THEN
       XSFDST(:,JSV,JPATCH)=ZSFTS_TILE(:,NDST_MDEBEG+JSV-1,JPATCH)

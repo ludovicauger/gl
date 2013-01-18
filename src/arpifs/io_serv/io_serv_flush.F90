@@ -1,4 +1,13 @@
 SUBROUTINE IO_SERV_FLUSH (YDIOS)
+
+!**** *IO_SERV_FLUSH*  - Flush pending messages (model side)
+
+!     Author. 
+!     ------- 
+!      Philippe Marguinaud *METEO FRANCE* 
+!      Original : 01-01-2011
+
+
 USE PARKIND1,   ONLY : JPIM, JPRB
 USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
 USE YOMIO_SERV, ONLY : IO_SERV,                        &
@@ -28,8 +37,10 @@ IF (YDIOS%NIO_SERV_METHOD == NIO_SERV_SEND_NON_BLOCKING_STD) THEN
   
   DO WHILE (YDIOS%NIO_SERV_BUF_CURSIZE > 0)
 
+! Wait for some message to be delivered
     CALL IO_SERV_RECLAIM_BUF_SPACE (YDIOS, .TRUE., IPENDING)
 
+! Free buffer data
     DO IREQ = IPENDING+1, YDIOS%NIO_SERV_BUF_CURSIZE
 
       IF (YDIOS%LDBUG) THEN
@@ -49,7 +60,6 @@ IF (YDIOS%NIO_SERV_METHOD == NIO_SERV_SEND_NON_BLOCKING_STD) THEN
   IF (YDIOS%LDBUG .AND. LLFLUSH) THEN
     CALL IO_SERV_LOG (YDIOS, "flush", 2_JPIM)
   ENDIF
-  
 
 ENDIF
 

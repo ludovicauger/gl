@@ -42,7 +42,7 @@ C
         LFI%LTAMLG=.FALSE.
         LFI%LTAMEG=.TRUE.
         LFI%LMISOP=.FALSE.
-COV        LFI%LFRANC=.TRUE.
+!        LFI%LFRANC=.TRUE.
         LFI%LFRANC=.FALSE.
         LFI%LERFAT(0)=.TRUE.
         LFI%NIVMES(0)=0

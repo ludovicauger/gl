@@ -115,9 +115,9 @@ fi
 
 
 # selective namelists
-LFPOS=F
+NFPOS=0
 if [ $INLINE_FULLPOS == "yes" ]; then
-  LFPOS=T
+  NFPOS=1
   PF_OUT=$((3600/$TSTEP))		# Output PF-files every hour
 fi
 
@@ -144,7 +144,7 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/NSTDFI=NSTDFI/NSTDFI=$NSTDFI/g" \
     -e "s/LDIVONLY=LDIVONLY/LDIVONLY=$LDIVONLY/g" \
     -e "s/NFRPOS=NFRPOS/NFRPOS=$PF_OUT/g" \
-    -e "s/LFPOS=LFPOS/LFPOS=$LFPOS/g" \
+    -e "s/NFPOS=NFPOS/NFPOS=$NFPOS/g" \
     $NAMELIST > fort.4
 
 if [ $INLINE_FULLPOS == "yes" ]; then       # selective namelists
@@ -160,7 +160,12 @@ if [ $SURFACE = "surfex" ] ; then
 
    # Copy the surfex file
    cp $WRK/fc_start_sfx TEST.lfi
+   cp $CLIMDIR/PGD.lfi .
+   ln -sf $HM_CLDATA/PGD/*.bin .
 fi
+
+# Link RRTM files
+ln -s $HM_LIB/const/rrtm_const/* .
 
 #
 #

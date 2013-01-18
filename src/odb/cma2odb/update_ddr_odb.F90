@@ -14,6 +14,8 @@ USE YOMDB
 USE YOMCMA
 USE odb_module
 
+! P.Marguinaud : 07-Nov-2012 Fix unallocated array argument
+
 IMPLICIT NONE
 INTERFACE
 #include "setactivedb.h"
@@ -34,6 +36,7 @@ INTEGER(KIND=JPIM) :: tsl(0:NUM_TIME_SLOTS,2)
 INTEGER(KIND=JPIM) :: info(0)
 INTEGER(KIND=JPIM) :: lenddr, iret, jpool, ipoolno, numpools, glob_numpools
 INTEGER(KIND=JPIM), allocatable :: mypools(:)
+INTEGER(KIND=JPIM) :: mypools0(0)
 character(len=128) :: retrieval_name
 REAL(KIND=JPRB) :: zddr(NLENCD1+NLENCD2), zinfo(0)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -65,10 +68,10 @@ endif
 
 CALL setactivedb(cdname_out)
 
-CALL mypoolsdb(mypools, 0, glob_numpools)
+CALL mypoolsdb(mypools0, 0, glob_numpools)
 
 if (kpoolno <= 0) then
-  CALL mypoolsdb(mypools, 0, numpools)
+  CALL mypoolsdb(mypools0, 0, numpools)
   allocate(mypools(numpools))
   CALL mypoolsdb(mypools, size(mypools), numpools)
 else

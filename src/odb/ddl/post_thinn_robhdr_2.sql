@@ -27,7 +27,7 @@ CREATE VIEW post_thinn_robhdr_2 AS
      	 lat, lon,                     // r/o
          zenith,                       // r/o
          scanline@radiance             // r/o
-  FROM   timeslot_index, index, hdr, sat, radiance, atovs
+  FROM   timeslot_index, index, hdr, sat, radiance
   WHERE	 (report_status.passive@hdr + report_status.rejected@hdr + report_status.blacklisted@hdr == 0)
     AND  (obstype = $satem)
     AND  (codetype = $atovs)

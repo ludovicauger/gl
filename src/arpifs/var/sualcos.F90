@@ -22,6 +22,8 @@ SUBROUTINE SUALCOS
 !      V. Guidard    01-Apr-2004 bugfix on FUVB + add Jk event
 !      R. El Khatib: 31-Aug-2007 Remove NVATOVV from allocations
 !      Y.Tremolet    29-May-2008 Print Jo table by bins
+!      A. Geer          22-Nov-2010 Event summary table
+!     G. De Chiara     22-Feb-2012  Move JOT allocation for SCATT obs to suscat 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -32,16 +34,16 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCMA   , ONLY : NMXOTP
 USE YOMDIMO  , ONLY : NOBTOT
 USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LOBSC1   ,&
- & LSIMOB   ,LALLOPR  ,LELAM   ,LOBS
-USE YOMCOSJO , ONLY : JOT      ,NJOTTSZ  ,NJOTISZ, FJOS, NPRTBINS
+ & LSIMOB   ,LALLOPR  ,LELAM   ,LOBS, LSCREEN
+USE YOMCOSJO , ONLY : JOT      ,NJOTTSZ  ,NJOTISZ, FJOS, NPRTBINS, JPST
 USE YOMCOSJC , ONLY : FJCCOST  ,RINCLJC
 USE YOMCOSJR , ONLY : FALTSEL  ,FSURSEL  ,FSPALT   ,FSPSUR
 USE YEMCOSJR , ONLY : FUVB     ,FUVBSEL
 USE YOMMP    , ONLY : NPSP
 USE YOMVAR   , ONLY : LAVARC
-USE YOMCOCTP , ONLY : CCMOOTP  ,CCMOCTP  ,MNOCTP   ,NSATOB   ,NSATEM, &
- & NLIMB  
+USE YOMCOCTP , ONLY : CCMOOTP, CCMOCTP, MNOCTP, NSATOB, NSATEM, NLIMB, NSCATT  
 USE YEMJK    , ONLY : LEJK
+USE YOMNMEV  , ONLY : NODEV1
 USE YOMMODEL_ERROR, ONLY: N_COUPLED_WINDOWS
 
 IMPLICIT NONE
@@ -51,7 +53,7 @@ INTEGER(KIND=JPIM) :: IU,ICDTYP,IOBTYP,INOCTP,IDUM
 INTEGER(KIND=JPIM) :: JOTP,JCTP,JOTPNEW,JCTPNEW
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "cmoctmap.intfb.h"
+#include "cmoctmap_inv.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -78,7 +80,9 @@ IF((.NOT.LSIMOB.AND.NCONF/100 == 1).OR.NCONF/100 == 7 &
   write(nulout,*)'SUALCOS: NPRTBINS=',NPRTBINS
 
   NJOTTSZ = 0
-  NJOTISZ = 2*JPXVAR+3*JPXVAR*NPRTBINS
+  NJOTISZ = 2*JPXVAR+4*JPXVAR*NPRTBINS
+  IF (LSCREEN) NJOTISZ = NJOTISZ + JPXVAR*NODEV1+JPXVAR*JPST
+
   JOT(:)%size=0
 
   IF(LOBS) THEN
@@ -87,9 +91,10 @@ IF((.NOT.LSIMOB.AND.NCONF/100 == 1).OR.NCONF/100 == 7 &
     DO WHILE(JOTP<=NMXOTP)
       JOTPNEW=JOTP
       IDUM=1
-      CALL CMOCTMAP('SQTOCODE',NULOUT,IOBTYP,ICDTYP,JOTPNEW,IDUM)
+      CALL CMOCTMAP_INV('SQTOCODE',NULOUT,IOBTYP,ICDTYP,JOTPNEW,IDUM)
       JOT(IOBTYP)%name=CCMOOTP(IOBTYP)
-      IF(.NOT.(IOBTYP == NSATEM .OR. IOBTYP == NSATOB .OR. IOBTYP == NLIMB))THEN
+      IF(.NOT.(IOBTYP == NSATEM  .OR. IOBTYP == NSATOB .OR. &
+            &  IOBTYP == NLIMB  .OR. IOBTYP == NSCATT))THEN
         INOCTP=MNOCTP(IOBTYP)
         ALLOCATE(JOT(IOBTYP)%jost(INOCTP))
         JOT(IOBTYP)%size=INOCTP
@@ -99,11 +104,13 @@ IF((.NOT.LSIMOB.AND.NCONF/100 == 1).OR.NCONF/100 == 7 &
         JCTP=1
         DO WHILE(JCTP<=INOCTP)
           JCTPNEW=JCTP
-          CALL CMOCTMAP('SQTOCODE',NULOUT,IOBTYP,ICDTYP,JOTPNEW,JCTPNEW)
+          CALL CMOCTMAP_INV('SQTOCODE',NULOUT,IOBTYP,ICDTYP,JOTPNEW,JCTPNEW)
 
           write(nulout,*)'SUALCOS: Allocate Jo Table,JPXVAR,NPRTBINS=',JPXVAR,NPRTBINS
           ALLOCATE(JOT(IOBTYP)%jost(JCTP)%cost (JPXVAR,NPRTBINS))
           ALLOCATE(JOT(IOBTYP)%jost(JCTP)%count(JPXVAR,NPRTBINS))
+          ALLOCATE(JOT(IOBTYP)%jost(JCTP)%countall(JPXVAR,NPRTBINS))
+          ALLOCATE(JOT(IOBTYP)%jost(JCTP)%event1(JPXVAR,NODEV1))
           ALLOCATE(JOT(IOBTYP)%jost(JCTP)%obimpact(JPXVAR,NPRTBINS))
 
           JOT(IOBTYP)%jost(JCTP)%sname    = CCMOCTP(ICDTYP)
@@ -112,7 +119,10 @@ IF((.NOT.LSIMOB.AND.NCONF/100 == 1).OR.NCONF/100 == 7 &
           JOT(IOBTYP)%jost(JCTP)%bgerr(:) = 0.0_JPRB
           JOT(IOBTYP)%jost(JCTP)%obimpact(:,:) = 0.0_JPRB
           JOT(IOBTYP)%jost(JCTP)%count(:,:) = 0
+          JOT(IOBTYP)%jost(JCTP)%countall(:,:) = 0
           JOT(IOBTYP)%jost(JCTP)%codetype = ICDTYP
+          JOT(IOBTYP)%jost(JCTP)%status(:,:) = 0
+          JOT(IOBTYP)%jost(JCTP)%event1(:,:) = 0
           IF(JCTPNEW==JCTP)THEN
             JCTP=JCTP+1
           ELSE

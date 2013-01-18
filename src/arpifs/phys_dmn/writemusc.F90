@@ -33,17 +33,19 @@ SUBROUTINE WRITEMUSC( KIDIA  , KFDIA  , KLON   ,&
  & PCLCC  , PCAPE  , KCLPH  , PCLPH  , PUGST  , PVGST  ,&
  & CDLOCK ) 
 
-!
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMGEM   , ONLY : VETAH    ,VETAF    ,VAH  ,VBH
+USE YOMGEM   , ONLY : YRVETA   
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,RSTATI
 USE YOMPHY   , ONLY : LCONDWT  ,LSNV  ,LSOLV, LRAYFM, LECT, LECTFL, &
                    &LPROCLD,LVGSN
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMCST   
+USE YOMCST   , ONLY : RPI, RG, RCPD, RKAPPA, RETV, RATM, RTT, &
+                   &RLVTT, RCPV, RCW, RLSTT, RCS, RALPW, RBETW, &
+                   &RGAMW, RALPS, RBETS, RGAMS, RALPD, RBETD, &
+                   &RGAMD, RV 
 USE YOMPHY0  , ONLY : VKARMN
 USE YOMCT0   , ONLY : LAROME
 
@@ -79,9 +81,9 @@ USE YOMCT0   , ONLY : LAROME
 !     --------------
 !     Original :97-02-01
 !     Modified for MUSC 2008-04-23 Eric BAZILE
-
+!     F. Kocaman 2011-10-04 : CY38 cleaning
 !     ------------------------------------------------------------------
-!
+
 
 IMPLICIT NONE
 
@@ -158,7 +160,7 @@ CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK
 ! ----------------------------------------------
 ! Postprocessing fields
 ! ----------------------------------------------
-!
+
 REAL(KIND=JPRB) :: ZW(KLON,KLEV)
 REAL(KIND=JPRB) :: ZVENT(KLON,KLEV),ZDIRVENT(KLON,KLEV)
 REAL(KIND=JPRB) :: ZVENTCLS(KLON),ZDIRCLS(KLON)
@@ -196,7 +198,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrscmr.intfb.h"
 #include "fcttrm.h"
 ! * basic dimensioning (levels, time, vertical structure functions ...)
-!
+
 IF (LHOOK) CALL DR_HOOK('WRITEMUSC',0,ZHOOK_HANDLE)
 
 IF(CDLOCK /= 'WRITEMUSC') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
@@ -227,9 +229,9 @@ CALL LFAECRI(IUSCM,'NSSSSS',NSSSSS,1)
 CALL LFAECRI(IUSCM,'KCLPH',KCLPH(2),1)
 CALL LFAECRR(IUSCM,'RSTATI',RSTATI,1)
 
-!
+
 ! * prognostic fields at time
-!
+
 CALL WRSCMR(IUSCM,'PU',PU,KLON,KLEV)
 CALL WRSCMR(IUSCM,'PV',PV,KLON,KLEV)
 ZVENT(:,:)=SQRT(PU(:,:)**2+PV(:,:)**2)
@@ -251,11 +253,11 @@ CALL WRSCMR(IUSCM,'PT',PT,KLON,KLEV)
 CALL WRSCMR(IUSCM,'PQ',PQ,KLON,KLEV)
 ZH(:,:)=PCP(:,:)*PT(:,:)+PAPHIF(:,:) 
 CALL WRSCMR(IUSCM,'ZH',ZH,KLON,KLEV)
-!
+
 !-------------------------------------------------
 ! Compute theta, theta_v and theta_vl.
 !-------------------------------------------------
-!
+
 do jlon=kidia,kfdia
 do jlev=ktdia,klev
    ztheta(jlon,jlev)=theta(paprsf(jlon,jlev),pt(jlon,jlev))
@@ -308,7 +310,7 @@ IF (LCONDWT.OR.LECMWF.OR.LAROME) THEN
   ENDIF
 ENDIF
 ! * dimensions used in physics
-!
+
 CALL LFAECRI(IUSCM,'KGL1',KGL1,1)
 CALL LFAECRI(IUSCM,'KGL2',KGL2,1)
 CALL LFAECRI(IUSCM,'KSGST',KSGST,1)
@@ -318,7 +320,7 @@ CALL ECR1D(IUSCM,'PMU0',PMU0,1,KLON)
 CALL ECR1D(IUSCM,'PGEMU',PGEMU,1,KLON)
 CALL ECR1D(IUSCM,'PGELAM',PGELAM,1,KLON)
 ! * input parameters for physics
-!
+
 CALL WRSCMR(IUSCM,'PAPHI',PAPHI,KLON,KLEV+1)
 CALL WRSCMR(IUSCM,'PAPRS',PAPRS,KLON,KLEV+1)
 CALL WRSCMR(IUSCM,'PAPHIF',PAPHIF,KLON,KLEV)
@@ -354,12 +356,12 @@ CALL WRSCMR(IUSCM,'PR',PR,KLON,KLEV)
 !-------------------------------------------------
 ! Vertical velocity in pressure coordinate: omega/P (Pa/s).
 !-------------------------------------------------
-!
+
 CALL WRSCMR(IUSCM,'PVERVEL',PVERVEL,KLON,KLEV)
 !-------------------------------------------------
 ! Vertical velocity w (m/s).
 !-------------------------------------------------
-!
+
 DO JLEV=1,KLEV
 DO JLON=1,KLON
    ZW(JLON,JLEV)=-PR(JLON,JLEV)*PT(JLON,JLEV)/RG*PVERVEL(JLON,JLEV)
@@ -375,7 +377,7 @@ CALL WRSCMR(IUSCM,'ZOMEGA',ZW,KLON,KLEV)
 !-------------------------------------------------
 ! ECMWF radiation.
 !-------------------------------------------------
-!
+
 IF( LECMWF.OR.LRAYFM ) THEN
   CALL WRSCMR(IUSCM,'PEMTD',PEMTD,KLON,KLEV+1)
   CALL WRSCMR(IUSCM,'PEMTU',PEMTU,KLON,KLEV+1)
@@ -419,11 +421,11 @@ IF (.NOT.LAROME) THEN
    CALL ECR1D(IUSCM,'PCLPH',PCLPH,1,KLON)
    CALL ECR1D(IUSCM,'PRHCLS',PRHCLS,1,KLON)
 ENDIF
-!
+
 !-------------------------------------------------
 ! Perform some vertical integrals.
 !-------------------------------------------------
-!
+
 do jlon=kidia,kfdia
    zect_int(jlon)=0._JPRB
    do jlev=ktdia,klev
@@ -573,10 +575,10 @@ IF (.NOT.LAROME) THEN
   CALL ECR1D(IUSCM,'PCAPE',PCAPE,1,KLON)
   CALL ECR1D(IUSCM,'PUGST',PUGST,1,KLON)
   CALL ECR1D(IUSCM,'PVGST',PVGST,1,KLON)
-  CALL LFAECRR(IUSCM,'VETAH',VETAH,KLEV+1)
-  CALL LFAECRR(IUSCM,'VETAF',VETAF,KLEV+2)
+  CALL LFAECRR(IUSCM,'VETAH',YRVETA%VETAH,KLEV+1)
+  CALL LFAECRR(IUSCM,'VETAF',YRVETA%VETAF,KLEV+2)
 ! * surface variables time T (ARPEGE style)
-!
+
   CALL WRSCMR(IUSCM,'PTP',PTP,KLON,KCSS)
   CALL ECR1D(IUSCM,'PWL',PWL,1,KLON)
   CALL ECR1D(IUSCM,'PWP',PWP,1,KLON)
@@ -596,11 +598,11 @@ IF (.NOT.LAROME) THEN
    enddo
    CALL ECR1D(IUSCM,'ZHEATS',zheats,1,KLON)
 ENDIF
-!
+
 !-------------------------------------------------
 ! Surface values, to give as entry to the PBL depth computation.
 !-------------------------------------------------
-!
+
 ilev=klev+1
 CALL ECR1D(IUSCM,'THETAS',zthetas,1,KLON)
 zhcla=hcla(ilev,zthetavl,zelevation,'DINT')
@@ -608,7 +610,7 @@ CALL LFAECRR(IUSCM,'HCLA',zhcla,1)
 
 zhcla=hcla(ilev,zthetavl,zelevation,'AY1996')
 CALL LFAECRR(IUSCM,'HCLA_AY1996',zhcla,1)
-!
+
 !   Diagnostic pour GABLS : - ZBLHG : boundary layer height
 !                           - Surf. Potantial temperature flux  
 !                           - Monin-Obukhov length
@@ -664,7 +666,7 @@ ELSE
    CALL WRSCMR(IUSCM,'ZUPWP_dee',zupwp,KLON,KLEV+1)
    CALL WRSCMR(IUSCM,'ZVPWP_dee',zvpwp,KLON,KLEV+1)
    do jlon=kidia,kfdia
-   if (zheats(jlon).ne.0._JPRB) then
+   if (zheats(jlon) /= 0._JPRB) then
       zlmo(jlon)=-zustar(jlon)**3*PTCLS(JLON)/(VKARMN*RG*zheats(jlon))
    endif
    enddo
@@ -748,11 +750,11 @@ IF (.NOT.LAROME) THEN
    enddo
    CALL ECR1D(IUSCM,'ZBLHG',zblhg,1,KLON)
 ENDIF
-!
+
 !-------------------------------------------------
 ! Vertical mean of saturation deficit (thetaES - thetaE) between 0 and 15 km.
 !-------------------------------------------------
-!
+
 do jlon=kidia,kfdia
    zmean_sat_def(jlon)=0._JPRB
    zdeltapsg=0._JPRB
@@ -767,11 +769,11 @@ do jlon=kidia,kfdia
    zmean_sat_def(jlon)=zmean_sat_def(jlon)/zdeltapsg
 enddo
 CALL ECR1D(IUSCM,'SAT_DEF_0-15',zmean_sat_def,1,KLON) ! vertical mean of saturation deficit.
-!
+
 !-------------------------------------------------
 ! Vertical mean of saturation deficit (thetaES - thetaE) between 1 and 15 km.
 !-------------------------------------------------
-!
+
 do jlon=kidia,kfdia
    zmean_sat_def(jlon)=0._JPRB
    zdeltapsg=0._JPRB
@@ -787,11 +789,11 @@ do jlon=kidia,kfdia
    if (zdeltapsg/=0._JPRB) zmean_sat_def(jlon)=zmean_sat_def(jlon)/zdeltapsg
 enddo
 CALL ECR1D(IUSCM,'SAT_DEF_1-15',zmean_sat_def,1,KLON) ! vertical mean of saturation deficit.
-!
+
 !-------------------------------------------------
 ! Vertical mean of saturation deficit (thetaES - thetaE) between 2.5 and 4.5 km.
 !-------------------------------------------------
-!
+
 do jlon=kidia,kfdia
    zmean_sat_def(jlon)=0._JPRB
    zdeltapsg=0._JPRB
@@ -807,11 +809,11 @@ do jlon=kidia,kfdia
     if (zdeltapsg/=0._JPRB) zmean_sat_def(jlon)=zmean_sat_def(jlon)/zdeltapsg
 enddo
 CALL ECR1D(IUSCM,'SAT_DEF_2.5-4.5',zmean_sat_def,1,KLON) ! vertical mean of saturation deficit.
-!
+
 !-------------------------------------------------
 ! Vertical mean of saturation deficit (thetaES - thetaE) between 1.4 and 3.0 km.
 !-------------------------------------------------
-!
+
 do jlon=kidia,kfdia
    zmean_sat_def(jlon)=0._JPRB
    zdeltapsg=0._JPRB
@@ -827,11 +829,11 @@ do jlon=kidia,kfdia
    if (zdeltapsg/=0._JPRB) zmean_sat_def(jlon)=zmean_sat_def(jlon)/zdeltapsg
 enddo
 CALL ECR1D(IUSCM,'SAT_DEF_1.4-3',zmean_sat_def,1,KLON) ! vertical mean of saturation deficit.
-!
+
 !-------------------------------------------------
 ! Vertical mean of saturation deficit (qvsat - qv) between 0 and 15 km.
 !-------------------------------------------------
-!
+
 do jlon=kidia,kfdia
    zmean_sat_def(jlon)=0._JPRB
    zdeltapsg=0._JPRB
@@ -846,11 +848,11 @@ do jlon=kidia,kfdia
    if (zdeltapsg/=0._JPRB) zmean_sat_def(jlon)=zmean_sat_def(jlon)/zdeltapsg
 enddo
 CALL ECR1D(IUSCM,'SAT_DEF_QV_0-15',zmean_sat_def,1,KLON)
-!
+
 !-------------------------------------------------
 ! Vertical mean of saturation deficit (qvsat - qv) between 1 and 15 km.
 !-------------------------------------------------
-!
+
 do jlon=kidia,kfdia
    zmean_sat_def(jlon)=0._JPRB
    zdeltapsg=0._JPRB
@@ -865,11 +867,11 @@ do jlon=kidia,kfdia
    if (zdeltapsg/=0.) zmean_sat_def(jlon)=zmean_sat_def(jlon)/zdeltapsg
 enddo
 CALL ECR1D(IUSCM,'SAT_DEF_QV_1-15',zmean_sat_def,1,KLON)
-!
+
 !-------------------------------------------------
 ! Vertical mean of saturation deficit (qvsat - qv) between 2.5 and 4.5 km.
 !-------------------------------------------------
-!
+
 do jlon=kidia,kfdia
    zmean_sat_def(jlon)=0._JPRB
    zdeltapsg=0._JPRB
@@ -884,11 +886,11 @@ do jlon=kidia,kfdia
    if (zdeltapsg/=0._JPRB) zmean_sat_def(jlon)=zmean_sat_def(jlon)/zdeltapsg
 enddo
 CALL ECR1D(IUSCM,'SAT_DEF_QV_2.5-4.5',zmean_sat_def,1,KLON)
-!
+
 !-------------------------------------------------
 ! Vertical mean of saturation deficit (qvsat - qv) between 1.4 and 3 km.
 !-------------------------------------------------
-!
+
 do jlon=kidia,kfdia
    zmean_sat_def(jlon)=0._JPRB
    zdeltapsg=0._JPRB
@@ -903,11 +905,11 @@ do jlon=kidia,kfdia
    if (zdeltapsg/=0._JPRB) zmean_sat_def(jlon)=zmean_sat_def(jlon)/zdeltapsg
 enddo
 CALL ECR1D(IUSCM,'SAT_DEF_QV_1.4-3',zmean_sat_def,1,KLON)
-!
+
 !-------------------------------------------------
 ! Base and Top of PBL clouds 
 !-------------------------------------------------
-!
+
 do jlon=kidia,kfdia
    ztop(jlon)=0._JPRB
    zbase(jlon)=0._JPRB
@@ -933,6 +935,6 @@ enddo
 CALL ECR1D(IUSCM,'ZCLDTOP',ztop,1,KLON) 
 CALL ECR1D(IUSCM,'ZCLDBAS',zbase,1,KLON) 
 CALL ECR1D(IUSCM,'ZMAXFRAC',zmaxfrac,1,KLON) 
-!
+
 IF (LHOOK) CALL DR_HOOK('WRITEMUSC',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITEMUSC

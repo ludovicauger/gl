@@ -2,21 +2,17 @@ SUBROUTINE GPMKTEND(KST,KEND,PTSPHY,&
  & PUT1,PVT1 ,PTT1,&
  & PGFLT1,&
  & PUT9,PVT9 ,PTT9,&
- & PGFL,&
- & PL,PI,&
- & PR,PS)  
+ & PGFL)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC, YL, YI, YR, YS
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
  & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R
 USE YOMCST   , ONLY : RLVTT    ,RLSTT    ,RTT
-USE YOMSLPHY , ONLY : LSLPHY
 
 !**** *GPMKTEND - Convert t+dt values to tendencies 
 
@@ -70,10 +66,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT9(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PL(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PI(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PR(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PS(NPROMA,NFLEVG) 
 
 !     ------------------------------------------------------------------
 
@@ -110,23 +102,6 @@ DO JGFL=1,YGFL%NUMFLDS
     ENDDO
   ENDIF
 ENDDO
-
-!-----------------------------------------------------------------------
-! Overwrite PGFLT tendencies with calculation using linear interpolation
-! Done for cloud variables only - would be much better to implement an
-! attribute to demark cloud variables in GFL that are treated specially
-! in the semi-Lagrangian advection scheme
-!-----------------------------------------------------------------------
-IF ( LSLPHY ) THEN
-  DO JLEV=1,NFLEVG
-    DO JROF=KST,KEND
-      IF (YL%LT1) PGFLT1(JROF,JLEV,YL%MP1) = (PL(JROF,JLEV)-PGFL(JROF,JLEV,YL%MP9_PH))*ZTS_R
-      IF (YI%LT1) PGFLT1(JROF,JLEV,YI%MP1) = (PI(JROF,JLEV)-PGFL(JROF,JLEV,YI%MP9_PH))*ZTS_R
-      IF (YR%LT1) PGFLT1(JROF,JLEV,YR%MP1) = (PR(JROF,JLEV)-PGFL(JROF,JLEV,YR%MP9_PH))*ZTS_R
-      IF (YS%LT1) PGFLT1(JROF,JLEV,YS%MP1) = (PS(JROF,JLEV)-PGFL(JROF,JLEV,YS%MP9_PH))*ZTS_R
-    ENDDO
-  ENDDO
-ENDIF
 
 !     ------------------------------------------------------------------
 

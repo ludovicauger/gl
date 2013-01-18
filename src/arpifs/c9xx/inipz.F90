@@ -43,16 +43,15 @@ SUBROUTINE INIPZ(POCE,PSPCM,KPDG)
 ! Modified : 02-11-25 D. Giard  new formulation for extension zone
 ! Modified : 04-01-07 D. Giard  XPDS set to 0 by default
 ! Modified : 05-04-04 D. Giard  old ARPEGE cost function removed
-! Modified ; 16-12-10 M. Hortal addition of LNOEXTZ option
+! Modified : Feb 2011 G.Mozdzynski OOPS cleaning, use of derived type TCSGLEG
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NDGUXG   ,NDLUXG, &
- & NDLUXL  ,NDLUNL  ,NDGUNG  ,NDLUNG  ,LNOEXTZ
+USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NDGUXG   ,NDLUXG
 USE PTRSPOR  , ONLY : XREV     ,XPDS     ,XEXT
-USE YOMLEG   , ONLY : RMU
+USE YOMLEG   , ONLY : YRCSGLEG
 USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NTSTAGP  ,RSTRET
 USE YOMCLA   , ONLY : QMAX     ,QMIN     ,HMIN     ,XINCOC   ,SCEXT    ,&
  & LNEWORO  ,LNEWORO2  
@@ -83,11 +82,7 @@ XPDS(:)= 0.0_JPRB
 !*    1.1. MANAGEMENT OF ADDRESSES
 
 IF (LELAM) THEN
-  IF(LNOEXTZ) THEN
-    IADL(NDGUNG:NDGUXG)=NTSTAGP(NDGUNG:NDGUXG)-1
-  ELSE
     IADL(1:NDGLG)=NTSTAGP(1:NDGLG)-1
-  ENDIF
 ELSE
   IADL(1:NDGLG)=NSTAGP(1:NDGLG)-1
 ENDIF  
@@ -97,9 +92,9 @@ ENDIF
 ZOCE(:,:)= 0.0_JPRB
 
 IF (LELAM) THEN
-  DO JL=NDGUNG,NDGUXG
-    DO JI=NDLUNG,NDLUXG
-      ZOCE(JI,JL)= POCE((JL-1)*(NDLUXG-NDLUNG+1)+JI)
+  DO JL=1,NDGUXG
+    DO JI=1,NDLUXG
+      ZOCE(JI,JL)= POCE((JL-1)*NDLUXG+JI)
     ENDDO
   ENDDO
 ELSE
@@ -115,8 +110,6 @@ ENDIF
 
 !*    1.3. MANAGEMENT OF EXTENSION ZONE
 
-IF(.NOT.LNOEXTZ) THEN
-
   XEXT(:,:)= 1.0_JPRB
 
   IF (LELAM .AND. SCEXT > 0.0_JPRB) THEN
@@ -131,8 +124,6 @@ IF(.NOT.LNOEXTZ) THEN
       ENDDO
     ENDDO
   ENDIF
-ENDIF
-
 
 !     ------------------------------------------------------------------
 
@@ -144,30 +135,20 @@ IF (LNEWORO) THEN
   ZC2P1= RSTRET*RSTRET+1.0_JPRB
   ZC2M1= RSTRET*RSTRET-1.0_JPRB
   ZC2  = ZC2M1/ZC2P1
-  IF(LNOEXTZ) THEN
-    DO JL=NDGUNG,NDGUXG
+  DO JL=1,NDGLG
+    IF (LELAM) THEN
       ZFAK= 1.0_JPRB
-      DO JI=NDLUNG,NDLUXG
-        IADR= JI+IADL(JL)
-        XPDS(IADR)= QMIN +(QMAX-QMIN)*ZFAK*EXP(-ABS(XREV(IADR))/HMIN)&
-         & *(1.0_JPRB+XINCOC*ZOCE(JI,JL))
-      ENDDO
+    ELSE
+      ZMU= (YRCSGLEG%RMU(JL)-1.0_JPRB)/(ZC2P1+YRCSGLEG%RMU(JL)*ZC2M1)
+      ZFAK= 1.0_JPRB+ZC2*ZMU
+    ENDIF
+    DO JI=1,NLOENG(JL)
+      IADR= JI+IADL(JL)
+      XPDS(IADR)= QMIN +(QMAX-QMIN)*ZFAK*EXP(-ABS(XREV(IADR))/HMIN)&
+       & *(1.0_JPRB+XINCOC*ZOCE(JI,JL))  
     ENDDO
-  ELSE
-    DO JL=1,NDGLG
-      IF (LELAM) THEN
-        ZFAK= 1.0_JPRB
-      ELSE
-        ZMU= (RMU(JL)-1.0_JPRB)/(ZC2P1+RMU(JL)*ZC2M1)
-        ZFAK= 1.0_JPRB+ZC2*ZMU
-      ENDIF
-      DO JI=1,NLOENG(JL)
-        IADR= JI+IADL(JL)
-        XPDS(IADR)= QMIN +(QMAX-QMIN)*ZFAK*EXP(-ABS(XREV(IADR))/HMIN)&
-         & *(1.0_JPRB+XINCOC*ZOCE(JI,JL))  
       ENDDO
-    ENDDO
-  ENDIF
+
 !     ------------------------------------------------------------------
 
 !*    3. NEW COST FUNCTION : JERCZYNSKI.
@@ -176,29 +157,19 @@ IF (LNEWORO) THEN
 ELSEIF (LNEWORO2) THEN
 
   ZC2= (RSTRET*RSTRET-1.0_JPRB)/(RSTRET*RSTRET+1.0_JPRB)
-  IF(LNOEXTZ) THEN
-    DO JL=NDGUNG,NDGUXG
+  DO JL=1,NDGLG
+    IF (LELAM) THEN
       ZFAK= 1.0_JPRB
-      DO JI=NDLUNG,NDLUXG
-        IADR= JI+IADL(JL)
-        XPDS(IADR)= (QMIN+(QMAX-QMIN)*ZFAK*EXP(-ABS(XREV(IADR))/HMIN))&
-         & *(1.0_JPRB+XINCOC*ZOCE(JI,JL))  
-      ENDDO
+    ELSE
+      ZFAK= 1.0_JPRB+ZC2*((YRCSGLEG%RMU(JL)-1.0_JPRB)/2.0_JPRB)
+    ENDIF
+    DO JI=1,NLOENG(JL)
+      IADR= JI+IADL(JL)
+      XPDS(IADR)= (QMIN+(QMAX-QMIN)*ZFAK*EXP(-ABS(XREV(IADR))/HMIN))&
+       & *(1.0_JPRB+XINCOC*ZOCE(JI,JL))  
     ENDDO
-  ELSE
-    DO JL=1,NDGLG
-      IF (LELAM) THEN
-        ZFAK= 1.0_JPRB
-      ELSE
-        ZFAK= 1.0_JPRB+ZC2*((RMU(JL)-1.0_JPRB)/2.0_JPRB)
-      ENDIF
-      DO JI=1,NLOENG(JL)
-        IADR= JI+IADL(JL)
-        XPDS(IADR)= (QMIN+(QMAX-QMIN)*ZFAK*EXP(-ABS(XREV(IADR))/HMIN))&
-         & *(1.0_JPRB+XINCOC*ZOCE(JI,JL))  
       ENDDO
-    ENDDO
-  ENDIF
+
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('INIPZ',1,ZHOOK_HANDLE)

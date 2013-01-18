@@ -1,5 +1,7 @@
  # MY OPTION empty 
 %empty=(
+NAMVARBC_GBRAD=>{
+},
 CLOUD_DETECT_COEFFS=>{
 },
  NACIETEO=>{
@@ -93,6 +95,8 @@ CLOUD_DETECT_COEFFS=>{
  NAMFPD=>{
 },
  NAMFPDY2=>{
+},
+ NAMFPDYF=>{
 },
  NAMFPDYH=>{
 },
@@ -311,5 +315,15 @@ CLOUD_DETECT_COEFFS=>{
  NAMVARBC_AIREP=>{
 },
  NAMPHMSE=>{
+},
+ NAMWAVELETJB=>{
+},
+ NAMPPVI=>{
+},
+ NAMVV0=>{
+},
+ NAMVV1=>{
+},
+ NAMSPNG=>{
 },
 );

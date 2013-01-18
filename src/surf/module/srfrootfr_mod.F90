@@ -5,7 +5,6 @@ SUBROUTINE SRFROOTFR(KLEVS,KVTYPES,PSDEPTH,PROOTF)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-#ifdef DOC
 !**** *SRFROOTFR* - Initializing root fraction
 
 !     Purpose.
@@ -51,7 +50,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !                         to avoid memory overflow on SUN workstations
 !     P.Viterbo       E.C.M.W.F.     12/01/1999.
 !     J.F. Estrade *ECMWF* 03-10-01 move in surf vob
-#endif
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 IMPLICIT NONE

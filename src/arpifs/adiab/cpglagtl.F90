@@ -15,6 +15,7 @@ USE YOMGMV   , ONLY : YT1      ,NDIMGMV  ,NDIMGMVS
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMSC2   , ONLY : NFLDSLB2
 USE YOM_YGFL , ONLY : YGFL     ,YQ
+USE YOMGC    , ONLY : TGSGEOM
 
 !**** *CPGLAGTL* - Grid point calculations lagged part.Tan. linear.
 
@@ -32,7 +33,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YQ
 !        KNUMB     : number of elements of arrays for which computations
 !                    are performed (used in message passing version)
 !        PB2       : "SLB2" second buffer.
-!        PGM       : mapping factor.
+!        YDGSGEOM  : Grid point geometry
 !        PGMV      : "t-dt" and "t" GMV upper air variables.
 !        PGMVS     : "t-dt" and "t" GMV surface variables.
 !        PGFL      : "t-dt" and "t" GFL variables.
@@ -79,7 +80,7 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB2(NPROMA,NFLDSLB2) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
+TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
@@ -191,8 +192,8 @@ ENDIF
 IF(LLSTR) THEN
   DO JLEV=1,NFLEVG
     DO JROF=IST,IEND
-      PGMVT1(JROF,JLEV,YT1%MU) = PGMVT1(JROF,JLEV,YT1%MU)/PGM(JROF)
-      PGMVT1(JROF,JLEV,YT1%MV) = PGMVT1(JROF,JLEV,YT1%MV)/PGM(JROF)
+      PGMVT1(JROF,JLEV,YT1%MU) = PGMVT1(JROF,JLEV,YT1%MU)/YDGSGEOM%GM(JROF)
+      PGMVT1(JROF,JLEV,YT1%MV) = PGMVT1(JROF,JLEV,YT1%MV)/YDGSGEOM%GM(JROF)
     ENDDO
   ENDDO
 ENDIF

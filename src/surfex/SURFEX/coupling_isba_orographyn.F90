@@ -1,5 +1,5 @@
 !     ###############################################################################
-SUBROUTINE COUPLING_ISBA_OROGRAPHY_n(HPROGRAM, HCOUPLING,                                  &
+SUBROUTINE COUPLING_ISBA_OROGRAPHY_n(HPROGRAM, HCOUPLING,                                    &
                  PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PZENITH2, &
                  PAZIM, PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,          &
                  PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
@@ -35,7 +35,7 @@ SUBROUTINE COUPLING_ISBA_OROGRAPHY_n(HPROGRAM, HCOUPLING,                       
 !!      B. Decharme   2008   reset the subgrid topographic effect on the forcing
 !----------------------------------------------------------------
 !
-USE MODD_CSTS,   ONLY : XSTEFAN
+USE MODD_CSTS,   ONLY : XSTEFAN, XCPD, XRD, XP00
 USE MODD_ISBA_n, ONLY : XSSO_SLOPE, XEMIS_NAT, XTSRAD_NAT, XZS
 !
 USE MODD_SURF_ATM, ONLY : LNOSOF, LVERTSHIFT
@@ -154,11 +154,20 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              ----------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('COUPLING_ISBA_OROGRAPHY_N',0,ZHOOK_HANDLE)
+!
+ZPEQ_B_COEF = PPEQ_B_COEF
+ZPET_B_COEF = PPET_B_COEF
+!
 IF(LVERTSHIFT)THEN
 !        
   CALL FORCING_VERT_SHIFT(PZS,XZS,PTA,PQA,PPA,PRHOA,ZTA,ZQA,ZPA,ZRHOA)
 !
   ZPS = ZPA + (PPS - PPA)
+!
+  IF (HCOUPLING=='I') THEN
+    ZPEQ_B_COEF = PPEQ_B_COEF + ZQA - PQA
+    ZPET_B_COEF = PPET_B_COEF + ZTA/(ZPA/XP00)**(XRD/XCPD) - PTA/(PPA/XP00)**(XRD/XCPD)
+  ENDIF
 !
 ELSE
 !
@@ -169,11 +178,6 @@ ELSE
   ZRHOA   = PRHOA
 !
 ENDIF
-!
-! vertical shift of implicit coefficients contained in the explicit part
-!
-ZPEQ_B_COEF = PPEQ_B_COEF + ZQA - PQA
-ZPET_B_COEF = PPET_B_COEF + ZTA - PTA
 !
 !-------------------------------------------------------------------------------------
 !

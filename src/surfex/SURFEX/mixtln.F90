@@ -187,7 +187,7 @@ DO JPT=1,SIZE(PFSOL)
     ZDRHODZ=(ZZDRHO(J)-ZZDRHO(J+1))/XDZ1(J)
     ZDU=ZSEAU(J+1)-ZSEAU(J)
     ZDV=ZSEAV(J+1)-ZSEAV(J)
-    ZRICH=-ZALG*ZDRHODZ / (ZDU**2+ZDV**2) / XK4(J)
+    IF (ZDU**2+ZDV**2.NE.0.) ZRICH=-ZALG*ZDRHODZ / (ZDU**2+ZDV**2) / XK4(J)
 !coefficient de mélange aux ondes internes
 !    ZKMEWM(J)=1.E-3
 !    ZKMEWS(J)=1.E-4

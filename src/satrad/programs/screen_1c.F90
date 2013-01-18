@@ -33,6 +33,8 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
 !          erik and graeme  *ECMWF*       march 2001
 !          Qifeng Lu        *ECMWF*       Feb   2009 add FY3A (IRAS, MWTS, MWHS )
 !          Qifeng Lu        *ECMWF*       May   2010 add FY3B (IRAS, MWTS, MWHS )
+!          Alan Geer        *ECMWF*       Sep   2010 unhack Aqua AMSU-A (was "NOAA-20")
+!          Niels Bormann    *ECMWF*       Mar   2011 correct azimuth for AMSU-A (was ascending/decending flag)
 !
       INTEGER(KIND=JPIM), PARAMETER :: JSUP =     9, &
                             JSEC0=     3, &
@@ -95,7 +97,7 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
       REAL(KIND=JPRB) :: RVIND, EPS, XLAT, XLON, XOB8, XQC, XANG, GLAT, GLON, SKINTOB, TCWVOB, RTX, XMISS
 
 !
-      INTEGER(KIND=JPIM) :: LAST_SCAN, LAST_IORB, LAST_IFOV, IORBIT ,ICT
+      INTEGER(KIND=JPIM) :: LAST_SCAN, LAST_IORB, LAST_IFOV, ICT
       INTEGER(KIND=JPIM) :: NO_SATS,EX_THIN_HIRS,EX_THIN_AMSUA
       REAL(KIND=JPRB)    :: LAST_XLON
       LOGICAL            :: LHAS_ANTCOR
@@ -382,7 +384,7 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
 
       IOK=1
 
-!  if aqua change to noaa 20 and fix channels index
+!  if aqua fix channels index
 
         zdate= (VALUES((IK-1)*KEL+16) - 2000.)* 1000000. + VALUES((IK-1)*KEL+17)*10000. &
              + VALUES((IK-1)*KEL+18)* 100. + VALUES((IK-1)*KEL+19)
@@ -390,9 +392,6 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
 !  fix of bad bufr data chan position
 
       IF(VALUES((IK-1)*KEL+7) == 784 .and. VALUES((IK-1)*KEL+8).eq.3) THEN
-
-        VALUES((IK-1)*KEL+7) = 222
-
         IF(ZDATE < 3062612)THEN
 
           DO I = 1,15
@@ -491,7 +490,7 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
 
          ENDIF
 
-      ELSE IF(IRAS.EQ.1.AND.ISSI.EQ.963)THEN  !FY3A IRAS
+      ELSE IF(IRAS.EQ.1.AND.ISSI.EQ.933)THEN  !FY3A IRAS
 
         IOK=1
 
@@ -520,7 +519,7 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
          IF(ICHAN .NE. 20)IOK=1
        !  IF(ICHAN .NE. 19)print * ,' all rej hirs',isat,ichan
 
-      ELSE IF (MWTS.EQ.1.AND.ISSI.EQ.964)THEN !FY3A MWTS DATA
+      ELSE IF (MWTS.EQ.1.AND.ISSI.EQ.934)THEN !FY3A MWTS DATA
 
          IOK=1
          IFOV=NINT( VALUES((IK-1)*KEL+7) )
@@ -542,7 +541,7 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
            ENDDO
          ENDIF
 
-      ELSE IF (MWHS.EQ.1.AND.ISSI.EQ.965)THEN !FY3A MWHS DATA
+      ELSE IF (MWHS.EQ.1.AND.ISSI.EQ.936)THEN !FY3A MWHS DATA
 
          IOK=1
          IFOV=NINT( VALUES((IK-1)*KEL+7) )
@@ -621,31 +620,6 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
           ENDDO
           ! IF(IOK == 1)print * ,'amsua rej ',isat
 	  
-!* get ascending/decending mode
-	        XLAT   = VALUES((IK-1)*KEL+22)
-	        XLON   = VALUES((IK-1)*KEL+23)
-	        IORBIT = 0
-
-!* avoid -180.0/+180.0 longitude problem	  
-	        IF (XLON < -170.0 .AND. LAST_XLON >  170.0) LAST_XLON = LAST_XLON - 360.0
-	        IF (XLON >  170.0 .AND. LAST_XLON < -170.0) LAST_XLON = 360.0 - LAST_XLON
-	       	    
-	        IF (LINE == LAST_SCAN) THEN	  
-	        IF(XLON >  LAST_XLON .AND. IFOV > LAST_IFOV) IORBIT = 1
-	        IF(XLON <= LAST_XLON .AND. IFOV > LAST_IFOV) IORBIT = 2
-	        IF(XLON >  LAST_XLON .AND. IFOV < LAST_IFOV) IORBIT = 2
-	        IF(XLON <= LAST_XLON .AND. IFOV < LAST_IFOV) IORBIT = 1
-	       ELSE
-	        IORBIT = LAST_IORB
-	       END IF
-	       
-	        LAST_SCAN = LINE
-	        LAST_XLON = XLON
-             LAST_IORB = IORBIT
-             LAST_IFOV = IFOV
-	  
-!* put output mode on bearing azimuth angle	  
-	         VALUES((IK-1)*KEL+26) = IORBIT
         ENDIF
 
         

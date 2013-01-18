@@ -1,4 +1,4 @@
-SUBROUTINE CALVER(KDLEN,KDBDY,KSET,KMXCOUNT,KPNLV,PRES,KCOUNT,PRESF5,KCMXXX)
+SUBROUTINE CALVER(KDLEN,KDBDY,KSET,KMXCOUNT,KPNLV,PRES,KCOUNT,PRESF5,KCMXXX,YDGOM)
 !-----------------------------------------------------------------------
 ! Vertical interpolation of the model errors to observation points.
 !-----------------------------------------------------------------------
@@ -120,15 +120,15 @@ DO JOBS = 1 , MLNSET(KSET)
 !  --------------------------------------------------
 
     DO JLEV = 1 , NFLEVG
-      ZHUM(JLEV) = YGOMCANA(IPOSM)%EMMH(JLEV)
-      ZPHI(JLEV) = YGOMCANA(IPOSM)%EMMZ(JLEV)
+      ZHUM(JLEV) = YDGOM%YCANA(IPOSM)%EMMH(JLEV)
+      ZPHI(JLEV) = YDGOM%YCANA(IPOSM)%EMMZ(JLEV)
     ENDDO
 
-    ZSST  = YGOMCAN(IPOSM)%EMMST
-    ZSN   = YGOMCAN(IPOSM)%EMMSN
-    ZT2   = YGOMCAN(IPOSM)%EMMT2
-    ZH2   = YGOMCAN(IPOSM)%EMMH2
-    ZV1   = YGOMCAN(IPOSM)%EMMV1
+    ZSST  = YDGOM%YCAN(IPOSM)%EMMST
+    ZSN   = YDGOM%YCAN(IPOSM)%EMMSN
+    ZT2   = YDGOM%YCAN(IPOSM)%EMMT2
+    ZH2   = YDGOM%YCAN(IPOSM)%EMMH2
+    ZV1   = YDGOM%YCAN(IPOSM)%EMMV1
 
     INUMB = ROBODY(IBODY,MDBVNM)
 

@@ -27,7 +27,9 @@ CREATE VIEW black_robhdr_6 AS
          lat, lon,                     // r/o
          orography,                       // r/o
          statid,                       // r/o
-  FROM   timeslot_index, index, hdr, modsurf
+         reportype,
+         satellite_identifier,         // r/o
+  FROM   timeslot_index, index, hdr, modsurf, sat
   WHERE	 (obstype = $satem)
     AND  (codetype = $ssmi OR codetype=$tcwc)
     AND  (kset = $kset)

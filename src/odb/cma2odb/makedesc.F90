@@ -20,7 +20,7 @@ INTEGER(KIND=JPIM), intent(in) :: KPOOLNO, KANDAT, KANTIM, KNMXUPD
 INTEGER(KIND=JPIM), intent(in), optional :: KLATLON_RAD
 
 CHARACTER(LEN=8) :: CLENV
-INTEGER(KIND=JPIM) :: ihandle, rc, idummy, ilen, info(2),imxup_traj
+INTEGER(KIND=JPIM) :: ihandle, rc, idummy, ilen, info(2),imxup_traj, iclass, itype, istream
 INTEGER(KIND=JPIM) :: len_timeslot_index
 INTEGER(KIND=JPIM) :: CreationDate, CreationTime
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -43,17 +43,14 @@ call util_cgetenv('EXPVER',' ',CLENV,ilen)
 CLENV = sadjustr(CLENV)
 ROBHDR(1,MDB_EXPVER_AT_DESC) = sTRANSFER(CLENV,ROBHDR(1,MDB_EXPVER_AT_DESC))
 
-call util_cgetenv('CLASS',' ',CLENV,ilen)
-CLENV = sadjustr(CLENV)
-ROBHDR(1,MDB_CLASS_AT_DESC) = sTRANSFER(CLENV,ROBHDR(1,MDB_CLASS_AT_DESC))
+call util_igetenv('CLASSID',-1,iclass)
+ROBHDR(1,MDB_CLASS_AT_DESC) = iclass
 
-call util_cgetenv('STREAM',' ',CLENV,ilen)
-CLENV = sadjustr(CLENV)
-ROBHDR(1,MDB_STREAM_AT_DESC) = sTRANSFER(CLENV,ROBHDR(1,MDB_STREAM_AT_DESC))
+call util_igetenv('STREAMID',-1,istream)
+ROBHDR(1,MDB_STREAM_AT_DESC) = istream
 
-call util_cgetenv('TYPE',' ',CLENV,ilen)
-CLENV = sadjustr(CLENV)
-ROBHDR(1,MDB_TYPE_AT_DESC) = sTRANSFER(CLENV,ROBHDR(1,MDB_TYPE_AT_DESC))
+call util_igetenv('TYPEID',-1,itype)
+ROBHDR(1,MDB_TYPE_AT_DESC) = itype
 
 ROBHDR(1,MDB_ANDATE_AT_DESC) = KANDAT
 ROBHDR(1,MDB_ANTIME_AT_DESC) = KANTIM

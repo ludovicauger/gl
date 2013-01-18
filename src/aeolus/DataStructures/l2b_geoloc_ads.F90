@@ -21,9 +21,18 @@ module L2B_Geoloc_ADS
   !                                to the corresponding AsciiWrite routine
   !      16-Jan-2008  J. de Kloe   phase out integer kind i_ 
   !      19-Aug-2008  J. de Kloe   adapted to allow N_Obs_Rayleigh_to_write=0
-  !                                or N_Obs_Mie_to_write during the writing stage
+  !                                or N_Obs_Mie_to_write during the writing 
+  !                                stage
   !      22-Jul-2009  J. de Kloe   added REALABSACC commands the the AsciiWrite
   !                                routines where needed, and many clean-ups
+  !      12-Jul-2010  J. de Kloe   a few small cleanups in error handling
+  !      15-Jul-2010  J. de Kloe   convert print statements to logmsg calls
+  !      24-Jan-2011  J. de Kloe   replace size(Geoloc_ADS%Mie_Geolocation) by
+  !                                Geoloc_ADS%N_Obs_Mie_Actual and 
+  !                                size(Geoloc_ADS%Rayleigh_Geolocation) by
+  !                                Geoloc_ADS%N_Obs_Rayleigh_Actual in 
+  !                                AsciiWrite_L2B_Geoloc_ADS()
+  !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -45,8 +54,9 @@ module L2B_Geoloc_ADS
   USE Numerics, only: missing_indicator_real, missing_real
   USE ErrorHandler, only: no_error, error_programming, error_allocate, &
                           error_writing_file
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-                              VerbosityReport, print_verbosity_setting
+  USE Logging, only: Init_Logging, logmsg, &
+                     log_debug,log_info,log_progress,log_warn,log_error
+
   !  #]
   !  #[ type definitions
 
@@ -140,25 +150,8 @@ module L2B_Geoloc_ADS
   END TYPE L2B_Geoloc_ADS_type
      !  #]
 
-  ! the default verbosity setting is Err (as silent as possible)
-  integer, private, save :: LocalVerbosity = VerbosityError
-
   !  #]
 contains
-  !---------------------------------------------------------------------
-  subroutine Init_L2B_Geoloc_ADS_module(ChoosenVerbosity)
-    !  #[
-    integer, intent(in), optional :: ChoosenVerbosity
-
-    IF (present(ChoosenVerbosity)) LocalVerbosity = ChoosenVerbosity
-
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
-       print *,"L2B_Geoloc_ADS module has been initialised"
-       call print_verbosity_setting(LocalVerbosity,ModuleName="L2B_Geoloc_ADS")
-    END IF
-
-  end subroutine Init_L2B_Geoloc_ADS_module
-    !  #]
   !---------------------------------------------------------------------
   subroutine Init_Geoloc_Height_Bin(Geoloc_Height_Bin)
     !  #[
@@ -282,12 +275,12 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%LOS_Sat_Velocity = "//trim(str_FAdoxy)//" [m/s]"
 
-    write(fileunit,"(a)") "ENDREALACC"
+    write(fileunit,"(a)",err=999) "ENDREALACC"
 
     return
 
-999 print *,"ERROR in AsciiWrite_Geoloc_Height_Bin"
-    print *,"error while writing to outputfile with fileunit: ",fileunit
+999 call logmsg(log_error,"ERROR in AsciiWrite_Geoloc_Height_Bin: "//&
+         "error while writing to outputfile")
     error_flag = error_writing_file
     return
 
@@ -334,9 +327,9 @@ contains
     IF (error_flag .ne. no_error) goto 998
     call write_IntAl_to_bin_file(fileunit, &
          Geoloc_Height_Bin%Longitude_COG, error_flag)
+    IF (error_flag .ne. no_error) goto 998
     
     ! handle altitudes
-    IF (error_flag .ne. no_error) goto 998
     call write_IntAl_to_bin_file(fileunit, &
          Geoloc_Height_Bin%Altitude_Bottom, error_flag)
     IF (error_flag .ne. no_error) goto 998
@@ -358,15 +351,12 @@ contains
          Geoloc_Height_Bin%LOS_Sat_Velocity, error_flag)
     IF (error_flag .ne. no_error) goto 998
     
-!    IF (LocalVerbosity .ge. VerbosityReport) &
-!         print *,"done with Write_Geoloc_Height_Bin"
-
     !------------------------------
     ! done
     !------------------------------
     return
 
-998 print *,"ABORTING subroutine Write_Geoloc_Height_Bin"
+998 call logmsg(log_error,"ABORTING subroutine Write_Geoloc_Height_Bin")
     return
 
   end subroutine Write_Geoloc_Height_Bin
@@ -399,9 +389,9 @@ contains
     IF (error_flag .ne. no_error) goto 998
     call read_IntAl_from_bin_file(fileunit, &
          Geoloc_Height_Bin%Longitude_COG, error_flag)
+    IF (error_flag .ne. no_error) goto 998
     
     ! handle altitudes
-    IF (error_flag .ne. no_error) goto 998
     call read_IntAl_from_bin_file(fileunit, &
          Geoloc_Height_Bin%Altitude_Bottom, error_flag)
     IF (error_flag .ne. no_error) goto 998
@@ -423,15 +413,12 @@ contains
          Geoloc_Height_Bin%LOS_Sat_Velocity, error_flag)
     IF (error_flag .ne. no_error) goto 998
     
-!    IF (LocalVerbosity .ge. VerbosityReport) &
-!         print *,"done with Read_Geoloc_Height_Bin"
-
     !------------------------------
     ! done
     !------------------------------
     return
 
-998 print *,"ABORTING subroutine Read_Geoloc_Height_Bin"
+998 call logmsg(log_error,"ABORTING subroutine Read_Geoloc_Height_Bin")
     return
 
   end subroutine Read_Geoloc_Height_Bin
@@ -459,7 +446,8 @@ contains
     ELSE
        allocate(Geolocation%Height_Bin(N_Range_Gates0),STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Init_Geolocation"
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Init_Geolocation")
           error_flag = error_allocate
           return
        END IF
@@ -555,13 +543,13 @@ contains
 
     return
 
-998 print *,"conversion error in AsciiWrite_Geolocation:"
-    print *,"could not convert the counter ",r," to a string .."
-    error_flag = error_writing_file
+998 call logmsg(log_error,"conversion error in AsciiWrite_Geolocation: "//&
+         "could not convert the counter r to a string .. ")
+    error_flag = error_programming
     return
 
-999 print *,"ERROR in AsciiWrite_Geolocation"
-    print *,"error while writing to outputfile with fileunit: ",fileunit
+999 call logmsg(log_debug,"ERROR in AsciiWrite_Geolocation: "//&
+         "error while writing to outputfile")
     error_flag = error_writing_file
     return
 
@@ -593,20 +581,23 @@ contains
 
     ! local variables
     integer :: r, s
+    character(len=25) :: txt
 
     error_flag = no_error
     IF (.not.(associated(Geolocation%Height_Bin))) THEN
-       print *,"ERROR in Write_Geolocation():"
-       print *,"The pointer to the Geolocation%Height_Bin array"
-       print *,"seems not associated !!"
+       call logmsg(log_error,"ERROR in Write_Geolocation(): "//&
+            "The pointer to the Geolocation%Height_Bin array "//&
+            "seems not associated !!")
        error_flag = error_programming
        return
     END IF
 
     ! get the size of the array
     s = size(Geolocation%Height_Bin)
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"Write_Geolocation: size(Geolocation%Height_Bin) =",s
+    write(txt,*,err=999) s
+    call logmsg(log_debug,"Write_Geolocation: "//&
+         "size(Geolocation%Height_Bin) ="//trim(adjustl(txt)))
+
     DO r=1,s
        call Write_Geoloc_Height_Bin(fileunit, &
             Geolocation%Height_Bin(r), error_flag)
@@ -622,14 +613,19 @@ contains
          Geolocation%Alt_of_DEM_Intersection, error_flag)
     IF (error_flag .ne. no_error) goto 998
 
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"done with Write_Geolocation"
+    call logmsg(log_debug,"done with Write_Geolocation")
+
     !------------------------------
     ! done
     !------------------------------
     return
 
-998 print *,"ABORTING subroutine Write_Geolocation"
+998 call logmsg(log_error,"ABORTING subroutine Write_Geolocation")
+    return
+
+999 call logmsg(log_error,"ERROR in Write_Geolocation: "//&
+         "could not convert the counter s to string")
+    error_flag = error_programming
     return
 
   end subroutine Write_Geolocation
@@ -642,20 +638,23 @@ contains
 
     ! local variables
     integer :: r, s
+    character(len=25) :: txt
 
     error_flag = no_error
     IF (.not.(associated(Geolocation%Height_Bin))) THEN
-       print *,"ERROR in Read_Geolocation():"
-       print *,"The pointer to the Geolocation%Height_Bin array"
-       print *,"seems not associated !!"
+       call logmsg(log_error,"ERROR in Read_Geolocation(): "//&
+            "The pointer to the Geolocation%Height_Bin array "//&
+            "seems not associated !!")
        error_flag = error_programming
        return
     END IF
 
     ! get the size of the array
     s = size(Geolocation%Height_Bin)
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"Read_Geolocation: size(Geolocation%Height_Bin) =",s
+    write(txt,*,err=999) s
+    call logmsg(log_debug,"Read_Geolocation: "//&
+         "size(Geolocation%Height_Bin) ="//trim(adjustl(txt)))
+
     DO r=1,s
        call Read_Geoloc_Height_Bin(fileunit, &
             Geolocation%Height_Bin(r), error_flag)
@@ -672,14 +671,19 @@ contains
          Geolocation%Alt_of_DEM_Intersection, error_flag)
     IF (error_flag .ne. no_error) goto 998
 
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"done with Read_Geolocation"
+    call logmsg(log_debug,"done with Read_Geolocation")
+
     !------------------------------
     ! done
     !------------------------------
     return
 
-998 print *,"ABORTING subroutine Read_Geolocation"
+998 call logmsg(log_error,"ABORTING subroutine Read_Geolocation")
+    return
+
+999 call logmsg(log_error,"ERROR in Read_Geolocation: "//&
+         "could not convert the counter s to string")
+    error_flag = error_programming
     return
 
   end subroutine Read_Geolocation
@@ -701,8 +705,8 @@ contains
     error_flag = no_error
 
     IF (.not. associated(Geoloc_ADS)) THEN
-       print *,"ERROR in Init_L2B_Geoloc_ADS: "
-       print *,"pointer Geoloc_ADS seems not associated !!!"
+       call logmsg(log_error,"ERROR in Init_L2B_Geoloc_ADS: "//&
+            "pointer Geoloc_ADS seems not associated !!!")
        error_flag = error_programming
        return
     END IF
@@ -720,7 +724,8 @@ contains
        allocate(Geoloc_ADS%Mie_Geolocation(N_Obs_Mie_Max0), &
                 STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Init_L2B_Geoloc_ADS"
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Init_L2B_Geoloc_ADS")
           error_flag = error_allocate
           return
        END IF
@@ -738,7 +743,8 @@ contains
        allocate(Geoloc_ADS%Rayleigh_Geolocation(N_Obs_Rayleigh_Max0),&
                 STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Init_L2B_Geoloc_ADS"
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Init_L2B_Geoloc_ADS")
           error_flag = error_allocate
           return
        END IF
@@ -843,14 +849,12 @@ contains
          trim(prefix)//"%N_Obs_Rayleigh_Actual = "//trim(str_IntAs)
 
     IF (associated(Geoloc_ADS%Mie_Geolocation)) THEN
-       s = size(Geoloc_ADS%Mie_Geolocation)
+       s = Geoloc_ADS%N_Obs_Mie_Actual
 
        IF (PrintAll .or. (s .le. 1) ) THEN
           step=1
        ELSE
           step = s-1
-          !write(fileunit,"(a,i2,a)",err=999) &
-          !     " ==> N_Obs_Mie_Actual = ",s," [printing first and last one]"
        END IF
 
        DO p=1,s,step
@@ -858,6 +862,7 @@ contains
           call AsciiWrite_Geolocation(Geoloc_ADS%Mie_Geolocation(p), &
                fileunit, trim(prefix)//"%Mie_Geolocation("//&
                trim(str_cntr)//")",PrintAll, error_flag)
+          if (error_flag .ne. no_error) return
        END DO
     ELSE
        write(fileunit,"(a)",err=999) &
@@ -865,7 +870,7 @@ contains
     END IF
 
     IF (associated(Geoloc_ADS%Rayleigh_Geolocation)) THEN
-       s = size(Geoloc_ADS%Rayleigh_Geolocation)
+       s = Geoloc_ADS%N_Obs_Rayleigh_Actual
 
        IF (PrintAll .or. (s .le. 1) ) THEN
           step=1
@@ -881,6 +886,7 @@ contains
           call AsciiWrite_Geolocation(Geoloc_ADS%Rayleigh_Geolocation(p),&
                fileunit, trim(prefix)//"%Rayleigh_Geolocation("//&
                trim(str_cntr)//")", PrintAll, error_flag)
+          if (error_flag .ne. no_error) return
        END DO
     ELSE
        write(fileunit,"(a)",err=999) &
@@ -899,13 +905,13 @@ contains
 
     return
 
-998 print *,"conversion error in AsciiWrite_L2B_Geoloc_ADS:"
-    print *,"could not convert the counter ",p," to a string .."
-    error_flag = error_writing_file
+998 call logmsg(log_error,"conversion error in AsciiWrite_L2B_Geoloc_ADS: "//&
+         "could not convert the counter p to a string .. ")
+    error_flag = error_programming
     return
 
-999 print *,"ERROR in AsciiWrite_L2B_Geoloc_ADS:"
-    print *,"error while writing to outputfile with fileunit: ",fileunit
+999 call logmsg(log_error,"ERROR in AsciiWrite_L2B_Geoloc_ADS: "//&
+         "error while writing to outputfile")
     error_flag = error_writing_file
     return
 
@@ -921,6 +927,7 @@ contains
  
     ! local variable
     integer :: s
+    character(len=25) :: txt1, txt2
 
     c_bytesize = 0
     IF (.not. associated(Geoloc_ADS)) return
@@ -931,10 +938,14 @@ contains
     IF (associated(Geoloc_ADS%Mie_Geolocation)) THEN
        s = size(Geoloc_ADS%Mie_Geolocation)
        IF (N_Obs_Mie_to_write .gt.s) THEN
-          print *,"WARNING in GetByteSize_L2B_Geoloc_ADS()"
-          print *,"invalid value for N_Obs_Mie_to_write: ",N_Obs_Mie_to_write
-          print *,"max. possible value is: size(Geoloc_ADS%Mie_Geolocation) = ",s
-          print *,"Get_ByteSize result will be useless...."
+          write(txt1,*,err=998) N_Obs_Mie_to_write
+          write(txt2,*,err=999) s
+          call logmsg(log_warn,"WARNING in GetByteSize_L2B_Geoloc_ADS() "//&
+               "invalid value for N_Obs_Mie_to_write: "//&
+               trim(adjustl(txt1))//&
+               "max. possible value is: size(Geoloc_ADS%Mie_Geolocation) = "//&
+               trim(adjustl(txt2))//&
+               "Get_ByteSize result will be useless....")
        END IF
        c_bytesize = c_bytesize + N_Obs_Mie_to_write*&
             GetByteSize_Geolocation(Geoloc_ADS%Mie_Geolocation(1))
@@ -942,16 +953,31 @@ contains
     IF (associated(Geoloc_ADS%Rayleigh_Geolocation)) THEN
        s = size(Geoloc_ADS%Rayleigh_Geolocation)
        IF (N_Obs_Rayleigh_to_write .gt. s) THEN
-          print *,"WARNING in GetByteSize_L2B_Geoloc_ADS()"
-          print *,"invalid value for N_Obs_Rayleigh_to_write: ",&
-               N_Obs_Rayleigh_to_write
-          print *,"max. possible value is: size(Geoloc_ADS%Mie_Geolocation) = ",s
-          print *,"Get_ByteSize result will be useless...."
+          write(txt1,*,err=997) N_Obs_Rayleigh_to_write
+          write(txt2,*,err=999) s
+
+          call logmsg(log_warn,"WARNING in GetByteSize_L2B_Geoloc_ADS() "//&
+               "invalid value for N_Obs_Rayleigh_to_write: "//&
+               trim(adjustl(txt1))//&
+               "max. possible value is: size(Geoloc_ADS%Mie_Geolocation) = "//&
+               trim(adjustl(txt2))//&
+               "Get_ByteSize result will be useless....")
        END IF
        c_bytesize = c_bytesize + N_Obs_Rayleigh_to_write*&
             GetByteSize_Geolocation(Geoloc_ADS%Rayleigh_Geolocation(1))
     END IF
     
+    return
+
+997 call logmsg(log_error,"could not convert N_Obs_Rayleigh_to_write to string")
+    return
+
+998 call logmsg(log_error,"could not convert N_Obs_Mie_to_write to string")
+    return
+
+999 call logmsg(log_error,"could not convert s to string")
+    return
+
     ! typical sizes
     ! memory size = 2  +24*2 = 50 bytes
     ! file   size = 2+1+24*2 = 51 bytes
@@ -971,6 +997,7 @@ contains
 
     ! local variables
     integer :: p, s
+    character(len=25) :: txt
 
     !------------------------------
     ! writing the Geoloc ADS elements
@@ -978,8 +1005,8 @@ contains
 
     error_flag = no_error
     IF (.not. associated(Geoloc_ADS)) THEN
-       print *,"ERROR in Write_L2B_Geoloc_ADS():"
-       print *,"The pointer to this Geoloc_ADS seems not associated !!"
+       call logmsg(log_error,"ERROR in Write_L2B_Geoloc_ADS(): "//&
+            "The pointer to this Geoloc_ADS seems not associated !!")
        error_flag = error_programming
        return
     END IF
@@ -1002,9 +1029,15 @@ contains
        ! program could not construct any usefull Mie profiles.
        ! In that case s=0, and the loop below will never be executed
        s = N_Obs_Mie_to_write
-       IF (LocalVerbosity .ge. VerbosityReport) &
-            print *,"Write_L2B_Geoloc_ADS: Geoloc_ADS%N_Obs_Mie_Actual =",&
-            Geoloc_ADS%N_Obs_Mie_Actual
+
+       write(txt,*,err=999) s
+       call logmsg(log_debug,"Write_L2B_Geoloc_ADS: "//&
+            "N_Obs_Mie_to_write = "//trim(adjustl(txt)))
+
+       write(txt,*,err=999) Geoloc_ADS%N_Obs_Mie_Actual
+       call logmsg(log_debug,"Write_L2B_Geoloc_ADS: "//&
+            "Geoloc_ADS%N_Obs_Mie_Actual = "//trim(adjustl(txt)))
+
        DO p=1,s
           call Write_Geolocation(fileunit,&
                Geoloc_ADS%Mie_Geolocation(p), error_flag)
@@ -1013,10 +1046,12 @@ contains
     ELSE
        ! this case is allowed now, provided that N_Obs_Mie_to_write==0
        if (N_Obs_Mie_to_write .ne. 0) then
-          print *,"ERROR in Write_L2B_Geoloc_ADS():"
-          print *,"The pointer to Geoloc_ADS%Mie_Geolocation seems not associated."
-          print *,"This is only allowed when N_Obs_Mie_to_write==0, but this"
-          print *,"input seems set to: ",N_Obs_Mie_to_write
+          write(txt,*,err=999) N_Obs_Mie_to_write
+          call logmsg(log_error,"ERROR in Write_L2B_Geoloc_ADS(): "//&
+               "The pointer to Geoloc_ADS%Mie_Geolocation seems "//&
+               "not associated. This is only allowed when "//&
+               "N_Obs_Mie_to_write==0, but this "//&
+               "input seems set to: "//trim(adjustl(txt)))
           error_flag = error_programming
        return          
        end if
@@ -1024,9 +1059,14 @@ contains
     
     IF (associated(Geoloc_ADS%Rayleigh_Geolocation)) THEN
        s = N_Obs_Rayleigh_to_write
-       IF (LocalVerbosity .ge. VerbosityReport) &
-            print *,"Write_L2B_Geoloc_ADS: Geoloc_ADS%N_Obs_Rayleigh_Actual =",&
-            Geoloc_ADS%N_Obs_Rayleigh_Actual
+
+       write(txt,*,err=999) s
+       call logmsg(log_debug,"Write_L2B_Geoloc_ADS: "//&
+            "N_Obs_Rayleigh_to_write = "//trim(adjustl(txt)))
+       write(txt,*,err=999) Geoloc_ADS%N_Obs_Rayleigh_Actual
+       call logmsg(log_debug,"Write_L2B_Geoloc_ADS: "//&
+            "Geoloc_ADS%N_Obs_Rayleigh_Actual = "//trim(adjustl(txt)))
+
        DO p=1,s
           call Write_Geolocation(fileunit,&
                Geoloc_ADS%Rayleigh_Geolocation(p), error_flag)
@@ -1035,10 +1075,12 @@ contains
     ELSE
        ! this case is allowed now, provided that N_Obs_Rayleigh_to_write==0
        if (N_Obs_Rayleigh_to_write .ne. 0) then
-          print *,"ERROR in Write_L2B_Geoloc_ADS():"
-          print *,"The pointer to Geoloc_ADS%Rayleigh_Geolocation seems not associated."
-          print *,"This is only allowed when N_Obs_Rayleigh_to_write==0, but this"
-          print *,"input seems set to: ",N_Obs_Rayleigh_to_write
+          write(txt,*,err=999) N_Obs_Rayleigh_to_write
+          call logmsg(log_error,"ERROR in Write_L2B_Geoloc_ADS(): "//&
+               "The pointer to Geoloc_ADS%Rayleigh_Geolocation seems "//&
+               "not associated. This is only allowed when "//&
+               "N_Obs_Rayleigh_to_write==0, but this "//&
+               "input seems set to: "//trim(adjustl(txt)))
           error_flag = error_programming
        return          
        end if
@@ -1048,15 +1090,19 @@ contains
          Geoloc_ADS%WGS84_to_Geoid_Altitude,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"Write_L2B_Geoloc_ADS: done with Write_L2B_Geoloc_ADS"
+    call logmsg(log_debug,"Write_L2B_Geoloc_ADS: done with Write_L2B_Geoloc_ADS")
     
     !------------------------------
     ! done
     !------------------------------
     return
 
-998 print *,"ABORTING subroutine Write_L2B_Geoloc_ADS"
+998 call logmsg(log_error,"ABORTING subroutine Write_L2B_Geoloc_ADS")
+    return
+
+999 call logmsg(log_error,"ERROR in Write_L2B_Geoloc_ADS: "//&
+         "could not convert integer to string")
+    error_flag = error_programming
     return
 
   end subroutine Write_L2B_Geoloc_ADS
@@ -1070,6 +1116,7 @@ contains
     ! local variables
     integer                            :: p, s
     character(len=maxlen_DateTime_KVT) :: DateTimeString
+    character(len=25) :: txt
 
     !------------------------------
     ! reading the Geoloc ADS elements
@@ -1077,8 +1124,8 @@ contains
 
     error_flag = no_error
     IF (.not. associated(Geoloc_ADS)) THEN
-       print *,"ERROR in Read_L2B_Geoloc_ADS():"
-       print *,"The pointer to this Geoloc_ADS seems not associated !!"
+       call logmsg(log_error,"ERROR in Read_L2B_Geoloc_ADS(): "//&
+            "The pointer to this Geoloc_ADS seems not associated !!")
        error_flag = error_programming
        return
     END IF
@@ -1086,12 +1133,11 @@ contains
     ! Start_of_Obs_DateTime
     call read_DateTime_from_bin_file(fileunit,&
          Geoloc_ADS%Start_of_Obs_DateTime,error_flag)
-    
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
-       print *,"Read_L2B_Geoloc_ADS: Start_of_Obs_DateTime is: "
-       DateTimeString = Construct_KVT_DateTime(Geoloc_ADS%Start_of_Obs_DateTime)
-       print *,DateTimeString
-    END IF
+    IF (error_flag .ne. no_error) goto 998
+
+    DateTimeString = Construct_KVT_DateTime(Geoloc_ADS%Start_of_Obs_DateTime)
+    call logmsg(log_debug,"Read_L2B_Geoloc_ADS: Start_of_Obs_DateTime is: "//&
+         DateTimeString)
     
     call read_IntAs_from_bin_file(fileunit, &
          Geoloc_ADS%N_Obs_Mie_Actual,error_flag)
@@ -1106,9 +1152,13 @@ contains
     IF (associated(Geoloc_ADS%Mie_Geolocation)) THEN
        s = size(Geoloc_ADS%Mie_Geolocation)
        
-       IF (LocalVerbosity .ge. VerbosityReport) &
-            print *,"Read_L2B_Mie_MDS: Geoloc_ADS%N_Obs_Actual =",&
-            Geoloc_ADS%N_Obs_Rayleigh_Actual
+       write(txt,*,err=999) s
+       call logmsg(log_debug,"Read_L2B_Geoloc_ADS: "//&
+            "size(Geoloc_ADS%Mie_Geolocation) ="//trim(adjustl(txt)))
+
+       write(txt,*,err=999) Geoloc_ADS%N_Obs_Mie_Actual
+       call logmsg(log_debug,"Read_L2B_Geoloc_ADS: "//&
+            "Geoloc_ADS%N_Obs_Mie_Actual ="//trim(adjustl(txt)))
        
        DO p=1,s
           call Read_Geolocation(fileunit,Geoloc_ADS%Mie_Geolocation(p),&
@@ -1122,10 +1172,14 @@ contains
     IF (associated(Geoloc_ADS%Rayleigh_Geolocation)) THEN
        s = size(Geoloc_ADS%Rayleigh_Geolocation)
        
-       IF (LocalVerbosity .ge. VerbosityReport) &
-            print *,"Read_L2B_Rayleigh_MDS: "//&
-            "Geoloc_ADS%N_Obs_Rayleigh_Actual =",&
-            Geoloc_ADS%N_Obs_Rayleigh_Actual
+       write(txt,*,err=999) s
+       call logmsg(log_debug,"Read_L2B_Geoloc_ADS: "//&
+            "size(Geoloc_ADS%Rayleigh_Geolocation) ="//trim(adjustl(txt)))
+
+       write(txt,*,err=999) Geoloc_ADS%N_Obs_Rayleigh_Actual
+       call logmsg(log_debug,"Read_L2B_Geoloc_ADS: "//&
+            "Geoloc_ADS%N_Obs_Rayleigh_Actual ="//trim(adjustl(txt)))
+
        DO p=1,s
           call Read_Geolocation(fileunit,&
                Geoloc_ADS%Rayleigh_Geolocation(p), error_flag)
@@ -1137,15 +1191,19 @@ contains
          Geoloc_ADS%WGS84_to_Geoid_Altitude,error_flag)
     IF (error_flag .ne. no_error) goto 998
     
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"Read_L2B_Geoloc_ADS: done"
+    call logmsg(log_debug,"Read_L2B_Geoloc_ADS: done")
 
     !------------------------------
     ! done
     !------------------------------
     return
 
-998 print *,"ABORTING subroutine Read_L2B_Geoloc_ADS"
+998 call logmsg(log_error,"ABORTING subroutine Read_L2B_Geoloc_ADS")
+    return
+
+999 call logmsg(log_error,"ERROR in Read_L2B_Geoloc_ADS: "//&
+         "could not convert integer to string")
+    error_flag = error_programming
     return
 
   end subroutine Read_L2B_Geoloc_ADS
@@ -1162,8 +1220,8 @@ contains
 
     error_flag = no_error
     IF (.not.(associated(Geoloc_ADS))) THEN
-       print *,"ERROR in Update_L2B_Geoloc_N_Obs_Actual():"
-       print *,"The pointer to this Geoloc_ADS seems not associated !!"
+       call logmsg(log_error,"ERROR in Update_L2B_Geoloc_N_Obs_Actual(): "//&
+            "The pointer to this Geoloc_ADS seems not associated !!")
        error_flag = error_programming
        return
     END IF

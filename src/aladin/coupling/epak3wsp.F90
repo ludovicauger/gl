@@ -1,36 +1,43 @@
 SUBROUTINE EPAK3WSP(KDIM,KFIELDS,LDESWLS,LDSPTENC,PDATA,PGT3SPBUF)
 
 !**** EPAK3WSP
-!     -------
+!     --------
 
 !     Purpose
 !     -------
-!       Transfering spectral data variables to GT3SPBUF 
+!       Transfering spectral data variables to PGT3SPBUF
 !       for coupling on spectral data
-
 
 !**   Interface.
 !     ----------
 
-!        Explicit arguments :
-!        --------------------
-!           PDATA  : input data to transfer
-!           KDIM   : horizontal dimension of PDATA
-!           KFIELDS: number of fields in PDATA
+!     Explicit arguments :
+!     --------------------
+!      INPUT:
+!        KDIM         : horizontal dimension of PDATA.
+!        KFIELDS      : number of fields in PDATA.
+!        LDESWLS      : controls the ordering of sets of LBC in PGT3SPBUF.
+!                       For example, if there are two sets of LBC:
+!                       LDESWLS=T: start by second set, then first set.
+!                       LDESWLS=F: start by first set, then second set.
+!        PDATA        : input data to transfer.
 
-!        Implicit arguments :  Dimensions, scanning parameters
-!        --------------------  
+!      OUTPUT:
+!        PGT3SPBUF    : output buffer.
+
+!     Implicit arguments :
+!     --------------------
 
 !     Method.
-!     --------- 
+!     -------
 
 !     Externals.
 !     ----------
-!               none
+!      none
 
 !     Reference.
 !     ----------
-!        Arpege/Aladin documentation and also documentation of Arepeg/IFS
+!      Arpege/Aladin documentation and also documentation of Arepeg/IFS
 
 !     Author.
 !     -------
@@ -44,9 +51,6 @@ SUBROUTINE EPAK3WSP(KDIM,KFIELDS,LDESWLS,LDSPTENC,PDATA,PGT3SPBUF)
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMDIM   , ONLY : NSPEC2   ,NS3D     ,NFD2D    ,NFLEVL 
-USE ELBC0B_MOD,ONLY : NEDLSTSP ,GT3SPBUF
-USE ELBC3_MOD, ONLY : LESWLS
 
 !      --------------------------------------------------------------------
 
@@ -75,19 +79,10 @@ IF (LHOOK) CALL DR_HOOK('EPAK3WSP',0,ZHOOK_HANDLE)
 !     1.     PREPARATIONS
 !            ------------
 
-!     1.1 Size of a coupling dataset
-!         --------------------------
-
-I3SIZE=NEDLSTSP*(NS3D*NFLEVL+NFD2D)
-ISTART=0
-
-!     1.2 Adresses of the coupling datasets + intermediate variables
-!         ----------------------------------------------------------
-
-IF (LESWLS) THEN
-  ISWAP=ISTART
+IF (LDESWLS) THEN
+  ISWAP=0
 ELSE
-  ISWAP=ISTART+I3SIZE
+  ISWAP=KDIM*KFIELDS
 ENDIF
 ISWAP1=2*KDIM*KFIELDS
 

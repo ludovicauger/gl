@@ -12,6 +12,7 @@ our @EXPORT   = qw(study setup_parse pre_tidy remove_macro expcont
 		   find_unused_vars remove_unused_vars doctor_viol
 		   fix_doctor_viol various cont_lines f90_indent
 		   writefile readfile create_interface_block
+                   extract_essentials_for_interface_block
 		   add_interface_blocks change_var_names insert_hook
 		   remake_arg_decl remove_some_comments parse_prog_unit
 		   get_calls_inc
@@ -26,7 +27,7 @@ sub study{
 # $href->{decl}       - true if declaration,
 #                       5 means statement function
 #                       4 means USE statement,
-#                       2 means type decleration
+#                       2 means type declaration
 #                       3 means FORMAT statement
 #                       1 means the rest
 # $href->{in_contain} - true while in internal procedure(s)
@@ -94,7 +95,6 @@ CRACK:    {
 	  $current_punit=$prog_unit;
 	  $unit_count++;
 	  if(! $study_called) {
-	    $$prog_info{'unit_name'}[$unit_count]=uc($unit_name);
 	    $$prog_info{'unit_name'}[$unit_count]=uc($unit_name);
 #	  $$prog_info{'tokens'}[$unit_count]=[];
 	    if($prog_unit eq 'module') {
@@ -181,6 +181,9 @@ CRACK:    {
 	elsif(/^IMPLICIT\b/) {
 	  $content='IMPLICIT';
 	}
+	elsif(/^INCLUDE\b/) {
+	  $content='INCLUDE';
+	}
 	elsif(/^INTENT\b/) {
 	  $content='INTENT';
 	}
@@ -265,7 +268,10 @@ CRACK:    {
 	elsif(/^\@/) {
 	  $content='compiler_directive';
 	}
-	
+	elsif(/^(CATCH|CATCH_L|PCATCH|TRY|THROW|THROWM|THROW_L|THROWM_L|INFO|WARN)\b/) {
+	  $content='throw.h';
+	}
+
 	else{
 	  if(/^END\b/) {
 	    $prog_unit=pop(@punit);
@@ -391,9 +397,9 @@ CRACK:    {
     $decl=$href->{decl};
     if($unit_count == $prev_unit_count) {
       if($decl and $prev_exec) {
-	unless ($content eq 'FORMAT' | $content eq 'DATA' ) {
+	unless ($content eq 'FORMAT' | $content eq 'DATA' | $content eq 'throw.h') {
 	  print STDERR "$href->{first_line} $href->{statement}";
-	  print STDERR 'Decleration after executable statement';
+	  print STDERR 'Declaration after executable statement';
 	  $fail=1;
 	}
       }
@@ -407,7 +413,7 @@ CRACK:    {
       $unit_count=$href->{prog_unit};
       $exec=$href->{exec};
       $decl=$href->{decl};
-      print "$content $unit_count $exec $decl $href->{statement}";
+      print STDERR "$content $unit_count $exec $decl $href->{statement}";
     }
     die 'FAIL';
   }
@@ -645,7 +651,7 @@ sub writefile  {
   my($fname,$lines)=@_;
   if(!open(OUTFIL,">".$fname)) {
     print STDERR "Can't open $fname for writing\n";
-    exit;
+    die;
   }
   print OUTFIL @$lines;
   close OUTFIL;
@@ -950,9 +956,8 @@ sub getvars {
 	  }
 	}
 	else {
-	  print STDERR "Argument $_ has not got a corresponding declaration statement\n";
-         print "Argument $_ has not got a corresponding declaration statement\n";
-         print "Bailing out at this point\n";
+         print STDERR "Argument $_ has not got a corresponding declaration statement\n";
+         print STDERR "Bailing out at this point\n";
          die "Bailing out";
 	}
       }
@@ -1007,8 +1012,8 @@ sub getvars {
 	my $modname=$1;
 	if( exists $use_count{$modname}) {
 	  if($prog_unit == $use_count{$modname}) {
-	    print "-> $href->{statement}";
-           print "USE $modname appears more than once in program unit $prog_unit \n\n";
+	   print STDERR "-> $href->{statement}";
+           print STDERR "USE $modname appears more than once in program unit $prog_unit \n\n";
 
 	  }
 	}
@@ -1023,7 +1028,7 @@ sub getvars {
 	}
 	foreach my $usevar (keys (%usevars)) {
 	  if($usevars{$usevar} >1) {
-	    print "DUPLICATE USE ONLY VARIABLE ",
+	    print STDERR "DUPLICATE USE ONLY VARIABLE ",
 	    "$modname $usevar $prog_unit \n";
 	    $_=$href->{statement};
 	    s/\b$usevar\b//i;
@@ -1160,7 +1165,7 @@ sub remove_unused_vars {
 }
 #==========================================================================
 sub tidy_decl {
-# Tidy up declarions
+# Tidy up declarations
   my($statements) = @_;
   my($href,$content);
 
@@ -1236,7 +1241,7 @@ sub fix_doctor_viol {
 
     ($repl,$prog_unit)=split(',',$$fix_doc{$doc_viol});
 
-    print "FIX $repl $prog_unit \n";
+    print STDERR "FIX $repl $prog_unit \n";
     foreach $href (@$statements) {
       $content=$href->{content};
       $_=$href->{statement};
@@ -1360,8 +1365,8 @@ sub various{
     if($href->{content} eq 'USE') {
       $_=$href->{statement};
       unless(/^\s*USE\s+$name\s*,\s*ONLY\s*:/i){
-	print $_;
-	print "WARNING:USE without ONLY \n";
+	print STDERR $_;
+	print STDERR "WARNING:USE without ONLY \n";
       }
     }
   }    
@@ -1391,7 +1396,7 @@ sub insert_hook{
     if(! $in_contain and $href->{prog_unit} > $prev_prog) {
       $hook_status=0;
       $prev_prog=$href->{prog_unit};
-      print "resetting hook status \n";
+      print STDERR "resetting hook status \n";
     }
 
     if($cont eq 'FUNCTION' or $cont eq 'SUBROUTINE' or 
@@ -1583,7 +1588,7 @@ sub parse_prog_unit {
     $type='program';
     $$unit_name=$1;
   }
-  elsif(/^ *(?:RECURSIVE)? *(SUBROUTINE) +($name)\b/io |
+  elsif(/^ *(?:RECURSIVE|ELEMENTAL)? *(SUBROUTINE) +($name)\b/io |
 	/^ *(?:$type_spec)?\s*(FUNCTION) +($name)\b/io) {
     $type=lc($1);
     $$unit_name=$2;
@@ -1636,7 +1641,7 @@ sub f90_indent {
     my($post_chg)=0;
     my($pre_chg)=0;
     my($cont_line)='';
-    exit if (! exists $href->{content});
+    die if (! exists $href->{content});
     if($href->{content} eq 'DO') {
       $post_chg=1 unless /^DO\s+\d/;
     }
@@ -1686,7 +1691,7 @@ sub f90_indent {
     $cont_line=' ' if($href->{content} eq 'cont_line');
     if( $pre_chg ) {
       unless($cur_indent=~s/^$delta//o) {
-	print $_;
+	print STDERR $_;
 	die  "f90_indent: something wrong,indent negative\n";;
       }
     }
@@ -1705,7 +1710,7 @@ sub f90_indent {
 #==========================================================================
 
 sub tidy {
-# Straigthforward tidiyng of statements
+# Straigthforward tidying of statements
   my($statements) = @_;
   my($href,$content);
   foreach $href (@$statements) {
@@ -1796,17 +1801,18 @@ sub process_include_files {
 }
 #==========================================================================
 sub get_inc_lines{
-# Recurcivly get lines from include files, flatten into array of lines
+# Recurcively get lines from include files, flatten into array of lines
   my ($fname,$lines) = @_;
   my ($VPATH,@vpath,@tmp_lines);
+  my $found = 0;
 
   $VPATH=$ENV{VPATH} or die "VPATH not defined ";
-# IFS VPATH /tmp/27/ifs/function:/tmp/27/ifs/common:/tmp/27/ifs/interface:/tmp/27/ifs/namelist:/tmp/27/ifsaux/include:/tmp/27/trans/interface:/tmp/27/obsort/interface:/tmp/27/ifs/ald_inc/function:/tmp/27/ifs/ald_inc/interface:/tmp/27/ifs/ald_inc/namelist
   @vpath=split(":",$VPATH);
 # Look for include file in VPATH
   foreach my $path (@vpath) {
     my $ffname=$path.'/'.$fname;
     if( -f $ffname) {
+      $found = 1;
 # Read lines from include file
       @tmp_lines = &readfile($ffname);
 #      print "$ffname \n";
@@ -1823,7 +1829,8 @@ sub get_inc_lines{
       last;
     }
   }
-  die "Include file $fname not found in VPATH=$VPATH " unless(@$lines);
+  #die "Include file $fname not found in VPATH=$VPATH " unless(@$lines);
+  die "Include file $fname not found in VPATH=$VPATH " unless $found;
 }
 
 #==========================================================================
@@ -2301,7 +2308,7 @@ sub remake_arg_decl{
 	  $arghash{$arg}{dim}=$1;
 	}
       }
-      if($arghash{$arg}{dimuse}) { # Put declerations of args first
+      if($arghash{$arg}{dimuse}) { # Put declarations of args first
 	$linedec=sprintf "%-18s%s%-14s%s%s%s%s %s",
 	$arghash{$arg}{type},$arghash{$arg}{other},$arghash{$arg}{intent},
 	    ' :: ',$arg,$arghash{$arg}{dim},$arghash{$arg}{comment},"\n";
@@ -2468,6 +2475,7 @@ sub add_interface_blocks {
     if($href->{decl}) {
       next if($href->{content} eq 'FORMAT');
       next if($href->{content} eq 'DATA');
+      next if($href->{content} eq 'throw.h');
       $last_decl = $href->{number} ;
     }
 # Find calls
@@ -2488,8 +2496,6 @@ sub add_interface_blocks {
 # Check that routine exists in IFS
   @call_names_found=();
   find(\&calls_wanted,'/tmp/27/ifs/');
-#  find(\&calls_wanted,'/home/mats/work/cy28/ifs/');
-#  find(\&calls_wanted,'/tmp/27/trans/');
   @call_names_found=sort(@call_names_found);
 #  print "P2 @call_names_found \n";
   @call_names=@call_names_found;
@@ -2609,4 +2615,26 @@ sub get_calls_inc {
     }
   }
 }
-      
+
+sub extract_essentials_for_interface_block {
+    my ($lines,$intfblk,$prog_info)=(@_);
+    my ($line,$on,$what,@intf);
+    $on=1;
+    $what="";
+    for $line (@{$lines}) {
+	$on=1 if ($line=~/^\s*!\s*INTF_ON\s*$/);
+	$on=0 if ($line=~/^\s*!\s*INTF_OFF\s*$/);
+	last if ($line=~/^\s*!INTF_END\s*$/);
+	next if (!$on || $line=~/^\#include\b/ || $line=~/^\s*!/ || $line=~/^\s*$/ );
+	if ($what eq "") {
+	    $what="SUBROUTINE" if ($line=~/^\s*SUBROUTINE/i);
+	    $what="FUNCTION" if ($line=~/\s*FUNCTION/i);
+	    $what="MODULE" if ($line=~/^\s*MODULE/i);
+	    $what="PROGRAM" if ($line=~/^\s*PROGRAM/i);
+	}
+	push(@intf,$line);
+    }
+    die "Cannot guess if file contains a SUBROUTINE or FUNCTION.\n" unless $what;
+    $prog_info->{is_module}=1 if ($what eq "MODULE");
+    @{$intfblk}=("INTERFACE\n",@intf,"END $what\n","END INTERFACE\n");
+}

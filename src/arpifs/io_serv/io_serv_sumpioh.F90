@@ -1,17 +1,33 @@
 SUBROUTINE IO_SERV_SUMPIOH (YDIOS, KPROC, KPRIO, KMYPROC, KFLG, KFLD, KFLDOFF, KPRIOS)
 
+!**** *IO_SERV_SUMPIOH*  - Select tasks for field gathering (model side) 
+!                          + usual SUMPIOH parameters
+
+!     Author. 
+!     ------- 
+!      Philippe Marguinaud *METEO FRANCE* 
+!      Original : 01-01-2011
+
+
 USE PARKIND1,   ONLY : JPIM,  JPRB
 USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
 USE YOMIO_SERV, ONLY : IO_SERV
 
 IMPLICIT NONE
+! IO server
 TYPE (IO_SERV),      INTENT (INOUT)         :: YDIOS
+! Total number of processors
 INTEGER (KIND=JPIM), INTENT (IN)            :: KPROC
+! Number of processors to be used for IO
 INTEGER (KIND=JPIM), INTENT (IN)            :: KPRIO
 INTEGER (KIND=JPIM), INTENT (IN)            :: KMYPROC
+! Number of fields to distribute
 INTEGER (KIND=JPIM), INTENT (IN)            :: KFLG
+! Number of fields per processor
 INTEGER (KIND=JPIM), INTENT (OUT)           :: KFLD (KPROC)
+! Field offset
 INTEGER (KIND=JPIM), INTENT (OUT)           :: KFLDOFF (KPROC)
+! IO server task to send data to
 INTEGER (KIND=JPIM), INTENT (OUT), OPTIONAL :: KPRIOS
 
 
@@ -117,7 +133,6 @@ ENDDO
 
 IF (PRESENT (KPRIOS)) THEN
   
-
   DO IROC = 1, KPROC
     IF (IROC == KMYPROC) THEN
       IF (KFLD (IROC) > 0) THEN

@@ -1,5 +1,5 @@
-       PROGRAM bufr2odb
-USE PARKIND1  ,ONLY : JPIM, JPRB
+PROGRAM bufr2odb
+ USE PARKIND1  ,ONLY : JPIM, JPRB
 !
 !
 !**** *bufr2odb*
@@ -51,8 +51,6 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
  USE bufr_module
  USE varindex_module
  USE getval_module
- USE oml_mod, only : OML_LOCK_KIND, OML_MAX_THREADS, OML_MY_THREAD, &
-                  & OML_INIT_LOCK, OML_SET_LOCK, OML_UNSET_LOCK
  USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 
     implicit none
@@ -85,7 +83,6 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
     character(len=10)                  :: copen
     character(len=256)                 :: file
     character(len=20)                  :: cdigit
-    character(len=4)                   :: feedback_input
    
     character(len=3)                   :: update_no
 
@@ -98,9 +95,10 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
     REAL(KIND=JPRB)                    :: ZHOOK_HANDLE
     REAL(KIND=JPRB)                    :: ZHOOK_HANDLE_OMP
     INTEGER(KIND=JPIM)                 :: INDENT, IMODLEV
-    INTEGER(KIND=JPIM)                 :: INUMT, IT, number_of_pools_actual, izero
+    INTEGER(KIND=JPIM)                 :: number_of_pools_actual, izero
     INTEGER(KIND=JPIM), allocatable    :: pool_list(:)
-    INTEGER(KIND=OML_LOCK_KIND), allocatable :: ilock(:)
+    LOGICAL                            :: lallsky
+    LOGICAL                            :: lsurface ! to know whether this is for surface analysis or upper-air analysis
 
     IF (LHOOK) CALL DR_HOOK('BUFR2ODB',0,ZHOOK_HANDLE)
 
@@ -120,24 +118,12 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
     call bufr_alloc
 !----------------------------------------------------------------------------------
 
-!   type of input file ( feedback ?)
 
     read_channels=.true.
-    feedback=.false.
+    lsurface = .false.
 
-!   call codb_getenv("FEEDBACK_INPUT",feedback_input)
-    call codb_getenv("ODB_FROM_FB",feedback_input)
-    if(feedback_input=="true" .or. feedback_input=="TRUE") feedback=.true.
-    print*,'feedback_input=',feedback_input,feedback
 
     number_of_updates = 0
-
-    if (feedback) then
-      call codb_getenv("MXUP_TRAJ",update_no)
-      if (update_no /= ' ') read(update_no,'(i3)') number_of_updates
-      number_of_updates = max(0,number_of_updates)
-    endif    
-    print*,'number_of_updates=',number_of_updates
 
 !   Get program arguments
 
@@ -167,6 +153,7 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
     copen='UNKNOWN'
 
     thinning=1
+    lallsky=.false.
 
   number_of_pools = 1
   j = 1
@@ -180,8 +167,13 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
     elseif(carg(j) == '-d' .AND. j < narg) then
        read(carg(j+1),*) thinning
        j = j + 1
+    elseif(carg(j) == '-a' .AND. j < narg) then
+       read(carg(j+1),*) lallsky
+       j = j + 1
     elseif(carg(j) == '-n') then
        copen='NEW'
+    elseif(carg(j) == '-p') then
+       lsurface = .TRUE.
     elseif(carg(j) == '-l' .AND. j < narg) then
        dbase=carg(j+1)
        j = j + 1
@@ -233,17 +225,6 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 
 !-- Do not remember anything from previous messages
 
-!    IBIGVAL1 = 0
-!    ISPEEDUP = 0
-!    INEWKEY  = 0
-!    IBIGVAL2 = 0
-!    IDUMMY1  = 0
-!    IDUMMY2  = 0
-!    IDUMMY3  = 0
-!    IDUMMY4  = 0
-!    call BUSET(IBIGVAL1,ISPEEDUP,INEWKEY,IBIGVAL2,&
-!   &           IDUMMY1 ,IDUMMY2 ,IDUMMY3,IDUMMY4   )
-
     lstype(:) = .TRUE.
     istype_prev = -1
 
@@ -270,21 +251,9 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
       pool_list(number_of_pools_actual) = jj
     enddo
 
-    allocate(ilock(number_of_pools_actual))
-    do jj=1,number_of_pools_actual
-      CALL OML_INIT_LOCK(ilock(jj))
-      CALL OML_SET_LOCK(ilock(jj))
-    enddo
-
    izero = 0
-   INUMT = OML_MAX_THREADS()
    LLrepack = .TRUE.
 
-!$OMP PARALLEL FIRSTPRIVATE(izero) PRIVATE(ZHOOK_HANDLE_OMP,rc,IT,jj) IF (INUMT > 1)
-   IT = OML_MY_THREAD()
-   IF (LHOOK) CALL DR_HOOK('BUFR2ODB:OMP_REGION',0,ZHOOK_HANDLE_OMP)
-
-!$OMP MASTER
   POOL_LOOP: do jj=1,number_of_pools_actual
 
     pool_number = pool_list(jj)  ! Note: From module/init_module.F90 !! ;-(
@@ -297,7 +266,7 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 
 !   Open input file
 
-    write(0,*) myproc,it,': Opening BUFR-file "'//trim(file)//'" : pool#',pool_number
+    write(0,*) myproc,': Opening BUFR-file "'//trim(file)//'" : pool#',pool_number
 
     iret=0
     call pbopen(iunit,trim(file),'r',iret)
@@ -360,9 +329,22 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !       Synop land, ship, buoy, bathy and tesac surface
 !       -----------------------------------------------
 
-        call bufr2odb_synop(h,n,ierr)
+        call bufr2odb_synop(h,n,ierr,lsurface)
+!*AF snow data should be included for surface analysis only (lsurface=.TRUE.)
         if(ierr /= 0) then
            print*,'Error in bufr2odb_synop'
+           call bexit(2)
+        end if
+
+      case ( 28 )
+
+!
+!        Snow depth from new additional stations
+!        ---------------------------------------
+!*AF snow data should be included for surface analysis only (lsurface=.TRUE.)
+         call bufr2odb_snow(h,n,ierr,lsurface)
+        if(ierr /= 0) then
+           print*,'Error in bufr2odb_snow'
            call bexit(2)
         end if
 
@@ -377,23 +359,11 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !       Atovs, tovs1b
 !       -------------
 
-        call bufr2odb_atovs(h,n,thinning,ierr)
+        call bufr2odb_atovs(h,n,thinning,ierr,lallsky)
         if(ierr /= 0) then
            print*,'Error in bufr2odb_atovs'
            call bexit(2)
         end if
-
-      case (   65 : 75)
-
-!       Satem
-!       -----
-
-       call bufr2odb_satem(h,n,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_satem'
-           call bexit(2)
-        end if
-
 
 #ifdef BOM
 ! BOM satob subtype 85 = JMA, 86 = NOAA, 87 = EUMETSAT
@@ -510,6 +480,16 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
            call bexit(2)
         end if
 
+      case ( 125 )
+
+!       Radar rain rates
+!       ----------------
+
+        call bufr2odb_rain_rates(h,n,thinning,ierr)
+        if(ierr /= 0) then
+           print*,'Error in bufr2odb_rain_rates'
+           call bexit(2)
+        end if
 
       case ( 127 )
       
@@ -743,7 +723,8 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !       Radio occultation data
 !       ----------------------
 
-        call bufr2odb_radio(h,n,thinning,ierr)
+        call bufr2odb_radio_lat_long(h,n,thinning,ierr)
+!       call bufr2odb_radio(h,n,thinning,ierr)
         if(ierr /= 0) then
            print*,'Error in bufr2odb_radio'
            call bexit(2)
@@ -774,6 +755,17 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
            call bexit(2)
         end if
 
+      case ( 201 )
+
+!        ATMS data
+!       ----------
+
+        call bufr2odb_atms(h,n,thinning,ierr)
+        if(ierr /= 0) then
+           print*,'Error in bufr2odb_atms'
+           call bexit(2)
+        end if
+
 
        case default
 
@@ -788,44 +780,18 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 
     end do ! while(iret == 0)
 
-!!    write(0,*) myproc,it,': Releasing lock ',jj,' ...'
-    CALL OML_UNSET_LOCK(ilock(jj))
-
     call pbclose(iunit, iret)
-
-    IF (INUMT == 1 .and. jj < number_of_pools_actual) then
+    
+    if (jj < number_of_pools_actual) then
       rc = ODB_swapout(h, '*', poolno=pool_list(jj), save=.TRUE., repack=LLrepack)
-    ENDIF
-  
+    endif
+
   end do POOL_LOOP ! do jj=1,number_of_pools_actual
-!$OMP END MASTER
-
-!-- finish with poolno=pool_number (release it also from memory -- after save)
-!   Note: Now with openmp, one non-master thread in turn takes care of ODB-saving the PREVIOUS pool,
-!   so that the processing of the next pool (by the master) is not held, but can go ahead (see NOWAIT)
-
-  IF (INUMT > 1) THEN
-!$OMP DO SCHEDULE(dynamic,1)
-    !-- Note: we start from index izero=0 (=do nothing) in order to allocate that for the (possible) thread#1.
-    !         All but last pool (since ODB_close() takes care of the last)
-    do jj=izero,number_of_pools_actual-1
-      if (jj <= 0) cycle
-!!      write(0,*) myproc,it,': Acquiring lock ',jj,' ...'
-      CALL OML_SET_LOCK(ilock(jj))
-      if (myproc == 1) write(0,*) myproc,it,': Calling ODB_swapout() for ',jj
-      rc = ODB_swapout(h, '*', poolno=pool_list(jj), save=.TRUE., repack=LLrepack)
-      if (myproc == 1) write(0,*) myproc,it,'> ODB_swapout() for ',jj,' done.'
-    enddo
-!$OMP END DO NOWAIT
-  ENDIF
-  IF (LHOOK) CALL DR_HOOK('BUFR2ODB:OMP_REGION',1,ZHOOK_HANDLE_OMP)
-!$OMP END PARALLEL
 
     print*,myproc,': Number of bufr messages processed ', n
     if (myproc == 1) print*,'Thinning applied ', thinning
 
     deallocate(pool_list)
-    deallocate(ilock)
 
 !-- Close database with save
 

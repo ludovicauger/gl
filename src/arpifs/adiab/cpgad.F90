@@ -4,7 +4,7 @@
 SUBROUTINE CPGAD(&
  !---------------------------------------------------------------------
  ! - INPUT .
- & CDCONF,KGPCOMP,&
+ & CDCONF,KGPCOMP,YDSL,&
  !---------------------------------------------------------------------
  ! - INPUT/OUTPUT IN TL.
  & PGMV,PGMVS,&
@@ -34,6 +34,7 @@ SUBROUTINE CPGAD(&
 !       KGPCOMP        : total number of grid points:
 !                        ndglg*ndlon in global / ndguxg*ndlon in LAM
 !                        used for model computations.
+!       YDSL           : SL_STRUCT definition
 
 !      INPUT/OUTPUT IN TL:
 !      -------------------
@@ -123,6 +124,7 @@ USE SURFACE_FIELDS_MIX, ONLY : YSD_VFD
 USE INTDYN_MOD,ONLY : YYTTND   ,YYTHW0   ,YYTHW5   ,&
  & YYTCTY5  ,YYTCTY0  ,YYTXYBDER5,YYTRCP5  ,YYTRCP95 ,YYTRCP0  ,YYTRCP9  ,&
  & YYTXYB0  ,YYTXYB5  ,YYTXYB9  ,YYTXYB95 ,YYTGMVT95,YYTGFLT95
+USE EINT_MOD , ONLY : SL_STRUCT
 
 !     ------------------------------------------------------------------
 
@@ -130,9 +132,10 @@ IMPLICIT NONE
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPCOMP
+TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV,NGPBLKS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS,NGPBLKS)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(NASLB1,NFLDSLB1)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(YDSL%NASLB1,NFLDSLB1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(NPROMA,NFLDSLB2,NGPBLKS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM,NGPBLKS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1S(NPROMA,YT1%NDIMS,NGPBLKS)
@@ -411,7 +414,7 @@ DO JKGLO=1,IGPCOMP,NPROMA
    & YRGSGEOM(IBL),YROROG(IBL), &
    !---------------------------------------------------------------------
    ! - INPUT/OUTPUT .
-   & GFL5(1,1,1,IBL),PGMV5(1,1,1,IBL),PGMV5S(1,1,IBL), &
+   & GFL5(:,:,:,IBL),PGMV5(1,1,1,IBL),PGMV5S(1,1,IBL), &
    !---------------------------------------------------------------------
    ! - OUTPUT .
    & ZOROGL,ZOROGM, &
@@ -444,7 +447,7 @@ DO JKGLO=1,IGPCOMP,NPROMA
    & IST,IEND,YRGSGEOM(IBL)%GM, &
    !---------------------------------------------------------------------
    ! - INPUT/OUTPUT in TL code.
-   & GFL(1,1,1,IBL),PGMV(1,1,1,IBL),PGMVS(1,1,IBL))
+   & GFL(:,:,:,IBL),PGMV(1,1,1,IBL),PGMVS(1,1,IBL))
 
 !     ------------------------------------------------------------------
 
@@ -464,7 +467,7 @@ DO JKGLO=1,IGPCOMP,NPROMA
     DO JFLD=1,NFLDSLB1
       DO JROF=ISTGLO,MIN(ISTGLO-1+NPROMA,IGPCOMP)
         ZSLBUF1AU(JROF-ISTGLO+1,JFLD)= &
-         & ZSLBUF1AU(JROF-ISTGLO+1,JFLD)+PB1(NSLCORE(JROF),JFLD)
+         & ZSLBUF1AU(JROF-ISTGLO+1,JFLD)+PB1(YDSL%NSLCORE(JROF),JFLD)
       ENDDO
     ENDDO
   ENDIF
@@ -482,7 +485,7 @@ DO JKGLO=1,IGPCOMP,NPROMA
    ! --- TRAJECTORY-INPUT -----------------------------------------------
    & ZPRE5,ZXYB5(1,1,YYTXYB5%M_RDELP),ZPHI5,ZCTY5,ZSD_VF5,&
    ! --- TRAJECTORY-INOUT -----------------------------------------------
-   & PGMV5(1,1,1,IBL),PGMV5S(1,1,IBL),GFL5(1,1,1,IBL))
+   & PGMV5(1,1,1,IBL),PGMV5S(1,1,IBL),GFL5(:,:,:,IBL))
 
 !     ------------------------------------------------------------------
 
@@ -490,10 +493,10 @@ DO JKGLO=1,IGPCOMP,NPROMA
 !              -------------
 
   ! * IGL3: first DM-local lat index of the current NPROMA-packet.
-  IGL3=NGPLAT(IOFF)-NFRSTLOFF
+  IGL3=YRGSGEOM(IBL)%NGPLAT(1)-NFRSTLOFF
 
   ! * IGL4: last DM-local lat index of the current NPROMA-packet.
-  IGL4=NGPLAT(ICEND+JKGLO-1)-NFRSTLOFF
+  IGL4=YRGSGEOM(IBL)%NGPLAT(ICEND)-NFRSTLOFF
 
   ! * Unlagged ECMWF physics (CALL EC_PHYS_AD) or
   !   split ECMWF physics (CALL EC_PHYS_LSLPHY_AD) not yet coded.
@@ -512,7 +515,7 @@ DO JKGLO=1,IGPCOMP,NPROMA
      & ZQS,ZQS1,ZSNS,ZTS,ZTS1, &
      & ZSLBUF1AU,PGMVT1(1,1,1,IBL),PGFLT1(1,1,1,IBL), &
      & IFIELDS, &
-     & PGMV5(1,1,1,IBL),GFL5(1,1,1,IBL), &
+     & PGMV5(1,1,1,IBL),GFL5(:,:,:,IBL), &
      & ZRCP5,ZXYB5,ZPHI5,ZPHIF5,ZPRE5,ZPRE5F,ZCTY5, &
      & ZGMVT95,ZGFLT95,ZRCP95,ZXYB95,ZPHI95,ZPHIF95,ZPRE95,ZPRE95F,ZSD_VF5)  
 
@@ -524,7 +527,7 @@ DO JKGLO=1,IGPCOMP,NPROMA
     DO JFLD=1,NFLDSLB1
       DO JROF=ISTGLO,MIN(ISTGLO-1+NPROMA,IGPCOMP)
         ZSLBUF1AU(JROF-ISTGLO+1,JFLD)=0.0_JPRB
-        PB1(NSLCORE(JROF),JFLD)=0.0_JPRB
+        PB1(YDSL%NSLCORE(JROF),JFLD)=0.0_JPRB
       ENDDO
     ENDDO
   ENDIF
@@ -541,7 +544,7 @@ DO JKGLO=1,IGPCOMP,NPROMA
    & IST,IEND,LLRSTEP,LLADNMI,ZTE,YRGSGEOM(IBL), &
    !---------------------------------------------------------------------
    ! - INPUT IN TL.
-   & GFL(1,1,1,IBL), &
+   & GFL(:,:,:,IBL), &
    !---------------------------------------------------------------------
    ! - INPUT/OUTPUT IN TL.
    & PGMV(1,1,1,IBL),PGMVS(1,1,IBL), &
@@ -556,7 +559,7 @@ DO JKGLO=1,IGPCOMP,NPROMA
    & ZATND, &
    !---------------------------------------------------------------------
    ! - TRAJECTORY (INPUT) .
-   & GFL5(1,1,1,IBL),PGMV5(1,1,1,IBL),PGMV5S(1,1,IBL), &
+   & GFL5(:,:,:,IBL),PGMV5(1,1,1,IBL),PGMV5S(1,1,IBL), &
    & ZPRE5,ZPRE5L,ZPRE5M,ZPRE5F,ZXYB5,ZRCP5, &
    !NYC-NH & ZRRED5, &
    & ZCTY5,ZRT5,ZRT5L,ZRT5M, &

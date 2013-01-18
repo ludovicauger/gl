@@ -38,6 +38,8 @@ USE YOMCMA   , ONLY : NMXNVO   ,NMXVAR   ,NMXOTP   ,&
  & NMXOCT   ,NMXDCL   ,NODEPT   ,NRESUPD  
 USE YOMLUN   , ONLY : NULNAM
 USE YOMPLDSW , ONLY : LOPT_SCALAR
+USE YOMCOCTP , ONLY : SUCOCTP
+
 
 !     ------------------------------------------------------------------
 
@@ -58,7 +60,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "obadat.intfb.h"
 #include "sucmad1.intfb.h"
 #include "sucmad2.intfb.h"
-#include "sucmoctp.intfb.h"
 #include "posnam.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -129,7 +130,7 @@ IF ( LSIMOB .OR. .NOT.LOBS ) THEN
 ELSE
   CALL SUCMAD1
   CALL SUCMAD2
-  CALL SUCMOCTP(KULOUT)
+  CALL SUCOCTP(KULOUT)
   NOBTOT   = 0
   NOBTOV   = 0
   NOBNTV   = 0

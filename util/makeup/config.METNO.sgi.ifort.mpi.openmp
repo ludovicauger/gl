@@ -7,12 +7,13 @@
 
 MOD=mod
 
-FOPT= -openmp -openmp-threadprivate compat -O3 -ip -no-prec-div -xHost -mp1 -align all -fno-alias -cpp -w -convert big_endian -assume byterecl -ftz -fpe0
+FOPT=-noauto -convert big_endian -assume byterecl -fpic -O2 -fpe0 -fp-model strict -ftz -openmp -openmp-threadprivate compat
 COPT=-O2
 
 DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS \
      -DSTATIC_LINKING -DINTEL -D_RTTOV_DO_DISTRIBCOEF -DINTEGER_IS_INT \
-     -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -DUSE_SAMIO -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES -DFA=fa -DLFI=lfi
+     -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -DUSE_SAMIO -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES \
+     -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt
 
 CC=icc -g -traceback
 CCFLAGS=$(COPT) $(DEFS) -Dlinux -DFOPEN64 
@@ -24,8 +25,8 @@ FCFREE=-free
 FCFIXED=-nofree
 AUTODBL=-r8
 
-LD=ifort -g -traceback -openmp -openmp-threadprivate compat -mp1 -fpe0
-LDFLAGS=-fp-stack-check -openmp-lib compat
+LD=ifort -g -traceback -fp-model strict -fpe0 -ftz -openmp -openmp-threadprivate compat
+LDFLAGS=-pc 64 -fp-stack-check -openmp-lib compat
 
 # System-dependent libraries - ALWAYS LOADED - (absolute filename or short name) :
 LD_SYS01 = -lpthread

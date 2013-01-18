@@ -6,6 +6,9 @@ IMPLICIT NONE
 
 SAVE
 
+!PRIVATE
+!PUBLIC TGSGEOM, DEALLO_TGSGEOM
+
 !     ------------------------------------------------------------------
 !*    Grid point horizontal geometry: structure TGSGEOM
 

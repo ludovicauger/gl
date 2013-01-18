@@ -20,7 +20,7 @@ IMPLICIT NONE
 !*      0.1    declarations of arguments
 !
 INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
-REAL, POINTER, DIMENSION(:,:)   :: PFIELDIN  ! field to interpolate horizontally
+REAL, DIMENSION(:,:), INTENT(IN)  :: PFIELDIN  ! field to interpolate horizontally
 REAL, DIMENSION(:,:), INTENT(OUT) :: PFIELDOUT ! interpolated field
 !
 !*      0.2    declarations of local variables

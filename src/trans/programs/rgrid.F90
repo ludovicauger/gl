@@ -33,13 +33,12 @@ PROGRAM SURGRI
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE MPL_MODULE  ,ONLY : MPL_INIT, MPL_END
 !
-!
+
 IMPLICIT NONE
-!
-!
+
+
 INTEGER(KIND=JPIM) :: IULOUT, IULERR ! stdout, stderr unit numbers
 INTEGER(KIND=JPIM) :: IDGLG ! number of latidudes
 INTEGER(KIND=JPIM) :: IDLON ! number of longitudes

@@ -9,7 +9,6 @@
 !****  P. Lopez   22-Oct-2007   Added implcitness factors
 !****
 !****--------------------------------------------------------------------
-#ifdef DOC
 !***
 !***  LECUMFS  : SWITCH ON SIMPLIFIED CONVECTIVE MASS-FLUX SCHEME IN TRAJECTORY
 !***  LECUMFS2 : SWITCH ON SIMPLIFIED CONVECTIVE MASS-FLUX SCHEME IN TL AND AD
@@ -21,7 +20,6 @@
 !***  RMFCFL2  : Mass-flux limiter for T and q (times CFL criterion)
 !***
 !***---------------------------------------------------------------------
-#endif
 NAMELIST / NAMCUMFS / LECUMFS, LECUMFS2, LREGCV, &
                     & RMFSOLUV2, RMFSOLTQ2, RMFSOLCT2, RMFCFL2
 

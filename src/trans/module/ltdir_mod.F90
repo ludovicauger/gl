@@ -72,9 +72,10 @@ USE UPDSP_MOD       ,ONLY : UPDSP
 !               - Legendre transforms for transmission coefficients.
 !        Modified : 04/06/99 D.Salmond : change order of AIA and SIA
 !     ------------------------------------------------------------------
-!
+
 IMPLICIT NONE
-!
+
+
 !     DUMMY INTEGER SCALARS
 INTEGER(KIND=JPIM), INTENT(IN)  :: KM
 INTEGER(KIND=JPIM), INTENT(IN)  :: KMLOC

@@ -34,13 +34,14 @@ EQUIVALENCE (KAC(1,1,1),ABSA(1,1))
 
 !  NAME     TYPE     PURPOSE
 !  ----   : ----   : ---------------------------------------------------
-! KA      : REAL 
-! SELFREF : REAL 
-! FORREF  : REAL    
-! SFLUXREF: REAL
-! RAYL    : REAL
-! GIVFAC  : REAL
 ! LAYREFFR: INTEGER
+! KA      : REAL     absorption coefficient of major absorber
+! SELFREF : REAL     self brodening coefficient for water vapour
+! FORREF  : REAL     foreign broadening coefficient for water vapour
+! SFLUXREF: REAL     Incident solar radiation in the spectral interval
+! RAYL    : REAL     Rayleigh scattering parameter
+! GIVFAC  : REAL     adjustment factor
+! LAYREFFR: INTEGER  reference level for the transition
 ! KAC     : REAL     Reduced g-point array for KA
 ! SELFREFC: REAL     Reduced g-point array for SELFREF
 ! FORREFC : REAL     Reduced g-point array for FORREF

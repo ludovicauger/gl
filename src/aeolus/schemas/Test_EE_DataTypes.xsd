@@ -10,6 +10,7 @@
       J. de Kloe  23-Jan-2008 changed to work with namespaces
       J. de Kloe  18-Sep-2008 added new types introduced by Christophe Caspar
       J. de Kloe  27-Jan-2010 added test for type FAdoxy_deg
+      J. de Kloe  15-Dec-2010 added test for type IntAul_ps
 
 ==========================================================================-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
@@ -42,6 +43,7 @@
 	<xs:element name="IntAusTest_PixelLevel" type="tee:IntAus_PixelLevel" />
 	<xs:element name="IntAsTest_PixelLevel"  type="tee:IntAs_PixelLevel"  />
 	<xs:element name="IntAulTest_s"          type="tee:IntAul_s"          />
+	<xs:element name="IntAulTest_ps"         type="tee:IntAul_ps"         />
 	<xs:element name="IntAulTest_km"         type="tee:IntAul_km"         />
 	<xs:element name="IntAulTest_a_u"        type="tee:IntAul_a_u"        />
 	<xs:element name="IntAlTest_bytes"       type="tee:IntAl_bytes"       />

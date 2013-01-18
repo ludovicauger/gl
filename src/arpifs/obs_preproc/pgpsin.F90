@@ -102,7 +102,7 @@ REAL(KIND=JPRB) :: ZAPDSS, ZAPDPRES, ZAPDPRL, &
  & ZAPDFGDEP, ZAPDANDEP  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "finoerr.intfb.h"
+#include "finoerev.intfb.h"
 #include "getsete.intfb.h"
 #include "obinstp.intfb.h"
 #include "ppvafl.intfb.h"
@@ -337,7 +337,7 @@ APDSS_LOOP: DO JAPDSS = MLNKH2B(KSYNP),MLNKH2B(KSYNP+1)-1
 
 !*          4.3.3.3    PRESSURE FINAL OBSERVATION ERROR
 
-    CALL FINOERR(ZAPDPERR,ZAPDOERR,ZAPDFERR)
+    CALL FINOEREV(ZAPDPERR,ZAPDOERR,RMDI,ZAPDFERR)
 
 !*          4.3.4       STATUS, EVENTS, FLAGS
 

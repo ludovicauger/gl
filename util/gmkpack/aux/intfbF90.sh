@@ -12,7 +12,6 @@
 #            $1 : filename to treat
 #            $2 : output listing (if precompilation fails)
 #            $3 : true compilation command
-#            $4 : norms report
 #
 #    Environment variables :
 #    ---------------------
@@ -58,34 +57,19 @@ if [ $? -eq 0 ] ; then
     echo "Interface blocks checker diagnostic messages 1 : file $1" >> $2
     cat intfb_report intfb_fatal 1>> $2 2>/dev/null
   else
-#   Check norms, then compile if ok.
-    export VPATH=$ICS_VPATH
-#   Temporary :
-    export VPATH=$PWD:$ICS_VPATH
-    $GMKROOT/aux/my_check_norm.pl $1 1> $4 2>&1
-    if [ $? -ne 0 ] ; then
-      cat $1 > $2
+    $3 $1 2> err
+    if [ -f $2 ] ; then
       echo >> $2
-      echo "Interface blocks checker diagnostic messages 2 : file $1" >> $2
+      if [ -s err ] ; then
+        cat err >> $2
+        echo >> $2
+      fi
+      echo "Interface blocks checker diagnostic messages 3 : file $1" >> $2
       cat intfb_report 1>> $2 2>/dev/null
       echo >> $2
-      cat $4 1>> $2 2>/dev/null
     else
-      $3 $1 2> err
-      if [ -f $2 ] ; then
-        echo >> $2
-        if [ -s err ] ; then
-          cat err >> $2
-          echo >> $2
-        fi
-        echo "Interface blocks checker diagnostic messages 3 : file $1" >> $2
-        cat intfb_report 1>> $2 2>/dev/null
-        echo >> $2
-        cat $4 1>> $2 2>/dev/null
-      else
-        if [ -s err ] ; then
-          cat err
-        fi
+      if [ -s err ] ; then
+        cat err
       fi
     fi
   fi

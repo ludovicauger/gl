@@ -1,4 +1,4 @@
-SUBROUTINE GETMINI2 (YDVAZX, CDFILE, kvec_start, kvec_end)
+SUBROUTINE GETMINI2 (YDVAZX, CDFILE, kstart, kend)
 
 !***  *GETMINI2* get starting point of minimisation.
 
@@ -46,6 +46,7 @@ SUBROUTINE GETMINI2 (YDVAZX, CDFILE, kvec_start, kvec_end)
 !      M.Hamrud      01-Dec-2005 Generalized IO scheme
 !      D.Salmond     18-Apr-2007 Use multiple processors for I/O
 !      T.Wilhelmsson 28-Aug-2009 Multiprocessor I/O moved here
+!      P.Marguinaud  07-Nov-2012 Fix array bounds
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -56,7 +57,7 @@ USE YOMLUN , ONLY: NULOUT
 USE YOMMP  , ONLY: MYPROC
 USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET, &
  & CLOSE_IOSTREAM, TYPE_IOSTREAM , TYPE_IOREQUEST,CLOSE_IOREQUEST
-USE YOMWAVELET, ONLY: LJBWAVELET, N_WAVELET_CUTOFFS
+USE YOMJG, ONLY: JB_STRUCT ! WJBCONF%LJBWAVELET, WJBDATA%N_WAVELET_CUTOFFS
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC, &
                           & ASSIGNMENT(=)
 USE CONTROL_VECTORS_COMM_MOD, ONLY : MULTISCATTER_CTLVEC
@@ -65,20 +66,20 @@ USE YOMGETMINI, ONLY : MIOPROC, MBUF, RZVAZX, NUM_PROCS_PER_IO_PROC
 
 IMPLICIT NONE
 
-TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZX(:)
+INTEGER(KIND=JPIM),INTENT(IN)      :: kstart 
+INTEGER(KIND=JPIM),INTENT(IN)      :: kend
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZX(kstart:kend)
 CHARACTER(LEN=*),INTENT(IN)        :: CDFILE 
-INTEGER(KIND=JPIM),INTENT(IN)      :: kvec_start 
-INTEGER(KIND=JPIM),INTENT(IN)      :: kvec_end
 
-TYPE(control_vector) :: YL_ZVAZXD(kvec_start:kvec_end)
+TYPE(control_vector) :: YL_ZVAZXD(kstart:kend)
 
 CHARACTER :: CLFN*128
 CHARACTER :: CLFS*128
 CHARACTER :: CLFE*128
 
 INTEGER(KIND=JPIM) :: INSCALES, IDIMS, jvec, JROC
-INTEGER(KIND=JPIM), DIMENSION(kvec_start:kvec_end) :: ITLMAX, ITLERR, IVADIM
-INTEGER(KIND=JPIM) :: IRECVCOUNTS(NPROC),IRECVBUF(3*(kvec_end-kvec_start+1))
+INTEGER(KIND=JPIM), DIMENSION(kstart:kend) :: ITLMAX, ITLERR, IVADIM
+INTEGER(KIND=JPIM) :: IRECVCOUNTS(NPROC),IRECVBUF(3*(kend-kstart+1))
 TYPE(TYPE_IOSTREAM) :: YL_IOSTREAM
 TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -93,7 +94,7 @@ IF (LHOOK) CALL DR_HOOK('GETMINI2',0,ZHOOK_HANDLE)
 
 CLFN = CDFILE
 
-jvec = kvec_start
+jvec = kstart
 
 DO JROC = 1,NPROC,NUM_PROCS_PER_IO_PROC
   MIOPROC(jvec) = JROC
@@ -101,13 +102,13 @@ DO JROC = 1,NPROC,NUM_PROCS_PER_IO_PROC
     WRITE(CLFN(7:9),'(I3.3)') jvec
  ENDIF
  jvec = jvec + 1
- IF (jvec > kvec_end) EXIT
+ IF (jvec > kend) EXIT
 ENDDO
 
 CLFS=CLFN
 CLFE=CLFN
-WRITE(CLFS(7:9),'(I3.3)') kvec_start
-WRITE(CLFE(7:9),'(I3.3)') kvec_end
+WRITE(CLFS(7:9),'(I3.3)') kstart
+WRITE(CLFE(7:9),'(I3.3)') kend
 WRITE(NULOUT,*)'GETMINI2: Read control variable from files ',CLFS(1:9), ' to ', CLFE(1:9)
   
 
@@ -119,9 +120,9 @@ WRITE(NULOUT,*)'GETMINI2: Read control variable from files ',CLFS(1:9), ' to ', 
 !*       3.1   OPEN FILE
 !              ---------
 
-! write(0,*)'GETMINI2 - MIOPROC - READ',kvec_start,kvec_end,MIOPROC(kvec_start:kvec_end)
+! write(0,*)'GETMINI2 - MIOPROC - READ',kstart,kend,MIOPROC(kstart:kend)
 
-CALL SETUP_IOSTREAM(YL_IOSTREAM,'CIO',TRIM(CLFN),CDMODE='r',KIOPROCS=MIOPROC(kvec_start:kvec_end))
+CALL SETUP_IOSTREAM(YL_IOSTREAM,'CIO',TRIM(CLFN),CDMODE='r',KIOPROCS=MIOPROC(kstart:kend))
 CALL SETUP_IOREQUEST(YL_IOREQUEST,'RAW')
 CALL IO_GET(YL_IOSTREAM,YL_IOREQUEST,KR1=MBUF)
   
@@ -130,7 +131,7 @@ CALL IO_GET(YL_IOSTREAM,YL_IOREQUEST,KR1=MBUF)
 !              ----------------------
 
 IRECVCOUNTS(1:NPROC) = 0
-DO jvec = kvec_start, kvec_end
+DO jvec = kstart, kend
   IF(MYPROC == MIOPROC(jvec)) THEN
     IDIMS = MBUF(1)
     DEALLOCATE(RZVAZX)
@@ -143,46 +144,46 @@ CALL IO_GET(YL_IOSTREAM,YL_IOREQUEST,PR1=RZVAZX)
 CALL CLOSE_IOREQUEST(YL_IOREQUEST)
 CALL CLOSE_IOSTREAM(YL_IOSTREAM)
 
-! write(0,*)'GETMINI2 - MIOPROC - SCATTER',kvec_start,kvec_end,MIOPROC(kvec_start:kvec_end)
+! write(0,*)'GETMINI2 - MIOPROC - SCATTER',kstart,kend,MIOPROC(kstart:kend)
 
 CALL GSTATS(627,0)
-CALL MPL_ALLGATHERV(MBUF,IRECVBUF,IRECVCOUNTS,CDSTRING='GETMINI2')
+CALL MPL_ALLGATHERV(MBUF (1:IRECVCOUNTS(MYPROC)),IRECVBUF,IRECVCOUNTS,CDSTRING='GETMINI2')
 CALL GSTATS(627,1)
 
-DO jvec = kvec_start, kvec_end 
-  IVADIM(jvec) = IRECVBUF(3*(jvec-kvec_start) + 1)
-  ITLMAX(jvec) = IRECVBUF(3*(jvec-kvec_start) + 2)
-  ITLERR(jvec) = IRECVBUF(3*(jvec-kvec_start) + 3)
+DO jvec = kstart, kend 
+  IVADIM(jvec) = IRECVBUF(3*(jvec-kstart) + 1)
+  ITLMAX(jvec) = IRECVBUF(3*(jvec-kstart) + 2)
+  ITLERR(jvec) = IRECVBUF(3*(jvec-kstart) + 3)
 ENDDO
 
-DO jvec = kvec_start+1, kvec_end 
-  IF (IVADIM(kvec_start) /= IVADIM(jvec)) &
+DO jvec = kstart+1, kend 
+  IF (IVADIM(kstart) /= IVADIM(jvec)) &
  &  CALL ABOR1('GETMINI2: cannot read differently sized control vectors.')
-  IF (YDVAZX(kvec_start)%NSIZEG /= YDVAZX(jvec)%NSIZEG) &
+  IF (YDVAZX(kstart)%NSIZEG /= YDVAZX(jvec)%NSIZEG) &
  &  CALL ABOR1('GETMINI2: cannot handle differently sized control vectors.')
 ENDDO
 
 !*      MESSAGE-PASS THE CONTROL VARIABLE
 
-IF (IVADIM(kvec_start) == YDVAZX(kvec_start)%NSIZEG) THEN
-  CALL MULTISCATTER_CTLVEC(YDVAZX,MIOPROC,RZVAZX,kvec_start,kvec_end)
+IF (IVADIM(kstart) == YDVAZX(kstart)%NSIZEG) THEN
+  CALL MULTISCATTER_CTLVEC(YDVAZX,MIOPROC(kstart:kend),RZVAZX,kstart,kend)
 ELSE
-  IF (LJBWAVELET) THEN
-    DO jvec = kvec_start, kvec_end
-      INSCALES=COUNT(N_WAVELET_CUTOFFS<=ITLMAX(jvec))-1
+  IF (JB_STRUCT%WJBCONF%LJBWAVELET) THEN
+    DO jvec = kstart, kend
+      INSCALES=COUNT(JB_STRUCT%WJBDATA%N_WAVELET_CUTOFFS<=ITLMAX(jvec))-1
       WRITE (NULOUT,*) 'INPUT CONTROL VECTOR HAS ',INSCALES,' WAVELET SCALES'
       CALL ALLOCATE_CTLVEC(YL_ZVAZXD(jvec),KNSCALES=INSCALES+1,KSERR=ITLERR(jvec))
     ENDDO
   ELSE
-    DO jvec = kvec_start, kvec_end
+    DO jvec = kstart, kend
       CALL ALLOCATE_CTLVEC(YL_ZVAZXD(jvec),KSMAX=ITLMAX(jvec),KSERR=ITLERR(jvec))
     ENDDO
   ENDIF
 
-  CALL MULTISCATTER_CTLVEC(YL_ZVAZXD,MIOPROC,RZVAZX,kvec_start,kvec_end)
+  CALL MULTISCATTER_CTLVEC(YL_ZVAZXD,MIOPROC(kstart:kend),RZVAZX,kstart,kend)
 
   CALL GSTATS(1839,0)
-  DO jvec = kvec_start, kvec_end
+  DO jvec = kstart, kend
      YDVAZX(jvec) = YL_ZVAZXD(jvec) ! Change of resolution
      CALL DEALLOCATE_CTLVEC(YL_ZVAZXD(jvec))
   ENDDO

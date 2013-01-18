@@ -99,7 +99,7 @@ REAL(KIND=JPRB),    INTENT(OUT) :: palpha_prime(kobs)   ! path length
 ! local variables
 
 
-INTEGER(KIND=JPIM) :: i,j,in,im,ibot,jbot,ikbot,iside,ik,ikp1,in_2d
+INTEGER(KIND=JPIM) :: i,j,in,ibot,jbot,ikbot,iside,ik,ikp1,in_2d
 INTEGER(KIND=JPIM) :: ikcen
 REAL(KIND=JPRB), PARAMETER :: zhmax = 3.0E4_JPRB
 REAL(KIND=JPRB), PARAMETER :: zhmin = 1.0E2_JPRB

@@ -15,6 +15,7 @@ SAVE
 !     MODIFICATIONS
 !     -------------
 !       23/12/2004   Niels Bormann  RARAD becomes LIMB; new code types for LIMB
+!       24/02/2012   Giovanna De Chiara  Updated comment on NBIASCOR 
 
 !     NAME                             TYPE                  MEANING
 !     ----                             ----                  -------
@@ -69,8 +70,7 @@ SAVE
 !     NTHINSCA                          I       SCAT. THINNING FACTOR:
 !                                               (1,2,4) = (25, 50, 100) KM RESOLUTION (moved to 
 !                                               yomscc)
-!     NBIASCOR                          I       TYPE OF SPEED BIAS CORRECTION ( 1 used until CY21R3,
-!                                               2 from CY21R4 )
+!     NBIASCOR                          I       TYPE OF SPEED BIAS CORRECTION (set to 1 from CY35R3)
 !                                               if(NBIASCOR==0) no speed bias correction for ERS/ASCAT
 
 !     NMKCMVSE()                        I       LIST OF VARIABLES TO BE SELECTED FOR CMA

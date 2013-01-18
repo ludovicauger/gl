@@ -27,8 +27,6 @@ LOGICAL, INTENT(IN)                         :: OUSERI ! logical switch to comput
                                                       ! or only solid condensate (OUSERI=.FALSE.)
 LOGICAL, INTENT(IN)                         :: OSIGMAS! use present global Sigma_s values
                                                       ! or that from turbulence scheme
-LOGICAL, INTENT(IN)                         :: LHGT_CLDVAR! Height dependent cloud variance
-CHARACTER(LEN=4),             INTENT(IN)    :: CMF_UPDRAFT ! convection scheme
 REAL, INTENT(IN)                            :: PSIGQSAT ! use an extra "qsat" variance contribution (OSIGMAS case)
                                                         ! multiplied by PSIGQSAT
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(INOUT) :: PRC    ! grid scale r_c mixing ratio (kg/kg)

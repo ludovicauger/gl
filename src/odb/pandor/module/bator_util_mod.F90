@@ -16,6 +16,7 @@ MODULE BATOR_UTIL_MOD
 ! bator_lamflag
 ! BATOR_FILTER_RADAR
 ! BATOR_RADAR_WIND_CLEANER
+! map_mfids
 !--------------------------------------------------------------------------------------------------
 ! History :
 !           08/07/2009 F. Guillaume : ajout de : print_satsel, print_satsid, print_satsens,
@@ -23,13 +24,14 @@ MODULE BATOR_UTIL_MOD
 !           16/09/2009 F. Guillaume : déplacement des routines precedentes dans bator_decodbufr_mod
 !           07/10/2009 F. Guillaume : supression de la routine bator_ctrltab
 !           18/06/2010 F. Guillaume : call to ABOR1() instead using STOP
+!           26/09/2012 C. Payan     : map_mfids added (mf map_reportype obverse)
 !**************************************************************************************************
 
 USE PARKIND1, ONLY     : JPIM, JPRB, JPIB
 USE YOMHOOK, ONLY      : LHOOK, DR_HOOK
 USE BATOR_MODULE, ONLY :  &
                        & batout, nmxsur, radians, idatdeb, idatfin, inbobs, zent, ncizon, nciotp, &
-                       & ncilat, ncilon, ncilet, rabso, ncinlv, ncitla, ncitlo
+                       & ncilat, ncilon, ncilet, rabso, ncinlv, ncitla, ncitlo, abor1
 USE YOMDB
 USE EGGANGLES, ONLY    : ANGLE_DOMAIN
 USE EGGPACK, ONLY      : LOLA, PARAM_PROJ, XY, LATLON_TO_XY, REF_DATAS, &
@@ -238,7 +240,6 @@ SUBROUTINE bator_lamflag
   NAMELIST /NAMFOBS/LSYNOP, LAIREP, LSATOB, LDRIBU, LTEMP, LPILOT, LSATEM,&
           & LPAOB, LSCATT, LSLIMB, LOBT11, LOBT12, LRADAR, LOBT14, LOBT15 
 
-#include "abor1.intfb.h"
 #include "openmp_obs.h"
 
 !VERIFICATION
@@ -445,8 +446,6 @@ SUBROUTINE bator_lamflag
         WRITE(BATOUT,*) 'INVALID OBSTYPE =', IOTP
       ENDIF 
     
-!write(BATOUT,*)  'OBSOLAT:',YL_OBS_COORD%LAT,Z_ORIGIN_LAT_IN_RAD,ZLATLIM
-!write(BATOUT,*)  'OBSOK  :',LLOBSOK
      !  Check whether obs-lat is not too far from center-lat.
      !----------------------------------------------------------
       IF ( LLOBSOK .AND. ABS(YL_OBS_COORD%LAT-Z_ORIGIN_LAT_IN_RAD) < ZLATLIM ) THEN
@@ -706,6 +705,7 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
 ! COEFMEDIAN= nombre minimum de pixels pour le calcul des moyennes (MEAN_ERR et MEAN_VAL)
 !
 !  C. Faccani (CNRM/GMAP) : Mars 2007
+!  F. Guillaume 07/2012   : bugfix  
 ! -------------------------------------------------------------------------
 
 ! Declarations
@@ -731,14 +731,15 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
   LOGICAL                        :: EMPTY             ! .FALSE. = doppler radar ---> wind available
 
   REAL(KIND=JPRB), PARAMETER     :: ZVRMAX     = 60.  ! abs(60 m/s) is the maximum speed for French radars
-  INTEGER(KIND=JPIM), PARAMETER  :: COEFMEDIAN = 5
-  REAL(KIND=JPRB)   ,ALLOCATABLE :: PTAB(:,:)
-  REAL(KIND=JPRB)                :: MEAN_ERR , MEAN_VAL, THRESHOLD
-  REAL(KIND=JPRB)                :: ZHOOK_HANDLE
-  INTEGER(KIND=JPIM),ALLOCATABLE :: NBWAG(:,:)
-  INTEGER(KIND=JPIM)             :: II,JJ,KI,KJ,KK
-  INTEGER(KIND=JPIM)             :: ptab_obs_init, ptab_obs_final
-  INTEGER(KIND=JPIM)             :: icount, iobs, iw, iretalloc
+  INTEGER(KIND=JPIM), PARAMETER :: COEFMEDIAN=5
+  REAL(KIND=JPRB)   ,ALLOCATABLE  :: PTAB(:,:)
+  REAL(KIND=JPRB) ::  MEAN_ERR , MEAN_VAL, THRESHOLD
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  INTEGER(KIND=JPIM),ALLOCATABLE   :: NBWAG(:,:)
+  INTEGER(KIND=JPIM) ::  II,JJ,KI,KJ,KK
+  INTEGER(KIND=JPIM) ::  ptab_obs_init, ptab_obs_final
+  REAL(KIND=jprb)    ::  ptab_obs_ratio
+  INTEGER(KIND=JPIM) ::  icount, iobs, iw, iretalloc
 !-----------------------------------------
   IF (LHOOK) CALL DR_HOOK('BATOR_RADAR_WIND_CLEANER',0,ZHOOK_HANDLE)
 
@@ -906,15 +907,22 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
   DEALLOCATE (LINE)
 
   ptab_obs_final =  COUNT (ABS(PTAB) <= ZVRMAX)
+  ptab_obs_ratio = 0.
+  IF (ptab_obs_init > 0) THEN
+    ptab_obs_ratio = FLOAT(ptab_obs_final) / FLOAT(ptab_obs_init)
+  ENDIF
+  ptab_obs_ratio = 0.
+  IF (ptab_obs_init > 0) THEN
+    ptab_obs_ratio = FLOAT(ptab_obs_final) / FLOAT(ptab_obs_init)
+  ENDIF
 
   WRITE(BATOUT,*)'   End of Cleaner. N of obs :', ptab_obs_final
-  WRITE(BATOUT,'(F6.1,a)') FLOAT(ptab_obs_final)/FLOAT(ptab_obs_init)*100., &
-                         & '%  observations left'
+  WRITE(BATOUT,'(F6.1,a)') ptab_obs_ratio*100., '%  observations left'
 !----------------------------------------------
 
   IF (filter) THEN       ! elevation check
 
-     IF (FLOAT(ptab_obs_final)/FLOAT(ptab_obs_init) <= 0.15 ) THEN  !only 15% of obs saved. discard all
+    IF (ptab_obs_ratio <= 0.15 ) THEN  !only 15% of obs saved. discard all
 
         WRITE(BATOUT,*)' '
         WRITE(BATOUT,*) ' !!!!!!  ELEVATION WRONG !!!!!!!   ----> all data rejected'
@@ -973,5 +981,78 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
 
 END SUBROUTINE BATOR_RADAR_WIND_CLEANER
 
+!=====================================================================
+
+SUBROUTINE map_mfids(kgroupid, ksatid, kobstype, kcodetype, ksensor, kreportype, ksatinst)
+!#########################################################################################
+!
+! Routine doing mapping between obs subsets ids from the IFS/AAA's old world to a new world,
+!   based on (ECMWF/...?) ODB governance, http://data-portal.ecmwf.int/odbgov/
+! Try to paste to ECMWF routine ~odb/cma2odb/map_reportype, for what is useful for MF (and
+!   Harmonie?) use.
+!
+! Author: christophe.payan@meteo.fr Date:27/09/2012 Base: cy38t1_r2, cy38t1
+!
+! Modifications:
+!   none
+!
+!#########################################################################################
+
+! Declarations
+!--------------
+
+integer(kind=JPIM), intent(out)  :: kgroupid
+integer(kind=JPIM), intent(in)   :: ksensor, ksatid
+integer(kind=JPIM), intent(in)   :: kobstype, kcodetype
+integer(kind=JPIM), intent(out)  :: kreportype, ksatinst
+real(kind=JPRB) :: ZHOOK_HANDLE
+
+! LHOOK set
+!--------------
+IF (LHOOK) CALL DR_HOOK('MAP_MFIDS',0,ZHOOK_HANDLE)
+
+! Mapping
+!--------------
+if ((ksensor == 150) .and. (ksatid == 2) .and. &
+(kobstype == 9) .and. (kcodetype == 122)) then
+  kgroupid = 10
+  kreportype = 9003
+  ksatinst = 150
+endif
+if ((ksensor == 313) .and. (ksatid == 281) .and. &
+(kobstype == 9) .and. (kcodetype == 301)) then
+  kgroupid = 10
+  kreportype = 9004
+  ksatinst = 313
+endif
+if ((ksensor == 190) .and. (ksatid == 4) .and. &
+(kobstype == 9) .and. (kcodetype == 139)) then
+  kgroupid = 10
+  kreportype = 9005
+  ksatinst = 190
+endif
+if ((ksensor == 288) .and. (ksatid == 421) .and. &
+(kobstype == 9) .and. (kcodetype == 302)) then
+  kgroupid = 10
+  kreportype = 9006
+  ksatinst = 288
+endif
+if ((ksensor == 190) .and. (ksatid == 3) .and. &
+(kobstype == 9) .and. (kcodetype == 139)) then
+  kgroupid = 10
+  kreportype = 9007
+  ksatinst = 190
+endif
+! Mapping end
+!--------------
+ 
+! LHOOK unset
+!--------------
+IF (LHOOK) CALL DR_HOOK('MAP_MFIDS',1,ZHOOK_HANDLE)
+
+END SUBROUTINE map_mfids
+
+!=====================================================================
+
 END MODULE BATOR_UTIL_MOD
-!=============================================================
+!=====================================================================

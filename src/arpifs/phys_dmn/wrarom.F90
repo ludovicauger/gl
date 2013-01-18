@@ -15,7 +15,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KUNIT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIN(KLON,KLEN) 
-CHARACTER*(*)     ,INTENT(IN)    :: CDNOM
+CHARACTER(LEN=*)  ,INTENT(IN)    :: CDNOM
 !---------------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZOUT(KLEN)

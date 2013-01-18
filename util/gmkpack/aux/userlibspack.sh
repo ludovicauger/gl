@@ -34,6 +34,12 @@ mkdir -p $MyTmp
 
 target=$(uname -s | tr '[A-Z]' '[a-z]')
 
+if [ "$GMK_IGNORE_MULTINAME" ] ; then
+  MESSAGE="WARNING"
+else
+  MESSAGE="FATAL ERROR"
+fi
+
 cd $MyTmp
 for project in $ICS_PROJLIBS ; do
 # prepare background section :
@@ -73,6 +79,8 @@ for project in $ICS_PROJLIBS ; do
             fi
           done
           echo "Abort job."
+          cd $GMKWRKDIR
+          \rm -rf userlibspack
           exit 1
         else
           \cp -p $object .
@@ -97,6 +105,8 @@ for project in $ICS_PROJLIBS ; do
               fi
             done
             echo "Abort job."
+            cd $GMKWRKDIR
+            \rm -rf userlibspack
             exit 1
           else
             \cp -p $object .
@@ -141,6 +151,43 @@ for project in $ICS_PROJLIBS ; do
             ranlib $abslib
           else
             find . -name "*.o" -print | xargs $AR -qv $abslib
+          fi
+        fi
+#       Control the unicity of symbols in the text section of the library 
+#       except for fortran main entries:
+#       NB : 2>/dev/null to filter messages fromOS X.
+#       Could become useless when ranlib is replaced by libtool?
+        $NMOPTS -pg $abslib 2>/dev/null | grep " T " | $AWK '{print $NF}' | grep -vi main | sort > textsymbols.list
+        sort -u textsymbols.list > textsymbols_unique.list
+        NSYMBOLS=$(cat textsymbols.list 2>/dev/null | wc -l)
+        NSYMBOLS_UNIQUE=$(cat textsymbols_unique.list 2>/dev/null | wc -l)
+	if [ $NSYMBOLS -ne $NSYMBOLS_UNIQUE ] ; then
+          ALL_COUNT=0
+          for symbol in $(comm -23 textsymbols.list textsymbols_unique.list | sort -u) ; do
+            NCOUNT=0
+            for obj in $($AR -t $abslib) ; do
+#             (__.SYMDEF appears with Mac OS X only)
+              if [ "$obj" != "__.SYMDEF" ] ; then
+                if [ $($NMOPTS -p $obj 2>/dev/null | egrep "( T | t )" | grep -ci main) -eq 0 ] ; then
+                  if [ $($NMOPTS -p $obj 2>/dev/null | grep " T " | grep -c "$symbol") -ne 0 ] ; then
+                    NCOUNT=$((NCOUNT+1))
+                    if [ $NCOUNT -eq 1 ] ; then
+                      echo "$MESSAGE in library $loclib : detection of a duplicated symbols named $symbol in the following objects:"
+                    fi
+                    echo "  $obj"
+                  fi
+                fi
+              fi
+            done
+            ALL_COUNT=$((ALL_COUNT+NCOUNT))
+          done
+          if [ ! "$GMK_IGNORE_MULTINAME" ] && [ $ALL_COUNT -ne 0 ] ; then
+            echo
+            echo "Abort job."
+	    \rm $abslib
+            cd $GMKWRKDIR
+            \rm -rf userlibspack
+            exit 1
           fi
         fi
       else

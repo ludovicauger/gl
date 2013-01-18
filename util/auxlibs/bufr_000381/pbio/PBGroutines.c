@@ -859,8 +859,8 @@ gribfile * file;
       if( DEBUG1 ) {
         _fcd pfile;
         copyName(&pfile, filename, filename_len);
-        printf("PBGOFFS: offset of GRIB %d in file %s = %d\n",
-               (index+1), pfile, file->offset[index]);
+        printf("PBGOFFS: offset of GRIB %d in file %s = %lld\n",
+               (index+1), pfile, (long long int)file->offset[index]);
         free(pfile);
       }
       return ( file->offset[index] );
@@ -1722,8 +1722,8 @@ gribfile * file;
 
       offset = file->offset[index];
 
-      if( DEBUG1 ) printf("PBGGET: offset of GRIB number %d = %d\n",
-                          (index+1), offset);
+      if( DEBUG1 ) printf("PBGGET: offset of GRIB number %d = %lld\n",
+                          (index+1), (long long int)offset);
 
       fp = file->fp;
 #ifdef FOPEN64
@@ -2406,8 +2406,8 @@ gribfile * file;
 
       offset = file->offset[index];
 
-      if( DEBUG1 ) printf("pbggeth012: offset of GRIB number %d = %d\n",
-                          (index+1), offset);
+      if( DEBUG1 ) printf("pbggeth012: offset of GRIB number %d = %lld\n",
+                          (index+1), (long long int)offset);
 
       fp = file->fp;
 #ifdef FOPEN64

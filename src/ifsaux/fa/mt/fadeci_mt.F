@@ -1,4 +1,5 @@
 C Jan-2011 P. Marguinaud Thread-safe FA
+C Nov-2012 P. Marguinaud Fix uninitialized variables
       SUBROUTINE FADECI_MT (FA,  KREP,   KRANG,  CDNOMA, KVALCO, KLONGA,
      S                    KCHAMP, LDCOSP )
       USE FA_MOD, ONLY : FA_COM
@@ -66,8 +67,14 @@ C
         KREP=-66
         GOTO 1001
       ENDIF
-C
+      IVALC3=0
+      IVALC4=0
+      IVALC5=0
+      INBITS=0
+      ICPACK=0
+      IPUILA=0 
       ISTRIA=0
+      LLMLAM=.FALSE.
 C**
 C     2.  -  CONTROLE DES DONNEES DE L'ARTICLE
 C-----------------------------------------------------------------------

@@ -20,10 +20,11 @@
 !                               and NbMaxLevel (used to decode gpsro data)
 !   02/02/2012 : F. Guillaume : adding TS_ATMS
 !   22/02/2012 : F. Guillaume : adding NbTempMaxLevels,TempSondOrTraj
+!   28/09/2012 : C. Payan     : ASCAT_RESOL renamed ASCAT_XYGRID, right definition
 !-------------------------------------------------------------------
 
    NAMELIST / NADIRS / LLPRINT, NBSAUT, ECTERO, NFREQ_SEV, &
-                     & LMKCMARPL, NLON_GRIB, NLAT_GRIB, ASCAT_RESOL,&
+                     & LMKCMARPL, NLON_GRIB, NLAT_GRIB, ASCAT_XYGRID,&
                      & SIGMAO_COEF, NSAMPL_RADAR, &
                      & INbTypeObs,  INbAllowedGpssol,GpssolMethod, &
                      & TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_AMSUB, &

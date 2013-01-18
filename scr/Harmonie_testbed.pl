@@ -278,6 +278,8 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
  $test_defs{'AROME_MUSC'}{'DOMAIN'}     = 'MUSC' ;
  $test_defs{'AROME_MUSC'}{'BDSTRATEGY'} = 'available' ;
  $test_defs{'AROME_MUSC'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_AROME/@YYYY@/@MM@/@DD@/@HH@/';
+ $test_defs{'AROME_MUSC'}{'BDCLIM'}     = $host_defs{$host}{'CLIMDIR'} ;
+ $test_defs{'AROME_MUSC'}{'BDCLIM'}     =~ s/\$DOMAIN/$NESTED_1WAY/;
 
  $test_defs{'AROME_EPS'}{'config'}     = 'AROME' ;
  $test_defs{'AROME_EPS'}{'description'}= 'Basic AROME EPS forecast' ;
@@ -403,20 +405,6 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
  $test_defs{'AROME_EKF'}{'ANASURF'}       = 'CANARI_EKF_SURFEX' ;
  $test_defs{'AROME_EKF'}{'OUTINT'}        = '1' ;
 
- # AROME EKF SODA
- $test_defs{'AROME_EKF_SODA'}{'config'}        = 'AROME' ;
- $test_defs{'AROME_EKF_SODA'}{'ANAATMO'}       = 'blending' ;
- $test_defs{'AROME_EKF_SODA'}{'ANASURF'}       = 'CANARI_EKF_SURFEX' ;
- $test_defs{'AROME_EKF_SODA'}{'OUTINT'}        = '1' ;
- $test_defs{'AROME_EKF_SODA'}{'SODA'}          = 'yes' ;
-
- # AROME SODA
- $test_defs{'AROME_SODA'}{'config'}        = 'AROME' ;
- $test_defs{'AROME_SODA'}{'ANAATMO'}       = 'blending' ;
- $test_defs{'AROME_SODA'}{'ANASURF'}       = 'CANARI_OI_MAIN' ;
- $test_defs{'AROME_SODA'}{'OUTINT'}        = '1' ;
- $test_defs{'AROME_SODA'}{'SODA'}          = 'yes' ;
-
  $test_defs{'AROME_1D'}{'config'}         = 'AROME' ;
  $test_defs{'AROME_1D'}{'DECOMPOSITION'}  = '1D' ;
 
@@ -452,6 +440,8 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
  $test_defs{'ALARO_MUSC'}{'DOMAIN'}     = 'MUSC' ;
  $test_defs{'ALARO_MUSC'}{'BDSTRATEGY'} = 'available' ;
  $test_defs{'ALARO_MUSC'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_ALARO/@YYYY@/@MM@/@DD@/@HH@/';
+ $test_defs{'ALARO_MUSC'}{'BDCLIM'}     = $host_defs{$host}{'CLIMDIR'} ;
+ $test_defs{'ALARO_MUSC'}{'BDCLIM'}     =~ s/\$DOMAIN/$NESTED_1WAY/;
 
  $test_defs{'ALARO_1D'}{'config'}         = 'ALARO' ;
  $test_defs{'ALARO_1D'}{'DECOMPOSITION'}  = '1D' ;
@@ -828,6 +818,29 @@ sub submission_host_defs{
        },
     },
     'gimle' => {
+       # Set PEs depending on domain
+       'SMALL' => {
+         '1D' => {
+           'nprocx' =>  '1',
+           'nprocy' =>  '4',
+         },
+         '2D' => {
+           'nprocx' =>  '2',
+           'nprocy' =>  '2',
+         },
+       },
+       'BIG' => {
+         '1D' => {
+           'nprocx' =>  '1',
+           'nprocy' =>  '64',
+         },
+         '2D' => {
+           'nprocx' =>  '8',
+           'nprocy' =>  '8',
+         },
+       },
+    },
+    'krypton' => {
        # Set PEs depending on domain
        'SMALL' => {
          '1D' => {

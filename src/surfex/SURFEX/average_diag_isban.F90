@@ -268,7 +268,7 @@ IF (N2M>=1) THEN
     XAVG_ZON10M (:)  = 0.
     XAVG_MER10M (:)  = 0.
     XAVG_WIND10M(:)  = 0.
-  ELSE WHERE
+  ELSEWHERE
     XAVG_ZON10M (:)  = XUNDEF
     XAVG_MER10M (:)  = XUNDEF
     XAVG_WIND10M(:)  = XUNDEF

@@ -1,5 +1,14 @@
 SUBROUTINE IO_SERV_ALLOC_NON_BLOCKING_STD (YDIOS, PBUF, KDIM1, KDIM2)
 
+!**** *IO_SERV_ALLOC_NON_BLOCKING_STD*  - Allocate a buffer for IO serv 
+!                                         (model side) for non-blocking sends
+
+!     Author. 
+!     ------- 
+!      Philippe Marguinaud *METEO FRANCE* 
+!      Original : 01-01-2011
+
+
 ! Allocate a buffer for async send
 
 USE PARKIND1,     ONLY : JPIM, JPRB
@@ -8,8 +17,11 @@ USE YOMIO_SERV,   ONLY : IO_SERV
 
 IMPLICIT NONE
 
+! IO server
 TYPE(IO_SERV),      INTENT (INOUT) :: YDIOS
+! Pointer
 REAL(KIND=JPRB),    POINTER        :: PBUF(:,:)
+! Buffer dimensions
 INTEGER(KIND=JPIM), INTENT (IN)    :: KDIM1
 INTEGER(KIND=JPIM), INTENT (IN)    :: KDIM2
 

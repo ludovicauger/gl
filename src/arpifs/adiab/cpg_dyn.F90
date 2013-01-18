@@ -334,7 +334,7 @@ ENDIF
 !*       4.   Stores some variables for AD/TL.
 !             --------------------------------
 
-IF (LTRAJSAVE .AND. LTRAJSLAG .AND. NTRSLTYPE==2) THEN
+IF (LSLAG .AND. LTRAJSAVE .AND. LTRAJSLAG .AND. NTRSLTYPE==2) THEN
   IBLK=(KSTGLO-1)/NPROMA+1
   CALL STORE_TRAJ_SLAG(&
     & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA),&

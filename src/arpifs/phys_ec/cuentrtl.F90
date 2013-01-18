@@ -119,13 +119,6 @@ IF(LDWORK) THEN
       IF(LLO1) THEN
         PDMFEN5(JL)=PENTR5(JL)*ZENTR5
         PDMFDE5(JL)=DETRPEN*ZENTR5
-
-      !used in Cy32r3-Cy36r3, since only zoentr in cuascn
-      ! IK1=MAX(1,KCBOT(JL))
-      ! ZENTR25=PQSEN5(JL,KK)/PQSEN5(JL,IK1)
-      ! ZENTR25=MIN(1.0_JPRB,ZENTR25)
-      ! ZENTR25=4.0_JPRB*ZENTR25**2
-      ! PDMFEN5(JL)=PDMFEN5(JL)*ZENTR25
       ENDIF
     ENDIF
   ENDDO

@@ -11,7 +11,7 @@ SUBROUTINE DISCOM_GEMS_AD(phirad, pxmus, pxmuv, prm, pgb, prp, prmu, pga, &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE rt6svalues
+USE RT6SVALUES, ONLY: KMU, KNP, KNANG, KNBMU, KNT
 
 IMPLICIT NONE
 

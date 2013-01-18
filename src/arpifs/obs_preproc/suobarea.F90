@@ -29,6 +29,7 @@ SUBROUTINE SUOBAREA(KTSLOTNO,KOBTOT)
 !                             into sets with and without AK information
 !      D.Tan         24-Jun-2005 Recognize Aeolus within PILOT
 !      A.Fouilloux  30-Mar-2010 changed MDB_IDENT_AT_HDR by MDB_SATID_AT_SAT
+!      C.Payan     24-Sep-2012 Backphasing dig_CY38R1_test_ascatb on 38t1_bf
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -39,7 +40,7 @@ USE YOMLIMB  , ONLY : NLIMBGRP ,Y_LIMBGRP_TABLE
 USE YOMDB
 USE YOMDIMO  , ONLY : NOBTOT
 USE YOMLUN   , ONLY : NULERR   ,NULOUT
-USE YOMCOCTP , ONLY : NSATEM   ,NSATOB  ,CCMOCTP, NPILOT   ,NDWLPCD ,NSTRO3
+USE YOMCOCTP , ONLY : NSATEM   ,NSATOB  ,CCMOCTP, NPILOT   ,NDWLPCD ,NSTRESAT
 USE YOMCOSJO , ONLY : JOT
 
 !     ------------------------------------------------------------------
@@ -55,6 +56,7 @@ INTEGER(KIND=JPIM) :: ICDTYP,ISATID,ISENSOR,ICOUNT,JJ,IRETR
 INTEGER(KIND=JPIM) :: IOBTYP
 INTEGER(KIND=JPIM) :: IRET,IRET_SAT,IRET_SATOB,INFO(0),IOBTOT,JGRP,JOBS,IMETHOD
 INTEGER(KIND=JPIM) :: IRET_LIMB
+INTEGER(KIND=JPIM) :: IRET_SCATT, IREPORTYPE
 INTEGER(KIND=JPIM), ALLOCATABLE :: IAREA(:)
 
 CHARACTER(LEN=8) :: CLtmp
@@ -146,6 +148,7 @@ DO JGRP=1,NSATGRP
 
 !-- Satellite data groups are defined by their (bufrid,codetype,sensor)-triplet.
 !*AF    ISATID = ROBSU(JOBS,MDB_IDENT_AT_HDR)
+    IOBTYP = ROBSU(JOBS,MDBOTP)
     ISATID = ROBSU(JOBS,MDB_SATID_AT_SAT)
     IF (ISATID  /= SATGRP_TABLE(JGRP)%bufrid)   CYCLE
     ICDTYP = ROBSU(JOBS,MDB_CODETYPE_AT_HDR)
@@ -153,7 +156,7 @@ DO JGRP=1,NSATGRP
     ISENSOR= ROBSU(JOBS,MDBSSIA)
     IF (ISENSOR /= SATGRP_TABLE(JGRP)%sensor)   CYCLE
   
-    IF (ICDTYP == NSTRO3 ) THEN
+    IF (ICDTYP == NSTRESAT ) THEN
       IRETR= ROBSU(JOBS,MDB_RETRTYPE_AT_HDR)
       IF (IRETR /= SATGRP_TABLE(JGRP)%retrtype)  CYCLE
     ENDIF
@@ -238,14 +241,6 @@ CALL GETDB('SUOBAREA_LIMB', 0, IRET_LIMB, INFO, 0, ZINFO, 0,&
 CALL GSTATS(1799,1)
 WRITE(NULOUT,*) ' SUOBAREA_LIMB: ',IRET_LIMB
 
-IF (IRET+IRET_SAT+IRET_SATOB+IRET_LIMB /= IOBTOT) THEN
-  WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM GETDB'')')
-  WRITE(NULERR,*)'Expecting IOBTOT=',IOBTOT,&
-   & ' but got =',IRET,IRET_SAT,IRET_SATOB,IRET_LIMB 
-  CALL ABORTDB('SUOBAREA','INCONSISTENCIES FROM GETDB',&
-   &   IRET+IRET_SAT+IRET_SATOB+IRET_LIMB)
-ENDIF
-
 !*       8. Loop CMA observation array
 !           --------------------------
 
@@ -286,6 +281,57 @@ CALL GSTATS(1799,0)
 CALL PUTDB('SUOBAREA_LIMB', 0, IRET_LIMB, INFO, 0, ZINFO, 0)
 CALL GSTATS(1799,1)
 
+
+!     -------------------------------------------------------------
+!*       9. GET SATELLITE DATA - All are NSCATT (Scatterometer data)
+!*          -------------------------------------------------------
+
+IRET_SCATT = 0
+CALL GSTATS(1799,0)
+CALL GETDB('SUOBAREA_SCATT', 0, IRET_SCATT, INFO, 0, ZINFO, 0,&
+ & -1, KTSLOTNO, -1, -1, -1, -1)  
+CALL GSTATS(1799,1)
+WRITE(NULOUT,*) ' SUOBAREA_SCATT: ',IRET_SCATT
+
+IF (IRET+IRET_SAT+IRET_SATOB+IRET_LIMB+IRET_SCATT /= IOBTOT) THEN
+  WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM GETDB'')')
+  WRITE(NULERR,*)'Expecting IOBTOT=',IOBTOT,&
+   & ' but got =',IRET,IRET_SAT,IRET_SATOB,IRET_LIMB, IRET_SCATT 
+  CALL ABORTDB('SUOBAREA','INCONSISTENCIES FROM GETDB',&
+   &   IRET+IRET_SAT+IRET_SATOB+IRET_LIMB+IRET_SCATT)
+ENDIF
+
+!*       9. Loop CMA observation array
+!           --------------------------
+
+!*          9.1   Allocate and set default value
+IF( IRET_SCATT > 0 )THEN
+  ALLOCATE(IAREA(IRET_SCATT))
+  IAREA(:)=0
+
+!*          8.2   For SCATT data we pick up the 'Sat data group number'.
+    DO JOBS = 1,IRET_SCATT
+      IREPORTYPE = INT(ROBSU(JOBS,MDB_REPORTYPE_AT_HDR))
+
+! SCATT data groups are defined by their reportype.
+! SCATT reportypes starts from 9001 --> offset is 9000
+      IAREA(JOBS) = IREPORTYPE - 9000
+    ENDDO
+ 
+  IF(COUNT(IAREA(:)==0) /= 0) CALL ABOR1('SUOBAREA_SCATT, SOME NOT SET to GRP-No')
+
+  !*          8.3   Put AREA in CMA
+  DO JOBS = 1,IRET_SCATT
+    ROBSU(JOBS,MDB_AREATYPE_AT_HDR) = IAREA(JOBS)
+  ENDDO
+  DEALLOCATE(IAREA)
+ENDIF
+
+!*          8.4   Put back in ODB
+
+CALL GSTATS(1799,0)
+CALL PUTDB('SUOBAREA_SCATT', 0, IRET_SCATT, INFO, 0, ZINFO, 0)
+CALL GSTATS(1799,1)
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUOBAREA',1,ZHOOK_HANDLE)
 END SUBROUTINE SUOBAREA

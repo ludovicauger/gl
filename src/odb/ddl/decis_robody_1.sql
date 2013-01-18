@@ -14,10 +14,8 @@ CREATE VIEW decis_robody_1 AS
          entryno,                      // r/o
          datum_event1@body  UPDATED,         // possibly updated (in ECMA)
          datum_status@body  UPDATED,         // possibly updated (in ECMA)
-         level,                        // r/o
          vertco_type,                  // r/o
          varno,                        // r/o
-         ppcode,                       // r/o
          vertco_reference_1  UPDATED,  // possibly updated (in ECMA)
          obsvalue,                     // r/o
          fg_depar,                     // r/o

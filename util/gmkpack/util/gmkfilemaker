@@ -522,9 +522,13 @@ BUFR=$(grep "^LD_USR" $GMKFILE | grep bufr | cut -d " " -f1)
 JPEG=$(grep "^LD_USR" $GMKFILE | grep jpeg2000 | cut -d " " -f1)
 EECFI=$(grep "^LD_USR" $GMKFILE | grep  eecfi | cut -d " " -f1)
 MFDUMMY=$(grep "^LD_USR" $GMKFILE | grep  mf_dummy | cut -d " " -f1)
-NETCDF=$(grep "^LD_USR" $GMKFILE | grep  netcdf | cut -d " " -f1)
+NETCDFF=$(grep "^LD_USR_NETCFD_F" $GMKFILE | grep  netcdff | cut -d " " -f1)
+NETCDF=$(grep "^LD_USR_NETCDF" $GMKFILE | grep -v LD_USR_NETCFD_F | grep  netcdf | cut -d " " -f1)
+GRIB_API_F90=$(grep "^LD_USR_GRIB_API_F90" $GMKFILE | grep  grib_api_f90 | cut -d " " -f1)
+GRIB_API=$(grep "^LD_USR_GRIB_API" $GMKFILE | grep  grib_api | egrep -v grib_api_f90 | cut -d " " -f1)
 MPI_DUMMY=$(grep "^LD_MPI_DUMMY" $GMKFILE | grep  mpi_dummy | cut -d " " -f1)
-MAGICS=$(grep "^LD_USR_MAGICS" $GMKFILE | grep  magics | cut -d " " -f1)
+MAGPLUS=$(grep "^LD_USR_MAGPLUS" $GMKFILE | grep MagPlus | grep -v MagPlusSingle | cut -d " " -f1)
+MAGICS=$(grep "^LD_USR_MAGICS" $GMKFILE | grep MagPlusSingle | cut -d " " -f1)
 for LIBNUM in $GRIBEX $BUFR $(egrep "(^LD_USR|^LD_LANG|^LD_SYS|^LD_MPI)" $GMKFILE | egrep -v "(gribex|bufr)" | cut -d " " -f1) ; do
   LIB=$(grep "^$LIBNUM = " $GMKFILE | cut -d " " -f3-)
   if [ "$LIB" ] ; then
@@ -699,6 +703,32 @@ for header in grib_api.h fortint.h netcdf.h; do
     fi
   done
 done
+
+# MAGICS macros :
+echo
+echo "Do you want to use MAGICS in ODB (y/n) [n] ?"
+unset answer
+read answer
+if [ "$answer" ] ; then
+  if [ "$answer" = "n" ] || [ "$answer" = "no" ] ; then
+    with_magics=0
+  else
+    with_magics=1
+  fi
+else
+  with_magics=0
+fi
+if [ $with_magics = 1 ] ; then
+# Add magics macros in a specific variable to drive ODB-specific Fortran compilation:
+  sed "/^GMK_CFLAGS_ODB/,$ d" ${GMKFILE} > ${GMKFILE}.top
+  sed "1,/^GMK_CFLAGS_ODB/ d" ${GMKFILE} > ${GMKFILE}.bottom
+  echo "GMK_FCFLAGS_ODB = -DHAS_MAGICS -DNEW_MAGICS" > ${GMKFILE}.added
+  grep "^GMK_CFLAGS_ODB" ${GMKFILE} > ${GMKFILE}.middle
+  cat ${GMKFILE}.top ${GMKFILE}.middle ${GMKFILE}.added ${GMKFILE}.bottom > ${GMKFILE}
+  \rm ${GMKFILE}.top ${GMKFILE}.middle ${GMKFILE}.added ${GMKFILE}.bottom
+fi
+
+
 
 # Macro "CANARI":
 echo

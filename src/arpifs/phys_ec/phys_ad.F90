@@ -7,8 +7,6 @@ SUBROUTINE PHYS_AD (KLEV, KLON, &
                  &  PTENQ5            , & 
                  &  PDIFTS5           , &
                  &  PDIFTQ5           , &
-                 &  PSTRTU5           , &
-                 &  PSTRTV5           , &
                  &  PRAIN3D5          , &
                  &  PSNOW3D5          , &
                  &  PDQL5             , &
@@ -24,8 +22,6 @@ SUBROUTINE PHYS_AD (KLEV, KLON, &
                  &  PTENQ             , &
                  &  PDIFTS            , &
                  &  PDIFTQ            , &
-                 &  PSTRTU            , &
-                 &  PSTRTV            , &
                  &  PRAIN3D           , &
                  &  PSNOW3D           , &
                  &  PDQL              , &
@@ -58,13 +54,13 @@ INTEGER (KIND=JPIM), INTENT   ( IN)                          :: KLEV, KLON
 REAL    (KIND=JPRB), INTENT   ( IN), DIMENSION (KLON,KLEV+1) :: PPH5
 REAL    (KIND=JPRB), INTENT   ( IN), DIMENSION (KLON,KLEV)   :: PP5, PT5, PQ5
 REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON,KLEV)   :: PTENQ5, PTENT5
-REAL    (KIND=JPRB), INTENT   ( IN), DIMENSION (KLON)        :: PDIFTS5, PDIFTQ5, PSTRTU5, PSTRTV5
+REAL    (KIND=JPRB), INTENT   ( IN), DIMENSION (KLON)        :: PDIFTS5, PDIFTQ5
 REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON,KLEV)   :: PRAIN3D5, PSNOW3D5
 REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON,KLEV)   :: PDQL5, PDQI5, PDCC5
 REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON)        :: PFLS5, PFLC5
 REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON,KLEV+1) :: PPH
 REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON,KLEV)   :: PP, PT, PQ, PTENQ, PTENT
-REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON)        :: PDIFTS, PDIFTQ, PSTRTU, PSTRTV
+REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON)        :: PDIFTS, PDIFTQ
 REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON,KLEV)   :: PRAIN3D, PSNOW3D
 REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON,KLEV)   :: PDQL, PDQI, PDCC
 REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON)        :: PFLS, PFLC

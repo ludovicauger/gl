@@ -57,12 +57,12 @@ SUBROUTINE EXPBESU(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,&
 !     MODIFICATIONS.
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Fisher     28-02-2011 NFLEVG --> KFLEV
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG
 USE YOMCST   , ONLY : RG       ,RD
 USE YOMSTA   , ONLY : RDTDZ1
 
@@ -129,7 +129,7 @@ DO JLEVP=KLOLEV,KLEVP
         Z1            = (POROG(JL)-PZO(JL,JLEVP))*ZALPHA(JL)
         Z2            = Z1/(RD*ZT    (JL))
         Z3            = Z2 + 1.0_JPRB
-        Z4            = LOG(Z3)/ZALPHA(JL) +LOG(PRESH(JL,NFLEVG))
+        Z4            = LOG(Z3)/ZALPHA(JL) +LOG(PRESH(JL,KFLEV))
         PPPP(JL,JLEVP)= EXP(Z4)
       ENDIF
     ENDDO

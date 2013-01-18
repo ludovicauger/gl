@@ -74,7 +74,7 @@ USE MODD_ISBA_n,   ONLY : CROUGH, CISBA, CPEDOTF, CPHOTO, CRUNOFF, CALBEDO,   &
                           XZ0EFFIP,XZ0EFFIM,XZ0EFFJP,XZ0EFFJM, XZ0REL,        &
                           XVEGTYPE_PATCH,XROOTFRAC,XRUNOFFD,XSOILWGHT,        &
                           XCGSAT, XC1SAT, XC2REF, XC3, XC4B, XACOEF, XPCOEF,  &
-                          XTAUICE, XACOEF, XPCOEF, XTAUICE, XBCOEF, XCONDSAT, &
+                          XTAUICE, XBCOEF, XCONDSAT,                          &
                           XHCAPSOIL, XCONDDRY, XCONDSLD, XC4REF, XMPOTSAT,    &
                           XTDEEP, XGAMMAT, NGROUND_LAYER, XSOILGRID, TTIME,   &
                           XCE_NITRO, XCF_NITRO,                               &

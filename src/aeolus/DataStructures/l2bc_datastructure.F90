@@ -82,6 +82,8 @@ module L2BC_DataStructure
   !      01-Oct-2008 J. de Kloe make a string truncation explicit to prevent
   !                             a warning from the gfortran compiler
   !      08-Jan-2010 J. de Kloe clean-up obsolete code
+  !      25-Jun-2010 J. de Kloe clean-up unused variables
+  !
   !  #]
   !  #[ modules used
 
@@ -101,7 +103,6 @@ module L2BC_DataStructure
                       Num_DSD_L2B, Num_DSD_L2C, Num_DS_L2B, Num_DS_L2C, &
                       Print_L2BC_SPH
   USE L2B_Geoloc_ADS, only: L2B_Geoloc_ADS_type, Init_L2B_Geoloc_ADS, &
-                         Init_L2B_Geoloc_ADS_module, &
                          Delete_L2B_Geoloc_ADS, &
                          AsciiWrite_L2B_Geoloc_ADS
   USE L2B_PCD_ADS, only: L2B_PCD_ADS_type, Init_L2B_PCD_ADS, &
@@ -166,18 +167,11 @@ module L2BC_DataStructure
      !  #[
 
      ! datastructures used to construct the L2B output file
-     ! TODO: phase out this element
-     logical :: FH_is_available 
-     ! TODO: phase out this element
-     logical :: MPH_is_available 
-     ! TODO: phase out this element
-     logical :: SPH_is_available 
      TYPE(FH_type),       pointer :: FH
      TYPE(MPH_type),      pointer :: MPH
      TYPE(L2BC_SPH_type), pointer :: SPH
      !
   END TYPE L2BC_HDR_DataType
-
      !  #]
 
   TYPE L2BC_BRC_DataType
@@ -238,7 +232,6 @@ contains
     ! init
     error_flag = no_error
 
-    L2BC_Headers%FH_is_available = .false.
     nullify(L2BC_Headers%FH)
     allocate(L2BC_Headers%FH ,STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
@@ -249,7 +242,6 @@ contains
     call Init_FH(L2BC_Headers%FH,error_flag)
     IF (error_flag .ne. no_error) return
 
-    L2BC_Headers%MPH_is_available = .false.
     nullify(L2BC_Headers%MPH)
     allocate(L2BC_Headers%MPH,STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
@@ -260,7 +252,6 @@ contains
     call Init_MPH(L2BC_Headers%MPH,error_flag)
     IF (error_flag .ne. no_error) return
 
-    L2BC_Headers%SPH_is_available = .false.
     nullify(L2BC_Headers%SPH)
     allocate(L2BC_Headers%SPH,STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN

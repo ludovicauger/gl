@@ -20,6 +20,7 @@ USE ASRE1B_MOD      ,ONLY : ASRE1B
 USE FSPGL_INT_MOD   ,ONLY : FSPGL_INT
 USE ABORT_TRANS_MOD ,ONLY : ABORT_TRANS
 
+
 !**** *LTINV* - Inverse Legendre transform
 
 !     Purpose.
@@ -68,9 +69,9 @@ USE ABORT_TRANS_MOD ,ONLY : ABORT_TRANS
 !     --------------
 !        Original : 00-02-01 From LTINV in IFS CY22R1
 !     ------------------------------------------------------------------
-!
 
 IMPLICIT NONE
+
 
 INTEGER(KIND=JPIM), INTENT(IN) :: KM
 INTEGER(KIND=JPIM), INTENT(IN) :: KMLOC

@@ -82,6 +82,7 @@ TYPE(FULLPOS_TYPE) :: TFP_CH4S  ! CH4 atm. sink
 
 TYPE(FULLPOS_TYPE) :: TFP_PTB   ! Pressure of iso-T Kelvin
 TYPE(FULLPOS_TYPE) :: TFP_HTB   ! altitude of iso-T Kelvin
+TYPE(FULLPOS_TYPE) :: TFP_RHO   ! density of humid air
 !----------------------
 
 
@@ -94,6 +95,7 @@ TYPE(FULLPOS_TYPE) :: TFP_CUF2  ! Filtred ln(Ps), NCUFNR=2
 TYPE(FULLPOS_TYPE) :: TFP_CUF3  ! Filtred ln(Ps), NCUFNR=3
 TYPE(FULLPOS_TYPE) :: TFP_CUF4  ! Filtred ln(Ps), NCUFNR=4
 TYPE(FULLPOS_TYPE) :: TFP_CUF5  ! Filtred ln(Ps), NCUFNR=5
+TYPE(FULLPOS_TYPE) :: TFP_QNH
 TYPE(FULLPOS_TYPE) :: TFP_FIS   ! Spectral Surface geopotential
 TYPE(FULLPOS_TYPE) :: TFP_GM    ! Map factor
 TYPE(FULLPOS_TYPE) :: TFP_FOL   ! Tropopause Folding Indicator
@@ -247,6 +249,9 @@ TYPE(FPDSPHY) :: GFP_SF    !Snowfall (ECMWF)
 TYPE(FPDSPHY) :: GFP_BLD   !Boundary layer dissipation (ECMWF)
 TYPE(FPDSPHY) :: GFP_SSHF  !Surface sensible heat flux (ECMWF)
 TYPE(FPDSPHY) :: GFP_SLHF  !Surface latent heat flux (ECMWF)
+TYPE(FPDSPHY) :: GFP_NEE   !Surface net ecosystem exchange of CO2 (ECMWF)
+TYPE(FPDSPHY) :: GFP_GPP   !Surface gross primary production of CO2 (ECMWF)
+TYPE(FPDSPHY) :: GFP_REC   !Surface ecosystem respiration of CO2 (ECMWF)
 TYPE(FPDSPHY) :: GFP_MSLD  !Mean sea level pressure (ECMWF)
 TYPE(FPDSPHY) :: GFP_SP    !Surface pressure (ECMWF)
 TYPE(FPDSPHY) :: GFP_TCC   !Total cloud cover (ECMWF)
@@ -270,6 +275,8 @@ TYPE(FPDSPHY) :: GFP_MGWS  !Meridian gravity wave stress (ECMWF)
 TYPE(FPDSPHY) :: GFP_GWD   !Gravity wave dissipation (ECMWF)
 TYPE(FPDSPHY) :: GFP_MX2T  !Maximum temperature at 2 m since last p.p. (ECMWF)
 TYPE(FPDSPHY) :: GFP_MN2T  !Minimum temperature at 2 m since last p.p. (ECMWF)
+TYPE(FPDSPHY) :: GFP_MX2T3 !Maximum temperature at 2 m since last 3 hours (ECMWF)
+TYPE(FPDSPHY) :: GFP_MN2T3 !Minimum temperature at 2 m since last 3 hours (ECMWF)
 TYPE(FPDSPHY) :: GFP_MX2T6 !Maximum temperature at 2 m since last 6 hours (ECMWF)
 TYPE(FPDSPHY) :: GFP_MN2T6 !Minimum temperature at 2 m since last 6 hours (ECMWF)
 TYPE(FPDSPHY) :: GFP_RO    !Runoff (total) (ECMWF)
@@ -280,6 +287,9 @@ TYPE(FPDSPHY) :: GFP_IEWSS !Instantaneous surface zonal component of stress
 TYPE(FPDSPHY) :: GFP_INSSS !Instantaneous surface meridian component of stress
 TYPE(FPDSPHY) :: GFP_ISSHF !Instantaneous surface heat flux
 TYPE(FPDSPHY) :: GFP_IE    !Instantaneous surface moisture flux (ECMWF)
+TYPE(FPDSPHY) :: GFP_INEE  !Instantaneous net ecosystem exchange of CO2 (ECMWF)
+TYPE(FPDSPHY) :: GFP_IGPP  !Instantaneous gross primary production of CO2 (ECMWF)
+TYPE(FPDSPHY) :: GFP_IREC  !Instantaneous ecosystem respiration of CO2 (ECMWF)
 TYPE(FPDSPHY) :: GFP_CSF   !Convective snow fall (ECMWF)
 TYPE(FPDSPHY) :: GFP_LSF   !Large scale snowfall (ECMWF)
 TYPE(FPDSPHY) :: GFP_Z0F   !Surface roughness (ECMWF)
@@ -324,6 +334,7 @@ TYPE(FPDSPHY) :: GFP_ES    !Evaporation of snow
 TYPE(FPDSPHY) :: GFP_SMLT  !Snow melt
 TYPE(FPDSPHY) :: GFP_LSPF  !large scale precipitation fraction
 TYPE(FPDSPHY) :: GFP_10FG  !Wind gust at 10 m (max since previous p.p.)
+TYPE(FPDSPHY) :: GFP_10FG3 !Wind gust at 10 m (max since last 3 hours)
 TYPE(FPDSPHY) :: GFP_10FG6 !Wind gust at 10 m (max since last 6 hours)
 TYPE(FPDSPHY) :: GFP_ASEA  !Marine aerosols
 TYPE(FPDSPHY) :: GFP_ALAN  !Continental aerosols

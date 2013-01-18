@@ -5,6 +5,7 @@ SUBROUTINE SUGEM1B
 !     Purpose.
 !     --------
 !           Initialize geometry
+!           Fills some quantities in YOMGEM
 
 !        Initialize some quantities of YOMGEM:
 !         * part 1: R4JP,RC2P1,RC2M1,RCOR0,RCOR1
@@ -22,8 +23,6 @@ SUBROUTINE SUGEM1B
 
 !        Implicit arguments :
 !        --------------------
-!        COMMON YOMGEM
-!        COMMON YOMARG
 
 !     Method.
 !     -------
@@ -32,7 +31,6 @@ SUBROUTINE SUGEM1B
 !     Externals.
 !     ----------
 !        None
-!        Is called by SUGEM.
 
 !     Reference
 !     ----------
@@ -66,19 +64,15 @@ USE YOMGEM   , ONLY : NLOEN    ,NLOENG   ,&
  & REFLCAPE ,REFLKUO  ,REFLRHC  ,TEQC     ,TEQK     ,TEQH
 USE YOMCT0   , ONLY : NPRINTLEV,LOUTPUT  ,LALLOPR  ,LRETCFOU ,LWRTCFOU   
 USE YOMLUN   , ONLY : NULOUT
-USE YOMMP    , ONLY : MY_REGION_EW   ,MYSETW   ,NPTRLS   ,NSTA     ,&
- & NONL     ,MYLATS   ,NPTRFLOFF  
-USE YOMLEG   , ONLY : RMU      ,RSQM2
-
-IMPLICIT NONE
+USE YOMMP    , ONLY : MY_REGION_EW,MYSETW   ,NPTRLS   ,NONL     ,NPTRFLOFF  
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IENDL, IENDLAT, IGL, IGLGLO,&
- & IROF, ISTAL, ISTALAT, IU, JGL, JGLLOC, JLON, JGLGLO  
+IMPLICIT NONE
 
+INTEGER(KIND=JPIM) :: IENDL, IENDLAT, IGLGLO,&
+ & IROF, ISTAL, ISTALAT, IU, JGL, JGLGLO  
 LOGICAL :: LLP
-
 REAL(KIND=JPRB) :: ZC, ZX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -163,49 +157,8 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       4.     Initialize constants
-!                --------------------
-
-R4JP=(4._JPRB*REAL(NDGLG,JPRB)+2)/(4._JPRB*RPI)
-ZC=RSTRET
-RC2P1=ZC*ZC+1.0_JPRB
-RC2M1=ZC*ZC-1.0_JPRB
-! f/(2*omega) = sin(latP) *(a*mu+b)/(a+b*mu)
-!             + cos(latP) *cos(lon) *sqrt(1-mu*mu)/(a+b*mu)
-!             # RCOR0 +RCOR1*sqrt(3)*mu +RCOR2*sqrt(3/2)*sqrt(1-mu*mu)*2cos(lon)
-! if c > 1. :
-! RCOR0/sin(latP)= a/b + (1-(a/b)**2)*ln(sqrt((a+b)/(a-b)))
-! RCOR1/sin(latP)= sqrt(3)* (1-(a/b)**2) * (1-(a/b)*ln(sqrt((a+b)/(a-b))) )
-! RCOR2/cos(latP)= sqrt(3/2)/2b * (a/b+(1-(a/b)**2)*ln(sqrt((a+b)/(a-b)))
-! if c = 1. :
-! RCOR0= 0
-! RCOR1= sin(latP)/sqrt(3)
-! RCOR2= cos(latP)/sqrt(3/2)/2
-! a=(c+1/c)/2 ; b=(c-1/c)/2 ; latP = latitude of the pole on the real sphere
-IF (ABS(RSTRET-1.0_JPRB) < 1.E-14_JPRB) THEN
-  RCOR0=0._JPRB
-  RCOR1=RMUCEN/SQRT(3._JPRB)
-  RCOR2=SQRT(1.0_JPRB-RMUCEN*RMUCEN)/SQRT(3._JPRB/2.0_JPRB)/2.0_JPRB
-ELSE
-  ZX=RC2P1/RC2M1
-  RCOR0=RMUCEN*(ZX+(1.0_JPRB-ZX*ZX)*LOG(ZC))
-  RCOR1=RMUCEN*SQRT(3._JPRB)*(1.0_JPRB-ZX*ZX)*(1.0_JPRB-ZX*LOG(ZC))
-  RCOR2=SQRT(1.0_JPRB-RMUCEN*RMUCEN)*ZC*SQRT(3._JPRB/2.0_JPRB)/RC2M1 &
-   & *(ZX+(1.0_JPRB-ZX*ZX)*LOG(ZC))  
-ENDIF
-WRITE(UNIT=NULOUT,FMT='('' CORIOLIS EXPANSION : (N,M)= '',&
- & ''(0,0) : '',E13.7,''  (1,0) : '',E13.7,''  (1,1) : '',E13.7)')&
- & RCOR0,RCOR1,RCOR2  
-
-!     Constant TEQC, TEQK, TEQH used as a threshold in the physics for
-!     inhibating convection.
-!     WARNING: THIS EXPRESSION OF TEQC, TEQK, TEQH  IS INITIALIZED IN THE
-!     PRESENT ROUTINE FOR ARPEGE-IFS AND IN SUEBIG FOR ALADIN.
-!     IN CASE OF MODIFICATION YOU HAVE TO CONTROL CONSISTENCY
-!     BETWEEN THE TWO EXPRESSIONS.
-TEQK=REFLKUO*NDLON/(2.0_JPRB*RPI*RA)
-TEQC=REFLCAPE*NDLON/(2.0_JPRB*RPI*RA)
-TEQH=REFLRHC*NDLON/(2.0_JPRB*RPI*RA)
+!*       3.     Compute NSTAGP
+!               --------------
 
 ! ky: LAM counterpart of these calculations is in part 3 of SUEGEM1B.
 
@@ -215,7 +168,7 @@ IENDLAT=NDGENL
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
 ALLOCATE(NSTAGP(ISTALAT:IENDLAT))
-IF(LLP)WRITE(IU,9) 'NSTAGP   ',SIZE(NSTAGP ),SHAPE(NSTAGP )
+IF(LLP)WRITE(IU,'(1X,"ARRAY ",A10," ALLOCATED ",8I8)') 'NSTAGP   ',SIZE(NSTAGP ),SHAPE(NSTAGP )
 
 IROF=1
 DO JGL=ISTALAT,IENDLAT
@@ -234,8 +187,8 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       6.     Compute the curvature terms RATATH and RATATX.
-!               ----------------------------------------------
+!*       4.     Compute TEQK,TEQC,TEQH
+!               ----------------------
 
 ! ky: LAM counterpart of these calculations is in part 4 of SUEGEM1B.
 !     In case of modification consistency must be checked between SUEGEM1B and SUGEM1B.

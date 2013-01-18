@@ -19,15 +19,15 @@ CREATE VIEW black_robody_4 AS
          datum_rdbflag@body,                 // r/o
          vertco_type,                  // r/o
          varno,                        // r/o
-         ppcode,                       // r/o
          vertco_reference_1,           // r/o
          vertco_reference_2,           // r/o
          obsvalue,                     // r/o
          fg_depar,                     // r/o
          final_obs_error UPDATED,      // possibly updated (in ECMA)
          fg_error,                     // r/o
-	 tausfc,                       // possibly updated
-  FROM   timeslot_index, index, hdr, body, errstat
+	     tausfc,                       // possibly updated
+         csr_pclear,                   // r/o
+  FROM   timeslot_index, index, hdr, body, errstat, radiance_body
   WHERE	 (obstype = $satem)
     AND  (codetype = $atovs)
     AND  (kset = $kset)

@@ -57,8 +57,8 @@ if (iret /= 0) then
     icounts(:) = 1
     do jts=1,NROWS_ROBSU
       itsl(jts, 1) = ROBSU(jts,MDB_TSLOT_AT_INDEX)
-      itsl(jts, 2) = ktsl(INT(ROBSU(jts,MDB_TSLOT_AT_INDEX)),1) ! end date for this timeslot
-      itsl(jts, 3) = ktsl(INT(ROBSU(jts,MDB_TSLOT_AT_INDEX)),2) ! end date for this timeslot
+      itsl(jts, 2) = ktsl(int(ROBSU(jts,MDB_TSLOT_AT_INDEX)),1) ! end date for this timeslot
+      itsl(jts, 3) = ktsl(int(ROBSU(jts,MDB_TSLOT_AT_INDEX)),2) ! end date for this timeslot
     enddo
     ilen = NROWS_ROBSU
   endif

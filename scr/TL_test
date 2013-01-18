@@ -63,6 +63,8 @@ while [ $FF -le $LL ] ; do
    FF=$( expr $FF + $BDINT )
    II=$( expr $II + 1 )
 done
+ln -sf $HM_LIB/const/rrtm_const/MCICA MCICA
+ln -sf $HM_LIB/const/rrtm_const/RADSRTM RADSRTM
 
 #
 # Execute

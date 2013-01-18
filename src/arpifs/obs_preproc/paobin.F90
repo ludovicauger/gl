@@ -113,7 +113,7 @@ REAL(KIND=JPRB) :: ZAU, ZAUPRES, ZAUPRL, &
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "errstat.intfb.h"
-#include "finoerr.intfb.h"
+#include "finoerev.intfb.h"
 #include "getsete.intfb.h"
 #include "obinstp.intfb.h"
 #include "paobbe.intfb.h"
@@ -418,7 +418,7 @@ Ps_LOOP: DO JPs = MLNKH2B(KPAOBP),MLNKH2B(KPAOBP+1)-1
 
 !*          4.3.3.3     PRESSURE FINAL OBSERVATION ERROR
 
-    CALL FINOERR(ZPSPERR,ZPSOERR,ZPSFERR)
+    CALL FINOEREV(ZPSPERR,ZPSOERR,RMDI,ZPSFERR)
 
 !*          4.3.4       STATUS, EVENTS, FLAGSTATUS, EVENTS, FLAGS
 

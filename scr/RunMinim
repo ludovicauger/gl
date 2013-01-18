@@ -71,6 +71,11 @@ d_MINIM=$WRK/$WDIR
 
 
 	#--- fetching consts
+        #--- fetching consts
+        ln -sf $HM_LIB/const/rrtm_const/MCICA MCICA
+        ln -sf $HM_LIB/const/rrtm_const/RADSRTM RADSRTM
+        cp ${HM_LIB}/const/bias_corr/var.amv* .
+        cp ${HM_LIB}/const/sat_const/var.amv* amv_p_and_tracking_error
 	cp ${HM_LIB}/const/bias_corr/rszcoef_fmt	rszcoef_fmt
 	cp ${HM_LIB}/const/sat_const/rt_coef_atovs_newpred_ieee.dat \
         rt_coef_atovs_newpred_ieee.dat

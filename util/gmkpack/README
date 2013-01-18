@@ -89,6 +89,10 @@
        file basename with its extension)
 
 6. Advanced customisation : 
+    * GMK_IGNORE_MULTINAME : 
+     export this variable to any non-empty string to prevent gmkpack from aborting
+     when more than one symbol of the same name is found inside a library
+     (main entries are ignored anyway).
     * GMK_ENABLE_OBJ_RENAME : 
      export this variable to "YES" to enable gmkpack to
      rename object files. This feature reproducts the behavior of the former 
@@ -104,6 +108,9 @@
      executable a new directorie like what has been done inside ~gmkpack/link
     * Various other customisations are possible, setting files inside the hidden
       directory $HOME/.gmkpack  
+    * GMK_NO_RESET : 
+      export this variable to any non-empty string to disable a pack reset before any
+      full recompilation. The use of this variable is discouraged.
 
 7. Recommendations about "main" packs :
    Once your compilation is finished and your libraries & binaries are built 

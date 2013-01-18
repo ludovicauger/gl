@@ -47,9 +47,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOEAERSRC , ONLY : RSSFLX, NMAXTAER, NTYPAER
 
 USE YOEAERSNK , ONLY : R_R, R_S, RALPHAR, RALPHAS, RFRAER, &
-  &  RRHTAB, RRHO_SS, RMMD_SS, RMMD_DD, RRHO_DD, &
+  &  RRHTAB, RMMD_DD, &
   &  RFRBC , RFRIF , RFROM  , RFRSO4 , RFRDD  , RFRSS , RHO_WAT, RHO_ICE, &
-  &  RVDPOCE, RVDPSIC, RVDPLND, RVDPLIC, RVSEDOCE, RVSEDSIC, RVSEDLND, RVSEDLIC
+  &  RVDPOCE, RVDPSIC, RVDPLND, RVDPLIC, RVSEDOCE
 
 USE YOEAERATM , ONLY : RGRATE, RMASSE
 
@@ -90,7 +90,7 @@ IF (LHOOK) CALL DR_HOOK('SU_AERP',0,ZHOOK_HANDLE)
 !  14     stratospheric aerosols                                   7
 !  15     volcanic aerosols                                        8
 !      (RVDPOCE, RVDSIC, RVDPLND, RVDPLIC)
-!      (RVSEDOCE,RVSEDSIC,RVSEDLND,RVSEDLIC)
+!      (RVSEDOCE)
 
 !-- parameters are:
 ! RFRxx    efficiency for scavenging
@@ -103,11 +103,9 @@ IF (LHOOK) CALL DR_HOOK('SU_AERP',0,ZHOOK_HANDLE)
 !             --------------
 
 RSSFLX(:)  = 0._JPRB
-RMMD_SS(:) = 0._JPRB
 RFRSS(:)   = 0._JPRB
 
 RMMD_DD(:) = 0._JPRB
-RRHO_DD(:) = 0._JPRB
 RFRDD(:)   = 0._JPRB
 
 RVDPOCE(:) = 0._JPRB
@@ -116,9 +114,6 @@ RVDPLND(:) = 0._JPRB
 RVDPLIC(:) = 0._JPRB
 
 RVSEDOCE(:)= 0._JPRB
-RVSEDSIC(:)= 0._JPRB
-RVSEDLND(:)= 0._JPRB
-RVSEDLIC(:)= 0._JPRB
 
 
 
@@ -143,9 +138,6 @@ RFRAER = 0.5_JPRB
 
 RRHTAB = (/ 0._JPRB, 10._JPRB, 20._JPRB, 30._JPRB, 40._JPRB, 50._JPRB &
        & , 60._JPRB, 70._JPRB, 80._JPRB, 85._JPRB, 90._JPRB, 95._JPRB /)
-RRHO_SS = (/ 2160._JPRB, 2160._JPRB, 2160._JPRB, 2160._JPRB, 1451.6_JPRB &
-     & , 1367.9_JPRB, 1302.9_JPRB, 1243.2_JPRB, 1182.7_JPRB, 1149.5_JPRB &
-     & , 1111.6_JPRB, 1063.1_JPRB /)
 RHO_WAT = 1000._JPRB
 RHO_ICE = 500._JPRB
 
@@ -216,7 +208,6 @@ ISS=NTYPAER(1)
 
 IF (ISS == 9) THEN
   RSSFLX(1:9)  = ZSSFLX9(1:9)
-  RMMD_SS(1:9) = ZMMD_SS9(1:9)
   RFRSS(1:9)   = ZFRSS9(1:9)
 
   RVDPOCE(1:9) = ZVDEPOCS9(1:9)
@@ -225,12 +216,8 @@ IF (ISS == 9) THEN
   RVDPLIC(1:9) = ZVDEPLIS9(1:9)
 
   RVSEDOCE(1:9)= ZVSEDOCS9(1:9)
-  RVSEDSIC(1:9)= ZVSEDSIS9(1:9)
-  RVSEDLND(1:9)= ZVSEDLDS9(1:9)
-  RVSEDLIC(1:9)= ZVSEDLIS9(1:9)
 ELSE
   RSSFLX(1:3)  = ZSSFLX3(1:3)
-  RMMD_SS(1:3) = ZMMD_SS3(1:3)
   RFRSS(1:3)   = ZFRSS3(1:3)
 
   RVDPOCE(1:3) = ZVDEPOCS3(1:3)
@@ -239,9 +226,6 @@ ELSE
   RVDPLIC(1:3) = ZVDEPLIS3(1:3)
 
   RVSEDOCE(1:3)= ZVSEDOCS3(1:3)
-  RVSEDSIC(1:3)= ZVSEDSIS3(1:3)
-  RVSEDLND(1:3)= ZVSEDLDS3(1:3)
-  RVSEDLIC(1:3)= ZVSEDLIS3(1:3)
 ENDIF
 
 
@@ -315,7 +299,6 @@ IDU=NTYPAER(2)
 
 IF (IDU == 9) THEN
   RMMD_DD(1:9) = ZMMD_DD9(1:9)
-  RRHO_DD(1:9) = ZRHO_DD9(1:9)
   RFRDD(1:9)   = ZFRDD9(1:9)
 
   RVDPOCE(1:9) = ZVDEPOCD9(1:9)
@@ -324,12 +307,8 @@ IF (IDU == 9) THEN
   RVDPLIC(1:9) = ZVDEPLID9(1:9)
 
   RVSEDOCE(1:9)= ZVSEDOCD9(1:9)
-  RVSEDSIC(1:9)= ZVSEDSID9(1:9)
-  RVSEDLND(1:9)= ZVSEDLDD9(1:9)
-  RVSEDLIC(1:9)= ZVSEDLID9(1:9)
 ELSE
   RMMD_DD(1:3) = ZMMD_DD3(1:3)
-  RRHO_DD(1:3) = ZRHO_DD3(1:3)
   RFRDD(1:3)   = ZFRDD3(1:3)
 
   RVDPOCE(4:6) = ZVDEPOCD3(1:3)
@@ -338,9 +317,6 @@ ELSE
   RVDPLIC(4:6) = ZVDEPLID3(1:3)
 
   RVSEDOCE(4:6)= ZVSEDOCD3(1:3)
-  RVSEDSIC(4:6)= ZVSEDSID3(1:3)
-  RVSEDLND(4:6)= ZVSEDLDD3(1:3)
-  RVSEDLIC(4:6)= ZVSEDLID3(1:3)
 ENDIF
 
 
@@ -363,9 +339,6 @@ IF (NTYPAER(1) /= 9 .AND. NTYPAER(2) /= 9) THEN
 ! adapted from LMDZ   (m s-1)     NB: no explicit sedimentation originally accounted for
 
   RVSEDOCE(7:8) = (/   0.10E-02_JPRB,   0.10E-02_JPRB /)
-  RVSEDSIC(7:8) = (/   0.10E-02_JPRB,   0.10E-02_JPRB /)
-  RVSEDLND(7:8) = (/   0.10E-02_JPRB,   0.10E-02_JPRB /)
-  RVSEDLIC(7:8) = (/   0.10E-02_JPRB,   0.10E-02_JPRB /)
 
 
 !- black carbon BC (-philic, -phobic)
@@ -381,9 +354,6 @@ IF (NTYPAER(1) /= 9 .AND. NTYPAER(2) /= 9) THEN
 ! adapted from LMDZ   (m s-1)     NB: no explicit sedimentation originally accounted for
 
   RVSEDOCE(9:10) = (/   0.10E-02_JPRB,   0.10E-02_JPRB /)
-  RVSEDSIC(9:10) = (/   0.10E-02_JPRB,   0.10E-02_JPRB /)
-  RVSEDLND(9:10) = (/   0.10E-02_JPRB,   0.10E-02_JPRB /)
-  RVSEDLIC(9:10) = (/   0.10E-02_JPRB,   0.10E-02_JPRB /)
 
 
 !- sulfate (SO4 / SO2)
@@ -414,9 +384,6 @@ IF (NTYPAER(1) /= 9 .AND. NTYPAER(2) /= 9) THEN
 ! adapted from LMDZ   (m s-1)     NB: no explicit sedimentation originally accounted for SO2
 
   RVSEDOCE(11:12) = (/   0.10E-02_JPRB,   0.10E-02_JPRB /)
-  RVSEDSIC(11:12) = (/   0.10E-02_JPRB,   0.10E-02_JPRB /)
-  RVSEDLND(11:12) = (/   0.10E-02_JPRB,   0.10E-02_JPRB /)
-  RVSEDLIC(11:12) = (/   0.10E-02_JPRB,   0.10E-02_JPRB /)
 
 
 !- fly ash
@@ -430,9 +397,6 @@ IF (NTYPAER(1) /= 9 .AND. NTYPAER(2) /= 9) THEN
 ! adapted from LMDZ   (m s-1)     NB: no explicit sedimentation accounted for
 
   RVSEDOCE(13) = 0.20E-02_JPRB
-  RVSEDSIC(13) = 0.20E-02_JPRB
-  RVSEDLND(13) = 0.20E-02_JPRB
-  RVSEDLIC(13) = 0.20E-02_JPRB
 
 
 ENDIF

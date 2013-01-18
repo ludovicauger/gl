@@ -140,7 +140,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ppvafl.intfb.h"
 #include "prlmchk.intfb.h"
 #include "z2picao.intfb.h"
-#include "finoerr.intfb.h"
+#include "finoerev.intfb.h"
 
 !-----------------------------------------------------------------------
 
@@ -438,7 +438,7 @@ DDFF_LOOP: DO JDDFF = MLNKH2B(KAIRP),MLNKH2B(KAIRP+1)-1
       ZFFPERR  = 1.0_JPRB ! Rough first estimate of persistence error
     ENDIF
     ZFFOERR  = 2.0_JPRB ! Rough first estimate of obs. error =2 m/s
-    CALL FINOERR(ZFFPERR,ZFFOERR,ZFFFERR)
+    CALL FINOEREV(ZFFPERR,ZFFOERR,RMDI,ZFFFERR)
 
 !*          4.3.4       STATUS, EVENTS, FLAGS
 

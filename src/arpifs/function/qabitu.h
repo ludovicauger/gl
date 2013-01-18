@@ -4,13 +4,11 @@
 !  auteur        : Ph. Caille  03/96
 !  modifications :
 !-----------------------------------------------------------------------
-#ifdef DOC
 !  KBITLU : lecture des KNBITS bits de la variable KVAR, a partir du
 !           bit KBITPOS (en allant vers la gauche)
 !  KBITEC : initialisation par la valeur KVAL du bit KBITPOS de la 
 !           variable KVAR
 !-----------------------------------------------------------------------
-#endif
 INTEGER(KIND=JPIM) :: KINSER,KBITLU,KBITEC,KBIT1OU0
 INTEGER(KIND=JPIM) :: KVAR,KVAL,KBITPOS,KNBITS
 KINSER(KVAR,KVAL,KBITPOS)   = IOR(KVAR,ISHFT(KVAL,KBITPOS))

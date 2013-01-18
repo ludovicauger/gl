@@ -20,7 +20,7 @@ MODULE varbc_pred
 !   R. El Khatib 08-Mar-2012 Memory savings (avoid static arrays, please)
 !------------------------------------------------------------------------
 
-USE parkind1  , ONLY : JPIM, JPRB, JPIB
+USE parkind1  , ONLY : JPIM, JPRB
 USE yomhook   , ONLY : LHOOK, DR_HOOK
 USE yomct0    , ONLY : LIFSTRAJ
 USE yomobset  , ONLY : MLNSET, NSETOT
@@ -29,7 +29,7 @@ USE yomcst    , ONLY : RG, RPI
 USE yomvar    , ONLY : LREPRO4DVAR, LTOY42
 USE yomlun    , ONLY : NULOUT
 USE mpl_module, ONLY : MPL_ALLREDUCE
-USE varbc_table, ONLY : NOBGROUP, JPMXNGROUP
+USE varbc_table, ONLY : NOBGROUP, JPMXNGROUP, JPMXNQCPARMS
 USE order_independent_summation_mod , ONLY : ORDER_INDEP_GLOBAL_SUM2
 USE yomct0b , ONLY : LECMWF
 
@@ -40,9 +40,10 @@ SAVE
 
 PRIVATE
 PUBLIC varbc_pred_rad, varbc_pred_to3, varbc_pred_airep, varbc_pred_stats, &
-        & varbc_pred_setup
-PUBLIC jpmxnpred, npredcs_rad, npredcs_to3, npredcs_airep
-PUBLIC mpredxcnt, apredmean, apredxcov
+        & varbc_pred_setup, varbc_pred_gbrad, varbc_pred_sfcobs
+PUBLIC jpmxnpred, npredcs_rad, npredcs_to3, npredcs_airep, npredcs_gbrad, &
+        & npredcs_sfcobs
+PUBLIC mpredxcnt,      apredmean,      apredxcov,    nqcparms
 PUBLIC nmixbuf_len, nmixbuf_cnt, napredbuf_len, napredbuf_cnt, mixbuf, apredbuf
 
 INTERFACE varbc_pred_rad
@@ -57,6 +58,14 @@ INTERFACE varbc_pred_airep
   MODULE PROCEDURE predictors_airep
 END INTERFACE varbc_pred_airep
 
+INTERFACE varbc_pred_gbrad
+  MODULE PROCEDURE predictors_gbrad
+END INTERFACE varbc_pred_gbrad
+
+INTERFACE varbc_pred_sfcobs
+  MODULE PROCEDURE predictors_sfcobs
+END INTERFACE varbc_pred_sfcobs
+
 INTERFACE varbc_pred_stats
   MODULE PROCEDURE print_stats
 END INTERFACE varbc_pred_stats
@@ -68,13 +77,17 @@ END INTERFACE varbc_pred_setup
 
 CHARACTER(LEN=*), PARAMETER :: modname = 'VarBC_pred'
 
+! Maximum number of QC parameters:
+! ---------------------------------
+INTEGER(KIND=JPIM), PARAMETER :: NQCPARMS = JPMXNQCPARMS
+
 ! Predictor information:
 ! ---------------------
 !   jpmxnpred     predictors are indexed from 0 to jpmxnpred
 !   cpreddesc     predictor descriptions (for printing)
 !   pprednorm     predictor normalization: global mean, stdv
 
-INTEGER(KIND=JPIM), PARAMETER :: jpmxnpred = 18
+INTEGER(KIND=JPIM), PARAMETER :: jpmxnpred = 26
 CHARACTER(LEN=21) :: cpreddesc(0:jpmxnpred)
 REAL(KIND=JPRB) :: pprednorm(2,0:jpmxnpred)
 
@@ -82,7 +95,10 @@ REAL(KIND=JPRB) :: pprednorm(2,0:jpmxnpred)
 ! ------------------------------------------
 INTEGER(KIND=JPIM), PARAMETER :: npredcs_rad  (18) = (/0,1,2,3,4,5,6,7,8,9,10,11,12,   14,15,16,17,18/)
 INTEGER(KIND=JPIM), PARAMETER :: npredcs_to3  ( 2) = (/0,                           13               /)
-INTEGER(KIND=JPIM), PARAMETER :: npredcs_airep( 1) = (/0                                             /)
+INTEGER(KIND=JPIM), PARAMETER :: npredcs_airep( 3) = (/0,25,26                                       /)
+INTEGER(KIND=JPIM), PARAMETER :: npredcs_gbrad( 6) = (/19,20,21,22,23,24                             /)
+
+INTEGER(KIND=JPIM), PARAMETER :: npredcs_sfcobs( 1)= (/0                                           /)
 
 ! Arrays for computing predictor statistics
 ! -----------------------------------------
@@ -107,6 +123,11 @@ CONTAINS
 SUBROUTINE predictors_setup
 
 ! Different setup for ECMWF and METEO-FRANCE
+
+REAL(KIND=JPRB)    :: zhook_handle
+
+IF (lhook) CALL DR_HOOK('VarBC_pred:predictors_setup',0,zhook_handle)
+
 IF(LECMWF)THEN
   cpreddesc(0:jpmxnpred) = &
                                & (/ '1 (constant)         ', &
@@ -127,7 +148,15 @@ IF(LECMWF)THEN
                                &    'land or sea ice mask ', &
                                &    'view angle (land)    ', &
                                &    'view angle **2 (land)', &
-                               &    'view angle **3 (land)' /)
+                               &    'view angle **3 (land)', &
+                               &    'ln(rain rate+1)   (1)', &
+                               &    'ln(rain rate+1)**2(1)', &
+                               &    'ln(rain rate+1)**3(1)', &
+                               &    'ln(rain rate+1)   (2)', &
+                               &    'ln(rain rate+1)**2(2)', &
+                               &    'ln(rain rate+1)**3(2)', &
+                               &    'ascent rate  (hPa/s) ', &
+                               &    'descent rate  (hPa/s)' /)
   pprednorm(1:2,0:jpmxnpred) = &
                                & RESHAPE(                           &
                                & (/     1.0_JPRB,       0.0_JPRB,   &
@@ -148,7 +177,15 @@ IF(LECMWF)THEN
                                &        0.0_JPRB,       1.0_JPRB,   &
                                &        5.5_JPRB,      28.7_JPRB,   &
                                &      853.0_JPRB,     744.0_JPRB,   &
-                               &     9300.0_JPRB,   46700.0_JPRB /),&
+                               &     9300.0_JPRB,   46700.0_JPRB,   &
+                               &      0.045_JPRB,     0.100_JPRB,   &
+                               &      0.017_JPRB,     0.050_JPRB,   &
+                               &      0.009_JPRB,     0.030_JPRB,   &
+                               &      0.028_JPRB,     0.135_JPRB,   &
+                               &      0.030_JPRB,     0.165_JPRB,   &
+                               &      0.035_JPRB,     0.230_JPRB,   &
+                               &        0.0_JPRB,   100.000_JPRB,   &
+                               &        0.0_JPRB,   100.000_JPRB /),&
                                & (/ 2, jpmxnpred+1 /) )
 ELSE ! METEO-FRANCE
 
@@ -171,7 +208,15 @@ ELSE ! METEO-FRANCE
                                &    'land or sea ice mask ', &
                                &    'view angle (land)    ', &
                                &    'view angle **2 (land)', &
-                               &    'view angle **3 (land)' /)
+                               &    'view angle **3 (land)', &
+                               &    'ln(rain rate+1)   (1)', &
+                               &    'ln(rain rate+1)**2(1)', &
+                               &    'ln(rain rate+1)**3(1)', &
+                               &    'ln(rain rate+1)   (2)', &
+                               &    'ln(rain rate+1)**2(2)', &
+                               &    'ln(rain rate+1)**3(2)', &
+                               &    'ascent rate (hPa/s)  ', &
+                               &    'descent rate (hPa/s) ' /)
   pprednorm(1:2,0:jpmxnpred) = &
                                & RESHAPE(                           &
                                & (/     1.0_JPRB,       0.0_JPRB,   &
@@ -192,16 +237,26 @@ ELSE ! METEO-FRANCE
                                &        0.0_JPRB,       1.0_JPRB,   &
                                &        5.5_JPRB,      28.7_JPRB,   &
                                &      853.0_JPRB,     744.0_JPRB,   &
-                               &     9300.0_JPRB,   46700.0_JPRB /),&
+                               &     9300.0_JPRB,   46700.0_JPRB,   &
+                               &      0.045_JPRB,     0.100_JPRB,   &
+                               &      0.017_JPRB,     0.050_JPRB,   &
+                               &      0.009_JPRB,     0.030_JPRB,   &
+                               &      0.028_JPRB,     0.135_JPRB,   &
+                               &      0.030_JPRB,     0.165_JPRB,   &
+                               &      0.035_JPRB,     0.230_JPRB,   &
+                               &        0.0_JPRB,   100.000_JPRB,   &
+                               &        0.0_JPRB,   100.000_JPRB /),&
                                & (/ 2, jpmxnpred+1 /) )
 ENDIF
+
+IF (lhook) CALL DR_HOOK('VarBC_pred:predictors_setup',1,zhook_handle)
 
 END SUBROUTINE predictors_setup
 
 SUBROUTINE predictors_rad (kdlen, klen, kbdlen, kcount, kix, ppres, &
                          & pzpp5, pqpp5, pls5, pci5, &
                          & pts5, pus5,  pvs5, pnvang, psolzeang, &
-                         & psolhour, klev,  knpred, pred, lstats)
+                         & psolhour, klev,  knpred, pred, ldstats)
 !-----------------------------------------------------------------------
 !   PREDICTORS_RAD - Radiance bias predictors
 
@@ -211,7 +266,6 @@ SUBROUTINE predictors_rad (kdlen, klen, kbdlen, kcount, kix, ppres, &
 
 !   Interface.
 !   ----------
-!
 !   Input arguments: 
 !      kdlen  = maximum number of obs (profiles)
 !      klen   = actual number of obs (profiles)
@@ -229,7 +283,7 @@ SUBROUTINE predictors_rad (kdlen, klen, kbdlen, kcount, kix, ppres, &
 !      psolhour = fractional solar hour at observation point
 !      klev   = number of pressure levels
 !      knpred = number of predictors required
-!      lstats = accumulate predictor statistics
+!      ldstats = accumulate predictor statistics
 !   Output arguments:
 !      pred   = bias predictors 
 
@@ -256,7 +310,7 @@ INTEGER(KIND=JPIM),INTENT(IN)  :: kbdlen
 INTEGER(KIND=JPIM),INTENT(IN)  :: kcount(klen) 
 INTEGER(KIND=JPIM),INTENT(IN)  :: klev 
 INTEGER(KIND=JPIM),INTENT(IN)  :: knpred 
-INTEGER(KIND=JPIM),INTENT(IN)  :: kix(kbdlen,klen) 
+INTEGER(KIND=JPIM),INTENT(IN)  :: kix(klen,kbdlen) 
 REAL(KIND=JPRB)   ,INTENT(IN)  :: ppres(kdlen,klev) 
 REAL(KIND=JPRB)   ,INTENT(IN)  :: pzpp5(kdlen,klev) 
 REAL(KIND=JPRB)   ,INTENT(IN)  :: pqpp5(kdlen,klev) 
@@ -268,7 +322,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)  :: pvs5(kdlen)
 REAL(KIND=JPRB)   ,INTENT(IN)  :: pnvang(kdlen) 
 REAL(KIND=JPRB)   ,INTENT(IN)  :: psolzeang(kdlen) 
 REAL(KIND=JPRB)   ,INTENT(IN)  :: psolhour(kdlen) 
-LOGICAL           ,INTENT(IN)  :: lstats
+LOGICAL           ,INTENT(IN)  :: ldstats
 REAL(KIND=JPRB)   ,INTENT(OUT) :: pred(0:knpred,klen) 
 
 REAL(KIND=JPRB), ALLOCATABLE :: zq(:)   ! model specific humidity profile
@@ -294,7 +348,7 @@ REAL(KIND=JPRB)    :: zhook_handle
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (predictors_rad)'
 
-IF (lhook) CALL DR_HOOK(myname,0,zhook_handle)
+IF (lhook) CALL DR_HOOK('VarBC_pred:predictors_rad',0,zhook_handle)
 
 IF (knpred>jpmxnpred) CALL ABOR1(myname//': Requesting unsupported predictors')
 
@@ -317,6 +371,12 @@ IF (knpred>jpmxnpred) CALL ABOR1(myname//': Requesting unsupported predictors')
 ! predictor(16,:) - 0 over sea, nadir viewing angle over land
 ! predictor(17,:) - 0 over sea, nadir viewing angle **2  over land
 ! predictor(18,:) - 0 over sea, nadir viewing angle **3  over land
+! predictor(19,:) - ln(rain rate+1)    (1)
+! predictor(20,:) - ln(rain rate+1)**2 (1)
+! predictor(21,:) - ln(rain rate+1)**3 (1)
+! predictor(22,:) - ln(rain rate+1)    (2)
+! predictor(23,:) - ln(rain rate+1)**2 (2)
+! predictor(24,:) - ln(rain rate+1)**3 (2)
 
 ALLOCATE (zq(klev), zp(klev), zlp(klev), zdp(klev-1))
 
@@ -423,16 +483,16 @@ ENDDO
 
 ! Trajectory run: accumulate statistics
 ! -------------------------------------
-IF (lstats) CALL accum_stats ( pred, kix, knpred, klen, kbdlen, kcount )
+IF (ldstats) CALL accum_stats ( pred, kix, knpred, klen, kbdlen, kcount )
 
 WHERE (pred(:,:)==RMDI) pred = 0.0_JPRB
 
-IF (lhook) CALL DR_HOOK(myname,1,zhook_handle)
+IF (lhook) CALL DR_HOOK('VarBC_pred:predictors_rad',1,zhook_handle)
 
 END SUBROUTINE predictors_rad
 !-----------------------------------------------------------------------
 
-SUBROUTINE predictors_to3 (klen, kbdlen, kcount, kix, psolar, knpred, pred, lstats)
+SUBROUTINE predictors_to3 (klen, kbdlen, kcount, kix, psolar, knpred, pred, ldstats)
 !----------------------------------------------------------------------
 !   PREDICTORS_TO3 - Ozone bias predictors
 
@@ -450,7 +510,7 @@ SUBROUTINE predictors_to3 (klen, kbdlen, kcount, kix, psolar, knpred, pred, lsta
 !      kix    = VarBC obs group ID for each obs
 !      psolar = solar elevation for each obs
 !      knpred = number of predictors required
-!      lstats = accumulate predictor statistics
+!      ldstats = accumulate predictor statistics
 !   Output arguments:
 !      pred   = bias predictors 
 
@@ -466,10 +526,10 @@ SUBROUTINE predictors_to3 (klen, kbdlen, kcount, kix, psolar, knpred, pred, lsta
 INTEGER(KIND=JPIM),INTENT(IN)  :: klen 
 INTEGER(KIND=JPIM),INTENT(IN)  :: kbdlen 
 INTEGER(KIND=JPIM),INTENT(IN)  :: kcount(klen) 
-INTEGER(KIND=JPIM),INTENT(IN)  :: kix(kbdlen,klen) 
+INTEGER(KIND=JPIM),INTENT(IN)  :: kix(klen,kbdlen) 
 REAL(KIND=JPRB)   ,INTENT(IN)  :: psolar(klen) 
 INTEGER(KIND=JPIM),INTENT(IN)  :: knpred 
-LOGICAL           ,INTENT(IN)  :: lstats
+LOGICAL           ,INTENT(IN)  :: ldstats
 REAL(KIND=JPRB)   ,INTENT(OUT) :: pred(0:knpred,klen) 
 
 ! Etc.
@@ -479,7 +539,7 @@ REAL(KIND=JPRB)    :: zhook_handle
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (predictors_to3)'
 
-IF (lhook) CALL DR_HOOK(myname,0,zhook_handle)
+IF (lhook) CALL DR_HOOK('VarBC_pred:predictors_to3',0,zhook_handle)
 
 IF (knpred>jpmxnpred) CALL ABOR1(myname//': Requesting unsupported predictors')
 
@@ -502,15 +562,15 @@ ENDDO
 
 ! Trajectory run: accumulate statistics
 ! -------------------------------------
-IF (lstats) CALL accum_stats ( pred, kix, knpred, klen, kbdlen, kcount )
+IF (ldstats) CALL accum_stats ( pred, kix, knpred, klen, kbdlen, kcount )
 
 WHERE (pred(:,:)==RMDI) pred = 0.0_JPRB
 
-IF (lhook) CALL DR_HOOK(myname,1,zhook_handle)
+IF (lhook) CALL DR_HOOK('VarBC_pred:predictors_to3',1,zhook_handle)
 
 END SUBROUTINE predictors_to3
 
-SUBROUTINE predictors_airep (klen, kbdlen, kcount, kix, knpred, pred, lstats)
+SUBROUTINE predictors_airep (klen, kbdlen, kcount, kix, pdpdt, knpred, pred, ldstats)
 !----------------------------------------------------------------------
 !   PREDICTORS_AIREP - AIREP bias predictors
 
@@ -527,7 +587,7 @@ SUBROUTINE predictors_airep (klen, kbdlen, kcount, kix, knpred, pred, lstats)
 !      kcount = actual number of body entries
 !      kix    = VarBC obs group ID for each obs
 !      knpred = number of predictors required
-!      lstats = accumulate predictor statistics
+!      ldstats = accumulate predictor statistics
 !   Output arguments:
 !      pred   = bias predictors 
 
@@ -543,25 +603,217 @@ SUBROUTINE predictors_airep (klen, kbdlen, kcount, kix, knpred, pred, lstats)
 INTEGER(KIND=JPIM),INTENT(IN)  :: klen 
 INTEGER(KIND=JPIM),INTENT(IN)  :: kbdlen 
 INTEGER(KIND=JPIM),INTENT(IN)  :: kcount(klen) 
-INTEGER(KIND=JPIM),INTENT(IN)  :: kix(kbdlen,klen) 
+INTEGER(KIND=JPIM),INTENT(IN)  :: kix(klen,kbdlen) 
 INTEGER(KIND=JPIM),INTENT(IN)  :: knpred 
-LOGICAL           ,INTENT(IN)  :: lstats
+LOGICAL           ,INTENT(IN)  :: ldstats
 REAL(KIND=JPRB)   ,INTENT(OUT) :: pred(0:knpred,klen) 
+REAL(KIND=JPRB)   ,INTENT(IN)  :: pdpdt(klen) 
 
 ! Etc.
+
+INTEGER(KIND=JPIM) :: i, ipf, jrate
+REAL(KIND=JPRB)    :: zhook_handle
+
+CHARACTER(LEN=*), PARAMETER :: myname = modname//' (predictors_airep)'
+
+IF (lhook) CALL DR_HOOK('VarBC_pred:predictors_airep',0,zhook_handle)
+
+IF (knpred>jpmxnpred) CALL ABOR1(myname//': Requesting unsupported predictors')
+
+pred( :,:) = RMDI
+pred( 0,:) = 1.0_JPRB
+pred(25,:) =  0.0_JPRB
+pred(26,:) =  0.0_JPRB
+do jrate = 1 , klen
+  if(pdpdt(jrate) < 0.0_JPRB) then
+    pred(25,jrate) = -1.0_JPRB*pdpdt(jrate)
+  else if(pdpdt(jrate) > 0.0_JPRB) then
+    pred(26,jrate) =  1.0_JPRB*pdpdt(jrate)
+  endif
+enddo
+
+! Normalize the predictors
+! ------------------------
+DO i = 1, jpmxnpred
+  DO ipf = 1, klen
+    IF (pred(i,ipf)/=RMDI) THEN 
+      pred(i,ipf) = (pred(i,ipf)-PPREDNORM(1,i))/PPREDNORM(2,i)
+    ENDIF
+  ENDDO
+ENDDO
+
+! Trajectory run: accumulate statistics
+! -------------------------------------
+IF (ldstats) CALL accum_stats ( pred, kix, knpred, klen, kbdlen, kcount )
+
+WHERE (pred(:,:)==RMDI) pred = 0.0_JPRB
+
+IF (lhook) CALL DR_HOOK('VarBC_pred:predictors_airep',1,zhook_handle)
+
+END SUBROUTINE predictors_airep
+
+!-----------------------------------------------------------------------
+
+SUBROUTINE predictors_gbrad (kdlen, klen, kbdlen, kcount, kix, &
+                           & prec_fg, prec_ob, &
+                           & knpred, pred, ldstats)
+!-----------------------------------------------------------------------
+!   PREDICTORS_GBRAD - Ground-based radar precipitation bias predictors
+
+!   Purpose. 
+!   --------
+!   Calculates ground-based radar precipitation bias predictors and 
+!   accumulates statistics
+
+!   Interface.
+!   ----------
+!   Input arguments: 
+!      kdlen   = maximum number of obs (profiles)
+!      klen    = actual number of obs (profiles)
+!      kbdlen  = maximum number of body entries
+!      kcount  = actual number of body entries
+!      kix     = VarBC obs group ID for each obs
+!      prec_fg = model first-guess precipitation (log-space)
+!      prec_ob = observed precipitation (log-space)
+!      knpred  = number of predictors required
+!      ldstats  = accumulate predictor statistics
+!   Output arguments:
+!      pred    = bias predictors 
+
+!   Author.
+!   -------
+!   Dick Dee (ECMWF)
+
+!   Original    2004/03/19
+
+!   Modifications.
+!   --------------
+!   P.Lopez : 27-09-2010 Version for ground-based radar precipitation assimilation.
+!-----------------------------------------------------------------------
+
+INTEGER(KIND=JPIM),INTENT(IN)  :: kdlen 
+INTEGER(KIND=JPIM),INTENT(IN)  :: klen 
+INTEGER(KIND=JPIM),INTENT(IN)  :: kbdlen 
+INTEGER(KIND=JPIM),INTENT(IN)  :: kcount(klen) 
+INTEGER(KIND=JPIM),INTENT(IN)  :: knpred 
+INTEGER(KIND=JPIM),INTENT(IN)  :: kix(klen,kbdlen) 
+REAL(KIND=JPRB)   ,INTENT(IN)  :: prec_fg(kdlen) 
+REAL(KIND=JPRB)   ,INTENT(IN)  :: prec_ob(kdlen) 
+LOGICAL           ,INTENT(IN)  :: ldstats
+REAL(KIND=JPRB)   ,INTENT(OUT) :: pred(0:knpred,klen) 
+
+INTEGER(KIND=JPIM) :: i, ipf, j
+REAL(KIND=JPRB)    :: zprec_mean, zexpo
+REAL(KIND=JPRB)    :: zhook_handle
+
+CHARACTER(LEN=*), PARAMETER :: myname = modname//' (predictors_gbrad)'
+
+IF (lhook) CALL DR_HOOK('VarBC_pred:predictors_gbrad',0,zhook_handle)
+
+IF (knpred>jpmxnpred) CALL ABOR1(myname//': Requesting unsupported predictors')
+
+! ------------------------------------------------------
+! predictor(19,:) = ln(rain rate + 1)    * zexpo
+! predictor(20,:) = ln(rain rate + 1)**2 * zexpo
+! predictor(21,:) = ln(rain rate + 1)**3 * zexpo
+! predictor(22,:) = ln(rain rate + 1)    * (1 - zexpo)
+! predictor(23,:) = ln(rain rate + 1)**2 * (1 - zexpo)
+! predictor(24,:) = ln(rain rate + 1)**3 * (1 - zexpo)
+
+pred(:,:) = RMDI
+
+DO ipf = 1, klen
+  IF (prec_fg(ipf) /= RMDI .AND. prec_ob(ipf) /= RMDI) THEN 
+    zprec_mean = 0.5_JPRB * (prec_fg(ipf) + prec_ob(ipf))
+    ! Define shape of weighting curve
+    zexpo = exp(-(zprec_mean/0.8)**4)
+    ! Predictors mainly active for lower rain rates
+    pred(19,ipf) = zprec_mean    * zexpo
+    pred(20,ipf) = zprec_mean**2 * zexpo
+    pred(21,ipf) = zprec_mean**3 * zexpo
+    ! Predictors mainly active for higher rain rates
+    pred(22,ipf) = zprec_mean    * (1.0_JPRB - zexpo)
+    pred(23,ipf) = zprec_mean**2 * (1.0_JPRB - zexpo)
+    pred(24,ipf) = zprec_mean**3 * (1.0_JPRB - zexpo)
+  ENDIF
+ENDDO
+
+! Normalize the predictors
+! ------------------------
+DO i = 1, jpmxnpred
+  DO ipf = 1, klen
+    IF (pred(i,ipf)/=RMDI) THEN 
+      pred(i,ipf) = (pred(i,ipf)-PPREDNORM(1,i))/PPREDNORM(2,i)
+    ENDIF
+  ENDDO
+ENDDO
+
+! Trajectory run: accumulate statistics
+! -------------------------------------
+IF (ldstats) CALL accum_stats ( pred, kix, knpred, klen, kbdlen, kcount )
+
+WHERE (pred(:,:)==RMDI) pred = 0.0_JPRB
+
+IF (lhook) CALL DR_HOOK('VarBC_pred:predictors_gbrad',1,zhook_handle)
+
+END SUBROUTINE predictors_gbrad
+
+!-----------------------------------------------------------------------
+
+SUBROUTINE predictors_sfcobs (kdlen, klen, kbdlen, kcount, kix, &
+                            & knpred, pred, ldstats)
+!-----------------------------------------------------------------------
+!   PREDICTORS_SFCOBS - Surface observation predictors
+
+!   Purpose. 
+!   --------
+!   Calculates surface observation bias predictors and accumulates statistics
+
+!   Interface.
+!   ----------
+
+!   Input arguments: 
+!      kdlen   = maximum number of obs (profiles)
+!      klen    = actual number of obs (profiles)
+!      kbdlen  = maximum number of body entries
+!      kcount  = actual number of body entries
+!      kix     = VarBC obs group ID for each obs
+!      knpred = number of predictors required
+!      ldstats  = accumulate predictor statistics
+
+!   Output arguments:
+!      pred   = bias predictors 
+
+!   Author.
+!   --------
+!   Dick Dee (ECMWF)    Template         2004/03/19
+!   Paul Poli (ECMWF)   Sfc.obs. version 2011/03/03
+
+!   Modifications.
+!   --------------
+
+!-----------------------------------------------------------------------
+
+INTEGER(KIND=JPIM),INTENT(IN)  :: kdlen 
+INTEGER(KIND=JPIM),INTENT(IN)  :: klen 
+INTEGER(KIND=JPIM),INTENT(IN)  :: kbdlen 
+INTEGER(KIND=JPIM),INTENT(IN)  :: kcount(klen) 
+INTEGER(KIND=JPIM),INTENT(IN)  :: kix(klen,kbdlen) 
+INTEGER(KIND=JPIM),INTENT(IN)  :: knpred
+LOGICAL           ,INTENT(IN)  :: ldstats
+REAL(KIND=JPRB)   ,INTENT(OUT) :: pred(0:knpred,klen) 
 
 INTEGER(KIND=JPIM) :: i, ipf
 REAL(KIND=JPRB)    :: zhook_handle
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (predictors_airep)'
+CHARACTER(LEN=*), PARAMETER :: myname = modname//' (predictors_sfcobs)'
 
 IF (lhook) CALL DR_HOOK(myname,0,zhook_handle)
 
 IF (knpred>jpmxnpred) CALL ABOR1(myname//': Requesting unsupported predictors')
 
+! ------------------------------------------------------
 ! pred( 0,:) -  1 (constant)
-!WRITE(NULOUT,'('' Predictors_airep '')')
-!call flush(NULOUT)
 
 pred( :,:) = RMDI
 pred( 0,:) = 1.0_JPRB
@@ -569,25 +821,22 @@ pred( 0,:) = 1.0_JPRB
 ! Normalize the predictors
 ! ------------------------
 DO i = 1, jpmxnpred
-! WRITE(NULOUT,'('' i= '',i10)') i
   DO ipf = 1, klen
-!   WRITE(NULOUT,'('' ipf(in)= '',i10,x,3(f12.4,x)') pred(i,ipf),PPREDNORM(1,i),PPREDNORM(2,i)
     IF (pred(i,ipf)/=RMDI) THEN 
       pred(i,ipf) = (pred(i,ipf)-PPREDNORM(1,i))/PPREDNORM(2,i)
     ENDIF
-!   WRITE(NULOUT,'('' ipf(out)= '',f12.4)') pred(i,ipf)
   ENDDO
 ENDDO
 
 ! Trajectory run: accumulate statistics
 ! -------------------------------------
-IF (lstats) CALL accum_stats ( pred, kix, knpred, klen, kbdlen, kcount )
+IF (ldstats) CALL accum_stats ( pred, kix, knpred, klen, kbdlen, kcount )
 
 WHERE (pred(:,:)==RMDI) pred = 0.0_JPRB
 
 IF (lhook) CALL DR_HOOK(myname,1,zhook_handle)
 
-END SUBROUTINE predictors_airep
+END SUBROUTINE predictors_sfcobs
 
 !-----------------------------------------------------------------------
 
@@ -616,7 +865,7 @@ REAL(KIND=JPRB)    :: zhook_handle
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (accum_stats)'
 
-IF (lhook) CALL DR_HOOK(myname,0,zhook_handle)
+IF (lhook) CALL DR_HOOK('VarBC_pred:accum_stats',0,zhook_handle)
 
 IF (.NOT. LREPRO4DVAR) THEN
 
@@ -664,7 +913,7 @@ ELSE
 
 ENDIF
 
-IF (lhook) CALL DR_HOOK(myname,1,zhook_handle)
+IF (lhook) CALL DR_HOOK('VarBC_pred:accum_stats',1,zhook_handle)
 
 END SUBROUTINE accum_stats
 
@@ -686,6 +935,7 @@ SUBROUTINE print_stats
 !   Modifications.
 !   --------------
 !   Original    2008/03/01
+!   30-Jun-2011  A. Geer     Less verbose output 
 !-----------------------------------------------------------------------
 
 INTEGER(KIND=JPIM)              :: i_nw  
@@ -705,7 +955,7 @@ REAL(KIND=JPRB)                 :: zhook_handle
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (print_stats)'
 
-IF (lhook) CALL DR_HOOK(myname,0,zhook_handle)
+IF (lhook) CALL DR_HOOK('VarBC_pred:print_stats',0,zhook_handle)
 
 WRITE(nulout,'(/,a)') myname//': Gather and print predictor statistics'
 
@@ -736,9 +986,9 @@ IF (LIFSTRAJ) THEN
     ENDDO
     
     CALL GSTATS(308,0)
-    CALL mpl_allreduce(iwork_cnt, 'sum',ldreprod=.FALSE.,CDSTRING=myname)
-    CALL mpl_allreduce(zwork_mean,'sum',ldreprod=.TRUE. ,CDSTRING=myname)
-    CALL mpl_allreduce(zwork_cov, 'sum',ldreprod=.TRUE. ,CDSTRING=myname)
+    CALL mpl_allreduce(iwork_cnt, 'sum',ldreprod=.FALSE.,CDSTRING='VARBC_PRED:PRINT_STATS')
+    CALL mpl_allreduce(zwork_mean,'sum',ldreprod=.TRUE. ,CDSTRING='VARBC_PRED:PRINT_STATS')
+    CALL mpl_allreduce(zwork_cov, 'sum',ldreprod=.TRUE. ,CDSTRING='VARBC_PRED:PRINT_STATS')
     CALL GSTATS(308,1)
 
     ii = 0
@@ -797,7 +1047,7 @@ IF (LIFSTRAJ) THEN
 
       i_kkg = i_kk
       CALL GSTATS(308,0)
-      CALL mpl_allreduce(i_kkg,'sum',ldreprod=.FALSE.,cdstring=myname)
+      CALL mpl_allreduce(i_kkg,'sum',ldreprod=.FALSE.,cdstring='VARBC_PRED:PRINT_STATS')
       CALL GSTATS(308,1)
 
       IF (i_kkg == 0) CYCLE
@@ -806,8 +1056,8 @@ IF (LIFSTRAJ) THEN
       zpredxcov(:,:) = 0.0_JPRB
 
       jj = 0
-      DO i = 0, jpmxnpred
-        DO j = i, inpred
+        DO i = 0, jpmxnpred
+          DO j = i, inpred
           jj = jj + 1
           DO i_k = 1, i_kk
             IF ((zpreds(i_k,i) /= RMDI) .AND. zpreds(i_k,j) /= RMDI) THEN
@@ -821,7 +1071,7 @@ IF (LIFSTRAJ) THEN
       inl(:) = i_kk
       CALL order_indep_global_sum2(zpreds(1:i_kk,:),apredmean(:,ix),i_nw2,1,inl(1:i_nw2))
       CALL order_indep_global_sum2(zpredxcov(1:i_kk,:),zpredxcovg,i_nw,1,inl(1:i_nw))
-      CALL mpl_allreduce(ipredxcnt(:),'sum',ldreprod=.FALSE.,CDSTRING=myname)
+      CALL mpl_allreduce(ipredxcnt(:),'sum',ldreprod=.FALSE.,CDSTRING='VARBC_PRED:PRINT_STATS')
 
       CALL GSTATS(308,0)
       jj = 0
@@ -895,39 +1145,46 @@ DO i = 0, jpmxnpred
   ENDIF
 ENDDO
 
-WRITE(nulout,'(/,a,/)') 'Cross-correlations:'    
+IF (.FALSE.) THEN
 
-DO ix = 1,nobgroup
+  ! With the introudction of AIREPs this level of output has become excessive
+  ! It remains in the code in case we add a future "verbose" option for VarBC
 
-  WRITE(nulout,*) 'ix', ix
-  WRITE(nulout,'(4x,a,4x,a,4x,a,99(5x,a3))') 'nsample','mean','stdv', clpred
+  WRITE(nulout,'(/,a,/)') 'Cross-correlations:'    
 
-  DO i = 0, jpmxnpred
-    IF (i<10) THEN
-      WRITE(clpred(i),'(a1,i1,1x)') 'p', i
-    ELSE
-      WRITE(clpred(i),'(a1,i2)') 'p', i
-    ENDIF
-    IF (mpredxcnt(i,i,ix)>0) THEN
-      clcorr(0:jpmxnpred) = '       '
-      DO j = 0, jpmxnpred
-        IF (mpredxcnt(i,j,ix)>0 .AND. apredxcov(i,i,ix)*apredxcov(j,j,ix)>0) THEN
-          zcorr = apredxcov(i,j,ix)/SQRT(apredxcov(i,i,ix)*apredxcov(j,j,ix))
-          WRITE(clcorr(j),'(f8.3)') zcorr
-        ENDIF
-      ENDDO
-      WRITE(nulout,'(a,i8,2f8.3,99a8)') &
-     & clpred(i),mpredxcnt(i,i,ix),apredmean(i,ix),SQRT(apredxcov(i,i,ix)),clcorr  
-    ELSE
-      WRITE(nulout,'(a,i8)') clpred(i),mpredxcnt(i,i,ix)
-    ENDIF
+  DO ix = 1,nobgroup
+
+    WRITE(nulout,*) 'ix', ix
+    WRITE(nulout,'(4x,a,4x,a,4x,a,99(5x,a3))') 'nsample','mean','stdv', clpred
+
+    DO i = 0, jpmxnpred
+      IF (i<10) THEN
+        WRITE(clpred(i),'(a1,i1,1x)') 'p', i
+      ELSE
+        WRITE(clpred(i),'(a1,i2)') 'p', i
+      ENDIF
+      IF (mpredxcnt(i,i,ix)>0) THEN
+        clcorr(0:jpmxnpred) = '       '
+        DO j = 0, jpmxnpred
+          IF (mpredxcnt(i,j,ix)>0 .AND. apredxcov(i,i,ix)*apredxcov(j,j,ix)>0) THEN
+            zcorr = apredxcov(i,j,ix)/SQRT(apredxcov(i,i,ix)*apredxcov(j,j,ix))
+            WRITE(clcorr(j),'(f8.3)') zcorr
+          ENDIF
+        ENDDO
+        WRITE(nulout,'(a,i8,2f8.3,99a8)') &
+       & clpred(i),mpredxcnt(i,i,ix),apredmean(i,ix),SQRT(apredxcov(i,i,ix)),clcorr  
+      ELSE
+        WRITE(nulout,'(a,i8)') clpred(i),mpredxcnt(i,i,ix)
+      ENDIF
+    ENDDO
+
   ENDDO
 
-ENDDO
+ENDIF
 
 WRITE(nulout,'(/)')
 
-IF (lhook) CALL dr_hook(myname,1,zhook_handle)
+IF (lhook) CALL dr_hook('VarBC_pred:print_stats',1,zhook_handle)
 
 END SUBROUTINE print_stats
 

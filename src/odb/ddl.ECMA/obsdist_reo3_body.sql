@@ -1,1 +1,0 @@
-../ddl/obsdist_reo3_body.sql

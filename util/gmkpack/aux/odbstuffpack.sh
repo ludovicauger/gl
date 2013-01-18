@@ -250,7 +250,8 @@ if [ -s ddlfiles.list ] ; then
               echo odb/$dir >> sysdir
             done
             sort -u sysdir > sysdir.su
-            comm -23 incdir.tmp sysdir.su >> filtered_incdir
+            sort -u incdir.tmp >  incdir.tmp.su 
+            comm -23 incdir.tmp.su sysdir.su >> filtered_incdir
           done
         done
         sed "s/^/${MODINC}/g" filtered_incdir > incdir

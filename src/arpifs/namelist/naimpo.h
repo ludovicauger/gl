@@ -4,7 +4,6 @@
 !****
 !****  Auteur    : Ph. Caille                  27/10/92
 !****----------------------------------------------------------------
-#ifdef DOC
 !***
 !***  LAVISO : .T. visualisation des tableaux d'observations
 !***  LAVOLO : .T. visualisation apres la lecture des observations
@@ -21,7 +20,6 @@
 !***  NBSTVO : nombre de SATEM a visualiser
 !***
 !***-----------------------------------------------------------------
-#endif
 NAMELIST / NAIMPO /&
   &LAVISO , LAVOLO , LAVORO , LAVOCQ , LAVOAN ,&
   &NBSYVO , NBAIVO , NBSBVO , NBDRVO , NBTPVO , NBPLVO , NBSTVO

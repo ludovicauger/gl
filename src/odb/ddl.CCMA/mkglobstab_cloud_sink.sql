@@ -1,1 +1,0 @@
-../ddl/mkglobstab_cloud_sink.sql

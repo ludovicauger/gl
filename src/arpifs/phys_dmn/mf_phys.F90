@@ -9,6 +9,7 @@ SUBROUTINE MF_PHYS &
  & PRCP0,PHI0,PHIF0,PRE0,PRE0F,PREPHY0,PREPHY0F,PXYB0,PVCASRS0H, &
  & PWT9,PRCP9,PHI9,PHIF9,PRE9,PRE9F,PREPHY9,PREPHY9F,PXYB9, &
  & PKOZO,&
+ & PGP2DSDT, &
  & PCTY0, &
  & PB1,PB2,PGMVT1,PGMVT1S,PGFLT1,&
  & PSP_SB,PSP_SG,PSP_RR,&
@@ -102,6 +103,7 @@ SUBROUTINE MF_PHYS &
 !        PREPHY9F  : input pressure "pre" for AROME on layers at time t-dt.
 !        PXYB9     : contains pressure depth, "delta", "alpha" at time t-dt.
 !        PKOZO     : fields for photochemistery of ozon.
+!        PGP2DSDT  : stochastic physics random pattern
 
 !     INPUT/OUTPUT:
 !     -------------
@@ -334,6 +336,7 @@ SUBROUTINE MF_PHYS &
 !       K. Yessad (Dec 2011): use YDOROG, YDGSGEOM and YDCSGEOM.
 !       2011-11-21 JF Gueremy : dry convective adjustment (LAJUCV)
 !   F. Vana  26-Jan-2012 : historic Qs for TOM's BBC.
+!       F.Bouttier Jul 2012: stochastic physics for AROME
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -387,6 +390,7 @@ USE YOMGC    , ONLY : TGSGEOM  ,TOROG
 USE YOMGEM   , ONLY : TCSGEOM
 USE INTDYN_MOD,ONLY : YYTCTY0  ,YYTRCP0  ,YYTRCP9  ,YYTXYB0_PHY,YYTXYB9_PHY
 USE YOMLSFORC, ONLY : LMUSCLFA, IMUSCLFA
+USE YOMSPSDT ,  ONLY : YGPSDT
 
 !     -------------------------------------------------------------------------
 
@@ -439,6 +443,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PREPHY9(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PREPHY9F(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXYB9(NPROMA,NFLEVG,YYTXYB9_PHY%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKOZO(NPROMA,NFLEVG*NVCLIS+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP2DSDT(NPROMA,YGPSDT%NG2D )
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCTY0(NPROMA,0:NFLEVG,YYTCTY0%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(NPROMA,NFLDSLB1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(NPROMA,NFLDSLB2)
@@ -768,18 +773,18 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrphtrajm.intfb.h"
 #include "wrphtrsf.intfb.h"
 #include "wrradcoef.intfb.h"
-#include "open_output_lfa.intfb.h"
 #include "acajucv.intfb.h"
+#include "open_output_lfa.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MF_PHYS',0,ZHOOK_HANDLE)
+IF (LMUSCLFA) CALL OPEN_OUTPUT_LFA
+
 !     ------------------------------------------------------------------
 
 !        1.    Preliminary calculations necessary
 !              for all types of physics.
 !              ------------------------------------
-
-IF (LMUSCLFA) CALL OPEN_OUTPUT_LFA
 
 IF (LSLAG) CALL CP_PTRSLB1(ISLB1U9,ISLB1V9,ISLB1T9,ISLB1VD9,ISLB1GFL9)
 
@@ -1872,6 +1877,7 @@ IF (LMPA.AND.(.NOT.LDLADNMI)) THEN
      & YDGSGEOM%GECLO,YDGSGEOM%GESLO,PSD_VC(1,YSD_VC%YVC(1)%MP),PSD_VF(1,YSD_VF%YLSM%MP),&
      & PSD_VA(1,YSD_VA%YSEA%MP ) , PSD_VA(1,YSD_VA%YLAN%MP ) ,PSD_VA(1,YSD_VA%YSOO%MP ) , PSD_VA(1,YSD_VA%YDES%MP ) ,&
      & PSD_VA(1,YSD_VA%YSUL%MP ) , PSD_VA(1,YSD_VA%YVOL%MP ) , &
+     & PGP2DSDT, &
      & PHI0,PHIF0,PREPHY0,PREPHY0F,PXYB0(1,1,YYTXYB0_PHY%M_RDELP),PXYB0(1,1,YYTXYB0_PHY%M_DELP),&
      & PGMV(1,1,YT0%MT),PGFL(1,1,YQ%MP),&
      & PRCP0(1,1,YYTRCP0%M_CP),PRCP0(1,1,YYTRCP0%M_R),PXYB0(1,1,YYTXYB0_PHY%M_ALPH),PXYB0(1,1,YYTXYB0_PHY%M_LNPR), &
@@ -1896,6 +1902,7 @@ IF (LMPA.AND.(.NOT.LDLADNMI)) THEN
      & YDGSGEOM%GECLO,YDGSGEOM%GESLO,PSD_VC(1,YSD_VC%YVC(1)%MP),PSD_VF(1,YSD_VF%YLSM%MP),&
      & PSD_VA(1,YSD_VA%YSEA%MP ) , PSD_VA(1,YSD_VA%YLAN%MP ) ,PSD_VA(1,YSD_VA%YSOO%MP ) , PSD_VA(1,YSD_VA%YDES%MP ) ,&
      & PSD_VA(1,YSD_VA%YSUL%MP ) , PSD_VA(1,YSD_VA%YVOL%MP ) , &
+     & PGP2DSDT, &
      & PHI9,PHIF9,PREPHY9,PREPHY9F,PXYB9(1,1,YYTXYB9_PHY%M_RDELP),PXYB9(1,1,YYTXYB9_PHY%M_DELP),&
      & PGMV(1,1,YT9%MT),PGFL(1,1,YQ%MP9),&
      & PRCP9(1,1,YYTRCP9%M_CP),PRCP9(1,1,YYTRCP9%M_R),PXYB9(1,1,YYTXYB9_PHY%M_ALPH),PXYB9(1,1,YYTXYB9_PHY%M_LNPR), &
@@ -2101,8 +2108,8 @@ IF(LGSCM.OR.LMUSCLFA) THEN
        & PSD_VH(1,YSD_VH%YTCCH%MP),  PSD_VH(1,YSD_VH%YSCCH%MP), PSD_VH(1,YSD_VH%YBCCH%MP), PSD_VH(1,YSD_VH%YPBLH%MP) )
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LMUSCLFA) CALL LFAFER(IMUSCLFA)
 
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MF_PHYS',1,ZHOOK_HANDLE)
 END SUBROUTINE MF_PHYS

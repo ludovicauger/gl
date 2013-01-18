@@ -21,7 +21,9 @@
 !    20/07/2010  N.Saint-Ramond : extand GPS-RO assimilation upper limit from 25 km to 36 km
 !    25/05/2011  N.SAINT-RAMOND : GPSRO monitoring from new satellites removed
 !    29/09/2011  C.Payan : scattsst revision
-!    03/11/2011  C.Payan : GOES-15 in GOES-W position added
+!    03/11/2011  C.Payan : GOES-15 in GOES-W position added (satob)
+!    10/05/2012  C.Payan : MET-10 (MSG3) added (satob)
+!    31/10/2012  C.Payan : NPP added (satob)
 !
 
 ! FAILCODE :
@@ -238,9 +240,9 @@ external lon;          !  8) = 'LON'     ! longitude
 external stalt;        !  9) = 'STALT'   ! station altitude
 external line_sat;     ! 10) = 'LINE_SAT' ! line position atovs
 external retr_typ;     ! 11) = 'RETR_TYP' ! retrieval type
-external qi_1;         ! 12) = 'QI_1'    ! quality indicator 1
-external qi_2;         ! 13) = 'QI_2'    ! quality indicator 2
-external qi_3;         ! 14) = 'QI_3'    ! quality indicator 3
+external qi_fc;        ! 12) = 'QI_FC'   ! quality indicator 1
+external rff;          ! 13) = 'RFF'     ! quality indicator 2
+external qi_nofc;      ! 14) = 'QI_NOFC' ! quality indicator 3
 external modoro;       ! 15) = 'MODORO'  ! model orography
 external lsmask;       ! 16) = 'LSMASK'  ! land-sea mask
 external rlsmask;      ! 17) = 'RLSMASK' ! floating point lsmask
@@ -268,6 +270,10 @@ external ifs_cycle ;   ! 38) = 'IFS_CYCLE'! current IFS-cycle
 external retrsource;   ! 39) = 'RETRSOURCE' ! retrieval source
 external surftype  ;   ! 40) = 'SURFTYPE' ! surface type indicator
 external sza       ;   ! 41) = 'SZA'     ! solar zenith angle
+external reportype ;   ! 42) = 'REPORTYPE'
+external solar_hour;   ! 43) = 'SOLAR_HOUR
+external station_identifier;! 44) = 'STATION_IDENTIFIER'
+external satellite_identifier;! 45) = 'SATELLITE_IDENTIFIER'
 
 
 ! External variables (SPECIAL, i.e. related to obs. body entry only)
@@ -285,6 +291,7 @@ external obs_t is SPECIAL;         !11) = 'OBS_T'        ! Obs temperature at sa
 external elevation is SPECIAL;     !12) = 'ELEVATION'    ! antenna elevation for radar
 external winchan_dep2 is SPECIAL;  !13) = 'WINCHAN_DEP2' ! alternative window channel dep
 external tausfc is SPECIAL;        !14) = 'TAUSFC'       ! channel surface transmittance
+external csr_pclear is SPECIAL;    !15) = 'CSR_PCLEAR'   !
 
 !===========================================================================
 !
@@ -707,11 +714,11 @@ if (OBSTYP = satob) then
     if VARIAB notin (u,v) then fail(CONSTANT); endif;
 
 !  004 - METOP 2(A), 003 - METOP 1(B)
-!  052 - MET 5,      053 - MET 6,      054 - MET 7,     055 - MET 8,    056 - MET 9
+!  052 - MET 5,      053 - MET 6,      054 - MET 7,     055 - MET 8,    056 - MET 9,    057 - MET 10
 !  171 - MTSAT 1R    172 - MTSAT 2
 !  253 - GOES 9,     254 - GOES 10,    255 - GOES 11,   256 - GOES 12,  257 - GOES 13
 !  258 - GOES 14,    259 - GOES 15
-!  206 - NOAA 15,    207 - NOAA 16,    208 - NOAA 17,   209 - NOAA 18,  223 - NOAA 19
+!  206 - NOAA 15,    207 - NOAA 16,    208 - NOAA 17,   209 - NOAA 18,  223 - NOAA 19,  224 - NPP
 !  783 - MODIS (TERRA, NOAA/NESDIS),   784 - MODIS (AQUA, NOAA/NESDIS),
 !  773 - MODIS (TERRA, CIMSS),         774 - MODIS (AQUA, CIMSS)
 
@@ -720,7 +727,7 @@ if (OBSTYP = satob) then
 !     RETR_TYP (comp_method@satob) are fixed by satellites in satobfreq_bynam called in bator prg
 
 !  Blacklist by satellites
-    if (STATID) notin ("     004","     003","     053","     054","     055","     056","     171","     172","     206","     207","     208","     209","     223","     255","     256","     257","     258","     259","     783","     784") then                fail(CONSTANT); 
+    if (STATID) notin ("     004","     003","     053","     054","     055","     056","     057","     171","     172","     206","     207","     208","     209","     223","     224","     255","     256","     257","     258","     259","     783","     784") then                fail(CONSTANT); 
     endif;
 
 !  Blacklist channels by satellites
@@ -730,6 +737,7 @@ if (OBSTYP = satob) then
     if (STATID = "     054") and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
     if (STATID = "     055") and RETR_TYP notin (wvcl1,wvcl2,ir3,vis2,vis3) then fail(CONSTANT); endif;
     if (STATID = "     056") and RETR_TYP notin (wvcl1,wvcl2,ir3,vis2,vis3) then fail(CONSTANT); endif;
+    if (STATID = "     057") and RETR_TYP notin (wvcl1,wvcl2,ir3,vis2,vis3) then fail(CONSTANT); endif;
     if (STATID = "     171") and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
     if (STATID = "     172") and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
     if (STATID = "     255") and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
@@ -744,12 +752,14 @@ if (OBSTYP = satob) then
     if (STATID = "     208") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
     if (STATID = "     209") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
     if (STATID = "     223") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
+    if (STATID = "     224") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
 
 ! Geographical blacklist by satellites
     if (STATID) in ("     053") and (abs(LAT)>50. or LON<17.5 or LON>117.5) then fail(CONSTANT); endif;
     if (STATID) in ("     054") and (abs(LAT)>50. or LON<7.5 or LON>107.5) then fail(CONSTANT); endif;
     if (STATID) in ("     055") and (abs(LAT)>50. or LON<-46.6 or LON>53.4) then fail(CONSTANT); endif;
     if (STATID) in ("     056") and (abs(LAT)>50. or LON<-50. or LON>50.) then fail(CONSTANT); endif;
+    if (STATID) in ("     057") and (abs(LAT)>50. or LON<-50. or LON>50.) then fail(CONSTANT); endif;
     if (STATID) in ("     171") and (abs(LAT)>50. or (LON>-170. and LON<90.)) then fail(CONSTANT); endif;
     if (STATID) in ("     172") and (abs(LAT)>50. or (LON>-165. and LON<95.)) then fail(CONSTANT); endif;
     if (STATID) in ("     255") and (abs(LAT)>50. or (LON>-85. and LON<175.)) then fail(CONSTANT); endif;
@@ -759,7 +769,7 @@ if (OBSTYP = satob) then
     if (STATID) in ("     259") and (abs(LAT)>50. or (LON>-85. and LON<175.)) then fail(CONSTANT); endif;
 
 ! Others
-    if STATID  in ("     004","     003","     206","     207","     208","     209","     223","     783", "     784") then  !  polar winds
+    if STATID  in ("     004","     003","     206","     207","     208","     209","     223","     224","     783", "     784") then  !  polar winds
         if (RLSMASK > 0.1) then
             if (PRESS > 700.) then fail(CONSTANT); endif;
         else
@@ -768,11 +778,11 @@ if (OBSTYP = satob) then
         endif;
     else                                         !  geostationnary winds
         if (CODTYP = 90) then                      !  winds in BUFR: QI-blacklist
-            if (QI_1<85 or QI_1>100) then fail(MONTHLY); endif;
+            if (QI_FC<85 or QI_FC>100) then fail(MONTHLY); endif;
             if RETR_TYP IN (vis,vis1,vis2,vis3) and (PRESS <= 700.) then fail(MONTHLY); endif;
             if RETR_TYP IN (wvcl,wvcl1,wvcl2,wvcl3)  then
                 if (PRESS >  400.) then fail(MONTHLY); endif;
-                if (PRESS <= 400.) and (abs(LAT) < 20.) and (QI_1 < 90) then
+                if (PRESS <= 400.) and (abs(LAT) < 20.) and (QI_FC < 90) then
                     fail(MONTHLY); endif;
             endif;
             if (RLSMASK > satobland) and (PRESS > 700.) then fail(MONTHLY); endif;
@@ -873,6 +883,7 @@ if (OBSTYP = radar)  then
        if (statid ='   07569') and (elevation < 2.6) then  fail(CONSTANT); endif;
        if (statid ='   07745') and (elevation < 2.8) then  fail(CONSTANT); endif;
        if (statid ='   07629') and (elevation < 2.6) then  fail(CONSTANT); endif;
+       if (statid ='   07572') then  fail(CONSTANT); endif;
     endif;
 
  ! remove humitity from radar
@@ -888,6 +899,7 @@ if (OBSTYP = radar)  then
        if (statid ='   07569') and (elevation < 2.6) then  fail(CONSTANT); endif;
        if (statid ='   07745') and (elevation < 2.8) then  fail(CONSTANT); endif;
        if (statid ='   07629') and (elevation < 2.6) then  fail(CONSTANT); endif;
+       if (statid ='   07572') then  fail(CONSTANT); endif;
     endif;
 
  ! remove bad stations for doppler wind
@@ -904,6 +916,7 @@ if (OBSTYP = radar)  then
       if (statid ='   07436') then fail(CONSTANT); endif; ! Grezes
       if (statid ='   07706') and (elevation < 1.2) then  fail(CONSTANT); endif; ! Momuy
 !      if (statid ='   07471') then fail(CONSTANT); endif;
+      if (statid ='   07572') then  fail(CONSTANT); endif;
     endif;
 
 !  if ( NANDAT = 20071207 and NANTIM = 210000  )  then

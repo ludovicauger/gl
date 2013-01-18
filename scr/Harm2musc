@@ -208,9 +208,15 @@ cat > naminterp_lfi <<EOF
 EOF
 
   Cat_logs naminterp_lfi
+
+  # Create the initial file
   $BINDIR/gl -l -n naminterp_lfi $INDIR/AROMOUT_.0006.lfi -o MUSC || exit
   cp MUSC.lfi $ARCHIVE/.
   mv MUSC.lfi $WRK/.
+
+  # Create a 1D PGD file required for the forecast
+  $BINDIR/gl -l -n naminterp_lfi $BDCLIM/PGD.lfi -o PGD || exit
+  mv PGD.lfi $WRK/.
 
 fi
 

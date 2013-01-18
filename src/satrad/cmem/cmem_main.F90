@@ -65,7 +65,7 @@ SUBROUTINE CMEM_MAIN (klevs, kproma  ,& ! in: soil levels, profiles
 !------------------------------------------------------------------------------
 !
 ! Modules
- USE YOMLUN, ONLY : NULOUT, NULTMP
+ USE YOMLUN, ONLY : NULOUT
 ! Kind
  USE PARKIND1, ONLY : JPIM, JPRB
 ! CMEM
@@ -262,50 +262,13 @@ surf_emis (:) = cmem_var % soils % surf_emis (:)
 ! 1. Get information on the input files and allocate variables accordingly
 !------------------------------------------------------------------------------
 !  
-! Read input file and get information on grid size N 
-!
-!
-!SELECT CASE ( CFINOUT )
-!
-!  CASE ( 'gribex' )
-!  
-!   CALL RDCMEMGRIBEXINFO
-!
-!  CASE ( 'gribapi' )
-!  
-!   CALL RDCMEMGRIBAPIINFO
-!
-!  CASE ( 'ascii' )
-!
-!  CALL RDCMEMASCIIINFO
-!
-!  CASE ( 'netcdf' )
-!  
-!  CALL RDCMEMNETCDFINFO
-!
-!END SELECT
+! Read input files from callpar and namelist 
 !
 !
 ! 2. Read input data
 !      ---------------
 !
 SELECT CASE (CFINOUT)
-!
-!  CASE ('gribex')
-!
-!   CALL RDCMEMGRIBEX
-!
-!  CASE ('gribapi')
-!
-!   CALL RDCMEMGRIBAPI
-!
-!  CASE ('ascii')
-!  
-!   CALL RDCMEMASCII
-!
-!  CASE ('netcdf')
-!
-!   CALL RDCMEMNETCDF
 !
   CASE ('IFS')
 !
@@ -335,32 +298,7 @@ END SELECT
 !
 CALL CMEM_INIT (cmem_var, kproma)
 !
-! 2.0 deallocate variables that are not useful anymore
-!
-!DEALLOCATE (fwater) ! read in RD_frac used in RD_soil
-!DEALLOCATE (fTVL)   ! read in RD_frac used in RD_veg 
-!DEALLOCATE (fTVH)   ! read in RD_frac used in RD_veg
-!DEALLOCATE (fs_laiL) ! read in RD_frac used in RD_veg
-!
-!DEALLOCATE (fZ)
-!
-!SELECT CASE (CIATM)
-!    CASE ( 'Liebe' )
-!    DEALLOCATE (fs_spres)
-!    DEALLOCATE (fs_R)
-!    DEALLOCATE (fs_tatm)
-!    DEALLOCATE (r_atm)
-!    DEALLOCATE (p_atm)
-!    DEALLOCATE (z_atm)
-!    DEALLOCATE (t_atm)
-!    DEALLOCATE (rh_atm)
-!    DEALLOCATE (ah)
-!END SELECT
-!
-!
 IF (LGPRINT) WRITE(NULOUT,*) 'CMEM_main, end of 1.2'
-!
-
 !
 ! 3. Compute toa brightness temperatures
 !    -----------------------------------
@@ -619,25 +557,8 @@ ENDDO FIELD
 
 SELECT CASE (CFINOUT)
 !
-!  CASE ('gribex')
-!
-!     CALL WRCMEMGRIBEX
-!
-!  CASE ('gribapi')
-!
-!     CALL WRCMEMGRIBAPI
-!
-!  CASE ('ascii')
-!
-!    CALL WRCMEMASCII
-!
-!  CASE ('netcdf')
-!
-!    CALL WRCMEMNETCDF
-!
   CASE ('IFS')
 ! 
-!    CALL WRCMEMIFS
  OUTPUT: DO JJ = 1, N 
             prad_tb_fw(:) = ftb_toa(JJ,:)
          END DO OUTPUT

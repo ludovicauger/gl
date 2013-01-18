@@ -40,13 +40,13 @@ USE PARKIND1  ,ONLY : JPRB
 !
 USE MODI_ABOR1_SFX
 !
-USE MODI_HOR_INTERPOL_NONE
+USE MODI_HOR_INTERPOL_BUFFER
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
 INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
-REAL, POINTER, DIMENSION(:,:)   :: PFIELDIN  ! field to interpolate horizontally
+REAL, DIMENSION(:,:), INTENT(IN)   :: PFIELDIN  ! field to interpolate horizontally
 REAL, DIMENSION(:,:), INTENT(OUT)  :: PFIELDOUT ! interpolated field
 !
 !*      0.2    declarations of local variables
@@ -113,7 +113,7 @@ SELECT CASE (CINTERP_TYPE)
 !              ------------------------------
 !
   CASE('BUFFER')
-    CALL HOR_INTERPOL_NONE(KLUOUT,PFIELDIN,PFIELDOUT)
+    CALL HOR_INTERPOL_BUFFER(KLUOUT,PFIELDIN,PFIELDOUT)
 
 !
 !*      4.     no interpolation

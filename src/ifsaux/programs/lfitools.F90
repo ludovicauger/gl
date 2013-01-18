@@ -62,6 +62,8 @@ ELSE
       CALL LFILIST
     CASE ('lfixxxx','LFIXXXX')
       CALL LFIXXXX
+    CASE ('lfidiff','LFIDIFF')
+      CALL LFIDIFF
     CASE DEFAULT
       PRINT *, 'Unknown program '//TRIM(CLNAME)
       CALL USAGE

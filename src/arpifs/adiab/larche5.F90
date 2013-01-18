@@ -3,16 +3,14 @@
 !OCL NOEVAL
 SUBROUTINE LARCHE5(KPROMA,KSTART,KPROF,KFLEV,KLEV,&
  & KSTTYP,PDSTRET,PC2M1,PC2P1,PI,PDEPI,&
- & PLOCEN,PMUCEN,PCOLON,PSILON,&
- & PGEMU,PGSQM2,PGECLO,PGESLO,&
+ & PLOCEN,PMUCEN,YDGSGEOM,YDCSGEOM,&
  & PSCO5,KROT,PCCO5,&
  & PCOSLR5,PCOSLA5,PCOSL25,PXX5,PYY5,PZW5,PZA5,PDECO5,P1ST5,&
  & PFACT5,PZSINLA5,PZCOSLA5,PZSILON5,&
  & PZY5,PZX5,PDI5,PZZ5,PZP5,P1STT5,PRP5,PRQ5,PCA5,PSA5)  
 
 !**** *LARCHE5 -  semi-LAgrangian scheme:
-!                 Research of the Coordinates (of the medium or origin
-!                 point).
+!                 Research of the Coordinates (of the medium or origin point).
 !                 Version of LARCHE for computation of trajectory.
 
 !     Purpose.
@@ -44,60 +42,56 @@ SUBROUTINE LARCHE5(KPROMA,KSTART,KPROF,KFLEV,KLEV,&
 !        --------------------
 
 !        INPUT:
-!          KPROMA  - horizontal dimension.
-!          KSTART  - first element of arrays where computations are performed.
-!          KPROF   - depth of work.
-!          KFLEV   - vertical dimension.
-!          KLEV    - current level.
-!          KSTTYP  - 1: Not tilted pole;  2: Tilted pole.
-!          PDSTRET - 2*c (where c is the stretching factor).
-!          PC2M1   - c*c-1.
-!          PC2P1   - c*c+1.
-!          PI      - number PI
-!          PDEPI   - 2 * PI
-!          PLOCEN  - geographic longitude of the stretching pole.
-!          PMUCEN  - sinus of the geographic latitude of the stretching pole.
-!          PCOLON  - cosinus of the g.p. longitude on the computational sphere.
-!          PSILON  - sinus of the g.p. longitude on the computational sphere.
-!          PGEMU   - sinus of the grid-point geographic latitude.
-!          PGSQM2  - cosinus of the grid-point geographic latitude.
-!          PGECLO  - cosinus of the grid-point geographic longitude.
-!          PGESLO  - sinus of the grid-point geographic longitude.
-!          PSCO5   - information about geographic position of interpol. point.
-!          KROT    - KROT=1: computation of the elements po and pq
-!                    of the wind displacement matrix.
-!                    KROT=0: no computation.
+!          KPROMA   - horizontal dimension.
+!          KSTART   - first element of arrays where computations are performed.
+!          KPROF    - depth of work.
+!          KFLEV    - vertical dimension.
+!          KLEV     - current level.
+!          KSTTYP   - 1: Not tilted pole;  2: Tilted pole.
+!          PDSTRET  - 2*c (where c is the stretching factor).
+!          PC2M1    - c*c-1.
+!          PC2P1    - c*c+1.
+!          PI       - number PI
+!          PDEPI    - 2 * PI
+!          PLOCEN   - geographic longitude of the stretching pole.
+!          PMUCEN   - sinus of the geographic latitude of the stretching pole.
+!          YDGSGEOM - grid point geometry.
+!          YDCSGEOM - computational sphere geometry.
+!          PSCO5    - information about geographic position of interpol. point.
+!          KROT     - KROT=1: computation of the elements po and pq
+!                     of the wind displacement matrix.
+!                     KROT=0: no computation.
 
 !        OUTPUT (trajectory):
-!          PCCO5   - information about comput. space position of interpol. point.
+!          PCCO5    - information about comput. space position of interpol. point.
 !          And some intermediate quantities which are local variables
 !          (or not computed at all) in LARCHE.
-!          PCOSLR5 -
-!          PCOSLA5 -
-!          PCOSL25 -
-!          PXX5    -
-!          PYY5    -
-!          PZW5    -
-!          PZA5    -
-!          PDECO5  -
-!          P1ST5   -
-!          PFACT5  -
-!          PZSINLA5- sin(PCCO5(.,.,YYTCCO%M_RLAT)) in all cases (including tilting/stretching)
-!                    (sinus of the interpol point lat in the comput. sphere)
-!          PZCOSLA5- cos(PCCO5(.,.,YYTCCO%M_RLAT)) in all cases (including tilting/stretching)
-!                    (cosinus of the interpol point lat in the comput. sphere)
-!          PZSILON5- sin(PCCO5(.,.,YYTCCO%M_RLON)) in all cases (including tilting/stretching)
-!                    (sinus of the interpol point lon in the comput. sphere)
-!          PZY5    -
-!          PZX5    -
-!          PDI5    -
-!          PZZ5    -
-!          PZP5    -
-!          P1STT5  -
-!          PRP5    -
-!          PRQ5    -
-!          PCA5    -
-!          PSA5    -
+!          PCOSLR5  -
+!          PCOSLA5  -
+!          PCOSL25  -
+!          PXX5     -
+!          PYY5     -
+!          PZW5     -
+!          PZA5     -
+!          PDECO5   -
+!          P1ST5    -
+!          PFACT5   -
+!          PZSINLA5 - sin(PCCO5(.,.,YYTCCO%M_RLAT)) in all cases (including tilting/stretching)
+!                     (sinus of the interpol point lat in the comput. sphere)
+!          PZCOSLA5 - cos(PCCO5(.,.,YYTCCO%M_RLAT)) in all cases (including tilting/stretching)
+!                     (cosinus of the interpol point lat in the comput. sphere)
+!          PZSILON5 - sin(PCCO5(.,.,YYTCCO%M_RLON)) in all cases (including tilting/stretching)
+!                     (sinus of the interpol point lon in the comput. sphere)
+!          PZY5     -
+!          PZX5     -
+!          PDI5     -
+!          PZZ5     -
+!          PZP5     -
+!          P1STT5   -
+!          PRP5     -
+!          PRQ5     -
+!          PCA5     -
+!          PSA5     -
 
 !        Implicit arguments :
 !        --------------------
@@ -128,12 +122,15 @@ SUBROUTINE LARCHE5(KPROMA,KSTART,KPROF,KFLEV,KLEV,&
 !        K. Yessad (Sep 2008): update comments + cleanings.
 !        K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
 !        K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
+!        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TCSGEOM
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMJFH, ONLY : N_VMASS
+USE YOMGC    , ONLY : TGSGEOM
+USE YOMGEM   , ONLY : TCSGEOM
+USE YOMJFH   , ONLY : N_VMASS
 USE INTDYN_MOD,ONLY : YYTCCO   ,YYTSCO
 
 !     ------------------------------------------------------------------
@@ -153,12 +150,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PI
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDEPI 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOCEN
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMUCEN
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(KPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(KPROMA)
+TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
+TYPE(TCSGEOM)     ,INTENT(IN)    :: YDCSGEOM
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCO5(KPROMA,KFLEV,YYTSCO%NDIM)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KROT 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCCO5(KPROMA,KFLEV,YYTCCO%NDIM)
@@ -240,10 +233,10 @@ IF(KSTTYP == 1.AND.(.NOT.LLSTR)) THEN
        & +PSCO5(JROF,KLEV,YYTSCO%M_SINCO)*PSCO5(JROF,KLEV,YYTSCO%M_SINCO))  
       PCOSLR5(JROF)=MAX(PCOSLR5(JROF),ZEPS)
       PCOSLA5(JROF)=PCOSLR5(JROF)
-      PXX5(JROF)=PCOLON(JROF)*PSCO5(JROF,KLEV,YYTSCO%M_COSCO)&
-       & -PSILON(JROF)*PSCO5(JROF,KLEV,YYTSCO%M_SINCO)  
-      PYY5(JROF)=PSILON(JROF)*PSCO5(JROF,KLEV,YYTSCO%M_COSCO)&
-       & +PCOLON(JROF)*PSCO5(JROF,KLEV,YYTSCO%M_SINCO)  
+      PXX5(JROF)=YDCSGEOM%RCOLON(JROF)*PSCO5(JROF,KLEV,YYTSCO%M_COSCO)&
+       & -YDCSGEOM%RSILON(JROF)*PSCO5(JROF,KLEV,YYTSCO%M_SINCO)  
+      PYY5(JROF)=YDCSGEOM%RSILON(JROF)*PSCO5(JROF,KLEV,YYTSCO%M_COSCO)&
+       & +YDCSGEOM%RCOLON(JROF)*PSCO5(JROF,KLEV,YYTSCO%M_SINCO)  
       ZMU5=PSCO5(JROF,KLEV,YYTSCO%M_SINLA)
       IF (ABS(ZMU5) >= 1.0_JPRB) THEN
         ZMU5=SIGN(1.0_JPRB,ZMU5)
@@ -276,10 +269,10 @@ IF(KSTTYP == 1.AND.(.NOT.LLSTR)) THEN
     ENDDO
 !   CALL VREC(ZTMP0,ZTMP1,JLEN) ! Not used in order to get bit reproducibility
     DO JROF=KSTART,KPROF
-      PXX5(JROF)=PCOLON(JROF)*PSCO5(JROF,KLEV,YYTSCO%M_COSCO)&
-       & -PSILON(JROF)*PSCO5(JROF,KLEV,YYTSCO%M_SINCO)  
-      PYY5(JROF)=PSILON(JROF)*PSCO5(JROF,KLEV,YYTSCO%M_COSCO)&
-       & +PCOLON(JROF)*PSCO5(JROF,KLEV,YYTSCO%M_SINCO)  
+      PXX5(JROF)=YDCSGEOM%RCOLON(JROF)*PSCO5(JROF,KLEV,YYTSCO%M_COSCO)&
+       & -YDCSGEOM%RSILON(JROF)*PSCO5(JROF,KLEV,YYTSCO%M_SINCO)  
+      PYY5(JROF)=YDCSGEOM%RSILON(JROF)*PSCO5(JROF,KLEV,YYTSCO%M_COSCO)&
+       & +YDCSGEOM%RCOLON(JROF)*PSCO5(JROF,KLEV,YYTSCO%M_SINCO)  
       ZMU5=PSCO5(JROF,KLEV,YYTSCO%M_SINLA)
       IF (ABS(ZMU5) >= 1.0_JPRB) THEN
         ZMU5=SIGN(1.0_JPRB,ZMU5)
@@ -321,10 +314,10 @@ IF(KSTTYP == 1.AND.(.NOT.LLSTR)) THEN
     DO JROF=KSTART,KPROF
       PDECO5(JROF)=1.0_JPRB/(1.0_JPRB+PSCO5(JROF,KLEV,YYTSCO%M_COPHI))
       P1ST5(JROF) = 1.0_JPRB/PCOSLA5(JROF)
-      PCCO5(JROF,KLEV,YYTCCO%M_RQX)=(PGSQM2(JROF)*PCOSLA5(JROF) &
-       & +(1.0_JPRB+PGEMU(JROF)*PSCO5(JROF,KLEV,YYTSCO%M_SINLA))&
+      PCCO5(JROF,KLEV,YYTCCO%M_RQX)=(YDGSGEOM%GSQM2(JROF)*PCOSLA5(JROF) &
+       & +(1.0_JPRB+YDGSGEOM%GEMU(JROF)*PSCO5(JROF,KLEV,YYTSCO%M_SINLA))&
        & *PSCO5(JROF,KLEV,YYTSCO%M_COSCO)*P1ST5(JROF))*PDECO5(JROF)  
-      PCCO5(JROF,KLEV,YYTCCO%M_RQY)=-(PGEMU(JROF)+PSCO5(JROF,KLEV,YYTSCO%M_SINLA))&
+      PCCO5(JROF,KLEV,YYTCCO%M_RQY)=-(YDGSGEOM%GEMU(JROF)+PSCO5(JROF,KLEV,YYTSCO%M_SINLA))&
        & *PSCO5(JROF,KLEV,YYTSCO%M_SINCO)*P1ST5(JROF)*PDECO5(JROF)  
     ENDDO
   ENDIF
@@ -349,8 +342,8 @@ ELSEIF(KSTTYP == 1.AND.LLSTR) THEN
       PCOSLA5(JROF)=PCOSLR5(JROF)*PFACT5(JROF)
       PZSINLA5(JROF)= &
        & (PC2P1*PSCO5(JROF,KLEV,YYTSCO%M_SINLA)-PC2M1)/(PC2P1-PC2M1*PSCO5(JROF,KLEV,YYTSCO%M_SINLA))
-      PXX5(JROF)=PCOLON(JROF)*ZCOSCO-PSILON(JROF)*ZSINCO  
-      PYY5(JROF)=PSILON(JROF)*ZCOSCO+PCOLON(JROF)*ZSINCO
+      PXX5(JROF)=YDCSGEOM%RCOLON(JROF)*ZCOSCO-YDCSGEOM%RSILON(JROF)*ZSINCO  
+      PYY5(JROF)=YDCSGEOM%RSILON(JROF)*ZCOSCO+YDCSGEOM%RCOLON(JROF)*ZSINCO
       ZMU5=PZSINLA5(JROF)
       IF (ABS(ZMU5) >= 1.0_JPRB) THEN
         ! * bound PZSINLA5 and ZMU5 in [-1,1].
@@ -395,10 +388,10 @@ ELSEIF(KSTTYP == 1.AND.LLSTR) THEN
     DO JROF=KSTART,KPROF
       PDECO5(JROF)=1.0_JPRB/(1.0_JPRB+PSCO5(JROF,KLEV,YYTSCO%M_COPHI))
       P1ST5(JROF) = 1.0_JPRB/PCOSLR5(JROF)
-      PCCO5(JROF,KLEV,YYTCCO%M_RQX)=(PGSQM2(JROF)*PCOSLR5(JROF) &
-       & +(1.0_JPRB+PGEMU(JROF)*PSCO5(JROF,KLEV,YYTSCO%M_SINLA))&
+      PCCO5(JROF,KLEV,YYTCCO%M_RQX)=(YDGSGEOM%GSQM2(JROF)*PCOSLR5(JROF) &
+       & +(1.0_JPRB+YDGSGEOM%GEMU(JROF)*PSCO5(JROF,KLEV,YYTSCO%M_SINLA))&
        & *PSCO5(JROF,KLEV,YYTSCO%M_COSCO)*P1ST5(JROF))*PDECO5(JROF)
-      PCCO5(JROF,KLEV,YYTCCO%M_RQY)=-(PGEMU(JROF)+PSCO5(JROF,KLEV,YYTSCO%M_SINLA))&
+      PCCO5(JROF,KLEV,YYTCCO%M_RQY)=-(YDGSGEOM%GEMU(JROF)+PSCO5(JROF,KLEV,YYTSCO%M_SINLA))&
        & *PSCO5(JROF,KLEV,YYTSCO%M_SINCO)*P1ST5(JROF)*PDECO5(JROF)
     ENDDO
   ENDIF
@@ -416,8 +409,10 @@ ELSEIF(KSTTYP == 2) THEN
 
     DO JROF=KSTART,KPROF
 
-      PZY5(JROF)=PGESLO(JROF)*PSCO5(JROF,KLEV,YYTSCO%M_COSCO)+PGECLO(JROF)*PSCO5(JROF,KLEV,YYTSCO%M_SINCO)
-      PZX5(JROF)=PGECLO(JROF)*PSCO5(JROF,KLEV,YYTSCO%M_COSCO)-PGESLO(JROF)*PSCO5(JROF,KLEV,YYTSCO%M_SINCO)
+      PZY5(JROF)=YDGSGEOM%GESLO(JROF)*PSCO5(JROF,KLEV,YYTSCO%M_COSCO) &
+       & +YDGSGEOM%GECLO(JROF)*PSCO5(JROF,KLEV,YYTSCO%M_SINCO)
+      PZX5(JROF)=YDGSGEOM%GECLO(JROF)*PSCO5(JROF,KLEV,YYTSCO%M_COSCO) &
+       & -YDGSGEOM%GESLO(JROF)*PSCO5(JROF,KLEV,YYTSCO%M_SINCO)
       PCOSL25(JROF)=PZY5(JROF)*PZY5(JROF)+PZX5(JROF)*PZX5(JROF)
 
       PCOSLR5(JROF)=SQRT(PCOSL25(JROF))
@@ -480,10 +475,10 @@ ELSEIF(KSTTYP == 2) THEN
       PDECO5(JROF)=1.0_JPRB/(1.0_JPRB+PSCO5(JROF,KLEV,YYTSCO%M_COPHI))
       P1ST5(JROF) = 1.0_JPRB/PCOSLR5(JROF)
 
-      PRP5(JROF)=(PGSQM2(JROF)*PCOSLR5(JROF) &
-       & +(1.0_JPRB+PGEMU(JROF)*PSCO5(JROF,KLEV,YYTSCO%M_SINLA))&
+      PRP5(JROF)=(YDGSGEOM%GSQM2(JROF)*PCOSLR5(JROF) &
+       & +(1.0_JPRB+YDGSGEOM%GEMU(JROF)*PSCO5(JROF,KLEV,YYTSCO%M_SINLA))&
        & *PSCO5(JROF,KLEV,YYTSCO%M_COSCO)*P1ST5(JROF) )*PDECO5(JROF)
-      PRQ5(JROF)=-(PGEMU(JROF)+PSCO5(JROF,KLEV,YYTSCO%M_SINLA))&
+      PRQ5(JROF)=-(YDGSGEOM%GEMU(JROF)+PSCO5(JROF,KLEV,YYTSCO%M_SINLA))&
        &*(PSCO5(JROF,KLEV,YYTSCO%M_SINCO)*P1ST5(JROF) )*PDECO5(JROF)
 
       P1STT5(JROF)=P1ST5(JROF)/PCOSLA5(JROF)

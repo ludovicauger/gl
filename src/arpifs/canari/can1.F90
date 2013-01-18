@@ -30,6 +30,8 @@ SUBROUTINE CAN1
 !                - chargement de l'ebauche
 !                - initialisations specifiques a CANARI
 !                - execution de l'analyse
+!  Modifications :
+!   P. Marguinaud : 11/12 Call CANAMI only when LOBS
 !--------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -99,7 +101,7 @@ IF (LOBS) CALL SUOBS
 !  - 4 -  LECTURE ET IMPRESSIONS DES NAMELISTS NECESSAIRES A CANARI
 !         ---------------------------------------------------------
 
-CALL CANAMI
+IF (LOBS) CALL CANAMI
 CALL CANALI
 
 !-----------------------------------------------------------------------

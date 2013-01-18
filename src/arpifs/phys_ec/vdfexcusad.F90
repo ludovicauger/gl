@@ -15,6 +15,7 @@ SUBROUTINE VDFEXCUSAD (KIDIA, KFDIA, KLON, KLEV, PTMST,&
 !                    RICHARDSON NUMBER
 !                    (Adjoint)
 
+
 !     PURPOSE
 !     -------
 
@@ -83,6 +84,9 @@ SUBROUTINE VDFEXCUSAD (KIDIA, KFDIA, KLON, KLEV, PTMST,&
 !      M. Janiskova      19/12/07  modified wind shear for Ri computation
 !      M. Janiskova      08/08/08  bug correction
 !      M. Janiskova      15/09/09  perturbation of K not used above 0.1 hPa
+!      M. Janiskova      14/01/11  new transition from LTG to MO in stable
+!                                 BL close to surface
+!      M. Janiskova      25/03/11  regularization of Ri computation
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -142,12 +146,14 @@ REAL(KIND=JPRB) :: Z1S, Z2S, Z3S, Z4S, Z5S, Z6S, &
  &                 ZDRORO, ZETA, ZA, ZB, ZIFMOM, ZIFMOH, &
  &                 ZDUDZ, ZDUDZ1, ZDUDZ2, &
  &                 ZZH, ZSCF, ZIFLTGM, ZIFLTGH, &
- &                 ZBM, ZBH, ZCM, ZCH, Z2GEOMF, ZLIM, ZLIM2, &
+ &                 Z2GEOMF, ZLIM, ZLIM2, &
  &                 ZALH2, ZALM2, ZCFNC, ZZI, ZZI2, &
  &                 ZZ, ZDH, ZDL, ZPHIKH, ZPHIKM, ZPHIKHI, ZPHIKMI, &
  &                 ZDHZZ, ZKH, ZCFHNEW, ZCFNC1
+REAL(KIND=JPRB) :: ZKLEN, ZKLEN2, ZKLENMO, ZALFA, ZIFM, ZIFH
+REAL(KIND=JPRB) :: ZKLENT, ZKLENT2, ZKLENMOT, ZALFAT
 
-REAL(KIND=JPRB) :: ZENTRSFC, ZCB, ZCD, ZEPS, ZLENMO, ZX2, ZRIMIN
+REAL(KIND=JPRB) :: ZENTRSFC, ZCB, ZCD, ZEPS, ZX2, ZRIMIN
 REAL(KIND=JPRB) :: ZCONS2, ZCONS3, ZCONS23, ZCONS8, ZCONS9, &
  &                 ZCONS10, ZCONS11, ZCONS13, ZCC, ZRG, &
  &                 ZUMBETA, ZCONSHG, ZHLM, ZHLM2, ZREPUST
@@ -167,11 +173,13 @@ REAL(KIND=JPRB) :: ZIFMOM5(KLON,KLEV), ZIFMOH5(KLON,KLEV)
 REAL(KIND=JPRB) :: ZDUDZ15(KLON,KLEV), ZDUDZ25(KLON,KLEV)
 REAL(KIND=JPRB) :: ZDUDZ5(KLON,KLEV), ZZH5(KLON,KLEV), ZSCF5(KLON,KLEV)
 REAL(KIND=JPRB) :: ZIFLTGM5(KLON,KLEV), ZIFLTGH5(KLON,KLEV)
-REAL(KIND=JPRB) :: ZBM5(KLON,KLEV), ZBH5(KLON,KLEV), ZCM5(KLON,KLEV)
-REAL(KIND=JPRB) :: ZCH5(KLON,KLEV), Z2GEOMF5(KLON,KLEV)
+REAL(KIND=JPRB) :: Z2GEOMF5(KLON,KLEV)
 REAL(KIND=JPRB) :: ZLIM5(KLON,KLEV), ZLIM25(KLON,KLEV)
 REAL(KIND=JPRB) :: ZALM25(KLON,KLEV), ZALH25(KLON,KLEV)
 REAL(KIND=JPRB) :: ZCFNC5(KLON,KLEV), ZZI5(KLON,KLEV), ZZI25(KLON,KLEV)
+REAL(KIND=JPRB) :: ZKLEN25(KLON,KLEV), ZALFA5(KLON,KLEV)
+REAL(KIND=JPRB) :: ZIFM5(KLON,KLEV), ZIFH5(KLON,KLEV)
+REAL(KIND=JPRB) :: ZKLENT25(KLON,KLEV),  ZALFAT5(KLON,KLEV)
 REAL(KIND=JPRB) :: ZZ5(KLON,KLEV), ZDH5(KLON,KLEV), ZDL5(KLON,KLEV)
 REAL(KIND=JPRB) :: ZPHIKH5(KLON,KLEV), ZPHIKM5(KLON,KLEV)
 REAL(KIND=JPRB) :: ZDHZZ5(KLON,KLEV), ZPHIKHI5(KLON,KLEV)
@@ -183,8 +191,6 @@ REAL(KIND=JPRB) :: ZPCFM25(KLON,KLEV), ZPCFH25(KLON,KLEV)
 REAL(KIND=JPRB) :: Z1S5(KLON,KLEV), Z2S5(KLON,KLEV), Z3S5(KLON,KLEV)
 REAL(KIND=JPRB) :: Z4S5(KLON,KLEV), Z5S5(KLON,KLEV), Z6S5(KLON,KLEV)
 REAL(KIND=JPRB) :: ZSQRT15(KLON,KLEV), ZSQRT25(KLON,KLEV)
-REAL(KIND=JPRB) :: ZSQRT35(KLON,KLEV), ZSQRT45(KLON,KLEV)
-REAL(KIND=JPRB) :: ZSQRT55(KLON,KLEV), ZSQRT65(KLON,KLEV)
 
 REAL(KIND=JPRB) :: ZZD5
 REAL(KIND=JPRB) :: ZPAP5
@@ -216,8 +222,14 @@ ZENTRSFC  = 0.2_JPRB       ! factor for surface based top entrainment
 ZCD       = 1.0_JPRB
 ZCB       = 5.0_JPRB
 ZEPS      = 1.E-10_JPRB
-!or ZLENMO    = 150.0_JPRB
-ZLENMO    = 300.0_JPRB
+!or ZKLENMO    = 150.0_JPRB
+ZKLENMO   = 300.0_JPRB    ! transition length scale LTG to MO
+ZKLENMOT  = 150.0_JPRB    ! transition length scale LTG to MO for heat
+                          ! below 1500m
+ZKLEN     = 300.0_JPRB    ! asymptotic K length scale troposphere
+ZKLENT    = 150.0_JPRB    ! asymptotic K length scale troposphere for heat
+                          ! below 1500m
+
 ZRIMIN    = 1.E-3_JPRB
 
 ZCONS2    = (0.5_JPRB*RKAP)/RG
@@ -366,6 +378,17 @@ DO JK = KLEV-1, 1, -1
         ZSQRT25(JL,JK) = SQRT(ZDU25(JL,JK))
         ZDUDZ5(JL,JK) = ZSQRT25(JL,JK)/ZMGEOM5(JL,JK)*RG            !shear
         ZZH5(JL,JK) = 0.5_JPRB*ZRG*(PGEOM15(JL,JK)+PGEOM15(JL,JK+1))+PZ0MM5(JL)
+        ZKLEN25(JL,JK) = RKAP*ZZH5(JL,JK)*ZKLEN / (RKAP*ZZH5(JL,JK)+ZKLEN )
+        ZALFA5(JL,JK) = EXP(-ZZH5(JL,JK)/ZKLENMO)
+
+        IF (PGEOM15(JL,JK)*ZRG < 1500.0_JPRB) THEN
+          ZKLENT25(JL,JK) = RKAP*ZZH5(JL,JK)*ZKLENT / (RKAP*ZZH5(JL,JK)+ZKLENT)
+          ZALFAT5(JL,JK)  = EXP(-ZZH5(JL,JK)/ZKLENMOT)
+        ELSE
+          ZKLENT25(JL,JK) = ZKLEN25(JL,JK)
+          ZALFAT5(JL,JK)  = ZALFA5(JL,JK)
+        ENDIF
+
         ZSCF5(JL,JK) = SQRT(1.0_JPRB+ZCD*ZRI5(JL,JK))
 
 !        ZIFLTGM5 = 1.0_JPRB/(1.0_JPRB+2.0_JPRB*ZCB*ZRI5(JL)/ZSCF5) !F(LTG),M
@@ -376,20 +399,14 @@ DO JK = KLEV-1, 1, -1
         ZIFLTGH5(JL,JK) = &
          & 1.0_JPRB/(1.0_JPRB+2.0_JPRB*ZCB*ZRI5(JL,JK)*ZSCF5(JL,JK))
 
-        ZSQRT35(JL,JK) = SQRT(ZIFLTGM5(JL,JK))
-        ZBM5(JL,JK) = RKAP*ZZH5(JL,JK)*ZSQRT35(JL,JK)
-        ZSQRT45(JL,JK) = SQRT(ZIFLTGH5(JL,JK))
-        ZBH5(JL,JK) = RKAP*ZZH5(JL,JK)*ZSQRT45(JL,JK)
+!linear interpolation MO and LTG
+        ZIFM5(JL,JK) = ZALFA5(JL,JK) * ZIFLTGM5(JL,JK) &
+         & + (1.0_JPRB-ZALFA5(JL,JK)) * ZIFMOM5(JL,JK)
+        ZIFH5(JL,JK) = ZALFAT5(JL,JK) * ZIFLTGH5(JL,JK) &
+         & + (1.0_JPRB-ZALFAT5(JL,JK)) * ZIFMOH5(JL,JK)
 
-        ZSQRT55(JL,JK) = SQRT(ZIFMOM5(JL,JK))
-        ZCM5(JL,JK) = ZLENMO*ZSQRT55(JL,JK)
-        ZSQRT65(JL,JK) = SQRT(ZIFMOH5(JL,JK))
-        ZCH5(JL,JK) = ZLENMO*ZSQRT65(JL,JK)
-
-        PCFM5(JL,JK) = ZDUDZ5(JL,JK)*(ZBM5(JL,JK)*ZCM5(JL,JK) &
-         & /(ZBM5(JL,JK)+ZCM5(JL,JK)))**2
-        PCFH5(JL,JK) = ZDUDZ5(JL,JK)*(ZBH5(JL,JK)*ZCH5(JL,JK) &
-         & /(ZBH5(JL,JK)+ZCH5(JL,JK)))**2
+        PCFM5(JL,JK) = ZDUDZ5(JL,JK) * ZKLEN25 (JL,JK)**2 * ZIFM5(JL,JK)
+        PCFH5(JL,JK) = ZDUDZ5(JL,JK) * ZKLENT25(JL,JK)**2 * ZIFH5(JL,JK)
 
       ELSE  ! Louis
         Z2GEOMF5(JL,JK) =PGEOM15(JL,JK)+PGEOM15(JL,JK+1)+ZCONSHG*PZ0MM5(JL)
@@ -539,10 +556,14 @@ DO JK = 1,KLEV-1
     ZSCF    = 0.0_JPRB
     ZIFLTGM = 0.0_JPRB
     ZIFLTGH = 0.0_JPRB
-    ZBM     = 0.0_JPRB
-    ZBH     = 0.0_JPRB
-    ZCM     = 0.0_JPRB
-    ZCH     = 0.0_JPRB
+
+    ZKLEN2  = 0.0_JPRB
+    ZKLENT2 = 0.0_JPRB
+    ZALFA   = 0.0_JPRB
+    ZALFAT  = 0.0_JPRB
+    ZIFM    = 0.0_JPRB
+    ZIFH    = 0.0_JPRB
+
     Z2GEOMF = 0.0_JPRB
     ZLIM    = 0.0_JPRB
     ZLIM2   = 0.0_JPRB
@@ -572,10 +593,6 @@ DO JK = 1,KLEV-1
       PCFM (JL,JK) = 0.0_JPRB
       PCFH (JL,JK) = 0.0_JPRB
     ELSE
-      ZDDD  = MAX(ZAAA*EXP(-(ZCCC*ZRI5(JL,JK))**2),1.0_JPRB)
-      ZDDD  = 1.0_JPRB/ZDDD
-      ZDDD1 = MAX(ZAAA1*EXP(-(ZCCC1*ZRI5(JL,JK))**2),1.0_JPRB)
-      ZDDD1 = 1.0_JPRB/ZDDD1
 
 ! perturbation of exchange coefficients not used above 0.1 hPa
 ! (to avoid negative temperature increments when T in trajectory
@@ -586,32 +603,56 @@ DO JK = 1,KLEV-1
         PCFH(JL,JK) = 0.0_JPRB
       ENDIF
 
-      IF (PTM15(JL,KLEV) < 253.15_JPRB) THEN
-        PCFM(JL,JK) = PCFM(JL,JK)*ZDDD
-        PCFH(JL,JK) = PCFH(JL,JK)*ZDDD1
+! Computation of smoothing factors
 
-      ELSE
-        IF (PGEOM15(JL,JK) < 30000.0_JPRB) THEN
+!orig      IF (ZRI5(JL,JK) <= 2.0_JPRB .OR. PAPHM15(JL,JK) < 30000.0_JPRB) THEN
+!ex1      IF (ZRI5(JL,JK) <= 10.0_JPRB .OR. PAPHM15(JL,JK) < 30000.0_JPRB) THEN
+        ZDDD  = MAX(ZAAA*EXP(-(ZCCC*ZRI5(JL,JK))**2),1.0_JPRB)
+        ZDDD  = 1.0_JPRB/ZDDD
+        ZDDD1 = MAX(ZAAA1*EXP(-(ZCCC1*ZRI5(JL,JK))**2),1.0_JPRB)
+        ZDDD1 = 1.0_JPRB/ZDDD1
+
+        IF (PTM15(JL,KLEV) >= 253.15_JPRB  &
+         & .AND. PGEOM15(JL,JK) >= 30000.0_JPRB) THEN
+          ZDDD2 = MAX(ZAAA2*EXP(-(ZCCC2*ZRI5(JL,JK))**2),1.0_JPRB)
+          ZDDD2 = 1.0_JPRB/ZDDD2
+        ENDIF
+!      ENDIF
+
+! Regularization for momentum
+
+!orig      IF (ZRI5(JL,JK) <= 2.0_JPRB .OR. PAPHM15(JL,JK) < 30000.0_JPRB) THEN
+!ex1      IF (ZRI5(JL,JK) <= 10.0_JPRB .OR. PAPHM15(JL,JK) < 30000.0_JPRB) THEN
+        IF (PTM15(JL,KLEV) < 253.15_JPRB) THEN
           PCFM(JL,JK) = PCFM(JL,JK)*ZDDD
+        ELSE
+          IF (PGEOM15(JL,JK) < 30000.0_JPRB) THEN
+            PCFM(JL,JK) = PCFM(JL,JK)*ZDDD
+          ELSE
+            PCFM(JL,JK) = PCFM(JL,JK)*ZDDD2
+          ENDIF
+        ENDIF
+!      ENDIF
 
-          IF (ZZW5(JL) < 1.0_JPRB) THEN
-            PCFH(JL,JK) = 0.0_JPRB
+! Regularization for heat       
+
+!orig      IF (ZRI5(JL,JK) <= 2.0_JPRB) THEN
+!ex1      IF (ZRI5(JL,JK) <= 10.0_JPRB) THEN
+        IF (PTM15(JL,KLEV) < 253.15_JPRB) THEN
+          PCFH(JL,JK) = PCFH(JL,JK)*ZDDD1
+        ELSE
+          IF (PGEOM15(JL,JK) < 30000.0_JPRB) THEN
+            IF (ZZW5(JL) < 1.0_JPRB) THEN
+              PCFH(JL,JK) = 0.0_JPRB
+            ELSE
+              PCFH(JL,JK) = PCFH(JL,JK)*ZDDD1
+            ENDIF
           ELSE
             PCFH(JL,JK) = PCFH(JL,JK)*ZDDD1
           ENDIF
-!or        ELSEIF (PAPHM15(JL,JK) > 15000.0_JPRB) THEN
-!or2        ELSEIF (PAPHM15(JL,JK) > 10000.0_JPRB) THEN
-        ELSE
-          ZDDD2 = MAX(ZAAA2*EXP(-(ZCCC2*ZRI5(JL,JK))**2),1.0_JPRB)
-          ZDDD2 = 1.0_JPRB/ZDDD2
-
-          PCFM(JL,JK) = PCFM(JL,JK)*ZDDD2
-!or          PCFH(JL,JK) = PCFH(JL,JK)*ZDDD
-
-          PCFH(JL,JK) = PCFH(JL,JK)*ZDDD1
-
         ENDIF
-      ENDIF
+!      ENDIF
+
     ENDIF
 
 !           SCALE DIFFUSION COEFFICIENTS FOR USE IN VDFDIFH/M
@@ -694,28 +735,24 @@ DO JK = 1,KLEV-1
 !           new K: K,LTG scales with l=kappa*z 
 !                  K,MO  scales with l=150m above surface layer
 
-        ZDUDZ = ZDUDZ+PCFH(JL,JK) &
-         & *(ZBH5(JL,JK)*ZCH5(JL,JK)/(ZBH5(JL,JK)+ZCH5(JL,JK)))**2
-        ZCH = ZCH+2.0_JPRB*ZDUDZ5(JL,JK)*ZBH5(JL,JK)*ZCH5(JL,JK) &
-         & *(PCFH(JL,JK)*ZBH5(JL,JK)**2)/(ZBH5(JL,JK)+ZCH5(JL,JK))**3
-        ZBH = ZBH+2.0_JPRB*ZDUDZ5(JL,JK)*ZBH5(JL,JK)*ZCH5(JL,JK) &
-         & *(PCFH(JL,JK)*ZCH5(JL,JK)**2)/(ZBH5(JL,JK)+ZCH5(JL,JK))**3
+        ZDUDZ = ZDUDZ+ZKLENT25(JL,JK)**2*(ZIFH5(JL,JK)*PCFH(JL,JK))
+        ZIFH = ZIFH+ZKLENT25(JL,JK)**2*(ZDUDZ5(JL,JK)*PCFH(JL,JK))
+        ZKLENT2 = ZKLENT2+2.0_JPRB*ZDUDZ5(JL,JK)*ZKLENT25(JL,JK)*ZIFH5(JL,JK) &
+         & * PCFH(JL,JK)
         PCFH(JL,JK) = 0.0_JPRB
-        ZDUDZ = ZDUDZ+PCFM(JL,JK) &
-         & *(ZBM5(JL,JK)*ZCM5(JL,JK)/(ZBM5(JL,JK)+ZCM5(JL,JK)))**2
-        ZCM = ZCM+2.0_JPRB*ZDUDZ5(JL,JK)*ZBM5(JL,JK)*ZCM5(JL,JK) &
-         & *(PCFM(JL,JK)*ZBM5(JL,JK)**2)/(ZBM5(JL,JK)+ZCM5(JL,JK))**3
-        ZBM = ZBM+2.0_JPRB*ZDUDZ5(JL,JK)*ZBM5(JL,JK)*ZCM5(JL,JK) &
-         & *(PCFM(JL,JK)*ZCM5(JL,JK)**2)/(ZBM5(JL,JK)+ZCM5(JL,JK))**3
+        ZDUDZ = ZDUDZ+ZKLEN25(JL,JK)**2*(ZIFM5(JL,JK)*PCFM(JL,JK))
+        ZIFM = ZIFM+ZKLEN25(JL,JK)**2*(ZDUDZ5(JL,JK)*PCFM(JL,JK))
+        ZKLEN2 = ZKLEN2+2.0_JPRB*ZDUDZ5(JL,JK)*ZKLEN25(JL,JK)*ZIFM5(JL,JK) &
+         & * PCFM(JL,JK)
         PCFM(JL,JK) = 0.0_JPRB
 
-        ZIFMOH = ZIFMOH+0.5_JPRB*ZLENMO*ZCH/ZSQRT65(JL,JK)
-        ZIFMOM = ZIFMOM+0.5_JPRB*ZLENMO*ZCM/ZSQRT55(JL,JK)
-
-        ZZH = ZZH+RKAP*ZSQRT45(JL,JK)*ZBH
-        ZIFLTGH = ZIFLTGH+0.5_JPRB*RKAP*ZZH5(JL,JK)*ZBH/ZSQRT45(JL,JK)
-        ZZH = ZZH+RKAP*ZSQRT35(JL,JK)*ZBM
-        ZIFLTGM = ZIFLTGM+0.5_JPRB*RKAP*ZZH5(JL,JK)*ZBM/ZSQRT35(JL,JK)
+!linear interpolation MO and LTG
+        ZIFLTGH = ZIFLTGH+ZALFAT5(JL,JK)*ZIFH
+        ZALFAT = ZALFAT+(ZIFLTGH5(JL,JK)-ZIFMOH5(JL,JK))*ZIFH
+        ZIFMOH = ZIFMOH+(1.0_JPRB-ZALFAT5(JL,JK))*ZIFH
+        ZIFLTGM = ZIFLTGM+ZALFA5(JL,JK)*ZIFM
+        ZALFA = ZALFA+(ZIFLTGM5(JL,JK)-ZIFMOM5(JL,JK))*ZIFM
+        ZIFMOM = ZIFMOM+(1.0_JPRB-ZALFA5(JL,JK))*ZIFM
 
         ZSCF = ZSCF-2.0_JPRB*ZCB*ZIFLTGH5(JL,JK)*ZIFLTGH5(JL,JK) &
          & *ZRI5(JL,JK)*ZIFLTGH
@@ -727,6 +764,17 @@ DO JK = 1,KLEV-1
         ZRI(JL) = ZRI(JL)-2.0_JPRB*ZCB*ZSCF5(JL,JK)*ZIFLTGM &
          & /(ZSCF5(JL,JK)+2.0_JPRB*ZCB*ZRI5(JL,JK))**2
         ZRI(JL) = ZRI(JL)+ZCD*ZSCF/(2.0_JPRB*ZSCF5(JL,JK))
+
+        IF (PGEOM15(JL,JK)*ZRG < 1500.0_JPRB) THEN
+          ZZH = ZZH-ZALFAT5(JL,JK)*ZALFAT/ZKLENMOT
+          ZZH = ZZH+RKAP*ZKLENT2*ZKLENT**2 / (RKAP*ZZH5(JL,JK)+ZKLENT)**2
+        ELSE
+          ZALFA  = ZALFA+ZALFAT
+          ZKLEN2 = ZKLEN2+ZKLENT2
+        ENDIF
+
+        ZZH = ZZH-ZALFA5(JL,JK)*ZALFA/ZKLENMO
+        ZZH = ZZH+RKAP*ZKLEN2*ZKLEN**2 / (RKAP*ZZH5(JL,JK)+ZKLEN)**2
         PGEOM1(JL,JK) = PGEOM1(JL,JK)+0.5_JPRB*ZRG*ZZH
         PGEOM1(JL,JK+1) = PGEOM1(JL,JK+1)+0.5_JPRB*ZRG*ZZH
         PZ0MM(JL) = PZ0MM(JL)+ZZH
@@ -911,6 +959,11 @@ DO JK = 1,KLEV-1
     PQM1(JL,JK+1) = PQM1(JL,JK+1) &
      & -0.5_JPRB*RETV*(PCPTGZ5(JL,JK)+PCPTGZ5(JL,JK+1))*ZDTV(JL)
     ZDTV(JL) = 0.0_JPRB
+
+! for regularization
+    IF ((PCPTGZ5(JL,JK)-PCPTGZ5(JL,JK+1)) < 30.0_JPRB .AND. PAPHM15(JL,JK)<70000.0_JPRB) THEN
+      ZDRORO  = ZDRORO/1000.0_JPRB
+    ENDIF
 
     PQM1 (JL,JK) = PQM1 (JL,JK) + RETV*ZDRORO
     PQM1 (JL,JK+1) = PQM1(JL,JK+1) - RETV*ZDRORO

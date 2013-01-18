@@ -333,7 +333,7 @@ END INTERFACE
 !
 !          0.   SET UP INTERNAL CONSTANTS
 !               -------------------------
-      NULNAM=5
+!      NULNAM=5 ! ss: defined as a constant parameter in yomlun-module
       NULOUT=6
       IULIN =11 
       IULOUT=12

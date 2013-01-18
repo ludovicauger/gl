@@ -33,7 +33,6 @@ USE YOMCT0    ,ONLY : LAROME
 USE YOMARPHY  ,ONLY : LMDUST
 USE YOM_YGFL , ONLY : NGFL_EXT
 
-#ifdef DOC
 !**** *INITAPLPAR*
 
 !     Purpose.
@@ -339,7 +338,6 @@ USE YOM_YGFL , ONLY : NGFL_EXT
 !        2011-06: M. Jerczynski - some cleaning to meet norms
 
 !     ----------------------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

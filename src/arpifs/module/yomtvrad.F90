@@ -1,7 +1,6 @@
 MODULE YOMTVRAD
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE SATS_MIX  ,ONLY : JPMXSENSOR
 
 IMPLICIT NONE
 
@@ -19,8 +18,6 @@ SAVE
 ! M Szyndel  (March 2005) Add MTSAT, FY-2 and update MSG radiances
 !     TABLES DEFINING ALL THE LOGISTICS FOR TOVS RADIANCE COMPUTATION.
 ! A.Benedetti 2005-Mar-22 Add MODIS in SATEM sensor list 
-! Richard Engelen (Mar 2004) Add CO2MAXRT and CO2MINRT for new RT model and
-!    CO2BGE and CO2CLRT as default values for background CO2
 ! N Bormann (Feb 2006)  Add METOP
 ! P Bauer/G Kelly/N Bormann (Feb 2006) Add AMSRE, SSMIS, TMI
 ! V Guidard (March 2007) Add IASI (after A Collard)
@@ -57,8 +54,6 @@ SAVE
 !     TVTSBGE_LAND : TOVS Ts background error, land
 !     TVTSBGE_SEA  : TOVS Ts background error, sea
 !     TVTSBGE_ICE  : TOVS Ts background error, ice
-!     CO2BGE  : CO2 background error
-!     CO2CLRT : CO2 climatology
 !     AIRSCHAN: used AIRS channels
 !     AIRSCHAN_BACK: AIRS channels
 !     IASICHAN: used IASI channels
@@ -85,8 +80,6 @@ INTEGER(KIND=JPIM) :: NVATOVLENG
 REAL(KIND=JPRB) :: TVTSBGE_LAND
 REAL(KIND=JPRB) :: TVTSBGE_SEA
 REAL(KIND=JPRB) :: TVTSBGE_ICE
-REAL(KIND=JPRB) :: CO2BGE_S, CO2BGE_T
-REAL(KIND=JPRB) :: CO2CLRT_S, CO2CLRT_T
 
 INTEGER(KIND=JPIM) :: NJPPF , NJPNSAT
 
@@ -127,13 +120,14 @@ INTEGER(KIND=JPIM), PARAMETER :: MSERIES_EOS      =9
 INTEGER(KIND=JPIM), PARAMETER :: MSERIES_METOP    =10
 INTEGER(KIND=JPIM), PARAMETER :: MSERIES_MTSAT    =15
 INTEGER(KIND=JPIM), PARAMETER :: MSERIES_CORIOLIS =16
+INTEGER(KIND=JPIM), PARAMETER :: MSERIES_JPSS     =17
 INTEGER(KIND=JPIM), PARAMETER :: MSERIES_FY3      =23
 ! MSERIES_NASA has been changed to allow for FY-2. Value chosen is 
 ! beyond series range of RTTOV at present.
 CHARACTER(LEN=8), PARAMETER :: CHSERIES(1:MXSERIES) = &
  & (/'NOAA    ','DMSP    ','METEOSAT','GOES    ','GMS     ','FY-2    ',&
  &   'TRMM    ','ERS     ','EOS     ','METOP   ','ENVISAT ','MSG     ',&
- &   'FY-1    ','ADEOS   ','MTSAT   ','CORIOLIS','NPOESS  ','GIFTS   ',&
+ &   'FY-1    ','ADEOS   ','MTSAT   ','CORIOLIS','JPSS    ','GIFTS   ',&
  &   'AURA    ','        ','        ','        ','FY-3    '/)
 ! Many of the series in string CHSERIES are not implemented; the values
 ! are set as a reminder that RTTOV uses these series numbers. 
@@ -156,6 +150,7 @@ INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MHS      =15
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_IASI     =16
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_AMSRE    =17
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_SMOS     =18
+INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_ATMS     =19
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_METEOSAT =20
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MSG      =21
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MSG_HR   =29
@@ -174,7 +169,7 @@ CHARACTER(LEN=8), PARAMETER :: CHSENSOR(0:MXSENSOR) = &
  & (/'HIRS    ','MSU     ','SSU     ','AMSUA   ','AMSUB   ','        '&
  & ,'SSMI    ','VTPR1   ','VTPR2   ','TMI     ','SSMIS   '&
  & ,'AIRS    ','        ','MODIS   ','        ','MHS     '&
- & ,'IASI    ','AMSR-E  ','SMOS    ','        ','METEOSAT'&
+ & ,'IASI    ','AMSR-E  ','SMOS    ','ATMS    ','METEOSAT'&
  & ,'MSG     ','GOESIMG ','        ','MTSATIMG','VISSR   '&
  & ,'        ','        ','        ','MSG HR  ','WINDSAT '&
  & ,'        ','        ','        ','        ','        '&
@@ -193,7 +188,7 @@ INTEGER(KIND=JPIM)  :: M__NumIASIChans = -999
 INTEGER(KIND=JPIM), PARAMETER :: M__MaxIASIChans = 8461
 INTEGER(KIND=JPIM)  :: MSENSOR_CHANCOUNT(0:MXSENSOR)= &
  & (/20,4,3,15,5,0,7,8,8,9,24,M__NumAIRSChans,0,0,0,5,-999, &
- &   12,18,0,2,8,4,0,4,4,0,0,0,8,16, &
+ &   12,18,22,2,8,4,0,4,4,0,0,0,8,16, &
  &   0,0,0,0,0,0,0,0,0,4,5,20,10/)  
 
 ! Define usable AIRS channels
@@ -246,6 +241,7 @@ INTEGER(KIND=JPIM)         :: rtsubtype_ix             ! Subtype index (for getb
 INTEGER(KIND=JPIM)         :: nrtchannels              ! No. of channels, this sensor
 INTEGER(KIND=JPIM),POINTER :: rtchan_list(:)           ! Chans that RTTOV can compute
 INTEGER(KIND=JPIM),POINTER :: varbc_ix(:)              ! Bias parameter table index
+INTEGER(KIND=JPIM)         :: ntoplevels               ! Number of RTTOV levels above IFS model top
 END TYPE satgrp_t
 TYPE(satgrp_t), ALLOCATABLE :: SATGRP_TABLE(:)         ! Sat data group admin table
 INTEGER(KIND=JPIM) :: NSATGRP = 0                      ! Size of SATGRP_TABLE
@@ -258,6 +254,7 @@ INTEGER(KIND=JPIM)         :: method                   ! Computational method
 INTEGER(KIND=JPIM)         :: satgroup                 ! Satellite data group number
 INTEGER(KIND=JPIM)         :: ipcor                    ! Index of correction model
 LOGICAL                    :: asym_fgcheck             ! Asymmetric FG-check on/off
+LOGICAL                    :: low_spd_check            ! Check to exclude low wind speeds on/off
 CHARACTER(LEN=32)          :: obs_oper                 ! Obs operator method 
 REAL(KIND=JPRB)            :: sigma                    ! Sigma used for obs operator [Pa]
 REAL(KIND=JPRB)            :: zrejmod_factor           ! Factor for fg check tuning
@@ -287,3 +284,4 @@ INTEGER(KIND=JPIM) :: NSATREO3GRP                          ! Size of SATREO3GRP_
 !     ------------------------------------------------------------------
 
 END MODULE YOMTVRAD
+

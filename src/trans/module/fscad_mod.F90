@@ -45,6 +45,7 @@ USE TPM_GEOMETRY    ,ONLY : G
 !
 
 IMPLICIT NONE
+
 INTEGER(KIND=JPIM) , INTENT(IN) :: KGL,KF_UV,KF_SCALARS,KF_SCDERS
 REAL(KIND=JPRB) , INTENT(INOUT) :: PUV(:,:)
 REAL(KIND=JPRB) , INTENT(INOUT) :: PSCALAR(:,:)
@@ -108,6 +109,7 @@ ENDIF
 !*       1.    DIVIDE U V AND N-S DERIVATIVES BY A*COS(THETA)
 !              ----------------------------------------------
 
+  
 !*       1.1      U AND V.
 
 IF(KF_UV > 0) THEN

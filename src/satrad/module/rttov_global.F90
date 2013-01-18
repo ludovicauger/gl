@@ -21,9 +21,9 @@ Module rttov_global
   !            07/12/2007 add variable for checkinput P.B.
   !
   Use rttov_const, Only :   &
-       & NerrorStatus 
+       & NerrorStatus
 
-  Use parkind1, Only : jpim     ,jprb
+  Use parkind1, Only : jpim, jprb, jplm
   Implicit None
   !- End of header --------------------------------------------------------
 
@@ -31,12 +31,10 @@ Module rttov_global
   !------------------
   Integer(Kind=jpim) :: error_unit   ! logical unit for the error messages
 
-  Logical :: verbose_message(0:nerrorstatus) !verbose flag for each error level
-  Logical :: verbose_checkinput_warnings       !verbose flag for rttov_checkinput messages
+  Logical(Kind=jplm) :: verbose_message(0:nerrorstatus) !verbose flag for each error level
 
-  Logical :: err_init ! true if module already initialised
+  Logical(Kind=jplm) :: err_init ! true if module already initialised
 
   Data err_init/.false./
-  Data verbose_checkinput_warnings/.true./
 
 End Module rttov_global

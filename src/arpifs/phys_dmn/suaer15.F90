@@ -33,6 +33,7 @@ SUBROUTINE SUAER15
 !     05-09: A. Alias - PAESOD (black_carbon) is added to PAELAN (oraganic)
 !                     - the sulfate is put in a separate type 
 !                     (see Hu Ron Ming work) - P.Marquet
+!     2011-06: M. Jerczynski - some cleaning to meet norms
 
 !=======================================================================
 !-- The (old) five aerosol types were respectively:
@@ -51,7 +52,7 @@ SUBROUTINE SUAER15
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMRAD15 , ONLY : LNEWAER15

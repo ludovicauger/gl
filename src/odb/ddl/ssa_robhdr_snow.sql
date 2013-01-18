@@ -23,4 +23,5 @@ CREATE VIEW ssa_robhdr_snow AS // SSA-analysis (snow only); ROBHDR-part
          lat, lon, statid, stalt  // r/o
     FROM hdr, modsurf
    WHERE obstype = $synop
+   AND ( codetype = $synop_land OR codetype = $synop_land_auto OR codetype = $add_land_surface )
 ;

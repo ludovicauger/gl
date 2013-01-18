@@ -33,6 +33,7 @@ SUBROUTINE COUPLING_TEB_OROGRAPHY_n(HPROGRAM, HCOUPLING,                        
 !!      B. Decharme   2008   reset the subgrid topographic effect on the forcing
 !!-------------------------------------------------------------
 !
+USE MODD_CSTS,   ONLY : XCPD, XRD, XP00
 USE MODD_TEB_n,  ONLY : XZS
 !
 USE MODD_SURF_ATM, ONLY : LVERTSHIFT
@@ -113,6 +114,9 @@ CHARACTER(LEN=2),    INTENT(IN) :: HTEST ! must be equal to 'OK'
 !
 !*      0.2    declarations of local variables
 !
+REAL, DIMENSION(SIZE(PPEQ_B_COEF))  ::  ZPEQ_B_COEF   ! 1st explicit coefficient
+REAL, DIMENSION(SIZE(PPET_B_COEF))  ::  ZPET_B_COEF   ! 2nd explicit coefficient
+!
 REAL, DIMENSION(SIZE(PTA))  :: ZTA    ! Temperature at forcing height above surface orography
 REAL, DIMENSION(SIZE(PTA))  :: ZPA    ! Pressure    at forcing height above surface orography
 REAL, DIMENSION(SIZE(PTA))  :: ZPS    ! Pressure    at surface orography
@@ -124,11 +128,20 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('COUPLING_TEB_OROGRAPHY_N',0,ZHOOK_HANDLE)
+!
+ZPEQ_B_COEF = PPEQ_B_COEF
+ZPET_B_COEF = PPET_B_COEF
+!
 IF(LVERTSHIFT)THEN
 !        
   CALL FORCING_VERT_SHIFT(PZS,XZS,PTA,PQA,PPA,PRHOA,ZTA,ZQA,ZPA,ZRHOA)
 !
   ZPS = ZPA + (PPS - PPA)
+!
+  IF (HCOUPLING=='I') THEN
+    ZPEQ_B_COEF = PPEQ_B_COEF + ZQA - PQA
+    ZPET_B_COEF = PPET_B_COEF + ZTA/(ZPA/XP00)**(XRD/XCPD) - PTA/(PPA/XP00)**(XRD/XCPD)
+  ENDIF
 !
 ELSE
 !
@@ -149,7 +162,7 @@ CALL COUPLING_TEB_n(HPROGRAM, HCOUPLING,                                        
                  PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
                  PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
                  PPEW_A_COEF, PPEW_B_COEF,                                                   &
-                 PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
+                 PPET_A_COEF, PPEQ_A_COEF, ZPET_B_COEF, ZPEQ_B_COEF,                         &
                  'OK'                                                                        )  
 IF (LHOOK) CALL DR_HOOK('COUPLING_TEB_OROGRAPHY_N',1,ZHOOK_HANDLE)
 !

@@ -2,7 +2,7 @@ MODULE SURFBC_CTL_MOD
 CONTAINS
 SUBROUTINE SURFBC_CTL(KIDIA,KFDIA,KLON,KTILES,&
  & PTVL   ,PTVH   ,PSOTY  ,PSDOR,PCVLC  ,PCVHC,&
- & PLAILC  ,PLAIHC  ,&
+ & PLAILC  ,PLAIHC  , PLAILI, PLAIHI,&
  & PLSM   ,PCI    ,PCLAKE ,PHLICE,&
  & PGEMU  ,PSNM1M ,PWLM1M ,PRSNM1M,&  
  & LDLAND ,LDSICE ,LDLAKE ,LDNH, LDOCN_KPP,&      
@@ -13,12 +13,11 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOS_SOIL  , ONLY : RQSNCR   ,RWLMAX   ,RCIMIN ,RTHRFRTI, LESN09
-USE YOS_VEG   , ONLY : RVCOV    ,RVLAI  ,LELAIV
+USE YOS_VEG   , ONLY : RVCOV    ,RVLAI  ,LELAIV   ,LECTESSEL, RLAIINT
 USE YOS_FLAKE , ONLY : LEFLAKE, RH_ICE_MIN_FLK
 USE YOS_OCEAN_ML , ONLY : LEOCML
 USE ABORT_SURF_MOD  
 
-#ifdef DOC
 !     ------------------------------------------------------------------
 !**   *SURFBC* - CREATES BOUNDARY CONDITIONS CHARACTERIZING THE SURFACE
 
@@ -45,6 +44,10 @@ USE ABORT_SURF_MOD
 !     *PCVHC*        HIGH VEGETATION COVER (CLIMATE)                (0-1)
 !     *PLAILC*        LOW LAI (FROM CLIMATE FILE)                   m2/m2
 !     *PLAIHC*        HIGH LAI (FROM CLIMATE FILE)                  m2/m2
+
+!     *PLAILI*        LOW LAI (Interactive)                         m2/m2
+!     *PLAIHI*        HIGH LAI (Interactive)                        m2/m2
+
 !     *PLSM*         LAND-SEA MASK                                  (0-1)
 !     *PCI*          SEA-ICE FRACTION                               (0-1)
 !     *PCLAKE*       LAKE FRACTION                                  (0-1)
@@ -96,8 +99,8 @@ USE ABORT_SURF_MOD
 !     S. Boussetta/G.Balsamo May 2009 Add lai
 !     S. Boussetta/G.Balsamo 04-06-2009 2009 Added exp function for crops RCOV
 !     E. Dutta             16-11-2009  snow 2009 cleaning
+!     S. Boussetta/G.Balsamo May 2010 Add CTESSEL
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -116,6 +119,8 @@ REAL(KIND=JPRB),    INTENT(IN)  :: PCVLC(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PCVHC(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PLAILC(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PLAIHC(:)
+REAL(KIND=JPRB),    INTENT(IN)  :: PLAILI(:)
+REAL(KIND=JPRB),    INTENT(IN)  :: PLAIHI(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PLSM(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PCI(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PGEMU(:)
@@ -166,10 +171,18 @@ ENDDO
 !         Overwrite LAI fields with look-up table values if LELAIV = .F.
 
 IF(LELAIV)THEN
-  DO JL=KIDIA,KFDIA
-    PLAIL(JL)=PLAILC(JL)
-    PLAIH(JL)=PLAIHC(JL)
-  ENDDO
+
+  IF (RLAIINT > 0._JPRB ) THEN 
+     DO JL=KIDIA,KFDIA  
+      PLAIL(JL)=PLAILI(JL)
+      PLAIH(JL)=PLAIHI(JL)
+     ENDDO
+  ELSE
+    DO JL=KIDIA,KFDIA
+      PLAIL(JL)=PLAILC(JL)
+      PLAIH(JL)=PLAIHC(JL)
+    ENDDO
+  ENDIF
 ELSE
   DO JL=KIDIA,KFDIA
     PLAIL(JL)=RVLAI(KTVL(JL))
@@ -231,11 +244,9 @@ IF (LEFLAKE) THEN
       ELSE
         ZPCVLK=0.0_JPRB
       ENDIF
-      
       ZPCVL=PCVL(JL)*(1.0_JPRB-ZPCVLK)
       ZPCVH=PCVH(JL)*(1.0_JPRB-ZPCVLK)
       ZPCVB=1.0_JPRB-ZPCVL-ZPCVH-ZPCVLK
-
       PFRTI(JL,3)=ZCVW(JL)*(1.0_JPRB-ZCVS(JL))*(ZPCVL+ZPCVH+ZPCVB)
       PFRTI(JL,4)=ZPCVL*(1.0_JPRB-ZCVS(JL))*(1.0_JPRB-ZCVW(JL))
       PFRTI(JL,5)=ZCVS(JL)*(ZPCVB+ZPCVL+ZPCVLK*ZLICE(JL))
@@ -243,7 +254,6 @@ IF (LEFLAKE) THEN
       PFRTI(JL,7)=ZCVS(JL)*ZPCVH
       PFRTI(JL,8)=ZPCVB*(1.0_JPRB-ZCVS(JL))*(1.0_JPRB-ZCVW(JL))
       PFRTI(JL,9)=ZPCVLK*(1.0_JPRB-ZCVS(JL)*ZLICE(JL))
-
   ENDIF
 ENDDO
 ELSE

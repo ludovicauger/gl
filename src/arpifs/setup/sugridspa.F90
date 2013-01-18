@@ -168,12 +168,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     -------------------------------------------------------------------------
 
 #include "abor1.intfb.h"
+!nyc #include "euvgeovd.intfb.h"
 #include "rdpxfa.intfb.h"
 #include "reespe.intfb.h"
 #include "speree.intfb.h"
 !nyc #include "suspecg1.intfb.h"
 #include "uvspe.intfb.h"
-#include "euvspe.intfb.h"
 #include "ereespe.intfb.h"
 #include "euvgeovd.intfb.h"
 
@@ -413,13 +413,9 @@ IF (I3DINI == 0 .AND. IFLDGPG > 0) THEN
     ENDDO
     ! Provides Vor and Div.
     IF (LELAM) THEN
-      IF(LNOEXTZ) THEN
-        CALL EUVSPE(PSPVOR,PSPDIV,ZZU,ZZV,NFLSUR,NFLEVG,PSPUB,PSPVB)
-      ELSE
-        CALL EREESPE(NFLSUR,NFLEVG,ZSPU,ZZU)
-        CALL EREESPE(NFLSUR,NFLEVG,ZSPV,ZZV)
-        CALL EUVGEOVD(ZSPU,ZSPV,PSPVOR,PSPDIV,PSPUB,PSPVB)
-      ENDIF
+      CALL EREESPE(NFLSUR,NFLEVG,ZSPU,ZZU)
+      CALL EREESPE(NFLSUR,NFLEVG,ZSPV,ZZV)
+      CALL EUVGEOVD(ZSPU,ZSPV,PSPVOR,PSPDIV,PSPUB,PSPVB)
     ELSE
       CALL UVSPE(PSPVOR,PSPDIV,ZZU,ZZV,NFLSUR,NFLEVG,1)
     ENDIF
@@ -436,7 +432,6 @@ IF (I3DINI == 0 .AND. IFLDGPG > 0) THEN
     ELSE
       CALL REESPE(NFLSUR,NFLEVG,PSPT,ZZX)
     ENDIF
-
     ! Pressure departure variable:
     IF (LNHDYN) THEN
       IGMV=IGMV+1
@@ -518,10 +513,10 @@ IF (I3DINI == 0 .AND. IFLDGPG > 0) THEN
   IF (KFILE /= 3 .AND. I3DINI == 0) THEN
     ! If ZZSP contains pressure, transform it in log(pressure).
     ! The following test must remain consistent with the one done in SUSPSP
-    ! (value 8E+4_JPRB must be put in a module constant in the future).
+    ! (value 5E+4_JPRB must be put in a module constant in the future).
     ! This transformation must not be done if KFILE=3 because in this case
     ! ZZSP contains pressure increments.
-    IF (MAXVAL(ZZSP) > 8E+4_JPRB) THEN
+    IF (MAXVAL(ZZSP) > 5E+4_JPRB) THEN
       ZZSP(IST:IEND)=LOG(ZZSP(IST:IEND))
     ENDIF
   ENDIF

@@ -22,8 +22,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------
 !ideal: reprend essentiellement la namelist NAM_DIAG_SURF
 IF (LHOOK) CALL DR_HOOK('READ_NAMELISTS_IDEAL_N',0,ZHOOK_HANDLE)
-CALL DEFAULT_DIAG_IDEAL(N2M,LSURF_BUDGET,LRAD_BUDGET,XDIAG_TSTEP, &
-                          LSURF_BUDGETC,LRESET_BUDGETC)   
+CALL DEFAULT_DIAG_IDEAL(N2M,LSURF_BUDGET,L2M_MIN_ZS,LRAD_BUDGET,LCOEF,LSURF_VARS,&
+                         LSURF_BUDGETC,LRESET_BUDGETC,XDIAG_TSTEP           )
 !                        
 CALL READ_DEFAULT_IDEAL_n(HPROGRAM)
 !

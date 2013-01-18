@@ -38,6 +38,7 @@ SUBROUTINE ECSET_THSAFE(KTSLOTNO,KOBTOT,KOFFTOT)
 !      S. Saarinen   : 15-Dec-2004 initial version hacked from ecset.F90
 !      N.Bormann     01-Mar-2005 RARAD becomes LIMB; NLIMBGRP sets for LIMB
 !      D.Tan         20-Mar-2007 Increase INGRP(7) for Aeolus
+!      P. Lopez      09-Mar-2009 Added ground-based radar rain observations
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -49,12 +50,13 @@ USE YOMCMA   , ONLY : NMXOTP
 USE YOMCT0   , ONLY : LELAM    
 USE YOMOBSET_THSAFE
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
- & NTEMP    ,NPILOT   ,NSATEM   ,NPAOB    ,&
- & NSCATT   ,NRADAR, NLIMB  
+ & NTEMP    ,NPILOT   ,NSATEM  ,NPAOB    ,&
+ & NSCATT   ,NRADAR   ,NLIMB   ,NGBRAD 
 USE YOMANCS  , ONLY : RMDI
 USE YOMDB
 USE YOMTVRAD , ONLY : NSATGRP  ,NSATOBGRP
 USE YOMLIMB  , ONLY : NLIMBGRP
+USE YOMERSCA , ONLY : NSCATSNS
 USE OML_MOD, ONLY : OML_MY_THREAD
 
 IMPLICIT NONE
@@ -172,18 +174,19 @@ ENDDO
 !     subgroups are treated separately.
 !     RTTOV for example, can only do one SatID at a time.
 
-ITYPLIST( 1)=NSCATT   ; INGRP( 1)=1
+ITYPLIST( 1)=NSCATT   ; INGRP( 1)=NSCATSNS
 ITYPLIST( 2)=NAIREP   ; INGRP( 2)=1
 ITYPLIST( 3)=NDRIBU   ; INGRP( 3)=1
 ITYPLIST( 4)=NPAOB    ; INGRP( 4)=1
 ITYPLIST( 5)=NSYNOP   ; INGRP( 5)=1
-ITYPLIST( 6)=NSATOB   ; INGRP( 6)=NSATOBGRP
-ITYPLIST( 7)=NPILOT   ; INGRP( 7)=1+1 ! Increase for Aeolus
-ITYPLIST( 8)=NTEMP    ; INGRP( 8)=1
-ITYPLIST( 9)=NLIMB    ; INGRP( 9)=NLIMBGRP
-ITYPLIST(10)=NRADAR   ; INGRP(10)=1
-ITYPLIST(11)=NSATEM   ; INGRP(11)=NSATGRP
-ILISTLEN=11
+ITYPLIST( 6)=NGBRAD   ; INGRP( 6)=1
+ITYPLIST( 7)=NSATOB   ; INGRP( 7)=NSATOBGRP
+ITYPLIST( 8)=NPILOT   ; INGRP( 8)=1+1 ! Increase for Aeolus
+ITYPLIST( 9)=NTEMP    ; INGRP( 9)=1
+ITYPLIST(10)=NLIMB    ; INGRP(10)=NLIMBGRP
+ITYPLIST(11)=NRADAR   ; INGRP(11)=1
+ITYPLIST(12)=NSATEM   ; INGRP(12)=NSATGRP
+ILISTLEN=12
 
 !*          1.3   The bins are charaterized by their ObsType/Group combination
 !                 These will be called BinTags in the following

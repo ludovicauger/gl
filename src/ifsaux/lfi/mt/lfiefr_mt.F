@@ -1,4 +1,5 @@
 C Jan-2011 P. Marguinaud Thread-safe LFI
+C Nov-2012 P. Marguinaud Fix uninitialized variables
       SUBROUTINE LFIEFR_MT (LFI, KNUMER, KNIMES, KCODE, LDFATA, 
      &                      CDMESS, CDNSPR, CDACTI )
       USE LFIMOD, ONLY : LFICOM
@@ -150,7 +151,7 @@ C
 C
       TYPE(LFICOM) :: LFI
       INTEGER KNUMER, KNIMES, KCODE, ILDMES, ILBLAN, INLNOM, INUMER
-      INTEGER IDECBL, IPOSBL, ILACTI, ILACT2, ILNSPR, ILMESU, IJL, J, IJ
+      INTEGER ILACTI, ILACT2, ILNSPR, ILMESU, IJL, J, IJ
       INTEGER INBALO, ILMESA, INLIGN, IDECAL
 C
       LOGICAL LDFATA
@@ -168,19 +169,7 @@ C        (c'est-a-dire sans tenir compte des blancs terminaux eventuels)
 C
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('LFIEFR_MT',0,ZHOOK_HANDLE)
-      IDECBL=0
-C
-  101 CONTINUE
-      IPOSBL=IDECBL+INDEX (CDACTI(IDECBL+1:),' ')
-C
-      IF (IPOSBL.LE.IDECBL) THEN
-        ILACTI=LEN (CDACTI)
-      ELSEIF (CDACTI(IPOSBL:).EQ.' ') THEN
-        ILACTI=IPOSBL-1
-      ELSE
-        IDECBL=IPOSBL
-        GOTO 101
-      ENDIF
+      ILACTI=LEN (TRIM (CDACTI))
 C
       ILACT2=MIN0 (ILACTI,LFI%JPNCPN)
       ILACTI=MIN0 (ILACT2,8)
@@ -517,6 +506,7 @@ C
 C
 C            Saborde le programme.
 C
+          CALL FLUSH(LFI%NULOUT)
           CALL SDL_SRLABORT
         ENDIF
 C

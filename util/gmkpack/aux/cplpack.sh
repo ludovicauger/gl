@@ -38,12 +38,22 @@ fi
 for branch in $(cut -d "@" -f1 $1 | sort -u) ; do
   grep "^${branch}@" $1 | cut -d "@" -f2 > $2/.sublist
 
-  grep "c$" $2/.sublist > $2/.subsublist
+  grep "y$" $2/.sublist > $2/.subsublist
+  if [ -s $2/.subsublist ] ; then
+    $GMKROOT/aux/YACC_cplpack.sh $2/.subsublist $2 $branch
+  fi
+
+  grep "l$" $2/.sublist > $2/.subsublist
+  if [ -s $2/.subsublist ] ; then
+    $GMKROOT/aux/LEX_cplpack.sh $2/.subsublist $2 $branch
+  fi
+
+  grep "[^c]c$" $2/.sublist > $2/.subsublist
   if [ -s $2/.subsublist ] ; then
     $GMKROOT/aux/C_cplpack.sh $2/.subsublist $2 $branch
   fi
 
-  grep "cpp$" $2/.sublist > $2/.subsublist
+  egrep "(cpp$|cc$)" $2/.sublist > $2/.subsublist
   if [ -s $2/.subsublist ] ; then
     $GMKROOT/aux/Cpp_cplpack.sh $2/.subsublist $2 $branch
   fi

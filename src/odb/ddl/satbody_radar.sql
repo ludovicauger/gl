@@ -12,6 +12,7 @@ CREATE VIEW satbody_radar AS
          flgdyn,           // r/o; MUST BECOME FIRS
          distance,        // r/o 
          elevation,     // r/o 
+         azimuth@radar_body,       // r/o 
          q[1]           UPDATED, //
          q[2]           UPDATED, //
          q_1dv          UPDATED,//

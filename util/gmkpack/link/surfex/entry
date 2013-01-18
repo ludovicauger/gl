@@ -1,1 +1,2 @@
-surfex/offlin/programs/offline.o
+surfex/offlin/phys/offline.o
+mse/*/offline.o

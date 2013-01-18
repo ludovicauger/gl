@@ -37,9 +37,11 @@ VIEWS=\
 	get_soe_reo3 \
 	matchup_atovs_pred \
 	matchup_body \
+	matchup_gbrad \
 	matchup_hdr \
 	mkglobstab \
 	mkglobstab_atovs \
+	mkglobstab_gpsro \
 	mobhdrca_obsort \
 	obatabs_robhdr \
 	obatabs_robody \
@@ -94,5 +96,49 @@ VIEWS=\
 	obsort_hdr2radar_body \
 	obstat_radrefl \
 	obstat_radhure \
-	sat_radar
+	sat_radar \
+	time_numtsl \
+	setup_tovscv \
+	setup_tovscv_cloud_sink \
+	getsatid_resat \
+	hop_canari_conv \
+	robhdr_screen_conv \
+	ak_resat_averaging_kernel \
+	conv_hdr \
+	data_radar_station \
+	ecmwf_matchup_gbrad \
+	fixresatlen \
+	gbrad_body_rr \
+	gbrad_rr \
+	getgbradid \
+	getsfcobsid \
+	get_soe_resat \
+	hretr_canari_satbody \
+	obsdist_gbrad_body \
+	obsdist_gbrad \
+	obsdist_hdr2gbrad_body \
+	obsdist_hdr2radiance_body \
+	obsdist_hdr2resat_averaging_kernel \
+	obsdist_radiance_body \
+	obsdist_resat_averaging_kernel \
+	obsdist_resat \
+	obsdist_windows \
+	obsort_gnssro_body \
+	obsort_hdr2gnssro_body \
+	obsort_hdr2scatt_body \
+	obsort_hdr2gbrad_body \
+	robhdr_gbrad_get_rr \
+	robhdr_gbrad_put_rr \
+	robhdr_rad \
+	robody_gbrad_get_rr \
+	robody_gbrad_put_rr \
+	robody_rad \
+	sat_aeolus \
+	satbody_atovs \
+	satbody_gpsro \
+	sat_gpsro \
+	varbc_gbrad_robhdr \
+	varbc_gbrad_robody \
+	varbc_sfcobs_robhdr \
+	varbc_sfcobs_robody
 

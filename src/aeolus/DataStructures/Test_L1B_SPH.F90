@@ -6,6 +6,7 @@ program TestL1B_SPH
   !     Modifications:
   !       16-Jan-2008 J. de Kloe phase out integer kind i_ 
   !       07-Nov-2008 J. de Kloe adapted to changed interface of l1b_sph
+  !       18-Nov-2010 J. de Kloe adapted to changed interface of l1b_sph
   !
   !  #]  
   !  #[ modules used
@@ -29,7 +30,7 @@ program TestL1B_SPH
   call Init_L1B_SPH(test_L1B_SPH, error_flag)
   ! ignore this error, since it was deliberately added
   !IF (error_flag .ne. no_error) call program_abort(error_flag,"Init_L1B_SPH")
-  call print_L1B_SPH(test_L1B_SPH,&
+  call print_L1B_SPH(test_L1B_SPH, "test_L1B_SPH", &
                      Software_Version_Major_Number, &
                      Software_Version_Minor_Number, &
                      error_flag)
@@ -41,7 +42,7 @@ program TestL1B_SPH
   print *,"second try ..."
   call Init_L1B_SPH(test_L1B_SPH, error_flag)
   IF (error_flag .ne. no_error) call program_abort(error_flag,"Init_L1B_SPH")
-  call print_L1B_SPH(test_L1B_SPH,&
+  call print_L1B_SPH(test_L1B_SPH, "test_L1B_SPH", &
                      Software_Version_Major_Number, &
                      Software_Version_Minor_Number, &
                      error_flag)

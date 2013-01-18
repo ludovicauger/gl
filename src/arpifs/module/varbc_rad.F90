@@ -15,6 +15,8 @@ MODULE varbc_rad
 !   Original    2008/10/01
 !   Qifeng Lu   2009/Mar/11  Add FY3A IRAS, MWTS, MWHS and MWRI
 !   11/03/2009   W. Bell  Windsat changes
+!   Paul Poli   2011/03/03   Specify quality control parameters, RAD-only coldstart
+!   22/03/2011   Niels Bormann  Add ATMS
 !------------------------------------------------------------------------
 USE parkind1, ONLY : JPIM, JPRB
 USE parcma  , ONLY : JPMXTOCH 
@@ -31,9 +33,10 @@ USE yomtvrad, ONLY : SATGRP_TABLE, NSATGRP, MXSENSOR, &
                    & msensor_METEOSAT, msensor_GOESIMG, msensor_AIRS, &
                    & msensor_MTSATIMG, msensor_MSG, msensor_MSG_HR, msensor_VISSR, &
                    & msensor_SSMIS, msensor_AMSRE, msensor_TMI, &
-                   & msensor_IASI, msensor_WINDSAT,  &
+                   & msensor_IASI, msensor_WINDSAT, msensor_ATMS,  &
                    & AIRSCHAN, IASICHAN, M__NumIASICHANs
-USE varbc_pred, ONLY: NPREDCS_RAD
+USE varbc_pred, ONLY: NPREDCS_RAD, NQCPARMS
+USE varbc_table, ONLY: CSTART_ZERO, CSTART_MODE
 
 USE yomdb
 
@@ -42,12 +45,13 @@ IMPLICIT NONE
 SAVE
 
 PRIVATE
-PUBLIC lbc_rad
+PUBLIC lbc_rad, lcoldstart_rad
 PUBLIC varbc_rad_config, varbc_rad_groups
 PUBLIC varbc_rad_varbcix, varbc_rad_pred
 PUBLIC varbc_rad_min, varbc_rad_groupdescr
 PUBLIC lbc_amsua, lbc_amsub, lbc_mhs, lbc_ssmi, lbc_hirs
 PUBLIC lbc_iras, lbc_mwts, lbc_mwhs, lbc_mwri
+PUBLIC lbc_atms
 
 PUBLIC ncld_AIRS
 PUBLIC yconfig
@@ -89,6 +93,7 @@ INTEGER(KIND=JPIM), PARAMETER :: jpmxns = 1000   ! max number of sat/sensor comb
 TYPE(type_sensors) :: ysensors(1:jpmxns)
 
 INTEGER(KIND=JPIM), PARAMETER :: jpmxnp = SIZE(NPREDCS_RAD) ! max number of parameters per group
+INTEGER(KIND=JPIM), PARAMETER :: jpmxnqc = NQCPARMS ! max number of quality control parameters
 
 ! Table for settings by sensor/channel
 ! ------------------------------------
@@ -98,6 +103,7 @@ TYPE, PUBLIC :: type_config
   LOGICAL            :: llconst(jpmxnp)   ! flags for constant parameters
   REAL(KIND=JPRB)    :: zparams(jpmxnp)   ! a priori parameter values
   REAL(KIND=JPRB)    :: dfgdep            ! histogram range, for estimating the mode
+  REAL(KIND=JPRB)    :: qcparms(jpmxnqc)  ! quality control parameters
   INTEGER(KIND=JPIM) :: ncstart           ! cold start option
   INTEGER(KIND=JPIM) :: nbgstdv           ! eqv #obs for background constraint
   LOGICAL            :: lreset            ! flag to reset parameters
@@ -109,37 +115,39 @@ END TYPE type_config
 !-----------------------------------------------------------------------
 ! Namelist parameters
 !-----------------------------------------------------------------------
-TYPE(type_config) :: yconfig(0:MXSENSOR,1:JPMXTOCH)
-LOGICAL            :: lbc_rad
+TYPE(type_config)  :: yconfig(0:MXSENSOR,1:JPMXTOCH)
+LOGICAL            :: lbc_rad, lcoldstart_rad
 LOGICAL            :: lbc_HIRS,  lbc_MSU,      lbc_SSU,   lbc_AMSUA, lbc_AMSUB, &
                     & lbc_IRAS,  lbc_MWTS,     lbc_MWHS,  lbc_MWRI, &
                     & lbc_SSMI,  lbc_METEOSAT, lbc_AIRS,  lbc_IASI,  lbc_GOESIMG, &
                     & lbc_MSG,   lbc_MTSATIMG, lbc_VISSR, lbc_MHS,   lbc_SSMIS, &
-                    & lbc_AMSRE, lbc_TMI,      lbc_MSG_HR, lbc_WINDSAT
+                    & lbc_AMSRE, lbc_TMI,      lbc_MSG_HR, lbc_WINDSAT, lbc_ATMS
 INTEGER(KIND=JPIM) :: nbg_HIRS,  nbg_MSU,      nbg_SSU,   nbg_AMSUA, nbg_AMSUB, &
                     & nbg_IRAS,  nbg_MWTS,     nbg_MWHS,  nbg_MWRI, &
                     & nbg_SSMI,  nbg_METEOSAT, nbg_AIRS,  nbg_IASI,  nbg_GOESIMG, &
                     & nbg_MSG,   nbg_MTSATIMG, nbg_VISSR, nbg_MHS,   nbg_SSMIS, &
-                    & nbg_AMSRE, nbg_TMI,      nbg_MSG_HR, nbg_WINDSAT
+                    & nbg_AMSRE, nbg_TMI,      nbg_MSG_HR, nbg_WINDSAT, nbg_ATMS
 LOGICAL            :: lconst             ! Keep all VarBC parameters fixed
 LOGICAL            :: lmode              ! Correct pdf mode rather than mean
 LOGICAL            :: lmaskrs            ! Radiosonde vicinity masking
 LOGICAL            :: lcld_AIRS          ! AIRS VISNIR cloud cover masking
 INTEGER(KIND=JPIM) :: ncld_AIRS          ! AIRS VISNIR cloud cover percentage
+INTEGER(KIND=JPIM) :: ncstart_rad        ! Global cold start configuration
 
 NAMELIST /NAMVARBC_RAD/ yconfig, &
-                      & lbc_rad, &
-                      & lbc_HIRS,  lbc_MSU,      lbc_SSU,   lbc_AMSUA, lbc_AMSUB, &
-                      & lbc_IRAS,  lbc_MWTS,     lbc_MWHS,  lbc_MWRI, &
-                      & lbc_SSMI,  lbc_METEOSAT, lbc_AIRS,  lbc_IASI,  lbc_GOESIMG, &
-                      & lbc_MSG,   lbc_MTSATIMG, lbc_VISSR, lbc_MHS,   lbc_SSMIS, &
-                      & lbc_AMSRE, lbc_TMI,      lbc_MSG_HR, lbc_WINDSAT,  & 
-                      & nbg_HIRS,  nbg_MSU,      nbg_SSU,   nbg_AMSUA, nbg_AMSUB, &
-                      & nbg_IRAS,  nbg_MWTS,     nbg_MWHS,  nbg_MWRI, &
-                      & nbg_SSMI,  nbg_METEOSAT, nbg_AIRS,  nbg_IASI,  nbg_GOESIMG, &
-                      & nbg_MSG,   nbg_MTSATIMG, nbg_VISSR, nbg_MHS,   nbg_SSMIS, &
-                      & nbg_AMSRE, nbg_TMI,      nbg_MSG_HR, nbg_WINDSAT, &
-                      & lconst, lmode, lmaskrs, lcld_AIRS, ncld_AIRS
+                & lbc_rad, &
+                & lcoldstart_rad, &
+                & lbc_HIRS,  lbc_MSU,      lbc_SSU,   lbc_AMSUA, lbc_AMSUB, &
+                & lbc_IRAS,  lbc_MWTS,     lbc_MWHS,  lbc_MWRI, &
+                & lbc_SSMI,  lbc_METEOSAT, lbc_AIRS,  lbc_IASI,  lbc_GOESIMG, &
+                & lbc_MSG,   lbc_MTSATIMG, lbc_VISSR, lbc_MHS,   lbc_SSMIS, &
+                & lbc_AMSRE, lbc_TMI,      lbc_MSG_HR, lbc_WINDSAT, lbc_ATMS, & 
+                & nbg_HIRS,  nbg_MSU,      nbg_SSU,   nbg_AMSUA, nbg_AMSUB, &
+                & nbg_IRAS,  nbg_MWTS,     nbg_MWHS,  nbg_MWRI, &
+                & nbg_SSMI,  nbg_METEOSAT, nbg_AIRS,  nbg_IASI,  nbg_GOESIMG, &
+                & nbg_MSG,   nbg_MTSATIMG, nbg_VISSR, nbg_MHS,   nbg_SSMIS, &
+                & nbg_AMSRE, nbg_TMI,      nbg_MSG_HR, nbg_WINDSAT, nbg_ATMS,&
+                & lconst, lmode, lmaskrs, lcld_AIRS, ncld_AIRS, ncstart_rad
 !-----------------------------------------------------------------------
 
 INTERFACE
@@ -178,26 +186,22 @@ REAL(KIND=JPRB)    :: zhook_handle
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (config)'
 
-IF (lhook) CALL dr_hook(myname,0,zhook_handle)
+IF (lhook) CALL dr_hook('VarBC_rad:config',0,zhook_handle)
 
 WRITE(nulout,'(/,a)') myname//': Configuring radiance VarBC'
 
 
 ! default settings:
 ! ----------------
+
 DO is = 0, MXSENSOR
   DO ic = 1, JPMXTOCH
     yconfig(is,ic)%nparam     = 0  
     yconfig(is,ic)%npredcs(:) = 0
     yconfig(is,ic)%zparams(:) = RMDI
     yconfig(is,ic)%llconst(:) = .false.
-! Cold start for Meteo France only DJS
-    IF(LECMWF)THEN
-      yconfig(is,ic)%ncstart    = 2
-    ELSE
-      yconfig(is,ic)%ncstart    = 0
-    ENDIF
     yconfig(is,ic)%dfgdep     = 20.0_JPRB
+    yconfig(is,ic)%qcparms    = (/999.0_JPRB,30.0_JPRB/)  ! quality control parameters
     yconfig(is,ic)%nbgstdv    = 0
     yconfig(is,ic)%lreset     = .false.
     yconfig(is,ic)%llmode     = .false. 
@@ -358,6 +362,7 @@ DO i = 1, SIZE(AIRSCHAN)
   ic = AIRSCHAN(i)
   SELECT case (ic)
   case (325:914)
+! case (325:1286)
     yconfig(msensor_AIRS, ic)%nparam = 4
     yconfig(msensor_AIRS, ic)%npredcs(1:4) = (/0,8,9,10/)
   case (1921:1928)
@@ -379,6 +384,7 @@ DO i = 1, SIZE(IASICHAN)
   ic = IASICHAN(i)
   SELECT case (ic)
   case (380:1180,1820:2200)
+! case (380:2620)
     yconfig(msensor_IASI, ic)%nparam = 4
     yconfig(msensor_IASI, ic)%npredcs(1:4) = (/0,8,9,10/)
   case default
@@ -417,6 +423,23 @@ DO ic = 1, 16
   yconfig(msensor_WINDSAT, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/) 
 ENDDO
 
+DO ic = 1, 22
+  SELECT case (ic)
+  case (1:4,16,17)
+    yconfig(msensor_ATMS, ic)%nparam = 4
+    yconfig(msensor_ATMS, ic)%npredcs(1:4) = (/0,8,9,10/)
+  case (5)
+    yconfig(msensor_ATMS, ic)%nparam = 8
+    yconfig(msensor_ATMS, ic)%npredcs(1:8) = (/0,8,9,10,15,16,17,18/)
+  case (6)
+    yconfig(msensor_ATMS, ic)%nparam = 12
+    yconfig(msensor_ATMS, ic)%npredcs(1:12) = (/0,1,2,5,6,8,9,10,15,16,17,18/)
+  case (7:15,18:22)
+    yconfig(msensor_ATMS, ic)%nparam = 8
+    yconfig(msensor_ATMS, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
+  END SELECT 
+ENDDO
+
 ! Switches by sensor:
 ! ------------------
 lbc_HIRS     = .true.    
@@ -442,7 +465,12 @@ lbc_SSMIS    = .true.
 lbc_AMSRE    = .true.
 lbc_TMI      = .true.
 lbc_WINDSAT  = .true.
+lbc_ATMS     = .true.
 lbc_RAD      = .true.
+
+! Force coldstart: (should only be activated occasionally, via namelist)
+!----------------
+lcoldstart_rad = .false. ! If this is true, then force cold-start
 
 ! Background error parameters by sensor:
 ! -------------------------------------
@@ -469,6 +497,7 @@ nbg_SSMIS    = 5000
 nbg_AMSRE    = 5000
 nbg_TMI      = 5000
 nbg_WINDSAT  = 5000
+nbg_ATMS     = 5000
 
 ! All parameters constant:
 ! -----------------------
@@ -485,6 +514,15 @@ lmaskrs = .false.
 ! AIRS VISNIR cloud cover masking:
 ! -------------------------------
 lcld_AIRS = .false.
+
+! Cold start option:
+! ------------------
+IF(LECMWF)THEN
+  ncstart_rad = CSTART_MODE
+ELSE
+  ! Meteo France
+  ncstart_rad = CSTART_ZERO
+ENDIF
 
 WRITE(nulout,'(a)') myname//': Reading namelist NAMVARBC_RAD, first iteration'
 CALL posnam(nulnam,'NAMVARBC_RAD')
@@ -513,6 +551,7 @@ IF (.NOT. lbc_SSMIS   ) yconfig(msensor_SSMIS   ,:)%nparam = 0
 IF (.NOT. lbc_AMSRE   ) yconfig(msensor_AMSRE   ,:)%nparam = 0 
 IF (.NOT. lbc_TMI     ) yconfig(msensor_TMI     ,:)%nparam = 0
 IF (.NOT. lbc_WINDSAT ) yconfig(msensor_WINDSAT ,:)%nparam = 0
+IF (.NOT. lbc_ATMS )    yconfig(msensor_ATMS    ,:)%nparam = 0
 
 yconfig(msensor_HIRS    ,:)%nbgstdv = nbg_HIRS    
 yconfig(msensor_MSU     ,:)%nbgstdv = nbg_MSU     
@@ -537,6 +576,7 @@ yconfig(msensor_SSMIS   ,:)%nbgstdv = nbg_SSMIS
 yconfig(msensor_AMSRE   ,:)%nbgstdv = nbg_AMSRE   
 yconfig(msensor_TMI     ,:)%nbgstdv = nbg_TMI     
 yconfig(msensor_WINDSAT ,:)%nbgstdv = nbg_WINDSAT     
+yconfig(msensor_ATMS    ,:)%nbgstdv = nbg_ATMS     
 
 DO is = 0, MXSENSOR
   DO ic = 1, JPMXTOCH
@@ -544,6 +584,7 @@ DO is = 0, MXSENSOR
     yconfig(is,ic)%llmode     = lmode     
     yconfig(is,ic)%llmaskrs   = lmaskrs   
     yconfig(is,ic)%llmaskcld  = lcld_AIRS
+    yconfig(is,ic)%ncstart    = ncstart_rad
   ENDDO
 ENDDO
 
@@ -553,7 +594,7 @@ WRITE(nulout,'(a)') myname//': Reading namelist NAMVARBC_RAD, second iteration'
 CALL posnam(nulnam,'NAMVARBC_RAD')
 READ(nulnam,NAMVARBC_RAD)
 
-IF (lhook) CALL dr_hook(myname,1,zhook_handle)
+IF (lhook) CALL dr_hook('VarBC_rad:config',1,zhook_handle)
 
 END SUBROUTINE config
 !-----------------------------------------------------------------------
@@ -573,11 +614,11 @@ REAL(KIND=JPRB) :: zhook_handle
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (encode_groupkey)'
 
-IF (lhook) CALL dr_hook(myname,0,zhook_handle)
+IF (lhook) CALL dr_hook('VarBC_rad:encode_groupkey',0,zhook_handle)
 
 WRITE(cdkey,'(3(i0,x))') kbufrid, ksensor, kchannl
 
-IF (lhook) CALL dr_hook(myname,1,zhook_handle)
+IF (lhook) CALL dr_hook('VarBC_rad:encode_groupkey',1,zhook_handle)
 
 END SUBROUTINE encode_groupkey
 !-----------------------------------------------------------------------
@@ -597,11 +638,11 @@ REAL(KIND=JPRB) :: zhook_handle
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (decode_groupkey)'
 
-IF (lhook) CALL dr_hook(myname,0,zhook_handle)
+IF (lhook) CALL dr_hook('VarBC_rad:decode_groupkey',0,zhook_handle)
 
 READ(cdkey,*) kbufrid, ksensor, kchannl
 
-IF (lhook) CALL dr_hook(myname,1,zhook_handle)
+IF (lhook) CALL dr_hook('VarBC_rad:decode_groupkey',1,zhook_handle)
 
 END SUBROUTINE decode_groupkey
 !-----------------------------------------------------------------------
@@ -624,7 +665,7 @@ REAL(KIND=JPRB)    :: zhook_handle
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (groupdescr)'
 
-IF (lhook) CALL dr_hook(myname,0,zhook_handle)
+IF (lhook) CALL dr_hook('VarBC_rad:groupdescr',0,zhook_handle)
 
 CALL decode_groupkey (cdkey, ibufrid, isensor, ichannl)
 
@@ -648,7 +689,7 @@ IF (LEN(cdescr)<ilen) CALL ABOR1(myname//': Increase string length')
 
 cdescr(1:ilen) = cldesc
 
-IF (lhook) CALL dr_hook(myname,1,zhook_handle)
+IF (lhook) CALL dr_hook('VarBC_rad:groupdescr',1,zhook_handle)
 
 END SUBROUTINE groupdescr
 !-----------------------------------------------------------------------
@@ -682,7 +723,7 @@ REAL(KIND=JPRB)    :: zhook_handle
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (find_groups)'
 
-IF (lhook) CALL dr_hook(myname,0,zhook_handle)
+IF (lhook) CALL dr_hook('VarBC_rad:find_groups',0,zhook_handle)
 
 WRITE(nulout,'(a)') myname//': Looking for radiance data groups..'
 
@@ -719,7 +760,7 @@ IF (ins>0) THEN
 
 ENDIF
 
-IF (lhook) CALL dr_hook(myname,1,zhook_handle)
+IF (lhook) CALL dr_hook('VarBC_rad:find_groups',1,zhook_handle)
 
 END SUBROUTINE find_groups
 !-----------------------------------------------------------------------------
@@ -751,7 +792,7 @@ REAL(KIND=JPRB)    :: zhook_handle
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (get_min)'
 
-IF (lhook) CALL dr_hook(myname,0,zhook_handle)
+IF (lhook) CALL dr_hook('VarBC_rad:get_min',0,zhook_handle)
 
 CALL decode_groupkey (cdkey, ibufrid, isensor, ichannl)
 
@@ -770,7 +811,7 @@ pdfgdep    = yconfig(isensor,ichannl)%dfgdep
 ldmaskrs   = yconfig(isensor,ichannl)%llmaskrs
 ldmaskld   = yconfig(isensor,ichannl)%llmaskcld
 
-IF (lhook) CALL dr_hook(myname,1,zhook_handle)
+IF (lhook) CALL dr_hook('VarBC_rad:get_min',1,zhook_handle)
 
 END SUBROUTINE get_min
 !-----------------------------------------------------------------------------
@@ -791,7 +832,7 @@ CHARACTER(LEN=*), PARAMETER :: myname = modname//' (find_sensors)'
 
 #include "openmp_obs.h"
 
-IF (lhook) CALL dr_hook(myname,0,zhook_handle)
+IF (lhook) CALL dr_hook('VarBC_rad:find_sensors',0,zhook_handle)
 
 WRITE(nulout,'(a)') &
  &   myname//': Checking ODB for available bufrid/sensor combinations'
@@ -823,13 +864,13 @@ kns = ic
 
 CALL putdb('GETSATID', 0, iret, info, 0, zinfo, 0)
 
-IF (lhook) CALL dr_hook(myname,1,zhook_handle)
+IF (lhook) CALL dr_hook('VarBC_rad:find_sensors',1,zhook_handle)
 
 END SUBROUTINE find_sensors
 !-----------------------------------------------------------------------------
 
 SUBROUTINE get_predictors ( cdkey, knparam, &
-                          & kpredcs, pparams, ldreset, ldmode, kcstart, pdfgdep)
+                          & kpredcs, pparams, ldreset, ldmode, kcstart, pdfgdep, pqcparms)
 
 ! Return list of predictors, a-priori parameter values, ..
  
@@ -839,13 +880,14 @@ LOGICAL           , INTENT(OUT) :: ldreset, ldmode
 INTEGER(KIND=JPIM), INTENT(OUT) :: kpredcs(jpmxnp)
 REAL(KIND=JPRB)   , INTENT(OUT) :: pparams(jpmxnp)
 REAL(KIND=JPRB)   , INTENT(OUT) :: pdfgdep
+REAL(KIND=JPRB)   , INTENT(OUT) :: pqcparms(jpmxnqc)
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (get_predictors)'
 
 INTEGER(KIND=JPIM) :: ibufrid, isensor, ichannl
 REAL(KIND=JPRB)    :: zhook_handle
 
-IF (lhook) CALL dr_hook(myname,0,zhook_handle)
+IF (lhook) CALL dr_hook('VarBC_rad:get_predictors',0,zhook_handle)
 
 CALL decode_groupkey (cdkey, ibufrid, isensor, ichannl)
 
@@ -861,6 +903,7 @@ IF ( (isensor>=0 .AND. isensor<=MXSENSOR) .AND. &
   ldreset = yconfig(isensor,ichannl)%lreset
   ldmode  = yconfig(isensor,ichannl)%llmode
   pdfgdep = yconfig(isensor,ichannl)%dfgdep
+  pqcparms(1:jpmxnqc)= yconfig(isensor,ichannl)%qcparms(1:jpmxnqc)
 
 ELSE
 
@@ -869,7 +912,7 @@ ELSE
 
 ENDIF
 
-IF (lhook) CALL dr_hook(myname,1,zhook_handle)
+IF (lhook) CALL dr_hook('VarBC_rad:get_predictors',1,zhook_handle)
 
 END SUBROUTINE get_predictors
 !-----------------------------------------------------------------------------
@@ -900,7 +943,7 @@ CHARACTER(LEN=*), PARAMETER :: myname = modname//' (set_varbcix)'
 
 #include "openmp_obs.h"
 
-IF (lhook) CALL dr_hook(myname,0,zhook_handle)
+IF (lhook) CALL dr_hook('VarBC_rad:set_varbcix',0,zhook_handle)
 
 WRITE (nulout,'(/,a)') myname//': Setting VarBC group indices (varbc_ix@body) in ODB'
 
@@ -931,7 +974,7 @@ ENDDO
 
 CALL PUTDB('VARBC_RAD',0,iret,info,0,zinfo,0)
 
-IF (lhook) CALL dr_hook(myname,1,zhook_handle)
+IF (lhook) CALL dr_hook('VarBC_rad:set_varbcix',1,zhook_handle)
 
 END SUBROUTINE set_varbcix
 !-----------------------------------------------------------------------------

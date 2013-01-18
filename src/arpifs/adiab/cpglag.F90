@@ -23,11 +23,10 @@ SUBROUTINE CPGLAG(CDCONF,KNUMB,KNUMG,KBL,&
 !        CDCONF        : configuration of work
 !        KNUMB         : number of elements of arrays for which computations
 !                        are performed (used in message passing version)
+!        YDGSGEOM      : Grid point geometry.
+!        YDOROG        : Orography arrays.
 !        PGMV          : "t-dt" and "t" GMV upper air variables.
 !        PGMVS         : "t-dt" and "t" GMV surface variables.
-!        PGM           : mapping factor.
-!        POROG         : surface orography.
-!        POROGL,POROGM : grad'(surface orography).
 !        PB2           : "SLB2" second buffer.
 !        PGFLT1        : "t+dt" GFL variables.
 !        PGMVT1        : "t+dt" GMV upper air variables.
@@ -101,10 +100,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMG
 INTEGER(KIND=JPIM),INTENT(IN)    :: KBL
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(NPROMA) 
+TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
+TYPE(TOROG)       ,INTENT(IN)    :: YDOROG
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB2(NPROMA,NFLDSLB2) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM) 
@@ -179,13 +176,13 @@ IF (LNHDYN .AND. LSLAG .AND. NVDVAR==4 .AND. ND4SYS==2 .AND. &
   ALLOCATE(ZOROGL_SR(NPROMA))
   ALLOCATE(ZOROGM_SR(NPROMA))
 
-  ZOROGL_SR(IST:IEND)=PGM(IST:IEND)*POROGL(IST:IEND)
-  ZOROGM_SR(IST:IEND)=PGM(IST:IEND)*POROGM(IST:IEND)
+  ZOROGL_SR(IST:IEND)=YDGSGEOM%GM(IST:IEND)*YDOROG%OROGL(IST:IEND)
+  ZOROGM_SR(IST:IEND)=YDGSGEOM%GM(IST:IEND)*YDOROG%OROGM(IST:IEND)
 
   ! * Compute a diagnostic value of NHX(t+dt) via GNHX.
   CALL GNHX( &
    ! --- INPUT -------------------------------------------------
-   & NPROMA,IST,IEND,POROG,ZOROGL_SR,ZOROGM_SR, &
+   & NPROMA,IST,IEND,YDOROG%OROG,ZOROGL_SR,ZOROGM_SR, &
    & PGMVT1S(1,YT1%MSP),PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM), &
    & PGMVT1(1,1,YT1%MT),PGMV(1,1,YT0%MTL),PGMV(1,1,YT0%MTM), &
    & PGFLT1(1,1,YQ%MP1),PGFL(1,1,YQ%MPL),PGFL(1,1,YQ%MPM), &
@@ -232,7 +229,7 @@ ENDIF
 !             ------
 !*       5.0  Store trajectory of T and Q at t+dt 
 
-IF (LSPRT .AND. LTRAJSAVE .AND. LTRAJSLAG .AND. NTRSLTYPE==2) THEN
+IF (LSLAG.AND.LSPRT .AND. LTRAJSAVE .AND. LTRAJSLAG .AND. NTRSLTYPE==2) THEN
   CALL ADD_TRAJ_SLAG(PGMVT1(1,1,YT1%MT),PGFLT1(1,1,YQ%MP1),NSTEP,KBL,IST,IEND)
 ENDIF
 
@@ -300,8 +297,8 @@ ENDIF
 IF(LLSTR) THEN
   DO JLEV=1,NFLEVG
     DO JROF=IST,IEND
-      PGMVT1(JROF,JLEV,YT1%MU) = PGMVT1(JROF,JLEV,YT1%MU)/PGM(JROF)
-      PGMVT1(JROF,JLEV,YT1%MV) = PGMVT1(JROF,JLEV,YT1%MV)/PGM(JROF)
+      PGMVT1(JROF,JLEV,YT1%MU) = PGMVT1(JROF,JLEV,YT1%MU)/YDGSGEOM%GM(JROF)
+      PGMVT1(JROF,JLEV,YT1%MV) = PGMVT1(JROF,JLEV,YT1%MV)/YDGSGEOM%GM(JROF)
     ENDDO
   ENDDO
 ENDIF

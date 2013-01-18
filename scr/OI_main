@@ -15,11 +15,10 @@ trap "Trapbody $WDIR ; exit 1" 0
 
 set -x
 
-if [ "$SODA" == "yes" ]; then
   log="LISTING_SODA.txt"
-else
-  log="LISTING_OUTPUT.txt"
-fi
+
+# Link Ecoclimap cover files
+ln -sf $HM_CLDATA/PGD/*.bin .
 
 # Fetch first_guess and result from CANARI
 ln -s $WRK/first_guess          FG_OI_MAIN
@@ -85,11 +84,7 @@ Cat_logs OPTIONS.nam
 # Run OI_MAIN
 #
 export DR_HOOK_NOT_MPI=1
-if [ "$SODA" == "yes" ]; then
-  $MPPEXEC $BINDIR/SODA
-else
-  $MPPEXEC $BINDIR/OI_MAIN
-fi
+$MPPEXEC $BINDIR/SODA
 
 Cat_logs $log
 

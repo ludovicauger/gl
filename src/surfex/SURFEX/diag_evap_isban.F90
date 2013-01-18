@@ -50,8 +50,7 @@ USE MODD_DIAG_EVAP_ISBA_n,    ONLY : LSURF_EVAP_BUDGET, LSURF_BUDGETC,  &
                                        XIFLOOD, XIFLOODC,                 &
                                        XPFLOOD, XPFLOODC,                 &
                                        XLE_FLOOD, XLE_FLOODC,             &
-                                       XLEI_FLOOD, XLEI_FLOODC, XICEFLUXC,&
-                                       XRRVEGC  
+                                       XLEI_FLOOD, XLEI_FLOODC, XICEFLUXC
 !
 USE MODD_DIAG_ISBA_n,         ONLY : XSWDC, XSWUC, XLWDC, XLWUC, XFMUC, XFMVC
 !

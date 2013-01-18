@@ -59,9 +59,11 @@ if [ $NAMELIST == ALL ] ; then
  SURFEX_PREP=${SURFEX_PREP-no}
  SIMULATION_TYPE=${SIMULATION_TYPE-nwp}        # nwp|climate
  INLINE_FULLPOS=${INLINE_FULLPOS-no}	
- LFPOS=${LFPOS-.FALSE.}	                       # .FALSE.|.TRUE.
+ NFPOS=${NFPOS-0}	                       # .FALSE.|.TRUE.
  L_GATHERV_WRGP=${L_GATHERV_WRGP-.FALSE.}      # .FALSE.|.TRUE.
  CROUGH=${CROUGH-"'Z01D'"}                     # "'Z01D'"|"'BE04'"
+ TSTEP=${TSTEP-60}
+ SURFEX_PREP=${SURFEX_PREP-no}
 
 else
  LMPOFF=${LMPOFF-.FALSE.}

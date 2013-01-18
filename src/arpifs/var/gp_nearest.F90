@@ -32,6 +32,7 @@ SUBROUTINE GP_NEAREST(PLATOBS,PLONOBS,KSATOBS,KSEQNO,KLEN,KSTREAM1D)
 !     J.Hague       : 12-Jul-2005  Mass library calls added
 !     A.Geer        : 26-Feb-2007  Multiple sensors
 !     A.Geer        : 12-Nov-2007  Minor code tidying
+!     G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TCSGLEG
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -39,7 +40,7 @@ USE YOMMP    , ONLY : MYPROC, NFRSTLAT,NLSTLAT,NPTRFRSTLAT,&
                &  NSTA,NONL,NGPSET2PE
 USE YOMGEM   , ONLY : NLOENG, NGPTOT
 USE YOMCT0   , ONLY : NPROC, N_REGIONS, N_REGIONS_NS
-USE YOMLEG   , ONLY : RLATIG
+USE YOMLEG   , ONLY : YRCSGLEG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : RPI, RA
 USE MPL_MODULE, ONLY: MPL_SEND, MPL_RECV, MPL_BARRIER, MPL_BROADCAST
@@ -180,8 +181,8 @@ DO JOBS = 1,OB_COUNT(MYPROC)
 
   ! Loop through each distributed memory region of the globe
   DO JA=1,N_REGIONS_NS
-    IF(RLATIG(NLSTLAT(JA)) <= (PLATOBS(JOBS)+ZLIMIT_DEG)  &
-    &            .AND. (PLATOBS(JOBS)-ZLIMIT_DEG) <=RLATIG(NFRSTLAT(JA))) THEN
+    IF(YRCSGLEG%RLATIG(NLSTLAT(JA)) <= (PLATOBS(JOBS)+ZLIMIT_DEG)  &
+    &            .AND. (PLATOBS(JOBS)-ZLIMIT_DEG) <=YRCSGLEG%RLATIG(NFRSTLAT(JA))) THEN
       IGLOFF=NPTRFRSTLAT(JA)-1 
       DO JB=1,N_REGIONS(JA)
         IPE=NGPSET2PE(JA,JB)
@@ -190,7 +191,7 @@ DO JOBS = 1,OB_COUNT(MYPROC)
         ! Latitude loop
         DO JLATL = 1,NLSTLAT(JA)-NFRSTLAT(JA)+1
           JLAT=JLATL+NFRSTLAT(JA)-1
-          ZLAT = RLATIG(JLAT)
+          ZLAT = YRCSGLEG%RLATIG(JLAT)
           ZCOS_GP_LAT = COS(ZLAT)
           ZSIN_GP_LAT = SIN(ZLAT)
           ZDPISNL = 2.0_JPRB*RPI/REAL(NLOENG(JLAT),JPRB)

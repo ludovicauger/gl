@@ -13,7 +13,6 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  USE typez,     ONLY : geometry,gribkey
  USE griblist,  ONLY : glist,lgribprint,lgribinfo,                      &
                        soft_check_key,print_geo,print_gribkey
- USE spectral , ONLY : lnoextz
  USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,        &
                        int_print,missing_data
  USE namelist_control, ONLY : outgeo,readkey,order,climate_file,        &
@@ -60,11 +59,6 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  IF (printlev > 0 ) THEN
     WRITE(6,*)'Climate geometry:'
     CALL print_geo(climgeo)
- ENDIF
- IF(climgeo%nlon_e > 0 .OR. climgeo%nlat_e > 0) THEN
-   LNOEXTZ = .FALSE.
- ELSE
-   LNOEXTZ = .TRUE.
  ENDIF
 
  !
@@ -209,13 +203,8 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  ! Do not interpolate the extention zone
  !
  intpgeo = outgeo
- IF(LNOEXTZ) THEN
-   intpgeo%nlon = outgeo%nlon
-   intpgeo%nlat = outgeo%nlat
- ELSE
-   intpgeo%nlon = outgeo%nlon - outgeo%nlon_e
-   intpgeo%nlat = outgeo%nlat - outgeo%nlat_e
- ENDIF
+ intpgeo%nlon = outgeo%nlon - outgeo%nlon_e
+ intpgeo%nlat = outgeo%nlat - outgeo%nlat_e
 
  ! Setup the interpolation weights
  ALLOCATE(ltmp(ingeo%nlon,ingeo%nlat))

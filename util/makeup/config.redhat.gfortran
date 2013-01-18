@@ -1,10 +1,12 @@
 # File: config.redhat.gfortran
 #
 # Linux PC with GNU 4.4 compilers
-#
+# Lapack & Blas taken from ACML 4.4.0 (freely downloadable)
 #
 
-NPES=6
+NETCDF_CONFIG_OPTS=CPPFLAGS="-DgFortran -Uf2cFortran"
+
+NPES=2
 
 BYTESWAPIO=-fconvert=big-endian
 
@@ -14,12 +16,13 @@ FOPT=-O3 -fbacktrace -fno-second-underscore
 
 COPT=-O3 -rdynamic
 
-DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DUSE_SAMIO -DNO_CURSES -DFA=fa -DLFI=lfi
+DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DUSE_SAMIO -DNO_CURSES \
+     -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt
 
-CC=gcc44 -g -fopenmp
+CC=gcc -g -fopenmp
 CCFLAGS=$(COPT) $(DEFS)
 
-FC=gfortran44 -g -fopenmp
+FC=gfortran -g -fopenmp
 FCFLAGS=$(FOPT) $(DEFS) $(BYTESWAPIO)
 
 FCFREE=-ffree-form
@@ -33,7 +36,7 @@ LDFLAGS=-Wl,-M -Wl,-export-dynamic
 
 MPIDIR=/home/sbs/mpich2-install
 
-SYSLIBS=-L/home/sbs/lapack -llapack -lblas -L$(MPIDIR)/lib -lmpich -lmpl
+SYSLIBS=-Wl,-rpath=/home/sbs/copt/acml4.4.0/gfortran64_mp/lib -L/home/sbs/copt/acml4.4.0/gfortran64_mp/lib -lacml_mp -lacml_mv -lgfortran -L$(MPIDIR)/lib -lmpich -lmpl
 
 RANLIB=ranlib
 
@@ -43,7 +46,7 @@ POSTSEARCH=-Wl,--end-group
 #YACCLEX_LIBS=-ly -lm
 YACCLEX_LIBS=-lm
 
-LDCC=gcc44 -O3 -DLINUX
+LDCC=gcc -O3 -DLINUX
 
 # util/auxlibs/{rgb, gribex, bufr}
 

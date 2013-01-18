@@ -1,6 +1,5 @@
 !*
 !     ------------------------------------------------------------------
-#ifdef DOC
 
 !     This COMDECK includes the Thermodynamical functions for the cy39
 !       ECMWF Physics package.
@@ -28,11 +27,9 @@
 !                NO CONSIDERATION OF MIXED PHASES
 
 !     *****************************************************************
-#endif
 REAL(KIND=JPRB) :: FOEDELTA
 REAL(KIND=JPRB) :: PTARE
 FOEDELTA (PTARE) = MAX (0.0_JPRB,SIGN(1.0_JPRB,PTARE-RTT))
-#ifdef DOC
 
 !                  FOEDELTA = 1    water
 !                  FOEDELTA = 0    ice
@@ -41,7 +38,6 @@ FOEDELTA (PTARE) = MAX (0.0_JPRB,SIGN(1.0_JPRB,PTARE-RTT))
 
 !     Pressure of water vapour at saturation
 !        INPUT : PTARE = TEMPERATURE
-#endif
 REAL(KIND=JPRB) :: FOEEW,FOEDE,FOEDESU,FOELH,FOELDCP
 FOEEW ( PTARE ) = R2ES*EXP (&
   &(R3LES*FOEDELTA(PTARE)+R3IES*(1.0_JPRB-FOEDELTA(PTARE)))*(PTARE-RTT)&
@@ -60,7 +56,6 @@ FOELH ( PTARE ) =&
 
 FOELDCP ( PTARE ) = &
          &FOEDELTA(PTARE)*RALVDCP + (1.0_JPRB-FOEDELTA(PTARE))*RALSDCP
-#ifdef DOC
 
 !     *****************************************************************
 
@@ -75,16 +70,13 @@ FOELDCP ( PTARE ) = &
 !                       0 < FOEALFA < 1      mixed phase
 
 !               INPUT : PTARE = TEMPERATURE
-#endif
 REAL(KIND=JPRB) :: FOEALFA
 FOEALFA (PTARE) = MIN(1.0_JPRB,((MAX(RTICE,MIN(RTWAT,PTARE))-RTICE)&
  &*RTWAT_RTICE_R)**2) 
 
-#ifdef DOC
 
 !     Pressure of water vapour at saturation
 !        INPUT : PTARE = TEMPERATURE
-#endif
 REAL(KIND=JPRB) :: FOEEWM,FOEDEM,FOELDCPM,FOELHM,FOE_DEWM_DT
 FOEEWM ( PTARE ) = R2ES *&
      &(FOEALFA(PTARE)*EXP(R3LES*(PTARE-RTT)/(PTARE-R4LES))+&
@@ -105,16 +97,13 @@ FOELDCPM ( PTARE ) = FOEALFA(PTARE)*RALVDCP+&
 FOELHM ( PTARE ) =&
          &FOEALFA(PTARE)*RLVTT+(1.0_JPRB-FOEALFA(PTARE))*RLSTT
 
-#ifdef DOC
 
 !     Temperature normalization for humidity background change of variable
 !        INPUT : PTARE = TEMPERATURE
-#endif
 REAL(KIND=JPRB) :: FOETB
 FOETB ( PTARE )=FOEALFA(PTARE)*R3LES*(RTT-R4LES)*(1.0_JPRB/(PTARE-R4LES)**2)+&
              &(1.0_JPRB-FOEALFA(PTARE))*R3IES*(RTT-R4IES)*(1.0_JPRB/(PTARE-R4IES)**2)
 
-#ifdef DOC
 !     ------------------------------------------------------------------
 !     *****************************************************************
 
@@ -129,16 +118,13 @@ FOETB ( PTARE )=FOEALFA(PTARE)*R3LES*(RTT-R4LES)*(1.0_JPRB/(PTARE-R4LES)**2)+&
 !                       0 < FOEALFCU < 1      mixed phase
 
 !               INPUT : PTARE = TEMPERATURE
-#endif
 REAL(KIND=JPRB) :: FOEALFCU 
 FOEALFCU (PTARE) = MIN(1.0_JPRB,((MAX(RTICECU,MIN(RTWAT,PTARE))&
 &-RTICECU)*RTWAT_RTICECU_R)**2) 
 
-#ifdef DOC
 
 !     Pressure of water vapour at saturation
 !        INPUT : PTARE = TEMPERATURE
-#endif
 REAL(KIND=JPRB) :: FOEEWMCU,FOEDEMCU,FOELDCPMCU,FOELHMCU
 FOEEWMCU ( PTARE ) = R2ES *&
      &(FOEALFCU(PTARE)*EXP(R3LES*(PTARE-RTT)/(PTARE-R4LES))+&
@@ -153,7 +139,6 @@ FOELDCPMCU ( PTARE ) = FOEALFCU(PTARE)*RALVDCP+&
 FOELHMCU ( PTARE ) =&
          &FOEALFCU(PTARE)*RLVTT+(1.0_JPRB-FOEALFCU(PTARE))*RLSTT
 !     ------------------------------------------------------------------
-#ifdef DOC
 
 !     Pressure of water vapour at saturation
 !     This one is for the WMO definition of saturation, i.e. always
@@ -164,7 +149,6 @@ FOELHMCU ( PTARE ) =&
 !     FOEEICE always respect to ice 
 !     (could use FOEEW and FOEEWMO, but naming convention unclear)
 
-#endif
 REAL(KIND=JPRB) :: FOEEWMO, FOEELIQ, FOEEICE 
 FOEEWMO( PTARE ) = R2ES*EXP(R3LES*(PTARE-RTT)/(PTARE-R4LES))
 FOEELIQ( PTARE ) = R2ES*EXP(R3LES*(PTARE-RTT)/(PTARE-R4LES))

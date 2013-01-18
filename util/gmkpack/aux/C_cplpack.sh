@@ -46,7 +46,7 @@ for vob in $(cut -d "/" -f1 $1 | sort -u) ; do
   CplOpts="$FLAGS $(env | grep "^${OPTVOB}=" | cut -d"=" -f2-)"
   for file in $(grep "^${vob}/" $1) ; do
     base=$(basename $file)
-    echo "${CplOpts} ${ICS_ECHO_INCDIR}${branch}/${file}"
+    echo "${CplOpts} ${ICS_ECHO_INCDIR} ${branch}/${file}"
     \ln -s $MKTOP/$branch/$file $base
     $CplOpts $ICS_INCPATH $base
     \rm -f $base

@@ -16,6 +16,7 @@ USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 !       (d) ECMA    -> ECMA update (after "bufr2odb" also known as "mergeodb"-step)
 !
 ! E. Sevault 18-May-2009 : SX9 compiler de-optimisation for safety reasons.
+! P. Marguinaud 07-Nov-2012 : Add final Call to MPL_END
 !
 USE odb_module
 USE mpl_module
@@ -100,5 +101,7 @@ else
   CALL abortdb('ODBTOOLS','Unrecognized tool "'//trim(clstr(ipos:))//'"',ipos)
 endif
 IF (LHOOK) CALL DR_HOOK('ODBTOOLS',1,ZHOOK_HANDLE)
+
+CALL MPL_END ()
 
 END PROGRAM odbtools

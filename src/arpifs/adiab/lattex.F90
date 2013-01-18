@@ -606,15 +606,15 @@ IF (LNHDYN) THEN
         DO JROF=KST,KPROF
           ZWT0(JROF)=PEVEL(JROF,JLEV)*PRDELP(JROF,JLEV)
         ENDDO
-        ZMBF(JLEV)=-VBF(JLEV)
+        ZMBF(JLEV)=-YRVAB%VBF(JLEV)
       ELSE
         DO JROF=KST,KPROF
           ZWT0(JROF)=0.5_JPRB*(PEVEL(JROF,JLEV)&
            & +PEVEL(JROF,JLEV-1))*PRDELP(JROF,JLEV)
         ENDDO
-        ZMBF(JLEV)=-0.5_JPRB*(VBH(JLEV)+VBH(JLEV-1))
+        ZMBF(JLEV)=-0.5_JPRB*(YRVAB%VBH(JLEV)+YRVAB%VBH(JLEV-1))
       ENDIF
-      ZMDELB(JLEV)=-VDELB(JLEV)
+      ZMDELB(JLEV)=-YRVAB%VDELB(JLEV)
       ! Probably something to add later here for deep-layer equations.
       DO JROF=KST,KPROF
         ZMOY1SPD(JROF,JLEV)=ZMOY1SPD(JROF,JLEV)+&

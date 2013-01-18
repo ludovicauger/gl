@@ -40,6 +40,7 @@ SUBROUTINE ECOSJR
 !      02-04-23 : C. Fischer phase with cy25
 !      03-04-08 : C. Fischer phase with cy26
 !      V. Guidard    01-Apr-2004 bugfix on FUVB
+!      K. Yessad (jul 2011): report COSJR bugfix introduced in CY37R3.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -157,7 +158,7 @@ DO JMLOC=1,NUMP
       ZVOR=-RLEPINM(IMN)*SIDELP(ILEV)/2.0_JPRB
       ZDIV=-RLEPINM(IMN)*SIDELP(ILEV)/2.0_JPRB
       ZT  =RCPD*SIDELP(ILEV)/SITR/2.0_JPRB
-      ZQ=COENEWQTERM**( (RLVTT**2)/(RCPD*SITR) )&
+      ZQ=COENEWQTERM*( (RLVTT**2)/(RCPD*SITR) )&
        & *SIDELP(ILEV)/2.0_JPRB
 !               Jr & gradJr, Vorticity
       Z=ZVOR*(SPVOR(JLEV,ISP))**2

@@ -3,19 +3,12 @@ SUBROUTINE SUMCC(KULOUT)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOEPHY   , ONLY : LECURR   ,LE4ALB   ,LELAIV
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMMCC   , ONLY : N923     ,NCLIMTOT ,NCLIMR   ,NCLIGC   ,NCLIAER, &
- & NDIFC    ,NJDCR    ,NP1      ,NP2      ,CLIMR    ,&
+USE YOMLUN   , ONLY : NULNAM
+USE YOMMCC   , ONLY : N923     ,&
  & NOACOMM  ,LMCC01   ,LMCC02   ,LMCC03   ,LMCC04   ,&
  & LMCCEC   ,LMCCIEC  ,LMCCICEIC,&
- & LMCC05   ,NFRCPL   ,LCURR    ,LGELATO
-USE YOMCT0   , ONLY : NSTOP    ,NFRCO     ,NPRINTLEV,LALLOPR
-USE YOMDYN   , ONLY : TSTEP
-USE YOMGEM   , ONLY : NGPTOT
-USE YOMMP    , ONLY : MYPROC
-USE YOMCOM  , ONLY :  SSTMSK   ,OMLDTH   ,GTTLIN   ,SSTPRE
-USE YOM_YGFL , ONLY : NACTAERO
+ & LMCC05   ,NFRCPL   ,LCURR    ,LGELATO  ,LMCC01_MSE
+USE YOMCT0   , ONLY : NSTOP     ,NFRCO
 
 !**** *SUMCC* * - ROUTINE TO INITIALIZE SWITCHES FOR THE CLIMATE VERSION
 
@@ -66,15 +59,11 @@ USE YOM_YGFL , ONLY : NACTAERO
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
-INTEGER(KIND=JPIM)               :: IOPROC, ISTEP, ITIM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-LOGICAL    :: LLP
 
 !      ----------------------------------------------------------------
 
-#include "inicou.intfb.h"
 #include "posnam.intfb.h"
-#include "sucom.intfb.h"
 
 #include "nammcc.h"
 
@@ -96,9 +85,10 @@ LMCCEC = .FALSE.
 LMCCIEC= .TRUE.
 LMCCICEIC = .FALSE.
 N923 = 0
-NCLIGC=-999
 NOACOMM=2
 NFRCPL=999999
+LCURR=.FALSE.
+LGELATO=.FALSE.
 LMCC01_MSE = .FALSE.
 
 !      ----------------------------------------------------------------
@@ -114,199 +104,10 @@ IF (NFRCPL <= 0) THEN
   NFRCPL=NSTOP+1
   WRITE(KULOUT,*) ' IN SUMCC, NFRCPL REPLACED BY : ',NFRCPL
 ENDIF
-LLP = NPRINTLEV >= 1.OR. LALLOPR
-IF(LMCC05.AND.NFRCPL <= NSTOP) THEN
-  ALLOCATE(OMLDTH(NGPTOT))
-  IF(LLP)WRITE(KULOUT,9) 'OMLDTH    ',SIZE(OMLDTH),SHAPE(OMLDTH)
-  ALLOCATE(GTTLIN(NGPTOT))
-  IF(LLP)WRITE(KULOUT,9) 'GTTLIN    ',SIZE(GTTLIN),SHAPE(GTTLIN)
-  ALLOCATE(SSTPRE(NGPTOT))
-  IF(LLP)WRITE(KULOUT,9) 'SSTPRE    ',SIZE(SSTPRE),SHAPE(SSTPRE)
-  ALLOCATE(SSTMSK(NGPTOT))
-  IF(LLP)WRITE(KULOUT,9) 'SSTMSK    ',SIZE(SSTMSK),SHAPE(SSTMSK)
-ENDIF
-! To initialize the YOMCOM common used by the COM coupling.
-
-IF (LMCCEC) THEN  !BOUNDARY CONDITIONS UPDATED BY ECMWF ROUTINES
+IF (LMCCEC) THEN
   NFRCPL=NFRCO
-  IF (LMCC04) THEN !OASIS COUPLER ACTIVE IN ECMWF ROUTINES
-    IF((.not.LE4ALB) .and. (.not.LELAIV) .and. (.not.LECURR) ) THEN !NO( MODIS albedo + variable LAI + ocean current)
-        NCLIMTOT=3
-        NCLIMR=1
-        NCLIGC(1)=174
-        NCLIGC(2)=139
-        NCLIGC(3)=31
-     ENDIF
-    IF((.not.LE4ALB) .and. (.not.LELAIV) .and. (LECURR) ) THEN !NO( MODIS albedo + variable LAI) + ocean current
-        NCLIMTOT=5
-        NCLIMR=1
-        NCLIGC(1)=174
-        NCLIGC(2)=139
-        NCLIGC(3)=31
-        NCLIGC(4)=131
-        NCLIGC(5)=132
-     ENDIF
-    IF((LE4ALB) .and. (.not.LELAIV) .and. (.not.LECURR) ) THEN ! MODIS albedo + No(variable LAI + ocean current)
-        NCLIMTOT=7
-        NCLIMR=5
-        NCLIGC(1)=174
-        NCLIGC(2)=15
-        NCLIGC(3)=16
-        NCLIGC(4)=17
-        NCLIGC(5)=18
-        NCLIGC(6)=139
-        NCLIGC(7)=31
-    ENDIF
-    IF((.not.LE4ALB) .and. (LELAIV) .and. (.not.LECURR) ) THEN ! variable LAI  + No(MODIS albedo + ocean current)
-        NCLIMTOT=5
-        NCLIMR=3
-        NCLIGC(1)=174
-        NCLIGC(2)=139
-        NCLIGC(3)=31
-        NCLIGC(4)=66
-        NCLIGC(5)=67
-    ENDIF
-    IF((LE4ALB) .and. (.not.LELAIV) .and. (LECURR) ) THEN !No variable LAI  + (MODIS albedo + ocean current)
-        NCLIMTOT=9
-        NCLIMR=5
-        NCLIGC(1)=174
-        NCLIGC(2)=15
-        NCLIGC(3)=16
-        NCLIGC(4)=17
-        NCLIGC(5)=18
-        NCLIGC(6)=139
-        NCLIGC(7)=31
-        NCLIGC(8)=131
-        NCLIGC(9)=132
-    ENDIF
-    IF((LE4ALB) .and. (LELAIV) .and. (.not.LECURR) ) THEN !( variable LAI  + MODIS albedo) + No ocean current
-        NCLIMTOT=9
-        NCLIMR=7
-        NCLIGC(1)=174
-        NCLIGC(2)=15
-        NCLIGC(3)=16
-        NCLIGC(4)=17
-        NCLIGC(5)=18
-        NCLIGC(6)=66
-        NCLIGC(7)=67
-        NCLIGC(8)=139
-        NCLIGC(9)=31
-    ENDIF
-    IF((.not.LE4ALB) .and. (LELAIV) .and. (LECURR) ) THEN !(variable LAI  + ocean current) + No MODIS albedo 
-        NCLIMTOT=7
-        NCLIMR=3
-        NCLIGC(1)=174
-        NCLIGC(2)=66
-        NCLIGC(3)=67
-        NCLIGC(4)=139
-        NCLIGC(5)=31
-        NCLIGC(6)=131
-        NCLIGC(7)=132
-    ENDIF
-    IF((LE4ALB) .and. (LELAIV) .and. (LECURR) ) THEN ! variable LAI  + MODIS albedo +  ocean current
-        NCLIMTOT=11
-        NCLIMR=7
-        NCLIGC(1)=174
-        NCLIGC(2)=15
-        NCLIGC(3)=16
-        NCLIGC(4)=17
-        NCLIGC(5)=18
-        NCLIGC(6)=66
-        NCLIGC(7)=67
-        NCLIGC(8)=139
-        NCLIGC(9)=31
-        NCLIGC(10)=131
-        NCLIGC(11)=132
-    ENDIF
-    IF (NACTAERO > 0 ) THEN
-      NCLIAER(1) =210052
-      NCLIAER(2) =210053
-      NCLIAER(3) =210054
-      NCLIAER(4) =210031
-      NCLIAER(5) =210032
-      NCLIAER(6) =210033
-      NCLIAER(7) =210034
-      NCLIAER(8) =210035
-      NCLIAER(9) =210036
-      NCLIAER(10)=210037
-      NCLIAER(11)=210038
-      NCLIAER(12)=210039
-      NCLIAER(13)=210040
-      NCLIAER(14)=210041
-      NCLIAER(15)=210042
-    ENDIF
-
-  ELSE  !OASIS COUPLER NOT ACTIVE IN ECMWF ROUTINES
-    IF((.not.LE4ALB) .and. (.not.LELAIV)) THEN !NO( MODIS albedo + variable LAI)
-        NCLIMR=3
-        NCLIMTOT=NCLIMR
-        NCLIGC(1)=31
-        NCLIGC(2)=139
-        NCLIGC(3)=174
-     ENDIF
-    IF((LE4ALB) .and. (.not.LELAIV)) THEN ! MODIS albedo + No(variable LAI)
-        NCLIMR=7
-        NCLIMTOT=NCLIMR
-        NCLIGC(1)=31
-        NCLIGC(2)=139
-        NCLIGC(3)=174
-        NCLIGC(4)=15
-        NCLIGC(5)=16
-        NCLIGC(6)=17
-        NCLIGC(7)=18
-    ENDIF
-    IF((.not.LE4ALB) .and. (LELAIV)) THEN ! variable LAI  + No(MODIS albedo)
-        NCLIMR=5
-        NCLIMTOT=NCLIMR
-        NCLIGC(1)=31
-        NCLIGC(2)=139
-        NCLIGC(3)=174
-        NCLIGC(4)=66
-        NCLIGC(5)=67
-    ENDIF
-    IF((LE4ALB) .and. (LELAIV)) THEN ! variable LAI  + MODIS albedo
-        NCLIMR=9
-        NCLIMTOT=NCLIMR
-        NCLIGC(1)=31
-        NCLIGC(2)=139
-        NCLIGC(3)=174
-        NCLIGC(4)=15
-        NCLIGC(5)=16
-        NCLIGC(6)=17
-        NCLIGC(7)=18
-        NCLIGC(8)=66
-        NCLIGC(9)=67
-    ENDIF
-
-  ENDIF  !END OASIS COUPLER ACTIVE IN ECMWF ROUTINES
-
-  IF (LMCCIEC) THEN !THE BOUNDARY CONDITIONS (SST) ARE INTERPOLATED IN TIME
-    NP1=1
-    NP2=2
-    ITIM=2
-  ELSE !THE BOUNDARY CONDITIONS (SST) ARE NOT INTERPOLATED IN TIME
-    NP1=1
-    NP2=NP1
-    ITIM=1
-  ENDIF !END THE BOUNDARY CONDITIONS (SST) ARE INTERPOLATED IN TIME
-
-  IF(NCLIMR == 0) THEN
-    NDIFC=-999
-    NJDCR=-999
-  ENDIF
-
-! Allocates the necessary space
-
-  ALLOCATE(CLIMR(NGPTOT,ITIM,NCLIMTOT))
-  IF(NPRINTLEV >= 1.OR. LALLOPR)&
-   & WRITE(NULOUT,"(1X,'ARRAY ',A10,' ALLOCATED ',8I8)")&
-   & 'CLIMR     ',SIZE(CLIMR   ),SHAPE(CLIMR    )  
-
-ENDIF  !END BOUNDARY CONDITIONS UPDATED BY ECMWF ROUTINES
-
-CALL SUCOM (KULOUT)
-
-9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+  WRITE(KULOUT,*) ' IN SUMCC, NFRCPL UPDATED BY ECMWF ROUTINES: ',NFRCPL
+ENDIF
 
 !      -----------------------------------------------------------
 
@@ -320,30 +121,10 @@ WRITE(UNIT=KULOUT,FMT='(&
  & '' LMCC04 = '',L2,'' LMCCEC = '',L2,'' LMCCIEC= '',L2/ &
  & '' LMCCICEIC= '',L2/ &
  & '' N923 ='',I2,'' LMCC05 = '',L2, &
- & '' NFRCPL = '',I6,'' NOACOMM ='',I1)')&
+ & '' NFRCPL = '',I6,'' NOACOMM ='',I1,'' LMCC01_MSE ='',L2)')&
  & LCURR,LGELATO, &
  & LMCC01,LMCC02,LMCC03,LMCC04,LMCCEC,LMCCIEC,LMCCICEIC, &
- & N923,LMCC05, NFRCPL , NOACOMM
-!      ----------------------------------------------------------------
-
-!*       4.    PREPARES SIGNAL FOR OCEAN COUPLER.
-!              ----------------------------------
-
-! With OASIS, IOPROC must be 1. (see wrcodm.F)
-IOPROC=1
-
-IF((LMCC03.AND.NOACOMM /= 5).OR.(LMCC04))THEN
-  ISTEP=INT(TSTEP)
-  IF (NOACOMM == 5) THEN
-     WRITE(NULOUT,'(A)')'OASIS3 run in SUMCC'
-  ELSE
-  IF (LMCC03) THEN
-    IF (MYPROC == IOPROC) CALL INICOU(NSTOP,NFRCPL,ISTEP)
-  ELSE
-    CALL INICOU(NSTOP,NFRCPL,ISTEP)
-  ENDIF
-  ENDIF
-ENDIF
+ & N923,LMCC05, NFRCPL , NOACOMM, LMCC01_MSE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUMCC',1,ZHOOK_HANDLE)

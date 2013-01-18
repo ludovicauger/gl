@@ -41,11 +41,7 @@ case $FGHH in
     *) echo "Error in date $1 !!"; exit 1;;
 esac
 
-if [ "$SODA" == "yes" ]; then
-  log="LISTING_SODA.txt"
-else
-  log="LISTING_OUTPUT.txt"
-fi
+log="LISTING_SODA.txt"
 
 # Turn off MPI initialization in Dr.Hook
 export DR_HOOK_NOT_MPI=1
@@ -136,11 +132,7 @@ $NAMELIST > OPTIONS.nam
 
 Cat_logs OPTIONS.nam
 
-if [ "$SODA" == "yes" ]; then
-  $MPPEXEC $BINDIR/SODA || exit
-else
-  $MPPEXEC $BINDIR/EKF_MAIN || exit
-fi
+$MPPEXEC $BINDIR/SODA || exit
 
 Cat_logs $log
 
@@ -181,11 +173,7 @@ cp -f $WRK/OBSIMU_REFR_$YY2D$MM${DD}H${FCINT}.DAT OBSIMU_REFR_$YY2D$MM${DD}H${FC
 ln -sf $ARCHIVE/ICMSHANAL+0000 CANARI  
 
 echo 'Soil analysis ...'
-if [ "$SODA" == "yes" ]; then
-  $MPPEXEC $BINDIR/SODA || exit
-else
-  $MPPEXEC $BINDIR/EKF_MAIN || exit
-fi
+$MPPEXEC $BINDIR/SODA || exit
 
 Cat_logs $log
 

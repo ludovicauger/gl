@@ -4,8 +4,7 @@
 #
 #
 
-GRIB_API_LIB  ?= -L$(HOME)/grib_api/lib/ -lgrib_api_f90 -lgrib_api -L$(HOME)/jasper/lib -ljasper
-GRIB_API_INCLUDE  ?= -I$(HOME)/grib_api/include
+NETCDF_CONFIG_OPTS=CPPFLAGS="-DgFortran -Uf2cFortran"
 
 GRIB_API_CONFIG_OPTS=--disable-jpeg
 
@@ -24,7 +23,9 @@ FOPT=-O3 -fbacktrace -fno-second-underscore
 
 COPT=-O3 -rdynamic
 
-DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DUSE_SAMIO -DNO_CURSES -DFA=fa -DLFI=lfi
+DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DUSE_SAMIO -DNO_CURSES \
+     -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt
+
 
 CC=gcc -g
 CCFLAGS=$(COPT) $(DEFS)
@@ -41,9 +42,10 @@ LDFLAGS=-Wl,-M -Wl,-export-dynamic -ffast-math
 
 # Assumes MPICH2
 
-MPIDIR=/usr
+MPIDIR=/usr/lib
+MPIDIR_INCL=/usr/include/mpich2
 
-SYSLIBS= $(GRIB_API_LIB) -L/usr/lib -lnetcdff -lnetcdf -llapack -lblas -L$(MPIDIR)/lib -lfmpich -lmpich
+SYSLIBS=-L/usr/lib -llapack -lblas -L$(MPIDIR) -lfmpich -lmpich -lmpl
 
 RANLIB=ranlib
 

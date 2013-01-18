@@ -79,7 +79,7 @@ DO i = 1, klen
 
 ! radius of curvature at each location
 
-  Z_ROC = ROBHDR(i,MDBRADCURV)
+  Z_ROC = SATHDR(i,MDB_RADCURV)
    
 ! extract the data from ROBODY
 

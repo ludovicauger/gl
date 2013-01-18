@@ -72,10 +72,9 @@ USE SET2PE_MOD      ,ONLY : SET2PE
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        01-Dec-2004   A. Deckmyn    Fix mean wind for NPRTRW > 1
 !     ------------------------------------------------------------------
-!
+
 IMPLICIT NONE
-!
-!
+
 INTEGER(KIND=JPIM), INTENT(IN)    :: KM, KFIELD, KMLOC
 REAL(KIND=JPRB),    INTENT(INOUT) :: PVOR(:,:),PDIV(:,:)
 REAL(KIND=JPRB),    INTENT(INOUT) :: PU  (:,:),PV  (:,:)

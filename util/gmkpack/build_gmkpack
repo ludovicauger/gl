@@ -44,12 +44,12 @@ else
     echo Perl is $PERL
   fi
 fi
-PERL_VERSION=$($PERL -v | head -2 | tail -1 | cut -d"v" -f2 | cut -d" " -f1 | sed "s/\.//g")
-if [ $PERL_VERSION -lt 561 ] ; then
-  $PERL -v
-  echo "This perl version is too low for gmkpack. Use at least the version 5.6.1"
-  exit 1
-fi
+#PERL_VERSION=$($PERL -v | head -2 | tail -1 | cut -d"v" -f2 | cut -d" " -f1 | sed "s/\.//g")
+#if [ $PERL_VERSION -lt 561 ] ; then
+#$PERL -v
+#echo "This perl version is too low for gmkpack. Use at least the version 5.6.1"
+#exit 1
+#fi
 #
 # Gmkpack application :
 #

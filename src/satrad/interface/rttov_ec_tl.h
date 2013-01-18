@@ -1,12 +1,13 @@
 Interface
 
 SUBROUTINE RTTOV_EC_TL( &
-     & errorstatus, ksat, nchannels, nprofiles, nlevels,          &
-     & channels, lprofiles,                                       &
-     & ppres,   pav,   psav,   pssv, ksurf, emissivity,   pcv,    &
-     & ppres_tl,pav_tl,psav_tl,pssv_tl,     emissivity_tl,pcv_tl, &
-     & pzenith, pazimuth, psolzenith, psolazimuth, plat, porog,   &
-     & lcloud, linterp,                                           &
+     & errorstatus, ksat, nchannels, nprofiles, nlevels, ntoplevels, &
+     & channels, lprofiles,                                          &
+     & ppres,   pav,   psav,   pssv, ksurf, emissivity,   pcv,       &
+     & ppres_tl,pav_tl,psav_tl,pssv_tl,     emissivity_tl,pcv_tl,    &
+     & pzenith, pazimuth, psolzenith, psolazimuth,                   &
+     & plat, plon, porog,                                            &
+     & lcloud, linterp, ltracer,                                     &
      & ptbclr,ptbclr_tl,ptbtot,ptbtot_tl)
 
   !
@@ -20,8 +21,6 @@ SUBROUTINE RTTOV_EC_TL( &
 
   IMPLICIT NONE
 
-#include "rttov_tl.h"
-
 
   ! Subroutine arguments
   ! Scalar arguments with intent(in):
@@ -29,6 +28,8 @@ SUBROUTINE RTTOV_EC_TL( &
   Integer(Kind=jpim), INTENT(in)  :: nchannels   ! Number of radiances
   Integer(Kind=jpim) , INTENT(in) :: nprofiles   ! Number of profiles
   Integer(Kind=jpim) , INTENT(in) :: nlevels     ! Number of input levels
+  Integer(Kind=jpim) , INTENT(in) :: ntoplevels  ! Number of top RTTOV levels
+                                                 ! required for extension
 
   ! Array  arguments with intent(in):
   Integer(Kind=jpim) , INTENT(in) :: channels(nchannels) ! Channel indices
@@ -54,24 +55,25 @@ SUBROUTINE RTTOV_EC_TL( &
   Real(Kind=jprb) , INTENT(in)    :: psolazimuth(nprofiles)! Solar azimuth angle (deg)
 
   Real(Kind=jprb) , INTENT(in)    :: plat(nprofiles)   ! Latitude [deg]
+  Real(Kind=jprb) , INTENT(in)    :: plon(nprofiles)   ! Longitude [deg]
   Real(Kind=jprb) , INTENT(in)    :: porog(nprofiles)  ! Orography [m]
 
 
   LOGICAL, INTENT(in) :: lcloud          ! switch for cloud computations
   LOGICAL, INTENT(in) :: linterp     ! switch for internal RTTOV interpolation
+  LOGICAL, DIMENSION(4), intent(in) :: ltracer   ! switch for tracers
 
   ! Array arguments with intent(inout):
   Real(Kind=jprb) , INTENT(inout) :: emissivity(nchannels)!  surface emissivities
   Real(Kind=jprb) , INTENT(inout) :: emissivity_tl(nchannels)!  surface emissivities
 
   ! Array  arguments with intent(out):
-  Integer(Kind=jpim) , INTENT(out):: errorstatus(nprofiles)  !  return flag 
+  Integer(Kind=jpim) , INTENT(out):: errorstatus  !  return flag 
 
   Real(Kind=jprb) , INTENT(out)   :: ptbclr(nchannels)! clear brightness temperatures (K)
   Real(Kind=jprb) , INTENT(out)   :: ptbclr_tl(nchannels)! clear brightness temperatures (K)
   Real(Kind=jprb) , INTENT(out)   :: ptbtot(nchannels)! clear brightness temperatures (K)
   Real(Kind=jprb) , INTENT(out)   :: ptbtot_tl(nchannels)! clear brightness temperatures (K)
-
 
 END SUBROUTINE RTTOV_EC_TL
 End Interface

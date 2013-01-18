@@ -34,6 +34,8 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
+USE MODD_SURF_PAR, ONLY : XUNDEF
+!
 USE MODE_POS_SURF
 !
 USE MODI_OPEN_NAMELIST
@@ -79,6 +81,12 @@ REAL, DIMENSION(100000) :: XY  ! Y coordinate of grid mesh center (in meters)
 REAL, DIMENSION(100000) :: XDX ! X mesh size (in meters)
 REAL, DIMENSION(100000) :: XDY ! Y mesh size (in meters)
 !
+REAL :: XX_LLCORNER ! X coordinate of left  side of the domain
+REAL :: XY_LLCORNER ! Y coordinate of lower side of the domain
+REAL :: XCELLSIZE   ! size of the cell (equal in X and Y)
+INTEGER :: NCOLS    ! number of columns
+INTEGER :: NROWS    ! number of rows
+!
 REAL, DIMENSION(:), ALLOCATABLE :: ZXALL  ! maximum domain X coordinate of grid mesh
 REAL, DIMENSION(:), ALLOCATABLE :: ZYALL  ! maximum domain Y coordinate of grid mesh
 INTEGER                         :: IDIMX  ! maximum domain length in X
@@ -86,10 +94,13 @@ INTEGER                         :: IDIMY  ! maximum domain length in Y
 !
 REAL, DIMENSION(:), POINTER :: ZGRID_PAR
 !
+INTEGER :: JCOLS, JROWS, IINDEX ! loop counters
 LOGICAL :: GFOUND
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
-NAMELIST/NAM_IGN/CLAMBERT,NPOINTS,XX,XY,XDX,XDY
+NAMELIST/NAM_IGN/CLAMBERT,NPOINTS,XX,XY,XDX,XDY,      &
+                 XX_LLCORNER, XY_LLCORNER, XCELLSIZE, &
+                 NCOLS, NROWS
 !
 !------------------------------------------------------------------------------
 !
@@ -99,6 +110,12 @@ IF (LHOOK) CALL DR_HOOK('READ_NAM_GRID_IGN',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 CALL OPEN_NAMELIST(HPROGRAM,ILUNAM)
+!
+XX_LLCORNER = XUNDEF
+XY_LLCORNER = XUNDEF
+XCELLSIZE   = XUNDEF
+NCOLS = 0
+NROWS = 0
 !
 !---------------------------------------------------------------------------
 !
@@ -110,6 +127,37 @@ IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_IGN)
 !
 !---------------------------------------------------------------------------
 CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
+!---------------------------------------------------------------------------
+!
+!*       3.    Initialisation for a regular grid
+!              ---------------------------------
+!
+IF (XCELLSIZE/=XUNDEF) THEN
+  !
+  WRITE(ILUOUT,*) 'Initialisation of IGN Coordinates for a regular grid'
+  !      
+  XDX(:) = XCELLSIZE
+  XDY(:) = XCELLSIZE
+  !
+  IF ( XX_LLCORNER/=XUNDEF .AND. XY_LLCORNER/=XUNDEF &
+            .AND. NCOLS>0 .AND. NROWS>0 ) THEN
+    !
+    NPOINTS = NCOLS * NROWS
+    !
+    DO JROWS=1,NROWS
+      DO JCOLS=1,NCOLS
+        !
+        IINDEX = JCOLS + (JROWS-1) * NCOLS
+        XX(IINDEX) = XX_LLCORNER + (JCOLS-0.5) * XCELLSIZE
+        XY(IINDEX) = XY_LLCORNER + (JROWS-0.5) * XCELLSIZE
+        !
+      END DO
+    END DO
+    !
+  ENDIF
+  !
+END IF
+!
 !---------------------------------------------------------------------------
 !
 !*       3.    Number of points
@@ -166,8 +214,8 @@ END SELECT
 !*       7.    maximum domain lengths
 !              ----------------------
 !
-ALLOCATE(ZXALL(KL))
-ALLOCATE(ZYALL(KL))
+ALLOCATE(ZXALL(KL*3))
+ALLOCATE(ZYALL(KL*3))
 CALL GET_XYALL_IGN(ZX,ZY,ZDX,ZDY,ZXALL,ZYALL,IDIMX,IDIMY)
 !
 !---------------------------------------------------------------------------

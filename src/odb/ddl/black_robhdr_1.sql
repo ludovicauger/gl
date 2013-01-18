@@ -20,18 +20,18 @@ CREATE VIEW black_robhdr_1 AS
 	     areatype,                 // r/o
 	     date,                     // r/o
 	     time,                     // r/o
-         sonde_type,                   // r/o
          report_status  UPDATED,              // possibly updated (in ECMA)
 	 report_blacklist  UPDATED,           // possibly updated (in ECMA)
          stalt,                        // r/o
          lat, lon,                     // r/o
          orography,                       // r/o
          statid,                       // r/o
+         reportype,
   FROM   timeslot_index, index, hdr, modsurf
   WHERE	 ( 
-           obstype IN ($synop, $airep, $dribu, $temp, $pilot, $paob)
-           OR  
-           ((obstype = $satem) AND codetype IN ($satem500, $satem250))
+           obstype IN ($airep, $dribu, $pilot, $paob)
+           OR
+           ( obstype = $gbrad AND codetype = $radrr )
 	 )
     AND  (kset = $kset)
     AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))

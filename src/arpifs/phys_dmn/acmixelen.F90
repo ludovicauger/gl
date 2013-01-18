@@ -12,7 +12,7 @@ SUBROUTINE ACMIXELEN ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KMLTYPE,&
  ! - OUTPUT
  & PLML,&
  ! - SWITCH
- & LLCOEFK_RIPP)
+ & LDCOEFK_RIPP)
 
 !**** *ACMIXELEN * - COMPUTATION OF MIXING LENGTHS FOR TKE SCHEMES.
 
@@ -263,7 +263,7 @@ DO JLEV=KTDIA,KLEV-1
     ZCIS=(PU(JLON,JLEV)-PU(JLON,JLEV+1))**2 &
      & + (PV(JLON,JLEV)-PV(JLON,JLEV+1))**2 &
      & +(GCISMIN*ZDZZ(JLON,JLEV)/(1.0_JPRB+ZZ/ZGLU))**2
-    IF(.NOT.LLCOEFK_RIPP) THEN !'Dry' case
+    IF(.NOT.LDCOEFK_RIPP) THEN !'Dry' case
       ! COMPUTATION OF 'DRY' Richardson number (Ri_d) and N^2
       ! Here at least the moist is threated through the temperature,
       ! so it is not really the dry case either (unless the ZMOIST=1).

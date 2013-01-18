@@ -73,6 +73,7 @@ SUBROUTINE UPDTIM(KSTEP,PTDT,PTSTEP,LDCLUPD)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOECMIP5 , ONLY : LEO3VAR
 USE YOMDIM   , ONLY : NSMAX    ,NTOTFNUDG
 USE YOMCT0   , ONLY : LTWOTL   ,NFRCO    ,LSCMEC
 USE YOMLUN   , ONLY : NULOUT
@@ -114,6 +115,8 @@ USE YOMGEM   , ONLY : NGPTOT
 USE YOMARPHY , ONLY : LMSE, LMPA
 USE ELBC0B_MOD, ONLY : TEFRCL
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
@@ -151,10 +154,10 @@ LOGICAL :: LLFIRSTCALL = .TRUE.
 #include "suecaesd.intfb.h"
 #include "suecaess.intfb.h"
 #include "suecaesu.intfb.h"
-!!!!! #include "suecso4his.intfb.h"
 #include "suecso4.intfb.h"
 #include "suecozc.intfb.h"
 #include "suecozo.intfb.h"
+#include "suecozv.intfb.h"
 #include "su_ghgclim.intfb.h"
 #include "suecozcaqua.intfb.h"
 #include "updcli.intfb.h"
@@ -496,6 +499,8 @@ IF (LEPHYS.OR.(LMPHYS.AND.LRAYFM)) THEN
       IMINUT=NINT((ZSTATI + REAL(NSSSSS,JPRB))/60._JPRB)
       IF( LAQUA ) THEN
         CALL SUECOZCAQUA ( NINDAT, IMINUT )
+      ELSEIF (LEO3VAR) THEN
+        CALL SUECOZV ( NINDAT, IMINUT )
       ELSE
         CALL SUECOZC ( NINDAT, IMINUT )
       ENDIF
@@ -524,9 +529,6 @@ IF (LEPHYS.OR.(LMPHYS.AND.LRAYFM)) THEN
       CALL SUECAESD
       CALL SUECAESS
       CALL SUECAESU
-!      IF(LESO4HIS) THEN
-!        CALL SUECSO4HIS
-!      ENDIF
       LLFIRSTCALL = .FALSE.
     ENDIF
     IF (.NOT.LPHYLIN) THEN
@@ -628,6 +630,8 @@ ELSEIF (LRAYFM15) THEN
       IMINUT=NINT((ZSTATI + REAL(NSSSSS,JPRB))/60._JPRB)
       IF( LAQUA ) THEN
         CALL SUECOZCAQUA ( NINDAT, IMINUT )
+      ELSEIF (LEO3VAR) THEN
+        CALL SUECOZV ( NINDAT, IMINUT )
       ELSE
         CALL SUECOZC ( NINDAT, IMINUT )
       ENDIF
@@ -640,8 +644,8 @@ ENDIF
 !                 -------------------------------------
 
 ! Update every time new LBC exits and from start
-IF( MOD( RSTATI-ITIME/2,TEFRCL) == 0 )THEN
-  IF (LMCC01_MSE) THEN
+IF (LMCC01_MSE) THEN
+  IF( MOD( RSTATI-ITIME/2,TEFRCL) == 0 )THEN
 !     only SST for the moment
       IGP_MSE=1
       CALL UPDCLI_MSE(IGP_MSE)

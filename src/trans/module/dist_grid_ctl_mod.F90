@@ -34,7 +34,6 @@ SUBROUTINE DIST_GRID_CTL(PGPG,KFDISTG,KPROMA,KFROM,PGP)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-
 USE MPL_MODULE  ,ONLY : MPL_RECV, MPL_SEND, MPL_BARRIER, MPL_WAIT,     &
      &                  JP_BLOCKING_STANDARD, JP_NON_BLOCKING_STANDARD
 
@@ -131,6 +130,7 @@ ELSEIF(KFDISTG>0) THEN
               IOFF = IOFF+G%NLOEN(J)
             ENDDO
           ENDIF
+          
           ILEN(ISND,JFLD) = 0
           ILOFF = 0
           DO JGL=IGL1,IGL2
@@ -147,6 +147,7 @@ ELSEIF(KFDISTG>0) THEN
 !$OMP END PARALLEL DO
   ENDIF
   CALL GSTATS(1663,1)
+    
   ! Message passing
   CALL GSTATS_BARRIER(791)
   CALL GSTATS(811,0)
@@ -174,6 +175,7 @@ ELSEIF(KFDISTG>0) THEN
       ENDIF
     ENDDO
   ENDIF
+      
     ! Receive
 
   IF( LLSAME )THEN

@@ -129,6 +129,9 @@ cat namdim namprov > fort.4
 
 Cat_logs fort.4
 
+ln -sf $HM_LIB/const/rrtm_const/MCICA MCICA
+ln -sf $HM_LIB/const/rrtm_const/RADSRTM RADSRTM
+
 $MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -e$CNMEXP -c001 -ft0 -t1. || exit
 
 Cat_logs NODE.001_01

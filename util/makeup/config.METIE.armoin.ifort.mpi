@@ -12,7 +12,8 @@ COPT=-O2 -pc 64
 
 DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS \
      -DSTATIC_LINKING -DINTEL -D_RTTOV_DO_DISTRIBCOEF -DINTEGER_IS_INT \
-     -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -DFA=fa -DLFI=lfi
+     -DREAL_8 -DREAL_BIGGER_THAN_INTEGER \
+     -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt
 
 CC=icc -g -traceback
 CCFLAGS=$(COPT) $(DEFS) -Dlinux -DFOPEN64
@@ -23,7 +24,6 @@ FCFLAGS=$(FOPT) $(DEFS)
 FCFREE=-free
 FCFIXED=-nofree
 AUTODBL=-r8
-
 
 LD=/users/library/package/mpich2/1.1.1p1/intel/bin/mpif90 -g -traceback
 LDFLAGS=-Wl,-M -v -fp-stack-check
@@ -43,9 +43,9 @@ LD_LANG02 = -L/opt/intel/Compiler/11.1/072/mkl/lib/em64t -lmkl_intel_lp64 -lmkl_
 # MPI:
 LD_MPI01 =
 
-SYSLIBS=$(GRIB_API_LIB) -L/users/library/package/netcdf/4.0.1/intel/lib -lnetcdf $(LD_SYS01) $(LD_LANG01) $(LD_LANG02) $(LD_MPI01)
+SYSLIBS=$(GRIB_API_LIB) -L/users/library/metlib/netcdf/4.0.1/intel/lib -lnetcdf $(LD_SYS01) $(LD_LANG01) $(LD_LANG02) $(LD_MPI01)
 
-INCLDIRS=$(GRIB_API_INCLUDE) -I/users/library/package/netcdf/4.0.1/intel/include
+INCLDIRS=$(GRIB_API_INCLUDE) -I/users/library/metlib/netcdf/4.0.1/intel/include
 
 RANLIB=ls -l
 

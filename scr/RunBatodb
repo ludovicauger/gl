@@ -59,6 +59,9 @@ cp ${HM_LIB}/nam/LISTE_NOIRE_DIAP . || \
 cp ${HM_LIB}/nam/LISTE_LOC ./LISTE_LOC || \
                 { echo "No LOCAL_BLACKLIST to run OULAN!" ; exit 1 ; }
 
+# White list for GPS
+ln -sf ${HM_LIB}/const/sat_const/list.gpssol.11 list_gpssol
+
 $BINDIR/domain_prop $CLIMDIR/m$MM -f -LOW_LEFT > $WRK/foo$$ || exit
 export LON1=$( tail -2 $WRK/foo$$ | head -1 | sed 's/ //g' )
 export LAT1=$( tail -1 $WRK/foo$$ | head -1 | sed 's/ //g' )
@@ -175,8 +178,6 @@ cat ./NAM_lamflag
 #--- Bator Namelist
 cat << EOF > ./NAMELIST
  &NADIRS
-   ASCAT_RESOL=12500.,
-   LMFBUFR=.FALSE.,
  /
  &NAMSCEN
  /

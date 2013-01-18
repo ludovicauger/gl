@@ -1,6 +1,5 @@
-SUBROUTINE ELARMES5(KST,KPROF,KSTABUF,LDSETTLS,PINDX,PINDY,PGMDTX,PGMDTY,&
- & PB15,PB2,&
- & PLSDEPI,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
+SUBROUTINE ELARMES5(KST,KPROF,YDSL,KSTABUF,LDSETTLS,PGMDTX,PGMDTY,PB15,PB2,&
+ & PLSDEPI,YDGSGEOM,YDCSGEOM,&
  & PSCO5,PLEV5,PCCO5,PUF5,PVF5,KL0,KLH0,KLEV,PLSCAW5,POUT5)  
 
 !**** *ELARMES5 - semi-LAgrangian scheme:
@@ -26,24 +25,19 @@ SUBROUTINE ELARMES5(KST,KPROF,KSTABUF,LDSETTLS,PINDX,PINDY,PGMDTX,PGMDTY,&
 !        INPUT:
 !          KST       - first element of arrays where computations are performed.
 !          KPROF     - depth of work.
+!          YDSL      - SL_STRUCT definition.
 !          KSTABUF   - for a latitude IGL, KSTABUF(IGL) is the
 !                      address of the element corresponding to
 !                      (ILON=1,IGL) in the NPROMA arrays.
 !          LDSETTLS  - .T./.F.: Stable/Conventional algorithm of trajectory
 !                      research in the 2TLSL scheme.
-!          PINDX     - x coordinate on the plane.
-!          PINDY     - y coordinate on the plane.
 !          PGMDTX    - m * DELTA t / DELTA x.
 !          PGMDTY    - m * DELTA t / DELTA y.
 !          PB15      - SLBUF1-buffer for interpolations (trajectory).
 !          PB2       - SLBUF2-buf to communicate info from non lag. to lag. dyn.
 !          PLSDEPI   - (Number of points by latitude) / (2 * PI) .
-!          PCOLON    - cosine of the grid-point longitude on the computational sphere.
-!          PSILON    - sine of the grid-point longitude on the computational sphere.
-!          PGEMU     - sine of the grid-point geographical latitude.
-!          PGSQM2    - cosine of the grid-point geographical latitude.
-!          PGECLO    - cosine of the grid-point geographical longitude.
-!          PGESLO    - sine of the grid-point geographical longitude.
+!          YDGSGEOM  - grid point geometry.
+!          YDCSGEOM  - computational sphere geometry.
 
 !        OUTPUT:
 !          PSCO5     - information about geographic position of interpol. point.
@@ -97,6 +91,8 @@ SUBROUTINE ELARMES5(KST,KPROF,KSTABUF,LDSETTLS,PINDX,PINDY,PGMDTX,PGMDTY,&
 !        K. Yessad (Nov 2009): keep LLO.OR.LELTRA=T only.
 !        K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !        F. Vana  23-Feb-2011  update of arguments to LARCINA
+!        G. Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
+!        G. Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TCSGEOM
 !     ------------------------------------------------------------------
 
 USE PARKIND1  , ONLY : JPIM     ,JPRB
@@ -105,45 +101,41 @@ USE YOMHOOK   , ONLY : LHOOK    ,DR_HOOK
 USE YOMDIM    , ONLY : NFLEVG   ,NPROMA   ,NFLSA    ,NFLEN    ,NDGSAH   ,&
  & NDGENH   ,NDLUNG   ,NDLUXG   ,NDGUNG   ,NDGUXG   ,NRLEVX
 USE YOMDYN    , ONLY : NITMP    ,LELTRA   ,VETAON   ,VETAOX
-USE YOMGEM    , ONLY : VETAH    ,VETAF
-USE YOMMP     , ONLY : NASLB1
+USE YOMGEM    , ONLY : TCSGEOM  ,YRVETA
+USE YOMGC     , ONLY : TGSGEOM
 USE YOMRIP    , ONLY : RTDT
 USE YOMSC2    , ONLY : NFLDSLB15,NFLDSLB2
 USE PTRSLB15  , ONLY : MSLB1UR05,MSLB1VR05,MSLB1WR05
 USE PTRSLB2   , ONLY : MSLB2URL5,MSLB2VRL5,MSLB2WRL5
+USE EINT_MOD  , ONLY : SL_STRUCT
 USE INTDYN_MOD, ONLY : YYTCCO   ,YYTSCO   ,YYTRSCAW ,YYTLSCAW
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(NDGSAH:NDGENH) 
-LOGICAL           ,INTENT(IN)    :: LDSETTLS 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDX(NPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDY(NPROMA)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
+TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(NDGSAH:NDGENH)
+LOGICAL           ,INTENT(IN)    :: LDSETTLS
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMDTX(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMDTY(NPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PB15(NASLB1,NFLDSLB15)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PB15(YDSL%NASLB1,NFLDSLB15)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB2(NPROMA,NFLDSLB2)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(NDGSAH:NDGENH) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(NDGSAH:NDGENH)
+TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
+TYPE(TCSGEOM)     ,INTENT(IN)    :: YDCSGEOM
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSCO5(NPROMA,NFLEVG,YYTSCO%NDIM,NITMP)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLEV5(NPROMA,NFLEVG,NITMP) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLEV5(NPROMA,NFLEVG,NITMP)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCCO5(NPROMA,NFLEVG,YYTCCO%NDIM,NITMP)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUF5(NPROMA,NFLEVG,NITMP-1) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVF5(NPROMA,NFLEVG,NITMP-1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUF5(NPROMA,NFLEVG,NITMP-1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVF5(NPROMA,NFLEVG,NITMP-1)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0(NPROMA,NFLEVG,0:3,NITMP)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLH0(NPROMA,NFLEVG,0:3)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLEV(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLSCAW5(NPROMA,NFLEVG,YYTLSCAW%NDIM,NITMP)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: POUT5(NPROMA,NFLEVG,NITMP) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: POUT5(NPROMA,NFLEVG,NITMP)
 
 !     ------------------------------------------------------------------
 
@@ -210,9 +202,9 @@ ZDGUN=REAL(NDGUNG,JPRB)
 ZDGUX=REAL(NDGUXG,JPRB)
 ZEPS=1.E-6_JPRB
 DO JROF=KST,KPROF
-  ZINEZV(JROF)=MAX(0.0_JPRB,SIGN(1.0_JPRB,(PINDX(JROF)-ZDLUN)*&
-   & (ZDLUX-PINDX(JROF))))*&
-   & MAX(0.0_JPRB,SIGN(1.0_JPRB,(PINDY(JROF)-ZDGUN)*(ZDGUX-PINDY(JROF))))  
+  ZINEZV(JROF)=MAX(0.0_JPRB,SIGN(1.0_JPRB,(YDCSGEOM%RINDX(JROF)-ZDLUN)*&
+   & (ZDLUX-YDCSGEOM%RINDX(JROF))))*&
+   & MAX(0.0_JPRB,SIGN(1.0_JPRB,(YDCSGEOM%RINDY(JROF)-ZDGUN)*(ZDGUX-YDCSGEOM%RINDY(JROF))))  
 ENDDO
 
 ! in practical LLO.OR.LELTRA is now always T
@@ -242,8 +234,8 @@ DO JITER=1,NITMP
 
   !*       2.1   DETERMINATION OF THE ORIGIN POINT "O".
 
-  ZVETAON=(1.0_JPRB-VETAON)*VETAH(0)+VETAON*VETAF(1)
-  ZVETAOX=(1.0_JPRB-VETAOX)*VETAH(NFLEVG)+VETAOX*VETAF(NFLEVG)
+  ZVETAON=(1.0_JPRB-VETAON)*YRVETA%VETAH(0)+VETAON*YRVETA%VETAF(1)
+  ZVETAOX=(1.0_JPRB-VETAOX)*YRVETA%VETAH(NFLEVG)+VETAOX*YRVETA%VETAF(NFLEVG)
 
   IF (JITER == 1) THEN
 
@@ -252,8 +244,8 @@ DO JITER=1,NITMP
 
         ! * computations on horizontal plans.
 
-        ZINDX=PINDX(JROF)
-        ZINDY=PINDY(JROF)
+        ZINDX=YDCSGEOM%RINDX(JROF)
+        ZINDY=YDCSGEOM%RINDY(JROF)
         ZINEZ=ZINEZV(JROF)
 
         !   - Compute the relative coordinates of departure point of trajectory
@@ -290,7 +282,7 @@ DO JITER=1,NITMP
         ! * computations on a vertical.
 
         ZWF5(JROF,JLEV)=PB2(JROF,MSLB2WRL5+JLEV-1)
-        ZLEVO5=VETAF(JLEV)-RTDT*ZWF5(JROF,JLEV)*ZINEZ
+        ZLEVO5=YRVETA%VETAF(JLEV)-RTDT*ZWF5(JROF,JLEV)*ZINEZ
         ZWPM=ZLEVO5
         ZLEVO5=MIN(ZVETAOX,MAX(ZVETAON,ZLEVO5))
         IF(ZWPM /= ZLEVO5) POUT5(JROF,JLEV,1)=POUT5(JROF,JLEV,1)+4._JPRB
@@ -309,8 +301,8 @@ DO JITER=1,NITMP
         ! * ZPU,ZPV are the coordinates of VM in the local repere
         !   related to F.
 
-        ZINDX=PINDX(JROF)
-        ZINDY=PINDY(JROF)
+        ZINDX=YDCSGEOM%RINDX(JROF)
+        ZINDY=YDCSGEOM%RINDY(JROF)
         ZINEZ=ZINEZV(JROF)
 
         !   - Compute the relative coordinates of departure point of trajectory
@@ -355,7 +347,7 @@ DO JITER=1,NITMP
 
         ! * computations on a vertical.
 
-        ZLEVO5=VETAF(JLEV)-RTDT*ZWF5(JROF,JLEV)*ZINEZ
+        ZLEVO5=YRVETA%VETAF(JLEV)-RTDT*ZWF5(JROF,JLEV)*ZINEZ
         ZWPM=ZLEVO5
         ZLEVO5=MIN(ZVETAOX,MAX(ZVETAON,ZLEVO5))
         IF(ZWPM /= ZLEVO5) POUT5(JROF,JLEV,JITER)=POUT5(JROF,JLEV,JITER)+4._JPRB
@@ -379,9 +371,9 @@ DO JITER=1,NITMP
     LLINTV=.TRUE.
 
     CALL LARCINA(&
-     & KST,KPROF,IHVI,KSTABUF,LLFINDVSEP,LLSLHD,LLSLHDQUAD,LLINTV,&
+     & KST,KPROF,YDSL,IHVI,KSTABUF,LLFINDVSEP,LLSLHD,LLSLHDQUAD,LLINTV,&
      & ITIP,IROT,.TRUE.,PLSDEPI,&
-     & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
+     & YDGSGEOM,YDCSGEOM,&
      & PSCO5(1,1,1,JITER),PLEV5(1,1,JITER),&
      & ZUN_KAPPA,ZUN_KAPPAM,ZUN_KAPPAH,PB15(1,MSLB1UR05),PB15(1,MSLB1VR05),PB15(1,MSLB1WR05),&
      & IUN_VSEPC,IUN_VSEPL,PCCO5(1,1,1,JITER),&

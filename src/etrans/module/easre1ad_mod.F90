@@ -54,9 +54,9 @@ USE EASRE1BAD_MOD   ,ONLY : EASRE1BAD
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
-!
+
 IMPLICIT NONE
-!
+
 INTEGER(KIND=JPIM) , INTENT(IN)  :: KM
 INTEGER(KIND=JPIM) , INTENT(IN)  :: KMLOC
 INTEGER(KIND=JPIM) , INTENT(IN)  :: KF_OUT_LT

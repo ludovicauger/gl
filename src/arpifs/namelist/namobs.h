@@ -13,6 +13,7 @@
 !     NCENHO   CENTRAL HOUR IN 4-D PERIOD FROM START OF PERIOD OR DAY
 !     NCENDA   CENTRAL DAY OF 4-D PERIOD FROM THE START
 !     LMFSCRE  METEO-FRANCE SCREENING (according to obs. types)
+!     LCORGRADT .TRUE. T2m correction with standard atmospheric lapse rate
 !     NOBSHOR  OBSERVATION INTERPOLATION NO.
 !                201 =  4 POINTS INTERPOLATION
 !                203 = 12 POINTS INTERPOLATION
@@ -50,10 +51,26 @@
 !     LVDFTRAJ             L GET SURFACE INFO FOR IFSTRAJ FROM VDFMAIN      IN EC_PHYS
 !     LVDFMIN              L GET SURFACE PERTS FOR IFSMIN FROM VDFMAINTL/AD IN EC_PHYS_TL/AD
 !     LZ0FC                L USE FORECAST, RATHER THAN CLIMAT. SURF. ROUGHNESS IN OBS OPERATORS
+!     LRLOI                L Land Only Interpolation FOR SCREENING ONLY (USEFUL FOR VARPACK)
+!     LAIREP_DpDt          L CALCULATE Dp/Dt for AIREPs
+!     L_SMOOTH_DpDt           L Smooth Airep's Dp/DT
+!*
+!     Cruse1_level_code       I Cruse (1) level code
+!     Cruse1_level_code       I Cruse (2) level code
+!     Ascending_code          I Ascending code
+!     Descending_code         I Descending code
+!     NO_PASSES               I No. of Smoothing passes for Airep's DpDt
+!     Land_Take_off_time_limit I Assumed time diference between landing and again taking off
+!*
+!     Cruse_dpdt              R Assumed DpDt for crusing
+!     Ascend_dpdt             R Assumed DpDt for ascending
+!     Dscend_dpdt             R Assumed DpDt for descending
+
+
 
 NAMELIST/NAMOBS/&
 & LCAPACH, LCACHMT ,LMFSCRE ,NOBSHOR ,LSLREJ  ,LSLRW10 &
-&,LMKCMARPL, LMKCMARPLO, LRPLSWAPOUT &
+&,LCORGRADT, LMKCMARPL, LMKCMARPLO, LRPLSWAPOUT &
 &,LSATOBTHIN_NO_SQ, LSATAMTHIN_NO_SQ, LTOVSTHIN_NO_SQ &
 &,LRAD1CTHIN_NO_SQ, LSSMITHIN_NO_SQ , LSCATTTHIN_NO_SQ, LSCATT_NEUTRAL  &
 &,LSATEMTHIN_NO_SQ, LREO3THIN_NO_SQ , LGPSROTHIN_NO_SQ &
@@ -63,7 +80,10 @@ NAMELIST/NAMOBS/&
 &,LDRIBUS_NO_SQ, LTEMPPILOT_NO_SQ, LTEMPSYNOP_NO_SQ, L_F_SCR_WORK_TS &
 &,LRSTBIAS_ODB &
 &,L_OBS_ERR_INCREASE_Hretr,LMKCMARPL_OPENMP,LAMSUB_FULL,LSOE &
-&,LVDFTRAJ,LVDFMIN,LZ0FC, LRLOI
+&,LVDFTRAJ,LVDFMIN,LZ0FC,LRLOI &
+&,LAIREP_DpDt, L_SMOOTH_DpDt &
+&,No_Passes, Land_Take_off_time_limit, Cruse_dpdt, Ascend_dpdt, Descend_dpdt &
+&,Cruse1_level_code, Cruse2_level_code, Ascending_code, Descending_code
 
 !     ------------------------------------------------------------------
 

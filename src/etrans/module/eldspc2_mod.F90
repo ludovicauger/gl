@@ -55,10 +55,9 @@ USE EUVTVD_MOD      ,ONLY : EUVTVD
 !        01-08-27 : R. El Khatib Fix for NPROMATR /= 0
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-!
-      IMPLICIT NONE
-!
-!
+
+IMPLICIT NONE
+
 INTEGER(KIND=JPIM) :: KM
 INTEGER(KIND=JPIM) :: KMLOC
 INTEGER(KIND=JPIM) :: KF_UV

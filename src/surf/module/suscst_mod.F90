@@ -8,7 +8,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOS_CST  , ONLY : RTT, RPI, RDAY, R, RD, RV, RETV, RLSTT, RLMLT, &
                     & RLVTT, RCPD, RCPV, RSIGMA, RG, RATM, ROMEGA
 
-#ifdef DOC
 !**   *SUSCST* IS THE SET-UP ROUTINE FOR COMMON BLOCK *YOS_CST*
 !              This contains the fundamental model constants
 
@@ -28,7 +27,6 @@ USE YOS_CST  , ONLY : RTT, RPI, RDAY, R, RD, RV, RETV, RLSTT, RLMLT, &
 !     Original    P. Viterbo      May 2005
 !        Based on the IFS sucst
 
-#endif
 
 IMPLICIT NONE
 

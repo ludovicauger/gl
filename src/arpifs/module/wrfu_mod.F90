@@ -1,5 +1,16 @@
 MODULE WRFU_MOD
 
+!**** *WRFU_MOD*  Module for cumulated fluxes. 
+
+! Author.
+! -------
+!  14/01/2011 : P.Marguinaud
+
+! Modifications
+! -------------
+! End Modifications
+! ---------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -35,7 +46,7 @@ USE YOMDIM   , ONLY : NPROMA
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMCT0   , ONLY : LRPLANE
 USE YOMGFUB  , ONLY : GFUBUF
-USE YOMGC    , ONLY : GM
+USE YOMGC    , ONLY : YRGSGEOM_NB
 
 IMPLICIT NONE
 
@@ -98,7 +109,7 @@ ENDDO
 IF (LRPLANE) THEN
   DO JF=1,NFDCFU
     IF (IPAR(JF) == 1) THEN
-      PREAL(1:NGPTOT,JF)=PREAL(1:NGPTOT,JF)*GM(1:NGPTOT)
+      PREAL(1:NGPTOT,JF)=PREAL(1:NGPTOT,JF)*YRGSGEOM_NB%GM(1:NGPTOT)
     ENDIF
   ENDDO
 ENDIF

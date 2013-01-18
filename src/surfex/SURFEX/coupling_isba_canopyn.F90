@@ -36,8 +36,8 @@ SUBROUTINE COUPLING_ISBA_CANOPY_n(HPROGRAM, HCOUPLING,                          
 USE MODD_CSTS,          ONLY : XCPD
 USE MODD_ISBA_n,        ONLY : LCANOPY, LCANOPY_DRAG, CROUGH, XZ0, XLAI, XPATCH, &
                                XSSO_STDEV, XSSO_SLOPE, XZ0_O_Z0H, XTG, CISBA,    &
-                               TSNOW, CCPSURF, XWFC, XVEG, XLAI, XGAMMA, XRSMIN, &
-                               XWR, XWRMAX_CF, XRESA, XRGL, XWSAT, XWG, XWGI, XW33
+                               TSNOW, CCPSURF, XWFC, XVEG, XGAMMA, XRSMIN, XWR,  &
+                               XWRMAX_CF, XRESA, XRGL, XWSAT, XWG, XWGI, XW33
 USE MODD_ISBA_CANOPY_n, ONLY : XZ, XU, NLVL, XTKE, XT, XQ, XLMO, XZF, XDZ, XDZF, XP
 USE MODD_DIAG_ISBA_n,   ONLY : N2M, XAVG_T2M, XAVG_Q2M, XAVG_HU2M,               &
                                XAVG_ZON10M, XAVG_MER10M, XAVG_WIND10M,           &
@@ -279,8 +279,7 @@ IF (LCANOPY) THEN
   IF (CROUGH=='BE04') THEN
 !
 !* computes tendencies on wind and Tke due to subgridscale orography
-    CALL SSO_BELJAARS04(KI,NLVL,XZ,XZF,XDZ,XDZF,XSSO_STDEV,XU,XTKE,    &
-                    ZFORC_U,ZDFORC_UDU                                 )
+    CALL SSO_BELJAARS04(KI,NLVL,XZ,XSSO_STDEV,XU,ZFORC_U,ZDFORC_UDU )
 !
   ENDIF
 !
@@ -395,8 +394,7 @@ END IF
 IF (CROUGH=='BE04') THEN
 !
 !* computes tendencies on wind and Tke due to subgridscale orography
-  CALL SSO_BELJAARS04(KI,NLVL,XZ,XZF,XDZ,XDZF,XSSO_STDEV,XU,XTKE,    &
-                      ZFORC_U,ZDFORC_UDU                             )
+  CALL SSO_BELJAARS04(KI,NLVL,XZ,XSSO_STDEV,XU,ZFORC_U,ZDFORC_UDU     )
 !
 ENDIF
 !

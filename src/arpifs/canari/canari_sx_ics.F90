@@ -1,5 +1,13 @@
 SUBROUTINE CANARI_SX_ICS
 
+!**** *CANARI_SX_ICS*  - Call OI main from CANARI
+
+!     Author. 
+!     ------- 
+!      Philippe Marguinaud *METEO-FRANCE*
+!      Original : 01-01-2012
+
+
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
 USE YOMLUN,   ONLY : NULOUT
@@ -123,8 +131,8 @@ CALL OI_CONTROL (                                   &
  & LD_MASKEXT           = LL_MASKEXT)
 
 
-IF (.TRUE.) CALL SURFEX_FIELD_BUF_DUMP (YSURFEX_CACHE_IN, LDVAL=.TRUE., &
-                                      & KUNIT=20, LDREADONLY=.FALSE.)
+IF (.FALSE.) CALL SURFEX_FIELD_BUF_DUMP (YSURFEX_CACHE_IN, LDVAL=.TRUE., &
+                                       & KUNIT=20, LDREADONLY=.FALSE.)
 
 CALL SURFEX_FIELD_BUF_DEALLOC (YSURFEX_CACHE_IN)
 

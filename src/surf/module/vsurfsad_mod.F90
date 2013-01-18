@@ -26,7 +26,6 @@ USE YOS_SOIL  ,ONLY : RWCAP    ,RWPWP    ,RQWEVAP  &
                   &  ,RTF1     ,RTF2     ,RTF3     ,RTF4 &
                   &  ,LEVGEN
 
-#ifdef DOC
 !     ------------------------------------------------------------------
 
 !**   *VSURFSAD* - PREPARES SURFACE BOUNDARY CONDITION FOR T AND Q
@@ -99,7 +98,6 @@ USE YOS_SOIL  ,ONLY : RWCAP    ,RWPWP    ,RQWEVAP  &
 !     SEE DOCUMENTATION
 
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

@@ -43,6 +43,7 @@ SUBROUTINE SPCM(CDCONF)
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   T.Wilhelmsson 09-09-25: Remove LFULLM requirement for LIMPF
 !   K. Yessad (Feb 2012): simplifications for tests and CDCONF.
+!   P. Marguinaud (Nov 2012): Fix unallocated array arguments
 !------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -223,9 +224,13 @@ ELSEIF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
             CALL SPNHSI_GEOGW(IM,JMLOC,ISTA,IEND,LLONEM,&
              & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
           ENDIF
+        ELSEIF (LIMPF) THEN
+          CALL SPCSI(IM,JMLOC,ISTA,IEND,LLONEM,&
+              & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPTNDSI_VORG,&
+              & ZSPTNDSI_DIVG,ZSPTNDSI_TG,ZSPAUXG)
         ELSE
           CALL SPCSI(IM,JMLOC,ISTA,IEND,LLONEM,&
-           & ZSPAUXG,ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPTNDSI_VORG,&
+           & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPTNDSI_VORG,&
            & ZSPTNDSI_DIVG,ZSPTNDSI_TG)  
         ENDIF
       ENDDO
@@ -248,9 +253,13 @@ ELSEIF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
             CALL SPNHSI_GEOGW(IM,IMLOC,1,NSPEC2V,LLONEM,&
              & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
           ENDIF
+        ELSEIF (LIMPF) THEN
+          CALL SPCSI(IM,IMLOC,1,NSPEC2V,LLONEM,&
+           & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPTNDSI_VORG,&
+           & ZSPTNDSI_DIVG,ZSPTNDSI_TG,ZSPAUXG)
         ELSE
           CALL SPCSI(IM,IMLOC,1,NSPEC2V,LLONEM,&
-           & ZSPAUXG,ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPTNDSI_VORG,&
+           & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPTNDSI_VORG,&
            & ZSPTNDSI_DIVG,ZSPTNDSI_TG)
         ENDIF
       ENDIF

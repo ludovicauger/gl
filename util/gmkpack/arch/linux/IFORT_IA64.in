@@ -10,7 +10,7 @@ FRTNAME = ifort
 # C (cross-)compiler
 # ------------------
 
-VCCNAME = icc
+VCCNAME = icc -shared-intel
 
 # Native C compiler
 # -----------------
@@ -20,7 +20,7 @@ CCNATIVE = icc
 # Native C linker flags
 # ---------------------
 
-LNK_MPCCNATIVE =
+LNK_MPCCNATIVE = -shared-intel
 
 # Fortran compiler default version (stamp)
 # ----------------------------------------
@@ -30,7 +30,7 @@ LIBFRT = echo INTEL$(ifort -V 2>&1 | cut -s -d '_' -f 4 | sed 's/\.//g')
 # Basic compilation flags
 # -----------------------
 
-FRTFLAGS = -c -pc64 -convert big_endian -assume byterecl -traceback -fpic -openmp
+FRTFLAGS = -c -convert big_endian -assume byterecl -traceback -fpic -openmp -openmp-threadprivate compat -fp-model precise
 VCCFLAGS = -c
 # Option -C in order to create files without compiling inside odb98
 # In order to have any effect from the following -1 or -A options,
@@ -56,7 +56,7 @@ FIXED_FRTFLAG = -fixed
 # Optimized compilation flag
 # --------------------------
 
-OPT_FRTFLAGS = -g -O2 -mp
+OPT_FRTFLAGS = -g -O2 -ip -vec-report3
 OPT_VCCFLAGS = -O2 
 
 # Debugging compilation flag
@@ -72,7 +72,7 @@ BCD_FRTFLAGS = -check bounds
 # NaN pre-initialisation flag
 # ---------------------------
 
-NAN_FRTFLAGS = -fpe0
+NAN_FRTFLAGS = -fp-stack-check -ftrapuv -fpe0 -fp-speculation=strict -check uninit
 
 # Listing compilation flag
 # ------------------------
@@ -96,11 +96,15 @@ MACROS_ODB98 = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DXPRIVATE=PRIVATE -UINTERCEPT_A
 GMK_FCFLAGS_SATRAD = -D_RTTOV_DO_DISTRIBCOEF
 GMK_FCFLAGS_SAT = -D_RTTOV_DO_DISTRIBCOEF
 
-GMK_FCFLAGS_SURFEX = -r8
+GMK_FCFLAGS_SURFEX = -r8 -DARO -DOL -DASC -DTXT -DFA -DLFI
 GMK_FCFLAGS_MSE = -r8
 GMK_FCFLAGS_MPA = -r8
 
 GMK_FCFLAGS_XRD = -DHIGHRES -DBLAS
+GMK_FCFLAGS_XLA = -DBLAS
+GMK_FCFLAGS_ALGOR = -DBLAS
+GMK_CFLAGS_XRD = -DPOINTER_64
+GMK_CFLAGS_IFSAUX = -DPOINTER_64
 GMK_CFLAGS_ODB = -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTERCEPT_ALLOC -DUSE_ALLOCA_H -DCANARI -DHAS_LAPACK
 GMK_CFLAGS_BLA = -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTERCEPT_ALLOC -DUSE_ALLOCA_H
 
@@ -117,12 +121,12 @@ LNK_MPI = ifort
 # Cc (cross-)linker
 # -----------------
 
-LNK_CC = icc
+LNK_CC = icc -shared-intel
 
 # Fortran linking flags
 # ----------------------
 
-LNK_FLAGS = -v -fp-stack-check -openmp
+LNK_FLAGS = -v -fp-stack-check -openmp -openmp-threadprivate compat -shared-intel -mkl
 
 # Fortran Flag for start/end group libraries
 # ------------------------------------------
@@ -152,6 +156,8 @@ LD_USR06 = wam
 LD_USR07 =
 # "Nag":
 LD_USR08 = nag
+# "OASIS":
+LD_USR09 = oasis
 # "Grib_api":
 LD_USR_GRIB_API_F90 = grib_api_f90
 LD_USR_GRIB_API = grib_api
@@ -160,19 +166,21 @@ LD_USR_JPEG = jpeg2000
 # "EECFI" for aeolus:
 LD_USR_EECFI = eecfi
 # "Netcdf :"
+LD_USR_NETCDF_F = netcdff
 LD_USR_NETCDF = netcdf
 # "Meteo-France dummies library (IFS only):"
 LD_USR_MF_DUMMY = mf_dummy
 # "Magics :"
-LD_USR_MAGICS = magics
+LD_USR_MAGPLUS = MagPlus
+LD_USR_MAGICS = MagPlusSingle
 
 # Language libraries (absolute filename or short name) :
 # ----------------------------------------------------
 
 # Lapack:
-LD_LANG01 = lapack
+LD_LANG01 =
 # Blas:
-LD_LANG02 = blas
+LD_LANG02 =
 
 # System-dependent libraries - ALWAYS LOADED - (absolute filename or short name) :
 # ------------------------------------------------------------------------------
@@ -197,8 +205,8 @@ LD_MPI_DUMMY = mpi_dummy
 # Precompiler libraries
 # ----------------------
 
-LD_LIBC  = -lc
-LD_LIBM  = -lm
+LD_LIBC  =
+LD_LIBM  =
 LD_LIBVFL =
 
 # External include pathes (path1:path2:...)

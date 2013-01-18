@@ -327,7 +327,7 @@ if [[ $rsync -eq 1 ]] ; then
   do
     rsync_opt="$rsync_opt --filter='+ src/odb/ddl.$o/'"
   done
-  rsync_opt="$rsync_opt --filter='- src/odb/ddl.*/'" # exclude all ddl.* except in $ODBS
+  rsync_opt="$rsync_opt --filter='- src/odb/ddl.*/'" # exclude all ddl.* ... except those in $ODBS
 
   [[ $utilgl   -eq 1 ]] || rsync_opt="$rsync_opt --filter='- util/gl/'"
   [[ $emosetc  -eq 1 ]] || rsync_opt="$rsync_opt --filter='- util/auxlibs/'"
@@ -335,7 +335,6 @@ if [[ $rsync -eq 1 ]] ; then
   [[ $netcdf   -eq 1 ]] || rsync_opt="$rsync_opt --filter='- util/netcdf/'"
   [[ $monitor  -eq 1 ]] || rsync_opt="$rsync_opt --filter='- util/monitor/'"
   [[ $oulan    -eq 1 ]] || rsync_opt="$rsync_opt --filter='- util/oulan/'"
-
 
   cf=$(basename $config)
   if [[ $wppp -eq 1 ]] ; then
@@ -514,48 +513,13 @@ else
   netcdfinc='$(NETCDF_INCLUDE)'
 fi
 
-#-- Make interface blocks (if not available)
+#-- Interface blocks preparation
 
 if [[ $gen_intfb -eq 1 ]] ; then
   /bin/rm -rf $ROOT/.intfb
 fi
 
 [[ -d $ROOT/.intfb ]] || gen_intfb=1
-
-if [[ $gen_intfb -eq 1 ]] || [[ $check_intfb -eq 1 ]] ; then
-  # Phase #1
-  if [[ $gen_intfb -eq 1 ]] ; then
-    echo "Generating interface blocks ..."
-  else
-    echo "Checking interface blocks up to date ..."
-  fi
-
-  mkintfbl=$CMDROOT/make_intfbl.pl
-
-  export LOC_INTFBDIR=$ROOT/.intfb
-  export INTFBDIR=$ROOT/.intfb
-
-  mkdir -p $ROOT/.intfb 
-
-  #-- This is probably the MOST expensive part of configure script
-  pids=""
-  for d in arp ald xrd/ddh
-  do
-    echo "... $d"
-    {
-      df=$(echo "$d" | sed 's%/%.%g')
-      cat /dev/null > $LIBDISK/intfb.stderr.$df
-      for dd in $($FIND $ROOT/$d -maxdepth 1 -type d | fgrep -v .svn)
-      do
-        for f in $($FIND $dd -name '*.F90' -type f -print | fgrep -v .svn)
-        do
-          perl -I$CMDROOT $mkintfbl $f >> $LIBDISK/intfb.stderr.$df 2>&1 || :
-        done
-      done
-    } &
-    pids="$pids $!"
-  done
-fi
 
 #-- Generate include paths, VPATH etc.
 
@@ -574,7 +538,7 @@ INCL="module include interface common namelist function ddh lfi fa mt fi_pthread
 [[ $utilgl -eq 0 ]] || INCL="$INCL mod inc"
 [[ $monitor -eq 0 ]] || INCL="$INCL mod"
 
-surfex_moddirs="ideal aux pgd canopy prep phys init io assim isba internals io_serv new offlin trip"
+surfex_moddirs="ideal aux pgd canopy prep phys surfex init io assim isba internals io_serv new offlin trip OFFLIN SURFEX TRIP dia programs"
 INCL="$INCL $surfex_moddirs"
 surfex_mods=$(echo "$surfex_moddirs" | perl -pe 's/(\S+)/-o -name \1/g')
 
@@ -629,6 +593,58 @@ if [[ $netcdf -eq 1 ]] ; then
   ln -s $REL_NCROOT/$dlatest $d
 fi
 
+#-- Generate interface blocks (if not available)
+
+dirs_intfb="arp ald sat xrd/ddh surfex"
+
+if [[ $gen_intfb -eq 1 ]] || [[ $check_intfb -eq 1 ]] ; then
+  # Phase #1
+  if [[ $gen_intfb -eq 1 ]] ; then
+    echo "Generating interface blocks ..."
+  else
+    echo "Checking interface blocks up to date ..."
+  fi
+
+  mkintfbl=$CMDROOT/make_intfbl.pl
+
+  mkdir -p $ROOT/.intfb 
+  mkdir -p $ROOT/surfex/module
+
+  #-- This is probably the MOST expensive part of this configure script
+  pids=""
+  for d in $dirs_intfb
+  do
+      echo "Interface blocks for $d ..."
+      {
+        df=$(echo "$d" | sed 's%/%.%g')
+        outfile=$LIBDISK/intfb.stderr.$df
+        cat /dev/null > $outfile
+        if [[ "$d" = "surfex" ]] ; then
+          mkintfbl=$CMDROOT/surfex_make_intfbl.pl
+          export LOC_INTFBDIR=$ROOT/surfex/module
+          export INTFBDIR=$ROOT/surfex/module
+        else
+          export LOC_INTFBDIR=$ROOT/.intfb
+          export INTFBDIR=$ROOT/.intfb        
+        fi
+        for f in $($FIND $ROOT/$d -name '*.F90' -type f -print | fgrep -v .svn)
+        do
+                                 perl -I$CMDROOT $mkintfbl $f >> $outfile 2>&1 || :
+          #env VPATH="$envVPATH" perl -I$CMDROOT $mkintfbl $f >> $outfile 2>&1 || :
+        done
+      } &
+      pids="$pids $!"
+  done
+fi
+
+#-- Finish up with interface block generation subprocesses (unless -S was used)
+
+date
+echo "Waiting ..."
+wait
+pids=""
+date
+
 #-- Generate module map : module_object_file.o vs. module_name -pairs
 
 echo "Mapping module names to module files ..."
@@ -652,7 +668,7 @@ if [[ ! -f $modmap ]] ; then
     cat /dev/null > $modmap.$d
     {
       dirnames="-name module -o -name mod -o -name src"
-      if [[ $d = @(surfex|mpa|mse) ]] ; then
+      if [[ $d = @(surfex|mpa|mse|arp|uti) ]] ; then
         dirnames="$dirnames $surfex_mods"
       fi
       for dd in $($FIND $ROOT/$d \( $dirnames \) -follow -type d -print | egrep -v '/(\.svn|grib_api|netcdf/)' )
@@ -678,31 +694,13 @@ if [[ ! -f $modmap ]] ; then
   done
 fi
 
-#-- Finish up interface block generation & modmap subprocesses (unless -S was used)
+#-- Finish up with modmap subprocesses (unless -S was used)
 
 date
 echo "Waiting ..."
 wait
 pids=""
 date
-
-if [[ $gen_intfb -eq 1 ]] || [[ $check_intfb -eq 1 ]] ; then
-  # Phase #2
-  for d in arp ald xrd/ddh
-  do
-    df=$(echo "$d" | sed 's%/%.%g')
-    if [[ $gen_intfb -eq 1 ]] ; then
-      echo "  Project $d : $(fgrep 'WRITE INTERFACE BLOCK' $LIBDISK/intfb.stderr.$df | wc -l) interface block(s) generated"
-    else
-      echo "  Project $d : $(fgrep 'WRITE INTERFACE BLOCK' $LIBDISK/intfb.stderr.$df | wc -l) interface block(s) re-generated"
-    fi
-  done
-
-  echo "Messages from INTERFACE BLOCK generation can be found in $LIBDISK/intfb.stderr.*"
-  ls -ltr $LIBDISK/intfb.stderr.*
-fi
-
-MKINTFBL='$(CMDROOT)/make_intfbl.pl'
 
 if [[ $do_modmap -eq 1 ]] ; then
   cat $modmap.* | sort -u > $modmap
@@ -731,7 +729,7 @@ inclpath=$ROOT/include.paths
 [[ $speed -eq 1 ]] || /bin/rm -f $inclpath
 
 if [[ ! -f $inclpath ]] ; then
-  ALLACC=$(awk '{printf("@/%s\n",$3)}' $modmap | sort -u | perl -pe 's/\n//g')
+  ALLACC=$(awk '{printf("@/%s\n",$3)}' $modmap | sort -u | egrep -v '(programs)' | perl -pe 's/\n//g')
   INCACC=""
   for d in $INCLPROJ
   do
@@ -777,6 +775,28 @@ INCLDIRS=$(eval echo "$INCLDIRS" 2>/dev/null)
 
 echo "  VPATH=$VPATH"
 
+#envVPATH=$(echo "$VPATH" | perl -pe 's%\$\(ROOT\)%'"$ROOT"'%g; s%\$\(MPIDIR_INCL\)%'"$MPIDIR_INCL"'%g; s/[\t ]+/:/g;')
+#echo "  envVPATH=$envVPATH"
+
+if [[ $gen_intfb -eq 1 ]] || [[ $check_intfb -eq 1 ]] ; then
+  # Phase #2
+  for d in $dirs_intfb
+  do
+    df=$(echo "$d" | sed 's%/%.%g')
+    outfile=$LIBDISK/intfb.stderr.$df
+    if [[ $gen_intfb -eq 1 ]] ; then
+      echo "  Project $d : $(fgrep 'WRITE INTERFACE BLOCK' $outfile | wc -l) interface block(s) were generated"
+    else
+      echo "  Project $d : $(fgrep 'WRITE INTERFACE BLOCK' $outfile | wc -l) interface block(s) were re-generated"
+    fi
+  done
+
+  echo "Detailed messages from INTERFACE BLOCK generation can be found in $LIBDISK/intfb.stderr.*"
+  ls -ltr $LIBDISK/intfb.stderr.*
+fi
+
+MKINTFBL='$(CMDROOT)/make_intfbl.pl'
+
 #-- Generate actual makefiles
 
 echo "Generating ${mkfile}*'s ..."
@@ -795,10 +815,10 @@ LIBSFULL=""
 mkdir -p .programs/programs 2>/dev/null || :
 $FIND $($FIND . -name 'programs' -type d -print | fgrep -v .programs) \
    \( -name '*.F' -o -name '*.F90' -o -name '*.f90' \) \
-   -type f | $xargs_plain -n1 --replace=XX ln -s ../.XX .programs/programs/ 2>/dev/null || : 
+   -type f | $xargs_plain -n1 --replace=XX ln -fs ../.XX .programs/programs/ 2>/dev/null || : 
 
-ln -s ../../uti/addsurf/proajout.F .programs/programs/addsurf.F 2>/dev/null || :
-ln -s ../../uti/aca/acadfa1D_main.F90 .programs/programs/acadfa1d.F90 2>/dev/null || :
+ln -fs ../../uti/addsurf/proajout.F     .programs/programs/addsurf.F    2>/dev/null || :
+ln -fs ../../uti/aca/acadfa1D_main.F90  .programs/programs/acadfa1d.F90 2>/dev/null || :
 
 for d in $PROJ
 do
@@ -838,7 +858,7 @@ do
       excl="programs|"
     fi
 
-    if [[ "$d" = @(surfex|mse|mpa) ]] ; then
+    if [[ "$d" = @(surfex|mse|mpa|arp|uti) ]] ; then
       surfex_also="$surfex_mods"
     else
       surfex_also=""
@@ -893,9 +913,11 @@ do
 		files=$(\ls -C1 *.ddl *.sql 2>/dev/null)
 		mkdepend=$CMDROOT/sfmakedepend_ODB
 	    }
+          elif [[ "$d" = "surfex" ]] ; then
+  	      files=$(\ls -C1 *.F90 *.F *.c *.f90 *.f 2>/dev/null | egrep -v '^OFFLINE')
           elif [[ "$d" = "utilgl" ]] ; then
 	    if [[ "$i" = "flu" ]] ; then
-  	      files=$(\ls -C1 *.F90 *.F *.c *.f90 *.f *.f90 2>/dev/null | egrep -v '^gp')
+  	      files=$(\ls -C1 *.F90 *.F *.c *.f90 *.f 2>/dev/null | egrep -v '^gp')
 	    else
   	      files=$(\ls -C1 *.F90 *.F *.c *.f90 *.f *.f90 2>/dev/null )
 	    fi
@@ -906,7 +928,7 @@ do
 		bufr)   [[ "$i" != @(pbio|bufrdc) ]] || files=$($CMDROOT/get_auxlibs_sources $sources $d) ;;
 	    esac
 	  else
-	    files=$(\ls -C1 *.F90 *.F *.c *.f90 *.f *.f90 2>/dev/null | fgrep -v '.vpp.')
+	    files=$(\ls -C1 *.F90 *.F *.c *.f90 *.f 2>/dev/null | fgrep -v '.vpp.')
 	  fi
 
 	  #-- Make dependencies
@@ -1063,9 +1085,15 @@ CONFIGMK='$(ROOT)/'$(basename $configmk)
 DEFAULTS='$(CMDROOT)/defaults.mk'
 
 REL_CMDROOT=$(echo "$CMDROOT" | sed "s|$BASEROOT|..|")
-$FIND . -maxdepth 1 -type l \( -name configure -o -name unconfigure \) -print | $xargs /bin/rm -f
+$FIND . -maxdepth 1 -type l \( -name configure \
+                            -o -name unconfigure \
+                            -o -name $config_file \
+                            -o -name '*.mk' \
+                            \) -print | $xargs /bin/rm -f
 ln -s $REL_CMDROOT/configure .
 ln -s $REL_CMDROOT/unconfigure .
+ln -s $REL_CMDROOT/$config_file .
+ln -s $REL_CMDROOT/*.mk .
 
 [[ "$CMDROOT" != "$BASEROOT/util/makeup"   ]] || CMDROOT='$(BASEROOT)/util/makeup'
 [[ "$GLROOT"  != "$BASEROOT/util/gl"       ]] ||  GLROOT='$(BASEROOT)/util/gl'

@@ -74,6 +74,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "dealspa.intfb.h"
 #include "dealtc.intfb.h"
 #include "deello.intfb.h"
+#include "dealsforc.intfb.h"
 
 #include "deallmse.h"
 
@@ -173,7 +174,13 @@ IF (LMSE) CALL DEALLMSE
 
 CALL DEALLO_SPGEOM
 
+!*       18.    RELEASE SPACE ALLOCATED FOR LARGE SCALE FORCING
+!               ---------------------------------------------
+
+CALL DEALSFORC
+
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('FREEMEM',1,ZHOOK_HANDLE)
 END SUBROUTINE FREEMEM
+

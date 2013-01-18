@@ -1,4 +1,5 @@
 C Jan-2011 P. Marguinaud Thread-safe LFI
+C Nov-2012 P. Marguinaud Fix uninitialized variables
       SUBROUTINE LFIOUV_MT (LFI, KREP, KNUMER, LDNOMM, CDNOMF, 
      S                      CDSTTO, LDERFA,
      S                      LDIMST, KNIMES, KNBARP, KNBARI )
@@ -94,6 +95,7 @@ C
       IRANMS=0
       INBARI=0
       LLVERG=.FALSE.
+      CLACTI=''
 C
 C        Appel legerement anticipe a LFINUM, permettant une initialisa-
 C     tion des variables globales du logiciel a la 1ere utilisation.

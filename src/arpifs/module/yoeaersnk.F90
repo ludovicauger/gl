@@ -19,12 +19,12 @@ REAL(KIND=JPRB) :: RFROM(2)
 REAL(KIND=JPRB) :: RFRSO4(2)
 REAL(KIND=JPRB) :: RFRAER
 
-REAL(KIND=JPRB) :: RRHTAB(12), RRHO_SS(12)
-REAL(KIND=JPRB) :: RMMD_SS(9), RMMD_DD(9), RRHO_DD(9)
+REAL(KIND=JPRB) :: RRHTAB(12)
+REAL(KIND=JPRB) :: RMMD_DD(9)
 REAL(KIND=JPRB) :: RHO_WAT, RHO_ICE
 
 REAL(KIND=JPRB) :: RVDPOCE(15), RVDPSIC(15), RVDPLND(15), RVDPLIC(15)
-REAL(KIND=JPRB) :: RVSEDOCE(15),RVSEDSIC(15),RVSEDLND(15),RVSEDLIC(15)
+REAL(KIND=JPRB) :: RVSEDOCE(15)
 !     ------------------------------------------------------------------
 ! R_R        : mean radius for rain drops (m)
 ! R_S        : mean radius for snow crystals (m)

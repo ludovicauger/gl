@@ -55,12 +55,13 @@ SUBROUTINE LAIDLI_INIT(KPROMA,KPROMB,KSTART,KPROF,KFLEV,KL0,&
 !     --------------
 !      Original : 00/08/16
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMSLREP , ONLY : NSLMAP, RSASIGN
+USE YOMSLREP , ONLY : NADMAP, RSASIGN
 
 !     ------------------------------------------------------------------
 
@@ -100,10 +101,10 @@ DO JLEV=1,KFLEV
     I3=KL0(JROF,JLEV,2)+1
     I4=KL0(JROF,JLEV,2)+2
 
-    KMAP(JROF,1,JLEV)=NSLMAP(I1)
-    KMAP(JROF,2,JLEV)=NSLMAP(I2)
-    KMAP(JROF,3,JLEV)=NSLMAP(I3)
-    KMAP(JROF,4,JLEV)=NSLMAP(I4)
+    KMAP(JROF,1,JLEV)=NADMAP(I1)
+    KMAP(JROF,2,JLEV)=NADMAP(I2)
+    KMAP(JROF,3,JLEV)=NADMAP(I3)
+    KMAP(JROF,4,JLEV)=NADMAP(I4)
 
     PSIGN(JROF,1,JLEV,1)=RSASIGN(MOD(I1-1,KPROMA)+1,1)
     PSIGN(JROF,1,JLEV,2)=RSASIGN(MOD(I1-1,KPROMA)+1,2)

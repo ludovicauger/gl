@@ -47,7 +47,7 @@ USE MODD_ISBA_n,      ONLY : LCOVER, XCOVER, XZS, XZ0EFFJPDIR, XCLAY, XSAND,    
                                XEMIS_NAT, XTSRAD_NAT,                              &
                                XVEGTYPE_PATCH,XROOTFRAC,XRUNOFFD,XSOILWGHT,        &
                                XCGSAT, XC1SAT, XC2REF, XC3, XC4B, XACOEF, XPCOEF,  &
-                               XTAUICE, XACOEF, XPCOEF, XTAUICE, XBCOEF, XCONDSAT, &
+                               XTAUICE, XACOEF, XBCOEF, XCONDSAT,                  &
                                XHCAPSOIL, XCONDDRY, XCONDSLD, XC4REF, XMPOTSAT,    &
                                XTDEEP, XGAMMAT, XWDRAIN,                           &
                                XCE_NITRO, XCF_NITRO, XCNA_NITRO, XBSLAI_NITRO,     &

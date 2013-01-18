@@ -13,7 +13,7 @@ CREATE VIEW global_enkf_35 AS
     obstype,
     codetype,
     vertco_reference_1,
-    biasctrl,
+    biascorr_fg,
     biascorr,
     obs_error,
     obsvalue,

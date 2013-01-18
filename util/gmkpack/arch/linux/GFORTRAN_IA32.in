@@ -56,7 +56,7 @@ FIXED_FRTFLAG = -ffixed-form
 # Optimized compilation flag
 # --------------------------
 
-OPT_FRTFLAGS = -g -O2
+OPT_FRTFLAGS = -g -O3
 OPT_VCCFLAGS = -g -O2
 
 # Debugging compilation flag
@@ -95,12 +95,14 @@ MACROS_BL95 = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DIS_MAIN_PROG -DSTATIC_LINKING
 
 GMK_FCFLAGS_MPA = -fdefault-real-8
 GMK_FCFLAGS_MSE = -fdefault-real-8
-GMK_FCFLAGS_SURFEX = -fdefault-real-8
+GMK_FCFLAGS_SURFEX = -fdefault-real-8 -DARO -DOL -DASC -DTXT -DFA -DLFI
 
 GMK_FCFLAGS_SATRAD = -D_RTTOV_DO_DISTRIBCOEF
 GMK_FCFLAGS_SAT = -D_RTTOV_DO_DISTRIBCOEF
 
 GMK_FCFLAGS_XRD = -DHIGHRES -DBLAS
+GMK_FCFLAGS_XLA = -DBLAS
+GMK_FCFLAGS_ALGOR = -DBLAS
 GMK_CFLAGS_ODB = -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTERCEPT_ALLOC -DUSE_ALLOCA_H -DCANARI -DHAS_LAPACK
 GMK_CFLAGS_BLA = -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTERCEPT_ALLOC -DUSE_ALLOCA_H
 
@@ -122,7 +124,7 @@ LNK_CC = gcc
 # Fortran linking flags
 # ----------------------
 
-LNK_FLAGS = -fopenmp
+LNK_FLAGS = -fopenmp -ffast-math
 
 # Fortran Flag for start/end group libraries 
 # ------------------------------------------
@@ -152,6 +154,8 @@ LD_USR06 = wam
 LD_USR07 =
 # "Nag":
 LD_USR08 = nag
+# "OASIS":
+LD_USR09 = oasis
 # "Grib_api":
 LD_USR_GRIB_API_F90 = grib_api_f90
 LD_USR_GRIB_API = grib_api
@@ -160,11 +164,13 @@ LD_USR_JPEG = jpeg2000
 # "EECFI" for aeolus:
 LD_USR_EECFI = eecfi
 # "Netcdf :"
+LD_USR_NETCDF_F = netcdff
 LD_USR_NETCDF = netcdf
 # "Meteo-France dummies library (IFS only):"
 LD_USR_MF_DUMMY = mf_dummy
 # "Magics :"
-LD_USR_MAGICS = magics
+LD_USR_MAGPLUS = MagPlus
+LD_USR_MAGICS = MagPlusSingle
 
 # Language libraries (absolute filename or short name) :
 # ----------------------------------------------------

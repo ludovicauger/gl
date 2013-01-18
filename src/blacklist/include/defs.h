@@ -175,6 +175,6 @@ extern double BL_oneof(int numargs, const double *arg);
 #define MONTHLY      1 
 #define CONSTANT     2
 #define EXPERIMENTAL 3
-#define WHITELIST    4
+#define USE_EMISKF_ONLY    4
 #define ABORT_func   8
 #define MDI_failure  9

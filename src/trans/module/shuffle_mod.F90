@@ -51,6 +51,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !USE TPM_TRANS
 USE TPM_DISTR       ,ONLY : NPRTRV
 !
+
 IMPLICIT NONE
 
 ! Declaration of arguments
@@ -121,5 +122,6 @@ ELSE
 ENDIF
 
 !     ------------------------------------------------------------------
+  
 END SUBROUTINE SHUFFLE
 END MODULE SHUFFLE_MOD

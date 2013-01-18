@@ -1,8 +1,9 @@
 !     #########
-      SUBROUTINE DEFAULT_DIAG_ISBA(K2M,OSURF_BUDGET,OSURF_EVAP_BUDGET, &
-        OSURF_MISC_BUDGET,OSURF_BUDGETC,OPGD,                           &
-        ORAD_BUDGET,OWOOD_SPIN,OSOILCARB_SPIN,PDIAG_TSTEP,               &
-        ORESET_BUDGETC,OPATCH_BUDGET                                     )  
+      SUBROUTINE DEFAULT_DIAG_ISBA(K2M,OSURF_BUDGET,O2M_MIN_ZS,ORAD_BUDGET, &
+                                   OCOEF,OSURF_VARS,OSURF_EVAP_BUDGET,      &
+                                   OSURF_MISC_BUDGET,OSURF_BUDGETC,         &
+                                   OPATCH_BUDGET,OWOOD_SPIN,OSOILCARB_SPIN, &
+                                   OPGD,ORESET_BUDGETC,PDIAG_TSTEP          )  
 !     #################################################################################################################
 !
 !!****  *DEFAULT_DIAG_ISBA* - routine to set default values for the choice of diagnostics
@@ -53,15 +54,18 @@ IMPLICIT NONE
 !
 INTEGER,  INTENT(OUT) :: K2M                ! flag for operational 2m quantities
 LOGICAL,  INTENT(OUT) :: OSURF_BUDGET       ! flag for surface budget
+LOGICAL,  INTENT(OUT) :: O2M_MIN_ZS
+LOGICAL,  INTENT(OUT) :: ORAD_BUDGET        ! flag for radiative budget
+LOGICAL,  INTENT(OUT) :: OCOEF
+LOGICAL,  INTENT(OUT) :: OSURF_VARS
 LOGICAL,  INTENT(OUT) :: OSURF_EVAP_BUDGET  ! flag for surface evaporation budget
 LOGICAL,  INTENT(OUT) :: OSURF_MISC_BUDGET  ! flag for surface miscellaneous budget
 LOGICAL,  INTENT(OUT) :: OSURF_BUDGETC      ! flag for cumulated surface budget
-LOGICAL,  INTENT(OUT) :: ORESET_BUDGETC     ! flag for cumulated surface budget
-LOGICAL,  INTENT(OUT) :: OPGD               ! flag for PGD fields
-LOGICAL,  INTENT(OUT) :: ORAD_BUDGET        ! flag for radiative budget
 LOGICAL,  INTENT(OUT) :: OPATCH_BUDGET      ! flag for patch output
 LOGICAL,  INTENT(OUT) :: OWOOD_SPIN         ! flag for wood spinup
 LOGICAL,  INTENT(OUT) :: OSOILCARB_SPIN     ! flag for soil carbon spinup
+LOGICAL,  INTENT(OUT) :: OPGD               ! flag for PGD fields
+LOGICAL,  INTENT(OUT) :: ORESET_BUDGETC     ! flag for cumulated surface budget
 REAL,     INTENT(OUT) :: PDIAG_TSTEP        ! time-step for writing
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
@@ -73,15 +77,26 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DEFAULT_DIAG_ISBA',0,ZHOOK_HANDLE)
 K2M               = 0
 OSURF_BUDGET      = .FALSE.
+!
+O2M_MIN_ZS        = .FALSE.
+ORAD_BUDGET       = .FALSE.
+!
+OCOEF             = .FALSE.
+OSURF_VARS        = .FALSE.
+!
 OSURF_EVAP_BUDGET = .FALSE.
 OSURF_MISC_BUDGET = .FALSE.
+!
 OSURF_BUDGETC     = .FALSE.
-ORESET_BUDGETC    = .FALSE.
-OPGD              = .FALSE.
-ORAD_BUDGET       = .FALSE.
+!
+OPATCH_BUDGET     = .TRUE.
+!
 OWOOD_SPIN        = .FALSE.
 OSOILCARB_SPIN    = .FALSE.
-OPATCH_BUDGET     = .TRUE.
+!
+OPGD              = .FALSE.
+ORESET_BUDGETC    = .FALSE.
+!
 PDIAG_TSTEP       = XUNDEF
 IF (LHOOK) CALL DR_HOOK('DEFAULT_DIAG_ISBA',1,ZHOOK_HANDLE)
 !

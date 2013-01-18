@@ -15,11 +15,11 @@ extern int BL_compile_all;
 
 %token <dval> BL_NUMBER
 %token <str>  BL_NAME BL_STRING BL_BLTIN BL_FUNC
-%type  <node> expr cond strexpr
-%type  <cmd>  stmt stmtlist if then else endif
+%type  <node> expr cond strexpr 
+%type  <cmd>  stmt stmtlist if then elif else endif ifpart
 %type  <numargs> arglist
 
-%token BL_IF BL_THEN BL_ELSE BL_ENDIF
+%token BL_IF BL_THEN BL_ELIF BL_ELSE BL_ENDIF
 %token BL_UNDEF BL_VAR BL_CONST BL_REFCONST BL_REF BL_EXTERNAL
 %token BL_EXTERNAL_CHAR BL_CONST_CHAR BL_IS_SPECIAL
 %token BL_PRINT BL_NOOP BL_EXIT
@@ -50,14 +50,14 @@ stmt    : /* empty */ { $$ = BL_new_cmd(BL_oper(BL_NOOP,NULL,NULL,NULL)); }
 	  { if (!BL_compile_all && BL_nested_ifs == -1) return 1; }
 	  $$ = BL_new_cmd(BL_oper(BL_EXIT,NULL,NULL,NULL));
 	}
-	| if cond then stmtlist endif {
-          BL_fix_cmd($1,$2,$3,NULL,$5);
-	  $$ = $5; /* ENDIF ends this mess */
-	}
-	| if cond then stmtlist else stmtlist endif {
-	  BL_fix_cmd($1,$2,$3,$5,$7);
-	  $$ = $7; /* ENDIF ends this mess */
-	}
+        | if cond ifpart endif {
+          BL_fix_cmd($1,$2,$3,NULL,$4);
+	  $$ = $4; /* ENDIF ends this mess */
+        }
+        | if cond ifpart else stmtlist endif {
+	  BL_fix_cmd($1,$2,$3,$4,$6);
+	  $$ = $6; /* ENDIF ends this mess */
+        }
 	| BL_EXTERNAL BL_NAME {
 	  BL_store(BL_EXTERNAL, $2, BLMAGIC, NULL, NULL, 0);
 	  $$ = BL_new_cmd(BL_oper(BL_NOOP,NULL,NULL,NULL));
@@ -86,11 +86,23 @@ stmt    : /* empty */ { $$ = BL_new_cmd(BL_oper(BL_NOOP,NULL,NULL,NULL)); }
 	}
         ;
 
+ifpart:
+        then stmtlist
+        | 
+        then stmtlist elif cond ifpart
+        {
+          BL_fix_cmd($3,$4,NULL,NULL,NULL);
+        }
+        ;
+
 if	: BL_IF { $$ = BL_new_cmd(BL_oper(BL_IF,NULL,NULL,NULL)); } 
 	;
 
 then	: BL_THEN { $$ = BL_new_cmd(BL_oper(BL_NOOP,NULL,NULL,NULL)); }
         ;
+
+elif	: BL_ELIF { $$ = BL_new_cmd(BL_oper(BL_ELIF,NULL,NULL,NULL)); }
+	;
 
 else	: BL_ELSE { $$ = BL_new_cmd(BL_oper(BL_ELSE,NULL,NULL,NULL)); }
 	;

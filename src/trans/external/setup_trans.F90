@@ -31,6 +31,7 @@ SUBROUTINE SETUP_TRANS(KSMAX,KDGL,KLOEN,LDLINEAR_GRID,LDSPLIT,&
 
 !     LDSPLIT describe the distribution among processors of grid-point data and
 !     has no relevance if you are using a single processor
+ 
 !     Method.
 !     -------
 
@@ -74,13 +75,12 @@ USE SULEG_MOD       ,ONLY : SULEG
 USE SETUP_GEOM_MOD  ,ONLY : SETUP_GEOM
 USE SUFFT_MOD       ,ONLY : SUFFT
 USE ABORT_TRANS_MOD ,ONLY : ABORT_TRANS
-
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !endif INTERFACE
-!
+
 IMPLICIT NONE
-!
+
 ! Dummy arguments
 
 INTEGER(KIND=JPIM) ,INTENT(IN) :: KSMAX,KDGL

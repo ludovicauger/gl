@@ -20,6 +20,8 @@ module Match_AMD_Module
   !                                AMD_HDR_DataType and AMD_BRC_DataType
   !        16-Jan-2008 J. de Kloe  phase out integer kind i_
   !        11-Jun-2009 J. de Kloe  bugfix in timediff comparison
+  !        24-Aug-2010 D. Tan      Add blanks in two logmsgs
+  !        19-Nov-2010 J. de Kloe  add error handling for 2 write statements
   !
   !  #]
   !  #[ modules used
@@ -448,14 +450,14 @@ contains
              rangeloop: do i=1,size(profile_in_range)
                 if (profile_in_range(i)) then
                    count_cases = count_cases + 1
-                   write(txt_i,*) i
+                   write(txt_i,*,err=998) i
                    txt = trim(txt)//' '//trim(txt_i)
                    call SetFAdoFull_or_Missing(&
                         profile_distance(i),txt_val1,error_flag)
-                   txt = trim(txt)//' (dist='//trim(txt_val1)//' km;'
+                   txt = trim(txt)//' (dist = '//trim(txt_val1)//' km;'
                    call SetFAdoFull_or_Missing(&
                         profile_time_diff(i),txt_val1,error_flag)
-                   txt = trim(txt)//' timediff='//trim(txt_val1)//' s)'
+                   txt = trim(txt)//' timediff = '//trim(txt_val1)//' s)'
 
                    if (count_cases .eq. max_cases) then
                       txt = trim(txt)//' [more cases remain, not printing them]'
@@ -469,14 +471,14 @@ contains
              timewindowloop: do i=1,size(profile_in_timewindow)
                 if (profile_in_timewindow(i)) then
                    count_cases = count_cases + 1
-                   write(txt_i,*) i
+                   write(txt_i,*,err=998) i
                    txt = trim(txt)//' '//trim(txt_i)
                    call SetFAdoFull_or_Missing(&
                         profile_distance(i),txt_val1,error_flag)
-                   txt = trim(txt)//' (dist='//trim(txt_val1)//' km;'
+                   txt = trim(txt)//' (dist = '//trim(txt_val1)//' km;'
                    call SetFAdoFull_or_Missing(&
                         profile_time_diff(i),txt_val1,error_flag)
-                   txt = trim(txt)//' timediff='//trim(txt_val1)//' s)'
+                   txt = trim(txt)//' timediff = '//trim(txt_val1)//' s)'
                    if (count_cases .eq. max_cases) then
                       txt = trim(txt)//' [more cases remain, not printing them]'
                       exit timewindowloop
@@ -536,6 +538,11 @@ contains
        
     END IF
 
+    return
+
+998 print *,"Find_Matching_AMD_Profile:"
+    print *,"Could not convert i to a string, i =  ",i
+    error_flag = error_writing_file
     return
 
 999 print *,"Find_Matching_AMD_Profile:"

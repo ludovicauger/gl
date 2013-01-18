@@ -24,8 +24,8 @@ USE YOMMODEL_ERROR, ONLY: NTYPE_MODERR, MSTEPERR, SPMODERR, GPMODERR, &
                      & LFGMODERR, SPFGMODERR, GPFGMODERR, &
                      & NVE3GP, NVE2GP, NGRBMERRGP, LOVERLAPPING4D, &
                      & NVE3SP, NVE2SP, NGRBMERRSP, NSERR, NPRTMODERR
-USE GRIDPOINT_FIELDS_MIX
-USE SPECTRAL_FIELDS_MOD
+USE GRIDPOINT_FIELDS_MIX, ONLY : ASSIGNMENT(=), GRIDPOINT_FIELD, SELF_SUB, DEALLOCATE_GRID, ALLOCATE_GRID
+USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD, SELF_SUB, DEALLOCATE_SPEC, ALLOCATE_SPEC
 
 IMPLICIT NONE
 
@@ -46,7 +46,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('WEAK_CONSTRAINT',0,ZHOOK_HANDLE)
 
-IF (NTYPE_MODERR/=1 .AND. NTYPE_MODERR/=5) CALL ABOR1('WEAK_CONSTRAINT: Error NTYPE_MODERR')
+IF (NTYPE_MODERR/=1) CALL ABOR1('WEAK_CONSTRAINT: Error NTYPE_MODERR')
 
 ic=MSTEPERR(NSTEP)
 LLFPINC=.FALSE.
@@ -112,19 +112,9 @@ IF (ic>0) THEN
   ELSEIF (LIFSMIN) THEN
     LLFG=.true.
     IF (LFGMODERR) THEN
-      IF (NTYPE_MODERR == 1) THEN
-        SPMODERR(ic)=SPFGMODERR(ic)
-        GPMODERR(ic)=GPFGMODERR(ic)
-      ELSE
-!       ntype_moderr =5:
-        clfile(1:14)='spmoderrfgXXYY'
-        write(clfile(11:12),'(I2.2)')NUPTRA
-        write(clfile(13:14),'(I2.2)')ic
-        WRITE(NULOUT,*)'WEAK_CONSTRAINT: Reading model error from ',clfile
-        CALL RDMODERR(clfile,SPMODERR(ic),GPMODERR(ic))
-      ENDIF
+      SPMODERR(ic)=SPFGMODERR(ic)
+      GPMODERR(ic)=GPFGMODERR(ic)
     ELSE
-!rg:
       LLFG=.FALSE.
       SPMODERR(ic)=0.0_JPRB
       GPMODERR(ic)=0.0_JPRB
@@ -159,22 +149,17 @@ IF (ic>0) THEN
   ENDIF
 
   IF (LIFSTRAJ) THEN
-!     Save FG for next min and outer loop (or AN if last outer loop)
-      clfile(1:14)='spmoderrfgXXYY'
-      write(clfile(11:12),'(I2.2)')NUPTRA
-      write(clfile(13:14),'(I2.2)')ic
-      IF (NPRTMODERR>=1) WRITE(NULOUT,*)'WEAK_CONSTRAINT: Saving ',clfile
-      CALL WRMODERR(clfile,SPMODERR(ic),GPMODERR(ic))
+!   Save FG for next min and outer loop (or AN if last outer loop)
+    clfile(1:14)='spmoderrfgXXYY'
+    write(clfile(11:12),'(I2.2)')NUPTRA
+    write(clfile(13:14),'(I2.2)')ic
+    IF (NPRTMODERR>=1) WRITE(NULOUT,*)'WEAK_CONSTRAINT: Saving ',clfile
+    CALL WRMODERR(clfile,SPMODERR(ic),GPMODERR(ic))
 
 !     Compute and save M(x_{i-1})-x_i
     IF (NUPTRA<MUPTRA) THEN
       CALL SELF_SUB(YLSPEC,SPMODERR(ic))
       CALL SELF_SUB(YLGRID,GPMODERR(ic))
-      IF (NTYPE_MODERR == 5) THEN
-!       in case of NTYPE_MODERR = 5 we need x_i - M(x_{i-1})
-        CALL SELF_MUL(YLSPEC,-1.0_JPRB)
-        CALL SELF_MUL(YLGRID,-1.0_JPRB)
-      ENDIF
       clfile(1:14)='spmoderrjqXXYY'
       write(clfile(11:12),'(I2.2)')NUPTRA
       write(clfile(13:14),'(I2.2)')ic

@@ -68,14 +68,10 @@ source /etc/cmod/bash.init
 # Extract version of fortran compiler
 export LIBFRT=INTEL$(ifort -V 2>&1 | cut -s -d ',' -f 2 | cut -s -d ' ' -f 3 | sed 's/\./_/g')
 
-# GRIB_API
-#export GRIB_API=/home/harmonie/auxlibs/grib_api-1.9.9_${LIBFRT}/lib/
-#export GRIB_API_INCLUDE=-I${GRIB_API}/include
-#export GRIB_API_LIB="-L${GRIB_API}/lib -lgrib_api_f90 -lgrib_api -ljasper"
 
 
 # Climate data location
-export HM_CLDATA=/nobackup/smhid8/sm_uandr/HARMONIE/data/clim_database/
+export HM_CLDATA=/nobackup/smhid9/sm_uandr/HARMONIE/data/harmonie_climate/38h1
 
 # Perl and location of Perl-Tk toolkit
 export PERL_TK=perl

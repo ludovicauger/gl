@@ -5,7 +5,8 @@
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
 !
-!!****  *INI_SURF* - routine to initialize externalised surface things for AROME
+!!****  *INI_SURF* - routine to initialize externalised surface things for AROME;
+!!                   SURFEX input files are opened here; FA format files are read here
 !!
 !!    PURPOSE
 !!    -------
@@ -46,6 +47,7 @@
 !!     B.Decharme   12/2010 - Put Earth System Model key into SURFEX
 !!     A.Alias      06/2011 - Bugfix : no open of file .des when LLFA
 !!     P.Marguinaud 07/2001 - Use YSURFEX_CACHE_IN
+!!     P.Marguinaud 04/2012 - Create from aroini_surf.F90
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -62,7 +64,7 @@ USE MODD_IO_SURF_ARO, ONLY : COUT, NLUOUT,                        &
                            & NIU, NJU, NIB, NJB, NIE, NJE, NI, NJ,&
                            & NEXTI, NEXTJ, NGPTOT, NPROMA,        &
                            & NBLOCKTOT, NMASDEV,                  &
-                           & NDESINFM,NDESOUTFM,XLON0,XRPK,XBETA, &
+                           & NDESOUTFM,XLON0,XRPK,XBETA,          &
                            & NGPTOT_CAP,MYPROC,                   &
                            & SURFEX_FIELD_TIME,                   &
                            & SURFEX_FIELD_BUF_RESET,              &
@@ -101,7 +103,6 @@ REAL(KIND=JPRB),     INTENT(IN)    :: PSTRET    ! Stretching factor
 CHARACTER(LEN=16),   INTENT(IN)    :: CDSUFF (:)
 
 #include "sugridsfx.intfb.h"
-
 #include "abor1.intfb.h"
 
 !
@@ -109,7 +110,6 @@ CHARACTER(LEN=16),   INTENT(IN)    :: CDSUFF (:)
 !              -------------------------------
 !
 INTEGER            :: IRESP          ! IRESP  : return-code if a problem appears
-CHARACTER(LEN=32)  :: YDESFM         ! .des file name
 INTEGER            :: ININAR         ! File management variables
 INTEGER            :: IGRID,ILENCH,ILEN                !             "
 CHARACTER(LEN=100) :: YCOMMENT                    !             "
@@ -146,6 +146,7 @@ IF(CFILETYPE == 'FA') THEN
   LLFA=.TRUE.
 ENDIF
 IF(.NOT.LLFA) THEN
+  CALL FMINIT
   IF (MYPROC == 1) THEN
     IF (LFMREAD) CALL FMOPEN(CFILE,'OLD',COUT,0,2,1,ININAR,IRESP)
     IF (LFMREAD) CALL FMOPEN(CFILEPGD,'OLD',COUT,0,2,1,ININAR,IRESP)
@@ -358,14 +359,6 @@ ENDIF
 !
 COUTFILE='SORTIE'
 !
-!    Unité logique fichier .des entree
-!
-IF(.NOT.LLFA) THEN
-  YDESFM=ADJUSTL(ADJUSTR(CFILE)//'.des')
-  CALL FMLOOK(YDESFM, COUT,NDESINFM, IRESP)
-ENDIF
-
-
 IF (LHOOK) CALL DR_HOOK('AROINI_SURFB',1,ZHOOK_HANDLE)
 
 END SUBROUTINE AROINI_SURFB

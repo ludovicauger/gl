@@ -72,6 +72,7 @@ program TestOpticalProperties
   character(len=256) :: partext_type
   integer            :: PartExt_Method
   real(r8_)          :: alt_mid
+  real(r8_)          :: Min_Altitude_for_Assuming_Rho_1
 
   ! define how the measurements are organised
   ! (in 67 profiles consisting of 24 range gates each)
@@ -99,6 +100,7 @@ program TestOpticalProperties
   ScatRatio_Method2 = Scat_Ratio_Dont_Use
   MolExt_Method     = MolExt_Method_Proper
   PartExt_Method    = PartExt_Method_Old
+  Min_Altitude_for_Assuming_Rho_1 = 10. ! [km]
 
   ! read commandline arguments
   nr_of_arguments = iargc_aeolus()
@@ -302,7 +304,9 @@ program TestOpticalProperties
 
      call Calc_BackscatterRatio(L1B, WorkingData, error_flag, &
                                 Method         = ScatRatio_Method, &
-                                FallbackMethod = ScatRatio_Method2 )
+                                FallbackMethod = ScatRatio_Method2, &
+                                Min_Altitude_for_Assuming_Rho_1 = &
+                                Min_Altitude_for_Assuming_Rho_1)
      IF (error_flag .ne. no_error) &
           call program_abort(error_flag,"Calc_BackscatterRatio")
 

@@ -77,7 +77,7 @@ ENDDO
 !              --------------------
 
 CALL SITNU(1,NFLEVG,ZD,ZT,ZSP,NFLEVG)
-CALL SIGAM(1,NFLEVG,ZD,ZT,ZSP,NFLEVG)
+CALL SIGAM(1,NFLEVG,ZD,ZT,ZSP,NFLEVG,NFLEVG)
 !      ----------------------------------------------------------------
 
 !*       3.    STORAGE OF MATRIX.

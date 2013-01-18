@@ -119,7 +119,7 @@ CALL FILFBDE(KPOINT  ,&
 
 !*          1.2.2       PRESSURE CODE
 
-ROBODY(KPOINT,MDBSYPC) = KPRESCD
+ROBODY(KPOINT,MDB_PPCODE_AT_CONV_BODY) = KPRESCD
 !*
 !-----------------------------------------------------------------------
 

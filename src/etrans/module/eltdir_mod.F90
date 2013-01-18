@@ -8,19 +8,9 @@ SUBROUTINE ELTDIR(KF_FS,KF_UV,KF_SCALARS,KLED2,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE TPM_DIM
-USE TPM_DISTR
-USE TPMALD_DIM
-USE PRLE2_MOD
-USE PREPSNM_MOD
-USE EPRFI2_MOD
-USE LDFOU2_MOD
-USE ELEDIR_MOD
-USE ELDSPC2_MOD
-USE EUPDSP_MOD  
- 
-USE EXTPER_MOD
-
+USE TPM_DIM         ,ONLY : R
+USE TPM_DISTR       ,ONLY : D
+USE TPMALD_DIM      ,ONLY : RALD
 !USE PRLE2_MOD
 !USE PREPSNM_MOD
 USE EPRFI2_MOD      ,ONLY : EPRFI2
@@ -28,9 +18,11 @@ USE EPRFI2_MOD      ,ONLY : EPRFI2
 USE ELEDIR_MOD      ,ONLY : ELEDIR
 USE ELDSPC2_MOD     ,ONLY : ELDSPC2
 USE EUPDSP_MOD      ,ONLY : EUPDSP
+
 USE EXTPER_MOD      ,ONLY : EXTPER
 
-!**** *ELTDIR* - Control of Direct y-direction Fourier transform step
+!
+!**** *ELTDIR* - Control of Direct Legendre transform step
 
 !     Purpose.
 !     --------
@@ -89,10 +81,9 @@ USE EXTPER_MOD      ,ONLY : EXTPER
 !        F. Vana + NEC 28-Apr-2009 MPI-OpenMP fix
 !        D. Degrauwe  (Feb 2012): Alternative extension zone (E')
 !     ------------------------------------------------------------------
-!
+
 IMPLICIT NONE
-!
-!
+
 INTEGER(KIND=JPIM),INTENT(IN)   :: KF_FS,KF_UV,KF_SCALARS,KLED2
 
 REAL(KIND=JPRB)  ,OPTIONAL, INTENT(OUT) :: PSPVOR(:,:)
@@ -122,7 +113,7 @@ IF (LHOOK) CALL DR_HOOK('ELTDIR_MOD:ELTDIR',0,ZHOOK_HANDLE)
 ! the first and third one can be parallelized
 ! the second part must not be parallelized because it does include communication
 
-!$OMP PARALLEL DO PRIVATE(KMLOC,KM,JF,JDIM,INDEX)
+!$OMP PARALLEL DO PRIVATE(KMLOC,KM)
 DO KMLOC=1,D%NUMP
   KM = D%MYMS(KMLOC)
 
@@ -132,22 +123,6 @@ DO KMLOC=1,D%NUMP
   ZFFT(:,:,KMLOC)=0.0_JPRB
   ZVODI(:,:,KMLOC)=0.0_JPRB
   CALL EPRFI2(KM,KMLOC,KF_FS,ZFFT(:,:,KMLOC))
-  IFC = 2*KF_FS
-  IF(RALD%LNOEXTZ) THEN
-!    Periodization of fields in "y" direction
-    DO JF = 1,IFC
-      DO JDIM = RALD%NDGUNG,RALD%NDGUXG
-        ZFFT2(JF,JDIM,KMLOC)=ZFFT(JDIM,JF,KMLOC)
-      ENDDO
-    ENDDO
-    INDEX(1)=0
-    CALL EXTPER(ZFFT2(:,:,KMLOC),R%NDGL,RALD%NDGUNG,RALD%NDGUXG,IFC,1,INDEX,0)
-    DO JF = 1,IFC
-      DO JDIM = 1,R%NDGL
-        ZFFT(JDIM,JF,KMLOC) = ZFFT2(JF,JDIM,KMLOC)
-      ENDDO
-    ENDDO
-  ENDIF
 
   IFC = 2*KF_FS
   IF(R%NNOEXTZG>0) THEN

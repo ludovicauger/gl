@@ -1,4 +1,4 @@
-SUBROUTINE EXBIP(KBF,KNFG,PREAL,KDIM,KNFL,KNFD,KFLDOFF,KFIELDS)
+SUBROUTINE EXBIP(KBF,KNFG,PREAL,KDIM,KNFL,KNFD,KFLDOFF,KFIELDS,KHDRS)
 
 !**** *EXBIP*  - Extract biperiodicised data
 
@@ -48,6 +48,7 @@ SUBROUTINE EXBIP(KBF,KNFG,PREAL,KDIM,KNFL,KNFD,KFLDOFF,KFIELDS)
 !      R. El Khatib : 01-08-07 Pruning options
 !      R. El Khatib : 03-04-17 Fullpos improvments
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      P. Marguinaud 26-Apr-2012 Add extra argument KHDRS (IO server header size)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -67,10 +68,11 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNFL 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KBF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNFG 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PREAL(KDIM,KNFL) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PREAL(:,:) ! KHDRS+KDIM,KNFL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNFD(NPROC) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDOFF(NPROC) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
+INTEGER(KIND=JPIM),INTENT(IN),OPTIONAL :: KHDRS
 
 !     ------------------------------------------------------------------
 
@@ -78,7 +80,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS
 !     ZWORK  : working array
 REAL(KIND=JPRB) :: ZWORK(KDIM), ZEZONE(NFPEG,KNFL)
 
-INTEGER(KIND=JPIM) :: ISTART, ISUM, ISUMCI, ISUME, JDOM, JFLD, JLAT, JLON
+INTEGER(KIND=JPIM) :: ISTART, ISUM, ISUMCI, ISUME, JDOM, JFLD, JLAT, JLON, IHDRS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -87,6 +89,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EXBIP',0,ZHOOK_HANDLE)
+
+IHDRS = 0
+IF (PRESENT (KHDRS)) IHDRS = KHDRS
+
 !     ------------------------------------------------------------------
 
 !*    1. EXTRACT EXTENSION ZONE FROM BUFFER AND DISTRIBUTE TO "I/O" PROCS
@@ -108,7 +114,7 @@ DO JFLD=1,KNFL
       DO JLON=1,ISTART-1
         ISUMCI=ISUMCI+1
         ISUM=ISUM+1
-        ZWORK(ISUM)=PREAL(ISUMCI,JFLD)
+        ZWORK(ISUM)=PREAL(IHDRS+ISUMCI,JFLD)
       ENDDO
       DO JLON=ISTART,NLON(JDOM)
         ISUME=ISUME+1
@@ -117,7 +123,7 @@ DO JFLD=1,KNFL
       ENDDO
     ENDDO
   ENDDO
-  PREAL(1:ISUM,JFLD)=ZWORK(1:ISUM)
+  PREAL(IHDRS+1:IHDRS+ISUM,JFLD)=ZWORK(1:ISUM)
 ENDDO
 
 !     ------------------------------------------------------------------

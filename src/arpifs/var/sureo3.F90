@@ -80,7 +80,7 @@ USE yom_reo3_bcor, ONLY : reo3_bc_info,o3bc_info,ch4bc_info,nbc_info, &
 &  nch4bc_info, jpmax_nam_len, jpmax_npreds
 USE yom_reo3_thin, ONLY : reo3_thin_info,o3thin_info,n_reo3_thin_info
 USE YOMTVRAD , ONLY : SATGRP_TABLE, SATREO3GRP_TABLE, NSATREO3GRP
-USE YOMCOCTP , ONLY : NSTRO3
+USE YOMCOCTP , ONLY : NSTRESAT
 USE yomlun   , ONLY : nulout
 USE yomana   , ONLY : nandat
 USE YOMVAR   , ONLY : lreo3_bcor, lch4_bcor
@@ -168,7 +168,7 @@ NSATREO3GRP=0
 !           satid, codetype, sensor, varno, and retrtype for obstype=satem.
 
 CALL GSTATS(1796,0)
-CALL GETDB('GETSATID_REO3', 0, IRET, INFO, 0, ZINFO,0,&
+CALL GETDB('GETSATID_RESAT', 0, IRET, INFO, 0, ZINFO,0,&
  & -1, -1, -1, -1, -1, -1)  
 CALL GSTATS(1796,1)
 
@@ -186,7 +186,7 @@ DO J=2,IRET
       ROBSU(ILEN,MDB_RETRTYPE_AT_HDR)    =ROBSU(J,MDB_RETRTYPE_AT_HDR)
       ROBSU(ILEN,MDBSSIA)         =ROBSU(J,MDBSSIA)
       ROBSU(ILEN,MDBVNM)         =ROBSU(J,MDBVNM)
-      ROBSU(ILEN,MDBRO3PT)        =ROBSU(J,MDBRO3PT) 
+      ROBSU(ILEN,MDBRESATPT)        =ROBSU(J,MDBRESATPT) 
     ENDIF
 ENDDO
 NSATREO3GRP=ILEN
@@ -195,7 +195,7 @@ ALLOCATE(SATREO3GRP_TABLE(NSATREO3GRP))
 
 do j=1,NSATREO3GRP
    SATREO3GRP_TABLE(J)%retrtype = ROBSU(j,MDB_RETRTYPE_AT_HDR)
-   SATREO3GRP_TABLE(J)%prodtype = ROBSU(j,MDBRO3PT)
+   SATREO3GRP_TABLE(J)%prodtype = ROBSU(j,MDBRESATPT)
    SATREO3GRP_TABLE(J)%bufrid   = ROBSU(j,MDB_SATID_AT_SAT) 
    SATREO3GRP_TABLE(J)%sensor   = ROBSU(j,MDBSSIA)
    SATREO3GRP_TABLE(J)%varno    = ROBSU(j,MDBVNM)
@@ -203,7 +203,7 @@ do j=1,NSATREO3GRP
 enddo
 
 CALL GSTATS(1796,0)
-CALL PUTDB('GETSATID_REO3', 0, IRET, INFO, 0, ZINFO, 0)
+CALL PUTDB('GETSATID_RESAT', 0, IRET, INFO, 0, ZINFO, 0)
 CALL GSTATS(1796,1)
 
 ! ===========================
@@ -251,7 +251,7 @@ DO jcor = 1,nbc_info
 
 !       1.2.2  Check that ozone data from this satellite actually exist
   
-  llgood_reo3_info(jcor) = ANY(satgrp_table%codetype == NSTRO3  .AND.  &
+  llgood_reo3_info(jcor) = ANY(satgrp_table%codetype == NSTRESAT  .AND.  &
    & satgrp_table%bufrid   == isat_id .AND.  &
    & satgrp_table%sensor   == isensor)   
 
@@ -410,7 +410,7 @@ DO jthin = 1,n_reo3_thin_info
 
 !       2.2.2  Check that ozone data from this sensor actually exist
   
-  llgood_o3thin_info(jthin) = ANY(satgrp_table%codetype == NSTRO3  .AND.  &
+  llgood_o3thin_info(jthin) = ANY(satgrp_table%codetype == NSTRESAT  .AND.  &
    & satgrp_table%sensor   == isensor)   
 
 !       2.2.3 Store values
@@ -528,7 +528,7 @@ DO jcor = 1,nch4bc_info
 
 !       4.2.2  Check that methane data from this satellite actually exist
   
-  llgood_ch4_info(jcor) = ANY(satgrp_table%codetype == NSTRO3  .AND.  &
+  llgood_ch4_info(jcor) = ANY(satgrp_table%codetype == NSTRESAT  .AND.  &
    & satgrp_table%bufrid   == isat_id .AND.  &
    & satgrp_table%sensor   == isensor)   
 

@@ -1,5 +1,5 @@
 SUBROUTINE OPEN_OUTPUT_LFA 
-!
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -15,7 +15,7 @@ USE YOMLSFORC, ONLY : IMUSCLFA
 !     Modifications.
 !     --------------
 !     Original :2008-04-22
-
+!     2011-10-04 F. Kocaman     CY38 cleaning
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

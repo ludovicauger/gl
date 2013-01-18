@@ -18,6 +18,6 @@ CREATE VIEW obsort_radar_station AS
    WHERE obstype = $radar
      AND (   ($all = 1)
 	  OR ($all = 0 AND report_status.active = 1)
-	  OR ($all = 2 AND zone@hdr = 1) )
+	  OR ($all = 2) )
      AND  paral($pe, target)
 ;

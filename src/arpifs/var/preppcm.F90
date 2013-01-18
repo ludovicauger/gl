@@ -44,7 +44,7 @@ USE YOMDIM   , ONLY : NFD2D
 USE YOMCVA   , ONLY : YSCALPSQRT
 USE YOMVAR   , ONLY : CFNPCV   ,NPCVECS  ,LMPCGL, LEVECCNTL, LEVECGRIB,&
  & R_MAX_CNUM_PC  
-USE YOMJG    , ONLY : LSUBBG, LCTLFG
+USE YOMJG    , ONLY : JB_STRUCT ! LSUBBG, LCTLFG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVCGL  , ONLY : YVCGLPC   ,RCGLPC   ,NVCGLPC
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
@@ -94,7 +94,7 @@ SPA2(  :,1:NFD2D) = 0.0_JPRB
 
 !--- read vectors, apply change of variable and copy to work file
 
-LSUBBG = .false.
+JB_STRUCT%JB_DATA%LSUBBG = .false.
 
 NUM_PROCS_PER_IO_PROC=MAX(1,NPROC/NPCVECS)
 NUM_IO_PROCS=NPROC/NUM_PROCS_PER_IO_PROC
@@ -110,7 +110,7 @@ IF(NUM_IO_PROCS > 1 .AND. .NOT.LEVECGRIB)THEN
     jvec_end=MIN(NPCVECS,jvec_start+NUM_IO_PROCS-1)
 
     clfile = CFNPCV
-    call getmini2 (ylcglwk,clfile,jvec_start,jvec_end)
+    call getmini2 (ylcglwk(jvec_start:jvec_end),clfile,jvec_start,jvec_end)
 
     do jvec=jvec_start,jvec_end
       if (.not.LEVECCNTL) then
@@ -165,7 +165,7 @@ ENDDO
 
 ENDIF
 
-LSUBBG = .NOT.LCTLFG
+JB_STRUCT%JB_DATA%LSUBBG = .NOT.JB_STRUCT%CONFIG%LCTLFG
 
 !--- Perform Householder transformations to reduce the matrix of vectors
 !--- to upper triangular

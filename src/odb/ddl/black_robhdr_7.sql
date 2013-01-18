@@ -24,9 +24,9 @@ CREATE VIEW black_robhdr_7 AS
 	     time,                         // r/o
          report_status  UPDATED,              // possibly updated (in ECMA)
          report_blacklist  UPDATED,           // possibly updated (in ECMA)
-         instrument_type@reo3,         // r/o
+         instrument_type@resat,         // r/o
          product_type,                 // r/o
-         scanpos@reo3,                 // r/o
+         scanpos@resat,                 // r/o
          quality_retrieval,            // r/o
          solar_elevation,              // r/o
          cloud_cover,                  // r/o
@@ -36,9 +36,11 @@ CREATE VIEW black_robhdr_7 AS
          lat, lon,                     // r/o
          orography,                       // r/o
          statid,                       // r/o
-  FROM   timeslot_index, index, hdr, sat, reo3, modsurf
+         reportype,
+         satellite_identifier,         // r/o
+  FROM   timeslot_index, index, hdr, sat, resat, modsurf
   WHERE	 (obstype = $satem)
-    AND  (codetype = $reo3)
+    AND  (codetype = $resat)
     AND  (kset = $kset)
     AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
 ;

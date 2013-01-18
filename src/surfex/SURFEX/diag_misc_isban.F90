@@ -41,7 +41,7 @@ USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_PACK_DIAG_ISBA,      ONLY : XP_HV, XP_SWI, XP_ALBT, XP_TSWI,     &
                                      XP_TWSNOW, XP_TDSNOW, XP_SNOWTEMP,   &
                                      XP_GPP, XP_RESP_AUTO, XP_RESP_ECO,   &
-                                     XP_SNOWLIQ, XP_SNOWTEMP,             &
+                                     XP_SNOWLIQ,                          &
                                      XP_FAPAR, XP_FAPIR, XP_FAPAR_BS,     &
                                      XP_FAPIR_BS 
 !                                     

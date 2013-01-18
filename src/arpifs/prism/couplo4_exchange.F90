@@ -39,6 +39,8 @@ SUBROUTINE COUPLO4_EXCHANGE(KMODE)
 
 !     MODIFICATIONS.
 !     --------------
+!     G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TOROG
+!     ------------------------------------------------------------------
 
 
   USE COUPLO4_MIX  ,ONLY : YFIELD_CPL, YMODEL_TIME_BOUNDS, & 
@@ -66,7 +68,7 @@ SUBROUTINE COUPLO4_EXCHANGE(KMODE)
 
   USE YOMMP    , ONLY : MYPROC, MYSETV, NPTRLL,  NPSP, NBSETLEV 
 
-  USE YOMGC    , ONLY : GELAM  ,GELAT, OROG       
+  USE YOMGC    , ONLY : YRGSGEOM_NB, YROROG
   
   USE YOMSP    , ONLY : SPVOR, SPDIV, SPSP
 
@@ -109,6 +111,7 @@ SUBROUTINE COUPLO4_EXCHANGE(KMODE)
   INTEGER(KIND=JPIM) :: ISTAF, I_I, I_K, I_IG,I_KG 
   INTEGER(KIND=JPIM) :: JSTGLO, ISTC, ICEND  
   INTEGER(KIND=JPIM) :: IBL, J, JLEV, INDEX, I
+  INTEGER(KIND=JPIM) :: JIST, IST, IEND, IPROMA
   INTEGER(KIND=JPIM) :: IM, JN, IC,  ILEVSP, JMLOC
   INTEGER(KIND=JPIM) :: IPROC, IOFFSET, INDEX_ACC
 
@@ -442,7 +445,7 @@ IF (  (      YMODEL_TIME%SECOND == PRISM_JOBEND_DATE%SECOND) .AND. &
  
           IF ( YFIELD_CPL(IFLD)%CNAME == 'ifs_slon' ) THEN
               DO JLEV=1,NFLEVG ! RE-ARRANGE LOOP - PERHAPS NOT EFFICIENT 
-                 ZLOCAL(1:NGPTOT,JLEV) = SIN(GELAM(1:NGPTOT))
+                 ZLOCAL(1:NGPTOT,JLEV) = SIN(YRGSGEOM_NB%GELAM(1:NGPTOT))
               ENDDO
            ENDIF
              
@@ -450,7 +453,7 @@ IF (  (      YMODEL_TIME%SECOND == PRISM_JOBEND_DATE%SECOND) .AND. &
 
               ZPI=2.0_JPRB*ASIN(1.0_JPRB)
               DO JLEV=1,NFLEVG ! RE-ARRANGE LOOP - PERHAPS NOT EFFICIENT 
-                 ZLOCAL(1:NGPTOT,JLEV) = GELAT(1:NGPTOT)*(360.0_JPRB/(2.0_JPRB*ZPI))
+                 ZLOCAL(1:NGPTOT,JLEV) = YRGSGEOM_NB%GELAT(1:NGPTOT)*(360.0_JPRB/(2.0_JPRB*ZPI))
               ENDDO
            ENDIF
 
@@ -461,8 +464,14 @@ IF (  (      YMODEL_TIME%SECOND == PRISM_JOBEND_DATE%SECOND) .AND. &
            ENDIF
 
          IF ( YFIELD_CPL(IFLD)%CNAME == 'ifs_oro' ) THEN
-                 ZLOCAL(1:NGPTOT,1) = OROG (1:NGPTOT)
-           ENDIF
+            DO JIST=1,NGPTOT,NPROMA
+              IST    = JIST                      ! first element
+              IEND   = MIN(IST+NPROMA-1,NGPTOT)  ! last element
+              IPROMA = IEND-IST+1                ! actual number of elements
+              IBL=(JIST-1)/NPROMA+1
+              ZLOCAL(IST:IEND,1) = YROROG(IBL)%OROG (1:IPROMA)
+            ENDDO
+         ENDIF
 
          CASE DEFAULT        
            WRITE(NULERR,*)YFIELD_CPL(IFLD)%CNAME, YFIELD_CPL(IFLD)%CMEM  

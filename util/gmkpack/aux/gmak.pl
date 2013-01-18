@@ -1,4 +1,4 @@
-#!/usr/bin/perl  -I/home/khatib/bin/gmkpack.6.5.1/aux
+#!/usr/bin/perl  -I/home/khatib/bin/gmkpack.6.5.14/aux
 #
 
 =head1 NAME
@@ -290,7 +290,7 @@ sub getdeps {
   ( $modname ) = ( $content =~ /^\s*module\s+([\w\-]+)/im );
 
   if ( $modname ) { $isModule = 1 }
-  else { ( $modname ) = ( $base =~ /^(.*)\.(c|f|F|f90|F90|mnh|MNH|h|inc|sql|cpp|ddl)$/ ) }
+  else { ( $modname ) = ( $base =~ /^(.*)\.(c|f|F|f90|F90|mnh|MNH|h|inc|sql|cc|cpp|ddl)$/ ) }
 
   $modname =~ tr/A-Z/a-z/;
 
@@ -745,7 +745,7 @@ sub is_module {
         {
           $IS_MODULE{$file} = 1;
         }
-      elsif ($file =~ /\.(c|sql|cpp|ddl)$/o)
+      elsif ($file =~ /\.(c|sql|cc|cpp|ddl)$/o)
         {
           $IS_MODULE{$file} = 0;
         }

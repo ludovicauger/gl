@@ -225,6 +225,9 @@ M=`perl -e "printf('%4.4i', '$PPH')"`
 ln -sf $ARCHIVE/ICMSH${CNMEXP}+$M ICMSH${CNMEXP}INIT${PPH}
 ln -sf ICMSH${CNMEXP}INIT${PPH} ICMSH${CNMEXP}INIT 
 
+ln -sf $HM_LIB/const/rrtm_const/MCICA MCICA
+ln -sf $HM_LIB/const/rrtm_const/RADSRTM RADSRTM
+
 export DR_HOOK=1
 $MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -e$CNMEXP -c001 -t1. -ft0 || exit 1
 

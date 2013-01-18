@@ -31,32 +31,33 @@
 !!
 !!    Original     13/10/03
 !!    B. Decharme      2008  XWDRAIN
+!!    M.Tomasini   17/04/12 All COVER physiographic fields are now 
+!!                          interpolated for spawning => 
+!!                          ABOR1_SFX if (.NOT.OECOCLIMAP) in comment
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
 !            -----------
 !
 USE MODD_ISBA_n,           ONLY : XCLAY, XSAND, XRUNOFFB, XWDRAIN, &
-                                    LECOCLIMAP, NGROUND_LAYER  
-USE MODD_ISBA_GRID_n,      ONLY : XLAT, XLON, CGRID, XGRID_PAR
+                                  NGROUND_LAYER  
+USE MODD_ISBA_GRID_n,      ONLY : XLAT, XLON, CGRID, XGRID_PAR, NDIM
 USE MODD_PREP,             ONLY : CINGRID_TYPE, CINTERP_TYPE, LINTERP
 !
+USE MODI_GET_LUOUT
 USE MODI_OPEN_AUX_IO_SURF
+USE MODI_PREP_GRID_EXTERN
+USE MODI_PREP_OUTPUT_GRID
 USE MODI_READ_SURF
 USE MODI_CLOSE_AUX_IO_SURF
-USE MODI_PREP_GRID_EXTERN
 USE MODI_HOR_INTERPOL
-USE MODI_PREP_OUTPUT_GRID
-!
+USE MODI_GET_TYPE_DIM_n
+USE MODI_READ_PGD_ISBA_PAR_n
+USE MODI_CLEAN_PREP_OUTPUT_GRID
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
-USE MODI_ABOR1_SFX
-!
-USE MODI_CLEAN_PREP_OUTPUT_GRID
-!
-USE MODI_GET_LUOUT
 IMPLICIT NONE
 !
 !*    0.1    Declaration of dummy arguments
@@ -84,14 +85,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_ISBA_FULL',0,ZHOOK_HANDLE)
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
-!
-IF (.NOT. LECOCLIMAP) THEN
-  WRITE(ILUOUT,*) 'ERROR'
-  WRITE(ILUOUT,*) 'Ecoclimap is not used'
-  WRITE(ILUOUT,*) 'Routine zoom_pgd_isba_full.f90 must be updated'
-  WRITE(ILUOUT,*) 'to interpolate all ISBA physiographic fields'
-  CALL ABOR1_SFX('ZOOM_PGD_ISBA_FULL: ECOCLIMAP NOT USED, ROUTINE MUST BE UPDATED')
-END IF
 !
 !*      1.     Preparation of IO for reading in the file
 !              -----------------------------------------
@@ -141,7 +134,6 @@ ZWDRAIN(:,1) = ZFIELD(:)
 !
 DEALLOCATE(ZFIELD)
 !
-CALL CLOSE_AUX_IO_SURF(HINIFILE,HINIFILETYPE)
 !------------------------------------------------------------------------------
 !
 !*      4.     Interpolations
@@ -163,6 +155,11 @@ ALLOCATE(ZOUTW(SIZE(XWDRAIN),1))
 CALL HOR_INTERPOL(ILUOUT,ZWDRAIN,ZOUTW)
 XWDRAIN(:) = ZOUTW(:,1)
 DEALLOCATE(ZOUTW)
+!
+CALL GET_TYPE_DIM_n('NATURE',NDIM)
+CALL READ_PGD_ISBA_PAR_n(HPROGRAM,INI,.FALSE.,HDIR='A')
+!
+CALL CLOSE_AUX_IO_SURF(HINIFILE,HINIFILETYPE)
 !
 CALL CLEAN_PREP_OUTPUT_GRID
 IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_ISBA_FULL',1,ZHOOK_HANDLE)

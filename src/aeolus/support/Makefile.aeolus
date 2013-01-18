@@ -8,10 +8,13 @@
 
 #--------------------------------------------------------------------------#
 # Modifications:                                                           #
-#   15-Jun-2009 J. de Kloe move GetByteSizeDefaultInteger.F90              #
-#                          GetByteSizeInt.c and GetByteSizeLong.c from     #
-#                          BUFR_install/ to support/                       #
-#   31-Mar-2010 J. de Kloe add use of logging module in profileinterpolate #
+# 15-Jun-2009 J. de Kloe move GetByteSizeDefaultInteger.F90                #
+#                        GetByteSizeInt.c and GetByteSizeLong.c from       #
+#                        BUFR_install/ to support/                         #
+# 31-Mar-2010 J. de Kloe add use of logging module in profileinterpolate   #
+# 14-Dec-2010 J. de Kloe add dependency of errorhandler to the             #
+#                        compiler_features module                          #
+#                                                                          #
 #--------------------------------------------------------------------------#
 
 # General settings and compiler options
@@ -69,22 +72,26 @@ EXECUTABLE18= test_binning_1D
 EXECUTABLE19= GetByteSizeDefaultInteger
 EXECUTABLE20= GetByteSizeLong
 EXECUTABLE21= GetByteSizeInt
+EXECUTABLE22= TestLexer
 
 
 # objects needed by each executable
 OBJECTS_COMMON = parkind1.o
 OBJECTS1    = $(OBJECTS_COMMON) numerics.o
-OBJECTS2    = $(OBJECTS_COMMON) datetimemod.o numerics.o errorhandler.o
+OBJECTS2    = $(OBJECTS_COMMON) datetimemod.o numerics.o errorhandler.o \
+                                compiler_features.o
 OBJECTS3    = $(OBJECTS_COMMON) lunmanager.o stringtools.o \
                                 compiler_features.o numerics.o
 OBJECTS4    = $(OBJECTS_COMMON) verbositycontrol.o
-OBJECTS5    = $(OBJECTS_COMMON) errorhandler.o numerics.o
+OBJECTS5    = $(OBJECTS_COMMON) errorhandler.o numerics.o \
+                                compiler_features.o
 OBJECTS6    = $(OBJECTS_COMMON) c_support.o f90_c_support.o \
                                 errorhandler.o numerics.o lunmanager.o \
                                 stringtools.o compiler_features.o
 OBJECTS7    = $(OBJECTS_COMMON) arraytools.o numerics.o stringtools.o \
                                 compiler_features.o
-OBJECTS8    = $(OBJECTS_COMMON) interp1.o numerics.o errorhandler.o
+OBJECTS8    = $(OBJECTS_COMMON) interp1.o numerics.o errorhandler.o \
+                                compiler_features.o
 OBJECTS9    = $(OBJECTS_COMMON) aeolusconstants.o numerics.o
 OBJECTS10   = $(OBJECTS_COMMON) compiler_features.o numerics.o
 OBJECTS11   = $(OBJECTS_COMMON) stringtools.o compiler_features.o numerics.o
@@ -113,7 +120,7 @@ OBJECTS18   = $(OBJECTS_COMMON) binning.o numerics.o errorhandler.o \
 OBJECTS19   =
 OBJECTS20   =
 OBJECTS21   =
-
+OBJECTS22   = ${OBJECTS3} lexer.o
 
 # make all test programs when make is used without options
 all: $(EXECUTABLE1)  $(EXECUTABLE2)  $(EXECUTABLE3)  \
@@ -122,7 +129,8 @@ all: $(EXECUTABLE1)  $(EXECUTABLE2)  $(EXECUTABLE3)  \
      $(EXECUTABLE10) $(EXECUTABLE11) $(EXECUTABLE12) \
      $(EXECUTABLE13) $(EXECUTABLE14) $(EXECUTABLE15) \
      $(EXECUTABLE16) $(EXECUTABLE17) $(EXECUTABLE18) \
-     $(EXECUTABLE19) $(EXECUTABLE20) $(EXECUTABLE21)
+     $(EXECUTABLE19) $(EXECUTABLE20) $(EXECUTABLE21) \
+     $(EXECUTABLE22)
 
 # link the first executable
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
@@ -242,6 +250,12 @@ $(EXECUTABLE20): $(EXECUTABLE20).o
 $(EXECUTABLE21): $(EXECUTABLE21).o
 	$(CLINK) $(CLINKFLAGS) -o $(EXECUTABLE21) $(EXECUTABLE21).o
 
+# link the twenty second executable
+$(EXECUTABLE22): $(EXECUTABLE22).o $(OBJECTS22)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE22) \
+                $(EXECUTABLE22).o $(OBJECTS22)
+
 # make all needed object files
 $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
 
@@ -285,6 +299,8 @@ $(EXECUTABLE20).o: $(EXECUTABLE20).c   $(OBJECTS20)
 
 $(EXECUTABLE21).o: $(EXECUTABLE21).c   $(OBJECTS21)
 
+$(EXECUTABLE22).o: $(EXECUTABLE22).F90 $(OBJECTS22)
+
 datetimemod.o: $(OBJECTS_COMMON) datetimemod.F90 numerics.o errorhandler.o
 
 numerics.o: $(OBJECTS_COMMON) numerics.F90
@@ -294,7 +310,7 @@ lunmanager.o: $(OBJECTS_COMMON) lunmanager.F90 stringtools.o \
 
 verbositycontrol.o: $(OBJECTS_COMMON) verbositycontrol.F90
 
-errorhandler.o: $(OBJECTS_COMMON) errorhandler.F90
+errorhandler.o: $(OBJECTS_COMMON) errorhandler.F90 compiler_features.o
 
 c_support.o: $(OBJECTS_COMMON) c_support.F90 errorhandler.o numerics.o
 
@@ -317,6 +333,8 @@ gnuplot_module.o: $(OBJECTS_COMMON) c_support.o errorhandler.o \
 
 binning.o: $(OBJECTS_COMMON) binning.F90 numerics.o errorhandler.o \
            lunmanager.o stringtools.o compiler_features.o
+
+lexer.o: lexer.F90 lunmanager.o stringtools.o
 
 #--------------------------------------------------------------------
 # create the symbolic link to the compiler_features compatibility code
@@ -393,6 +411,7 @@ clean:
 	$(RM) $(RMFLAGS) $(EXECUTABLE13) $(EXECUTABLE14) $(EXECUTABLE15)
 	$(RM) $(RMFLAGS) $(EXECUTABLE16) $(EXECUTABLE17) $(EXECUTABLE18)
 	$(RM) $(RMFLAGS) $(EXECUTABLE19) $(EXECUTABLE20) $(EXECUTABLE21)
+	$(RM) $(RMFLAGS) $(EXECUTABLE22)
 
 # remove the symlinks only !
 # but don't remove the eecfi related symlink, since that one is 

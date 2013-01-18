@@ -64,7 +64,7 @@ USE YOMCOCTP, ONLY       : NSCATT ,NSCAT5 ,NSCATTSQ ,NSCAT5SQ,NSCAT2 ,NSCAT2SQ ,
                          &,NSCAT6 ,NSCAT6SQ ,NPILOT ,NDWLPCD
 USE YOMOBS, ONLY         : LMKCMARPL
 USE PARERSCA, ONLY       : JPANT,JPACELL ,JPACELL_HR
-USE YOMERSCA, ONLY       : XLFRMAX ,ASCAT_RESOL 
+USE YOMERSCA, ONLY       : XLFRMAX ,ASCAT_XYGRID 
 USE YOMCST
 USE BUFR_MODULE
 USE BATOR_MODULE, ONLY   : ts_ssmi, ts_amsua, ts_amsub, ts_iasi, ts_hirs, ts_ssmis, ts_airs, &
@@ -166,7 +166,6 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,err)
 ! 01 variables declaration
 ! ------------------------
 
-  USE BATOR_MODULE, ONLY :  LMFBUFR
   CHARACTER(LEN=*), INTENT(IN)     :: filename
   CHARACTER(LEN=256)               :: cl_error
   INTEGER(KIND=jpim),INTENT(OUT)   :: err
@@ -365,7 +364,7 @@ SUBROUTINE PrintMessages(sensor,kobstot,kobscurrent,kwtot,kwcurrent,iterr,kerrco
   IF (iterr(6) > 0) WRITE(batout,'(5X,"WARNING - Incorrect sensor found :",X,I9)') iterr(6)
   IF (iterr(7) > 0) WRITE(batout,'(5X,"WARNING - No valid data found :",4X,I9)') iterr(7)
   SELECT CASE (sensor)
-  CASE ('iasi','iasi2')
+  CASE ('iasi')
     IF (iterr(10) > 0) WRITE(batout,'(5X,"WARNING - Pb nb-canal /= 314 :",I9)') iterr(10)
     IF (iterr(11) > 0) WRITE(batout,'(5X,"Bad Quality Flag :",I9)') iterr(11)
     IF (iterr(12) > 0) WRITE(batout,'(5X,"WARNING - Pb mesure aberrante :",I9)') iterr(12)
@@ -406,7 +405,7 @@ SUBROUTINE PrintMessages(sensor,kobstot,kobscurrent,kwtot,kwcurrent,iterr,kerrco
     IF (iterr(10) > 0) WRITE(batout,'(5X,"WARNING - Incorrect nb channels : ",I9)') iterr(10)
     IF (iterr(11) > 0) WRITE(batout,'(5X,"WARNING - Incorrect Tb : ",I9)') iterr(11)
   CASE ('ascat')
-    IF (iterr(10) > 0) WRITE(batout,'(5X,"WARNING - ASCAT cells resol <> ASCAT_RESOL : ",I9)') iterr(10)
+    IF (iterr(10) > 0) WRITE(batout,'(5X,"WARNING - ASCAT cells xygrid <> ASCAT_XYGRID : ",I9)') iterr(10)
     IF (iterr(11) > 0) WRITE(batout,'(5X,"WARNING - ????????? : ",I9)') iterr(11)
     IF (iterr(12) > 0) WRITE(batout,'(5X,"WARNING - Cell index out range :",I9)') iterr(12)
   CASE ('geowind')
@@ -661,6 +660,7 @@ END SUBROUTINE Print_Satsurf
 !--------------------------------------------------------------------------------------------------
 ! History :
 !           16/06/2010 F. Guillaume       : Dr_Hook call added.
+!           09/07/2012 F. Guillaume       : interlacement bugfix (L.F. Meunier)
 !**************************************************************************************************
 FUNCTION SelSclAndFov(Scanline,FieldOfView,Struct)
 
@@ -680,7 +680,7 @@ FUNCTION SelSclAndFov(Scanline,FieldOfView,Struct)
 
   SELECT CASE (MOD(Struct%SclStart+Scanline, Struct%SclJump+1))
     CASE (0)
-      SELECT CASE (Struct%FovInterlace .and. MOD(Scanline-(Struct%SclStart-1),(Struct%SclJump+1)*2) /= 1)
+      SELECT CASE (Struct%FovInterlace .and. MOD(Scanline+Struct%SclStart,(Struct%SclJump+1)*2) == 0)
         CASE (.TRUE.)
           SelSclAndFov = any(Struct%TabFovInterlace(:) .EQ. Current)
         CASE (.FALSE.)
@@ -1014,7 +1014,6 @@ END SUBROUTINE hirs
 !**************************************************************************************************
 SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,iterr)
 
-  USE BATOR_MODULE, ONLY   : BATOUT, LMFBUFR 
   INTEGER(KIND=jpim), INTENT(INOUT) :: kobs
   INTEGER(KIND=jpib), INTENT(INOUT) :: kw
   INTEGER(kind=jpim), INTENT(IN)    :: kel, kfic
@@ -1022,21 +1021,17 @@ SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
   INTEGER(KIND=jpim)                :: j, jc, iobs0
   INTEGER(KIND=jpim)                :: ifov,iscl
-  INTEGER(KIND=jpim)                :: i_fov,i_scn,ibox,j_scn,n_channel 
   INTEGER(KIND=jpim)                :: num_sat, sensor, inddate, iprodsec
   INTEGER(KIND=jpib)                :: kw0
-  REAL(KIND=jprb)                   :: rcount,angle 
   REAL(KIND=jprb)                   :: vlat, vlon
   REAL(KIND=jprb)                   :: zhook_handle
 
   IF (lhook) CALL Dr_Hook('AMSUB',0,zhook_handle)
 
   iobs0    = kobs
-  j_scn    = 0
 
 ! - boucle sur les subsets
     DO j=0, ksup(6)-1
-    j_scn = j_scn + 1
 
 ! --- recuperation et test du SID
       IF (values(j*kel+tconfig%iindice(001007)) /= rabsi) THEN
@@ -1046,52 +1041,20 @@ SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,iterr)
         iterr(1) = iterr(1) + 1
         CYCLE
       ENDIF
+
 ! --- recuperation et test du Field Of View et Scanline Number
       IF (values(j*kel+tconfig%iindice(005043)) /= rabsi .AND. values(j*kel+tconfig%iindice(005041)) /= rabsi) THEN
         ifov = NINT(values(j*kel+tconfig%iindice(005043)))
         iscl = NINT(values(j*kel+tconfig%iindice(005041)))
       ELSE
-       if (values(j*kel+25) /= RABSI) then                                                                       
-        angle=values(j*kel+25)                                                                                   
-        ibox=0                                                                                                   
-        i_fov=0                                                                                                  
-       fov : DO rcount=58.,-58.,-4.                                                                              
-         ibox=ibox+1                                                                                             
-         if ((angle<(rcount+2.)) .AND. (angle>(rcount-2.))) then                                                 
-           if (ksec1(3) /= 254 .or. nint(values(j*kel+7)) == 4 ) then                                            
-             i_fov = ibox                                                                                        
-           else                                                                                                  
-             i_fov = ibox + 1                                                                                    
-           endif                                                                                                 
-         endif                                                                                                   
-         ifov=i_fov                                                                                              
-         iscl=i_fov                                                                                              
-         if (i_fov /= 0) EXIT fov                                                                                
-        ENDDO fov                                                                                                
-       else 
         iterr(4) = iterr(4) + 1
         CYCLE
-       endif
       ENDIF
 
-! ----->> recuperation et test du ScanLine Number                                                                
-                                                                                                                       
-      if (values(j*kel+11) /= RABSI ) then                                                                         
-        i_scn = nint(values(j*kel+11))                                                                             
-       else                                                                                                         
-        if (values(j*kel+25) /= RABSI) then                                                                        
-          iscl = j_scn                                                                                              
-        else                                                                                                       
-          iterr(4) = iterr(4) + 1                                                                                  
-          cycle 
-        endif                                                                                                      
-      endif    
 ! --- selection des observation en FOV et SCANLINE
-     IF (LMFBUFR) THEN 
       IF (.NOT.(SelSclAndFov(iscl,ifov,ts_amsub(num_sat)%t_select))) THEN
         CYCLE
       ENDIF
-     ENDIF
 
 ! --- recuperation et test des Latitude et Longitude
       vlat = values(j*kel+tconfig%iindice(005001))
@@ -1110,15 +1073,8 @@ SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,iterr)
       ENDIF
 
 ! --- recuperation du sensor et traitement 
-!     IF (values(j*kel+tconfig%iindice(002048)) /= rabsi) THEN
-!       sensor = NINT(values(j*kel+tconfig%iindice(002048)))
-     if (int(values((j)*kel+7)) == 4) values((j)*kel+8)=15
-     if (int(values((j)*kel+7)) == 207) values((j)*kel+8)=4
-     if (int(values((j)*kel+7)) == 208) values((j)*kel+8)=4
-     if (int(values((j)*kel+7)) == 209) values((j)*kel+8)=4
-     if (int(values((j)*kel+7)) == 223) values((j)*kel+8)=15
-      IF (values(j*kel+8) /= rabsi) THEN
-        sensor = NINT(values(j*kel+8))
+      IF (values(j*kel+tconfig%iindice(002048)) /= rabsi) THEN
+        sensor = NINT(values(j*kel+tconfig%iindice(002048)))
         SELECT CASE (ts_amsub(num_sat)%t_satsens%ModSensor)
         CASE (-1)
         CASE (-9)
@@ -1132,6 +1088,7 @@ SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,iterr)
         iterr(6) = iterr(6) + 1
         CYCLE
       ENDIF
+
 ! --- recuperation et controle du sous-centre d'origine
       iprodsec = ksec1(16)
       IF (iprodsec == 0 .AND. values(j*kel+tconfig%iindice(001034)) /= RABSI ) THEN
@@ -1143,8 +1100,7 @@ SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,iterr)
 ! --- recuperation de l'observation
       zent(kobs,NCIOTP) = 7
       zent(kobs,NCIRFL) = 11111
-!      zent(kobs,NCIOCH) = iprodsec*1000000+ksec1(3)*1000+210
-      zent(kobs,NCIOCH) = ksec1(3)*1000+210
+      zent(kobs,NCIOCH) = iprodsec*1000000+ksec1(3)*1000+210
       WRITE(clsid(kobs),'(5x,i3.3)') num_sat
       zent(kobs,NCIALT) = values(j*kel+tconfig%iindice(007001))
       zent(kobs,NCIDAT) = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
@@ -1153,41 +1109,18 @@ SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,iterr)
       zent(kobs,NCILON) = vlon
       zent(kobs,NCIRLN) = ktdlst(1)
 
-!     The line above will cure the problem (airs for mhs) only for METOP-I             
-!     MHS as well for other satellites in the EARS stream (noaa18, noaa19) 
-      if ( ksec1(3) == 254 ) then
-        if ( ( sensor == 11 ) .and. ( num_sat /= 209 ) ) sensor=15
-        if ( ( sensor == 11 ) .and. ( num_sat == 209 ) ) sensor=4
-      endif
- 
       zentsup(kobs,1)   = sensor
       zentsup(kobs,2)   = iscl
       zentsup(kobs,3)   = ifov
       zentsup(kobs,5)   = values(j*kel+tconfig%iindice(007001))   ! hauteur station
-      IF (LMFBUFR) THEN 
-        zentsup(kobs,6)   = values(j*kel+tconfig%iindice(007024))   ! sat. zenith angle
-      ELSE
-        zentsup(kobs,6)   = ABS(values(j*kel+tconfig%iindice(007024)))   ! sat. zenith angle
-      END IF 
+      zentsup(kobs,6)   = values(j*kel+tconfig%iindice(007024))   ! sat. zenith angle
       zentsup(kobs,7)   = values(j*kel+tconfig%iindice(005021))   ! azimuth
       zentsup(kobs,9)   = values(j*kel+tconfig%iindice(007025))   ! solar zenith angle
       zentsup(kobs,10)  = values(j*kel+tconfig%iindice(005022))   ! solar azimuth
 
-
-
       kw0 = 0
-      n_channel=0
 
       DO jc=0, tconfig%icheck(1) - 1
-
-        if ((num_sat==4) .AND. (n_channel <= 5)) then                                                                                                                                              
-           n_channel=n_channel + 1                                                                                                                                                                 
-           values(j*kel+tconfig%iindice(002150)+(jc*6))=n_channel+42                                                                                                                               
-        else if (num_sat==4) then                                                                                                                                                                  
-           n_channel=1                                                                                                                                                                             
-           values(j*kel+tconfig%iindice(002150)+(jc*6))=n_channel+42                                                                                                                               
-        endif
- 
         IF (values(j*kel+tconfig%iindice(012063)+(jc*6)) /= rabsi .AND. &
           & SelChannels(NINT(values(j*kel+tconfig%iindice(002150)+(jc*6)))-42,TS_AMSUB(num_sat)%t_select)) THEN
           kw0                = kw0 + 1
@@ -1226,7 +1159,6 @@ END SUBROUTINE amsub
 !**************************************************************************************************
 SUBROUTINE Amsua(kobs,kw,kel,kfic,tconfig,iterr)
 
-  USE BATOR_MODULE, ONLY   : BATOUT, LMFBUFR
   INTEGER(KIND=jpim), INTENT(INOUT) :: kobs
   INTEGER(KIND=jpib), INTENT(INOUT) :: kw
   INTEGER(KIND=jpim), INTENT(IN)    :: kel, kfic
@@ -1235,19 +1167,15 @@ SUBROUTINE Amsua(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim)                :: j, jc, iobs0
   INTEGER(KIND=jpim)                :: ifov,iscl,num_sat,sid_prov,inddate,iprodsec
   INTEGER(KIND=jpib)                :: kw0
-  INTEGER(KIND=jpim)                :: i_fov,i_scn,ibox,j_scn
-  REAL(KIND=jprb)                   :: rcount,angle
   REAL(KIND=jprb)                   :: vlat, vlon, diffzen
   REAL(KIND=jprb)                   :: zhook_handle
 
   IF (lhook) CALL Dr_Hook('AMSUA',0,zhook_handle)
 
   iobs0    = kobs
-  j_scn    = 0
 
 ! - boucle sur les subsets
     DO j=0, ksup(6)-1
-     j_scn = j_scn + 1 
 
 ! --- recuperation et test du SID
       IF (values(j*kel+tconfig%iindice(001007)) /= rabsi) THEN
@@ -1273,51 +1201,15 @@ SUBROUTINE Amsua(kobs,kw,kel,kfic,tconfig,iterr)
         ifov = NINT(values(j*kel+tconfig%iindice(005043)))
         iscl = NINT(values(j*kel+tconfig%iindice(005041)))
       ELSE
-           !/Fix amsu scanline from scan angle here                                                                 
-        if (values((j)*kel+25) /= RABSI) then                                                                    
-                                                                                                                                
-           angle=values((j)*kel+25)                                                                              
-           ibox=0                                                                                                
-           i_fov=0                                                                                               
-        fov : DO rcount=58.,-58.,-4.                                                                          
-                ibox=ibox+1                                                                                        
-             if ((angle<(rcount+2.)) .AND. (angle>(rcount-2.))) then                                            
-                if (ksec1(3) /= 254 .or. nint(values((j)*kel+7)) == 4 ) then                                    
-                   i_fov = ibox                                                                                 
-                else                                                                                            
-                   i_fov = ibox + 1                                                                             
-                endif                                                                                           
-             endif                                                                                              
-             ifov=i_fov                                                                                         
-             iscl=i_fov                                                                                         
-                                                                                                            
-             if (i_fov /= 0) EXIT fov                                                                           
-             ENDDO fov
-         else
-           iterr(4) = iterr(4) + 1
-           CYCLE
-         endif  
+        iterr(4) = iterr(4) + 1
+        CYCLE
       ENDIF
 
-! ----->> recuperation et test du ScanLine Number                                                           
-                                                                                                                          
-      if (values((j)*kel+11) /= RABSI ) then                                                                      
-         iscl = nint(values((j)*kel+11))                                                                          
-      else                                                                                                        
-      if (values((j)*kel+25) /= RABSI) then                                                                    
-         iscl = j_scn                                                                                          
-      else                                                                                                     
-         iterr(4) = iterr(4) + 1                                                                               
-         cycle 
-        endif                                                                                                    
-      endif
-      
 ! --- selection des observations en FOV et SCANLINE
-    IF (LMFBUFR) THEN
       IF (.NOT.(SelSclAndFov(iscl,ifov,ts_amsua(sid_prov)%t_select))) THEN
         CYCLE
       ENDIF
-    ENDIF
+
 ! --- recuperation et test des Latitude et Longitude
       vlat = values(j*kel+tconfig%iindice(005001))
       vlon = values(j*kel+tconfig%iindice(006001))
@@ -1354,8 +1246,7 @@ SUBROUTINE Amsua(kobs,kw,kel,kfic,tconfig,iterr)
 ! --- recuperation de l'observation
       zent(kobs,NCIOTP) = 7
       zent(kobs,NCIRFL) = 11111
-!      zent(kobs,NCIOCH) = iprodsec*1000000+ksec1(3)*1000+210
-      zent(kobs,NCIOCH) = ksec1(3)*1000+210
+      zent(kobs,NCIOCH) = iprodsec*1000000+ksec1(3)*1000+210
       WRITE(clsid(kobs),'(5x,i3.3)') num_sat
       zent(kobs,NCIALT) = values(j*kel+tconfig%iindice(007001))
       zent(kobs,NCIDAT) = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
@@ -1368,11 +1259,7 @@ SUBROUTINE Amsua(kobs,kw,kel,kfic,tconfig,iterr)
       zentsup(kobs,2)   = iscl
       zentsup(kobs,3)   = ifov
       zentsup(kobs,5)   = values(j*kel+tconfig%iindice(007001))   ! hauteur station
-      IF (LMFBUFR) THEN
-         zentsup(kobs,6)   = values(j*kel+tconfig%iindice(007024))   ! sat. zenith angle
-      ELSE
-         zentsup(kobs,6)   = ABS(values(j*kel+tconfig%iindice(007024)))   ! sat. zenith angle
-      END IF   
+      zentsup(kobs,6)   = values(j*kel+tconfig%iindice(007024))   ! sat. zenith angle
       zentsup(kobs,7)   = values(j*kel+tconfig%iindice(005021))   ! azimuth
       zentsup(kobs,9)   = values(j*kel+tconfig%iindice(007025))   ! solar zenith angle
       zentsup(kobs,10)  = values(j*kel+tconfig%iindice(005022))   ! solar azimuth
@@ -1895,6 +1782,7 @@ SUBROUTINE Qscat(kobs,kw,kel,kfic,tconfig,iterr)
     zent(kobs,NCILAT) = vlat
     zent(kobs,NCILON) = vlon
     zent(kobs,NCIRLN) = ktdlst(1) ! type de codage bufr
+    zentsup(kobs,1)   = 313       ! sensor
     zentsup(kobs,3)   = values(j*kel+tconfig%iindice(006034))  ! cell number
     zentsup(kobs,4)   = values(j*kel+tconfig%iindice(021109))  ! cell quality flag
     nbwsolbufr        = NINT( MIN( MAX(0._jprb,values(j*kel+tconfig%iindice(021101))),REAL(NABSO,jprb) ) )
@@ -2041,15 +1929,12 @@ SUBROUTINE Oscat(kobs,kw,kel,kfic,tconfig,iterr)
     zent(kobs,NCIRFL) = 11111
     zent(kobs,NCIOCH) = ksec1(4)*100000+ksec1(3)*1000+NSCAT6   ! iprodsec+iprod+codetype !TOCH
     WRITE(clsid(kobs),'(5x,i3.3)') NINT( MIN( MAX(0._jprb,values(j*kel+tconfig%iindice(001007))),REAL(NABSO,jprb) ) ) ! ident
-    WRITE(clsid(kobs),'(5x,i3.3)') NINT(421._jprb) !hardcoded value  pending  approval by  WMO !OSCATRM when approved
     zent(kobs,NCIDAT) = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
     zent(kobs,NCIETM) = values(j*kel+inddate+3)*10000+values(j*kel+inddate+4)*100+values(j*kel+inddate+5)
-    !for testing r6 running !OSCATRM
-    !zent(kobs,NCIDAT) = 20110220 !OSCATRM
-    !zent(kobs,NCIETM) = (mod(values(j*kel+inddate+3),6)+3)*10000+values(j*kel+inddate+4)*100+values(j*kel+inddate+5) !OSCATRM 
     zent(kobs,NCILAT) = vlat
     zent(kobs,NCILON) = vlon
     zent(kobs,NCIRLN) = ktdlst(1) ! type de codage bufr
+    zentsup(kobs,1)   = 288       ! sensor
     zentsup(kobs,2)   = values(j*kel+tconfig%iindice(021109))  ! wind vector cell quality flag
     zentsup(kobs,3)   = values(j*kel+tconfig%iindice(006034))  ! cell number
     !zentsup(kobs,4)   = values(j*kel+tconfig%iindice(021109))  ! cell quality flag
@@ -2700,6 +2585,7 @@ SUBROUTINE Ersuwi(kobs,kw,kel,kfic,tconfig,iterr)
       zent(kobs,NCILAT) = vlat
       zent(kobs,NCILON) = vlon
       zent(kobs,NCIRLN) = ktdlst(1)       ! type de codage bufr
+      zentsup(kobs,1)   = 150             ! sensor
       zentsup(kobs,2)   = values(j*kel+44)  ! ESA wind solution flag
 
 !ERS bodies ,in short:
@@ -2827,8 +2713,8 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
       CYCLE subset
     ENDIF
 
-! controle cell resolution
-    IF (values(j*kel+15) /= ASCAT_RESOL) THEN
+! controle cell xygrid size
+    IF (values(j*kel+15) /= ASCAT_XYGRID) THEN
       iterr(10) = iterr(10) + 1 
       CYCLE subset
     ENDIF
@@ -2836,8 +2722,8 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
 ! controle icell integer et 1<= icell <=icellmx(42|82)
     icell   = NABSO
     icellmx = 0
-    IF (ASCAT_RESOL == 25000._jprb) icellmx = JPACELL
-    IF (ASCAT_RESOL == 12500._jprb) icellmx = JPACELL_HR
+    IF (ASCAT_XYGRID == 25000._jprb) icellmx = JPACELL
+    IF (ASCAT_XYGRID == 12500._jprb) icellmx = JPACELL_HR
     icell = NINT( MIN( MAX(0._jprb,values(j*kel+17)),REAL(NABSO,jprb) ) )
     IF (icell == nabso .OR. icell < 1 .OR. icell > icellmx ) THEN
       IF (icellmx == 0) THEN
@@ -2855,7 +2741,7 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
 
     iprod    = NINT( MIN( MAX(0._jprb,values(j*kel+1)),REAL(NABSO,jprb) ) )  ! producteurs (Eumetsat|KNMI)=(254|99)
     iprodsec = NINT( MIN( MAX(0._jprb,values(j*kel+2)),REAL(NABSO,jprb) ) )  ! sous-code producteur
-    isatid   = NINT( MIN( MAX(0._jprb,values(j*kel+4)),REAL(NABSO,jprb) ) )  ! ident (ERS|METOP-A)=(2|4)
+    isatid   = NINT( MIN( MAX(0._jprb,values(j*kel+4)),REAL(NABSO,jprb) ) )  ! ident (ERS|METOP-2(A)|METOP-B)=(2|4|3)
     WRITE(clsid(kobs),'(5x,i3.3)') isatid 
     IF (isatid == 2) THEN                   
       icodmes    = NSCAT2                !ERS      
@@ -2872,6 +2758,7 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,iterr)
     zent(kobs,NCILAT) = vlat
     zent(kobs,NCILON) = vlon
     zent(kobs,NCIRLN) = ktdlst(1)       ! type de codage bufr
+    zentsup(kobs,1)   = 190             ! sensor  
     zentsup(kobs,3)   = values(j*kel+17)  ! cell number
 
     IF (.NOT.llmkcmarpl) THEN         ! partie vent KNMI
@@ -3051,58 +2938,32 @@ SUBROUTINE  bator_lbufr_radar(nomfic,kobs,kw,kfic)
   REAL(KIND=jprb)                   :: zhook_handle
   REAL(KIND=jprb), DIMENSION(:,:),ALLOCATABLE :: ztent, ztwag
   REAL(KIND=jprb), DIMENSION(:),  ALLOCATABLE :: zazim, xelev, zdist
-  REAL(KIND=jprb), DIMENSION(:),  ALLOCATABLE :: zazimtmp, zdisttmp, zlattmp, zlontmp, zalttmp,dKM
-  INTEGER(KIND=jpim)                :: jlev2, nblev2, iobs2, dimhpix1, iobsind, thinrange, step1, step2
-  REAL(KIND=jprb)                   :: dist, cosDist
-  REAL(KIND=jprb)                   :: reflmaxdist, radvmaxdist, maxrefl, radvmaxelev
-  REAL(KIND=jprb)                   :: windgain, windoffset
-  REAL(KIND=jprb)                   :: wind_max_value, wind_min_value, wind_max_code, wind_min_code
-  integer                           :: iskip, idum(100), irad
-  integer                           :: igain, k
 
   IF (lhook) CALL Dr_Hook('bator_lbufr_radar',0,zhook_handle)
 
   WRITE(batout,*) "====>> RADAR"
 
-! Ridal: Initialtisation and parameters that will be moved to a namelist
-  iterr(:)    = 0
-  thinrange   = 3                  ! For polar grid thinning. 
-                                   ! Beyond nx/thinrange all azimuth angles are kept
-  reflmaxdist = 100000.            ! Maximum range from radar to accept reflectivities
-  maxrefl     = 254.               ! Maximum value of refelctivity to be used
-  radvmaxdist = 160000.            ! Maximum range from radar to accept radial winds
-  radvmaxelev = 10.                ! Maximum value of elevation angle to be used for radial wind
-
-
-
   iterr(:) = 0
   i_elev = 0                                   ! compteur d'elevation
   rae    = RA*4./3.
 
-  ! Read in bufr file
-  !-----------------
-  iret=0
+! Read in bufr file
+!-----------------
+iret=0
 
-  call pbopen(nulbufr,trim(nomfic),'r',iret)
-  IF (iret /= 0) CALL Abor1('** ERROR Radar : cannot open bufr file')
+call pbopen(nulbufr,trim(nomfic),'r',iret)
+IF (iret /= 0) CALL Abor1('** ERROR Radar : cannot open bufr file')
 
-  nb_obs=TREF_FICOBS(kfic)%coobs
-  nb_elev=TREF_FICOBS(kfic)%nbsubset
-  ilw=TREF_FICOBS(kfic)%ilwag
-  TREF_FICOBS(kfic)%nbwag = TREF_FICOBS(kfic)%coobs*3*nb_elev  !Ridal: Calculate nbwag instead of hard coding from bator_init
-  nbw=TREF_FICOBS(kfic)%nbwag
+nb_obs=TREF_FICOBS(kfic)%coobs
+nb_elev=TREF_FICOBS(kfic)%nbsubset
+ilw=TREF_FICOBS(kfic)%ilwag
+nbw=TREF_FICOBS(kfic)%nbwag
 
-  if (allocated(ztent)) deallocate(ztent)
-  if (allocated(ztwag)) deallocate(ztwag)
-  if (allocated(xelev)) deallocate(xelev)
-  if (allocated(zdist)) deallocate(zdist)
-  if (allocated(zazim)) deallocate(zazim)
-
-  allocate (ztent(nb_obs,NCILET),ztwag(nbw,ilw),xelev(nb_elev),zdist(nb_obs),zazim(nb_obs),STAT=iretalloc)
-  IF (iretalloc /= 0) CALL Abor1('** ERROR Radar : cannot allocate memory for ztent(:,:),ztwag(:,:),xelev(:),zdist(:),zazim(:)')
-  ztent(:,:)=RABSO ; ztent(:,NCINLV)=0 
-  ztwag(:,:)=RABSO ; xelev(:) = RABSO
-  zazim(:)=RABSO
+allocate (ztent(nb_obs,NCILET),ztwag(nbw,ilw),xelev(nb_elev),zdist(nb_obs),zazim(nb_obs),STAT=iretalloc)
+IF (iretalloc /= 0) CALL Abor1('** ERROR Radar : cannot allocate memory for ztent(:,:),ztwag(:,:),xelev(:),zdist(:),zazim(:)')
+ztent(:,:)=RABSO ; ztent(:,NCINLV)=0 
+ztwag(:,:)=RABSO ; xelev(:) = RABSO
+zazim(:)=RABSO
 
 100  continue
   call pbbufr(nulbufr,kbuff,jbyte,kbufl,iret)
@@ -3112,12 +2973,10 @@ SUBROUTINE  bator_lbufr_radar(nomfic,kobs,kw,kfic)
   iword=kbufl/(jbpw/8)+1
   call bus012(iword,kbuff,ksup,ksec0,ksec1,ksec2,iret)
   IF (iret /= 0) CALL Abor1('** ERROR Radar : can''t expand bufr sections 0 to 2')
-
-  !Ridal: Removed the 512 demand
-!  IF (ksup(6) /= 1 .AND. ksup(6) /= 512) THEN  ! test == 0
-!    iterr(1)=iterr(1)+1
-!    go to 100
-!  ENDIF
+  IF (ksup(6) /= 1 .AND. ksup(6) /= 512) THEN  ! test == 0
+    iterr(1)=iterr(1)+1
+    go to 100
+  ENDIF
   kel=jwork/ksup(6)
   IF (kel > kelem) kel=kelem
   call bufrex(kbufl,kbuff,ksup,ksec0,ksec1,ksec2,ksec3,ksec4, &
@@ -3178,66 +3037,6 @@ SUBROUTINE  bator_lbufr_radar(nomfic,kobs,kw,kfic)
 
   i_elev=i_elev+1
 
-
-! Ridal: Included quick fix for the reading of nx, ny and
-! alpha value (gain) for the wind with better precision
-! Also in bator_lectures_mod.F90
-! This assumes that the lowest elevation defines the largest
-! area. Also assumes that the first elevation angle is the lowest.
-!  IF(KSEC1(3).EQ.85.AND.KSEC1(6).EQ.6) THEN
-     if(i_elev == 1) then
-        ISKIP=8*8
-        CALL GBYTES(kbuff,IDUM,ISKIP,24,0,1)
-!        WRITE(6,*)'EW: LENGTH OF SEC1 = ', IDUM(1)
-        IRAD=IDUM(1)-16
-!        WRITE(6,*)'EW: IRAD = ', IRAD
-        ISKIP=25*8
-        CALL GBYTES(kbuff,IDUM(1),ISKIP,16,0,1)
-        nx=IDUM(1)
-        WRITE(6,*)'EW: nx         = ', nx
-        ISKIP=27*8
-        CALL GBYTES(kbuff,IDUM(1),ISKIP,16,0,1)
-        ny=IDUM(1)
-        WRITE(6,*)'EW: ny         = ', ny
-     endif
-     ISKIP=29*8
-     CALL GBYTES(kbuff,IDUM(1),ISKIP,16,0,1)
-     igain=IDUM(1)
-     WRITE(6,*)'EW: igain      = ', igain
-     ISKIP=31*8
-     CALL GBYTES(kbuff,IDUM(1),ISKIP,8,0,1)
-     K=IDUM(1)
-     WRITE(6,*)'EW: K          = ', K
-
-     windgain = real(igain)/10.**real(k)
-
-!  ELSE
-!     ny          = floor(values(ioffset1+3))
-!     nx          = floor(values(ioffset1+4))
-!  ENDIF
-
-  wind_min_code  = values(ioffset2+1)
-  wind_min_value = values(ioffset2+2)
-  wind_max_code  = values(ioffset2+3)
-  wind_max_value = values(ioffset2+4)
-  windoffset = 0.5*((wind_max_value+wind_min_value)-windgain*(wind_max_code+wind_min_code))
-
-
-! Ridal: Added a check to see if these parameters has valid values
-!        If not the bufr-file probably contains only reflectivity or 
-!        the wind shall not be used anyway
-  if (        (wind_min_code < 0) .or. (wind_min_code > 255) &
-       & .or. (wind_max_code < 0) .or. (wind_max_code > 255)) then
-     write(batout,*) 'No wind data, max and min code values set to default (0 and 255)'
-     write(batout,*) 'Offset and gain for wind will be unusable'
-     wind_min_code = 0
-     wind_max_code = 255
-     zdoppler = 0       ! To avoid cleaner and filter in case of no wind data
-  endif
-
-  IF (nint(zdoppler) == 1)  write(batout,*) 'Offset and Gain ',windoffset,windgain
-
-
 ! Check for multiple defined elevations.
   DO i = 1, i_elev - 1
      IF ( zelev == xelev(i) ) THEN
@@ -3255,22 +3054,19 @@ SUBROUTINE  bator_lbufr_radar(nomfic,kobs,kw,kfic)
     go to 100
   ENDIF
 
-! Ridal: Moved to be read by all elevations
-  dimhpix     = floor(values(ioffset1+1)) 
-
-!  sensibilite = floor(values(40))
-!  constante   = floor(values(57))
-!  write(BATOUT,*)'la valeur de sensibilite vaut',sensibilite
-!  write(BATOUT,*)'la valeur de constante vaut',constante
-  write(BATOUT,*)'WARNING: sensibilite and constante may be disregarded.'
-
   IF (i_elev == 1) THEN
     i_indic=floor(values(10))*1000+floor(values(11))! recomposition de l'indicatif
+    dimhpix = floor(values(ioffset1+1)) 
     hauteursta = floor(values(18))
     hauteurant = floor(values(19))
-    gridtype   = floor(values(3))
+    nx = floor(values(ioffset1+3))
+    ny = floor(values(ioffset1+4))
     vlat0 = values(12)
     vlon0 = values(13)
+    sensibilite = floor(values(40))
+    constante = floor(values(57))
+     write(BATOUT,*)'la valeur de sensibilite vaut',sensibilite
+     write(BATOUT,*)'la valeur de constante vaut',constante
     IF ((abs(vlat0) > 90.).or.(abs(vlon0) > 180.)) THEN
       iterr(3)=iterr(3)+1
       i_elev = i_elev-1
@@ -3304,7 +3100,6 @@ SUBROUTINE  bator_lbufr_radar(nomfic,kobs,kw,kfic)
 
   WRITE(batout,*) '  '
   WRITE(batout,*) '**** ELEVATION :  ', zelev
-  WRITE(batout,*) 'DIMHPIX        :  ', dimhpix
 
   iobs=0 ; iw=0
   ioff=ioffset3+2
@@ -3314,168 +3109,60 @@ SUBROUTINE  bator_lbufr_radar(nomfic,kobs,kw,kfic)
   iligne = int(values(ioffset3+1))
   IF (ksup(6) > 1) iligne= ksup(6)
 
-  nblev=int(values(ioffset3+2)) 
-
   DO jpac=1,iligne 
+  nblev=int(values(ioffset3+2)) 
   DO jlev=1,nblev
     iobs=iobs+1 ; inlv=0
+    IF (i_elev == 1) THEN
+      no_col = modulo((iobs-1),nx)+1                                   ! numero de colonne
+      no_raw = ((iobs-1) - no_col + 1)/nx+1                            ! numero de rangee
+      zdistX = dimhpix * (no_col + 0.5 - (0.5 * nx))                    ! distance sur X en m
+      zdistY = dimhpix * (no_raw + 0.5 - (0.5 * nx))                    ! distance sur Y en m
+      zdist(iobs) = zdistX**2 + zdistY**2
+      zalt = RA + sqrt(zdist(iobs)) * zelev * RADIANS + zdist(iobs)/2./rae ! alt. du centre Terre
+      if ( ((RA**2 + zalt**2 - zdist(iobs)) / (2. * RA * zalt) < 1.) .and. &
+&          ((RA**2 + zalt**2 - zdist(iobs)) / (2. * RA * zalt)) > -1. ) then
+           zalpha = acos((RA**2 + zalt**2 - zdist(iobs)) / (2. * RA * zalt)) ! angle vis. du centre Terre
+      else 
+          nb_obs = 0
+          go to 200
+      endif
+      zlat = 180./RPI * asin(sin(vlat0 * RADIANS) * cos(zalpha) - &
+        & cos(vlat0 * RADIANS) * sin(zalpha) * zdistY / sqrt(zdist(iobs)))
+      zlon = vlon0  + 180./RPI * asin((sin(zalpha) * &
+        & (zdistX / sqrt(zdist(iobs)))) / cos(zlat * RADIANS))
 
-! Ridal: Added solution for polar stereographic coordinates
-!        and for different scanstrategies
-    if (gridtype==1) then                                                  ! polar stereographic
-       ! For the lowest elevation
-       IF (i_elev == 1) THEN
-          dimhpix1 = dimhpix
-          no_col  = modulo((iobs-1),nx)+1                                   ! numero de colonne
-          no_raw  = ((iobs-1) - no_col + 1)/nx+1                            ! numero de rangee
-       
-          zazim(iobs) = no_raw * 360/ny *RPI/180  ! Azimuth in rad
-          zdist(iobs) = jlev * dimhpix * cos(zelev*RPI/180)
+      ztent(iobs,NCILAT)= zlat          ! latitude du point (calcule 1 fois)
+      ztent(iobs,NCILON)= zlon          ! longitude du point (calcule 1 fois)
+      ztent(iobs,NCIOTP)= 13
+      ztent(iobs,NCIRFL)= 11111
+      ztent(iobs,NCIOCH)= 2
+      ztent(iobs,NCIALT)= hauteursta    ! hauteur station
+      ztent(iobs,NCIDAT)= il_date       ! date observation
+      ztent(iobs,NCIETM)= il_heure      ! heure observation
+      ztent(iobs,NCIRLN)= ktdlst(1)     ! type de codage bufr
 
-          zalt   = RA + zdist(iobs) * zelev * RADIANS + (zdist(iobs)**2)/2./rae ! alt. du centre Terre
-          zlat   = asin(sin(vlat0*RADIANS) * cos(zdist(iobs)/zalt) + &
-               &   cos(vlat0*RADIANS)*sin(zdist(iobs)/zalt)*cos(zazim(iobs)))/RADIANS
-          zlon   = vlon0 + atan2(sin(zazim(iobs))*sin(zdist(iobs)/zalt)*cos(vlat0*RADIANS), &
-               &   cos(zdist(iobs)/zalt)-sin(vlat0*RADIANS)*sin(zlat*RADIANS))/RADIANS
-          
-          ztent(iobs,NCILAT)= zlat 
-          ztent(iobs,NCILON)= zlon 
-          ztent(iobs,NCIOTP)= 13
-          ztent(iobs,NCIRFL)= 11111
-          ztent(iobs,NCIOCH)= 2
-          ztent(iobs,NCIALT)= hauteursta    ! hauteur station
-          ztent(iobs,NCIDAT)= il_date       ! date observation
-          ztent(iobs,NCIETM)= il_heure      ! heure observation
-          ztent(iobs,NCIRLN)= ktdlst(1)     ! type de codage bufr
-       
-          zdist(iobs) = zdist(iobs)**2      ! To be consistent with later use
-          i0=3 * (nb_elev * (iobs-1)) + 1
-          i1=3 * nb_elev * iobs
-          ztwag(i0:i1,5) = zazim(iobs)*180./RPI ! azimuth in deg
-          ztwag(i0:i1,9) = sqrt(zdist(iobs))    ! distance horizontale du point
-          ztwag(i0:i1,10)= values(21)           ! polarisation
-          ztwag(i0:i1,11)= values(ioffset1+21)  ! anaprop
-      
-       ELSE
-          ! For all other elevations
-          ! Check if the same scan strategy is used (dimhpix). If not interpolation to 
-          ! the lat and lon for the lowest elevation is made.
-          IF (dimhpix /= dimhpix1) THEN
-             if (allocated(zdisttmp)) deallocate(zdisttmp)
-             if (allocated(zazimtmp)) deallocate(zazimtmp)
-             if (allocated(zlattmp)) deallocate(zlattmp)
-             if (allocated(zlontmp)) deallocate(zlontmp)
-             if (allocated(zalttmp)) deallocate(zalttmp)
-             if (allocated(dKM)) deallocate(dKM)
+      IF (zdist(iobs) > 0. ) THEN
+          IF((zlat-vlat0) >= 0.) zazim(iobs)=ASIN(zdistX/sqrt(zdist(iobs)))
+          IF((zlat-vlat0) < 0.)  zazim(iobs)=RPI-ASIN(zdistX/sqrt(zdist(iobs)))
+          IF(zazim(iobs)  < 0.) zazim(iobs)=zazim(iobs)+2.*RPI
+          IF(zazim(iobs)  >= 2.*RPI ) zazim(iobs)=zazim(iobs)-2.*RPI
+      ENDIF
 
-             allocate (zdisttmp(nblev),zazimtmp(nblev),zlattmp(nblev),zlontmp(nblev),zalttmp(nblev),dKM(nblev))
-
-             ! In order to speed up only check only every second data point 
-             ! if the resolution is high
-	     step2=1
-             if (dimhpix .lt. 1000) step2=2
-             if (dimhpix .lt. 500) step2=4
-
-             DO jlev2=1,nblev,step2
-                zdisttmp(jlev2) = jlev2 * dimhpix * cos(zelev*RPI/180)
-                zalttmp(jlev2)  = RA + zdisttmp(jlev2) * zelev * RADIANS + (zdisttmp(jlev2)**2)/2./rae
-                
-                zlattmp(jlev2) = asin(sin(vlat0*RADIANS) * cos(zdisttmp(jlev2)/zalttmp(jlev2)) + &
-                     &           cos(vlat0*RADIANS)*sin(zdisttmp(jlev2)/zalttmp(jlev2))*cos(zazim(iobs)))/RADIANS
-                zlontmp(jlev2) = vlon0 + atan2(sin(zazim(iobs))*sin(zdisttmp(jlev2)/zalttmp(jlev2))*cos(vlat0*RADIANS), &
-                     &           cos(zdisttmp(jlev2)/zalttmp(jlev2))-sin(vlat0*RADIANS)*sin(zlattmp(jlev2)*RADIANS))/RADIANS
-
-                ! Calculate the distance between the observation at lowest elevation and the current
-                ! and choose the closest one
-                cosDist = sin(ztent(iobs,NCILAT)*RPI/180) * sin(zlattmp(jlev2)*RPI/180) + &
-                     &    cos(ztent(iobs,NCILAT)*RPI/180) * cos(zlattmp(jlev2)*RPI/180) * &
-                     &    cos((zlontmp(jlev2)-ztent(iobs,NCILON))*RPI/180);
-                dist=acos(cosDist);
-                dKM(jlev2) = dist*zalttmp(jlev2);
-
-!                WRITE(batout,*) 'dKM  : ',dKM(jlev2),ztent(iobs,NCILAT),zlattmp(jlev2),ztent(iobs,NCILON),zlontmp(jlev2)
-                IF (jlev2 > 1) THEN 
-                   IF (dKM(jlev2) > dKM(jlev2-step2) .and. dKM(jlev2-step2) < dimhpix) THEN
-                      iobsind = jlev2-step2
-                      zalt = zalttmp(jlev2-step2)
-!                      if (iobs==1 .and. jpac==1) WRITE(batout,*) 'IOBS5 : ',dKM(jlev2-step2),zdisttmp(jlev2-step2)
-!                      if (iobs==50 .and. jpac==1) WRITE(batout,*) 'IOBS50: ',dKM(jlev2-step2),zdisttmp(jlev2-step2)
-                      exit
-                   ELSEIF (jlev2 == nblev .and. dKM(jlev2) < dimhpix) THEN   ! If the last one is the closest
-                      iobsind = jlev2
-                      zalt = zalttmp(jlev2)
-                   ELSE
-                      iobsind = 3000    ! Means that the lowest level observation is beyond the range of the higher elevations
-                      vt = 255
-                      vf = 1
-                   ENDIF
-                ENDIF
-             ENDDO
-!             WRITE(batout,*) 'IOBSIND: ',iobsind,dKM(iobsind)
-          ELSE
-             zalt = RA + sqrt(zdist(iobs)) * zelev * RADIANS + (zdist(iobs))/2./rae ! alt. du centre Terre
-          ENDIF
-       ENDIF
- 
-    else
-       IF (i_elev == 1) THEN
-          no_col = modulo((iobs-1),nx)+1                                   ! numero de colonne
-          no_raw = ((iobs-1) - no_col + 1)/nx+1                            ! numero de rangee
-          zdistX = dimhpix * (no_col + 0.5 - (0.5 * nx))                    ! distance sur X en m
-          zdistY = dimhpix * (no_raw + 0.5 - (0.5 * nx))                    ! distance sur Y en m
-          zdist(iobs) = zdistX**2 + zdistY**2
-          zalt = RA + sqrt(zdist(iobs)) * zelev * RADIANS + zdist(iobs)/2./rae ! alt. du centre Terre
-          if ( ((RA**2 + zalt**2 - zdist(iobs)) / (2. * RA * zalt) < 1.) .and. &
-               &          ((RA**2 + zalt**2 - zdist(iobs)) / (2. * RA * zalt)) > -1. ) then
-             zalpha = acos((RA**2 + zalt**2 - zdist(iobs)) / (2. * RA * zalt)) ! angle vis. du centre Terre
-          else 
-             nb_obs = 0
-             go to 200
-          endif
-          zlat = 180./RPI * asin(sin(vlat0 * RADIANS) * cos(zalpha) - &
-               & cos(vlat0 * RADIANS) * sin(zalpha) * zdistY / sqrt(zdist(iobs)))
-          zlon = vlon0  + 180./RPI * asin((sin(zalpha) * &
-               & (zdistX / sqrt(zdist(iobs)))) / cos(zlat * RADIANS))
-          
-          ztent(iobs,NCILAT)= zlat          ! latitude du point (calcule 1 fois)
-          ztent(iobs,NCILON)= zlon          ! longitude du point (calcule 1 fois)
-          ztent(iobs,NCIOTP)= 13
-          ztent(iobs,NCIRFL)= 11111
-          ztent(iobs,NCIOCH)= 2
-          ztent(iobs,NCIALT)= hauteursta    ! hauteur station
-          ztent(iobs,NCIDAT)= il_date       ! date observation
-          ztent(iobs,NCIETM)= il_heure      ! heure observation
-          ztent(iobs,NCIRLN)= ktdlst(1)     ! type de codage bufr
-          
-          IF (zdist(iobs) > 0. ) THEN
-             IF((zlat-vlat0) >= 0.) zazim(iobs)=ASIN(zdistX/sqrt(zdist(iobs)))
-             IF((zlat-vlat0) < 0.)  zazim(iobs)=RPI-ASIN(zdistX/sqrt(zdist(iobs)))
-             IF(zazim(iobs)  < 0.) zazim(iobs)=zazim(iobs)+2.*RPI
-             IF(zazim(iobs)  >= 2.*RPI ) zazim(iobs)=zazim(iobs)-2.*RPI
-          ENDIF
-
-          i0=3 * (nb_elev * (iobs-1)) + 1
-          i1=3 * nb_elev * iobs
-          ztwag(i0:i1,5) = zazim(iobs)*180./RPI ! azimuth in deg
-          ztwag(i0:i1,9) = sqrt(zdist(iobs))    ! distance horizontale du point
-          ztwag(i0:i1,10)= values(21)           ! polarisation
-          ztwag(i0:i1,11)= values(ioffset1+21)  ! anaprop
-       ELSE
-          zalt = RA + sqrt(zdist(iobs)) * zelev * RADIANS + zdist(iobs)/2./rae ! alt. du centre Terre
-       ENDIF
-    endif
-! reflectivite
-
-    IF (dimhpix1 == dimhpix) THEN
-       vt=values(ioff+1+(jlev-1)*3)
-!       vf=values(ioff+2+(jlev-1)*3)
-       vf=0 
-    ELSEIF (dimhpix1 /= dimhpix .and. iobsind < nblev+1) THEN
-       vt=values(ioff+1+(iobsind-1)*3)
-!       vf=values(ioff+2+(iobsind-1)*3)
-       vf=0
+      i0=3 * (nb_elev * (iobs-1)) + 1
+      i1=3 * nb_elev * iobs
+      ztwag(i0:i1,5) = zazim(iobs)*180./RPI ! azimuth in deg
+      ztwag(i0:i1,9) = sqrt(zdist(iobs))    ! distance horizontale du point
+      ztwag(i0:i1,10)= values(21)           ! polarisation
+      ztwag(i0:i1,11)= values(ioffset1+21)  ! anaprop
+    ELSE
+      zalt = RA + sqrt(zdist(iobs)) * zelev * RADIANS + zdist(iobs)/2./rae ! alt. du centre Terre
     ENDIF
 
+! reflectivite
+
+    vt=values(ioff+1+(jlev-1)*3)
+    vf=values(ioff+2+(jlev-1)*3)
     IF (vf < 256.) THEN
      ivf = nint(vf)
      iflag = ibits(ivf,0,4)
@@ -3522,7 +3209,6 @@ SUBROUTINE  bator_lbufr_radar(nomfic,kobs,kw,kfic)
     ztwag(iw,2) = zelev                                ! elevation du point
     ztwag(iw,3) = zalt - RA + hauteursta + hauteurant  ! hauteur pixel
     ztwag(iw,12)= il_heure_elev                        ! heure pour l'elevation
-
 ! adding of relative humidity wagon ewb for each reflectivity wagon
 !    if (((vt >= 9.5).and.(vt < 100.)).and.((vf < 1).or.(vf > 6))) THEN
 !       iw=3 * ((i_elev-1) + nb_elev * (iobs-1)) + 2
@@ -3531,13 +3217,9 @@ SUBROUTINE  bator_lbufr_radar(nomfic,kobs,kw,kfic)
 !&      ((vf < 1.).or.(vf > 6.))) .or. (((vt >= 10.5).and.(vt < 100.))&
 !&     .and.((vf < 1.).or.(vf > 6.)).and. (sqrt(zdist(iobs))<160000.))) THEN
 
-!    IF ((((vf > 6.).and. (sqrt(zdist(iobs))<160000.)) .and. (vt <= 100.))&
-!&     .or.(((vf < 1.).and.(sqrt(zdist(iobs))<160000.)) .and. (vt <= 100.)&
-!&     .and.((sensibilite - constante + 40 + 20.0*LOG10(sqrt(zdist(iobs))/100000.)) <= 0.))) then
-
-!Ridal: Same conditions as for reflectivity
-    if ((sqrt(zdist(iobs)) <= reflmaxdist) .and. (vt <= maxrefl) .and. &
-&      ((vf < 1.).or.(vf > 6.)))then
+      IF ((((vf > 6.).and. (sqrt(zdist(iobs))<160000.)) .and. (vt <= 100.))&
+&     .or.(((vf < 1.).and.(sqrt(zdist(iobs))<160000.)) .and. (vt <= 100.)&
+&     .and.((sensibilite - constante + 40 + 20.0*LOG10(sqrt(zdist(iobs))/100000.)) <= 0.))) then
     iw=3 * ((i_elev-1) + nb_elev * (iobs-1)) + 2
        ztwag(iw,4) = 0.
        ztwag(iw,1) = 29
@@ -3547,21 +3229,22 @@ SUBROUTINE  bator_lbufr_radar(nomfic,kobs,kw,kfic)
        ztwag(iw,12)= il_heure_elev                        ! heure pour l'elevation
        inlv = inlv + 1
     ENDIF
-
 ! Vitesse Doppler
-    IF (dimhpix1 == dimhpix) THEN
-       vt=values(ioff+3+(jlev-1)*3)
-    ELSEIF (dimhpix1 /= dimhpix .and. iobsind < nblev+1) THEN
-       vt=values(ioff+3+(iobsind-1)*3)
-    ENDIF
-
+    vt=values(ioff+3+(jlev-1)*3) 
     iw = 3 * ((i_elev-1) + nb_elev * (iobs-1)) + 3
-
-    IF (nint(zdoppler) == 1 .and. (vt <= wind_max_code) .and. &
-     & ((vf < 1) .or. (vf > 6)) .and. (sqrt(zdist(iobs)) <= radvmaxdist) .and. &
-     &  (zelev <= radvmaxelev)) THEN
-       ztwag(iw,4) = vt*windgain + windoffset
-       inlv=inlv+1
+    IF (nint(zdoppler) == 1 .and. ((vf < 1) .or. (vf > 6)) .and. (sqrt(zdist(iobs))<150000.)) THEN
+      SELECT CASE (ksup(6))
+      CASE(1)
+        IF (vt >= 14. .and. vt <= 185.) THEN 
+          ztwag(iw,4) = vt * 0.7 - 69.65  ! 1 subset
+          inlv = inlv + 1
+        ENDIF
+      CASE(512)
+        IF (vt >= 0. .and. vt <= 240.) THEN
+          ztwag(iw,4) = vt * 0.5 - 59.75   ! 512 subsets
+          inlv = inlv + 1
+        ENDIF
+      END SELECT
     ENDIF
     ztwag(iw,8) = vf
     ztwag(iw,1) = 195
@@ -3593,31 +3276,12 @@ SUBROUTINE  bator_lbufr_radar(nomfic,kobs,kw,kfic)
 
 !* Sous echantillonnage des donnees radar
 !----------------------------------------
-  IF (gridtype==1) THEN
-     DO j=1,ny
-        DO i=1,nx/thinrange
-           iobs=i + (j-1)*nx
-           IF ((mod(j,NSAMPL_RADAR) /= 0).or.(mod(i,NSAMPL_RADAR) /= 0))THEN
-              ztent(iobs,NCINLV) = 0
-           ENDIF
-        ENDDO
-     ENDDO
-     DO j=1,ny
-        DO i=nx/thinrange+1,nx
-           iobs=i + (j-1)*nx
-           IF ((mod(i,NSAMPL_RADAR) /= 0))THEN
-              ztent(iobs,NCINLV) = 0
-           ENDIF
-        ENDDO
-     ENDDO
-  ELSE
-     DO i=1,nx
-        DO j=1,ny
-           iobs=i + (j-1)*nx
-           IF ((mod(j,NSAMPL_RADAR) /= 0).or.(mod(i,NSAMPL_RADAR) /= 0)) ztent(iobs,NCINLV) = 0
-        ENDDO
-     ENDDO
-  ENDIF
+   DO i=1,nx
+   DO j=1,ny
+     iobs=i + (j-1)*nx
+     IF ((mod(j,NSAMPL_RADAR) /= 0).or.(mod(i,NSAMPL_RADAR) /= 0)) ztent(iobs,NCINLV) = 0
+   ENDDO
+   ENDDO
 
 go to 100  ! Next elevation
 200 continue
@@ -3696,7 +3360,6 @@ END SUBROUTINE bator_lbufr_radar
 !**************************************************************************************************
 SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
 
-  USE BATOR_MODULE, ONLY   : BATOUT, LMFBUFR
   INTEGER(KIND=jpim), INTENT(INOUT) :: kobs
   INTEGER(KIND=jpib), INTENT(INOUT) :: kw
   INTEGER(kind=jpim), INTENT(IN)    :: kel, kfic
@@ -3715,58 +3378,25 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
   REAL(KIND=jprb), PARAMETER         :: plcon1 = 1.1910659E-10_JPRB
 ! second plank constant K/cm^-1
   REAL(KIND=jprb), PARAMETER         :: plcon2 = 1.438833_JPRB
-!========================================
-INTEGER(KIND=JPIM), PARAMETER :: MaxChans=8461
-!========================================
 !
   INTEGER(KIND=jpim) :: Itruc
   REAL(KIND=jprb)                    :: Wavenumber
-  REAL(KIND=jprb)                    :: Planck_Coeffs_1(MaxChans)
-  REAL(KIND=jprb)                    :: Planck_Coeffs_2(MaxChans)
+  REAL(KIND=jprb)                    :: Planck_Coeffs_1(8461)
+  REAL(KIND=jprb)                    :: Planck_Coeffs_2(8461)
   REAL(KIND=jprb)                    :: Radiance, USRadiance
 !
   REAL(KIND=jprb)                    ::Channel_Scale_Factor(3,10)
   REAL(KIND=jprb)                    ::ScaleFactor, Denominateur
-!========================================
-
-INTEGER(KIND=JPIM) :: I__channels(MaxChans)
-INTEGER(KIND=JPIM) :: I__number_of_channels, IChan, ich
-INTEGER(KIND=JPIM) :: ierr
-REAL(KIND=JPRB)    ::  Z_select_chan,Z__channels(MaxChans)
-
-NAMELIST /CHANNELS2LOAD/ I__number_of_channels, I__channels
-!========================================
 
   IF (lhook) CALL Dr_Hook('IASI',0,zhook_handle)
 
-
-  DO Itruc = 1,MaxChans
+  DO Itruc = 1,8461
     Wavenumber = 645. + 0.25*(Itruc-1)
     Planck_Coeffs_1(Itruc) = plcon1 * Wavenumber**3
     Planck_Coeffs_2(Itruc) = plcon2 * Wavenumber
   END DO
 
   iobs0 = kobs
-
-  ! DEFAULT VALUES
-  I__number_of_channels = MaxChans
-  DO IChan = 1, I__number_of_channels
-     I__channels(IChan) = IChan
-     Z__channels(IChan) = REAL(IChan)
-  END DO
-
-  open(unit=88,file='iasichannels',status='old')
-  read(88,NML=CHANNELS2LOAD,IOSTAT=ierr)
-  IF (ierr /= 0) THEN
-       WRITE(0,*)'Corrupt iasichans namelist file?'
-       call bexit(2)
-  ENDIF
-  write(BATOUT,*) 'Processing ',I__number_of_channels,' channels :'
-  write(BATOUT,*) I__channels(1:I__number_of_channels)
-  write(200,*) 'Processing ',I__number_of_channels,' channels :'
-  write(200,*) I__channels(1:I__number_of_channels)
-  close(88)
-  Z__channels(1:I__number_of_channels)=REAL(I__channels(1:I__number_of_channels))
 
   subset : DO j=0,ksup(6)-1
 
@@ -3779,13 +3409,11 @@ NAMELIST /CHANNELS2LOAD/ I__number_of_channels, I__channels
       CYCLE subset
     ENDIF
 
-    if (LMFBUFR) then
 ! - controle nbchannels
-      IF (NINT(values(j*kel+tconfig%iindice(031002))) /= tconfig%icheck(1)) THEN
-        iterr(10) = iterr(10) + 1
-        CYCLE subset
-      ENDIF
-    endif
+    IF (NINT(values(j*kel+tconfig%iindice(031002))) /= tconfig%icheck(1)) THEN
+      iterr(10) = iterr(10) + 1
+      CYCLE subset
+    ENDIF
 
 ! - recuperation du Field Of View
     IF (values(j*kel+tconfig%iindice(005043)) /= rabsi .AND. values(j*kel+tconfig%iindice(005041)) /= rabsi) THEN
@@ -3884,11 +3512,8 @@ NAMELIST /CHANNELS2LOAD/ I__number_of_channels, I__channels
     ENDDO
 
     iw0 = kw
-    wagons : DO jc=1,MaxChans
-         ! NINT(values(j*kel+tconfig%iindice(031002)))
-      Z_select_chan=values(j*kel+tconfig%iindice(005042)+(jc-1)*2)
-      IF ( ANY((Z__channels(1:I__number_of_channels)) == Z_select_chan) ) THEN
-       IF (values(j*kel+tconfig%iindice(005042)+(jc-1)*2) /= rabsi .AND. &
+    wagons : DO jc=1,NINT(values(j*kel+tconfig%iindice(031002)))
+      IF (values(j*kel+tconfig%iindice(005042)+(jc-1)*2) /= rabsi .AND. &
           & SelChannels(NINT(values(j*kel+tconfig%iindice(005042)+(jc-1)*2)),ts_iasi(num_sat)%t_select)) THEN
         kw           = kw + 1
         zwagon(kw,1) = 119
@@ -3941,12 +3566,7 @@ NAMELIST /CHANNELS2LOAD/ I__number_of_channels, I__channels
           ENDIF
         ENDIF
       ENDIF
-     ENDIF
     ENDDO wagons
-    if( ich > I__number_of_channels ) then
-       write(BATOUT,*) ' too much channels treated, exit !', 'nb_chan = ',ich
-       stop 1
-    end if
   ENDDO subset
 
   IF (lhook) CALL Dr_Hook('IASI',1,zhook_handle)
@@ -6629,6 +6249,7 @@ SUBROUTINE gpssol(kobs,kw,kel,kfic,tconfig,iterr)
     IF (ANY(t_date(1:5) == rabsi) .OR. &
         & .NOT.(VerifDate(INT(t_date(1:6))))) THEN
       iterr(3) = iterr(3) + 1
+      CYCLE
     ENDIF
 
 ! --- controle lat/lon
@@ -6738,8 +6359,14 @@ SUBROUTINE gpssol(kobs,kw,kel,kfic,tconfig,iterr)
               SELECT CASE (GpssolMethod)
               CASE ('CENT')  ! plus près du centre
                 TS_Gpssol(i)%SlotList(k+1)%NbSlotObs  = 1
-                deltacenter = ABS((MOD(idate,10000)/100) * 3600 + MOD(idate,100) * 60 - CenterSlots(k+1,3))
-                IF ((idate/10000) == (IT_DATE_SLOT(k,1)-20000000)) deltacenter = ABS(deltacenter-86400)
+                SELECT CASE ((idate/10000) - (CenterSlots(k+1,1)-20000000))
+                CASE (0)
+                  deltacenter = ABS((MOD(idate,10000)/100) * 3600 + MOD(idate,100) * 60 - CenterSlots(k+1,3))
+                CASE (1:)
+                  deltacenter = ABS((MOD(idate,10000)/100) * 3600 + MOD(idate,100) * 60 + 86400 - CenterSlots(k+1,3))
+                CASE (:-1)
+                  deltacenter = ABS(86400 - ((MOD(idate,10000)/100) * 3600 + MOD(idate,100) * 60) + CenterSlots(k+1,3))
+                END SELECT
                 IF (TS_Gpssol(i)%SlotList(k+1)%delta_time > deltacenter) THEN
                   TS_Gpssol(i)%SlotList(k+1)%IndexKobs  = kobs
                   TS_Gpssol(i)%SlotList(k+1)%IndexKw    = kw

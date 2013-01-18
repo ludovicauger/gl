@@ -102,35 +102,17 @@ echo ------ Start compilation --------------------------------------
 \rm -f errorlog
 
 \rm -f intfbvob_list
-for vob in $INTFBLIST ; do
+for vob in $INTFB_ALL_LIST ; do
   echo $vob >> intfbvob_list
 done
 if [ ! -s intfbvob_list ] ; then
-  unset INTFBLIST
+  unset INTFB_ALL_LIST
 fi
-if [ "$INTFBLIST" ] ; then
+if [ "$INTFB_ALL_LIST" ] ; then
   echo
-  echo "Prepare for norms report & auto-generated interfaces for projects: $INTFBLIST"
+  echo "Prepare for auto-generated interfaces for projects: $INTFB_ALL_LIST"
   echo
-  if [ $ICS_NC_SEVERITY -gt 0 ] ; then
-    export ICS_NC_DIR=$MyTmp/norms_report
-    mkdir $ICS_NC_DIR
-    for dir in $(cat $MKTOP/.srcpath) ; do
-      mkdir -p $ICS_NC_DIR/$dir
-    done
-    export SUPRESS_MESSAGE="$ICS_NC_SUPPRESS"
-    export WCHECK_OFF=0
-    if [ $ICS_NC_SEVERITY -gt 1 ] ; then
-      export ICHECK_OFF=0
-    else
-      export ICHECK_OFF=1
-    fi
-  else
-    export ICHECK_OFF=1
-    export WCHECK_OFF=1
-    unset SUPRESS_MESSAGE
-  fi
-  for vob in $INTFBLIST ; do
+  for vob in $INTFB_ALL_LIST ; do
     \mkdir -p $MKMAIN/.intfb/$vob
   done
   sort intfbvob_list > intfblist
@@ -144,6 +126,30 @@ if [ "$INTFBLIST" ] ; then
   \rm -f allvoblist intfblist
 else
   export STDLIST="$ICS_PRJS"
+fi
+
+if [ $ICS_NC_SEVERITY -gt 0 ] ; then
+  echo
+  echo "Prepare for norms report "
+  echo
+  export ICS_NC_DIR=$MyTmp/norms_report
+  mkdir $ICS_NC_DIR
+  for dir in $(cat $MKTOP/.srcpath) ; do
+    mkdir -p $ICS_NC_DIR/$dir
+  done
+  export SUPRESS_MESSAGE="$ICS_NC_SUPPRESS"
+# Warning ckecks :
+  export WCHECK_OFF=0
+# Information ckecks :
+  if [ $ICS_NC_SEVERITY -gt 1 ] ; then
+    export ICHECK_OFF=0
+  else
+    export ICHECK_OFF=1
+  fi
+else  
+  unset SUPRESS_MESSAGE
+  export ICHECK_OFF=1
+  export WCHECK_OFF=1
 fi
 
 # First user include pathes :
@@ -211,7 +217,7 @@ if [ -s $INCDIR_LIST ] ; then
   export ICS_INCPATH
   export ICS_VPATH
   if [ $ICS_ECHO -gt 2 ] ; then
-    export ICS_ECHO_INCDIR="ICS_INCPATH"
+    export ICS_ECHO_INCDIR="$ICS_INCPATH"
   fi
 #  Wish we could initialise ICS_INCPATH and ICS_VPATH in a fast way :
 #  sed -e "s/^/${MODINC}/" -e "s/$/ /" $INCDIR_LIST > ${INCDIR_LIST}.tmp
@@ -251,10 +257,10 @@ while [ ! -f $ICS_ERROR ] && [ $ii -le $ICS_STOP ] && [ $ii -le $imax ] ; do
         echo $listing >> errorlog.$ii
       else
 #       Research the source file in the local branch (most common case)
-        unknown_filename=$(\ls -1t $(dirname $MKMAIN/$file)/$(basename $file o)* 2>/dev/null | egrep "(\.F90$|\.f90$|\.F$|\.f$|\.c$|\.cpp$|\.sql$|\.mnh$|\.MNH$)" | head -1)
+        unknown_filename=$(\ls -1t $(dirname $MKMAIN/$file)/$(basename $file o)* 2>/dev/null | egrep "(\.F90$|\.f90$|\.F$|\.f$|\.c$|\.cpp$|\.cc$|\.sql$|\.mnh$|\.MNH$)" | head -1)
         if [ "$unknown_filename" = "" ] ; then
 #         Research the source file in all branches and choose the most recent one
-          unknown_filename=$(\ls -1t $(echo $(dirname $MKMAIN/$file)/$(basename $file o) 2>/dev/null | sed "s/\/${GMKLOCAL}\//\/\*\//")* | egrep "(\.F90$|\.f90$|\.F$|\.f$|\.c$|\.cpp$|\.sql$|\.mnh$|\.MNH$)" | head -1)
+          unknown_filename=$(\ls -1t $(echo $(dirname $MKMAIN/$file)/$(basename $file o) 2>/dev/null | sed "s/\/${GMKLOCAL}\//\/\*\//")* | egrep "(\.F90$|\.f90$|\.F$|\.f$|\.c$|\.cpp$|\.cc$|\.sql$|\.mnh$|\.MNH$)" | head -1)
         fi
         if [ "$unknown_filename" ] ; then
           if [ -f $unknown_filename ] ; then
@@ -290,7 +296,7 @@ fi
 echo ------ End compilation of -------------------------------------
 echo
 
-if [ $ICS_NC_SEVERITY -gt 0 ] && [ "$INTFBLIST" ] ; then
+if [ $ICS_NC_SEVERITY -gt 0 ] ; then
   echo ------ Norms checker report -----------------------------------
   cd $ICS_NC_DIR
   icount=0

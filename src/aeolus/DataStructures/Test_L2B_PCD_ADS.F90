@@ -443,6 +443,7 @@ program TestL2B_PCD_ADS
                                     fileunit_stdout,&
                                     prefix="test_Mie_Processing_QC",&
                                     PrintAll=.false.,&
+                                    N_Obs_Mie_Actual=N_Obs_Mie_to_write,&
                                     error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_opening_file,"AsciiWrite_Mie_Processing_QC")
@@ -515,10 +516,11 @@ program TestL2B_PCD_ADS
 !  call Print_Rayleigh_Processing_QC(test_Rayleigh_Processing_QC)
   print *,"=== test AsciiWrite"
   call AsciiWrite_Rayl_Processing_QC(test_Rayleigh_Processing_QC, &
-                                     fileunit_stdout,&
-                                     prefix="test_Rayleigh_Processing_QC",&
-                                     PrintAll=.false.,&
-                                     error_flag=error_flag)
+                       fileunit_stdout,&
+                       prefix="test_Rayleigh_Processing_QC",&
+                       PrintAll=.false.,&
+                       N_Obs_Rayleigh_Actual=N_Obs_Rayleigh_to_write,&
+                       error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_opening_file,&
                           "AsciiWrite_Rayl_Processing_QC")

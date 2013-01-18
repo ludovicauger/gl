@@ -9,7 +9,7 @@ program TestL2BC_SPH
   !    26-Oct-2006  D. Tan       Introduce L2C_flag
   !    24-Apr-2007  J. de Kloe   phase out the SummaryVars code
   !    16-Jan-2008  J. de Kloe   phase out integer kind i_ 
-  !
+  !    18-Nov-2010  J. de Kloe adapted to changed interface of l2bc_sph
   !  #] 
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -54,14 +54,14 @@ program TestL2BC_SPH
   !  test program)
   call Init_L2BC_SPH(test_L2BC_SPH, error_flag)
   !if (error_flag .ne. no_error) call program_abort(error_flag,"Init_L2BC_SPH")
-  call print_L2BC_SPH(test_L2BC_SPH, L2C_flag,error_flag)
+  call print_L2BC_SPH(test_L2BC_SPH, "test_L2BC_SPH", L2C_flag,error_flag)
   if (error_flag .ne. no_error) call program_abort(error_flag,"print_L2BC_SPH")
 
   allocate(test_L2BC_SPH)
 
   call Init_L2BC_SPH(test_L2BC_SPH, error_flag)
   if (error_flag .ne. no_error) call program_abort(error_flag,"Init_L2BC_SPH")
-  call print_L2BC_SPH(test_L2BC_SPH, L2C_flag,error_flag)
+  call print_L2BC_SPH(test_L2BC_SPH, "test_L2BC_SPH", L2C_flag,error_flag)
   if (error_flag .ne. no_error) call program_abort(error_flag,"print_L2BC_SPH")
 
   size = GetByteSize_L2B_SPH_KVT()

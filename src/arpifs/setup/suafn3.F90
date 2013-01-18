@@ -136,7 +136,7 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_TFP('V-momentum of wind.......','TFP_V   ',TFP_V   )
   CALL PRINT_TFP('Specific humidity........','TFP_Q   ',TFP_Q   )
   CALL PRINT_TFP('Relative humidity........','TFP_HU  ',TFP_HU  )
-  CALL PRINT_TFP('Vertical velocity........','TFP_VV  ',TFP_VV  )
+  CALL PRINT_TFP('Ver velocity omega=DPi/Dt','TFP_VV  ',TFP_VV  )
   CALL PRINT_TFP('Etadot...................','TFP_ETAD',TFP_ETAD)
   CALL PRINT_TFP('Vorticity................','TFP_VOR ',TFP_VOR )
   CALL PRINT_TFP('Divergence...............','TFP_DIV ',TFP_DIV )
@@ -168,9 +168,11 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_TFP('Pressure Departure.......','TFP_PD  ',TFP_PD  )
   CALL PRINT_TFP('Montgomery potential.....','TFP_MG  ',TFP_MG  )
   CALL PRINT_TFP('Pseudo Vertic. Divergence','TFP_VD  ',TFP_VD  )
-  CALL PRINT_TFP('True Vertical NH Velocity','TFP_VW  ',TFP_VW  )
+  CALL PRINT_TFP('Vert velocity w=Dz/Dt....','TFP_VW  ',TFP_VW  )
   CALL PRINT_TFP('Pressure of iso-t........','TFP_PTB ',TFP_PTB )
   CALL PRINT_TFP('altitude of iso-t........','TFP_HTB ',TFP_HTB )
+  CALL PRINT_TFP('Humid density............','TFP_RHO ',TFP_RHO )
+
 ! Prognostic convection
   CALL PRINT_TFP('DD Mesh Fraction.........','TFP_DAL ',TFP_DAL )
   CALL PRINT_TFP('DD Vertical Velocity.....','TFP_DOM ',TFP_DOM )
@@ -291,6 +293,7 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_TFP('Height of the PBL........','TFP_HCLP',TFP_HCLP)
   CALL PRINT_TFP('Analysed surface MOCON...','TFP_ASMC',TFP_ASMC)
   CALL PRINT_TFP('Forecasted surface MOCON.','TFP_SMC' ,TFP_SMC )
+  CALL PRINT_TFP('QNH pressure.............','TFP_QNH' ,TFP_QNH )
   CALL PRINT_TFP('MSAT7 MVIRI CH 1.........','TFP_MSAT7C1',TFP_MSAT7C1)
   CALL PRINT_TFP('MSAT7 MVIRI CH 2.........','TFP_MSAT7C2',TFP_MSAT7C2)
   CALL PRINT_TFP('MSAT8 SEVIRI CH 1........','TFP_MSAT8C1',TFP_MSAT8C1)
@@ -426,6 +429,7 @@ IF (NPRINTLEV >=1) THEN
   ENDDO
 
   CALL PRINT_GFP('WIND GUST 10 M  ..................','GFP_10FG ',GFP_10FG )
+  CALL PRINT_GFP('WIND GUST 10 M SINCE LAST 3 HOURS.','GFP_10FG3',GFP_10FG3)
   CALL PRINT_GFP('WIND GUST 10 M SINCE LAST 6 HOURS.','GFP_10FG6',GFP_10FG6)
   CALL PRINT_GFP('10M.UWIND       ..................','GFP_10U  ',GFP_10U  )
   CALL PRINT_GFP('10M.VWIND       ..................','GFP_10V  ',GFP_10V  )
@@ -510,10 +514,12 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('MEDIUM.CC       ..................','GFP_MCC  ',GFP_MCC  )
   CALL PRINT_GFP('MER.GRAV.WAVE.ST..................','GFP_MGWS ',GFP_MGWS )
   CALL PRINT_GFP('MIN.TEMP.       ..................','GFP_MN2T ',GFP_MN2T )
+  CALL PRINT_GFP('MIN.TEMP. SINCE LAST 3 HOURS......','GFP_MN2T3',GFP_MN2T3)
   CALL PRINT_GFP('MIN.TEMP. SINCE LAST 6 HOURS......','GFP_MN2T6',GFP_MN2T6)
   CALL PRINT_GFP('MSL             ..................','GFP_MSLD ',GFP_MSLD )
   CALL PRINT_GFP('SURFACE PRESSURE..................','GFP_SP   ',GFP_SP   )
   CALL PRINT_GFP('MAX.TEMP.       ..................','GFP_MX2T ',GFP_MX2T )
+  CALL PRINT_GFP('MAX.TEMP. SINCE LAST 3 HOURS......','GFP_MX2T3',GFP_MX2T3)
   CALL PRINT_GFP('MAX.TEMP. SINCE LAST 6 HOURS......','GFP_MX2T6',GFP_MX2T6)
   CALL PRINT_GFP('V-STRESS        ..................','GFP_NSSS ',GFP_NSSS )
   CALL PRINT_GFP('RUNOFF          ..................','GFP_RO   ',GFP_RO   )
@@ -547,6 +553,12 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('LEV4RESERV.EAU  ..................','GFP_SWL4 ',GFP_SWL4 )
   CALL PRINT_GFP('TOTAL.CC        ..................','GFP_TCC  ',GFP_TCC  )
   CALL PRINT_GFP('TOT.COL.OZON    ..................','GFP_TCO3 ',GFP_TCO3 )
+  CALL PRINT_GFP('NET ECOSYSTEM EXCHANGE OF CO2.....','GFP_NEE  ',GFP_NEE  )
+  CALL PRINT_GFP('GROSS PRIMARY PRODUCTION OF CO2...','GFP_GPP  ',GFP_GPP  )
+  CALL PRINT_GFP('ECOSYSTEM RESPIRATION OF CO2......','GFP_REC  ',GFP_REC  )
+  CALL PRINT_GFP('INST.NET ECOSYSTEM EXCHANGE CO2...','GFP_INEE ',GFP_INEE )
+  CALL PRINT_GFP('INST.GROSS PRIMARY PRODUCTION CO2.','GFP_IGPP ',GFP_IGPP )
+  CALL PRINT_GFP('INST.ECOSYSTEM RESPIRATION CO2....','GFP_IREC ',GFP_IREC )
   DO JVAR=1,JPOSGHG
     WRITE(CLTEXU,FMT='(A24,I2.2,A8)') 'Total column GHG var nr ',JVAR,'........'
     CALL PRINT_GFP(CLTEXU,'GFP_TCGHG',GFP_TCGHG(JVAR) )

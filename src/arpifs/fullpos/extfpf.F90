@@ -1,5 +1,5 @@
 SUBROUTINE EXTFPF(KNFG,KNFL,KFIELDS,PGPBUF,KLENGPB,KSTAGPB,KSTAF,PREALG,KFPD1,&
- & KNFD,KFLDOFF)  
+ & KNFD,KFLDOFF,KHDRS)  
 
 !**** *EXTFPF*  - extracts 2-D fields from gridpoint post-processing file
 
@@ -63,6 +63,7 @@ SUBROUTINE EXTFPF(KNFG,KNFL,KFIELDS,PGPBUF,KLENGPB,KSTAGPB,KSTAF,PREALG,KFPD1,&
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !      K. Yessad    : 31-01-2007 Cleanings + adapt call to DIWRGRFP.
+!      P.Marguinaud : 26-04-2012 Add extra agument KHDRS (IO server header size)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -85,9 +86,10 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGPBUF(KLENGPB) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTAGPB(NFPBLOCS) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTAF 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PREALG(KFPD1,KNFL) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PREALG(:,:) ! KHDRS+KFPD1,KNFL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNFD(NPROC) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDOFF(NPROC) 
+INTEGER(KIND=JPIM),INTENT(IN),OPTIONAL :: KHDRS
 
 !     ------------------------------------------------------------------
 
@@ -132,7 +134,7 @@ ENDDO
 !           -------------------------------------
 
 CALL DIWRGRFP(MTAGDISTGP,KNFG,KFPD1,NFPRGPL,NFPRGPLX,KNFL, &
- & NFPRGPIND,NFPRGPNUM,KNFD,KFLDOFF,ZREALL,PREALG)
+ & NFPRGPIND,NFPRGPNUM,KNFD,KFLDOFF,ZREALL,PREALG,KHDRS)
 
 !     ------------------------------------------------------------------
 

@@ -39,7 +39,7 @@ HM_ARC=`perl -e '$_="'$HOME'"; s~^/.*/~/~; print $_, "/harmonie"'`
 # 2.1 Climate data directory
 
 export HM_CLDATA
-HM_CLDATA=/project/hirlam/harmonie_climate   # climate data directory
+HM_CLDATA=/project/hirlam/harmonie_climate/cy38h1   # climate data directory
 
 
 # 2.3 Experiment identifier and directories

@@ -14,7 +14,7 @@ SUBROUTINE ASCATIF &
 !     KEEP THE RESIDUAL AND DIRECTIONNAL SKILL ASSOCIATED,
 !     CHECK ON MISSING DATA AND COLLECT QC INFO IN KFLAG 
 
-!     INPUT:  K_ISATID       SATELLITE IDENTIFIER (3 FOR METOP-A) 
+!     INPUT:  K_ISATID       SATELLITE IDENTIFIER (4 FOR METOP-A(2), 3 FOR METOP-B(1)) 
 !             KCELL          ACROSS NODE NUMBER INSIDE THE SWATH ( 1 TO 42 )
 !             KS0QF(JPANT)   SIGMA0 USABILITY FLAG:  0=GOOD, 1=USABLE, 2=BAD, 3=MISSING
 !             KKPQF(JPANT)   KP ESTIMATE QUALITY FLAG: 0=OK, 1=NOK, 3=MISSING
@@ -37,6 +37,11 @@ SUBROUTINE ASCATIF &
 !             PKPM(JPANT)   MODELLED NOISE FOR THE 3 ANTENNAE    
 !             PWE           WIND ERROR IN U AND V (1.5 M/S)
 !             LDNOSOL       NO SOLUTION SWITCH
+
+! ============ modification history =======================
+!
+!      G. De Chiara 23-Feb-2012: including a check on SATID to set up the wind error
+!
 
 !****************************************************************************** 
 
@@ -97,7 +102,8 @@ DO J=1,JPANT
   PKPM(J)=RSCAMDI
 ENDDO
 
-PWE=1.5_JPRB
+IF(K_ISATID == JPAMETOPA) PWE=1.5_JPRB
+IF(K_ISATID == JPAMETOPB) PWE=1.5_JPRB
 
 
 !**2.CHECK ON NON-MISSING VALUES AND DATA-SUPPLIED LAND FLAG

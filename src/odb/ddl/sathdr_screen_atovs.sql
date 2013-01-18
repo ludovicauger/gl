@@ -20,9 +20,7 @@ CREATE VIEW sathdr_screen_atovs AS
          cldcover,
          solar_zenith@sat   READONLY,      // r/o
          solar_azimuth@sat  READONLY,      // r/o
-         clw,
-         ciw,
-    FROM index, hdr, sat, radiance, atovs, atovs_pred, modsurf
+    FROM index, hdr, sat, radiance, modsurf
    WHERE kset = $kset
      AND obstype = $satem 
      AND codetype = $atovs

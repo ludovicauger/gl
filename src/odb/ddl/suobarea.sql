@@ -18,4 +18,5 @@ CREATE VIEW suobarea AS
     FROM timeslot_index, index, hdr
    WHERE (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
          AND (obstype /= $satem) AND (obstype /= $satob) AND (obstype /= $limb)
+         AND (obstype /= $scatt)
 ;

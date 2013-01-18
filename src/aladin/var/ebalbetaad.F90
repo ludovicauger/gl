@@ -22,6 +22,7 @@ SUBROUTINE EBALBETAAD(PVOR,PZZP)
 
 !        R. El Khatib : 04-08-05 use YEMDIM instead of calling ellips
 !                                + cleanings
+!        T. Montmerle (May 2011) : oopsimization
 !------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -30,7 +31,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLSUR   ,NUMP    ,NSMAX    ,NMSMAX   ,NSPEC2
 USE YOMLAP   , ONLY : MYMS
 USE YEMLAP   , ONLY : NCPL4M   ,NPME    ,RLEPINM  ,NESM0
-USE YOMJG    , ONLY : NPSMAX  ,SCORI_R ,SCORI_I
+USE YOMJG    , ONLY : JB_STRUCT ! NPSMAX  ,SCORI_R ,SCORI_I
 USE YEMDIM   , ONLY : NISNAX
 
 !------------------------------------------------------------------
@@ -123,18 +124,18 @@ ENDDO
 
 DO JMLOC=1,NUMP
   JM=MYMS(JMLOC)
-  DO IP=-NPSMAX,NPSMAX
+  DO IP=-JB_STRUCT%CONFIG%NPSMAX,JB_STRUCT%CONFIG%NPSMAX
     DO IN=-NISNAX(JM),NISNAX(JM)
       IF (abs(IN-IP) <= NISNAX(JM)) THEN
         DO JLEV=1,NFLSUR
           ZPVOR_R(JLEV,IN-IP,JM)=ZPVOR_R(JLEV,IN-IP,JM)+              &
-           & SCORI_I(IP)*ZZZP_I(JLEV,IN,JM)  
+           & JB_STRUCT%JB_DATA%SCORI_I(IP)*ZZZP_I(JLEV,IN,JM)
           ZPVOR_I(JLEV,IN-IP,JM)=ZPVOR_I(JLEV,IN-IP,JM)+              &
-           & SCORI_R(IP)*ZZZP_I(JLEV,IN,JM)  
+           & JB_STRUCT%JB_DATA%SCORI_R(IP)*ZZZP_I(JLEV,IN,JM)
           ZPVOR_I(JLEV,IN-IP,JM)=ZPVOR_I(JLEV,IN-IP,JM)-              &
-           & SCORI_I(IP)*ZZZP_R(JLEV,IN,JM)  
+           & JB_STRUCT%JB_DATA%SCORI_I(IP)*ZZZP_R(JLEV,IN,JM)
           ZPVOR_R(JLEV,IN-IP,JM)=ZPVOR_R(JLEV,IN-IP,JM)+              &
-           & SCORI_R(IP)*ZZZP_R(JLEV,IN,JM)  
+           & JB_STRUCT%JB_DATA%SCORI_R(IP)*ZZZP_R(JLEV,IN,JM)
         ENDDO
       ENDIF
     ENDDO

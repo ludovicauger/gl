@@ -31,39 +31,49 @@ USE yomdimo , ONLY : NOBTOT
 USE yomct0  , ONLY : LSCREEN, LIFSTRAJ, NPROC, CNMEXP
 USE yomana  , ONLY : NANDAT, NANTIM
 USE yomancs , ONLY : RMDI 
-USE yomlun  , ONLY : NULOUT, NULERR, NULNAM, NULTMP
+USE yomlun  , ONLY : NULOUT, NULERR, NULNAM, RESERVE_LUN, FREE_LUN
 USE yomvar  , ONLY : LREPRO4DVAR
 USE yommp   , ONLY : MYPROC
-USE oml_mod , ONLY : OML_MY_THREAD
+USE oml_mod , ONLY : OML_MY_THREAD, OML_MAX_THREADS
 USE yomdb
 
 USE varbc_pred, ONLY: VARBC_PRED_STATS, JPMXNPRED, MPREDXCNT, &
                     & APREDMEAN, APREDXCOV, &
                     & NMIXBUF_LEN,  NMIXBUF_CNT, NAPREDBUF_LEN, NAPREDBUF_CNT, &
                     & MIXBUF, APREDBUF
-USE varbc_rad, ONLY : LBC_RAD, &
+USE varbc_rad, ONLY : LBC_RAD, LCOLDSTART_RAD, &
                     & VARBC_RAD_CONFIG, VARBC_RAD_GROUPS,  &
                     & VARBC_RAD_PRED,   VARBC_RAD_VARBCIX, &
                     & VARBC_RAD_MIN,    VARBC_RAD_GROUPDESCR
 USE varbc_allsky, ONLY :   &
-                    & LBC_ALLSKY, &
+                    & LBC_ALLSKY, LCOLDSTART_ALLSKY, &
                     & VARBC_ALLSKY_CONFIG, VARBC_ALLSKY_GROUPS,  &
                     & VARBC_ALLSKY_PRED,   VARBC_ALLSKY_VARBCIX, &
                     & VARBC_ALLSKY_MIN,    VARBC_ALLSKY_GROUPDESCR
-USE varbc_to3, ONLY : LBC_TO3, &
+USE varbc_to3, ONLY : LBC_TO3, LCOLDSTART_TO3, &
                     & VARBC_TO3_CONFIG, VARBC_TO3_GROUPS,  &
                     & VARBC_TO3_PRED,   VARBC_TO3_VARBCIX, &
                     & VARBC_TO3_MIN,    VARBC_TO3_GROUPDESCR
-USE varbc_tcwv, ONLY : LBC_TCWV, &
+USE varbc_tcwv, ONLY : LBC_TCWV, LCOLDSTART_TCWV, &
                     & VARBC_TCWV_CONFIG, VARBC_TCWV_GROUPS,  &
                     & VARBC_TCWV_PRED,   VARBC_TCWV_VARBCIX, &
                     & VARBC_TCWV_MIN,    VARBC_TCWV_GROUPDESCR
-USE varbc_airep, ONLY: LBC_AIREP, &
+USE varbc_airep, ONLY: LBC_AIREP, LCOLDSTART_AIREP, &
                     & VARBC_AIREP_CONFIG, VARBC_AIREP_GROUPS,  &
                     & VARBC_AIREP_PRED,   VARBC_AIREP_VARBCIX, &
                     & VARBC_AIREP_MIN,    VARBC_AIREP_GROUPDESCR
+USE varbc_gbrad, ONLY :   &
+                    & LBC_GBRAD, LCOLDSTART_GBRAD, &
+                    & VARBC_GBRAD_CONFIG, VARBC_GBRAD_GROUPS,  &
+                    & VARBC_GBRAD_PRED,   VARBC_GBRAD_VARBCIX, &
+                    & VARBC_GBRAD_MIN,    VARBC_GBRAD_GROUPDESCR
+USE varbc_sfcobs, ONLY : LBC_SFCOBS, LCOLDSTART_SFCOBS, &
+                    & VARBC_SFCOBS_CONFIG,   VARBC_SFCOBS_GROUPS,    &
+                    & VARBC_SFCOBS_PRED,     VARBC_SFCOBS_VARBCIX,   &
+                    & VARBC_SFCOBS_MIN,      VARBC_SFCOBS_GROUPDESCR
 
-USE varbc_table, ONLY : NOBGROUP, JPMXNGROUP
+USE varbc_table, ONLY : NOBGROUP, JPMXNGROUP, JPMXNQCPARMS, &
+  & CSTART_ZERO, CSTART_PRESCRIBED, CSTART_MODE
 
 USE mpl_module, ONLY : MPL_ALLREDUCE, MPL_BARRIER
 USE ORDER_INDEPENDENT_SUMMATION_MOD , ONLY : ORDER_INDEP_GLOBAL_SUM2
@@ -75,12 +85,11 @@ SAVE
 
 PRIVATE
 PUBLIC varbc_setup_traj, varbc_setup_min
-PUBLIC varbc_save, varbc_print, varbc_stats
+PUBLIC varbc_save, varbc_print, varbc_stats, varbc_mode_histogram
 PUBLIC varbc_copy_table
 
 PUBLIC yvarbc, nobgroup, nobparam, jpmxnparam, afjpcost 
 PUBLIC imaskrs, nhstfgdep_comp, nhstbins
-PUBLIC aparams_comp, nparams_comp
 PUBLIC type_varbc
 
 INTERFACE varbc_setup_traj
@@ -102,6 +111,10 @@ END INTERFACE varbc_print
 INTERFACE varbc_stats
   MODULE PROCEDURE compile_statistics
 END INTERFACE varbc_stats
+
+INTERFACE varbc_mode_histogram
+  MODULE PROCEDURE mode_histogram
+END INTERFACE varbc_mode_histogram
 
 
 CHARACTER(LEN=*),   PARAMETER :: modname    = 'VarBC_setup'
@@ -136,6 +149,7 @@ TYPE type_varbc
   REAL(KIND=JPRB), POINTER    :: agrad0(:)    ! initial gradient w/r to bias parameters
   INTEGER(KIND=JPIM), POINTER :: nhstfgdep(:) ! histogram of background departures
   REAL(KIND=JPRB)             :: dfgdep       ! histogram range
+  REAL(KIND=JPRB)             :: qcparms(jpmxnqcparms)   ! QC parameters
 END TYPE type_varbc
 
 TYPE(type_varbc) :: yvarbc(jpmxngroup)
@@ -154,8 +168,6 @@ INTEGER(KIND=JPIM) :: imaskrs(360,181) ! Radio-sonde Mask (0/1)
 
 ! Arrays for parallel summation
 ! -----------------------------
-REAL(KIND=JPRB),    ALLOCATABLE :: aparams_comp(:,:,:)   ! aparams partial sum 
-REAL(KIND=JPRB),    ALLOCATABLE :: nparams_comp(:,:)     ! aparams number of terms
 INTEGER(KIND=JPIM), ALLOCATABLE :: nhstfgdep_comp(:,:,:) ! nhstfgdep partial sum
 
 !-----------------------------------------------------------------------
@@ -223,7 +235,7 @@ CHARACTER(LEN=*), PARAMETER :: myname = modname//' (setup_traj)'
 
 REAL(KIND=JPRB) :: zhook_handle
 
-IF (lhook) CALL dr_hook(myname,0,zhook_handle)
+IF (lhook) CALL dr_hook('VarBC_setup:setup_traj',0,zhook_handle)
 
 CALL GSTATS(1978,0)
 
@@ -258,6 +270,14 @@ ELSE
   IF (.NOT. lbc_airep) &
     & WRITE(NULOUT,'(/,a)') myname//': VarBC switched OFF for data in class airep'
 
+  CALL varbc_gbrad_config
+  IF (.NOT. lbc_gbrad) &
+    & WRITE(NULOUT,'(/,a)') myname//': VarBC switched OFF for data in class gbrad'
+
+  CALL varbc_sfcobs_config
+  IF (.NOT. lbc_sfcobs) &
+    & WRITE(NULOUT,'(/,a)') myname//': VarBC switched OFF for data in class sfcobs'
+
   ! Load table with cycled group definitions and parameter info
   ! -----------------------------------------------------------
   CALL load_table
@@ -290,7 +310,7 @@ ENDIF
 IF (nobgroup==0) THEN
   WRITE(nulout,'(/,a)') myname//': Nothing else to do.'
   CALL GSTATS(1978,1)
-  IF (lhook) CALL dr_hook(myname,1,zhook_handle)
+  IF (lhook) CALL dr_hook('VarBC_setup:setup_traj',1,zhook_handle)
   RETURN
 ENDIF
 
@@ -337,13 +357,13 @@ ENDIF
 
 ! Print the tables
 ! ----------------
-CALL print_table(0)
-CALL print_table(1)
+CALL print_table(0,verbose=.true.)
+CALL print_table(1,verbose=.true.)
 CALL print_table(5)
 
 CALL GSTATS(1978,1)
 
-IF (lhook) CALL dr_hook(myname,1,zhook_handle)
+IF (lhook) CALL dr_hook('VarBC_setup:setup_traj',1,zhook_handle)
 
 END SUBROUTINE setup_traj
 
@@ -366,12 +386,13 @@ INTEGER(KIND=JPIM) :: jgkeep(jpmxngroup)
 INTEGER(KIND=JPIM) :: ipredcs(jpmxnparam), ipredcs_c(jpmxnparam)
 REAL(KIND=JPRB)    :: zparams(jpmxnparam)
 REAL(KIND=JPRB)    :: zdfgdep
+REAL(KIND=JPRB)    :: zqcparms(jpmxnqcparms)
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (setup_groups)'
 
 REAL(KIND=JPRB) :: zhook_handle
 
-IF (lhook) CALL dr_hook(myname,0,zhook_handle)
+IF (lhook) CALL dr_hook('VarBCsetup:setup_groups',0,zhook_handle)
 
 WRITE(nulout,'(/,a)') myname//': Defining groups'
 
@@ -440,6 +461,14 @@ IF (LSCREEN) THEN
     CALL varbc_airep_groups (ckeys, ig)
     CALL add_groups ('airep', ckeys, ig)
   ENDIF
+  IF (LBC_GBRAD) THEN
+    CALL varbc_gbrad_groups (ckeys, ig)
+    CALL add_groups ('gbrad', ckeys, ig)
+  ENDIF
+  IF (LBC_SFCOBS) THEN
+    CALL varbc_sfcobs_groups (ckeys, ig)
+    CALL add_groups ('sfcobs', ckeys, ig)
+  ENDIF
 
   DEALLOCATE(ckeys)
 
@@ -457,32 +486,43 @@ IF (nobgroup>0) THEN
   DO jg = 1, nobgroup
 !   WRITE(nulout,'('' jg= '',i10,x,a)') jg,yvarbc(jg)%obsclass
     llmode = .false.
+
 !   Get the a-priori predictor information for this group.
 
     IF     (LBC_RAD .AND. yvarbc(jg)%obsclass=='rad') THEN
 
       CALL varbc_rad_pred ( yvarbc(jg)%groupkey, inparam, &
-                          & ipredcs, zparams, llreset, llmode, incstart, zdfgdep )      
+                          & ipredcs, zparams, llreset, llmode, incstart, zdfgdep, zqcparms )      
 
     ELSEIF (LBC_ALLSKY .AND. yvarbc(jg)%obsclass=='allsky') THEN
 
       CALL varbc_allsky_pred ( yvarbc(jg)%groupkey, inparam, &
-                          & ipredcs, zparams, llreset, incstart, zdfgdep )
+                          & ipredcs, zparams, llreset, incstart, zdfgdep, zqcparms )
 
     ELSEIF (LBC_TO3 .AND. yvarbc(jg)%obsclass=='to3') THEN
 
       CALL varbc_to3_pred ( yvarbc(jg)%groupkey, inparam, &
-                          & ipredcs, zparams, llreset, incstart, zdfgdep )
+                          & ipredcs, zparams, llreset, incstart, zdfgdep, zqcparms )
 
     ELSEIF (LBC_TCWV .AND. yvarbc(jg)%obsclass=='tcwv') THEN
 
       CALL varbc_tcwv_pred ( yvarbc(jg)%groupkey, inparam, &
-                          & ipredcs, zparams, llreset, incstart, zdfgdep )
+                          & ipredcs, zparams, llreset, incstart, zdfgdep, zqcparms )
 
     ELSEIF (LBC_AIREP .AND. yvarbc(jg)%obsclass=='airep') THEN
 
       CALL varbc_airep_pred ( yvarbc(jg)%groupkey, inparam, &
-                          & ipredcs, zparams, llreset, incstart, zdfgdep )
+                          & ipredcs, zparams, llreset, incstart, zdfgdep, zqcparms )
+    ELSEIF (LBC_GBRAD .AND. yvarbc(jg)%obsclass=='gbrad') THEN
+
+      CALL varbc_gbrad_pred ( yvarbc(jg)%groupkey, inparam, &
+                            & ipredcs, zparams, llreset, incstart, zdfgdep, zqcparms )
+
+    ELSEIF (LBC_SFCOBS .AND. yvarbc(jg)%obsclass=='sfcobs') THEN
+
+      CALL varbc_sfcobs_pred ( yvarbc(jg)%groupkey, inparam, &
+                          & ipredcs, zparams, llreset, incstart, zdfgdep, zqcparms )
+
     ELSE
 
       inparam = 0        ! Triggers deletion from the table
@@ -498,6 +538,7 @@ IF (nobgroup>0) THEN
 !     llmode             : if true then correct mode instead of mean
 !     incstart           : coldstart method, if needed
 !     zdfgdep            : range to use for binning first-guess departures
+!     zqcparms           : quality control parameters
 
 !   There are five possibilities:
 
@@ -514,6 +555,7 @@ IF (nobgroup>0) THEN
       yvarbc(jg)%llmode  = llmode
       yvarbc(jg)%ncstart = incstart
       yvarbc(jg)%dfgdep  = zdfgdep
+      yvarbc(jg)%qcparms(1:jpmxnqcparms) = zqcparms(1:jpmxnqcparms)
 
 !     Modify if the predictor selection has changed
 
@@ -555,10 +597,10 @@ WRITE(nulout,'(a)') myname//': Reading namelist NAMVARBC, second iteration'
 CALL posnam(nulnam,'NAMVARBC')
 READ(nulnam,NAMVARBC)
 
-WRITE(nulout,'(a,i5)') myname//': Total number of bias groups = ', nobgroup
-WRITE(nulout,'(a,i5)') myname//': Total number of parameters  = ', nobparam
+WRITE(nulout,'(a,i6)') myname//': Total number of bias groups = ', nobgroup
+WRITE(nulout,'(a,i6)') myname//': Total number of parameters  = ', nobparam
 
-IF (lhook) CALL dr_hook(myname,1,zhook_handle)
+IF (lhook) CALL dr_hook('VarBCsetup:setup_groups',1,zhook_handle)
 
 END SUBROUTINE setup_groups
 !-----------------------------------------------------------------------------
@@ -576,7 +618,7 @@ INTEGER(KIND=JPIM) :: in, ig, jg
 LOGICAL            :: llnew
 REAL(KIND=JPRB)    :: zhook_handle
 
-IF (lhook) CALL dr_hook(myname,0,zhook_handle)
+IF (lhook) CALL dr_hook('VarBCsetup:add_groups',0,zhook_handle)
 
 IF (kng>0) THEN
 
@@ -608,14 +650,14 @@ IF (kng>0) THEN
   ENDDO
 
   IF (in > nobgroup) THEN
-    WRITE(nulout,'(a,i4,a)') myname//': Added ', in-nobgroup, &
+    WRITE(nulout,'(a,i6,a)') myname//': Added ', in-nobgroup, &
                                       & ' groups in class '//TRIM(cdclass) 
     nobgroup = in
   ENDIF
 
 ENDIF
 
-IF (lhook) CALL dr_hook(myname,1,zhook_handle)
+IF (lhook) CALL dr_hook('VarBCsetup:add_groups',1,zhook_handle)
 
 END SUBROUTINE add_groups
 !-----------------------------------------------------------------------------
@@ -641,17 +683,17 @@ CHARACTER(LEN=*), PARAMETER :: myname = modname//' (modify)'
 
 REAL(KIND=JPRB) :: zhook_handle
 
-IF (lhook) CALL dr_hook(myname,0,zhook_handle)
+IF (lhook) CALL dr_hook('VarBCsetup:modify',0,zhook_handle)
 
 ! Reallocate arrays if necessary
 ! ------------------------------
 jg = kgroup
 inparam_c = yvarbc(jg)%nparam
 llnew = (inparam_c==0)
+ipredcs_c(1:inparam_c) = yvarbc(jg)%npredcs
+zparams_c(1:inparam_c) = yvarbc(jg)%aparams
 IF (kparam/=inparam_c) THEN ! reallocate arrays
   IF (.NOT. llnew) THEN ! save and deallocate
-    ipredcs_c(1:inparam_c) = yvarbc(jg)%npredcs
-    zparams_c(1:inparam_c) = yvarbc(jg)%aparams
     DEALLOCATE(yvarbc(jg)%npredcs) 
     DEALLOCATE(yvarbc(jg)%aparams) 
     DEALLOCATE(yvarbc(jg)%aparam0) 
@@ -682,7 +724,7 @@ ELSE               ! Existing group: Use cycled parameter values where predictor
 
 ENDIF
 
-IF (lhook) CALL dr_hook(myname,1,zhook_handle)
+IF (lhook) CALL dr_hook('VarBCsetup:modify',1,zhook_handle)
 
 END SUBROUTINE modify
 !-----------------------------------------------------------------------------
@@ -694,17 +736,28 @@ REAL(KIND=JPRB)    :: zhook_handle, zm
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (coldstart)'
 
-IF (lhook) CALL dr_hook(myname,0,zhook_handle)
+IF (lhook) CALL dr_hook('VarBCsetup:coldstart',0,zhook_handle)
 
 DO ix = 1, nobgroup
 
 ! Cold start (or restart) is triggered by RMDI parameter values
 ! -------------------------------------------------------------
+
+  IF ((yvarbc(ix)%obsclass=='rad'    .AND. lcoldstart_rad   ) .or. &
+   &  (yvarbc(ix)%obsclass=='to3'    .AND. lcoldstart_to3   ) .or. &
+   &  (yvarbc(ix)%obsclass=='tcwv  ' .AND. lcoldstart_tcwv  ) .or. &
+   &  (yvarbc(ix)%obsclass=='allsky' .AND. lcoldstart_allsky) .or. &
+   &  (yvarbc(ix)%obsclass=='airep'  .AND. lcoldstart_airep ) .or. &
+   &  (yvarbc(ix)%obsclass=='gbrad'  .AND. lcoldstart_gbrad ) .or. &
+   &  (yvarbc(ix)%obsclass=='sfcobs' .AND. lcoldstart_sfcobs)) THEN
+     yvarbc(ix)%aparams=RMDI
+  ENDIF
+
   IF (.NOT. (ANY(yvarbc(ix)%aparams==RMDI)) ) CYCLE 
 
 ! Several options:
 ! ---------------
-  IF (yvarbc(ix)%ncstart==0) THEN
+  IF (yvarbc(ix)%ncstart==CSTART_ZERO) THEN
 
 !   Initialise to zero
 !   ------------------
@@ -712,13 +765,13 @@ DO ix = 1, nobgroup
     WRITE(nulout,'(a,i0,a)') myname//': Bias parameters set to zero for group ', ix, &
                  & ' (class '//TRIM(yvarbc(ix)%obsclass)//', key '//TRIM(yvarbc(ix)%groupkey)//')'
 
-  ELSEIF (yvarbc(ix)%ncstart==1) THEN
+  ELSEIF (yvarbc(ix)%ncstart==CSTART_PRESCRIBED) THEN
 
     yvarbc(ix)%aparams = yvarbc(ix)%zparams
     WRITE(nulout,'(a,i0,a)') myname//': Bias parameters set to prescribed values for group ', ix, &
                  & ' (class '//TRIM(yvarbc(ix)%obsclass)//', key '//TRIM(yvarbc(ix)%groupkey)//')'
 
-  ELSEIF (yvarbc(ix)%ncstart==2) THEN
+  ELSEIF (yvarbc(ix)%ncstart==CSTART_MODE) THEN
   
 !   Use the mode of the first-guess departures if possible 
 !   ------------------------------------------------------     
@@ -749,11 +802,11 @@ DO ix = 1, nobgroup
 
 ! quality control
 ! ---------------
-  IF (ABS(SUM(yvarbc(ix)%aparams))>=999.0_JPRB) THEN 
+  IF (ABS(SUM(yvarbc(ix)%aparams))>=yvarbc(ix)%qcparms(1)) THEN 
     yvarbc(ix)%aparams = RMDI
     WRITE(nulout,'(a,i0,a)') myname//': Bias parameters set to RMDI for group ', ix, &
                  & ' (class '//TRIM(yvarbc(ix)%obsclass)//', key '//TRIM(yvarbc(ix)%groupkey)//')'
-  ELSEIF (ABS(SUM(yvarbc(ix)%aparams))>30.0_JPRB) THEN
+  ELSEIF (ABS(SUM(yvarbc(ix)%aparams))>yvarbc(ix)%qcparms(2)) THEN
     yvarbc(ix)%aparams = 0.0_JPRB
     WRITE(nulout,'(a,i0,a)') myname//': Bias parameters set to zero for group ', ix, &
                  & ' (class '//TRIM(yvarbc(ix)%obsclass)//', key '//TRIM(yvarbc(ix)%groupkey)//')'
@@ -763,7 +816,7 @@ DO ix = 1, nobgroup
 
 ENDDO
 
-IF (lhook) CALL dr_hook(myname,1,zhook_handle)
+IF (lhook) CALL dr_hook('VarBCsetup:coldstart',1,zhook_handle)
 
 END SUBROUTINE coldstart   
 !-----------------------------------------------------------------------------
@@ -778,7 +831,7 @@ CHARACTER(LEN=*), PARAMETER :: myname = modname//' (compress_table)'
 
 REAL(KIND=JPRB) :: zhook_handle
 
-IF (lhook) CALL dr_hook(myname,0,zhook_handle)
+IF (lhook) CALL dr_hook('VarBCsetup:compress_table',0,zhook_handle)
 
 nobparam = 0
 DO ig = 1, nobgroup
@@ -790,6 +843,7 @@ DO ig = 1, nobgroup
     yvarbc(ig)%ncstart   = yvarbc(jg)%ncstart
     yvarbc(ig)%nhstfgdep = yvarbc(jg)%nhstfgdep
     yvarbc(ig)%dfgdep    = yvarbc(jg)%dfgdep
+    yvarbc(ig)%qcparms(1:jpmxnqcparms) = yvarbc(jg)%qcparms(1:jpmxnqcparms)
     IF (yvarbc(ig)%nparam/=yvarbc(jg)%nparam) THEN
       DEALLOCATE(yvarbc(ig)%npredcs) 
       DEALLOCATE(yvarbc(ig)%aparams) 
@@ -807,7 +861,7 @@ DO ig = 1, nobgroup
   nobparam = nobparam + yvarbc(ig)%nparam
 ENDDO
 
-IF (lhook) CALL dr_hook(myname,1,zhook_handle)
+IF (lhook) CALL dr_hook('VarBCsetup:compress_table',1,zhook_handle)
 
 END SUBROUTINE compress_table
 !-----------------------------------------------------------------------------
@@ -848,7 +902,7 @@ REAL(KIND=JPRB)    :: zwork(jpmxnparam*jpmxnparam)
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (setup_min)'
 
-IF (lhook) CALL dr_hook(myname,0,zhook_handle)
+IF (lhook) CALL dr_hook('VarBCsetup:setup_min',0,zhook_handle)
 
 CALL GSTATS(1979,0)
 
@@ -876,11 +930,17 @@ CALL varbc_allsky_config
 CALL varbc_to3_config
 CALL varbc_tcwv_config
 CALL varbc_airep_config
+CALL varbc_gbrad_config
+CALL varbc_sfcobs_config
 
 ! Load table with cycled group definitions and parameter info
 ! -----------------------------------------------------------
 CALL load_table 
 kparam = nobparam                      
+
+! Get data counts and rms(obs error stdv) from ODB
+! ------------------------------------------------
+CALL data_stats
 
 ! Collect settings in main varbc table
 ! ------------------------------------
@@ -897,6 +957,7 @@ DO ix = 1, nobgroup
   ALLOCATE(yvarbc(ix)%aparam5(1:yvarbc(ix)%nparam))
   yvarbc(ix)%llconst(:) = lconstant
   yvarbc(ix)%aparam5(:) = yvarbc(ix)%aparams(:)
+
 ! Override with class-dependent settings
 ! -----------------------------------------
   IF     (yvarbc(ix)%obsclass=='rad'   ) THEN
@@ -927,6 +988,17 @@ DO ix = 1, nobgroup
     CALL varbc_airep_min (yvarbc(ix)%groupkey, yvarbc(ix)%nparam, &
                       & inbkg(ix), yvarbc(ix)%dfgdep)
 
+  ELSEIF (yvarbc(ix)%obsclass=='gbrad'  ) THEN
+
+    CALL varbc_gbrad_min (yvarbc(ix)%groupkey, yvarbc(ix)%nparam, &
+                        & yvarbc(ix)%llconst, inbkg(ix), &
+                        & yvarbc(ix)%llmode, yvarbc(ix)%dfgdep)
+
+  ELSEIF (yvarbc(ix)%obsclass=='sfcobs'    ) THEN
+
+    CALL varbc_sfcobs_min  (yvarbc(ix)%groupkey, yvarbc(ix)%nparam, &
+                          & yvarbc(ix)%ncount, inbkg(ix), yvarbc(ix)%dfgdep)
+
   ELSE
 
     CALL ABOR1(myname//': unsupported class.')
@@ -953,10 +1025,6 @@ DO ix = 1, nobgroup
     EXIT
   ENDIF  
 ENDDO
-
-! Get data counts and rms(obs error stdv) from ODB
-! ------------------------------------------------
-CALL data_stats
 
 ! For each parameter group, set the background error std dev and
 ! precompute the transformation needed for change-of-variable routines
@@ -1067,7 +1135,7 @@ CALL print_table(6)
 
 CALL GSTATS(1979,1)
 
-IF (lhook) CALL dr_hook(myname,1,zhook_handle)
+IF (lhook) CALL dr_hook('VarBCsetup:setup_min',1,zhook_handle)
 
 END SUBROUTINE setup_min   
 !-----------------------------------------------------------------------------
@@ -1087,7 +1155,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: zsfoesq_comp(:,:)
 
 #include "openmp_obs.h"
 
-IF (lhook) CALL dr_hook(myname,0,zhook_handle)
+IF (lhook) CALL dr_hook('VarBCsetup:data_stats',0,zhook_handle)
 
 WRITE (nulout,'(/,a)') myname//': Get data counts and obs errors'
 
@@ -1119,12 +1187,12 @@ CALL PUTDB('VARBC_SETUP',0,iret,info,0,zinfo,0)
 
 CALL GSTATS(309,0)
 IF (.NOT. LREPRO4DVAR) THEN
-  CALL mpl_allreduce(zsfoesq,'sum',ldreprod=.true.,CDSTRING=myname)
+  CALL mpl_allreduce(zsfoesq,'sum',ldreprod=.true.,CDSTRING='VARBC_SETUP:DATA_STATS')
 ELSE
   CALL order_indep_global_sum2(zsfoesq_comp,zsfoesq,nobgroup,2,indata)
 ENDIF
 
-CALL mpl_allreduce(indata ,'sum',ldreprod=.true.,CDSTRING=myname)
+CALL mpl_allreduce(indata ,'sum',ldreprod=.true.,CDSTRING='VARBC_SETUP:DATA_STATS')
 CALL GSTATS(309,1)
 
 DO ix = 1, nobgroup
@@ -1139,7 +1207,7 @@ ENDDO
 
 IF (LREPRO4DVAR) DEALLOCATE(zsfoesq_comp)
 
-IF (lhook) CALL dr_hook(myname,1,zhook_handle)
+IF (lhook) CALL dr_hook('VarBCsetup:data_stats',1,zhook_handle)
 
 END SUBROUTINE data_stats   
 !-----------------------------------------------------------------------------
@@ -1164,7 +1232,7 @@ REAL(KIND=JPRB)                 :: zhook_handle
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (set_varbcix)'
 
-IF (lhook) CALL dr_hook(myname,0,zhook_handle)
+IF (lhook) CALL dr_hook('VarBCsetup:set_varbcix',0,zhook_handle)
 
 WRITE (nulout,'(/,a)') myname//': Defining VarBC group indices'
 
@@ -1217,9 +1285,27 @@ DO jg = 1, nobgroup
 ENDDO
 CALL varbc_airep_varbcix (ckeys, ix, ig)
 
+ig = 0
+DO jg = 1, nobgroup
+  IF (yvarbc(jg)%obsclass /= 'gbrad') CYCLE
+  ig        = ig + 1
+  ckeys(ig) = yvarbc(jg)%groupkey
+  ix(ig)    = jg
+ENDDO
+CALL varbc_gbrad_varbcix (ckeys, ix, ig)
+
+ig = 0
+DO jg = 1, nobgroup
+  IF (yvarbc(jg)%obsclass /= 'sfcobs') CYCLE
+  ig        = ig + 1
+  ckeys(ig) = yvarbc(jg)%groupkey
+  ix(ig)    = jg
+ENDDO
+CALL varbc_sfcobs_varbcix (ckeys, ix, ig)
+
 DEALLOCATE(ix, ckeys) 
 
-IF (lhook) CALL dr_hook(myname,1,zhook_handle)
+IF (lhook) CALL dr_hook('VarBCsetup:set_varbcix',1,zhook_handle)
 
 END SUBROUTINE set_varbcix
 
@@ -1243,7 +1329,7 @@ REAL(KIND=JPRB)    :: zhook_handle
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (groupdescr)'
 
-IF (lhook) CALL dr_hook(myname,0,zhook_handle)
+IF (lhook) CALL dr_hook('VarBCsetup:groupdesrc',0,zhook_handle)
 
 clw(:) = ' '
 IF (cdclass=='rad') THEN
@@ -1256,6 +1342,10 @@ ELSEIF (cdclass=='tcwv') THEN
   CALL varbc_tcwv_groupdescr (cdkey, clw)
 ELSEIF (cdclass=='airep') THEN
   CALL varbc_airep_groupdescr (cdkey, clw)
+ELSEIF (cdclass=='gbrad') THEN
+  CALL varbc_gbrad_groupdescr (cdkey, clw)
+ELSEIF (cdclass=='sfcobs') THEN
+  CALL varbc_sfcobs_groupdescr (cdkey, clw)
 ELSE
   IF (LEN(cdclass)+LEN(TRIM(cdkey))>=LEN(clw)) CALL ABOR1(myname//': Increase LEN(clw)')  
   clw = cdclass//' '//TRIM(cdkey)
@@ -1266,7 +1356,7 @@ IF (LEN(cdescr)<ilen) CALL ABOR1(myname//': Increase LEN(cdescr)')
 cdescr(:) = ' '
 cdescr(1:ilen) = TRIM(clw)
 
-IF (lhook) CALL dr_hook(myname,1,zhook_handle)
+IF (lhook) CALL dr_hook('VarBCsetup:groupdesrc',1,zhook_handle)
 
 END SUBROUTINE groupdescr
 !-----------------------------------------------------------------------
@@ -1293,13 +1383,14 @@ SUBROUTINE dump_table(cdfilename)
 
 CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: cdfilename
 INTEGER(KIND=JPIM) :: ioproc, ios, jg, inparam
+INTEGER(KIND=JPIM) :: iultmp
 REAL(KIND=JPRB)    :: zhook_handle
 CHARACTER(LEN=100) :: clabel
 CHARACTER(LEN=80) :: clfname
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (dump_table)'
 
-IF (lhook) CALL dr_hook(myname,0,zhook_handle)
+IF (lhook) CALL dr_hook('VarBCsetup:dump_table',0,zhook_handle)
 
 IF (PRESENT(cdfilename)) THEN
   clfname=cdfilename
@@ -1319,30 +1410,31 @@ WRITE(nulout,'(/,a,a4,a,i8,a,i6)') &
 ioproc = 1
 IF (myproc==ioproc) THEN
 
-  OPEN(nultmp,file=trim(clfname),form='formatted',status='replace',iostat=ios)
+  iultmp = RESERVE_LUN()
+  OPEN(iultmp,file=trim(clfname),form='formatted',status='replace',iostat=ios)
   IF (ios/=0) CALL ABOR1(myname//': Cannot open file '//trim(clfname))
 
 ! Header information
 ! ------------------
-  WRITE(nultmp,'(a,i3.3)') 'VARBC_cycle.version', jpversion
-  WRITE(nultmp,*) cnmexp(1:4), nandat, nantim
-  WRITE(nultmp,*) nobgroup, nobparam
+  WRITE(iultmp,'(a,i3.3)') 'VARBC_cycle.version', jpversion
+  WRITE(iultmp,*) cnmexp(1:4), nandat, nantim
+  WRITE(iultmp,*) nobgroup, nobparam
 
 ! Record for each bias group
 ! --------------------------
   inparam = 0
   DO jg = 1, nobgroup
     CALL groupdescr ( yvarbc(jg)%obsclass, yvarbc(jg)%groupkey, clabel )
-    WRITE(nultmp,'(a,i0)')              'ix='    , jg 
-    WRITE(nultmp,'(a,a)')               'class=' , TRIM(yvarbc(jg)%obsclass) 
-    WRITE(nultmp,'(a,a)')               'key='   , TRIM(yvarbc(jg)%groupkey)   
-    WRITE(nultmp,'(a,a)')               'label=' , TRIM(clabel)
-    WRITE(nultmp,'(a,i0)')              'ndata=' , yvarbc(jg)%ncount 
-    WRITE(nultmp,'(a,i0)')              'npred=' , yvarbc(jg)%nparam
-    WRITE(nultmp,'(a,999(i0,x))')       'predcs=', yvarbc(jg)%npredcs
-    WRITE(nultmp,'(a,999(es10.3e2,x))') 'param0=', yvarbc(jg)%aparam0
-    WRITE(nultmp,'(a,999(es10.3e2,x))') 'params=', yvarbc(jg)%aparams
-    WRITE(nultmp,'(a,999(i0,x))')       'hstgrm=', yvarbc(jg)%nhstfgdep
+    WRITE(iultmp,'(a,i0)')              'ix='    , jg 
+    WRITE(iultmp,'(a,a)')               'class=' , TRIM(yvarbc(jg)%obsclass) 
+    WRITE(iultmp,'(a,a)')               'key='   , TRIM(yvarbc(jg)%groupkey)   
+    WRITE(iultmp,'(a,a)')               'label=' , TRIM(clabel)
+    WRITE(iultmp,'(a,i0)')              'ndata=' , yvarbc(jg)%ncount 
+    WRITE(iultmp,'(a,i0)')              'npred=' , yvarbc(jg)%nparam
+    WRITE(iultmp,'(a,999(i0,x))')       'predcs=', yvarbc(jg)%npredcs
+    WRITE(iultmp,'(a,999(es10.3e2,x))') 'param0=', yvarbc(jg)%aparam0
+    WRITE(iultmp,'(a,999(es10.3e2,x))') 'params=', yvarbc(jg)%aparams
+    WRITE(iultmp,'(a,999(i0,x))')       'hstgrm=', yvarbc(jg)%nhstfgdep
     inparam = inparam + yvarbc(jg)%nparam
   ENDDO
 
@@ -1350,24 +1442,25 @@ IF (myproc==ioproc) THEN
 
 ! Predictor statistics
 ! --------------------
-  WRITE(nultmp,'(a,i0)')              'numpreds=', SIZE(MPREDXCNT,1)
+  WRITE(iultmp,'(a,i0)')              'numpreds=', SIZE(MPREDXCNT,1)
   DO jg = 1, nobgroup
-    WRITE(nultmp,'(a,i0)')              'ix='      , jg 
-    WRITE(nultmp,'(a,999(i0,x))')       'predxcnt=', MPREDXCNT(:,:,jg)
-    WRITE(nultmp,'(a,999(es10.3e2,x))') 'predmean=', APREDMEAN(:,jg)
-    WRITE(nultmp,'(a,999(es10.3e2,x))') 'predxcov=', APREDXCOV(:,:,jg)
+    WRITE(iultmp,'(a,i0)')              'ix='      , jg 
+    WRITE(iultmp,'(a,999(i0,x))')       'predxcnt=', MPREDXCNT(:,:,jg)
+    WRITE(iultmp,'(a,999(es10.3e2,x))') 'predmean=', APREDMEAN(:,jg)
+    WRITE(iultmp,'(a,999(es10.3e2,x))') 'predxcov=', APREDXCOV(:,:,jg)
   ENDDO
   
-  CLOSE(nultmp)
+  CLOSE(iultmp)
+  call free_lun(iultmp)
 
 ENDIF
 
-WRITE(nulout,'(a,i4,a,i5,a)') &
+WRITE(nulout,'(a,i6,a,i6,a)') &
  & myname//': Wrote ', nobgroup, ' groups with ', nobparam, ' parameters'  
 WRITE(nulout,'(a)') &
  & myname//': Wrote predictor statistics'  
 
-IF (lhook) CALL dr_hook(myname,1,zhook_handle)
+IF (lhook) CALL dr_hook('VarBCsetup:dump_table',1,zhook_handle)
 
 END SUBROUTINE dump_table
 !-----------------------------------------------------------------------------
@@ -1395,6 +1488,7 @@ SUBROUTINE load_table (cdfilename)
 CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: cdfilename
 INTEGER(KIND=JPIM)  :: ios, ig, jg, inparam, idate, itime, iversion
 INTEGER(KIND=JPIM) :: ipred, incheck, icdtype
+INTEGER(KIND=JPIM) :: iultmp
 CHARACTER(LEN=4)    :: clexpid
 CHARACTER(LEN=80)   :: clheader
 CHARACTER(LEN=80)   :: clfname
@@ -1404,7 +1498,7 @@ REAL(KIND=JPRB)     :: zhook_handle
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (load_table)'
 
-IF (lhook) CALL dr_hook(myname,0,zhook_handle)
+IF (lhook) CALL dr_hook('VarBCsetup:load_table',0,zhook_handle)
 
 IF (PRESENT(cdfilename)) THEN
   clfname=cdfilename
@@ -1424,15 +1518,16 @@ IF (.NOT. llexist) THEN
 
 ELSE ! Read on all processors
 
-  OPEN(nultmp,file=trim(clfname),form='formatted',status='old',iostat=ios)
+  iultmp = reserve_lun()
+  OPEN(iultmp,file=trim(clfname),form='formatted',status='old',iostat=ios)
   IF (ios/=0) CALL ABOR1(myname//': Cannot open file '//trim(clfname))
 
 ! Read header information
 ! -----------------------
-  READ(nultmp,'(a)') clheader
+  READ(iultmp,'(a)') clheader
   IF(clheader(1:11) == 'VARBC_cycle') THEN
     READ(clheader,'(19x,i3)') iversion
-    READ(nultmp,*) clexpid, idate, itime
+    READ(iultmp,*) clexpid, idate, itime
   ELSE
     iversion = 0
     READ(clheader,*) clexpid, idate, itime
@@ -1445,7 +1540,7 @@ ELSE ! Read on all processors
   IF (iversion /= jpversion) &
  &  WRITE(nulout,'(a,i3)') myname//': Current VarBC version is ', jpversion 
  
-  READ(nultmp,*) nobgroup, nobparam
+  READ(iultmp,*) nobgroup, nobparam
   IF (nobgroup>jpmxngroup) CALL ABOR1(myname//': Increase jpmxngroup')
 
 ! Read parameter information for each data group
@@ -1454,50 +1549,50 @@ ELSE ! Read on all processors
   DO jg = 1, nobgroup
     IF (iversion == jpversion .OR. iversion >= 4) THEN
 
-      READ(nultmp,'(a)') cline
+      READ(iultmp,'(a)') cline
       READ(cline(4:),*) ig
 
       IF (jg /= ig) CALL ABOR1(myname//': Inconsistent group index.')
 
-      READ(nultmp,'(a)') cline
+      READ(iultmp,'(a)') cline
       yvarbc(jg)%obsclass = cline(7:)
 
-      READ(nultmp,'(a)') cline
+      READ(iultmp,'(a)') cline
       yvarbc(jg)%groupkey = cline(5:)
 
-      READ(nultmp,'(a)') cline               ! skip label
+      READ(iultmp,'(a)') cline               ! skip label
 
-      READ(nultmp,'(a)') cline
+      READ(iultmp,'(a)') cline
       READ(cline(7:),*) yvarbc(jg)%ncount
 
-      READ(nultmp,'(a)') cline
+      READ(iultmp,'(a)') cline
       READ(cline(7:),*) yvarbc(jg)%nparam
 
       inparam = yvarbc(jg)%nparam
       ALLOCATE(yvarbc(jg)%npredcs(inparam), yvarbc(jg)%aparam0(inparam), &
              & yvarbc(jg)%aparams(inparam), yvarbc(jg)%nhstfgdep(nhstbins))
 
-      READ(nultmp,'(a)') cline
+      READ(iultmp,'(a)') cline
       READ(cline(8:),*) yvarbc(jg)%npredcs
 
-      READ(nultmp,'(a)') cline
+      READ(iultmp,'(a)') cline
       READ(cline(8:),*) yvarbc(jg)%aparam0
       WHERE (ABS(yvarbc(jg)%aparam0/RMDI - 1.0)<0.01) yvarbc(jg)%aparam0 = RMDI
       
-      READ(nultmp,'(a)') cline
+      READ(iultmp,'(a)') cline
       READ(cline(8:),*) yvarbc(jg)%aparams
       WHERE (ABS(yvarbc(jg)%aparams/RMDI - 1.0)<0.01) yvarbc(jg)%aparams = RMDI
       
-      READ(nultmp,'(a)') cline
+      READ(iultmp,'(a)') cline
       READ(cline(8:),*) yvarbc(jg)%nhstfgdep
       
     ELSE ! older versions
-      CALL read_oldtables (iversion, jg, inparam)
+      CALL read_oldtables (iultmp, iversion, jg, inparam)
     ENDIF
     incheck = incheck + inparam
   ENDDO
 
-  WRITE(nulout,'(a,i5,a,i5,a)') &
+  WRITE(nulout,'(a,i6,a,i6,a)') &
      & myname//': Read ', nobgroup, ' groups with ', nobparam, ' parameters'  
 
   IF (nobparam /= incheck) CALL ABOR1(myname//': Inconsistent parameter count.')
@@ -1506,19 +1601,19 @@ ELSE ! Read on all processors
 ! -------------------------
   IF (iversion==jpversion .or. iversion>=4) THEN
 
-    READ(UNIT=nultmp,FMT='(a)') cline
+    READ(iultmp,FMT='(a)') cline
     READ(cline(10:),*) ipred
     IF (ipred-1>JPMXNPRED) CALL ABOR1(myname//': Increase JPMXNPRED.') 
 
     IF (iversion==4) THEN
       
-      READ(nultmp,'(a)') cline
+      READ(iultmp,'(a)') cline
       READ(cline(10:),*) mpredxcnt(0:ipred-1,0:ipred-1,1)
       
-      READ(nultmp,'(a)') cline
+      READ(iultmp,'(a)') cline
       READ(cline(10:),*) apredmean(0:ipred-1,1)
       
-      READ(nultmp,'(a)') cline
+      READ(iultmp,'(a)') cline
       READ(cline(10:),*) apredxcov(0:ipred-1,0:ipred-1,1)
 
       ! In old versions, predictor stats are global. As first approximation, copy this to all groups
@@ -1529,21 +1624,26 @@ ELSE ! Read on all processors
       ENDDO
 
     ELSE
-     
+      IF (.NOT.PRESENT(cdfilename)) THEN
+        IF (.NOT.ALLOCATED(mpredxcnt)) ALLOCATE(mpredxcnt(0:jpmxnpred,0:jpmxnpred,1:jpmxngroup))
+        IF (.NOT.ALLOCATED(apredmean)) ALLOCATE(apredmean(0:jpmxnpred,1:jpmxngroup))
+        IF (.NOT.ALLOCATED(apredxcov)) ALLOCATE(apredxcov(0:jpmxnpred,0:jpmxnpred,1:jpmxngroup))
+      ENDIF
+ 
       DO jg = 1, nobgroup
       
-        READ(nultmp,'(a)') cline
+        READ(iultmp,'(a)') cline
         READ(cline(4:),*) ig
 
         IF (jg /= ig) CALL ABOR1(myname//': Inconsistent group index in predictor stats')
 
-        READ(nultmp,'(a)') cline
+        READ(iultmp,'(a)') cline
         READ(cline(10:),*) mpredxcnt(0:ipred-1,0:ipred-1,jg)
       
-        READ(nultmp,'(a)') cline
+        READ(iultmp,'(a)') cline
         READ(cline(10:),*) apredmean(0:ipred-1,jg)
       
-        READ(nultmp,'(a)') cline
+        READ(iultmp,'(a)') cline
         READ(cline(10:),*) apredxcov(0:ipred-1,0:ipred-1,jg)
 
       ENDDO
@@ -1555,10 +1655,10 @@ ELSE ! Read on all processors
     ELSEIF (iversion==1) THEN
       ipred=11
     ELSEIF (iversion==2 .or. iversion==3) THEN  
-      READ(nultmp,*) ipred
+      READ(iultmp,*) ipred
     ENDIF
      
-    READ(nultmp,*) mpredxcnt(0:ipred,0:ipred,1), apredmean(0:ipred,1), apredxcov(0:ipred,0:ipred,1)
+    READ(iultmp,*) mpredxcnt(0:ipred,0:ipred,1), apredmean(0:ipred,1), apredxcov(0:ipred,0:ipred,1)
     ! In old versions, predictor stats are global. As first approximation, copy this to all groups
     DO jg = 2, nobgroup
       mpredxcnt(0:ipred-1,0:ipred-1,jg) = mpredxcnt(0:ipred-1,0:ipred-1,1)
@@ -1570,23 +1670,25 @@ ELSE ! Read on all processors
   WRITE(nulout,'(a)') &
      & myname//': Read predictor statistics'  
 
-  CLOSE(nultmp)
+  CLOSE(iultmp)
+  call free_lun(iultmp)
 
   IF (nproc>1) CALL MPL_BARRIER(CDSTRING=myname)
 
 ENDIF
 
-IF (lhook) CALL dr_hook(myname,1,zhook_handle)
+IF (lhook) CALL dr_hook('VarBCsetup:load_table',1,zhook_handle)
 
 END SUBROUTINE load_table
 !-----------------------------------------------------------------------------
 
-SUBROUTINE read_oldtables (kversion, kg, knparam)
+SUBROUTINE read_oldtables (kunit, kversion, kg, knparam)
 
 ! Deal with older versions of the VARBC.cycle file
 ! (radiance data only prior to version 3)
 ! ------------------------------------------------
 
+INTEGER(KIND=JPIM), INTENT(IN)    :: kunit
 INTEGER(KIND=JPIM), INTENT(IN)    :: kversion, kg 
 INTEGER(KIND=JPIM), INTENT(OUT)   :: knparam
 
@@ -1596,11 +1698,11 @@ INTEGER(KIND=JPIM)           :: iinfo(1:6), ig, icdtype
 REAL(KIND=JPRB), ALLOCATABLE :: zdummy(:)
 REAL(KIND=JPRB)              :: zhook_handle
 
-IF (lhook) CALL dr_hook(myname,0,zhook_handle)
+IF (lhook) CALL dr_hook('VarBCsetup:read_oldtables',0,zhook_handle)
 
 IF (kversion == 0) THEN
 
-  READ(nultmp,*) iinfo(1:5)
+  READ(kunit,*) iinfo(1:5)
   yvarbc(kg)%obsclass = 'rad'   ! radiance data only
   yvarbc(kg)%nparam   = iinfo(4)         
   yvarbc(kg)%ncount   = iinfo(5)  
@@ -1608,7 +1710,7 @@ IF (kversion == 0) THEN
 
 ELSEIF (kversion <= 2) THEN
 
-  READ(nultmp,*) iinfo(1:6)
+  READ(kunit,*) iinfo(1:6)
   yvarbc(kg)%obsclass = 'rad'   ! radiance data only
   yvarbc(kg)%nparam   = iinfo(5)         
   yvarbc(kg)%ncount   = iinfo(6)
@@ -1621,7 +1723,7 @@ ELSEIF (kversion <= 2) THEN
 
 ELSEIF (kversion == 3) THEN
 
-  READ(nultmp,'(i6,x,i2,x,i7,x,i3,4x,a80)') ig,       &
+  READ(kunit,'(i6,x,i2,x,i7,x,i3,4x,a80)') ig,       &
                & yvarbc(kg)%nparam,  &
                & yvarbc(kg)%ncount,  & 
                & icdtype,           & 
@@ -1652,25 +1754,25 @@ ALLOCATE(yvarbc(kg)%nhstfgdep(nhstbins))
 IF (kversion <= 2) THEN
 
   ALLOCATE(zdummy(knparam))
-  READ(nultmp,*) yvarbc(kg)%npredcs, yvarbc(kg)%aparams, yvarbc(kg)%aparam0, zdummy 
+  READ(kunit,*) yvarbc(kg)%npredcs, yvarbc(kg)%aparams, yvarbc(kg)%aparam0, zdummy 
   yvarbc(kg)%nhstfgdep = 0  ! No histograms
   DEALLOCATE(zdummy)
 
 ELSEIF (kversion == 3) THEN
 
-  READ(nultmp,*) yvarbc(kg)%npredcs
-  READ(nultmp,*) yvarbc(kg)%aparam0
-  READ(nultmp,*) yvarbc(kg)%aparams
-  READ(nultmp,*) yvarbc(kg)%nhstfgdep
+  READ(kunit,*) yvarbc(kg)%npredcs
+  READ(kunit,*) yvarbc(kg)%aparam0
+  READ(kunit,*) yvarbc(kg)%aparams
+  READ(kunit,*) yvarbc(kg)%nhstfgdep
 
 ENDIF  
 
-IF (lhook) CALL dr_hook(myname,1,zhook_handle)
+IF (lhook) CALL dr_hook('VarBCsetup:read_oldtables',1,zhook_handle)
 
 END SUBROUTINE read_oldtables
 !-----------------------------------------------------------------------------
 
-SUBROUTINE print_table (ktable)
+SUBROUTINE print_table (ktable, verbose)
 !-----------------------------------------------------------------------
 !   print_table - Print variational bias parameter information
 
@@ -1685,9 +1787,11 @@ SUBROUTINE print_table (ktable)
 !   Modifications.
 !   --------------
 !   Original    2008/03/01
+!   30-Jun-2011 Reduce verbosity due to huge numbers of AIREP groups 
 !-----------------------------------------------------------------------
 
 INTEGER(KIND=JPIM),INTENT(IN) :: ktable 
+LOGICAL,INTENT(IN),OPTIONAL   :: verbose
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (print_table)'
 INTEGER(KIND=JPIM) :: jg, jp, ip
@@ -1697,8 +1801,15 @@ CHARACTER(LEN=22)  :: cldesc
 
 CHARACTER(LEN=100) :: cldesc_long
 REAL(KIND=JPRB)    :: zhook_handle
+LOGICAL            :: lverbose
 
-IF (lhook) CALL dr_hook(myname,0,zhook_handle)
+IF (lhook) CALL dr_hook('VarBCsetup:print_table',0,zhook_handle)
+
+IF (PRESENT(VERBOSE)) THEN
+  LVERBOSE = VERBOSE
+ELSE
+  LVERBOSE = .FALSE.
+ENDIF
 
 DO ip = 0, jpmxnpred
    
@@ -1709,12 +1820,13 @@ DO ip = 0, jpmxnpred
   ENDIF
 ENDDO
 
+WRITE(nulout,'(a16,I3,X,a1)') '(begin varbc table',ktable,')'
+
 SELECT CASE (ktable)
 
 CASE (0) ! group definitions
 
   WRITE(nulout,'(/,a)') 'VarBC indices and group descriptions:'  
-  WRITE(nulout,'(a)') '(begin varbc table 0)'
   DO jg = 1, nobgroup
     cldesc_long(:) = ' '
     IF (yvarbc(jg)%obsclass=='rad') &
@@ -1727,15 +1839,18 @@ CASE (0) ! group definitions
         & CALL VARBC_TCWV_GROUPDESCR (yvarbc(jg)%groupkey, cldesc_long)
     IF (yvarbc(jg)%obsclass=='airep') &
         & CALL VARBC_AIREP_GROUPDESCR (yvarbc(jg)%groupkey, cldesc_long)
-    WRITE(nulout,'(a,i4,a,4x,a)') 'varbcix=', jg, ':', cldesc_long
+    IF (yvarbc(jg)%obsclass=='gbrad') &
+        & CALL VARBC_GBRAD_GROUPDESCR (yvarbc(jg)%groupkey, cldesc_long)
+    IF (yvarbc(jg)%obsclass=='sfcobs') &
+        & CALL VARBC_SFCOBS_GROUPDESCR (yvarbc(jg)%groupkey, cldesc_long)
+    IF (yvarbc(jg)%obsclass/='airep' .or. lverbose) &
+      & WRITE(nulout,'(a,i6,a,4x,a)') 'varbcix=', jg, ':', cldesc_long
   ENDDO
-  WRITE(nulout,'(a)') '(end varbc table 0)'
 
 CASE (1) ! parameter values
 
   WRITE(nulout,'(/,a,31x,a)') 'Bias groups:','Bias parameters:'  
   WRITE(nulout,'(a,12x,99a10)') ' varbcix class (groupkey) count', clpred
-  WRITE(nulout,'(a)') '(begin varbc table 1)'
   DO jg = 1, nobgroup
     clpred(0:jpmxnpred) = '   --       '
     DO jp = 1, yvarbc(jg)%nparam
@@ -1748,16 +1863,15 @@ CASE (1) ! parameter values
     ENDDO
       cldesc = '('//yvarbc(jg)%groupkey(1:20)//')'
       IF (LEN_TRIM(yvarbc(jg)%groupkey)>20) cldesc(21:21)='>'
-    WRITE(nulout,'(i4,1x,a8,1x,a22,2x,i8,1x,99a10)') &
+    IF (yvarbc(jg)%obsclass/='airep' .or. lverbose) &
+     & WRITE(nulout,'(i6,1x,a8,1x,a22,2x,i8,1x,99a10)') &
                  & jg, yvarbc(jg)%obsclass, cldesc, yvarbc(jg)%ncount, clpred     
   ENDDO
-  WRITE(nulout,'(a)') '(end varbc table 1)'
 
 CASE (2) ! active data, background errors
 
   WRITE(nulout,'(/,a,31x,a)') 'Bias groups:','Background errors:'  
   WRITE(nulout,'(a,12x,99a10)') ' varbcix class (groupkey) count', clpred
-  WRITE(nulout,'(a)') '(begin varbc table 2)'
   DO jg = 1, nobgroup
     IF (yvarbc(jg)%ncount>0) THEN
       clpred(0:jpmxnpred) = '   --     '
@@ -1771,17 +1885,16 @@ CASE (2) ! active data, background errors
       ENDDO
       cldesc = '('//yvarbc(jg)%groupkey(1:20)//')'
       IF (LEN_TRIM(yvarbc(jg)%groupkey)>20) cldesc(21:21)='>'
-      WRITE(nulout,'(i4,1x,a8,1x,a22,2x,i8,1x,99a10)') &
+      IF (yvarbc(jg)%obsclass/='airep' .or. lverbose) &
+       & WRITE(nulout,'(i6,1x,a8,1x,a22,2x,i8,1x,99a10)') &
                    & jg, yvarbc(jg)%obsclass, cldesc, yvarbc(jg)%ncount, clpred     
     ENDIF
   ENDDO
-  WRITE(nulout,'(a)') '(end varbc table 2)'
 
 CASE (3) ! gradients
 
   WRITE(nulout,'(/,a,31x,a)') 'Bias groups:','Gradients:'  
   WRITE(nulout,'(a,12x,99a10)') ' varbcix class (groupkey) count', clpred
-  WRITE(nulout,'(a)') '(begin varbc table 3)'
   DO jg = 1, nobgroup
     IF (yvarbc(jg)%ncount>0) THEN
       clpred(0:jpmxnpred) = '   --     '
@@ -1791,17 +1904,16 @@ CASE (3) ! gradients
       ENDDO
       cldesc = '('//yvarbc(jg)%groupkey(1:20)//')'
       IF (LEN_TRIM(yvarbc(jg)%groupkey)>20) cldesc(21:21)='>'
-      WRITE(nulout,'(i4,1x,a8,1x,a22,2x,i8,1x,99a10)') &
+      IF (yvarbc(jg)%obsclass/='airep' .or. lverbose) &
+        & WRITE(nulout,'(i6,1x,a8,1x,a22,2x,i8,1x,99a10)') &
                    & jg, yvarbc(jg)%obsclass, cldesc, yvarbc(jg)%ncount, clpred     
     ENDIF
   ENDDO
-  WRITE(nulout,'(a)') '(end varbc table 3)'
 
 CASE (4) ! gradient reductions
 
   WRITE(nulout,'(/,a,31x,a)') 'Bias groups:','Gradient reductions:'  
   WRITE(nulout,'(a,12x,99a10)') ' varbcix class (groupkey) count', clpred
-  WRITE(nulout,'(a)') '(begin varbc table 4)'
   DO jg = 1, nobgroup
     IF (yvarbc(jg)%ncount>0) THEN
       clpred(0:jpmxnpred) = '   --     '
@@ -1815,33 +1927,33 @@ CASE (4) ! gradient reductions
       ENDDO
       cldesc = '('//yvarbc(jg)%groupkey(1:20)//')'
       IF (LEN_TRIM(yvarbc(jg)%groupkey)>20) cldesc(21:21)='>'
-      WRITE(nulout,'(i4,1x,a8,1x,a22,2x,i8,1x,99a10)') &
+      IF (yvarbc(jg)%obsclass/='airep' .or. lverbose) &
+        & WRITE(nulout,'(i6,1x,a8,1x,a22,2x,i8,1x,99a10)') &
                    & jg, yvarbc(jg)%obsclass, cldesc, yvarbc(jg)%ncount, clpred     
     ENDIF
   ENDDO
-  WRITE(nulout,'(a)') '(end varbc table 4)'
 
 CASE (5) ! configuration options (traj)
 
   WRITE(nulout,'(/,a)') 'Bias group options (traj):'  
-  WRITE(nulout,'(a)') '(begin varbc table 5)'
   DO jg = 1, nobgroup
-    WRITE(nulout,'(2(a,i0),2(a,es6.1e1),(a,i0),(a,l1))') &
+    IF (yvarbc(jg)%obsclass/='airep' .or. lverbose) &
+     & WRITE(nulout,'(2(a,i0),2(a,es6.1e1),(a,i0),(a,l1))') &
                  & 'varbcix=', jg, &
                  & ' ndata=', yvarbc(jg)%ncount, &
                  & ' obserr=', yvarbc(jg)%obserr, &
                  & ' dfgdep=', yvarbc(jg)%dfgdep, &
-                 & ' ncstart=', yvarbc(jg)%ncstart,&
+                 & ' ncstart=', yvarbc(jg)%ncstart, &
                  & ' lmode=',   yvarbc(jg)%llmode
+
   ENDDO
-  WRITE(nulout,'(a)') '(end varbc table 5)'
 
 CASE (6) ! configuration options (min)
 
   WRITE(nulout,'(/,a)') 'Bias group options (min):'  
-  WRITE(nulout,'(a)') '(begin varbc table 6)'
   DO jg = 1, nobgroup
-    WRITE(nulout,'(2(a,i0),a,es6.1e1,a,i0,4(a,l1),a,99(l1,x))') &
+    IF (yvarbc(jg)%obsclass/='airep' .or. lverbose) &
+     & WRITE(nulout,'(2(a,i0),a,es6.1e1,a,i0,4(a,l1),a,99(l1,x))') &
                  & 'varbcix=', jg, &
                  & ' ndata=', yvarbc(jg)%ncount, &
                  & ' obserr=', yvarbc(jg)%obserr, &
@@ -1852,11 +1964,14 @@ CASE (6) ! configuration options (min)
                  & ' lmaskcld=', yvarbc(jg)%llmaskcld, &
                  & ' lconst=', yvarbc(jg)%llconst(:)
   ENDDO
-  WRITE(nulout,'(a)') '(end varbc table 6)'
 
 END SELECT
 
-IF (lhook) CALL dr_hook(myname,1,zhook_handle)
+IF (.not. lverbose) WRITE(nulout,*) 'For AIREP see the VARBC.cycle file'
+
+WRITE(nulout,'(a16,I3,X,a1)') '(end varbc table',ktable,')'
+
+IF (lhook) CALL dr_hook('VarBCsetup:print_table',1,zhook_handle)
 
 END SUBROUTINE print_table
 !-----------------------------------------------------------------------------
@@ -1870,7 +1985,7 @@ CHARACTER(LEN=*), PARAMETER :: myname = modname//' (compile_statistics)'
 INTEGER(KIND=JPIM) :: i, j, ii, iwork(nobgroup*nhstbins)
 REAL(KIND=JPRB)    :: zhook_handle
 
-IF (lhook) CALL dr_hook(myname,0,zhook_handle)
+IF (lhook) CALL dr_hook('VarBCsetup:compile_statistics',0,zhook_handle)
 
 ! Compile histograms of background departures collected in hop->taskob
 ! --------------------------------------------------------------------
@@ -1883,7 +1998,7 @@ IF (LSCREEN) THEN
     ENDDO
   ENDDO
   CALL GSTATS(309,0)
-  CALL mpl_allreduce(iwork,'sum',ldreprod=.false.,CDSTRING=myname)
+  CALL mpl_allreduce(iwork,'sum',ldreprod=.false.,CDSTRING='VARBC_SETUP:COMPILE_STATISTICS')
   CALL GSTATS(309,1)
   ii = 0
   DO i = 1, nobgroup
@@ -1898,9 +2013,106 @@ ENDIF
 ! ----------------------------------------------------
 CALL varbc_pred_stats
 
-IF (lhook) CALL dr_hook(myname,1,zhook_handle)
+IF (lhook) CALL dr_hook('VarBCsetup:compile_statistics',1,zhook_handle)
 
 END SUBROUTINE compile_statistics
+!-----------------------------------------------------------------------------
+
+SUBROUTINE mode_histogram
+
+! Recompute histograms of background departures based on sample after
+! screening. This is done for mode-based bias correction only.
+
+CHARACTER(LEN=*), PARAMETER :: myname = modname//' (mode_histogram)'
+
+INTEGER(KIND=JPIM) :: jbin, jset, jbgrp, ithrmax
+REAL(KIND=JPRB)    :: zbias, zfgdep, zomf
+REAL(KIND=JPRB)    :: zhook_handle
+
+#include "openmp_obs.h"
+
+IF (lhook) CALL dr_hook('VarBCsetup:mode_histogram',0,zhook_handle)
+
+ITHRMAX=OML_MAX_THREADS()
+ALLOCATE(NHSTFGDEP_COMP(NOBGROUP,NHSTBINS,ITHRMAX))
+
+!$OMP PARALLEL DO 
+DO JSET=1,ITHRMAX
+  NHSTFGDEP_COMP(:,:,JSET)=0
+ENDDO
+!$OMP END PARALLEL DO
+
+! This could be called in a parallelised loop over sets/timeslots 
+! as for taskob/hop but to get something up and running quickly, 
+! we ignore that.
+CALL mode_obs
+
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1)&
+!$OMP&PRIVATE(JSET,JBIN,JBGRP) 
+DO JBIN=1,NHSTBINS
+  DO JSET=1,ITHRMAX
+    DO JBGRP=1,NOBGROUP
+      YVARBC(JBGRP)%NHSTFGDEP(JBIN)= &
+           & YVARBC(JBGRP)%NHSTFGDEP(JBIN)+NHSTFGDEP_COMP(JBGRP,JBIN,JSET)
+    ENDDO
+  ENDDO
+ENDDO
+!$OMP END PARALLEL DO
+
+DEALLOCATE(NHSTFGDEP_COMP) 
+  
+
+IF (lhook) CALL dr_hook('VarBCsetup:mode_histogram',1,zhook_handle)
+
+END SUBROUTINE mode_histogram
+!-----------------------------------------------------------------------------
+
+SUBROUTINE mode_obs 
+
+! Recompute histograms of background departures based on sample after
+! screening.
+
+CHARACTER(LEN=*), PARAMETER :: myname = modname//' (mode_obs)'
+
+INTEGER(KIND=JPIM) :: jlev, ix, ib, itid, ilen, iret, info(1), jobs
+REAL(KIND=JPRB)    :: zbias, zfgdep, zomf, zinfo(1)
+REAL(KIND=JPRB)    :: zhook_handle
+
+#include "openmp_obs.h"
+
+IF (lhook) CALL dr_hook('VarBCsetup:mode_obs',0,zhook_handle)
+
+itid = OML_MY_THREAD()
+
+! AJGDB need to do parallelise this by kset / timeslot ???
+CALL GETDB('VARBC_MODE_HIST', 0, iret, info, 0, zinfo, 0, -1, -1, -1, -1, -1, -1)  
+ilen = iret
+
+DO jobs = 1, ilen
+  DO jlev = MLNKH2B(jobs), MLNKH2B(jobs+1)-1
+
+    ix     = ROBODY(jlev,MDB_VARBC_IX_AT_BODY)
+    zbias  = ROBODY(jlev,MDBTORB)
+    zfgdep = ROBODY(jlev,MDBOMF)
+    IF (ix>0 .AND. zbias/=RMDI .AND. zfgdep/=RMDI) THEN
+      IF ( YVARBC(ix)%llmode ) THEN
+
+        zomf = zfgdep + zbias 
+
+        ib = NINT( NHSTBINS * ( 0.5 + zomf / YVARBC(ix)%DFGDEP ) )
+        IF ((ib>0).AND.(ib<=NHSTBINS)) NHSTFGDEP_COMP(ix,ib,itid) = &
+                                     & NHSTFGDEP_COMP(ix,ib,itid) + 1
+
+      ENDIF
+    ENDIF
+  ENDDO
+ENDDO
+
+CALL PUTDB('VARBC_MODE_HIST',0,iret,info,0,zinfo,0)
+
+IF (lhook) CALL dr_hook('VarBCsetup:mode_obs',1,zhook_handle)
+
+END SUBROUTINE mode_obs
 !-----------------------------------------------------------------------------
 
 SUBROUTINE varbc_copy_table(ydvarbc)
@@ -1929,7 +2141,7 @@ SUBROUTINE varbc_copy_table(ydvarbc)
   CHARACTER(LEN=*), PARAMETER :: myname = modname//' (varbc_copy_table)'
   REAL(KIND=JPRB)    :: zhook_handle
 
-  IF (lhook) CALL dr_hook(myname,0,zhook_handle)
+  IF (lhook) CALL dr_hook('VarBCsetup:varbc_copy_table',0,zhook_handle)
 
   isizevarbc=SIZE(yvarbc)
   IF (SIZE(ydvarbc) /= SIZE(yvarbc)) THEN
@@ -1953,9 +2165,10 @@ SUBROUTINE varbc_copy_table(ydvarbc)
     ydvarbc(ii)%aparam0(:)=yvarbc(ii)%aparam0(:)
     ALLOCATE(ydvarbc(ii)%nhstfgdep(SIZE(yvarbc(ii)%nhstfgdep)))
     ydvarbc(ii)%nhstfgdep(:)=yvarbc(ii)%nhstfgdep(:)
+    ydvarbc(ii)%qcparms(1:jpmxnqcparms)=yvarbc(ii)%qcparms(1:jpmxnqcparms)
   ENDDO
 
-IF (lhook) CALL dr_hook(myname,1,zhook_handle)
+IF (lhook) CALL dr_hook('VarBCsetup:varbc_copy_table',1,zhook_handle)
 
 END SUBROUTINE varbc_copy_table
 !-----------------------------------------------------------------------------

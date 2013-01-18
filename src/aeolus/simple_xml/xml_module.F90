@@ -3029,8 +3029,7 @@ contains
     IF (.not. attr_found) THEN
        if (present(silent)) then
           if (silent) then
-             ! just return with the empty attr_value string
-             ! NOTE: this is a workaround!
+             error_flag = error_reading_file
              return
           end if
        end if

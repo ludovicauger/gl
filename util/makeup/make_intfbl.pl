@@ -19,17 +19,28 @@ $Data::Dumper::Indent = 1;
     chomp;
  # Read in lines from file
     my $fname = $_;
-    print "Working on file $fname \n";
-    my @lines = &readfile($fname);
+    print STDERR "\nWorking on file $fname\n";
+    my $intf = 0;
     my @statements=();
     my %prog_info=();
-    &expcont(\@lines,\@statements);
-    $study_called=0;
-    &study(\@statements,\%prog_info);
-    print Dumper(\%prog_info);
+    my @lines = &readfile($fname);
+    if (grep(/^\s*!INTF_END/,@lines)) {
+	my @intf = ();
+	&extract_essentials_for_interface_block(\@lines,\@intf,\%prog_info);
+	@lines=@intf;
+	$intf = 1;
+    }
+    else {
+	&expcont(\@lines,\@statements);
+	$study_called=0;
+	&study(\@statements,\%prog_info);
+    }
+    print STDERR Dumper(\%prog_info);
     unless($prog_info{is_module}) {
-      &create_interface_block(\@statements,\@interface_block);
-      &cont_lines(\@interface_block,\@lines,\@line_hash);
+      if (!$intf) {
+	  &create_interface_block(\@statements,\@interface_block);
+	  &cont_lines(\@interface_block,\@lines,\@line_hash);
+      }
 
 #-- get rid off PARAMETER stmts which have KIND-expression, as they should be out of context
       {
@@ -41,8 +52,8 @@ $Data::Dumper::Indent = 1;
 		      $cmt = ""; # An empty string by default
 		  }
 		  else {
-		    $cmt = "\!\!make_intfbl.pl\!\! "; # make this as a comment
-		}
+		      $cmt = "\!\!make_intfbl.pl\!\! "; # make this as a comment
+		  }
 	      }
 	      elsif (!m/^\s*&/) { # if not a continuation line ...
 		  $cmt = ""; # Set back to empty string
@@ -58,12 +69,12 @@ $Data::Dumper::Indent = 1;
       if ( -f $ofname ) {
 	my @oldlines=&readfile($ofname);
 	$remake=0 if(&eq_array(\@oldlines, \@lines));
-	print "INTERFACE BLOCK $int_block_fname UNCHANGED \n" unless ($remake);
+	print STDERR "INTERFACE BLOCK $int_block_fname UNCHANGED \n" unless ($remake);
       }
       if($remake) {
-	print "WRITE INTERFACE BLOCK $int_block_fname \n";
+	print STDERR "WRITE INTERFACE BLOCK $int_block_fname \n";
 	$int_block_fname=$locintfbldir.'/'.$int_block_fname;
-	print "$int_block_fname \n";
+	print STDERR "$int_block_fname \n";
 	&writefile($int_block_fname,\@lines);
       }
     }
@@ -77,4 +88,3 @@ sub eq_array {
     }
     return 1;
 }
-

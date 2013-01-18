@@ -35,7 +35,7 @@ MODULE YOMWAVELET
 !         N_BGDATES      =  number of states per member for the input analysis ensemble
 !         N_BGMEMBERS    =  number of members in the input analysis ensemble
 
-!      WAVELET_VCOR_STRUCT        = derived type for correlation matrices
+!      TYPE_WAVELETJB_VCOR_STRUCT        = derived type for correlation matrices
 !      ---------"---------%NLATSG = number of latitudes (all processors)
 !      ---------"---------%NLATS  = number of latitudes (this processor)
 !      ---------"---------%NLONSG = longitudes for each row (all PEs)
@@ -63,7 +63,7 @@ MODULE YOMWAVELET
 !      ---------"---------%MATINVS_SKYLINE_LEFT  = matrix skyline for MATINVS
 !      ---------"---------%MATINVS_SKYLINE_RIGHT = matrix skyline for MATINVS
 
-!      WAVELET_GRID_STRUCT        = derived type for grid definitions
+!      TYPE_WAVELETJB_GRID_STRUCT        = derived type for grid definitions
 !      ---------"---------%NDGLG       = Number of Gaussian latitudes
 !      ---------"---------%NLOENG      = Number of points in each row
 !      ---------"---------%NRESOL_ID   = Resolution id for transform package

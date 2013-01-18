@@ -54,10 +54,9 @@ USE EPRFI1B_MOD     ,ONLY : EPRFI1B
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
-!
+
 IMPLICIT NONE
-!
-!
+
 INTEGER(KIND=JPIM),INTENT(IN) :: KM
 INTEGER(KIND=JPIM),INTENT(IN) :: KF_UV
 INTEGER(KIND=JPIM),INTENT(IN) :: KF_SCALARS

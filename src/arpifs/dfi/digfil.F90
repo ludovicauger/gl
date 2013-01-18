@@ -1,19 +1,5 @@
 SUBROUTINE DIGFIL(KSTEP,KDIGLST,KSUB,PSPA3,PSPD2D,PSPA1,LDIAB,PGFLGP)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVL   ,NFD2D    ,NFLSUR   ,NSPEC2   ,NS3D, &
-& NFLEVG   ,NPROMA
-USE YOMGEM   , ONLY : NGPTOT
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC, YQ
-USE YOMGFL   , ONLY : GFL
-USE YOMCT0   , ONLY : LELAM
-USE YOMDFI   , ONLY : NSTDFI   ,HWOPF    ,HWOPFA   ,HWF0     ,HWFA0
-USE YOMVAR   , ONLY : LJCDFI
-USE YOMJCDFI , ONLY : RACCSPA3, RACCSPA2, RACCSPA1, NSUBDFI, DFICHECK
-USE YOMMP    , ONLY : MYSETV   ,NBSETSP
-
 !     PURPOSE
 !     -------
 !      computation of digitally filtered initial fields within
@@ -53,6 +39,23 @@ USE YOMMP    , ONLY : MYSETV   ,NBSETSP
 !      P. Termonia 15-12-08 modifs for SSDFI
 !      Y.Tremolet    27-Nov-2008 Jc-DFI for long windows
 !      K. Yessad (Aug 2009): remove filters other than DOLFIL
+!      S.Martinez (Sep 2011): check presence of arg PGFLGP before using it!
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NFLEVL   ,NFD2D    ,NFLSUR   ,NSPEC2   ,NS3D, &
+ & NFLEVG   ,NPROMA
+USE YOMGEM   , ONLY : NGPTOT
+USE YOM_YGFL , ONLY : YQ
+USE YOMGFL   , ONLY : GFL
+USE YOMCT0   , ONLY : LELAM
+USE YOMDFI   , ONLY : NSTDFI   ,HWOPF    ,HWOPFA   ,HWF0     ,HWFA0
+USE YOMVAR   , ONLY : LJCDFI
+USE YOMJCDFI , ONLY : RACCSPA3, RACCSPA2, RACCSPA1, NSUBDFI, DFICHECK
+USE YOMMP    , ONLY : MYSETV   ,NBSETSP
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -70,7 +73,7 @@ REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT)   :: PGFLGP(NGPTOT,NFLEVG)
 
 INTEGER(KIND=JPIM) :: J, JF, JK
 
-INTEGER(KIND=JPIM) :: JGFL, IGFL, JLEV, IOFF, JKGLO, IBL, IST, IEND, JROF
+INTEGER(KIND=JPIM) :: JLEV, JKGLO, IBL, IST, IEND, JROF
 
 REAL(KIND=JPRB) :: ZH(NSPEC2), ZHAV, ZUVAVG(NFLEVL,2)
 
@@ -141,8 +144,9 @@ DO JF=1,NS3D
 !$OMP END PARALLEL DO
 ENDDO
 
-IF ( YQ%LGP ) THEN
-   DO JKGLO=1,NGPTOT,NPROMA
+IF ( PRESENT(PGFLGP) ) THEN
+  IF ( YQ%LGP ) THEN
+    DO JKGLO=1,NGPTOT,NPROMA
       IBL=(JKGLO-1)/NPROMA+1
       IST=1
       IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
@@ -151,8 +155,9 @@ IF ( YQ%LGP ) THEN
             PGFLGP(JROF+JKGLO-1,JLEV)=PGFLGP(JROF+JKGLO-1,JLEV)+ZHAV*GFL(JROF,JLEV,YQ%MP,IBL)
          ENDDO
       ENDDO
-   ENDDO
-END IF
+    ENDDO
+  ENDIF
+ENDIF
 
 ! ky: valid at least for non-scale dependent DFI (constant ZH; ZHAV=ZH).
 !     I don't know what to put there for scale dependent DFI.

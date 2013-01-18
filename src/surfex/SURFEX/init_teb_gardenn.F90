@@ -65,7 +65,7 @@ USE MODD_TEB_GARDEN_n,    ONLY: CROUGH, CISBA, CPEDOTF, CPHOTO, CRUNOFF, CALBEDO
                                 XZ0EFFIP,XZ0EFFIM,XZ0EFFJP,XZ0EFFJM, XZ0REL,        &
                                 XVEGTYPE_PATCH,XROOTFRAC,XRUNOFFD, XSOILWGHT,       &
                                 XCGSAT, XC1SAT, XC2REF, XC3, XC4B, XACOEF, XPCOEF,  &
-                                XTAUICE, XACOEF, XPCOEF, XTAUICE, XBCOEF, XCONDSAT, &
+                                XTAUICE, XBCOEF, XCONDSAT,                          &
                                 XHCAPSOIL, XCONDDRY, XCONDSLD, XC4REF, XMPOTSAT,    &
                                 XTDEEP, XGAMMAT, NGROUND_LAYER, XABC, XPOI, XMUS,   &
                                 XCE_NITRO, XCF_NITRO, XFAPARC, XFAPIRC, XLAI_EFFC,  &
@@ -123,8 +123,8 @@ USE MODI_READ_TEB_GARDEN_n
 USE MODI_COMMON_PARTS2
 USE MODI_SOIL_ALBEDO
 USE MODI_AVG_ALBEDO_EMIS_GARDEN
-USE MODI_DIAG_TEB_GARDEN_INIT_n
 USE MODI_ALLOC_DIAG_TEB_GARDEN
+USE MODI_DIAG_TEB_GARDEN_INIT_n
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -259,6 +259,10 @@ ENDIF
 !         End of IO
 !
 CALL END_IO_SURF_n(HPROGRAM)
+IF (HINIT=='PGD') THEN
+  IF (LHOOK) CALL DR_HOOK('INIT_TEB_GARDEN_N',1,ZHOOK_HANDLE)      
+  RETURN
+ENDIF
 CALL SET_SURFEX_FILEIN(HPROGRAM,'PREP') ! restore input file name
 !
 !-----------------------------------------------------------------------------------------------------
@@ -491,7 +495,6 @@ ENDIF
 !-------------------------------------------------------------------------------
 !
 IF (HINIT/='ALL') THEN
-  CALL END_IO_SURF_n(HPROGRAM)
   IF (LHOOK) CALL DR_HOOK('INIT_TEB_GARDEN_N',1,ZHOOK_HANDLE)      
   RETURN
 ENDIF

@@ -19,6 +19,7 @@ USE LEINVAD_MOD     ,ONLY : LEINVAD
 USE ASRE1BAD_MOD    ,ONLY : ASRE1BAD
 !USE FSPGL_INT_MOD
 
+
 !**** *LTINVAD* - Inverse Legendre transform
 
 !     Purpose.
@@ -67,9 +68,10 @@ USE ASRE1BAD_MOD    ,ONLY : ASRE1BAD
 !     --------------
 !        Original : 00-02-01 From LTINVAD in IFS CY22R1
 !     ------------------------------------------------------------------
-!
+
 IMPLICIT NONE
-!
+
+
 INTEGER(KIND=JPIM), INTENT(IN) :: KM
 INTEGER(KIND=JPIM), INTENT(IN) :: KMLOC
 INTEGER(KIND=JPIM), INTENT(IN) :: KF_OUT_LT

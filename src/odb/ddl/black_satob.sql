@@ -11,7 +11,9 @@ SET $tslot = -1;
 
 CREATE VIEW black_satob AS
   SELECT comp_method,                  // r/o
-	 QI[1:3],                      // r/o
+	 QI_FC,                         // r/o
+     QI_NOFC,                       // r/o
+     RFF,                           // r/o
      zenith,                        // r/o
      gen_centre,                    // r/o
      gen_subcentre,                 // r/o

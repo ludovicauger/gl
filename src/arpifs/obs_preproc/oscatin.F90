@@ -112,7 +112,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "finoerr.intfb.h"
+#include "finoerev.intfb.h"
 #include "filfbde.intfb.h"
 #include "getsete.intfb.h"
 #include "obinstp.intfb.h"
@@ -491,7 +491,7 @@ UPDATE_BODIES: DO JALL = MLNKH2B(KSCATP),MLNKH2B(KSCATP+1)-1
       IF( (JVAR(IV) == 62) .OR. (JVAR(IV) == 61) &
       &                    .OR. (JVAR(IV) == 49) ) ZAUOERR = ZWE
 
-      CALL FINOERR(ZAUPERR,ZAUOERR,ZAUFERR)
+      CALL FINOEREV(ZAUPERR,ZAUOERR,RMDI,ZAUFERR)
       IAUVERCO = NSCACVC
 
 !*          6.9         VERTICAL LEVEL ACCORDING TO MLE-SORTED WINDS

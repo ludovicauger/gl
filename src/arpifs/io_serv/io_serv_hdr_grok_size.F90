@@ -1,5 +1,14 @@
 SUBROUTINE IO_SERV_HDR_GROK_SIZE (KSIZE)
 
+!**** *IO_SERV_HDR_GROK_SIZE*  - Guess message header size and checks
+!                                it is a multiple of 8
+
+!     Author. 
+!     ------- 
+!      Philippe Marguinaud *METEO FRANCE* 
+!      Original : 01-01-2011
+
+
 USE PARKIND1,       ONLY : JPRB, JPIM
 USE YOMHOOK,        ONLY : LHOOK, DR_HOOK
 USE YOMIO_SERV_HDR, ONLY : IO_SERV_HDR

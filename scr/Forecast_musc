@@ -34,6 +34,9 @@ else
    ZNEN2=6
 fi
 
+# Link RRTM files
+ln -s $HM_LIB/const/rrtm_const/* .
+
 #  Get namelist name
 INLINE_FULLPOS=no
 NAMELIST=$WRK/$WDIR/namelist_forecast
@@ -52,7 +55,7 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/NPROCX/1/g" \
     -e "s/NPROCY/1/g" \
     -e "s/NFRPOS=NFRPOS/NFRPOS=1/g" \
-    -e "s/LFPOS=LFPOS/LFPOS=F/g" \
+    -e "s/NFPOS=NFPOS/NFPOS=0/g" \
     $NAMELIST > fort.4
 
 Cat_logs fort.4
@@ -69,6 +72,8 @@ if [ $SURFACE = "surfex" ] ; then
 
  Cat_logs EXSEG1.nam
  ln -sf $WRK/MUSC.lfi    TEST.lfi
+ ln -sf $WRK/PGD.lfi     PGD.lfi
+ ln -sf $HM_CLDATA/PGD/*.bin .
 
 fi
 

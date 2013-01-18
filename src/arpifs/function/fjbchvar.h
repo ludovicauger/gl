@@ -1,4 +1,3 @@
-#ifdef DOC
 !     ------------------------------------------------------------------
 !     Functions needed for the background dependent change 
 !     of humidity control variable
@@ -13,73 +12,70 @@
 !                              tropopause transition of coefficients
 !     Elias Holm    07-12-13:  Add functions for Q-T balance and
 !                              more detailed supersaturated statisitics
+!     Mike Fisher 2011-03-29:  Remove dependence on externally-defined
+!                              global variables. Pass STRUCT_JBCHVAR
+!                              via the argument list.
 !     ------------------------------------------------------------------
-#endif
 
 INTEGER(KIND=JPIM) :: KILEV, KSLEV
 REAL(KIND=JPRB) :: PRH, PRHB, POZONE
 REAL(KIND=JPRB) :: FQS, FQT, FSUB
 REAL(KIND=JPRB) :: FQL, FQH, FO3, FQMIN, FQMAX
 REAL(KIND=JPRB) :: FQSIGMA, FQTBAL, FO3SIGMA
+TYPE(TYPE_JBCHVAR) :: STRUCT_JBCHVAR
 
-#ifdef DOC
 !     1. Tropopause transition of errors and q-T correlation
-#endif
-FQS(KSLEV)=RQS(MAX(MIN(KSLEV,6),0))
-FQT(KSLEV)=RQT(MAX(MIN(KSLEV,6),0))
-#ifdef DOC
+FQS(KSLEV,STRUCT_JBCHVAR)=STRUCT_JBCHVAR%RQS(MAX(MIN(KSLEV,6),0))
+FQT(KSLEV,STRUCT_JBCHVAR)=STRUCT_JBCHVAR%RQT(MAX(MIN(KSLEV,6),0))
 !     2. Normalization for q/q_s(T^b)-based cv
 !        Combines: L = Subsaturated (rh^b < 1)
 !                  H = Supersaturated (rh^b > 1)
 !        Inputs:   kilev = model level
 !                  prhb  = relative humidity background
 !                  prh   = relative humidity
-#endif
 FSUB(PRHB) = 0.5_JPRB+SIGN(0.5_JPRB,1.0_JPRB-PRHB)
-FQL(KILEV,PRH) = MIN(MAX(PRH,RQLMIN(KILEV)),RQLMAX(KILEV))
-FQH(KILEV,PRH) = MIN(MAX(PRH,RQHMIN(KILEV)),RQHMAX(KILEV))
-FQSIGMA(KILEV,KSLEV,PRHB,PRH) = FQS(KILEV-KSLEV)& 
- &  *(           FSUB(PRHB) *(                  RQLSTD(KILEV,0)& 
- &                            +FQL(KILEV,PRH)*( RQLSTD(KILEV,1)&
- &                            +FQL(KILEV,PRH)*( RQLSTD(KILEV,2)&
- &                            +FQL(KILEV,PRH)*( RQLSTD(KILEV,3)&
- &                            +FQL(KILEV,PRH)*( RQLSTD(KILEV,4)&
- &                            +FQL(KILEV,PRH)*( RQLSTD(KILEV,5)))))))&
- &    +(1.0_JPRB-FSUB(PRHB))*(                  RQHSTD(KILEV,0)&
- &                            +FQH(KILEV,PRH)*( RQHSTD(KILEV,1)&
- &                            +FQH(KILEV,PRH)*( RQHSTD(KILEV,2)&
- &                            +FQH(KILEV,PRH)*( RQHSTD(KILEV,3)&
- &                            +FQH(KILEV,PRH)*( RQHSTD(KILEV,4)&
- &                            +FQH(KILEV,PRH)*( RQHSTD(KILEV,5))))))))
+FQL(KILEV,PRH,STRUCT_JBCHVAR) = MIN(MAX(PRH,STRUCT_JBCHVAR%RQLMIN(KILEV)), &
+                               &    STRUCT_JBCHVAR%RQLMAX(KILEV))
+FQH(KILEV,PRH,STRUCT_JBCHVAR) = MIN(MAX(PRH,STRUCT_JBCHVAR%RQHMIN(KILEV)), &
+                               &    JB_STRUCT%JBCHVAR%RQHMAX(KILEV))
+FQSIGMA(KILEV,KSLEV,PRHB,PRH,STRUCT_JBCHVAR) = FQS(KILEV-KSLEV,STRUCT_JBCHVAR)& 
+ &  *(           FSUB(PRHB) *(                  STRUCT_JBCHVAR%RQLSTD(KILEV,0)& 
+ &             +FQL(KILEV,PRH,STRUCT_JBCHVAR)*( STRUCT_JBCHVAR%RQLSTD(KILEV,1)&
+ &             +FQL(KILEV,PRH,STRUCT_JBCHVAR)*( STRUCT_JBCHVAR%RQLSTD(KILEV,2)&
+ &             +FQL(KILEV,PRH,STRUCT_JBCHVAR)*( STRUCT_JBCHVAR%RQLSTD(KILEV,3)&
+ &             +FQL(KILEV,PRH,STRUCT_JBCHVAR)*( STRUCT_JBCHVAR%RQLSTD(KILEV,4)&
+ &             +FQL(KILEV,PRH,STRUCT_JBCHVAR)*( STRUCT_JBCHVAR%RQLSTD(KILEV,5)))))))&
+ &    +(1.0_JPRB-FSUB(PRHB))*(                  STRUCT_JBCHVAR%RQHSTD(KILEV,0)&
+ &             +FQH(KILEV,PRH,STRUCT_JBCHVAR)*( STRUCT_JBCHVAR%RQHSTD(KILEV,1)&
+ &             +FQH(KILEV,PRH,STRUCT_JBCHVAR)*( STRUCT_JBCHVAR%RQHSTD(KILEV,2)&
+ &             +FQH(KILEV,PRH,STRUCT_JBCHVAR)*( STRUCT_JBCHVAR%RQHSTD(KILEV,3)&
+ &             +FQH(KILEV,PRH,STRUCT_JBCHVAR)*( STRUCT_JBCHVAR%RQHSTD(KILEV,4)&
+ &             +FQH(KILEV,PRH,STRUCT_JBCHVAR)*( STRUCT_JBCHVAR%RQHSTD(KILEV,5))))))))
 ! EH: This limiting is noisy, keep for development but use the simpler one below
-!FQMIN(KILEV,PRHB) =            FSUB(PRHB) *RQLMIN(KILEV)&
-!                  & +(1.0_JPRB-FSUB(PRHB))*RQHMIN(KILEV)
-!FQMAX(KILEV,PRHB) =            FSUB(PRHB) *RQLMAX(KILEV)&
-!                  & +(1.0_JPRB-FSUB(PRHB))*RQHMAX(KILEV)
-FQMIN(KILEV,PRHB) = RQLMIN(KILEV)
-FQMAX(KILEV,PRHB) = RQHMAX(KILEV)
-#ifdef DOC
+!FQMIN(KILEV,PRHB,STRUCT_JBCHVAR) = FSUB(PRHB) *STRUCT_JBCHVAR%RQLMIN(KILEV)&
+!                  & +(1.0_JPRB-FSUB(PRHB))*STRUCT_JBCHVAR%RQHMIN(KILEV)
+!FQMAX(KILEV,PRHB,STRUCT_JBCHVAR) = FSUB(PRHB) *STRUCT_JBCHVAR%RQLMAX(KILEV)&
+!                  & +(1.0_JPRB-FSUB(PRHB))*STRUCT_JBCHVAR%RQHMAX(KILEV)
+FQMIN(KILEV,PRHB,STRUCT_JBCHVAR) = STRUCT_JBCHVAR%RQLMIN(KILEV)
+FQMAX(KILEV,PRHB,STRUCT_JBCHVAR) = STRUCT_JBCHVAR%RQHMAX(KILEV)
 !        3. Humidity-temperature coupling
-#endif
-FQTBAL(KILEV,KSLEV,PRHB)= MAX(0.0_JPRB,&
-              &          FQT(KILEV-KSLEV)*FSUB(PRHB) &
-              &  *(                   RQTBAL(KILEV,0)&
-              &    +FQL(KILEV,PRHB)*( RQTBAL(KILEV,1)&
-              &    +FQL(KILEV,PRHB)*( RQTBAL(KILEV,2)&
-              &    +FQL(KILEV,PRHB)*( RQTBAL(KILEV,3)&
-              &    +FQL(KILEV,PRHB)*( RQTBAL(KILEV,4)&
-              &    +FQL(KILEV,PRHB)*( RQTBAL(KILEV,5))))))))
-#ifdef DOC
+FQTBAL(KILEV,KSLEV,PRHB,STRUCT_JBCHVAR)= MAX(0.0_JPRB,&
+   &          FQT(KILEV-KSLEV,STRUCT_JBCHVAR)*FSUB(PRHB) &
+   &  *(                   STRUCT_JBCHVAR%RQTBAL(KILEV,0)&
+   &    +FQL(KILEV,PRHB,STRUCT_JBCHVAR)*( STRUCT_JBCHVAR%RQTBAL(KILEV,1)&
+   &    +FQL(KILEV,PRHB,STRUCT_JBCHVAR)*( STRUCT_JBCHVAR%RQTBAL(KILEV,2)&
+   &    +FQL(KILEV,PRHB,STRUCT_JBCHVAR)*( STRUCT_JBCHVAR%RQTBAL(KILEV,3)&
+   &    +FQL(KILEV,PRHB,STRUCT_JBCHVAR)*( STRUCT_JBCHVAR%RQTBAL(KILEV,4)&
+   &    +FQL(KILEV,PRHB,STRUCT_JBCHVAR)*( STRUCT_JBCHVAR%RQTBAL(KILEV,5))))))))
 !     3. Normalization coefficients for background ozone
 !        Inputs: kilev    = model level
 !                pozone   = ozone mass mixing ratio
 !        Note: A special treatment is needed for low ozone due
 !              to patches of constant low values  
-#endif
-FO3(KILEV,POZONE)= MAX(POZONE,RO3MIN(KILEV))
-FO3SIGMA(KILEV,POZONE) =                      RO3STD(KILEV,0)&
-                 &       +FO3(KILEV,POZONE)*( RO3STD(KILEV,1)& 
-                 &       +FO3(KILEV,POZONE)*( RO3STD(KILEV,2)&
-                 &       +FO3(KILEV,POZONE)*( RO3STD(KILEV,3)&
-                 &       +FO3(KILEV,POZONE)*( RO3STD(KILEV,4)&
-                 &       +FO3(KILEV,POZONE)*( RO3STD(KILEV,5))))))
+FO3(KILEV,POZONE,STRUCT_JBCHVAR)= MAX(POZONE,STRUCT_JBCHVAR%RO3MIN(KILEV))
+FO3SIGMA(KILEV,POZONE,STRUCT_JBCHVAR) = STRUCT_JBCHVAR%RO3STD(KILEV,0)&
+ &       +FO3(KILEV,POZONE,STRUCT_JBCHVAR)*( STRUCT_JBCHVAR%RO3STD(KILEV,1)& 
+ &       +FO3(KILEV,POZONE,STRUCT_JBCHVAR)*( STRUCT_JBCHVAR%RO3STD(KILEV,2)&
+ &       +FO3(KILEV,POZONE,STRUCT_JBCHVAR)*( STRUCT_JBCHVAR%RO3STD(KILEV,3)&
+ &       +FO3(KILEV,POZONE,STRUCT_JBCHVAR)*( STRUCT_JBCHVAR%RO3STD(KILEV,4)&
+ &       +FO3(KILEV,POZONE,STRUCT_JBCHVAR)*( STRUCT_JBCHVAR%RO3STD(KILEV,5))))))

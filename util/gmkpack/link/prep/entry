@@ -1,2 +1,3 @@
 mse/programs/prep.o
 mse/internals/prep.o
+arp/*/yommp.o arp/*/yomct0.o

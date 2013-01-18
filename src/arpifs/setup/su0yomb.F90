@@ -86,22 +86,21 @@ SUBROUTINE SU0YOMB
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE PARKIND2  ,ONLY : JPRH
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGLG     ,NDGNH    ,NSMAX    ,&
  & NCMAX    ,NTMAX    ,NDLSUR   ,NDGSAG   ,NDGENG  ,&
  &NPROMA,  NFLEVG, NGPBLKS
+USE YOMLEG   , ONLY : YRCSGLEG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LR2D     ,NCONF    ,LBACKG   ,LSPBSBAL, LFPART2  ,LELAM,&
- & LRETCFOU ,LWRTCFOU ,LOBS     ,LOBSC1, LSCREEN, LIFSTRAJ, LSFORC, LIFSMIN
+ & LRETCFOU ,LWRTCFOU ,LOBS     ,LOBSC1, LSCREEN, LIFSTRAJ, LIFSMIN
 USE YOMGEM   , ONLY : RSTRET    ,NGPTOT
 USE YOMNMIA  , ONLY : NVMODM   ,LNOINI
 USE YOMLDDH  , ONLY : LSDDH
 USE YOMVAR   , ONLY : LMODERR  ,LVARBC   ,LJCDFI   ,LMONITOR_OBSTATFC
 USE YOMJG    , ONLY : JB_STRUCT
 USE YOMJQ    , ONLY : LSTATMERR
-USE YOMWAVELET , ONLY : LJBWAVELET, N_WAVELET_SCALES
 USE YOMSIMPHL, ONLY : LRAYSP
 USE YOMLCZ   , ONLY : L_SUBSPACE_SVS, LFORCEWR
 USE VARBC_SETUP, ONLY : VARBC_SETUP_MIN
@@ -110,6 +109,7 @@ USE YOMCVA   , ONLY : NVAPARAM
 USE TRAJECTORY_MOD, ONLY : LTRAJRESET, LTRAJHR, allocate_trajectory,&
  & READ_TRAJECTORY, GET_TRAJ_GRID, &
  & LREADGPTRAJ, LTRAJHR_ALTI
+USE IOSTREAM_MIX , ONLY : INI_IOSTREAM
 
 USE YOMGFL     , ONLY : GFL5
 USE YOM_YGFL , ONLY : YGFL, YGFLC, NGRG
@@ -120,12 +120,11 @@ USE YOMCOAPHY, ONLY : NPHYINT
 USE YOMINI   , ONLY : NEINI
 USE STOPH_MIX, ONLY : LSTOPH
 USE YOMSPSDT,  ONLY : LSPSDT
-USE YOMSPJB  , ONLY : SPJB
 USE YOE_CUCONVCA, ONLY : INI_CUCONVCA
 USE MODULE_RADTC_MIX, ONLY : YM_RADTC ,SUPTRTC
 USE YOMRCOEF , ONLY : LRCOEF
-USE YOMLEG   , ONLY : RLATIG
-USE IOSTREAM_MIX , ONLY : INI_IOSTREAM
+USE YOMDYNA   ,ONLY : LRWSDLR
+USE YOMDYNCORE,ONLY : LDYNCORE
 USE ELBC0B_MOD,ONLY : SUELBC0B
 USE YOMIO_SERV,ONLY : IO_SERV_C001
 USE SPGEOM_MOD,ONLY : SUSPGEOM
@@ -140,8 +139,6 @@ REAL(KIND=JPRB) :: ZGNORX(0:NDLSUR,NDGSAG:NDGENG)
 REAL(KIND=JPRB) :: ZGNORY(0:NDLSUR,NDGSAG:NDGENG)
 REAL(KIND=JPRB) :: ZGELAM(0:NDLSUR,NDGSAG:NDGENG)
 REAL(KIND=JPRB) :: ZGELAT(0:NDLSUR,NDGSAG:NDGENG)
-REAL(KIND=JPRH) :: ZDLMU(NDGLG)
-REAL(KIND=JPRB) :: ZZW(NDGLG)
 
 CHARACTER (LEN = 35) ::  CLINE
 CHARACTER (LEN = 5)  ::  CLMODE
@@ -179,8 +176,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sudfi.intfb.h"
 #include "sudyn.intfb.h"
 #include "suecges.intfb.h"
-#include "suecuv.intfb.h"
-#include "suedyn.intfb.h"
 #include "suegem1a.intfb.h"
 #include "suegem1b.intfb.h"
 #include "suegem2.intfb.h"
@@ -217,6 +212,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sulfi.intfb.h"
 #include "sulsforc.intfb.h"
 #include "sumcc.intfb.h"
+#include "sumcclag.intfb.h"
 #include "sumddh.intfb.h"
 #include "sumode3.intfb.h"
 #include "sumoderr.intfb.h"
@@ -239,6 +235,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sutrans.intfb.h"
 #include "suvareps.intfb.h"
 #include "suvert.intfb.h"
+#include "suvertdlr.intfb.h"
 #include "suxfu.intfb.h"
 #include "su_subspace.intfb.h"
 #include "sumcuf.intfb.h"
@@ -247,6 +244,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suoaf.intfb.h"
 #include "sualobs.intfb.h"
 #include "sulega.intfb.h"
+#include "suelega.intfb.h"
 #include "suejbwavelet.intfb.h"
 #include "suejbwavelet_bmatrix.intfb.h"
 #include "io_serv_suiosctmpl.intfb.h"
@@ -282,18 +280,12 @@ IF (LELAM) THEN
 ELSE
   WRITE(NULOUT,*) '---- Set up geometry, part 1a for global model -----',CLINE
   ! ky: SUTRANS, then TRANS_INQ, could be called there.
-  CALL SUGEM1A(ZDLMU,ZZW)
+  CALL SUGEM1A
 ENDIF
 
 !*    Initialize LFI files parameters
 WRITE(NULOUT,*) '---- Set up lfi files ----',CLINE
 CALL SULFI(NULOUT,NTMAX,NCMAX,RSTRET,LLIMST,INIMES,IFACTD)
-
-!*    Initialize Aladin geometry (very first part)
-IF (LELAM) THEN
-  WRITE(NULOUT,*) '---- Set up Aladin geometry, part 1 -',CLINE
-  CALL SUEGEO1(ZGM,ZGNORX,ZGNORY,ZGELAM,ZGELAT)
-ENDIF
 
 !*    Initialize Aladin Jk handling
 IF (LELAM.AND.(ICONF == 1)) THEN
@@ -363,18 +355,18 @@ ENDIF
 CALL SUALSPA1
 IF (ICONF == 1.OR.ICONF == 4.OR.ICONF == 5.OR.ICONF == 6.OR.ICONF == 8) THEN
   CALL SUALLR
-  CALL SUALSPAJB(SPJB)
+  CALL SUALSPAJB(JB_STRUCT%JB_DATA%SPJB)
 ENDIF
 !     Setup cost function arrays
 CALL SUALCOS
 
 !     Setup dimensioning for wavelet Jb
-IF (LJBWAVELET) THEN
+IF (JB_STRUCT%WJBCONF%LJBWAVELET) THEN
   IF (LELAM) THEN
     WRITE(NULOUT,*) '-- Setup Aladin wavelet Jb: preliminaries'
     WRITE(NULOUT,*) '(I have to do this before getting to the Control Vector setup!)'
     CALL SUEJBWAVELET
-    N_WAVELET_SCALES=0 ! We don't use it, so for safety, set it to 0
+    JB_STRUCT%WJBCONF%N_WAVELET_SCALES=0 ! We don't use it, so for safety, set it to 0
   ELSE
     WRITE(NULOUT,*) '-- Setup spectral filters for wavelet Jb'
     CALL SUJBWAVELET0
@@ -382,7 +374,7 @@ IF (LJBWAVELET) THEN
     CALL SUJBWAVTRANS
   ENDIF
 ELSE
-  N_WAVELET_SCALES=0
+  JB_STRUCT%WJBCONF%N_WAVELET_SCALES=0
 ENDIF
 
 !     Define pointers for transmission coefficients (simp. radiation).
@@ -399,10 +391,10 @@ IF (LRETCFOU.OR.LWRTCFOU) THEN
   CALL SUALFOUTC
 ENDIF
 
-!*    Initialize Aladin geometry (second part)
+!*    Initialize geometry parameters for gridpoint
+!     error standard deviations in Aladin C+I zone (YEMVARGP)
 IF (LELAM) THEN
-  WRITE(NULOUT,*) '---- Set up Aladin geometry, part 2 -',CLINE
-  CALL SUEGEO2
+  WRITE(NULOUT,*) '---- Set up Aladin geometry: YEMVARGP -',CLINE
   IF (ICONF == 1) CALL SUEVARGP
 ENDIF
 
@@ -411,9 +403,9 @@ WRITE(NULOUT,*) '---- Set up Laplace space constants -',CLINE
 CALL SULAP
 IF (LELAM) CALL SUELAP
 
-!*    Initialize geometry (first part) and Legendre polynomials
+!*    Initialize vertical geometry
 WRITE(NULOUT,*) '---- Set up vertical geometry -------',CLINE
-CALL SUVERT
+CALL SUVERT(.TRUE.)
 
 !*    Initialize horizontal geometry (part 1b) and Legendre polynomials
 IF (LELAM) THEN
@@ -423,18 +415,11 @@ ELSE
   WRITE(NULOUT,*) '---- Set up geometry, part 1b for global model -------',CLINE
   WRITE(NULOUT,*) '---- Set up Legendre polynomials ----',CLINE
   CALL SUGEM1B
-  CALL INI_IOSTREAM(PLATIG=RLATIG(1:NDGLG))
+  CALL INI_IOSTREAM(PLATIG=YRCSGLEG%RLATIG(1:NDGLG))
 ENDIF
 
 !*    Set up DFI (we need geometry for SSDFI)
-IF (LELAM) THEN
-  IF (NEINI == 2.OR.NEINI == 4) CALL SUDFI
-!       IF (NEINI.EQ.1.OR.NEINI.EQ.3.OR.NEINI.EQ.4) CALL SUENMI
-  IF (NEINI == 1.OR.NEINI == 3.OR.NEINI == 4)&
-   & CALL ABOR1(' SUINI : NMI NOT CODED IN ALADIN !')  
-ELSE
-  IF (NEINI == 2.OR.NEINI == 4) CALL SUDFI
-ENDIF
+IF (NEINI == 2.OR.NEINI == 4) CALL SUDFI
 
 !*    Allocate background constraint arrays
 WRITE(NULOUT,*) '------- Allocate Jb arrays ----------',CLINE
@@ -447,13 +432,6 @@ IF(ICONF == 7) THEN
   CALL SUALCAN
 ENDIF
 
-
-!*    Initialize geometry (second part)
-IF (.NOT.LELAM) THEN
-  WRITE(NULOUT,*) '---- Set up geometry, part 2 --------',CLINE
-  CALL SUGEM2
-ENDIF
-
 !*    Initialize basis of Fourier coefficients for 'TC' coefficients.
 IF (LRETCFOU.OR.LWRTCFOU) THEN
   WRITE(NULOUT,*) '---- Set up basis of Fourier for TC -',CLINE
@@ -463,8 +441,6 @@ ENDIF
 !*    Initialize buffers for gridpoint scanning, part1
 WRITE(NULOUT,*) '---- Set up gridpoint scanning, part A ----',CLINE
 CALL SUSC2A
-! no call to susc2b at this place because of Aladin mismatch
-! for LAM duplicatum the call to susc2b is moved down
 
 !*    Initialize spectral geometry (GMR,(E)SCGMAP)
 WRITE(NULOUT,*) '---- Set up spectral geometry (GMR,(E)SCGMAP) ----',CLINE
@@ -480,22 +456,22 @@ ELSE
   CALL SUGEM2
 ENDIF
 
-!*    Initialize curvature terms in Aladin
-IF (LELAM) THEN
-  WRITE(NULOUT,*) '-- Set up curvature terms in Aladin -',CLINE
-  CALL SUECUV
-ENDIF
 
 !     Initialize model:
 
 !*    Initialize Dynamics
 WRITE(NULOUT,*) '---- Set up model dynamics ----------',CLINE
 CALL SUDYN(NULOUT)
-IF (LELAM) CALL SUEDYN
 
 !*    Initialize new sponge
 WRITE(NULOUT,*) '---- Set up new sponge ----------',CLINE
 CALL SUSPNG
+
+!*    Reset vertical geometry for NH deep-layer model and small planet
+IF (LRWSDLR.AND.LDYNCORE) THEN
+  WRITE(NULOUT,*) '---- Reset vertical geometry (NH deep-layer) -------',CLINE
+  IF (LRWSDLR.AND.LDYNCORE) CALL SUVERTDLR
+ENDIF
 
 !*    Initialize control of DFI: SUFW
 WRITE(NULOUT,*) '---- Set up DFI initialization: SUFW ',CLINE
@@ -503,21 +479,23 @@ WRITE(NULOUT,*) '---- Set up DFI initialization: SUFW ',CLINE
 IF (NEINI == 2 .OR. NEINI == 4 .OR. LJCDFI ) THEN
   CALL SUFW
 ENDIF
-
 !*    Initialize Large Scale Forcings
 WRITE(NULOUT,*) '---- Set up large scale forcings ----------',CLINE
-IF (LSFORC) CALL SULSFORC(NULOUT)
+CALL SULSFORC(NULOUT)
 
 IF(NPHYINT > 0)CALL SUCOAPHY
 
 
 IF (.NOT.LR2D) THEN
-!*    Initialize Physics
-  WRITE(NULOUT,*) '---- Set up model physics -----------',CLINE
-  CALL SUPHY(NULOUT)
 !*    Initialize special keys for the climate version
   WRITE(NULOUT,*) '---- Set up MCC climate model keys --',CLINE
   CALL SUMCC(NULOUT)
+!*    Initialize Physics
+  WRITE(NULOUT,*) '---- Set up model physics -----------',CLINE
+  CALL SUPHY(NULOUT)
+!*    Initialize special keys for the climate version 2nd part
+  WRITE(NULOUT,*) '---- Set up MCC climate model keys (lagged part) --',CLINE
+  CALL SUMCCLAG(NULOUT)
 ENDIF
 
 !*    Initialize cumulated fluxes requests
@@ -686,7 +664,7 @@ IF (LBACKG .OR. LOBSC1) THEN
 ENDIF
 
 IF (LBACKG.OR.LSPBSBAL) THEN
-  IF (LSPBSBAL.OR..NOT.LJBENER) THEN
+  IF (LSPBSBAL.OR..NOT.JB_STRUCT%CONFIG%LJBENER) THEN
     WRITE(NULOUT,*) '---- Set up Jb balance operators --',CLINE
     IF(LELAM) THEN
       CALL SUEJBBAL('STABAL96  ')
@@ -699,14 +677,14 @@ ENDIF
 IF (LBACKG) THEN
   WRITE(NULOUT,*) '---- Set up Jb error covariances --',CLINE
   IF(LELAM) THEN
-    IF (LJBWAVELET) THEN
+    IF (JB_STRUCT%WJBCONF%LJBWAVELET) THEN
       WRITE(NULOUT,*) 'Wavelet Jb in Aladin: good luck!'
       CALL SUEJBWAVELET_BMATRIX
     ELSE
       CALL SUEJBCOV
     ENDIF
   ELSE
-    IF (LJBWAVELET) THEN
+    IF (JB_STRUCT%WJBCONF%LJBWAVELET) THEN
       CALL SUJBWAVELET
     ELSE
       CALL SUJBCOV
@@ -727,7 +705,7 @@ IF (LBACKG) THEN
     WRITE(NULOUT,*) '---- Set up Background fields --',CLINE
     CALL SUECGES
 
-     IF(.NOT.LELAM .OR. .NOT.LSPFCE) THEN
+     IF(.NOT.LELAM .OR. .NOT.JB_STRUCT%CONFIG%LSPFCE) THEN
        WRITE(NULOUT,*) '---- Set up Jb gridpoint background error stdev --',CLINE
        CALL SUINFCE
      ENDIF
@@ -758,13 +736,11 @@ IF(.NOT.(ICONF == 0.OR.ICONF == 2.OR.NCONF == 302).AND.L_SUBSPACE_SVS) THEN
 ENDIF
 
 !     Set up Simplified Kalman Filter
-IF (LBACKG) THEN
-  WRITE(NULOUT,*) '-- Set up Simplified Kalman Filter --',CLINE
-  CALL SUSKF
-ENDIF
+WRITE(NULOUT,*) '-- Set up Simplified Kalman Filter --',CLINE
+CALL SUSKF
 
 !     Read in forecast errors
-IF (LSCREEN) THEN
+IF (LSCREEN .AND. .NOT. LMONITOR_OBSTATFC) THEN
   WRITE(NULOUT,*) '---- Read in forecast errors ---',CLINE
   CALL INIFGER
 ENDIF

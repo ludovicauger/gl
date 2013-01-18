@@ -51,10 +51,9 @@ USE TPMALD_DISTR    ,ONLY : DALD
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
-!
-      IMPLICIT NONE
-!
-!
+
+IMPLICIT NONE
+
 INTEGER(KIND=JPIM),INTENT(IN)   :: KM,KFIELDS
 REAL(KIND=JPRB)   ,INTENT(IN)   :: PSPEC(:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)  :: PIA(:,:)

@@ -49,12 +49,12 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSHSCD   ,&
             &NSTB87   ,NROCOB   ,NROCSH   ,NDRIBU   ,NDRBCD   ,&
             &NBATHY   ,NTESAC   ,NTEMP    ,NLDTCD   ,NSHTCD   ,&
             &NTDROP   ,NMBTMP   ,NPILOT   ,NLDPCD   ,NSHPCD   ,&
-            &NWPPCD   ,NSATEM   ,NSTMCD   ,NSTOVS   ,NSTRO3   ,&
+            &NWPPCD   ,NSATEM   ,NSTMCD   ,NSTOVS   ,NSTRESAT   ,&
             &NGTHRB   ,NGTHR1   ,NGTHR2   ,NSSMI    ,NPAOB    ,&
             &NPABCD   ,NSCATT   ,NSCAT1   ,NSCAT2   ,NSCAT3   ,&
             &NSCAT4   ,NSCAT5   ,NSCAT6   ,NEWPPCD  ,NMETAR   ,&
             &NPGPS    ,NLIMB    ,NGPSRO   ,NDWLPCD  ,NSMOS    ,&
-            &NTCWC
+            &NTCWC    ,NGBRAD   ,NRADRR   ,NADSCD
 USE YOMBOCTP , ONLY : NBOTLSUR ,NBLSSTSY ,NBLSSTH1 ,NBLSSTSA ,&
             &NBLSSTH2 ,NBLSSTAS ,NBLSSTH3 ,NBOTSSUR ,NBSSSTD1 ,&
             &NBSSSTAS ,NBSSSTRS ,NBSSSTS1 ,NBSSSTS2 ,NBSSSTD2 ,&
@@ -68,14 +68,15 @@ USE YOMBOCTP , ONLY : NBOTLSUR ,NBLSSTSY ,NBLSSTH1 ,NBLSSTSA ,&
             &NBSOST87 ,NBOTERS1 ,NBSSTHT5 ,NBUSSTTR ,NBUSSTRS ,&
             &NBSOST89 ,NBERST01 ,NBERST02 ,NBERST03 ,NBERST04 ,&
             &NBERST05 ,NBERST06 ,NBERST07 ,NBOTPAOB ,NBPAST01 ,&
-	    &NBSSSTTR ,NBSSSTTI ,&
+            &NBSSSTTR ,NBSSSTTI ,NBADLS ,&
             &NBSSSTD1I,NBSSSTASI,NBSSSTRSI,NBSSSTS1I,NBSSSTS2I,&
             &NBSSSTD2I,NBSSSTD3I,NBUSSTWPE,NBSSTHT6 ,NBSOST189,NBSOST212,&
             &NBMETAR  ,NBPGPS   ,NBGPSRO  ,NBSSST_SSMIS,NBSSST_AMSRE,&
             &NBSSST_IRAS,NBSSST_MWTS,NBSSST_MWHS,NBSSST_MWRI, &
             &NBGRG,NBGRGAK,NBGRGAKAP,NBGO3,NBSSST_WINDSAT, &
+            &NBSSST_ATMS,&
             &NBSSTDWL ,NBSSIASI,NBMODIS,NBGHG, NBGHGAK,&
-            &NBOTSMOS ,NBSMOS01
+            &NBOTSMOS ,NBSMOS01, NBRADRR,NBOTRADA,NBOTRADIANCE
 
 IMPLICIT NONE
 
@@ -129,7 +130,13 @@ IF(KBTYP == NBOTLSUR)               THEN
   ELSEIF(KBSUBT == NBMETAR)         THEN
     KCDTYP = NMETAR
 
-!*          0.8                  - NOT KNOWN BUFR SUBTYPE
+!*          0.8         (0,28)   - ADDITIONAL LAND DATA
+
+  ELSEIF(KBSUBT == NBADLS)         THEN
+    KCDTYP = NADSCD
+
+
+!*          0.9                  - NOT KNOWN BUFR SUBTYPE
 
   ELSE
     WRITE(KOUT,'(''0ERROR IN SUBROUTINE BUF2CMAT_NEW'')')
@@ -328,12 +335,7 @@ ELSEIF(KBTYP == NBOTUPAS)            THEN
 !        3.             SATELLITE SOUNDINGS
 !                       -------------------
 
-#ifdef BOM
-! BoM AIRS bufrtype = 21
-ELSEIF (KBTYP == NBOTSATS .OR. KBTYP == 21)            THEN
-#else
-ELSEIF(KBTYP == NBOTSATS)            THEN
-#endif
+ELSEIF (KBTYP == NBOTSATS .OR. KBTYP == NBOTRADIANCE)  THEN
 
 !*          3.1         (3,0)    - HIGH RESOLUTION TOVS
 
@@ -390,7 +392,7 @@ ELSEIF(KBTYP == NBOTSATS)            THEN
     KCDTYP = NGTHRB
 
 
-!*          3.2.3a      (3,57)   - LEVEL-1C RADIANCE DATA:
+!*          3.2.3b      (3,57)   - LEVEL-1C RADIANCE DATA:
 !                                  AIRS:
 
 #ifdef BOM
@@ -402,6 +404,12 @@ ELSEIF(KBTYP == NBOTSATS)            THEN
     KOBTYP = NSATEM
     KCDTYP = NGTHRB
 
+!*          3.2.3c      (3,201)   - LEVEL-1C RADIANCE DATA:
+!                                  ATMS:
+
+  ELSEIF(KBSUBT == NBSSST_ATMS )        THEN
+    KOBTYP = NSATEM
+    KCDTYP = NGTHRB
 
 !*          3.2.4    (3,129),(3,59),(3,49),(3,156)            
 !*                   SSMIS,  TRMM,  AMSRE, WINDSAT
@@ -483,47 +491,47 @@ ELSEIF(KBTYP == NBOTSATS)            THEN
 
   ELSEIF(KBSUBT == NBGO3)       THEN
     KOBTYP = NSATEM
-    KCDTYP = NSTRO3
+    KCDTYP = NSTRESAT
 
 !*          3.13        (3,206)  - RETRIEVED OZONE LAYERS
 
   ELSEIF(KBSUBT == NBSSTRO3)       THEN
     KOBTYP = NSATEM
-    KCDTYP = NSTRO3
+    KCDTYP = NSTRESAT
 
 !*          3.14        (3,207)  - MODIS AEROSOLS
   ELSEIF(KBSUBT == NBMODIS)       THEN
     KOBTYP = NSATEM
-    KCDTYP = NSTRO3
+    KCDTYP = NSTRESAT
 
 !*          3.15        (3,208)  - RETRIEVED GRG LAYERS
 !                                  go through as ozone layers
   ELSEIF(KBSUBT == NBGRG)       THEN
     KOBTYP = NSATEM
-    KCDTYP = NSTRO3
+    KCDTYP = NSTRESAT
 
 !*          3.16a        (3,209)  - RETRIEVED GRG LAYERS with averaging kernels
 !                                  go through as ozone layers
   ELSEIF(KBSUBT == NBGRGAK)       THEN
     KOBTYP = NSATEM
-    KCDTYP = NSTRO3
+    KCDTYP = NSTRESAT
 
 !*          3.16b        (3,217)  - RETRIEVED GRG LAYERS with averaging kernels
 !                                  with apriori go through as ozone layers
   ELSEIF(KBSUBT == NBGRGAKAP)       THEN
     KOBTYP = NSATEM
-    KCDTYP = NSTRO3
+    KCDTYP = NSTRESAT
 
 !*          3.17        (3,215)  - SCIAMACHY COLUMN AVERAGE MIXING RATIO
   ELSEIF(KBSUBT == NBGHG)       THEN
     KOBTYP = NSATEM
-    KCDTYP = NSTRO3
+    KCDTYP = NSTRESAT
 
 !*          3.17b        (3,216)  - SCIAMACHY COLUMN AVERAGE MIXING RATIO with
 !                                   averaging kernels
   ELSEIF(KBSUBT == NBGHGAK)       THEN
     KOBTYP = NSATEM
-    KCDTYP = NSTRO3
+    KCDTYP = NSTRESAT
 
 !*          3.18       (3,250)  - GPSRO
 
@@ -753,14 +761,38 @@ ELSEIF(KBTYP == NBOTSMOS)            THEN
 !*
 !-----------------------------------------------------------------------
 
+!*       10.             GROUND-BASED RADAR (ECMWF)
+!                       --------------------------
+
+ELSEIF(KBTYP == NBOTRADA)            THEN
+  KOBTYP = NGBRAD
+
+!*          10.1         RADAR RAIN RATE (ECMWF)
+
+  IF(KBSUBT == NBRADRR)              THEN
+    KCDTYP = NRADRR
+
+!*          10.2                  - NOT KNOWN BUFR SUBTYPE
+
+  ELSE
+    WRITE(KOUT,'(''0ERROR IN SUBROUTINE BUF2CMAT_NEW'')')
+    WRITE(KOUT,'('' UNKNOWN BUFR SUBTYPE'')')
+    WRITE(KOUT,'('' BUFR TYPE    = '',I10)') KBTYP
+    WRITE(KOUT,'('' BUFR SUBTYPE = '',I10)') KBSUBT
+    CALL ABOR1('SUBROUTINE BUF2CMAT_NEW')
+  ENDIF
+
+!*
+!-----------------------------------------------------------------------
 
 
-!        9.             ERROR HANDLING
+
+!        11.             ERROR HANDLING
 !                       --------------
 
 ELSE
 
-!*          9.1         UNKNOWN BUFR TYPE AND SUBTYPE
+!*          11.1         UNKNOWN BUFR TYPE AND SUBTYPE
 
   WRITE(KOUT,'(''0ERROR IN SUBROUTINE BUF2CMAT_NEW'')')
   WRITE(KOUT,'('' UNKNOWN BUFR TYPE OR SUBTYPE'')')
@@ -771,7 +803,7 @@ ENDIF
 !*
 !-----------------------------------------------------------------------
 
-!        10.            RETURN
+!        12.            RETURN
 !                       ------
 
 RETURN

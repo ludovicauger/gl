@@ -97,6 +97,7 @@ if (nb_distribid  > 0 ) then
   ROBHDR(1:nb_distribid, MDB_TARGET_AT_INDEX) = distribid_ccma(:)
   iret = 0
   CALL PUTDB('ADJUST_DISTRIBID', 0, iret, info, 0, ZINFO, 0)
+  deallocate(distribid_ccma)
 end if
 
 
@@ -137,7 +138,7 @@ TSL_LOOP: do jt=jt1,jt2
     nullify(ROBSU)
   endif
 
-  if (iret == 0)  cycle TSL_LOOP
+  if (iret > 0) then 
 
 !== Grab my PE's CCMA (all pools that belong to me) to ROBHDR
 
@@ -159,6 +160,7 @@ TSL_LOOP: do jt=jt1,jt2
       iret = 0
       CALL PUTDB('REVMATCHUP_HDR', 0, iret, info, 0, ZINFO, 0)
     endif
+  endif
     
 !== BODY contribution
 

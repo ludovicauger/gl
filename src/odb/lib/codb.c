@@ -704,7 +704,7 @@ ODB_check_considereness(int is_considered,
 			const char *tblname)
 {
   if (!is_considered) { 
-    /* msgpass_obsdata() didn't load the table and yet it is now requested ==> abort */
+    /* msgpass_loaddata() didn't load the table and yet it is now requested ==> abort */
     fprintf(stderr,
 	    "***Error: Table '%s' has not been considered. Please check your ODB_CONSIDER_TABLES\n",
 	    tblname);

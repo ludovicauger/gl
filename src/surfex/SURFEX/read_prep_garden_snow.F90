@@ -39,6 +39,7 @@
 !              ------------
 !
 USE MODN_PREP_GARDEN_SNOW
+USE MODN_PREP_ISBA_SNOW, ONLY : LSWEMAX, XSWEMAX
 USE MODD_READ_NAMELIST, ONLY : LNAM_READ
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF
@@ -86,7 +87,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 NAMELIST/NAM_PREP_ISBA_SNOW/CSNOW, NSNOW_LAYER, CFILE_SNOW, CTYPE_SNOW, &
                             LSNOW_IDEAL, LSNOW_FRAC_TOT,                &
                             XWSNOW, XTSNOW, XRSNOW, XASNOW,             &
-                            XSG1SNOW, XSG2SNOW, XHISTSNOW, XAGESNOW
+                            XSG1SNOW, XSG2SNOW, XHISTSNOW, XAGESNOW,    &
+                            LSWEMAX,XSWEMAX
 NAMELIST/NAM_PREP_GARDEN_SNOW/CSNOW, NSNOW_LAYER, CFILE_SNOW, CTYPE_SNOW, &
                               LSNOW_IDEAL, XWSNOW, XTSNOW, XRSNOW, XASNOW
 !-------------------------------------------------------------------------------
@@ -114,6 +116,9 @@ IF (LNAM_READ) THEN
   XSG2SNOW(:) = XUNDEF
   XHISTSNOW(:) = XUNDEF
   XAGESNOW(:) = XUNDEF  
+  !
+  LSWEMAX=.FALSE.
+  XSWEMAX=500.
   !
   CALL GET_LUOUT(HPROGRAM,ILUOUT)
   CALL OPEN_NAMELIST(HPROGRAM,ILUNAM)

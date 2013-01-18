@@ -1,5 +1,5 @@
 SUBROUTINE DIWRGRFP(KTAGFP,KNFG,KDIMGP,KGPL,KGPLX,KNFL, &
- & KGPIND,KGPD,KNFD,KFLDOFF,PREALL,PREALG)
+ & KGPIND,KGPD,KNFD,KFLDOFF,PREALL,PREALG,KHDRS)
 
 !**** *DIWRGRFP* - Routine to send and receive all distributed output 
 !                  grid point fields for FULL-POS fields
@@ -57,6 +57,7 @@ SUBROUTINE DIWRGRFP(KTAGFP,KNFG,KDIMGP,KGPL,KGPLX,KNFL, &
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K.Yessad   : 31-Jan-2007: cleaning, tag becomes dummy argument.
+!      P.Marguinaud:26-Apr-2012: Add extra argument KHDRS (IO server header size)
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -81,13 +82,14 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KGPD(NPROC)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNFD(NPROC) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDOFF(NPROC) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PREALL(KGPL,KNFG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PREALG(KDIMGP,KNFL) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PREALG(:,:)        ! KHDRS+KDIMGP, KNFL
+INTEGER(KIND=JPIM),INTENT(IN), OPTIONAL :: KHDRS
 
 !     -------------------------------------------------------------------------
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZBUF(:,:)
 
-INTEGER(KIND=JPIM) :: IFLD, ILEN, IRCV, ITAG, JFLD, JJ, JROC, IST, IEND
+INTEGER(KIND=JPIM) :: IFLD, ILEN, IRCV, ITAG, JFLD, JJ, JROC, IST, IEND, IHDRS
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -98,6 +100,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     -------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('DIWRGRFP',0,ZHOOK_HANDLE)
+
+IHDRS = 0
+IF (PRESENT (KHDRS)) IHDRS = KHDRS
 
 !     -------------------------------------------------------------------------
 
@@ -127,7 +132,7 @@ IF (KGPL > 0) THEN
         DO JFLD=1,KNFD(JROC)
           IFLD=KFLDOFF(JROC)+JFLD
           DO JJ=1,KGPL
-            PREALG(KGPIND(JJ,JROC),JFLD)=PREALL(JJ,IFLD)
+            PREALG(IHDRS+KGPIND(JJ,JROC),JFLD)=PREALL(JJ,IFLD)
           ENDDO
         ENDDO
       ELSE
@@ -157,7 +162,7 @@ IF (KNFL > 0) THEN
       CALL MPL_RECV(ZBUF,KSOURCE=NPRCIDS(IRCV),KTAG=ITAG,CDSTRING='DIWRGRFP:')  
       DO JFLD=1,KNFL
         DO JJ=1,KGPD(JROC)
-          PREALG(KGPIND(JJ,JROC),JFLD)=ZBUF(JJ,JFLD)
+          PREALG(IHDRS+KGPIND(JJ,JROC),JFLD)=ZBUF(JJ,JFLD)
         ENDDO
       ENDDO
       DEALLOCATE(ZBUF)

@@ -33,6 +33,7 @@ subroutine estsiga (cdtype)
 !   --------------
 !    M.Hamrud      01-Oct-2003 CY28 Cleaning
 !    M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!   G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -40,13 +41,13 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMGEM   , ONLY :    NGPTOT
 USE YOMVAR   , ONLY : NOANEF   ,NFGFCLEN
-USE YOMJG    , ONLY : FCEMN3D, FCEMN_DERIVED, NOFCEF, &
-                    & N_SPJB_VARS, SPJB_VARS_INFO, JPAEROCV
+USE YOMJG    , ONLY : JB_STRUCT, JPAEROCV ! FCEMN3D, FCEMN, NOFCEF
+                                          !,N_SPJB_VARS, SPJB_VARS_INFO
+                                          !,FCEBUF
 USE YOMANEB  , ONLY : NANEBU   ,NANEBV   ,NANEBZ   ,&
  & NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBO3  ,NANEBSP  ,ANEBUF  ,&
  & NANEBGHG ,NANEBGRG, NANEBAERO
-USE YOMFCEB  , ONLY : FCEBUF
-USE YOMGC    , ONLY : GEMU     ,GM
+USE YOMGC    , ONLY : YRGSGEOM_NB
 USE YOMGRB   , ONLY : NGRBVO
 USE YOM_YGFL   , ONLY : JPGHG, JPGRG
 
@@ -57,7 +58,7 @@ IMPLICIT NONE
 CHARACTER(LEN=2)  ,INTENT(IN)    :: CDTYPE 
 INTEGER(KIND=JPIM), PARAMETER :: JPVARS=8+JPGHG+JPGRG+JPAEROCV
 
-REAL(KIND=JPRB) :: zane(NPROMA,NOANEF),zfce(NPROMA,NOFCEF)
+REAL(KIND=JPRB) :: zane(NPROMA,NOANEF),zfce(NPROMA,JB_STRUCT%JB_DATA%NOFCEF)
 
 INTEGER(KIND=JPIM) :: ioff_l(JPVARS)
 
@@ -79,9 +80,9 @@ ioff_l=(/NANEBU,NANEBV,NANEBZ,NANEBSP,NANEBT,NANEBVO,NANEBQ,NANEBO3,NANEBGHG,NAN
 !--- look up varaibles in SPJB_VARS_INFO
 
 IPTJBVO = HUGE(IPTJBVO)
-DO JFIELD=1,N_SPJB_VARS
-  IF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE_FCE==NGRBVO) THEN
-    IPTJBVO=SPJB_VARS_INFO(JFIELD)%IPTJB
+DO JFIELD=1,JB_STRUCT%CONFIG%N_SPJB_VARS
+  IF (JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IGRIBCODE_FCE==NGRBVO) THEN
+    IPTJBVO=JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IPTJB
   ENDIF
 ENDDO
 
@@ -105,7 +106,7 @@ MESSP_LOOP : do jkglo=1,NGPTOT,NPROMA
   call SC2RDG (ANEBUF,jkglo,istc,iendc,zane)
   istc=1
   iendc=min(NPROMA,NGPTOT-jkglo+1)
-  call SC2RDG (FCEBUF,jkglo,istc,iendc,zfce)
+  call SC2RDG (JB_STRUCT%JB_DATA%FCEBUF,jkglo,istc,iendc,zfce)
 
   do jvar=1,JPVARS
     ioff=ioff_l(jvar)
@@ -114,31 +115,31 @@ MESSP_LOOP : do jkglo=1,NGPTOT,NPROMA
         if (ioff == NANEBU .or. ioff == NANEBV) then
           IF (IPTJBVO/=HUGE(IPTJBVO)) THEN
             zane(jk,jlev+ioff) = zane(jk,jlev+NANEBVO)&
-             & *( GM(jkglo-1+jk)&
-             & *FCEMN_DERIVED%U(jlev)&
-             & /FCEMN3D(jlev,iptjbvo) )**2  
+             & *( YRGSGEOM_NB%GM(jkglo-1+jk)&
+             & *JB_STRUCT%FCEMN%U(jlev)&
+             & /JB_STRUCT%JB_DATA%FCEMN3D(jlev,iptjbvo) )**2  
           ELSE
             CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR VORTICITY NOT IN JB: 1')
           ENDIF
         ELSEIF (ioff == NANEBZ) then
           IF (IPTJBVO/=HUGE(IPTJBVO)) THEN
             zane(jk,jlev+ioff) =&
-             & 0.20_JPRB*(zreduc*FCEMN_DERIVED%Z(jlev))**2 &
+             & 0.20_JPRB*(zreduc*JB_STRUCT%FCEMN%Z(jlev))**2 &
              & +0.80_JPRB*2.0_JPRB*zane(jk,jlev+NANEBVO)&
-             & *( GEMU(jkglo-1+jk)&
-             & *FCEMN_DERIVED%Z(jlev)&
-             & /FCEMN3D(jlev,iptjbvo) )**2  
+             & *( YRGSGEOM_NB%GEMU(jkglo-1+jk)&
+             & *JB_STRUCT%FCEMN%Z(jlev)&
+             & /JB_STRUCT%JB_DATA%FCEMN3D(jlev,iptjbvo) )**2  
           ELSE
             CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR VORTICITY NOT IN JB: 2')
           ENDIF
         ELSEIF (ioff == NANEBT) then
           IF (IPTJBVO/=HUGE(IPTJBVO)) THEN
             zane(jk,jlev+ioff) =&
-             & 0.20_JPRB*(zreduc*FCEMN_DERIVED%T(jlev))**2 &
+             & 0.20_JPRB*(zreduc*JB_STRUCT%FCEMN%T(jlev))**2 &
              & +0.80_JPRB*2.0_JPRB*zane(jk,jlev+NANEBVO)&
-             & *( GEMU(jkglo-1+jk)&
-             & *FCEMN_DERIVED%T(jlev)&
-             & /FCEMN3D(jlev,iptjbvo) )**2  
+             & *( YRGSGEOM_NB%GEMU(jkglo-1+jk)&
+             & *JB_STRUCT%FCEMN%T(jlev)&
+             & /JB_STRUCT%JB_DATA%FCEMN3D(jlev,iptjbvo) )**2  
           ELSE
             CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR VORTICITY NOT IN JB: 3')
           ENDIF
@@ -160,7 +161,7 @@ MESSP_LOOP : do jkglo=1,NGPTOT,NPROMA
     if (ioff == NANEBSP) then
       do jk=istc,iendc
         zane(jk,1+ioff)=zane(jk,NFLEVG+NANEBZ)&
-         & *(FCEMN_DERIVED%PS/FCEMN_DERIVED%Z(NFLEVG))**2  
+         & *(JB_STRUCT%FCEMN%PS/JB_STRUCT%FCEMN%Z(NFLEVG))**2  
       enddo
     endif
   enddo

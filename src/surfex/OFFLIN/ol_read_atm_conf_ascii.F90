@@ -40,6 +40,7 @@ USE MODI_READ_SURF
 USE MODI_GET_LUOUT
 USE MODD_TYPE_DATE_SURF
 USE MODD_ARCH, ONLY : LITTLE_ENDIAN_ARCH
+USE MODD_IO_SURF_ASC, ONLY : NNI_FORC
 !==================================================================
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -68,6 +69,7 @@ CHARACTER(LEN=1)              :: YSWAP
 INTEGER                       :: INI
 INTEGER                       :: ILUOUT
 TYPE (DATE_TIME)              :: TTIME
+REAL                          :: ZWORK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !==================================================================
@@ -90,6 +92,8 @@ READ(21,*) INI
 READ(21,*) INB_FORC
 READ(21,*) PTSTEP_FORC
 !
+NNI_FORC = INI
+!
 PDURATION = ( INB_FORC - 1 ) * PTSTEP_FORC
 !
 !*      2.    Read full grid dimension and date
@@ -110,7 +114,7 @@ READ(21,*) PTIME
 !*      3.    Check the consistency
 !
 !
-IF (KNI /= INI) THEN
+IF (KNI /= INI .AND. INI/=1) THEN
    WRITE(ILUOUT,*)' NUMBER OF GRID POINTS INCONSISTENCY: ',KNI,'/',INI
    CALL ABOR1_SFX('OL_READ_ATM_CONF_ASCII: NUMBER OF GRID POINTS INCONSISTENCY')
 ENDIF
@@ -119,19 +123,26 @@ ENDIF
 !
 ALLOCATE(PLON(KNI))
 ALLOCATE(PLAT(KNI))
-!
-READ(UNIT=21,FMT='(50(F15.8))') PLON(:)
-READ(UNIT=21,FMT='(50(F15.8))') PLAT(:)
-!
 ALLOCATE(PZS(KNI))
-!
-READ(UNIT=21,FMT='(50(F15.8))') PZS(:)
-!
 ALLOCATE(PZREF(KNI))
 ALLOCATE(PUREF(KNI))
 !
+IF (INI==1) THEN
+READ(UNIT=21,FMT='(F15.8)') ZWORK ; PLON(:) = ZWORK
+READ(UNIT=21,FMT='(F15.8)') ZWORK ; PLAT(:) = ZWORK
+READ(UNIT=21,FMT='(F15.8)') ZWORK ; PZS(:) = ZWORK
+READ(UNIT=21,FMT='(F15.8)') ZWORK ; PZREF(:) = ZWORK
+READ(UNIT=21,FMT='(F15.8)') ZWORK ; PUREF(:) = ZWORK
+ELSE
+READ(UNIT=21,FMT='(50(F15.8))') PLON(:)
+READ(UNIT=21,FMT='(50(F15.8))') PLAT(:)
+READ(UNIT=21,FMT='(50(F15.8))') PZS(:)
 READ(UNIT=21,FMT='(50(F15.8))') PZREF(:)
 READ(UNIT=21,FMT='(50(F15.8))') PUREF(:)
+END IF
+!
+!
+
 !
 !  check date and time
 !

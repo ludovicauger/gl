@@ -10,11 +10,11 @@ BYTESWAPIO=-fconvert=big-endian
 
 MOD=mod
 
-FOPT=-O0 -fbacktrace -fno-second-underscore
+FOPT=-O0 -fbacktrace -fno-second-underscore -fbounds-check
 
 COPT=-O0 -rdynamic
 
-DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES -D_RTTOV_DO_DISTRIBCOEF -DFA=fa -DLFI=lfi
+DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES -D_RTTOV_DO_DISTRIBCOEF -DSFX_NETCDF -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt
 
 CC=gcc -g 
 CCFLAGS=$(COPT) $(DEFS)
@@ -26,13 +26,10 @@ FCFREE=-ffree-form
 FCFIXED=-ffixed-form
 AUTODBL=-fdefault-real-8 -fdefault-double-8 -DREAL_8
 
-#LIBDISK=/dev/shm/$USER
-
 LD=$(FC)
 LDFLAGS=-Wl,-M -Wl,-export-dynamic
 
 # Assumes MPICH2
-#MPIDIR_INCL=/usr/include/mpich2-x86_64/
 MPIDIR_INCL=$(ROOT)/../util/auxlibs/dummies_003/mpidummy/
 
 # NETCDF
@@ -67,34 +64,3 @@ BUFR_FCFLAGS=-DREAL_BIGGER_THAN_INTEGER $(AUTODBL) $(BYTESWAPIO) -DUSE_NO_POINTE
 BUFR_CCFLAGS=-DPOINTER_64 -DINTEGER_IS_INT -DLITTLE_ENDIAN -DTABLE_PATH=\"emos\" -Dlinux -DFOPEN64
 
 AUXSOURCES=sources.linux
-
-ifeq ($(PROJ),utiloulan)
- FCFLAGS := $(subst -DLITTLE_ENDIAN,,$(FCFLAGS))
-endif
-
-
-# Remove check bounds
-call_sl.o:  FCFLAGS := $(subst -fbounds-check,,$(FCFLAGS))
-cpg.o:      FCFLAGS := $(subst -fbounds-check,,$(FCFLAGS))
-cpg_dia.o:  FCFLAGS := $(subst -fbounds-check,,$(FCFLAGS))
-cpg_end.o:  FCFLAGS := $(subst -fbounds-check,,$(FCFLAGS))
-cpg_gp.o:   FCFLAGS := $(subst -fbounds-check,,$(FCFLAGS))
-cpglag.o:   FCFLAGS := $(subst -fbounds-check,,$(FCFLAGS))
-esrlxt1.o:  FCFLAGS := $(subst -fbounds-check,,$(FCFLAGS))
-larcinb.o:  FCFLAGS := $(subst -fbounds-check,,$(FCFLAGS))
-lattex.o:   FCFLAGS := $(subst -fbounds-check,,$(FCFLAGS))
-lapinea.o:  FCFLAGS := $(subst -fbounds-check,,$(FCFLAGS))
-scan2m.o:   FCFLAGS := $(subst -fbounds-check,,$(FCFLAGS))
-vpos.o:     FCFLAGS := $(subst -fbounds-check,,$(FCFLAGS))
-pos.o:      FCFLAGS := $(subst -fbounds-check,,$(FCFLAGS))
-maxmin.o:   FCFLAGS := $(subst -fbounds-check,,$(FCFLAGS))
-mf_phys.o:  FCFLAGS := $(subst -fbounds-check,,$(FCFLAGS))
-mpl_recv_mod.o:  FCFLAGS := $(subst -fbounds-check,,$(FCFLAGS))
-mpl_send_mod.o:  FCFLAGS := $(subst -fbounds-check,,$(FCFLAGS))
-rrtm_rtrn1a_140gp.o:  FCFLAGS := $(subst -fbounds-check,,$(FCFLAGS))
-
-# New errors
-#elbc0b_mod.o :        FCFLAGS := $(subst -fbounds-check,,$(FCFLAGS))
-#trmtos.o:  FCFLAGS := $(subst -fbounds-check,,$(FCFLAGS))
-#espcpl.o:  FCFLAGS := $(subst -fbounds-check,,$(FCFLAGS))
-

@@ -41,6 +41,7 @@
 ! 14-May-2008  Alan Geer                  Remove YOMCST dependency for pi
 ! 11-Jul-2008  Alan Geer                  Superobbing version
 ! 17-Apr-2010  R. El Khatib               dynamic allocation for bufr arrays
+! 21-Oct-2010  Sean Healy                 Changes for use with GPSRO 
 
 !--------------------------------------------------------------------------
 
@@ -169,7 +170,7 @@ INTEGER (KIND=JPIM) :: IINST, IK, IRET, I_MESSAGE, I_USEDLEN, I_IN, I_OUT
 INTEGER (KIND=JPIM) :: NOBS, IEL, ITIMESLOT, IGRIB_LAT, IGRIB_LON
 INTEGER (KIND=JPIM) :: IKEPT, ITOTAL, I_SUBSET, IGGRID
 INTEGER (KIND=JPIM) :: IRPTR, IWPTR
-INTEGER (KIND=JPIM) :: IIDLOC, IID
+INTEGER (KIND=JPIM) :: IIDLOC, IID,kk
 REAL (KIND=JPRB)    :: ZLON, ZDTOR, ZPI 
 LOGICAL             :: LDONE
 
@@ -194,6 +195,8 @@ DO IINST = 1, KNINST
   CALL PBOPEN (IRPTR, TRIM(CDINST (IINST)), 'R',IRET)
   IF ( KMODE == ICOPY .AND. IRET >= 0) THEN
     CALL PBOPEN (IWPTR, TRIM(CDINST (IINST)) // '.thinned','W',IRET)
+    
+    
   ENDIF
   IF(IRET == -1) STOP 'OPEN FAILED'
   IF(IRET == -2) STOP 'Invalid file name'
@@ -219,9 +222,9 @@ DO IINST = 1, KNINST
     
     ITOTAL = ITOTAL + NOBS
 
-    ! Find lon, lat and time array positions within the expanded BUFR data
+     ! Find lon, lat and time array positions within the expanded BUFR data
     CALL FIND_LOCATION(YLLOC)
-
+    
     ! Find satellite ID location in BUFR data
     IIDLOC = FIND_DESCRIPTOR ('SATELLITE IDENTIFIER')
 
@@ -402,12 +405,14 @@ ENDIF
 ! Extract whole bufr message
 CALL BUFREX (KBUFL, KBUFF, KSUP, KSEC0, KSEC1, KSEC2, KSEC3, KSEC4,&
           & IEL, CNAMES, CUNITS, KVALS, VALUES, CVALS, IRET)
+	  
 IF (IRET /= 0) THEN
   WRITE(NULERR,'(A,I0)') 'Error extracting bufr message (BUFREX): ',IRET
   RETURN
 ENDIF
 
 CALL BUSEL (KTDLEN, KTDLST, KTDEXL, KTDEXP, IRET)
+
 IF (IRET /= 0) THEN
   WRITE(NULERR,'(A,I0)') 'Error extracting bufr message (BUSEL): ',IRET
   RETURN
@@ -443,7 +448,7 @@ SUBROUTINE WRITE_MESSAGE(IWPTR, KNOBS, K_USEDLEN, PVALUES)
 USE PARKIND1,        ONLY: JPIM, JPRB
 USE BUFR_MODULE,     ONLY: KVALS, KBUFL, KSEC0, KSEC1, KSEC2, KSEC3, &
      &   KSEC4, CVALS, KTDLEN, KTDLST, KDATA, KBUFR
-USE MOD_GRID_SCREEN, ONLY: KDLEN
+USE MOD_GRID_SCREEN, ONLY: KDLEN,KDLEN_GPSRO,KGPSRO_BSTYPE,KGPSRO_NUM
 USE YOMLUN_IFSAUX,   ONLY: NULERR 
 
 IMPLICIT NONE
@@ -451,11 +456,48 @@ IMPLICIT NONE
 INTEGER (KIND=JPIM), INTENT(IN) :: IWPTR, KNOBS, K_USEDLEN
 REAL    (KIND=JPRB), INTENT(IN) :: PVALUES( KNOBS*K_USEDLEN )
 
-INTEGER (KIND=JPIM) :: IERR
+INTEGER (KIND=JPIM) :: IERR,IDLEN
+INTEGER (KIND=JPIM) :: i,j
+
 
 KSEC3 (3) = KNOBS
+
+IDLEN = KDLEN ! default value
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+! if a GPSRO observation use different IDLEN and KDATA array 
+! Check the BUFR subtype
+!
+
+IF (KSEC1(7) == KGPSRO_BSTYPE) THEN
+
+! defines the used elements of the KDATA array
+
+   IDLEN = KDLEN_GPSRO
+!
+! fills in the appropriate elements of KDATA for GPSRO
+!  
+   KDATA(1)=NINT(PVALUES(KGPSRO_NUM))
+
+   j=1
+   DO i=1,NINT(PVALUES(KGPSRO_NUM))
+      j=j+1
+      KDATA(j)=1
+   ENDDO
+   j=j+1
+   KDATA(j)=NINT(PVALUES(KGPSRO_NUM))*7+KGPSRO_NUM
+   j=j+1
+   KDATA(j)=NINT(PVALUES(KGPSRO_NUM))
+   j=j+1
+   KDATA(j)=NINT(PVALUES(KGPSRO_NUM))
+
+ENDIF
+!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+
 CALL BUFREN  (KSEC0, KSEC1, KSEC2, KSEC3, KSEC4,&
-          &  KTDLEN, KTDLST, KDLEN, KDATA, K_USEDLEN,&
+          &  KTDLEN, KTDLST, IDLEN, KDATA, K_USEDLEN,&
           &  KVALS, PVALUES, CVALS, KBUFL, KBUFR, IERR) 
 IF (IERR /= 0) THEN
   WRITE(NULERR,'(A,I0)') 'BUFR_PRESCREEN: Encoding BUFR failed in BUFREN code: ',IERR

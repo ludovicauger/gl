@@ -9,6 +9,7 @@
 #                         anyway, and external users will probably never
 #                         use it.
 # 10-Jun-2009 J. de Kloe  added exception for the input_data directory
+# 13-Dec-2010 J. de Kloe  excluded groundtrack directory
 
 # first create the symlink in the current dir
 ln -sf Makefile.aeolus Makefile
@@ -16,7 +17,7 @@ ln -sf Makefile.aeolus Makefile
 # traverse all subdirs, and make a symlink
 # from Makefile.aeolus to Makefile
 
-set SUBDIRS = `ls -F -1 | egrep "./" | grep -v CVS | grep -v lost+found | grep -v input_rpt | grep -v input_data | grep -v "Matlab_Tools" | grep -v "Test/" | grep -v ee_cfi_software | grep -v TempObjectsDir | grep -v Scripts | grep -v schemas | grep -v Python_Tools | cut -d/ -f1`
+set SUBDIRS = `ls -F -1 | egrep "./" | grep -v CVS | grep -v lost+found | grep -v input_rpt | grep -v input_data | grep -v "Matlab_Tools" | grep -v "Test/" | grep -v ee_cfi_software | grep -v TempObjectsDir | grep -v Scripts | grep -v schemas | grep -v Python_Tools | grep -v groundtrack | cut -d/ -f1`
 set CurrentDir = `pwd`
 
 foreach SUBDIR (${SUBDIRS})

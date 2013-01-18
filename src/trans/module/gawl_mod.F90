@@ -56,8 +56,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE CPLEDN_MOD      ,ONLY : CPLEDN
 
 !     ------------------------------------------------------------------
+
 IMPLICIT NONE
-!
+
 INTEGER(KIND=JPIM),INTENT(IN)  :: KN
 REAL(KIND=JPRB),INTENT(IN)     :: PFN(0:KN/2)
 REAL(KIND=JPRB),INTENT(INOUT)  :: PL

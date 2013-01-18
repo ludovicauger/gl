@@ -1,7 +1,7 @@
 SUBROUTINE LARCINHA( &
  ! --- INPUT ---------------------------------------------------------
- & KST,KPROF,KHVI,KSTABUF,KTIP,KROT,PLSDEPI,&
- & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
+ & KST,KPROF,YDSL,KHVI,KSTABUF,KTIP,KROT,PLSDEPI,&
+ & YDGSGEOM,YDCSGEOM,&
  & PSCO,PLEV,PKAPPA,PKAPPAM,PKAPPAH,&
  ! --- OUTPUT --------------------------------------------------------
  & KL0H,PLSCAWH,PRSCAWH)
@@ -36,6 +36,7 @@ SUBROUTINE LARCINHA( &
 !        INPUT:
 !          KST     - first element of arrays where computations are performed.
 !          KPROF   - depth of work.
+!          YDSL    - SL_STRUCT definition
 !          KHVI    - 1/0: Cubic Hermite vertical interpolations are needed/not needed.
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
@@ -48,12 +49,8 @@ SUBROUTINE LARCINHA( &
 !                    of the wind displacement matrix.
 !                    KROT=0: no computation.
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
-!          PCOLON  - cosine of the grid-point longitude on the computational sphere.
-!          PSILON  - sine of the grid-point longitude on the computational sphere.
-!          PGEMU   - sine of the grid-point geographical latitude.
-!          PGSQM2  - cosine of the grid-point geographical latitude.
-!          PGECLO  - cosine of the grid-point geographical longitude.
-!          PGESLO  - sine of the grid-point geographical longitude.
+!          YDGSGEOM- grid point geometry.
+!          YDCSGEOM- computational sphere geometry.
 !          PSCO    - information about geographic position of interpol. point.
 !          PLEV    - vertical coordinate of the interpolation point at full levels.
 !          PKAPPA  - kappa function ("coefficient of SLHD") based on the
@@ -107,6 +104,8 @@ SUBROUTINE LARCINHA( &
 !   K. Yessad (Aug 2009): use RIPI, RSLD
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !   F. Vana 21-Feb-2011: horizontal turbulence
+!   G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
+!   G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM, TCSGEOM and TCSGLEG
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -116,14 +115,14 @@ USE YOMCST    , ONLY : RPI
 USE YOMCT0    , ONLY : LRPLANE
 USE YOMDIM    , ONLY : NFLEVG   ,NPROMA   ,NFLSA    ,NFLEN    ,NDGSAH   ,&
  & NDGENH   ,NDLUNG   ,NDLUXG   ,NDGUNG   ,NDGUXG   ,NRLEVX
-USE YOMDYNA   , ONLY : LSLHD    ,LSLHDQUAD,L3DTURB
+USE YOMDYNA   , ONLY : LSLHD    ,LSLHDQUAD,LSLHD_OLD,L3DTURB
 USE YOMDYN    , ONLY : NSPLTHOI ,NSLDIMK
-USE YOMLEG    , ONLY : RLATI    ,RIPI     ,RSLD     ,RSLDW    ,R3DTW
-USE YOMGEM    , ONLY : VETAH    ,VETAF    ,VCUICOH  ,VSLDH    ,VSLDWH   ,&
- & NVAUTH   ,NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,R4JP     ,RC2P1    ,&
- & RC2M1    ,VRLEVX
+USE YOMLEG    , ONLY : YRCSGLEG ,RIPI     ,RSLD     ,RSLDW    ,R3DTW
+USE YOMGEM    , ONLY : TCSGEOM  ,YRVETA   ,YRVSLETA ,&
+ & NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,R4JP     ,RC2P1    ,RC2M1
+USE YOMGC     , ONLY : TGSGEOM
 USE YOMLUN    , ONLY : NULOUT
-USE YOMMP     , ONLY : NASLB1
+USE EINT_MOD  , ONLY : SL_STRUCT
 USE INTDYN_MOD, ONLY : YYTCCO   ,YYTSCO   ,YYTRSCAWH,YYTLSCAWH
 
 !     ------------------------------------------------------------------
@@ -132,17 +131,14 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
+TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KHVI 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(NDGSAH:NDGENH) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTIP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KROT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(NDGSAH:NDGENH)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(NPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(NPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(NPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(NPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(NPROMA)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(NPROMA)
+TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
+TYPE(TCSGEOM)     ,INTENT(IN)    :: YDCSGEOM
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCO(NPROMA,NFLEVG,YYTSCO%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLEV(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA(NPROMA,NFLEVG)
@@ -219,8 +215,8 @@ IF ( IWIS /= 103 ) THEN
   IWIS = 103
 ENDIF
 
-ZVETAON=VETAH(0)
-ZVETAOX=VETAH(NFLEVG)
+ZVETAON=YRVETA%VETAH(0)
+ZVETAOX=YRVETA%VETAH(NFLEVG)
 
 ISPLTHOI=NSPLTHOI
 LL3DTURB=L3DTURB
@@ -258,7 +254,7 @@ IF (LRPLANE) THEN
   !    properties if used for this purpose.
   !    Currently this average is done using a linear interpolation in eta.
   DO JLEV=1,NFLEVG-1
-    ZWEI(JLEV)=(VETAH(JLEV)-VETAF(JLEV))/(VETAF(JLEV+1)-VETAF(JLEV))
+    ZWEI(JLEV)=(YRVETA%VETAH(JLEV)-YRVETA%VETAF(JLEV))/(YRVETA%VETAF(JLEV+1)-YRVETA%VETAF(JLEV))
   ENDDO
   !! ZWEI(1:NFLEVG)=0.5_JPRB
 
@@ -290,13 +286,13 @@ IF (LRPLANE) THEN
 
   CALL ELASCAW( &
    ! --- INPUT ----------------------------------------------------------------
-   & NASLB1,NPROMA,IDIMK,KST,KPROF,0,NFLEVG,NDGSAH,NDGENH,&
+   & YDSL,NPROMA,IDIMK,KST,KPROF,0,NFLEVG,NDGSAH,NDGENH,&
    & NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
    & NFLSA,NFLEN,KSTABUF,IWIS,IHOR,KHVI,&
-   & LSLHD,LSLHDQUAD,LL3DTURB,ISPLTHOI,&
+   & LSLHD,LSLHDQUAD,LSLHD_OLD,LL3DTURB,ISPLTHOI,&
    & ZCOSCOH,ZSINCOH,ZLEVH,&
-   & VETAF,VETAH,NVAUTH,&
-   & VCUICOH,VSLDH,VSLDWH,NRLEVX,VRLEVX,PKAPPA,PKAPPAM,PKAPPAH,&
+   & YRVETA%VETAF,YRVETA%VETAH,YRVSLETA%NVAUTH,&
+   & YRVSLETA%VCUICOH,YRVSLETA%VSLDH,YRVSLETA%VSLDWH,NRLEVX,YRVSLETA%VRLEVX,PKAPPA,PKAPPAM,PKAPPAH,&
    ! --- OUTPUT ---------------------------------------------------------------
    & PLSCAWH(1,0,YYTLSCAWH%M_WDLAT),PRSCAWH(1,0,YYTRSCAWH%M_WCLA(1)),PRSCAWH(1,0,YYTRSCAWH%M_WCLASLD(1)),&
    & PLSCAWH(1,0,YYTLSCAWH%M_WDLO),PRSCAWH(1,0,YYTRSCAWH%M_WCLO(1)),PRSCAWH(1,0,YYTRSCAWH%M_WCLOSLD(1)),&
@@ -309,8 +305,7 @@ ELSE
 
   CALL LARCHE(NPROMA,KST,KPROF,NFLEVG,&
    & NSTTYP,ZDSTRET,RC2M1,RC2P1,RPI,ZDEPI,&
-   & RLOCEN,RMUCEN,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
-   & PSCO,KROT,ZCCO)
+   & RLOCEN,RMUCEN,YDGSGEOM,YDCSGEOM,PSCO,KROT,ZCCO)
 
   ! * compute half level ZLONH, ZLATH, ZLEVH:
 
@@ -337,7 +332,7 @@ ELSE
   !    on the computational sphere).
     
   DO JLEV=1,NFLEVG-1
-    ZWEI(JLEV)=(VETAH(JLEV)-VETAF(JLEV))/(VETAF(JLEV+1)-VETAF(JLEV))
+    ZWEI(JLEV)=(YRVETA%VETAH(JLEV)-YRVETA%VETAF(JLEV))/(YRVETA%VETAF(JLEV+1)-YRVETA%VETAF(JLEV))
   ENDDO
   !! ZWEI(1:NFLEVG)=0.5_JPRB
 
@@ -378,14 +373,14 @@ ELSE
 
   CALL LASCAW(&
    ! --- INPUT ----------------------------------------------------------------
-   & NASLB1,NPROMA,IDIMK,KST,KPROF,0,NFLEVG,NDGSAH,NDGENH,&
+   & YDSL,NPROMA,IDIMK,KST,KPROF,0,NFLEVG,NDGSAH,NDGENH,&
    & NFLSA,KSTABUF,IWIS,IHOR,KHVI,&
-   & LSLHD,LSLHDQUAD,LL3DTURB,ISPLTHOI,&
-   & R4JP,ZPIS2,PLSDEPI,RLATI(NDGSAH),&
+   & LSLHD,LSLHDQUAD,LSLHD_OLD,LL3DTURB,ISPLTHOI,&
+   & R4JP,ZPIS2,PLSDEPI,YRCSGLEG%RLATI(NDGSAH:),&
    & RIPI(NDGSAH:NDGENH,1:3),RSLD(NDGSAH:NDGENH,1:3),RSLDW(1,1,NDGSAH),R3DTW(1,1,NDGSAH),&
    & ZLONH,ZLATH,ZLEVH,&
-   & VETAF,VETAH,NVAUTH,&
-   & VCUICOH,VSLDH,VSLDWH,NRLEVX,VRLEVX,PKAPPA,PKAPPAM,PKAPPAH,&
+   & YRVETA%VETAF,YRVETA%VETAH,YRVSLETA%NVAUTH,&
+   & YRVSLETA%VCUICOH,YRVSLETA%VSLDH,YRVSLETA%VSLDWH,NRLEVX,YRVSLETA%VRLEVX,PKAPPA,PKAPPAM,PKAPPAH,&
    ! --- OUTPUT ---------------------------------------------------------------
    & PLSCAWH(1,0,YYTLSCAWH%M_WDLAT),PRSCAWH(1,0,YYTRSCAWH%M_WCLA(1)),PRSCAWH(1,0,YYTRSCAWH%M_WCLASLD(1)),&
    & PLSCAWH(1,0,YYTLSCAWH%M_WDLO),PRSCAWH(1,0,YYTRSCAWH%M_WCLO(1)),PRSCAWH(1,0,YYTRSCAWH%M_WCLOSLD(1)),&

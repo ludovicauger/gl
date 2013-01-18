@@ -130,11 +130,24 @@ ELSEIF (KSCAN == 6) THEN
   CDVFP='K'
   IF (CDFMT == 'MODEL') THEN
     CDHFP='0'
-  ELSE
+  ELSE 
     CDHFP='A'
   ENDIF
-  CDLFP='0'
+  CDLFP='0' 
   CDWFP='K'
+ELSEIF (KSCAN == 7) THEN
+!        Post-processing on Flight levels :
+  CDVFP='F'
+  IF (CDFMT == 'MODEL') THEN
+    CDVFP='F'
+    CDHFP='0'
+    CDLFP='0'
+  ELSE
+    CDVFP='M'
+    CDHFP='I'
+    CDLFP='L'
+  ENDIF
+  CDWFP='H'
 ELSE
   CALL ABOR1 ('UNKNOWN VERTICAL LEVEL TYPE OF POST-PROCESSING !')
 ENDIF

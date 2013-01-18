@@ -192,8 +192,9 @@ IF (LNAM_READ) THEN
  !      
  CALL DEFAULT_TEB(CZ0H,XTSTEP,XOUT_TSTEP)
  CALL DEFAULT_CH_DEP(CCH_DRY_DEP)
- CALL DEFAULT_DIAG_TEB(N2M,LSURF_BUDGET,LSURF_MISC_BUDGET,LSURF_BUDGETC,LPGD,     &
-                         LPGD_FIX,LRAD_BUDGET,XDIAG_TSTEP,LRESET_BUDGETC)  
+ CALL DEFAULT_DIAG_TEB(N2M,LSURF_BUDGET,L2M_MIN_ZS,LRAD_BUDGET,LCOEF,LSURF_VARS, &
+                       LSURF_MISC_BUDGET,LSURF_BUDGETC,LRESET_BUDGETC,           &
+                       LPGD,LPGD_FIX,XDIAG_TSTEP)  
 !
 !
 ENDIF
@@ -255,14 +256,37 @@ CALL READ_COVER_GARDEN(HPROGRAM,LGARDEN)
 CALL READ_PGD_TEB_n(HPROGRAM)
 !
 CALL END_IO_SURF_n(HPROGRAM)
+!
+!*      4.      Case of Urban green areas
+!               -------------------------
+!
+ILU = SIZE(XCOVER,1)
+!
+IF (HINIT/='PGD') THEN
+  ALLOCATE(XGARDEN      (ILU))
+  XGARDEN(:) = 0.
+  CALL CONVERT_PATCH_TEB(XCOVER, PGARDEN=XGARDEN  )
+ENDIF
+!
+IF (LGARDEN) THEN     
+ CALL INIT_TEB_GARDEN_n(HPROGRAM,HINIT,KI,KSV,KSW,HSV,PCO2,PRHOA,    &
+                          PSW_BANDS,ZDIR_ALB_GARDEN,ZSCA_ALB_GARDEN, &
+                          ZEMIS_GARDEN,ZTS_GARDEN,                   &
+                          HATMFILE,HATMFILETYPE,HTEST                )  
+ELSE
+  ZEMIS_GARDEN  = XUNDEF
+  ZTS_GARDEN    = XUNDEF
+ENDIF
+!
+IF (HINIT=='PGD') THEN
+  IF (LHOOK) CALL DR_HOOK('INIT_TEB_N',1,ZHOOK_HANDLE)
+  RETURN
+END IF
 CALL SET_SURFEX_FILEIN(HPROGRAM,'PREP') ! restore input file name
 !
 !-----------------------------------------------------------------------------------------------------
 ! END READ PGD FILE
 !-----------------------------------------------------------------------------------------------------
-!
-ILU = SIZE(XCOVER,1)
-!
 !
 !*       3.     Physiographic data fields from land cover:
 !               -----------------------------------------
@@ -275,7 +299,6 @@ ALLOCATE(XEMIS_ROAD   (ILU))
 ALLOCATE(XALB_WALL    (ILU))
 ALLOCATE(XEMIS_WALL   (ILU))
 ALLOCATE(XBLD         (ILU))
-ALLOCATE(XGARDEN      (ILU))
 ALLOCATE(XVEG_ROOF    (ILU))
 ALLOCATE(XROAD        (ILU))
 ALLOCATE(XBLD_HEIGHT  (ILU))
@@ -295,7 +318,6 @@ ALLOCATE(XHC_WALL     (ILU,NWALL_LAYER))
 ALLOCATE(XTC_WALL     (ILU,NWALL_LAYER))
 ALLOCATE(XD_WALL      (ILU,NWALL_LAYER))
 !
-XGARDEN(:) = 0.
 XROAD  (:) = 0.
 !
 CALL CONVERT_PATCH_TEB(XCOVER,       &
@@ -310,28 +332,11 @@ CALL CONVERT_PATCH_TEB(XCOVER,       &
                       PEMIS_WALL=XEMIS_WALL,PHC_WALL=XHC_WALL,PTC_WALL=XTC_WALL, &
                       PD_WALL=XD_WALL,                    &
                       PBLD_HEIGHT=XBLD_HEIGHT,            &
-                      PWALL_O_HOR=XWALL_O_HOR,PBLD=XBLD,  &
-                      PGARDEN=XGARDEN, PVEG_ROOF=XVEG_ROOF, &
+                      PWALL_O_HOR=XWALL_O_HOR,PBLD=XBLD, PVEG_ROOF=XVEG_ROOF, &
                       PH_TRAFFIC=XH_TRAFFIC, PLE_TRAFFIC=XLE_TRAFFIC,          &
                       PH_INDUSTRY=XH_INDUSTRY, PLE_INDUSTRY=XLE_INDUSTRY  )
 !
-!
-!*      4.      Case of Urban green areas
-!               -------------------------
-!
-!
-IF (LGARDEN) THEN
- CALL INIT_TEB_GARDEN_n(HPROGRAM,HINIT,KI,KSV,KSW,HSV,PCO2,PRHOA,  &
-                          PSW_BANDS,ZDIR_ALB_GARDEN,ZSCA_ALB_GARDEN, &
-                          ZEMIS_GARDEN,ZTS_GARDEN,                   &
-                          HATMFILE,HATMFILETYPE,HTEST                )  
-ELSE
-  ZEMIS_GARDEN  = XUNDEF
-  ZTS_GARDEN    = XUNDEF
-ENDIF
-!
 !-------------------------------------------------------------------------------
-!
 !
 XROAD      (:) = 1.-(XGARDEN(:)+XBLD(:))
 !

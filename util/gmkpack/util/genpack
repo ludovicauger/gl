@@ -7,7 +7,7 @@
 #    Purpose : to get the genesis of the current pack
 #    -------   
 #
-#    Usage :  genpack
+#    Usage :  genpack [packname]
 #    -----           
 #
 ########################################################################
@@ -20,14 +20,19 @@ else
   GMKROOT=$(dirname $(dirname $(which gmkpack | awk '{print $NF}')))
 fi
 
+if [ "$1" ] ; then
+  DIRNAME=$1
+else
+  DIRNAME="."
+fi
 # Find whether we are inside a pack or not : test the presence of directory .gmkfile:
-if [ -d .gmkfile ] ; then
-  export TARGET_PACK=$PWD
-  GENFILE=$($GMKROOT/util/readpack GMK_GENESIS | cut -d '"' -f2)
-elif [ -f .genesis ] ; then
+if [ -d ${DIRNAME}/.gmkfile ] ; then
+  export TARGET_PACK=$PWD/${DIRNAME}
+  GENFILE=${DIRNAME}/$($GMKROOT/util/readpack GMK_GENESIS | cut -d '"' -f2)
+elif [ -f ${DIRNAME}/.genesis ] ; then
 # another chance for older packs:
   GENFILE=.genesis
-elif [ -f genesis ] ; then
+elif [ -f ${DIRNAME}/genesis ] ; then
 # another chance for oldest packs:
   GENFILE=genesis
 else

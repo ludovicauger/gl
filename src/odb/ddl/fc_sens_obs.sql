@@ -5,7 +5,7 @@
 //
 
 CREATE VIEW fc_sens_obs AS
-  SELECT seqno, entryno, distribtype, fc_sens_obs
+  SELECT seqno, entryno, fc_sens_obs
     FROM hdr,body
     WHERE datum_status.passive@body=0
 ;

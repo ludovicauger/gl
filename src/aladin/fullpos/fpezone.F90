@@ -211,17 +211,10 @@ DO JCH=1,ICHUNKS
       IF (LDBIP(IFLDA)) THEN
         IND1=1
         DO JDOM=1,NFPDOM
-          IF(LNOEXTZ) THEN
-            IFPGUX=NFPGUX
-            IFPLUX=NFPLUX
-          ELSE
-            IFPGUX=NLAT(JDOM)
-            IFPLUX=NLON(JDOM)
-          ENDIF
-          DO JLAT=1,IFPGUX
+          DO JLAT=1,NLAT(JDOM)
             ISTART=1+NFPLUX*MIN(1,NFPGUX/JLAT)
-            DO JLON=ISTART,IFPLUX
-              IND=IPTR0(JDOM)-1 + (JLAT-1)*IFPLUX + JLON
+            DO JLON=ISTART,NLON(JDOM)
+              IND=IPTR0(JDOM)-1 + (JLAT-1)*NLON(JDOM) + JLON
               ZFIELDEG(IND1,JFIELD)=ZREAL(IND,JFIELD)
               IND1=IND1+1
             ENDDO

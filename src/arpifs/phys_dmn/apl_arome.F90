@@ -4,6 +4,7 @@ SUBROUTINE APL_AROME ( KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
  & KSGST, PDT, LDXFUMSE, PINDX, PINDY ,&
  & PGEMU,PGELAM,POROG,PGM,PMU0,PMU0M,PMU0N,PCLON, PSLON,PVO3ABC,PLSM,&
  & PAESEA , PAELAN , PAESOO , PAEDES , PAESUL, PAEVOL,&
+ & PGP2DSDT, &
  !---------------------------------------------------------------------
  ! - INPUT A M
  & PAPHIM,PAPHIFM,PAPRSM, PAPRSFM, PRDELPM, PDELPM, PTM, PQVM ,&
@@ -13,7 +14,6 @@ SUBROUTINE APL_AROME ( KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
  !---------------------------------------------------------------------
  !  - INOUT A S
  & PGPAR,PEMTD,PEMTU,PTRSO,&
-
  !  - OUT A S
  & PQLRAD, PQIRAD, PCLFS, PSIGS, &
  & PTENDT, PTENDR, PTENDU, PTENDV,PTENDW, PTENDTKE, PTENDEXT,&
@@ -92,7 +92,7 @@ SUBROUTINE APL_AROME ( KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 ! PAESUL     : SULFATE AEROSOLS  (IF LAEROSUL=.T.)
 ! PAEVOL     : AEROSOLS VOLCAN   (SI LAEROVOL=.T.)
 ! PAEVOL     : VOLCANO AEROSOLS  (IF LAEROVOL=.T.)
-
+! PGP2DSDT   : STOCHASTIC PHYSICS PATTERNS
 
 ! FIELDS WITH SUBSCRIPT M FOR TIME T-DT IN 3TL OR T IN 2TL
 
@@ -264,6 +264,7 @@ SUBROUTINE APL_AROME ( KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 !     S. Riette: 2011-10 : Modifications for DUAL-MF scheme (according to Wim de Rooy's apl_arome version)
 !                          Ice in EDKF
 !     Y. Seity : 2012-03 : add LMNHLEV option to revert/or not arrays for MesoNH parameterisations
+!     F. Bouttier: 2012-07 add SPPT stochastic physics
 !     End modifications
 !     --------------------------------------------------------------------------
 
@@ -309,6 +310,7 @@ USE YOMDIM   , ONLY : NPROMA,NDGUNG, NDGUXG, NDLUNG, NDLUXG
 USE YOMXFU   , ONLY : LXXDIAGH
 USE DDH_MIX, ONLY: ADD_FIELD_3D ! for new diag data flow
 USE YOMPHYDS , ONLY : NSFORC
+USE YOMSPSDT , ONLY : LSPSDT,YGPSDT
 
 !     --------------------------------------------------------------------------
 
@@ -344,6 +346,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAESOO(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAEDES(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAESUL(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAEVOL(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP2DSDT(KLON,YGPSDT%NG2D)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHIM(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHIFM(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRSM(KLON,0:KLEV) 
@@ -453,7 +456,6 @@ INTEGER(KIND=JPIM) :: ILM, IMH
 REAL(KIND=JPRB) :: ZDT, ZDT2, ZINVDT, ZINVG, ZRSCP, ZINVATM, Z_WMAX, Z_WMIN, ZB1
 REAL(KIND=JPRB) :: ZALBD(KLON,NSW), ZALBP(KLON,NSW),ZALB(KLON)
 REAL(KIND=JPRB) :: ZTSURF(KLON),ZQS(KLON), ZGZ0(KLON), ZGZ0H(KLON) 
-REAL(KIND=JPRB) :: ZFCLN(KLON)
 REAL(KIND=JPRB) :: ZQSAT(KLON,KLEV)
 REAL(KIND=JPRB) :: ZLH(KLON,KLEV), ZLSCPE(KLON,KLEV)
 REAL(KIND=JPRB) :: ZQW(KLON,KLEV), ZTW(KLON,KLEV), ZRH(KLON,KLEV)
@@ -478,6 +480,9 @@ REAL(KIND=JPRB) :: ZQCM(KLON,KLEV),ZQHM(KLON,KLEV), ZQHGM(KLON,KLEV)
 REAL(KIND=JPRB) :: ZQRM(KLON,KLEV), ZQSM(KLON,KLEV), ZQGM(KLON,KLEV)
 REAL(KIND=JPRB) :: ZCPM(KLON,KLEV), ZRHM(KLON,KLEV)
 REAL(KIND=JPRB) :: ZZI_APHIM(KLON,0:KLEV), ZZI_APHIFM(KLON,KLEV)
+! Stochastic physics pattern & dummy tendencies for calling sppten
+REAL(KIND=JPRB) :: ZMULNOISE(KLON,KLEV)
+REAL(KIND=JPRB) :: ZDUMMY(KLON,KLEV)
 ! POUR GROUND 
 REAL(KIND=JPRB) :: ZZSFSWDIR(KLON,NSW), ZZSFSWDIF(KLON,NSW)
 REAL(KIND=JPRB) :: ZTRSODIR (KLON,NSW), ZTRSODIF (KLON,NSW)
@@ -503,7 +508,7 @@ REAL(KIND=JPRB), DIMENSION (KLON,1,KLEV+2) :: ZTHVREFM  ! thetav de l etat
   ! (idem pour RHODREF)
 REAL(KIND=JPRB), DIMENSION (KLON,1,KLEV+2) :: ZZI_RHODREFM, ZZI_RHODJM, ZZI_RHO
 REAL(KIND=JPRB), DIMENSION (KLON,1,KLEV+2) :: ZZI_UM,ZZI_VM,ZZI_WM,&
-                & ZZI_US, ZZI_VS, ZZI_WS, ZZI_USAVE, ZZI_VSAVE, ZZI_WSAVE,&
+                & ZZI_US, ZZI_VS, ZZI_WS, ZZI_WSAVE,&
                 & ZZI_THLS, ZZI_RTS, ZZI_MFUS, ZZI_MFVS,&
                 & ZTENDU_TURB,ZTENDV_TURB,&
                 & ZTENDTHL_TURB,ZTENDRT_TURB
@@ -531,8 +536,6 @@ LOGICAL :: LLMSE
 LOGICAL :: LLMSE_PARAM
 LOGICAL :: LLMSE_DIAG
 INTEGER(KIND=JPIM), DIMENSION(KLON) :: ICLPH             !PBL top level
-LOGICAL :: LLD_NBLOCKTOT ! F par defaut, T pour traiter tous les blocs NPROMA
- ! dans un seul appel a aro_ground_param (comme dans surfext)
 REAL(KIND=JPRB),  DIMENSION(KLON,1,KLEV+2,NGFL_EXT):: ZZI_SVSAVE
 INTEGER (KIND=JPIM) :: IDAY,IYEAR,IMONTH
 REAL(KIND=JPRB), DIMENSION(KLON,KLEV,NSWB_MNH):: ZPIZA_DST !Single scattering
@@ -554,7 +557,7 @@ REAL(KIND=JPRB), DIMENSION (KLON,1,KLEV+2) :: ZFLXZTHVMF_SUM
 REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: ZMF_UP, ZTHETAL_UP, ZQT_UP, &
   &   ZQC_UP, ZQI_UP, ZU_UP, ZV_UP,ZTHTV_UP
 REAL(KIND=JPRB), DIMENSION (KLON) :: ZZSFTH,ZZSFRV,ZZSFU,ZZSFV
-INTEGER(KIND=JPIM) :: IDRAFT,JDRAFT,INDRAFT,JSPLIT
+INTEGER(KIND=JPIM) :: IDRAFT,JDRAFT,INDRAFT
 ! Updraft characteristics for Meso-NH world (input of ARO_SHALLOW_MF)
 REAL(KIND=JPRB), DIMENSION (KLON,1,KLEV+2)::ZZI_MF_UP,ZZI_THETAL_UP,ZZI_RT_UP,&
           &      ZZI_RC_UP,ZZI_RI_UP,ZZI_ZU_UP,ZZI_ZV_UP,ZZI_THETAV_UP,&
@@ -599,6 +602,7 @@ LOGICAL         :: LLAROME
 #include "aro_shallow_mf.h"
 #include "vdfhghthl.intfb.h"
 #include "aro_rainaero.h"
+#include "sppten.intfb.h"
 
 !     ------------------------------------------------------------------
 #include "surf_ideal_flux.intfb.h"
@@ -1396,7 +1400,7 @@ ENDIF
   ENDDO
         
   !modif de R et CP
-  ZQHGM=ZQHM+ZQGM
+  ZQHGM(KIDIA:KFDIA,:)=ZQHM(KIDIA:KFDIA,:)+ZQGM(KIDIA:KFDIA,:)
   CALL GPRCP(KLON,KIDIA,KFDIA,KLEV,&
    & PQ=ZQVM,PQI=ZQIM,PQL=ZQCM,&
    & PQR=ZQRM,PQS=ZQSM,PQG=ZQHGM,&
@@ -1689,7 +1693,7 @@ IF (LRAYFM) THEN
      & ZZSFSWDIR, ZZSFSWDIF,&
      & ZFSDNN, ZFSDNV,&
      & ZCTRSO, ZCEMTR, ZTRSOD,&
-     & ZTRSODIR, ZTRSODIF,& 
+     & ZTRSODIR, ZTRSODIF,&
      & ZPIZA_DST,ZCGA_DST,ZTAUREL_DST,ZAERINDS)
 
     !save SW surface fluxes
@@ -1891,7 +1895,7 @@ IF (LLMSE) THEN
   IF (LSURFEX_CRITICAL) THEN
 !$OMP CRITICAL (ARO_GROUND_PARAM_LOCK)
     IF (LLMSE_PARAM) &
-    CALL ARO_GROUND_PARAM( KBL,KGPCOMP,&
+     & CALL ARO_GROUND_PARAM( KBL,KGPCOMP,&
      & ILONMNH,KIDIA,KFDIA,   &
      & NRR,NSW,NGFL_EXT,NDGUNG, NDGUXG, NDLUNG, NDLUXG,LSURFEX_KFROM,&
      & LMPA,CCOUPLING,LDXFUMSE,&
@@ -1952,7 +1956,7 @@ IF (LLMSE) THEN
   ELSE
 
     IF (LLMSE_PARAM) &
-    CALL ARO_GROUND_PARAM( KBL,KGPCOMP,&
+     & CALL ARO_GROUND_PARAM( KBL,KGPCOMP,&
      & ILONMNH,KIDIA,KFDIA,   &
      & NRR,NSW,NGFL_EXT,NDGUNG, NDGUXG, NDLUNG, NDLUXG,LSURFEX_KFROM,&
      & LMPA,CCOUPLING,LDXFUMSE,&
@@ -2001,7 +2005,7 @@ IF (LLMSE) THEN
      & ZQS(KIDIA:KFDIA),ZGZ0(KIDIA:KFDIA),ZGZ0H(KIDIA:KFDIA), &
      & PTCLS(KIDIA:KFDIA),PQCLS(KIDIA:KFDIA),PHUCLS(KIDIA:KFDIA), &
      & PUCLS(KIDIA:KFDIA),PVCLS(KIDIA:KFDIA), &
-     & PFCLL(KIDIA:KFDIA,1),PFCLN(KIDIA:KFDIA,1), & 
+     & PFCLL(KIDIA:KFDIA,1),PFCLN(KIDIA:KFDIA,1), &
      & PFEVL(KIDIA:KFDIA,1),PFEVN(KIDIA:KFDIA,1), &
      & ZSSO_STDEV(KIDIA:KFDIA,1), ZTWSNOW(KIDIA:KFDIA,1),&
      & ZBUDTH(KIDIA:KFDIA), ZBUDSO(KIDIA:KFDIA), &
@@ -2134,17 +2138,17 @@ IF (LMFSHAL) THEN
       ENDDO
     ENDDO
     DO JLON = KIDIA,KFDIA
-      ZZI_MF_UP(JLON,1,IKU) = ZMF_UP(JLON,IKE,JDRAFT)
-      ZZI_ZU_UP(JLON,1,IKU) = ZU_UP(JLON,IKE,JDRAFT)
-      ZZI_ZV_UP(JLON,1,IKU) = ZV_UP(JLON,IKE,JDRAFT)
-      ZZI_THETAL_UP(JLON,1,IKU) = ZTHETAL_UP(JLON,IKE,JDRAFT)
-      ZZI_THETAV_UP(JLON,1,IKU) = ZTHTV_UP(JLON,IKE,JDRAFT)
-      ZZI_RT_UP(JLON,1,IKU)  = ZQT_UP(JLON,IKE,JDRAFT)/ &
-       &                         (1.-ZQT_UP(JLON,IKE,JDRAFT))
-      ZZI_RC_UP(JLON,1,IKU)  = ZQC_UP(JLON,IKE,JDRAFT) / &
-       &                         (1.-ZQT_UP(JLON,IKE,JDRAFT))
-      ZZI_RI_UP(JLON,1,IKU)  = ZQI_UP(JLON,IKE,JDRAFT)/ &
-       &                         (1.-ZQT_UP(JLON,IKE,JDRAFT))
+      ZZI_MF_UP(JLON,1,IKU) = ZMF_UP(JLON,0,JDRAFT)
+      ZZI_ZU_UP(JLON,1,IKU) = ZU_UP(JLON,0,JDRAFT)
+      ZZI_ZV_UP(JLON,1,IKU) = ZV_UP(JLON,0,JDRAFT)
+      ZZI_THETAL_UP(JLON,1,IKU) = ZTHETAL_UP(JLON,0,JDRAFT)
+      ZZI_THETAV_UP(JLON,1,IKU) = ZTHTV_UP(JLON,0,JDRAFT)
+      ZZI_RT_UP(JLON,1,IKU)  = ZQT_UP(JLON,0,JDRAFT)/ &
+       &                         (1.-ZQT_UP(JLON,0,JDRAFT))
+      ZZI_RC_UP(JLON,1,IKU)  = ZQC_UP(JLON,0,JDRAFT) / &
+       &                         (1.-ZQT_UP(JLON,0,JDRAFT))
+      ZZI_RI_UP(JLON,1,IKU)  = ZQI_UP(JLON,0,JDRAFT)/ &
+       &                         (1.-ZQT_UP(JLON,0,JDRAFT))
       ZZI_MF_UP(JLON,1,IKA) = ZZI_MF_UP(JLON,1,IKB)
       ZZI_ZU_UP(JLON,1,IKA) = ZZI_ZU_UP(JLON,1,IKB)
       ZZI_ZV_UP(JLON,1,IKA) = ZZI_ZV_UP(JLON,1,IKB)
@@ -2159,12 +2163,12 @@ IF (LMFSHAL) THEN
   ENDIF
   IF(MOD(KSTEP+1,NPRINTFR)==0) THEN
     WRITE(NULOUT,*)"apres surface zsfth zsfrv",ZSFTH(NPTP,1),ZSFRV(NPTP,1)
-  ENDIF  
+  ENDIF
+
 
   ZRC_MF = 0.0_JPRB
   ZRI_MF = 0.0_JPRB
   ZCF_MF = 0.0_JPRB
-  ZFLXZTHVMF = 0.0_JPRB
 
   CALL ARO_SHALLOW_MF (KKL=IKL, KLON=ILONMNH,KLEV=KLEV,KRR=NRR,KRRL=NRRL,      &
    & KRRI=NRRI,KSV=NGFL_EXT,HMF_UPDRAFT=CMF_UPDRAFT, HMF_CLOUD=CMF_CLOUD,      &
@@ -2209,7 +2213,7 @@ ENDIF
 ZZI_US=ZZI_US+ZZI_MFUS
 ZZI_VS=ZZI_VS+ZZI_MFVS
 ZZI_THS=ZZI_THS+ZZI_THLS
-ZZI_RS(:,1,:,1)=ZZI_RS(:,1,:,1)+ZZI_RTS(:,1,:)
+ZZI_RS(KIDIA:KFDIA,1,:,1)=ZZI_RS(KIDIA:KFDIA,1,:,1)+ZZI_RTS(KIDIA:KFDIA,1,:)
 
   !calcul de tendance et inversion des niveaux pour le vent horizontal
   DO JLEV = IKTB,IKTE
@@ -2450,9 +2454,6 @@ IF (LMICRO) THEN
     ZACPRS(JLON,1)=0.5_JPRB*ZACPRS(JLON,1)
     ZACPRG(JLON,1)=0.5_JPRB*ZACPRG(JLON,1)
   ENDDO
-
-  ZINPRR_NOTINCR=0.0_JPRB
-  ZINPRS_NOTINCR=0.0_JPRB
   
   CALL ARO_RAIN_ICE (IKA,IKU,IKL,ILONMNH,KLEV,NRR,KSTEP+1,NSPLITR,&
    & LOSUBG_COND, CSUBG_AUCV, LOSEDIC,CSEDIM,&
@@ -2608,14 +2609,30 @@ ENDDO
 
 ENDIF
 
+!    ------------------------------------------------------------------
+!     13 - STOCHASTIC PHYSICS : PERTURB TENDENCIES
+!     -----------------------------------------------------------------
+
+IF(LSPSDT) THEN
+  DO JLEV=1,KLEV
+    DO JLON=KIDIA,KFDIA
+      ZMULNOISE(JLON,JLEV)=PGP2DSDT(JLON,1)  ! Use a single 2D pattern for all levels
+      ZDUMMY(JLON,JLEV)=0.0_JPRB             ! Dummy nonphys tendency for compatibility with ecmwf stochphy
+    ENDDO
+  ENDDO
+
+  CALL SPPTEN (KIDIA,KFDIA,KLON,KLEV,PDT,     &  ! In: block indices, physics timestep
+       & PTM, PQVM, PCLFS, PAPRSFM, PAPRSM,   &  ! In: (T,Q,cloud) for supersatcheck, Pfull, Phalf
+       & ZDUMMY,ZDUMMY,ZDUMMY,ZDUMMY,         &  ! In: dummy nonphys tendencies
+       & ZMULNOISE,                           &  ! In: stochphy 3D random multiplicative pattern (less one)
+       & PTENDU,PTENDV,PTENDT,PTENDR(:,:,1) )    ! Inout: (u,v,t,qv) tendencies to perturb
+ENDIF
 
 !    ------------------------------------------------------------------
-!     13 - FINAL CALCULATIONS.
+!     14 - FINAL CALCULATIONS.
 !     --------------------------------------------------------------------
 
-
-
-!forcage pour declancher la ligne de grain 
+!forcage pour declencher la ligne de grain 
 IF (LSQUALL) THEN
   IF (LTWOTL) THEN
     ZDT2=2*ZDT
@@ -2714,7 +2731,7 @@ IF ( LWMOCLOUD ) THEN
     ENDDO
 
 ! Low clouds
-    DO JLEV=ILM+1,KLEV
+    DO JLEV=ILM+1,KLEV-1
       IF (LRNUMX.AND. (.NOT. LACPANMX).AND.JLEV  > ILM+1) THEN
         ZB1=(1.0_JPRB-MAX(PCLFS(JLON,JLEV),PCLFS(JLON,JLEV-1)))/(1.0_JPRB &
          & -PCLFS(JLON,JLEV-1))

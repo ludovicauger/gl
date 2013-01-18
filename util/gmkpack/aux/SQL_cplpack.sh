@@ -37,11 +37,6 @@ if [ "$branch" = "$GMKLOCAL" ] ; then
 else
   FLAGS="$ICS_CC $VccFlags"
 fi
-if [ $ICS_ECHO -le 2 ] ; then
-  ODBCplOpts="$ODB98NAME $ODBFLAGS $MACROS_CC -w -l"
-else
-  ODBCplOpts="$ODB98NAME $ODBFLAGS $MACROS_CC -V -w -l"
-fi
 PRECOMPILER="$(basename $ODB98NAME) $ODBFLAGS -w -l"
 
 for vob in $(cut -d "/" -f1 $1 | sort -u) ; do
@@ -49,7 +44,13 @@ for vob in $(cut -d "/" -f1 $1 | sort -u) ; do
   OPTVOB=GMK_CFLAGS_${VOBNAME}
 #  CplOpts="$FLAGS ${!OPTVOB}"
 # "${!OPTVOB}" is for bash on some advanced ksh ; typeset -n is not supported everywhere neither
-  CplOpts="$FLAGS $(env | grep "^${OPTVOB}=" | cut -d"=" -f2-)"
+  MORE_ODB_FLAGS="$(env | grep "^${OPTVOB}=" | cut -d"=" -f2-)"
+  if [ $ICS_ECHO -le 2 ] ; then
+    ODBCplOpts="$ODB98NAME $ODBFLAGS $MACROS_CC $MORE_ODB_FLAGS -w -l"
+  else
+    ODBCplOpts="$ODB98NAME $ODBFLAGS $MACROS_CC $MORE_ODB_FLAGS -V -w -l"
+  fi
+  CplOpts="$FLAGS $MORE_ODB_FLAGS"
   for file in $(grep "^${vob}/" $1) ; do
     base=$(basename $file)
     dir=$(dirname $file)
@@ -58,7 +59,7 @@ for vob in $(cut -d "/" -f1 $1 | sort -u) ; do
     label=$(echo $(basename $dir)| sed "s/^ddl\.//")
     obj=${label}_$(basename $base .sql).o
     list=$(basename $obj .o).$LIST_EXTENSION
-    echo "$PRECOMPILER $label || ${FLAGS} ${ICS_ECHO_INCDIR}${branch}/${file}"
+    echo "$PRECOMPILER $label || ${CplOpts} ${ICS_ECHO_INCDIR} ${branch}/${file}"
     \ln -s $MKTOP/$branch/$file $base
 #   Precompile:
     ddl_file=$(\ls -1t $MKTOP/*/$dir/${label}.ddl_ | head -1)

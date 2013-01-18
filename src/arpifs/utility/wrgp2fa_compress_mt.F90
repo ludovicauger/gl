@@ -1,6 +1,16 @@
 SUBROUTINE WRGP2FA_COMPRESS_MT (YDFA, KUNIT, LDNBPDG, KINBPDG, CDPREF, KLEV, CDSUFF, &
                               & PGPG, CDNOMA, KLNOMA, PGVALCO, KLONGD)
 
+!**** *WRGP2FA_COMPRESS_MT*  - Compress global grid-point fields;
+!                              This routine is called both by WRGP2FA (IO server not enabled),
+!                              and by the IO server itfself
+
+!     Author. 
+!     ------- 
+!      Philippe Marguinaud *METEO-FRANCE*
+!      Original : 01-01-2011
+
+
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 USE PARKIND1, ONLY : JPIM, JPRB
 USE FA_MOD,   ONLY : FA_COM

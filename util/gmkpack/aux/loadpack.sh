@@ -147,7 +147,7 @@ if [ ! -f $MKTOP/*/odb/lib/PREODB_static_init.c ] ; then
     ii=$(($ii+1))
     entry[$ii]=./_odb_glue.o
     echo glue bases $list_of_labels
-    export ODB_CC=$VCCNAME
+    export ODB_CC="$VCCNAME"
     $GMKROOT/aux/create_odbglue.sh $list_of_labels
   fi
 fi
@@ -364,9 +364,15 @@ echo $MYLOAD
 touch now
 sleep 1
 $MYLOAD 2> .stderr 1> .stdout
+ERR_LOAD=$?
 
 if [ ! -s a.out ] ; then
   cat .stderr .stdout 2>/dev/null
+  touch $ICS_ERROR
+elif [ $ERR_LOAD -ne 0 ] ; then
+  \rm a.out
+  cat .stderr .stdout 2>/dev/null
+  echo "Error status $ERR_LOAD has been returned by $(basename $(echo $MYLOAD | cut -d' ' -f1))"
   touch $ICS_ERROR
 elif  [ $ICS_ECHO -ge 2 ] || [ "$MY_MAP" ] ; then
   cat .stdout 2>/dev/null

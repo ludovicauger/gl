@@ -27,6 +27,7 @@ SUBROUTINE SULIMB
 !     Modifications
 !     -------------
 !        Y.Tremolet    29-May-2008 Print Jo table by bins
+!        A.Geer        29-Nov-2010 Event and status summary in JO diag table
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -36,11 +37,13 @@ USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMLIMB  , ONLY : Y_LIMBGRP_TABLE, NLIMBGRP,  &
   &  IRTLIMB_LIST, NRTLIMB_LIST, MSENSOR_MIPAS, MSENSOR_MLS, &
   &  MMETOP_1,MMETOP_2,MMETOP_3,MCHAMP,MTERRASARX,MGRACE_A,MGRACE_B, &
-  &  MCOSMIC_1,MCOSMIC_2,MCOSMIC_3,MCOSMIC_4,MCOSMIC_5,MCOSMIC_6
+  &  MCOSMIC_1,MCOSMIC_2,MCOSMIC_3,MCOSMIC_4,MCOSMIC_5,MCOSMIC_6, &
+  &  MTANDEMX,MPAZ,MOCEANSAT_2,MCNOFS,MCOMS_1,MCOMS_2,MSACC
 USE YOMANCS  , ONLY : NMDI
 USE YOMCOCTP , ONLY : NLIMB, CCMOOTP, NGPSRO, NLRAD
 USE YOMCT0   , ONLY : NPRINTLEV, LALLOPR
 USE YOMCOSJO , ONLY : JOT, NJOTTSZ, NJOTISZ, NPRTBINS
+USE YOMNMEV  , ONLY : NODEV1
 USE YOMDB
 
 IMPLICIT NONE
@@ -168,6 +171,8 @@ NJOTTSZ = NJOTTSZ + NLIMBGRP*NJOTISZ
 DO J=1,NLIMBGRP
   ALLOCATE(JOT(NLIMB)%jost(j)%cost (JPXVAR,NPRTBINS))
   ALLOCATE(JOT(NLIMB)%jost(j)%count(JPXVAR,NPRTBINS))
+  ALLOCATE(JOT(NLIMB)%jost(j)%countall(JPXVAR,NPRTBINS))
+  ALLOCATE(JOT(NLIMB)%jost(j)%event1(JPXVAR,NODEV1))
   ALLOCATE(JOT(NLIMB)%jost(j)%obimpact(JPXVAR,NPRTBINS))
 
   ICDTYP = Y_LIMBGRP_TABLE(J)%codetype
@@ -178,6 +183,9 @@ DO J=1,NLIMBGRP
   JOT(NLIMB)%jost(J)%bgerr(:)    = 0.0_JPRB
   JOT(NLIMB)%jost(J)%obimpact(:,:) = 0.0_JPRB
   JOT(NLIMB)%jost(J)%count(:,:)    = 0
+  JOT(NLIMB)%jost(J)%countall(:,:) = 0
+  JOT(NLIMB)%jost(J)%status(:,:)   = 0
+  JOT(NLIMB)%jost(J)%event1(:,:)   = 0
   JOT(NLIMB)%jost(J)%sname(1:32) = '                                '
   WRITE(JOT(NLIMB)%jost(J)%sname(12:16),'(I5)') Y_LIMBGRP_TABLE(J)%bufrsatid  
 
@@ -256,7 +264,16 @@ DO J=1,NLIMBGRP
       JOT(NLIMB)%jost(J)%sname(1:5)  = 'CHAMP'           
 
     CASE (MTERRASARX)
-      JOT(NLIMB)%jost(J)%sname(1:10)  = 'TERRASAR-X'
+      JOT(NLIMB)%jost(J)%sname(1:10) = 'TERRASAR-X'
+      
+    CASE (MTANDEMX)
+      JOT(NLIMB)%jost(J)%sname(1:8)  = 'TANDEM-X'
+
+    CASE (MPAZ)
+      JOT(NLIMB)%jost(J)%sname(1:3)  = 'PAZ'
+
+    CASE (MOCEANSAT_2)
+      JOT(NLIMB)%jost(J)%sname(1:10) = 'OCEANSAT-2'
 
     CASE (MGRACE_A)
       JOT(NLIMB)%jost(J)%sname(1:7)  = 'GRACE-A'           
@@ -280,7 +297,19 @@ DO J=1,NLIMBGRP
       JOT(NLIMB)%jost(J)%sname(1:8)  = 'COSMIC-5'           
 
     CASE (MCOSMIC_6)
-      JOT(NLIMB)%jost(J)%sname(1:8)  = 'COSMIC-6'           
+      JOT(NLIMB)%jost(J)%sname(1:8)  = 'COSMIC-6'
+      
+    CASE (MCNOFS)
+      JOT(NLIMB)%jost(J)%sname(1:6)  = 'C/NOFS'
+      
+    CASE (MCOMS_1)
+      JOT(NLIMB)%jost(J)%sname(1:6)  = 'COMS-1'
+                 
+    CASE (MCOMS_2)
+      JOT(NLIMB)%jost(J)%sname(1:6)  = 'COMS-2'
+      
+    CASE (MSACC)
+      JOT(NLIMB)%jost(J)%sname(1:5)  = 'SAC-C'
 
     CASE DEFAULT 
       JOT(NLIMB)%jost(J)%sname(1:5)  = 'GPSRO'

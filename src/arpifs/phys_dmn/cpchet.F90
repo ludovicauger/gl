@@ -28,7 +28,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-#ifdef DOC
 !**** *CPCHET
 
 !     Purpose.
@@ -86,8 +85,8 @@ IMPLICIT NONE
 !   2006-01-25 : F.Bouyssel : Introduction of PFPEVPL, PFPEVPN
 !   2006-06-01 : B. Sass : Modified call to CPTEND
 !   2009-08    : A. Alias Modified call to CPTEND (Humidity Mesopheric flux added)
+!   2011-06: M. Jerczynski - some cleaning to meet norms
 !----------------------------------------------------------------
-#endif
   
 ! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 

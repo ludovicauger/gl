@@ -1,6 +1,20 @@
  diff_module module has been initialised
  Verbosity settings in module diff_module is set to:
  ==> print everything
+ Test01: JUSTAWORD
+ Test02: PREPENDEDJUNKREALACC
+ Test03: R_E_A_L_A_C_C_
+ Test04: R_E_A_L_A_C_C_WITHJUNK
+ Test05: E_N_D_R_E_A_L_A_C_C_
+ Test06: E_N_D_R_E_A_L_A_C_C_WITHJUNK
+ Test07: R_E_A_L_A_B_S_A_C_C_
+ Test08: R_E_A_L_A_B_S_A_C_C_WITHJUNK
+ Test09: E_N_D_R_E_A_L_A_B_S_A_C_C_
+ Test10: E_N_D_R_E_A_L_A_B_S_A_C_C_WITHJUNK
+ Test11: D_I_F_F_T_O_O_L_I_G_N_O_R_E_
+ Test12: D_I_F_F_T_O_O_L_I_G_N_O_R_E_WITHJUNK
+ Test13: D_I_F_F_T_O_O_L_E_N_D_I_G_N_O_R_E_
+ Test14: D_I_F_F_T_O_O_L_E_N_D_I_G_N_O_R_E_WITHJUNK
  a '-' sign seems to be present inside this string
  a '+' sign seems to be present inside this string
  a '+' sign seems to be present inside this string

@@ -83,6 +83,10 @@ REAL (KIND = JPRB), INTENT(OUT) :: PI_H_FLK        (:)
 REAL (KIND = JPRB), INTENT(OUT) :: PI_INTM_0_H_FLK (:)
 REAL (KIND = JPRB), INTENT(OUT) :: PI_INTM_H_D_FLK (:)
 
+!  Local variables of type REAL
+REAL (KIND = JPRB):: ZDEPTH_W_MAX    ! Maximum lake depth allowed
+REAL (KIND = JPRB):: ZDEPTH_W_MIN    ! Minimum lake depth allowed
+REAL (KIND = JPRB):: ZDEPTH_W
 !  Local variables of type INTEGER
 INTEGER (KIND = JPIM) :: & ! Help variable(s)
   J,JPOINT                 ! DO loop index
@@ -91,9 +95,12 @@ INTEGER (KIND = JPIM) :: & ! Help variable(s)
 !  Start calculations
 !------------------------------------------------------------------------------
 
+ZDEPTH_W_MAX = 50.0_JPRB              ! Maximum lake depth simulated by FLAKE
+ZDEPTH_W_MIN =  2.0_JPRB              ! Minimum lake depth simulated by FLAKE
+
 DO JPOINT = KIDIA, KFDIA
   LAKEPOINT: IF (LDLAKEPOINT(JPOINT)) THEN ! The calculations are performed only for lake
-                                           ! points
+    ZDEPTH_W=MIN(ZDEPTH_W_MAX,MAX(ZDEPTH_W_MIN,PDEPTH_W(JPOINT)))
     IF(PH_ICE_P_FLK(JPOINT).GE.RH_ICE_MIN_FLK) THEN            ! Ice exists
       PI_ICE_FLK(JPOINT) = PI_ATM_FLK(JPOINT)
       PI_BOT_FLK(JPOINT) = 0._JPRB
@@ -124,7 +131,7 @@ DO JPOINT = KIDIA, KFDIA
     DO J=1, POPTICPAR_WATER%NBAND_OPTIC
       PI_BOT_FLK(JPOINT) = PI_BOT_FLK(JPOINT) +              & 
      & POPTICPAR_WATER%RFRAC_OPTIC(J)*                       &
-     & EXP(-POPTICPAR_WATER%REXTINCOEF_OPTIC(J)*PDEPTH_W(JPOINT)) 
+     & EXP(-POPTICPAR_WATER%REXTINCOEF_OPTIC(J)*ZDEPTH_W) 
     END DO 
     PI_BOT_FLK(JPOINT) = PI_W_FLK(JPOINT)*PI_BOT_FLK(JPOINT)
 
@@ -140,17 +147,17 @@ DO JPOINT = KIDIA, KFDIA
     ELSE
       PI_INTM_0_H_FLK(JPOINT) = PI_H_FLK(JPOINT)
     END IF
-
-    IF(PH_ML_P_FLK(JPOINT).LE.PDEPTH_W(JPOINT)-RH_ML_MIN_FLK) THEN   ! Integral-mean radiation flux over the thermocline
+    
+    IF(PH_ML_P_FLK(JPOINT).LE.(ZDEPTH_W-RH_ML_MIN_FLK)) THEN   ! Integral-mean radiation flux over the thermocline
       PI_INTM_H_D_FLK(JPOINT) = 0._JPRB 
       DO J=1, POPTICPAR_WATER%NBAND_OPTIC
         PI_INTM_H_D_FLK(JPOINT) = PI_INTM_H_D_FLK(JPOINT) +                   &
        & POPTICPAR_WATER%RFRAC_OPTIC(J)/POPTICPAR_WATER%REXTINCOEF_OPTIC(J)*  &
        & ( EXP(-POPTICPAR_WATER%REXTINCOEF_OPTIC(J)*PH_ML_P_FLK(JPOINT))      &
-       & - EXP(-POPTICPAR_WATER%REXTINCOEF_OPTIC(J)*PDEPTH_W(JPOINT)) )
+       & - EXP(-POPTICPAR_WATER%REXTINCOEF_OPTIC(J)*ZDEPTH_W) )
       END DO 
       PI_INTM_H_D_FLK(JPOINT) = PI_W_FLK(JPOINT)*PI_INTM_H_D_FLK(JPOINT)/     &
-     & (PDEPTH_W(JPOINT)-PH_ML_P_FLK(JPOINT))
+     & (ZDEPTH_W-PH_ML_P_FLK(JPOINT))
     ELSE
       PI_INTM_H_D_FLK(JPOINT) = PI_H_FLK(JPOINT)
     END IF

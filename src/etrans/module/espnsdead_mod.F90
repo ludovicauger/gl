@@ -66,10 +66,9 @@ USE TPMALD_GEO      ,ONLY : GALD
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !     ------------------------------------------------------------------
-!
+
 IMPLICIT NONE
-!
-!
+
 INTEGER(KIND=JPIM), INTENT(IN)    :: KM
 INTEGER(KIND=JPIM), INTENT(IN)    :: KF_SCALARS
 REAL(KIND=JPRB),    INTENT(INOUT) :: PF(:,:)

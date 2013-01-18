@@ -23,8 +23,16 @@ PROGRAM gensatim
 !               P. Lopez        Sept 2006
 ! Modifications: adaptation to rttov-9
 !               C. Peubey       Oct 2008
+! N. Bormann   Mar 2011   RTTOV-10 and T2047
+! Modifications: migrate to grib_api
+!   		C. Lupu & C. Codorean April 2011
+! N. Bormann   Jul 2011   Fix RTTOV-10 implementation
+
+
+USE grib_api
 
 USE PARKIND1  ,ONLY : JPIT     ,JPIM     ,JPRB     ,JPRM
+USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 
 USE MOD_CPARAM , ONLY : &
   ! imported parameters:
@@ -34,10 +42,7 @@ USE MOD_CPARAM , ONLY : &
   jpnsav ,&     ! no. of surface air variables
   jpnssv ,&     ! no. of skin variables
   jpncv  ,&     ! no. of cloud variables
-  jppf   ,&     ! max no. profiles
-  jpch   ,&     ! max. no. of tovs channels
-  jpchpf        ! max no. of profs * chans used
-USE YOMHOOK , ONLY : LHOOK
+  jpch          ! max. no. of tovs channels
 
 IMPLICIT NONE
 
@@ -63,32 +68,52 @@ REAL(KIND=JPRB), PARAMETER       :: thepwp2 = 0.1715_JPRB !from IFS tiles
 ! Local variables
 !
 
-! Variables for GRIB
-INTEGER(KIND=JPIM) :: isec0(2),isec1(512),isec2(2048),isec3(2),isec4(512)
-INTEGER(KIND=JPIM) :: ibytes(512)
-INTEGER(KIND=JPIM) :: isec1_m(512), isec2_m(2048), isec1_o(512)
-INTEGER(KIND=JPIM) :: jpack_mo
-INTEGER(KIND=JPIM) :: kleng, jelmt, klenp, kbyt
-INTEGER(KIND=JPIM) :: lenout, kword, ierr
-INTEGER(KIND=JPIM) :: iret, length1, length2
-REAL(KIND=JPRM)    :: zsec2(512),zsec3(2)
-INTEGER(KIND=JPIM), ALLOCATABLE, DIMENSION(:) :: inbuff
+! Variables for GRIB_API
+INTEGER(KIND=JPIM)                          :: ifile
+INTEGER(KIND=JPIM)                          :: iret 
+INTEGER(KIND=JPIM)                          :: igrib,igrib_in,igrib_out
+INTEGER(KIND=JPIM)                          :: paramId 
+INTEGER(KIND=JPIM)                          :: level
+INTEGER(KIND=JPIM)                          :: dataDate,dataTime,stepRange
+
+INTEGER(KIND=JPIM)                          :: numberOfValues
+
+INTEGER(KIND=JPIM)                          :: PVPresent, nb_pv
+REAL(KIND=JPRB), ALLOCATABLE, DIMENSION(:)  :: pv
+
+INTEGER(KIND=JPIM)                          :: PLPresent, nb_pl
+INTEGER(KIND=JPIM), dimension(:), allocatable  :: pl
+
+
+INTEGER(KIND=JPIM)                          :: Ny
+REAL(KIND=JPRB)                             :: latitudeOfSubSatellitePointInDegrees
+REAL(KIND=JPRB)                             :: longitudeOfSubSatellitePointInDegrees
+REAL(KIND=JPRB)                             :: latitudeOfFirstGridPointInDegrees
+INTEGER(KIND=JPIM)                          :: marsClass,marsType,marsStream
+INTEGER(KIND=JPIM)                          :: thisMarsClass,thisMarsType,thisMarsStream
+CHARACTER(len=5)                            :: expver
+INTEGER(KIND=JPIM)                          :: pixelValue
+!INTEGER(KIND=JPIM)                          :: perturbationNumber
+INTEGER(KIND=JPIM)                          :: numberOfForecastsInEnsemble
+
+INTEGER(KIND=JPIM) 			    :: jelmt, kword
+INTEGER(KIND=JPIM), DIMENSION(1)            :: ierr
 REAL(KIND=JPRM),    ALLOCATABLE, DIMENSION(:) :: ztmp
-EXTERNAL  :: E_DEF_X
-INTEGER(KIND=JPIM) :: E_DEF_X
+EXTERNAL  			            :: E_DEF_X
+INTEGER(KIND=JPIM) 			    :: E_DEF_X
 
 ! Variables for image
-INTEGER(KIND=JPIM) :: status, satproj2geo
-REAL(KIND=JPRB)    :: zlon, zlat
-REAL(KIND=JPRB)    :: satalt = Geo_Orbit * 1.e-6_JPRB * prd - prd
+INTEGER(KIND=JPIM) 			    :: status, satproj2geo
+REAL(KIND=JPRB)    			    :: zlon, zlat
+REAL(KIND=JPRB)    			    :: satalt = Geo_Orbit * 1.e-6_JPRB * prd - prd
 REAL(KIND=JPRM), ALLOCATABLE, DIMENSION(:,:)          :: ztbsim
 INTEGER(KIND=JPIM), ALLOCATABLE, DIMENSION(:)         :: itbsim
 INTEGER(KIND=JPIT), ALLOCATABLE, DIMENSION(:)         :: itbobs
-CHARACTER(len=1)  :: cc
+CHARACTER(len=1)  			    :: cc
 
 ! Model variables
 INTEGER(KIND=JPIM)                                 :: nvar      !Number of model variables
-INTEGER(KIND=JPIM)                                 :: NModel_Levs=60  !no. of model levels
+INTEGER(KIND=JPIM)                                 :: NModel_Levs=91  !no. of model levels
 REAL(KIND=JPRM), ALLOCATABLE, DIMENSION(:,:)       :: zmod      !model values
 INTEGER(KIND=JPIM), ALLOCATABLE, DIMENSION(:)      :: index, index2
 REAL(KIND=JPRB), ALLOCATABLE, DIMENSION(:)         :: zt, zq, zo3, zclfr, zlwc, ziwc
@@ -98,25 +123,27 @@ REAL(KIND=JPRB), ALLOCATABLE, DIMENSION(:)         :: aam, bbm
 REAL(KIND=JPRB)                                    :: vaprs, t
 REAL(KIND=JPRB), ALLOCATABLE , DIMENSION(:,:)      :: zcvm
 REAL(KIND=JPRB), ALLOCATABLE , DIMENSION(:,:)      :: zap, zaph
+REAL(KIND=JPRB)                                    :: pifs_top
 
 !RTTOV variables
 REAL(KIND=JPRB), ALLOCATABLE     :: zangl(:),zangs(:),zangsa(:),zanga(:)
-REAL(KIND=JPRB), ALLOCATABLE     :: zgrody(:,:), zorog(:)
+REAL(KIND=JPRB), ALLOCATABLE     :: zgrody(:,:), zorog(:), zzlat(:), zzlon(:)
 REAL(KIND=JPRB), ALLOCATABLE     :: zav(:,:,:),zsav(:,:),zssv(:,:),zemis(:)
 REAL(KIND=JPRB), ALLOCATABLE     :: zrad(:),zradcld(:), ztb(:), ztbcld(:)
 REAL(KIND=JPRB), ALLOCATABLE     :: zradcld_zcvm(:)  !calculated with cloud inputs from zcvm
 REAL(KIND=JPRB), ALLOCATABLE     :: zradcldlev(:,:)  !for cld at each level
 REAL(KIND=JPRB), ALLOCATABLE     :: ztau(:,:),ztausfc(:)
 REAL(KIND=JPRB), ALLOCATABLE     :: zobs(:),zvarout(:,:)
-INTEGER(KIND=JPIM), ALLOCATABLE,  DIMENSION(:) :: iprof
-INTEGER(KIND=JPIM), DIMENSION(jpch,jpnsat) :: ivch
-INTEGER(KIND=JPIM), ALLOCATABLE            :: kprof(:), kchan(:), ksurf(:), ifail(:,:)
+INTEGER(KIND=JPIM), ALLOCATABLE, DIMENSION(:) :: iprof
+INTEGER(KIND=JPIM), ALLOCATABLE, DIMENSION(:,:) :: ivch
+INTEGER(KIND=JPIM), ALLOCATABLE            :: kprof(:), kchan(:), ksurf(:)
 INTEGER(KIND=JPIM), ALLOCATABLE            :: knch(:)
 REAL(KIND=JPRB), DIMENSION(jplev)          :: zxpres
 INTEGER(KIND=JPIM) :: ksat
 INTEGER(KIND=JPIM) :: knpf, knchpf
-INTEGER(KIND=JPIM) :: kiu1, kpchus, kpnav, kpnsav, kpnssv, kpncv
+INTEGER(KIND=JPIM) :: kpchus, kpnav, kpnsav, kpnssv, kpncv
 INTEGER(KIND=JPIM) :: kppf, kpnsat, kplev, kpch
+INTEGER(KIND=JPIM) :: ifail
 
 INTEGER(KIND=JPIM)                                      :: nrttovid
 INTEGER(KIND=JPIM), DIMENSION(1)                        :: satcoef
@@ -129,8 +156,9 @@ INTEGER(KIND=JPIM), DIMENSION(1)                        :: numchans
 INTEGER(KIND=JPIM) :: iatm, i, j
 INTEGER(KIND=JPIM) :: ichan, irec, nrec, icol, ili, ncol, nli
 INTEGER(KIND=JPIM) :: ilon, ilat, istart, istop, istep
-INTEGER(KIND=JPIM) :: ifile, ivar, igl
+INTEGER(KIND=JPIM) :: ivar, igl
 INTEGER(KIND=JPIM) :: inproc,imyproc
+INTEGER(KIND=JPIM), Dimension(1) :: jtoplevels
 INTEGER(KIND=JPIM) :: num_fail = 0             
 INTEGER(KIND=JPIM) :: Mode = 0                 ! Image type: Full or quadrant
                                                ! 0 => full
@@ -155,12 +183,16 @@ REAL(KIND=JPRB)    :: zloni, zlati, zlato, ztemp
 INTEGER(KIND=JPIM), ALLOCATABLE :: Channel_List(:) ! Cloud use flag
 INTEGER(KIND=JPIM), ALLOCATABLE :: GRIB_Channel_List(:) ! Cloud use flag
 
-LOGICAL :: LCloud = .TRUE.
 LOGICAL :: LInterp = .TRUE.   ! vertical interpolation in RTTOV
 LOGICAL :: LRetr_emis_tskin = .FALSE.   ! vertical interpolation in RTTOV
-LOGICAL, DIMENSION(4) :: Lltracer       !needed for calling rttov_ec only
+LOGICAL, DIMENSION(4) :: LTracer        !needed for calling rttov_ec only
+LOGICAL, DIMENSION(1) :: laerosol
+LOGICAL, DIMENSION(1) :: lcloud 
 CHARACTER(LEN=5) :: Image_Type='cloud'
 CHARACTER(LEN=132) :: Channel_File
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "rttov_ec.h"
 
 !-------------------------------------------------------------------------------
 ! Note that the namelist will default to MET-7 values if absent.
@@ -182,7 +214,7 @@ vaprs(t) = 6.1121 * EXP((17.502*t-4780.8463)/(t-32.19))
 IF (LHOOK) CALL DR_HOOK('GENSATIM',0,ZHOOK_HANDLE)
 call c_drhook_init_signals(1)
 
-Lltracer(:)=.FALSE.
+LTracer(:)=.FALSE.
 
 WRITE(6,*) 'Running gensatim'
 READ(5,nml=Inputs)
@@ -191,19 +223,19 @@ WRITE(6,*) SimChan
 ALLOCATE(Channel_List(SimChan))
 ALLOCATE(GRIB_Channel_List(SimChan))
 
-OPEN(Channel_File_LUN, FILE=TRIM(Channel_File), IOSTAT=IErr)
+OPEN(Channel_File_LUN, FILE=TRIM(Channel_File), IOSTAT=IErr(1))
 
 
-IF (IErr /= 0) THEN
+IF (IErr(1) /= 0) THEN
   WRITE(0,*) 'ERROR! Problem opening Channel_File. Check input file.'
   STOP
 END IF
 
 
-READ(Channel_File_LUN,'(I4)') IErr
-WRITE(6,*) IErr
+READ(Channel_File_LUN,'(I4)') IErr(1)
+WRITE(6,*) IErr(1)
 
-IF (IErr /= SimChan) THEN
+IF (IErr(1) /= SimChan) THEN
   WRITE(0,*) 'ERROR! Discrepency between namelist INPUTS entry SimChan and', &
        ' channel list file first line! Check Driver script satimsim and rerun! '
   STOP
@@ -212,7 +244,7 @@ END IF
 
 DO I=1,SimChan
   WRITE(6,*) 'Reading channel ',I
-  READ(Channel_File_LUN,'(2I6)') Channel_List(I),GRIB_Channel_List(I)
+  READ(Channel_File_LUN,*) Channel_List(I),GRIB_Channel_List(I)
   WRITE(6,*) I, Channel_List(I),GRIB_Channel_List(I)
 END DO
 
@@ -225,7 +257,7 @@ LCloud = (ICloud == 1)
 !-------------------------------------------------------------------------------
 
 IF (((Image_Type == 'Cloud') .OR.  (Image_Type == 'cloud') .OR. &
-                               (Image_Type == 'CLOUD')) .AND. .NOT. LCloud) THEN
+                               (Image_Type == 'CLOUD')) .AND. .NOT. LCloud(1)) THEN
   WRITE(0,*) 'Cloud profile required for cloudy image simulation!'
   STOP
 END IF
@@ -236,12 +268,11 @@ END IF
 
 nvar = 8 + 3 * NModel_Levs
 
-IF (LCloud) nvar = nvar + 3 * NModel_Levs
+IF (LCloud(1)) nvar = nvar + 3 * NModel_Levs
 
 !
 ! Allocate corresponding arrays
 !
-
 ALLOCATE(aam(NModel_Levs+1))
 ALLOCATE(bbm(NModel_Levs+1))
 ALLOCATE(zt(NModel_Levs))
@@ -251,66 +282,48 @@ ALLOCATE(zclfr(NModel_Levs))
 ALLOCATE(zlwc(NModel_Levs))
 ALLOCATE(ziwc(NModel_Levs))
 
-IF (.NOT. LCloud) THEN
+IF (.NOT. LCloud(1)) THEN
   zclfr(:) = 0.00
   zlwc(:) = 0.00
   ziwc(:) = 0.00
 END IF
 
-!
+
 ! Read model data
-!
+CALL grib_open_file(ifile, 'gribfld','r')
 
-CALL pbopen (ifile, 'gribfld',  'r',ierr)
-IF (ierr /= 0) STOP 'PBOPEN FAILED model fields'
+! Load the messages from the file.
+CALL grib_new_from_file(ifile,igrib, iret)
 
-!find out array size
-CALL pbsize(ifile, ierr)
-IF (ierr < 0) STOP 'PBSIZE FAILED model fields'
+! Loop on all the messages in memory
+ivar = 1
+LOOP: DO WHILE (iret /= GRIB_END_OF_FILE)
 
-jpack_mo = ierr
-if(.not.allocated(zmod))ALLOCATE(zmod(jpack_mo,nvar))
-ALLOCATE(ztmp(jpack_mo))
-ALLOCATE(inbuff(jpack_mo))
-ALLOCATE(index(jpack_mo))
+CALL grib_get(igrib,'paramId',paramId)
+CALL grib_get(igrib,'level',level) 
 
-zmod(:,:) = 0.0
-
-klenp = jpack_mo
-kleng = jpack_mo * jpim
-
-DO ivar = 1, nvar
-  CALL pbgrib (ifile,inbuff,kleng,lenout,ierr)
-  IF (ierr /= 0 ) STOP 'PBGRIB FAILED model fields'
-  ierr = 1
-  CALL gribex (isec0,isec1,isec2,zsec2,isec3,zsec3,isec4,ztmp, &
-     klenp,inbuff,kleng,kword,'D',ierr)
-  IF (ierr > 0.) THEN
-    write(*,*) " INPUT FILE IERR= ", ierr
-    STOP 'DECODE model fields'
-  ENDIF
-  SELECT CASE ( isec1(6) )
-    CASE( 130 ) ! Temperature
-      i = 0*NModel_Levs + isec1(8)
+select CASE (paramId) 
+    CASE(130) ! Temperature
+      i = 0*NModel_Levs + level
     CASE( 133 ) ! Specific Humidity
-      i = 1*NModel_Levs + isec1(8)
+      i = 1*NModel_Levs + level
     CASE( 203 ) ! Ozone
-        i = 2*NModel_Levs + isec1(8)
+        i = 2*NModel_Levs + level
     CASE( 248 ) ! Cloud Cover
-      IF (LCloud) THEN
-        i = 3*NModel_Levs + isec1(8)
+      IF (LCloud(1)) THEN
+        i = 3*NModel_Levs + level
       ELSE
         i = 0
       END IF
     CASE( 246 ) ! Liquid Water
-      IF (LCloud) THEN
-        i = 4*NModel_Levs + isec1(8)
+      IF (LCloud(1)) THEN
+        i = 4*NModel_Levs + level
       ELSE
         i = 0
       END IF
     CASE( 247 ) ! Ice Water
-      IF (LCloud) THEN
-        i = 5*NModel_Levs + isec1(8)
+      IF (LCloud(1)) THEN
+        i = 5*NModel_Levs + level
       ELSE
         i = 0
       END IF
@@ -330,79 +343,101 @@ DO ivar = 1, nvar
       i = nvar - 1
     CASE( 039 )
       i = nvar
-    CASE DEFAULT
+     CASE DEFAULT
       STOP 'ERROR IN INPUT MODEL GRIB FILE'
-  END SELECT
-  IF (i > 0) THEN
-    zmod(:,i) = ztmp(:)
-  END IF
-  !get eta coefficients + save sections 1 and 2
-  IF (ivar == 1) THEN
-    aam(1:NModel_Levs+1) = zsec2(11:10+NModel_Levs+1)
-    bbm(1:NModel_Levs+1) = zsec2(10+NModel_Levs+2:10+2*NModel_Levs+2)
-    isec1_m(:) = isec1(:)
-    isec2_m(:) = isec2(:)
-  ENDIF
-ENDDO
+END SELECT
+  
+IF (i > 0) THEN
+CALL grib_get_size(igrib,'values',numberOfValues)
+    
+IF(.not.allocated(zmod)) THEN 
+      ALLOCATE(zmod(numberOfValues,nvar))
+      zmod(:,:) = 0.0
+END IF
 
-DEALLOCATE(inbuff)
-CALL pbclose(ifile,ierr)
+IF (.not.allocated(ztmp)) THEN
+      ALLOCATE(ztmp(numberOfValues))
+END IF
 
+IF (.not.allocated(index)) THEN
+      ALLOCATE(index(numberOfValues))
+END IF
+
+CALL grib_get(igrib,'values',ztmp)
+zmod(:,i) = ztmp(:)
+END IF
+
+! get the pv coefficients and clone the first message
+IF (ivar == 1) THEN
+    CALL grib_get(igrib,'PVPresent',PVPresent)
+    IF (PVPresent == 1) THEN
+      CALL grib_get_size(igrib,'pv',nb_pv)
+      allocate(pv(nb_pv))
+
+      CALL grib_get(igrib,'pv',pv)
+
+       aam(1:NModel_Levs+1) = pv(1:NModel_Levs+1)
+       bbm(1:NModel_Levs+1) = pv(NModel_Levs+2:2*NModel_Levs+2)
+                
+      DEALLOCATE(pv)
+
+      ivar = 0
+    ELSE
+      PRINT*, "There is no PV values in your GRIB message!"
+    ENDIF
+
+CALL grib_clone(igrib,igrib_in)
+ENDIF
+
+CALL grib_release(igrib)
+
+CALL grib_new_from_file(ifile,igrib, iret)
+
+end do LOOP
+
+! start from a clean sample
+CALL grib_new_from_samples(igrib_out, "GRIB1") 
 !
 ! Initialisations and allocations for RTTVI/RTTOV
 !
-
-! First set up output GRIB section 2 (image geometry). This is used in RTTOV.
-!-------------------------------------------------------------------------------
-! Section 2 - grid description section
-!-------------------------------------------------------------------------------
-
-isec2(1) = 90       ! Grid type: 90 => Space view perspective indication
-isec2(2) = XPixels  ! Points along x-axis
-isec2(3) = YPixels  ! Points along y-axis
-isec2(4) = 0        ! Latitude of SSP (0 for GEO)
-isec2(5) = NINT(Sat_Long * 1000.0) ! Longitude of SSP
-isec2(7) = XEarth_Dia ! Apparent diameter of Earth in Gridlengths in x dirn
-isec2(8) = YEarth_Dia ! Apparent diameter of Earth in Gridlengths in y dirn
+CALL grib_set(igrib_out,'gridType','space_view') ! Grid type: 90 => Space view perspective indication
+CALL grib_set(igrib_out,'Nx',XPixels) ! Points along x-axis	
+CALL grib_set(igrib_out,'Ny',YPixels) ! Points along y-axis
+CALL grib_set(igrib_out,'latitudeOfSubSatellitePointInDegrees',0) ! Latitude of SSP (0 for GEO)
+CALL grib_set(igrib_out,'longitudeOfSubSatellitePointInDegrees',Sat_Long) !  Longitude of SSP
+CALL grib_set(igrib_out,'dx',XEarth_Dia) ! Apparent diameter of Earth in Gridlengths in x dirn
+CALL grib_set(igrib_out,'dy',YEarth_Dia) ! Apparent diameter of Earth in Gridlengths in y dirn
 
 ! Full image or quadrant
 SELECT CASE(Mode)
 CASE(0) ! Full image
-  isec2(9) = (XPixels + 1) / 2   ! X coordinate of SSP
-  isec2(10) = (YPixels + 1) / 2  ! Y coordinate of SSP
+  CALL grib_set(igrib_out,'XpInGridLengths',(XPixels + 1) / 2 ) ! X coordinate of SSP
+  CALL grib_set(igrib_out,'YpInGridLengths',(YPixels + 1) / 2) ! Y coordinate of SSP
 CASE(1) ! Upper left quadrant
-  isec2(9) =  XPixels            ! X coordinate of SSP
-  isec2(10) = YPixels            ! Y coordinate of SSP
+  CALL grib_set(igrib_out,'XpInGridLengths',XPixels) ! X coordinate of SSP
+  CALL grib_set(igrib_out,'YpInGridLengths',YPixels) ! Y coordinate of SSP
 CASE(2) ! Upper right quadrant
-  isec2(9) =  1                  ! X coordinate of SSP
-  isec2(10) = YPixels            ! Y coordinate of SSP
+  CALL grib_set(igrib_out,'XpInGridLengths',1) ! X coordinate of SSP
+  CALL grib_set(igrib_out,'YpInGridLengths',YPixels) ! Y coordinate of SSP
 CASE(3) ! Lower left quadrant
-  isec2(9) =  XPixels            ! X coordinate of SSP
-  isec2(10) = 1                  ! Y coordinate of SSP
+  CALL grib_set(igrib_out,'XpInGridLengths',XPixels) ! X coordinate of SSP
+  CALL grib_set(igrib_out,'YpInGridLengths',1) ! Y coordinate of SSP  
 CASE(4) ! Lower right quadrant
-  isec2(9) =  1                  ! X coordinate of SSP
-  isec2(10) = 1                  ! Y coordinate of SSP
+  CALL grib_set(igrib_out,'XpInGridLengths',1) ! X coordinate of SSP
+  CALL grib_set(igrib_out,'YpInGridLengths',1) ! Y coordinate of SSP  
 END SELECT
 
-isec2(11) = 0  ! Scanning mode flag (0 => scan in +i, -j dirn with pts adjacent
-               ! in i dirn consecutive)
-isec2(12) = 0  ! Number of levels
-isec2(13) = 180000 ! Orientation of grid
-isec2(14) = Geo_Orbit   ! Radius of satellite orbit in millionths of earth
+CALL grib_set(igrib_out,'Xo',1) ! X coordinate of the origin of the sector image
+CALL grib_set(igrib_out,'Yo',1) ! Y coordinate of the origin of the sector image
+
+CALL grib_set(igrib_out,'NV',0) ! Number of levels
+CALL grib_set(igrib_out,'orientationOfTheGridInDegrees',180) ! Orientation of grid
+CALL grib_set(igrib_out,'altitudeOfTheCameraFromTheEarthSCenterMeasuredInUnitsOfTheEarth',Geo_Orbit) ! Radius of satellite orbit in millionths of earth
                         ! radius (set to GEO altitude)
-isec2(15) = 1  ! X coordinate of the origin of the sector image
-isec2(16) = 1  ! Y coordinate of the origin of the sector image
-isec2(17) = 0  ! 0 implies regular grid
-isec2(18) = 64 ! Earth flag: 64 => oblate spheroid assumption
-isec2(19) = 0  ! Component flag: 0 => u/v components are East/North components.
-isec2(20) = 0  ! Reserved: Set to 0
-isec2(21) = 0  ! Reserved: Set to 0
-isec2(22) = 0  ! Reserved: Set to 0
-isec2(23:1024) = 0 ! Unused values
-
-! Real values are all 0 (No stretch or rotation in initial view, no levels.
-
-zsec2(:) = 0.0_JPRB
+! Set resolution and component flags
+CALL grib_set(igrib_out,'ijDirectionIncrementGiven',0)! Direction increments not given ijDirectionIncrementGiven=0 => (resolution flag = 0)
+CALL grib_set(igrib_out,'earthIsOblate',1)! Earth flag: earthIsOblate=1 => oblate spheroid assumption (resolution flag = 64) 
+CALL grib_set(igrib_out,'uvRelativeToGrid',0)! Component flag: 0 => u/v components are East/North components.
 
 !-------------------------------------------------------------------------------
 ! Set up RTTOV inputs from namelist
@@ -413,7 +448,7 @@ satcoef(1) = 1
 platform(1) = RT_Plat_ID
 satellite(1) = RT_Sat_ID
 instrument(1) = RT_Inst_ID
-numchans(1) = NumChan
+numchans(1) = SimChan
 
 WRITE(*,*) SatID,InstID,platform(1),satellite(1),instrument(1),NumChan,Channel_List
 
@@ -423,14 +458,12 @@ kpnav = jpnav
 kpnsav = jpnsav
 kpnssv = jpnssv
 kpncv = jpncv
-kiu1 = 0
 
 ALLOCATE(ksurf(knpf))
 ALLOCATE(knch(knpf))
 ALLOCATE(iprof(knpf))
 ALLOCATE(kprof(knchpf))
 ALLOCATE(kchan(knchpf))
-ALLOCATE(ifail(knpf,jpnsat))
 ALLOCATE(zemis(knchpf))
 ALLOCATE(zav(NModel_Levs+1,jpnav+2,knpf))
 ALLOCATE(zsav(jpnsav,knpf))
@@ -453,6 +486,8 @@ ALLOCATE(zanga(knpf))
 ALLOCATE(zangs(knpf))
 ALLOCATE(zangsa(knpf))
 ALLOCATE(zorog(knpf))
+ALLOCATE(zzlat(knpf))
+ALLOCATE(zzlon(knpf))
 ALLOCATE(zcvm(2,knpf))
 ALLOCATE(zap(NModel_Levs+1,knpf))
 ALLOCATE(zaph(NModel_Levs+1,knpf))
@@ -464,6 +499,7 @@ zorog(:) = 0.0_JPRB           !only needed if refraction considered
 zgrody(:,:) = 0.0_JPRB
 
 knch(:) = SimChan
+Allocate(ivch(SimChan,knpf))
 DO I=1,SimChan
   ivch(I,1) = Channel_List(I)
 END DO
@@ -473,23 +509,26 @@ END DO
 !
 inproc=1
 imyproc=1
+pifs_top = 0.5_JPRB*(aam(1)+aam(2))
+laerosol = .false.
 CALL rttvi(                                             &
   inproc,imyproc,                                       &
   ierr, kppf, kpnsat, kplev, kpch, kpchus,              &
   kpnav, kpnsav, kpnssv, kpncv,                         &
-  nrttovid,linterp,jplev,jpch,satcoef,platform,satellite,instrument,numchans, &
-  ivch, zxpres, kiu1, .false., .true.)
+  nrttovid,linterp,jplev,SimChan,satcoef,platform,satellite,instrument,numchans, &
+  ivch, pifs_top,jtoplevels,                             &
+  zxpres, laerosol, lcloud)
 
-IF (ierr /= 0 ) THEN
-  write (*,*) 'RTTVI : ierr =',ierr
+IF (ierr(1) /= 0 ) THEN
+  write (*,*) 'RTTVI : ierr =',ierr(1)
   STOP
 ENDIF
 !
 ! Allocate RTTOV temporary arrays
 !
 ksat=1
-CALL rttov_ec_alloc(ifail,ksat,jpchpf,jppf,NModel_Levs+1, &
-  LCloud, Linterp,                                        &
+CALL rttov_ec_alloc(ifail,ksat,knchpf,knpf,NModel_Levs+1+jtoplevels(1), &
+  Lcloud(1),Linterp,Ltracer,                                 &
   1_jpim)
 
 !Pa -> hPa
@@ -502,8 +541,23 @@ CALL rttov_ec_alloc(ifail,ksat,jpchpf,jppf,NModel_Levs+1, &
 nli  = XPixels
 ncol = YPixels
 nrec = nli * ncol
-igl = isec2_m(3)
-zlato = float(isec2_m(4))*0.001_JPRB
+
+CALL grib_get(igrib_in,'Ny',Ny)
+
+! The number of points per parallel
+CALL grib_get(igrib_in,'PLPresent',PLPresent)
+
+IF (PLPresent == 1) then
+  CALL grib_get_size(igrib_in,'pl',nb_pl)
+  allocate(pl(nb_pl))
+END IF
+
+CALL grib_get(igrib_in,'pl',pl)
+
+CALL grib_get(igrib_in,'latitudeOfFirstGridPointInDegrees',latitudeOfFirstGridPointInDegrees)
+
+igl = Ny
+zlato = latitudeOfFirstGridPointInDegrees
 zlati = -2._JPRB*zlato/float(igl-1)
 ALLOCATE(ztbsim(nrec,SimChan))
 ALLOCATE(itbsim(nrec))
@@ -520,22 +574,22 @@ istep = 1
 irec_loop : DO irec = istart, istop, istep
   ili  = (irec-1) / nli + 1
   icol = irec - nli * (ili - 1)
-  status = satproj2geo(isec2,icol,ili,zlon,zlat)
+  status = satproj2geo(igrib_out,icol,ili,zlon,zlat)
 
-  IF (status == 0) THEN
-	 
+IF (status == 0) THEN
 !Find the corresponding model grid point
     IF (zlon < 0.) zlon = 360._JPRB+zlon
     ilat = nint((zlat - zlato)/zlati+1)
     ilat = min(max(1,ilat),igl)
-    ilon = isec2_m(22+ilat)
+    ilon = pl(ilat)
     zloni = 360._JPRB/float(ilon)
     ilon = nint(zlon/zloni+1)
-    ilon = min(ilon,isec2_m(22+ilat))
+    ilon = min(ilon,pl(ilat))
     jelmt = 0
+
     IF (ilat > 1) THEN
       DO j = 1, ilat-1
-        jelmt = jelmt + isec2_m(22+j)
+        jelmt = jelmt + pl(j)
       ENDDO
     ENDIF
     jelmt = jelmt + ilon
@@ -557,7 +611,7 @@ irec_loop : DO irec = istart, istop, istep
     zt(:)    = zmod(jelmt,1:NModel_Levs)
     zq(:)    = zmod(jelmt,NModel_Levs+1:2*NModel_Levs)
     zo3(:)   = zmod(jelmt,2*NModel_Levs+1:3*NModel_Levs)
-    IF (LCloud) THEN
+    IF (LCloud(1)) THEN
         zclfr(:) = zmod(jelmt,3*NModel_Levs+1:4*NModel_Levs)
         zlwc(:)  = zmod(jelmt,4*NModel_Levs+1:5*NModel_Levs)
         ziwc(:)  = zmod(jelmt,5*NModel_Levs+1:6*NModel_Levs)
@@ -644,22 +698,24 @@ irec_loop : DO irec = istart, istop, istep
     CALL geosangl (zlat, zlon, Sat_Long, Sat_Lat, satalt, zangl(iatm))
     ! RTTOV is not supposed to work for large zenith angles
     zangl(iatm) = MIN ( maxangl, zangl(iatm) )
+    zzlat(iatm) = zlat
+    zzlon(iatm) = zlon
 !
-    IF (iatm == jppf .OR. iatm == knpf .OR. irec == istop) THEN
-! NB: RTTOVCLD processes jppf profiles
+    IF (iatm == knpf .OR. irec == istop) THEN
+! NB: RTTOVCLD processes knpf profiles
 !     eventhough less profiles may be needed (at the end of the loop only)
       ksat = 1
-
       CALL rttov_ec                                                   &
-        (ifail,ksat,knchpf,knpf,NModel_Levs+1,kchan,kprof,            &
+        (ifail,ksat,knchpf,knpf,NModel_Levs+1,jtoplevels(1),kchan,kprof, &
          zap,zav,zsav,zssv,ksurf,zemis,zcvm,zangl,zanga,zangs,        &
-	 zangsa,zlat,zorog,LCloud,LInterp,Lltracer,ztb,zrad,ztbcld,zradcld,    &
-         zradcld_zcvm,zradcldlev,ztau,ztausfc,LRetr_emis_tskin,     &
+         zangsa,zzlat,zzlon,zorog,                                    &
+         Lcloud(1),Linterp,Ltracer,ztb,zrad,ztbcld,zradcld,              &
+         zradcld_zcvm,zradcldlev,ztau,ztausfc,LRetr_emis_tskin,       &
          zobs,zvarout)
 
-      IF (ifail(1,1) == 2) THEN
+      IF (ifail == 2) THEN
         num_fail = num_fail+1
-        IF (num_fail > 100) STOP 'more than 100 fatal errors in rttov_ec call'  
+        IF (num_fail > 100) STOP 'more than 100 fatal errors in rttov_ec CALL'  
       ENDIF
 
       DO i = 1, iatm
@@ -685,14 +741,14 @@ ENDDO irec_loop
 !
 
 IF (iatm /= 0) THEN
-
   CALL rttov_ec                                                   &
-    (ifail,ksat,knchpf,knpf,NModel_Levs+1,kchan,kprof,            &
+    (ifail,ksat,knchpf,knpf,NModel_Levs+1,jtoplevels(1),kchan,kprof, &
      zap,zav,zsav,zssv,ksurf,zemis,zcvm,zangl,zanga,zangs,        &
-     zangsa,zlat,zorog,LCloud,LInterp,Lltracer,ztb,zrad,ztbcld,zradcld,    &
-     zradcld_zcvm,zradcldlev,ztau,ztausfc,LRetr_emis_tskin,     &
+     zangsa,zzlat,zzlon,zorog,                                    &
+     Lcloud(1),Linterp,Ltracer,ztb,zrad,ztbcld,zradcld,              &
+     zradcld_zcvm,zradcldlev,ztau,ztausfc,LRetr_emis_tskin,       &
      zobs,zvarout)
-	 
+
   DO i = 1, iatm
     SELECT CASE(Image_Type)
     CASE('cloud','Cloud','CLOUD')
@@ -723,140 +779,134 @@ ENDDO
 ! Section 0 - Indicator Section
 !-------------------------------------------------------------------------------
 
-isec0(1) = 0 ! length of grib message (octets)
-isec0(2) = 1 ! GRIB version number
+! we encode this GRIB1 style, i.e. using the GRIB1 template definition
 
 !-------------------------------------------------------------------------------
 ! Section 1 - Product Definition Section
 !-------------------------------------------------------------------------------
 
-!initialise with image header
+CALL grib_set(igrib_out,'centre',98) ! Centre ID (ECMWF = 98)
+CALL grib_set(igrib_out,'generatingProcessIdentifier',254)! Generating process ID (reason for this choice not known!)
 
-isec1(1) = 1   ! Version number of code table 2 (reason for choice not known!)
-isec1(2) = 98  ! Centre ID (ECMWF = 98)
-isec1(3) = 254 ! Generating process ID (reason for this choice not known!)
-isec1(4) = 255 ! Grid definition (255 => non-catalogued grid, so see ksec2)
-isec1(5) = 128 ! sec 2/3 flag: 128 implies section 2 present, section 3 omitted
-isec1(6) = 127 ! Parameter indicatior (127 => image data)
-isec1(7) = SatID  ! Satellite identifier
-! isec1(8) = GRIB label later on by channel
-isec1(9) = 0   ! Blank as isec1(7) does not imply a layer
-isec1(10:23) = isec1_m(10:23) ! replace part of section 1 with model info
-isec1(24) = 1  ! Local use flag; 1 implies a local def is used
-isec1(25:36) = 0 ! Reserved for WMO use
-isec1(37) = 192  ! Local definition flag. 190 => multiple local defs used
-isec1(38) = isec1_m(38) ! Class of data
-isec1(39) = 42          ! the product is an forecast image (42)
-                  ! Use of 41 for analysis image dropped at Manuel's request.
-isec1(40) = isec1_m(40) ! Stream ID. This sets the model stream value; not sure
-                        ! why Frederic chose this rather than Satellite ID.
-isec1(41) = isec1_m(41) ! OD Version/Expt ID
-isec1(42) = 0    ! Zero for MARS compatibility
-isec1(43) = 0    ! Zero for MARS compatibility
-isec1(44) = 2    ! Number of local defs used
+! set parameter definition
+CALL grib_set(igrib_out,'table2Version',1)! setting table version != 1 will cause metview not to display the image
+CALL grib_set(igrib_out,'indicatorOfParameter',127)! Parameter indicatior (3127 => image data)
 
-!First local definition: satellite image data 
+! data/time information
+CALL grib_get(igrib_in,'dataDate',dataDate)
+CALL grib_set(igrib_out,'dataDate',dataDate)
 
-isec1(45) = 9    ! Number of entries in first local definition
-isec1(46) = 24   ! First local definition ID; 24 => satellite image data v2.0
-isec1(47) = isec1_m(38) ! od/rd flag
-isec1(48) = 40          ! image type flag. Set to 40 at Manuel's request.
-isec1(49) = 1025        ! Daily archive
-isec1(50) = isec1_m(41) ! Expt ID
-isec1(51) = SatID       ! Satellite ID
-isec1(52) = InstID      ! Instrument ID
-isec1(53) = 0           ! Channel value (temporary value)
-isec1(54) = 2           ! Pixel value is a temperature
-IF (nbits_sto < 16) isec1(54) = 1  ! pixel value is temperature - offset
+CALL grib_get(igrib_in,'dataTime',dataTime)
+CALL grib_set(igrib_out,'dataTime',dataTime)
 
-!Second local definition: model data 
+CALL grib_set(igrib_out,'stepType','instant')
 
-isec1(55) = 7    ! Number of entries in second local definition
-isec1(56) = isec1_m(37) ! Number of entries in second local definition
-isec1(57) = isec1_m(38) ! OD/RD flag
-isec1(58) = isec1_m(39)   ! Image type flag
-isec1(59) = isec1_m(40)   ! Stream
-isec1(60) = isec1_m(41)   ! Expt ID
-isec1(61) = isec1_m(42)
-isec1(62) = isec1_m(43)
+!CALL grib_set(igrib_out,'timeRangeIndicator',1)
 
-!-------------------------------------------------------------------------------
-! Section 2 initialised before RTTOV to get zenith angles
-!-------------------------------------------------------------------------------
+CALL grib_get(igrib_in,'endStep',stepRange)
+CALL grib_set(igrib_out,'endStep',stepRange)
 
-!-------------------------------------------------------------------------------
-! Section 3 - bitmap section
-!-------------------------------------------------------------------------------
-! This section is not used
+! level information
+CALL grib_set(igrib_out,'indicatorOfTypeOfLevel',SatID) ! Satellite identifier
+CALL grib_set(igrib_out,'level',1) ! label later on by channel
 
-isec3(:) = 0
-zsec3(:) = 0.0_JPRB
+! Start with the multiple local definitions
+CALL grib_set(igrib_out,'setLocalDefinition',1)! Local use flag; 1 implies a local def is used
+CALL grib_set(igrib_out,'localDefinitionNumber',192)! Local definition flag. 190 => multiple local defs used
+
+CALL grib_get(igrib_in,'marsClass',marsClass)
+CALL grib_set(igrib_out,'thisMarsClass',marsClass)
+
+CALL grib_set(igrib_out,'thisMarsType',42) ! the product is an simulated image (42)
+                                           ! Use of 41 for analysis image dropped at Manuel's request.
+CALL grib_get(igrib_in,'marsStream',marsStream)
+CALL grib_set(igrib_out,'thisMarsStream',marsStream) ! Stream ID. This sets the model stream value; not sure
+                                                 ! why Frederic chose this rather than Satellite ID.
+CALL grib_get(igrib_in,'experimentVersionNumber',expver)
+
+CALL grib_set(igrib_out,'thisExperimentVersionNumber',trim(expver))
+
+CALL grib_set(igrib_out,'numberOfLocalDefinitions',2)
+
+! Setting the first local definition
+CALL grib_set(igrib_out,'subLocalDefinitionLength1',9)
+CALL grib_set(igrib_out,'subLocalDefinitionNumber1',24)
+
+CALL grib_set(igrib_out,'marsClass1',marsClass)
+CALL grib_set(igrib_out,'marsType1',40)
+CALL grib_set(igrib_out,'marsStream1',1025)
+CALL grib_set(igrib_out,'experimentVersionNumber1',trim(expver))
+
+! Setting the second local definition
+CALL grib_set(igrib_out,'subLocalDefinitionLength2',7)
+CALL grib_set(igrib_out,'subLocalDefinitionNumber2',1)
+
+CALL grib_set(igrib_out,'marsClass2',marsClass)
+CALL grib_get(igrib_in,'marsType',marsType)
+CALL grib_set(igrib_out,'marsType2',marsType)
+CALL grib_set(igrib_out,'marsStream2',marsStream)
+CALL grib_set(igrib_out,'experimentVersionNumber2',trim(expver))
+
+! The following which are not mars specific, but specific to each sublocal definition,
+! need to be set after:
+
+! Specific to table 24
+CALL grib_set(igrib_out,'satelliteIdentifier',SatId)
+CALL grib_set(igrib_out,'instrumentIdentifier',InstID)
+CALL grib_set(igrib_out,'channelNumber',0)
+
+pixelValue = 2 ! Pixel value is temperature - offset
+IF (nbits_sto < 16) pixelValue = 1 ! Pixel value is temperature - offset
+CALL grib_set(igrib_out,'functionCode',pixelValue) ! Pixel value is a temperature
+
+! Specific to table 1
+!CALL grib_get(igrib_in,'perturbationNumber',perturbationNumber)
+!CALL grib_set(igrib_out,'perturbationNumber',perturbationNumber)
+
+!CALL grib_get(igrib_in,'numberOfForecastsInEnsemble',numberOfForecastsInEnsemble)
+!CALL grib_set(igrib_out,'numberOfForecastsInEnsemble',numberOfForecastsInEnsemble)
 
 !-------------------------------------------------------------------------------
 ! Section 4 - Binary Data  Section
 !-------------------------------------------------------------------------------
 
-isec4(:) = 0
-
-!number of data
-isec4(1) = nrec
+CALL grib_set(igrib_out,'packingType','grid_simple')
 
 !number of bits per data value
-isec4(2)  = nbits_sto
+CALL grib_set(igrib_out,'bitsPerValue',nbits_sto)
 
-!data representation (0=float, 32=integer)
-IF (nbits_sto <= 8) THEN
-  isec4(5) = 32
-ELSE
-  isec4(5) = 0
-ENDIF
-
-!
-klenp = nrec 
-kleng = nrec * 2     ! oversized to include headers
 kword = 0
-ALLOCATE(inbuff(kleng))
 
 DO ichan = 1, SimChan
-  isec1(8) = GRIB_Channel_List(IChan)
-  isec1(53) = GRIB_Channel_List(IChan)
+CALL grib_set(igrib_out,'level',GRIB_Channel_List(IChan)) 
+CALL grib_set(igrib_out,'channelNumber',GRIB_Channel_List(IChan))
 
-  WRITE(cc,'(i1.1)') ichan
-  CALL pbopen (ifile, 'gribsim'//cc,  'w',ierr)
-  IF (ierr /= 0) STOP 'PBOPEN FAILED for simulated image'
+WRITE(cc,'(i1.1)') ichan
 
-  ierr = 1
+CALL grib_open_file(ifile, 'gribsim'//cc,  'w')
+
   IF (nbits_sto <= 8) THEN
     itbsim(:) = ztbsim(:,ichan) - 145
-    CALL gribex (isec0,isec1,isec2,zsec2,isec3,zsec3,isec4,itbsim(:), &
-       klenp,inbuff,kleng,kword,'C',ierr)
+    CALL grib_set(igrib_out,'values',itbsim(:))
   ELSE IF (nbits_sto < 16) THEN
     ztbsim(:,ichan) = ztbsim(:,ichan) - 145.
-    CALL gribex (isec0,isec1,isec2,zsec2,isec3,zsec3,isec4,ztbsim(:,ichan), &
-       klenp,inbuff,kleng,kword,'C',ierr)
+    CALL grib_set(igrib_out,'values',ztbsim(:,ichan))
   ELSE
-    CALL gribex (isec0,isec1,isec2,zsec2,isec3,zsec3,isec4,ztbsim(:,ichan), &
-       klenp,inbuff,kleng,kword,'C',ierr)
+    CALL grib_set(igrib_out,'values',ztbsim(:,ichan))
   ENDIF
-  IF (ierr > 0) THEN
-    write(*,*) " INPUT FILE IERR= ", ierr
-    STOP 'CODE simulated image'
-  ENDIF
-!number of octets
-  kbyt = isec0(1)
-! kbyt = 12500160
-  ierr = 1
-  CALL pbwrite (ifile,inbuff,kbyt,ierr)
-  IF (ierr < -1) STOP 'PBWRITE FAILED for simulated image'
 
-  CALL pbclose(ifile,ierr)
-  IF (ierr /= 0) STOP 'PBCLOSE FAILED for simulated image'
+CALL grib_write(igrib_out,ifile)  
+
+! close the file
+CALL grib_close_file(ifile)
+
 ENDDO
 
 !
 ! Deallocate
 !
 
+DEALLOCATE(pl)
 DEALLOCATE(aam)
 DEALLOCATE(bbm)
 DEALLOCATE(zt)
@@ -871,7 +921,6 @@ DEALLOCATE(ksurf)
 DEALLOCATE(iprof)
 DEALLOCATE(kprof)
 DEALLOCATE(kchan)
-DEALLOCATE(ifail)
 DEALLOCATE(zemis)
 DEALLOCATE(zav)
 DEALLOCATE(zsav)
@@ -892,15 +941,18 @@ DEALLOCATE(zap)
 DEALLOCATE(zaph)
 DEALLOCATE(index2)
 DEALLOCATE(ztbsim)
-DEALLOCATE(inbuff)
 DEALLOCATE(Channel_List)
 DEALLOCATE(GRIB_Channel_List)
+DEALLOCATE(ztmp)
+DEALLOCATE(ivch)
 
 !
 ! Deallocate RTTOV temporary arrays
 !
-CALL rttov_ec_alloc(ifail,ksat,jpchpf,jppf,NModel_Levs+1, &
-  LCloud, Linterp,                                        &
+CALL rttov_ec_alloc(ifail,ksat,knchpf,knpf,NModel_Levs+1+jtoplevels(1), &
+  Lcloud(1),Linterp,Ltracer,                                 &
   0_jpim)
+
+IF (LHOOK) CALL DR_HOOK('GENSATIM',1,ZHOOK_HANDLE)
 
 END PROGRAM gensatim

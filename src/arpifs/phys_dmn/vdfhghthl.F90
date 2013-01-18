@@ -14,10 +14,6 @@ SUBROUTINE VDFHGHTHL (KSTEP, KIDIA , KFDIA  , KLON  , KLEV   , KDRAFT, PTMST,&
 !**   *ARO_VDFHGHT* - INTERFACE TO VDFHGHT to be called from 
 !                                          the main physics interface of Arome APL_AROME
 
-!     A.P. SIEBESMA and S. MALARDEL   May 2007   
-!     Wim de Rooy                     August 2008
-!                include tendencies due to updraft rain/snow, and export
-!                surface precipitation/snow
 
 !     PURPOSE
 !     -------
@@ -84,6 +80,12 @@ SUBROUTINE VDFHGHTHL (KSTEP, KIDIA , KFDIA  , KLON  , KLEV   , KDRAFT, PTMST,&
 
 !     SEE DOCUMENTATION
 
+!     A.P. SIEBESMA and S. MALARDEL   May 2007   
+!     Wim de Rooy                     August 2008
+!                include tendencies due to updraft rain/snow, and export
+!                surface precipitation/snow
+!     2011-06: M. Jerczynski - some cleaning to meet norms
+
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -92,7 +94,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RLVTT    ,&
                     & RLSTT    ,RATM
-USE YOMLUN   , ONLY  : NULOUT
 
 IMPLICIT NONE
 
@@ -141,14 +142,17 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDTUP(KLON,KLEV)
 REAL(KIND=JPRB)      :: ZPFPLVN(KLON,0:KLEV) 
 REAL(KIND=JPRB)      :: ZPFPLVL(KLON,0:KLEV) 
 REAL(KIND=JPRB)      :: ZKMFL(KLON)
+REAL(KIND=JPRB), ALLOCATABLE :: ZEXTR2(:,:), ZEXTRA(:,:,:)
+INTEGER(KIND=JPIM)   :: IFLDX2, ILEVX, IFLDX
 REAL(KIND=JPRB)      :: ZSLGUH(KLON,0:KLEV,KDRAFT),ZFRACB(KLON,KDRAFT), &
   & ZZPTOP(KLON,KDRAFT),ZZPLCL(KLON,KDRAFT)
 INTEGER(KIND=JPIM)   :: IPLCL(KLON,KDRAFT), IPTOP(KLON,KDRAFT), IPLZB(KLON,KDRAFT)
-REAL(KIND=JPRB)      :: ZRICUI(KLON),  ZBIR(KLON)
+REAL(KIND=JPRB)      :: ZWUAVG(KLON), ZRICUI(KLON), ZMCU(KLON), ZBIR(KLON), &
+  & ZWQT(KLON,0:KLEV), ZWQT2(KLON,0:KLEV)
 LOGICAL              :: LLODNODECP(KLON), LLODRUNDRY(KLON) 
 INTEGER(KIND=JPIM)   :: IPBLTYPE(KLON) 
 
-REAL(KIND=JPRB)       :: ZRSCP,ZINVATM,dummy
+REAL(KIND=JPRB)       :: ZRSCP,ZINVATM
 REAL(KIND=JPRB)       :: ZINVDZRHO              !   -1/(dz*rho)
 
 REAL(KIND=JPRB)       :: ZHOOK_HANDLE

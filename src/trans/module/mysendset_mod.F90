@@ -41,9 +41,7 @@ FUNCTION MYSENDSET(KSETS,KMYSET,KSET)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-
 USE ABORT_TRANS_MOD ,ONLY : ABORT_TRANS
-!
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM) :: MYSENDSET

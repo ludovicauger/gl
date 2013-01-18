@@ -291,7 +291,7 @@ ELSEIF (HPHOTO=='AST' .OR. HPHOTO=='LST' .OR. HPHOTO=='NIT' .OR. HPHOTO=='NCB') 
     !  
     WHERE (OSTRESSDEF(:))
       ZDMAX(:) = XDMAXN
-    ELSE WHERE
+    ELSEWHERE
       ZDMAX(:) = XDMAXX
     END WHERE
     !
@@ -306,7 +306,7 @@ ELSEIF (HPHOTO=='AST' .OR. HPHOTO=='LST' .OR. HPHOTO=='NIT' .OR. HPHOTO=='NCB') 
     WHERE (PF2(:) < PF2I(:))
       WHERE (OSTRESSDEF(:))
         ZGMEST(:) = ZGMEST(:) * PF2(:)/PF2I(:)
-      ELSE WHERE
+      ELSEWHERE
         ZDMAX(:) = ZDMAX(:) * PF2(:)/PF2I(:)
       END WHERE
     END WHERE
@@ -317,7 +317,7 @@ ELSEIF (HPHOTO=='AST' .OR. HPHOTO=='LST' .OR. HPHOTO=='NIT' .OR. HPHOTO=='NCB') 
       ZGMEST(:) = (EXP(PAH(:)+PBH(:)*LOG(XDMAXN*1000.))/1000.)*PF2(:)/PF2I(:)
     END WHERE
     !
-  ELSE WHERE
+  ELSEWHERE
     !
     ! -WOODY-
     !
@@ -325,7 +325,7 @@ ELSEIF (HPHOTO=='AST' .OR. HPHOTO=='LST' .OR. HPHOTO=='NIT' .OR. HPHOTO=='NCB') 
     !
     WHERE (OSTRESSDEF(:))
       ZGMESTN(:) = ZGMEST(:)
-    ELSE WHERE
+    ELSEWHERE
       ZGMESTN(:) = EXP(XASW - XBW*ZFZEROSTAR(:))/1000.
     END WHERE
     !
@@ -340,10 +340,10 @@ ELSEIF (HPHOTO=='AST' .OR. HPHOTO=='LST' .OR. HPHOTO=='NIT' .OR. HPHOTO=='NCB') 
       ZFZERO(:) = ZFZEROSTAR(:)
       WHERE ( OSTRESSDEF(:))
         ZFZERO(:) = ZFZERO(:) - (ZFZERO(:)-ZFZERON(:))*(1.-PF2(:))/(1.-PF2I(:))  
-      ELSE WHERE
+      ELSEWHERE
         ZGMEST(:) = ZGMEST(:) - (ZGMEST(:)-ZGMESTN(:))*(1.-PF2(:))/(1.-PF2I(:))  
       END WHERE
-    ELSE WHERE 
+    ELSEWHERE 
       ZFZERO(:) = MIN(.95, ZFZERON(:))
       ZGMEST(:) = ZGMESTN(:)
     END WHERE

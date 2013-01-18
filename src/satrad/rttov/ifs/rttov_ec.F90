@@ -58,6 +58,7 @@ SUBROUTINE RTTOV_EC( &
 !        09/08/2007  Revamp for RTTOV-9 (N. Bormann)
 !        10/02/2009  Flexible interface for tracers (R. Engelen)
 !        08/03/2011  RTTOV-10 and ntoplevels option (N. Bormann)
+!        07/11/2012  Nullify profiles (P.Marguinaud)
 !
 ! Code Description:
 !   Language:          Fortran 90.
@@ -136,6 +137,7 @@ use rttov_options_default_mod
 #include "rttov_direct.intfb.h"
 #include "rttov_ec_setopts.intfb.h"
 #include "rttov_errorreport.intfb.h"
+#include "rttov_nullify_prof.intfb.h"
 
 
   ! Subroutine arguments
@@ -268,6 +270,8 @@ use rttov_options_default_mod
 #ifdef NECSX
   call rttov_options_default(opts)
 #endif
+
+  Call Rttov_Nullify_Prof (nprofiles, profiles)
 
   errorstatus  = 0
 
@@ -407,9 +411,16 @@ use rttov_options_default_mod
      ! Other gases
 
      If( opts % co2_data) Then
-       profiles(j) % co2 (ntoplevels+1:nlevels+ntoplevels) = pav(:,7,j) * co2_mixratio_to_ppmv
-       Where( profiles(j) % co2 (ntoplevels+1:nlevels+ntoplevels) < 2._JPRB*co2min) &
-        &     profiles(j) % co2(ntoplevels+1:nlevels+ntoplevels) = 2._JPRB*co2min
+       If (ltracer(1)) Then
+         profiles(j) % co2 (ntoplevels+1:nlevels+ntoplevels) = pav(:,7,j) * co2_mixratio_to_ppmv
+         Where( profiles(j) % co2 (ntoplevels+1:nlevels+ntoplevels) < 2._JPRB*co2min) &
+          &     profiles(j) % co2(ntoplevels+1:nlevels+ntoplevels) = 2._JPRB*co2min
+       ElseIf( coef_pt % coef % nco2 > 0) Then
+         If(.not.linterp) Then
+           n = coef_pt % coef % fmv_gas_pos(gas_id_co2)
+           profiles(j) % co2  (:) = coef_pt % coef % ref_prfl_mr(:,n)
+         Endif
+       Endif
      Endif
 
      If( opts % n2o_data) Then

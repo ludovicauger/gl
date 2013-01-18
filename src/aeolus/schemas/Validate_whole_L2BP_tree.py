@@ -1,10 +1,22 @@
 #!/usr/bin/env python
-
-import os
+#  #[ documentation
+# a simple script to search the whole L2BP source tree for xml files
+# and apply schema checking on them using the xmllint tool.
+#
+# Written by: Jos de Kloe, KNMI
+#
+# Modifications:
+# 15-Dec-2010  J. de Kloe  added several exceptions for old files
+#                          that should be skipped
+#
+#  #]
+#  #[ modules used
+import os, glob
+#  #]
+#  #[ settings
 
 # retrieve the full list of all the files and dirs in the L2BP software
 StartDir = "../"
-walkresult = os.walk(StartDir)
 
 # define which filetypes to check
 Check_L2B_HDR     = True
@@ -13,7 +25,7 @@ Check_RBC_HDR     = True
 Check_MET_HDR     = True
 Check_CLM_HDR     = True
 Check_L2B_AUX_PAR = True
-#Check_L2C_AUX_PAR = True
+#Check_L2C_AUX_PAR = True # we have no L2C_AUX_PAR files at the moment
 Check_PROD_REPORTS = False # True
 
 # find the xml, eef and HDR files that are present
@@ -22,7 +34,17 @@ ExcludedDirs  = ["../schemas",
                  "a_subdir_with_an_unusually_long_name_aaaaaaaaaaaaaaaaaa"+\
                  "bbbbbbbbbbbbbbbcccccccccccccdddddddddddddddeeeeeeeeeeeeeeefffffffffffffff",
                  "../input_data/l1bv105_example02_20070309_cloudlayers",
-                 "../input_data/l1bv105_example02_20070309_cloudlayers/aux_met_format_v01.30"]
+                 "../input_data/l1bv105_example02_20070309_cloudlayers/aux_met_format_v01.30",
+                 "../input_data/l1bv501_e2sv208_20090506",
+                 "../input_data/l1bv501_e2sv208_20090506/TEST_TN3_1_0106_LITE_scene_C",
+                 "../input_data/l1bv501_e2sv208_20090506/TEST_TN3_1_0110_LITE_scene_D",
+                 "../input_data/l1bv501_e2sv208_20090506/TEST_TN3_1_0113_LITE_scene_H",
+                 "../input_data/l1bv501_e2sv208_20090506/TEST_TN3_1_0105_LITE_scene_S",
+                 "../input_data/l1bv501_e2sv208_20090506/Test_Pauls_4BRC_case",
+                 "../input_data/l1bv505P1_e2sv211Au1/Test_TN3_1_0054",
+                 "../input_data/l1bv505P1_e2sv211Au1/Test_TN3_1_0055",
+                 "../dummy"
+                 ]
 ExcludedFiles = ["../Test/ee_cfi_wrapper_module/simple_testdata_written.xml.expected",
                  "../Test/ee_cfi_wrapper_module/simple_testdata_written2.xml.expected",
                  "../simple_xml/simple_testdata.xml",
@@ -36,7 +58,39 @@ ExcludedFiles = ["../Test/ee_cfi_wrapper_module/simple_testdata_written.xml.expe
                  "../ThinLayer/order.5.xml",
                  "../main/NWPmetaData_2004120100_example.hdr",
                  "../Test/main/NWPmetaData.hdr",
-                 "../Test/main/NWPmetaData.hdr.expected"]
+                 "../Test/main/NWPmetaData.hdr.expected",
+                 "../dummyfile.txt"]
+
+ExcludedPatterns = ["../input_data/l1bv504_e2sv209_patched_20091012/tn31_0002/*.orig",
+                    "../input_data/l1bv504_e2sv209_patched_20091012/tn31_0027_Pauls_4BRC_cloudlayers/*.orig",
+                    "../input_data/l1bv504_e2sv209_patched_20091012/tn31_0105_LITE_scene_S/*.orig",
+                    "../input_data/l1bv504_e2sv209_patched_20091012/tn31_0106_LITE_scene_C/*.orig",
+                    "../input_data/l1bv504_e2sv209_patched_20091012/tn31_0110_LITE_scene_D/*.orig",
+                    "../input_data/l1bv504_e2sv209_patched_20091012/tn31_0113_LITE_scene_H/*.orig",
+                    "../input_data/l1bv504_e2sv209_patched_20091012/tn31_0002/*preL1BPv506",
+                    "../input_data/l1bv504_e2sv209_patched_20091012/tn31_0027_Pauls_4BRC_cloudlayers/*preL1BPv506",
+                    "../input_data/l1bv504_e2sv209_patched_20091012/tn31_0105_LITE_scene_S/*preL1BPv506",
+                    "../input_data/l1bv504_e2sv209_patched_20091012/tn31_0106_LITE_scene_C/*preL1BPv506",
+                    "../input_data/l1bv504_e2sv209_patched_20091012/tn31_0110_LITE_scene_D/*preL1BPv506",
+                    "../input_data/l1bv504_e2sv209_patched_20091012/tn31_0113_LITE_scene_H/*preL1BPv506",
+                    "../RayleighBrillouinProcessing/AE_TEST_AUX_RBC_*.HDR_preL1BPv506",
+                    "../Test/AMD_file_handling/AE_TEST_AUX_MET_*preL1BPv506",
+                    "../Test/AuxClim_file_handling/AE_TEST_AUX_CLM_*preL1BPv506",
+                    "../Test/RBC_FileHandling/AE_TEST_AUX_RBC_*preL1BPv506",
+                    "../Test/L2C_construction/AE_TEST_ALD_U_N_2B_*_preL1BPv506",
+                    "../somedummypattern.*"
+                    ]
+#  #]
+#  #[ init bookkeeping
+excluded_files_usage = {}
+excluded_dirs_usage = {}
+
+for pattern in ExcludedPatterns:
+    additional_excluded_files = glob.glob(pattern)
+    if len(additional_excluded_files)==0:
+        excluded_files_usage[pattern] = 0
+    print 'additional_excluded_files = ',additional_excluded_files
+    ExcludedFiles.extend(additional_excluded_files)
 
 dircount         = 0
 skippeddircount  = 0
@@ -46,11 +100,20 @@ skippedfilecount = 0
 xmlfilecount     = 0
 hdrfilecount     = 0
 eeffilecount     = 0
+
+for f in ExcludedFiles:
+    excluded_files_usage[f] = 0
+for d in ExcludedDirs:
+    excluded_dirs_usage[d] = 0
+#  #]
+#  #[ walk over all files and store those that need to be checked
 fs = []
+walkresult = os.walk(StartDir)
 for (dirpath,dirnames,filenames) in walkresult:
     #print "dirpath = ",dirpath
     if (dirpath in ExcludedDirs):
         skippeddircount=skippeddircount+1
+        excluded_dirs_usage[dirpath] += 1
     else:
         dircount=dircount+1
         for file in filenames:
@@ -74,6 +137,7 @@ for (dirpath,dirnames,filenames) in walkresult:
                 skippedfilecount=skippedfilecount+1
             elif (fullfilename in ExcludedFiles):
                 skippedfilecount=skippedfilecount+1
+                excluded_files_usage[fullfilename] += 1
             else:
                 filecount=filecount+1
                 if (file.lower().find(".xml")>-1):
@@ -159,6 +223,8 @@ for (dirpath,dirnames,filenames) in walkresult:
                             skippedfilecount=skippedfilecount+1
                     else:
                         print "unhandled eef file: "+fullfilename
+#  #]
+#  #[ do the actual schema checking using xmllint
 
 # fs is a list containing all file to be validated, with
 # its associated schema, and looks like this:
@@ -180,7 +246,8 @@ for (file,schema) in fs:
         print "failing command was:"
         print "   "+Cmd
         os._exit(1)
-
+#  #]
+#  #[ display the results
 #print "\n\n",len(fs)," files validated against ",len(fs)," schemas"
 print "All seems fine\n\n"
 print "inspected "+str(dircount)+" dirs"
@@ -193,3 +260,10 @@ print "skipped   "+str(skippedfilecount)+" files"
 print "inspected "+str(xmlfilecount)+" xml files"
 print "inspected "+str(hdrfilecount)+" HDR files"
 print "inspected "+str(eeffilecount)+" EEF files"
+
+print '\nNot used excluded files and patterns:'
+print '\n'.join("%i : %s" % (v,k) for (k,v) in excluded_files_usage.iteritems() if v==0)
+
+print '\nNot used excluded dirs:'
+print '\n'.join("%i : %s" % (v,k) for (k,v) in excluded_dirs_usage.iteritems() if v==0)
+#  #]

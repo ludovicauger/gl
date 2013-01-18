@@ -74,12 +74,14 @@ REAL,    DIMENSION(KSIZE) :: ZFLX_MSS_HRZ_SLT_TTL_WBN  ! [kg m-1 s-1] Vertically
 REAL,    DIMENSION(KSIZE) :: ZFLX_MSS_VRT_DST_TTL_WBN  ! [kg m-2 s-1]
 REAL,    DIMENSION(KSIZE) :: ZDST_SLT_FLX_RAT_TTL      ! [m-1] ratio of vertical to horizontal flux (alpha in several papers)
 !
+real  :: ZCLAY(KSIZE)
 INTEGER         :: I                    !Counter for number of points (used in loops)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
     
 !Allocate the local variables
 IF (LHOOK) CALL DR_HOOK('DUSTFLUX_GET',0,ZHOOK_HANDLE)
 !
+ZCLAY(:)=0.2
 !Initialize mobilization candidate flag
 GFLG_MBL(:) = .TRUE.
 !fxm: Get erodibility limitation factor, use something connected to amount of sand
@@ -94,7 +96,8 @@ ZFLX_MSS_VRT_DST_TTL_WBN(:) = 0.d0
 ! Old Alf Grini code: bug on DEAD detected ? 
 ! Modification proposed by M. Mokhtari.. Accepted for all cases
 !  if (CVERMOD=='CMDVER') then
-ZGWC_THR(:) = PCLAY(:) * (0.17d0 + 0.14d0 * PCLAY(:))
+ZGWC_THR(:) = MIN(0.14,MAX(0.02,3. * PCLAY(:) * (0.17d0 + 0.14d0 * PCLAY(:))))
+!ZGWC_THR(:) = PCLAY(:) * (0.17d0 + 0.14d0 * PCLAY(:))
 !  else 
 ! gwc_thr=mss_frc_cly*(0.17d0+0.14d0*mss_frc_cly) ! [m3 m-3] FMB99 p. 155 (14)
 ! fxm: 19991105 remove factor of mss_frc_cly from gwc_thr to improve large scale behavior
@@ -110,7 +113,7 @@ ENDDO
 !
 ! Convert volumetric water content to gravimetric water content
 CALL VWC2GWC(GFLG_MBL, PWSAT, PWG, ZGWC_SFC)
-! Factor by which soil moisture increases threshold friction velocity 
+! Factor by which soil moisture increases threshold friction velocity
 CALL FRC_THR_NCR_WTR_GET (GFLG_MBL, ZGWC_THR, ZGWC_SFC, ZFRC_THR_NCR_WTR)
 !
 ! fxm: Use surface density not midlayer density
@@ -161,12 +164,12 @@ DO I = 1, KSIZE
 ENDDO
 !    
 ! Vertical dust mass flux
-CALL FLX_MSS_VRT_DST_TTL_MAB95_GET(GFLG_MBL, PCLAY, ZFLX_MSS_HRZ_SLT_TTL_WBN, & 
+CALL FLX_MSS_VRT_DST_TTL_MAB95_GET(GFLG_MBL, ZCLAY, ZFLX_MSS_HRZ_SLT_TTL_WBN, & 
         ZDST_SLT_FLX_RAT_TTL, ZFLX_MSS_VRT_DST_TTL_WBN)
 !
 !Assign the output vertical dust flux to the value calculated
 !PSFDST(:) = flx_mss_vrt_dst_ttl_wbn(:)
-PSFDST(:) = ZDST_SLT_FLX_RAT_TTL(:) * ZFLX_MSS_VRT_DST_TTL_WBN(:)
+PSFDST(:) = ZDST_SLT_FLX_RAT_TTL(:) * ZFLX_MSS_HRZ_SLT_TTL_WBN(:)
 !
 IF (LHOOK) CALL DR_HOOK('DUSTFLUX_GET',1,ZHOOK_HANDLE)
 !

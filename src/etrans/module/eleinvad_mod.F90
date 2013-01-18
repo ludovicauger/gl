@@ -57,7 +57,6 @@ USE TPM_DIM         ,ONLY : R
 
 USE TPMALD_DIM      ,ONLY : RALD
 USE TPMALD_FFT      ,ONLY : TALD
-USE EXTPER_MOD      ,ONLY : EXTPER
 !
 
 IMPLICIT NONE
@@ -69,8 +68,6 @@ REAL(KIND=JPRB),    INTENT(OUT)   :: PIA(:,:)
 
 INTEGER(KIND=JPIM) :: JJ, JF
 REAL(KIND=JPRB) :: ZNORM
-REAL(KIND=JPRB) :: ZFFT2(KFC,RALD%NDGLSUR)
-INTEGER(KIND=JPIM) :: INDEX(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------

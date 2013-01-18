@@ -14,7 +14,8 @@ SUBROUTINE DUSTFLUX_GET_MB(     &
 !
 USE MODE_DSTMBLUTL                     !Dust mobilization subroutines
 USE MODD_DST_SURF, ONLY :  CVERMOD
-USE MODD_DSTMBL, ONLY : XFLX_MSS_FDG_FCTM, NTEX, NMODE, NDP, NBIN, XCST_SLT
+USE MODD_DSTMBL, ONLY : XFLX_MSS_FDG_FCTM, NTEX, NMODE, NDP, NBIN, XCST_SLT, &
+                        XDMT_SLT_OPT
 USE MODD_CSTS, only: XPI
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -62,8 +63,8 @@ REAL,    DIMENSION(KSIZE) :: ZSILT                     ! [frc] dummy for fractio
 REAL,    DIMENSION(KSIZE) :: ZWPRM                     ! threshold soil wetness
 INTEGER, DIMENSION(KSIZE) :: ITEXT                     ! soil texture
 REAL, DIMENSION(NTEX,NDP) :: ZDSRLV                    ! Surface relative des grains du sol
-REAL, DIMENSION(NTEX,NDP) :: ZDSBIN                    !
-REAL, DIMENSION(NTEX,NDP) :: ZGAMMA                    !
+REAL, DIMENSION(KSIZE,NBIN) :: ZDSBIN                    !
+REAL, DIMENSION(KSIZE,NBIN) :: ZGAMMA                    !
 INTEGER, DIMENSION(NBIN+1)   :: ISEUIL
 REAL, DIMENSION(NBIN,2)   :: ZPCEN
 REAL, DIMENSION(NTEX)     :: ZZS0                      ! rugosité de la surface lisse
@@ -185,14 +186,14 @@ ENDDO
 ZDLNDP = 0.1d0        ! [µm]  Dln(DP)
 CALL DISTRIBUTION (NMODE, ZDLNDP, ITEXT, ZDP, ZDSRLV, ZZS0)
 !
-ISEUIL = (/1, 30, 40, 65, NDP/)
+ISEUIL = (/0, 30, 40, 65, NDP/)
 ZPCEN(:,1) = (/0.005, 0.006, 0.1, 0.10/)
 ZPCEN(:,2) = (/0.005, 0.006, 1.0, 0.12/)
 !
 ZDSBIN(:,:) = 0.0
 !
 DO IS = 1, NBIN
-  DO IDP = ISEUIL(IS), ISEUIL(IS+1)
+  DO IDP = ISEUIL(IS)+1, ISEUIL(IS+1)
     DO I = 1, KSIZE
       ITEX = ITEXT(I)
       ZDSBIN(I,IS) = ZDSBIN(I,IS) + ZDSRLV(ITEX,IDP) / FLOAT(ISEUIL(IS+1)-ISEUIL(IS))
@@ -206,12 +207,12 @@ DO IS = 1, NBIN
 ENDDO
 !
 ! Adjust threshold velocity for inhibition by roughness elements
-DO I = 1, SIZE(ZZS0)
+DO I = 1, SIZE(ZFRC_THR_NCR_DRG)
   ITEX    = ITEXT(I)
   ZRGH_Z0 = PZ0(I)
   IF (ZRGH_Z0 <= ZZS0(ITEX)) ZRGH_Z0 = ZZS0(ITEX)
   ! Factor by which surface roughness increases threshold friction velocity 
-  !++grini: fxm: USE WHOLE ARRAY OF Z0 INSTEAD OF ONLY RGH_MMN_MBL AS IN OLD CODE  
+  !++grini: fxm: USE WHOLE ARRAY OF Z0 INSTEAD OF ONLY RGH_MMN_MBL AS IN OLD CODE 
   CALL FRC_THR_NCR_DRG_GET(ZRGH_Z0, ZZS0(ITEX), ZFRC_THR_NCR_DRG(I))
 ENDDO
 !	 
@@ -219,10 +220,10 @@ ENDDO
 CALL VWC2GWC(GFLG_MBL, PWSAT, PWG, ZGWC_SFC)
 ! Factor by which soil moisture increases threshold friction velocity 
 CALL FRC_THR_NCR_WTR_GET (GFLG_MBL, ZWPRM, ZGWC_SFC, ZFRC_THR_NCR_WTR)
-ZFRC_THR_NCR_WTR(:) = MAX(ZFRC_THR_NCR_WTR(:), 1.0d0)
+ZFRC_THR_NCR_WTR(:) = MAX(ZFRC_THR_NCR_WTR(:), 1.0)
 !
 !
-CALL WND_FRC_THR_SLT_GET(PRHOA, ZDP(IDP), ZWND_FRC_THR_SLT)
+CALL WND_FRC_THR_SLT_GET(PRHOA, XDMT_SLT_OPT, ZWND_FRC_THR_SLT)
 !
 DO I = 1,KSIZE
   IF (GFLG_MBL(I)) THEN

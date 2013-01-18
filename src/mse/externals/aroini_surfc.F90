@@ -7,6 +7,7 @@
 !     #######################################################
 !
 !!****  *INI_SURF* - routine to initialize externalised surface things for AROME
+!!                   SURFEX is initialized here
 !!
 !!    PURPOSE
 !!    -------
@@ -46,7 +47,9 @@
 !!     A.Alias      12/2010 - Modification to deal with FA file for ALADIN
 !!     B.Decharme   12/2010 - Put Earth System Model key into SURFEX
 !!     A.Alias      06/2011 - Bugfix : no open of file .des when LLFA
-!!     P.Marguinaud 07/2001 - Use YSURFEX_CACHE_IN
+!!     P.Marguinaud 07/2011 - Use YSURFEX_CACHE_IN
+!!     P.Marguinaud 01/2012 - Create from aroini_surf.F90
+!!     P.Marguinaud 04/2012 - Disable call to SURFEX cache dump
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -150,9 +153,7 @@ ZAZIM   (:) = 0. !Azimuthal angle is not used in SURFEX
 !
 ! Earth System Model key initialisation
 !
-IF(OMCC03)THEN
-   LCPL_ESM       = .TRUE.
-ENDIF
+LCPL_ESM=OMCC03
 
 ! Externalised Surface Initialisation
 !
@@ -225,7 +226,7 @@ DEALLOCATE(ZWATER        )
 DEALLOCATE(ZNATURE       )
 DEALLOCATE(ZTOWN         )
 
-IF (.TRUE.) CALL SURFEX_FIELD_BUF_DUMP (YSURFEX_CACHE_IN, LDVAL=.TRUE., &
+IF (.FALSE.) CALL SURFEX_FIELD_BUF_DUMP (YSURFEX_CACHE_IN, LDVAL=.TRUE., &
                                        & KUNIT=20, LDREADONLY=.TRUE.)
 CALL SURFEX_FIELD_BUF_DEALLOC (YSURFEX_CACHE_IN)
 

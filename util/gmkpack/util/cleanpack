@@ -173,6 +173,14 @@ else
   echo "    Warning ! No directory $GMKINTFB has been found below the curent directory."
   echo "    Cleaning might have been uncomplete."
 fi
+# Remove internal include directory :
+echo "  Remove internal include directory ..."
+if [ -d .include ] ; then
+  \rm -rf .include
+else
+  echo "    Warning ! No directory .include has been found below the curent directory."
+  echo "    Cleaning might have been uncomplete."
+fi
 # Remove sandboxes directories :
 if [ -d $GMK_SANDBOX ] ; then
   echo "  Remove all sandboxes ..."

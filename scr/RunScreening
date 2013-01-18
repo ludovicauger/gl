@@ -42,98 +42,100 @@ d_SCREENING=$WRK/$WDIR
 
 set -x
 
-	#. Start
-         . include.ass
+#. Start
+. include.ass
 
-	#--merge the ODB sub-bases i.e. create an
-        #  ECMA virtual base
+#--merge the ODB sub-bases i.e. create an
+#  ECMA virtual base
 # And declare local vars
 
 export d_DB=$WRK/odb
 export d_DBVAR=$WRK/odbvar
-        d_DB_OUT=$WRK/odb_ccma
+d_DB_OUT=$WRK/odb_ccma
 typeset d_DB
      
 # -- ODB Merge now is inline before the screening
 
-        #-- enter the working dir
-        cd ${d_SCREENING}  || exit 1
+#-- enter the working dir
+cd ${d_SCREENING}  || exit 1
 
-        for old_file in ICMSHMIN1IMIN ICMRFMIN110000 ICMSHIMIN1INIT `ls ELS*` \
-            fort.4 bcor_noaa.dat; do
-                [[ -s ${old_file} ]] && rm -f ${old_file}
-        done
+for old_file in ICMSHMIN1IMIN ICMRFMIN110000 ICMSHIMIN1INIT `ls ELS*` \
+  fort.4 bcor_noaa.dat; do
+  [[ -s ${old_file} ]] && rm -f ${old_file}
+done
 
-        #--- fetching the guess
-        ln -sf $WRK/first_guess ICMSHMIN1INIT
+#--- fetching the guess
+ln -sf $WRK/first_guess ICMSHMIN1INIT
 
-        ln -sf ICMSHMIN1INIT ICMSHMIN1IMIN
-        ln -sf ICMSHMIN1INIT ICMRFMIN10000
-        ln -sf ICMSHMIN1INIT ELSCFMIN1ALBC000
-        ln -sf ICMSHMIN1INIT ELSCFMIN1ALBC
+ln -sf ICMSHMIN1INIT ICMSHMIN1IMIN
+ln -sf ICMSHMIN1INIT ICMRFMIN10000
+ln -sf ICMSHMIN1INIT ELSCFMIN1ALBC000
+ln -sf ICMSHMIN1INIT ELSCFMIN1ALBC
 
-        [[ -s ./ICMSHMIN1INIT ]] || { echo "Sorry, no first-guess!" ; exit 1 ; }
+[[ -s ./ICMSHMIN1INIT ]] || { echo "Sorry, no first-guess!" ; exit 1 ; }
 
-        #--- fetching consts
+#--- fetching consts
+ln -sf $HM_LIB/const/rrtm_const/MCICA MCICA
+ln -sf $HM_LIB/const/rrtm_const/RADSRTM RADSRTM
 
-    if [ $LVARBC = "T" ]; then
 
-       BEG_DIFF=`mandtg $DTG - $DTGBEG`
-       if [ "$VARBC_COLD_START" == "yes" -a $BEG_DIFF -gt 30 -o "$VARBC_COLD_START" == "no" ]; then
+if [ $LVARBC = "T" ]; then
 
-          [[ -s $WRK/VARBC.cycle ]] || \
-          { echo "You don t have VARBC table from the earlier run \
-            please check the content of your WORKDIR " ; exit 1 ; }
-   
-          cp $WRK/VARBC.cycle  ./VARBC.cycle
+  BEG_DIFF=`mandtg $DTG - $DTGBEG`
+  if [ "$VARBC_COLD_START" == "yes" -a $BEG_DIFF -gt 30 -o "$VARBC_COLD_START" == "no" ]; then
 
-       fi 
-
-    else
-       cp ${HM_LIB}/const/bias_corr/bcor_noaa.dat bcor_noaa.dat
-       cp ${HM_LIB}/const/bias_corr/bcor_mtop.dat bcor_mtop.dat
+    if [ ! -s $WRK/VARBC.cycle ]; then
+      echo "You don t have VARBC table from the earlier run please check the content of your WORKDIR "
+      exit 1
     fi
+    cp $WRK/VARBC.cycle  ./VARBC.cycle
+  fi 
+else
+  cp ${HM_LIB}/const/bias_corr/bcor_noaa.dat bcor_noaa.dat
+  cp ${HM_LIB}/const/bias_corr/bcor_mtop.dat bcor_mtop.dat
+fi
 
- 	cp ${HM_LIB}/const/bias_corr/correl.dat  correl.dat
- 	cp ${HM_LIB}/const/bias_corr/sigmab.dat  sigmab.dat
- 	cp ${HM_LIB}/const/bias_corr/rszcoef_fmt rszcoef_fmt
- 	cp ${HM_LIB}/const/bias_corr/errgrib0scr errgrib
-    cp ${HM_LIB}/const/sat_const/rt_coef_atovs_newpred_ieee.dat \
-		           rt_coef_atovs_newpred_ieee.dat
- 	cp ${HM_LIB}/const/sat_const/var.sat.noaa_chanspec.11 chanspec_noaa.dat
- 	cp ${HM_LIB}/const/sat_const/var.sat.noaa_rmtberr.11 rmtberr_noaa.dat
- 	cp ${HM_LIB}/const/sat_const/rmtberr_airs.dat  rmtberr_airs.dat
- 	cp ${HM_LIB}/const/bias_corr/cstlim_noaa.dat  cstlim_noaa.dat
+cp ${HM_LIB}/const/bias_corr/correl.dat  correl.dat
+cp ${HM_LIB}/const/bias_corr/sigmab.dat  sigmab.dat
+cp ${HM_LIB}/const/bias_corr/rszcoef_fmt rszcoef_fmt
+cp ${HM_LIB}/const/bias_corr/errgrib0scr errgrib
+cp ${HM_LIB}/const/sat_const/rt_coef_atovs_newpred_ieee.dat rt_coef_atovs_newpred_ieee.dat
+cp ${HM_LIB}/const/sat_const/var.sat.noaa_chanspec.11 chanspec_noaa.dat
+cp ${HM_LIB}/const/sat_const/var.sat.noaa_rmtberr.11 rmtberr_noaa.dat
+cp ${HM_LIB}/const/sat_const/rmtberr_airs.dat  rmtberr_airs.dat
+cp ${HM_LIB}/const/bias_corr/cstlim_noaa.dat  cstlim_noaa.dat
+cp ${HM_LIB}/const/bias_corr/var.amv* .
+cp ${HM_LIB}/const/sat_const/var.amv* amv_p_and_tracking_error
 
-        #--- More RTTOV coeffs 
-        cp ${HM_LIB}/const/sat_const/rtcoef_* .
+#--- More RTTOV coeffs 
+cp ${HM_LIB}/const/sat_const/rtcoef_* .
 
-	if [ $IASI_OBS -eq 1 ]; then
-		ln -sf ./rtcoef_metop_2_iasi_${IASI_RT_COEF}.dat ./rtcoef_metop_2_iasi.dat
-		cp -f ${HM_LIB}/const/sat_const/iasichannels iasichannels
-		cp -f ${HM_LIB}/const/sat_const/IASI_CLDDET.NL IASI_CLDDET.NL
-	fi
+if [ $IASI_OBS -eq 1 ]; then
+  ln -sf ./rtcoef_metop_2_iasi_${IASI_RT_COEF}.dat ./rtcoef_metop_2_iasi.dat
+  cp -f ${HM_LIB}/const/sat_const/iasichannels iasichannels
+  cp -f ${HM_LIB}/const/sat_const/IASI_CLDDET.NL IASI_CLDDET.NL
+fi
 
-        #--- RADIOSONDE BIAS CORRECTION
-	for tabfile in table1 table2 table3;do
-		cp ${HM_LIB}/const/bias_corr/$tabfile .
-	done
+#--- RADIOSONDE BIAS CORRECTION
+for tabfile in table1 table2 table3;do
+  cp ${HM_LIB}/const/bias_corr/$tabfile .
+done
 
 # --- Prepare for the merge inline
 InitDir $d_DB $d_DBVAR || exit 1
 
-        #--- check odb
-        CheckDir ${d_DBVAR}
+#--- check odb
+CheckDir ${d_DBVAR}
 
-        #---  ODB settings for screening
-        export ODB_CMA=ECMA
-        export ODB_SRCPATH_ECMA=${d_DBVAR}/ECMA
-        export ODB_DATAPATH_ECMA=${d_DBVAR}/ECMA
-        export ODB_ANALYSIS_DATE=${YMD}
-        export ODB_ANALYSIS_TIME=${HH}0000
+#---  ODB settings for screening
+export ODB_CMA=ECMA
+export ODB_SRCPATH_ECMA=${d_DBVAR}/ECMA
+export ODB_DATAPATH_ECMA=${d_DBVAR}/ECMA
+export ODB_ANALYSIS_DATE=${YMD}
+export ODB_ANALYSIS_TIME=${HH}0000
 export ODB_MERGEODB_DIRECT=1
 export ODB_ECMA_CREATE_POOLMASK=1
-        export ODB_ECMA_POOLMASK_FILE=${d_DBVAR}/ECMA/ECMA.poolmask
+export ODB_ECMA_POOLMASK_FILE=${d_DBVAR}/ECMA/ECMA.poolmask
         
 #--- prepare db dir
 RecreateDir ${d_DBVAR}/ECMA
@@ -152,59 +154,54 @@ export ODB_DATAPATH_ECMA=${d_DBVAR}/ECMA
 
 #---  ODB settings for shuffle after screening
 
-        if [ $ODB_CCMA_CREATE_DIRECT -eq 1 ];then
+if [ $ODB_CCMA_CREATE_DIRECT -eq 1 ];then
 
-		$MKDIR ${d_DB_OUT}/CCMA
+  $MKDIR ${d_DB_OUT}/CCMA
+  export ODB_SRCPATH_CCMA=${d_DB_OUT}/CCMA
+  export ODB_DATAPATH_CCMA=${d_DB_OUT}/CCMA
+  export ODB_CCMA_POOLMASK_FILE=${d_DB_OUT}/CCMA/CCMA.poolmask
+  export IOASSIGN=${d_DB_OUT}/CCMA/IOASSIGN
+  cd ${d_DB_OUT}/CCMA
+  rm -f ${IOASSIGN}
+  $HM_LIB/scr/create_ioassign -l "CCMA" -n ${NPROC}
+  grep ECMA ${d_DBVAR}/ECMA/IOASSIGN >> ${IOASSIGN} || true
+else
+  export IOASSIGN=${d_DBVAR}/ECMA/IOASSIGN
+fi
 
-       		export ODB_SRCPATH_CCMA=${d_DB_OUT}/CCMA
-       	 	export ODB_DATAPATH_CCMA=${d_DB_OUT}/CCMA
-        	export ODB_CCMA_POOLMASK_FILE=${d_DB_OUT}/CCMA/CCMA.poolmask
-        	export IOASSIGN=${d_DB_OUT}/CCMA/IOASSIGN
-		cd ${d_DB_OUT}/CCMA
-        	rm -f ${IOASSIGN}
-            $HM_LIB/scr/create_ioassign -l "CCMA" -n ${NPROC}
-        	grep ECMA ${d_DBVAR}/ECMA/IOASSIGN >> ${IOASSIGN} || true
-	else
+cd ${d_SCREENING}
 
-        	export IOASSIGN=${d_DBVAR}/ECMA/IOASSIGN
+#--- ODB Debug
+if [ $ODB_VERBOSE_OUT -eq 1 ];then
+  export ODB_TRACE_PROC=-1
+  export ODB_TRACE_FILE=${d_SCREENING}/trace.%d
+  export ODB_TRACE_FLUSH_FREQ=1
+  export DR_HOOK=1
+fi
 
-	fi
+NAMELIST=$WRK/$WDIR/namelist_screening
+Get_namelist screening $NAMELIST
 
-        cd ${d_SCREENING}
+#--- prepare namelist
+sed -e "s/NBPROC/${NPROC}/g"   \
+    -e "s/NPROCX/${NPROCX}/g"  \
+    -e "s/NPROCY/${NPROCY}/g"  \
+    -e "s/NBZONVAR_EW=NBZONVAR_EW/NBZONVAR_EW=$NBZONVAR_EW/g" \
+    -e "s/LVARBC=LVARBC/LVARBC=$LVARBC/g"  \
+    $NAMELIST > fort.4 || { echo "Sorry, no namelist!" ; exit 1 ; }
 
-        #--- ODB Debug
-        if [ $ODB_VERBOSE_OUT -eq 1 ];then
-                export ODB_TRACE_PROC=-1
-                export ODB_TRACE_FILE=${d_SCREENING}/trace.%d
-                export ODB_TRACE_FLUSH_FREQ=1
-                export DR_HOOK=1
-        fi
+Cat_logs fort.4
 
-        NAMELIST=$WRK/$WDIR/namelist_screening
-        Get_namelist screening $NAMELIST
+#--- running the master
+$MPPEXEC $BINDIR/$MODEL -c002 -maladin -vmeteo -eMIN1 -t001 -ft0 -asli -procs ${NPROC} || exit
 
-        #--- prepare namelist
-        sed -e "s/NBPROC/${NPROC}/g"   \
-            -e "s/NPROCX/${NPROCX}/g"  \
-            -e "s/NPROCY/${NPROCY}/g"  \
-            -e "s/NBZONVAR_EW=NBZONVAR_EW/NBZONVAR_EW=$NBZONVAR_EW/g" \
-            -e "s/LVARBC=LVARBC/LVARBC=$LVARBC/g"  \
-            $NAMELIST > fort.4 || \
-            { echo "Sorry, no namelist!" ; exit 1 ; }
+Cat_logs NODE.001_01
 
-        Cat_logs fort.4
+[[ -s drhook.prof.1 ]] && { tar cvf ${TASK}_prof.tar drhook.prof.* ; mv ${TASK}_prof.tar $ARCHIVE ; }
 
-        #--- running the master
-        $MPPEXEC $BINDIR/$MODEL -c002 -maladin -vmeteo -eMIN1 -t001 -ft0 \
-                                -asli -procs ${NPROC} || exit
-
-        Cat_logs NODE.001_01
-
-        [[ -s drhook.prof.1 ]] && { tar cvf ${TASK}_prof.tar drhook.prof.* ; mv ${TASK}_prof.tar $ARCHIVE ; }
-
-        if [ $LVARBC = "T" ]; then
-           cp ./VARBC.cycle $WRK/VARBC.cycle
-        fi
+if [ $LVARBC = "T" ]; then
+  cp ./VARBC.cycle $WRK/VARBC.cycle
+fi
      
 # Normal exit
 cd $WRK

@@ -86,7 +86,7 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KMASK(KFIELDS,KFPDOM)
 !     NFPSFLDG : field pointers for concatenated spectral arrays
 !     RFPSLEVG : level pointers for concatenated spectral arrays
 
-REAL(KIND=JPRB) :: ZUNIT
+REAL(KIND=JPRB) :: ZUNIT, ZKCS
 
 INTEGER(KIND=JPIM) :: ID, IFLDA, IFLDR, JD, JFL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -120,6 +120,9 @@ IF (LDYN) THEN
     ZUNIT=1.0_JPRB
   ELSEIF (CDCONF == 'K') THEN
     CDPREF(:)='K'
+    ZUNIT=1.0_JPRB
+  ELSEIF (CDCONF == 'H') THEN
+    CDPREF(:)='F'
     ZUNIT=1.0_JPRB
   ELSE
     CALL ABOR1(' INI2WRFP : UNKNOWN CONFIGURATION')

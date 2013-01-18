@@ -25,8 +25,6 @@ INTERFACE
 #include "putatdb.h"
 #include "reprod_seqno.h"
 #include "uniquenumdb.h"
-#include "map_ssmi_rain.h"
-#include "distribtype_ssmi_rain.h"
 #include "setactivedb.h"
 #include "grid_nearest.h"
 END INTERFACE
@@ -37,15 +35,14 @@ INTEGER(KIND=JPIM), intent(in)  :: klog_io, KANDAT, KANTIM, knmxupd, knumtsl
 logical           , intent(in)  :: force_writable, force_swapout, LDfeedback, LIFS
 
 INTEGER(KIND=JPIM), parameter   :: imult = 100
-INTEGER(KIND=JPIM)              :: iret, iversion, i, j, irows, icols, rc, itype, irows_reo3
+INTEGER(KIND=JPIM)              :: iret, iversion, i, j, irows, icols, rc, itype 
 INTEGER(KIND=JPIM)              :: istart_pool, iend_pool
 INTEGER(KIND=JPIM)              :: len_pred, len_slev, len_mlev, len_body
 INTEGER(KIND=JPIM)              :: info(4)
 REAL(KIND=JPRB)                 :: zinfo(0)
 logical                         :: LLbufrdata_present, LLsimulated_present, LLtransform
 logical                         :: LLECMA_update_case, LLddr_init, LLmake_tslotindex
-logical                         :: LLhas_errstat, LL_onego, LLhas_reo3_body, LLhas_reo3
-logical                         :: LLhas_atovs_body, llatovs
+logical                         :: LLhas_errstat, LL_onego
 INTEGER(KIND=JPIM)              :: ibufrtype, isubtype, iobstype, icodetype
 INTEGER(KIND=JPIM)              :: ilast_bufrtype, ilast_subtype, ilast_obstype, ilast_codetype
 INTEGER(KIND=JPIM)              :: iseqno_offset, imxupd
@@ -55,11 +52,12 @@ INTEGER(KIND=JPIM)              :: ihandle, nmypools, jpool, ipoolno, jup, maxpo
 INTEGER(KIND=JPIM)              :: itsl, jtsl, ilen, ioffset
 INTEGER(KIND=JPIM)              :: nrows, ncols
 INTEGER(KIND=JPIM)              :: imxupd_db
-INTEGER(KIND=JPIM)              :: jobs, ichecksum, jb1, jb2
+INTEGER(KIND=JPIM)              :: jobs, ichecksum, jb1, jb2, iwindow_offset, iwindow_length_4d
+INTEGER(KIND=JPIM)              :: isimulobs
 INTEGER(KIND=JPIM), parameter   :: ireprod_default = 4 ! used to be 2, and before that 0
 INTEGER(KIND=JPIM)              :: ireprod
 character(len=64)               :: CLtblname
-character(len=1)                :: CLENV
+character(len=8)                :: CLENV
 INTEGER(KIND=JPIM)              :: INSERT,INVAR,INVAL,INBIT
 INTEGER(KIND=JPIM), allocatable :: joff(:), jofftsl(:), jtslcnt(:), jcount(:)
 INTEGER(KIND=JPIM)              :: inumtsl, ioff, itid, iout_of_range, icnt, isum
@@ -72,6 +70,7 @@ IF (LHOOK) CALL DR_HOOK('UPDATE_OBSDB',0,ZHOOK_HANDLE)
 
 ihandle = getactivedb()
 
+iwindow_offset = 0; ! no subwindows by default
 LDtransform = .FALSE.
 LLECMA_update_case = &
 & (dbname_in == 'ECMA' .or. dbname_in == 'ECMASCR') .and. (dbname_in == dbname_out)
@@ -79,7 +78,8 @@ LLsimulated_present = .FALSE.
 
 if (LECMWF) then   ! no bufr table at meteo-france
   call util_cgetenv('SIMULOBS',' ',CLENV,ilen)
-  LLsimulated_present = (CLENV == '1')
+  if (CLENV /= ' ') read(clenv,*) isimulobs
+  LLsimulated_present = (isimulobs == 1)
 
   if (.not.LLsimulated_present) then
     iret = 0
@@ -185,15 +185,10 @@ if (LECMWF) then
   info(3) = 0
 end if
 
-! set distribtype to 1 for SSMI-RAIN data (bufrtype,subtype,sensor) = (12,127,6)
-!if (LECMWF) CALL distribtype_ssmi_rain(klog_io,ihandle,nmypools,mypools)
-
 !*AF Compute distance to the grid point
    if (LIFS) call grid_nearest(LDtransform)  !*AF no need to run grid_nearest if not called from IFS (we don't know the model grid)
 !
 !************
-!== Massage SSM/I rain data, (bufrtype,subtype,sensor) = (12,127,6) appropriately
-!if (LECMWF) CALL map_ssmi_rain(klog_io,ihandle,nmypools,mypools)
 
 do jpool=istart_pool,iend_pool
   if (LL_onego) then
@@ -273,6 +268,22 @@ end if
 !
 !     export ODB_REPRODUCIBLE_SEQNO=4 
 !
+call util_cgetenv('WINDOW_LENGTH_4D',' ',CLENV,ilen)
+!write(0,*) 'WINDOW_LENGTH_4D = ', CLENV
+if (CLENV == ' ' .or.  CLENV == '0') then
+  iwindow_offset = 0;
+else
+  if (CLENV /= ' ') read(clenv,*) iwindow_length_4d
+  iwindow_offset = 0
+  call util_cgetenv('SUBTRAJ',' ',CLENV,ilen)
+!write(0,*) 'SUBTRAJ = ', CLENV
+  if (CLENV /= ' ') then
+    read(clenv,*) iwindow_offset
+    if (iwindow_offset> 0) iwindow_offset = (iwindow_offset -1) * iwindow_length_4d
+  end if
+end if
+
+!YT write(0,*) 'iwindow_offset = ', iwindow_offset
 
 if (.not.LL_onego) then
   do jpool=1,nmypools
@@ -282,6 +293,7 @@ if (.not.LL_onego) then
     iversion = 3
     CALL GETDB('UPDATE_HDR', iversion, iret, info, 0, ZINFO, 0, &
          & MDIDB, MDIDB, ipoolno, MDIDB, MDIDB, MDIDB) 
+
 
     irows = iret
 
@@ -298,6 +310,7 @@ if (.not.LL_onego) then
           call crc32(ROBODY(jb1:jb2,MDBVAR),ilen,ichecksum)  ! .. and continue over obsvalue@body
         endif
         ROBHDR(jobs,MDB_CHECKSUM_AT_HDR) = ichecksum ! This goes back to dada-baas and we use it next with reprod_seqno_4.sql
+        ROBHDR(jobs, MDB_WINDOW_OFFSET)   =  iwindow_offset ! set window offset to its right value
       enddo
     endif
 
@@ -312,18 +325,10 @@ do jpool=1,nmypools
 
 !   Fill @errstat, if not available
 !== Fill @update_* -tables
-!   Fill @reo3_body, if not available
 
   rc = ODB_getsize(ihandle, '@errstat', irows, icols, poolno=ipoolno)
   LLhas_errstat = (irows > 0)
   
-  rc = ODB_getsize(ihandle, '@reo3_body', irows, icols, poolno=ipoolno)
-  LLhas_reo3_body = (irows > 0)
-  
-  rc = ODB_getsize(ihandle, '@reo3', irows, icols, poolno=ipoolno)
-  LLhas_reo3 = (irows > 0)
-  irows_reo3=irows
-
   rc = ODB_getsize(ihandle, '@body', irows, icols, poolno=ipoolno)
 
   if (.not.LLhas_errstat) then
@@ -337,30 +342,7 @@ do jpool=1,nmypools
   endif
   
 
-  if (.not.LLhas_reo3_body .and. LLhas_reo3) then
-    rc = ODB_remove(ihandle, '@reo3_body', poolno=ipoolno)
-    INFO(1) = irows
-    INFO(2) = ipoolno
-    CALL GETATDB('@REO3_BODY', -1, INFO, 2)
-    CALL PUTATDB('@REO3_BODY', -1, INFO, 2)
-!!    rc = ODB_swapout(ihandle, '@reo3_body', poolno=ipoolno, save=.TRUE.)
-    rc = ODB_pack(ihandle, '@reo3_body', poolno=ipoolno)
-    iret = 0
-    iversion = 0
-    CALL GETDB('FIXREO3LEN', iversion, iret, info, 0, ZINFO, 0, &
-            & MDIDB, MDIDB, ipoolno, MDIDB, MDIDB, MDIDB) 
-    ioffset=0
-    DO j=1,irows_reo3
-     ilen=SATHDR(j,MLNK_HDR2BODY(2))
-     SATHDR(j,MLNK_REO32REO3_BODY(1)) = ioffset ! reo3_body.offset
-     SATHDR(j,MLNK_REO32REO3_BODY(2)) = ilen   ! reo3_body.len
-     ioffset=ioffset+ilen
-    ENDDO
-    
-    CALL PUTDB('FIXREO3LEN', iversion, iret, info, 0, ZINFO, 0)
-  endif
-
-
+  
   if (.not.LDfeedback) then
    do jup=1,imxupd
     CALL append_num(CLtblname, '@update_', jup)
@@ -384,30 +366,6 @@ do jpool=1,nmypools
 !!    rc = ODB_swapout(ihandle, CLtblname, poolno=ipoolno, save=.TRUE.)
     rc = ODB_pack(ihandle, CLtblname, poolno=ipoolno)
   enddo
-
-!== Fill in @atovs-dependent tables and update their LINKs
-
-  rc = ODB_getsize(ihandle, '@atovs', irows, icols, poolno=ipoolno)
-  llatovs = irows>0
-
-  rc = ODB_remove(ihandle, '@atovs_pred', poolno=ipoolno)
-  INFO(1) = irows
-  INFO(2) = ipoolno
-  itype = NGTHRB*IMULT + NSATEM
-  INFO(3) = itype
-  CALL GETATDB('@SATPRED', -1, INFO, 3)
-  if (irows > 0) SATPRED(1:irows,1:) = -abs(MDIDB)
-  CALL PUTATDB('@SATPRED', -1, INFO, 3)
-!!  rc = ODB_swapout(ihandle, '@atovs_pred', poolno=ipoolno, save=.TRUE.)
-  rc = ODB_pack(ihandle, '@atovs_pred', poolno=ipoolno)
-
-  len_pred =  1 ! Length per @atovs-spot
-  len_slev = -1 ! N/A
-  len_mlev = -1 ! N/A
-  len_body = -1 ! N/A
-  CALL update_links('atovs', ipoolno, len_pred, len_slev, len_mlev, len_body)
-!!  rc = ODB_swapout(ihandle, '@atovs', poolno=ipoolno, save=.TRUE.)
-  rc = ODB_pack(ihandle, '@atovs', poolno=ipoolno)
 
 !== Check if @DESC table has > 0 length 
 !   => disable (lat,lon) & statid transformations, since they were already done for this pool in the prev. run

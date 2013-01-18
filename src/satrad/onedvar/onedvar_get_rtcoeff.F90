@@ -27,7 +27,10 @@
                              & default_err_unit
 
       use rttov_types  , only: rttov_coef_scatt_ir, &
-                             & rttov_optpar_ir     
+                             & rttov_optpar_ir,     &
+                             & rttov_options    
+
+      use rttov_distribute_mod, ONLY: rttov_distribute
 
       Use onedvar_variables, only: coef_rttov, coef_scatt  ! the coefficient arrays are stored here.
 
@@ -55,16 +58,14 @@ use rttov_options_default_mod
                    
       real (kind=jprb) :: zhook_handle
       
-      logical :: aerosol, cloudy_ir
-
-      type( rttov_coef_scatt_ir)  :: coef_scatt_ir  ! Not required here but needed for rttov_readcoeffs
-      type( rttov_optpar_ir)      :: optp
+      type(rttov_options) :: opts
 
 !* INTERFACES
-#include "rttov_errorhandling.h"
-#include "rttov_readcoeffs.h"
-#include "rttov_initcoeffs.h"
-#include "rttov_readscattcoeffs.h"
+#include "rttov_errorhandling.intfb.h"
+#include "rttov_read_coefs.intfb.h"
+#include "rttov_init_coefs.intfb.h"
+#include "rttov_read_scattcoeffs.intfb.h"
+#include "rttov_distribute_scattcoeffs.intfb.h"
 
       if (lhook) call dr_hook('ONEDVAR_GET_RTCOEFF',0,zhook_handle)
 
@@ -90,12 +91,15 @@ use rttov_options_default_mod
 
           ioproc = 1
 
-          call rttov_readcoeffs (errorstatus, aerosol, cloudy_ir, &
-            & coef_rttov (isat), coef_scatt_ir, optp, instrument, &
-            & kmyproc, ioproc, file_id = kfile_id)
-          call rttov_initcoeffs (errorstatus, aerosol, cloudy_ir, &
-            & coef_rttov(isat), coef_scatt_ir, optp,&
-            & knproc, kmyproc, ioproc)
+          opts % addaerosl = .false.
+          opts % addclouds = .false.
+
+          call rttov_read_coefs (errorstatus,      &
+           &                    coef_rttov(isat),  &
+           &                    opts,              &
+           &                    instrument = instrument)
+
+          call rttov_init_coefs (errorstatus,opts,coef_rttov(isat))
 
           if (errorstatus /= errorstatus_success ) then
             kerror = errorstatus
@@ -104,28 +108,45 @@ use rttov_options_default_mod
             return
           endif
 
-          if (any (coef_rttov(isat) % ff_val_chn (1:coef_rttov(isat) % fmv_chn) /= 1)) then 
+          if (any (coef_rttov(isat) % coef % ff_val_chn (1:coef_rttov(isat) % coef % fmv_chn) /= 1)) then 
           
 !           This is a warning message that we would simply ignore because it does not
 !           matter to 1DVAR if passively monitored channels have this flag. Therefore 
 !           it should not be a warning message at all.
 
 !           write (nulout,*) 'ONEDVAR_GET_RTCOEFF: some requested channels have bad validity parameter', instrument
-!           do icoef = 1, coef_rttov (isat) % fmv_chn
-!             write (nulout,*) icoef, coef_rttov (isat) % ff_val_chn (icoef)
+!           do icoef = 1, coef_rttov (isat) % coef % fmv_chn
+!             write (nulout,*) icoef, coef_rttov (isat) % coef % ff_val_chn (icoef)
 !           end do
 
           endif
 
           !* Read RTTOV coef file for cloud/rain absorption/scattering
           ioproc = 1
-
-          call rttov_readscattcoeffs (errorstatus, coef_rttov (isat), coef_scatt (isat), &
-                                  & kmyproc, knproc, ioproc)
+          if (kmyproc == ioproc) then
+            call rttov_read_scattcoeffs (errorstatus, coef_rttov (isat) % coef, coef_scatt (isat))
+          endif
 
           if (errorstatus /= errorstatus_success ) then
             kerror = errorstatus
-            write (nulout,*) 'rttov_readscattcoeffs fatal error', instrument
+            write (nulout,*) 'rttov_read_scattcoeffs fatal error', instrument
+            if (lhook) call dr_hook('ONEDVAR_GET_RTCOEFF',1,zhook_handle)
+            return
+          endif
+
+          if (knproc > 0) call rttov_distribute(ioproc, errorstatus)
+      
+          if (errorstatus /= errorstatus_success ) then
+            kerror = errorstatus
+            write (nulout,*) 'rttov_distribute fatal error', instrument
+            if (lhook) call dr_hook('ONEDVAR_GET_RTCOEFF',1,zhook_handle)
+            return
+          endif
+
+          if( knproc > 0) call rttov_distribute_scattcoeffs(ioproc, coef_scatt (isat))
+          if (errorstatus /= errorstatus_success ) then
+            kerror = errorstatus
+            write (nulout,*) 'rttov_distribute_scattcoeffs fatal error', instrument
             if (lhook) call dr_hook('ONEDVAR_GET_RTCOEFF',1,zhook_handle)
             return
           endif

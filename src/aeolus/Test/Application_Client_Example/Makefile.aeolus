@@ -4,8 +4,11 @@
 #                                                                # 
 #    Written by:  Paul Poli/Jos de Kloe/David Tan                #
 #    created:     19-Dec-2007                                    #
+#                                                                #
 #    modifications:                                              #
 #    B. Krzeminski 19-Apr-2010 L1B v5.04 input                   #
+#    J. de Kloe    17-Mar-2011 new L1B 5.07 datafiles            #
+#                                                                #
 #----------------------------------------------------------------#
 
 # remark: the @ makes the commands silent
@@ -22,11 +25,11 @@ TESTINGDIR2           = ../../Application_Client_Example/
 EXECUTABLE1           = L2B_processor
 EXECUTABLE2           = application_client_example
 
-compatibility_FLAG    = -AllowOldL1Bfiles
+#compatibility_FLAG    = -AllowOldL1Bfiles
 
 # L1B testfile with 4 BRC's
-DATADIR_L1B           = ../../input_data/l1bv504_e2sv209_patched_20091012/tn31_0027_Pauls_4BRC_cloudlayers/
-DATAFILE_L1B          = AE_TEST_ALD_U_N_1B_20101002T000002009_000083971_017071_0001
+DATADIR_L1B           = ../../input_data/l1b_current_version/Test_TN3_1_0027_Pauls_4BRC_case/
+DATAFILE_L1B          = AE_TEST_ALD_U_N_1B_20101002T000002035_000084023_017071_0001
 DATAFILE_L1B_HDR      = $(DATAFILE_L1B).HDR
 DATAFILE_L1B_DBL      = $(DATAFILE_L1B).DBL
 
@@ -118,8 +121,8 @@ $(TESTOUTPUT1) $(OUTPUTFILE1_HDR) $(OUTPUTFILE1_DBL): \
         $(DATAFILE_RBC_HDR) $(DATAFILE_RBC_DBL) \
         $(DATAFILE_CLM_HDR) $(DATAFILE_CLM_DBL) \
         $(DATAFILE_CAL_HDR) $(DATAFILE_CAL_DBL)
-	@echo "executing command: $(EXECUTABLE1) JobOrder.AeolusL2BP.xml $(compatibility_FLAG)"
-	@-./$(EXECUTABLE1) JobOrder.AeolusL2BP.xml $(compatibility_FLAG) > $(TESTOUTPUT1).tmp
+	@echo "executing command: $(EXECUTABLE1) JobOrder.AeolusL2BP.xml"
+	@-./$(EXECUTABLE1) JobOrder.AeolusL2BP.xml > $(TESTOUTPUT1).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT1).tmp $(TESTOUTPUT1) > /dev/null
 	@-$(RM) $(RMFLAGS) $(TESTOUTPUT1).tmp
 	@-mv $(OUTPUTFILE_HDR) $(OUTPUTFILE1_HDR)

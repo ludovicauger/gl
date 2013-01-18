@@ -22,6 +22,7 @@ module adm_bufr_descr_codes
   !   01-Apr-2009 J. de Kloe add function get_replication_factor()
   !   23-Apr-2009 J. de Kloe small interface change to adapt to 64-bit linux
   !   10-Aug-2009 J. de Kloe add some items needed by L2BC_ee2bufr
+  !   27-May-2010 B.Krzeminski   Additional parameters for L2BP v01.50
   !
   !  #]
   !  #[ modules used
@@ -109,6 +110,14 @@ module adm_bufr_descr_codes
   !                     1234567890123456789012345678901
   integer, parameter :: ADM_reference_pulses            = 017226 ! REFERENCE PULSES [NUMERIC]
   integer, parameter :: ADM_spectrometer_counts         = 017227 ! SPECTROMETER COUNTS [NUMERIC]
+  integer, parameter :: ADM_sat_range_of_height_bin     = 017228 ! ADM SATELLITE RANGE OF HEIGHT BIN [M]
+  integer, parameter :: ADM_mie_snr                     = 017229 ! ADM MIE SIGNAL TO NOISE RATIO [NUMERIC]
+  integer, parameter :: ADM_ref_pulse_quality_count     = 017230 ! ADM REFERENCE PULSE QUALITY COUNT [NUMERIC]
+  integer, parameter :: ADM_meas_quality_count          = 017231 ! ADM MEASUREMENT QUALITY COUNT [NUMERIC]
+  integer, parameter :: ADM_average_laser_freq_offset   = 017232 ! ADM AVERAGE LASER FREQUENCY OFFSET [Hz]
+  integer, parameter :: ADM_average_uv_energy           = 017233 ! ADM AVERAGE UV ENERGY [J]
+  integer, parameter :: ADM_mean_emitted_freq           = 017236 ! ADM MEAN EMITTED FREQUENCY [Hz]
+  integer, parameter :: ADM_invalid_mie_peak_count      = 017238 ! ADM INVALID MIE PEAK COUNT [NUMERIC]
 !  integer, parameter :: ADM_ = 
 
   integer, parameter ::  Delayed_Descr_Repl_Factor      = 031001 ! delayed descriptor replication factor
@@ -137,6 +146,7 @@ module adm_bufr_descr_codes
   ! 006001 = LONGITUDE (HIGH ACCURACY) [DEGREE]
   ! 207000 = end of modifier
   ! 017010 = ADM HEIGHT BIN ALTITUDE   [M]
+  ! 017228 = ADM SATELLITE RANGE OF HEIGHT BIN [M]
   ! 005021 = BEARING OR AZIMUTH        [DEGREE TRUE]
   ! 007021 = ELEVATION (SEE NOTE 2)    [DEGREE]
   ! 008065 = (CBS) SUN-GLINT INDICATOR [CODE TABLE 008065]
@@ -183,6 +193,7 @@ module adm_bufr_descr_codes
   ! 017205 = SATELLITE CHANNEL FREQUENCY OFFSET [GHz]
   ! 008023 = FIRST ORDER STATISTICS             [CODE TABLE 008023]
   ! 017205 = SATELLITE CHANNEL FREQUENCY OFFSET [GHz]
+  ! 017230 = ADM REFERENCE PULSE QUALITY COUNT  [NUMERIC]
   ! 017001 = ADM RECEIVER CHANNEL               [CODE TABLE 017001]
   ! 017205 = SATELLITE CHANNEL FREQUENCY OFFSET [GHz]
   ! 008023 = FIRST ORDER STATISTICS             [CODE TABLE 008023]
@@ -198,6 +209,12 @@ module adm_bufr_descr_codes
   ! 017001 = ADM RECEIVER CHANNEL                [CODE TABLE 017001]                                                             
   ! 017226 = ADM_reference_pulses                [NUMERIC]
 
+  integer, parameter :: ADM_D_signal_to_noise = 331007
+  ! this defines the sequence:
+  ! 017001 = ADM RECEIVER CHANNEL                [CODE TABLE 017001]
+  ! 102025 = replicate the next 2 descriptors 25 times
+  ! 017003 = ADM_height_bin_index                [NUMERIC]
+  ! 017021 = ADM_SNR_high_accuracy               [dB]
   !  #]
   !---------------------------------------------
 contains

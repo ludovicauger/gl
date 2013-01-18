@@ -161,7 +161,7 @@ USE YOMDYN   , ONLY : SIVP     ,SITRUB   ,SIPRUB   ,&
  & RBT      ,RBTS2    ,&
  & NPROFILEHD,RPROFHDBT,RPROFHDTP,RPROFHDMX,RPROFHDEX,RRFTAU,LRDISPE_EC
 USE YOMCST   , ONLY : RD
-USE YOMJG    , ONLY : LJBENER  ,SIBI
+USE YOMJG    , ONLY : JB_STRUCT ! LJBENER  ,SIBI
 USE YOMPPC   , ONLY : LMOVPH
 USE YOMWM    , ONLY : FTHSOR
 USE YOEPHY   , ONLY : NEPHYS_PCFULL
@@ -181,6 +181,7 @@ USE YOEWCOU  , ONLY : LWCOU
 USE YOMLDDH  , ONLY : LSDDH   ,LRSLDDH
 USE TESTVAR_MIX  , ONLY : SETUP_TESTVAR
 USE INTDYN_MOD, ONLY : SUINTDYN
+USE YEMDYN   , ONLY : LESIDG
 
 !     ------------------------------------------------------------------
 IMPLICIT NONE
@@ -207,6 +208,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "posnam.intfb.h"
 #include "sualdynb.intfb.h"
 #include "suehdf.intfb.h"
+#include "suedyn.intfb.h"
 #include "sueldynb.intfb.h"
 #include "suhdf.intfb.h"
 #include "suhdf2.intfb.h"
@@ -520,7 +522,7 @@ IF (LECMWF) THEN
   IF (LNHDYN) THEN
     IF (LSLAG.AND.LTWOTL) THEN
       ! * for models with top in the mesosphere (above 1hPa)
-      IF (0.5_JPRB*VAH(1) < 100.0_JPRB.OR.LVERTFE) THEN
+      IF (0.5_JPRB*YRVAB%VAH(1) < 100.0_JPRB.OR.LVERTFE) THEN
         SITR=350._JPRB
       ELSE
         SITR=300._JPRB
@@ -534,7 +536,7 @@ IF (LECMWF) THEN
   ELSE
     IF (LSLAG.AND.LTWOTL) THEN
       ! * for models with top in the mesosphere (above 1hPa)
-      IF (0.5_JPRB*VAH(1) < 100.0_JPRB.OR.LVERTFE) THEN
+      IF (0.5_JPRB*YRVAB%VAH(1) < 100.0_JPRB.OR.LVERTFE) THEN
         SITR=350._JPRB
         SIPR=100000._JPRB
         XIDT=0._JPRB
@@ -713,7 +715,7 @@ LVFE_DBCT=.FALSE.
 
 !*       1.12  Deep-layer equation model.
 
-VCPR=VP00
+VCPR=YRVAB%VP00
 IF (LVERCOR) THEN
   VCAK=1._JPRB
   VCTR=288.15_JPRB
@@ -779,7 +781,7 @@ ELSE
 ENDIF
 
 IF (LELAM) THEN
-  LJBENER=.FALSE.
+  JB_STRUCT%CONFIG%LJBENER=.FALSE.
 ENDIF
 
 !*       1.18  Rayleigh friction (if active)
@@ -808,6 +810,12 @@ IF (UTSTEP > 0) THEN
     TSTEP=UTSTEP
     WRITE(KULOUT,*) 'TSTEP   OVERWRITTEN BY COMAND LINE'
   ENDIF
+ENDIF
+
+IF (LELAM) THEN
+  CALL SUEDYN
+ELSE
+  LESIDG=.FALSE.
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -1493,11 +1501,10 @@ IF (LLCOMPUTE_CVGQ) THEN
   ENDIF
 ENDIF
 
-!*       3.16  Disable sponge in global model.
+!*       3.16  Disable (old obsolescent) sponge in configurations not designed for that.
 
-IF ( .NOT.LELAM ) THEN
-  NSPONGE = 0
-ENDIF
+IF (.NOT.LELAM) NSPONGE=0
+IF (NEINI /= 0) NSPONGE=0
 
 !*       3.17  3D turbulence.
 
@@ -1764,6 +1771,22 @@ IF (.NOT.LELAM) THEN
       JB_STRUCT%JB_DATA%SIBI(1,1)=1.0_JPRB/SIVP(1)
     ENDIF
   ENDIF ! LR2D
+ELSE
+! ky: In the 3D model, when NSTOP=0, the setup of the SI scheme should be
+!     called each time we need to call CPG at instant 0 (for example to do
+!     diagnostics). This is the case for example if LSDDH=T.
+!     The test should be consistent with CNT4 code.
+  IF ( ((NSTOP > 0).OR.(NEINI /= 0).OR.(NSTOP==0.AND.LSDDH).OR. &
+   & (NSTOP==0.AND.LWCOU)).AND.(NFLEVG > 1) ) THEN
+
+!   Setup of the SI scheme for 3D models.
+    IF (LNHDYN) THEN
+      SITIME=-1.0_JPRB
+      CALL SUNHSI(KULOUT,.TRUE.)
+    ELSE
+      CALL SUSI(KULOUT)
+    ENDIF
+  ENDIF
 ENDIF ! .NOT.LELAM
 
 !     ------------------------------------------------------------------
@@ -1793,13 +1816,13 @@ IF (NSTOP > 0.OR.NEINI /= 0) THEN
     !   model configuration at MF (June, 2006). For the other geometries
     !   with LLSTRSG=.T. the SLHD performance is not garranted.
     IF (LLSTRSG) THEN
-      SLHDA(1:NGPTOT) =SLHDA0 * ( ZLXY * GM(1:NGPTOT) / SLHDP )**(ZSLHDP1)
-      SLHDD0(1:NGPTOT)=SLHDD00 *( ZLXY * GM(1:NGPTOT) / SLHDP )**(ZSLHDP3) &
-       & * SQRT(RSTRET/GM(1:NGPTOT))
+      SLHDA(1:NGPTOT) =SLHDA0 * ( ZLXY * YRGSGEOM_NB%GM(1:NGPTOT) / SLHDP )**(ZSLHDP1)
+      SLHDD0(1:NGPTOT)=SLHDD00 *( ZLXY * YRGSGEOM_NB%GM(1:NGPTOT) / SLHDP )**(ZSLHDP3) &
+       & * SQRT(RSTRET/YRGSGEOM_NB%GM(1:NGPTOT))
     ELSE
       ! LAM model or unstretched ARP/IFS.
-      SLHDA(1:NGPTOT) =SLHDA0 * ( ZLXY * GM(1:NGPTOT) / SLHDP )**(ZSLHDP1)
-      SLHDD0(1:NGPTOT)=SLHDD00 *( ZLXY * GM(1:NGPTOT) / SLHDP )**(ZSLHDP3)
+      SLHDA(1:NGPTOT) =SLHDA0 * ( ZLXY * YRGSGEOM_NB%GM(1:NGPTOT) / SLHDP )**(ZSLHDP1)
+      SLHDD0(1:NGPTOT)=SLHDD00 *( ZLXY * YRGSGEOM_NB%GM(1:NGPTOT) / SLHDP )**(ZSLHDP3)
     ENDIF
 
   ENDIF

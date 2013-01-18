@@ -28,7 +28,7 @@ USE YOMCOCTP, ONLY     : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT, NPAOB, N
                        & NROCSH, SUCOCTP
 USE YOMANA, ONLY       : NANDAT, NANTIM
 USE YOMCMA, ONLY       : NO1DVLV, NO1DVVA, NO1DVSLV, NO1DVLVS, NO1DVVAS, NO1DSLVS
-USE YOMERSCA, ONLY     : ASCAT_RESOL
+USE YOMERSCA, ONLY     : ASCAT_XYGRID
 USE YOMOBS, ONLY       : LMKCMARPL
 USE YOMVNMB, ONLY      : NVNUMB
 USE YOMCST, ONLY       : RPI, RD, RG
@@ -75,6 +75,7 @@ SUBROUTINE bator_initloc
 !                              and NbMaxLevel (used to decode gpsro data)
 !  22/02/2012 : F.Guillaume  : adding NbTempMaxLevels and TempSondOrTraj
 !  07/03/2012 : C. Payan : ECTERO(NSCATT,codtyp,v:u,1) added, base 38_main
+!  09/07/2012 : F. Guillaume : deactivate interlacing for SSMIS data
 !-------------------------------------------------------------
 
 
@@ -98,13 +99,12 @@ SUBROUTINE bator_initloc
   BATOUT   = 6     
   NULOBI   = 11
   NULFLN   = 13
-  BATNAM   = 4
-  NULNAM = BATNAM
+  BATNAM   = NULNAM
 
 ! ------ init arpege ------------------------
   open (BATNAM,FILE='NAMELIST',STATUS='OLD',FORM='FORMATTED',ERR=904)
   call SETCOMCM(NULOUT)       ! yomcma
-  call SUCMOCTP(NULOUT)       ! yomcoctp
+  call SUCOCTP(NULOUT)       ! yomcoctp
   call SUCMAD1                ! yomcmddr
   call SUVNMB(NULOUT)         ! nvnumb
   call SUDYNCORE          ! yomdyncore
@@ -252,15 +252,15 @@ SUBROUTINE bator_initloc
   ECTERO(NSYNOP,:,11,1)=1.5_JPRB                                     ! Ts  itsp=1 ou 2 (ship)
 
 ! AIREP : variables initialisees 2, 3, 4
-  ECTERO(NAIREP,1,2,1:19)=(/ 1.9_JPRB, 1.8_JPRB, 1.7_JPRB, 1.6_JPRB, &    ! airep tempe
-                          & 1.5_JPRB, 1.4_JPRB, 1.4_JPRB, 1.4_JPRB, 1.4_JPRB, 1.5_JPRB,  &
-                          & 1.6_JPRB, 1.7_JPRB, 1.8_JPRB, 1.9_JPRB, 2.0_JPRB, 2.1_JPRB, &
-                          & 2.2_JPRB, 2.3_JPRB, 2.4_JPRB /)  
-  ECTERO(NAIREP,1,2,1:19) = ECTERO(NAIREP,1,2,1:19) / 1.1_JPRB
-  ECTERO(NAIREP,1,3,1:19)=(/ 2.5_JPRB, 2.5_JPRB, 2.5_JPRB, 2.6_JPRB, &  ! airep vent
-                          & 2.7_JPRB, 2.8_JPRB, 3.2_JPRB, 3.4_JPRB, 3.8_JPRB, 4.0_JPRB, &
-                          & 4.1_JPRB, 4.2_JPRB, 4.2_JPRB, 4.2_JPRB, 4.2_JPRB, 4.3_JPRB, &
-                          & 4.6_JPRB, 4.8_JPRB, 5.0_JPRB /) 
+  ECTERO(NAIREP,1,2,1:19)=(/ 1.4_JPRB, 1.3_JPRB, 1.2_JPRB, 1.1_JPRB, &    ! airep tempe
+                           & 1.0_JPRB, 1.0_JPRB, 1.0_JPRB, 1.0_JPRB, 1.0_JPRB, 1.1_JPRB,  &
+                           & 1.1_JPRB, 1.2_JPRB, 1.3_JPRB, 1.4_JPRB, 1.5_JPRB, 1.6_JPRB, &
+                           & 1.7_JPRB, 1.8_JPRB, 2.1_JPRB /)  
+ !  ECTERO(NAIREP,1,2,1:19) = ECTERO(NAIREP,1,2,1:19) / 1.1_JPRB
+  ECTERO(NAIREP,1,3,1:19)=(/ 2.3_JPRB, 2.3_JPRB, 2.3_JPRB, 2.2_JPRB, &  ! airep vent
+                           & 2.2_JPRB, 2.3_JPRB, 2.4_JPRB, 2.5_JPRB, 2.7_JPRB, 3.0_JPRB, &
+                           & 3.1_JPRB, 3.1_JPRB, 3.1_JPRB, 3.1_JPRB, 3.1_JPRB, 3.1_JPRB, &
+                           & 3.2_JPRB, 3.3_JPRB, 3.8_JPRB /)
   ECTERO(NAIREP,1,4,1:19) = ECTERO(NAIREP,1,3,1:19)
 
 ! NSATOB : variables initialisees 3, 4
@@ -292,16 +292,16 @@ SUBROUTINE bator_initloc
                          & 22.0_JPRB, 24.4_JPRB, 27.0_JPRB, 30.0_JPRB, 31.5_JPRB, &
                          & 36.0_JPRB /)  
   ECTERO(NTEMP,1,1,:)=ECTERO(NTEMP,1,1,:)*RG
-  ECTERO(NTEMP,1,2,1:19)=(/ 1.7_JPRB, 1.6_JPRB, 1.5_JPRB, 1.4_JPRB, &    ! tempes
-                         & 1.4_JPRB, 1.3_JPRB, 1.3_JPRB, 1.3_JPRB, 1.3_JPRB, 1.4_JPRB, &
-                         & 1.5_JPRB, 1.5_JPRB, 1.6_JPRB, 1.6_JPRB, 1.6_JPRB, 1.7_JPRB, &
-                         & 1.8_JPRB, 1.9_JPRB, 2.0_JPRB /)  
-  ECTERO(NTEMP,1,2,1:19) = ECTERO(NTEMP,1,2,1:19) / 1.2_JPRB
+  ECTERO(NTEMP,1,2,1:19)=(/ 1.0_JPRB, 0.95_JPRB, 0.9_JPRB, 0.85_JPRB, &    ! tempes
+                         & 0.8_JPRB, 0.7_JPRB, 0.6_JPRB, 0.6_JPRB, 0.7_JPRB, 0.8_JPRB, &
+                         & 0.8_JPRB, 0.9_JPRB, 0.9_JPRB, 1.0_JPRB, 1.0_JPRB, 1.1_JPRB, &
+                         & 1.1_JPRB, 1.2_JPRB, 1.5_JPRB /)  
+  ECTERO(NTEMP,1,2,1:19) = ECTERO(NTEMP,1,2,1:19) * 1.3_JPRB
   ECTERO(NTEMP,1,39,1:19) = ECTERO(NTEMP,1,2,1:19)
-  ECTERO(NTEMP,1,3,1:19)=(/ 2.3_JPRB, 2.3_JPRB, 2.3_JPRB, 2.4_JPRB, &  ! vents
-                         & 2.5_JPRB, 2.5_JPRB, 2.8_JPRB, 3.0_JPRB, 3.3_JPRB, 3.6_JPRB, &
-                         & 3.7_JPRB, 3.8_JPRB, 3.8_JPRB, 3.8_JPRB, 3.8_JPRB, 3.9_JPRB, &
-                         & 4.1_JPRB, 4.3_JPRB, 4.5_JPRB /)  
+  ECTERO(NTEMP,1,3,1:19)=(/ 2.1_JPRB, 2.1_JPRB, 2.1_JPRB, 2.2_JPRB, &  ! vents
+                         & 2.2_JPRB, 2.2_JPRB, 2.3_JPRB, 2.4_JPRB, 2.5_JPRB, 2.6_JPRB, &
+                         & 2.7_JPRB, 2.8_JPRB, 2.8_JPRB, 2.9_JPRB, 2.9_JPRB, 2.9_JPRB, &
+                         & 3.0_JPRB, 3.1_JPRB, 3.8_JPRB /)
   ECTERO(NTEMP,1,4,1:19) = ECTERO(NTEMP,1,3,1:19)
   ECTERO(NTEMP,1,41,1:19) = ECTERO(NTEMP,1,3,1:19)
   ECTERO(NTEMP,1,42,1:19) = ECTERO(NTEMP,1,3,1:19)
@@ -360,7 +360,7 @@ SUBROUTINE bator_initloc
   NSAMPL_RADAR=5
 
   LMKCMARPL(:,:)=.FALSE. ! init lmkcmarpl !VOIR coherence ds screening avec declaration commune
-  ASCAT_RESOL=25000._JPRB
+  ASCAT_XYGRID=25000._JPRB
 
   INbTypeObs       = 100   ! nombre de blocs de donnees contenus dans param.cfg par defaut
   INbAllowedGpssol = 500   ! nombre de GPSSOL autorise par defaut dans list.gpssol
@@ -385,7 +385,7 @@ SUBROUTINE bator_initloc
     TS_AMSUB(xx)%t_satsens =  SATOBSSENS(-9,.TRUE.) 
     TS_ATMS(xx)%t_select =  SATOBSSEL(1,0,-9,-9,.FALSE.,22,-9,.TRUE.)
     TS_ATMS(xx)%t_satsens =  SATOBSSENS(-9,.TRUE.)
-    TS_SSMIS(xx)%t_select =  SATOBSSEL(66,6,-9,-9,.TRUE.,24,-9,.TRUE.) 
+    TS_SSMIS(xx)%t_select =  SATOBSSEL(66,6,-9,-9,.FALSE.,24,-9,.TRUE.) 
     TS_SSMIS(xx)%t_satsid  =  SATOBSSID(-9,.TRUE.) 
     TS_SSMI(xx)%t_select  =  SATOBSSEL(1,2,-9,-9,.TRUE.,7,-9,.TRUE.) 
     TS_SSMI(xx)%t_satsid  =  SATOBSSID(-9,.TRUE.) 
@@ -672,10 +672,11 @@ SUBROUTINE bator_initgene
 !-------------------------------------------------------------
 ! Modifications  ODB
 ! 18/06/2010 F. Guillaume : call ABOR1 instead using STOP 
+! 05/10/2012 F. Guillaume : bugfix in obs per pool distribution
 !-------------------------------------------------------------
 
   INTEGER(KIND=JPIM) :: jobs, jw, inlv, icodmes, inws, iovnm, jwagon
-  INTEGER(KIND=JPIM) :: inbp0, ipool, iotp, isst, iretalloc
+  INTEGER(KIND=JPIM) :: ipool, iotp, isst, iretalloc, IndexObsMax
   INTEGER(KIND=JPIM) :: itslot(INBOBS)
   INTEGER(KIND=JPIM) :: itdate(INBOBS), itheure(INBOBS)
   LOGICAL            :: LL_FLAG60SEC(INBOBS)
@@ -686,15 +687,28 @@ SUBROUTINE bator_initgene
   IF (iretalloc /= 0) CALL Abor1('** ERROR :  bator_initgene() cannot allocate memory for ZDATALOC(:,:)')
   ZDATALOC(:,:) = 0
 
-  inbp0 = (INBOBS-1)/INBPOOL + 1 !CP fix when (inbobs/inbpool)*inbpool==inbobs
-  !inbp0 = ((INBOBS-1)/(INBPOOL*naeolus_hdrperbrc) + 1) * naeolus_hdrperbrc !CP fix for decoding aeolus only (temporary)
+! -- calculate how many observations are affected at each pool
+  ITNBOPO(1:) = (INBOBS / INBPOOL)
+  DO ipool = 1, MOD(INBOBS,INBPOOL)
+    ITNBOPO(ipool) = ITNBOPO(ipool) + 1
+  ENDDO
 
-  jwagon = 0
+  ipool       = 1
+  IndexObsMax = ITNBOPO(ipool)
+  jwagon      = 0
+
   DO jobs=1,INBOBS
     inlv = INT(ZENT(jobs,NCINLV))
     iotp = INT(ZENT(jobs,NCIOTP))
     icodmes = MOD(INT(ZENT(jobs,NCIOCH)), 1000)
     inws = 0
+
+! -- gives a pool' number for each observation
+    IF (jobs > IndexObsMax ) THEN
+      ipool       = ipool + 1
+      IndexObsMax = IndexObsMax + ITNBOPO(ipool)
+    ENDIF
+    ZDATALOC(jobs,6) = ipool
 
 ! decompte des vents
     DO jw=1,inlv
@@ -713,10 +727,6 @@ SUBROUTINE bator_initgene
     itslot(jobs) = 1
     LL_FLAG60SEC(jobs)=.FALSE.
 
-! determination du pool
-    ipool = (jobs-1)/inbp0 + 1  ! numero de pool !CP fix "(jobs-1)" as above
-    ZDATALOC(jobs,6) = ipool
-    ITNBOPO(ipool) = ITNBOPO(ipool)+1
     INBOTP(iotp) = INBOTP(iotp)+1
 
 ! initialisation pour sst
@@ -778,16 +788,19 @@ SUBROUTINE bator_initdate
   DO j=0,INBSLOT-1
     IF (it_date_slot(j,2) > it_date_slot(j+1,2)) THEN 
       JumpDay = 86400
-      CenterSlots(j+1,1) = it_date_slot(j+1,1)
     ELSE
       JumpDay = 0
-      CenterSlots(j+1,1) = it_date_slot(j,1)
     ENDIF
     DebSeconds = (it_date_slot(j,2)/10000) * 3600 + (MOD(it_date_slot(j,2),10000)/100) * 60
     FinSeconds = JumpDay + (it_date_slot(j+1,2)/10000) * 3600 + (MOD(it_date_slot(j+1,2),10000)/100) * 60
     CenterSlots(j+1,3) = MOD(DebSeconds + (FinSeconds - DebSeconds) / 2,86400)
     CenterSlots(j+1,2) = MOD((CenterSlots(j+1,3) / 3600),24) * 10000 + &
                        & (MOD(CenterSlots(j+1,3),3600) / 60) * 100
+    IF (it_date_slot(j,2) > CenterSlots(j+1,2)) THEN
+      CenterSlots(j+1,1) = it_date_slot(j+1,1)
+    ELSE
+      CenterSlots(j+1,1) = it_date_slot(j,1)
+    ENDIF
     WRITE(BATOUT,'("Centerslot(",I2,") ",I8,1X,I6," - sec. ",I5)') j+1, CenterSlots(j+1,1), CenterSlots(j+1,2),&
                                                               & CenterSlots(j+1,3)
   ENDDO

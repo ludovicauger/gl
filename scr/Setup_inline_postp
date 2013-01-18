@@ -702,6 +702,8 @@ cat << EOF > select_p0
  / 
  &NAMFPDYT
  / 
+ &NAMFPDYF
+ /
 EOF
 ;;
 
@@ -731,6 +733,8 @@ cat << EOF > select_p0
   CLD3DF(1,5)=$DOMAIN,
 /
 &NAMPPC
+/
+&NAMFPDYF
 /
 &NAMFPDYH
 /
@@ -1258,6 +1262,8 @@ cat << EOF > select_p1
  / 
  &NAMFPDYT
  / 
+ &NAMFPDYF
+ /
 EOF
 ;;
 
@@ -1287,6 +1293,8 @@ cat << EOF > select_p1
   CLD3DF(1,5)=$DOMAIN,
 /
 &NAMPPC
+/
+&NAMFPDYF
 /
 &NAMFPDYH
 /

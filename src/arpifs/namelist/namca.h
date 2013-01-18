@@ -7,7 +7,7 @@
 !**** 
 !****
 !****--------------------------------------------------------------------
-#ifdef DOC
+
 !***
 !***  LCUCONV_CA: switch for activateing the CA
 !***  LCA_ADVECT: switch for "kind of" semi-Lagrangian advection
@@ -29,9 +29,10 @@
 !***  NSPINUP  : set number of spin-up cycles for global pattern
 !***  LCA_ADVTEST  : switch for advection test (CA only evolved first 5 steps)
 !***  LCA_EXTRACT : switch for extraction of CA fields (to plot output)
+!***  LCA_NBDEBUG  : switch for neighbour debug output
 !***---------------------------------------------------------------------
-#endif
+
 NAMELIST / NAMCA / LCUCONV_CA, LCA_ADVECT, LCA_GLOBAL, LCA_SMOOTH, LCA_TEST, &
  & CA_FORC, CA_WIND, CA_PROB, NFRCASEED, NLIVES, NFERTYRS, RCA_SEEDPROB, &
- & NTESTPROC,NTESTGP,NDXUNREAL,NDYUNREAL,NSPINUP,LCA_RANTROP,LCA_ADVTEST, &
- & LCA_EXTRACT
+ & NTESTPROC,NTESTGP,NDXUNREAL,NDYUNREAL,NSPINUP,LCA_RANTROP,&
+ & LCA_ADVTEST,LCA_EXTRACT,LCA_NBDEBUG

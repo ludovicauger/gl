@@ -80,7 +80,8 @@ IPTRGPX=1
 IPTRGFP=1
 
 IF (CDCONF == 'B' .OR. CDCONF == 'V' .OR. CDCONF == 'T' .OR.&
-   & CDCONF == 'H' .OR. CDCONF == 'S' .OR. CDCONF == 'K') THEN  
+   & CDCONF == 'H' .OR. CDCONF == 'S' .OR. CDCONF == 'K' .OR. &
+   & CDCONF == 'F') THEN  
 
 ! Compute pointers for GT1/GT0 & GAUX ; reset pointers for DYNFP
   IVOR=1
@@ -148,7 +149,7 @@ ELSEIF (CDCONF == 'M') THEN
     IPTRGPX         = IPTRGPX + QFPTYPE%ILEV(IJ)
   ENDDO
 
-ELSEIF (CDCONF == 'Z' .OR. CDCONF == 'E') THEN
+ELSEIF (CDCONF == 'Z' .OR. CDCONF == 'E' .OR. CDCONF == 'L') THEN
 
 ! Compute pointers for DYNFP ; keep pointers for GAUX ; reset pointers for GT1
 ! => needs consistancy with cpfpds for the time being

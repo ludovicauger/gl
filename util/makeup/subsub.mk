@@ -62,13 +62,16 @@ endif
 
 ifeq ($(filter mse mpa surfex,$(PROJ)),)
 %.o : %.F90
-	@echo                      "$(FC) $(FCFLAGS) $(FCFREE) -c $<"
-	@set -e; \cd $(<D); $(FC) $(INCL) $(FCFLAGS) $(FCFREE) -c $(<F)
+	@set -e; ls -n `echo $<` | grep -E "/mse/|/mpa/|/surfex/" >/dev/null 2>&1 && adbl="$(AUTODBL)"; \
+	 echo                      "$(FC) $(FCFLAGS) $(FCFREE) $$adbl -c $<"; \
+	 \cd $(<D); $(FC) $(INCL) $(FCFLAGS) $(FCFREE) $$adbl -c $(<F)
 	@$(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH) $(ROOT) 0 $<
 else
 %.o : %.F90
-	@echo                      "$(FC) $(FCFLAGS) $(FCFREE) $(AUTODBL) -c $<"
-	@set -e; \cd $(<D); $(FC) $(INCL) $(FCFLAGS) $(FCFREE) $(AUTODBL) -c $(<F)
+	@set -e; ls -n `echo $<` | grep -E "/mse/|/mpa/|/surfex/" >/dev/null 2>&1 && adbl="$(AUTODBL)"; \
+	 ls -n `echo $<` | grep -v '/' >/dev/null 2>&1 && adbl="$(AUTODBL)"; \
+	 echo                      "$(FC) $(FCFLAGS) $(FCFREE) $$adbl -c $<"; \
+	 \cd $(<D); $(FC) $(INCL) $(FCFLAGS) $(FCFREE) $$adbl -c $(<F)
 	@$(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH) $(ROOT) 0 $<
 endif
 
@@ -131,15 +134,10 @@ FCFLAGS += $(BUFR_FCFLAGS)
 CCFLAGS += $(BUFR_CCFLAGS)
 endif
 
-ifeq ($(PROJ),surfex)
-FCFLAGS += $(ESCAPE)
-endif
-
 # These main programs does not have KIND declarations
 driver_off_omp.o:   FCFLAGS += $(AUTODBL)
-ekf_main.o:         FCFLAGS += $(AUTODBL)
-oi_main.o:          FCFLAGS += $(AUTODBL)
 ncpost.o:           FCFLAGS += $(AUTODBL)
 offline.o:          FCFLAGS += $(AUTODBL)
 soda.o:             FCFLAGS += $(AUTODBL)
+convert_ecoclimap_param.o:          FCFLAGS += $(AUTODBL)
 

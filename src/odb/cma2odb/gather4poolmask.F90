@@ -28,7 +28,6 @@ TYPE g4p_t
   ! Entries# 2 + 2xnrows + (1..nrows)   :        Data set#3: hdr count per set#1 & set#2
   ! Entries# 2 + 3xnrows + (1..nrows)   :        Data set#4: body count per set#1 & set#2
   ! Entries# 2 + 4xnrows + (1..nrows)   :        Data set#5: max bodylen in set#1 & set#2
-  ! Entries# 2 + 5xnrows + (1..nrows)   :        Data set#6: satinst (i.e. BUFR/WMO "sensor")
   INTEGER(KIND=JPIM), pointer :: packbuf(:) 
   TYPE(g4p_t), pointer :: next
 END TYPE g4p_t
@@ -40,7 +39,7 @@ INTEGER(KIND=JPIM), parameter :: ilength = 2
 INTEGER(KIND=JPIM) :: iversion, info(2), iret
 INTEGER(KIND=JPIM) :: isensor, iobstype, icodetype, itslot, ibufrtype, isubtype, isatinst
 INTEGER(KIND=JPIM) :: locnlist, glbnlist, locrows, glbrows, j, jj, jjj, nrows
-INTEGER(KIND=JPIM) :: shared_info(ODBMP_nproc + 2), mkey(8)
+INTEGER(KIND=JPIM) :: shared_info(ODBMP_nproc + 2), mkey(7)
 REAL(KIND=JPRB) :: zinfo(0)
 INTEGER(KIND=JPIM), pointer :: send_buffer(:)
 logical :: avoid_copying
@@ -64,7 +63,7 @@ character(len=64) :: fmt
 INTEGER(KIND=JPIM) :: iu(2), iulen, ju
 
 INTEGER(KIND=JPIM), parameter :: nhead = 2
-INTEGER(KIND=JPIM), parameter :: nsets = 6
+INTEGER(KIND=JPIM), parameter :: nsets = 5
 REAL(KIND=JPRB) :: ZHOOK_HANDLE, vmin, vmax, vsum
 
 #include "activedb.h"
@@ -178,9 +177,6 @@ do jpool=1,nmypools
       ROBHDR(j, MDB_TSLOT_AT_INDEX) = itslot
       isubtype = ROBHDR(j, MDB_SUBTYPE_AT_HDR)
       ibufrtype = ROBHDR(j, MDB_BUFRTYPE_AT_HDR)
-      isatinst = ROBHDR(j, MDB_SATINST_AT_HDR)
-      if (isatinst < 0 .or. abs(isatinst) == abs(NMDI)) isatinst = 0
-      ROBHDR(j, MDB_SATINST_AT_HDR) = isatinst
       !-- There is space for 3 digits in bufrtype [000..999]
       !                      3 digits in subtype  [000..999]
       !                  ca. 4 digits in tslot    [0000..1023]
@@ -198,9 +194,6 @@ do jpool=1,nmypools
       isensor = ROBODY(jb, MDBSSIA)
       if (isensor < 0 .or. abs(isensor) == abs(NMDI)) isensor = 0
       ROBODY(jb, MDBSSIA) = isensor
-      isatinst = ROBODY(jb, MDB_SATINST_AT_HDR)
-      if (isatinst < 0 .or. abs(isatinst) == abs(NMDI)) isatinst = 0
-      ROBODY(jb, MDB_SATINST_AT_HDR) = isatinst
     enddo
 
     allocate(numhdr(nrows))
@@ -222,11 +215,9 @@ do jpool=1,nmypools
 
       isubtype = ROBHDR(j, MDB_SUBTYPE_AT_HDR)
       ibufrtype = ROBHDR(j, MDB_BUFRTYPE_AT_HDR)
-      isatinst = ROBHDR(j, MDB_SATINST_AT_HDR)
       LLmask(1:nrows_body) = LLmask(1:nrows_body) .AND. & 
         (ROBODY(1:nrows_body, MDB_SUBTYPE_AT_HDR)  == isubtype) .AND. &
-        (ROBODY(1:nrows_body, MDB_BUFRTYPE_AT_HDR) == ibufrtype).AND. &
-        (ROBODY(1:nrows_body, MDB_SATINST_AT_HDR) == isatinst)
+        (ROBODY(1:nrows_body, MDB_BUFRTYPE_AT_HDR) == ibufrtype)
 
       numhdr(j)  = count(LLmask(1:nrows_body))
       numbody(j) = sum(ROBODY(1:nrows_body, MLNK_HDR2BODY(2)), &
@@ -268,15 +259,6 @@ do jpool=1,nmypools
       new%packbuf(offset+j) = maxbody(j)
     enddo
     deallocate(maxbody)
-
-!   #-- set#6
-
-    jset = 6
-    offset = nhead + (jset-1)*nrows
-    do j=1,nrows
-      isatinst = ROBHDR(j, MDB_SATINST_AT_HDR)
-      new%packbuf(offset+j) = isatinst
-    enddo
 
     new%next => g4p
     g4p => new
@@ -395,10 +377,6 @@ do jpool=1,nmypools
     j = j + nrows
     ROBSU(jj+1:jj+nrows, MDB_MAX_BODYLEN_AT_POOLMASK) = recv_buffer(j+1:j+nrows)
 
-!   #-- set#6
-    j = j + nrows
-    ROBSU(jj+1:jj+nrows, MDB_SATINST_AT_POOLMASK) = recv_buffer(j+1:j+nrows)
-
     j = j + nrows
     jj = jj + nrows
   enddo  
@@ -411,9 +389,8 @@ do jpool=1,nmypools
   mkey(4) = MDB_SENSOR_AT_POOLMASK
   mkey(5) = MDB_SUBTYPE_AT_POOLMASK
   mkey(6) = MDB_BUFRTYPE_AT_POOLMASK
-  mkey(7) = MDB_SATINST_AT_POOLMASK
-  mkey(8) = MDB_POOLNO_AT_POOLMASK
-  jj = 8
+  mkey(7) = MDB_POOLNO_AT_POOLMASK
+  jj = 7
 
   CALL keysort(iret, ROBSU(:, 1:), glbrows, multikey=mkey(1:jj))
 
@@ -444,7 +421,6 @@ do jpool=1,nmypools
       CLHDR(MDB_SENSOR_AT_POOLMASK)     = '  SENSOR'
       CLHDR(MDB_SUBTYPE_AT_POOLMASK)    = ' SUBTYPE'
       CLHDR(MDB_BUFRTYPE_AT_POOLMASK)   = 'BUFRTYPE'
-      CLHDR(MDB_SATINST_AT_POOLMASK)    = ' SATINST'
       CLHDR(MDB_POOLNO_AT_POOLMASK)     = '  POOLNO'
 
       CLHDR(MDB_HDR_COUNT_AT_POOLMASK)  = ' HDR-cnt'

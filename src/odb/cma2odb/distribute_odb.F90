@@ -48,9 +48,9 @@ INTEGER(KIND=JPIM), intent(inout)  :: kandat,kantim, num_time_slots
 logical  , intent(in)              :: force_writable, force_swapout
 character(len=*), intent(in)       :: dbase_in
 INTEGER(KIND=JPIM)                 :: iall, iret, npools, i, j, k
-INTEGER(KIND=JPIM)                 :: imxupd, imxupd_db, imxenkf_db
+INTEGER(KIND=JPIM)                 :: imxupd, imxupd_db, imxenkf_db, imxfcdiag_db
 INTEGER(KIND=JPIM)                 :: nb_rows, nb_lpools
-INTEGER(KIND=JPIM),allocatable     :: iobstype(:), icodetype(:), isensor(:)
+INTEGER(KIND=JPIM),allocatable     :: iobstype(:), icodetype(:), isensor(:), iwindow_offset(:)
 INTEGER(KIND=JPIM)                 :: npoolmask_len
 INTEGER(KIND=JPIM)                 :: ihandle
 INTEGER(KIND=JPIM), allocatable    :: poolno_list(:,:)
@@ -100,12 +100,13 @@ else
     ihandle = getactivedb()
     imxupd_db = ODB_getval(ihandle, '$nmxupd')
     imxenkf_db = ODB_getval(ihandle, '$nmxenkf')
+    imxfcdiag_db = ODB_getval(ihandle, '$nmxfcdiag')
     if (knmxupd == -1) then 
         imxupd = imxupd_db        ! Got it right now ... uh ?
     else
        imxupd = knmxupd
     end if
-    CALL ctxinitdb(dbase_in, ' ', 0, imxupd_db, imxenkf_db) ! Need *TRUE* $NMXUPD here ?!
+    CALL ctxinitdb(dbase_in, ' ', 0, imxupd_db, imxenkf_db, imxfcdiag_db) ! Need *TRUE* $NMXUPD here ?!
     npools = NPOOLSDB(j)
     opened_here = .FALSE.
   endif
@@ -130,13 +131,16 @@ if (LECMWF .and. trim(dbase_in) == 'CCMA') then
   iret=0
 !*AF BEGIN CHANGES 13/04/2010
   CALL GETDB('TIME_INFO',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+  kandat = int(ROBDDR(1, MDB_ANDATE_AT_DESC))  ! because andate@desc is the same for all rows
+  kantim = int(ROBDDR(1, MDB_ANTIME_AT_DESC))
+  i_start_date=int(ROBDDR(1, MDB_INIDATE_AT_DESC))
+  i_start_time=int(ROBDDR(1, MDB_INITIME_AT_DESC))
+  num_time_slots=int(ROBDDR(1, MDB_NUMTSL_AT_DESC))
+  CALL PUTDB('TIME_INFO',0,iret,info,0,ZINFO,0)
+  iret=0
+  CALL GETDB('TIME_INFO',1,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
   if (iret > 0) then
-    kandat = int(ROBHDR(1, MDB_ANDATE_AT_DESC))  ! because andate@desc is the same for all rows
-    kantim = int(ROBHDR(1, MDB_ANTIME_AT_DESC))
     if (num_time_slots <= 0) then
-      num_time_slots=int(maxval(ROBHDR(:, MDB_TIMESLOT_AT_TIMESLOT_INDEX)))
-      i_start_date=int(ROBHDR(1, MDB_INIDATE_AT_DESC))
-      i_start_time=int(ROBHDR(1, MDB_INITIME_AT_DESC))
       CALL ref_time(i_start_date,i_start_time,init_ref_time)
       i_end_date=int(ROBHDR(iret, MDB_ENDDATE_AT_TIMESLOT_INDEX)) ! last row contains last timeslot because it is ordered in time_info.sql
       i_end_time=int(ROBHDR(iret, MDB_ENDTIME_AT_TIMESLOT_INDEX))
@@ -147,7 +151,7 @@ if (LECMWF .and. trim(dbase_in) == 'CCMA') then
         i_time_delta = iend_ref_time - init_ref_time
       endif
     endif
-    CALL PUTDB('TIME_INFO',0,iret,info,0,ZINFO,0)
+    CALL PUTDB('TIME_INFO',1,iret,info,0,ZINFO,0)
   endif
 
   MIN_YEAR = i_yyyy  ! Needed in REF_TIME-subroutine
@@ -182,7 +186,12 @@ end if
   info(6) = iall
   info(7) = ipes
 
-  iversion=0
+   if (trim(dbase_in) .eq. 'CCMA') then     ! we process all pools having distribtype = 1
+      iversion=1                            ! but window_offset by window_offset
+   else
+      iversion=0
+   end if
+
   CALL GETDB('OBSDIST', iversion, nb_rows, info, 0, ZINFO, 0, &
            & -1, MDIDB, -1, -1, -1, -1) 
 !*AF  write(0,*) 'DISTRIBUTE_ODB OBSDIST nb_rows = ', nb_rows
@@ -194,17 +203,32 @@ end if
     allocate(iobstype(nb_rows))
     allocate(icodetype(nb_rows))
     allocate(isensor(nb_rows))
-    DO II=1,nb_rows
-      iobstype(II) = ROBHDR (II, MDBOTP)
-      icodetype(II) = ROBHDR (II, MDB_CODETYPE_AT_HDR)
-      isensor(II) = ROBHDR (II, MDBSSIA)
-    ENDDO
+    allocate(iwindow_offset(nb_rows))
+
+    if (trim(dbase_in) .eq. 'CCMA') then     ! fill window_offset
+!    write(0,*) 'CCMA number of window_offset = ', nb_rows
+       DO II=1,nb_rows
+          iobstype(II) = -1
+          icodetype(II) = -1
+          isensor(II) =  -1
+          iwindow_offset(II) =   ROBHDR (II, MDB_WINDOW_OFFSET) 
+       ENDDO
+    else ! ECMA
+       DO II=1,nb_rows
+          iobstype(II) = ROBHDR (II, MDBOTP)
+          icodetype(II) = ROBHDR (II, MDB_CODETYPE_AT_HDR)
+          isensor(II) = ROBHDR (II, MDBSSIA)
+          iwindow_offset(II) = -1               
+       ENDDO
+    end if
     CALL PUTDB('OBSDIST', iversion, iret, info, 0, ZINFO, 0)
 ! Get list of pools having distribtype = 1
     if (trim(dbase_in) .eq. 'CCMA') then     ! we process at the same time all pools having distribtype = 1
-       allocate(poolno_list(1,vnproc))
-       do i=1, vnproc
-         poolno_list(1,i) = i + vnproc
+       allocate(poolno_list(nb_rows,vnproc))
+       do i=1, nb_rows                 ! nb_rows is the number of subwindows
+         do j=1, vnproc
+           poolno_list(i,j) = j + vnproc*nb_rows + (i - 1) * vnproc
+         end do
        end do
     else 
        allocate(poolno_list(nb_rows,npools)) 
@@ -234,14 +258,14 @@ end if
     end if
 ! now we have the list of pools for this sub-database
 
-    if (trim(dbase_in) .eq. 'CCMA') then     ! we process all pools having distribtype = 1
+!   if (trim(dbase_in) .eq. 'CCMA') then     ! we process all pools having distribtype = 1
 ! remove redundant pools in poolno_list
-      nb_rows = 1  ! we run distributedb only once
-    end if
+!     nb_rows = 1  ! we run distributedb only once
+!   end if
 !== Do the actual shuffle
      do i=1, nb_rows
          CALL DISTRIBUTEDB(dbase_in, iall, ipes, imxupd, &
-              i, iobstype, icodetype, isensor, poolno_list (i,:))
+              i, iobstype, icodetype, isensor, iwindow_offset, poolno_list (i,:))
 
          !== Handle the remaining tables
 
@@ -265,7 +289,8 @@ end if
 !== Gather information for poolmask-table & save outgoing DB
 ! ... do be done?
 !*AF if (trim(dbase_in) == 'CCMA') then
-!*AF  CALL gather4poolmask(L_swapout)
+!*AF needs to be done if we want to use poolmask with CCMAs.
+  CALL gather4poolmask(L_swapout)
 !*AF end if
 
 !== Close source (in) database
@@ -274,6 +299,7 @@ end if
   deallocate(iobstype)
   deallocate(icodetype)
   deallocate(isensor)
+  deallocate(iwindow_offset)
 end if
 !*AFCALL CLOSEDB(.true.) ! Do not attempt to save anything
 !*AFif (.not. opened_here) then

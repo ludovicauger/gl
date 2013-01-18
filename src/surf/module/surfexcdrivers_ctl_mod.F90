@@ -38,7 +38,6 @@ USE VSURFS_MOD
 USE VEXCSS_MOD
 USE VEVAPS_MOD
 
-#ifdef DOC
 !------------------------------------------------------------------------
 
 !  PURPOSE:
@@ -164,7 +163,6 @@ USE VEVAPS_MOD
 !    See Physics Volume of IFS documentation
 
 !------------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

@@ -1,8 +1,7 @@
 !     ######spl
       SUBROUTINE  ARO_ADJUST(KKA,KKU,KKL,KLON,KLEV,  KRR, KTCOUNT,  &
                                   OSUBG_COND, OSIGMAS, &
-                                  CMF_UPDRAFT, LHGT_CLDVAR, &
-                                  PTSTEP, PSIGQSAT,&
+                                  PTSTEP, PSIGQSAT, &
                                   PZZF, PRHODJ, PEXNREF,&
                                   PPABSM, PTHT, PRT, PSIGS, &
                                   PMFCONV, PRC_MF, PRI_MF, PCF_MF, &
@@ -138,10 +137,6 @@ CHARACTER(LEN=4)          :: HCLOUD   ! kind of cloud
 
 INTEGER                   :: KMI      ! Model index 
 CHARACTER(LEN=4)          :: HFMFILE  ! Name of the output FM-file
-CHARACTER(LEN=4)          :: CMF_UPDRAFT ! Switch convectionscheme
-                                      ! here used for modification in cloud scheme
-                                      ! in condensation
-LOGICAL                   :: LHGT_CLDVAR ! Switch for height dependent variance in cloud scheme
 CHARACTER(LEN=4)          :: HLUOUT   ! Output-listing name for
                                                    ! model n
 CHARACTER*4               :: HRAD     ! Radiation scheme name

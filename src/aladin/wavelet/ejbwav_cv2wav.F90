@@ -15,13 +15,14 @@ SUBROUTINE EJBWAV_CV2WAV(PCV,KDIM)
 !     Modifications.
 !     --------------
 !      29-Sep-2008     Original
+!      18-May-2011     OOPS
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN    ,ONLY : NULOUT
 USE YOMDIM    ,ONLY : NFLEVG
-USE YEMWAVELET, ONLY: WAV_CV_VER, NWAVDIMY, NWAVLATS
+USE YOMJG     ,ONLY : JB_STRUCT
 
 !     ------------------------------------------------------------------
 
@@ -32,7 +33,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCV(KDIM)
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: ii,jx,jy,jl,jj
+INTEGER(KIND=JPIM) :: II,JX,JY,JL,JJ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -46,56 +47,56 @@ WRITE(NULOUT,*) '---- EJBWAV_CV2WAV: inject control vector into wavelet structur
 ! 2D fields (ONLY SURFACE PRESSURE !)
 ! ---------
 II=0
-DO jx=1,NWAVLATS
-  DO jy=1,NWAVDIMY
-    DO jj=1,4
-      ii=ii+1
-      WAV_CV_VER%tmpsp(NFLEVG+1,jx,jy,jj)=PCV(ii)
+DO JX=1,JB_STRUCT%LAMWAVELET_INFO%NWAVLATS
+  DO JY=1,JB_STRUCT%LAMWAVELET_INFO%NWAVDIMY
+    DO JJ=1,4
+      II=II+1
+      JB_STRUCT%LAMWAVELET_GRID%WAV_CV_VER%TMPSP(NFLEVG+1,JX,JY,JJ)=PCV(II)
     ENDDO
   ENDDO
 ENDDO
 
 ! 3D fields
 ! ---------
-DO jx=1,NWAVLATS
-  DO jy=1,NWAVDIMY
-    DO jl=1,NFLEVG
-      DO jj=1,4
-        ii=ii+1
-        WAV_CV_VER%vor(jl,jx,jy,jj)=PCV(ii)
+DO JX=1,JB_STRUCT%LAMWAVELET_INFO%NWAVLATS
+  DO JY=1,JB_STRUCT%LAMWAVELET_INFO%NWAVDIMY
+    DO JL=1,NFLEVG
+      DO JJ=1,4
+        II=II+1
+        JB_STRUCT%LAMWAVELET_GRID%WAV_CV_VER%VOR(JL,JX,JY,JJ)=PCV(II)
       ENDDO    
     ENDDO
   ENDDO
 ENDDO
 
-DO jx=1,NWAVLATS
-  DO jy=1,NWAVDIMY
-    DO jl=1,NFLEVG
-      DO jj=1,4
-        ii=ii+1
-        WAV_CV_VER%div(jl,jx,jy,jj)=PCV(ii)
+DO JX=1,JB_STRUCT%LAMWAVELET_INFO%NWAVLATS
+  DO JY=1,JB_STRUCT%LAMWAVELET_INFO%NWAVDIMY
+    DO JL=1,NFLEVG
+      DO JJ=1,4
+        II=II+1
+        JB_STRUCT%LAMWAVELET_GRID%WAV_CV_VER%DIV(JL,JX,JY,JJ)=PCV(II)
       ENDDO    
     ENDDO
   ENDDO
 ENDDO
 
-DO jx=1,NWAVLATS
-  DO jy=1,NWAVDIMY
-    DO jl=1,NFLEVG
-      DO jj=1,4
-        ii=ii+1
-        WAV_CV_VER%tmpsp(jl,jx,jy,jj)=PCV(ii)
+DO JX=1,JB_STRUCT%LAMWAVELET_INFO%NWAVLATS
+  DO JY=1,JB_STRUCT%LAMWAVELET_INFO%NWAVDIMY
+    DO JL=1,NFLEVG
+      DO JJ=1,4
+        II=II+1
+        JB_STRUCT%LAMWAVELET_GRID%WAV_CV_VER%TMPSP(JL,JX,JY,JJ)=PCV(II)
       ENDDO    
     ENDDO
   ENDDO
 ENDDO
 
-DO jx=1,NWAVLATS
-  DO jy=1,NWAVDIMY
-    DO jl=1,NFLEVG
-      DO jj=1,4
-        ii=ii+1
-        WAV_CV_VER%hum(jl,jx,jy,jj)=PCV(ii)
+DO JX=1,JB_STRUCT%LAMWAVELET_INFO%NWAVLATS
+  DO JY=1,JB_STRUCT%LAMWAVELET_INFO%NWAVDIMY
+    DO JL=1,NFLEVG
+      DO JJ=1,4
+        II=II+1
+        JB_STRUCT%LAMWAVELET_GRID%WAV_CV_VER%HUM(JL,JX,JY,JJ)=PCV(II)
       ENDDO    
     ENDDO
   ENDDO

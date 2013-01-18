@@ -161,9 +161,33 @@ ELSE
   CASE('RHO')    
     ALLOCATE(PFIELD(NNI,SIZE(XGRID_SNOW),NVEGTYPE))
     PFIELD = XRHOSMAX
-
+!
+!*      3.6    SG1: initial grain is partially rounded
+!
+  CASE('SG1')
+    ALLOCATE(PFIELD(NNI,SIZE(XGRID_SNOW),NVEGTYPE))
+    PFIELD = -20
+!
+!*      3.7    SG2: initial grain is partially rounded
+!
+  CASE('SG2')
+    ALLOCATE(PFIELD(NNI,SIZE(XGRID_SNOW),NVEGTYPE))
+    PFIELD = 80
+!
+!*      3.8    AGE: snow is 3-days old
+!
+  CASE('AGE')
+    ALLOCATE(PFIELD(NNI,SIZE(XGRID_SNOW),NVEGTYPE))
+    PFIELD = 3
+!
+!*      3.9    HIS: 0 by default
+!
+  CASE('HIS')
+    ALLOCATE(PFIELD(NNI,SIZE(XGRID_SNOW),NVEGTYPE))
+    PFIELD = 0
+!
   END SELECT
-  !
+!
 END IF
 !
 DEALLOCATE(ZMASK)

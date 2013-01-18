@@ -261,9 +261,9 @@ intfb:
 	export LOC_INTFBDIR=$(ROOT)/.intfb ; \
 	export INTFBDIR=$(ROOT)/.intfb ; \
 	cd $(ROOT) ; \
-	$(FIND) arp ald -name '*.F90' -type f -print | $(XARGS) perl -I$(CMDROOT) $(MKINTFBL) > intfb.stderr.all 2>&1
+	$(FIND) arp ald sat xrd/ddh -name '*.F90' -type f -print | $(XARGS) perl -I$(CMDROOT) $(MKINTFBL) > intfb.stderr.all 2>&1
 	@cd $(ROOT) ; \
-	echo "Projects arp & ald : $$(fgrep 'WRITE INTERFACE BLOCK' intfb.stderr.all | wc -l) interface block(s) (re-)generated"
+	echo "Projects/dirs arp,ald,sat,xrd/ddh : $$(fgrep 'WRITE INTERFACE BLOCK' intfb.stderr.all | wc -l) interface block(s) (re-)generated"
 
 modpath:
 	@echo "Linking module path contents up to date in $(MODPATH) ..."
@@ -320,7 +320,7 @@ tidy:
 		tidy ; \
 	done
 
-.PHONY: all bindir libdir masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes clean tidy veryclean Build ReLink fclibs show_fclibs precompiled rsync intfb modpath grib_api netcdf extlibs
+.PHONY: all bindir libdir masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes musc_exes clean tidy veryclean Build ReLink fclibs show_fclibs precompiled rsync intfb modpath grib_api netcdf extlibs
 
 #-- Less important stuff below this line 
 

@@ -37,7 +37,7 @@ HM_ARC=`perl -e '$_="'$HOME'"; s~^/.*/~/~; print $_, "/harmonie"'`
 # 2.1 Climate data directory
 
 export HM_CLDATA
-HM_CLDATA=/ms_perm/hirlam/harmonie_climate   # climate data directory
+HM_CLDATA=/ms_perm/hirlam/harmonie_climate/cy38h1   # climate data directory
 
 
 # 2.3 Experiment identifier and directories
@@ -59,7 +59,7 @@ elif [ $SMSHOST = "$HOST1" ]; then
 else
    echo "SMSHOST:$SMSHOST does not match available hosts $HOST0 and $HOST1" ; exit 1
 fi
-export PRECOMPILED=/c1a/tmp/ms/spsehlam/hlam/common_rootpack/trunk_precompiled
+#export PRECOMPILED=/c1a/tmp/ms/spsehlam/hlam/common_rootpack/trunk_precompiled
 # Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
 # These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
 # built on top of PRECOMPILED's compiled binaries.

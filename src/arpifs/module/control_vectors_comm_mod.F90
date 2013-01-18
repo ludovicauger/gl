@@ -25,7 +25,7 @@ USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, DEALLOCATE_SPEC, INQ_SPEC
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, ASSIGNMENT(=)
 USE CONTROL_VECTORS_DATA_MIX, ONLY: NGPTOTL, NBLOCKSL, NSCALES,&
  & NVATOVV,NVATOVOFF,NLENTOVSCVP,NLENTOVSCVG
-USE YOMWAVELET, ONLY: GRID_DEFINITION
+USE YOMJG, ONLY : JB_STRUCT ! GRID_DEFINITION
 USE MPL_MODULE, ONLY : MPL_SCATTERV, MPL_GATHERV, MPL_ALLGATHERV, MPL_ALLTOALLV, MPL_BROADCAST
 USE YOMGEM, ONLY : RMUCEN   ! Only here to avoid dependency problem, nothing actually used
 USE YOMTS, ONLY : NVATSOFF
@@ -72,8 +72,6 @@ REAL(KIND=JPRB), INTENT(IN) :: pcv(:)
 REAL(KIND=JPRB), ALLOCATABLE :: zbuf(:)
 INTEGER(KIND=JPIM) :: ilens(NPROC),idisps(NPROC),ilenr,ileng,jp
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-! @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
 
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_COMM_MOD:SCATTER_CTLVEC',0,ZHOOK_HANDLE)
 
@@ -123,7 +121,7 @@ END SUBROUTINE SCATTER_CTLVEC
 
 ! ------------------------------------------------------------------
 
-SUBROUTINE MULTISCATTER_CTLVEC(ydcv, kproc, pcv, kvec_start, kvec_end)
+SUBROUTINE MULTISCATTER_CTLVEC(ydcv, kproc, pcv, kstart, kend)
 
 !     Purpose.
 !     --------
@@ -138,24 +136,22 @@ SUBROUTINE MULTISCATTER_CTLVEC(ydcv, kproc, pcv, kvec_start, kvec_end)
 !       Original  : 09-08-28
 ! ----------------------------------------------
 
-TYPE(control_vector), INTENT(INOUT) :: ydcv(kvec_start:kvec_end)
-INTEGER(KIND=JPIM), INTENT(IN) :: kproc(:)
+INTEGER(KIND=JPIM), INTENT(IN)   :: kstart, kend 
+TYPE(control_vector), INTENT(INOUT) :: ydcv(kstart:kend)
+INTEGER(KIND=JPIM), INTENT(IN) :: kproc(kstart:kend)
 REAL(KIND=JPRB), INTENT(IN) :: pcv(:)
-INTEGER(KIND=JPIM), INTENT(IN)   :: kvec_start, kvec_end 
 
 REAL(KIND=JPRB), ALLOCATABLE :: zsendbuf(:),zrecvbuf(:)
 INTEGER(KIND=JPIM) :: isendcounts(NPROC), irecvcounts(NPROC)
-INTEGER(KIND=JPIM) :: ilens(NPROC,kvec_start:kvec_end),idisps(NPROC)
-INTEGER(KIND=JPIM) :: ileng(kvec_start:kvec_end),jp,jj,j,icnt
+INTEGER(KIND=JPIM) :: ilens(NPROC,kstart:kend),idisps(NPROC)
+INTEGER(KIND=JPIM) :: ileng(kstart:kend),jp,jj,j,icnt
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-! @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
 
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_COMM_MOD:MULTISCATTER_CTLVEC',0,ZHOOK_HANDLE)
 
 CALL GSTATS(257,0)
 
-DO jj = kvec_start, kvec_end
+DO jj = kstart, kend
   IF (myproc==kproc(jj) .AND. SIZE(pcv)/=ydcv(jj)%nsizeg) THEN
     WRITE (NULERR,*) 'jj=',jj,'SIZE(pcv)=',SIZE(pcv),' ydcv(jj)%nsizeg=',ydcv(jj)%nsizeg
     CALL ABOR1('MULTISCATTER_CTLVEC: pcv wrong size')
@@ -196,7 +192,7 @@ ENDIF
 ALLOCATE(zrecvbuf(SUM(ilens(myproc,:))))
 
 irecvcounts(1:NPROC) = 0
-DO jj = kvec_start, kvec_end
+DO jj = kstart, kend
   irecvcounts(kproc(jj)) = SIZE(ydcv(jj)%data)
 ENDDO
 
@@ -210,7 +206,7 @@ CALL GSTATS(525,1)
 CALL GSTATS_BARRIER2(705)
 
 icnt = 0
-DO jj = kvec_start, kvec_end
+DO jj = kstart, kend
   DO j=1, SIZE(ydcv(jj)%data)
     icnt = icnt + 1
     ydcv(jj)%data(j) = zrecvbuf(icnt)
@@ -308,8 +304,6 @@ REAL(KIND=JPRB), ALLOCATABLE :: zbuf(:)
 INTEGER(KIND=JPIM) :: ilenr(NPROC),idispr(NPROC),ileng,ilens,jp
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-! @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
-
 ! This routine is not used in 4DVAR.
 
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_COMM_MOD:ALLGATHER_CTLVEC',0,ZHOOK_HANDLE)
@@ -351,7 +345,7 @@ END SUBROUTINE ALLGATHER_CTLVEC
 
 ! ------------------------------------------------------------------
 
-SUBROUTINE MULTIGATHER_CTLVEC(ydcv, kproc, pcv, kvec_start, kvec_end)
+SUBROUTINE MULTIGATHER_CTLVEC(ydcv, kproc, pcv, kstart, kend)
 
 !     Purpose.
 !     --------
@@ -366,21 +360,21 @@ SUBROUTINE MULTIGATHER_CTLVEC(ydcv, kproc, pcv, kvec_start, kvec_end)
 !       Original  : 09-08-26
 ! ----------------------------------------------
 
-TYPE(control_vector), INTENT(IN) :: ydcv(:)
-INTEGER(KIND=JPIM), INTENT(IN)   :: kproc(:)
+INTEGER(KIND=JPIM), INTENT(IN)   :: kstart, kend 
+TYPE(control_vector), INTENT(IN) :: ydcv(kstart:kend)
+INTEGER(KIND=JPIM), INTENT(IN)   :: kproc(kstart:kend)
 REAL(KIND=JPRB), INTENT(OUT)     :: pcv(:)
-INTEGER(KIND=JPIM), INTENT(IN)   :: kvec_start, kvec_end 
 
 REAL(KIND=JPRB), ALLOCATABLE :: zsendbuf(:),zrecvbuf(:)
 INTEGER(KIND=JPIM) :: isendcounts(NPROC), irecvcounts(NPROC)
-INTEGER(KIND=JPIM) :: ilenr(NPROC,kvec_start:kvec_end),idispr(NPROC)
-INTEGER(KIND=JPIM) :: ileng(kvec_start:kvec_end),jp,jj,j,icnt
+INTEGER(KIND=JPIM) :: ilenr(NPROC,kstart:kend),idispr(NPROC)
+INTEGER(KIND=JPIM) :: ileng(kstart:kend),jp,jj,j,icnt
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_COMM_MOD:MULTIGATHER_CTLVEC',0,ZHOOK_HANDLE)
 
 CALL GSTATS(258,0)
-DO jj = kvec_start, kvec_end
+DO jj = kstart, kend
   IF (myproc==kproc(jj)) THEN
     IF (SIZE(pcv)/=ydcv(jj)%nsizeg) CALL ABOR1('MULTIGATHER_CTLVEC: pcv wrong size')
   ENDIF
@@ -411,7 +405,7 @@ ALLOCATE(zsendbuf(SUM(ilenr(myproc,:))))
 
 isendcounts(1:NPROC) = 0
 icnt = 0
-DO jj = kvec_start, kvec_end
+DO jj = kstart, kend
   DO j=1, SIZE(ydcv(jj)%data)
     icnt = icnt + 1
     zsendbuf(icnt) = ydcv(jj)%data(j)
@@ -433,7 +427,7 @@ CALL GSTATS_BARRIER2(724)
 ! Unpack data on root processor
 ! -----------------------------
 
-DO jj = kvec_start, kvec_end
+DO jj = kstart, kend
   IF (myproc==kproc(jj)) THEN
 
     idispr(1)=0
@@ -493,21 +487,21 @@ IF (ydcv%lwaveletjb)  THEN
 ! We arbitrarily define the 'first' elements of the control vector to
 ! be the first elements of the first global field.
 
-  IF (kstart>GRID_DEFINITION(1)%NGPTOTG) &
+  IF (kstart>JB_STRUCT%GRID_DEFINITION(1)%NGPTOTG) &
     & CALL ABOR1('ALLGATHER_CVSECTION: kstart>GRID_DEFINITION(1)%NGPTOTG .AND. ydcv%lwaveletjb')
 
-  IF (kend>GRID_DEFINITION(1)%NGPTOTG) &
+  IF (kend>JB_STRUCT%GRID_DEFINITION(1)%NGPTOTG) &
     & CALL ABOR1('ALLGATHER_CVSECTION: kend>GRID_DEFINITION(1)%NGPTOTG .AND. ydcv%lwaveletjb')
 
   If (ydcv%nscales/=NSCALES) CALL ABOR1 ('ALLGATHER_CVSECTION: ydcv%nscales/=NSCALES')
 
-  ALLOCATE (ZLOCGP(GRID_DEFINITION(1)%NGPTOT,1,1))
-  ALLOCATE (ZGLOBGP(GRID_DEFINITION(1)%NGPTOTG,1))
+  ALLOCATE (ZLOCGP(JB_STRUCT%GRID_DEFINITION(1)%NGPTOT,1,1))
+  ALLOCATE (ZGLOBGP(JB_STRUCT%GRID_DEFINITION(1)%NGPTOTG,1))
 
   IOFF1=0
   IOFF3=0
 
-  DO JPT=1,GRID_DEFINITION(1)%NGPTOT
+  DO JPT=1,JB_STRUCT%GRID_DEFINITION(1)%NGPTOT
     IPT=ydcv%ibgn_scale(1)+IOFF1+IOFF3
     ZLOCGP(JPT,1,1) = ydcv%initcv(IPT)
     IOFF1=IOFF1+1
@@ -525,7 +519,7 @@ IF (ydcv%lwaveletjb)  THEN
     CALL GSTATS_BARRIER(722)
 !!!    CALL GSTATS(537,0)
     CALL GATH_GRID(PGPG=ZGLOBGP,PGP=ZLOCGP,KTO=ITO,KFGATHG=1,&
-     & KRESOL=GRID_DEFINITION(1)%NRESOL_ID)
+     & KRESOL=JB_STRUCT%GRID_DEFINITION(1)%NRESOL_ID)
      psec(kstart:kend) = ZGLOBGP(kstart:kend,1) 
     ITAG=99
     CALL MPL_BROADCAST(psec(kstart:kend),KROOT=IOMASTER,KTAG=ITAG, &
@@ -638,21 +632,21 @@ IF (ydcv%lwaveletjb) THEN
 ! be the first elements of the first global field. The field is gathered onto
 ! one processor. Elements kstart:kend are replaced. Then it is scattered back.
 
-  IF (kstart>GRID_DEFINITION(1)%NGPTOTG) &
+  IF (kstart>JB_STRUCT%GRID_DEFINITION(1)%NGPTOTG) &
     & CALL ABOR1('SET_CVSECTION: kstart>GRID_DEFINITION(1)%NGPTOTG .AND. ydcv%lwaveletjb')
 
-  IF (kend>GRID_DEFINITION(1)%NGPTOTG) &
+  IF (kend>JB_STRUCT%GRID_DEFINITION(1)%NGPTOTG) &
     & CALL ABOR1('SET_CVSECTION: kend>GRID_DEFINITION(1)%NGPTOTG .AND. ydcv%lwaveletjb')
 
   If (ydcv%nscales/=NSCALES) CALL ABOR1 ('SET_CVSECTION: ydcv%nscales/=NSCALES')
 
-  ALLOCATE (ZLOCGP(GRID_DEFINITION(1)%NGPTOT,1,1))
-  ALLOCATE (ZGLOBGP(GRID_DEFINITION(1)%NGPTOTG,1))
+  ALLOCATE (ZLOCGP(JB_STRUCT%GRID_DEFINITION(1)%NGPTOT,1,1))
+  ALLOCATE (ZGLOBGP(JB_STRUCT%GRID_DEFINITION(1)%NGPTOTG,1))
 
   IOFF1=0
   IOFF3=0
 
-  DO JPT=1,GRID_DEFINITION(1)%NGPTOT
+  DO JPT=1,JB_STRUCT%GRID_DEFINITION(1)%NGPTOT
     IPT=ydcv%ibgn_scale(1)+IOFF1+IOFF3
     ZLOCGP(JPT,1,1) = ydcv%initcv(IPT)
     IOFF1=IOFF1+1
@@ -668,18 +662,18 @@ IF (ydcv%lwaveletjb) THEN
     ZLOCGP(kstart:kend,1,1) = psec(kstart:kend)
   ELSE
     CALL GATH_GRID(PGPG=ZGLOBGP,PGP=ZLOCGP,KTO=ITO,KFGATHG=1,&
-     & KRESOL=GRID_DEFINITION(1)%NRESOL_ID)
+     & KRESOL=JB_STRUCT%GRID_DEFINITION(1)%NRESOL_ID)
     IF (MYPROC==IOMASTER) THEN
       ZGLOBGP(kstart:kend,1) = psec(kstart:kend)
     ENDIF
     CALL DIST_GRID(PGPG=ZGLOBGP,PGP=ZLOCGP,KFROM=ITO,KFDISTG=1,&
-     & KRESOL=GRID_DEFINITION(1)%NRESOL_ID)
+     & KRESOL=JB_STRUCT%GRID_DEFINITION(1)%NRESOL_ID)
   ENDIF
 
   IOFF1=0
   IOFF3=0
 
-  DO JPT=1,GRID_DEFINITION(1)%NGPTOT
+  DO JPT=1,JB_STRUCT%GRID_DEFINITION(1)%NGPTOT
     IPT=ydcv%ibgn_scale(1)+IOFF1+IOFF3
     ydcv%initcv(IPT) = ZLOCGP(JPT,1,1)
     IOFF1=IOFF1+1
@@ -1113,7 +1107,7 @@ IF (ydcv%ltovscv) THEN
   ALLOCATE(ivatovindxinv(NLENTOVSCVG))
   DO jj = 1, NLENTOVSCVG
     ivatovindxinv(nvatovindx(jj)) = jj
-  END DO
+  ENDDO
 ENDIF
 
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1)&
@@ -1135,36 +1129,36 @@ DO jp=1,NPROC
       DO jscale=1,ydcv%nscales
         iscale=max(jscale,2)+NSCALES-ydcv%nscales
 
-        igptot=GRID_DEFINITION(iscale)%NGPTOTL(ia,ib)
+        igptot=JB_STRUCT%GRID_DEFINITION(iscale)%NGPTOTL(ia,ib)
         ALLOCATE (zgploc(igptot))
 
         DO jf=1,inflds
-          IGLOFF = GRID_DEFINITION(iscale)%NPTRFRSTLAT(ia)
-          IGL1 =   GRID_DEFINITION(iscale)%NFRSTLAT(ia)
-          IGL2 =   GRID_DEFINITION(iscale)%NLSTLAT(ia)
+          IGLOFF = JB_STRUCT%GRID_DEFINITION(iscale)%NPTRFRSTLAT(ia)
+          IGL1 =   JB_STRUCT%GRID_DEFINITION(iscale)%NFRSTLAT(ia)
+          IGL2 =   JB_STRUCT%GRID_DEFINITION(iscale)%NLSTLAT(ia)
           IOFF = 0
 
           IF (ia>1) THEN
-            IF( GRID_DEFINITION(iscale)%NLSTLAT(ia-1) == GRID_DEFINITION(iscale)%NFRSTLAT(ia) )THEN
-              ILAST = GRID_DEFINITION(iscale)%NLSTLAT(ia-1)-1
+            IF( JB_STRUCT%GRID_DEFINITION(iscale)%NLSTLAT(ia-1) == JB_STRUCT%GRID_DEFINITION(iscale)%NFRSTLAT(ia) )THEN
+              ILAST = JB_STRUCT%GRID_DEFINITION(iscale)%NLSTLAT(ia-1)-1
             ELSE
-              ILAST = GRID_DEFINITION(iscale)%NLSTLAT(ia-1)
+              ILAST = JB_STRUCT%GRID_DEFINITION(iscale)%NLSTLAT(ia-1)
             ENDIF
-            DO JJ=GRID_DEFINITION(iscale)%NFRSTLAT(1),ILAST
-              IOFF = IOFF+GRID_DEFINITION(iscale)%NLOENG(JJ)
+            DO JJ=JB_STRUCT%GRID_DEFINITION(iscale)%NFRSTLAT(1),ILAST
+              IOFF = IOFF+JB_STRUCT%GRID_DEFINITION(iscale)%NLOENG(JJ)
             ENDDO
           ENDIF
   
           ILEN = 0
           ILOFF = 0
           DO JGL=IGL1,IGL2
-            DO JLON=1,GRID_DEFINITION(iscale)%NONL(IGLOFF+JGL-IGL1,ib)
-              iaaaarrrrgh = IOFF+ILOFF+GRID_DEFINITION(iscale)%NSTA(IGLOFF+JGL-IGL1,ib)+JLON-1 &
+            DO JLON=1,JB_STRUCT%GRID_DEFINITION(iscale)%NONL(IGLOFF+JGL-IGL1,ib)
+              iaaaarrrrgh = IOFF+ILOFF+JB_STRUCT%GRID_DEFINITION(iscale)%NSTA(IGLOFF+JGL-IGL1,ib)+JLON-1 &
                            & + jfoff
               zgploc(ILEN+JLON) =pcv(iaaaarrrrgh)
             ENDDO
-            ILEN = ILEN + GRID_DEFINITION(iscale)%NONL(IGLOFF+JGL-IGL1,ib)
-            ILOFF = ILOFF + GRID_DEFINITION(iscale)%NLOENG(JGL)
+            ILEN = ILEN + JB_STRUCT%GRID_DEFINITION(iscale)%NONL(IGLOFF+JGL-IGL1,ib)
+            ILOFF = ILOFF + JB_STRUCT%GRID_DEFINITION(iscale)%NLOENG(JGL)
           ENDDO
 
           igp = 0
@@ -1181,7 +1175,7 @@ DO jp=1,NPROC
           ENDDO
 
 !         increment the offset into the gathered control vector
-          jfoff=jfoff+GRID_DEFINITION(iscale)%NGPTOTG
+          jfoff=jfoff+JB_STRUCT%GRID_DEFINITION(iscale)%NGPTOTG
 
         ENDDO
 
@@ -1420,7 +1414,7 @@ IF (ydcv%ltovscv) THEN
   ALLOCATE(ivatovindxinv(NLENTOVSCVG))
   DO jj = 1, NLENTOVSCVG
     ivatovindxinv(nvatovindx(jj)) = jj
-  END DO
+  ENDDO
 ENDIF
 
 ! Unpack initial condition (but not if wavelet Jb)
@@ -1442,7 +1436,7 @@ DO jp=1,NPROC
       DO jscale=1,ydcv%nscales
         iscale=max(jscale,2)+NSCALES-ydcv%nscales
 
-        igptot=GRID_DEFINITION(iscale)%NGPTOTL(ia,ib)
+        igptot=JB_STRUCT%GRID_DEFINITION(iscale)%NGPTOTL(ia,ib)
         ALLOCATE (zgploc(igptot))
 
         DO jf=1,inflds
@@ -1456,36 +1450,36 @@ DO jp=1,NPROC
             ENDDO
           ENDDO
 
-          IGLOFF = GRID_DEFINITION(iscale)%NPTRFRSTLAT(ia)
-          IGL1 =   GRID_DEFINITION(iscale)%NFRSTLAT(ia)
-          IGL2 =   GRID_DEFINITION(iscale)%NLSTLAT(ia)
+          IGLOFF = JB_STRUCT%GRID_DEFINITION(iscale)%NPTRFRSTLAT(ia)
+          IGL1 =   JB_STRUCT%GRID_DEFINITION(iscale)%NFRSTLAT(ia)
+          IGL2 =   JB_STRUCT%GRID_DEFINITION(iscale)%NLSTLAT(ia)
           IOFF = 0
 
           IF (ia>1) THEN
-            IF( GRID_DEFINITION(iscale)%NLSTLAT(ia-1) == GRID_DEFINITION(iscale)%NFRSTLAT(ia) )THEN
-              ILAST = GRID_DEFINITION(iscale)%NLSTLAT(ia-1)-1
+            IF( JB_STRUCT%GRID_DEFINITION(iscale)%NLSTLAT(ia-1) == JB_STRUCT%GRID_DEFINITION(iscale)%NFRSTLAT(ia) )THEN
+              ILAST = JB_STRUCT%GRID_DEFINITION(iscale)%NLSTLAT(ia-1)-1
             ELSE
-              ILAST = GRID_DEFINITION(iscale)%NLSTLAT(ia-1)
+              ILAST = JB_STRUCT%GRID_DEFINITION(iscale)%NLSTLAT(ia-1)
             ENDIF
-            DO JJ=GRID_DEFINITION(iscale)%NFRSTLAT(1),ILAST
-              IOFF = IOFF+GRID_DEFINITION(iscale)%NLOENG(JJ)
+            DO JJ=JB_STRUCT%GRID_DEFINITION(iscale)%NFRSTLAT(1),ILAST
+              IOFF = IOFF+JB_STRUCT%GRID_DEFINITION(iscale)%NLOENG(JJ)
             ENDDO
           ENDIF
   
           ILEN = 0
           ILOFF = 0
           DO JGL=IGL1,IGL2
-            DO JLON=1,GRID_DEFINITION(iscale)%NONL(IGLOFF+JGL-IGL1,ib)
-              iaaaarrrrgh = IOFF+ILOFF+GRID_DEFINITION(iscale)%NSTA(IGLOFF+JGL-IGL1,ib)+JLON-1 &
+            DO JLON=1,JB_STRUCT%GRID_DEFINITION(iscale)%NONL(IGLOFF+JGL-IGL1,ib)
+              iaaaarrrrgh = IOFF+ILOFF+JB_STRUCT%GRID_DEFINITION(iscale)%NSTA(IGLOFF+JGL-IGL1,ib)+JLON-1 &
                            & + jfoff
               pcv(iaaaarrrrgh) = zgploc(ILEN+JLON)
             ENDDO
-            ILEN = ILEN + GRID_DEFINITION(iscale)%NONL(IGLOFF+JGL-IGL1,ib)
-            ILOFF = ILOFF + GRID_DEFINITION(iscale)%NLOENG(JGL)
+            ILEN = ILEN + JB_STRUCT%GRID_DEFINITION(iscale)%NONL(IGLOFF+JGL-IGL1,ib)
+            ILOFF = ILOFF + JB_STRUCT%GRID_DEFINITION(iscale)%NLOENG(JGL)
           ENDDO
 
 !         increment the offset into the gathered control vector
-          jfoff=jfoff+GRID_DEFINITION(iscale)%NGPTOTG
+          jfoff=jfoff+JB_STRUCT%GRID_DEFINITION(iscale)%NGPTOTG
 
         ENDDO
 

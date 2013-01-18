@@ -93,7 +93,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suphmse_surface.intfb.h"
 #include "fctast.h"
 #include "fcttim.h"
-#include "aroini_frommpa.h"
+!#include "aroini_frommpa.h"
 #include "aroini_mnhc.h"
 #include "aroini_nsv.h"
 #include "aroini_surf.h"

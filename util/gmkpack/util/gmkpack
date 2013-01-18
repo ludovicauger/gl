@@ -39,7 +39,7 @@
 #        ---------------------------
 #
 THESE_OPTIONS="$*"
-THIS_GMKPACK=/home/khatib/bin/gmkpack.6.5.1/util/gmkpack
+THIS_GMKPACK=/home/khatib/bin/gmkpack.6.5.14/util/gmkpack
 THIS_COMMAND="$THIS_GMKPACK $THESE_OPTIONS"
 #
 GMK_SUPPORT=/home/khatib/bin/gmkpack_support
@@ -102,15 +102,8 @@ if [ "$GMKFILE" ] ; then
   FLAVOUR=$GMKFILE.$GMK_OPT
   if [ -f $HOME/.gmkpack/arch/$FLAVOUR ] || [ -f $GMK_SUPPORT/arch/$FLAVOUR ] ; then
     $GMKROOT/aux/envvarpack.sh > $GMKWRKDIR/gmkpack_env_variables
-    if [ $? -eq 0 ] ; then
-      chmod 755 $GMKWRKDIR/gmkpack_env_variables
-      . $GMKWRKDIR/gmkpack_env_variables
-    else
-      echo "Error in envvarpack.sh :"
-      cat $GMKWRKDIR/gmkpack_env_variables
-      \rm -rf $GMKWRKDIR
-      exit 1
-    fi
+    chmod 755 $GMKWRKDIR/gmkpack_env_variables
+    . $GMKWRKDIR/gmkpack_env_variables
     export LIBFRT_DF=$LIBFRT
   fi
 fi
@@ -311,15 +304,14 @@ if [ "$MAINPACK" ] ; then
   elif [ $ii -eq 1 ] && [ "$LIBFRT" != "$LIBFRT_DF" ] ; then
 #   Only one file has been found and different from the default => use it
     export GMKFILE=${GMKFILE_OK[$ii]}
+    LIBFRT_BAK=$LIBFRT
     $GMKROOT/aux/envvarpack.sh > $GMKWRKDIR/gmkpack_env_variables
     if [ $? -eq 0 ] ; then
       chmod 755 $GMKWRKDIR/gmkpack_env_variables
       . $GMKWRKDIR/gmkpack_env_variables
-    else
-      echo "Error in envvarpack.sh :"
-      cat $GMKWRKDIR/gmkpack_env_variables
-      \rm -rf $GMKWRKDIR
-      exit 1
+    fi
+    if [ ! "$LIBFRT" ] ; then
+      LIBFRT=$LIBFRT_BAK
     fi
   elif [ $ii -eq 1 ] && [ "$LIBFRT" = "" ] ; then
 #   Only one file has been found and equal to the default (empty) which is not valid :
@@ -979,7 +971,7 @@ CARD="$(readpack GMK_NQS_LARGE | cut -d'"' -f2)"
 echo $CARD | tee -a $ICS_SYS >> $ICS
 #
 # Time:
-CARD="$(readpack GMK_NQS_TIME | cut -d'"' -f2)"
+CARD="$(readpack GMK_NQS_TIME | cut -d'"' -f2- | sed "s/\"$//")"
 if [ "$CARD" ] ; then
   echo $CARD | tee -a $ICS_SYS >> $ICS
 fi
@@ -1406,8 +1398,8 @@ echo "# Norms checker severity :"                 >> $ICS
 echo "# ----------------------  "                 >> $ICS
 echo "# ICS_NC_SEVERITY = 0 (No report) or 1 (Severe,Warning) or 2 (+Informative)" >> $ICS
 echo "# ICS_NC_SUPPRESS = \"MESS-n:MESS-m\" : suppressed messages" >> $ICS
-echo "export ICS_NC_SEVERITY=$(cat $GMKROOT/norms/severity_level)" >> $ICS
-echo "export ICS_NC_SUPPRESS=\"$(cat $GMKROOT/norms/suppress_message)\"" >> $ICS
+echo "export ICS_NC_SEVERITY=$(cat $GMKROOT/norms/arp/severity_level)" >> $ICS
+echo "export ICS_NC_SUPPRESS=\"$(cat $GMKROOT/norms/arp/suppress_message)\"" >> $ICS
 echo "#" | tee -a $ICS_SYS >> $ICS
 echo "# Do you want to output the load map(s) ? (yes/no)" | tee -a $ICS_SYS >> $ICS
 echo "# -------------------------------------" | tee -a $ICS_SYS >> $ICS

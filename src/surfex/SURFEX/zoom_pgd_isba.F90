@@ -31,6 +31,7 @@
 !!
 !!    Original     13/10/03
 !!    B. Decharme      2008  XWDRAIN
+!!    M.Tomasini    17/04/12  Add interpolation for ISBA variables (MODD_DATA_ISBA_n)
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
@@ -46,18 +47,16 @@ USE MODD_ISBA_n,         ONLY : NPATCH, NGROUND_LAYER, CISBA,            &
 USE MODD_ISBA_GRID_n,    ONLY : CGRID, XGRID_PAR, XLAT, XLON, XMESH_SIZE
 USE MODD_PREP,           ONLY : CINGRID_TYPE, CINTERP_TYPE
 !
+USE MODI_GET_LUOUT
 USE MODI_OPEN_AUX_IO_SURF
 USE MODI_READ_SURF
 USE MODI_CLOSE_AUX_IO_SURF
-!
+USE MODI_GET_SURF_SIZE_n
+USE MODI_PACK_PGD
+USE MODI_ZOOM_PGD_ISBA_FULL
 USE MODI_GET_AOS_n
 USE MODI_GET_SSO_n
-USE MODI_GET_SURF_SIZE_n
 USE MODI_PACK_PGD_ISBA
-USE MODI_PACK_PGD
-!
-USE MODI_ZOOM_PGD_ISBA_FULL
-USE MODI_GET_LUOUT
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -103,7 +102,6 @@ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !* Note that all points are read, even those without physical meaning.
 !  These points will not be used during the horizontal interpolation step.
 !  Their value must be defined as XUNDEF.
-!
 !
 CALL OPEN_AUX_IO_SURF(HINIFILE,HINIFILETYPE,'FULL  ')
 !

@@ -1,10 +1,28 @@
 MODULE YOMJG
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMWAVELET , ONLY : TYPE_WAVELETJB_CONFIG, TYPE_WAVELETJB_DATA,     &
+                      & TYPE_WAVELETJB_VCOR_STRUCT, TYPE_WAVELETJB_GRID_STRUCT
+USE YEMWAVELET , ONLY : TYPE_LAMWAVELETJB_CONFIG, TYPE_LAMWAVELETJB_INFO,   &
+                      & TYPE_LAMWAVELET_VCOR_STRUCT, TYPE_LAMWAVELET_GRID_STRUCT
+USE YOMSKF , ONLY : TYPE_SKF_CONFIG, TYPE_SKF_DATA
+USE YOMJBCHVAR , ONLY : TYPE_JBCHVAR
+USE GRIDPOINT_BUFFERS_MIX , ONLY : GRIDPOINT_BUFFER
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 IMPLICIT NONE
 
 SAVE
+
+PRIVATE
+PUBLIC :: TYPE_JB_STRUCT, TYPE_JB_CONFIG, TYPE_JB_CONFIG2, &
+        & TYPE_SKF_CONFIG, TYPE_JBCHVAR, JB_STRUCT, JPAEROCV, &
+        & TYPE_JB_DATA, TYPE_FCEMN_STRUCT, TYPE_VCORS_STRUCT, &
+        & TYPE_SPJB_VARS_INFO_STRUCT, TYPE_WAVELETJB_CONFIG, &
+        & TYPE_WAVELETJB_DATA, TYPE_WAVELETJB_VCOR_STRUCT, &
+        & TYPE_WAVELETJB_GRID_STRUCT, TYPE_LAMWAVELETJB_CONFIG, &
+        & TYPE_LAMWAVELETJB_INFO, TYPE_LAMWAVELET_VCOR_STRUCT, &
+        & TYPE_LAMWAVELET_GRID_STRUCT, TYPE_SKF_DATA
 
 !*
 !      /YOMJG/ - Jb RELEVANT PARAMETERS
@@ -18,6 +36,7 @@ SAVE
 !     L3DBGERR:.T. ===> Use 3d (nonseperable) variances of background error
 !     LJBTEST  To activate the technical test of Jb components
 !     REDNMC   Rate of standard deviation reduction from the NMC covariances
+!     REDQGLOLAM: Factor between sigmab(q) from GLObal model Arpege and the LAM Aladin  
 !     LFACHRO: Increase climate variance in tropics using ad hoc factor
 !     LCLMSFCE: Use climatalogical variances in error growth model
 !     LRDQERR: T=Read background error for Q from file. F=Calculate it.
@@ -60,6 +79,7 @@ SAVE
 !     RJB_CSLEN: Compact support length scale when generating BG statistics
 !     LBALSTRATO: .T. => use the balance operators in stratosphere
 !     NLEVBAL0, NLEVBAL1: levels for switching off balance in the stratoshere
+!     COEQTERMJB: Weight given to humidity term in total-energy Jb
 !     --------------------  Jb Internal arrays ------------------------
 
 !     FGSCNM3D: INVERSE HORIZONTAL PREDICTION ERROR CORRELATION MATRIX
@@ -72,7 +92,7 @@ SAVE
 
 !     FCEMN3D : global mean profiles of bg errors for fields in SPA3JB
 !     FCEMN2D : global mean profiles of bg errors for fields in SPA2JB
-!     FCEMN_DERIVED : global mean bg errors for fields not in JB
+!     FCEMN   : global mean bg errors for fields not in JB
 !                     (Used in the forecast-error calculation, only.)
 !         %PS : Global rms values of background errors (lnsp)
 !         %U  : Global rms values of background errors (zonal wind component)
@@ -105,6 +125,11 @@ SAVE
 !                       statistics file.
 !     SPJB_VARS_INFO : information about the fields in SPA3JB/SPA2JB.
 
+!     FCEBUF          : buffer for forecast error variances
+!     GPBUF_JBVCOORD  : buffer to hold Jb vertical levels
+!     BLTOP           : pressure at the top of the boundary layer
+
+
 !     --------------- Jb internal variables ----------------------------
 
 !     LCTLFG   Keep FG in control space (i.e. do not use LSUBBG)
@@ -136,8 +161,8 @@ SAVE
 !     LENSMEAN_CALC .T. Calculate ensemble mean
 
 !-------------- Specific Humidity variances inflation --------------
-!     LREDNMCQ       .T. Activate Q variance inflation
-!     REDNMC_Q       .T. Inflation factor at the lowest model level
+!     LREDNMCQ
+!     REDNMC_Q
 !     LSBQ_STRATOLOW .T. Set stratospheric values to 1.E-8
 
 INTEGER(KIND=JPIM), PARAMETER :: JPAEROCV=1
@@ -242,38 +267,18 @@ END TYPE TYPE_JB_DATA
 TYPE TYPE_FCEMN_STRUCT
   REAL(KIND=JPRB) :: PS
   REAL(KIND=JPRB) :: PSU
-  REAL(KIND=JPRB), POINTER :: U (:)
-  REAL(KIND=JPRB), POINTER :: Z (:)
-  REAL(KIND=JPRB), POINTER :: T (:)
-  REAL(KIND=JPRB), POINTER :: O3(:)
-END TYPE FCEMN_DERIVED_STRUCT
+  REAL(KIND=JPRB), POINTER :: U (:)           => NULL()
+  REAL(KIND=JPRB), POINTER :: Z (:)           => NULL()
+  REAL(KIND=JPRB), POINTER :: T (:)           => NULL()
+  REAL(KIND=JPRB), POINTER :: O3(:)           => NULL()
+END TYPE TYPE_FCEMN_STRUCT
 
-TYPE (FCEMN_DERIVED_STRUCT) :: FCEMN_DERIVED
+TYPE TYPE_VCORS_STRUCT
+  REAL(KIND=JPRB), POINTER :: EVALS(:,:)      => NULL()
+  REAL(KIND=JPRB), POINTER :: EVECS(:,:,:)    => NULL()
+END TYPE TYPE_VCORS_STRUCT
 
-TYPE VCORS_STRUCT
-  REAL(KIND=JPRB), POINTER :: EVALS(:,:)
-  REAL(KIND=JPRB), POINTER :: EVECS(:,:,:)
-END TYPE VCORS_STRUCT
-
-TYPE (VCORS_STRUCT), ALLOCATABLE :: VCORS(:)
-
-REAL(KIND=JPRB),ALLOCATABLE:: FCEMN3D(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: FCEMN2D(:)
-REAL(KIND=JPRB),ALLOCATABLE:: FCEIMN(:)
-REAL(KIND=JPRB),ALLOCATABLE:: FGMWNE(:)
-REAL(KIND=JPRB),ALLOCATABLE:: STPS(:,:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: SDIV(:,:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: SO3(:,:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: BFACT1(:)
-REAL(KIND=JPRB),ALLOCATABLE:: BFACT2(:)
-REAL(KIND=JPRB),ALLOCATABLE:: SHUM(:,:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: BFACT(:)
-REAL(KIND=JPRB),ALLOCATABLE:: SCORI_R(:)
-REAL(KIND=JPRB),ALLOCATABLE:: SCORI_I(:)
-
-INTEGER(KIND=JPIM) :: NOFCEF
-
-TYPE SPJB_VARS_INFO_STRUCT
+TYPE TYPE_SPJB_VARS_INFO_STRUCT
   INTEGER(KIND=JPIM) :: IGRIBCODE     ! GRIB code for model field
   INTEGER(KIND=JPIM) :: IGRIBCODE_FCE ! GRIB code for background error
   INTEGER(KIND=JPIM) :: IPT         ! index into model (SPA3/SPA2/SPGFL/GLF)
@@ -285,18 +290,30 @@ TYPE SPJB_VARS_INFO_STRUCT
   LOGICAL            :: L_IN_SPGFL  ! .T. => maps to model SPGFL array
   LOGICAL            :: L_IN_GPGFL  ! .T. => maps to model GPGFL array
   CHARACTER(LEN=40)  :: COR_STRING  ! Identifying string in ".cv" file
-END TYPE SPJB_VARS_INFO_STRUCT
+END TYPE TYPE_SPJB_VARS_INFO_STRUCT
 
-INTEGER(KIND=JPIM) :: N_SPJB_VARS
-INTEGER(KIND=JPIM), DIMENSION(100) :: M_GRIBCODES, M_GRIBCODES_FCE
-CHARACTER(LEN=40) , DIMENSION(100) :: C_COR_STRINGS
-TYPE(SPJB_VARS_INFO_STRUCT), ALLOCATABLE ::SPJB_VARS_INFO(:)
+TYPE TYPE_JB_STRUCT
+  TYPE (TYPE_JB_CONFIG)                        :: CONFIG
+  TYPE (TYPE_JB_CONFIG2)                       :: CONFIG2
+  TYPE (TYPE_JB_DATA)                          :: JB_DATA
+  TYPE (TYPE_FCEMN_STRUCT)                     :: FCEMN
+  TYPE (TYPE_VCORS_STRUCT),            POINTER :: VCORS(:)           => NULL()
+  TYPE (TYPE_SPJB_VARS_INFO_STRUCT),   POINTER :: SPJB_VARS_INFO(:)  => NULL()
+  TYPE (TYPE_WAVELETJB_CONFIG)                 :: WJBCONF
+  TYPE (TYPE_WAVELETJB_DATA)                   :: WJBDATA
+  TYPE (TYPE_WAVELETJB_VCOR_STRUCT),   POINTER :: WAVELET_VCORS(:,:) =>NULL()
+  TYPE (TYPE_WAVELETJB_GRID_STRUCT),   POINTER :: GRID_DEFINITION(:) =>NULL()
+  TYPE (TYPE_LAMWAVELETJB_CONFIG)              :: LAMWAVELET_CONFIG
+  TYPE (TYPE_LAMWAVELETJB_INFO)                :: LAMWAVELET_INFO
+  TYPE (TYPE_LAMWAVELET_VCOR_STRUCT)           :: LAMWAVELET_VCOR
+  TYPE (TYPE_LAMWAVELET_GRID_STRUCT)           :: LAMWAVELET_GRID
+  TYPE (TYPE_SKF_CONFIG)                       :: SKFCONF
+  TYPE (TYPE_SKF_DATA)                         :: SKFDATA
+  TYPE (TYPE_JBCHVAR)                          :: JBCHVAR
+END TYPE TYPE_JB_STRUCT
 
-INTEGER(KIND=JPIM) :: NSMAX_JB
-INTEGER(KIND=JPIM) :: NMSMAX_JB
+TYPE(TYPE_JB_STRUCT), POINTER :: JB_STRUCT => NULL()
 
-INTEGER(KIND=JPIM) :: NAEROCV
-INTEGER(KIND=JPIM), PARAMETER :: JPAEROCV=1
 !     ------------------------------------------------------------------
 
 END MODULE YOMJG

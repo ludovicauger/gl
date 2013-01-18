@@ -75,8 +75,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "posnam.intfb.h"
-#include "sunhsi.intfb.h"
-#include "susi.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -116,25 +114,7 @@ ENDIF
 !*       3.    INITIALIZE SEMI-IMPLICIT AND VERTICAL NORMAL MODES.
 !              ---------------------------------------------------
 
-! ky: In the 3D model, when NSTOP=0, the setup of the SI scheme should be
-!     called each time we need to call CPG at instant 0 (for example to do
-!     diagnostics). This is the case for example if LSDDH=T.
-!     The test should be consistent with CNT4 code.
-
 LESIDG = (NCONF<900).AND.LMRT.AND.(ABS(RSTRET-1.0_JPRB)>RTHRESIDG)
-
-IF ( ((NSTOP > 0).OR.(NEINI /= 0).OR.(NSTOP==0.AND.LSDDH).OR. &
- & (NSTOP==0.AND.LWCOU)).AND.(NFLEVG > 1) ) THEN
-
-  ! Setup of the SI scheme for 3D models.
-  IF (LNHDYN) THEN
-    SITIME=-1.0_JPRB
-    CALL SUNHSI(NULOUT,.TRUE.)
-  ELSE
-    CALL SUSI(NULOUT)
-  ENDIF
-
-ENDIF
 
 !     ------------------------------------------------------------------
 

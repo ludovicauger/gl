@@ -2,7 +2,6 @@
 !*    NAMELIST NAMRES
 
 
-#ifdef DOC
 
 
 ! NFRRES = RESTART FILE INTERVAL
@@ -14,7 +13,6 @@
 ! LSDHM = .TRUE. if time stamp is written as 'ddddhhmm' ; else time stamp
 !         is controlled by LINC
 ! COPY = "cp" used for movies restart
-#endif
 
 !     ------------------------------------------------------------------
 NAMELIST/NAMRES/NFRRES,NRESTS,LSDHM,COPY

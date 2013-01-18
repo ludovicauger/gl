@@ -90,9 +90,9 @@ REAL, DIMENSION(:), INTENT(IN)      :: PPS, PPG, PLETR, PLEG, PWDRAIN, PFSAT
 !                                      PPG    = throughfall rate: 
 !                                               rate at which water reaches the surface
 !                                               of the soil (from snowmelt, rain, canopy
-!                                               drip, etc...) (kg m-2 s-1)
-!                                      PLETR  = transpiration rate (W m-2)
-!                                      PLEG   = bare-soil evaporation rate (W m-2)
+!                                               drip, etc...) (m/s)
+!                                      PLETR  = transpiration rate (m/s)
+!                                      PLEG   = bare-soil evaporation rate (m/s)
 !                                      PWDRAIN= minimum Wg for drainage (m3 m-3)
 !                                      PFSAT  = Saturated fraction
 !
@@ -145,13 +145,14 @@ REAL, DIMENSION(:,:), INTENT(IN)    :: PWWILT
 !                                      PWWILT = wilting point volumetric water
 !                                             content (m3 m-3)
 !
+!
 !*      0.2    declarations of local variables
 !
 INTEGER                             :: JJ, JL    ! loop control
 !
 INTEGER                             :: INI, INL, IDEPTH ! Number of point and grid layers
 !
-REAL, DIMENSION(SIZE(PDZG,1))       :: ZINFILTMAX, ZINFILT, ZEXCESS
+REAL, DIMENSION(SIZE(PDZG,1))       :: ZINFILTMAX, ZINFILTC, ZEXCESS
 !                                      ZINFILTMAX = maximum allowable infiltration rate
 !                                                   (from Darcy's Law) (m s-1)
 !                                      ZEXCESS    = working variable: excess soil water
@@ -165,15 +166,9 @@ REAL, DIMENSION(SIZE(PDZG,1),SIZE(PDZG,2)) :: ZWFLUX, ZDFLUXDT1, ZDFLUXDT2, ZWFL
 !                                      ZDFLUXDT2 = vertical flux derrivative: dF_j/dw_j+1
 !                                      ZWFLUXN   = vertical soil water flux at end of time 
 !
-REAL, DIMENSION(SIZE(PDZG,1))     :: ZDEPTH, ZDINFILT, ZCAPACITY
-!                                    ZDEPTH      = total soil (depth) (m)
-!                                    ZDINFILT    = maximum potential infiltration depth during a 
-!                                                  time step (m)
-!                                    ZCAPACITY   = simple volumetric water holding capacity estimate for
-!                                                  wetting front penetration (-) 
-!
 REAL, DIMENSION(SIZE(PDZG,1),SIZE(PDZG,2)) :: ZPSI, ZK, ZNU, ZWSAT, ZHEAD, &
-                                              ZVAPCOND, ZFRZ
+                                              ZVAPCOND, ZFRZ, ZKI,         &
+                                              ZCAPACITY, ZINFNEG
 !                                      ZNU       = interfacial total conductivity (m s-1)
 !                                                  at level z_j
 !                                      ZK        = hydraulic conductivity (m s-1)
@@ -181,10 +176,13 @@ REAL, DIMENSION(SIZE(PDZG,1),SIZE(PDZG,2)) :: ZPSI, ZK, ZNU, ZWSAT, ZHEAD, &
 !                                      ZWSAT     = ice modified soil porosity (m3 m-3)
 !                                      ZFRZ      = diffusion coefficient for freezing (-)
 !                                      ZVAPCOND  = vapor conductivity (m s-1) 
-!                                                  
+!                                      ZKI       = interfacial hydraulic conductivity (m s-1) at level z_j
+!                                      ZCAPACITY = simple volumetric water holding capacity estimate for
+!                                                  wetting front penetration (-) 
+!                                      ZINFNEG   = Negative infiltration (m s-1)
 !
 REAL, DIMENSION(SIZE(PDZG,1),SIZE(PDZG,2)) :: ZAMTRX, ZBMTRX, ZCMTRX, ZFRC, ZSOL, &
-                                              ZSGDRAIN, ZWORK
+                                              ZSGDRAIN
 !                                      ZAMTRX    = leftmost diagonal element of tri-diagonal
 !                                                  coefficient matrix 
 !                                      ZBMTRX    = center diagonal element (vector)
@@ -192,9 +190,8 @@ REAL, DIMENSION(SIZE(PDZG,1),SIZE(PDZG,2)) :: ZAMTRX, ZBMTRX, ZCMTRX, ZFRC, ZSOL
 !                                      ZFRC      = forcing function (vector)
 !                                      ZSOL      = solution vector
 !                                      ZSGDRAIN  = sub-grid drainge (m s-1): calibration parameter
-!                                      ZWORK     = work array
 !
-REAL, DIMENSION(SIZE(PDZG,1),SIZE(PDZG,2))  ::ZWWILT
+REAL, DIMENSION(SIZE(PDZG,1),SIZE(PDZG,2))  ::ZWWILT, ZINFLAYER
 !
 REAL, PARAMETER                     :: ZWGHT = 0.5  ! time scheme weight for calculating flux.
 !                                                     varies from 0 (explicit time scheme)
@@ -203,8 +200,7 @@ REAL, PARAMETER                     :: ZWGHT = 0.5  ! time scheme weight for cal
 !
 REAL, PARAMETER                     :: ZEICE = 6.0  ! Ice vertical diffusion impedence factor 
 !
-REAL                                :: ZKI, ZLOG10, ZS, ZLOG, ZWDRAIN
-!                                      ZKI = interfacial hydraulic conductivity (m s-1) at level z_j
+REAL                                :: ZLOG10, ZS, ZLOG, ZWDRAIN
 !
 REAL                               :: ZWFC, ZWLIM, ZDKDT1, ZDKDT2, ZDHEADDT1, ZDHEADDT2
 !                                     ZWFC      = ice modified soil field capacity (m3 m-3)
@@ -226,12 +222,18 @@ INL = KMAX_LAYER
 !
 ZLOG10 = LOG(10.0)
 !
-PDRAIN (:) = 0.0
-PHORTON(:) = 0.0
+PDRAIN  (:) = 0.0
+PHORTON (:) = 0.0
+ZINFILTC(:) = 0.0
+ZEXCESS (:) = 0.0
 !
-ZFRC    (:,:) = XUNDEF
-ZWSAT   (:,:) = XUNDEF
-ZFRZ    (:,:) = XUNDEF
+ZINFNEG  (:,:) = 0.0
+ZINFLAYER(:,:) = 0.0
+ZFRC     (:,:) = 0.0
+ZFRZ     (:,:) = 0.0
+!
+ZWSAT    (:,:) = XUNDEF
+ZCAPACITY(:,:) = XUNDEF
 !
 ZSOL     (:,:) = XUNDEF
 ZNU      (:,:) = XUNDEF
@@ -239,7 +241,6 @@ ZHEAD    (:,:) = XUNDEF
 ZWFLUX   (:,:) = XUNDEF
 ZDFLUXDT1(:,:) = XUNDEF
 ZDFLUXDT2(:,:) = XUNDEF
-ZFRC     (:,:) = XUNDEF
 ZAMTRX   (:,:) = XUNDEF
 ZBMTRX   (:,:) = XUNDEF
 ZCMTRX   (:,:) = XUNDEF
@@ -250,22 +251,14 @@ IF(HKSAT=='SGH'.OR.HSOM=='SGH')THEN
   ZWWILT  (:,:) = PWWILT(:,:)
 ENDIF        
 !
-! 1.a Modification/addition of frozen soil parameters
-!     -----------------------------------------------
-!
-! 1.b Linear (in time) sub-grid drainage term (input in m s-1 herein)
-!     ---------------------------------------------------------------
-!
-! 1.c Matric potential and Hydraulic conductivity 
-!     -------------------------------------------
-!
 DO JL=1,INL
    DO JJ=1,INI
 !
       IDEPTH=KWG_LAYER(JJ)
       IF(JL<=IDEPTH)THEN
 !
-!       1.a
+!       Modification/addition of frozen soil parameters
+!       -----------------------------------------------
 !
 !       Modify soil porosity as ice assumed to become part
 !       of solid soil matrix (with respect to liquid flow):
@@ -278,49 +271,99 @@ DO JL=1,INL
 !       Old : 10.**(-ZEICE*(PWGI(JJ,JL)/(PWGI(JJ,JL)+PWG(JJ,JL))))
         ZFRZ(JJ,JL) = EXP(ZLOG10*(-ZEICE*(PWGI(JJ,JL)/(PWGI(JJ,JL)+PWG(JJ,JL)))))
 !
-!       1.b
+!       Fimple volumetric water holding capacity estimate for wetting front penetration
+        ZCAPACITY(JJ,JL) = MAX(0.0,ZWSAT(JJ,JL)-PWG(JJ,JL))*PDZG(JJ,JL)
+
+!       Linear (in time) sub-grid drainage term (input in m s-1 herein)
+!       ---------------------------------------------------------------
 !
-!      (very simple way to take into account sub-grid
-!      water table effects, pores, etc...):
-!      Can be calibrated. Also, make this effect vanish/cease for 
-!      extremely dry soil layers. This term/option is OFF if WDRAIN = 0.
+!       (very simple way to take into account sub-grid water table effects, pores, etc...):
+!       Can be calibrated. Also, make this effect vanish/cease for 
+!       extremely dry soil layers. This term/option is OFF if WDRAIN = 0.
 !
-       IF(PWDRAIN(JJ) > 0.0)THEN
-         ZWFC            = PWFC  (JJ,JL)*ZWSAT(JJ,JL)/PWSAT(JJ,JL)
-         ZWLIM           = MAX(XWGMIN,ZWWILT(JJ,JL)*ZWSAT(JJ,JL)/PWSAT(JJ,JL))
-         ZS              = MIN(1.0,(ZWFC+PWDRAIN(JJ))/ZWSAT(JJ,JL))
-         ZLOG            = (2.*PBCOEF(JJ,JL)+3.0)*LOG(ZS)
-         ZWDRAIN         = ZFRZ(JJ,JL)*PCONDSAT(JJ,JL) * EXP(ZLOG)
-         ZSGDRAIN(JJ,JL) = ZWDRAIN * MAX(0.0, MIN(ZWFC,PWG(JJ,JL))-ZWLIM)/(ZWFC-ZWLIM)
-       ENDIF
-!
-!       1.c
-!
-!       Matric potential (m) :
-        ZS          = MIN(1.0,PWG(JJ,JL)/ZWSAT(JJ,JL))
-        ZLOG        = PBCOEF(JJ,JL)*LOG(ZS)
-        ZPSI(JJ,JL) = PMPOTSAT(JJ,JL)*EXP(-ZLOG)
-!
-!       Hydraulic conductivity (m s-1):
-        ZS        = MAX(1.0,ZPSI(JJ,JL)/PMPOTSAT(JJ,JL))
-        ZLOG      = (2.0+3.0/PBCOEF(JJ,JL))*LOG(ZS)
-        ZK(JJ,JL) = ZFRZ(JJ,JL)*PCONDSAT(JJ,JL)*EXP(-ZLOG)
+        IF(PWDRAIN(JJ) > 0.0)THEN
+          ZWFC            = PWFC  (JJ,JL)*ZWSAT(JJ,JL)/PWSAT(JJ,JL)
+          ZWLIM           = MAX(XWGMIN,ZWWILT(JJ,JL)*ZWSAT(JJ,JL)/PWSAT(JJ,JL))
+          ZS              = MIN(1.0,(ZWFC+PWDRAIN(JJ))/ZWSAT(JJ,JL))
+          ZLOG            = (2.*PBCOEF(JJ,JL)+3.0)*LOG(ZS)
+          ZWDRAIN         = ZFRZ(JJ,JL)*PCONDSAT(JJ,JL) * EXP(ZLOG)
+          ZSGDRAIN(JJ,JL) = ZWDRAIN * MAX(0.0, MIN(ZWFC,PWG(JJ,JL))-ZWLIM)/(ZWFC-ZWLIM)
+        ENDIF
 !
      ENDIF
 !
    ENDDO
 ENDDO
 !
+! 1. Infiltration at "t"
+!    -------------------
 !
-! 2. Vapor diffusion conductivity (m s-1)
+! Surface flux term (m s-1): Infiltration (and surface runoff)
+! Surface fluxes are limited a Green-Ampt approximation from Abramopoulos et al
+! (1988) and Entekhabi and Eagleson (1989).
+! Note : when Horton option is used, infiltration already calculated in hydro_sgh
+IF(HHORT/='SGH')THEN
+!  Green-Ampt approximation for maximum infiltration (derived form)
+   ZINFILTMAX(:) = INFMAX_FUNC(PWG,ZWSAT,ZFRZ,PCONDSAT,PMPOTSAT,PBCOEF,PDZG,PDG,KLAYER_HORT)
+!  Fast(temporal)-response runoff (surface excess) (m s-1):
+   PHORTON   (:) = (1.-PFSAT(:)) * MAX(0.0,PPG(:)-ZINFILTMAX(:))
+ENDIF
+!
+!
+! 2. Initialise soil moisture profile according to the sink linear terms at "t"
+!    ----------------------------------------------------------------------------
+!
+!Surface cumulative infiltration  (m)
+ZINFILTC(:) = MAX(0.0,PPG(:)-PHORTON(:))*PTSTEP
+!
+DO JL=1,INL
+   DO JJ=1,INI
+      IDEPTH=KWG_LAYER(JJ)
+      IF(JL<=IDEPTH)THEN
+!       Infiltration terms (m) :
+        ZINFLAYER(JJ,JL) = MIN(ZINFILTC(JJ),ZCAPACITY(JJ,JL))
+!       Soil moisture (m3/m3) :
+        PWG (JJ,JL) = PWG(JJ,JL)+ZINFLAYER(JJ,JL)/PDZG(JJ,JL)
+!       Put remainding infiltration into the next layer (m)
+        ZINFILTC(JJ) = ZINFILTC(JJ) - ZINFLAYER(JJ,JL)
+!       Possible negative infiltration  (m s-1)
+        ZINFNEG(JJ,JL) = MIN(0.0,PPG(JJ)*PDZG(JJ,JL)/PDG(JJ,IDEPTH))
+!        
+     ENDIF
+   ENDDO
+ENDDO
+!
+!
+! 3. Initialise matric potential and hydraulic conductivity at "t"
+!    -------------------------------------------------------------
+!
+DO JL=1,INL
+   DO JJ=1,INI    
+     IDEPTH=KWG_LAYER(JJ)
+     IF(JL<=IDEPTH)THEN             
+!       Matric potential (m) :
+        ZS          = MIN(1.0,PWG(JJ,JL)/ZWSAT(JJ,JL))
+        ZLOG        = PBCOEF(JJ,JL)*LOG(ZS)
+        ZPSI(JJ,JL) = PMPOTSAT(JJ,JL)*EXP(-ZLOG)
+!       Hydraulic conductivity (m s-1):
+        ZS        = MAX(1.0,ZPSI(JJ,JL)/PMPOTSAT(JJ,JL))
+        ZLOG      = (2.0+3.0/PBCOEF(JJ,JL))*LOG(ZS)
+        ZK(JJ,JL) = ZFRZ(JJ,JL)*PCONDSAT(JJ,JL)*EXP(-ZLOG)
+     ENDIF
+   ENDDO
+ENDDO    
+!
+!
+! 4. Vapor diffusion conductivity (m s-1)
 !    ------------------------------------
 !
 ZVAPCOND(:,:) = VAPCONDCF(PTG,PPS,PWG,PWGI,ZPSI,PWSAT,PWFC,PQSAT,PQSATI,KWG_LAYER,INL)
+ZVAPCOND(:,:) = ZFRZ(:,:)*ZVAPCOND(:,:)
 !
 
-! 3. Linearized water flux: values at "t"
+! 5. Linearized water flux: values at "t"
 !    ------------------------------------
-!     calculate flux at the beginning of the time step:
+!    calculate flux at the beginning of the time step:
 !
 DO JL=1,INL
    DO JJ=1,INI
@@ -329,93 +372,32 @@ DO JL=1,INL
       IF(JL<IDEPTH)THEN
 !
 !       Total interfacial conductivity (m s-1) And Potential gradient (dimensionless):
-        ZKI          = SQRT(ZK(JJ,JL)*ZK(JJ,JL+1))
-        ZNU  (JJ,JL) = ZKI + SQRT(ZVAPCOND(JJ,JL)*ZVAPCOND(JJ,JL+1))
+        ZKI  (JJ,JL) = SQRT(ZK(JJ,JL)*ZK(JJ,JL+1))
+        ZNU  (JJ,JL) = ZKI(JJ,JL) + SQRT(ZVAPCOND(JJ,JL)*ZVAPCOND(JJ,JL+1))
         ZHEAD(JJ,JL) = (ZPSI(JJ,JL)-ZPSI(JJ,JL+1))/PDZDIF(JJ,JL)
 !
 !       Total Sub-surface soil water fluxes (m s-1): (+ up, - down) using Darcy's
 !       Law with an added linear drainage term:
-        ZWFLUX(JJ,JL) = -ZNU(JJ,JL) *ZHEAD(JJ,JL) - ZKI - ZSGDRAIN(JJ,JL)
+        ZWFLUX(JJ,JL) = -ZNU(JJ,JL) *ZHEAD(JJ,JL) - ZKI(JJ,JL) - ZSGDRAIN(JJ,JL)
 !
       ELSEIF(JL==IDEPTH)THEN !Last layers
 !      
 !       Total interfacial conductivity (m s-1) And Potential gradient (dimensionless):
-        ZKI              = ZK(JJ,IDEPTH)
+        ZKI  (JJ,IDEPTH) = ZK(JJ,IDEPTH)
         ZNU  (JJ,IDEPTH) = 0.0
         ZHEAD(JJ,IDEPTH) = 0.0
 !
 !       Total Sub-surface soil water fluxes (m s-1): (+ up, - down) using Darcy's
 !       Law with an added linear drainage term:
-        ZWFLUX(JJ,IDEPTH) = -ZNU(JJ,IDEPTH) *ZHEAD(JJ,IDEPTH) - ZKI - ZSGDRAIN(JJ,IDEPTH)         
+        ZWFLUX(JJ,IDEPTH) = -ZNU(JJ,IDEPTH) *ZHEAD(JJ,IDEPTH) - ZKI(JJ,IDEPTH) - ZSGDRAIN(JJ,IDEPTH)         
 !
       ENDIF
 !
    ENDDO
 ENDDO
 !
-! 4. Infiltration at "t"
-!    -------------------
 !
-! Surface flux term (m s-1): Infiltration (and surface runoff)
-! Surface fluxes are limited a Green-Ampt approximation from Abramopoulos et al
-! (1988) and Entekhabi and Eagleson (1989).
-! Note: A modification for frozen soils: rainfall or snowmelt over very 
-! frozen upper layers can result in too much infiltration/excess.
-! As the maximum rate is explicit, there are no Jacobian elements to be added.
-! The maximum possible rate is the minimum of this and the saturated hydraulic
-! conductivity.
-!
-IF(HHORT/='SGH')THEN
-   !Green-Ampt approximation for maximum infiltration
-   ZINFILTMAX(:) = INFMAX_FUNC(ZPSI,ZFRZ,PCONDSAT,PMPOTSAT,PDZG,PDG,KLAYER_HORT)
-   !Fast(temporal)-response runoff (surface excess) (kg m-2 s-1):
-   PHORTON   (:) = (1.-PFSAT(:)) * MAX(0.0,PPG(:)-ZINFILTMAX(:)*XRHOLW)
-ENDIF
-! Infiltration already calculated in hydro_sgh when Horton option is used
-ZINFILT(:) = (PPG(:) - PHORTON(:)) / XRHOLW
-!
-! A simple way to test capacity of layers to store water from top-down:
-! This infiltration fix is mainly for large time steps
-! and high potential infiltration rates...which is a fairly
-! rare combination but nonetheless accounted for here.
-! Reason: for a large time step and high rain/melt rates, one
-! could have a wetting front progressing deep into the soil
-! during a single time step.
-! This permits a wetting to enter the layer via the source/sink
-! fn below the surface layer.
-!
-ZDINFILT (:) =ZINFILT(:)*PTSTEP
-ZCAPACITY(:) =(ZWSAT(:,1)-PWG(:,1))*PDZG(:,1)
-ZDEPTH   (:) =PDG(:,1)
-!
-ZWORK(:,:)=0.0
-ZWORK(:,1)=PDG(:,1)
-DO JL=2,INL
-   DO JJ=1,INI
-      IDEPTH=KWG_LAYER(JJ)
-      IF(JL<=IDEPTH.AND.ZDINFILT(JJ)>=ZCAPACITY(JJ))THEN
-         ZWORK (JJ,JL)=PDZG(JJ,JL)
-         ZDEPTH(JJ   )=PDG (JJ,JL)
-      ENDIF
-      IF(JL<=IDEPTH)THEN
-        ZCAPACITY(JJ) = ZCAPACITY(JJ)+(ZWSAT(JJ,JL)-PWG(JJ,JL))*PDZG(JJ,JL)
-      ENDIF
-   ENDDO
-ENDDO
-!
-! Infiltraction into each soil layers:
-!
-ZFRC(:,1) = ZINFILT(:)*PDG(:,1)/ZDEPTH(:) 
-DO JL=2,INL
-   DO JJ=1,INI
-      IDEPTH=KWG_LAYER(JJ)
-      IF(JL<=IDEPTH)THEN   
-        ZFRC(JJ,JL) = ZINFILT(JJ)*ZWORK(JJ,JL)/ZDEPTH(JJ)
-      ENDIF
-   ENDDO
-ENDDO
-!
-! 5. Linearized water flux: values at "t+dt"
+! 7. Linearized water flux: values at "t+dt"
 !    ---------------------------------------
 ! Flux Derrivative terms, see A. Boone thesis (Annexe E).
 !
@@ -425,8 +407,8 @@ DO JL=1,INL
       IF(JL<IDEPTH)THEN                
          ZDHEADDT1 = -PBCOEF(JJ,JL  )*ZPSI(JJ,JL  )/(PWG(JJ,JL  )*PDZDIF(JJ,JL))
          ZDHEADDT2 = -PBCOEF(JJ,JL+1)*ZPSI(JJ,JL+1)/(PWG(JJ,JL+1)*PDZDIF(JJ,JL))
-         ZDKDT1    = (2.*PBCOEF(JJ,JL  )+3.)*SQRT(ZK(JJ,JL)* ZK(JJ,JL+1))/(2.0*PWG(JJ,JL  ))
-         ZDKDT2    = (2.*PBCOEF(JJ,JL+1)+3.)*SQRT(ZK(JJ,JL)* ZK(JJ,JL+1))/(2.0*PWG(JJ,JL+1))
+         ZDKDT1    = (2.*PBCOEF(JJ,JL  )+3.)*ZKI(JJ,JL)/(2.0*PWG(JJ,JL  ))
+         ZDKDT2    = (2.*PBCOEF(JJ,JL+1)+3.)*ZKI(JJ,JL)/(2.0*PWG(JJ,JL+1))
 !        Total Flux derrivative terms:
          ZDFLUXDT1(JJ,JL) = -ZDKDT1*ZHEAD(JJ,JL) - ZNU(JJ,JL)*ZDHEADDT1 - ZDKDT1
          ZDFLUXDT2(JJ,JL) = -ZDKDT2*ZHEAD(JJ,JL) + ZNU(JJ,JL)*ZDHEADDT2 - ZDKDT2  
@@ -437,16 +419,16 @@ DO JL=1,INL
          ZDKDT2    = 0.0                
 !        Total Flux derrivative terms:
          ZDFLUXDT1(JJ,IDEPTH) = -ZDKDT1*ZHEAD(JJ,IDEPTH) - ZNU(JJ,IDEPTH)*ZDHEADDT1 - ZDKDT1
-         ZDFLUXDT2(JJ,IDEPTH) = -ZDKDT2*ZHEAD(JJ,IDEPTH) + ZNU(JJ,IDEPTH)*ZDHEADDT2 - ZDKDT2        
+         ZDFLUXDT2(JJ,IDEPTH) = -ZDKDT2*ZHEAD(JJ,IDEPTH) + ZNU(JJ,IDEPTH)*ZDHEADDT2 - ZDKDT2     
       ENDIF
    ENDDO
 ENDDO
 !
-! 6. Jacobian Matrix coefficients and Forcing function
+! 8. Jacobian Matrix coefficients and Forcing function
 !    -------------------------------------------------
 !     
 !surface layer:
-ZFRC  (:,1) = ZFRC(:,1) + ZWFLUX(:,1) - PLEG(:)/(XLVTT*XRHOLW) - PF2WGHT(:,1)*PLETR(:)
+ZFRC  (:,1) = ZWFLUX(:,1) - PLEG(:) + ZINFNEG(:,1)
 ZAMTRX(:,1) = 0.0
 ZBMTRX(:,1) = (PDZG(:,1)/PTSTEP) - ZWGHT*ZDFLUXDT1(:,1)
 ZCMTRX(:,1) = -ZWGHT*ZDFLUXDT2(:,1)
@@ -456,13 +438,12 @@ DO JL=2,INL
    DO JJ=1,INI   
       IDEPTH=KWG_LAYER(JJ)
       IF(JL<IDEPTH)THEN
-        ZFRC  (JJ,JL) = ZFRC(JJ,JL) + ZWFLUX (JJ,JL)-ZWFLUX(JJ,JL-1) - PF2WGHT(JJ,JL)*PLETR(JJ)
+        ZFRC  (JJ,JL) = ZWFLUX (JJ,JL) - ZWFLUX(JJ,JL-1) - PF2WGHT(JJ,JL)*PLETR(JJ) + ZINFNEG(JJ,JL)
         ZAMTRX(JJ,JL) = ZWGHT*ZDFLUXDT1(JJ,JL-1)
         ZBMTRX(JJ,JL) = (PDZG(JJ,JL)/PTSTEP) - ZWGHT*(ZDFLUXDT1(JJ,JL)-ZDFLUXDT2(JJ,JL-1))       
         ZCMTRX(JJ,JL) = -ZWGHT*ZDFLUXDT2(JJ,JL)
       ELSEIF(JL==IDEPTH)THEN !Last layers
-        ZFRC  (JJ,IDEPTH) = ZFRC(JJ,IDEPTH)+ZWFLUX (JJ,IDEPTH)-ZWFLUX(JJ,IDEPTH-1) &
-                            -PF2WGHT(JJ,IDEPTH)*PLETR(JJ)
+        ZFRC  (JJ,IDEPTH) = ZWFLUX (JJ,IDEPTH) - ZWFLUX(JJ,IDEPTH-1) - PF2WGHT(JJ,IDEPTH)*PLETR(JJ) + ZINFNEG(JJ,IDEPTH)
         ZAMTRX(JJ,IDEPTH) = ZWGHT*ZDFLUXDT1(JJ,IDEPTH-1)
         ZBMTRX(JJ,IDEPTH) = (PDZG(JJ,IDEPTH)/PTSTEP) - ZWGHT*(ZDFLUXDT1(JJ,IDEPTH)-ZDFLUXDT2(JJ,IDEPTH-1))       
         ZCMTRX(JJ,IDEPTH) = 0.0      
@@ -475,8 +456,9 @@ ENDDO
 !
 CALL TRIDIAG_DIF(ZAMTRX,ZBMTRX,ZCMTRX,ZFRC,KWG_LAYER,INL,ZSOL)
 !
-! 7. Final calculations and diagnostics:
+! 9. Final calculations and diagnostics:
 !    -----------------------------------
+!
 !
 DO JL=1,INL
    DO JJ=1,INI
@@ -487,7 +469,7 @@ DO JL=1,INL
 !       Update liquid water content (m3 m-3):
         PWG(JJ,JL)   = PWG(JJ,JL) + ZSOL(JJ,JL)    
 !
-!       Supersaturated drainage (kg m-2 s-1): Should be improved for ice/permafrost regime
+!       Supersaturated drainage (kg m-2 s-1):
         ZEXCESS(JJ)  = MAX(0.0, PWG(JJ,JL) - ZWSAT(JJ,JL))
         PWG(JJ,JL  ) = MIN(PWG(JJ,JL),ZWSAT(JJ,JL))
         PWG(JJ,JL+1) = PWG(JJ,JL+1) + ZEXCESS(JJ)*(PDZG(JJ,JL)/PDZG(JJ,JL+1))
@@ -500,7 +482,7 @@ DO JL=1,INL
 !       Update liquid water content (m3 m-3):
         PWG(JJ,IDEPTH)   = PWG(JJ,IDEPTH) + ZSOL(JJ,IDEPTH)    
 !        
-!       Supersaturated drainage (kg m-2 s-1): Should be improved for ice/permafrost regime
+!       Supersaturated drainage (kg m-2 s-1):
         ZEXCESS(JJ)    = MAX(0.0, PWG(JJ,IDEPTH) - ZWSAT(JJ,IDEPTH))
         PWG(JJ,IDEPTH) = MIN(PWG(JJ,IDEPTH),ZWSAT(JJ,IDEPTH))   
         PDRAIN (JJ)    = PDRAIN(JJ) + ZEXCESS(JJ)*PDZG(JJ,IDEPTH)*XRHOLW/PTSTEP
@@ -532,13 +514,12 @@ DO JL=1,INL
         PWG(JJ,JL)   = PWG(JJ,JL)   + ZEXCESS(JJ) 
         PWG(JJ,JL+1) = PWG(JJ,JL+1) - ZEXCESS(JJ)*PDZG(JJ,JL)/PDZG(JJ,JL+1)
       ELSEIF(JL==IDEPTH.AND.PWG(JJ,IDEPTH)<XWGMIN)THEN
-!       NOTE, the following can permit a very small mass loss/conservation error.
-!       But negative moisture can arise for *completely* dry/dessicated soils 
+!       NOTE, negative moisture can arise for *completely* dry/dessicated soils 
 !       owing to the above check because vertical fluxes
 !       can be *very* small but nonzero. Here correct owing to
 !       small numerical drainage.
+        PDRAIN(JJ)     = PDRAIN(JJ) + MIN(0.0,PWG(JJ,IDEPTH)-XWGMIN)*PDZG(JJ,IDEPTH)*XRHOLW/PTSTEP
         PWG(JJ,IDEPTH) = XWGMIN
-        PDRAIN(JJ)     = 0.0      
       ENDIF
    ENDDO
 ENDDO       

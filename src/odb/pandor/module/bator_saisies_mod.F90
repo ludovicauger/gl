@@ -98,6 +98,7 @@ SUBROUTINE bator_saisieloco
     ELSEIF (iotp == NSCATT ) THEN
       ZDATALOC(jobs,2) = icodmes
       ZDATALOC(jobs,3) = itypspe             ! code producteur
+      ZDATALOC(jobs,8) = ZENTSUP(jobs,1)     ! sensor
       ZDATALOC(jobs,9) = idivers             ! code sous-producteur (EARS Ascat=1 sinon =0)
     ELSEIF ( iotp == NLIMB .AND. icodmes == NGPSRO) THEN ! (gpsro)
       ZDATALOC(jobs,2) = icodmes
@@ -269,7 +270,10 @@ SUBROUTINE bator_saisieddr(KTNBDATA)
 !.............................................................
     ELSEIF (iotp == NLIMB) THEN
       KTNBDATA(ipool,NLIMB,1) = KTNBDATA(ipool,NLIMB,1) + 1
-
+!*DP*  préventif autres limb
+      IF (icodmes == NGPSRO) THEN ! (gpsro)
+        KTNBDATA(ipool,NLIMB,2) = KTNBDATA(ipool,NLIMB,2) + 1
+      ENDIF
     ELSE
       WRITE(BATOUT,*)  'Decompte : donnee inconnue obstype-codetype',iotp,icodmes
 

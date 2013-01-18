@@ -1,1 +1,0 @@
-../ddl/obsdist_atovs_pred.sql

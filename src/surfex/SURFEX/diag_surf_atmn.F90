@@ -91,7 +91,7 @@ LOGICAL :: GNATURE, GTOWN, GWATER, GSEA ! .T. if the corresponding surface is re
 INTEGER :: JSW                          ! number of spectral whort wave bands
 !
 REAL, DIMENSION(SIZE(XSEA),NTILESFC) :: ZFRAC_TILE! fraction of each tile
-INTEGER, DIMENSION(4) :: IFACT
+INTEGER, DIMENSION(5) :: IFACT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 ! Preliminaries: Tile related operations
@@ -241,7 +241,7 @@ SUBROUTINE GET_DIMS(KFACT)
 !
 IMPLICIT NONE
 !
-INTEGER, DIMENSION(4), INTENT(OUT) :: KFACT
+INTEGER, DIMENSION(5), INTENT(OUT) :: KFACT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 IF (LHOOK) CALL DR_HOOK('DIAG_SURF_ATM_n:GET_DIMS',0,ZHOOK_HANDLE)
@@ -256,6 +256,8 @@ IF (N2M>=1) KFACT(3)=1
 !
 IF (LCOEF) KFACT(4)=1
 !
+IF (LSURF_VARS) KFACT(5)=1
+!
 IF (LHOOK) CALL DR_HOOK('DIAG_SURF_ATM_n:GET_DIMS',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE GET_DIMS
@@ -269,7 +271,7 @@ IMPLICIT NONE
 INTEGER, INTENT(IN)               :: KTILE
 INTEGER, INTENT(IN)               :: KSIZE
 INTEGER, DIMENSION(:), INTENT(IN) :: KMASK
-INTEGER, DIMENSION(4), INTENT(IN) :: KFACT
+INTEGER, DIMENSION(5), INTENT(IN) :: KFACT
 !
 REAL, DIMENSION(KSIZE) :: ZP_TS       ! surface temperature (K)
 !
@@ -316,9 +318,10 @@ REAL, DIMENSION(KSIZE*KFACT(3)) :: ZP_WIND10M_MAX ! Maximum wind at 10 meters (m
 REAL, DIMENSION(KSIZE*KFACT(4)) :: ZP_CD       ! drag coefficient for wind
 REAL, DIMENSION(KSIZE*KFACT(4)) :: ZP_CH       ! drag coefficient for heat
 REAL, DIMENSION(KSIZE*KFACT(4)) :: ZP_CE       ! drag coefficient for evaporation
-REAL, DIMENSION(KSIZE*KFACT(4)) :: ZP_QS       ! specific humidity
 REAL, DIMENSION(KSIZE*KFACT(4)) :: ZP_Z0       ! roughness length for momentum
 REAL, DIMENSION(KSIZE*KFACT(4)) :: ZP_Z0H      ! roughness length for heat
+!
+REAL, DIMENSION(KSIZE*KFACT(5)) :: ZP_QS       ! specific humidity
 !
 INTEGER :: JJ, JJSW
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

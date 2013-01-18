@@ -7,13 +7,13 @@
 #
 # Before config & compile issue (in this order) :
 #   module swap PrgEnv-pgi PrgEnv-gnu
-#   module swap gcc/4.3.3 gcc/4.4.4
+#   module swap gcc gcc/4.5.2
 #   module load netcdf/4.1.1.0
 
 #GRIB_API_LIB  ?= -L/lustre/apps/hirlam2/grib_api-1.9.9-gfortran4.4.4/lib/ -lgrib_api_f90 -lgrib_api -ljasper
 #GRIB_API_INCLUDE  ?= -I/lustre/apps/hirlam2/grib_api-1.9.9-gfortran4.4.4/include
 
-NETCDFINC=/opt/cray/netcdf/4.1.1.0/netcdf-gnu/include/44:/opt/cray/netcdf/4.1.1.0/netcdf-gnu/include
+NETCDFINC=/opt/cray/netcdf/4.1.1.0/netcdf-gnu/include/45:/opt/cray/netcdf/4.1.1.0/netcdf-gnu/include
 
 BYTESWAPIO=-fconvert=big-endian
 
@@ -23,7 +23,7 @@ FOPT=-O3 -fbacktrace -fno-second-underscore
 
 COPT=-O3 -rdynamic
 
-DEFS=-DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DUSE_SAMIO -DNO_CURSES -DFA=fa -DLFI=lfi
+DEFS=-DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DUSE_SAMIO -DNO_CURSES -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt 
 
 CC=cc -g -m64 -fopenmp
 CCFLAGS=$(COPT) $(DEFS) -mcmodel=medium -dynamic
@@ -42,7 +42,7 @@ LDFLAGS=-Wl,-M -Wl,-export-dynamic
 
 # SHOULD HAVE NON-VENDOR LAPACK/BLAS AS BELOW TO OBTAIN THREADSAFETY
 #SYSLIBS=-L/home/csc/sbs/lib -llapack.gnu -lblas.gnu -L$(MPICH_DIR)/lib -lmpich_threadm
-SYSLIBS=-L$(MPICH_DIR)/lib -lmpich_threadm $(GRIB_API_LIB) -L/opt/cray/netcdf/4.1.1.0/netcdf-gnu/lib/44 -lnetcdff -lnetcdf
+SYSLIBS=-L$(MPICH_DIR)/lib -lmpich_threadm $(GRIB_API_LIB) -L/opt/cray/netcdf/4.1.1.0/netcdf-gnu/lib/45 -lnetcdff -lnetcdf
 
 RANLIB=ls -l
 
@@ -72,4 +72,14 @@ AUXSOURCES=sources.crayxt
 
 # comma-separated list of external module references 
 EXTMODS=grib_api,netcdf,hdf5
+
+# Exceptions/problems
+
+#eslextpol.F90: In function 'eslextpol':
+#eslextpol.F90:4:0: internal compiler error: in build_int_cst_wide, at tree.c:1178
+#Please submit a full bug report, with preprocessed source if appropriate.
+#See <http://gcc.gnu.org/bugs.html> for instructions.
+#gmake[3]: *** [eslextpol.o] Error 1
+
+eslextpol.o:  FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
 

@@ -8,7 +8,7 @@ SUBROUTINE TRUNCA_GEMS_AD(phasef, phasefb, prmu, pga, ppl, pbetal, &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE rt6svalues
+USE RT6SVALUES, ONLY: KNT, KNBMU, KNANG
 
 IMPLICIT NONE
 

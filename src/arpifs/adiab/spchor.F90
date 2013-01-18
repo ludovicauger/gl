@@ -91,7 +91,7 @@ USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL   ,RDISP    , &
  &                    RCORDIT  ,RDHI     ,TDT      ,LSTRHD   , &
  &                    RDSVOR   ,RDSDIV   ,RDSVD    ,RDHS
 USE YOMDYNA  , ONLY : LSLHD_STATIC ,LSLHD_W  ,LSLHD_SVD,LNHX
-USE YOMJG    , ONLY : LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE
+USE YOMJG    , ONLY : JB_STRUCT
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0L    ,RLAPDI   , &
  &                    RLAPIN
 USE STOPH_MIX , ONLY : LSTOPH_SPBS, LSTOPH_SPBS_VORT, LSTOPH_CASBS, LVORTCON,  & 
@@ -99,7 +99,7 @@ USE STOPH_MIX , ONLY : LSTOPH_SPBS, LSTOPH_SPBS_VORT, LSTOPH_CASBS, LVORTCON,  &
  &                    SPSTREAM, SPSTREAM_FORC, NFRSTOPH_SPBS, NFRSTOPH_VC, &
  &                    GPVORTGRAD, &
  &                    LSTOPH_SPBS_T, SPTEMP, SPTEMP_FORC, GPTEMP, &
- &                    SPNORMBS, LSPBSNORM
+ &                    SPNORMBS, LSPBSNORM, LSPBSDISS, GMTOTDISS
 USE YOMMP    , ONLY : MYSETV   ,NPTRLL   ,MYLEVS   ,NPSP     ,NBSETLEV
 USE YOMNUD   , ONLY : NFNUDG   ,NTNUDG   ,LNUDG    ,LNUDDI   ,LNUDLP   , &
  &                    LNUDSH   ,LNUDTE   ,LNUDVO   ,XNUDDI   ,XNUDLP   , &
@@ -1010,6 +1010,11 @@ IF ((LSTOPH_SPBS.OR.LSTOPH_CASBS).AND.(MOD(NSTEP+1,NFRSTOPH_SPBS) == 0)) THEN
       ZSPTOTDISS(JLEV,JSP)= ZSPTOTDISS(JLEV,JSP)*RSMOOTH(IN)
     ENDDO
   ENDDO
+
+  !calc global mean diss and write to standard out
+  IF (LSPBSDISS) THEN
+    CALL GMTOTDISS(ZSPTOTDISS,.false.)
+  ENDIF
 
   ! transform smoothed total dissipation field back to gridpoint space (for use in callpar.F90)
 

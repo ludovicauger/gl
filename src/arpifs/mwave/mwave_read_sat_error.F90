@@ -12,6 +12,7 @@ subroutine mwave_read_sat_error(yd_mwaveid, kfile_id)
 ! 15-Apr-2008   Alan Geer   Modified to use in the 4D-Var code 
 ! 23-Sep-2008   Alan Geer   Read channel for adjoint sensitivity test
 ! 10-Jun-2009   Alan Geer   Read parameters for FG error estimation for BGQC
+! 22-sep-2010   Alan Geer   Generic "cloud proxy" variable; channel type indicator
 
 !**** Modules
 use parkind1  , only: jpim, jprb
@@ -67,9 +68,9 @@ do ichan = 1, yd_mwaveid % nchannels
      & yd_mwaveid % rtot_err_clr (ichan), &
      & yd_mwaveid % rtot_err_cld (ichan), &
      & yd_mwaveid % rfg_err_clr (ichan), &   ! FG error used in BGQC
-     & yd_mwaveid % rp37_clr (ichan), &      ! FG error used in BGQC
-     & yd_mwaveid % rp37_cld (ichan), &      ! FG error used in BGQC
-     & yd_mwaveid % rlimit_fgc   (ichan)
+     & yd_mwaveid % rcprox_clr (ichan), &    ! FG error used in BGQC
+     & yd_mwaveid % rcprox_cld (ichan), &    ! FG error used in BGQC
+     & yd_mwaveid % chantype   (ichan)
 enddo
 close (ifileid)
 

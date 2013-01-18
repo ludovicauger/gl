@@ -1,5 +1,13 @@
 SUBROUTINE IO_SERV_ALLOC_BUF (YDIOS, PBUF, KDIM1, KDIM2)
 
+!**** *IO_SERV_ALLOC_BUF*  - Allocate a buffer (model side)
+!                            for sending messages to the IO server
+
+!     Author. 
+!     ------- 
+!      Philippe Marguinaud *METEO FRANCE* 
+!      Original : 01-01-2011
+
 USE PARKIND1,     ONLY : JPIM, JPRB
 USE YOMHOOK,      ONLY : LHOOK, DR_HOOK
 USE YOMIO_SERV,   ONLY : IO_SERV,                        &

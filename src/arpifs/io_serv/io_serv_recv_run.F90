@@ -1,5 +1,14 @@
 SUBROUTINE IO_SERV_RECV_RUN (YDIOS)
 
+!**** *IO_SERV_RECV_RUN*  - Runs receive step + compress & write if
+!                           MT is off
+
+!     Author. 
+!     ------- 
+!      Philippe Marguinaud *METEO-FRANCE*
+!      Original : 01-01-2011
+
+
 USE PARKIND1,       ONLY : JPIM, JPRB
 USE YOMHOOK,        ONLY : DR_HOOK, LHOOK
 USE YOMIO_SERV,     ONLY : IO_SERV
@@ -15,12 +24,12 @@ TYPE(IO_SERV), INTENT (INOUT) :: YDIOS
 #include "io_serv_compress.intfb.h"
 #include "io_serv_write.intfb.h"
 
-TYPE (IO_SERV_RECV_VARS)     :: YLVARSR
-TYPE (IO_SERV_COMPRESS_VARS) :: YLVARSC
-TYPE (IO_SERV_WRITE_VARS)    :: YLVARSW
-INTEGER (KIND=JPIM)          :: IRETR
-INTEGER (KIND=JPIM)          :: IRETC
-INTEGER (KIND=JPIM)          :: IRETW
+TYPE (IO_SERV_RECV_VARS)      :: YLVARSR
+TYPE (IO_SERV_COMPRESS_VARS)  :: YLVARSC
+TYPE (IO_SERV_WRITE_VARS)     :: YLVARSW
+INTEGER (KIND=JPIM)           :: IRETR
+INTEGER (KIND=JPIM)           :: IRETC
+INTEGER (KIND=JPIM)           :: IRETW
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -32,6 +41,7 @@ DO WHILE (IRETR == 0)
 
   CALL IO_SERV_RECV (YDIOS, YLVARSR, IRETR)
 
+! If not MT, then invoke compression & write ourselves
   IF (.NOT. YDIOS%LUSE_MT_COMPRESS) THEN
 
     IRETC = 0

@@ -50,13 +50,13 @@ SUBROUTINE SWCLR15 ( KIDIA , KFDIA , KLON , KLEV, KAER, KNU,&
 !        A.Alias       08-01-2007 A.Grini,O.Thouron (JFGueremy) optical parameters
 !                      for aerosols and Rayleigh, aerosols overlapping
 !        O.Spaniel     bug fixed - uninitialized ZFF
+!        2011-06: M. Jerczynski - some cleaning to meet norms
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMAER15 , ONLY : TAUA15   ,RPIZA15  ,RCGA15
-USE YOMRAD15 , ONLY : NOVLP15
 USE YOMRDU15 , ONLY : REPSCT15 ,REPSEC15
 
 IMPLICIT NONE

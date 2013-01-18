@@ -58,15 +58,20 @@ REAL, DIMENSION(:),     INTENT(OUT)  :: PTRAD          ! radiative temp at t+1 f
 !
 !*      0.2    declarations of local variables
 !
-INTEGER :: I, ISIZE, JSWB
-REAL, DIMENSION(:), ALLOCATABLE :: ZALBEDO_TA96, ZALBEDO_MK10
+INTEGER :: JSWB
+REAL, DIMENSION(SIZE(PSST)) :: ZALBEDO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('UPDATE_RAD_SEAWAT',0,ZHOOK_HANDLE)
 !
-ISIZE = SIZE(PSST)
+ZALBEDO(:) = 0.
+IF (HALB=='TA96') THEN
+  ZALBEDO(:) = ALBEDO_TA96(PZENITH(:))
+ELSEIF (HALB=='MK10') THEN
+  ZALBEDO(:) = ALBEDO_MK10(PZENITH(:))
+ENDIF
 !
 IF(LCPL_ESM)THEN !Earth System Model
 !
@@ -85,13 +90,8 @@ IF(LCPL_ESM)THEN !Earth System Model
   IF (HALB=='TA96' .OR. HALB=='MK10') THEN
     !* Taylor et al 1996
     !* open water
-    ALLOCATE(ZALBEDO_TA96(ISIZE))
-    ALLOCATE(ZALBEDO_MK10(ISIZE))
-    ZALBEDO_TA96 = ALBEDO_TA96(PZENITH(:))
-    ZALBEDO_MK10 = ALBEDO_MK10(PZENITH(:))
-    IF (HALB=='TA96') WHERE (PSST(:)>=PTT  ) PDIR_ALB(:) = ZALBEDO_TA96(:)
-    IF (HALB=='MK10') WHERE (PSST(:)>=PTT  ) PDIR_ALB(:) = ZALBEDO_MK10(:)
-    WHERE (PSST(:)>=PTT ) PSCA_ALB  (:) = XALBSCA_WAT
+    WHERE (PSST(:)>=PTT) PDIR_ALB(:) = ZALBEDO(:)
+    WHERE (PSST(:)>=PTT) PSCA_ALB(:) = XALBSCA_WAT
   ENDIF
   !
 ELSE
@@ -112,12 +112,7 @@ ELSE
   !
   ELSE IF (HALB=='TA96' .OR. HALB=='MK10') THEN
     !* Taylor et al 1996
-    ALLOCATE(ZALBEDO_TA96(ISIZE))
-    ALLOCATE(ZALBEDO_MK10(ISIZE))
-    ZALBEDO_TA96 = ALBEDO_TA96(PZENITH(:))
-    ZALBEDO_MK10 = ALBEDO_MK10(PZENITH(:))
-    IF (HALB=='TA96') WHERE (PSST(:)>=PTT  ) PDIR_ALB(:) = ZALBEDO_TA96(:)
-    IF (HALB=='MK10') WHERE (PSST(:)>=PTT  ) PDIR_ALB(:) = ZALBEDO_MK10(:)
+    WHERE (PSST(:)>=PTT) PDIR_ALB(:) = ZALBEDO(:)
     !
     WHERE (PSST(:)>=PTT)
     !* open water
@@ -144,11 +139,9 @@ END DO
 PEMIS_ATMOS(:) = PEMIS(:)
 PTRAD      (:) = PSST (:)
 !
-IF (ALLOCATED(ZALBEDO_TA96)) DEALLOCATE(ZALBEDO_TA96)
-IF (ALLOCATED(ZALBEDO_MK10)) DEALLOCATE(ZALBEDO_MK10)
-!
 IF (LHOOK) CALL DR_HOOK('UPDATE_RAD_SEAWAT',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
 END SUBROUTINE UPDATE_RAD_SEAWAT
+

@@ -31,6 +31,7 @@
 USE MODD_CSTS,      ONLY : XRHOLW, XDAY
 USE MODD_ISBA_PAR,  ONLY : XWGMIN
 USE MODD_SURF_PAR,  ONLY : XUNDEF
+USE MODD_SGH_PAR,   ONLY : XHORT_DEPTH
 !
 USE MODI_HYDRO_DT92
 !
@@ -139,11 +140,11 @@ REAL, DIMENSION(SIZE(PPG))                 :: ZWG2_AVG, ZWGI2_AVG, ZWSAT_AVG, ZW
 !                                             Average water and ice content
 !                                             values over the soil depth D2 (for calculating surface runoff)
 !
-REAL, DIMENSION(SIZE(PD_G,1),SIZE(PD_G,2)) :: ZNOFRZ, ZPSI
+REAL, DIMENSION(SIZE(PD_G,1),SIZE(PD_G,2)) :: ZNOFRZ, ZWSAT
 !
-REAL, DIMENSION(SIZE(PPG))                 :: ZPG_WORK, ZRUISDT, ZNL_HORT
+REAL, DIMENSION(SIZE(PPG))                 :: ZPG_WORK, ZRUISDT, ZNL_HORT, ZDEPTH
 !
-REAL                                       :: ZWSAT, ZEFFICE, ZLOG10, ZLOG, ZS, ZD_H, ZFRZ
+REAL                                       :: ZEFFICE, ZLOG10, ZLOG, ZS, ZD_H, ZFRZ
 !
 INTEGER                                    :: INI, INL, JJ, JL, IDEPTH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -159,6 +160,8 @@ IF (LHOOK) CALL DR_HOOK('HYDRO_SGH',0,ZHOOK_HANDLE)
 ZFROZEN  (:)  = 0.0
 ZIMAX_ICE(:)  = 0.0
 ZIMAX    (:)  = 0.0
+!
+ZWSAT  (:,:)  = 0.0
 !
 ZLOG10 = LOG(10.0)
 !
@@ -245,15 +248,19 @@ IF(HHORT=='SGH'.OR.OFLOOD)THEN
 !
   IF(HISBA == 'DIF')THEN
 !
+    ZDEPTH(:) = 0.0
+!    
     DO JL=1,KLAYER_HORT
       DO JJ=1,INI   
 !                     
+      IF(ZDEPTH(JJ)<XHORT_DEPTH)THEN
+!              
 !       Modify soil porosity as ice assumed to become part
 !       of solid soil matrix (with respect to liquid flow):                
-        ZWSAT = MAX(XWGMIN, PWSAT(JJ,JL)-PWGI(JJ,JL)) 
+        ZWSAT(JJ,JL) = MAX(XWGMIN, PWSAT(JJ,JL)-PWGI(JJ,JL)) 
 !         
 !       Subgrid frozen soil fraction of the grid cells
-        ZFROZEN(JJ)=ZFROZEN(JJ)+(PWGI(JJ,JL)/PWSAT(JJ,JL))*PDZG(JJ,JL)/PD_G(JJ,KLAYER_HORT)    
+        ZFROZEN(JJ)=ZFROZEN(JJ)+(PWGI(JJ,JL)/PWSAT(JJ,JL))*PDZG(JJ,JL)    
 !        
 !       Impedance Factor from (Johnsson and Lundin 1991).
         ZFRZ = EXP(ZLOG10*(-ZEICE*(PWGI(JJ,JL)/(PWGI(JJ,JL)+PWG(JJ,JL)))))       
@@ -263,24 +270,25 @@ IF(HHORT=='SGH'.OR.OFLOOD)THEN
 !       water content corresponding to the total porosity less the ice-filled volume.
 !       The unsaturated conductivity function is computed using LOG/EXP transformation
 !
-        ZS           = MIN(1.,ZWSAT/PWSAT(JJ,JL))
+        ZS           = MIN(1.,ZWSAT(JJ,JL)/PWSAT(JJ,JL))
         ZLOG         = (2.0*PBCOEF(JJ,JL)+3.0)*LOG(ZS)
-        ZIMAX_ICE(JJ)=ZIMAX_ICE(JJ)+PDZG(JJ,JL)*ZFRZ*PCONDSAT(JJ,JL)*EXP(ZLOG)/PD_G(JJ,KLAYER_HORT)
-!
-!       Matric potential (m) for green-ampt computation over unfrozen soil :
-!
-        ZS          = MIN(1.0,PWG(JJ,JL)/ZWSAT)
-        ZLOG        = PBCOEF(JJ,JL)*LOG(ZS)
-        ZPSI(JJ,JL) = PMPOTSAT(JJ,JL)*EXP(-ZLOG)
+        ZIMAX_ICE(JJ)=ZIMAX_ICE(JJ)+PDZG(JJ,JL)*ZFRZ*PCONDSAT(JJ,JL)*EXP(ZLOG)
 !       
+        ZDEPTH(JJ) = PD_G(JJ,JL)
+!
+      ENDIF
+!
       ENDDO
     ENDDO    
-!                
-!   Calculate infiltration MAX using green-ampt approximation
+!
+    ZFROZEN  (:)=ZFROZEN  (:)/ZDEPTH(:)
+    ZIMAX_ICE(:)=ZIMAX_ICE(:)/ZDEPTH(:)
+!
+!   Calculate infiltration MAX using green-ampt approximation (derived form)
 !
     ZNOFRZ(:,:)=1.0
 !  
-    ZIMAX(:) = INFMAX_FUNC(ZPSI,ZNOFRZ,PCONDSAT,PMPOTSAT,PDZG,PD_G,KLAYER_HORT)
+    ZIMAX(:) = INFMAX_FUNC(PWG,ZWSAT,ZNOFRZ,PCONDSAT,PMPOTSAT,PBCOEF,PDZG,PD_G,KLAYER_HORT)
 !  
   ELSE
 !
@@ -293,7 +301,7 @@ IF(HHORT=='SGH'.OR.OFLOOD)THEN
 !     Modify soil porosity as ice assumed to become part
 !     of solid soil matrix (with respect to liquid flow):
 !
-      ZWSAT = MAX(XWGMIN, PWSAT(JJ,1)-PWGI(JJ,2)) 
+      ZWSAT(JJ,1) = MAX(XWGMIN, PWSAT(JJ,1)-PWGI(JJ,2)) 
 !
 !     calculate the subgrid frozen soil fraction of the grid cells
 !
@@ -307,12 +315,12 @@ IF(HHORT=='SGH'.OR.OFLOOD)THEN
 !     The max infiltration is equal to the unsaturated conductivity function at a
 !     water content corresponding to the total porosity less the ice-filled volume.
 !
-      ZS =MIN(1.,ZWSAT/PWSAT(JJ,1))
+      ZS =MIN(1.,ZWSAT(JJ,1)/PWSAT(JJ,1))
       ZIMAX_ICE(JJ)=ZFRZ*PKSAT_ICE(JJ)*(ZS**(2*PBCOEF(JJ,1)+3.))
 !
 !     Calculate infiltration MAX on unfrozen soil using green-ampt approximation
 !    
-      ZS   =MIN(1.,PWG(JJ,2)/ZWSAT)
+      ZS   =MIN(1.,PWG(JJ,2)/ZWSAT(JJ,1))
       ZD_H =MIN(0.10,PD_G(JJ,2))
       ZIMAX(JJ)=PCONDSAT(JJ,1)*(PBCOEF(JJ,1)*PMPOTSAT(JJ,1)*(ZS-1.0)/ZD_H+1.0)
 !
@@ -436,19 +444,19 @@ IF(OFLOOD)THEN
   PIFLOOD(:)=MAX(0.0,(PFFLOOD(:)-PFSAT(:)))*MIN(PPIFLOOD(:),ZIF_MAX(:))
 !
   IF(HISBA == 'DIF')THEN
-    DO JL=1,INL
+    ZDEPTH(:)=0.0
+    DO JL=1,KLAYER_HORT
        DO JJ=1,INI
-          IDEPTH=KWG_LAYER(JJ)
-          IF(JL<=IDEPTH)THEN
-            ZWSAT        = MAX(XWGMIN, PWSAT(JJ,JL)-PWGI(JJ,JL))             
-            ZSOILMAX(JJ) = MAX(0.0,ZWSAT-PWG(JJ,JL))*PD_G(JJ,JL)*XRHOLW/PTSTEP
+          IF(ZDEPTH(JJ)<XHORT_DEPTH)THEN
+            ZSOILMAX(JJ) = ZSOILMAX(JJ)+MAX(0.0,ZWSAT(JJ,JL)-PWG(JJ,JL))*PDZG(JJ,JL)*XRHOLW/PTSTEP
+            ZDEPTH  (JJ) = PD_G(JJ,JL)
           ENDIF
        ENDDO
     ENDDO
   ELSE
     DO JJ=1,INI
-       ZWSAT        = MAX(XWGMIN, PWSAT(JJ,1)-PWGI(JJ,2)) 
-       ZSOILMAX(JJ) = MAX(0.0,ZWSAT-PWG(JJ,2))*PD_G(JJ,2)*XRHOLW/PTSTEP
+       ZWSAT(JJ,1)  = MAX(XWGMIN, PWSAT(JJ,1)-PWGI(JJ,2)) 
+       ZSOILMAX(JJ) = MAX(0.0,ZWSAT(JJ,1)-PWG(JJ,2))*PD_G(JJ,2)*XRHOLW/PTSTEP
     ENDDO
   ENDIF
 !

@@ -153,14 +153,14 @@ IF (LDAROME) THEN
    WHERE (ZWIND>0.)
      PSFU(:) = - PRHOA(:) * ZUSTAR(:)**2 * PU(:) / ZWIND(:)
      PSFV(:) = - PRHOA(:) * ZUSTAR(:)**2 * PV(:) / ZWIND(:)
-   END WHERE
+   ENDWHERE
 ELSE
    PSFTH(:) = -PSFTH(:) 
    PSFTQ(:) = -PSFTQ(:) / ZLH(:)
    WHERE (ZWIND>0.)
      PSFU(:) = + PRHOA(:) * ZUSTAR(:)**2 * PU(:) / ZWIND(:)
      PSFV(:) = + PRHOA(:) * ZUSTAR(:)**2 * PV(:) / ZWIND(:)
-   END WHERE
+   ENDWHERE
 ENDIF
 
 

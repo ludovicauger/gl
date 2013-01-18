@@ -37,7 +37,6 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODI_TEST_NAM_VAR_SURF
 !
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

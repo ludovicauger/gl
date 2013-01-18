@@ -1,4 +1,4 @@
-#!/usr/bin/perl  -I/home/khatib/bin/gmkpack.6.5.1/aux
+#!/usr/bin/perl  -I/home/khatib/bin/gmkpack.6.5.14/aux
 
 use strict;
 use warnings;
@@ -88,7 +88,7 @@ $Data::Dumper::Indent = 1;
     foreach my $intf (keys (%intfb)){
       next if ($intfb{$intf} == 2);
       unless ($calls{$intf}) {
-	outviol(\$null,'W',"Uneccecary interface block for $intf, no call ");
+	outviol(\$null,'W',"Unnecessary interface block for $intf, no call ");
       }
     }
 	
@@ -140,11 +140,11 @@ sub simple_checks{
 	$pu_args{$_}++;
       }
       my $no_args=scalar @pu_args;
-      if($no_args > 9) {
+      if($no_args > 50) {
 	my $emph='';
-	$emph='!!!' if $no_args > 50;
+	$emph='!!!' if $no_args > 60;
 	&outviol(\$null,'I',"CTRL(10) : Routine $unit_name has $no_args $emph arguments ".
-	  "compared to the recommended maximum of 9");
+	  "compared to the recommended maximum of 50");
       }
     }
     if($decl or $exec) {
@@ -222,20 +222,6 @@ sub simple_checks{
 	if( ! /KIND\s*=/i) {
 	  &outviol(\$href,'S','NORM(07) : Integers and reals should '.
 		   'be declared with explicit kind');
-	}
-	elsif($content eq 'INTEGER') {
-	  if( ! /\bEXTERNAL\b/i ) {
-	    unless(/KIND\s*=\s*JPIM/i) {
-	      &outviol(\$href,'I','Unusual kind value used');
-	    }
-	  }
-	}
-	elsif($content eq 'REAL') {
-	  if( ! /\bEXTERNAL\b/i ) {
-	    unless(/KIND\s*=\s*JPRB/i) {
-	      &outviol(\$href,'I','Unusual kind value used');
-	    }
-	  }
 	}
       }
 	  

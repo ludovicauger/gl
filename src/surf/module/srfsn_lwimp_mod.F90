@@ -25,7 +25,6 @@ USE YOS_SOIL  , ONLY : RHOICE   ,RLAMICE  ,RHOCI    ,RALFMINSN,&
 USE YOS_THF   , ONLY : RHOH2O
 USE YOS_FLAKE , ONLY :  RH_ICE_MIN_FLK, LEFLAKE
 
-#ifdef DOC
 !**** *SRFSN_LWIMP* - CONTAINS SNOW PARAMETRIZATION 
 !
 !     PURPOSE.
@@ -119,7 +118,6 @@ USE YOS_FLAKE , ONLY :  RH_ICE_MIN_FLK, LEFLAKE
 !                                   New snow density parametrization 
 !     E. Dutra       10-2009        Cleanning 
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

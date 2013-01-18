@@ -39,6 +39,7 @@ RMDIR   := rmdir
 #
 
 ALADINFLAG := -DALADIN
+#SFX_NETCDF := -DSFX_NETCDF
 
 ifeq ($(ALADINFLAG),-DALADIN)
 
@@ -55,7 +56,7 @@ endif
 
 # Flags
 FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(NETCDF)/include -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod
-CPPFLAGS := -DSFX_NETCDF -DALADIN -I$(ROOTDIR)/inc $(FAINC)
+CPPFLAGS := $(SFX_NETCDF) $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC)
 
 # depf90mod.x search extensions ( -f is default )
 MODEXTS=-E F90 -E F -E f90 

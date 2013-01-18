@@ -57,6 +57,7 @@ if [ "$ICS_UPDLIBS" = "yes" ] || [ "$ICS_UPDLIBS" = "full" ] || [ "$ICS_UPDLIBS"
   $GMKROOT/aux/userlibspack.sh
   if [ $? -ne 0 ] ; then
     ICS_LIBS_ERROR=1
+    exit 1
   fi
 else
   echo
@@ -72,6 +73,7 @@ if [ "$ICS_UPDLIBS" = "yes" ] || [ "$ICS_UPDLIBS" = "full" ] || [ "$ICS_UPDLIBS"
   $GMKROOT/aux/unsxrpack.sh
   if [ $? -ne 0 ] ; then
     ICS_LIBS_ERROR=1
+    exit 1
   fi
 else
   echo
@@ -86,6 +88,7 @@ if [ "$ICS_UPDLIBS" = "yes" ] || [ "$ICS_UPDLIBS" = "full" ] || [ "$ICS_UPDLIBS"
   $GMKROOT/aux/dummylibspack.sh
   if [ $? -ne 0 ] ; then
     ICS_LIBS_ERROR=1
+    exit 1
   fi
 else
   echo

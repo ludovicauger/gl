@@ -51,10 +51,6 @@
 !!     modified : 21.3.2002
 !!     S.Malardel : 05.2006 : Correction sur le calcul de la fonction de
 !!                                         Bougeault F2
-!!     W. de Rooy: 06-06-2010: Modification in the statistical cloud scheme
-!!                             more specifically adding a variance term
-!!                             following ideas of Lenderink & Siebesma 2002
-!!                             and adding a height dependence
 !!     S. Riette, 18 May 2010 : PSIGQSAT is added
 !!     S. Riette, 11 Oct 2011 : MIN function in PDF for continuity
 !!                              modification of minimum value for Rc+Ri to create cloud and minimum value for sigma
@@ -90,15 +86,11 @@ REAL, DIMENSION(KIU,KJU,KKU), INTENT(IN)    :: PPABS  ! pressure (Pa)
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(IN)    :: PZZ    ! height of model levels (m)
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(IN)    :: PT     ! grid scale T  (K)
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(IN)    :: PRV    ! grid scale water vapor mixing ratio (kg/kg)
-CHARACTER (LEN=4),      INTENT(IN)          :: CMF_UPDRAFT  ! Type of Mass Flux Scheme
-                                                      ! here linked to a modification in the 
-                                                      ! cloud scheme
 LOGICAL, INTENT(IN)                         :: OUSERI ! logical switch to compute both
 						      ! liquid and solid condensate (OUSERI=.TRUE.)
                                                       ! or only solid condensate (OUSERI=.FALSE.)
 LOGICAL, INTENT(IN)                         :: OSIGMAS! use present global Sigma_s values
                                                       ! or that from turbulence scheme
-LOGICAL, INTENT(IN)                         :: LHGT_CLDVAR! Height dependent cloud variance
 REAL, INTENT(IN)                            :: PSIGQSAT ! use an extra "qsat" variance contribution (OSIGMAS case)
                                                         ! multiplied by PSIGQSAT
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(INOUT) :: PRC    ! grid scale r_c mixing ratio (kg/kg)
@@ -254,17 +246,10 @@ DO JK=IKTB,IKTE
 ! switch to take either present computed value of SIGMAS
 ! or that of Meso-NH turbulence scheme
       IF ( OSIGMAS ) THEN
-! Modification in the variance term depending on the MF scheme used
-       IF ( LHGT_CLDVAR ) THEN
-        ZSIGMA = 2*PSIGS(JI,JJ,JK)+0.02*ZQSL*ZA
+        IF (PSIGQSAT/=0.) THEN
+          ZSIGMA = SQRT((2*PSIGS(JI,JJ,JK))**2 + (PSIGQSAT*ZQSL*ZA)**2)
        ELSE
         ZSIGMA = 2*PSIGS(JI,JJ,JK)
-! Alternative formulation by Meteo France:
-!       IF (PSIGQSAT/=0.) THEN
-!         ZSIGMA = SQRT((2*PSIGS(JI,JJ,JK))**2 + (PSIGQSAT*ZQSL*ZA)**2)
-!       ELSE
-!         ZSIGMA = 2*PSIGS(JI,JJ,JK)
-!       END IF
        ENDIF
       ELSE
 ! parameterize Sigma_s with first_order closure

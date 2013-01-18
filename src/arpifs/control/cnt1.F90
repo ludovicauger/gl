@@ -25,7 +25,7 @@ SUBROUTINE CNT1
 !     Externals.
 !     ----------
 !        SU1YOM  - initialize level 1 commons
-!        SUOBSC1 - set up observations
+!        SUOBS   - initialize obs processing
 !        CNT2    - control integration job at level 2
 !        SCREEN  - observation screening
 !        SACMAC1 - save CMA files and evaluate cost function 
@@ -74,7 +74,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sacmac1.intfb.h"
 #include "screen.intfb.h"
 #include "su1yom.intfb.h"
-#include "suobsc1.intfb.h"
+#include "suobs.intfb.h"
 #include "sualldfi.intfb.h"
 #include "suprepjcdfi.intfb.h"
 #include "evjcdfi.intfb.h"
@@ -90,7 +90,7 @@ CALL SU1YOM
 !*       2.    set up observations (LOBSC1)
 !              ----------------------------
 
-IF (LOBSC1) CALL SUOBSC1
+IF (LOBSC1 .AND. LOBS) CALL SUOBS
 
 IF (LJCDFI) THEN
   CALL SUPREPJCDFI(NULOUT)
@@ -139,6 +139,7 @@ ENDIF
 !              ----------------------------------
 
 IF (LOBS .AND. LVARBC) THEN
+!  IF (LSCREEN) CALL VARBC_MODE_HISTOGRAM()
   CALL VARBC_STATS()
   CALL VARBC_SAVE()
   CALL VARBC_PRINT(1)

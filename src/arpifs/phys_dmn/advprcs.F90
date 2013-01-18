@@ -25,6 +25,8 @@ SUBROUTINE ADVPRCS (KIDIA, KFDIA, KLON, KTDIA, KFLEV,&
 !     2010-04-06, F. Bouyssel : Sedimentation speed for clouds
 !     2010-04-30, Y. Bouteloup : Freezing of rain + some cleaning and simplifications
 !     2010-12-03, F. Bouyssel : Removal of ZQFRZ=0=ZQFRZX
+!     2011-06-08, O. Riviere: Introduction of LSMOOTHMELT to smooth melting
+!     around 0°C
 ! ========================================================
 
 ! ---------------
@@ -95,9 +97,9 @@ SUBROUTINE ADVPRCS (KIDIA, KFDIA, KLON, KTDIA, KFLEV,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY    , ONLY : LEVAPP, LCOLLEC
+USE YOMPHY    , ONLY : LEVAPP, LCOLLEC, LSMOOTHMELT
 USE YOMPHY0   , ONLY : RNINTR, RNINTS, RACCEF, RAGGEF, RRIMEF, &
- & TFVL, TFVI, TFVR, TFVS, REVASX
+ & TFVL, TFVI, TFVR, TFVS, REVASX,  RSMOOTHMELT
 USE YOMPHY2   , ONLY : TSPHY
 USE YOMCST    , ONLY : RG   , RV   , RTT  , RPI  ,&
  & RCS  , RCW  , RCPV , RLVTT, RLSTT, RETV , RALPW, RALPS,&
@@ -483,8 +485,11 @@ IF (TSPHY > 0.0_JPRB) THEN
         ZQMLTX = ZDPSG(JLON,JLEV) * PCP(JLON,JLEV) &
          & * MAX(0.0_JPRB,ZDELT(JLON,JLEV)) / ZLHFUS
 
-        ZQMLT = MIN ( ZQMLTX , ZQPSTOT2 - ZTQEVAPPN )
-        
+         IF (.NOT. LSMOOTHMELT) THEN 
+          ZQMLT = MIN ( ZQMLTX , ZQPSTOT2 - ZTQEVAPPN )
+         ELSE
+          ZQMLT=(ZQPSTOT2-ZTQEVAPPN)*(1+TANH(ZDELT(JLON,JLEV)/RSMOOTHMELT))/2.0_JPRB
+         ENDIF
        ENDIF 
        IF (LLFREEZ) THEN  
 

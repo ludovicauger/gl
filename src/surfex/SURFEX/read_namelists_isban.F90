@@ -51,11 +51,12 @@ CALL DEFAULT_ISBA(XTSTEP, XOUT_TSTEP,                            &
 !
 CALL DEFAULT_CH_DEP(CCH_DRY_DEP)
 CALL DEFAULT_CH_BIO_FLUX(LCH_BIO_FLUX) 
-!                 
-CALL DEFAULT_DIAG_ISBA(N2M,LSURF_BUDGET,LSURF_EVAP_BUDGET,           &
-                          LSURF_MISC_BUDGET,LSURF_BUDGETC,LPGD,      &
-                         LRAD_BUDGET, LWOOD_SPIN, LSOILCARB_SPIN,    &
-                          XDIAG_TSTEP,LRESET_BUDGETC,LPATCH_BUDGET)     
+!           
+CALL DEFAULT_DIAG_ISBA(N2M,LSURF_BUDGET,L2M_MIN_ZS,LRAD_BUDGET,   &
+                       LCOEF,LSURF_VARS,LSURF_EVAP_BUDGET,        &
+                       LSURF_MISC_BUDGET,LSURF_BUDGETC,           &
+                       LPATCH_BUDGET,LWOOD_SPIN, LSOILCARB_SPIN,  &
+                       LPGD,LRESET_BUDGETC,XDIAG_TSTEP    )     
 !                       
 !
 CALL READ_DEFAULT_ISBA_n(HPROGRAM)

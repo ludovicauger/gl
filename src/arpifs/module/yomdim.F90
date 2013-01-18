@@ -20,13 +20,13 @@ SAVE
 !          interpolations.
 ! NDGSAG = -NDGSUR+1
 ! NDGSAL = Local version of NDGSAG.
-! NDGSAH = 1-NSLWIDE in DM version.
-! NDGSAFPH=1-NFPWIDE in DM version.
+! NDGSAH = 1-YRSL%NSLWIDE in DM version.
+! NDGSAFPH=1-YRFP%NSLWIDE in DM version.
 ! NDGENG = NDGLG+NDGSUR
 ! NDGENL = Number of latitude rows for which this process has grid
 !          point calculations to perform.
-! NDGENH = NDGENL+NSLWIDE in DM version.
-! NDGENFPH=NDGENL+NFPWIDE in DM version.
+! NDGENH = NDGENL+YRSL%NSLWIDE in DM version.
+! NDGENFPH=NDGENL+YRFP%NSLWIDE in DM version.
 ! NDGUNG : first row of the area of interest in Aladin
 !        = NDGSAG in the global model
 ! NDGUXG : last  row of the area of interest in Aladin
@@ -61,7 +61,6 @@ SAVE
 ! LOPTPROMA : .TRUE. NPROMA will be optimised
 !           : .FALSE. NPROMA will not be optimised (forced by
 !           : negative NPROMA in namelist)
-! LNOEXTZ: do not include the extension zone in the grid-point computations
 
 INTEGER(KIND=JPIM) :: NDGLG
 INTEGER(KIND=JPIM) :: NDGLL
@@ -103,7 +102,6 @@ INTEGER(KIND=JPIM) :: NPROMDLR2
 INTEGER(KIND=JPIM) :: NPROMDLG
 INTEGER(KIND=JPIM) :: NGPBLKS
 LOGICAL :: LOPTPROMA
-LOGICAL :: LNOEXTZ
 
 ! === VERTICAL RESOLUTION =====================================================
 

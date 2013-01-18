@@ -54,6 +54,7 @@ SUBROUTINE SUFPTR2
 !      F. Bouyssel : 17-Jul-2009 LFPCAPEX
 !      Y. Seity    : 4-April-2010 bf for running prepsurfex in the same geometry
 !      Y. Seity    : 4-Feb-2011 bf for activating Ts if proftemperature required
+!      Y. Seity    : 4-Sep-2012 bf for prepsurfex (PHI was over-written)  
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -78,7 +79,7 @@ USE YOMAFN   , ONLY : GFP_ACOT ,GFP_DPAT ,GFP_SFIS ,GFP_LSM  ,GFP_SDOG , &
  & TFP_VJET ,TFP_PJET ,TFP_TCAO ,TFP_PCAO
 USE YOMFPC   , ONLY : CFPPHY   ,NFPPHY   ,CFPXFU   ,NFPXFU   ,CFP2DF   , &
  & NFP2DF   ,NFP3H    ,NFP3S    ,LTRACEFP ,NFPCLI   ,CFPFMT   ,NFPMASK , &
- & NFPLAKE  ,NFPSURFEX,LFPCAPEX
+ & NFPLAKE  ,NFPSURFEX,LFPCAPEX ,NFP3F
 USE YOMFPG   , ONLY : LFPOSHOR ,LFPEZO
 USE PTRFPB2  , ONLY : NFPVT0   ,MFPVT0   ,MAFPTR   ,NFP2SX1  ,MFP2SX1  ,CFP2SX1
 USE YOMPHY   , ONLY : LMPHYS
@@ -172,7 +173,7 @@ DO JFLD=1,NFP2DF
 ENDDO
 
 IF (CFPFMT /= 'MODEL') THEN
-  LLDYPP = (MAX(NFP3H,NFP3S) > 0).OR.LLDY2D.OR.LLPBL.OR.LLCAPE
+  LLDYPP = (MAX(NFP3H,NFP3S,NFP3F) > 0).OR.LLDY2D.OR.LLPBL.OR.LLCAPE
 ELSE
   LLDYPP = .FALSE.
 ENDIF

@@ -40,7 +40,8 @@ SUBROUTINE GANISO(KPDG,P1,P2,P3,PGAMA,PTHETA)
 !     MODIFICATIONS.
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
-! ---------------------------------------------------------------------------
+!      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
+!     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -48,7 +49,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RPI
 USE YOMDIM   , ONLY : NDGLG
 USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NSTTYP
-USE YOMGC    , ONLY : GNORDL   ,GNORDM
+USE YOMGC    , ONLY : YRGSGEOM_NB
 
 IMPLICIT NONE
 
@@ -96,10 +97,10 @@ IF (NSTTYP == 2) THEN
     DO JI=1,NLOENG(JJ)
       IPT=IPT+1
       IADR=JI+NSTAGP(JJ)-ID
-      IF (GNORDM(IADR) == 0.0_JPRB) THEN
+      IF (YRGSGEOM_NB%GNORDM(IADR) == 0.0_JPRB) THEN
         ZPHI=RPI*0.5_JPRB
       ELSE
-        ZPHI=-ATAN(GNORDL(IADR)/GNORDM(IADR))
+        ZPHI=-ATAN(YRGSGEOM_NB%GNORDL(IADR)/YRGSGEOM_NB%GNORDM(IADR))
       ENDIF
       PTHETA(IPT)=PTHETA(IPT)+ZPHI
     ENDDO
