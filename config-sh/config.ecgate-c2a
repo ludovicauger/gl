@@ -133,13 +133,6 @@ PERL_TK=/usr/local/bin/perl58
 export SMSTASKMAX
 SMSTASKMAX=20
 
-# 6.2 System libraries
-
-if [[ -x $MODULESHOME/$MODULE_VERSION/bin/modulecmd.tcl ]] ; then # on c2a
-  function module { eval `$TCLSH $MODULESHOME/$MODULE_VERSION/bin/modulecmd.tcl bash $*`; }
-  module swap fortran/xlf/12.1.0.0 fortran/xlf/12.1.0.3
-fi
-
 # 6.5 mini-SMS
 
 export PERLTKDIR		# the directory of the Perl-Tk toolkit
