@@ -315,39 +315,21 @@ write(*,*) "data_type: ", data_type
   if (iret /= STATUSOK) stop 1
 
   select case (country)
-  case('SE')
-     call conradWrite(polardata,iret)
-     write(*,*) myname, iret
-     write(*,*) myname, trim(getStatusMsg(iret))
-     if (iret /= STATUSOK) stop 1
-  case ('IRE')
-     call conradWrite(polardata,iret)
-     write(*,*) myname, iret
-     write(*,*) myname, trim(getStatusMsg(iret))
-     if (iret /= STATUSOK) stop 1
-  case ('NL')
-    call conradWrite(polardata,iret)
-    write(*,*) myname, iret
-    write(*,*) myname, trim(getStatusMsg(iret))
-    if (iret /= STATUSOK) stop 1
-  case ('FIN')
-     call conradWrite(polardata,iret)
-     write(*,*) myname, iret
-     write(*,*) myname, trim(getStatusMsg(iret))
-     if (iret /= STATUSOK) stop 1
 #ifdef CONRAD_RC
 
-case('CONRAD_RC')
-  call conradWrite(conrad_cartesian_Z,iret)
-  write(*,*) myname, trim(getStatusMsg(iret))
-  if (iret /= STATUSOK) stop
+  case('CONRAD_RC')
+    call conradWrite(conrad_cartesian_Z,iret)
+    write(*,*) myname, trim(getStatusMsg(iret))
+    if (iret /= STATUSOK) stop 1
 
 #endif
 
-  case ('NO') ! Why do we repeat these lines in a select statement?
+  case DEFAULT
      call conradWrite(polardata,iret)
+     write(*,*) myname, iret
      write(*,*) myname, trim(getStatusMsg(iret))
      if (iret /= STATUSOK) stop 1
+
   endselect
 
   call conradCloseWrite(iret)
