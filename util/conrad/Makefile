@@ -1,9 +1,13 @@
-ARCH    := ecgate
+ARCH    := linuxgfortran.rc
 ROOTDIR := $(PWD)
 
 export ARCH ROOTDIR
 
 DEFAULTTARGETS := conrad_main conrad_mfbufr_readwrite conrad_dummy conrad_custom conrad_patterns conrad_hotpixelwriter_cartesian_Z
+
+ifneq (,$(findstring CONRAD_RC,$(CENTREFLAGS)))
+DEFAULTTARGETS := conrad_main
+endif
 
 include $(ROOTDIR)/config/config.$(ARCH)
 
@@ -19,8 +23,13 @@ ifneq (,$(findstring USE_HDF5,$(CENTREFLAGS)))
    GENLINK    := hdf5 $(GENLINK)
 endif
 
+ifneq (,$(findstring CONRAD_RC,$(CENTREFLAGS)))
+   GENLINK    := conrad_rc $(GENLINK)
+endif
+
 
 LIBSGEN   := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(GENLINK))
+
 
 default: info $(DEFAULTTARGETS) $(MYDEFAULTTARGETS)
 
@@ -39,6 +48,11 @@ ifneq (,$(findstring USE_HDF5,$(CENTREFLAGS)))
    GENLIBS    := $(GENLIBS) hdf5
 endif
 
+ifneq (,$(findstring CONRAD_RC,$(CENTREFLAGS)))
+   GENLIBS    := $(GENLIBS) conrad_rc 
+   LIBSGEN   :=
+endif
+
 $(GENLIBS): depf90mod.x ./$(ARCH)/lib 
 	test -d $(ARCH)/$@ || $(MKDIR) $(ARCH)/$@
 	$(MAKE) -C $(ARCH)/$@ -f $(ROOTDIR)/makecon.mk ARCH=$(ARCH) TOROOT=.. $@
@@ -46,7 +60,6 @@ $(GENLIBS): depf90mod.x ./$(ARCH)/lib
 prg : depf90mod.x ./$(ARCH)/lib mod
 	test -d $(ARCH)/$@ || $(MKDIR) $(ARCH)/$@
 	$(MAKE) -C $(ARCH)/$@ -f $(ROOTDIR)/makecon.mk ARCH=$(ARCH) TOROOT=.. $@
-
 
 .PHONY : $(GENLIBS) prg
 .PHONY: doc TAGS tags
@@ -104,7 +117,7 @@ doc:
 
 tags: TAGS
 TAGS:
-	find mod/ prg/ hdf5/ -iname '*.f90' |ctags --fortran-kinds=+i -e -L- 
+	find mod/  hdf5/ conrad_rc/ prg/ -iname '*.f90' |ctags --fortran-kinds=+i -e -L- 
 
 # MISC tasks
 ./$(ARCH):
@@ -121,3 +134,4 @@ TAGS:
 
 depf90mod.x: ./$(ARCH)/bin
 	$(MAKE) -C tools -f Makefile ARCH=$(ARCH) ROOTDIR=$(ROOTDIR) $(ROOTDIR)/$(ARCH)/bin/depf90mod.x
+

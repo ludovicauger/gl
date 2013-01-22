@@ -31,6 +31,13 @@ program conrad_main
   !use read_smhiradar,only:read_smhi
   !use params_mod, only:maxelevs
 
+#ifdef CONRAD_RC
+  use datetime_conversion, only:epochSecsToDatetime!,datetimeToEpochSecs
+  !> The rc->conrad converter library:
+  use RC_2conrad,only: rc2conrad , p2cverbosity, read_rc
+#endif
+
+
 
   implicit none
 
@@ -53,6 +60,19 @@ program conrad_main
 #endif
 
   type(conrad_settings)        :: conradSettings              ! Settings for the conrad lib
+
+#ifdef CONRAD_RC
+
+type(conrad_cartesian_meta) ::conrad_cartesian_Z
+  character(len=255)          ::filename ,outfile
+!  character(len=255)          ::s             !< dummy
+!  integer                     ::numarg            !< num of args
+  character(len=80)           ::arg(32)           !< cmdline arg
+  character(len=255)          ::s             !< dummy
+!  integer                     ::iret
+  integer ::data_type
+#endif
+
   type(conrad_polar_meta)      :: polardata
 
   character(len=64)            :: outputformat
@@ -99,6 +119,11 @@ program conrad_main
   else
      conradSettings%writeBUFRsettings%legacy_wind_encoding = CFALSE
   endif
+
+#ifdef CONRAD_RC
+! This is not really necesary, but just in case ...
+   conradSettings%writeBUFRsettings%legacy_wind_encoding = CTRUE
+#endif
 
   ! First fill default settings
   conradSettings%verbosity    = INFO
@@ -237,6 +262,48 @@ case('NL')
      write(*,*)myname, ' Add -DPRORAD to CENTREFLAGS in your config file.'
      stop 1
 #endif
+
+#ifdef CONRAD_RC
+case('CONRAD_RC')
+   if (reflectivity .and. .not.radialwind) then
+     data_type = 1
+
+   elseif (radialwind .and. .not.reflectivity) then
+     data_type = 2
+
+   elseif (reflectivity .and. radialwind) then
+         write(*,*) myname,' The combined product for wind and reflectivity is not available anymore.'
+         write(*,*) myname,' Choose one at the time.'
+         stop
+   endif
+
+   write(*,*) myname, "Converting rc->conrad..."
+
+write(*,*) "data_type: ", data_type
+
+
+   call rc2conrad( conrad_cartesian_Z, data_type, iret)
+   if (iret.gt.0) then
+     stop
+   endif
+
+   ! Make a filename.
+   write(s, '(I4,I2.2,I2.2,I2.2,I2.2,I2.2,A1,I5)' )& 
+        & epochSecsToDatetime(conrad_cartesian_Z%product_epoch),&
+        &"_",conrad_cartesian_Z%radarinfo%wmoid
+   if (data_type.eq.1) then
+   s= trim(s)//'_DBZ'
+   else if (data_type.eq.2) then
+   s= trim(s)//'_VEL'
+   endif
+   filename= trim(s) //'.bfr' ! hotpixel_YYYYMMDDHHMM.bfr
+
+   bufrfilename = filename
+
+   write(*,*) myname,"filename:",trim(filename)
+#endif
+
+
   endselect
 
   ! Initialize the conrad module (after country specific settings are done)
@@ -268,6 +335,15 @@ case('NL')
      write(*,*) myname, iret
      write(*,*) myname, trim(getStatusMsg(iret))
      if (iret /= STATUSOK) stop 1
+#ifdef CONRAD_RC
+
+case('CONRAD_RC')
+  call conradWrite(conrad_cartesian_Z,iret)
+  write(*,*) myname, trim(getStatusMsg(iret))
+  if (iret /= STATUSOK) stop
+
+#endif
+
   case ('NO') ! Why do we repeat these lines in a select statement?
      call conradWrite(polardata,iret)
      write(*,*) myname, trim(getStatusMsg(iret))
