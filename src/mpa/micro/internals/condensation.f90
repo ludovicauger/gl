@@ -51,6 +51,10 @@
 !!     modified : 21.3.2002
 !!     S.Malardel : 05.2006 : Correction sur le calcul de la fonction de
 !!                                         Bougeault F2
+!!     W. de Rooy: 06-06-2010: Modification in the statistical cloud scheme
+!!                             more specifically adding a variance term
+!!                             following ideas of Lenderink & Siebesma 2002
+!!                             and adding a height dependence
 !!     S. Riette, 18 May 2010 : PSIGQSAT is added
 !!     S. Riette, 11 Oct 2011 : MIN function in PDF for continuity
 !!                              modification of minimum value for Rc+Ri to create cloud and minimum value for sigma

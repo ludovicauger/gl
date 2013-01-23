@@ -684,6 +684,7 @@ NAMPHY2=>{
   'LOSUBG_COND' => '.TRUE.,',
   'NPRINTFR' => '10000,',
   'NPTP' => '1,',
+  'VSIGQSAT' => '0.02,',
  },
  NAMPHY=>{
   'LAERODES' => '.TRUE.,',
