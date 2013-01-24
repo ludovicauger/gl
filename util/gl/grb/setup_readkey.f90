@@ -259,6 +259,13 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
           nloop = 1
        ENDIF
 
+       CALL find_fa(pppkey(i)%name,t)
+       pppkey(i)%ggg = t%tab
+       pppkey(i)%ppp = t%par
+       pppkey(i)%lll = t%lev
+       pppkey(i)%ttt = t%typ
+       pppkey(i)%tri = t%tri
+
        DO k=1,nloop
           j = j + 1
 
