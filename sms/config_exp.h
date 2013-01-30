@@ -57,7 +57,7 @@ SIMULATION_TYPE=nwp                     # Type of simulation (nwp|climate)
 
 
 # **** Model geometry ****
-DOMAIN=DENMARK                          # See definitions in scr/Harmonie_domains.pm
+DOMAIN=DKCOEXP                          # See definitions in scr/Harmonie_domains.pm
 VLEV=65                                 # Vertical level definition.
                                         # HIRLAM_60, MF_60,HIRLAM_40, or
                                         # BOUNDARIES = same number of levs as on boundary file.
@@ -84,7 +84,7 @@ CROUGH="'Z01D'"                         # SSO scheme used in SURFEX "'Z01D'"|"'B
 
 
 # **** Assimilation ****
-ANAATMO=3DVAR                           # Atmospheric analysis (3DVAR|4DVAR|blending|none)
+ANAATMO=blending                           # Atmospheric analysis (3DVAR|4DVAR|blending|none)
 ANASURF=CANARI_OI_MAIN                  # Surface analysis (CANARI|CANARI_OI_MAIN|CANARI_EKF_SURFEX|none)
                                         # CANARI            : Old style CANARI
                                         # CANARI_OI_MAIN    : CANARI + SURFEX OI
@@ -104,7 +104,7 @@ LSMIXBC=no                              # Spectral mixing of LBC0 file before as
 [ "$ANAATMO" = 3DVAR ] && LSMIXBC=yes
 JB_INTERPOL=no                          # Interpolation of structure functions from a pre-defined domain to your domain
 
-FCINT=06                                # Assimilation cycle interval [h]
+FCINT=03                                # Assimilation cycle interval [h]
 
 # **** Observations ****
 OBDIR=$HM_DATA/observations             # Observation file directory
