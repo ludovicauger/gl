@@ -178,6 +178,7 @@ endif
                complete ( ( $ENV{RADAR_OBS} eq '0' ) )
             task RunBatodb 
                trigger ( RunInit == complete and Radar2bufr == complete )
+               complete [ $ENV{RUNNING_MODE} eq 'research' ]
     if( '@EEE@' ne '-1' )
          endfamily # Mbr@EEE@
     endif
@@ -238,6 +239,8 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
             edit ENSMBR @EEE@
          family StartData
             task FirstGuess
+            task RunBatodb 
+               complete [ $ENV{RUNNING_MODE} eq 'operational' ]
          endfamily
 
          family Analysis
