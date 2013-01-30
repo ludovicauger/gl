@@ -2,12 +2,15 @@
 #
 # Extract information from HARMONIE logfiles.
 # - GPNORM and SPNORM from the forecast
+# - CPU time from the forecast
 # - Observation usage from the minimzation
 # - Cost functions from the minimzation
 # - Surface increments from SODA/OI_MAIN
 #
 # The input is assumed to be HM_Date_YYYYMMDDHH.html files since the 
 # date is parsed from the file name.
+#
+# Ulf Andrae, SMHI, 2012-2013
 #
 
 
@@ -23,36 +26,47 @@ $date= pop(@tmp) ;
 $date =~ s/\.html//g ;
 $date =~ s/ //g;
 
-print "Scan $infile\n";
+print "Scan $infile\n\n";
 $outfile="$date.dat" ;
 
 # Check what we need to parse and exit if nothing is to be done.
-
+$oi_main_cnt=0;
+$runminim_cnt=0;
+$forecast_cnt=0;
 $lnhdyn=0;
 my $step  ;
 open FILE, "< $infile" or die "Could not open $infile \n";
 
 SEARCH : while ( <FILE> ) {
 
-  if ( $_ =~/SURFEX OFFLINE DATA ASSIMILATION/ || $_ =~/ENTER OI_ASSIM/ ) {
-    print "Start scan surfass \n";
+  if ( $_ =~/NAME=(.*)OI_main\.((\d){1,})/ ) {
+   if ( $2 > $oi_main_cnt ) {
+    print "Start scan surfass from OI_main.$2 \n";
     &scan_surfass ;
     print "Complete scan surfass \n\n";
+    $oi_main_cnt = $2 ;
+   }
   } ;
 
-  if ( $_ =~/MINIMISATION JOB/ ) {
-    print "Start scan minim \n";
+  if ( $_ =~/NAME=(.*)RunMinim\.((\d){1,})/ ) {
+   if ( $2 > $runminim_cnt ) {
+    print "Start scan minim from RunMinim.$2 \n";
     &scan_minim ;
     print "Complete scan minim \n\n";
+    $runminim_cnt = $2 ;
+   }
   } ;
 
-  if ( $_ =~/script: (.*)Forecast/ ) {
+ if ( $_ =~/NAME=(.*)Forecast\.((\d){1,})/ ) {
+  if ( $2 > $forecast_cnt ) {
     $step=0 ;
-    print "Start scan forecast \n";
+    print "Start scan forecast from Forecast.$2 \n";
     &scan_forecast ;
     print "Complete scan forecast \n\n";
-    last SEARCH ;
+    $forecast_cnt = $2 ;
   } ;
+ } ;
+
 
 } ;
 
@@ -177,6 +191,14 @@ sub scan_forecast(){
      } ;
 
    } ;
+
+   # Delete the last timestep since
+   # it does not have any norms
+
+   delete $gpnorm{$step} ;
+   delete $spnorm{$step} ;
+
+   # Print the data files
    $outfile="cpu_$date.dat" ;
    &print_norm($outfile,'cpu');
 
