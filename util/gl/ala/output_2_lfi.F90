@@ -50,10 +50,24 @@ SUBROUTINE output_2_lfi(outkey,nreadkey,outfile,allfld)
     WRITE(6,*)
  ENDIF 
 
- inature = nr_pts_active('T2M_ISBA',outgeo%nlon,outgeo%nlat,allfld,nreadkey)
- itown   = nr_pts_active('T2M_TEB' ,outgeo%nlon,outgeo%nlat,allfld,nreadkey)
- isea    = nr_pts_active('T2M_SEA' ,outgeo%nlon,outgeo%nlat,allfld,nreadkey)
- iwater  = nr_pts_active('T2M_WAT' ,outgeo%nlon,outgeo%nlat,allfld,nreadkey)
+ !
+ ! Find the number of active points for each tile
+ ! We need to check on both T2M and FRAC to cover both
+ ! the first guess and the PGD file case
+ !
+
+ inature = nr_pts_active('T2M_ISBA',outgeo%nlon,outgeo%nlat,allfld,nreadkey,rmisval)
+ IF ( inature < 0) &
+ inature = nr_pts_active('FRAC_NATURE',outgeo%nlon,outgeo%nlat,allfld,nreadkey,0.0_jprb)
+ itown   = nr_pts_active('T2M_TEB' ,outgeo%nlon,outgeo%nlat,allfld,nreadkey,rmisval)
+ IF ( itown < 0) &
+ itown = nr_pts_active('FRAC_TOWN',outgeo%nlon,outgeo%nlat,allfld,nreadkey,0.0_jprb)
+ isea    = nr_pts_active('T2M_SEA' ,outgeo%nlon,outgeo%nlat,allfld,nreadkey,rmisval)
+ IF ( isea < 0) &
+ isea = nr_pts_active('FRAC_SEA',outgeo%nlon,outgeo%nlat,allfld,nreadkey,0.0_jprb)
+ iwater  = nr_pts_active('T2M_WAT' ,outgeo%nlon,outgeo%nlat,allfld,nreadkey,rmisval)
+ IF ( iwater < 0) &
+ iwater = nr_pts_active('FRAC_WATER',outgeo%nlon,outgeo%nlat,allfld,nreadkey,0.0_jprb)
 
  !
  ! MUSC settings

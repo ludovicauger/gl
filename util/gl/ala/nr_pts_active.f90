@@ -1,4 +1,4 @@
-INTEGER FUNCTION nr_pts_active(cfld,nx,ny,allfld,nreadkey)
+INTEGER FUNCTION nr_pts_active(cfld,nx,ny,allfld,nreadkey,refval)
 
  !
  ! Check the different tiles by checking existance and value of a given parameter
@@ -9,27 +9,27 @@ INTEGER FUNCTION nr_pts_active(cfld,nx,ny,allfld,nreadkey)
 
  USE glkind, ONLY : jpim,jprb
  USE typez, ONLY : gribkey
- USE namelist_control, ONLY : readkey,rmisval
+ USE namelist_control, ONLY : readkey
  USE griblist, ONLY : soft_check_key_name
 
  IMPLICIT NONE
 
  CHARACTER(LEN=*) :: cfld
  INTEGER(KIND=jpim) :: nx,ny,nreadkey
- REAL(KIND=jprb) :: allfld(nx,ny,nreadkey)
+ REAL(KIND=jprb) :: allfld(nx,ny,nreadkey),refval
  
  TYPE(gribkey) :: key
 
  INTEGER :: i
 
- nr_pts_active = 0
+ nr_pts_active = -1
 
  CALL get_lfih_ind(cfld,i)
  IF ( i /= -1 )  THEN
    key%name = cfld
    CALL soft_check_key_name(key,readkey,nreadkey) 
    IF ( key%pos /= -1 ) THEN
-     nr_pts_active=COUNT(ABS(allfld(:,:,key%pos)-rmisval)> 1.e-4_jprb) 
+     nr_pts_active=COUNT(ABS(allfld(:,:,key%pos)-refval)> 1.e-4_jprb) 
    ENDIF
  ENDIF
 
