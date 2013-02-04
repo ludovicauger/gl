@@ -259,12 +259,17 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
           nloop = 1
        ENDIF
 
+       IF ( pppkey(i)%name /= '#' ) THEN
+          
        CALL find_fa(pppkey(i)%name,t)
-       pppkey(i)%ggg = t%tab
-       pppkey(i)%ppp = t%par
-       pppkey(i)%lll = t%lev
-       pppkey(i)%ttt = t%typ
-       pppkey(i)%tri = t%tri
+          IF ( t%par > 0 ) THEN
+             pppkey(i)%ggg = t%tab
+             pppkey(i)%ppp = t%par
+             pppkey(i)%lll = t%lev
+             pppkey(i)%ttt = t%typ
+             pppkey(i)%tri = t%tri
+          ENDIF
+       ENDIF
 
        DO k=1,nloop
           j = j + 1

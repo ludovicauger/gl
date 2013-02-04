@@ -451,6 +451,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
      !
 
      IF ( readkey(j)%ppp == 32 .OR. readkey(j)%ppp == 31 ) THEN
+
         inkey%ppp = 33
         inkey%lll = readkey(j)%lll
         inkey%ttt = readkey(j)%ttt
@@ -463,7 +464,8 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
         inkey%ttt = readkey(j)%ttt
         CALL soft_check_key(inkey,readkey,nreadkey)
         v_ind=inkey%pos
-        if (printlev > 1 ) PRINT *,' v_ind  ',v_ind
+        if (printlev > 1) PRINT *,' v_ind  ',v_ind
+
         IF ( u_ind /= -1 .AND. v_ind /= -1 ) THEN
            IF ( readkey(j)%ppp == 31 ) THEN
               allfld(:,:,j) = ATAN2(allfld(:,:,u_ind),allfld(:,:,v_ind))/radi + 180._jprb
@@ -513,7 +515,12 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
          inkey = readkey(j)
          inkey%ppp = iforce(i)
          CALL soft_check_key(inkey,readkey,nreadkey)
-         IF ( inkey%pos /= -1 ) allfld(:,:,j) = allfld(:,:,inkey%pos)
+         IF ( inkey%pos /= -1 ) THEN
+            allfld(:,:,j) = allfld(:,:,inkey%pos)
+         ELSE
+            CALL print_gribkey('Could not find:',inkey)
+            CALL abort
+         ENDIF
        ENDIF
      ENDIF
 
