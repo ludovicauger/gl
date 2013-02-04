@@ -107,6 +107,9 @@ SUBROUTINE output_2_musc_forcing( &
  ENDDO
  WRITE(ounit,*)'ATMOSPHERE'
 
+ ! Set time range indicator the same for all
+ key%tri=000
+
  key%ggg=253
  key%ppp=6
  key%lll=0
