@@ -10,10 +10,13 @@
 # and by Ole Vignes in December 2012.
 
 use File::Find;
+use File::stat;
+use Time::Local;
+
 push @INC,split(":",$ENV{PATH});
 
 # get the required environment variables
-foreach $var ( qw/ DTG EXP FROM CYCLEDIR JOBOUTDIR HM_DATA /) {
+foreach $var ( qw/ DTG EXP FROM CYCLEDIR JOBOUTDIR HM_DATA ARCHIVE_ROOT /) {
    die "$var not in the environment; stopped" unless (exists $ENV{$var});
    $$var=$ENV{$var};
 }
@@ -22,6 +25,11 @@ if ( exists $ENV{WHEN} ) {
 } else {
    $when = '';
 }
+
+# Define log archive
+$archive="$ARCHIVE_ROOT/log";
+system("mkdir -p $archive") unless (-d $archive);
+
 
 # a delay to allow files to be completed
 sleep 5;
@@ -48,13 +56,23 @@ unless ( @path ) {
 
 find(\&wanted,@path);
 
-# open the document: $doc, with a header
+# Open the document: $doc, with a header.
+# If DTG is legal, use this as a time stamp, else
+# time stamp with $when. Rename old files with creation
+# time times tamp
 
-# if CYCLEDIR is legal, keep the logfile there; else in cwd:
 if ( $DTG =~ /^\d{10}$/ ) {
-  $doc = "HM_${from}_$DTG.html";
+  $doc = "$archive/HM_${from}_$DTG.html";
+  if ( -s $doc ) { 
+    local $fs = stat($doc);
+    local ($sec,$min,$hour,$mday,$mon,$year) = (gmtime($fs->mtime))[0..5];
+    $tstamp=sprintf("%04d%02d%02d-%02d%02d%02d", $year+1900, $mon+1, $mday, $hour,$min,$sec);
+    $docold = "$archive/HM_${from}_${DTG}_${tstamp}.html";
+
+    rename $doc,$docold ;
+  } ;
 } else {
-  $doc = "HM_${from}${when}.html";
+  $doc = "$archive/HM_${from}${when}.html";
 }
 
 open(DOC,">$doc") || die "$0: cannot open $doc: $!; stopped";
@@ -119,13 +137,6 @@ if ( $nfailed ) {
 }
 print DOC &html_tail;
 close(DOC);
-
-# Archive if in a Date:Hour loop. Other logs are in HM_DATA
-# Move the file to the log archive
-$archive="$ENV{ARCHIVE_ROOT}/log";
-print "Archiving $doc in $archive\n";
-system("mkdir -p $archive") unless (-d $archive);
-system("mv $doc $archive");
 
 $nfailed = 0 if $ENV{noABTonABT};
 if ( $nfailed ) {
