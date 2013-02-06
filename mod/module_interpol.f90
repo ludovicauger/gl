@@ -303,6 +303,7 @@ MODULE interpol
     WHERE ( ABS( lat + 90.0_jprb ) < 1.e-9_jprb ) lat = lat + 1.e-9_jprb
 
     ! Pure Lat/Lon grid
+    WHERE(lon(:,:)<ingeo%west) lon(:,:) = lon(:,:) + 360._jprb
 
     DO j=1,outgeo%nlat
        DO i=1,outgeo%nlon
