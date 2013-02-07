@@ -89,14 +89,12 @@ SUBROUTINE ACUPD( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        R. Brozkova (Nov 2010): precipitation flux correction
 !        2011-06: M. Jerczynski - some cleaning to meet norms
 !        R. Brozkova (Jun 2012): sedimentation and flux correction
-!        R. Brozkova (Oct 2012): settings for detrainment
 ! ----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY: JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMPHY   , ONLY : LCDDEVPRO, LSEDSTA, LSEDLAG, LENTCH
-USE YOMPHY0  , ONLY : GDDEVF, GPETAU, GPEFDC, GPEIPHI
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY   , ONLY : LCDDEVPRO, LSEDSTA, LSEDLAG
+USE YOMPHY0  , ONLY : GDDEVF
 
 ! ----------------------------------------------------------------------
 

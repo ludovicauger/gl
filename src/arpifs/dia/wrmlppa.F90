@@ -195,13 +195,13 @@ IF (LLWRSPECA) THEN
       IF (LRWSDLR) ALLOCATE(ZSPSP(NSPEC2))
       ALLOCATE(ZSPSPD(NFLSUR,NSPEC2))
       ALLOCATE(ZSPSVD(NFLSUR,NSPEC2))
-      IF (LNHX) ALLOCATE(ZSPNHX(NFLSUR,NSPEC2))
+      ALLOCATE(ZSPNHX(NFLSUR,NSPEC2))
  
 !   copy to avoid overwriting
       IF (LRWSDLR) ZSPSP(:)=SPSP(:)
       ZSPSPD(:,:)=SPSPD(:,:)
       ZSPSVD(:,:)=SPSVD(:,:)
-      IF (LNHX) ZSPNHX(:,:)=SPNHX(:,:)
+      ZSPNHX(:,:)=SPNHX(:,:)
     
 !   scaling
       CALL SPNH_CONV_NHVAR(.TRUE.)
@@ -225,12 +225,12 @@ IF (LLWRSPECA) THEN
       IF (LRWSDLR) SPSP(:)=ZSPSP(:)
       SPSPD(:,:)=ZSPSPD(:,:)
       SPSVD(:,:)=ZSPSVD(:,:)
-      IF (LNHX) SPNHX(:,:)=ZSPNHX(:,:)
+      SPNHX(:,:)=ZSPNHX(:,:)
     
       IF (LRWSDLR) DEALLOCATE(ZSPSP) 
       DEALLOCATE(ZSPSPD)
       DEALLOCATE(ZSPSVD)
-      IF (LNHX) DEALLOCATE(ZSPNHX)
+      DEALLOCATE(ZSPNHX)
     ENDIF
 
   ELSE

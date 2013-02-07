@@ -71,7 +71,6 @@ SUBROUTINE RADTR(KSAT,KSENSOR,KDPROF,KPROF,KDFS,KMXCH,KNCH,PRCH,&
 !     N. Bormann     08-Mar-2011 RTTOV-10
 !     V.Guidard      12-Jun-2012 Cleaning INCH + bf following IFAIL modifications
 !     V.Guidard      31-Jul-2012 Merge co2cldairs and co2cldiasi into generic co2slicing
-!     P.Marguinaud   07-Nov-2012 Fix array bounds
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -906,11 +906,7 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
 
   DEALLOCATE (LINE)
 
-  ptab_obs_final =  COUNT (ABS(PTAB) <= ZVRMAX)
-  ptab_obs_ratio = 0.
-  IF (ptab_obs_init > 0) THEN
-    ptab_obs_ratio = FLOAT(ptab_obs_final) / FLOAT(ptab_obs_init)
-  ENDIF
+  ptab_obs_final =  COUNT (ABS(PTAB) <= 60.)
   ptab_obs_ratio = 0.
   IF (ptab_obs_init > 0) THEN
     ptab_obs_ratio = FLOAT(ptab_obs_final) / FLOAT(ptab_obs_init)
@@ -924,22 +920,21 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
 
     IF (ptab_obs_ratio <= 0.15 ) THEN  !only 15% of obs saved. discard all
 
-        WRITE(BATOUT,*)' '
-        WRITE(BATOUT,*) ' !!!!!!  ELEVATION WRONG !!!!!!!   ----> all data rejected'
-        WRITE(BATOUT,*)' '
-        EMPTY= .TRUE.      ! don't use this observation
-        
-        icount =0
-        DO JJ=1,NCOL
-           DO II=1,NLIN
-              iobs = II + (JJ-1)*NLIN
-              iw = 3 * ((i_elev-1) + nb_elev * (iobs-1)) + 1
-              ztwag((iw+2),4) = RABSO 
-              IF (NBWAG(II,JJ) == 1) THEN
-                 ztent(iobs,NCINLV) = ztent(iobs,NCINLV) - 1
-                 icount = icount + 1
-              ENDIF
-           ENDDO
+      WRITE(BATOUT,*)' '
+      WRITE(BATOUT,*) ' !!!!!!  ELEVATION WRONG !!!!!!!   ----> all data rejected'
+      WRITE(BATOUT,*)' '
+      EMPTY= .TRUE.      ! don't use this observation
+
+      icount =0
+      DO JJ=1,NLIN
+        DO II=1,NCOL
+          iobs = II + (JJ-1)*NCOL
+          iw = 3 * ((i_elev-1) + nb_elev * (iobs-1)) + 1
+          ztwag((iw+2),4) = RABSO 
+          IF (NBWAG(II,JJ) == 1) THEN
+            ztent(iobs,NCINLV) = ztent(iobs,NCINLV) - 1
+            icount = icount + 1
+          ENDIF
         ENDDO
         WRITE(BATOUT,*)' obs eliminate ', icount
      ELSE

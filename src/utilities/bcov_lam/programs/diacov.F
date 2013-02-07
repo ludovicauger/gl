@@ -297,12 +297,7 @@ C       1. Solve eigenproblem
 C
       za(:,:)=pmatrix(:,:)
       iwork=kdim*kdim
-#if (defined RS6K)
-C     IBM version of ssyev.
-      call dsyev('V','U',kdim,za,kdim,zeigval,zwork,iwork,info)
-#else
       call ssyev('V','U',kdim,za,kdim,zeigval,zwork,iwork,info)
-#endif
       if (info/=0) call abor1('ABORT IN EIGENMD AFTER CALL TO SSYEV')
 C
 C       2. Reorder the modes

@@ -25,7 +25,6 @@ SUBROUTINE READOBA
 !        C. Payan      13/04/07 : LMKCMARPL becomes a 2D array
 !        R. El khatib  21/01/11 : LLFULL arg to merge (neutral)
 !        V Guidard     12/06/11 : Properly initialize new variable LL_ecmwf
-!        P.Marguinaud  07/11/12 : Fix uninitialized variable
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

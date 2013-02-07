@@ -149,7 +149,6 @@ SUBROUTINE HOP(KDLEN,KDBDY,KSET,KHORIZ,YDGOM)
 !     N. Bormann    08-Mar-2011: RTTOV-10
 !     V. Guidard    24-Aug-2011: Modify call to HRADP_ML
 !     A. Mary       23-Jul-2012: Add PREINTUV (moved from obshor)
-!     P. Marguinaud 07-Nov-2Â012: Fix array bounds
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -624,7 +623,9 @@ CALL HVNMTLT(JPMXVAR,CLV,IVARL,ZLAYL)
 !*          2.0   Convert u and v in geographical axes
 
 IF ( NSTTYP > 1 .OR. LELAM ) THEN
-  CALL PREINTUV(ILEN,KHORIZ,YDGOM)
+  IF (YDGOM%LGOMUA(IOBSTYPE,YDGOM%YGOMV%MU)) THEN
+    CALL PREINTUV(ILEN,YDGOM)
+  ENDIF
 ENDIF
 
 !*          2.1   Upper-air, always required
