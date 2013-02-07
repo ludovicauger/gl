@@ -164,7 +164,7 @@ IF (IFLDSPG > 0) THEN
   ALLOCATE(CLPREF(IFLDSPG),CLSUFF(IFLDSPG),ILEVG (IFLDSPG),IOLEV(IFLDSPG))
   IPT=0
 
-! Orography :
+  ! Orography :
   IF (LLINOR) THEN
     IPT=IPT+1
     CLPREF(IPT)=GFP_GFIS%CLNAME(1:4)
@@ -172,7 +172,7 @@ IF (IFLDSPG > 0) THEN
     CLSUFF(IPT)=GFP_GFIS%CLNAME(5:)
   ENDIF
 
-! Ps and 3D fields :
+  ! Ps and 3D fields :
   IF (I3DINI == 0) THEN
     IPT=IPT+1
     CLPREF(IPT)=YFASP%CLNAME(1:4)
@@ -213,7 +213,7 @@ IF (IFLDSPG > 0) THEN
       DO JFLD=IPT+1, IFLDSPG
         ILEVG (JFLD) = MOD(JFLD-(IPT+1),NFLEVG) + 1
       ENDDO 
-!     Psi & Khi or U & V :
+      ! Psi & Khi or U & V :
       IF (LELAM) THEN
         CLSUFF(IPT+1:IPT+NFLEVG)=YFAUGEO%CLNAME(1:12)
         CLSUFF(IPT+NFLEVG+1:IPT+2*NFLEVG)=YFAVGEO%CLNAME(1:12)
@@ -222,16 +222,16 @@ IF (IFLDSPG > 0) THEN
         CLSUFF(IPT+NFLEVG+1:IPT+2*NFLEVG)=YFAKHI%CLNAME(1:12)
       ENDIF
       IPT=IPT+2*NFLEVG
-!     Temperature :
+      ! Temperature :
       CLSUFF(IPT+1:IPT+NFLEVG)=YFAT%CLNAME(1:12)
       IPT=IPT+NFLEVG
-!     Pressure departure & Vertical divergence:
+      ! Pressure departure & Vertical divergence:
       IF (LNHDYN) THEN
         CLSUFF(IPT+1:IPT+NFLEVG)=YFAPD%CLNAME(1:12)
         CLSUFF(IPT+NFLEVG+1:IPT+2*NFLEVG)=YFAVD%CLNAME(1:12)
         IPT=IPT+2*NFLEVG
       ENDIF
-!     Other prognostic variables :
+      ! Other prognostic variables :
       DO JGFL=1, YGFL%NUMFLDS
         IF (YGFLC(JGFL)%LSP) THEN
           IF (YGFLC(JGFL)%LREQOUT) THEN
@@ -255,37 +255,37 @@ IF (IFLDSPG > 0) THEN
   DO JFLD=1,IFLDSPG
     IFLDG=JFLD
     IF (CLSUFF(IFLDG) == GFP_GFIS%CLNAME(5:)) THEN
-!             Orography :
+      ! Orography :
       DO JSP=1,NSPEC2
         ZSPBUF(JFLD,JSP)=SPOR(JSP)
       ENDDO
     ELSEIF (CLSUFF(IFLDG) == YFASP%CLNAME(5:)) THEN
-!             Surface pressure :
+      ! Surface pressure :
       IF (LTWGRA) THEN
-!               Write gradient w.r.t. surface pressure dJ/dps=dJ/(ps.dLogps)
+        ! Write gradient w.r.t. surface pressure dJ/dps=dJ/(ps.dLogps)
         WRITE(NULOUT,*) ' CONVERTING GRAD/LOGSP INTO GRAD/SP'
         ALLOCATE(ZSPBUFTSP(NSPEC2),ZGDSP(NGPTOT),ZGD5SP(NGPTOT))
         ZSPBUFTSP(1:NSPEC2)=SPSP(1:NSPEC2)
         IF (LELAM) THEN
-        CALL ESPEREE(1,1,ZSPBUFTSP,ZGDSP)
+          CALL ESPEREE(1,1,ZSPBUFTSP,ZGDSP)
         ELSE
           CALL SPEREE(1,1,ZSPBUFTSP,ZGDSP)
         ENDIF
         IF (NCONF/100 /= 1) THEN
           ZSPBUFTSP(1:NSPEC2)=SP5SP(1:NSPEC2)
           IF (LELAM) THEN
-          CALL ESPEREE(1,1,ZSPBUFTSP,ZGD5SP)
+            CALL ESPEREE(1,1,ZSPBUFTSP,ZGD5SP)
           ELSE
             CALL SPEREE(1,1,ZSPBUFTSP,ZGD5SP)
           ENDIF
         ELSE
-!                 In variational, SP5SP is corrupted by COSJC and COSJG
-!                 Use approximate Ps=1015hPa
+          ! In variational, SP5SP is corrupted by COSJC and COSJG
+          ! Use approximate Ps=1015hPa
           ZGD5SP(1:NGPTOT)=LOG(YRVAB%VP00)
         ENDIF
         ZGDSP(1:NGPTOT)=ZGDSP(1:NGPTOT)/EXP(ZGD5SP(1:NGPTOT))
         IF (LELAM) THEN
-        CALL EREESPE(1,1,ZSPBUFTSP,ZGDSP)
+          CALL EREESPE(1,1,ZSPBUFTSP,ZGDSP)
         ELSE
           CALL REESPE(1,1,ZSPBUFTSP,ZGDSP)
         ENDIF
@@ -302,42 +302,42 @@ IF (IFLDSPG > 0) THEN
         ZSPBUF(JFLD,JSP)=SPSP(JSP)
       ENDDO
     ELSEIF (CLSUFF(IFLDG) == YFAFSP1%CLNAME(5:) .AND. NCUFNR >=1) THEN
-!             Filtered ln Ps nr 1 for monitoring the coupling updates 
+      ! Filtered ln Ps nr 1 for monitoring the coupling updates 
       DO JSP=1,NSPEC2
         ZSPBUF(JFLD,JSP)=RMCUFFP(JSP,0,1)
       ENDDO
     ELSEIF (CLSUFF(IFLDG) == YFAFSP2%CLNAME(5:) .AND. NCUFNR >=2) THEN
-!             Filtered ln Ps nr 2 for monitoring the coupling updates 
+      ! Filtered ln Ps nr 2 for monitoring the coupling updates 
       DO JSP=1,NSPEC2
         ZSPBUF(JFLD,JSP)=RMCUFFP(JSP,0,2)
       ENDDO
     ELSEIF (CLSUFF(IFLDG) == YFAFSP3%CLNAME(5:) .AND. NCUFNR >=3) THEN
-!            Filtered ln Ps nr 3 for monitoring the coupling updates 
+      ! Filtered ln Ps nr 3 for monitoring the coupling updates 
       DO JSP=1,NSPEC2
         ZSPBUF(JFLD,JSP)=RMCUFFP(JSP,0,3)
       ENDDO
     ELSEIF (CLSUFF(IFLDG) == YFAFSP4%CLNAME(5:) .AND. NCUFNR >=4) THEN
-!            Filtered ln Ps nr 4 for monitoring the coupling updates 
+      ! Filtered ln Ps nr 4 for monitoring the coupling updates 
       DO JSP=1,NSPEC2
         ZSPBUF(JFLD,JSP)=RMCUFFP(JSP,0,4)
       ENDDO
     ELSEIF (CLSUFF(IFLDG) == YFAFSP5%CLNAME(5:) .AND. NCUFNR >=5) THEN
-!             Filtered ln Ps nr 5 for monitoring the coupling updates 
+      ! Filtered ln Ps nr 5 for monitoring the coupling updates 
       DO JSP=1,NSPEC2
         ZSPBUF(JFLD,JSP)=RMCUFFP(JSP,0,5)
       ENDDO
     ELSEIF (CLSUFF(IFLDG) == YFAUGEO%CLNAME(1:12)) THEN
-!             Wind/x momentum
+      ! Wind/x momentum
       DO JSP=1,NSPEC2
         ZSPBUF(JFLD,JSP)=ZSPU(ILEVG(IFLDG),JSP)
       ENDDO
     ELSEIF (CLSUFF(IFLDG) == YFAVGEO%CLNAME(1:12)) THEN
-!            Wind/y momentum :
+      ! Wind/y momentum :
       DO JSP=1,NSPEC2
         ZSPBUF(JFLD,JSP)=ZSPV(ILEVG(IFLDG),JSP)
       ENDDO
     ELSEIF (CLSUFF(IFLDG) == YFAPSI%CLNAME(1:12)) THEN
-!             Psi : 
+      ! Psi : 
       IF (LTWGRA) THEN
         IF (LGRVOL) THEN
           ZWGHT(1:NFLEVL)=1.0_JPRB/SIDELP(MYLEVS(1:NFLEVL))
@@ -356,28 +356,28 @@ IF (IFLDSPG > 0) THEN
         ENDDO
       ENDIF
     ELSEIF (CLSUFF(IFLDG) == YFAKHI%CLNAME(1:12)) THEN
-!             Khi :
+      ! Khi :
       DO JSP=1,NSPEC2
         ZSPBUF(JFLD,JSP)=&
             & SPVOR(ILEVG(IFLDG),JSP)*RLAPIN(NVALUE(JSP))  
       ENDDO
     ELSEIF (CLSUFF(IFLDG) == YFAT%CLNAME(1:12)) THEN
-!             Temperature :
+      ! Temperature :
       DO JSP=1,NSPEC2
         ZSPBUF(JFLD,JSP)=SPT(ILEVG(IFLDG),JSP)
       ENDDO
     ELSEIF (CLSUFF(IFLDG) == YFAPD%CLNAME(1:12)) THEN
-!            NH Pressure departure :
+      ! NH Pressure departure :
       DO JSP=1,NSPEC2
         ZSPBUF(JFLD,JSP)=SPSPD(ILEVG(IFLDG),JSP)
       ENDDO
     ELSEIF (CLSUFF(IFLDG) == YFAVD%CLNAME(1:12)) THEN
-!             NH vertical divergence :
+      ! NH vertical divergence :
       DO JSP=1,NSPEC2
         ZSPBUF(JFLD,JSP)=SPSVD(ILEVG(IFLDG),JSP)
       ENDDO
     ELSE
-!             Other prognostic variables :
+      ! Other prognostic variables :
       DO JGFL=1, YGFL%NUMFLDS
         IF (YGFLC(JGFL)%LSP) THEN
           IF (CLSUFF(IFLDG) == YGFLC(JGFL)%CNAME(1:12)) THEN
@@ -391,7 +391,7 @@ IF (IFLDSPG > 0) THEN
     ENDIF
   ENDDO 
   IF (LELAM) THEN
-  CALL ESPEREE(IFLDSPG,IFLDSPG,ZSPBUF,ZGPBUF)
+    CALL ESPEREE(IFLDSPG,IFLDSPG,ZSPBUF,ZGPBUF)
   ELSE
     CALL SPEREE(IFLDSPG,IFLDSPG,ZSPBUF,ZGPBUF)
   ENDIF

@@ -42,7 +42,7 @@ SUBROUTINE SUSCAL
 !      Y.Tremolet    10-Jun-2004 Initial condition optional in control variable
 !      P.Burton :  29-09-04 LVARBC cleanup
 !      M.Hamrud      01-May-2006 Generalized IO scheme
-!        N.Gustafsson  07-Mar-2011 Bug-fixing for the lelam case
+!      N.Gustafsson  07-Mar-2011 Bug-fixing for the lelam case
 
 !    ----------------------------------------------------------------
 

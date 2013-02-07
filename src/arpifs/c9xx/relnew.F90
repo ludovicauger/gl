@@ -180,7 +180,7 @@ ENDIF
 ! Check geometry
 IF (LELAM) THEN
 ! ALADIN
-    IINF=-2
+  IINF=-2
   IF (.NOT.LIPGD) CALL CCHIEN(CLNOMC,INUM,IINF)
   IF (NLISSP == 1 .AND. IINF == -3) THEN
     CALL ABOR1('RELNEW : EXTENSION ZONES CANNOT DIFFER HERE ')
@@ -268,9 +268,9 @@ IF (LELAM) THEN
     ENDIF
 !   Reading a smoother orography : no further spectral optimization  
     IF (NLISSP == 1) THEN
-        DO JY=1,NDGLG
-          DO JX=1,NDLON
-            IADR=JX+IADL(JY)
+      DO JY=1,NDGLG
+      DO JX=1,NDLON
+        IADR=JX+IADL(JY)
         XREV(IADR)=ZW((JY-1)*NDLON+JX)/ZRG
       ENDDO
       ENDDO

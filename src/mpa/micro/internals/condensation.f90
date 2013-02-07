@@ -252,9 +252,9 @@ DO JK=IKTB,IKTE
       IF ( OSIGMAS ) THEN
         IF (PSIGQSAT/=0.) THEN
           ZSIGMA = SQRT((2*PSIGS(JI,JJ,JK))**2 + (PSIGQSAT*ZQSL*ZA)**2)
-       ELSE
-        ZSIGMA = 2*PSIGS(JI,JJ,JK)
-       ENDIF
+        ELSE
+          ZSIGMA = 2*PSIGS(JI,JJ,JK)
+        END IF
       ELSE
 ! parameterize Sigma_s with first_order closure
         DZZ    =  PZZ(JI,JJ,JKP) - PZZ(JI,JJ,JKM)
