@@ -211,12 +211,10 @@ elif [ "$DOMAIN" == "TEST_2.5" ]; then
    JBDIR=${JBDIR-"/nobackup/smhid9/sm_ridal/jbdata"}
    f_JBCV=stabfiltn_MetCoOpHires2_128.cv
    f_JBBAL=stabfiltn_MetCoOpHires2_128.bal
- else
-
+ elif [ $JB_INTERPOL == "no" ] ; then
    f_JBCV=undefined
    f_JBBAL=undefined
    JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
-
  fi # Check on DOMAIN and VLEV
 
 fi # Check on f_JBCV, f_JBBAL, JBDIR

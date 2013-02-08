@@ -49,6 +49,9 @@ else
   if( $ENV{HOST0} =~ /^ecga/ )
          task Make_gl_ecgate
   endif
+  if( $ENV{HOST1} =~ /^c2a/ )
+         task Make_monitor_c2a
+  endif
       endfamily # Utilities
 endif
    endfamily # Build

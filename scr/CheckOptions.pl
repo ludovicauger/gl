@@ -174,6 +174,7 @@ $bdcycle = &get_bdcycle ;
 if ( $ANAATMO =~ /VAR/ ) {
    if ( $f_JBBAL eq 'undefined' || $f_JBCV eq 'undefined' ) {
       $error .= " No JB statistics for this DOMAIN=$DOMAIN\n";
+      $error .= " Please set f_JBCV and f_JBBAL\n";
    }
 
    if ( $FCINT < $BDINT && $FCINT < $bdcycle ) {
