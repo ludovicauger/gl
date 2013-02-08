@@ -30,6 +30,9 @@
 # checking for that variable. E.g. $keep_cycle=-1 never deletes cycle 
 # directories.
 #
+# Three levels of cleaning are available and controlled by CLEANING_LEVEL
+# The levels are: default,fast,slow. See further down for the meaning of the different levels
+#
 
 use strict;
 use File::Path;
@@ -65,6 +68,7 @@ my $HM_DATA;
 my $OBDIR;
 my $EXTRARCH;
 my $ARCHIVE_ROOT;
+my $CLEANING_LEVEL;
 
 if ( exists $ENV{CYCLEDIR} ) { $CYCLEDIR=$ENV{CYCLEDIR} }else{ die("ERROR: CYCLEDIR is not set!") }
 if ( exists $ENV{BDLIB} )    { $BDLIB=$ENV{BDLIB} }      else{ die("ERROR: BDLIB is not set!") }
@@ -72,6 +76,38 @@ if ( exists $ENV{HM_DATA} )  { $HM_DATA=$ENV{HM_DATA} }  else{ die("ERROR: HM_DA
 if ( exists $ENV{OBDIR} )    { $OBDIR=$ENV{OBDIR} }      else{ die("ERROR: OBDIR is not set!") }
 if ( exists $ENV{EXTRARCH} ) { $EXTRARCH=$ENV{EXTRARCH} }else{ die("ERROR: EXTRARCH is not set!") }
 if ( exists $ENV{ARCHIVE_ROOT} ) { $ARCHIVE_ROOT=$ENV{ARCHIVE_ROOT} }else{ die("ERROR: ARCHIVE_ROOT is not set!") }
+if ( exists $ENV{CLEANING_LEVEL} ) { $CLEANING_LEVEL=$ENV{CLEANING_LEVEL} }else{ $CLEANING_LEVEL="default" ; } ;
+
+
+if ( $CLEANING_LEVEL eq "default" ) {
+
+ print "No disk cleaning applied \n";
+
+} elsif ( $CLEANING_LEVEL eq "fast" ) {
+
+ print "Fast disk cleaning applied \n";
+ $keep_cycle=0; 
+ $keep_archive=24*2;
+ $keep_extr=24*7;
+ $keep_bd=24;
+ $keep_ob=24*7;
+ $keep_log=24*14;
+
+} elsif ( $CLEANING_LEVEL eq "slow" ) {
+
+ print "Slow disk cleaning applied \n";
+ $keep_cycle=0; 
+ $keep_archive=24*30;
+ $keep_extr=24*30;
+ $keep_bd=24*30;
+ $keep_ob=24*30;
+ $keep_log=24*30;
+
+} else {
+
+ die "Cleaning level not recognized:$CLEANING_LEVEL \n";
+
+} ;
 
 # current date/time:
 (my $date,my $time)=CYCLEDIR2datetime($CYCLEDIR);
