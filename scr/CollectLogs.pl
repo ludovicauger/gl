@@ -63,8 +63,8 @@ find(\&wanted,@path);
 if ( $DTG =~ /^\d{10}$/ ) {
   $doc = "$archive/HM_${from}_$DTG.html";
   if ( -s $doc ) { 
-    local $fs = stat($doc);
-    local ($sec,$min,$hour,$mday,$mon,$year) = (gmtime($fs->mtime))[0..5];
+    local $fs = (stat($doc))[9];
+    local ($sec,$min,$hour,$mday,$mon,$year) = (gmtime($fs))[0..5];
     $tstamp=sprintf("%04d%02d%02d-%02d%02d%02d", $year+1900, $mon+1, $mday, $hour,$min,$sec);
     $docold = "$archive/HM_${from}_${DTG}_${tstamp}.html";
 
