@@ -10,7 +10,6 @@
 # and by Ole Vignes in December 2012.
 
 use File::Find;
-use File::stat;
 use Time::Local;
 
 push @INC,split(":",$ENV{PATH});
