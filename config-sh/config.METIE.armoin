@@ -149,7 +149,7 @@ export MAKEUP=yes
 # built on top of PRECOMPILED's compiled binaries.
 export MAKE_OWN_PRECOMPILED=no
 
-export DR_HOOK=${DR_HOOK-1}
+export DR_HOOK=${DR_HOOK-0}
 export DR_HOOK_OPT=prof
 export DR_HOOK_SHOW_PROCESS_OPTIONS=0
 export DR_HOOK_PROFILE=drhook.prof.%d
