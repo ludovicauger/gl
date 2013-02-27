@@ -18,7 +18,7 @@ SUBROUTINE boundary_layer_height(par_ind,nreadkey,readkey,geo,allfld)
  REAL(KIND=jprb),    TARGET,    INTENT(INOUT) :: allfld(geo%nlon,geo%nlat,nreadkey)
 
  ! Local
- INTEGER(KIND=jpim) :: i,ii,jx,jy,jk,n8
+ INTEGER(KIND=jpim) :: i,jx,jy,jk
 
  REAL(KIND=jprb) :: afull, bfull, zdiff
 
