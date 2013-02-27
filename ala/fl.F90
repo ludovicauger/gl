@@ -1,21 +1,20 @@
 SUBROUTINE fl(infile,klun)
 
-
  !
- ! A simple FA list
+ ! Building a table of content for a FA file
  !
- ! Ulf Andrae, SMHI, 2005
+ ! Ulf Andrae, SMHI, 2005,2013
  !
-
 
  USE glkind, ONLY: jpim,jprb
- USE cadre,  ONLY : 
+ USE cadre,  ONLY : xundef
  USE typez
  USE konstants
  USE griblist, ONLY : print_geo,glist,print_vlev,&
                       lgribprint,lmakemean,print_gribkey, &
                       allocate_gribhead
- USE spectral
+ USE spectral, ONLY : do_spectral,setup_spectral,spg,nspec,&
+                      espareord
  USE fa_and_grib
 
  IMPLICIT NONE 
@@ -28,9 +27,11 @@ SUBROUTINE fl(infile,klun)
 
  INTEGER(KIND=jpim) :: knrec          ! number of records in LFI file
 
- INTEGER(KIND=jpim) ilen,ipos,iret,i,          &
+ INTEGER(KIND=jpim) ilen,ipos,iret,ii,       &
          kngrib,knbits,kstron,&
-         puila,ibari,ibari2
+         puila,ibari,ibari2,n,j,k,l,nfound,jj
+
+ INTEGER(KIND=8), ALLOCATABLE :: iwork(:)
 
  CHARACTER(LEN=16) :: cname
  CHARACTER(LEN=100) :: txt = ' '
@@ -39,29 +40,40 @@ SUBROUTINE fl(infile,klun)
  TYPE(gribkey)  :: key
  TYPE(trans)    :: t
 
- REAL(KIND=JPRB), ALLOCATABLE :: wrk(:),gpread(:)
+ REAL(KIND=jprb), ALLOCATABLE :: wrk(:),gpread(:)
  REAL(KIND=jprb), ALLOCATABLE :: gpwrk(:),wrk2(:),wrk3(:),wrk0(:)
 
- LOGICAL :: lexists,lspectral
+ INTEGER(KIND=8),   ALLOCATABLE :: idim1(:),idim2(:)
+ CHARACTER(LEN=32), ALLOCATABLE :: sfxname(:)
+ CHARACTER(LEN=2),  ALLOCATABLE :: sfxtype(:)
+
+ LOGICAL :: lexists,lspectral,lskip,issurfex
 
  !---------------------------------------------------------------
+
  klun = 53
+ issurfex = .FALSE.
 
  IF ( .NOT. lgribprint ) trans_printlev = 0
 
  !
- !      Open LFI file and set diagnostics
+ !      Open the file and set diagnostics
  !
 
  CALL openfa(klun,infile,geo,key,knrec)
  CALL allocate_gribhead(glist,knrec-7)
  glist%geo = geo
 
+ ! 
+IF( ( ( geo%nlon_e == 0 .AND. geo%nlat_e == 0 .AND.      &
+        ( geo%truncx == 0 .OR. geo%truncy == 1 )) .OR.   & 
+      ( geo%nlon_e /= 0 .AND. geo%nlat_e /= 0   )) .AND. &
+      do_spectral ) CALL setup_spectral(geo)
+
  !
  ! Decode the body
  !
  
- IF ( do_spectral ) CALL setup_spectral(geo)
 
  IF (.NOT.ALLOCATED(wrk))    ALLOCATE(wrk(nspec))
  IF (.NOT.ALLOCATED(wrk0))   ALLOCATE(wrk0(nspec))
@@ -70,66 +82,146 @@ SUBROUTINE fl(infile,klun)
  IF (.NOT.ALLOCATED(gpwrk))  ALLOCATE(gpwrk(geo%nlon*geo%nlat))
  IF (.NOT.ALLOCATED(gpread)) ALLOCATE(gpread(geo%nlon*geo%nlat))
 
- call faitou(iret,klun,.true.,infile,'OLD',.true.,.true.,0,ibari,ibari2,'ALD')
- call lfinim(iret,klun,0)         ! lower print level
- call lfimst(iret,klun,0)         ! do not print stats
+ CALL faitou(iret,klun,.true.,infile,'OLD',.true.,.true.,0,ibari,ibari2,'ALD')
+ CALL lfinim(iret,klun,0)         ! lower print level
+ CALL lfimst(iret,klun,0)         ! do not print stats
 
 
- DO i=8,knrec
+ ! Check if we have any surfex records
+ cname = 'SFX._FBUF_SIZE'
+ CALL lfinfo(iret,klun,cname,ilen,ipos)
+
+ IF ( ilen > 0 ) THEN
+
+  !
+  ! Get the surfex descriptors and their type
+  !
+
+  ALLOCATE(iwork(1))
+  CALL lfilec(iret,klun,cname, iwork, SIZE (iwork))
+  n = iwork(1)
+  DEALLOCATE(iwork)
+
+  nfound = 0
+  CHECK_LOOP : DO 
 
     CALL lficas(iret,klun,cname,ilen,ipos,.FALSE.) 
+  
+    SELECT CASE ( TRIM(cname))
+    CASE('SFX._FBUF_DIM1')
+       ALLOCATE(idim1(n))
+       CALL LFILEC (iret, klun,cname, idim1, SIZE (idim1))
+       nfound = nfound + 1
+    CASE('SFX._FBUF_DIM2')
+       ALLOCATE(idim2(n))
+       CALL LFILEC (iret, klun,cname, idim2, SIZE (idim2))
+       nfound = nfound + 1
+    CASE('SFX._FBUF_NAME')
+       ALLOCATE(sfxname(n))
+       ALLOCATE(iwork(n*32))
+       CALL LFILEC (iret, klun,cname, iwork, SIZE (iwork))
+       l=1
+       DO j = 1,n
+        DO k = 1,32
+         sfxname(j)(k:k) = CHAR (iwork(l))
+         l=l+1
+        ENDDO
+       ENDDO
+       DEALLOCATE(iwork)
+       nfound = nfound + 1
+    CASE('SFX._FBUF_TYPE')
+       ALLOCATE(sfxtype(n))
+       ALLOCATE(iwork(n*2))
+       CALL lfilec (iret, klun,cname, iwork, SIZE (iwork))
+       l=1
+       DO j = 1,n
+        DO k = 1,2
+         sfxtype(j)(k:k) = CHAR (iwork(l))
+         l=l+1
+        ENDDO
+       ENDDO
+       DEALLOCATE(iwork)
+       nfound = nfound + 1
+    END SELECT
 
-    key%name = TRIM(cname)
+    IF ( nfound == 4 ) EXIT
 
-    CALL find_fa(cname,t)
+  ENDDO CHECK_LOOP
 
-    key%ggg = t%tab
-    key%ppp = t%par
-    key%ttt = t%typ
-      key%lll = t%lev
-    key%tri = t%tri
-    key%nnn = 0
+ ENDIF
+ 
+ ii = 0
 
-    CALL fanion(iret,klun,t%cpar,t%flev,t%ctyp,lexists,lspectral, &
+ SCAN_FILE : DO
+
+   lskip = .FALSE.
+   CALL lficas(iret,klun,cname,ilen,ipos,.FALSE.) 
+   IF ( ilen == 0 ) EXIT
+
+   IF ( issurfex ) THEN
+     jj = -1
+     DO j=1,SIZE(sfxname)
+       IF ( cname(5:) == sfxname(j) ) THEN
+         jj = j
+         EXIT
+       ENDIF
+     ENDDO
+     lskip = ( sfxtype(j)(1:1) /= 'X' ) 
+   ENDIF
+
+   IF ( lskip ) THEN
+     WRITE(6,*)'Skip:',TRIM(cname),ilen
+     CALL lficas(iret,klun,cname,ilen,ipos,.TRUE.) 
+     CYCLE
+   ENDIF
+   ii = ii + 1
+   key%name = TRIM(cname)
+
+   CALL find_fa(cname,t)
+
+   key%ggg = t%tab
+   key%ppp = t%par
+   key%ttt = t%typ
+   key%lll = t%lev
+   key%tri = t%tri
+   key%nnn = 0
+
+   CALL fanion(iret,klun,t%cpar,t%flev,t%ctyp,lexists,lspectral, &
                 kngrib,knbits,kstron,puila)
 
-    IF ( knbits /= 0 ) THEN
-       key%nobits = knbits
-    ELSE
-       key%nobits = 24
-    ENDIF
 
+   IF ( knbits /= 0 ) THEN
+     key%nobits = knbits
+   ELSE
+     key%nobits = 24
+   ENDIF
 
-    IF( lspectral ) key%nnn = 1
+   IF( lspectral ) key%nnn = 1
 
-    IF (lmakemean) THEN
-       IF (lspectral .AND. lexists) THEN
-          CALL facile(iret,klun,t%cpar,t%flev,t%ctyp,wrk,lspectral)
-          wrk3=wrk
-          CALL espareord(1,nspec,wrk3,wrk2,.TRUE. )
-          CALL spg(wrk2,nspec,gpwrk,geo%nlon,geo%nlat)
-       ELSE
-          gpread = 0._jprb
-          CALL facile(iret,klun,t%cpar,t%flev,t%ctyp,gpread,lspectral)
-          gpwrk = gpread
-       ENDIF
+   IF (lmakemean) THEN
+     IF (lspectral .AND. lexists) THEN
+       CALL facile(iret,klun,t%cpar,t%flev,t%ctyp,wrk,lspectral)
+       CALL espareord(1,nspec,wrk,wrk2,.TRUE.)
+       CALL spg(wrk2,nspec,gpwrk,geo%nlon,geo%nlat)
+     ELSE
+       CALL facile(iret,klun,t%cpar,t%flev,t%ctyp,gpwrk,lspectral)
+     ENDIF
 
-       key%fmin = MINVAL(gpwrk)
-       key%fmax = MAXVAL(gpwrk)
-       key%fmen = SUM(gpwrk)/FLOAT(geo%nlon*geo%nlat)
-       key%fstd= SQRT( ABS(SUM(gpwrk*gpwrk)/FLOAT(geo%nlon*geo%nlat) - &
-                      (SUM(gpwrk)/FLOAT(geo%nlon*geo%nlat))**2))
-    ENDIF
+     CALL calc_fld_stat(geo%nlon,geo%nlat,gpwrk,xundef, &
+                        key%fmin,key%fmen,key%fmax,key%fstd,.TRUE.)
+   ENDIF
 
-    IF (lgribprint) THEN
-       txt = key%name // '>'
-       CALL print_gribkey(txt,key)
-    ENDIF
-    glist%key(i-7) = key
+   IF (lgribprint) THEN
+     txt = key%name // '>'
+     CALL print_gribkey(txt,key)
+   ENDIF
+   glist%key(ii) = key
 
- ENDDO
- glist%nkey = knrec - 7 
+ ENDDO SCAN_FILE
 
+ glist%nkey = ii
+
+ WRITE(6,*)'size',ii,knrec-7
  IF (lgribprint) THEN
 
     WRITE(6,*)
@@ -141,6 +233,9 @@ SUBROUTINE fl(infile,klun)
  ENDIF
 
  trans_printlev = 1
+
+ ! Clean
+ IF ( issurfex ) DEALLOCATE(sfxname,sfxtype,idim1,idim2)
 
  RETURN
 

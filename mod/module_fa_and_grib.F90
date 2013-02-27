@@ -125,9 +125,7 @@ MODULE fa_and_grib
 
   IMPLICIT NONE
 
-  TYPE(nctrans) :: t
-
-  INTEGER :: i,j,k
+  INTEGER :: i
 
   !--------------------------------------------------------------
 
@@ -178,6 +176,8 @@ MODULE fa_and_grib
   INTEGER(KIND=jpim) :: trans_i_loc(1)
   INTEGER(KIND=jpim) :: i,j,is
 
+  LOGICAL :: issurfex
+
   !----------------------------------------------
 
   !
@@ -191,7 +191,16 @@ MODULE fa_and_grib
 
   ! Search
   trans_i_loc = -1
-  full_name_local = TRIM(full_name)
+  IF ( full_name(1:4) == 'SFX.' .or. & 
+       full_name(1:4) == 'S1D_' .or. &
+       full_name(1:4) == 'S01_' .or. &
+       full_name(1:4) == 'X001' ) THEN
+     issurfex = .TRUE.
+     full_name_local = TRIM(full_name(5:))
+  ELSE
+     full_name_local = TRIM(full_name)
+     issurfex = .FALSE.
+  ENDIF
 
 
   DO i=1,2
@@ -218,7 +227,11 @@ MODULE fa_and_grib
       t = trans_tab(trans_i_loc(1))
       t%full_name = full_name 
 
-      IF ( full_name_local(2:6) == 'NNNNN' ) THEN
+      IF ( issurfex ) THEN
+         t%cpar = full_name(1:4)
+         t%ctyp = TRIM(full_name(5:))
+         t%flev = 0
+      ELSEIF ( full_name_local(2:6) == 'NNNNN' ) THEN
          READ(full_name(2:6),'(I5.5)')t%flev
          IF ( t%flev == 0 ) THEN
            t%flev = 100000._jprb
@@ -501,7 +514,7 @@ MODULE fa_and_grib
   CHARACTER(LEN=full_name_len) :: full_name_local
   INTEGER(KIND=jpim) :: trans_index(maxtrans)
   INTEGER(KIND=jpim) :: trans_i_loc(1)
-  INTEGER(KIND=jpim) :: i,j
+  INTEGER(KIND=jpim) :: i
 
   !----------------------------------------------
 
