@@ -33,7 +33,7 @@ SUBROUTINE fl(infile,klun)
 
  INTEGER(KIND=8), ALLOCATABLE :: iwork(:)
 
- CHARACTER(LEN=16) :: cname
+ CHARACTER(LEN=16) :: cname,startrec
  CHARACTER(LEN=100) :: txt = ' '
 
  TYPE(geometry) :: geo
@@ -74,7 +74,6 @@ IF( ( ( geo%nlon_e == 0 .AND. geo%nlat_e == 0 .AND.      &
  ! Decode the body
  !
  
-
  IF (.NOT.ALLOCATED(wrk))    ALLOCATE(wrk(nspec))
  IF (.NOT.ALLOCATED(wrk0))   ALLOCATE(wrk0(nspec))
  IF (.NOT.ALLOCATED(wrk2))   ALLOCATE(wrk2(nspec))
@@ -86,6 +85,8 @@ IF( ( ( geo%nlon_e == 0 .AND. geo%nlat_e == 0 .AND.      &
  CALL lfinim(iret,klun,0)         ! lower print level
  CALL lfimst(iret,klun,0)         ! do not print stats
 
+ CALL lficas(iret,klun,startrec,ilen,ipos,.TRUE.) 
+ CALL lficap(iret,klun,startrec,ilen,ipos,.FALSE.) 
 
  ! Check if we have any surfex records
  cname = 'SFX._FBUF_SIZE'
@@ -96,6 +97,7 @@ IF( ( ( geo%nlon_e == 0 .AND. geo%nlat_e == 0 .AND.      &
   !
   ! Get the surfex descriptors and their type
   !
+  issurfex = .TRUE.
 
   ALLOCATE(iwork(1))
   CALL lfilec(iret,klun,cname, iwork, SIZE (iwork))
@@ -106,7 +108,7 @@ IF( ( ( geo%nlon_e == 0 .AND. geo%nlat_e == 0 .AND.      &
   CHECK_LOOP : DO 
 
     CALL lficas(iret,klun,cname,ilen,ipos,.FALSE.) 
-  
+
     SELECT CASE ( TRIM(cname))
     CASE('SFX._FBUF_DIM1')
        ALLOCATE(idim1(n))
@@ -152,6 +154,9 @@ IF( ( ( geo%nlon_e == 0 .AND. geo%nlat_e == 0 .AND.      &
  
  ii = 0
 
+ ! Find the starting point for our search
+ CALL lfinfo(iret,klun,startrec,ilen,ipos)
+
  SCAN_FILE : DO
 
    lskip = .FALSE.
@@ -166,11 +171,17 @@ IF( ( ( geo%nlon_e == 0 .AND. geo%nlat_e == 0 .AND.      &
          EXIT
        ENDIF
      ENDDO
-     lskip = ( sfxtype(j)(1:1) /= 'X' ) 
+
+     IF ( jj == -1 ) THEN
+       lskip = .TRUE.
+     ELSE
+     lskip = ( ( .NOT. ( sfxtype(jj)(1:2) == 'X1' .OR. &
+                         sfxtype(jj)(1:2) == 'X2' )) )
+     ENDIF
+
    ENDIF
 
    IF ( lskip ) THEN
-     WRITE(6,*)'Skip:',TRIM(cname),ilen
      CALL lficas(iret,klun,cname,ilen,ipos,.TRUE.) 
      CYCLE
    ENDIF
@@ -221,7 +232,6 @@ IF( ( ( geo%nlon_e == 0 .AND. geo%nlat_e == 0 .AND.      &
 
  glist%nkey = ii
 
- WRITE(6,*)'size',ii,knrec-7
  IF (lgribprint) THEN
 
     WRITE(6,*)
