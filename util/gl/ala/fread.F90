@@ -4,7 +4,6 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
  ! Read a field from a fa file
  ! There are two ways of reading a field :
  !
- ! - Set inkey%name = '#' to use glkind, only: jpim,jprb
  ! - Set inkey%name = '#' to use the grib parameters
  !   inkey%ppp : parameter
  !   inkey%lll : level
@@ -15,7 +14,7 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
  ! 
  ! inkey%pos returns -1 if the fields was not found
  !
- ! Ulf Andrae, SMHI, 2005,2006,2012
+ ! Ulf Andrae, SMHI, 2005,2006,2012,2013
  !
 
  USE glkind, ONLY: jpim,jprb
