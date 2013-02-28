@@ -42,7 +42,7 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
 
  CHARACTER(len=30) :: txt
 
- REAL(KIND=JPRB) :: wrk(nspec),wrk2(nspec)
+ REAL(KIND=JPRB), ALLOCATABLE :: wrk(:),wrk2(:)
 
  LOGICAL :: lexists,lspectral
 
@@ -82,6 +82,8 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
         
  IF (lspectral .AND. lexists) THEN
 
+    IF ( do_spectral ) CALL setup_spectral(glist%geo)
+    IF (.NOT.ALLOCATED(wrk)) ALLOCATE(wrk(nspec),wrk2(nspec))
     CALL facile(iret,lunit,t%cpar,t%flev,t%ctyp,wrk,lspectral)
     CALL espareord(1,nspec,wrk,wrk2,.TRUE. )
     CALL spg(wrk2,nspec,fld,nlon,nlat)
@@ -118,6 +120,8 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
       CALL print_gribkey(txt,inkey)
     ENDIF
  ENDIF
+
+ IF (ALLOCATED(wrk)) DEALLOCATE(wrk,wrk2)
 
  RETURN
 
