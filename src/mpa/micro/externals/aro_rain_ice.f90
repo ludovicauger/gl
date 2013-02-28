@@ -4,7 +4,7 @@
                                   PTSTEP, PZZ, PRHODJ, PRHODREF, PEXNREF,&
                                   PPABSM, PTHT, PRT, PSIGS, &
                                   PTHS, PRS, PEVAP,  &
-                                  PCIT, OWARM,    &
+                                  PCIT, OWARM, PSEA, PTOWN,  &
                                   PINPRR,PACPRR,PINPRS,PACPRS,                 &
                                   PINPRG,PACPRG,PINPRH                  )
       USE PARKIND1, ONLY : JPRB
@@ -109,7 +109,7 @@ CHARACTER (LEN=4),        INTENT(IN)   :: CSUBG_AUCV
 LOGICAL,                  INTENT(IN)   :: OSEDIC ! Switch for cloud sedim.
 CHARACTER (LEN=4),        INTENT(IN)   :: CSEDIM  ! Sedimentation scheme 
                                                   ! (STAT or EULE)
-REAL,                     INTENT(IN)   :: PTSTEP   ! Time step          
+REAL,                     INTENT(IN)   :: PTSTEP   ! Time step
 !
 !
 REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PZZ     ! Height (z)
@@ -135,6 +135,12 @@ REAL, DIMENSION(KLON,1,KLEV+2), INTENT(INOUT)   :: PCIT  ! Pristine ice number
 LOGICAL,                  INTENT(IN)    :: OWARM ! Control of the rain formation
                                                  !  by slow warm microphysical
                                                  !         processes
+LOGICAL,                 INTENT(IN)        :: OLSMC ! Set cloud droplet number conc. 
+                                                    ! dependent on land/sea mask.
+LOGICAL,                 INTENT(IN)        :: OTOWNC! Set cloud droplet number conv.
+                                                    ! dependent on town mask.
+REAL, DIMENSION(KLON,1), INTENT(IN)        :: PSEA  ! Land sea mask
+REAL, DIMENSION(KLON,1), INTENT(IN)        :: PTOWN  ! Town mask
 REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PINPRR! Rain instant precip
 REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PACPRR! Rain accumulated precip
 REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PINPRS! Snow instant precip
@@ -160,7 +166,8 @@ INTEGER :: IKE           !
 !
 REAL, DIMENSION(SIZE(PZZ,1),SIZE(PZZ,2),SIZE(PZZ,3)):: ZT,ZLV,ZLS,ZCPH
 REAL, DIMENSION(SIZE(PZZ,1),SIZE(PZZ,2),SIZE(PZZ,3)):: ZCOR,ZDUM3D 
-REAL, DIMENSION(KLON,1):: ZDUM1D 
+REAL, DIMENSION(KLON,1):: ZDUM1D
+
                                     ! for the correction of negative rv
 REAL  :: ZMASSTOT                   ! total mass  for one water category
                                     ! including the negative values
@@ -187,8 +194,6 @@ KMI=1
 ZDUM1D=0.
 ZDUM3D=0.
 PINPRH=0.
-
-
 
 !
 !*       2.     TRANSFORMATION INTO PHYSICAL TENDENCIES
@@ -340,8 +345,8 @@ IF (KRR==7) THEN
                  &  PRIS=PRS(:,:,:,4),PRSS= PRS(:,:,:,5),PRGS= PRS(:,:,:,6),&
                  &  PINPRC=ZDUM1D,PINPRR=PINPRR,PINPRR3D=ZDUM3D,PEVAP3D=PEVAP,&
                  &  PINPRS=PINPRS, PINPRG=PINPRG, &
-                 &  PSIGS=PSIGS  ,PRHT=PRT(:,:,:,7),PRHM=PRT(:,:,:,7),&
-                 &  PRHS=PRS(:,:,:,7), PINPRH=PINPRH    )
+                 &  PSIGS=PSIGS  , PSEA=PSEA, PTOWN=PTOWN, PRHT=PRT(:,:,:,7), &
+                 &  PRHM=PRT(:,:,:,7), PRHS=PRS(:,:,:,7), PINPRH=PINPRH    )
 ELSE
       CALL RAIN_ICE ( OSEDIC=OSEDIC, HSEDIM=CSEDIM, HSUBG_AUCV=CSUBG_AUCV, &
                  &  OWARM=OWARM,KKA=KKA,KKU=KKU,KKL=KKL,KSPLITR=KSPLITR, &
@@ -358,7 +363,7 @@ ELSE
                  &  PRIS=PRS(:,:,:,4),PRSS= PRS(:,:,:,5),PRGS= PRS(:,:,:,6),&
                  &  PINPRC=ZDUM1D,PINPRR=PINPRR,PINPRR3D=ZDUM3D,PEVAP3D=PEVAP,&
                  &  PINPRS=PINPRS, PINPRG=PINPRG, &
-                 &  PSIGS=PSIGS      )          
+                 &  PSIGS=PSIGS, PSEA=PSEA, PTOWN=PTOWN     )          
 ENDIF
 !-------------------------------------------------------------------------------
 !

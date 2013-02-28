@@ -2,7 +2,7 @@
            & KLEV, KORDER, KDGUNG, KDGUXG,KDLUNG, KDLUXG,OSURFEX_KFROM,&
            & PZS, PFEV, PUN, PVN, PHEIGHT, PLWNET, PSWNET,PINDX, PINDY, &
            & PQS, PGZ0, PGZ0H, PT2M, PQ2M, PRH2M, PU10M, PV10M, PFCLL, PFCLN, &
-           & PFEVL, PFEVN, PSSO_STDEV, PTWSNOW , PBUDLW, PBUDSW, PLE)
+           & PFEVL, PFEVN, PSSO_STDEV, PTWSNOW , PBUDLW, PBUDSW, PLE, PTOWN)
 
       USE PARKIND1, ONLY : JPRB, JPIM
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -101,7 +101,8 @@ REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PTWSNOW   ! Snow total reserv
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PBUDLW    ! Longwave budget betwwen ARP and SURFEX
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PBUDSW    ! Shortwave budget betwwen ARP and SURFEX
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PLE       ! Surface latent heat flux
-
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PTOWN     ! Fraction that is town
+ 
 !-------------------------------------------------------------------------------
 
 !*      0.2    declarations of local variables
@@ -183,6 +184,8 @@ CALL GET_FLUX_n(CPROGRAM_MSE, KLON, ZRN, ZH,   &
    ZV10M,PSURFLWNET=ZSURFLWNET,PSURFSWNET=ZSURFSWNET)
 
 PLE= -1.0 * ZLE   
+
+PTOWN = ZTOWN
 
 ! #############################################################################
 ! Au lieu de faire juste une moyenne lineaire de ces champs,
