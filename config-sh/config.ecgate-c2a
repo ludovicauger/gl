@@ -155,6 +155,8 @@ export GMKFILE=IBMP7.$HARMONIE_CONFIG
 export GMKTMP=$HM_DATA/gmktmp
 export PATH=.:$GMKROOT/util:$PATH
 export LIBFRT=XLF`perl -e "@A=split(' ','$(xlf90_r -qversion 2>&1)'); "$"T=pop(@A); "$"T=~s/(V|\.)//g;print "$"T"`
+export GMK_ALT_PERL=/usr/local/apps/perl/5.14.2_64m/bin/perl
+
 
 # 6.9 GRIBEX
 
