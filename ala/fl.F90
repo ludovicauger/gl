@@ -7,7 +7,7 @@ SUBROUTINE fl(infile,klun)
  !
 
  USE glkind, ONLY: jpim,jprb
- USE cadre,  ONLY : xundef
+ USE cadre,  ONLY : xundef,set_lfi_xundef
  USE typez
  USE konstants
  USE griblist, ONLY : print_geo,glist,print_vlev,&
@@ -16,6 +16,7 @@ SUBROUTINE fl(infile,klun)
  USE spectral, ONLY : do_spectral,setup_spectral,spg,nspec,&
                       espareord
  USE fa_and_grib
+ USE namelist_control, ONLY : rmisval
 
  IMPLICIT NONE 
 
@@ -40,8 +41,8 @@ SUBROUTINE fl(infile,klun)
  TYPE(gribkey)  :: key
  TYPE(trans)    :: t
 
- REAL(KIND=jprb), ALLOCATABLE :: wrk(:),gpread(:)
- REAL(KIND=jprb), ALLOCATABLE :: gpwrk(:),wrk2(:),wrk3(:),wrk0(:)
+ REAL(KIND=jprb), ALLOCATABLE :: wrk(:)
+ REAL(KIND=jprb), ALLOCATABLE :: gpwrk(:),wrk2(:)
 
  INTEGER(KIND=8),   ALLOCATABLE :: idim1(:),idim2(:)
  CHARACTER(LEN=32), ALLOCATABLE :: sfxname(:)
@@ -50,6 +51,10 @@ SUBROUTINE fl(infile,klun)
  LOGICAL :: lexists,lspectral,lskip,issurfex
 
  !---------------------------------------------------------------
+
+ !
+ ! Init
+ !
 
  klun = 53
  issurfex = .FALSE.
@@ -64,22 +69,7 @@ SUBROUTINE fl(infile,klun)
  CALL allocate_gribhead(glist,knrec-7)
  glist%geo = geo
 
- ! 
-IF( ( ( geo%nlon_e == 0 .AND. geo%nlat_e == 0 .AND.      &
-        ( geo%truncx == 0 .OR. geo%truncy == 1 )) .OR.   & 
-      ( geo%nlon_e /= 0 .AND. geo%nlat_e /= 0   )) .AND. &
-      do_spectral ) CALL setup_spectral(geo)
-
- !
- ! Decode the body
- !
- 
- IF (.NOT.ALLOCATED(wrk))    ALLOCATE(wrk(nspec))
- IF (.NOT.ALLOCATED(wrk0))   ALLOCATE(wrk0(nspec))
- IF (.NOT.ALLOCATED(wrk2))   ALLOCATE(wrk2(nspec))
- IF (.NOT.ALLOCATED(wrk3))   ALLOCATE(wrk3(nspec))
- IF (.NOT.ALLOCATED(gpwrk))  ALLOCATE(gpwrk(geo%nlon*geo%nlat))
- IF (.NOT.ALLOCATED(gpread)) ALLOCATE(gpread(geo%nlon*geo%nlat))
+ ALLOCATE(gpwrk(geo%nlon*geo%nlat))
 
  CALL faitou(iret,klun,.true.,infile,'OLD',.true.,.true.,0,ibari,ibari2,'ALD')
  CALL lfinim(iret,klun,0)         ! lower print level
@@ -88,7 +78,9 @@ IF( ( ( geo%nlon_e == 0 .AND. geo%nlat_e == 0 .AND.      &
  CALL lficas(iret,klun,startrec,ilen,ipos,.TRUE.) 
  CALL lficap(iret,klun,startrec,ilen,ipos,.FALSE.) 
 
+ !
  ! Check if we have any surfex records
+ !
  cname = 'SFX._FBUF_SIZE'
  CALL lfinfo(iret,klun,cname,ilen,ipos)
 
@@ -112,16 +104,16 @@ IF( ( ( geo%nlon_e == 0 .AND. geo%nlat_e == 0 .AND.      &
     SELECT CASE ( TRIM(cname))
     CASE('SFX._FBUF_DIM1')
        ALLOCATE(idim1(n))
-       CALL LFILEC (iret, klun,cname, idim1, SIZE (idim1))
+       CALL lfilec (iret,klun,cname,idim1,n)
        nfound = nfound + 1
     CASE('SFX._FBUF_DIM2')
        ALLOCATE(idim2(n))
-       CALL LFILEC (iret, klun,cname, idim2, SIZE (idim2))
+       CALL lfilec (iret,klun,cname,idim2,n)
        nfound = nfound + 1
     CASE('SFX._FBUF_NAME')
        ALLOCATE(sfxname(n))
        ALLOCATE(iwork(n*32))
-       CALL LFILEC (iret, klun,cname, iwork, SIZE (iwork))
+       CALL lfilec (iret,klun,cname,iwork,SIZE(iwork))
        l=1
        DO j = 1,n
         DO k = 1,32
@@ -134,7 +126,7 @@ IF( ( ( geo%nlon_e == 0 .AND. geo%nlat_e == 0 .AND.      &
     CASE('SFX._FBUF_TYPE')
        ALLOCATE(sfxtype(n))
        ALLOCATE(iwork(n*2))
-       CALL lfilec (iret, klun,cname, iwork, SIZE (iwork))
+       CALL lfilec (iret,klun,cname,iwork,SIZE(iwork))
        l=1
        DO j = 1,n
         DO k = 1,2
@@ -150,20 +142,41 @@ IF( ( ( geo%nlon_e == 0 .AND. geo%nlat_e == 0 .AND.      &
 
   ENDDO CHECK_LOOP
 
+  !
+  ! Determine the surfex version and set 
+  ! missing value indicator accordingly
+  !
+
+  cname = 'SFX.VERSION'
+  CALL lfinfo(iret,klun,cname,ilen,ipos)
+  ALLOCATE(iwork(ilen))
+  CALL lfilec (iret,klun,cname, iwork,ilen)
+  n = iwork(1)
+  CALL set_lfi_xundef(n)
+  DEALLOCATE(iwork)
+  rmisval = xundef
+
  ENDIF
  
  ii = 0
 
+ !
  ! Find the starting point for our search
+ !
  CALL lfinfo(iret,klun,startrec,ilen,ipos)
 
  SCAN_FILE : DO
 
    lskip = .FALSE.
    CALL lficas(iret,klun,cname,ilen,ipos,.FALSE.) 
-   IF ( ilen == 0 ) EXIT
+   IF ( ilen == 0 ) EXIT SCAN_FILE
 
    IF ( issurfex ) THEN
+
+     !
+     ! Check if this surfex record is a field or not
+     !
+
      jj = -1
      DO j=1,SIZE(sfxname)
        IF ( cname(5:) == sfxname(j) ) THEN
@@ -175,19 +188,23 @@ IF( ( ( geo%nlon_e == 0 .AND. geo%nlat_e == 0 .AND.      &
      IF ( jj == -1 ) THEN
        lskip = .TRUE.
      ELSE
-     lskip = ( ( .NOT. ( sfxtype(jj)(1:2) == 'X1' .OR. &
-                         sfxtype(jj)(1:2) == 'X2' )) )
+       lskip = ( ( .NOT. ( sfxtype(jj)(1:2) == 'X1' .OR. &
+                           sfxtype(jj)(1:2) == 'X2' )) )
      ENDIF
 
    ENDIF
 
    IF ( lskip ) THEN
      CALL lficas(iret,klun,cname,ilen,ipos,.TRUE.) 
-     CYCLE
+     CYCLE SCAN_FILE
    ENDIF
+
    ii = ii + 1
    key%name = TRIM(cname)
 
+   !
+   ! Find the corresponding GRIB parameters
+   !
    CALL find_fa(cname,t)
 
    key%ggg = t%tab
@@ -211,6 +228,11 @@ IF( ( ( geo%nlon_e == 0 .AND. geo%nlat_e == 0 .AND.      &
 
    IF (lmakemean) THEN
      IF (lspectral .AND. lexists) THEN
+
+       IF ( do_spectral ) CALL setup_spectral(geo)
+       IF (.NOT.ALLOCATED(wrk))  ALLOCATE(wrk(nspec))
+       IF (.NOT.ALLOCATED(wrk2)) ALLOCATE(wrk2(nspec))
+
        CALL facile(iret,klun,t%cpar,t%flev,t%ctyp,wrk,lspectral)
        CALL espareord(1,nspec,wrk,wrk2,.TRUE.)
        CALL spg(wrk2,nspec,gpwrk,geo%nlon,geo%nlat)
@@ -218,7 +240,7 @@ IF( ( ( geo%nlon_e == 0 .AND. geo%nlat_e == 0 .AND.      &
        CALL facile(iret,klun,t%cpar,t%flev,t%ctyp,gpwrk,lspectral)
      ENDIF
 
-     CALL calc_fld_stat(geo%nlon,geo%nlat,gpwrk,xundef, &
+     CALL calc_fld_stat(geo%nlon,geo%nlat,gpwrk,rmisval, &
                         key%fmin,key%fmen,key%fmax,key%fstd,.TRUE.)
    ENDIF
 
@@ -246,6 +268,9 @@ IF( ( ( geo%nlon_e == 0 .AND. geo%nlat_e == 0 .AND.      &
 
  ! Clean
  IF ( issurfex ) DEALLOCATE(sfxname,sfxtype,idim1,idim2)
+ DEALLOCATE(gpwrk)
+ IF (ALLOCATED(wrk))  DEALLOCATE(wrk)
+ IF (ALLOCATED(wrk2)) DEALLOCATE(wrk2)
 
  RETURN
 
