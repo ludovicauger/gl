@@ -36,11 +36,9 @@ SUBROUTINE icing(par_ind,nreadkey,readkey,geo,allfld)
 
  TYPE(gribkey)  :: key
 
- 
- ! ---------------------------------------------------------------------------
-
  !
- write(*,*)'in to icing, ppp= ',readkey(par_ind)%ppp
+ ! ---------------------------------------------------------------------------
+ !
 
  key%ttt = 109
  key%tri = 000
@@ -83,12 +81,13 @@ SUBROUTINE icing(par_ind,nreadkey,readkey,geo,allfld)
 
  lwc(:,:,:) = lwc(:,:,:) * rho(:,:,:) * 1000._jprb * fact(:,:,:)
  icingind(:,:) = 0._jprb
+
+ do jk = 1,geo%nlev
  
- do jy = 1,geo%nlat
+    do jy = 1,geo%nlat
 
-    do jx = 1,geo%nlon
+       do jx = 1,geo%nlon
 
-       do jk = 1,geo%nlev
           if (t(jx,jy,jk).lt.273.15) then
              if (lwc(jx,jy,jk).gt.0.01 .and. icingind(jx,jy).lt.0.5_jprb) then
                 icingind(jx,jy) = 1._jprb
@@ -114,4 +113,3 @@ SUBROUTINE icing(par_ind,nreadkey,readkey,geo,allfld)
  RETURN
 
 END SUBROUTINE icing
-
