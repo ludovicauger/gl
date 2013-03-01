@@ -135,10 +135,6 @@ REAL, DIMENSION(KLON,1,KLEV+2), INTENT(INOUT)   :: PCIT  ! Pristine ice number
 LOGICAL,                  INTENT(IN)    :: OWARM ! Control of the rain formation
                                                  !  by slow warm microphysical
                                                  !         processes
-LOGICAL,                 INTENT(IN)        :: OLSMC ! Set cloud droplet number conc. 
-                                                    ! dependent on land/sea mask.
-LOGICAL,                 INTENT(IN)        :: OTOWNC! Set cloud droplet number conv.
-                                                    ! dependent on town mask.
 REAL, DIMENSION(KLON,1), INTENT(IN)        :: PSEA  ! Land sea mask
 REAL, DIMENSION(KLON,1), INTENT(IN)        :: PTOWN  ! Town mask
 REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PINPRR! Rain instant precip

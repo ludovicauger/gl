@@ -679,6 +679,8 @@ NAMPHY2=>{
   'YTKE_NL%NREQIN' => '-1,',
  },
  NAMPARAR=>{
+  'LOLSMC' => '.TRUE.,',
+  'LOTOWNC' => '.TRUE.,',
   'LOSEDIC' => '.TRUE.',
   'LOSIGMAS' => '.TRUE.,',
   'LOSUBG_COND' => '.TRUE.,',
