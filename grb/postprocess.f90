@@ -378,11 +378,20 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
 
      CASE(135)
  
-          !
-          ! Calculate icing index
-          !
+          IF ( readkey(j)%ttt == 200 ) THEN
 
-          CALL icing(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+            !
+            ! Calculate icing index
+            !
+
+            CALL icing(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+
+          ELSE
+
+            WRITE(6,*)'This level type not allowed for icing index',readkey(j)%ttt 
+            CALL abort
+
+          ENDIF
 
      CASE(76,58,181,201)
 
