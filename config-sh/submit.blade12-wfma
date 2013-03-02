@@ -111,14 +111,14 @@ $par_host1_job{'ZNPROCY'}       = 'export NPROCY='.$nprocy;
 		'Build_gmkpack');
 
 # Serial batch jobs on host1, this is the default one
-@serial_host1_list = ('default','RunBatodb','RunCanari','Prep_ini_surfex','Addsurf',
+@serial_host1_list = ('default','Bator','Canari','Prep_ini_surfex','Addsurf',
                 'RunInit','Listen4Postpp','Listen4Makegrib','Listen4Makegrib_fp',
 		'OI_main','gl_bd','Testbed_comp','FirstGuess','FetchOBS',
-                'Run_fldver_all','Fldver','AccuFldver','RunBlend',
+                'Run_fldver_all','Fldver','AccuFldver','Blend',
 		'Prepare_pgd_fa','Prepare_pgd_lfi');
 
 # Parallel batch jobs on host1
-@par_host1_list = ('Dfi','Forecast','Postpp','Postpp_all','e927_bd','RunScreening','RunMinim',
+@par_host1_list = ('Dfi','Forecast','Postpp','Postpp_all','e927_bd','Screening','Minim',
 		'4DVprolog','4DVtraj','4DVminim','4DVscreen','fph2l','fpl2h_fg','fpl2h_an');
 
 
@@ -129,10 +129,10 @@ $par_host1_job{'ZNPROCY'}       = 'export NPROCY='.$nprocy;
 #
 # Make task specific changes
 #
-$job_list{'RunScreening'}{'ZNPROCX'} = 'export NPROCX=1' ;
-$job_list{'RunScreening'}{'ZNPROCY'} = 'export NPROCY='.$nproc ;
-$job_list{'RunMinim'}{'ZNPROCX'}     = 'export NPROCX=1' ;
-$job_list{'RunMinim'}{'ZNPROCY'}     = 'export NPROCY='.$nproc ;
+$job_list{'Screening'}{'ZNPROCX'} = 'export NPROCX=1' ;
+$job_list{'Screening'}{'ZNPROCY'} = 'export NPROCY='.$nproc ;
+$job_list{'Minim'}{'ZNPROCX'}     = 'export NPROCX=1' ;
+$job_list{'Minim'}{'ZNPROCY'}     = 'export NPROCY='.$nproc ;
 
 # Makeup
 $job_list{'Makeup'}{'NODES'}         = "$submit_type -l nodes=1:ppn=$ntasks" ;

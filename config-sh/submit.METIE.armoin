@@ -52,12 +52,12 @@ $npools= $nprocx * $nprocy ;
 # Scalar jobs
 @scalar_list = ('Build_rootpack','Makeup',
                 'ClimateInter','Climate',
-                'RunInit','RunBatodb','Forecast_musc',
+                'Oulan','Bator','Forecast_musc',
                 'ifs2ald','hir2ald','Prep_ini_surfex','FirstGuess',
                 'Makegrib','Run_fldver');
 
 # Parallell jobs
-@par_list    = ('Dfi','Forecast','RunMinim','RunScreening','RunCanari','Postpp',
+@par_list    = ('Dfi','Forecast','Minim','Screening','Canari','Postpp',
                 '4DVprolog','4DVscreen','4DVminim','4DVtraj',
                 'TL_test','AD_test',
                 'fph2l','fpl2h_fg','fpl2h_an');
@@ -67,12 +67,12 @@ $npools= $nprocx * $nprocy ;
 $job_list{'Build_rootpack'}{'ZGMK_THREADS'}    = 'export GMK_THREADS=8';
 $job_list{'Makeup'}{'ZNPROC'}    = 'export NPROC=6';
 # Canari runs only on 1D decomposition
-$job_list{'RunCanari'}{'ZNPROCX'}         = 'export NPROCX=1';
-$job_list{'RunCanari'}{'ZNPROCY'}         = 'export NPROCY='.$nproc ;
-$job_list{'RunScreening'}{'ZNPROCX'}      = 'export NPROCX=1';
-$job_list{'RunScreening'}{'ZNPROCY'}      = 'export NPROCY='.$nproc ;
-$job_list{'RunMinim'}{'ZNPROCX'}          = 'export NPROCX=1';
-$job_list{'RunMinim'}{'ZNPROCY'}          = 'export NPROCY='.$nproc ;
+$job_list{'Canari'}{'ZNPROCX'}         = 'export NPROCX=1';
+$job_list{'Canari'}{'ZNPROCY'}         = 'export NPROCY='.$nproc ;
+$job_list{'Screening'}{'ZNPROCX'}      = 'export NPROCX=1';
+$job_list{'Screening'}{'ZNPROCY'}      = 'export NPROCY='.$nproc ;
+$job_list{'Minim'}{'ZNPROCX'}          = 'export NPROCX=1';
+$job_list{'Minim'}{'ZNPROCY'}          = 'export NPROCY='.$nproc ;
 
 
 

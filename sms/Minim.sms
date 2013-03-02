@@ -7,7 +7,7 @@ default.sms:  the default SMS container
 
  if [ -s $WRK/var_oper.dat -a $RUNNING_MODE == "operational" ] ; then
     date +"%%Y-%%m-%%d %%T" >> $HM_DATA/severe_warnings.txt
-    echo "Not enough observations for assimilation in RunMinim!" >>  $HM_DATA/severe_warnings.txt
+    echo "Not enough observations for assimilation in Minim!" >>  $HM_DATA/severe_warnings.txt
  else
     %TASK%
  fi

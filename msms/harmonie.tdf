@@ -173,11 +173,11 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
 if( ( &Env('ANAATMO','@EEE@') eq 'none' or &Env('ANAATMO','@EEE@') eq 'blending' ) and &Env('ANASURF','@EEE@') eq 'none' )
             edit _mSMS_skip 1
 endif
-            task RunInit
+            task Oulan 
             task Radar2bufr 
                complete ( ( $ENV{RADAR_OBS} eq '0' ) )
-            task RunBatodb 
-               trigger ( RunInit == complete and Radar2bufr == complete )
+            task Bator 
+               trigger ( Oulan == complete and Radar2bufr == complete )
                complete [ $ENV{RUNNING_MODE} eq 'research' ]
     if( '@EEE@' ne '-1' )
          endfamily # Mbr@EEE@
@@ -239,7 +239,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
             edit ENSMBR @EEE@
          family StartData
             task FirstGuess
-            task RunBatodb 
+            task Bator 
                complete [ $ENV{RUNNING_MODE} eq 'operational' ]
          endfamily
 
@@ -254,7 +254,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
     if( $ENV{HOST_MODEL} eq "ifs" and $ENV{SST} eq 'BOUNDARY' )
                task Interpol_ec_sst
     endif
-               task RunCanari
+               task Canari
     if( $ENV{HOST_MODEL} eq "ifs" and $ENV{SST} eq 'BOUNDARY' )
                   trigger ( Interpol_ec_sst == complete )
     endif
@@ -286,7 +286,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                              EKF_SURFEX_perturbations == complete ) 
       endif
       if( &Env('ANASURF','@EEE@') eq 'CANARI_OI_MAIN' )
-                  trigger ( RunCanari == complete )
+                  trigger ( Canari == complete )
                   task OI_main
       endif
                endfamily # Assim_SURFEX
@@ -300,12 +300,12 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                task Fetch_assim_data
     endif
     if( &Env('ANAATMO','@EEE@') eq '3DVAR' )
-               task RunScreening
+               task Screening
                   trigger ( Fetch_assim_data == complete )
-               task RunMinim
-                  trigger ( RunScreening == complete )
-               task RunBlend
-                  trigger ( RunMinim == complete )
+               task Minim
+                  trigger ( Screening == complete )
+               task Blend
+                  trigger ( Minim == complete )
     elsif( &Env('ANAATMO','@EEE@') eq '4DVAR' )
                task 4DVprolog
                   trigger ( Fetch_assim_data == complete )
@@ -336,7 +336,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
       if ( &Env('ANASURF','@EEE@') ne 'none' )
                   trigger ( ../AnSFC == complete and  ../Addsurf == complete )
       endif
-               task RunBlend
+               task Blend
                  trigger ( Blend_surf == complete ) 
     endif
             endfamily # AnUA
@@ -347,14 +347,14 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
       if ( $ENV{HOST_MODEL} eq "ifs" and $ENV{SST} eq "BOUNDARY" )
                task Interpol_ec_sst
       endif
-               task RunCanari
+               task Canari
       if ( $ENV{HOST_MODEL} eq "ifs" and $ENV{SST} eq "BOUNDARY" )
                   trigger ( Interpol_ec_sst == complete )
       endif
       if( $ENV{SURFACE} eq "surfex" )
                family Assim_SURFEX
                   complete [ &Env('ANASURF','@EEE@') ne 'CANARI_OI_MAIN' and &Env('ANASURF','@EEE@') ne 'CANARI_EKF_SURFEX' ]
-                  trigger ( RunCanari == complete )
+                  trigger ( Canari == complete )
         if( &Env('ANASURF','@EEE@') eq 'CANARI_EKF_SURFEX' )
                   task EKF_SURFEX
         endif

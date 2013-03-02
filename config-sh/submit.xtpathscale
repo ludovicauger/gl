@@ -47,13 +47,13 @@ $par_job{'ZMPPEXEC'} = 'export MPPEXEC="aprun -n 8"' ;
 @scalar_list = ('Build_rootpack','Build_gmkpack','Makeup','Make_gl',
                 'Make_monitor','Makegrib','Run_fldver','hir2ald',
                 'ald2aro','ClimateInter','Climate','FirstGuess',
-                'gl_bd','e927_bd','RunBlend','RunInit','odb2ascii',
-                'RunBatodb','Interpol_ec_sst',
+                'gl_bd','e927_bd','Blend','Oulan','odb2ascii',
+                'Bator','Interpol_ec_sst',
                 'Prepare_pgd_fa','Prepare_pgd_lfi','OI_main');
 
 # Parallell jobs
-@par_list    = ('Dfi','Forecast','Addsurf','Postpp','RunMinim',
-                'RunScreening','RunCanari','e927_bd','Prep_ini_surfex');
+@par_list    = ('Dfi','Forecast','Addsurf','Postpp','Minim',
+                'Screening','Canari','e927_bd','Prep_ini_surfex');
 
 %job_list    = () ;
 &build_list() ;
@@ -77,16 +77,16 @@ $job_list{'Climate'}{'WALLTIME'} =  $submit_type.' -l walltime=00:15:00';
 $job_list{'ClimateInter'}{'WALLTIME'} =  $submit_type.' -l walltime=00:05:00';
 # gl_bd
 $job_list{'gl_bd'}{'WALLTIME'} =  $submit_type.' -l walltime=00:10:00';
-# RunInit
-$job_list{'RunInit'}{'WALLTIME'} =  $submit_type.' -l walltime=00:05:00';
-# RunBatodb
-$job_list{'RunBatodb'}{'WALLTIME'} =  $submit_type.' -l walltime=00:05:00';
+# Oulan
+$job_list{'Oulan'}{'WALLTIME'} =  $submit_type.' -l walltime=00:05:00';
+# Bator
+$job_list{'Bator'}{'WALLTIME'} =  $submit_type.' -l walltime=00:05:00';
 # FirstGuess
 $job_list{'FirstGuess'}{'WALLTIME'} =  $submit_type.' -l walltime=00:05:00';
 # Interpol_ec_sst
 $job_list{'Interpol_ec_sst'}{'WALLTIME'} =  $submit_type.' -l walltime=00:05:00';
-# RunBlend
-$job_list{'RunBlend'}{'WALLTIME'} =  $submit_type.' -l walltime=00:05:00';
+# Blend
+$job_list{'Blend'}{'WALLTIME'} =  $submit_type.' -l walltime=00:05:00';
 # Run_fldver
 $job_list{'Run_fldver'}{'WALLTIME'} =  $submit_type.' -l walltime=00:05:00';
 # odb2ascii
@@ -131,40 +131,40 @@ $job_list{'Postpp'}{'ZNPROC'}   =  'export NPROC=2';
 $job_list{'Postpp'}{'ZMPPGL'} =  'export MPPGL="aprun -n 2"';
 $job_list{'Postpp'}{'ZMPPEXEC'} =  'export MPPEXEC="aprun -n 2"';
 
-# RunCanari
-$job_list{'RunCanari'}{'ZNPOOLS'} = 'export NPOOLS=24';
-$job_list{'RunCanari'}{'WALLTIME'} =  $submit_type.' -l walltime=00:02:00';
-$job_list{'RunCanari'}{'NODES'}    =  $submit_type.' -l mppwidth=8';
-$job_list{'RunCanari'}{'ZNPROC'}   =  'export NPROC=8';
-$job_list{'RunCanari'}{'ZNPROCX'}  =  'export NPROCX=1';
-$job_list{'RunCanari'}{'ZNPROCY'}  =  'export NPROCY=8';
-$job_list{'RunCanari'}{'ZMPPEXEC'} =  'export MPPEXEC="aprun -n 8 "';
+# Canari
+$job_list{'Canari'}{'ZNPOOLS'} = 'export NPOOLS=24';
+$job_list{'Canari'}{'WALLTIME'} =  $submit_type.' -l walltime=00:02:00';
+$job_list{'Canari'}{'NODES'}    =  $submit_type.' -l mppwidth=8';
+$job_list{'Canari'}{'ZNPROC'}   =  'export NPROC=8';
+$job_list{'Canari'}{'ZNPROCX'}  =  'export NPROCX=1';
+$job_list{'Canari'}{'ZNPROCY'}  =  'export NPROCY=8';
+$job_list{'Canari'}{'ZMPPEXEC'} =  'export MPPEXEC="aprun -n 8 "';
 
-# RunMinim
-$job_list{'RunMinim'}{'WALLTIME'} =  $submit_type.' -l walltime=00:05:00';
-$job_list{'RunMinim'}{'NODES'}    =  $submit_type.' -l mppwidth=24';
-$job_list{'RunMinim'}{'PPN'}      =  $submit_type.' -l mppnppn=1';
-$job_list{'RunMinim'}{'THREADS'}  =  $submit_type.' -l mppdepth=8';
-$job_list{'RunMinim'}{'ZNPROC'}   =  'export NPROC=24';
-$job_list{'RunMinim'}{'ZNPROCX'}  =  'export NPROCX=1';
-$job_list{'RunMinim'}{'ZNPROCY'}  =  'export NPROCY=24';
-$job_list{'RunMinim'}{'ZMPPEXEC'} =  'export MPPEXEC="aprun -cc cpu -ss -N 1 -d 8 -n 24"';
-$job_list{'RunMinim'}{'ZGOTO_NUM_THREADS'}  = 'export GOTO_NUM_THREADS=8';
-$job_list{'RunMinim'}{'ZPSC_OMP_AFFINITY'} = 'export PSC_OMP_AFFINITY=FALSE';
-$job_list{'RunMinim'}{'ZNPOOLS'}  =  'export NPOOLS=24';
+# Minim
+$job_list{'Minim'}{'WALLTIME'} =  $submit_type.' -l walltime=00:05:00';
+$job_list{'Minim'}{'NODES'}    =  $submit_type.' -l mppwidth=24';
+$job_list{'Minim'}{'PPN'}      =  $submit_type.' -l mppnppn=1';
+$job_list{'Minim'}{'THREADS'}  =  $submit_type.' -l mppdepth=8';
+$job_list{'Minim'}{'ZNPROC'}   =  'export NPROC=24';
+$job_list{'Minim'}{'ZNPROCX'}  =  'export NPROCX=1';
+$job_list{'Minim'}{'ZNPROCY'}  =  'export NPROCY=24';
+$job_list{'Minim'}{'ZMPPEXEC'} =  'export MPPEXEC="aprun -cc cpu -ss -N 1 -d 8 -n 24"';
+$job_list{'Minim'}{'ZGOTO_NUM_THREADS'}  = 'export GOTO_NUM_THREADS=8';
+$job_list{'Minim'}{'ZPSC_OMP_AFFINITY'} = 'export PSC_OMP_AFFINITY=FALSE';
+$job_list{'Minim'}{'ZNPOOLS'}  =  'export NPOOLS=24';
 
-# RunScreening
-$job_list{'RunScreening'}{'WALLTIME'} =  $submit_type.' -l walltime=00:05:00';
-$job_list{'RunScreening'}{'NODES'}    =  $submit_type.' -l mppwidth=24';
-$job_list{'RunScreening'}{'PPN'}      =  $submit_type.' -l mppnppn=1';
-$job_list{'RunScreening'}{'THREADS'}  =  $submit_type.' -l mppdepth=8';
-$job_list{'RunScreening'}{'ZNPROC'}   =  'export NPROC=24';
-$job_list{'RunScreening'}{'ZNPROCX'}  =  'export NPROCX=1';
-$job_list{'RunScreening'}{'ZNPROCY'}  =  'export NPROCY=24';
-$job_list{'RunScreening'}{'ZMPPEXEC'} =  'export MPPEXEC="aprun -cc cpu -ss -N 1 -d 8 -n 24"';
-$job_list{'RunScreening'}{'ZGOTO_NUM_THREADS'}  = 'export GOTO_NUM_THREADS=8';
-$job_list{'RunScreening'}{'ZPSC_OMP_AFFINITY'} = 'export PSC_OMP_AFFINITY=FALSE';
-$job_list{'RunScreening'}{'ZNPOOLS'} = 'export NPOOLS=24';
+# Screening
+$job_list{'Screening'}{'WALLTIME'} =  $submit_type.' -l walltime=00:05:00';
+$job_list{'Screening'}{'NODES'}    =  $submit_type.' -l mppwidth=24';
+$job_list{'Screening'}{'PPN'}      =  $submit_type.' -l mppnppn=1';
+$job_list{'Screening'}{'THREADS'}  =  $submit_type.' -l mppdepth=8';
+$job_list{'Screening'}{'ZNPROC'}   =  'export NPROC=24';
+$job_list{'Screening'}{'ZNPROCX'}  =  'export NPROCX=1';
+$job_list{'Screening'}{'ZNPROCY'}  =  'export NPROCY=24';
+$job_list{'Screening'}{'ZMPPEXEC'} =  'export MPPEXEC="aprun -cc cpu -ss -N 1 -d 8 -n 24"';
+$job_list{'Screening'}{'ZGOTO_NUM_THREADS'}  = 'export GOTO_NUM_THREADS=8';
+$job_list{'Screening'}{'ZPSC_OMP_AFFINITY'} = 'export PSC_OMP_AFFINITY=FALSE';
+$job_list{'Screening'}{'ZNPOOLS'} = 'export NPOOLS=24';
 
 $ZMPPGL  = $ZMPPGL;
 

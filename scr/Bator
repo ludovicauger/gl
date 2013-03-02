@@ -133,7 +133,7 @@ if [ "$1" = VAR ]; then
 elif [ "$1" = CANARI -o "$1" = CANARI_OI_MAIN -o "$1" = CANARI_EKF_SURFEX ]; then
  LVAR=F
 else
- echo "Unknown option in RunBatodb"
+ echo "Unknown option in Bator script"
  exit 1
 fi
 

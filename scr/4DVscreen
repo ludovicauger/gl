@@ -61,7 +61,7 @@ export ODB_CCMA_TSLOTS=7
 #--merge the ODB sub-bases i.e. create an
 #  ECMA virtual base
 export d_DB=$WRK/odb
-$HM_LIB/scr/RunMerge_4d -s SCREENING
+$HM_LIB/scr/Merge_4d -s SCREENING
 
 #--- Declare Local vars
 typeset d_DB

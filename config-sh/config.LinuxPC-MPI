@@ -21,6 +21,7 @@ export GRIB_API_LIB="-L$GRIB_API/lib -lgrib_api_f90 -lgrib_api"
 export GRIB_API_INCLUDE=-I$GRIB_API/include
 export AUXLIBS=$HOME/auxlibs            # directory for auxiliary libraries
 export BUFRTAB_DIR=$AUXLIBS/bufrtables	# directory with BUFR tables
+export BUFR_TABLES=$AUXLIBS/bufrtables/ # directory with BUFR tables
 
 # GMKPACK, normally only the location of the ROOTPACK should be changed
 export ROOTPACK=$HM_DATA/../rootpack

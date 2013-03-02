@@ -57,7 +57,7 @@ InitDir ${d_DB} ${d_DBMERGE}
 
 #--- Merge the ODB sub-bases i.e. create an
 #    ECMA virtual base if no 3dvar
-RunMerge -d ${d_DBMERGE} -t "$types_BASE_can" -s 1
+Merge -d ${d_DBMERGE} -t "$types_BASE_can" -s 1
 
 InitDir ${d_DBMERGE} ${d_DBCAN}
 

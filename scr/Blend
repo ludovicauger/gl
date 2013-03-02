@@ -11,7 +11,7 @@ trap "Trapbody $WDIR ; exit 1" 0
 
 #
 # Blending of different files
-# RunBlend FILE1 FILE2 OUTPUTFILE
+# Blend FILE1 FILE2 OUTPUTFILE
 # FILE1: File which from we should take main model state
 # FILE2: File which from we should take cloud fields, TKE, ...
 #

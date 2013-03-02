@@ -67,11 +67,11 @@ $par_job{'ZMPPEXEC'}      = 'export MPPEXEC="mpirun -np '.$nproc.'"' ;
 # Jobs deviating from default has to be defined as well
 #
 
-@scalar_list = ('default','RunBatodb','RunCanari','Prep_ini_surfex',
+@scalar_list = ('default','Bator','Canari','Prep_ini_surfex',
                 'gl_bd');
 @par_list    = ('Forecast','Postpp','e927_bd','FirstGuess',
                 'Dfi',
-                'RunScreening','RunMinim','Build_rootpack');
+                'Screening','Minim','Build_rootpack');
 
 # Define and fill the job list.
 %job_list    = () ;
@@ -107,9 +107,9 @@ $job_list{'Build_rootpack'}{'WALLTIME'} =  $submit_type.'-W 24:00';
 $job_list{'Build_rootpack'}{'NODES'}    =  $submit_type.'-n '.$ngmk_threads ;
 $job_list{'Build_rootpack'}{'ZGMK_THREADS'} =  'export GMK_THREADS='.$ngmk_threads;
 
-# RunBatodb/RunCanari
-$job_list{'RunBatodb'}{'ZNPOOLS'} = 'export NPOOLS='.$npools ;
-$job_list{'RunCanari'}{'ZNPOOLS'} = 'export NPOOLS='.$npools ;
+# Bator/Canari
+$job_list{'Bator'}{'ZNPOOLS'} = 'export NPOOLS='.$npools ;
+$job_list{'Canari'}{'ZNPOOLS'} = 'export NPOOLS='.$npools ;
 
 
 

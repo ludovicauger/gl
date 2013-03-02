@@ -69,9 +69,9 @@ endif
 
          family Observations
             trigger ( Prepare_cycle == complete )
-            task RunInit 
-            task RunBatodb 
-               trigger ( ../Climate == complete and RunInit == complete )
+            task Oulan 
+            task Bator 
+               trigger ( ../Climate == complete and Oulan == complete )
          endfamily # Observations
 
       endfamily # Hour
@@ -131,10 +131,10 @@ endif
 
             family AnUA
                task Fetch_assim_data
-               task RunScreening
+               task Screening
                   trigger ( Fetch_assim_data == complete and ../Addsurf == complete )
-               task RunMinim
-                  trigger ( RunScreening == complete )
+               task Minim
+                  trigger ( Screening == complete )
             endfamily # AnUA
          endfamily # Analysis
 

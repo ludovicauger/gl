@@ -48,9 +48,9 @@ SEARCH : while ( <FILE> ) {
    }
   } ;
 
-  if ( $_ =~/NAME=(.*)RunMinim\.((\d){1,})/ ) {
+  if ( $_ =~/NAME=(.*)Minim\.((\d){1,})/ ) {
    if ( $2 > $runminim_cnt ) {
-    print "Start scan minim from RunMinim.$2 \n";
+    print "Start scan minim from Minim.$2 \n";
     &scan_minim ;
     print "Complete scan minim \n\n";
     $runminim_cnt = $2 ;

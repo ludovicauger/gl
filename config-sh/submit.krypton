@@ -70,15 +70,15 @@ $par_job{'ZNPROCY'}         = 'export NPROCY='.$nprocy ;
                 'ClimateInter','Climate','ClimateLowres',
                 'Build_rootpack','Build_pack',
                 'Build_master','Build_others',
-                'Prep_ini_surfex','RunBatodb',
-                'RunBlend','Archive_mars','OI_main','Addsurf',
+                'Prep_ini_surfex','Bator',
+                'Blend','Archive_mars','OI_main','Addsurf',
                 'gl_bd','e927_bd',
                 'Fldver','AccuFldver','PlotFldver',
                 'Prepare_pgd_fa','Prepare_pgd_lfi',
-                'RunInit','odb2ascii');
+                'Oulan','odb2ascii');
 
 # Parallell jobs
-@par_list    = ('Dfi','Forecast','RunMinim','RunScreening','RunCanari','Postpp',
+@par_list    = ('Dfi','Forecast','Minim','Screening','Canari','Postpp',
                 '4DVprolog','4DVscreen','4DVminim','4DVtraj',
                 'TL_test','AD_test',
                 'fph2l','fpl2h_fg','fpl2h_an');
@@ -107,12 +107,12 @@ $job_list{'Prep_ini_surfex'}{'WALLTIME'} = $submit_type.'  -t 2:00:00';
 $job_list{'Archive_mars'}{'WALLTIME'}    = $submit_type.'  -t 1:00:00';
 
 # Canari runs only on 1D decomposition
-$job_list{'RunCanari'}{'ZNPROCX'}         = 'export NPROCX=1';
-$job_list{'RunCanari'}{'ZNPROCY'}         = 'export NPROCY='.$nproc ;
-$job_list{'RunScreening'}{'ZNPROCX'}      = 'export NPROCX=1';
-$job_list{'RunScreening'}{'ZNPROCY'}      = 'export NPROCY='.$nproc ;
-$job_list{'RunMinim'}{'ZNPROCX'}          = 'export NPROCX=1';
-$job_list{'RunMinim'}{'ZNPROCY'}          = 'export NPROCY='.$nproc ;
+$job_list{'Canari'}{'ZNPROCX'}         = 'export NPROCX=1';
+$job_list{'Canari'}{'ZNPROCY'}         = 'export NPROCY='.$nproc ;
+$job_list{'Screening'}{'ZNPROCX'}      = 'export NPROCX=1';
+$job_list{'Screening'}{'ZNPROCY'}      = 'export NPROCY='.$nproc ;
+$job_list{'Minim'}{'ZNPROCX'}          = 'export NPROCX=1';
+$job_list{'Minim'}{'ZNPROCY'}          = 'export NPROCY='.$nproc ;
 
 # Addsurf
 $job_list{'Addsurf'}{'ZMPPEXEC'}          = '' ;

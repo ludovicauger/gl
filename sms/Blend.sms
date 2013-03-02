@@ -20,7 +20,7 @@ default.sms:  the default SMS container
 
     if [ -s $WRK/var_oper.dat -a $RUNNING_MODE == "operational" ] ; then
        date +"%%Y-%%m-%%d %%T" >> $HM_DATA/severe_warnings.txt
-       echo "Not enough observations for assimilation. No files produced for RunBlend!" >>  $HM_DATA/severe_warnings.txt
+       echo "Not enough observations for assimilation. No files produced for Blend!" >>  $HM_DATA/severe_warnings.txt
        RUNTHIS=0
     fi
 
@@ -38,7 +38,7 @@ default.sms:  the default SMS container
  fi
 
  if [ $RUNTHIS -eq 1 ] ; then
-   RunBlend $FILE1 $FILE2 $FILE3
+   Blend $FILE1 $FILE2 $FILE3
 
    # Change pointers
    ln -sf $FG_POINTER $WRK/first_guess

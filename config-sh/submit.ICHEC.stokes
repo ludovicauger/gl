@@ -79,15 +79,15 @@ $par_job{'ZMPPEXEC'}        = 'export MPPEXEC="/usr/bin/mpiexec -n '.$nproc.' "'
 @scalar_list = ('Makegrib','Run_fldver',
                 'ClimateInter','Climate','ClimateLowres',
                 'Build_rootpack','Build_pack',
-                'Prep_ini_surfex','RunBatodb',
-                'RunBlend','Archive_mars','OI_main','Addsurf',
+                'Prep_ini_surfex','Bator',
+                'Blend','Archive_mars','OI_main','Addsurf',
                 'gl_bd','e927_bd',
                 'Fldver','AccuFldver','PlotFldver',
                 'Prepare_pgd_fa','Prepare_pgd_lfi',
-                'RunInit','odb2ascii');
+                'Oulan','odb2ascii');
 
 # Parallell jobs
-@par_list    = ('Dfi','Forecast','RunMinim','RunScreening','RunCanari','Postpp',
+@par_list    = ('Dfi','Forecast','Minim','Screening','Canari','Postpp',
                 '4DVprolog','4DVscreen','4DVminim','4DVtraj',
                 'TL_test','AD_test',
                 'fph2l','fpl2h_fg','fpl2h_an');
@@ -101,10 +101,10 @@ $par_job{'ZMPPEXEC'}        = 'export MPPEXEC="/usr/bin/mpiexec -n '.$nproc.' "'
 #
 
 $job_list{'Build_rootpack'}{'ZGMK_THREADS'}    = 'export GMK_THREADS=6';
-$job_list{'RunBatodb'}{'ZNPOOLS'} = 'export NPOOLS='.$npools ;
-$job_list{'RunCanari'}{'ZNPOOLS'} = 'export NPOOLS='.$npools ;
-$job_list{'RunMinim'}{'ZNPOOLS'} = 'export NPOOLS='.$npools ;
-$job_list{'RunScreening'}{'ZNPOOLS'} = 'export NPOOLS='.$npools ;
+$job_list{'Bator'}{'ZNPOOLS'} = 'export NPOOLS='.$npools ;
+$job_list{'Canari'}{'ZNPOOLS'} = 'export NPOOLS='.$npools ;
+$job_list{'Minim'}{'ZNPOOLS'} = 'export NPOOLS='.$npools ;
+$job_list{'Screening'}{'ZNPOOLS'} = 'export NPOOLS='.$npools ;
 
 $job_list{'Postpp'}{'WALLTIME'} =          $submit_type.' -l walltime=00:10:00';
 $job_list{'Postpp'}{'NODES'}    = $submit_type.' -l nodes=1:ppn='.$ntasks ;
@@ -113,15 +113,15 @@ $job_list{'Postpp'}{'ZNPROCX'}  = 'export NPROCX=3' ;
 $job_list{'Postpp'}{'ZNPROCY'}  = 'export NPROCY=4';
 $job_list{'Postpp'}{'ZMPPEXEC'} = 'export MPPEXEC="/usr/bin/mpiexec -n 12 "' ;
 
-$job_list{'RunCanari'}{'WALLTIME'} =          $submit_type.' -l walltime=00:10:00';
+$job_list{'Canari'}{'WALLTIME'} =          $submit_type.' -l walltime=00:10:00';
 
 # Canari runs only on 1D decomposition
-$job_list{'RunCanari'}{'ZNPROCX'}         = 'export NPROCX=1';
-$job_list{'RunCanari'}{'ZNPROCY'}         = 'export NPROCY='.$nproc ;
-$job_list{'RunScreening'}{'ZNPROCX'}      = 'export NPROCX=1';
-$job_list{'RunScreening'}{'ZNPROCY'}      = 'export NPROCY='.$nproc ;
-$job_list{'RunMinim'}{'ZNPROCX'}          = 'export NPROCX=1';
-$job_list{'RunMinim'}{'ZNPROCY'}          = 'export NPROCY='.$nproc ;
+$job_list{'Canari'}{'ZNPROCX'}         = 'export NPROCX=1';
+$job_list{'Canari'}{'ZNPROCY'}         = 'export NPROCY='.$nproc ;
+$job_list{'Screening'}{'ZNPROCX'}      = 'export NPROCX=1';
+$job_list{'Screening'}{'ZNPROCY'}      = 'export NPROCY='.$nproc ;
+$job_list{'Minim'}{'ZNPROCX'}          = 'export NPROCX=1';
+$job_list{'Minim'}{'ZNPROCY'}          = 'export NPROCY='.$nproc ;
 
 ##########################
 # End of user definitions

@@ -223,7 +223,7 @@ fi # Check on f_JBCV, f_JBBAL, JBDIR
 # Observations file
 #---------------------------------------------------
 # FORMAT, it might be "BUFR" or "OBSOUL"
-# OBSOUL is not handled in RunInit
+# OBSOUL is not handled in oulan
 OFORMAT="BUFR"
 
 #---------------------------------------------------

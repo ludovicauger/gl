@@ -15,7 +15,7 @@ default.sms:  the default SMS container
    # Create the ODB
    NPOOLS=${NPOOLS-$NPROC}
    export NPOOLS
-   RunBatodb
+   Bator
  fi 
 
 %include <end.h>
