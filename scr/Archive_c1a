@@ -88,8 +88,8 @@ fi
 
 # Archive forecasts
 FCFILES=`ls -1 ICMSH${CNMEXP}+*`
-if [ $SURFACE = "surfex" -a $SURFEXOUTPUT != "none" ] ; then
-   FCFILES=`ls -1 $FCFILES AROMOUT_.*`
+if [ $SURFACE = "surfex" -a $SURFEXOUTPUT != "none" -a $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
+   FCFILES=`ls -1 ICMSH${CNMEXP}+* AROMOUT_.*`
 fi
 
 for F in $FCFILES ; do

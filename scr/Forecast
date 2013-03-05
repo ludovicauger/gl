@@ -90,8 +90,21 @@ if [ $SURFACE == "surfex" -a $SURFEXOUTPUT != "none" ] ; then
  SFXLIST=$( perl -S Output_freq.pl SFXLIST )
  for FF in $SFXLIST; do
   IIII=`perl -e "printf('%4.4i', '$FF')"`
-  ln -sf $WRK/AROMOUT_.${IIII}.lfi AROMOUT_.${IIII}.lfi
+  if [ $SURFEX_OUTPUT_FORMAT == "lfi" ] ; then
+    ln -sf $WRK/AROMOUT_.${IIII}.lfi AROMOUT_.${IIII}.lfi
+  else
+    ln -sf $WRK/${CFPATH}${CNMEXP}"+"$IIII.sfx ${CFPATH}${CNMEXP}"+"$IIII.sfx
+  fi
  done
+
+ # Surfex output format
+ if [ $SURFEX_OUTPUT_FORMAT == "lfi" ] ; then
+   LFMWRIT=.TRUE.
+   LFMREAD=.TRUE.
+ else
+   LFMWRIT=.FALSE.
+   LFMREAD=.FALSE.
+ fi
 fi
 
 # Frequency of AROME radiation call in time steps (15 min)
@@ -145,6 +158,8 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/LDIVONLY=LDIVONLY/LDIVONLY=$LDIVONLY/g" \
     -e "s/NFRPOS=NFRPOS/NFRPOS=$PF_OUT/g" \
     -e "s/NFPOS=NFPOS/NFPOS=$NFPOS/g" \
+    -e "s/=LFMWRIT/=$LFMWRIT/g" \
+    -e "s/=LFMREAD/=$LFMREAD/g" \
     $NAMELIST > fort.4
 
 if [ $INLINE_FULLPOS == "yes" ]; then       # selective namelists
@@ -159,9 +174,15 @@ if [ $SURFACE = "surfex" ] ; then
    Get_namelist sfx_forecast $WRK/$WDIR/EXSEG1.nam
 
    # Copy the surfex file
-   cp $WRK/fc_start_sfx TEST.lfi
-   cp $CLIMDIR/PGD.lfi .
+   if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
+     cp $WRK/fc_start_sfx TEST.lfi
+     cp $CLIMDIR/PGD.lfi .
+   else
+     ln -s $WRK/fc_start_sfx ICMSH${CNMEXP}INIT.sfx
+   fi
+
    ln -sf $HM_CLDATA/PGD/*.bin .
+
 fi
 
 # Link RRTM files

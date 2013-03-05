@@ -94,6 +94,14 @@ else
   cp ecoclimap*.bin $ECODIR/. || exit
 fi
 
+if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
+ NIMAX=$NDLUXG
+ NJMAX=$NDGUXG
+else
+ NIMAX=$NLON
+ NJMAX=$NLAT
+fi
+
 
 # Create a namelist needed for PGD generation.
 NAMELIST=$WRK/$WDIR/namelist_sfx_pgd
@@ -101,6 +109,8 @@ Get_namelist sfx_pgd $NAMELIST
 sed -e "s/CSURF_FILETYPE=CSURF_FILETYPE/CSURF_FILETYPE=\"$CSURF_FILETYPE\"/" \
     -e "s/CPGDFILE=CPGDFILE/CPGDFILE=\"$CPGDFILE\"/" \
     -e "s/YCOVER=YCOVER/YCOVER=\"$YCOVER\"/" \
+    -e "s/=NIMAX/=$NIMAX/g" \
+    -e "s/=NJMAX/=$NJMAX/g" \
     $NAMELIST > OPTIONS.nam
 
 Cat_logs OPTIONS.nam

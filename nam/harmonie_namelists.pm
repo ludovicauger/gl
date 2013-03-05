@@ -1168,6 +1168,10 @@ NAMPHY2=>{
  NAMXFU=>{
   'LXSOIL' => '.FALSE.,',
  },
+ NAMPHMSE=>{
+  'LFMREAD' => 'LFMREAD',
+  'LFMWRIT' => 'LFMWRIT',
+ },
 );
  
 # DDH
@@ -1317,6 +1321,10 @@ NAMPHY2=>{
    'FPLAT0' => "$ENV{LAT0},",
    'FPLON0' => "$ENV{LON0},",
    'LFPDISTRIB' => '.TRUE.,',
+ },
+ NAMPHMSE=>{
+  'LFMREAD' => '.TRUE.,',
+  'LFMWRIT' => 'LFMWRIT',
  },
 );
  

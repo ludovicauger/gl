@@ -105,7 +105,12 @@ if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF != none ] ; then
    if [ $SURFACE = "surfex" ] ; then
 
       adir=$( ArchDir $ARCHIVE_ROOT $FGYY $FGMM $FGDD $FGHH )
-      FGS=$adir/AROMOUT_.${LLL}.lfi
+     
+      if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
+        FGS=$adir/AROMOUT_.${LLL}.lfi
+      else
+        FGS=$adir/ICMSH${CNMEXP}+$LLL.sfx
+      fi
 
       if [ "$FIRST_FGS" -a $DTG -eq $DTGBEG ] ; then
          # Redefine FGS if given by user

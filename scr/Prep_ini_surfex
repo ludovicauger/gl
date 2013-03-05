@@ -137,8 +137,10 @@ else
 
       # Input geometry for fullpos
       ln -sf $CLIMDIR/m$CM Const.Clim
-      NLON=$NDLUXG
-      NLAT=$NDGUXG
+      if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
+        NLON=$NDLUXG
+        NLAT=$NDGUXG
+      fi
    fi
 
    $MPPGL $BINDIR/gl_grib_api -lbc $HOST_MODEL $INFILE -o ICMSH${CNMEXP}INIT -s -n naminterp || exit
@@ -187,6 +189,12 @@ else
      LNHDYN='.FALSE.'
   fi
 
+  if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
+    LFMWRIT=.TRUE.
+  else
+    LFMWRIT=.FALSE.
+  fi
+
   sed -e "s/NBPROC/${NPROC}/g"  \
       -e "s/NPROCX/${NPROCX}/g" \
       -e "s/NPROCY/${NPROCY}/g" \
@@ -197,6 +205,7 @@ else
       -e "s/LNHDYN=LNHDYN/LNHDYN=${LNHDYN}/g" \
       -e "s/NLON=NLON/NLON=${NLON}/g" \
       -e "s/NLAT=NLAT/NLAT=${NLAT}/g" \
+      -e "s/=LFMWRIT/=${LFMWRIT}/g" \
       $NAMELIST > fort.4
 
   Cat_logs fort.4
@@ -211,10 +220,15 @@ else
 fi
 
 
-mv SURFXINI.lfi $ARCHIVE/SURFXINI.lfi
-ln -sf $ARCHIVE/SURFXINI.lfi $OUTFILE
-# Set the initial file for EKF to the initial SURFEX file
-ln -sf $ARCHIVE/SURFXINI.lfi $ARCHIVE/PREP_init.lfi
+if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
+  mv SURFXINI.lfi $ARCHIVE/SURFXINI.lfi
+  ln -sf $ARCHIVE/SURFXINI.lfi $OUTFILE
+  # Set the initial file for EKF to the initial SURFEX file
+  ln -sf $ARCHIVE/SURFXINI.lfi $ARCHIVE/PREP_init.lfi
+else
+  mv PF${CNMEXP}000+0000.sfx $ARCHIVE/.
+  ln -sf $ARCHIVE/PF${CNMEXP}000+0000.sfx $OUTFILE
+fi
    
 #
 # normal exit

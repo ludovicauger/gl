@@ -129,7 +129,11 @@ while [ "$FC_STEP" -le "$listenhour" ] ; do
               FILE=$WRK/ICMSH${CNMEXP}+$FC_STEP4
             ;;
             "sfx")
-              FILE=$WRK/AROMOUT_.${FC_STEP4}.lfi
+              if [ $SURFEX_OUTPUT_FORMAT == "lfi" ] ; then
+                FILE=$WRK/AROMOUT_.${FC_STEP4}.lfi
+              else
+                FILE=$WRK/ICMSH${CNMEXP}+$FC_STEP4.sfx
+              fi
             ;;
             "fp")
               FILE=$WRK/PF${CNMEXP}${DOMAIN}+${FC_STEP4}

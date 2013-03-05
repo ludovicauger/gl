@@ -34,9 +34,13 @@ else
   ln -sf $WRK/ELSCFHARMALBC000 SST_SIC
 fi
 
-# Copy first guess for surfex to SURFXINI.lfi. 
+# Copy first guess for surfex to PREP.
 # SURFEX need full file because it corrects with increments
-cp $WRK/first_guess_sfx PREP.lfi
+if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
+  cp $WRK/first_guess_sfx PREP.lfi
+else
+  cp $WRK/first_guess_sfx PREP.fa
+fi
 
 # Climate file
 MM=$( mandtg -month $DTG )
@@ -69,11 +73,19 @@ else
   LEXTRAP_NATURE=.TRUE.
 fi
 
+# Surfex output format
+if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
+  CSURF_FILETYPE="LFI   "
+else
+  CSURF_FILETYPE="FA    "
+fi
+
 NAMELIST=$WRK/$WDIR/namelist_sfx_oi_main
 Get_namelist sfx_oi_main $NAMELIST
 sed -e "s/=LAROME/=$LAROME/" \
     -e "s/=LECSST/=$LECSST/" \
     -e "s/=LAESNM/=$LAESNM/" \
+    -e "s/=CSURF_FILETYPE/=\"$CSURF_FILETYPE\"/" \
     -e "s/=LEXTRAP_NATURE/=$LEXTRAP_NATURE/" \
     $NAMELIST > OPTIONS.nam
 

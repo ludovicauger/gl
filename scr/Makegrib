@@ -167,7 +167,11 @@ elif [ $GTYPE = "fp" ] ; then
 
 # Historic SURFEX files
 elif [ $GTYPE = "sfx" ] ; then
-  S=AROMOUT_.$FFFF.lfi             # Surfex file
+  if [ $SURFEX_OUTPUT_FORMAT == "lfi" ] ; then
+    S=AROMOUT_.$FFFF.lfi
+  else
+    S=ICMSH${CNMEXP}+$FFFF.sfx
+  fi
   GSFX=fc${DTG}+${FG}grib_sfx      # Surfex GRIB file
   $MPPGL $BINDIR/gl -p $ARCHIVE/$S -o $ARCHIVE/$GSFX -s -n namelist_makegrib${MG}_sfx  || exit
 

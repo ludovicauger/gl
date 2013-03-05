@@ -59,8 +59,8 @@
  NAM_CONF_PROJ_GRID=>{
    XLATCEN       => $ENV{LATC},
    XLONCEN       => $ENV{LONC},
-   NIMAX         => $ENV{NDLUXG},
-   NJMAX         => $ENV{NDGUXG},
+   NIMAX         => NIMAX,
+   NJMAX         => NJMAX,
    XDX           => $ENV{GSIZE}, 
    XDY           => $ENV{GSIZE},
  },
@@ -244,7 +244,7 @@
 
 %oi_main=(
  NAM_IO_OFFLINE=>{
-   CSURF_FILETYPE       => '"LFI   ",',
+   CSURF_FILETYPE       => 'CSURF_FILETYPE,',
  },
  NAM_NACVEG=>{
    NECHGU      => '3,',
