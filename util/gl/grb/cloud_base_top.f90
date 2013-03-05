@@ -38,7 +38,6 @@ SUBROUTINE cloud_base_top(par_ind,nreadkey,readkey,geo,allfld)
  ! ---------------------------------------------------------------------------
 
  !
- write(*,*)'in to cloud_base_top, ppp= ',readkey(par_ind)%ppp
 
  key%ttt = 109
  key%tri = 000
@@ -94,7 +93,7 @@ SUBROUTINE cloud_base_top(par_ind,nreadkey,readkey,geo,allfld)
           
        enddo
 
-       if(readkey(par_ind)%ppp == 235 .or. readkey(par_ind)%ppp == 77)then
+       if(readkey(par_ind)%ppp == 186 .or. readkey(par_ind)%ppp == 133)then
 
           jk = geo%nlev
 
@@ -110,7 +109,7 @@ SUBROUTINE cloud_base_top(par_ind,nreadkey,readkey,geo,allfld)
 
        endif
 
-       if(readkey(par_ind)%ppp == 236)then
+       if(readkey(par_ind)%ppp == 187)then
 
           jk = 1
 

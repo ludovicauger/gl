@@ -378,7 +378,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
 
      CASE(135)
  
-          IF ( readkey(j)%ttt == 200 ) THEN
+          IF ( readkey(j)%ttt == 105 ) THEN
 
             !
             ! Calculate icing index
@@ -510,6 +510,22 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
            allfld(:,:,j) = rmisval
            WRITE(6,*)'Missing U or V for wind gust',u_ind,v_ind
         ENDIF
+
+     END IF
+
+     !
+     ! Fog
+     !
+     IF (  readkey(j)%ppp == 71 .AND.   &
+           readkey(j)%lll == 2   .AND.   &
+           readkey(j)%ttt == 105      ) THEN
+
+           inkey%ppp = 71
+           inkey%lll = outgeo%nlev
+           inkey%ttt = 109
+
+           CALL soft_check_key(inkey,readkey,nreadkey)
+           IF ( inkey%pos /= -1 ) allfld(:,:,j) = allfld(:,:,inkey%pos)
 
      END IF
 
