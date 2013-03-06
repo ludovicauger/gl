@@ -767,6 +767,19 @@ MODULE griblist
 
        glist%geo%arakawa = 'A'
 
+ 
+    CASE(88)
+ 
+       IF (isec1(22) == 150 .AND. isec1(3) > 0 )  THEN
+ 
+         !
+         ! GLAMEPS general output
+         !
+
+         glist%geo%arakawa = 'A'
+
+       ENDIF
+ 
     CASE(98)
  
         !
