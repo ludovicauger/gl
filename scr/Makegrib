@@ -104,10 +104,10 @@ cat > namelist_makegrib${MG}_pf << EOF
  outkey%mn=00,
  outkey%ff=$FF,
  time_unit=$time_unit
- PPPKEY(1:1)%ppp =  61,184,
- PPPKEY(1:1)%ttt = 105,105,
- PPPKEY(1:1)%lll =   0,  0,
- PPPKEY(1:1)%tri =   4,  4,
+ PPPKEY(1:2)%ppp =  61,184,
+ PPPKEY(1:2)%ttt = 105,105,
+ PPPKEY(1:2)%lll =   0,  0,
+ PPPKEY(1:2)%tri =   4,  4,
 /
 EOF
 
