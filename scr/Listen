@@ -37,7 +37,6 @@ FILETYPES="his"
 #########################################################
 #########################################################
 
-set +x
 # Starttime. Seconds since 1970
 starttime=`date +%s` 
 echo "Starting SMSMETER at `date` based on signals from $signalfile"
@@ -188,7 +187,7 @@ while [ "$FC_STEP" -le "$listenhour" ] ; do
               fi
               # Files that should be post-processed from the historic files
               # You need historic files for this
-              if [ "$POSTP" == "yes" ]; then
+              if [ "$OFFLINE_POSTP" == "yes" ]; then
                 for POST_STEP_LOOP in $POSTLIST; do
                   # Only process this step if in POSTLIST
                   if [ "$POST_STEP_LOOP" -eq "$FC_STEP_LOOP" ]; then

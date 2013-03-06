@@ -79,3 +79,4 @@ EXP=%EXP%		export EXP
 export SMSPARENT SMSGRANDPARENT
 SMSPARENT=$( perl -e "@_=split('/','$SMSNAME');"'print $_[$#_-1]' )
 SMSGRANDPARENT=$( perl -e "@_=split('/','$SMSNAME');"'print $_[$#_-2]' )
+export FORGIVE_ME=0

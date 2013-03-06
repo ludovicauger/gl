@@ -7,7 +7,7 @@ cd $WRK
 WDIR=`hostname`$$
 Workdir $WDIR
 
-trap "Trapbody $WDIR ; exit 1" 0
+trap "Trapbody $WDIR " 0
 
 d_CANARI=$WRK/$WDIR
 
@@ -37,7 +37,6 @@ d_CANARI=$WRK/$WDIR
 #   Globals: ...
 #-----------------------------------------------------------
 
-set -x
 
 . include.ass
 

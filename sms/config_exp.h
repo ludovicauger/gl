@@ -67,7 +67,7 @@ LL=${LL-06}                             # Forecast length   [h]
 
 # **** High level forecast options ****
 DYNAMICS="nh"                           # Hydrostatic or non-hydrostatic dynamics (h|nh)
-PHYSICS="arome"                         # Main model physics flag (aladin|arome|alaro|hirald)
+PHYSICS="arome"                         # Main model physics flag (arome|alaro)
 SURFACE="surfex"                        # Surface flag (old_surface|surfex)
 DFI="none"                              # Digital filter initialization (idfi|fdfi|none)
                                         # idfi : Incremental dfi
@@ -75,16 +75,12 @@ DFI="none"                              # Digital filter initialization (idfi|fd
                                         # none : No initialization (AROME case)
 
 # Highlighted physics switches
-MASS_FLUX_SCHEME=edmfm                  # Version of EDMF scheme (edkf|edmfm)
-                                        # Only applicable if PHYSICS=arome
-                                        # edkf is the AROME-MF version
-                                        # edmfm is the KNMI implementation of Eddy Diffusivity Mass Flux scheme for Meso-scale
 CISBA="3-L"                             # Type of ISBA scheme in SURFEX. Options: "3-L" and "2-L"
-CROUGH="'Z01D'"                         # SSO scheme used in SURFEX "'Z01D'"|"'BE04'"
+CROUGH="Z01D"                           # SSO scheme used in SURFEX "'Z01D'"|"'BE04'"
 
 
 # **** Assimilation ****
-ANAATMO=blending                           # Atmospheric analysis (3DVAR|4DVAR|blending|none)
+ANAATMO=blending                        # Atmospheric analysis (3DVAR|4DVAR|blending|none)
 ANASURF=CANARI_OI_MAIN                  # Surface analysis (CANARI|CANARI_OI_MAIN|CANARI_EKF_SURFEX|none)
                                         # CANARI            : Old style CANARI
                                         # CANARI_OI_MAIN    : CANARI + SURFEX OI
@@ -131,9 +127,6 @@ HOST_MODEL="ifs"                        # Host model (ifs|hir|ald|ala|aro)
                                         # aro : Output from arome physics
 
 HOST_SURFEX="no"                        # yes if the host model is run with SURFEX
-
-BD_METHOD=gl_only                       # How to interpolate for a NH or/and a SURFEX run (gl_only|old)
-                                        # only meaningful if HOST_MODEL=hir|ifs
 
 NBDMAX=4                                # Number of parallel interpolation tasks
 BDLIB=ECMWF                             # Boundary experiment, set:
@@ -224,21 +217,20 @@ SURFEX_OUTPUT_FORMAT=lfi                # Output format for surfex (lfi|fa)
 ARCHIVE_ECMWF=yes                       # Archive to $ECFSLOC at ECMWF (yes|no)
 
 # **** Postprocessing ****
-POSTP=no                                # Offline postprocessing by Fullpos (yes|no)
-# Postprocessing times (space separated list)
+OFFLINE_POSTP=no                        # Offline postprocessing by Fullpos (yes|no)
+                                        # This is run in parallel to the forecast in a separate task
+# Offline postprocessing times (space separated list)
 PWRITUPTIMES="00 03 06 09 12 15 18 21 24 30 36 42 48 54 60"
-PPTYPE=""                               # Postprocessing type, space separated list
+PPTYPE=""                               # Offline postprocessing type, space separated list
                                         # pp = pressure levels
                                         # md = model level diagnostics
                                         # zz = height levels
                                         # sat = satellite radiances (AROME)
 
 INLINE_FULLPOS=no                       # Inline postprocessing by Fullpos (no|yes)
+                                        # This is run inside of the forecast
                                         # For setup of variables and frequency see scr/Setup_inline_postp
-                                        # This is still experimental!!!!!
-FPOUTINT="1"                            # Regular (inline) fp output interval if > 0 .
-                                        # not used if FPOUTINT <= 0.
-
+FPOUTINT="1"                            # Regular inline fullpost output interval in TFLAG unit (hours|minutes)
 
 # **** GRIB ****
 MAKEGRIB=no                             # Conversion to GRIB (yes|no)
@@ -282,8 +274,8 @@ MAPBIN=MAPBIN=$HM_DATA/lib/util/mapbin
 
 # Exporting variables for the system
 export ARCHIVE_ROOT EXTRARCH BINDIR LL WRK CLIMDIR MODEL
-export BDLIB BDDIR BDINT BDSTRATEGY BD_METHOD NBDMAX
-export HOST_MODEL BDNLON BDNLAT TFLAG OUTINT SURFEXOUTPUT POSTP PPTYPE MAKEGRIB INLINE_FULLPOS FPOUTINT
+export BDLIB BDDIR BDINT BDSTRATEGY NBDMAX
+export HOST_MODEL TFLAG OUTINT SURFEXOUTPUT OFFLINE_POSTP PPTYPE MAKEGRIB INLINE_FULLPOS FPOUTINT
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO CROUGH
 export VERITIMES OBSEXTR FLDEXTR VOBSDIR SURFEX_OUTPUT_FORMAT
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
@@ -295,7 +287,7 @@ export DR_HOOK_NOT_MPI=""
 export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR SST
 export NOUTERLOOP ILRES TSTEP4D
 export OBDIR OBSMONITOR
-export DYNAMICS PHYSICS SURFACE DFI TAUS TSPAN MASS_FLUX_SCHEME
+export DYNAMICS PHYSICS SURFACE DFI TAUS TSPAN
 export CNMEXP RUNNING_MODE
 export INT_BDFILE INT_SINI_FILE
 export TL_TEST AD_TEST
@@ -310,12 +302,8 @@ export TESTBED_LIST="AROME AROME_1D AROME_3DVAR AROME_MUSC \
                      ALARO ALARO_1D ALARO_3DVAR ALARO_MUSC \
                      AROME_EKF \
                      AROME_EPS AROME_EPS_COMP \
-                     ALADIN_3DVAR_SURFEX \
-                     ALADIN_TLAD \
                      AROME_BD_ARO AROME_BD_ALA \
                      AROME_CLIMSIM"
 
 # Let the testbed continue when a child fails
 export CONT_ON_FAILURE=0
-
-export MITRAILLETTE=no

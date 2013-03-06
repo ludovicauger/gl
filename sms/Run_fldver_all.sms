@@ -5,6 +5,7 @@
 Run_fldver_all.sms:  
 %end
 
+FORGIVE_ME=1
 N=0
 while [ $N -le $LL ]; do
 

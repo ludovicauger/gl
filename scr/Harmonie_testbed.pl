@@ -3,7 +3,6 @@
 my $HM_LIB=$ENV{'HM_LIB'};
 my $HM_DATA=$ENV{'HM_DATA'};
 require("$HM_LIB/scr/Harmonie_configurations.pm");
-require("$HM_LIB/scr/Harmonie_configurations_mitraille.pm");
 use strict;
 
 #
@@ -20,10 +19,6 @@ my $config  = "undefined";
 my $get_val = "undefined";
 my $mode=2;
 my $default_submit=0;
-my $mitraille=0;
-if ( defined($ENV{'MITRAILLETTE'})) {
-  if ( $ENV{'MITRAILLETTE'} eq "yes" ) {$mitraille=1};
-}
 
 my $n = 0 ;
 while ( <@ARGV> ) {
@@ -40,10 +35,6 @@ if ( $config eq "undefined" ) {
   exit;
 }
 
-if ( $mitraille && $default_submit ) {
-  print "ERROR: You must modify Env_submit when you use mitrailette\n";
-  exit;
-}
 #
 # Define standard test date and forecast length
 # Verification dates and settings are defined further down
@@ -102,7 +93,8 @@ my $DECOMPOSITION = '2D';
    'BUILD'          => 'no',
    'BUILD_ROOTPACK' => 'no',
    'MAKEGRIB'       => 'yes',
-   'POSTP'          => 'yes',
+   'OFFLINE_POSTP'  => 'yes',
+   'INLINE_FULLPOS' => 'yes',
    'PPTYPE'         => "\'pp md zz\'",
    'ARCHIVE_ECMWF'  => 'no',
    'INT_SINI_FILE'  => '$ARCHIVE_ROOT/$YY/$MM/$DD/$HH/SURFXINI.lfi',
@@ -111,7 +103,6 @@ my $DECOMPOSITION = '2D';
    'OBDIR'          => '$HM_REV/testbed_data/observations/',
    'CLIMDIR'        => '$HM_REV/testbed_data/climate/$DOMAIN/$PHYSICS',
    'JBDIR'          => '$HM_REV/testbed_data/jb_data',
-   'INLINE_FULLPOS' => 'yes',
   },
 
   'ecgate' => {
@@ -213,57 +204,6 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
 
  # Possibe configuration deviations
  ###########################################################################################################################
- # ALADIN deviations                                                                                                       #
- ###########################################################################################################################
-
- # ALADIN_4DVAR for test domain
- $test_defs{'ALADIN_4DVAR'}{'config'}  = 'ALADIN_4DVAR' ;
- $test_defs{'ALADIN_4DVAR'}{'DOMAIN'}  = $VAR4D_DOMAIN ;
-
- $test_defs{'ALADIN_RCR_POLAR_3DVAR'}{'config'}  = 'ALADIN_3DVAR' ;
- $test_defs{'ALADIN_RCR_POLAR_3DVAR'}{'DOMAIN'}  = 'RCR_POLAR' ;
-
- $test_defs{'ALADIN_NONE'}{'config'}  = 'ALADIN' ;
- $test_defs{'ALADIN_NONE'}{'ANAATMO'} = 'none' ;
- $test_defs{'ALADIN_NONE'}{'ANASURF'} = 'none' ;
-
- $test_defs{'ALADIN_TLAD'}{'config'}   = 'ALADIN' ;
- $test_defs{'ALADIN_TLAD'}{'PLAYFILE'} = 'tlad_tests' ;
- $test_defs{'ALADIN_TLAD'}{'TL_TEST'}  = 'yes' ;
- $test_defs{'ALADIN_TLAD'}{'AD_TEST'}  = 'yes' ;
- $test_defs{'ALADIN_TLAD'}{'SURFACE'}  = 'old_surface' ;
- $test_defs{'ALADIN_TLAD'}{'DYNAMICS'} = 'h' ;
- $test_defs{'ALADIN_TLAD'}{'DTGEND'}   = $dtg ;
- $test_defs{'ALADIN_TLAD'}{'BDINT'}    = '3' ;
- $test_defs{'ALADIN_TLAD'}{'LL'}       = '3' ;
-
- $test_defs{'ALADIN_SURFEX'}{'config'}   = 'ALADIN' ;
- $test_defs{'ALADIN_SURFEX'}{'SURFACE'}  = 'surfex' ;
- $test_defs{'ALADIN_SURFEX'}{'DFI'}      = 'none' ;
-
- $test_defs{'ALADIN_NH'}{'config'}     = 'ALADIN' ;
- $test_defs{'ALADIN_NH'}{'DYNAMICS'}   = 'nh' ;
-
- $test_defs{'ALADIN_PPONLY'}{'config'}   = 'ALADIN' ;
- $test_defs{'ALADIN_PPONLY'}{'PLAYFILE'} = 'pponly' ;
- $test_defs{'ALADIN_PPONLY'}{'ARCHIVE'}  = '$HM_DATA/../'.$EXP.'_ALADIN_3DVAR/archive/$YY/$MM/$DD/$HH' ;
- $test_defs{'ALADIN_PPONLY'}{'OBSEXTR'}  = 'bufr' ;
- $test_defs{'ALADIN_PPONLY'}{'VERIFY'}   = 'yes' ;
-
- $test_defs{'ALADIN_NH_SURFEX_1D'}{'config'}               = 'ALADIN' ;
- $test_defs{'ALADIN_NH_SURFEX_1D'}{'DYNAMICS'}             = 'nh' ;
- $test_defs{'ALADIN_NH_SURFEX_1D'}{'SURFACE'}              = 'surfex';
- $test_defs{'ALADIN_NH_SURFEX_1D'}{'DECOMPOSITION'}        = '1D';
-
- $test_defs{'ALADIN_NH_SURFEX_2D'}{'config'}               = 'ALADIN' ;
- $test_defs{'ALADIN_NH_SURFEX_2D'}{'DYNAMICS'}             = 'nh' ;
- $test_defs{'ALADIN_NH_SURFEX_2D'}{'SURFACE'}              = 'surfex';
- $test_defs{'ALADIN_NH_SURFEX_2D'}{'DECOMPOSITION'}        = '2D';
-
- $test_defs{'ALADIN_2D'}{'config'}     = 'ALADIN' ;
- $test_defs{'ALADIN'}{'DECOMPOSITION'} = '2D';
-
- ###########################################################################################################################
  # AROME deviations                                                                                                        #
  ###########################################################################################################################
  $test_defs{'AROME_CLIMSIM'}{'DTG'}     = '2012053100',
@@ -353,16 +293,6 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
  $test_defs{'AROME_NONE_BD_ARO_NONE'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/'.$NESTED_1WAY ;
  $test_defs{'AROME_NONE_BD_ARO_NONE'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_AROME_NONE/@YYYY@/@MM@/@DD@/@HH@/';
 
- # ALADIN_3DVAR -> AROME_BD_ALD 
- $test_defs{'AROME_BD_ALD'}{'config'}     = 'AROME' ;
- $test_defs{'AROME_BD_ALD'}{'DOMAIN'}     = $NESTED_2WAY;
- $test_defs{'AROME_BD_ALD'}{'BDLIB'}      = 'ALADIN_3DVAR' ;
- $test_defs{'AROME_BD_ALD'}{'HOST_MODEL'} = 'ald' ;
- $test_defs{'AROME_BD_ALD'}{'BDINT'}      = '1' ;
- $test_defs{'AROME_BD_ALD'}{'BDSTRATEGY'} = 'available' ;
- $test_defs{'AROME_BD_ALD'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/'.$NESTED_1WAY ;
- $test_defs{'AROME_BD_ALD'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_ALADIN_3DVAR/@YYYY@/@MM@/@DD@/@HH@/';
-
  # ALARO_3DVAR -> AROME_BD_ALA
  $test_defs{'AROME_BD_ALA'}{'config'}     = 'AROME' ;
  $test_defs{'AROME_BD_ALA'}{'DOMAIN'}     = $NESTED_2WAY;
@@ -376,17 +306,6 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
  $test_defs{'AROME_BD_ALA'}{'ANASURF'}    = 'none' ;
  $test_defs{'AROME_BD_ALA'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/'.$NESTED_1WAY.'/alaro/' ;
  $test_defs{'AROME_BD_ALA'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_ALARO_3DVAR/@YYYY@/@MM@/@DD@/@HH@/';
-
- # ALADIN_3DVAR -> AROME_BD_ALD -> AROME_BD_AROME_ALD
- $test_defs{'AROME_BD_ALD_ARO'}{'config'}     = 'AROME' ;
- $test_defs{'AROME_BD_ALD_ARO'}{'DOMAIN'}     = $NESTED_3WAY;
- $test_defs{'AROME_BD_ALD_ARO'}{'BDLIB'}      = 'AROME_BD_ALD' ;
- $test_defs{'AROME_BD_ALD_ARO'}{'HOST_MODEL'} = 'aro' ;
- $test_defs{'AROME_BD_ALD_ARO'}{'HOST_SURFEX'}= 'yes' ; 
- $test_defs{'AROME_BD_ALD_ARO'}{'BDINT'}      = '1' ; 
- $test_defs{'AROME_BD_ALD_ARO'}{'BDSTRATEGY'} = 'available' ;
- $test_defs{'AROME_BD_ALD_ARO'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/'.$NESTED_2WAY ;
- $test_defs{'AROME_BD_ALD_ARO'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_AROME_BD_ALD/@YYYY@/@MM@/@DD@/@HH@/';
 
  # ALARO_3DVAR -> AROME_BD_ALA -> AROME_BD_AROME_ALA
  $test_defs{'AROME_BD_ALA_ARO'}{'config'}     = 'AROME' ;
@@ -410,14 +329,6 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
 
  $test_defs{'AROME_2D'}{'config'}         = 'AROME' ;
  $test_defs{'AROME_2D'}{'DECOMPOSITION'}  = '2D' ;
-
- $test_defs{'AROME_EDMFM'}{'config'}           = 'AROME' ;
- $test_defs{'AROME_EDMFM'}{'MASS_FLUX_SCHEME'} = 'edmfm' ;
-
- $test_defs{'AROME_NONE_EDMFM'}{'config'}           = 'AROME' ;
- $test_defs{'AROME_NONE_EDMFM'}{'MASS_FLUX_SCHEME'} = 'edmfm' ;
- $test_defs{'AROME_NONE_EDMFM'}{'ANAATMO'}          = 'none' ;
- $test_defs{'AROME_NONE_EDMFM'}{'ANASURF'}          = 'none' ;
 
  $test_defs{'AROME_NONE'}{'config'}  = 'AROME' ;
  $test_defs{'AROME_NONE'}{'ANAATMO'} = 'none' ;
@@ -448,16 +359,6 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
 
  $test_defs{'ALARO_MF_60'}{'config'}  = 'ALARO' ;
  $test_defs{'ALARO_MF_60'}{'VLEV'}    = 'MF_60' ;
-
- # ALADIN_3DVAR -> ALARO_BD_ALD
- $test_defs{'ALARO_BD_ALD'}{'config'}     = 'ALARO' ;
- $test_defs{'ALARO_BD_ALD'}{'DOMAIN'}     = $NESTED_2WAY;
- $test_defs{'ALARO_BD_ALD'}{'BDLIB'}      = 'ALADIN_3DVAR' ;
- $test_defs{'ALARO_BD_ALD'}{'HOST_MODEL'} = 'ald' ;
- $test_defs{'ALARO_BD_ALD'}{'BDINT'}      = '1' ;
- $test_defs{'ALARO_BD_ALD'}{'BDSTRATEGY'} = 'available' ;
- $test_defs{'ALARO_BD_ALD'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/'.$NESTED_1WAY ;
- $test_defs{'ALARO_BD_ALD'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_ALADIN_3DVAR/@YYYY@/@MM@/@DD@/@HH@/';
 
  $test_defs{'ALARO_OLD'}{'config'}  = 'ALARO' ;
  $test_defs{'ALARO_OLD'}{'SURFACE'} = 'old_surface';
@@ -498,41 +399,6 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
  $test_defs{'ALARO_NH_BD_HIRLAM'}{'BDLIB'}      = 'RCRa';
 
  #
- # Add additional verification configurations
- # These are copies of the above defined ones 
- #
-
-    my $dtg_verif = 2007010100 ;
- my $dtgend_verif = 2007011518 ;
- $test_defs{'ALADIN_VERIF'}{'config'}    = 'ALADIN_3DVAR';
- $test_defs{'ALADIN_VERIF'}{'DOMAIN'}    = 'RCR_POLAR' ;
- $test_defs{'ALADIN_VERIF'}{'VERIFY'}    = 'yes' ;
- $test_defs{'ALADIN_VERIF'}{'OBSEXTR'}   = 'bufr' ;
- $test_defs{'ALADIN_VERIF'}{'DTGD'}      = $dtg_verif;
- $test_defs{'ALADIN_VERIF'}{'DTGEND'}    = $dtgend_verif;
- $test_defs{'ALADIN_VERIF'}{'LL'}        = 48;
- $test_defs{'ALADIN_VERIF'}{'MAKEGRIB'}  = 'no';
- $test_defs{'ALADIN_VERIF'}{'POSTP'}     = 'no';
-
- $test_defs{'ALARO_VERIF'}{'config'}     = 'ALARO' ;
- $test_defs{'ALARO_VERIF'}{'VERIFY'}     = 'yes' ;
- $test_defs{'ALARO_VERIF'}{'OBSEXTR'}    = 'bufr' ;
- $test_defs{'ALARO_VERIF'}{'DTGD'}       = $dtg_verif;
- $test_defs{'ALARO_VERIF'}{'DTGEND'}     = $dtgend_verif;
- $test_defs{'ALARO_VERIF'}{'LL'}         = 30;
- $test_defs{'ALARO_VERIF'}{'MAKEGRIB'}   = 'no';
- $test_defs{'ALARO_VERIF'}{'POSTP'}      = 'no';
-
- $test_defs{'AROME_VERIF'}{'config'}     = 'AROME' ;
- $test_defs{'AROME_VERIF'}{'VERIFY'}     = 'yes' ;
- $test_defs{'AROME_VERIF'}{'OBSEXTR'}    = 'bufr' ;
- $test_defs{'AROME_VERIF'}{'DTGD'}       = $dtg_verif;
- $test_defs{'AROME_VERIF'}{'DTGEND'}     = $dtgend_verif;
- $test_defs{'AROME_VERIF'}{'LL'}         = 30;
- $test_defs{'AROME_VERIF'}{'MAKEGRIB'}   = 'no';
- $test_defs{'AROME_VERIF'}{'POSTP'}      = 'no';
-
- #
  # Set the configuration
  # List available configurations if the requested is not recognized
  my ($domain,$vertlev);
@@ -557,16 +423,7 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
    $standard_conf=$config;
  }
  if ( $get_val eq "undefined" ) { print " Using the configuration $config\n\n";}
- if ( $mitraille ) {
-   my @mitconf=split("_",$standard_conf);
-   my $mitconfig=$mitconf[0];
-   $mitproc=$mitconf[1];
-   if ( $get_val eq "undefined" ) { print "Generating job file for $mitconfig and procmode $mitproc\n";}
-   &create_mitraillette_job($mitconfig,$mitproc);
-   $config_defs{$standard_conf}{'PLAYFILE'}='mitraillette';
- }else{
  %config_defs=&Harmonie_configurations($standard_conf,$domain,$vertlev,$mode);
- }
  # Merge the test definition and default configuration
  for my $role ( sort keys %{ $config_defs{$standard_conf} } ) {
    unless ( exists  $test_defs{$config}{$role} ) {
@@ -653,11 +510,7 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
 
  unless ( $default_submit ) {
    my @submit_not_defined;
-   if (( exists($test_defs{$config}{'DECOMPOSITION'}) || $mitraille ) ){
-     if ( $mitraille ) {
-       $test_defs{$config}{'Env_submit'}{'nprocx'}=int(substr($mitproc,0,1));
-       $test_defs{$config}{'Env_submit'}{'nprocy'}=int(substr($mitproc,1,1));
-     }else{
+   if (( exists($test_defs{$config}{'DECOMPOSITION'}) ) ){
        unless ( $test_defs{$config}{'Env_submit'}{'nprocx'} ){
      $test_defs{$config}{'Env_submit'}{'nprocx'}=&submission_host_defs($host,$test_defs{$config}{'DOMAIN'},$test_defs{$config}{'DECOMPOSITION'},'nprocx');
        }
@@ -668,7 +521,6 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
        if ( $test_defs{$config}{'Env_submit'}{$var} eq 'submission_details_undefined'){
          @submit_not_defined="HOST=$host CONFIG=$config VAR=$var";
        }
-     }
    }
      if ( @submit_not_defined > 0 ){
        print "Env_submit can not be altered because the following undefined values were found:\n";
@@ -732,22 +584,13 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
  #
 
  my $starter = "unset EXP HM_CLA SMSMETER HM_LIB0 CDP Env_system HM_LIB1 f_JBBAL f_JBCV JBDIR ; ";
- if ( $mitraille ) {
-   if ( -s "config-sh/Harmonie" ){
-     $starter .= "config-sh/Harmonie mitraillette ";
-   }else{
-     $starter .= "$hm_rev/config-sh/Harmonie mitraillette ";
-   }
+ if ( -s "config-sh/Harmonie" ){
+   $starter .= "config-sh/Harmonie start ";
  }else{
-   if ( -s "config-sh/Harmonie" ){
-     $starter .= "config-sh/Harmonie start ";
-   }else{
-     $starter .= "$hm_rev/config-sh/Harmonie start ";
-   }
-   $starter .= "DTG=$test_defs{$config}{'DTG'} DTGEND=$test_defs{$config}{'DTGEND'} ";
-   $starter .= "PLAYFILE=$test_defs{$config}{'PLAYFILE'} "; 
+   $starter .= "$hm_rev/config-sh/Harmonie start ";
  }
-
+ $starter .= "DTG=$test_defs{$config}{'DTG'} DTGEND=$test_defs{$config}{'DTGEND'} ";
+ $starter .= "PLAYFILE=$test_defs{$config}{'PLAYFILE'} "; 
  $starter .= "AUTOEXIT=1 " ;
  if ( $ENV{CONT_ON_FAILURE} ) { $starter .= "AUTOABORT=1 mSMS_WEBPORT=2 "; } ;
 

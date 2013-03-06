@@ -1,6 +1,5 @@
 #!/bin/sh -x
 
-set -x 
 
 #
 # Configuration for Makeup build of executables/libraries

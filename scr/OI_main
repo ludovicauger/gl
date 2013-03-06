@@ -11,9 +11,8 @@ cd $WRK
 WDIR=`hostname`$$
 Workdir $WDIR
 
-trap "Trapbody $WDIR ; exit 1" 0
+trap "Trapbody $WDIR " 0
 
-set -x
 
   log="LISTING_SODA.txt"
 

@@ -2,7 +2,6 @@
 
 . header.sh
 
-set -x 
 
 [ -d $WRK ] || $MKDIR $WRK
 cd $WRK

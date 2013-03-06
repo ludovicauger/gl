@@ -21,7 +21,6 @@ else
   offset=$1
   length=$2
 
-  set -x
 
   #
   # Define forcing files

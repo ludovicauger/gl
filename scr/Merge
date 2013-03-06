@@ -24,7 +24,6 @@
 #            PROC_MERGE_IOASSIGN, NPROC, d_DBMERGE
 #------------------------------------------------------
 
-set -x
 
 . functions.ksh
 

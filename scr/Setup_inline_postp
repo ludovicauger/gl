@@ -1,6 +1,5 @@
 #!/bin/sh
 
-set -x
 
 #
 # Setup inline postprocessing  
@@ -233,8 +232,7 @@ EOF
  ;;
 esac
 
-# Output for t=0 and every day at 00
-
+# Output for t=0 
 
 case $PHYSICS in
 
@@ -1312,34 +1310,16 @@ esac
 cat namfpphy >> select_p1
 
 
-# Output at initial time and every day at 00
+# Output at initial time 
 ln -sf select_p0 xxt00000000
-ln -sf select_p0 xxtdddd00mm
 
-# Output at every hour but not at 00
-ln -sf select_p1 xxtdddd01mm
-ln -sf select_p1 xxtdddd02mm
-ln -sf select_p1 xxtdddd03mm
-ln -sf select_p1 xxtdddd04mm
-ln -sf select_p1 xxtdddd05mm
-ln -sf select_p1 xxtdddd06mm
-ln -sf select_p1 xxtdddd07mm
-ln -sf select_p1 xxtdddd08mm
-ln -sf select_p1 xxtdddd09mm
-ln -sf select_p1 xxtdddd10mm
-ln -sf select_p1 xxtdddd11mm
-ln -sf select_p1 xxtdddd12mm
-ln -sf select_p1 xxtdddd13mm
-ln -sf select_p1 xxtdddd14mm
-ln -sf select_p1 xxtdddd15mm
-ln -sf select_p1 xxtdddd16mm
-ln -sf select_p1 xxtdddd17mm
-ln -sf select_p1 xxtdddd18mm
-ln -sf select_p1 xxtdddd19mm
-ln -sf select_p1 xxtdddd20mm
-ln -sf select_p1 xxtdddd21mm
-ln -sf select_p1 xxtdddd22mm
-ln -sf select_p1 xxtdddd23mm
+# Output at every hour
+I=0
+while [ $I -lt 24 ] ; do
+ II=`perl -e "printf('%2.2i', '$I')"`
+ ln -sf select_p1 xxtdddd${II}mm
+ I=$(( $I + $FPOUTINT ))
+done
 
 # Make a list of choices
 ls -1 xxt* > dirlst

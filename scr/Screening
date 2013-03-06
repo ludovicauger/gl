@@ -40,7 +40,6 @@ d_SCREENING=$WRK/$WDIR
 #            d_BCORR, NBPROC
 #-----------------------------------------------------------
 
-set -x
 
 #. Start
 . include.ass

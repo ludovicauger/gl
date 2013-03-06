@@ -58,13 +58,11 @@ else
   esac
 fi
 
-set +x
 # Starttime. Seconds since 1970
 starttime=`date +%s`
 echo "Starting listener at `date` based on signals from $signalfile"
 timelimit=$(( $starttime + $patience ))
 
-set -x
 last_line="BEGIN"
 pids=""
 # Maximum number of background process running at the same time on this node.

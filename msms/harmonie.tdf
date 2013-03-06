@@ -47,6 +47,7 @@ edit SMSCMD "ENSMBR=%ENSMBR% perl -S Submit.pl -o %SMSJOBOUT% %SMSJOB% >> mSMS.l
 
    family MakeCycleInput
       repeat date YMD $ENV{StartDate} $ENV{EndDate}
+      complete [ $ENV{COMPLETE_FAMILY} =~ /:MakeCycleInput:/ ]
       trigger ( MakeCycleInput:YMD < ( Postprocessing:YMD + 3 ))
 
       family MARS
@@ -98,10 +99,6 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                   trigger ( PGD == complete )
                task ExtractBDclim
                   complete [ $ENV{HOST_MODEL} eq 'hir' or $ENV{HOST_MODEL} eq 'ifs' or $ENV{COMPCENTRE} ne 'ECMWF' ]
-    if( not ($ENV{HOST_MODEL} =~ /^a/ or $ENV{BD_METHOD} eq 'gl_only' or $ENV{SURFACE} ne 'surfex' ) )
-               task ClimateInter
-                  trigger ( ExtractBDclim == complete )
-    endif
     if( &Env('ANAATMO','@EEE@') eq '4DVAR' )
                task ClimateLowres
     endif
@@ -200,6 +197,7 @@ endloop # ENSMBR
 
    family Date	
       repeat date YMD $ENV{StartDate} $ENV{EndDate}
+      complete [ $ENV{COMPLETE_FAMILY} =~ /:Date:/ ]
       trigger ( Build == complete )
 
       family Hour
@@ -449,6 +447,7 @@ endloop # ENSMBR
    endfamily # Date
 
    family Postprocessing
+      complete [ $ENV{COMPLETE_FAMILY} =~ /:Postprocessing:/ ]
       trigger ( Build == complete )
       repeat date YMD $ENV{StartDatePP} $ENV{EndDate}
       family Hour
@@ -552,7 +551,9 @@ endif
    endfamily # Postprocessing
 
    task Wrapup
-      trigger ( Postprocessing == complete )
+      trigger ( MakeCycleInput == complete and \
+                          Date == complete and \
+                Postprocessing == complete )
 
 endsuite
 

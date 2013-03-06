@@ -19,7 +19,6 @@ trap "Trapbody $WDIR ; exit 1" 0
 
 #
 
-set -x
 
  export DR_HOOK=0
  INDIR=""
@@ -216,6 +215,7 @@ EOF
 
   # Create a 1D PGD file required for the forecast
   $BINDIR/gl -l -n naminterp_lfi $BDCLIM/PGD.lfi -o PGD || exit
+  cp PGD.lfi $ARCHIVE/MUSC_PGD.lfi
   mv PGD.lfi $WRK/.
 
 fi

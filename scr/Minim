@@ -38,7 +38,6 @@ d_MINIM=$WRK/$WDIR
 #   Globals: d_STATFILES,d_CST,d_ASSIM,NBPROC,d_CCMA
 #-----------------------------------------------------------
 
-	set -x
 
 	#-- Get Environmental variables
         . include.ass

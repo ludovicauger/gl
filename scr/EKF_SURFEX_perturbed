@@ -25,7 +25,6 @@ else
   fi
 fi
 
-set -x
 
 #
 # Define forcing files 

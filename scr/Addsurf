@@ -1,6 +1,5 @@
 #!/bin/sh
 
-set -x
 
 . header.sh
 

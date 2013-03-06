@@ -34,7 +34,6 @@ set -v
 
 set +v
 
-set -x
 
 dbname=ECMA
 

@@ -20,7 +20,6 @@ trap "Trapbody $WDIR ; exit 1" 0
 
 #
 
-set -x
 
  FG=no
 
@@ -58,17 +57,10 @@ FIELDTYPE="000,000,000,000,000,000"
 FIELDNAME="'LIQUID_WATER','SOLID_WATER','SNOW','RAIN','TKE','GRAUPEL'"
 
 # NH switch
-if [ $DYNAMICS = "nh" ] ; then
-
-# Usage of intermediate file in order to call e927
-# for diagnose of vertical divergence, i.e. do not procude
+# For diagnose of vertical divergence, i.e. do not procude
 # bogus NH fields with gl
-if [[ $BD_METHOD = "old" ]] ; then
-   ln -sf  $BDCLIM/m$CM climate_aladin
-else
-   GLFLAG="-d"
-fi
-
+if [ $DYNAMICS = "nh" ] ; then
+  GLFLAG="-d"
 fi
 
 #

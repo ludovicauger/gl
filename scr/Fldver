@@ -1,6 +1,5 @@
 #!/bin/sh
 
-set -x 
 
 . header.sh
 . functions.ksh
@@ -33,7 +32,6 @@ done
 
 # The following variables are exported from outside
 
-set +x
 echo ---------------------------------------------------
 echo "The following variables are exported from outside"
 echo "WRK            $WRK"
@@ -43,7 +41,6 @@ echo "BINDIR         $BINDIR"
 echo "POST           $POST"
 echo "FLDVER_HOURS   $FLDVER_HOURS"
 echo ---------------------------------------------------
-set -x
 
 #
 # Extract data for field verification and analysis increment
@@ -117,7 +114,6 @@ elif [ ! "$HL_DATA" = "" ] ; then
    # create the namelist files
 
    if [ $POST = ve ]; then
-set +x
        line1=" readkey%ppp = 001,001,011,061,066,033,034,017,052,071,065, "
        line2=" readkey%lll = 000,000,002,000,000,010,010,002,002,000,000, "
        line3=" readkey%ttt = 103,105,105,105,105,105,105,105,105,105,105, "
@@ -142,7 +138,6 @@ set +x
 	   line6="${line6}100,"
        done
        done
-set -x
        cat > namefld << EOF
  &naminterp
  `echo $line1`

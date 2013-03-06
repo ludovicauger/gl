@@ -14,7 +14,6 @@ trap "Trapbody $WDIR ; exit 1" 0
 
 #
 
-set -x
 
  YY=`echo $DTG | awk '{print substr($1,1,4)}'`
  MM=`echo $DTG | awk '{print substr($1,5,2)}'`

@@ -13,6 +13,10 @@ Workdir () {
 
 Trapbody () {
    _this_=`basename $0`$2
+   if [ $RUNNING_MODE = "operational" -a $FORGIVE_ME -eq 1 ] ; then
+    echo "$_this_ failed " >> $HM_DATA/severe_warnings.txt
+    exit 0
+   else
    echo $0 failed
    ls -l
    if [ "$1" ]; then
@@ -20,5 +24,7 @@ Trapbody () {
       rm -rf Failed_${SMSPARENT}_$_this_
       mv $1 Failed_${SMSPARENT}_$_this_
       echo "$0: moved working directory to `pwd`/Failed_$_this_"
+   fi
+    exit 1
    fi
 }

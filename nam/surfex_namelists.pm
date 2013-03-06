@@ -186,7 +186,7 @@
    N2M      =>'1,',
  },
  NAM_SSOn=>{
-   CROUGH   => $ENV{CROUGH},
+   CROUGH   => "'".$ENV{CROUGH}."'",
    XFRACZ0  => '15.,',
  },
  NAM_SEAFLUXn=>{

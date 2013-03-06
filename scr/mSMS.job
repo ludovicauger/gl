@@ -30,7 +30,6 @@ if [ ! -s $mSMS_opts ]; then
    echo "Current working directory is $PWD"
    exit 1
 fi
-set -x
 msmsopts=$( cat $mSMS_opts )
 
 ## Start the scheduler (does not really need PERL_TK)

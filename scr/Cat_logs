@@ -1,6 +1,5 @@
 #!/bin/sh
 
- set -x 
  echo "Dir is $PWD"
  ls -lrt 
 

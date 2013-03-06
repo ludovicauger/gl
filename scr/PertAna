@@ -3,7 +3,6 @@
 . header.sh
 . functions.ksh
 
-set -x 
 
 cd $WRK
 WDIR=`hostname`$$

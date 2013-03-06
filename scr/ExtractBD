@@ -1,6 +1,5 @@
 #!/bin/sh
 
-set -x
 
 #
 # Extract/check boundary file given in bdstrategy

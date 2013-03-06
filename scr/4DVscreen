@@ -43,7 +43,6 @@ d_SCREENING=$WRK/$WDIR
 #            d_BCORR, NBPROC
 #-----------------------------------------------------------
 
-set -x
 
 export TO_ODB_ECMWF=0
 export ODB_CMA=ECMA

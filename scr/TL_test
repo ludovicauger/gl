@@ -1,6 +1,5 @@
 #!/bin/sh
 
-set -x
 
 . header.sh
 . functions.ksh
@@ -77,7 +76,6 @@ $MPPEXEC $BINDIR/$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -fh$LL -
 NODEFILE="NODE.001_01"
 Cat_logs $NODEFILE
 
-set +x
 # A small script to grep out the relevant text for the TL-test from the NODE file
 VARS="PRES VORT DIVE TEMP HUMI MWU MWV"
 for VAR in $VARS; do

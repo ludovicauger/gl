@@ -56,16 +56,9 @@ gl_bd.sms:  boundary intepolation with gl
 
     else
 
-      if [ $PHYSICS == arome -a $BD_METHOD == old ] ; then
-         # Interpolate to intermediate domain
-         # fullpos will do the second step
-         CL=$BDCLIM
-         OUTFILE=$WRK/gl_bd_output_$MLL
-      else
-         # Interpolate to target domain in one go
-         OUTFILE=$OUTFILE
-         CL=$CLIMDIR
-      fi
+      # Interpolate to target domain in one go
+      OUTFILE=$OUTFILE
+      CL=$CLIMDIR
 
       # Initial file or not?
       INITIAL_FILE=no

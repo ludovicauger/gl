@@ -1,6 +1,5 @@
 #!/bin/sh
 
-set -x
 
 #
 # Extract first guess for upper air and SURFEX

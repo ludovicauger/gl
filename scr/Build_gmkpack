@@ -7,7 +7,6 @@
 
 . header.sh
 
-set -x
 
 #
 # Redefine PACK since we are creating a mainpack

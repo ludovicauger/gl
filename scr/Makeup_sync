@@ -1,6 +1,5 @@
 #!/bin/sh -x
 
-set -x 
 
 #
 # Sync source code for build of executables/libraries with Makeup

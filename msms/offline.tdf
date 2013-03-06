@@ -87,10 +87,6 @@ endif
 if( $ENV{HOST_MODEL} eq 'hir' || $ENV{HOST_MODEL} eq 'ifs' || $ENV{COMPCENTRE} ne 'ECMWF' )
                complete 1
 endif
-if( ! ($ENV{HOST_MODEL} =~ /a/ || $ENV{BD_METHOD} eq 'gl_only' || $ENV{SURFACE} ne 'surfex' ) )
-            task ClimateInter
-               trigger ( ExtractBDclim == complete )
-endif
          endfamily # Climate
 
          task MARS_prefetch_bd
@@ -116,7 +112,7 @@ endif
                   trigger ( gl_bd == complete and ExtractBD == complete )
   endif
                task e927_bd
-  if( ($ENV{HOST_MODEL} eq 'hir' || $ENV{HOST_MODEL} eq 'ifs' ) && $ENV{BD_METHOD} eq 'gl_only' )
+  if( ($ENV{HOST_MODEL} eq 'hir' || $ENV{HOST_MODEL} eq 'ifs' ) )
                   complete 1
   endif
   if( $ENV{HOST_MODEL} eq 'ala' && ( $ENV{PHYSICS} eq 'aladin' || $ENV{PHYSICS} eq 'arome' ) )

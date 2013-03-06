@@ -1,6 +1,5 @@
 #!/bin/sh
 
-set -x 
 # 
 # Use xtool to check the internal and cross test consistency
 # The -de flag tells xtool to fail if any difference is > zeps

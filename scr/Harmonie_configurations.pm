@@ -13,77 +13,6 @@ sub Harmonie_configurations{
 
   my %config_defs = (
 
-    # Standard ALADIN 3DVAR
-    'ALADIN_3DVAR' => {
-      'description' => 'Harmonie 3DVAR aladin',
-      'PHYSICS'     => 'aladin',
-      'SURFACE'     => 'old_surface',
-      'DYNAMICS'    => 'h',
-      'ANAATMO'     => '3DVAR',
-      'ANASURF'     => 'CANARI',
-      'DFI'         => 'idfi',
-      'HOST_MODEL'  => 'ifs',
-      'DOMAIN'      => 'SCANDINAVIA_5.5',
-      'VLEV'        => 'HIRLAM_60',
-    },
-
-    # 4DVAR
-    'ALADIN_4DVAR' => {
-      'description' => 'Harmonie 4DVAR',
-      'PHYSICS'     => 'aladin',
-      'SURFACE'     => 'old_surface',
-      'DYNAMICS'    => 'h',
-      'ANAATMO'     => '4DVAR',
-      'ANASURF'     => 'CANARI',
-      'ANASURF_MODE'=> 'after',
-      'DFI'         => 'idfi',
-      'HOST_MODEL'  => 'ifs',
-      'DOMAIN'      => 'SCANDINAVIA',
-      'VLEV'        => 'HIRLAM_60',
-    },
-
-    # ALADIN with SURFEX 3DVAR and OI_MAIN
-    'ALADIN_3DVAR_SURFEX' => {
-      'description' => 'ALADIN with surfex using 3DVAR and CANARI_OI_MAIN',
-      'PHYSICS'     => 'aladin',
-      'SURFACE'     => 'surfex',
-      'DYNAMICS'    => 'h',
-      'ANAATMO'     => '3DVAR',
-      'ANASURF'     => 'CANARI_OI_MAIN',
-      'DFI'         => 'fdfi',
-      'HOST_MODEL'  => 'ifs',
-      'DOMAIN'      => 'SCANDINAVIA', 
-      'VLEV'        => 'HIRLAM_60',
-    },
-
-    # ALADIN with SURFEX and OI_MAIN
-    'ALADIN_SURFEX' => {
-      'description' => 'ALADIN with surfex and surface DA only',
-      'PHYSICS'     => 'aladin',
-      'SURFACE'     => 'surfex',
-      'DYNAMICS'    => 'h',
-      'ANAATMO'     => 'blending',
-      'ANASURF'     => 'CANARI_OI_MAIN',
-      'DFI'         => 'fdfi',
-      'HOST_MODEL'  => 'ifs',
-      'DOMAIN'      => 'SCANDINAVIA',
-      'VLEV'        => 'HIRLAM_60',
-    },
-
-    # ALADIN
-    'ALADIN' => {
-      'description' => 'ALADIN with old surface and surface DA only',
-      'PHYSICS'     => 'aladin',
-      'SURFACE'     => 'old_surface',
-      'DYNAMICS'    => 'h',
-      'ANAATMO'     => 'blending',
-      'ANASURF'     => 'CANARI',
-      'DFI'         => 'fdfi',
-      'HOST_MODEL'  => 'ifs',
-      'DOMAIN'      => 'SCANDINAVIA',
-      'VLEV'        => 'HIRLAM_60',
-    },
-
     # AROME with 3D-VAR
     'AROME_3DVAR' => {
       'description' => 'Standard AROME settings with DA',
@@ -94,7 +23,21 @@ sub Harmonie_configurations{
       'ANASURF'     => 'CANARI_OI_MAIN',
       'DFI'         => 'none',
       'HOST_MODEL'  => 'ifs',
-      'DOMAIN'      => 'DENMARK',
+      'DOMAIN'      => 'DKCOEXP',
+      'VLEV'        => '65',
+    },
+
+    # AROME with blending
+    'AROME_BLEND' => {
+      'description' => 'Standard AROME settings with DA',
+      'PHYSICS'     => 'arome',
+      'DYNAMICS'    => 'nh',
+      'SURFACE'     => 'surfex',
+      'ANAATMO'     => 'blending',
+      'ANASURF'     => 'CANARI_OI_MAIN',
+      'DFI'         => 'none',
+      'HOST_MODEL'  => 'ifs',
+      'DOMAIN'      => 'DKCOEXP',
       'VLEV'        => '65',
     },
 
@@ -105,10 +48,10 @@ sub Harmonie_configurations{
       'SURFACE'     => 'surfex',
       'DYNAMICS'    => 'nh',
       'ANAATMO'     => 'blending',
-      'ANASURF'     => 'CANARI_OI_MAIN',
+      'ANASURF'     => 'none',
       'DFI'         => 'none',
       'HOST_MODEL'  => 'ifs',
-      'DOMAIN'      => 'DENMARK',
+      'DOMAIN'      => 'DKCOEXP',
       'VLEV'        => '65',
     },
 
@@ -139,7 +82,7 @@ sub Harmonie_configurations{
       'ANASURF'     => 'none',
       'DFI'         => 'none',
       'HOST_MODEL'  => 'ifs',
-      'DOMAIN'      => 'DENMARK',
+      'DOMAIN'      => 'DKCOEXP',
       'BDINT'       => '6',
       'VLEV'        => '65',
     },
@@ -184,7 +127,6 @@ sub Harmonie_configurations{
     } ;
     if ( $mode == 2 )  {
       print "\nYou are using the Harmonie_testbed. Make sure that your testbed configuration has the hash config defined to a valid configuration.\n";
-      print "Maybe you wanted a mitraillette configuration? In that case try to set MITRAILLETTE=yes.\n";
     }
     exit 1 ;
   };

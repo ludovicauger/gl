@@ -1,6 +1,5 @@
 #!/bin/sh
 
-set -x 
 
 . header.sh
 
@@ -121,32 +120,20 @@ else
 
    #### First GRIB to ALADIN/FA by gl
 
-   if [ $BD_METHOD = "old" ] ;then
-      ln -sf $BDCLIM/m$CM climate_aladin
-      ln -sf $HM_LIB/const/rrtm_const/MCICA MCICA
-      ln -sf $HM_LIB/const/rrtm_const/RADSRTM RADSRTM
+   ln -sf $CLIMDIR/m$CM climate_aladin
+   ln -sf $HM_LIB/const/rrtm_const/MCICA MCICA
+   ln -sf $HM_LIB/const/rrtm_const/RADSRTM RADSRTM
 
-      # Input geometry for fullpos
-      ln -sf $BDCLIM/m$CM Const.Clim
-      NLON=$NLON
-      NLAT=$NLAT
-   else
-      ln -sf $CLIMDIR/m$CM climate_aladin
-      ln -sf $HM_LIB/const/rrtm_const/MCICA MCICA
-      ln -sf $HM_LIB/const/rrtm_const/RADSRTM RADSRTM
-
-      # Input geometry for fullpos
-      ln -sf $CLIMDIR/m$CM Const.Clim
-      if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
-        NLON=$NDLUXG
-        NLAT=$NDGUXG
-      fi
+   # Input geometry for fullpos
+   ln -sf $CLIMDIR/m$CM Const.Clim
+   if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
+     NLON=$NDLUXG
+     NLAT=$NDGUXG
    fi
 
    $MPPGL $BINDIR/gl_grib_api -lbc $HOST_MODEL $INFILE -o ICMSH${CNMEXP}INIT -s -n naminterp || exit
 
-
-  else # $HOST_MODEL = ald|ala|aro
+  else # $HOST_MODEL = ala|aro
 
     #
     # Link the input and climate file

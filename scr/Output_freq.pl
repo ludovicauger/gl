@@ -104,7 +104,7 @@ $fcll2 =~ s/^0+$fcll2//;
 #
 if ( $ENV{FPOUTINT} > 0 ) {
 
- # Build OUTLIST, SFXLIST based on the regular output given by OUTINT.
+ # Build regular output given by FPOUTINT.
  $step=$ENV{FPOUTINT};
  if ( $ENV{TFLAG} eq "min" ) {
    # FPOUTINT * TSTEP  must be a whole minute otherwise it makes no sense to continue

@@ -5,7 +5,6 @@
 
 . header.sh
 
-set -x
 
 cd $WRK || exit
 

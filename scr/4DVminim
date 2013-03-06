@@ -41,7 +41,6 @@ d_MINIM=$WRK/$WDIR
 #   Globals: d_STATFILES,d_CST,d_ASSIM,NBPROC,d_CCMA
 #-----------------------------------------------------------
 
-set -x
 
 loop=${1?"Loop number not given as input"}
 res=$( echo $ILRES | cut -d, -f$loop )

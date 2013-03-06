@@ -22,7 +22,6 @@ trap "Trapbody $WDIR ; exit 1" 0
 #
 #############################################
 
-set -x
 
 #
 # Sanity check

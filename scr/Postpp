@@ -12,7 +12,6 @@ Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
 
-set -x
 
 if [ "$#" -eq "2" ]; then
   PPH=$1

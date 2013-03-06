@@ -10,7 +10,6 @@
 # -p POST   : Post processing suffix on file names
 #
 
-set -x 
 
 . header.sh
 
@@ -32,7 +31,6 @@ done
 
 # These variables are exported from outside
 
-set +x
 echo ---------------------------------
 echo "BINDIR         $BINDIR"
 echo "FLDVER_HOURS   $FLDVER_HOURS"
@@ -40,7 +38,6 @@ echo "FLD_ARC        $FLD_ARC"
 echo "HL_DATA        $HL_DATA"
 echo "HM_DATA        $HM_DATA"
 echo ---------------------------------
-set -x
 
 # The default is to run average, stdv, bias and rmse
 # by defining STAT_ALL=yes, the following extra products are computed

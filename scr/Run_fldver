@@ -8,7 +8,6 @@ Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
 
-set -x
 
 # Set the forecast range
 if [ "$TFLAG" == "min" ]; then
@@ -69,14 +68,13 @@ VFLDEXP=${VFLDEXP-$EXP}
 if [ "$SHOULD_DO" != "1" ]; then
   echo "... Skipping Run_fldver for step $N ..."
 else
-  set -x
 
 
   for vv in $VERILIST; do
 
   if [[ $PHYSICS = "arome" ]] ; then
     MYMODEL=3
-  elif [[ $PHYSICS = "aladin" || $PHYSICS = "alaro" ]] ; then
+  elif [[ $PHYSICS = "alaro" ]] ; then
     MYMODEL=1
   else
     echo "no such flag"

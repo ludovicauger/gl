@@ -2,7 +2,6 @@
 
 . header.sh
 
-set -x 
 
 Workdir $HM_DATA/Charts
 trap "Trapbody $HM_DATA/Charts ; exit 1" 0
@@ -19,7 +18,6 @@ exp=${EXP-not-set}
 #
 #  Define values for computer configuration
 
-set -x
 set +e
 
 case `hostname` in
@@ -109,7 +107,6 @@ test -d $MAP_WRK || mkdir -p  $MAP_WRK
 
 cat << 'EOF' > $ENV_MAPBIN
 
-set -x
 
 #==============================================================
 

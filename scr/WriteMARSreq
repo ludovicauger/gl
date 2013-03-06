@@ -3,7 +3,6 @@
 # Append mars RETRIEVE request to a file
 #
 
-set -x
 
 typeset SSDATE
 typeset EEDATE

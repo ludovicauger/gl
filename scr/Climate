@@ -18,7 +18,6 @@ Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
 
-set -x
 
 # Get CLIMDIR NLON NLAT from input
 LCLIMDIR=${1?"Give CLIMDIR in config_exp.h before running Climate"}

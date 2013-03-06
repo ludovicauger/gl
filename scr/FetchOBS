@@ -16,7 +16,6 @@
 
 . header.sh
 
-set -x
 # We need to set the timewindow from observations
 if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF != none ] ; then
    . include.ass

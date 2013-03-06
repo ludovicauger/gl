@@ -4,7 +4,6 @@
 . functions.ksh
 . include.ass
 
-set -x 
 
 # Prepare assimilation constants and similar data
 

@@ -15,7 +15,6 @@ Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
 
-set -x 
 
 $MKDIR $WRK/radarbufr
 

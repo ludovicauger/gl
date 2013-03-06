@@ -2,7 +2,6 @@
 
 . header.sh
 
-set -x 
 
 #
 # Extract difference between HM_LIB/src and ROOTPACK and 
