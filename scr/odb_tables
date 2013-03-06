@@ -16,3 +16,4 @@
   tables="$tables modsurf radiance allsky co2_sink cloud_sink collocated_imager_information"
   tables="$tables auxiliary auxiliary_body radiance_body allsky_body gnssro gnssro_body gbrad gbrad_body"
   tables="$tables conv conv_body"
+  tables="$tables update_1 update_2 update_3 update_4 update_5 update_6 update_7 update_8 update_9 update_10"
