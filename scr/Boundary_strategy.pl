@@ -197,7 +197,8 @@ print "# BDFILE_REQUEST_METHOD is the method to the request BDFILE from e.g. MAR
 for ($i=0; $i <= $ll + $bdint - 1; $i += $bdint) {
 
   $nsearch = 0;
-  $found_file_bd = 0;
+  $forward_search = 1;
+  $found_file_bd  = 0;
   $found_file_sfx = 0;
 
   SEARCH : while ( $found_file_bd == 0 && $found_file_sfx == 0 ) { 
@@ -221,8 +222,20 @@ for ($i=0; $i <= $ll + $bdint - 1; $i += $bdint) {
              $ii = $ii + $bdint ;
           } else {
              $vdtg =`mandtg $dtg + $i`; chop $vdtg;
-             $mdtg =`mandtg $mdtg + -$bdcycle`; chop $mdtg;
-             $ii   =`mandtg $vdtg - $mdtg`; chop $ii;
+
+             if ( $forward_search ) {
+              $mdtg =`mandtg $mdtg + $bdcycle`; chop $mdtg;
+              $ii   =`mandtg $vdtg - $mdtg`; chop $ii;
+              if ( $ii < 0 ) { 
+               $mdtg = $ldtg ;
+               $forward_search = 0 ;
+              }
+             } ;
+
+             unless ( $forward_search ) {
+              $mdtg =`mandtg $mdtg + -$bdcycle`; chop $mdtg;
+              $ii   =`mandtg $vdtg - $mdtg`; chop $ii;
+             } ;
           } ;
        } ;
        $do_search=1;
@@ -392,8 +405,8 @@ for ($i=0; $i <= $ll + $bdint - 1; $i += $bdint) {
       if ( $ext_bdpath_sfx ) {
         for $key ( keys %keywords ) { $ext_bdpath_sfx = change_key($key,$keywords{$key},$ext_bdpath_sfx); } ;
       } ;
-    }
-    if ( $nsearch > 10 ) { die "Could not find boundary data for $dtg+$i \nLast search:$bdpath\n" ; } ;
+     }
+     if ( $nsearch > 25 ) { die "Could not find boundary data for $dtg+$i \nLast search:$bdpath\n" ; } ;
 
     $nsearch++ ;
 
@@ -416,6 +429,7 @@ for ($i=0; $i <= $ll + $bdint - 1; $i += $bdint) {
       }
       if ( -s $bdpath ) {
         $write_bd=1;
+        $ldtg = $mdtg ; 
       }
     }
 
