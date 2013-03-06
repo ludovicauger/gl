@@ -201,18 +201,20 @@ EOH
    if ( $__mSMS__ ) {
       my $smshost = $SMSHOST; $smshost =~ s/(\d+)$//;
       my $smsnode = $SMSNODE; $smsnode =~ s/(\d+)$//;
-      if ( $smshost eq $smsnode ) {	# runs on the local node
-         $lines .= <<EOH;
+      if ( $smshost eq $smsnode 	# runs on the local node
+	   or exists $ENV{SMSFLAGDIR} ) {  # shared filesystem directory
+	 my $flagdir = $ENV{SMSFLAGDIR} || $SMSHOME;
+            $lines .= <<EOH;
 smsinit()
-{ echo \$\* > $SMSHOME/$smsname.active; }
+{ echo \$\* > $flagdir/$smsname.active; }
 smsabort()
-{ echo > $SMSHOME/$smsname.aborted;  echo 'SMS-> aborted';  }
+{ echo > $flagdir/$smsname.aborted;  echo 'SMS-> aborted';  }
 smscomplete()
-{ echo > $SMSHOME/$smsname.complete; echo 'SMS-> complete'; }
+{ echo > $flagdir/$smsname.complete; echo 'SMS-> complete'; }
 EOH
-      } else {				# on a remote host: rcp to SMSNODE:SMSHOME
-      $SMSNODE =~ s/ecga(\d){2}/ecgate/;
-      $lines .= <<EOH;
+      } else {	# on a remote host: rcp to SMSNODE:SMSHOME
+         $SMSNODE =~ s/ecga(\d){2}/ecgate/;  # ugly
+         $lines .= <<EOH;
 smsinit()
 { echo \$\* > $smsname.active;   $RCP $smsname.active   $SMSNODE:$SMSHOME; rm -f $smsname.active;   }
 smsabort()

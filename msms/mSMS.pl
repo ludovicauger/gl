@@ -442,12 +442,15 @@ sub Gcondition{
 sub Geventsmonitor{
 # Geventsmonitor: generate the events monitor
 # synopsis: Geventsmonitor()
-# author: Gerard Cats, 1 Novemver 2001
+# author: Gerard Cats, 1 November 2001
 
 # event: a meter change, handled by routine Smeter
+   local %ecm = ();
+   JfindEdit('/','/');
+   my $fdir = JeditString($ecm{"%SMSFLAGDIR%"});
    for $path ( keys %METERS ) {
       for $meter ( keys %{$METERS{$path}} ) {
-         $LNr++; $SCHEDULER .= "Smeter( \"$path\", \"$meter\"); #$LNr\n";
+         $LNr++; $SCHEDULER .= "Smeter( \"$path\", \"$meter\", \"$fdir\" ); #$LNr\n";
       }
    }
 }
@@ -647,20 +650,21 @@ sub Init{
 # SMS variables (add to edit commands of root node)
    $_ = `pwd`; chop; $SMSHOME = $_;             # default is cwd
    $_ = `hostname`; chop; $SMSNODE = $_;        # default is this host
-        $R_ECM{SMSHOME}         =$SMSHOME;
-        $R_ECM{SMSNODE}         =$SMSNODE;
-        $R_ECM{SMSHOST}         ="%SMSNODE%";
-        $R_ECM{SMSCMD}          ="%SMSJOB% 1> %SMSJOBOUT% 2>&1 &";
-        $R_ECM{SMSTRIES}        =1;
-        $R_ECM{SMS_PROG}        =000;
-        $R_ECM{SMS_VERS}        =001;
-        $R_ECM{SMSLOG}          =$LOGFILE;
-        $R_ECM{SMSCHECK}        =$CKPFILE;
-        $R_ECM{SMSCHECKOLD}     =$CKPFIL2;
-        $R_ECM{SMSFILES}        ="%SMSHOME%/scripts";
-        $R_ECM{SMSINCLUDE}      ="%SMSFILES%/include";
-        $R_ECM{SMSJOB}          ="%SMSHOME%%SMSNAME%.job%SMSTRYNO%";
-        $R_ECM{SMSJOBOUT}       ="%SMSHOME%%SMSNAME%.%SMSTRYNO%";
+   $R_ECM{SMSHOME}         =$SMSHOME;
+   $R_ECM{SMSNODE}         =$SMSNODE;
+   $R_ECM{SMSHOST}         ="%SMSNODE%";
+   $R_ECM{SMSCMD}          ="%SMSJOB% 1> %SMSJOBOUT% 2>&1 &";
+   $R_ECM{SMSTRIES}        =1;
+   $R_ECM{SMS_PROG}        =000;
+   $R_ECM{SMS_VERS}        =001;
+   $R_ECM{SMSLOG}          =$LOGFILE;
+   $R_ECM{SMSCHECK}        =$CKPFILE;
+   $R_ECM{SMSCHECKOLD}     =$CKPFIL2;
+   $R_ECM{SMSFILES}        ="%SMSHOME%/scripts";
+   $R_ECM{SMSINCLUDE}      ="%SMSFILES%/include";
+   $R_ECM{SMSJOB}          ="%SMSHOME%%SMSNAME%.job%SMSTRYNO%";
+   $R_ECM{SMSJOBOUT}       ="%SMSHOME%%SMSNAME%.%SMSTRYNO%";
+   $R_ECM{SMSFLAGDIR}      ="%SMSHOME%";
 
 # administation
    &settimes;
@@ -794,7 +798,7 @@ sub JeditFile{
 # obtain the head of the semaphore files
    $_ = $Task;
    s/\//%/g;
-   $SEMAPHORE_H{ $Task } = JeditString($ecm{"%SMSHOME%"}) . '/' . $_;
+   $SEMAPHORE_H{ $Task } = JeditString($ecm{"%SMSFLAGDIR%"}) . '/' . $_;
 
 #  define file handle
    $incl=INCL.$Nest;
@@ -1076,12 +1080,13 @@ sub Jsubmit{
    $SMSINCLUDE  = JeditString($ecm{"%SMSINCLUDE%"});
 
 # 3.5 node where to run, and how to semaphore back to SMSNODE
-   $SMSHOST  = JeditString($ecm{"%SMSHOST%"});
+   $SMSHOST = JeditString($ecm{"%SMSHOST%"});
+   $SMSFLAGDIR = JeditString($ecm{"%SMSFLAGDIR%"});
    if ( ! $ecm{"%SEMAPHORE%"} ) {
-      if ( $SMSHOST eq $SMSNODE ) {
-         $ecm{"%SEMAPHORE%"} = "echo > %SMSHOME%/MSMSsemaphore";
+      if ( $SMSHOST eq $SMSNODE or -w $SMSFLAGDIR ) {
+         $ecm{"%SEMAPHORE%"} = "echo > %SMSFLAGDIR%/MSMSsemaphore";
       } else {
-         $ecm{"%SEMAPHORE%"} = "echo > MSMSsemaphore; rcp MSMSsemaphore %SMSNODE%:%SMSHOME%; rm MSMSsemaphore";
+         $ecm{"%SEMAPHORE%"} = "echo > MSMSsemaphore; rcp MSMSsemaphore %SMSNODE%:%SMSFLAGDIR%; rm MSMSsemaphore";
       }
    }
 
@@ -2305,28 +2310,29 @@ sub Smeter{
 # Smeter: follow a meter
 # synopsis: Smeter( $path, $meter)
 # author: Gerard Cats, 1 November 2001
-  my ( $path, $meter ) = @_;
+  my ( $path, $meter, $flagdir ) = @_;
   my $file = $path;
   $file =~ s(/)(%)g;
   $file .= "=$meter";
+  $file = "$flagdir/$file" if $flagdir;
   my $name = "$path:$meter";
   local(*FH);
   if ( -r $file ) {
      if ( open( FH, "<$file" ) ) {
 	my($val,$newstart,$newend) = split(' ',<FH>);
 	close FH;
-           unlink $file; # immediately, to allow renewal by the metered process
-                 my ( $start, $end, $threshold ) = @{$METERS{$path}{$meter}};
+	unlink $file; # immediately, to allow renewal by the metered process
+	my ( $start, $end, $threshold ) = @{$METERS{$path}{$meter}};
 	if ( $val =~ /^[+-]?\d+$/ && $val > $VAR_V{$name} ) {
 	   $VAR_V{$name} = $val;
 	   print CKPFILE "$name $val\n"; $CKPlines++; $TouchCKPtim = $nowtime;
 	   print LOGFILE "# LOG:$curlog meter:$name to $val\n";
-              }
+	}
 	if ($newstart or $newend) {
 	   $start = $newstart if ( $newstart =~ /^[+-]?\d+$/ );
 	   $end = $newend if ( $newend =~ /^[+-]?\d+$/ );
 	   $METERS{$path}{$meter} = [ $start,$end,$threshold ];
-           }
+	}
 	if ( $DEBUG > 4 ) {
 	   print DBFILE "Smeter: $name increased, to $_; other parms: $start, $end, $threshold\n";
         }

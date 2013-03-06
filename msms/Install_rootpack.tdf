@@ -19,6 +19,8 @@ edit SRC_DIR ""		             # directory on remote host (for file copies etc)
 edit ENSMBR -1                       # ensemble member, -1 for deterministic mode
 edit SMSTRIES 1
 
+include system.inc
+
 edit SMSJOBOUT $ENV{JOBOUTDIR}%SMSNAME%.%SMSTRYNO%
 edit SMSCMD "perl -S Submit.pl -o %SMSJOBOUT% %SMSJOB% >> mSMS.log 2>&1"
 

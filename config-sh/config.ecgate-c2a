@@ -142,6 +142,10 @@ PERLTKDIR=
 export JOBOUTDIR		# directory of job stdout/stderr files
 JOBOUTDIR=`echo $HOME | sed "s/home/$hostc\/perm/"`/HARMONIE
 
+# SMSFLAGDIR, as known on ecgate
+export SMSFLAGDIR		# directory of mSMS semaphore files
+SMSFLAGDIR=`echo $HOME | sed "s/home/$hostc\/perm/"`/HARMONIE/$EXP
+
 # 6.6 GRIB API
 
 export GRIB_SAMPLES_PATH=/usr/local/lib/metaps/lib/grib_api/1.8.4/ifs_samples/grib1

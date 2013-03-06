@@ -50,7 +50,7 @@ unless ( do $submission ) {
    die "could not load submission data: $!\n";
 }
 
-# skip completed job
+# skip completed job, note END section at bottom
 exit if $complete;
 
 # substitutions
@@ -110,25 +110,25 @@ END {
    if ( $? ) {			# Error exit
       if ( $__mSMS__ ) {	# tell mini-SMS about abort
          my $smsname = $SMSNAME; $smsname =~ s~/~%~g;
-         open SGN, ">$SMSHOME/$smsname.active";
+         open SGN, ">$SMSFLAGDIR/$smsname.active";
          close SGN;
          if ( open( JOBOUT, ">$jobout" ) ) {
             print JOBOUT "SMS-> aborted\n";
             close JOBOUT;
          }
-         open SGN, ">$SMSHOME/$smsname.aborted";
+         open SGN, ">$SMSFLAGDIR/$smsname.aborted";
          close SGN;
       }
    } elsif ( $complete ) {	# the job will be skipped
       if ( $__mSMS__ ) {	# tell mini-SMS about complete
          my $smsname = $SMSNAME; $smsname =~ s~/~%~g;
-         open SGN, ">$SMSHOME/$smsname.active";
+         open SGN, ">$SMSFLAGDIR/$smsname.active";
          close SGN;
          if ( open( JOBOUT, ">$jobout" ) ) {
             print JOBOUT "SMS-> complete\n";
             close JOBOUT;
          }
-         open SGN, ">$SMSHOME/$smsname.complete";
+         open SGN, ">$SMSFLAGDIR/$smsname.complete";
          close SGN;
       }
    }

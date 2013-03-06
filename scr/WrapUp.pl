@@ -44,6 +44,7 @@ sub Descend{
    }
    closedir DIR;
    chdir "..";
+   return if ($dir eq $EXP);   # don't remove the toplevel EXP directory
    if ( grep /rmdir/, @actions ) {
       rmdir $dir or print cwd, "/$dir not removed: $!\n";
    }

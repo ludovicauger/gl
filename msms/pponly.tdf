@@ -28,6 +28,8 @@ ifeq($ENV{FULLSMS},yes)
 edit _mSMS_DocURL ""
 endif
 
+include system.inc
+
 edit SMSJOBOUT $ENV{JOBOUTDIR}%SMSNAME%.%SMSTRYNO%
 edit SMSCMD "perl -S Submit.pl -o %SMSJOBOUT% %SMSJOB% >> mSMS.log 2>&1"
 
