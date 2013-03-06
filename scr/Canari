@@ -184,6 +184,11 @@ fi
 lsmixbc=.FALSE.
 [ "$LSMIXBC" = yes ] && lsmixbc=.TRUE.
 
+if [ "$ANASURF_INLINE" == "yes" ]; then
+  LAEICS_SX=.TRUE.
+else
+  LAEICS_SX=.FALSE.
+fi
 #--- namelist
 NAMELIST=$WRK/$WDIR/namelist_canari
 Get_namelist canari $NAMELIST
@@ -191,6 +196,7 @@ sed -e "s/NBPROC/${NPROC}/g" \
     -e "s/NPROCX/${NPROCX}/g" \
     -e "s/NPROCY/${NPROCY}/g" \
     -e "s/LAEICS=LAEICS/LAEICS=$LAEICS/g" \
+    -e "s/LAEICS_SX=LAEICS_SX/LAEICS_SX=$LAEICS_SX/g" \
     -e "s/LDIRCLSMOD=LDIRCLSMOD/LDIRCLSMOD=$LDIRCLSMOD/g" \
     -e "s/ECMWF_SST/${LECSST}/g" \
     -e "s/=LAESNM/=$LAESNM/" \
@@ -199,6 +205,87 @@ sed -e "s/NBPROC/${NPROC}/g" \
         { echo "No NAMELIST file to run CANARI!" ; exit 1 ; }
 
 Cat_logs fort.4
+
+if [ "$ANASURF_INLINE" == "yes" ]; then
+  log="OUTPUT_LISTING.txt"
+
+  # Link Ecoclimap cover files
+  ln -sf $HM_CLDATA/PGD/*.bin .
+
+  # Fetch first_guess and result from CANARI
+  ln -s $WRK/first_guess          FG_OI_MAIN
+  ln -s $WRK/CANARI               CANARI
+
+  #--- ECMWF SST and SIC interpolated to model domain
+  if [ "$HOST_MODEL" == "ifs" ] ; then
+    LECSST=.TRUE.
+    ln -sf  $WRK/ECMWF_CANARI_SST_SIC SST_SIC
+    [[ -f ./SST_SIC ]] || { echo "No ECMWF SST and SIC found" ; exit 1 ; }
+  else
+    LECSST=.FALSE.
+    ln -sf $WRK/ELSCFHARMALBC000 SST_SIC
+  fi
+
+  # Copy first guess for surfex to PREP.
+  # SURFEX need full file because it corrects with increments
+  if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
+    cp $WRK/first_guess_sfx TEST.lfi
+  else
+    cp $WRK/first_guess_sfx TEST.fa
+  fi
+
+  # Climate file
+  MM=$( mandtg -month $DTG )
+  ln -s $CLIMDIR/m$MM clim_isba
+  ln -s $CLIMDIR/PGD.lfi PGD.lfi
+
+  # CANARI coefficients (fort.61)
+  cp -f ${HM_LIB}/const/sa_const/POLYNOMES_ISBA fort.61 || \
+      { echo "No ISBA file to run CANARI!" ; exit 1 ; }
+
+  # Get namelist
+  if [ $PHYSICS = "arome" ] ; then
+    LAROME=.TRUE.
+  else
+    LAROME=.FALSE.
+  fi
+
+  # Extrapolation of surface fields is performed only first cycle
+  BEG_DIFF=`mandtg $DTG - $DTGBEG`
+  if [ $BEG_DIFF -gt 6 ]; then
+    LEXTRAP_NATURE=.FALSE.
+  else
+    LEXTRAP_NATURE=.TRUE.
+  fi
+
+  # Extrapolation of surface fields is performed only first cycle
+  BEG_DIFF=`mandtg $DTG - $DTGBEG`
+  if [ $BEG_DIFF -gt 6 ]; then
+    LEXTRAP_NATURE=.FALSE.
+  else
+    LEXTRAP_NATURE=.TRUE.
+  fi
+
+  # Surfex output format
+  if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
+    CSURF_FILETYPE="LFI   "
+  else
+    CSURF_FILETYPE="FA    "
+  fi
+
+  NAMELIST=$WRK/$WDIR/namelist_sfx_oi_main
+  Get_namelist sfx_oi_main $NAMELIST
+  sed -e "s/=LAROME/=$LAROME/" \
+    -e "s/=LECSST/=$LECSST/" \
+    -e "s/=LAESNM/=$LAESNM/" \
+    -e "s/=CSURF_FILETYPE/=\"$CSURF_FILETYPE\"/" \
+    -e "s/=LEXTRAP_NATURE/=$LEXTRAP_NATURE/" \
+    $NAMELIST > EXSEG1.nam
+
+  # Show namelist
+  Cat_logs EXSEG1.nam
+
+fi
 
 $MPPEXEC $BINDIR/$MODEL -c701 -maladin -vmeteo -eANAL -t1. \
                         -ft0 -asli -procs ${NPROC} || exit
@@ -231,6 +318,23 @@ else
   ls -l $WRK/first_guess
 fi
 
+if [ "$ANASURF_INLINE" == yes ]; then
+  if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
+    resfile="TEST.lfi"
+  else
+    resfile="TEST.fa"
+  fi
+
+  mv $resfile $ARCHIVE/$resfile
+  ln -sf $ARCHIVE/$resfile $WRK/first_guess_sfx
+  ln -sf $ARCHIVE/$resfile $WRK/fc_start_sfx
+ 
+  # Redirect first_guess to CANARI output for upper air if LSMIXBC=yes
+  if [ "$LSMIXBC" = "yes" ]; then
+    ln -sf $ARCHIVE/ICMSHANAL+0000 $WRK/first_guess
+    ln -sf $ARCHIVE/ICMSHANAL+0000 $WRK/fc_start
+  fi
+fi
 
 # Normal exit
 cd ..

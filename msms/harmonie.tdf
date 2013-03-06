@@ -259,7 +259,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                   trigger ( Interpol_ec_sst == complete )
     endif
                             
-    if( $ENV{SURFACE} eq "surfex" )
+    if( $ENV{SURFACE} eq "surfex" and $ENV{ANASURF_INLINE} ne "yes"  )
                family Assim_SURFEX
                   complete [ &Env('ANASURF','@EEE@') ne 'CANARI_OI_MAIN' and &Env('ANASURF','@EEE@') ne 'CANARI_EKF_SURFEX' ]
       if( &Env('ANASURF','@EEE@') eq 'CANARI_EKF_SURFEX' )
@@ -351,7 +351,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
       if ( $ENV{HOST_MODEL} eq "ifs" and $ENV{SST} eq "BOUNDARY" )
                   trigger ( Interpol_ec_sst == complete )
       endif
-      if( $ENV{SURFACE} eq "surfex" )
+      if( $ENV{SURFACE} eq "surfex" and $ENV{ANASURF_INLINE} ne "yes" )
                family Assim_SURFEX
                   complete [ &Env('ANASURF','@EEE@') ne 'CANARI_OI_MAIN' and &Env('ANASURF','@EEE@') ne 'CANARI_EKF_SURFEX' ]
                   trigger ( Canari == complete )

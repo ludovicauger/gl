@@ -1396,6 +1396,7 @@
 'LAEH2M' => '.TRUE.,',
 'LAEHUM' => '.FALSE.,',
 'LAEICS' => 'LAEICS,',
+'LAEICS_SX' => 'LAEICS_SX,',
 'LAEINC' => '.FALSE.,',
 'LAEOMF' => '.TRUE.,',
 'LAEOMN' => '.TRUE.,',
