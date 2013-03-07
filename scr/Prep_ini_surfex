@@ -177,8 +177,10 @@ else
   fi
 
   if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
+    LFMREAD=.TRUE.
     LFMWRIT=.TRUE.
   else
+    LFMREAD=.TRUE.
     LFMWRIT=.FALSE.
   fi
 
@@ -192,6 +194,7 @@ else
       -e "s/LNHDYN=LNHDYN/LNHDYN=${LNHDYN}/g" \
       -e "s/NLON=NLON/NLON=${NLON}/g" \
       -e "s/NLAT=NLAT/NLAT=${NLAT}/g" \
+      -e "s/=LFMREAD/=$LFMREAD/g" \
       -e "s/=LFMWRIT/=${LFMWRIT}/g" \
       $NAMELIST > fort.4
 
