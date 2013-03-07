@@ -217,6 +217,7 @@ for ($i=0; $i <= $ll + $bdint - 1; $i += $bdint) {
        if ( $i == 0 && $nsearch == 0 ) {
           $ii   = $hh_offset ;
           $mdtg =`mandtg $dtg + -$hh_offset`; chop $mdtg;
+          $ldtg = $mdtg ;
        } else {
           if ( $nsearch == 0 ) {
              $ii = $ii + $bdint ;
