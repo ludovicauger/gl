@@ -96,7 +96,7 @@ IF (LHOOK) CALL DR_HOOK('SHUFFLE_ODB',0,ZHOOK_HANDLE)
 
 CALL GSTATS(1773,0)
 
-LL_ecmwf = LECMWF
+LL_ecmwf = .TRUE.
 
 !===================================================================
 write (log_io,*) 'shuffle_odb called with kandat=',kandat, &

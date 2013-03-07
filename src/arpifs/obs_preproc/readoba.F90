@@ -91,7 +91,7 @@ END INTERFACE
 !                 -------------------
 
 IF (LHOOK) CALL DR_HOOK('READOBA',0,ZHOOK_HANDLE)
-LL_ecmwf = LECMWF
+LL_ecmwf = .TRUE.
 LLSCREEN= LSCREEN .AND. .NOT.LMONITOR_OBSTATFC
 !--ODB
 CALL getenv('ODB_CMA', CL_dbname)
