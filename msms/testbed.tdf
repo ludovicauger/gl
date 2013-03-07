@@ -1,8 +1,6 @@
 ! $Id$
 <PRE>
 
-suite $ENV{EXP}
-
 edit USER $ENV{USER}
 set OWNER $ENV{USER}
 
@@ -33,6 +31,8 @@ include system.inc
 
 edit SMSJOBOUT $ENV{JOBOUTDIR}%SMSNAME%.%SMSTRYNO%
 edit SMSCMD "perl -S Submit.pl -o %SMSJOBOUT% %SMSJOB% >> mSMS.log 2>&1"
+
+suite $ENV{EXP}
 
    task InitRun
 

@@ -1083,7 +1083,7 @@ sub Jsubmit{
    $SMSHOST = JeditString($ecm{"%SMSHOST%"});
    $SMSFLAGDIR = JeditString($ecm{"%SMSFLAGDIR%"});
    if ( ! $ecm{"%SEMAPHORE%"} ) {
-      if ( $SMSHOST eq $SMSNODE or -w $SMSFLAGDIR ) {
+      if ( $SMSHOST eq $SMSNODE ) {
          $ecm{"%SEMAPHORE%"} = "echo > %SMSFLAGDIR%/MSMSsemaphore";
       } else {
          $ecm{"%SEMAPHORE%"} = "echo > MSMSsemaphore; rcp MSMSsemaphore %SMSNODE%:%SMSFLAGDIR%; rm MSMSsemaphore";
@@ -2368,6 +2368,9 @@ sub SnodeStC{
          $smscmd{$Path} = "";
 # reset meters and remove their semaphores
          if ( exists $METERS{$Path} ) {
+	    local %ecm = ();
+	    JfindEdit('/','/');
+	    my $fdir = JeditString($ecm{"%SMSFLAGDIR%"});
             for $meter ( keys %{$METERS{$Path}} ) {
                my $name = "$Path:$meter";
                my $val = $VAR_V{$name} = $METERS{$Path}{$meter}[0];
@@ -2375,6 +2378,7 @@ sub SnodeStC{
                print LOGFILE "# LOG:$curlog meter:$name to $val\n";
                my $wait = $Path;
                $wait =~ s:/:%:g;
+	       $wait = "$fdir/$wait" if $fdir;
                unlink "$wait=$meter";
             }
          }
@@ -2668,7 +2672,11 @@ sub Stask{
    my $Path=shift(@_);
    unless ( exists $SEMAPHORE_H{$Path} ) {
       my $p = $Path;
+      local %ecm = ();
+      JfindEdit('/','/');
+      my $fdir = JeditString($ecm{"%SMSFLAGDIR%"});
       $p =~ s(/)(%)g;
+      $p = "$fdir/$p" if $fdir;
       $SEMAPHORE_H{ $Path } = $p;
    }
    local $wait    = $SEMAPHORE_H{ $Path };
