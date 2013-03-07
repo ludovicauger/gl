@@ -126,6 +126,13 @@ if [ $TFLAG = "min" ] ; then
 fi
 set -e
 
+# Surfex output format if surfex is used
+if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
+  suffix="lfi"
+else
+  suffix="fa"
+fi
+
 regfile="$WRK/registry_makegrib"
 # Analysis files
 if [ $GTYPE = "ana" ] ; then
@@ -134,7 +141,7 @@ if [ $GTYPE = "ana" ] ; then
       if [ $DTG != $DTGBEG ]; then
         $MPPGL $BINDIR/gl -p $ARCHIVE/ICMSHANAL+0000 -o $ARCHIVE/sa${DTG}+000grib -s -n namelist_makegrib${MG} || exit
         if [ "$ANASURF" != "CANARI" ]; then  
-          $MPPGL $BINDIR/gl -p $ARCHIVE/PREP.lfi -o $ARCHIVE/sa${DTG}+000grib_sfx -s -n namelist_makegrib${MG}_sfx || exit
+          $MPPGL $BINDIR/gl -p $ARCHIVE/PREP.$suffix -o $ARCHIVE/sa${DTG}+000grib_sfx -s -n namelist_makegrib${MG}_sfx || exit
         fi
       fi
     fi

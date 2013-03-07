@@ -189,6 +189,20 @@ if [ "$ANASURF_INLINE" == "yes" ]; then
 else
   LAEICS_SX=.FALSE.
 fi
+
+# Surfex output format if surfex is used
+if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
+  suffix="lfi"
+  CSURF_FILETYPE="LFI   "
+  LFMREAD=.TRUE.
+  LFMWRIT=.TRUE.
+else
+  suffix="fa"
+  CSURF_FILETYPE="FA    "
+  LFMREAD=.TRUE.    # For now always read lfi
+  LFMWRIT=.FALSE.
+fi
+
 #--- namelist
 NAMELIST=$WRK/$WDIR/namelist_canari
 Get_namelist canari $NAMELIST
@@ -201,6 +215,8 @@ sed -e "s/NBPROC/${NPROC}/g" \
     -e "s/ECMWF_SST/${LECSST}/g" \
     -e "s/=LAESNM/=$LAESNM/" \
     -e "s/=LSMIXBC/=$lsmixbc/" \
+    -e "s/=LFMREAD/=$LFMREAD/g" \
+    -e "s/=LFMWRIT/=${LFMWRIT}/g" \
     $NAMELIST > fort.4 || \
         { echo "No NAMELIST file to run CANARI!" ; exit 1 ; }
 
@@ -266,13 +282,6 @@ if [ "$ANASURF_INLINE" == "yes" ]; then
     LEXTRAP_NATURE=.TRUE.
   fi
 
-  # Surfex output format
-  if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
-    CSURF_FILETYPE="LFI   "
-  else
-    CSURF_FILETYPE="FA    "
-  fi
-
   NAMELIST=$WRK/$WDIR/namelist_sfx_oi_main
   Get_namelist sfx_oi_main $NAMELIST
   sed -e "s/=LAROME/=$LAROME/" \
@@ -319,15 +328,9 @@ else
 fi
 
 if [ "$ANASURF_INLINE" == yes ]; then
-  if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
-    resfile="TEST.lfi"
-  else
-    resfile="TEST.fa"
-  fi
-
-  mv $resfile $ARCHIVE/$resfile
-  ln -sf $ARCHIVE/$resfile $WRK/first_guess_sfx
-  ln -sf $ARCHIVE/$resfile $WRK/fc_start_sfx
+  mv PREP.$suffix $ARCHIVE/PREP.$suffix
+  ln -sf $ARCHIVE/PREP.$suffix $WRK/first_guess_sfx
+  ln -sf $ARCHIVE/PREP.$suffix $WRK/fc_start_sfx
  
   # Redirect first_guess to CANARI output for upper air if LSMIXBC=yes
   if [ "$LSMIXBC" = "yes" ]; then
