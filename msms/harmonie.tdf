@@ -175,9 +175,6 @@ endif
             task Oulan 
             task Radar2bufr 
                complete ( ( $ENV{RADAR_OBS} eq '0' ) )
-            task Bator 
-               trigger ( Oulan == complete and Radar2bufr == complete )
-               complete [ $ENV{RUNNING_MODE} eq 'research' ]
     if( '@EEE@' ne '-1' )
          endfamily # Mbr@EEE@
     endif
@@ -240,7 +237,6 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
          family StartData
             task FirstGuess
             task Bator 
-               complete [ $ENV{RUNNING_MODE} eq 'operational' ]
          endfamily
 
          family Analysis
