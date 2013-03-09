@@ -15,7 +15,8 @@ sub get_job
    $nprocx=2;
    $nprocy=4;
    $nproc=$nprocx*$nprocy;
-   # Create default job with keywords
+
+   # Create default scalar job with keywords
    # Environment variables to be exported should be
    # named with a beginning Z
 
@@ -28,12 +29,13 @@ sub get_job
      'ZMPPGL'        => 'export MPPGL=""' ,
    );
 
-   # Define the default parallell job
+   # Define the default parallel job
 
    %par_job = (
      'ZNPROC'        => 'export NPROC='.$nproc ,
      'ZNPROCX'       => 'export NPROCX='.$nprocx ,
      'ZNPROCY'       => 'export NPROCY='.$nprocy ,
+     'ZNPOOLS'       => 'export NPOOLS='.$nproc ,
      'ZMPPEXEC'      => 'export MPPEXEC="mpirun -np '.$nproc.'"',
      'ZMPPGL'        => 'export MPPGL=""' ,
    );
@@ -42,11 +44,17 @@ sub get_job
    @scalar_list = ('Climate','ClimateInter','e927_bd','hir2aro','Prep_ini_surfex',
                    'Prepare_pgd_fa','Prepare_pgd_lfi','Postpp','Bator');
 
-   # Parallell jobs
+   # Parallel jobs
    @par_list    = ('Forecast','Canari','Screening','Minim');
 
    %job_list    = () ;
    &build_list() ;
 
+   # Job specific changes
+
+   $job_list{'Bator'}{'ZNPOOLS_CANARI'} = 'export NPOOLS_CANARI='.$nproc ;
+
    return &return_job($job) or return "# This is a background job";
 };
+
+1;
