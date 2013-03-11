@@ -112,6 +112,10 @@ elif [ "$DOMAIN" = DENMARK ]; then
    f_JBCV=stabfiltn_denmark_20060920_168.cv
    f_JBBAL=stabfiltn_denmark_20060920_168.bal
    JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
+elif [ "$DOMAIN" = DKCOEXP ]; then
+   f_JBCV=stabfiltn_DKCOEXP_6H_20110801_248.cv
+   f_JBBAL=stabfiltn_DKCOEXP_6H_20110801_248.bal
+   JBDIR=${JBDIR-"ec:/smx/jb_data"}
 elif [ "$DOMAIN" = SCANDINAVIA_5.5 ]; then
    JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
    if [ "$VLEV" = HIRLAM_60 ]; then
@@ -212,9 +216,11 @@ elif [ "$DOMAIN" == "TEST_2.5" ]; then
    f_JBCV=stabfiltn_MetCoOpHires2_128.cv
    f_JBBAL=stabfiltn_MetCoOpHires2_128.bal
  elif [ $JB_INTERPOL == "no" ] ; then
+
    f_JBCV=undefined
    f_JBBAL=undefined
    JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
+
  fi # Check on DOMAIN and VLEV
 
 fi # Check on f_JBCV, f_JBBAL, JBDIR
