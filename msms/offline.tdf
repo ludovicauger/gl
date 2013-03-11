@@ -292,12 +292,12 @@ endif
                    ( ../Date:YMD gt  ../Postprocessing:YMD ) or \
                  ( ( ../Date:YMD == ../Postprocessing:YMD ) and \
                    ( ../Date/Hour:HH gt Hour:HH ) ) )
-         task Archive_c1a
+         task Archive_c2a
 if( $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{ARCHIVE_ECMWF} eq 'no' )
             complete 1
 endif
          family Disk_cleaning
-            trigger (    Archive_c1a == complete )
+            trigger (    Archive_c2a == complete )
             task SaniDisk
 if( $ENV{HOST1} )
             task SaniDisk_host1

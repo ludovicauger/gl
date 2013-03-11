@@ -21,19 +21,20 @@ Access_lpfs -mkdir $EARK
 
 cd $ARCHIVE
 
-if [ $ANASURF != none ] ; then
+if [ "${ARSTRATEGY-medium}" != minimum ]; then
+   if [ $ANASURF != none ] ; then
 
-   # Archive surface analysis 
-   [ $DTG -gt $DTGBEG ] && {
-       F=ICMSHANAL+0000
-       Access_lpfs -to $F $EARK/$F
-       if [ $ANAATMO = 4DVAR -a $ANASURF_MODE = both ] ; then
-          F=ICMSHANAL+0000_2
+      # Archive surface analysis 
+      [ $DTG -gt $DTGBEG ] && {
+          F=ICMSHANAL+0000
           Access_lpfs -to $F $EARK/$F
-       fi
-   }
-
-fi 
+          if [ $ANAATMO = 4DVAR -a $ANASURF_MODE = both ] ; then
+             F=ICMSHANAL+0000_2
+             Access_lpfs -to $F $EARK/$F
+          fi
+      }
+   fi 
+fi
 
 if [ $ANAATMO = 3DVAR ] ; then
 
@@ -41,9 +42,11 @@ if [ $ANAATMO = 3DVAR ] ; then
 
    [ $DTG -gt $DTGBEG ] && {
 
-      for F in MXMIN1999+0000 ANAB1999+0000 ; do
-         Access_lpfs -to $F $EARK/$F
-      done
+      if [ "${ARSTRATEGY-nedium}" != minimum ]; then
+         for F in MXMIN1999+0000 ANAB1999+0000 ; do
+            Access_lpfs -to $F $EARK/$F
+         done
+      fi
 
       if [ $LVARBC = "T" ]; then
          LIST_OF_FILES="$LIST_OF_FILES VARBC.cycle"
@@ -86,19 +89,28 @@ fi
 
 
 # Archive forecasts
-FCFILES=`ls -1 ICMSH${CNMEXP}+*`
-if [ $SURFACE = "surfex" -a $SURFEXOUTPUT != "none" -a $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
-   FCFILES=`ls -1 ICMSH${CNMEXP}+* AROMOUT_.*`
+if [ "${ARSTRATEGY-medium}" != minimum ]; then
+   FCFILES=`ls -1 ICMSH${CNMEXP}+*`
+   if [ $SURFACE = "surfex" -a $SURFEXOUTPUT != "none" -a $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
+      FCFILES=`ls -1 ICMSH${CNMEXP}+* AROMOUT_.*`
+   fi
+else
+   FFFF=`perl -e "printf('%4.4i', '${FCINT}')"`
+   if [ $SURFACE = "surfex" -a $SURFEXOUTPUT != "none" -a $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
+      FCFILES=`ls -1 ICMSH${CNMEXP}+$FFFF AROMOUT_."$FFFF".lfi`
+   fi 
 fi
 
 for F in $FCFILES ; do
-  Access_lpfs -to $F $EARK/$F
+   Access_lpfs -to $F $EARK/$F
 done
 
 # Archive whatever grib files found in the archive directory
-for F in $( find . -name "*grib*" ) ; do
-  Access_lpfs -to $F $EARK/$F
-done
+if [ "${ARSTRATEGY-medium}" = maximum ]; then
+   for F in $( find . -name "*grib*" ) ; do
+     Access_lpfs -to $F $EARK/$F
+   done
+fi
 
 # Archive field verification files
 tar cvf fldver.tar acc_* fld_* && {

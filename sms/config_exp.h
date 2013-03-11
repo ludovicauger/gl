@@ -41,6 +41,11 @@ WRK=$HM_DATA/$CYCLEDIR                  # Work directory
 # **** Paths to archive ****
 # We need to define ARCHIVE early since it might be used further down
 
+ARSTRATEGY="medium"                     # Archive strategy
+                                        # minimum: only logs and vfld file
+                                        # medium: main results
+                                        # maximum: everything
+
 ARCHIVE_ROOT=$HM_DATA/archive           # Archive root directory
 ECFSLOC=ectmp                           # Archiving site at ECMWF-ECFS: "ec" or ECFS-TMP "ectmp"
 ECFSGROUP=hirald                        # Group in which to chgrp the ECMWF archive, "default" or "hirald"
@@ -293,6 +298,7 @@ export INT_BDFILE INT_SINI_FILE
 export TL_TEST AD_TEST
 export ECOCLIMAP_VERSION
 export SIMULATION_TYPE
+export ARSTRATEGY
 
 export ENSMSEL ENSBDMBR ENSINIPERT ENSCTL ENSMFAIL ENSMDAFAIL
 

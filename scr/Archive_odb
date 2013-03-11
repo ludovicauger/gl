@@ -8,15 +8,16 @@
 
 cd $WRK || exit
 
-# ODB
-#
-if [ $ANASURF != none -o $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR ] ; then
+if [ "${ARSTRATEGY-medium}" != minimum ]; then
+   # ODB
+   #
+   if [ $ANASURF != none -o $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR ] ; then
 
-   for ODB in $( ls -1 | grep odb) ; do
-      tar cvf $ODB.tar $ODB
-      mv -f $ODB.tar $ARCHIVE/.
-   done
+      for ODB in $( ls -1 | grep odb) ; do
+         tar cvf $ODB.tar $ODB
+         mv -f $ODB.tar $ARCHIVE/.
+      done
+   fi
 fi
-
 trap 0
 exit
