@@ -746,7 +746,7 @@ ENDIF
    allfld(:,:,key%pos) = 0.0_jprb
  ENDWHERE
 
- allfld(:,:,key%pos)  =   &
+ allfld(:,:,key%pos)  = gconv *  &
  MAX(0._jprb,allfld(:,:,key%pos))
 
  !
