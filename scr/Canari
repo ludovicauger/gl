@@ -245,9 +245,9 @@ if [ "$ANASURF_INLINE" == "yes" ]; then
   # Copy first guess for surfex to PREP.
   # SURFEX need full file because it corrects with increments
   if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
-    cp $WRK/first_guess_sfx TEST.lfi
+    cp $WRK/first_guess_sfx PREP.lfi
   else
-    cp $WRK/first_guess_sfx TEST.fa
+    cp $WRK/first_guess_sfx PREP.fa
   fi
 
   # Climate file
