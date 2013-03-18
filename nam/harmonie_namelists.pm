@@ -187,9 +187,6 @@
   'YR_NL%CNAME' => '\'RAIN\',',
   'YS_NL%CNAME' => '\'SNOW\',',
  },
- NAMOPH=>{
-  'NCADFORM' => '1,',
- },
 );
 
 ###############################
@@ -209,7 +206,6 @@
 %dynamics=(
  NAMCT0=>{
   'NFPOS' => 'NFPOS',
-  'LREGETA' => '.FALSE.,',
   'LTWOTL' => '.TRUE.,',
   'NFRDHFD' => '1,',
   'NFRGDI' => '1,',
@@ -240,7 +236,6 @@
   'REPSM1' => '0.,',
   'REPSM2' => '0.,',
   'REPSP1' => '0.,',
-  'RW2TLFF' => '1.,',
   'SITR' => '350.,',
   'VESL' => '0.,',
   'XIDT' => '0.05,',
@@ -525,7 +520,6 @@
   'LMPHYS' => '.TRUE.,',
   'LO3ABC' => '.TRUE.,',
   'LRAYFM' => '.TRUE.,',
-  'LACPANMX' => '.FALSE.,',
  },
  NAMPHY0=>{
 'ALMAV' => '300.,',
@@ -1058,9 +1052,6 @@
  NAMCT1=>{
   'LRFILAF' => '.FALSE.,',
   'N1HIS' => '0,',
- },
- NAMOPH=>{
-  'NCADFORM' => '1,',
  },
  NAMFPC=>{
   'CFPFMT' => '\'LELAM\',',
@@ -2246,9 +2237,6 @@
   'NOTVAR(1,8)' => '-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
   'NOTVAR(1,9)' => '0,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
  },
- NAMOPH=>{
-  'NCADFORM' => '1,',
- },
  NAMPAR0=>{
   'NPRGPEW' => '1,',
   'NPRGPNS' => 'NBPROC,',
@@ -2309,9 +2297,6 @@
  },
  NAMJO=>{
   'SIGMAO_COEF' => '1.0,',
- },
- NAMOPH=>{
-  'NCADFORM' => '1,',
  },
  NAMPAR0=>{
   'NPRGPEW' => '1,',
