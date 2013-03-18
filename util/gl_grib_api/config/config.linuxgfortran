@@ -7,11 +7,11 @@ CPP        := /lib/cpp -E -traditional
 
 # C
 CC      := gcc 
-CCFLAGS := -O0 -g  $(MACHINECPP) 
+CCFLAGS := -O3 -g  $(MACHINECPP) 
 
 # Fortran
 FC := gfortran
-MYFCFLAGS := -O0 -g -fbacktrace -fconvert=big-endian  -fbounds-check -Wall -pedantic-errors -pedantic -finit-integer=-666  -finit-real=nan
+MYFCFLAGS := -O3 -g -fbacktrace -fconvert=big-endian  -Wall -pedantic-errors -pedantic
 
 # Modules
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
@@ -19,7 +19,7 @@ MODEXT := mod
 
 # Link
 LD          := $(FC)
-LDFLAGS     := -g -fbacktrace 
+LDFLAGS     := $(MYFCFLAGS)
 
 # AR
 AR      := ar
