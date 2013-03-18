@@ -14,25 +14,26 @@ BYTESWAPIO=-fconvert=big-endian
 
 MOD=mod
 
-FOPT=-O3 -fbacktrace -fno-second-underscore
+FOPT=-O3 -fbacktrace
 
-COPT=-O3 -rdynamic
+COPT=-O3
 
-DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DUSE_SAMIO -DNO_CURSES -D_RTTOV_DO_DISTRIBCOEF -DSFX_NETCDF \
-     -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt
+CDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DUSE_SAMIO -DNO_CURSES
+
+FDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DUSE_SAMIO -D_RTTOV_DO_DISTRIBCOEF -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt
 
 CC=gcc -g
-CCFLAGS=$(COPT) $(DEFS)
+CCFLAGS=$(COPT) $(CDEFS)
 
 FC=gfortran -g
-FCFLAGS=$(FOPT) $(DEFS) $(BYTESWAPIO)
+FCFLAGS=$(FOPT) $(FDEFS) $(BYTESWAPIO)
 
 FCFREE=-ffree-form
 FCFIXED=-ffixed-form
 AUTODBL=-fdefault-real-8 -fdefault-double-8 -DREAL_8
 
 LD=$(FC)
-LDFLAGS=-Wl,-M -Wl,-export-dynamic
+LDFLAGS=$(FCFLAGS)
 
 # Assumes OpenMPI
 
@@ -66,4 +67,3 @@ AUXSOURCES=sources.linux
 
 # comma-separated list of external module references
 EXTMODS=grib_api,netcdf,hdf5
-
