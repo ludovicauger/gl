@@ -7,6 +7,8 @@
 #
 # By giving no arguments to the script all namelist will be generated
 #
+# Ulf Andrae, SMHI, 2013
+#
 
 set -a 
 
@@ -14,7 +16,12 @@ set -a
 NAMELIST=${1:-ALL}
   TARGET=$2
 
-# Check
+# Set some default environment variables
+LMPOFF=${LMPOFF-.FALSE.}
+L_GATHERV_WRGP=${L_GATHERV_WRGP-.TRUE.}
+
+# Check option
+
 
 if [ $NAMELIST == ALL ] ; then
  NAMELISTS="forecast dfi traj4d \
@@ -59,13 +66,12 @@ if [ $NAMELIST == ALL ] ; then
  SIMULATION_TYPE=${SIMULATION_TYPE-nwp}        # nwp|climate
  INLINE_FULLPOS=${INLINE_FULLPOS-no}	
  NFPOS=${NFPOS-0}	                       # .FALSE.|.TRUE.
- L_GATHERV_WRGP=${L_GATHERV_WRGP-.FALSE.}      # .FALSE.|.TRUE.
+ L_GATHERV_WRGP=${L_GATHERV_WRGP-.TRUE.}       # .FALSE.|.TRUE.
  CROUGH=${CROUGH-"'Z01D'"}                     # "'Z01D'"|"'BE04'"
  TSTEP=${TSTEP-60}
  SURFEX_PREP=${SURFEX_PREP-no}
 
 else
- LMPOFF=${LMPOFF-.FALSE.}
 
  NAMELISTS=$NAMELIST
 
@@ -129,7 +135,7 @@ for NAMELIST in $NAMELISTS ; do
  forecast|dfi|traj4d)
     NAMELIST_CONFIG="$DEFAULT dynamics $DYNAMICS $PHYSICS $SURFACE $EXTRA_FORECAST_OPTIONS"
     if [ $INLINE_FULLPOS == "yes" -a $NAMELIST == "forecast" ] ; then
-      NAMELIST_CONFIG="$NAMELIST_CONFIG -r NAMFPC"
+      NAMELIST_CONFIG="$NAMELIST_CONFIG -r NAMFPC -r NAMSATS"
     fi
     [[ $NAMELIST == dfi ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG dfi"
     [[ $NAMELIST == traj4d ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG varbc traj4d"

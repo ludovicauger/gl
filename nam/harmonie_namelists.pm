@@ -96,8 +96,7 @@
 ######################
 # Global settings
 ######################
-
-#
+%global = () ;
 
 ######################
 # Technical settings
@@ -126,7 +125,7 @@
  },
  NAMPAR1=>{
   'NCOMBFLEN' => '8000000,',
-  'L_GATHERV_WRGP' => ("$ENV{L_GATHERV_WRGP}" or '.TRUE.').',',
+  'L_GATHERV_WRGP' => $ENV{L_GATHERV_WRGP},
  },
 );
 
@@ -151,6 +150,15 @@
 
 # File settings
 %file=(
+ NAMAFN=>{
+  'GFP_ST%IANO' => '0,',
+  'GFP_X10U%IANO' => '0,',
+  'GFP_X10V%IANO' => '0,',
+  'GFP_X2RH%IANO' => '0,',
+  'GFP_X2T%IANO' => '0,',
+  'GFP_XUGST%IANO' => '0,',
+  'GFP_XVGST%IANO' => '0,',
+ },
  NAMFA=>{
   'NBITCS' => '-1,',
   'NBITPG' => '-1,',
@@ -390,6 +398,7 @@
   'LFPLS' => '.TRUE.,',
   'LFPLSG' => '.TRUE.,',
   'LFR' => '.TRUE.,',
+  'LFRRC' => '.TRUE.,',
   'LFSF' => '.TRUE.,',
   'LNEBPAR' => '.TRUE.,',
   'LNEBTT' => '.TRUE.,',
@@ -560,6 +569,8 @@
 'USURID' => '0.1,',
 'USURIDE' => '0.25,',
 'VZ0CM' => '1.5E-04,',
+'XMAXLM' => '5000.,',
+'XMINLM' => '10.,',
 },
  NAMPHY1=>{
 'ALBMIN' => '0.65,',
@@ -606,7 +617,6 @@
 'LXXGST' => '.TRUE.,',
 'LXTHW' => '.TRUE.,',
 'LXTRT' => '.TRUE.,',
-'LXICV' => '.TRUE.,',
 'LXXDIAGH' => '.TRUE.,',
 'LXTTCLS' => '.TRUE.,',
 },
@@ -641,6 +651,7 @@
   'LFPLC' => '.TRUE.,',
   'LFPLS' => '.TRUE.,',
   'LFR' => '.TRUE.,',
+  'LFRRC' => '.TRUE.,',
   'LNEBPAR' => '.TRUE.',
   'LFSF' => '.TRUE.,',
   'LSTRD' => '.TRUE.,',
@@ -913,6 +924,8 @@
   'VZ0CM' => '1.0E-04,',
   'VZIUSTAR0' => '12.,',
   'WMXOV' => '0.81,',
+  'XMAXLM' => '5000.,',
+  'XMINLM' => '10.,',
  },
  NAMPHY2=>{
   'LMULAF' => '.TRUE.,',
@@ -1310,6 +1323,13 @@
   'YQ_NL%LGP' => '.FALSE.,',
   'YQ_NL%LSP' => '.TRUE.,',
   'YQ_NL%NREQIN' => '1,',
+ },
+ NAMPHY0=>{
+   'XMAXLM' => '5000.,',
+   'XMINLM' => '10.,',
+ }, 
+ NAMSATS=>{
+  'LRTTOV_INTERPOL' => ' .FALSE.,',
  },
 );
  
