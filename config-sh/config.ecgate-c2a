@@ -97,6 +97,11 @@ HM_CMODS=/hm_common_mods	# user modifications to all experiments, in FPFS
 # Disable the re-location of the build until the makeup recompilation/rsync is solved
 export MAKEUP_BUILD_DIR=$HM_LIB
 
+
+# Disk cleaning levels. See SaniDisk.pl for the options and settings
+export CLEANING_LEVEL=fast
+
+
 # 3.  Path
 
 export PATH
