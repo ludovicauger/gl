@@ -39,7 +39,7 @@ $from = $FROM;
 $from =~ s|\.||g;
 $from =~ s|\/||g;
 
-foreach $dir ( "$JOBOUTDIR/$EXP", $HM_DATA ) {
+foreach $dir ( "$JOBOUTDIR/$EXP" ) {
   find(\&find_FROM,$dir);   # fills @path
 }
 
