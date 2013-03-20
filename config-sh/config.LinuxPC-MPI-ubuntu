@@ -1,0 +1,80 @@
+#
+# HARMONIE system configuration for single machine setup
+# For multi host setup see config.ecgate
+#
+
+# Define computer centre. 
+# COMPCENTRE=ECMWF is used in the scripts for special ECMWF solutions where required
+export COMPCENTRE=LOCAL
+
+# Location of working data, fast and large system
+# Experiment identifier and directories
+# EXP is defined when an experiment is started by "Harmonie start ..."
+EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
+export HM_DATA=$HOME/scratch/hm_home/$EXP	# HM_DATA on main HIRLAM host
+export HM_EXP=$HM_DATA/$EXP
+export HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executables
+
+# Path to auxiliry libraries,. GRIB/BUFR/dummies
+export GRIB_API=$HOME/grib_api          # directory for grib_api libraries
+export GRIB_API_LIB="-L$GRIB_API/lib -lgrib_api_f90 -lgrib_api"
+export GRIB_API_INCLUDE=-I$GRIB_API/include
+export AUXLIBS=$HOME/auxlibs            # directory for auxiliary libraries
+export BUFRTAB_DIR=$AUXLIBS/bufrtables	# directory with BUFR tables
+export BUFR_TABLES=$AUXLIBS/bufrtables/ # directory with BUFR tables
+
+# GMKPACK, normally only the location of the ROOTPACK should be changed
+export ROOTPACK=$HM_DATA/../rootpack
+export GMKROOT=$HM_LIB/util/gmkpack
+export GMKFILE=GFORTRAN.LINUX-MPI
+export GMKTMP=/tmp
+export LIBFRT=GFORTRAN`gfortran --version | head -1 | sed -e 's/[^0-9 ]//g' | awk '{if ($2=="") print $1""; else print $1"-"$2}'`
+
+
+# Climate data location
+export HM_CLDATA=$HOME/climdata
+
+# Perl and location of Perl-Tk toolkit
+export PERL_TK=perl
+export PERLTKDIR=
+
+#####################################################
+## Customization and special settings 
+## Normally you don't need to change below this line
+######################################################
+
+# svn exclude, set this empty if you also would like to syncronize the svn directories
+export RSYNC_EXCLUDE='--exclude=.svn'
+
+# Define hosts and the location of this file on each host,
+export HOST0=`hostname`
+export HOST_INSTALL=0
+
+SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
+
+export HM_COMDAT=$HM_DATA/..                      # Location for common data
+
+# Add HARMONIE directories to the path
+export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:$PATH
+
+# Utilities
+
+# For the main unix platform
+export MAKE=make
+export MKDIR="mkdir -p"
+export WHENCE=which
+
+# mini-SMS
+export FULLSMS=no
+export SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
+export CDP=${CDP-$HM_LIB/msms/sms_cdp}
+export JOBOUTDIR=$HM_DATA
+
+export MAKEUP=yes
+# Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
+# These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
+# built on top of PRECOMPILED's compiled binaries.
+export MAKE_OWN_PRECOMPILED=no
+
+# Configuration identifier for gmkpack and util config files
+export HARMONIE_CONFIG=linux.gfortran.mpi

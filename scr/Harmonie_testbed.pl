@@ -171,7 +171,12 @@ my $DECOMPOSITION = '2D';
    'OBDIR'      => '/prod/forecast/atmos/harmonie/testdata/testbed_data/obs/',
    'CLIMDIR'    => '$HM_DATA/climate/$DOMAIN/$PHYSICS',
   },
-
+  'godset' => {
+   'BDDIR'      => '$HOME/testdata/testbed_data/$BDLIB/@YYYY@/@MM@/@DD@/@HH@',
+   'OBDIR'      => '$HOME/testdata/testbed_data/obs/',
+   'CLIMDIR'    => '$HM_DATA/climate/$DOMAIN/$PHYSICS',
+   'FCINT'      => '06',
+  },
  );
 
 unless ( exists $host_defs{$host} ) { $host="default"; } ;
@@ -855,6 +860,29 @@ sub submission_host_defs{
        },
     },
     'vilje' => {
+       # Set PEs depending on domain
+       'SMALL' => {
+         '1D' => {
+           'nprocx' =>  '1',
+           'nprocy' =>  '4',
+         },
+         '2D' => {
+           'nprocx' =>  '2',
+           'nprocy' =>  '2',
+         },
+       },
+       'BIG' => {
+         '1D' => {
+           'nprocx' =>  '1',
+           'nprocy' =>  '64',
+         },
+         '2D' => {
+           'nprocx' =>  '8',
+           'nprocy' =>  '8',
+         },
+       },
+    },
+    'godset' => {
        # Set PEs depending on domain
        'SMALL' => {
          '1D' => {
