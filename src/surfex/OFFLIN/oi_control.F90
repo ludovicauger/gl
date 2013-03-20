@@ -172,11 +172,10 @@ PRINT *,'|                             ENTER OI_ASSIM                           
 PRINT *,'|                                                                        |'
 PRINT *,'--------------------------------------------------------------------------'
 
-CALL READ_ALL_NAMELISTS(CSURF_FILETYPE,'ALL',.FALSE.)
-
 IF (LDINLINE) THEN
 
   YPROGRAM = 'AROME'
+  CALL READ_ALL_NAMELISTS(YPROGRAM,'ALL',.FALSE.)
 #ifdef ARO   
   IGPCOMP = MIN (NGPTOT, NGPTOT_CAP)
   
@@ -190,6 +189,7 @@ IF (LDINLINE) THEN
 ELSE
 
   YPROGRAM = 'LFI'
+  CALL READ_ALL_NAMELISTS(YPROGRAM,'ALL',.FALSE.)
   CALL ALLOC_SURFEX(1)
   CALL GOTO_SURFEX(1,.TRUE.)
 
@@ -622,10 +622,17 @@ ALLOCATE (ZTPINC(ISIZE))
 ALLOCATE (ZSNINC(ISIZE))
 
 ! Screen-level innovations
-
-ZT2INC(:) = PT2M_O(:) - PTCLS(:)
-ZH2INC(:) = PHU2M_O(:) - PHCLS(:)
-
+IF ((LDINLINE) .AND. (.NOT. LLKEEPEXTZONE))  THEN
+  ISIZE1 = COUNT (.NOT. LD_MASKEXT)
+  WHERE (.NOT. LD_MASKEXT(:))
+    ZT2INC(:) = PT2M_O(:) - PTCLS(:)
+    ZH2INC(:) = PHU2M_O(:) - PHCLS(:)
+  END WHERE
+ELSE
+  ZT2INC(:) = PT2M_O(:) - PTCLS(:)
+  ZH2INC(:) = PHU2M_O(:) - PHCLS(:)
+  ISIZE1=ISIZE
+ENDIF
 ! Threshold for background check
 
 ZTHRES=RTHR_QC*SQRT(SIGWGO**2 + SIGWGB**2)
@@ -647,8 +654,8 @@ ENDDO
 PRINT *,' NUMBER OF ASCAT OBSERVATIONS AFTER BACKGROUND CHECK  :: ',INOBS
 
 PRINT *,'           '
-PRINT *,'Mean T2m increments  ',SUM(ZT2INC)/SIZE(ZT2INC)
-PRINT *,'Mean HU2m increments ',SUM(ZH2INC)/SIZE(ZH2INC)
+PRINT *,'Mean T2m increments  ',SUM(ZT2INC)/REAL(ISIZE1)
+PRINT *,'Mean HU2m increments ',SUM(ZH2INC)/REAL(ISIZE1)
 PRINT *,'           '
 
 ! Interface (define arrays and perform unit conversions)
@@ -862,7 +869,18 @@ IF (LDINLINE) THEN
      
     ZSST1(:) = PSST1(:)
     CALL OI_HOR_EXTRAPOL_SURF(ISIZE1,PLAT1,PLON1,ZSST1,PLAT1,PLON1,PSST1,OINTERP_SST1,ZALT1)
-   
+  
+    IF (LPRINT) THEN
+      DO J = 1, ISIZE1
+        IF (OINTERP_LST1(J)) THEN
+          PRINT *,'Lake surface temperature set to ',PLST1(J),'from nearest neighbour at J=',J
+        ENDIF
+        IF (OINTERP_SST1(J)) THEN
+          PRINT *,'Sea surface temperature set to ',PSST1(J),'from nearest neighbour at J=',J
+        ENDIF
+      ENDDO
+    ENDIF
+ 
     ! copy back
     J = 1
     DO J1 = 1, ISIZE
@@ -886,20 +904,20 @@ ELSE
   ZSST(:) = PSST(:)
   CALL OI_HOR_EXTRAPOL_SURF(ISIZE,PLAT,PLON,ZSST,PLAT,PLON,PSST,OINTERP_SST,ZALT)
 
-ENDIF
+  ! PRINT values produced by OI_HO_EXTRAPOL_SURF
 
-! PRINT values produced by OI_HO_EXTRAPOL_SURF
+  IF (LPRINT) THEN
+    DO J = 1, ISIZE
+      IF (OINTERP_LST(J)) THEN
+        PRINT *,'Lake surface temperature set to ',PLST(J),'from nearest neighbour at J=',J
+      ENDIF
+      IF (OINTERP_SST(J)) THEN
+        PRINT *,'Sea surface temperature set to ',PSST(J),'from nearest neighbour at J=',J
+      ENDIF
+    ENDDO
+  ENDIF
 
-IF (LPRINT) THEN
-  DO J = 1, ISIZE
-    IF (OINTERP_LST(J)) THEN
-      PRINT *,'Lake surface temperature set to ',PLST(J),'from nearest neighbour at J=',J
-    ENDIF
-    IF (OINTERP_SST(J)) THEN
-      PRINT *,'Sea surface temperature set to ',PSST(J),'from nearest neighbour at J=',J
-    ENDIF
-  ENDDO
-ENDIF
+ENDIF 
 
 ! PRINT statistics of the soil analysis
 
