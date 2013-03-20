@@ -45,6 +45,7 @@ SUBROUTINE SUGRIDUA(KFILE)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Y. Seity 04-11-16 Initialisation of TKE for AROME
 !      Y. Bouteloup 06-April-2006 : No read of GFL in coupling file when NCOUPLING/=1
+!      U. Andrae 2011-07-13: Force selected fields > 0.0_JPRB
 !      R. El Khatib 10-Aug-2011 NIOLEVG management
 ! End Modifications
 !------------------------------------------------------------------------------
@@ -53,7 +54,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NIOLEVG   ,NPROMA
 USE YOMGEM   , ONLY : NGPTOT
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC &
+                    & ,YA ,YG ,YI ,YL &
+                    & ,YR ,YS ,YQ ,YTKE
 USE YOMGFL   , ONLY : GFL 
 
 IMPLICIT NONE
@@ -72,7 +75,7 @@ CHARACTER(LEN=4),  ALLOCATABLE :: CLPREF(:) ! fields name prefix
 CHARACTER(LEN=12), ALLOCATABLE :: CLSUFF(:) ! fields name suffix
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZGPFIELDS(:,:)       ! data fields to be read from file
-LOGICAL         :: LLREAD
+LOGICAL         :: LLREAD, LLNONEG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------------------
@@ -138,11 +141,22 @@ DO JKGLO=1,NGPTOT,NPROMA
       CASE(1)
         SELECT CASE (LLREAD)
         CASE(.TRUE.)
+          LLNONEG = (YGFLC(JGFL)%CNAME == YA%CNAME .OR. &
+                   & YGFLC(JGFL)%CNAME == YG%CNAME .OR. &
+                   & YGFLC(JGFL)%CNAME == YI%CNAME .OR. &
+                   & YGFLC(JGFL)%CNAME == YL%CNAME .OR. &
+                   & YGFLC(JGFL)%CNAME == YR%CNAME .OR. &
+                   & YGFLC(JGFL)%CNAME == YS%CNAME .OR. &
+                   & YGFLC(JGFL)%CNAME == YQ%CNAME .OR. &
+                   & YGFLC(JGFL)%CNAME == YTKE%CNAME )
           IGFL=IGFL+1
           IOFF=(IGFL-1)*NFLEVG 
           DO JLEV=1,NFLEVG
             DO JROF=IST,IEND
               GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL)=ZGPFIELDS(JROF+JKGLO-1,IOFF+JLEV)
+              IF (GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL)<0.0_JPRB .AND. LLNONEG) THEN
+                  GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL)=0.0_JPRB
+              ENDIF
             ENDDO
           ENDDO
         CASE DEFAULT
