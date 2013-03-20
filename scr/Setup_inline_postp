@@ -25,7 +25,7 @@ cat << EOF >> fort.4
 /
 &NAMFPC
    LFPCAPEX=.TRUE.,
-   LFPMOIS=.TRUE.,
+   LFPMOIS=.FALSE.,
    NFPCLI=1,
    NFPCAPE=5,
    CFPFMT='LELAM',
