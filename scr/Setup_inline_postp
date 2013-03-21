@@ -202,6 +202,9 @@ EOF
  ;;
  *)
 cat << EOF >> fort.4 
+&NAMSATS
+   LRTTOV_INTERPOL=.FALSE.,
+/
 &NAMFPC
    CFPFMT='LELAM',
    CFPDOM(1) = $DOMAIN,
