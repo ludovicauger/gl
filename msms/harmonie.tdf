@@ -414,12 +414,12 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                task Listen
                   meter progress -1 $ENV{LLMAX_TS} &Env('FCINT','@EEE@')
 
-    if($ENV{POSTP} eq 'yes')
+    if($ENV{POSTP} eq 'offline' or $ENV{POSTP} eq 'both' )
                task Listen4Postpp
     endif
     if($ENV{MAKEGRIB} eq 'yes')                        
                task Listen4Makegrib
-      if($ENV{POSTP} eq 'yes')
+      if($ENV{POSTP} eq 'offline' or $ENV{POSTP} eq 'both' )
                task Listen4Makegrib_fp
       endif
     endif

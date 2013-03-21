@@ -47,7 +47,7 @@ else
 fi
 
 #  Get namelist name
-INLINE_FULLPOS=no
+POSTP="none"
 NAMELIST=$WRK/$WDIR/namelist_forecast
 Get_namelist forecast $NAMELIST
 

@@ -213,9 +213,8 @@
   'NFRISP' => '2,',
   'NFRSDI' => '15,',
   'NHISTS' => 'WRITELIST',
-  'NFRPOS' => 'NFRPOS',
+  'NPOSTS' => 'NPOSTS',
   'NPISPS(0)' => '0,',
-  'NPOSTS(0)' => '0,',
   'CNPPATH' => '\'.\',',
  },
  NAMCT1=>{

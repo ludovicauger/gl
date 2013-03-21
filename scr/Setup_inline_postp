@@ -1319,16 +1319,12 @@ EOF
 esac
 cat namfpphy >> select_p1
 
-
+PPLIST=$( perl -S Output_freq.pl POSTLIST )
 # Output at initial time 
 ln -sf select_p0 xxt00000000
-
-# Output at every hour
-I=0
-while [ $I -lt 24 ] ; do
+for I in $PPLIST; do
  II=`perl -e "printf('%2.2i', '$I')"`
  ln -sf select_p1 xxtdddd${II}mm
- I=$(( $I + $FPOUTINT ))
 done
 
 # Make a list of choices

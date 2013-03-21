@@ -78,8 +78,8 @@ for FF in $OUTLIST; do
   IIII=`perl -e "printf('%4.4i', '$FF')"`
   ln -sf $WRK/${CFPATH}${CNMEXP}"+"$IIII ${CFPATH}${CNMEXP}"+"$IIII
 done
-if [ $INLINE_FULLPOS == "yes" ]; then
-  FPOUTLIST=$( perl -S Output_freq.pl FPOUTLIST )
+if [ $POSTP == "inline" -o $POSTP == "both" ]; then
+  FPOUTLIST=$( perl -S Output_freq.pl POSTLIST )
   for FF in $FPOUTLIST; do
     IIII=`perl -e "printf('%4.4i', '$FF')"`
     ln -sf $WRK/PF${CNMEXP}${DOMAIN}"+"$IIII PF${CNMEXP}${DOMAIN}"+"$IIII
@@ -128,9 +128,9 @@ fi
 
 # selective namelists
 NFPOS=0
-if [ $INLINE_FULLPOS == "yes" ]; then
+if [ $POSTP == "inline" -o $POSTP == "both" ]; then
   NFPOS=1
-  PF_OUT=$((3600/$TSTEP))		# Output PF-files every hour
+  NPOSTS=$( perl -S Output_freq.pl NPOSTS )
 fi
 
 #  Get namelist name
@@ -155,13 +155,13 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/RTDFI=RTDFI/RTDFI=$RTDFI/g" \
     -e "s/NSTDFI=NSTDFI/NSTDFI=$NSTDFI/g" \
     -e "s/LDIVONLY=LDIVONLY/LDIVONLY=$LDIVONLY/g" \
-    -e "s/NFRPOS=NFRPOS/NFRPOS=$PF_OUT/g" \
+    -e "s/NPOSTS=NPOSTS/NPOSTS=$NPOSTS/g" \
     -e "s/NFPOS=NFPOS/NFPOS=$NFPOS/g" \
     -e "s/=LFMWRIT/=$LFMWRIT/g" \
     -e "s/=LFMREAD/=$LFMREAD/g" \
     $NAMELIST > fort.4
 
-if [ $INLINE_FULLPOS == "yes" ]; then       # selective namelists
+if [ $POSTP == "inline" -o $POSTP == "both" ]; then       # selective namelists
   Setup_inline_postp
 fi
 
@@ -210,6 +210,12 @@ while [ $FF -le $BDLL ] ; do
 done
 
 ln -sf $WRK/fc_start ELSCF${CNMEXP}ALBC"000"
+
+# Remove possible registry files
+# When starting a new forecast we assume we would like the listener 
+# to process the new files as well
+rm -f $WRK/registry_*
+
 #
 # Execute
 #

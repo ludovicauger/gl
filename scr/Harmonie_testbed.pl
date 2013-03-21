@@ -93,8 +93,7 @@ my $DECOMPOSITION = '2D';
    'BUILD'          => 'no',
    'BUILD_ROOTPACK' => 'no',
    'MAKEGRIB'       => 'yes',
-   'OFFLINE_POSTP'  => 'yes',
-   'INLINE_FULLPOS' => 'yes',
+   'POSTP'          => 'inline',
    'PPTYPE'         => "\'pp md zz\'",
    'ARCHIVE_ECMWF'  => 'no',
    'INT_SINI_FILE'  => '$ARCHIVE_ROOT/$YY/$MM/$DD/$HH/SURFXINI.lfi',
@@ -111,7 +110,6 @@ my $DECOMPOSITION = '2D';
    'OBDIR'      => '$HM_DATA/../'.$EXP.'/observations/',
    'LARGE_EC_BD' => 'no',
    'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
-   'INLINE_FULLPOS' => 'yes',
   },
 
   'njord' => {

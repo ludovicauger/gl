@@ -206,11 +206,12 @@ TFLAG="h"                               # Time flag for model output. (h|min)
  
 # history files (space separated list)
 WRITUPTIMES="00 03 06 09 12 15 18 21 24 30 36 42 48 54 60"
+OUTINT="-1"                             # Regular output interval if > 0. Not used if <= 0.
+
 # surface fields (space separated list)
 SWRITUPTIMES="00 03 06"
+SFXOUTINT="-1"                          # Regular output interval if > 0. Not used if <= 0.
 
-OUTINT="-1"                             # Regular output interval if > 0 .
-                                        # not used if OUTINT <= 0.
 [ "$ANAATMO" = 4DVAR ] && OUTINT="3"
 
 SURFEXOUTPUT=large                      # Surfex output type (large|small|none).
@@ -221,21 +222,19 @@ SURFEXOUTPUT=large                      # Surfex output type (large|small|none).
 SURFEX_OUTPUT_FORMAT=lfi                # Output format for surfex (lfi|fa)
 ARCHIVE_ECMWF=yes                       # Archive to $ECFSLOC at ECMWF (yes|no)
 
-# **** Postprocessing ****
-OFFLINE_POSTP=no                        # Offline postprocessing by Fullpos (yes|no)
-                                        # This is run in parallel to the forecast in a separate task
-# Offline postprocessing times (space separated list)
-PWRITUPTIMES="00 03 06 09 12 15 18 21 24 30 36 42 48 54 60"
+# **** Postprocessing/output ****
+POSTP="inline"                          # Offline postprocessing by Fullpos (inline|offline|both|none)
+                                        # inline: this is run inside of the forecast
+                                        # offline: this is run in parallel to the forecast in a separate task
+                                        # both: first inline and then offline
+# Postprocessing times (space separated list)
+PWRITUPTIMES="03 06 09 12 15 18 21 24 30 36 42 48 54 60"
+FPOUTINT="-1"                           # Regular  interval if > 0. Not used if <= 0.
 PPTYPE=""                               # Offline postprocessing type, space separated list
                                         # pp = pressure levels
                                         # md = model level diagnostics
                                         # zz = height levels
                                         # sat = satellite radiances (AROME)
-
-INLINE_FULLPOS=no                       # Inline postprocessing by Fullpos (no|yes)
-                                        # This is run inside of the forecast
-                                        # For setup of variables and frequency see scr/Setup_inline_postp
-FPOUTINT="1"                            # Regular inline fullpost output interval in TFLAG unit (hours|minutes)
 
 # **** GRIB ****
 MAKEGRIB=no                             # Conversion to GRIB (yes|no)
@@ -248,7 +247,8 @@ OBSEXTR=bufr                            # Extract observations from BUFR (bufr|v
                                         # vobs = copy pre-extracted vobs file from VOBSDIR
 VOBSDIR=$EXTRARCH                       # Local directory of pre-extracted vobs files
 FLDEXTR=yes                             # Extract model data for verification from model files (yes|no)
-VERITIMES=$WRITUPTIMES                  # Verification interval in hours (01|03|06)
+VERITIMES=$WRITUPTIMES                  # Verification times
+VVOUTINT="-1"                           # Regular output interval for verification if > 0. Not used if <= 0.
 VER_SDATE=$DTGBEG                       # Start verification date in format ($DTGBEG|YYYYMMDDHH)
 
 # *** Field verification ***
@@ -280,7 +280,7 @@ MAPBIN=MAPBIN=$HM_DATA/lib/util/mapbin
 # Exporting variables for the system
 export ARCHIVE_ROOT EXTRARCH BINDIR LL WRK CLIMDIR MODEL
 export BDLIB BDDIR BDINT BDSTRATEGY NBDMAX
-export HOST_MODEL TFLAG OUTINT SURFEXOUTPUT OFFLINE_POSTP PPTYPE MAKEGRIB INLINE_FULLPOS FPOUTINT
+export HOST_MODEL TFLAG OUTINT SURFEXOUTPUT POSTP PPTYPE MAKEGRIB SFXOUTINT FPOUTINT VVOUTINT
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO CROUGH
 export VERITIMES OBSEXTR FLDEXTR VOBSDIR SURFEX_OUTPUT_FORMAT
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION

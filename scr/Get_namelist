@@ -64,7 +64,7 @@ if [ $NAMELIST == ALL ] ; then
  TSTEP=${TSTEP-60}
  SURFEX_PREP=${SURFEX_PREP-no}
  SIMULATION_TYPE=${SIMULATION_TYPE-nwp}        # nwp|climate
- INLINE_FULLPOS=${INLINE_FULLPOS-no}	
+ POSTP=${POSTP-none}	
  NFPOS=${NFPOS-0}	                       # .FALSE.|.TRUE.
  L_GATHERV_WRGP=${L_GATHERV_WRGP-.TRUE.}       # .FALSE.|.TRUE.
  CROUGH=${CROUGH-"'Z01D'"}                     # "'Z01D'"|"'BE04'"
@@ -134,8 +134,10 @@ for NAMELIST in $NAMELISTS ; do
 
  forecast|dfi|traj4d)
     NAMELIST_CONFIG="$DEFAULT dynamics $DYNAMICS $PHYSICS $SURFACE $EXTRA_FORECAST_OPTIONS"
-    if [ $INLINE_FULLPOS == "yes" -a $NAMELIST == "forecast" ] ; then
-      NAMELIST_CONFIG="$NAMELIST_CONFIG -r NAMFPC -r NAMSATS"
+    if [ $POSTP == "inline" -o $POSTP == "both" ]; then
+      if [ $NAMELIST == "forecast" ] ; then
+        NAMELIST_CONFIG="$NAMELIST_CONFIG -r NAMFPC -r NAMSATS"
+      fi
     fi
     [[ $NAMELIST == dfi ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG dfi"
     [[ $NAMELIST == traj4d ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG varbc traj4d"

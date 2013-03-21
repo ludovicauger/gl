@@ -33,7 +33,7 @@ signalfile=$WRK/fc_signals
 # File types to handle
 FILETYPES="his"
 [ $SURFACE == "surfex" ] && FILETYPES="$FILETYPES sfx"
-[ $INLINE_FULLPOS == "yes" ] && FILETYPES="$FILETYPES fp"
+[ $POSTP == "inline" -o $POSTP == "both" ] && FILETYPES="$FILETYPES fp"
 #########################################################
 #########################################################
 
@@ -109,7 +109,7 @@ while [ "$FC_STEP" -le "$listenhour" ] ; do
           LIST=`perl -S Output_freq.pl SFXLIST`
         ;;
         "fp")
-          LIST=`perl -S Output_freq.pl FPOUTLIST`
+          LIST=`perl -S Output_freq.pl POSTLIST`
         ;;
         *)
           echo "File type $TYPE is not implemented"
@@ -143,96 +143,110 @@ while [ "$FC_STEP" -le "$listenhour" ] ; do
             ;;
           esac
 
-          echo "Archiving file: $FILE"
-          wait_t=0
-          while [ ! -s $FILE ] ; do
-            sleep 1
-            wait_t=$(( $wait_t + 1 ))
-            [ $wait_t -gt $maxwait ] && { echo "No file found on disk, exit" ; exit 1 ; }
-          done
-          echo "File for $FILE $hourtext $FC_STEP found at `date`"
+          # Check registry file if the file ha been processed before and listener is restarted
+          regfile="$WRK/registry_listen"
+          do_cmd=0
+          if [ -f $regfile ]; then
+            grep "#${cmd}#${ll}#${filetype}#" $regfile || do_cmd=1
+          else
+            do_cmd=1
+          fi
+          if [ "$do_cmd" -eq "1" ]; then
 
-          MD5SUM2=$( md5sum $FILE | cut -d" " -f1 )
-          MD5SUM1=0
+            echo "Archiving file: $FILE"
+            wait_t=0
+            while [ ! -s $FILE ] ; do
+              sleep 1
+              wait_t=$(( $wait_t + 1 ))
+              [ $wait_t -gt $maxwait ] && { echo "No file found on disk, exit" ; exit 1 ; }
+            done
+            echo "File for $FILE $hourtext $FC_STEP found at `date`"
 
-          #
-          # Wait until the file status has settled
-          #
-
-          wait_t=0
-          while [ ! $MD5SUM1 == $MD5SUM2 ] ; do 
-            MD5SUM1=$MD5SUM2
-            sleep 1
-            wait_t=$(( $wait_t + 1 ))
-            [ $wait_t -gt $maxwait ] && { echo "No file found on disk, exit" ; exit 1 ; }
             MD5SUM2=$( md5sum $FILE | cut -d" " -f1 )
-          done
-          echo "md5sum for $FILE has stabilized at `date`"
+            MD5SUM1=0
 
-          # Archive the file
-          mv $FILE $ARCHIVE
+            #
+            # Wait until the file status has settled
+            #
 
-          # Write the signal files
-          case $TYPE in
-            "his")
-              # Historic files that should be converted to grib files
-              if [ "$MAKEGRIB" == "yes" ]; then
-                [ -f $WRK/listener.txt ] || touch $WRK/listener.txt
-                # Check if this hour is in file
-                ret=0
-                grep "Makegrib $FC_STEP_LOOP his" $WRK/listener.txt > /dev/null || ret=1
-                if [ "$ret" -eq "1" ]; then
-                  echo "Makegrib $FC_STEP_LOOP his" >> $WRK/listener.txt
-                fi
-              fi
-              # Files that should be post-processed from the historic files
-              # You need historic files for this
-              if [ "$OFFLINE_POSTP" == "yes" ]; then
-                for POST_STEP_LOOP in $POSTLIST; do
-                  # Only process this step if in POSTLIST
-                  if [ "$POST_STEP_LOOP" -eq "$FC_STEP_LOOP" ]; then
-                    [ -f $WRK/listener.txt ] || touch $WRK/listener.txt
-                    for pptype in $PPTYPE; do
-                      # Check if this hour is in file
-                      ret=0
-                      grep "Postpp $FC_STEP_LOOP $pptype" $WRK/listener.txt > /dev/null || ret=1
-                      if [ "$ret" -eq "1" ]; then
-                        echo "Postpp $FC_STEP_LOOP $pptype" >> $WRK/listener.txt
-                      fi
-                    done
+            wait_t=0
+            while [ ! $MD5SUM1 == $MD5SUM2 ] ; do 
+              MD5SUM1=$MD5SUM2
+              sleep 2
+              wait_t=$(( $wait_t + 1 ))
+              [ $wait_t -gt $maxwait ] && { echo "No file found on disk, exit" ; exit 1 ; }
+              MD5SUM2=$( md5sum $FILE | cut -d" " -f1 )
+            done
+            echo "md5sum for $FILE has stabilized at `date`"
+
+            # Archive the file
+            mv $FILE $ARCHIVE
+
+            # Update registry
+            echo "#${FILE}#" >> $regfile
+
+            # Write the signal files
+            case $TYPE in
+              "his")
+                # Historic files that should be converted to grib files
+                if [ "$MAKEGRIB" == "yes" ]; then
+                  [ -f $WRK/listener.txt ] || touch $WRK/listener.txt
+                  # Check if this hour is in file
+                  ret=0
+                  grep "Makegrib $FC_STEP_LOOP his" $WRK/listener.txt > /dev/null || ret=1
+                  if [ "$ret" -eq "1" ]; then
+                    echo "Makegrib $FC_STEP_LOOP his" >> $WRK/listener.txt
                   fi
-                done
-              fi
-            ;;
-            "sfx")
-              # Historic surfex files that should be converted to grib files
-              if [ "$MAKEGRIB" == "yes" ]; then
-                [ -f $WRK/listener.txt ] || touch $WRK/listener.txt
-                # Check if this hour is in file
-                ret=0
-                grep "Makegrib $FC_STEP_LOOP sfx" $WRK/listener.txt > /dev/null || ret=1
-                if [ "$ret" -eq "1" ]; then
-                  echo "Makegrib $FC_STEP_LOOP sfx" >> $WRK/listener.txt
                 fi
-              fi
-            ;;
-            "fp")
-              # Inline-fullpos files that should be converted to grib files
-              if [ "$MAKEGRIB" == "yes" ]; then
-                [ -f $WRK/listener.txt ] || touch $WRK/listener.txt
-                # Check if this hour is in file
-                ret=0
-                grep "Makegrib $FC_STEP_LOOP fp" $WRK/listener.txt > /dev/null || ret=1
-                if [ "$ret" -eq "1" ]; then
-                  echo "Makegrib $FC_STEP_LOOP fp" >> $WRK/listener.txt
+                # Files that should be post-processed from the historic files
+                # You need historic files for this
+                if [ "$POSTP" == "both" -o "$POSTP" == "offline" ]; then
+                  for POST_STEP_LOOP in $POSTLIST; do
+                    # Only process this step if in POSTLIST
+                    if [ "$POST_STEP_LOOP" -eq "$FC_STEP_LOOP" ]; then
+                      [ -f $WRK/listener.txt ] || touch $WRK/listener.txt
+                      for pptype in $PPTYPE; do
+                        # Check if this hour is in file
+                        ret=0
+                        grep "Postpp $FC_STEP_LOOP $pptype" $WRK/listener.txt > /dev/null || ret=1
+                        if [ "$ret" -eq "1" ]; then
+                          echo "Postpp $FC_STEP_LOOP $pptype" >> $WRK/listener.txt
+                        fi
+                      done
+                    fi
+                  done
                 fi
-              fi
-            ;;
-            *)
-              echo "File type $TYPE is not implemented"
-              exit 1
-            ;;
-          esac
+              ;;
+              "sfx")
+                # Historic surfex files that should be converted to grib files
+                if [ "$MAKEGRIB" == "yes" ]; then
+                  [ -f $WRK/listener.txt ] || touch $WRK/listener.txt
+                  # Check if this hour is in file
+                  ret=0
+                  grep "Makegrib $FC_STEP_LOOP sfx" $WRK/listener.txt > /dev/null || ret=1
+                  if [ "$ret" -eq "1" ]; then
+                    echo "Makegrib $FC_STEP_LOOP sfx" >> $WRK/listener.txt
+                  fi
+                fi
+              ;;
+              "fp")
+                # Inline-fullpos files that should be converted to grib files
+                if [ "$MAKEGRIB" == "yes" ]; then
+                  [ -f $WRK/listener.txt ] || touch $WRK/listener.txt
+                  # Check if this hour is in file
+                  ret=0
+                  grep "Makegrib $FC_STEP_LOOP fp" $WRK/listener.txt > /dev/null || ret=1
+                  if [ "$ret" -eq "1" ]; then
+                    echo "Makegrib $FC_STEP_LOOP fp" >> $WRK/listener.txt
+                  fi
+                fi
+              ;;
+              *)
+                echo "File type $TYPE is not implemented"
+                exit 1
+              ;;
+            esac
+          fi
         fi
       done
     done
