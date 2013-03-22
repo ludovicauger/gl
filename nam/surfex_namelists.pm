@@ -256,7 +256,6 @@
    LOBSWG      => '.FALSE.,',
  },
  NAM_ASSIM=>{
-   LREAD_SST_FROM_FILE => '.TRUE.,',
    CASSIM_ISBA         => '"OI",',
    LEXTRAP_WATER       => '.TRUE.,',
    LEXTRAP_SEA         => '.TRUE.,',
@@ -272,7 +271,6 @@
 
 %ekf_main=(
  NAM_ASSIM=>{
-   LREAD_SST_FROM_FILE => '.TRUE.,',
    CASSIM_ISBA         => '"EKF",',
    LEXTRAP_WATER       => '.TRUE.,',
    LEXTRAP_SEA         => '.TRUE.,',
