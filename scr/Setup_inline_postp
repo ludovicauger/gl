@@ -1326,10 +1326,10 @@ PPLIST=$( perl -S Output_freq.pl POSTLIST )
 # Output at initial time 
 ln -sf select_p0 xxt00000000
 for I in $PPLIST; do
- II=`perl -e "printf('%2.2i', '$I')"`
- ln -sf select_p1 xxtdddd${II}mm
+ hh=`perl -e "printf('%2.2i', '$I' % 24)"`
+ dd=`perl -e "printf('%4.4i', '$I' / 24)"`
+ ln -sf select_p1 xxt${dd}${hh}mm
 done
 
 # Make a list of choices
 ls -1 xxt* > dirlst
-
