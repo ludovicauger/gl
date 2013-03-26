@@ -23,6 +23,16 @@ sub Harmonie_domains{
   my $domain=shift;
 
   my %domains = (
+   'TURKEY_2.5'=>{
+      'TSTEP'  => '60',
+      'NLON'   => '1000',
+      'NLAT'   => '512',
+      'LONC'   => '35.0',
+      'LATC'   => '39.0 ',
+      'LON0'   => '35.0',
+      'LAT0'   => '39.0',
+      'GSIZE'  => '2500.',
+   },
    'CANARIAS_2.5'=>{
       'TSTEP'  => '60',                                
       'NLON'   => '576',
