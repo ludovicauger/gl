@@ -114,7 +114,11 @@ $host_model = $ENV{HOST_MODEL};
 $bdcycle    = &get_bdcycle ;
 $ensmbr     = $ENV{ENSMBR};
 $ensbdmbr   = &Env('ENSBDMBR',$ensmbr);
-if ( $ensbdmbr eq '' and $ensmbr >= 0 ) { $ensbdmbr = $ensmbr };
+if ( $ensbdmbr eq '' and $ensmbr >= 0 ) { 
+  $ensbdmbr = $ensmbr 
+} elsif ( $ensbdmbr eq '' ) { 
+  $ensbdmbr = -1 ;
+}
 
 if ( ( $strategy eq 'eps_ec'  or $strategy eq 'enda' ) && $host_model ne 'ifs') { die "$strategy only meaningful for HOST_MODEL=ifs\n"; } ;
 
