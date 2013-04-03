@@ -100,6 +100,7 @@ IF (COUNT(PFIELD_IN(:)/=XUNDEF)==0) RETURN
 !            ------------------------
 !
 !
+!$OMP PARALLEL DO PRIVATE(JI,JISC,ZNDIST,ZLAT,ZLON,ZFIELD,ZCOSLA,ZZS_OUT,ZLONSC,ZDLAT,ZDLON,ZDIST)
 DO JI=1,NDIM
   IF (PFIELD(JI)/=XUNDEF) CYCLE
   IF (.NOT. OINTERP(JI))  CYCLE
@@ -140,6 +141,8 @@ DO JI=1,NDIM
 
 
 END DO
+!$OMP END PARALLEL DO
+
 IF (LHOOK) CALL DR_HOOK('OI_HOR_EXTRAPOL_SURF',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
