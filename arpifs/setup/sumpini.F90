@@ -59,8 +59,9 @@ subroutine sumpini
 !   A. Alias (Feb 2011): LSFXLSM added
 !   R. El Khatib 10-Aug-2011 LIOLEVG management
 !   D. Degrauwe  (Feb 2012): LARPEGEF_WRGP_HIST added
-!      R. El Khatib : 01-Mar-2012 (LFPOS,LFPSPEC) => NFPOS
-!      R. El Khatib 22-Mar-2012 Fix uninitialized variables
+!   R. El Khatib : 01-Mar-2012 (LFPOS,LFPSPEC) => NFPOS
+!   R. El Khatib 22-Mar-2012 Fix uninitialized variables
+!   P. Marguinaud: 11-Sep-2012 : More namelist parameters
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -93,7 +94,9 @@ USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
  &                    LAROME   ,NFRCORM, LSFORC, LSFORCS, LSCMEC, LCOUPLO4, LSPBSBAL, &
  &                    NSFXHISTS,LARPEGEF_RDGP_INIT,LARPEGEF_RDGP_TRAJHR, &
  &                    LARPEGEF_RDGP_TRAJBG,LCALLSFX,LSFXLSM  ,LECMWF, CMETER, CEVENT, &
- &                    LARPEGEF_WRGP_HIST, LIOLEVG
+ &                    LARPEGEF_WRGP_HIST, LIOLEVG, &
+ &                    LWRSPECA_GP,LSUSPECA_GP,LWRSPECA_GP_UV,LSUSPECA_GP_UV, &
+ &                    LIOTRYIDX
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMIOPNH , ONLY : LTRAJNH
 USE YOMMP    , ONLY : MYPROC   ,NPRCIDS  ,MP_TYPE  ,MBX_SIZE ,LEQ_REGIONS, &

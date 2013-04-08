@@ -48,6 +48,7 @@
 !!    -------------
 !!
 !!      original                                                        04/94
+!!      P. MARGUINAUD Cleaning                                          09/12
 !!
 !----------------------------------------------------------------------------
 !
@@ -98,8 +99,8 @@ DO J=1,JPNXLU
      ENDIF
 ENDDO
 IF (ILOGIQ.EQ.0) THEN
-     IRESP=-54
-     GOTO 1000
+  IRESP=-54
+  GOTO 1000
 ENDIF
 
 KNUMBR=ILOGIQ
@@ -109,19 +110,19 @@ KNUMBR=ILOGIQ
 1000    CONTINUE
 
 IF (IRESP.NE.0) THEN
-YLOCFN=ADJUSTL(HFIPRI)
-DO J=1,JPNXLU
+  YLOCFN=ADJUSTL(HFIPRI)
+  DO J=1,JPNXLU
     IF (CNAMFI(J).EQ.YLOCFN) THEN
        ILUPRI=J
        EXIT
     ENDIF
-ENDDO
-WRITE (ILUPRI,*) ' exit from FMLOOK with IRESP:',IRESP
-WRITE (ILUPRI,*) '   | HFILEM = ',HFILEM
+  ENDDO
+  WRITE (ILUPRI,*) ' exit from FMLOOK with IRESP:',IRESP
+  WRITE (ILUPRI,*) '   | HFILEM = ',HFILEM
 ENDIF
 KRESP=IRESP
 
 IF (LHOOK) CALL DR_HOOK('FMLOOK',1,ZHOOK_HANDLE)
 RETURN
-      IF (LHOOK) CALL DR_HOOK('FMLOOK',1,ZHOOK_HANDLE)
-      END SUBROUTINE FMLOOK
+
+END SUBROUTINE FMLOOK

@@ -40,7 +40,8 @@
 IMPLICIT NONE
 !
 INTEGER, PARAMETER :: JPHEXT = 0      ! Horizontal External points number
-INTEGER, PARAMETER :: JPVEXT = 1      ! Vertical External points number
+INTEGER, PARAMETER :: JPVEXT = 0      ! Vertical External points number
+INTEGER, PARAMETER :: JPVEXT_TURB = 1      ! Vertical External points number
 INTEGER, PARAMETER :: JPMODELMAX = 8  ! Maximum allowed number of nested models 
 INTEGER, PARAMETER :: JPCPLFILEMAX = 24 ! Maximum allowed number of CouPLing FILEs
 INTEGER, PARAMETER :: JPBUMAX= 250     ! Maximum of allowed budgets 

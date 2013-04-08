@@ -90,7 +90,7 @@
 !!     IMPLICIT ARGUMENTS
 !!     ------------------
 !!       MODD_PARAMETERS
-!!            JPVEXT: number of vertical external points
+!!            JPVEXT_TURB: number of vertical external points
 !!
 !!     REFERENCE
 !!     ---------
@@ -151,10 +151,10 @@ INTEGER             :: IKTB,IKTE    ! start, end of k loops in physical domain
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('TRIDIAG_WIND',0,ZHOOK_HANDLE)
 IKT=SIZE(PVARM,3)          
-IKTB=1+JPVEXT              
-IKTE=IKT-JPVEXT
-IKB=KKA+JPVEXT*KKL
-IKE=KKU-JPVEXT*KKL
+IKTB=1+JPVEXT_TURB              
+IKTE=IKT-JPVEXT_TURB
+IKB=KKA+JPVEXT_TURB*KKL
+IKE=KKU-JPVEXT_TURB*KKL
 
 !
 ! 

@@ -26,6 +26,8 @@ SUBROUTINE SUOFNAME(KSTEP,KDIGITS,CDLABEL,CDOFNAME,CDINC)
 !     --------------
 !        Original : 23-Oct-2008 from inifaout and others
 !        P.Marguinaud: 26-Apr-2012 : Add minutes in filename
+!        H.Varella   : 25-July-2012: Introduction of the LWRIBVEC_FULL key
+
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -33,7 +35,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMOPH   , ONLY : CFPATH, LINC, NLPATH, NTIMEFMT
 USE YOMCT0   , ONLY : CNMEXP, LINFLAT
 USE YOMDYN   , ONLY : TSTEP
-USE YOMVAR   , ONLY : MBGVEC
+USE YOMVAR   , ONLY : MBGVEC, LWRIBVEC_FULL
 USE YOMLUN   , ONLY : NULOUT
 USE QACTEX   , ONLY : LAEINC
 
@@ -148,7 +150,7 @@ ELSE
     ENDIF
   ENDIF
 
-  IF (LINFLAT.AND.LAEINC) THEN
+  IF ((LINFLAT.AND.LAEINC) .OR. LWRIBVEC_FULL) THEN
     WRITE(NULOUT,*)MBGVEC
     WRITE(CLMEMBER(1:5),'(''_m'',I3.3)')MBGVEC
     WRITE(NULOUT,*)'CLMEMBER :',CLMEMBER

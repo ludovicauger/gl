@@ -36,6 +36,9 @@ SUBROUTINE EBIPOS
 !        A. Stanesic   18-Apr-2008 Externalise biperiodicisation
 !     Apr 2008  K. Yessad: use DISGRID instead of DISGRID_C + cleanings
 !          R. El Khatib : 23-Apr-2010 use disgrid_mod & diwrgrid_mod
+!         P.Marguinaud  : 04-06-2012 : Fix indices in arrays passed to DIWRGRID_RECV;
+!                         practically speaking, the only expected impact should be 
+!                         on humidity convergence
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -59,7 +62,7 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: INFG  ! Global number of fields to biperiodicize
 INTEGER(KIND=JPIM) :: IPROC ! Processor id which performs the biperiodicization
-INTEGER(KIND=JPIM) :: J, IJ, JL, JF, IP, JKGLO, IST, IEND, IKIND, IBL
+INTEGER(KIND=JPIM) :: J, IJ, JL, JF, IP, JKGLO, IST, IEND, IBL
 
 LOGICAL :: LLBI(NFPGT1) ! .TRUE. if the field should be biperiodicized
 
@@ -149,12 +152,12 @@ IF (INFG > 0) THEN
 !       Processor IPROC receives fields 
       ALLOCATE(ZGPG(NGPTOTG,INFG))
       DO JF=1,INFG
-        CALL DIWRGRID_RECV(1,ZGPL(J,JF),JF,ZGPG(1,JF))
+        CALL DIWRGRID_RECV(1,ZGPL(:,JF),JF,ZGPG(:,JF))
       ENDDO
       CALL FPBIPERE(NDLUXG,NDGUXG,NDLON,NDGLG,INFG,NGPTOTG,ZGPG,0,LDZON=.TRUE.)
 !       Send back biperiodicized fields :
       DO JF=1,INFG
-        CALL DISGRID_SEND(1,ZGPG(1,JF),JF,ZGPL(J,JF))
+        CALL DISGRID_SEND(1,ZGPG(:,JF),JF,ZGPL(:,JF))
       ENDDO
       DEALLOCATE(ZGPG)
     ENDIF

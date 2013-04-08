@@ -146,7 +146,7 @@
 !!
 !!      Module MODD_PARAMETERS
 !!
-!!           JPVEXT     : number of vertical external points
+!!           JPVEXT_TURB     : number of vertical external points
 !!           JPHEXT     : number of horizontal external points
 !!
 !!
@@ -362,10 +362,10 @@ LOGICAL :: GFTHR    ! flag to use w'th'r'
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('TURB_VER_THERMO_FLUX',0,ZHOOK_HANDLE)
 IKT  =SIZE(PTHLM,3)  
-IKTE =IKT-JPVEXT  
-IKTB =1+JPVEXT               
-IKB=KKA+JPVEXT*KKL
-IKE=KKU-JPVEXT*KKL
+IKTE =IKT-JPVEXT_TURB  
+IKTB =1+JPVEXT_TURB               
+IKB=KKA+JPVEXT_TURB*KKL
+IKE=KKU-JPVEXT_TURB*KKL
 !
 GUSERV = (KRR/=0)
 !
@@ -401,6 +401,7 @@ END IF
 !
 ZF      (:,:,:) = -XCSHF*PPHI3*ZKEFF*DZM(KKA,KKU,KKL,PTHLM)/PDZZ
 ZDFDDTDZ(:,:,:) = -XCSHF*ZKEFF*D_PHI3DTDZ_O_DDTDZ(PPHI3,PREDTH1,PREDR1,PRED2TH3,PRED2THR3,HTURBDIM,GUSERV)
+
 !
 ! Effect of 3rd order terms in temperature flux (at flux point)
 !
@@ -474,7 +475,7 @@ PRTHLS(:,:,:)= PRTHLS(:,:,:)  +    &
 !*       2.2  Partial Thermal Production
 !
 !  Conservative potential temperature flux : 
-!
+!,
 ZFLXZ(:,:,:)   = ZF                                                &
                + PIMPL * ZDFDDTDZ * DZM(KKA,KKU,KKL,PTHLP - PTHLM) / PDZZ 
 !
@@ -486,6 +487,7 @@ ZFLXZ(:,:,KKA) = ZFLXZ(:,:,IKB)
   PWTH(:,:,IKB)=0.5*(ZFLXZ(:,:,IKB)+ZFLXZ(:,:,IKB+KKL))
   PWTH(:,:,KKA)=0.5*(ZFLXZ(:,:,KKA)+ZFLXZ(:,:,KKA+KKL))
   PWTH(:,:,IKE)=PWTH(:,:,IKE-KKL)
+
 
 IF ( OTURB_FLX .AND. OCLOSE_OUT ) THEN
   ! stores the conservative potential temperature vertical flux

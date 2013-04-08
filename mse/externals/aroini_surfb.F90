@@ -1,6 +1,5 @@
 !     ######spl
-      SUBROUTINE AROINI_SURFB(KYEAR, KMONTH, KDAY, KSSSSS, PLOCEN, PSTRET, &
-                            & CDSUFF)
+      SUBROUTINE AROINI_SURFB (KYEAR, KMONTH, KDAY, KSSSSS, PLOCEN, PSTRET)
       USE PARKIND1, ONLY : JPRB, JPIM
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
@@ -48,6 +47,7 @@
 !!     A.Alias      06/2011 - Bugfix : no open of file .des when LLFA
 !!     P.Marguinaud 07/2001 - Use YSURFEX_CACHE_IN
 !!     P.Marguinaud 04/2012 - Create from aroini_surf.F90
+!!     P.Marguinaud 09/2012 - Make all arguments optional + remove call to SUGRIDSFX + cleaning
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -70,13 +70,12 @@ USE MODD_IO_SURF_ARO, ONLY : COUT, NLUOUT,                        &
                            & SURFEX_FIELD_BUF_RESET,              &
                            & SURFEX_FIELD_BUF_DEALLOC,            &
                            & SURFEX_MPI_XCHG,                     &
-                           & SURFEX_FIELD_BUF_READ_MISC,          &
                            & SURFEX_FIELD_BUF_CACHE,              &
                            & SURFEX_FIELD_BUF_GET,                &
                            & SURFEX_FIELD_BUF_DUMP,               &
                            & YSURFEX_CACHE_IN,                    &
                            & LFMWRIT, LFMREAD,                    &
-                           & NDATE_IN, XTIME_IN
+                           & NDATE_IN, XTIME_IN, NDESINFM
 USE MODD_IO_SURF_FA, ONLY : NUNIT_FA, IVERBFA, CDNOMC, CFILEIN_FA
 USE MODI_GET_FRAC_n
 USE MODI_READ_ALL_NAMELISTS
@@ -94,15 +93,13 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
-INTEGER(KIND=JPIM),  INTENT(IN)    :: KYEAR      ! Current Year
-INTEGER(KIND=JPIM),  INTENT(IN)    :: KMONTH     ! Current Month
-INTEGER(KIND=JPIM),  INTENT(IN)    :: KDAY       ! Current Day 
-INTEGER(KIND=JPIM),  INTENT(IN)    :: KSSSSS     ! Number of seconds since 0 TU
-REAL(KIND=JPRB),     INTENT(IN)    :: PLOCEN    ! Longitude of the pole of stretching
-REAL(KIND=JPRB),     INTENT(IN)    :: PSTRET    ! Stretching factor
-CHARACTER(LEN=16),   INTENT(IN)    :: CDSUFF (:)
+INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KYEAR      ! Current Year
+INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KMONTH     ! Current Month
+INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KDAY       ! Current Day 
+INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KSSSSS     ! Number of seconds since 0 TU
+REAL(KIND=JPRB),     INTENT(IN), OPTIONAL :: PLOCEN     ! Longitude of the pole of stretching
+REAL(KIND=JPRB),     INTENT(IN), OPTIONAL :: PSTRET     ! Stretching factor
 
-#include "sugridsfx.h"
 #include "abor1.intfb.h"
 
 !
@@ -119,14 +116,16 @@ INTEGER            :: NIMAX_ll,NJMAX_ll
 
 
 TYPE(SURFEX_FIELD_TIME) :: YLT
-INTEGER :: JLAT,JLAYER
+INTEGER :: JLAT
 INTEGER :: IGPTOTG,INB,ITYPTR,ITRONC,INLATI,INXLON,INIVER
 INTEGER, DIMENSION(362)  :: INIP,INOZPA ! Revoir la dimension
 INTEGER, DIMENSION(11)    :: IDATEF
 REAL    :: ZSLAPO,ZCLOPO,ZSLOPO,ZFACDI,ZPREFR
 REAL, DIMENSION(362)     :: ZSINLA ! Revoir la dimension
 REAL, DIMENSION(1000)    :: ZAHYBR,ZBHYBR ! Revoir la dimension
-LOGICAL :: LLGARD,LLFA
+LOGICAL :: LLGARD, LLFA
+LOGICAL :: LLREADHIS
+CHARACTER(LEN=32)  :: YDESFM         ! .des file name
 !
 !-------------------------------------------------------------------------------
 
@@ -136,25 +135,30 @@ LOGICAL :: LLGARD,LLFA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('AROINI_SURFB',0,ZHOOK_HANDLE)
 
-IF (.NOT. LFMREAD) THEN
-  CALL SUGRIDSFX (CDSUFF)
-  IF (.FALSE.) CALL SURFEX_FIELD_BUF_DUMP (YSURFEX_CACHE_IN, LDVAL=.TRUE., KUNIT=20)
-ENDIF
-
 LLFA=.FALSE.
 IF(CFILETYPE == 'FA') THEN
   LLFA=.TRUE.
 ENDIF
+
+LLREADHIS = (CFILE /= '') .OR. (.NOT. LFMREAD)
+
 IF(.NOT.LLFA) THEN
+
   CALL FMINIT
-  IF (MYPROC == 1) THEN
-    IF (LFMREAD) CALL FMOPEN(CFILE,'OLD',COUT,0,2,1,ININAR,IRESP)
-    IF (LFMREAD) CALL FMOPEN(CFILEPGD,'OLD',COUT,0,2,1,ININAR,IRESP)
+
+  IF ((MYPROC == 1) .AND. LFMREAD) THEN
+
+    IF (CFILE /= '') CALL FMOPEN(CFILE,    'OLD', COUT, 0, 2, 1, ININAR, IRESP)
+    CALL FMOPEN(CFILEPGD, 'OLD', COUT, 0, 2, 1, ININAR, IRESP)
+
+    YDESFM=ADJUSTL(ADJUSTR(CFILE)//'.des')
+    CALL FMLOOK (YDESFM, COUT, NDESINFM, IRESP)
+
   ENDIF
+
 ELSE
   CDNOMC='INITSURF'
-  CALL FAITOU(IRESP,NUNIT_FA,.TRUE.,CFILEIN_FA,'OLD',.TRUE.,.FALSE., &
-     &       1,200,INB,CDNOMC)
+  CALL FAITOU(IRESP,NUNIT_FA,.TRUE.,CFILEIN_FA,'OLD',.TRUE.,.FALSE.,1,200,INB,CDNOMC)
 ENDIF
 
 
@@ -165,9 +169,9 @@ IF(.NOT.LLFA) THEN
 
   IF (LFMREAD) THEN
     IF (MYPROC == 1) THEN
-      YRECFM='IMAX'
+     YRECFM='IMAX'
      CALL FMREAD(CFILEPGD,YRECFM,COUT,ILEN,NIMAX_ll,IGRID,ILENCH,YCOMMENT,IRESP)
-      YRECFM='JMAX'
+     YRECFM='JMAX'
      CALL FMREAD(CFILEPGD,YRECFM,COUT,ILEN,NJMAX_ll,IGRID,ILENCH,YCOMMENT,IRESP)
     ENDIF
     CALL SURFEX_MPI_XCHG (NIMAX_ll)
@@ -205,56 +209,38 @@ IF(.NOT.LLFA) THEN
     CALL SURFEX_FIELD_BUF_GET (YSURFEX_CACHE_IN, XBETA, 'BETA')
   ENDIF
 
-  NDATE_IN = 0
-  XTIME_IN = 0.
-
 !
 !    Lecture de la date and consistency checks
 
-  IF (LFMREAD) THEN
-    IF (MYPROC == 1) THEN
+  IF (LLREADHIS) THEN
 
-      YRECFM='DTCUR%TDATE'
-      CALL FMREAD(CFILE,YRECFM,COUT,ILEN,NDATE_IN,IGRID,ILENCH,YCOMMENT,IRESP)
-      YRECFM='DTCUR%TIME'
-      CALL FMREAD(CFILE,YRECFM,COUT,ILEN,XTIME_IN,IGRID,ILENCH,YCOMMENT,IRESP)
+    NDATE_IN = 0
+    XTIME_IN = 0.
+
+    IF (LFMREAD) THEN
+      IF (MYPROC == 1) THEN
+        YRECFM='DTCUR%TDATE'
+        CALL FMREAD(CFILE,YRECFM,COUT,ILEN,NDATE_IN,IGRID,ILENCH,YCOMMENT,IRESP)
+        YRECFM='DTCUR%TIME'
+        CALL FMREAD(CFILE,YRECFM,COUT,ILEN,XTIME_IN,IGRID,ILENCH,YCOMMENT,IRESP)
+      ENDIF
+      CALL SURFEX_MPI_XCHG (NDATE_IN)
+      CALL SURFEX_MPI_XCHG (XTIME_IN)
+    ELSE
+      YRECFM='DTCUR'
+      CALL SURFEX_FIELD_BUF_GET (YSURFEX_CACHE_IN, YLT%KYEAR, YLT%KMONTH, &
+                               & YLT%KDAY, YLT%PTIME, YRECFM)
+      NDATE_IN (1) = YLT%KYEAR
+      NDATE_IN (2) = YLT%KMONTH
+      NDATE_IN (3) = YLT%KDAY
+      XTIME_IN     = YLT%PTIME
+
     ENDIF
-    CALL SURFEX_MPI_XCHG (NDATE_IN)
-    CALL SURFEX_MPI_XCHG (XTIME_IN)
-  ELSE
-    YRECFM='DTCUR'
-    CALL SURFEX_FIELD_BUF_GET (YSURFEX_CACHE_IN, YLT%KYEAR, YLT%KMONTH, &
-                             & YLT%KDAY, YLT%PTIME, YRECFM)
-    NDATE_IN (1) = YLT%KYEAR
-    NDATE_IN (2) = YLT%KMONTH
-    NDATE_IN (3) = YLT%KDAY
-    XTIME_IN     = YLT%PTIME
+
+    CALL CHECK_DATE
+
   ENDIF
 
-  IF(KYEAR/=NDATE_IN(1)) THEN
-    WRITE(NLUOUT,*) ' YEAR(surfex) =',NDATE_IN(1),' YEAR(atm)=',KYEAR
-    WRITE(NLUOUT,*) 'AROINI_SURF : SURFEX and ATMOspheric Year different !!'
-    WRITE(0,*) ' YEAR(surfex) =',NDATE_IN(1),' YEAR(atm)=',KYEAR
-    WRITE(0,*) 'AROINI_SURF : SURFEX and ATMOspheric Year different !!'
-    call flush(0)
-    CALL ABOR1('AROINI_SURF : SURFEX and ATMOspheric Year different !!')
-  ENDIF
-  IF(KMONTH/=NDATE_IN(2)) THEN
-    WRITE(NLUOUT,*) ' MONTH(surfex) =',NDATE_IN(2),' MONTH(atm)=',KMONTH
-    WRITE(NLUOUT,*) 'AROINI_SURF : SURFEX and ATMOspheric Month different !!'
-    CALL ABOR1('AROINI_SURF : SURFEX and ATMOspheric Month different !!')
-  ENDIF
-  IF(KDAY/=NDATE_IN(3)) THEN
-    WRITE(NLUOUT,*) ' DAY(surfex) =',NDATE_IN(3),' DAY(atm)=',KDAY
-    WRITE(NLUOUT,*) 'AROINI_SURF : SURFEX and ATMOspheric Day different !!'
-    CALL ABOR1('AROINI_SURF : SURFEX and ATMOspheric Day different !!')
-  ENDIF
-  !add +- 60 because of CFU activation => surfex time increment at STEP 0 !
-  IF(KSSSSS>INT(XTIME_IN).OR.KSSSSS<(INT(XTIME_IN)-60)) THEN
-    WRITE(NLUOUT,*) ' TIME(surfex) =',INT(XTIME_IN),' TIME(atm)=',KSSSSS
-    WRITE(NLUOUT,*) 'AROINI_SURF : SURFEX and ATMOspheric Time different !!'
-    CALL ABOR1('AROINI_SURF : SURFEX and ATMOspheric Time different !!')
-  ENDIF
 ELSE
 !
 !
@@ -264,7 +250,7 @@ ELSE
      &        ITRONC,INLATI,INXLON,INIP(1),INOZPA(1),ZSINLA(1), &
      &        INIVER,ZPREFR,ZAHYBR,ZBHYBR,LLGARD)
 
-   IF (LGAUSS) THEN
+  IF (LGAUSS) THEN
 
     IGPTOTG=0
     DO JLAT=1,INLATI/2
@@ -277,17 +263,21 @@ ELSE
       CALL ABOR1('AROINI_SURF : SURFEX grid and ATMOspheric grid different')
     ENDIF
 
+    IF (PRESENT (PLOCEN)) THEN
       IF(ZSLOPO/=SIN(PLOCEN)) THEN
         WRITE(NLUOUT,*) '     ---- ZSLOPO(surfex)=',ZSLOPO,' SIN(RLOCEN(atm))=',SIN(PLOCEN)
         WRITE(NLUOUT,*) 'AROINI_SURF : SURFEX grid and ATMOspheric grid different - Long. Pole'
         CALL ABOR1('AROINI_SURF : SURFEX grid and ATMOspheric grid different - Long. Pole')
       ENDIF
+    ENDIF
 
+    IF (PRESENT (PSTRET)) THEN
       IF(ZFACDI/=PSTRET) THEN
         WRITE(NLUOUT,*) '     ---- CODIL(surfex)=',ZFACDI,' RSTRET(atm)=',PSTRET
         WRITE(NLUOUT,*) 'AROINI_SURF : SURFEX grid and ATMOspheric grid different -stretching'
         CALL ABOR1('AROINI_SURF : SURFEX grid and ATMOspheric grid different -stretching')
-     ENDIF
+      ENDIF
+    ENDIF
 
     ! Initialiser les variables pour ARPEGE
     NI=0
@@ -313,30 +303,13 @@ ELSE
   CALL FADIES(IRESP,NUNIT_FA,IDATEF)
   CALL FAIRME(IRESP,NUNIT_FA,'OLD')
 
-  IF(KYEAR/=IDATEF(1)) THEN
-    WRITE(NLUOUT,*) ' YEAR(surfex) =',IDATEF(1),' YEAR(atm)=',KYEAR
-    WRITE(NLUOUT,*) 'AROINI_SURF : SURFEX and ATMOspheric Year different !!'
-    CALL ABOR1('AROINI_SURF : SURFEX and ATMOspheric Year different !!')
-  ENDIF
-  IF(KMONTH/=IDATEF(2)) THEN
-    WRITE(NLUOUT,*) ' MONTH(surfex) =',IDATEF(2),' MONTH(atm)=',KMONTH
-    WRITE(NLUOUT,*) 'AROINI_SURF : SURFEX and ATMOspheric Month different !!'
-    CALL ABOR1('AROINI_SURF : SURFEX and ATMOspheric Month different !!')
-  ENDIF
-  IF(KDAY/=IDATEF(3)) THEN
-    WRITE(NLUOUT,*) ' DAY(surfex) =',IDATEF(3),' DAY(atm)=',KDAY
-    WRITE(NLUOUT,*) 'AROINI_SURF : SURFEX and ATMOspheric Day different !!'
-    CALL ABOR1('AROINI_SURF : SURFEX and ATMOspheric Day different !!')
-  ENDIF
-  XTIME_IN=IDATEF(7)*3600+IDATEF(4)*3600+IDATEF(5)*60
-  IF(KSSSSS>INT(XTIME_IN)) THEN
-    WRITE(NLUOUT,*) ' TIME(surfex) =',INT(XTIME_IN),' TIME(atm)=',KSSSSS
-    WRITE(NLUOUT,*) 'AROINI_SURF : SURFEX and ATMOspheric Time different !!'
-    CALL ABOR1('AROINI_SURF : SURFEX and ATMOspheric Time different !!')
-  ENDIF
   NDATE_IN(1)=IDATEF(1)
   NDATE_IN(2)=IDATEF(2)
   NDATE_IN(3)=IDATEF(3)
+  XTIME_IN=IDATEF(7)*3600+IDATEF(4)*3600+IDATEF(5)*60
+
+  CALL CHECK_DATE
+
 ENDIF
 !
 IF(.NOT.LLFA) THEN
@@ -344,7 +317,11 @@ IF(.NOT.LLFA) THEN
 !    Lecture version Meso-NH origine fichier FM-initial
   IF (LFMREAD) THEN
     IF (MYPROC == 1) THEN
-      CALL FMREAD(CFILE,'MASDEV',COUT,ILEN,NMASDEV,IGRID,ILENCH,YCOMMENT,IRESP)
+      IF (LLREADHIS) THEN
+        CALL FMREAD(CFILE,    'MASDEV', COUT, ILEN, NMASDEV, IGRID, ILENCH, YCOMMENT, IRESP)
+      ELSE
+        CALL FMREAD(CFILEPGD, 'MASDEV', COUT, ILEN, NMASDEV, IGRID, ILENCH, YCOMMENT, IRESP)
+      ENDIF
     ENDIF
     CALL SURFEX_MPI_XCHG (NMASDEV)
   ELSE
@@ -360,5 +337,44 @@ ENDIF
 COUTFILE='SORTIE'
 !
 IF (LHOOK) CALL DR_HOOK('AROINI_SURFB',1,ZHOOK_HANDLE)
+
+CONTAINS
+
+SUBROUTINE CHECK_DATE
+
+IF (.NOT. (PRESENT (KYEAR) .AND. PRESENT (KMONTH) &
+    & .AND. PRESENT (KDAY) .AND. PRESENT (KSSSSS))) THEN
+  RETURN
+ENDIF
+
+IF(KYEAR/=NDATE_IN(1)) THEN
+  WRITE(NLUOUT,*) ' YEAR(surfex) =',NDATE_IN(1),' YEAR(atm)=',KYEAR
+  WRITE(NLUOUT,*) 'AROINI_SURF : SURFEX and ATMOspheric Year different !!'
+  WRITE(0,*) ' YEAR(surfex) =',NDATE_IN(1),' YEAR(atm)=',KYEAR
+  WRITE(0,*) 'AROINI_SURF : SURFEX and ATMOspheric Year different !!'
+  call flush(0)
+  CALL ABOR1('AROINI_SURF : SURFEX and ATMOspheric Year different !!')
+ENDIF
+
+IF(KMONTH/=NDATE_IN(2)) THEN
+  WRITE(NLUOUT,*) ' MONTH(surfex) =',NDATE_IN(2),' MONTH(atm)=',KMONTH
+  WRITE(NLUOUT,*) 'AROINI_SURF : SURFEX and ATMOspheric Month different !!'
+  CALL ABOR1('AROINI_SURF : SURFEX and ATMOspheric Month different !!')
+ENDIF
+
+IF(KDAY/=NDATE_IN(3)) THEN
+  WRITE(NLUOUT,*) ' DAY(surfex) =',NDATE_IN(3),' DAY(atm)=',KDAY
+  WRITE(NLUOUT,*) 'AROINI_SURF : SURFEX and ATMOspheric Day different !!'
+  CALL ABOR1('AROINI_SURF : SURFEX and ATMOspheric Day different !!')
+ENDIF
+
+!add +- 60 because of CFU activation => surfex time increment at STEP 0 !
+IF(KSSSSS>INT(XTIME_IN).OR.KSSSSS<(INT(XTIME_IN)-60)) THEN
+  WRITE(NLUOUT,*) ' TIME(surfex) =',INT(XTIME_IN),' TIME(atm)=',KSSSSS
+  WRITE(NLUOUT,*) 'AROINI_SURF : SURFEX and ATMOspheric Time different !!'
+  CALL ABOR1('AROINI_SURF : SURFEX and ATMOspheric Time different !!')
+ENDIF
+
+END SUBROUTINE CHECK_DATE
 
 END SUBROUTINE AROINI_SURFB

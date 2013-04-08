@@ -1,6 +1,7 @@
-SUBROUTINE ARO_MNHDUST(KLON,KLEV,KSV,PTSTEP &
+SUBROUTINE ARO_MNHDUST(KKL,KLON,KLEV,KSV,PTSTEP &
        ,PSVT        & !I [moments/molec_{air}] Transported moments of dust
        ,PZZ         & !I [m] height of layers
+       ,PDZZ        & !I [m] height of layers
        ,PPABST      & !I Pressure
        ,PTHT        & !I Potential temperature
        ,PRHODREF    & !I [kg/m3] density of air
@@ -50,6 +51,7 @@ USE MODD_NSV, ONLY : NSV_DSTBEG, NSV_DSTEND
  IMPLICIT NONE
  
 !INPUT
+INTEGER, INTENT(IN)   :: KKL      ! vertical levels ordering 1: MNH -1: ARPEGE
 INTEGER, INTENT(IN)   :: KLON     ! NPROMA under CPG
 INTEGER, INTENT(IN)   :: KLEV     ! Number of vertical levels
 INTEGER, INTENT(IN)   :: KSV      ! Number of passive scalar
@@ -57,13 +59,14 @@ INTEGER, INTENT(IN)   :: KSWB     ! Number of shortwave wavelengths
 INTEGER, INTENT(IN)   :: KTCOUNT  ! Number of time step
 REAL,    INTENT(IN)   :: PTSTEP   ! Time step in s
 INTEGER, INTENT(IN)   :: NDIAG   ! nb of diagnostics
-REAL, DIMENSION(KLON,1,KLEV+2),INTENT(IN)        :: PZZ   !I [m] height of layers
-REAL, DIMENSION(KLON,1,KLEV+2),INTENT(IN)        :: PRHODREF   !I [kg/m3] density of air
-REAL, DIMENSION(KLON,1,KLEV+2),INTENT(IN)        :: PTHT       !I [K] potentiel temperature
-REAL, DIMENSION(KLON,1,KLEV+2),INTENT(IN)        :: PPABST     !I [Pa] pressure
+REAL, DIMENSION(KLON,1,KLEV),INTENT(IN)        :: PZZ   !I [m] height of layers
+REAL, DIMENSION(KLON,1,KLEV),INTENT(IN)        :: PDZZ  !I [m] layers thikness
+REAL, DIMENSION(KLON,1,KLEV),INTENT(IN)        :: PRHODREF   !I [kg/m3] density of air
+REAL, DIMENSION(KLON,1,KLEV),INTENT(IN)        :: PTHT       !I [K] potentiel temperature
+REAL, DIMENSION(KLON,1,KLEV),INTENT(IN)        :: PPABST     !I [Pa] pressure
 
 !OUTPUT
-REAL, DIMENSION(KLON,1,KLEV+2,KSV),INTENT(INOUT) :: PSVT !I [moments/molec_{air}] transported moments of dust
+REAL, DIMENSION(KLON,1,KLEV,KSV),INTENT(INOUT) :: PSVT !I [moments/molec_{air}] transported moments of dust
 REAL, DIMENSION(KLON,KLEV,KSWB),INTENT(INOUT)    :: PPIZA_WVL !O [-] SSA of dust layer for all SW wvl
 REAL, DIMENSION(KLON,KLEV,KSWB),INTENT(INOUT)    :: PCGA_WVL  !O [-] assym factor for dust layer for all SW
 REAL, DIMENSION(KLON,KLEV,KSWB),INTENT(INOUT)    :: PTAUREL_WVL !O [-] AOD/AOD(550) for dust layer for all SW 
@@ -225,11 +228,11 @@ ENDDO
 END IF
 
 IF (LSEDIMDUST) THEN
-   IKE = SIZE(PSVT,3) - 1
-   CALL SEDIM_DUST(PTHT(:,:,1:IKE), PTSTEP,  &
+   IKE = SIZE(PSVT,3)
+   CALL SEDIM_DUST(KKL,PTHT(:,:,1:IKE), PTSTEP,  &
                   PRHODREF(:,:,1:IKE),       &
                   PPABST(:,:,1:IKE),         &
-                  PZZ(:,:,1:IKE+1),          &
+                  PDZZ(:,:,1:IKE),          &
                   PSVT(:,:,1:IKE,NSV_DSTBEG:NSV_DSTEND))
 ENDIF
 

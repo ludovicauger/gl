@@ -124,14 +124,14 @@ INTEGER,   INTENT(IN)   :: KLON     !NPROMA under CPG
 INTEGER,   INTENT(IN)   :: KLEV     !Number of vertical levels
 INTEGER,   INTENT(IN)   :: NSV     ! Number of passive scalar
 INTEGER,   INTENT(IN)   :: KRR      ! Number of moist variables
-REAL, DIMENSION(KLON,1,KLEV+2,NSV),INTENT(INOUT) :: PRSVS       ! source of scalar variable
-REAL, DIMENSION(KLON,1,KLEV+2),    INTENT(IN)    :: PRHODREF    ! iteration count
+REAL, DIMENSION(KLON,1,KLEV,NSV),INTENT(INOUT) :: PRSVS       ! source of scalar variable
+REAL, DIMENSION(KLON,1,KLEV),    INTENT(IN)    :: PRHODREF    ! iteration count
 REAL,    INTENT(IN)    :: PTSTEP      ! time step of MesoNH
-REAL, DIMENSION(KLON,1,KLEV+2),    INTENT(IN)    :: PTHT, PABST ! theta and pressure at t
-REAL, DIMENSION(KLON,1,KLEV+2,KRR),INTENT(IN)    :: PRT         ! moist variables at t
+REAL, DIMENSION(KLON,1,KLEV),    INTENT(IN)    :: PTHT, PABST ! theta and pressure at t
+REAL, DIMENSION(KLON,1,KLEV,KRR),INTENT(IN)    :: PRT         ! moist variables at t
 REAL, DIMENSION(KLON,1),           INTENT(IN)    :: PLAT, PLON  ! lat, lon of each points
 REAL, DIMENSION(KLON,1),           INTENT(IN)    :: PALB_UV, PZS, PZENITH 
-REAL, DIMENSION(KLON,1,KLEV+2),    INTENT(IN)    :: PZZ
+REAL, DIMENSION(KLON,1,KLEV),    INTENT(IN)    :: PZZ
 INTEGER, INTENT(IN)    :: KYEAR       ! Current Year
 INTEGER, INTENT(IN)    :: KMONTH      ! Current Month
 INTEGER, INTENT(IN)    :: KDAY        ! Current Day
@@ -186,13 +186,13 @@ INTEGER             :: IKE  ! indice K End       in z direction
 !
 ! variables for TUV
 !
-REAL, DIMENSION(KLON,1,KLEV+2,JPJVMAX)  :: ZJVALUES
+REAL, DIMENSION(KLON,1,KLEV,JPJVMAX)  :: ZJVALUES
 !--------------------------Arguments vs Local--------------------------------------------------
 INTEGER            :: IDAY, IMONTH, IYEAR
 REAL               :: ZTIME, ZTIMERAD, ZUT, ZDATE, ZAD, ZTSIDER, ZA1, ZA2
-REAL, DIMENSION(KLON,1,KLEV+2)  :: ZRHODREF, ZZZ, ZTHT, ZABST
+REAL, DIMENSION(KLON,1,KLEV)  :: ZRHODREF, ZZZ, ZTHT, ZABST
 REAL, DIMENSION(KLON,1)         :: ZLAT, ZLON, ZTUT
-REAL, DIMENSION(KLON,1,KLEV+2,KRR)  :: ZRT
+REAL, DIMENSION(KLON,1,KLEV,KRR)  :: ZRT
 REAL, DIMENSION(KLON,1)             :: ZZENITH, ZZS, ZALB_UV
 REAL, DIMENSION(KLON,1)             :: ZCOSZEN, ZSOLANG
 REAL                                :: ZSINDEL, ZCOSDEL, ZDECSOL
@@ -209,10 +209,10 @@ REAL, ALLOCATABLE, DIMENSION(:) :: ZRV, ZDENAIR, ZPRESSURE, ZTEMP, ZRC
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZRHOP0, ZOM
 REAL, DIMENSION(:),   ALLOCATABLE :: ZLAMBDA, ZMU, ZSO4RAT
 
-REAL,DIMENSION(KLON,1,KLEV+2,NSV)  :: ZSVT
-REAL,DIMENSION(KLON,1,KLEV+2,JPIN) :: ZXSEDA
+REAL,DIMENSION(KLON,1,KLEV,NSV)  :: ZSVT
+REAL,DIMENSION(KLON,1,KLEV,JPIN) :: ZXSEDA
 REAL,DIMENSION(KLON,1,JPIN)        :: ZVDEPAERO
-REAL,DIMENSION(KLON,KLEV+2,NDIAG)  :: ZPEZDIAG 
+REAL,DIMENSION(KLON,KLEV,NDIAG)  :: ZPEZDIAG 
 !
 !-------------------------------------------------------------------------------
 !
@@ -243,13 +243,13 @@ IYEAR  = KYEAR
 
 IIU = KLON
 IJU = 1
-IKU = KLEV+2
+IKU = KLEV
 IIB=1
 IJB=1
-IKB=2
+IKB=1
 IIE = IIU
 IJE = 1
-IKE = IKU - 1
+IKE = IKU
 
 IDTI=(IIE-IIB+1)
 IDTJ=(IJE-IJB+1)
@@ -319,13 +319,13 @@ IF ((KTCOUNT == 1).AND.(LCH_INIT_FIELD)) THEN
    PRSVS(:,:,:,JP_SO2) = 1E-11 / PTSTEP  ! SO2 initialize to 1E-3 ppb (low value)
    PRSVS(:,:,:,JP_CH4) = 1700E-9 / PTSTEP ! CH4 mean value
 ! increase ozone over tropopause
-PRSVS(:,:,IKE-11,JP_O3) = 5.*PRSVS(:,:,11,JP_O3)
-PRSVS(:,:,IKE-10:IKE-9,JP_O3) = 15.*PRSVS(:,:,IKE-10:IKE-9,JP_O3)
-PRSVS(:,:,IKE-9:,JP_O3) = 40.*PRSVS(:,:,IKE-9:,JP_O3)
+PRSVS(:,:,11,JP_O3) = 5.*PRSVS(:,:,11,JP_O3)
+PRSVS(:,:,9:10,JP_O3) = 15.*PRSVS(:,:,9:10,JP_O3)
+PRSVS(:,:,1:8,JP_O3) = 40.*PRSVS(:,:,1:8,JP_O3)
 ! increase primary species in the BLM
-PRSVS(:,:,IKB:IKB+8,JP_NO) = 10.*PRSVS(:,:,IKB:IKB+8,JP_NO)
-PRSVS(:,:,IKB:IKB+8,JP_NO2) = 10.*PRSVS(:,:,IKB:IKB+8,JP_NO2)
-PRSVS(:,:,IKB:IKB+8,JP_SO2) = 10.*PRSVS(:,:,IKB:IKB+8,JP_SO2)
+PRSVS(:,:,IKE-8:IKE,JP_NO) = 10.*PRSVS(:,:,IKE-8:IKE,JP_NO)
+PRSVS(:,:,IKE-8:IKE,JP_NO2) = 10.*PRSVS(:,:,IKE-8:IKE,JP_NO2)
+PRSVS(:,:,IKE-8:IKE,JP_SO2) = 10.*PRSVS(:,:,IKE-8:IKE,JP_SO2)
 END IF
 
 IF (LORILAM) THEN
@@ -463,7 +463,7 @@ ILAT = 1
 
   CALL CH_UPDATE_JVALUES_n(KLUOUT, ZZENITH, ZRT,  &
     &   ZALB_UV, ZZS, ZZZ, XLAT0, XLON0,          &
-    &   KLON, ILAT, KLEV+2, KRR,                  &
+    &   KLON, ILAT, KLEV, KRR,                  &
     &   IDAY, IMONTH, IYEAR, ZTIME,               &
     &   LCH_TUV_ONLINE, CCH_TUV_CLOUDS,           &
     &   XCH_TUV_ALBNEW, XCH_TUV_DOBNEW, ZRHODREF, ZJVALUES,&
@@ -620,8 +620,8 @@ END DO
 PPEZDIAG(:,:,:) = 0.
 DO JN = 1, NDIAG
   DO JK=1,KLEV
-    JK1=KLEV+2-JK
-    PPEZDIAG(:,JK,JN) = ZPEZDIAG(:,JK1,JN)
+!    JK1=KLEV-JK
+    PPEZDIAG(:,JK,JN) = ZPEZDIAG(:,JK,JN)
   ENDDO
 ENDDO
 END IF

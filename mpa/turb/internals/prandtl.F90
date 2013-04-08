@@ -69,7 +69,7 @@
 !!       XTKEMIN        : minimum value allowed for the TKE
 !!
 !!      Module MODD_PARAMETERS 
-!!       JPVEXT         : number of vertical marginal points
+!!       JPVEXT_TURB         : number of vertical marginal points
 !!
 !!    REFERENCE
 !!    ---------
@@ -208,8 +208,8 @@ REAL    :: ZMINVAL
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('PRANDTL',0,ZHOOK_HANDLE)
-IKB = KKA+JPVEXT*KKL
-IKE = KKU-JPVEXT*KKL 
+IKB = KKA+JPVEXT_TURB*KKL
+IKE = KKU-JPVEXT_TURB*KKL 
 ILENG=SIZE(PTHLM,1)*SIZE(PTHLM,2)*SIZE(PTHLM,3)
 ISV  =SIZE(PSVM,4)
 !

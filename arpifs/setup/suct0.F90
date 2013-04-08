@@ -79,6 +79,7 @@ SUBROUTINE SUCT0(KULOUT)
 !   K. Yessad (Feb 2012): add LR3D, LR2D, LRSHW, LRVEQ.
 !   R. El Khatib : 01-Mar-2012 (LFPOS,LFPSPEC) => NFPOS ; LECFPOS added
 !   R. El Khatib : 26-Jul-2012 Do not overwrite NFPOS if (LFPART2)
+!   P. Marguinaud: 11-Sep-2012 More namelist parameters
 ! End Modifications
 !      ----------------------------------------------------------------
 
@@ -113,7 +114,9 @@ USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   , &
  &                    NFRCORM  ,LSFORC   ,LSFORCS  ,LSCMEC   ,LSPBSBAL , &
  &                    NSFXHISTS,NFRSFXHIS, &
  &                    LARPEGEF_RDGP_INIT,LARPEGEF_RDGP_TRAJHR,LARPEGEF_RDGP_TRAJBG,LARPEGEF_WRGP_HIST,&
- &                    LCALLSFX,LSFXLSM,LR3D,LR2D,LRSHW,LRVEQ,LIOLEVG,LECMWF
+ &                    LCALLSFX,LSFXLSM,LR3D,LR2D,LRSHW,LRVEQ,LIOLEVG,LECMWF,&
+ &                    LWRSPECA_GP,LSUSPECA_GP,LWRSPECA_GP_UV,LSUSPECA_GP_UV,&
+ &                    LIOTRYIDX
 USE YOMFPC   , ONLY : CFPFMT   ,LFPNHPD  ,LFPNHVD
 USE YOMGSTATS, ONLY : LSYNCSTATS         ,LSTATS   ,LSTATS_OMP         , &
  &                    LSTATS_COMMS       ,LTRACE_STATS       ,           &

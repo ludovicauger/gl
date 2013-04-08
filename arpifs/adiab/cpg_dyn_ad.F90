@@ -111,6 +111,7 @@ SUBROUTINE CPG_DYN_AD( &
 !   K. Yessad (Nov 2009): cleanings, DT/Dt now pre-computed in CPG_GP_AD.
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !   K. Yessad (Dec 2011): various modifications.
+!   K. Yessad (Nov 2012): simplify testings.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -118,8 +119,7 @@ USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 USE YOMDIM   , ONLY : NFLSA    ,NFLEVG   ,NPROMA
-USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LPC_FULL
-USE YOMDYN   , ONLY : NCURRENT_ITER
+USE YOMCT0   , ONLY : LSLAG    ,LTWOTL
 USE YOMSC2   , ONLY : NFLDSLB2 ,NFLDSLB1
 USE YOPHLC   , ONLY : LSPHLC
 USE YOM_YGFL , ONLY : YGFL
@@ -194,7 +194,7 @@ IF (LHOOK) CALL DR_HOOK('CPG_DYN_AD',0,ZHOOK_HANDLE)
 
 !* Cases nsiter=0, predictor and corrector for lpc_full.
 
-IF(LSLAG.AND.((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))) THEN
+IF (LSLAG) THEN
 
 !*       2.2   simplified physics.
 
@@ -239,7 +239,7 @@ ENDIF
 
 !* Cases nsiter=0, predictor and corrector for lpc_full.
 
-IF (.NOT.LSLAG.AND.((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))) THEN
+IF (.NOT.LSLAG) THEN
 
 !*       3.2   Simple physics.
 

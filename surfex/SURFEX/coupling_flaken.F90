@@ -34,11 +34,14 @@ SUBROUTINE COUPLING_FLAKE_n(HPROGRAM, HCOUPLING,                                
 !!      B. Decharme 01/2010 Add XTT in water_flux
 !!      V. Masson   11/2011 Ch limited to 1.E-7 in all cases and Cd coming from
 !!                          Flake_interface routine if computed by flake
+!!      B. Decharme 09/2012 New wind implicitation
+!!      Modified    09/2012  : J. Escobar , SIZE(PTA) not allowed without-interface , replace by KI
 !!------------------------------------------------------------------
 !
+USE MODD_SURF_ATM, ONLY : CIMPLICIT_WIND
 !
-USE MODD_CSTS,       ONLY : XRD, XCPD, XP00, XLVTT, XKARMAN, XTT
-USE MODD_SURF_PAR,   ONLY : XUNDEF
+USE MODD_CSTS,     ONLY : XRD, XCPD, XP00, XLVTT, XKARMAN, XTT
+USE MODD_SURF_PAR, ONLY : XUNDEF
 !
 USE MODD_FLAKE_n,  ONLY :   TTIME         , XEMIS         , XWATER_DEPTH  , &
                             XWATER_FETCH  , XT_BS         , XDEPTH_BS     , &
@@ -72,7 +75,6 @@ USE MODI_DIAG_MISC_FLAKE_n
 USE MODI_CH_AER_DEP
 USE MODI_CH_DEP_WATER
 USE MODI_DSLT_DEP
-USE MODI_WIND_THRESHOLD
 USE MODI_FLAKE_ALBEDO
 USE MODI_UPDATE_RAD_SEAWAT
 USE MODI_ABOR1_SFX
@@ -141,8 +143,8 @@ REAL, DIMENSION(KI,KSW),INTENT(OUT):: PDIR_ALB! direct albedo for each spectral 
 REAL, DIMENSION(KI,KSW),INTENT(OUT):: PSCA_ALB! diffuse albedo for each spectral band (-)
 REAL, DIMENSION(KI), INTENT(OUT) :: PEMIS     ! emissivity                            (-)
 !
-REAL, DIMENSION(KI), INTENT(IN) :: PPEW_A_COEF! implicit coefficients
-REAL, DIMENSION(KI), INTENT(IN) :: PPEW_B_COEF! needed if HCOUPLING='I'
+REAL, DIMENSION(KI), INTENT(IN) :: PPEW_A_COEF! implicit coefficients   (m2s/kg)
+REAL, DIMENSION(KI), INTENT(IN) :: PPEW_B_COEF! needed if HCOUPLING='I' (m/s)
 REAL, DIMENSION(KI), INTENT(IN) :: PPET_A_COEF
 REAL, DIMENSION(KI), INTENT(IN) :: PPEQ_A_COEF
 REAL, DIMENSION(KI), INTENT(IN) :: PPET_B_COEF
@@ -154,29 +156,30 @@ CHARACTER(LEN=2),    INTENT(IN) :: HTEST ! must be equal to 'OK'
 INTEGER                     :: ISWB   ! number of shortwave spectral bands
 INTEGER                     :: JSWB   ! loop counter on shortwave spectral bands
 !         
-REAL, DIMENSION(SIZE(PTA))  :: ZEXNA  ! Exner function at forcing level
-REAL, DIMENSION(SIZE(PTA))  :: ZEXNS  ! Exner function at surface level
+REAL, DIMENSION(KI)  :: ZEXNA  ! Exner function at forcing level
+REAL, DIMENSION(KI)  :: ZEXNS  ! Exner function at surface level
 !
-REAL, DIMENSION(SIZE(PTA))  :: ZWIND  ! Wind
-REAL, DIMENSION(SIZE(PTA))  :: ZGLOBAL_SW    ! Solar radiation flux at the surface (W/m2) 
-REAL, DIMENSION(SIZE(PTA))  :: ZQA    ! Air specific humidity (kg/kg)
+REAL, DIMENSION(KI)  :: ZWIND  ! Wind
+REAL, DIMENSION(KI)  :: ZGLOBAL_SW    ! Solar radiation flux at the surface (W/m2) 
+REAL, DIMENSION(KI)  :: ZQA    ! Air specific humidity (kg/kg)
 !
-REAL, DIMENSION(SIZE(PTA))  :: ZUSTAR ! friction velocity (m/s)
-REAL, DIMENSION(SIZE(PTA))  :: ZSFM   ! flux of momentum (Pa)
+REAL, DIMENSION(KI)  :: ZUSTAR ! friction velocity (m/s)
+REAL, DIMENSION(KI)  :: ZUSTAR2! square of friction velocity (m2/s2)
+REAL, DIMENSION(KI)  :: ZSFM   ! flux of momentum (Pa)
 !
-REAL, DIMENSION(SIZE(PTA))  :: ZRESA_WATER ! aerodynamical resistance
+REAL, DIMENSION(KI)  :: ZRESA_WATER ! aerodynamical resistance
 !
 !salgado only for inline diagnostics - not used for the moment
 !                                      flake don't have it
-REAL, DIMENSION(SIZE(PTA))  :: ZCD    ! Drag coefficient
-REAL, DIMENSION(SIZE(PTA))  :: ZCDN   ! Neutral Drag coefficient
-REAL, DIMENSION(SIZE(PTA))  :: ZCH    ! Heat transfer coefficient
-REAL, DIMENSION(SIZE(PTA))  :: ZRI    ! Richardson number
-REAL, DIMENSION(SIZE(PTA))  :: ZHU    ! Near surface relative humidity
-REAL, DIMENSION(SIZE(PTA))  :: ZZ0    ! roughness length
-REAL, DIMENSION(SIZE(PTA))  :: ZZ0H   ! heat roughness length
-REAL, DIMENSION(SIZE(PTA))  :: ZQSAT  ! humidity at saturation
-REAL, DIMENSION(SIZE(PTA))  :: ZTSTEP ! time-step
+REAL, DIMENSION(KI)  :: ZCD    ! Drag coefficient
+REAL, DIMENSION(KI)  :: ZCDN   ! Neutral Drag coefficient
+REAL, DIMENSION(KI)  :: ZCH    ! Heat transfer coefficient
+REAL, DIMENSION(KI)  :: ZRI    ! Richardson number
+REAL, DIMENSION(KI)  :: ZHU    ! Near surface relative humidity
+REAL, DIMENSION(KI)  :: ZZ0    ! roughness length
+REAL, DIMENSION(KI)  :: ZZ0H   ! heat roughness length
+REAL, DIMENSION(KI)  :: ZQSAT  ! humidity at saturation
+REAL, DIMENSION(KI)  :: ZTSTEP ! time-step
 REAL                       :: ZCONVERTFACM0_SLT, ZCONVERTFACM0_DST
 REAL                       :: ZCONVERTFACM3_SLT, ZCONVERTFACM3_DST
 REAL                       :: ZCONVERTFACM6_SLT, ZCONVERTFACM6_DST
@@ -187,7 +190,7 @@ REAL, DIMENSION(KI,KSW) :: ZDIR_ALB   ! Direct albedo at time t ,
 REAL, DIMENSION(KI,KSW) :: ZSCA_ALB   ! Diffuse albedo at time t
 REAL, DIMENSION(KI)     :: ZEMIS      ! Emissivity at time t
 REAL, DIMENSION(KI)     :: ZTRAD      ! Radiative temperature at time t
-REAL, DIMENSION(SIZE(PTA))  :: ZALB   ! surface albedo
+REAL, DIMENSION(KI)  :: ZALB   ! surface albedo
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
@@ -214,8 +217,6 @@ ZEXNA(:)     = (PPA(:)/XP00)**(XRD/XCPD)
 !
 ZWIND(:) = SQRT(PU(:)**2+PV(:)**2)
 !
-ZWIND(:) = WIND_THRESHOLD(ZWIND(:),PUREF)
-!
 ZQA(:) = PQA/PRHOA
 !
 PSFTS(:,:) = 0.
@@ -240,15 +241,32 @@ IF (CFLK_FLUX=='DEF') THEN
                   PPS, ZQSAT,                                     &
                   PSFTH, PSFTQ, ZUSTAR,                           &
                   ZCD, ZCDN, ZCH, ZRI, ZRESA_WATER, ZZ0H          )  
-    WHERE (ZWIND(:)>0.)
-!      ZSFM(:) = - PRHOA(:) * ZUSTAR(:)**2 
-      ZUSTAR(:) = SQRT(  (ZCD(:)*ZWIND(:)*PPEW_B_COEF(:))/                &
-                          (1.0-PRHOA(:)*ZCD(:)*ZWIND(:)*PPEW_A_COEF(:))     )  
-      ZSFM(:) = - PRHOA(:) * ZUSTAR(:)**2 
+!
+    IF(CIMPLICIT_WIND=='OLD')THEN    
+!     old implicitation (m2/s2)
+      ZUSTAR2(:) = (ZCD(:)*ZWIND(:)*PPEW_B_COEF(:))/            &
+                   (1.0-PRHOA(:)*ZCD(:)*ZWIND(:)*PPEW_A_COEF(:)) 
+    ELSE
+!     new implicitation (m2/s2)            
+      ZUSTAR2(:) = (ZCD(:)*ZWIND(:)*(2.*PPEW_B_COEF(:)-ZWIND(:))) /&
+                   (1.0-2.0*PRHOA(:)*ZCD(:)*ZWIND(:)*PPEW_A_COEF(:)) 
+!                   
+      ZWIND(:) = PRHOA(:)*PPEW_A_COEF(:)*ZUSTAR2(:) + PPEW_B_COEF(:)
+      ZWIND(:) = MAX(ZWIND(:),0.)
+!
+      WHERE(PPEW_A_COEF(:)/= 0.)
+            ZUSTAR2(:) = MAX( ( ZWIND(:) - PPEW_B_COEF(:) ) / (PRHOA(:)*PPEW_A_COEF(:)), 0.)
+      ENDWHERE
+!                   
+    ENDIF
+!    
+    WHERE (ZWIND(:)>0.)            
+      ZSFM(:) = - PRHOA(:) * ZUSTAR2(:)
       PSFU(:) = ZSFM(:) * PU(:) / ZWIND(:)
       PSFV(:) = ZSFM(:) * PV(:) / ZWIND(:)
     END WHERE
-  ! PSFTQ become temporarly the flux of heat flux (W/m2)
+!    
+!   PSFTQ become temporarly the flux of heat flux (W/m2)
     PSFTQ = PSFTQ * XLVTT
 !
 ENDIF
@@ -293,7 +311,8 @@ CALL FLAKE_INTERFACE( KI, &
 ! Surface heat and momentum fluxes
                        PSFTH, PSFTQ, ZSFM, ZZ0, ZZ0H, ZRI, XUSTAR, ZCD,     &
 ! Flags              
-                       LSEDIMENTS, CFLK_FLUX, PPEW_A_COEF, PPEW_B_COEF, PRHOA )
+                       LSEDIMENTS, CFLK_FLUX, PPEW_A_COEF, PPEW_B_COEF,     &
+                       PRHOA, CIMPLICIT_WIND                                )
 !
 IF (CFLK_FLUX=='FLK') then 
     XZ0 = ZZ0
@@ -306,6 +325,8 @@ ENDIF
 ! Momentum fluxes
 !
 IF (CFLK_FLUX=='FLK') THEN
+  PSFU = 0.
+  PSFV = 0.        
   WHERE (ZWIND(:)>0.)
     PSFU(:) = ZSFM(:) * PU(:) / ZWIND(:)
     PSFV(:) = ZSFM(:) * PV(:) / ZWIND(:)
@@ -411,7 +432,7 @@ ENDIF
 IF (CFLK_FLUX=='FLK') THEN  !compute some variables not present in FLake code
   ZCH = 1.E-7
 !
-  WHERE (ABS((XTS(:) - PTA(:) * ZEXNS(:)/ZEXNA(:))) > 1.E-2)
+  WHERE (ABS((XTS(:) - PTA(:) * ZEXNS(:)/ZEXNA(:))) > 1.E-2 .AND. ZWIND(:)/=0.)
      ZCH = MAX(1.E-7,PSFTH / (XCPD * PRHOA(:) * ZWIND(:) * (XTS(:) - PTA(:) * ZEXNS(:)/ZEXNA(:))) * ZEXNS(:))
   END WHERE
 !

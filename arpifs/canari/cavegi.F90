@@ -58,6 +58,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !**     ------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CAVEGI',0,ZHOOK_HANDLE)
+
 RCLIMTS = 1.0_JPRB
 RCLIMTP = 1.0_JPRB
 RCLIMWS = 1.0_JPRB
@@ -65,12 +66,17 @@ RCLIMWP = 1.0_JPRB
 RCLIMN = 10._JPRB
 RCLIMV =  5._JPRB
 LISSEW = .FALSE.
-IF (.NOT. LSOLV .AND. LHOOK) CALL DR_HOOK('CAVEGI',1,ZHOOK_HANDLE)
-IF (.NOT. LSOLV) RETURN
+
+IF (.NOT. LSOLV) THEN
+  IF (LHOOK) CALL DR_HOOK('CAVEGI',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 
 !**---------------------------------------------------------------------
 !**  1. Initialisation des polynomes bruts et des champs de reference.
 !**     -------------------------------------------------------------
+
+OPEN (61, FORM='FORMATTED', ACTION='READ')
 
 ! lecture des coefficients polynomiaux
 DO J=1,24
@@ -83,6 +89,8 @@ DO J=1,24
    & VGBH1(J),VGBH2(J),VGBH3(J),&
    & VGCH1(J),VGCH2(J)  
 ENDDO
+
+CLOSE (61)
 
 ! constantes pour le limon (reference)
 ZSAB = 43._JPRB

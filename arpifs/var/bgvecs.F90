@@ -41,7 +41,10 @@ subroutine bgvecs
 !    C.Cardinali  03-12-03 : Analysis Sensitivity to Observations
 !    M.Hamrud      01-Oct-2003 CY28 Cleaning
 !    M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!    H.Varella    21-06-11 : Write random background vectors to gribfull files with the key LWRIBVEC_FULL
+!    H.Varella    21-06-11 : Write random background vectors to gribfull 
+!                            files with the key LWRIBVEC_FULL
+!    H.Varella    26-07-12 : Write random background vectors to raw 
+!                            files with the key LFEMARSF_RAW
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -51,7 +54,7 @@ USE YOMCT0   , ONLY : LFDBOP, LOBS
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCVA   , ONLY : YRSCALPSQRT
 USE YOMVAR   , ONLY : NBGVECS, MBGVEC, NOANEF, LTWBGV, LWRIBVEC ,&
- & LBGTRUNC, LBGM, NSSBGV_COUNT, LANOBS, LMODERR, LWRIBVEC_FULL
+ & LBGTRUNC, LBGM, NSSBGV_COUNT, LANOBS, LMODERR, LWRIBVEC_FULL, LFEMARSF_RAW
 USE YOMJG    , ONLY : JB_STRUCT
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMANEB  , ONLY : NANEBQ, NANEBVO, ANEBUF
@@ -111,6 +114,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "dealldfi.intfb.h"
 #include "abor1.intfb.h"
 #include "weak_constraint_tl.intfb.h"
+#include "writetmp.intfb.h"
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('BGVECS',0,ZHOOK_HANDLE)
@@ -254,7 +258,7 @@ IF (NBGVECS > 0) THEN
     CALL INITIALIZE_RANDOM_NUMBERS (ISEED,yd_random_stream_scan2mtl)
     ISEED=ISEED+1
     IF (.NOT. LBGM) NSTEP=0
-    call STEPOTL('0AA00A000')
+    IF (.NOT.LWRIBVEC_FULL) call STEPOTL('0AA00A000')
 
 !--- compute random background vectors in gribfull format
 
@@ -266,12 +270,17 @@ IF (NBGVECS > 0) THEN
     ENDIF
 
 !--- write out vector
+!--- (in GRIB if LGRBOP=T, in FA otherwise)
+!--- (see wrmlpp.F90 : CDCONF='A' preserves both options)
 
     if (LWRIBVEC) then
-      call wrmlpp ('?')
+      call wrmlpp ('A')
       call PPFLUSH
       call PPCLOSE
     endif
+
+    IF (LFEMARSF_RAW) CALL WRITETMP(MBGVEC,SPA3(1:NFLEVG,:,:),SPA2(:,:))
+
   enddo
 
   call deallocate_ctlvec(YL_ZCHI_DV)
@@ -289,9 +298,10 @@ IF (NBGVECS > 0) THEN
   endif
 
 !--- Divide sum of squares by the number of vectors
-
-  zrnbg = 1.0_JPRB/real(NBGVECS,JPRB)
-  call scaleae (zrnbg)
+  IF (.NOT.LWRIBVEC_FULL) THEN
+    zrnbg = 1.0_JPRB/real(NBGVECS,JPRB)
+    call scaleae (zrnbg)
+  ENDIF
 ENDIF
 
 !-----------------------------------------------------------------------
@@ -354,7 +364,7 @@ ENDIF
 
 !--- filter to reduce the random noise.
 
-if (LBGTRUNC) call FLTBGERR
+if (LBGTRUNC .OR. .NOT.LWRIBVEC_FULL) call FLTBGERR
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('BGVECS',1,ZHOOK_HANDLE)

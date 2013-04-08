@@ -29,12 +29,13 @@
 !!
 !!    MODIFICATIONS
 !!    -------------
+!!      P.Marguinaud : 11-0Ã9-2012 : Handle LFMREAD case
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_IO_SURF_ARO,ONLY:COUT,CMASK,NMASK
+USE MODD_IO_SURF_ARO,ONLY:COUT,CMASK,NMASK,LFMREAD
 !
 IMPLICIT NONE
 !
@@ -52,7 +53,9 @@ INTEGER :: IRET ! return code
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('AROCLOSE_AUX_IO_SURF',0,ZHOOK_HANDLE)
-CALL FMCLOS(HFILE,'DEFAULT',COUT,IRET)
+
+IF (LFMREAD) CALL FMCLOS(HFILE,'DEFAULT',COUT,IRET)
+
 !
 CMASK='      '
 DEALLOCATE(NMASK)

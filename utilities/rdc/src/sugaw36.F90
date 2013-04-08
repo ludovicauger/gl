@@ -1,4 +1,4 @@
-SUBROUTINE SUGAW36(KOUTENV,PCST,KN,PFN,PL,PDL,PW)
+SUBROUTINE SUGAW36(KOUTENV,KN,PL,PDL,PW)
 
 !**** *SUGAW36 * - Routine to initialize the Gaussian
 !                  abcissa and the associated weights
@@ -15,18 +15,17 @@ SUBROUTINE SUGAW36(KOUTENV,PCST,KN,PFN,PL,PDL,PW)
 !        --------------------
 !           INPUT:
 !              KOUTENV  : Contains printings environment variables.
-!              PCST     :  Array containing universal constants.
-!              KN       :  Number of Gauss  abscissas
-!              PFN      :  Fourier coefficients of series expansion for
-!                          the ordinary Legendre polynomials
+!                         KOUTENV(1): output logical unit.
+!                         KOUTENV(2): option for level of printings.
+!              KN       : Number of Gauss abscissas
+
 !           OUTPUT:
-!              PL (KN)  :  abscissas of Gauss
-!              PDL(KN)  :  idem in double precision
-!              PW (KN)  :  Weights of the Gaussian integration
+!              PL (KN)  : Abscissas of Gauss
+!              PDL(KN)  : Idem in quadruple precision
+!              PW (KN)  : Weights of the Gaussian integration
 
 !     PL (i) is the abscissa i starting from the northern pole, it is
-! the cosine of the colatitude of the corresponding row of the collocation
-! grid.
+!     the cosine of the colatitude of the corresponding row of the collocation grid.
 
 !        Implicit arguments :
 !        --------------------
@@ -48,12 +47,11 @@ SUBROUTINE SUGAW36(KOUTENV,PCST,KN,PFN,PL,PDL,PW)
 
 !     Author.
 !     -------
-!        Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original          : 87-10-15
 
 !     Modifications.
 !     --------------
-!      Original          : 87-10-15
-!      Michel Rochas     : 90-08-30
 !      Philippe Courtier : 92-12-19 Multitasking
 !      Ryad El Khatib    : 94-04-20 Remove unused comdecks pardim and yomdim
 !      Mats Hamrud       : 94-08-12 Printing level
@@ -61,32 +59,35 @@ SUBROUTINE SUGAW36(KOUTENV,PCST,KN,PFN,PL,PDL,PW)
 !      K. YESSAD (NOV 2008): make consistent arp/SUGAW36 and tfl/SUGAW.
 !      Nils Wedi + Mats Hamrud, 2009-02-05 revised following Swarztrauber, 2002
 !      K. Yessad (June 2009): externalisation + in-lining.
+!      GCO + K. Yessad (Dec 2012): restore quadruple precision features.
+!      K. Yessad (Dec 2012): simplify use of SUGAW36.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE PARKIND2  ,ONLY : JPRH
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMCST_IFSAUX, ONLY : XRPI     ,XRA
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN) :: KOUTENV(2)
-REAL(KIND=JPRB),INTENT(IN) :: PCST(2)
 INTEGER(KIND=JPIM),INTENT(IN) :: KN
-REAL(KIND=JPRB),INTENT(IN) :: PFN(0:KN/2)
-REAL(KIND=JPRB),INTENT(OUT) :: PL(KN)
-REAL(KIND=JPRH),INTENT(OUT) :: PDL(KN)
-REAL(KIND=JPRB),INTENT(OUT) :: PW(KN)
+REAL(KIND=JPRB),INTENT(OUT)   :: PL(KN)
+REAL(KIND=JPRH),INTENT(OUT)   :: PDL(KN)
+REAL(KIND=JPRB),INTENT(OUT)   :: PW(KN)
 
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IULOUT, IPRINTLEV
+REAL(KIND=JPRB) :: ZFN(0:KN,0:KN),ZFNLAT(0:KN/2),ZFNN
 REAL(KIND=JPRB) :: ZLI(KN),ZT(KN),ZREG(KN),ZMOD(KN),ZM(KN),ZR(KN)
 INTEGER(KIND=JPIM) :: ITER(KN)
 INTEGER(KIND=JPIM) :: IALLOW, INS2, ISYM, IFLAG, ITEMAX, IODD, IK, JGL, JTER, JN
-REAL(KIND=JPRB) :: Z, ZEPS, ZPI, ZRA, ZDLX, ZDLXN, ZW, ZX, ZXN
-REAL(KIND=JPRB) :: ZDLK,ZDLLDN,ZZDLXN,ZDLMOD
+INTEGER(KIND=JPIM) :: ISTART
+REAL(KIND=JPRB) :: Z, ZEPS, ZPI, ZRA, ZW, ZX, ZXN
+REAL(KIND=JPRH) :: ZDLX,ZDLXN,ZDLK,ZDLLDN,ZZDLXN,ZDLMOD
 INTEGER(KIND=JPIM), PARAMETER :: JPKD=KIND(ZDLX)
 INTEGER(KIND=JPIM), PARAMETER :: JPKS=KIND(ZX)
 LOGICAL :: LLP2
@@ -104,16 +105,43 @@ IF (LHOOK) CALL DR_HOOK('SUGAW36',0,ZHOOK_HANDLE)
 !*       1. Initialization.
 !           ---------------
 
-ZRA=PCST(1) ! Earth radius
-ZPI=PCST(2) ! Constant Pi
+ZRA=XRA  ! Earth radius
+ZPI=XRPI ! Constant Pi
 INS2 = KN/2+MOD(KN,2)
 
 IULOUT=KOUTENV(1) ! output logical unit
 IPRINTLEV=KOUTENV(2) ! option for printings
 LLP2 = IPRINTLEV>0
 
-!*       1.1 Find first approximation of the roots of the
-!           Legendre polynomial of degree KN.
+!*       1.1 Calculation of ZFNLAT.
+!            (Fourier coefficients of series expansion for
+!            the ordinary Legendre polynomials).
+
+! Belousov, Swarztrauber use ZFN(0,0)=SQRT(2._JPRB)
+! IFS normalisation chosen to be 0.5*Integral(Pnm**2) = 1
+ISTART=1
+ZFN(0,0)=2._JPRB
+DO JN=ISTART,KN
+  ZFNN=ZFN(0,0)
+  DO JGL=1,JN
+    ZFNN=ZFNN*SQRT(1._JPRB-0.25_JPRB/REAL(JGL**2,JPRB))
+  ENDDO
+  IODD=MOD(JN,2) 
+  ZFN(JN,JN)=ZFNN
+  DO JGL=2,JN-IODD,2
+    ZFN(JN,JN-JGL)=ZFN(JN,JN-JGL+2) &
+     & *REAL((JGL-1)*(2*JN-JGL+2),JPRB)/REAL(JGL*(2*JN-JGL+1),JPRB)
+  ENDDO
+ENDDO
+IODD=MOD(KN,2)
+IK=IODD   
+DO JGL=IODD,KN,2
+  ZFNLAT(IK)=ZFN(KN,JGL)
+  IK=IK+1
+ENDDO 
+
+!*       1.2 Find first approximation of the roots of the
+!            Legendre polynomial of degree KN.
 DO JGL=1,INS2
   Z = REAL(4*JGL-1,JPRB)*ZPI/REAL(4*KN+2,JPRB)
   PL(JGL) = Z+1.0_JPRB/(TAN(Z)*REAL(8*KN**2,JPRB))
@@ -148,7 +176,7 @@ DO JGL=INS2,1,-1
     ! - Newton iteration step.
 
     ZDLK = 0.0_JPRB
-    IF( IODD==0 ) ZDLK=0.5_JPRB*PFN(0)
+    IF( IODD==0 ) ZDLK=0.5_JPRB*ZFNLAT(0)
     ZZDLXN = 0.0_JPRB
     ZDLLDN = 0.0_JPRB
     IK=1
@@ -156,9 +184,9 @@ DO JGL=INS2,1,-1
     IF(IFLAG == 0)THEN
       DO JN=2-IODD,KN,2
         ! normalised ordinary Legendre polynomial == \overbar{P_n}^0
-        ZDLK = ZDLK + PFN(IK)*COS(REAL(JN,JPKD)*ZDLX)
+        ZDLK = ZDLK + ZFNLAT(IK)*COS(REAL(JN,JPKD)*ZDLX)
         ! normalised derivative == d/d\theta(\overbar{P_n}^0)
-        ZDLLDN = ZDLLDN - PFN(IK)*REAL(JN,JPKD)*SIN(REAL(JN,JPKD)*ZDLX)
+        ZDLLDN = ZDLLDN - ZFNLAT(IK)*REAL(JN,JPKD)*SIN(REAL(JN,JPKD)*ZDLX)
         IK=IK+1
       ENDDO
       ! Newton method
@@ -174,7 +202,7 @@ DO JGL=INS2,1,-1
     IF(IFLAG == 1)THEN
       DO JN=2-IODD,KN,2
         ! normalised derivative
-        ZDLLDN = ZDLLDN - PFN(IK)*REAL(JN,JPKD)*SIN(REAL(JN,JPKD)*ZDLX)
+        ZDLLDN = ZDLLDN - ZFNLAT(IK)*REAL(JN,JPKD)*SIN(REAL(JN,JPKD)*ZDLX)
         IK=IK+1
       ENDDO
       ZW = REAL(2*KN+1,JPKD)/ZDLLDN**2

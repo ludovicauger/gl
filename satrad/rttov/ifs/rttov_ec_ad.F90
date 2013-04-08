@@ -128,6 +128,7 @@ use rttov_options_default_mod
   IMPLICIT NONE
 
 #include "rttov_ad.intfb.h"
+#include "rttov_nullify_prof.intfb.h"
 #include "rttov_ec_setopts.intfb.h"
 #include "rttov_errorreport.intfb.h"
 
@@ -205,7 +206,7 @@ use rttov_options_default_mod
   Type(rttov_chanprof)        :: chanprof(nchannels)
   Type(rttov_options)         :: opts 
 
-  Integer(Kind=jpim) :: j,ilev
+  Integer(Kind=jpim) :: j
 
   Character (len=80) :: errMessage  
   Character (len=11)  :: NameOfRoutine = 'rttov_ec_ad'
@@ -268,12 +269,10 @@ use rttov_options_default_mod
 
   Real(Kind=jprb)        :: pcldl(nlevels,nprofiles)
   Real(Kind=jprb)        :: pcldl2(nlevels-1,nprofiles)
-  Real(Kind=jprb)        :: pcldl_ad(nlevels,nprofiles)
   Real(Kind=jprb)        :: pcldl2_ad(nlevels-1,nprofiles)
 
   Real(Kind=jprb)        :: pcldi(nlevels,nprofiles)
   Real(Kind=jprb)        :: pcldi2(nlevels-1,nprofiles)
-  Real(Kind=jprb)        :: pcldi_ad(nlevels,nprofiles)
   Real(Kind=jprb)        :: pcldi2_ad(nlevels-1,nprofiles)
 
   Real(Kind=jprb)        :: pclfrac2(nlevels-1,nprofiles)
@@ -292,6 +291,9 @@ use rttov_options_default_mod
 #ifdef NECSX
   call rttov_options_default(opts)
 #endif
+
+  Call Rttov_Nullify_Prof (nprofiles, profiles)
+  Call Rttov_Nullify_Prof (nprofiles, profiles_ad)
 
   errorstatus  = 0
   Nullify(coef_pt)

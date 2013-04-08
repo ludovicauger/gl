@@ -147,7 +147,7 @@
 !!
 !!      Module MODD_PARAMETERS
 !!
-!!           JPVEXT     : number of vertical external points
+!!           JPVEXT_TURB     : number of vertical external points
 !!           JPHEXT     : number of horizontal external points
 !!
 !!
@@ -376,8 +376,8 @@ IF (LHOOK) CALL DR_HOOK('TURB_VER',0,ZHOOK_HANDLE)
 PTP (:,:,:) = 0.
 PDP (:,:,:) = 0.
 !
-IKB=KKA+JPVEXT*KKL
-IKE=KKU-JPVEXT*KKL
+IKB=KKA+JPVEXT_TURB*KKL
+IKE=KKU-JPVEXT_TURB*KKL
 
 !
 !

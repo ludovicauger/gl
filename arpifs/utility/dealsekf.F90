@@ -36,12 +36,12 @@ SUBROUTINE DEALSEKF
 !     Modifications.
 !     --------------
 !        Original : 17-01-07
+!      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMRFPB  , ONLY : RFPBUF   ,NSTARFPB
-USE YOMAFPB  , ONLY : AFPBUF
+USE YOMRFPB  , ONLY : RFPBUF
 
 IMPLICIT NONE
 
@@ -53,9 +53,7 @@ IF (LHOOK) CALL DR_HOOK('DEALSEKF',0,ZHOOK_HANDLE)
 
 !*       0.    RELEASE MD
 
-IF (ALLOCATED(NSTARFPB)) DEALLOCATE(NSTARFPB)
 IF (ALLOCATED(RFPBUF))   DEALLOCATE(RFPBUF)
-IF (ALLOCATED(AFPBUF))   DEALLOCATE(AFPBUF)
 
 !     ------------------------------------------------------------------
 

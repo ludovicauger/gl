@@ -3,7 +3,7 @@
                 HMF_UPDRAFT, HMF_CLOUD, HFRAC_ICE, OMIXUV,            &
                 ONOMIXLG,KSV_LGBEG,KSV_LGEND,                         &
                 KTCOUNT, PTSTEP,                                      &
-                PZZ, PZZF,                                            &
+                PZZ, PZZF, PDZZF,                                            &
                 PRHODJ, PRHODREF,                                     &
                 PPABSM, PEXNM,                                        &
                 PSFTH,PSFRV,                                          &
@@ -94,25 +94,26 @@ INTEGER,                INTENT(IN)   :: KSV_LGEND ! last  index of lag. tracer
 INTEGER,                  INTENT(IN)   :: KTCOUNT  ! Temporal loop counter
 REAL,                     INTENT(IN)   :: PTSTEP   ! Time step 
 !
-REAL, DIMENSION(KLON,KLEV+2),   INTENT(IN)   :: PZZ     ! Height of layer boundaries 
-REAL, DIMENSION(KLON,KLEV+2),   INTENT(IN)   :: PZZF    ! Height of level
+REAL, DIMENSION(KLON,KLEV),   INTENT(IN)   :: PZZ     ! Height of layer boundaries 
+REAL, DIMENSION(KLON,KLEV),   INTENT(IN)   :: PZZF    ! Height of level
+REAL, DIMENSION(KLON,KLEV),   INTENT(IN)   :: PDZZF    !thikness between layers 
 
-REAL, DIMENSION(KLON,KLEV+2),   INTENT(IN)   :: PRHODJ  ! Dry density * Jacobian
-REAL, DIMENSION(KLON,KLEV+2),   INTENT(IN)   :: PRHODREF  ! Dry density
+REAL, DIMENSION(KLON,KLEV),   INTENT(IN)   :: PRHODJ  ! Dry density * Jacobian
+REAL, DIMENSION(KLON,KLEV),   INTENT(IN)   :: PRHODREF  ! Dry density
 !
-REAL, DIMENSION(KLON,KLEV+2),   INTENT(IN)   :: PPABSM      ! Pressure at time t-1
-REAL, DIMENSION(KLON,KLEV+2),   INTENT(IN)   :: PEXNM   ! Exner function
+REAL, DIMENSION(KLON,KLEV),   INTENT(IN)   :: PPABSM      ! Pressure at time t-1
+REAL, DIMENSION(KLON,KLEV),   INTENT(IN)   :: PEXNM   ! Exner function
 !
 ! normal surface fluxes of theta and Rv 
 REAL, DIMENSION(KLON),          INTENT(IN)   ::  PSFTH,PSFRV
 !   prognostic variables at t- deltat
 !
 !   thermodynamical variables which are transformed in conservative var.
-REAL, DIMENSION(KLON,KLEV+2),   INTENT(IN)   ::  PTHM       ! pot. temp.
-REAL, DIMENSION(KLON,KLEV+2,KRR), INTENT(IN) ::  PRM         ! mixing ratio 
-REAL, DIMENSION(KLON,KLEV+2),   INTENT(IN)   ::  PUM,PVM       ! momentum
-REAL, DIMENSION(KLON,KLEV+2),   INTENT(IN)   ::  PTKEM
-REAL, DIMENSION(KLON,KLEV+2,KSV), INTENT(IN) ::  PSVM         ! passive scalar 
+REAL, DIMENSION(KLON,KLEV),   INTENT(IN)   ::  PTHM       ! pot. temp.
+REAL, DIMENSION(KLON,KLEV,KRR), INTENT(IN) ::  PRM         ! mixing ratio 
+REAL, DIMENSION(KLON,KLEV),   INTENT(IN)   ::  PUM,PVM       ! momentum
+REAL, DIMENSION(KLON,KLEV),   INTENT(IN)   ::  PTKEM
+REAL, DIMENSION(KLON,KLEV,KSV), INTENT(IN) ::  PSVM         ! passive scalar 
                                                              ! variables for EDMF scheme
 REAL, DIMENSION(:,:),   INTENT(OUT)::  PDUDT_MF     ! tendency of U   by massflux scheme
 REAL, DIMENSION(:,:),   INTENT(OUT)::  PDVDT_MF     ! tendency of V   by massflux scheme
@@ -152,7 +153,6 @@ REAL,DIMENSION(size(PRHODJ,1),size(PRHODJ,2)) :: ZFLXZTHMF,ZFLXZRMF,ZFLXZUMF,ZFL
 REAL,DIMENSION(size(PRHODJ,1),size(PRHODJ,2)) :: ZDETR,ZENTR
 !
 !
-REAL, DIMENSION(size(PRHODJ,1),size(PRHODJ,2))   :: ZDZZ
 
 REAL          ::  ZIMPL        ! degree of implicitness
 !
@@ -194,13 +194,13 @@ ZIMPL=1.
 ! tableau a recalculer a chaque pas de temps
 ! attention, ZDZZ est l'altitude entre deux niveaux (et pas l'�paisseur de la couche)
 
-DO JL = IIB,IIE
-   DO JK = 2, SIZE(PZZF,2)-1
-      ZDZZ(JL,JK)=PZZF(JL,JK)-PZZF(JL,JK-KKL)
-   ENDDO
-   ZDZZ(JL,IKA)=PZZF(JL,IKA)-(1.5*PZZ(JL,IKA)-0.5*PZZ(JL,IKA+KKL)) ! must work with JPVEXT=0 or 1
-   ZDZZ(JL,IKU)=PZZF(JL,IKU)-PZZF(JL,IKU-KKL) ! excluded from the loop because depending on KKL, IKU can be 1 or SIZE()
-ENDDO
+!DO JL = IIB,IIE
+!   DO JK = 2, SIZE(PZZF,2)-1
+!      ZDZZ(JL,JK)=PZZF(JL,JK)-PZZF(JL,JK-KKL)
+!   ENDDO
+!   ZDZZ(JL,IKA)=PZZF(JL,IKA)-(1.5*PZZ(JL,IKA)-0.5*PZZ(JL,IKA+KKL)) ! must work with JPVEXT=0 or 1
+!   ZDZZ(JL,IKU)=PZZF(JL,IKU)-PZZF(JL,IKU-KKL) ! excluded from the loop because depending on KKL, IKU can be 1 or SIZE()
+!ENDDO
 !
 !  
 !------------------------------------------------------------------------------
@@ -223,7 +223,7 @@ ENDDO
      &HMF_UPDRAFT=HMF_UPDRAFT, HMF_CLOUD=HMF_CLOUD,HFRAC_ICE=HFRAC_ICE,OMIXUV=OMIXUV,     &
      &ONOMIXLG=ONOMIXLG,KSV_LGBEG=KSV_LGBEG,KSV_LGEND=KSV_LGEND,                          &
      &PIMPL_MF=ZIMPL, PTSTEP=PTSTEP, PTSTEP_MET=PTSTEP, PTSTEP_SV=PTSTEP,                 &
-     &PDZZ=ZDZZ,PZZ=PZZ,                                                                  &
+     &PDZZ=PDZZF,PZZ=PZZ,                                                                  &
      &PRHODJ=PRHODJ,PRHODREF=PRHODREF,                                                    &
      &PPABSM=PPABSM,PEXNM=PEXNM,                                                          &
      &PSFTH=PSFTH,PSFRV=PSFRV,                                                            &

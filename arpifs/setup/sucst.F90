@@ -62,7 +62,8 @@ USE YOMCST   , ONLY : RPI      ,RCLUM    ,RHPLA    ,RKBOL    ,&
  & RCS      ,RLVTT    ,RLSTT    ,RLVZER   ,RLSZER   ,&
  & RLMLT    ,RTT      ,RATM     ,RDT      ,RESTT    ,&
  & RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
- & RGAMS    ,RALPD    ,RBETD    ,RGAMD
+ & RGAMS    ,RALPD    ,RBETD    ,RGAMD    ,CSNAN    ,&
+ & RSNAN
 USE YOMLUN   , ONLY : NULNAM
 USE YOMRIP   , ONLY : RTIMST   ,RTIMTR    ,LASTRF
 USE YOMDYNCORE, ONLY : LAQUA, RPLRADI, RCORIOI, RPLRG
@@ -277,7 +278,7 @@ IF (KPRINTLEV >= 1) THEN
   WRITE(KULOUT,'('' ***        Radiation       ***'')')
   WRITE(KULOUT,'('' Stefan-Bol.  = '',E13.7,'' W m-2 K-4'')')  RSIGMA
   WRITE(KULOUT,'('' Solar const. = '',E13.7,'' W m-2'')')RI0
-  WRITE(KULOUT,'('' Correction of solar drift = '',L1)') LASTRF
+  WRITE(KULOUT,'('' Correction of solar drift = '',L7)') LASTRF
   WRITE(KULOUT,'('' *** Thermodynamic, gas     ***'')')
   WRITE(KULOUT,'('' Perfect gas  = '',e13.7)') R
   WRITE(KULOUT,'('' Dry air mass = '',e13.7)') RMD
@@ -317,6 +318,10 @@ IF (KPRINTLEV >= 1) THEN
   WRITE(KULOUT,'(10(1X,E10.4))') (ESS(RTT+10._JPRB*J),J=-4,4)
   WRITE(KULOUT,'(10(1X,E10.4))') (ES (RTT+10._JPRB*J),J=-4,4)
 ENDIF
+
+! NAN value
+
+RSNAN = TRANSFER (CSNAN, RSNAN)
 
 !     ------------------------------------------------------------------
 

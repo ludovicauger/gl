@@ -27,6 +27,7 @@ SUBROUTINE SUFPSUW
 !   K. Yessad (oct 2010): multi-linear interpolations.
 !   G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived types SL_STRUCT, TCSGLEG
 !   R. El Khatib  24-Jul-2012 LFPDISTRIB replaced by NFPDISTRIB
+!      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 ! End Modifications
 !-----------------------------------------------------------------------------
 
@@ -50,9 +51,7 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMCST   , ONLY : RPI      ,RA
 USE YOMGEM   , ONLY : NLOENG   ,R4JP     ,RSTRET   ,RC2P1    ,RC2M1
 USE EINT_MOD , ONLY : YRFP
-USE SURFACE_FIELDS_MIX,  ONLY : & 
- & SP_SB, SP_SG, SP_RR, SP_CI, SD_WS, SD_VD, SD_VX,&
- & SD_VF, SD_VV, SD_VP, SD_VA, SD_VC, SD_X2
+USE SURFACE_FIELDS_MIX,  ONLY : SD_VF
 
 !-----------------------------------------------------------------------------
 
@@ -151,17 +150,11 @@ ENDDO
 
 ! Land-Sea mask in input/output :
 ICOD(1)=GFP_LSM%ICOD
-CALL CPCLIMI(1,ICOD,&
- & SP_SB, SP_SG, SP_RR, SP_CI, SD_WS, SD_VD, SD_VX,&
- & SD_VF, SD_VV, SD_VP, SD_VA, SD_VC, SD_X2, &
- & ZMASKIN,ZMASKOUT)
+CALL CPCLIMI(1,ICOD,SD_VF,ZMASKIN,ZMASKOUT)
 IF (NFPMASK >= 1) THEN
-  ! Land proportion in output :
+! Land proportion in output :
   ICOD(1)=GFP_LAN%ICOD
-  CALL CPCLIMI(1,ICOD,&
- & SP_SB, SP_SG, SP_RR, SP_CI, SD_WS, SD_VD, SD_VX,&
- & SD_VF, SD_VV, SD_VP, SD_VA, SD_VC, SD_X2, &
- & ZLANDIN,ZLANDOUT)
+  CALL CPCLIMI(1,ICOD,SD_VF,ZLANDIN,ZLANDOUT)
 ENDIF
 
 ! Transposition between arrival geometry and departure geometry DM-partitions:

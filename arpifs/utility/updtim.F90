@@ -65,6 +65,8 @@ SUBROUTINE UPDTIM(KSTEP,PTDT,PTSTEP,LDCLUPD)
 !        Modified by A. Alias : 03-2011 LASTRF to prevent any drift in insolation (A.Voldoire)
 !                               Add RCODECN,RSIDECN,RCOVSRN,RSIVSRN
 !                                  (next time step value for LMSE not for LMPA) (A.Voldoire)
+!        D.Lindstedt 20101124: New updcli_mse for SURFEX and climate runs. Frequency
+!                              of updating is the interval of LBC
 !        JJMorcrette 20110726 volcanic eruptions in MACC configuration
 !        S. YANG, H. Hersbach: 09-08-2010: CALL SUECOZV for varying ozone in AMIP runs
 !        JJMorcrette 20111007  Possibility of different frequency of full rad. for EPS
@@ -98,7 +100,7 @@ USE YOMPHY   , ONLY : LMPHYS   ,LOZONE   ,LRAYFM   ,LRMU0M  ,LSOLV ,LRAYFM15, LR
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMPHY3  , ONLY : RII0
 USE YOMMCC   , ONLY : LMCC01   ,LMCC03   ,LMCC04   ,LMCC05   ,LMCCEC  , NFRCPL , NPCO2_1 , NPCO2_2,&
- & CLIMRCO2, LNEMO1WAY
+ & CLIMRCO2  ,LMCC01_MSE, LNEMO1WAY
 USE YOMNUD   , ONLY : NFNUDG  ,NFRNUDG   ,LNUDG    ,LWNUDG
 USE YOMSNU   , ONLY : XPNUDG   ,XWNUDG
 USE YOMDYN   , ONLY : TSTEP
@@ -117,6 +119,7 @@ USE YOMGEM   , ONLY : NGPTOT
 USE YOM_YGFL , ONLY : NAERO
 USE YOEAERVOL, ONLY : NVOLERUP
 USE YOMARPHY , ONLY : LMSE, LMPA
+USE ELBC0B_MOD, ONLY : TEFRCL
 
 !     ------------------------------------------------------------------
 
@@ -129,7 +132,7 @@ LOGICAL           ,INTENT(IN)    :: LDCLUPD
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IBASE, IFRHIS, IGP, IMINUT, IOZOCL15, IPR, ISTADD,&
+INTEGER(KIND=JPIM) :: IBASE, IFRHIS, IGP, IGP_MSE, IMINUT, IOZOCL15, IPR, ISTADD,&
  & ISTASS, ISTASS0, ISTP1, ISTPF, ITIME, IZT, JSTEP, IZTN, ISS
 INTEGER(KIND=JPIM) :: ISEC, ICNT, ISTEP, IUPGHG
 LOGICAL :: LLCPL
@@ -164,6 +167,7 @@ LOGICAL :: LLFIRSTCALL = .TRUE.
 #include "su_ghgclim.intfb.h"
 #include "suecozcaqua.intfb.h"
 #include "updcli.intfb.h"
+#include "updcli_mse.intfb.h"
 #include "updclie.intfb.h"
 #include "updclie_co2.intfb.h"
 #include "updcpl.intfb.h"
@@ -672,10 +676,17 @@ ENDIF
 !          3.     PARAMETERS USED FOR CLIMATE-TYPE RUNS
 !                 -------------------------------------
 
-IF(NSTASS < ITIME)THEN
-
+! Update every time new LBC exits and from start
+IF (LMCC01_MSE) THEN
+  IF( MOD( RSTATI-ITIME/2,TEFRCL) == 0 )THEN
+!     only SST for the moment
+      IGP_MSE=1
+      CALL UPDCLI_MSE(IGP_MSE)
+  ENDIF
+ENDIF
 !        Updates climatology Meteo-France style
 
+IF(NSTASS < ITIME)THEN
   IF(LMCC01)THEN
 !   basic fields for the climatology
     IGP=YSD_VFD%NUMFLDS+2*YSD_VPD%NUMFLDS+YSD_VAD%NUMFLDS

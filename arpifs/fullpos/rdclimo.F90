@@ -49,6 +49,7 @@ SUBROUTINE RDCLIMO(PFIELD,KGP,KFIELDS,KCOD,KLI,LDMASK)
 !      R. El Khatib : 05-02-22 Change interface to SUPPDATE
 !      R. El Khatib : 05-03-15 Cleanings
 !      R. El Khatib 31-Aug-2012 new E-zone management
+!      P.Marguinaud : Refactor using FPSELEZO
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -56,11 +57,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE PARFPOS  , ONLY : JPOSLEN
-USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NFPDOM   ,LFPMOIS  ,LFPBOYD
-USE YOMCT0   , ONLY : LELAM
-USE YOMFPD   , ONLY : NFPSIZEG ,NLAT     ,NLON     ,NFPLUX   ,NFPGUX &
- &,NFPBWX   ,NFPBWY   ,NFPBLX   ,NFPBLY  ,NFPBUX   ,NFPBUY   ,NFPBEX   ,NFPBEY
-USE YOMFPG   , ONLY : NFPRGRI  ,LFPOSBUF
+USE YOMFPC   , ONLY : CFPDOM   ,NFPDOM   ,LFPMOIS  
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMAFN   , ONLY : GFP_PHYDS
 USE YOMFP4L  , ONLY : NDYNFPL  ,NFPSPBG
@@ -96,8 +93,7 @@ LOGICAL :: LLDYN
 INTEGER(KIND=JPIM) :: IREC(NFPDOM), ISIZEG(NFPDOM), ISIZPK(NFPDOM)
 INTEGER(KIND=JPIM) :: IFIELDST, IBARP
 
-INTEGER(KIND=JPIM) :: ILENZ, IOFF, IREP, JD, JFLD, JI, IDTIME, IFPCT0  
-INTEGER(KIND=JPIM) :: IXLAT, IXLON, JFPGL, JFPLON, ISTAE, ISTCI, ILUX, IGUX
+INTEGER(KIND=JPIM) :: ILENZ, IREP, JD, JFLD, IDTIME, IFPCT0  
 INTEGER(KIND=JPIM) :: IFXLAT, IFXLON ! number of latitudes & longitudes in file
 
 LOGICAL :: LLFICP
@@ -107,8 +103,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ini3wrfp.intfb.h"
 #include "openfpfa.intfb.h"
 #include "suppdate.intfb.h"
-
-#include "abor1.intfb.h"
+#include "fpselezo.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -161,70 +156,8 @@ DO JD=1,NFPDOM
 
     CALL FACILE(IREP,IULFP(JD),CLNAME(1:4),1,CLNAME(5:16),ZREAL,.FALSE.)
 
-    IF (CFPFMT == 'GAUSS'.OR.(.NOT.LELAM.AND.CFPFMT == 'MODEL')) THEN
-!           Gaussian grid
-      IF (LLFICP) THEN
-!             forget the poles
-        IOFF=NFPRGRI(1)
-      ELSE
-!             straight copy
-        IOFF=0
-      ENDIF
-      DO JI=1,KGP
-        PFIELD(JI,JFLD)=ZREAL(JI+IOFF)
-      ENDDO
-    ELSEIF (.NOT.LFPBOYD) THEN
-      IF (ILENZ == NFPSIZEG(JD)) THEN
-!       Both clim and namelist have C+I or C+I+E => straight copy :
-        DO JI=1,NFPSIZEG(JD)
-          PFIELD(IPTR(JD)-1+JI,JFLD)=ZREAL(JI)
-        ENDDO
-      ELSEIF (ILENZ > NFPSIZEG(JD)) THEN
-!       Skip E-zone from climatology :
-        IF (CFPFMT == 'LALON') THEN
-          IXLAT=NLAT(JD)
-          IXLON=NLON(JD)
-        ELSE
-          IF (LFPOSBUF) THEN
-            IXLAT=NFPGUX
-            IXLON=NFPLUX
-          ELSE
-            IXLAT=NLAT(JD)
-            IXLON=NLON(JD)
-          ENDIF
-        ENDIF
-        ISTCI=0
-        ISTAE=0
-        DO JFPGL=1,IXLAT
-          DO JFPLON=1,IXLON
-            PFIELD(IPTR(JD)-1+ISTCI+JFPLON,JFLD)=ZREAL(ISTAE+JFPLON)
-          ENDDO
-          ISTAE=ISTAE+IFXLON
-          ISTCI=ISTCI+IXLON
-        ENDDO
-      ELSE
-        CALL ABOR1('RDCLIMO : E-ZONE IS MISSING FROM THE CLIMATOLOGY')
-      ENDIF
-    ELSE
-      IXLON=NFPBUX-NFPBLX+NFPBWX+1
-      IXLAT=NFPBUY-NFPBLY+NFPBWY+1
-      ILUX=IXLON-NFPBEX
-      IGUX=IXLAT-NFPBEY
-      IF (ILENZ == IXLON*IXLAT) THEN
-!       C+I+E
-        DO JI=1,ILENZ
-          PFIELD(IPTR(JD)-1+JI,JFLD)=ZREAL(JI)
-        ENDDO
-      ELSEIF (ILENZ == ILUX*IGUX) THEN
-        CALL ABOR1('RDCLIMO : E-ZONE IS MISSING FROM THE CLIMATOLOGY')
-      ELSE
-        CALL ABOR1('RDCLIMO : LFPBOYD WITH THIS CLIMATOLOGY DATASET')
-      ENDIF
-!     Boyd special : fill the tail of the array with physical values
-      DO JI=ILENZ+1,NFPSIZEG(JD)
-        PFIELD(IPTR(JD)-1+JI,JFLD)=SUM(ZREAL(IPTR(JD):IPTR(JD)-1+MIN(ILENZ,NFPSIZEG(JD))))/MIN(ILENZ,NFPSIZEG(JD))
-      ENDDO
-    ENDIF
+    CALL FPSELEZO (JD, KGP, IFXLAT, IFXLON, LLFICP, IPTR (JD), &
+                 & ZREAL, PFIELD (:,JFLD))
 
   ENDDO
   DEALLOCATE(ZREAL)

@@ -44,11 +44,11 @@ IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
-CHARACTER(LEN=*),  INTENT(IN) :: HPROGRAM    ! program calling surf. schemes
-CHARACTER(LEN=*), INTENT(IN) :: HATMFILE    ! name of the Atmospheric file
-CHARACTER(LEN=*),  INTENT(IN) :: HATMFILETYPE! type of the Atmospheric file
-CHARACTER(LEN=*), INTENT(IN) :: HPGDFILE    ! name of the Atmospheric file
-CHARACTER(LEN=*),  INTENT(IN) :: HPGDFILETYPE! type of the Atmospheric file
+CHARACTER(LEN=6),  INTENT(IN) :: HPROGRAM    ! program calling surf. schemes
+CHARACTER(LEN=28), INTENT(IN) :: HATMFILE    ! name of the Atmospheric file
+CHARACTER(LEN=6),  INTENT(IN) :: HATMFILETYPE! type of the Atmospheric file
+CHARACTER(LEN=28), INTENT(IN) :: HPGDFILE    ! name of the Atmospheric file
+CHARACTER(LEN=6),  INTENT(IN) :: HPGDFILETYPE! type of the Atmospheric file
 !
 !*      0.2    declarations of local variables
 CHARACTER(LEN=28)               :: YATMFILE    ! name of the Atmospheric file

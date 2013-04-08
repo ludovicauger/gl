@@ -1,4 +1,5 @@
 !##################
+!##################
 MODULE MODD_ISBA_n
 !##################
 !
@@ -69,6 +70,7 @@ TYPE ISBA_t
 !                                          ! 'NIT'
 !                                          ! 'NCB'
   LOGICAL                        :: LTR_ML ! new radiative transfert
+  REAL                           :: XRM_PATCH ! threshold to remove little fractions of patches 
   CHARACTER(LEN=4)               :: CALBEDO  ! albedo type
 !                                          ! 'DRY ' 
 !                                          ! 'EVOL' 
@@ -122,6 +124,9 @@ TYPE ISBA_t
                                              ! False = No specific treatment
   LOGICAL                        :: LVEGUPD  ! True = update vegetation parameters every decade
                                              ! False = keep vegetation parameters constant in time                                             
+  LOGICAL                        :: LPERTSURF ! True  = apply random perturbations for ensemble prediction
+                                              ! False = no random perturbation (default)
+
 !-------------------------------------------------------------------------------
 !
   LOGICAL                        :: LCANOPY ! T: SBL scheme within the canopy
@@ -135,8 +140,9 @@ TYPE ISBA_t
   LOGICAL                        :: LECOCLIMAP ! T: parameters computed from ecoclimap
 !                                              ! F: they are read in the file
 !
-  LOGICAL                        :: LCTI
-  LOGICAL                        :: LSOM
+  LOGICAL                        :: LCTI       ! Topographic index data
+  LOGICAL                        :: LSOM      ! Soil organic carbon profile data
+!
 !-------------------------------------------------------------------------------
 !
 ! Mask and number of grid elements containing patches/tiles:
@@ -267,11 +273,11 @@ TYPE ISBA_t
   REAL, POINTER, DIMENSION(:,:)    :: XEPSO         ! maximum initial quantum use             
 !                                                     ! efficiency                              (mg J-1 PAR)
   REAL, POINTER, DIMENSION(:,:)    :: XGAMM         ! CO2 conpensation concentration          (ppm)
-  REAL, POINTER, DIMENSION(:,:)    :: XQDGAMM       ! Q10 function for CO2 conpensation 
+  REAL, POINTER, DIMENSION(:,:)    :: XQDGAMM       ! Log of Q10 function for CO2 conpensation 
 !                                                     ! concentration                           (-)
   REAL, POINTER, DIMENSION(:,:)    :: XGMES         ! mesophyll conductance                   (m s-1)
   REAL, POINTER, DIMENSION(:,:)    :: XRE25         ! Ecosystem respiration parameter         (kg/kg.m.s-1)
-  REAL, POINTER, DIMENSION(:,:)    :: XQDGMES       ! Q10 function for mesophyll conductance  (-)
+  REAL, POINTER, DIMENSION(:,:)    :: XQDGMES       ! Log of Q10 function for mesophyll conductance  (-)
   REAL, POINTER, DIMENSION(:,:)    :: XT1GMES       ! reference temperature for computing 
 !                                                     ! compensation concentration function for 
 !                                                     ! mesophyll conductance: minimum
@@ -281,7 +287,7 @@ TYPE ISBA_t
 !                                                     ! mesophyll conductance: maximum
 !                                                     ! temperature                             (K)
   REAL, POINTER, DIMENSION(:,:)    :: XAMAX         ! leaf photosynthetic capacity            (mg m-2 s-1)
-  REAL, POINTER, DIMENSION(:,:)    :: XQDAMAX       ! Q10 function for leaf photosynthetic 
+  REAL, POINTER, DIMENSION(:,:)    :: XQDAMAX       ! Log of Q10 function for leaf photosynthetic 
 !                                                     ! capacity                                (-)
   REAL, POINTER, DIMENSION(:,:)    :: XT1AMAX       ! reference temperature for computing 
 !                                                     ! compensation concentration function for 
@@ -327,7 +333,7 @@ TYPE ISBA_t
 !
   REAL, POINTER, DIMENSION(:,:)    :: XSAND          ! sand fraction                           (-)
   REAL, POINTER, DIMENSION(:,:)    :: XCLAY          ! clay fraction                           (-)
-  REAL, POINTER, DIMENSION(:,:)    :: XSOM           ! % of soil organic matter                (%)
+  REAL, POINTER, DIMENSION(:,:)    :: XSOM           ! soil organic carbon content             (kg/m2)
 
   REAL, POINTER, DIMENSION(:)      :: XWDRAIN        ! continuous drainage parameter           (-)
   REAL, POINTER, DIMENSION(:)      :: XTAUICE        ! soil freezing characteristic timescale  (s)
@@ -346,7 +352,7 @@ TYPE ISBA_t
   INTEGER, POINTER, DIMENSION(:,:) :: NWG_LAYER      ! Number of soil moisture layers for DIF
   REAL, POINTER, DIMENSION(:,:)    :: XDROOT         ! effective root depth for DIF (m)
   REAL, POINTER, DIMENSION(:,:)    :: XDG2           ! root depth for DIF as 3-L (m)
-!  
+!
 !-------------------------------------------------------------------------------
 !
 ! - soil: Secondary parameters: hydrology
@@ -364,9 +370,6 @@ TYPE ISBA_t
   REAL, POINTER, DIMENSION(:)      :: XPCOEF         ! 'Force-Restore' surface vertical 
 !                                                    ! diffusion coefficient                   (-)
   REAL, POINTER, DIMENSION(:,:)    :: XWFC           ! field capacity volumetric water content
-!                                                    ! profile                                 (m3/m3)
-  REAL, POINTER, DIMENSION(:,:)    :: XW33           ! volumetric water content profile        (m3/m3)
-!                                                      at -0.33 bar (-3.365m)
 !                                                    ! profile                                 (m3/m3)
   REAL, POINTER, DIMENSION(:,:)    :: XWWILT         ! wilting point volumetric water content 
 !                                                    ! profile                                 (m3/m3)
@@ -497,9 +500,9 @@ TYPE ISBA_t
 !                                          ! 'DEF' = default value 
 !                                          ! 'SGH' = profil exponentiel
 !                                           
-  CHARACTER(LEN=3)               :: CSOM   ! soil organic matter effect
+  CHARACTER(LEN=3)               :: CSOM   ! soil organic carbon effect
 !                                          ! 'DEF' = default value 
-!                                          ! 'SGH' = soil organic matter profil
+!                                          ! 'SGH' = soil SOC profil
 !
   CHARACTER(LEN=3)               :: CRAIN  ! Rainfall spatial distribution
                                            ! 'DEF' = No rainfall spatial distribution
@@ -536,6 +539,9 @@ TYPE ISBA_t
 !                                            
   REAL, POINTER, DIMENSION(:)    :: XMUF  ! fraction of the grid cell reached by the rainfall
   REAL, POINTER, DIMENSION(:)    :: XFSAT ! Topmodel or dt92 saturated fraction
+!
+  REAL, POINTER, DIMENSION(:,:)  :: XFRACSOM ! Fraction of organic carbon in each soil layer
+!
 !-------------------------------------------------------------------------------
 !
 ! - Snow and flood fractions and total albedo at time t:
@@ -577,6 +583,15 @@ TYPE ISBA_t
 !
 !-------------------------------------------------------------------------------
 !
+!  - Random perturbations
+  REAL, POINTER, DIMENSION(:)     :: XLAI_PERT          
+  REAL, POINTER, DIMENSION(:)     :: XVEG_PERT    
+  REAL, POINTER, DIMENSION(:)     :: XCV_PERT       
+  REAL, POINTER, DIMENSION(:)     :: XZ0_PERT  
+  REAL, POINTER, DIMENSION(:)     :: XALB_PERT      
+!
+!-------------------------------------------------------------------------------
+!
 
 END TYPE ISBA_t
 
@@ -592,6 +607,8 @@ CHARACTER(LEN=3), POINTER :: CPHOTO=>NULL()
 !$OMP THREADPRIVATE(CPHOTO)
 LOGICAL,          POINTER :: LTR_ML=>NULL()
 !$OMP THREADPRIVATE(LTR_ML)
+REAL,             POINTER :: XRM_PATCH=>NULL()
+!$OMP THREADPRIVATE(XRM_PATCH)
 CHARACTER(LEN=4), POINTER :: CALBEDO=>NULL()
 !$OMP THREADPRIVATE(CALBEDO)
 CHARACTER(LEN=4), POINTER :: CRUNOFF=>NULL()
@@ -620,6 +637,8 @@ LOGICAL, POINTER :: LCANOPY=>NULL()
 !$OMP THREADPRIVATE(LCANOPY)
 LOGICAL, POINTER :: LCANOPY_DRAG=>NULL()
 !$OMP THREADPRIVATE(LCANOPY_DRAG)
+LOGICAL, POINTER :: LPERTSURF=>NULL()
+!$OMP THREADPRIVATE(LPERTSURF)
 LOGICAL, POINTER :: LECOCLIMAP=>NULL()
 !$OMP THREADPRIVATE(LECOCLIMAP)
 LOGICAL, POINTER :: LCTI=>NULL()
@@ -842,8 +861,6 @@ REAL, POINTER, DIMENSION(:)      :: XPCOEF=>NULL()
 !$OMP THREADPRIVATE(XPCOEF)
 REAL, POINTER, DIMENSION(:,:)    :: XWFC=>NULL()
 !$OMP THREADPRIVATE(XWFC)
-REAL, POINTER, DIMENSION(:,:)    :: XW33=>NULL()
-!$OMP THREADPRIVATE(XW33)
 REAL, POINTER, DIMENSION(:,:)    :: XWWILT=>NULL()
 !$OMP THREADPRIVATE(XWWILT)
 REAL, POINTER, DIMENSION(:,:)    :: XWSAT=>NULL()
@@ -997,6 +1014,8 @@ REAL, POINTER, DIMENSION(:,:)  :: XD_ICE=>NULL()
 !$OMP THREADPRIVATE(XD_ICE)
 REAL, POINTER, DIMENSION(:,:)  :: XKSAT_ICE=>NULL()
 !$OMP THREADPRIVATE(XKSAT_ICE)
+REAL, POINTER, DIMENSION(:,:)  :: XFRACSOM=>NULL()
+!$OMP THREADPRIVATE(XFRACSOM)
 !
 INTEGER, POINTER :: NLAYER_HORT=>NULL()
 !$OMP THREADPRIVATE(NLAYER_HORT)
@@ -1029,6 +1048,16 @@ REAL, POINTER, DIMENSION(:,:)  :: XZ0_FLOOD=>NULL()
 !$OMP THREADPRIVATE(XZ0_FLOOD)
 REAL, POINTER :: XTSTEP_COUPLING=>NULL()
 !$OMP THREADPRIVATE(XTSTEP_COUPLING)
+REAL, POINTER, DIMENSION(:) :: XLAI_PERT=>NULL()
+!$OMP THREADPRIVATE(XLAI_PERT)
+REAL, POINTER, DIMENSION(:) :: XVEG_PERT=>NULL()
+!$OMP THREADPRIVATE(XVEG_PERT)
+REAL, POINTER, DIMENSION(:) :: XCV_PERT=>NULL()
+!$OMP THREADPRIVATE(XCV_PERT)
+REAL, POINTER, DIMENSION(:) :: XZ0_PERT=>NULL()
+!$OMP THREADPRIVATE(XZ0_PERT)
+REAL, POINTER, DIMENSION(:) :: XALB_PERT=>NULL()
+!$OMP THREADPRIVATE(XALB_PERT)
 !
 CONTAINS
 
@@ -1149,7 +1178,6 @@ ISBA_MODEL(KFROM)%XC4REF=>XC4REF
 ISBA_MODEL(KFROM)%XACOEF=>XACOEF
 ISBA_MODEL(KFROM)%XPCOEF=>XPCOEF
 ISBA_MODEL(KFROM)%XWFC=>XWFC
-ISBA_MODEL(KFROM)%XW33=>XW33
 ISBA_MODEL(KFROM)%XWWILT=>XWWILT
 ISBA_MODEL(KFROM)%XWSAT=>XWSAT
 ISBA_MODEL(KFROM)%XBCOEF=>XBCOEF
@@ -1219,6 +1247,7 @@ ISBA_MODEL(KFROM)%XTAB_WTOP=>XTAB_WTOP
 !                          
 ISBA_MODEL(KFROM)%XD_ICE=>XD_ICE
 ISBA_MODEL(KFROM)%XKSAT_ICE=>XKSAT_ICE
+ISBA_MODEL(KFROM)%XFRACSOM=>XFRACSOM
 !
 !Flood scheme
 !
@@ -1231,6 +1260,14 @@ ISBA_MODEL(KFROM)%XCPL_IFLOOD=>XCPL_IFLOOD
 ISBA_MODEL(KFROM)%XCPL_DRAIN=>XCPL_DRAIN
 ISBA_MODEL(KFROM)%XCPL_RUNOFF=>XCPL_RUNOFF
 ISBA_MODEL(KFROM)%XCPL_ICEFLUX=>XCPL_ICEFLUX
+!
+!Random Perturbations
+!
+ISBA_MODEL(KFROM)%XLAI_PERT=>XLAI_PERT
+ISBA_MODEL(KFROM)%XVEG_PERT=>XVEG_PERT
+ISBA_MODEL(KFROM)%XCV_PERT=>XCV_PERT
+ISBA_MODEL(KFROM)%XZ0_PERT=>XZ0_PERT
+ISBA_MODEL(KFROM)%XALB_PERT=>XALB_PERT
 ENDIF
 !
 ! Current model is set to model KTO
@@ -1240,6 +1277,7 @@ CISBA=>ISBA_MODEL(KTO)%CISBA
 CPEDOTF=>ISBA_MODEL(KTO)%CPEDOTF
 CPHOTO=>ISBA_MODEL(KTO)%CPHOTO
 LTR_ML=>ISBA_MODEL(KTO)%LTR_ML
+XRM_PATCH=>ISBA_MODEL(KTO)%XRM_PATCH
 CALBEDO=>ISBA_MODEL(KTO)%CALBEDO
 CRUNOFF=>ISBA_MODEL(KTO)%CRUNOFF
 CSCOND=>ISBA_MODEL(KTO)%CSCOND
@@ -1254,6 +1292,7 @@ LGLACIER=>ISBA_MODEL(KTO)%LGLACIER
 LVEGUPD=>ISBA_MODEL(KTO)%LVEGUPD
 LCANOPY=>ISBA_MODEL(KTO)%LCANOPY
 LCANOPY_DRAG=>ISBA_MODEL(KTO)%LCANOPY_DRAG
+LPERTSURF=>ISBA_MODEL(KTO)%LPERTSURF
 LECOCLIMAP=>ISBA_MODEL(KTO)%LECOCLIMAP
 LCTI=>ISBA_MODEL(KTO)%LCTI
 LSOM=>ISBA_MODEL(KTO)%LSOM
@@ -1374,7 +1413,6 @@ XC4REF=>ISBA_MODEL(KTO)%XC4REF
 XACOEF=>ISBA_MODEL(KTO)%XACOEF
 XPCOEF=>ISBA_MODEL(KTO)%XPCOEF
 XWFC=>ISBA_MODEL(KTO)%XWFC
-XW33=>ISBA_MODEL(KTO)%XW33
 XWWILT=>ISBA_MODEL(KTO)%XWWILT
 XWSAT=>ISBA_MODEL(KTO)%XWSAT
 XBCOEF=>ISBA_MODEL(KTO)%XBCOEF
@@ -1456,6 +1494,7 @@ XTAB_WTOP=>ISBA_MODEL(KTO)%XTAB_WTOP
 !
 XD_ICE=>ISBA_MODEL(KTO)%XD_ICE
 XKSAT_ICE=>ISBA_MODEL(KTO)%XKSAT_ICE
+XFRACSOM=>ISBA_MODEL(KTO)%XFRACSOM
 !
 NLAYER_HORT=>ISBA_MODEL(KTO)%NLAYER_HORT
 NLAYER_DUN=>ISBA_MODEL(KTO)%NLAYER_DUN
@@ -1474,6 +1513,11 @@ XCPL_DRAIN=>ISBA_MODEL(KTO)%XCPL_DRAIN
 XCPL_RUNOFF=>ISBA_MODEL(KTO)%XCPL_RUNOFF
 XCPL_ICEFLUX=>ISBA_MODEL(KTO)%XCPL_ICEFLUX
 XTSTEP_COUPLING=>ISBA_MODEL(KTO)%XTSTEP_COUPLING
+XLAI_PERT=>ISBA_MODEL(KTO)%XLAI_PERT
+XVEG_PERT=>ISBA_MODEL(KTO)%XVEG_PERT
+XCV_PERT=>ISBA_MODEL(KTO)%XCV_PERT
+XZ0_PERT=>ISBA_MODEL(KTO)%XZ0_PERT
+XALB_PERT=>ISBA_MODEL(KTO)%XALB_PERT
 IF (LHOOK) CALL DR_HOOK('MODD_ISBA_N:ISBA_GOTO_MODEL',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE ISBA_GOTO_MODEL
@@ -1573,7 +1617,6 @@ DO J=1,KMODEL
   NULLIFY(ISBA_MODEL(J)%XBSLAI_NITRO)
   NULLIFY(ISBA_MODEL(J)%XSAND)
   NULLIFY(ISBA_MODEL(J)%XCLAY)
-  NULLIFY(ISBA_MODEL(J)%XSOM)
   NULLIFY(ISBA_MODEL(J)%XRUNOFFB)
   NULLIFY(ISBA_MODEL(J)%XWDRAIN)
   NULLIFY(ISBA_MODEL(J)%XTAUICE)
@@ -1595,7 +1638,6 @@ DO J=1,KMODEL
   NULLIFY(ISBA_MODEL(J)%XACOEF)
   NULLIFY(ISBA_MODEL(J)%XPCOEF)
   NULLIFY(ISBA_MODEL(J)%XWFC)
-  NULLIFY(ISBA_MODEL(J)%XW33)
   NULLIFY(ISBA_MODEL(J)%XWWILT)
   NULLIFY(ISBA_MODEL(J)%XWSAT)
   NULLIFY(ISBA_MODEL(J)%XBCOEF)
@@ -1665,12 +1707,18 @@ DO J=1,KMODEL
   NULLIFY(ISBA_MODEL(J)%XCPL_RUNOFF)
   NULLIFY(ISBA_MODEL(J)%XCPL_ICEFLUX)
   NULLIFY(ISBA_MODEL(J)%XZ0_FLOOD)
+  NULLIFY(ISBA_MODEL(J)%XLAI_PERT)
+  NULLIFY(ISBA_MODEL(J)%XVEG_PERT)
+  NULLIFY(ISBA_MODEL(J)%XCV_PERT)
+  NULLIFY(ISBA_MODEL(J)%XZ0_PERT)
+  NULLIFY(ISBA_MODEL(J)%XALB_PERT)
 ENDDO
 ISBA_MODEL(:)%CROUGH=' '
 ISBA_MODEL(:)%CISBA=' '
 ISBA_MODEL(:)%CPEDOTF=' '
 ISBA_MODEL(:)%CPHOTO=' '
 ISBA_MODEL(:)%LTR_ML=.FALSE.
+ISBA_MODEL(:)%XRM_PATCH=0.0
 ISBA_MODEL(:)%CALBEDO=' '
 ISBA_MODEL(:)%CSCOND=' '
 ISBA_MODEL(:)%CC1DRY=' '
@@ -1684,6 +1732,7 @@ ISBA_MODEL(:)%LGLACIER=.FALSE.
 ISBA_MODEL(:)%LVEGUPD=.FALSE.
 ISBA_MODEL(:)%LCANOPY=.FALSE.
 ISBA_MODEL(:)%LCANOPY_DRAG=.FALSE.
+ISBA_MODEL(:)%LPERTSURF=.FALSE.
 ISBA_MODEL(:)%LECOCLIMAP=.FALSE.
 ISBA_MODEL(:)%LCTI=.FALSE.
 ISBA_MODEL(:)%LSOM=.FALSE.

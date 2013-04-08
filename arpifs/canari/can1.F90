@@ -99,7 +99,7 @@ IF (LOBS) CALL SUOBS
 !  - 4 -  LECTURE ET IMPRESSIONS DES NAMELISTS NECESSAIRES A CANARI
 !         ---------------------------------------------------------
 
-CALL CANAMI
+IF (LOBS) CALL CANAMI
 CALL CANALI
 
 !-----------------------------------------------------------------------

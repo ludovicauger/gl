@@ -203,6 +203,9 @@ DO JCOVER=1,ICOVER
 !*    2.     Selection of the weighting function
 !            -----------------------------------
 !
+
+  ZWEIGHT=XUNDEF
+
   SELECT CASE (HSFTYPE)
        CASE('ALL')
          ZWEIGHT=1.
@@ -406,6 +409,7 @@ END SUBROUTINE AV_PGD_1D
 !!
 !!    Original    15/12/97
 !!    V. Masson   01/2004  Externalization
+!!    P. Marguinaud 09/2012 Add DrHook sections
 !!
 !----------------------------------------------------------------------------
 !
@@ -459,7 +463,6 @@ INTEGER :: JJ, JI
 REAL, DIMENSION(SIZE(PCOVER,2),NVEGTYPE)         :: ZWEIGHT
 REAL, DIMENSION(SIZE(PCOVER,1),NVEGTYPE)         :: ZCOVER_WEIGHT
 !
-REAL, DIMENSION(SIZE(PCOVER,1),SIZE(PFIELD,2))   :: ZCOVER_WEIGHT_PATCH
 REAL, DIMENSION(SIZE(PCOVER,1),SIZE(PFIELD,2))   :: ZSUM_COVER_WEIGHT_PATCH
 REAL, DIMENSION(NVEGTYPE)                        :: ZDATA
 !
@@ -470,7 +473,10 @@ INTEGER, DIMENSION(SIZE(PCOVER,1),SIZE(PFIELD,2))  :: NMASK
 INTEGER, DIMENSION(SIZE(PFIELD,2)) :: JCOUNT
 INTEGER ::  PATCH_LIST(NVEGTYPE)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
+REAL(KIND=JPRB) :: ZHOOK_HANDLE_PART1
+REAL(KIND=JPRB) :: ZHOOK_HANDLE_PART2
+REAL(KIND=JPRB) :: ZHOOK_HANDLE_PART3
+!
 !-------------------------------------------------------------------------------
 !
 !*    1.1    field does not exist
@@ -514,6 +520,7 @@ ENDDO
 !*    2.     Selection of the weighting function for vegtype
 !            -----------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MODI_AV_PGD:AV_PATCH_PGD_1D:PART1',0,ZHOOK_HANDLE_PART1)
 SELECT CASE (HSFTYPE)
 
    CASE('NAT')
@@ -589,8 +596,10 @@ SELECT CASE (HSFTYPE)
     CASE DEFAULT
        CALL ABOR1_SFX('AV_PATCH_PGD_1D: WEIGHTING FUNCTION FOR VEGTYPE NOT ALLOWED')
 END SELECT
+IF (LHOOK) CALL DR_HOOK('MODI_AV_PGD:AV_PATCH_PGD_1D:PART1',1,ZHOOK_HANDLE_PART1)
 !
 !-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODI_AV_PGD:AV_PATCH_PGD_1D:PART2',0,ZHOOK_HANDLE_PART2)
 DO JCOVER=1,ICOVER
 !-------------------------------------------------------------------------------
 !
@@ -667,6 +676,7 @@ DO JCOVER=1,ICOVER
   END SELECT
 !
 END DO
+IF (LHOOK) CALL DR_HOOK('MODI_AV_PGD:AV_PATCH_PGD_1D:PART2',1,ZHOOK_HANDLE_PART2)
 !-------------------------------------------------------------------------------
 !
 !*    4.     End of Averaging
@@ -686,6 +696,7 @@ ENDDO
 !*    4.1    Selection of averaging type
 !            ---------------------------
 !
+IF (LHOOK) CALL DR_HOOK('MODI_AV_PGD:AV_PATCH_PGD_1D:PART3',0,ZHOOK_HANDLE_PART3)
 SELECT CASE (HATYPE)
 !
 !-------------------------------------------------------------------------------
@@ -739,6 +750,8 @@ SELECT CASE (HATYPE)
     CALL ABOR1_SFX('AV_PATCH_PGD_1D: (2) AVERAGING TYPE NOT ALLOWED')
 !
 END SELECT
+IF (LHOOK) CALL DR_HOOK('MODI_AV_PGD:AV_PATCH_PGD_1D:PART3',1,ZHOOK_HANDLE_PART3)
+
 IF (LHOOK) CALL DR_HOOK('MODI_AV_PGD:AV_PATCH_PGD_1D',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !   
@@ -868,6 +881,9 @@ DO JCOVER=1,ICOVER
 !*    2.     Selection of the weighting function
 !            -----------------------------------
 !
+
+  ZWEIGHT=XUNDEF
+
   SELECT CASE (HSFTYPE)
        CASE('ALL')
          ZWEIGHT=1.
@@ -1543,7 +1559,7 @@ END SUBROUTINE DATE2DOY
 SUBROUTINE DOY2DATE(KDOY,KMONTH,KDAY)
 INTEGER :: KDOY, KMONTH, KDAY
 REAL    :: ZWORK(12)
-INTEGER, PARAMETER, DIMENSION(12)     :: ZTAB=(/31.,59.,90.,120.,151.,181.,212.,243.,273.,304.,334.,365./)
+REAL, PARAMETER, DIMENSION(12) :: ZTAB=(/31.,59.,90.,120.,151.,181.,212.,243.,273.,304.,334.,365./)
 INTEGER :: J
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

@@ -46,7 +46,7 @@ SUBROUTINE SUPARAR(KULOUT)
 !     Dec-2010 A.Alias: MLSM added when LMSE is used
 !     2011-06: M. Jerczynski - some cleaning to meet norms
 !     Fev. 2012: S. Riette, CSEDIM=EULE changed to CSEDIM=SPLI according to MNH
-!     Fev. 2012: Y. Seity, ass LMNHLEV option
+!     Janv. 2013: Y. Bouteloup add initialization of tuning variables for MF scheme
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -61,7 +61,11 @@ USE YOMPARAR   ,ONLY : NRR      ,NRRL     ,NRRI     ,NSWB_MNH ,NGPAR    , &
  &          NPRINTFR ,LDIAGWMAX,NDIAGWMAX,NDTCHEM  ,LAROBU_ENABLE,&
  &          MRAIN    ,MSNOW    ,MGZ0     ,MGZ0H    ,MVQS, MLSM,&
  &          CMF_UPDRAFT,CMF_CLOUD,LMIXUV ,CMICRO   ,CSEDIM,&
- &          VSIGQSAT ,XLINI, LMNHLEV
+ &          VSIGQSAT ,XLINI, &
+ &          XALP_PERT,XABUO,XBENTR,XBDETR,XCMF,XENTR_MF,XCRAD_MF,XENTR_DRY,&
+ &          XDETR_DRY,XDETR_LUP,XKCF_MF,XKRC_MF,XTAUSIGMF,XPRES_UV,XFRAC_UP_MAX,&
+ &          XALPHA_MF,XSIGMA_MF,XA1,XB,XC,XBETA1
+
 USE YOMPHY    ,ONLY : LRAYFM   ,LRAYFM15
 USE YOMDIM    ,ONLY : NUNDEFLD
 USE YOMARPHY  ,ONLY : LMPA     ,LMSE
@@ -134,12 +138,40 @@ CMF_UPDRAFT = 'EDKF'
 CMF_CLOUD ='DIRE'
 LMIXUV= .TRUE.
 
+!  Default for Mass Flux Scheme tuning variables
+
+XALP_PERT   = 0.3_JPRB  ! coefficient for the perturbation of
+                   ! theta_l and r_t at the first level of 
+                   ! the updraft
+XABUO       = 1._JPRB   ! coefficient of the buoyancy term in the w_up equation  
+XBENTR      = 1._JPRB   ! coefficient of the entrainment term in the w_up equation
+XBDETR      = 0._JPRB   ! coefficient of the detrainment term in the w_up equation
+XCMF        = 0.065_JPRB! coefficient for the mass flux at the first level 
+                                ! of the updraft (closure) 
+XENTR_MF    = 0.035_JPRB! entrainment constant (m/Pa) = 0.2 (m)
+XCRAD_MF    = 50._JPRB  ! cloud radius in cloudy part
+XENTR_DRY   = 0.55_JPRB ! coefficient for entrainment in dry part 
+XDETR_DRY   = 10._JPRB  ! coefficient for detrainment in dry part
+XDETR_LUP   = 1._JPRB   !  coefficient for detrainment in dry part
+XKCF_MF     = 2.75_JPRB ! coefficient for cloud fraction
+XKRC_MF     = 1._JPRB   ! coefficient for convective rc
+XTAUSIGMF   = 600._JPRB  
+XPRES_UV    = 0.5_JPRB  ! coefficient for pressure term in wind mixing
+XFRAC_UP_MAX= 0.33_JPRB ! maximum Updraft fraction
+XALPHA_MF = 2._JPRB     ! coefficient for updraft fraction in STA2 cloud scheme
+XSIGMA_MF = 20._JPRB    ! coefficient for sigma in STA2 cloud scheme
+
+!  tuning variables for compute_updraft_rhcj10
+
+XA1    =  2._JPRB/3._JPRB   !  Value Rio et al 2010
+XB     =  0.002_JPRB        !  Value Rio et al 2010
+XC     =  0.012_JPRB        !  Value Rio et al 2010
+XBETA1 =  0.9_JPRB          !  Value Rio et al 2010
+
 ! default value for chemical time step factor
 NDTCHEM=1_JPIM
 ! default value for Budget
 LAROBU_ENABLE=.FALSE.
-! default value for vertical levels 
-LMNHLEV=.TRUE.
 
 ! for turbulence scheme
 XLINI=0. ! 0.1 in Meso-NH
@@ -159,8 +191,8 @@ ENDIF
 IF ( CSEDIM /= 'SPLI' .AND. CSEDIM /= 'STAT' ) THEN
     CALL ABOR1("AROME Microphysics sedimentation must be EULE or STAT")
 ENDIF
-IF ( CSUBG_AUCV /= 'SIGM' .AND. CSUBG_AUCV /= 'CLFR' ) THEN
-    CALL ABOR1("switch for autoconvertion CSUBG_AUCV must be SIGM or CLFR")
+IF ( CSUBG_AUCV/='SIGM'.AND.CSUBG_AUCV/='CLFR'.AND.CSUBG_AUCV/= 'NONE' ) THEN
+    CALL ABOR1("switch for autoconvertion CSUBG_AUCV must be SIGM,NONE or CLFR")
 ENDIF
 
 
@@ -271,8 +303,23 @@ WRITE(UNIT=KULOUT,FMT='( &
 WRITE(UNIT=KULOUT,FMT='('' CMF_UPDRAFT = '',A4, &
  & '' CMF_CLOUD  = '',A4)')&
  & CMF_UPDRAFT,CMF_CLOUD
+ 
+WRITE(UNIT=KULOUT,FMT='(''Mass Flux Scheme tuning variables :'')')
+WRITE(UNIT=KULOUT,FMT='(''XALP_PERT = '',F6.3,'' XABUO = '',F6.3,'' XBENTR = '',F6.3,&
+&'' XBDETR = '',F6.3,'' XCMF = '',F6.3,'' XENTR_MF = '',F6.3,'' XCRAD_MF = '',F6.3,&
+&'' XENTR_DRY = '',F6.3,'' XDETR_DRY = '',F6.3,'' XDETR_LUP = '',F6.3,&
+&'' XKCF_MF = '',F6.3,'' XKCF_MF = '',F6.3,'' XTAUSIGMF = '',F6.2,'' XPRES_UV = '',F6.3,& 
+&'' XFRAC_UP_MAX = '',F6.3,'' XALPHA_MF = '',F6.3,'' XSIGMA_MF = '',F6.3)') &
+&XALP_PERT,XABUO,XBENTR,XBDETR,XCMF,XENTR_MF,XCRAD_MF,XENTR_DRY,XDETR_DRY,XDETR_LUP,&
+&XKCF_MF,XKCF_MF,XTAUSIGMF,XPRES_UV,XFRAC_UP_MAX,XALPHA_MF,XSIGMA_MF
+
+WRITE(UNIT=KULOUT,FMT='(''Tuning variables for compute_updraft_rhcj10 :'')')
+WRITE(UNIT=KULOUT,FMT='(''XA1 = '',F6.3,'' XB = '',F6.3,'' XC = '',F6.3,&
+&'' XBETA1 = '',F6.3)') &
+&XA1,XB,XC,XBETA1
+
+
 WRITE(UNIT=KULOUT,FMT='('' XLINI = '',f6.2)') XLINI
-WRITE(UNIT=KULOUT,FMT='('' LMNHLEV = '',L5)') LMNHLEV
 
 
 ! -----------------------------------------------------------------------

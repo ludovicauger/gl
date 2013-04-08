@@ -47,9 +47,9 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
+INTEGER(KIND=JPIM),           INTENT(IN)   :: KLEN      ! length of HFIELD
 CHARACTER(LEN=6),             INTENT(IN)   :: HNAME     ! name of field
 CHARACTER(LEN=KLEN),          INTENT(OUT)  :: HFIELD    ! data
-INTEGER(KIND=JPIM),           INTENT(IN)   :: KLEN      ! length of HFIELD
 INTEGER(KIND=JPIM),           INTENT(OUT)  :: KRET      ! error code
 !
 !

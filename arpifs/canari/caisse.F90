@@ -41,6 +41,8 @@ SUBROUTINE CAISSE (KGUESS)
 !     10-04-23  R. El Khatib     use disgrid_mod & diwrgrid_mod
 !     12-01-05  F. Taillefer     use new QACOST type structure
 !     Feb 2011  G.Mozdzynski     OOPS cleaning, use of derived type TGSGEOM
+!     Jun 2012  P.Marguinaud     Fix array bounds
+!     K. Yessad (Nov 2012): call GPHPRE.
 !****------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -112,7 +114,7 @@ END INTERFACE
 #include "capdgu.intfb.h"
 #include "ereespe.intfb.h"
 #include "esperee.intfb.h"
-#include "gppre.intfb.h"
+#include "gphpre.intfb.h"
 #include "reespe.intfb.h"
 #include "speree.intfb.h"
 #include "suarpio.intfb.h"
@@ -443,7 +445,7 @@ IF ( LELAM ) THEN
   IF (MYPROC == IPROC) THEN
     DO JLEV = 1 , NFLEVG
       ZAEPHI(:)=ESIG(JLEV,:)
-      CALL DIWRGRID_RECV(1,ZAEPHI,JLEV,ZGESIG(1,JLEV))
+      CALL DIWRGRID_RECV(1,ZAEPHI,JLEV,ZGESIG(:,JLEV))
       DO JLA = NDGUNG , NDGUXG
         DO JLON = NDLUNG , NDLUXG
           ZZEPHI(JLON,JLEV,JLA)=ZGESIG(JLON+ISTAGP(JLA)-1,JLEV)
@@ -568,10 +570,7 @@ DO JLA = 1 , NDGENL
     IROF=IROF+1
     ZLAT=YRGSGEOM_NB%GELAT(IROF)
     ZPRESH(NFLEVG)=101325._JPRB
-
-    ! ky: call to GPPRE must be replaced by:
-    ! CALL GPHPRE(1,NFLEVG,1,1,YRVAB,ZPRESH,PRESF=ZPRESF)
-    CALL GPPRE(1,1,1,NFLEVG,YRVAB%VAH,YRVAB%VBH,ZPRESH,ZPRESF)
+    CALL GPHPRE(1,NFLEVG,1,1,YRVAB,ZPRESH,PRESF=ZPRESF)
 
     DO JLEV=1,NFLEVG
       ZPRESF(JLEV) = LOG( ZPRESF(JLEV) )

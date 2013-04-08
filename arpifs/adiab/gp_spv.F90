@@ -66,6 +66,7 @@ USE YOMSIMPHL, ONLY : LSIMPH
 !   09-Jun-2004 J. Masek      NH cleaning (LFULLIMP)
 !   01-Jul-2004 K. Yessad     Make clearer the tests for PC scheme.
 !   K. Yessad (Dec 2008): remove dummy CDLOCK
+!   K. Yessad (Nov 2012): simplify testings.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -103,7 +104,7 @@ ELSE
   IF (LTWOTL) THEN
     LLPRE9=(NCURRENT_ITER > 0 .AND. LPC_FULL)
   ELSE
-    LLPRE9=(NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)
+    LLPRE9=.TRUE.
   ENDIF
 ENDIF
 

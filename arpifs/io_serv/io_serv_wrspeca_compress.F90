@@ -7,6 +7,9 @@ SUBROUTINE IO_SERV_WRSPECA_COMPRESS (YDIOS, YDHDR, YDFA, PSPBUF, YDC)
 !      Philippe Marguinaud *METEO-FRANCE*
 !      Original : 01-01-2011
 
+!      Modifications : 
+!      P.Marguinaud : 11-0Ã9-2012 : Use WRSPECA_COMPRESS1_MT
+
 
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
@@ -14,17 +17,18 @@ USE FA_MOD,   ONLY : FA_COM
 USE YOMIO_SERV,     ONLY : IO_SERV_CFIELD_FIFO_ELT, &
                          & NUNIT,                   &
                          & IO_SERV
-USE YOMIO_SERV_HDR, ONLY : IO_SERV_HDR, NIO_SERV_HDR_SIZE
+USE YOMIO_SERV_HDR, ONLY : IO_SERV_HDRF,            &
+                         & NIO_SERV_HDRF_SIZE
 
 IMPLICIT NONE
 
 TYPE (IO_SERV),                 INTENT (INOUT) :: YDIOS
-TYPE (IO_SERV_HDR),             INTENT (IN)    :: YDHDR
+TYPE (IO_SERV_HDRF),            INTENT (IN)    :: YDHDR
 TYPE (FA_COM),                  INTENT (INOUT) :: YDFA
 REAL (KIND=JPRB),               INTENT (INOUT) :: PSPBUF (:)
 TYPE (IO_SERV_CFIELD_FIFO_ELT), INTENT (INOUT) :: YDC
 
-#include "wrspeca_compress_mt.intfb.h"
+#include "wrspeca_compress1_mt.intfb.h"
 
 INTEGER (KIND=JPIM) :: IUNIT
 INTEGER (KIND=JPIM) :: IERR
@@ -33,15 +37,15 @@ REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK ('IO_SERV_WRSPECA_COMPRESS',0,ZHOOK_HANDLE)
 
-IUNIT = NUNIT + YDHDR%IDOM
+IUNIT = NUNIT + YDHDR%YH1%IDOM
 
-CALL FANDAT_MT (YDFA, IERR, IUNIT, YDHDR%IDATEF)
+CALL FANDAT_MT (YDFA, IERR, IUNIT, YDHDR%YH1%IDATEF)
 
-CALL WRSPECA_COMPRESS_MT (YDFA, IUNIT, PSPBUF, YDC%PAYLOAD%PBUF(NIO_SERV_HDR_SIZE+1:),         &
-                        & YDHDR%CSUFF, YDHDR%CPREF, YDHDR%NLEVL,                               &
-                        & YDIOS%MODELPAR%NSEFRE, YDIOS%MODELPAR%LELAM,  YDIOS%MODELPAR%NSMAX,  &
-                        & YDIOS%MODELPAR%NMSMAX, YDIOS%MODELPAR%NCPL4M, YDIOS%MODELPAR%NISMAX, &
-                        & YDHDR%LGEOP, YDC%PAYLOAD%CNOMA, YDC%PAYLOAD%NLNOMA, YDC%PAYLOAD%NLONGD)
+CALL WRSPECA_COMPRESS1_MT (YDFA, IUNIT, PSPBUF, YDC%PAYLOAD%PBUF(NIO_SERV_HDRF_SIZE+1:),         &
+                         & YDHDR%YFLDSC,                                                        &
+                         & YDIOS%MODELPAR%NSEFRE, YDIOS%MODELPAR%LELAM,  YDIOS%MODELPAR%NSMAX,  &
+                         & YDIOS%MODELPAR%NMSMAX, YDIOS%MODELPAR%NCPL4M, YDIOS%MODELPAR%NISMAX, &
+                         & YDC%PAYLOAD%YCPDSC)
 
 YDC%PAYLOAD%YHDR = YDHDR
 

@@ -38,6 +38,7 @@ SUBROUTINE SUJBSTD(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVD,PCOVQ,&
 !      01-08-07 R. El Khatib : Pruning options 
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib 22-Mar-2012 Fix uninitialized variables
+!      K. Yessad (Nov 2012): call GPHPRE.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -83,7 +84,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "gppre.intfb.h"
+#include "gphpre.intfb.h"
 #include "suecges.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -154,9 +155,7 @@ IF ((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
    & ' scaled streamfunction above 950hPa'  
 !       Find lowest level above 950hPa in std atm (alt 630m)
   ZPRESH(NFLEVG)=YRVAB%VP00
-  ! ky: call to GPPRE must be replaced by:
-  ! CALL GPHPRE(1,NFLEVG,1,1,YRVAB,ZPRESH,PRESF=ZPRESF)
-  CALL GPPRE(1,1,1,NFLEVG,YRVAB%VAH,YRVAB%VBH,ZPRESH,ZPRESF)
+  CALL GPHPRE(1,NFLEVG,1,1,YRVAB,ZPRESH,PRESF=ZPRESF)
   ILV950=-HUGE(ILV950)
   DO JLEV=1,NFLEVG
     IF(ZPRESF(JLEV)<95000._JPRB) ILV950=JLEV

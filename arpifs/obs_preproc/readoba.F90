@@ -51,8 +51,6 @@ INTEGER(KIND=JPIM) :: IU
 INTEGER(KIND=JPIM) :: J
 character(len=20) ::  CL_dbname, CL_dbmode
 character(len=200) ::  CL_member
-logical, save :: LLflpcheck = .FALSE.
-logical, save :: LLfirst_time = .TRUE.
 REAL(KIND=JPRB) :: ZINFO(0)
 character(len=1) ::  CL_print_ddrs
 INTEGER(KIND=JPIM) :: imxupd, inantim, inandat
@@ -108,6 +106,7 @@ if (CL_dbname /= ' ') then
   endif
 
   CALL GSTATS(1791,0)
+  INFO=0
   CALL OPENDB(trim(CL_dbname), trim(CL_dbmode), INFO, size(INFO))
   CALL GSTATS(1791,1)
   if (MYPROC == 1) THEN

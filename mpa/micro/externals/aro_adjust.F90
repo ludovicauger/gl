@@ -107,27 +107,27 @@ REAL,                     INTENT(IN)   :: PTSTEP   ! Time step
 REAL,                     INTENT(IN)   :: PSIGQSAT ! coeff applied to qsat variance contribution
 !
 !
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PZZF     ! Height (z)
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PRHODJ  !Dry density * Jacobian
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PEXNREF ! Reference Exner function
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PZZF     ! Height (z)
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PRHODJ  !Dry density * Jacobian
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PEXNREF ! Reference Exner function
 !
 !
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PPABSM  ! abs. pressure at time t-dt
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PTHT    ! Theta at time t
-REAL, DIMENSION(KLON,1,KLEV+2,KRR), INTENT(INOUT) :: PRT     ! Moist variables at time t
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PSIGS   ! Sigma_s at time t
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PMFCONV ! convective mass flux
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PRC_MF, PRI_MF, PCF_MF
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PPABSM  ! abs. pressure at time t-dt
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PTHT    ! Theta at time t
+REAL, DIMENSION(KLON,1,KLEV,KRR), INTENT(INOUT) :: PRT     ! Moist variables at time t
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PSIGS   ! Sigma_s at time t
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PMFCONV ! convective mass flux
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PRC_MF, PRI_MF, PCF_MF
 !
 !
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(INOUT) :: PTHS  ! Theta source
-REAL, DIMENSION(KLON,1,KLEV+2,KRR), INTENT(INOUT) :: PRS   ! Moist  variable sources
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(INOUT) :: PTHS  ! Theta source
+REAL, DIMENSION(KLON,1,KLEV,KRR), INTENT(INOUT) :: PRS   ! Moist  variable sources
 !
 !
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(OUT)   :: PSRCS ! Second-order flux
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(OUT)   :: PSRCS ! Second-order flux
                                                  ! s'rc'/2Sigma_s2 at time t+1
                                                  ! multiplied by Lambda_3
-REAL, DIMENSION(KLON,1,KLEV+2), INTENT(INOUT)   :: PCLDFR! Cloud fraction          
+REAL, DIMENSION(KLON,1,KLEV), INTENT(INOUT)   :: PCLDFR! Cloud fraction          
 !
 !
 !*       0.2   Declarations of local variables :
@@ -144,8 +144,6 @@ CHARACTER*4               :: HTURBDIM ! Dimensionality of the
                                                    ! turbulence scheme
 !
 INTEGER :: JRR           ! Loop index for the moist and scalar variables             
-INTEGER :: IKB           ! Define the physical domain
-INTEGER :: IKE           !
 !
 REAL, DIMENSION(SIZE(PZZF,1),SIZE(PZZF,2),SIZE(PZZF,3)):: ZT,ZLV,ZLS,ZCPH
 REAL, DIMENSION(SIZE(PZZF,1),SIZE(PZZF,2),SIZE(PZZF,3)):: ZCOR 
@@ -167,9 +165,6 @@ REAL  :: ZRATIO                     ! ZMASSTOT / ZMASSCOR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ARO_ADJUST',0,ZHOOK_HANDLE)
 
-IKB=KKA+JPVEXT*KKL
-IKE=KKU-JPVEXT*KKL
-
 HCLOUD='ICE3'
 HFMFILE=' '
 HLUOUT= ' '
@@ -182,22 +177,6 @@ KMI=1
 !
 !*       2.     TRANSFORMATION INTO PHYSICAL TENDENCIES
 !               ---------------------------------------
-!
-!
-!  complete the vertical boundaries
-!
-PTHS(:,:,KKA) = PTHS(:,:,IKB)
-PTHS(:,:,KKU) = PTHS(:,:,IKE)
-!
-PRS(:,:,KKA,1) = PRS(:,:,IKB,1)
-PRS(:,:,KKU,1) = PRS(:,:,IKE,1)
-PRS(:,:,KKA,2:) = 0.0
-PRS(:,:,KKU,2:) = 0.0
-!
-PRT(:,:,KKA,1) = PRT(:,:,IKB,1)
-PRT(:,:,KKU,1) = PRT(:,:,IKE,1)
-PRT(:,:,KKA,2:) = 0.0
-PRT(:,:,KKU,2:) = 0.0
 !
 !
 ! personal comment:  tranfering these variables to the

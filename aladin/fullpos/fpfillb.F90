@@ -44,6 +44,7 @@ SUBROUTINE FPFILLB(KST,KND,PGIN,KCOD,PCLI,PAUX,CDCONF,KFIELDS,POUT)
 !      R. El Khatib : 03-04-17 Fullpos improvments
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -69,7 +70,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KST
 INTEGER(KIND=JPIM),INTENT(IN)    :: KND 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGIN(NFPROMA,KFIELDS) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCOD(KFIELDS) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLI(NFPROMA,NRFPOS) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLI(NFPROMA,0:NRFPOS) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAUX(NFPROMA,NFPVT0) 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS

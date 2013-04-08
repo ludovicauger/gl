@@ -46,6 +46,7 @@ SUBROUTINE DYNFPOS
 !    R. El Khatib : 31-Jul-2012 Remove LDCONF
 !    R. El Khatib : 07-Aug-2012 Single STEPO_FPOS sequencing
 !    R. El Khatib : 22-Aug-2012 LHPOS
+!      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -59,9 +60,9 @@ USE YOMFPDIM , ONLY : NFPGT1   ,NFPAUXB  ,NFPSPD   ,NFPDYNB  ,NAFPOS   , &
 USE YOMCT0   , ONLY : LALLOPR  ,LFPART2  ,NFPOS  ,LOPDIS
 USE YOMFPF   , ONLY : LFPFIL   ,LFPMAT   ,LSTRFPF
 USE PTRFPB2  , ONLY : NFPVT0
-USE YOMPFPB  , ONLY : GFPBUF   ,NSTAGFPB
+USE YOMPFPB  , ONLY : GFPBUF   ,GFPBUF_DEP
 USE YOMFPTRANS,ONLY : NMDLRESOL
-USE YOMFPG   , ONLY : LHPOS
+USE YOMFPG   , ONLY : LHPOS    ,NFPDISTRIB
 
 !     ------------------------------------------------------------------
 
@@ -189,15 +190,20 @@ DO JSCAN=IST,IEN
 ENDDO
 
 IF (NFPVT0 > 0) THEN
-  DEALLOCATE(GFPBUF,NSTAGFPB)
-  IF (LALLOPR) THEN
-    WRITE(NULOUT,9991) 'GFPBUF   '
-    WRITE(NULOUT,9991) 'NSTAGFPB '
+  IF (NFPDISTRIB > 0) THEN
+    DEALLOCATE(GFPBUF)
+  ELSE
+    DEALLOCATE(GFPBUF_DEP)
+    NULLIFY(GFPBUF)
   ENDIF
+  IF (LALLOPR) THEN
+    WRITE(NULOUT,'(1X,''ARRAY '',A10,'' DEALLOCATED '')') 'GFPBUF   '
+  ENDIF
+ELSE
+! GFPBUF may have been allocated via a call to gridfpos
+  IF (ASSOCIATED(GFPBUF)) DEALLOCATE(GFPBUF)
 ENDIF
 
 ! ---------------------------------------------------------------------
-9991 FORMAT(1X,'ARRAY ',A10,' DEALLOCATED ')
-
 IF (LHOOK) CALL DR_HOOK('DYNFPOS',1,ZHOOK_HANDLE)
 END SUBROUTINE DYNFPOS

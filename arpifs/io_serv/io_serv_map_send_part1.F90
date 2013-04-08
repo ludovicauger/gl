@@ -1,0 +1,244 @@
+SUBROUTINE IO_SERV_MAP_SEND_PART1 (YDIOS, YDFLDSC, KTAG, YDIOSMPP, KDOM_TYPE)
+
+USE PARKIND1, ONLY : JPIM, JPRB
+USE YOMHOOK, ONLY : LHOOK, DR_HOOK
+
+USE YOMIO_SERV_MAP_PLAN, ONLY : IO_SERV_MAP_PLAN
+
+USE IOFLDDESC_MOD, ONLY : IOFLDDESC,          & 
+                        & IOFLDDESC_GROK_SIZE
+
+USE YOMIO_SERV, ONLY : IO_SERV
+
+USE IOMULTIBUF_MOD, ONLY : IOMULTIBUF
+
+USE YOMIO_SERV_HDR, ONLY : NIO_SERV_HDRG_SIZE,    &
+                         & NIO_SERV_HDR_IDOM_MDL, & 
+                         & NIO_SERV_HDR_TYPE_FLD, &
+                         & IO_SERV_HDRG
+
+USE YOMMP, ONLY : MYPROC
+USE YOMLUN, ONLY : NULOUT
+USE YOMCT0, ONLY : NPRINTLEV
+
+IMPLICIT NONE
+
+TYPE (IO_SERV),          INTENT (INOUT)           :: YDIOS           ! IO server
+TYPE (IOFLDDESC),        INTENT (IN)              :: YDFLDSC (:)     ! Field descriptors
+INTEGER (KIND=JPIM),     INTENT (IN)              :: KTAG            ! Tag
+TYPE (IO_SERV_MAP_PLAN), INTENT (INOUT)           :: YDIOSMPP        ! Distribution plan
+INTEGER (KIND=JPIM),     INTENT (IN),    OPTIONAL :: KDOM_TYPE       ! Domain type (model/fullpos)
+
+#include "io_serv_alloc_buf.intfb.h"
+#include "io_serv_make_chunks.intfb.h"
+#include "io_serv_hdr1_init.intfb.h"
+#include "io_serv_hdr2_init.intfb.h"
+#include "abor1.intfb.h"
+
+INTEGER (KIND=JPIM)              :: IJIO           ! IO server rank index
+INTEGER (KIND=JPIM)              :: INIO           ! Number of IO ranks involved
+
+INTEGER (KIND=JPIM)              :: IHDRS (0:1)    ! Header size
+INTEGER (KIND=JPIM)              :: IFDCS (0:1)    ! Field descriptor size
+INTEGER (KIND=JPIM)              :: IFDCP (0:1)    ! Header padding
+INTEGER (KIND=JPIM)              :: IHDRE (0:1)    ! Extra lines for header
+INTEGER (KIND=JPIM)              :: IMDLP (0:1)    ! Local number of points
+
+INTEGER (KIND=JPIM)              :: IFNUM          ! Number of fields
+INTEGER (KIND=JPIM)              :: JFLDG          ! Global field counter
+INTEGER (KIND=JPIM)              :: JFLDI          ! Field index on IO proc
+INTEGER (KIND=JPIM)              :: IDOM_TYPE
+TYPE (IOMULTIBUF),   ALLOCATABLE :: YLBUFF (:)     ! Field descriptor only
+TYPE (IOMULTIBUF),   ALLOCATABLE :: YLBUFH (:)     ! Global header only
+INTEGER (KIND=JPIM), POINTER     :: IFLDN  (:)     ! Number of fields per IO server rank
+TYPE(IO_SERV_HDRG)               :: YLHDR 
+
+INTEGER (KIND=JPIM), POINTER     :: IPE_FLDSC  (:) ! Processing element index
+INTEGER (KIND=JPIM), POINTER     :: IIO_FLDSC  (:) ! Number of IO server ranks
+INTEGER (KIND=JPIM)              :: IIO_FLDSC_MIN  ! Min IO rank to send field descriptors
+INTEGER (KIND=JPIM)              :: IIO_FLDSC_MAX  ! Max IO rank to send field descriptors
+INTEGER (KIND=JPIM)              :: IIPE        
+INTEGER (KIND=JPIM)              :: JS
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('IO_SERV_MAP_SEND_PART1',0,ZHOOK_HANDLE)
+
+IFNUM = SIZE (YDFLDSC)
+YDIOSMPP%IFNUM = IFNUM
+
+IF (IFNUM == 0) THEN
+  IF (LHOOK) CALL DR_HOOK('IO_SERV_MAP_SEND_PART1',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
+
+! Init header 1
+
+CALL IO_SERV_HDR1_INIT (YDIOS, YLHDR%YH1)
+
+IF (PRESENT (KDOM_TYPE)) THEN
+  IDOM_TYPE = KDOM_TYPE
+ELSE
+  IDOM_TYPE = NIO_SERV_HDR_IDOM_MDL
+ENDIF
+
+YLHDR%YH1%IDOM   = IDOM_TYPE
+YLHDR%YH1%NTYPE  = NIO_SERV_HDR_TYPE_FLD
+YLHDR%YH1%IPART  = 1
+
+! Init header 2
+
+CALL IO_SERV_HDR2_INIT (YDIOS, YDFLDSC(1)%LSPEC, &
+                      & YLHDR%YH1%IDOM, YLHDR%YH2)
+
+YLHDR%YH2%IHASFLDSC = 1
+YLHDR%YH2%ITAG      = KTAG
+
+! Plan distribution of fields on IO procs
+
+CALL IO_SERV_MAKE_CHUNKS (KNVG_B=YDIOS%NPROC_IO, KNVG_A=IFNUM, &
+                        & KVAL_B=YDIOSMPP%IPRIO, KNVL_B=IFLDN)
+
+INIO = SIZE (YDIOSMPP%IPRIO)
+
+IF (NPRINTLEV > 0) THEN
+  DO IJIO = 1, INIO
+    WRITE (NULOUT, '("IO_SERV_MAP_SEND_PART1: MODEL TASK ",I6,   &
+   &" WILL SEND ",I6," FIELDS TO IO TASK ",I6," WITH TAG ",&
+   &I6)') MYPROC, IFLDN (IJIO), YDIOSMPP%IPRIO (IJIO), KTAG
+  ENDDO
+ENDIF
+
+IF (YDIOS%LFLDDESC_UNIQ) THEN
+
+! Plan distribution of field descriptors by model procs on IO server tasks :
+! a single model task should send the field descriptors on IO #1,
+! another single model task should send the field descriptors on IO #2,
+! etc ...
+
+
+  CALL IO_SERV_MAKE_CHUNKS (KNVG_B=YLHDR%YH2%NPETOT, KNVG_A=YDIOS%NPROC_IO, &
+                          & KVAL_B=IPE_FLDSC, KNVL_B=IIO_FLDSC)
+  
+  DO IIPE = 2, SIZE (IPE_FLDSC)
+    IIO_FLDSC (IIPE) = IIO_FLDSC (IIPE) + IIO_FLDSC (IIPE-1)
+  ENDDO
+  
+  IIO_FLDSC_MIN = INIO+1
+  IIO_FLDSC_MAX = 0
+  
+  DO IIPE = 1, SIZE (IPE_FLDSC)
+    IF (YLHDR%YH2%NPELOC == IPE_FLDSC (IIPE)) THEN
+      IIO_FLDSC_MIN = MIN (IIO_FLDSC_MIN, IIO_FLDSC (IIPE))
+      IIO_FLDSC_MAX = MAX (IIO_FLDSC_MIN, IIO_FLDSC (IIPE))
+    ENDIF
+  ENDDO
+  
+  DEALLOCATE (IPE_FLDSC, IIO_FLDSC)
+  NULLIFY (IPE_FLDSC, IIO_FLDSC)
+
+ENDIF
+
+! Compute header & data dimensions
+! JS = 0; without field descriptors
+! JS = 1; with field descriptors
+
+IFDCS (0) = 0
+CALL IOFLDDESC_GROK_SIZE (IFDCS (1))
+
+DO JS = 0, 1
+
+  IMDLP (JS) = YLHDR%YH2%NSIZEL
+  
+  IHDRS (JS) = NIO_SERV_HDRG_SIZE
+  IFDCP (JS) = MODULO (IFDCS(JS)+IMDLP(JS)-IHDRS(JS), IFDCS(JS)+IMDLP(JS))
+  IHDRE (JS) = (IHDRS(JS)+IFDCP(JS))/(IFDCS(JS)+IMDLP(JS))
+  
+  IF ((IHDRS(JS)+IFDCP(JS)) /= (IFDCS(JS)+IMDLP(JS)) * IHDRE(JS)) &
+   & CALL ABOR1 ('IO_SERV_MAP_SEND_PART1: (IHDRS+IFDCP) /= (IFDCS+IMDLP) x IHDRE')
+
+ENDDO
+
+
+! Allocate descriptors & buffers
+
+ALLOCATE (YDIOSMPP%YLBUFA (INIO), YDIOSMPP%YLBUFD (INIO))
+ALLOCATE (YLBUFF (INIO), YLBUFH (INIO))
+
+JFLDG = 1
+
+DO IJIO = 1, INIO
+
+  IF (.NOT. YDIOS%LFLDDESC_UNIQ) THEN
+    JS = 1
+  ELSEIF ((IIO_FLDSC_MIN <= IJIO) .AND. &
+    & (IJIO <= IIO_FLDSC_MAX)) THEN
+    JS = 1
+  ELSE
+    JS = 0
+  ENDIF
+
+  CALL IO_SERV_ALLOC_BUF (YDIOS, YDIOSMPP%YLBUFA (IJIO)%P, &
+                        & IFDCS(JS)+IMDLP(JS), IFLDN(IJIO)+IHDRE(JS))
+
+! Field data
+  YDIOSMPP%&
+ &YLBUFD (IJIO)%P => YDIOSMPP%YLBUFA (IJIO)%P (IFDCS(JS)+1:,IHDRE(JS)+1:)
+
+! Field descriptor
+  YLBUFF (IJIO)%P => YDIOSMPP%YLBUFA (IJIO)%P (1:IFDCS(JS),IHDRE(JS)+1:)
+
+! Header + padding
+  YLBUFH (IJIO)%P => YDIOSMPP%YLBUFA (IJIO)%P (:,1:IHDRE(JS))
+
+! Set general header
+
+  YLHDR%YH2%NFLDS     = IFLDN (IJIO)
+  YLHDR%YH2%IHASFLDSC = JS
+  YLHDR%IPAD          = IFDCP(JS)
+
+  YLBUFH (IJIO)%P = RESHAPE (TRANSFER (YLHDR, YLBUFH (IJIO)%P), &
+         & SHAPE=(/ IFDCS(JS)+IMDLP(JS), IHDRE(JS) /), PAD=(/ 0._JPRB /))
+
+! Copy descriptors in buffers
+
+  DO JFLDI = 1, SIZE (YLBUFF (IJIO)%P, 2)
+
+    IF (YLHDR%YH2%IHASFLDSC > 0) THEN
+
+      YLBUFF (IJIO)%P (:,JFLDI) = &
+     & TRANSFER (YDFLDSC (JFLDG), YLBUFF (IJIO)%P (:,JFLDI))
+
+    ENDIF
+
+    JFLDG = JFLDG + 1
+
+  ENDDO
+  
+
+ENDDO
+
+!-
+! A message send to the IO server will be 
+! General header TYPE(IO_SERV_HDRG)
+! IPAD empty words
+! For each field :
+! Optional descriptor TYPE(IOFLDDESC) -- NGPTOT values
+!-
+! The presence of the fields descriptors depends on YLHDR%YH2%IHASFLDSC
+! The number of padding words can be retrieved from YLHDR%IPAD
+!-
+
+! Save data in plan object; re-used by IO_SERV_MAP_SEND_PART2
+
+YDIOSMPP%INIO  = INIO    
+
+DEALLOCATE (YLBUFF, YLBUFH)
+
+DEALLOCATE (IFLDN)
+
+IF (LHOOK) CALL DR_HOOK('IO_SERV_MAP_SEND_PART1',1,ZHOOK_HANDLE)
+
+END SUBROUTINE IO_SERV_MAP_SEND_PART1
+
+

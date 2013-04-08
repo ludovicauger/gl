@@ -518,5 +518,21 @@ LOGICAL :: LCOUPLO4_ENV
 LOGICAL :: LSFORC
 LOGICAL :: LSFORCS
 
+! * SPECTRAL/GRID-POINT IO
+
+! Write spectral data in GP using WRSPECA_GP
+LOGICAL :: LWRSPECA_GP = .FALSE.
+! Read spectral data in GP using SUSPECA_GP
+LOGICAL :: LSUSPECA_GP = .FALSE.
+! Write spectral data in U/V GP representation
+LOGICAL :: LWRSPECA_GP_UV = .FALSE.
+! Read spectral data in U/V GP representation
+LOGICAL :: LSUSPECA_GP_UV = .FALSE.
+
+! * IO INDEX FILES 
+
+! Try to read input data accross multiple files (RDFA2GP)
+LOGICAL :: LIOTRYIDX = .TRUE.
+
 !     ------------------------------------------------------------------
 END MODULE YOMCT0

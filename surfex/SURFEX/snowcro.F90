@@ -1,5 +1,5 @@
 !     ##########################################################################
-      SUBROUTINE SNOWCRO(HSNOWRES, TPTIME, OGLACIER,                    &
+      SUBROUTINE SNOWCRO(HSNOWRES, TPTIME, OGLACIER, HIMPLICIT_WIND,     &
                PPEW_A_COEF, PPEW_B_COEF,                                 &
                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,       &
                PSNOWSWE,PSNOWRHO,PSNOWHEAT,PSNOWALB,                     &
@@ -11,7 +11,7 @@
                PSOILCOND,PD_G,                                           &
                PSNOWLIQ,PSNOWTEMP,PSNOWDZ,                               &
                PTHRUFAL,PGRNDFLUX,PEVAPCOR,PRNSNOW,PHSNOW,PGFLUXSNOW,    &
-               PHPSNOW,PLES3L,PLEL3L,PEVAP,                              &
+               PHPSNOW,PLES3L,PLEL3L,PEVAP,PRI,                          &
                PEMISNOW,PCDSNOW,PUSTAR,PCHSNOW,PSNOWHMASS,               &
                PPERMSNOWFRAC,PZENITH,  PXLAT, PXLON                      ) 
 !     ##########################################################################
@@ -84,6 +84,7 @@
 !!                                          the SNOW-3L code. This includes the dynamic handling
 !!                                          of snow layers and the inclusion of snow metamorphism
 !!                                          rules similar to the original Crocus implementation.
+!!      Modified by B. Decharme  (09/2012): New wind implicitation
 !!
 !-------------------------------------------------------------------------------
 !
@@ -121,6 +122,10 @@ LOGICAL, INTENT(IN)                 :: OGLACIER   ! True = Over permanent snow a
 !                                                     initialise WGI=WSAT,
 !                                                     Hsnow>=10m and allow 0.8<SNOALB<0.85
                                                   ! False = No specific treatment
+!
+CHARACTER(LEN=*),     INTENT(IN)  :: HIMPLICIT_WIND   ! wind implicitation option
+!                                                     ! 'OLD' = direct
+!                                                     ! 'NEW' = Taylor serie, order 1
 !
 REAL, DIMENSION(:), INTENT(IN)    :: PPS, PTA, PSW_RAD, PQA,                       &
                                         PVMOD, PLW_RAD, PSR, PRR 
@@ -161,8 +166,8 @@ REAL, DIMENSION(:), INTENT(IN)    :: PZREF, PUREF, PEXNS, PEXNA, PDIRCOSZW, PRHO
 REAL, DIMENSION(:), INTENT(IN)      :: PPEW_A_COEF, PPEW_B_COEF,                   &
                                         PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF,      &
                                         PPEQ_B_COEF  
-!                                      PPEW_A_COEF = wind coefficient
-!                                      PPEW_B_COEF = wind coefficient
+!                                      PPEW_A_COEF = wind coefficient (m2s/kg)
+!                                      PPEW_B_COEF = wind coefficient (m/s)
 !                                      PPET_A_COEF = A-air temperature coefficient
 !                                      PPET_B_COEF = B-air temperature coefficient
 !                                      PPEQ_A_COEF = A-air specific humidity coefficient
@@ -220,6 +225,10 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PCHSNOW, PEMISNOW, PSNOWHMASS
 !                                      PSNOWHMASS  = heat content change due to mass
 !                                                    changes in snowpack (J/m2): for budget
 !                                                    calculations only.
+!
+REAL, DIMENSION(:), INTENT(OUT)   :: PRI
+!                                      PRI = Ridcharson number
+!
 REAL, DIMENSION(:), INTENT(IN)    :: PZENITH ! solar zenith angle
 REAL, DIMENSION(:), INTENT(IN)    :: PXLAT,PXLON ! LAT/LON after packing
 !
@@ -267,9 +276,9 @@ REAL, DIMENSION(SIZE(PTA))          :: ZRSRA, ZDQSAT, ZQSAT, ZRADXS, ZLIQHEATXS,
 !                                                 flux (W m-2)
 !                                      ZLWUPSNOW = upwelling longwave raaditive flux (W m-2)
 !
-REAL, DIMENSION(SIZE(PTA))          :: ZVMOD_IC, ZTA_IC, ZQA_IC,                                   &
+REAL, DIMENSION(SIZE(PTA))          :: ZUSTAR2_IC, ZTA_IC, ZQA_IC,                                   &
                                         ZPET_A_COEF_T, ZPEQ_A_COEF_T, ZPET_B_COEF_T, ZPEQ_B_COEF_T  
-!                                      ZVMOD_IC      = implicit lowest atmospheric level wind speed
+!                                      ZUSTAR2_IC    = implicit lowest atmospheric level friction (m2/s2)
 !                                      ZTA_IC        = implicit lowest atmospheric level air temperature
 !                                      ZQA_IC        = implicit lowest atmospheric level specific humidity
 !                                      ZPET_A_COEF_T = transformed A-air temperature coefficient
@@ -296,6 +305,11 @@ LOGICAL                         ::LP ! flag  to print gridpoints diagnostics
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SNOWCRO',0,ZHOOK_HANDLE)
+!
+ZUSTAR2_IC = 0.0
+ZTA_IC     = 0.0
+ZQA_IC     = 0.0
+!
 OCOND_GRAIN=.TRUE.
 ODRIFT_GRAIN=.TRUE.
 OCOND_YEN=.TRUE.!FALSE. !(if TRUE : use of the Yen (1981) thermal conductivity paramztrization ; 
@@ -492,7 +506,7 @@ PHPSNOW(:)     = PRR(:)*XCL*(MAX(XTT,PTA(:))-XTT)    ! (W/m2)
 ! Surface Energy Budget calculations using ISBA linearized form
 ! and standard ISBA turbulent transfer formulation
 !
-CALL SNOWCROEBUD(HSNOWRES,                                                   &
+CALL SNOWCROEBUD(HSNOWRES, HIMPLICIT_WIND,                                    &
                  PPEW_A_COEF, PPEW_B_COEF,                                    &
                  PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,          &
                  ZSNOWDZMIN,                                                  &
@@ -503,7 +517,7 @@ CALL SNOWCROEBUD(HSNOWRES,                                                   &
                  PSNOWDZ(:,1),PSNOWDZ(:,2),PSNOWALB,PZ0,         PZ0EFF,PZ0H, &
                  ZSFCFRZ,ZRADSINK(:,1),PHPSNOW,                               &
                  ZCT,PEMISNOW,PRHOA,ZTSTERM1,ZTSTERM2,ZRA,PCDSNOW,PCHSNOW,    &
-                 ZQSAT, ZDQSAT, ZRSRA, ZVMOD_IC,                              &
+                 ZQSAT, ZDQSAT, ZRSRA, ZUSTAR2_IC, PRI,                         &
                  ZPET_A_COEF_T,ZPEQ_A_COEF_T,ZPET_B_COEF_T,ZPEQ_B_COEF_T      ) 
 !
 ! Heat transfer: simple diffusion along the thermal gradient
@@ -520,8 +534,8 @@ CALL SNOWCROSOLVT(PTSTEP,ZSNOWDZMIN,PSNOWDZ,ZSCOND,ZSCAP,PTG,                &
 !*       8.     Surface fluxes
 !               --------------
 !
-CALL SNOWCROFLUX(ZSNOWTEMP(:,1),PSNOWDZ(:,1),PEXNS,PEXNA,           &
-                 PCDSNOW,PVMOD,ZVMOD_IC,                             &
+CALL SNOWCROFLUX(ZSNOWTEMP(:,1),PSNOWDZ(:,1),PEXNS,PEXNA,            &
+                 ZUSTAR2_IC,                                           &
                  PTSTEP,PSNOWALB,PSW_RAD,PEMISNOW,ZLWUPSNOW,PLW_RAD, &
                  ZTA_IC,ZSFCFRZ,ZQA_IC,PHPSNOW,                      &
                  ZSNOWTEMPO1,ZSNOWFLUX,ZCT,ZRADSINK(:,1),            &
@@ -1723,7 +1737,7 @@ END SUBROUTINE SNOWCROTHRM
 !####################################################################
 !####################################################################
 !####################################################################
-      SUBROUTINE SNOWCROEBUD(HSNOWRES,                                                  &
+      SUBROUTINE SNOWCROEBUD(HSNOWRES, HIMPLICIT_WIND,                                   &
                              PPEW_A_COEF, PPEW_B_COEF,                                   &
                              PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,         &
                              PSNOWDZMIN,                                                 &
@@ -1733,7 +1747,7 @@ END SUBROUTINE SNOWCROTHRM
                              PSNOWDZ1,PSNOWDZ2,PALBT,PZ0,PZ0EFF,PZ0H,                    &
                              PSFCFRZ,PRADSINK,PHPSNOW,                                   &
                              PCT,PEMIST,PRHOA,PTSTERM1,PTSTERM2,PRA,PCDSNOW,PCHSNOW,     &
-                             PQSAT,PDQSAT,PRSRA,PVMOD_IC,                                &
+                             PQSAT,PDQSAT,PRSRA,PUSTAR2_IC, PRI,                           &
                              PPET_A_COEF_T,PPEQ_A_COEF_T,PPET_B_COEF_T,PPEQ_B_COEF_T     ) 
 !
 !!    PURPOSE
@@ -1749,6 +1763,9 @@ END SUBROUTINE SNOWCROTHRM
 !                                vapor exchanges is equal to 1. as soon as
 !                                there is condensation
 !
+!!      Modified by B. Decharme 09/12  new wind implicitation
+!
+USE MODD_SURF_PAR, ONLY : XUNDEF
 USE MODD_CSTS,     ONLY : XCPD, XRHOLW, XSTEFAN, XLVTT, XLSTT, XRHOLW
 USE MODD_SNOW_PAR, ONLY : X_RI_MAX, XEMISSN
 !
@@ -1770,11 +1787,15 @@ CHARACTER(LEN=*),     INTENT(IN)    :: HSNOWRES ! type of sfc resistance
 !                                      method. Option to limit Ri number
 !                                      for very stable conditions
 !
+CHARACTER(LEN=*),     INTENT(IN)  :: HIMPLICIT_WIND   ! wind implicitation option
+!                                                     ! 'OLD' = direct
+!                                                     ! 'NEW' = Taylor serie, order 1
+!
 REAL, DIMENSION(:), INTENT(IN)      :: PPEW_A_COEF, PPEW_B_COEF,                   &
                                         PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF,      &
                                         PPEQ_B_COEF  
-!                                      PPEW_A_COEF = wind coefficient
-!                                      PPEW_B_COEF = wind coefficient
+!                                      PPEW_A_COEF = wind coefficient (m2s/kg)
+!                                      PPEW_B_COEF = wind coefficient (m/s)
 !                                      PPET_A_COEF = A-air temperature coefficient
 !                                      PPET_B_COEF = B-air temperature coefficient
 !                                      PPEQ_A_COEF = A-air specific humidity coefficient
@@ -1794,9 +1815,11 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PTSTERM1, PTSTERM2, PEMIST, PRA,         &
                                       PCT, PSFCFRZ, PCDSNOW, PCHSNOW,          &
                                       PQSAT, PDQSAT, PRSRA 
 !
-REAL, DIMENSION(:), INTENT(OUT)   :: PVMOD_IC,                        &
+REAL, DIMENSION(:), INTENT(OUT)   :: PUSTAR2_IC,                        &
                                       PPET_A_COEF_T, PPEQ_A_COEF_T,    &
                                       PPET_B_COEF_T, PPEQ_B_COEF_T 
+!
+REAL, DIMENSION(:), INTENT(OUT)   :: PRI
 !
 !
 !*      0.2    declarations of local variables
@@ -1815,8 +1838,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! ---------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('SNOWCROEBUD',0,ZHOOK_HANDLE)
-PQSAT(:)  = QSATI(PTS(:),PPS(:))
 !
+ZRI   (:) = XUNDEF
+!
+PQSAT (:) =  QSATI(PTS(:),PPS(:))
 PDQSAT(:) = DQSATI(PTS(:),PPS(:),PQSAT(:))
 !
 !
@@ -1841,6 +1866,8 @@ CALL SURFACE_RI(PTS, PQSAT, PEXNS, PEXNA, PTA, PQA,                  &
 !
 IF(HSNOWRES=='RIL') ZRI(:) = MIN(X_RI_MAX, ZRI(:))
 !
+PRI(:)=ZRI(:)
+!
 ! Surface aerodynamic resistance for heat transfers
 !
 CALL SURFACE_AERO_COND(ZRI, PZREF, PUREF, PVMOD, PZ0, PZ0H, ZAC, PRA, PCHSNOW)
@@ -1855,13 +1882,25 @@ CALL SURFACE_CD(ZRI, PZREF, PUREF, PZ0EFF, PZ0H, PCDSNOW, ZCDN)
 ! Modify flux-form implicit coupling coefficients:
 ! - wind components:
 !
-ZUSTAR2(:)     = (PRHOA(:)*PCDSNOW(:)*PVMOD(:)*PPEW_B_COEF(:))/        &
-                  (1.0-PRHOA(:)*PCDSNOW(:)*PVMOD(:)*PPEW_A_COEF(:))  
+IF(HIMPLICIT_WIND=='OLD')THEN
+! old implicitation
+  ZUSTAR2(:) = (PCDSNOW(:)*PVMOD(:)*PPEW_B_COEF(:))/           &
+               (1.0-PRHOA(:)*PCDSNOW(:)*PVMOD(:)*PPEW_A_COEF(:)) 
+ELSE                 
+! new implicitation
+  ZUSTAR2(:) = (PCDSNOW(:)*PVMOD(:)*(2.*PPEW_B_COEF(:)-PVMOD(:)))  &
+             / (1.0-2.0*PRHOA(:)*PCDSNOW(:)*PVMOD(:)*PPEW_A_COEF(:))
+ENDIF               
 !
-ZVMOD(:)       = PPEW_A_COEF(:)*ZUSTAR2(:) + PPEW_B_COEF(:)
+ZVMOD(:)       = PRHOA(:)*PPEW_A_COEF(:)*ZUSTAR2(:) + PPEW_B_COEF(:)
 ZVMOD(:)       = MAX(ZVMOD(:),0.)
 !
-PVMOD_IC(:) =  ZVMOD(:) ! implicit wind speed: used to compute implicit wind stress
+WHERE(PPEW_A_COEF(:)/= 0.)
+      ZUSTAR2(:) = MAX( ( ZVMOD(:) - PPEW_B_COEF(:) ) / (PRHOA(:)*PPEW_A_COEF(:)), 0.)
+ENDWHERE
+!
+! implicit wind friction
+PUSTAR2_IC(:) =  ZUSTAR2(:)
 !
 ! 3. Calculate linearized surface energy budget components:
 ! ---------------------------------------------------------
@@ -1902,7 +1941,7 @@ ZSCONDA(:)  = (ZSNOWDZM1(:)*PSCOND1(:) + ZSNOWDZM2(:)*PSCOND2(:))/           &
 !
 ! - specific humidity:
 !
-Z_CCOEF(:)       = 1.0 - PPET_A_COEF(:)*PRSRA(:)
+Z_CCOEF(:)       = 1.0 - PPEQ_A_COEF(:)*PRSRA(:)
 !
 PPEQ_A_COEF_T(:) = - PPEQ_A_COEF(:)*PRSRA(:)*PDQSAT(:)/Z_CCOEF(:)
 !
@@ -2471,8 +2510,8 @@ END SUBROUTINE SNOWCROREFRZ
 !####################################################################
 !####################################################################
 !####################################################################
-      SUBROUTINE SNOWCROFLUX(PSNOWTEMP,PSNOWDZ,PEXNS,PEXNA,         &
-                             PCD,PVMOD,PVMOD_IC,                     &
+      SUBROUTINE SNOWCROFLUX(PSNOWTEMP,PSNOWDZ,PEXNS,PEXNA,          &
+                             PUSTAR2_IC,                             &
                              PTSTEP,PALBT,PSW_RAD,PEMIST,PLWUPSNOW,  &
                              PLW_RAD,PTA,PSFCFRZ,PQA,PHPSNOW,        &
                              PSNOWTEMPO1,PSNOWFLUX,PCT,PRADSINK,     &
@@ -2503,7 +2542,7 @@ REAL, DIMENSION(:), INTENT(IN)      :: PSNOWDZ, PSNOWTEMPO1, PSNOWFLUX, PCT, &
 REAL, DIMENSION(:), INTENT(IN)      :: PALBT, PSW_RAD, PEMIST, PLW_RAD,      &
                                         PTA, PSFCFRZ, PQA,                    &
                                         PHPSNOW, PQSAT, PDQSAT, PRSRA,        &
-                                        PCD, PVMOD, PVMOD_IC 
+                                        PUSTAR2_IC 
 !
 REAL, DIMENSION(:), INTENT(INOUT)   :: PSNOWTEMP
 !
@@ -2635,7 +2674,8 @@ PEVAP(:)     = ZEVAPC(:)
 ! 5. Friction velocity
 ! --------------------
 !
-PUSTAR(:) = SQRT( PCD(:) * PVMOD(:) * PVMOD_IC(:)) 
+PUSTAR(:) = SQRT(PUSTAR2_IC(:)) 
+!
 IF (LHOOK) CALL DR_HOOK('SNOWCROFLUX',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------

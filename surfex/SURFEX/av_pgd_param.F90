@@ -156,17 +156,17 @@ SELECT CASE (HSFTYPE)
        ZWEIGHT(:,JVEGTYPE)=PVEGTYPE(:,JVEGTYPE)*XPAR_VEG(:,KDECADE,JVEGTYPE)
      END DO
 
-   CASE('DVG','GDV') ! for diffusion scheme only, average only on vegetated area
+    CASE('DVG','GDV') ! for diffusion scheme only, average only on vegetated area
      DO JVEGTYPE=1,NVEGTYPE
        WHERE ( SUM(XPAR_LAI(:,:,JVEGTYPE),2) .GT. 0.0) &
-         ZWEIGHT(:,JVEGTYPE)=PVEGTYPE(:,JVEGTYPE)
-     END DO     
+        ZWEIGHT(:,JVEGTYPE)=PVEGTYPE(:,JVEGTYPE)
+     END DO
 
    CASE('LAI','GRL')
      DO JVEGTYPE=4,NVEGTYPE
        ZWEIGHT(:,JVEGTYPE)=PVEGTYPE(:,JVEGTYPE)*XPAR_LAI(:,KDECADE,JVEGTYPE)
      END DO
-     
+
     CASE('TRE','GRT')
       ZWEIGHT(:,:)=0.
       WHERE (PVEGTYPE(:,NVT_TREE)>0.)
@@ -205,8 +205,10 @@ SELECT CASE (HATYPE)
 !
     DO JVEGTYPE=1,NVEGTYPE
       JPATCH= PATCH_LIST(JVEGTYPE)
-      ZSUM_WEIGHT_PATCH(:,JPATCH) = ZSUM_WEIGHT_PATCH(:,JPATCH) + ZWEIGHT(:,JVEGTYPE)
-      ZWORK(:,JPATCH) =  ZWORK(:,JPATCH) + PDATA(:,JVEGTYPE)  * ZWEIGHT(:,JVEGTYPE)
+      DO JJ=1,SIZE(PDATA,1)
+        ZSUM_WEIGHT_PATCH(JJ,JPATCH) = ZSUM_WEIGHT_PATCH(JJ,JPATCH) + ZWEIGHT(JJ,JVEGTYPE)
+        ZWORK(JJ,JPATCH) =  ZWORK(JJ,JPATCH) + PDATA(JJ,JVEGTYPE)  * ZWEIGHT(JJ,JVEGTYPE)
+      ENDDO
     END DO
 !
 !-------------------------------------------------------------------------------
@@ -218,9 +220,12 @@ SELECT CASE (HATYPE)
 !
    DO JVEGTYPE=1,NVEGTYPE 
      JPATCH=PATCH_LIST(JVEGTYPE) 
-     ZSUM_WEIGHT_PATCH(:,JPATCH) = ZSUM_WEIGHT_PATCH(:,JPATCH)+ ZWEIGHT(:,JVEGTYPE)
-     WHERE (ZWEIGHT(:,JVEGTYPE).NE.0.) &
-             ZWORK(:,JPATCH)= ZWORK(:,JPATCH) + 1./ PDATA(:,JVEGTYPE) * ZWEIGHT(:,JVEGTYPE)
+     DO JJ=1,SIZE(PDATA,1)
+       ZSUM_WEIGHT_PATCH(JJ,JPATCH) = ZSUM_WEIGHT_PATCH(JJ,JPATCH)+ZWEIGHT(JJ,JVEGTYPE)
+       IF (PDATA(JJ,JVEGTYPE).NE.0.) THEN
+         ZWORK(JJ,JPATCH)= ZWORK(JJ,JPATCH) + 1./ PDATA(JJ,JVEGTYPE) * ZWEIGHT(JJ,JVEGTYPE)
+       ENDIF
+     ENDDO
    END DO
 !
 !-------------------------------------------------------------------------------!
@@ -232,11 +237,14 @@ SELECT CASE (HATYPE)
   CASE('CDN')
 !
     DO JVEGTYPE=1,NVEGTYPE
-      JPATCH=PATCH_LIST(JVEGTYPE)    
-      ZSUM_WEIGHT_PATCH(:,JPATCH) =  ZSUM_WEIGHT_PATCH(:,JPATCH)+ ZWEIGHT(:,JVEGTYPE)
-      WHERE (ZWEIGHT(:,JVEGTYPE).NE.0.) &
-        ZWORK(:,JPATCH)= ZWORK(:,JPATCH) + 1./(LOG(ZDZ(:,JPATCH)/ PDATA(:,JVEGTYPE)))**2    &
-                            * ZWEIGHT(:,JVEGTYPE)  
+      JPATCH=PATCH_LIST(JVEGTYPE)
+      DO JJ=1,SIZE(PDATA,1)
+        ZSUM_WEIGHT_PATCH(JJ,JPATCH) =  ZSUM_WEIGHT_PATCH(JJ,JPATCH)+ ZWEIGHT(JJ,JVEGTYPE)
+        IF (PDATA(JJ,JVEGTYPE).NE.0.) THEN
+          ZWORK(JJ,JPATCH)= ZWORK(JJ,JPATCH) + 1./(LOG(ZDZ(JJ,JPATCH)/ PDATA(JJ,JVEGTYPE)))**2    &
+                            * ZWEIGHT(JJ,JVEGTYPE)  
+        ENDIF
+      ENDDO
     END DO   
 !
 !-------------------------------------------------------------------------------

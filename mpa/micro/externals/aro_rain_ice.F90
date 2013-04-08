@@ -1,8 +1,8 @@
 !     ######spl
       SUBROUTINE  ARO_RAIN_ICE(KKA,KKU,KKL,KLON,KLEV,  KRR, KTCOUNT, KSPLITR,&
                                   OSUBG_COND, CSUBG_AUCV,OSEDIC, CSEDIM, &
-                                  PTSTEP, PZZ, PRHODJ, PRHODREF, PEXNREF,&
-                                  PPABSM, PTHT, PRT, PSIGS, &
+                                  PTSTEP, PDZZ, PRHODJ, PRHODREF, PEXNREF,&
+                                  PPABSM, PTHT, PRT, PSIGS,PCLDFR, &
                                   PTHS, PRS, PEVAP,  &
                                   PCIT, OWARM,    &
                                   PINPRR,PACPRR,PINPRS,PACPRS,                 &
@@ -50,7 +50,6 @@
 !!    ------------------
 !!      Module MODD_PARAMETERS : contains declarations of parameter variables
 !!         JPHEXT       : Horizontal external points number
-!!         JPVEXT       : Vertical external points number
 !!      Module MODD_CST
 !!          XP00               ! Reference pressure
 !!          XRD                ! Gaz  constant for dry air
@@ -112,25 +111,26 @@ CHARACTER (LEN=4),        INTENT(IN)   :: CSEDIM  ! Sedimentation scheme
 REAL,                     INTENT(IN)   :: PTSTEP   ! Time step          
 !
 !
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PZZ     ! Height (z)
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PRHODJ  !Dry density * Jacobian
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PRHODREF! Reference dry air density 
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PEXNREF ! Reference Exner function
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PDZZ     ! Height (z)
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PRHODJ  !Dry density * Jacobian
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PRHODREF! Reference dry air density 
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PEXNREF ! Reference Exner function
 !
 !
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PPABSM  ! abs. pressure at time t-dt
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PTHT    ! Theta at time t
-REAL, DIMENSION(KLON,1,KLEV+2,KRR), INTENT(INOUT):: PRT   ! Moist variables at time t
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PSIGS   ! Sigma_s at time t
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PPABSM  ! abs. pressure at time t-dt
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PTHT    ! Theta at time t
+REAL, DIMENSION(KLON,1,KLEV,KRR), INTENT(INOUT):: PRT   ! Moist variables at time t
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PSIGS   ! Sigma_s at time t
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PCLDFR  ! Cloud fraction
 !
 !
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(INOUT) :: PTHS    ! Theta source
-REAL, DIMENSION(KLON,1,KLEV+2,KRR), INTENT(INOUT) :: PRS   ! Moist  variable sources
-REAL, DIMENSION(KLON,1,KLEV+2), INTENT(INOUT) :: PEVAP ! Rain evap profile
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(INOUT) :: PTHS    ! Theta source
+REAL, DIMENSION(KLON,1,KLEV,KRR), INTENT(INOUT) :: PRS   ! Moist  variable sources
+REAL, DIMENSION(KLON,1,KLEV), INTENT(INOUT) :: PEVAP ! Rain evap profile
 !
 !
 
-REAL, DIMENSION(KLON,1,KLEV+2), INTENT(INOUT)   :: PCIT  ! Pristine ice number
+REAL, DIMENSION(KLON,1,KLEV), INTENT(INOUT)   :: PCIT  ! Pristine ice number
                                                  ! concentration at time t
 LOGICAL,                  INTENT(IN)    :: OWARM ! Control of the rain formation
                                                  !  by slow warm microphysical
@@ -153,13 +153,11 @@ INTEGER                   :: KMI      ! Model index
 
 !
 INTEGER :: JRR           ! Loop index for the moist and scalar variables             
-INTEGER :: IKB           !  Define the physical domain
-INTEGER :: IKE           !
 !
 !
 !
-REAL, DIMENSION(SIZE(PZZ,1),SIZE(PZZ,2),SIZE(PZZ,3)):: ZT,ZLV,ZLS,ZCPH
-REAL, DIMENSION(SIZE(PZZ,1),SIZE(PZZ,2),SIZE(PZZ,3)):: ZCOR,ZDUM3D 
+REAL, DIMENSION(KLON,1,KLEV):: ZT,ZLV,ZLS,ZCPH
+REAL, DIMENSION(KLON,1,KLEV):: ZCOR,ZDUM3D 
 REAL, DIMENSION(KLON,1):: ZDUM1D 
                                     ! for the correction of negative rv
 REAL  :: ZMASSTOT                   ! total mass  for one water category
@@ -176,8 +174,6 @@ REAL  :: ZRATIO                     ! ZMASSTOT / ZMASSCOR
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ARO_RAIN_ICE',0,ZHOOK_HANDLE)
-IKB=KKA+JPVEXT*KKL
-IKE=KKU-JPVEXT*KKL
 IF (KRR==7) THEN
   HCLOUD='ICE4'
 ELSE
@@ -196,19 +192,6 @@ PINPRH=0.
 !
 !
 !  complete the vertical boundaries
-!
-PTHS(:,:,KKA) = PTHS(:,:,IKB)
-PTHS(:,:,KKU) = PTHS(:,:,IKE)
-!
-PRS(:,:,KKA,1) = PRS(:,:,IKB,1)
-PRS(:,:,KKU,1) = PRS(:,:,IKE,1)
-PRS(:,:,KKA,2:) = 0.0
-PRS(:,:,KKU,2:) = 0.0
-!
-PRT(:,:,KKA,1) = PRT(:,:,IKB,1)
-PRT(:,:,KKU,1) = PRT(:,:,IKE,1)
-PRT(:,:,KKA,2:) = 0.0
-PRT(:,:,KKU,2:) = 0.0
 !
 !
 ! personal comment:  tranfering these variables to the
@@ -329,8 +312,8 @@ IF (KRR==7) THEN
                  &  OWARM=OWARM,KKA=KKA,KKU=KKU,KKL=KKL,KSPLITR=KSPLITR, &
                  &  PTSTEP=2*PTSTEP, &
                  &  KMI=KMI, KRR=KRR,                              &
-                 &  PZZ=PZZ, PRHODJ=PRHODJ, PRHODREF=PRHODREF, PEXNREF=PEXNREF,&
-                 &  PPABST=PPABSM, PCIT=PCIT, PCLDFR=ZDUM3D,  &
+                 &  PDZZ=PDZZ, PRHODJ=PRHODJ, PRHODREF=PRHODREF, PEXNREF=PEXNREF,&
+                 &  PPABST=PPABSM, PCIT=PCIT, PCLDFR=PCLDFR,  &
                  &  PTHT=PTHT,PRVT= PRT(:,:,:,1),PRCT= PRT(:,:,:,2), &
                  &  PRCM=PRT(:,:,:,2),PRRT=PRT(:,:,:,3),PRRM=PRT(:,:,:,3), &
                  &  PRIT=PRT(:,:,:,4), PRST=PRT(:,:,:,5),PRSM=PRT(:,:,:,5), &
@@ -347,8 +330,8 @@ ELSE
                  &  OWARM=OWARM,KKA=KKA,KKU=KKU,KKL=KKL,KSPLITR=KSPLITR, &
                  &  PTSTEP=2*PTSTEP, &
                  &  KMI=KMI, KRR=KRR,                              &
-                 &  PZZ=PZZ, PRHODJ=PRHODJ, PRHODREF=PRHODREF,PEXNREF=PEXNREF,&
-                 &  PPABST=PPABSM, PCIT=PCIT, PCLDFR=ZDUM3D,  &
+                 &  PDZZ=PDZZ, PRHODJ=PRHODJ, PRHODREF=PRHODREF,PEXNREF=PEXNREF,&
+                 &  PPABST=PPABSM, PCIT=PCIT, PCLDFR=PCLDFR,  &
                  &  PTHT=PTHT,PRVT= PRT(:,:,:,1),PRCT= PRT(:,:,:,2), &
                  &  PRCM=PRT(:,:,:,2),PRRT=PRT(:,:,:,3),PRRM=PRT(:,:,:,3), &
                  &  PRIT=PRT(:,:,:,4), PRST=PRT(:,:,:,5),PRSM=PRT(:,:,:,5), &

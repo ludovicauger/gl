@@ -56,7 +56,7 @@ USE YOMCST   , ONLY : RCPD, RLVTT
 USE YOMLAP   , ONLY : NASM0, MYMS, RLAPIN, RLAPDI
 USE YOMCVA   , ONLY : NVAPARAM, YSCALP ,YRSCALP, YSCALPSQRT, YRSCALPSQRT,&
  & NVA3D, NVA2D
-USE YOMVAR   , ONLY : LTOVSCV, LJCDFI, LMODERR, LAVARC, LVARBC, LINITCV, LTSCV
+USE YOMVAR   , ONLY : LTOVSCV, LJCDFI, LMODERR, LVARBC, LINITCV, LTSCV
 USE YOMLCZ   , ONLY : NLANNORM, COEQTERM, LSCALC, LFORCE, L_UNPREDICTABLE_COMPONENTS, & 
  & NRITZNUMB, NRITZGBH1, NRITZGBH2
 USE YOMMP    , ONLY : MYLEVS, NPSP, MY_REGION_NS, MY_REGION_EW
@@ -85,7 +85,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cainin.intfb.h"
 #include "scaljgg.intfb.h"
 #include "scaljgs.intfb.h"
-#include "supavarc.intfb.h"
 #include "suprepjcdfi.intfb.h"
 #include "wrtllcz.intfb.h"
 #include "wrtsv.intfb.h"
@@ -355,9 +354,6 @@ IF (LTSCV)      YSCALP%TSCV(:)=1.0_JPRB
 
 IF (LJCDFI .AND. .NOT. LELAM) THEN
   CALL SUPREPJCDFI(NULOUT)
-ENDIF
-IF (LAVARC .AND. .NOT. LELAM) THEN
-  CALL SUPAVARC(NULOUT)
 ENDIF
 
 !     2.1   For nconf=801, scalp multiplied by 2 to get the gradient equal to

@@ -22,6 +22,7 @@
 !    25/05/2011  N.SAINT-RAMOND : GPSRO monitoring from new satellites removed
 !    29/09/2011  C.Payan : scattsst revision
 !    03/11/2011  C.Payan : GOES-15 in GOES-W position added
+!    22/01/2013  A.Mary : add External non special variables 46-52 (added by ECMWF in blinit)
 !
 
 ! FAILCODE :
@@ -272,6 +273,13 @@ external reportype ;   ! 42) = 'REPORTYPE'
 external solar_hour;   ! 43) = 'SOLAR_HOUR
 external station_identifier;! 44) = 'STATION_IDENTIFIER'
 external satellite_identifier;! 45) = 'SATELLITE_IDENTIFIER'
+external asr_pclear;             ! 46) = 'ASR_PCLEAR'        ! amount segment cloud free ASR GEOS
+external asr_pcloudy;            ! 47) = 'ASR_PCLOUDY'       ! cloud amount in segment (low+middle+high)
+external asr_pcloudy_low;        ! 48) = 'ASR_PCLOUDY_LOW'   ! cloud amount in segment low-clouds
+external asr_pcloudy_middle;     ! 49) = 'ASR_PCLOUDY_MIDDLE'! cloud amount in segment middle-clouds
+external asr_pcloudy_high;       ! 50) = 'ASR_PCLOUDY_HIGH'  ! cloud amount in segment high-clouds
+external_CHAR source;            ! 51) = 'SOURCE'                ! source@hdr (character)
+external collection_identifier;  ! 52) = 'COLLECTION_IDENTIFIER' ! collection identifier@conv (integer) valid for conventional only
 
 
 ! External variables (SPECIAL, i.e. related to obs. body entry only)
@@ -806,7 +814,7 @@ if (OBSTYP = limb) and (CODTYP = pgpsro) then
       endif;
    endif;
 
-   if (PRESS_RL <= 1000.) or (PRESS_RL >= 36000.) then
+   if (PRESS_RL <= 1000.) or (PRESS_RL >= 46000.) then
        fail(CONSTANT);
    endif;
 

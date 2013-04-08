@@ -2,7 +2,7 @@
 @PROCESS NOCHECK
 #endif
 SUBROUTINE VPOS(KST,KEND,KSTGLO,KGFL,KGMV,KGMVS,CDCONF,YDIN_GFL,YDGFL,YDIN_GMV, &
- & YDGSGEOM,YDOROG,PGMV,PGMVS,PGFL)
+ & YDGSGEOM,YDOROG,PGMV,PGMVS,PGFL,PAUX)
 
 !**** *VPOS*  - VERTICAL POST-PROCESSING - FULL POS
 
@@ -30,6 +30,7 @@ SUBROUTINE VPOS(KST,KEND,KSTGLO,KGFL,KGMV,KGMVS,CDCONF,YDIN_GFL,YDGFL,YDIN_GMV, 
 ! PGMV         : GMV fields
 ! PGMVS        : GMVS fields
 ! PGFL         : GFL fields
+! PAUX         : output data to remain not spectrally fitted
 
 ! IMPLICIT ARGUMENTS
 ! --------------------
@@ -74,6 +75,7 @@ SUBROUTINE VPOS(KST,KEND,KSTGLO,KGFL,KGMV,KGMVS,CDCONF,YDIN_GFL,YDGFL,YDIN_GMV, 
 !      K. Yessad (Dec 2011): various contributions.
 !      R. El Khatib : 23-Mar-2012 Fix bounds checking issues
 !      R. El Khatib 20-Aug-2012 GAUXBUF removed and replaced by HFPBUF
+!      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -83,7 +85,6 @@ USE YOMDYNA  , ONLY : LRWSDLR
 USE YOMSTADLR, ONLY : RCORPDH  ,RCORPDF
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMVC  ,NPROMDLR, NPPM
 USE YOMFPDIM , ONLY : NFPGT1   ,NFPAUXB
-USE YOMDFPB  , ONLY : HFPBUF   ,NSTAHFPB
 USE YOMPHY   , ONLY : LMPHYS
 USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,&
  & RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,&
@@ -126,6 +127,7 @@ TYPE(TOROG)       ,INTENT(IN)    :: YDOROG
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV(NPROMA,NFLEVG,KGMV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMVS(NPROMA,KGMVS) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,KGFL) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAUX(NPROMA,NFPAUXB)
 
 !     ------------------------------------------------------------------
 
@@ -137,7 +139,6 @@ REAL(KIND=JPRB) :: ZTSO(NPROMA)           ! Output surface temperature
 REAL(KIND=JPRB) :: ZIOROG(NPROMA)         ! Interpolated surface geopotential
 REAL(KIND=JPRB) :: ZTSI(NPROMA)           ! Interpolated surface temperature
 REAL(KIND=JPRB) :: ZXFU(NPROMA,0:NFDXFU)  ! Instantaneous fields
-REAL(KIND=JPRB) :: ZAUX(NPROMA,NFPAUXB)   !
 REAL(KIND=JPRB) :: ZOROG(NPROMA),ZOROGL(NPROMA),ZOROGM(NPROMA)
 REAL(KIND=JPRB) :: ZGEMU(NPROMA),ZGELAM(NPROMA)
 REAL(KIND=JPRB) :: ZRCORI(NPROMA),ZGM(NPROMA),ZGRHL(NPROMA,NFLEVG)
@@ -154,7 +155,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "phymfpos.intfb.h"
 #include "pos.intfb.h"
 #include "sc2rdg.intfb.h"
-#include "sc2wrgfp.intfb.h"
 #include "fcttrm.h"
 
 !     ------------------------------------------------------------------
@@ -252,7 +252,7 @@ CALL POS(NPROMA,NPROMVC,NPROMDLR,KST,KEND,&
  & PGMV(1,1,YDIN_GMV%MSVD),PGMV(1,1,YDIN_GMV%MNHX),&
  & PGMVS(1,YDIN_GMV%MSP),PGMVS(1,YDIN_GMV%MSPL),PGMVS(1,YDIN_GMV%MSPM),PGFL,&
  & SD_XA(:,:,:,IBL),SD_XR(:,:,:,IBL),ZMCUF(:,:),&
- & GPP(:,:,IBL),ZAUX)
+ & GPP(:,:,IBL),PAUX)
 
 !*       3.    PERFORM PHYSICO-DYNAMIC POST-PROCESSING OVER THE MODEL SURFACE
 !              --------------------------------------------------------------
@@ -275,7 +275,7 @@ CALL PHYMFPOS(NPROMA,NPROMDLR,KST,KEND,NFPAUXB,NFPGT1,KGFL,YDIN_GFL,YDGFL,&
  & PGMV(1,1,YDIN_GMV%MT),PGMV(1,1,YDIN_GMV%MSPD),ZGRHL,PGFL,PGMVS(1,YDIN_GMV%MSP),&
  & SP_RR(:,:,IBL),SP_SG(:,:,IBL),SD_VF(:,:,IBL),SD_VV(:,:,IBL),& 
  & ZXFU(1,MXTCLS),ZXFU(1,MXRHCLS),ZXFU(1,MXQCLS),&
- & ZXFU(1,MXUCLS),ZXFU(1,MXVCLS),ZAUX,GPP(:,:,IBL))  
+ & ZXFU(1,MXUCLS),ZXFU(1,MXVCLS),PAUX,GPP(:,:,IBL))  
 
 ! Copy CLS fields T and Q into last model level, used for varpack when
 ! the last model level correspond approximatively to 2m height.
@@ -294,13 +294,6 @@ IF (LFPCLSTOGMV) THEN
     ENDDO
 
   ENDIF
-ENDIF
-
-!*       4.    WRITE OUT GRIDPOINT FIELDS INTO BUFFERS/WORKFILES
-!              -------------------------------------------------
-
-IF (NFPAUXB > 0) THEN
-  CALL SC2WRGFP(NPROMA,NFPAUXB,HFPBUF,NSTAHFPB(IBL),KST,KEND,ZAUX)
 ENDIF
 
 !     ------------------------------------------------------------------

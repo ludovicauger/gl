@@ -983,7 +983,7 @@ IF(LTRACEFP) THEN
 
   IF (NFPDOM > 0) THEN
     WRITE(UNIT=NULOUT,FMT='('' (JDOM CFPDOM)'')')
-    WRITE(UNIT=NULOUT,FMT='(10('' ('',I2,1X,A7,'')''))')&
+    WRITE(UNIT=NULOUT,FMT='(10('' ('',I2,1X,A10,'')''))')&
      & (J,CFPDOM(J), J=1,NFPDOM)
   ENDIF
 ENDIF

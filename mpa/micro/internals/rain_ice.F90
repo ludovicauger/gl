@@ -1,7 +1,7 @@
 !     ######spl
       SUBROUTINE RAIN_ICE ( OSEDIC, HSEDIM, HSUBG_AUCV, OWARM,KKA,KKU,KKL,        &
                             KSPLITR, PTSTEP, KMI, KRR,                            &
-                            PZZ, PRHODJ, PRHODREF, PEXNREF, PPABST, PCIT, PCLDFR, &
+                            PDZZ, PRHODJ, PRHODREF, PEXNREF, PPABST, PCIT, PCLDFR, &
                             PTHT, PRVT, PRCT, PRCM, PRRT, PRRM, PRIT, PRST, PRSM, &
                             PRGT, PRGM, PTHS, PRVS, PRCS, PRRS, PRIS, PRSS, PRGS, &
                             PINPRC, PINPRR, PINPRR3D, PEVAP3D,                    &
@@ -182,7 +182,7 @@ REAL,                     INTENT(IN)    :: PTSTEP  ! Double Time step
 INTEGER,                  INTENT(IN)    :: KMI     ! Model index 
 INTEGER,                  INTENT(IN)    :: KRR     ! Number of moist variable
 !
-REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PZZ     ! Height (z)
+REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PDZZ    ! Layer thikness (m)
 REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PRHODJ  ! Dry density * Jacobian
 REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PRHODREF! Reference density
 REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PEXNREF ! Reference Exner function
@@ -266,11 +266,11 @@ REAL,    DIMENSION(SIZE(PEXNREF,1),SIZE(PEXNREF,2),SIZE(PEXNREF,3))   &
                                   :: ZW ! work array
 REAL,    DIMENSION(SIZE(PEXNREF,1),SIZE(PEXNREF,2),SIZE(PEXNREF,3))   &
       :: ZPRCS,ZPRRS,ZPRSS,ZPRGS,ZPRHS   ! Mixing ratios created during the time step
-REAL,    DIMENSION(SIZE(PEXNREF,1),SIZE(PEXNREF,2),SIZE(PEXNREF,3))   &
+REAL,    DIMENSION(SIZE(PEXNREF,1),SIZE(PEXNREF,2),0:SIZE(PEXNREF,3)+1)   &
                                   :: ZWSED        ! sedimentation fluxes
-REAL,    DIMENSION(SIZE(PEXNREF,1),SIZE(PEXNREF,2),SIZE(PEXNREF,3))   &
+REAL,    DIMENSION(SIZE(PEXNREF,1),SIZE(PEXNREF,2),0:SIZE(PEXNREF,3)+1)   &
                                   :: ZWSEDW1       ! sedimentation speed
-REAL,    DIMENSION(SIZE(PEXNREF,1),SIZE(PEXNREF,2),SIZE(PEXNREF,3))   &
+REAL,    DIMENSION(SIZE(PEXNREF,1),SIZE(PEXNREF,2),0:SIZE(PEXNREF,3)+1)   &
                                   :: ZWSEDW2       ! sedimentation speed
 REAL,    DIMENSION(SIZE(PEXNREF,1),SIZE(PEXNREF,2))                   &
                                   :: ZCONC_TMP    ! Weighted concentration
@@ -353,13 +353,14 @@ CHARACTER (LEN=16)  :: YRECFM     ! Name of the desired field in LFIFM file
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('RAIN_ICE',0,ZHOOK_HANDLE)
+
 IIB=1+JPHEXT
-IIE=SIZE(PZZ,1) - JPHEXT
+IIE=SIZE(PDZZ,1) - JPHEXT
 IJB=1+JPHEXT
-IJE=SIZE(PZZ,2) - JPHEXT
+IJE=SIZE(PDZZ,2) - JPHEXT
 IKB=KKA+JPVEXT*KKL
 IKE=KKU-JPVEXT*KKL
-IKT=SIZE(PZZ,3)          
+IKT=SIZE(PDZZ,3)          
 IKTB=1+JPVEXT              
 IKTE=IKT-JPVEXT
 
@@ -860,7 +861,7 @@ DO JN = 1 , KSPLITR
    PRGS(:,:,:) = PRGS(:,:,:) + ZPRGS(:,:,:)/KSPLITR
    IF ( KRR == 7 ) PRHS(:,:,:) = PRHS(:,:,:) + ZPRHS(:,:,:)/KSPLITR
    DO JK = IKTB , IKTE
-     ZW(:,:,JK) =ZTSPLITR/(PRHODREF(:,:,JK)*( PZZ(:,:,JK+KKL)-PZZ(:,:,JK) ))
+     ZW(:,:,JK) =ZTSPLITR/(PRHODREF(:,:,JK)* PDZZ(:,:,JK))
    END DO
  ELSE
    IF (OSEDIC) PRCS(:,:,:) = PRCS(:,:,:) + ZPRCS(:,:,:)*ZTSPLITR
@@ -987,7 +988,7 @@ DO JN = 1 , KSPLITR
          PRRS(:,:,JK) = PRRS(:,:,JK) + ZW(:,:,JK)*(ZWSED(:,:,JK+KKL)-ZWSED(:,:,JK))
        END DO
        PINPRR(:,:) = PINPRR(:,:) + ZWSED(:,:,IKB)/XRHOLW/KSPLITR
-       PINPRR3D(:,:,:) = PINPRR3D(:,:,:) + ZWSED(:,:,:)/XRHOLW/KSPLITR 
+       PINPRR3D(:,:,:) = PINPRR3D(:,:,:) + ZWSED(:,:,1:IKT)/XRHOLW/KSPLITR 
       IF( JN==KSPLITR ) THEN
         PRRS(:,:,:) = PRRS(:,:,:) * ZINVTSTEP
       END IF
@@ -1265,7 +1266,7 @@ PRSS(:,:,:) = PRSS(:,:,:) + ZPRSS(:,:,:)
 PRGS(:,:,:) = PRGS(:,:,:) + ZPRGS(:,:,:)
 IF ( KRR == 7 ) PRHS(:,:,:) = PRHS(:,:,:) + ZPRHS(:,:,:)
 DO JK = IKTB , IKTE
-  ZW(:,:,JK) =PTSTEP/(PRHODREF(:,:,JK)*( PZZ(:,:,JK+KKL)-PZZ(:,:,JK) ))
+  ZW(:,:,JK) =PTSTEP/(PRHODREF(:,:,JK)* PDZZ(:,:,JK) )
 END DO
 
 !
@@ -1310,7 +1311,7 @@ END DO
 
        DO JJ = IJB, IJE
          DO JI = IIB, IIE
-           ZH=PZZ(JI,JJ,JK+KKL) - PZZ(JI,JJ,JK)
+           ZH=PDZZ(JI,JJ,JK)
            ZP1 = MIN(1., ZWSEDW1(JI,JJ,JK) * PTSTEP / ZH)
            ! mars 2009 : correction : ZWSEDW1 =>  ZWSEDW2
            !IF (ZWSEDW1(JI,JJ,JK) /= 0.) THEN
@@ -1321,7 +1322,7 @@ END DO
              ZP2 = 0.
            ENDIF
            ZWSED (JI,JJ,JK)=ZP1*PRHODREF(JI,JJ,JK)*&
-           &(PZZ(JI,JJ,JK+KKL) - PZZ(JI,JJ,JK))*PRCS(JI,JJ,JK)&
+           &ZH*PRCS(JI,JJ,JK)&
            &* ZINVTSTEP+ ZP2 * ZWSED (JI,JJ,JK+KKL)
          ENDDO
        ENDDO
@@ -1366,7 +1367,7 @@ END DO
      ENDDO
      DO JJ = IJB, IJE
        DO JI = IIB, IIE
-         ZH=PZZ(JI,JJ,JK+KKL) - PZZ(JI,JJ,JK)
+         ZH=PDZZ(JI,JJ,JK)
          ZP1 = MIN(1., ZWSEDW1(JI,JJ,JK) * PTSTEP / ZH )
          IF (ZWSEDW2(JI,JJ,JK) /= 0.) THEN
            ZP2 = MAX(0.,1 -  ZH &
@@ -1385,7 +1386,7 @@ END DO
      PRRS(:,:,JK) = PRRS(:,:,JK) + ZW(:,:,JK)*(ZWSED(:,:,JK+KKL)-ZWSED(:,:,JK))
    ENDDO
    PINPRR(:,:) = ZWSED(:,:,IKB)/XRHOLW                        ! in m/s
-   PINPRR3D(:,:,:) = ZWSED(:,:,:)/XRHOLW                        ! in m/s
+   PINPRR3D(:,:,:) = ZWSED(:,:,1:IKT)/XRHOLW                        ! in m/s
    PRRS(:,:,:) = PRRS(:,:,:) * ZINVTSTEP
 
 !
@@ -1422,7 +1423,7 @@ END DO
      ENDDO
      DO JJ = IJB, IJE
        DO JI = IIB, IIE
-         ZH=PZZ(JI,JJ,JK+KKL) - PZZ(JI,JJ,JK)
+         ZH=PDZZ(JI,JJ,JK)
          ZP1 = MIN(1., ZWSEDW1(JI,JJ,JK) * PTSTEP / ZH )
          IF (ZWSEDW2(JI,JJ,JK) /= 0.) THEN
            ZP2 = MAX(0.,1 - ZH  &
@@ -1431,7 +1432,7 @@ END DO
            ZP2 = 0.
          ENDIF
          ZWSED (JI,JJ,JK)=ZP1*PRHODREF(JI,JJ,JK)*&
-         &(PZZ(JI,JJ,JK+KKL) - PZZ(JI,JJ,JK))*PRIS(JI,JJ,JK)&
+         &ZH*PRIS(JI,JJ,JK)&
          &* ZINVTSTEP+ ZP2 * ZWSED (JI,JJ,JK+KKL)
        ENDDO
      ENDDO
@@ -1475,7 +1476,7 @@ END DO
      ENDDO
      DO JJ = IJB, IJE
        DO JI = IIB, IIE
-         ZH=PZZ(JI,JJ,JK+KKL) - PZZ(JI,JJ,JK)
+         ZH=PDZZ(JI,JJ,JK)
          ZP1 = MIN(1., ZWSEDW1(JI,JJ,JK) * PTSTEP / ZH )
          IF (ZWSEDW2(JI,JJ,JK) /= 0.) THEN
            ZP2 = MAX(0.,1 - ZH& 
@@ -1530,7 +1531,7 @@ END DO
      ENDDO
      DO JJ = IJB, IJE
        DO JI = IIB, IIE
-         ZH=PZZ(JI,JJ,JK+KKL) - PZZ(JI,JJ,JK)
+         ZH=PDZZ(JI,JJ,JK)
          ZP1 = MIN(1., ZWSEDW1(JI,JJ,JK) * PTSTEP / ZH )
          IF (ZWSEDW2(JI,JJ,JK) /= 0.) THEN
            ZP2 = MAX(0.,1 - ZH &
@@ -1583,7 +1584,7 @@ END DO
        ENDDO
        DO JJ = IJB, IJE
          DO JI = IIB, IIE
-           ZH=PZZ(JI,JJ,JK+KKL) - PZZ(JI,JJ,JK)
+           ZH=PDZZ(JI,JJ,JK)
            ZP1 = MIN(1., ZWSEDW1(JI,JJ,JK) * PTSTEP / ZH)
            IF (ZWSEDW2(JI,JJ,JK) /= 0.) THEN
              ZP2 = MAX(0.,1 - ZH &

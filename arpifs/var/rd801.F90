@@ -39,14 +39,10 @@ SUBROUTINE RD801
 
 USE PARKIND1  ,ONLY : JPRB     , JPIM
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0   , ONLY : LELAM
-USE YOMSP    , ONLY : SPA1
 USE YOMSP5   , ONLY : SP5A3,SP5A2,SP5A1
 USE YOMSPJB  , ONLY : SP7A3,SP7A2,SP7A1
 USE YOMVAR   , ONLY : LTRREF
 USE YOMLUN   , ONLY : NULOUT
-USE YOMVRTL  , ONLY : L801TL
-USE YOMDIM   , ONLY : NFLEVL
 
 !     ------------------------------------------------------------------
 
@@ -56,9 +52,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "add3to5.intfb.h"
 #include "suspec.intfb.h"
-#include "suspe0.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RD801',0,ZHOOK_HANDLE)
@@ -74,11 +68,6 @@ ELSE
   WRITE(NULOUT,*) 'RD801:reading the ICMSHINIT file into spa5 (LTRREF=.T.)'
   WRITE(NULOUT,*) '      and adding spa5=spa5+spa3=forecast+perturb'
   CALL SUSPEC(SP5A3,SP5A2,SP5A1,KFILE=0)
-  IF(L801TL) THEN
-    CALL ADD3TO5
-    CALL SUSPE0
-    IF (LELAM) SPA1(1:NFLEVL,1:2)=0.0_JPRB
-  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------

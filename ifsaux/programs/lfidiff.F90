@@ -2,161 +2,127 @@ SUBROUTINE LFIDIFF
 
 ! Diff of two LFI files
 ! P.Marguinaud : 16-04-2012
+! P.Marguinaud : 11-09-2012 : More options + more display
 
 USE PARKIND1, ONLY : JPIM, JPRB
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT
+USE XRD_GETOPTIONS
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IREP
-INTEGER(KIND=JPIM) :: INBAR1
-INTEGER(KIND=JPIM) :: INBAR2
 
 CHARACTER(LEN=256) :: CLF1
 CHARACTER(LEN=256) :: CLF2
 
-CHARACTER(LEN=256) :: CLPROG
-INTEGER(KIND=JPIM) :: IARGC
+INTEGER(KIND=JPIM) :: IMAXPRINT
 INTEGER(KIND=JPIM) :: I1, I2, J, K
 INTEGER(KIND=JPIM), PARAMETER :: ILUN1 =  9_JPIM, &
                                & ILUN2 = 10_JPIM
 
 INTEGER(KIND=JPIM), POINTER :: ILON1 (:), ILON2 (:)
 CHARACTER(LEN=256), POINTER :: CLNOM1 (:), CLNOM2 (:)
-INTEGER(KIND=JPRB), POINTER :: IBUF1 (:), IBUF2 (:)
-INTEGER(KIND=JPIM), PARAMETER :: JPXVAL = 2*(2000**2)
-REAL(KIND=JPRB) :: ZBUF1 (JPXVAL), ZBUF2 (JPXVAL)
+INTEGER(KIND=JPRB), ALLOCATABLE :: IBUF1 (:), IBUF2 (:)
 
-LOGICAL, PARAMETER :: LLFA = .FALSE.
-CHARACTER(LEN=*), PARAMETER :: CLNOMC = 'FA'
+CHARACTER (LEN=16), POINTER :: CLSKIP (:)
+CHARACTER (LEN=16), TARGET  :: CLSKIP0 (0)
 
-! FACIES args
-INTEGER(KIND=JPIM) :: ITYPTR, ITRONC, INLATI, INXLON, INIVER
-INTEGER(KIND=JPIM), ALLOCATABLE :: INLOPA (:) ! FA%JPXPAH
-INTEGER(KIND=JPIM), ALLOCATABLE :: INOZPA (:) ! FA%JPXIND
-REAL (KIND=JPRB) :: ZSLAPO, ZCLOPO, ZSLOPO, ZCODIL, ZREFER
-REAL (KIND=JPRB), ALLOCATABLE :: ZSINLA (:)             ! FA%JPXGEO
-REAL (KIND=JPRB), ALLOCATABLE :: ZAHYBR (:), ZBHYBR (:) ! 0:FA%JPXNIV
-LOGICAL :: LLGARD
+REAL (KIND=JPRB) :: Z1, Z2
+CHARACTER        :: CL1, CL2
 
 ! 
-CHARACTER(LEN=256) :: CLPREF, CLSUFF, CLNOM
-INTEGER (KIND=JPIM) :: ILEV
+CHARACTER(LEN=256) :: CLNOM
 INTEGER (KIND=JPIM) :: ILON
 
 
 
-#define TESTIREP(M) IF(IREP/=0)THEN;PRINT*,M,'@',__FILE__,':',__LINE__;STOP 1;ENDIF
+#define TESTIREP(M) IF(IREP/=0)THEN;PRINT*,M,'@','LFIDIFF:',__LINE__;STOP 1;ENDIF
 
-CALL GETARG(1,CLF1)
-CALL GETARG(2,CLF2)
+CALL INITOPTIONS (KOPTMIN=1)
+
+CALL GETOPTION ('--lfi-file-1', CLF1, MND = .TRUE., USE = "LFI file 1")
+CALL GETOPTION ('--lfi-file-2', CLF2, MND = .TRUE., USE = "LFI file 2")
+
+IMAXPRINT = 10
+CALL GETOPTION ('--max-print-diff', IMAXPRINT, MND = .FALSE., USE = "Maximum number of values to print")
+
+CLSKIP => CLSKIP0
+CALL GETOPTION ('--lfi-skip-fields', CLSKIP, MND = .FALSE., USE = "LFI fields not to be compared")
+
+CALL CHECKOPTIONS ()
 
 CALL GRLFI (ILUN1, ILON1, CLNOM1, CLF1)
 CALL GRLFI (ILUN2, ILON2, CLNOM2, CLF2)
 
-IF (LLFA) THEN
-
-  ALLOCATE (INLOPA (FA%JPXPAH), INOZPA (FA%JPXIND), ZSINLA (FA%JPXGEO), &
-          & ZAHYBR (0:FA%JPXNIV), ZBHYBR (0:FA%JPXNIV))
-
-  CALL FACIES (CLNOMC, ITYPTR, ZSLAPO, ZCLOPO, ZSLOPO,  &
-               ZCODIL, ITRONC, INLATI, INXLON, INLOPA,  &
-               INOZPA, ZSINLA, INIVER, ZREFER, ZAHYBR,  &
-               ZBHYBR, LLGARD )
-
-ENDIF
-
 LF1:DO I1 = 1, SIZE (CLNOM1)
+
   IF (CLNOM1 (I1) == '') CYCLE LF1
 
+  IF (ANY (CLSKIP == CLNOM1 (I1))) CYCLE LF1
+
   LF2:DO I2 = 1, SIZE (CLNOM2)
+
     IF (CLNOM2 (I2) == '') CYCLE LF2
 
-    IF (CLNOM1 (I1) == CLNOM2 (I2)) THEN
+    IF (CLNOM1 (I1) /= CLNOM2 (I2)) CYCLE LF2
 
-      CLNOM = CLNOM1 (I1)
+    CLNOM = CLNOM1 (I1)
 
-      IF (ILON1 (I1) == ILON2 (I2)) THEN
-
-        ILON = ILON1 (I1)
-
-        IFFA:IF (LLFA) THEN
-
-          IF (CLNOM (1:5) == 'CADRE') GOTO 100
-          IF (TRIM (CLNOM) == 'DATE-DES-DONNEES') GOTO 100
-
-          IF (LALPHA (CLNOM (1:1)) .AND. LDIGIT (CLNOM (2:2))) THEN
-
-            CLPREF = CLNOM (1:1)
-            ILEV = 0
-            J = 2
-            DO
-              IF (.NOT. LDIGIT (CLNOM (J:J))) EXIT
-              READ (CLNOM (J:J), '(I1)') K
-              ILEV = ILEV * 10 + K
-              J = J + 1
-            ENDDO
-
-            CLSUFF = CLNOM (J:)
-
-            IF (TRIM (CLPREF (1:1)) == 'S') THEN
-              CALL FACILE (IREP, ILUN1, TRIM (CLPREF), ILEV, TRIM (CLSUFF), ZBUF1, .TRUE.)
-              TESTIREP("CANNOT READ "//TRIM (CLNOM)//" IN "//TRIM (CLF1))
-              CALL FACILE (IREP, ILUN2, TRIM (CLPREF), ILEV, TRIM (CLSUFF), ZBUF2, .TRUE.)
-              TESTIREP("CANNOT READ "//TRIM (CLNOM)//" IN "//TRIM (CLF2))
-            ENDIF
-
-          ELSE
-
-
-          ENDIF
-
-
-        ELSE IFFA
-
-          ALLOCATE (IBUF1 (ILON), IBUF2 (ILON))
-
-          IBUF1 = 0
-          IBUF2 = 0
-
-          CALL LFILEC (IREP, ILUN1, CLNOM, IBUF1, ILON)
-          TESTIREP("CANNOT READ "//TRIM (CLNOM)//" IN "//TRIM (CLF1))
-          CALL LFILEC (IREP, ILUN2, CLNOM, IBUF2, ILON)
-          TESTIREP("CANNOT READ "//TRIM (CLNOM)//" IN "//TRIM (CLF2))
-
-          IF (ANY (IBUF1 /= IBUF2)) THEN
-            WRITE (*, *) '!= '//TRIM (CLNOM)
-  
-            K = 0
-            DO J = 1, ILON
-              IF (IBUF1 (J) /= IBUF2 (J)) THEN
-                K = K + 1
-                IF (K > 10) THEN
-                  WRITE (*, '("    ...")')
-                  EXIT
-                ENDIF
-                WRITE (*, '(I6," 0x",Z16.16," 0x",Z16.16)') J, IBUF1 (J), IBUF2 (J)
-              ENDIF
-            ENDDO
-
-          ENDIF
-
-        ENDIF IFFA
-        
-      ELSE
-       WRITE (*, *) '!S '//TRIM (CLNOM)
-      ENDIF
-
-
-100 CONTINUE
-
-      CLNOM1 (I1) = ''
-      CLNOM2 (I2) = ''
-      ILON1 (I1) = 0
-      ILON2 (I2) = 0
-
-      CYCLE LF1
+    IF (ILON1 (I1) /= ILON2 (I2)) THEN
+      WRITE (*, '(" !S ",A16," ",I8,I8)') CLNOM, ILON1 (I1), ILON2 (I2)
     ENDIF
+
+    ILON = MIN (ILON1 (I1), ILON2 (I2))
+
+    ALLOCATE (IBUF1 (ILON1 (I1)), IBUF2 (ILON2 (I2)))
+
+    IBUF1 = 0
+    IBUF2 = 0
+
+    CALL LFILEC (IREP, ILUN1, CLNOM, IBUF1, ILON1 (I1))
+    TESTIREP("CANNOT READ "//TRIM (CLNOM)//" IN "//TRIM (CLF1))
+    CALL LFILEC (IREP, ILUN2, CLNOM, IBUF2, ILON2 (I2))
+    TESTIREP("CANNOT READ "//TRIM (CLNOM)//" IN "//TRIM (CLF2))
+
+    IF (ANY (IBUF1 (1:ILON) /= IBUF2 (1:ILON))) THEN
+      WRITE (*, *) '!= '//TRIM (CLNOM)
+  
+      K = 0
+      DO J = 1, ILON
+        IF (IBUF1 (J) /= IBUF2 (J)) THEN
+          K = K + 1
+          IF (K == IMAXPRINT+1) THEN
+            WRITE (*, '("    ...")')
+            EXIT
+          ENDIF
+          Z1 = TRANSFER (IBUF1 (J), Z1)
+          Z2 = TRANSFER (IBUF2 (J), Z2)
+
+          CL1 = ' '
+          CL2 = ' '
+
+          IF ((IBUF1 (J) >= 32) .AND. (IBUF1 (J) <= 126)) &
+            & CL1 = CHAR (IBUF1 (J))
+          IF ((IBUF2 (J) >= 32) .AND. (IBUF2 (J) <= 126)) &
+            & CL2 = CHAR (IBUF2 (J))
+
+          WRITE (*, '(I6,2(" 0x",Z16.16," "),2(E20.13," "),2(A1," "))') &
+         & J, IBUF1 (J), IBUF2 (J), Z1, Z2, CL1, CL2
+
+        ENDIF
+      ENDDO
+      IF (K > IMAXPRINT) WRITE (*, '(I6," DIFFs")') K
+
+    ENDIF
+
+    DEALLOCATE (IBUF1, IBUF2)
+
+    CLNOM1 (I1) = ''
+    CLNOM2 (I2) = ''
+    ILON1 (I1) = 0
+    ILON2 (I2) = 0
+
+    CYCLE LF1
 
   ENDDO LF2
 
@@ -166,6 +132,7 @@ ENDDO LF1
 
 DO I2 = 1, SIZE (CLNOM2)
   IF (CLNOM2 (I2) == '') CYCLE 
+  IF (ANY (CLSKIP == CLNOM2 (I2))) CYCLE
   WRITE (*, *) '++ '//TRIM (CLNOM2 (I2))
 ENDDO
 
@@ -200,11 +167,7 @@ INTEGER(KIND=JPIM) :: IREP, INBARI
 INTEGER(KIND=JPIM) :: ILONG, IPOSEX
 CHARACTER(LEN=LEN(CDNOM)) :: CLNOMA
 
-IF (LLFA) THEN
-  CALL FAITOU(IREP,KLUN,.TRUE.,TRIM(CDF),'OLD',.TRUE.,.FALSE.,0_JPIM,200_JPIM,INBARI, CLNOMC)
-ELSE
-  CALL LFIOUV(IREP,KLUN,.TRUE.,TRIM(CDF),'OLD',.TRUE.,.FALSE.,0_JPIM,200_JPIM,INBARI)
-ENDIF
+CALL LFIOUV(IREP,KLUN,.TRUE.,TRIM(CDF),'OLD',.TRUE.,.FALSE.,0_JPIM,200_JPIM,INBARI)
 
 TESTIREP("CANNOT OPEN "//TRIM(CDF))
 CALL LFIPOS(IREP,KLUN)

@@ -20,6 +20,7 @@ PROGRAM LFITOOLS
 !  ORIGINAL : 29-Mar-2012
 
 !  MODIFICATIONS.
+!  P.Marguinaud : 11-09-2012 : More programs
 !  ------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPIM
@@ -46,10 +47,14 @@ ELSE
   SELECT CASE (TRIM(CLNAME))
     CASE ('--help','HELP')
       CALL USAGE
+    CASE ('faidx', 'FAIDX')
+      CALL FAIDX
     CASE ('testfa','TESTFA')
       CALL TESTFA
     CASE ('tstlfi','TSTLFI','test','TEST')
       CALL TSTLFI
+    CASE ('faempty','FAEMPTY')
+      CALL FAEMPTY
     CASE ('facat','FACAT')
       CALL FACAT
     CASE ('datefa','DATEFA')
@@ -58,12 +63,12 @@ ELSE
       CALL LFICAT
     CASE ('lfisplit','split','LFISPLIT','SPLIT')
       CALL LFISPLIT
+    CASE ('lfidiff','LFIDIFF','diff','DIFF')
+      CALL LFIDIFF
     CASE ('lfilist','LFILIST','list','LIST')
       CALL LFILIST
     CASE ('lfixxxx','LFIXXXX')
       CALL LFIXXXX
-    CASE ('lfidiff','LFIDIFF')
-      CALL LFIDIFF
     CASE DEFAULT
       PRINT *, 'Unknown program '//TRIM(CLNAME)
       CALL USAGE
@@ -81,6 +86,7 @@ PRINT *, 'where <name> is the name of a tool'
 PRINT *, 'and [arg-1] [arg-1] ... [arg-N] are the arguments of <name>'
 PRINT *, ' '
 PRINT *, 'Existing programs today :'
+PRINT *, '  faidx           Create an index for FA files'
 PRINT *, '  testfa          Interactive tool to test FA software'
 PRINT *, '  tstlfi          Interactive tool to test LFI software'
 PRINT *, '  facat           Concatenate several FA files'
@@ -88,6 +94,7 @@ PRINT *, '  datefa          Display the date of a FA file'
 PRINT *, '  lficat          Display the catalog of a LFI file'
 PRINT *, '  lfisplit        Split a LFI file into several ones'
 PRINT *, '  lfilist         List all fields in a LFI file'
+PRINT *, '  lfidiff         Make the difference between two LFI files'
 PRINT *, '  lfixxxx         Display the values af a record'
 PRINT *, ' '
 PRINT *, '  --help to print this help again'

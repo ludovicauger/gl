@@ -1,17 +1,16 @@
 SUBROUTINE SUGRIDVA
 
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NPROMA
-USE YOMLUN   , ONLY : NULOUT
+USE PARKIND1, ONLY : JPIM, JPRB
+USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 USE YOMGEM   , ONLY : NGPTOT, NGPTOTG
-USE YOMOPH   , ONLY : NAGDIO, MAXFIELD
-USE YOMMP    , ONLY : MYPROC, NSTRIN
-USE SURFACE_FIELDS_MIX, ONLY : &
- & SD_VF, YSD_VFD, YSD_VF, SD_VP, YSD_VPD, YSD_VP, &
- & SD_VV, YSD_VVD, YSD_VV, &
- & SD_VA, YSD_VAD, YSD_VA, SD_VC, YSD_VCD, YSD_VC
-USE DISGRID_MOD, ONLY : DISGRID_SEND, DISGRID_RECV
+
+USE IOGRIDVA_MOD, ONLY : NIOGRIDVACT_READ, &
+                      & IOGRIDVA_COUNT,   &
+                      & IOGRIDVA_SELECTD, &
+                      & IOGRIDVA_SELECTF
+
+USE IOFLDDESC_MOD, ONLY : IOFLDDESC
+
 
 !**** *SUGRIDVA*  - Initialize the clim. gridpoint fields from *FA*
 
@@ -61,198 +60,46 @@ USE DISGRID_MOD, ONLY : DISGRID_SEND, DISGRID_RECV
 !        M.Hamrud      01-Jul-2006 Revised surface fields
 !        R. El Khatib  26-Nov-2008  Cleaning
 !        R. El Khatib : 23-Apr-2010 use disgrid_mod instead of disgrid
+!        P. Marguinaud: 11-Sep-2012 Refactor using IOGRIDVA_MOD, IOFLDDESC_MOD and RDFA2GP
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB) :: ZFIELDBUF(NGPTOTG)
-REAL(KIND=JPRB) :: ZFIELD1(NGPTOT)
-INTEGER(KIND=JPIM) :: IDATEF(11)
+#include "rdfa2gp.intfb.h"
 
-INTEGER(KIND=JPIM) :: JSTGLO,IEND,IBL,JL, IDEB, IFIN
-INTEGER(KIND=JPIM) :: IFILE, IINDEX,  INDEX, INUM, IREP, IUNTIN, JV
+TYPE (IOFLDDESC), ALLOCATABLE :: YLFLDSC (:) 
+REAL (KIND=JPRB), ALLOCATABLE :: ZBUFL (:,:)
+
+INTEGER (KIND=JPIM) :: IFNUM
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-#include "abor1.intfb.h"
-#include "openfa.intfb.h"
-#include "rdgpfa.intfb.h"
-#include "suarpio.intfb.h"
 
 !     ------------------------------------------------------------------
 !*       1.    PREPARATIONS.
 !              ------------
 
 IF (LHOOK) CALL DR_HOOK('SUGRIDVA',0,ZHOOK_HANDLE)
-CALL SUARPIO(1)
 
-!     ------------------------------------------------------------------
-!*       2.    OPEN AND CHECK FILE.
-!              -------------------
+IFNUM = 0 
+CALL IOGRIDVA_COUNT (NIOGRIDVACT_READ, IFNUM)
 
-IF (MYPROC <= NSTRIN) THEN
-  IFILE=19
-  CALL OPENFA(IFILE,IUNTIN,IDEB,IFIN,IINDEX,IDATEF)
-ENDIF
+IF (IFNUM > 0) THEN
 
-!     ------------------------------------------------------------------
-!*       3.    COUNT, THEN POSSIBLY READ & SEND FIELDS TO OTHERS.
-!              -------------------------------------------------
+  ALLOCATE (YLFLDSC (IFNUM), ZBUFL (NGPTOT, IFNUM))
 
-INUM=0
+  CALL IOGRIDVA_SELECTD (NIOGRIDVACT_READ, YLFLDSC)
 
-!*       3.1    VARSF
+! read & distribute in local buffers
+  CALL RDFA2GP (IFNUM, ZBUFL, YLFLDSC, KFILE=19_JPIM)
+    
+  
 
-DO JV=1,YSD_VFD%NUMFLDS
-  IF (YSD_VF%YVF(JV)%CNAME /= '                ') THEN
-    INUM=INUM+1
-    IF (INUM <= MAXFIELD) THEN
-      IF (NAGDIO(1,INUM) == MYPROC) THEN
-        INDEX=IINDEX
-        CALL RDGPFA(IUNTIN,YSD_VF%YVF(JV)%CNAME,IDEB,IFIN,INDEX,ZFIELDBUF,&
-         & JV,0,0,'CLIMATE','VARSF',&
-         & .FALSE.)             
-        CALL DISGRID_SEND(1,ZFIELDBUF,INUM,ZFIELD1)
-      ELSE
-        CALL DISGRID_RECV(NAGDIO(1,INUM),1,ZFIELD1,INUM)
-      ENDIF
-      DO JSTGLO=1,NGPTOT,NPROMA
-        IEND = MIN(NPROMA,NGPTOT-JSTGLO+1)
-        IBL=(JSTGLO-1)/NPROMA+1
-        DO JL=1,IEND
-          SD_VF(JL,JV,IBL) = ZFIELD1(JSTGLO-1+JL)
-        ENDDO
-      ENDDO
-    ELSE
-      WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
-      CALL ABOR1('SUGRIDVA : ABOR1 CALLED')
-    ENDIF
-  ENDIF
-ENDDO
+! fill model variables
+  CALL IOGRIDVA_SELECTF (NIOGRIDVACT_READ, ZBUFL, YLFLDSC)
+  
+  DEALLOCATE (ZBUFL, YLFLDSC)
 
-!*       3.2    VCLIP
+ENDIF 
 
-DO JV=1,YSD_VPD%NUMFLDS
-  IF (YSD_VP%YVP(JV)%CNAME /= '                ') THEN
-    INUM=INUM+1
-    IF (INUM <= MAXFIELD) THEN
-      IF (NAGDIO(1,INUM) == MYPROC) THEN
-        INDEX=IINDEX
-        CALL RDGPFA(IUNTIN,YSD_VP%YVP(JV)%CNAME,IDEB,IFIN,INDEX,ZFIELDBUF,&
-         & JV,0,0,'CLIMATE','VCLIP',&
-         & .FALSE.)             
-        CALL DISGRID_SEND(1,ZFIELDBUF,INUM,ZFIELD1)
-      ELSE
-        CALL DISGRID_RECV(NAGDIO(1,INUM),1,ZFIELD1,INUM)
-      ENDIF
-      DO JSTGLO=1,NGPTOT,NPROMA
-        IEND = MIN(NPROMA,NGPTOT-JSTGLO+1)
-        IBL=(JSTGLO-1)/NPROMA+1
-        DO JL=1,IEND
-          SD_VP(JL,JV,IBL) = ZFIELD1(JSTGLO-1+JL)
-        ENDDO
-      ENDDO
-    ELSE
-      WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
-      CALL ABOR1('SUGRIDVA : ABOR1 CALLED')
-    ENDIF
-  ENDIF
-ENDDO
-
-!*       3.3    VCLIV
-
-DO JV=1,YSD_VVD%NUMFLDS
-  IF (YSD_VV%YVV(JV)%CNAME /= '                ') THEN
-    INUM=INUM+1
-    IF (INUM <= MAXFIELD) THEN
-      IF (NAGDIO(1,INUM) == MYPROC) THEN
-        INDEX=IINDEX
-        CALL RDGPFA(IUNTIN,YSD_VV%YVV(JV)%CNAME,IDEB,IFIN,INDEX,ZFIELDBUF,&
-         & JV,0,0,'CLIMATE','VCLIV',&
-         & .FALSE.)             
-        CALL DISGRID_SEND(1,ZFIELDBUF,INUM,ZFIELD1)
-      ELSE
-        CALL DISGRID_RECV(NAGDIO(1,INUM),1,ZFIELD1,INUM)
-      ENDIF
-      DO JSTGLO=1,NGPTOT,NPROMA
-        IEND = MIN(NPROMA,NGPTOT-JSTGLO+1)
-        IBL=(JSTGLO-1)/NPROMA+1
-        DO JL=1,IEND
-          SD_VV(JL,JV,IBL) = ZFIELD1(JSTGLO-1+JL)
-        ENDDO
-      ENDDO
-    ELSE
-      WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
-      CALL ABOR1('SUGRIDVA : ABOR1 CALLED')
-    ENDIF
-  ENDIF
-ENDDO
-
-!*       3.4    VCLIA
-
-DO JV=1,YSD_VAD%NUMFLDS
-  IF (YSD_VA%YVA(JV)%CNAME /= '                ') THEN
-    INUM=INUM+1
-    IF (INUM <= MAXFIELD) THEN
-      IF (NAGDIO(1,INUM) == MYPROC) THEN
-        INDEX=IINDEX
-        CALL RDGPFA(IUNTIN,YSD_VA%YVA(JV)%CNAME,IDEB,IFIN,INDEX,ZFIELDBUF,&
-         & JV,0,0,'CLIMATE','VCLIA',.FALSE.)
-        CALL DISGRID_SEND(1,ZFIELDBUF,INUM,ZFIELD1)
-      ELSE
-        CALL DISGRID_RECV(NAGDIO(1,INUM),1,ZFIELD1,INUM)
-      ENDIF
-      DO JSTGLO=1,NGPTOT,NPROMA
-        IEND = MIN(NPROMA,NGPTOT-JSTGLO+1)
-        IBL=(JSTGLO-1)/NPROMA+1
-        DO JL=1,IEND
-          SD_VA(JL,JV,IBL) = ZFIELD1(JSTGLO-1+JL)
-        ENDDO
-      ENDDO
-    ELSE
-      WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
-      CALL ABOR1('SUGRIDVA : ABOR1 CALLED')
-    ENDIF
-  ENDIF
-ENDDO
-
-!*       3.5    VO3ABC
-
-DO JV=1,YSD_VCD%NUMFLDS
-  IF (YSD_VC%YVC(JV)%CNAME /= '                ') THEN
-    INUM=INUM+1
-    IF (INUM <= MAXFIELD) THEN
-      IF (NAGDIO(1,INUM) == MYPROC) THEN
-        INDEX=IINDEX
-        CALL RDGPFA(IUNTIN,YSD_VC%YVC(JV)%CNAME,IDEB,IFIN,INDEX,ZFIELDBUF,&
-         & JV,0,0,'CLIMATE','VO3ABC',&
-         & .FALSE.)             
-        CALL DISGRID_SEND(1,ZFIELDBUF,INUM,ZFIELD1)
-      ELSE
-        CALL DISGRID_RECV(NAGDIO(1,INUM),1,ZFIELD1,INUM)
-      ENDIF
-      DO JSTGLO=1,NGPTOT,NPROMA
-        IEND = MIN(NPROMA,NGPTOT-JSTGLO+1)
-        IBL=(JSTGLO-1)/NPROMA+1
-        DO JL=1,IEND
-          SD_VC(JL,JV,IBL) = ZFIELD1(JSTGLO-1+JL)
-        ENDDO
-      ENDDO
-    ELSE
-      WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
-      CALL ABOR1('SUGRIDVA : ABOR1 CALLED')
-    ENDIF
-  ENDIF
-ENDDO
-
-!     ------------------------------------------------------------------
-!*       4.    CLOSE FILE.
-!              ----------
-
-IF (MYPROC <= NSTRIN) THEN
-  CALL FAIRME(IREP,IUNTIN,'UNKNOWN')
-ENDIF
-
-
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUGRIDVA',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGRIDVA

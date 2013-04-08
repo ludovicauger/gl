@@ -1,12 +1,20 @@
-PROGRAM SFXFILTER
+SUBROUTINE SFXFILTER
+
+!**** *SFXFILTER*  - Filter SURFEX fields
+
+!     Author. 
+!     ------- 
+!      Philippe Marguinaud *METEO FRANCE*
+!      Original : 01-01-2011
+
+!      Modifications :
+!      P.Marguinaud : 11-09-2012 : Change program to subroutine
+
 
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK,  ONLY : DR_HOOK, LHOOK
 USE MODD_IO_SURF_ARO, ONLY : SURFEX_FIELD_BUF_FILTER
 IMPLICIT NONE
-
-#include "wrgp2fa_compress.intfb.h"
-
 
 CHARACTER (LEN=128) :: CLFI            ! file 1
 CHARACTER (LEN=128) :: CLFO            ! file 2
@@ -25,12 +33,12 @@ IF (IARGC () == 0) THEN
   STOP 1
 ENDIF
 
-CALL GETARG (1, CLFI)
-CALL GETARG (2, CLFO)
-CALL GETARG (3, CLFN)
+CALL GETARG (2, CLFI)
+CALL GETARG (3, CLFO)
+CALL GETARG (4, CLFN)
 
 CALL SURFEX_FIELD_BUF_FILTER (CLFI, CLFO, CLFN)
 
-
 IF (LHOOK) CALL DR_HOOK ('SFXFILTER', 1, ZHOOK_HANDLE)
-END PROGRAM
+
+END SUBROUTINE SFXFILTER

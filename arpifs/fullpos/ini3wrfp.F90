@@ -56,6 +56,7 @@ SUBROUTINE INI3WRFP(CDFPFN,CDLEC,KUNIT,KBARP,KFPCT0,LDOPEN)
 !    P. Marguinaud: 27-05-10 One output file per NSTROUT proc (NDISTIO(1)==1)
 !    P. Marguinaud: 26-04-12 Handle minutes in file name
 !    R. El Khatib : 10-Aug-2012 Replace cfpfmt
+!    P. Marguinaud: 11-Sep-2012 Fix uninitalized variable
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -137,6 +138,7 @@ IF (LINC) THEN
   IINC_MM=NINT((REAL(NSTEP,JPRB)*TSTEP-IINC*3600._JPRB)/60._JPRB)
 ELSE
   IINC=NSTEP
+  IINC_MM=0
 ENDIF
 WRITE(CLINC,'(I4.4)') IINC
 WRITE(CLINC_MM,'(".",I2.2)') IINC_MM

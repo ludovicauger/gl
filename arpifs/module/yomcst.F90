@@ -141,5 +141,10 @@ REAL(KIND=JPRB) :: RALPD
 REAL(KIND=JPRB) :: RBETD
 REAL(KIND=JPRB) :: RGAMD
 
+! NaN value
+CHARACTER(LEN=8), PARAMETER :: CSNAN = &
+  & CHAR(0)//CHAR(0)//CHAR(0)//CHAR(0)//CHAR(0)//CHAR(0)//CHAR(244)//CHAR(127)
+REAL(KIND=JPRB) :: RSNAN
+
 !    ------------------------------------------------------------------
 END MODULE YOMCST

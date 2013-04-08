@@ -100,7 +100,7 @@ IJU=SIZE(PY,2)
 IKU=SIZE(PY,3)
 IF (.NOT. LFLAT) THEN 
 ! PGX_M_U = (   DXM(PY)  -  MZF (   MXM(  DZM(PY) /PDZZ  ) * PDZX   )   )/PDXX
-!!  DO JK=1+JPVEXT,IKU-JPVEXT
+!!  DO JK=1+JPVEXT_TURB,IKU-JPVEXT_TURB
 !!    DO JI=1+JPHEXT,IIU
 !!        PGX_M_U(JI,:,JK)=                                                 &
 !!           (  PY(JI,:,JK)-PY(JI-1,:,JK)                                   &
@@ -113,8 +113,8 @@ IF (.NOT. LFLAT) THEN
 !!            )  / PDXX(JI,:,JK)
 !!    END DO
 !!  END DO
-  JIJKOR  = 1 + JPHEXT + IIU*IJU*(JPVEXT+1 - 1)
-  JIJKEND = IIU*IJU*(IKU-JPVEXT)
+  JIJKOR  = 1 + JPHEXT + IIU*IJU*(JPVEXT_TURB+1 - 1)
+  JIJKEND = IIU*IJU*(IKU-JPVEXT_TURB)
 !CDIR NODEP
 !OCL NOVREC
   DO JIJK=JIJKOR , JIJKEND

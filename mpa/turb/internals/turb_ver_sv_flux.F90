@@ -142,7 +142,7 @@
 !!
 !!      Module MODD_PARAMETERS
 !!
-!!           JPVEXT     : number of vertical external points
+!!           JPVEXT_TURB     : number of vertical external points
 !!           JPHEXT     : number of horizontal external points
 !!
 !!
@@ -301,11 +301,11 @@ REAL :: ZCSVP = 4.0  ! constant for scalar flux presso-correlation (RS81)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('TURB_VER_SV_FLUX',0,ZHOOK_HANDLE)
-IKB=KKA+JPVEXT*KKL
-IKE=KKU-JPVEXT*KKL
+IKB=KKA+JPVEXT_TURB*KKL
+IKE=KKU-JPVEXT_TURB*KKL
 IKT=SIZE(PSVM,3)
-IKTE =IKT-JPVEXT  
-IKTB =1+JPVEXT               
+IKTE =IKT-JPVEXT_TURB  
+IKTB =1+JPVEXT_TURB               
 !
 ISV=SIZE(PSVM,4)
 !

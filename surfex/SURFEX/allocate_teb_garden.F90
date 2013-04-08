@@ -204,7 +204,6 @@ ELSE
 ENDIF
 !
 ALLOCATE(XWFC                    (KLU,KGROUND_LAYER       )) 
-ALLOCATE(XW33                    (KLU,KGROUND_LAYER       )) 
 ALLOCATE(XWWILT                  (KLU,KGROUND_LAYER       )) 
 ALLOCATE(XWSAT                   (KLU,KGROUND_LAYER       )) 
 ALLOCATE(XBCOEF                  (KLU,KGROUND_LAYER       )) 

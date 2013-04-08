@@ -46,6 +46,10 @@ INTEGER(KIND=JPIM) :: IUAL      ! updraught mesh fraction (for ALARO physics)
 INTEGER(KIND=JPIM) :: IUOM      ! updraught vertical velocity (for ALARO physics)
 INTEGER(KIND=JPIM) :: IUEN      ! pseudo-historic entrainment (for ALARO physics)
 INTEGER(KIND=JPIM) :: IUNEBH    ! pseudo-historic convective cloudiness (for ALARO physics)
+INTEGER(KIND=JPIM) :: ITTE      ! total turbulent energy
+INTEGER(KIND=JPIM) :: IMXL      ! prognostic mixing lentgh
+INTEGER(KIND=JPIM) :: ISCC2     ! deficit to saturation^2 for Tompkins scheme
+INTEGER(KIND=JPIM) :: IGCCA     ! skewness for Tompkins scheme
 INTEGER(KIND=JPIM) :: IRKTH     ! Rasch-Kristjansson enthalpy tendency.
 INTEGER(KIND=JPIM) :: IRKTQV    ! Rasch-Kristjansson water vapour tendency.
 INTEGER(KIND=JPIM) :: IRKTQC    ! Rasch-Kristjansson condensates tendency.
@@ -136,6 +140,10 @@ INTEGER(KIND=JPIM) :: IUAL      ! updraught mesh fraction (for ALARO physics)
 INTEGER(KIND=JPIM) :: IUOM      ! updraught vertical velocity (for ALARO physics)
 INTEGER(KIND=JPIM) :: IUEN      ! pseudo-historic entrainment (for ALARO physics)
 INTEGER(KIND=JPIM) :: IUNEBH    ! pseudo-historic convective cloudiness (for ALARO physics)
+INTEGER(KIND=JPIM) :: ITTE      ! total turbulent energy
+INTEGER(KIND=JPIM) :: IMXL      ! prognostic mixing lentgh
+INTEGER(KIND=JPIM) :: ISCC2     ! deficit to saturation^2 for Tompkins scheme
+INTEGER(KIND=JPIM) :: IGCCA     ! skewness for Tompkins scheme
 INTEGER(KIND=JPIM) :: IRKTH     ! Rasch-Kristjansson enthalpy tendency.
 INTEGER(KIND=JPIM) :: IRKTQV    ! Rasch-Kristjansson water vapour tendency.
 INTEGER(KIND=JPIM) :: IRKTQC    ! Rasch-Kristjansson condensates tendency.
@@ -226,6 +234,10 @@ LOGICAL :: LLUAL      ! updraught mesh fraction (for ALARO physics)
 LOGICAL :: LLUOM      ! updraught vertical velocity (for ALARO physics)
 LOGICAL :: LLUEN      ! pseudo-historic entrainment (for ALARO physics)
 LOGICAL :: LLUNEBH    ! pseudo-historic convective cloudiness (for ALARO physics)
+LOGICAL :: LLTTE      ! total turbulent energy
+LOGICAL :: LLMXL      ! prognostic mixing length
+LOGICAL :: LLSCC2     ! deficit to saturation^2 for Tompkins scheme
+LOGICAL :: LLGCCA     ! skewness for Tompkins scheme
 LOGICAL :: LLRKTH     ! Rasch-Kristjansson enthalpy tendency.
 LOGICAL :: LLRKTQV    ! Rasch-Kristjansson water vapour tendency.
 LOGICAL :: LLRKTQC    ! Rasch-Kristjansson condensates tendency.

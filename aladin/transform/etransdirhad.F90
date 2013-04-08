@@ -8,9 +8,10 @@ SUBROUTINE ETRANSDIRHAD(CDCONF)
 !**   Interface.  CALL ETRANSDIRHAD(CDCONF)
 !     ---------- 
 
-!     Explicit arguments : CDCONF - configuration of work
+!     Explicit arguments :
 !     --------------------
-!        Called by STEPOAD
+!        CDCONF     - configuration of work
+!                     possible values: A, G or U
 
 !     Externals.
 !     ----------
@@ -35,7 +36,7 @@ USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
-CHARACTER(LEN=9),INTENT(IN)  :: CDCONF
+CHARACTER(LEN=1),INTENT(IN)  :: CDCONF
 REAL(KIND=JPRB)              :: ZHOOK_HANDLE
 
 #include "etransdir_mdlad.intfb.h"
@@ -43,7 +44,7 @@ REAL(KIND=JPRB)              :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ETRANSDIRHAD',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-CALL ETRANSDIR_MDLAD(CDCONF(8:8))
+CALL ETRANSDIR_MDLAD(CDCONF)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ETRANSDIRHAD',1,ZHOOK_HANDLE)

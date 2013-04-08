@@ -49,15 +49,15 @@ SUBROUTINE RDGPFA(KUNTIN,CDFIELD,KDEB2,KFIN,KINDEX,PFIELDBUF,&
 !     --------------
 !        Original : 97-12-02 (From SUGRIDA)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        P.Marguianud  11-Sep-2012 Cleaning using FACILE_COMPACT
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NDGLG    ,NDLON
-USE YOMGEM   , ONLY : NLOENG   ,NGPTOTG
+USE YOMDIM   , ONLY : NDGLG, NDLON
+USE YOMGEM   , ONLY : NLOENG, NGPTOTG
 USE YOMLUN   , ONLY : NULOUT
-USE YOMFPD   , ONLY : NCPLSIZE, NBITEXP, NBITMANT
 
 IMPLICIT NONE
 
@@ -74,21 +74,13 @@ CHARACTER         ,INTENT(IN)    :: CDFILE*(*)
 CHARACTER         ,INTENT(IN)    :: CDGROUP*(*) 
 LOGICAL           ,INTENT(IN)    :: LDABORT 
 REAL(KIND=JPRB) :: ZREALG(NDLON*(NDGLG+2))
-INTEGER(KIND=JPIM) :: IB1PAR(20),ILPRFU, ILSUFU, ILNOMU,IPACK
-INTEGER(KIND=JPIM) :: II,IJ,ILONGA,IPOSEX
-INTEGER (KIND=8), ALLOCATABLE :: IVALCO(:)
-INTEGER(KIND=JPIM) :: ILEN, INDEX, IPOS, IREP, IROF, JGL, JLON,IRANG
+INTEGER(KIND=JPIM) :: ILEN, INDEX, IPOS, IREP, IROF, JGL, JLON
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-CHARACTER(LEN=16) :: CLNOMA
-REAL(KIND=JPRB) :: ZBUF(NGPTOTG+2*NDLON)
 LOGICAL :: LLREADCOMPACT
-REAL(KIND=JPRB) :: ZCHMID(4),Z1,Z2,Z3,Z4
-
-INTERFACE
-#include "uncompact.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
+#include "facile_compact.intfb.h"
+#include "faget_compact.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -96,54 +88,12 @@ IF (LHOOK) CALL DR_HOOK('RDGPFA',0,ZHOOK_HANDLE)
 CALL LFINFO(IREP,KUNTIN,CDFIELD,ILEN,IPOS)
 
 IF (ILEN > 0) THEN
-  !check weather this is a compressed frame file or not
-  CALL LFILEC (IREP,KUNTIN,'CADRE-FRANKSCHMI',ZCHMID,4)
-  IF (ZCHMID(1)==-2.0_JPRB) THEN
-     LLREADCOMPACT=.TRUE.
-  ELSE
-     LLREADCOMPACT=.FALSE.
-  ENDIF
+
+! check whether this is a compressed frame file or not
+  CALL FAGET_COMPACT (IREP, KUNTIN, LLREADCOMPACT)
 
   IF (LLREADCOMPACT) THEN
-       
-         CALL FANUMU (KUNTIN,IRANG)
-         CALL FANFAR (IREP,IRANG,CDFIELD(1:4),1,CDFIELD(5:),CLNOMA,IB1PAR(6),&
-              &         ILPRFU,ILSUFU,ILNOMU)
-         
-         CALL LFINFO (IREP,KUNTIN,CLNOMA(1:ILNOMU),ILONGA,IPOSEX)
-         IF (ILONGA<1) THEN
-         ENDIF
-         IF (.NOT. ALLOCATED(IVALCO))     ALLOCATE (IVALCO (ILONGA))
-         CALL LFILEC (IREP,KUNTIN,CLNOMA(1:ILNOMU),IVALCO,ILONGA)
-         ILONGA=ILONGA-2
-         !attention le premier elelent sorti de lfilec n'est pas informatif (par ce que le
-         !champs a C)tC) C)critC) par facile et rajoute une information en dC)but 
-         CALL UNCOMPACT(ZBUF,NGPTOTG,NBITEXP,NBITMANT,IVALCO(2:ILONGA))
-         IPACK=0
-         ZREALG=0.
-         DO IJ=1,NDGLG
-            DO II=1,NDLON
-               IF ((IJ<=NCPLSIZE).OR.(IJ>=NDGLG-NCPLSIZE).OR.(II<=NCPLSIZE).OR.&
-                    &(II>=NDLON-NCPLSIZE)) THEN
-                  IPACK=IPACK+1
-                  ZREALG((IJ-1)*NDLON+II)=ZBUF(IPACK)
-               ENDIF
-            ENDDO
-         ENDDO
-         DO IJ=NCPLSIZE+1,NDGLG-NCPLSIZE-1
-            DO II=NCPLSIZE+1,NDLON-NCPLSIZE-1
-               Z1=1.0/(IJ-NCPLSIZE)
-                  Z2=1.0/(NDGLG-NCPLSIZE-IJ)
-                  Z3=1.0/(II-NCPLSIZE)
-                  Z4=1.0/(NDLON-NCPLSIZE-II)
-                  ZREALG((IJ-1)*NDLON+II)=(Z1*ZREALG((NCPLSIZE-1)*NDLON+II)&
-                       &+Z2*ZREALG((NDGLG-NCPLSIZE-1)*NDLON+II)&
-                       &+Z3*ZREALG((IJ-1)*NDLON+NCPLSIZE)&
-                       &+Z4*ZREALG((IJ-1)*NDLON+NDLON-NCPLSIZE))&
-                       &/(Z1+Z2+Z3+Z4) 
-             ENDDO
-         ENDDO
-         
+    CALL FACILE_COMPACT (IREP, KUNTIN, CDFIELD(1:4), 1_JPIM, CDFIELD(5:), ZREALG, .FALSE.)
   ELSE
     CALL FACILE(IREP,KUNTIN,CDFIELD(1:4),1,CDFIELD(5:),ZREALG,.FALSE.)
   ENDIF

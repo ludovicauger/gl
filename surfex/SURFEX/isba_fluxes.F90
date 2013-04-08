@@ -1,8 +1,8 @@
 !     ######spl
       SUBROUTINE ISBA_FLUXES(HISBA, HSNOW_ISBA, HSOILFRZ, OTEMP_ARP,           &
                           PTSTEP, PSODELX,                                     &
-                          PCD, PVMOD, PSW_RAD, PLW_RAD, PTA, PQA,              &
-                          PVMODP, PRHOA, PEXNS, PEXNA, PCPS, PLVTT, PLSTT,     &
+                          PSW_RAD, PLW_RAD, PTA, PQA, PUSTAR2,                 &
+                          PRHOA, PEXNS, PEXNA, PCPS, PLVTT, PLSTT,             &
                           PLAI, PVEG, PHUG, PHUI, PHV,                         &
                           PLEG_DELTA, PLEGI_DELTA, PDELTA, PRA,                &
                           PF5, PRS, PCS, PCG, PCT, PSNOWSWE, PT2M, PTSM,       &
@@ -85,6 +85,11 @@
 !!      (A.Boone)    03/2010  Add delta fnctions to force LEG ans LEGI=0
 !!                            when hug(i)Qsat < Qa and Qsat > Qa
 !!      (A.Boone)    11/2011  Add RS_max limit to Etv
+!!      (B. Decharme)07/2012  Time spliting for soil ice
+!!      (B. Decharme)07/2012  Error in restore flux calculation (only for diag)
+!!      (B. Decharme)10/2012  Melt rate with D95 computed using max(XTAU,PTSTEP)
+!!                            Same for soil ice if ISBA-FR
+!!                            Bug on TG2 calculation
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -94,6 +99,7 @@ USE MODD_CSTS,       ONLY : XSTEFAN, XCPD, XLSTT, XLVTT, XCL, XTT, XPI, XDAY, &
                             XCI, XRHOLI, XLMTT, XRHOLW, XG, XCL, XCONDI
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_ISBA_PAR,   ONLY : XWGMIN, XSPHSOIL, XDRYWGHT, XRS_MAX
+USE MODD_SNOW_PAR,   ONLY : XTAU_SMELT
 !
 USE MODE_THERMOS
 !
@@ -132,13 +138,14 @@ REAL, INTENT (IN)                :: PTSTEP ! model time step (s)
 !
 REAL, DIMENSION(:), INTENT(IN)   :: PSODELX  ! Pulsation for each layer (Only used if LTEMP_ARP=True)
 !
-                                       
-REAL, DIMENSION(:), INTENT (IN)  :: PSW_RAD, PLW_RAD, PTA, PQA, PVMODP, PRHOA
+REAL, DIMENSION(:), INTENT (IN)  :: PUSTAR2
+!                                     wind friction after implicitation (m2/s2)
+!
+REAL, DIMENSION(:), INTENT (IN)  :: PSW_RAD, PLW_RAD, PTA, PQA, PRHOA
 !                                     PSW_RAD = incoming solar radiation
 !                                     PLW_RAD = atmospheric infrared radiation
 !                                     PTA = near-ground air temperature
 !                                     PQA = near-ground air specific humidity
-!                                     PVMODP = near-ground wind speed
 !                                     PRHOA = near-ground air density
 !
 REAL, DIMENSION(:), INTENT(IN)   :: PEXNS, PEXNA
@@ -184,11 +191,6 @@ REAL, DIMENSION(:), INTENT (IN)  :: PCS, PCG, PCT, PT2M, PTSM, PSNOWSWE
 !                                              of time step (K)
 !                                     PSNOWSWE = equivalent water content of
 !                                              the snow reservoir (kg m-2)
-!
-REAL, DIMENSION(:), INTENT(IN)   :: PCD, PVMOD
-!                                     PCD = drag coefficient for momentum
-!                                     PVMOD = module of the surface tangential
-!                                             wind
 !
 REAL, DIMENSION(:), INTENT(IN)   :: PSNOW_THRUFAL
 !                                     PSNOW_THRUFAL = rate that liquid water leaves snow pack: 
@@ -327,10 +329,12 @@ REAL, DIMENSION(SIZE(PLAI)) ::  ZNEXTSNOW
 !                               ZNEXTSNOW = Futur snow reservoir to close the
 !                                           energy budget (see hydro_snow.f90)
 !
-REAL, DIMENSION(SIZE(PLAI)) ::  ZCONDAVG, ZWSAT_AVGZ
+REAL, DIMENSION(SIZE(PLAI)) ::  ZCONDAVG, ZWSAT_AVGZ, ZTAUICE
 !                               ZCONDAVG   = average thermal conductivity of surface
 !                                            and sub-surface layers (W m-1 K-1)
 !                               ZWSAT_AVGZ = soil column average porosity (m3 m-3)
+!                               ZTAUICE    = Caracteristic time for ice in force-restore 
+!                                            if Ptstep > 3300s
 !
 !
 !*      0.2    local arrays for EBA scheme
@@ -342,10 +346,6 @@ REAL                            :: ZEPS1
 REAL, PARAMETER             :: ZINSOLFRZ_VEG = 0.20  ! (-)       Vegetation insolation coefficient
 !
 REAL, PARAMETER             :: ZINSOLFRZ_LAI = 30.0  ! (m2 m-2)  Vegetation insolation coefficient
-!
-REAL, PARAMETER             :: ZTAU_SNOWMELT = 300.  ! (s)       Snow Melt timescale: needed to
-!                                                                prevent time step dependence of melt
-!                                                                when snow fraction < unity. 
 !
 REAL, PARAMETER             :: ZTWGHT     = 0.50 ! (-)   (0 < ZTWGHT <= 1/2)
 !                                                                Weight for averaging the actual and flux corrected
@@ -359,8 +359,17 @@ REAL, PARAMETER             :: ZEFFIC_MIN = 0.01 ! (-)   (0 <= ZEFFIC_MIN << 1)
 !                                                                that it keeps very small values of ice from persisting
 !                                                                over long periods of time as they approach zero.
 !                                                                If it is zero, then this effect off.
+!
+REAL, PARAMETER :: ZTIMEMAX = 900.  ! s  Maximum timescale for ice soil dif
+!
+REAL            :: ZTSTEP      ! maximum time split time step (<= PTSTEP)
+!                              ! ONLY used for DIF option.
+!
 INTEGER         :: JJ
-REAL, DIMENSION(SIZE(PLAI))          :: ZWORK1, ZWORK2, ZWORK3
+INTEGER         :: INDT, JDT   ! Time splitting indicies
+!
+REAL, DIMENSION(SIZE(PLAI))          :: ZWORK1, ZWORK2, ZWORK3, ZWGI_EXCESS
+!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
@@ -394,6 +403,7 @@ ZMATPOT(:)      = 0.0
 ZWSAT_AVGZ(:)   = XUNDEF
 !
 PWGI_EXCESS(:)  = 0.0
+ZWGI_EXCESS(:)  = 0.0
 !
 ! If ISBA-ES option in use, then snow covered surface
 ! fluxes calculated outside of this routine, so set
@@ -497,7 +507,7 @@ DO JJ=1,SIZE(PTG,1)
 !               -----------------
 !
 !
-  PUSTAR(JJ) = SQRT( PCD(JJ) * PVMOD(JJ) * PVMODP(JJ) )
+  PUSTAR(JJ) = SQRT(PUSTAR2(JJ))
 !
 ENDDO
 
@@ -516,7 +526,9 @@ IF (HISBA /= 'DIF') THEN
 !
    PRESTORE(:) = 2.0*XPI*(PTG(:,1)-PT2M(:))/(PCT(:)*XDAY)  
 !
-   IF(OTEMP_ARP)PRESTORE(:)=PRESTORE(:)/(PSODELX(1)*(PSODELX(1)+PSODELX(2)))
+   IF(OTEMP_ARP)THEN
+      PRESTORE(:)=2.0*XPI*(PTG(:,1)-PTG(:,2))/(PCT(:)*XDAY*PSODELX(1)*(PSODELX(1)+PSODELX(2)))
+   ENDIF
 !
 ELSE
 !
@@ -524,10 +536,8 @@ ELSE
 ! and sub-surface layers:
 !
   DO JJ=1,SIZE(PTG,1)
-    ZCONDAVG(JJ) = (PD_G(JJ,1)*PSOILCONDZ(JJ,1) + (PD_G(JJ,2)-PD_G(JJ,1))*PSOILCONDZ(JJ,2))/     &
-               PD_G(JJ,2)
-!
-    PRESTORE(JJ) = 2.*ZCONDAVG(JJ)*(PTG(JJ,1)-PT2M(JJ))/PD_G(JJ,2)
+    ZCONDAVG(JJ) = (PDZG(JJ,1)*PSOILCONDZ(JJ,1) + PDZG(JJ,2)*PSOILCONDZ(JJ,2))/PD_G(JJ,2)
+    PRESTORE(JJ) = 2.*ZCONDAVG(JJ)*(PTG(JJ,1)-PTG(JJ,2))/PD_G(JJ,2)
   ENDDO
 !
 ENDIF
@@ -553,7 +563,7 @@ IF( (HSNOW_ISBA == 'D95' .OR. HSNOW_ISBA == 'EBA') .AND. HISBA /= 'DIF' )THEN
 !                                            of course when SNOWSWE > 0.
 !
       WHERE ( ZTN(:) > XTT .AND. PSNOWSWE(:) > 0.0 )
-        PMELT(:) = ZPSN(:)*(ZTN(:)-XTT) / (PCS(:)*XLMTT*ZTAU_SNOWMELT)
+        PMELT(:) = ZPSN(:)*(ZTN(:)-XTT) / (PCS(:)*XLMTT*MAX(XTAU_SMELT,PTSTEP))
       END WHERE
 !
 !                                            close the energy budget: cannot melt 
@@ -614,10 +624,18 @@ IF (HISBA == 'DIF') THEN
 !
    ZLEGI(:) = (1.0-PPSNG(:)-PFFG(:))*PLEGI(:)
 !
-   CALL ICE_SOILDIF(PTSTEP, PTAUICE, ZKSFC_IVEG, ZLEGI,     &
-                    PSOILHCAPZ, PWSATZ, PMPOTSATZ, PBCOEFZ, &
-                    PTG, PWGI, PWG, KWG_LAYER,              &
-                    PDELTAT,  PDZG,  PWGI_EXCESS            )
+   INDT = MAX(1,NINT(PTSTEP/ZTIMEMAX))
+!
+   ZTSTEP = PTSTEP/REAL(INDT)
+!
+  DO JDT = 1,INDT
+     CALL ICE_SOILDIF(ZTSTEP, PTAUICE, ZKSFC_IVEG, ZLEGI,     &
+                      PSOILHCAPZ, PWSATZ, PMPOTSATZ, PBCOEFZ, &
+                      PTG, PWGI, PWG, KWG_LAYER,              &
+                      PDELTAT,  PDZG,  ZWGI_EXCESS            )
+
+     PWGI_EXCESS(:) = PWGI_EXCESS(:) + ZWGI_EXCESS(:)/REAL(INDT)
+  ENDDO                      
 !
 ELSE
 !
@@ -625,7 +643,9 @@ ELSE
 !               ---------------------------------------
 !
   ZKSOIL       = (0.5 * SQRT(XCONDI*XCI*XRHOLI*XDAY/XPI))/XLMTT
-
+!
+  ZTAUICE (:) = MAX(PTSTEP,PTAUICE(:))
+!
   DO JJ=1,SIZE(PTG,1)
 !-------------------------------------------------------------------------------
 !*       5.     EFFECT OF THE MELTING/FREEZING 
@@ -707,7 +727,7 @@ ELSE
 !
 ! Melting of ice/freezing of water:
 !
-    ZWGI1(JJ) = PWGI(JJ,1) + (PTSTEP/PTAUICE(JJ))*(1.0-ZPSNG(JJ))*        &
+    ZWGI1(JJ) = PWGI(JJ,1) + (PTSTEP/ZTAUICE(JJ))*(1.0-ZPSNG(JJ))*        &
               (ZFREEZING(JJ) - ZICE_MELT(JJ))/ZWORK2(JJ) 
 !
 !
@@ -833,24 +853,26 @@ ELSE
 !*       6.5    Deep-part of deep-soil Ice reservoir evolution
 !               ----------------------------------------------
 !
-    ZWIT(JJ)   = ZWIM(JJ) + (PTSTEP/PTAUICE(JJ))*(1.0-ZPSNG(JJ))*       &
+    ZWIT(JJ)   = ZWIM(JJ) + (PTSTEP/ZTAUICE(JJ))*(1.0-ZPSNG(JJ))*       &
                ((ZFREEZING(JJ) - ZICE_MELT(JJ))/ ZWORK2(JJ))
 !
     ZWIT(JJ)   = MAX( ZWIT(JJ) , 0.             )
     ZWIT(JJ)   = MIN( ZWIT(JJ) , ZWSAT_AVGZ(JJ)-XWGMIN)
 !
 !
-!*       6.6    Effect on temperature
-!               ---------------------
-!
-    PTG(JJ,2) = PTG(JJ,2) + (ZWIT(JJ)-ZWIM(JJ))*XLMTT*PCG(JJ)*ZWORK2(JJ)
-!
-!*       6.7    Add reservoir evolution from surface freezing (WI2 contains WI1)
+!*       6.6    Add reservoir evolution from surface freezing (WI2 contains WI1)
 !               ----------------------------------------------------------------
 !
     ZWGI2(JJ)  = (1.-ZWORK1(JJ))*ZWIT(JJ) +  ZWORK1(JJ)*ZWGI1(JJ)
 !
     PDWGI2(JJ) = ZWGI2(JJ) - PWGI(JJ,2)
+!
+!
+!*       6.7    Effect on temperature
+!               ---------------------
+!
+    PTG(JJ,2) = PTG(JJ,2) + PDWGI2(JJ)*XLMTT*PCG(JJ)*XRHOLW*PD_G(JJ,2)
+!    
   ENDDO
 ENDIF
 !

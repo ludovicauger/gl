@@ -94,12 +94,13 @@ SUBROUTINE CPG_END( &
 !   K. Yessad (Nov 2009): prune lpc_old.
 !   K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !   K. Yessad (Nov 2011): new GPMPFC.
+!   K. Yessad (Nov 2012): simplify testings.
 ! End Modifications
 !------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOEPHY   , ONLY : LAGPHY
-USE YOMCT0   , ONLY : NSTOP    ,LTWOTL   ,LPC_FULL
+USE YOMCT0   , ONLY : NSTOP    ,LTWOTL
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMDYN   , ONLY : NCURRENT_ITER
@@ -178,12 +179,10 @@ IF (NCURRENT_ITER == 0) THEN
   ENDIF
 ENDIF
 
-IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
-  IF ((LTRAJPS).AND.(NSTEP == (NSTOP-1))) THEN  
-    ISTEP=NSTEP+1
-    CALL WRPHTRSF(ISTEP,KST,KEND,KSTGLO,NG2DS5,&
-     & PQS,PSP_RR(1,YSP_RR%YT%MP9),PSP_SG(1,YSP_SG%YF%MP9))  
-  ENDIF
+IF ((LTRAJPS).AND.(NSTEP == (NSTOP-1))) THEN  
+  ISTEP=NSTEP+1
+  CALL WRPHTRSF(ISTEP,KST,KEND,KSTGLO,NG2DS5,&
+   & PQS,PSP_RR(1,YSP_RR%YT%MP9),PSP_SG(1,YSP_SG%YF%MP9))  
 ENDIF
 
 !     ------------------------------------------------------------------

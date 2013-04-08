@@ -1,4 +1,4 @@
-SUBROUTINE FPOSHOR(PBUF1,CDCONF)
+SUBROUTINE FPOSHOR(PBUF1,CDCONF,PFP)
 
 !**** *FPOSHOR*  - HORIZONTAL POST-PROCESSING
 
@@ -23,6 +23,7 @@ SUBROUTINE FPOSHOR(PBUF1,CDCONF)
 !              P : surface physical fields & fluxes
 !              I : model fields
 !              G : auxilary surface gridpoint fields
+!     PFP  : interpolated fields
 
 !        IMPLICIT ARGUMENTS
 !        ------------------
@@ -55,21 +56,17 @@ SUBROUTINE FPOSHOR(PBUF1,CDCONF)
 !      K. Yessad: 28-02-2007 DM-environment optimisations in FULL-POS.
 !      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !      R. El Khatib  24-Jul-2012 LFPDISTRIB replaced by NFPDISTRIB
+!      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPSTART ,NFPEND   ,&
- & NFPBLOCS_DEP,NFPROMA_DEP,NFPSTART_DEP,NFPEND_DEP
-USE YOMRFPDS , ONLY : NRFPOS   ,MFPGMO   ,MFPGNXO  ,MFPGNYO
+USE YOMFPSC2 , ONLY : NFPBLOCS_DEP,NFPROMA_DEP,NFPSTART_DEP,NFPEND_DEP
+USE YOMRFPDS , ONLY : NRFPOS
 USE YOMFPC   , ONLY : NFPCLI   ,NFPINPHY
 USE PTRFPB2  , ONLY : NFPVT0
-USE YOMFPG   , ONLY : LFPOSHOR ,NFPDISTRIB
-USE YOMAFPB  , ONLY : AFPBUF   ,NSTAAFPB
-USE YOMPFPB  , ONLY : GFPBUF   ,NSTAGFPB
-USE YOMRFPB  , ONLY : RFPBUF   ,NSTARFPB
-USE YOMDFPB  , ONLY : HFPBUF   ,NSTAHFPB
+USE YOMFPG   , ONLY : LFPOSHOR
 USE YOMFPDIM , ONLY : NFPBFIN  ,NFPBFOUT
 USE EINT_MOD , ONLY : YRFP
 
@@ -79,17 +76,10 @@ IMPLICIT NONE
 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUF1(YRFP%NASLB1*NFPBFIN) 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFP(NFPROMA_DEP,NFPBFOUT,NFPBLOCS_DEP)
 
 !     ------------------------------------------------------------------
 
-!     * output climatology and geometry:
-REAL(KIND=JPRB) :: ZRFP   (NFPROMA,NRFPOS)
-REAL(KIND=JPRB) :: ZNORDM(NFPROMA),ZNORDL(NFPROMA),Z1SGM2(NFPROMA)
-!     * auxilary surface fields:
-REAL(KIND=JPRB) :: ZAUX(NFPROMA,NFPVT0)
-!     * output fields:
-REAL(KIND=JPRB), ALLOCATABLE, TARGET  :: ZROW_DEP(:,:,:)
-REAL(KIND=JPRB), POINTER              :: ZROW(:,:,:)
 !     * working arrays:
 INTEGER(KIND=JPIM) :: IL1(NFPROMA_DEP,YRFP%NSLWIDE+1)
 
@@ -102,10 +92,8 @@ INTEGER(KIND=JPIM) :: IL1(NFPROMA_DEP,YRFP%NSLWIDE+1)
 LOGICAL :: LLCLI(NFPBFOUT), LLNIL(NFPBFOUT), LLINT(NFPBFOUT)
 INTEGER(KIND=JPIM) :: IHINTS(NFPBFOUT)
 
-INTEGER(KIND=JPIM) :: IEND, IST, JBLOC, JFLD, JFP, IERR  
-INTEGER(KIND=JPIM) :: IC
+INTEGER(KIND=JPIM) :: IEND, IST, JBLOC, JFLD, IERR  
 
-LOGICAL :: LLAUX    ! auxilary row at disposal
 LOGICAL :: LLINTER  ! .TRUE. if actual interpolation on physical fields
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -114,17 +102,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "fpcliphy.intfb.h"
-#include "fpcordyn.intfb.h"
-#include "fpcorphy.intfb.h"
-#include "fpgeo.intfb.h"
 #include "fpintdyn.intfb.h"
 #include "fpintphy.intfb.h"
 #include "fpnilphy.intfb.h"
 #include "fpsampl.intfb.h"
 #include "fpscaw.intfb.h"
-#include "fptrdtoa.intfb.h"
-#include "sc2rdgfp.intfb.h"
-#include "sc2wrgfp.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -139,7 +121,6 @@ CALL GSTATS(1911,0)
 !*       1. PREPARATIONS
 !           ------------
 
-LLAUX = CDCONF=='P' .AND. NFPVT0 > 0
 LLINT(:)=.FALSE.
 
 ! * Compute LLCLI:
@@ -149,7 +130,7 @@ IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
 ELSE
   LLCLI(:)=.FALSE.
   IF (NFPCLI > 0) THEN
-    CALL FPCLIPHY(NFPBFOUT,IST,IEND,NFPROMA,NRFPOS,LDCLI=LLCLI)
+    CALL FPCLIPHY(NFPBFOUT,IST,IEND,NFPROMA_DEP,NRFPOS,LDCLI=LLCLI)
   ENDIF
 ENDIF
 
@@ -161,12 +142,9 @@ ELSE
   LLNIL(:)=.FALSE.
   IF (LFPOSHOR) THEN
     LLINTER=NFPINPHY > 0
-    CALL FPNILPHY(NFPBFOUT,IST,IEND,NFPROMA,NFPVT0,LLINTER,LDNIL=LLNIL)
+    CALL FPNILPHY(NFPBFOUT,IST,IEND,NFPROMA_DEP,NFPVT0,LLINTER,LDNIL=LLNIL)
   ENDIF
 ENDIF
-
-ALLOCATE(ZROW_DEP(NFPROMA_DEP,NFPBFOUT,NFPBLOCS_DEP))
-NULLIFY(ZROW)
 
 !     ------------------------------------------------------------------
 
@@ -175,7 +153,7 @@ NULLIFY(ZROW)
 
 ! These calculations must be done on the departure geometry DM-environment.
 
-!$OMP PARALLEL PRIVATE(JBLOC,IST,IEND,IL1,LLINT,JFLD,JFP)
+!$OMP PARALLEL PRIVATE(JBLOC,IST,IEND,IL1,LLINT,JFLD)
 !$OMP DO SCHEDULE(DYNAMIC,1)
 DO JBLOC=1,NFPBLOCS_DEP
 
@@ -188,11 +166,11 @@ DO JBLOC=1,NFPBLOCS_DEP
 
     IF (LFPOSHOR) THEN
       ! Interpolate fields :  
-      CALL FPINTDYN(NFPBFOUT,IST,IEND,ZROW_DEP(:,:,JBLOC),PBUF1,IL1,NFPROMA_DEP,NFPBFIN,&
+      CALL FPINTDYN(NFPBFOUT,IST,IEND,PFP(:,:,JBLOC),PBUF1,IL1,NFPROMA_DEP,NFPBFIN,&
        & JBLOC)
     ELSE
       ! Sampling on all fields : 
-      CALL FPSAMPL(NFPBFOUT,IST,IEND,NFPROMA_DEP,NFPBFIN,PBUF1,ZROW_DEP(:,:,JBLOC),IL1,&
+      CALL FPSAMPL(NFPBFOUT,IST,IEND,NFPROMA_DEP,NFPBFIN,PBUF1,PFP(:,:,JBLOC),IL1,&
        & LLCLI,LLINT,JBLOC,YRFP%NSLWIDE)
     ENDIF
 
@@ -201,11 +179,11 @@ DO JBLOC=1,NFPBLOCS_DEP
     ! Compute pronostic fields : 
     IF (LFPOSHOR) THEN
       ! Interpolate fields :  
-      CALL FPINTPHY(NFPBFOUT,IST,IEND,ZROW_DEP(:,:,JBLOC),PBUF1,IL1,NFPROMA_DEP,NFPBFIN,&
+      CALL FPINTPHY(NFPBFOUT,IST,IEND,PFP(:,:,JBLOC),PBUF1,IL1,NFPROMA_DEP,NFPBFIN,&
        & LLCLI,LLNIL,LLINT,JBLOC)
     ELSE
       ! Sampling : 
-      CALL FPSAMPL(NFPBFOUT,IST,IEND,NFPROMA_DEP,NFPBFIN,PBUF1,ZROW_DEP(:,:,JBLOC),IL1,&
+      CALL FPSAMPL(NFPBFOUT,IST,IEND,NFPROMA_DEP,NFPBFIN,PBUF1,PFP(:,:,JBLOC),IL1,&
        & LLCLI,LLINT,JBLOC,YRFP%NSLWIDE)
     ENDIF
 
@@ -231,130 +209,6 @@ IF (.NOT.(CDCONF == 'A'.OR.CDCONF == 'I')) THEN
     IF (IHINTS(JFLD) > 1) IERR=1
   ENDDO
   IF (IERR == 1) CALL ABOR1('FPOSHOR : INTERNAL ERROR ON IHINTS')
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       4. TRANSPOSITION BETWEEN DEPART. GEOM AND ARRIVAL. GEOM DM-PARTITIONS
-!           ------------------------------------------------------------------
-
-IF (NFPDISTRIB>0) THEN
-  ALLOCATE(ZROW(NFPROMA,NFPBFOUT,NFPBLOCS))
-  CALL FPTRDTOA(IC,NFPBFOUT,ZROW_DEP,ZROW)
-  DEALLOCATE(ZROW_DEP)
-ELSE
-! nfproma=nfproma_dep
-  ZROW => ZROW_DEP(:,:,:)
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       5. CALCULATIONS WHICH DO NOT HORIZONTAL INTERPOLATIONS OR SAMPLING
-!           ---------------------------------------------------------------
-
-! These calculations must be done on the arrival geometry DM-environment.
-
-DO JBLOC=1,NFPBLOCS
-
-  IST =NFPSTART(JBLOC)
-  IEND=NFPEND(JBLOC)
-
-  !        5.2 READ OUTPUT GEOMETRY AND CLIMATOLOGY
-
-  IF (NRFPOS > 0) THEN
-
-    CALL SC2RDGFP(NFPROMA,NRFPOS,RFPBUF,NSTARFPB(JBLOC),IST,IEND,ZRFP)
-
-    IF (MFPGMO > 0) THEN
-      DO JFP=IST,IEND
-        Z1SGM2(JFP)=1.0_JPRB/(ZRFP(JFP,MFPGMO)**2)
-      ENDDO
-    ENDIF
-    IF (MFPGNXO > 0.AND.MFPGNYO > 0) THEN
-      DO JFP=IST,IEND
-        ZNORDM(JFP)=ZRFP(JFP,MFPGNYO)
-        ZNORDL(JFP)=ZRFP(JFP,MFPGNXO)
-      ENDDO
-    ENDIF
-
-  ENDIF
-
-  !        5.3 READ AUXILARY FIELDS
-
-  IF (LLAUX) THEN
-    CALL SC2RDGFP(NFPROMA,NFPVT0,GFPBUF,NSTAGFPB(JBLOC),IST,IEND,ZAUX)
-  ENDIF
-
-  !        5.4 NO-INTERPOLATION OR SAMPLING CALCULATIONS FOR ZROW.
-  !            AND STORE DATA IN BUFFERS VIA SC2WRGFP.
-
-  IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
-
-    IF (LFPOSHOR) THEN
-      ! Corrections afer interpolations : 
-      CALL FPCORDYN(NFPBFOUT,IST,IEND,ZROW(:,:,JBLOC),NFPROMA)
-      ! Go to output geometry : 
-      CALL FPGEO(IST,IEND,NFPROMA,ZNORDL,ZNORDM,Z1SGM2,NFPBFOUT,ZROW(:,:,JBLOC),CDCONF)
-    ENDIF
-
-    SELECT CASE (CDCONF)
-    CASE ('I')
-      ! Store intermediate results
-      CALL SC2WRGFP(NFPROMA,NFPBFOUT,AFPBUF,NSTAAFPB(JBLOC),IST,IEND,ZROW(:,:,JBLOC))
-    CASE DEFAULT
-      ! Store current results
-      CALL SC2WRGFP(NFPROMA,NFPBFOUT,HFPBUF,NSTAHFPB(JBLOC),IST,IEND,ZROW(:,:,JBLOC))
-    END SELECT
-
-  ELSE
-
-    ! Overwrite constant fields with climatology : 
-    IF (NFPCLI > 0) THEN
-      CALL FPCLIPHY(NFPBFOUT,IST,IEND,NFPROMA,NRFPOS,PCLI=ZRFP,PROW=ZROW(:,:,JBLOC))
-    ENDIF
-
-    ! Compute pronostic fields : 
-    IF (LFPOSHOR) THEN
-      ! Compute fields that cannot be interpolated : 
-      LLINTER=NFPINPHY > 0
-      CALL FPNILPHY(NFPBFOUT,IST,IEND,NFPROMA,NFPVT0,LLINTER,PAUX=ZAUX, &
-       & PROW=ZROW(:,:,JBLOC))
-    ENDIF
-
-    ! Corrections after interpolations or climatology usage : 
-    IF (LFPOSHOR.OR.NFPCLI > 0) THEN
-      CALL FPCORPHY(JBLOC,IST,IEND,NFPROMA,NFPBFOUT,ZROW(:,:,JBLOC),NFPVT0,ZAUX,NRFPOS,&
-       & ZRFP,LLAUX)  
-    ENDIF
-
-    ! Go to output geometry
-    IF (LFPOSHOR) THEN
-      CALL FPGEO(IST,IEND,NFPROMA,ZNORDL,ZNORDM,Z1SGM2,NFPBFOUT,ZROW(:,:,JBLOC),CDCONF)
-    ENDIF
-
-    SELECT CASE (CDCONF)
-    CASE ('G')
-      ! Store auxilary results
-      CALL SC2WRGFP(NFPROMA,NFPBFOUT,GFPBUF,NSTAGFPB(JBLOC),IST,IEND,ZROW(:,:,JBLOC))
-    CASE DEFAULT
-      ! Store current results
-      CALL SC2WRGFP(NFPROMA,NFPBFOUT,HFPBUF,NSTAHFPB(JBLOC),IST,IEND,ZROW(:,:,JBLOC))
-    END SELECT 
-
-  ENDIF
-
-ENDDO
-
-!     ------------------------------------------------------------------
-
-!*       6. DEALLOCATIONS
-!           -------------
-
-IF (NFPDISTRIB>0) THEN
-  DEALLOCATE(ZROW)
-ELSE
-  DEALLOCATE(ZROW_DEP)
-  NULLIFY(ZROW)
 ENDIF
 
 CALL GSTATS(1911,1)

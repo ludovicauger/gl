@@ -1,4 +1,4 @@
-SUBROUTINE PREFPBIPOS(KBLOC,KFIELDS,CDCONF,PBUF,KSTABUF)
+SUBROUTINE PREFPBIPOS(KBLOC,KST,KEND,KFIELDS,CDCONF,PBUF)
 
 !**** *PREFPBIPOS*  - Prepare to fill biperiodicisation buffer (Aladin-Fullpos)
 
@@ -14,7 +14,9 @@ SUBROUTINE PREFPBIPOS(KBLOC,KFIELDS,CDCONF,PBUF,KSTABUF)
 
 !        EXPLICIT ARGUMENTS
 !        ------------------
-!        KBLOC   : block index
+!        KBLOC   : bloc number
+!        KST     : start index in row
+!        KEND    : end index in row
 !        KFIELDS : number of fields
 !        CDCONF  : Configuration of work
 !                 'A' : gridoint dynamic fields
@@ -23,7 +25,6 @@ SUBROUTINE PREFPBIPOS(KBLOC,KFIELDS,CDCONF,PBUF,KSTABUF)
 !                 'G' : auxilary surface fields
 !                 'P' : surface fields
 !        PBUF    : Input buffer
-!        KSTABUF : Start adress in input buffer
 
 !        IMPLICIT ARGUMENTS
 !        ------------------
@@ -53,19 +54,19 @@ SUBROUTINE PREFPBIPOS(KBLOC,KFIELDS,CDCONF,PBUF,KSTABUF)
 !      R. El Khatib : 03-04-17 Fullpos improvments
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib 31-Aug-2012 new E-zone management
+!      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PTRFPB2  , ONLY : NFPVT0
-USE YOMFPSC2 , ONLY : NFPROMA  ,NFPSTART ,NFPEND
+USE YOMFPSC2 , ONLY : NFPROMA
 USE YOMRFPDS , ONLY : NRFPOS
-USE YOMDFPB  , ONLY : HFPBUF   ,NSTAHFPB
-USE YOMRFPB  , ONLY : RFPBUF   ,NSTARFPB
-USE YOMPFPB  , ONLY : GFPBUF   ,NSTAGFPB
+USE YOMDFPB  , ONLY : HFPBUF
+USE YOMRFPB  , ONLY : RFPBUF
+USE YOMPFPB  , ONLY : GFPBUF
 USE YOMOMPDIST ,ONLY : GPP
-USE YOMFPC   , ONLY : NFPCLI
 USE PTRFP4   , ONLY : YRQGFP
 USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN  ,NFPTRDYN
 
@@ -73,20 +74,18 @@ USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN  ,NFPTRDYN
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KBLOC 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KBLOC
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KEND
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBUF(:) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBUF(:,:) 
 
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZAUX(NFPROMA,NFPVT0)   ! row of auxilary fields
-REAL(KIND=JPRB) :: ZCLI(NFPROMA,NRFPOS)   ! row of climatological fields
-REAL(KIND=JPRB) :: ZROW(NFPROMA,KFIELDS) ! row of post-processed fields
-REAL(KIND=JPRB) :: ZEGP(NFPROMA,KFIELDS) ! row of fields to biperiodicize
 
-INTEGER(KIND=JPIM) :: IEND, IST, JF, IPTR, IJ, JL, JI
+INTEGER(KIND=JPIM) :: JF, IPTR, IJ, JL, JI
 
 INTEGER(KIND=JPIM) :: ICOD(KFIELDS)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -95,17 +94,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "fpfillb.intfb.h"
-#include "sc2rdgfp.intfb.h"
-#include "sc2wrgfp.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PREFPBIPOS',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
-
-!     1. Preparations
-
-IST =NFPSTART(KBLOC)
-IEND=NFPEND  (KBLOC)
 
 !     2. Read input fields & fields codes
 
@@ -124,7 +116,7 @@ CASE ('A') ! Dynamics / gp fields
     ENDIF
   ENDDO
   IF (IPTR /= KFIELDS) CALL ABOR1('PREFPBIPOS : INTERNAL ERROR IN IPTR')
-  CALL SC2RDGFP(NFPROMA,KFIELDS,HFPBUF,NSTAHFPB(KBLOC),IST,IEND,ZROW)
+  CALL FPFILLB(KST,KEND,HFPBUF(:,:,KBLOC),ICOD,RFPBUF(:,:,KBLOC),ZAUX,CDCONF,KFIELDS,PBUF(:,:))
 
 CASE ('F') ! Dynamics / fitted fields
 
@@ -139,11 +131,7 @@ CASE ('F') ! Dynamics / fitted fields
     ENDIF
   ENDDO
   IF (IPTR /= KFIELDS) CALL ABOR1('PREFPBIPOS : INTERNAL ERROR IN IPTR')
-  DO JF=1,KFIELDS
-    DO JI=IST,IEND
-      ZROW(JI,JF)=GPP(JI,JF,KBLOC)
-    ENDDO
-  ENDDO
+  CALL FPFILLB(KST,KEND,GPP(:,:,KBLOC),ICOD,RFPBUF(:,:,KBLOC),ZAUX,CDCONF,KFIELDS,PBUF(:,:))
 
 CASE ('B') ! Dynamics / gp fields
 
@@ -156,47 +144,34 @@ CASE ('B') ! Dynamics / gp fields
     ENDDO
   ENDDO
   IF (IPTR /= KFIELDS) CALL ABOR1('PREFPBIPOS : INTERNAL ERROR IN IPTR')
-  CALL SC2RDGFP(NFPROMA,KFIELDS,HFPBUF,NSTAHFPB(KBLOC),IST,IEND,ZROW)
+  CALL FPFILLB(KST,KEND,HFPBUF(:,:,KBLOC),ICOD,RFPBUF(:,:,KBLOC),ZAUX,CDCONF,KFIELDS,PBUF(:,:))
 
 CASE ('G') ! Auxilary surface fields
     
   DO JF=1,KFIELDS
     ICOD(JF)=YRQGFP%ICOD(JF)
   ENDDO
-  CALL SC2RDGFP(NFPROMA,KFIELDS,GFPBUF,NSTAGFPB(KBLOC),IST,IEND,ZROW)
-
-  IF (NFPCLI > 0) THEN
-    CALL SC2RDGFP(NFPROMA,NRFPOS,RFPBUF,NSTARFPB(KBLOC),IST,IEND,ZCLI)
-  ENDIF
+  CALL FPFILLB(KST,KEND,GFPBUF(:,:,KBLOC),ICOD,RFPBUF(:,:,KBLOC),ZAUX,CDCONF,KFIELDS,PBUF(:,:))
 
 CASE ('P') ! Main surface fields
 
   DO JF=1,KFIELDS
     ICOD(JF)=YRQGFP%ICOD(JF)
   ENDDO
-  CALL SC2RDGFP(NFPROMA,KFIELDS,HFPBUF,NSTAHFPB(KBLOC),IST,IEND,ZROW)
-
-  IF (NFPCLI > 0) THEN
-    CALL SC2RDGFP(NFPROMA,NRFPOS,RFPBUF,NSTARFPB(KBLOC),IST,IEND,ZCLI)
-  ENDIF
-
   IF (NFPVT0 > 0) THEN
-    CALL SC2RDGFP(NFPROMA,NFPVT0,GFPBUF,NSTAGFPB(KBLOC),IST,IEND,ZAUX)
+    DO JF=1,NFPVT0
+      DO JI=KST,KEND
+        ZAUX(JI,JF)=GFPBUF(JI,JF,KBLOC)
+      ENDDO
+    ENDDO
   ENDIF
+  CALL FPFILLB(KST,KEND,HFPBUF(:,:,KBLOC),ICOD,RFPBUF(:,:,KBLOC),ZAUX,CDCONF,KFIELDS,PBUF(:,:))
 
 CASE DEFAULT
 
   CALL ABOR1('PREFPBIPOS : UNKNOWN CONFIGURATION')
 
 END SELECT
-
-!     3. Compute fields to biperiodicize
-
-CALL FPFILLB(IST,IEND,ZROW,ICOD,ZCLI,ZAUX,CDCONF,KFIELDS,ZEGP)
-
-!     4. Fill buffer with fields to biperiodicize
-
-CALL SC2WRGFP(NFPROMA,KFIELDS,PBUF,KSTABUF,IST,IEND,ZEGP)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PREFPBIPOS',1,ZHOOK_HANDLE)

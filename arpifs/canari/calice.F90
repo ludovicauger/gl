@@ -35,6 +35,7 @@ SUBROUTINE CALICE
 !*     01-08-07 R. El Khatib : Pruning options
 !*     04-08-04 F. Taillefer : on repasse en fichier points de grille
 !      R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
+!      P.Marguinaud : 18-Jun-2011 fix array bounds
 !****--------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -114,7 +115,7 @@ WRITE(NULOUT,'(/,'' --> alimentation par ecart-types''&
 DO JN = 1,IND
   IF (NAGDIO(1,JN) == MYPROC) THEN
     IOPROC=NAGDIO(1,JN)
-    CALL DIWRGRID_RECV(1,ZCH1(1,JN),JN,ZCH2(1,JN))
+    CALL DIWRGRID_RECV(1,ZCH1(:,JN),JN,ZCH2(:,JN))
     CALL FAIENC(IREP,NULASS,'S',ILEV(JN),CLTYP(JN),ZCH2(1,JN),.FALSE.)
   ENDIF
 ENDDO

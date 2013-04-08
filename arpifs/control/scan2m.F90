@@ -1,7 +1,7 @@
 #ifdef RS6K
 @PROCESS NOCHECK
 #endif
-SUBROUTINE SCAN2M(CDCONF, &
+SUBROUTINE SCAN2M(CDCONF,LD_TST_GPGFL, &
  & PGMV, PGMVS, PGFL, &
  & PSP_SB, PSP_SG, PSP_RR, PSP_CL, PSP_X2, PSP_CI, PSD_WS, PSD_VD, PSD_VX,&
  & PSD_VF, PSD_VV)
@@ -22,6 +22,7 @@ SUBROUTINE SCAN2M(CDCONF, &
 !     INPUT:
 !     ------
 !        CDCONF       : configuration of work (see doc.)
+!        LD_TST_GPGFL : if T, do timestepping on grid-point GFL.
 !        PSD_WS       : surface prognostic quantities over sea 
 !        PSD_VD       : (ECMWF) diagnostic fields
 
@@ -124,6 +125,7 @@ SUBROUTINE SCAN2M(CDCONF, &
 !   C. Soci  27-02-2012    : add Model orog and lsm for Mesan corr function
 !   U. Andrae (Apr 2012)   : add graupels (ZGT) in the call to capotx
 !   R. El Khatib 18-Jul-2012 Fullpos move away
+!   K. Yessad (Nov 2012): simplify testings.
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -131,7 +133,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN    ,ONLY : NULOUT 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS
 USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LIFSMIN  ,LSPRT    ,&
- & LELAM  ,LPC_FULL, LIFSTRAJ  ,LOBSREF, LOBSC1, LOBS
+ & LELAM  ,LIFSTRAJ  ,LOBSREF, LOBSC1, LOBS
 USE YOMCT3   , ONLY : NSTEP
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOT_CAP
 USE YOMDYN   , ONLY : NCURRENT_ITER
@@ -165,6 +167,7 @@ USE YOMCST   , ONLY : RG
 IMPLICIT NONE
 
 CHARACTER(LEN=9),INTENT(IN) :: CDCONF
+LOGICAL         ,INTENT(IN) :: LD_TST_GPGFL
 REAL(KIND=JPRB) ,INTENT(INOUT), TARGET :: PGMV(NPROMA,NFLEVG,NDIMGMV,NGPBLKS) 
 REAL(KIND=JPRB) ,INTENT(INOUT), TARGET :: PGMVS(NPROMA,NDIMGMVS,NGPBLKS) 
 REAL(KIND=JPRB) ,INTENT(INOUT), TARGET :: PGFL(NPROMA,NFLEVG,YGFL%NDIM,NGPBLKS) 
@@ -180,11 +183,11 @@ REAL(KIND=JPRB) ,INTENT(INOUT), TARGET :: PSD_VX(NPROMA,YSD_VXD%NDIM,NGPBLKS)
 REAL(KIND=JPRB) ,INTENT(INOUT), TARGET :: PSD_VF(NPROMA,YSD_VFD%NDIM,NGPBLKS)
 REAL(KIND=JPRB) ,INTENT(INOUT), TARGET :: PSD_VV(NPROMA,YSD_VVD%NDIM,NGPBLKS)
 
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB), POINTER :: ZGMV5(:,:,:,:)
 REAL(KIND=JPRB), POINTER :: ZGMV5S(:,:,:)
 REAL(KIND=JPRB), POINTER :: ZGFL5(:,:,:,:)
-
-!     ------------------------------------------------------------------
 
 REAL(KIND=JPRB),ALLOCATABLE :: ZUT(:,:),ZVT(:,:),ZTT(:,:),ZQT(:,:),ZLT(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZIT(:,:),ZRT(:,:),ZST(:,:),ZGT(:,:)
@@ -248,8 +251,8 @@ IF (CDCONF(3:3) == 'C' .OR. CDCONF(3:3) == 'D') THEN
 ENDIF
 
 !J--- Z fields used in minimisation sby forcing (below) and by COBSALL (later)----
-IF ( CDCONF(6:6) == 'V'.OR.CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'F' .OR. &
- &   ((LTRAJHR.AND.LTRAJHR_SURF).AND.LTRAJSAVE.AND.LREADGPTRAJ) ) THEN
+IF ( (CDCONF(6:6) == 'V'.OR.CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'F') .AND. &
+ &   (LTRAJHR.AND.LTRAJHR_SURF.AND.LTRAJSAVE.AND.LREADGPTRAJ) ) THEN
   IF(LIFSMIN) THEN
     ALLOCATE (ZGMV5(NPROMA,NFLEVG,YT5%NDIM,NGPBLKS))
     ALLOCATE (ZGMV5S(NPROMA,YT5%NDIMS,NGPBLKS))
@@ -258,42 +261,35 @@ IF ( CDCONF(6:6) == 'V'.OR.CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'F' .OR. &
   ENDIF
 ENDIF
 
-IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
+! Forcing surface fields with interpolated trajectory
+IF (LIFSMIN.AND.(LTRAJHR.AND.LTRAJHR_SURF).AND.LTRAJSAVE) THEN
 
-  ! Forcing surface fields with interpolated trajectory
+  ! k.y.: this block has been validated at least at ECMWF
+  !       and has to be checked by GMAP/PROC people for
+  !       MF applications validity.
 
-  IF (LIFSMIN.AND.(LTRAJHR.AND.LTRAJHR_SURF).AND.LTRAJSAVE) THEN
+  IST =1
+  IBLK=0
+  DO JKGLO=1,NGPTOT,NPROMA
+    IBLK=IBLK+1
+    IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+    CALL FORCE_SFC_TRAJ(NSTEP,IBLK,IST,IEND)
+  ENDDO
 
-    ! k.y.: this block has been validated at least at ECMWF
-    !       and has to be checked by GMAP/PROC people for
-    !       MF applications validity.
+ENDIF
 
-    IST =1
-    IBLK=0
-    DO JKGLO=1,NGPTOT,NPROMA
-      IBLK=IBLK+1
-      IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-      CALL FORCE_SFC_TRAJ(NSTEP,IBLK,IST,IEND)
-    ENDDO
+! Forcing upper air fields with interpolated trajectory in the case LREADGPTRAJ=T.
+IF (LIFSMIN.AND.(LTRAJHR.AND.LTRAJHR_ALTI).AND.LTRAJSAVE.AND.LREADGPTRAJ) THEN
 
-  ENDIF
+  DO JGFL=1,YGFL%NDIM5
+    IF (YGFLC(JGFL)%LTRAJIO) THEN
+      PGFL(:,:,YGFLC(JGFL)%MP,:)=ZGFL5(:,:,YGFLC(JGFL)%MP,:)
+    ENDIF
+  ENDDO
 
-  ! Forcing upper air fields with interpolated trajectory
-  !  in the case LREADGPTRAJ=T.
-
-  IF (LIFSMIN.AND.(LTRAJHR.AND.LTRAJHR_ALTI).AND.LTRAJSAVE.AND.LREADGPTRAJ) THEN
-
-    DO JGFL=1,YGFL%NDIM5
-      IF (YGFLC(JGFL)%LTRAJIO) THEN
-        PGFL(:,:,YGFLC(JGFL)%MP,:)=ZGFL5(:,:,YGFLC(JGFL)%MP,:)
-      ENDIF
-    ENDDO
-
-    WRITE(NULOUT,*) 'NORMS IN SCAN2M AFTER HR TRAJECTORY FORCING'
-    CALL SPNORM(0)
-    CALL GPNORM_GFL
-  ENDIF
-
+  WRITE(NULOUT,*) 'NORMS IN SCAN2M AFTER HR TRAJECTORY FORCING'
+  CALL SPNORM(0)
+  CALL GPNORM_GFL
 ENDIF
 
 !*       2.1  FORCE
@@ -346,18 +342,16 @@ ENDIF
 ! Store surface and grid-point trajectory
 ! ---------------------------------------
 
-IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
-  IF (LTRAJSAVE.AND.LTRAJCST) THEN
-!   This is a dirty fix.
-!   The trajectory should not contain any constants.
-    IST =1
-    IBLK=0
-    DO JKGLO=1,NGPTOT,NPROMA
-      IBLK=IBLK+1
-      IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-      CALL STORE_TRAJ_CST(NSTEP,IBLK,IST,IEND)
-    ENDDO
-  ENDIF
+IF (LTRAJSAVE.AND.LTRAJCST) THEN
+  ! This is a dirty fix.
+  ! The trajectory should not contain any constants.
+  IST =1
+  IBLK=0
+  DO JKGLO=1,NGPTOT,NPROMA
+    IBLK=IBLK+1
+    IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+    CALL STORE_TRAJ_CST(NSTEP,IBLK,IST,IEND)
+  ENDDO
 ENDIF
 
 IF (NCURRENT_ITER == 0) THEN
@@ -440,8 +434,8 @@ IF (LLCOBSALL) THEN
     & PSD_VF,PSD_VV,PSD_VD,PSD_WS,PSD_VX,LL_GP_DONE,LDAFTER_GP_MODEL=.TRUE.)  
 ENDIF
 
-IF ( CDCONF(6:6) == 'V'.OR.CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'F' .OR. &
- &   ((LTRAJHR.AND.LTRAJHR_SURF).AND.LTRAJSAVE.AND.LREADGPTRAJ) ) THEN
+IF ( (CDCONF(6:6) == 'V'.OR.CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'F') .AND. &
+ &   (LTRAJHR.AND.LTRAJHR_SURF.AND.LTRAJSAVE.AND.LREADGPTRAJ) ) THEN
   IF(LIFSMIN) THEN
     DEALLOCATE(ZGFL5,ZGMV5,ZGMV5S)
   ENDIF
@@ -658,26 +652,23 @@ CALL GSTATS(8,1)
 !*       8.    "TIME-STEPPING" FOR GRID-POINT GFL FIELDS
 !     ------------------------------------------------------------------
 
-IF (CDCONF(7:7) /= '0') THEN
-  IF((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
-    ! ??? Must it be done for the corrector of LPC_FULL ???
-    CALL GSTATS(1032,0)
+IF (LD_TST_GPGFL) THEN
+  CALL GSTATS(1032,0)
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JKGLO,ICEND,IBL,JGFL,JLEV,JL)
-    DO JKGLO=1,IGPCOMP,NPROMA
-      IBL=(JKGLO-1)/NPROMA+1
-      ICEND=MIN(NPROMA,IGPCOMP-JKGLO+1)
-      DO JGFL=1,YGFL%NUMFLDS
-        IF(YGFLC(JGFL)%LGP.AND.YGFLC(JGFL)%LT1) THEN
-          IF (YGFLC(JGFL)%NCOUPLING==0) THEN
-            PGFL(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL) = &
-             & GFLT1(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP1,IBL)
-          ENDIF
+  DO JKGLO=1,IGPCOMP,NPROMA
+    IBL=(JKGLO-1)/NPROMA+1
+    ICEND=MIN(NPROMA,IGPCOMP-JKGLO+1)
+    DO JGFL=1,YGFL%NUMFLDS
+      IF(YGFLC(JGFL)%LGP.AND.YGFLC(JGFL)%LT1) THEN
+        IF (YGFLC(JGFL)%NCOUPLING==0) THEN
+          PGFL(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL) = &
+           & GFLT1(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP1,IBL)
         ENDIF
-      ENDDO
+      ENDIF
     ENDDO
+  ENDDO
 !$OMP END PARALLEL DO
-    CALL GSTATS(1032,1)
-  ENDIF
+  CALL GSTATS(1032,1)
 ENDIF
 
 !     ------------------------------------------------------------------

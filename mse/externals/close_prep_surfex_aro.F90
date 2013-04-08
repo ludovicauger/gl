@@ -31,12 +31,13 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    03/2005
+!!      P.Marguinaud 11-0Ã9-2012 Handle LFMWRIT case
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_IO_SURF_ARO, ONLY : COUT, COUTFILE, MYPROC
+USE MODD_IO_SURF_ARO, ONLY : COUT, COUTFILE, MYPROC, LFMWRIT
 !
 IMPLICIT NONE
 !
@@ -56,7 +57,7 @@ INTEGER             ::IRESP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CLOSE_PREP_SURFEX_ARO',0,ZHOOK_HANDLE)
 IF (MYPROC == 1) THEN
-CALL FMCLOS(COUTFILE,'KEEP',COUT,IRESP)
+  IF (LFMWRIT) CALL FMCLOS(COUTFILE,'KEEP',COUT,IRESP)
 END IF
 !
 !

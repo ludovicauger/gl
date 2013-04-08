@@ -32,6 +32,7 @@
 !!
 !!    MODIFICATIONS
 !!    -------------
+!!      P.MARGUINAUD Fix uninitialized variable
 !!
 !----------------------------------------------------------------------------
 !
@@ -75,6 +76,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('WRITE_SURFT1_ARO',0,ZHOOK_HANDLE)
 !
+
+KRESP = 0
+
 IF (CMASK /= 'FULL  ')  THEN 
   GOTO 999
 ENDIF

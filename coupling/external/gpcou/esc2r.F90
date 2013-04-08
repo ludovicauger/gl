@@ -1,5 +1,5 @@
 SUBROUTINE ESC2R(KLON,KFLEV,KDIMCPL_GMV,KDIMCPL_GMVS,KDIMCPL_GFL,KTIMLEV, &
- & KSTAR2,KSTEP,KNETLS1,KEFRCL,LD1T,LDBIAS,LDESWLS,LDQCPL,LDTENC,LDALLTC,&
+ & KSTAR2,KSTEP,KNETLS1,KEFRCL,LDBIAS,LDESWLS,LDQCPL,LDTENC,LDALLTC,&
  & PTSTEP,PEWB1,PEWB2, &
  & PGMVCPL,PGMVSCPL,PGFLCPL,PGT3GMV,PGT3GMVS,PGT3GFL)
 
@@ -30,7 +30,6 @@ SUBROUTINE ESC2R(KLON,KFLEV,KDIMCPL_GMV,KDIMCPL_GMVS,KDIMCPL_GFL,KTIMLEV, &
 !        KNETLS1      : time step number of the first set of lateral boundary fields.
 !        KEFRCL       : frequency of updating the lateral boundary coupling fields.
 !                       The LBC fields will be updated every KEFRCL time steps.
-!        LD1T         : T if one instant; F if temporal interpolation between at least two instants.
 !        LDBIAS       : T if used in incremental DFI.
 !        LDESWLS      : controls the ordering of sets of LBC in PGMVCPL, PGMVSCPL and PGFLCPL.
 !                       For example, if there are two sets of LBC:
@@ -104,7 +103,6 @@ INTEGER(KIND=JPIM)      ,INTENT(IN)    :: KSTAR2
 INTEGER(KIND=JPIM)      ,INTENT(IN)    :: KSTEP
 INTEGER(KIND=JPIM)      ,INTENT(IN)    :: KNETLS1
 INTEGER(KIND=JPIM)      ,INTENT(IN)    :: KEFRCL
-LOGICAL                 ,INTENT(IN)    :: LD1T
 LOGICAL                 ,INTENT(IN)    :: LDBIAS
 LOGICAL                 ,INTENT(IN)    :: LDESWLS
 LOGICAL                 ,INTENT(IN)    :: LDQCPL
@@ -158,90 +156,72 @@ LLDOGFL=PRESENT(PGFLCPL).AND.PRESENT(PGT3GFL)
 !     1.2 Adresses of the coupling datasets
 !         ---------------------------------
 
-IF (LD1T) THEN
+IF (LDQCPL) THEN
+  ISWP0=1
+  ISWP1=2
+  ISWP2=3
+ELSE
   IF (LDESWLS) THEN
+    ISWAP1=2
     ISWAP2=1
   ELSE
+    ISWAP1=1
     ISWAP2=2
   ENDIF
-ELSE
-  IF (LDQCPL) THEN
-    ISWP0=1
-    ISWP1=2
-    ISWP2=3
-  ELSE
-    IF (LDESWLS) THEN
-      ISWAP1=2
-      ISWAP2=1
-    ELSE
-      ISWAP1=1
-      ISWAP2=2
-    ENDIF
-    ISWAP3=3
-  ENDIF
+  ISWAP3=3
 ENDIF
 
 !     1.3 Time management
 !         ---------------
 
-IF (.NOT.LD1T) THEN
-  IF (LDQCPL) THEN
-    IF (KTIMLEV == 0)THEN
-      ZWB2=PEWB2
-    ELSEIF(KTIMLEV == 1) THEN
-      IF (PTSTEP > 0.0_JPRB) THEN
-        ZWB2=PEWB2+1.0_JPRB
-      ELSE
-        ZWB2=PEWB2-1.0_JPRB
-      ENDIF
-    ELSEIF(KTIMLEV == 9) THEN
-      IF (KSTEP == KNETLS1) THEN
-        CALL ABOR1('ESC2R : ABOR1 CALLED: KSTEP == KNETLS1 and KTIMLEV == 9')
-      ELSEIF (PTSTEP > 0.0_JPRB) THEN
-        ZWB2=PEWB2-1.0_JPRB
-      ELSE
-        ZWB2=PEWB2+1.0_JPRB
-      ENDIF
+IF (LDQCPL) THEN
+  IF (KTIMLEV == 0)THEN
+    ZWB2=PEWB2
+  ELSEIF(KTIMLEV == 1) THEN
+    IF (PTSTEP > 0.0_JPRB) THEN
+      ZWB2=PEWB2+1.0_JPRB
+    ELSE
+      ZWB2=PEWB2-1.0_JPRB
     ENDIF
-    ZWB1=ZWB2**2
-    ZWB0=1.0_JPRB
-  ELSE
-    IF (KTIMLEV == 0) THEN
-      ZWB1=PEWB1
-      ZWB2=PEWB2
-      ZWB3=0.0_JPRB
-    ELSEIF(KTIMLEV == 1) THEN
-      IF (PTSTEP > 0.0_JPRB) THEN
-        ZINC=1.0_JPRB/REAL(KEFRCL,JPRB)
+  ELSEIF(KTIMLEV == 9) THEN
+    IF (KSTEP == KNETLS1) THEN
+      CALL ABOR1('ESC2R : ABOR1 CALLED: KSTEP == KNETLS1 and KTIMLEV == 9')
+    ELSEIF (PTSTEP > 0.0_JPRB) THEN
+      ZWB2=PEWB2-1.0_JPRB
+    ELSE
+      ZWB2=PEWB2+1.0_JPRB
+    ENDIF
+  ENDIF
+  ZWB1=ZWB2**2
+  ZWB0=1.0_JPRB
+ELSE
+  IF (KTIMLEV == 0) THEN
+    ZWB1=PEWB1
+    ZWB2=PEWB2
+    ZWB3=0.0_JPRB
+  ELSEIF(KTIMLEV == 1) THEN
+    IF (PTSTEP > 0.0_JPRB) THEN
+      ZINC=1.0_JPRB/REAL(KEFRCL,JPRB)
+    ELSE
+      ZINC=-1.0_JPRB/REAL(KEFRCL,JPRB)
+    ENDIF
+    IF (LDBIAS) THEN
+      !ms incremental DFI => extrapolation forward => ZINC vice versa
+      ZINC=-1.0_JPRB*ZINC
+    ENDIF
+    ZWB1=PEWB1-ZINC
+    ZWB2=PEWB2+ZINC
+    ZWB3=0.0_JPRB
+  ELSEIF(KTIMLEV == 9) THEN
+    IF (KSTEP == KSTAR2.OR.(KSTEP == KNETLS1.AND..NOT.LDALLTC)) THEN
+      CALL ABOR1('ESC2R : ABOR1 CALLED: should not be called with KTIMLEV == 9')
+    ELSEIF(PTSTEP > 0.0_JPRB) THEN
+      IF (KSTEP == KNETLS1) THEN
+        ZWB3=1.0_JPRB/REAL(KEFRCL,JPRB)
+        ZWB1=1.0_JPRB-ZWB3
+        ZWB2=0.0_JPRB
       ELSE
         ZINC=-1.0_JPRB/REAL(KEFRCL,JPRB)
-      ENDIF
-      IF (LDBIAS) THEN
-        !ms incremental DFI => extrapolation forward => ZINC vice versa
-        ZINC=-1.0_JPRB*ZINC
-      ENDIF
-      ZWB1=PEWB1-ZINC
-      ZWB2=PEWB2+ZINC
-      ZWB3=0.0_JPRB
-    ELSEIF(KTIMLEV == 9) THEN
-      IF (KSTEP == KSTAR2.OR.(KSTEP == KNETLS1.AND..NOT.LDALLTC)) THEN
-        CALL ABOR1('ESC2R : ABOR1 CALLED: should not be called with KTIMLEV == 9')
-      ELSEIF(PTSTEP > 0.0_JPRB) THEN
-        IF (KSTEP == KNETLS1) THEN
-          ZWB3=1.0_JPRB/REAL(KEFRCL,JPRB)
-          ZWB1=1.0_JPRB-ZWB3
-          ZWB2=0.0_JPRB
-        ELSE
-          ZINC=-1.0_JPRB/REAL(KEFRCL,JPRB)
-          IF (LDBIAS) THEN
-            ZINC=-ZINC
-          ENDIF
-          ZWB1=PEWB1-ZINC
-          ZWB2=PEWB2+ZINC
-          ZWB3=0.0_JPRB
-        ENDIF
-      ELSE
-        ZINC=1.0_JPRB/REAL(KEFRCL,JPRB)
         IF (LDBIAS) THEN
           ZINC=-ZINC
         ENDIF
@@ -249,6 +229,14 @@ IF (.NOT.LD1T) THEN
         ZWB2=PEWB2+ZINC
         ZWB3=0.0_JPRB
       ENDIF
+    ELSE
+      ZINC=1.0_JPRB/REAL(KEFRCL,JPRB)
+      IF (LDBIAS) THEN
+        ZINC=-ZINC
+      ENDIF
+      ZWB1=PEWB1-ZINC
+      ZWB2=PEWB2+ZINC
+      ZWB3=0.0_JPRB
     ENDIF
   ENDIF
 ENDIF
@@ -259,41 +247,33 @@ ENDIF
 !            --------------------------------
 
 IF (LLDOGMV) THEN
-  IF (LD1T) THEN
+  IF (LDQCPL) THEN
 !$OMP parallel
 !$OMP workshare
-    PGT3GMV(1:KLON,1:KFLEV,1:KDIMCPL_GMV)=PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWAP2)
+    PGT3GMV(1:KLON,1:KFLEV,1:KDIMCPL_GMV)= &
+     & ZWB0*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWP0)+ &
+     & ZWB1*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWP1)+ &
+     & ZWB2*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWP2)
 !$OMP end workshare nowait
 !$OMP end parallel
   ELSE
-    IF (LDQCPL) THEN
+    IF (LDTENC.AND.LDALLTC) THEN
 !$OMP parallel
 !$OMP workshare
       PGT3GMV(1:KLON,1:KFLEV,1:KDIMCPL_GMV)= &
-       & ZWB0*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWP0)+ &
-       & ZWB1*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWP1)+ &
-       & ZWB2*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWP2)
+       & ZWB1*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWAP1)+ &
+       & ZWB2*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWAP2)+ &
+       & ZWB3*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWAP3)
 !$OMP end workshare nowait
 !$OMP end parallel
     ELSE
-      IF (LDTENC.AND.LDALLTC) THEN
 !$OMP parallel
 !$OMP workshare
-        PGT3GMV(1:KLON,1:KFLEV,1:KDIMCPL_GMV)= &
-         & ZWB1*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWAP1)+ &
-         & ZWB2*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWAP2)+ &
-         & ZWB3*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWAP3)
+      PGT3GMV(1:KLON,1:KFLEV,1:KDIMCPL_GMV)= &
+       & ZWB1*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWAP1)+ &
+       & ZWB2*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWAP2)
 !$OMP end workshare nowait
 !$OMP end parallel
-      ELSE
-!$OMP parallel
-!$OMP workshare
-        PGT3GMV(1:KLON,1:KFLEV,1:KDIMCPL_GMV)= &
-         & ZWB1*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWAP1)+ &
-         & ZWB2*PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,ISWAP2)
-!$OMP end workshare nowait
-!$OMP end parallel
-      ENDIF
     ENDIF
   ENDIF
 ENDIF
@@ -304,41 +284,33 @@ ENDIF
 !            ---------------------------------
 
 IF (LLDOGMVS) THEN
-  IF (LD1T) THEN
+  IF (LDQCPL) THEN
 !$OMP parallel
 !$OMP workshare
-    PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)=PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWAP2)
+    PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)= &
+     & ZWB0*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWP0)+ &
+     & ZWB1*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWP1)+ &
+     & ZWB2*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWP2)
 !$OMP end workshare nowait
 !$OMP end parallel
-  ELSE 
-    IF (LDQCPL) THEN
+  ELSE
+    IF (LDTENC.AND.LDALLTC) THEN
 !$OMP parallel
 !$OMP workshare
       PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)= &
-       & ZWB0*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWP0)+ &
-       & ZWB1*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWP1)+ &
-       & ZWB2*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWP2)
+       & ZWB1*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWAP1)+ &
+       & ZWB2*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWAP2)+ &
+       & ZWB3*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWAP3)
 !$OMP end workshare nowait
 !$OMP end parallel
     ELSE
-      IF (LDTENC.AND.LDALLTC) THEN
 !$OMP parallel
 !$OMP workshare
-        PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)= &
-         & ZWB1*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWAP1)+ &
-         & ZWB2*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWAP2)+ &
-         & ZWB3*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWAP3)
+      PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)= &
+       & ZWB1*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWAP1)+ &
+       & ZWB2*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWAP2)
 !$OMP end workshare nowait
 !$OMP end parallel
-      ELSE
-!$OMP parallel
-!$OMP workshare
-        PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)= &
-         & ZWB1*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWAP1)+ &
-         & ZWB2*PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,ISWAP2)
-!$OMP end workshare nowait
-!$OMP end parallel
-      ENDIF
     ENDIF
   ENDIF
 ENDIF
@@ -349,41 +321,33 @@ ENDIF
 !            --------------------------------
 
 IF (LLDOGFL) THEN
-  IF (LD1T) THEN
+  IF (LDQCPL) THEN
 !$OMP parallel
 !$OMP workshare
-    PGT3GFL(1:KLON,1:KFLEV,1:KDIMCPL_GFL)=PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,ISWAP2)
+    PGT3GFL(1:KLON,1:KFLEV,1:KDIMCPL_GFL)= &
+     & ZWB0*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,ISWP0)+ &
+     & ZWB1*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,ISWP1)+ &
+     & ZWB2*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,ISWP2)
 !$OMP end workshare
 !$OMP end parallel
   ELSE
-    IF (LDQCPL) THEN
+    IF (LDTENC.AND.LDALLTC) THEN
 !$OMP parallel
 !$OMP workshare
       PGT3GFL(1:KLON,1:KFLEV,1:KDIMCPL_GFL)= &
-       & ZWB0*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,ISWP0)+ &
-       & ZWB1*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,ISWP1)+ &
-       & ZWB2*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,ISWP2)
+       & ZWB1*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,ISWAP1)+ &
+       & ZWB2*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,ISWAP2)+ &
+       & ZWB3*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,ISWAP3)
 !$OMP end workshare
 !$OMP end parallel
     ELSE
-      IF (LDTENC.AND.LDALLTC) THEN
 !$OMP parallel
 !$OMP workshare
-        PGT3GFL(1:KLON,1:KFLEV,1:KDIMCPL_GFL)= &
-         & ZWB1*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,ISWAP1)+ &
-         & ZWB2*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,ISWAP2)+ &
-         & ZWB3*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,ISWAP3)
+      PGT3GFL(1:KLON,1:KFLEV,1:KDIMCPL_GFL)= &
+       & ZWB1*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,ISWAP1)+ &
+       & ZWB2*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,ISWAP2)
 !$OMP end workshare
 !$OMP end parallel
-      ELSE
-!$OMP parallel
-!$OMP workshare
-        PGT3GFL(1:KLON,1:KFLEV,1:KDIMCPL_GFL)= &
-         & ZWB1*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,ISWAP1)+ &
-         & ZWB2*PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,ISWAP2)
-!$OMP end workshare
-!$OMP end parallel
-      ENDIF
     ENDIF
   ENDIF
 ENDIF

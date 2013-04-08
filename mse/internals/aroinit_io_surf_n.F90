@@ -32,6 +32,7 @@
 !!      Original    02/2004
 !!
 !!      11-2008  A.Alias Call to init_io_surf_fa_n added  for FA files
+!!      09-2012  P.Marguinaud : Cleaning
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -41,12 +42,8 @@ USE MODI_GET_SURF_MASK_n
 USE MODI_GET_TYPE_DIM_n
 USE MODI_INIT_IO_SURF_FA_n
 !
-USE MODD_IO_SURF_ARO, ONLY : COUT, NLUOUT,                  &
-         NMASK, CMASK, CSTORAGE_TYPE, CMODE,                &
-         NIU, NJU, NIB, NJB, NIE, NJE, CACTION, NMASDEV,    &
-         NEXTI, NEXTJ, NGPTOT, MYPROC, NPROC,               &
-         NGPTOTLS, NGPTOTMX, NPRCIDS, NTAG, NOFFSET,        &
-         CFILETYPE, NI, NJ, NBLOCK, NKPROMA
+USE MODD_IO_SURF_ARO, ONLY : NLUOUT, NMASK, CMASK, CSTORAGE_TYPE, &
+                           & CACTION, CFILETYPE, NKPROMA
 !
 !
 !
@@ -74,7 +71,6 @@ CACTION = HACTION
 !
 !*           initialisation of array dimensions
 ! 
-!CALL WHICHPROC(MYPROC)
 !
 !*           initialisation 1D physical dimension and mask
 ! 

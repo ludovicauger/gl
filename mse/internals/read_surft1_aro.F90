@@ -34,6 +34,7 @@
 !!    -------------
 !!
 !!      original          from READ_SURFT1_MNH                       10/2010
+!!      P.MARGUINAUD      Fix bug                                    09/2012
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -46,7 +47,8 @@ USE MODI_FMREAD
 USE MODD_IO_SURF_ARO,     ONLY : COUT, CFILE , CFILETYPE, NLUOUT,               &
                                &         NBLOCK, SURFEX_FIELD_BUF_ADD, MYPROC,  &
                                & SURFEX_FIELD_BUF_GET, SURFEX_MPI_XCHG,         &
-                               & SURFEX_FIELD_BUF_EXIST, YSURFEX_CACHE_IN
+                               & SURFEX_FIELD_BUF_EXIST, YSURFEX_CACHE_IN,      &
+                               & LFMREAD
 USE MODE_READ_SURF_FA
 !
 !
@@ -80,7 +82,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 IF (LHOOK) CALL DR_HOOK('READ_SURFT1_ARO',0,ZHOOK_HANDLE)
 
-LLNOREAD = NBLOCK > 1
+LLNOREAD = (NBLOCK > 1) .OR. (.NOT. LFMREAD)
 IF (.NOT.LLNOREAD) LLNOREAD = SURFEX_FIELD_BUF_EXIST(YSURFEX_CACHE_IN,HREC)
 
 IF (LLNOREAD) THEN

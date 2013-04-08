@@ -1,7 +1,7 @@
 !     ######spl
-      SUBROUTINE  ARO_TURB_MNH( KLON,KLEV,KKA,KKU,KKL,KRR,KRRL,KRRI,KSV, &
+      SUBROUTINE  ARO_TURB_MNH( KKA,KKU,KKL,KLON,KLEV,KRR,KRRL,KRRI,KSV, &
                 KTCOUNT, PTSTEP,                                      &
-                PZZ, PZZF,                                            &
+                PZZ, PZZF, PZZTOP,                                    &
                 PRHODJ, PTHVREF,PRHODREF,HINST_SFU,                   &
                 PSFTH,PSFRV,PSFSV,PSFU,PSFV,                          &
                 PPABSM,PUM,PVM,PWM,PTKEM,PEPSM,PSVM,PSRCM,            &
@@ -40,7 +40,7 @@
 !!    ------------------
 !!      Module MODD_PARAMETERS : contains declarations of parameter variables
 !!         JPHEXT       : Horizontal external points number
-!!         JPVEXT       : Vertical external points number
+!!         JPVEXT_TURB       : Vertical external points number
 !!      Module MODD_CST
 !!          XP00               ! Reference pressure
 !!          XRD                ! Gaz  constant for dry air
@@ -71,6 +71,7 @@ USE MODD_PARAMETERS
 
 !
 USE MODI_TURB
+USE MODI_ADD_BOUNDS
 !
 IMPLICIT NONE
 !
@@ -93,57 +94,58 @@ INTEGER,                  INTENT(IN)   :: KTCOUNT  ! Temporal loop counter
 REAL,                     INTENT(IN)   :: PTSTEP   ! Time step          
 !
 !
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PZZ     ! Height of layer boundaries 
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PZZF    ! Height of level
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PZZ     ! Height of layer boundaries 
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PZZF    ! Height of level
+REAL, DIMENSION(KLON),          INTENT(IN)   :: PZZTOP  ! Height of highest level
 
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PRHODJ  !Dry density * Jacobian
-REAL, DIMENSION(KLON,1,KLEV+2), INTENT(IN)     ::  PTHVREF   ! Virtual Potential
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(INOUT)   :: PRHODJ  !Dry density * Jacobian
+REAL, DIMENSION(KLON,1,KLEV), INTENT(INOUT)     ::  PTHVREF   ! Virtual Potential
                                         ! Temperature of the reference state
-REAL, DIMENSION(KLON,1,KLEV+2), INTENT(IN)     ::  PRHODREF  ! dry density of the 
+REAL, DIMENSION(KLON,1,KLEV), INTENT(INOUT)     ::  PRHODREF  ! dry density of the 
                                         ! reference state
 CHARACTER*1           , INTENT(IN)   ::  HINST_SFU    ! temporal location of the
                                                       ! surface friction flux
 !
-REAL, DIMENSION(KLON,1),   INTENT(IN)      ::  PSFTH,PSFRV   
+REAL, DIMENSION(KLON,1),   INTENT(INOUT)      ::  PSFTH,PSFRV   
 ! normal surface fluxes of theta and Rv 
-REAL, DIMENSION(KLON,1),   INTENT(IN)      ::   PSFU,PSFV
+REAL, DIMENSION(KLON,1),   INTENT(INOUT)      ::   PSFU,PSFV
 ! normal surface fluxes of (u,v) parallel to the orography 
-REAL, DIMENSION(KLON,1,KSV), INTENT(IN)      ::  PSFSV
+REAL, DIMENSION(KLON,1,KSV), INTENT(INOUT)      ::  PSFSV
 ! normal surface fluxes of Scalar var. 
 !
 !    prognostic variables at t- deltat
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN) ::  PPABSM      ! Pressure at time t-1
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN) ::  PUM,PVM,PWM ! wind components
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN) ::  PTKEM       ! TKE
-REAL, DIMENSION(0,0,0),   INTENT(IN) ::  PEPSM       ! dissipation of TKE
-REAL, DIMENSION(KLON,1,KLEV+2,KSV), INTENT(IN) ::  PSVM        ! passive scal. var.
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN) ::  PSRCM       ! Second-order flux
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(INOUT) ::  PPABSM      ! Pressure at time t-1
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(INOUT) ::  PUM,PVM,PWM ! wind components
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(INOUT) ::  PTKEM       ! TKE
+REAL, DIMENSION(0,0,0),   INTENT(INOUT) ::  PEPSM       ! dissipation of TKE
+REAL, DIMENSION(KLON,1,KLEV,KSV), INTENT(INOUT) ::  PSVM        ! passive scal. var.
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(INOUT) ::  PSRCM       ! Second-order flux
                       ! s'rc'/2Sigma_s2 at time t-1 multiplied by Lambda_3
 !
-REAL, DIMENSION(KLON,1,KLEV+2), INTENT(IN)   ::  PUT,PVT,PWT ! Wind  at t
+REAL, DIMENSION(KLON,1,KLEV), INTENT(INOUT)   ::  PUT,PVT,PWT ! Wind  at t
 !
 !   thermodynamical variables which are transformed in conservative var.
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(INOUT) ::  PTHM       ! pot. temp.
-REAL, DIMENSION(KLON,1,KLEV+2,KRR), INTENT(INOUT) ::  PRM         ! mixing ratio        
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(INOUT) ::  PTHM       ! pot. temp.
+REAL, DIMENSION(KLON,1,KLEV,KRR), INTENT(INOUT) ::  PRM         ! mixing ratio        
 !
 ! sources of momentum, conservative potential temperature, Turb. Kin. Energy, 
 ! TKE dissipation
-REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(INOUT) ::  PRUS,PRVS,PRWS,PRTHS,PRTKES
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(INOUT) ::  PRUS,PRVS,PRWS,PRTHS,PRTKES
 REAL, DIMENSION(0,0,0)        , INTENT(INOUT) ::PREPSS
 ! Source terms for all water kinds, PRRS(:,:,:,1) is used for the conservative
 ! mixing ratio
-REAL, DIMENSION(KLON,1,KLEV+2,KRR), INTENT(INOUT) ::  PRRS 
+REAL, DIMENSION(KLON,1,KLEV,KRR), INTENT(INOUT) ::  PRRS 
 ! Source terms for all passive scalar variables
-REAL, DIMENSION(KLON,1,KLEV+2,KSV), INTENT(INOUT) ::  PRSVS
+REAL, DIMENSION(KLON,1,KLEV,KSV), INTENT(INOUT) ::  PRSVS
 ! Sigma_s at time t+1 : square root of the variance of the deviation to the 
 ! saturation 
-REAL, DIMENSION(KLON,1,KLEV+2), INTENT(OUT)     ::  PSIGS
+REAL, DIMENSION(KLON,1,KLEV), INTENT(OUT)     ::  PSIGS
 REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PDRUS_TURB   ! evolution of rhoJ*U   by turbulence only
 REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PDRVS_TURB   ! evolution of rhoJ*V   by turbulence only 
 REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PDRTHLS_TURB ! evolution of rhoJ*thl by turbulence only
 REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PDRRTS_TURB  ! evolution of rhoJ*rt  by turbulence only
 REAL, DIMENSION(:,:,:,:), INTENT(OUT)   ::  PDRSVS_TURB  ! evolution of rhoJ*Sv  by turbulence only
-REAL, DIMENSION(:,:,:), INTENT(IN)      ::  PFLXZTHVMF 
+REAL, DIMENSION(:,:,:), INTENT(INOUT)      ::  PFLXZTHVMF 
 !
 LOGICAL , INTENT(IN)                            ::  OSUBG_COND   ! switch 
 !                                                !for SUBGrid CONDensation
@@ -162,7 +164,7 @@ INTEGER :: IKE           !
 INTEGER :: IKTB          !
 INTEGER :: IKTE          !
 INTEGER :: IKT           !
-INTEGER :: JL, JK
+INTEGER :: JL, JK, JLON
 !
 INTEGER ::II
 !
@@ -192,13 +194,13 @@ CHARACTER(LEN=4)   ::  HFMFILE      ! Name of the output
 CHARACTER(LEN=4)   ::  HLUOUT       ! Output-listing name for
                                     ! model n
 !
-REAL, DIMENSION(size(PRHODJ,1),1,size(PRHODJ,3))   :: ZDXX,ZDYY,ZDZZ,ZDZX,ZDZY
+REAL, DIMENSION(KLON,1,KLEV+2)   :: ZDXX,ZDYY,ZDZZ,ZDZX,ZDZY
                                         ! metric coefficients
-REAL, DIMENSION(size(PRHODJ,1),1)     ::  ZDIRCOSXW, ZDIRCOSYW, ZDIRCOSZW
+REAL, DIMENSION(KLON,1)     ::  ZDIRCOSXW, ZDIRCOSYW, ZDIRCOSZW
 ! Director Cosinus along x, y and z directions at surface w-point
-REAL, DIMENSION(size(PRHODJ,1),1)     ::  ZCOSSLOPE       ! cosinus of the angle
+REAL, DIMENSION(KLON,1)     ::  ZCOSSLOPE       ! cosinus of the angle
                                  ! between i and the slope vector
-REAL, DIMENSION(size(PRHODJ,1),1)     ::  ZSINSLOPE       ! sinus of the angle
+REAL, DIMENSION(KLON,1)     ::  ZSINSLOPE       ! sinus of the angle
                                  ! between i and the slope vector
 
 REAL,DIMENSION(KLON,1,KLEV+2)         :: ZCEI
@@ -206,7 +208,12 @@ REAL                                  :: ZCEI_MIN,ZCEI_MAX,ZCOEF_AMPL_SAT
 REAL, DIMENSION(:,:), ALLOCATABLE  :: ZBL_DEPTH, ZSBL_DEPTH
 REAL,DIMENSION(KLON,1,KLEV+2)         :: ZWTH       ! heat flux
 REAL,DIMENSION(KLON,1,KLEV+2)         :: ZWRC       ! cloud water flux
-REAL,DIMENSION(KLON,1,KLEV+2,KSV)     :: ZWSV       ! scalar flux
+REAL,DIMENSION(KLON,1,KLEV+2,KSV)     :: ZWSV,ZSVM,ZRSVS,ZDRSVS_TURB       ! scalar flux
+REAL,DIMENSION(KLON,1,KLEV+2)         :: ZZZ        ! Local value of PZZ
+REAL,DIMENSION(KLON,1,KLEV+2)         :: ZRHODJ,ZTHVREF,ZRHODREF,ZPABSM,ZUM&
+  &,ZVM,ZWM,ZTKEM,ZSRCM,ZUT,ZVT,ZWT,ZTHM,ZRUS,ZRVS,ZRWS,ZRTHS,ZRTKES,ZSIGS,&
+  &ZDRUS_TURB,ZDRVS_TURB,ZDRTHLS_TURB,ZFLXZTHVMF,ZDRRTS_TURB
+REAL,DIMENSION(KLON,1,KLEV+2,KRR)     :: ZRM,ZRRS
 !
 !  
 !------------------------------------------------------------------------------
@@ -220,11 +227,11 @@ IIB=1+JPHEXT
 IIE=SIZE(PZZ,1) - JPHEXT
 IJB=1+JPHEXT
 IJE=SIZE(PZZ,2) - JPHEXT
-IKTB=1+JPVEXT
-IKT=SIZE(PZZ,3)
-IKTE=IKT - JPVEXT
-IKB=KKA+JPVEXT*KKL
-IKE=KKU-JPVEXT*KKL
+IKTB=1+JPVEXT_TURB
+IKT=SIZE(PZZ,3)+2*JPVEXT_TURB
+IKTE=IKT - JPVEXT_TURB
+IKB=KKA+JPVEXT_TURB*KKL
+IKE=KKU-JPVEXT_TURB*KKL
 
 !
 !  
@@ -281,12 +288,27 @@ ZDZY(:,:,:)=0.
 ! tableau a recalculer a chaque pas de temps
 ! attention, ZDZZ est l'altitude entre deux niveaux (et pas l'�paisseur de la couche)
 
+!WRITE(20,*)'sous aro_turb_mnh PZZF', PZZF(1,1,58:60)
+!WRITE(20,*)'sous aro_turb_mnh PZZ', PZZ(1,1,58:60)
+
+
+
 DO JL = IIB,IIE
-   DO JK = IKTB , IKTE
-      ZDZZ(JL,1,JK)=PZZF(JL,1,JK)-PZZF(JL,1,JK-KKL)
+   DO JK = 2 , KLEV+1
+      ZZZ(JL,1,JK)=PZZ(JL,1,JK-1)
    ENDDO
-   ZDZZ(JL,1,KKU)=PZZF(JL,1,KKU)-PZZF(JL,1,KKU-KKL)
-   ZDZZ(JL,1,KKA)=-999.
+   ZZZ(JL,1,1) = PZZTOP(JL)
+   ZZZ(JL,1,KLEV+2) = 2*PZZ(JL,1,KLEV)-PZZ(JL,1,KLEV-1)
+ENDDO
+
+
+DO JL = IIB,IIE
+   DO JK = 2 , KLEV
+      ZDZZ(JL,1,JK)=PZZF(JL,1,JK-1)-PZZF(JL,1,JK)
+   ENDDO
+   ZDZZ(JL,1,1)=ZZZ(JL,1,KKU)-ZZZ(JL,1,IKE)
+   ZDZZ(JL,1,KLEV+2)=-999.
+   ZDZZ(JL,1,KLEV+1)=PZZF(JL,1,KLEV)-(1.5*ZZZ(JL,1,KLEV+1)-0.5*ZZZ(JL,1,KLEV))
 ENDDO
 
 ! tableaux qui devront etre initialis�s plus en amont dans Aladin s'il
@@ -298,12 +320,51 @@ ZDIRCOSZW(:,:)=1.
 ZCOSSLOPE(:,:)=1.
 ZSINSLOPE(:,:)=0.
 
-!
-!  
+
 !------------------------------------------------------------------------------
 !
 !
-!*       3.   MULTIPLICATION PAR RHODJ 
+!*       3.   Add 2*JPVEXT_TURB values on the vertical
+! 
+!
+CALL ADD_BOUNDS(1,KLON,KLEV,1,PRHODJ,ZRHODJ)
+CALL ADD_BOUNDS(1,KLON,KLEV,1,PTHVREF,ZTHVREF)
+CALL ADD_BOUNDS(1,KLON,KLEV,1,PRHODREF,ZRHODREF)
+CALL ADD_BOUNDS(1,KLON,KLEV,1,PPABSM,ZPABSM)
+CALL ADD_BOUNDS(1,KLON,KLEV,1,PUM,ZUM)
+CALL ADD_BOUNDS(1,KLON,KLEV,1,PVM,ZVM)
+CALL ADD_BOUNDS(1,KLON,KLEV,1,PWM,ZWM)
+CALL ADD_BOUNDS(1,KLON,KLEV,1,PTKEM,ZTKEM)
+CALL ADD_BOUNDS(1,KLON,KLEV,1,PSRCM,ZSRCM)
+ZSRCM(:,:,1)=0.
+ZSRCM(:,:,KLEV+2)=0.
+CALL ADD_BOUNDS(1,KLON,KLEV,1,PUT,ZUT)
+CALL ADD_BOUNDS(1,KLON,KLEV,1,PVT,ZVT)
+CALL ADD_BOUNDS(1,KLON,KLEV,1,PWT,ZWT)
+CALL ADD_BOUNDS(1,KLON,KLEV,1,PTHM,ZTHM)
+CALL ADD_BOUNDS(1,KLON,KLEV,1,PRUS,ZRUS)
+CALL ADD_BOUNDS(1,KLON,KLEV,1,PRVS,ZRVS)
+CALL ADD_BOUNDS(1,KLON,KLEV,1,PRWS,ZRWS)
+CALL ADD_BOUNDS(1,KLON,KLEV,1,PRTHS,ZRTHS)
+CALL ADD_BOUNDS(1,KLON,KLEV,1,PRTKES,ZRTKES)
+CALL ADD_BOUNDS(1,KLON,KLEV,1,PFLXZTHVMF,ZFLXZTHVMF)
+DO JRR=1,KRR
+  CALL ADD_BOUNDS(1,KLON,KLEV,1,PRM(:,:,:,JRR),ZRM(:,:,:,JRR))
+  CALL ADD_BOUNDS(1,KLON,KLEV,1,PRRS(:,:,:,JRR),ZRRS(:,:,:,JRR))
+!  ZRM(:,:,KKU,JRR)=0.
+!  ZRM(:,:,IKB,JRR)=0.
+ENDDO
+DO JSV=1,KSV
+  CALL ADD_BOUNDS(1,KLON,KLEV,1,PSVM(:,:,:,JSV),ZSVM(:,:,:,JSV))
+  CALL ADD_BOUNDS(1,KLON,KLEV,1,PRSVS(:,:,:,JSV),ZRSVS(:,:,:,JSV))
+ENDDO
+
+
+
+!------------------------------------------------------------------------------
+!
+!
+!*       4.   MULTIPLICATION PAR RHODJ 
 !             POUR OBTENIR LES TERMES SOURCES DE MESONH
 ! 
 !  	      -----------------------------------------------
@@ -315,19 +376,21 @@ ZSINSLOPE(:,:)=0.
 !        WRITE (15,*)'PRRS debut AC_TURB_MNH=',PRRS
 !        WRITE (15,*)'PRHODJ debut AC_TURB_MNH=',PRHODJ
 
-PRUS(:,:,:) = PRUS(:,:,:)*PRHODJ(:,:,:)
-PRVS(:,:,:) = PRVS(:,:,:)*PRHODJ(:,:,:)
-PRWS(:,:,:) = PRWS(:,:,:)*PRHODJ(:,:,:) 
-PRTHS(:,:,:) = PRTHS(:,:,:)*PRHODJ(:,:,:)
+
+
+ZRUS(:,:,:) = ZRUS(:,:,:)*ZRHODJ(:,:,:)
+ZRVS(:,:,:) = ZRVS(:,:,:)*ZRHODJ(:,:,:)
+ZRWS(:,:,:) = ZRWS(:,:,:)*ZRHODJ(:,:,:) 
+ZRTHS(:,:,:) = ZRTHS(:,:,:)*ZRHODJ(:,:,:)
 
 DO JRR=1,KRR
-  PRRS(:,:,:,JRR) = PRRS(:,:,:,JRR)*PRHODJ(:,:,:)
+  ZRRS(:,:,:,JRR) = ZRRS(:,:,:,JRR)*ZRHODJ(:,:,:)
 END DO
 DO JSV=1,SIZE(PRSVS,4)
-  PRSVS(:,:,:,JSV) = PRSVS(:,:,:,JSV)*PRHODJ(:,:,:)
+  ZRSVS(:,:,:,JSV) = ZRSVS(:,:,:,JSV)*ZRHODJ(:,:,:)
 END DO
 
-PRTKES(:,:,:)=PRTKES(:,:,:)*PRHODJ(:,:,:)
+ZRTKES(:,:,:)=ZRTKES(:,:,:)*ZRHODJ(:,:,:)
 
 !#cjfeIF (SIZE(PREPSS,1) /= 0) PREPSS(:,:,:) = PREPSS(:,:,:)*PRHODJ(:,:,:)
 
@@ -337,7 +400,7 @@ PRTKES(:,:,:)=PRTKES(:,:,:)*PRHODJ(:,:,:)
 !------------------------------------------------------------------------------
 !
 !
-!*       4.   APPEL DE LA TURBULENCE MESONH
+!*       5.   APPEL DE LA TURBULENCE MESONH
 ! 
 !  	      ---------------------------------   
 !pour AROME, on n'utilise pas les modifs de Mireille pour la turb au bord des nuages
@@ -346,22 +409,22 @@ ZCEI_MIN=0.0
 ZCEI=0.0
 ZCOEF_AMPL_SAT=0.0
  
-CALL TURB (KKA,KKU,KKL,IMI, KRR, KRRL, KRRI, HLBCX, HLBCY, ISPLIT,IMI, &
+CALL TURB (KLEV+2,1,KKL,IMI, KRR, KRRL, KRRI, HLBCX, HLBCY, ISPLIT,IMI, &
      OCLOSE_OUT,OTURB_FLX,OTURB_DIAG,OSUBG_COND,ORMC01,    &
      HTURBDIM,HTURBLEN,'NONE','NONE', HINST_SFU,ZIMPL,     &
      2*PTSTEP, 2*PTSTEP, 2*PTSTEP,                         &
-     HFMFILE,HLUOUT,ZDXX,ZDYY,ZDZZ,ZDZX,ZDZY,PZZ,          &
+     HFMFILE,HLUOUT,ZDXX,ZDYY,ZDZZ,ZDZX,ZDZY,ZZZ,          &
      ZDIRCOSXW,ZDIRCOSYW,ZDIRCOSZW,ZCOSSLOPE,ZSINSLOPE,    &
-     PRHODJ,PTHVREF,PRHODREF,                              &
+     ZRHODJ,ZTHVREF,ZRHODREF,                              &
      PSFTH,PSFRV,PSFSV,PSFU,PSFV,                          &
-     PPABSM,PUM,PVM,PWM,PTKEM,PSVM,PSRCM,                  &
+     ZPABSM,ZUM,ZVM,ZWM,ZTKEM,ZSVM,ZSRCM,                  &
      ZBL_DEPTH,ZSBL_DEPTH,                                 &
-     PUT,PVT,PWT,ZCEI,ZCEI_MIN,ZCEI_MAX,ZCOEF_AMPL_SAT,    &
-     PTHM,PRM, &
-     PRUS,PRVS,PRWS,PRTHS,PRRS,PRSVS,PRTKES,PSIGS,         &
-     PDRUS_TURB,PDRVS_TURB,                                &
-     PDRTHLS_TURB,PDRRTS_TURB,PDRSVS_TURB,                 &
-     PFLXZTHVMF,ZWTH,ZWRC,ZWSV                             )
+     ZUT,ZVT,ZWT,ZCEI,ZCEI_MIN,ZCEI_MAX,ZCOEF_AMPL_SAT,    &
+     ZTHM,ZRM, &
+     ZRUS,ZRVS,ZRWS,ZRTHS,ZRRS,ZRSVS,ZRTKES,ZSIGS,         &
+     ZDRUS_TURB,ZDRVS_TURB,                                &
+     ZDRTHLS_TURB,ZDRRTS_TURB,ZDRSVS_TURB,                 &
+     ZFLXZTHVMF,ZWTH,ZWRC,ZWSV                             )
 !
 !  
 !------------------------------------------------------------------------------
@@ -372,29 +435,49 @@ CALL TURB (KKA,KKU,KKL,IMI, KRR, KRRL, KRRI, HLBCX, HLBCY, ISPLIT,IMI, &
 ! 
 !  	      -----------------------------------------------
 
-PRUS(:,:,:) = PRUS(:,:,:)/PRHODJ(:,:,:)
-PRVS(:,:,:) = PRVS(:,:,:)/PRHODJ(:,:,:)
-PRWS(:,:,:) = PRWS(:,:,:)/PRHODJ(:,:,:) 
-PRTHS(:,:,:) = PRTHS(:,:,:)/PRHODJ(:,:,:)
-PDRUS_TURB(:,:,:)=PDRUS_TURB(:,:,:)/PRHODJ(:,:,:)
-PDRVS_TURB(:,:,:)=PDRVS_TURB(:,:,:)/PRHODJ(:,:,:)
-PDRTHLS_TURB(:,:,:)=PDRTHLS_TURB(:,:,:)/PRHODJ(:,:,:)
-PDRRTS_TURB(:,:,:)=PDRRTS_TURB(:,:,:)/PRHODJ(:,:,:)
+ZRUS(:,:,:) = ZRUS(:,:,:)/ZRHODJ(:,:,:)
+ZRVS(:,:,:) = ZRVS(:,:,:)/ZRHODJ(:,:,:)
+ZRTHS(:,:,:) = ZRTHS(:,:,:)/ZRHODJ(:,:,:)
+ZDRUS_TURB(:,:,:)=ZDRUS_TURB(:,:,:)/ZRHODJ(:,:,:)
+ZDRVS_TURB(:,:,:)=ZDRVS_TURB(:,:,:)/ZRHODJ(:,:,:)
+ZDRTHLS_TURB(:,:,:)=ZDRTHLS_TURB(:,:,:)/ZRHODJ(:,:,:)
+ZDRRTS_TURB(:,:,:)=ZDRRTS_TURB(:,:,:)/ZRHODJ(:,:,:)
 
 DO JRR=1,KRR
-  PRRS(:,:,:,JRR) = PRRS(:,:,:,JRR)/PRHODJ(:,:,:)
+  ZRRS(:,:,:,JRR) = ZRRS(:,:,:,JRR)/ZRHODJ(:,:,:)
 END DO
 
 IF (SIZE(PRSVS,4) /= 0) THEN
   DO JSV=1,SIZE(PRSVS,4)
-    PDRSVS_TURB(:,:,:,JSV) = PDRSVS_TURB(:,:,:,JSV)/PRHODJ(:,:,:) 
-    PRSVS(:,:,:,JSV) = PRSVS(:,:,:,JSV)/PRHODJ(:,:,:)
+    ZDRSVS_TURB(:,:,:,JSV) = ZDRSVS_TURB(:,:,:,JSV)/ZRHODJ(:,:,:) 
+    ZRSVS(:,:,:,JSV) = ZRSVS(:,:,:,JSV)/ZRHODJ(:,:,:)
   END DO
 ENDIF
 
-PRTKES(:,:,:)=PRTKES(:,:,:)/PRHODJ(:,:,:)
+ZRTKES(:,:,:)=ZRTKES(:,:,:)/ZRHODJ(:,:,:)
+
+CALL ADD_BOUNDS(1,KLON,KLEV,-1,PRUS,ZRUS)
+CALL ADD_BOUNDS(1,KLON,KLEV,-1,PRVS,ZRVS)
+CALL ADD_BOUNDS(1,KLON,KLEV,-1,PRWS,ZRWS)
+CALL ADD_BOUNDS(1,KLON,KLEV,-1,PRTHS,ZRTHS)
+CALL ADD_BOUNDS(1,KLON,KLEV,-1,PTHM,ZTHM)
+CALL ADD_BOUNDS(1,KLON,KLEV,-1,PDRUS_TURB,ZDRUS_TURB)
+CALL ADD_BOUNDS(1,KLON,KLEV,-1,PDRVS_TURB,ZDRVS_TURB)
+CALL ADD_BOUNDS(1,KLON,KLEV,-1,PDRTHLS_TURB,ZDRTHLS_TURB)
+CALL ADD_BOUNDS(1,KLON,KLEV,-1,PDRRTS_TURB,ZDRRTS_TURB)
+CALL ADD_BOUNDS(1,KLON,KLEV,-1,PSIGS,ZSIGS)
+CALL ADD_BOUNDS(1,KLON,KLEV,-1,PRTKES,ZRTKES)
+DO JRR=1,KRR
+  CALL ADD_BOUNDS(1,KLON,KLEV,-1,PRRS(:,:,:,JRR),ZRRS(:,:,:,JRR))
+  CALL ADD_BOUNDS(1,KLON,KLEV,-1,PRM(:,:,:,JRR),ZRM(:,:,:,JRR))
+ENDDO
+DO JSV=1,KSV
+  CALL ADD_BOUNDS(1,KLON,KLEV,-1,PDRSVS_TURB(:,:,:,JSV),ZDRSVS_TURB(:,:,:,JSV))
+  CALL ADD_BOUNDS(1,KLON,KLEV,-1,PRSVS(:,:,:,JSV),ZRSVS(:,:,:,JSV))
+ENDDO
 
 !#cjfeIF (SIZE(PREPSS,1) /= 0) PREPSS(:,:,:) = PREPSS(:,:,:)/PRHODJ(:,:,:)
+
 
 DEALLOCATE(ZBL_DEPTH)
 DEALLOCATE(ZSBL_DEPTH)

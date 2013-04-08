@@ -33,6 +33,8 @@ SUBROUTINE SCAN2M_HPOS(CDCONF,PFPBUF1)
 ! Modifications
 ! -------------
 !   original 18-Jul-2012 from SCAN2M
+!   R. El Khatib  04-Dec-2012 Fix bounds checking issues created by recent "cleanings"
+!      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -43,6 +45,8 @@ USE YOMCT0   , ONLY : NPROC    ,LELAM
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOT_CAP
 USE YOMFPG   , ONLY : LFPOSBUF
 USE YOMFPDIM , ONLY : NFPBFIN
+USE YOMDFPB  , ONLY : HFPBUF
+
 USE EINT_MOD , ONLY : YRFP
 USE SURFACE_FIELDS_MIX  , ONLY : &
  & SP_SB, SP_SG, SP_RR, SP_CI, SD_WS, SD_VD, SD_VX,&
@@ -62,10 +66,11 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZPARFP1(:)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTEGER(KIND=JPIM) :: IBL, ICEND, IOFF, IOFFBL, IPCT, JKGLO, JROF, IFPCOMP
+INTEGER(KIND=JPIM) :: IBL, ICEND, IOFF, IOFFBL, IPCT, JKGLO, JROF, IFPCOMP, IST
 INTEGER(KIND=JPIM) :: IDUMARR(2)
 
 LOGICAL :: LLINC
+LOGICAL :: LLCHECK_CLIM
 
 !     ------------------------------------------------------------------
 
@@ -89,6 +94,7 @@ IF (LHOOK) CALL DR_HOOK('SCAN2M_HPOS',0,ZHOOK_HANDLE)
 !*       1.1   INITIAL SETUP
 
 LLINC=.FALSE.
+LLCHECK_CLIM=(CDCONF=='P')
 
 ! Total number of grid points - ndglg*ndlon in global / ndguxg*ndlon in LAM
 ! used for model computations
@@ -116,11 +122,12 @@ DO JKGLO=1,IFPCOMP,NPROMA
   ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
   IBL=(JKGLO-1)/NPROMA+1
   IOFF=JKGLO
-  CALL HPOS(CDCONF,ICEND,JKGLO,YRGSGEOM(IBL),YROROG(IBL), &
+  IST=1
+  CALL HPOS(CDCONF,ICEND,JKGLO,YRGSGEOM(IBL),YROROG(IBL),LLCHECK_CLIM, &
    & SP_SB(:,:,:,IBL),SP_SG(:,:,IBL),SP_RR(:,:,IBL),SP_CI(:,:,IBL),&
    & SD_WS(:,:,IBL),SD_VD(:,:,IBL),SD_VX(:,:,IBL),SD_VF(:,:,IBL),SD_VV(:,:,IBL),&
    & SD_VP(:,:,IBL),SD_VA(:,:,IBL),SD_VC(:,:,IBL),SD_X2(:,:,IBL),&
-   & ZPARFP1,ZFPBUF1AUX)  
+   & ZPARFP1,ZFPBUF1AUX,HFPBUF(:,:,IBL))  
   IF (NFPBFIN > 0) THEN
     IF (YRFP%NSLWIDE > 0) THEN
       DO JROF=JKGLO,MIN(JKGLO-1+NPROMA,IFPCOMP)

@@ -105,7 +105,11 @@ IF (LHOOK) CALL DR_HOOK(CLIOPACK,0,ZHOOK_HANDLE)
 
 CALL GSTATS(11,0)
 
-! still unused letters: C,G,H,N,O,P,X
+! currently unused letters: C,E,G,H,K,M,N,O,P,U,X,Y,Z
+! CDCONF='V' should not be used too.
+IF (.NOT. ANY(SPREAD(CDCONF,1,13)==(/'A','B','D','F','I','J','L','Q','R','S','T','V','W'/))) &
+ & CALL ABOR1(' IOPACK: wrong value for CDCONF ')
+
 LLA  = CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'D'.OR.CDCONF == 'Q'
 LLB  = CDCONF == 'B'
 LLI  = CDCONF == 'I'
@@ -125,15 +129,15 @@ IF(NCONF/100 == 1) THEN
   NOUTTYPE=1
 ENDIF
 
-IF (LLT) THEN
-  CALL COPTRA(CDCONF)
-  IF (LELAM) CALL ECOPTRA(CDCONF)
-ENDIF
-
 !     ------------------------------------------------------------------
 
 !*       2.   READ TRAJECTORY.
 !             ----------------
+
+IF (LLT) THEN
+  CALL COPTRA(CDCONF)
+  IF (LELAM) CALL ECOPTRA(CDCONF)
+ENDIF
 
 IF(LLB) THEN
   IF (LL801.AND. NJROPT == 1) THEN
@@ -148,7 +152,10 @@ IF(LLB) THEN
     IF (LELAM) CALL ECOPTRA(CDCONF)
   ENDIF
 ENDIF
+
 IF(LLV) THEN
+  ! ky: seems obsolete, (E)COPTRA does not anything in this case.
+  CALL ABOR1(' IOPACK: obsolete configuration')
   IF((NCONF == 801).AND.(NJROPT == 1))THEN
     IF(.NOT. LTRREF) THEN
       CALL COPTRA(CDCONF)

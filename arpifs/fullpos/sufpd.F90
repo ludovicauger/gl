@@ -724,7 +724,7 @@ IF(LTRACEFP) THEN
     ELSE
       WRITE(UNIT=NULOUT,FMT='('' &
        & ( J CFPDOM      NLAT NLON   RLONC   RLATC      RDELX     RDELY     RFPMS)'')')  
-      WRITE(UNIT=NULOUT,FMT='('' ('',I2,1X,A9,2I5,2F8.2,3F10.2'')'')')&
+      WRITE(UNIT=NULOUT,FMT='('' ('',I2,1X,A10,2I5,2F8.2,3F10.2'')'')')&
        & (J,CFPDOM(J),NLAT(J),NLON(J),RLONC(J),RLATC(J),RDELX(J),RDELY(J),RFPMS(J),&
        & J=1,NFPDOM)  
     ENDIF

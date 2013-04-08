@@ -1,18 +1,15 @@
-      SUBROUTINE ARO_GROUND_PARAM( KBL, KGPCOMP, KLON, &
-           KST, KEND, KRR, KSW, KSV, KDGUNG, KDGUXG, KDLUNG, KDLUXG,&
-           LD_SURFEX_KFROM, LD_MPA, CCOUPLING, LDXFUMSE, &
-           KINDAT, PRHGMT, PTIMEC, PSOVR, PCOSDEL, PSINDEL, &
-           PINDX, PINDY, PUM, PVM, PTM, &
-           PQVM, PSVM, PCCO2, PRHODREF,  &
-           PPABSM, PSURF,PTSTEP, PZZ, PZS, PMU0,PMU0N, PLON, PGEMU, PSW_BANDS, &
-           PINPRR, PINPRS, PINPRG, &
-           PFRTHDS, PFRSOSCDS,PFRSODIDS, &
-           PCFAQ, PCFATH, PCFAU, PCFBQ,PCFBTH, PCFBU, PCFBV, &
-           PSFTH, PSFRV, PSFSV, PSFCO2, PSFU, PSFV, &
-           PDIR_ALB, PSCA_ALB, PEMIS, PTSRAD )
+SUBROUTINE ARO_GROUND_PARAM (KBL, KGPCOMP, KLON, KST, KEND, KSTEP, KRR, KSW, KSV, KDGUNG, &
+                           & KDGUXG, KDLUNG, KDLUXG, LD_SURFEX_KFROM, LD_MPA, CCOUPLING,  &
+                           & LDXFUMSE, KINDAT, PRHGMT, PTIMEC, PSOVR, PCOSDEL, PSINDEL,   &
+                           & PINDX, PINDY, PUM, PVM, PTM, PQVM, PSVM, PCCO2, PRHODREF,    &
+                           & PPABSM, PSURF, PTSTEP, PZZ, PZS, PZSEPS, PMU0,PMU0N, PLON,   &
+                           & PGEMU, PSW_BANDS, PINPRR, PINPRS, PINPRG, PFRTHDS, PFRSOSCDS,&
+                           & PFRSODIDS, PCFAQ, PCFATH, PCFAU, PCFBQ,PCFBTH, PCFBU, PCFBV, &
+                           & PSFTH, PSFRV, PSFSV, PSFCO2, PSFU, PSFV, PDIR_ALB, PSCA_ALB, &
+                           & PEMIS, PTSRAD )
 
-      USE PARKIND1, ONLY : JPRB, JPIM
-      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+USE PARKIND1, ONLY : JPRB, JPIM
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !****  *AC_GROUND_PARAM*  
 
@@ -59,6 +56,7 @@
 !       B. Decharme 12/10 bugfix Qair <0.0 and PMU0N added
 !       F. Bouyssel 05/11 Initialization of ZCFAQ
 !       A. Alias    05/11 threshold added for computation of ZQA
+!       P. Marguinaud 09/12 control threshold for orography; check SURFEX orography vs model
 
 
 !-------------------------------------------------------------------------------
@@ -69,7 +67,7 @@ USE MODD_CSTS,          ONLY : XP00, XCPD, XRD, XRV, XRHOLW, XDAY, XPI, XLVTT, X
 
 USE MODD_SURF_PAR,     ONLY :  XUNDEF
 
-USE MODD_IO_SURF_ARO,  ONLY : XLON0,XBETA,XRPK,LGAUSS
+USE MODD_IO_SURF_ARO,  ONLY : XLON0,XBETA,XRPK,LGAUSS,NLUOUT
 USE MODD_FROMMPA,      ONLY : LCARTESIAN_MSE, CPROGRAM_MSE,         &
                               CSV_MSE, NSV_CHEMBEG_MSE, NSV_CHEMEND_MSE,&
                               NSV_AERBEG_MSE, NSV_AEREND_MSE,       &
@@ -80,7 +78,7 @@ USE MODD_FROMMPA,      ONLY : LCARTESIAN_MSE, CPROGRAM_MSE,         &
                               LUSECHEM_MSE,              &
                               LCH_SURFACE_FLUX_MSE
 USE MODD_DST_SURF,     ONLY : XMOLARWEIGHT_DST
-USE MODD_SURF_ATM_n,   ONLY : CWATER, CTOWN, CNATURE, CSEA
+USE MODD_SURF_ATM_n,   ONLY : CWATER, CTOWN, CNATURE, CSEA, XSFXZS => XZS
 USE MODI_GET_SURF_VAR_n
 USE MODI_CORRECT_TIME_FLAKE
 USE MODI_CORRECT_TIME_ISBA
@@ -102,6 +100,7 @@ INTEGER(KIND=JPIM),          INTENT(IN):: KGPCOMP
 INTEGER(KIND=JPIM),          INTENT(IN):: KLON      ! horizontal dimension
 INTEGER(KIND=JPIM),          INTENT(IN):: KST       ! start of physical values
 INTEGER(KIND=JPIM),          INTENT(IN):: KEND      ! end of physical values
+INTEGER(KIND=JPIM),          INTENT(IN):: KSTEP
 INTEGER(KIND=JPIM),          INTENT(IN):: KRR       ! number of hydrometeors
 INTEGER(KIND=JPIM),          INTENT(IN):: KSW       ! number of solar spectral band
 INTEGER(KIND=JPIM),          INTENT(IN):: KSV       ! number of passive scalar
@@ -136,6 +135,7 @@ REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PSURF     ! surface pressur
 REAL(KIND=JPRB),                     INTENT(IN)   :: PTSTEP    ! time-step of atmospheric model
 REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PZZ       ! height of model intercouches
 REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PZS       ! orography (of atmospheric model) 
+REAL(KIND=JPRB),                     INTENT(IN)   :: PZSEPS    ! relative difference between model and SURFEX orography 
 REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PMU0      ! cos of zenithal angle at t
 REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PMU0N     ! cos of zenithal angle at t+dt
 REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PLON      ! longitude in radian (!! in MesoNH, angle are usually in degre)
@@ -228,7 +228,7 @@ CHARACTER(LEN=6),DIMENSION(:), ALLOCATABLE      :: YSV     ! used for chemistry
 !  ----------
 
 INTEGER :: JLAYER        ! loop counter
-INTEGER :: JSV,JI        ! loop counter
+INTEGER :: JSV,JI,II     ! loop counter
 INTEGER :: ILEN          ! horizontal dimension in usage for Surfex (ie : no useless extra-points)
 
 !* Other integer variables
@@ -256,8 +256,30 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ARO_GROUND_PARAM',0,ZHOOK_HANDLE)
 
+CALL GOTO_SURFEX(KBL,LD_SURFEX_KFROM)
 
-  CALL GOTO_SURFEX(KBL,LD_SURFEX_KFROM)
+IF ((KSTEP == 0) .AND. (PZSEPS >= 0)) THEN
+
+  IF (ANY ((ABS (PZS (KST:KEND) - XSFXZS (KST:KEND)) > &
+         &  PZSEPS * ABS (PZS (KST:KEND)))             &
+         & .AND. (XSFXZS (KST:KEND) > 0._JPRB))) THEN
+    
+    WRITE (NLUOUT, '("ARO_GROUND_PARAM: OROGRAPHY MISMATCH")')
+    WRITE (NLUOUT, '(5X,2A12)') 'MODEL', 'SURFEX'
+    II = 0
+    DO JI = KST, KEND
+      IF ((ABS (PZS (JI) - XSFXZS (JI)) > PZSEPS * ABS (PZS (JI))) &
+        & .AND. (XSFXZS (JI) > 0._JPRB)) THEN
+        WRITE (NLUOUT, '(I4," ",2E12.5)') JI, PZS (JI), XSFXZS (JI)
+        II = II + 1
+        IF (II > 10) EXIT
+      ENDIF
+    ENDDO
+    CALL FLUSH (NLUOUT)
+    CALL ABOR1 ('ARO_GROUND_PARAM: OROGRAPHY MISMATCH')
+  ENDIF
+
+ENDIF
 
 
 PSFTH    = 0.

@@ -58,7 +58,6 @@ USE YOMSPJB , ONLY : SP7VOR   ,SP7DIV   ,SP7T     ,SP7Q  , SP7SP, SP7UB, SP7VB
 USE YOMLAP   , ONLY : MYMS
 USE YEMLAP   , ONLY : NCPL4M   ,RLEPINM  ,NESM0    ,NPME
 USE YOMVAR   , ONLY : NSIM4D   ,NDIAG
-USE YOMVRTL  , ONLY : L801TL
 USE YOMLCZ   , ONLY : LOCNORM  ,COENEWQTERM
 USE YOMMP    , ONLY : MYLEVS   ,NPSP
 USE YEMCOSJR , ONLY : FUVB
@@ -112,28 +111,15 @@ ZSPUB(:)   =SPUB(:)
 ZSPVB(:)   =SPVB(:)
 IF (NPSP == 1) ZSPSP(:)=SPSP(:)
 
-!                          compute dX - Xfcast - Xref
-!                       This only works at the end of the integration,
-!                       because spvor has not been touched since cnt3tl.
-IF (L801TL) THEN
-  SPVOR(:,:)=SP5VOR(:,:)-SP7VOR(:,:)+SPVOR(:,:)
-  SPDIV(:,:)=SP5DIV(:,:)-SP7DIV(:,:)+SPDIV(:,:)
-  SPT(:,:)  =SP5T(:,:)  -SP7T(:,:)  +SPT(:,:)
-  SPQ(:,:)  =SP5Q(:,:)  -SP7Q(:,:)  +SPQ(:,:)
-  SPUB(:)   =SP5UB(:)   -SP7UB(:)   +SPUB(:)
-  SPVB(:)   =SP5VB(:)   -SP7VB(:)   +SPVB(:)
-  IF (NPSP==1) SPSP(:)=SP5SP(:)-SP7SP(:)+SPSP(:)
+!                          compute X - Xref (works at any time)
+SPVOR(:,:)=SP5VOR(:,:)-SP7VOR(:,:)
+SPDIV(:,:)=SP5DIV(:,:)-SP7DIV(:,:)
+SPT(:,:)  =SP5T(:,:)  -SP7T(:,:)
+SPQ(:,:)  =SP5Q(:,:)  -SP7Q(:,:)
+SPUB(:)   =SP5UB(:)   -SP7UB(:)
+SPVB(:)   =SP5VB(:)   -SP7VB(:)
+IF (NPSP == 1) SPSP(:)=SP5SP(:)-SP7SP(:)
 
-!                          or, compute X - Xref (works at any time)
-ELSE
-  SPVOR(:,:)=SP5VOR(:,:)-SP7VOR(:,:)
-  SPDIV(:,:)=SP5DIV(:,:)-SP7DIV(:,:)
-  SPT(:,:)  =SP5T(:,:)  -SP7T(:,:)
-  SPQ(:,:)  =SP5Q(:,:)  -SP7Q(:,:)
-  SPUB(:)   =SP5UB(:)   -SP7UB(:)
-  SPVB(:)   =SP5VB(:)   -SP7VB(:)
-  IF (NPSP == 1) SPSP(:)=SP5SP(:)-SP7SP(:)
-ENDIF
 !                  Mask Operator
 IF(LOCNORM) THEN
   CALL STEPO  ('0K0000000')

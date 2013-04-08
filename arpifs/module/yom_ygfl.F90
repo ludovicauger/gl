@@ -112,9 +112,13 @@ TYPE(TYPE_GFL_COMP),POINTER  :: YR          => NULL() ! Rain
 TYPE(TYPE_GFL_COMP),POINTER  :: YG          => NULL() ! Graupel
 TYPE(TYPE_GFL_COMP),POINTER  :: YH          => NULL() ! Hail
 TYPE(TYPE_GFL_COMP),POINTER  :: YTKE        => NULL() ! Turbulent Kinetic Energy
+TYPE(TYPE_GFL_COMP),POINTER  :: YTTE        => NULL() ! Turbulent Total Energy
 TYPE(TYPE_GFL_COMP),POINTER  :: YA          => NULL() ! Cloud fraction
 TYPE(TYPE_GFL_COMP),POINTER  :: YO3         => NULL() ! Ozone
 TYPE(TYPE_GFL_COMP),POINTER  :: YSRC        => NULL() ! Second-order flux for AROME s'rc'/2Sigma_s2 multiplied by Lambda_3
+TYPE(TYPE_GFL_COMP),POINTER  :: YMXL        => NULL() ! Prognostic mixing length
+TYPE(TYPE_GFL_COMP),POINTER  :: YSCC2       => NULL() ! Saturation deficit^2 for Tompkins
+TYPE(TYPE_GFL_COMP),POINTER  :: YGCCA       => NULL() ! Skewness for Tompkins
 TYPE(TYPE_GFL_COMP),POINTER  :: YCPF        => NULL() ! Convective precipitation flux
 TYPE(TYPE_GFL_COMP),POINTER  :: YSPF        => NULL() ! Stratiform precipitation flux
 TYPE(TYPE_GFL_COMP),POINTER  :: YCVGQ       => NULL() ! Moisture Convergence for french physics
@@ -170,11 +174,15 @@ TYPE(TYPE_GFL_NAML)  :: YR_NL                 ! Rain
 TYPE(TYPE_GFL_NAML)  :: YG_NL                 ! Graupels
 TYPE(TYPE_GFL_NAML)  :: YH_NL                 ! Hail
 TYPE(TYPE_GFL_NAML)  :: YTKE_NL               ! Turbulent Kinetic Energy
+TYPE(TYPE_GFL_NAML)  :: YTTE_NL               ! Turbulent Total Energy
 TYPE(TYPE_GFL_NAML)  :: YA_NL                 ! Cloud fraction
 TYPE(TYPE_GFL_NAML)  :: YO3_NL                ! Ozone
 TYPE(TYPE_GFL_NAML)  :: YSRC_NL               ! Second-order flux for AROME
                                               ! s'rc'/2Sigma_s2
                                               ! multiplied by Lambda_3
+TYPE(TYPE_GFL_NAML)  :: YMXL_NL               ! Prognostic mixing length
+TYPE(TYPE_GFL_NAML)  :: YSCC2_NL              ! Saturation deficit^2 for Tompkins
+TYPE(TYPE_GFL_NAML)  :: YGCCA_NL              ! Skewness for Tompkins
 TYPE(TYPE_GFL_NAML)  :: YCPF_NL               ! Convective precipitation flux
 TYPE(TYPE_GFL_NAML)  :: YSPF_NL               ! Stratiform precipitation flux
 TYPE(TYPE_GFL_NAML)  :: YCVGQ_NL              ! Moisture Convergence for french physics
@@ -278,9 +286,13 @@ TYPE TYPE_YOM_YGFL
   TYPE(TYPE_GFL_COMP),POINTER  :: YG          => NULL()
   TYPE(TYPE_GFL_COMP),POINTER  :: YH          => NULL()
   TYPE(TYPE_GFL_COMP),POINTER  :: YTKE        => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YTTE        => NULL()
   TYPE(TYPE_GFL_COMP),POINTER  :: YA          => NULL()
   TYPE(TYPE_GFL_COMP),POINTER  :: YO3         => NULL()
   TYPE(TYPE_GFL_COMP),POINTER  :: YSRC        => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YMXL        => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YSCC2       => NULL()
+  TYPE(TYPE_GFL_COMP),POINTER  :: YGCCA       => NULL()
   TYPE(TYPE_GFL_COMP),POINTER  :: YCPF        => NULL()
   TYPE(TYPE_GFL_COMP),POINTER  :: YSPF        => NULL()
   TYPE(TYPE_GFL_COMP),POINTER  :: YCVGQ       => NULL()
@@ -378,9 +390,13 @@ SUBROUTINE SET_YOM_YGFL(T)
   YG          => T%YG
   YH          => T%YH
   YTKE        => T%YTKE
+  YTTE        => T%YTTE
   YA          => T%YA
   YO3         => T%YO3
   YSRC        => T%YSRC
+  YMXL        => T%YMXL
+  YSCC2       => T%YSCC2
+  YGCCA       => T%YGCCA
   YCPF        => T%YCPF
   YSPF        => T%YSPF
   YCVGQ       => T%YCVGQ
@@ -467,9 +483,13 @@ SUBROUTINE SAVE_YOM_YGFL(T)
   T%YG          => YG
   T%YH          => YH
   T%YTKE        => YTKE
+  T%YTTE        => YTTE
   T%YA          => YA
   T%YO3         => YO3
   T%YSRC        => YSRC
+  T%YMXL        => YMXL
+  T%YSCC2       => YSCC2
+  T%YGCCA       => YGCCA
   T%YCPF        => YCPF
   T%YSPF        => YSPF
   T%YCVGQ       => YCVGQ

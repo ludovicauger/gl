@@ -328,7 +328,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZTAU(:,:,:), ZRADCLDLEV(:,:,:)
 INTEGER(KIND=JPIM) :: ILEN,IOBSTYPE,ICDTYP,ICDTYP_TOVS,ICDTYP_LIMB,IGRP,IMXBDY,&
  & ISELE,IVNM,IVNM2,IBODY,&
  & ISERIES,ISATID,ICOEF,&
- & IDFS,ISENSOR,IS,INFO(1),IRET,ISUR_M,ICHAN,ICHANSURF,&
+ & IDFS,ISENSOR,INFO(1),IRET,ISUR_M,ICHAN,ICHANSURF,&
  & IMXCOUNT,ITSLOT,ISENSOR_GETDB,IDF,JPROF
 CHARACTER (LEN = 6) ::  CLGET(2),CLPUT(2)
 CHARACTER (LEN = 3) ::  CLPP
@@ -529,7 +529,9 @@ IF (KHORIZ > 1) THEN
    & ZXYB5_2D,&
    & YDGOM)
 
-  ROBHDR(JOBS,MDB_OROGRAPHY) = ZOROG5_2D(JOBS,1)/RG
+  DO JOBS = 1, ILEN
+    ROBHDR(JOBS,MDB_OROGRAPHY) = ZOROG5_2D(JOBS,1)/RG
+  ENDDO
   ZOROG5(:) = ZOROG5_2D(:,1)
 
 ELSE
@@ -1324,37 +1326,38 @@ IF(LLRAD1C) THEN
     ENDIF
 
 !*          7.2.8 Estimation of Jacobian peak level
+    IF (LECMWF) THEN
+      IF(                              & 
+       &  ISENSOR == MSENSOR_AIRS  .OR. & 
+       &  ISENSOR == MSENSOR_IASI  .OR. & 
+       &  ISENSOR == MSENSOR_AMSUA .OR. & 
+       &  ISENSOR == MSENSOR_AMSUB .OR. & 
+       &  ISENSOR == MSENSOR_HIRS  .OR. & 
+       &  ISENSOR == MSENSOR_MHS        & 
+       &                                 ) THEN
+        DO JOBS = 1,ILEN
+          CALL JACOBIAN_PEAK(ISENSOR, IMXBDY,&
+           & NINT(ZVPOBS(JOBS,:)),NFLEVG,                        &
+           & ZTAU(JOBS,:,1:NFLEVG),    &
+           & ZPRESF5(JOBS,:), ZPEAKP(JOBS,:,:), IPEAKL(JOBS,:,:) )
 
-    IF(                              & 
-     &  ISENSOR == MSENSOR_AIRS  .OR. & 
-     &  ISENSOR == MSENSOR_IASI  .OR. & 
-     &  ISENSOR == MSENSOR_AMSUA .OR. & 
-     &  ISENSOR == MSENSOR_AMSUB .OR. & 
-     &  ISENSOR == MSENSOR_HIRS  .OR. & 
-     &  ISENSOR == MSENSOR_MHS        & 
-     &                                 ) THEN
-      DO JOBS = 1,ILEN
-        CALL JACOBIAN_PEAK(ISENSOR, IMXBDY,&
-         & NINT(ZVPOBS(JOBS,:)),NFLEVG,                        &
-         & ZTAU(JOBS,:,1:NFLEVG),    &
-         & ZPRESF5(JOBS,:), ZPEAKP(JOBS,:,:), IPEAKL(JOBS,:,:) )
+        ENDDO
+        ICOUNT(1:ILEN) = 0
+        DO IBODY=1,MLNKH2B(ILEN+1)-1
+          JOBS = MBODYJOBS(IBODY)
+          IF(ROBODY(IBODY,MDBVNM) == NVNUMB(50)) THEN             ! Radiance datum
+            ZOBSV=ROBODY(IBODY,MDBVAR)
+            IF(ZOBSV /= RMDI) THEN
+              ICOUNT(JOBS)=ICOUNT(JOBS)+1
 
-      ENDDO
-      ICOUNT(1:ILEN) = 0
-      DO IBODY=1,MLNKH2B(ILEN+1)-1
-        JOBS = MBODYJOBS(IBODY)
-        IF(ROBODY(IBODY,MDBVNM) == NVNUMB(50)) THEN             ! Radiance datum
-          ZOBSV=ROBODY(IBODY,MDBVAR)
-          IF(ZOBSV /= RMDI) THEN
-            ICOUNT(JOBS)=ICOUNT(JOBS)+1
-
-            SATBODY(IBODY,MDB_JACOBIAN_PEAK)=ZPEAKP(JOBS,ICOUNT(JOBS),1)                                   
-            SATBODY(IBODY,MDB_JACOBIAN_PEAKL)=IPEAKL(JOBS,ICOUNT(JOBS),1)
-            SATBODY(IBODY,MDB_JACOBIAN_HPEAK)=ZPEAKP(JOBS,ICOUNT(JOBS),2)
-            SATBODY(IBODY,MDB_JACOBIAN_HPEAKL)=IPEAKL(JOBS,ICOUNT(JOBS),2)    
+              SATBODY(IBODY,MDB_JACOBIAN_PEAK)=ZPEAKP(JOBS,ICOUNT(JOBS),1)                                   
+              SATBODY(IBODY,MDB_JACOBIAN_PEAKL)=IPEAKL(JOBS,ICOUNT(JOBS),1)
+              SATBODY(IBODY,MDB_JACOBIAN_HPEAK)=ZPEAKP(JOBS,ICOUNT(JOBS),2)
+              SATBODY(IBODY,MDB_JACOBIAN_HPEAKL)=IPEAKL(JOBS,ICOUNT(JOBS),2)    
+            ENDIF
           ENDIF
-        ENDIF
-      ENDDO
+        ENDDO
+      ENDIF
     ENDIF
 
     IF (      LDYN_EMIS(ISENSOR) .OR. LDYN_TSKIN(ISENSOR) &
@@ -1676,36 +1679,38 @@ IF(LLRAD1C) THEN
 
 !*          7.2.8 Estimation of Jacobian peak level 
 
-    IF(                              & 
-     &  ISENSOR == MSENSOR_AIRS  .OR. & 
-     &  ISENSOR == MSENSOR_IASI  .OR. & 
-     &  ISENSOR == MSENSOR_AMSUA .OR. & 
-     &  ISENSOR == MSENSOR_AMSUB .OR. & 
-     &  ISENSOR == MSENSOR_MHS   .OR. & 
-     &  ISENSOR == MSENSOR_HIRS       & 
-     &                                 ) THEN
-      DO JOBS = 1,ILEN
-        CALL JACOBIAN_PEAK(ISENSOR, IMXBDY,&
-         & NINT(ZVPOBS(JOBS,:)),NFLEVG,&
-         & ZTAU(JOBS,:,1:NFLEVG), &
-         & ZPRESF5(JOBS,:), ZPEAKP(JOBS,:,:), IPEAKL(JOBS,:,:) )
-      ENDDO
+    IF (LECMWF) THEN
+      IF(                              & 
+       &  ISENSOR == MSENSOR_AIRS  .OR. & 
+       &  ISENSOR == MSENSOR_IASI  .OR. & 
+       &  ISENSOR == MSENSOR_AMSUA .OR. & 
+       &  ISENSOR == MSENSOR_AMSUB .OR. & 
+       &  ISENSOR == MSENSOR_MHS   .OR. & 
+       &  ISENSOR == MSENSOR_HIRS       & 
+       &                                 ) THEN
+        DO JOBS = 1,ILEN
+          CALL JACOBIAN_PEAK(ISENSOR, IMXBDY,&
+           & NINT(ZVPOBS(JOBS,:)),NFLEVG,&
+           & ZTAU(JOBS,:,1:NFLEVG), &
+           & ZPRESF5(JOBS,:), ZPEAKP(JOBS,:,:), IPEAKL(JOBS,:,:) )
+        ENDDO
 
-      ICOUNT(1:ILEN) = 0
-      DO IBODY=1,MLNKH2B(ILEN+1)-1
-        JOBS = MBODYJOBS(IBODY)
-        IF(ROBODY(IBODY,MDBVNM) == NVNUMB(50)) THEN             ! Radiance datum
-          ZOBSV=ROBODY(IBODY,MDBVAR)
-          IF(ZOBSV /= RMDI) THEN
-            ICOUNT(JOBS)=ICOUNT(JOBS)+1
+        ICOUNT(1:ILEN) = 0
+        DO IBODY=1,MLNKH2B(ILEN+1)-1
+          JOBS = MBODYJOBS(IBODY)
+          IF(ROBODY(IBODY,MDBVNM) == NVNUMB(50)) THEN             ! Radiance datum
+            ZOBSV=ROBODY(IBODY,MDBVAR)
+            IF(ZOBSV /= RMDI) THEN
+              ICOUNT(JOBS)=ICOUNT(JOBS)+1
 
-            SATBODY(IBODY,MDB_JACOBIAN_PEAK)=ZPEAKP(JOBS,ICOUNT(JOBS),1)
-            SATBODY(IBODY,MDB_JACOBIAN_PEAKL)=IPEAKL(JOBS,ICOUNT(JOBS),1)
-            SATBODY(IBODY,MDB_JACOBIAN_HPEAK)=ZPEAKP(JOBS,ICOUNT(JOBS),2)
-            SATBODY(IBODY,MDB_JACOBIAN_HPEAKL)=IPEAKL(JOBS,ICOUNT(JOBS),2)    
+              SATBODY(IBODY,MDB_JACOBIAN_PEAK)=ZPEAKP(JOBS,ICOUNT(JOBS),1)
+              SATBODY(IBODY,MDB_JACOBIAN_PEAKL)=IPEAKL(JOBS,ICOUNT(JOBS),1)
+              SATBODY(IBODY,MDB_JACOBIAN_HPEAK)=ZPEAKP(JOBS,ICOUNT(JOBS),2)
+              SATBODY(IBODY,MDB_JACOBIAN_HPEAKL)=IPEAKL(JOBS,ICOUNT(JOBS),2)    
+            ENDIF
           ENDIF
-        ENDIF
-      ENDDO
+        ENDDO
+      ENDIF
     ENDIF
 
 

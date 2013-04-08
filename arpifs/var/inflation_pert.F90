@@ -45,17 +45,20 @@ SUBROUTINE INFLATION_PERT
 !     --------------
 !        Original    : 24-Nov-2010 Adapt rdfpinc into inflation_pert
 !        L. Berre    : 07-Jun-2011 Cleaning and regionalize inflation
+!        P. Marguinaud :  Dec-2012 Replace suspqlim by part1 and part2 
+!        L. Berre    : 19-Dec-2012 Set LLCOR=F to circumvent suspqlim_part2
+!                      (because suspqlim_part2 looks suspicious for ensMean) 
 !     -------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   
-USE YOMCT0   , ONLY : LSPRT, LELAM, LINFLP9, LINFLF1, LECMWF
+USE YOMCT0   , ONLY : LSPRT, LINFLP9, LINFLF1, LECMWF
 USE YOMDIM   , ONLY : NFLEVG, NPROMA, NFLSUR, NSPEC2, NS3D, NS2D  
-USE YOMSP    , ONLY : SPA3, SPA2, SPT, SPQ, SPSP, SPOR
+USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPOR
 USE YOMGFL   , ONLY : GFL
 USE YOM_YGFL , ONLY : YGFL, YGFLC, YQ
-USE YOMGEM   , ONLY : YRVAB, NGPTOT
+USE YOMGEM   , ONLY : NGPTOT
 USE YOMMP    , ONLY : NPSP, MYPROC, NBSETLEV, NBSETSP
 USE YOMVAR   , ONLY : LWRIBVEC, MBGVEC
 USE YOMJG    , ONLY : JB_STRUCT
@@ -66,21 +69,19 @@ USE YOMCST   , ONLY : RPI
 !   ---------------------------------------------------------------------------
 IMPLICIT NONE
 
-REAL(KIND=JPRB) :: ZFTDAT(NSPEC2)
-REAL(KIND=JPRB), ALLOCATABLE :: ZSQOLD(:,:), ZZSQOLD(:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZSTREF(:), ZSQREF(:), ZFQDAT(:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZDTREF(:), ZDQREF(:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZSPGP0(:), ZTMIN(:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZAPA3(:,:,:,:), ZAPA2(:,:,:), ZAPA2R(:,:,:),&
                             & ZAVGPA3(:,:,:), ZAVGPA2(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPOR(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGP3(:,:,:,:,:), ZGP2(:,:,:,:)
+REAL(KIND=JPRB), POINTER     :: ZSQOLD(:,:)
 
-INTEGER(KIND=JPIM) ::  ILEVI, JJLEV, JLEV, IOMASTER, JSP, &
+INTEGER(KIND=JPIM) ::  JLEV, IOMASTER, JSP, &
  &                     jmember, JFIELD, IPTJB, JPT, IGPBLKS, IG, &
  &                     INLATBAND, JLATBAND, INFIELD
-INTEGER(KIND=JPIM) ::  JSTGLO, ICEND, IBL, JL
+INTEGER(KIND=JPIM) :: JSTGLO, ICEND, IBL, JL
 INTEGER(KIND=JPIM) :: JGFL
+INTEGER(KIND=JPIM) :: ILEVIG, ILEVIG1, ILEVIL1
+LOGICAL            :: LLEVIL1
 INTEGER(KIND=JPIM), ALLOCATABLE :: IVSETSC2(:)
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZLATM(:)
@@ -90,8 +91,6 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZWEIGHT_NOET(:), ZWEIGHT_TROP(:), ZWEIGHT_SOET(:
 INTEGER(KIND=JPIM) ::  JLAT
 
 LOGICAL :: LLCOR, LLSPRT
-REAL(KIND=JPRB) :: ZPREF, ZPTEST
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB), ALLOCATABLE :: ZINFLAT_MEAN(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZINFLAT_BAND_VOR(:,:),ZINFLAT_VOR(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZINFLAT_BAND_T(:,:),  ZINFLAT_T(:,:,:)
@@ -106,21 +105,27 @@ INTERFACE
 #include "inv_trans.h"
 END INTERFACE
 
-#include "esperee.intfb.h"
 #include "gpnorm3.intfb.h"
 #include "specrt.intfb.h"
-#include "speree.intfb.h"
 #include "spnorm.intfb.h"
 #include "sugpqlim.intfb.h"
-#include "suspqlim.intfb.h"
+#include "suspqlim_part1.intfb.h"
+#include "suspqlim_part2.intfb.h"
 #include "readvec.intfb.h"
 #include "wrmlpp.intfb.h"
 #include "ppclose.intfb.h"
 #include "ppflush.intfb.h"
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('INFLATION_PERT',0,ZHOOK_HANDLE)
-LLCOR=.NOT.YQ%LGP .AND..NOT.LECMWF
+!
+! LLCOR is now forced to false in any case,
+! in order to circumvent problems with suspqlim_part2
+! for ensemble_mean
+LLCOR=.FALSE.
+!LLCOR=.NOT.YQ%LGP .AND..NOT.LECMWF 
 
 WRITE(NULOUT,*)'BEING IN INFLATION_PERT'
 
@@ -147,26 +152,12 @@ ENDDO
 
 IF(LLCOR) THEN
 
-!*    1.1 COMPUTE THE CRITICAL LEVEL TO APPLY Q CORRECTION
+!*    COMPUTE THE CRITICAL LEVEL TO APPLY Q CORRECTION
 
-  ILEVI=0
-  ZPTEST=30000._JPRB
-  ZPREF=100000._JPRB
+  ILEVIG=0
+  CALL SUSPQLIM_PART1 (100000._JPRB, 30000._JPRB, ILEVIG, &
+                     & ILEVIG1, ILEVIL1, LLEVIL1, ZSQOLD)
 
-  DO JLEV=0,NFLEVG
-    IF((YRVAB%VAH(JLEV)+YRVAB%VBH(JLEV)*ZPREF) <= ZPTEST) THEN
-      ILEVI=ILEVI+1
-    ENDIF
-  ENDDO
-
-  WRITE(NULOUT,*) 'INFLATION_PERT: ILEVI = ', ILEVI
-
-!*    1.2 SAVE INITIAL HUMIDITY ARRAY
-
-  ALLOCATE(ZSQOLD(ILEVI+1,NSPEC2))
-  DO JLEV=1,ILEVI+1
-    ZSQOLD(JLEV,:)=SPQ(JLEV,:)
-  ENDDO
 ENDIF
 
 !*    1.3 Convert FG-HR TV to T if necessary.
@@ -573,63 +564,8 @@ LSPRT=.FALSE.
 
 IF (YQ%LGP) THEN
   CALL SUGPQLIM
-ELSE
-
-!*    4.2   OVERWRITE ZSQREF BY THE HUMIDITY INCREMENT AT LEVEL I.
-!*          ZSQREF CONTAINS NOW THE CORRECTION TERM
-!*          ZSTREF CONTAINS THE REFERENCE LEVEL TEMPERATURE
-
-  IF (LLCOR) THEN
-    ALLOCATE(ZSTREF(NSPEC2))
-    ALLOCATE(ZSQREF(NSPEC2))
-  
-    ALLOCATE(ZSPGP0(NGPTOT))
-    ALLOCATE(ZDTREF(NGPTOT))
-    ALLOCATE(ZDQREF(NGPTOT))
-
-    ZSTREF(:)=SPT(ILEVI+1,:)
-    ZSQREF(:)=SPQ(ILEVI+1,:)-ZSQOLD(ILEVI+1,:)
-
-    IF (LELAM) THEN
-      CALL ESPEREE(1,1,SPSP,ZSPGP0)
-      CALL ESPEREE(1,1,ZSTREF,ZDTREF)
-      CALL ESPEREE(1,1,ZSQREF,ZDQREF)
-    ELSE
-      CALL SPEREE(1,1,SPSP,ZSPGP0)
-      CALL SPEREE(1,1,ZSTREF,ZDTREF)
-      CALL SPEREE(1,1,ZSQREF,ZDQREF)
-    ENDIF
-
-    DEALLOCATE(ZSQREF)
-    DEALLOCATE(ZSTREF)
-    ALLOCATE(ZFQDAT(NSPEC2))
-    ALLOCATE(ZZSQOLD(NSPEC2))
-    ALLOCATE(ZTMIN(NGPTOT))
-
-!* ATTENTION la boucle doit etre dans ce sens !!!
-    DO JLEV=NFLEVG,1,-1
-      ZFTDAT(:)=SPT(JLEV,:)
-      ZFQDAT(:)=SPQ(JLEV,:)
-      JJLEV = MIN(JLEV, ILEVI+1)
-      ZZSQOLD(:)=ZSQOLD(JJLEV,:)
-
-!*    4.3   Modify spectral q so that RH is between 0 and 1 (+ smoothing above 375).
-        
-      IF (.NOT. LELAM) THEN
-        CALL SUSPQLIM(ZFTDAT,ZFQDAT,ZSPGP0,ZDQREF,&
-         & ZDTREF,ZZSQOLD,JLEV,ILEVI,ZTMIN)  
-        SPQ(JLEV,:)=ZFQDAT(:)
-      ENDIF
-    ENDDO
-
-    DEALLOCATE(ZFQDAT)
-    DEALLOCATE(ZSPGP0)
-    DEALLOCATE(ZDQREF)
-    DEALLOCATE(ZDTREF)
-    DEALLOCATE(ZZSQOLD)
-    DEALLOCATE(ZSQOLD)
-    DEALLOCATE(ZTMIN)
-  ENDIF
+ELSEIF (LLCOR) THEN
+  CALL SUSPQLIM_PART2 (ILEVIG, ILEVIG1, ILEVIL1, LLEVIL1, ZSQOLD)
 ENDIF
 
 !*    4.4   Convert to RT from T, if necessary.

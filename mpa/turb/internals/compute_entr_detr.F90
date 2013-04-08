@@ -44,6 +44,8 @@
 !!      S. Riette april 2011 : ice added, protection against zero divide by Yves Bouteloup
 !!                             protection against too big ZPART_DRY, interface modified
 !!      S. Riette Jan 2012: support for both order of vertical levels
+!!      P.Marguinaud Jun 2012: fix uninitialized variable
+!!      P.Marguinaud Nov 2012: fix gfortran bug
 !! --------------------------------------------------------------------------
 !
 !*      0. DECLARATIONS
@@ -175,6 +177,7 @@ REAL     :: ZRVORD       ! RV/RD
   ZRC_ORD=0.
   ZPART_DRY=1.
   GTEST_LOCAL_LCL=.FALSE.
+  GTEST_LOCAL_LCL2=.FALSE.
   ZDZ_HALF(:) = (PZZ(:,KK+KKL)-PZZ(:,KK))/2.
   ZDZ_STOP(:) = ZDZ_HALF(:)
 
@@ -318,6 +321,10 @@ REAL     :: ZRVORD       ! RV/RD
               (0.5*( ZCOTHVU_MINUS_HALF - ZCOEFF_MINUS_HALF)*ZDZ_HALF(:) &
                 - ZTHV_MINUS_HALF + ZTHV_UP_F1(:) ) 
  
+#ifdef GFORTRAN_BUG55214
+  ZBUO_INTEG=0.
+  ZW2_HALF=0.
+#endif
   WHERE ((OTEST).AND.(.NOT.OTESTLCL))
      PENTR=0.
      PDETR=0.
@@ -351,6 +358,9 @@ REAL     :: ZRVORD       ! RV/RD
                 PTHVM(:,KK) + ZTHV_UP(:) ) 
 
  IF(KK*KKL<(KKE-KKL)*KKL) THEN !Computation only if we are strictly below KKE-KKL
+#ifdef GFORTRAN_BUG55214
+   ZCOEFF_QSAT=0.
+#endif
    WHERE ((((ZRCMIX_F2(:)+ZRIMIX_F2(:)>0.).AND.(ZRCMIX(:)+ZRIMIX(:)<=0.)).AND.(.NOT.OTESTLCL)).AND.(.NOT.GTEST_LOCAL_LCL(:)))
      ! If rc and/or ri is found between mass level KK and flux level KK+KKL
      ! a part of dry entrainment is defined

@@ -1,4 +1,4 @@
-SUBROUTINE SCAN2MAD(CDCONF)
+SUBROUTINE SCAN2MAD(CDCONF,LD_TST_GPGFL)
 
 !**** *SCAN2MAD* - Grid-point space computations (adjoint)
 
@@ -9,8 +9,10 @@ SUBROUTINE SCAN2MAD(CDCONF)
 !     ----------
 !        *CALL* *SCAN2MAD(....)
 
-!        Explicit arguments :  CDCONF - configuration of work (see doc.)
+!        Explicit arguments :
 !        --------------------
+!        CDCONF       : configuration of work (see doc.)
+!        LD_TST_GPGFL : if T, do timestepping on grid-point GFL.
 
 !        Implicit arguments :  None.
 !        --------------------
@@ -69,7 +71,7 @@ USE YOEPHY, ONLY: LEPHYS
 USE YOMDYNDIFF, ONLY : LGRADSP
 USE GOM_MOD    , ONLY : GOM
 USE YOMECTAB   , ONLY : YECVAR
-USE YOMVRTL   , ONLY : l801TL, LIDMODEL
+USE YOMVRTL   , ONLY : LIDMODEL
 USE SURFACE_FIELDS_MIX, ONLY : SD_VD
 USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_GRID
 
@@ -78,11 +80,12 @@ USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_GRID
 IMPLICIT NONE
 
 CHARACTER(LEN=9), INTENT(IN) :: CDCONF
+LOGICAL         , INTENT(IN) :: LD_TST_GPGFL
 
 !    -------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IBL, ICEND, IEND,ICSTA,IOFF,JKGLO,IST
-INTEGER(KIND=JPIM) :: JGFL, JROF, JLEV
+INTEGER(KIND=JPIM) :: JGFL
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -141,7 +144,7 @@ ENDIF
 !*       8.    "TIME-STEPPING" FOR GRID-POINT GFL FIELDS
 !     ------------------------------------------------------------------
 
-IF (CDCONF(7:7) /= '0') THEN
+IF (LD_TST_GPGFL) THEN
   CALL GSTATS(1044,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JKGLO,IBL,JGFL)
   DO JKGLO=1,NGPTOT,NPROMA
@@ -173,7 +176,7 @@ DO JKGLO=1,NGPTOT,NPROMA
   GMVS(:,1:YT0%NDIMS,IBL)=0.0_JPRB
   DO JGFL=1,YGFL%NUMFLDS
     IF(YGFLC(JGFL)%LT1) THEN
-      IF (LTESTADJM .AND. YGFLC(JGFL)%LGP .AND. CDCONF(7:7) == '0') THEN
+      IF (LTESTADJM .AND. YGFLC(JGFL)%LGP .AND. .NOT.LD_TST_GPGFL) THEN
         ! GR: in test of adjoint we start from a non-zero state so
         ! we must avoid zeroing if there was no swapping to GFLT1 before...      
         ! to be cleaned...
@@ -278,27 +281,7 @@ ENDIF
 
 CALL GSTATS(35,1)
 
-!*       3.3 SETTING SENSITIVITY TO Q TO ZERO WHEN Q IS VERY SMALL
-!             (to avoid spurious sensitivities to Q)
-
-IF (L801TL) THEN
-!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JKGLO,IBL,IST,IEND)
-  DO JKGLO=1,NGPTOT,NPROMA
-    IBL=(JKGLO-1)/NPROMA+1
-    IST =1
-    IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-    DO JLEV=1,NFLEVG
-      DO JROF=IST,IEND
-        IF (GFL5(JROF,JLEV,YQ%MP5,IBL) < 0.0001_JPRB) THEN
-          GFL(JROF,JLEV,YQ%MP,IBL) = 0.0_JPRB
-        ENDIF
-      ENDDO
-    ENDDO
-  ENDDO
-!$OMP END PARALLEL DO
-ENDIF
-
-!*       3.x IDENTITY MODEL
+!*       3.3 IDENTITY MODEL
 IF(CDCONF(3:3) /= '0')THEN
   IF (LIDMODEL .AND. CDCONF(6:6) == 'V') THEN
     GMV(:,:,1:YT0%NDIM,:) = GMV_DEPART(:,:,1:YT0%NDIM,:)

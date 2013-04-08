@@ -27,22 +27,22 @@ SUBROUTINE SUJBWAVGEN
 !       E.Holm    : 2007-12-14  Add to FQSIGMA interface (T^b, rh^b) and
 !                               change from rh to (q/q_s)_unbal. Simplify
 !                               retaining in-memory version only.
-!	H.Varella : 2010-04-20  Lines 516 and 549 commented to avoid the
-!				problem of unassociated SPJB%SP1D field
-!        May-2011  H.Varella :  Optimization of the reading cost and introduction
+!       H.Varella : May 2011   Optimization of the reading cost and introduction
 !                               of the LJBWFDMEM option to manage memory
-!        Jan-2012  H.Varella :  LJBWHYB option to calculate hybrid perturbations
-!     ------------------------------------------------------------------
+!       H.Varella : Jan 2012   LJBWHYB option to calculate hybrid perturbations
+!       H.Varella : July 2012  Introduction of the LFEMARSF_RAW key to read/write
+!                              raw files (that minimize the read/write cost)
+!     --------------------------------------------------------------------------
 
-USE PARKIND1,   ONLY : JPIM, JPRB
+USE PARKIND1,   ONLY : JPIM,   JPRB
 USE YOMHOOK,    ONLY : LHOOK,  DR_HOOK
 USE YOMLUN,     ONLY : NULOUT, NULERR
-USE YOMLAP,     ONLY : NASM0, NSPINDXG, MYMS
+USE YOMLAP,     ONLY : NASM0,  NSPINDXG, MYMS
 USE YOMDIM,     ONLY : NFLEVL, NSMAX, NSPEC2, NFLSUR, NSPEC2G, NFLEVG, NPROMA, NUMP
 USE YOMGEM,     ONLY : NGPTOT
 USE YOMSPJB,    ONLY : SP7A3, SP7A2
 USE YOMJG,      ONLY : JB_STRUCT, TYPE_JBCHVAR
-USE YOMCVA,     ONLY : NVA3D, NVA2D
+USE YOMCVA,     ONLY : NVA3D    ,NVA2D
 USE YOMCT0,     ONLY : NPROC    
 USE YOMMPI,     ONLY : MREALT
 USE YOMWAVELET, ONLY : TYPE_WAVELETJB_VCOR_STRUCT  
@@ -57,7 +57,9 @@ USE YOETHF,     ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES   ,&
  & RTWAT    ,RTICE   ,RTICECU  ,RTWAT_RTICE_R, RTWAT_RTICECU_R
 USE YOMGRIB,    ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, NGRBLNSP
 USE SPECTRAL_FIELDS_MOD
-USE YOMDYN   , ONLY : SITLAF
+USE YOMDYN,     ONLY : SITLAF
+USE YOMVAR,     ONLY : LFEMARSF_RAW
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -84,6 +86,8 @@ LOGICAL :: LLEVI,LLEVN,LLEVZ, LLTLBAL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB),ALLOCATABLE :: ZSP3MEMR(:,:,:,:,:), ZSP2MEMR(:,:,:,:), ZALPHA(:), ZBETA(:)
 INTEGER(KIND=JPIM) :: jfile, INFCDIFFS, INFCDIFFSR, IN_BGDATESR, JLEV_HSTRATO
+REAL(KIND=JPRB), ALLOCATABLE :: ZSP3D(:,:,:), ZSP2D(:,:)
+
 !     ------------------------------------------------------------------
 
 INTERFACE
@@ -97,8 +101,6 @@ END INTERFACE
 #include "balnonlintl.intfb.h"
 #include "balstat.intfb.h"
 #include "balverti.intfb.h"
-#include "copy_spa2spec.intfb.h"
-#include "copy_spec2spa.intfb.h"
 #include "cvargptl.intfb.h"
 #include "eigenmd.intfb.h"
 #include "fcttre.h"
@@ -107,7 +109,6 @@ END INTERFACE
 #include "gatherspa.intfb.h"
 #include "pregprh.intfb.h"
 #include "readvec.intfb.h"
-#include "read_spec.intfb.h"
 #include "scalefe.intfb.h"
 #include "sc2wrg.intfb.h"
 #include "sqrtfe.intfb.h"
@@ -117,7 +118,8 @@ END INTERFACE
 #include "suprffce.intfb.h"
 #include "transinv_wavelet.intfb.h"
 #include "wavxform.intfb.h"
-#include "write_spec.intfb.h"
+#include "writetmp.intfb.h"
+#include "readtmp.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -181,6 +183,14 @@ IF (JB_STRUCT%WJBCONF%LJBWFDMEM) THEN
   ALLOCATE (ZSP2MEMR(NSPEC2,NVA2D,IN_BGDATESR,JB_STRUCT%WJBCONF%N_BGMEMBERS+1))
 ENDIF
 
+!        read temporary raw files
+IF (.NOT.JB_STRUCT%WJBCONF%LJBWFDMEM .OR. LFEMARSF_RAW) THEN
+  ALLOCATE(ZSP3D(NFLEVL,NSPEC2,NVA3D))
+  ALLOCATE(ZSP2D(NSPEC2,NVA2D))
+  ZSP3D(:,:,:) = 0.0_JPRB
+  ZSP2D(:,:) = 0.0_JPRB
+ENDIF
+
 !        gridpoint memory
 IMAXFLDS = NFLEVG*NVA3D+NVA2D
 INGPBLKS = (NGPTOT+NPROMA-1)/NPROMA
@@ -192,12 +202,13 @@ ALLOCATE (ILTROP(NPROMA))
 
 JB_STRUCT%JB_DATA%SPJB = 0.0_JPRB
 
-!       Zero FCEBUF ALLOCATE (ZFCE(NPROMA,JB_STRUCT%JB_DATA%NOFCEF))
+!       Zero FCEBUF 
+ALLOCATE (ZFCE(NPROMA,JB_STRUCT%JB_DATA%NOFCEF))
 do jkglo=1,NGPTOT,NPROMA
   istc=1
   iendc=min(NPROMA,NGPTOT-jkglo+1)
   zfce(:,:)=0.0_JPRB
-  call SC2WRG (Jb_STRUCT%JB_DATA%FCEBUF,jkglo,istc,iendc,zfce)
+  call SC2WRG (JB_STRUCT%JB_DATA%FCEBUF,jkglo,istc,iendc,zfce)
 enddo
 DEALLOCATE (ZFCE)
 
@@ -243,11 +254,18 @@ IF (JB_STRUCT%WJBCONF%LJBWFDMEM) THEN
 
     jdate = (jfile-1)/(JB_STRUCT%WJBCONF%N_BGMEMBERS)+1
     jmember = jfile-(jdate-1)*(JB_STRUCT%WJBCONF%N_BGMEMBERS)
-    clfile = JB_STRUCT%WJBCONF%CINBGSTATES
-    WRITE (clfile(7:16),'(''m'',I3.3,''_d'',I3.3,'' '')') jmember,jdate
-    WRITE (NULOUT,*) 'member ',jmember,' date ',jdate,' file ',clfile
-
-    CALL READVEC(clfile)
+    
+    IF (.NOT.LFEMARSF_RAW) THEN
+      clfile = JB_STRUCT%WJBCONF%CINBGSTATES
+      WRITE (clfile(7:16),'(''m'',I3.3,''_d'',I3.3,'' '')') jmember,jdate
+      WRITE (NULOUT,*) 'member ',jmember,' date ',jdate,' file ',clfile
+      CALL READVEC(clfile)
+    ELSE
+      WRITE (NULOUT,*) 'member ',jmember,' date ',jdate,' file ',jfile
+      CALL READTMP(jfile,ZSP3D,ZSP2D)
+      JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:) = ZSP3D(:,:,:)
+      JB_STRUCT%JB_DATA%SPJB%SP2D(:,:) = ZSP2D(:,:)
+    ENDIF
 
     ZSP3MEMR(:,:,:,jdate,jmember) = JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:)
     IF (NPSP==1) ZSP2MEMR(:,:,jdate,jmember) = JB_STRUCT%JB_DATA%SPJB%SP2D(:,:)
@@ -275,16 +293,32 @@ DO jdate=1,IN_BGDATESR
     IF (.NOT.JB_STRUCT%WJBCONF%LJBWFDMEM) THEN
       IF (jmember<=JB_STRUCT%WJBCONF%N_BGMEMBERS) THEN
 
-        clfile = JB_STRUCT%WJBCONF%CINBGSTATES
-        WRITE (clfile(7:16),'(''m'',I3.3,''_d'',I3.3,'' '')') jmember,jdate
-        WRITE (NULOUT,*) 'member ',jmember,' date ',jdate,' file ',clfile
-        CALL READVEC(clfile)
+        IF (.NOT.LFEMARSF_RAW) THEN
+          clfile = JB_STRUCT%WJBCONF%CINBGSTATES
+          WRITE (clfile(7:16),'(''m'',I3.3,''_d'',I3.3,'' '')') jmember,jdate
+          WRITE (NULOUT,*) 'member ',jmember,' date ',jdate,' file ',clfile
+          CALL READVEC(clfile)
+        ELSE
+          jfile=(jdate-1)*IN_BGDATESR+jmember
+          WRITE (NULOUT,*) 'member ',jmember,' date ',jdate,' file ',jfile
+          CALL READTMP(jfile,ZSP3D,ZSP2D)
+          JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:) = ZSP3D(:,:,:)
+          JB_STRUCT%JB_DATA%SPJB%SP2D(:,:) = ZSP2D(:,:)
+        ENDIF
       ELSE
 
-        clfile= JB_STRUCT%WJBCONF%CINBGSTATES
-        WRITE (clfile(7:16),'(''m'',I3.3,''_d'',I3.3,'' '')') 1,jdate
-        WRITE (NULOUT,*) 'member ','1',' date ',jdate,' file ',clfile
-        CALL READVEC(clfile)
+        IF (.NOT.LFEMARSF_RAW) THEN
+          clfile = JB_STRUCT%WJBCONF%CINBGSTATES
+          WRITE (clfile(7:16),'(''m'',I3.3,''_d'',I3.3,'' '')') 1,jdate
+          WRITE (NULOUT,*) 'member ','1',' date ',jdate,' file ',clfile
+          CALL READVEC(clfile)
+        ELSE
+          jfile=(jdate-1)*IN_BGDATESR+1
+          WRITE (NULOUT,*) 'member ','1',' date ',jdate,' file ',jfile
+          CALL READTMP(jfile,ZSP3D,ZSP2D)
+          JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:) = ZSP3D(:,:,:)
+          JB_STRUCT%JB_DATA%SPJB%SP2D(:,:) = ZSP2D(:,:)
+        ENDIF
       ENDIF
     ELSE
 
@@ -544,7 +578,7 @@ DO jdate=1,IN_BGDATESR
       IF (NPSP==1) ZSPAVG2  (:,:) = ZSPAVG2  (:,:) &
         & +(JB_STRUCT%JB_DATA%SPJB%SP2D(:,:)  -ZSPAVG2(:,:)  )/REAL(inavg,JPRB)
       IF (.NOT.JB_STRUCT%WJBCONF%LJBWFDMEM)  THEN
-        CALL WRITETMP (inavg)
+        CALL WRITETMP (inavg,ZSP3D,ZSP2D)
       ELSE
         ZSP3MEMR(:,:,:,jdate,jmember) = JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:)
         IF (NPSP==1) ZSP2MEMR(:,:,jdate,jmember) = JB_STRUCT%JB_DATA%SPJB%SP2D(:,:)
@@ -581,10 +615,10 @@ IF (.NOT.JB_STRUCT%WJBCONF%LJBWHYB) THEN
 
   IF (.NOT.JB_STRUCT%WJBCONF%LJBWFDMEM) THEN
     DO j=1,INFCDIFFS
-      CALL READTMP (j) ! initialise JB_STRUCT%JB_DATA%SPJB%SP3D and SPJB%SP2D
+      CALL READTMP (j,ZSP3D,ZSP2D) ! initialise JB_STRUCT%JB_DATA%SPJB%SP3D and SPJB%SP2D
       JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:) = JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:) - ZSPAVG3(:,:,:)
       IF (NPSP==1) JB_STRUCT%JB_DATA%SPJB%SP2D(:,:)   = JB_STRUCT%JB_DATA%SPJB%SP2D(:,:)   - ZSPAVG2(:,:)
-      CALL WRITETMP (j)
+      CALL WRITETMP (j,ZSP3D,ZSP2D)
       CALL CVARGPTL ('S',0,JB_STRUCT%JB_DATA%SPJB%SP3D,JB_STRUCT%JB_DATA%SPJB%SP2D,JB_STRUCT%JB_DATA%SPJB%SP1D)
     ENDDO
   ELSE
@@ -671,7 +705,7 @@ DO j=1,INFCDIFFS
   jmember = j-(jdate-1)*(JB_STRUCT%WJBCONF%N_BGMEMBERS)
 
   IF (.NOT.JB_STRUCT%WJBCONF%LJBWFDMEM) THEN
-    CALL READTMP (j)
+    CALL READTMP (j,ZSP3D,ZSP2D)
   ELSE
     JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:) = ZSP3MEMR(:,:,:,jdate,jmember+1)
     IF (NPSP==1) JB_STRUCT%JB_DATA%SPJB%SP2D(:,:)   = ZSP2MEMR(:,:,jdate,jmember+1)
@@ -1050,103 +1084,5 @@ ENDDO
 IF (LHOOK) CALL DR_HOOK('SUJBWAVGEN:EIGENDECOMPOSE_VCOR',1,ZHOOK_HANDLE)
 
 END SUBROUTINE EIGENDECOMPOSE_VCOR
-
-!     ------------------------------------------------------------------
-
-SUBROUTINE WRITETMP (kfl)
-
-! Write SPJB%SP3D(:,:,:) and SPJB%SP2D(:,:) to temporary files
-
-USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD, ALLOCATE_SPEC, DEALLOCATE_SPEC
-
-INTEGER(KIND=JPIM), INTENT(IN) ::kfl
-
-INTEGER(KIND=JPIM) :: igribsp(NVA3D+NVA2D),jfield,i
-REAL(KIND=JPRB)    :: ZSP1D(NFLEVL,0)
-
-TYPE(SPECTRAL_FIELD) :: YL_SPEC
-
-CHARACTER (LEN = 16) ::  CLTMPFILE
-
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-IF (LHOOK) CALL DR_HOOK('SUJBWAVGEN:WRITETMP',0,ZHOOK_HANDLE)
-
-i=1
-do jfield=1,JB_STRUCT%CONFIG%N_SPJB_VARS
-  IF (.NOT.JB_STRUCT%SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
-    igribsp(i) = JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IGRIBCODE
-    i=i+1
-  ENDIF
-enddo
-do jfield=1,JB_STRUCT%CONFIG%N_SPJB_VARS
-  IF (JB_STRUCT%SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
-    igribsp(i) = JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IGRIBCODE
-    i=i+1
-  ENDIF
-enddo
-
-CLTMPFILE = 'sujbwavgen_DNNN_'
-WRITE (CLTMPFILE(13:15),'(I3.3)') kfl
-
-CALL ALLOCATE_SPEC (YL_SPEC,NSMAX,NSMAX,NVA3D,NVA2D,0,igribsp)
-CALl COPY_SPA2SPEC (NVA3D,NVA2D,0,JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:),JB_STRUCT%JB_DATA%SPJB%SP2D(:,:), &
-                  & ZSP1D,YL_SPEC)
-CALL WRITE_SPEC (CLTMPFILE, YL_SPEC, .TRUE., LDGRIB=.false.)
-CALL DEALLOCATE_SPEC(YL_SPEC)
-
-IF (LHOOK) CALL DR_HOOK('SUJBWAVGEN:WRITETMP',1,ZHOOK_HANDLE)
-
-END SUBROUTINE WRITETMP
-
-!     ------------------------------------------------------------------
-
-SUBROUTINE READTMP (kfl)
-
-! Read SPJB%SP3D(:,:,:) and SPJB%SP2D(:,:) to temporary files
-
-USE YOMGRIB, ONLY: NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, NGRBLNSP
-USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD, ALLOCATE_SPEC, DEALLOCATE_SPEC
-
-INTEGER(KIND=JPIM), INTENT(IN) :: kfl
-
-INTEGER(KIND=JPIM) :: igribsp(NVA3D+NVA2D),jfield,i
-REAL(KIND=JPRB)    :: ZSP1D(NFLEVL,0)
-
-TYPE(SPECTRAL_FIELD) :: YL_SPEC
-
-CHARACTER (LEN = 16) ::  CLTMPFILE
-INTEGER(KIND=JPIM) :: ISTEP
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-IF (LHOOK) CALL DR_HOOK('SUJBWAVGEN:READTMP',0,ZHOOK_HANDLE)
-
-i=1
-do jfield=1,JB_STRUCT%CONFIG%N_SPJB_VARS
-  IF (.NOT.JB_STRUCT%SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
-    igribsp(i) = JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IGRIBCODE
-    i=i+1
-  ENDIF
-enddo
-do jfield=1,JB_STRUCT%CONFIG%N_SPJB_VARS
-  IF (JB_STRUCT%SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
-    igribsp(i) = JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IGRIBCODE
-    i=i+1
-  ENDIF
-enddo
-
-CLTMPFILE = 'sujbwavgen_DNNN_'
-WRITE (CLTMPFILE(13:15),'(I3.3)') kfl
-
-CALL ALLOCATE_SPEC (YL_SPEC,NSMAX,NSMAX,NVA3D,NVA2D,0,igribsp)
-ISTEP=1
-CALL READ_SPEC (CLTMPFILE, YL_SPEC, ISTEP, LDGRIB=.false.)
-CALl COPY_SPEC2SPA (NVA3D,NVA2D,0,YL_SPEC,JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:), &
-                  & JB_STRUCT%JB_DATA%SPJB%SP2D(:,:),ZSP1D)
-CALL DEALLOCATE_SPEC(YL_SPEC)
-
-IF (LHOOK) CALL DR_HOOK('SUJBWAVGEN:READTMP',1,ZHOOK_HANDLE)
-END SUBROUTINE READTMP
-
 !     ------------------------------------------------------------------
 END SUBROUTINE SUJBWAVGEN

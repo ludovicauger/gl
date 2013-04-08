@@ -60,6 +60,12 @@ REAL(KIND=JPRB), PARAMETER :: &
 INTEGER(KIND=JPIM), INTENT(IN) :: KNX_LOC
 LOGICAL, INTENT(IN) :: LDPPH, LDMAXRAN
 
+INTEGER(KIND=JPIM), INTENT(IN) :: & ! Counters and array sizes
+  & KLON,                & ! Length of latitude band
+  & KIDIA,                & ! Starting index for latitude
+  & KFDIA,                & ! Ending point for latitude
+  & KLEV                   ! Number of layers
+
 REAL(KIND=JPRB), INTENT(IN) :: &
   & PZF(KLON,KLEV),        & ! Full-level (layer midpoint) altitude  (km)
   & PAVG_CF(KLON,KLEV),    & ! Cloud fraction for each layer         (unitless)
@@ -71,13 +77,6 @@ REAL(KIND=JPRB), INTENT(IN) :: &
   & PRLC_CW(KLON,KLEV),    & ! Cloud condensate decorrelation length (km)
   & PGLAT(KLON),         & ! Latitude
   & PGLON(KLON)            ! Longitude
-
-INTEGER(KIND=JPIM), INTENT(IN) :: & ! Counters and array sizes
-  & KLON,                & ! Length of latitude band
-  & KIDIA,                & ! Starting index for latitude
-  & KFDIA,                & ! Ending point for latitude
-  & KLEV                   ! Number of layers
-
 
 ! OUTPUT DATA
 

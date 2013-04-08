@@ -1,4 +1,4 @@
-SUBROUTINE WRSPECA(KUNIT)
+SUBROUTINE WRSPECA (KUNIT)
 
 !**** *WRSPECA*  - Write the spectral fields to FA (Arpege or Aladin)
 
@@ -68,36 +68,73 @@ SUBROUTINE WRSPECA(KUNIT)
 !   R. El Khatib : 01-Feb-2012 Extend I/O processors up to NPRTRV*NSTROUT
 !   R. El Khatib 10-Aug-2011 NIOLEVG management
 !   P. Marguinaud : 26-Apr-2012 : Refactor using IOSPECA_MOD
+!   P. Marguinaud : 11-Sep-2012 : Refactor using WRGATHFLNM, IOMULTIBUF_MOD, DIWRSPEC_MOD, 
+!                                 IOFLDDESC_MOD, MFIOOPTS_MOD, WRFLDCW_MOD + Compress data with OpenMP
 !     ----------------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
 
-USE YOMLUN, ONLY : NTRJSH
-USE YOMDIM, ONLY : NFLEVG, NSPEC2G, NSPEC2, NIOLEVG
-USE YOMCT0, ONLY : NPRTRV, NPRTRW
-USE YOMMP,  ONLY : MYPROC, MYSETV, NSTROUT, MYSETW, NDISTIO
+USE YOMDIM, ONLY : NSPEC2G, NSPEC2
+USE YOMCT0, ONLY : NPRTRV, NPRTRW, LWRSPECA_GP, NPROC
+USE YOMMP,  ONLY : MYSETV, NSTROUT, MYSETW
 USE YOMMPG, ONLY : NPOSSP
-USE YOMAFN, ONLY : TFP_FIS
+
+USE YOMTAG, ONLY : MTAG_MFIO_WRSPECA
 
 USE IOSPECA_MOD, ONLY : &
-                      & IOSPECA_SELECTD, &
-                      & IOSPECA_SELECTF, &
-                      & IOSPECA_START,   &
-                      & IOSPECA_COUNT,   &
-                      & IOSPECA_FINISH,  &
+                      & IOSPECA_SELECTD,    &
+                      & IOSPECA_SELECTF,    &
+                      & IOSPECA_START,      &
+                      & IOSPECA_COUNT,      &
+                      & IOSPECA_FINISH,     &
+                      & IOSPECA_VSETOFF,    &
                       & NSPECACT_WRITE
+
+USE IOMULTIBUF_MOD, ONLY : &
+                      & IOMULTIBUF,          &
+                      & IOMULTIBUF_INIT_IDX, &
+                      & IOMULTIBUF_INCR_IDX
 
 ! IO server stuff
 USE YOMIO_SERV,     ONLY : IO_SERV_C001
-USE YOMIO_SERV_HDR, ONLY : IO_SERV_HDR,           &
+USE YOMIO_SERV_HDR, ONLY : IO_SERV_HDRF,          &
                          & NIO_SERV_HDR_TYPE_FLD, &
                          & NIO_SERV_HDR_IDOM_MDL, &
-                         & NIO_SERV_HDR_SIZE
+                         & NIO_SERV_HDRF_SIZE
+
+USE DIWRSPEC_MOD, ONLY : DIWRSPEC_RECV, &
+                       & DIWRSPEC_SEND
+
+USE IOFLDDESC_MOD, ONLY : IOFLDDESC, IOCPTDESC, &
+                        & IOCPTDESC_GROK_SIZE
+
+USE WRFLDCW_MOD, ONLY : WRFLDCW_START,   &
+                      & WRFLDCW_FINISH
+
+USE MFIOOPTS_MOD, ONLY : MFIOOPTS,         &   
+                       & MFIOOPTS_GETOPTS
+
+USE FADUP_MOD, ONLY : FA_BY_TID
+USE OML_MOD, ONLY : OML_MY_THREAD
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM), INTENT(IN) :: KUNIT ! logical unit for file
+
+#include "wrgathflnm.intfb.h"
+#include "sumpioh.intfb.h"
+#include "io_serv_handlef.intfb.h"
+#include "io_serv_alloc_buf.intfb.h"
+#include "io_serv_hdr1_init.intfb.h"
+#include "io_serv_log.intfb.h"
+#include "io_serv_sumpioh.intfb.h"
+#include "io_serv_make_chunks.intfb.h"
+#include "wrspeca_compress.intfb.h"
+#include "wrspeca_compress_mt.intfb.h"
+#include "set2pe.intfb.h"
+#include "wrspeca_gp.intfb.h"
+#include "wrspeca_map.intfb.h"
 
 !     ISTROUT: maximum number of I/O procs on a V-set
 !     IFLDSPG: total number of fields to read
@@ -107,74 +144,66 @@ INTEGER(KIND=JPIM), INTENT(IN) :: KUNIT ! logical unit for file
 !              (local variable with respect to the V-set)
 !     IFLDOFF: fields offset after distribution among ISTROUT procs.
 !              (local variable with respect to the V-set)
-!     CLPREF : prefix of fields to write
-!     CLSUFF : suffix of fields to write
-!     ILEVG  : global level of fields to write
-!     ILEVL  : local level of fields to send/receive
-!     IVSET  : vertical set each field belongs (for 2nd level of distribution)
 !     IFLDG  : field index in global arrays
 !     ZDATA  : a spectral field written to file
 !     ZSPBUFG: a chunk of of spectral buffer fields to distribute (global fields)
 !     ZSPBUFL: local fields
-!     ZSPBUFA: Whole field buffer, possibly with headers
-!     ISPOFF : offset of spectral coefficient
-!     CLNOMA : name of fields to write out
-!     ILNOMA : length of the names of fields to write out
 !     ZVALCO : packed fields to write out
-!     ILONGD : length of the packed fields to write out
-!     IMASK  : Binary mask to communicate packed fields+name
 !     ISIZPK : dimension of a field for packing
 
-INTEGER(KIND=JPIM) :: IFLDSPG, JSETV, ISPOFF
-INTEGER(KIND=JPIM) :: JFLD, IFLDG, JSETW, ISIZPK, ILEV
-INTEGER(KIND=JPIM), POINTER             :: INFD(:), IFLDOFF(:)
-INTEGER(KIND=JPIM), ALLOCATABLE, TARGET :: INFD_ALLCHUNKS (:,:), IFLDOFF_ALLCHUNKS (:,:)
-INTEGER(KIND=JPIM), ALLOCATABLE, TARGET :: IPRIOS_ALLCHUNKS (:)
-INTEGER(KIND=JPIM), POINTER             :: IPRIOS
-INTEGER(KIND=JPIM) :: IREP, ITAG, ISTROUT, IPROC
-INTEGER(KIND=JPIM) :: IUNTIN
-INTEGER(KIND=JPIM), PARAMETER :: IPTR(1) = (/ 1 /)
+INTEGER(KIND=JPIM) :: IFLDSPG, JSETV
+INTEGER(KIND=JPIM) :: JFLD, IFLDG, JSETW, ISIZPK
+INTEGER(KIND=JPIM) :: ISTROUT, IPROC, INFL
 
-INTEGER(KIND=JPIM), ALLOCATABLE :: ILEVG (:), IVSET (:), ILEVL (:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: IFLDSCH(:), IVSETOFF(:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: ILNOMA(:,:), ILONGD(:,:), IMASK(:,:)
-CHARACTER (LEN=4),  ALLOCATABLE :: CLPREF(:)
-CHARACTER (LEN=12), ALLOCATABLE :: CLSUFF(:)
-CHARACTER (LEN=16), ALLOCATABLE :: CLNOMA(:,:)
-REAL(KIND=JPRB),   POINTER     :: ZSPBUFG(:,:), ZSPBUFL(:,:), ZSPBUFA(:,:)
-REAL(KIND=JPRB),   ALLOCATABLE :: ZVALCO(:,:)
-REAL(KIND=JPRB) :: ZAVE(1,1), ZMAX(1,1), ZMIN(1,1)
-LOGICAL         :: LLGEOP
+INTEGER(KIND=JPIM), POINTER  :: INFD(:), IFLDOFF(:)                             ! Current V-set
+INTEGER(KIND=JPIM), POINTER  :: IPRIOS                                          ! Current V-set
+INTEGER(KIND=JPIM)           :: INFD_PROC (NPROC), IFLDOFF_PROC (NPROC)
+INTEGER(KIND=JPIM), TARGET   :: INFD_ALLVSETS (NPRTRW,NPRTRV), IFLDOFF_ALLVSETS (NPRTRW,NPRTRV)
+INTEGER(KIND=JPIM), TARGET   :: IPRIOS_ALLVSETS (NPRTRV)
 
-LOGICAL            :: LLUSE_IO_SERV
-TYPE(IO_SERV_HDR)  :: YLHDR
+INTEGER(KIND=JPIM) :: IFLDSCH (NPRTRV), IVSETOFF (NPRTRV)
+TYPE (IOCPTDESC),    ALLOCATABLE :: YLCPDSC (:)
+TYPE (IOFLDDESC),    ALLOCATABLE :: YLFLDSC (:)
+REAL(KIND=JPRB),     POINTER     :: ZSPBUFG(:,:), ZSPBUFL(:,:)
+REAL(KIND=JPRB),     ALLOCATABLE :: ZVALCO(:,:)
+
+TYPE(IO_SERV_HDRF), ALLOCATABLE  :: YLHDR (:)
+
+TYPE (MFIOOPTS)    :: YLOPTS
 INTEGER(KIND=JPIM) :: IHDRS
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+TYPE (IOMULTIBUF),   ALLOCATABLE :: YLPSPA (:), YLPSPG (:), YLPSPH (:)
+INTEGER (KIND=JPIM), POINTER     :: IPRIOCHUNKS (:), IFLDNCHUNKS (:)
+INTEGER (KIND=JPIM)              :: ICHUNKS, IC
+INTEGER (KIND=JPIM)              :: ISPBUFY, JSPBUFY
+INTEGER (KIND=JPIM)              :: IHDRSPK
+INTEGER (KIND=JPIM)              :: ITID
 
-#include "diwrspe0.intfb.h"
-#include "gathflnm.intfb.h"
-#include "sumpioh.intfb.h"
-#include "io_serv_handlef.intfb.h"
-#include "io_serv_alloc_buf.intfb.h"
-#include "io_serv_hdr_init.intfb.h"
-#include "io_serv_log.intfb.h"
-#include "io_serv_sumpioh.intfb.h"
-#include "wrdistio.intfb.h"
-#include "wrspeca_compress.intfb.h"
-#include "set2pe.intfb.h"
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('WRSPECA',0,ZHOOK_HANDLE)
 
-LLUSE_IO_SERV = IO_SERV_C001%NPROC_IO > 0
-IHDRS         = NIO_SERV_HDR_SIZE
-
-IF (LLUSE_IO_SERV) THEN
-  IF (IO_SERV_C001%LDBUG) CALL IO_SERV_LOG (IO_SERV_C001, 'wrspeca', 1_JPIM)
+IF (LWRSPECA_GP) THEN
+  CALL WRSPECA_GP (KUNIT)
+  IF (LHOOK) CALL DR_HOOK('WRSPECA',1,ZHOOK_HANDLE)
+  RETURN
 ENDIF
 
+CALL MFIOOPTS_GETOPTS (YLOPTS, IO_SERV_C001)
+
+IF (YLOPTS%LUSE_IO_SERV .AND. IO_SERV_C001%LUSE_MAP) THEN
+  CALL WRSPECA_MAP
+  IF (LHOOK) CALL DR_HOOK('WRSPECA',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
+
+IHDRS = NIO_SERV_HDRF_SIZE
+
+IF (YLOPTS%LUSE_IO_SERV) THEN
+  IF (IO_SERV_C001%LDBUG) CALL IO_SERV_LOG (IO_SERV_C001, 'wrspeca', 1_JPIM)
+ENDIF
 
 ISTROUT=MIN(NPRTRW,NSTROUT)
 
@@ -201,76 +230,69 @@ IF (IFLDSPG > 0) THEN
 
 !        2.1 Setup various local variables related to file
 
-  ALLOCATE (CLPREF (IFLDSPG), CLSUFF (IFLDSPG), ILEVG (IFLDSPG), &
-          & ILEVL (IFLDSPG), IVSET (IFLDSPG))
+  ALLOCATE (YLFLDSC(IFLDSPG))
 
-  CALL IOSPECA_SELECTD (NSPECACT_WRITE, CLPREF, ILEVG, ILEVL, CLSUFF, IVSET)
+  CALL IOSPECA_SELECTD (NSPECACT_WRITE, YLFLDSC)
 
 !        2.2 Setup chunks of fields
 
-  ALLOCATE(IFLDSCH(NPRTRV))
-  ALLOCATE(IVSETOFF(NPRTRV))
+  CALL IOSPECA_VSETOFF (YLFLDSC%IVSET, IFLDSCH, IVSETOFF)
 
-  DO JSETV = 1, NPRTRV
-    IFLDSCH (JSETV)  = COUNT (IVSET == JSETV)
-  ENDDO
+!
 
-  IVSETOFF (1) = 0
-  DO JSETV = 2, NPRTRV
-    IVSETOFF (JSETV) = IFLDSCH (JSETV-1) + IVSETOFF (JSETV-1)
-  ENDDO
-
-  ISIZPK=NSPEC2G+2 ! Overdimension enables to write non-packed data
-
+  ISIZPK = MAXVAL (YLFLDSC%NSIZPK) ! Overdimension enables to write non-packed data
 
   
 !*         2.3.0 Setup distribution among I/O processors
 
-  ALLOCATE (INFD_ALLCHUNKS (NPRTRW, NPRTRV),    &
-          & IFLDOFF_ALLCHUNKS (NPRTRW, NPRTRV), &
-          & IPRIOS_ALLCHUNKS (NPRTRV))
-  
+  INFD_PROC = 0_JPIM
+  IFLDOFF_PROC = 0_JPIM
+
   DO JSETV = 1, NPRTRV
 
-    INFD    => INFD_ALLCHUNKS (:,JSETV)
-    IFLDOFF => IFLDOFF_ALLCHUNKS (:,JSETV)
-    IPRIOS  => IPRIOS_ALLCHUNKS (JSETV)
+    INFD    => INFD_ALLVSETS (:,JSETV)
+    IFLDOFF => IFLDOFF_ALLVSETS (:,JSETV)
+    IPRIOS  => IPRIOS_ALLVSETS (JSETV)
 
-    IF (LLUSE_IO_SERV) THEN
+    IF (YLOPTS%LUSE_IO_SERV) THEN
       CALL IO_SERV_SUMPIOH(IO_SERV_C001,NPRTRW,ISTROUT,MYSETW,IFLDSCH(JSETV),&
        & INFD,IFLDOFF,KPRIOS=IPRIOS)
     ELSE
       CALL SUMPIOH(NPRTRW,ISTROUT,IFLDSCH(JSETV),INFD,IFLDOFF)
     ENDIF
 
+    DO JSETW = 1, NPRTRW
+
+      IF (INFD_ALLVSETS (JSETW,JSETV) == 0) CYCLE
+
+      CALL SET2PE (IPROC, 0, 0, JSETW, JSETV)
+
+      INFD_PROC (IPROC)    = INFD_ALLVSETS (JSETW,JSETV)
+      IFLDOFF_PROC (IPROC) = IFLDOFF_ALLVSETS (JSETW,JSETV)
+
+    ENDDO
+
   ENDDO
 
+  IF (YLOPTS%LDOCW) CALL WRFLDCW_START (INFD_ALLVSETS (MYSETW, MYSETV) > 0)
 
-!        2.3 Distribute and write data
-
-  INFD    => INFD_ALLCHUNKS (:,MYSETV)
-  IFLDOFF => IFLDOFF_ALLCHUNKS (:,MYSETV)
-  IPRIOS  => IPRIOS_ALLCHUNKS (MYSETV)
-
-!*     2.3.1 Preamble
-
-
-!*     2.3.2 Processors resume the spectral buffer (and possibly send to their own V-set)
+  INFD    => INFD_ALLVSETS (:,MYSETV)
+  IFLDOFF => IFLDOFF_ALLVSETS (:,MYSETV)
+  IPRIOS  => IPRIOS_ALLVSETS (MYSETV)
 
   DO JSETW = 1, NPRTRW
 
     IF ((INFD(JSETW) /= 0) .AND. (JSETW /= MYSETW)) THEN
 
-      ISPOFF=0
       ALLOCATE (ZSPBUFL (NSPEC2,INFD(JSETW)))
 
 ! fill local buffer
       CALL IOSPECA_SELECTF (NSPECACT_WRITE, INFD(JSETW), IVSETOFF(MYSETV)+IFLDOFF(JSETW), &
-                          & ISPOFF, CLPREF, CLSUFF, ILEVG, ILEVL, ZSPBUFL)
+                          & 0_JPIM, YLFLDSC, ZSPBUFL)
 
 ! send 
       CALL SET2PE (IPROC, 0, 0, JSETW, MYSETV)
-      CALL DIWRSPE0(IPROC, MYSETV, 1, 0, NSPEC2, INFD(JSETW), NPOSSP, NPRTRW, ZSPBUFL)  
+      CALL DIWRSPEC_SEND (IPROC, INFD(JSETW), ZSPBUFL)
 
       DEALLOCATE(ZSPBUFL)
 
@@ -282,158 +304,148 @@ IF (IFLDSPG > 0) THEN
   
   IF (INFD(MYSETW) > 0) THEN     
 
-    IF (LLUSE_IO_SERV) THEN
+    IO_SERV_COMPRESS : IF (YLOPTS%LUSE_IO_SERV) THEN
 
-! io server buffer allocation
-
-      CALL IO_SERV_ALLOC_BUF (IO_SERV_C001, ZSPBUFA, IHDRS+NSPEC2G, INFD(MYSETW))
-      ZSPBUFG => ZSPBUFA(IHDRS+1:,:)
-      CALL IO_SERV_HDR_INIT (IO_SERV_C001, YLHDR)
-
-    ELSE
-
-! traditional allocate
-
-      ALLOCATE (ZSPBUFA (NSPEC2G,INFD(MYSETW)))
-      ZSPBUFG => ZSPBUFA(:,:)
-
-    ENDIF
-
-! fill global buffer
-    ISPOFF = NPOSSP(MYSETW)-1
-    CALL IOSPECA_SELECTF (NSPECACT_WRITE, INFD(MYSETW), IVSETOFF(MYSETV)+IFLDOFF(MYSETW), &
-                        & ISPOFF, CLPREF, CLSUFF, ILEVG, ILEVL, ZSPBUFG)
-
-! receive
-    IF (NPRTRW > 1) THEN
-      CALL DIWRSPE0(MYPROC,MYSETV,1,1,NSPEC2G,INFD(MYSETW),&
-       & NPOSSP,NPRTRW,ZSPBUFG)  
-    ENDIF
+      ALLOCATE (YLHDR (INFD(MYSETW)))
+      CALL IO_SERV_HDR1_INIT (IO_SERV_C001, YDHDRA=YLHDR%YH1)
 
 
-    IO_SERV_COMPRESS : IF (LLUSE_IO_SERV) THEN
+! Prepare headers
 
-! set headers
-      DO JFLD=1, INFD(MYSETW)
-        IFLDG=IVSETOFF(MYSETV)+IFLDOFF(MYSETW)+JFLD
-        YLHDR %NTYPE  = NIO_SERV_HDR_TYPE_FLD
-        YLHDR %NFLDS  = IFLDSPG
-        YLHDR %NHDSZ  = IHDRS
-        YLHDR %NFLSZ  = NSPEC2G
-        YLHDR %CPREF  = CLPREF(IFLDG)
-        YLHDR %CSUFF  = CLSUFF(IFLDG)
-        YLHDR %NLEVL  = ILEVG(IFLDG) + NIOLEVG - NFLEVG
-        YLHDR %LSPEC  = .TRUE.
-        YLHDR %NSIZPK = ISIZPK
-        YLHDR %IDOM   = NIO_SERV_HDR_IDOM_MDL
-        YLHDR %LGEOP  = TRIM(CLPREF(IFLDG))//CLSUFF(IFLDG) == TFP_FIS%CLNAME
-        ZSPBUFA(1:IHDRS,JFLD) = TRANSFER (YLHDR, ZSPBUFA(1:IHDRS,JFLD))
+      DO JFLD = 1, INFD(MYSETW)
+
+        IFLDG = IVSETOFF(MYSETV)+IFLDOFF(MYSETW)+JFLD
+
+        YLHDR(JFLD)%YFLDSC     = YLFLDSC(IFLDG)
+        YLHDR(JFLD)%YH1%NTYPE  = NIO_SERV_HDR_TYPE_FLD
+        YLHDR(JFLD)%YH1%IDOM   = NIO_SERV_HDR_IDOM_MDL
+
       ENDDO
 
-      CALL IO_SERV_HANDLEF (IO_SERV_C001, ZSPBUFA, KPRIOS=IPRIOS)
-      ! do not deallocate ZSPBUFA (deallocation handled by io_serv)
+
+      IF (.TRUE.) THEN
+        CALL IO_SERV_MAKE_CHUNKS (KNVG_B=IO_SERV_C001%NPROC_IO, KNVG_A=IFLDSPG, KNVL_A=INFD(MYSETW), &
+                                & KOFL_A=IVSETOFF(MYSETV) + IFLDOFF(MYSETW), KVAL_B=IPRIOCHUNKS,     &
+                                & KNVL_B=IFLDNCHUNKS)
+        ICHUNKS = SIZE (IPRIOCHUNKS)
+      ELSE ! single chunk
+        ICHUNKS = 1
+        ALLOCATE (IPRIOCHUNKS (1), IFLDNCHUNKS (1))
+        IPRIOCHUNKS (1) = IPRIOS
+        IFLDNCHUNKS (1) = INFD(MYSETW)
+      ENDIF
+
+! Set up buffers
+
+      ALLOCATE (YLPSPA (ICHUNKS), YLPSPG (ICHUNKS), YLPSPH (ICHUNKS))
+
+      DO IC = 1, ICHUNKS
+        CALL IO_SERV_ALLOC_BUF (IO_SERV_C001, YLPSPA (IC)%P, IHDRS+NSPEC2G, IFLDNCHUNKS (IC))
+        YLPSPG (IC)%P => YLPSPA (IC)%P (IHDRS+1:,:)
+        YLPSPH (IC)%P => YLPSPA (IC)%P (1:IHDRS,:)
+      ENDDO
+
+! fill global buffer with local values
+      CALL IOSPECA_SELECTF (NSPECACT_WRITE, INFD(MYSETW), IVSETOFF(MYSETV)+IFLDOFF(MYSETW), &
+                          & NPOSSP(MYSETW)-1_JPIM, YLFLDSC, YLPSPG)
+
+! receive
+      CALL DIWRSPEC_RECV (INFD(MYSETW), YLPSPG)  
+
+! set headers
+
+      CALL IOMULTIBUF_INIT_IDX (YLPSPH, ISPBUFY, JSPBUFY)
+
+      DO JFLD = 1, INFD(MYSETW)
+
+! Increment field index
+
+        CALL IOMULTIBUF_INCR_IDX (YLPSPH, ISPBUFY, JSPBUFY)
+
+        YLPSPH(ISPBUFY)%P(1:IHDRS,JSPBUFY) = &
+         & TRANSFER (YLHDR (JFLD), YLPSPH(ISPBUFY)%P(1:IHDRS,JSPBUFY))
+
+      ENDDO
+
+      DO IC = 1, ICHUNKS
+
+        CALL IO_SERV_HANDLEF (IO_SERV_C001, YLPSPA(IC)%P, KPRIOS=IPRIOCHUNKS(IC))
+        ! do not deallocate YLPSPA%P pointers (deallocation handled by io_serv)
+
+      ENDDO
+
+      DEALLOCATE (IPRIOCHUNKS, IFLDNCHUNKS)
+      DEALLOCATE (YLPSPA, YLPSPG, YLPSPH)
+
+      DEALLOCATE (YLHDR)
 
     ELSE IO_SERV_COMPRESS
 
-      IUNTIN=KUNIT
-      ALLOCATE(ZVALCO(ISIZPK,INFD(MYSETW)))
-      ALLOCATE(CLNOMA(INFD(MYSETW),1),ILNOMA(INFD(MYSETW),1),ILONGD(INFD(MYSETW),1))  
+! traditional allocate
 
-      DO JFLD=1,INFD(MYSETW)
-        IFLDG = IVSETOFF(MYSETV)+IFLDOFF(MYSETW)+JFLD
-        ILEV = ILEVG(IFLDG) + NIOLEVG - NFLEVG
-        LLGEOP = TRIM(CLPREF(IFLDG))//CLSUFF(IFLDG) == TFP_FIS%CLNAME
-        IF (NDISTIO (4) == 0) THEN
-          CALL WRSPECA_COMPRESS (KUNIT, ZSPBUFG (:,JFLD), ZVALCO (:,JFLD),    &
-                               & CLSUFF(IFLDG), CLPREF(IFLDG), ILEV, &
-                               & LLGEOP, CLNOMA(JFLD,1), ILNOMA(JFLD,1), ILONGD(JFLD,1))
+      ALLOCATE (ZSPBUFG (NSPEC2G,INFD(MYSETW)))
+
+! fill global buffer with local values
+      CALL IOSPECA_SELECTF (NSPECACT_WRITE, INFD(MYSETW), IVSETOFF(MYSETV)+IFLDOFF(MYSETW), &
+                          & NPOSSP(MYSETW)-1_JPIM, YLFLDSC, ZSPBUFG)
+
+! receive
+      CALL DIWRSPEC_RECV(INFD(MYSETW),ZSPBUFG)  
+
+      IF (YLOPTS%LDOCP) THEN
+
+        IF (YLOPTS%LUSE_GATHFLNM) THEN
+          IHDRSPK = 0
+        ELSE
+          CALL IOCPTDESC_GROK_SIZE (IHDRSPK)
         ENDIF
-      ENDDO
 
-      DEALLOCATE(ZSPBUFA)
+        ALLOCATE (ZVALCO (IHDRSPK+ISIZPK, INFD(MYSETW)))
+        ALLOCATE (YLCPDSC (INFD(MYSETW)))
 
-      IF ((NDISTIO(1) == 0) .AND. MYPROC /= 1) THEN
-        ITAG=MYPROC
-        ALLOCATE(IMASK(INFD(MYSETW),1)) ; IMASK(:,:)=1
-        IF (NDISTIO(3) == 0) THEN
-          CALL GATHFLNM(0,ITAG,INFD(MYSETW),1,CLNOMA,ILNOMA,ZVALCO,ILONGD,&
-            & IMASK,ISIZPK,ZAVE,ZMIN,ZMAX,.FALSE.,IPTR)
-        ENDIF
-        DEALLOCATE(IMASK)
-      ELSEIF ((NDISTIO(1) == 1) .OR. &
-           & ((NDISTIO(1) /= 2) .AND. (MYPROC == 1))) THEN
-        IF (NDISTIO(2) == 0) THEN
-          DO JFLD=1,INFD(MYSETW)
-            CALL FAISAN(IREP,NTRJSH,CLNOMA(JFLD,1)(1:ILNOMA(JFLD,1)),&
-             & ZVALCO(1,JFLD),ILONGD(JFLD,1))  
+        IF (YLOPTS%LFACPT_OPENMP) THEN
+
+!$OMP PARALLEL PRIVATE (ITID, JFLD, IFLDG)
+          ITID = OML_MY_THREAD ()
+!$OMP DO
+          DO JFLD = 1, INFD(MYSETW)
+            IFLDG = IVSETOFF(MYSETV)+IFLDOFF(MYSETW)+JFLD
+            CALL WRSPECA_COMPRESS_MT (FA_BY_TID (ITID), KUNIT, ZSPBUFG (:,JFLD), ZVALCO (IHDRSPK+1:,JFLD), &
+                                    & YLFLDSC(IFLDG), YLCPDSC (JFLD))
           ENDDO
-        ENDIF
-      ELSEIF (NDISTIO(1) == 2) THEN
-        DO JFLD=1,INFD(MYSETW)
-          CALL WRDISTIO (ZVALCO(:,JFLD),ILONGD(JFLD,1))  
-        ENDDO
-      ENDIF
+!$OMP END DO
+!$OMP END PARALLEL
 
-      DEALLOCATE(CLNOMA,ILNOMA,ILONGD)
-      DEALLOCATE(ZVALCO)
+        ELSE
+
+          DO JFLD = 1, INFD(MYSETW)
+            IFLDG = IVSETOFF(MYSETV)+IFLDOFF(MYSETW)+JFLD
+            CALL WRSPECA_COMPRESS (KUNIT, ZSPBUFG (:,JFLD), ZVALCO (IHDRSPK+1:,JFLD), YLFLDSC(IFLDG), YLCPDSC (JFLD))
+          ENDDO
+
+        ENDIF
+
+        INFL = INFD (MYSETW)
+
+        CALL WRGATHFLNM (IHDRSPK, 1_JPIM, INFL, ISIZPK, INFD_PROC, IFLDOFF_PROC, ZVALCO, &
+                       & YLCPDSC, YLOPTS, KUNIT=KUNIT, KTAG=MTAG_MFIO_WRSPECA)
+
+        DEALLOCATE (YLCPDSC)
+        DEALLOCATE (ZVALCO)
+
+      ENDIF
        
+      DEALLOCATE(ZSPBUFG)
+
     ENDIF IO_SERV_COMPRESS
   
   ENDIF
 
+! Release descriptors
 
-  IOMASTER_WRITE : IF ((.NOT. LLUSE_IO_SERV) .AND. (NDISTIO(1) == 0) .AND. (MYPROC == 1)) THEN
+  DEALLOCATE(YLFLDSC)
 
-! 2.4 Processor #1 finally collects all fields from the other I/O processors
-
-    DO JSETV=1, NPRTRV
-
-      INFD => INFD_ALLCHUNKS (:,JSETV)
-
-      DO JSETW = 1, NPRTRW
-
-        CALL SET2PE(IPROC,0,0,JSETW,JSETV)
-
-        IF (IPROC == 1) CYCLE
-
-        IF( INFD(JSETW) > 0 ) THEN
-
-          ALLOCATE(CLNOMA(INFD(JSETW),1),ILNOMA(INFD(JSETW),1),ILONGD(INFD(JSETW),1))
-          ALLOCATE(ZVALCO(ISIZPK,INFD(JSETW)))
-          ALLOCATE(IMASK(INFD(JSETW),1))
-          ITAG=IPROC
-
-          IF (NDISTIO(3) == 0) THEN
-            CALL GATHFLNM(1,ITAG,INFD(JSETW),1,CLNOMA,ILNOMA,ZVALCO,ILONGD,IMASK,&
-             & ISIZPK,ZAVE,ZMIN,ZMAX,.FALSE.,IPTR)
-          ENDIF
-
-          IF (NDISTIO(2) == 0) THEN
-            DO JFLD=1,INFD(JSETW)
-              CALL FAISAN(IREP,NTRJSH,CLNOMA(JFLD,1)(1:ILNOMA(JFLD,1)),&
-               & ZVALCO(1,JFLD),ILONGD(JFLD,1))  
-            ENDDO
-          ENDIF
-
-          DEALLOCATE(CLNOMA,ILNOMA,ILONGD)
-          DEALLOCATE(ZVALCO)
-          DEALLOCATE(IMASK)
-
-        ENDIF
-
-      ENDDO
-
-    ENDDO ! JSETV
-
-  ENDIF IOMASTER_WRITE
-
-!   2.4 Release descriptors
-
-  DEALLOCATE(CLPREF,CLSUFF,ILEVG)
-  DEALLOCATE(ILEVL,IVSET)
-  DEALLOCATE(IFLDSCH,IVSETOFF)
-
-  DEALLOCATE (INFD_ALLCHUNKS, IFLDOFF_ALLCHUNKS, IPRIOS_ALLCHUNKS)
+  IF (YLOPTS%LDOCW) CALL WRFLDCW_FINISH ()
 
 ENDIF ! (IFLDSPG > 0)
 
@@ -441,10 +453,12 @@ ENDIF ! (IFLDSPG > 0)
 
 CALL IOSPECA_FINISH (NSPECACT_WRITE)
 
-IF (LLUSE_IO_SERV) THEN
+IF (YLOPTS%LUSE_IO_SERV) THEN
   IF (IO_SERV_C001%LDBUG) CALL IO_SERV_LOG (IO_SERV_C001, 'wrspeca', 2_JPIM)
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('WRSPECA',1,ZHOOK_HANDLE)
 
 END SUBROUTINE WRSPECA
+
+

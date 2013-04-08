@@ -1,4 +1,4 @@
-SUBROUTINE FPEZONE(LDBIP,PBIBUF,KLENBUF,KSTABUF,KFIELDS,LDYN,PBIBUF2)
+SUBROUTINE FPEZONE(LDBIP,PBIBUF,KFIELDS,LDYN,PBIBUF2)
 
 !**** *FPEZONE* - Interface to FPBIPERE
 
@@ -14,8 +14,6 @@ SUBROUTINE FPEZONE(LDBIP,PBIBUF,KLENBUF,KSTABUF,KFIELDS,LDYN,PBIBUF2)
 !      --------------------
 !        LDBIP   : logical array: TRUE if the given field is to be biperiodicized
 !        PBIBUF  : biperiodicisation buffer
-!        KLENBUF : length of biperiodicisation buffer
-!        KSTABUF : starting address of rows in biperiodicisation buffer
 !        KFIELDS : Number of fields
 !        LDYN    : dynamical fields requiring biper
 !        PBIBUF2 : modified values in C+I+E that should go back into HFPBUF
@@ -39,6 +37,7 @@ SUBROUTINE FPEZONE(LDBIP,PBIBUF,KLENBUF,KSTABUF,KFIELDS,LDYN,PBIBUF2)
 !       P.Marguinaud   28-May-2010 Change SUMPIOH interface
 !       D, Degrauwe   Feb-2012 Boyd periodization
 !      R. El Khatib 31-Aug-2012 new E-zone management
+!      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !     -------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -49,7 +48,7 @@ USE YOMFPD   , ONLY : NLAT     ,NLON     ,NFPLUX   ,NFPGUX, &
  & NFPBLX, NFPBUX, NFPBWX, NFPBLY, NFPBUY, NFPBWY, RFPBSCAL
 USE YOMFPC   , ONLY : LFPBOYD
 USE YOMFPIOS , ONLY : NFPXFLD
-USE YOMFPSC2 , ONLY : NFPBLOCS, NFPROMA  ,NFPSTART ,NFPEND,NFPSORT
+USE YOMFPSC2 , ONLY : NFPBLOCS, NFPSTART ,NFPEND,NFPSORT
 USE YOMTAG   , ONLY : MTAGDISTGP
 USE YOMFPGIND, ONLY : NFPRGPNUM,NFPRGPIND
 USE YOMFPG   , ONLY : NFPRGPL  ,NFPRGPLX  ,NFPRGPG
@@ -58,13 +57,11 @@ USE YOMFPEZO , ONLY : NSTREFP
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLENBUF 
 LOGICAL           ,INTENT(IN)    :: LDBIP(KFIELDS) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PBIBUF(KLENBUF) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(NFPBLOCS) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBIBUF(:,:,:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS
 LOGICAL           ,INTENT(IN)    :: LDYN
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBIBUF2(KLENBUF)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBIBUF2(:,:,:)
 
 !     ------------------------------------------------------------------
 
@@ -75,7 +72,6 @@ INTEGER(KIND=JPIM) :: INFD(NPROC), IFLDOFF(NPROC)
 !     ZREAL    : field distributed (C+I+E) data to biperiodicise
 REAL(KIND=JPRB), ALLOCATABLE :: ZREAL(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZREALL(:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZGFP(:,:)
 
 !     IFLDSCH  : maximum number of fields in a chunk
 !     ICHUNKS  : number of chunks of fields
@@ -101,7 +97,6 @@ END INTERFACE
 #include "extfpf.intfb.h"
 #include "sumpioh.intfb.h"
 #include "disgridfp.intfb.h"
-#include "sc2wrgfp.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('FPEZONE',0,ZHOOK_HANDLE)
@@ -154,7 +149,7 @@ DO JCH=1,ICHUNKS
 
 !*       2.3 EXTRACT C+I+E AND DISTRIBUTE IT TO PROCESSOR COMPUTING E-ZONE
 
-  CALL EXTFPF(INFG,INFL,KFIELDS,PBIBUF,KLENBUF,KSTABUF,IBFA,ZREAL,NFPRGPG,INFD,&
+  CALL EXTFPF(INFG,INFL,KFIELDS,PBIBUF,IBFA,ZREAL,NFPRGPG,INFD,&
    & IFLDOFF)  
 
 !*       2.4 "E-ZONE" PROCESSORS BIPERIODICISE
@@ -183,7 +178,7 @@ DO JCH=1,ICHUNKS
 ! ---
 ! inverse of EXTFPF : put zreal back into buffer because it contains the modified (C+I+)E
 
-  ALLOCATE(ZGFP(NFPROMA,KFIELDS), ZREALL(NFPRGPL,INFG))
+  ALLOCATE(ZREALL(NFPRGPL,INFG))
 
   ! 1. transpose field-distributed arrays to gridpoint-distributed arrays
   CALL DISGRIDFP(MTAGDISTGP,INFG,NFPRGPG,NFPRGPL,NFPRGPLX,INFL, &
@@ -198,15 +193,13 @@ DO JCH=1,ICHUNKS
     DO JFLD=1,INFG
       IFLD=JFLD+IBFA-1
       DO JFP=IST,IEND
-        ZGFP(JFP,IFLD)=ZREALL(NFPSORT(JFP,JBLOC),JFLD)
+        PBIBUF2(JFP,IFLD,JBLOC)=ZREALL(NFPSORT(JFP,JBLOC),JFLD)
       ENDDO
     ENDDO
     
-    CALL SC2WRGFP(NFPROMA,KFIELDS,PBIBUF2,KSTABUF(JBLOC),IST,IEND,ZGFP)
-
   ENDDO
 
-  DEALLOCATE(ZGFP,ZREALL)
+  DEALLOCATE(ZREALL)
 ! ---
 
   DEALLOCATE(ZREAL)

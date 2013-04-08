@@ -1,4 +1,5 @@
 !#############################################################
+!#############################################################
 SUBROUTINE INIT_SURF_ATM_n(HPROGRAM,HINIT, OLAND_USE,                   &
                              KI,KSV,KSW,                                &
                              HSV,PCO2,PRHOA,                            &
@@ -71,6 +72,7 @@ USE MODD_SURF_ATM_SSO_n, ONLY : CROUGH, XAOSIP, XAOSIM, XAOSJP, XAOSJM, &
                                 XHO2IP, XHO2IM, XHO2JP, XHO2JM,         &
                                 XZ0EFFIP, XZ0EFFIM, XZ0EFFJP, XZ0EFFJM, &
                                 XZ0REL, XZ0EFFJPDIR, XFRACZ0, XCOEFBE
+USE MODD_ISBA_n,         ONLY : LPERTSURF
 USE MODD_CH_SURF_n,      ONLY : CCH_NAMES, LCH_EMIS, LRW_CH_EMIS, &
                                 LCH_SURF_EMIS, CCHEM_SURF_FILE, CAER_NAMES  
 USE MODD_SV_n,           ONLY : NBEQ, CSV, NSV_CHSBEG, NSV_CHSEND, &
@@ -186,10 +188,10 @@ INTEGER           :: ILUOUT   ! unit of output listing file
 INTEGER           :: ICH      ! unit of input chemical file
 !
 REAL, DIMENSION(:,:), ALLOCATABLE                       :: ZFRAC_TILE     ! fraction of each surface type
-REAL, DIMENSION(SIZE(PZENITH),SIZE(PSW_BANDS),NTILESFC) :: ZDIR_ALB_TILE  ! direct albedo
-REAL, DIMENSION(SIZE(PZENITH),SIZE(PSW_BANDS),NTILESFC) :: ZSCA_ALB_TILE  ! diffuse albedo
-REAL, DIMENSION(SIZE(PZENITH),NTILESFC)                 :: ZEMIS_TILE     ! emissivity
-REAL, DIMENSION(SIZE(PZENITH),NTILESFC)                 :: ZTSRAD_TILE    ! radiative temperature
+REAL, DIMENSION(KI,KSW,NTILESFC) :: ZDIR_ALB_TILE  ! direct albedo
+REAL, DIMENSION(KI,KSW,NTILESFC) :: ZSCA_ALB_TILE  ! diffuse albedo
+REAL, DIMENSION(KI,NTILESFC)                 :: ZEMIS_TILE     ! emissivity
+REAL, DIMENSION(KI,NTILESFC)                 :: ZTSRAD_TILE    ! radiative temperature
 !
 REAL, DIMENSION(:),     ALLOCATABLE :: ZP_ZENITH   ! zenithal angle
 REAL, DIMENSION(:),     ALLOCATABLE :: ZP_AZIM     ! azimuthal angle
@@ -356,6 +358,9 @@ CALL SUBSCALE_Z0EFF(XAOSIP,XAOSIM,XAOSJP,XAOSJM,         &
                     XZ0EFFIP,XZ0EFFIM,XZ0EFFJP,XZ0EFFJM, &
                     XZ0REL                               )
 !
+!        Apply random perturbation
+IF(LPERTSURF) CALL READ_SURF(HPROGRAM,'Z0REL',XZ0REL,IRESP)
+!
 !*       2.7 Dummy fields
 !
 CALL READ_DUMMY_n(HPROGRAM)
@@ -425,7 +430,7 @@ IF (NSIZE_TOWN  >0)CALL GET_1D_MASK( NSIZE_TOWN,   NSIZE_FULL, XTOWN  , NR_TOWN 
 IF (NSIZE_NATURE>0)CALL GET_1D_MASK( NSIZE_NATURE, NSIZE_FULL, XNATURE, NR_NATURE)
 !
 !* number of shortwave spectral bands
-ISWB=SIZE(PSW_BANDS)
+ISWB=KSW
 !
 !* tile number
 ALLOCATE(ZFRAC_TILE(NSIZE_FULL,NTILESFC))
@@ -600,7 +605,7 @@ IF (SIZE(PCO2)>0) &
      ZP_CO2   (JJ)     = PCO2        (KMASK(JJ))  
 IF (SIZE(PRHOA)>0) &
      ZP_RHOA  (JJ)     = PRHOA       (KMASK(JJ))  
-IF (SIZE(PZENITH)>0) &
+IF (KI>0) &
      ZP_ZENITH(JJ)     = PZENITH     (KMASK(JJ))  
 IF (SIZE(PAZIM  )>0) &
      ZP_AZIM  (JJ)     = PAZIM       (KMASK(JJ))  

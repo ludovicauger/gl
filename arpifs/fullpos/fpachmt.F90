@@ -93,6 +93,7 @@ SUBROUTINE FPACHMT(KPROMA,KSTART,KPROF,KFLEV,&
 !      K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
 !      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !      K. Yessad (Aug 2009): move GP.. calculations in caller.
+!      R. El Khatib 13-Dec-2012 Fix intent attribute
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -130,8 +131,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PARG(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PD2(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIVEG(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSAB(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSNS(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWS(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNS(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWS(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWSI(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHV(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQCLS(KPROMA) 

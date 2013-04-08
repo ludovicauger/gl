@@ -49,9 +49,10 @@ SUBROUTINE WRSFP(CDCONF)
 !      R. El Khatib : 05-02-22 Change interface to SUPPDATE
 !      R. El Khatib : 05-03-03 Prints out limited with epsilon(1.)
 !      G. Kerdraon: 10-09-02 IDTIME: read date from model if L_READ_MODEL_DATE=.TRUE.
-!    P.Marguinaud : 28-05-10 Change SUMPIOH interface
+!      P.Marguinaud : 28-05-10 Change SUMPIOH interface
 !      R. El Khatib: 29-Feb-2012 simplified interface to norms computation
 !      R. El Khatib: 20-Aug-2012 trwvtof now uses (e)gath_spec
+!      P.Marguinaud: 11-Sep-2012 Cleaning + change PREPACKA interface
 !     -----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -60,7 +61,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NPROC    ,N3DINI
 USE PARFPOS  , ONLY : JPOSLEN  ,JPOSDIR
-USE YOMFPC   , ONLY : CFPIDEN  ,NFPGRIB, L_READ_MODEL_DATE, NFPDOM
+USE YOMFPC   , ONLY : NFPGRIB, L_READ_MODEL_DATE, NFPDOM
 USE YOMFP4L  , ONLY : NDYNFPL  ,NFPSSETG
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMFPOP  , ONLY : CFPCA
@@ -136,10 +137,9 @@ CHARACTER(LEN=8),ALLOCATABLE :: CLP(:)
 CHARACTER(LEN=12),ALLOCATABLE :: CLSUFF(:)
 
 INTEGER(KIND=JPIM) :: IRESOL, IDOM, INBARP, INFG, INFL,&
- & INIMES, IOFFL, IOUTPROC, IREP, ITAG, JFLD, &
- & JROC, IDTIME, IFILE, ILEN  
+ & IOFFL, IOUTPROC, IREP, ITAG, JFLD, JROC, IDTIME, IFILE
 
-LOGICAL :: LLCOSP, LLDYN, LLIMST, LLNORM, LLEXIST, LLFICP, LLOPEN
+LOGICAL :: LLCOSP, LLDYN, LLNORM, LLOPEN
 
 REAL(KIND=JPRB) :: ZAVED(1,1), ZAVEL(1,1), ZMAXD(1,1), ZMAXL(1,1)
 REAL(KIND=JPRB) :: ZMIND(1,1), ZMINL(1,1)
@@ -150,7 +150,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ini1wrfp.intfb.h"
 #include "ini2wrfp.intfb.h"
 #include "ini3wrfp.intfb.h"
-#include "newfa.intfb.h"
 #include "openfpfa.intfb.h"
 #include "prepacka.intfb.h"
 #include "sumpioh.intfb.h"
@@ -242,9 +241,9 @@ IF (INFG > 0) THEN
 
     IF (NFPDOM > 1) CALL ABOR1('WRSFP : NOT READY FOR MULTI-SPECTRAL PACKING')
     IRESOL=NFPRESOL(1)
-    CALL PREPACKA(1,ZSPECFL,CLP,ILEV,CLSUFF,INFL,ISIZPK(1),IMASKL, &
-     & LLCOSP,NFPGRIB,INBIT,CFPCA,INOMAL,ILOGAL,CLNMAL,IPTR,ISIZEG,ISIZPK, &
-     & KRESOL=IRESOL,PSPECG=ZSPECG(:,:))
+    CALL PREPACKA(1,0,CLP,ILEV,CLSUFF,INFL,ISIZPK(1),IMASKL,LLCOSP,&
+     & NFPGRIB,INBIT,CFPCA,INOMAL,ILOGAL,CLNMAL,IPTR,ISIZEG,ISIZPK, &
+     & KRESOL=IRESOL,PSPECG=ZSPECG(:,:),PREAL=ZSPECFL)
 
 !*        2.5.5 Send packed data & names in a single message
 
@@ -277,8 +276,6 @@ IF (INFG > 0) THEN
 
 !*        2.6.2 Open file
 
-    INIMES = 0
-    LLIMST=.TRUE.
     CALL INI3WRFP(CLFPFN,CLFPCA,IULFP,INBARP,NFPCT0)
     IF (L_READ_MODEL_DATE) THEN
       IDTIME=0
@@ -292,15 +289,8 @@ IF (INFG > 0) THEN
       CALL SUPPDATE(KDTIME=IDTIME,KDIME=1,KPPDATE=IDATEF)
     ENDIF
 
-    INQUIRE(FILE=CLFPFN(1),EXIST=LLEXIST)
-    IF (LLEXIST) THEN
-      IFILE=0
-      CALL OPENFPFA(1,IULFP(1),CLFPFN(1),IFILE,IDATEF,.FALSE.,&
-       & ILEN,ILEN,LLFICP)
-    ELSE
-      CALL NEWFA(INBARP,CLFPCA(1),IULFP(1),CLFPFN(1),LLIMST,INIMES,&
-       & CFPIDEN,IDATEF)  
-    ENDIF
+    CALL OPENFPFA(1,IULFP(1),CLFPFN(1),IFILE,IDATEF,&
+                & CDFPCACREATE=CLFPCA(1))
 
 !   Print title the first time : 
     WRITE(NULOUT,FMT='(''FULL-POS SPNORMS'')')

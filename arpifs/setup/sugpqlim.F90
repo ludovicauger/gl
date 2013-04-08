@@ -37,6 +37,7 @@ SUBROUTINE SUGPQLIM
 !     --------------
 !      R. El Khatib : 01-08-07 Pruning options
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Nov 2012): call GPHPRE.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -57,6 +58,8 @@ USE YOMCT0   , ONLY : LSPRT    ,LECMWF
 USE YOMGFL   , ONLY : GFL
 USE YOM_YGFL , ONLY : YQ
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZPRSHO(NPROMA,0:NFLEVG)
@@ -70,7 +73,9 @@ INTEGER(KIND=JPIM) :: IBL, IBLOCK, ICOUNT, IEND, IKBEG, IKEND, IROF, IST, JK, JK
 REAL(KIND=JPRB) :: ZESOP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "gppre.intfb.h"
+!     ------------------------------------------------------------------
+
+#include "gphpre.intfb.h"
 #include "specrt.intfb.h"
 #include "speree.intfb.h"
 
@@ -78,13 +83,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fcttre.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUGPQLIM',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.  CONVERT TO GRIDPOINT SPACE.
 !            ---------------------------
-!     SPECRTSM/DM is normally not called because LSPRT is set false
+!     SPECRT is normally not called because LSPRT is set false
 !     locally inside RDFPINC. Note, SPECRT is not exactly invertible.
 
-IF (LHOOK) CALL DR_HOOK('SUGPQLIM',0,ZHOOK_HANDLE)
 IF(LSPRT) THEN
   WRITE(NULOUT,*) ' Calling SPECRT(1) in SUGPQLIM'
   CALL SPECRT(1)
@@ -122,21 +128,19 @@ DO JKGLO=1,NGPTOT,NPROMA
   IST  = 1
   IEND = MIN(NPROMA,NGPTOT-JKGLO+1)
 
-!*       3.1   FIND SURFACE PRESSURE
+  !*     2.1   FIND SURFACE PRESSURE
 
   DO JROF=IST,IEND
     ZPRSHO(JROF,NFLEVG)= EXP(ZPS(JROF,IBL))
   ENDDO
 
-!*       3.2   COMPUTE PRESSURES OF ETA LEVELS
+  !*     2.2   COMPUTE PRESSURES OF ETA LEVELS
 
-  ! ky: call to GPPRE must be replaced by:
-  ! CALL GPHPRE(NPROMA,NFLEVG,IST,IEND,YRVAB,ZPRSHO,PRESF=ZPRSFO)
-  CALL GPPRE(NPROMA,IST,IEND,NFLEVG,YRVAB%VAH,YRVAB%VBH,ZPRSHO,ZPRSFO)
+  CALL GPHPRE(NPROMA,NFLEVG,IST,IEND,YRVAB,ZPRSHO,PRESF=ZPRSFO)
 
-!*       3.4  LIMIT GP Q TO SATURATION VALUE
-!*            MAKE SURE GP Q IS POSITIVE
-!             This is split in two loops in order to vectorize on Fj
+  !*     2.3  LIMIT GP Q TO SATURATION VALUE
+  !*          MAKE SURE GP Q IS POSITIVE
+  !           This is split in two loops in order to vectorize on Fj
 
   DO JLEV=1,NFLEVG
     IF(LECMWF) THEN

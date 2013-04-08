@@ -83,6 +83,7 @@ SUBROUTINE GP_MODEL(CDCONF)
 !   11-Jan-2011 A. Geer   Remove all-sky operator (MWAVE) - it's in HOP now
 !   G. Mozdzynski (May 2012): further cleaning
 !   10-May-2012   M. Diamantakis , add code for quasi-monotone mass fixer
+!   K. Yessad (Nov 2012): simplify testings.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -462,7 +463,7 @@ IF (.NOT.LR2D) THEN
   IVSEPC(:) = 0
   IVSEPL(:) = 0
 
-  LL_CALL_SL=LSLAG.AND.((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))
+  LL_CALL_SL=LSLAG
   IF(LL_CALL_SL) THEN
 
     ALLOCATE(IL0(NPROMA,NFLEVG,0:3,NGPBLKS))

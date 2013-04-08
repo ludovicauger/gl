@@ -1,4 +1,3 @@
-!#############################################################
 SUBROUTINE COMPUTE_ISBA_PARAMETERS(HPROGRAM,HINIT,OLAND_USE,            &
                              KI,KSV,KSW,                                &
                              HSV,PCO2,PRHOA,                            &
@@ -44,6 +43,8 @@ SUBROUTINE COMPUTE_ISBA_PARAMETERS(HPROGRAM,HINIT,OLAND_USE,            &
 !!      A.L. Gibelin   04/09 : change BSLAI_NITRO initialisation
 !!      A.L. Gibelin   04/09 : modifications for CENTURY model 
 !!      A.L. Gibelin   06/09 : soil carbon initialisation
+!!      Modified by B. Decharme  (09/2012): Bug in exponential profile calculation with DIF
+!!      P.Marguinaud   09/12 : Computations only for current decade
 !!
 !-------------------------------------------------------------------------------
 !
@@ -53,7 +54,7 @@ SUBROUTINE COMPUTE_ISBA_PARAMETERS(HPROGRAM,HINIT,OLAND_USE,            &
 USE MODD_ISBA_n,   ONLY : CROUGH, CISBA, CPEDOTF, CPHOTO, CRUNOFF, CALBEDO,   &
                           CSCOND, CRESPSL, LTR_ML, NNBIOMASS, NNLITTER,       &
                           NNLITTLEVS, NNSOILCARB, XCLAY, XSAND, XSOM,         &
-                          XWWILT, XWFC, XW33, XWSAT,                          &
+                          XWWILT, XWFC, XWSAT, XRM_PATCH,                     &
                           XCOVER, XVEG, XLAI, XRSMIN, XGAMMA, XRGL, XCV,      &
                           XDG, NWG_LAYER, XDROOT, XDG2, XDZG, XDZDIF,         &
                           XZ0, XZ0_O_Z0H, XABC, XPOI, XANMAX, XFZERO, XEPSO,  &
@@ -85,12 +86,13 @@ USE MODD_ISBA_n,   ONLY : CROUGH, CISBA, CPEDOTF, CPHOTO, CRUNOFF, CALBEDO,   &
                           XTAB_FSAT, XTAB_WTOP, XD_ICE, XKSAT_ICE,            &
                           XFSAT, XMUF, LTRIP, LFLOOD, XFFLOOD, XFFROZEN,      &
                           XPIFLOOD, XCPL_EFLOOD, XCPL_PFLOOD, XCPL_IFLOOD,    &
-                          XCPL_DRAIN, XCPL_RUNOFF, LGLACIER,                  &
+                          XCPL_DRAIN, XCPL_RUNOFF, LGLACIER,LPERTSURF,        &
                           LTEMP_ARP, NTEMPLAYER_ARP, XPSN, XPSNG, XPSNV,      &
                           XPSNV_A, XFF, XFFG, XFFV, XPCPS, XPLVTT, XPLSTT,    &
                           LCANOPY, LCANOPY_DRAG, XDIR_ALB_WITH_SNOW,          &
                           XSCA_ALB_WITH_SNOW, XALBF, XEMISF, XCPL_ICEFLUX,    &
-                          NLAYER_HORT, NLAYER_DUN
+                          NLAYER_HORT, NLAYER_DUN,                            &
+                          XLAI_PERT,XVEG_PERT,XCV_PERT,XZ0_PERT,XALB_PERT
 !
 USE MODD_CH_ISBA_n, ONLY : CSV, CCH_NAMES, NBEQ, NSV_CHSBEG, NSV_CHSEND,         &
                            CCHEM_SURF_FILE, NDSTEQ, NSV_DSTBEG, NSV_DSTEND,      &
@@ -169,19 +171,30 @@ CHARACTER(LEN=2),                 INTENT(IN)  :: HTEST       ! must be equal to 
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
-INTEGER           :: JILU     ! loop increment
-INTEGER           :: ILUOUT   ! unit of output listing file
+REAL, DIMENSION(KI)     :: ZTSRAD_NAT !radiative temperature
 !
-INTEGER           :: IDECADE  ! decade of simulation
-!
-INTEGER :: JPATCH  ! loop counter on tiles
-!
+
+
+INTEGER           :: IRESP   ! return code
+
+
+
+
+REAL, DIMENSION(:), ALLOCATABLE :: ZPERT
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZWG1 ! work array for surface water content
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZTG1 ! work array for surface temperature
-REAL, DIMENSION(SIZE(PTSRAD))     :: ZTSRAD_NAT !radiative temperature
+
 !
 REAL, DIMENSION(:),   ALLOCATABLE :: ZM, ZWORK
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZF
+!
+INTEGER :: IDIM_FULL, JL
+INTEGER           :: JILU     ! loop increment
+INTEGER           :: ILUOUT   ! unit of output listing file
+INTEGER           :: IDECADE, IDECADE2  ! decade of simulation
+INTEGER :: JPATCH  ! loop counter on tiles
+!
+LOGICAL                           :: LWORK
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
@@ -216,9 +229,11 @@ ELSE
   IDECADE = 1
 END IF
 !
-CALL INIT_ISBA_MIXPAR(CISBA,XCOVER,CPHOTO,'NAT')
+IDECADE2 = IDECADE
 !
-CALL CONVERT_PATCH_ISBA(CISBA,IDECADE,XCOVER,CPHOTO,                           &
+CALL INIT_ISBA_MIXPAR(CISBA,IDECADE,IDECADE2,XCOVER,CPHOTO,'NAT')
+!
+CALL CONVERT_PATCH_ISBA(CISBA,IDECADE,IDECADE2,XCOVER,CPHOTO,LAGRIP,           &
                         'NAT',PVEG=XVEG,PLAI=XLAI,                             &
                         PRSMIN=XRSMIN,PGAMMA=XGAMMA,PWRMAX_CF=XWRMAX_CF,       &
                         PRGL=XRGL,PCV=XCV,PSOILGRID=XSOILGRID,                 &
@@ -238,6 +253,7 @@ CALL CONVERT_PATCH_ISBA(CISBA,IDECADE,XCOVER,CPHOTO,                           &
 !
 CALL COMMON_PARTS(HPROGRAM, ILUOUT, KI, NPATCH, NGROUND_LAYER, TTIME%TDATE%MONTH,   &
                   XVEGTYPE, XPATCH, XVEGTYPE_PATCH, NSIZE_NATURE_P, NR_NATURE_P,    &
+                  XRM_PATCH, &
                   LDEEPSOIL, LPHYSDOMC, XTDEEP_CLI, XGAMMAT_CLI, XTDEEP, XGAMMAT,   &
                   LAGRIP, XTHRESHOLD, NIRRINUM, LIRRIDAY, LIRRIGATE, XTHRESHOLDSPT, &
                   CPHOTO, HINIT, LTR_ML, NNBIOMASS, PCO2, PRHOA, XABC, XPOI,  &
@@ -252,7 +268,7 @@ CALL COMMON_PARTS(HPROGRAM, ILUOUT, KI, NPATCH, NGROUND_LAYER, TTIME%TDATE%MONTH
                   XAOSIP, XAOSIM, XAOSJP, XAOSJM, XHO2IP, XHO2IM, XHO2JP,     &
                   XHO2JM, XZ0, XZ0EFFIP, XZ0EFFIM, XZ0EFFJP, XZ0EFFJM, XZ0REL,&
                   XCLAY, XSAND, CPEDOTF,                                      &
-                  XCONDSAT, XMPOTSAT, XBCOEF, XWWILT, XWFC, XW33, XWSAT,      &
+                  XCONDSAT, XMPOTSAT, XBCOEF, XWWILT, XWFC, XWSAT,            &
                   XTAUICE, XCGSAT, XC1SAT, XC2REF, XC3, XC4B, XACOEF, XPCOEF, &
                   XC4REF, XPCPS, XPLVTT, XPLSTT,                              &
                   CSCOND, CISBA, XHCAPSOIL, XCONDDRY, XCONDSLD, CCPSURF,      &
@@ -263,6 +279,9 @@ CALL COMMON_PARTS(HPROGRAM, ILUOUT, KI, NPATCH, NGROUND_LAYER, TTIME%TDATE%MONTH
                   XCE_NITRO, XCNA_NITRO, XCF_NITRO                            )  
 !
 !-------------------------------------------------------------------------------
+!
+!*       2.10   Soil carbon
+!               -----------                        
 !
 !Soil organic matter effect and/or Exponential decay for DIF option
 !
@@ -329,28 +348,42 @@ ENDIF
 !
 !  CKSAT used in hydro_soildif.F90 and hydro_soil.F90 and soil.F90
 IF(CKSAT=='SGH' .AND. HINIT/='PRE')THEN 
-  !
+!
   IF(CISBA=='DIF') THEN
+!          
     ALLOCATE(ZWORK(KI))
     ZWORK(:) = XUNDEF
-    ZF(:,:) = 4.0/MERGE(XDROOT(:,:),XDG2(:,:),XDROOT(:,:)>0.0) 
-  ELSE
-    WHERE (ZF(:,:)==XUNDEF) ZF(:,:) =  4.0/XDG(:,2,:)
-  ENDIF
-  ZF(:,:)=MIN(ZF(:,:),XF_DECAY)
-  !
-  IF(CISBA=='DIF') THEN
-    !   
+    ZF(:,:)  = XUNDEF          
+
+
+
+
+
+
+
     DO JPATCH=1,NPATCH    
       IF (NSIZE_NATURE_P(JPATCH) == 0 ) CYCLE 
-      ZWORK(:) = MERGE(XDROOT(:,JPATCH),XDG2(:,JPATCH),XDROOT(:,JPATCH)>0.0)      
+      DO JILU=1,KI
+         IF(XPATCH(JILU,JPATCH)>0.0)THEN
+           !no profile for non vegetated area : f and root = 0.0
+           LWORK=(XDROOT(JILU,JPATCH)==0.0.OR.XDROOT(JILU,JPATCH)==XUNDEF)
+           ZF   (JILU,JPATCH) = MIN(XF_DECAY,4.0/MAX(0.01,XDROOT(JILU,JPATCH)))
+           ZF   (JILU,JPATCH) = MERGE(0.0,ZF    (JILU,JPATCH),LWORK) 
+           ZWORK(JILU       ) = MERGE(0.0,XDROOT(JILU,JPATCH),LWORK)
+         ENDIF
+      ENDDO
       CALL EXP_DECAY_SOIL_DIF(ZF(:,JPATCH),XDG(:,:,JPATCH),NWG_LAYER(:,JPATCH),ZWORK(:),&
-                              XCONDSAT(:,:,JPATCH))   
+                              XCONDSAT(:,:,JPATCH))
     ENDDO  
     DEALLOCATE(ZWORK)
-
-  !Exponential decay for ISBA-FR option
+!
+! Exponential decay for ISBA-FR option
   ELSE
+!
+    WHERE(ZF(:,:)==XUNDEF) 
+          ZF(:,:) = 4.0/XDG(:,2,:)
+    ENDWHERE
+    ZF(:,:)=MIN(ZF(:,:),XF_DECAY)
 !
     DO JPATCH=1,NPATCH
        IF (NSIZE_NATURE_P(JPATCH) == 0 ) CYCLE
@@ -372,6 +405,7 @@ ENDIF
 IF (HINIT == 'ALL' .AND. CRESPSL=='CNT' .AND. CPHOTO == 'NCB') THEN
   CALL CARBON_INIT(NNBIOMASS, NNLITTER, NNLITTLEVS, NNSOILCARB)
 ENDIF
+!
 !
 !Rainfall spatial distribution
 !CRAIN used in HYDRO_VEG and HYDRO_SGH and ISBA_SGH_UPDATE
@@ -528,7 +562,7 @@ DO JPATCH=1,NPATCH
   ZTG1(:,JPATCH) = XTG(:,1,JPATCH)
 END DO
 !
-CALL CONVERT_PATCH_ISBA(CISBA,IDECADE,XCOVER,CPHOTO,'NAT',&
+CALL CONVERT_PATCH_ISBA(CISBA,IDECADE,IDECADE2,XCOVER,CPHOTO,LAGRIP,'NAT',&
                           PWG1 = ZWG1, &
                           PALBNIR_SOIL=XALBNIR_SOIL, &
                           PALBVIS_SOIL=XALBVIS_SOIL, &
@@ -555,6 +589,45 @@ PEMIS  = XEMIS_NAT
 PTSRAD = ZTSRAD_NAT
 !
 DEALLOCATE(ZTG1)
+!
+!-------------------------------------------------------------------------------
+!
+! Load randomly perturbed fields. Perturbation ratios are stored in case fields are reset later.
+IF(LPERTSURF) THEN
+  ALLOCATE(ZPERT(KI))
+
+  ALLOCATE(XLAI_PERT(KI))
+  XLAI_PERT(:) = 0.
+  CALL READ_SURF(HPROGRAM,'LAI',ZPERT(:),IRESP)
+  WHERE(XLAI(:,1)/=0) XLAI_PERT(:)=ZPERT(:)/XLAI(:,1)
+  XLAI(:,1)=ZPERT(:)
+
+  ALLOCATE(XVEG_PERT(KI))
+  XVEG_PERT(:) = 0.
+  CALL READ_SURF(HPROGRAM,'VEG',ZPERT(:),IRESP)
+  WHERE(XVEG(:,1)/=0) XVEG_PERT(:)=ZPERT(:)/XVEG(:,1)
+  XVEG(:,1)=ZPERT(:)
+
+  ALLOCATE(XCV_PERT(KI))
+  XCV_PERT(:) = 0.
+  CALL READ_SURF(HPROGRAM,'CV',ZPERT(:),IRESP)
+  WHERE(XCV(:,1)/=0) XCV_PERT(:)=ZPERT(:)/XCV(:,1)
+  XCV(:,1)=ZPERT(:)
+
+  ALLOCATE(XZ0_PERT(KI))
+  XZ0_PERT(:) = 0.
+  CALL READ_SURF(HPROGRAM,'Z0VEG',ZPERT(:),IRESP)
+  WHERE(XZ0(:,1)/=0) XZ0_PERT(:)=ZPERT(:)/XZ0(:,1)
+  XZ0(:,1)=ZPERT(:)
+
+  ALLOCATE(XALB_PERT(KI))
+  XALB_PERT(:) = 0.
+  CALL READ_SURF(HPROGRAM,'ALB',ZPERT(:),IRESP)
+  WHERE(PDIR_ALB(:,1)/=0) XALB_PERT(:)=ZPERT(:)/PDIR_ALB(:,1)
+  PDIR_ALB(:,1)=ZPERT(:)
+  
+  DEALLOCATE(ZPERT)
+ENDIF
 !-------------------------------------------------------------------------------
 !
 !*      15.     ISBA diagnostics initialization

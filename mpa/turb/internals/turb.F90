@@ -102,7 +102,7 @@
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
 !!
-!!       MODD_PARAMETERS : JPVEXT  number of marginal vertical points
+!!       MODD_PARAMETERS : JPVEXT_TURB  number of marginal vertical points
 !!
 !!       MODD_CONF      : CCONF model configuration (start/restart)
 !!                        L1D   switch for 1D model version
@@ -211,7 +211,7 @@
 !*      0. DECLARATIONS
 !          ------------
 !
-USE MODD_PARAMETERS
+USE MODD_PARAMETERS, ONLY: JPVEXT_TURB
 USE MODD_CST
 USE MODD_CTURB
 USE MODD_CONF
@@ -421,10 +421,10 @@ REAL :: ZTIME1, ZTIME2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('TURB',0,ZHOOK_HANDLE)
 IKT=SIZE(PTHLM,3)          
-IKTB=1+JPVEXT              
-IKTE=IKT-JPVEXT
-IKB=KKA+JPVEXT*KKL
-IKE=KKU-JPVEXT*KKL
+IKTB=1+JPVEXT_TURB              
+IKTE=IKT-JPVEXT_TURB
+IKB=KKA+JPVEXT_TURB*KKL
+IKE=KKU-JPVEXT_TURB*KKL
 !
 ZEXPL = 1.- PIMPL
 ZRVORD= XRV / XRD
@@ -587,7 +587,7 @@ SELECT CASE (HTURBLEN)
    !
    DO JK=IKTB,IKTE
      ZLM(:,:,JK) = ( 0.5*(PZZ(:,:,JK)+PZZ(:,:,JK+KKL)) - &
-     & PZZ(:,:,KKA+JPVEXT*KKL) ) * PDIRCOSZW(:,:)
+     & PZZ(:,:,KKA+JPVEXT_TURB*KKL) ) * PDIRCOSZW(:,:)
      ZLM(:,:,JK) = ZALPHA  * ZLM(:,:,JK) * ZL0 / ( ZL0 + ZALPHA*ZLM(:,:,JK) )
    END DO
 !
@@ -1004,6 +1004,9 @@ IF (LLES_CALL) THEN
   CALL SECOND_MNH(ZTIME2)
   XTIME_LES = XTIME_LES + ZTIME2 - ZTIME1
 END IF
+
+!
+
 !
 !----------------------------------------------------------------------------
 !

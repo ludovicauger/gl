@@ -13,18 +13,12 @@ SUBROUTINE STEPO(CDCONF)
 !        Explicit arguments :
 !        --------------------
 !     CHARACTER*9 CDCONF           (in)
-!   1 : configuration of IOPACK     IO handling
-!   2 : configuration of TRANSINVH  inverse Legendre transform
-!   2 : configuration of ETRANSINVH inverse North/South Fourier tr. (LAM)
-!   3 : configuration of TRANSINVH  inverse Fourier transform
-!   3 : configuration of ETRANSINVH inverse East/West Fourier tr. (LAM)
-!   4 : configuration of SCAN2M     grid point computations   (under SCAN2M*)
-!   6 : configuration of OBS        comparison to observations(under SCAN2M*)
-!   7 : configuration of TRANSDIRH  direct Fourier transform
-!   7 : configuration of ETRANSDIRH direct East/West Fourier tr. (LAM)
-!   8 : configuration of TRANSDIRH  direct Legendre transform
-!   8 : configuration of ETRANSDIRH direct North/South Fourier tr. (LAM)
-!   9 : configuration of (E)SPC..   spectral space computations
+!   1   : configuration of IOPACK        IO handling
+!   2+3 : configuration of (E)TRANSINVH  inverse transforms
+!   4   : configuration of SCAN2M        grid point computations   (under SCAN2M*)
+!   6   : configuration of OBS           comparison to observations(under SCAN2M*)
+!   7+8 : configuration of (E)TRANSDIRH  direct transforms
+!   9   : configuration of (E)SPC..      spectral space computations
 
 !        Implicit arguments :
 !        --------------------
@@ -114,14 +108,17 @@ CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF
 
 !      -----------------------------------------------------------
 
+CHARACTER(LEN=1)   :: CLCONF_TRANSDIR
 INTEGER(KIND=JPIM) :: ISPEC2, ISPEC2V
 INTEGER(KIND=JPIM) :: IJUM
 INTEGER(KIND=JPIM) :: ISEED, ISEEDX
 INTEGER(KIND=JPIM) :: JKGLO,ICEND,IBL
 
-LOGICAL :: LLESPCL
-LOGICAL :: LLFGAT, LLCPL, LLCALL_POSDDH
+LOGICAL :: LLFGAT, LLCALL_POSDDH
 LOGICAL,SAVE :: LLRESP=.FALSE.
+LOGICAL :: LLESPCL      ! do spectral nudging in LAM models
+LOGICAL :: LLCPL        ! do coupling in LAM models
+LOGICAL :: LL_TST_GPGFL ! do timestepping on grid-point GFL
 
 REAL(KIND=JPRB) :: ZCT, ZJUM, ZVT, ZWT
 REAL(KIND=JPRB), DIMENSION(YGPSDT%NG2D) :: ZMIN2D, ZMAX2D
@@ -165,6 +162,17 @@ IF (LHOOK) CALL DR_HOOK('STEPO',0,ZHOOK_HANDLE)
 !*       0.    VARIOUS INITIALIZATION
 !              ----------------------
 
+IF (CDCONF(8:8) /= CDCONF(7:7)) THEN
+  ! Direct spectral transforms: CDCONF(7:7) and CDCONF(8:8) should be identical.
+  ! Values currently accepted for CDCONF(8:8): 0, A, G or U.
+  CALL ABOR1(' STEPO: CDCONF(7:7) and CDCONF(8:8) should be identical!')
+ENDIF
+
+! Timestepping on grid-point GFL is done when both:
+! - grid-point calculations are required
+! - direct spectral transforms are required
+LL_TST_GPGFL=(CDCONF(7:8) /= '00')
+
 CALL USER_CLOCK(PELAPSED_TIME=ZWT,PTOTAL_CP=ZCT,PVECTOR_CP=ZVT)
 ZCT=ZCT-RSTART
 ZVT=ZVT-RVSTART
@@ -188,8 +196,7 @@ LLFGAT=(NCONF == 1.OR.NCONF == 302).AND.(NSTOP <= 1).AND.(YECVAR%NTSLOTNO > 1).A
 
 IF (LELAM) THEN
   LLCPL = (LECOBI.AND.NECRIPL == 1.AND..NOT.LRUBC) .AND.&
-   & ((CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.&
-   & CDCONF(6:6) == '1')) .AND.&
+   & ((CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.CDCONF(6:6) == '1')) .AND.&
    & (NCONF/100 == 0.OR.NCONF/100 == 2.OR.NCONF == 302.OR.&
    & NCONF/100 == 7.OR.NCONF == 801.OR.&
    & ((NCONF/100==1).AND.(NSTOP>0)).OR.&
@@ -250,12 +257,12 @@ ENDIF
 !*       3.   GRIDPOINT COMPUTATIONS.
 !             -----------------------
 
-IF(CDCONF(3:7) /= '00000') THEN
+IF(CDCONF(3:8) /= '000000') THEN
 
   IF (NCONF == 1.OR.NCONF==302) THEN
     IF (LHDOUFG.OR.LHDOUFZ.OR.LHDOUFD.OR.LHDOUP) CALL ZERODDH
   ENDIF
-  CALL SCAN2M(CDCONF, &
+  CALL SCAN2M(CDCONF,LL_TST_GPGFL, &
    & GMV,GMVS,GFL, &
    & SP_SB,SP_SG,SP_RR,SP_CL,SP_X2,SP_CI,SD_WS,SD_VD,SD_VX,SD_VF,SD_VV)
   IF (NPROC > 1.AND.LFINDVSEP) THEN
@@ -316,12 +323,13 @@ IF (LLCALL_POSDDH) CALL POSDDH
 !*       8.    DIRECT TRANSFORMS.
 !              ------------------
 
-IF(CDCONF(8:8) /= '0')THEN
+IF(CDCONF(7:8) /= '00')THEN
+  CLCONF_TRANSDIR=CDCONF(8:8)
   IF (LLCPL) CALL ECOUPL1
   IF (LELAM) THEN
-    CALL ETRANSDIRH(CDCONF)
+    CALL ETRANSDIRH(CLCONF_TRANSDIR)
   ELSE
-    CALL TRANSDIRH(CDCONF)
+    CALL TRANSDIRH(CLCONF_TRANSDIR)
   ENDIF
 ENDIF
 

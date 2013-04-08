@@ -46,7 +46,8 @@ SUBROUTINE PKGRIDA (KFIELDG,YD_PGPBUF,KFLDPTP)
 !      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !      Apr 2008  K. Yessad: use DISGRID instead of DISGRID_C + cleanings
 !      R. El Khatib : 01-Apr-2010 Overhead reduction
-!    P.Marguinaud : 28-05-2010 Change SUMPIOH interface
+!      P.Marguinaud : 28-05-2010 Change SUMPIOH interface
+!      P.Marguinaud : 11-09-2012 Initialize INBARI
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -140,6 +141,7 @@ IF (IFIELDS > 0) THEN
   IST=IFLDOFF(MYPROC)+1
   IEND=IFLDOFF(MYPROC)+IFIELDS
   CALL DIWRGRID_RECV(IFIELDS,ZREALL(:,IST:IEND),ICH,ZREALG)
+  INBARI=0
   CALL FANOUV(IREP,NSCRTCH,.FALSE.,CLSCRTCH,'NEW',.TRUE.,.TRUE.,1,1,INBARI,&
    & CNMCA)  
   DO JF=1,IFIELDS

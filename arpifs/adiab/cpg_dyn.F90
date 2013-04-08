@@ -154,6 +154,7 @@ SUBROUTINE CPG_DYN( &
 !   E. Bazile  19-01-2011 : Modified CP_FORCING input.
 !   K. Yessad (Nov 2011): various contributions, call CP_FORCING moved in CPG_GP.
 !   F. Vana    19-03-2012 : supression of storing not available values
+!   K. Yessad (Nov 2012): simplify testings.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -161,10 +162,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
 USE YOEPHY   , ONLY : LEPHYS
-USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LPC_FULL
+USE YOMCT0   , ONLY : LSLAG    ,LTWOTL
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NPROMA   ,NPROMNH  ,NPROMVC  ,NPROMDLW ,NPROMDLR ,NFLEVG   ,NFLSA
-USE YOMDYN   , ONLY : NCURRENT_ITER
 USE YOM_YGFL , ONLY : YGFL , YQ
 USE YOMPHY   , ONLY : LMPHYS
 USE YOMVWRK  , ONLY : NTRSLTYPE
@@ -256,7 +256,7 @@ IF (LHOOK) CALL DR_HOOK('CPG_DYN',0,ZHOOK_HANDLE)
 
 !* Cases nsiter=0, predictor and corrector for lpc_full.
 
-IF(LSLAG.AND.((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))) THEN
+IF (LSLAG) THEN
 
 !*       2.1   Semi-lagrangian dynamics (not lagged part).
 
@@ -298,7 +298,7 @@ ENDIF
 
 !* Cases nsiter=0, predictor and corrector for lpc_full.
 
-IF (.NOT.LSLAG.AND.((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))) THEN
+IF (.NOT.LSLAG) THEN
 
 !*       3.1   Dynamics with Eulerian advection treatment 
 

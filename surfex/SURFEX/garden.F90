@@ -1,5 +1,5 @@
 !     #########
-    SUBROUTINE GARDEN(TPTIME, PPEW_A_COEF, PPEW_B_COEF,                            &
+    SUBROUTINE GARDEN(HIMPLICIT_WIND, TPTIME, PPEW_A_COEF, PPEW_B_COEF,              &
                 PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                  &
                 PTSTEP, PZ_LOWCAN,                                                   &
                 PT_LOWCAN, PQ_LOWCAN, PEXNS, PRHOA, PCO2, PPS, PRR, PSR, PZENITH,    &
@@ -71,7 +71,7 @@ USE MODD_TEB_GARDEN_n,      ONLY: LPAR_GARDEN, &
                                   LSTRESS, XF2I, XGC, XAH, XBH, XDMAX,     &
                                   XDG, XROOTFRAC, XDZG, XDZDIF, NWG_LAYER, &
                                   XTG, XWG, XWGI, XPCPS,                   &
-                                  XPLVTT, XPLSTT, XWFC, XW33, XWWILT,XWSAT,&
+                                  XPLVTT, XPLSTT, XWFC, XWWILT, XWSAT,     &
                                   XBCOEF, XCONDSAT, XMPOTSAT, XHCAPSOIL,   &
                                   XZ0EFFIP, XZ0EFFIM, XZ0EFFJP, XZ0EFFJM,  &
                                   XAOSIP, XAOSIM, XAOSJP, XAOSJM,          &
@@ -91,6 +91,7 @@ USE MODD_TEB_GARDEN_n,      ONLY: LPAR_GARDEN, &
                                   XALBVIS_TSOIL, XFAPARC, XFAPIRC, XMUS,   &
                                   NLAYER_HORT, NLAYER_DUN
 !
+USE MODD_AGRI_GARDEN, ONLY : LAGRIP
 USE MODD_AGRI_GARDEN_n,     ONLY: LIRRIGATE, LIRRIDAY, XTHRESHOLDSPT
 USE MODD_DIAG_TEB_GARDEN_n, ONLY: XCG, XC1, XC2, XWGEQ, XCT, XRS,           &
                                   XCH, XCD, XCDN, XRI, XHU, XHUG,           &
@@ -119,6 +120,10 @@ USE PARKIND1  ,ONLY : JPRB
 IMPLICIT NONE
 !
 !*      0.1    Declarations of arguments
+!
+CHARACTER(LEN=*),     INTENT(IN)  :: HIMPLICIT_WIND   ! wind implicitation option
+!                                                     ! 'OLD' = direct
+!                                                     ! 'NEW' = Taylor serie, order 1
 !
 TYPE(DATE_TIME)     , INTENT(IN)    :: TPTIME             ! current date and time from teb
 REAL, DIMENSION(:)  , INTENT(IN)    :: PPEW_A_COEF        ! implicit coefficients
@@ -223,6 +228,7 @@ REAL, DIMENSION(SIZE(PPS)) :: ZFFG_NOSNOW
 REAL, DIMENSION(SIZE(PPS)) :: ZFFV_NOSNOW
 !
 LOGICAL :: GMASK
+LOGICAL :: LLUPDATED
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
@@ -275,6 +281,7 @@ XTSRAD = PTS_GARDEN
   CALL ISBA(CISBA, CPHOTO, LTR_ML, CRUNOFF, CKSAT, CSOM, HRAIN, CHORT, &
             CC1DRY, CSCOND, TSNOW%SCHEME, CSNOWRES, CCPSURF, CSOILFRZ, &
             CDIFSFCOND, TPTIME, OFLOOD, OTEMP_ARP, OGLACIER, PTSTEP,   &
+            HIMPLICIT_WIND,                                            &
             XCGMAX, PZ_LOWCAN, PZ_LOWCAN, ZDIRCOSZW, PT_LOWCAN,        &
             PQ_LOWCAN, PEXNS, PRHOA, PPS, PEXNS, PRR, PSR, PZENITH,    &
             PSW, PLW, PU_LOWCAN, PPEW_A_COEF, PPEW_B_COEF, PPET_A_COEF,&
@@ -296,7 +303,7 @@ XTSRAD = PTS_GARDEN
             XQDGMES(:,1), XT1GMES(:,1), XT2GMES(:,1), XAMAX(:,1),      &
             XQDAMAX(:,1), XT1AMAX(:,1), XT2AMAX(:,1), XABC, XDG(:,:,1),&
             XDZG(:,:,1), XDZDIF(:,:,1), NWG_LAYER(:,1),                &
-            XROOTFRAC(:,:,1), XWFC, XW33, XWWILT, XWSAT, XBCOEF,       &
+            XROOTFRAC(:,:,1), XWFC, XWWILT, XWSAT, XBCOEF,             &
             XCONDSAT(:,:,1), XMPOTSAT, XHCAPSOIL, XCONDDRY, XCONDSLD,  &
             XD_ICE(:,1), XKSAT_ICE(:,1), PMUF, ZFF, ZFFG, ZFFV,        &
             ZFFG_NOSNOW, ZFFV_NOSNOW, ZFFROZEN, ZALBF, ZEMISF, ZFFLOOD,&
@@ -319,7 +326,7 @@ XTSRAD = PTS_GARDEN
             PAC_AGG_GARDEN, PHU_AGG_GARDEN, XFAPARC(:,1), XFAPIRC(:,1),&
             XMUS(:,1), XLAI_EFFC(:,1), XAN(:,1), XANDAY(:,1),          &
             ZRESP_BIOMASS_INST, XIACAN, XANF(:,1), XGPP, XFAPAR,       &
-            XFAPIR, XFAPAR_BS, XFAPIR_BS )
+            XFAPIR, XFAPAR_BS, XFAPIR_BS                  )
 !
 IF (TSNOW%SCHEME=='3-L' .OR. TSNOW%SCHEME=='CRO') TSNOW%TS(:,1)=XSNOWTEMP(:,1)
 !
@@ -336,10 +343,10 @@ ENDIF
 ! Diagnostic of respiration carbon fluxes and soil carbon evolution
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
-PSFCO2(:)=0.
+PSFCO2    (:)=0.
 !
-IF (CPHOTO/='NON' .AND. CRESPSL/='NON') THEN
-  CALL CARBON_EVOL(CRESPSL, CPHOTO, PTSTEP,                                     &
+IF ( CPHOTO/='NON' .AND. CRESPSL/='NON' .AND. ANY(XLAI(:,1)/=XUNDEF) ) THEN
+  CALL CARBON_EVOL(CRESPSL, CPHOTO, PTSTEP,                      &
                    PRHOA, XTG(:,:,1), XWG(:,:,1), XWFC, XWWILT, XWSAT, XSAND,   &
                    XRE25(:,1), XLAI(:,1), ZRESP_BIOMASS_INST, XTURNOVER(:,:,1), &
                    XLITTER(:,:,:,1), XLIGNIN_STRUC(:,:,1) , XSOILCARB(:,:,1),   &
@@ -354,7 +361,7 @@ END IF
 !
 IF (CPHOTO=='NON' .OR. CPHOTO=='AGS' .OR. CPHOTO=='AST') THEN
      CALL VEGETATION_UPDATE(PTSTEP,TPTIME,XCOVER,                        &
-                         CISBA,(.NOT. LPAR_GARDEN), CPHOTO, 'GRD',       &
+                         CISBA,(.NOT. LPAR_GARDEN), CPHOTO, LAGRIP, 'GRD',  &
                          XLAI,XVEG,XZ0,                                  &
                          XALBNIR,XALBVIS,XALBUV,XEMIS,                   &
                          XRSMIN,XGAMMA,XWRMAX_CF,                        &
@@ -367,7 +374,7 @@ IF (CPHOTO=='NON' .OR. CPHOTO=='AGS' .OR. CPHOTO=='AST') THEN
                          CALBEDO, XALBNIR_VEG, XALBVIS_VEG, XALBUV_VEG,  &
                          XALBNIR_SOIL, XALBVIS_SOIL, XALBUV_SOIL,        &
                          XCE_NITRO, XCF_NITRO, XCNA_NITRO,               &
-                         TSEED, TREAP, XWATSUP, XIRRIG                   )  
+                         TSEED, TREAP, XWATSUP, XIRRIG, LLUPDATED        )  
 END IF
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !

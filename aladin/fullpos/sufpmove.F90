@@ -54,6 +54,7 @@ SUBROUTINE SUFPMOVE(PMUCEN,PLOCEN,PGELAM,PGELAT,KDLUX,KDGUX)
 !      O.Spaniel     03-03-2006 CY31 Phasing
 !      R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
 !      S. Martinez  : 27-Sep-2010 replace calls to BROADCINT by direct calls to MPL_BROADCAST
+!      P. Marguinaud: 18-Jun-2012 fix array bounds
 !     ----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -204,7 +205,7 @@ ELSE
     CALL DIWRGRID_RECV(1,ZGPSP,ITAG,ZGPSPG)
     DO JF=1,NFLEVG
       ITAG=1+JF
-      CALL DIWRGRID_RECV(1,ZGPVOR(1,JF),ITAG,ZGPVORG(1,JF))
+      CALL DIWRGRID_RECV(1,ZGPVOR(:,JF),ITAG,ZGPVORG(:,JF))
     ENDDO
     ITAG=1+NFLEVG+1
     CALL DIWRGRID_RECV(1,YRGSGEOM_NB%GELAM,ITAG,ZGELAMG)

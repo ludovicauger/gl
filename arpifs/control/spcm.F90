@@ -44,6 +44,8 @@ SUBROUTINE SPCM(CDCONF)
 !   K. Yessad (Feb 2012): simplifications for tests and CDCONF.
 !   01-Nov-2011 N. Wedi :     introduce LGRADSP
 !   R. El Khatib 18-Jul-2012 Fullpos move away
+!   P. Marguinaud (Sep 2012): make ZSPAUXG argument of SPCSI optional 
+!                             to avoid passing a NULL pointer
 !------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -219,9 +221,13 @@ IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
             CALL SPNHSI_GEOGW(IM,JMLOC,ISTA,IEND,LLONEM,&
              & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
           ENDIF
+        ELSEIF (LIMPF) THEN
+          CALL SPCSI(IM,JMLOC,ISTA,IEND,LLONEM,&
+           & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPTNDSI_VORG,&
+           & ZSPTNDSI_DIVG,ZSPTNDSI_TG,ZSPAUXG)  
         ELSE
           CALL SPCSI(IM,JMLOC,ISTA,IEND,LLONEM,&
-           & ZSPAUXG,ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPTNDSI_VORG,&
+           & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPTNDSI_VORG,&
            & ZSPTNDSI_DIVG,ZSPTNDSI_TG)  
         ENDIF
       ENDDO
@@ -244,9 +250,13 @@ IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
             CALL SPNHSI_GEOGW(IM,IMLOC,1,NSPEC2V,LLONEM,&
              & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
           ENDIF
+        ELSEIF (LIMPF) THEN
+          CALL SPCSI(IM,IMLOC,1,NSPEC2V,LLONEM,&
+           & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPTNDSI_VORG,&
+           & ZSPTNDSI_DIVG,ZSPTNDSI_TG,ZSPAUXG)
         ELSE
           CALL SPCSI(IM,IMLOC,1,NSPEC2V,LLONEM,&
-           & ZSPAUXG,ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPTNDSI_VORG,&
+           & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPTNDSI_VORG,&
            & ZSPTNDSI_DIVG,ZSPTNDSI_TG)
         ENDIF
       ENDIF

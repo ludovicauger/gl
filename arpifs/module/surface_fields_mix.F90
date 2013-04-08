@@ -60,6 +60,7 @@ MODULE SURFACE_FIELDS_MIX
 !        G.Balsamo/S.Boussetta (Apr 2011): add land carbon dioxide fluxes
 !        H. Hersbach (01 April 2011): auxiliary diagnostic radiation fields
 !        P. Bechtold (9 Aug 2011): add CIN, Convective Indices
+!        P.Marguinaud (11 Sep 2012): Initialize TYPE_SURF_MTL_2D%CNAME (avoid valgrind warning)
 !        M. Ahlgrimm 31 Oct 2011: clear-sky downward radiation at surface
 !        L. Jones (25-Oct-2011): Created FINALISE_SFLP2/3, removing need for 
 !                                pre-counting number of SETUP_SFLP2/3 calls
@@ -101,7 +102,8 @@ TYPE TYPE_SURF_MTL_2D
   INTEGER(KIND=JPIM) :: MP9          ! Field pointer timelevel -1 (prognostic fields)
   INTEGER(KIND=JPIM) :: MP1          ! Field pointer timelevel +1 (prognostic fields)
   INTEGER(KIND=JPIM) :: IGRBCODE     ! GRIB parameter code (default: -999)
-  CHARACTER(LEN=16)  :: CNAME        ! ARPEGE field name   (default: all spaces)
+CHARACTER(LEN=16)  :: CNAME = '                '
+                                           ! ARPEGE field name   (default: all spaces)
   REAL(KIND=JPRB)    :: REFVALI      ! Default value       (default: 0.0)
   INTEGER(KIND=JPIM) :: NREQIN       ! -1 - initial value from default (default)
                                      ! +1 - initial value from reading file

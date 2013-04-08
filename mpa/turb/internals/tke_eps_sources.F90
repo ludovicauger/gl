@@ -60,7 +60,7 @@
 !!
 !!      Module MODD_PARAMETERS: 
 !!
-!!           JPVEXT
+!!           JPVEXT_TURB
 !!      Module MODD_BUDGET:
 !!         NBUMOD       : model in which budget is calculated
 !!         CBUTYPE      : type of desired budget
@@ -221,8 +221,8 @@ IIE=IIU-JPHEXT
 IJB=1+JPHEXT
 IJU=SIZE(PTKEM,2)
 IJE=IJU-JPHEXT
-IKB=KKA+JPVEXT*KKL
-IKE=KKU-JPVEXT*KKL
+IKB=KKA+JPVEXT_TURB*KKL
+IKE=KKU-JPVEXT_TURB*KKL
 !
 ! compute the effective diffusion coefficient at the mass point
 ZKEFF(:,:,:) = PLM(:,:,:) * SQRT(PTKEM(:,:,:)) 

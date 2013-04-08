@@ -135,6 +135,7 @@ use rttov_options_default_mod
 #include "rttov_direct.intfb.h"
 #include "rttov_ec_setopts.intfb.h"
 #include "rttov_errorreport.intfb.h"
+#include "rttov_nullify_prof.intfb.h"
 
 
   ! Subroutine arguments
@@ -262,7 +263,7 @@ use rttov_options_default_mod
   Real(Kind=jprb)         :: radcosmic(nchannels)
   Real(Kind=jprb)         :: radobs(nchannels)
   Real(Kind=jprb)         :: radskin(nchannels)
-  Real(Kind=jprb)         :: ee, em, ss, ss1, ss2, em1, em2, rup, rdn, rco, rts, rtb, trans,tttt
+  Real(Kind=jprb)         :: ee, em, ss, ss1, ss2, em1, em2, rup, rdn, rco, rts, rtb, trans
   Integer(Kind=jpim) :: inearestlev_surf(nprofiles)
   Integer(Kind=jpim) :: n
   Integer(Kind=jpim) :: id
@@ -277,6 +278,8 @@ use rttov_options_default_mod
 #ifdef NECSX
   call rttov_options_default(opts)
 #endif
+
+  Call Rttov_Nullify_Prof (nprofiles, profiles)
 
   errorstatus  = 0
 

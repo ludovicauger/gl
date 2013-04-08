@@ -44,6 +44,7 @@ SUBROUTINE SUFPCIP(PLSMIN,PLSMOUT,KL0)
 !   K. Yessad: 28-Feb-2007: optimisation of distributed memory in FULL-POS.
 !   G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !   R. El Khatib  24-Jul-2012 LFPDISTRIB replaced by NFPDISTRIB
+!      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 ! End Modifications
 !-----------------------------------------------------------------------
 
@@ -55,8 +56,8 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMFPG   , ONLY : NFPRGPL  ,NFPRGPL_DEP        ,NFPDISTRIB
 USE YOMWFPB  , ONLY : MWIC     ,MWIC_DEP
 USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPSTART ,NFPEND   ,NFPBLOFF
-USE YOMRFPDS , ONLY : NRFPOS   ,MOFPTR
-USE YOMRFPB  , ONLY : RFPBUF   ,NSTARFPB
+USE YOMRFPDS , ONLY : MOFPTR
+USE YOMRFPB  , ONLY : RFPBUF
 USE YOMAFN   , ONLY : GFP_IVEG
 USE YOMCLI   , ONLY : NTPLAC   ,NTPMER
 USE MPL_MODULE, ONLY : MPL_ALLREDUCE
@@ -81,7 +82,6 @@ INTEGER(KIND=JPIM) :: ISNGLG(4) ! global counter of singular points
 
 REAL(KIND=JPRB) :: ZWORK(NFPRGPL,1)
 REAL(KIND=JPRB) :: ZWORK_DEP(NFPRGPL_DEP,1)
-REAL(KIND=JPRB) :: ZRFP(NFPROMA,NRFPOS)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -89,7 +89,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fptratod.intfb.h"
 #include "fptrdtoa.intfb.h"
-#include "sc2rdgfp.intfb.h"
 
 !-----------------------------------------------------------------------------
 
@@ -108,9 +107,8 @@ IPTR=MOFPTR(GFP_IVEG%ICOD)
 DO JBLOC=1,NFPBLOCS
   IST =NFPSTART(JBLOC)
   IEND=NFPEND(JBLOC)
-  CALL SC2RDGFP(NFPROMA,NRFPOS,RFPBUF,NSTARFPB(JBLOC),IST,IEND,ZRFP)
   DO JFP=IST,IEND
-    ZWORK(NFPBLOFF(JBLOC)+JFP,1)=ZRFP(JFP,IPTR)
+    ZWORK(NFPBLOFF(JBLOC)+JFP,1)=RFPBUF(JFP,IPTR,JBLOC)
   ENDDO
 ENDDO
 
@@ -175,7 +173,7 @@ IF (NFPDISTRIB>0) THEN
   ENDDO
   IC=1
   IFLDS=1
-  CALL FPTRDTOA(IC,IFLDS,ZWORK_DEP,ZWORK)
+  CALL FPTRDTOA(IFLDS,ZWORK_DEP,ZWORK)
   DO J=1,NFPRGPL
     MWIC(J)=NINT(ZWORK(J,1))
   ENDDO

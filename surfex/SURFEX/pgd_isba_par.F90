@@ -1,5 +1,5 @@
 !     #########
-      SUBROUTINE PGD_ISBA_PAR(HPROGRAM)
+      SUBROUTINE PGD_ISBA_PAR(HPROGRAM,KTIME)
 !     ##############################################################
 !
 !!**** *PGD_ISBA_PAR* monitor for averaging and interpolations of cover fractions
@@ -86,7 +86,7 @@ IMPLICIT NONE
 !            ------------------------
 !
 CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM     ! Type of program
-!
+INTEGER, INTENT(OUT) :: KTIME
 !
 !*    0.2    Declaration of local variables
 !            ------------------------------
@@ -101,10 +101,11 @@ LOGICAL               :: GPAR_STRESS   ! type of stress
 !*    0.3    Declaration of namelists
 !            ------------------------
 !
-INTEGER            :: NTIME
 INTEGER, PARAMETER :: NTIME_MAX    = 36
 INTEGER, PARAMETER :: NGROUND_MAX  = 150
 INTEGER, PARAMETER :: NVEGTYPE_MAX = 12
+!
+INTEGER :: NTIME
 !
 REAL, DIMENSION(NVEGTYPE_MAX)   :: XSTRESS   ! 1. if defensive /0. if offensive
 !
@@ -407,12 +408,13 @@ IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_DATA_ISBA)
 !
 CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
 !
+KTIME = NTIME
+!
 ALLOCATE(XPAR_VEGTYPE     (NDIM,NVEGTYPE))
-
-ALLOCATE(XPAR_LAI         (NDIM,36,NVEGTYPE))
-ALLOCATE(XPAR_VEG         (NDIM,36,NVEGTYPE))
-ALLOCATE(XPAR_Z0          (NDIM,36,NVEGTYPE))
-ALLOCATE(XPAR_EMIS        (NDIM,36,NVEGTYPE))
+ALLOCATE(XPAR_LAI         (NDIM,NTIME,NVEGTYPE))
+ALLOCATE(XPAR_VEG         (NDIM,NTIME,NVEGTYPE))
+ALLOCATE(XPAR_Z0          (NDIM,NTIME,NVEGTYPE))
+ALLOCATE(XPAR_EMIS        (NDIM,NTIME,NVEGTYPE))
 !
 ALLOCATE(XPAR_DG          (NDIM,NGROUND_LAYER,NVEGTYPE))
 ALLOCATE(XPAR_GROUND_DEPTH(NDIM,NVEGTYPE))
@@ -447,8 +449,8 @@ ALLOCATE(XPAR_H_TREE      (NDIM,NVEGTYPE))
 ALLOCATE(XPAR_CE_NITRO    (NDIM,NVEGTYPE))
 ALLOCATE(XPAR_CF_NITRO    (NDIM,NVEGTYPE))
 ALLOCATE(XPAR_CNA_NITRO   (NDIM,NVEGTYPE))
-ALLOCATE(XPAR_IRRIG       (NDIM,36,NVEGTYPE))
-ALLOCATE(XPAR_WATSUP      (NDIM,36,NVEGTYPE))
+ALLOCATE(XPAR_IRRIG       (NDIM,NTIME,NVEGTYPE))
+ALLOCATE(XPAR_WATSUP      (NDIM,NTIME,NVEGTYPE))
 
 !-------------------------------------------------------------------------------
 IF (NVEGTYPE_MAX < NVEGTYPE) THEN

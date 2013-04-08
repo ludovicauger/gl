@@ -74,6 +74,12 @@ TYPE(FAD) :: YFADAL  ! Downdraught mesh fraction
 TYPE(FAD) :: YFAUEN  ! Updraught entrainment
 TYPE(FAD) :: YFAUNEBH! Pseudo Hist Conv cloud fraction
 
+! TOUCANS variables
+TYPE(FAD) :: YFATTE  ! Total turbulent energy   
+TYPE(FAD) :: YFAMXL  ! Prognostic mixing length 
+TYPE(FAD) :: YFASCC2 ! Deficit to saturation^2 in Tompkins scheme
+TYPE(FAD) :: YFAGCCA ! Skewness in Tompkins scheme
+
 ! Filtered surface ln Ps for monitoring coupling updates:
 TYPE(FAD) :: YFAFSP1  ,YFAFSP2  ,YFAFSP3  ,YFAFSP4  ,YFAFSP5
 TYPE(FAD) :: YFASRC  ! Second order flux for Arome Turb. Scheme

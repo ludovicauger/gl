@@ -45,6 +45,7 @@ SUBROUTINE SUJBVCOORD (KNUMB,KSTGLO,PTT0,PQT0,PSPT0)
 !      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !      M.Hamrud  15-Jan-2006  Revised GPRCP
 !      K. Yessad (Jan 2011): remove useless overdimension.
+!      K. Yessad (Nov 2012): call GPHPRE.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -54,6 +55,7 @@ USE YOMCST   , ONLY : RKAPPA, RG
 USE YOMGEM   , ONLY : YRVAB
 USE YOMLUN   , ONLY : NULERR
 USE YOMJG    , ONLY : JB_STRUCT
+USE INTDYN_MOD,ONLY : YYTXYB
 
 !     ------------------------------------------------------------------
 
@@ -67,17 +69,13 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT0(NPROMA)
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB)                :: ZP_JBVCOORD (NPROMA,NFLEVG), &
+REAL(KIND=JPRB) :: ZP_JBVCOORD (NPROMA,NFLEVG), &
  & ZP_MODEL(NPROMA,NFLEVG), &
  & ZLEVEL(NPROMA,NFLEVG),ZBUF(NPROMA,NFLEVG,2)  
 
-REAL(KIND=JPRB) :: ZPRSH  (NPROMA,0:NFLEVG), ZDELP0(NPROMA,NFLEVG), &
- & ZRDELP0(NPROMA,NFLEVG  ), ZLNPR0(NPROMA,NFLEVG    ), &
- & ZALPH0 (NPROMA,NFLEVG  ), ZRTGR0(NPROMA,NFLEVG    ), &
- & ZRPRE0 (NPROMA,NFLEVG  ), ZRPP0 (NPROMA,NFLEVG    ), &
- & ZR0    (NPROMA,NFLEVG  ), &
- & ZPHI0 (NPROMA,0:NFLEVG  ), &
- & ZPHIF0 (NPROMA,NFLEVG  )   
+REAL(KIND=JPRB) :: ZPRSH(NPROMA,0:NFLEVG),ZR0(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZPHI0(NPROMA,0:NFLEVG),ZPHIF0(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZXYB0(NPROMA,NFLEVG,YYTXYB%NDIM)
 
 REAL(KIND=JPRB) :: ZAH(0:NFLEVG),ZBH(0:NFLEVG),ZCH(0:NFLEVG),ZDH(0:NFLEVG)
 REAL(KIND=JPRB) :: ZA(NFLEVG),ZB(NFLEVG),ZC(NFLEVG),ZD(NFLEVG),ZVA(NFLEVG),ZVB(NFLEVG)
@@ -101,9 +99,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "gpgeo.intfb.h"
-#include "gppreh.intfb.h"
+#include "gphpre.intfb.h"
 #include "gprcp.intfb.h"
-#include "gpxyb.intfb.h"
 #include "sc2wrg.intfb.h"
 #include "get_jbvcoord_coeffs.intfb.h"
 
@@ -134,22 +131,14 @@ IENDC = KNUMB
 !      Calculate surface pressure and pressure on model half-levels
 
 ZPRSH(IST:IEND,NFLEVG)= EXP(PSPT0(IST:IEND))
-
-! ky: call to GPPREH+GPXYB must be replaced by:
-! CALL GPHPRE(NPROMA,NFLEVG,IST,IEND,YRVAB,ZPRSH,PXYB=ZXYB0)
-! [ZDELP0,ZRDELP0,ZLNPR0,ZALPH0,ZRTGR0,ZRPRE0,ZRPP0] must be replaced by ZXYB0 (last dim YYTXYB%NDIM)
-CALL GPPREH (NPROMA,IST,IEND,NFLEVG,YRVAB%VAH,YRVAB%VBH,ZPRSH)
+CALL GPHPRE(NPROMA,NFLEVG,IST,IEND,YRVAB,ZPRSH,PXYB=ZXYB0)
 
 !      Calculate geopotential (minus orography)
-
-CALL GPXYB (NPROMA,IST,IEND,NFLEVG,YRVAB%VDELB,YRVAB%VC, &
- & ZPRSH,ZDELP0,ZRDELP0,ZLNPR0,ZALPH0,ZRTGR0, &
- & ZRPRE0,ZRPP0)  
 
 CALL GPRCP(NPROMA,IST,IEND,NFLEVG,PQ=PQT0,PR=ZR0)
 
 ZPHI0(IST:IEND,NFLEVG) = 0.0_JPRB
-CALL GPGEO(NPROMA,IST,IEND,NFLEVG,ZPHI0,ZPHIF0,PTT0,ZR0,ZLNPR0,ZALPH0)
+CALL GPGEO(NPROMA,IST,IEND,NFLEVG,ZPHI0,ZPHIF0,PTT0,ZR0,ZXYB0(1,1,YYTXYB%M_LNPR),ZXYB0(1,1,YYTXYB%M_ALPH))
 
 !      Limit the boundary layer height to below PPMAXBLH
 

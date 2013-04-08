@@ -7,6 +7,9 @@ SUBROUTINE IO_SERV_SEND (YDIOS, PBUF, KPRIOS)
 !      Philippe Marguinaud *METEO FRANCE* 
 !      Original : 01-01-2011
 
+!      Modifications :
+!      P.Marguinaud : 11-0Ã9-2012 : Fix bug
+
 
 USE PARKIND1,     ONLY : JPIM, JPRB
 USE YOMHOOK,      ONLY : LHOOK, DR_HOOK
@@ -115,6 +118,10 @@ ELSEIF (YDIOS%NIO_SERV_METHOD == NIO_SERV_SEND_NON_BLOCKING_STD) THEN
                   & KTAG=ITAG, CDSTRING='IO_SERV_SEND',       &
                   & KMP_TYPE=JP_NON_BLOCKING_STANDARD,        &
                   & KREQUEST=YLIOBL%NREQID)
+
+  ELSE
+ 
+    YLIOBL%NREQID = 1
 
   ENDIF
 

@@ -237,6 +237,11 @@ IF (KSET >= 0) THEN
     LLGOT = GOM_GET(YDGOM, IPOSM(JOBS),   GID%SG_F,     PSN5(JOBS,:))
 
     LLGOT = GOM_GET(YDGOM, IPOSM(JOBS),   GID%RR_T_OCEAN, PSST5(JOBS,:)) 
+    ! Surface Temperature needs to be stored in PSST5 whether RR_T_OCEAN
+    ! (surf. temp. interpolated with LSM) is used or not
+    IF (.NOT.LLGOT) THEN
+      PSST5(JOBS,:)=PTS5(JOBS,:)
+    ENDIF
 
     LLGOT = GOM_GET(YDGOM, IPOSM(JOBS),   GID%VD_10NU,  PU10N5(JOBS,:))
     LLGOT = GOM_GET(YDGOM, IPOSM(JOBS),   GID%VD_10NV,  PV10N5(JOBS,:))

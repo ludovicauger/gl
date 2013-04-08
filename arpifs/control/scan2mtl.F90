@@ -1,4 +1,4 @@
-SUBROUTINE SCAN2MTL(CDCONF)
+SUBROUTINE SCAN2MTL(CDCONF,LD_TST_GPGFL)
 
 !**** *SCAN2MTL* - Interface to computations in grid-point space
 
@@ -9,8 +9,10 @@ SUBROUTINE SCAN2MTL(CDCONF)
 !     ----------
 !        *CALL* *SCAN2MTL(....)
 
-!        Explicit arguments :  CDCONF - configuration of work (see doc.)
+!        Explicit arguments :
 !        --------------------  
+!        CDCONF       : configuration of work (see doc.)
+!        LD_TST_GPGFL : if T, do timestepping on grid-point GFL.
 
 !        Implicit arguments :  None.
 !        --------------------
@@ -71,7 +73,6 @@ USE YOMGMV5  , ONLY : GMV5, GMV5S, GMV_DEPART, GMVS_DEPART, YT5
 USE YOMGFL   , ONLY : GFL, GFLT1
 USE YOMGFL5  , ONLY : GFL5, GFL_DEPART
 USE YOM_YGFL , ONLY : YGFL,YQ,YO3,YGFLC
-USE YOMHCP,  ONLY : LAVALOC
 USE YOEPHY, ONLY: LEPHYS
 USE GOM_MOD  , ONLY : GOM, GOM5
 USE YOMECTAB   , ONLY : YECVAR
@@ -88,6 +89,7 @@ USE RANDOM_NUMBERS_MIX, ONLY : GAUSSIAN_DISTRIBUTION
 IMPLICIT NONE
 
 CHARACTER(LEN=9), INTENT(IN) :: CDCONF
+LOGICAL         , INTENT(IN) :: LD_TST_GPGFL
 
 !    -------------------------------------------------------------------
 
@@ -119,7 +121,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gp_model_tl.intfb.h"
 #include "reset_spert.intfb.h"
 #include "lcnorggtl.intfb.h"
-#include "lcnoravar.intfb.h"
 #include "save_test4dinc.intfb.h"
 #include "vec2gp.intfb.h"
 
@@ -355,21 +356,13 @@ IF(CDCONF(5:5) == 'L')THEN
       ENDDO
     ENDIF
 
-    IF (.NOT. LAVALOC) THEN
-      CALL LCNORGGTL (ICSTA,ICEND,&
-       & YRGSGEOM(IBL)%GELAM,YRGSGEOM(IBL)%GELAT,YRGSGEOM(IBL)%GM,&
-       & GMV(:,:,YT0%MU,IBL) ,GMV(:,:,YT0%MV,IBL) ,GMV(:,:,YT0%MT,IBL),&
-       & GFL(:,:,YQ%MP,IBL) ,GMVS(:,YT0%MSP,IBL),&
-       & GMVT1(:,:,YT1%MU,IBL) ,GMVT1(:,:,YT1%MV,IBL) ,GMVT1(:,:,YT1%MT,IBL),&
-       & GFLT1(:,:,YQ%MP1,IBL) ,GMVT1S(:,YT1%MSP,IBL))  
-    ELSE
-      CALL LCNORAVAR (ICSTA,ICEND,&
-       & YRGSGEOM(IBL)%GELAM,YRGSGEOM(IBL)%GELAT,YRGSGEOM(IBL)%GM,&
-       & GMV(:,:,YT0%MU,IBL) ,GMV(:,:,YT0%MV,IBL) ,GMV(:,:,YT0%MT,IBL),&
-       & GFL(:,:,YQ%MP,IBL) ,GMVS(:,YT0%MSP,IBL),&
-       & GMVT1(:,:,YT1%MU,IBL) ,GMVT1(:,:,YT1%MV,IBL) ,GMVT1(:,:,YT1%MT,IBL),&
-       & GFLT1(:,:,YQ%MP1,IBL) ,GMVT1S(:,YT1%MSP,IBL))  
-    ENDIF
+    CALL LCNORGGTL (ICSTA,ICEND,&
+     & YRGSGEOM(IBL)%GELAM,YRGSGEOM(IBL)%GELAT,YRGSGEOM(IBL)%GM,&
+     & GMV(:,:,YT0%MU,IBL) ,GMV(:,:,YT0%MV,IBL) ,GMV(:,:,YT0%MT,IBL),&
+     & GFL(:,:,YQ%MP,IBL) ,GMVS(:,YT0%MSP,IBL),&
+     & GMVT1(:,:,YT1%MU,IBL) ,GMVT1(:,:,YT1%MV,IBL) ,GMVT1(:,:,YT1%MT,IBL),&
+     & GFLT1(:,:,YQ%MP1,IBL) ,GMVT1S(:,YT1%MSP,IBL))
+
   ENDDO
 !cjfe!$OMP END DO
 !cjfe!$OMP END PARALLEL
@@ -381,7 +374,7 @@ CALL GSTATS(34,1)
 !*       8.    "TIME-STEPPING" FOR GRID-POINT GFL FIELDS
 !     ------------------------------------------------------------------
 
-IF (CDCONF(7:7) /= '0') THEN
+IF (LD_TST_GPGFL) THEN
   DO JGFL=1,YGFL%NUMFLDS
     IF(YGFLC(JGFL)%LGP.AND.YGFLC(JGFL)%LT1) THEN
       IF (YGFLC(JGFL)%NCOUPLING==0) THEN

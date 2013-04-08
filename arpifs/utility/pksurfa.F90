@@ -44,6 +44,7 @@ SUBROUTINE PKSURFA (KN,P2,KL,P3,CDNAME,CDNAME3)
 !    R. El Khatib : 01-Apr-2010 Overhead reduction
 !    P.Marguinaud : 28-05-2010 Change SUMPIOH interface
 !    R. El Khatib : 14-Mar-2012 Allow blank-named fields
+!    P.Marguinaud : Initialize INBARI (avoid valgrind warning)
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -163,6 +164,7 @@ IF (IFIELDS > 0) THEN
   IST=IFLDOFF(MYPROC)+1
   IEND=IFLDOFF(MYPROC)+IFIELDS
   CALL DIWRGRID_RECV(IFIELDS,ZREALL(:,IST:IEND),ICH,ZREALG)
+  INBARI=0
   CALL FANOUV(IREP,NSCRTCH,.FALSE.,CLSCRTCH,'NEW',.TRUE.,.TRUE.,1,1,INBARI,&
    & CNMCA)  
   CALL FAVEUR(IREP,NSCRTCH,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)

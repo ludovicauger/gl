@@ -13,19 +13,12 @@ SUBROUTINE STEPOAD(CDCONF)
 !        Explicit arguments :
 !        --------------------
 !     CHARACTER*9 CDCONF             (in)
-!   1 : configuration of IOPACK       write or read the trajectory
-!   2 : configuration of TRANSINVHAD  inverse Legendre transform
-!   2 : configuration of ETRANSINVHAD inverse North/South Fourier tr. (LAM)
-!   3 : configuration of TRANSINVHAD  inverse Fourier transform
-!   3 : configuration of ETRANSINVHAD inverse East/West Fourier tr. (LAM)
-!   4 : configuration of SCAN2MAD     grid point computations
-!  (5 : configuration of POS          post processing           )
-!  (6 : configuration of OBS          grid point calculations for analysis)
-!   7 : configuration of TRANSDIRHAD  direct Fourier transform
-!   7 : configuration of ETRANSDIRHAD direct East/West Fourier tr. (LAM)
-!   8 : configuration of TRANSDIRHAD  direct Legendre transform
-!   8 : configuration of ETRANSDIRHAD direct North/South Fourier tr. (LAM)
-!   9 : configuration of (E)SPC..AD   spectral space computations
+!   1   : configuration of IOPACK          IO handling
+!   2+3 : configuration of (E)TRANSINVHAD  inverse transforms
+!   4   : configuration of SCAN2MAD        grid point computations   (under SCAN2M*)
+!   6   : configuration of OBS             comparison to observations(under SCAN2M*)
+!   7+8 : configuration of (E)TRANSDIRHAD  direct transforms
+!   9   : configuration of (E)SPC..AD      spectral space computations
 
 !        Implicit arguments :
 !        --------------------
@@ -80,9 +73,11 @@ CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF
 !     ------------------------------------------------------------------
 
 TYPE(CONTROL_VECTOR) :: YL_ZVAGR
+CHARACTER(LEN=1)   :: CLCONF_TRANSDIR
 INTEGER(KIND=JPIM) :: IJUM
 
-LOGICAL :: LLCPL
+LOGICAL :: LLCPL        ! do coupling in LAM models
+LOGICAL :: LL_TST_GPGFL ! do timestepping on grid-point GFL
 
 REAL(KIND=JPRB) :: ZCT, ZJUM, ZVT, ZWT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -115,6 +110,17 @@ IF (LHOOK) CALL DR_HOOK('STEPOAD',0,ZHOOK_HANDLE)
 
 !*       0.    VARIOUS INITIALIZATIONS
 !              -----------------------
+
+IF (CDCONF(8:8) /= CDCONF(7:7)) THEN
+  ! Direct spectral transforms: CDCONF(7:7) and CDCONF(8:8) should be identical.
+  ! Values currently accepted for CDCONF(8:8): 0, A.
+  CALL ABOR1(' STEPOAD: CDCONF(7:7) and CDCONF(8:8) should be identical!')
+ENDIF
+
+! Timestepping on grid-point GFL is done when both:
+! - grid-point calculations are required
+! - direct spectral transforms are required
+LL_TST_GPGFL=(CDCONF(7:8) /= '00')
 
 CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)
 ZCT=ZCT-RSTART
@@ -183,12 +189,13 @@ ENDIF
 !*       8.    DIRECT TRANSFORMS.
 !              ------------------
 
-IF(CDCONF(8:8) /= '0')THEN
+IF(CDCONF(7:8) /= '00')THEN
+  CLCONF_TRANSDIR=CDCONF(8:8)
   IF (LELAM) THEN
-    CALL ETRANSDIRHAD(CDCONF)
+    CALL ETRANSDIRHAD(CLCONF_TRANSDIR)
     IF (LLCPL) CALL ECOUPL1AD
   ELSE
-    CALL TRANSDIRHAD(CDCONF)
+    CALL TRANSDIRHAD(CLCONF_TRANSDIR)
   ENDIF
 ENDIF
 
@@ -202,8 +209,8 @@ ENDIF
 !*       3.   GRIDPOINT COMPUTATIONS.
 !             -----------------------
 
-IF(CDCONF(3:7) /= '00000') THEN
-  CALL SCAN2MAD(CDCONF)
+IF(CDCONF(3:8) /= '000000') THEN
+  CALL SCAN2MAD(CDCONF,LL_TST_GPGFL)
 ENDIF
 
 !     ------------------------------------------------------------------

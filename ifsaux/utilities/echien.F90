@@ -217,7 +217,7 @@ IF(ZSINLA(1) >= 0.0_JPRB) THEN
   ! Echien smells the old EGGX (i.e. the old format of the cadre)
   WRITE(KULOUT,*) ' the cadre >>',CDNAMC,'<< has the old EGGX format'
   WRITE(KULOUT,*) ' => consistency check of the geometry in the cadre&
-   & will be more forgiving'  
+   & will be more forgiving'
 
   ZEPS=PEPS*1000._JPRB
 

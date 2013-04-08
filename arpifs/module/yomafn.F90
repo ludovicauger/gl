@@ -60,13 +60,17 @@ TYPE(FULLPOS_TYPE) :: TFP_RKTH  ! Rasch-Kristjansson enthalpy tendency
 TYPE(FULLPOS_TYPE) :: TFP_RKTQV ! Rasch-Kristjansson water vapour tendency
 TYPE(FULLPOS_TYPE) :: TFP_RKTQC ! Rasch-Kristjansson condensates tendency
 
-! Prognostic convection:
+! Prognostic convection & turbulence:
 TYPE(FULLPOS_TYPE) :: TFP_DAL   ! Downdraught mesh fraction
 TYPE(FULLPOS_TYPE) :: TFP_DOM   ! Downdraught velocity
 TYPE(FULLPOS_TYPE) :: TFP_UAL   ! Updraught mesh fraction
 TYPE(FULLPOS_TYPE) :: TFP_UOM   ! Updraught velocity
 TYPE(FULLPOS_TYPE) :: TFP_UEN   ! Updraught entrainment
 TYPE(FULLPOS_TYPE) :: TFP_UNEBH ! Pseudo historic convective cloud
+TYPE(FULLPOS_TYPE) :: TFP_TTE   ! Total turbulent energy
+TYPE(FULLPOS_TYPE) :: TFP_MXL   ! Prognostic mixing length
+TYPE(FULLPOS_TYPE) :: TFP_SCC2  ! Deficit to saturation^2 for Tompkins scheme
+TYPE(FULLPOS_TYPE) :: TFP_GCCA  ! Skewness for Tompkins scheme
 !----------------------
 
 TYPE(FULLPOS_TYPE) :: TFP_FUA(JPOSVX2)  ! Free upper air fields

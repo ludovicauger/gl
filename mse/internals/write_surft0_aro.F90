@@ -32,6 +32,7 @@
 !!      original                                                     18/08/97
 !!      A.Alias   12/2008 add writing FA file (ARPEGE)
 !!      P.Marguinaud 07/2011 use YSURFEX_CACHE_OUT + cleaning
+!!      P.Marguinaud 09/2012 Fix uninitialized variable
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -68,6 +69,9 @@ INTEGER, DIMENSION(3)  :: ITDATE
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('WRITE_SURFT0_ARO',0,ZHOOK_HANDLE)
+
+KRESP = 0
+
 IF (CMASK /= 'FULL  ')  THEN 
   GOTO 999
 ENDIF

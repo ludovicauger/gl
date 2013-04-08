@@ -6268,7 +6268,7 @@
         !
         ! WRITE.
         !
-        OPEN(KUL,FILE=CDNOMF,FORM='unformatted',STATUS='replace')
+        OPEN(KUL,FILE=CDNOMF,FORM='unformatted',STATUS='UNKNOWN')
         !
         ! Ecriture de l'en-tete du fichier LFA.
         !

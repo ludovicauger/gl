@@ -156,8 +156,6 @@ SAVE
 !     2) IF NREFTS(0)>0 NREFTS(0) SIGNIFICANT NUMBERS IN
 ! NREFTS ARE THEN CONSIDERED AND :
 !       ACTION FOR JSTEP=NREFTS(.)*NFRREF
-! LAVARC    : activates the 4d-var assimilation of corrections provided
-!             by forecaster. Method called "AVARC"
 
 !========= WRITES CURRENT ANALYSIS ON FILES =================
 
@@ -202,8 +200,9 @@ SAVE
 ! LBACKGE    : .T. = compute background error variance from an ensemble for full variables
 ! LBACKGECV  : .T. = compute background error variance from an ensemble for control variables
 ! LWRISB_VPROF:.T. = write vertical profile of sigmab from writesd/fltbgerr (in bgvecs and bgevecs)
-! LFEMARSF   : .T. = transform full ARPEGE file in GRIB format (to be used in femars)
-! LFEMARSD   : .T. = transform difference ARPEGE file in GRIB format (to be used in femars)
+! LFEMARSF   : .T. = write ARPEGE full field in GRIB format (to be used in femars)
+! LFEMARSF_RAW:.T. = write ARPEGE full field in RAW  format (to be used in femars)
+! LFEMARSD   : .T. = write ARPEGE difference field in GRIB format (to be used in femars)
 ! LTOY42     : Small resolution 4DVAR
 ! LSUSPQLIM  : Disable SUSPQLIM calculation
 ! LSPINT     : .T. = the low resolution fg and analyses will be directly read into
@@ -310,7 +309,6 @@ LOGICAL :: LN1CG1
 LOGICAL :: LCONGRAD
 LOGICAL :: L3DFGAT
 LOGICAL :: LFDBERR
-LOGICAL :: LAVARC
 LOGICAL :: LAMV_REASSIGN_PASSIVE
 LOGICAL :: LREO3_BCOR
 LOGICAL :: LCH4_BCOR
@@ -324,6 +322,7 @@ LOGICAL :: LBACKGE
 LOGICAL :: LBACKGECV
 LOGICAL :: LWRISB_VPROF
 LOGICAL :: LFEMARSF
+LOGICAL :: LFEMARSF_RAW
 LOGICAL :: LFEMARSD
 LOGICAL :: LTOY42
 LOGICAL :: LSUSPQLIM

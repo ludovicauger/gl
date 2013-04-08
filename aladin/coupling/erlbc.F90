@@ -16,7 +16,7 @@ SUBROUTINE ERLBC(KFILE)
 
 !     Externals.
 !     ---------
-!            ELSIRF   : Read  data from Aladin files
+!            SUEINIF   : Read  data from Aladin files
 !            ELSWA3   : Write lateral boundary compacted file
 
 !     Reference.
@@ -65,7 +65,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------------------
 
-#include "elsirf.intfb.h"
+#include "sueinif.intfb.h"
 #include "elswa3.intfb.h"
 
 !----------------------------------------------------------------------
@@ -115,7 +115,7 @@ ENDDO
 
 LLFIRST=.FALSE.
 
-CALL ELSIRF(KFILE,LLFIRST)
+CALL SUEINIF(KFILE,LLFIRST)
 
 CALL ELSWA3
 

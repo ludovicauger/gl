@@ -51,6 +51,7 @@ SUBROUTINE CNT3
 !      G. Desroziers 22-Dec-2008: Enable transf. of ARPEGE file in GRIB format (to be used in femars)
 !      K. Yessad: Sep 2010: merge CMAC and CNMI + cleanings.
 !      R. El Khatib : 16-Jul-2012 Fullpos move away from STEPO
+!      H. Varella: July 2012: Read in ARPEGE format and write in RAW format
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -61,7 +62,7 @@ USE YOMCT0   , ONLY : LFPART2, NCONF, NSTOP, LNF, LOBSC1, LELAM, NPROC
 USE YEMCT0   , ONLY : LEQLIMSAT
 USE YOMINI   , ONLY : LDFI
 USE YOMTIM   , ONLY : RSTART, RVSTART, RTIMEF
-USE YOMVAR   , ONLY : LTEST, LINITCV, LFEMARSF, LFEMARSD
+USE YOMVAR   , ONLY : LTEST, LINITCV, LFEMARSF, LFEMARSF_RAW, LFEMARSD
 USE YOEPHY   , ONLY : LEO3CH, LEPCLD, LEPHYS
 USE YOERAD   , ONLY : LECO2VAR, LHGHG
 USE YOMPHY   , ONLY : LREASUR
@@ -80,6 +81,7 @@ LOGICAL :: LLOVER
 
 REAL(KIND=JPRB) :: ZCT, ZVT, ZWT
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPA3(:,:,:), ZSPA2(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSP3D(:,:,:), ZSP2D(:,:)
 
 CHARACTER (LEN = 9) ::  CLCONF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -111,6 +113,7 @@ END INTERFACE
 #include "grbspa.intfb.h"
 #include "suinif.intfb.h"
 #include "ininemo.intfb.h"
+#include "writetmp.intfb.h"
 
 !      -----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CNT3',0,ZHOOK_HANDLE)
@@ -229,7 +232,7 @@ ENDIF
 
 !      -----------------------------------------------------------
 
-!*       4. Read in ARPEGE format and write in GRIB format
+!*       4. Read in ARPEGE format and write in GRIB/RAW format
 !           ----------------------------------------------
 
 IF (LFEMARSF.OR.LFEMARSD) THEN
@@ -237,9 +240,13 @@ IF (LFEMARSF.OR.LFEMARSD) THEN
     WRITE (NULOUT,*)'CNT3: must run conf CNT3 with LFEMARSF or LFEMARSD with one proc only !'
     CALL ABOR1('CNT3: ABOR1 CALLED')
   ENDIF
-  ! Read first file
+!
+! Read first file
+! Note that SPA3,SPA2 seem to be already initialized somewhere before (via ICMSHFCSTINIT)
+! so that "CALL SUINIF(6)" could be avoided in a future version
   LREASUR=.FALSE.
   CALL SUINIF(6)
+!
   IF (LFEMARSD) THEN
     ALLOCATE (ZSPA3(SIZE(SPA3,1),SIZE(SPA3,2),SIZE(SPA3,3)))
     ALLOCATE (ZSPA2(SIZE(SPA2,1),SIZE(SPA2,2)))
@@ -257,6 +264,21 @@ IF (LFEMARSF.OR.LFEMARSD) THEN
   ! Write in GRIB format
   CALL GRBSPA(NFLEVL,NSMAX,NSPEC2,YRVAB%VAH,YRVAB%VBH,SPVOR,SPDIV,SPT,SPQ,SPSP,&
    & SPOR,NINDAT,NSSSSS)
+
+  IF (LFEMARSF_RAW) THEN
+    ! Write in RAW format
+    ALLOCATE (ZSP3D(NFLEVL,NSPEC2,4))
+    ALLOCATE (ZSP2D(NSPEC2,1))
+    ZSP3D(:,:,1)=SPVOR(:,:)
+    ZSP3D(:,:,2)=SPDIV(:,:)
+    ZSP3D(:,:,3)=SPT(:,:)
+    ZSP3D(:,:,4)=SPQ(:,:)
+    ZSP2D(:,1)=SPSP(:)
+    CALL WRITETMP(0,ZSP3D,ZSP2D)
+    DEALLOCATE (ZSP3D)
+    DEALLOCATE (ZSP2D)
+  ENDIF
+
 ENDIF
 
 !      -----------------------------------------------------------

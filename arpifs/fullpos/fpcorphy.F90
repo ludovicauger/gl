@@ -71,6 +71,8 @@ SUBROUTINE FPCORPHY(KBLOC,KST,KEND,KFPROMA,KFIELDS,PROW,KAUX,PAUX,KCLI,PCLI,&
 !      K. Yessad (Oct 2011): encapsulated FPLAKE.
 !    T. Aspelien : 11-04-11 Using option 7 if LCRITSNOWTEMP=.false.
 !      R. El khatib 26-Sep-2012 optional argument LDALT
+!      F. Bouyssel (Dec 2012): Fix for IANO=0 on surface temperature.
+!      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -94,7 +96,7 @@ USE YOMAFN   , ONLY : GFP_LSM  ,GFP_ST   ,GFP_DST  ,GFP_SSW  , &
  & GFP_Z0H  ,GFP_LAI  ,GFP_CI   ,GFP_XX2HU, &
  & GFP_ASN  ,GFP_RSN  ,GFP_CVL  ,GFP_CVH  ,GFP_IDZ0 , &
  & GFP_ITZ0 ,GFP_PVGMX,GFP_Z0V  ,GFP_PURB ,GFP_GFIS ,GFP_PHYDS  
-USE YOMFPC   , ONLY : WSXO     ,WDXO     ,NFPCLI   ,NFPLAKE  ,&
+USE YOMFPC   , ONLY : WSXO     ,WDXO     ,NFPCLI   ,NFPLAKE   , &
  & NFPMASK, LCRITSNOWTEMP
 USE YOMCST   , ONLY : RG       ,RTT
 USE YOMSTA   , ONLY : RDTDZ1
@@ -126,7 +128,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KST
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROW(KFPROMA,KFIELDS) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAUX(KFPROMA,KAUX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLI(KFPROMA,KCLI) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLI(KFPROMA,0:KCLI) 
 LOGICAL           ,INTENT(IN)    :: LDUSE 
 LOGICAL           ,INTENT(IN), OPTIONAL    :: LDALT
 
@@ -732,7 +734,7 @@ ELSE
 ENDIF
 IF (LL.AND..NOT.LLDONE) THEN
   IF ((.NOT.LFPOSHOR) .OR. IANO == 0 .OR. NFPCLI <= 1) THEN
-    IF (NFPCLI == 1) THEN
+    IF (IANO == 0 .OR. NFPCLI == 1) THEN
 !     Don't do altitude correction if ECMWF
       IF (LMPHYS) THEN
         IF (LLALT) THEN

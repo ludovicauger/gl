@@ -41,6 +41,7 @@ SUBROUTINE SUPHMSE_SURFACE(KULOUT, CDCONFSFX, KPROMA)
 !        Original : 21-Oct-2011  (part of suphmse.F90)
 !        G.Mozdzynski     2011 : OOPS cleaning, use of derived type TGSGEOM
 !        A. Mary : April 2012 : add CLPGD_FNAME
+!        P. Marguinaud : Sep 2012 : Cleaning + move CALL SUGRIDSFX here
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -66,7 +67,9 @@ USE YOMMP     ,ONLY : MYPROC   ,NSTA     ,NONL     ,&
 USE YOMTAG    ,ONLY : MTAGDISTGP
 USE YOMTRANS  ,ONLY : RDISTR_E
 USE YOMMCC   ,ONLY  : LMCC03
-USE YOMMSE,   ONLY  : LFMREAD, LFMWRIT, LFAPGD, LPGDFWR, LFTZERO, NSURFEXCTL
+USE YOMMSE,   ONLY  : LFMREAD, LFMWRIT, LFAPGD, LPGDFWR, LHISFWR, LFTZERO, &
+                    & NSURFEXCTL, LCHKCFA, CLSURFEX_FNAME, CLPGD_FNAME,    &
+                    & LFP2SX1FA, XZSEPS
 
 
 !     ------------------------------------------------------------------
@@ -87,6 +90,7 @@ INTEGER(KIND=JPIM),INTENT(IN)   :: KPROMA
 #include "aroini_mnhc.h"
 #include "aroini_nsv.h"
 !#include "aroini_wet_dep.h"
+#include "namphmse.h"
 
 !     ------------------------------------------------------------------
 
@@ -97,13 +101,6 @@ REAL(KIND=JPRB), DIMENSION (:),  ALLOCATABLE :: ZMU0
 INTEGER(KIND=JPIM) :: IIEXT,IJEXT,IENDC,JKGLO,JF,JLON
 INTEGER(KIND=JPIM) :: IDAY, IMONTH, IYEAR, IMYPROC, IA0,IM0,IJ0,IS0, ISSADD
 LOGICAL :: LLPAR
-CHARACTER(LEN=128) :: CLSURFEX_FNAME
-CHARACTER(LEN=128) :: CLPGD_FNAME
-CHARACTER(LEN=16)  :: CLSUFFIX (1024)
-INTEGER(KIND=JPIM) :: ISUFF
-
-NAMELIST/NAMPHMSE/CLSURFEX_FNAME,CLPGD_FNAME,LFMWRIT,LFMREAD,LFAPGD,LPGDFWR,&
-                 &LFTZERO,NSURFEXCTL,CLSUFFIX
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -113,7 +110,6 @@ IF (LHOOK) CALL DR_HOOK('SUPHMSE_SURFACE',0,ZHOOK_HANDLE)
 
 CLSURFEX_FNAME='TEST'
 CLPGD_FNAME='PGD'
-CLSUFFIX = ''
 
 CALL POSNAM(NULNAM,'NAMPHMSE')
 READ(NULNAM,NAMPHMSE)
@@ -122,19 +118,9 @@ WRITE(NULOUT,*) 'CLSURFEX_FNAME = ',CLSURFEX_FNAME
 WRITE(NULOUT,*) 'CLPGD_FNAME = ',CLPGD_FNAME
 WRITE(NULOUT,*) ' LFMWRIT = ', LFMWRIT, ' LFMREAD = ', LFMREAD, &
               & ' LFAPGD = ', LFAPGD, ' LPGDFWR = ', LPGDFWR,   &
-              & ' LFTZERO = ', LFTZERO
+              & ' LHISFWR = ', LHISFWR, ' LFTZERO = ', LFTZERO
 
-ISUFF = 1
-DO WHILE (ISUFF <= SIZE (CLSUFFIX))
-  IF (CLSUFFIX (ISUFF) == '') THEN
-    ISUFF = ISUFF - 1
-    EXIT
-  ENDIF
-  ISUFF = ISUFF + 1
-ENDDO
-
-ISUFF = MIN (ISUFF, SIZE (CLSUFFIX))
-
+! ANNEE
 
 IYEAR = NINDAT / 10000 
 ! MOIS
@@ -197,7 +183,7 @@ RHGMT=REAL(MOD(NSSSSS,NINT(RDAY)),JPRB)
 IF (LTWOTL) THEN
   ISSADD=NINT(TSTEP*0.5_JPRB)
 ELSE
-  ISSADD=0._JPRB
+  ISSADD=0_JPIM
 ENDIF
 IF (LASTRF) THEN
   IJ0=NDD(NINDAT)
@@ -236,12 +222,14 @@ ELSE
    IIEXT=0
 ENDIF
 
-LLPAR = NGPAR /= 0
 
 ! allocation du buffer
+ALLOCATE (ZGPAR(NGPTOT,NGPAR))
+ALLOCATE (ZGPAR2(KPROMA,NGPAR))
+
+LLPAR = NGPAR /= 0
+
 IF (LLPAR) THEN
-   ALLOCATE (ZGPAR(NGPTOT,NGPAR))
-   ALLOCATE (ZGPAR2(KPROMA,NGPAR))
    ZGPAR=0.0_JPRB
    ZGPAR2=0.0_JPRB
 ENDIF
@@ -259,8 +247,7 @@ IF (NSURFEXCTL > 0) THEN
    & ZGPAR(:,MALBDIR:MALBDIR+NSWB_MNH-1),&
    & ZGPAR(:,MALBSCA:MALBSCA+NSWB_MNH-1),&
    & ZGPAR(:,MVEMIS),ZGPAR(:,MVTS),XSW_BANDS,LMCC03,ZGPAR(:,MLSM),&
-   & NGPTOTG,RLOCEN,RSTRET,LLPAR,&
-   & CLSUFFIX(1:ISUFF))  
+   & NGPTOTG,RLOCEN,RSTRET,LLPAR)
 
 ENDIF
 
@@ -299,9 +286,12 @@ SUBROUTINE AROINI_SURF (CDCONFSFX,CDSURFEX_FNAME,CDPGD_FNAME,LDELAM,KULOUT,&
                       & KYEAR, KMONTH, KDAY, KSSSSS, KEXTI,KEXTJ,KYPROC,PCO2,&
                       & PMU0,&
                       & PDIR_ALB,PSCA_ALB,PEMIS,PTSRAD,PSW_BANDS,LDOMCC03,PITM,KGPGLO,&
-                      & PLOCEN,PSTRET,LDOUT,CDSUFF)
+                      & PLOCEN,PSTRET,LDOUT)
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+USE YOMMSE,   ONLY : LFMREAD
+USE MODD_IO_SURF_ARO, ONLY : SURFEX_FIELD_BUF_DEALLOC, &
+                           & YSURFEX_CACHE_IN
 !     #######################################################
 !
 !!****  *INI_SURF* - routine to initialize externalised surface things for AROME
@@ -420,9 +410,9 @@ INTEGER(KIND=JPIM),   INTENT(IN)                  :: KGPGLO    ! DIM of array ex
 REAL(KIND=JPRB),      INTENT(IN)                  :: PLOCEN    ! Longitude of the pole of stretching
 REAL(KIND=JPRB),      INTENT(IN)                  :: PSTRET    ! Stretching factor
 LOGICAL,              INTENT(IN)                  :: LDOUT
-CHARACTER(LEN=16),    INTENT(IN)                  :: CDSUFF (:)
 
 #include "aroini_surfa.h"
+#include "sugridsfx.h"
 #include "aroini_surfb.h"
 #include "aroini_surfc.h"
 
@@ -431,25 +421,30 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SUPHMSE_SURFACE:AROINI_SURF',0,ZHOOK_HANDLE)
 
-IF (CDCONFSFX >= 'A') &
- & CALL AROINI_SURFA (CDSURFEX_FNAME, CDPGD_FNAME,LDELAM, KULOUT, KPRINTLEV,&
-                 & KDIM, KGPTOT_CAP, KPROMA,                            &
-                 & K_REGIONS_NS, K_REGIONS_EW, KDIMREGIONS,             &
-                 & K_REGIONS, KDGSAG, KDGENG, KPROC,                    &
-                 & K_BARRINC_DIWRGRID, KTAGDISTGP,                      &
-                 & KSTA, KONL, KPTRFRSTLAT, KFRSTLAT, KLSTLAT,          &
-                 & KPRCIDS, KGPSET2PE, KLOENG, KGPTOTL,                 &
-                 & KDGLG, KDGUXG, KDLON, PDISTR_E, LD_GATHERV_WRGP,     &
-                 & LDFMWRIT, LDFMREAD,                                  &
-                 & KEXTI, KEXTJ, KYPROC, KGPGLO)
+IF (CDCONFSFX >= 'A') THEN
+  CALL AROINI_SURFA (CDSURFEX_FNAME, CDPGD_FNAME,LDELAM, KULOUT, KPRINTLEV,&
+                   & KDIM, KGPTOT_CAP, KPROMA,                             &
+                   & K_REGIONS_NS, K_REGIONS_EW, KDIMREGIONS,              &
+                   & K_REGIONS, KDGSAG, KDGENG, KPROC,                     &
+                   & K_BARRINC_DIWRGRID, KTAGDISTGP,                       &
+                   & KSTA, KONL, KPTRFRSTLAT, KFRSTLAT, KLSTLAT,           &
+                   & KPRCIDS, KGPSET2PE, KLOENG, KGPTOTL,                  &
+                   & KDGLG, KDGUXG, KDLON, PDISTR_E, LD_GATHERV_WRGP,      &
+                   & LDFMWRIT, LDFMREAD,                                   &
+                   & KEXTI, KEXTJ, KYPROC, KGPGLO)
+ENDIF
 
-IF (CDCONFSFX >= 'B') &
- & CALL AROINI_SURFB (KYEAR, KMONTH, KDAY, KSSSSS, PLOCEN, PSTRET, CDSUFF)
+IF (CDCONFSFX >= 'B') THEN
+  IF (.NOT. LFMREAD) CALL SUGRIDSFX
+  CALL AROINI_SURFB (KYEAR, KMONTH, KDAY, KSSSSS, PLOCEN, PSTRET)
+ENDIF
 
 
-IF (CDCONFSFX >= 'C') &
- & CALL AROINI_SURFC (KSV, KSWB, PCO2, PMU0, PDIR_ALB, PSCA_ALB,           &
-                 & PEMIS, PTSRAD, PSW_BANDS, LDOMCC03, PITM, LDOUT )
+IF (CDCONFSFX >= 'C') THEN
+  CALL AROINI_SURFC (KSV, KSWB, PCO2, PMU0, PDIR_ALB, PSCA_ALB,           &
+                   & PEMIS, PTSRAD, PSW_BANDS, LDOMCC03, PITM, LDOUT)
+  IF (.NOT. LFMREAD) CALL SURFEX_FIELD_BUF_DEALLOC (YSURFEX_CACHE_IN)
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('SUPHMSE_SURFACE:AROINI_SURF',1,ZHOOK_HANDLE)
 

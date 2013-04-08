@@ -19,6 +19,7 @@ SUBROUTINE SUJBWAVELET
 !      M.Fisher   : 06-Aug-2007 use IOSTREAM_MIX
 !      H.Varella  : 22-09-2010 Normal exit when wavelet Jb stats file is written
 !      M.Bonavita  : 15-May-2012 IJBW_INV to read in wavelet JB with only direct Covariances
+!      K. Yessad (Nov 2012): call GPHPRE.
 !     -----------------------------------------------------------------------------
 
 USE PARKIND1,   ONLY : JPIM, JPRB
@@ -37,6 +38,8 @@ USE MPL_MODULE, ONLY : MPL_BROADCAST, MPL_BARRIER, MPL_END
 USE IOSTREAM_MIX, ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET, &
                        & CLOSE_IOSTREAM, TYPE_IOSTREAM , TYPE_IOREQUEST, &
                        & CLOSE_IOREQUEST
+
+!     -----------------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -73,17 +76,18 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 REAL(KIND=JPRB) :: ZREDNMC_AERO
 
+!     -----------------------------------------------------------------------------
+
 #include "abor1.intfb.h"
-#include "gppre.intfb.h"
+#include "gphpre.intfb.h"
 #include "sujbwavallo.intfb.h"
 #include "sujbwavstats.intfb.h"
 
-!     -----------------------------------------------------------------
+!     -----------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUJBWAVELET',0,ZHOOK_HANDLE)
+!     -----------------------------------------------------------------------------
 
 !       Calculate Jb statistics from background or forecast differences
-
-IF (LHOOK) CALL DR_HOOK('SUJBWAVELET',0,ZHOOK_HANDLE)
-
 
 IF (JB_STRUCT%WJBCONF%LJBWSTATS) THEN
   JB_STRUCT%WJBDATA%L_IN_WAVELET_STATS_CALC = .TRUE.
@@ -586,9 +590,7 @@ ELSE
 ENDIF
 
 ZPRESH(NFLEVG)=YRVAB%VP00
-! ky: call to GPPRE must be replaced by:
-! CALL GPHPRE(1,NFLEVG,1,1,YRVAB,ZPRESH,PRESF=ZPRESF)
-CALL GPPRE(1,1,1,NFLEVG,YRVAB%VAH,YRVAB%VBH,ZPRESH,ZPRESF)
+CALL GPHPRE(1,NFLEVG,1,1,YRVAB,ZPRESH,PRESF=ZPRESF)
 
 ILV950=0
 DO JL=1,NFLEVG

@@ -57,4 +57,12 @@ REAL,SAVE          :: XSIGMA_MF   ! coefficient for sigma computation
 
 REAL,SAVE          :: XFRAC_UP_MAX! maximum Updraft fraction
 !
+
+! Tuning variables for RHCJ10 updraft :
+
+REAL,SAVE          :: XA1 
+REAL,SAVE          :: XB
+REAL,SAVE          :: XC  
+REAL,SAVE          :: XBETA1
+
 END MODULE MODD_CMFSHALL

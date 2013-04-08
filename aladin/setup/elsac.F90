@@ -69,7 +69,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ----------------------------------------------------------------------
 
 #include "dfi.intfb.h"
-#include "elsirf.intfb.h"
+#include "sueinif.intfb.h"
 #include "elswa3.intfb.h"
 #include "sp3to7.intfb.h"
 #include "sp7to3.intfb.h"
@@ -121,7 +121,7 @@ NDD01=0
 
 DO JFIC=1,IFIC,ISTEP
 
-  CALL ELSIRF(JFIC,LLFIRST)
+  CALL SUEINIF(JFIC,LLFIRST)
 
   IF (JFIC == 1) THEN
     LESWLS=.TRUE.
@@ -159,7 +159,7 @@ LLREAD_INITIAL_DATA=(NCONF /= 501).OR.LEREADINI
 
 ! * read initial conditions:
 IF (LLREAD_INITIAL_DATA) THEN
-  CALL ELSIRF(1,LLFIRST)
+  CALL SUEINIF(1,LLFIRST)
   IF (NCONF == 501) LEREADINI=.FALSE.
 ENDIF
 IF (.NOT.LFPART2 .AND. LOBSC1 .AND. .NOT. LSCREEN) CALL UPSPEC

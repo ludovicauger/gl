@@ -53,14 +53,14 @@ INTEGER,   INTENT(IN)   :: NSV      ! Number of passive scalar
 INTEGER,   INTENT(IN)   :: KRR      ! Number of moist variables
 REAL,      INTENT(IN)   :: PTSTEP   ! Time step
 
-REAL, DIMENSION(KLON,1,KLEV+2,NSV),INTENT(INOUT) :: PSVT 
-REAL, DIMENSION(KLON,1,KLEV+2,KRR), INTENT(IN)   :: PRT   ! Moist variables at time t
+REAL, DIMENSION(KLON,1,KLEV,NSV),INTENT(INOUT) :: PSVT 
+REAL, DIMENSION(KLON,1,KLEV,KRR), INTENT(IN)   :: PRT   ! Moist variables at time t
              !I [moments/molec_{air}] transported moments of dust
-REAL, DIMENSION(KLON,1,KLEV+2),INTENT(IN)        :: PZZ        !I [m] height of layers
-REAL, DIMENSION(KLON,1,KLEV+2),INTENT(IN)        :: PRHODREF   !I [kg/m3] density of air
-REAL, DIMENSION(KLON,1,KLEV+2),INTENT(IN)        :: PTHT       !I [K] potentiel temperature
-REAL, DIMENSION(KLON,1,KLEV+2),INTENT(IN)        :: PPABST     !I [Pa] pressure
-REAL, DIMENSION(KLON,1,KLEV+2),INTENT(IN)        :: PEVAP      !I Evaporation
+REAL, DIMENSION(KLON,1,KLEV),INTENT(IN)        :: PZZ        !I [m] height of layers
+REAL, DIMENSION(KLON,1,KLEV),INTENT(IN)        :: PRHODREF   !I [kg/m3] density of air
+REAL, DIMENSION(KLON,1,KLEV),INTENT(IN)        :: PTHT       !I [K] potentiel temperature
+REAL, DIMENSION(KLON,1,KLEV),INTENT(IN)        :: PPABST     !I [Pa] pressure
+REAL, DIMENSION(KLON,1,KLEV),INTENT(IN)        :: PEVAP      !I Evaporation
 INTEGER, INTENT(IN)        :: KTCOUNT    ! Number of time step
 INTEGER, INTENT(IN)        :: KSPLITR    ! Rain sedimentation time spliting
    

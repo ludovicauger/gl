@@ -7,6 +7,9 @@ MODULE YOMIO_SERV
 !      Philippe Marguinaud *METEO-FRANCE*
 !      Original : 01-01-2011
 
+!      Modifications :
+!      P.Marguinaud : 11-09-2012 : Cleaning
+
 USE PARKIND1, ONLY : JPIM, JPIA, JPRB
 
 
@@ -29,6 +32,8 @@ USE YOMIO_SERV_CFIELD_FIFO, ONLY : IO_SERV_CFIELD_FIFO         => FIFO_HEAD,   &
                                  & IO_SERV_CFIELD_FIFO_COUNT   => FIFO_COUNT,  &
                                  & IO_SERV_CFIELD_FIFO_FLUSH   => FIFO_FLUSH,  &
                                  & IO_SERV_CFIELD_FIFO_DESTROY => FIFO_DESTROY
+
+USE YOMIO_SERV_REQ, ONLY : IO_SERV_REQ
 
 USE PARFPOS, ONLY : JPOSLEN
 
@@ -67,21 +72,32 @@ END TYPE
 
 ! FA defaults (see arguments of FAVORI & FAGIOT)
 TYPE IO_SERV_FAGIOT_ARGS
-  INTEGER(KIND=JPIM) :: INGRIB                      !   4
-  INTEGER(KIND=JPIM) :: INBPDG                      !   8
-  INTEGER(KIND=JPIM) :: INBCSP                      !  12
-  INTEGER(KIND=JPIM) :: ISTRON                      !  16
-  INTEGER(KIND=JPIM) :: IPUILA                      !  20
-  INTEGER(KIND=JPIM) :: IDMOPL                      !  24
+  INTEGER(KIND=JPIM) :: INGRIB = -99_JPIM             !   4
+  INTEGER(KIND=JPIM) :: INBPDG = -99_JPIM             !   8
+  INTEGER(KIND=JPIM) :: INBCSP = -99_JPIM             !  12
+  INTEGER(KIND=JPIM) :: ISTRON = -99_JPIM             !  16
+  INTEGER(KIND=JPIM) :: IPUILA = -99_JPIM             !  20
+  INTEGER(KIND=JPIM) :: IDMOPL = -99_JPIM             !  24
 END TYPE IO_SERV_FAGIOT_ARGS
 
 TYPE IO_SERV_FAFRAME
 ! All parameters necessary for defining a FA frame
-  INTEGER (KIND=JPIM) :: NTYPTR, NTRONC, NNLATI, NNXLON, NNIVER
-  INTEGER (KIND=JPIM), POINTER :: NNLOPA (:) => NULL (), NNOZPA (:) => NULL ()
-  REAL (KIND=JPRB) :: RSLAPO, RCLOPO, RSLOPO, RCODIL, RREFER
-  REAL (KIND=JPRB), POINTER :: RSINLA (:) => NULL (), RAHYBR (:) => NULL (), RBHYBR (:) => NULL ()
-  CHARACTER(LEN=32) :: CNC = ""   ! frame name
+  INTEGER (KIND=JPIM)          :: NTYPTR = -99_JPIM
+  INTEGER (KIND=JPIM)          :: NTRONC = -99_JPIM
+  INTEGER (KIND=JPIM)          :: NNLATI = -99_JPIM
+  INTEGER (KIND=JPIM)          :: NNXLON = -99_JPIM
+  INTEGER (KIND=JPIM)          :: NNIVER = -99_JPIM
+  INTEGER (KIND=JPIM), POINTER :: NNLOPA (:) => NULL ()
+  INTEGER (KIND=JPIM), POINTER :: NNOZPA (:) => NULL ()
+  REAL (KIND=JPRB)             :: RSLAPO = -99._JPRB
+  REAL (KIND=JPRB)             :: RCLOPO = -99._JPRB
+  REAL (KIND=JPRB)             :: RSLOPO = -99._JPRB
+  REAL (KIND=JPRB)             :: RCODIL = -99._JPRB
+  REAL (KIND=JPRB)             :: RREFER = -99._JPRB
+  REAL (KIND=JPRB),    POINTER :: RSINLA (:) => NULL ()
+  REAL (KIND=JPRB),    POINTER :: RAHYBR (:) => NULL ()
+  REAL (KIND=JPRB),    POINTER :: RBHYBR (:) => NULL ()
+  CHARACTER(LEN=32)            :: CNC = ""   ! frame name
 END TYPE
 
 TYPE IO_SERV_FPPARAM
@@ -92,23 +108,32 @@ END TYPE
 
 ! Model parameters passed to io_serv (FA frames + a few module variables)
 TYPE IO_SERV_MODELPAR
-  INTEGER(KIND=JPIM) :: NSMAX                          ! YOMDIM
-  INTEGER(KIND=JPIM) :: NMSMAX                         ! YOMDIM
-  INTEGER(KIND=JPIM) :: NSEFRE                         ! YOMDIM
-  INTEGER(KIND=JPIM) :: NSPEC2G                        ! YOMDIM
+  INTEGER(KIND=JPIM)          :: NSMAX                 ! YOMDIM
+  INTEGER(KIND=JPIM)          :: NMSMAX                ! YOMDIM
+  INTEGER(KIND=JPIM)          :: NSEFRE                ! YOMDIM
+  INTEGER(KIND=JPIM)          :: NSPEC2G               ! YOMDIM
+  INTEGER(KIND=JPIM)          :: NSPEC2MX              ! YOMDIM
+  INTEGER(KIND=JPIM)          :: NGPTOTG               ! YOMGEM
+  INTEGER(KIND=JPIM)          :: NGPTOTMX              ! YOMGEM
   INTEGER(KIND=JPIM), POINTER :: NISMAX (:) => NULL () ! YEMDIM
   INTEGER(KIND=JPIM), POINTER :: NCPL4M (:) => NULL () ! YEMLAP
-  LOGICAL            :: LELAM                          ! YOMCT0
-  CHARACTER(LEN=16)  :: CNMEXP                         ! YOMCT0
-  LOGICAL            :: LINC                           ! YOMOP
+  LOGICAL                     :: LELAM                 ! YOMCT0
+  CHARACTER(LEN=16)           :: CNMEXP                ! YOMCT0
+  INTEGER(KIND=JPIM)          :: NPRTRW                ! YOMCT0
+  LOGICAL                     :: LINC                  ! YOMOP
+  INTEGER(KIND=JPIM)          :: NFPDOM                ! YOMFPC
+  INTEGER(KIND=JPIM)          :: NFPRGPLX              ! YOMFPG
 ! FA compression defaults
   TYPE (IO_SERV_FAGIOT_ARGS) :: YFAGIOT_ARGS
 ! FA parameters; model
   TYPE (IO_SERV_FAFRAME) :: YFRAME
 ! FA parameters; fullpos
-  INTEGER(KIND=JPIM) :: NFPDOM
   TYPE (IO_SERV_FAFRAME), POINTER :: YFRAMEFP (:) => NULL ()
   TYPE (IO_SERV_FPPARAM), POINTER :: YPARAMFP (:) => NULL ()
+! Model distribution
+  INTEGER(KIND=JPIM), POINTER :: ISPSORTL2G (:,:) => NULL ()
+  INTEGER(KIND=JPIM), POINTER :: IGPSORTL2G (:,:) => NULL ()
+  INTEGER(KIND=JPIM), POINTER :: IFPSORTL2G (:,:) => NULL ()
 END TYPE
 
 TYPE IO_SERV
@@ -189,8 +214,6 @@ TYPE IO_SERV
 ! size of IO_SERV_BUF is NIO_SERV_BUF_MAXSIZE
   TYPE(IO_SERV_MEM_BLOCK), POINTER :: IO_SERV_BUF (:) => NULL ()
 
-  LOGICAL :: LUSE_OLD_MPIOH = .FALSE.
-  INTEGER(KIND=JPIM), POINTER :: NSEND_BY_PROC_WR(:) => NULL ()
   INTEGER(KIND=JPIM) :: NPROC_IO_CURRENT = 0
 
 ! Recv specific
@@ -201,6 +224,15 @@ TYPE IO_SERV
   LOGICAL :: LUSE_MT_WRITE    = .TRUE.
 ! Record binary data
   LOGICAL :: LRECORD_RECV     = .FALSE.
+
+! Use direct mapping model -> IO server
+  LOGICAL :: LUSE_MAP = .FALSE.
+! Send single field descriptors
+  LOGICAL :: LFLDDESC_UNIQ    = .TRUE.
+! Check consistency of multiple field descriptors
+  LOGICAL :: LFLDDESC_CHECK   = .TRUE.
+! Pending request list
+  TYPE (IO_SERV_REQ), POINTER :: YREQ_LIST (:) => NULL ()
 
 ! Field fifo
   TYPE(IO_SERV_FFIELD_FIFO) :: IO_SERV_FFIFO 
@@ -226,7 +258,7 @@ TYPE IO_SERV
   INTEGER(KIND=JPIM) :: IDATEF (11)
   INTEGER(KIND=JPIM) :: ISTEP
 
-END TYPE
+END TYPE IO_SERV
 
 
 ! IO server used for forecast

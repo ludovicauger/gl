@@ -34,6 +34,7 @@
 !!        Jul 2010 use cache + cleaning P.Marguinaud
 !!        Dec 2010 Reading from a FA file for ALADIN - A.Alias
 !!        Jul 2011 Use YSURFEX_CACHE_IN + cleaning
+!!        Sep 2012 Remove unused case; assume HDIR is always 'H' - P.Marguinaud
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -53,6 +54,7 @@ USE MODD_IO_SURF_ARO, ONLY : COUT, CFILE , NLUOUT,  NMASK,            &
                           &  SURFEX_MPI_TAG,                          &
                           &  SURFEX_FIELD_BUF_EXIST,                  &
                           &  YSURFEX_CACHE_IN,                        &
+                          &  SURFEX_FIELD_X,                          &
                           &  LFMREAD
 !
 USE MODI_PACK_1D_1D
@@ -79,16 +81,14 @@ CHARACTER(LEN=1),    INTENT(IN) :: HDIR     ! type of field :
 !
 !*      0.2   Declarations of local variables
 !
-INTEGER           :: IGRID          ! IGRID : grid indicator
-INTEGER           :: ILENCH         ! ILENCH : length of comment string
 INTEGER           :: J1, JI, JJ, IGPTOT
 INTEGER           :: ITAG
 
-REAL, DIMENSION(:,:), ALLOCATABLE :: ZWORK  ! work array read in the file
-REAL, DIMENSION(:),   ALLOCATABLE :: ZWORKFA  ! work array read in the file
-REAL, DIMENSION(:),   ALLOCATABLE :: ZWORKALD_FULL! work array read in the file
-REAL, DIMENSION(:),   ALLOCATABLE :: ZGPTOT  ! work array read in the file
-REAL, POINTER :: ZPFIELD(:)
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZWORK           ! work array read in the file
+REAL, DIMENSION(:),   ALLOCATABLE :: ZWORKFA         ! work array read in the file
+REAL, DIMENSION(:),   ALLOCATABLE :: ZWORKALD_FULL   ! work array read in the file
+REAL, DIMENSION(:),   ALLOCATABLE, TARGET :: ZGPTOT  ! work array read in the file
+TYPE (SURFEX_FIELD_X), POINTER :: YLPFIELD
 LOGICAL :: LLNOREAD
 !-------------------------------------------------------------------------------
 !
@@ -107,161 +107,109 @@ ENDIF
 !*      1.    Case of an horizontal field usually distributed on several proc
 !             ---------------------------------------------------------------
 !
-IF (HDIR=='H') THEN
 !
 ! Reading of a 2D fields, masked and packed into 1D vector 
 !
 
-  LLNOREAD = NBLOCK > 1
-  IF (.NOT.LLNOREAD) LLNOREAD = SURFEX_FIELD_BUF_EXIST(YSURFEX_CACHE_IN,HREC)
+LLNOREAD = (NBLOCK > 1) .OR. (.NOT. LFMREAD)
+IF (.NOT.LLNOREAD) LLNOREAD = SURFEX_FIELD_BUF_EXIST(YSURFEX_CACHE_IN,HREC)
 
-  IF (LLNOREAD) THEN
+IF (LLNOREAD) THEN
 
-    CALL SURFEX_FIELD_BUF_GET(YSURFEX_CACHE_IN,ZPFIELD,HREC)
+  CALL SURFEX_FIELD_BUF_GET(YSURFEX_CACHE_IN,YLPFIELD,HREC)
 
 !mask du tableau de taille FULL en fonction du type de surface
-    CALL PACK_1D_1D(NMASK,ZPFIELD(NINDX1:NINDX2),PFIELD)
 
-  ELSE IF (LFMREAD) THEN ! NBLOCK == 1
+  CALL PACK_1D_1D(NMASK,YLPFIELD%P(NINDX1:NINDX2),PFIELD)
+
+ELSE IF (LFMREAD) THEN ! NBLOCK == 1
 
 !ZGPTOT est un tableau de taille NGPTOT qui contient la zone
 !du champ total aladin associé au proc courant
   ALLOCATE(ZGPTOT(NGPTOT))
 
-    CALL SURFEX_MPI_TAG (ITAG)
+  CALL SURFEX_MPI_TAG (ITAG)
 
-    ZGPTOT=0.
+  ZGPTOT=0.
 
-    IF (MYPROC == 1) THEN
+  IF (MYPROC == 1) THEN
 
-      IF (CFILETYPE=='FA') THEN
+    IF (CFILETYPE=='FA') THEN
 !*      1.1.1   Reading of the physical part of the field in the file 
 !* Reading of any 1D field in GAUSSian GRID
-          IGPTOT=MAX(NGPTOTG,NI*NJ)
-          ALLOCATE(ZWORKFA(IGPTOT))
-          CALL READ_SURFN_FA(HREC,IGPTOT,ZWORKFA(:),KRESP,HCOMMENT,HDIR)
-          CALL ERROR_READ(NLUOUT,HREC,KRESP)
-          IF(LGAUSS) THEN
-            ALLOCATE(ZWORKALD_FULL(IGPTOT))
-            ZWORKALD_FULL(:)=ZWORKFA(:)
-          ELSE
-          !* Adds E Aladin zone
-          !dimension du tableau 1D Aladin total (C+I+E)
-          ! E = NEXTI points
-           IGPTOT=(NI+NEXTI)*(NJ+NEXTJ)
-           ALLOCATE(ZWORKALD_FULL(IGPTOT))
-           ZWORKALD_FULL(:)=0.
-           J1=0
-           DO JJ=1,NJ
-            DO JI=1,NI
-             ZWORKALD_FULL(J1+JI+(NI*(JJ-1)))=ZWORKFA(JI+(NI*(JJ-1)))
-            END DO
-            J1=J1+NEXTI
-           END DO
-        ENDIF
-        DEALLOCATE(ZWORKFA)
-    
-      ELSE   ! LFI
-    
+        IGPTOT=MAX(NGPTOTG,NI*NJ)
+        ALLOCATE(ZWORKFA(IGPTOT))
+        CALL READ_SURFN_FA(HREC,IGPTOT,ZWORKFA(:),KRESP,HCOMMENT,HDIR)
+        CALL ERROR_READ(NLUOUT,HREC,KRESP)
+        IF(LGAUSS) THEN
+          ALLOCATE(ZWORKALD_FULL(IGPTOT))
+          ZWORKALD_FULL(:)=ZWORKFA(:)
+        ELSE
+        !* Adds E Aladin zone
+        !dimension du tableau 1D Aladin total (C+I+E)
+        ! E = NEXTI points
+         IGPTOT=(NI+NEXTI)*(NJ+NEXTJ)
+         ALLOCATE(ZWORKALD_FULL(IGPTOT))
+         ZWORKALD_FULL(:)=0.
+         J1=0
+         DO JJ=1,NJ
+          DO JI=1,NI
+           ZWORKALD_FULL(J1+JI+(NI*(JJ-1)))=ZWORKFA(JI+(NI*(JJ-1)))
+          END DO
+          J1=J1+NEXTI
+         END DO
+      ENDIF
+      DEALLOCATE(ZWORKFA)
+  
+    ELSE   ! LFI
+  
 !*      1.1.2   Reading of the physical part of the field in the file
 !* Reading 2D field (ALADIN ...)
 
-        ALLOCATE(ZWORK(NI,NJ))
+      ALLOCATE(ZWORK(NI,NJ))
 
-        CALL READ_IN_LFI_X2(HREC,NI,NJ,ZWORK,KRESP,HCOMMENT)
+      CALL READ_IN_LFI_X2(HREC,NI,NJ,ZWORK,KRESP,HCOMMENT)
+
 !* Adds E Aladin zone
 
 !dimension du tableau 1D Aladin total (C+I+E)
-        IGPTOT=(NI+NEXTI)*(NJ+NEXTJ)
+      IGPTOT=(NI+NEXTI)*(NJ+NEXTJ)
 
 !tableau contenant tout le domaine Aladin
-        ALLOCATE(ZWORKALD_FULL(IGPTOT))
-        ZWORKALD_FULL=0.
+      ALLOCATE(ZWORKALD_FULL(IGPTOT))
+      ZWORKALD_FULL=0.
 
 !transvasement de la partie physique des champs MNH (partie hors points de
 !garde) dans la zone C+I du grand tableau Aladin
-        DO JJ=1,NJ
-          DO JI=1,NI
-            ZWORKALD_FULL((JJ-1)*(NI+NEXTI)+JI) = ZWORK(JI,JJ)
-          END DO
+      DO JJ=1,NJ
+        DO JI=1,NI
+          ZWORKALD_FULL((JJ-1)*(NI+NEXTI)+JI) = ZWORK(JI,JJ)
         END DO
-        DEALLOCATE(ZWORK)
-  
-      ENDIF
+      END DO
+      DEALLOCATE(ZWORK)
 
-      CALL ARORDGP_SURF2(ITAG,CMODE,NGPTOT,ZGPTOT,NOFFSET,NLUOUT,IGPTOT,ZWORKALD_FULL)
-      DEALLOCATE(ZWORKALD_FULL)
-  
-
-    ELSE ! MYPROC /= 1
-
-      CALL ARORDGP_SURF2(ITAG,CMODE,NGPTOT,ZGPTOT,NOFFSET,NLUOUT)
 
     ENDIF
 
-    CALL SURFEX_FIELD_BUF_ADD(YSURFEX_CACHE_IN,ZGPTOT,HREC)
+    CALL ARORDGP_SURF2(ITAG,CMODE,NGPTOT,ZGPTOT,NOFFSET,NLUOUT,IGPTOT,ZWORKALD_FULL)
+    DEALLOCATE(ZWORKALD_FULL)
 
-!mask du tableau de taille FULL en fonction du type de surface
-    CALL PACK_1D_1D(NMASK,ZGPTOT(NINDX1:NINDX2),PFIELD)
+  ELSE ! MYPROC /= 1
 
-    DEALLOCATE(ZGPTOT)
-
-  ELSE
-
-    CALL ABOR1('READ_SURFX1_ARO: FIELD '//TRIM(HREC)//' COULD NOT BE READ')
+    CALL ARORDGP_SURF2(ITAG,CMODE,NGPTOT,ZGPTOT,NOFFSET,NLUOUT)
 
   ENDIF
 
-!-------------------------------------------------------------------------------
-ELSEIF (HDIR=='A') THEN
-!-------------------------------------------------------------------------------
-!
-!*      5.    Reading of a complete horizontal field
-!             --------------------------------------
+  CALL SURFEX_FIELD_BUF_ADD (YSURFEX_CACHE_IN, ZGPTOT, HREC)
 
-  CALL ABOR1('HDIR==A')
+!mask du tableau de taille FULL en fonction du type de surface
+  CALL PACK_1D_1D(NMASK,ZGPTOT(NINDX1:NINDX2),PFIELD)
 
-  IF (.NOT. LREAD .AND. .NOT. LWRITE) THEN
-    PFIELD = 0.
-    IF (LHOOK) CALL DR_HOOK('READ_SURFX1_ARO',1,ZHOOK_HANDLE)
-    RETURN
-  END IF
-!
-!* In this case, the entire field is read, there is no splitting distribution on 
-!  processors and no splitting on the NPROMA blocks.
-!
-  ALLOCATE(ZWORK(NI,NJ))
-  IF (CFILETYPE=='LFI') THEN
-    CALL READ_IN_LFI_X2(HREC,NI,NJ,ZWORK,KRESP,HCOMMENT)
-  ELSEIF (CFILETYPE=='FA') THEN
-    print*, 'read_surfx1_aro : HDIR=A ajouter la routine pour lire un champ 2D dans un FA HREC=',HREC
-    STOP
-  END IF
-  !
-  DO JJ=1,NJ
-    DO JI=1,NI
-      PFIELD((JJ-1)*(NI+NEXTI)+JI) = ZWORK(JI,JJ)
-    END DO
-  END DO
-  DEALLOCATE(ZWORK)
-!
-!-------------------------------------------------------------------------------
+  DEALLOCATE(ZGPTOT)
+
 ELSE
-!-------------------------------------------------------------------------------
-!
-!*      6.    Reading of any 1D field
-!             -----------------------
-!
-! Reading of any 1D field
-!
-  CALL ABOR1('HDIR==unknown')
-  IF (CFILETYPE=='LFI') THEN
-    CALL FMREAD(CFILE,HREC,COUT,SIZE(PFIELD),PFIELD(:),IGRID,ILENCH,HCOMMENT,KRESP)
-    CALL ERROR_READ(NLUOUT,HREC,KRESP)
-  ELSEIF (CFILETYPE=='FA') THEN
-    print*, 'read_surfx1_aro : HDIR=autre ajouter la routine pour lire un champ 1D dans un FA HREC=',HREC
-      STOP
-  END IF
+
+  CALL ABOR1('READ_SURFX1_ARO: FIELD '//TRIM(HREC)//' COULD NOT BE READ')
 
 ENDIF
 

@@ -47,9 +47,9 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
+INTEGER(KIND=JPIM),           INTENT(IN)   :: KLEN      ! number of points
 CHARACTER(LEN=6),             INTENT(IN)   :: HNAME     ! name of field
 CHARACTER(LEN=KLEN),          INTENT(IN)   :: CFIELD    ! data
-INTEGER(KIND=JPIM),           INTENT(IN)   :: KLEN      ! number of points
 INTEGER(KIND=JPIM),           INTENT(OUT)  :: KRET      ! error code
 !
 !

@@ -229,7 +229,7 @@ DO JKK = JKP, JKT
 !
         ZPRESMIX(:) = ZPRESMIX(:) / ZDPTHMIX(:)
         ZTHLCL(:)   = ZTHLCL(:)   / ZDPTHMIX(:) + &
-      & (XATPERT * MAX(3.,PTKECLS(:))/XCPD +XBTPERT) * XDTPERT ! add small Temp Perturb.
+      & (XATPERT * MIN(3.,PTKECLS(:))/XCPD +XBTPERT) * XDTPERT ! add small Temp Perturb.
         ZRVLCL(:)   = ZRVLCL(:)   / ZDPTHMIX(:)
         ZTHVLCL(:)  = ZTHLCL(:) * ( 1. + ZEPSA * ZRVLCL(:) )                 &
 				/ ( 1. + ZRVLCL(:) )

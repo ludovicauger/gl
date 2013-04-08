@@ -1,5 +1,6 @@
 subroutine sump0(kulout,kulnam)
 
+USE MPL_MODULE, ONLY : LTHSAFEMPI
 !**** *sump0*   - Sets up distributed memory variables - part 0
 
 !     Purpose.
@@ -41,8 +42,9 @@ subroutine sump0(kulout,kulnam)
 !      R. El Khatib  11-May-2007 LSLONDEM=.T. as default
 !      Y. Seity      31-Aug-2007 LSYNC_SLCOM LSYNC_TRANS
 !      K. Yessad (Jan 2010): remove useless variables.
-!        P. Marguinaud 18-May-2010 Add NDISTIO 
-!        P. Marguinaud 14-Jun-2010 Add a message about NDISTIO 
+!      P. Marguinaud 18-May-2010 Add NDISTIO 
+!      P. Marguinaud 14-Jun-2010 Add a message about NDISTIO 
+!      P. Marguinaud 11-Sep-2012 IO parameters initialization + cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM , JPRB
@@ -134,19 +136,23 @@ lsync_trans=.false.
 lsldebug=.false.
 
 ndistio=0
-ndistio=0
 lwrgridalltoall=.false.
-lwrgridunscramble=.false.
+lwrgridunscramble=.true.
 lusewrgridall=.false.
 LWRGRIDOPENMP=.FALSE.
 call posnam(kulnam,'NAMPAR1')
 read(kulnam,nampar1)
 
-WRITE(KULOUT,'(''LUSEWRGRIDALL = '',L2,'' LWRGRIDUNSCRAMBLE = '',L2, &
- & '' LWRGRIDALLTOALL = '',L2)') LUSEWRGRIDALL, LWRGRIDUNSCRAMBLE, LWRGRIDALLTOALL
+NSTRIN = MIN (NSTRIN, NPROC)
+IF (NSTRIN <=0) NSTRIN = NPROC
+
+WRITE(KULOUT,'(''LUSEWRGRIDALL = '',L2,'' LWRGRIDUNSCRAMBLE = '',L2,          &
+ & '' LWRGRIDALLTOALL = '',L2,'' LWRGRIDOPENMP= '',L2,'' L_GATHERV_WRGP = '', &
+ & L2,'' LTHSAFEMPI = '',L2)') LUSEWRGRIDALL, LWRGRIDUNSCRAMBLE,              &
+ & LWRGRIDALLTOALL, LWRGRIDOPENMP, L_GATHERV_WRGP, LTHSAFEMPI
 WRITE(KULOUT,'(''NDISTIO = '',30I2)') NDISTIO
-if (ndistio(1) /= 0 .and. ndistio(1) /=1 .and. ndistio(1) /= 2) then
-  WRITE(KULOUT,*) "NDISTIO(1) must be either 0, 1 or 2"
+if (.not. (ndistio(1) >= 0 .and. ndistio(1) <=3)) then
+  WRITE(KULOUT,*) "NDISTIO(1) must be either 0, 1, 2 or 3"
   CALL FLUSH(KULOUT)
   CALL ABOR1(' SUMP0: ABOR1 CALLED')
 endif
@@ -202,10 +208,9 @@ endif
 llp = nprintlev >= 1.or. lallopr
 iu = kulout
 write(iu,*) ' OUTPUT FROM SUMP0'
-if(llp)write(iu,9) 'NUMLL    ',size(numll    ),shape(numll    )
-if(llp)write(iu,9) 'NPSURF   ',size(npsurf   ),shape(npsurf   )
-if(llp)write(iu,9) 'NPRCIDS  ',size(nprcids  ),shape(nprcids  )
-9 format(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+if(llp)write(iu,"(1X,'ARRAY ',A10,' ALLOCATED ',8I8)") 'NUMLL    ',size(numll    ),shape(numll    )
+if(llp)write(iu,"(1X,'ARRAY ',A10,' ALLOCATED ',8I8)") 'NPSURF   ',size(npsurf   ),shape(npsurf   )
+if(llp)write(iu,"(1X,'ARRAY ',A10,' ALLOCATED ',8I8)") 'NPRCIDS  ',size(nprcids  ),shape(nprcids  )
 
 write(iu,'('' NCOMBFLEN  '',I12)') ncombflen
 write(iu,'('' LSYNC_SLCOM  '',L2)') lsync_slcom

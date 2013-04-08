@@ -62,6 +62,7 @@ SUBROUTINE WRMLFP(CDCONF)
 !      R. El Khatib: 10-Aug-2012 prepare for Fullpos-2
 !      R. El Khatib 20-Aug-2012 GAUXBUF removed and replaced by HFPBUF
 !      A. Inness   : 23-Mar-2012: Add total column CHEM fields
+!      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -147,9 +148,9 @@ INTEGER(KIND=JPIM),ALLOCATABLE  :: IGRIBIOSH(:,:)
 INTEGER(KIND=JPIM),ALLOCATABLE  :: IGRIBIOGG(:,:)
 
 
-INTEGER(KIND=JPIM) :: IBSET, IEND, IFIELDST, IFLD, IGGMAX, IGRIBCD, II, IJUMP, &
- & ILEN, ILENF, ILENG, ILEVEL, ILOCLV, IMAXDYFLD, IMAXPTS, IPT,   &
- & ISKIP, ISPEC2, ISPECG, IST, IFF, IZZ, J,  &
+INTEGER(KIND=JPIM) :: IBSET, IEND, IFIELDST, IFLD, IGGMAX, IGRIBCD, II, &
+ & ILEN, ILENF, ILENG, ILEVEL, ILOCLV, IMAXDYFLD, IPT,   &
+ & JKGLO, ISPEC2, ISPECG, IST, IFF, IZZ, J,  &
  & JF, JFLD,  JNM, &
  & JLEV, JSTGLO, IBL !KPP   
 
@@ -419,7 +420,6 @@ IF ( LLPHY.AND.(.NOT.(LTWBGV.OR.LTWCGL).AND.&
 
   ENDDO
 
-  IJUMP = MIN(NFPRGPL,NFPROMA)
   ALLOCATE(ZREAL(NFPRGPL,IGGMAX))
 
   IFIELDST = IPT
@@ -427,14 +427,13 @@ IF ( LLPHY.AND.(.NOT.(LTWBGV.OR.LTWCGL).AND.&
   DO JF=1,IGGMAX
     IGRIBCD = IGRIBIOGG(1,JF)
 
-    II=0
-    DO IST=1,NFPRGPL,IJUMP
-      IEND  = MIN(IST+IJUMP-1,NFPRGPL)
-      ISKIP = IEND-IST+1
+    DO JKGLO=1,NFPRGPL,NFPROMA
+      II=(JKGLO-1)/NFPROMA+1
+      IST=1
+      IEND=MIN(NFPROMA,NFPRGPL-JKGLO+1)
       DO J=IST,IEND
-        ZREAL(J,JF) = HFPBUF(II*IJUMP+(IFLDPT(JF)-1)*ISKIP+J-IST+1)
+        ZREAL(J+JKGLO-1,JF) = HFPBUF(J,IFLDPT(JF),II)
       ENDDO
-      II = II+NFPBFOUT
     ENDDO
 
 !*       4.2   SCALINGS FOR ECMWF MARS ARCHIVING
@@ -540,8 +539,6 @@ IF (LLDYN.AND.(NFP3DFS+NFP2DF) > 0) THEN
   IFIELDST = NDYNFPL
 
 ! (cfpfmt /= gauss) => (cfpfmt == model) => (lfposbuf=F) => (ngptot,nproma)=(nfprgpl,nfproma).REK.
-    IJUMP = MIN(NFPRGPL,NFPROMA)
-    IMAXPTS=NFPRGPL
 
 !     Loop over all fields
 
@@ -557,14 +554,13 @@ IF (LLDYN.AND.(NFP3DFS+NFP2DF) > 0) THEN
       IFF =IFF+1
       IGRIBIOGG(1,IFF) = IGRIBCD
       IGRIBIOGG(2,IFF) = ILEVEL
-      II=0
-      DO IST=1,IMAXPTS,IJUMP
-        IEND=MIN(IST+IJUMP-1,IMAXPTS)
-        ISKIP=IEND-IST+1
-          DO J=IST,IEND
-            ZREAL(J,IFF) = HFPBUF(II*IJUMP+(IFLDPTU(JF)-1)*ISKIP+J-IST+1)
-          ENDDO
-        II=II+IMAXDYFLD
+      DO JKGLO=1,NFPRGPL,NFPROMA
+        II=(JKGLO-1)/NFPROMA+1
+        IST=1
+        IEND=MIN(NFPROMA,NFPRGPL-JKGLO+1)
+        DO J=IST,IEND
+          ZREAL(J+JKGLO-1,JF) = HFPBUF(J,IFLDPTU(JF),II)
+        ENDDO
       ENDDO
  
 !*             SCALE FIELDS

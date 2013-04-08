@@ -5,7 +5,7 @@
 !-----------------------------------------------------------------
 !
 !     #######################################################
-      SUBROUTINE PREP_SURF_ARO (LDPGDFWR, LDHISFWR)
+      SUBROUTINE PREP_SURF_ARO (LDPGDFWR, LDHISFWR, CDHOST, LDDOPREP, CDTYPE)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
@@ -30,6 +30,7 @@
 !!    -------------
 !!      Original    03/2005
 !!      P.Marguinaud 08/2010 More arguments to goto_surfex
+!!      P.Marguinaud 09/2012 More arguments 
 !------------------------------------------------------------------
 !
 USE MODD_SURF_PAR, ONLY : XUNDEF
@@ -46,8 +47,13 @@ USE MODI_WRITE_PGD_SURF_ATM_n
 !
 !
 IMPLICIT NONE
-LOGICAL, INTENT (IN) :: LDPGDFWR
-LOGICAL, INTENT (IN) :: LDHISFWR
+
+LOGICAL,           INTENT (IN)           :: LDPGDFWR
+LOGICAL,           INTENT (IN)           :: LDHISFWR
+CHARACTER (LEN=*), INTENT (IN), OPTIONAL :: CDHOST
+LOGICAL,           INTENT (IN), OPTIONAL :: LDDOPREP
+CHARACTER (LEN=*), INTENT (IN), OPTIONAL :: CDTYPE
+
 !
 !*       0.1   Declarations of arguments
 !              -------------------------
@@ -55,8 +61,12 @@ LOGICAL, INTENT (IN) :: LDHISFWR
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
-CHARACTER(LEN=28)     :: YATMFILE        ! name of the Atmospheric file
-CHARACTER(LEN=6)      :: YATMFILETYPE    ! type of the Atmospheric file
+CHARACTER(LEN=28)     :: CLATMFILE        ! name of the Atmospheric file
+CHARACTER(LEN=6)      :: CLATMFILETYPE    ! type of the Atmospheric file
+CHARACTER(LEN=28)     :: CLPGDFILE        ! name of the PGD file
+CHARACTER(LEN=6)      :: CLPGDFILETYPE    ! type of the PGD file
+CHARACTER(LEN=6)      :: CLHOST
+LOGICAL               :: LLDOPREP
 !
 #include "close_prep_surfex_aro.h"
 !------------------------------------------------------------------
@@ -64,8 +74,28 @@ CHARACTER(LEN=6)      :: YATMFILETYPE    ! type of the Atmospheric file
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('PREP_SURF_ARO',0,ZHOOK_HANDLE)
-YATMFILE='                            '
-YATMFILETYPE='BUFFER'
+
+CLHOST = 'AROME'
+IF (PRESENT (CDHOST)) CLHOST = CDHOST
+
+LLDOPREP = .TRUE.
+IF (PRESENT (LDDOPREP)) LLDOPREP = LDDOPREP
+
+CLATMFILE='                            '
+IF (PRESENT (CDTYPE)) THEN
+  CLATMFILETYPE = CDTYPE
+ELSE
+  CLATMFILETYPE = 'BUFFER'
+ENDIF
+
+CLPGDFILE=CFILEPGD
+IF (PRESENT (CDTYPE)) THEN
+  CLPGDFILETYPE = CDTYPE
+ELSE
+  CLPGDFILETYPE = CFILETYPE
+ENDIF
+
+
 !
 IF (.NOT. LFMWRIT) &
 & CALL SURFEX_FIELD_BUF_SET_RECORD (YSURFEX_CACHE_OUT, .FALSE.)
@@ -73,7 +103,12 @@ IF (.NOT. LFMWRIT) &
 NBLOCK=1
 CALL GOTO_SURFEX(NBLOCK,.TRUE.)
 !
-CALL PREP_SURF_ATM('AROME ',YATMFILE,YATMFILETYPE,CFILEPGD,CFILETYPE)
+
+IF (LLDOPREP) THEN
+  CALL PREP_SURF_ATM (HPROGRAM=CLHOST, &
+                    & HATMFILE=CLATMFILE, HATMFILETYPE=CLATMFILETYPE, &
+                    & HPGDFILE=CLPGDFILE, HPGDFILETYPE=CLPGDFILETYPE)
+ENDIF
 !
 LREAD=.TRUE.
 !
@@ -84,9 +119,9 @@ NCOUNT_TAG=0
 NCOUNTW=0
 !
 IF (LDHISFWR) &
-  CALL WRITE_SURF_ATM_n('AROME ','PRE',.FALSE.)
-IF (LDPGDFWR) & 
-  CALL WRITE_PGD_SURF_ATM_n('AROME ')
+  CALL WRITE_SURF_ATM_n(CLHOST,'PRE',.FALSE.)
+IF (LDPGDFWR) &
+  CALL WRITE_PGD_SURF_ATM_n(CLHOST)
 
 IF (LFMWRIT) THEN
   ALLOCATE(XGPGW(NGPTOT,NCOUNTW_TOT))
@@ -99,9 +134,9 @@ ENDIF
 LWRITE=.TRUE.
 LCOUNTW=.FALSE.
 IF (LDHISFWR) &
-  CALL WRITE_SURF_ATM_n('AROME ','PRE',.FALSE.)
-IF (LDPGDFWR) & 
-  CALL WRITE_PGD_SURF_ATM_n('AROME ')
+  CALL WRITE_SURF_ATM_n(CLHOST,'PRE',.FALSE.)
+IF (LDPGDFWR) &
+  CALL WRITE_PGD_SURF_ATM_n(CLHOST)
 !
 CALL CLOSE_PREP_SURFEX_ARO
 IF (LFMWRIT) DEALLOCATE(XGPGW)

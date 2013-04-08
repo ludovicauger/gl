@@ -10,6 +10,7 @@ SUBROUTINE CANIFE
 !       S. Ivatek-Sahdan : 01-03-20  call DIWRSPE -> call DIWRSPE0
 !       F. Taillefer : 04-08-04  on repasse en fichier points de grille
 !       R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
+!       P. Marguinaud: 18-Jun-2012 fix array bounds
 !****-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -72,7 +73,7 @@ ENDDO
 DO JN = 1,IND
   IF (NAGDIO(1,JN) == MYPROC) THEN
     IOPROC=NAGDIO(1,JN)
-    CALL DIWRGRID_RECV(1,ZCH(1,JN),JN,ZFIELD(1,JN))
+    CALL DIWRGRID_RECV(1,ZCH(:,JN),JN,ZFIELD(:,JN))
     CALL FAIENC(IREP,NULASS,'S',ILEV(JN),CLTYP(JN),ZFIELD(1,JN),.FALSE.)
   ENDIF
 ENDDO

@@ -44,7 +44,6 @@ USE YOMDIM   , ONLY : NDGLL    ,NDGSAL   ,NDGLG    ,NDLUNG   ,NDLUXG
 USE YOMCT0   , ONLY : LELAM    ,NCONF
 USE YOMGEM   , ONLY : NLOEN    
 USE YOMSC2   , ONLY : NDIST    ,NDIEND   ,NCIST    ,NCIEND
-USE YOMVRTL  , ONLY : L801TL
 USE ELBC0A_MOD,ONLY : NECOAD   ,NECOTL
 
 !     ------------------------------------------------------------------
@@ -88,8 +87,7 @@ DO JGL = ISTA,IEND
   ISP = ISP + 1
   ISTABUF = 1
   IF (LELAM .AND. ((NCONF == 401).OR.(NCONF == 501).OR.&
-     & (NCONF == 601).OR.&
-     & (NCONF == 801.AND..NOT.L801TL))&
+     & (NCONF == 601).OR.(NCONF == 801))&
      & .AND. (NECOTL == 0.AND.NECOAD == 0)) THEN  
     NDIST  (ISP)=ISTABUF + 1
     NDIEND (ISP)=ISTABUF + NLOEN(ISP)
@@ -109,8 +107,7 @@ DO JGL = ISTA,IEND
     ISP = ISP + 1
     ISTABUF = 1 + IGLLEN
     IF (LELAM .AND. ((NCONF == 401).OR.(NCONF == 501).OR.&
-     & (NCONF == 601).OR.&
-     & (NCONF == 801.AND..NOT.L801TL))&
+     & (NCONF == 601).OR.(NCONF == 801))&
      & .AND. (NECOTL == 0.AND.NECOAD == 0)) THEN  
       NDIST  (ISP)=ISTABUF + 1
       NDIEND (ISP)=ISTABUF + NLOEN(ISP)

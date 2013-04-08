@@ -15,6 +15,8 @@ MODULE DIWRGRID_MOD
 !                        with a header 
 !        0. Vignes : 08-Jun-2010 Added GATHERV option (from S. Saarinen)
 !        P. Marguinaud : 05-Jul-2011 Cleaning
+!        P. Marguinaud : 11-Sep-2012 Use IOMULTIBUF_MOD to avoid unnecessary 
+!                                    copies of arrays
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -28,8 +30,16 @@ USE YOMGEM   , ONLY : NLOENG ,NGPTOT ,NGPTOTG ,NGPTOTL
 USE YOMCT0   , ONLY : N_REGIONS ,N_REGIONS_NS ,NPRINTLEV
 USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV, MPL_GATHERV
 
+USE IOMULTIBUF_MOD, ONLY : IOMULTIBUF,          &
+                         & IOMULTIBUF_SIZE_IDX, &
+                         & IOMULTIBUF_COMP_IDX
+
 PRIVATE
 PUBLIC DIWRGRID_SEND, DIWRGRID_RECV, DIWRGRID_RECVX
+
+INTERFACE DIWRGRID_RECV
+  MODULE PROCEDURE DIWRGRID_RECV1, DIWRGRID_RECV2, DIWRGRID_RECVX, DIWRGRID_RECVY
+END INTERFACE 
 
 CONTAINS
 !=============================================================
@@ -73,7 +83,7 @@ IF (PRESENT(LD_GATHERV)) LL_GATHERV = LD_GATHERV
 !     send fields to output node  :  KIOPROC
 
 ILEN=NGPTOT*KNUM
-IF (ILEN > 0 .AND. NPRCIDS(KIOPROC) /= MYPROC) THEN
+IF (ILEN > 0 .AND. KIOPROC /= MYPROC) THEN
   IF (LL_GATHERV) THEN
     ! Should really make a version of MPL_GATHERV accepting 2D fields
     ALLOCATE(ZBUF(ILEN))
@@ -99,7 +109,46 @@ IF (LHOOK) CALL DR_HOOK('DIWRGRID_MOD:DIWRGRID_SEND',1,ZHOOK_HANDLE)
 
 END SUBROUTINE DIWRGRID_SEND
 !=============================================================
-SUBROUTINE DIWRGRID_RECV(KNUM,PREAL,KCH,PREALG,LD_GATHERV)
+SUBROUTINE DIWRGRID_RECV1(KNUM,PREAL,KCH,PREALG,LD_GATHERV)
+
+!     Purpose.
+!     --------
+!       To distribute a set of global gridpoint fields among processors.
+
+!        Explicit arguments :
+!        --------------------
+!           - KNUM    : number of fields to send/receive
+!           - PREAL   : local gridpoint fields
+!           - KCH     : chunk number
+!           - PREALG  : global gridpoint fields
+!           - LD_GATHERV : whether to use MPL_GATHERV (optional)
+!     ------------------------------------------------------------------
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM),INTENT(IN) :: KNUM 
+REAL(KIND=JPRB),INTENT(IN)    :: PREAL(NGPTOT)
+INTEGER(KIND=JPIM),INTENT(IN) :: KCH
+REAL(KIND=JPRB),INTENT(OUT)   :: PREALG(NGPTOTG)
+LOGICAL,OPTIONAL,INTENT(IN)   :: LD_GATHERV
+
+!     ------------------------------------------------------------------
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('DIWRGRID_MOD:DIWRGRID_RECV1',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
+CALL DIWRGRID_RECVX(KNUM,PREAL,KCH,PREALG,0,LD_GATHERV)
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('DIWRGRID_MOD:DIWRGRID_RECV1',1,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
+END SUBROUTINE DIWRGRID_RECV1
+!=============================================================
+SUBROUTINE DIWRGRID_RECV2(KNUM,PREAL,KCH,PREALG,LD_GATHERV)
 
 !     Purpose.
 !     --------
@@ -127,16 +176,16 @@ LOGICAL,OPTIONAL,INTENT(IN)   :: LD_GATHERV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('DIWRGRID_MOD:DIWRGRID_RECV',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DIWRGRID_MOD:DIWRGRID_RECV2',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 CALL DIWRGRID_RECVX(KNUM,PREAL,KCH,PREALG,0,LD_GATHERV)
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('DIWRGRID_MOD:DIWRGRID_RECV',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DIWRGRID_MOD:DIWRGRID_RECV2',1,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-END SUBROUTINE DIWRGRID_RECV
+END SUBROUTINE DIWRGRID_RECV2
 !=============================================================
 SUBROUTINE DIWRGRID_RECVX(KNUM,PREAL,KCH,PREALG,KHDRS,LD_GATHERV)
 
@@ -156,26 +205,75 @@ SUBROUTINE DIWRGRID_RECVX(KNUM,PREAL,KCH,PREALG,KHDRS,LD_GATHERV)
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN) :: KNUM 
-REAL(KIND=JPRB),INTENT(IN)    :: PREAL(NGPTOT,KNUM)
-INTEGER(KIND=JPIM),INTENT(IN) :: KCH
-INTEGER(KIND=JPIM),INTENT(IN) :: KHDRS
-REAL(KIND=JPRB),INTENT(OUT)   :: PREALG(KHDRS+NGPTOTG,KNUM)
-LOGICAL,OPTIONAL,INTENT(IN)   :: LD_GATHERV
+INTEGER(KIND=JPIM),INTENT(IN)          :: KNUM 
+REAL(KIND=JPRB),   INTENT(IN)          :: PREAL(NGPTOT,KNUM)
+INTEGER(KIND=JPIM),INTENT(IN)          :: KCH
+INTEGER(KIND=JPIM),INTENT(IN)          :: KHDRS
+REAL(KIND=JPRB),   INTENT(OUT), TARGET :: PREALG(KHDRS+NGPTOTG,KNUM)
+LOGICAL,OPTIONAL,  INTENT(IN)   :: LD_GATHERV
+
+TYPE (IOMULTIBUF) :: YLGPL (1)
+
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('DIWRGRID_MOD:DIWRGRID_RECVX',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
+YLGPL(1)%P => PREALG (KHDRS+1:KHDRS+NGPTOTG,:)
+
+CALL DIWRGRID_RECVY (KNUM, PREAL, KCH, YLGPL, LD_GATHERV)
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('DIWRGRID_MOD:DIWRGRID_RECVX',1,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
+END SUBROUTINE DIWRGRID_RECVX
+!=============================================================
+SUBROUTINE DIWRGRID_RECVY(KNUM,PREAL,KCH,YDGPL,LD_GATHERV)
+
+!     Purpose.
+!     --------
+!       To distribute a set of global gridpoint fields among processors.
+
+!        Explicit arguments :
+!        --------------------
+!           - KNUM    : number of fields to send/receive
+!           - PREAL   : local gridpoint fields
+!           - KCH     : chunk number
+!           - PREALG  : global gridpoint fields
+!           - LD_GATHERV : whether to use MPL_GATHERV (optional)
+!     ------------------------------------------------------------------
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNUM 
+REAL(KIND=JPRB),   INTENT(IN)    :: PREAL(NGPTOT,KNUM)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCH
+TYPE (IOMULTIBUF), INTENT(INOUT) :: YDGPL (:)
+LOGICAL,OPTIONAL,  INTENT(IN)    :: LD_GATHERV
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) ::  IGL1, IGL2, IGLOFF, ILAST, ILEN, ILENB, IOFF, IRCV
+INTEGER(KIND=JPIM) ::  IGL1, IGL2, IGLOFF, ILAST, ILEN, ILENB, IOFF, IRCV, IFNUM
 INTEGER(KIND=JPIM) ::  IBUFLEN, ISENDER, ITAG, ITAGR, IOFFZ, JA, JB, JGL, J
 INTEGER(KIND=JPIM), ALLOCATABLE :: IRECVCOUNTS(:)
 LOGICAL :: LL_GATHERV
 REAL(KIND=JPRB), ALLOCATABLE :: ZFLD(:) ! communication buffer
 REAL(KIND=JPRB), ALLOCATABLE :: ZBUF(:)
+INTEGER (KIND=JPIM) :: IY (KNUM), JY (KNUM)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('DIWRGRID_MOD:DIWRGRID_RECVX',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DIWRGRID_MOD:DIWRGRID_RECVY',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
+
+CALL IOMULTIBUF_SIZE_IDX (YDGPL, IFNUM)
+
+IF (IFNUM /= KNUM) &
+  & CALL ABOR1 ('DIWRGRID_RECVY: FIELD NUMBER MISMATCH')
+
+CALL IOMULTIBUF_COMP_IDX (YDGPL, IY, JY)
 
 LL_GATHERV = .FALSE.
 IF (PRESENT(LD_GATHERV)) LL_GATHERV = LD_GATHERV
@@ -192,17 +290,19 @@ IF (LL_GATHERV) THEN
     ENDDO
   ENDDO
   CALL MPL_GATHERV(ZBUF,NPRCIDS(MYPROC),PRECVBUF=ZFLD,&
-   &               KRECVCOUNTS=IRECVCOUNTS,CDSTRING='DIWRGRID_MOD:DIWRGRID_RECVX')
+   &               KRECVCOUNTS=IRECVCOUNTS,CDSTRING='DIWRGRID_MOD:DIWRGRID_RECVY')
   IF (NPRINTLEV == 2) THEN
     WRITE(NULOUT,*) 'DIWRGRID_RECV : gatherv recv g.p. fields'
   ENDIF
 ENDIF
 
-DO JA=1,N_REGIONS_NS
-  IGLOFF=NPTRFRSTLAT(JA)
-  IGL1  = NFRSTLAT(JA)
-  IGL2  = NLSTLAT(JA)
-  IOFF=0
+DO JA = 1, N_REGIONS_NS
+
+  IGLOFF = NPTRFRSTLAT(JA)
+  IGL1   = NFRSTLAT(JA)
+  IGL2   = NLSTLAT(JA)
+  IOFF   = 0
+
   IF (JA > 1) THEN
     IF (NLSTLAT(JA-1) == NFRSTLAT(JA)) THEN
       ILAST=NLSTLAT(JA-1)-1
@@ -213,13 +313,17 @@ DO JA=1,N_REGIONS_NS
       IOFF=IOFF+NLOENG(J)
     ENDDO
   ENDIF
+
   DO JB=1,N_REGIONS(JA)
+
     ILEN=0
     DO JGL=IGL1,IGL2
       ILEN=ILEN+NONL(IGLOFF+JGL-IGL1,JB)
     ENDDO
+
     IRCV=NGPSET2PE(JA,JB)
     ILENB=ILEN*KNUM
+
     IF (LL_GATHERV) THEN
       IOFFZ = SUM(IRECVCOUNTS(1:IRCV-1)) + 1
       IF (ILENB /= IRECVCOUNTS(IRCV)) THEN
@@ -227,14 +331,14 @@ DO JA=1,N_REGIONS_NS
          &              ' IBUFLEN = ',IRECVCOUNTS(IRCV)
         CALL ABOR1('DIWRGRID_RECV: INVALID GATHERV RECEIVE MESSAGE LENGTH')
       ENDIF
-      CALL DIWRGRID_SETTLE(IGLOFF,IGL1,IGL2,JB,IOFF,KNUM,ILEN,&
-       &                   ZFLD(IOFFZ),PREALG,KHDRS)
+      CALL DIWRGRID_SETTLE(IGLOFF, IGL1, IGL2, JB, IOFF, KNUM, ILEN,&
+       &                   ZFLD(IOFFZ), YDGPL, IY, JY)
     ELSE
       ITAG=MTAGDISTGP+KCH
       ALLOCATE(ZFLD(ILENB))
-      IF (ILENB > 0 .AND. NPRCIDS(IRCV) /= MYPROC) THEN
+      IF (ILENB > 0 .AND. IRCV /= MYPROC) THEN
         CALL MPL_RECV(ZFLD,KSOURCE=NPRCIDS(IRCV),KTAG=ITAG, &
-         & KOUNT=IBUFLEN,KFROM=ISENDER,KRECVTAG=ITAGR,CDSTRING='DIWRGRID_MOD:DIWRGRID_RECVX')  
+         & KOUNT=IBUFLEN,KFROM=ISENDER,KRECVTAG=ITAGR,CDSTRING='DIWRGRID_MOD:DIWRGRID_RECVY')  
         IF (ILENB /= IBUFLEN) THEN
           WRITE(NULOUT,*) 'KSOURCE = ', NPRCIDS(IRCV), 'KFROM = ', ISENDER
           WRITE(NULOUT,*) 'ILENB = ',ILENB,' IBUFLEN = ',IBUFLEN
@@ -244,16 +348,17 @@ DO JA=1,N_REGIONS_NS
           WRITE(NULOUT,*) 'DIWRGRID_RECV : recv gridpoint field from ',ISENDER,&
          & ' with tag ',ITAGR, ' KNUM = ', KNUM
         ENDIF
-      CALL DIWRGRID_SETTLE(IGLOFF,IGL1,IGL2,JB,IOFF,KNUM,ILEN,ZFLD,PREALG,KHDRS)
+        CALL DIWRGRID_SETTLE(IGLOFF, IGL1, IGL2, JB, IOFF, KNUM, ILEN, ZFLD, YDGPL, IY, JY)
       ELSE
         IF (ILEN /= NGPTOT) THEN
           WRITE(NULOUT,*) 'ILEN = ',ILEN,' NGPTOT = ',NGPTOT
           CALL ABOR1('DIWRGRID_RECV: INVALID COMPUTED LOCAL LENGTH')
         ENDIF
-      CALL DIWRGRID_SETTLE(IGLOFF,IGL1,IGL2,JB,IOFF,KNUM,NGPTOT,PREAL,PREALG,KHDRS)
+        CALL DIWRGRID_SETTLE(IGLOFF, IGL1, IGL2, JB, IOFF, KNUM, NGPTOT, PREAL, YDGPL, IY, JY)
       ENDIF
       DEALLOCATE(ZFLD)
     ENDIF
+
   ENDDO
 ENDDO
 
@@ -264,12 +369,13 @@ IF (LL_GATHERV) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('DIWRGRID_MOD:DIWRGRID_RECVX',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DIWRGRID_MOD:DIWRGRID_RECVY',1,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-END SUBROUTINE DIWRGRID_RECVX
+END SUBROUTINE DIWRGRID_RECVY
 !=============================================================
-SUBROUTINE DIWRGRID_SETTLE(KGLOFF,KGL1,KGL2,KB,KOFF,KNUM,KGPTOT,PREAL,PREALG,KHDRS)
+SUBROUTINE DIWRGRID_SETTLE (KGLOFF, KGL1, KGL2, KB, KOFF, KNUM, &
+                          & KGPTOT, PREAL, YDGPL, KIY, KJY)
 
 !     Purpose.
 !     --------
@@ -280,34 +386,45 @@ SUBROUTINE DIWRGRID_SETTLE(KGLOFF,KGL1,KGL2,KB,KOFF,KNUM,KGPTOT,PREAL,PREALG,KHD
 !           - KNUM    : number of fields to send/receive
 !           - PREAL   : local gridpoint fields
 !           - PREALG  : global gridpoint fields
-!           - KHDRS   : size of header
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN) :: KGLOFF,KGL1,KGL2,KB,KOFF,KNUM,KGPTOT,KHDRS
-REAL(KIND=JPRB),INTENT(IN)    :: PREAL(KGPTOT,KNUM)
-REAL(KIND=JPRB),INTENT(OUT)   :: PREALG(KHDRS+NGPTOTG,KNUM)
+INTEGER (KIND=JPIM), INTENT(IN)    :: KGLOFF,KGL1,KGL2,KB,KOFF,KNUM,KGPTOT
+REAL (KIND=JPRB),    INTENT(IN)    :: PREAL(KGPTOT,KNUM)
+TYPE (IOMULTIBUF),   INTENT(INOUT) :: YDGPL (:)
+INTEGER (KIND=JPIM), INTENT (IN)   :: KIY (:), KJY (:)
+
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) ::  JFLD, JGL, JLON, II, ILOFF
+INTEGER(KIND=JPIM) :: JFLD, JGL, JLON, II, ILOFF
+INTEGER(KIND=JPIM) :: IY, JY
+
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DIWRGRID_MOD:DIWRGRID_SETTLE',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-DO JFLD=1,KNUM
+DO JFLD =1, KNUM
+ 
+  IY = KIY (JFLD)
+  JY = KJY (JFLD)
+
   II=0
   ILOFF=0
+
   DO JGL=KGL1,KGL2
     DO JLON=1,NONL(KGLOFF+JGL-KGL1,KB)
-      PREALG(KHDRS+KOFF+ILOFF+NSTA(KGLOFF+JGL-KGL1,KB)+JLON-1,JFLD)=PREAL(II+JLON,JFLD)  
+      YDGPL(IY)%P(KOFF+ILOFF+NSTA(KGLOFF+JGL-KGL1,KB)+JLON-1,JY) = &
+       & PREAL(II+JLON,JFLD)  
     ENDDO
     II=II+NONL(KGLOFF+JGL-KGL1,KB)
     ILOFF=ILOFF + NLOENG(JGL)
   ENDDO
+
 ENDDO
 
 !     ------------------------------------------------------------------

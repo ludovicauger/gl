@@ -87,8 +87,8 @@ USE str, only : sadjustl, sadjustr
 
 implicit none
 INTEGER(KIND=JPIM), intent(in)          :: ihandle, knbval, knbvar, ilen, kpool
-INTEGER(KIND=JPIM), intent(in)          :: itype(knbval)
-character(len=*), intent(in)   :: dtname, names(knbval)
+INTEGER(KIND=JPIM), intent(in)          :: itype(knbvar)
+character(len=*), intent(in)   :: dtname, names(knbvar)
 real(8), intent(in)            :: ROBODY(knbval,0:knbvar)
 
 character(len=40) buf

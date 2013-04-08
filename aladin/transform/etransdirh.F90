@@ -8,9 +8,10 @@ SUBROUTINE ETRANSDIRH(CDCONF)
 !**   Interface.  CALL ETRANSDIRH
 !     ---------- 
 
-!     Explicit arguments : CDCONF - configuration of work
+!     Explicit arguments :
 !     --------------------
-!        Called by STEPO/STEPOTL.
+!        CDCONF     - configuration of work
+!                     possible values: A, G or U
 
 !     Externals.
 !     ----------
@@ -40,7 +41,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
-CHARACTER(LEN=9),INTENT(IN) :: CDCONF
+CHARACTER(LEN=1),INTENT(IN) :: CDCONF
 
 !     ------------------------------------------------------------------
 
@@ -54,7 +55,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ETRANSDIRH',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-CALL ETRANSDIR_MDL(CDCONF=CDCONF(8:8))
+CALL ETRANSDIR_MDL(CDCONF=CDCONF)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ETRANSDIRH',1,ZHOOK_HANDLE)

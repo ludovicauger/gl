@@ -1,5 +1,6 @@
 !     #########
-SUBROUTINE SNOW3L_ISBA(HISBA, HSNOW_ISBA, HSNOWRES, OGLACIER, TPTIME, PTSTEP, PVEGTYPE,      &
+SUBROUTINE SNOW3L_ISBA(HISBA, HSNOW_ISBA, HSNOWRES, OGLACIER, HIMPLICIT_WIND,                &
+                         TPTIME, PTSTEP, PVEGTYPE,                                           &
                          PSNOWSWE, PSNOWHEAT, PSNOWRHO, PSNOWALB,                            &
                          PSNOWGRAN1, PSNOWGRAN2, PSNOWHIST,PSNOWAGE,                         &
                          PTG, PCG, PCT, PSOILCONDZ,                                          &
@@ -13,7 +14,7 @@ SUBROUTINE SNOW3L_ISBA(HISBA, HSNOW_ISBA, HSNOWRES, OGLACIER, TPTIME, PTSTEP, PV
                          PUSTARSNOW,                                                         &
                          PPSN, PSRSFC, PRRSFC, PSMELTFLUX,                                   &
                          PEMISNOW, PCDSNOW, PCHSNOW, PSNOWTEMP, PSNOWLIQ, PSNOWDZ,           &
-                         PSNOWHMASS,PZENITH, PLAT, PLON                                    )  
+                         PSNOWHMASS, PRI, PZENITH, PLAT, PLON                                )  
 !     ######################################################################################
 !
 !!****  *SNOW3L_ISBA*  
@@ -61,6 +62,9 @@ SUBROUTINE SNOW3L_ISBA(HISBA, HSNOW_ISBA, HSNOWRES, OGLACIER, TPTIME, PTSTEP, PV
 !!      Modified by B. Decharme  (03/2009): Consistency with Arpege permanent
 !!                                          snow/ice treatment
 !!      Modified by A. Boone     (04/2010): Implicit coupling with atmosphere permitted.
+!!
+!!      Modified by B. Decharme  (04/2010): check suspicious low temperature for ES and CROCUS
+!!
 !-------------------------------------------------------------------------------
 !
 USE MODD_CSTS,       ONLY : XTT, XPI, XDAY, XLMTT
@@ -73,6 +77,7 @@ USE MODD_DATA_COVER_PAR, ONLY : NVT_SNOW
 USE MODI_SNOW3L
 USE MODI_SNOWCRO
 !
+USE MODI_ABOR1_SFX
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -101,9 +106,15 @@ CHARACTER(LEN=*),     INTENT(IN)    :: HSNOWRES
 !                                      'DEF' = Default: Louis (ISBA: Noilhan and Mahfouf 1996)
 !                                      'RIL' = Limit Richarson number under very stable 
 !                                              conditions (currently testing)
+!
 LOGICAL, INTENT(IN)                 :: OGLACIER   ! True = Over permanent snow and ice, 
 !                                                     initialise WGI=WSAT,
 !                                                     Hsnow>=10m and allow 0.8<SNOALB<0.85
+!
+CHARACTER(LEN=*),     INTENT(IN)  :: HIMPLICIT_WIND   ! wind implicitation option
+!                                                     ! 'OLD' = direct
+!                                                     ! 'NEW' = Taylor serie, order 1
+!
 TYPE(DATE_TIME), INTENT(IN)         :: TPTIME     ! current date and time
 !
 !
@@ -212,17 +223,24 @@ REAL, DIMENSION(:,:), INTENT(OUT)   :: PSNOWLIQ, PSNOWTEMP, PSNOWDZ
 !                                      PSNOWLIQ  = Snow layer(s) liquid water content (m)
 !                                      PSNOWTEMP = Snow layer(s) temperature (m)
 !                                      PSNOWDZ   = Snow layer(s) thickness (m)
+!
+REAL, DIMENSION(:), INTENT(OUT)     :: PRI
+!                                      PRI = Ridcharson number
+!
 ! ajout_EB pour prendre en compte angle zenithal du soleil dans LRAD
 ! puis plus tard dans LALB
 REAL, DIMENSION(:), INTENT(IN)      :: PZENITH    ! solar zenith angle
-REAL, DIMENSION(:), INTENT(IN)      ::  PLAT
-REAL, DIMENSION(:), INTENT(IN)      ::  PLON
+REAL, DIMENSION(:), INTENT(IN)      :: PLAT
+REAL, DIMENSION(:), INTENT(IN)      :: PLON
 !
 !*      0.2    declarations of local variables
 !
-INTEGER :: JWRK, JJ                        ! Loop control
+REAL, PARAMETER                     :: ZCHECK_TEMP = 100.0 
+!                                      Limit to check suspicious low temperature (K)
 !
-INTEGER                             :: INLVLS  ! maximum number of snow layers
+INTEGER                             :: JWRK, JJ ! Loop control
+!
+INTEGER                             :: INLVLS   ! maximum number of snow layers
 !
 REAL, DIMENSION(SIZE(PTA))          :: ZRRSNOW, ZSOILCOND, ZSNOW, ZSNOWFALL, &
                                        ZSNOWABLAT_DELTA, ZSNOWSWE_1D, ZSNOWD  
@@ -265,6 +283,7 @@ PRRSFC(:)      = PRR(:)         ! so initialize here if SNOW3L not used:
 PEMISNOW(:)    = 1.0
 PSMELTFLUX(:)  = 0.0
 PCDSNOW(:)     = 0.0
+PRI(:)         = XUNDEF
 !
 ZSNOW(:)       = 0.0
 ZSNOWSWE_1D(:) = 0.0
@@ -390,8 +409,26 @@ IF (HSNOW_ISBA=='3-L' .OR. HISBA == 'DIF' .OR. HSNOW_ISBA == 'CRO') THEN
   ENDIF 
 !
 ! ===============================================================
+! check suspicious low temperature
+!
+  DO JWRK=1,INLVLS
+     DO JJ=1,SIZE(PSNOWSWE,1)
+        IF(PSNOWSWE(JJ,JWRK)>0.0.AND.PSNOWTEMP(JJ,JWRK)<ZCHECK_TEMP)THEN
+           write(*,*) 'Suspicious low temperature :',JJ,JWRK,PSNOWTEMP(JJ,JWRK)
+           write(*,*) 'XLAT=',PLAT(JJ),'XLON=',PLON(JJ)
+           write(*,*) PSNOWSWE (JJ,1:INLVLS)
+           write(*,*) PSNOWDZ  (JJ,1:INLVLS)
+           write(*,*) PSNOWRHO (JJ,1:INLVLS)
+           write(*,*) PSNOWTEMP(JJ,1:INLVLS)
+           CALL ABOR1_SFX('SNOW3L_ISBA: erreur tempe snow')                
+        ENDIF
+     ENDDO
+  ENDDO
+!
+! ===============================================================
 !
 ENDIF
+!
 IF (LHOOK) CALL DR_HOOK('SNOW3L_ISBA',1,ZHOOK_HANDLE)
 !
 CONTAINS
@@ -447,6 +484,7 @@ REAL, DIMENSION(KSIZE1)        :: ZP_HPSNOW
 REAL, DIMENSION(KSIZE1)        :: ZP_LES3L
 REAL, DIMENSION(KSIZE1)        :: ZP_LEL3L
 REAL, DIMENSION(KSIZE1)        :: ZP_EVAP
+REAL, DIMENSION(KSIZE1)        :: ZP_RI
 REAL, DIMENSION(KSIZE1)        :: ZP_EMISNOW
 REAL, DIMENSION(KSIZE1)        :: ZP_CDSNOW
 REAL, DIMENSION(KSIZE1)        :: ZP_USTARSNOW
@@ -555,32 +593,34 @@ WHERE(ZP_SNOWSWE(:,:)>0.) &
 !  
 IF (HSNOW_ISBA=='CRO') THEN 
 
-  CALL SNOWCRO(HSNOWRES, TPTIME, OGLACIER, ZP_PEW_A_COEF, ZP_PEW_B_COEF,  &
-             ZP_PET_A_COEF, ZP_PEQ_A_COEF, ZP_PET_B_COEF, ZP_PEQ_B_COEF,  &
-             ZP_SNOWSWE,ZP_SNOWRHO, ZP_SNOWHEAT, ZP_SNOWALB,              &
-             ZP_SNOWGRAN1, ZP_SNOWGRAN2, ZP_SNOWHIST, ZP_SNOWAGE, PTSTEP, &
-             ZP_PS, ZP_SRSNOW, ZP_RRSNOW ,ZP_PSN3L, ZP_TA, ZP_TG,         &
-             ZP_SW_RAD, ZP_QA, ZP_VMOD, ZP_LW_RAD, ZP_RHOA, ZP_UREF,      &
-             ZP_EXNS, ZP_EXNA, ZP_DIRCOSZW, ZP_ZREF, ZP_Z0NAT, ZP_Z0EFF,  &
-             ZP_Z0HNAT, ZP_ALB, ZP_SOILCOND, ZP_D_G,ZP_SNOWLIQ,           &
-             ZP_SNOWTEMP, ZP_SNOWDZ, ZP_THRUFAL, ZP_GRNDFLUX, ZP_EVAPCOR, &
-             ZP_RNSNOW, ZP_HSNOW, ZP_GFLUXSNOW, ZP_HPSNOW, ZP_LES3L,      &
-             ZP_LEL3L, ZP_EVAP, ZP_EMISNOW, ZP_CDSNOW, ZP_USTARSNOW,      &
+  CALL SNOWCRO(HSNOWRES, TPTIME, OGLACIER, HIMPLICIT_WIND,                 &
+             ZP_PEW_A_COEF, ZP_PEW_B_COEF,                                 &
+             ZP_PET_A_COEF, ZP_PEQ_A_COEF, ZP_PET_B_COEF, ZP_PEQ_B_COEF,   &
+             ZP_SNOWSWE,ZP_SNOWRHO, ZP_SNOWHEAT, ZP_SNOWALB,               &
+             ZP_SNOWGRAN1, ZP_SNOWGRAN2, ZP_SNOWHIST, ZP_SNOWAGE, PTSTEP,  &
+             ZP_PS, ZP_SRSNOW, ZP_RRSNOW ,ZP_PSN3L, ZP_TA, ZP_TG,          &
+             ZP_SW_RAD, ZP_QA, ZP_VMOD, ZP_LW_RAD, ZP_RHOA, ZP_UREF,       &
+             ZP_EXNS, ZP_EXNA, ZP_DIRCOSZW, ZP_ZREF, ZP_Z0NAT, ZP_Z0EFF,   &
+             ZP_Z0HNAT, ZP_ALB, ZP_SOILCOND, ZP_D_G,ZP_SNOWLIQ,            &
+             ZP_SNOWTEMP, ZP_SNOWDZ, ZP_THRUFAL, ZP_GRNDFLUX, ZP_EVAPCOR,  &
+             ZP_RNSNOW, ZP_HSNOW, ZP_GFLUXSNOW, ZP_HPSNOW, ZP_LES3L,       &
+             ZP_LEL3L, ZP_EVAP, ZP_RI, ZP_EMISNOW, ZP_CDSNOW, ZP_USTARSNOW,&
              ZP_CHSNOW, ZP_SNOWHMASS, ZP_VEGTYPE, ZP_ZENITH, ZP_LAT, ZP_LON)    
 
 ELSE 
 
-  CALL SNOW3L(HSNOWRES, TPTIME, OGLACIER, ZP_PEW_A_COEF, ZP_PEW_B_COEF,   &
-             ZP_PET_A_COEF, ZP_PEQ_A_COEF,ZP_PET_B_COEF, ZP_PEQ_B_COEF,   &
-             ZP_SNOWSWE, ZP_SNOWRHO, ZP_SNOWHEAT, ZP_SNOWALB,             &
-             ZP_SNOWGRAN1, ZP_SNOWGRAN2, ZP_SNOWHIST, ZP_SNOWAGE, PTSTEP, &
-             ZP_PS, ZP_SRSNOW, ZP_RRSNOW, ZP_PSN3L, ZP_TA,ZP_TG,          &
-             ZP_SW_RAD, ZP_QA, ZP_VMOD, ZP_LW_RAD, ZP_RHOA, ZP_UREF,      &
-             ZP_EXNS, ZP_EXNA, ZP_DIRCOSZW, ZP_ZREF, ZP_Z0NAT, ZP_Z0EFF,  &
-             ZP_Z0HNAT, ZP_ALB, ZP_SOILCOND, ZP_D_G, ZP_SNOWLIQ,          &
-             ZP_SNOWTEMP, ZP_SNOWDZ, ZP_THRUFAL, ZP_GRNDFLUX ,ZP_EVAPCOR, &
-             ZP_RNSNOW, ZP_HSNOW, ZP_GFLUXSNOW, ZP_HPSNOW, ZP_LES3L,      &
-             ZP_LEL3L, ZP_EVAP, ZP_EMISNOW, ZP_CDSNOW, ZP_USTARSNOW,      &
+  CALL SNOW3L(HSNOWRES, TPTIME, OGLACIER, HIMPLICIT_WIND,                  &
+             ZP_PEW_A_COEF, ZP_PEW_B_COEF,                                 &
+             ZP_PET_A_COEF, ZP_PEQ_A_COEF,ZP_PET_B_COEF, ZP_PEQ_B_COEF,    &
+             ZP_SNOWSWE, ZP_SNOWRHO, ZP_SNOWHEAT, ZP_SNOWALB,              &
+             ZP_SNOWGRAN1, ZP_SNOWGRAN2, ZP_SNOWHIST, ZP_SNOWAGE, PTSTEP,  &
+             ZP_PS, ZP_SRSNOW, ZP_RRSNOW, ZP_PSN3L, ZP_TA,ZP_TG,           &
+             ZP_SW_RAD, ZP_QA, ZP_VMOD, ZP_LW_RAD, ZP_RHOA, ZP_UREF,       &
+             ZP_EXNS, ZP_EXNA, ZP_DIRCOSZW, ZP_ZREF, ZP_Z0NAT, ZP_Z0EFF,   &
+             ZP_Z0HNAT, ZP_ALB, ZP_SOILCOND, ZP_D_G, ZP_SNOWLIQ,           &
+             ZP_SNOWTEMP, ZP_SNOWDZ, ZP_THRUFAL, ZP_GRNDFLUX ,ZP_EVAPCOR,  &
+             ZP_RNSNOW, ZP_HSNOW, ZP_GFLUXSNOW, ZP_HPSNOW, ZP_LES3L,       &
+             ZP_LEL3L, ZP_EVAP, ZP_RI, ZP_EMISNOW, ZP_CDSNOW, ZP_USTARSNOW,&
              ZP_CHSNOW, ZP_SNOWHMASS, ZP_VEGTYPE, ZP_ZENITH, ZP_LAT, ZP_LON)  
 
 ENDIF
@@ -631,6 +671,7 @@ DO JJ=1,KSIZE1
   PLES3L    (JI)   = ZP_LES3L    (JJ)
   PLEL3L    (JI)   = ZP_LEL3L    (JJ)
   PEVAP     (JI)   = ZP_EVAP     (JJ)
+  PRI       (JI)   = ZP_RI       (JJ)
   PEMISNOW  (JI)   = ZP_EMISNOW  (JJ)
   PCDSNOW   (JI)   = ZP_CDSNOW   (JJ)
   PUSTARSNOW(JI)   = ZP_USTARSNOW(JJ)

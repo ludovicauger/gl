@@ -60,6 +60,37 @@ CHARACTER (LEN=4)  :: CMF_CLOUD  ! type of cloud scheme associated with MF Schem
                                      ! 'NONE', 'DIRE' or 'STAT'
 LOGICAL            :: LMIXUV    ! True if mixing of momentum
 
+
+! Tuning variables for MF scheme 
+
+REAL(KIND=JPRB) :: XALP_PERT    ! coefficient for the perturbation of
+                                ! theta_l and r_t at the first level of 
+                                ! the updraft
+REAL(KIND=JPRB) :: XABUO        ! coefficient of the buoyancy term in the w_up equation  
+REAL(KIND=JPRB) :: XBENTR       ! coefficient of the entrainment term in the w_up equation
+REAL(KIND=JPRB) :: XBDETR       ! coefficient of the detrainment term in the w_up equation
+REAL(KIND=JPRB) :: XCMF         ! coefficient for the mass flux at the first level 
+                                ! of the updraft (closure) 
+REAL(KIND=JPRB) :: XENTR_MF     ! entrainment constant (m/Pa) = 0.2 (m)
+REAL(KIND=JPRB) :: XCRAD_MF     ! cloud radius in cloudy part
+REAL(KIND=JPRB) :: XENTR_DRY    ! coefficient for entrainment in dry part 
+REAL(KIND=JPRB) :: XDETR_DRY    ! coefficient for detrainment in dry part
+REAL(KIND=JPRB) :: XDETR_LUP    !  coefficient for detrainment in dry part
+REAL(KIND=JPRB) :: XKCF_MF      ! coefficient for cloud fraction
+REAL(KIND=JPRB) :: XKRC_MF      ! coefficient for convective rc
+REAL(KIND=JPRB) :: XTAUSIGMF  
+REAL(KIND=JPRB) :: XPRES_UV     ! coefficient for pressure term in wind mixing
+REAL(KIND=JPRB) :: XFRAC_UP_MAX ! maximum Updraft fraction
+REAL(KIND=JPRB) :: XALPHA_MF    ! coefficient for updraft fraction in STA2 cloud scheme
+REAL(KIND=JPRB) :: XSIGMA_MF    ! coefficient for sigma in STA2 cloud scheme
+
+! Tuning variables for RHCJ10 updraft :
+
+REAL(KIND=JPRB) :: XA1 
+REAL(KIND=JPRB) :: XB
+REAL(KIND=JPRB) :: XC  
+REAL(KIND=JPRB) :: XBETA1
+
 ! * for the squall line case:
 LOGICAL :: LSQUALL ! use for the squall line case
 INTEGER(KIND=JPIM) :: NREFROI1 !starting point for cooling 
@@ -81,9 +112,6 @@ INTEGER(KIND=JPIM) :: NDIAGWMAX ! frequency of preceding prints (in time step)
 INTEGER(KIND=JPIM) :: NDTCHEM
 !* for MNH budget anlysis
 LOGICAL :: LAROBU_ENABLE
-!* for MNH Levels
-LOGICAL :: LMNHLEV  ! T (default) if arrays pass to MNH physics are in MNH side
-                    ! F if thay are in ARPEGE side (1=top)
 !* for turbulence scheme
 REAL(KIND=JPRB) :: XLINI ! minimum bl89 mixing length
 

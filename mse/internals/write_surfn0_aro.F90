@@ -32,6 +32,7 @@
 !!      original                                                     01/08/03
 !!      A.Alias   12/2008 add writing FA file (ARPEGE)
 !!      P.Marguinaud 07/2011 use YSURFEX_CACHE_OUT + cleaning
+!!      P.Marguinaud 09/2012 Fix uninitialized variable
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -70,6 +71,9 @@ IF (LHOOK) CALL DR_HOOK('WRITE_SURFN0_ARO',0,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
+
+KRESP = 0
+
 IF( ( HREC=='IMAX' .OR. HREC=='JMAX' .OR. HREC=='KMAX' ) .AND.  &
      CSTORAGE_TYPE/='PG' .AND. CSTORAGE_TYPE/='SU'              ) THEN
 

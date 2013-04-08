@@ -51,11 +51,13 @@ SUBROUTINE GATHFLNM(KIND,KTAG,KNFL,KDOM,CDNOMA,KNOMA,PVALCO,&
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib 28-Jul-2006 Porting to NEC
+!      P.Marguinaud 11-Sep-2012 Add LLDEBUG flag
 !     ---------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMLUN   , ONLY : NULOUT
 USE YOMTAG   , ONLY : MTAGPART
 USE YOMMP    , ONLY : NPRCIDS
 USE MPL_MODULE,ONLY : MPL_SEND ,MPL_RECV, JP_BLOCKING_STANDARD
@@ -88,8 +90,11 @@ INTEGER(KIND=JPIM) ::  ILEN, ILENMAX, ILONGA, ILONGNOM, INOMAX, INORM, IMASK, &
  & ITAG, IWORD, JCHAR, JDOM, JFLD, ILENFLD, ISIZE, ISIZEFLD, &
  & IST, IEND, IZST, IZEND  
 INTEGER(KIND=JPIM) :: IDEST
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+INTEGER(KIND=JPIM) :: IFROM
+LOGICAL :: LLDEBUG = .FALSE.
 CHARACTER(LEN=13), PARAMETER :: CLGATHFLNM(0:1) = (/'GATHFLNM>SEND','GATHFLNM<RECV'/)
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 !     ------------------------------------------------------------------
@@ -99,6 +104,9 @@ CHARACTER(LEN=13), PARAMETER :: CLGATHFLNM(0:1) = (/'GATHFLNM>SEND','GATHFLNM<RE
 
 ! Count the maximum number of words :
 IF (LHOOK) CALL DR_HOOK(CLGATHFLNM(KIND),0,ZHOOK_HANDLE)
+
+IF (LLDEBUG) WRITE (NULOUT, *) " ------------ "//TRIM (CLGATHFLNM(KIND))//" START ----------- "
+
 ISIZE=1 ! Actually should be the number of words a real variable is coded on.
 IMASK=1
 ILONGNOM=1
@@ -122,11 +130,18 @@ IF (KIND == 0) THEN
   IWORD=0
 
   DO JFLD=1,KNFL
+
+    IF (LLDEBUG) WRITE (NULOUT, *) "GATHFLNM>SEND: JFLD = ", JFLD
+
     DO JDOM=1,KDOM
+
+      IF (LLDEBUG) WRITE (NULOUT, *) "GATHFLNM>SEND: JDOM = ", JDOM
 
 !     Write mask
       ZMESS(IWORD+1) = KMASK (JFLD,JDOM)
       IWORD=IWORD+1
+
+      IF (LLDEBUG) WRITE (NULOUT, *) "GATHFLNM>SEND: KMASK = ", KMASK (JFLD,JDOM)
       
       IF (KMASK (JFLD,JDOM) == 1) THEN
 !       write field name length
@@ -137,6 +152,9 @@ IF (KIND == 0) THEN
           ZMESS(IWORD+JCHAR)=ICHAR(CDNOMA(JFLD,JDOM)(JCHAR:JCHAR))
         ENDDO
         IWORD=IWORD+KNOMA(JFLD,JDOM)
+ 
+        IF (LLDEBUG) WRITE (NULOUT, *) "GATHFLNM>SEND: CDNOMA = ", CDNOMA(JFLD,JDOM)(1:KNOMA(JFLD,JDOM))
+
 !       write norms        
         IF (LDNORM) THEN
           IST=IWORD+1
@@ -151,10 +169,18 @@ IF (KIND == 0) THEN
           IEND=IWORD+ISIZE
           ZMESS(IST:IEND)=TRANSFER(PMAX(JFLD,JDOM),ZMESS,ISIZE)
           IWORD=IWORD+ISIZE
+
+          IF (LLDEBUG) WRITE (NULOUT, *) "GATHFLNM>SEND: PAVE = ", PAVE(JFLD,JDOM), &
+                                                     & " PMIN = ", PMIN(JFLD,JDOM), &
+                                                     & " PMAX = ", PMAX(JFLD,JDOM)
+
         ENDIF
 !       write field length
         ZMESS(IWORD+1) = KLONGA(JFLD,JDOM)
         IWORD=IWORD+1
+
+        IF (LLDEBUG) WRITE (NULOUT, *) "GATHFLNM>SEND: KLONGA = ", KLONGA(JFLD,JDOM)
+
 !       write field        
         ISIZEFLD=ISIZE*KLONGA(JFLD,JDOM)
         IST=IWORD+1
@@ -171,26 +197,38 @@ IF (KIND == 0) THEN
 
   ILEN = IWORD
 
+  IF (LLDEBUG) WRITE (NULOUT, *) "GATHFLNM>SEND: ILEN = ", ILEN, " ITAG = ", ITAG
+
   CALL MPL_SEND(ZMESS(1:ILEN),KDEST=IDEST,KTAG=ITAG, &
        & KMP_TYPE=JP_BLOCKING_STANDARD, & ! To avoid possible buffered MPI_Bsend()
        & CDSTRING='GATHFLNM>SEND:')  
 
 ELSE
 
-  CALL MPL_RECV(ZMESS(1:ILENMAX),KTAG=ITAG, KSOURCE=KSOURCE, &
+  CALL MPL_RECV(ZMESS(1:ILENMAX),KTAG=ITAG, KSOURCE=KSOURCE, KFROM=IFROM, &
    & KOUNT=ILEN,CDSTRING='GATHFLNM<RECV:')  
+
   IF (ILENMAX < ILEN) THEN
     CALL ABOR1(' GATHFLNM<RECV : MESSAGE RECEIVED TOO BIG')
   ENDIF
 
+  IF (LLDEBUG) WRITE (NULOUT, *) "GATHFLNM<RECV: ILEN = ", ILEN, " ITAG = ", ITAG, " IFROM = ", IFROM
+
   IWORD=0
 
   DO JFLD=1,KNFL
+
+    IF (LLDEBUG) WRITE (NULOUT, *) "GATHFLNM<RECV: JFLD = ", JFLD
+
     DO JDOM=1,KDOM
+
+      IF (LLDEBUG) WRITE (NULOUT, *) "GATHFLNM<RECV: JDOM = ", JDOM
 
 !     Read mask
       KMASK (JFLD,JDOM) = ZMESS(IWORD+1)
       IWORD=IWORD+1
+
+      IF (LLDEBUG) WRITE (NULOUT, *) "GATHFLNM<RECV: KMASK = ", KMASK (JFLD,JDOM)
 
       IF (KMASK (JFLD,JDOM) == 1) THEN
 !       Read field name lenght
@@ -200,6 +238,9 @@ ELSE
         DO JCHAR=1,KNOMA(JFLD,JDOM)
           CDNOMA(JFLD,JDOM)(JCHAR:JCHAR) = CHAR(INT(ZMESS(IWORD+JCHAR)))
         ENDDO
+
+        IF (LLDEBUG) WRITE (NULOUT, *) "GATHFLNM<RECV: CDNOMA = ", CDNOMA(JFLD,JDOM)(1:KNOMA(JFLD,JDOM))
+
         IWORD=IWORD+KNOMA(JFLD,JDOM)
 !       Read norms
         IF (LDNORM) THEN
@@ -215,10 +256,18 @@ ELSE
           IEND=IWORD+ISIZE
           PMAX(JFLD,JDOM)=TRANSFER(ZMESS(IST:IEND),PAVE(JFLD,JDOM))
           IWORD=IWORD+ISIZE
+
+          IF (LLDEBUG) WRITE (NULOUT, *) "GATHFLNM<RECV: PAVE = ", PAVE(JFLD,JDOM), &
+                                                     & " PMIN = ", PMIN(JFLD,JDOM), &
+                                                     & " PMAX = ", PMAX(JFLD,JDOM)
+
         ENDIF
 !       Read field length
         KLONGA(JFLD,JDOM) = ZMESS(IWORD+1)
         IWORD=IWORD+1
+
+        IF (LLDEBUG) WRITE (NULOUT, *) "GATHFLNM<RECV: KLONGA = ", KLONGA(JFLD,JDOM)
+
 !       Read field 
         ISIZEFLD=ISIZE*KLONGA(JFLD,JDOM)
         IST=IWORD+1
@@ -234,9 +283,16 @@ ELSE
   ENDDO
 
   IF (IWORD /= ILEN) THEN
+    WRITE (NULOUT, *) " IWORD = ", IWORD, " ILEN = ", ILEN, " ITAG = ", ITAG, &
+                    & " IFROM = ", IFROM
     CALL ABOR1('GATHFLNM<RECV : MESSAGE RECEIVED WITH WRONG LENGTH')
   ENDIF
   
+ENDIF
+
+IF (LLDEBUG) THEN
+  WRITE (NULOUT, *) " ------------ "//TRIM (CLGATHFLNM(KIND))//" END ------------- "
+  CALL FLUSH (NULOUT)
 ENDIF
 
 DEALLOCATE(ZMESS)

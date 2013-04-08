@@ -143,7 +143,7 @@
 !!
 !!      Module MODD_PARAMETERS
 !!
-!!           JPVEXT     : number of vertical external points
+!!           JPVEXT_TURB     : number of vertical external points
 !!           JPHEXT     : number of horizontal external points
 !!
 !!
@@ -329,11 +329,11 @@ IIB=1+JPHEXT
 IJU=SIZE(PUM,2)
 IJE=IJU-JPHEXT
 IJB=1+JPHEXT
-IKB=KKA+JPVEXT*KKL
-IKE=KKU-JPVEXT*KKL
+IKB=KKA+JPVEXT_TURB*KKL
+IKE=KKU-JPVEXT_TURB*KKL
 IKT=SIZE(PUM,3)          
-IKTB=1+JPVEXT              
-IKTE=IKT-JPVEXT
+IKTB=1+JPVEXT_TURB              
+IKTE=IKT-JPVEXT_TURB
 
 
 !

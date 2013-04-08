@@ -1,12 +1,12 @@
 !     #########
       SUBROUTINE ISBA(HISBA, HPHOTO, OTR_ML, HRUNOFF, HKSAT, HSOM, HRAIN, HHORT, &
                       HC1DRY, HSCOND, HSNOW_ISBA, HSNOWRES, HCPSURF, HSOILFRZ,   &
-                      HDIFSFCOND, TPTIME, OFLOOD, OTEMP_ARP, OGLACIER,           &
-                      PTSTEP, PCGMAX, PZREF, PUREF, PDIRCOSZW,                   &
+                      HDIFSFCOND, TPTIME, OFLOOD, OTEMP_ARP, OGLACIER, PTSTEP,   &
+                      HIMPLICIT_WIND, PCGMAX, PZREF, PUREF, PDIRCOSZW,           &
                       PTA, PQA, PEXNA, PRHOA, PPS, PEXNS, PRR, PSR, PZENITH,     &
                       PSW_RAD, PLW_RAD, PVMOD, PPEW_A_COEF, PPEW_B_COEF,         &
-                      PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,        &
-                      PRSMIN, PRGL, PGAMMA, PCV, PRUNOFFD, PSOILWGHT, KLAYER_HORT,&
+                      PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF, PRSMIN,&
+                      PRGL, PGAMMA, PCV, PRUNOFFD, PSOILWGHT, KLAYER_HORT,       &
                       KLAYER_DUN, PALBNIR_TVEG, PALBVIS_TVEG, PALBNIR_TSOIL,     &
                       PALBVIS_TSOIL, PALB, PWRMAX_CF, PVEG, PLAI, PEMIS,         &
                       PZ0_WITH_SNOW, PZ0H_WITH_SNOW, PVEGTYPE, PZ0EFF, PRUNOFFB, &
@@ -17,7 +17,7 @@
                       PF2I, PDMAX, PAH, PBH, PCSP, PGMES, PPOI, PFZERO, PEPSO,   &
                       PGAMM, PQDGAMM, PQDGMES, PT1GMES, PT2GMES, PAMAX, PQDAMAX, &
                       PT1AMAX, PT2AMAX, PABC, PD_G, PDZG, PDZDIF, KWG_LAYER,     &
-                      PROOTFRAC, PWFC, PW33, PWWILT, PWSAT, PBCOEF, PCONDSAT,    &
+                      PROOTFRAC, PWFC, PWWILT, PWSAT, PBCOEF, PCONDSAT,          &
                       PMPOTSAT, PHCAPSOIL, PCONDDRY, PCONDSLD, PD_ICE, PKSAT_ICE,&
                       PMUF, PFF, PFFG, PFFV, PFFG_NOSNOW, PFFV_NOSNOW, PFFROZEN, &
                       PFALB, PFEMIS, PFFLOOD, PPIFLOOD, PIFLOOD, PPFLOOD,        &
@@ -107,6 +107,10 @@
 !!                            to numerically correct for when they should be
 !!                            zero when hug(i) Qsat < Qa and Qsat > Qa
 !!     (A. Carrer)    04/2011 : new radiative transfert (AGS)
+!!      (B. Decharme) 09/2012 Bug : Save snow albedo values at beginning
+!!                                  of time step for total albedo calculation
+!!                            Bug : flood fraction in COTWORES
+!!                            new wind implicitation
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -213,7 +217,12 @@ LOGICAL, INTENT(IN)               :: OGLACIER   ! True = Over permanent snow and
 !                                                     Hsnow>=10m and allow 0.8<SNOALB<0.85
                                                 ! False = No specific treatment
 !
+CHARACTER(LEN=*),     INTENT(IN)  :: HIMPLICIT_WIND   ! wind implicitation option
+!                                                     ! 'OLD' = direct
+!                                                     ! 'NEW' = Taylor serie, order 1
+!
 REAL,                 INTENT(IN) :: PTSTEP      ! timestep of the integration
+!
 REAL,                 INTENT(IN) :: PCGMAX      ! maximum soil heat capacity
 !
 REAL, DIMENSION(:),   INTENT(IN) :: PZREF       ! normal distance of the first
@@ -420,7 +429,6 @@ REAL, DIMENSION(:,:), INTENT(IN)    :: PDZDIF     ! distance between consecuativ
 INTEGER, DIMENSION(:),INTENT(IN)    :: KWG_LAYER  ! Number of soil moisture layers (DIF option)
 REAL, DIMENSION(:,:), INTENT(IN)    :: PROOTFRAC  ! root fraction                        (-)
 REAL, DIMENSION(:,:), INTENT(IN)    :: PWFC       ! field capacity profile               (m3/m3)
-REAL, DIMENSION(:,:), INTENT(IN)    :: PW33       ! vater content at -0.33 bar           (m3/m3)
 REAL, DIMENSION(:,:), INTENT(IN)    :: PWWILT     ! wilting point profile                (m3/m3)
 REAL, DIMENSION(:,:), INTENT(IN)    :: PWSAT      ! porosity profile                     (m3/m3)
 REAL, DIMENSION(:,:), INTENT(IN)    :: PBCOEF     ! soil water CH78 b-parameter          (-)
@@ -654,7 +662,9 @@ REAL, DIMENSION(SIZE(PWR)) :: ZLES3L   ! sublimation from ISBA-ES(3L)
 REAL, DIMENSION(SIZE(PWR)) :: ZLEL3L   ! evaporation heat flux of water in the snow (W/m2)
 REAL, DIMENSION(SIZE(PWR)) :: ZEVAP3L  ! evaporation flux over snow from ISBA-ES (kg/m2/s)
 REAL, DIMENSION(SIZE(PWR)) :: ZSNOW_THRUFAL ! rate that liquid water leaves snow pack: 
-!                                      ! ISBA-ES [kg/(m2 s)]
+!                                           ! ISBA-ES [kg/(m2 s)]
+REAL, DIMENSION(SIZE(PWR)) :: ZALB3L   !Snow albedo at t-dt for total albedo calculation (ES/CROCUS)
+REAL, DIMENSION(SIZE(PWR)) :: ZRI3L    !Snow Ridcharson number (ES/CROCUS)
 REAL, DIMENSION(SIZE(PWR)) :: ZT2M     ! restore temperature before time integration (K)
 REAL, DIMENSION(SIZE(PWR)) :: ZTSM     ! surface temperature before time integration (K)
 !
@@ -684,8 +694,8 @@ REAL, DIMENSION(SIZE(PWG,1))             :: ZWGI_EXCESS! Soil ice excess water c
 !
 ! Other :
 !
-REAL, DIMENSION(SIZE(PWR)) :: ZTA_IC, ZQA_IC, ZVMOD_IC ! TA, QA and Wind speed updated values
-!                                                      ! if implicit coupling with atmosphere used.
+REAL, DIMENSION(SIZE(PWR)) :: ZTA_IC, ZQA_IC, ZUSTAR2_IC ! TA, QA and friction updated values
+!                                                        ! if implicit coupling with atmosphere used.
 REAL, DIMENSION(SIZE(PWR)) :: ZTDIURN ! Ice maximum penetration depth for restore (m)
 !
 ! Necessary to close the energy budget between surfex and the atmosphere:
@@ -711,17 +721,20 @@ ZCS(:)          = XUNDEF
 !
 ZTA_IC(:)       = XUNDEF
 ZQA_IC(:)       = XUNDEF
-ZVMOD_IC(:)     = XUNDEF
+ZUSTAR2_IC(:)   = 0.0
 !
 ZTDIURN     (:) = 0.0
 ZWGI_EXCESS (:) = 0.0
 !
 ZEMIST      (:) = XUNDEF
 ZALBT       (:) = XUNDEF
+ZRI3L       (:) = XUNDEF
 !
 ZSOILHCAPZ(:,:) = XUNDEF
 ZSOILCONDZ(:,:) = XUNDEF
 ZF2WGHT   (:,:) = XUNDEF
+!
+PRS         (:)   = 0.0
 !
 ! Save surface and sub-surface temperature values at beginning of time step for 
 ! budget and flux calculations:
@@ -729,7 +742,9 @@ ZF2WGHT   (:,:) = XUNDEF
 ZTSM(:)         = PTG(:,1)
 ZT2M(:)         = PTG(:,2)
 !
-PRS         (:)   = 0.0
+! Save snow albedo values at beginning of time step for total albedo calculation
+!
+ZALB3L(:)=PSNOWALB(:)
 !
 !-------------------------------------------------------------------------------
 !
@@ -748,7 +763,7 @@ ELSE
 !
    CALL SOILDIF (HSCOND, HDIFSFCOND, PVEG, PCV, PFFG_NOSNOW, PFFV_NOSNOW,       &
      PCG, PCGMAX, PCT, ZFROZEN1, PD_G, PTG, PWG, PWGI, KWG_LAYER, PHCAPSOIL,    &
-     PCONDDRY, PCONDSLD, PBCOEF, PWSAT, PMPOTSAT, ZSOILCONDZ, ZSOILHCAPZ        )  
+     PCONDDRY, PCONDSLD, PBCOEF, PWSAT, PMPOTSAT, ZSOILCONDZ, ZSOILHCAPZ        )
 !
 ENDIF
 !
@@ -757,7 +772,8 @@ ENDIF
 !*      3.0    Explicit snow scheme
 !              --------------------
 !
-CALL SNOW3L_ISBA(HISBA, HSNOW_ISBA, HSNOWRES, OGLACIER, TPTIME, PTSTEP,         &
+CALL SNOW3L_ISBA(HISBA, HSNOW_ISBA, HSNOWRES, OGLACIER, HIMPLICIT_WIND,         &
+           TPTIME, PTSTEP,                                                      &
            PVEGTYPE, PSNOWSWE, PSNOWHEAT, PSNOWRHO, PSNOWALB,                   &
            PSNOWGRAN1, PSNOWGRAN2, PSNOWHIST,PSNOWAGE,                          &
            PTG(:,1), PCG, PCT, ZSOILCONDZ(:,1),                                 &
@@ -770,7 +786,7 @@ CALL SNOW3L_ISBA(HISBA, HSNOW_ISBA, HSNOWRES, OGLACIER, TPTIME, PTSTEP,         
            PRNSNOW, PHSNOW, PGFLUXSNOW, PHPSNOW, ZLES3L, ZLEL3L, ZEVAP3L,       &
            PUSTARSNOW, PPSN, PSRSFC, PRRSFC, PSMELTFLUX,                        &
            PEMISNOW, PCDSNOW, PCHSNOW, PSNOWTEMP, PSNOWLIQ, PSNOWDZ,            &
-           PSNOWHMASS, PZENITH, PLAT, PLON                                      )  
+           PSNOWHMASS, ZRI3L, PZENITH, PLAT, PLON                               )  
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !
@@ -817,7 +833,7 @@ ELSE IF (MAXVAL(PGMES).NE.XUNDEF .OR. MINVAL(PGMES).NE.XUNDEF) THEN
             PPOI, PCSP, PTG(:,1), ZF2, PSW_RAD, PRESA, PQA, ZQSAT, PLE, &
             PPSNV, ZDELTA, PLAI, PRHOA, PZENITH, PFZERO, PEPSO,         &
             PGAMM, PQDGAMM, PGMES, PGC, PQDGMES, PT1GMES, PT2GMES,      &
-            PAMAX, PQDAMAX, PT1AMAX, PT2AMAX,                           &
+            PAMAX, PQDAMAX, PT1AMAX, PT2AMAX, PFFV,                     &
             ZIACAN_SUNLIT, ZIACAN_SHADE, ZFRAC_SUN, PIACAN,             &
             PABC, PAN, PANDAY, PRS, PANFM, PGPP, PANF, PRESP_BIOMASS_INST(:,1))
 ELSE
@@ -833,7 +849,7 @@ ENDIF
 CALL DRAG(HISBA, HSNOW_ISBA, HCPSURF,                                           &
     PTG(:,1), PWG(:,1), PWGI(:,1), PEXNS, PEXNA, PTA, PVMOD, PQA, PRR, PSR,     &
     PPS, PRS, PVEG, PZ0_WITH_SNOW, PZ0EFF, PZ0H_WITH_SNOW,                      &
-    PWFC(:,1), PW33(:,1), PWSAT(:,1), PPSNG, PPSNV, PZREF, PUREF,               &
+    PWFC(:,1), PWSAT(:,1), PPSNG, PPSNV, PZREF, PUREF,                          &
     PDIRCOSZW, ZDELTA, ZF5, PRESA,  PCH, PCD, PCDN, PRI, PHUG, ZHUGI,           &
     PHV, PHU, PCPS, PQS, PFFG, PFFV, PFF, PFFG_NOSNOW, PFFV_NOSNOW,             &
     ZLEG_DELTA, ZLEGI_DELTA                                                     )  
@@ -843,14 +859,15 @@ CALL DRAG(HISBA, HSNOW_ISBA, HCPSURF,                                           
 !*      9.0    Resolution of the surface and soil energy budget
 !              ------------------------------------------------
 !
-CALL E_BUDGET(HISBA, HSNOW_ISBA, OFLOOD, OTEMP_ARP, PSODELX, PUREF,             &
+CALL E_BUDGET(HISBA, HSNOW_ISBA, OFLOOD, OTEMP_ARP, HIMPLICIT_WIND,             &
+        PSODELX, PUREF,                                                         &
         PPEW_A_COEF, PPEW_B_COEF, PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF,        &
         PPEQ_B_COEF, PVMOD, PCD, PTG, PTSTEP, PSNOWALB, PSW_RAD, PLW_RAD,       &
         PTA, PQA, PPS, PRHOA, PEXNS,PEXNA, PCPS, PLVTT, PLSTT,  PVEG,           &
         PHUG, ZHUGI, PHV, ZLEG_DELTA, ZLEGI_DELTA, PEMIS, PALB, PRESA,          &
         PCT, PPSN, PPSNV, PPSNG, PGRNDFLUX, PSMELTFLUX, ZSNOW_THRUFAL,          &
         PD_G, PDZG, PDZDIF, ZSOILCONDZ, ZSOILHCAPZ,  ZALBT, ZEMIST,             &
-        ZQSAT, ZDQSAT, ZFROZEN1, PTDEEP, PGAMMAT, ZTA_IC, ZQA_IC, ZVMOD_IC,     &
+        ZQSAT, ZDQSAT, ZFROZEN1, PTDEEP, PGAMMAT, ZTA_IC, ZQA_IC, ZUSTAR2_IC,   &
         PSNOWFREE_ALB_VEG, PPSNV_A, PSNOWFREE_ALB_SOIL,                         &
         PFFG, PFFV, PFF, PFFROZEN, PFALB, PFEMIS, ZDELTAT)  
 !
@@ -868,8 +885,8 @@ CALL E_BUDGET(HISBA, HSNOW_ISBA, OFLOOD, OTEMP_ARP, PSODELX, PUREF,             
 !*******************************************************************************
 !
 CALL ISBA_FLUXES(HISBA, HSNOW_ISBA, HSOILFRZ, OTEMP_ARP, PTSTEP, PSODELX,       &
-           PCD, PVMOD, PSW_RAD, PLW_RAD, ZTA_IC, ZQA_IC,                        &
-           ZVMOD_IC, PRHOA, PEXNS, PEXNA, PCPS, PLVTT, PLSTT,                   &
+           PSW_RAD, PLW_RAD, ZTA_IC, ZQA_IC, ZUSTAR2_IC,                        &
+           PRHOA, PEXNS, PEXNA, PCPS, PLVTT, PLSTT,                             &
            PLAI, PVEG, PHUG, ZHUGI, PHV, ZLEG_DELTA, ZLEGI_DELTA, ZDELTA, PRESA,&
            ZF5, PRS, ZCS, PCG, PCT, PSNOWSWE(:,1), ZT2M, ZTSM,                  &
            PPSN, PPSNV, PPSNG, ZFROZEN1, PTAUICE, ZWGI_EXCESS,                  &
@@ -912,7 +929,7 @@ PHU_AGG(:) =   1. / (PRESA(:) * PAC_AGG(:)) / XLVTT               &
 !
 CALL HYDRO(HISBA, HSNOW_ISBA, HRUNOFF, OGLACIER, OFLOOD, PTSTEP, PVEGTYPE,      &
      PRRSFC, PSRSFC, PLEV, PLETR, PLEG, PLES, PRUNOFFB, PWDRAIN,                &
-     PC1, PC2, PC3, PC4B, PC4REF, PWGEQ, PCT, PVEG, ZWRMAX, PMELT,              &
+     PC1, PC2, PC3, PC4B, PC4REF, PWGEQ, PCG, PCT, PVEG, ZWRMAX, PMELT,         &
      ZDWGI1, ZDWGI2, PLEGI, PRUNOFFD, PSOILWGHT, KLAYER_HORT, KLAYER_DUN,       &     
      PPSNV, PPSNG, ZSNOW_THRUFAL, ZEVAPCOR, PWR,                                &
      PSNOWSWE(:,1), PSNOWALB, PSNOWRHO(:,1), PBCOEF, PWSAT, PCONDSAT, PMPOTSAT, &
@@ -920,7 +937,7 @@ CALL HYDRO(HISBA, HSNOW_ISBA, HRUNOFF, OGLACIER, OFLOOD, PTSTEP, PVEGTYPE,      
      PWG, PWGI, PTG, KWG_LAYER, PDRAIN, PRUNOFF,                                &
      PIRRIG, PWATSUP, PTHRESHOLD, LIRRIDAY, LIRRIGATE,                          &
      HKSAT, HSOM, HRAIN, HHORT, PMUF, PFSAT, PKSAT_ICE, PD_ICE, PHORT, PDRIP,   &
-     PFFG, PFFV, PFFLOOD, PPIFLOOD, PIFLOOD, PPFLOOD, PRRVEG, ZTDIURN           )  
+     PFFG, PFFV, PFFLOOD, PPIFLOOD, PIFLOOD, PPFLOOD, PRRVEG, ZTDIURN           )
 !
 PDRAIN(:)=PDRAIN(:)+ZWGI_EXCESS(:)
 !
@@ -940,12 +957,12 @@ CALL ISBA_SNOW_AGR( HSNOW_ISBA,                                   &
           PLETR, PEVAP, PGFLUX, PLVTT, PLSTT,                     &
           PUSTAR,                                                 &
           ZLES3L, ZLEL3L, ZEVAP3L,                                &
-          PSNOWALB,                                               &
+          ZRI3L, ZALB3L,                                          &
           PRNSNOW, PHSNOW,  PHPSNOW,                              &
           PGFLUXSNOW, PUSTARSNOW,                                 &
           PGRNDFLUX, PLESL,                                       &
           PEMISNOW,                                               &
-          PSNOWTEMP, PTS_RAD, PTS, PSNOWHMASS,                    &
+          PSNOWTEMP, PTS_RAD, PTS, PRI, PSNOWHMASS,               &
           PRN_ISBA, PH_ISBA, PLEG_ISBA, PLEGI_ISBA, PLEV_ISBA,    &
           PLETR_ISBA, PUSTAR_ISBA, PLER_ISBA, PLE_ISBA,           &
           PLEI_ISBA, PGFLUX_ISBA, PMELTADV,                       &

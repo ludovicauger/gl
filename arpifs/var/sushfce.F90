@@ -46,6 +46,7 @@ SUBROUTINE SUSHFCE(KNUMB,KSTGLO,PTT0,PQT0,PSPT0)
 !      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !      L.Berre       01-Jun-2010 If LRDQERR.AND.LREDNMCQ, then inflation and
 !                                set low stratospheric values
+!      K. Yessad (Nov 2012): call GPHPRE.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -61,6 +62,8 @@ USE YOMJG    , ONLY : JB_STRUCT
 USE SURFACE_FIELDS_MIX, ONLY : SD_VF, YSD_VF
 USE YOMGRIB  , ONLY : NGRBQ
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
@@ -68,6 +71,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQT0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT0(NPROMA) 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB),TARGET  :: ZFCE   (NPROMA,JB_STRUCT%JB_DATA%NOFCEF)
 REAL(KIND=JPRB),POINTER :: ZFCEQ  (:,:)
 
@@ -84,11 +90,13 @@ INTEGER(KIND=JPIM) :: IEND, IENDC, IST, ISTC, JLEV, JROF, &
 REAL(KIND=JPRB) :: ZA, ZALSM, ZB, ZC, ZEPESRP, ZP0, ZQT0, ZRHERR, ZRHFG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "fcttrm.h"
 #include "fcttre.h"
 
 #include "abor1.intfb.h"
-#include "gppre.intfb.h"
+#include "gphpre.intfb.h"
 #include "sc2rdg.intfb.h"
 #include "sc2wrg.intfb.h"
 
@@ -153,9 +161,7 @@ ENDDO
 !*    2.    COMPUTE PRESSURES OF ETA LEVELS
 !           -------------------------------
 
-! ky: call to GPPRE (part 2) must be replaced by:
-! CALL GPHPRE(NPROMA,NFLEVG,IST,IEND,YRVAB,ZPRSHO,PRESF=ZPRSFO)
-CALL GPPRE(NPROMA,IST,IEND,NFLEVG,YRVAB%VAH,YRVAB%VBH,ZPRSHO,ZPRSFO)
+CALL GPHPRE(NPROMA,NFLEVG,IST,IEND,YRVAB,ZPRSHO,PRESF=ZPRSFO)
 
 !*    3.    COMPUTE THE BACKGROUND RELATIVE HUMIDITY
 !*          AND ASSIGN RELATIVE HUMIDITY ERROR
