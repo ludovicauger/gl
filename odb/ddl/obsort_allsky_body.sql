@@ -15,8 +15,7 @@ CREATE VIEW obsort_allsky_body AS
    WHERE obstype = $allsky
      AND codetype = $ssmi
      AND (   ($all = 1)
-	  OR ($all = 0 AND report_status.active@hdr = 1 AND datum_status.active@body = 1)
-	  OR ($all = 2 ) )
+	  OR ($all = 0 AND report_status.active@hdr = 1 AND datum_status.active@body = 1) )
      AND  paral($pe, target)
      AND  allsky_body.len > 0
      AND  allsky_body.len == body.len

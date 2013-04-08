@@ -60,8 +60,6 @@ USE SPECTRAL_FIELDS_MOD
 USE YOMDYN,     ONLY : SITLAF
 USE YOMVAR,     ONLY : LFEMARSF_RAW
 
-USE YOMVAR, ONLY : LFEMARSF_RAW
-
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

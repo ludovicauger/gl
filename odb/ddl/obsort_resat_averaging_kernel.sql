@@ -15,8 +15,7 @@ CREATE VIEW obsort_resat_averaging_kernel AS
    WHERE obstype = $satem
      AND (codetype = $resat)
      AND (   ($all = 1)
-	  OR ($all = 0 AND report_status.active@hdr = 1 AND datum_status.active@body = 1)
-	  OR ($all = 2 ) )
+	  OR ($all = 0 AND report_status.active@hdr = 1 AND datum_status.active@body = 1) )
      AND  paral($pe, target)
      AND  resat_averaging_kernel.len > 0
      AND  resat_averaging_kernel.len == body.len

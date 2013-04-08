@@ -335,7 +335,9 @@ SUBROUTINE MF_PHYS &
 !       2011-11-21 JF Gueremy : dry convective adjustment (LAJUCV)
 !       F. Vana  26-Jan-2012 : historic Qs for TOM's BBC.
 !       F.Bouttier Jul 2012: stochastic physics for AROME
-!     -------------------------------------------------------------------------
+!       Z. SASSI  : 07-Mar-2013   INITIALIZING THE WEIGHT VECTORS PDHSF(NPROMA) [DISTRIBUTION OF
+!                                                                       HORIZONTAL MEANS WEIGHTS]
+!     ------------------------------------------------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -389,6 +391,8 @@ USE YOMGEM   , ONLY : TCSGEOM
 USE INTDYN_MOD,ONLY : YYTCTY0  ,YYTRCP0  ,YYTRCP9  ,YYTXYB0_PHY,YYTXYB9_PHY
 USE YOMLSFORC, ONLY : LMUSCLFA
 USE YOMSPSDT , ONLY : YGPSDT
+
+USE YOMMDDH  , ONLY : HDSF
 
 !     -------------------------------------------------------------------------
 
@@ -586,6 +590,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFCQRNG(NPROMM,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFCQSNG(NPROMM,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIAGH(NPROMA)
 
+
 !     ------------------------------------------------------------------
 
 LOGICAL :: LL_CALL_CPPFTTCDIR       ! CPPFTTCDIR is called if .T.
@@ -756,7 +761,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cpwts.intfb.h"
 #include "cp_ptrslb1.intfb.h"
 #include "gnhgw2svdarome.intfb.h"
-#include "gpinither.intfb.h"
 #include "initaplpar.intfb.h"
 #include "profilechet.intfb.h"
 #include "rdradcoef.intfb.h"
@@ -801,7 +805,11 @@ LLDIAB=(LMPHYS.OR.LEPHYS).AND.(.NOT.LAGPHY)
 IF (LRAYSP.AND.(NSTEP >= INSTEP_DEB .AND. NSTEP <= INSTEP_FIN)) THEN  
   CALL CPPSOLAN(KST,KEND,YDGSGEOM%GEMU,YDGSGEOM%GELAM,ZMMU0)
   IF (.NOT.LSDDH) THEN
-    CALL GPINITHER(KST,KEND,PDHSF,KSTGLO)
+!-----------INITIALIZING THE WEIGHT VECTORS-------------
+DO JROF=KST,KEND
+  PDHSF(JROF)=HDSF(JROF+KSTGLO-1)
+ENDDO
+!-------------------------------------------------------
   ENDIF
 ENDIF
 

@@ -29,7 +29,7 @@ USE PARKIND1  ,ONLY : JPRB     ,JPIM
 USE PARKIND2  ,ONLY : JPRH
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE MPL_MODULE, ONLY : MPL_INIT ,MPL_MYRANK
+USE MPL_MODULE, ONLY : MPL_INIT ,MPL_MYRANK ,MPL_BUFFER_METHOD
 
 ! ---------------------------------------------------------------------------
 
@@ -41,10 +41,12 @@ REAL(KIND=JPRH),ALLOCATABLE :: ZDLMU(:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZSQM2(:),ZZW(:)
 
 INTEGER(KIND=JPIM) :: INIMES
-INTEGER(KIND=JPIM) :: IULOUT,IULNAM,IULDILA,IULCONT,IPRINTLEV,INPROC
+INTEGER(KIND=JPIM) :: IULOUT,IULNAM,IULDILA,IULCONT,IPRINTLEV,IMPL_OUTPUT,INPROC
+INTEGER(KIND=JPIM) :: IMBX_SIZE,IMP_TYPE
 INTEGER(KIND=JPIM) :: IMYPROC,ITAG
 INTEGER(KIND=JPIM) :: INSMAX,INSMIN,INDGLG,INDGNH,IOUTENV(4),IFACTD
 
+LOGICAL :: LLIN_GRID
 LOGICAL :: LLPROVIDED_NSMAX
 LOGICAL :: LLIMST
 
@@ -56,18 +58,24 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! NAM911: contains variables for externalised configuration 911
 !--------------------------------------------------------------------
 
-! IPRINTLEV: printings level
-! INPROC   : total numbers of processors.
-! INSMAX   : upper truncation.
-! INSMIN   : lower truncation.
-! INDGLG   : number of Gaussian latitudes (must be an even number)
-! ZSTRET   : stretching coefficient.
+! IPRINTLEV       : printings level (0, 1 or 2).
+! IMPL_OUTPUT     : printings level in MPL communications (put 2 for more printings)
+! INPROC          : total numbers of processors.
+! IMBX_SIZE       : user-provided mailbox size
+! IMP_TYPE        : 1=blocked   (MPI_SEND/RECV)
+!                 : 2=buffered  (MPI_BSEND/MPI_BRECV)
+!                 : 3=immediate (MPI_ISEND/MPI_IRECV)
+! INSMAX          : upper truncation.
+! INSMIN          : lower truncation.
+! INDGLG          : number of Gaussian latitudes (must be an even number)
+! ZSTRET          : stretching coefficient.
+! LLIN_GRID       : T/F if linear/quadratic Gaussian grid used to compute PNM.
 ! LLPROVIDED_NSMAX: T (resp. F): INSMAX,INDGLG are provided
-!            (resp. not provided) in the namelist. If F, INSMAX,INDGLG
-!            are automatically recomputed in the code.
+!                   (resp. not provided) in the namelist. If F, INSMAX,INDGLG
+!                   are automatically recomputed in the code.
 
-NAMELIST / NAM911 / IPRINTLEV,INPROC,INSMAX,INSMIN,INDGLG,ZSTRET, &
- & LLPROVIDED_NSMAX
+NAMELIST / NAM911 / IPRINTLEV,IMPL_OUTPUT,INPROC,IMBX_SIZE,IMP_TYPE, &
+ & INSMAX,INSMIN,INDGLG,ZSTRET,LLIN_GRID,LLPROVIDED_NSMAX
 
 ! ---------------------------------------------------------------------------
 
@@ -92,19 +100,28 @@ IULCONT=47
 
 ! Printings.
 IPRINTLEV=0
+IMPL_OUTPUT=0
 
 ! Distributed memory environment.
 INPROC=1
+IMBX_SIZE=4000000
+IMP_TYPE=2
 
 ! Dimensions and geometry.
 INSMAX=159
 INSMIN=42
 INDGLG=240
 ZSTRET=3.0_JPRB
+LLIN_GRID=.FALSE.
 LLPROVIDED_NSMAX=.TRUE.
+
+! Other control variables for LFI files.
+LLIMST=.FALSE.
+INIMES=0
 
 !       2. Reads namelist.
 
+OPEN(IULNAM,ACTION="READ")
 READ (IULNAM,NAM911)
 
 !       3. Sets-up non modifiable constants.
@@ -113,16 +130,20 @@ CALL SUCST_IFSAUX
 
 !       4. Sets-up distributed memory environment.
 
-! CLOSE(IULNAM)
 IF (INPROC>1) THEN
-  CALL MPL_INIT(KOUTPUT=IPRINTLEV,KUNIT=IULOUT)
+  CLOSE(IULNAM)
+  CALL MPL_INIT(KOUTPUT=IMPL_OUTPUT,KUNIT=IULOUT)
+  OPEN(IULNAM,ACTION="READ")
 ENDIF
-! OPEN(IULNAM,ACTION="READ")
 
 IF (INPROC>1) THEN
   IMYPROC=MPL_MYRANK()
 ELSE
   IMYPROC=1
+ENDIF
+
+IF (INPROC>1) THEN
+  CALL MPL_BUFFER_METHOD(KMP_TYPE=IMP_TYPE,KMBX_SIZE=IMBX_SIZE)
 ENDIF
 
 ITAG=600
@@ -139,7 +160,11 @@ IF (.NOT.LLPROVIDED_NSMAX) THEN
   ELSE
     ZNCS=1._JPRB
   ENDIF
-  ZDLON=3._JPRB*REAL(INSMAX,JPRB)+ZNCS
+  IF (LLIN_GRID) THEN
+    ZDLON=2._JPRB*REAL(INSMAX,JPRB)+ZNCS
+  ELSE
+    ZDLON=3._JPRB*REAL(INSMAX,JPRB)+ZNCS
+  ENDIF
   ZDGL=0.5_JPRB*ZDLON
   INDGLG=NINT(ZDGL)
   INDGLG=INDGLG+MOD(INDGLG,2)
@@ -151,11 +176,15 @@ INDGNH=INDGLG/2
 WRITE(UNIT=IULOUT,FMT='('' '')')
 WRITE(UNIT=IULOUT,FMT='('' MASTER911 printings: namelist variables '')')
 WRITE(UNIT=IULOUT,FMT='('' IPRINTLEV = '',I6)') IPRINTLEV
+WRITE(UNIT=IULOUT,FMT='('' IMPL_OUTPUT = '',I6)') IMPL_OUTPUT
 WRITE(UNIT=IULOUT,FMT='('' INPROC = '',I6)') INPROC
+WRITE(UNIT=IULOUT,FMT='('' IMBX_SIZE = '',I12)') IMBX_SIZE
+WRITE(UNIT=IULOUT,FMT='('' IMP_TYPE = '',I2)') IMP_TYPE
 WRITE(UNIT=IULOUT,FMT='('' INSMAX = '',I6)') INSMAX
 WRITE(UNIT=IULOUT,FMT='('' INSMIN = '',I6)') INSMIN
 WRITE(UNIT=IULOUT,FMT='('' INDGLG = '',I6)') INDGLG
 WRITE(UNIT=IULOUT,FMT='('' ZSTRET = '',E20.14)') ZSTRET
+WRITE(UNIT=IULOUT,FMT='('' LLIN_GRID = '',L2)') LLIN_GRID
 WRITE(UNIT=IULOUT,FMT='('' LLPROVIDED_NSMAX = '',L2)') LLPROVIDED_NSMAX
 WRITE(UNIT=IULOUT,FMT='('' '')')
 CALL FLUSH(IULOUT)

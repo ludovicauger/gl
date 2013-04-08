@@ -125,9 +125,9 @@ SUBROUTINE HRETR(KDLEN,KDBDY,KSET,KHORIZ,YDGOM)
 !     P. Marguinaud 07-Nov-2012 Fix array bounds
 !     LF. Meunier   22-Aug-2012 Bugfix + ATMS and SSMIS handling in emissivity and skin temp retrievals
 !                               QC tightned when dyn. emissivity or atlases are missing
+!                               Add LCHECK_DYNEMIS (check dyn. emis aginst atlas)
 !     LF. Meunier   22-Aug-2012 Handling of station height for SATEM
-!     LF. Meunier   22-Aug-2012 Back-phasing from 38r2 of scattering indexes calculation
-!     LF. Meunier   26-Aug-2012 Add LCHECK_DYNEMIS
+!     LF. Meunier    1-Oct-2012 Add std deviation check for ATMS obs
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

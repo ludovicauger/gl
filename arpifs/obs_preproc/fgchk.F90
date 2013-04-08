@@ -50,6 +50,7 @@ SUBROUTINE FGCHK(KOBS,KBODY,KGRP)
 !     31-07-09 V. Guidard - bugfix on fg-err for IASI
 !     06-08-10 P. Lopez - BgQC for ground-based radar surface rain rates (ECMWF)
 !     23-09-11 R. Dragani - More strict FG check for O3 using a max FGdep of 30DU 
+!     05-02-13 P.Marguinaud - Move allocation of ZFGERR in fgchk_setup.F90
 !     -------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -68,13 +69,10 @@ USE YOMCOSJO , ONLY : RBGQC, RBGQC_RAD1C, NVAR_T, NVAR_Z, &
  & LHUBERBGQC, & 
  & RHUBERBGQC_SONDEGOOD, RHUBERBGQC_SONDEOK, RHUBERBGQC
 USE YOMDB
-USE YOMDIMO  , ONLY : NMXTCH
-USE YOMSATS  , ONLY : MXSENSOR, MSENSOR_HIRS, MSENSOR_AMSUA, MSENSOR_AMSUB, &
- & MSENSOR_MSG, MSENSOR_MSG_HR, MSENSOR_METEOSAT, MSENSOR_AIRS, MSENSOR_MHS, &
- & MSENSOR_IASI, MSENSOR_CRIS
 USE YOM_YGFL , ONLY : JPGRG
 USE YOMCMBDY , ONLY : NCMAGFOC, NCMAGFBP
 USE YOMSCREE , ONLY : NDFLMX, NDFLMN, NFLLIM
+USE YOMFGCHK, ONLY : ZFGERR
  
 !     -------------------------------------------------------------------------
 
@@ -92,11 +90,9 @@ INTEGER(KIND=JPIM) :: JFLAG,JGRG,IOBT,ICDT,IHULEV,ISONDETYPE
 REAL(KIND=JPRB) :: Z, ZDEP, ZFAC, ZFG, ZFGE, ZFOE, ZLEFT, &
  & ZPPP, ZRHSIDE, ZRIGHT 
 
-
-REAL(KIND=JPRB),ALLOCATABLE,SAVE :: ZFGERR(:,:)
-LOGICAL :: LLFGERR_EMPTY=.TRUE.
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZFOELIM
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -------------------------------------------------------------------------
 
@@ -117,40 +113,6 @@ IF (LHOOK) CALL DR_HOOK('FGCHK',0,ZHOOK_HANDLE)
 !                 ----------
 
 ICDTYP = ROBHDR(KOBS,MDB_CODETYPE_AT_HDR)
-
-!* Definition du sigma B dans l espace des obs pour le QC
-IF(ICDTYP == NGTHRB .AND..NOT.LECMWF) THEN
-  IF(LLFGERR_EMPTY)THEN
-    ALLOCATE(ZFGERR(0:MXSENSOR,NMXTCH))
-    LLFGERR_EMPTY = .FALSE.
-    !* We only specify constant sigmabs for a subset of
-    !  (generally not yet assimilated) channels
-    ZFGERR(:,:)=RMDI
-    ZFGERR(MSENSOR_HIRS, 1: 3)=(/0.239_JPRB,0.1498_JPRB,0.1265_JPRB/)
-    ZFGERR(MSENSOR_HIRS, 8:10)=(/2.448_JPRB,1.4259_JPRB,2.1223_JPRB/)
-    ZFGERR(MSENSOR_HIRS, 13)=1.3064_JPRB
-    ZFGERR(MSENSOR_HIRS,16:19)=(/0.1_JPRB,0.1_JPRB,0.1_JPRB,0.1_JPRB/)
-    ZFGERR(MSENSOR_AMSUA, 1: 4)=(/4.09_JPRB,3.00_JPRB,2.34_JPRB,0.97_JPRB/)
-    ZFGERR(MSENSOR_AMSUA,14:15)=(/0.6079_JPRB,4.738_JPRB /)
-    ZFGERR(MSENSOR_AMSUB,1:2)=(/4.28_JPRB,3.97_JPRB/)
-    ZFGERR(MSENSOR_MHS,1:2)=(/4.28_JPRB,3.97_JPRB/)
-    ZFGERR(MSENSOR_AIRS,1:28)       =1.0_JPRB
-    ZFGERR(MSENSOR_AIRS,29:168)     =0.9_JPRB
-    ZFGERR(MSENSOR_AIRS,169:256)    =0.42_JPRB
-    ZFGERR(MSENSOR_AIRS,257:1500)   =1.0_JPRB
-    ZFGERR(MSENSOR_AIRS,1501:1852)  =1.2_JPRB
-    ZFGERR(MSENSOR_AIRS,1853:NMXTCH)=0.9_JPRB
-    ZFGERR(MSENSOR_AIRS,1:NMXTCH)=0.3_JPRB
-    ZFGERR(MSENSOR_IASI,1:NMXTCH) = 1.0_JPRB
-    ZFGERR(MSENSOR_CRIS,1:NMXTCH) = 1.0_JPRB
-    ZFGERR(MSENSOR_METEOSAT,1:2)=(/2.0_JPRB,1.0_JPRB /)
-    ZFGERR(MSENSOR_MSG_HR,1:8)=(/0.25_JPRB,1.05_JPRB,1.05_JPRB,0.25_JPRB, &
-                           &     0.25_JPRB,0.25_JPRB,0.25_JPRB,0.25_JPRB /)
-    ZFGERR(MSENSOR_MSG,1:8)=(/0.1_JPRB,0.57_JPRB,0.57_JPRB,0.1_JPRB, &
-                           &     0.1_JPRB,0.1_JPRB,0.1_JPRB,0.1_JPRB /)
-  ENDIF
-
-ENDIF
 
 !*
 !     ------------------------------------------------------------------

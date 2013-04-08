@@ -502,8 +502,6 @@ if (OBSTYP = satem) then
 
         if (STATID = "     223") and (PRESS = 3) then fail(EXPERIMENTAL); endif;
 
-        if (STATID in ("     003")) then fail(EXPERIMENTAL); endif;
-
     endif;     ! SENSOR amsub/mhs
 
 !      SSMI selection ----------------------------------------------------
@@ -738,8 +736,6 @@ if (OBSTYP = satem) then
             if PRESS in (5,6,7) then fail(MONTHLY); endif;
             if (abs(LAT) <= 30.) and (PRESS = 8) then fail(CONSTANT); endif;
         endif;
-! monitor METOP-B data
-!        if  STATID in ("     003") then fail(EXPERIMENTAL); endif;
 !
     endif;   ! SENSOR = AMSUA
 

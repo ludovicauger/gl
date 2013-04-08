@@ -151,7 +151,7 @@ IF (LDCOSP.AND.LLMLAM) THEN
   IILCHAM=ILCHAM-ISTRIA
 ENDIF
 ! ILENG=longueur disponible en entiers declares INTEGER dans KVALCO.
-ILENG=(KIND(KVALCO)/KIND(ILENG))*(KLONGA-IDECAL)
+ILENG=(KIND(KVALCO)/4)*(KLONGA-IDECAL)
 !
 !     3.1 -  CHANGEMENT D'UNITE DE CERTAINS CHAMPS.
 !            Il s'agit de champs dont les valeurs sont comprises

@@ -30,6 +30,7 @@
 !!    -------------
 !!      Original    01/2003 
 !!      P. Le Moigne 12/2004 : add type of photosynthesis 
+!!      P. Marguinaud 03/2013 : Change L_GROUND_DEPTH to L_GROUND_DPT
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -236,7 +237,7 @@ IF (LDATA_ROOTFRAC) THEN
   DEALLOCATE(ZWORK)
 ENDIF
 !
-YRECFM='L_GROUND_DEPTH'
+YRECFM='L_GROUND_DPT'
 YCOMMENT=YRECFM
 CALL WRITE_SURF(HPROGRAM,YRECFM,LDATA_GROUND_DEPTH,IRESP,HCOMMENT=YCOMMENT)
 IF (LDATA_GROUND_DEPTH) THEN
@@ -483,3 +484,4 @@ IF (LHOOK) CALL DR_HOOK('WRITESURF_PGD_ISBA_PAR_N',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE WRITESURF_PGD_ISBA_PAR_n
+

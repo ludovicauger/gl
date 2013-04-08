@@ -44,7 +44,6 @@ LOGICAL :: L_DEBUG   = .FALSE.
 LOGICAL :: L_SWAPOUT = .FALSE.
 LOGICAL :: L_CANARI  = .FALSE.
 LOGICAL :: L_CANALT  = .FALSE.
-LOGICAL :: L_REDUC   = .FALSE.
 LOGICAL :: L_SETACTIVE   = .FALSE.   ! when true it will set data to active if true_obsvalue!=obsvalue (for averaging) 
                                      ! This allows to use obsort SQLs request to shuffle from ECMA to CCMA
 

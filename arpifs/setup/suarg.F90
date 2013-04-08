@@ -578,7 +578,7 @@ IF(NARGS > 0.OR.NFPCT0==0) THEN
       IUSTTYP=1
       NUSTTYP=IUSTTYP
 
-      CALL grib_get(jgrib,' PLPresent' ,iPLPresent,IERR)
+      CALL grib_get(jgrib,'PLPresent' ,iPLPresent,IERR)
       WRITE(NULOUT,*) ' PLPresent=' ,iPLPresent
       IF (iPLPresent/=0) THEN
           CALL grib_get(jgrib,'pl' ,IULOEN,IERR)

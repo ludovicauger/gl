@@ -134,7 +134,12 @@ DO JMLOC=1,INUMP
 ENDDO
 
 IDIMAT=2*(IOFF(INUMP+1)/2)+1
-ALLOCATE(RFPMAT(IDIMAT,NFPDOM))
+IF (LFPWRFIL) THEN
+  ! minimal allocation because RFPMAT is not used in this case.
+  ALLOCATE(RFPMAT(1,1))
+ELSE
+  ALLOCATE(RFPMAT(IDIMAT,NFPDOM))
+ENDIF
 WRITE(NULOUT,"(1X,'ARRAY ',A10,' ALLOCATED ',8I12)") 'RFPMAT   ',SIZE(RFPMAT),SHAPE(RFPMAT)
 
 !*    1.2.1   Open matrixes files and compute dimensions if filters not read
@@ -326,11 +331,10 @@ DO JMLOC=1,INUMP
           II=II+1
           IF (LFPRDFIL) THEN
             RFPMAT(IOFF(JMLOC)+II,JDOM)=ZZ(II)
+          ELSEIF(LFPWRFIL) THEN
+            ZZ(II)=MIN(1._JPRB,MAX(-1._JPRB,ZSPECT(JN,JF)))
           ELSE
             RFPMAT(IOFF(JMLOC)+II,JDOM)=MIN(1._JPRB,MAX(-1._JPRB,ZSPECT(JN,JF)))
-            IF (LFPWRFIL) THEN
-              ZZ(II)=RFPMAT(IOFF(JMLOC)+II,JDOM)
-            ENDIF
           ENDIF
         ENDDO
       ENDDO

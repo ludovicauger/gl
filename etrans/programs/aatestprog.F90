@@ -6,10 +6,12 @@ program test
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE MPL_MODULE
-USE SET2PE_MOD
-USE ABORT_TRANS_MOD
-implicit none
+USE MPL_MODULE  ,ONLY : MPL_RECV, MPL_SEND, MPL_INIT, MPL_END, MPL_BARRIER, &
+     &                  MPL_BUFFER_METHOD, MPL_MYRANK
+USE SET2PE_MOD      ,ONLY : SET2PE
+USE ABORT_TRANS_MOD ,ONLY : ABORT_TRANS
+
+IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: I_NSMAX,I_NDGL,nproc,nprgpns,nprgpew,nprtrw,nprtrv
 INTEGER(KIND=JPIM) :: I_NDLON,I_NMSMAX
@@ -99,7 +101,7 @@ READ(4,NAMTEST)
 if(nproc > 1 .or. .NOT.LMPOFF ) then
   call mpl_init
   I_MYPROC = mpl_myrank()
-  write(*,*) "i am on proc no ",I_MYPROC 
+  write(*,*) "i am on proc no ",I_MYPROC
   I_NOUT = 20+I_MYPROC
   write(clname,'(a,i2.2)') 'out.',I_MYPROC
   open(I_NOUT,file=clname)
@@ -130,7 +132,7 @@ allocate(I_ZGEOM(I_DIM1))
 allocate(Z_VALH(I_DIM1))
 allocate(Z_VBH(I_DIM1))
 CALL FACIES(CL_CNMCA,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRUNC,&
- & I_NDGL,I_NDLON,INLOPA,INZOPA,I_ZGEOM,I_NFLEVG,Z_VP00,Z_VALH,Z_VBH,LL_LDGARD)  
+ & I_NDGL,I_NDLON,INLOPA,INZOPA,I_ZGEOM,I_NFLEVG,Z_VP00,Z_VALH,Z_VBH,LL_LDGARD)
 I_NFLEVG=5
 I_NDGUX=INLOPA(6)
 CL_CPREF(1)='S'
@@ -151,10 +153,10 @@ do ilev=1,I_NFLEVG
     Z_DATA(:,ilev,JC)=Z_DATAG(:)
     if ( irep==0. ) then
       WRITE(I_NOUT,*) 'Variable ',CL_CVARFA(JC),' on the level ',&
-       & ILEV,' with prefix ',CL_CPREF(JC),' has been read'  
+       & ILEV,' with prefix ',CL_CPREF(JC),' has been read'
     else
       WRITE(I_NOUT,*) 'Variable ',CL_CVARFA(JC),' on the level ',&
-       & ILEV,' with prefix ',CL_CPREF(JC),' not found'  
+       & ILEV,' with prefix ',CL_CPREF(JC),' not found'
     ENDIF
   ENDDO
 ENDDO
@@ -176,7 +178,7 @@ allocate(ismax(0:I_NSMAX))
 call ellips(I_NSMAX,I_NMSMAX,isnax,ismax)
 write(I_NOUT,*) 'definition of ellips:'
 write(I_NOUT,*) 'isnax:',isnax
-write(I_NOUT,*) 'ismax:',ismax 
+write(I_NOUT,*) 'ismax:',ismax
 !**********************************
 I_NSPECG=0
 do j=0,I_NMSMAX
@@ -189,7 +191,7 @@ write(I_NOUT,*) 'I_NSPEC2G=',I_NSPEC2G
 allocate(I_NLOEN(I_NDGL))
 I_NLOEN(:) = I_NDLON
 call setup_trans0(kpromatr=4,kout=I_NOUT,kerr=0,kprintlev=2,kmax_resol=2,&
- & KPRGPNS=nprgpns,KPRGPEW=nprgpew,KPRTRW=nprtrw)  
+ & KPRGPNS=nprgpns,KPRGPEW=nprgpew,KPRTRW=nprtrw)
 write(I_NOUT,*) I_MYPROC,'after setup_trans0'
 
 Z_EXWN=0.3926377e-05
@@ -261,7 +263,7 @@ zmeanvg(1:I_NFLEVG)=ZSPV(1:I_NFLEVG,1)
 allocate(I_NDIM0G1(0:I_NMSMAX))
 call etrans_inq(kdim0g=I_NDIM0G1)
 write(I_NOUT,*) 'I_NDIM0G1: ',I_NDIM0G1
-! Rearrange spectral data structure (see espareord) 
+! Rearrange spectral data structure (see espareord)
 allocate(Z_PSPFILE(I_NFLEVG,I_NSPEC2G))
 allocate(Z_PSPBUF(I_NFLEVG,I_NSPEC2G))
 if (I_MYPROC == 1) then
@@ -358,13 +360,13 @@ if (nprtrv>1) then
   allocate(zzmeanuvg(nproc,2*I_NFLEVG))
   allocate(zzmeanuv(2*I_NFLEV))
   allocate(iilev(nproc))
-  iilev(1:nproc)=0  
+  iilev(1:nproc)=0
   do j=1,I_NFLEVG
     ibset=ivset(j)
     do ja=1,nprtrw
       call set2pe(isnd,0,0,ja,ibset)
       isnd=I_NPRCIDS(isnd)
-      iilev(isnd)=iilev(isnd)+1 
+      iilev(isnd)=iilev(isnd)+1
       zzmeanuvg(isnd,2*(iilev(isnd)-1)+1)=zmeanug(j)
       zzmeanuvg(isnd,2*iilev(isnd))=zmeanvg(j)
     enddo
@@ -380,7 +382,7 @@ if (nprtrv>1) then
     if (I_NFLEV /= iilev(1)) call ABORT_TRANS('lengths are not the same on 1')
     do j=1,I_NFLEV
       zmeanu(j)=zzmeanuvg(1,2*(j-1)+1)
-      zmeanv(j)=zzmeanuvg(1,2*j)   
+      zmeanv(j)=zzmeanuvg(1,2*j)
     enddo
     allocate(zsend(2*I_NFLEVG))
     do jproc=2,nproc
@@ -463,7 +465,7 @@ close(97)
 !**************************************************************
 call flush(I_NOUT)
 call einv_trans(pspvor=zvor,pspdiv=zdiv,pspscalar=zspec,pgp=zg,pmeanu=zmeanu,pmeanv=zmeanv,&
- & kproma=I_NPROMA,kvsetsc=ivset(1:I_NFLEVG), kvsetuv=ivset(1:I_NFLEVG))  
+ & kproma=I_NPROMA,kvsetsc=ivset(1:I_NFLEVG), kvsetuv=ivset(1:I_NFLEVG))
 ito(:)=1
 ifgathg=3*I_NFLEVG
 call egath_grid(pgpg=zgg,kproma=I_NPROMA,kfgathg=ifgathg,kto=ito,pgp=zg)
@@ -472,7 +474,7 @@ if (I_MYPROC == 1) then
   write(0,*) ' after einv_trans'
   do j=1,3*I_NFLEVG
     write(I_NOUT,*) (zgg(jj,j),jj=1,I_NGPTOTG,1000)
-    write(I_NOUT,*) '*************************************' 
+    write(I_NOUT,*) '*************************************'
     call flush(I_NOUT)
   enddo
   call flush(I_NOUT)
@@ -482,7 +484,7 @@ zspec=0.0
 zvor=0.0
 zdiv=0.0
 call edir_trans(pspvor=zvor,pspdiv=zdiv,pspscalar=zspec,pgp=zg,pmeanu=zmeanu,pmeanv=zmeanv,&
- & kproma=I_NPROMA,kvsetsc=ivset(1:I_NFLEVG), kvsetuv=ivset(1:I_NFLEVG))  
+ & kproma=I_NPROMA,kvsetsc=ivset(1:I_NFLEVG), kvsetuv=ivset(1:I_NFLEVG))
 !**************************************************************
 
 write(I_NOUT,*) 'temperature after dirtr'

@@ -18,7 +18,6 @@ CREATE VIEW obsort_gnssro AS
    WHERE obstype = $limb
      AND codetype = $gpsro
      AND (   ($all = 1)
-	  OR ($all = 0 AND report_status.active = 1)
-	  OR ($all = 2 ) )
+	  OR ($all = 0 AND report_status.active = 1) )
      AND  paral($pe, target)
 ;

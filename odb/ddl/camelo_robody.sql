@@ -13,6 +13,7 @@ CREATE VIEW camelo_robody AS
          datum_anflag,
          vertco_reference_1,
          vertco_reference_2,
+         obsvalue,
 #ifdef CANARI
          mf_log_p,
 #endif

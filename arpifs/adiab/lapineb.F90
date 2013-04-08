@@ -138,6 +138,7 @@ SUBROUTINE LAPINEB( &
 !   K. Yessad (Dec 2011): Use GPHPRE.
 !   M. Diamantakis (Jun 2012): extra argument for quasi-monotone mass fixer
 !   G. Mozdzynski (May 2012): further cleaning
+!   P. Marguinaud (Jan 2013): Move initialisation of MGPGMV* in lapineb_setup.F90
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -334,26 +335,6 @@ LLNEED_R1=LRWSDLR
 ZDEPI=2.0_JPRB*RPI
 
 ZDSTRET=2.0_JPRB*RSTRET
-
-! * can be later moved in a set-up routine.
-MGPGMV_U=1
-MGPGMV_V=2
-MGPGMV_T=3
-NGPGMV=3
-IF(LNHDYN) THEN
-  MGPGMV_SPD=4
-  MGPGMV_SVD=5
-  NGPGMV=NGPGMV+2
-ELSE
-  MGPGMV_SPD=1
-  MGPGMV_SVD=1
-ENDIF
-IF(LNHDYN.AND.LLNEED_NHX) THEN
-  MGPGMV_NHX=6
-  NGPGMV=NGPGMV+1
-ELSE
-  MGPGMV_NHX=1
-ENDIF
 
 ALLOCATE (ZGMV9(NPROMA,NFLEVG,NGPGMV))
 ZGMV9(:,:,:)=0.0_JPRB

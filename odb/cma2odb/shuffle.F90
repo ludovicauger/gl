@@ -153,10 +153,6 @@ L_canari = .false.
 call codb_getenv('TO_ODB_CANARI',env)
 if (env /= ' ') L_canari = (trim(env) == '1')
 
-L_reduc = .false.
-call codb_getenv('TO_ODB_REDUC',env)
-if (env /= ' ') L_reduc = (trim(env) == '1')
-
 L_setactive = .false.
 call codb_getenv('TO_ODB_SETACTIVE',env)
 if (env /= ' ') L_setactive = (trim(env) == '1')

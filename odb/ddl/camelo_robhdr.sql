@@ -14,6 +14,7 @@ CREATE VIEW camelo_robhdr AS
          obstype,
          sortbox UPDATED,
          trlat,
+         date,
          lat,
          lon
   FROM   index, hdr

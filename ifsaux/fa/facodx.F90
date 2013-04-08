@@ -291,7 +291,7 @@ IRET=-1
 ! ILENG=longueur disponible en nb d'"entiers declares INTEGER" dans KVALCO.
 ! On part de l'hypothese ou le dimensionnement de KVALCO se fait
 ! dans la routine appelante a ILCHAM+2 (cas de l'absence de compactage).
-ILENG=(KIND(KVALCO)/KIND(ILENG))*(ILCHAM+2-IDECAL)
+ILENG=(KIND(KVALCO)/4)*(ILCHAM+2-IDECAL)
 IWORD=0
 !DP
 !DP  TEST AVEC UNE PUISSANCE DE LAPLACIEN IMPOSEE

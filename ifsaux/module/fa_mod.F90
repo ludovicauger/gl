@@ -489,16 +489,24 @@ IMPLICIT NONE
 
       END SUBROUTINE
 
-      SUBROUTINE NEW_FICHIER (FI, KPLDAT, KPXTRO)
+      SUBROUTINE NEW_FICHIER (FI, KPLDAT, KPXTRO, KTYPTR)
     
       TYPE (FAFICH) :: FI
-      INTEGER (KIND=JPLIKB), INTENT (IN) :: KPLDAT, KPXTRO
+      INTEGER (KIND=JPLIKB), INTENT (IN) :: KPLDAT, KPXTRO, KTYPTR
+      LOGICAL :: LLMLAM
+
+      LLMLAM = KTYPTR .LE. 0
 
       ALLOCATE (                       &
      &  FI%MADATE (KPLDAT),            &
      &  FI%NSEC1(2:21),                &
-     &  FI%NSC2ALF(KPXTRO-1),          &
      &  FI%NCOGRIF(10))
+
+      IF (LLMLAM) THEN
+        ALLOCATE (FI%NSC2ALF (MAX (-KTYPTR, KPXTRO)-1))
+      ELSE
+        ALLOCATE (FI%NSC2ALF (KPXTRO-1))
+      ENDIF
 
       END SUBROUTINE
 

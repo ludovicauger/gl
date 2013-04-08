@@ -3880,7 +3880,7 @@ SUBROUTINE Cris(kobs,kw,kel,kfic,tconfig,iterr)
     ENDIF
 
 ! - selection des observation en FOV et SCANLINE
-!    IF (.NOT.(SelSclAndFov(iscl,ifov,ts_cris(num_sat)%t_select))) THEN
+    IF (.NOT.(SelSclAndFov(iscl,ifov,ts_cris(num_sat)%t_select))) THEN
 ! Proposition 1 : tous les fov, 1 for sur 2 (i.e. nbr de pixels / 2)
 ! --> encore trop de donnees
 !    IF (MODULO(iscl,2) == 0) THEN
@@ -3893,7 +3893,7 @@ SUBROUTINE Cris(kobs,kw,kel,kfic,tconfig,iterr)
 !      ENDIF
 !    ENDIF
 ! Proposition 2 : 1 fov par for, tous les for (i.e. nbr de pixels / 9)
-    IF (NINT(values(j*kel+tconfig%iindice(005043))) /= 5) THEN
+!    IF (NINT(values(j*kel+tconfig%iindice(005043))) /= 5) THEN
       CYCLE subset
     ENDIF
 
@@ -3966,7 +3966,7 @@ SUBROUTINE Cris(kobs,kw,kel,kfic,tconfig,iterr)
         zwagon(kw,1) = 119
         zwagon(kw,2) = values(j*kel+tconfig%iindice(005042)+((jc-1)*2))  ! numero de canal
         Radiance = values(j*kel+tconfig%iindice(014044)+((jc-1)*2))/100.
-        IF (Radiance < eps_cris) THEN
+        IF (ABS(Radiance) < eps_cris) THEN
           ! Avoid floating point exception
           !kobs      = kobs - 1
           !kw        = iw0

@@ -250,7 +250,7 @@ SUBROUTINE APL_AROME ( KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 !     Y. Seity : Test TKE > 0.
 !     Y. Seity : Optimized version of EDKF + diag HCLS
 !     Y. Seity : 2010-09 Save Ts at the end of apl_arome for ICMSH+0000
-!     L. Bengtsson-Sedlar (2010): Introduce cloud diagnostics based on geop. 
+!     L. Bengtsson (2010): Introduce cloud diagnostics based on geop. 
 !                               height (LWMOCLOUD), AND cloud-overlap assumptions 
 !                               from C. Wittman 2009 (LACPANMX + WMXOV)
 !     S. Riette: 2010-12 aro_ground_diag interface modified
@@ -265,9 +265,12 @@ SUBROUTINE APL_AROME ( KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 !                          Ice in EDKF
 !     Y. Seity : 2012-03 : add LMNHLEV option to revert/or not arrays for MesoNH parameterisations
 !     F. Bouttier: 2012-07 add SPPT stochastic physics
+!
 !     P. Marguinaud : 2012-09 : Add control threshold for orography
 !     Y. Seity : 2013-01 Cleaning LMNHLEV and remove JPVEXT points
 !     Y. Seity : 2013-02 Cleaning (add compute_neb)
+!     L. Bengtsson: 2013-02: add LOLSMC and LOTOWNC options to compute (or not) cloud sedimentation
+!                            using different cloud droplet number conc. depending on land/sea/town.
 !     End modifications
 !     --------------------------------------------------------------------------
 
@@ -280,8 +283,8 @@ USE YOMPARAR  ,ONLY : NGPAR    ,NRR      ,NSV      ,MINPRR   ,MINPRS   , &
    &        LDIAGWMAX,NDIAGWMAX,CSUBG_AUCV        ,LOSIGMAS , &
    &        LOSUBG_COND        ,NSWB_MNH ,MSWDIR   ,MSWDIF   ,MALBDIR  , &
    &        MALBSCA  ,MVEMIS   ,MVTS     ,NPRINTFR ,NPTP     ,LSQUALL  , &
-   &        NRRI     ,NRRL     ,LOWARM   ,NSPLITR  ,NREFROI2 ,NREFROI1 , &
-   &        XSW_BANDS,MVQS     , &
+   &        NRRI     ,NRRL     ,LOWARM   ,LOLSMC   ,LOTOWNC  ,NSPLITR  , &
+   &        NREFROI2 ,NREFROI1 , XSW_BANDS,MVQS     , &
    &        LOSEDIC  ,CMF_UPDRAFT,CMF_CLOUD,LMIXUV , &
    &        CSEDIM   ,VSIGQSAT 
 
@@ -440,6 +443,7 @@ REAL(KIND=JPRB), DIMENSION (KLON,1,KLEV) :: ZZZ,ZDZZ, ZZZF,ZDZZF,ZZI_PABSM, ZZI_
 REAL(KIND=JPRB), DIMENSION (KLON,KLEV) ::  ZQDM, ZQV,ZGEOSLC
 
 !    2D arrays
+REAL(KIND=JPRB), DIMENSION (KLON,1) :: ZSEA, ZTOWN
 REAL(KIND=JPRB), DIMENSION (KLON,1) :: ZINPRR, ZACPRR, ZINPRS, ZACPRS, ZINPRG
 REAL(KIND=JPRB), DIMENSION (KLON,1) :: ZACPRG, ZINPRR_NOTINCR, ZINPRS_NOTINCR
 REAL(KIND=JPRB), DIMENSION (KLON,1) :: ZINPRG_NOTINCR,ZINPRH_NOTINCR,ZINPRH
@@ -456,7 +460,7 @@ INTEGER(KIND=JPIM) :: ILONMNH   ! useful size of klon arrays for mesonh physics
 !       Real
 REAL(KIND=JPRB) :: ZDT, ZDT2, ZINVDT, ZINVG, ZRSCP, ZINVATM, Z_WMAX, Z_WMIN
 REAL(KIND=JPRB) :: ZALBD(KLON,NSW), ZALBP(KLON,NSW),ZALB(KLON)
-REAL(KIND=JPRB) :: ZTSURF(KLON),ZQS(KLON), ZGZ0(KLON), ZGZ0H(KLON) 
+REAL(KIND=JPRB) :: ZTSURF(KLON),ZQS(KLON), ZGZ0(KLON), ZGZ0H(KLON), ZTOWNS(KLON) 
 REAL(KIND=JPRB) :: ZQSAT(KLON,KLEV)
 REAL(KIND=JPRB) :: ZLH(KLON,KLEV), ZLSCPE(KLON,KLEV)
 REAL(KIND=JPRB) :: ZQW(KLON,KLEV), ZTW(KLON,KLEV), ZRH(KLON,KLEV)
@@ -1811,7 +1815,7 @@ IF (LLMSE) THEN
      & PFEVL(KIDIA:KFDIA,1),PFEVN(KIDIA:KFDIA,1), & 
      & ZSSO_STDEV(KIDIA:KFDIA,1), ZTWSNOW(KIDIA:KFDIA,1),&
      & ZBUDTH(KIDIA:KFDIA), ZBUDSO(KIDIA:KFDIA), &
-     & ZFCLL(KIDIA:KFDIA))
+     & ZFCLL(KIDIA:KFDIA), ZTOWNS(KIDIA:KFDIA))
  
 !* get snow cover :   
      PSPSG(KIDIA:KFDIA)=ZTWSNOW(KIDIA:KFDIA,1)
@@ -1872,7 +1876,7 @@ IF (LLMSE) THEN
      & PFEVL(KIDIA:KFDIA,1),PFEVN(KIDIA:KFDIA,1), &
      & ZSSO_STDEV(KIDIA:KFDIA,1), ZTWSNOW(KIDIA:KFDIA,1),&
      & ZBUDTH(KIDIA:KFDIA), ZBUDSO(KIDIA:KFDIA), &
-     & ZFCLL(KIDIA:KFDIA))
+     & ZFCLL(KIDIA:KFDIA), ZTOWNS(KIDIA:KFDIA))
  
 !* get snow cover :   
      PSPSG(KIDIA:KFDIA)=ZTWSNOW(KIDIA:KFDIA,1)
@@ -2308,7 +2312,22 @@ IF (LMICRO) THEN
     ZACPRS(JLON,1)=0.5_JPRB*ZACPRS(JLON,1)
     ZACPRG(JLON,1)=0.5_JPRB*ZACPRG(JLON,1)
   ENDDO
-  
+
+   ZSEA(:,1)=0.0_JPRB
+   ZTOWN(:,1)=0.0_JPRB
+
+   IF (LOLSMC) THEN
+    DO JLON = KIDIA, KFDIA
+     IF(PLSM(JLON) < 0.5) THEN
+        ZSEA(JLON,1) = 1.0_JPRB
+     END IF
+    ENDDO
+   END IF
+         
+   IF (LOTOWNC) THEN
+     ZTOWN(:,1) = ZTOWNS
+   END IF  
+
   CALL ARO_RAIN_ICE (KLEV,IKU,IKL,ILONMNH,KLEV,NRR,KSTEP+1,NSPLITR,&
    & LOSUBG_COND, CSUBG_AUCV, LOSEDIC,CSEDIM,&
    & ZDT,ZDZZ(KIDIA:KFDIA,:,1:KLEV) ,&
@@ -2320,7 +2339,7 @@ IF (LMICRO) THEN
    & ZNEBMNH(KIDIA:KFDIA,:,1:KLEV),& 
    & ZZI_THS(KIDIA:KFDIA,:,1:KLEV),ZZI_RS(KIDIA:KFDIA,:,1:KLEV,:), &
    & ZEVAP(KIDIA:KFDIA,:,1:KLEV), &
-   & ZCIT(KIDIA:KFDIA,:,1:KLEV),LOWARM,&
+   & ZCIT(KIDIA:KFDIA,:,1:KLEV),LOWARM,ZSEA,ZTOWN,&
    & ZINPRR_NOTINCR(KIDIA:KFDIA,1),ZACPRR(KIDIA:KFDIA,1),&
    & ZINPRS_NOTINCR(KIDIA:KFDIA,1),ZACPRS(KIDIA:KFDIA,1),&
    & ZINPRG_NOTINCR(KIDIA:KFDIA,1),ZACPRG(KIDIA:KFDIA,1),&

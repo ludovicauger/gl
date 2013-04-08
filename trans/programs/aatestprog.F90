@@ -1,7 +1,9 @@
 program test
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE MPL_MODULE
-implicit none
+USE MPL_MODULE  ,ONLY : MPL_INIT, MPL_END, MPL_BARRIER, MPL_MYRANK
+!
+
+IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: nsmax,ndgl,nproc,nprgpns,nprgpew,nprtrw,nprtrv
 INTEGER(KIND=JPIM) :: ierror,nout,myproc,NSPECG,NSPEC2G
