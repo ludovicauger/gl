@@ -46,13 +46,12 @@ SUBROUTINE SPEREE(KFLSUR,KFIELD,PSPEC,PREEL,PREELL,PREELM)
 !      K.Yessad (Jan 2011): optional calculation of derivatives
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : NSPEC2 
 USE YOMCT0   , ONLY : NPRTRV
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMMP    , ONLY : MYSETV
+USE YOMMP0   , ONLY : MYSETV
 
 !     ------------------------------------------------------------------
 

@@ -29,7 +29,7 @@ USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMCT0   , ONLY : NPROC, NPRINTLEV, LALLOPR, NCONF
 USE YOMANCS  , ONLY : RMDI
 USE YOMDIMO  , ONLY : NOBTOT, NOBTOTG, NACTIM, NOBTOVG
-USE YOMMP    , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC
 USE YOMCOCTP , ONLY : NSATEM, NGTHRB
 ! add parameters from geometry for aladin for 2d profiles
 ! for radar reflectivity
@@ -65,7 +65,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 INTERFACE
 #include "getdb.h"

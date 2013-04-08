@@ -31,6 +31,7 @@ SUBROUTINE ININEMO
 !
 !     Modifications.
 !     --------------
+!       S. Keeley + K. Mogensen Januar 2012 update to support LIM2.
 !
 !     -----------------------------------------------------------
    
@@ -41,8 +42,9 @@ USE YOMLUN   , ONLY : NULOUT
 ! MPP Stuff and coupling time step.
 USE MPL_DATA_MODULE, ONLY : MPL_COMM
 USE YOMCT0   , ONLY : NPROC, NFRCO
+USE YOMMP0   , ONLY : MYPROC
 USE YOMMP    , ONLY : MY_REGION_NS, MY_REGION_EW, NFRSTLAT, &
-   &                  NLSTLAT, NPTRFRSTLAT, NSTA, NONL, MYPROC
+   &                  NLSTLAT, NPTRFRSTLAT, NSTA, NONL
 ! Number of gridpoints  etc.
 USE YOMGEM   , ONLY : NGPTOT, NLOENG
 USE YOMDIM   , ONLY : NPROMA, NDLON, NDGLG
@@ -77,6 +79,8 @@ IF (LHOOK) CALL DR_HOOK('ININEMO',0,ZHOOK_HANDLE)
 
 #ifdef WITH_NEMO
 CALL NEMOGCMCOUP_INIT( MPL_COMM, IDATE, ITIME, ITINI, ITEND, ZTSTEP )
+#else
+CALL ABOR1('ININEMO: COMPILED WITHOUT WITH_NEMO')
 #endif
 
 ! Setup NEMO time step control
@@ -104,7 +108,7 @@ WRITE(NULOUT,*)
 
 ! Check consistency on initial date. The time is ignored for now.
 
-IF (IDATE/=NINDAT) THEN
+IF ((IDATE/=NINDAT).AND.(NSTAR2==0)) THEN
    WRITE(NULOUT,*)'Inconsistent NEMO and IFS initial dates.'
    CALL ABOR1('ININEMO: ABOR1 CALLED')
 ENDIF
@@ -173,6 +177,8 @@ ENDDO
 #ifdef WITH_NEMO
 CALL NEMOGCMCOUP_COUPINIT( MYPROC-1, NPROC, MPL_COMM, NGPTOT, &
    & ILOCLSM, IGLOIND  )
+#else
+CALL ABOR1('ININEMO: COMPILED WITHOUT WITH_NEMO')
 #endif
 
 IF (LHOOK) CALL DR_HOOK('ININEMO',1,ZHOOK_HANDLE)

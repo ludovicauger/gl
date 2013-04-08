@@ -4,7 +4,7 @@ USE PARKIND1 , ONLY :  JPIM     ,JPRB
 USE YOMHOOK  , ONLY :  LHOOK    ,DR_HOOK
 USE YOMGEM   , ONLY :  NGPTOT
 USE YOMLUN   , ONLY :  NULNAM
-USE YOMDIM   , ONLY :  NFLEVG   ,NIOLEVG
+USE YOMDIMV  , ONLY :  NFLEVG   ,NIOLEVG
 USE YOMPHY   , ONLY :  LMPHYS   ,LNEIGE   ,LSOLV
 USE YOMXFU   , ONLY :  JPFUXT   ,NXFUTS   ,NFRXFU   ,TYPE_XFU ,NTYPXFU  ,&
  & NFDXFU   ,LXFU     ,LREAXFU  ,LXTRD    ,LXTRC    ,LXTRT    ,NRAZTS   ,&
@@ -101,7 +101,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "seapre.intfb.h"
 #include "sufpxfu.intfb.h"
 
-#include "namxfu.h"
+#include "namxfu.nam.h"
 !      ----------------------------------------------------------------
 
 !*       1.    SET DEFAULT VALUES.

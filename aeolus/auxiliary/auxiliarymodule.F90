@@ -132,6 +132,13 @@ module AuxiliaryModule
   !  15-Dec-2011 J. de Kloe  adapted to workingdata changes
   !  02-Jan-2012 J. de Kloe  bugfix: add scale conversion to u,v elements
   !  03-Jan-2012 J. de Kloe  adapted to workingdata changes
+  !  16-Nov-2012 J. de Kloe  bugfix in filling of surface items in subr.
+  !                          GetAuxiliaryDataKnmi as reported by Matic
+  !  22-Nov-2012 M. Rennie   Put in option to do geopotential height to 
+  !                          geometric height conversion for those
+  !                          who want to do it in the L2BP itself.  
+  !  27-Nov-2012 J. de Kloe  remove no longer needed init_KVT_module routine
+  !  19-Dec-2012 J. de Kloe  bugfix in geopotential height conversion code
   !
   !  #]
   !  #[ Modules used:
@@ -172,9 +179,10 @@ module AuxiliaryModule
        interp_type_log, extrap_type_log, interp_type_spline, &
        extrap_type_edgeval
 
+  USE height_conv, only: geop_to_geom
   USE XML_module, only: Init_XML
 
-  USE KVT_module, only: write_kvt_string, Init_KVT_module
+  USE KVT_module, only: write_kvt_string
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, &
        write_int4_to_bin_file, write_int4array_to_bin_file, &
        write_real4_to_bin_file, write_real4array_to_bin_file, &
@@ -300,10 +308,8 @@ contains
          call print_verbosity_setting(LocalVerbosity,&
                                       ModuleName="AuxiliaryModule")
 
-    call Init_XML(error_flag) !(ChoosenVerbosity=LocalVerbosity)
+    call Init_XML(error_flag)
     IF (error_flag .ne. no_error) return
-
-    call Init_KVT_module ! (ChoosenVerbosity=VerbosityReport)
 
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
                                     standalone_version=standalone_version,&
@@ -1158,7 +1164,7 @@ contains
        IF (ios .ne. 0) goto 997
     END DO
     !  #]
-    !  #[ read definition line 1
+    !  #[ read definition line 1 (n_knmi_profiles, n_knmi_levels)
     ! note that astuff150 now contains data, read by the list 
     ! read statement executed in the above loop
     read( astuff150, *, iostat=ios ) n_knmi_profiles, n_knmi_levels
@@ -1188,9 +1194,40 @@ contains
              STAT=AllocStatus)
     IF (AllocStatus .ne. 0) goto 999
     !  #]
+
+    ! allocate 1 profile
+    nprofiles = n_knmi_profiles
+    allocate(profiles(nprofiles),STAT=AllocStatus)
+    IF (AllocStatus .ne. 0) goto 999    
+
+    !  #[ initialisations and allocations of the output arrays
+
+    ! allocate profiles needed to fill all AMD file fields
+    DO i=1,nprofiles
+       allocate(profiles(i)%z(     n_knmi_levels), &
+                profiles(i)%z_base(n_knmi_levels), &
+                profiles(i)%z_top( n_knmi_levels), &
+                profiles(i)%T_nom( n_knmi_levels), &
+                profiles(i)%P_nom( n_knmi_levels), &
+                profiles(i)%P_base(n_knmi_levels), &
+                profiles(i)%P_top( n_knmi_levels), &
+                profiles(i)%err_T( n_knmi_levels), &
+                profiles(i)%u(     n_knmi_levels), &
+                profiles(i)%v(     n_knmi_levels), &
+                profiles(i)%rh(    n_knmi_levels), &
+                profiles(i)%err_rh(n_knmi_levels), &
+                profiles(i)%q(     n_knmi_levels), &
+                profiles(i)%cc(    n_knmi_levels), &
+                profiles(i)%clwc(  n_knmi_levels), &
+                profiles(i)%ciwc(  n_knmi_levels), STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) goto 999
+    END DO
+    !  #]
     
+    ! read the ascii profiles and fill the profile structure
     readloop: DO prof=1, n_knmi_profiles
        !  #[  read a KNMI ascii profiles
+
        print *,"GetAuxiliaryDataKnmi: reading KNMI profile: ",prof
        !  #[ read surface and ancillary information line 
        astuff150(:) = ' '
@@ -1311,43 +1348,6 @@ contains
        !  #]
 
        !  #]
-    END DO readloop
-
-    ! Close input file
-    close(file_unit)
-    call free_lun(file_unit)
-
-    !  #[ initialisations and allocations of the output arrays
-
-    ! allocate 1 profile
-    nprofiles = n_knmi_profiles
-    allocate(profiles(nprofiles),STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) goto 999
-
-    ! allocate profiles needed to fill all AMD file fields
-    DO i=1,nprofiles
-       allocate(profiles(i)%z(     n_knmi_levels), &
-                profiles(i)%z_base(n_knmi_levels), &
-                profiles(i)%z_top( n_knmi_levels), &
-                profiles(i)%T_nom( n_knmi_levels), &
-                profiles(i)%P_nom( n_knmi_levels), &
-                profiles(i)%P_base(n_knmi_levels), &
-                profiles(i)%P_top( n_knmi_levels), &
-                profiles(i)%err_T( n_knmi_levels), &
-                profiles(i)%u(     n_knmi_levels), &
-                profiles(i)%v(     n_knmi_levels), &
-                profiles(i)%rh(    n_knmi_levels), &
-                profiles(i)%err_rh(n_knmi_levels), &
-                profiles(i)%q(     n_knmi_levels), &
-                profiles(i)%cc(    n_knmi_levels), &
-                profiles(i)%clwc(  n_knmi_levels), &
-                profiles(i)%ciwc(  n_knmi_levels), STAT=AllocStatus)
-       IF (AllocStatus .ne. 0) goto 999
-    END DO
-    !  #]
-
-    ! fill the profile structure
-    fillloop: DO prof=1, n_knmi_profiles
        level_loop: DO l=1,n_knmi_levels
           !  #[
           wanted_z_base = knmi_z_base(l)
@@ -1393,7 +1393,11 @@ contains
        profiles(prof)%ellipsoid_ground_level = 456.78 ! dummy values
        
     !  #]
-    END DO fillloop
+    END DO readloop
+
+    ! Close input file
+    close(file_unit)
+    call free_lun(file_unit)
 
     !  #[ clean up after the work is done
     deallocate(knmi_z_base,knmi_z_mid,knmi_z_top)
@@ -1772,8 +1776,16 @@ contains
     TYPE(AMD_Met_MDS_type),    pointer :: AMD_Met_MDS_Selected
     integer :: i_layer, n_model_layers
     integer :: n_raw_profiles ! only needed for testoutput preservation
+    real(r8_) :: tmp_z
+    logical :: convert_Z_to_z  ! Set to .TRUE. if want to convert from
+                               ! geopotenital height to geometric height
 
     error_flag = no_error
+
+    ! Firstly convert the raw_profile%z from geopotential height to 
+    ! geometric height if required
+    convert_Z_to_z=.FALSE.  !For ECMWF this makes sense since the
+                            !conversion is already done in the IFS
 
     !-------------------------------------
     ! Determine the number of model layers
@@ -1813,7 +1825,17 @@ contains
 
     layer_loop: DO i_layer = 1, n_model_layers
        ! convert the integers to reals, taking possible missing numbers and scale factors into account
-       RawProfile%z(i_layer)    = IntAl_to_FAdoxy(AMD_Met_MDS_selected%met_layer(i_layer)%znom, 1.e-2_r8_)
+
+       tmp_z=IntAl_to_FAdoxy(AMD_Met_MDS_selected%met_layer(i_layer)%znom,&
+                             1.e-2_r8_)
+       IF (convert_Z_to_z) THEN
+          !geopotential to geometric
+          RawProfile%z(i_layer)=geop_to_geom(tmp_z,RawProfile%lat)
+          !print *, 'geom hgt:',raw_profile%z(i)
+       ELSE
+          RawProfile%z(i_layer)=tmp_z
+       END IF
+
        RawProfile%P_nom(i_layer)= IntAul_to_FAdoxy(AMD_Met_MDS_selected%met_layer(i_layer)%pnom)
        RawProfile%T_nom(i_layer)= IntAus_to_FAdoxy(AMD_Met_MDS_selected%met_layer(i_layer)%t, 1.e-2_r8_)
        RawProfile%u(i_layer)    = IntAs_to_FAdoxy(AMD_Met_MDS_selected%met_layer(i_layer)%u, 1.e-2_r8_)
@@ -1845,8 +1867,12 @@ contains
     ! local variables
     TYPE(WD_MieRangeGateType),      pointer :: WD_MieRangeGate 
     TYPE(WD_RayleighRangeGateType), pointer :: WD_RayleighRangeGate 
-    integer :: r
+    integer :: r !, i 
     real(r8_) :: altitude_mid  ! Relative to geoid
+!    logical :: convert_Z_to_z  ! Set to .TRUE. if want to convert from
+!                               ! geopotenital height to geometric height
+!    real(r8_)  :: lat, tmp_z
+    
 
     ! to enable interpolation using the ProfileInterpolate module
     type(ProfileInterpolate_type) :: Interp_P_nom
@@ -1893,6 +1919,24 @@ contains
        error_flag = error_programming
        return
     END IF
+
+!    ! Firstly convert the raw_profile%z from geopotential height to 
+!    ! geometric height if required
+!    convert_Z_to_z=.FALSE.  !For ECMWF this makes sense since the
+!                            !conversion is already done in the IFS
+!
+!    IF (convert_Z_to_z) THEN
+!      ! loop over raw_profile levels
+!      DO i=1,raw_profile%nlevels
+!        tmp_z=raw_profile%z(i)
+!        lat=raw_profile%lat
+!        !print *, 'geop hgt:',tmp_z
+!        !print *, 'lat:',lat
+!        !geopotential to geometric
+!        raw_profile%z(i)=geop_to_geom(tmp_z,lat)
+!        !print *, 'geom hgt:',raw_profile%z(i)
+!      END DO
+!    END IF
 
     call ProfileInterpolate_Init_Profile(Interp_P_nom,&
          raw_profile%z,raw_profile%P_nom,raw_profile%nlevels,&

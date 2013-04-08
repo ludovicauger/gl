@@ -28,6 +28,7 @@ module ReadRBCdata
   !     05-Jan-2012 J. de Kloe   disable error after detecting non-matching 
   !                              namespace, to allow testing new RBC file
   !                              format versions.
+  !     27-Nov-2012 J. de Kloe   remove no longer needed init_KVT_module routine
   !
   !  #]
   !  #[ Modules used:
@@ -44,7 +45,7 @@ module ReadRBCdata
   USE XML_module, only: xml_node_type, Init_XML, xml_load_file, &
                         xml_tree_print, delete_xml_tree, ee_h_name,&
                         xml_tree_get_namespace, uri_ns_header
-  USE KVT_module, only: max_str_len, Init_KVT_module
+  USE KVT_module, only: max_str_len
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, BigEndian , &
                             OpenDirectBinaryFile,CloseDirectBinaryFile, &
                             OpenBuffDirectBinaryFile,&
@@ -82,8 +83,6 @@ contains
     integer,           intent(out) :: error_flag
 
     error_flag = no_error
-
-    call Init_KVT_module()
 
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
                                     standalone_version=standalone_version,&

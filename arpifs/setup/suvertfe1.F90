@@ -41,14 +41,13 @@ SUBROUTINE SUVERTFE1
 !        K. Yessad (Sep 2008): use VFE_ETAF
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT   
-USE YOMGEM   , ONLY : YRVETA
+USE YOMVERT  , ONLY : YRVETA
 USE YOMVERTFE, ONLY : RINTE  
-USE YOMMP    , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC
 
 !     ------------------------------------------------------------------
 

@@ -15,9 +15,8 @@ SUBROUTINE CAPITO( KUNIT )
 !   M.Hamrud   : 03-10-01 CY28 Cleaning
 !--------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE PARDIMO  , ONLY : JPNOTP   ,JPXSOBT  ,JPXVAR   ,JPXAREA
 USE QAPASS   , ONLY : JPNVS
 USE YOMDIMO  , ONLY : NOBTOTG  ,NOBTOT   ,NMXSOBT  ,NMXAREA  ,&
@@ -30,7 +29,7 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,NTEMP    ,&
  & NPILOT   ,NSATEM   ,NPAOB    ,NSCATT   ,NLIMB  
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMCT0   , ONLY : NPROC
-USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
+USE YOMMP0   , ONLY : NPRCIDS  ,MYPROC
 USE YOMTAG   , ONLY : MTAGCOST
 USE MPL_MODULE
 USE QAREF    , ONLY : REF_STAT
@@ -49,7 +48,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 
-#include "qabitu.h"
+#include "qabitu.func.h"
 
 !--------------------------------------------------------------------
 !  - 1 -  MISE A DISPOSITION DES INFORMATIONS NECESSAIRES.

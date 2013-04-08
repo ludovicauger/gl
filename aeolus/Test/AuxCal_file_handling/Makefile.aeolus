@@ -4,7 +4,7 @@
 #                                                          #
 #    Written by:  Jos de Kloe/David Tan                    #
 #    created:     08-Jul-2011                              #
-#    last change: 08-Jul-2011                              #
+#    last change: 01-Nov-2012                              #
 #----------------------------------------------------------#
 
 # implemented tests:
@@ -32,6 +32,7 @@ EXECUTABLE2 = TestReadAuxCaldata
 OUTPUTFILE1  = AE_TEST_AUX_CAL_L2_20010312T123456_20020312T123456_0001
 OUTPUTFILE1HDR = $(OUTPUTFILE1).HDR
 OUTPUTFILE1DBL = $(OUTPUTFILE1).DBL
+
 EXPECTEDOUTPUTFILE1HDR = $(OUTPUTFILE1HDR).expected
 EXPECTEDOUTPUTFILE1DBL = $(OUTPUTFILE1DBL).expected
 
@@ -120,10 +121,14 @@ $(EXECUTABLE1):
 $(EXECUTABLE2): 
 	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE2)
 	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE2) $(EXECUTABLE2)
-
-$(EXECUTABLE5): 
-	@-../check_executable_exists $(TESTINGDIRRBCDATA)$(EXECUTABLE5)
-	@$(LN) $(LNFLAGS) $(TESTINGDIRRBCDATA)$(EXECUTABLE5) $(EXECUTABLE5)
+$(EXPECTEDOUTPUTFILE1HDR):
+	@-../check_datafile_exists $(TESTINGDIR)/$(OUTPUTFILE1HDR)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(OUTPUTFILE1HDR) \
+                          $(EXPECTEDOUTPUTFILE1HDR)
+$(EXPECTEDOUTPUTFILE1DBL):
+	@-../check_datafile_exists $(TESTINGDIR)/$(OUTPUTFILE1DBL)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(OUTPUTFILE1DBL) \
+                          $(EXPECTEDOUTPUTFILE1DBL)
 
 #--------------------------------------------------------------------
 # some code to clean up 

@@ -45,7 +45,7 @@ USE YOMHOOK  , ONLY : LHOOK,  DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE MPL_MODULE
 USE YOMCT0   , ONLY : NPROC
-USE YOMMP    , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC
 
 ! ----------------------------------------------------------------------------
 

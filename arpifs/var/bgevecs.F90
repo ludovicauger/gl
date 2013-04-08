@@ -29,13 +29,16 @@ subroutine bgevecs
 !   --------------
 !      Original  07-09-01
 !      L. Berre  2011       Use depart. from ens. mean (and div. by N-1)
+!      M.Fisher 15-Feb-2013 SCALP_STRUCT
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NPROMA, NFD2D, NS3D, NS2D, NSPEC2, NFLEVL
-USE YOMCT0   , ONLY : LOBS,  NSPPR
-USE YOMCVA   , ONLY : YRSCALPSQRT
+USE YOMDIM   , ONLY : NPROMA, NSPEC2
+USE YOMDIMV  , ONLY : NFLEVL
+USE YOMDIMF  , ONLY : NFD2D, NS3D, NS2D
+USE YOMCT0   , ONLY : LOBS, NSPPR
+USE YOMCVA   , ONLY : SCALP_STRUCT
 USE YOMVAR   , ONLY : NBGVECS, NOANEF, LBGTRUNC, LBGM, NSSBGV_COUNT, LANOBS
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMANEB  , ONLY : ANEBUF
@@ -149,7 +152,7 @@ DO jdate=1,JB_STRUCT%WJBCONF%N_BGDATES
 
     CALL GSTATS(1958,0)
     CALL RANDOM_CTLVEC (YL_ZCHI_DV,.TRUE.,.FALSE.,.TRUE.,.TRUE.,.FALSE.,.FALSE.,ISEED)
-    YL_ZCHI_DV%data = YL_ZCHI_DV%data * YRSCALPSQRT%data
+    YL_ZCHI_DV%data = YL_ZCHI_DV%data * SCALP_STRUCT%YRSCALPSQRT%data
     CALL GSTATS(1958,1)
 
 !--- save current background state and update the ensemble mean calculation

@@ -41,10 +41,10 @@ subroutine gl2ll(kglatno,kglonno,kpe,klolatno,klolonno)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !----------------------------------------------------------------------
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMMP    , ONLY : NSTA     ,NONL     ,NPTRFRSTLAT,NFRSTLAT ,NLSTLAT ,NGPSET2PE
-USE YOMCT0   , ONLY : N_REGIONS   ,N_REGIONS_NS
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMMP    , ONLY : NSTA, NONL, NPTRFRSTLAT, NFRSTLAT, NLSTLAT, NGPSET2PE, &
+ & N_REGIONS, N_REGIONS_NS
 
 IMPLICIT NONE
 

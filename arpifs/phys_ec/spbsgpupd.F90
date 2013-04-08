@@ -68,6 +68,7 @@ SUBROUTINE SPBSGPUPD(KIDIA,KFDIA,KLON,KLEV,KSTEP,PVORTGRADX,PVORTGRADY,PVORT,PTE
 
 !     MODIFICATIONS.
 !     --------------
+!     13-Mar-2013 Martin Leutbecher     introduced LSPBS_DISSGW
 !-----------------------------------------------------------------------
 
 
@@ -82,7 +83,7 @@ SUBROUTINE SPBSGPUPD(KIDIA,KFDIA,KLON,KLEV,KSTEP,PVORTGRADX,PVORTGRADY,PVORT,PTE
    & LSTOPH_CASBS, AMAGSTOPH_CASBS, NFRSTOPH_SPBS, & 
    & LSTOPH_SPBS, LEXTRAFIELDS, ALPHA_DEEP_CONV,ALPHA_SHAL_CONV, RATIO_APE2KE, &
    & RATIO_BACKSCAT, RATIO_BACKSCAT_CON2NUM, RFLUX_DET_CLIP,  &
-   & LVORTCON, VC_CON, BIHARM, LSTOPH_SPBS_T
+   & LVORTCON, VC_CON, BIHARM, LSTOPH_SPBS_T, LSPBS_DISSGW
 
   IMPLICIT NONE
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -236,12 +237,23 @@ SUBROUTINE SPBSGPUPD(KIDIA,KFDIA,KLON,KLEV,KSTEP,PVORTGRADX,PVORTGRADY,PVORT,PTE
 !     -----------------------------------------------------------------
 !       compute total dissipation rate
 !     -----------------------------------------------------------------
-      DO JK=1,KLEV
-        DO JL=KIDIA,KFDIA
-          PTOTDISS(JL,JK)   = ZDISSNUM(JL,JK)  + PDISSGW(JL,JK) +    &
-         &   RATIO_BACKSCAT_CON2NUM*(PGEMU(JL))**2*ZDISSCONV_DEEP(JL,JK)
+      IF (LSPBS_DISSGW) THEN
+        ! orographic gravity wave drag included
+        DO JK=1,KLEV
+          DO JL=KIDIA,KFDIA
+            PTOTDISS(JL,JK)   = ZDISSNUM(JL,JK)  + PDISSGW(JL,JK) +    &
+                 &   RATIO_BACKSCAT_CON2NUM*(PGEMU(JL))**2*ZDISSCONV_DEEP(JL,JK)
+          ENDDO
         ENDDO
-      ENDDO
+      ELSE
+        ! numerical dissipation and deep convection only
+        DO JK=1,KLEV
+          DO JL=KIDIA,KFDIA
+            PTOTDISS(JL,JK)   = ZDISSNUM(JL,JK)  +     &
+                 &   RATIO_BACKSCAT_CON2NUM*(PGEMU(JL))**2*ZDISSCONV_DEEP(JL,JK)
+          ENDDO
+        ENDDO
+      ENDIF
       IF (LRFRIC) PTOTDISS(KIDIA:KFDIA,1:NMAXLEVRF)=0.0_JPRB
     ENDIF
 

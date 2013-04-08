@@ -279,6 +279,8 @@ INTEGER(KIND=JPIM) :: mlnk_radiance2allsky(2)
 INTEGER(KIND=JPIM) :: mlnk_allsky2allsky_body(2)
 INTEGER(KIND=JPIM) :: mlnk_hdr2gbrad(2)
 INTEGER(KIND=JPIM) :: mlnk_gbrad2gbrad_body(2)
+INTEGER(KIND=JPIM) :: mlnk_hdr2raingg(2)
+INTEGER(KIND=JPIM) :: mlnk_raingg2raingg_body(2)
 INTEGER(KIND=JPIM) :: mlnk_hdr2auxiliary(2)
 INTEGER(KIND=JPIM) :: mlnk_auxiliary2auxiliary_body(2)
 INTEGER(KIND=JPIM) :: mlnk_radiance2cloud_sink(2)
@@ -669,12 +671,14 @@ INTEGER(KIND=JPIM) :: mdb_tbvaluetl             ! tbvaluetl@allsky
 INTEGER(KIND=JPIM) :: mdb_datum_tbflag          ! datum_tbflag@allsky
 INTEGER(KIND=JPIM) :: mdb_tbclear               ! tbclear@allsky
 
-!*** New item for radar rain rate
-INTEGER(KIND=JPIM) :: mdb_rrvalue        ! 'rrvalue@gbrad_body'
-INTEGER(KIND=JPIM) :: mdb_rrvaluetl      ! 'rrvaluetl@gbrad_body'
-INTEGER(KIND=JPIM) :: mdb_rrvaluead      ! 'rrvaluetl@gbrad_body'
-INTEGER(KIND=JPIM) :: mdb_report_rrflag  ! 'report_rrflag@gbrad'
+!*** New item for radar rain rate and rain gauges
+INTEGER(KIND=JPIM) :: mdb_rrvalue        ! 'rrvalue@gbrad_body' or 'rrvalue@raingg_body'
+INTEGER(KIND=JPIM) :: mdb_rrvaluetl      ! 'rrvaluetl@gbrad_body' or 'rrvaluetl@raingg_body'
+INTEGER(KIND=JPIM) :: mdb_rrvaluead      ! 'rrvaluetl@gbrad_body' or 'rrvaluetl@raingg_body'
+INTEGER(KIND=JPIM) :: mdb_report_rrflag  ! 'report_rrflag@gbrad' or 'report_rrflag@raingg'
 
+!*** New item for rain gauges
+INTEGER(KIND=JPIM) :: mdb_wdeff_bcorr    ! 'wdeff_bcorr@body'
 
 ! Auxiliary table entries
 INTEGER(KIND=JPIM) :: mdb_aux_at_auxiliary(jp_numaux) ! report_aux@auxiliary

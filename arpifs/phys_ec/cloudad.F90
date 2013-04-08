@@ -160,7 +160,7 @@ REAL(KIND=JPRB) :: Z1S, Z1S5, Z1ST, Z1ST5, Z2S, Z2S5,&
 REAL(KIND=JPRB) :: ZEPS1,ZHUCOE,ZHUTIL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcttre.h"
+#include "fcttre.func.h"
 
 !     ------------------------------------------------------------------
 !     ------------------------------------------------------------------

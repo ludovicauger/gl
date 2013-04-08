@@ -43,7 +43,7 @@ INTEGER(KIND=JPIM) :: ILEV, INFO(1), IRET, JOBS
 REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 INTERFACE
 #include "getdb.h"

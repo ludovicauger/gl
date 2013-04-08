@@ -23,17 +23,16 @@ program Test_L2C_Common_AssimPCD
        Init_Assimilation_Model_PCD, AsciiWrite_Assim_Model_PCD, &
        GetByteSize_Assim_Model_PCD, Write_Assimilation_Model_PCD, &
        Read_Assimilation_Model_PCD
-  USE EE_CFI_Datatypes, only: IntAus, IntAl, IntAs
+  USE EE_CFI_Datatypes, only: IntAus, IntAs !, IntAl
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, &
        Close_DirectBinaryIO_module, &
        OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian
   ! support modules
-  USE ErrorHandler, only: no_error, error_opening_file, &
-                          error_deleting_file
+  USE ErrorHandler, only: no_error !, error_opening_file, error_deleting_file
   USE Logging, only: catch_error
   USE c_support, only: get_filesize, remove_file
   USE LunManager, only: fileunit_stdout
-  USE numerics, only: r8_
+!  USE numerics, only: r8_
   !  #]
   !  #[ variables
   implicit none

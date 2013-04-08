@@ -281,7 +281,7 @@ if(ksec1(7) == 205 ) then
    & nint(values(sat_inst_idx)) ==  386 ) number_of_variables=3 
 else
   print*,'Wrong subtype for 205 data ', ksec1(7)
-  call bexit(2)
+  Lwrong_report=.true.
 ENDIF
 
 
@@ -620,8 +620,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
   if(i_004001 /= 0 .and. i_004002 /= 0 .and. i_004003 /= 0) then
     idate=my_nint(vals(i_004001))*10000+my_nint(vals(i_004002))*100+my_nint(vals(i_004003))
   else
-    print*,'Date not complete.'
-    call bexit(2)
+    print*,'Date not complete subtype=', ksec1(7)
+    Lwrong_report=.true.
   ENDIF
 
   if(i_004004 /= 0 .and. i_004005 /= 0 .and. i_004006 /= 0) then
@@ -631,8 +631,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
        itime=my_nint(vals(i_004004))*10000+my_nint(vals(i_004005))*100+my_nint(vals(i_004006))
     end if
   else
-    print*,'Time not complete'
-    call bexit(2)
+    print*,'Time not complete subtype=', ksec1(7)
+    Lwrong_report=.true.
   ENDIF
 
 
@@ -643,8 +643,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
   elseif(i_005002 /= 0 ) then
     br=i_005002
   else
-    print*,'Latitude/Longitude is missing'
-    call bexit(2)
+    print*,'Latitude/Longitude is missing subtype=', ksec1(7)
+    Lwrong_report=.true.
   ENDIF
   ival=0
   irval=0
@@ -659,8 +659,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
   elseif(i_006002 /= 0 ) then
     br=i_006002
   else
-    print*,'Latitude/Longitude is missing'
-    call bexit(2)
+    print*,'Latitude/Longitude is missing subtype=',ksec1(7)
+    Lwrong_report=.true.
   ENDIF
 
   ival=0
@@ -684,8 +684,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
     hdr(iobs,i_lat)     = vals(i_005002)        ! latitude
     hdr(iobs,i_lon)     = vals(i_006002)        ! longitude
   else
-    print*,'Latitude/Longitude not found'
-    call bexit(2)
+    print*,'Latitude/Longitude not found subtype=',ksec1(7)
+    Lwrong_report=.true.
   ENDIF
   hdr(iobs,i_stalt) = -nvind    ! station height
   hdr(iobs,i_numlev)  = number_of_levels! Number of distinct pressure levels
@@ -804,6 +804,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
 
         body(jobs,j_nlayer)=k
 
+        errstat(jobs, m_obs_error      ) = vals(i_015020+klen)
+
       case( 012101)
 
 !          Temprerature
@@ -831,6 +833,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
 
         body(jobs,j_nlayer)=k
 
+        errstat(jobs, m_obs_error      ) = vals(i_012101+klen)
+
       case( 013098)
 
 !          PWC
@@ -857,6 +861,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
         body(jobs,j_obsvalue)=vals(i_013098)
 
         body(jobs,j_nlayer)=k
+
+        errstat(jobs, m_obs_error      ) = vals(i_013098+klen)
 
       case default
 

@@ -38,9 +38,9 @@ SUBROUTINE INFLCALC
 !        L. Berre oct 2011 : handle values on 4 latitude bands (globe,noet,trop,soet)
 !     -------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMV  , ONLY : NFLEVG
 
 IMPLICIT NONE
  

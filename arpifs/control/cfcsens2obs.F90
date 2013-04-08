@@ -15,16 +15,20 @@ SUBROUTINE cfcsens2obs
 !     Author.
 !     -------
 !        Carla Cardinali
+!     15-Feb-2013 M. Fisher : Introduce CVA_STRUCT, SCALP_STRUCT, CVA_DATA
+
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMVAR   , ONLY : NSIM4D, EVBCGL, LWRIEVEC, RCVGE, NITER, LJCDFI, &
  & LFCOBS, NITER_MIN
-USE YOMCVA   , ONLY : YVAZX, YVAZG, YSCALPSQRT, NVA3D, NVA2D, NGRBVAR
+USE YOMCVA   , ONLY : CVA_STRUCT, SCALP_STRUCT, CVA_DATA
 USE YOMCT0   , ONLY : LOBS
 USE YOMLUN   , ONLY : NULOUT, NULERR 
-USE YOMDIM   , ONLY : NS3D , NS1D, NSPEC2, NFLSUR, NSMAX, NMSMAX
+USE YOMDIM   , ONLY : NSPEC2, NSMAX, NMSMAX
+USE YOMDIMV  , ONLY : NFLSUR
+USE YOMDIMF  , ONLY : NS3D, NS1D
 USE YOMSP    , ONLY : SPA3, SPA2
 USE YOMGRIB  , ONLY : NGRBVO, NGRBD, NGRBT, NGRBLNSP, NGRBQ
 USE YOMVRTL  , ONLY : LTLINT
@@ -93,12 +97,12 @@ LFCOBS=.false.
 WRITE(NULOUT,*) '-@@------cfcsen2obs----0'
 call spnorm(0)
 WRITE(NULOUT,*) '1)before SIM4D  LSUBBG=',JB_STRUCT%JB_DATA%LSUBBG
-CALL SIM4D(4,IDUM,YVAZX,ZF,YVAZG,NSIM4D)
+CALL SIM4D(4,IDUM,CVA_STRUCT%YVAZX,ZF,CVA_STRUCT%YVAZG,NSIM4D)
 WRITE(NULOUT,*) '-@@------cfcsen2obs----1'
 call spnorm(0)
 ZVAZGNO=0.0_JPRB
 ZFI=ZF
-CALL PROSCA(IDUM,YVAZG,YVAZG,ZVAZGNO)
+CALL PROSCA(IDUM,CVA_STRUCT%YVAZG,CVA_STRUCT%YVAZG,ZVAZGNO)
 call spnorm(0)
 WRITE(NULOUT,*) '-@@------cfcsen2obs----2'
 ZGI=ZVAZGNO
@@ -112,7 +116,7 @@ WRITE(UNIT=NULOUT,FMT='('' INITIAL GRADIENT NORM SQUARED : ''&
 !        2.1   Initialize and Read the Sensitivity Gradient.
 
 CALL ALLOCATE_CTLVEC(YL_ZLANCZOS)
-CALL ALLOCATE_SPEC(YLSP_X,NSMAX,NMSMAX,NVA3D,NVA2D,0,NGRBVAR)
+CALL ALLOCATE_SPEC(YLSP_X,NSMAX,NMSMAX,CVA_DATA%NVA3D,CVA_DATA%NVA2D,0,CVA_DATA%NGRBVAR)
 
 ZEPS=RCVGE
 ITER=NITER
@@ -193,7 +197,7 @@ ENDIF
 
 !=================================== SG  Norm Test with ZLANCZOS =======
 CALL ALLOCATE_CTLVEC(YL_ZVAZG)
-YL_ZVAZG%data=YL_ZLANCZOS%data*YSCALPSQRT%data
+YL_ZVAZG%data=YL_ZLANCZOS%data*SCALP_STRUCT%YSCALPSQRT%data
 ZF = SQRT(DOT_PRODUCT (YL_ZVAZG,YL_ZVAZG))
 ZSAVELANCZOS=ZF
 write (NULOUT,*) 'ZLANCZOS--> SG Norm=   ',ZF
@@ -205,7 +209,7 @@ CALL DEALLOCATE_CTLVEC(YL_ZVAZG)
 !--- save starting gradient for the test in block 2
 call allocate_ctlvec (YL_ZVAZGTLS)
 call allocate_ctlvec(YL_ZVAZG)
-YL_ZVAZGTLS%data = YVAZG%data
+YL_ZVAZGTLS%data = CVA_STRUCT%YVAZG%data
 
 !================ END test code block 1 =============
 
@@ -217,7 +221,7 @@ ENDDO
 
 INEVECS=ITER+1
 LLGOLUB = .FALSE.
-CALL CONGRAD (YVAZX,YVAZG,YL_ZLANCZOS,ZEPS,EVBCGL,ITER,INEVECS, &
+CALL CONGRAD (CVA_STRUCT%YVAZX,CVA_STRUCT%YVAZG,YL_ZLANCZOS,ZEPS,EVBCGL,ITER,INEVECS, &
  & NITER_MIN, &
  & ZGOLUBU_INV,ZGOLUBL_INV, ZGOLUBU_LOG, ZGOLUBL_LOG, &
  & YLCGLWK,zwork, &
@@ -226,14 +230,14 @@ CALL CONGRAD (YVAZX,YVAZG,YL_ZLANCZOS,ZEPS,EVBCGL,ITER,INEVECS, &
 
 !save the solution
 call allocate_ctlvec (YL_YVAZX_SAVE)
-YL_YVAZX_SAVE%data = YVAZX%data
+YL_YVAZX_SAVE%data = CVA_STRUCT%YVAZX%data
  
 DO jj=1,niter+1
   CALL deallocate_ctlvec(YLCGLWK(jj))
 ENDDO
 
 WRITE(NULOUT,*) '-@@------cfcsens2obs--check the CONGRAD X'
-YL_ZVAZG%data=YVAZX%data*YSCALPSQRT%data
+YL_ZVAZG%data=CVA_STRUCT%YVAZX%data*SCALP_STRUCT%YSCALPSQRT%data
 ZF = SQRT(DOT_PRODUCT (YL_ZVAZG,YL_ZVAZG))
 write (NULOUT,*) 'Norm after CONGRAD=',ZF
 
@@ -243,7 +247,7 @@ IF(LLASG) THEN
 
   ALLOCATE(ZSPA1(NFLSUR,NS1D))
   CALL ALLOCATE_CTLVEC(YL_ZVAZG2)
-  YL_ZVAZG2%data=YVAZX%data
+  YL_ZVAZG2%data=CVA_STRUCT%YVAZX%data
   CALL CAININAD(YL_ZVAZG2)
   igribsp3(1)=NGRBVO
   igribsp3(2)=NGRBD
@@ -268,19 +272,19 @@ ENDIF
 
 
 ZF=0.0_JPRB
-CALL SIM4D(4,IDUM,YVAZX,ZF,YVAZG,NSIM4D)
-YL_ZVAZG%data = YVAZG%data - YL_ZVAZGTLS%data
+CALL SIM4D(4,IDUM,CVA_STRUCT%YVAZX,ZF,CVA_STRUCT%YVAZG,NSIM4D)
+YL_ZVAZG%data = CVA_STRUCT%YVAZG%data - YL_ZVAZGTLS%data
 
 !--- subtract ZLANCZOS and calculate the norm -- it should be small, and
 !--- roughly equal to the final "Estimated gradient norm" from congrad
 
-YL_ZVAZG%data=(YL_ZVAZG%data-YL_ZLANCZOS%data)*YSCALPSQRT%data
+YL_ZVAZG%data=(YL_ZVAZG%data-YL_ZLANCZOS%data)*SCALP_STRUCT%YSCALPSQRT%data
 ZF = SQRT(DOT_PRODUCT (YL_ZVAZG,YL_ZVAZG))
 write (NULOUT,*) 'equation solver test: norm of residual=',ZF
 write (NULOUT,*) 'roughly equal to the final Estimated gradient norm from congrad'
 
 !--- calculate with norm of right hand side
-YL_ZLANCZOS%data=YL_ZLANCZOS%data*YSCALPSQRT%data
+YL_ZLANCZOS%data=YL_ZLANCZOS%data*SCALP_STRUCT%YSCALPSQRT%data
 ZF = SQRT(DOT_PRODUCT (YL_ZLANCZOS,YL_ZLANCZOS))
 write (NULOUT,*) 'norm right-hand-side =',ZF, ' should be the same of norm of YL_ZLANCZOS =', ZSAVELANCZOS
 CALL DEALLOCATE_CTLVEC(YL_ZVAZGTLS)
@@ -289,19 +293,19 @@ call deallocate_ctlvec(YL_ZVAZG)
 
 
 ! when A=I
-!YVAZX%data=YL_ZLANCZOS%data
+!CVA_STRUCT%YVAZX%data=YL_ZLANCZOS%data
 
-YVAZX%data = YL_YVAZX_SAVE%data
+CVA_STRUCT%YVAZX%data = YL_YVAZX_SAVE%data
 call deallocate_ctlvec(YL_YVAZX_SAVE)
 
 ! apply the back square root B trasformation before the interpolation
 
 JB_STRUCT%JB_DATA%LSUBBG=.false.
-CALL CHAVARIN(YVAZX)
+CALL CHAVARIN(CVA_STRUCT%YVAZX)
 JB_STRUCT%JB_DATA%LSUBBG=.true.
 
 ! NO projection on the B matrix (!CALL CHAVARIN)
-!CALL CAIN(YVAZX)
+!CALL CAIN(CVA_STRUCT%YVAZX)
 
 !SPQ(:,:)=0.0_JPRB
 !SPO3(:,:)=0.0_JPRB

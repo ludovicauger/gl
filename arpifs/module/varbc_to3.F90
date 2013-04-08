@@ -21,6 +21,8 @@ MODULE varbc_to3
 !   Paul Poli   2011/03/03  Specify quality control parameters, TO3-only coldstart
 !   R. Dragani  2011/10/10  Reorganise the config subroutine. Split Oper and MACC 
 !                         yconfig definitions to simplify implementation of future data.
+!   A. Benedetti 2012/10/17 Add surface type indicator as selection criterion for AOD bias correction.
+!  S. Massart  2012/11/12  Add GHG
 !------------------------------------------------------------------------
 
 USE parkind1  , ONLY : JPIM, JPRB
@@ -84,7 +86,7 @@ INTEGER(KIND=JPIM), PARAMETER :: jpmxnp = SIZE(NPREDCS_TO3) ! max number of para
 
 INTEGER(KIND=JPIM), PARAMETER :: jconfig_oper = 13  ! max number of retrievals in operations 
                                                     ! (i.e. distinct combination sat/sens/varno)
-INTEGER(KIND=JPIM), PARAMETER :: jconfig_macc = 22  ! max number of retrievals in MACC
+INTEGER(KIND=JPIM), PARAMETER :: jconfig_macc = 26  ! max number of retrievals in MACC
                                                     ! (i.e. distinct combination sat/sens/varno)
 
 ! jconfig = max number of retrievals in Ops and MACC (distinct combination sat/sens/varno)
@@ -148,6 +150,11 @@ INTEGER(KIND=JPIM) :: nbg_rao_modis
 LOGICAL            :: lconst             ! Keep all VarBC parameters fixed
 LOGICAL            :: lmode              ! Correct pdf mode rather than mean
 INTEGER(KIND=JPIM) :: ncstart_to3        ! Global cold start configuration
+! GHG
+LOGICAL            :: lbc_ch4_sciamachy, lbc_ch4_tanso, &
+                    & lbc_co2_tanso, lbc_ch4_iasi
+INTEGER(KIND=JPIM) :: nbg_ch4_sciamachy, nbg_ch4_tanso, &
+                    & nbg_co2_tanso, nbg_ch4_iasi
 
 NAMELIST /NAMVARBC_TO3/ yconfig, &
                       & lbc_to3, &
@@ -169,7 +176,10 @@ NAMELIST /NAMVARBC_TO3/ yconfig, &
                       & nbg_no2_sciamachy, nbg_no2_omi,  nbg_no2_gome2, &
                       & lbc_hcho_sciamachy, lbc_hcho_omi, nbg_hcho_sciamachy, nbg_hcho_omi, &
                       & lbc_so2_sciamachy, lbc_so2_omi, nbg_so2_sciamachy, nbg_so2_omi, &
-                      & lbc_aod_modis, nbg_aod_modis, lbc_rao_modis, nbg_rao_modis
+                      & lbc_aod_modis, nbg_aod_modis, lbc_rao_modis, nbg_rao_modis, &
+                      & lbc_ch4_sciamachy, lbc_ch4_tanso, lbc_co2_tanso, lbc_ch4_iasi, &
+                      & nbg_ch4_sciamachy, nbg_ch4_tanso, nbg_co2_tanso, nbg_ch4_iasi
+
 !-----------------------------------------------------------------------
 
 INTERFACE
@@ -234,6 +244,7 @@ WRITE(NULOUT,'(/,a)') myname//': Configuring ozone VarBC'
 ! p19: ln(rain rate+1)       minus        0.0 divided by        0.1
 ! p20: ln(rain rate+1)**2    minus        0.0 divided by        0.0
 ! p21: ln(rain rate+1)**3    minus        0.0 divided by        0.0
+! p28: sea mask              minus        0.0 divided by        1.0
 !********************************************************************
 
 DO is = 1, SIZE(yconfig_oper,1)
@@ -658,8 +669,9 @@ yconfig_macc(21)%nprod_type = 1
 yconfig_macc(21)%press_top(1) = 0.0_JPRB
 yconfig_macc(21)%press_bottom(1) = 1.E5_JPRB
 yconfig_macc(21)%dfgdep(1) = 10._JPRB
-yconfig_macc(21)%nparam    = 1
-yconfig_macc(21)%npredcs(:)= 0  ! p0 as predictor for CO 
+yconfig_macc(21)%nparam    = 2
+yconfig_macc(21)%npredcs(1:2)= (/0,27/) ! new predictors for AOD (constant and 
+                                        ! surface wind multiplied by land/sea mask  - cloud cover tbd)
 
 yconfig_macc(22)%name    = 'MODIS'
 yconfig_macc(22)%nsensor = 389
@@ -674,6 +686,68 @@ yconfig_macc(22)%npredcs(:)= 0  ! p0 (global constant) as predictor
 yconfig_macc(22)%ncstart   = 0            ! cold start option - starts from zero
 
 ! END List of sensors for MACC AEROSOL
+
+! List of sensors for MACC GHG 
+
+! List of sensors for MACC CH4
+yconfig_macc(23)%name    = 'SCIAMACHY'
+yconfig_macc(23)%nsensor = 175
+yconfig_macc(23)%nvarno  = 188
+yconfig_macc(23)%nlayers = 1
+yconfig_macc(23)%nprod_type = 1
+yconfig_macc(23)%press_top(1) = 0.0_JPRB
+yconfig_macc(23)%press_bottom(1) = 1.E5_JPRB
+yconfig_macc(23)%dfgdep(1) = 1E-2_JPRB
+yconfig_macc(23)%nparam    = 1
+yconfig_macc(23)%npredcs(:)= 0  
+yconfig_macc(23)%ncstart   = 1            ! cold start option - starts from a priori
+yconfig_macc(23)%zparams(1)= 0.0E-08_JPRB         ! applied bias of 0 ppb  
+yconfig_macc(23)%llconst(1)= .true.       ! fixed bias correction    
+
+yconfig_macc(24)%name    = 'GOSAT'
+yconfig_macc(24)%nsensor = 516
+yconfig_macc(24)%nvarno  = 188
+yconfig_macc(24)%nlayers = 1
+yconfig_macc(24)%nprod_type = 1
+yconfig_macc(24)%press_top(1) = 0.0_JPRB
+yconfig_macc(24)%press_bottom(1) = 1.E5_JPRB
+yconfig_macc(24)%dfgdep(1) = 1E-2_JPRB
+yconfig_macc(24)%nparam    = 1
+yconfig_macc(24)%npredcs(:)= 0  
+yconfig_macc(24)%ncstart   = 1            ! cold start option - starts from a priori
+yconfig_macc(24)%zparams(1)= 0.0E-08_JPRB         ! applied bias of 0 ppb  
+yconfig_macc(24)%llconst(1)= .true.       ! fixed bias correction    
+
+yconfig_macc(25)%name    = 'IASI'
+yconfig_macc(25)%nsensor = 221
+yconfig_macc(25)%nvarno  = 188
+yconfig_macc(25)%nlayers = 1
+yconfig_macc(25)%nprod_type = 1
+yconfig_macc(25)%press_top(1) = 0.0_JPRB
+yconfig_macc(25)%press_bottom(1) = 1.E5_JPRB
+yconfig_macc(25)%dfgdep(1) = 1E-2_JPRB
+yconfig_macc(25)%nparam    = 1
+yconfig_macc(25)%npredcs(:)= 0  
+yconfig_macc(25)%ncstart   = 1            ! cold start option - starts from a priori
+yconfig_macc(25)%zparams(1)= 0.0E-08_JPRB         ! applied bias of 0 ppb  
+yconfig_macc(25)%llconst(1)= .true.       ! fixed bias correction    
+
+yconfig_macc(26)%name    = 'ACOS GOSAT'
+yconfig_macc(26)%nsensor = 516
+yconfig_macc(26)%nvarno  = 186
+yconfig_macc(26)%nlayers = 1
+yconfig_macc(26)%nprod_type = 1
+yconfig_macc(26)%press_top(1) = 0.0_JPRB
+yconfig_macc(26)%press_bottom(1) = 1.E5_JPRB
+yconfig_macc(26)%dfgdep(1) = 1E-2_JPRB
+yconfig_macc(26)%nparam    = 1
+yconfig_macc(26)%npredcs(:)= 0  
+yconfig_macc(26)%ncstart   = 1            ! cold start option - starts from a priori
+yconfig_macc(26)%zparams(1)= 0.0E-06_JPRB           
+yconfig_macc(26)%llconst(1)= .true.           
+
+! END List of sensors for MACC GHG
+
 
 ! Switches by sensor:
 ! ------------------
@@ -719,6 +793,11 @@ lbc_so2_omi       = .false.   ! No varbc for SO2
 ! MACC AEROSOL
 lbc_aod_modis     = .false.   ! No varbc for AOD - setup in namelist
 lbc_rao_modis     = .false.   ! No varbc for fine mode AOD (RAO) - setup in namelist
+! MACC GHG
+lbc_ch4_sciamachy = .false. 
+lbc_ch4_tanso     = .false. 
+lbc_co2_tanso     = .false. 
+lbc_ch4_iasi      = .false. 
 
 ! Background error parameters by sensor:
 ! -------------------------------------
@@ -761,6 +840,11 @@ nbg_so2_omi       = 5000
 ! MACC AEROSOL
 nbg_aod_modis     = 100
 nbg_rao_modis     = 100
+! MACC GHG
+nbg_ch4_sciamachy = 5000 
+nbg_ch4_tanso     = 5000 
+nbg_ch4_iasi      = 5000 
+nbg_co2_tanso     = 5000 
 
 ! Panic button:
 ! ------------
@@ -828,6 +912,12 @@ IF (.NOT. (lbc_to3 .AND. lbc_so2_omi      )) yconfig_macc(20)%nparam = 0
 ! MACC AEROSOL
 IF (.NOT. (lbc_to3 .AND. lbc_aod_modis    )) yconfig_macc(21)%nparam = 0
 IF (.NOT. (lbc_to3 .AND. lbc_rao_modis    )) yconfig_macc(22)%nparam = 0
+! MACC GHG
+IF (.NOT. (lbc_to3 .AND. lbc_ch4_sciamachy)) yconfig_macc(23)%nparam = 0
+IF (.NOT. (lbc_to3 .AND. lbc_ch4_tanso    )) yconfig_macc(24)%nparam = 0
+IF (.NOT. (lbc_to3 .AND. lbc_ch4_iasi     )) yconfig_macc(25)%nparam = 0
+IF (.NOT. (lbc_to3 .AND. lbc_co2_tanso    )) yconfig_macc(26)%nparam = 0
+
 
 ! Operational ozone
 yconfig_oper( 1)%nbgstdv = nbg_toms     
@@ -871,6 +961,12 @@ yconfig_macc(20)%nbgstdv = nbg_so2_omi
 ! MACC AEROSOL
 yconfig_macc(21)%nbgstdv = nbg_aod_modis
 yconfig_macc(22)%nbgstdv = nbg_rao_modis
+! MACC GHG
+yconfig_macc(23)%nbgstdv = nbg_ch4_sciamachy
+yconfig_macc(24)%nbgstdv = nbg_ch4_tanso
+yconfig_macc(25)%nbgstdv = nbg_ch4_iasi
+yconfig_macc(26)%nbgstdv = nbg_co2_tanso
+
 
 ! Join yconfig_oper and yconfig_macc together into yconfig:
 yconfig(1:jconfig_oper) = yconfig_oper(1:jconfig_oper)
@@ -1152,6 +1248,7 @@ CALL getdb('GETSATID_RESAT', 0, iret, info, 0, zinfo, 0, &
 ! ROBSU(:,MDBSSIA            ) contains sensor
 ! ROBSU(:,MDBVNM             ) contains varno
 ! ROBSU(:,MDBRESATPT           ) contains product type
+! ROBSU(:,MDBAERSTF            ) contains surface type
 
 ic = 0
 DO is = 1, size(yconfig) ! For each sensor, ..
@@ -1287,7 +1384,7 @@ iminloc=0
 ilen = iret
 DO jg = 1, kng
 
-  CALL decode_groupkey (cdkeys(jg), ibufrid, isensor, ilayer, ivarno, iprod_type,ierr)
+  CALL decode_groupkey (cdkeys(jg), ibufrid, isensor, ilayer, ivarno, iprod_type, ierr)
 
   DO jobs = 1, ilen
 

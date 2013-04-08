@@ -23,6 +23,7 @@ program GenerateRBCdata
   ! 12-Mar-2008  J. de Kloe   adapt to changed interface of DirectBinaryIO
   ! 04-Sep-2009  D. Tan       added r8_ precision to some constants
   ! 07-Jul-2011  J. de Kloe   remove workarounds to read old L1B file versions
+  ! 31-Jan-2013  M. Rennie    New look-up table dimensions
   !
   !  #]
   !  #[ Modules used
@@ -34,8 +35,6 @@ program GenerateRBCdata
   USE FixedHeader,  only: systemstr_LOCAL_MET_INST, &
        maxlen_file_class, maxlen_system
   USE MainProductHeader, only: maxlen_proc_stage, maxlen_proc_center
-
-  USE Compiler_Features, only: newline
   USE ErrorHandler, only: no_error, error_allocate, &
                           error_programming, request_program_to_stop
   USE Numerics, only: r8_
@@ -149,10 +148,10 @@ program GenerateRBCdata
   ! specify the dimensions of the look-up table
   Num_P  =  23
   Num_T  = 161
-  Num_F  = 937
-  Num_FP = 877
-  Num_fd =  61
-  Num_RR = 101
+  Num_F  = 940
+  Num_FP = 876
+  Num_fd =  65
+  Num_RR = 121
   ! allocate and initialise the whole structure
   call Init_RBC_DS(RBC%RBC_DS, Num_P, Num_T, Num_F, Num_FP, Num_fd, Num_RR, &
                    error_flag)

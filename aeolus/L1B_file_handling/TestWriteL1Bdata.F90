@@ -9,6 +9,8 @@ program TestWriteL1Bdata
   !   12-Apr-2011 J. de Kloe adapt to 64-bit architecture
   !   16-May-2011 J. de Kloe add AbsOrbitNumber parameter to Fill_L1B_FH call
   !   16-May-2011 J. de Kloe tiny compatibility fix in timestep definition
+  !   20-Jun-2012 J. de Kloe adapt to changed interfaces
+  !   22-Aug-2012 J. de Kloe remove no longer needed use statement
   !
   !  #]
   !  #[ Modules used
@@ -34,9 +36,10 @@ program TestWriteL1Bdata
   USE Compiler_Features, only: newline
   USE ErrorHandler, only: no_error, error_allocate
   USE Numerics, only: r8_
-  USE EE_CFI_Datatypes, only: IntAs, IntAuc, IntAl, IntAus, IntAul, &
+  USE EE_CFI_Datatypes, only: IntAl, IntAul, &
                               DateTimeType, SetDateTime, IncrementDateTime, &
                               SetIntAl
+  !                            IntAs, IntAuc, IntAus, 
   USE Logging, only: Init_Logging,logmsg,log_error,program_abort
   USE AeolusConstants, only: software_ProcName, software_version, &
                              Ref_Doc_L1B
@@ -66,7 +69,7 @@ program TestWriteL1Bdata
 
   logical            :: first_brc
   integer            :: NF_Order,N_Meas,N_Range_Gates
-  integer            :: iBRC, Num_BRC
+  integer            :: iBRC, Num_BRC, NumFreqStepsMRC, NumFreqStepsRRC
   !real(r8_)          :: Sat_Track
   !integer(IntAl)     :: lat_start,lat_stop,lon_start,lon_stop
   !integer(IntAuc)    :: M_Mie0
@@ -111,6 +114,8 @@ program TestWriteL1Bdata
   NF_Order           =  4
   N_meas             = 14
   N_Range_Gates      = 24
+  NumFreqStepsMRC    = 40
+  NumFreqStepsRRC    = 40
 
   allocate(L1B(Num_BRC),stat=AllocStatus)
   IF (AllocStatus .ne. 0) &
@@ -126,7 +131,7 @@ program TestWriteL1Bdata
 
      call Allocate_L1B_BRC_DataStructure(L1B(iBRC), &
              int(NF_Order,IntAul), N_meas, N_range_gates, first_brc, &
-             error_flag)
+             NumFreqStepsMRC, NumFreqStepsRRC, error_flag)
      IF (error_flag .ne. no_error) &
           call program_abort(error_flag,"Allocate_L1B_BRC_DataStructure()")
 
@@ -233,7 +238,7 @@ program TestWriteL1Bdata
         print *,'TestWriteL1Bdata: initialized L1B_Headers'
         !  #]
      ENDIF
- 
+
   enddo
 
   print *,'TestWriteL1Bdata: finished processing BRCs'

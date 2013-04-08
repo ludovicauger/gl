@@ -310,8 +310,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "acmtud.intfb.h"
 #include "acpluiz.intfb.h"
 #include "wrscmr.intfb.h"
-#include "fcttrm.h"
-#include "fctdoi.h"
+#include "fcttrm.func.h"
+#include "fctdoi.func.h"
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACPCMT',0,ZHOOK_HANDLE)

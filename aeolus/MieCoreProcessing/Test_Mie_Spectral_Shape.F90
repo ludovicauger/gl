@@ -10,6 +10,7 @@ program Test_Mie_Spectral_Shape
   !             for a given input LOS windspeed
   ! 07-Jan-2009 added 10-step integration over each ACCD column
   ! 07-Jan-2009 added use of interpolate function to reduce runtime
+  ! 14-Nov-2012 J. de Kloe  remove unused use imports
   !
   !  #]
   !  #[ modules used
@@ -18,21 +19,22 @@ program Test_Mie_Spectral_Shape
                             gp_set_plot_property, gp_add_dataset, &
                             gp_create_plot, gp_close_plot, &
                             gp_overplot_line, gp_overplot_arrow, &
-                            gp_color_black, gp_color_blue, gp_color_magenta, &
+                            gp_color_black, gp_color_blue, &!gp_color_magenta, &
                             gp_color_cyan, gp_color_red, gp_color_green, &
-                            gp_symbol_plus, gp_symbol_box, gp_symbol_dot, &
+                            ! gp_symbol_plus, gp_symbol_box, gp_symbol_dot, &
                             gp_symbol_filledcircle, &
                             DataStyle_Lines, DataStyle_LinesPoints, &
                             gp_add_colored_hor_bar, gp_add_colored_ver_bar,&
                             gp_add_hor_line, gp_add_ver_line, &
                             gp_line_full, gp_line_dotted, gp_line_dashed, &
-                            gp_add_histogram, DataStyle_Points, &
+                            gp_add_histogram, & ! DataStyle_Points, &
                             gp_add_label, gp_justify_left, &
-                            output_type_ps, output_type_eps, output_type_png
+                            !output_type_ps, output_type_eps, &
+                            output_type_png
   use profileinterpolate, only: init_profile, delete_profile, interpolate, &
                                 profile_type, print_profile, &
-                                interp_type_spline,interp_type_linear
-  USE gaussian_module, only: gaussian, pi
+                                interp_type_spline !,interp_type_linear
+  USE gaussian_module, only: gaussian !, pi
   USE lorentzian_module, only: lorentzian, airy
   !  #]
   !  #[ variables

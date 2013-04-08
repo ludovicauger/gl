@@ -18,6 +18,8 @@ program WindResultExtraction_to_ODB
   ! 11-May-2012 M. Rennie   Update for new L2B file format
   ! 16-May-2012 M. Rennie   read in file number as an argument
   ! 30-May-2012 M. Rennie   Use the odb2_module (wrapper)
+  ! 28-Nov-2012 J. de Kloe  make conversions explicit
+  !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -34,8 +36,8 @@ program WindResultExtraction_to_ODB
   USE ErrorHandler, only: no_error, error_cmdline_options, &
        error_allocate, request_program_to_stop, stop_iteration
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
-  USE EE_CFI_Datatypes, only: IntAs, IntAuc, Get_Date_from_DateTime, &
-                              Get_Time_from_DateTime
+  USE EE_CFI_Datatypes, only:  Get_Date_from_DateTime, &
+       Get_Time_from_DateTime ! IntAs, IntAuc,
   USE Logging, only: Init_Logging, program_abort
   USE DateTimeMod,  only: date_type, time_type
   USE height_conv, only: geom_to_geop
@@ -44,7 +46,8 @@ program WindResultExtraction_to_ODB
 
   ! ODB-2 wrapper module
   USE odb2_module, only: ODB2_type, ODB2_write_setup, &
-                         ODB2_write_row, ODB2_write_close
+                         ODB2_write_row, ODB2_write_close, &
+                         ODB_C_DOUBLE ! ,ODB_C_CHAR, ODB_C_INT
 
   !  #]
   !  #[ variables
@@ -91,6 +94,8 @@ program WindResultExtraction_to_ODB
   integer,   parameter   :: codetype    = 187        !Aeolus
   integer,   parameter   :: varno       = 187        !HLS
   integer,   parameter   :: vertco_type = 2          !geop. height
+  integer,   parameter   :: groupid     = 99         !testing value for now
+  integer,   parameter   :: reportype   = 98001      !testing value for now
   integer,   parameter   :: missing_int = 2147483647 !missing integer value
   real(r8_), parameter   :: missing_real = -missing_int !missing integer value
   
@@ -286,21 +291,21 @@ program WindResultExtraction_to_ODB
         ! Fill ODB-2 file with valid Mie results
         !---------------------------------------
         ! General info
-        ODB_settings%one_row(19) = valid_count_Mie     !seqno@hdr
-        ODB_settings%one_row(20) = missing_int         !groupid@hdr
-        ODB_settings%one_row(21) = missing_int         !reportype@hdr
-        ODB_settings%one_row(22) = obstype             !obstype@hdr
-        ODB_settings%one_row(23) = codetype            !codetype@hdr
-        ODB_settings%one_row(24) = WindResult%Obs_type*10000000 + & !retrtype@hdr
-                                   channel             *1000000 + &
-                                   file_number          *100000 + &
-                                   WindResult%wind_id !not expecting wind ids >~ 20000
+        ODB_settings%one_row(19) = real(valid_count_Mie,ODB_C_DOUBLE)     !seqno@hdr
+        ODB_settings%one_row(20) = real(groupid,ODB_C_DOUBLE)             !groupid@hdr
+        ODB_settings%one_row(21) = real(reportype,ODB_C_DOUBLE)           !reportype@hdr
+        ODB_settings%one_row(22) = real(obstype,ODB_C_DOUBLE)             !obstype@hdr
+        ODB_settings%one_row(23) = real(codetype,ODB_C_DOUBLE)            !codetype@hdr
+        ODB_settings%one_row(24) = real(WindResult%Obs_type*10000000 + & !retrtype@hdr
+                                        channel             *1000000 + &
+                                        file_number          *100000 + &
+                                        WindResult%wind_id,ODB_C_DOUBLE) !not expecting wind ids >~ 20000
 
         ! Geolocation information
         lat=WindResult%Geolocation%Latitude_COG*latlonfac  ! latitude in units degN        
-        ODB_settings%one_row(1) = lat  !lat@hdr
+        ODB_settings%one_row(1) = real(lat,ODB_C_DOUBLE)  !lat@hdr
         tmp_lon = WindResult%Geolocation%Longitude_COG*latlonfac !degrees
-        ODB_settings%one_row(2) = ensure_lon_range_180_180(tmp_lon) !lon@hdr, units degE
+        ODB_settings%one_row(2) = real(ensure_lon_range_180_180(tmp_lon),ODB_C_DOUBLE) !lon@hdr, units degE
         ! Fill the date-time-DEM_intersection values using start-of-obs
         date_struc   = Get_Date_from_DateTime( WindResult%Start_of_Obs_DateTime )
         time_struc   = Get_Time_from_DateTime( WindResult%Start_of_Obs_DateTime )
@@ -311,27 +316,27 @@ program WindResultExtraction_to_ODB
                        time_struc%minute*100 + &
                        NINT(time_struc%second) !HHMMSS
 
-        ODB_settings%one_row(25) = date_for_odb     !date@hdr
-        ODB_settings%one_row(26) = time_for_odb     !time@hdr
+        ODB_settings%one_row(25) = real(date_for_odb,ODB_C_DOUBLE)     !date@hdr
+        ODB_settings%one_row(26) = real(time_for_odb,ODB_C_DOUBLE)     !time@hdr
 
         ! Obs variables
-        ODB_settings%one_row(27) = 1                 !entryno@body
-        ODB_settings%one_row(28) = varno             !varno@body
-        ODB_settings%one_row(3) = hlos_wind*windfac  !obsvalue@body, units m/s
+        ODB_settings%one_row(27) = real(1,ODB_C_DOUBLE)                 !entryno@body
+        ODB_settings%one_row(28) = real(varno,ODB_C_DOUBLE)             !varno@body
+        ODB_settings%one_row(3)  = real(hlos_wind*windfac,ODB_C_DOUBLE)  !obsvalue@body, units m/s
         
         !convert geometric height to geopotential for the IFS
         geom_hgt = WindResult%Geolocation%Altitude_COG  !geometric height, units m
         geop_hgt = geom_to_geop(geom_hgt,lat) !convert geometric height to geopotential height, m
         geop     = ifs_g*geop_hgt             !convert to geopotential, m^2/s^2
-        ODB_settings%one_row(4) = geop  !vertco_reference_1@body, geopotential, units m^2/s^2
+        ODB_settings%one_row(4) = real(geop,ODB_C_DOUBLE)  !vertco_reference_1@body, geopotential, units m^2/s^2
 
-        ODB_settings%one_row(5) = WindResult%Geolocation%LOS_Azimuth*(pi/180.0_r8_) !azimuth@sat, units radians
-        ODB_settings%one_row(29) = vertco_type   !vertco_type@body, geopotential height vertical co-ordinate type
-        ODB_settings%one_row(6) = WindResult%Mie_Wind_QC%Hlos_Error_Estimate !obs_error@errstat, units m/s 
-        ODB_settings%one_row(7) = WindResult%Mie_Wind_QC%Hlos_Error_Estimate !final_obs_error@errstat, units m/s
-        ODB_settings%one_row(30) = 0     !aeolus_hdrflag@aeolus_hdr, needed to create aeolus_hdr table
+        ODB_settings%one_row(5)  = real(WindResult%Geolocation%LOS_Azimuth*(pi/180.0_r8_),ODB_C_DOUBLE) !azimuth@sat, units radians
+        ODB_settings%one_row(29) = real(vertco_type,ODB_C_DOUBLE)   !vertco_type@body, geopotential height vertical co-ordinate type
+        ODB_settings%one_row(6)  = real(WindResult%Mie_Wind_QC%Hlos_Error_Estimate,ODB_C_DOUBLE) !obs_error@errstat, units m/s 
+        ODB_settings%one_row(7)  = real(WindResult%Mie_Wind_QC%Hlos_Error_Estimate,ODB_C_DOUBLE) !final_obs_error@errstat, units m/s
+        ODB_settings%one_row(30) = real(0,ODB_C_DOUBLE)     !aeolus_hdrflag@aeolus_hdr, needed to create aeolus_hdr table
         !fill aeolus_l2c table with missing, to be filled in within ifstraj
-        ODB_settings%one_row(8:18) = missing_real
+        ODB_settings%one_row(8:18) = real(missing_real,ODB_C_DOUBLE)
 
         call ODB2_write_row(ODB_settings, odb_error)
 
@@ -373,21 +378,21 @@ program WindResultExtraction_to_ODB
         ! Fill ODB-2 file with valid Rayleigh results
         !--------------------------------------------    
         ! General info
-        ODB_settings%one_row(19) = valid_count_Rayleigh + valid_count_Mie !seqno@hdr
-        ODB_settings%one_row(20) = missing_int          !groupid@hdr
-        ODB_settings%one_row(21) = missing_int          !reportype@hdr
-        ODB_settings%one_row(22) = obstype              !obstype@hdr
-        ODB_settings%one_row(23) = codetype             !codetype@hdr
-        ODB_settings%one_row(24) = WindResult%Obs_type*10000000 + & !retrtype@hdr
-                                   channel             *1000000 + &
-                                   file_number          *100000 + &
-                                   WindResult%wind_id  !not expecting wind ids >~ 20000
+        ODB_settings%one_row(19) = real(valid_count_Rayleigh + valid_count_Mie,ODB_C_DOUBLE) !seqno@hdr
+        ODB_settings%one_row(20) = real(groupid,ODB_C_DOUBLE)              !groupid@hdr
+        ODB_settings%one_row(21) = real(reportype,ODB_C_DOUBLE)            !reportype@hdr
+        ODB_settings%one_row(22) = real(obstype,ODB_C_DOUBLE)              !obstype@hdr
+        ODB_settings%one_row(23) = real(codetype,ODB_C_DOUBLE)             !codetype@hdr
+        ODB_settings%one_row(24) = real(WindResult%Obs_type*10000000 + & !retrtype@hdr
+                                        channel             *1000000 + &
+                                        file_number          *100000 + &
+                                        WindResult%wind_id,ODB_C_DOUBLE)  !not expecting wind ids >~ 20000
 
         ! Geolocation information
         lat=WindResult%Geolocation%Latitude_COG*latlonfac  ! latitude in units degN 
-        ODB_settings%one_row(1) = lat     !lat@hdr
+        ODB_settings%one_row(1) = real(lat,ODB_C_DOUBLE)     !lat@hdr
         tmp_lon      = WindResult%Geolocation%Longitude_COG*latlonfac !degrees
-        ODB_settings%one_row(2) = ensure_lon_range_180_180(tmp_lon) !lon@hdr, units degE
+        ODB_settings%one_row(2) = real(ensure_lon_range_180_180(tmp_lon),ODB_C_DOUBLE) !lon@hdr, units degE
         ! Fill the date-time-DEM_intersection values using start-of-obs
         date_struc   = Get_Date_from_DateTime( WindResult%Start_of_Obs_DateTime )
         time_struc   = Get_Time_from_DateTime( WindResult%Start_of_Obs_DateTime )
@@ -397,27 +402,27 @@ program WindResultExtraction_to_ODB
         time_for_odb = time_struc%hour*10000 + &
                        time_struc%minute*100 + &
                        NINT(time_struc%second) !HHMMSS
-        ODB_settings%one_row(25) = date_for_odb      !date@hdr
-        ODB_settings%one_row(26) = time_for_odb      !time@hdr
+        ODB_settings%one_row(25) = real(date_for_odb,ODB_C_DOUBLE)      !date@hdr
+        ODB_settings%one_row(26) = real(time_for_odb,ODB_C_DOUBLE)      !time@hdr
 
         ! Obs variables
-        ODB_settings%one_row(27) = 1                !entryno@body
-        ODB_settings%one_row(28) = varno            !varno@body
-        ODB_settings%one_row(3) = hlos_wind*windfac !obsvalue@body, units m/s
+        ODB_settings%one_row(27) = real(1,ODB_C_DOUBLE)                !entryno@body
+        ODB_settings%one_row(28) = real(varno ,ODB_C_DOUBLE)           !varno@body
+        ODB_settings%one_row(3)  = real(hlos_wind*windfac,ODB_C_DOUBLE) !obsvalue@body, units m/s
 
         !convert geometric height to geopotential for the IFS
         geom_hgt = WindResult%Geolocation%Altitude_COG  !geometric height, units m
         geop_hgt = geom_to_geop(geom_hgt,lat) !convert geometric height to geopotential height, m
         geop     = ifs_g*geop_hgt             !convert to geopotential, m^2/s^2
-        ODB_settings%one_row(4) = geop   !vertco_reference_1@body, geopotential, units m^2/s^2
+        ODB_settings%one_row(4) = real(geop,ODB_C_DOUBLE)   !vertco_reference_1@body, geopotential, units m^2/s^2
         
-        ODB_settings%one_row(5) = WindResult%Geolocation%LOS_Azimuth*(pi/180.0_r8_) !azimuth@sat, units radians
-        ODB_settings%one_row(29) = vertco_type   !vertco_type@body, geopotential height vertical co-ordinate type
-        ODB_settings%one_row(6) = WindResult%Rayleigh_Wind_QC%Hlos_Error_Estimate !obs_error@errstat, units m/s
-        ODB_settings%one_row(7) = WindResult%Rayleigh_Wind_QC%Hlos_Error_Estimate !final_obs_error@errstat, units m/s
-        ODB_settings%one_row(30) = 0     !aeolus_hdrflag@aeolus_hdr, needed to create aeolus_hdr table
+        ODB_settings%one_row(5)  = real(WindResult%Geolocation%LOS_Azimuth*(pi/180.0_r8_),ODB_C_DOUBLE) !azimuth@sat, units radians
+        ODB_settings%one_row(29) = real(vertco_type,ODB_C_DOUBLE)   !vertco_type@body, geopotential height vertical co-ordinate type
+        ODB_settings%one_row(6)  = real(WindResult%Rayleigh_Wind_QC%Hlos_Error_Estimate,ODB_C_DOUBLE) !obs_error@errstat, units m/s
+        ODB_settings%one_row(7)  = real(WindResult%Rayleigh_Wind_QC%Hlos_Error_Estimate,ODB_C_DOUBLE) !final_obs_error@errstat, units m/s
+        ODB_settings%one_row(30) = real(0,ODB_C_DOUBLE)     !aeolus_hdrflag@aeolus_hdr, needed to create aeolus_hdr table
         !fill aeolus_l2c table with missing, to be filled in within ifstraj
-        ODB_settings%one_row(8:18) = missing_real
+        ODB_settings%one_row(8:18) = real(missing_real,ODB_C_DOUBLE)
 
         call ODB2_write_row(ODB_settings, odb_error)
 

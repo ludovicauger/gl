@@ -46,7 +46,7 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KRSTA(4)
 INTEGER(KIND=JPIM) :: IACT, IBLA, ICMRST, IPAS, IREJ, J
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 !*

@@ -1,8 +1,5 @@
 SUBROUTINE TRWVTOF(KRESOL,PSPECG,KFGATHG,KTO,KVSET,PSPEC)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 !**** *TRWVTOF*  - TRANSPOSE A WAVE-DISTRIBUTED SET OF FIELDS 
 !                  TO A FIELD-DISTRIBUTED SET OF SPECTRA
 
@@ -52,6 +49,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !      R. El Ouaraini & R. El Khatib: 03-Oct-06: The received global spectral array is ordered in according to JM=0,1,2,3,4,...
 !      R. El Khatib : 20-Aug-2012 Rewrite
 !     --------------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
 IMPLICIT NONE
 

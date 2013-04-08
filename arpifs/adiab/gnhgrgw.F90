@@ -103,12 +103,11 @@ SUBROUTINE GNHGRGW(&
 !       F. Vana 21-Feb-2011: FL computation of grad(gw) when L3DTURB
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RD
-USE YOMCVER  , ONLY : LVERTFE  ,LVFE_Z_TERM
-USE YOMGEM   , ONLY : YRVETA
+USE YOMCVER  , ONLY : LVERTFE, LVFE_Z_TERM
+USE YOMVERT  , ONLY : YRVETA
 USE INTDYN_MOD,ONLY : YYTXYBDER
 
 !     ------------------------------------------------------------------

@@ -209,7 +209,7 @@ for (dirpath,dirnames,filenames) in walkresult:
 
 for (file,schema) in fs:
     Cmd = "xmllint --noout --schema "+schema+" "+file
-    #print "running command: "+Cmd
+    print "running command: "+Cmd
     ExitStatus = os.system(Cmd)
     if (ExitStatus != 0):
         print "\n\nERROR detected !!!"

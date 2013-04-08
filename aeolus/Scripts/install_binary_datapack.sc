@@ -3,9 +3,9 @@
 # it is assumed that this script is called from within the
 # L2BP software root, so no cd .. will be done here.
 
-datapackname=L2BP_Release2_00_datapack_20111009.tar.gz
-# old        L2BP_Release2.00_datapack_20111009.tar.gz
-# old        L2BP_Release2_00_datapack_20111009.tar.gz
+datapackname=L2BP_Release_2_00_datapack_20121127.tar.gz
+# old        L2BP_Release_2_00_datapack_20121121.tar.gz
+
 
 # include Systemsettings that have access to the PYTHON_AVAILABLE variable
 . ./Systemsettings

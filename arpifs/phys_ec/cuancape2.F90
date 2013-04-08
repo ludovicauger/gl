@@ -82,7 +82,7 @@ LOGICAL         :: LLZ(KLON), LLPAP(KLON,KLEV)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcttre.h"
+#include "fcttre.func.h"
 !-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CUANCAPE2',0,ZHOOK_HANDLE)
 

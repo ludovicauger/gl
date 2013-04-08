@@ -37,16 +37,15 @@ SUBROUTINE SUVV1
 ! End Modifications
 !-------------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE PARDIM   , ONLY : JPMXLE
-USE YOMARG   , ONLY : NARGS    ,UVALH    ,UVBH
-USE YOMDIM   , ONLY : NFLEVG   ,NIOLEVG
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
-USE YOMCT0   , ONLY : LFPART2  ,LECMWF
-USE YOMGEM   , ONLY : YRVAB
-USE YOMVV1   , ONLY : VVP00    ,DVALH    ,DVBH
+USE YOMARG   , ONLY : NARGS, UVALH, UVBH
+USE YOMDIMV  , ONLY : NFLEVG, NIOLEVG
+USE YOMLUN   , ONLY : NULOUT, NULNAM, NULERR
+USE YOMCT0   , ONLY : LFPART2, LECMWF
+USE YOMVERT  , ONLY : YRVAB
+USE YOMVV1   , ONLY : VVP00, DVALH, DVBH
 USE YOMDYNCORE, ONLY: LDYNCORE, LVERTINI
 
 !-------------------------------------------------------------------------------
@@ -65,7 +64,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 NAMELIST /NAMVV0/ LLFORCE_READ
-#include "namvv1.h"
+#include "namvv1.nam.h"
 
 #include "abor1.intfb.h"
 #include "sudefo_vv1.intfb.h"

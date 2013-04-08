@@ -17,6 +17,9 @@ MODULE GEOMETRY_MOD
 USE PARKIND1, ONLY : JPIM, JPRB
 
 IMPLICIT NONE
+
+SAVE
+
 PRIVATE
 
 PUBLIC :: GEOMETRY, GEO_SET, GEO_SAVE, GEO_SETUP, GEO_CLONE, GEO_DELETE
@@ -78,21 +81,23 @@ END SUBROUTINE GEO_SAVE
 SUBROUTINE GEO_SETUP(SELF)
 
 USE YOMLUN,       ONLY : NULOUT
-USE YOMCT0,       ONLY : LOBS, NCONF
-USE YOMDIM,       ONLY : NSMAX, NDGLG, NTMAX, NDLON, NDGSAG, NDGENG, NDGSAH, NDGENH,&
+USE YOMCT0,       ONLY : NCONF !, LOBS
+USE YOMDIM,       ONLY : NSMAX, NDGLG, NDLON, NDGSAG, NDGENG, NDGSAH, NDGENH,&
  & NDGUXL, NDLUNG, NDLUXG, NDGUNG, NDGUXG,&
  & NDGSAL, NDGENL, NDSUR1, NDLSUR, NDGSUR, NSPEC2
 USE YOMLEG,       ONLY : YRCSGLEG
 USE YOMGEM,       ONLY : NLOENG, NGPTOT
 USE YOMGRIB,      ONLY : NGRBZ
-USE YOMOPH,        ONLY : CFNGSH
+USE YOMOPH,       ONLY : CFNGSH
 USE IOSTREAM_MIX, ONLY : INI_IOSTREAM, SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET, &
  & CLOSE_IOSTREAM, TYPE_IOSTREAM, TYPE_IOREQUEST, CLOSE_IOREQUEST
+USE YOMMP0,       ONLY : LSPLIT
 USE YOMMP,        ONLY : MY_REGION_NS, MY_REGION_EW, NFRSTLOFF ,&
  & NPTRFLOFF,MYFRSTACTLAT,MYLSTACTLAT,NSTA,NONL ,&
- & NPTRFRSTLAT,NFRSTLAT,NLSTLAT,LSPLIT
+ & NPTRFRSTLAT,NFRSTLAT,NLSTLAT
 USE EINT_MOD,     ONLY : YROB
 USE YOMHOOK,      ONLY : LHOOK, DR_HOOK
+USE INTDYN_MOD, ONLY : SUINTDYN
 
 !J hack- -------
   use yomcst_ifsaux, only : XRPI, XRA
@@ -127,9 +132,10 @@ END INTERFACE
 #include "sulega.intfb.h"
 #include "sugfl.intfb.h"
 #include "sugem2.intfb.h"
-#include "susc2a.intfb.h"
 #include "suvert.intfb.h"
 #include "suorog.intfb.h"
+#include "susta.intfb.h"
+#include "suvv1.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('GEOMETRY_MOD:GEO_SETUP',0,ZHOOK_HANDLE)
 
@@ -158,6 +164,10 @@ CALL SUDIM2
 WRITE(NULOUT,*) '------ Set up : array allocations ------',CLINE
 CALL SUALLO
 
+!*    Initialize vertical coordinate
+WRITE(NULOUT,*) '---- Set up vertical coordinate -------',CLINE
+CALL SUVV1
+
 !*    Initialize geometry (very first part), from su0yomb:379
 WRITE(NULOUT,*) '---- Set up geometry, part 1a -------',CLINE
 
@@ -168,7 +178,7 @@ CALL SUGEM_NAML()
 WRITE(NULOUT,*) '------ Initialize transform package --',CLINE
 CALL SETUP_TRANS(KSMAX=NSMAX,KDGL=NDGLG,KLOEN=NLOENG(1:NDGLG),&
  & LDSPLIT=LSPLIT,&
- & KTMAX=NTMAX,KRESOL=SELF%RESOL)
+ & KRESOL=SELF%RESOL)
   
 CALL SUGEM1A
 
@@ -176,7 +186,7 @@ CALL SUGEM1A
 !J WRITE(NULOUT,*) '------ Initialize transform package --',CLINE
 !J CALL SETUP_TRANS(KSMAX=NSMAX,KDGL=NDGLG,KLOEN=NLOENG(1:NDGLG),&
 !J  & LDSPLIT=LSPLIT,&
-!J  & KTMAX=NTMAX,KRESOL=SELF%RESOL)
+!J  & KRESOL=SELF%RESOL)
 
 ! Initialize distributed memory partitioning parameters, from su0yomb:415
 WRITE(NULOUT,*) '-- Set up distributed mem partition -',CLINE
@@ -189,6 +199,7 @@ CALL SULEGA
 !     Initialize Laplace space constants commons, from su0yomb:494
 WRITE(NULOUT,*) '---- Set up Laplace space constants -',CLINE
 CALL SULAP
+
 
 !*    Initialize geometry (first part), from su0yomb:498
 WRITE(NULOUT,*) '---- Set up vertical geometry -------',CLINE
@@ -204,8 +215,18 @@ WRITE(NULOUT,*) '---- Set up geometry, part 2 --------',CLINE
 CALL SUGEM2
 
 !*    Initialize buffers for gridpoint scanning, part 1, from su0yomb:542
-WRITE(NULOUT,*) '---- Set up gridpoint scanning, part A ----',CLINE
-CALL SUSC2A
+!WRITE(NULOUT,*) '---- Set up gridpoint scanning, part A ----',CLINE
+!CALL SUSC2A
+
+!*    Initialize some structures used in the adiabatic model or some GP.. routines
+!     Must be called before calling SUSTA and any routine calling GPHPRE.
+WRITE(NULOUT,*) '---- Set up some structures used in the adiabatic model -------',CLINE
+CALL SUINTDYN
+
+
+!*    Initialize standard atmosphere
+WRITE(NULOUT,*) '---- Set up standard atmosphere -----',CLINE
+CALL SUSTA
 
 !*    Initialize Dynamics, from su0yomb:569 (necessary for susc2b)
 CALL SUDYN(NULOUT)

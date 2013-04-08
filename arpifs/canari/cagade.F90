@@ -59,7 +59,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 
-#include "fcttim.h"
+#include "fcttim.func.h"
 
 !**------------------------------------------------------------------------
 !**   1.    Initialisations diverses.

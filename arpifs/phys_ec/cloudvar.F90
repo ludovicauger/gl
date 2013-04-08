@@ -102,7 +102,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fjfns.h"
 
 !DIR$ VFUNCTION EXPHF
-!#include "fcttre.h"
+!#include "fcttre.func.h"
 
 ! Master loop in Z.
 

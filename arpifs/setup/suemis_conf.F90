@@ -74,7 +74,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
-#include "namemis_conf.h"   
+#include "namemis_conf.nam.h"   
 
 !-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEMIS_CONF',0,ZHOOK_HANDLE)

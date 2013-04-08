@@ -1,3 +1,4 @@
+#ifdef ODB_API_SUPPORT
 #include <iostream>
 #include <string>
 #include "odbcapi.h"
@@ -18,3 +19,4 @@ main(int argc, char *argv[])
    sodb.create();
  }
 }
+#endif

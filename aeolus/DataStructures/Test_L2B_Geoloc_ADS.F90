@@ -18,6 +18,7 @@ program TestL2B_Geoloc_ADS
   !  13-Sep-2011 J. de Kloe  change counters for meas. and obs. to IntAus
   !  21-Feb-2012 J. de Kloe  completely rewritten
   !  21-Mar-2012 J. de Kloe  add forgotten call to CloseDirectBinaryFile
+  !  02-Nov-2012 J. de Kloe  remove unused use imports
   !
   !  #]
   !  #[ modules used
@@ -35,8 +36,7 @@ program TestL2B_Geoloc_ADS
        OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian
   USE EE_CFI_Datatypes, only: FAdoxy
   USE Logging, only: catch_error, Init_Logging
-  USE ErrorHandler, only: no_error,  error_deleting_file, &
-       error_opening_file
+  USE ErrorHandler, only: no_error !, error_deleting_file, error_opening_file
   USE c_support, only: get_filesize, remove_file
   !  #]
   !  #[ variables and parameters

@@ -57,7 +57,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !   ----------------------------------------------------------------
 
-#include "fctast.h"
+#include "fctast.func.h"
 
 !   ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPPSOLAN',0,ZHOOK_HANDLE)

@@ -3,9 +3,11 @@ SUBROUTINE SURFSEB   (KIDIA,KFDIA,KLON,KTILES,&
  & PALPHAL,PALPHAS,PSSRFL,PFRTI,PTSRF,&
  & PHLICE, & ! ENDUTRA 
  & PSLRFL,PTSKRAD,PEMIS,PASL,PBSL,PAQL,PBQL,&
+ & PTHKICE,PSNTICE,&
  !out
  & PJS,PJQ,PSSK,PTSK,PSSH,PSLH,PSTR,PG0,&
- & PSL,PQL)  
+ & PSL,PQL,&
+ & LNEMOLIMTHK)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
@@ -34,6 +36,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 !  REVISION HISTORY:
 !    J.F. Estrade *ECMWF* 03-10-01 move in surf vob
+!    Linus Magnusson   10-09-28 Sea-ice 
 
 !  INTERFACE: 
 
@@ -117,6 +120,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PBSL(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAQL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBQL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHLICE(:) ! ENDUTRA 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTHKICE(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNTICE(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PJS(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PJQ(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSSK(:,:) 
@@ -127,6 +132,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTR(:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PG0(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSL(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQL(:) 
+LOGICAL           ,INTENT(IN)    :: LNEMOLIMTHK 
 
 
 !     ------------------------------------------------------------------

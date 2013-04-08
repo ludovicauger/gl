@@ -32,11 +32,11 @@ SUBROUTINE GP_SSMI_INV
 !                                 precautions are needed here.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMVAR    ,ONLY : NUPTRA, MUPTRA
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMVAR   , ONLY : NUPTRA, MUPTRA
 USE YOMDB
-USE YOMMP    , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC
 USE YOMCT0   , ONLY : NPROC
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMNMEV  , ONLY : NR1EVENT
@@ -87,7 +87,7 @@ END INTERFACE
 
 #include "gp_ssmi_igp2obs.intfb.h"
 #include "gp_ssmi_gp2obs.intfb.h"
-#include "fcobs.h"
+#include "fcobs.func.h"
 #include "openmp_obs.h"
 
 IF (LHOOK) CALL DR_HOOK('GP_SSMI_INV',0,ZHOOK_HANDLE)

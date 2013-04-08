@@ -17,6 +17,7 @@ SET  $RADAR = 13;
 SET  $GBRAD = 14;
 SET  $LIDAR = 15;
 SET  $ALLSKY = 16;
+SET  $RAINGG = 17;
 
 // CMA codetypes (used to be in obschar.codetype@hdr) for $SATEM :
 
@@ -41,3 +42,10 @@ SET $lrad  = 251;
 SET synop_land = 11;
 SET synop_land_auto = 14;
 SET add_land_surface = 17;
+
+// Report types (various SYNOP rain gauge accumulations)
+SET synop_rg1h  = 39001;
+SET synop_rg3h  = 39002;
+SET synop_rg6h  = 39003;
+SET synop_rg12h = 39004;
+SET synop_rg24h = 39005;

@@ -102,6 +102,7 @@ module L2BC_DataStructure
   !  18-Apr-2012 J. de Kloe redefine SPH handling
   !  19-Apr-2012 J. de Kloe add handling of Obs_Type_undefined
   !  10-May-2012 J. de Kloe adapt L2C datasets to CM
+  !  06-Dec-2012 J. de Kloe fix 2 typos in AsciiWrite_L2BC_BRC_DataStruct
   !
   !  #]
   !  #[ modules used
@@ -1251,7 +1252,7 @@ contains
              call AsciiWrite_L2C_Mie_AssimPCD_ADS(&
                   L2BC%Mie_Assim_PCD_ADS(dsr),&
                   fileunit,&
-                  prefix=trim(prefix)//"%Mie_Assim_PCD_ADSS("//&
+                  prefix=trim(prefix)//"%Mie_Assim_PCD_ADS("//&
                   trim(adjustl(text_dsr))//")",&
                   error_flag=error_flag)
              IF(error_flag .ne. no_error) return
@@ -1280,7 +1281,7 @@ contains
           if ( (dsr .ge. 1) .or. (dsr .le. s) ) then
              call AsciiWrite_L2C_RaylAssimPCD_ADS(&
                   L2BC%Rayleigh_Assim_PCD_ADS(dsr), fileunit,&
-                  prefix=trim(prefix)//"%Rayleigh_Assim_PCD_ADSS("//&
+                  prefix=trim(prefix)//"%Rayleigh_Assim_PCD_ADS("//&
                   trim(adjustl(text_dsr))//")",&
                   error_flag=error_flag)
              IF(error_flag .ne. no_error) return

@@ -13,6 +13,7 @@ program Test_Working_DataStructure
   !   14-Dec-2011 J. de Kloe  adapted to rework of workingdata struct
   !   26-Jan-2012 J. de Kloe  adapted to rework of workingdata struct
   !   02-Feb-2012 J. de Kloe  adapted to rework of workingdata struct
+  !   02-Nov-2012 J. de Kloe  remove unused use imports
   !
   !  #]
   !  #[ modules used
@@ -25,7 +26,7 @@ program Test_Working_DataStructure
        AddMieProfileToGroup, AddMieWindResultToGroup, MieWindResultType, &
        RayleighProfileType, RayleighWindResultType, PrintMieGroupResults, &
        AddRaylProfileToGroup, AddRaylWindResultToGroup, PrintRaylGroupResults
-  USE ErrorHandler, only: no_error
+!  USE ErrorHandler, only: no_error
   USE Logging, only: catch_error
   !  #]
   !  #[ variables and parameters

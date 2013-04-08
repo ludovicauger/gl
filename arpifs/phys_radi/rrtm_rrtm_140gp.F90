@@ -59,19 +59,19 @@ SUBROUTINE RRTM_RRTM_140GP &
 !     JJMorcrette 20110613 flexible number of g-points
 !     P Bechtold 14/05/2012 replace ZHEATF by core constants RG*RDAY/RCPD
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE PARRRTM  , ONLY : JPBAND, JPXSEC, JPINPX
+USE YOERRTM  , ONLY : JPGPT   
+USE YOMCST   , ONLY : RG, RDAYI, RCPD
+USE YOMDIMV  , ONLY : NFLEVG
 
-USE PARRRTM   ,ONLY : JPBAND   ,JPXSEC   ,JPINPX
-USE YOERRTM   ,ONLY : JPGPT   
-USE YOMCST    ,ONLY : RG, RDAYI, RCPD
+IMPLICIT NONE
+
 !------------------------------Arguments--------------------------------
 
 ! Input arguments
 
-USE YOMDIM , ONLY : NFLEVG
-
-IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON! Number of atmospheres (longitudes) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV! Number of atmospheric layers 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA ! First atmosphere index

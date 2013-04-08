@@ -1,10 +1,10 @@
 #-------------------------------------------#
-#    makefile for the AuxClim_file)handling #
+#    makefile for the AuxClim_file_handling #
 #    module for the ADM L2B processor       #
 #                                           #
 #    Written by:  Jos de Kloe               #
 #    created:     26-Jul-2006               #
-#    last change: 19-Jul-2011               #
+#    last change: 15-Nov-2012               #
 #-------------------------------------------#
 
 # General settings and compiler options
@@ -122,7 +122,6 @@ again:
 #--------------------------------------------------------------------
 .PHONY : clean
 clean:
-	$(RM) $(RMFLAGS) AE_TEST_AUX_CL*
 	$(RM) $(RMFLAGS) *.mod
 	$(RM) $(RMFLAGS) *.o
 	$(RM) $(RMFLAGS) *~

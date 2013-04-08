@@ -123,7 +123,7 @@ REAL(KIND=JPRB) :: ZTC,ZEW,ZEPS,ZDELTH_C3,ZRIFTKE,ZPHI3TKE,ZMLSCPE
 REAL(KIND=JPRB) :: ZTY,ZCPDTY,ZTH,ZTHI,ZIT
 !---------------------------------------------------------------
 
-#include "fcttrm.h"
+#include "fcttrm.func.h"
 !---------------------------------------------------------------
 
 

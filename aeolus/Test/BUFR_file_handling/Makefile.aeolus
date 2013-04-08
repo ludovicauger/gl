@@ -1,19 +1,23 @@
-#--------------------------------------------------------------#
-#    makefile to run the tests on the L1B_ee2bufr              #
-#    module for the ADM L2B processor                          #
-#                                                              #
-#    Written by:  Jos de Kloe/David Tan/Michael Rohn           #
-#    created:     07-Dec-2005                                  #
-#                                                              #
-# Modifications:                                               #
-# J. de Kloe  17-Mar-2011 moved to new L1B v5.07 fileformat    #
-#                         and completely reorganised           #
-# J. de Kloe  10-Nov-2011 cleanup, and change L1B filenames    #
-# J. de Kloe  22-Mar-2012 split stdoutput from our own fortran #
-#                         from stdout produced by the fortran  #
-#                         inside the BUFR library              #
-#                                                              #
-#--------------------------------------------------------------#
+#----------------------------------------------------------------------#
+#    makefile to run the tests on the L1B_ee2bufr                      #
+#    module for the ADM L2B processor                                  #
+#                                                                      #
+#    Written by:  Jos de Kloe/David Tan/Michael Rohn                   #
+#    created:     07-Dec-2005                                          #
+#                                                                      #
+# Modifications:                                                       #
+# J. de Kloe  17-Mar-2011 moved to new L1B v5.07 fileformat            #
+#                         and completely reorganised                   #
+# J. de Kloe  10-Nov-2011 cleanup, and change L1B filenames            #
+# J. de Kloe  22-Mar-2012 split stdoutput from our own fortran         #
+#                         from stdout produced by the fortran          #
+#                         inside the BUFR library                      #
+# J. de Kloe  24-Aug-2012 adapted to new L1B filename for test C       #
+# J. de Kloe  07-Dec-2012 adapt to run on older unix machines,         #
+#                         following NEC modification suggested         #
+#                         by C.Payan 11-Sep-2012                       #
+#                                                                      #
+#----------------------------------------------------------------------#
 
 # implemented tests:
 # run the L1B_ee2bufr program with these input test datasets:
@@ -32,20 +36,15 @@ include ../../Systemsettings
 # REMARK: This is bash/sh syntax and will not 
 #         work properly/as expected in a makefile!
 # set path for BUFR tables
-#export BUFR_TABLES=../$(BUFR_TABLE_DIR)/
-# note: NEC-SX sh needs export in 2 steps:
-# BUFR_TABLES=../$(BUFR_TABLE_DIR)/ ;export BUFR_TABLES
-#
-# In stead, this command needs to be issued again in each sub-shell 
-# that is invoked below.
+#export $(BUFR_TABLES)
+
+BUFR_TABLES = ../$(BUFR_TABLE_DIR)/
 
 # bash is not available on all UNIX platforms
 #SHELL = bash
 # sh is the default used when no shell is specified, and should
 # do the trick for us.
 #SHELL = sh
-
-# COMPATIBILITYFLAG = -AllowOldL1Bfiles
 
 #-------------------------------------------#
 
@@ -55,6 +54,13 @@ include  ../../Makeoptions
 # this causes the BUFR library to write all stdoutput to 
 # a file named fort.12
 STDOUT_FILEUNIT = 12
+
+# ***NOTE***:
+# "true" shell sh needs export in 2 steps,  only bash allows this in 1 command.
+# make does not allow this in the heading, so it has to be redone for
+# every sub-shell. Therefore combine the commands into a shorter
+# variable for convenience.
+DEFINE_ENVIRONMENT = BUFR_TABLES=../$(BUFR_TABLE_DIR)/;export BUFR_TABLES;STD_OUT=$(STDOUT_FILEUNIT);export STD_OUT
 
 # directory in which the module to be tested can be found
 TESTINGDIR  = ../../BUFR_file_handling/
@@ -92,7 +98,7 @@ BUFRFILE_B = $(DATAFILE_B).B.BUFR
 
 # case C: N=30, NumBRC=104 (from the L1B installtest)
 DATADIR_C  = ../../input_data/l1b_current_install_test_file/
-DATAFILE_C = AE_TEST_ALD_U_N_1B_20071002T002412059_001236000_000005_0001
+DATAFILE_C = AE_TEST_ALD_U_N_1B_20071002T002412059_003360000_000005_0001
 DATAFILE_C_DBL = $(DATAFILE_C).DBL
 DATAFILE_C_HDR = $(DATAFILE_C).HDR
 BUFRFILE_C = $(DATAFILE_C).C.BUFR
@@ -294,12 +300,11 @@ $(TEST_TESTWRAPPER): $(TESTOUTPUT_TESTWRAPPER) $(STDOUT_TESTWRAPPER)
 $(TESTOUTPUT_NF_ENC_EE2BUFR) $(STDOUT_NF_ENC_EE2BUFR): $(EXECUTABLE_ENC_EE2BUFR)
 	@echo "==>an error is expected at this position"
 	@echo executing ./$(EXECUTABLE_ENC_EE2BUFR)
-	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/; \
-          export STD_OUT=$(STDOUT_FILEUNIT); \
+	@-$(DEFINE_ENVIRONMENT); \
           ./$(EXECUTABLE_ENC_EE2BUFR) > $(TESTOUTPUT_NF_ENC_EE2BUFR).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT_NF_ENC_EE2BUFR).tmp \
                                     $(TESTOUTPUT_NF_ENC_EE2BUFR) > /dev/null
-	@-touch mv fort.$(STDOUT_FILEUNIT)
+	@-touch fort.$(STDOUT_FILEUNIT)
 	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_NF_ENC_EE2BUFR) 
 
 # NOTE: (this is probably obsolete now, but keeping this doesn't hurt)
@@ -317,15 +322,14 @@ $(TESTOUTPUT_A_ENC_EE2BUFR) $(BUFRFILE_A) \
 	@$(LN) $(LNFLAGS) $(DATADIR_A)$(DATAFILE_A_DBL) $(DATAFILE_A_DBL)
 	@$(LN) $(LNFLAGS) $(DATADIR_A)$(DATAFILE_A_HDR) $(DATAFILE_A_HDR)
 	@echo executing command: ./$(EXECUTABLE_ENC_EE2BUFR) $(DATAFILE_A)
-	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/; \
-          export STD_OUT=$(STDOUT_FILEUNIT); \
+	@-$(DEFINE_ENVIRONMENT); \
           ./$(EXECUTABLE_ENC_EE2BUFR) $(DATAFILE_A) > \
           $(TESTOUTPUT_A_ENC_EE2BUFR).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT_A_ENC_EE2BUFR).tmp \
                                     $(TESTOUTPUT_A_ENC_EE2BUFR) > /dev/null
 	@mv $(DATAFILE_A).BUFR $(BUFRFILE_A)
 	@$(RM) $(RMFLAGS) $(DATAFILE_A_DBL) $(DATAFILE_A_HDR)
-	@-touch mv fort.$(STDOUT_FILEUNIT)
+	@-touch fort.$(STDOUT_FILEUNIT)
 	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_A_ENC_EE2BUFR) 
 
 # --- test ENcoding for test case B
@@ -336,15 +340,14 @@ $(TESTOUTPUT_B_ENC_EE2BUFR) $(BUFRFILE_B) \
 	@$(LN) $(LNFLAGS) $(DATADIR_B)$(DATAFILE_B_DBL) $(DATAFILE_B_DBL)
 	@$(LN) $(LNFLAGS) $(DATADIR_B)$(DATAFILE_B_HDR) $(DATAFILE_B_HDR)
 	@echo executing command: ./$(EXECUTABLE_ENC_EE2BUFR) $(DATAFILE_B)
-	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/; \
-          export STD_OUT=$(STDOUT_FILEUNIT); \
+	@-$(DEFINE_ENVIRONMENT); \
           ./$(EXECUTABLE_ENC_EE2BUFR) $(DATAFILE_B) > \
           $(TESTOUTPUT_B_ENC_EE2BUFR).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT_B_ENC_EE2BUFR).tmp \
                                     $(TESTOUTPUT_B_ENC_EE2BUFR) > /dev/null
 	@mv $(DATAFILE_B).BUFR $(BUFRFILE_B)
 	@$(RM) $(RMFLAGS) $(DATAFILE_B_DBL) $(DATAFILE_B_HDR)
-	@-touch mv fort.$(STDOUT_FILEUNIT)
+	@-touch fort.$(STDOUT_FILEUNIT)
 	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_B_ENC_EE2BUFR) 
 
 # --- test ENcoding for test case C
@@ -355,27 +358,25 @@ $(TESTOUTPUT_C_ENC_EE2BUFR) $(BUFRFILE_C) \
 	@$(LN) $(LNFLAGS) $(DATADIR_C)$(DATAFILE_C_DBL) $(DATAFILE_C_DBL)
 	@$(LN) $(LNFLAGS) $(DATADIR_C)$(DATAFILE_C_HDR) $(DATAFILE_C_HDR)
 	@echo executing command: ./$(EXECUTABLE_ENC_EE2BUFR) $(DATAFILE_C)
-	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/; \
-          export STD_OUT=$(STDOUT_FILEUNIT); \
+	@-$(DEFINE_ENVIRONMENT); \
           ./$(EXECUTABLE_ENC_EE2BUFR) $(DATAFILE_C) > \
           $(TESTOUTPUT_C_ENC_EE2BUFR).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT_C_ENC_EE2BUFR).tmp \
                                     $(TESTOUTPUT_C_ENC_EE2BUFR) > /dev/null
 	@mv $(DATAFILE_C).BUFR $(BUFRFILE_C)
 	@$(RM) $(RMFLAGS) $(DATAFILE_C_DBL) $(DATAFILE_C_HDR)
-	@-touch mv fort.$(STDOUT_FILEUNIT)
+	@-touch fort.$(STDOUT_FILEUNIT)
 	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_C_ENC_EE2BUFR) 
 
 # --- test DEcoding; robustness test without input file
 $(TESTOUTPUT_NF_DEC_PRINT) $(STDOUT_NF_DEC_PRINT): $(EXECUTABLE_DEC_PRINT)
 	@echo executing command: ./$(EXECUTABLE_DEC_PRINT) nonexistingfile 1 1
-	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/; \
-          export STD_OUT=$(STDOUT_FILEUNIT); \
+	@-$(DEFINE_ENVIRONMENT); \
           ./$(EXECUTABLE_DEC_PRINT) nonexistingfile 1 1 > \
           $(TESTOUTPUT_NF_DEC_PRINT).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT_NF_DEC_PRINT).tmp \
                                     $(TESTOUTPUT_NF_DEC_PRINT) > /dev/null
-	@-touch mv fort.$(STDOUT_FILEUNIT)
+	@-touch fort.$(STDOUT_FILEUNIT)
 	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_NF_DEC_PRINT) 
 
 # --- test DEcoding for test case A
@@ -383,14 +384,13 @@ $(TESTOUTPUT_A_DEC_PRINT) \
    $(STDOUT_A_DEC_PRINT): $(EXECUTABLE_DEC_PRINT) $(BUFRFILE_A)
 	@-$(LN) $(LNFLAGS) $(BUFRFILE_A) $(DATAFILE_A).BUFR
 	@echo executing command: ./$(EXECUTABLE_DEC_PRINT) $(DATAFILE_A) 1 1
-	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/; \
-          export STD_OUT=$(STDOUT_FILEUNIT); \
+	@-$(DEFINE_ENVIRONMENT); \
           ./$(EXECUTABLE_DEC_PRINT) $(DATAFILE_A) 1 1 > \
           $(TESTOUTPUT_A_DEC_PRINT).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT_A_DEC_PRINT).tmp \
                                     $(TESTOUTPUT_A_DEC_PRINT) > /dev/null
 	@$(RM) $(RMFLAGS) $(DATAFILE_A).BUFR
-	@-touch mv fort.$(STDOUT_FILEUNIT)
+	@-touch fort.$(STDOUT_FILEUNIT)
 	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_A_DEC_PRINT) 
 
 # --- test DEcoding for test case B
@@ -398,14 +398,13 @@ $(TESTOUTPUT_B_DEC_PRINT) \
    $(STDOUT_B_DEC_PRINT) : $(EXECUTABLE_DEC_PRINT) $(BUFRFILE_B)
 	@-$(LN) $(LNFLAGS) $(BUFRFILE_B) $(DATAFILE_B).BUFR
 	@echo executing command: ./$(EXECUTABLE_DEC_PRINT) $(DATAFILE_B) 1 1
-	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/; \
-          export STD_OUT=$(STDOUT_FILEUNIT); \
+	@-$(DEFINE_ENVIRONMENT); \
           ./$(EXECUTABLE_DEC_PRINT) $(DATAFILE_B) 1 1 > \
           $(TESTOUTPUT_B_DEC_PRINT).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT_B_DEC_PRINT).tmp \
                                     $(TESTOUTPUT_B_DEC_PRINT) > /dev/null
 	@$(RM) $(RMFLAGS) $(DATAFILE_B).BUFR
-	@-touch mv fort.$(STDOUT_FILEUNIT)
+	@-touch fort.$(STDOUT_FILEUNIT)
 	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_B_DEC_PRINT) 
 
 # --- test DEcoding for test case C
@@ -413,26 +412,24 @@ $(TESTOUTPUT_C_DEC_PRINT) \
    $(STDOUT_C_DEC_PRINT) : $(EXECUTABLE_DEC_PRINT) $(BUFRFILE_C)
 	@-$(LN) $(LNFLAGS) $(BUFRFILE_C) $(DATAFILE_C).BUFR
 	@echo executing command: ./$(EXECUTABLE_DEC_PRINT) $(DATAFILE_C) 1 1
-	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/; \
-          export STD_OUT=$(STDOUT_FILEUNIT); \
+	@-$(DEFINE_ENVIRONMENT); \
           ./$(EXECUTABLE_DEC_PRINT) $(DATAFILE_C) 1 1 > \
           $(TESTOUTPUT_C_DEC_PRINT).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT_C_DEC_PRINT).tmp \
                                     $(TESTOUTPUT_C_DEC_PRINT) > /dev/null
 	@$(RM) $(RMFLAGS) $(DATAFILE_C).BUFR
-	@-touch mv fort.$(STDOUT_FILEUNIT)
+	@-touch fort.$(STDOUT_FILEUNIT)
 	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_C_DEC_PRINT) 
 
 # --- test converting BUFR 2 EE; robustness test without input file
 $(TESTOUTPUT_NF_DEC_BUFR2EE) \
    $(STDOUT_NF_DEC_BUFR2EE) : $(EXECUTABLE_DEC_BUFR2EE)
 	@echo executing command: ./$(EXECUTABLE_DEC_BUFR2EE) $(DATAFILE_F)
-	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/; \
-          export STD_OUT=$(STDOUT_FILEUNIT); \
+	@-$(DEFINE_ENVIRONMENT); \
           ./$(EXECUTABLE_DEC_BUFR2EE) > $(TESTOUTPUT_NF_DEC_BUFR2EE).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT_NF_DEC_BUFR2EE).tmp \
                                     $(TESTOUTPUT_NF_DEC_BUFR2EE) > /dev/null
-	@-touch mv fort.$(STDOUT_FILEUNIT)
+	@-touch fort.$(STDOUT_FILEUNIT)
 	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_NF_DEC_BUFR2EE) 
 
 # --- test converting BUFR 2 EE for test case A
@@ -440,14 +437,13 @@ $(TESTOUTPUT_A_DEC_BUFR2EE) \
    $(STDOUT_A_DEC_BUFR2EE) : $(EXECUTABLE_DEC_BUFR2EE) $(BUFRFILE_A)
 	@-$(LN) $(LNFLAGS) $(BUFRFILE_A) $(DATAFILE_A).BUFR
 	@echo executing command: ./$(EXECUTABLE_DEC_BUFR2EE) $(DATAFILE_A)
-	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/; \
-          export STD_OUT=$(STDOUT_FILEUNIT); \
+	@-$(DEFINE_ENVIRONMENT); \
           ./$(EXECUTABLE_DEC_BUFR2EE) $(DATAFILE_A) > \
           $(TESTOUTPUT_A_DEC_BUFR2EE).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT_A_DEC_BUFR2EE).tmp \
                                     $(TESTOUTPUT_A_DEC_BUFR2EE) > /dev/null
 	@$(RM) $(RMFLAGS) $(DATAFILE_A).BUFR
-	@-touch mv fort.$(STDOUT_FILEUNIT)
+	@-touch fort.$(STDOUT_FILEUNIT)
 	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_A_DEC_BUFR2EE) 
 
 # --- test converting BUFR 2 EE for test case B
@@ -455,14 +451,13 @@ $(TESTOUTPUT_B_DEC_BUFR2EE) \
    $(STDOUT_B_DEC_BUFR2EE) : $(EXECUTABLE_DEC_BUFR2EE) $(BUFRFILE_B)
 	@-$(LN) $(LNFLAGS) $(BUFRFILE_B) $(DATAFILE_B).BUFR
 	@echo executing command: ./$(EXECUTABLE_DEC_BUFR2EE) $(DATAFILE_B)
-	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
-          export STD_OUT=$(STDOUT_FILEUNIT); \
+	@-$(DEFINE_ENVIRONMENT); \
           ./$(EXECUTABLE_DEC_BUFR2EE) $(DATAFILE_B) > \
           $(TESTOUTPUT_B_DEC_BUFR2EE).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT_B_DEC_BUFR2EE).tmp \
                                     $(TESTOUTPUT_B_DEC_BUFR2EE) > /dev/null
 	@$(RM) $(RMFLAGS) $(DATAFILE_B).BUFR
-	@-touch mv fort.$(STDOUT_FILEUNIT)
+	@-touch fort.$(STDOUT_FILEUNIT)
 	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_B_DEC_BUFR2EE) 
 
 # --- test converting BUFR 2 EE for test case C
@@ -470,14 +465,13 @@ $(TESTOUTPUT_C_DEC_BUFR2EE) \
    $(STDOUT_C_DEC_BUFR2EE) : $(EXECUTABLE_DEC_BUFR2EE) $(BUFRFILE_C)
 	@-$(LN) $(LNFLAGS) $(BUFRFILE_C) $(DATAFILE_C).BUFR
 	@echo executing command: ./$(EXECUTABLE_DEC_BUFR2EE) $(DATAFILE_C)
-	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/; \
-          export STD_OUT=$(STDOUT_FILEUNIT); \
+	@-$(DEFINE_ENVIRONMENT); \
           ./$(EXECUTABLE_DEC_BUFR2EE) $(DATAFILE_C) > \
           $(TESTOUTPUT_C_DEC_BUFR2EE).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT_C_DEC_BUFR2EE).tmp \
                                     $(TESTOUTPUT_C_DEC_BUFR2EE) > /dev/null
 	@$(RM) $(RMFLAGS) $(DATAFILE_C).BUFR
-	@-touch mv fort.$(STDOUT_FILEUNIT)
+	@-touch fort.$(STDOUT_FILEUNIT)
 	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_C_DEC_BUFR2EE) 
 
 # --- test the bufr wrapper module
@@ -487,12 +481,11 @@ $(TESTOUTPUT_C_DEC_BUFR2EE) \
 $(TESTOUTPUT_TESTWRAPPER) \
    $(STDOUT_TESTWRAPPER) : $(EXECUTABLE_TESTWRAPPER) $(BUFRFILE_TESTWRAPPER)
 	@echo executing command: ./$(EXECUTABLE_TESTWRAPPER)
-	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/; \
-          export STD_OUT=$(STDOUT_FILEUNIT); \
+	@-$(DEFINE_ENVIRONMENT); \
           ./$(EXECUTABLE_TESTWRAPPER) > $(TESTOUTPUT_TESTWRAPPER).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT_TESTWRAPPER).tmp \
                                     $(TESTOUTPUT_TESTWRAPPER) > /dev/null
-	@-touch mv fort.$(STDOUT_FILEUNIT)
+	@-touch fort.$(STDOUT_FILEUNIT)
 	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_TESTWRAPPER) 
 
 #--------------------------------------------------------------------

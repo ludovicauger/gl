@@ -50,10 +50,10 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM), intent(in)       :: log_io, nml_in
 character*(*), intent(in) :: whatlist
 
-#include "nam_stdin.h"
-#include "nam_sort.h"
-#include "nam_matchup.h"
-#include "nam_wt.h"
+#include "nam_stdin.nam.h"
+#include "nam_sort.nam.h"
+#include "nam_matchup.nam.h"
+#include "nam_wt.nam.h"
 
 ! === END OF INTERFACE BLOCK ===
 INTERFACE

@@ -7,27 +7,45 @@ use yomhook,    only : lhook, dr_hook
 USE GOM_MOD, ONLY : TYPE_GOM
 !---------USE for rd_obs_boxes---------
 USE YOMDIMO,  ONLY : NACTIM, NOBNTVBP, NOBTOVBP
-USE YOMCT0,   ONLY : NPROC
+USE YOMCT0,   ONLY : NPROC, NCONF
 !---------USE for sugoms---------
-USE YOMCT0,   ONLY : NCONF
 USE YOMVAR,   ONLY : LAEOLUSAMD
 !---------USE for suobb and suobb_tlad---------
 USE YOMOBS,   ONLY : NOBSHOR
+USE YOMDB
+
 !--------------------------------
 
 TYPE(TYPE_GOM), INTENT(INOUT) :: GOM
+INTEGER(KIND=JPIM) :: IRET,INFO(1)
+REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+INTERFACE
+#include "getdb.h"
+#include "putdb.h"
+#include "abortdb.h"
+END INTERFACE
 
 #include "rd_obs_boxes.intfb.h"
 #include "suobsaddr.intfb.h"
 #include "sugoms.intfb.h"
+#include "openmp_obs.h"
 
 IF (LHOOK) CALL DR_HOOK('GOM_SETUP',0,ZHOOK_HANDLE)
 
 !yt write(0,*)'GREPYT: entering GOM_SETUP'
 
+CALL GETDB('TIME_INFO', 0, IRET, INFO, 0, ZINFO,0,&
+ & -1, -1, -1, -1, -1, -1)
+
+write(0,*)'IRET=',IRET,MDB_numtsl_AT_desc,ROBDDR(1,1:)
+NACTIM=ROBDDR(1,5)
+write(0,*)'NACTIM=',NACTIM
+
+CALL PUTDB('TIME_INFO', 0, IRET, INFO, 0, ZINFO, 0)
+
 !---------RD_OBS_BOXES Section--------------
-NACTIM=13                  ! set in obadat in IFS
 IF(.NOT.ALLOCATED(NOBNTVBP)) allocate(NOBNTVBP(NPROC))  ! allocated in sudimo in IFS
 IF(.NOT.ALLOCATED(NOBTOVBP)) allocate(NOBTOVBP(NPROC))  ! allocated in sudimo in IFS
 !YT  LTOVSCV=.true.             ! set =T in suvar for NCONF=1 in IFS

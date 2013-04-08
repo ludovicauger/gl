@@ -15,9 +15,8 @@ SUBROUTINE CANCER
 !   A.Geer        27-Jul-2012 New GOMs
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE PARDIMO  , ONLY : JPNOTP
 USE PARCMA   , ONLY : JPMXVAR
 USE YOMDIMO  , ONLY : NOBTOT
@@ -27,7 +26,7 @@ USE YOMDB
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSYRCD   ,NRADOH
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMMP    , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC
 USE YOMCST   , ONLY : RG
 USE QALBAR   , ONLY : LRESCPL  ,NRESECR
 USE QALORI   , ONLY : QCAOBS
@@ -67,8 +66,8 @@ REAL(KIND=JPRB) :: ZALT, ZCORVE, ZDEN2, ZEPS, ZKZ, ZLAT, ZPRB, ZPRES, &
  & ZPRESB, ZPRH, ZPRM(1), ZRES, ZRG, ZSIGG, ZSIGO, ZALTDIF, ZINFO(1), ZOROG(1), ZLSM(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "qastat.h"
-#include "qabitu.h"
+#include "qastat.func.h"
+#include "qabitu.func.h"
 
 INTERFACE
 #include "getdb.h"

@@ -1,7 +1,7 @@
 cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 c     Hans Hersbach, ECMWF March 2010
 c
-      module datstat
+      module datstat_scat
       implicit none
 
       type dstat
@@ -10,10 +10,10 @@ c
         real      :: xm,xs,xms(2),xmod=-1.0
       end type dstat
 
-      end module datstat
+      end module datstat_scat
 cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       subroutine reset_stat(d,rvind)
-      use datstat
+      use datstat_scat
       implicit none
 
       type (dstat) :: d
@@ -29,7 +29,7 @@ cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       end
 cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
       subroutine update_stat(d,x)
-      use datstat
+      use datstat_scat
       implicit none
 
       type (dstat) :: d

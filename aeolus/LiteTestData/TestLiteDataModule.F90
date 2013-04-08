@@ -16,6 +16,7 @@ program TestLiteDataModule
   !     01-Dec-2011 J. de Kloe   adapted to changes in workingdata
   !     04-Jan-2012 J. de Kloe   adapted to changes in workingdata
   !     26-Jan-2012 J. de Kloe   adapted to changes in workingdata
+  !     02-Nov-2012 J. de Kloe   remove unused use imports
   !
   !  #]
   !  #[ Modules used:
@@ -26,11 +27,12 @@ program TestLiteDataModule
   ! a routine to define the globally used L2B data struct
   USE Working_DataStructure, only: WorkingDataType, &
        InitWorkingData, DeleteWorkingData, AllocateMeasLevelData
-  USE EE_CFI_Datatypes, only: IntAus, maxlen_datetime_kvt,construct_kvt_datetime
+  USE EE_CFI_Datatypes, only: maxlen_datetime_kvt,construct_kvt_datetime
+  !                           IntAus, 
   ! support modules
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
+!  USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
   USE numerics, only: r8_
-  USE ErrorHandler, only: no_error, error_allocate
+  USE ErrorHandler, only: no_error !, error_allocate
   USE logging, only: program_abort
   USE AeolusConstants, only: N_range_gates
 

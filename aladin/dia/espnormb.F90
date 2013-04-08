@@ -53,7 +53,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NSPECG   ,NSPEC2   ,NUMP
 USE YOMLAP   , ONLY : MYMS
-USE YEMLAP   , ONLY : NESM0    ,NPME
+USE YEMLAP   , ONLY : YRLEP
 USE YEMDIM   , ONLY : NISNAX
 
 !     ------------------------------------------------------------------
@@ -98,8 +98,8 @@ DO JNML=1,NUMP
   DO JLEV=1,KLEV
     PSM(JLEV,JNML)=0.0_JPRB
     DO JN = 0, NISNAX(IM)
-      ISP  = NESM0(IM) + (JN)*4
-      ISPE = NPME (IM) + (JN)
+      ISP  = YRLEP%NESM0(IM) + (JN)*4
+      ISPE = YRLEP%NPME (IM) + (JN)
       PSM(JLEV,JNML) = PSM(JLEV,JNML)&
        & + PMET(ISPE) *&
        & ( PX(JLEV,ISP  )**2 + PX(JLEV,ISP+1)**2 +&

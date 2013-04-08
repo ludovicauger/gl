@@ -136,7 +136,7 @@ REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 !#include "cuadjtq.intfb.h"
 
 !DIR$ VFUNCTION EXPHF
-#include "fcttre.h"
+#include "fcttre.func.h"
 
 
 

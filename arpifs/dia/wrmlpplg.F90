@@ -43,7 +43,7 @@ SUBROUTINE WRMLPPLG
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMMP    , ONLY : NOUTTYPE 
+USE YOMMP0   , ONLY : NOUTTYPE 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF, LOBSC1   
 USE YOMDIM   , ONLY : NPROMA   
@@ -76,7 +76,7 @@ TYPE(TYPE_SFL_COMM) :: YLCOM
 REAL(KIND=JPRB) :: ZD1, ZD2, ZD3, ZD4, ZSCALE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcttim.h"
+#include "fcttim.func.h"
 
 #include "prepfdb.intfb.h"
 #include "wrbudg.intfb.h"

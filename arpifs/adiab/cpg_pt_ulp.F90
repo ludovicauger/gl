@@ -50,12 +50,13 @@ SUBROUTINE CPG_PT_ULP( KSTART, KPROF,LDGET,KFLDN,KFLDX,  &
 !     --------------
 ! -----------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPIM, JPRB
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 USE YOM_YGFL , ONLY : YGFL, YGFLC, YCPF
 USE YOMCT0   , ONLY : LNHDYN
-USE YOMDIM   , ONLY : NPROMA, NFLEVG
-USE YOMGMV   , ONLY : YT9,NDIMGMV,NDIMGMVS
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMGMV   , ONLY : YT9, NDIMGMV, NDIMGMVS
 
 ! -----------------------------------------------------------------------------
 

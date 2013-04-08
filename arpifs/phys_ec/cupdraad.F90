@@ -118,7 +118,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RETV,   RD,     RG,   RCPD,&
                     & RLVTT,  RLSTT,  RTT  
-USE YOECUMF2 , ONLY : ENTRPEN2, NJKT22
+USE YOECUMF2 , ONLY : ENTRPEN2, NJKT22, ENTSTPC12, ENTSTPC22
 USE YOECLDP  , ONLY : RLMIN
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
@@ -218,8 +218,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cuadjtqsad.intfb.h"
 
 !DIR$ VFUNCTION EXPHF
-#include "fcttre.h"
-#include "fcttread.h"
+#include "fcttre.func.h"
+#include "fcttread.func.h"
 
 !----------------------------------------------------------------------
 !     0.           INITIALIZE CONSTANTS AND FIELDS
@@ -265,7 +265,7 @@ DO JK=K_JKSTART,JKT2,-1
       JOK(JK)=JOK(JK)+1
       ZDZ5(JL,JK)= (PGEOH5(JL,JK) - PGEOH5(JL,JK+1))*ZRG
       IF (K_JKSTART == KLEV-1) THEN
-        ZEPS5(JL,JK) =  0.55_JPRB/(PGEO5(JL,JK)*ZRG + ZDZ5(JL,JK)) + 1.E-04_JPRB
+        ZEPS5(JL,JK) =  ENTSTPC12/(PGEO5(JL,JK)*ZRG + ZDZ5(JL,JK)) + ENTSTPC22
         ZMIX5(JL,JK)= 0.5_JPRB*ZDZ5(JL,JK)*ZEPS5(JL,JK)
         ZDMIX5(JL,JK)= 1.0_JPRB/(1.0_JPRB+ZMIX5(JL,JK))
         ZQF5(JL,JK) = (PQENH5(JL,JK+1) + PQENH5(JL,JK))*0.5_JPRB
@@ -755,7 +755,7 @@ DO JK=JKT2,K_JKSTART
           ZDZ(JL)=ZDZ(JL)+ZMIX(JL)*0.5_JPRB*ZEPS5(JL,JK)
           ZMIX(JL)=0.0_JPRB
  
-          ZFACT1=0.55_JPRB/(PGEO5(JL,JK)*ZRG+ZDZ5(JL,JK))**2
+          ZFACT1=ENTSTPC12/(PGEO5(JL,JK)*ZRG+ZDZ5(JL,JK))**2
           PGEO(JL,JK)=PGEO(JL,JK)-ZEPS*ZRG*ZFACT1
           ZDZ(JL)    =ZDZ(JL)    -ZEPS*ZFACT1
           ZEPS=0.0_JPRB

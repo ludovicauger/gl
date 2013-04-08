@@ -20,7 +20,8 @@ SUBROUTINE JBCHVARAD (PSPT,PGP3)
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NFLEVL, NSPEC2, NFLEVG, NPROMA, NGPBLKS
+USE YOMDIM   , ONLY : NSPEC2, NPROMA, NGPBLKS
+USE YOMDIMV  , ONLY : NFLEVL, NFLEVG
 USE YOMCT0   , ONLY : LELAM
 USE YOMCST   , ONLY : RV, RCPV, RETV, RCW, RCS, RLVTT, RLSTT, RTT, RALPW, RBETW, &
  & RGAMW, RALPS, RBETS, RGAMS, RALPD, RBETD, RGAMD
@@ -30,7 +31,7 @@ USE YOETHF   , ONLY : R2ES, R3LES, R3IES, R4LES, R4IES, R5LES, R5IES, R5ALVCP, &
  & R5ALSCP, RALVDCP, RALSDCP, RTWAT, RTICE, RTICECU, RTWAT_RTICE_R, RTWAT_RTICECU_R  
 USE YOM_YGFL , ONLY : YGFL, YQ, YO3
 USE YOMGRIB  , ONLY : NGRBQ, NGRBO3, NGRBT
-USE YOMMP,     ONLY : NBSETLEV
+USE YOMMP    , ONLY : NBSETLEV
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMGMV5  , ONLY : YT5
 USE TRAJECTORY_MOD, ONLY: GET_TRAJ_GRID
@@ -59,9 +60,9 @@ INTERFACE
 #include "dir_transad.h"
 #include "inv_transad.h"
 END INTERFACE
-#include "fcttre.h"
-#include "fcttrm.h"
-#include "fjbchvar.h"
+#include "fcttre.func.h"
+#include "fcttrm.func.h"
+#include "fjbchvar.func.h"
 #include "abor1.intfb.h"
 #include "pregprh.intfb.h"
 ! -------------------------------------------------------------------

@@ -42,17 +42,19 @@ SUBROUTINE HRADP_ML_AD(KDLEN,KLEN,KSET,&
 !     J. Hague    21-Mar-2011: YDGOM Derived type added
 !     V. Guidard  20110824 : Enable AD without model O3 for MF
 !     A. Geer     28-May-2012 : GOM rewrite
+!     Antje Inness   Jan 2013 : Introduce option to use MACC ozone in RTTOV
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE GOM_MOD  , ONLY : TYPE_GOM, GID, GOM_IS_INTERPOLATED
 USE YOMCT0   , ONLY : LECMWF
-USE YOMDIM   , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMSATS  , ONLY : SATGRP_TABLE, TOVSCVX
 USE YOMVAR   , ONLY : LTOVSCV, LCLDSINK
 USE YOMCOCTP , ONLY : NGTHRB   
 USE YOMOBSET , ONLY : MTYPOB
+USE YOM_YGFL , ONLY : NGRG,YGRG
 USE YOMDB
 
 IMPLICIT NONE
@@ -72,14 +74,14 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS5_REF(KDLEN)
 TYPE(TYPE_GOM)    ,INTENT(INOUT) :: YDGOM
 
 INTEGER(KIND=JPIM) :: ICDTYP_TOVS,IGRP,IOBSTYPE
-INTEGER(KIND=JPIM) :: JOBS
+INTEGER(KIND=JPIM) :: JOBS,JGRG,IND_GO3
 INTEGER(KIND=JPIM) :: ITOV
 LOGICAL :: LLFAIL,LLRAD1C
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 
@@ -94,6 +96,13 @@ ICDTYP_TOVS=SATGRP_TABLE(IGRP)%codetype
 LLRAD1C= ICDTYP_TOVS == NGTHRB
 LLFAIL=.FALSE.
 
+!Switch for MACC O3
+IF(NGRG > 0 ) THEN
+  IND_GO3=-1
+  DO JGRG=1,NGRG
+    IF(TRIM(YGRG(JGRG)%CNAME) =='GO3') IND_GO3=JGRG
+  ENDDO
+ENDIF
 
 !*          1.6   Perform the post-processing of 2M temperature and humidity
 !                 and surface pressure
@@ -110,7 +119,7 @@ ENDIF
 !*          1.3   Replace ozone with climatology, if not avalable as
 !                 model field.
 
-IF(.NOT.GOM_IS_INTERPOLATED(YDGOM,GID%O3,IOBSTYPE)) THEN
+IF(.NOT.GOM_IS_INTERPOLATED(YDGOM,GID%O3,IOBSTYPE).AND.(IND_GO3==-1)) THEN
   IF (LECMWF) THEN
     CALL ABOR1('HRADP_ML_AD: No ozone and internal RTTOV interpolation not implemented')
   ENDIF

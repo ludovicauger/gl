@@ -79,7 +79,7 @@ INTEGER(KIND=JPIM) :: IPARAM, IRET, IUNITGG, J, JD, JFLD, JGL, JJ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
-#include "fcttim.h"
+#include "fcttim.func.h"
 
 !     ------------------------------------------------------------------
 

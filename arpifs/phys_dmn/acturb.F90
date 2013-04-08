@@ -301,7 +301,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     INTRODUCTION DE FONCTIONS.
 
 !     FUNCTIONS THERMODYNAMIQUES DE BASE
-#include "fcttrm.h"
+#include "fcttrm.func.h"
 
 !-----------------------------------------------------------------------
 

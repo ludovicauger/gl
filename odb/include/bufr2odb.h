@@ -237,6 +237,17 @@ INTEGER(KIND=JPIM)              , intent(inout)   :: thinning
 INTEGER(KIND=JPIM)              , intent(inout)   :: kerr
 end subroutine bufr2odb_gbrad
 
+subroutine bufr2odb_raingg(h,message_number,thinning,kerr)
+USE PARKIND1  ,ONLY : JPIM
+
+implicit none
+
+INTEGER(KIND=JPIM)              , intent(inout)   :: h
+INTEGER(KIND=JPIM)              , intent(inout)   :: message_number
+INTEGER(KIND=JPIM)              , intent(inout)   :: thinning
+INTEGER(KIND=JPIM)              , intent(inout)   :: kerr
+end subroutine bufr2odb_raingg
+
 subroutine bufr2odb_iasi(h,message_number,thinning,kerr)
 USE PARKIND1  ,ONLY : JPIM
 
@@ -365,6 +376,17 @@ INTEGER(KIND=JPIM)              , intent(inout)   :: message_number
 INTEGER(KIND=JPIM)              , intent(inout)   :: thinning
 INTEGER(KIND=JPIM)              , intent(inout)   :: kerr
 end subroutine bufr2odb_rain_rates
+
+subroutine bufr2odb_rain_gauges(h,message_number,thinning,kerr)
+USE PARKIND1  ,ONLY : JPIM
+
+implicit none
+
+INTEGER(KIND=JPIM)              , intent(inout)   :: h
+INTEGER(KIND=JPIM)              , intent(inout)   :: message_number
+INTEGER(KIND=JPIM)              , intent(inout)   :: thinning
+INTEGER(KIND=JPIM)              , intent(inout)   :: kerr
+end subroutine bufr2odb_rain_gauges
 
 subroutine bufr2odb_reo3(h,message_number,thinning,kerr)
 USE PARKIND1  ,ONLY : JPIM

@@ -213,7 +213,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cuadjtqs.intfb.h"
 #include "cuadjtqsad.intfb.h"
 
-#include "fcttre.h"
+#include "fcttre.func.h"
 !     ------------------------------------------------------------------
 
 !*    Computational constants

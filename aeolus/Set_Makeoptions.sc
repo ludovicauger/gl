@@ -29,6 +29,7 @@
 #   15-Feb-2012 J. de Kloe  extra debug options for gfortran
 #                           and added an overal DEBUG switch
 #   13-Apr-2012 J. de Kloe  add a workaround for older gfortran versions
+#   13-Jul-2012 J. de Kloe  small clean-up for HP-UX case
 #
 ##############################################################
 
@@ -336,7 +337,7 @@ case "LINUX":
       # restore the path to allow running gfortran, head and cut
       setenv PATH "${SAVESETENVPATH}"
       #set GFORTRANVERSION = `gfortran --version | head -1 | cut -d' ' -f4`
-      set GFORTRANVERSION = `gfortran --version | grep -o '[0-9]\.[0-9]\.[0-9]*' | head -1`
+      set GFORTRANVERSION = `gfortran --version | grep -o '[0-9]\.[0-9]\.[0-9]*'`
       set GF1 = `echo ${GFORTRANVERSION} | cut -d '.' -f1`
       set GF2 = `echo ${GFORTRANVERSION} | cut -d '.' -f2`
       set GF3 = `echo ${GFORTRANVERSION} | cut -d '.' -f3`
@@ -737,7 +738,7 @@ case "HP-UX":
   ${ECHOTABCMD} '\techo "copying temporary file: temp.o to wanted file: $(<:.F90=.o)"' >> ${file}
   ${ECHOTABCMD} '\tmv temp.o $(<:.F90=.o)'                                     >> ${file}
   ${ECHOTABCMD} '\techo "removing temporary file: temp.c"'                     >> ${file}
-  ${ECHOTABCMD} '\t\\rm -f temp.c '                                            >> ${file}
+  ${ECHOTABCMD} '\t\\rm -f temp.c temp.f90'                                    >> ${file}
   breaksw
 case "LINUX": 
 case "OSF1":

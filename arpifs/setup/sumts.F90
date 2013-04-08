@@ -50,7 +50,7 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM) :: JFLD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "nammts.h"
+#include "nammts.nam.h"
 #include "posnam.intfb.h"
 #include "abor1.intfb.h"
 

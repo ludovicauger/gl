@@ -12,6 +12,8 @@ module screening_rbc_data
   !                         and added some gsov workarounds
   ! 21-Apr-2009 J. de Kloe  fix 2 typos in Screen_Fd
   ! 29-Apr-2009 D. Tan      fix some other typos in logmsgs
+  ! 31-Jan-2013 M. Rennie   Modify screening based on Alain Dabas'
+  !                         new AUX_RBC file
   !
   !  #]
   !  #[ Modules used:
@@ -21,7 +23,7 @@ module screening_rbc_data
   USE RBC_DataStructure, only: RBC_DataType, Spec_Grid_PTF_type, &
                                Fcalib_PTR_type, Nab_PTFd_type
   USE RBC_SPH,           only: RBC_SPH_type
-  USE RBC_Table_Dimensions, only: FSR, USR
+  USE RBC_Table_Dimensions, only: FSR, USR, df
   USE EE_CFI_Datatypes,  only: IntAs,  GetIntAs,  SetIntAs,  maxlen_IntAs,  &
                                IntAus, GetIntAus, SetIntAus, maxlen_IntAus, &
                                IntAul, GetIntAul, SetIntAul, maxlen_IntAul, &
@@ -309,8 +311,8 @@ contains
 
     ! min/max value for F_grid are not stored in the RBC file
     ! but are derived from FSR and USR stored in rbc_table_dimensions.F90
-    value_F_min = floor(  -1._r8_ * FSR - 0.5_r8_*USR,IntAd)
-    value_F_max = ceiling(          FSR + 0.5_r8_*USR,IntAd)
+    value_F_min = floor(  -1._r8_ * FSR - 0.5_r8_*USR - 0.5_r8_*df,IntAd)
+    value_F_max = ceiling(          FSR + 0.5_r8_*USR + 0.5_r8_*df,IntAd)
 
     ! integrety check of the datastructure itself
     if (size(F_Grid) .ne. value_Num_F) then
@@ -555,8 +557,8 @@ contains
 
     ! min/max value for F_FP are not stored in the RBC file
     ! but are derived from FSR stored in rbc_table_dimensions.F90
-    value_F_FP_min = floor(  -1._r8_*FSR,IntAd)
-    value_F_FP_max = ceiling(        FSR,IntAd)
+    value_F_FP_min = floor(  -1._r8_*FSR - df,IntAd)
+    value_F_FP_max = ceiling(        FSR + df,IntAd)
 
     ! integrety check of the datastructure itself
     if (size(F_FP) .ne. value_Num_FP) then
@@ -854,8 +856,8 @@ contains
 
     ! min/max value for Fd are not stored in the RBC file
     ! but are derived from USR stored in rbc_table_dimensions.F90
-    value_Fd_min = floor(  -0.5_r8_*USR,IntAd)
-    value_Fd_max = ceiling( 0.5_r8_*USR,IntAd)
+    value_Fd_min = floor(  -0.5_r8_*USR-0.5_r8_*df,IntAd)
+    value_Fd_max = ceiling( 0.5_r8_*USR+0.5_r8_*df,IntAd)
 
     ! integrety check of the datastructure itself
     if (size(Fd) .ne. value_Num_Fd) then
@@ -970,8 +972,8 @@ contains
     logical :: positive_stepping, negative_stepping, error_found
     character(len=512) :: msg
 
-    real(r8_), parameter :: expected_RR_min = -0.5_r8_
-    real(r8_), parameter :: expected_RR_max =  0.5_r8_
+    real(r8_), parameter :: expected_RR_min = -0.6_r8_
+    real(r8_), parameter :: expected_RR_max =  0.6_r8_
     real(r8_), parameter :: eps    = 1.e-6_r8_
 
     ! init
@@ -1131,8 +1133,9 @@ contains
     ! typical values for Fcalib_R are in the range -1.5e9 to 1.5e9
     ! typical values for Fcalib_R_error are 1.7e38 (so missing)
     ! so screening Fcalib_R_error is currently useless
-    real(r8_), parameter :: Fcalib_R_min = -1.5e9_r8_
-    real(r8_), parameter :: Fcalib_R_max =  1.5e9_r8_
+    real(r8_), parameter :: Fcalib_R_min = -2.0e9_r8_
+    real(r8_), parameter :: Fcalib_R_max =  2.0e9_r8_
+
 
     ! note: this frequency translate to LOS velocity as follows:
     ! LOS = f * lambda/2

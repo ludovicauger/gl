@@ -29,6 +29,7 @@ program TestBRCgrouping
   !  26-Jan-2012 J. de Kloe  adapted to workingdata changes
   !  27-Feb-2012 J. de Kloe  cleanup L2B_AuxPar usage
   !  20-Mar-2012 J. de Kloe  rename from CreateSuperBRCs to TestBRCgrouping
+  !  02-Nov-2012 J. de Kloe  remove unused use imports
   !
   !  #]
   !  #[ Modules used
@@ -41,12 +42,12 @@ program TestBRCgrouping
   USE L1B_SPH, only: get_N_Meas_Max
   USE DataSetDescriptor, only: get_nr_of_dataset_records
   USE ReadL1Bdata, only: ReadL1Bfile, InitReadL1BfileModule
-  USE L2B_AuxPar_DataStructure, only: L2B_AuxPar_Type, Delete_L2B_AuxPar, &
-       grouping_method_classic, grouping_method_advanced
+  USE L2B_AuxPar_DataStructure, only: L2B_AuxPar_Type, Delete_L2B_AuxPar
+  !       grouping_method_classic, grouping_method_advanced
   USE Read_L2B_AuxPar_data, only: InitRead_L2B_AuxPar_fileModule, &
                                   Read_L2B_AuxPar_file
-  USE EE_CFI_Datatypes, only: FAdoxy, missing_indicator_FAdoxy, &
-       missing_IntAl, missing_real
+  USE EE_CFI_Datatypes, only: FAdoxy, missing_IntAl, missing_real
+  ! missing_indicator_FAdoxy, &
   USE BrcGrouping, only: meas_group_type, init_meas_grouping, &
        find_grouping_possibilities_Mie, find_grouping_possibilities_Ray, &
        delete_group_definitions_Mie, delete_group_definitions_Rayl, &
@@ -57,14 +58,15 @@ program TestBRCgrouping
 
   ! support modules
   USE StringTools, only: Split_path_and_filename
-  USE ErrorHandler, only: no_error, error_cmdline_options, &
-                          error_writing_file, error_opening_file, &
-                          request_program_to_stop
+  USE ErrorHandler, only: no_error, error_cmdline_options
+  !                        request_program_to_stop, &
+  !                        error_writing_file, error_opening_file, &
   USE Compiler_Features, only: iargc_aeolus, getarg_aeolus, bs
-  USE Logging, only: Init_Logging, logmsg, log_debug, log_info, log_progress,&
-       log_warn, log_error, Close_Logging, start_buffering_logmsgs, &
+  USE Logging, only: Init_Logging, logmsg, log_info, log_progress,&
+       Close_Logging, start_buffering_logmsgs, &
        stop_buffering_logmsgs, program_abort
-  USE AeolusConstants, only: software_TaskName_SBRC, N_range_gates
+  !    log_debug, log_error, log_warn,  
+  USE AeolusConstants, only: N_range_gates ! software_TaskName_SBRC, 
   USE latlon_handling, only: get_distance
   !  #]
   !  #[ variables

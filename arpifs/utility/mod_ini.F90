@@ -79,7 +79,7 @@ INTEGER(KIND=JPIM) :: ICD, ID1, IDD, IHOUR, IHOUR1, IM1, IMM, INSSS,&
 REAL(KIND=JPRB) :: ZEPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcttim.h"
+#include "fcttim.func.h"
 
 #include "abor1.intfb.h"
 #include "updcal.intfb.h"

@@ -83,9 +83,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LFPART2  ,LNHDYN, NSTOP
-USE YOMDIM   , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMDYNA  , ONLY : LRWSDLR
-USE YOMGEM   , ONLY : YRVAB
+USE YOMVERT  , ONLY : YRVAB
 USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,RCS      , &
  & RLVTT    ,RLSTT    ,RTT      ,RALPW    ,RBETW    ,RGAMW    , &
  & RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD      
@@ -213,7 +213,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gphpre.intfb.h"
 #include "gprcp.intfb.h"
 #include "mts_phys.intfb.h"
-#include "fcttrm.h"
+#include "fcttrm.func.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PHYMFPOS',0,ZHOOK_HANDLE)

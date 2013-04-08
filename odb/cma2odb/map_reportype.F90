@@ -1,9 +1,10 @@
-subroutine map_reportype(groupid, satid, bufrtype,subtype,obstype,codetype,sensor,reportype,satinst)
+subroutine map_reportype(groupid, satid, bufrtype,subtype,obstype,codetype,sensor,reportype,satinst, accumulation_length)
 use parkind1, only : JPIM, JPRB
 implicit none
 integer(kind=JPIM),intent(out)   :: groupid
 integer(kind=JPIM), intent(in)   :: sensor, satid
 integer(kind=JPIM), intent(in)   :: bufrtype, subtype, obstype, codetype
+integer(kind=JPIM), intent(in), OPTIONAL  :: accumulation_length
 integer(kind=JPIM), intent(out)  :: reportype, satinst
 if ((sensor == 0) .and. (satid == 708) .and. &
 (bufrtype == 3) .and. (subtype == 55) .and. (obstype == 7) .and. (codetype == 210)) then 
@@ -16,7 +17,7 @@ if ((sensor == 0) .and. (satid == 706) .and. &
   groupid = 1
   reportype = 2
   satinst = 605
-  end if
+end if
 if ((sensor == 0) .and. (satid == 707) .and. &
 (bufrtype == 3) .and. (subtype == 55) .and. (obstype == 7) .and. (codetype == 210)) then 
   groupid = 1
@@ -334,6 +335,12 @@ if ((sensor == 22) .and. (satid == 259) .and. &
   groupid = 5
   reportype = 4015
   satinst = 615
+end if
+if ((sensor == 21) .and. (satid == 57) .and. &
+(bufrtype == 5) .and. (subtype == 190) .and. (obstype == 7) .and. (codetype == 210)) then 
+  groupid = 5
+  reportype = 4016
+  satinst = 207
 end if
 if ((sensor == 170) .and. (satid == 2) .and. &
 (bufrtype == 3) .and. (subtype == 206) .and. (obstype == 7) .and. (codetype == 206)) then 
@@ -970,10 +977,22 @@ if ((sensor == 41) .and. (satid == 520) .and. &
   reportype = 26001
   satinst = 936
 end if
+if ((sensor == 41) .and. (satid == 521) .and. &
+(bufrtype == 3) .and. (subtype == 154) .and. (obstype == 7) .and. (codetype == 210)) then
+  groupid = 27
+  reportype = 26002
+  satinst = 936
+end if
 if ((sensor == 40) .and. (satid == 520) .and. &
 (bufrtype == 3) .and. (subtype == 154) .and. (obstype == 7) .and. (codetype == 210)) then 
   groupid = 28
   reportype = 27001
+  satinst = 934
+end if
+if ((sensor == 40) .and. (satid == 521) .and. &
+(bufrtype == 3) .and. (subtype == 154) .and. (obstype == 7) .and. (codetype == 210)) then
+  groupid = 28
+  reportype = 27002
   satinst = 934
 end if
 if ((sensor == 43) .and. (satid == 520) .and. &
@@ -1270,6 +1289,12 @@ if ((sensor == 516) .and. (satid == 140) .and. &
   reportype = 35009
   satinst = 516
 end if
+if ((sensor == 220) .and. (satid == 4) .and. &
+(bufrtype == 3) .and. (subtype == 217) .and. (obstype == 7) .and. (codetype == 206)) then 
+  groupid = 36
+  reportype = 35010
+  satinst = 220
+end if
 if ((sensor == 27) .and. (satid == 224) .and. &
 (bufrtype == 21) .and. (subtype == 202) .and. (obstype == 7) .and. (codetype == 210)) then 
   groupid = 37
@@ -1425,6 +1450,11 @@ if ((satid == 3) .and. &
 (bufrtype == 5) .and. (subtype == 87) .and. (obstype == 3) .and. (codetype == 90)) then 
   groupid = 9
   reportype = 8030
+end if
+if ((satid == 57) .and. &
+(bufrtype == 5) .and. (subtype == 87) .and. (obstype == 3) .and. (codetype == 90)) then 
+  groupid = 9
+  reportype = 8031
 end if
 if ((satid == 60) .and. &
 (bufrtype == 12) .and. (subtype == 213) .and. (obstype == 12) .and. (codetype == 123)) then 
@@ -1619,5 +1649,35 @@ end if
 if ((bufrtype == 6) .and. (subtype == 125) .and. (obstype == 14) .and. (codetype == 3)) then 
   groupid = 26
   reportype = 25001
+end if
+if (present(accumulation_length)) then 
+  if ((bufrtype == 0) .and. (subtype == 126) .and. (accumulation_length == 3600)) then 
+    groupid = 40
+    reportype = 39001
+  end if
+end if
+if (present(accumulation_length)) then 
+  if ((bufrtype == 0) .and. (subtype == 126) .and. (accumulation_length == 10800)) then 
+    groupid = 40
+    reportype = 39002
+  end if
+end if
+if (present(accumulation_length)) then 
+  if ((bufrtype == 0) .and. (subtype == 126) .and. (accumulation_length == 21600)) then 
+    groupid = 40
+    reportype = 39003
+  end if
+end if
+if (present(accumulation_length)) then 
+  if ((bufrtype == 0) .and. (subtype == 126) .and. (accumulation_length == 43200)) then 
+    groupid = 40
+    reportype = 39004
+  end if
+end if
+if (present(accumulation_length)) then 
+  if ((bufrtype == 0) .and. (subtype == 126) .and. (accumulation_length == 86400)) then 
+    groupid = 40
+    reportype = 39005
+  end if
 end if
 end subroutine map_reportype

@@ -8,10 +8,9 @@ SUBROUTINE SRTM_KGB26
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOESRTA26, ONLY : SFLUXREF, RAYL 
+USE PARKIND1  , ONLY : JPRB
+USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
+USE YOESRTA26 , ONLY : SFLUXREF, RAYL 
 
 !     ------------------------------------------------------------------
 

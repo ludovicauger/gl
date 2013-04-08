@@ -63,6 +63,7 @@
 # 11-Jan-2012 J. de Kloe  updated expected number of tests to 284
 # 20-Mar-2012 J. de Kloe  number of tests to 286 and a small bugfix
 # 22-Mar-2012 J. de Kloe  number of tests to 299
+# 23-Aug-2012 M. Rennie  number of tests to 298, removed lexer test
 #
 #  #]
 #  #[ imported modules
@@ -78,7 +79,7 @@ if (not os.path.exists(Destination)):
 from retrieve_compiler_versions import *
 #  #]
 #  #[ settings
-expected_nr_of_testresults = 299
+expected_nr_of_testresults = 298
 contact_info = "kloedej@knmi.nl, or Michael.Rennie@ecmwf.int"
 Tmpfiles     = "../Scripts/TmpFiles"
 TestDirName  = "Test"

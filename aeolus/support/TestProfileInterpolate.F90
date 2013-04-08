@@ -15,7 +15,7 @@ program TestProfileInterpolate
   !                                in a print statement, to prevent the sgi
   !                                f90 compiler to add commas between the
   !                                numbers (which breaks our testsuite!)
-  !
+  !      02-Nov-2012  J. de Kloe   remove unused use imports
   !---------------------------------------------------
   !  #]
   !  #[ Used modules
@@ -26,13 +26,13 @@ program TestProfileInterpolate
   USE ProfileInterpolate, only: delete_profile
   USE ProfileInterpolate, only: interp_type_log, interp_type_linear, &
                                 interp_type_spline
-  USE ProfileInterpolate, only: extrap_type_none, extrap_type_log
+  USE ProfileInterpolate, only: extrap_type_log ! extrap_type_none, 
   USE ProfileInterpolate, only: extrap_type_linear, extrap_type_edgeval
   USE ProfileInterpolate, only: extrap_type_z_sq
   USE ProfileInterpolate, only: IntegrateInterpolatedProfile
   USE ProfileInterpolate, only: convert_log_to_normal
-  USE ProfileInterpolate, only: InterpolateVerbosityError
-  USE ProfileInterpolate, only: InterpolateVerbosityWarn
+!  USE ProfileInterpolate, only: InterpolateVerbosityError
+!  USE ProfileInterpolate, only: InterpolateVerbosityWarn
   USE ProfileInterpolate, only: InterpolateVerbosityReport
 
   USE LunManager,   only: get_lun, free_lun

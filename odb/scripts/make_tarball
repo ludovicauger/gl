@@ -415,8 +415,6 @@ function libifsaux {
                "ifsaux/module/yommpi.F90" \
                "ifsaux/module/yomabrt.F90" \
                "ifsaux/module/f90_unix_*.F90" \
-               "ifsaux/module/ifcore.F90" \
-               "ifsaux/module/ifport.F90" \
                "ifsaux/module/yomhook.F90 ifsaux/module/oml_mod.F90" \
                "ifsaux/module/dr_hook_watch_mod.F90" \
                "ifsaux/module/mpi4to8*.F90" \

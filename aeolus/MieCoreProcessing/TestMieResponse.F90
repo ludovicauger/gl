@@ -17,15 +17,16 @@ program TestMieResponse
   !   23-Aug-2011  J. de Kloe correct the values of FWHMLoThresh and 
   !                           FWHMUpThresh
   !   25-Jan-2012  J. de Kloe added boolean flags to signal Mie problems
+  !   02-Nov-2012  J. de Kloe remove unused use imports
   !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE MieResponse, only: ComputeMieResponse, numACCDCols, numUsefulACCDCols
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
-  USE ErrorHandler, only: no_error, error_programming, &
+  USE VerbosityControl, only: VerbosityReport !VerbosityError, VerbosityWarn, 
+  USE ErrorHandler, only: no_error, & !error_programming,
                           error_cmdline_options, error_reading_file
-  USE EE_CFI_Datatypes, only: IntAs, IntAuc, FAdoxy
+  USE EE_CFI_Datatypes, only: IntAs, FAdoxy !, IntAuc, 
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   USE LunManager, only: get_lun, free_lun
   USE logging, only: program_abort
@@ -67,6 +68,7 @@ program TestMieResponse
   !  #]
   !  #[ algorithm settings
   print *,"Testing subroutine: ComputeMieResponse()"
+  error_flag = no_error
   
   ChoosenVerbosity   = VerbosityReport
   StartFWHM          = 5.1_FAdoxy

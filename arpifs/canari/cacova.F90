@@ -120,9 +120,9 @@ REAL(KIND=JPRB), PARAMETER,DIMENSION(2) :: ZCORH2 = (/ 0.5_JPRB, 0.001_JPRB /)
 
 #include "abor1.intfb.h"
 
-#include "qavari.h"
-#include "qastat.h"
-#include "qadits.h"
+#include "qavari.func.h"
+#include "qastat.func.h"
+#include "qadits.func.h"
 #include "openmp_obs.h"
 
 !----------------------------------------------------------------------------

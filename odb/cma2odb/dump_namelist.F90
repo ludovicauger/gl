@@ -12,10 +12,10 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM), intent(in)                 :: log_io
 character*(*), intent(in), optional :: CDNAME
 
-#include "nam_stdin.h"
-#include "nam_sort.h"
-#include "nam_matchup.h"
-#include "nam_wt.h"
+#include "nam_stdin.nam.h"
+#include "nam_sort.nam.h"
+#include "nam_matchup.nam.h"
+#include "nam_wt.nam.h"
 
 ! === END OF INTERFACE BLOCK ===
 INTEGER(KIND=JPIM) :: max_name_list, j, j1, j2, i

@@ -61,7 +61,7 @@ SET  $NUMRAINTBP    = 3;  // No of cloud.rain assimilation output variables for 
 
 // Aligned tables (contain the same no. of rows when requested over the @LINK)
 RESET ALIGN;
-ALIGN(body,errstat,update[1:$NMXUPD],fcdiagnostic_body[1:$NMXFCDIAG],conv_body, scatt_body,ssmi_body,gbrad_body, radar_body,resat_averaging_kernel, auxiliary_body, allsky_body, radiance_body, gnssro_body);
+ALIGN(body,errstat,update[1:$NMXUPD],fcdiagnostic_body[1:$NMXFCDIAG],conv_body, scatt_body,ssmi_body,gbrad_body, radar_body,resat_averaging_kernel, auxiliary_body, allsky_body, radiance_body, gnssro_body, raingg_body);
 ALIGN(body,enkf[1:$NMXENKF]);
 ALIGN(body,enda[1:$NMXENDA]);
 
@@ -75,6 +75,7 @@ ONELOOPER(hdr, ensemble);
 ONELOOPER(hdr,sat);
 ONELOOPER(hdr,modsurf);
 ONELOOPER(hdr,gbrad);
+ONELOOPER(hdr,raingg);
 ONELOOPER(hdr,conv);
 ONELOOPER(sat,radiance,ssmi,scatt,satob,resat,limb,radar,radar_station,smos, gnssro, aeolus_hdr);
 ONELOOPER(radiance,allsky, cloud_sink, collocated_imager_information, surfemiss);
@@ -173,6 +174,7 @@ CREATE TABLE index AS (
 #include "ensemble.h"
 #include "forecast_diagnostic.h"
 #include "gbrad.h"
+#include "raingg.h"
 #include "conv.h"
 
 #include "sat.h"

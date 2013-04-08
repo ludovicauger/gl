@@ -146,7 +146,7 @@ INTEGER(KIND=JPIM)                                :: i_001007
 INTEGER(KIND=JPIM)                                :: i_004001, i_004002, i_004003
 INTEGER(KIND=JPIM)                                :: i_004004, i_004005, i_004006
 INTEGER(KIND=JPIM)                                :: i_005001, i_006001, i_005002, i_006002
-INTEGER(KIND=JPIM)                                :: i_007001, i_005041, i_005043, i_005021
+INTEGER(KIND=JPIM)                                :: i_007001, i_005041, i_005043, i_005045, i_005021
 INTEGER(KIND=JPIM)                                :: i_007025, i_005022, i_002019
 INTEGER(KIND=JPIM)                                :: i_007024
 INTEGER(KIND=JPIM)                                :: i_005042   ! CHANNEL NUMBER
@@ -576,6 +576,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     i_005041=0
     i_005042=0
     i_005043=0
+    i_005045=0
     i_004001=0
     i_004002=0
     i_004003=0
@@ -643,6 +644,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
       if(kboxr(ix) == 002019 .AND. i_002019==0) i_002019=ix
       if(kboxr(ix) == 005041) i_005041=ix
       if(kboxr(ix) == 005043) i_005043=ix
+      if(kboxr(ix) == 005045) i_005045=ix
       if(kboxr(ix) == 004001) i_004001=ix
       if(kboxr(ix) == 004002) i_004002=ix
       if(kboxr(ix) == 004003) i_004003=ix
@@ -692,8 +694,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   if(i_004001 /= 0 .and. i_004002 /= 0 .and. i_004003 /= 0) then
     idate=my_nint(vals(i_004001))*10000+my_nint(vals(i_004002))*100+my_nint(vals(i_004003))
   else
-    print*,'Date not complete.'
-    call bexit(2)
+    print*,'Date not complete subtype=', ksec1(7)
+    Lwrong_report=.true.
   ENDIF
 
   if(i_004004 /= 0 .and. i_004005 /= 0 .and. i_004006 /= 0) then
@@ -703,8 +705,9 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
        itime=my_nint(vals(i_004004))*10000+my_nint(vals(i_004005))*100+my_nint(vals(i_004006))
     end if
   else
-    print*,'Time not complete'
-    call bexit(2)
+    print*,'Time not complete subtype=', ksec1(7)
+    Lwrong_report=.true.
+
   ENDIF
 
 
@@ -715,8 +718,9 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   elseif(i_005002 /= 0 ) then
     br=i_005002
   else
-    print*,'Latitude/Longitude is missing'
-    call bexit(2)
+    print*,'Latitude/Longitude is missing subtype=', ksec1(7)
+    Lwrong_report=.true.
+
   ENDIF
   ival=0
   irval=0
@@ -731,8 +735,9 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   elseif(i_006002 /= 0 ) then
     br=i_006002
   else
-    print*,'Latitude/Longitude is missing'
-    call bexit(2)
+    print*,'Latitude/Longitude is missing subtype=', ksec1(7)
+    Lwrong_report=.true.
+
   ENDIF
 
   ival=0
@@ -755,8 +760,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     hdr(iobs,i_lat)     = vals(i_005002)        ! latitude
     hdr(iobs,i_lon)     = vals(i_006002)        ! longitude
   else
-    print*,'Latitude/Longitude not found'
-    call bexit(2)
+    print*,'Latitude/Longitude not found subtype=', ksec1(7)
+    Lwrong_report=.true.
   ENDIF
 
   hdr(iobs,i_stalt) = vals(i_007001)    ! station height
@@ -788,8 +793,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
       start=62
       f_start=f_001032+1
     case default
-      print*,'Unexpected satellite instrument type.'
-      call bexit(2)
+      print*,'Unexpected satellite instrument type subtype=', ksec1(7)
+      Lwrong_report=.true.
     end select
   ENDIF
 
@@ -864,8 +869,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
         if(i_005042  /= 0) then
           body(jobs,j_vertco_type) = g_cha_number
         else
-          print*,'There is no channel number as vertical coordinate'
-          call bexit(2)
+          print*,'There is no channel number as vertical coordinate subtype=', ksec1(7)
+          Lwrong_report=.true.
         ENDIF
 
         br=i_014044
@@ -880,8 +885,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
         if(i_005042 /= 0) then
           body(jobs,j_press)=vals(i_005042)
         else
-          print*,'Channel number not found'
-          call bexit(2)
+          print*,'Channel number not found subtype=', ksec1(7)
+          Lwrong_report=.true.
         ENDIF
            
         body(jobs,j_press_rl)=-nvind
@@ -1137,7 +1142,7 @@ end if
 !*AF END 
 
   rad(iobs, idx_rad%r_scanline)          =vals(i_005041)
-  rad(iobs, idx_rad%r_scanpos)           =vals(i_005043)
+  rad(iobs, idx_rad%r_scanpos)           =9*(vals(i_005045)-1)+vals(i_005043)
   rad(iobs, idx_rad%r_orbit)             =nvind    !missing
   rad(iobs, idx_rad%r_typesurf)          =nvind    !missing
   rad(iobs, idx_rad%r_cldcover)          =-nvind    !missing

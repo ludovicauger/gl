@@ -73,7 +73,7 @@ REAL(KIND=JPRB) :: ZEPSEC=1.e-12,ZSIGMA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !DIR$ VFUNCTION EXPHF
-!#include "fcttre.h"
+!#include "fcttre.func.h"
 
 !-----------------------------------------------------------------------
 ! 0.0 Master setup

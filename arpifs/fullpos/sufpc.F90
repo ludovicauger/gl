@@ -111,7 +111,7 @@ USE YOEPHY   , ONLY : LEPHYS
 USE YOMCST   , ONLY : RG
 USE YOMCT0   , ONLY : LECMWF   ,CNPPATH  ,CFDIRLST ,LELAM    ,NFPOS
 USE YOMARG   , ONLY : NUFLEV
-USE YOMDIM   , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMFA    , ONLY : NVGRIB
 USE YOM_YGFL , ONLY : YO3
@@ -140,7 +140,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "posnam.intfb.h"
 
 !     ------------------------------------------------------------------
-#include "namfpc.h"
+#include "namfpc.nam.h"
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUFPC',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------

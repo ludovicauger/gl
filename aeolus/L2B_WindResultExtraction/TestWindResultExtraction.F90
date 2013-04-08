@@ -10,6 +10,7 @@ program TestWindResultExtraction
   ! 24-Nov-2011 J. de Kloe  adapted to l2b_pcd changes
   ! 01-Mar-2012 J. de Kloe  adapt to changes in l2bc_datastructure
   ! 12-Mar-2012 J. de Kloe  adapt to changes in ReadL2BCfile()
+  ! 14-Nov-2012 J. de Kloe  remove unused use imports
   !
   !  #]
   !  #[ Modules used
@@ -26,7 +27,7 @@ program TestWindResultExtraction
   USE ErrorHandler, only: no_error, error_cmdline_options, &
        error_allocate, request_program_to_stop, stop_iteration
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
-  USE EE_CFI_Datatypes, only: IntAs, IntAuc
+!  USE EE_CFI_Datatypes, only: IntAs, IntAuc
   USE Logging, only: Init_Logging, program_abort
   !  #]
   !  #[ variables

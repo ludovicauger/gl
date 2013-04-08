@@ -179,7 +179,7 @@ LOGICAL :: loabort(5)=.FALSE.
 #include "m7_sedimentation.intfb.h"
 
 
-#include "fcttre.h"
+#include "fcttre.func.h"
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !--------------------------------------------------------------------------

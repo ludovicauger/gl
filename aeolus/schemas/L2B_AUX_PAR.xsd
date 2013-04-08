@@ -19,11 +19,12 @@
                               to clearly distinguish it from FAdoxy_deg
                               which is used in the L2B_SPH
       J. de Kloe  23-Sep-2011 added BRC_Grouping_Params
+      J. de Kloe  28-Nov-2012 Increase xmlns and ref_doc to 02.00
 
 ==========================================================================-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
-           xmlns:l2bauxpar="http://www.esa.int/schemas/ae/AUX_PAR_2B_01.50"
-           targetNamespace="http://www.esa.int/schemas/ae/AUX_PAR_2B_01.50"
+           xmlns:l2bauxpar="http://www.esa.int/schemas/ae/AUX_PAR_2B_02.00"
+           targetNamespace="http://www.esa.int/schemas/ae/AUX_PAR_2B_02.00"
            elementFormDefault="qualified" attributeFormDefault="unqualified">
 
 <!-- include the schema definition for the standard Earth Explorer types -->

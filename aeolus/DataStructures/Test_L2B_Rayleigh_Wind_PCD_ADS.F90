@@ -8,6 +8,7 @@ program TestL2B_Wind_PCD_ADS
   !                          (split from the older Test_L2B_PCD_ADS.F90)
   !   23-Feb-2012 J. de Kloe adapted to interface changes
   !   06-Mar-2012 J. de Kloe phase out extinction field
+  !   02-Nov-2012 J. de Kloe remove unused use imports
   !
   !  #]
   !  #[ modules used
@@ -23,10 +24,9 @@ program TestL2B_Wind_PCD_ADS
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, &
        Close_DirectBinaryIO_module, &
        OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian
-  USE EE_CFI_Datatypes, only: IntAus, IntAl
+!  USE EE_CFI_Datatypes, only: IntAus, IntAl
   ! support modules
-  USE ErrorHandler, only: no_error, error_opening_file, &
-                          error_deleting_file
+  USE ErrorHandler, only: no_error !, error_opening_file, error_deleting_file
   USE Logging, only: catch_error
   USE c_support, only: get_filesize, remove_file
   USE LunManager, only: fileunit_stdout

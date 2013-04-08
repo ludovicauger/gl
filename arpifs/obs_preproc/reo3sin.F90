@@ -83,7 +83,7 @@ LOGICAL           ,INTENT(OUT)   :: LDTAKEN
 !-----------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IOBDATE, &
- & IOBTIME, IVNM, ISTID, INSTYP, IREPST  
+ & IOBTIME, IVNM, ISTID, INSTYP, IREPST, IOBYEAR
 INTEGER(KIND=JPIM) ::  ISATID, IPROTYP, IFLDVIEW, IQRETRIE, &
  & INORETLY  
 
@@ -200,8 +200,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 !-----------------------------------------------------------------------
 
-#include "fcobs.h"
-#include "stmfun_ifs.h"
+#include "fcobs.func.h"
+#include "stmfun_ifs.func.h"
 #include "openmp_obs.h"
 !*
 
@@ -222,6 +222,7 @@ CLSTID = TRANSFER(ROBHDR(KTSP ,MDBSID), CLSTID)
 ISTID  = 0
 !READ(CLSTID(1:8),'(A8)') ISTID
 IREPST = ROBHDR(KTSP,MDBRST)
+IOBYEAR= IOBDATE/10000
 
 !*
 !-----------------------------------------------------------------------
@@ -481,14 +482,14 @@ ALL_DATA_LOOP: DO JALL = MLNKH2B(KTSP),MLNKH2B(KTSP+1)-1
 
   3314 CONTINUE
   IF(ROBHDR(KTSP ,MDB_RETRTYPE_AT_HDR) == 1 ) THEN
-    IF(ROBODY(JALL  ,MDBOERAK) /= RMDI ) THEN
-      IF(.NOT.(ROBODY(JALL ,MDBOERAK) >= RDWMLIM.AND.&
-       & ROBODY(JALL ,MDBOERAK) <= RUPMLIM) .AND. &
-       & ( ABS(ROBODY(JALL ,MDBOERAK)) > ZEPS)    ) GO TO 3315  
-      ROBODY(JALL ,MDBOERAK ) = RMDI
+    IF(ROBODY(JALL  ,MDB_OBS_AK_ERROR_AT_ERRSTAT) /= RMDI ) THEN
+      IF(.NOT.(ROBODY(JALL ,MDB_OBS_AK_ERROR_AT_ERRSTAT) >= RDWMLIM.AND.&
+       & ROBODY(JALL ,MDB_OBS_AK_ERROR_AT_ERRSTAT) <= RUPMLIM) .AND. &
+       & ( ABS(ROBODY(JALL ,MDB_OBS_AK_ERROR_AT_ERRSTAT)) > ZEPS)    ) GO TO 3315  
+      ROBODY(JALL ,MDB_OBS_AK_ERROR_AT_ERRSTAT ) = RMDI
     ENDIF
   ELSE
-    ROBODY(JALL ,MDBOERAK ) = RMDI
+    ROBODY(JALL ,MDB_OBS_AK_ERROR_AT_ERRSTAT ) = RMDI
   ENDIF
 !*          3.3.1.5     THE REST OF ERROR STATISTICS
 
@@ -715,8 +716,21 @@ GHG_LOOP: DO JGHG=1,JPGHG
       ZGHGPERR = RMDI
       ZGHGOERR = ROBODY(IGHG,MDBOER)
 
+      IF((INSTYP == 175) .OR. (INSTYP == 516)) THEN
+        ROBODY(IGHG,MDB_OBS_AK_ERROR_AT_ERRSTAT) = ZGHGOERR
+      ENDIF
+
       IF(ZGHG /= RMDI) THEN
-        ZGHGOERR = SQRT(ZGHGOERR**2+(0.01*ZGHG)**2)    ! observation error + 1% obsvalue
+        ! SCIAMACHY data correction
+        IF ((INSTYP == 175) .AND. (IOBYEAR == 2010)) THEN
+          ZGHG = ZGHG * (1.004)**3
+        ELSE IF ((INSTYP == 175) .AND. (IOBYEAR == 2011)) THEN
+          ZGHG = ZGHG * 1.004 
+        ENDIF
+        ! SCIAMACHY
+        IF (INSTYP == 175) THEN 
+          ZGHGOERR = SQRT(ZGHGOERR**2+(0.01*ZGHG)**2)    ! observation error + 1% obsvalue
+        ENDIF
       ELSE
         ZGHGOERR = RMDI
       ENDIF
@@ -783,7 +797,7 @@ GRG_LOOP: DO JGRG=1,JPGRG
       ZGRGPERR = RMDI
     
       IF(ROBHDR(KTSP ,MDB_RETRTYPE_AT_HDR) == 1 ) THEN
-!        ZGRGOERR = ROBODY(IGRG,MDBOERAK)       ! with averaging kernels
+!        ZGRGOERR = ROBODY(IGRG,MDB_OBS_AK_ERROR_AT_ERRSTAT)       ! with averaging kernels
         ZGRGOERR = ROBODY(IGRG,MDBOER)          ! without averaging kernels
         IF(ZGRGOERR == RMDI) ZGRGOERR = 0.10*ZGRG ! missing obs errors set to 10% of obs value
       ELSE
@@ -1155,7 +1169,7 @@ LBS_LOOP: DO JLBS   = MLNKH2B(KTSP ),MLNKH2B(KTSP +1)-1
     ZLBSPRL = ROBODY(ILBS,MDBPRL)
 !*          4.11.2       VARIABLE
 
-    IF(ROBODY(ILBS  ,MDBVAR) /= RMDI ) THEN
+    IF(ROBODY(ILBS  ,MDBVAR) /= RMDI .AND. ROBODY(ILBS  ,MDBVAR) > 0.0_JPRB) THEN
       ZLBS     = ROBODY(ILBS  ,MDBVAR  )
     ELSE
       ILBSSTAT = ICHSTAT_REJECT( ILBSSTAT )
@@ -1166,15 +1180,15 @@ LBS_LOOP: DO JLBS   = MLNKH2B(KTSP ),MLNKH2B(KTSP +1)-1
     ZLBSPERR = RMDI
 ! BEN
 ! Comment out to take obs error values from ODB (errstat)
-!    ZLBSOERR  = 0.25_JPRB*ZLBS
+!    ZLBSOERR  = 1.0E-07_JPRB
 
 !BEN GET LIDAR ERROR FROM BODY
     ZLBSOERR = ROBODY(ILBS,MDBOER)
 
-    IF(ZLBS < 0.0_JPRB) THEN
-      ZLBS = RMDI
-      ZLBSOERR = RMDI
-    ENDIF
+!    IF(ZLBS < 0.0_JPRB) THEN
+!      ZLBS = RMDI
+!      ZLBSOERR = RMDI
+!    ENDIF
     CALL FINOEREV(ZLBSPERR,ZLBSOERR,RMDI,ZLBSFERR)
 
 !*          4.11.4       STATUS, EVENTS, FLAGS

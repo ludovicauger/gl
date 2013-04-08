@@ -44,12 +44,12 @@ SUBROUTINE SUSTA_CONV_PRHS_DYNCORE(PSP,PRDLR,PIF,PIH,PSIMF,PSIMH)
 ! End Modifications
 !------------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG
-USE YOMDYNA  , ONLY : LRWSDLR  ,LRWSDLG
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDYNA  , ONLY : LRWSDLR, LRWSDLG
 USE YOMSTA   , ONLY : STTEM
-USE PAR_RDLR , ONLY : JP_ASRF  ,JP_RSAF  ,JP_ASRH  ,JP_RSAH  ,JP_DIMR
+USE PAR_RDLR , ONLY : JP_ASRF, JP_RSAF, JP_ASRH, JP_RSAH, JP_DIMR
 
 !------------------------------------------------------------------------------
 

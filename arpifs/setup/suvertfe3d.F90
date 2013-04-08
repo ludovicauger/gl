@@ -40,11 +40,10 @@ SUBROUTINE SUVERTFE3D
 !        K. Yessad (Sep 2008): use VFE_ETAH and VFE_ETAF
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG
-USE YOMGEM   , ONLY : YRVETA
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMVERT  , ONLY : YRVETA
 USE YOMVERTFE, ONLY : RDERI
 
 !     ------------------------------------------------------------------

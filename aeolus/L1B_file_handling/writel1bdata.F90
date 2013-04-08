@@ -11,6 +11,7 @@ module WriteL1Bdata
   !   12-Apr-2011 J. de Kloe adapt to 64-bit architecture
   !   07-Jul-2011 J. de Kloe remove workarounds to read old L1B file versions
   !   23-Feb-2012 J. de Kloe adapt to changes in Get_ByteSize* functions
+  !   27-Nov-2012 J. de Kloe remove no longer needed init_KVT_module routine
   !
   !  #]
   !  #[ Modules used:
@@ -60,7 +61,7 @@ module WriteL1Bdata
        xml_tree_create_header, delete_xml_tree, ee_h_name, &
        xml_tree_set_namespace, uri_ns_header
 
-  USE KVT_module, only: max_str_len, Init_KVT_module
+  USE KVT_module, only: max_str_len
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module , &
                             SetFilePointer, BigEndian
 
@@ -98,8 +99,6 @@ contains
     integer,           intent(out) :: error_flag
 
     error_flag = no_error
-
-    call Init_KVT_module()
 
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
                                     standalone_version=standalone_version,&

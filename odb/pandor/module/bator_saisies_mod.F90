@@ -45,7 +45,7 @@ SUBROUTINE bator_saisieloco
 !        F. Guillaume  06-Dec-2010 Subcenter added for atovs
 !-------------------------------------------------------------
 
-#include "bator_fonction.h"
+#include "bator_fonction.func.h"
 
   INTEGER(KIND=JPIM) :: jobs, iotp, icodmes, itypspe, idivers
   REAL(KIND=JPRB)    :: ZHOOK_HANDLE
@@ -123,7 +123,7 @@ SUBROUTINE bator_saisieddr(KTNBDATA)
 !  arguments
 !-------------------------------------------------------------
 
-#include "bator_fonction.h"
+#include "bator_fonction.func.h"
 
   INTEGER(KIND=JPIM),DIMENSION(INBPOOL,JPNOTP,6), INTENT(OUT) :: KTNBDATA
   INTEGER(KIND=JPIM),DIMENSION(JPXSATS,2)                     :: itnbsat

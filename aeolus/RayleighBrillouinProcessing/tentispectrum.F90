@@ -24,6 +24,7 @@ module TentiSpectrum
   ! 05-May-2012  J. de Kloe   replace finvert by finvert_simple
   ! 09-May-2012  J. de Kloe   disable flag_apply_baseline_algo switch
   !                           and remove some debug prints
+  ! 08-Nov-2012  M. Rennie    Some comments on Doppler broadening
   !
   !  #]
   !  #[ modules used
@@ -445,21 +446,21 @@ contains
        !    % error of the operational correction scheme.
        !    % This part will be removed in operational running
        !    % mode.
-       call FSPEC_TENTI4grid(1,1,nfr,freqtmp,(/Pmod(tpr)/),(/Tmod(tpr)/),&
-                             SPECtmp3,error_flag)
-       IF (error_flag .ne. no_error) return
+         call FSPEC_TENTI4grid(1,1,nfr,freqtmp,(/Pmod(tpr)/),(/Tmod(tpr)/),&
+                               SPECtmp3,error_flag)
+         IF (error_flag .ne. no_error) return
 
-       do i=1,nfd
-          do j=1,nfreq
-             SPECtmp4(i,j)=SPECtmp3(1,1,int(K1(i,j)))
-             SPECMRB(i,j)=SPECtmp4(i,j)+(rho(tpr)-1._r8_)*Mie(int(K1(i,j)))
-          enddo
-       enddo
-       NaMRB=reshape(matmul(SPECMRB,reshape(TA,(/nfreq,1/))),shape(NaMRB))
-       NbMRB=reshape(matmul(SPECMRB,reshape(TB,(/nfreq,1/))),shape(NbMRB))
-       RRMRB=(NaMRB-NbMRB)/(NaMRB+NbMRB)
-       tab1=finterp1(RRMRB,-fd,(/RRmes(tpr)/),flag_extrapolate=.TRUE.)
-       fMRB(tpr)=tab1(1)
+         do i=1,nfd
+            do j=1,nfreq
+               SPECtmp4(i,j)=SPECtmp3(1,1,int(K1(i,j)))
+               SPECMRB(i,j)=SPECtmp4(i,j)+(rho(tpr)-1._r8_)*Mie(int(K1(i,j)))
+            enddo
+         enddo
+         NaMRB=reshape(matmul(SPECMRB,reshape(TA,(/nfreq,1/))),shape(NaMRB))
+         NbMRB=reshape(matmul(SPECMRB,reshape(TB,(/nfreq,1/))),shape(NbMRB))
+         RRMRB=(NaMRB-NbMRB)/(NaMRB+NbMRB)
+         tab1=finterp1(RRMRB,-fd,(/RRmes(tpr)/),flag_extrapolate=.TRUE.)
+         fMRB(tpr)=tab1(1)
        endif ! flag_apply_baseline_algo
        
     enddo
@@ -772,9 +773,12 @@ contains
     ! never used
     !  fu=M/(etalam*kb*(1.5_r8_+cv)) ! Eucken factor
     
-    v0(:)=sqrt(2._r8_*kb*T(:)/M)
-    deltanu(:)=2*v0(:)/lambda    !1/e width of the spectrum
-    
+    v0(:)=sqrt(2._r8_*kb*T(:)/M) !2*sigma^2 of the spectrum.
+    deltanu(:)=2._r8_*v0(:)/lambda    !Note the factor of 2 is since
+    ! this is a reflected signal
+   
+
+ 
     ! Definition of Tenti S6 variables
     allocate(x(nT,nfr),Y0(nP,nT), stat=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
@@ -975,8 +979,9 @@ contains
      !print *,'P,T,dfrequency',nP,nT,nfr,P,T,dfrequency
      
      allocate(v0(nT),deltanu(nT))  
-     v0(:)=sqrt(2._r8_*kb*T(:)/M)
-     deltanu(:)=2*v0(:)/lambda    !1/e width of the spectrum
+     v0(:)=sqrt(2._r8_*kb*T(:)/M) !2*sigma^2 of the spectrum.
+     deltanu(:)=2._r8_*v0(:)/lambda    !Note the factor of 2 is since
+     ! this is a reflected signal
      
      !print *,'entering pressure loop'
      do iP=1,nP

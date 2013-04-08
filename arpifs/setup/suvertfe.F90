@@ -44,14 +44,13 @@ SUBROUTINE SUVERTFE
 !      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMLUN   , ONLY : NULERR
-USE YOMCVER  , ONLY : LVERTFE  ,NVSCH
-USE YOMDIM   , ONLY : NFLEVG
-USE YOMVERTFE, ONLY : RDERB    ,RDERI
+USE YOMCVER  , ONLY : LVERTFE, NVSCH
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMVERTFE, ONLY : RDERB, RDERI
 
 !     ------------------------------------------------------------------
 

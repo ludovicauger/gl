@@ -63,12 +63,11 @@ SUBROUTINE GPCTYTL(KPROMA,KD,KF,KFLEV,YDVAB,YDVETA,&
 !      K. Yessad (Dec 2011): use YDVAB.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCVER  , ONLY : LVERTFE
-USE YOMGEM   , ONLY : TVAB     ,TVETA
-USE INTDYN_MOD,ONLY : YYTCTY   ,YYTXYB   ,YYTXYBT
+USE YOMVERT  , ONLY : TVAB, TVETA
+USE INTDYN_MOD,ONLY : YYTCTY, YYTXYB, YYTXYBT
 
 !     ------------------------------------------------------------------
 

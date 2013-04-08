@@ -42,11 +42,12 @@ SUBROUTINE FREEMEM
 !      K. Yessad (Oct 2011): new sponge
 !      R. El Khatib 02-Mar-2012 Support for mixed multi-spectral resolutions
 !      M. Fisher   7-March-2012 Replace DEALGES by DEALLOCATE_JB_STRUCT
+!      M. Fisher 15-Feb-2013 Only call DEALCTV if SUALCTV has been called
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM    ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0    ,ONLY : LELAM
+USE YOMCT0    ,ONLY : LELAM, NCONF
 USE YOMARPHY  ,ONLY : LMSE
 USE YOMJG     ,ONLY : JB_STRUCT, DEALLOCATE_JB_STRUCT
 USE SPNG_MOD  ,ONLY : DEALLO_SPNG
@@ -114,7 +115,10 @@ CALL DEALCOS
 !*       5.    RELEASE CONTROL VARIABLE RELATED ARRAYS
 !              ---------------------------------------
 
-CALL DEALCTV
+IF (NCONF/100 /= 9 .AND. NCONF /= 1 .AND. NCONF /= 302 .AND. NCONF /= 201 .AND. NCONF /= 701 &
+  & .AND.ASSOCIATED(JB_STRUCT)) THEN
+  CALL DEALCTV
+ENDIF
 
 !*       7.    RELEASE CANARI RELATED ARRAYS 
 !              -----------------------------

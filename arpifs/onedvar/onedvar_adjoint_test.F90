@@ -18,8 +18,8 @@ use parkind1, only: jpim, jprb
 use yomhook , only: lhook, dr_hook
 
 !* IFS
-use yomlun, only : nulerr 
-use yomdim, only : nflevg ! number of levels
+use yomlun,  only : nulerr 
+use yomdimv, only : nflevg ! number of levels
 
 implicit none
          

@@ -17,14 +17,15 @@ SUBROUTINE copy_spa2spec(ks3d,ks2d,ks1d,PSP3D,PSP2D,PSP1D,YD_SPEC)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 ! ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0, ONLY: LELAM
-USE YOMDIM, ONLY: NSMAX, NUMP, NFLEVL, NSPEC2, NMSMAX
-USE YOMLAP, ONLY: NASM0, MYMS
-USE YEMLAP, ONLY: NESM0, NCPL4M
-USE YOMMP , ONLY: NBSETSP, MYSETV
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : LELAM
+USE YOMDIM   , ONLY : NSMAX, NUMP, NSPEC2, NMSMAX
+USE YOMDIMV  , ONLY : NFLEVL
+USE YOMLAP   , ONLY : YRLAP
+USE YEMLAP   , ONLY : YRLEP
+USE YOMMP0   , ONLY : MYSETV
+USE YOMMP    , ONLY : NBSETSP
 USE SPECTRAL_FIELDS_MOD
 
 IMPLICIT NONE
@@ -52,19 +53,19 @@ CALL GSTATS(1956,0)
 IF ((YD_SPEC%nsmax<NSMAX).AND.(.NOT.LELAM)) THEN      ! Truncate in IFS
   DO jf=1,YD_SPEC%ns3d
     DO jm=1,YD_SPEC%NUMP
-      im=MYMS(jm)
+      im=YRLAP%MYMS(jm)
       I_LEN=2*(YD_SPEC%NSMAX-im+1)-1
       js1=YD_SPEC%NASM0(im)
-      js2=NASM0(im)
+      js2=YRLAP%NASM0(im)
       YD_SPEC%sp3d(:,js1:js1+I_LEN,jf) = PSP3D(:,js2:js2+I_LEN,jf)
     ENDDO
   ENDDO
   DO jf=1,YD_SPEC%ns2d
     DO jm=1,YD_SPEC%NUMP
-      im=MYMS(jm)
+      im=YRLAP%MYMS(jm)
       I_LEN=2*(YD_SPEC%NSMAX-im+1)-1
       js1=YD_SPEC%NASM0(im)
-      js2=NASM0(im)
+      js2=YRLAP%NASM0(im)
       YD_SPEC%sp2d(js1:js1+I_LEN,jf) = PSP2D(js2:js2+I_LEN,jf)
     ENDDO
   ENDDO
@@ -72,20 +73,20 @@ ELSEIF ((YD_SPEC%nsmax>NSMAX).AND.(.NOT.LELAM)) THEN  ! Pad with zeros in IFS
   YD_SPEC%sp3d(:,:,:) = 0.0_JPRB
   DO jf=1,YD_SPEC%ns3d
     DO jm=1,NUMP
-      im=MYMS(jm)
+      im=YRLAP%MYMS(jm)
       I_LEN=2*(NSMAX-im+1)-1
       js1=YD_SPEC%NASM0(im)
-      js2=NASM0(im)
+      js2=YRLAP%NASM0(im)
       YD_SPEC%sp3d(:,js1:js1+I_LEN,jf) = PSP3D(:,js2:js2+I_LEN,jf)
     ENDDO
   ENDDO
   YD_SPEC%sp2d(:,:) = 0.0_JPRB
   DO jf=1,YD_SPEC%ns2d
     DO jm=1,NUMP
-      im=MYMS(jm)
+      im=YRLAP%MYMS(jm)
       I_LEN=2*(NSMAX-im+1)-1
       js1=YD_SPEC%NASM0(im)
-      js2=NASM0(im)
+      js2=YRLAP%NASM0(im)
       YD_SPEC%sp2d(js1:js1+I_LEN,jf) = PSP2D(js2:js2+I_LEN,jf)
     ENDDO
   ENDDO
@@ -94,19 +95,19 @@ ELSEIF ((((YD_SPEC%nsmax<NSMAX).AND.(YD_SPEC%nmsmax<=NMSMAX)).OR. &
    & .AND.(LELAM)) THEN      ! Truncate in Aladin  
   DO jf=1,YD_SPEC%ns3d
     DO jm=1,YD_SPEC%NUMP
-      im=MYMS(jm)
+      im=YRLAP%MYMS(jm)
       I_LEN=YD_SPEC%ncpl4m(im)-1
       js1=YD_SPEC%NESM0(im)
-      js2=NESM0(im)
+      js2=YRLEP%NESM0(im)
       YD_SPEC%sp3d(:,js1:js1+I_LEN,jf) = PSP3D(:,js2:js2+I_LEN,jf)
     ENDDO
   ENDDO
   DO jf=1,YD_SPEC%ns2d
     DO jm=1,YD_SPEC%NUMP
-      im=MYMS(jm)
+      im=YRLAP%MYMS(jm)
       I_LEN=YD_SPEC%ncpl4m(im)-1
       js1=YD_SPEC%NESM0(im)
-      js2=NESM0(im)
+      js2=YRLEP%NESM0(im)
       YD_SPEC%sp2d(js1:js1+I_LEN,jf) = PSP2D(js2:js2+I_LEN,jf)
     ENDDO
   ENDDO
@@ -116,20 +117,20 @@ ELSEIF ((((YD_SPEC%nsmax>NSMAX).AND.(YD_SPEC%nmsmax>=NMSMAX)).OR. &
   YD_SPEC%sp3d(:,:,:) = 0.0_JPRB
   DO jf=1,YD_SPEC%ns3d
     DO jm=1,NUMP
-      im=MYMS(jm)
-      I_LEN=NCPL4M(im)-1
+      im=YRLAP%MYMS(jm)
+      I_LEN=YRLEP%NCPL4M(im)-1
       js1=YD_SPEC%NESM0(im)
-      js2=NESM0(im)
+      js2=YRLEP%NESM0(im)
       YD_SPEC%sp3d(:,js1:js1+I_LEN,jf) = PSP3D(:,js2:js2+I_LEN,jf)
     ENDDO
   ENDDO
   YD_SPEC%sp2d(:,:) = 0.0_JPRB
   DO jf=1,YD_SPEC%ns2d
     DO jm=1,NUMP
-      im=MYMS(jm)
-      I_LEN=NCPL4M(im)-1
+      im=YRLAP%MYMS(jm)
+      I_LEN=YRLEP%NCPL4M(im)-1
       js1=YD_SPEC%NESM0(im)
-      js2=NESM0(im)
+      js2=YRLEP%NESM0(im)
       YD_SPEC%sp2d(js1:js1+I_LEN,jf) = PSP2D(js2:js2+I_LEN,jf)
     ENDDO
   ENDDO

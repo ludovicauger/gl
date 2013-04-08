@@ -82,7 +82,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "rdbflr.intfb.h"
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 !     ------------------------------------------------------------------

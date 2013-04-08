@@ -66,8 +66,8 @@ SUBROUTINE SUGFL
 !        K. YESSAD (Nov 2011) gather all GFL set-up
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
 !     ------------------------------------------------------------------
 

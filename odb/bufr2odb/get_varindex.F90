@@ -136,6 +136,7 @@ bodyname( 7)='obsvalue'
 bodyname( 8)='nlayer'
 bodyname( 9)='biascorr'
 bodyname(10)='tbcorr'
+bodyname(11)='wdeff_bcorr'
 
 rc = ODB_varindex(h, '@body', bodyname(1:bodylen), bodyidx(1:bodylen))
 
@@ -149,6 +150,7 @@ j_obsvalue        =bodyidx( 7)
 j_nlayer          =bodyidx( 8)
 j_biascorr        =bodyidx( 9)
 j_tbcorr          =bodyidx(10)
+j_wdeff_bcorr     =bodyidx(11)
 
 !-- Get ODBtable components for errstat
 

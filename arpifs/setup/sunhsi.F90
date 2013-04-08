@@ -60,12 +60,11 @@ SUBROUTINE SUNHSI(KULOUT,LDEB)
 !   M. Fisher   7-March-2012 Move SIBI out of Jb (to allow late Jb setup)
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : NPRINTLEV
-USE YOMDIM   , ONLY : NFLEVG   
-USE YOMGEM   , ONLY : YRVAB
+USE YOMDIMV  , ONLY : NFLEVG   
+USE YOMVERT  , ONLY : YRVAB
 USE YOMDYNA  , ONLY : NDLNPR   ,LNH_PDVD ,LNH_GEOGW
 USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIDELP   ,SIRDEL   ,SITLAH   ,&
  & SITLAF   ,SIDPHI   ,SIB      ,SIMO     ,SIMI     ,SIVP     ,&

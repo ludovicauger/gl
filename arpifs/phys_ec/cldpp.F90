@@ -191,7 +191,7 @@ INTEGER(KIND=JPIM), PARAMETER :: JPX_LOC=100      ! Number of sub-columns
 INTEGER(KIND=JPIM) :: JKM1
 
 ! Include variables for random number seed/generator
-#include "fcttim.h"
+#include "fcttim.func.h"
 #include "setran.intfb.h"
 ! ----------------------------------------------------------------------
 

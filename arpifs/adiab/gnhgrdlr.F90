@@ -80,15 +80,14 @@ SUBROUTINE GNHGRDLR(KPROMA,KFLEV,KD,KF,&
 !      K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMGEM   , ONLY : YRVETA
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMVERT  , ONLY : YRVETA
 USE YOMCVER  , ONLY : LVERTFE
-USE YOMCST   , ONLY : RA       ,RG 
+USE YOMCST   , ONLY : RA, RG 
 USE YOMDYNA  , ONLY : LRWSDLR
-USE PAR_RDLR , ONLY : JP_RSAF  ,JP_RSAH  , &
- & JP_RSAFL ,JP_RSAFM ,JP_RSAHL ,JP_RSAHM ,JP_DIMR
+USE PAR_RDLR , ONLY : JP_RSAF, JP_RSAH, JP_RSAFL, JP_RSAFM, JP_RSAHL, &
+ & JP_RSAHM, JP_DIMR
 USE INTDYN_MOD,ONLY : YYTXYBDER
 
 !     ------------------------------------------------------------------

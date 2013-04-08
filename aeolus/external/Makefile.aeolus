@@ -160,8 +160,7 @@ DEP_OBJECTS = $(OBJECTS_SUPPORT) \
               yomlun_ifsaux.o
 
 # objects to be made by this script
-OBJECTS     = dummy_odb2_module.o         \
-              aeolus_l2bp_odb_transfers.o \
+OBJECTS     = aeolus_l2bp_odb_transfers.o \
               aeolus_l2bp_primary_ec.o    \
               aeolus_l2bp_primary_ec_h.o  \
               aeolus_l2bp_setup_ec.o      \
@@ -207,8 +206,6 @@ odb_module.o: odb_module.F90 $(OBJECTS_SUPPORT)
 
 odb_module.F90: dummy_odb_module.F90
 	$(LN) $(LNFLAGS) dummy_odb_module.F90 odb_module.F90
-
-dummy_odb2_module.o: dummy_odb2_module.F90 $(OBJECTS_SUPPORT)
 
 # make the modules holding the data structures, if needed
 $(OBJECTS_DATASTRUCTURES):

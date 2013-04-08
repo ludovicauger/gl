@@ -51,7 +51,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "namdimo.h"
+#include "namdimo.nam.h"
 
 #include "obadat.intfb.h"
 #include "sucmad1.intfb.h"

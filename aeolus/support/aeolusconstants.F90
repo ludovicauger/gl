@@ -58,6 +58,8 @@ MODULE AeolusConstants
   ! 20-Mar-2012 J. de Kloe  phase out N_Obs_Max_Mie/N_Obs_Max_Rayleigh
   !                         and add ENDGRP parameters and ENDGRP_to_text()
   ! 19-Apr-2012 J. de Kloe  fix a small typo
+  ! 30-Oct-2012 J. de Kloe  move to AuxRBC IODD v.2.0
+  ! 28-Nov-2012 J. de Kloe  move to L2BC IODD v.2.0
   !
   !---------------------------------------------------
   !  #]
@@ -94,14 +96,12 @@ MODULE AeolusConstants
   ! and are used to construct the namespace strings, which we
   ! have to use in the root-tag of our xml output files         ! issue date
   character(len=*), parameter :: iodd_version_L1B_N   = "04.00" ! 20111028
-  character(len=*), parameter :: iodd_version_L2B_N   = "01.50" ! TODO 2010mmdd
+  character(len=*), parameter :: iodd_version_L2B_N   = "02.00" ! 201212..
   character(len=*), parameter :: iodd_version_L2C_N   = iodd_version_L2B_N
-  character(len=*), parameter :: iodd_version_L2S_N   = iodd_version_L2B_N
-  character(len=*), parameter :: iodd_version_AuxMet  = iodd_version_L2B_N
-  character(len=*), parameter :: iodd_version_AuxRBC  = "01.20" ! 20070615
-  character(len=*), parameter :: iodd_version_AuxClim = iodd_version_L2B_N
-  character(len=*), parameter :: iodd_version_L2A_N   = "02.05" ! ??
-  ! note that the newest L2A IODD that I have seen is v2.4 dd.31-1-2009
+  character(len=*), parameter :: iodd_version_AuxMet  = "01.50"
+  character(len=*), parameter :: iodd_version_AuxRBC  = "02.00" ! 20120130
+  character(len=*), parameter :: iodd_version_AuxClim = "01.50"
+  character(len=*), parameter :: iodd_version_L2A_N   = "02.05" ! 20120512
   character(len=*), parameter :: iodd_version_AuxCal  = iodd_version_L2A_N
   character(len=*), parameter :: iodd_version_AuxPar  = iodd_version_L2B_N
 

@@ -6,12 +6,13 @@ program TestKVT_module
   !     Modifications:
   !     12-May-2006  D. Tan       Null use of ParKind1 module
   !     16-Jan-2008  J. de Kloe   phase out integer kind i_
-  !
+  !     02-Nov-2012  J. de Kloe   remove unused use imports
+  !     27-Nov-2012  J. de Kloe   remove no longer needed init routine
+  !                               and use uppercase tagenames
   !  #]
   !  #[ Modules used
   ! the module to be tested
-  USE KVT_module, only: Init_KVT_module, &
-                        write_kvt_string, write_spare_kvt_string, &
+  USE KVT_module, only: write_kvt_string, write_spare_kvt_string, &
                         read_kvt_string, read_spare_kvt_string
   ! support modules
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -19,8 +20,6 @@ program TestKVT_module
   USE ErrorHandler, only: no_error, error_reading_file,&
                           error_writing_file, error_opening_file
   USE logging, only: program_abort
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-                              VerbosityReport, print_verbosity_setting
   !  #]
   !  #[ Variable declarations
   implicit none
@@ -32,8 +31,6 @@ program TestKVT_module
   character(len=256)        :: phys_unit
   !  #]
   !  #[ the program code
-!  call Init_KVT_module(ChoosenVerbosity=VerbosityReport)
-  call Init_KVT_module()
   filename = "kvt_test_file.bin"
   !  #[ test writing KVT items to binary file
   print *,"writing KVT data to binary file: ",trim(filename)  
@@ -43,12 +40,12 @@ program TestKVT_module
   open(unit=fileunit,file=filename,status="replace",&
        action="write",access="direct",recl=1,form="UNFORMATTED",ERR=999)
   
-  call write_kvt_string(fileunit,"testitem1","dummy value",15,error_flag,&
+  call write_kvt_string(fileunit,"TESTITEM1","dummy value",15,error_flag,&
                         use_quotes=.true.)
   IF (error_flag .ne. no_error) &
        call program_abort(error_writing_file,"write_kvt_string")
 
-  call write_kvt_string(fileunit,"testitem2","15",2,error_flag,&
+  call write_kvt_string(fileunit,"TESTITEM2","15",2,error_flag,&
                         phys_unit="bytes")
   IF (error_flag .ne. no_error) &
        call program_abort(error_writing_file,"write_kvt_string")
@@ -57,7 +54,7 @@ program TestKVT_module
   IF (error_flag .ne. no_error) &
        call program_abort(error_writing_file,"write_spare_kvt_string")
 
-  call write_kvt_string(fileunit,"testitem3",&
+  call write_kvt_string(fileunit,"TESTITEM3",&
        "value deliberately made too long",20,error_flag,use_quotes=.true.)
   IF (error_flag .ne. no_error) &
        call program_abort(error_writing_file,"write_kvt_string")
@@ -77,7 +74,7 @@ program TestKVT_module
   open(unit=fileunit,file=filename,status="old",&
        action="read",access="direct",recl=1,form="UNFORMATTED",ERR=998)
 
-  expected_name = "testitem1"
+  expected_name = "TESTITEM1"
   call read_kvt_string(fileunit,expected_name,value,error_flag,&
                        expected_value_length=15,expect_quotes=.true.)
   IF (error_flag .ne. no_error) &
@@ -85,7 +82,7 @@ program TestKVT_module
   print *,"reading result: name = [",trim(expected_name),&
        "] value = [",trim(value),"]"
 
-  expected_name = "testitem2"
+  expected_name = "TESTITEM2"
   phys_unit = "bytes"
   call read_kvt_string(fileunit,expected_name,value,error_flag,&
                        expected_value_length=2,expected_phys_unit=phys_unit)
@@ -99,7 +96,7 @@ program TestKVT_module
        call program_abort(error_writing_file,"read_spare_kvt_string")
   print *,"successfully read spare item of size : 25"
 
-  expected_name = "testitem3"
+  expected_name = "TESTITEM3"
   call read_kvt_string(fileunit,expected_name,value,error_flag,&
                        expected_value_length=20,expect_quotes=.true.)
   IF (error_flag .ne. no_error) &

@@ -10,6 +10,7 @@ module L2B_Grouping_ADS
   ! Modifications:
   !  01-Mar-2012  J. de Kloe Initial version
   !  19-Apr-2012  J. de Kloe correct 2 mistakes in AsciiWrite_L2B_Grouping_ADS
+  !  06-Dec-2012  J. de Kloe move ENDGRP definitions to aeolusconstants
   !
   !  #]
   !  #[ Modules used
@@ -23,7 +24,7 @@ module L2B_Grouping_ADS
        DateTimeType,Construct_KVT_DateTime, DateTimeMissing, &
        InitDateTime, maxlen_DateTime_KVT, c_bytelen_DateTime, &
        write_DateTime_to_bin_file, read_DateTime_from_bin_file
-  USE AeolusConstants, only: ENDGRP_to_text
+  USE AeolusConstants, only: ENDGRP_to_text, ENDGRP_undefined
   USE LunManager, only: fileunit_stdout
   USE ErrorHandler, only: no_error, error_programming, error_allocate, &
                           error_writing_file
@@ -66,12 +67,14 @@ module L2B_Grouping_ADS
      !  #]
 
   ! possible reasons to end grouping measurements together
-  integer(IntAuc), parameter :: undefined_end_of_grouping      = 0
-  integer(IntAuc), parameter :: end_of_file_reached            = 1
-  integer(IntAuc), parameter :: rangebin_misalignment          = 2
-  integer(IntAuc), parameter :: max_Horiz_acc_length_reached   = 3
-  integer(IntAuc), parameter :: max_allowed_gap_betw_meas_rchd = 4
-  !                             1234567890123456789012345678901
+  ! these definitions have been moved to ../support/aeolusconstants.F90
+  ! and have been renumbered.
+  !
+  ! undefined_end_of_grouping      = 0 !now: ENDGRP_undefined           = 99
+  ! end_of_file_reached            = 1 !now: ENDGRP_end_of_L1B_file     = 6
+  ! rangebin_misalignment          = 2 !now: ENDGRP_Rangebin_Misaligned = 1
+  ! max_Horiz_acc_length_reached   = 3 !now: ENDGRP_hor_acc_length      = 5
+  ! max_allowed_gap_betw_meas_rchd = 4 !now: ENDGRP_datagap_too_large   = 2
 
   ! special codes to use for the rangebin_causing_group_to_end field
   integer(IntAuc), parameter :: rangebin_undefined           = 0
@@ -90,7 +93,7 @@ contains
     L2B_Grouping_ADS%which_L1B_meas_within_this_BRC1 = 0
     L2B_Grouping_ADS%which_L1B_BRC2 = 0
     L2B_Grouping_ADS%which_L1B_meas_within_this_BRC2 = 0
-    L2B_Grouping_ADS%reason_to_end_this_group = undefined_end_of_grouping
+    L2B_Grouping_ADS%reason_to_end_this_group = ENDGRP_undefined
     L2B_Grouping_ADS%rangebin_causing_group_to_end = rangebin_undefined
 
   end subroutine Init_L2B_Grouping_ADS

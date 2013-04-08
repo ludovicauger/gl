@@ -71,7 +71,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ngedsta.intfb.h"
 #include "thibox.intfb.h"
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 #include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------

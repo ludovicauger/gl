@@ -99,7 +99,7 @@ TYPE(randomNumberStream) :: YL_RANDOM_STREAM
 #include "p_4_sort.intfb.h"
 #include "setran.intfb.h"
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 

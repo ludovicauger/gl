@@ -59,7 +59,8 @@ USE YOMPHY, ONLY : LCVPPKF
 USE YOMLDDH   , ONLY : LSDDH
 USE YOMCT0 ,ONLY : LTWOTL
 USE YEMGEO, ONLY : LMAP
-USE YOMDIM    ,ONLY : NPROMA   ,NFLEVG   
+USE YOMDIM    ,ONLY : NPROMA
+USE YOMDIMV   ,ONLY : NFLEVG
 
 !     ------------------------------------------------------------------
 

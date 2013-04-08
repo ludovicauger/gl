@@ -62,8 +62,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "posnam.intfb.h"
 
-#include "namrip.h"
-#include "fcttim.h"
+#include "namrip.nam.h"
+#include "fcttim.func.h"
 !     ------------------------------------------------------------------
 
 !*       1.    Initialize YOMRIP.

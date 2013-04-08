@@ -49,13 +49,12 @@ SUBROUTINE TRANSINV_NHCONVPRHS(&
 ! End Modifications
 !------------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-
-USE YOMDIM   , ONLY : NFLSUR   ,NFLEVG
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMV  , ONLY : NFLSUR, NFLEVG
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMSP    , ONLY : SPT      ,SPQ      ,SPL      ,SPI      ,SPSPD    ,SPSP
-USE YOM_YGFL , ONLY : YQ       ,YL       ,YI
+USE YOMSP    , ONLY : SPT, SPQ, SPL, SPI, SPSPD, SPSP
+USE YOM_YGFL , ONLY : YQ, YL, YI
 
 !------------------------------------------------------------------------------
 

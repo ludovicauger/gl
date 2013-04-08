@@ -54,14 +54,12 @@ SUBROUTINE SLEXTPOLAD(YDSL,KFLDSLB,PARSLB,PB1A,KMASK1)
 !      G. Mozdzynski (May 2012): further cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 ! arp/ifs dependencies to be solved later.
 USE YOMDIM   , ONLY : NSTENCILWIDE
-USE YOMMP     ,ONLY : LSLDEBUG
-
-USE EINT_MOD  ,ONLY : SL_STRUCT
+USE YOMMP0   , ONLY : LSLDEBUG
+USE EINT_MOD , ONLY : SL_STRUCT
 
 !     ------------------------------------------------------------------
 

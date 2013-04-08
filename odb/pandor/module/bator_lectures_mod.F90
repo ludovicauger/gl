@@ -882,7 +882,7 @@ END SUBROUTINE bator_lecrefdata
 
 SUBROUTINE bator_elim
 
-#include "bator_fonction.h"
+#include "bator_fonction.func.h"
 
   INTEGER(KIND=JPIM)                     :: jobs, iotp, icodmes, iprod, iprod_sec, inlv, inbniv
   INTEGER(KIND=JPIM),DIMENSION(NBLOCMAX) :: itlnloc

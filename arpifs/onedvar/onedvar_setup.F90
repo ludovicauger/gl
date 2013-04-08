@@ -72,7 +72,7 @@ real (kind=jprb)    :: zhook_handle
 #include "posnam.intfb.h"  
 #include "onedvar_read_sat_bias.intfb.h"
 #include "onedvar_read_sat_error.intfb.h"
-#include "namonedvar.h"
+#include "namonedvar.nam.h"
 
 if (lhook) call dr_hook ('ONEDVAR_SETUP',0,zhook_handle)
 

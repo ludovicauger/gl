@@ -12,19 +12,21 @@ SUBROUTINE SUGWWMS(KSMAX)
 !          -------------
 !          P. Bechtold, ECMWF (October 2008) Redefine computation of launch level
 !                ""           (October 2011) Switch off LRFRIC if NFLEVG=137
+!          T. Stockdale+P. Bechtold, ECMWF (November 2012) Variable (reduced) launch flux 
+!                              for Tropics (NGAUSS=2)
 
 
 !--------------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB 
-USE YOMDIM    ,ONLY : NFLEVG
-USE YOMSTA    ,ONLY : STPRE
-USE YOMCT0    ,ONLY : NCONF, LRFRIC
-USE YOMDYN    ,ONLY : TSTEP
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMLUN    ,ONLY : NULOUT,NULNAM
-USE YOEGWWMS  ,ONLY : NLAUNCH, GFLUXLAUN, GCSTAR, GPTWO, NSLOPE, &
-                    & LOZPR, GGAUSSA, GGAUSSB, NGAUSS, GCOEFF, GTPHYGWWMS
+USE PARKIND1 , ONLY : JPIM, JPRB 
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMSTA   , ONLY : STPRE
+USE YOMCT0   , ONLY : NCONF, LRFRIC
+USE YOMDYN   , ONLY : TSTEP
+USE YOMLUN   , ONLY : NULOUT, NULNAM
+USE YOEGWWMS , ONLY : NLAUNCH, GFLUXLAUN, GCSTAR, GPTWO, NSLOPE, &
+ & LOZPR, LGACALC, GGAUSSA, GGAUSSB, NGAUSS, GCOEFF, GTPHYGWWMS
 
 IMPLICIT NONE
 
@@ -38,7 +40,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !--------------------------------------------------------------------------------
 
 #include "posnam.intfb.h"
-#include "namgwwms.h"
+#include "namgwwms.nam.h"
 
 !--------------------------------------------------------------------------------
 
@@ -63,11 +65,12 @@ GCSTAR=1.0_JPRB         !C* (see McLandress and Scinocca 2005)
 !* If LOZPR=TRUE and GGAUSS=1 then launch momentum flux is proportional to total precipitation  
 !* If LOZPR=TRUE and GGAUSS=2 then launch momentum flux has a gaussian distribution
 
-LOZPR=.FALSE.           !If .TRUE. then variable launch momemtum flux
-NGAUSS=1                
-GGAUSSA=10.0_JPRB       !gaussian distribution half-width in degrees (used if GGAUSS=2)
-GGAUSSB=0.5_JPRB        !height of gaussian distribution (used if GGAUSS=2)
+LOZPR=.TRUE.            !If .TRUE. then variable launch momemtum flux
+NGAUSS=2                
+GGAUSSA=20.0_JPRB       !gaussian distribution half-width in degrees (used if GGAUSS=2)
+GGAUSSB=-0.25_JPRB      !height of gaussian distribution (used if GGAUSS=2)
 GCOEFF=2000.0_JPRB      !multiplicative factor (used if GGAUSS=1) 
+LGACALC=.FALSE.         !If .TRUE. then recompute equidistant bin spacing
 
 
 !*  COMPUTE MODEL LEVEL LAUNCH HEIGHT OF GW SPECTRUM

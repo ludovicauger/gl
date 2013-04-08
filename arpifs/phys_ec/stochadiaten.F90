@@ -89,8 +89,8 @@ INTEGER(KIND=JPIM) :: JK, JL
 REAL(KIND=JPRB) :: ZDZPQ, ZDZPT, ZDZPU, ZDZPV, ZQP1, ZQS, ZTP1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcttre.h"
-#include "fccld.h"
+#include "fcttre.func.h"
+#include "fccld.func.h"
 
 !-----------------------------------------------------------------------
 

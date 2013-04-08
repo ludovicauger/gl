@@ -92,7 +92,7 @@ REAL(KIND=JPRB)    :: ZVOLEASH(KLON), ZVOLESO2(KLON)
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 #include "updcal.intfb.h"
-#include "fcttim.h"
+#include "fcttim.func.h"
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AER_VOLCE',0,ZHOOK_HANDLE)
 

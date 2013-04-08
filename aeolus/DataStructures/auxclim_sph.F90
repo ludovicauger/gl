@@ -12,17 +12,19 @@ module AuxClim_SPH
   ! Written by J. de Kloe
   !
   ! History:
-  !      21-Jul-2006  J. de Kloe   Initial version
-  !      31-Jul-2006  J. de Kloe   added GetFilePointer() function
-  !      09-Mar-2007  D. Tan       Use ee_sph_name.
-  !      24-Apr-2007  J. de Kloe   phase out the SummaryVars code
-  !      07-Jun-2007  J. de Kloe   adapted to changed xml interface
-  !      16-Jan-2008  J. de Kloe   phase out integer kind i_
-  !      11-Jun-2008  J. de Kloe   changed Read_AuxClim_SPH_from_KVT
-  !                                to use the generic fileunit type
-  !      01-Oct-2008  J. de Kloe   make a number of string truncations 
-  !                                explicit to avoid warnings with gfortran
-  !      24-Mar-2011  J. de Kloe   phase out use of verbosity module
+  ! 21-Jul-2006  J. de Kloe   Initial version
+  ! 31-Jul-2006  J. de Kloe   added GetFilePointer() function
+  ! 09-Mar-2007  D. Tan       Use ee_sph_name.
+  ! 24-Apr-2007  J. de Kloe   phase out the SummaryVars code
+  ! 07-Jun-2007  J. de Kloe   adapted to changed xml interface
+  ! 16-Jan-2008  J. de Kloe   phase out integer kind i_
+  ! 11-Jun-2008  J. de Kloe   changed Read_AuxClim_SPH_from_KVT
+  !                           to use the generic fileunit type
+  ! 01-Oct-2008  J. de Kloe   make a number of string truncations 
+  !                           explicit to avoid warnings with gfortran
+  ! 24-Mar-2011  J. de Kloe   phase out use of verbosity module
+  ! 27-Nov-2012  J. de Kloe   use uppercase KVT tagnames
+  !
   !  #] 
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -370,7 +372,7 @@ contains
          "filepos_start = "//trim(adjustl(filepos_txt)))
 
     ! SPH_Descriptor 
-    varname          = "Sph_Descriptor"
+    varname          = "SPH_DESCRIPTOR"
     value            = AuxClim_SPH%SPH_Descriptor
     max_value_length = maxlen_SPH_Descriptor
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag,&
@@ -383,7 +385,7 @@ contains
     IF (error_flag .ne. no_error) return
 
     ! AuxClim_Ref_Name
-    varname          = "AuxClim_Ref_Name"
+    varname          = "AUXCLIM_REF_NAME"
     value            = AuxClim_SPH%AuxClim_Ref_Name
     max_value_length = maxlen_AuxClim_Ref_Name
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag,&
@@ -482,7 +484,7 @@ contains
 
     ! read the SPH_Descriptor 
     exp_val_length = len(AuxClim_SPH%SPH_Descriptor)
-    exp_name       = "Sph_Descriptor"
+    exp_name       = "SPH_DESCRIPTOR"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,expect_quotes=.true.)
     IF (error_flag .ne. no_error) goto 998
@@ -502,7 +504,7 @@ contains
 
     ! read the AuxClim_Ref_Name
     exp_val_length = len(AuxClim_SPH%AuxClim_Ref_Name)
-    exp_name       = "AuxClim_Ref_Name"
+    exp_name       = "AUXCLIM_REF_NAME"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,expect_quotes=.true.)
     IF (error_flag .ne. no_error) goto 998

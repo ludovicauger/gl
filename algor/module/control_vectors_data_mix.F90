@@ -15,6 +15,7 @@ USE MPL_DATA_MODULE, ONLY : MPL_RANK
 !   -------------- 
 !     Original   25-Jul-2004
 !     A. Deckmyn 01-Oct-2008 : LAM wavelet Jb
+!     M. Fisher  15-Feb-2013 : Introduce structures (CTLVEC_STRUCT, etc.)
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM
@@ -22,38 +23,35 @@ USE PARKIND1, ONLY: JPIM
 IMPLICIT NONE
 SAVE
 PRIVATE
-PUBLIC SETUP_CTLVEC, &
-     & linitcv, ltovscv, nmoderr, lelam, lwaveletjb, &
-     & nsmax, nmsmax, nserr, nflevl, nflevg, &
-     & mytovoff, nctl3, nctl2, nctl1, nve3d, nve2d, nparam, nscales, &
-     & nproma, n_regions, n_regions_ns, n_regions_ew, &
-     & my_region_ns, my_region_ew, myproc,&
-     & nlentovscv, nlentovscvg, nlentovscvp,nvatovv, nvatovoff,&
-     & mylevs, nblocksl, nblocksg, ngptotl, ngptotg, ngrb, ngrbe,&
-     & mytsoff, nobntv, nobntvg, ltscv,lrepro,mysetw,nprtrw,nproc
+PUBLIC CONTROL_VECTOR_DATA_STRUCT, &
+     & CTLVEC_STRUCT, &
+     & SETUP_CTLVEC, &
+     & DESTROY_CONTROL_VECTOR_DATA_STRUCT
 
-! ------------------------------------------------------------------
-
-INTEGER(KIND=JPIM) :: nsmax, nmsmax, nserr, nmoderr, &
+TYPE CONTROL_VECTOR_DATA_STRUCT
+  INTEGER(KIND=JPIM) :: nsmax, nmsmax, nserr, nmoderr, &
            & mytovoff, nctl3, nctl2, nctl1, nparam, nscales, &
            & nproma, n_regions_ns, n_regions_ew, &
            & my_region_ns, my_region_ew, myproc,&
            & nlentovscv, nlentovscvg, nvatovv, nflevl, nflevg,&
            & mytsoff, nobntv, nobntvg, nve3d, nve2d,mysetw,nprtrw,nproc
-   
 
-INTEGER(KIND=JPIM), ALLOCATABLE :: mylevs(:), nblocksl(:), nblocksg(:), &
+  INTEGER(KIND=JPIM), POINTER :: mylevs(:), nblocksl(:), nblocksg(:), &
                                  & ngptotl(:,:,:), ngptotg(:), ngrb(:), &
                                  & nlentovscvp(:),nvatovoff(:),n_regions(:), &
                                  & ngrbe(:)
 
-LOGICAL :: linitcv, ltovscv, lelam, lwaveletjb, ltscv,lrepro
+  LOGICAL :: linitcv, ltovscv, lelam, lwaveletjb, ltscv,lrepro
+END TYPE CONTROL_VECTOR_DATA_STRUCT
+
+TYPE(CONTROL_VECTOR_DATA_STRUCT), POINTER :: CTLVEC_STRUCT
 
 ! ------------------------------------------------------------------
 CONTAINS
 ! ------------------------------------------------------------------
 
-SUBROUTINE SETUP_CTLVEC(kctl3,kctl2,kctl1,kgrb,ldinit,ksmax,kmsmax, &
+SUBROUTINE SETUP_CTLVEC(handle,kctl3,kctl2,kctl1,&
+                      & kgrb,ldinit,ksmax,kmsmax, &
                       & kmerr,kve3d,kve2d,kserr,kgrbe,kparam,ldlam, &
                       & ldwavelet, ldtovs,klentovscv,klentovscvg, &
                       & klentovscvp, kvatovv,kvatovoff, &
@@ -65,6 +63,7 @@ SUBROUTINE SETUP_CTLVEC(kctl3,kctl2,kctl1,kgrb,ldinit,ksmax,kmsmax, &
 
 IMPLICIT NONE
 
+TYPE(CONTROL_VECTOR_DATA_STRUCT), POINTER :: handle
 INTEGER(KIND=JPIM), INTENT(IN) :: kctl3,kctl2,kctl1
 INTEGER(KIND=JPIM), INTENT(IN) :: kgrb(kctl3+kctl2)
 INTEGER(KIND=JPIM), INTENT(IN) :: ksmax,kmsmax,kmerr,kserr,kparam
@@ -90,87 +89,119 @@ LOGICAL, INTENT(IN) :: ldrepro
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_DATA_MIX:SETUP_CTLVEC',0,ZHOOK_HANDLE)
-nctl2=kctl2
-nctl3=kctl3
-IF (.NOT.ALLOCATED(ngrb)) ALLOCATE(ngrb(nctl3+nctl2))
-ngrb(:)=kgrb(:)
-nctl1=kctl1
-nsmax=ksmax
-nmsmax=kmsmax
-nmoderr=kmerr
-nve3d=kve3d
-nve2d=kve2d
-IF (.NOT.ALLOCATED(ngrbe)) ALLOCATE(ngrbe(nve3d+nve2d))
-ngrbe(:)=kgrbe(:)
-linitcv=ldinit
-nserr=kserr
-ltovscv=ldtovs
-nlentovscv =klentovscv
-nlentovscvg=klentovscvg
-nvatovv=kvatovv
-nproc=kproc
-if (ltovscv) then
-  IF (.NOT.ALLOCATED(nlentovscvp)) ALLOCATE(nlentovscvp(kproc))
-  IF (.NOT.ALLOCATED(nvatovoff)) ALLOCATE(nvatovoff(kproc))
-  nlentovscvp(:)=klentovscvp(:)
-  nvatovoff(:)=kvatovoff(:)
-  mytovoff=kvatovoff(kmyproc)
+handle%nctl2=kctl2
+handle%nctl3=kctl3
+ALLOCATE(handle%ngrb(handle%nctl3+handle%nctl2))
+handle%ngrb(:)=kgrb(:)
+handle%nctl1=kctl1
+handle%nsmax=ksmax
+handle%nmsmax=kmsmax
+handle%nmoderr=kmerr
+handle%nve3d=kve3d
+handle%nve2d=kve2d
+ALLOCATE(handle%ngrbe(handle%nve3d+handle%nve2d))
+handle%ngrbe(:)=kgrbe(:)
+handle%linitcv=ldinit
+handle%nserr=kserr
+handle%ltovscv=ldtovs
+handle%nlentovscv =klentovscv
+handle%nlentovscvg=klentovscvg
+handle%nvatovv=kvatovv
+handle%nproc=kproc
+if (handle%ltovscv) then
+  ALLOCATE(handle%nlentovscvp(kproc))
+  ALLOCATE(handle%nvatovoff(kproc))
+  handle%nlentovscvp(:)=klentovscvp(:)
+  handle%nvatovoff(:)=kvatovoff(:)
+  handle%mytovoff=kvatovoff(kmyproc)
 endif
-IF (.NOT.ALLOCATED(n_regions)) ALLOCATE(n_regions(k_regions_ns))
-lelam=ldlam
-nflevl=kflevl
-nflevg=kflevg
-nproma=kproma
-n_regions(1:k_regions_ns)=k_regions(1:k_regions_ns)
-n_regions_ns=k_regions_ns
-n_regions_ew=k_regions_ew
-my_region_ns=kseta
-my_region_ew=ksetb
-myproc=kmyproc
-mysetw=kmysetw
-nprtrw=kprtrw
-IF (.NOT.ALLOCATED(MYLEVS)) ALLOCATE(MYLEVS(nflevl))
-MYLEVS(:)=kylevs(:)
-nparam=kparam
-lwaveletjb=ldwavelet
+ALLOCATE(handle%n_regions(k_regions_ns))
+handle%lelam=ldlam
+handle%nflevl=kflevl
+handle%nflevg=kflevg
+handle%nproma=kproma
+handle%n_regions(1:k_regions_ns)=k_regions(1:k_regions_ns)
+handle%n_regions_ns=k_regions_ns
+handle%n_regions_ew=k_regions_ew
+handle%my_region_ns=kseta
+handle%my_region_ew=ksetb
+handle%myproc=kmyproc
+handle%mysetw=kmysetw
+handle%nprtrw=kprtrw
+IF (.NOT.ASSOCIATED(handle%MYLEVS)) ALLOCATE(handle%MYLEVS(handle%nflevl))
+handle%MYLEVS(:)=kylevs(:)
+handle%nparam=kparam
+handle%lwaveletjb=ldwavelet
 IF (ldwavelet) THEN
-  IF (LELAM) THEN
+  IF (handle%lelam) THEN
     ! nblocks and nblocksg used for basic LAM wavelets data distribution
-    ALLOCATE(nblocksl(2))
-    nblocksl(:)=kblocksl(:)
-    ALLOCATE(nblocksg(2))
-    nblocksg(:)=kblocksg(:)
+    ALLOCATE(handle%nblocksl(2))
+    handle%nblocksl(:)=kblocksl(:)
+    ALLOCATE(handle%nblocksg(2))
+    handle%nblocksg(:)=kblocksg(:)
   ELSE
-    nscales=knscales
-    ALLOCATE (nblocksl(knscales))
-    ALLOCATE (nblocksg(knscales))
-    ALLOCATE (ngptotl(knscales,k_regions_ns,k_regions_ew))
-    ALLOCATE (ngptotg(knscales))
-    nblocksl(:)=kblocksl(:)
-    nblocksg(:)=kblocksg(:)
-    ngptotl(:,:,:)=kgptotl(:,:,:)
-    ngptotg(:)=kgptotg(:)
+    handle%nscales=knscales
+    ALLOCATE (handle%nblocksl(knscales))
+    ALLOCATE (handle%nblocksg(knscales))
+    ALLOCATE (handle%ngptotl(knscales,k_regions_ns,k_regions_ew))
+    ALLOCATE (handle%ngptotg(knscales))
+    handle%nblocksl(:)=kblocksl(:)
+    handle%nblocksg(:)=kblocksg(:)
+    handle%ngptotl(:,:,:)=kgptotl(:,:,:)
+    handle%ngptotg(:)=kgptotg(:)
   ENDIF
 ENDIF
 
 IF (PRESENT(ldts)) THEN
-   ltscv=ldts
+   handle%ltscv=ldts
 ELSE
-   ltscv=.FALSE.
+   handle%ltscv=.FALSE.
 ENDIF
-IF (PRESENT(kobntv)) nobntv=kobntv
-IF (PRESENT(kobntvg)) nobntvg=kobntvg
-IF (PRESENT(ktsoff)) mytsoff=ktsoff
-lrepro=ldrepro
+IF (PRESENT(kobntv)) handle%nobntv=kobntv
+IF (PRESENT(kobntvg)) handle%nobntvg=kobntvg
+IF (PRESENT(ktsoff)) handle%mytsoff=ktsoff
+handle%lrepro=ldrepro
 IF (MPL_RANK <= 1) THEN
 write(*,*)'SETUP_CTLVEC: CONTROL_VECTOR type has been setup.'
-write(*,*)'SETUP_CTLVEC: LINITCV, LWAVELETJB, LREPRO=',LINITCV,LWAVELETJB,LREPRO
-write(*,*)'SETUP_CTLVEC: NMODERR, NPARAM=',NMODERR,NPARAM
-write(*,*)'SETUP_CTLVEC: LTOVSCV, LELAM =',LTOVSCV,LELAM
+write(*,*)'SETUP_CTLVEC: LINITCV, LWAVELETJB, LREPRO=', &
+          & handle%LINITCV,handle%LWAVELETJB,handle%LREPRO
+write(*,*)'SETUP_CTLVEC: NMODERR, NPARAM=',handle%NMODERR,handle%NPARAM
+write(*,*)'SETUP_CTLVEC: LTOVSCV, LELAM =',handle%LTOVSCV,handle%LELAM
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_DATA_MIX:SETUP_CTLVEC',1,ZHOOK_HANDLE)
-END SUBROUTINE setup_ctlvec
+END SUBROUTINE SETUP_CTLVEC
+
+! ------------------------------------------------------------------
+
+SUBROUTINE DESTROY_CONTROL_VECTOR_DATA_STRUCT(handle)
+
+IMPLICIT NONE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+TYPE(CONTROL_VECTOR_DATA_STRUCT), POINTER :: handle
+IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_DATA_MIX:DESTROY_CONTROL_VECTOR_DATA_STRUCT',0,ZHOOK_HANDLE)
+
+DEALLOCATE(handle%mylevs)
+DEALLOCATE(handle%ngrb)
+DEALLOCATE(handle%ngrbe)
+DEALLOCATE(handle%n_regions)
+
+if (handle%ltovscv) then
+  DEALLOCATE(handle%nlentovscvp)
+  DEALLOCATE(handle%nvatovoff)
+endif
+
+IF (handle%lwaveletjb) THEN
+  DEALLOCATE(handle%nblocksl)
+  DEALLOCATE(handle%nblocksg)
+  IF (.NOT.handle%lelam) THEN
+    DEALLOCATE (handle%ngptotl)
+    DEALLOCATE (handle%ngptotg)
+  ENDIF
+ENDIF
+
+IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_DATA_MIX:DESTROY_CONTROL_VECTOR_DATA_STRUCT',1,ZHOOK_HANDLE)
+END SUBROUTINE DESTROY_CONTROL_VECTOR_DATA_STRUCT
 
 ! ------------------------------------------------------------------
 

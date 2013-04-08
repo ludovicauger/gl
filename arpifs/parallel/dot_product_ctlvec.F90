@@ -23,16 +23,18 @@ SUBROUTINE DOT_PRODUCT_CTLVEC(ydcv1,ydcv2,prod1,prod2,prod3,prod4,prod5, &
 !        Y.Tremolet    29-Sep-2004 Model error
 !        A.Deckmyn     01-Oct-2008 LAM wavelet Jb
 !     R. El Kathib     28-Aug-2009 Optimizations of PACK_LOS_MS
+!        M.Fisher 15-Feb-2013 Introduce CVA_DATA and SCALP_STRUCT
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
 USE YOMVAR,   ONLY : LTOVSREP, LTSCV, LREPRO4DVAR
 USE YOMCT0,   ONLY : NPRTRV, NPRTRW, LELAM, NPROC
-USE YOMMP,    ONLY : MYSETV, MYPROC
-USE YOMLAP,   ONLY : MYMS
-USE YOMCVA,   ONLY : NVATOVV, NVATOV,YSCALP
-USE YOMDIM,   ONLY : NFLEVL, NFLEVG, NPROMA
+USE YOMMP0,   ONLY : MYSETV, MYPROC
+USE YOMLAP,   ONLY : YRLAP
+USE YOMCVA,   ONLY : CVA_DATA, SCALP_STRUCT
+USE YOMDIM,   ONLY : NPROMA
+USE YOMDIMV,  ONLY : NFLEVL, NFLEVG
 USE YOMSATS , ONLY : NVATOVOFF, NVATOVINDX, NVATOVLEN, NVATOVLENP, NVATOVLENG
 USE YOMDIMO,  ONLY : NOBNTV
 USE YOMJG,    ONLY : JB_STRUCT
@@ -86,7 +88,7 @@ IF (ydcv1%linitcv .AND. .not.ydcv1%lwaveletjb) THEN
   CALL inq_spec(ylic,ydcv1%nsmax,ydcv1%nmsmax,ydcv1%ns3d,ydcv1%ns2d,ydcv1%ns1d)
   ifldic=ylic%nflevl
   IF (ylic%ns2d>0) ifldic=ifldic+1
-  ilic=ifldic*ylic%NUMP
+  ilic=ifldic*ylic%nump
   ilens=ilens+ilic
   ilenr(:)=ilenr+ifldic*ylic%numpp(:)
   ilevl=ilevl+ifldic
@@ -100,7 +102,7 @@ IF (ydcv1%nmoderr>0) THEN
   CALL inq_spec(ylme,ydcv1%nserr,ydcv1%nserr,ydcv1%nve3d,ydcv1%nve2d,0)
   ifldme=ylme%nflevl
   IF (ylme%ns2d>0) ifldme=ifldme+1
-  ilme=ifldme*ylme%NUMP
+  ilme=ifldme*ylme%nump
   ilens=ilens+ilme
   ilenr(:)=ilenr(:)+ifldme*ylme%numpp(:)
   ilevl = ilevl + ifldme
@@ -126,7 +128,7 @@ IF (ydcv1%ltovscv) THEN
       ENDDO
     ENDDO
     ilevl=ilevl+itvw
-    ilevg=ilevg+NVATOV
+    ilevg=ilevg+CVA_DATA%NVATOV
   ELSE
     iltv=1
     itvw=1
@@ -169,7 +171,7 @@ CALL GSTATS(1962,1)
 ioff=0
 
 IF (ydcv1%linitcv .AND. .not.ydcv1%lwaveletjb) THEN
-  CALL pack_loc_ms(ylic,ydcv1%initcv(:),ydcv2%initcv(:),zprodms(1:ilic))
+  CALL pack_loc_ms(ylic,ydcv1%initcv%data(:),ydcv2%initcv%data(:),zprodms(1:ilic))
   ioff=ioff+ilic
 ENDIF
 
@@ -289,17 +291,17 @@ IF (ydcv1%lwaveletjb .AND. .NOT. lelam) THEN
           DO JPT=1,ICEND
             IGP = JPT+NPROMA*(IBL-1)+IOFFGP
             IPT = JPT+NPROMA*(JFLD-1+(NFLEVG*ydcv1%NS3D+ydcv1%NS2D)*(IBL-1)) &
-               & +ydcv1%ibgn_scale(JSCALE)-1
+               & +ydcv1%initcv%ibgn_scale(JSCALE)-1
             IPT2= JPT+NPROMA*(JFLD-1+(NFLEVG*ydcv1%NS3D+ydcv1%NS2D)*(IBL-1)  &
                &                    +(NFLEVG*ydcv1%NS3D+ydcv1%NS2D)/2      ) &
-               & +ydcv1%ibgn_scale(JSCALE)-1
+               & +ydcv1%initcv%ibgn_scale(JSCALE)-1
             IF (ldnorm) THEN
               ZLOCGP(IGP) = ZLOCGP(IGP)  &
-                         & +ydcv1%initcv(IPT )*ydcv2%initcv(IPT )*YSCALP%initcv(IPT ) &
-                         & +ydcv1%initcv(IPT2)*ydcv2%initcv(IPT2)*YSCALP%initcv(IPT2)
+                         & +ydcv1%initcv%data(IPT )*ydcv2%initcv%data(IPT )*SCALP_STRUCT%YSCALP%initcv%data(IPT ) &
+                         & +ydcv1%initcv%data(IPT2)*ydcv2%initcv%data(IPT2)*SCALP_STRUCT%YSCALP%initcv%data(IPT2)
             ELSE
-              ZLOCGP(IGP) = ZLOCGP(IGP) + ydcv1%initcv(IPT )*ydcv2%initcv(IPT ) &
-                         &              + ydcv1%initcv(IPT2)*ydcv2%initcv(IPT2)
+              ZLOCGP(IGP) = ZLOCGP(IGP) + ydcv1%initcv%data(IPT )*ydcv2%initcv%data(IPT ) &
+                         &              + ydcv1%initcv%data(IPT2)*ydcv2%initcv%data(IPT2)
             ENDIF
           ENDDO
         ENDDO
@@ -309,11 +311,11 @@ IF (ydcv1%lwaveletjb .AND. .NOT. lelam) THEN
             IGP = JPT+NPROMA*(IBL-1)+IOFFGP
             IPT = JPT+NPROMA*(NFLEVG*ydcv1%NS3D+ydcv1%NS2D-1 &
               &  +(NFLEVG*ydcv1%NS3D+ydcv1%NS2D)*(IBL-1)) &
-              &  +ydcv1%ibgn_scale(JSCALE)-1
+              &  +ydcv1%initcv%ibgn_scale(JSCALE)-1
             IF (ldnorm) THEN
-              ZLOCGP(IGP) = ZLOCGP(IGP) + ydcv1%initcv(IPT)*ydcv2%initcv(IPT)*YSCALP%initcv(IPT)
+              ZLOCGP(IGP) = ZLOCGP(IGP) + ydcv1%initcv%data(IPT)*ydcv2%initcv%data(IPT)*SCALP_STRUCT%YSCALP%initcv%data(IPT)
             ELSE
-              ZLOCGP(IGP) = ZLOCGP(IGP) + ydcv1%initcv(IPT)*ydcv2%initcv(IPT)
+              ZLOCGP(IGP) = ZLOCGP(IGP) + ydcv1%initcv%data(IPT)*ydcv2%initcv%data(IPT)
             ENDIF
           ENDDO
         ENDIF
@@ -403,11 +405,14 @@ IF (ydcv1%lwaveletjb .AND. .NOT. lelam) THEN
           DO JPT=1,ICEND
             IGP = JPT+NPROMA*(IBL-1)+IOFFGPX(JSCALE)
             IPT = JPT+NPROMA*(JFLD-1+(NFLEVG*ydcv1%NS3D+ydcv1%NS2D)*(IBL-1)) &
-               & +ydcv1%ibgn_scale(JSCALE)-1
+               & +ydcv1%initcv%ibgn_scale(JSCALE)-1
             IF (ldnorm) THEN
-              ZZLOCGPX(1,JFLD) = ZZLOCGPX(1,JFLD) + ydcv1%initcv(IPT )*ydcv2%initcv(IPT )*YSCALP%initcv(IPT )
+              ZZLOCGPX(1,JFLD) = ZZLOCGPX(1,JFLD) &
+                   & + ydcv1%initcv%data(IPT )*ydcv2%initcv%data(IPT )&
+                   & *SCALP_STRUCT%YSCALP%initcv%data(IPT )
             ELSE
-              ZZLOCGPX(1,JFLD) = ZZLOCGPX(1,JFLD) + ydcv1%initcv(IPT )*ydcv2%initcv(IPT )
+              ZZLOCGPX(1,JFLD) = ZZLOCGPX(1,JFLD) &
+                   & + ydcv1%initcv%data(IPT )*ydcv2%initcv%data(IPT )
             ENDIF
           ENDDO
         ENDDO
@@ -426,8 +431,8 @@ IF (ydcv1%lwaveletjb .AND. .NOT. lelam) THEN
   ENDIF
 ELSEIF (ydcv1%lwaveletjb .AND. lelam) THEN
   ZZLOCGP=0.0_JPRB
-  DO II=1,SIZE(ydcv1%initcv)
-    ZZLOCGP=ZZLOCGP + ydcv1%initcv(II)*ydcv2%initcv(II)
+  DO II=1,SIZE(ydcv1%initcv%data)
+    ZZLOCGP=ZZLOCGP + ydcv1%initcv%data(II)*ydcv2%initcv%data(II)
   ENDDO
   CALL MPL_ALLREDUCE(PSENDBUF=ZZLOCGP,CDOPER='SUM',LDREPROD=.TRUE.,&
      & CDSTRING='DOT_PRODUCT_CTLVEC:wavlam')
@@ -507,7 +512,7 @@ IF (LHOOK) CALL DR_HOOK('DOT_PRODUCT_CTLVEC:PACK_LOC_MS',0,ZHOOK_HANDLE)
 iflds=ydspec%nflevl
 IF (ydspec%ns2d>0) iflds=iflds+1
 
-IF (SIZE(prodms)/=iflds*ydspec%NUMP) CALL ABOR1('prodms wrong size')
+IF (SIZE(prodms)/=iflds*ydspec%nump) CALL ABOR1('prodms wrong size')
 IF (SIZE(psp1)/=ydspec%nspsizel) CALL ABOR1('psp1 wrong size')
 IF (SIZE(psp2)/=ydspec%nspsizel) CALL ABOR1('psp2 wrong size')
 
@@ -517,18 +522,18 @@ IF (SIZE(psp2)/=ydspec%nspsizel) CALL ABOR1('psp2 wrong size')
 ! reproducible results, parallelisation on jm will. YT
 j2d=ydspec%ns2d*ydspec%nspec2
 j3d=0
-jmoff2d=ydspec%nflevl*ydspec%NUMP
+jmoff2d=ydspec%nflevl*ydspec%nump
 
 CALL GSTATS(1054,0)
 IF (.NOT.LELAM) THEN
 !$OMP PARALLEL DO SCHEDULE(STATIC)&
 !$OMP&PRIVATE(JM,JF3d,JFOFF3D,JMOFF3D,IM,JS13D,ILEN,JS3D,JSOFF3D,JL3D)
-  DO jm=1,ydspec%NUMP
-    im=MYMS(jm)
-    ilen=2*(ydspec%NSMAX-im+1)
+  DO jm=1,ydspec%nump
+    im=yrlap%myms(jm)
+    ilen=2*(ydspec%nsmax-im+1)
 
     jmoff3d=(jm-1)*ydspec%nflevl
-    js13d=ydspec%NASM0(im)-1
+    js13d=ydspec%nasm0(im)-1
     DO jf3d=1,ydspec%ns3d
       jfoff3d=j2d+(jf3d-1)*ydspec%nspec2*ydspec%nflevl
       DO js3d=js13d+1,js13d+ilen
@@ -542,12 +547,12 @@ IF (.NOT.LELAM) THEN
 !$OMP END PARALLEL DO
 !$OMP PARALLEL DO SCHEDULE(STATIC)&
 !$OMP&PRIVATE(JM,JF2D,JFOFF2D,IM,ILEN,JS2D,JSOFF2D)
-  DO jm=1,ydspec%NUMP
-    im=MYMS(jm)
-    ilen=2*(ydspec%NSMAX-im+1)  
+  DO jm=1,ydspec%nump
+    im=yrlap%myms(jm)
+    ilen=2*(ydspec%nsmax-im+1)  
     DO jf2d=1,ydspec%ns2d
       jfoff2d=j3d+(jf2d-1)*ydspec%nspec2
-      jsoff2d=jfoff2d+ydspec%NASM0(im)-1
+      jsoff2d=jfoff2d+ydspec%nasm0(im)-1
       DO js2d=1,ilen
         prodms(jmoff2d+jm) = prodms(jmoff2d+jm) + psp1(jsoff2d+js2d) * psp2(jsoff2d+js2d)
       ENDDO
@@ -558,12 +563,12 @@ ELSE
 
 !$OMP PARALLEL DO SCHEDULE(STATIC)&
 !$OMP&PRIVATE(JM,JF3d,JFOFF3D,JMOFF3D,IM,JS13D,ILEN,JS3D,JSOFF3D,JL3D)
-  DO jm=1,ydspec%NUMP
-    im=MYMS(jm)
-    ilen=ydspec%NCPL4M(im)
+  DO jm=1,ydspec%nump
+    im=yrlap%myms(jm)
+    ilen=ydspec%ncpl4m(im)
 
     jmoff3d=(jm-1)*ydspec%nflevl
-    js13d=ydspec%NESM0(im)-1
+    js13d=ydspec%nesm0(im)-1
     DO jf3d=1,ydspec%ns3d
       jfoff3d=j2d+(jf3d-1)*ydspec%nspec2*ydspec%nflevl
       DO js3d=js13d+1,js13d+ilen
@@ -577,12 +582,12 @@ ELSE
 !$OMP END PARALLEL DO
 !$OMP PARALLEL DO SCHEDULE(STATIC)&
 !$OMP&PRIVATE(JM,JF2D,JFOFF2D,IM,ILEN,JS2D,JSOFF2D)
-  DO jm=1,ydspec%NUMP
-    im=MYMS(jm)
-    ilen=ydspec%NCPL4M(im)
+  DO jm=1,ydspec%nump
+    im=yrlap%myms(jm)
+    ilen=ydspec%ncpl4m(im)
     DO jf2d=1,ydspec%ns2d
       jfoff2d=j3d+(jf2d-1)*ydspec%nspec2
-      jsoff2d=jfoff2d+ydspec%NESM0(im)-1
+      jsoff2d=jfoff2d+ydspec%nesm0(im)-1
       DO js2d=1,ilen
         prodms(jmoff2d+jm) = prodms(jmoff2d+jm) + psp1(jsoff2d+js2d) * psp2(jsoff2d+js2d)
       ENDDO
@@ -715,7 +720,7 @@ END SUBROUTINE SUM_ALL_LEVS
 
 SUBROUTINE PACK_LOC_TOVS(P_TOVSCV1,P_TOVSCV2,prods)
 
-REAL(KIND=JPRB), INTENT(IN) :: P_TOVSCV1(NVATOVLEN*NVATOVV), P_TOVSCV2(NVATOVLEN*NVATOVV)
+REAL(KIND=JPRB), INTENT(IN) :: P_TOVSCV1(NVATOVLEN*CVA_DATA%NVATOVV), P_TOVSCV2(NVATOVLEN*CVA_DATA%NVATOVV)
 REAL(KIND=JPRB), INTENT(OUT) :: prods(:)
 INTEGER(KIND=JPIM) :: ii,jj
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -727,7 +732,7 @@ CALL GSTATS(1942,0)
 prods(:)=0.0_JPRB
 IF (LTOVSREP) THEN
   IF (SIZE(prods)/=NVATOVLEN) CALL ABOR1('prods wrong size NVATOVLEN')
-  DO ii=1,NVATOVV
+  DO ii=1,CVA_DATA%NVATOVV
     ioff=(ii-1)*NVATOVLEN
     DO jj=1,NVATOVLEN
       prods(jj) = prods(jj) + P_TOVSCV1(ioff+jj) * P_TOVSCV2(ioff+jj)
@@ -735,7 +740,7 @@ IF (LTOVSREP) THEN
   ENDDO
 ELSE
   IF (SIZE(prods)/=1) CALL ABOR1('prods wrong size 1')
-  DO ii=1,NVATOVV*NVATOVLEN
+  DO ii=1,CVA_DATA%NVATOVV*NVATOVLEN
     prods(1) = prods(1) + P_TOVSCV1(ii)*P_TOVSCV2(ii)
   ENDDO
 ENDIF

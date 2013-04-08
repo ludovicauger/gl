@@ -144,7 +144,7 @@ LOGICAL,           DIMENSION(:,:), ALLOCATABLE :: LLCUMBAS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cubidiag.intfb.h"
-#include "fcttre.h"
+#include "fcttre.func.h"
 
 !----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CUDTDQN',0,ZHOOK_HANDLE)

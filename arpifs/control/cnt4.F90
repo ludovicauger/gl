@@ -104,7 +104,7 @@ USE YOMVAR   , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
 USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NSITER   ,LSTRHD   ,LSIDG    ,&
  & NCURRENT_ITER,LRHDI_LASTITERPC
 USE YEMDYN   , ONLY : LESIDG
-USE YOMDIM   , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMLDDH  , ONLY : LSDDH    ,LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP
 USE YOMCFU   , ONLY : NFRCFU   ,LCUMFU   ,LREACFU
 USE YOMXFU   , ONLY : NFRXFU   ,LXFU     ,LRESET   ,LREAXFU  ,NFRRAZ   ,&
@@ -116,8 +116,9 @@ USE YOMCHK   , ONLY : LECHKEVO ,NFRQCHK
 USE YOMPHY   , ONLY : LMPHYS   ,LRAYFM   ,LRAYFM15
 USE YOMINI   , ONLY : LDFI     ,LSCRINI
 USE YOMFPCT0 , ONLY : NFPCT0
-USE YOMMCC   , ONLY : LMCC03   ,LMCC04   ,LMCC05   ,NFRCPL, NOACOMM, LNEMOCOUP
-USE YOMMP    , ONLY : MYPROC   ,NOUTTYPE
+USE YOMMCC   , ONLY : LMCC03   ,LMCC04   ,LMCC05   ,NFRCPL, NOACOMM, &
+  & LNEMOCOUP, LMULTIYR
+USE YOMMP0   , ONLY : MYPROC   ,NOUTTYPE
 USE YOMIO    , ONLY : LPPTSF
 USE YOMOPH   , ONLY : LINC
 USE YOEWCOU  , ONLY : NSTPW    ,LWCOU
@@ -299,6 +300,8 @@ END INTERFACE
 #include "chem_init.intfb.h"
 #include "chem_massdia.intfb.h"
 #include "couplnemo.intfb.h"
+#include "updnemoocean.intfb.h"
+#include "sugco0.intfb.h"
 
 !      ----------------------------------------------------------------
 
@@ -330,6 +333,9 @@ IF (LXFU.AND.(NCONF == 1.OR.NCONF == 302).AND.NSTOP > 0 .AND. LNF) THEN
   TDT=TSTEP
   NSTEP=0
   CALL UPDTIM(0,TDT,TSTEP,.FALSE.)
+  IF(LMCC04.AND.LNEMOCOUP) THEN
+     CALL UPDNEMOOCEAN(0)
+  ENDIF
   IF(LLECRAD) CALL ECRADFR
   IF(LMPHYS.AND.LRAYFM15) THEN
     CALL ECRADFR15
@@ -409,7 +415,8 @@ ENDIF
 LLWRTRA=.NOT.(NCONF/100 == 0.OR.NCONF/100 == 2.OR.NCONF == 302)
 IACTIM=1
 
-IF (NCHEM > 0 ) THEN
+!antje Chemistry not called in minimization
+IF (NCHEM > 0 .AND. NCONF /= 131 ) THEN
   CALL CHEM_INIT 
 ENDIF
 
@@ -519,6 +526,13 @@ DO JSTEP=NSTAR2,ISTOP
   ENDIF
 
   CALL UPDTIM(JSTEP,TDT,TSTEP,.TRUE.)
+  ! Update ocean fields from if previus time step vas a coupled time step
+  ! or we are at the beginning of the run.
+  IF(LMCC04.AND.LNEMOCOUP) THEN
+    IF(((MOD(JSTEP-1,NFRCO)==0).AND.(JSTEP-1>0)).OR.(JSTEP==0)) THEN
+      CALL UPDNEMOOCEAN(JSTEP)
+    ENDIF
+  ENDIF
 
   !*     3.4   Reset semi-implicit solver in the multilevel model, and the
   !            additional horizontal diffusion operator.
@@ -616,10 +630,11 @@ DO JSTEP=NSTAR2,ISTOP
   LLPLPP =IPOSTS(JSTEP/NFRPOS) == 1.AND.MOD(JSTEP,NFRPOS) == 0
   LLPISP =IPISPS(JSTEP/NFRISP) == 1.AND.MOD(JSTEP,NFRISP) == 0
   LLMLPP =IHISTS(JSTEP/NFRHIS) == 1.AND.MOD(JSTEP,NFRHIS) == 0
-  IF(NSTAR2/=0)THEN
+  ! switch off post processing at first step unless a multiyear run
+  IF(NSTAR2/=0.AND..NOT.LMULTIYR)THEN
     LLPLPP = LLPLPP.AND.JSTEP/=NSTAR2
     LLMLPP = LLMLPP.AND.JSTEP/=NSTAR2
-   ENDIF
+  ENDIF
   LLSMLPP =ISFXHISTS(JSTEP/NFRSFXHIS) == 1.AND.MOD(JSTEP,NFRSFXHIS) == 0
   LLMASCOR=IMASSCONS(JSTEP/NFRMASSCON) == 1.AND.MOD(JSTEP,NFRMASSCON) == 0
   LLRQCFU=((JSTEP > 0).OR.LREACFU).AND.LCUMFU
@@ -1198,11 +1213,14 @@ DO JSTEP=NSTAR2,ISTOP
 
   !*     3.20  Coupling to NEMO
 
-  IF(NFRCO /= 0 .AND. LNEMOCOUP) THEN
-    IF((MOD(NSTEP+1,NFRCO) == 0).AND.(NSTEP < NSTOP)) THEN
-      IF(LMCC04) THEN
-        CALL COUPLNEMO(NSTEP)
-      ENDIF
+  IF(NFRCO /= 0 .AND. LNEMOCOUP .AND. LMCC04) THEN
+    ! Coupling to NEMO except at timestep NSTAR2 
+    ! where we reset the fluxes to zero to avoid 
+    ! double counting
+    IF(NSTEP == NSTAR2) THEN
+      CALL SUGCO0
+    ELSEIF(MOD(NSTEP,NFRCO) == 0) THEN
+      CALL COUPLNEMO(NSTEP)
     ENDIF
   ENDIF
 
@@ -1276,6 +1294,10 @@ CALL GSTATS(1,1)
 IF (.NOT.LLSTOP) THEN
   RESTART=clconf(1:1)
 ENDIF
+
+! Finalize NEMO and close NEMO files.
+
+IF (LMCC04.AND.LNEMOCOUP) CALL NEMOGCMCOUP_FINAL
 
 !      ----------------------------------------------------------------
 

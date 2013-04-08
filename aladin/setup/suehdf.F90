@@ -74,7 +74,7 @@ USE YOMDYN   , ONLY : REXPDH   ,HRDIRVOR ,HRDIRDIV ,HRDIRT    ,&
 USE YEMDYN   , ONLY : RDIVORE  ,RDIDIVE  ,RDITE    , RDIGFLE    ,&
  & RDIPDE   ,RDIVDE   ,RDISPE   ,RDSVORE  ,RDSDIVE, RDSVDE
 USE YOMLAP   , ONLY : MYMS
-USE YEMLAP   , ONLY : NCPLM    ,NPME
+USE YEMLAP   , ONLY : YRLEP
 USE YEMDIM   , ONLY : NSECPLG
 USE YOM_YGFL , ONLY : YQ       ,YO3       ,YQ_NL   ,YO3_NL
 
@@ -183,9 +183,9 @@ IF (.NOT.LRDISPE_EC) THEN
 #else
 !ocl noeval, nopreex
 #endif
-        DO JN=0,NCPLM(IM)-1
+        DO JN=0,YRLEP%NCPLM(IM)-1
 
-          IN=NPME(IM)+JN
+          IN=YRLEP%NPME(IM)+JN
 
           ! * vorticity
           IF (LLSLHD_W) THEN
@@ -269,8 +269,8 @@ IF (.NOT.LRDISPE_EC) THEN
 #else
 !ocl noeval, nopreex
 #endif
-      DO JN=0,NCPLM(IM)-1
-        IN=NPME(IM)+JN
+      DO JN=0,YRLEP%NCPLM(IM)-1
+        IN=YRLEP%NPME(IM)+JN
         RDISPE(IN)=BDISPE(IM,JN,NMSMAX,NSMAX,REXPDH)*HRDIRSP
       ENDDO ! JN
     ENDDO ! JMLOC
@@ -301,9 +301,9 @@ IF ((.NOT.LRDISPE_EC).AND.(LLSLHD_W.OR.LLSLHD_SVD)) THEN
 #else 
 !ocl noeval, nopreex
 #endif
-        DO JN=0,NCPLM(IM)-1
+        DO JN=0,YRLEP%NCPLM(IM)-1
 
-          IN=NPME(IM)+JN
+          IN=YRLEP%NPME(IM)+JN
 
           ! * vorticity and divergence:
           IF (LLSLHD_W) THEN

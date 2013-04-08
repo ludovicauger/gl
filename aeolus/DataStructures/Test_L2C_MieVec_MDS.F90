@@ -17,6 +17,7 @@ program TestL2C_MieVec_MDS
   ! 16-Feb-2012 J. de kloe simplify Get_ByteSize* functions
   ! 01-Mar-2012 J. de Kloe adapt to changes in l2bc_datastructure
   ! 10-May-2012 J. de Kloe adapt to CM
+  ! 02-Nov-2012 J. de Kloe remove unused use imports
   !
   !  #]
   !  #[ modules used
@@ -24,7 +25,7 @@ program TestL2C_MieVec_MDS
   USE L2C_MieVec_MDS, only: L2C_MieVec_MDS_type, Init_L2C_MieVec_MDS, &
        Print_L2C_MieVec_MDS, &
        Get_ByteSize_L2C_Height_Bin_VW, Get_ByteSize_L2C_MieVec_MDS
-  USE EE_CFI_Datatypes, only: IntAus, IntAuc, IntAl
+!  USE EE_CFI_Datatypes, only: IntAus, IntAuc, IntAl
   USE ErrorHandler, only: no_error  
   !  #]
   !  #[ variables

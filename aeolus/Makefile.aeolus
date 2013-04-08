@@ -1,21 +1,24 @@
-#------------------------------------------------------------#
-#    Makefile for the ADM L2B processor                      #
-#                                                            #
-#    written by:  Jos de Kloe/David Tan                      #
-#    created:     17-Feb-2005                                #
-#                                                            #
-#    Modifications:                                          #
-#    04-Jul-2008 added printing of software version          #
-#    29-Apr-2009 added Set_Permissions2 script               #
-#    14-Sep-2009 added call to retrieve_compiler_versions.sc #
-#    04-Dec-2009 added Scripts/build_echo.sc script          #
-#    18-Jun-2010 handle groundtrack directory                #
-#    08-Sep-2011 add make exception for BUFR_tables dir      #
-#                and some cleaning up                        #
-#    11-Apr-2012 added an install step                       #
-#    04-May-2012 move 2 use_ scripts to the Scripts dir      #
-#                                                            #
-#------------------------------------------------------------#
+#-----------------------------------------------------------------------#
+#    Makefile for the ADM L2B processor                                 #
+#                                                                       #
+#    written by:  Jos de Kloe/David Tan                                 #
+#    created:     17-Feb-2005                                           #
+#                                                                       #
+#    Modifications:                                                     #
+#    04-Jul-2008 J. de Kloe added printing of software version          #
+#    29-Apr-2009 J. de Kloe added Set_Permissions2 script               #
+#    14-Sep-2009 J. de Kloe added call to retrieve_compiler_versions.sc #
+#    04-Dec-2009 J. de Kloe added Scripts/build_echo.sc script          #
+#    18-Jun-2010 J. de Kloe handle groundtrack directory                #
+#    08-Sep-2011 J. de Kloe add make exception for BUFR_tables dir      #
+#                      and some cleaning up                             #
+#    11-Apr-2012 J. de Kloe added an install step                       #
+#    04-May-2012 J. de Kloe move 2 use_ scripts to the Scripts dir      #
+#    20-Jun-2012 J. de Kloe activate compilation of the external        #
+#                           directory                                   #
+#                                                                       #
+#                                                                       #
+#-----------------------------------------------------------------------#
 
 TARGETS = all clean test cleantest ee2bufr ee2bufrtest help
 SHELL   = /bin/sh
@@ -49,7 +52,7 @@ L2BP_VERSION=`grep software_version support/aeolusconstants.F90 | cut -s -d'"' -
 #
 SUBDIRS1 = `ls -F -1 | egrep "./" | grep -v CVS | grep -v lost+found | grep -v input_data | grep -v input_rpt | grep -v "Test/" | grep -v support | grep -v ee_cfi_software | grep -v main | grep -v Application_Client_Example | grep -v lib | grep -v TempObjectsDir | grep -v Scripts | grep -v BUFR_tables | grep -v schemas | grep -v external | grep -v groundtrack | cut -d/ -f1`
 
-SUBDIRS2 = support external $(SUBDIRS1) main Application_Client_Example lib
+SUBDIRS2 = support ODB2_file_handling $(SUBDIRS1) main Application_Client_Example lib
 
 all: Makeoptions Systemsettings xml_module Preproc_module \
      Scripts/TmpFiles/osname.tmpfile

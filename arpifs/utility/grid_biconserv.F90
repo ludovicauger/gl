@@ -49,11 +49,11 @@ SUBROUTINE GRID_BICONSERV (KLAT_IN,KLON_IN,PLAT_IN,KIN,&
 !      20081015 Elias Holm: Simplify and reorder calculations for speed
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-USE YOMGEM    ,ONLY : YRVAB
-USE YOMCST    ,ONLY : RPI
-USE ECSORT_MIX   , ONLY : KEYSORT
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMVERT  , ONLY : YRVAB
+USE YOMCST   , ONLY : RPI
+USE ECSORT_MIX,ONLY : KEYSORT
 
 IMPLICIT NONE
 

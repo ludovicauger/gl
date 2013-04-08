@@ -24,21 +24,18 @@ SUBROUTINE RRTM_ECRT_140GP &
 !     PBechtold+NSemane        09-Jul-2012 Gravity
 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE PARRRTM  , ONLY : JPBAND   ,JPXSEC   ,&
- & JPINPX  
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE PARRRTM  , ONLY : JPBAND, JPXSEC, JPINPX  
 USE YOERAD   , ONLY : NOVLP
-USE YOMCST    ,ONLY : RG
+USE YOMCST   , ONLY : RG
 USE YOESW    , ONLY : RAER
-
-!------------------------------Arguments--------------------------------
-
-USE YOMDIM , ONLY : NFLEVG
-USE YOMDYNCORE, ONLY : RPLRG
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDYNCORE,ONLY : RPLRG
 
 IMPLICIT NONE
+
+!------------------------------Arguments--------------------------------
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON! Number of atmospheres (longitudes) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA

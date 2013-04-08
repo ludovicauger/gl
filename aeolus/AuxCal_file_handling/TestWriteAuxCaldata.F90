@@ -6,6 +6,7 @@ program TestWriteAuxCaldata
   !
   !     Modifications:
   !     06-Jul-2011  J. de Kloe  Initial version
+  !     02-Nov-2012  J. de Kloe  remove unused use imports
   !
   !  #]
   !  #[ Modules used
@@ -19,15 +20,15 @@ program TestWriteAuxCaldata
                           maxlen_system
   USE MainProductHeader, only: maxlen_Proc_Stage, maxlen_Proc_Center
 
-  USE Compiler_Features, only: newline
+!  USE Compiler_Features, only: newline
   USE ErrorHandler, only: no_error, error_allocate
   USE Logging, only: program_abort
   USE Numerics, only: r8_
   USE EE_CFI_Datatypes, only: IntAus, PrintDateTime, SetDateTime, &
-                              IntAl, &
                               FAdoxy, &
                               DateTimeType,Construct_KVT_DateTime, &
                               maxlen_datetime_kvt, IncrementDateTime
+  !                            IntAl, &
   !  #]
   !  #[ local variables and parameters
 

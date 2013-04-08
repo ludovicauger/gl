@@ -86,7 +86,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ngereve2.intfb.h"
 #include "ngersta.intfb.h"
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 !*

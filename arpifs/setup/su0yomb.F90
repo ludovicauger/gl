@@ -28,7 +28,6 @@ SUBROUTINE SU0YOMB
 !         - SU(E)GEM1B must be called after SU(E)GEM1A and SUMP.
 !         - SUDFI could probably be called earlier; ideally, it would be better to know TSTEP before calling SUDFI.
 !         - SURCOFTC must be called after SUMP, and as close as possible to SU(E)TRANS.
-!         - SUSC2A depends on horizontal geometry, not on vertical geometry.
 !         - SUSPGEOM must be called before SU(E)GEM2.
 !         - SUDYN must be called after sequence SUVERT-SUSTA-SUSTADLR-SUVERTDLR and after SU(E)GEM2
 !         - SUSPNG could be called inside SUDYN, like calls to SU(E)HDF and SURAYFRIC (diffusive processes).
@@ -113,12 +112,14 @@ SUBROUTINE SU0YOMB
 !        B. Bochenek (Apr 2012): call to SUNDDH moved from SU0YOMA
 !        R. El Khatib 26-Jul-2012 : SUVV1 (previously part of SUVERT)
 !                                 + SUFPG (previously part of SUBFPOS)
+!        M.Fisher 15-Feb-2013 Introduce CVA_STRUCT, SCALP_STRUCT, CVA_DATA
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NDGLG, NSMAX, NCMAX, NTMAX, &
- & NDLSUR, NDGSAG, NDGENG, NPROMA, NFLEVG, NIOLEVG, NGPBLKS
+USE YOMDIM   , ONLY : NDGLG, NSMAX, NCMAX, &
+ & NDLSUR, NDGSAG, NDGENG, NPROMA, NGPBLKS
+USE YOMDIMV  , ONLY : NFLEVG, NIOLEVG
 USE YOMLEG   , ONLY : YRCSGLEG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LR2D ,NCONF, LBACKG, LSPBSBAL, LFPART2, LELAM,&
@@ -132,12 +133,12 @@ USE YOMSIMPHL, ONLY : LRAYSP
 USE YOMLCZ   , ONLY : L_SUBSPACE_SVS, LFORCEWR
 USE VARBC_SETUP,ONLY: VARBC_SETUP_MIN
 USE VARBC_PRED,ONLY : VARBC_PRED_SETUP
-USE YOMCVA   , ONLY : NVAPARAM
+USE YOMCVA   , ONLY : CVA_STRUCT, SCALP_STRUCT, CVA_DATA
 USE TRAJECTORY_MOD, ONLY : LTRAJRESET, LTRAJHR, ALLOCATE_TRAJECTORY,&
  & READ_TRAJECTORY, GET_TRAJ_GRID, LREADGPTRAJ, LTRAJHR_ALTI
 USE IOSTREAM_MIX , ONLY : INI_IOSTREAM
 USE YOMGFL5  , ONLY : GFL5
-USE YOM_YGFL , ONLY : YGFL, YGFLC, NGRG
+USE YOM_YGFL , ONLY : YGFL, YGFLC, NGRG, NCHEM_ASSIM
 USE YOMGMV5  , ONLY : YT5
 USE YEMJK    , ONLY : LEJK
 USE YOMCOAPHY, ONLY : NPHYINT
@@ -151,9 +152,11 @@ USE YOMDYNA   ,ONLY : LRWSDLR
 USE YOMDYNCORE,ONLY : LDYNCORE
 USE ELBC0B_MOD,ONLY : SUELBC0B
 USE YOMIO_SERV,ONLY : IO_SERV_C001
+USE YOM_GRIB_CODES, ONLY : NGRBNOXLOG
 USE SPGEOM_MOD,ONLY : SUSPGEOM
 USE SPNG_MOD  ,ONLY : SUSPNG
 USE INTDYN_MOD, ONLY : SUINTDYN
+USE CONTROL_VECTORS
 
 !     ------------------------------------------------------------------
 
@@ -180,6 +183,8 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5S(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGFL5(:,:,:,:)
 
+TYPE(CONTROL_VECTOR) :: YLTEMP
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -195,6 +200,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suallt.intfb.h"
 #include "sualmdh.intfb.h"
 #include "sualspa.intfb.h"
+#include "sualnud.intfb.h"
 #include "sualspa1.intfb.h"
 #include "sualspajb.intfb.h"
 #include "suanebuf.intfb.h"
@@ -234,6 +240,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sujb.intfb.h"
 #include "sujbbal.intfb.h"
 #include "sujbcov.intfb.h"
+#include "sujbtest.intfb.h"
 #include "sujbwavelet.intfb.h"
 #include "sujbwavelet0.intfb.h"
 #include "sujbwavtrans.intfb.h"
@@ -257,7 +264,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "surcoftc.intfb.h"
 #include "sures.intfb.h"
 #include "surinc.intfb.h"
-#include "susc2a.intfb.h"
+#include "surlx.intfb.h"
 #include "susc2b.intfb.h"
 #include "susc2c.intfb.h"
 #include "suscal.intfb.h"
@@ -348,7 +355,7 @@ ENDIF
 
 !*    Initialize LFI files parameters
 WRITE(NULOUT,*) '---- Set up lfi files ----',CLINE
-CALL SULFI(NULOUT,NTMAX,NCMAX,RSTRET,LLIMST,INIMES,IFACTD)
+CALL SULFI(NULOUT,NSMAX,NCMAX,RSTRET,LLIMST,INIMES,IFACTD)
 
 !*    Initialize Aladin Jk handling
 IF (LELAM.AND.(ICONF == 1)) THEN
@@ -384,7 +391,8 @@ IF (LBACKG .OR. LOBSC1 .OR. NCONF == 401 .OR. NCONF == 501 .OR. NCONF == 601 .OR
   WRITE(NULOUT,*) '------ Set up Jb parameters ------------',CLINE
   IF (NCONF /= 201) THEN
     ALLOCATE(JB_STRUCT)
-    CALL SUJB (JB_STRUCT)
+    ALLOCATE(CVA_DATA)
+    CALL SUJB (JB_STRUCT, CVA_DATA)
   ENDIF
 ENDIF
 
@@ -412,22 +420,27 @@ IF (LLDIMO) THEN ! OBSERVATION SETUP CAN BE SKIPPED WHEN COMPUTING JB
 
   !     Set up for variational bias correction. For now, do not allow
   !     any other parameters to be part of the control vector.
-  NVAPARAM=0
   IF (LOBS .AND. LVARBC) THEN
     CALL VARBC_PRED_SETUP
     IF (IABS(NCONF/100)==1) THEN
-      CALL VARBC_SETUP_MIN (NVAPARAM)
-      IF (NVAPARAM==0) LVARBC = .false.
+      IF (.NOT.ASSOCIATED(CVA_DATA)) CALL ABOR1('CVA_DATA has not been set up')
+      CVA_DATA%NVAPARAM=0
+      CALL VARBC_SETUP_MIN (CVA_DATA%NVAPARAM)
+      IF (CVA_DATA%NVAPARAM==0) LVARBC = .false.
     ENDIF
   ENDIF
 ENDIF
 
-!     Allocate spectral arrays
+!*     Allocate spectral arrays
 WRITE(NULOUT,*) '-- Set up spectral arrays allocation-',CLINE
 IF(NCONF /= 901.AND.NCONF /= 923) THEN
   CALL SUALSPA
 ENDIF
 CALL SUALSPA1
+
+!*    Allocate nudging arrays
+WRITE(NULOUT,*) '-- Set up nudging arrays allocation-',CLINE
+CALL SUALNUD
 
 IF ( NCONF == 701 ) THEN
   CALL SUALCOS
@@ -560,10 +573,6 @@ IF (LRETCFOU.OR.LWRTCFOU) THEN
   CALL SURCOFTC
 ENDIF
 
-!*    Initialize buffers for gridpoint scanning, part1
-WRITE(NULOUT,*) '---- Set up gridpoint scanning, part A ----',CLINE
-CALL SUSC2A
-
 !*    Initialize spectral geometry (GMR,(E)SCGMAP)
 WRITE(NULOUT,*) '---- Set up spectral geometry (GMR,(E)SCGMAP) ----',CLINE
 CALL SUSPGEOM
@@ -584,6 +593,10 @@ ENDIF
 !*    Initialize Dynamics
 WRITE(NULOUT,*) '---- Set up model dynamics ----------',CLINE
 CALL SUDYN(NULOUT)
+
+!*    Initialize Relaxation
+WRITE(NULOUT,*) '------ Set up Relaxation ',CLINE
+CALL SURLX(NULOUT)
 
 !*    Initialize new sponge
 WRITE(NULOUT,*) '---- Set up new sponge ----------',CLINE
@@ -634,11 +647,11 @@ CALL SUMCUF
 WRITE(NULOUT,*) '---- Set up restart mechanism ------',CLINE
 CALL SURES(NULOUT)
 
-!*    Initialize buffers for gridpoint scanning, part 2
+!*    Initialize buffers for gridpoint scanning, part 1
 WRITE(NULOUT,*) '---- Set up gridpoint scanning, part B ----',CLINE
 IF (NCONF /= 901) CALL SUSC2B
 
-!*    Initialize buffers for gridpoint scanning, part 3
+!*    Initialize buffers for gridpoint scanning, part 2
 WRITE(NULOUT,*) '---- Set up gridpoint scanning, part C ----',CLINE
 IF (NCONF /= 901) CALL SUSC2C
 
@@ -702,12 +715,11 @@ ENDIF
 IF (NCONF/100 /= 9 .AND. NCONF /= 1 .AND. NCONF /= 302 .AND. NCONF /= 201 .AND. NCONF /= 701) THEN
   IF(ASSOCIATED(JB_STRUCT)) THEN
     WRITE(NULOUT,*) '-- Allocate control variable-',CLINE
-    CALL SUALCTV
+    ALLOCATE(CTLVEC_STRUCT)
+    IF (.NOT.ASSOCIATED(CVA_DATA)) CALL ABOR1('Call SUALCTV, but CVA_DATA is not set up')
+    CALL SUALCTV(CTLVEC_STRUCT, CVA_DATA)
   ELSE
-    ! ky: call to SUALCTV requires allocation of JB_STRUCT.
-    ! If we go in this ABOR1 that means an inconsistency between conditions
-    ! allocating JB_STRUCT (and calling SUJB) and conditions calling SUALCTV.
-    CALL ABOR1(' SU0YOMB: case where JB_STRUCT must be allocated ')
+    CALL ABOR1(' SU0YOMB: case where JB_STRUCT is used, but is not yet set up')
   ENDIF
 ENDIF
 
@@ -724,7 +736,9 @@ IF(.NOT.(ICONF == 0.OR.ICONF == 2.OR.NCONF == 302)) THEN
   IF (LELAM) THEN
     CALL SUELCZ
   ELSE
-    CALL SULCZ
+    CALL ALLOCATE_CTLVEC(YLTEMP)   
+    CALL SULCZ (YLTEMP%NSIZEG)
+    CALL DEALLOCATE_CTLVEC(YLTEMP)   
   ENDIF
 ENDIF
 
@@ -739,7 +753,7 @@ IF (LTRAJHR .AND. LIFSTRAJ) THEN
 ENDIF
 
 !*    Get trajectory values for NOX LOG variable
-IF(NGRG > 0) THEN
+IF((NGRG > 0 .or. NCHEM_ASSIM>0) .AND. NGRBNOXLOG> 0) THEN
   IF (LIFSMIN.AND.(LTRAJHR.AND.LTRAJHR_ALTI) ) THEN
 
     ISTEP    = 0
@@ -811,6 +825,11 @@ IF (LBACKG) THEN
       CALL SUJBWAVELET
     ELSE
       CALL SUJBCOV
+      !     Test the correctness of Jb code (activate by hand)
+      IF (JB_STRUCT%CONFIG%LJBTEST) THEN
+        IF(.NOT.ASSOCIATED(CVA_STRUCT)) CALL ABOR1(' SU0YOMB: case where CVA_STRUCT is used, but is not yet set up')
+        CALL SUJBTEST(JB_STRUCT%CONFIG%NJBVERB,CVA_STRUCT%YVAZX)
+      ENDIF
     ENDIF
   ENDIF
   
@@ -848,7 +867,8 @@ IF(.NOT.(NCONF == 1.OR.NCONF == 302.OR.ICONF == 2.OR.ICONF == 9.OR.ICONF == 7 ))
   IF (LELAM) THEN
     CALL SUESCAL
   ELSE
-    CALL SUSCAL
+    ALLOCATE (SCALP_STRUCT)
+    CALL SUSCAL (SCALP_STRUCT)
   ENDIF
 ENDIF
 

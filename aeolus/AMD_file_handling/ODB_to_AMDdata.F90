@@ -10,7 +10,7 @@ program ODB_to_AMDdata
   !     13-Jan-2012  M. Rennie   Original version.  Based on TestWriteAMDadata
   !     11-May-2012  M. Rennie   Adapt to interface changes
   !     31-May-2012  M. Rennie   Use odb2 wrapper module
-  !
+  !     02-Nov-2012  J. de Kloe  remove unused use imports
   !
   !  #]
   !  #[ Modules used
@@ -21,7 +21,7 @@ program ODB_to_AMDdata
   USE DateTimeMod, only: date_type, time_type, convert_int_to_date, &
         convert_HHMMSS_to_time
   ! define some parameters for verbosity control
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
+!  USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
   ! define a module to handle errors and program aborts
   USE ErrorHandler, only: no_error, error_allocate, &
                           error_programming, error_cmdline_options

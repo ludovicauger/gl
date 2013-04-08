@@ -42,11 +42,11 @@ SUBROUTINE CTVTOT5(KSTART,KPROF,PT,PQ)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMCST   , ONLY : RD       ,RV
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMCST   , ONLY : RD, RV
 
 !     ------------------------------------------------------------------
 

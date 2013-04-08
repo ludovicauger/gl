@@ -29,7 +29,10 @@ program L2C_processor
   !  17-May-2012 M. Rennie     make it a working L2C_processor via interfacing 
   !                            to ODB-2 file
   !  31-May-2012 M. Rennie     put ODB-2 in wrapper module    
-  !
+  !  14-Nov-2012 J. de Kloe    remove unused use imports
+  !                            and make some integer conversions explicit
+  !  6-Dec-2012 M. Rennie      Ensure that L2B file number is matched to value in ODB
+  !                            and fill in some fields left empty
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -57,14 +60,17 @@ program L2C_processor
                           error_allocate, error_writing_file, &
                           error_reading_file
   USE Logging, only: logmsg, catch_error, program_abort, &
-                     log_error, log_warn, log_info, log_progress, log_debug
+                     log_error, log_progress
+  ! log_warn, log_info, log_debug
+
+
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   USE EE_CFI_Datatypes, only: IntAs, IntAuc, IntAus, IntAl, IntAul, IntAd, &
                               DateTimeType, Convert_XML_to_Num_DateTime, &
                               Convert_KVT_to_Num_DateTime
-  USE LunManager, only: get_lun, free_lun, fileunit_stdout
-  USE AeolusConstants, only: N_range_gates, software_version,Mie_Channel, &
-                             Rayleigh_Channel
+  USE LunManager, only: get_lun, free_lun !, fileunit_stdout
+  USE AeolusConstants, only: software_version,Mie_Channel, &
+                             Rayleigh_Channel ! N_range_gates, 
   USE Numerics, only: r8_
 
   ! ODB-2 wrapper module
@@ -79,6 +85,7 @@ program L2C_processor
   integer             :: Num_Mie_Winds
   integer             :: Num_Rayleigh_Winds
   integer             :: iwind
+  integer             :: file_number_in
   character(len=256)  :: L2B_Path_and_FileName ! without extension
   character(len=256)  :: L2B_FileName          ! without extension
   character(len=256)  :: Path
@@ -91,6 +98,7 @@ program L2C_processor
   character(len=256)  :: tmp_filename_CLM
   character(len=256)  :: tmp_filename_CAL
   character(len=256)  :: tmp_filename_L2B_PAR
+  character(len=256)  :: txt_count
   TYPE(L2BC_HDR_DataType) :: L2BC_Headers
   TYPE(L2BC_BRC_DataType) :: L2BC
   type(DateTimeType) :: DateTimeStart
@@ -116,6 +124,15 @@ program L2C_processor
 
   !  #[ initialisations
   error_flag = no_error
+
+  ! init the datastructure
+  ! note: allocation is done inside ReadL2BCfile
+  ! so no need to call Allocate_L2BC_BRC_DataStructure here
+  call Init_L2BC_BRC_DataStructure(L2BC)
+
+  call Init_L2BC_HDR_DataStructure(L2BC_Headers, error_flag)
+  call catch_error(error_flag, "Init_L2BC_HDR_DataStructure")
+
   !  #]
   !  #[ commandline handling
 
@@ -131,11 +148,30 @@ program L2C_processor
       call program_abort(error_cmdline_options, executable_name)
     END IF
     dummy_mode = .true.
+
+    call getarg_aeolus(1,L2B_Path_and_FileName)
+    call Split_path_and_filename(L2B_Path_and_FileName,Path,L2B_FileName)
+    print *,"L2B_Path_and_FileName = ",trim(L2B_Path_and_FileName)
+    print *,"Path                  = ",trim(Path)
+    print *,"L2B_FileName          = ",trim(L2B_FileName)
+
   ELSE IF (executable_name == "L2C_Processor") THEN
-    IF (nr_of_arguments /= 1) THEN
+    IF (nr_of_arguments /= 2) THEN
       call Print_Usage_Cmdl_Options
       call program_abort(error_cmdline_options, executable_name)
     END IF
+
+    ! first argument is filename
+    call getarg_aeolus(1,L2B_Path_and_FileName)
+    call Split_path_and_filename(L2B_Path_and_FileName,Path,L2B_FileName)
+    print *,"L2B_Path_and_FileName = ",trim(L2B_Path_and_FileName)
+    print *,"Path                  = ",trim(Path)
+    print *,"L2B_FileName          = ",trim(L2B_FileName)
+
+    ! get the file number, 2nd argument
+    call getarg_aeolus(2,txt_count)
+    read(txt_count,"(i6)",err=998) file_number_in
+
   ELSE
     print *,"Please don't rename this tool, since it uses its name"
     print *,"to decide what it should do !"
@@ -145,12 +181,6 @@ program L2C_processor
     print *,"   L2C_Processor"
     call program_abort(error_cmdline_options,trim(arg0))
   END IF
-
-  call getarg_aeolus(1,L2B_Path_and_FileName)
-  call Split_path_and_filename(L2B_Path_and_FileName,Path,L2B_FileName)
-  print *,"L2B_Path_and_FileName = ",trim(L2B_Path_and_FileName)
-  print *,"Path                  = ",trim(Path)
-  print *,"L2B_FileName          = ",trim(L2B_FileName)
 
   ! extra sanity check
   extension = L2B_FileName(len_trim(L2B_FileName)-3:len_trim(L2B_FileName))
@@ -186,9 +216,6 @@ program L2C_processor
   call InitReadL2BCfileModule(standalone_version=.true.,&
                               error_flag=error_flag)
   call catch_error(error_flag, "InitReadL2BCfileModule")
-
-  call Init_L2BC_HDR_DataStructure(L2BC_Headers, error_flag)
-  call catch_error(error_flag, "Init_L2BC_HDR_DataStructure")
 
   ! read the headers only, to retrieve the nr of BRC's in this file
   call ReadL2BCfile(L2BC_Headers, L2B_FileName, error_flag, &
@@ -327,6 +354,7 @@ program L2C_processor
   call catch_error(error_flag, "Fill_MPH_items")
 
   ! update the SPH element Sph_Descriptor
+  !TODO: fill in these values properly
   call Fill_L2C_SPH_items(L2BC_Headers%SPH, &
        SPH_Descriptor = "AEOLUS_L2C_SPECIFIC_HEADER", &
        Num_Valid_Clear_Winds_L2C_Mie = 0_IntAul, &
@@ -372,170 +400,180 @@ program L2C_processor
     
       print *,'odb wind id', wind_id_odb
         
-      ! Fill in structures if channel and wind_ids match    
-      if (channel_type .eq. Mie_Channel) then 
-        ! loop over Mie wind results
-        do iwind=1,Num_Mie_Winds
-            !  #[ loop
-          if (L2BC%Mie_Wind_MDS(iwind)%wind_result_id .eq. wind_id_odb) then 
-            print *, "found Mie match"
-            ! Fill Mie L2C elements
+      ! only proceed if the odb file number matches the input L2B file
+      if (file_number .eq. file_number_in) then 
+        ! Fill in structures if channel and wind_ids match    
+        if (channel_type .eq. Mie_Channel) then 
+          ! loop over Mie wind results
+          do iwind=1,Num_Mie_Winds
+              !  #[ loop
+            if (L2BC%Mie_Wind_MDS(iwind)%wind_result_id .eq. wind_id_odb) then 
+              print *, "found Mie match"
+              ! Fill Mie L2C elements
+                            
+              ! Mie_Assim_PCD_ADS
 
-            ! Mie_Assim_PCD_ADS
-            L2BC%Mie_Assim_PCD_ADS(iwind)% & 
-            L2C_Mie_Quality_Params%Obs_Type = obstype
+              L2BC%Mie_Assim_PCD_ADS(iwind)%wind_result_id = wind_id_odb
 
-            ! to be determined:
-            ! L2BC%Mie_Assim_PCD_ADS(iwind)%L2C_Mie_Quality_Params% &
-            ! L2C_Mie_Bin_QC% &
-            ! L2B_Mie_Obs_Screening%
+              L2BC%Mie_Assim_PCD_ADS(iwind)% & 
+              L2C_Mie_Quality_Params%Obs_Type = int(obstype, IntAuc)
+
+              ! to be determined:
+              ! L2BC%Mie_Assim_PCD_ADS(iwind)%L2C_Mie_Quality_Params% &
+              ! L2C_Mie_Bin_QC% &
+              ! L2B_Mie_Obs_Screening%
  
-            L2BC%Mie_Assim_PCD_ADS(iwind)%L2C_Mie_Quality_Params% &
-            L2C_Mie_Bin_QC% &
-            Assimilation_Model_PCD%HLOS_Observation_Errors% &
-            final_error = NINT(100.0_r8_*ODB_settings%one_row(15)) ! [cm/s] integer
+              L2BC%Mie_Assim_PCD_ADS(iwind)%L2C_Mie_Quality_Params% &
+              L2C_Mie_Bin_QC% &
+              Assimilation_Model_PCD%HLOS_Observation_Errors% &
+              final_error = NINT(100.0_r8_*ODB_settings%one_row(15),IntAus) ! [cm/s] integer
 
 
-            !L2BC%Mie_Assim_PCD_ADS(iwind)%L2C_Mie_Quality_Params% &
-            !L2C_Mie_Bin_QC% &
-            !Assimilation_Model_PCD%HLOS_Observation_Errors%
+              !L2BC%Mie_Assim_PCD_ADS(iwind)%L2C_Mie_Quality_Params% &
+              !L2C_Mie_Bin_QC% &
+              !Assimilation_Model_PCD%HLOS_Observation_Errors%
 
-            L2BC%Mie_Assim_PCD_ADS(iwind)%L2C_Mie_Quality_Params% &
-            L2C_Mie_Bin_QC% &
-            Assimilation_Model_PCD%background_hlos &
-            = NINT(100.0_r8_*ODB_settings%one_row(5)) ! [cm/s] integer
+              L2BC%Mie_Assim_PCD_ADS(iwind)%L2C_Mie_Quality_Params% &
+              L2C_Mie_Bin_QC% &
+              Assimilation_Model_PCD%background_hlos &
+              = NINT(100.0_r8_*ODB_settings%one_row(5),IntAs) ! [cm/s] integer
 
-            !L2BC%Mie_Assim_PCD_ADS(iwind)%L2C_Mie_Quality_Params% &
-            !L2C_Mie_Bin_QC% &
-            !Assimilation_Model_PCD%background_hlos_error &
-            != NINT(100.0_r8_*ODB_settings%one_row(?)) ! [cm/s] integer
+              !L2BC%Mie_Assim_PCD_ADS(iwind)%L2C_Mie_Quality_Params% &
+              !L2C_Mie_Bin_QC% &
+              !Assimilation_Model_PCD%background_hlos_error &
+              != NINT(100.0_r8_*ODB_settings%one_row(?)) ! [cm/s] integer
 
-            !L2BC%Mie_Assim_PCD_ADS(iwind)%L2C_Mie_Quality_Params% &
-            !L2C_Mie_Bin_QC% &
-            !Assimilation_Model_PCD%L2B_hlos_reliability &
-            != ? !  [Between zero and one]
+              !L2BC%Mie_Assim_PCD_ADS(iwind)%L2C_Mie_Quality_Params% &
+              !L2C_Mie_Bin_QC% &
+              !Assimilation_Model_PCD%L2B_hlos_reliability &
+              != ? !  [Between zero and one]
 
-            L2BC%Mie_Assim_PCD_ADS(iwind)%L2C_Mie_Quality_Params% &
-            L2C_Mie_Bin_QC% &
-            Assimilation_Model_PCD%analysis_hlos &
-            = NINT(100.0_r8_*ODB_settings%one_row(11)) ! [cm/s] integer
+              L2BC%Mie_Assim_PCD_ADS(iwind)%L2C_Mie_Quality_Params% &
+              L2C_Mie_Bin_QC% &
+              Assimilation_Model_PCD%analysis_hlos &
+              = NINT(100.0_r8_*ODB_settings%one_row(11),IntAs) ! [cm/s] integer
 
-            !L2BC%Mie_Assim_PCD_ADS(iwind)%L2C_Mie_Quality_Params% &
-            !L2C_Mie_Bin_QC% &
-            !Assimilation_Model_PCD%zonal_wind_background_error &
-            != NINT(100.0_r8_*ODB_settings%one_row(?)) ! 
+              !L2BC%Mie_Assim_PCD_ADS(iwind)%L2C_Mie_Quality_Params% &
+              !L2C_Mie_Bin_QC% &
+              !Assimilation_Model_PCD%zonal_wind_background_error &
+              != NINT(100.0_r8_*ODB_settings%one_row(?)) ! 
 
-            !L2BC%Mie_Assim_PCD_ADS(iwind)%L2C_Mie_Quality_Params% &
-            !L2C_Mie_Bin_QC% &
-            !Assimilation_Model_PCD%meridional_wind_background_err &
-            != NINT(100.0_r8_*ODB_settings%one_row(?)) !
+              !L2BC%Mie_Assim_PCD_ADS(iwind)%L2C_Mie_Quality_Params% &
+              !L2C_Mie_Bin_QC% &
+              !Assimilation_Model_PCD%meridional_wind_background_err &
+              != NINT(100.0_r8_*ODB_settings%one_row(?)) !
 
 
-            ! Mie_VecWind_MDS:
+              ! Mie_VecWind_MDS:
 
-            L2BC%Mie_VecWind_MDS(iwind)% &
-            Height_Bin_VecWind%Validity_Flag=.true.
+              L2BC%Mie_VecWind_MDS(iwind)% &
+              Height_Bin_VecWind%Validity_Flag=.true.
 
-            L2BC%Mie_VecWind_MDS(iwind)% &
-            Height_Bin_VecWind%Background_Zonal_WindVeloc &
-             = NINT(100.0_r8_*ODB_settings%one_row(6)) ! [cm/s] integer
+              L2BC%Mie_VecWind_MDS(iwind)% &
+              Height_Bin_VecWind%Background_Zonal_WindVeloc &
+              = NINT(100.0_r8_*ODB_settings%one_row(6),IntAs) ! [cm/s] integer
 
-            L2BC%Mie_VecWind_MDS(iwind)% &
-            Height_Bin_VecWind%Background_Meridional_WindVeloc &
-            = NINT(100.0_r8_*ODB_settings%one_row(8)) ! [cm/s] integer
+              L2BC%Mie_VecWind_MDS(iwind)% &
+              Height_Bin_VecWind%Background_Meridional_WindVeloc &
+              = NINT(100.0_r8_*ODB_settings%one_row(8),IntAs) ! [cm/s] integer
 
-            L2BC%Mie_VecWind_MDS(iwind)% &
-            Height_Bin_VecWind%Analysis_Zonal_WindVeloc &
-            = NINT(100.0_r8_*ODB_settings%one_row(13)) ! [cm/s] integer
+              L2BC%Mie_VecWind_MDS(iwind)% &
+              Height_Bin_VecWind%Analysis_Zonal_WindVeloc &
+              = NINT(100.0_r8_*ODB_settings%one_row(13),IntAs) ! [cm/s] integer
 
-            L2BC%Mie_VecWind_MDS(iwind)% &
-            Height_Bin_VecWind%Analysis_Meridional_WindVeloc &
-            = NINT(100.0_r8_*ODB_settings%one_row(14)) ! [cm/s] integer
+              L2BC%Mie_VecWind_MDS(iwind)% &
+              Height_Bin_VecWind%Analysis_Meridional_WindVeloc &
+              = NINT(100.0_r8_*ODB_settings%one_row(14),IntAs) ! [cm/s] integer
 
-          end if
-            !  #]
-        end do      
-      end if
+            end if 
+              !  #]
+          end do      
+        end if
 
-      if (channel_type .eq. Rayleigh_Channel) then 
-        ! loop over Rayleigh wind results
-        do iwind=1,Num_Rayleigh_Winds
+        if (channel_type .eq. Rayleigh_Channel) then 
+          ! loop over Rayleigh wind results
+          do iwind=1,Num_Rayleigh_Winds
             !  #[ loop
-          if (L2BC%Rayleigh_Wind_MDS(iwind)%wind_result_id .eq. wind_id_odb) then 
-            print *, "found Rayleigh match"
-            ! Fill Mie L2C elements
+            if (L2BC%Rayleigh_Wind_MDS(iwind)%wind_result_id .eq. wind_id_odb) then 
+              print *, "found Rayleigh match"
+              ! Fill Mie L2C elements
 
-            ! Rayleigh_Assim_PCD_ADS
-            L2BC%Rayleigh_Assim_PCD_ADS(iwind)% &
-            L2C_Rayleigh_Quality_Params%Obs_Type = obstype
+              ! Rayleigh_Assim_PCD_ADS
 
-            ! to be determined:
-            ! L2BC%Rayleigh_Assim_PCD_ADS(iwind)%L2C_Rayleigh_Bin_QC% &
-            ! L2B_Rayleigh_Obs_Screening%
+              L2BC%Rayleigh_Assim_PCD_ADS(iwind)%wind_result_id = wind_id_odb
 
-            L2BC%Rayleigh_Assim_PCD_ADS(iwind)% &
-            L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC% &
-            Assimilation_Model_PCD%HLOS_Observation_Errors% &
-            final_error = NINT(100.0_r8_*ODB_settings%one_row(15)) ! [cm/s] integer
+              L2BC%Rayleigh_Assim_PCD_ADS(iwind)% &
+              L2C_Rayleigh_Quality_Params%Obs_Type = int(obstype,IntAuc)
 
-            !L2BC%Rayleigh_Assim_PCD_ADS(iwind)% &
-            !L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC% &
-            !Assimilation_Model_PCD%HLOS_Observation_Errors%
+              ! to be determined:
+              ! L2BC%Rayleigh_Assim_PCD_ADS(iwind)%L2C_Rayleigh_Bin_QC% &
+              ! L2B_Rayleigh_Obs_Screening%
 
-            L2BC%Rayleigh_Assim_PCD_ADS(iwind)% &
-            L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC% &
-            Assimilation_Model_PCD%background_hlos &
-            = NINT(100.0_r8_*ODB_settings%one_row(5)) ! [cm/s] integer
+              L2BC%Rayleigh_Assim_PCD_ADS(iwind)% &
+              L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC% &
+              Assimilation_Model_PCD%HLOS_Observation_Errors% &
+              final_error = NINT(100.0_r8_*ODB_settings%one_row(15),IntAus) ! [cm/s] integer
 
-            !L2BC%Rayleigh_Assim_PCD_ADS(iwind)% &
-            !L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC% &
-            !Assimilation_Model_PCD%background_hlos_error &
-            != NINT(100.0_r8_*ODB_settings%one_row(?)) ! [cm/s] integer
+              !L2BC%Rayleigh_Assim_PCD_ADS(iwind)% &
+              !L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC% &
+              !Assimilation_Model_PCD%HLOS_Observation_Errors%
 
-            !L2BC%Rayleigh_Assim_PCD_ADS(iwind)% &
-            !L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC% &
-            !Assimilation_Model_PCD%L2B_hlos_reliability &
-            != ? !  [Between zero and one]
+              L2BC%Rayleigh_Assim_PCD_ADS(iwind)% &
+              L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC% &
+              Assimilation_Model_PCD%background_hlos &
+              = NINT(100.0_r8_*ODB_settings%one_row(5),IntAs) ! [cm/s] integer
 
-            L2BC%Rayleigh_Assim_PCD_ADS(iwind)% &
-            L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC% &
-            Assimilation_Model_PCD%analysis_hlos &
-            = NINT(100.0_r8_*ODB_settings%one_row(11)) ! [cm/s] integer
+              !L2BC%Rayleigh_Assim_PCD_ADS(iwind)% &
+              !L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC% &
+              !Assimilation_Model_PCD%background_hlos_error &
+              != NINT(100.0_r8_*ODB_settings%one_row(?)) ! [cm/s] integer
 
-            !L2BC%Rayleigh_Assim_PCD_ADS(iwind)% &
-            !L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC% &
-            !Assimilation_Model_PCD%zonal_wind_background_error &
-            != NINT(100.0_r8_*ODB_settings%one_row(?)) !
+              !L2BC%Rayleigh_Assim_PCD_ADS(iwind)% &
+              !L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC% &
+              !Assimilation_Model_PCD%L2B_hlos_reliability &
+              != ? !  [Between zero and one]
 
-            !L2BC%Rayleigh_Assim_PCD_ADS(iwind)% &
-            !L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC% &
-            !Assimilation_Model_PCD%meridional_wind_background_err &
-            != NINT(100.0_r8_*ODB_settings%one_row(?)) !
+              L2BC%Rayleigh_Assim_PCD_ADS(iwind)% &
+              L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC% &
+              Assimilation_Model_PCD%analysis_hlos &
+              = NINT(100.0_r8_*ODB_settings%one_row(11),IntAs) ! [cm/s] integer
 
-            ! Rayleigh_VecWind_MDS:
+              !L2BC%Rayleigh_Assim_PCD_ADS(iwind)% &
+              !L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC% &
+              !Assimilation_Model_PCD%zonal_wind_background_error &
+              != NINT(100.0_r8_*ODB_settings%one_row(?)) !
 
-            L2BC%Rayleigh_VecWind_MDS(iwind)% &
-            Height_Bin_VecWind%Validity_Flag=.true.
+              !L2BC%Rayleigh_Assim_PCD_ADS(iwind)% &
+              !L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC% &
+              !Assimilation_Model_PCD%meridional_wind_background_err &
+              != NINT(100.0_r8_*ODB_settings%one_row(?)) !
 
-            L2BC%Rayleigh_VecWind_MDS(iwind)% &
-            Height_Bin_VecWind%Background_Zonal_WindVeloc &
-            = NINT(100.0_r8_*ODB_settings%one_row(6)) ! [cm/s] integer
+              ! Rayleigh_VecWind_MDS:
 
-            L2BC%Rayleigh_VecWind_MDS(iwind)% &
-            Height_Bin_VecWind%Background_Meridional_WindVeloc &
-            = NINT(100.0_r8_*ODB_settings%one_row(8)) ! [cm/s] integer
+              L2BC%Rayleigh_VecWind_MDS(iwind)% &
+              Height_Bin_VecWind%Validity_Flag=.true.
 
-            L2BC%Rayleigh_VecWind_MDS(iwind)% &
-            Height_Bin_VecWind%Analysis_Zonal_WindVeloc &
-            = NINT(100.0_r8_*ODB_settings%one_row(13)) ! [cm/s] integer
+              L2BC%Rayleigh_VecWind_MDS(iwind)% &
+              Height_Bin_VecWind%Background_Zonal_WindVeloc &
+              = NINT(100.0_r8_*ODB_settings%one_row(6),IntAs) ! [cm/s] integer
 
-            L2BC%Rayleigh_VecWind_MDS(iwind)% &
-            Height_Bin_VecWind%Analysis_Meridional_WindVeloc &
-            = NINT(100.0_r8_*ODB_settings%one_row(14)) ! [cm/s] integer
-          end if
-            !  #]
-        end do
-      end if
+              L2BC%Rayleigh_VecWind_MDS(iwind)% &
+              Height_Bin_VecWind%Background_Meridional_WindVeloc &
+              = NINT(100.0_r8_*ODB_settings%one_row(8),IntAs) ! [cm/s] integer
+
+              L2BC%Rayleigh_VecWind_MDS(iwind)% &
+              Height_Bin_VecWind%Analysis_Zonal_WindVeloc &
+              = NINT(100.0_r8_*ODB_settings%one_row(13),IntAs) ! [cm/s] integer
+
+              L2BC%Rayleigh_VecWind_MDS(iwind)% &
+              Height_Bin_VecWind%Analysis_Meridional_WindVeloc &
+              = NINT(100.0_r8_*ODB_settings%one_row(14),IntAs) ! [cm/s] integer
+            end if
+              !  #]
+          end do
+        end if
+
+      end if !file number check
 
       iodb=iodb + 1 ! count odb rows
       !  #]
@@ -636,6 +674,10 @@ program L2C_processor
 !    print *,"could not convert the counter iBRC = ",iBRC," to a string .."
 !    call program_abort(error_writing_file,"Dummy_L2C_processor")    
 
+998 print *,"ERROR: could not convert argument: "//trim(txt_count)
+    print *,"to an integer ..."
+    call program_abort(error_cmdline_options,executable_name)
+
 999 print *,"ERROR: could not convert iBRC into a string!"
   call program_abort(error_writing_file, executable_name)
 
@@ -652,7 +694,7 @@ contains ! a helper subroutine
     if (dummy_mode) then
       print *,"Dummy_L2C_processor <L2B_filename[without extension]>"
     else
-      print *,"L2C_Processor <L2B_filename[without extension]>"
+      print *,"L2C_Processor <L2B_filename[without extension]> <file_number>"
     endif
     print *,""
     print *,"============================================"

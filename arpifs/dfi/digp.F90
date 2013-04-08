@@ -39,11 +39,12 @@ SUBROUTINE DIGP(KDIR,KGPP,PGFLGP)
 !        Original : 01-April-2006 Y. Bouteloup
 !------------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMGEM   , ONLY : NGPTOT
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC  ,YQ
+USE YOM_YGFL , ONLY : YGFL, YGFLC, YQ
 USE YOMGFL   , ONLY : GFL
 
 !------------------------------------------------------------------------------

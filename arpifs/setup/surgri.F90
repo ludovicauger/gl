@@ -78,7 +78,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
-#include "namrgri.h"
+#include "namrgri.nam.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SURGRI',0,ZHOOK_HANDLE)

@@ -113,7 +113,7 @@ END INTERFACE
 
 #include "gprh.intfb.h"
 
-#include "fcttrm.h"
+#include "fcttrm.func.h"
 
 !     1.     DEFINITION OF THE CONSTANTS
 !            ---------------------------

@@ -14,10 +14,9 @@ SUBROUTINE CAUPFLG(KBUFR,KDIM)
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMMP0   , ONLY : NPRCIDS, MYPROC
 USE YOMTAG   , ONLY : MTAGGSUM
 USE YOMCT0   , ONLY : NPROC
 USE MPL_MODULE
@@ -40,7 +39,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 
-#include "qabitu.h"
+#include "qabitu.func.h"
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CAUPFLG',0,ZHOOK_HANDLE)

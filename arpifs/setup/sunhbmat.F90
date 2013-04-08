@@ -79,14 +79,12 @@ SUBROUTINE SUNHBMAT
 !   K. Yessad (Feb 2012): use RBTS2.
 !     ------------------------------------------------------------------
 
-USE YOMDIM   , ONLY : NFLEVG   
-USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIB      ,SIFAC    ,SIFACI   ,&
- & RBTS2    ,SITR    ,SITRA    ,SITIME
-USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RCVD
-USE YOMGEM   , ONLY : YRVAB
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMV  , ONLY : NFLEVG   
+USE YOMDYN   , ONLY : SIALPH, SILNPR, SIB, SIFAC, SIFACI, RBTS2, SITR, SITRA, SITIME
+USE YOMCST   , ONLY : RG, RD, RCPD, RCVD
+USE YOMVERT  , ONLY : YRVAB
 
 !     ------------------------------------------------------------------
 

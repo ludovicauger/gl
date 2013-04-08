@@ -208,7 +208,7 @@ REAL(KIND=JPRB) :: ZSLAML,ZSLAMLI,ZLAMCP,ZN2S_T,ZN2S_DLEV,ZN2S_DLES,ZN2S_DLE,&
 & ZN2S_NX1,ZN2S_NX2,ZN2S_NX3,ZN2S_NX4,ZN2S_RV
 !-----------------------------------------------------------------------
 
-#include "fcttrm.h"
+#include "fcttrm.func.h"
 !-----------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.

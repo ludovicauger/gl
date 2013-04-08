@@ -36,14 +36,14 @@ include ../KVT_module/Objects.txt
 include ../L2BC_file_handling/Objects.txt
 
 # Definition of the objects for the odb2 module
-include ../external/Objects_odb2.txt
+include ../ODB2_file_handling/Objects_odb2.txt
 
 # include the dependency to the support and other modules 
 # in the compiler options
 
 # needed to create ODB-2 files, ECMWF local settings, make sure up-to-date
-ODBFLAGS1  = -I/usr/local/lib/metaps/lib/odalib/0.9.16/include
-ODBFLAGS2  = -L/usr/local/lib/metaps/lib/odalib/0.9.16/lib -lEc -lOdb -lOdb_fortran
+ODBFLAGS1  = -I/usr/local/lib/metaps/lib/odalib/current/include
+ODBFLAGS2  = -L/usr/local/lib/metaps/lib/odalib/current/lib -lEc -lOdb -lOdb_fortran
 
 MYF90FLAGS  = $(ODBFLAGS1) \
               $(ODBFLAGS2) \
@@ -53,7 +53,7 @@ MYF90FLAGS  = $(ODBFLAGS1) \
               $(MODINCFLAG)$(DEP_KVT_MODULE) \
               $(MODINCFLAG)$(DEP_DIRECTBINARYIO) \
               $(MODINCFLAG)$(DEP_L2BC_FILE_HANDLING) \
-              $(MODINCFLAG)$(DEP_EXTERNAL)
+              $(MODINCFLAG)$(DEP_ODB2_FILE_HANDLING)
 
 MYLINKFLAGS = $(MYF90FLAGS)
 
@@ -68,7 +68,7 @@ DEP_OBJECTS1 = $(OBJECTS_SUPPORT) \
                $(OBJECTS_KVT_MODULE) \
                $(OBJECTS_DIRECTBINARYIO) \
                $(OBJECTS_L2BC_FILE_HANDLING) \
-               $(OBJECTS_EXTERNAL)
+               $(OBJECTS_ODB2_FILE_HANDLING)
 
 OBJECTS1 = $(DEP_OBJECTS1) windresultextraction.o
 

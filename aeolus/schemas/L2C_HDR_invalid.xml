@@ -9,7 +9,7 @@
     J. de Kloe  29-Apr-2007 initial version
 ==========================================================================-->
 
-<Earth_Explorer_Header xmlns="http://www.esa.int/schemas/ae/ALD_U_N_2C_01.50">
+<Earth_Explorer_Header xmlns="http://www.esa.int/schemas/ae/ALD_U_N_2C_02.00">
   <Fixed_Header>
     <File_Name>AE_TEST_ALD_U_N_2C_20010312T123456_20010312T123700_0001</File_Name>
     <File_Description>Level 2C Product</File_Description>

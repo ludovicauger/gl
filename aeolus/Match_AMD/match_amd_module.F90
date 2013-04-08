@@ -31,6 +31,8 @@ module Match_AMD_Module
   !                           closest_distance_in_timewindow
   !   09-Mar-2012 J. de Kloe  add use of l2b_meas_pcd_ads needed
   !                           for the Matchup_* definitions
+  !   20-Jun-2012 J. de Kloe  fix a small typo in Matchup_Failed_timeanddistance
+  !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -45,7 +47,7 @@ module Match_AMD_Module
   USE Working_DataStructure, only: Meas_Level_Data_Type
   USE L2B_Meas_PCD_ADS, only: &
        Matchup_OK, Matchup_Failed_dummyprofnr, Matchup_Failed_timewindow, &
-       Matchup_Failed_distance, Matchup_Failed_timenanddistance, &
+       Matchup_Failed_distance, Matchup_Failed_timeanddistance, &
        Matchup_Failed_invalid_method, Matchup_Undefined
   USE EE_CFI_Datatypes, only: IntAs, IntAuc, IntAl, GetIntAl,&
                               SetFAdoFull_or_Missing, &
@@ -443,7 +445,7 @@ contains
                 end if
              end do timewindowloop
 
-             matchup_QC = Matchup_Failed_timenanddistance
+             matchup_QC = Matchup_Failed_timeanddistance
           end if
 
           Meas_Level_Data%AMD_Matchup_Result%matchup_QC = matchup_QC

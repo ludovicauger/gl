@@ -10,7 +10,8 @@
 # Author:  J. de Kloe
 # Modifications:
 # J. de Kloe   11-Apr-2012 split from build_L2BP.sc
-#
+# J. de Kloe   31-Oct-2012 adapt to changed location of AuxClim files
+# 
 ##############################################################################
 
 echo "==============================="
@@ -240,7 +241,7 @@ chmod a+r ${BUFR_TABLES_DIR}/*
 # provide the data that we use for test 101 in main:
 set L1BDIR     = input_data/l1b_current_version/Test_TN3_1_0105
 set AUXRBCDIR  = RayleighBrillouinProcessing
-set AUXCLMDIR  = Test/AuxClim_file_handling
+set AUXCLMDIR  = AuxClim_file_handling
 set AUXCALDIR  = input_data/aux_cal_l2_20090626_L2AP_Runtime_2_05
 
 # Note that the provided RBC files are the TENTI ones
@@ -256,8 +257,8 @@ foreach TEST_FILE ( \
   ${L1BDIR}/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001.DBL     \
   ${AUXRBCDIR}/AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001.HDR  \
   ${AUXRBCDIR}/AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001.DBL  \
-  ${AUXCLMDIR}/AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001.HDR.expected \
-  ${AUXCLMDIR}/AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001.DBL.expected \
+  ${AUXCLMDIR}/AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001.HDR \
+  ${AUXCLMDIR}/AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001.DBL \
   ${AUXCALDIR}/AE_TEST_AUX_CAL_L2_20071002T000000_20171002T000000_0001.DBL \
   ${AUXCALDIR}/AE_TEST_AUX_CAL_L2_20071002T000000_20171002T000000_0001.HDR \
   ThinLayer/AE_TEST_AUX_PAR_2B_20050331T000000_20111231T000000_0000.EEF \
@@ -290,37 +291,6 @@ foreach TEST_FILE ( \
   endif
 
 end
-
-# rename the 2 expected files
-set AUX_CLM_BASE  = AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001
-
-set OVERWRITTEN = "FALSE"
-if (-e ${TLE_TEST_DIR}/${AUX_CLM_BASE}.HDR) then
-  set OVERWRITTEN = "TRUE"
-endif
-
-mv -f ${TLE_TEST_DIR}/${AUX_CLM_BASE}.HDR.expected \
-      ${TLE_TEST_DIR}/${AUX_CLM_BASE}.HDR
-
-echo "renamed: ${TLE_TEST_DIR}/${AUX_CLM_BASE}.HDR.expected"
-echo "to:      ${TLE_TEST_DIR}/${AUX_CLM_BASE}.HDR"
-if (${OVERWRITTEN} == "TRUE") then
-  echo "WARNING: the old file with this name was overwritten!"
-endif
-
-set OVERWRITTEN = "FALSE"
-if (-e ${TLE_TEST_DIR}/${AUX_CLM_BASE}.DBL) then
-  set OVERWRITTEN = "TRUE"
-endif
-
-mv -f ${TLE_TEST_DIR}/${AUX_CLM_BASE}.DBL.expected \
-      ${TLE_TEST_DIR}/${AUX_CLM_BASE}.DBL
-
-echo "renamed: ${TLE_TEST_DIR}/${AUX_CLM_BASE}.DBL.expected"
-echo "to:      ${TLE_TEST_DIR}/${AUX_CLM_BASE}.DBL"
-if (${OVERWRITTEN} == "TRUE") then
-  echo "WARNING: the old file with this name was overwritten!"
-endif
 
 #  ${L1BDIR}/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001.HDR
 #  ${L1BDIR}/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001.DBL

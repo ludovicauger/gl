@@ -29,7 +29,7 @@ USE PARKIND1,  ONLY : JPIM, JPRB
 USE YOMHOOK,   ONLY : LHOOK, DR_HOOK
 USE YOMLUN,    ONLY : NULOUT, NULUSR3
 USE YOMCT0,    ONLY : NPROC, LECMWF
-USE YOMMP,     ONLY : MYPROC 
+USE YOMMP0,    ONLY : MYPROC 
 USE MPL_MODULE,ONLY : MPL_BROADCAST
 USE YOMCLDDET, ONLY : S__Cloud_Detect_Setup, &
 &                     JP__Min_Sensor_Index,  &
@@ -92,7 +92,7 @@ REAL(KIND=JPRB)    :: ZBUF(5,JP__Max_Bands)
 
 
 #include "abor1.intfb.h"
-#include "namclddet.h"
+#include "namclddet.nam.h"
 
 !============================================================================
 

@@ -55,20 +55,21 @@ SUBROUTINE SUPONG
 ! End Modifications
 !------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMCST   , ONLY : RPI      ,RG
-USE YOMCT0   , ONLY : LNHDYN   ,LTWOTL   ,NPROC
-USE YOMDIM   , ONLY : NPROMA   ,NDGLG    ,NFLEVG   ,NMSMAX   ,LSPT
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RPI, RG
+USE YOMCT0   , ONLY : LNHDYN, LTWOTL, NPROC
+USE YOMDIM   , ONLY : NPROMA, NDGLG, NMSMAX
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMF  , ONLY : LSPT
 USE YOMDYNA  , ONLY : NPDVAR
 USE YOMDYN   , ONLY : TSTEP
-USE YOMGEM   , ONLY : YRVAB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMLUN   , ONLY : NULNAM   ,NULOUT
-USE YOMPONG  , ONLY : NSPONGE  ,REPONBT  ,REPONTP  ,REPONTAU ,REPONGF  , &
- &                    REPONGH  ,RT_SPNG  ,RU_SPNG  ,RV_SPNG
-USE YOMSP    , ONLY : SPOR     ,SPSP     ,SPT      ,SPQ      ,SPL      , &
- &                    SPI      ,SPSPD    ,SPUB     ,SPVB  
-USE YOM_YGFL , ONLY : YQ       ,YL       ,YI
+USE YOMVERT  , ONLY : YRVAB
+USE YOMLUN   , ONLY : NULNAM, NULOUT
+USE YOMPONG  , ONLY : NSPONGE, REPONBT, REPONTP, REPONTAU, REPONGF, &
+ & REPONGH, RT_SPNG, RU_SPNG, RV_SPNG
+USE YOMSP    , ONLY : SPOR, SPSP, SPT, SPQ, SPL, SPI, SPSPD, SPUB, SPVB  
+USE YOM_YGFL , ONLY : YQ, YL, YI
 USE INTDYN_MOD,ONLY : YYTXYB
 
 ! -----------------------------------------------------------------------------
@@ -102,7 +103,7 @@ CHARACTER(LEN = 80) :: CLFMT
 
 ! -----------------------------------------------------------------------------
 
-#include "nampong.h"
+#include "nampong.nam.h"
 
 #include "abor1.intfb.h"
 #include "gpgeo.intfb.h"

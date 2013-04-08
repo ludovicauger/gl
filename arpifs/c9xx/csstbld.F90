@@ -57,7 +57,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "inclitc.intfb.h"
 #include "updcal.intfb.h"
 
-#include "namcltc.h"
+#include "namcltc.nam.h"
 
 !-------------------------------------------------------------------------------
 !     1. READ NAMELIST.

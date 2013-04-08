@@ -58,12 +58,12 @@ SUBROUTINE GNHPREH( &
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 ! -----------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMCVER  , ONLY : LVERTFE  ,LVFE_DERIB,LVFE_DELNHPRE
-USE YOMDYNA  , ONLY : NPDVAR   ,LRWSDLR  ,RC_PD1
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMCVER  , ONLY : LVERTFE, LVFE_DERIB, LVFE_DELNHPRE
+USE YOMDYNA  , ONLY : NPDVAR, LRWSDLR, RC_PD1
 USE YOMSTADLR, ONLY : RCORPDH
-USE YOMGEM   , ONLY : YRVETA
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE YOMVERT  , ONLY : YRVETA
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
 ! -----------------------------------------------------------------------------
 

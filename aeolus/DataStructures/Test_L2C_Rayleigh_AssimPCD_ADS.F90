@@ -11,6 +11,7 @@ program TestL2C_Rayleigh_AssimPCD_ADS
   !    01-Sep-2011 J. de Kloe  adapted to interface changes
   !    13-Sep-2011 J. de Kloe  change counters for meas. and obs. to IntAus
   !    23-Feb-2012 J. de Kloe  split from Test_L2C_AssimPCD_ADS.F90
+  !    02-Nov-2012 J. de Kloe  remove unused use imports
   !
   !  #]
   !  #[ modules used
@@ -29,17 +30,16 @@ program TestL2C_Rayleigh_AssimPCD_ADS
        L2C_Rayleigh_AssimPCD_ADS_type, Init_L2C_Rayleigh_AssimPCD_ADS, &
        Print_L2C_Rayleigh_AssimPCD_ADS, GetByteSize_L2C_RaylAssPCD_ADS, &
        Write_L2C_Rayleigh_AssimPCD_ADS, Read_L2C_Rayleigh_AssimPCD_ADS
-  USE EE_CFI_Datatypes, only: IntAus, IntAl, IntAuc, IntAs, IntAul
+  USE EE_CFI_Datatypes, only: IntAl, IntAuc, IntAs, IntAul ! IntAus, 
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, &
        Close_DirectBinaryIO_module, &
        OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian
   ! support modules
-  USE ErrorHandler, only: no_error, error_opening_file, &
-                          error_deleting_file
+  USE ErrorHandler, only: no_error !, error_opening_file, error_deleting_file
   USE Logging, only: catch_error
   USE c_support, only: get_filesize, remove_file
   USE LunManager, only: fileunit_stdout
-  USE numerics, only: r8_
+!  USE numerics, only: r8_
   !  #]
   !  #[ variables
   implicit none

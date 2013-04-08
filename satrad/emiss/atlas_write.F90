@@ -47,7 +47,7 @@ USE YOMEMIS  , ONLY : ATLAS_GRIDDEF
 USE YOMHOOK  , ONLY : LHOOK,  DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NPROC
-USE YOMMP    , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC
 
 ! ----------------------------------------------------------------------------
 

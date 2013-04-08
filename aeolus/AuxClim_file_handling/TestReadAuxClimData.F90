@@ -5,6 +5,7 @@ program TestReadAuxClimData
   !
   !     Modifications:
   !     12-Jun-2008 J. de Kloe initial version
+  !     02-Nov-2012 J. de Kloe remove unused use imports
   !
   !  #]
   !  #[ Modules used
@@ -18,10 +19,11 @@ program TestReadAuxClimData
   ! support modules
   USE StringTools, only: Split_path_and_filename
   USE ErrorHandler, only: no_error, error_cmdline_options, &
-                          error_reading_file, error_opening_file, &
+                          error_opening_file, &
                           request_program_to_stop
+  !                        error_reading_file, 
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
-  USE LunManager, only: get_lun, free_lun, fileunit_stdout
+  USE LunManager, only: get_lun, free_lun !, fileunit_stdout
   USE logging, only: program_abort
   !  #]
   !  #[ variables

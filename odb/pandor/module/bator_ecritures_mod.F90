@@ -59,7 +59,7 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
 
 ! USE YOMVNMB, ONLY : NVNUMB
 
-#include "bator_fonction.h"
+#include "bator_fonction.func.h"
 
   INTEGER(KIND=JPIM),INTENT(IN)                             :: KPOOL 
   INTEGER(KIND=JPIM),DIMENSION(INBPOOL,JPNOTP,6),INTENT(IN) :: KTNBDATA 
@@ -697,7 +697,7 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
 !                            sous-centre producteur
 !-------------------------------------------------------------
 
-#include "bator_fonction.h"
+#include "bator_fonction.func.h"
 
   INTEGER(KIND=JPIM), intent(IN)         :: kpool 
   INTEGER(KIND=JPIM), intent(INOUT)      :: kw0
@@ -1394,7 +1394,7 @@ SUBROUTINE bator_ecrerrstat(kpool)
 !USE YOMVNMB, ONLY : NVNUMB
 !USE YOMCST, ONLY : RD, RG
 
-#include "bator_fonction.h"
+#include "bator_fonction.func.h"
 
   INTEGER(KIND=JPIM), INTENT(IN)     :: kpool
   INTEGER(KIND=JPIM)                 :: jobs, jw, j, jj, iotp, ioch, icodmes, icell

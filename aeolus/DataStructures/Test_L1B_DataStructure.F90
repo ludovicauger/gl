@@ -19,6 +19,7 @@ program TestL1B_DataStructure
   !                            more usefull testing of the print routines
   !   08-Apr-2011  J. de Kloe  corrected mistake in handling DS with just 1 DSR
   !   07-Jul-2011  J. de Kloe  remove workarounds to read old L1B file versions
+  !   20-Jun_2012  J. de Kloe  adapted to changed interface
   !
   !  #]
   !  #[ modules used
@@ -46,7 +47,7 @@ program TestL1B_DataStructure
   call Init_L1B_BRC_DataStructure(L1B)
   call Allocate_L1B_BRC_DataStructure(L1B,&
        NF_Order=5_IntAul, N_meas=5, N_range_gates=24, first_brc=.true., &
-       error_flag=error_flag)
+       NumFreqStepsMRC=7, NumFreqStepsRRC=5, error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Allocate_L1B_BDR_DataStructure")
   print *,"BRC structure is initialised"

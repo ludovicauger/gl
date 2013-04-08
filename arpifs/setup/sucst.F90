@@ -79,11 +79,11 @@ INTEGER(KIND=JPIM) :: IA, ID, IDAT, IM, ISSS, J, IA2
 REAL(KIND=JPRB) :: ZDE, ZET, ZJU, ZRS, ZRSREL, ZTETA, ZTI, ZTI2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fctast.h"
-#include "fcttrm.h"
-#include "fcttim.h"
+#include "fctast.func.h"
+#include "fcttrm.func.h"
+#include "fcttim.func.h"
 
-#include "namscen.h"
+#include "namscen.nam.h"
 #include "posnam.intfb.h"
 
 !      -----------------------------------------------------------------

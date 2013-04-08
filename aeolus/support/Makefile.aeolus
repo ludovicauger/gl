@@ -76,7 +76,7 @@ EXECUTABLE18= test_binning_1D
 EXECUTABLE19= GetByteSizeDefaultInteger
 EXECUTABLE20= GetByteSizeLong
 EXECUTABLE21= GetByteSizeInt
-EXECUTABLE22= TestLexer
+#EXECUTABLE22= TestLexer
 EXECUTABLE23= TestHeightConv
 
 # objects needed by each executable
@@ -124,7 +124,7 @@ OBJECTS18   = $(OBJECTS_COMMON) binning.o numerics.o errorhandler.o \
 OBJECTS19   =
 OBJECTS20   =
 OBJECTS21   =
-OBJECTS22   = ${OBJECTS3} lexer.o
+#OBJECTS22   = ${OBJECTS3} lexer.o
 OBJECTS23   = $(OBJECTS_COMMON) height_conv.o numerics.o aeolusconstants.o
 
 
@@ -264,10 +264,10 @@ $(EXECUTABLE21): $(EXECUTABLE21).o
 	$(CLINK) $(CLINKFLAGS) -o $(EXECUTABLE21) $(EXECUTABLE21).o
 
 # link the twenty second executable
-$(EXECUTABLE22): $(EXECUTABLE22).o $(OBJECTS22)
-	@echo linking the program
-	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE22) \
-                $(EXECUTABLE22).o $(OBJECTS22)
+#$(EXECUTABLE22): $(EXECUTABLE22).o $(OBJECTS22)
+#	@echo linking the program
+#	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE22) \
+#                $(EXECUTABLE22).o $(OBJECTS22)
 
 # link the twenty third executable
 $(EXECUTABLE23): $(EXECUTABLE23).o $(OBJECTS23)
@@ -320,7 +320,7 @@ $(EXECUTABLE20).o: $(EXECUTABLE20).c   $(OBJECTS20)
 
 $(EXECUTABLE21).o: $(EXECUTABLE21).c   $(OBJECTS21)
 
-$(EXECUTABLE22).o: $(EXECUTABLE22).F90 $(OBJECTS22)
+#$(EXECUTABLE22).o: $(EXECUTABLE22).F90 $(OBJECTS22)
 
 $(EXECUTABLE23).o: $(EXECUTABLE23).F90 $(OBJECTS23)
 
@@ -357,7 +357,7 @@ gnuplot_module.o: $(OBJECTS_COMMON) c_support.o errorhandler.o \
 binning.o: $(OBJECTS_COMMON) binning.F90 numerics.o errorhandler.o \
            lunmanager.o stringtools.o compiler_features.o
 
-lexer.o: lexer.F90 lunmanager.o stringtools.o
+#lexer.o: lexer.F90 lunmanager.o stringtools.o
 
 height_conv.o: $(OBJECTS_COMMON) height_conv.F90 numerics.o aeolusconstants.o
 

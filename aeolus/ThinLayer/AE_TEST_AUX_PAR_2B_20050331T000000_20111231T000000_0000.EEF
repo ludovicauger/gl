@@ -22,8 +22,9 @@ D. Tan             25-Jan-2010   Increase xmlns and ref_doc to 01.50
 J. de Kloe         23-Mar-2010   several new elements and unit corrections
 J. de Kloe         19-Nov-2010   added units in MPH and SPH
 J. de Kloe         22-Sep-2011   added BRC_Grouping_Params
+J. de Kloe         28-Nov-2012   Increase xmlns and ref_doc to 02.00
 =========================================================================-->
-<Earth_Explorer_File xmlns="http://www.esa.int/schemas/ae/AUX_PAR_2B_01.50">
+<Earth_Explorer_File xmlns="http://www.esa.int/schemas/ae/AUX_PAR_2B_02.00">
   <Earth_Explorer_Header>
     <Fixed_Header>
       <File_Name>AE_TEST_AUX_PAR_2B_20050331T000000_20111231T000000_0000</File_Name>
@@ -48,7 +49,7 @@ J. de Kloe         22-Sep-2011   added BRC_Grouping_Params
       <Main_Product_Header>
         <Product>AE_TEST_AUX_PAR_2B_20050331T000000_20111231T000000_0000</Product>
         <Proc_Stage>N</Proc_Stage>
-        <Ref_Doc>L2B/L2C IODD Iss. 01.50</Ref_Doc>
+        <Ref_Doc>L2B/L2C IODD Iss. 02.00</Ref_Doc>
         <Spare_1></Spare_1>
         <Acquisition_Station></Acquisition_Station>
         <Proc_Center>LOCAL</Proc_Center>
@@ -126,7 +127,7 @@ J. de Kloe         22-Sep-2011   added BRC_Grouping_Params
         <Creator_Version>obsolete</Creator_Version>
       </FH_Default_Fields>
       <MPH_Default_Fields>
-        <Ref_Doc>L2B/L2C IODD Iss. 01.50</Ref_Doc>
+        <Ref_Doc>L2B/L2C IODD Iss. 02.00</Ref_Doc>
         <Software_Ver>AE_L2BP_V1.0</Software_Ver>
         <Proc_Center>obsolete</Proc_Center>
       </MPH_Default_Fields>

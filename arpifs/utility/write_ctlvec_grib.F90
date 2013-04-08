@@ -12,12 +12,13 @@ SUBROUTINE WRITE_CTLVEC_GRIB(CDFILE,YDCV)
 !     --------------
 !        Original : 04-Nov-2004
 !        2005-03-07 M.Fisher : write wavelet jb
+!        2013-02-15 M.Fisher : CVA_DATA
 ! ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCVA   , ONLY : NGRBVAR
+USE YOMCVA   , ONLY : CVA_DATA
 USE YOMVAR   , ONLY : NUPTRA, MUPTRA
 USE YOMMODERR, ONLY : NGRBMERRCTL, NTYPE_MODERR
 USE CONTROL_VECTORS
@@ -55,8 +56,8 @@ IF (YDCV%linitcv) THEN
     isecloc(43) = MUPTRA
 
     CALL ALLOCATE_SPEC(YLSP,YDCV%nsmax,YDCV%nmsmax, &
-                     & YDCV%ns3d,YDCV%ns2d,YDCV%ns1d,NGRBVAR)
-    YLSP=YDCV%initcv
+                     & YDCV%ns3d,YDCV%ns2d,YDCV%ns1d,CVA_DATA%NGRBVAR)
+    YLSP=YDCV%initcv%data
 
     CALL WRITE_SPEC_GRIB(CDFILE,YLSP,clmode,isecloc)
     clmode="a"

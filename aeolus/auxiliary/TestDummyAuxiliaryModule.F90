@@ -17,6 +17,7 @@ program TestDummyAuxiliaryModule
   !     12-May-2006 D. Tan       Null use of ParKind1 module
   !     17-Oct-2007 J. de Kloe   added a nullify statement
   !     16-Jan-2008 J. de Kloe   phase out integer kind i_ and real kind r_
+  !     02-Nov-2012 J. de Kloe   remove unused use imports
   !
   !  #]
   !  #[ Modules used:
@@ -33,8 +34,8 @@ program TestDummyAuxiliaryModule
   ! define a module to handle errors, and program aborts
   USE ErrorHandler, only: no_error
   USE Logging, only: program_abort
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-                              VerbosityReport, print_verbosity_setting
+  USE VerbosityControl, only: VerbosityError !, VerbosityWarn, &
+!                              VerbosityReport, print_verbosity_setting
 
   !  #]
   !  #[ Parameter/Variable/Type declarations

@@ -53,7 +53,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 
-#include "fcttim.h"
+#include "fcttim.func.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('REFTIM',0,ZHOOK_HANDLE)

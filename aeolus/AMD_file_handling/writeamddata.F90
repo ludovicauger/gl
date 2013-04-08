@@ -40,6 +40,7 @@ module WriteAMDdata
   !   28-Mar-2011 J. de Kloe adapt to changed datasetdescriptor interface
   !   01-Mar-2012 J. de Kloe adapt to changed GetByteSize* interface
   !   24-Jan-2012 M. Rennie  added CloseWriteAMDfileModule
+  !   27-Nov-2012 J. de Kloe remove no longer needed init_KVT_module routine
   !
   !  #]
   !  #[ Modules used:
@@ -63,7 +64,7 @@ module WriteAMDdata
                          GetByteSize_AMD_Met_MDS
   USE DataSetDescriptor, only: Init_DSD, Fill_DSD_items, & !DSD_type, &
        GetByteSize_DSD_KVT, get_size_of_one_dsr, get_size_of_ds
-  USE KVT_module, only: max_str_len, Init_KVT_module
+  USE KVT_module, only: max_str_len
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module , BigEndian, &
                             SetFilePointer, Close_DirectBinaryIO_module
   USE XML_module, only: xml_node_type, &
@@ -118,8 +119,6 @@ contains
 
     IF (LocalVerbosity .ge. VerbosityReport) &
          call print_verbosity_setting(LocalVerbosity,ModuleName="WriteAMDfile")
-
-    call Init_KVT_module()
 
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
                                     standalone_version=standalone_version,&

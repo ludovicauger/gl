@@ -33,6 +33,8 @@ module WriteRBCdata
   !   12-Mar-2008 J. de Kloe  adapted to changed interface of DirectBinaryIO
   !   13-Apr-2011 J. de Kloe  adapt to changed interface of Fill_FH_Items
   !   06-Jul-2011 J. de Kloe  phase out verbosity module 
+  !   31-Oct-2012 J. de Kloe  adapted to RBC file format v.2.0
+  !   27-Nov-2012 J. de Kloe  remove no longer needed init_KVT_module routine
   !
   !  #]
   !  #[ Modules used:
@@ -56,7 +58,8 @@ module WriteRBCdata
                      Fill_RBC_SPH_items, Init_RBC_SPH, &
                      GetByteSize_RBC_SPH_KVT,&
                      RBC_DS_Name_RBC_ADS, RBC_DS_Type_RBC_ADS, &
-                     RBC_DS_Name_FP_MDS, RBC_DS_Type_FP_MDS
+                     RBC_DS_Name_FP_MDS,  RBC_DS_Type_FP_MDS, &
+                     RBC_DS_Name_PAR_ADS, RBC_DS_Type_PAR_ADS
   USE DataSetDescriptor, only: Init_DSD, Print_DSD, DSD_type, &
        Fill_DSD_items,  maxlen_DS_Name, maxlen_DS_Type, &
        maxlen_DSD_Filename => maxlen_Filename
@@ -66,7 +69,7 @@ module WriteRBCdata
        xml_tree_create_header, delete_xml_tree, ee_h_name, &
        xml_tree_set_namespace, uri_ns_header
 
-  USE KVT_module, only: max_str_len, Init_KVT_module
+  USE KVT_module, only: max_str_len
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module , &
                             OpenDirectBinaryFile, CloseDirectBinaryFile, &
                             BigEndian, write_zero_bytes_bin_file
@@ -112,8 +115,6 @@ contains
     integer,           intent(out) :: error_flag
 
     error_flag = no_error
-
-    call Init_KVT_module()
 
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
                                     standalone_version=standalone_version,&
@@ -530,6 +531,28 @@ contains
     call Fill_DSD_items(RBC%SPH%RBC_DSD, &
          DS_Name, DS_Type, DS_Offset, Num_Dsr, Dsr_Size, error_flag)
     
+    !*** set the RBC PAR Data Set Descriptor ***
+    allocate(RBC%SPH%RBC_PAR_DSD,STAT=AllocStatus)
+    IF (AllocStatus .ne. 0) THEN
+       print *,"Allocation problem in Fill_RBC_Headers"
+       error_flag = error_allocate
+       return
+    END IF
+    
+    call Init_DSD(RBC%SPH%RBC_PAR_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    DS_Name    = RBC_DS_Name_PAR_ADS ! = "PAR_ADS                     "
+    DS_Type    = RBC_DS_Type_PAR_ADS ! = "R"
+    Filename(:) = 'RBC_AuxPar_file'
+    Ds_Offset  = Ds_Offset + Dsr_Size
+    Num_Dsr    = 1_IntAl
+    Dsr_Size   = 0
+    
+    call Fill_DSD_items(RBC%SPH%RBC_PAR_DSD, &
+         DS_Name, DS_Type, DS_Offset, Num_Dsr, Dsr_Size, error_flag, Filename)
+    
+
     !*** set the FP Data Set Descriptor ***
     allocate(RBC%SPH%FP_DSD,STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN

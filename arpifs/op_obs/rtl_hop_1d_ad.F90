@@ -86,13 +86,13 @@ SUBROUTINE RTL_HOP_1D_AD(KDLEN,KLEN,KMXRAD,KNRAD,KOBSTYPE,YDLIMBGRP,     &
 !        A. Geer       28-May-2012 GOM rewrite
 !     -------------------------------------------------------------------------
 
- USE PARKIND1  ,ONLY : JPIM     ,JPRB
- USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+ USE PARKIND1 , ONLY : JPIM, JPRB
+ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
  USE YOMANCS  , ONLY : RDEGREES , RMDI
  USE YOMCST   , ONLY : RD
  USE YOMLUN   , ONLY : NULERR
- USE YOMDIM   , ONLY : NFLEVG   ,NPPM
+ USE YOMDIMV  , ONLY : NFLEVG
+ USE YOMDIMF  , ONLY : NPPM
  USE YOMLIMB  , ONLY : y_limbgrp_t, NPNAV_RTL, NPMXTAN, NJPPF_RTL, LQTAN_PRES,&
   &                    PP_TOLERANCE, PP_MESO_DT_BY_DLNP, PP_MESO_P,    &
   &                    DTHETA

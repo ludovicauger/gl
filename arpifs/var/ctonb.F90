@@ -44,12 +44,13 @@ SUBROUTINE CTONB(KDUM,YD_PU,YD_PV)
 !      M.Fisher    : 02-07-15 - Don't call PRECOND if LAVCGL.OR.LCONGRAD
 !      Y.Tremolet  : 02-08-05 - Use control_vectors.
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.FIsher      15-Feb-2013 SCALP_STRUCT
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCVA   , ONLY : YSCALPSQRT
+USE YOMCVA   , ONLY : SCALP_STRUCT
 USE YOMVAR   , ONLY : LMPCGL, LAVCGL, LCONGRAD
 USE CONTROL_VECTORS
 
@@ -68,7 +69,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !         ------------
 
 IF (LHOOK) CALL DR_HOOK('CTONB',0,ZHOOK_HANDLE)
-YD_PV%data = YSCALPSQRT%data * YD_PU%data
+YD_PV%data = SCALP_STRUCT%YSCALPSQRT%data * YD_PU%data
 
 IF (LMPCGL .AND. .NOT.(LAVCGL .OR. LCONGRAD)) CALL PRECOND(YD_PV,2)
 

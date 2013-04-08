@@ -47,7 +47,7 @@ USE YOMDIM   , ONLY : NSMAX    ,NUMP
 USE YOMFPC   , ONLY : NFPDOM
 USE YOMFPF   , ONLY : RFPMAT   ,RFPFIL   ,NEXPMFPSF
 USE YOMLUN   , ONLY : NULOUT
-USE YOMLAP   , ONLY : MYMS     ,NSE0L
+USE YOMLAP   , ONLY : YRLAP
 USE SPGEOM_MOD, ONLY : GMR
 
 !      ----------------------------------------------------------------
@@ -85,7 +85,7 @@ call flush(nulout)
 ! indices for array RFPMAT.
 IOFF(1)=0
 DO JMLOC=1,NUMP
-  IM=MYMS(JMLOC)
+  IM=YRLAP%MYMS(JMLOC)
   IOFF(JMLOC+1)=IOFF(JMLOC)+(NSMAX+1-IM)**2
 ENDDO
 
@@ -107,8 +107,8 @@ DO J=1,NFPDOM
     ! -- The mapping factor is ignored and RFPMAT is taken equal to "f"
 
     DO JMLOC=1,NUMP
-      IM=MYMS(JMLOC)
-      IS0=NSE0L(JMLOC)
+      IM=YRLAP%MYMS(JMLOC)
+      IS0=YRLAP%NSE0L(JMLOC)
 
       ZOU(IM:NSMAX,IM:NSMAX)=0.0_JPRB
       DO JN=IM,NSMAX
@@ -135,8 +135,8 @@ DO J=1,NFPDOM
     ENDDO
 
     DO JMLOC=1,NUMP
-      IM=MYMS(JMLOC)
-      IS0=NSE0L(JMLOC)
+      IM=YRLAP%MYMS(JMLOC)
+      IS0=YRLAP%NSE0L(JMLOC)
 
       ! * computes M (1-g)/g
       ZIN(IM:NSMAX,IM:NSMAX)=0.0_JPRB

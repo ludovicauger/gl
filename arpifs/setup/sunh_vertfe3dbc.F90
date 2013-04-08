@@ -43,14 +43,13 @@ SUBROUTINE SUNH_VERTFE3DBC
 !   K. Yessad (Sep 2008): use VFE_ETAH and VFE_ETAF
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : NPRINTLEV
-USE YOMMP    , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NFLEVG
-USE YOMGEM   , ONLY : YRVETA
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMVERT  , ONLY : YRVETA
 USE YOMVERTFE, ONLY : RDERB
 
 !     ------------------------------------------------------------------

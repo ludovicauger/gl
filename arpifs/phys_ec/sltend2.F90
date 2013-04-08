@@ -82,24 +82,20 @@ SUBROUTINE SLTEND2( KIDIA, KFDIA, KLON, KLEV, KTEND,&
 !     K. Yessad (Nov 2009): prune lpc_old.
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMPHY2  , ONLY : TSPHY
 USE YOEPHY   , ONLY : LEO3CH, LEPCLD, LEQNGT
 USE YOECLDP  , ONLY : RAMIN, RLMIN, NCLDTOP, NSSOPT
-USE YOMCST   , ONLY :        RLVTT    ,RLSTT    ,RTT
-USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
- & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
- & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
- & RTWAT_RTICE_R      ,RTWAT_RTICECU_R,&
- & RKOOP1   ,RKOOP2  
-
+USE YOMCST   , ONLY : RLVTT, RLSTT, RTT
+USE YOETHF   , ONLY : R2ES, R3LES, R3IES, R4LES, R4IES, R5LES, R5IES, &
+ & R5ALVCP, R5ALSCP, RALVDCP, RALSDCP, RTWAT, RTICE, RTICECU, RTWAT_RTICE_R, &
+ & RTWAT_RTICECU_R, RKOOP1, RKOOP2  
 USE YOM_YGFL , ONLY : YGFL,YQ, YO3, YL, YI, YA
-USE YOMSLPHY , ONLY :  MSAT_SAVTEND_S,MU_SAVTEND_S,MV_SAVTEND_S,MT_SAVTEND_S,&
+USE YOMSLPHY , ONLY : MSAT_SAVTEND_S, MU_SAVTEND_S, MV_SAVTEND_S, MT_SAVTEND_S, &
  & MSAVTEND_S
-USE YOMGEM   , ONLY : YRVAB
-USE YOMDYN   , ONLY : NSITER   ,NCURRENT_ITER
+USE YOMVERT  , ONLY : YRVAB
+USE YOMDYN   , ONLY : NSITER, NCURRENT_ITER
 USE YOMCT0   , ONLY : LPC_FULL
 
 !-----------------------------------------------------------------------
@@ -158,8 +154,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "qnegat.intfb.h"
 #include "cuadjtq.intfb.h"
-#include "fcttre.h"
-#include "fccld.h"
+#include "fcttre.func.h"
+#include "fccld.func.h"
 #include "gppre.intfb.h"
 
 !-----------------------------------------------------------------------

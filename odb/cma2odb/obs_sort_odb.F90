@@ -76,7 +76,7 @@ INTEGER(KIND=JPIM) :: igrps, jgrp, irefval
 INTEGER(KIND=JPIM) :: k1,k2,k3,k4,k5,k6,k7,k8
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "timerdefs.h"
+#include "timerdefs.func.h"
 
 IF (LHOOK) CALL DR_HOOK('OBS_SORT_ODB',0,ZHOOK_HANDLE)
 it = get_thread_id()

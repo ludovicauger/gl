@@ -179,7 +179,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
-#include "nemelbc0a.h"
+#include "nemelbc0a.nam.h"
 
 !--------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ELBC0A_MOD:SUELBC0A',0,ZHOOK_HANDLE)

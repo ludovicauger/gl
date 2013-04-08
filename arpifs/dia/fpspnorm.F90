@@ -51,8 +51,8 @@ SUBROUTINE FPSPNORM(PSPEC,KVSET,KMASTER,KRESOL,PMET,PNORM)
 !    R. El Khatib 09-Aug-2012 Use spectral transforms exclusively
 !     --------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
 !     --------------------------------------------------------------------------
 

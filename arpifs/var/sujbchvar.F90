@@ -38,12 +38,12 @@ SUBROUTINE SUJBCHVAR
 !                         RQS for tropopause transition of humidity sigmas.`
 !     ------------------------------------------------------------------
 
-USE PARKIND1   , ONLY  : JPIM, JPRB
-USE YOMHOOK    , ONLY  : LHOOK, DR_HOOK
-USE YOMDIM     , ONLY  : NFLEVG
-USE YOMLUN     , ONLY  : NULOUT
-USE YOMGEM     , ONLY  : YRVAB
-USE YOMJG      , ONLY  : JB_STRUCT
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMLUN   , ONLY : NULOUT
+USE YOMVERT  , ONLY : YRVAB
+USE YOMJG    , ONLY : JB_STRUCT
 
 IMPLICIT NONE
 

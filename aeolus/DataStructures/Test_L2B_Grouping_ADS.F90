@@ -7,19 +7,21 @@ program Testprogram_L2B_Grouping_ADS
   !
   !  Modifications:
   !  02-Mar-2012 J. de Kloe initial version 
+  !  02-Nov-2012 J. de Kloe remove unused use imports
+  !  06-Dec-2012 J. de Kloe move ENDGRP definitions to aeolusconstants
   !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE l2b_grouping_ads, only: L2B_Grouping_ADS_type, Init_L2B_Grouping_ADS,&
        Print_L2B_Grouping_ADS, Write_L2B_Grouping_ADS, Read_L2B_Grouping_ADS,&
-       Get_ByteSize_L2B_Grouping_ADS, rangebin_misalignment
+       Get_ByteSize_L2B_Grouping_ADS
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, &
        Close_DirectBinaryIO_module, &
        OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian
   ! support modules
-  USE ErrorHandler, only: no_error, error_opening_file, &
-                          error_deleting_file
+  USE AeolusConstants, only: ENDGRP_Rangebin_Misaligned
+  USE ErrorHandler, only: no_error !, error_opening_file, error_deleting_file
   USE Logging, only: catch_error
   USE c_support, only: get_filesize, remove_file
   !  #]
@@ -62,7 +64,8 @@ program Testprogram_L2B_Grouping_ADS
   test_L2B_grouping_ads%which_L1B_meas_within_this_BRC1 = 3
   test_L2B_grouping_ads%which_L1B_BRC2                  = 4
   test_L2B_grouping_ads%which_L1B_meas_within_this_BRC2 = 5
-  test_L2B_grouping_ads%reason_to_end_this_group        = rangebin_misalignment
+  test_L2B_grouping_ads%reason_to_end_this_group        = &
+       ENDGRP_Rangebin_Misaligned
   test_L2B_grouping_ads%rangebin_causing_group_to_end   = 7
 
   call Write_L2B_Grouping_ADS(fileunit, test_L2B_grouping_ads, error_flag)

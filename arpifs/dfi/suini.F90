@@ -42,7 +42,7 @@ USE YOMINI   , ONLY : LDFI, LBIAS, LINCR, LINITER, LSCRINI, LFIX_DFI2
 
 IMPLICIT NONE
 
-#include "namini.h"
+#include "namini.nam.h"
 
 !*      1. SET UP DEFAULT VALUES FOR YEMINI
 !          --------------------------------

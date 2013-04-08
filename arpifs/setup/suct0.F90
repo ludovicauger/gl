@@ -123,7 +123,7 @@ USE YOMGSTATS, ONLY : LSYNCSTATS         ,LSTATS   ,LSTATS_OMP         , &
  &                    LDETAILED_STATS    ,LXML_STATS
 USE YOMIOPNH , ONLY : LTRAJNH
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   
-USE YOMMP    , ONLY : MP_TYPE  ,MBX_SIZE
+USE YOMMP0   , ONLY : MP_TYPE  ,MBX_SIZE
 USE YOMOPH   , ONLY : CFPATH
 USE YOMPLDSW , ONLY : LOPT_SCALAR,LOPT_RS6K
 USE YOMSLPHY , ONLY : LSLPHY
@@ -147,7 +147,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
-#include "namct0.h"
+#include "namct0.nam.h"
 
 !      ----------------------------------------------------------------
 

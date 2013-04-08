@@ -11,11 +11,12 @@ SUBROUTINE PRT_CTLVEC_NORMS(YDCV,CDGREP)
 !     Modifications.
 !     --------------
 !        Original : 23-Jul-2004
+!        M.Fisher : 15-Feb-2013 CVA_DATA
 ! ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCVA   , ONLY : NGRBVAR
+USE YOMCVA   , ONLY : CVA_DATA
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMODERR, ONLY : NGRBMERRCTL
 USE CONTROL_VECTORS
@@ -45,8 +46,8 @@ IF (YDCV%linitcv) THEN
     WRITE(NULOUT,*)'PRT_CTLVEC_NORMS: No norm yet for wavelet control vector'
   ELSE
     CALL ALLOCATE_SPEC(YLSP,YDCV%nsmax,YDCV%nmsmax, &
-                     & YDCV%ns3d,YDCV%ns2d,YDCV%ns1d,NGRBVAR)
-    YLSP=YDCV%initcv
+                     & YDCV%ns3d,YDCV%ns2d,YDCV%ns1d,CVA_DATA%NGRBVAR)
+    YLSP=YDCV%initcv%data
     WRITE(NULOUT,*)'PRT_CTLVEC_NORMS: Initial Condition in Control Space'
     CALL SPECTRAL_NORM_LEVS(YLSP,'Init')
     CALL DEALLOCATE_SPEC(YLSP)

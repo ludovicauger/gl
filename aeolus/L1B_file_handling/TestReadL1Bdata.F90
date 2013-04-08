@@ -33,6 +33,7 @@ program TestReadL1Bdata
   !                           and added dsr_start/stop cmd line options
   !  12-Apr-2011 J. de Kloe   small bugfix in commandline handling
   !  03-Nov-2011 J. de Kloe   remove workarounds
+  !  02-Nov-2012 J. de Kloe   remove unused use imports
   !
   !  #]
   !  #[ Modules used
@@ -49,7 +50,7 @@ program TestReadL1Bdata
                           error_writing_file, error_opening_file, &
                           request_program_to_stop
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus 
-  USE EE_CFI_Datatypes, only: IntAul
+!  USE EE_CFI_Datatypes, only: IntAul
   USE LunManager, only: get_lun, free_lun, fileunit_stdout
   USE Logging, only: Init_Logging,logmsg,log_error,program_abort
   !  #]

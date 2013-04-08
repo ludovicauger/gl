@@ -100,8 +100,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "su_aerop.intfb.h"
 !      ----------------------------------------------------------------
 
-#include "naeaer.h"
-#include "naevol.h"
+#include "naeaer.nam.h"
+#include "naevol.nam.h"
 
 !      ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SU_AERW',0,ZHOOK_HANDLE)

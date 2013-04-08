@@ -156,7 +156,7 @@ else
   tables="$tables radar radar_body radar_station"
   tables="$tables modsurf radiance allsky co2_sink cloud_sink collocated_imager_information"
   tables="$tables auxiliary auxiliary_body radiance_body allsky_body gnssro gnssro_body gbrad gbrad_body"
-  tables="$tables ensemble conv conv_body"
+  tables="$tables ensemble conv conv_body raingg raingg_body"
 
   #-- Include only minimal amount of update tables
   #   Note: can't use MXUP_TRAJ, since $NMXUPD in data layout may have a larger value

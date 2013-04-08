@@ -55,7 +55,7 @@ EXECUTABLE12A= TestLogging
 EXECUTABLE12B= TestBufferedLogging
 EXECUTABLE13= TestProfileInterpolate
 EXECUTABLE14= TestLatLonHandling
-EXECUTABLE15= TestLexer
+#EXECUTABLE15= TestLexer
 
 # these 2 modules are only used by the gnuplotmodule for now
 # so they are not yet being tested in the automatic test suite.
@@ -104,10 +104,10 @@ TESTOUTPUT11        = testoutput.$(EXECUTABLE11)
 #TESTOUTPUT12B        = testoutput.$(EXECUTABLE12B)
 #TESTOUTPUT13        = testoutput.$(EXECUTABLE13)
 #TESTOUTPUT14        = testoutput.$(EXECUTABLE14)
-TESTOUTPUT15        = testoutput.$(EXECUTABLE15)
+#TESTOUTPUT15        = testoutput.$(EXECUTABLE15)
 
 TESTINPUT10         = testinput.$(EXECUTABLE10)
-TESTINPUT15         = testinput.$(EXECUTABLE15)
+#TESTINPUT15         = testinput.$(EXECUTABLE15)
 
 OUTPUTFILE6         = testoutput.system_cmd
 EXPECTEDOUTPUTFILE6 = $(OUTPUTFILE6).expected
@@ -130,7 +130,7 @@ EXPECTEDTESTOUTPUT11= $(TESTOUTPUT11).expected
 #EXPECTEDTESTOUTPUT12B= $(TESTOUTPUT12B).expected
 #EXPECTEDTESTOUTPUT13= $(TESTOUTPUT13).expected
 #EXPECTEDTESTOUTPUT14= $(TESTOUTPUT14).expected
-EXPECTEDTESTOUTPUT15= $(TESTOUTPUT15).expected
+#EXPECTEDTESTOUTPUT15= $(TESTOUTPUT15).expected
 
 TEST1 = test1.done
 TEST2 = test2.done
@@ -148,11 +148,11 @@ TEST12A= test12A.done
 TEST12B= test12B.done
 TEST13= test13.done
 TEST14= test14.done
-TEST15= test15.done
+#TEST15= test15.done
 
 all: $(TEST1)  $(TEST2)  $(TEST3) $(TEST4)  $(TEST5)  $(TEST6a) $(TEST6b) \
      $(TEST7)  $(TEST8)  $(TEST9) $(TEST10) $(TEST11) $(TEST12A) \
-     $(TEST12B) $(TEST13) $(TEST14) $(TEST15)
+     $(TEST12B) $(TEST13) $(TEST14)
 
 #--------------------------------------------------------------------
 # compare the new testresult with the expected testresult
@@ -245,9 +245,9 @@ $(TEST14):
 	@-cat $(TEST14);
 
 
-$(TEST15): $(TESTOUTPUT15)
-	@-../compare_result_reals $(TESTOUTPUT15) $(EXPECTEDTESTOUTPUT15) 15; \
-              touch $(TEST15)
+#$(TEST15): $(TESTOUTPUT15)
+#	@-../compare_result_reals $(TESTOUTPUT15) $(EXPECTEDTESTOUTPUT15) 15; \
+#              touch $(TEST15)
 #--------------------------------------------------------------------
 # execute the executables to be tested
 #--------------------------------------------------------------------
@@ -283,9 +283,9 @@ $(TESTOUTPUT10): $(EXECUTABLE10)
 	@-./$(EXECUTABLE10) `cat ${TESTINPUT10}` > $(TESTOUTPUT10)
 $(TESTOUTPUT11): $(EXECUTABLE11)
 	@-./$(EXECUTABLE11) > $(TESTOUTPUT11)
-$(TESTOUTPUT15): $(EXECUTABLE15)
-	@-../check_datafile_exists $(TESTINPUT15)
-	@-./$(EXECUTABLE15) > $(TESTOUTPUT15)
+#$(TESTOUTPUT15): $(EXECUTABLE15)
+#	@-../check_datafile_exists $(TESTINPUT15)
+#	@-./$(EXECUTABLE15) > $(TESTOUTPUT15)
 
 #--------------------------------------------------------------------
 # make symlinks to the executables
@@ -323,9 +323,9 @@ $(EXECUTABLE10):
 $(EXECUTABLE11):
 	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE11)
 	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE11) $(EXECUTABLE11)
-$(EXECUTABLE15):
-	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE15)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE15) $(EXECUTABLE15)
+#$(EXECUTABLE15):
+#	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE15)
+#	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE15) $(EXECUTABLE15)
 
 #--------------------------------------------------------------------
 # make symlinks to the datafiles
@@ -362,18 +362,17 @@ clean:
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT6)  $(TESTOUTPUT7)
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT8)  $(TESTOUTPUT9)
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT10) $(TESTOUTPUT11)
-	@$(RM) $(RMFLAGS) $(TESTOUTPUT15)
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT6).tmp $(EXPECTEDTESTOUTPUT6).tmp
 	@$(RM) $(RMFLAGS) $(TEST1)  $(TEST2)  $(TEST3)
 	@$(RM) $(RMFLAGS) $(TEST4)  $(TEST5)  $(TEST6a) $(TEST6b)
 	@$(RM) $(RMFLAGS) $(TEST7)  $(TEST8)  $(TEST9)
-	@$(RM) $(RMFLAGS) $(TEST10) $(TEST11) $(TEST15)
+	@$(RM) $(RMFLAGS) $(TEST10) $(TEST11)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE1)  $(EXECUTABLE2)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE3)  $(EXECUTABLE4)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE5)  $(EXECUTABLE6)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE7)  $(EXECUTABLE8)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE9)  $(EXECUTABLE10)
-	@$(RM) $(RMFLAGS) $(EXECUTABLE11) $(EXECUTABLE15)
+	@$(RM) $(RMFLAGS) $(EXECUTABLE11)
 	@$(RM) $(RMFLAGS) $(DATAFILE6a)
 	@$(RM) $(RMFLAGS) $(DATAFILE6b)
 	@$(RM) $(RMFLAGS) $(DATAFILE3a)

@@ -68,7 +68,8 @@ USE YOEWCOU  , ONLY : MASK_WAVE_IN ,&
  & MWVIN_SENDBUF ,MWVIN_RECVBUF ,MWVIN_SENDIND ,&
  & MWVIN_SENDTOT ,MWVIN_RECVTOT ,&
  & NGRIB_HANDLE_FOR_WAM
-USE YOMMP    , ONLY : MYPROC, NPRCIDS, NGLOBALPROC, NLOCALINDEX
+USE YOMMP0   , ONLY : MYPROC, NPRCIDS
+USE YOMMP    , ONLY : NGLOBALPROC, NLOCALINDEX
 USE YOMVAREPS, ONLY : NFCHO_TRUNC_INI, LVAREPS
 USE YOMDYNCORE, ONLY: LPPSTEPS
 USE MPL_MODULE, ONLY: MPL_SEND, MPL_RECV, MPL_WAIT,&
@@ -171,18 +172,26 @@ IF (LLFRST) THEN
 ENDIF
 
 ! UPDATE GRIB HANDLE FOR WAM
-! ONLY THE FIRST TIME AND EVERY HOUR (3 or 6) AFTER THAT 
+! ONLY THE FIRST TIME AND EVERY HOUR (3 or 6) for long runs AFTER THAT 
 ! The wave model does not output more often than every hour
 ! (it will be longer it TSEP is not a multiple of one hour)
 ! We could do it all the time but then there is a potential
 ! problem in *GRIB_CODE_MESSAGE* whereby grib_api is unable
-! to find an appropriate time unit when coding the step (it is a grib-1 limitation)  
-IF(MOD(3600,NINT(TSTEP)) == 0 ) THEN 
+! to find an appropriate time unit when coding the step (it is a GRIB-1 limitation)  
+! There is another GRIB-1 limitation that limit the forecast to be less than 2**16=65536
+! whatever the time unit is. This limits the hourly output to (2**16-1) hours
+! Instead, one can hope to have 3 hourly output up to (2**16-1)*3 hours
+! Followed by 6 hourly output up to 2**16-1)*6 hours and so on.
+IF(MOD(3600,NINT(TSTEP)) == 0 .AND. NINT(NSTEP*(TSTEP/3600._JPRB)) <= 65535) THEN 
   ISTEP_OUT=MAX(NINT(3600._JPRB/TSTEP),1)
-ELSEIF(MOD(10800,NINT(TSTEP)) == 0 ) THEN 
+ELSEIF(MOD(10800,NINT(TSTEP)) == 0 .AND. NINT(NSTEP*(TSTEP/10800._JPRB)) <= 65535 ) THEN 
   ISTEP_OUT=MAX(NINT(10800._JPRB/TSTEP),1)
-ELSEIF(MOD(21600,NINT(TSTEP)) == 0 ) THEN 
+ELSEIF(MOD(21600,NINT(TSTEP)) == 0 .AND. NINT(NSTEP*(TSTEP/21600._JPRB)) <= 65535 ) THEN 
   ISTEP_OUT=MAX(NINT(21600._JPRB/TSTEP),1)
+ELSEIF(MOD(43200,NINT(TSTEP)) == 0 .AND. NINT(NSTEP*(TSTEP/43200._JPRB)) <= 65535 ) THEN 
+  ISTEP_OUT=MAX(NINT(43200._JPRB/TSTEP),1)
+ELSEIF(MOD(86400,NINT(TSTEP)) == 0 .AND. NINT(NSTEP*(TSTEP/86400._JPRB)) <= 65535 ) THEN 
+  ISTEP_OUT=MAX(NINT(86400._JPRB/TSTEP),1)
 ELSE
   ISTEP_OUT=1
 ENDIF

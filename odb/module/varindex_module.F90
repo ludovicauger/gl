@@ -23,7 +23,7 @@ USE init_module
 !   body table
 !   ----------
 
-    INTEGER(KIND=JPIM), parameter :: bodylen=10
+    INTEGER(KIND=JPIM), parameter :: bodylen=11
 
     character(len=64) , dimension(bodylen) :: bodyname
     INTEGER(KIND=JPIM)           , dimension(bodylen) :: bodyidx
@@ -31,6 +31,7 @@ USE init_module
     INTEGER(KIND=JPIM)                                :: j_rdbflag, j_entryno
     INTEGER(KIND=JPIM)                                :: j_press,j_press_rl, j_obsvalue
     INTEGER(KIND=JPIM)                                :: j_nlayer, j_biascorr, j_tbcorr
+    INTEGER(KIND=JPIM)                                :: j_wdeff_bcorr
 
 !   errstat table
 !   -------------

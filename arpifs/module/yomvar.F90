@@ -207,6 +207,7 @@ SAVE
 ! LSUSPQLIM  : Disable SUSPQLIM calculation
 ! LSPINT     : .T. = the low resolution fg and analyses will be directly read into
 !                    the high resolution run and padded with zeros (ECMWF only)
+! DATE_TIME_WINDOW_END  integer date and time of 4dvar window end
 INTEGER(KIND=JPIM), PARAMETER :: JPNRFT=40
 INTEGER(KIND=JPIM) :: NREFTS(0:JPNRFT)
 INTEGER(KIND=JPIM) :: NANATS(0:JPNRFT)
@@ -243,6 +244,7 @@ INTEGER(KIND=JPIM) :: NITERGCV
 INTEGER(KIND=JPIM) :: NWRIEVEC
 INTEGER(KIND=JPIM) :: N_DIAGS_CONVERGENCE
 INTEGER(KIND=JPIM) :: N_DIAGS_EIGENVECS
+INTEGER(KIND=JPIM) :: DATE_TIME_WINDOW_END
 REAL(KIND=JPRB) :: RDX
 REAL(KIND=JPRB) :: ALPHAG
 REAL(KIND=JPRB) :: ALPHAV

@@ -3,9 +3,11 @@ SUBROUTINE SURFSEB   (KIDIA,KFDIA,KLON,KTILES,&
  & PALPHAL,PALPHAS,PSSRFL,PFRTI,PTSRF,&
  & PHLICE, & 
  & PSLRFL,PTSKRAD,PEMIS,PASL,PBSL,PAQL,PBQL,&
+ & PTHKICE,PSNTICE,&
  !out
  & PJS,PJQ,PSSK,PTSK,PSSH,PSLH,PSTR,PG0,&
- & PSL,PQL)  
+ & PSL,PQL,&
+ & LNEMOLIMTHK)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
@@ -43,6 +45,7 @@ USE SURFSEB_CTL_MOD
 !  REVISION HISTORY:
 !    J.F. Estrade *ECMWF* 03-10-01 move in surf vob
 !    E. Dutra/G. Balsamo  01-05-08 lake tile
+!    Linus Magnusson   10-09-28 Sea-ice 
 
 !  INTERFACE: 
 
@@ -74,6 +77,8 @@ USE SURFSEB_CTL_MOD
 !      PBSL    :    Bsl in Sl=Asl*Js+Bsl                       (J/kg)
 !      PAQL    :    Aql in Ql=Aql*Jq+Bql                       (m2s/kg)
 !      PBQL    :    Bql in Ql=Aql*Jq+Bql                       (kg/kg)
+!      PTHKICE :    Sea ice thickness                          (m)
+!      PSNTICE :    Thickness of snow layer on sea ice         (m)
 
 !    Reals with tile index (Out):
 !      PJS     :    Flux of dry static energy                  (W/m2)
@@ -127,6 +132,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PBSL(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAQL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBQL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHLICE(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTHKICE(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNTICE(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PJS(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PJQ(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSSK(:,:) 
@@ -137,6 +144,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTR(:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PG0(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSL(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQL(:) 
+LOGICAL           ,INTENT(IN)    :: LNEMOLIMTHK
 
 !ifndef INTERFACE
 
@@ -267,6 +275,14 @@ IF(UBOUND(PTSRF,2) < KTILES) THEN
   CALL ABORT_SURF('SURFSEB:: SECOND DIMENSION OF PTSRF TOO SHORT!')
 ENDIF
 
+IF(UBOUND(PTHKICE,1) < KLON) THEN
+  CALL ABORT_SURF('SURFSEB:: FIRST DIMENSION OF PTHKICE TOO SHORT!')
+ENDIF
+
+IF(UBOUND(PSNTICE,1) < KLON) THEN
+  CALL ABORT_SURF('SURFSEB:: FIRST DIMENSION OF PSNTICE TOO SHORT!')
+ENDIF
+
 IF(UBOUND(PJS,1) < KLON) THEN
   CALL ABORT_SURF('SURFSEB:: FIRST DIMENSION OF PJS TOO SHORT!')
 ENDIF
@@ -340,8 +356,10 @@ CALL SURFSEB_CTL      (KIDIA,KFDIA,KLON,KTILES,&
  & PALPHAL,PALPHAS,PSSRFL,PFRTI,PTSRF,&
  & PHLICE, & 
  & PSLRFL,PTSKRAD,PEMIS,PASL,PBSL,PAQL,PBQL,&
+ & PTHKICE,PSNTICE,&
  & PJS,PJQ,PSSK,PTSK,PSSH,PSLH,PSTR,PG0,&
- & PSL,PQL)  
+ & PSL,PQL,&
+ & LNEMOLIMTHK)  
 IF (LHOOK) CALL DR_HOOK('SURFSEB',1,ZHOOK_HANDLE)
 
 !endif INTERFACE

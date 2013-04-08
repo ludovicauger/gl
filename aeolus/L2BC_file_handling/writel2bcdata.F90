@@ -88,6 +88,7 @@ module WriteL2BCdata
   ! 08-Mar-2012 J. de Kloe adapted to l2b_meas_pcd changes
   ! 16-Mar-2012 J. de Kloe added Mie/Rayleigh grouping datasets
   ! 10-May-2012 J. de Kloe adapt to changed interfaces
+  ! 27-Nov-2012 J. de Kloe remove no longer needed init_KVT_module routine
   !
   !  #]
   !  #[ Modules used:
@@ -161,7 +162,7 @@ module WriteL2BCdata
        xml_tree_create_header, delete_xml_tree, ee_h_name, &
        xml_tree_set_namespace, uri_ns_header
 
-  USE KVT_module, only: max_str_len, Init_KVT_module
+  USE KVT_module, only: max_str_len
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module , &
                             SetFilePointer, BigEndian
 
@@ -199,8 +200,6 @@ contains
     integer,           intent(out) :: error_flag
 
     error_flag = no_error
-
-    call Init_KVT_module()
 
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
                                     standalone_version=standalone_version,&

@@ -52,16 +52,14 @@ SUBROUTINE SITNU(KLEV,KLON,PD,PT,PSP,KNLON)
 !      F. Vana + NEC 28-Apr-2009: OpenMP + optimization
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LNHDYN
-USE YOMDIM   , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMCST   , ONLY : RKAPPA
-USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIDELP   ,SIRDEL   ,&
- & SITR     ,SIRPRN   ,SITLAF  
-USE YOMGEM   , ONLY : YRVETA
-USE YOMCVER  , ONLY : LVERTFE  ,LRNHC1
+USE YOMDYN   , ONLY : SIALPH, SILNPR, SIDELP, SIRDEL, SITR, SIRPRN, SITLAF  
+USE YOMVERT  , ONLY : YRVETA
+USE YOMCVER  , ONLY : LVERTFE, LRNHC1
 
 !     ------------------------------------------------------------------
 

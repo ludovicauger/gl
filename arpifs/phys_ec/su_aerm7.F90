@@ -120,7 +120,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "posnam.intfb.h"
 
-#include "naeaem7.h"
+#include "naeaem7.nam.h"
 !      ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SU_AERM7',0,ZHOOK_HANDLE)
 

@@ -4,10 +4,11 @@
 # of the string "internal compiler error", and if it occurs, advice
 # the user to move to a more recent compiler version.
 
-export TESTINGDIR=$1
-export EXECUTABLE=$2
-export TESTOUTPUT=$3
-export COUNT=$4
+#CP: sh needs to do export in 2 steps
+TESTINGDIR=$1 ;export TESTINGDIR
+EXECUTABLE=$2 ;export EXECUTABLE
+TESTOUTPUT=$3 ;export TESTOUTPUT
+COUNT=$4 ;export COUNT
 
 if (test -f ${TESTOUTPUT}) then
   grep "internal compiler error" ${TESTOUTPUT} > /dev/null

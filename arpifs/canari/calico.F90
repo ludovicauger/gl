@@ -67,8 +67,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 DATA  ZSNDENS  /2.22, 2.33, 2.40, 2.78, 3.12, 3.12, &
  &             3.12, 1.43, 1.43, 1.61, 1.82, 2.13/ 
 
-#include "fcttim.h"
-#include "qabitu.h"
+#include "fcttim.func.h"
+#include "qabitu.func.h"
 #include "openmp_obs.h"
 
 !--------------------------------------------------------------------

@@ -96,7 +96,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suechk.intfb.h"
 #include "suect0.intfb.h"
 #include "suini.intfb.h"
-#include "suello.intfb.h"
 #include "sufa.intfb.h"
 #include "sufpc.intfb.h"
 #include "sufpd.intfb.h"
@@ -283,7 +282,6 @@ CALL SETUP_CLMICST
 !*    Allocate grid point and spectral arrays
 WRITE(NULOUT,*) '------ Set up : array allocations ------',CLINE
 CALL SUALLO
-IF(LELAM) CALL SUELLO
 
 CALL GSTATS(1934,1)
 

@@ -10,8 +10,8 @@ SUBROUTINE ESPCSI(&
 
 ! !! The structure of ESPCSI must remain very close to SPCSI !!
 !    The only differences between ESPCSI and SPCSI are the following ones:
-!    * use of RLEPDIM instead of RLAPDI.
-!    * use of RLEPINM instead of RLAPIN.
+!    * use of YRLEP%RLEPDIM instead of RLAPDI.
+!    * use of YRLEP%RLEPINM instead of RLAPIN.
 !    * for geometries with significant variations of the mapping factor M,
 !      use the ALADIN designed option LESIDG instead of LSIDG.
 !    * LIMPF currently not coded; this option has probably a sense for LAM
@@ -81,7 +81,7 @@ USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIVP     ,SIHEG    ,SIHEG2   ,&
  & TDT      ,RBTS2    ,LIMPF
 USE YEMDYN   , ONLY : LESIDG
 USE YOMLAP   , ONLY : NVALUE  ,NSE0L 
-USE YEMLAP   , ONLY : RLEPDIM  ,RLEPINM   ,NPME     ,MVALUE
+USE YEMLAP   , ONLY : YRLEP
 USE YOMGEM   , ONLY : RSTRET
 USE YOMLDDH  , ONLY : LRSIDDH
 USE SPGEOM_MOD, ONLY : ESCGMAP
@@ -207,9 +207,9 @@ IF (LESIDG) THEN
     DO JSP=KSTA,KEND
       DO JLEV=1,NFLEVG
         IN=NVALUE(JSP+IOFF)
-        IM=MVALUE(JSP+IOFF)
-        ISP=NPME(IM)+IN
-        ZSDIV(JLEV,JSP)=RLEPINM(ISP)*PSPDIVG(JLEV,JSP)&
+        IM=YRLEP%MVALUE(JSP+IOFF)
+        ISP=YRLEP%NPME(IM)+IN
+        ZSDIV(JLEV,JSP)=YRLEP%RLEPINM(ISP)*PSPDIVG(JLEV,JSP)&
          & -ZBDT*ZSDIV(JLEV,JSP)
       ENDDO
     ENDDO 
@@ -217,10 +217,10 @@ IF (LESIDG) THEN
     DO JSP=KSTA,KEND
       DO JLEV=1,NFLEVG
         IN=NVALUE(JSP+IOFF)
-        IM=MVALUE(JSP+IOFF)
-        ISP=NPME(IM)+IN
+        IM=YRLEP%MVALUE(JSP+IOFF)
+        ISP=YRLEP%NPME(IM)+IN
         ZSDIV(JLEV,JSP)=PSPDIVG(JLEV,JSP)&
-         & -ZBDT*RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
+         & -ZBDT*YRLEP%RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
       ENDDO
     ENDDO
   ENDIF
@@ -231,9 +231,9 @@ ELSE
   DO JSP=KSTA,KEND
     DO JLEV=1,NFLEVG
       IN=NVALUE(JSP+IOFF)
-      IM=MVALUE(JSP+IOFF)
-      ISP=NPME(IM)+IN
-      ZSDIV(JLEV,JSP)=PSPDIVG(JLEV,JSP)-ZBDT*RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
+      IM=YRLEP%MVALUE(JSP+IOFF)
+      ISP=YRLEP%NPME(IM)+IN
+      ZSDIV(JLEV,JSP)=PSPDIVG(JLEV,JSP)-ZBDT*YRLEP%RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
     ENDDO
   ENDDO
 
@@ -305,10 +305,10 @@ ELSE
 !cdir nodep
       DO JLEV=1,NFLEVG
         IN=NVALUE(JSP+IOFF)
-        IM=MVALUE(JSP+IOFF)
-        ISP=NPME(IM)+IN
+        IM=YRLEP%MVALUE(JSP+IOFF)
+        ISP=YRLEP%NPME(IM)+IN
         ZSPDIVP(JLEV,JSP)=ZSDIVP(JLEV,JSP)&
-         & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLEPDIM(ISP))
+         & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*YRLEP%RLEPDIM(ISP))
       ENDDO
     ENDDO
   ENDIF

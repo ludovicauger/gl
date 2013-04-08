@@ -35,6 +35,7 @@ module L1B_Cal_ADS
   !  03-Nov-2011 J. de Kloe adapted to L1B v6.00
   !  16-Feb-2012 J. de kloe simplify Get_ByteSize* functions
   !  14-Mar-2012 J. de Kloe bugfix in GetByteSize_L1B_Cal_ADS
+  !  20-Jun-2012 J. de Kloe make freq. step results more flexible
   !
   !  #]
   !  #[ Modules used
@@ -173,7 +174,7 @@ module L1B_Cal_ADS
      !  #]
 
   ! increased from 40 to 60 with L1B v6.00
-  integer, parameter :: numRRCFreqSteps = 60 !back to 60 for now MPR
+  integer, parameter :: maxnumRRCFreqSteps = 60
 
   TYPE Rayl_Resp_Calib_Data_type ! see L1B IODD v3.11, sec. 6.3.6, table 6-173
      !  #[
@@ -181,7 +182,7 @@ module L1B_Cal_ADS
      ! added with L1B v6.00:
      integer(IntAus)                      :: Num_Rayleigh_Results
      type(Rayl_Freq_Step_Res_type), &
-          dimension(1:numRRCFreqSteps)    :: Rayl_Freq_Step_Res        ! see table 6-177
+          dimension(:), pointer           :: Rayl_Freq_Step_Res        ! see table 6-177
      type(Rayl_Meas_Resp_Calib_type)      :: Rayl_Meas_Resp_Calib      ! see table 6-183
      type(Rayl_Ref_Pulse_Resp_Calib_type) :: Rayl_Ref_Pulse_Resp_Calib ! see table 6-187
      type(Meas_Calib_Valid_type)          :: Meas_Calib_Valid          ! see table 6-189
@@ -190,7 +191,7 @@ module L1B_Cal_ADS
      !  #]
 
   ! increased from 40 to 60 with L1B v6.00
-  integer, parameter :: numMRCFreqSteps = 60 ! back to 60 for now MPR
+  integer, parameter :: maxnumMRCFreqSteps = 60
 
   TYPE Mie_Resp_Calib_Data_type ! see L1B IODD v3.11, sec. 6.3.6, table 6-171
      !  #[
@@ -198,7 +199,7 @@ module L1B_Cal_ADS
      integer(IntAus)                     :: Num_Mie_Results
      ! added with L1B v6.00:
      type(Mie_Freq_Step_Res_type), &
-          dimension(1:numMRCFreqSteps)   :: Mie_Freq_Step_Res         ! see table 6-175
+          dimension(:), pointer          :: Mie_Freq_Step_Res         ! see table 6-175
      type(Mie_Meas_Resp_Calib_type)      :: Mie_Meas_Resp_Calib       ! see table 6-181
      type(Mie_Ref_Pulse_Resp_Calib_type) :: Mie_Ref_Pulse_Resp_Calib  ! see table 6-185
      type(Meas_Calib_Valid_type)         :: Meas_Calib_Valid          ! see table 6-189
@@ -1860,20 +1861,69 @@ contains
     !  #[
     TYPE(Rayl_Resp_Calib_Data_type), intent(out) :: Rayl_Resp_Calib_Data
 
-    integer :: i,s
-
     Rayl_Resp_Calib_Data%Calib_Valid = .FALSE.
     Rayl_Resp_Calib_Data%Num_Rayleigh_Results = missing_indicator_IntAus
-    s = size(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res)
-    DO i=1,s
-       call Init_Rayl_Freq_Step_Res(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(i))
-    ENDDO
+    nullify(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res)
     call Init_Rayl_Meas_Resp_Calib(Rayl_Resp_Calib_Data%Rayl_Meas_Resp_Calib)
     call Init_Rayl_Ref_Pulse_Resp_Calib(Rayl_Resp_Calib_Data%Rayl_Ref_Pulse_Resp_Calib)
     call Init_Meas_Calib_Valid(Rayl_Resp_Calib_Data%Meas_Calib_Valid)
     call Init_Ref_Pulse_Calib_Valid(Rayl_Resp_Calib_Data%Ref_Pulse_Calib_Valid)
 
   end subroutine Init_Rayl_Resp_Calib_Data
+    !  #]
+  subroutine Allocate_Rayl_Resp_Calib_Data(Rayl_Resp_Calib_Data, &
+                                           NumFreqSteps, error_flag)
+    !  #[
+    TYPE(Rayl_Resp_Calib_Data_type), intent(inout) :: Rayl_Resp_Calib_Data
+    integer,                         intent(in)    :: NumFreqSteps ! input
+    integer,                         intent(out)   :: error_flag ! output
+
+    ! local variables
+    integer :: i, AllocStatus
+
+    ! allocate and init the frequency array
+    ! (mainly to allow the testprogram to create a dummy L1B datastructure)
+    
+    error_flag = no_error
+
+    if (NumFreqSteps .gt. maxnumRRCFreqSteps) then
+       call logmsg(log_error,"Error in Allocate_Rayl_Resp_Calib_Data: "//&
+            "NumFreqSteps must not be larger than maxnumRRCFreqSteps!")
+       error_flag = error_programming
+       return
+    end if
+
+    Rayl_Resp_Calib_Data%Num_Rayleigh_Results = int(NumFreqSteps,IntAus)
+
+    if (NumFreqSteps .gt. 0) then
+       ! allocate the Rayl_Freq_Step_Res array
+       allocate(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(NumFreqSteps),&
+            stat=AllocStatus)
+       if (AllocStatus .ne. 0) then
+          call logmsg(log_error,"Allocation error in Allocate_Rayl_Freq_Steps")
+          error_flag = error_allocate
+          return
+       end if
+       
+       ! initialise the frequency array
+       do i = 1, NumFreqSteps
+          call Init_Rayl_Freq_Step_Res(&
+                    Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(i))
+       end do
+    else
+       nullify(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res)
+    end if
+  end subroutine Allocate_Rayl_Resp_Calib_Data
+    !  #]
+  subroutine Delete_Rayl_Resp_Calib_Data(Rayl_Resp_Calib_Data)
+    !  #[
+    TYPE(Rayl_Resp_Calib_Data_type), intent(inout) :: Rayl_Resp_Calib_Data
+
+    if (associated(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res)) then
+       deallocate(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res)
+    end if
+
+  end subroutine Delete_Rayl_Resp_Calib_Data
     !  #]
   subroutine Print_Rayl_Resp_Calib_Data(Rayl_Resp_Calib_Data, &
                                         prefix, PrintAll, error_flag)
@@ -1922,21 +1972,25 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Num_Rayleigh_Results = "//trim(str_IntAus)
 
-    s = size(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res)
-    IF (PrintAll .or. (s .le. 1) ) THEN
-       step = 1
-    ELSE
-       step = s-1
-    END IF
-    DO i=1,s,step
-       write(str_cntr,"(i2.2)",err=998) i
-       call AsciiWrite_Rayl_Freq_Step_Res(&
-                 Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(i),&
-                 fileunit,trim(prefix)//"%Rayl_Freq_Step_Res("//trim(str_cntr)//")",&
-                 error_flag)
-       if (error_flag .ne. no_error) return
-    ENDDO 
-
+    if (associated(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res)) then
+       s = Rayl_Resp_Calib_Data%Num_Rayleigh_Results
+       IF (PrintAll .or. (s .le. 1) ) THEN
+          step = 1
+       ELSE
+          step = s-1
+       END IF
+       DO i=1,s,step
+          write(str_cntr,"(i2.2)",err=998) i
+          call AsciiWrite_Rayl_Freq_Step_Res(&
+               Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(i),&
+               fileunit,trim(prefix)//"%Rayl_Freq_Step_Res("//trim(str_cntr)//")",&
+               error_flag)
+          if (error_flag .ne. no_error) return
+       ENDDO
+    else
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Rayl_Freq_Step_Res [seems not associated]"
+    end if
 
     call AsciiWrite_Rayl_Meas_Resp_Calib(&
               Rayl_Resp_Calib_Data%Rayl_Meas_Resp_Calib,fileunit,&
@@ -1981,8 +2035,9 @@ contains
     integer, intent(out) :: error_flag           ! result
 
     ! local variables
-    integer      :: i,s
+    integer      :: i,s,AllocStatus
     logical      :: value_logical
+    character(len=35) :: txt1, txt2
 
     error_flag = no_error
 
@@ -1995,9 +2050,38 @@ contains
          Rayl_Resp_Calib_Data%Num_Rayleigh_Results, error_flag)
     IF (error_flag .ne. no_error) return
 
-    ! Rayl_Frequency_Step_Results x 16
-    !s = size(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res)
-    s = Rayl_Resp_Calib_Data%Num_Rayleigh_Results
+    ! Rayl_Frequency_Step_Results
+    s = Rayl_Resp_Calib_Data%Num_Rayleigh_Results ! type is IntAus
+
+    ! sanity check
+    if (s .ne. missing_indicator_IntAus) then
+       if (s .gt. maxnumRRCFreqSteps) then
+          write(txt1,*,err=998) maxnumRRCFreqSteps
+          write(txt2,*,err=999) Rayl_Resp_Calib_Data%Num_Rayleigh_Results
+          call logmsg(log_error,"Error in Read_Rayl_Resp_Calib_Data: "//&
+               "Rayl_Resp_Calib_Data%Num_Rayleigh_Results too large. "//&
+               "maximum allowed value is "//trim(txt1)//" but its current "//&
+               "value seems to be "//trim(txt2))
+          error_flag = error_reading_file
+          return
+       end if
+    end if
+
+    ! allocate the Rayl_Freq_Step_Res array
+    allocate(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(s),&
+             stat=AllocStatus)
+    if (AllocStatus .ne. 0) then
+       call logmsg(log_error,"Allocation error in Read_Rayl_Resp_Calib_Data")
+       error_flag = error_allocate
+       return
+    end if
+
+    ! initialise the frequency array
+    do i = 1, s
+       call Init_Rayl_Freq_Step_Res(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(i))
+    end do
+
+    ! read the frequency array
     do i = 1, s
        call Read_Rayl_Freq_Step_Res(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(i),&
                                     fileunit,error_flag)
@@ -2025,6 +2109,19 @@ contains
          fileunit, error_flag)
     IF (error_flag .ne. no_error) return
 
+    return
+
+998 call logmsg(log_error,"Error in Read_Rayl_Resp_Calib_Data: "//&
+         "could not convert integer maxnumRRCFreqSteps to a string")
+    error_flag = error_programming
+    return
+
+999 call logmsg(log_error,"Error in Read_Rayl_Resp_Calib_Data: could not "//&
+         "convert integer Rayl_Resp_Calib_Data%Num_Rayleigh_Results "//&
+         "to a string")
+    error_flag = error_programming
+    return
+
   end subroutine Read_Rayl_Resp_Calib_Data
     !  #]
   subroutine Write_Rayl_Resp_Calib_Data(Rayl_Resp_Calib_Data,fileunit,error_flag)
@@ -2048,9 +2145,29 @@ contains
               Rayl_Resp_Calib_Data%Num_Rayleigh_Results, error_flag)
     IF (error_flag .ne. no_error) return
 
-    ! Rayl_Frequency_Step_Results x 16
-    !s = size(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res)
-    s = Rayl_Resp_Calib_Data%Num_Rayleigh_Results
+    ! Rayl_Frequency_Step_Results
+    s = size(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res) ! type is IntAus
+    
+    ! sanity checks
+    if (Rayl_Resp_Calib_Data%Num_Rayleigh_Results .eq. &
+         missing_indicator_IntAus) then
+       call logmsg(log_error,"ERROR in Write_Rayl_Resp_Calib_Data: "//&
+            "Rayl_Resp_Calib_Data%Num_Rayleigh_Results seems not yet "//&
+            "defined! Cannot write this datastructure to file...")
+       error_flag = error_programming
+       return
+    end if
+
+    if (s .ne. Rayl_Resp_Calib_Data%Num_Rayleigh_Results) then
+       call logmsg(log_error,"ERROR in Write_Rayl_Resp_Calib_Data: "//&
+            "datastructure seems inconsistent! "//&
+            "size(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res) should be "//&
+            "equal to Rayl_Resp_Calib_Data%Num_Rayleigh_Results but "//&
+            "this is currently not the case")
+       error_flag = error_programming
+       return
+    end if
+
     do i = 1, s
        call Write_Rayl_Freq_Step_Res(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res(i),&
                                      fileunit,error_flag)
@@ -2089,7 +2206,7 @@ contains
 
     c_bytesize = c_bytelen_Bool             + & !  1  (4) bytes
          c_bytelen_IntAus                   + & !  2  (4) bytes
-         size(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res)*&  ! 60*
+         size(Rayl_Resp_Calib_Data%Rayl_Freq_Step_Res)*&  ! max. 60*
              GetByteSize_Rayl_Freq_Step_Res()   + & ! 75 (84) bytes
          GetByteSize_Rayl_MeasResp_Calib()  + & ! 24 (24) bytes
          GetByteSize_RaylRefPulseRespCal()  + & ! 24 (24) bytes
@@ -2107,20 +2224,68 @@ contains
     !  #[
     TYPE(Mie_Resp_Calib_Data_type), intent(out) :: Mie_Resp_Calib_Data
 
-    integer :: i,s
-
     Mie_Resp_Calib_Data%Calib_Valid = .FALSE.
     Mie_Resp_Calib_Data%Num_Mie_Results = missing_indicator_IntAus
-    s = size(Mie_Resp_Calib_Data%Mie_Freq_Step_Res)
-    DO i=1,s
-       call Init_Mie_Freq_Step_Res(Mie_Resp_Calib_Data%Mie_Freq_Step_Res(i))
-    ENDDO
+    nullify(Mie_Resp_Calib_Data%Mie_Freq_Step_Res)
     call Init_Mie_Meas_Resp_Calib(Mie_Resp_Calib_Data%Mie_Meas_Resp_Calib)
     call Init_Mie_Ref_Pulse_Resp_Calib(Mie_Resp_Calib_Data%Mie_Ref_Pulse_Resp_Calib)
     call Init_Meas_Calib_Valid(Mie_Resp_Calib_Data%Meas_Calib_Valid)
     call Init_Ref_Pulse_Calib_Valid(Mie_Resp_Calib_Data%Ref_Pulse_Calib_Valid)
 
   end subroutine Init_Mie_Resp_Calib_Data
+    !  #]
+  subroutine Allocate_Mie_Resp_Calib_Data(Mie_Resp_Calib_Data, &
+                                          NumFreqSteps, error_flag)
+    !  #[
+    TYPE(Mie_Resp_Calib_Data_type), intent(inout) :: Mie_Resp_Calib_Data
+    integer,                        intent(in)    :: NumFreqSteps ! input
+    integer,                        intent(out)   :: error_flag ! output
+
+    ! local variables
+    integer :: i, AllocStatus
+
+    ! allocate and init the frequency array
+    ! (mainly to allow the testprogram to create a dummy L1B datastructure)
+    
+    error_flag = no_error
+
+    if (NumFreqSteps .gt. maxnumMRCFreqSteps) then
+       call logmsg(log_error,"Error in Allocate_Mie_Resp_Calib_Data: "//&
+            "NumFreqSteps must not be larger than maxnumMRCFreqSteps!")
+       error_flag = error_programming
+       return
+    end if
+
+    Mie_Resp_Calib_Data%Num_Mie_Results = int(NumFreqSteps,IntAus)
+
+    if (NumFreqSteps .gt. 0) then
+       ! allocate the Mie_Freq_Step_Res array
+       allocate(Mie_Resp_Calib_Data%Mie_Freq_Step_Res(NumFreqSteps),&
+            stat=AllocStatus)
+       if (AllocStatus .ne. 0) then
+          call logmsg(log_error,"Allocation error in Allocate_Mie_Freq_Steps")
+          error_flag = error_allocate
+          return
+       end if
+       
+       ! initialise the frequency array
+       do i = 1, NumFreqSteps
+          call Init_Mie_Freq_Step_Res(Mie_Resp_Calib_Data%Mie_Freq_Step_Res(i))
+       end do
+    else
+       nullify(Mie_Resp_Calib_Data%Mie_Freq_Step_Res)
+    end if
+  end subroutine Allocate_Mie_Resp_Calib_Data
+    !  #]
+  subroutine Delete_Mie_Resp_Calib_Data(Mie_Resp_Calib_Data)
+    !  #[
+    TYPE(Mie_Resp_Calib_Data_type), intent(inout) :: Mie_Resp_Calib_Data
+
+    if (associated(Mie_Resp_Calib_Data%Mie_Freq_Step_Res)) then
+       deallocate(Mie_Resp_Calib_Data%Mie_Freq_Step_Res)
+    end if
+
+  end subroutine Delete_Mie_Resp_Calib_Data
     !  #]
   subroutine Print_Mie_Resp_Calib_Data(Mie_Resp_Calib_Data, &
                                        prefix, PrintAll, error_flag)
@@ -2168,21 +2333,25 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Num_Mie_Results = "//trim(str_IntAus)
 
-    s = size(Mie_Resp_Calib_Data%Mie_Freq_Step_Res)
-    IF (PrintAll .or. (s .le. 1) ) THEN
-       step = 1
-    ELSE
-       step = s-1
-    END IF
-    DO i=1,s,step
-       write(str_cntr,"(i2.2)",err=998) i
-       call AsciiWrite_Mie_Freq_Step_Res(&
-                 Mie_Resp_Calib_Data%Mie_Freq_Step_Res(i),&
-                 fileunit,trim(prefix)//"%Mie_Freq_Step_Res("//trim(str_cntr)//")",&
-                 error_flag)
-       if (error_flag .ne. no_error) return
-    ENDDO 
-
+    if (associated(Mie_Resp_Calib_Data%Mie_Freq_Step_Res)) then
+       s = Mie_Resp_Calib_Data%Num_Mie_Results
+       IF (PrintAll .or. (s .le. 1) ) THEN
+          step = 1
+       ELSE
+          step = s-1
+       END IF
+       DO i=1,s,step
+          write(str_cntr,"(i2.2)",err=998) i
+          call AsciiWrite_Mie_Freq_Step_Res(&
+               Mie_Resp_Calib_Data%Mie_Freq_Step_Res(i),&
+               fileunit,trim(prefix)//"%Mie_Freq_Step_Res("//trim(str_cntr)//")",&
+               error_flag)
+          if (error_flag .ne. no_error) return
+       ENDDO
+    else
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Mie_Freq_Step_Res [seems not associated]"
+    end if
 
     call AsciiWrite_Mie_Meas_Resp_Calib(&
               Mie_Resp_Calib_Data%Mie_Meas_Resp_Calib,fileunit,&
@@ -2227,8 +2396,9 @@ contains
     integer, intent(out) :: error_flag          ! result
 
     ! local variables
-    integer      :: i,s
+    integer      :: i,s,AllocStatus
     logical      :: value_logical
+    character(len=35) :: txt1, txt2
 
     error_flag = no_error
 
@@ -2241,9 +2411,35 @@ contains
          Mie_Resp_Calib_Data%Num_Mie_Results, error_flag)
     IF (error_flag .ne. no_error) return
 
-    ! List_of_Mie_Frequency_Step_Results x 16
-    !s = size(Mie_Resp_Calib_Data%Mie_Freq_Step_Res)
-    s = Mie_Resp_Calib_Data%Num_Mie_Results
+    ! Mie_Frequency_Step_Results
+    s = Mie_Resp_Calib_Data%Num_Mie_Results ! type is IntAus
+
+    ! sanity check
+    if (s .gt. maxnumMRCFreqSteps) then
+       write(txt1,*,err=998) maxnumMRCFreqSteps
+       write(txt2,*,err=999) Mie_Resp_Calib_Data%Num_Mie_Results
+       call logmsg(log_error,"Error in Read_Mie_Resp_Calib_Data: "//&
+            "Mie_Resp_Calib_Data%Num_Mie_Results too large. Maximum "//&
+            "allowed value is "//trim(txt1)//" but its current value "//&
+            "seems to be "//trim(txt2))
+       error_flag = error_reading_file
+       return
+    end if
+
+    ! allocate the Mie_Freq_Step_Res array
+    allocate(Mie_Resp_Calib_Data%Mie_Freq_Step_Res(s),&
+             stat=AllocStatus)
+    if (AllocStatus .ne. 0) then
+       call logmsg(log_error,"Allocation error in Read_Mie_Resp_Calib_Data")
+       error_flag = error_allocate
+       return
+    end if
+    
+    ! initialise the frequency array
+    do i = 1, s
+       call Init_Mie_Freq_Step_Res(Mie_Resp_Calib_Data%Mie_Freq_Step_Res(i))
+    end do
+
     do i = 1, s
        call Read_Mie_Freq_Step_Res(Mie_Resp_Calib_Data%Mie_Freq_Step_Res(i),&
                                    fileunit,error_flag)
@@ -2271,6 +2467,19 @@ contains
          fileunit, error_flag)
     IF (error_flag .ne. no_error) return
 
+    return
+
+998 call logmsg(log_error,"Error in Read_Mie_Resp_Calib_Data: "//&
+         "could not convert integer maxnumMRCFreqSteps to a string")
+    error_flag = error_programming
+    return
+
+999 call logmsg(log_error,"Error in Read_Mie_Resp_Calib_Data: could not "//&
+         "convert integer Mie_Resp_Calib_Data%Num_Mie_Results "//&
+         "to a string")
+    error_flag = error_programming
+    return
+
   end subroutine Read_Mie_Resp_Calib_Data
     !  #]
   subroutine Write_Mie_Resp_Calib_Data(Mie_Resp_Calib_Data,fileunit,error_flag)
@@ -2294,9 +2503,31 @@ contains
               Mie_Resp_Calib_Data%Num_Mie_Results, error_flag)
     IF (error_flag .ne. no_error) return
 
-    ! List_of_Mie_Frequency_Step_Results x 16
-    !s = size(Mie_Resp_Calib_Data%Mie_Freq_Step_Res)
-    s =  Mie_Resp_Calib_Data%Num_Mie_Results
+    ! Mie_Frequency_Step_Results
+    s = size(Mie_Resp_Calib_Data%Mie_Freq_Step_Res) ! type is IntAus
+
+    ! sanity checks
+    if (Mie_Resp_Calib_Data%Num_Mie_Results .eq. &
+         missing_indicator_IntAus) then
+       call logmsg(log_error,"ERROR in Write_Mie_Resp_Calib_Data: "//&
+            "Mie_Resp_Calib_Data%Num_Mie_Results seems not yet "//&
+            "defined! Cannot write this datastructure to file...")
+       error_flag = error_programming
+       return
+    end if
+    
+    if (s .ne. missing_indicator_IntAus) then
+       if (s .ne. Mie_Resp_Calib_Data%Num_Mie_Results) then
+          call logmsg(log_error,"ERROR in Write_Mie_Resp_Calib_Data: "//&
+               "datastructure seems inconsistent! "//&
+               "size(Mie_Resp_Calib_Data%Mie_Freq_Step_Res) should be equal "//&
+               "to Mie_Resp_Calib_Data%Num_Mie_Results but this is "//&
+               "currently not the case")
+          error_flag = error_programming
+          return
+       end if
+    end if
+
     do i = 1, s
        call Write_Mie_Freq_Step_Res(Mie_Resp_Calib_Data%Mie_Freq_Step_Res(i),&
                                     fileunit,error_flag)
@@ -2334,7 +2565,7 @@ contains
 
     c_bytesize = c_bytelen_Bool                            + & !  1 (4) bytes
                  c_bytelen_IntAus                          + & !  2 (4) bytes
-                 size(Mie_Resp_Calib_Data%Mie_Freq_Step_Res)*& ! 60*
+                 size(Mie_Resp_Calib_Data%Mie_Freq_Step_Res)*& ! max. 60*
                      GetByteSize_Mie_Freq_Step_Res()       + & ! 75 (84) bytes
                  GetByteSize_Mie_Meas_Resp_Calib()         + & ! 24 (24) bytes
                  GetByteSize_MieRefPulseRespCal()          + & ! 24 (24) bytes
@@ -2983,11 +3214,33 @@ contains
 
   end subroutine Init_L1B_Char_Data
     !  #]
+  subroutine Allocate_L1B_Char_Data(L1B_Char_Data, NumFreqStepsMRC,&
+                                   NumFreqStepsRRC, error_flag)
+    !  #[
+    TYPE(L1B_Char_Data_type), intent(inout) :: L1B_Char_Data
+    integer,                  intent(in)    :: NumFreqStepsMRC
+    integer,                  intent(in)    :: NumFreqStepsRRC
+    integer,                  intent(out)   :: error_flag
+
+    error_flag = no_error
+
+    call Allocate_Mie_Resp_Calib_Data(L1B_Char_Data%Mie_Resp_Calib_Data, &
+                                      NumFreqStepsMRC, error_flag)
+    if (error_flag .ne. no_error) return
+
+    call Allocate_Rayl_Resp_Calib_Data(L1B_Char_Data%Rayl_Resp_Calib_Data, &
+                                       NumFreqStepsRRC, error_flag)
+    if (error_flag .ne. no_error) return
+
+  end subroutine Allocate_L1B_Char_Data
+    !  #]
   subroutine Delete_L1B_Char_Data(L1B_Char_Data)
     !  #[
     TYPE(L1B_Char_Data_type), intent(inout) :: L1B_Char_Data
 
     call Delete_Sat_Char_Data(L1B_Char_Data%Sat_Char_Data)
+    call Delete_Mie_Resp_Calib_Data(L1B_Char_Data%Mie_Resp_Calib_Data)
+    call Delete_Rayl_Resp_Calib_Data(L1B_Char_Data%Rayl_Resp_Calib_Data)
 
   end subroutine Delete_L1B_Char_Data
     !  #]
@@ -3092,10 +3345,13 @@ contains
   end function GetByteSize_L1B_Char_Data
     !  #]
   !---------------------------------
-  subroutine Init_L1B_Cal_ADS(Cal_ADS, NF_Order, error_flag)
+  subroutine Init_L1B_Cal_ADS(Cal_ADS, NF_Order, NumFreqStepsMRC,&
+                              NumFreqStepsRRC, error_flag)
     !  #[
     TYPE(L1B_Cal_ADS_type), pointer     :: Cal_ADS
     integer(IntAul),        intent(in)  :: NF_Order
+    integer,                intent(in)  :: NumFreqStepsMRC
+    integer,                intent(in)  :: NumFreqStepsRRC
     integer,                intent(out) :: error_flag
 
     error_flag = no_error
@@ -3112,6 +3368,10 @@ contains
     call InitDateTime(Cal_ADS%RRC_Last_Start_of_Obs_DateTime)
 
     call Init_L1B_Char_Data(Cal_ADS%L1B_Char_Data,NF_Order,error_flag)
+    if (error_flag .ne. no_error) return
+
+    call Allocate_L1B_Char_Data(Cal_ADS%L1B_Char_Data, NumFreqStepsMRC,&
+                                NumFreqStepsRRC, error_flag)
     if (error_flag .ne. no_error) return
 
   end subroutine Init_L1B_Cal_ADS

@@ -53,7 +53,7 @@ USE YOMGRIB  , ONLY : NGRBES   ,NGRBSMLT ,NGRBLSPF ,NGRBLSP  ,NGRBCP   ,&
                     & NGRBE    ,NGRBSUND ,NGRBLGWS ,NGRBMGWS ,NGRBGWD  ,&
                     & NGRBSRC  ,NGRBRO   ,NGRBTSRC ,NGRBTTRC ,NGRBSSRC ,&
                     & NGRBSTRC ,NGRBTP   ,NGRBCSF  ,NGRBLSF  ,&
-                    & NGRBSRO  ,NGRBSSRO
+                    & NGRBSRO  ,NGRBSSRO ,NGRBFDIR ,NGRBCDIR
 USE YOMDYN   , ONLY : TSTEP
 USE YOMFPC   , ONLY : MFPPHY, NFPPHY
 USE CONTROL_VECTORS
@@ -71,7 +71,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
-#include "namvareps.h"
+#include "namvareps.nam.h"
 !     -----------------------------------------------------------------
 
 
@@ -150,7 +150,8 @@ IF(LVAREPS) THEN
   IAFGC(31)=NGRBLSF
   IAFGC(32)=NGRBSRO
   IAFGC(33)=NGRBSSRO
-
+  IAFGC(34)=NGRBFDIR
+  IAFGC(35)=NGRBCDIR
 
 ! Check whether any of the post-processed surface fields is an accumulated one,
 ! and add it to the list NAFVAREPSGC

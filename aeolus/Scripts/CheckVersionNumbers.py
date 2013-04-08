@@ -36,6 +36,8 @@
 #   22-Jun-2011 J. de Kloe  added new SuperBRC Creation task
 #   31-Aug-2011 J. de Kloe  remove SuperBRC Creation task again
 #   23-Mar-2012 J. de Kloe  adapt to underscore in version in datapackname
+#   02-Nov-2012 J. de Kloe  add check on new install_installtest.sc script
+#   28-Nov-2012 J. de Kloe  add special rules for AuxMet/AuxClim IODD versions
 #
 #  #]
 #  #[ imported modules
@@ -75,6 +77,7 @@ TestFile3 = "ThinLayer/order.5.xml"
 TestFile4 = "support/aeolusconstants.F90"
 TestFile5 = "Scripts/L2B_ReportGenerator.py"
 TestFile6 = "Scripts/install_binary_datapack.sc"
+TestFile7 = "Scripts/install_installtest.sc"
 #  #]
 #  #[ helper functions
 def RemoveXmlNsTag(XmlText):
@@ -372,6 +375,12 @@ os.system(Command)
 # retrieve the L2B IODD version number
 Version_IODD_L2BC = get_F90_IODD_value(File,"iodd_version_L2B_N")
 
+# retrieve the AuxMet IODD version number
+Version_IODD_AuxMet = get_F90_IODD_value(File,"iodd_version_AuxMet")
+
+# retrieve the AuxClim IODD version number
+Version_IODD_AuxClim = get_F90_IODD_value(File,"iodd_version_AuxClim")
+
 # retrieve the RBC IODD version number
 Version_IODD_RBC = get_F90_IODD_value(File,"iodd_version_AuxRBC")
 
@@ -380,6 +389,10 @@ print "Version_Task_IPF2B_L1B_L2B_F90        = ["+\
       Version_Task_IPF2B_L1B_L2B_F90+"]"
 print "iodd_version_L2B_N                    = ["+\
       Version_IODD_L2BC+"]"
+print "iodd_version_AuxMet                   = ["+\
+      Version_IODD_AuxMet+"]"
+print "iodd_version_AuxClim                  = ["+\
+      Version_IODD_AuxClim+"]"
 print "iodd_version_AuxRBC                   = ["+\
       Version_IODD_RBC+"]"
 
@@ -408,13 +421,28 @@ print "testing file: "+File
 for line in open(File).readlines():
     if (line[:13] == "datapackname="):
         #print "line:"+line
-        parts = line.split("Release")
+        parts = line.split("Release_")
         #print "parts: ",parts
         SecondPart = parts[1].replace("\n","")
         Version_DataPack =  "0"+SecondPart[:4].replace('_','.')
 
 print "install_binary_datapack.sc, L2B release version = ["+\
       Version_DataPack+"]"
+#  #]
+#  #[ check version numbers in file 7 (install_installtest.sc)
+File = os.path.join(RootDir,TestFile7)
+print "testing file: "+File
+
+for line in open(File).readlines():
+    if (line[:16] == "installtestname="):
+        #print "line:"+line
+        parts = line.split("Release_")
+        #print "parts: ",parts
+        SecondPart = parts[1].replace("\n","")
+        Version_InstallTest = "0"+SecondPart[:4].replace('_','.')
+
+print "install_installtest.sc, L2B release version = ["+\
+      Version_InstallTest+"]"
 #  #]
 #  #[ cross-checking the results
 ProblemsFound = False
@@ -497,6 +525,16 @@ if (Version_DataPack != Version_Task_IPF2B_L1B_L2B_F90):
     print "While the install_binary_datapack.sc file uses: ["+\
           Version_DataPack+"]"
     ProblemsFound = True
+
+if (Version_InstallTest != Version_Task_IPF2B_L1B_L2B_F90):
+    print "ERROR in CheckVersionNumbers.py:"
+    print "version numbering for Task IPF2B_L1B_L2B is inconsistent!"
+    print "The TaskTable uses:                          ["+\
+          Version_Task_IPF2B_L1B_L2B_TT+"]"
+    print "While the install_installtest.sc file uses: ["+\
+          Version_InstallTest+"]"
+    ProblemsFound = True
+
 #  #]
 #  #[ check version numbers in all JobOrders in the L2BP
 print "Checking all JobOrder files in this package ..."
@@ -649,22 +687,22 @@ def ExtractNameSpace(SchemaFile):
 print "Checking: "+AuxClm_SchemaFile
 NS = ExtractNameSpace(os.path.join(RootDir,
                                    os.path.join("schemas",AuxClm_SchemaFile)))
-Expected_NS = "http://www.esa.int/schemas/ae/AUX_CLM_L2_"+Version_IODD_L2BC
+Expected_NS = "http://www.esa.int/schemas/ae/AUX_CLM_L2_"+Version_IODD_AuxClim
 if (NS != Expected_NS):
     print "ERROR: schema file: "+AuxClm_SchemaFile
     print "has namespace: "+NS
-    print "however, the expected namespace based on the current L2BC IODD"
+    print "however, the expected namespace based on the current software"
     print "is: "+Expected_NS
     ProblemsFound = True
 
 print "Checking: "+AuxMet_SchemaFile
 NS = ExtractNameSpace(os.path.join(RootDir,
                                    os.path.join("schemas",AuxMet_SchemaFile)))
-Expected_NS = "http://www.esa.int/schemas/ae/AUX_MET_12_"+Version_IODD_L2BC
+Expected_NS = "http://www.esa.int/schemas/ae/AUX_MET_12_"+Version_IODD_AuxMet
 if (NS != Expected_NS):
     print "ERROR: schema file: "+AuxMet_SchemaFile
     print "has namespace: "+NS
-    print "however, the expected namespace based on the current L2BC IODD"
+    print "however, the expected namespace based on the current software"
     print "is: "+Expected_NS
     ProblemsFound = True
 

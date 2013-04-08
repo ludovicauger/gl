@@ -137,7 +137,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cacdgu.intfb.h"
 #include "tsl.intfb.h"
 
-#include "fctveg.h"
+#include "fctveg.func.h"
 
 !--------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CACSTS',0,ZHOOK_HANDLE)

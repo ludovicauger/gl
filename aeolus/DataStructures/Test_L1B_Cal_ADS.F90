@@ -3,10 +3,11 @@ program Test_L1B_Cal_ADS
   !     a simple test program to test the L1B_Cal_ADS module
   !     created:     21-02-2006, by: P. Poli, Meteo France
   !
-  !     Modifications:
-  !      12-May-2006 D. Tan     Null use of ParKind1 module
-  !      16-Jan-2008 J. de Kloe phase out integer kind i_
-  !      27-Oct-2008 J. de Kloe adapted to new interface of Init_L1B_Cal_ADS
+  ! Modifications:
+  !  12-May-2006 D. Tan     Null use of ParKind1 module
+  !  16-Jan-2008 J. de Kloe phase out integer kind i_
+  !  27-Oct-2008 J. de Kloe adapted to new interface of Init_L1B_Cal_ADS
+  !  20-Jun-2012 J. de Kloe adapted to changed interface
   !
   !  #]
   !  #[ modules used
@@ -34,7 +35,8 @@ program Test_L1B_Cal_ADS
   allocate(Cal_ADS)
 
   print *,"initialising"
-  call Init_L1B_Cal_ADS(Cal_ADS, NF_Order=5_IntAul, error_flag=error_flag)
+  call Init_L1B_Cal_ADS(Cal_ADS, NF_Order=5_IntAul, &
+       NumFreqStepsMRC=6, NumFreqStepsRRC=4, error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_L1B_Cal_ADS")
 

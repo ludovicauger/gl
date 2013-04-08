@@ -84,8 +84,8 @@ INTEGER(KIND=JPIM) :: NDLSUR
 INTEGER(KIND=JPIM) :: NDLSM
 INTEGER(KIND=JPIM) :: NDLUNG
 INTEGER(KIND=JPIM) :: NDLUXG
-INTEGER(KIND=JPIM),ALLOCATABLE:: NDLUNL(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NDLUXL(:,:)
+INTEGER(KIND=JPIM), POINTER :: NDLUNL(:,:) => NULL()
+INTEGER(KIND=JPIM), POINTER :: NDLUXL(:,:) => NULL()
 INTEGER(KIND=JPIM) :: NPROMA
 INTEGER(KIND=JPIM) :: NPROMA9
 INTEGER(KIND=JPIM) :: NPROMM
@@ -100,65 +100,6 @@ INTEGER(KIND=JPIM) :: NPROMDLR2
 INTEGER(KIND=JPIM) :: NPROMDLG
 INTEGER(KIND=JPIM) :: NGPBLKS
 LOGICAL :: LOPTPROMA
-
-! === VERTICAL RESOLUTION =====================================================
-
-! NFLEVG : number of model levels in grid point space
-! NFLEVL : number of model levels in Fourier and Legendre space
-! NFLEVLMX : maximum NFLEVL among all PEs
-! NFLSUR : over dimensioning of NFLEVL for technical reasons, always odd
-! NFLSUL : number of additional levels for semi-lagrangian
-! NFLSA  = 1    -NFLSUL
-! NFLEN  = NFLEVG+NFLSUL
-! NIOLEVG : number of levels in the whole atmosphere (used for I/Os and definitions) ; 
-!           NFLEVG can be a truncation of NIOLEVG
-
-INTEGER(KIND=JPIM) :: NFLEVL
-INTEGER(KIND=JPIM) :: NFLEVLMX
-INTEGER(KIND=JPIM) :: NFLEVG
-INTEGER(KIND=JPIM) :: NIOLEVG
-INTEGER(KIND=JPIM) :: NFLSUR
-INTEGER(KIND=JPIM) :: NFLSUL
-INTEGER(KIND=JPIM) :: NFLSA
-INTEGER(KIND=JPIM) :: NFLEN
-
-! === NUMBER OF FIELDS ========================================================
-
-! NFTHER : number of spectral thermodynamic variables
-! NFAUX  : number of auxillary variables in t+dt array
-! NF3D   = number of 3D fields in the state of the model
-! NFD2D  : number of 2D fields in the dynamics
-! NFC2D  : number of 2D fields in the boundaries
-! NPPM   : Number of interpolation methods in post-processing
-! NFGPPC : number of (2D) fields in PC gridpoint buffer GPPCBUF
-! NS3D   : number of 3D fields in spectral space
-! NS2D   : number of 2D fields in spectral space
-! NS1D   : number of 1D fields in spectral space (for Aladin consistency -CF)
-! NSAUX  : dimension of auxillary array == NFAUX
-
-INTEGER(KIND=JPIM) :: NFTHER
-INTEGER(KIND=JPIM) :: NFAUX
-INTEGER(KIND=JPIM) :: NF3D
-INTEGER(KIND=JPIM) :: NFD2D
-INTEGER(KIND=JPIM) :: NFC2D
-INTEGER(KIND=JPIM) :: NPPM
-INTEGER(KIND=JPIM) :: NFGPPC
-INTEGER(KIND=JPIM) :: NS3D
-INTEGER(KIND=JPIM) :: NS2D
-INTEGER(KIND=JPIM) :: NS1D
-INTEGER(KIND=JPIM) :: NSAUX
-
-! === GRID POINT ARRAYS =======================================================
-
-! LVOR  : controls the allocation of vorticity
-! LADER : controls the allocation of vor div and derivatives
-! LUVDER: controls the allocation of derivatives for u and v
-! LSPT  : .TRUE. if temperature variable as spectral field
-
-LOGICAL :: LVOR
-LOGICAL :: LADER
-LOGICAL :: LUVDER
-LOGICAL :: LSPT
 
 ! === SPECTRAL SPACE ==========================================================
 
@@ -175,10 +116,6 @@ LOGICAL :: LSPT
 ! NSPEC2MX : maximun NSPEC2 among all PEs
 ! NTCMAX : truncation order for transmission coefficients.
 ! NCMAX  : upper trunc. order for dilatation matrices (used in TRAGEO, fullpos)
-! NCPEC  : number of complex spectral coefficients for truncation NCMAX (local)
-! NCPEC2 : 2*NCPEC, where NCPEC (local)
-! NTMAX  : truncation order for tendencies (on n, m<= NSMAX)
-! NTPEC2 : 2*'number of complex spectral coefficients' for tendencies
 
 INTEGER(KIND=JPIM) :: NSMAX
 INTEGER(KIND=JPIM) :: NMSMAX
@@ -191,31 +128,209 @@ INTEGER(KIND=JPIM) :: NSPEC2
 INTEGER(KIND=JPIM) :: NSPEC2MX
 INTEGER(KIND=JPIM) :: NTCMAX
 INTEGER(KIND=JPIM) :: NCMAX
-INTEGER(KIND=JPIM) :: NCPEC
-INTEGER(KIND=JPIM) :: NCPEC2
-INTEGER(KIND=JPIM) :: NTMAX
-INTEGER(KIND=JPIM) :: NTPEC2
 
 ! === DISTRIBUTED MEMORY DIMENSIONS ===========================================
 
 ! NUMP  :  Number of spectral waves handled by this processor
 ! NUMCP :  Same as NUMP, but related to NCMAX
-! NUMTP :  Same as NUMP, but related to NTMAX
 
 INTEGER(KIND=JPIM) :: NUMP
 INTEGER(KIND=JPIM) :: NUMCP
-INTEGER(KIND=JPIM) :: NUMTP
-
-! === OTHER QUANTITIES ========================================================
-
-! NRLEVX: dimension of NVAUTF in YOMGEM.
-! NUNDEFLD: index value for unused/undefined fields (default=-9999)
-!         : should be set to 1 when using compiler subscript checking
-! NTOTFNUDG : number of fields when grid point nudging
-
-INTEGER(KIND=JPIM) :: NRLEVX
-INTEGER(KIND=JPIM) :: NUNDEFLD
-INTEGER(KIND=JPIM) :: NTOTFNUDG
 
 !     ------------------------------------------------------------------
+
+TYPE :: TYPE_YOMDIM 
+PRIVATE
+INTEGER(KIND=JPIM) :: NDGLG
+INTEGER(KIND=JPIM) :: NDGLL
+INTEGER(KIND=JPIM) :: NDGNH
+INTEGER(KIND=JPIM) :: NDGSUR
+INTEGER(KIND=JPIM) :: NDGSAG
+INTEGER(KIND=JPIM) :: NDGSAL
+INTEGER(KIND=JPIM) :: NDGSAH
+INTEGER(KIND=JPIM) :: NDGSAFPH
+INTEGER(KIND=JPIM) :: NDGENG
+INTEGER(KIND=JPIM) :: NDGENL
+INTEGER(KIND=JPIM) :: NDGENH
+INTEGER(KIND=JPIM) :: NDGENFPH
+INTEGER(KIND=JPIM) :: NDGUNG
+INTEGER(KIND=JPIM) :: NDGUXG
+INTEGER(KIND=JPIM) :: NDGUNL
+INTEGER(KIND=JPIM) :: NDGUXL
+INTEGER(KIND=JPIM) :: NDLON
+INTEGER(KIND=JPIM) :: NDSUR1
+INTEGER(KIND=JPIM) :: NSTENCILWIDE
+INTEGER(KIND=JPIM) :: NDLSUR
+INTEGER(KIND=JPIM) :: NDLSM
+INTEGER(KIND=JPIM) :: NDLUNG
+INTEGER(KIND=JPIM) :: NDLUXG
+INTEGER(KIND=JPIM), POINTER :: NDLUNL(:,:) => NULL()
+INTEGER(KIND=JPIM), POINTER :: NDLUXL(:,:) => NULL()
+INTEGER(KIND=JPIM) :: NPROMA
+INTEGER(KIND=JPIM) :: NPROMM
+INTEGER(KIND=JPIM) :: NPROMNH
+INTEGER(KIND=JPIM) :: NPROMVC
+INTEGER(KIND=JPIM) :: NPROMDLW
+INTEGER(KIND=JPIM) :: NPROMDLR
+INTEGER(KIND=JPIM) :: NPROMDLR2
+INTEGER(KIND=JPIM) :: NPROMDLG
+INTEGER(KIND=JPIM) :: NGPBLKS
+LOGICAL :: LOPTPROMA
+
+INTEGER(KIND=JPIM) :: NSMAX
+INTEGER(KIND=JPIM) :: NMSMAX
+INTEGER(KIND=JPIM) :: NVARMAX
+INTEGER(KIND=JPIM) :: NSEFRE
+INTEGER(KIND=JPIM) :: NSPECG
+INTEGER(KIND=JPIM) :: NSPEC2G
+INTEGER(KIND=JPIM) :: NSPEC
+INTEGER(KIND=JPIM) :: NSPEC2
+INTEGER(KIND=JPIM) :: NSPEC2MX
+INTEGER(KIND=JPIM) :: NTCMAX
+INTEGER(KIND=JPIM) :: NCMAX
+
+INTEGER(KIND=JPIM) :: NUMP
+INTEGER(KIND=JPIM) :: NUMCP
+END TYPE TYPE_YOMDIM
+
+!     ------------------------------------------------------------------
+
+CONTAINS
+
+SUBROUTINE SET_YOMDIM(T)
+  
+  USE PARKIND1  ,ONLY : JPRB
+  USE YOMHOOK,   ONLY : LHOOK, DR_HOOK
+  IMPLICIT NONE
+
+  TYPE(TYPE_YOMDIM), INTENT(IN) :: T
+
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  
+  IF (LHOOK) CALL DR_HOOK('YOMDIM:SET_YOMDIM',0,ZHOOK_HANDLE)
+
+  NDGLG         = T%NDGLG
+  NDGLL         = T%NDGLL
+  NDGNH         = T%NDGNH
+  NDGSUR        = T%NDGSUR
+  NDGSAG        = T%NDGSAG
+  NDGSAL        = T%NDGSAL
+  NDGSAH        = T%NDGSAH
+  NDGSAFPH      = T%NDGSAFPH
+  NDGENG        = T%NDGENG
+  NDGENL        = T%NDGENL
+  NDGENH        = T%NDGENH
+  NDGENFPH      = T%NDGENFPH
+  NDGUNG        = T%NDGUNG
+  NDGUXG        = T%NDGUXG
+  NDGUNL        = T%NDGUNL
+  NDGUXL        = T%NDGUXL
+  NDLON         = T%NDLON
+  NDSUR1        = T%NDSUR1
+  NSTENCILWIDE  = T%NSTENCILWIDE
+  NDLSUR        = T%NDLSUR
+  NDLSM         = T%NDLSM
+  NDLUNG        = T%NDLUNG
+  NDLUXG        = T%NDLUXG
+  NDLUNL       => T%NDLUNL
+  NDLUXL       => T%NDLUXL 
+  NPROMA        = T%NPROMA
+  NPROMM        = T%NPROMM
+  NPROMNH       = T%NPROMNH
+  NPROMVC       = T%NPROMVC
+  NPROMDLW      = T%NPROMDLW
+  NPROMDLR      = T%NPROMDLR
+  NPROMDLR2     = T%NPROMDLR2
+  NPROMDLG      = T%NPROMDLG
+  NGPBLKS       = T%NGPBLKS
+  LOPTPROMA     = T%LOPTPROMA
+
+  NSMAX         = T%NSMAX
+  NMSMAX        = T%NMSMAX
+  NVARMAX       = T%NVARMAX
+  NSEFRE        = T%NSEFRE
+  NSPECG        = T%NSPECG
+  NSPEC2G       = T%NSPEC2G
+  NSPEC         = T%NSPEC
+  NSPEC2        = T%NSPEC2
+  NSPEC2MX      = T%NSPEC2MX
+  NTCMAX        = T%NTCMAX
+  NCMAX         = T%NCMAX
+
+  NUMP          = T%NUMP
+  NUMCP         = T%NUMCP
+
+  IF (LHOOK) CALL DR_HOOK('YOMDIM:SET_YOMDIM',1,ZHOOK_HANDLE)
+
+END SUBROUTINE SET_YOMDIM
+
+!     ------------------------------------------------------------------
+
+SUBROUTINE SAVE_YOMDIM(T)
+  
+  USE PARKIND1  ,ONLY : JPRB
+  USE YOMHOOK,   ONLY : LHOOK, DR_HOOK
+  IMPLICIT NONE
+
+  TYPE(TYPE_YOMDIM), INTENT(INOUT) :: T
+
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  
+  IF (LHOOK) CALL DR_HOOK('YOMDIM:SAVE_YOMDIM',0,ZHOOK_HANDLE)
+
+  T%NDGLG         = NDGLG
+  T%NDGLL         = NDGLL
+  T%NDGNH         = NDGNH
+  T%NDGSUR        = NDGSUR
+  T%NDGSAG        = NDGSAG
+  T%NDGSAL        = NDGSAL
+  T%NDGSAH        = NDGSAH
+  T%NDGSAFPH      = NDGSAFPH
+  T%NDGENG        = NDGENG
+  T%NDGENL        = NDGENL
+  T%NDGENH        = NDGENH
+  T%NDGENFPH      = NDGENFPH
+  T%NDGUNG        = NDGUNG
+  T%NDGUXG        = NDGUXG
+  T%NDGUNL        = NDGUNL
+  T%NDGUXL        = NDGUXL
+  T%NDLON         = NDLON
+  T%NDSUR1        = NDSUR1
+  T%NSTENCILWIDE  = NSTENCILWIDE
+  T%NDLSUR        = NDLSUR
+  T%NDLSM         = NDLSM
+  T%NDLUNG        = NDLUNG
+  T%NDLUXG        = NDLUXG
+  T%NDLUNL       => NDLUNL
+  T%NDLUXL       => NDLUXL 
+  T%NPROMA        = NPROMA
+  T%NPROMM        = NPROMM
+  T%NPROMNH       = NPROMNH
+  T%NPROMVC       = NPROMVC
+  T%NPROMDLW      = NPROMDLW
+  T%NPROMDLR      = NPROMDLR
+  T%NPROMDLR2     = NPROMDLR2
+  T%NPROMDLG      = NPROMDLG
+  T%NGPBLKS       = NGPBLKS
+  T%LOPTPROMA     = LOPTPROMA
+
+  T%NSMAX         = NSMAX
+  T%NMSMAX        = NMSMAX
+  T%NVARMAX       = NVARMAX
+  T%NSEFRE        = NSEFRE
+  T%NSPECG        = NSPECG
+  T%NSPEC2G       = NSPEC2G
+  T%NSPEC         = NSPEC
+  T%NSPEC2        = NSPEC2
+  T%NSPEC2MX      = NSPEC2MX
+  T%NTCMAX        = NTCMAX
+  T%NCMAX         = NCMAX
+
+  T%NUMP          = NUMP
+  T%NUMCP         = NUMCP
+
+  IF (LHOOK) CALL DR_HOOK('YOMDIM:SAVE_YOMDIM',1,ZHOOK_HANDLE)
+
+END SUBROUTINE SAVE_YOMDIM
+
 END MODULE YOMDIM

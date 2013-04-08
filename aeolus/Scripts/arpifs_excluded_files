@@ -133,3 +133,4 @@ BUFR_file_handling/bufr_l2b_rayleigh_mds.F90
 BUFR_file_handling/bufr_l2b_wind.F90
 L2C_construction/append_l2c.F90
 BUFR_file_handling/L2BC_ee2bufr.F90
+ODB2_file_handling/odb2_module.F90

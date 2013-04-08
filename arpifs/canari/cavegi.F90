@@ -52,7 +52,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
-#include "nacveg.h"
+#include "nacveg.nam.h"
 
 !**---------------------------------------------------------------------
 !**  0. Analyse de surface sans ISBA : initialisation minimale.

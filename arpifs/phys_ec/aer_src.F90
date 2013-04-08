@@ -148,7 +148,7 @@ REAL(KIND=JPRB)    :: ZLAT, ZLON, ZLONE, ZLONGB, ZLONW
 REAL(KIND=JPRB)    :: ZREFRAD, ZREFSPD
 
 #include "updcal.intfb.h"
-#include "fcttim.h"
+#include "fcttim.func.h"
 
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 

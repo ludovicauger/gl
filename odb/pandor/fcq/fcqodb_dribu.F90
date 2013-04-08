@@ -28,7 +28,7 @@ CHARACTER(LEN=8)  :: clindic
 CHARACTER(LEN=20) :: cdata(3)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcqodb_fonction.h"
+#include "fcqodb_fonction.func.h"
 #include "openmp_obs.h"
 
 IF (LHOOK) CALL DR_HOOK('FCQODB_DRIBU',0,ZHOOK_HANDLE)

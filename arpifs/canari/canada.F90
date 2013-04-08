@@ -144,8 +144,8 @@ END INTERFACE
 #include "catrma.intfb.h"
 #include "casela.intfb.h"
 
-#include "qabitu.h"
-#include "qavari.h"
+#include "qabitu.func.h"
+#include "qavari.func.h"
 #include "openmp_obs.h"
 
 !--------------------------------------------------------------------

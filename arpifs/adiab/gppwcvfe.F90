@@ -45,11 +45,11 @@ SUBROUTINE GPPWCVFE(KPROMA,KSTART,KPROF,KFLEV,PWCH,PQ,PRXP)
 !        Original : May 2012
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMGEM   , ONLY : YRVETA, YRVAB
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMVERT  , ONLY : YRVETA, YRVAB
 USE YOMCVER  , ONLY : LVERTFE
-USE YOMDIM   , ONLY : NPPM
+USE YOMDIMF  , ONLY : NPPM
 USE YOMCST   , ONLY : RG
 
 !     ------------------------------------------------------------------

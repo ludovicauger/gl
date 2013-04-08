@@ -406,9 +406,15 @@ IF (M__NumCRISCHANs > 0) THEN
 DO i = 1, SIZE(CRISCHAN)
   ic = CRISCHAN(i)
   SELECT case (ic)
-  case default
+  case (149:733)
     yconfig(msensor_CRIS, ic)%nparam = 4
     yconfig(msensor_CRIS, ic)%npredcs(1:4) = (/0,8,9,10/)
+  case (1147:1305)
+    yconfig(msensor_CRIS, ic)%nparam = 9
+    yconfig(msensor_CRIS, ic)%npredcs(1:9) = (/0,1,2,5,6,8,9,10,12/)
+  case default
+    yconfig(msensor_CRIS, ic)%nparam = 8
+    yconfig(msensor_CRIS, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
   END SELECT
 ENDDO
 ENDIF

@@ -47,7 +47,7 @@ USE YOMRINC  , ONLY : QNLMINQ, QNLCURV
 
 IMPLICIT NONE
 
-#include "namrinc.h"
+#include "namrinc.nam.h"
 !      ----------------------------------------------------------------
 
 !*       1.    SET DEFAULT VALUES.

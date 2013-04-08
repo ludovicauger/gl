@@ -151,7 +151,7 @@ USE YOMPHY0  , ONLY : NPCLO1   ,NPCLO2   ,HUCOE    ,HUTIL    ,&
  & QSUSXS  
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMPHY3  , ONLY : RII0
-USE YOMGEM   , ONLY : YRVAB
+USE YOMVERT  , ONLY : YRVAB
 USE YOMSIMPHL, ONLY : LCLOUDS  ,LSMOOTHA
 
 !-----------------------------------------------------------------------
@@ -254,8 +254,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
-#include "fcttrm.h"
-#include "fcttrmad.h"
+#include "fcttrm.func.h"
+#include "fcttrmad.func.h"
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACRADSAD',0,ZHOOK_HANDLE)

@@ -43,7 +43,7 @@ SUBROUTINE CALLPAR (CDCONF,&
  & PTENGFL,&
  & PEMTD,   PTRSO,  PEMTC,  PTRSC, PTAUAER, PSRLWDC,PSRSWD,  PSRSWDC,PSRSWDCS, PEDRO,& 
  & PSRSWPAR,PSRSWUVB, PSRSWPARC, PSRSWTINC, PSRFDIR, PSRCDIR ,&
- & PNTOP, PNBAS, PACPR, PACCPR, &
+ & PNTOP, PNBAS, PACPR, PACCPR, PACCPR3, &
  !- T star tiles
  & PUSTRTI ,PVSTRTI ,PAHFSTI ,PEVAPTI ,PTSKTI,&
  !- KPP
@@ -77,7 +77,9 @@ SUBROUTINE CALLPAR (CDCONF,&
  & PDHTLS, PDHTSS, PDHTTS, PDHTIS, PDHSSS, PDHIIS,&
  & PDHWLS, PZTENT,  PZTENQ,&
  & KTYPE,  PINCSR, PINCSR0,&
- & YD_SMOS_TB, YD_GBRAD_RR, &
+ & PODTO,  PODSS , PODDU , PODOM , PODBC , PODSU,&
+ & PAEPM1, PAEPM25,PAEPM10, &
+ & YD_SMOS_TB, YD_GBRAD_RR, YD_RAINGG_RR, &
  !--KPP
  & PUOE1    ,PVOE1   ,PTOE1    ,PSOE1    ,PDIFM    ,&
  & PDIFT    ,PDIFS   ,& 
@@ -539,6 +541,7 @@ SUBROUTINE CALLPAR (CDCONF,&
 !        S. Boussetta/G.Balsamo  05-2009 Add variable LAI fields
 !        P.Bechtold/JJMorcrette 11-02-2010 PP of CBASE, 0DEGL and VISIH
 !        R. Forbes    07-Apr-2010 cloud / precip fraction for all-sky
+!        L. Magnusson 15-feb 2010 Sea-ice (LIM)
 !        A. Geer      21-Sep_2010 All-sky AMSU-A
 !        P. Lopez     07-Oct-2010 Added obs operator for ground-based radar composites (GBRAD)
 !        M. Steinheimer 09-Aug-2010 moved SPBS calculations to subroutine spbsgpupd
@@ -555,26 +558,27 @@ SUBROUTINE CALLPAR (CDCONF,&
 !        F. Vana      18-May-2012 Cleaning + few fixes.
 !        JJMorcrette  20101125   diagnostic of visibility
 !        F. Vana      25-Jul-2012 fix for NANS option
+!        JJMorcrette  20130213 PP optical depths GEMS/MACC aerosols
+!        P. Lopez     16-Aug-2012 Added obs operator for rain gauge assimilation.
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM    ,ONLY : NUNDEFLD
-
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE YOMDIMF  , ONLY : NUNDEFLD
 USE YOMCT0   , ONLY : LTWOTL   ,LSCMEC, LSCREEN, LIFSMIN, LIFSTRAJ
 USE YOMPHY2  , ONLY : TSPHY
 USE YOEPHY   , ONLY : LECOND   ,LECUMF   ,LEDCLD   ,LEGWDG   ,LEGWWMS ,&
  & LEQNGT   ,LERADI   ,LERADS   ,LESICE   ,LESURF   ,&
  & LEVDIF   ,LEPCLD   ,LEO3CH   ,LBUD23   ,LBUDCYCLE,&
  & LEMETHOX ,LERAIN   ,LECURR   ,LEFLAKE  ,LEOCML ,&
- & LECLIPQT0, LECLIPCLDT0, LDUCTDIA, LEGBRAD, NPRACCL
+ & LECLIPQT0, LECLIPCLDT0, LDUCTDIA, LEGBRAD, LERAINGG, NPRACCL
 USE YOEAERATM, ONLY : LAERDIAG1, LAERINIT
 USE YOERAD   , ONLY : NRADFR   ,NSW      ,NTSW      ,&
  & NMODE    ,NAER   ,NUV   , RCCNLND, RCCNSEA, LECSRAD, NCSRADF, LAERCLIM, LAERVISI
 USE YOE_UVRAD, ONLY : LUVPROC, NRADUV, NUVTIM, LUVDBG, RMUZUV  
 USE YOERDI   , ONLY : RCARDI, REPCLC
 USE YOMCST   , ONLY : RG       ,RLVTT    ,RLSTT    ,RTT      ,&
- & RCPD, RDAY, REA, RA, RPI
+ & RCPD, RDAY, REA, RA, RPI, RSIGMA
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
  & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
@@ -599,6 +603,8 @@ USE YOECLDP  , ONLY : NAERCLD, NCLV, NCLDQL, NCLDQR, NCLDQI, NCLDQS, NCLDQV
 USE YOEGWWMS , ONLY : GTPHYGWWMS
 USE YOMSMOS  , ONLY : SMOS_PHYS_TYPE, SMOS_TB_TYPE, LESMOS_ACTIVE, LESMOS_SEKF
 USE YOMGBRAD , ONLY : GBRAD_PHYS_TYPE, GBRAD_RR_TYPE, LEGBRAD_ACTIVE
+USE YOMRAINGG, ONLY : RAINGG_PHYS_TYPE, RAINGG_RR_TYPE, LERAINGG_ACTIVE, &
+                    & NACCST, NACCEND, NACCTOT, KACCLT
 USE YOMSEKF  , ONLY : N_SEKF_PT, LUSEKF_REF, LUSE_JATM, &
 ! For jatm approach (coupled perturbations), save trajectories:
  & FKF_SURF_SO, FKF_SURF_TH, FKF_SURF_CR, FKF_SURF_LR,&
@@ -612,7 +618,8 @@ USE YOMMP    , ONLY : NGLOBALAT
 USE YOMGEM   , ONLY : NLOENG
 USE YOMLEG   , ONLY : YRCSGLEG
 USE SURFACE_FIELDS_MIX , ONLY : YSD_VFD, YSD_VF
- 
+USE YOMMCC, ONLY :  LNEMOLIMALB, LNEMOLIMPUT, LNEMOLIMTHK
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -782,6 +789,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PNTOP(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PNBAS(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PACPR(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PACCPR(KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PACCPR3(KLON,NACCTOT) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUSTRTI(KLON,KTILES) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVSTRTI(KLON,KTILES) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAHFSTI(KLON,KTILES) 
@@ -943,10 +951,21 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZTLTOP(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PINEE(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PIGPP(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PIREC(KLON)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PODTO(KLON)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PODSS(KLON)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PODDU(KLON)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PODOM(KLON)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PODBC(KLON)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PODSU(KLON)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAEPM1(KLON)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAEPM25(KLON)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAEPM10(KLON)
 !     Common arrays for SMOS L1C radiances assimilation
 TYPE (SMOS_TB_TYPE), INTENT (INOUT) :: YD_SMOS_TB (KLON)
 !     Common arrays for rain radar assimilation
 TYPE (GBRAD_RR_TYPE), INTENT (INOUT) :: YD_GBRAD_RR (KLON)
+!     Common arrays for rain gauge assimilation
+TYPE (RAINGG_RR_TYPE), INTENT (INOUT) :: YD_RAINGG_RR (KLON)
 !     ------------------------------------------------------------------
 
 !  original tendencies (with dynamics)
@@ -1107,6 +1126,7 @@ REAL (KIND=JPRB), TARGET :: ZPHYS2_T    (KLON,KLEV)
 REAL (KIND=JPRB), TARGET :: ZPHYS2_Q    (KLON,KLEV)
 
 TYPE (GBRAD_PHYS_TYPE) :: YL_GBRAD_PHYS (KLON)
+TYPE (RAINGG_PHYS_TYPE) :: YL_RAINGG_PHYS (KLON)
 
 !    Local arrays for the prognostic aerosols - BEN: dimensions are NACTAERO=NAERO-1 because 
 !       total aerosol mixing ratio is only advected and diffused but it does not 
@@ -1151,6 +1171,11 @@ REAL(KIND=JPRB) :: ZVISPAE(KLON), ZVISCAE(KLON), ZVISCLD(KLON)
 ! Lake
 REAL(KIND=JPRB) :: ZPLDEPTH(KLON) 
 REAL(KIND=JPRB) :: ZPCLAKE(KLON) 
+
+! NEMO/LIM variables
+REAL(KIND=JPRB) :: ZTHKICE(KLON)
+REAL(KIND=JPRB) :: ZSNTICE(KLON)
+REAL(KIND=JPRB) :: ZALBICE(KLON)
 
 ! CTESSEL: Carbon model (for PASSIVE introduction)
 INTEGER(KIND=JPIM), PARAMETER  :: IKVTYPES=2
@@ -1228,6 +1253,14 @@ REAL(KIND=JPRB) :: ZDUM(KLON,KLEV), ZQAER(KLON,6,KLEV), ZTAER(KLON,6), ZTH(KLON,
 !----------------------------------------------------------------------------
 ! for GRG in coupled mode
 REAL(KIND=JPRB), POINTER :: ZGRGTEND(:,:,:)
+! For coupling to NEMO/LIM
+! Derivative of non-solar heat flux and evaporation to temperature per tile
+! and surface thermal radiation per tile type
+
+REAL(KIND=JPRB) :: ZDQDTTI(KLON,KTILES)
+REAL(KIND=JPRB) :: ZAHFTRTI(KLON,KTILES)
+REAL(KIND=JPRB) :: ZAHFLTI(KLON,KTILES)
+REAL(KIND=JPRB) :: ZTS2(KLON),ZTS3(KLON),ZU10(KLON)
 
 ! local arrays for the surface analysis (SEKF) 
 INTEGER(KIND=JPIM)  :: IBLK
@@ -1250,6 +1283,8 @@ REAL(KIND=JPRB)     :: ZSEASON
 REAL(KIND=JPRB)     :: Z1GP,ZDLON,ZLAT,ZA,ZC
 INTEGER(KIND=JPIM)  :: IGLGLO
 
+INTEGER(KIND=JPIM)  :: IACC, IACCL
+
 !-------------------------------------------------------------
 
 INTERFACE
@@ -1271,7 +1306,6 @@ END INTERFACE
 #include "cond.intfb.h"
 #include "cucalln.intfb.h"
 #include "cucalln2.intfb.h"
-#include "gems_dealloc.intfb.h"
 #include "gems_init.intfb.h"
 #include "gems_tend.intfb.h"
 #include "grg_nox2no2.intfb.h"
@@ -1310,11 +1344,16 @@ END INTERFACE
 #include "culight.intfb.h"
 #include "aero_init.intfb.h"
 #include "update_fields.intfb.h"
+#include "liftemis.intfb.h"
+#include "accnemoflux.intfb.h"
+#include "icestatenemo.intfb.h"
+#include "raingg_screen.intfb.h"
+#include "raingg_obsop.intfb.h"
 
 !     ------------------------------------------------------------------
 
-#include "fcttre.h"
-#include "fcttim.h"
+#include "fcttre.func.h"
+#include "fcttim.func.h"
 
 !     ------------------------------------------------------------------
 
@@ -1395,6 +1434,10 @@ IF (.NOT. LECURR) THEN
   PVCURR(KIDIA:KFDIA)=0.0_JPRB
 ENDIF
 
+ZDQDTTI (:,:) = 0.0_JPRB
+ZAHFTRTI(:,:) = 0.0_JPRB
+ZAHFLTI (:,:) = 0.0_JPRB
+
 IF (.NOT. LEFLAKE) THEN
   LLLAKE(KIDIA:KFDIA) = .FALSE.
   ZPCLAKE(KIDIA:KFDIA) = 0.0_JPRB
@@ -1426,6 +1469,18 @@ ZLAIHI(:)=0._JPRB
 ZLAIE1(:,:)=0._JPRB
 ZBSTRE1(:,:)=0._JPRB
 ZBSTR2E1(:,:)=0._JPRB
+
+!- set all aerosol optical depths to zero 
+PODTO(:)  =0._JPRB
+PODSS(:)  =0._JPRB
+PODDU(:)  =0._JPRB
+PODOM(:)  =0._JPRB
+PODBC(:)  =0._JPRB
+PODSU(:)  =0._JPRB
+!- set all PMs to zero
+PAEPM1(:) =0._JPRB
+PAEPM25(:)=0._JPRB
+PAEPM10(:)=0._JPRB
 
 !     ------------------------------------------------------------------
 
@@ -1483,7 +1538,13 @@ ITRAC=0
 IF (NGEMS > 0 .OR. NCHEM > 0) THEN
   CALL GEMS_INIT( KIDIA, KFDIA, KLEV, KLON, ITRAC, &
      &  PSD_VF, IGRG, ITRACER, IAERO, ICHEM, ZLRCH4, PGFL, &
-     &  PTENGFL, ZCEN, ZTENC, ZTENC_SKF, ZCFLX, ZSCAV, ZGRGTEND, ZCHEMDV, KFLDX, KLEVX, PEXTRA = PEXTRA)
+     &  PTENGFL, ZCEN, ZTENC, ZTENC_SKF, ZCFLX, ZSCAV, &
+     &  ZGRGTEND, ZCHEMDV, KFLDX, KLEVX, PGELAM, PEXTRA = PEXTRA)
+
+    CALL LIFTEMIS (KIDIA  , KFDIA , KLON, KLEV, ITRAC, ICHEM, KSTGLO, PDELP, PAPHIF, &
+         &        ZCFLX , ZTENC, KFLDX, KLEVX, PEXTRA)
+  
+
 ELSE
 ! ALLOCATE arrays so they can be passed to VDFOUTER etc. in the non-GEMS case
   ALLOCATE(ZCEN(1,1,1))
@@ -1609,6 +1670,9 @@ IF (KSTEP == KSTART) THEN
     PNBAS(JL)=1.0_JPRB
     PACPR(JL)=0.0_JPRB
     PACCPR(JL)=0.0_JPRB
+    DO IACC = 1, NACCTOT
+      PACCPR3(JL,IACC)=0.0_JPRB
+    ENDDO
 
     PGZ0M(JL)=PGZ0MCL(JL)
     PLZ0H(JL)=PLZ0HCL(JL)
@@ -1773,16 +1837,20 @@ IF (NACTAERO /= 0) THEN
     IDINCR=(NSSSSS+NINT(RSTATI))/NINT(RDAY)
     ISEC=MOD(NSSSSS+NINT(RSTATI),NINT(RDAY))
     CALL UPDCAL(ID0,IM0,IY0,IDINCR,IDD,IMM,IYY,ILMON,-1)
+    ZALBICE(KIDIA:KFDIA) = 0.0_JPRB
+    IF (LNEMOLIMALB) THEN
+       CALL ICESTATENEMO(KSTGLO,KIDIA,KFDIA,PALBICE=ZALBICE(KIDIA:KFDIA))
+    ENDIF
     CALL SURFRAD(KDD=IDD,KMM=IMM,KMON=ILMON,KSECO=ISEC,&
      & KIDIA=KIDIA,KFDIA=KFDIA,KLON=KLON,KTILES=KTILES,KSW=NSW,&
      & LDNH=LLNH,&
-     & PALBF=PALBF,PTVH=PTVH,&
+     & PALBF=PALBF,PALBICEF=ZALBICE,PTVH=PTVH,&
      & PALUVP=PALUVP,PALUVD=PALUVD,PALNIP=PALNIP,PALNID=PALNID,&
      & PASN=PASN,PMU0=PMU0M,PTS=PTL,PWND=ZWND,&
      & PWS1=PWSA(:,1),KSOTY=ISOTY,PFRTI=ZFRTI,PHLICE=ZPHLICE,PTLICE=ZPTLICE,&
      & PALBD=ZALBD(:,1:NSW),PALBP=ZALBP(:,1:NSW),PALB=PALB,&
      & PEMIR=ZEMIR,PEMIW=ZEMIW,PEMIT=PEMIS,&
-     & PALBTI=ZALBTI,PCCNL=ZCCNL,PCCNO=ZCCNO )  
+     & PALBTI=ZALBTI,PCCNL=ZCCNL,PCCNO=ZCCNO,LNEMOLIMALB=LNEMOLIMALB )  
 
 !     ------------------------------------------------------------------
 
@@ -1843,16 +1911,20 @@ IF ( LERADI ) THEN
     IDINCR=(NSSSSS+NINT(RSTATI))/NINT(RDAY)
     ISEC=MOD(NSSSSS+NINT(RSTATI),NINT(RDAY))
     CALL UPDCAL(ID0,IM0,IY0,IDINCR,IDD,IMM,IYY,ILMON,-1)
+    ZALBICE = 0.0_JPRB
+    IF (LNEMOLIMALB) THEN
+       CALL ICESTATENEMO(KSTGLO,KIDIA,KFDIA,PALBICE=ZALBICE(KIDIA:KFDIA))
+    ENDIF
     CALL SURFRAD(KDD=IDD,KMM=IMM,KMON=ILMON,KSECO=ISEC,&
      & KIDIA=KIDIA,KFDIA=KFDIA,KLON=KLON,KTILES=KTILES,KSW=NSW,&
      & LDNH=LLNH,&
-     & PALBF=PALBF,PTVH=PTVH,&
+     & PALBF=PALBF,PALBICEF=ZALBICE,PTVH=PTVH,&
      & PALUVP=PALUVP,PALUVD=PALUVD,PALNIP=PALNIP,PALNID=PALNID,&
      & PASN=PASN,PMU0=PMU0M,PTS=PTL,PWND=ZWND,&
      & PWS1=PWSA(:,1),KSOTY=ISOTY,PFRTI=ZFRTI,PHLICE=ZPHLICE,PTLICE=ZPTLICE,&
      & PALBD=ZALBD(:,1:NSW),PALBP=ZALBP(:,1:NSW),PALB=PALB,&
      & PEMIR=ZEMIR,PEMIW=ZEMIW,PEMIT=PEMIS,&
-     & PALBTI=ZALBTI,PCCNL=ZCCNL,PCCNO=ZCCNO )  
+     & PALBTI=ZALBTI,PCCNL=ZCCNL,PCCNO=ZCCNO,LNEMOLIMALB=LNEMOLIMALB )  
 
   ELSE
     DO JSW=1,NTSW
@@ -1874,7 +1946,7 @@ IF ( LERADI ) THEN
    & PAPRSF, PT    , PQSAT , IFLAG)  
 
   IF ( (.NOT.LTWOTL.AND.(KSTEP == 1))&
-     & .OR.( MOD(KSTEP,NRADFR) == 0.AND. CDCONF /= 'T') .OR. LPHYLIN )    THEN  
+     & .OR. MOD(KSTEP,NRADFR) == 0 .OR. LPHYLIN )    THEN  
 
 !*         2.3 CLOUD
 
@@ -2014,7 +2086,7 @@ IF ( LERADI ) THEN
     PTINCF(JL)  =PINCSR(JL)
   ENDDO
 
-!-- for diagnostics only: compute and store the 2D distribution of climatological aerosols
+!-- store the 2D distribution of climatological aerosols
 
   IF (LAERCLIM) THEN
     DO JK=2,KLEV
@@ -2034,19 +2106,24 @@ IF ( LERADI ) THEN
     CALL  RADACA ( KIDIA, KFDIA, KLON, KLEV, &
      & PAPRS, PGELAM, PGEMU, &
      & PCLON, PSLON , ZTH  , &
-     & ZQAER, ZDUM  , ZCLAERS )
+     & ZQAER, ZDUM  , ZCLAERS, &
+     & PODTO, PODSS , PODDU, PODOM, PODBC, PODSU )
      
-    DO JAER=1,6
-      ZTAER(KIDIA:KFDIA,JAER)=0._JPRB        
-      DO JK=1,KLEV
-        DO JL=KIDIA,KFDIA    
-          ZTAER(JL,JAER)=ZTAER(JL,JAER)+ZQAER(JL,JAER,JK)
+!-- for diagnostics only: store the 2D distribution of climatological aerosols
+
+    IF (LECSRAD .AND. NCSRADF == 1) THEN
+      DO JAER=1,6
+        ZTAER(KIDIA:KFDIA,JAER)=0._JPRB        
+        DO JK=1,KLEV
+          DO JL=KIDIA,KFDIA    
+            ZTAER(JL,JAER)=ZTAER(JL,JAER)+ZQAER(JL,JAER,JK)
+          ENDDO
+        ENDDO
+        DO JL=KIDIA,KFDIA
+          PEXTRA(JL,JAER+8,14)=PEXTRA(JL,JAER+8,14)+ZTAER(JL,JAER)*TSPHY
         ENDDO
       ENDDO
-      DO JL=KIDIA,KFDIA
-        PEXTRA(JL,JAER+4,14)=PEXTRA(JL,JAER+4,14)+ZTAER(JL,JAER)*TSPHY
-      ENDDO
-    ENDDO
+    ENDIF
   ENDIF
 
 ! -- UV spectral fluxes at the surface at full radiation steps
@@ -2317,6 +2394,11 @@ ENDIF
 
 IDUMVDF=0
 IF ( LEVDIF ) THEN
+  ZTHKICE(KIDIA:KFDIA) = 0.0_JPRB
+  ZSNTICE(KIDIA:KFDIA) = 0.0_JPRB
+  IF (LNEMOLIMTHK) THEN
+    CALL ICESTATENEMO(KSTGLO,KIDIA,KFDIA,PTHKICE=ZTHKICE(KIDIA:KFDIA),PSNTICE=ZSNTICE(KIDIA:KFDIA))
+  ENDIF
   IF (LPHYLIN) THEN
 
     CALL VDFMAINS (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,KTILES,&
@@ -2325,6 +2407,7 @@ IF ( LEVDIF ) THEN
      & PU    , PV    , PT   , ZPPQ  , ZCEN  , PAPRS, ZGEOM1, ZGEOMH ,&
      & PTL   , PTSA  , PWSA,&
      & PFRSO(:,KLEV) , PFRTH(:,KLEV), PEMIS,&
+     & ZTHKICE, ZSNTICE, &
      & PTSN  ,PTIA(:,1),&
      ! & ZPHLICE , ZPTLICE , ZPTLWML , & !lake passive
      & PSST  , ISOTY , ZFRTI , ZALBTI , ZWLMX,&
@@ -2358,6 +2441,8 @@ IF ( LEVDIF ) THEN
         & PSST   , ISOTY  , ZFRTI  , ZALBTI , ZWLMX  , &
         & PCHAR  , PUCURR , PVCURR , PUSTOKES, PVSTOKES, &
         & ZTSKRAD, ZCFLX  , ZSOTEU , ZSOTEV , ZSOBETA, &
+        & ZTHKICE, ZSNTICE, &
+        & LNEMOLIMTHK, &
         ! OUTPUT
         & ZAZ0M  , ZAZ0H  , &
         & PVDIS  , PVDISG, ZDISSGW, PFTLHEV, PFTLHSB, PFWSB  , ZBIR   , ZVAR   , &
@@ -2369,6 +2454,7 @@ IF ( LEVDIF ) THEN
         & ZTENC  , PTLE1  , &
         ! UPDATED FIELDS FOR TILES
         & PUSTRTI, PVSTRTI, PAHFSTI, PEVAPTI, PTSKTI , &
+        & ZAHFTRTI, &
         !-UPDATED FIELDS FOR VEGETATION TYPES
         & ZANDAYVT,ZANFMVT,&
         ! FLUX OUTPUTS
@@ -3306,6 +3392,7 @@ IF (NACTAERO /=0 ) THEN
       &  ZALBP  , ZTAUAER, ZFRTI  , PLSM   , PSNS , ZWND  , PWSA(:,1)       , &
       &  ZAERFLX, ZAERLIF, &
       &  PAERODDF,TSPHY  , PGFL   , &
+      &  PODTO  , PODSS  , PODDU  , PODOM  , PODBC, PODSU , PAEPM1, PAEPM25, PAEPM10 , & 
       &  ZAERLISI &
       &)
 
@@ -3364,13 +3451,18 @@ ENDIF
 
 !*         9.1   Full Chemistry  
 !                 --------------------------------
-IF (NCHEM > 0 ) THEN
+IF (NCHEM > 0 .AND. .NOT.LIFSMIN ) THEN
+
+  DO JL=KIDIA,KFDIA
+    ZWND(JL)=SQRT(PU(JL,KLEV)*PU(JL,KLEV)+PV(JL,KLEV)*PV(JL,KLEV))
+  ENDDO  
+
   CALL CHEM_MAIN &
         &(  KSTART, KSTEP, KIDIA , KFDIA , KLON , KLEV, KVCLIS, ITRAC, ICHEM  , &
         &  TSPHY ,  KFLDX  , KFLDX2 , KLEVX, &
         !&  PEXTRA , PEXTR2,  PDELP, PAPRS, PAPRSF, ZGEOMH, ZPPQ, PT, ZCLV(:,:,NCLDQL), ZCLV(:,:,NCLDQI), ZPPA, & 
         &  PEXTRA , PEXTR2,  PDELP, PAPRS, PAPRSF, ZGEOMH, ZQP, ZTP, ZCLVP(:,:,NCLDQL), ZCLVP(:,:,NCLDQI), ZAP, & 
-        &  PFPLCL, PFPLCN, PFPLSL, PFPLSN, ZCOVPTOT, ZALBD(:,2), PLSM, & 
+        &  PFPLCL, PFPLCN, PFPLSL, PFPLSN, ZCOVPTOT, ZALBD(:,2), ZWND, PLSM, & 
         &  PMU0, PGELAT, PGELAM, PGEMU, PKOZO, ZCFLX, ZCHEMDV, PGFL, &
         &  PTENGFL, ZCEN, ZTENC )
 ENDIF
@@ -3662,6 +3754,46 @@ IF (NERA40 > 0) CALL UPDATE_FIELDS(1,KIDIA, KFDIA, KLON, KLEV,                  
 
 !     ------------------------------------------------------------------
 
+!*              XX.    COMPUTE AND ACCUMULATE FLUXES FOR COUPLING TO OPA/LIM
+!                      -----------------------------------------------------
+
+
+IF (LNEMOLIMPUT) THEN
+
+  ! latent heat flux is computed from evaporation over water and ice
+  ZAHFLTI(KIDIA:KFDIA,1)=PEVAPTI(KIDIA:KFDIA,1)*RLVTT
+  ZAHFLTI(KIDIA:KFDIA,2)=PEVAPTI(KIDIA:KFDIA,2)*RLSTT
+  ! sensitivity of non-solar heat flux (only over ice!)
+  ZTS2(KIDIA:KFDIA)=PTSKTI(KIDIA:KFDIA,2)*PTSKTI(KIDIA:KFDIA,2)
+  ZTS3(KIDIA:KFDIA)=ZTS2(KIDIA:KFDIA)*PTSKTI(KIDIA:KFDIA,2)
+  ZU10(KIDIA:KFDIA)=SQRT(PUCFL(KIDIA:KFDIA)*PUCFL(KIDIA:KFDIA)+PVCFL(KIDIA:KFDIA)*PVCFL(KIDIA:KFDIA))
+      
+  ! from NEMO core bulk formulae
+  ! pay attention to the signs from the various contributions 
+  ZDQDTTI(KIDIA:KFDIA,2)= &
+     & -4.*0.95*RSIGMA*ZTS3(KIDIA:KFDIA) &
+     & - 1.22*RCPD*1.63e-3*ZU10(KIDIA:KFDIA) &
+     & + RLSTT*1.63e-3*11637800.*(-5897.8)*&
+     &   ZU10(KIDIA:KFDIA)/ZTS2(KIDIA:KFDIA)*EXP(-5897.8/PTSKTI(KIDIA:KFDIA,2))
+  ! change sign in evaporation
+
+  CALL ACCNEMOFLUX(KSTGLO,KIDIA,KFDIA, &
+     & PUSTRTI(KIDIA:KFDIA,1),PVSTRTI(KIDIA:KFDIA,1), &
+     & PUSTRTI(KIDIA:KFDIA,2),PVSTRTI(KIDIA:KFDIA,2), &
+     & ZFRSOTI(KIDIA:KFDIA,1),ZFRSOTI(KIDIA:KFDIA,2), &
+     & PAHFSTI(KIDIA:KFDIA,1)+ZAHFLTI(KIDIA:KFDIA,1)+ZAHFTRTI(KIDIA:KFDIA,1), &
+     & PAHFSTI(KIDIA:KFDIA,2)+ZAHFLTI(KIDIA:KFDIA,2)+ZAHFTRTI(KIDIA:KFDIA,2), &
+     & ZDQDTTI(KIDIA:KFDIA,2), &
+     & -PEVAPTI(KIDIA:KFDIA,1)*ZFRTI(KIDIA:KFDIA,1)-PEVAPTI(KIDIA:KFDIA,2)*ZFRTI(KIDIA:KFDIA,2), &
+     & -PEVAPTI(KIDIA:KFDIA,2)*ZFRTI(KIDIA:KFDIA,2), &
+     & PFPLCL(KIDIA:KFDIA,KLEV)+PFPLSL(KIDIA:KFDIA,KLEV), &
+     & PFPLCN(KIDIA:KFDIA,KLEV)+PFPLSN(KIDIA:KFDIA,KLEV), &
+     & PFWRO1(KIDIA:KFDIA),PFWROD(KIDIA:KFDIA) )
+
+ENDIF
+
+!     ------------------------------------------------------------------
+
 !*              18.     END OF E.C.M.W.F. PHYSICS
 !                      -------------------------
 
@@ -3676,10 +3808,16 @@ DO JL=KIDIA,KFDIA
 ENDDO
 
 IF (NGEMS > 0 .OR. NCHEM > 0) THEN
-  CALL GEMS_DEALLOC( ZCEN, ZTENC,ZTENC_SKF,ZCFLX, ZSCAV, ZGRGTEND, ZCHEMDV )
-ELSE
-  DEALLOCATE(ZCEN,ZTENC,ZTENC_SKF,ZCFLX,ZSCAV)
+  IF (NGRG_CPLO4 > 0 ) THEN
+    DEALLOCATE(ZGRGTEND)
+  ENDIF
+  IF (NCHEM_DV > 0 ) THEN
+    DEALLOCATE(ZCHEMDV)
+  ENDIF
 ENDIF
+
+DEALLOCATE(ZCEN,ZTENC,ZTENC_SKF,ZCFLX,ZSCAV)
+
 IF (NACTAERO > 0) THEN
   DEALLOCATE( ZCAERO  )
   DEALLOCATE( ZAEROP  )
@@ -3802,6 +3940,57 @@ IF (LEGBRAD_ACTIVE) THEN
     CALL GBRAD_OBSOP  (KIDIA, KFDIA, KLON, KLEV, YL_GBRAD_PHYS, YD_GBRAD_RR)
   ENDIF
 
+ENDIF
+
+!*      18. ASSIMILATION OF ACCUMULATED RAIN GAUGE OBSERVATIONS
+
+IF (LERAINGG) THEN
+! Update all precipitation accumulations that encompass current time step (mm).
+  DO IACC = 1, NACCTOT
+    IF (KSTEP >= NACCST(IACC) .AND. KSTEP <= NACCEND(IACC)) THEN
+      DO JL = KIDIA, KFDIA
+        PACCPR3(JL,IACC) = PACCPR3(JL,IACC) + TSPHY * &
+                       &  (PFPLCL (JL,KLEV) + PFPLSL (JL,KLEV) &
+                       & + PFPLCN (JL,KLEV) + PFPLSN (JL,KLEV))
+      ENDDO
+    ENDIF
+  ENDDO
+ENDIF
+
+IF (LERAINGG_ACTIVE) THEN
+! This is only run at each round hour
+
+  DO JL = KIDIA, KFDIA
+     YL_RAINGG_PHYS (JL) % T2M  = PTCFL (JL)      
+     YL_RAINGG_PHYS (JL) % LSM  = PLSM  (JL)
+     YL_RAINGG_PHYS (JL) % SDO  = ZHSTD (JL)
+!LLL     
+!LLL     YL_RAINGG_PHYS (JL) % SLAT = PGEMU (JL)
+!LLL     YL_RAINGG_PHYS (JL) % SLON = PSLON (JL)
+!LLL     YL_RAINGG_PHYS (JL) % CLON = PCLON (JL)
+  ENDDO
+
+  DO JL = KIDIA, KFDIA
+    YL_RAINGG_PHYS (JL) % PRECS (:) = -1.0_JPRB
+  ENDDO
+
+! Select all accumulations ending at current time step
+  IACCL = 0
+  DO IACC = 1, NACCTOT
+    IF (KSTEP == NACCEND(IACC) .AND. &
+    &  ((KSTEP+1)*TSPHY - KACCLT(IACC)*3600._JPRB) >= 0.0_JPRB) THEN
+      IACCL = IACCL + 1
+      DO JL = KIDIA, KFDIA
+        YL_RAINGG_PHYS (JL) % PRECS (IACCL) = PACCPR3(JL,IACC)
+      ENDDO
+    ENDIF
+  ENDDO
+
+  IF (LSCREEN) THEN
+    CALL RAINGG_SCREEN (KIDIA, KFDIA, KLON, KLEV, YL_RAINGG_PHYS, YD_RAINGG_RR)
+  ELSE
+    CALL RAINGG_OBSOP  (KIDIA, KFDIA, KLON, KLEV, YL_RAINGG_PHYS, YD_RAINGG_RR)
+  ENDIF
 ENDIF
 
 !  ----------------------------------------------------------------------

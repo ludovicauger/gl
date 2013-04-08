@@ -49,15 +49,13 @@ SUBROUTINE SURAND2(KSTEP)
 !      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-
-USE STOPH_MIX , ONLY : LSTOPH, ADLATSTOPH, ADLONSTOPH, RSTOPHU, RSTOPHV, RSTOPHT, RSTOPHQ, & 
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE STOPH_MIX, ONLY : LSTOPH, ADLATSTOPH, ADLONSTOPH, RSTOPHU, RSTOPHV, RSTOPHT, RSTOPHQ, & 
  &  LSTOPH_CASBS, RSTOPHCA, ADLATSTOPH_CA, ADLONSTOPH_CA, MCELL, RWGHT, & 
  &  LSTOPH_SPBS,SPSTREAM, SPG_AMP,ALPHA_STO, NFRSTOPH, LSTOPH_JBCOR, &
  &  SQRTCORR, LSTOPH_UNIFORM, LSTOPH_UNCORR, &
- &  LSTOPH_RVP, NIMRAN, RVP_MULFACT, RVP_MUL,&
+ &  LSTOPH_RVP, NIMRAN, RVP_MULFACT, RVP_MUL, &
  &  LSTOPH_TAPER, TAPER_FACT, &
  &  LSTOPH_INI, ONEMINALPHA_NFRSPBS, NFRSTOPH_SPBS_PAT, &
  &  LSTOPH_SPBS_T,SPTEMP,SPG_AMP_T,ALPHA_STO_T,ONEMINALPHA_NFRSPBS_T, &
@@ -65,22 +63,20 @@ USE STOPH_MIX , ONLY : LSTOPH, ADLATSTOPH, ADLONSTOPH, RSTOPHU, RSTOPHV, RSTOPHT
 USE YOMGC    , ONLY : YRGSGEOM_NB
 USE YOMGEM   , ONLY : NGPTOT
 USE RANDOM_NUMBERS_MIX , ONLY : UNIFORM_DISTRIBUTION, GAUSSIAN_DISTRIBUTION
-
-USE YOMRANDOM_STREAMS, ONLY  : YD_RANDOM_STREAM_STOCHPHYS, YD_RANDOM_STREAM_STOCHPHYS_SPBS, &
-                             & YD_RANDOM_STREAM_STOCHPHYS_RVP, &
-                             & YD_RANDOM_STREAM_STOPH_SPBS_T, YD_RANDOM_STREAM_STOPH_RVP_T
-
-!    ------- more variables for spectral backscatter
-
-USE YOMDIM    ,ONLY : NSMAX, NSPEC2, NSPEC2G, NFLEVL, NUMP, NFLEVG
-USE YOMLAP    ,ONLY : NASM0    , MYMS 
-USE YOMLUN    ,ONLY : NULOUT !, NULERR
-USE YOMMP     ,ONLY : MYLEVS
-USE YOMMPG    ,ONLY : NDIM0G ! NDIM0G    : Defines partitioning of global spectral fields among PEs
+USE YOMRANDOM_STREAMS , ONLY : YD_RANDOM_STREAM_STOCHPHYS, YD_RANDOM_STREAM_STOCHPHYS_SPBS, &
+ & YD_RANDOM_STREAM_STOCHPHYS_RVP, YD_RANDOM_STREAM_STOPH_SPBS_T, YD_RANDOM_STREAM_STOPH_RVP_T
+USE YOMDIM   , ONLY : NSMAX, NSPEC2, NSPEC2G, NUMP
+USE YOMDIMV  , ONLY : NFLEVL, NFLEVG
+USE YOMLAP   , ONLY : YRLAP
+USE YOMLUN   , ONLY : NULOUT
+USE YOMMP    , ONLY : MYLEVS
 USE YOE_CUCONVCA, ONLY : LCUCONV_CA
 
 
 IMPLICIT NONE
+
+!    ------- more variables for spectral backscatter
+
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZGLPTSU(:,:), ZGLPTSV(:,:), ZGLPTST(:,:),ZGLPTSQ(:,:)
@@ -263,9 +259,9 @@ IF (LSTOPH_SPBS .AND. MOD(KSTEP,NFRSTOPH_SPBS_PAT) == 0) THEN
 !$OMP& PRIVATE(JMLOC,IM,JN,IJSE,INDSP2G_RE_RAN,INDSP2G_IM_RAN,ZMUL,ZMUL_T,ZRAND_NOS_RE,ZRAND_NOS_IM,ZPHI,ZPHI_T)&
 !$OMP& PRIVATE(ZABS,ZABS_T,JI,ZRT,ZRT_T,ILEVGPTR,ZRAND_NOS_RE_T,ZRAND_NOS_IM_T)
     DO JMLOC=1,NUMP !Number of spectral waves handled by this processor
-      IM=MYMS(JMLOC) !actual wave numbers handled by this processor (confiremd: goes from 1-NSMAX)
+      IM=YRLAP%MYMS(JMLOC) !actual wave numbers handled by this processor (confiremd: goes from 1-NSMAX)
       DO JN=IM,NSMAXSPBS
-        IJSE=NASM0(IM)+2*(JN-IM)                 ! NASM0(0:NSMAX)  : address in a spectral array of (m, n=m)
+        IJSE=YRLAP%NASM0(IM)+2*(JN-IM)                 ! YRLAP%NASM0(0:NSMAX)  : address in a spectral array of (m, n=m)
 
         INDSP2G_RE_RAN = NIMRAN(IM)+(JN-IM)*2    ! index of real part in a sorted global spectral array of (m, n=m)
         INDSP2G_IM_RAN = NIMRAN(IM)+(JN-IM)*2+1  ! index of imaginary part in a sorted global spectral array of (m, n=m)
@@ -369,9 +365,9 @@ IF (LSTOPH_SPBS .AND. MOD(KSTEP,NFRSTOPH_SPBS_PAT) == 0) THEN
     ENDIF
 
     DO JMLOC=1,NUMP !Number of spectral waves handled by this processor
-      IM=MYMS(JMLOC) !actual wave numbers handled by this processor (confiremd: goes from 1-NSMAX)
+      IM=YRLAP%MYMS(JMLOC) !actual wave numbers handled by this processor (confiremd: goes from 1-NSMAX)
       DO JN=IM,NSMAXSPBS
-        IJSE=NASM0(IM)+2*(JN-IM) ! NASM0(0:NSMAX)  : address in a spectral array of (m, n=m)
+        IJSE=YRLAP%NASM0(IM)+2*(JN-IM) ! YRLAP%NASM0(0:NSMAX)  : address in a spectral array of (m, n=m)
 
         INDSP2G_RE_RAN = NIMRAN(IM)+(JN-IM)*2    ! index of real part in a sorted global spectral array of (m, n=m)
         INDSP2G_IM_RAN = NIMRAN(IM)+(JN-IM)*2+1  ! index of imaginary part in a sorted global spectral array of (m, n=m)

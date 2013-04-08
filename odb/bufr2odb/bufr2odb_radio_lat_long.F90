@@ -598,8 +598,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   if(i_004001 /= 0 .and. i_004002 /= 0 .and. i_004003 /= 0) then
     idate=my_nint(vals(i_004001))*10000+my_nint(vals(i_004002))*100+my_nint(vals(i_004003))
   else
-    print*,'Date not complete.'
-    call bexit(2)
+    print*,'Date not complete subtype=', ksec1(7)
+    Lwrong_report=.true.
   ENDIF
 
   if(i_004004 /= 0 .and. i_004005 /= 0 .and. i_004006 /= 0) then
@@ -609,8 +609,9 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     itime=my_nint(vals(i_004004))*10000+my_nint(vals(i_004005))*100+my_nint(vals(i_004006))
     end if
   else
-    print*,'Time not complete'
-    call bexit(2)
+    print*,'Time not complete subtype=', ksec1(7)
+    Lwrong_report=.true.
+
   ENDIF
 
 
@@ -621,8 +622,9 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   elseif(i_005002 /= 0 ) then
     br=i_005002
   else
-    print*,'Latitude/Longitude is missing'
-    call bexit(2)
+    print*,'Latitude/Longitude is missing subtype=', ksec1(7)
+    Lwrong_report=.true.
+
   ENDIF
   ival=0
   irval=0
@@ -637,8 +639,9 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   elseif(i_006002 /= 0 ) then
     br=i_006002
   else
-    print*,'Latitude/Longitude is missing'
-    call bexit(2)
+    print*,'Latitude/Longitude is missing subtype=', ksec1(7)
+    Lwrong_report=.true.
+
   ENDIF
 
   ival=0
@@ -654,8 +657,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
       start=39+6
 
     case default
-      print*,'Unexpected satellite instrument type.'
-      call bexit(2)
+      print*,'Unexpected satellite instrument type subtype=', ksec1(7), '  satellite instrument = ', my_nint(vals(i_002019))
+      Lwrong_report=.TRUE.
     end select
   ENDIF
 
@@ -680,8 +683,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     hdr(iobs,i_lat)     = vals(i_005002)        ! latitude
     hdr(iobs,i_lon)     = vals(i_006002)        ! longitude
   else
-    print*,'Latitude/Longitude not found'
-    call bexit(2)
+    print*,'Latitude/Longitude not found subtype=', ksec1(7)
+    Lwrong_report=.TRUE.
   ENDIF
   hdr(iobs,i_stalt) = -nvind   !vals(i_007001)    ! station height
   hdr(iobs,i_numlev)  = number_of_levels! Number of distinct pressure levels
@@ -754,8 +757,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
         if(i_007040  /= 0) then
           body(jobs,j_vertco_type) = g_imp_param
         else
-          print*,'There is no impact parameter as vertical coordinate'
-          call bexit(2)
+          print*,'There is no impact parameter as vertical coordinate subtype=', ksec1(7)
+          Lwrong_report=.TRUE.
         ENDIF
 
         br=i_015037
@@ -770,8 +773,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
         if(i_007040 /= 0) then
           body(jobs,j_press)=vals(i_007040)
         else
-          print*,'Impact parameter not found'
-          call bexit(2)
+          print*,'Impact parameter not found subtype=', ksec1(7)
+          Lwrong_report=.TRUE.
         ENDIF
         body(jobs,j_press_rl)=-nvind
         body(jobs,j_obsvalue)=vals(i_015037)

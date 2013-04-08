@@ -12,6 +12,7 @@ SUBROUTINE SURFEXCDRIVER    (CDCONF &
  & , PUMLEV, PVMLEV, PTMLEV, PQMLEV, PAPHMS, PGEOMLEV, PCPTGZLEV &
  & , PSST, PTSKM1M, PCHAR, PSSRFL, PSLRFL, PEMIS, PTICE, PTSNOW &
  & , PHLICE,PTLICE,PTLWML & 
+ & , PTHKICE,PSNTICE &
  & , PWLMX, PUCURR, PVCURR &
 ! input data, soil
  & , PTSAM1M, PWSAM1M, KSOTY &
@@ -32,6 +33,7 @@ SUBROUTINE SURFEXCDRIVER    (CDCONF &
 ! output data, diagnostics
  & , PDHTLS, PDHTSS, PDHTTS, PDHTIS &
  & , PDHVEGS, PDHCO2S &
+ & , LNEMOLIMTHK &
  & )
 
 USE PARKIND1  ,ONLY : JPIM, JPRB
@@ -65,6 +67,7 @@ USE SURFEXCDRIVER_CTL_MOD
 !    E. Dutra/G. Balsamo May 2008 Add lake tile
 !    S. Boussetta/G.Balsamo May 2009 Add lai
 !    S. Boussetta/G.Balsamo May 2010 Add CTESSEL
+!    Linus Magnusson     10-09-28 Sea-ice
 
 !  INTERFACE: 
 
@@ -144,6 +147,8 @@ USE SURFEXCDRIVER_CTL_MOD
 !      PHLICE   :    Lake ice thickness                               m
 !      PTLICE   :    Lake ice temperature                             K
 !      PTLWML   :    Lake mean water temperature                      K
+!      PTHKICE  :    Sea-ice thickness                                m
+!      PSNTICE  :    Snow thickness on sea-ice                        m
 !      PWLMX    :    Maximum interception layer capacity              kg/m**2
 !      PUCURR   :    u component of ocean surface current             m/s
 !      PVCURR   :    v component of ocean surface current             m/s
@@ -273,6 +278,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSKM1M(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHLICE(:)   
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTLICE(:)  
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTLWML(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTHKICE(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNTICE(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCHAR(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSSRFL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLRFL(:) 
@@ -329,7 +336,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTLS(:,:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTSS(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTTS(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTIS(:,:,:) 
-
+LOGICAL           ,INTENT(IN)    :: LNEMOLIMTHK
 !ifndef INTERFACE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -721,6 +728,13 @@ IF(UBOUND(PTLWML,1) < KLON) THEN
   CALL ABORT_SURF('SURFEXCDRIVER:: FIRST DIMENSION OF PTLWML TOO SHORT!')
 ENDIF
 
+IF(UBOUND(PTHKICE,1) < KLON) THEN 
+  CALL ABORT_SURF('SURFEXCDRIVER:: FIRST DIMENSION OF PTHKICE TOO SHORT!')
+ENDIF
+IF(UBOUND(PSNTICE,1) < KLON) THEN 
+  CALL ABORT_SURF('SURFEXCDRIVER:: FIRST DIMENSION OF PSNTICE TOO SHORT!')
+ENDIF
+
 
 IF(UBOUND(PDHCO2S,1) < KLON) THEN
   CALL ABORT_SURF('SURFEXCDRIVER:: FIRST DIMENSION OF PDHCO2S TOO SHORT!')
@@ -767,6 +781,7 @@ CALL SURFEXCDRIVER_CTL(CDCONF &
  & , PUMLEV, PVMLEV, PTMLEV, PQMLEV, PAPHMS, PGEOMLEV, PCPTGZLEV &
  & , PSST, PTSKM1M, PCHAR, PSSRFL, PSLRFL, PEMIS, PTICE, PTSNOW &
  & , PHLICE,PTLICE,PTLWML &   
+ & , PTHKICE,PSNTICE &
  & , PWLMX, PUCURR, PVCURR &
  & , PTSAM1M, PWSAM1M, KSOTY &
  & , PFRTI, PALBTI &
@@ -779,6 +794,7 @@ CALL SURFEXCDRIVER_CTL(CDCONF &
  & , PAN,PAG,PRD,PRSOIL_STR,PRECO,PCO2FLUX&
  & , PDHTLS, PDHTSS, PDHTTS, PDHTIS &
  & , PDHVEGS, PDHCO2S &
+ & , LNEMOLIMTHK &
  & )
 IF (LHOOK) CALL DR_HOOK('SURFEXCDRIVER',1,ZHOOK_HANDLE)
 

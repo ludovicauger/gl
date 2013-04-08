@@ -51,16 +51,17 @@ SUBROUTINE SUSHFCE(KNUMB,KSTGLO,PTT0,PQT0,PSPT0)
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG, NPROMA
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMCST   , ONLY : RV, RCPV, RETV, RCW, RCS, RLVTT, RLSTT, RTT, RALPW, &
  & RBETW, RGAMW, RALPS, RBETS, RGAMS, RALPD, RBETD, RGAMD, RD, RG, RKAPPA  
 USE YOETHF   , ONLY : R2ES, R3LES, R3IES, R4LES, R4IES, R5LES, R5IES, R5ALVCP, &
  & R5ALSCP, RALVDCP, RALSDCP, RTWAT, RTICE, RTICECU, RTWAT_RTICE_R, RTWAT_RTICECU_R  
 USE YOMCT0   , ONLY : LECMWF
-USE YOMGEM   , ONLY : YRVAB
+USE YOMVERT  , ONLY : YRVAB
 USE YOMJG    , ONLY : JB_STRUCT
-USE SURFACE_FIELDS_MIX, ONLY : SD_VF, YSD_VF
 USE YOMGRIB  , ONLY : NGRBQ
+USE SURFACE_FIELDS_MIX, ONLY : SD_VF, YSD_VF
 
 !     ------------------------------------------------------------------
 
@@ -92,8 +93,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "fcttrm.h"
-#include "fcttre.h"
+#include "fcttrm.func.h"
+#include "fcttre.func.h"
 
 #include "abor1.intfb.h"
 #include "gphpre.intfb.h"

@@ -101,10 +101,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "fcttrm.h"
-#include "fcttrmtl.h"
-#include "fcttre.h"
-#include "fcttretl.h"
+#include "fcttrm.func.h"
+#include "fcttrmtl.func.h"
+#include "fcttre.func.h"
+#include "fcttretl.func.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GPRHTL',0,ZHOOK_HANDLE)

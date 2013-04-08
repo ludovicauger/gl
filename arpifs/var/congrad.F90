@@ -53,7 +53,7 @@ subroutine CONGRAD (YD_PX,YD_PGRAD,YD_PLANC1,preduc,pkappa,kmaxit,kmaxevecs,&
 !               kmaxit      -- the number of iterations actually performed
 !               kmaxevecs   -- the number of eigenpairs actually converged
 !               pritzmax -- largest ritz value
-!      Implicit input:  SCALP from YOMCVA
+!      Implicit input:  SCALP_STRUCT from YOMCVA
 
 !      Implicit output: eigenvalues and eigenvectors are written by wrevecs to
 !                       RCGLEV and YVCGLEV in module YOMVCGL
@@ -85,12 +85,13 @@ subroutine CONGRAD (YD_PX,YD_PGRAD,YD_PLANC1,preduc,pkappa,kmaxit,kmaxevecs,&
 !    D.Dee        04-Mar-2008 Added VarBC gradient diagnostics
 !    R. El Khatib  19-Sep-2007 Add a missing PARALLEL directive for OMP
 !    C.Loo       21-Apr-2010 Quadratic cost function printed every iteration
+!    M.Fisher 15-Feb-2013 SCALP_STRUCT
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : NCONF, LECMWF
-USE YOMCVA   , ONLY : YSCALPSQRT, YRSCALPSQRT
+USE YOMCVA   , ONLY : SCALP_STRUCT
 USE YOMVAR   , ONLY : LMPCGL, L_CHECK_GRADIENT, RTOL_CHECK_GRADIENT, LVARBC , L_OPENMP_CV
 USE YOMLUN   , ONLY : NULOUT
 USE YOMLCZ   , ONLY : XMIN_RITZ
@@ -175,7 +176,7 @@ zdfi = 0.0
 
 !--- change of variable to account for scalar product and preconditioning
 
-YD_PX%data = YD_PX%data * YSCALPSQRT%data
+YD_PX%data = YD_PX%data * SCALP_STRUCT%YSCALPSQRT%data
 
 if (LMPCGL) call precond(YD_PX,+2)
 
@@ -185,8 +186,8 @@ if (LMPCGL) call precond(YD_PX,+2)
 !---- so that J''b = I.)
 
 ! account for 1/2 J
-YD_PGRAD%data = YD_PGRAD%data * YSCALPSQRT%data
-YL_ZLANC1%data =  YD_PLANC1%data * YSCALPSQRT%data
+YD_PGRAD%data = YD_PGRAD%data * SCALP_STRUCT%YSCALPSQRT%data
+YL_ZLANC1%data =  YD_PLANC1%data * SCALP_STRUCT%YSCALPSQRT%data
 zgnorm  = SQRT( DOT_PRODUCT (YL_ZLANC1,YL_ZLANC1))
 
 IF ((.NOT. LECMWF) .AND. (NCONF == 601) .AND. (zgnorm == 0.0_JPRB)) THEN
@@ -261,10 +262,10 @@ Lanczos_loop : DO
 
   if (NCONF == 131) then
     CALL GSTATS(1233,0)
-!   YL_ZW%data = YL_ZW%data * YRSCALPSQRT%data
+!   YL_ZW%data = YL_ZW%data * SCALP_STRUCT%YRSCALPSQRT%data
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
     do jj=1,YL_ZW%nsizel
-      YL_ZW%data(jj) = YL_ZW%data(jj) * YRSCALPSQRT%data(jj)
+      YL_ZW%data(jj) = YL_ZW%data(jj) * SCALP_STRUCT%YRSCALPSQRT%data(jj)
     enddo
 !$OMP END PARALLEL DO
     CALL GSTATS(1233,1)
@@ -272,10 +273,10 @@ Lanczos_loop : DO
     indic = 4
     call sim4d(indic,idum,YL_ZW,zdummy,YD_PGRAD,iter)
     CALL GSTATS(1233,0)
-!   YD_PGRAD%data = 0.5_JPRB * YD_PGRAD%data * YSCALPSQRT%data
+!   YD_PGRAD%data = 0.5_JPRB * YD_PGRAD%data * SCALP_STRUCT%YSCALPSQRT%data
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
     do jj=1,YD_PGRAD%nsizel
-      YD_PGRAD%data(jj) = YD_PGRAD%data(jj) * YSCALPSQRT%data(jj)
+      YD_PGRAD%data(jj) = YD_PGRAD%data(jj) * SCALP_STRUCT%YSCALPSQRT%data(jj)
     enddo
 !$OMP END PARALLEL DO
     CALL GSTATS(1233,1)
@@ -436,10 +437,10 @@ Lanczos_loop : DO
 
       if (L_CHECK_GRADIENT) then
         CALL GSTATS(1233,0)
-!       YD_PX%data = YD_PX%data * YRSCALPSQRT%data
+!       YD_PX%data = YD_PX%data * SCALP_STRUCT%YRSCALPSQRT%data
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
         do jj=1,YD_PX%nsizel
-          YD_PX%data(jj) = YD_PX%data(jj) * YRSCALPSQRT%data(jj)
+          YD_PX%data(jj) = YD_PX%data(jj) * SCALP_STRUCT%YRSCALPSQRT%data(jj)
         enddo
 !$OMP END PARALLEL DO
         CALL GSTATS(1233,1)
@@ -447,10 +448,10 @@ Lanczos_loop : DO
         indic = 4
         call sim4d(indic,idum,YD_PX,zdummy,YD_PGRAD,iter)
         CALL GSTATS(1233,0)
-!       YD_PGRAD%data = YL_ZW%data - 0.5_JPRB * YD_PGRAD%data * YSCALPSQRT%data
+!       YD_PGRAD%data = YL_ZW%data - 0.5_JPRB * YD_PGRAD%data * SCALP_STRUCT%YSCALPSQRT%data
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
         do jj=1,YD_PGRAD%nsizel
-          YD_PGRAD%data(jj) = YL_ZW%data(jj) - 0.5_JPRB * YD_PGRAD%data(jj) * YSCALPSQRT%data(jj)
+          YD_PGRAD%data(jj) = YL_ZW%data(jj) - 0.5_JPRB * YD_PGRAD%data(jj) * SCALP_STRUCT%YSCALPSQRT%data(jj)
         enddo
 !$OMP END PARALLEL DO
         CALL GSTATS(1233,1)
@@ -846,12 +847,12 @@ if (LMPCGL) then
 endif
 
 CALL GSTATS(1233,0)
-! YD_PGRAD%data = 2.0_JPRB*YD_PGRAD%data*YRSCALPSQRT%data
-! YD_PX%data    =       YD_PX   %data*YRSCALPSQRT%data
+! YD_PGRAD%data = 2.0_JPRB*YD_PGRAD%data*SCALP_STRUCT%YRSCALPSQRT%data
+! YD_PX%data    =       YD_PX   %data*SCALP_STRUCT%YRSCALPSQRT%data
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
   do jj=1,YD_PGRAD%nsizel
-    YD_PGRAD%data(jj) = YD_PGRAD%data(jj)*YRSCALPSQRT%data(jj)
-    YD_PX%data(jj)    = YD_PX%data(jj)*YRSCALPSQRT%data(jj)
+    YD_PGRAD%data(jj) = YD_PGRAD%data(jj)*SCALP_STRUCT%YRSCALPSQRT%data(jj)
+    YD_PX%data(jj)    = YD_PX%data(jj)*SCALP_STRUCT%YRSCALPSQRT%data(jj)
   enddo
 !$OMP END PARALLEL DO
 CALL GSTATS(1233,1)
@@ -859,7 +860,9 @@ CALL GSTATS(1233,1)
 !--- close files, etc.
 
 call deallocate_ctlvec(YL_ZX0)
-call deallocate_ctlvec(YL_ZX1)
+IF (PRESENT(pzf)) THEN
+  call deallocate_ctlvec(YL_ZX1)
+ENDIF
 call deallocate_ctlvec(YL_ZGRAD0)
 call deallocate_ctlvec(YL_ZW)
 call deallocate_ctlvec(YL_ZLANC1)

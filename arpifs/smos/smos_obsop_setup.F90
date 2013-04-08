@@ -24,8 +24,8 @@ implicit none
 real (kind=jprb)    :: zhook_handle
 
 #include "posnam.intfb.h"  
-#include "namoptcmem.h"
-#include "namradcmem.h"
+#include "namoptcmem.nam.h"
+#include "namradcmem.nam.h"
 
 if (lhook) call dr_hook ('SMOS_OBSOP_SETUP',0,zhook_handle)
 

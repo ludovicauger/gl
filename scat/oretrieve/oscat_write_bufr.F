@@ -1,6 +1,6 @@
       subroutine oscat_write_bufr(iub,xdat,wind)
 
-      use datstat
+      use datstat_scat
       USE OSCAT_WIND
       USE OSCAT_BUFR
       implicit none
@@ -18,7 +18,7 @@
       TYPE (DSTAT) :: xdat(nwvc,nant,nvals)
       TYPE (OWIND) :: wind(nwvc)
 
-      real         :: hmod
+      real, external :: hmod
 !
 !     NumberWindVectorCells, NumberBeams, Maximunambs, MaxiumumSigma0s
       integer, parameter :: ms0=4

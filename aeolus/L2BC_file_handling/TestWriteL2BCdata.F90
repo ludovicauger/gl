@@ -56,6 +56,7 @@ program TestWriteL2BCdata
   !   15-Mar-2012 J. de Kloe  adapt to changes in Fill_L2BC_SPH
   !   18-Apr-2012 J. de Kloe  update to the new CM situation
   !   19-Apr-2012 J. de Kloe  add proper L2C_flag handling
+  !   02-Nov-2012 J. de Kloe  remove unused use imports
   !
   !  #]
   !  #[ Modules used
@@ -83,12 +84,13 @@ program TestWriteL2BCdata
   USE MainProductHeader, only: maxlen_Software_Ver
   USE WriteL2BCdata, only: InitWriteL2BCfileModule, WriteL2BCfile
 
-  USE Compiler_Features, only: newline
-  USE ErrorHandler, only: no_error, error_allocate
+  !USE Compiler_Features, only: newline
+  USE ErrorHandler, only: no_error !, error_allocate
   USE Numerics, only: r8_
-  USE EE_CFI_Datatypes, only: IntAs, IntAuc, IntAl, IntAus, &
+  USE EE_CFI_Datatypes, only: IntAl, &
                               DateTimeType, SetDateTime, IncrementDateTime
-  USE Logging, only: Init_Logging,logmsg,log_error, catch_error
+  !                           IntAs, IntAuc, IntAus, &
+  USE Logging, only: Init_Logging,logmsg, catch_error !,log_error
   USE AeolusConstants, only: software_ProcName, software_version, &
                              Ref_Doc_L2BC
   !  #]

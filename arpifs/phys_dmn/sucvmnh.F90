@@ -46,7 +46,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "posnam.intfb.h"
-#include "namcvmnh.h"
+#include "namcvmnh.nam.h"
 
 ! 1. Set default values
 ! ---------------------

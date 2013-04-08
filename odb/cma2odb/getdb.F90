@@ -13,7 +13,7 @@ USE yomdb
 USE odbshared, only : db_trace
 USE YOMCOCTP, only : NSATEM, NALLSKY, NSSMI, NSCATT, NSATOB, NLIMB, NGTHRB, &
  & NSTRESAT, NLRAD, NRADAR,  NTEMP, NPILOT, NSYNOP, NDRIBU, NDWLPCD, &
- & NAIREP,   NSMOS, NTCWC,   NGBRAD, NGPSRO, NLIDAR
+ & NAIREP,   NSMOS, NTCWC,   NGBRAD, NGPSRO, NLIDAR, NRAINGG
 USE yomct0 , only : LSCREEN, NCONF
 USE yomobset_thsafe
 USE odbutil, only : ODB_getval
@@ -45,9 +45,9 @@ INTEGER(KIND=JPIM), intent(in),OPTIONAL :: ksonde_type
 logical :: LLexecv(JPMAXSIMVIEWS)
 logical :: LLobsort, LLobsdist, LLtarget_is_ECMA, LLskipthis
 logical :: LLobs_boxes, LLmkglobstab, LLblack,LLsetup_tovscv
-logical :: LLhop, LLhoptl, LLhopad, LLhretr, LLhretr_aeolus, LLhopxx, LLSUFGER
+logical :: LLhop, LLhoptl, LLhopad, LLhretr, LLhopxx, LLSUFGER
 logical :: LLRAD1C, LLSATEM, LLSATOB, LLRESAT, LLLRAD, LLSSMI, LLRADAR, LLGPSRO, LLSMOS, &
-        &  LLGBRAD, LLTEMP, LLALLSKY
+        &  LLGBRAD, LLTEMP, LLALLSKY, LLRAINGG
 logical :: LLTCWV, LLCONV
 logical :: LLaeolusL2Bp, LLSCATT
 logical :: LLminim, LLtraj
@@ -219,6 +219,13 @@ if (kinfolen >= 2 .and. lenretr >= 6) then
   endif
 endif
 
+if (kinfolen >= 2 .and. lenretr >= 7) then
+  if (cdretr(1:7) == 'RAINGG_') then
+    ihdr_min = kinfo(1)
+    ihdr_max = kinfo(2)
+  endif
+endif
+
 LLtarget_is_ECMA = .FALSE.
 LLobsort = .FALSE.
 if (kinfolen >= 3 .and. lenretr >= 6) then
@@ -261,7 +268,6 @@ LLhopxx      = (LLhop .OR. LLhoptl .OR. LLhopad)
 
 if (LLhopxx) then
   LLhretr        = .FALSE.
-  LLhretr_aeolus = .FALSE.
   LLobs_boxes    = .FALSE.
   LLmkglobstab   = .FALSE.
   LLsetup_tovscv = .FALSE.
@@ -305,6 +311,7 @@ LLRADAR = (iobstype == NRADAR)
 LLGBRAD = (iobstype == NGBRAD)
 LLCONV = (iobstype == NSYNOP .OR. iobstype == NDRIBU .OR. iobstype == NTEMP .OR.  &
                 &   iobstype == NPILOT .OR. iobstype == NAIREP )
+LLRAINGG = (iobstype == NRAINGG)
 
 LLskipthis = .FALSE.
 
@@ -345,9 +352,6 @@ if (.not. LLskipthis) then
     ELSEIF (LLhretr) then
 !-- HRETR called from screening, only.
       CALL postproc_hretr()
-    !ELSEIF (LLhretr_aeolus) then        <---\
-!-- HRETR_AEOLUS called from screening, only. \
-      !CALL postproc_hretr_aeolus()      <----- seems not needed for now
     ELSEIF (LLobsort) then
 !-- Special cases: ECMA ==> CCMA or 
 !                  ECMASCR ==> ECMA creation or 
@@ -457,11 +461,14 @@ else if (LLGPSRO) then
   LLexecv(16) = .TRUE.  ! for 'satbody_gpsro'
   LLexecv(17) = .TRUE.  ! for 'sat_gpsro'
 else if (LLaeolusL2Bp) then
-  LLexecv(18) = .TRUE.  ! for 'sat_aeolus'
+  LLexecv(18) = .TRUE.  ! for 'sat_aeolus' when CCMA or 'sat_aeolusl2c' when ECMA
 else if (LLCONV) then
   LLexecv(19) = .TRUE.  ! for 'conv_hdr'
+else if (LLRAINGG) then
+  LLexecv(20) = .TRUE.  ! for 'raingg_rr'
+  LLexecv(21) = .TRUE.  ! for 'raingg_body_rr'
 else if (LLSMOS) then
-  LLexecv(20) = .TRUE.  ! for 'sat_smos'
+  LLexecv(22) = .TRUE.  ! for 'sat_smos'
 endif
 IF (LHOOK) CALL DR_HOOK('GETDB:PREPROC_HOPXX',1,ZHOOK_HANDLE)
 END SUBROUTINE preproc_hopxx
@@ -487,8 +494,8 @@ IF (LHOOK) CALL DR_HOOK('GETDB:PREPROC_HRETR',0,ZHOOK_HANDLE)
 LLexecv(3:) = .FALSE.
 if (LLRAD1C) then
   LLexecv(3) = .TRUE.   ! for 'sathdr_screen_atovs'
-  LLexecv(12) = .TRUE.   ! for 'satbody_screen_atovs'
-  LLexecv(13) = .TRUE.   ! for 'sathdr_screen_cloud_sink'
+  LLexecv(9) = .TRUE.   ! for 'satbody_screen_atovs'
+  LLexecv(10) = .TRUE.   ! for 'sathdr_screen_cloud_sink'
 else if (LLSATOB) then
   LLexecv(4) = .TRUE.   ! for 'sathdr_screen_satob'
 else if (LLRESAT) then
@@ -498,12 +505,10 @@ else if (LLLRAD) then
 else if (LLRADAR) then
   LLexecv(7) = .TRUE.   ! for 'sathrd_radar'
   LLexecv(8) = .TRUE.   ! for 'satbody_radar'
-else if (LLaeolusL2Bp) then
-  LLexecv(10)= .TRUE.   ! for 'sathdr_screen_aeolus_auxmet'
 else if (LLGPSRO) then
-  LLexecv(14) = .TRUE.   ! for 'sathdr_screen_gpsro'
+  LLexecv(11) = .TRUE.   ! for 'sathdr_screen_gpsro'
 else if (LLCONV) then
-  LLexecv(15) = .TRUE.   ! for 'robhdr_screen_conv'
+  LLexecv(12) = .TRUE.   ! for 'robhdr_screen_conv'
 endif
 IF (LHOOK) CALL DR_HOOK('GETDB:PREPROC_HRETR',1,ZHOOK_HANDLE)
 END SUBROUTINE preproc_hretr
@@ -754,6 +759,31 @@ ELSEIF (cdretr == 'OBSORT_GBRAD') then
          CALL dealloc_hdr2body()
       endif
   endif
+ELSEIF (cdretr == 'OBSORT_RAINGG') then
+  if (.not. LLtarget_is_ECMA) then
+!== ECMA --> CCMA (not all tables that are in ECMA are available in CCMA)
+      LLsafe = (MLNK_RAINGG2RAINGG_BODY(1) /= UNDEFDB_actual)
+      IF (LLsafe) THEN
+        DO JLOOP=1,NROWS_ROBSU
+          ROBSU(JLOOP, MLNK_RAINGG2RAINGG_BODY(1)) = 0
+!         ROBSU(JLOOP, MLNK_RAINGG2RAINGG_BODY(2)) =  <LEAVE UNCHANGED>
+        ENDDO
+      ENDIF
+      ! Note: SATHDR now contains the result of the query 'obsort_hdr2raingg_body'
+      ! Also: Safeguard against the possibility that obsort_hdr2raingg_body.sql will NEVER be executed
+      LLsafe = associated(SATHDR) 
+      LLsafe = LLsafe .and. (MLNK_RAINGG2RAINGG_BODY(1) /= UNDEFDB_actual)
+      LLsafe = LLsafe .and. (MLNK_RAINGG2RAINGG_BODY(2) /= UNDEFDB_actual)
+      if (LLsafe) then
+         CALL alloc_hdr2body(NROWS_ROBSU, NROWS_SATHDR)
+         DO JLOOP=1,NROWS_ROBSU
+            ILEN = MLNKH2B(JLOOP+1) - MLNKH2B(JLOOP)
+            ROBSU(JLOOP, MLNK_RAINGG2RAINGG_BODY(1)) = 0
+            ROBSU(JLOOP, MLNK_RAINGG2RAINGG_BODY(2)) = ILEN ! Note: Here we do NOT have <LEAVE UNCHANGED> !!
+         ENDDO
+         CALL dealloc_hdr2body()
+      endif
+  endif
 ELSEIF (cdretr == 'OBSORT_CONV') then
   if (.not. LLtarget_is_ECMA) then
 !== ECMA --> CCMA (not all tables that are in ECMA are available in CCMA)
@@ -966,6 +996,21 @@ ELSEIF (cdretr == 'OBSORT_SATHDR') then
              ILEN = MLNKH2B(JLOOP+1) - MLNKH2B(JLOOP)
              ROBSU(JLOOP, MLNK_RESAT2RESAT_AK(1)) = 0
 !             ROBSU(JLOOP, MLNK_RESAT2RESAT_AK(2)) =  <LEAVE UNCHANGED> !!
+          ENDDO
+          CALL dealloc_hdr2body()
+       endif
+    else if (cla == 'obsort_scatt') then
+       ! Note: SATHDR now contains the result of the query 'obsort_hdr2scatt_body'
+       ! Also: Safeguard against the possibility that obsort_hdr2scatt_body.sql will NEVER be executed
+       LLsafe = associated(SATHDR)
+       LLsafe = LLsafe .and. (MLNK_SCATT2SCATT_BODY(1) /= UNDEFDB_actual)
+       LLsafe = LLsafe .and. (MLNK_SCATT2SCATT_BODY(2) /= UNDEFDB_actual)
+       if (LLsafe) then
+          CALL alloc_hdr2body(NROWS_ROBSU, NROWS_SATHDR)
+          DO JLOOP=1,NROWS_ROBSU
+             ILEN = MLNKH2B(JLOOP+1) - MLNKH2B(JLOOP)
+             ROBSU(JLOOP, MLNK_SCATT2SCATT_BODY(1)) = 0
+             ROBSU(JLOOP, MLNK_SCATT2SCATT_BODY(2)) = ILEN ! Note: Here we do NOT have <LEAVE UNCHANGED> !!
           ENDDO
           CALL dealloc_hdr2body()
        endif

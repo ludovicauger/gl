@@ -17,10 +17,10 @@ SUBROUTINE SUJQCOR(klev,ksmax,PCOV,PVCORIN,PVCOR,PHCOR,cdvar)
 !       definite.
 ! ------------------------------------------------------------------
 
-USE PARKIND1, ONLY: JPIM, JPRB
-USE YOMHOOK , ONLY: LHOOK, DR_HOOK
-USE YOMLAP  , ONLY: RCAPDI
-USE YOMLUN  , ONLY: NULOUT   ,NULERR
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMLAP   , ONLY : YRLAP
+USE YOMLUN   , ONLY : NULOUT, NULERR
 
 ! ------------------------------------------------------------------
 
@@ -166,7 +166,7 @@ IF (PRESENT(cdvar)) THEN
   WRITE(NULOUT,*)' Diagnostics of the horizontal correlations :'
   ZSPLSC(:)=0.0
   DO jn=0,ksmax
-    zz=RCAPDI(jn)*REAL(2*jn+1,JPRB)
+    zz=YRLAP%RLAPDI(jn)*REAL(2*jn+1,JPRB)
     DO jl=1,klev
       ZSPLSC(jl)=ZSPLSC(jl)+zz/(PHCOR(jl,jn)**2)  
     ENDDO

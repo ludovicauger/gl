@@ -24,13 +24,15 @@ SUBROUTINE JBVCOORD_INTERPOLATE_AD (CDCONF,KNUMB,KSTGLO,PGP3JB,PGP2JB)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        E.Holm        20-Oct-2005 Introduce PGP3JB and PGP2JB
+!        M.Fisher      15-Feb-2013 CVA_DATA
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG, NPROMA
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMJG    , ONLY : JB_STRUCT
-USE YOMCVA   , ONLY : NVA3D, NVA2D
+USE YOMCVA   , ONLY : CVA_DATA
 
 !     ------------------------------------------------------------------
 
@@ -39,8 +41,8 @@ IMPLICIT NONE
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGP3JB(NPROMA,NFLEVG,NVA3D)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGP2JB(NPROMA,NVA2D)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGP3JB(NPROMA,NFLEVG,CVA_DATA%NVA3D)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGP2JB(NPROMA,CVA_DATA%NVA2D)
 
 !     ------------------------------------------------------------------
 
@@ -78,7 +80,7 @@ CALL SC2RDG(JB_STRUCT%JB_DATA%GPBUF_JBVCOORD,KSTGLO,ISTC,IENDC,Z_LEVEL)
 
 !       Interpolate all fields in PGP3JB
 
-DO JFLD = 1, NVA3D
+DO JFLD = 1, CVA_DATA%NVA3D
   CALL TE_INTERP_AD (ZINTER,PGP3JB(:,:,JFLD))
   PGP3JB(:,:,JFLD)=ZINTER(:,:)
 ENDDO

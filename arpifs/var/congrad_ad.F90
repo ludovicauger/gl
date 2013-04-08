@@ -11,11 +11,12 @@ SUBROUTINE CONGRAD_AD(YDSENS,kmaxit,kiter,pwork,YDCGLWK)
 !     Modifications.
 !     --------------
 !       Original : 08-02-22
+!       M.Fisher 15-Feb-2013 SCALP_STRUCT
 ! ---------------------------------------------------------------------
 
 USE PARKIND1,ONLY: JPRB, JPIM
 USE YOMHOOK, ONLY: LHOOK, DR_HOOK
-USE YOMCVA , ONLY: YSCALPSQRT, YRSCALPSQRT
+USE YOMCVA , ONLY: SCALP_STRUCT
 USE YOMVAR , ONLY: LMPCGL
 USE CONTROL_VECTORS
 
@@ -37,7 +38,7 @@ IF (LHOOK) CALL DR_HOOK('CONGRAD_AD',0,ZHOOK_HANDLE)
 
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
 DO jj=1,YDSENS%nsizel
-  YDSENS%data(jj) = YDSENS%data(jj)*YSCALPSQRT%data(jj)
+  YDSENS%data(jj) = YDSENS%data(jj)*SCALP_STRUCT%YSCALPSQRT%data(jj)
 ENDDO
 !$OMP END PARALLEL DO
 
@@ -69,7 +70,7 @@ if (LMPCGL) call precond(YDSENS,-2)
 
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
 DO jj=1,YDSENS%nsizel
-  YDSENS%data(jj) = YDSENS%data(jj)*YRSCALPSQRT%data(jj)
+  YDSENS%data(jj) = YDSENS%data(jj)*SCALP_STRUCT%YRSCALPSQRT%data(jj)
 ENDDO
 !$OMP END PARALLEL DO
 

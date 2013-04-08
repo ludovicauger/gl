@@ -22,6 +22,8 @@
 #                         ../Systemsettings now                               #
 # 06-Oct-2008 J. de Kloe  corrected some syntax errors                        #
 # 19-Apr-2010 Krzeminski  use "ibm_power4" architecture on hpc                #
+# 07-Aug-2012 J. de Kloe  synchronised partly with version in KNMI            #
+#                         scatterometry software (genscat)                    #
 #-----------------------------------------------------------------------------#
 
 . ../Systemsettings
@@ -38,13 +40,14 @@ fi
 archivefile=${bufrpackagename}".tar"
 tarzippedfile=${archivefile}".gz"
 
+echo "Script $0 for installing BUFR library started."
+echo "---"
 echo "Settings:"
 echo "bufrpackagename = ${bufrpackagename}"
 echo "bufrlibdir      = ${bufrlibdir}"
 echo "archivefile     = ${archivefile}"
 echo "tarzippedfile   = ${tarzippedfile}"
 echo "---"
-echo "Script $0 for installing BUFR library started."
 echo "Checking for file: ${archivefile}"
 if test -s ${archivefile} ; then
   echo "-- found"
@@ -64,10 +67,12 @@ else
     echo "**"
     exit 1
   fi
-#-----------------------------------------------------------------------------#
-# Uzip the tar archive.                                                       #
-#-----------------------------------------------------------------------------#
-  echo "Uzipping file: "${tarzippedfile}
+
+  #---------------------------------------------------------------------------#
+  # Unzip the tar archive                                                     #
+  #---------------------------------------------------------------------------#
+
+  echo "Unzipping file: "${tarzippedfile}
 
   \cp -f  ${tarzippedfile} tmp.${tarzippedfile}
   chmod u+w tmp.${tarzippedfile}
@@ -83,17 +88,23 @@ ${TAR_EXE} xvf ${archivefile}
 \rm -f ${archivefile}
 
 #-----------------------------------------------------------------------------#
+# Remove directory containing unused conversion software.                     #
+#-----------------------------------------------------------------------------#
+find ${bufrlibdir} -type d -exec chmod a+x {} \;
+\rm -rf ${bufrlibdir}/synop2bufr
+
+#-----------------------------------------------------------------------------#
 # Find operating system. The tr command converts to uppercase (translate).    #
 #-----------------------------------------------------------------------------#
 OSNAME=`uname | tr '[a-z]' '[A-Z]' | tr -d " "`
-echo "operating system seems to be: $OSNAME"
+echo "Operating system seems to be: $OSNAME"
 
 #-----------------------------------------------------------------------------#
 # Make a configuration file for the compiler on Linux.                        #
 # Change dir to BUFR library directory.                                       #
 #-----------------------------------------------------------------------------#
 case $OSNAME in
-LINUX | CYGWIN* | MINGW*)
+LINUX | CYGWIN* )
   ./Set_config.linux_compiler
   \cp -f config.linux_compiler ${bufrlibdir}/config/
   ;;
@@ -121,8 +132,8 @@ cd ${bufrlibdir}
 # Compile the BUFR library source code.                                       #
 #-----------------------------------------------------------------------------#
 case $OSNAME in
-LINUX | CYGWIN* | MINGW*)
-  # make ARCH=linux CNAME=_compiler 
+LINUX | CYGWIN* )
+  # make ARCH=linux CNAME=_compiler R64="" A64=""
   # Changed into:
   ARCH="linux"
   CNAME="_compiler"
@@ -132,7 +143,7 @@ LINUX | CYGWIN* | MINGW*)
   ;;
 OSF1)
 #-----------------------------------------------------------------------------#
-# cxx compiler not available at KNMI, so use cc.                              #
+# cxx compiler not available at KNMI Alpha systems, so use cc.                #
 # Remove flag '-convert big_endian'.                                          #
 #-----------------------------------------------------------------------------#
   cat config/config.decalpha | sed 's/cxx/cc/g' | \
@@ -159,6 +170,12 @@ IRIX64)
   A64=""
   ;;
 SUNOS)
+  #----------------------------------------------------------------------------#
+  # Apply optimisation on SUN with -fast flag.                                 #
+  #----------------------------------------------------------------------------#
+  \mv -f config/config.sun4 config/config.sun4.orig
+  cat config/config.sun4.orig | sed 's/ftrap=%none$/ftrap=%none -fast/g' \
+     > config/config.sun4
   ARCH="sun4"
   CNAME=""
   R64="" 
@@ -223,17 +240,16 @@ echo A64=${A64}     >> ${savefile}
 
 testfile=libbufr.a
 
-echo "checking for file: ${bufrlibdir}/${testfile}"
+echo "Checking for file: ${bufrlibdir}/${testfile}"
 
 if test -s ${bufrlibdir}/${testfile} ; then
-  echo "found"
-  echo "copying the library ..."
+  echo "Copying the library"
 
   rm -f ./${testfile}
   cp ${bufrlibdir}/${testfile} ./
   
   echo ""
-  echo "the new BUFR library is now available in:"
+  echo "The new BUFR library is now available in:"
   echo ${this_PWD}/${testfile}
 else
   echo "Not found"
@@ -241,7 +257,7 @@ else
 fi
 
 echo ""
-echo "script $0 ended succesfull"
+echo "Script $0 ended succesfull"
 #-----------------------------------------------------------------------------#
 # End of this script.                                                         #
 #-----------------------------------------------------------------------------#

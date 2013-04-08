@@ -67,16 +67,13 @@ SUBROUTINE CPUTQY ( KPROMA, KST, KPROF, KFLEV, PDT, KPGFL, &
 !      26/04/10 Modification par Y.Bouteloup (Only one call to cputqy in mf_phys)
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : LSLAG    ,LTWOTL
-USE YOMDIM   , ONLY : NFLSA
-USE YOMCST   , ONLY : RG       ,RCPD     ,RCPV     ,RCW      ,RCS
-USE YOMPHY   , ONLY : LCONDWT  ,LPROCLD, LECT      ,&
- & LPTKE     ,L3MT   ,LSTRAPRO
-USE YOM_YGFL , ONLY : YGFL     , YGFLC, YQ      , YL      , YI      ,&
- & YS        ,YR      ,YTKE    
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : LSLAG, LTWOTL
+USE YOMDIMV  , ONLY : NFLSA
+USE YOMCST   , ONLY : RG, RCPD, RCPV, RCW, RCS
+USE YOMPHY   , ONLY : LCONDWT, LPROCLD, LECT, LPTKE, L3MT, LSTRAPRO
+USE YOM_YGFL , ONLY : YGFL, YGFLC, YQ, YL, YI, YS, YR, YTKE    
 USE YOMSC2   , ONLY : NFLDSLB1
 USE YOMGMV   , ONLY : YT1
  

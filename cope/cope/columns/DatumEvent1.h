@@ -1,0 +1,55 @@
+/// @file   DatumEvent1.h
+/// @author Tomas Kral, ECMWF, 2011
+
+#ifndef cope_columns_DatumEvent1_H
+#define cope_columns_DatumEvent1_H
+
+namespace cope {
+
+/// Describes @c datum_event1 column. 
+/// @ingroup columns
+
+class DatumEvent1
+{
+public:
+    enum Flag
+    {
+        MISSING_VERTICAL_COORDINATE = 0x00000001,
+        MISSING_OBSERVED_VALUE = 0x00000002,
+        MISSING_FIRST_GUESS_VALUE = 0x00000004,
+        REJECTED_DUE_TO_RDB_FLAG = 0x00000008,
+        ACTIVATED_DUE_TO_RDB_FLAG = 0x00000010,
+        ACTIVATED_BY_WHITELIST = 0x00000020,
+        BAD_REPORTING_PRACTICE = 0x00000040,
+        VERTICAL_POSITION_OUT_OF_RANGE = 0x00000080,
+        REFERENCE_LEVEL_POSITION_OUT_OF_RANGE = 0x00000100,
+        TOO_BIG_FIRST_GUESS_DEPARTURE = 0x00000200,
+        TOO_BIG_DEPARTURE_IN_ASSIMILATION = 0x00000400,
+        TOO_BIG_OBSERVATION_ERROR = 0x00000800,
+        REDUNDANT_DATUM = 0x00001000,
+        REDUNDANT_LEVEL = 0x00002000,
+        REPORT_OVER_LAND = 0x00004000,
+        REPORT_OVER_SEA = 0x00008000,
+        NOT_AN_ANALYSIS_VARIABLE = 0x00010000,
+        DUPLICATED_DATUM_OR_LEVEL = 0x00020000,
+        TOO_MANY_SURFACE_DATA_OR_LEVELS = 0x00040000,
+        MULTI_LEVEL_CHECK = 0x00080000,
+        LEVEL_SELECTION = 0x00100000,
+        VERTICAL_CONSISTENCY_CHECK = 0x00200000,
+        VERTICAL_COORDINATE_CHANGED_FROM_Z_TO_P = 0x00400000,
+        DATUM_REJECTED_THROUGH_THE_NAMELIST = 0x00800000,
+        COMBINED_FLAGGING = 0x01000000,
+        DATUM_REJECTED_DUE_TO_REJECTED_REPORT = 0x02000000,
+        VARIATIONAL_QC_PERFORMED = 0x04000000,
+        OBS_ERROR_INCREASED = 0x08000000,
+        CLOUD_CONTAMINATION = 0x10000000,
+        RAIN_CONTAMINATION = 0x20000000,
+    };
+
+    /// Returns the column name.
+    static const char* columnName() { return "datum_event1"; }
+};
+
+} // namespace cope
+
+#endif // cope_columns_DatumEvent1_H

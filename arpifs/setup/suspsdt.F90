@@ -81,8 +81,8 @@ REAL(KIND=JPRB)    :: ZGAMMAN, ZPHI,  ZCONSTF0
 REAL(KIND=JPRB)    :: ZDSIGMA_M3, ZDPRESS_M3
 
 #include "abor1.intfb.h"
-#include "fcttim.h"
-#include "namspsdt.h"
+#include "fcttim.func.h"
+#include "namspsdt.nam.h"
 #include "posnam.intfb.h"
 #include "setran.intfb.h"
 #include "read_spec_grib.intfb.h"

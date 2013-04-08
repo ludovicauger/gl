@@ -30,6 +30,7 @@ program Test_Screening_L1B_Data
   !    01-Dec-2011  J. de Kloe  adapted to workingdata changes
   !    26-Jan-2012  J. de Kloe  adapted to workingdata changes
   !    08-Mar-2012  J. de Kloe  adapted to l2b_pcd changes
+  !    14-Nov-2012  J. de Kloe  remove unused use imports
   !
   !  #]
   !  #[ Modules used
@@ -51,7 +52,7 @@ program Test_Screening_L1B_Data
 
   USE ReadL1Bdata, only: ReadL1Bfile, InitReadL1BfileModule
   USE screening_l1b_data, only: screen_l1b_data
-  USE EE_CFI_DataTypes, only: IntAus, IntAul
+  USE EE_CFI_DataTypes, only: IntAus !, IntAul
   USE ErrorHandler, only: no_error, error_cmdline_options, &
                           error_reading_file
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus

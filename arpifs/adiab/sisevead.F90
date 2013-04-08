@@ -50,11 +50,10 @@ SUBROUTINE SISEVEAD(KLEV,KLON,PV1,PV2,KNLON)
 !        K. Yessad (Sep 2008): update comments + cleanings.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG
-USE YOMDYN   , ONLY : SILNPR   ,SIDELP
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDYN   , ONLY : SILNPR, SIDELP
 
 !     ------------------------------------------------------------------
 

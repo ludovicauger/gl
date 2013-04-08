@@ -15,18 +15,20 @@ MODULE TRAJ_PHYSICS_MOD
 !        Y. Tremolet: 10-10-03 fix problem with first time step.
 !        M.Hamrud      10-Mar-2004 Fix bug with traj_zero
 !        Y.Tremolet    18-Mar-2004 Add lprttraj option for diagnostics
+!        A. Inness     06-Feb-2013 Add CHEM fields
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMLUN , ONLY: NULOUT
-USE YOMDIM , ONLY: NPROMA, NGPBLKS, NFLEVG
-USE YOMDPHY, ONLY: NTILES
-USE SURFACE_FIELDS_MIX  , ONLY : YSP_SBD
-USE YOMCT0 , ONLY: LIFSTRAJ, NSTART
-USE YOMTRAJ, ONLY: NSTEPTRAJ, NTRAJP, MSTEPTRAJW, MSTEPTRAJR, &
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMLUN   , ONLY : NULOUT
+USE YOMDIM   , ONLY : NPROMA, NGPBLKS
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDPHY  , ONLY : NTILES
+USE YOMCT0   , ONLY : LIFSTRAJ, NSTART
+USE YOMTRAJ  , ONLY : NSTEPTRAJ, NTRAJP, MSTEPTRAJW, MSTEPTRAJR, &
  & TRAJ_PHYS, TRAJ_ZERO, LPRTTRAJ
-USE YOM_YGFL , ONLY : YGFL, NGHG, YGHG, NGRG, YGRG, NAERO, YAERO, YLRCH4
+USE YOM_YGFL , ONLY : YGFL, NGHG, YGHG, NGRG, YGRG, NAERO, YAERO, YLRCH4, YCHEM,NCHEM
+USE SURFACE_FIELDS_MIX , ONLY : YSP_SBD
 
 IMPLICIT NONE
 
@@ -45,7 +47,7 @@ SUBROUTINE ALLOCATE_TRAJ_PHYS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('TRAJ_PHYSICS_MOD:ALLOCATE_TRAJ_PHYS',0,ZHOOK_HANDLE)
 NTRAJP=9*NFLEVG+2*(NFLEVG+1)+3*YSP_SBD%NLEVS+5*NTILES+11+2*NGHG*NFLEVG+2*NGRG*NFLEVG+ &
-     & 2*NAERO*NFLEVG
+     & 2*NAERO*NFLEVG + 2*NCHEM*NFLEVG
 IF(NGHG > 0 .AND. YLRCH4%LGP) NTRAJP=NTRAJP+NFLEVG !Methane loss rate
 
 
@@ -220,6 +222,18 @@ IF (istep>0) THEN
     DO jf=1,NFLEVG
       jj=jj+1
       TRAJ_PHYS(ksta:kend,jj,kblk,istep)=PTEGFL5(ksta:kend,jf,YAERO(JGFL)%MP1)
+    ENDDO
+  ENDDO
+  DO JGFL=1,NCHEM
+    DO jf=1,NFLEVG
+      jj=jj+1
+      TRAJ_PHYS(ksta:kend,jj,kblk,istep)=PGFLT95(ksta:kend,jf,YCHEM(JGFL)%MP9_PH)
+    ENDDO
+  ENDDO
+  DO JGFL=1,NCHEM
+    DO jf=1,NFLEVG
+      jj=jj+1
+      TRAJ_PHYS(ksta:kend,jj,kblk,istep)=PTEGFL5(ksta:kend,jf,YCHEM(JGFL)%MP1)
     ENDDO
   ENDDO
 
@@ -447,6 +461,18 @@ IF ((kstep==nstart).AND.(MSTEPTRAJW(nstart+1)<0)) THEN
       PTEGFL5 (ksta:kend,jf,YAERO(JGFL)%MP1)=TRAJ_ZERO(ksta:kend,jj,kblk)
     ENDDO
   ENDDO
+  DO JGFL=1,NCHEM
+    DO jf=1,NFLEVG
+      jj=jj+1
+      PGFLT95 (ksta:kend,jf,YCHEM(JGFL)%MP9_PH)=TRAJ_ZERO(ksta:kend,jj,kblk)
+    ENDDO
+  ENDDO
+  DO JGFL=1,NCHEM
+    DO jf=1,NFLEVG
+      jj=jj+1
+      PTEGFL5 (ksta:kend,jf,YCHEM(JGFL)%MP1)=TRAJ_ZERO(ksta:kend,jj,kblk)
+    ENDDO
+  ENDDO
 
 !       2.      SOIL 3D FIELDS
   DO jf=1,YSP_SBD%NLEVS
@@ -595,6 +621,18 @@ ELSE
     DO jf=1,NFLEVG
       jj=jj+1
       PTEGFL5 (ksta:kend,jf,YAERO(JGFL)%MP1)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
+    ENDDO
+  ENDDO
+  DO JGFL=1,NCHEM
+    DO jf=1,NFLEVG
+      jj=jj+1
+      PGFLT95 (ksta:kend,jf,YCHEM(JGFL)%MP9_PH)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
+    ENDDO
+  ENDDO
+  DO JGFL=1,NCHEM
+    DO jf=1,NFLEVG
+      jj=jj+1
+      PTEGFL5 (ksta:kend,jf,YCHEM(JGFL)%MP1)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
     ENDDO
   ENDDO
 

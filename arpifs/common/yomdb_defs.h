@@ -220,6 +220,8 @@
 #define MLNK_ALLSKY2ALLSKY_BODY o_(it)%mlnk_allsky2allsky_body
 #define MLNK_HDR2GBRAD o_(it)%mlnk_hdr2gbrad
 #define MLNK_GBRAD2GBRAD_BODY o_(it)%mlnk_gbrad2gbrad_body
+#define MLNK_HDR2RAINGG o_(it)%mlnk_hdr2raingg
+#define MLNK_RAINGG2RAINGG_BODY o_(it)%mlnk_raingg2raingg_body
 #define MLNK_HDR2AUXILIARY o_(it)%mlnk_hdr2auxiliary
 #define MLNK_AUXILIARY2AUXILIARY_BODY o_(it)%mlnk_auxiliary2auxiliary_body
 #define MLNK_RADIANCE2CLOUD_SINK o_(it)%mlnk_radiance2cloud_sink
@@ -537,7 +539,7 @@
 !*** New entry to errstat table for extended GEMS resat bufr by A. Dethof [05/03/2007]
 #define MDB_RETRSOURCE_AT_RESAT  o_(it)%mdb_retrsource_at_resat
 !*** New entry to hdr table for extended GEMS resat bufr by A. Dethof [05/03/2007]
-#define MDBOERAK  o_(it)%mdb_obs_ak_error_at_errstat
+#define MDB_OBS_AK_ERROR_AT_ERRSTAT  o_(it)%mdb_obs_ak_error_at_errstat
 !*** New entry to resat table for Sciamachy CH4 correction factor by R. Engelen [11/02/2008]
 #define  MDB_CH4COR_AT_RESAT  o_(it)%mdb_ch4cor_at_resat
 !*** New @atovs_body entries proposed by Fatima Karbou [16/04/2007]
@@ -623,11 +625,14 @@
 #define MDB_DATUM_TBFLAG         o_(it)%mdb_datum_tbflag
 #define MDB_TBCLEAR              o_(it)%mdb_tbclear
 
-!*** New entries for radar rain rate
+!*** New entries for radar rain rate and rain gauges
 #define MDB_REPORT_RRFLAG        o_(it)%mdb_report_rrflag
 #define MDB_RRVALUE              o_(it)%mdb_rrvalue
 #define MDB_RRVALUETL            o_(it)%mdb_rrvaluetl
 #define MDB_RRVALUEAD            o_(it)%mdb_rrvaluead
+
+!*** New entries for rain gauges
+#define MDB_WDEFF_BCORR          o_(it)%mdb_wdeff_bcorr
 
 !*AF modsurf table
 #define MDB_ALBEDO               o_(it)%mdb_albedo

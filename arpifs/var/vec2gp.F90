@@ -54,22 +54,24 @@ subroutine vec2gp (cdconf,knumb,kstglo,&
 !    M.Hamrud      01-Oct-2003 CY28 Cleaning
 !    M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !    G. Desroziers 16-Mar-2006 No computation for surface variables if LECMWF=.F.
-!    A. Dethof     17-Nov-2008 LOGNOX JB
 !    H.Varella : 2010-04-20 Divergence included
 !    N. Bormann    08-Mar-2011 RTTOV-10 
 !    J Hague       02-May-2012 Updated for new_gom 
+!    A. Inness     24-Jan-2013 Add CHEM fields     
+
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG, NPROMA
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMCT0   , ONLY : LECMWF
 USE YOMVAR   , ONLY : NOANEF, LBGOBS  
 USE YOMANEB  , ONLY : NANEBU, NANEBV, NANEBZ, NANEBR ,&
  & NANEBQ,   NANEBT,   NANEBDIV, NANEBVO, NANEBSP, ANEBUF   ,&
  & NANEBRAD, NANEBTCW, NANEBO3,  NANEBTO3, &
  & NANEBRH2, NANEBU10, NANEBV10, NANEBT2, NANERADS, &
- & NANERADL, NANEBGHG, NANEBGRG, NANEBAERO
+ & NANERADL, NANEBGHG, NANEBGRG, NANEBAERO, NANEBCHEM
 USE SURFACE_FIELDS_MIX , ONLY :  &
  & YSP_SBD, YSP_SB, YSP_SGD, YSP_SG, &
  & YSP_RRD, YSP_RR, YSD_VFD, YSD_VF
@@ -79,7 +81,8 @@ USE GOM_MOD  , ONLY : TYPE_GOM
 USE TRAJECTORY_MOD, ONLY: GET_TRAJ_SFC
 USE YOMJG    , ONLY : JB_STRUCT
 USE YOMGRIB  , ONLY : NGRBO3, NGRBGHG, NGRBGRG, NGRBAERLG, NGRBAERSM
-USE YOM_YGFL , ONLY : YGFL, JPGHG, NGHG, JPGRG, NGRG, YGHG, NAERO
+USE YOM_YGFL , ONLY : YGFL, JPGHG, NGHG, JPGRG, NGRG, YGHG, NAERO,&
+ & JPCHEM, NCHEM_ASSIM, YCHEM
 
 !-----------------------------------------------------------------------
 
@@ -115,6 +118,7 @@ TYPE(TYPE_GOM) ,INTENT(INOUT) ::  YDGOM5
 REAL(KIND=JPRB), DIMENSION(NPROMA,NFLEVG)  ::ZUPP,ZVPP,ZTPP,ZRPP,ZQPP,ZZPP,ZO3PP
 REAL(KIND=JPRB), DIMENSION(NPROMA,NFLEVG,MAX(1,NGHG))  ::ZGHGPP
 REAL(KIND=JPRB), DIMENSION(NPROMA,NFLEVG,MAX(1,NGRG))  ::ZGRGPP
+REAL(KIND=JPRB), DIMENSION(NPROMA,NFLEVG,MAX(1,NCHEM_ASSIM))  ::ZCHEMPP
 REAL(KIND=JPRB), DIMENSION(NPROMA,NFLEVG,MAX(1,JB_STRUCT%JB_DATA%NAEROCV)) ::ZAEROPP
 REAL(KIND=JPRB), DIMENSION(NPROMA)         ::ZTCW,ZRH2M,ZU10M,ZV10M,ZT2M,ZTO3,ZCI,ZVEG
 REAL(KIND=JPRB), DIMENSION(NPROMA,NANERADS) :: ZRADM
@@ -147,13 +151,14 @@ TYPE TYPE_ZANEGEMS
 END TYPE TYPE_ZANEGEMS
 TYPE(TYPE_ZANEGEMS) :: ylaneghg(nghg)
 TYPE(TYPE_ZANEGEMS) :: ylanegrg(ngrg)
+TYPE(TYPE_ZANEGEMS) :: ylanechem(nchem_assim)
 TYPE(TYPE_ZANEGEMS) :: ylaneaero(JB_STRUCT%JB_DATA%naerocv)
 
 INTEGER(KIND=JPIM) :: ist,iend,istc,iendc,ILEN,ISOBT,INRCH &
  & ,jlev,jrof,jch,iblk  
 REAL(KIND=JPRB) :: zsign,ZRTFREEZSICE,ZRVCOV(0:NVTYPES)
 LOGICAL :: LLO3JB
-INTEGER(KIND=JPIM) :: JGHG, IGHG, JGRG, IGRG, IAERO
+INTEGER(KIND=JPIM) :: JGHG, IGHG, JGRG, IGRG, IAERO, JCHEM, ICHEM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
@@ -161,6 +166,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTERFACE
 #include "surf_inq.h"
 END INTERFACE
+#include "abor1.intfb.h"
 #include "bgobs.intfb.h"
 #include "sc2rdg.intfb.h"
 #include "sc2wrg.intfb.h"
@@ -210,6 +216,19 @@ IF(NGRG > 0) THEN
       ylanegrg(IGRG)%zane => zane(:,NANEBGRG(IGRG)+1 : NANEBGRG(IGRG)+NFLEVG)
     ENDIF
   ENDDO
+ENDIF
+
+IF(NCHEM_ASSIM > 0) THEN
+  ICHEM=0
+  DO JCHEM=1,JPCHEM
+    IF(ANY(JB_STRUCT%SPJB_VARS_INFO(:)%IGRIBCODE==YCHEM(JCHEM)%IGRBCODE .AND. YCHEM(JCHEM)%LASSIM)) THEN
+      ICHEM=ICHEM+1
+      ylanechem(ICHEM)%zane => zane(:,NANEBCHEM(ICHEM)+1 : NANEBCHEM(ICHEM)+NFLEVG)
+    ENDIF
+  ENDDO
+  IF(ICHEM /= NCHEM_ASSIM) THEN
+    CALL ABOR1 ('VEC2GP: Wrong number of CHEM fields, ICHEM/=NCHEM_ASSIM')
+  ENDIF
 ENDIF
 
 IF(JB_STRUCT%JB_DATA%NAEROCV > 0) THEN
@@ -287,7 +306,7 @@ IF(LBGOBS) THEN
    & PQ5(ist,1),PO35(ist,1),PGFL5(ist,1,1),PSP5(ist),&
    & ZUPP(ist,1),ZVPP(ist,1),ZTPP(ist,1),&
    & ZRPP(ist,1),ZQPP(ist,1),ZO3PP(ist,1),ZGHGPP(ist,1,1),ZGRGPP(ist,1,1),ZAEROPP(ist,1,1),&
-   & ZRADM(ist,1),ZZPP(ist,1),ZTCW(ist),ZTO3(ist),&
+   & ZCHEMPP(ist,1,1),ZRADM(ist,1),ZZPP(ist,1),ZTCW(ist),ZTO3(ist),&
    & ZRH2M(ist),ZU10M(ist),ZV10M(ist),ZT2M(ist),YDGOM,YDGOM5)
 ELSE
 !--- calculate linearized geopotential
@@ -307,6 +326,9 @@ ELSE
       ENDDO
       DO IGRG=1,NGRG
         ZGRGPP(jrof,jlev,IGRG)=0.0 !std  NEEDS PROPER VALUES
+      ENDDO
+      DO ICHEM=1,NCHEM_ASSIM
+        ZCHEMPP(jrof,jlev,ICHEM)=0.0 !std  NEEDS PROPER VALUES
       ENDDO
     enddo
   enddo
@@ -331,6 +353,9 @@ do jlev=1,NFLEVG
     ENDDO
     DO IGRG=1,NGRG
       ylanegrg(igrg)%zane(jrof,jlev) = ylanegrg(igrg)%zane(jrof,jlev)+zsign*ZGRGPP(jrof,jlev,IGRG)**2
+    ENDDO
+    DO ICHEM=1,NCHEM_ASSIM
+      ylanechem(ichem)%zane(jrof,jlev) = ylanechem(ichem)%zane(jrof,jlev)+zsign*ZCHEMPP(jrof,jlev,ICHEM)**2
     ENDDO
     DO IAERO=1,JB_STRUCT%JB_DATA%NAEROCV
       ylaneaero(iaero)%zane(jrof,jlev) = ylaneaero(iaero)%zane(jrof,jlev)+zsign*ZAEROPP(jrof,jlev,IAERO)**2

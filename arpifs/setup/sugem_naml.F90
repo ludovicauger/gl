@@ -51,7 +51,7 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMARG   , ONLY : NULOEN   ,NARGS    ,NUHTYP   ,NUSTTYP  ,&
  & USTRET   ,UMUCEN   ,ULOCEN  
 USE YOMDIM   , ONLY : NDGLG    ,NDGSUR   ,NDGSAG   ,&
- & NDGENG   ,NDLON    ,NSMAX    ,NCMAX    ,NTMAX  
+ & NDGENG   ,NDLON    ,NSMAX    ,NCMAX
 USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,NHTYP    ,&
  & REFLCAPE ,REFLKUO  ,REFLRHC  ,&
  & RMUCEN   ,RLOCEN   ,RSTRET   ,RNLGINC  
@@ -66,7 +66,7 @@ IMPLICIT NONE
 
 !     ------------------------------------------------------------------
 
-#include "namgem.h"
+#include "namgem.nam.h"
 
 !     ------------------------------------------------------------------
 
@@ -185,14 +185,12 @@ IF ((RSTRET-1.0_JPRB) < -1.E-14_JPRB) THEN
   CALL ABOR1( ' SUGEM_NAML: RSTRET < 1. NOT ALLOWED, CHANGE THE POLE !')  
 ENDIF
 
-! Checkings on NTMAX and NCMAX.
+! Checkings on NCMAX.
 IF (ABS(RSTRET-1.0_JPRB) < 1.E-14_JPRB) THEN
   ! No stretching
-  IF (NTMAX /= NSMAX) CALL ABOR1(' SUGEM_NAML: IF NO STRETCHING NTMAX=NSMAX !')
   IF (NCMAX /= NSMAX) CALL ABOR1(' SUGEM_NAML: IF NO STRETCHING NCMAX=NSMAX !')
 ELSE
   ! Stretching
-  IF (NTMAX<NSMAX .OR. NTMAX>NSMAX+10) CALL ABOR1(' SUGEM_NAML: CHECK NTMAX !')
   IF (NCMAX<NSMAX) CALL ABOR1(' SUGEM_NAML: CHECK NCMAX !')
 ENDIF
 

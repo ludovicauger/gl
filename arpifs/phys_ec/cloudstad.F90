@@ -265,7 +265,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cuadjtqsad.intfb.h"
 
 !     ------------------------------------------------------------------
-#include "fcttre.h"
+#include "fcttre.func.h"
 !     ------------------------------------------------------------------
 
 !*         1.     SET-UP INPUT QUANTITIES

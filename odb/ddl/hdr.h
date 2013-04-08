@@ -66,6 +66,7 @@ CREATE TABLE hdr AS (
   ensemble               @LINK,             // one enkf or enda table per ensemble
 
   gbrad                  @LINK,             // ground-based radar
+  raingg                 @LINK,             // rain gauges
 
  // for subwindows
   window_offset          pk1int,  // use for subwindows to identify the subwindow 

@@ -63,11 +63,10 @@ SUBROUTINE GPXYBAD(KPROMA,KSTART,KPROF,KFLEV,PVDELB,PVC,&
 !      Modified : 10-Apr-2006 by K. YESSAD: PRTGR and PALPH also for LVERTFE=T
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDYNA  , ONLY : NDLNPR
-USE YOMGEM   , ONLY : YRVAB
+USE YOMVERT  , ONLY : YRVAB
 USE YOMCVER  , ONLY : LVERTFE
 
 !     ------------------------------------------------------------------

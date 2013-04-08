@@ -78,6 +78,7 @@ module L2BC_SPH
   !   16-Mar-2012 J. de Kloe  added Mie/Rayleigh grouping DSD's
   !   20-Mar-2012 J. de Kloe  phase out N_Obs_Max_Mie/N_Obs_Max_Rayleigh
   !   18-Apr-2012 J. de Kloe  update to the new CM situation
+  !   27-Nov-2012 J. de Kloe  use uppercase KVT tagnames
   !
   !  #] 
   !  #[ Modules used
@@ -2732,7 +2733,7 @@ contains
     inquire(unit=fileunit,nextrec=begpos)
 
     !  #[ SPH_Descriptor 
-    var_name="Sph_Descriptor"
+    var_name="SPH_DESCRIPTOR"
     var_value=L2BC_SPH%SPH_Descriptor
     max_value_length=maxlen_SPH_Descriptor
     call write_kvt_string(fileunit,var_name,var_value,&
@@ -2747,7 +2748,7 @@ contains
     IF (error_flag .ne. no_error) return
     !  #]
     !  #[ NumMeasurements
-    var_name="NumMeasurements"
+    var_name="NUMMEASUREMENTS"
     var_value=L2BC_SPH%NumMeasurements
     max_value_length=maxlen_IntAus
     call write_kvt_string(fileunit,var_name,var_value,&
@@ -2755,7 +2756,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
     !  #[ NumMieGroups
-    var_name="NumMieGroups"
+    var_name="NUMMIEGROUPS"
     var_value=L2BC_SPH%NumMieGroups
     max_value_length=maxlen_IntAus
     call write_kvt_string(fileunit,var_name,var_value,&
@@ -2763,7 +2764,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
     !  #[ NumRayleighGroups
-    var_name="NumRayleighGroups"
+    var_name="NUMRAYLEIGHGROUPS"
     var_value=L2BC_SPH%NumRayleighGroups
     max_value_length=maxlen_IntAus
     call write_kvt_string(fileunit,var_name,var_value,&
@@ -2771,7 +2772,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
     !  #[ NumMieWindResults
-    var_name="NumMieWindResults"
+    var_name="NUMMIEWINDRESULTS"
     var_value=L2BC_SPH%NumMieWindResults
     max_value_length=maxlen_IntAul
     call write_kvt_string(fileunit,var_name,var_value,&
@@ -2779,7 +2780,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
     !  #[ NumRayleighWindResults
-    var_name="NumRayleighWindResults"
+    var_name="NUMRAYLEIGHWINDRESULTS"
     var_value=L2BC_SPH%NumRayleighWindResults
     max_value_length=maxlen_IntAul
     call write_kvt_string(fileunit,var_name,var_value,&
@@ -2787,7 +2788,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
     !  #[ NumMieProfiles
-    var_name="NumMieProfiles"
+    var_name="NUMMIEPROFILES"
     var_value=L2BC_SPH%NumMieProfiles
     max_value_length=maxlen_IntAus
     call write_kvt_string(fileunit,var_name,var_value,&
@@ -2795,7 +2796,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
     !  #[ NumRayleighProfiles
-    var_name="NumRayleighProfiles"
+    var_name="NUMRAYLEIGHPROFILES"
     var_value=L2BC_SPH%NumRayleighProfiles
     max_value_length=maxlen_IntAus
     call write_kvt_string(fileunit,var_name,var_value,&
@@ -2803,7 +2804,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
     !  #[ NumAMDprofiles
-    var_name="NumAMDprofiles"
+    var_name="NUMAMDPROFILES"
     var_value=L2BC_SPH%NumAMDprofiles
     max_value_length=maxlen_IntAus
     call write_kvt_string(fileunit,var_name,var_value,&
@@ -2811,7 +2812,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
     !  #[ Intersect_Start_Lat
-    var_name="Intersect_Start_Lat"
+    var_name="INTERSECT_START_LAT"
     var_value=L2BC_SPH%Intersect_Start_Lat
     max_value_length=maxlen_IntAl  ! =11
     phys_unit="10-6DegN"
@@ -2821,7 +2822,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
     !  #[ Intersect_Start_Long
-    var_name="Intersect_Start_Long"
+    var_name="INTERSECT_START_LONG"
     var_value=L2BC_SPH%Intersect_Start_Long
     max_value_length=maxlen_IntAl  ! =11
     phys_unit="10-6DegE"
@@ -2831,7 +2832,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
     !  #[ Intersect_Stop_Lat
-    var_name="Intersect_Stop_Lat"
+    var_name="INTERSECT_STOP_LAT"
     var_value=L2BC_SPH%Intersect_Stop_Lat
     max_value_length=maxlen_IntAl  ! =11
     phys_unit="10-6DegN"
@@ -2841,7 +2842,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
     !  #[ Intersect_Stop_Long
-    var_name="Intersect_Stop_Long"
+    var_name="INTERSECT_STOP_LONG"
     var_value=L2BC_SPH%Intersect_Stop_Long
     max_value_length=maxlen_IntAl  ! =11
     phys_unit="10-6DegE"
@@ -2851,7 +2852,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
     !  #[ Sat_Track
-    var_name="Sat_Track"
+    var_name="SAT_TRACK"
     var_value=L2BC_SPH%Sat_Track
     max_value_length=maxlen_FAdo36  ! =11
     phys_unit="deg"
@@ -2867,7 +2868,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
     !  #[ Num_Valid_Clear_Mie_Profiles
-    var_name="Num_Valid_Clear_Mie_Profiles"
+    var_name="NUM_VALID_CLEAR_MIE_PROFILES"
     var_value=L2BC_SPH%Num_Valid_Clear_Mie_Profiles
     max_value_length=maxlen_IntAus
     call write_kvt_string(fileunit,var_name,var_value,&
@@ -2875,7 +2876,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
     !  #[ Num_Valid_Clear_Rayleigh_Prof
-    var_name="Num_Valid_Clear_Rayleigh_Prof"
+    var_name="NUM_VALID_CLEAR_RAYLEIGH_PROF"
     var_value=L2BC_SPH%Num_Valid_Clear_Rayleigh_Prof
     max_value_length=maxlen_IntAus
     call write_kvt_string(fileunit,var_name,var_value,&
@@ -2883,7 +2884,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
     !  #[ Num_Valid_Cloud_Mie_Profiles
-    var_name="Num_Valid_Cloud_Mie_Profiles"
+    var_name="NUM_VALID_CLOUD_MIE_PROFILES"
     var_value=L2BC_SPH%Num_Valid_Cloud_Mie_Profiles
     max_value_length=maxlen_IntAus
     call write_kvt_string(fileunit,var_name,var_value,&
@@ -2891,7 +2892,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
     !  #[ Num_Valid_Cloud_Rayleigh_Prof
-    var_name="Num_Valid_Cloud_Rayleigh_Prof"
+    var_name="NUM_VALID_CLOUD_RAYLEIGH_PROF"
     var_value=L2BC_SPH%Num_Valid_Cloud_Rayleigh_Prof
     max_value_length=maxlen_IntAus
     call write_kvt_string(fileunit,var_name,var_value,&
@@ -2899,7 +2900,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
     !  #[ Num_Invalid_Clear_Mie_Profiles
-    var_name="Num_Invalid_Clear_Mie_Profiles"
+    var_name="NUM_INVALID_CLEAR_MIE_PROFILES"
     var_value=L2BC_SPH%Num_Invalid_Clear_Mie_Profiles
     max_value_length=maxlen_IntAus
     call write_kvt_string(fileunit,var_name,var_value,&
@@ -2907,7 +2908,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
     !  #[ Num_Invalid_Clear_Rayleigh_Prof
-    var_name="Num_Invalid_Clear_Rayleigh_Prof"
+    var_name="NUM_INVALID_CLEAR_RAYLEIGH_PROF"
     var_value=L2BC_SPH%Num_Invalid_Clear_Rayleigh_Prof
     max_value_length=maxlen_IntAus
     call write_kvt_string(fileunit,var_name,var_value,&
@@ -2915,7 +2916,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
     !  #[ Num_Invalid_Cloud_Mie_Profiles
-    var_name="Num_Invalid_Cloud_Mie_Profiles"
+    var_name="NUM_INVALID_CLOUD_MIE_PROFILES"
     var_value=L2BC_SPH%Num_Invalid_Cloud_Mie_Profiles
     max_value_length=maxlen_IntAus
     call write_kvt_string(fileunit,var_name,var_value,&
@@ -2923,7 +2924,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
     !  #[ Num_Invalid_Cloud_Rayleigh_Prof
-    var_name="Num_Invalid_Cloud_Rayleigh_Prof"
+    var_name="NUM_INVALID_CLOUD_RAYLEIGH_PROF"
     var_value=L2BC_SPH%Num_Invalid_Cloud_Rayleigh_Prof
     max_value_length=maxlen_IntAus
     call write_kvt_string(fileunit,var_name,var_value,&
@@ -2931,7 +2932,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
     !  #[ Num_Profiles_Surface_Mie
-    var_name="Num_Profiles_Surface_Mie"
+    var_name="NUM_PROFILES_SURFACE_MIE"
     var_value=L2BC_SPH%Num_Profiles_Surface_Mie
     max_value_length=maxlen_IntAus
     call write_kvt_string(fileunit,var_name,var_value,&
@@ -2939,7 +2940,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
     !  #[ Num_Profiles_Surface_Ray
-    var_name="Num_Profiles_Surface_Ray"
+    var_name="NUM_PROFILES_SURFACE_RAY"
     var_value=L2BC_SPH%Num_Profiles_Surface_Ray
     max_value_length=maxlen_IntAus
     call write_kvt_string(fileunit,var_name,var_value,&
@@ -2947,7 +2948,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
     !  #[ Num_Valid_Clear_Winds_L2B_Mie
-    var_name="Num_Valid_Clear_Winds_L2B_Mie"
+    var_name="NUM_VALID_CLEAR_WINDS_L2B_MIE"
     var_value=L2BC_SPH%Num_Valid_Clear_Winds_L2B_Mie
     max_value_length=maxlen_IntAul
     call write_kvt_string(fileunit,var_name,var_value,&
@@ -2955,7 +2956,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
     !  #[ Num_Valid_Clear_Winds_L2B_Ray
-    var_name="Num_Valid_Clear_Winds_L2B_Ray"
+    var_name="NUM_VALID_CLEAR_WINDS_L2B_RAY"
     var_value=L2BC_SPH%Num_Valid_Clear_Winds_L2B_Ray
     max_value_length=maxlen_IntAul
     call write_kvt_string(fileunit,var_name,var_value,&
@@ -2963,7 +2964,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
     !  #[ Num_Valid_Cloud_Winds_L2B_Mie
-    var_name="Num_Valid_Cloud_Winds_L2B_Mie"
+    var_name="NUM_VALID_CLOUD_WINDS_L2B_MIE"
     var_value=L2BC_SPH%Num_Valid_Cloud_Winds_L2B_Mie
     max_value_length=maxlen_IntAul
     call write_kvt_string(fileunit,var_name,var_value,&
@@ -2971,7 +2972,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
     !  #[ Num_Valid_Cloud_Winds_L2B_Ray
-    var_name="Num_Valid_Cloud_Winds_L2B_Ray"
+    var_name="NUM_VALID_CLOUD_WINDS_L2B_RAY"
     var_value=L2BC_SPH%Num_Valid_Cloud_Winds_L2B_Ray
     max_value_length=maxlen_IntAul
     call write_kvt_string(fileunit,var_name,var_value,&
@@ -2979,7 +2980,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
     !  #[ Num_Invalid_Clear_Winds_L2B_Mie
-    var_name="Num_Invalid_Clear_Winds_L2B_Mie"
+    var_name="NUM_INVALID_CLEAR_WINDS_L2B_MIE"
     var_value=L2BC_SPH%Num_Invalid_Clear_Winds_L2B_Mie
     max_value_length=maxlen_IntAul
     call write_kvt_string(fileunit,var_name,var_value,&
@@ -2987,7 +2988,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
     !  #[ Num_Invalid_Clear_Winds_L2B_Ray
-    var_name="Num_Invalid_Clear_Winds_L2B_Ray"
+    var_name="NUM_INVALID_CLEAR_WINDS_L2B_RAY"
     var_value=L2BC_SPH%Num_Invalid_Clear_Winds_L2B_Ray
     max_value_length=maxlen_IntAul
     call write_kvt_string(fileunit,var_name,var_value,&
@@ -2995,7 +2996,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
     !  #[ Num_Invalid_Cloud_Winds_L2B_Mie
-    var_name="Num_Invalid_Cloud_Winds_L2B_Mie"
+    var_name="NUM_INVALID_CLOUD_WINDS_L2B_MIE"
     var_value=L2BC_SPH%Num_Invalid_Cloud_Winds_L2B_Mie
     max_value_length=maxlen_IntAul
     call write_kvt_string(fileunit,var_name,var_value,&
@@ -3003,7 +3004,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
     !  #[ Num_Invalid_Cloud_Winds_L2B_Ray
-    var_name="Num_Invalid_Cloud_Winds_L2B_Ray"
+    var_name="NUM_INVALID_CLOUD_WINDS_L2B_RAY"
     var_value=L2BC_SPH%Num_Invalid_Cloud_Winds_L2B_Ray
     max_value_length=maxlen_IntAul
     call write_kvt_string(fileunit,var_name,var_value,&
@@ -3018,7 +3019,7 @@ contains
     !  #]
     IF (L2C_flag_local) THEN
        !  #[ Num_Valid_Clear_Winds_L2C_Mie
-       var_name="Num_Valid_Clear_Winds_L2C_Mie"
+       var_name="NUM_VALID_CLEAR_WINDS_L2C_MIE"
        var_value=L2BC_SPH%Num_Valid_Clear_Winds_L2C_Mie
        max_value_length=maxlen_IntAul
        call write_kvt_string(fileunit,var_name,var_value,&
@@ -3026,7 +3027,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
        !  #]
        !  #[ Num_Valid_Clear_Winds_L2C_Ray
-       var_name="Num_Valid_Clear_Winds_L2C_Ray"
+       var_name="NUM_VALID_CLEAR_WINDS_L2C_RAY"
        var_value=L2BC_SPH%Num_Valid_Clear_Winds_L2C_Ray
        max_value_length=maxlen_IntAul
        call write_kvt_string(fileunit,var_name,var_value,&
@@ -3034,7 +3035,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
        !  #]
        !  #[ Num_Valid_Cloud_Winds_L2C_Mie
-       var_name="Num_Valid_Cloud_Winds_L2C_Mie"
+       var_name="NUM_VALID_CLOUD_WINDS_L2C_MIE"
        var_value=L2BC_SPH%Num_Valid_Cloud_Winds_L2C_Mie
        max_value_length=maxlen_IntAul
        call write_kvt_string(fileunit,var_name,var_value,&
@@ -3042,7 +3043,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
        !  #]
        !  #[ Num_Valid_Cloud_Winds_L2C_Ray
-       var_name="Num_Valid_Cloud_Winds_L2C_Ray"
+       var_name="NUM_VALID_CLOUD_WINDS_L2C_RAY"
        var_value=L2BC_SPH%Num_Valid_Cloud_Winds_L2C_Ray
        max_value_length=maxlen_IntAul
        call write_kvt_string(fileunit,var_name,var_value,&
@@ -3050,7 +3051,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
        !  #]
        !  #[ Num_Invalid_Clear_Winds_L2C_Mie
-       var_name="Num_Invalid_Clear_Winds_L2C_Mie"
+       var_name="NUM_INVALID_CLEAR_WINDS_L2C_MIE"
        var_value=L2BC_SPH%Num_Invalid_Clear_Winds_L2C_Mie
        max_value_length=maxlen_IntAul
        call write_kvt_string(fileunit,var_name,var_value,&
@@ -3058,7 +3059,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
        !  #]
        !  #[ Num_Invalid_Clear_Winds_L2C_Ray
-       var_name="Num_Invalid_Clear_Winds_L2C_Ray"
+       var_name="NUM_INVALID_CLEAR_WINDS_L2C_RAY"
        var_value=L2BC_SPH%Num_Invalid_Clear_Winds_L2C_Ray
        max_value_length=maxlen_IntAul
        call write_kvt_string(fileunit,var_name,var_value,&
@@ -3066,7 +3067,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
        !  #]
        !  #[ Num_Invalid_Cloud_Winds_L2C_Mie
-       var_name="Num_Invalid_Cloud_Winds_L2C_Mie"
+       var_name="NUM_INVALID_CLOUD_WINDS_L2C_MIE"
        var_value=L2BC_SPH%Num_Invalid_Cloud_Winds_L2C_Mie
        max_value_length=maxlen_IntAul
        call write_kvt_string(fileunit,var_name,var_value,&
@@ -3074,7 +3075,7 @@ contains
        IF (error_flag .ne. no_error) goto 998
        !  #]
        !  #[ Num_Invalid_Cloud_Winds_L2C_Ray
-       var_name="Num_Invalid_Cloud_Winds_L2C_Ray"
+       var_name="NUM_INVALID_CLOUD_WINDS_L2C_RAY"
        var_value=L2BC_SPH%Num_Invalid_Cloud_Winds_L2C_Ray
        max_value_length=maxlen_IntAul
        call write_kvt_string(fileunit,var_name,var_value,&
@@ -3294,7 +3295,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
 
     !  #[ read the SPH_Descriptor 
     exp_val_length = len(L2BC_SPH%SPH_Descriptor)
-    exp_name       = "Sph_Descriptor"
+    exp_name       = "SPH_DESCRIPTOR"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,expect_quotes=.true.)
     IF (error_flag .ne. no_error) goto 998
@@ -3316,7 +3317,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
 
     !  #[ read NumMeasurements
     exp_val_length = len(L2BC_SPH%NumMeasurements)
-    exp_name       = "NumMeasurements"
+    exp_name       = "NUMMEASUREMENTS"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
@@ -3332,7 +3333,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
     !  #]
     !  #[ read NumMieGroups
     exp_val_length = len(L2BC_SPH%NumMieGroups)
-    exp_name       = "NumMieGroups"
+    exp_name       = "NUMMIEGROUPS"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
@@ -3348,7 +3349,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
     !  #]
     !  #[ read NumRayleighGroups
     exp_val_length = len(L2BC_SPH%NumRayleighGroups)
-    exp_name       = "NumRayleighGroups"
+    exp_name       = "NUMRAYLEIGHGROUPS"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
@@ -3364,7 +3365,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
     !  #]
     !  #[ read NumMieWindResults
     exp_val_length = len(L2BC_SPH%NumMieWindResults)
-    exp_name       = "NumMieWindResults"
+    exp_name       = "NUMMIEWINDRESULTS"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
@@ -3380,7 +3381,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
     !  #]
     !  #[ read NumRayleighWindResults
     exp_val_length = len(L2BC_SPH%NumRayleighWindResults)
-    exp_name       = "NumRayleighWindResults"
+    exp_name       = "NUMRAYLEIGHWINDRESULTS"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
@@ -3396,7 +3397,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
     !  #]
     !  #[ read NumMieProfiles
     exp_val_length = len(L2BC_SPH%NumMieProfiles)
-    exp_name       = "NumMieProfiles"
+    exp_name       = "NUMMIEPROFILES"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
@@ -3412,7 +3413,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
     !  #]
     !  #[ read NumRayleighProfiles
     exp_val_length = len(L2BC_SPH%NumRayleighProfiles)
-    exp_name       = "NumRayleighProfiles"
+    exp_name       = "NUMRAYLEIGHPROFILES"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
@@ -3428,7 +3429,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
     !  #]
     !  #[ read NumAMDprofiles
     exp_val_length = len(L2BC_SPH%NumAMDprofiles)
-    exp_name       = "NumAMDprofiles"
+    exp_name       = "NUMAMDPROFILES"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
@@ -3444,7 +3445,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
     !  #]
     !  #[ read Intersect_Start_Lat
     exp_val_length = len(L2BC_SPH%Intersect_Start_Lat)
-    exp_name       = "Intersect_Start_Lat"
+    exp_name       = "INTERSECT_START_LAT"
     exp_phys_unit  = "10-6DegN"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.,&
@@ -3463,7 +3464,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
     !  #]
     !  #[ read Intersect_Start_Long
     exp_val_length = len(L2BC_SPH%Intersect_Start_Long)
-    exp_name       = "Intersect_Start_Long"
+    exp_name       = "INTERSECT_START_LONG"
     exp_phys_unit  = "10-6DegE"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.,&
@@ -3482,7 +3483,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
     !  #]
     !  #[ read Intersect_Stop_Lat
     exp_val_length = len(L2BC_SPH%Intersect_Stop_Lat)
-    exp_name       = "Intersect_Stop_Lat"
+    exp_name       = "INTERSECT_STOP_LAT"
     exp_phys_unit  = "10-6DegN"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.,&
@@ -3501,7 +3502,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
     !  #]
     !  #[ read Intersect_Stop_Long
     exp_val_length = len(L2BC_SPH%Intersect_Stop_Long)
-    exp_name       = "Intersect_Stop_Long"
+    exp_name       = "INTERSECT_STOP_LONG"
     exp_phys_unit  = "10-6DegE"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.,&
@@ -3520,7 +3521,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
     !  #]
     !  #[ read Sat_Track
     exp_val_length = len(L2BC_SPH%Sat_Track)
-    exp_name       = "Sat_Track"
+    exp_name       = "SAT_TRACK"
     exp_phys_unit  = "deg"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.,&
@@ -3544,7 +3545,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
 
     !  #[ Num_Valid_Clear_Mie_Profiles
     exp_val_length = len(L2BC_SPH%Num_Valid_Clear_Mie_Profiles)
-    exp_name       = "Num_Valid_Clear_Mie_Profiles"
+    exp_name       = "NUM_VALID_CLEAR_MIE_PROFILES"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
@@ -3561,7 +3562,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
     !  #]
     !  #[ Num_Valid_Clear_Rayleigh_Prof
     exp_val_length = len(L2BC_SPH%Num_Valid_Clear_Rayleigh_Prof)
-    exp_name       = "Num_Valid_Clear_Rayleigh_Prof"
+    exp_name       = "NUM_VALID_CLEAR_RAYLEIGH_PROF"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
@@ -3578,7 +3579,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
     !  #]
     !  #[ Num_Valid_Cloud_Mie_Profiles
     exp_val_length = len(L2BC_SPH%Num_Valid_Cloud_Mie_Profiles)
-    exp_name       = "Num_Valid_Cloud_Mie_Profiles"
+    exp_name       = "NUM_VALID_CLOUD_MIE_PROFILES"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
@@ -3595,7 +3596,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
     !  #]
     !  #[ Num_Valid_Cloud_Rayleigh_Prof
     exp_val_length = len(L2BC_SPH%Num_Valid_Cloud_Rayleigh_Prof)
-    exp_name       = "Num_Valid_Cloud_Rayleigh_Prof"
+    exp_name       = "NUM_VALID_CLOUD_RAYLEIGH_PROF"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
@@ -3612,7 +3613,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
     !  #]
     !  #[ Num_Invalid_Clear_Mie_Profiles
     exp_val_length = len(L2BC_SPH%Num_Invalid_Clear_Mie_Profiles)
-    exp_name       = "Num_Invalid_Clear_Mie_Profiles"
+    exp_name       = "NUM_INVALID_CLEAR_MIE_PROFILES"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
@@ -3629,7 +3630,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
     !  #]
     !  #[ Num_Invalid_Clear_Rayleigh_Prof
     exp_val_length = len(L2BC_SPH%Num_Invalid_Clear_Rayleigh_Prof)
-    exp_name       = "Num_Invalid_Clear_Rayleigh_Prof"
+    exp_name       = "NUM_INVALID_CLEAR_RAYLEIGH_PROF"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
@@ -3646,7 +3647,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
     !  #]
     !  #[ Num_Invalid_Cloud_Mie_Profiles
     exp_val_length = len(L2BC_SPH%Num_Invalid_Cloud_Mie_Profiles)
-    exp_name       = "Num_Invalid_Cloud_Mie_Profiles"
+    exp_name       = "NUM_INVALID_CLOUD_MIE_PROFILES"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
@@ -3663,7 +3664,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
     !  #]
     !  #[ Num_Invalid_Cloud_Rayleigh_Prof
     exp_val_length = len(L2BC_SPH%Num_Invalid_Cloud_Rayleigh_Prof)
-    exp_name       = "Num_Invalid_Cloud_Rayleigh_Prof"
+    exp_name       = "NUM_INVALID_CLOUD_RAYLEIGH_PROF"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
@@ -3680,7 +3681,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
     !  #]
     !  #[ Num_Profiles_Surface_Mie
     exp_val_length = len(L2BC_SPH%Num_Profiles_Surface_Mie)
-    exp_name       = "Num_Profiles_Surface_Mie"
+    exp_name       = "NUM_PROFILES_SURFACE_MIE"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
@@ -3696,7 +3697,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
     !  #]
     !  #[ Num_Profiles_Surface_Ray
     exp_val_length = len(L2BC_SPH%Num_Profiles_Surface_Ray)
-    exp_name       = "Num_Profiles_Surface_Ray"
+    exp_name       = "NUM_PROFILES_SURFACE_RAY"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
@@ -3712,7 +3713,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
     !  #]
     !  #[ Num_Valid_Clear_Winds_L2B_Mie
     exp_val_length = len(L2BC_SPH%Num_Valid_Clear_Winds_L2B_Mie)
-    exp_name       = "Num_Valid_Clear_Winds_L2B_Mie"
+    exp_name       = "NUM_VALID_CLEAR_WINDS_L2B_MIE"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
@@ -3729,7 +3730,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
     !  #]
     !  #[ Num_Valid_Clear_Winds_L2B_Ray
     exp_val_length = len(L2BC_SPH%Num_Valid_Clear_Winds_L2B_Ray)
-    exp_name       = "Num_Valid_Clear_Winds_L2B_Ray"
+    exp_name       = "NUM_VALID_CLEAR_WINDS_L2B_RAY"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
@@ -3746,7 +3747,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
     !  #]
     !  #[ Num_Valid_Cloud_Winds_L2B_Mie
     exp_val_length = len(L2BC_SPH%Num_Valid_Cloud_Winds_L2B_Mie)
-    exp_name       = "Num_Valid_Cloud_Winds_L2B_Mie"
+    exp_name       = "NUM_VALID_CLOUD_WINDS_L2B_MIE"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
@@ -3763,7 +3764,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
     !  #]
     !  #[ Num_Valid_Cloud_Winds_L2B_Ray
     exp_val_length = len(L2BC_SPH%Num_Valid_Cloud_Winds_L2B_Ray)
-    exp_name       = "Num_Valid_Cloud_Winds_L2B_Ray"
+    exp_name       = "NUM_VALID_CLOUD_WINDS_L2B_RAY"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
@@ -3780,7 +3781,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
     !  #]
     !  #[ Num_Invalid_Clear_Winds_L2B_Mie
     exp_val_length = len(L2BC_SPH%Num_Invalid_Clear_Winds_L2B_Mie)
-    exp_name       = "Num_Invalid_Clear_Winds_L2B_Mie"
+    exp_name       = "NUM_INVALID_CLEAR_WINDS_L2B_MIE"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
@@ -3797,7 +3798,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
     !  #]
     !  #[ Num_Invalid_Clear_Winds_L2B_Ray
     exp_val_length = len(L2BC_SPH%Num_Invalid_Clear_Winds_L2B_Ray)
-    exp_name       = "Num_Invalid_Clear_Winds_L2B_Ray"
+    exp_name       = "NUM_INVALID_CLEAR_WINDS_L2B_RAY"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
@@ -3814,7 +3815,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
     !  #]
     !  #[ Num_Invalid_Cloud_Winds_L2B_Mie
     exp_val_length = len(L2BC_SPH%Num_Invalid_Cloud_Winds_L2B_Mie)
-    exp_name       = "Num_Invalid_Cloud_Winds_L2B_Mie"
+    exp_name       = "NUM_INVALID_CLOUD_WINDS_L2B_MIE"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
@@ -3831,7 +3832,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
     !  #]
     !  #[ Num_Invalid_Cloud_Winds_L2B_Ray
     exp_val_length = len(L2BC_SPH%Num_Invalid_Cloud_Winds_L2B_Ray)
-    exp_name       = "Num_Invalid_Cloud_Winds_L2B_Ray"
+    exp_name       = "NUM_INVALID_CLOUD_WINDS_L2B_RAY"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
@@ -3856,7 +3857,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
     IF (L2C_flag_local) THEN
        !  #[ Num_Valid_Clear_Winds_L2C_Mie
        exp_val_length = len(L2BC_SPH%Num_Valid_Clear_Winds_L2C_Mie)
-       exp_name       = "Num_Valid_Clear_Winds_L2C_Mie"
+       exp_name       = "NUM_VALID_CLEAR_WINDS_L2C_MIE"
        call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
             expected_value_length=exp_val_length,is_numerical=.true.)
        IF (error_flag .ne. no_error) goto 998
@@ -3873,7 +3874,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
        !  #]
        !  #[ Num_Valid_Clear_Winds_L2C_Ray
        exp_val_length = len(L2BC_SPH%Num_Valid_Clear_Winds_L2C_Ray)
-       exp_name       = "Num_Valid_Clear_Winds_L2C_Ray"
+       exp_name       = "NUM_VALID_CLEAR_WINDS_L2C_RAY"
        call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
             expected_value_length=exp_val_length,is_numerical=.true.)
        IF (error_flag .ne. no_error) goto 998
@@ -3890,7 +3891,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
        !  #]
        !  #[ Num_Valid_Cloud_Winds_L2C_Mie
        exp_val_length = len(L2BC_SPH%Num_Valid_Cloud_Winds_L2C_Mie)
-       exp_name       = "Num_Valid_Cloud_Winds_L2C_Mie"
+       exp_name       = "NUM_VALID_CLOUD_WINDS_L2C_MIE"
        call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
             expected_value_length=exp_val_length,is_numerical=.true.)
        IF (error_flag .ne. no_error) goto 998
@@ -3907,7 +3908,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
        !  #]
        !  #[ Num_Valid_Cloud_Winds_L2C_Ray
        exp_val_length = len(L2BC_SPH%Num_Valid_Cloud_Winds_L2C_Ray)
-       exp_name       = "Num_Valid_Cloud_Winds_L2C_Ray"
+       exp_name       = "NUM_VALID_CLOUD_WINDS_L2C_RAY"
        call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
             expected_value_length=exp_val_length,is_numerical=.true.)
        IF (error_flag .ne. no_error) goto 998
@@ -3924,7 +3925,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
        !  #]
        !  #[ Num_Invalid_Clear_Winds_L2C_Mie
        exp_val_length = len(L2BC_SPH%Num_Invalid_Clear_Winds_L2C_Mie)
-       exp_name       = "Num_Invalid_Clear_Winds_L2C_Mie"
+       exp_name       = "NUM_INVALID_CLEAR_WINDS_L2C_MIE"
        call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
             expected_value_length=exp_val_length,is_numerical=.true.)
        IF (error_flag .ne. no_error) goto 998
@@ -3941,7 +3942,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
        !  #]
        !  #[ Num_Invalid_Clear_Winds_L2C_Ray
        exp_val_length = len(L2BC_SPH%Num_Invalid_Clear_Winds_L2C_Ray)
-       exp_name       = "Num_Invalid_Clear_Winds_L2C_Ray"
+       exp_name       = "NUM_INVALID_CLEAR_WINDS_L2C_RAY"
        call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
             expected_value_length=exp_val_length,is_numerical=.true.)
        IF (error_flag .ne. no_error) goto 998
@@ -3958,7 +3959,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
        !  #]
        !  #[ Num_Invalid_Cloud_Winds_L2C_Mie
        exp_val_length = len(L2BC_SPH%Num_Invalid_Cloud_Winds_L2C_Mie)
-       exp_name       = "Num_Invalid_Cloud_Winds_L2C_Mie"
+       exp_name       = "NUM_INVALID_CLOUD_WINDS_L2C_MIE"
        call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
             expected_value_length=exp_val_length,is_numerical=.true.)
        IF (error_flag .ne. no_error) goto 998
@@ -3975,7 +3976,7 @@ print *,"TESTJOS: L2C_flag = ",L2C_flag
        !  #]
        !  #[ Num_Invalid_Cloud_Winds_L2C_Ray
        exp_val_length = len(L2BC_SPH%Num_Invalid_Cloud_Winds_L2C_Ray)
-       exp_name       = "Num_Invalid_Cloud_Winds_L2C_Ray"
+       exp_name       = "NUM_INVALID_CLOUD_WINDS_L2C_RAY"
        call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
             expected_value_length=exp_val_length,is_numerical=.true.)
        IF (error_flag .ne. no_error) goto 998

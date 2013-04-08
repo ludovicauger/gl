@@ -88,18 +88,16 @@ SUBROUTINE SLCOMM(YDSL,KFIXFLD,KFLDSLB,LDINC,KTYP,PB1A,LDSLCOMM,LDSWITCH)
 !      G. Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN_IFSAUX, ONLY : NULOUT
 USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV, MPL_WAIT, MPL_BARRIER, &
  & JP_NON_BLOCKING_STANDARD
-
 ! arp/ifs dependencies to be solved later.
-USE YOMMP    , ONLY : NPRCIDS, LSYNC_SLCOM
+USE YOMMP0   , ONLY : NPRCIDS, LSYNC_SLCOM
 USE YOMTAG   , ONLY : MTAGSLAG
 USE YOMVAR   , ONLY : NSIM4D
 USE YOMSLREP , ONLY : LSLADREP
-
 USE EINT_MOD , ONLY : SL_STRUCT
 
 !     ------------------------------------------------------------------

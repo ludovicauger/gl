@@ -60,13 +60,14 @@ SUBROUTINE GPTF2PC(&
 ! End Modifications
 !------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMCT0   , ONLY : LTWOTL   ,LNHDYN   ,LPC_FULL
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : LTWOTL, LNHDYN, LPC_FULL
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA 
-USE YOMDYN   , ONLY : REPS2    ,NCURRENT_ITER  
+USE YOMDIM   , ONLY : NPROMA 
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDYN   , ONLY : REPS2, NCURRENT_ITER  
 USE YOMDYNA  , ONLY : NVDVAR  
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 !     ------------------------------------------------------------------
 

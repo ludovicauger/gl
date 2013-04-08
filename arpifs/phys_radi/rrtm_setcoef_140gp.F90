@@ -11,13 +11,11 @@ SUBROUTINE RRTM_SETCOEF_140GP (KIDIA,KFDIA,KLEV,P_COLDRY,P_WKL,&
 !     Also calculate the values of the integrated Planck functions 
 !     for each band at the level and layer temperatures.
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE PARRRTM  , ONLY : JPINPX
-USE YOERRTRF , ONLY :       PREFLOG   ,TREF
-
-USE YOMDIM , ONLY : NFLEVG
+USE YOERRTRF , ONLY : PREFLOG, TREF
+USE YOMDIMV  , ONLY : NFLEVG
 
 IMPLICIT NONE
 
@@ -83,7 +81,9 @@ DO JLON = KIDIA, KFDIA
     ENDIF
     JP1 = K_JP(JLON,JLAY) + 1
     Z_FP = 5._JPRB * (PREFLOG(K_JP(JLON,JLAY)) - Z_PLOG)
-
+! bound Z_FP in case Z_PLOG is outside range of ref. pressure PREFLOG
+! (in LVERTFE, pressure at last full level is known, but not in finite diff (NH)
+    Z_FP = max(-1._JPRB,min(1._JPRB,Z_FP))
 !        Determine, for each reference pressure (JP and JP1), which
 !        reference temperature (these are different for each  
 !        reference pressure) is nearest the layer temperature but does

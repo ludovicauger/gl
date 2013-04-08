@@ -41,12 +41,11 @@ SUBROUTINE SUVERTDLR
 ! End Modifications
 !-------------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG
-USE YOMGEM   , ONLY : YRVAB
-USE YOMSTADLR, ONLY : STPREHYDH,STPRESIMH
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMVERT  , ONLY : YRVAB
+USE YOMSTADLR, ONLY : STPREHYDH, STPRESIMH
 
 !-------------------------------------------------------------------------------
 

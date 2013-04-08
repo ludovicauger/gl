@@ -9,9 +9,9 @@ program odb2_to_odb1_era
   integer,parameter     :: nmaxsopt=1000 ! Quite generous, but please adapt if required
   integer               :: ioptval,getopt
   character*120         :: carg
-  character             :: options*12,copt
+  character             :: options*14,copt
 
-  integer            :: ipool,npools,iproc,nproc,iodb2,nodb2,nsetval,isetval,iseqoff
+  integer            :: ipool,npools,iproc,nproc,iodb2,nodb2,nsetval,isetval,iseqoff,iseqfirst
   integer,allocatable:: ioff(:)
   character(len=128) :: table,croot,dbname
   character(len=128) :: odb2file(nmaxsopt),csetval(nmaxsopt)
@@ -23,12 +23,12 @@ program odb2_to_odb1_era
 ! 1. Crack options
 ! ----------------
 
-  data options/'i:r:l:s:w:o:'/
+  data options/'i:r:l:s:w:f:o:'/
 
 ! Set default values
   npools=1; nsetval=0
   nodb2=0 ; odb2file(:)="" ; croot="" ; csetval(:)=""; dbname="ECMA"
-  iseqoff=0
+  iseqoff=0 ; iseqfirst=0
   do
     ioptval=getopt(options,carg)
     carg=trim(carg)
@@ -36,11 +36,12 @@ program odb2_to_odb1_era
  
     if (ioptval <=0) exit
     if (copt == 's') read(carg,*)npools
+    if (copt == 'f') read(carg,*)iseqfirst
     if (copt == 'o') read(carg,*)iseqoff
     if (copt == 'i') nodb2            = nodb2+1
     if (copt == 'w') nsetval          = nsetval+1
                      if (max(nodb2,nsetval)>nmaxsopt) then
-                         write(*,*)'Please increase nmaxsopt:',nmaxsopt 
+                         write(6,*)'Please increase nmaxsopt:',nmaxsopt 
                          call abort
                      endif
     if (copt == 'i') odb2file(nodb2)  = trim(carg)
@@ -53,17 +54,17 @@ program odb2_to_odb1_era
   if((croot/="").and.(index(croot,"@"))==0)croot="@"//trim(croot)
 
   if (nodb2==0) then
-     write(*,*)'Usage: odb2_to_odb1_era -i odb2file [-l dbname -r @mytableroot -s npools -o iseqno_offset -w column@table=my_value ]'
+     write(6,*)'Usage: odb2_to_odb1_era -i odb2file [-l dbname -r @mytableroot -s npools -o iseqno_offset -w column@table=my_value ]'
      return
   endif
 
-  write(*,*)       "Welcome to odb2_to_odb1_era:"
+  write(6,*)       "Welcome to odb2_to_odb1_era:"
   do iodb2=1,nodb2
-     write(*,'(2A)')  "ODB-2 input file:",trim(odb2file(iodb2)) 
+     write(6,'(2A)')  "ODB-2 input file:",trim(odb2file(iodb2)) 
   enddo
-  write(*,'(2A)')  "ODB-1   database:",trim(dbname) 
-  write(*,'(2A)')  "ODB-1 root table:",trim(croot) 
-  write(*,'(A,I4)')"Number of pools :",npools
+  write(6,'(2A)')  "ODB-1   database:",trim(dbname) 
+  write(6,'(2A)')  "ODB-1 root table:",trim(croot) 
+  write(6,'(A,I4)')"Number of pools :",npools
 
 
 ! 2. Process
@@ -71,18 +72,22 @@ program odb2_to_odb1_era
 
 ! Open ODB-1, read schema and place its contents in sch1
   call odb1_open(sch1,dbname,npools,iproc,nproc)
-  write(*,'(A,I4 )')"Number of procs :",nproc
-  write(*,'(A,I4 )')"Index  of proc  :",iproc
-  write(*,'(A,I12)')"Seqno  ioffset  :",iseqoff
+  write(6,'(A,I4 )')"Number of procs :",nproc
+  write(6,'(A,I4 )')"Index  of proc  :",iproc
+  write(6,'(A,I12)')"First Seqno     :",iseqfirst
+  write(6,'(A,I12)')"Seqno  ioffset  :",iseqoff
+
+! Setup ODB-2 libraries
+  call odb_start()
 
 ! Do the work
   allocate(ioff(npools))
   do ipool=iproc,npools,nproc           ! my pools only
-     ioff(ipool)=(ipool-1)*iseqoff
+     ioff(ipool)= iseqfirst + (ipool-1)*iseqoff
      do iodb2=ipool,nodb2,npools        ! my files only, if any
 
      ! Read ODB-2 file and place contents in db2
-       call odb2_read(db2,odb2file(iodb2))
+       call odb2_read_all(db2,odb2file(iodb2))
      ! call odb2_header(db2)  ! Print summary
 
        call odb22odb1(sch2,db2,sch1,croot)
@@ -264,7 +269,7 @@ subroutine create_odb1_schema(db1,db2,template1,croot)
            it=index(db2%cname(l),"@")
            if( trim(db2%cname(l)(it:))/=trim(tab) ) cycle
            ncol=ncol+1
-           write(cname(ncol),'(A)')db2%cname(l)
+           write(cname(ncol),'(A)')trim(db2%cname(l))
            call odb1_find_type(template1,cname(ncol),ctype(ncol))
         enddo
 
@@ -351,7 +356,7 @@ subroutine odb12_compress(db1,db2)
            i2=1+mod(i1,2)
            data(i2,0)=icmp(i,kp)        ! to check whether parent changed
            do j=1,ncol
-              data(i2,j)=db2%data(i,icol(j))
+              data(i2,j)=db2%data(icol(j),i)
            enddo
            if(i>1) then                 ! contents changed?
               do j=0,ncol
@@ -387,7 +392,7 @@ subroutine odb12_compress(db1,db2)
      do i=1,nrow2
         if (icmp(i,k)==icmp(i-1,k)) cycle  ! new compressed row?
         do j=1,ncol
-          data(1,j)=db2%data(i,icol(j))
+          data(1,j)=db2%data(icol(j),i)
         enddo
         irow=irow+1
         call odb1_add_block(tbl,data(1:1,1:ncol),irow,1,1,ncol)

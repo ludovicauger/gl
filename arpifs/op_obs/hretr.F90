@@ -119,7 +119,16 @@ SUBROUTINE HRETR(KDLEN,KDBDY,KSET,KHORIZ,YDGOM)
 !                               that are no longer needed
 !     J. Hague      21-Mar-2011 YDGOM Derived type added
 !     N. Bormann    08-Mar-2011 RTTOV-11
+!     M. Rennie     03-Jun-2011 Aeolus now codetype NDWLPCD in obstype NLIDAR
 !     A. Geer       17-Jun-2011 Clean gom/gom5 duplication
+!     M. Rennie     01-Nov-2011 Remove unnecessary Aeolus code
+!     N. Bormann    20-Jul-2011 Update IFS/RTTOV interface
+!     C. Lupu       22-Nov-2011 Add Met-9 cloud parameter estimation
+!     E. Di Tomaso  29-Nov-2011 Use atlas for chs used for dynamic emissivity
+!     W. Bell       20-Nov-2011 Cloudy IR calculations
+!     A. Geer       26-Mar-2012 GOM rewrite
+!     N. Bormann    08-Jun-2012 Screening parameters for MW sounders
+!     A. Geer       18-Jul-2012 Re-enable mulipoint ("2D") GOMs
 !     C. Payan      27-Apr-2011 Fix the channels for AMSUB/MHS emissivity on sea-ice, base cy37_t1.03 + cleaning LLQCATLAS
 !     V. Guidard    24-Aug-2011 Modify call to HRADP_ML and handle CO2-slicing when LRTTOV_INTERPOL=T
 !     P. Marguinaud 07-Nov-2012 Fix array bounds
@@ -130,10 +139,10 @@ SUBROUTINE HRETR(KDLEN,KDBDY,KSET,KHORIZ,YDGOM)
 !     LF. Meunier    1-Oct-2012 Add std deviation check for ATMS obs
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG   ,NPPM
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMF  , ONLY : NPPM
 USE YOMDIMO  , ONLY : NPNAV
 USE GOM_MOD  , ONLY : TYPE_GOM, GOM_SET, GID
 USE YOMCT0   , ONLY : LCANARI, L_SCREEN_CALL, LECMWF
@@ -150,7 +159,7 @@ USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MTSLSET
 USE YOMCOCTP , ONLY : NAIREP   ,NTEMP    ,NPILOT   ,NSSMI    ,NGTHRB   ,&
  & NSTRESAT   ,NSCATT   ,NSYNOP   ,NDRIBU   ,&
  & NPAOB    ,NSATEM   ,NSATOB   ,NPGPS    ,&
- & NLIMB    ,NGPSRO   ,NLRAD    ,NDWLPCD  ,&
+ & NLIMB    ,NGPSRO   ,NLRAD    ,&
  & NRADAR   ,NTCWC    ,NLIDAR
 USE YOMLUN   , ONLY : NULERR
 USE YOMANCS  , ONLY : RMDI     ,RDEGREES ,RADIANS
@@ -352,7 +361,6 @@ LOGICAL :: LLRAD1C,LL_TCWV,LL_AIREP,&
  & LLEXTLI,LL_SFC_OP,LL_RAD_OP,LLREO3, LL_MF
 LOGICAL :: LL_TCWV_OK, LL_MERIS_OK
 LOGICAL :: LLCHANMISS, LLP
-LOGICAL :: LL_AEOLUS_SET
 LOGICAL :: LLSET
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM) :: ICLDTYPE,ICLDTYPEQF
@@ -402,9 +410,9 @@ END INTERFACE
 #include "rtl_oberror.intfb.h"
 #include "rtl_screen.intfb.h"
 #include "sat_avg_stdev_filter.intfb.h"
-#include "fcobs.h"
-#include "fcttrm.h"
-#include "fcttre.h"
+#include "fcobs.func.h"
+#include "fcttrm.func.h"
+#include "fcttre.func.h"
 !#include "addoer.intfb.h"
 #include "cloud_detect.intfb.h"
 #include "cloud_estimate.intfb.h"
@@ -441,7 +449,6 @@ ENDDO
 
 !           1.0.1 Get actual series and satid number
 
-LL_AEOLUS_SET = ( IOBSTYPE == NPILOT ) .AND. ( IGRP == 1 )
 ISENSOR_GETDB = -1
 IF(IOBSTYPE == NSATEM) THEN
   ICDTYP_TOVS      = SATGRP_TABLE(IGRP)%codetype
@@ -461,9 +468,6 @@ ELSEIF(IOBSTYPE == NSATOB)THEN
 ELSEIF(IOBSTYPE == NLIMB)THEN
   ICDTYP_LIMB = Y_LIMBGRP_TABLE(IGRP)%codetype
   ICDTYP_TOVS = Y_LIMBGRP_TABLE(IGRP)%codetype  ! For ODB
-  ISENSOR     = 1                             ! Not used
-ELSEIF(LL_AEOLUS_SET)THEN ! Aeolus DWL
-  ICDTYP_TOVS = NDWLPCD  ! For ODB
   ISENSOR     = 1                             ! Not used
 ELSE
   ICDTYP_TOVS=-1
@@ -718,7 +722,7 @@ ENDIF
 
 !*          2.2   Go from height to pressure coordinates for AEROSOL LIDAR BACKSCATTERING DATA
 !                                   under IVNM == NVNUMB(101) (varno@body=222)
-IF(LLREO3 .AND. IVNM == NVNUMB(101)) THEN
+IF(LLREO3) THEN
 !!*          2.2.1   Loop over the set and extract the height of observation
 !
   ICOUNT(1:ILEN) = 0
@@ -1333,8 +1337,8 @@ IF(LLRAD1C) THEN
        & ZPRESF5,ZTF5,ZQF5,ZO3F5,ZCLWF5,ZCIWF5,ZCCF5,&
        & ZPS5,ZTS5,ZLS5,ZT2M_TOVS5,ZQ2M_TOVS5,&
        & ZCTOP_TOVS5,ZCAMT_TOVS5,ZUF5(1,NFLEVG),ZVF5(1,NFLEVG),ZEM5,&
-       & ZTBCLR, ZTBTOT, ZTAU, ZRADCLDLEV, POBS = ZOBS, PTAUSFC = ZTAUSFC,&
-       & PVAROUT = ZVAROUT, YDGEMSPROF=YLGEMSPROF5)
+       & ZTBCLR, ZTBTOT, ZTAU, ZRADCLDLEV, &
+       & POBS=ZOBS, PTAUSFC=ZTAUSFC, PVAROUT=ZVAROUT, YDGEMSPROF=YLGEMSPROF5)
 
     ELSE
 
@@ -1343,8 +1347,8 @@ IF(LLRAD1C) THEN
        & ZZEANG,ZAZIANG,ZSOLZENANG,ZSOLAZIANG,ZLAT,ZLON,ZOROG5,&
        & ZTQOPP5,ZPS5,ZTS5,ZLS5,ZT2M_TOVS5,ZQ2M_TOVS5,&
        & ZCTOP_TOVS5,ZCAMT_TOVS5,ZUF5(1,NFLEVG),ZVF5(1,NFLEVG),ZEM5,&
-       & ZTBCLR, ZTBTOT, ZTAU, ZRADCLDLEV, POBS = ZOBS, PTAUSFC = ZTAUSFC,&
-       & PVAROUT = ZVAROUT, YDGEMSPROF=YLGEMSPROF5)
+       & ZTBCLR, ZTBTOT, ZTAU, ZRADCLDLEV, &
+       & POBS=ZOBS, PTAUSFC=ZTAUSFC, PVAROUT=ZVAROUT, YDGEMSPROF=YLGEMSPROF5)
 
       IF ((LCO2_DIAG_AIRS.AND.(ISENSOR == MSENSOR_AIRS)).OR.&
        & (LCO2_DIAG_IASI.AND.(ISENSOR == MSENSOR_IASI))) THEN
@@ -1737,7 +1741,8 @@ IF(LLRAD1C) THEN
        & ZPRESF5,ZTF5,ZQF5,ZO3F5,ZCLWF5,ZCIWF5,ZCCF5,&
        & ZPS5,ZTS5,ZLS5,ZT2M_TOVS5,ZQ2M_TOVS5,&
        & ZCTOP_TOVS5,ZCAMT_TOVS5,ZUF5(1,NFLEVG),ZVF5(1,NFLEVG),ZEM5,&
-       & ZTBCLR, ZTBTOT, ZTAU, ZRADCLDLEV, ZCLDLEV, PTAUSFC = ZTAUSFC, YDGEMSPROF=YLGEMSPROF5)
+       & ZTBCLR, ZTBTOT, ZTAU, ZRADCLDLEV, &
+       & PCLDLEV=ZCLDLEV, PTAUSFC=ZTAUSFC, YDGEMSPROF=YLGEMSPROF5)
 
     ELSE
 
@@ -1746,7 +1751,8 @@ IF(LLRAD1C) THEN
        & ZZEANG,ZAZIANG,ZSOLZENANG,ZSOLAZIANG,ZLAT,ZLON,ZOROG5,&
        & ZTQOPP5,ZPS5,ZTS5,ZLS5,ZT2M_TOVS5,ZQ2M_TOVS5,&
        & ZCTOP_TOVS5,ZCAMT_TOVS5,ZUF5(1,NFLEVG),ZVF5(1,NFLEVG),ZEM5,&
-       & ZTBCLR, ZTBTOT, ZTAU, ZRADCLDLEV, ZCLDLEV, PTAUSFC = ZTAUSFC, YDGEMSPROF=YLGEMSPROF5)
+       & ZTBCLR, ZTBTOT, ZTAU, ZRADCLDLEV, &
+       & PCLDLEV=ZCLDLEV, PTAUSFC=ZTAUSFC, YDGEMSPROF=YLGEMSPROF5)
 
     ENDIF
 

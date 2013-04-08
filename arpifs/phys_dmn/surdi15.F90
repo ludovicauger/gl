@@ -87,7 +87,7 @@ IMPLICIT NONE
 REAL(KIND=JPRB) :: ZAIRMWG, ZC11MWG, ZC12MWG, ZCH4MWG, ZCO2MWG, ZN2OMWG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "naerad.h"
+#include "naerad.nam.h"
 #include "posnam.intfb.h"
 !      ----------------------------------------------------------------
 

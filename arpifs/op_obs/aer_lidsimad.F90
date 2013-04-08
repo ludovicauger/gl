@@ -134,6 +134,8 @@ REAL(KIND=JPRB) :: ZAERMSS15(KDLEN,KLEV,NACTAERO)
 REAL(KIND=JPRB) :: ZAERMSS1 (KDLEN,KLEV,NACTAERO), ZALF(NACTAERO), ZOMG(NACTAERO), ZLIR(NACTAERO)
 REAL(KIND=JPRB) :: ZBSC15(KDLEN,NWLID,KLEV)      , ZAEROD15(KDLEN,NWLID,KLEV)
 REAL(KIND=JPRB) :: ZBSC1 (KDLEN,NWLID,KLEV)      , ZAEROD1 (KDLEN,NWLID,KLEV)
+REAL(KIND=JPRB) :: ZBSCMOL15(KDLEN,NWLID,KLEV)   , ZBSCMOL1 (KDLEN,NWLID,KLEV)
+REAL(KIND=JPRB) :: ZBOLTZ, ZCONST
 
 REAL(KIND=JPRB) ::                                          ZDPG15,          ZFACT15
 REAL(KIND=JPRB) :: ZA1, ZA2, ZA3, ZA4, ZAA, ZAN, ZAN2, ZDPG1 , ZEPSAER, ZFACT1 , ZMD, ZLIDRAT
@@ -289,6 +291,7 @@ DO JK=1,KLEV
 ENDDO
 
 ZBSC15(1:KLEN,1:NWLID,1:KLEV)=0._JPRB
+ZBSCMOL15(1:KLEN,1:NWLID,1:KLEV)=0._JPRB
 ZAEROD15(1:KLEN,1:NWLID,1:KLEV)=0._JPRB
 
 ZOTRAY15(1:KLEN,1:NWLID,1:KLEV)=0._JPRB
@@ -480,6 +483,17 @@ DO JWL=2,2 ! only 532 is computed
     ENDDO
   ENDDO
 
+ZBOLTZ = 1.38E-23_JPRB ! (J/K, Boltzman constant)
+! Calculation of molecular backscatter
+ ZWLUM=RWLID(JWL)*1.0E+06_JPRB ! wavelenght in micrometers
+  DO JK=1,KLEV
+   DO JL=1,KLEN
+! Molecular backscatter from Collis and Russel (1976)
+! Trajectory
+      ZBSCMOL15(JL,JWL,JK) = 5.45E-32_JPRB * ZPF15(JL,JK)/(ZBOLTZ * ZTF15(JL,JK)) * (ZWLUM/0.55_JPRB)**(-4.09_JPRB)
+    ENDDO
+   ENDDO
+
   ZPATHS15(1:KLEN,JWL,KLEV)=0._JPRB
   ZPATHT15(1:KLEN,JWL,0   )=0._JPRB
 
@@ -494,7 +508,7 @@ DO JWL=2,2 ! only 532 is computed
         ZUTOT15=ZPATHT15(JL,JWL,JK)
       ENDIF
       ZTRTOT15=EXP(-ZUTOT15)
-      ZLISIT5(JL,JWL,JK)=RLICLS* ZBSC15(JL,JWL,JK  )*ZTRTOT15/ZDZ15(JL,JK)
+      ZLISIT5(JL,JWL,JK)=RLICLS* (ZBSC15(JL,JWL,JK)/ZDZ15(JL,JK) + ZBSCMOL15(JL,JWL,JK) ) * ZTRTOT15
 !-- lidar signal seen from the surface
       ZPATHS15(JL,JWL,IK)=ZPATHS15(JL,JWL,IK+1)+2._JPRB*(ZAEROD15(JL,JWL,IK+1) &
       & +ZOTRAY15(JL,JWL,IK+1)+ZOTO315(JL,JWL,IK+1)+ZOTNO215(JL,JWL,IK+1)+ZOTO215(JL,JWL,IK+1)+ZOTCO215(JL,JWL,IK+1))
@@ -504,7 +518,7 @@ DO JWL=2,2 ! only 532 is computed
         ZUSOT15=ZPATHS15(JL,JWL,IK)
       ENDIF
       ZTRSOT15=EXP(-ZUSOT15)
-      ZLISIS5(JL,JWL,IK)=RLICLS* ZBSC15(JL,JWL,IK+1)*ZTRSOT15/ZDZ15(JL,IK+1)
+      ZLISIS5(JL,JWL,IK)=RLICLS* (ZBSC15(JL,JWL,IK+1)/ZDZ15(JL,IK+1) + ZBSCMOL15(JL,JWL,IK+1) ) * ZTRTOT15
     ENDDO
   ENDDO
 ENDDO
@@ -537,6 +551,7 @@ ZPATHS1(:,:,:) = 0._JPRB
 ZAERMSS1(:,:,:) = 0._JPRB
 
 ZBSC1(:,:,:)      =  0._JPRB
+ZBSCMOL1(:,:,:)      =  0._JPRB
 
 ZAEROD1(:,:,:) = 0._JPRB
 ZDPG1= 0._JPRB
@@ -593,12 +608,14 @@ DO JWL=2,2  ! For now only 532 is computed
       !========================================================================
       ! perturbation computations
       !========================================================================
-      ZTRSOT1           =ZTRSOT1           +RLICLS/ZDZ15(JL,IK+1)*ZBSC15(JL,JWL,IK+1) *PLISIS (JL,JWL,IK)
+      ZTRSOT1=ZTRSOT1+RLICLS * (ZBSC15(JL,JWL,IK+1)/ZDZ15(JL,IK+1) + ZBSCMOL15(JL,JWL,IK+1) ) *PLISIS (JL,JWL,IK)
       ZBSC1(JL,JWL,IK+1)=ZBSC1(JL,JWL,IK+1)+RLICLS/ZDZ15(JL,IK+1)*ZTRSOT15            *PLISIS (JL,JWL,IK)
       ZDZ1(JL,IK+1) = ZDZ1(JL,IK+1) - RLICLS/ZDZ15(JL,IK+1)**2 * ZBSC15(JL,JWL,IK+1)*ZTRSOT15 *PLISIS (JL,JWL,IK)
+! No perturbations in molecolar backscatter
+!      ZBSCMOL1(JL,JWL,IK+1) =  ZBSCMOL1(JL,JWL,IK+1) + RLICLS* ZTRSOT15 * PLISIS (JL,JWL,IK)
 
       ZUSOT1 = ZUSOT1 -ZTRSOT15 * ZTRSOT1
-      ZTRSOT1= 0.0_JPRB
+      ZTRSOT1= 0.0_JPRB 
 
       IF(ZPATHS15(JL,JWL,IK) < 200._JPRB) THEN
         ZPATHS1(JL,JWL,IK)= ZPATHS1(JL,JWL,IK) + ZUSOT1
@@ -628,10 +645,13 @@ DO JWL=2,2  ! For now only 532 is computed
       !========================================================================
       ! perturbation computations
       !========================================================================
-      ZTRTOT1           =ZTRTOT1          + RLICLS/ZDZ15(JL,JK)*ZBSC15(JL,JWL,JK)     *PLISIT(JL,JWL,JK)
-      ZBSC1(JL,JWL,JK)  =ZBSC1(JL,JWL,JK) + RLICLS/ZDZ15(JL,JK)*ZTRTOT15              *PLISIT(JL,JWL,JK)
-      ZDZ1(JL,JK) = ZDZ1(JL,JK) - RLICLS/ZDZ15(JL,JK)**2 * ZBSC15(JL,JWL,JK)*ZTRTOT15 *PLISIT(JL,JWL,JK)
-      
+
+      ZTRTOT1           =ZTRTOT1           +RLICLS * (ZBSC15(JL,JWL,JK)/ZDZ15(JL,JK) + ZBSCMOL15(JL,JWL,JK) ) *PLISIT (JL,JWL,JK)
+      ZBSC1(JL,JWL,JK)=ZBSC1(JL,JWL,JK)+RLICLS/ZDZ15(JL,JK)*ZTRTOT15            *PLISIT (JL,JWL,JK)
+      ZDZ1(JL,JK) = ZDZ1(JL,JK) - RLICLS/ZDZ15(JL,JK)**2 * ZBSC15(JL,JWL,JK)*ZTRTOT15 *PLISIT (JL,JWL,JK)
+! No perturbations in molecular backscatter
+!      ZBSCMOL1(JL,JWL,JK) =  ZBSCMOL1(JL,JWL,JK) + RLICLS* ZTRTOT15 * PLISIT (JL,JWL,JK)
+
       ZUTOT1 = ZUTOT1 -ZTRTOT15 * ZTRTOT1
       ZTRTOT1= 0._JPRB
 
@@ -653,6 +673,19 @@ DO JWL=2,2  ! For now only 532 is computed
 
     ENDDO
   ENDDO
+
+! Molecular backscattering 
+  ZBOLTZ = 1.38E-23_JPRB ! (J/K, Boltzman constant)
+  ZWLUM=RWLID(JWL)*1.0E+06_JPRB ! wavelenght in micrometers
+  ZCONST= 5.45E-32_JPRB /ZBOLTZ * (ZWLUM/0.55_JPRB)**(-4.09_JPRB) 
+    DO JK=KLEV,1,-1
+      DO JL=1,KLEN
+
+        ZTF1(JL,JK) = ZTF1(JL,JK) + ZCONST * 1._JPRB/ZTF15(JL,JK) *  ZBSCMOL1(JL,JWL,JK)
+        ZPF1(JL,JK) = ZPF1(JL,JK) - ZCONST * ZPF15(JL,JK)/ZTF15(JL,JK)**2 * ZBSCMOL1(JL,JWL,JK)  
+
+      ENDDO
+    ENDDO
 
   IWAVL=JWLID(JWL)
 

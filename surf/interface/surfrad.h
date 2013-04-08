@@ -1,13 +1,14 @@
 SUBROUTINE SURFRAD    (KDD,KMM,KMON,KSECO,&
  & KIDIA,KFDIA,KLON,KTILES,KSW,&
  & LDNH,&
- & PALBF,PTVH,&
+ & PALBF,PALBICEF,PTVH,&
  & PALUVP,PALUVD,PALNIP,PALNID,&
  & PASN,PMU0,PTS,PWND,&
  & PWS1,KSOTY,PFRTI,PHLICE,PTLICE,&  
  & PALBD,PALBP,PALB,&
  & PEMIR,PEMIW,PEMIT,&
- & PALBTI,PCCNL,PCCNO)  
+ & PALBTI,PCCNL,PCCNO,&
+ & LNEMOLIMALB)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
@@ -29,6 +30,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 ! KSECO  : Number of seconds since 00 UTC on the initial day of the forecast
 ! LDNH   : LOGICAL  : .TRUE. FOR Northern Hemisphere
 ! PALBF  : REAL     : FIXED BACKGROUND SURFACE SHORTWAVE ALBEDO
+! PALBICEF REAL     : FIXED SEA-ICE ALBEDO (FROM COUPLER)
 ! PALUVP : REAL     : MODIS UV-VIS PARALLEL (DIRECT) ALBEDO
 ! PALUVD : REAL     : MODIS UV-VIS DIFFUSE ALBEDO
 ! PALNIP : REAL     : MODIS N-IR PARALLEL (DIFFUSE) ALBEDO
@@ -93,6 +95,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !     G.Balsamo     03-Jul-2006 Add soil type
 !     JJMorcrette ECMWF 2006-05-10 MODIS albedo
 !     E.Dutra/G.Balsamo 2008-05-01 Add lake tile 
+!     Linus Magnusson   10-09-28 Sea-ice 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -111,6 +114,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSW
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSOTY(:) 
 LOGICAL           ,INTENT(IN)    :: LDNH(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBF(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBICEF(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTVH(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALUVP(:),PALUVD(:),PALNIP(:),PALNID(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PASN(:) 
@@ -130,6 +134,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEMIT(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PALBTI(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCCNL(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCCNO(:) 
+LOGICAL           ,INTENT(IN)    :: LNEMOLIMALB
 
 
 !     ------------------------------------------------------------------

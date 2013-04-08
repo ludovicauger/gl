@@ -5815,7 +5815,7 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
   CHARACTER(LEN=8)                                 :: s_ident
   character(len=80) :: toto
 
-#include "fcttrm.h"
+#include "fcttrm.func.h"
 
   IF (lhook) CALL Dr_Hook('SYNOP',0,zhook_handle)
   
@@ -8201,7 +8201,7 @@ SUBROUTINE Post_Radiosondage(kobs,kw,Message,t_date,iterr)
   REAL(KIND=jprb)                                  :: zhook_handle
   TYPE(TDate)                                      :: datum
 
-#include "fcttrm.h"
+#include "fcttrm.func.h"
 
   IF (lhook) CALL Dr_Hook('POST_RADIOSONDAGE',0,zhook_handle)
   

@@ -1,3 +1,4 @@
+#ifdef ODB_API_SUPPORT
 #include <iostream>
 #include <sstream>
 #include "Odb2Odb1.h"
@@ -260,3 +261,4 @@ void Odb2Odb1::create()
 //=================================
 }
 }
+#endif

@@ -27,7 +27,7 @@ INTEGER(KIND=JPIM), intent(inout) :: kmyproc, kproc
 INTEGER(KIND=JPIM), intent(out)   :: kcommunicator
 INTEGER(KIND=JPIM), intent(out)   :: kerror_code
 
-#include "nam_stdin.h"
+#include "nam_stdin.nam.h"
 
 INTERFACE
 #include "posnam3.h"

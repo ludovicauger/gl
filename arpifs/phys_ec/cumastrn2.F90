@@ -295,7 +295,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cuinin2.intfb.h"
 #include "cuctracer.intfb.h"
 
-#include "fcttre.h"
+#include "fcttre.func.h"
 
 !---------------------------------------------------------------------
 

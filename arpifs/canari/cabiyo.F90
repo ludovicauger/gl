@@ -104,11 +104,11 @@ REAL(KIND=JPRB) ::  ZCOEF(5), ZEPST
 INTEGER(KIND=JPIM) :: IJ, J1, JB, JH, JI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "qastat.h"
+#include "qastat.func.h"
 
 #include "posnam.intfb.h"
 
-#include "nacieteo.h"
+#include "nacieteo.nam.h"
 
 !--------------------------------------------------------------------
 !  - 1 -  Initialisation par defaut

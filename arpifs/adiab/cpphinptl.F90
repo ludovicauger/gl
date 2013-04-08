@@ -35,12 +35,12 @@ SUBROUTINE CPPHINPTL(KST,KEND,&
 !        O.Riviere Feb 2011 Protects computation of CVGQ if LPROCLDTL
 ! ---------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMSIMPHL, ONLY : LPROCLDTL
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMM
-USE YOMRIP   , ONLY : RCODEC   ,RSIDEC   ,RCOVSR   ,RSIVSR
+USE YOMDIM   , ONLY : NPROMA, NPROMM
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMRIP   , ONLY : RCODEC, RSIDEC, RCOVSR, RSIVSR
 
 ! ---------------------------------------------------------------------
 

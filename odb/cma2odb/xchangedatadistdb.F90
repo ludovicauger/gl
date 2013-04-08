@@ -77,9 +77,11 @@ LLrobhdr  = (clwhat == 'HDR' .or. clwhat == 'RADIANCE' .or. clwhat == 'AUXILIARY
 LLmobhdr  = (clwhat == 'INDEX' .or. clwhat == 'TIMESLOT_INDEX')
 LLrobody  = (clwhat == 'BODY' .or. clwhat == 'ERRSTAT' .or. clwhat(1:7) == 'UPDATE_' .or. clwhat == 'AUXILIARY_BODY')
 LLsathdr  = (clwhat == 'SATHDR' .or. clwhat == 'SAT' .or. clwhat == 'MODSURF' .or. &
-             clwhat == 'ALLSKY' .or.  clwhat == 'GBRAD' .or. clwhat == 'COLLOCATED_IMAGER_INFORMATION')
+             clwhat == 'ALLSKY' .or.  clwhat == 'GBRAD' .or. clwhat == 'COLLOCATED_IMAGER_INFORMATION' .or. &
+             clwhat == 'RAINGG')
 LLsatbody = (clwhat == 'SATBODY' .or. clwhat == 'ALLSKY_BODY' .or. clwhat == 'GBRAD_BODY' .or. &
-             clwhat == 'RADIANCE_BODY' .or. clwhat == 'RESAT_AVERAGING_KERNEL')
+             clwhat == 'RADIANCE_BODY' .or. clwhat == 'RESAT_AVERAGING_KERNEL' .or. &
+             clwhat == 'RAINGG_BODY')
 LLsatpred = (clwhat == 'SATPRED')
 
 if (clwhat == 'INDEX') then

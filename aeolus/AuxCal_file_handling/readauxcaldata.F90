@@ -7,8 +7,9 @@ module ReadAuxCaldata
   ! created: 06-Jul-2011 by J. de Kloe
   !
   ! Modifications:
-  !     06-Jul-2011 J. de Kloe  Initial version
-  !     0y-Jul-2011 J. de Kloe  add checks on MPH%Tot_Size and MPH%Sph_Size
+  ! 06-Jul-2011 J. de Kloe  Initial version
+  ! 07-Jul-2011 J. de Kloe  add checks on MPH%Tot_Size and MPH%Sph_Size
+  ! 27-Nov-2012 J. de Kloe  remove no longer needed init_KVT_module routine
   !
   !  #]
   !  #[ Modules used:
@@ -28,7 +29,7 @@ module ReadAuxCaldata
   USE XML_module, only: xml_node_type, Init_XML, xml_load_file, &
                         xml_tree_print, delete_xml_tree, ee_h_name,&
                         xml_tree_get_namespace, uri_ns_header
-  USE KVT_module, only: max_str_len, Init_KVT_module
+  USE KVT_module, only: max_str_len
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, BigEndian , &
                             OpenDirectBinaryFile,CloseDirectBinaryFile, &
                             OpenBuffDirectBinaryFile,&
@@ -66,8 +67,6 @@ contains
     integer,           intent(out) :: error_flag
 
     error_flag = no_error
-
-    call Init_KVT_module()
 
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
                                     standalone_version=standalone_version,&

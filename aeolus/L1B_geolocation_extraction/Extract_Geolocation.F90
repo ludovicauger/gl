@@ -7,6 +7,7 @@ program Extract_Geolocation
   ! Modifications:
   ! 07-Jun-2011 J. de Kloe 
   ! 07-Jul-2011 J. de Kloe remove workarounds to read old L1B file versions
+  ! 14-Nov-2012 J. de Kloe remove unused use imports
   !
   !  #]
   !  #[ modules used
@@ -16,25 +17,28 @@ program Extract_Geolocation
        Init_L1B_HDR_DataStructure, Init_L1B_BRC_DataStructure, &
        Delete_L1B_HDR_DataStructure, Delete_L1B_BRC_DataStructure
   USE DataSetDescriptor, only: get_nr_of_dataset_records
-  USE EE_CFI_DataTypes, only: DateTime_1_after_or_eq_2, IntAuc, IntAus, &
-       IntAl, FAdoxy, GetIntAus, GetIntAuc, CheckWithinTimeRange, &
+  USE EE_CFI_DataTypes, only: DateTime_1_after_or_eq_2, &
+        FAdoxy, GetIntAus, GetIntAuc, CheckWithinTimeRange, &
        DateTimeType, DateTime2String, missing_indicator_IntAl, &
        missing_indicator_FAdoxy
+  ! IntAl,IntAuc, IntAus, 
   USE L1B_Data_Extraction, only: L1B_IteratorType, L1B_ResultType, &
        init_L1B_Iterator, get_num_results, extract_next_L1B_result
 
   ! support modules
-  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,&
+  USE Logging, only: logmsg,log_info,log_progress,&
                      log_error, program_abort
-  USE ErrorHandler, only: no_error, error_no_data_selected, &
-       error_allocate, error_reading_file, error_writing_file, &
+  ! log_debug,log_warn,&
+  USE ErrorHandler, only: no_error, &
+       !error_no_data_selected, error_allocate, error_reading_file, 
+       error_writing_file, &
        error_opening_file, error_programming, error_cmdline_options, &
        stop_iteration
   USE Numerics, only: r8_
   USE LunManager, only: get_lun, free_lun
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus, bs
   USE StringTools, only: Split_path_and_filename
-  USE AeolusConstants, only: Mie_Channel, Rayleigh_Channel
+  USE AeolusConstants, only: Mie_Channel !, Rayleigh_Channel
   !  #]
   !  #[ Variables
 

@@ -7,41 +7,42 @@ module ReadAMDdata
   !     created:     07-Mar-2006 by D. Tan, ECMWF
   !     based on:    ReadL2Bdata  by J. de Kloe, KNMI
   !
-  !     Modifications:
-  !     07-Mar-2006  D. Tan       Original version (incomplete)
-  !     09-Mar-2006  D. Tan       Adapt to changes in the XML_module
-  !     14-Mar-2006  D. Tan       Read KVT DSDs and requested Geoloc/Met DSR
-  !     29-Mar-2006  D. Tan       Restore Compare in Read_MPH_from_KVT call.
-  !     30-Mar-2006  D. Tan       Correct use of MDS2_DSD for nadir.
-  !     07-Apr-2006  D. Tan       Remove debug prints
-  !     21-Apr-2006  D. Tan       Explicit workaround=.false.
-  !     25-Apr-2006  D. Tan       Upgrade for IODD V1.0 (Apr 2006)
-  !     12-May-2006  D. Tan       Null use of ParKind1 module
-  !     24-Jul-2006  D. Tan       Fill AMD%SPH from xml-tree
-  !     17-Aug-2006  P. Poli      Fixed memory leak with AMD%SPH in reading,
-  !                               removed obsolete variables
-  !     10-Nov-2006  J. de Kloe   moved Load_All_AMD_Profiles from l2bp_module
-  !                               to this module and moved Read_AMD_SPH_KVT 
-  !                               routine to l2b_amd_sph.F90
-  !     17-Apr-2007  D. Tan       Remove use_ECF switches.
-  !     07-Jun-2007  J. de Kloe   adapted to changed xml interface
-  !     18-Jun-2007  J. de Kloe   add a nullify statement
-  !     19-Oct-2007  P. Poli      Split AMD_DataType in two parts:
-  !                               AMD_HDR_DataType and AMD_BRC_DataType
-  !                               Modified ReadAMDfile to allow using AMD 
-  !                               header information from another datastructure
-  !     12-Nov-2007 J. de Kloe    added check for xmlns attribute in xml file
-  !     07-Dec-2007 J. de Kloe    adapted to changed Print_FH call
-  !     16-Jan-2008 J. de Kloe    phase out integer kind i_
-  !     17-Jan-2008 J. de Kloe    removed a last few 64bit incompatibilities
-  !     21-Jan-2008 J. de Kloe    added (temporary) workaround switch in the
-  !                               call to Read_MPH_from_KVT
-  !     21-Feb-2008 J. de Kloe    removed the workaround again
-  !     12-Mar-2008 J. de Kloe    adapt to changed interface of DirectBinaryIO
-  !     23-Jul-2008 D. Tan        Load different number of DSRs for
-  !                               offnadir/nadir
-  !     07-Nov-2008 J. de Kloe    adapted to changed call for Print_FH
-  !     28-Mar-2011 J. de Kloe    adapt to changed datasetdescriptor interface
+  ! Modifications:
+  ! 07-Mar-2006  D. Tan     Original version (incomplete)
+  ! 09-Mar-2006  D. Tan     Adapt to changes in the XML_module
+  ! 14-Mar-2006  D. Tan     Read KVT DSDs and requested Geoloc/Met DSR
+  ! 29-Mar-2006  D. Tan     Restore Compare in Read_MPH_from_KVT call.
+  ! 30-Mar-2006  D. Tan     Correct use of MDS2_DSD for nadir.
+  ! 07-Apr-2006  D. Tan     Remove debug prints
+  ! 21-Apr-2006  D. Tan     Explicit workaround=.false.
+  ! 25-Apr-2006  D. Tan     Upgrade for IODD V1.0 (Apr 2006)
+  ! 12-May-2006  D. Tan     Null use of ParKind1 module
+  ! 24-Jul-2006  D. Tan     Fill AMD%SPH from xml-tree
+  ! 17-Aug-2006  P. Poli    Fixed memory leak with AMD%SPH in reading,
+  !                         removed obsolete variables
+  ! 10-Nov-2006  J. de Kloe moved Load_All_AMD_Profiles from l2bp_module
+  !                         to this module and moved Read_AMD_SPH_KVT 
+  !                         routine to l2b_amd_sph.F90
+  ! 17-Apr-2007  D. Tan     Remove use_ECF switches.
+  ! 07-Jun-2007  J. de Kloe adapted to changed xml interface
+  ! 18-Jun-2007  J. de Kloe add a nullify statement
+  ! 19-Oct-2007  P. Poli    Split AMD_DataType in two parts:
+  !                         AMD_HDR_DataType and AMD_BRC_DataType
+  !                         Modified ReadAMDfile to allow using AMD 
+  !                         header information from another datastructure
+  ! 12-Nov-2007 J. de Kloe  added check for xmlns attribute in xml file
+  ! 07-Dec-2007 J. de Kloe  adapted to changed Print_FH call
+  ! 16-Jan-2008 J. de Kloe  phase out integer kind i_
+  ! 17-Jan-2008 J. de Kloe  removed a last few 64bit incompatibilities
+  ! 21-Jan-2008 J. de Kloe  added (temporary) workaround switch in the
+  !                         call to Read_MPH_from_KVT
+  ! 21-Feb-2008 J. de Kloe  removed the workaround again
+  ! 12-Mar-2008 J. de Kloe  adapt to changed interface of DirectBinaryIO
+  ! 23-Jul-2008 D. Tan      Load different number of DSRs for
+  !                         offnadir/nadir
+  ! 07-Nov-2008 J. de Kloe  adapted to changed call for Print_FH
+  ! 28-Mar-2011 J. de Kloe  adapt to changed datasetdescriptor interface
+  ! 27-Nov-2012 J. de Kloe  remove no longer needed init_KVT_module routine
   !
   !  #]
   !  #[ Modules used:
@@ -70,7 +71,6 @@ module ReadAMDdata
                                AMD_DS_Name_MDS2,    AMD_DS_Type_MDS2
   USE DataSetDescriptor, only: Init_DSD, Print_DSD, DSD_type, &
        Read_DSD_from_KVT, get_nr_of_dataset_records
-  USE KVT_module, only: Init_KVT_module
   USE XML_module, only: xml_node_type, Init_XML, xml_load_file, &
                         xml_tree_print, delete_xml_tree, ee_h_name, &
                         xml_tree_get_namespace, uri_ns_header
@@ -121,8 +121,6 @@ contains
 
     IF (LocalVerbosity .ge. VerbosityReport) &
          call print_verbosity_setting(LocalVerbosity,ModuleName="ReadAMDdata")
-
-    call Init_KVT_module()
 
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
                                     standalone_version=standalone_version,&

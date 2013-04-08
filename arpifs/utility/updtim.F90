@@ -70,14 +70,15 @@ SUBROUTINE UPDTIM(KSTEP,PTDT,PTSTEP,LDCLUPD)
 !        JJMorcrette 20110726 volcanic eruptions in MACC configuration
 !        S. YANG, H. Hersbach: 09-08-2010: CALL SUECOZV for varying ozone in AMIP runs
 !        JJMorcrette 20111007  Possibility of different frequency of full rad. for EPS
+!        Linus Magnusson 12-07-13: Modifications to the relaxation part
 !        P Bechtold add invariant RDAYI for SW radiation
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOECMIP5 , ONLY : LEO3VAR
-USE YOMDIM   , ONLY : NSMAX    ,NTOTFNUDG
+USE YOMDIM   , ONLY : NSMAX
+USE YOMDIMF  , ONLY : NTOTFNUDG
 USE YOMCT0   , ONLY : LTWOTL   ,NFRCO    ,LSCMEC
 USE YOMLUN   , ONLY : NULOUT
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,NSTADD   ,NSTASS   ,&
@@ -103,8 +104,10 @@ USE YOMMCC   , ONLY : LMCC01   ,LMCC03   ,LMCC04   ,LMCC05   ,LMCCEC  , NFRCPL ,
  & CLIMRCO2  ,LMCC01_MSE, LNEMO1WAY
 USE YOMNUD   , ONLY : NFNUDG  ,NFRNUDG   ,LNUDG    ,LWNUDG
 USE YOMSNU   , ONLY : XPNUDG   ,XWNUDG
+USE YOMRLX   , ONLY : NFRLXG   ,NFRLXU   ,LRLXG
+USE YOMSRLX  , ONLY : XPRLXG
 USE YOMDYN   , ONLY : TSTEP
-USE YOEPHY   , ONLY : LEPHYS   ,LEO3CH ,LECO2DIU   ,LEOCML
+USE YOEPHY   , ONLY : LEPHYS   ,LEO3CH ,LECO2DIU   ,LNEEONLINE, LEOCML
 USE YOERAD   , ONLY : NOZOCL   ,NRADFR   ,NRADNFR  ,NRADSFR  ,NUV ,&
  & LERAD1H  ,LHVOLCA  ,LNEWAER  ,LECO2VAR, LHGHG, NLNGR1H , NHINCSOL,LPERPET,&
  & NGHGRAD, LESO4HIS  ,NRADE1H  ,NRADE3H , NRADELG
@@ -133,7 +136,7 @@ LOGICAL           ,INTENT(IN)    :: LDCLUPD
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IBASE, IFRHIS, IGP, IGP_MSE, IMINUT, IOZOCL15, IPR, ISTADD,&
- & ISTASS, ISTASS0, ISTP1, ISTPF, ITIME, IZT, JSTEP, IZTN, ISS
+ & ISTASS, ISTASS0, ISTP1, ISTPF, ITIME, IZT, JSTEP, IZTN, ISS, IFRLXG
 INTEGER(KIND=JPIM) :: ISEC, ICNT, ISTEP, IUPGHG
 LOGICAL :: LLCPL
 
@@ -146,6 +149,8 @@ REAL(KIND=JPRB) :: ZANGOZC, ZCOTHOZ, ZDEASOM, ZDECLIM, ZDEL,&
 INTEGER(KIND=JPIM) :: JUV
 INTEGER(KIND=JPIM) :: IFRNUDG
 INTEGER(KIND=JPIM) :: IJ0,IM0,IA0,IMOIS,IJOUR,IAN,ILMOIS(12)
+
+INTEGER(KIND=JPIM) :: IRLXI   ! number of intervals between two reference fields
 
 REAL(KIND=JPRB) :: ZUNIT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -173,13 +178,14 @@ LOGICAL :: LLFIRSTCALL = .TRUE.
 #include "updcpl.intfb.h"
 #include "updmoon.intfb.h"
 #include "updnud.intfb.h"
+#include "updrlxref.intfb.h"
 #include "updo3ch.intfb.h"
 #include "updrgas.intfb.h"
 #include "su_aervole.intfb.h"
 
-#include "fctast.h"
-#include "fcttim.h"
-#include "fcttrm.h"
+#include "fctast.func.h"
+#include "fcttim.func.h"
+#include "fcttrm.func.h"
 #include "updcal.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -407,6 +413,40 @@ ENDIF
   ELSE
     XWNUDG=1.0_JPRB
   ENDIF
+ENDIF
+
+!  CALCULATION OF THE TIME WEIGTHS FOR RELAXATION
+!  one assumes that the frequency of input restart
+!  is the same as the output restart, but at least once a day
+IF(LRLXG)THEN
+IF (.not.ALLOCATED (XPRLXG)) ALLOCATE(XPRLXG(NFRLXG))
+
+
+! IRLXI: Number of intervals between two reference fields
+  IRLXI=NINT(REAL(NFRLXU)/(TSTEP/3600.0))
+
+  IFRHIS=MIN(IRLXI,86400/NINT(TSTEP))
+  IF(NFRLXG == 2 ) THEN
+    IFRLXG=43200/(IFRHIS*NINT(TSTEP))
+  ENDIF
+  IF(NFRLXG /= IFRLXG)THEN
+    WRITE(NULOUT,'('' ERROR NFRLXG != '',I2)')IFRLXG
+    CALL ABOR1('UPDTIM: ABOR1 CALLED')
+  ENDIF
+  DO JSTEP=1,NFRLXG
+    XPRLXG(JSTEP)=0.0_JPRB
+  ENDDO
+! ISTPF: LENGTH BETWEEN TWO OBSERVATIONS (S)
+  ISTPF=IFRHIS*ITIME
+! ISTP1: TIME OF THE STEP (S)
+  ISTP1=MOD((KSTEP)*ITIME,NINT(RDAY))
+  ZDEL=REAL(ISTP1,JPRB)/REAL(ISTPF,JPRB)-REAL(ISTP1/ISTPF,JPRB)
+  IF (NFRLXG == 2) THEN
+    IBASE=1
+    XPRLXG(IBASE)=1.0_JPRB-ZDEL
+    XPRLXG(IBASE+1)=ZDEL
+  ENDIF
+  WRITE(NULOUT,'(''TEST: XPRLXG='',2F9.3)')XPRLXG(1),XPRLXG(NFRLXG)
 ENDIF
 
 !          2.   PARAMETERS FOR ECMWF-STYLE INTERMITTENT RADIATION 
@@ -725,6 +765,17 @@ IF (LNUDG .AND. MOD(KSTEP,NFRNUDG) == 0 .AND. NFNUDG == 2 ) THEN
   CALL UPDNUD(IGP)
 ENDIF
 
+IF (LRLXG) THEN
+  IRLXI=NINT(REAL(NFRLXU)/(TSTEP/3600.0))
+   IF (LRLXG .AND. MOD(KSTEP,IRLXI) == 0 .AND. NFRLXG == 2 ) THEN 
+    WRITE(NULOUT,*) 'Here we read data soon, KSTEP='',1X,I6)',KSTEP
+    CALL FLUSH(NULOUT)
+    CALL UPDRLXREF
+    WRITE(NULOUT,*) 'UPDRLXREF sucessfully finished'
+    CALL FLUSH(NULOUT)
+  ENDIF
+ENDIF
+
 LLCPL=LMCC03.OR.LMCC05
 
 IF (NFRCPL>0) THEN
@@ -773,7 +824,7 @@ IF(LECO2DIU.AND.KSTEP ==  0.AND.LDCLUPD) THEN
 ENDIF
 
 IF(LECO2DIU.AND.KSTEP >= 0.AND.LDCLUPD) THEN
-  IF(.NOT.LSCMEC) THEN
+  IF((.NOT.LSCMEC) .AND. (.NOT.LNEEONLINE)) THEN
     CALL UPDCLIE_CO2(PTSTEP)
   ENDIF
 ENDIF

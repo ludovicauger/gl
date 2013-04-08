@@ -45,6 +45,8 @@ module Select_And_Weigh_Measurements
   ! 12-Dec-2011 J. de Kloe  adapted to changes in the workingdata structure
   ! 27-Feb-2012 J. de Kloe  cleanup L2B_AuxPar usage
   ! 08-mar-2012 J. de kloe  adapted to interface changes
+  ! 26-Jun-2012 M. Rennie   do not proceed with any logwrite code if not in 
+  !                         DEBUG mode to save CPU time
   !
   !  #]
   !  #[ Modules used:
@@ -62,7 +64,8 @@ module Select_And_Weigh_Measurements
   USE Numerics, only: r8_
   USE ErrorHandler, only: no_error, error_programming, error_writing_file, &
                           error_allocate
-  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
+  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error, &
+                     return_log_level
   USE AeolusConstants, only: N_range_gates
   USE StringTools, only: chararray2string
   !  #]
@@ -162,6 +165,11 @@ contains
     character(len=2)          :: r_txt
     integer                   :: r,m,a
     integer                   :: N_Meas0, AllocStatus
+    integer                   :: log_lev
+    
+    ! ensure the code is skipped if log level is gt DEBUG
+    call return_log_level(log_lev)
+    if (log_lev .gt. 1) return
 
     ! init
     error_flag = no_error
@@ -384,7 +392,12 @@ contains
     character(len=2)          :: r_txt
     integer                   :: r,m,a
     integer                   :: N_Meas0, AllocStatus
+    integer                   :: log_lev
 
+    ! ensure the code is skipped if log level is gt DEBUG
+    call return_log_level(log_lev)
+    if (log_lev .gt. 1) return
+  
     ! init
     error_flag = no_error
 

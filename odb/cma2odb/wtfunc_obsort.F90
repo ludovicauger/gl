@@ -15,7 +15,7 @@ INTEGER(KIND=JPIM), intent(in)        :: klog_io
 character*(*), intent(in)  :: cd_namelist_file
 INTEGER(KIND=JPIM), intent(out)       :: kerror_code
 
-#include "nam_stdin.h"
+#include "nam_stdin.nam.h"
 
 ! === END OF INTERFACE BLOCK ===
 INTERFACE

@@ -30,7 +30,7 @@ SUBROUTINE CALLPARAD (KIDIA,KFDIA,KLON,KSMAX,KLEVS,KTILES,&
  ! - UPDATED (TRAJECTORY)
  & PTENT5 , PTENQ5, PTENGFL5,&
  & PTENU5 , PTENV5,&
- & PNTOP  , PNBAS  , PACPR5, PACCPR5, PACCPR25,&
+ & PNTOP  , PNBAS  , PACPR5, PACCPR5, PACCPR25, PACCPR45,&
  & PUSTRTI5, PVSTRTI5, PAHFSTI5,PEVAPTI5 ,PTSKTI5,&
  !====================================================================     
  ! - INPUT .
@@ -45,13 +45,13 @@ SUBROUTINE CALLPARAD (KIDIA,KFDIA,KLON,KSMAX,KLEVS,KTILES,&
  ! - UPDATED
  & PTENT  , PTENQ, PTENGFL,&
  & PTENU  , PTENV,&
- & PACPR  , PACCPR,&
+ & PACPR  , PACCPR,  PACCPR3,&
  & PUSTRTI, PVSTRTI, PAHFSTI,PEVAPTI ,PTSKTI,&
  ! - OUTPUT
  & PDIFTQ , PDIFTS , PSTRTU , PSTRTV,&
  & PGZ0M  , PLZ0H,&
  & PU10N  , PV10N, &
- & PTLE1,YD_GBRAD_RR)        
+ & PTLE1,YD_GBRAD_RR,YD_RAINGG_RR)        
 
 !**** *CALLPARAD * - CALL ECMWF PHYSICS (Adjoint)
 
@@ -299,12 +299,14 @@ SUBROUTINE CALLPARAD (KIDIA,KFDIA,KLON,KSMAX,KLEVS,KTILES,&
 !                             to avoid re-computation 
 !     A. Geer    07-Apr-2010 cloud / precip fraction for all-sky
 !      A. Alias    12-2010     Modification of call to RADHEAT
+!     L. Magnusson 28-09-2010 For NEMO-LIM
 !     A. Geer    21-Sep_2010 All-sky AMSU-A
 !     P. Lopez   07-Oct-2010 Added obs operator for ground-based radar composites (GBRAD)
 !     G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TOROG
 !     J. Hague:  21-Mar-2011 : YGOM Derived type added
 !     L. Jones   18-Oct-2011 : Tidied MACC variables in call list
 !     A. Geer    11-Jan-2012 Removed all-sky operator (MWAVE) - it's in HOP now.
+!     P. Lopez   16-Aug-2012 Added obs operator for rain gauge assimilation (RAINGG).
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -331,12 +333,16 @@ USE YOEGWWMS , ONLY : GTPHYGWWMS
 USE YOEPHY   , ONLY : LEMWAVE, NPRACCL
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,RSTATI
 USE YOMGBRAD , ONLY : GBRAD_PHYS_TYPE, GBRAD_RR_TYPE, LEGBRAD_ACTIVE
+USE YOMRAINGG, ONLY : RAINGG_PHYS_TYPE, RAINGG_RR_TYPE, LERAINGG_ACTIVE, &
+                    & NACCST, NACCEND, NACCTOT
 USE YOM_YGFL , ONLY : YGFL, YAERO, NAERO,&
- & YGHG, NGHG, YGRG, NGRG, YLRCH4, NTRAC, NCHEM_DV, NCHEM, YPHYS, NGFL_PHYS
+ & YGHG, NGHG, YGRG, NGRG, YLRCH4, NTRAC, NCHEM_DV, NCHEM, YPHYS, NGFL_PHYS, &
+ & NGRG_CPLO4
 USE TYPE_GEMS_PROFILES, ONLY : NGEMS
 USE YOMGC    , ONLY : TGSGEOM  ,TOROG
 
 USE SURFACE_FIELDS_MIX , ONLY : YSD_VFD, YSD_VF
+USE YOMMCC, ONLY : LNEMOLIMALB,LNEMOLIMTHK
 
 IMPLICIT NONE
 
@@ -417,6 +423,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PNBAS(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PACPR5(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PACCPR5(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PACCPR25(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PACCPR45(KLON,NACCTOT)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUSTRTI5(KLON,KTILES) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVSTRTI5(KLON,KTILES) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAHFSTI5(KLON,KTILES) 
@@ -454,6 +461,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENGFL(KLON,KLEV,YGFL%NDIM1)
 !*GEMSuncomm
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PACPR(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PACCPR(KLON)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PACCPR3(KLON,NACCTOT)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUSTRTI(KLON,KTILES) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVSTRTI(KLON,KTILES) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAHFSTI(KLON,KTILES) 
@@ -471,6 +479,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTLE1(KLON)
 
 !     Common arrays for rain radar assimilation
 TYPE (GBRAD_RR_TYPE), INTENT (INOUT) :: YD_GBRAD_RR (KLON)
+
+!     Common arrays for rain gauge assimilation
+TYPE (RAINGG_RR_TYPE), INTENT (INOUT) :: YD_RAINGG_RR (KLON)
 
 !     ------------------------------------------------------------------
 
@@ -680,6 +691,9 @@ REAL (KIND=JPRB), TARGET :: ZPHYS2_Q_AD    (KLON,KLEV)
 TYPE (GBRAD_PHYS_TYPE) :: YL_GBRAD_PHYS_FW (KLON)
 TYPE (GBRAD_PHYS_TYPE) :: YL_GBRAD_PHYS_AD (KLON)
 
+TYPE (RAINGG_PHYS_TYPE) :: YL_RAINGG_PHYS_FW (KLON)
+TYPE (RAINGG_PHYS_TYPE) :: YL_RAINGG_PHYS_AD (KLON)
+
 REAL(KIND=JPRB) :: ZCARDI,ZRCHAR,ZRCPD,ZTSGWD
 
 CHARACTER (LEN = 1) ::  CL_CDCONF
@@ -712,7 +726,13 @@ REAL(KIND=JPRB), POINTER :: ZCFLX5(:,:), ZCFLX(:,:)
 ! for GRG in coupled mode
 REAL(KIND=JPRB), POINTER :: ZGRGTEND(:,:,:), ZCHEMDV(:,:)
 
+INTEGER(KIND=JPIM)  :: IACC
+
 !----------------------------------------------------------------------------
+! NEMO/LIM2
+REAL(KIND=JPRB) :: ZALBICE(KLON)
+REAL(KIND=JPRB) :: ZTHKICE(KLON)
+REAL(KIND=JPRB) :: ZSNTICE(KLON)
 
 !Dummy arrays for vdfmain
 LOGICAL :: LLSHCV(KLON)
@@ -738,8 +758,6 @@ END INTERFACE
 #include "condad.intfb.h"
 #include "cucalln2.intfb.h"
 #include "cucalln2ad.intfb.h"
-#include "gems_dealloc.intfb.h"
-#include "gems_dealloc_ad.intfb.h"
 #include "gems_init.intfb.h"
 #include "gems_init_ad.intfb.h"
 #include "gems_tend.intfb.h"
@@ -758,10 +776,12 @@ END INTERFACE
 #include "vdfmains.intfb.h"
 #include "vdfmainsad.intfb.h"
 #include "gbrad_obsop_ad.intfb.h"
+#include "icestatenemo.intfb.h"
+#include "raingg_obsop_ad.intfb.h"
 
 !     ------------------------------------------------------------------
-#include "fcttre.h"
-#include "fcttim.h"
+#include "fcttre.func.h"
+#include "fcttim.func.h"
 
 !-----------------------------------------------------------------------
 
@@ -812,7 +832,8 @@ IF (NGEMS > 0 .AND. LTRACLNPH) THEN
   JK=0
   CALL GEMS_INIT( KIDIA, KFDIA, KLEV, KLON, ITRAC, PSD_VF5, &
      &  IGRG, ITRACER, IAERO, ICHEM, ZLRCH4, PGFL5, &
-     &  PTENGFL5, ZCEN5, ZTENC5, ZTENC5_SKF, ZCFLX5, ZSCAV5, ZGRGTEND, ZCHEMDV, JL, JK)
+     &  PTENGFL5, ZCEN5, ZTENC5, ZTENC5_SKF, ZCFLX5, ZSCAV5, &
+     &  ZGRGTEND, ZCHEMDV, JL, JK, YDGSGEOM%GELAM)
 ELSE
 ! ALLOCATE arrays so they can be passed to VDFOUTER etc. in the non-GEMS case
    ALLOCATE(ZCEN5(1,1,1))
@@ -821,13 +842,14 @@ ELSE
    ALLOCATE(ZSCAV5(1))
 ENDIF
 
-
-
 IF (LTRACLNPH .AND. NGEMS > 0) THEN
   ALLOCATE( ZTENC55B(KLON,KLEV,ITRAC) )
   ALLOCATE( ZTENC55D(KLON,KLEV,ITRAC) )  
   ZTENC55B(:,:,:)  =0.0_JPRB
   ZTENC55D(:,:,:) =0.0_JPRB
+ELSE
+  ALLOCATE( ZTENC55B(1,1,1))
+  ALLOCATE( ZTENC55D(1,1,1))
 ENDIF
 
 CL_CDCONF='A'
@@ -1073,16 +1095,20 @@ IF ( LERADI2 ) THEN
     IDINCR=(NSSSSS+NINT(RSTATI))/NINT(RDAY)
     ISEC=MOD(NSSSSS+NINT(RSTATI),NINT(RDAY))
     CALL UPDCAL(ID0,IM0,IY0,IDINCR,IDD,IMM,IYY,ILMON,-1)
+    ZALBICE(KIDIA:KFDIA) = 0.0_JPRB
+    IF (LNEMOLIMALB) THEN 
+       CALL ICESTATENEMO(KSTGLO,KIDIA,KFDIA,PALBICE=ZALBICE(KIDIA:KFDIA))
+    ENDIF
     CALL SURFRAD(KDD=IDD,KMM=IMM,KMON=ILMON,KSECO=ISEC,&
      & KIDIA=KIDIA,KFDIA=KFDIA,KLON=KLON,KTILES=KTILES,KSW=NSW,&
      & LDNH=LLNH,&
-     & PALBF=PALBF,PTVH=PTVH,&
+     & PALBF=PALBF,PALBICEF=ZALBICE,PTVH=PTVH,&
      & PALUVP=PALUVP,PALUVD=PALUVD,PALNIP=PALNIP,PALNID=PALNID,&
      & PASN=PASN5,PMU0=PMU0M,PTS=PTL5,PWND=ZWND5,&
      & PWS1=PWSA5(:,1),KSOTY=ISOTY,PFRTI=ZFRTI,PHLICE=ZHLICE5,PTLICE=ZTLICE5,&
      & PALBD=ZALBD5(:,1:NSW),PALBP=ZALBP5(:,1:NSW),PALB=Z_PALB5,&
      & PEMIR=ZEMIR5,PEMIW=ZEMIW5,PEMIT=Z_PEMIS5,&
-     & PALBTI=ZALBTI5,PCCNL=ZCCNL5,PCCNO=ZCCNO5 )  
+     & PALBTI=ZALBTI5,PCCNL=ZCCNL5,PCCNO=ZCCNO5,LNEMOLIMALB=LNEMOLIMALB )  
 
   ELSE
     DO JSW=1,NTSW
@@ -1432,12 +1458,18 @@ ELSE
 
   IF ( LEVDIF2 ) THEN
     
+    ZTHKICE = 0.0_JPRB; ZSNTICE = 0.0_JPRB
+    IF (LNEMOLIMTHK) THEN
+       CALL ICESTATENEMO(KSTGLO,KIDIA,KFDIA,PTHKICE=ZTHKICE(KIDIA:KFDIA),PSNTICE=ZSNTICE(KIDIA:KFDIA))
+    ENDIF
+
     CALL VDFMAINS (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,KTILES,&
      & ITRAC , TSPHY  , ITVL  , ITVH  ,ZCVL ,ZCVH ,&
      & ZLAIL , ZLAIH  , ZHSDFOR,&
      & PU5   , PV5    , PT5   , PQ5   , ZCEN5, PAPRS5, ZGEOM15, ZGEOMH5,&
      & PTL5  , PTSA5  , PWSA5,&
      & Z_PFRSO5(1,KLEV) , Z_PFRTH5(1,KLEV), Z_PEMIS5,&
+     & ZTHKICE, ZSNTICE, &
      & PTSN5 ,PTIA5(1,1),&
      ! & ZHLICE5 , ZTLICE5 , ZTLWML5 , & !lake passive
      & PSST  , ISOTY  , ZFRTI , ZALBTI5 , ZWLMX,&
@@ -1578,6 +1610,7 @@ ELSE
 
     ZTCOPY=PTENT5
     ZQCOPY=PTENQ5
+
     CALL COND &
      & ( KIDIA , KFDIA , KLON  , KLEV ,&
      & TSPHY,&
@@ -1897,6 +1930,40 @@ IF (LEGBRAD_ACTIVE) THEN
       PACCPR (JL) = 0.0_JPRB
     ENDDO
   ENDIF
+ENDIF
+
+!*      AD-OBSERVATION OPERATOR FOR RAIN GAUGE ASSIMILATION
+
+IF (LERAINGG_ACTIVE) THEN
+! Call adjoint of observation operator at each time step of accumulation period
+
+  DO IACC = 1, NACCTOT
+    DO JL = KIDIA, KFDIA
+! Precipitation accumulation valid at last step of accumulation period,
+! not at current time step.
+      YL_RAINGG_PHYS_FW (JL) % PRECSAD (IACC) = PACCPR45(JL,IACC)
+! Adjoint initialization
+      YL_RAINGG_PHYS_AD (JL) % PRECSAD (IACC) = 0.0_JPRB 
+    ENDDO
+  ENDDO
+
+  CALL RAINGG_OBSOP_AD (KIDIA, KFDIA, KLON, KLEV, YL_RAINGG_PHYS_FW, YL_RAINGG_PHYS_AD, YD_RAINGG_RR)
+
+! Update all precipitation accumulations that encompass current time step.
+  DO IACC = 1, NACCTOT
+    IF (KSTEP >= NACCST(IACC) .AND. KSTEP <= NACCEND(IACC)) THEN
+      DO JL = KIDIA, KFDIA
+        PACCPR3 (JL,IACC) = YL_RAINGG_PHYS_AD (JL) % PRECSAD (IACC)
+        YL_RAINGG_PHYS_AD (JL) % PRECSAD (IACC) = 0.0_JPRB
+
+        Z_PFPLSN (JL,KLEV) = Z_PFPLSN (JL,KLEV) + TSPHY * PACCPR3 (JL,IACC)
+        Z_PFPLCN (JL,KLEV) = Z_PFPLCN (JL,KLEV) + TSPHY * PACCPR3 (JL,IACC)
+        Z_PFPLSL (JL,KLEV) = Z_PFPLSL (JL,KLEV) + TSPHY * PACCPR3 (JL,IACC)
+        Z_PFPLCL (JL,KLEV) = Z_PFPLCL (JL,KLEV) + TSPHY * PACCPR3 (JL,IACC)
+      ENDDO
+    ENDIF
+  ENDDO
+
 ENDIF
 
 ! Diagnostic fields require by AD observation operator for all-sky observations
@@ -2244,6 +2311,7 @@ IF ( LEVDIF2 ) THEN
    & PU5   , PV5    , PT5   , PQ5   , ZCEN5, PAPRS5, ZGEOM15, ZGEOMH5,&
    & PTL5  , PTSA5  , PWSA5,&
    & Z_PFRSO5(1,KLEV), Z_PFRTH5(1,KLEV), Z_PEMIS5,&
+   & ZTHKICE, ZSNTICE, &
    & PTSN5 ,PTIA5(1,1),&
    ! & ZHLICE5 , ZTLICE5 , ZTLWML5 , & !lake passive
    & PSST  , ISOTY  , ZFRTI , ZALBTI5 , ZWLMX,&
@@ -2502,18 +2570,19 @@ IF (NGEMS > 0 .AND. LTRACLNPH) THEN
 ENDIF
 
 
-IF (NGEMS > 0) THEN
-  DEALLOCATE( ZTENC55D )
-  DEALLOCATE( ZTENC55B )
-ENDIF
+DEALLOCATE( ZTENC55D )
+DEALLOCATE( ZTENC55B )
 
 IF (NGEMS > 0 .AND. LTRACLNPH) THEN
-  CALL GEMS_DEALLOC( ZCEN5, ZTENC5, ZTENC5_SKF, ZCFLX5, ZSCAV5, ZGRGTEND, ZCHEMDV )
-  CALL GEMS_DEALLOC_AD( ZCEN, ZTENC, ZCFLX)
-ELSE
-  DEALLOCATE(ZCEN5,ZTENC5,ZCFLX5,ZSCAV5)
-  DEALLOCATE(ZCEN,ZTENC,ZCFLX)
+  IF (NGRG_CPLO4 > 0 ) THEN
+    DEALLOCATE(ZGRGTEND)
+  ENDIF
+  IF (NCHEM_DV > 0 ) THEN
+    DEALLOCATE(ZCHEMDV)
+  ENDIF
 ENDIF
+DEALLOCATE(ZCEN5,ZTENC5,ZCFLX5,ZSCAV5)
+DEALLOCATE(ZCEN,ZTENC,ZCFLX)
 
 !     ------------------------------------------------------------------
 

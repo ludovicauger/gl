@@ -111,7 +111,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RCPD     ,RETV, RD, RG,&
  & RLVTT    ,RLSTT    ,RTT  
 USE YOEVDF   , ONLY : RKAP   
-USE YOECUMF  , ONLY : LMFDUDV, ENTRORG, RDEPTHS, NJKT1, NJKT2
+USE YOECUMF  , ONLY : LMFDUDV, ENTRORG, RDEPTHS, ENTSTPC1, ENTSTPC2, NJKT1, NJKT2
 USE YOECLDP  , ONLY : RLMIN
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
@@ -179,7 +179,7 @@ REAL(KIND=JPRB) ::    ZLU(KLON,KLEV),   ZQU(KLON,KLEV),&
 
 REAL(KIND=JPRB) :: ZCAPE(KLON,KLEV) ! local for CAPE at every departure level
 
-REAL(KIND=JPRB) :: ZBUOF, ZC2, ZEPSADD ! ,ZZ
+REAL(KIND=JPRB) :: ZBUOF     ! BUOYANCY
 REAL(KIND=JPRB) :: ZRHO      ! DENSITY AT SURFACE (KG/M^3) 
 REAL(KIND=JPRB) :: ZKHVFL    ! SURFACE BUOYANCY FLUX (K M/S)
 REAL(KIND=JPRB) :: ZWS       ! SIGMA_W AT LOWEST MODEL HALFLEVEL (M/S)
@@ -198,7 +198,7 @@ REAL(KIND=JPRB) :: ZRCPD, ZRG, ZTMP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cuadjtq.intfb.h"
-#include "fcttre.h"
+#include "fcttre.func.h"
 
 !----------------------------------------------------------------------
 !     0.           INITIALIZE CONSTANTS AND FIELDS
@@ -206,10 +206,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CUBASEN',0,ZHOOK_HANDLE)
-ZC2    = 0.55_JPRB
 ZAW    = 1.0_JPRB
 ZBW    = 1.0_JPRB
-ZEPSADD= 1.E-4_JPRB
 
 DO JL=KIDIA,KFDIA
   PWUBASE(JL)=0.0_JPRB
@@ -371,7 +369,7 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
         IF (LLGO_ON(JL)) THEN
           IS         = IS+1
           ZDZ(JL)    = (PGEOH(JL,JK) - PGEOH(JL,JK+1))*ZRG
-          ZEPS       = ZC2/((PGEOH(JL,JK)-PGEOH(JL,KLEV+1))*ZRG*RPLRG) + ZEPSADD
+          ZEPS       = ENTSTPC1/((PGEOH(JL,JK)-PGEOH(JL,KLEV+1))*ZRG*RPLRG) + ENTSTPC2
           ZMIX(JL)   = 0.5_JPRB*ZDZ(JL)*RPLRG*ZEPS
           ZQF = (PQENH(JL,JK+1) + PQENH(JL,JK))*0.5_JPRB
           ZSF = (ZSENH(JL,JK+1) + ZSENH(JL,JK))*0.5_JPRB

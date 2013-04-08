@@ -63,7 +63,6 @@ SUBROUTINE LAITRE_GMV( &
 USE PARKIND1  , ONLY : JPIM     ,JPRB
 USE YOMHOOK   , ONLY : LHOOK    ,DR_HOOK
 USE INTDYN_MOD, ONLY : YYTLSCAW ,YYTRSCAW
-USE YOMDYN   , ONLY : LQMBS
 
 !    ----------------------------------------------------------------------
 
@@ -94,7 +93,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !    ----------------------------------------------------------------------
 
 #include "laitri.intfb.h"
-#include "laqmlimiter.intfb.h"
 
 !-------------------------------------------------------------------------------
 
@@ -106,11 +104,7 @@ IF (LHOOK) CALL DR_HOOK('LAITRE_GMV',0,ZHOOK_HANDLE)
 !    --------------------------------------------------------------------
 
 IF (LDQM) THEN
-  IF (LQMBS) THEN
-    IQM=0
-  ELSE
-    IQM=2
-  ENDIF
+  IQM=2
 ELSEIF (LDQMH) THEN
   IQM=1
 ELSE
@@ -123,8 +117,6 @@ IF (LDSLHD) THEN
    & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLOSLD(KWK)), &
    & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTWSLD), &
    & PXSL,POUT)
-  IF (LQMBS) CALL LAQMLIMITER(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-        &               KL0(1,1,0),PXSL,POUT)
 ELSE
   CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,IQM, &
    & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLA(KWK)), &

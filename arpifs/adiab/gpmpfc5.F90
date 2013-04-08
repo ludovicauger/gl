@@ -55,13 +55,13 @@ SUBROUTINE GPMPFC5(KPROMA,KFLEV,KST,KEN,KFLAG,PGM,PGMV5,PGMV5S,PGFL5)
 ! End Modifications
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LNHDYN
-USE YOMDIM   , ONLY : LVOR     ,LUVDER
+USE YOMDIMF  , ONLY : LVOR, LUVDER
 USE YOMDYNA  , ONLY : LNHXDER
 USE YOMGMV5  , ONLY : YT5
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC
+USE YOM_YGFL , ONLY : YGFL, YGFLC
 
 !     ------------------------------------------------------------------
 

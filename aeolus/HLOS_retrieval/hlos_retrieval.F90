@@ -150,6 +150,11 @@ module HLOS_retrieval
   !                         in stead of directly using the AuxPar values
   !                         to allow copying the L1B settings if desired.
   ! 09-May-2012 J. de Kloe  define an additional QC flag
+  ! 15-Nov-2012 J. de Kloe  remove all raw print statements and replace
+  !                         relevant ones with logmsg() calls
+  ! 21-Nov-2012 J. de Kloe  add workaround for gfortran bug in warning print
+  ! 31-Jan-2013 M. Rennie   Changed check on RR to have min and max 
+  !                         and alter corr0drho_min value
   !
   !  #]
   !  #[ Modules used:
@@ -159,7 +164,7 @@ module HLOS_retrieval
   USE L2B_AuxPar_DataStructure, only: L2B_AuxPar_Type, &
        RBC_Algorithm_Params_Type, &
        Mie_Algorithm_Params_type, &
-       Mie_Core_Algorithm_Params_type, &
+       !Mie_Core_Algorithm_Params_type, &
        ErrorQuantMethod_Ray_1Bweighted, &
        ErrorQuantMethod_Ray_iliad_sens, &
        ErrorQuantMethod_Mie_1Bweighted, &
@@ -170,7 +175,8 @@ module HLOS_retrieval
        ZWC_Params_Type, Altitude_Reference_Geoid, &
        Altitude_Reference_DEM
   USE RayleighBrillouinProcessing, only: Rayl_Brill_Proc_Single, &
-                                         RRmes_threshold
+                                         RRmes_threshold_min, &
+                                         RRmes_threshold_max
   USE MieResponse, only: ComputeMieResponse, numACCDCols, numUsefulACCDCols, &
                          spectrometer_index_offset
   USE Working_DataStructure, only: WorkingDataType, &
@@ -202,8 +208,9 @@ module HLOS_retrieval
                           error_programming, error_out_of_valid_range
   USE AeolusConstants,   only: pi, N_range_gates
   USE Interp1,           only: hunt_nearest
-  USE StringTools, only :  to_lowercase
-  USE Logging, only: logmsg, log_warn, log_error, log_info, log_debug
+  USE StringTools, only :  to_lowercase, chararray2string, string2chararray
+  USE Logging, only: logmsg, log_warn, log_error, log_info, &
+                     log_debug, log_progress
   USE L1B_Meas_ADS, only: Mie_spectrometer_count_type
   USE L1B_US_MDS,   only: Rangebin_US_Rayleigh_type
   USE L1B_PCD_ADS,  only: Meas_Alt_Bin_PCD_type
@@ -465,6 +472,7 @@ contains
                                      normalize = .false. )
     ! note that variance_A/B might be missing, depending on the inputs
 
+    ! debug prints
     ! print *,'dt_debug: useful_signal_A, useful_signal_B =', &
     !          useful_signal_A, useful_signal_B
     ! print *,'dt_debug: variance_A, variance_B =', variance_A, variance_B
@@ -674,15 +682,15 @@ contains
 
       alpha_term1 = 1._r8_ / alpha_term1
 
-      print *,"REALACC(6)"
-      print *,'fac1',fac1
-      print *,'alpha_term1',alpha_term1
-      print *,'lid_term',lid_term
-      print *,'mie_response_slope_alt_bin',mie_response_slope_alt_bin
-      print *,'accd',accd
-      print *,'PeakLoc',PeakLoc
-      print *,'FWHM_pixel_index',FWHM_pixel_index
-      print *,"ENDREALACC"
+      !print *,"REALACC(6)"
+      !print *,'fac1',fac1
+      !print *,'alpha_term1',alpha_term1
+      !print *,'lid_term',lid_term
+      !print *,'mie_response_slope_alt_bin',mie_response_slope_alt_bin
+      !print *,'accd',accd
+      !print *,'PeakLoc',PeakLoc
+      !print *,'FWHM_pixel_index',FWHM_pixel_index
+      !print *,"ENDREALACC"
 
       EQM = fac1 * alpha_term1 * lid_term
 
@@ -815,7 +823,8 @@ contains
     ! report missing if we encounter a serious problem,
     ! like input arrays of different size ...
     IF (nr_elements .ne. size(weights)) THEN
-       print *,"programming problem in sum_with_weights() !!!!"
+       call logmsg(log_error,"programming problem in sum_with_weights(): "//&
+            "array sizes differ!")
        weighted_sum = missing_indicator_real_r8
        return
     END IF
@@ -824,7 +833,8 @@ contains
        ! report missing if we encounter a serious problem,
        ! like negative weights
        IF (weights(i) .lt. 0.0_r8_) THEN
-          print *,"programming problem in sum_with_weights() !!!!"
+          call logmsg(log_error,"programming problem in sum_with_weights():"//&
+               "negative weight found!")
           weighted_sum = missing_indicator_real_r8
           return
        END IF
@@ -879,7 +889,8 @@ contains
     ! report missing if we encounter a serious problem,
     ! like input arrays of different size ...
     IF (nr_elements .ne. size(weights)) THEN
-       print *,"programming problem in sum_with_weights_int() !!!!"
+       call logmsg(log_error,"programming problem in sum_with_weights_int():"//&
+            "array sizes differ!")
        weighted_sum = missing_indicator_integer
        return
     END IF
@@ -932,7 +943,9 @@ contains
     ! report missing if we encounter a serious problem,
     ! like input arrays of different size ...
     IF (nr_elements .ne. size(weights)) THEN
-       print *,"programming problem in sum_with_weights_accd() !!!!"
+       call logmsg(log_error,&
+            "programming problem in sum_with_weights_accd():"//&
+            "array sizes differ!")
        return
     END IF
 
@@ -984,6 +997,31 @@ contains
     corrected_response = raw_response - response_correction 
 
   end subroutine spectral_nonlinear_correction
+    !  #]
+  subroutine convert_arr_to_str(realarr, text_out, error_flag)
+    !  #[
+    real(r8_), dimension(:), intent(in)  :: realarr
+    integer,                 intent(out) :: error_flag
+    character(len=1), dimension(:), pointer :: text_out
+
+    ! local variables
+    character(len=maxlen_FAdoxy_full) :: value_str
+    integer :: i, arr_size
+    character(len=size(text_out)) :: text
+
+    error_flag = no_error
+    arr_size = size(realarr)
+    text(:) = ' '
+
+    do i=1,arr_size
+       call SetFAdoFull_or_Missing(realarr(i),value_str,error_flag)
+       if (error_flag .ne. no_error) return
+       text = trim(text)//' '//trim(adjustl(value_str))
+    end do
+
+    text_out = string2chararray(text)
+    
+  end subroutine convert_arr_to_str
     !  #]
   !---------------------------------------------
   ! public subroutines
@@ -1050,8 +1088,20 @@ contains
     character(len=maxlen_FAdoxy_full) :: min_value_str
     character(len=maxlen_FAdoxy_full) :: max_value_str
     character(len=maxlen_FAdoxy_full) :: value_str
+    character(len=maxlen_FAdoxy_full) :: p_ref_str
+    character(len=maxlen_FAdoxy_full) :: T_ref_str
+    character(len=maxlen_FAdoxy_full) :: rho_weighted_str
     character(len=35)                 :: rangebin_str
     character(len=35)                 :: id_str
+    character(len=35)                 :: useful_signal_weighted_A_str
+    character(len=35)                 :: useful_signal_weighted_B_str
+    character(len=35)                 :: RRmes_weighted_str
+
+    character(len=1), dimension(:), pointer :: useful_signal_data_rayl_A_str
+    character(len=1), dimension(:), pointer :: useful_signal_data_rayl_B_str
+    character(len=1), dimension(:), pointer :: weights_str
+    integer :: needed_str_len
+
     real(r8_) :: ground_corr_velocity
 
     !  Local variables
@@ -1105,7 +1155,7 @@ contains
     
     ! typical values are 0.02 upto 0.2
     ! but also values around -2.5 and 2.5 seems to occur sometimes
-    real(r8_), parameter :: corr0drho_min = -5._r8_
+    real(r8_), parameter :: corr0drho_min = -6.5_r8_
     real(r8_), parameter :: corr0drho_max =  5._r8_    
 
     ! init
@@ -1128,6 +1178,8 @@ contains
              spacecraft_los_velocity_meas(1:N_meas_in_Group),&
              weights(1:N_meas_in_Group),STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
+       call logmsg(log_error,'Allocation problem in '//&
+            'Process_Rayleigh_Observations')
        error_flag = error_allocate
        return
     END IF
@@ -1234,8 +1286,11 @@ contains
           if (WD_RayleighWindResult%which_range_bin .ne. r) &
                goto 111 ! end_of_wind_result_loop
 
-          print *,"processing Rayleigh wind result id nr. ",&
-               WD_RayleighWindResult%wind_result_id," for bin ",r
+          write(id_str,*,err=998) WD_RayleighWindResult%wind_result_id
+          write(rangebin_str,*,err=999) r
+          call logmsg(log_progress,"processing Rayleigh wind result id nr. "//&
+               trim(adjustl(id_str))//" for bin "//&
+               trim(adjustl(rangebin_str)))
 
           ! compose the weights array for this accumulation
           meas_loop1: DO m=1,N_Meas_in_Group
@@ -1515,7 +1570,8 @@ contains
              call ee_bit_set_IntAuc(WD_RayleighWindResult%flags1,7)
           ELSE
              ! Test for values beyond expected range for Aeolus instrument
-             IF ( abs( RRmes_weighted ) .le. RRmes_threshold ) THEN
+             IF ( (RRmes_weighted .ge. RRmes_threshold_min) .AND. &
+                  (RRmes_weighted .le. RRmes_threshold_max) ) THEN
                 !  #[ do the Rayleigh processing
 
                 ! Rayleigh-Brillouin processing
@@ -1569,9 +1625,6 @@ contains
                    ! TODO: create a small subroutine to perform the checks
                    ! below, to prevent having to repeat the same code
                    ! 6 times
-
-                   write(id_str,*,err=998) WD_RayleighWindResult%wind_result_id
-                   write(rangebin_str,*,err=999) r
 
                    ! check corr0
                    if ( is_NaN(corr0) .or. &
@@ -1834,15 +1887,25 @@ contains
                    ! been flagged earlier in the program.
                    ! So just continue and leave this result missing,
                    ! and only report the condition
-                   print *,'WARNING: Rayleigh calculation failed due to'
-                   print *,'missing p_ref and/or T_ref, and/or rho_weighted'
-                   print *,"REALACC(6)"
-                   print *,"WD_RayleighWindResult%p_ref = ",&
-                        WD_RayleighWindResult%p_ref
-                   print *,"WD_RayleighWindResult%T_ref = ",&
-                        WD_RayleighWindResult%T_ref
-                   print *,"rho_weighted = ",rho_weighted
-                   print *,"ENDREALACC"
+                   call SetFAdoFull_or_Missing(WD_RayleighWindResult%p_ref,&
+                                               p_ref_str,error_flag)
+                   if (error_flag .ne. no_error) return
+                   call SetFAdoFull_or_Missing(WD_RayleighWindResult%T_ref,&
+                                               T_ref_str,error_flag)
+                   if (error_flag .ne. no_error) return
+                   call SetFAdoFull_or_Missing(rho_weighted,&
+                                               rho_weighted_str,error_flag)
+                   if (error_flag .ne. no_error) return
+                   
+                   call logmsg(log_warn,&
+                        'WARNING: Rayleigh calculation failed due to '//&
+                        'missing p_ref and/or T_ref, and/or rho_weighted: '//&
+                        " WD_RayleighWindResult%p_ref = "//&
+                        trim(adjustl(p_ref_str))//&
+                        " WD_RayleighWindResult%T_ref = "//&
+                        trim(adjustl(T_ref_str))//&
+                        " rho_weighted = "//&
+                        trim(adjustl(rho_weighted_str)), realacc_precision=6)
 
                    if (missing_real(WD_RayleighWindResult%p_ref)) &
                         call ee_bit_set_IntAuc(WD_RayleighWindResult%flags1,8)
@@ -1858,35 +1921,85 @@ contains
                 ! this is a problem in the input data, so the program
                 ! should just continue and leave this result missing,
                 ! so only report the condition
-                print *,'WARNING: Rayleigh response out of range'
-                print *,"REALACC(6)"
-                print *,'RRmes_weighted =', RRmes_weighted
-                print *,'useful_signal_weighted_A,B =', &
-                     useful_signal_weighted_A, useful_signal_weighted_B
-                print *,"useful_signal_data_rayleigh_A(:) = ",&
-                     useful_signal_data_rayleigh_A(:)
-                print *,"useful_signal_data_rayleigh_B(:) = ",&
-                     useful_signal_data_rayleigh_B(:)
-                print *,"weights(:) = ",weights(:)
-                print *,"ENDREALACC"
+                call SetFAdoFull_or_Missing(RRmes_weighted,&
+                                            RRmes_weighted_str,error_flag)
+                if (error_flag .ne. no_error) return
+                call SetFAdoFull_or_Missing(useful_signal_weighted_A,&
+                     useful_signal_weighted_A_str,error_flag)
+                if (error_flag .ne. no_error) return
+                call SetFAdoFull_or_Missing(useful_signal_weighted_B,&
+                     useful_signal_weighted_B_str,error_flag)
+                if (error_flag .ne. no_error) return
+
+                needed_str_len = (maxlen_FAdoxy_full+1)*N_meas_in_Group
+                allocate(useful_signal_data_rayl_A_str(needed_str_len),&
+                         useful_signal_data_rayl_B_str(needed_str_len),&
+                         weights_str(needed_str_len),stat=AllocStatus)
+                if (AllocStatus .ne. 0) then
+                   call logmsg(log_error,'Allocation problem in '//&
+                        'Process_Rayleigh_Observations')
+                   error_flag = error_allocate
+                   return
+                end if
+
+                useful_signal_data_rayl_A_str(:) = ' '
+                useful_signal_data_rayl_B_str(:) = ' '
+                weights_str(:) = ' '
+
+                call convert_arr_to_str(useful_signal_data_rayleigh_A,&
+                                        useful_signal_data_rayl_A_str,&
+                                        error_flag)
+                if (error_flag .ne. no_error) return
+
+                call convert_arr_to_str(useful_signal_data_rayleigh_B,&
+                                        useful_signal_data_rayl_B_str,&
+                                        error_flag)
+                if (error_flag .ne. no_error) return
+
+                call convert_arr_to_str(weights, weights_str, error_flag)
+                if (error_flag .ne. no_error) return
+
+                call logmsg(log_warn,&
+                     'WARNING: Rayleigh response out of range. '//&
+                     'RRmes_weighted = '//trim(adjustl(RRmes_weighted_str))//&
+                     ' useful_signal_weighted_A = '//&
+                     trim(adjustl(useful_signal_weighted_A_str))//&
+                     ' useful_signal_weighted_B = '//&
+                     trim(adjustl(useful_signal_weighted_B_str))//&
+                     ' useful_signal_data_rayleigh_A(:) = '//&
+                     trim(adjustl(chararray2string(&
+                          useful_signal_data_rayl_A_str)))//&
+                     ' useful_signal_data_rayleigh_B(:) = '//&
+                     trim(adjustl(chararray2string(&
+                          useful_signal_data_rayl_B_str)))//&
+                     ' weights(:) = '//&
+                     trim(adjustl(chararray2string(&
+                          weights_str))), realacc_precision=6)
 
                 ! flag this condition
                 call ee_bit_set_IntAuc(WD_RayleighWindResult%flags1,5)
+
+                ! cleanup memory when done
+                deallocate(useful_signal_data_rayl_A_str,&
+                           useful_signal_data_rayl_B_str, weights_str)
                 !  #]
              END IF ! threshold check on RRmes_weighted
 
           END IF ! missing check on RRmes_weighted
 
-          print *,"results for Rayleigh wind id nr. "//&
-               trim(adjustl(id_str))//" rangebin "//&
-               trim(adjustl(rangebin_str))
-          print *,"REALACC(6)"
-          print *,"lat_cog  = ",WD_RayleighWindResult%lat_cog
-          print *,"lon_cog  = ",WD_RayleighWindResult%lon_cog
-          print *,"Ref_T    = ",WD_RayleighWindResult%T_ref
-          print *,"Ref_p    = ",WD_RayleighWindResult%p_ref
-          print *,"hlos_cog = ",WD_RayleighWindResult%hlos_cog
-          print *,"ENDREALACC"
+          ! debug prints
+          !print *,"results for Rayleigh wind id nr. "//&
+          !     trim(adjustl(id_str))//" rangebin "//&
+          !     trim(adjustl(rangebin_str))
+          !print *,"REALACC(6)"
+          !print *,"lat_cog  = ",WD_RayleighWindResult%lat_cog
+          !print *,"lon_cog  = ",WD_RayleighWindResult%lon_cog
+          !print *,"Ref_T    = ",WD_RayleighWindResult%T_ref
+          !print *,"Ref_p    = ",WD_RayleighWindResult%p_ref
+          !print *,"ENDREALACC"
+          !print *,"REALACC(5)"
+          !print *,"hlos_cog = ",WD_RayleighWindResult%hlos_cog
+          !print *,"ENDREALACC"
 
 111       continue ! end_of_wind_result_loop
           
@@ -1962,7 +2075,7 @@ contains
     integer(IntAuc) :: Alt_Ref
 
     TYPE(Mie_Algorithm_Params_type),      pointer :: Mie_Algorithm_Params
-    TYPE(Mie_Core_Algorithm_Params_type), pointer :: Mie_Core_Algorithm_Params
+    !TYPE(Mie_Core_Algorithm_Params_type), pointer :: Mie_Core_Algorithm_Params
     
     ! interface to Mie response Core algorithm
     integer        :: ChoosenVerbosity                      ! input
@@ -2067,6 +2180,8 @@ contains
              spacecraft_los_velocity_meas(1:N_meas_in_Group),&
              weights(1:N_meas_in_Group),STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
+       call logmsg(log_error,'Allocation problem in '//&
+                        'Process_Mie_Observations')
        error_flag = error_allocate
        return
     END IF
@@ -2305,9 +2420,9 @@ contains
              ChoosenVerbosity   = VerbosityError ! VerbosityReport
 
              ! get Mie Core settings
-             Mie_Core_Algorithm_Params => &
-                  L2B_AuxPar%Data%WVM_Params%&
-                             Common_Processing_Params%Mie_Core_Algorithm_Params
+             !Mie_Core_Algorithm_Params => &
+             !     L2B_AuxPar%Data%WVM_Params%&
+             !               Common_Processing_Params%Mie_Core_Algorithm_Params
 
              ! use a pointer for sake of shorter notation
              mcpars => WorkingData%L1B_File_Level_Data%Mie_Core_Pars_To_Use
@@ -2696,12 +2811,12 @@ contains
                    mie_los_velocity =  missing_indicator_real_r8
                 END IF
 
-                print *, 'REALACC(6)'
-                print *, 'mie_los_velocity = ', mie_los_velocity
-                print *, 'spacecraft_los_velocity = ', spacecraft_los_velocity
-                print *, 'internal_reference_los_velocity = ', &
-                          internal_reference_los_velocity
-                print *, 'ENDREALACC'
+                !print *, 'REALACC(6)'
+                !print *, 'mie_los_velocity = ', mie_los_velocity
+                !print *, 'spacecraft_los_velocity = ', spacecraft_los_velocity
+                !print *, 'internal_reference_los_velocity = ', &
+                !          internal_reference_los_velocity
+                !print *, 'ENDREALACC'
 
                 IF (       .not. missing_real(internal_reference_los_velocity) &
                      .and. .not. missing_real(spacecraft_los_velocity) &
@@ -2735,9 +2850,9 @@ contains
                 !        Some may be done in Construct_Mie_PCD?
                 !         hlos_error = 5. ! Placeholder
 
-                print *,"REALACC(6)"
-                print *,'PeakHeight',PeakHeight_meas
-                print *,"ENDREALACC"
+                !print *,"REALACC(6)"
+                !print *,'PeakHeight',PeakHeight_meas
+                !print *,"ENDREALACC"
                 hlos_error = bin_MieErrQuant(& ! weights, & ! never used
 !                                r, & ! never used
                                  WorkingData, &
@@ -2753,14 +2868,15 @@ contains
                 WD_MieWindResult%hlos_error = hlos_error ! [m/s]
                 WD_MieWindResult%Validity_Flag = ValFlag_Mie ! [boolean]
 
-                print *,"Mie wind_result_id: ",WD_MieWindResult%wind_result_id
-                print *,"Mie Range Gate nr. ",r
-                print *,"REALACC(6)"
-                print *,"lat_cog = ",WD_MieWindResult%lat_cog
-                print *,"lon_cog = ",WD_MieWindResult%lon_cog
-                print *,"Mie_hls = ",WD_MieWindResult%hlos_cog
-                print *,"Mie_err = ",WD_MieWindResult%hlos_error
-                print *,"ENDREALACC"
+                !print *,"Mie wind_result_id: ",WD_MieWindResult%wind_result_id
+                !print *,"Mie Range Gate nr. ",r
+                !print *,"REALACC(6)"
+                !print *,"lat_cog = ",WD_MieWindResult%lat_cog
+                !print *,"lon_cog = ",WD_MieWindResult%lon_cog
+                !print *,"Mie_hls = ",WD_MieWindResult%hlos_cog
+                !print *,"Mie_err = ",WD_MieWindResult%hlos_error
+                !print *,"ENDREALACC"
+
 !             else ! SNR_Threshold exceeded
 !                ! remark: the SNR_alt_bin number comes directly from the L1B input file 
 !                !         without any processing, so the infinite values we see are really
@@ -2783,10 +2899,10 @@ contains
                   WD_MieWindResult%alt_of_DEM_intersect_from_geoid
              alt_cog_from_geoid = &
                   WD_MieWindResult%alt_vcog_from_geoid 
-             print *,"REALACC(12)"
 
-             print *,"Starting search for SNR Threshold value: "//&
-                  "alt_obs_from_DEM   = ",alt_obs_from_DEM
+             !print *,"REALACC(12)"
+             !print *,"Starting search for SNR Threshold value: "//&
+             !     "alt_obs_from_DEM   = ",alt_obs_from_DEM
              
              do i=1,n_threshold_Steps
                 Alt_Low  = Mie_Algorithm_Params%SNR_Threshold(i)%&
@@ -2796,8 +2912,8 @@ contains
                 Alt_Ref  = Mie_Algorithm_Params%SNR_Threshold(i)%&
                                Altitude_Reference
 
-                print *,"Alt_Low = ",Alt_Low," Alt_High = ",Alt_High,&
-                        " Alt_Ref = ",Alt_Ref
+                !print *,"Alt_Low = ",Alt_Low," Alt_High = ",Alt_High,&
+                !        " Alt_Ref = ",Alt_Ref
 
                 ! Geoid referenced thresholds have less priority than
                 ! DEM referenced thresholds, so these may only be used
@@ -2808,10 +2924,10 @@ contains
                         (Alt_Ref .eq. Altitude_Reference_Geoid)  ) then
                       SNR_threshold_to_apply = Mie_Algorithm_Params%&
                                               SNR_Threshold(i)%Threshold_Value
-                      print *,"SNR Threshold match found:"
-                      print *,"Alt_Low, Alt_High = ",Alt_Low,Alt_High
-                      print *,"SNR Threshold = ",SNR_threshold_to_apply,&
-                           " type: Geoid referenced"
+                      !print *,"SNR Threshold match found:"
+                      !print *,"Alt_Low, Alt_High = ",Alt_Low,Alt_High
+                      !print *,"SNR Threshold = ",SNR_threshold_to_apply,&
+                      !     " type: Geoid referenced"
                    end if
                 end if
 
@@ -2823,19 +2939,19 @@ contains
                      (Alt_Ref .eq. Altitude_Reference_DEM)  ) then
                    SNR_threshold_to_apply = Mie_Algorithm_Params%&
                                              SNR_Threshold(i)%Threshold_Value
-                      print *,"SNR Threshold match found:"
-                      print *,"Alt_Low, Alt_High = ",Alt_Low,Alt_High
-                      print *,"SNR Threshold = ",SNR_threshold_to_apply,&
-                           " type: DEM referenced"
+                      !print *,"SNR Threshold match found:"
+                      !print *,"Alt_Low, Alt_High = ",Alt_Low,Alt_High
+                      !print *,"SNR Threshold = ",SNR_threshold_to_apply,&
+                      !     " type: DEM referenced"
                 end if
                 
              end do
-             print *,"final SNR threshold to be applied: ",&
-                  SNR_threshold_to_apply," SNR = ",SNR_alt_bin
-             print *,"ENDREALACC"
+             !print *,"final SNR threshold to be applied: ",&
+             !     SNR_threshold_to_apply," SNR = ",SNR_alt_bin
+             !print *,"ENDREALACC"
 
              if ( SNR_alt_bin .lt. SNR_threshold_to_apply) then
-                print *,"SNR threshold test failed! signal too low."
+                !print *,"SNR threshold test failed! signal too low."
                 call ee_bit_set_IntAuc(WD_MieWindResult%flags3,1)
              end if
 

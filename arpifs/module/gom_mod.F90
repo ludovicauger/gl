@@ -45,13 +45,14 @@ module gom_mod
 ! Modifications.
 ! --------------
 ! 10-Jun-2012  John Hague        Optimisation
+! 08-Jan-2013  Antje Inness      Add chemistry fields (chem_assim)
 
 use parkind1 , only : jpim, jprb
 use yomhook  , only : lhook, dr_hook
 use pardimo  , only : jpnotp
 use yomglobs , only : tglobs
 use yomct0   , only : nproc
-use yommp    , only : nprcids, myproc
+use yommp0   , only : nprcids, myproc
 use yomlun   , only : nulout 
 use mpl_module,only : mpl_send, mpl_recv, mpl_wait, mpl_allreduce, &
  & jp_blocking_standard, jp_non_blocking_standard,mpl_comm_oml
@@ -111,7 +112,7 @@ type type_gom_interp
   integer(kind=jpim) :: set_one    
 end type
 
-integer(kind=jpim), parameter :: ngomvar = 65 ! Number of GOM variables (GOM**1)
+integer(kind=jpim), parameter :: ngomvar = 66 ! Number of GOM variables (GOM**1)
  
 type type_gvar
   character(len=10)  :: var_name
@@ -208,14 +209,14 @@ type type_gom_id
     & cl_hucls, x2_prwa, x2_prsn, vf_z0f, vf_albf, vf_emisf, vf_lsm, vf_veg, vf_cvl, &
     & vf_cvh, vf_tvl, vf_tvh, vf_ci, vf_ucur, vf_vcur, vv_arg, vv_sab, vv_hv, vv_z0h, &
     & ws_char, vd_10nu, vd_10nv, vd_upd, vd_z0f, vx_oro, vx_tsc, vx_sno, est, esn, et2, eh2, &
-    & ev1, ez, eh, rr_t_ocean
+    & ev1, ez, eh, rr_t_ocean, chem_assim
 end type
 
 ! (GOM**3) ID pointers for the GOM variables (F95 allows default initialisations
 ! in the type definition above, e.g. u=1, v=2 etc. which would be better)
 type(type_gom_id), parameter :: gid=type_gom_id(1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,&
   & 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,&
-  & 43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65)
+  & 43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66)
 
 ! GOM**4 GOM names and number of dimensions
 ! NOTE: due to Fortran 90 rules, each string here must be padded to 10 characters.
@@ -302,7 +303,8 @@ type(type_gvar), parameter :: gvar(ngomvar) = (/ &
   & type_gvar('ez        ',2), & ! 3D model errors statistics
   & type_gvar('eh        ',2), & ! 3D model errors statistics
   ! Special canari ocean-only skin temperature
-  & type_gvar('rr_t_ocean',1) /)
+  & type_gvar('rr_t_ocean',1) ,&
+  & type_gvar('chem_assim',3) /) ! Chemistry fields
 
 character(len=100) :: serr ! Used to construct informative error messages
 
@@ -407,6 +409,7 @@ type(type_gom), intent(inout) :: g
 real(kind=jprb)    :: zhook_handle
 
 if (lhook) call dr_hook('GOM_MOD:GOM_DESTROY',0,zhook_handle)
+write(0,*)'gom_destroy'
 
 deallocate(g%pool%storage,g%pool%index)
 
@@ -1288,16 +1291,16 @@ end subroutine gom_message_passing_ad
 ! into the actual pool storage area, as required by our  
 ! "multipoint" approach. The dark heart of the GOMs. 
 ! ------------------------------------------------------
-subroutine gom_singlepoint_tofrom_multipoint(g,zbuffer,kbuffer,kobs_pool,kprof_pool,ldforward)
+subroutine gom_singlepoint_tofrom_multipoint(g,pbuffer,kbuffer,kobs_pool,kprof_pool,ldforward)
 
 type(type_gom),  intent(inout) :: g
-real(kind=jprb), intent(inout) :: zbuffer(:)
+real(kind=jprb), intent(inout) :: pbuffer(:)
 integer(kind=jpim), intent(in) :: kbuffer    ! Start of the buffer section to be filled
 integer(kind=jpim), intent(in) :: kobs_pool  ! Observation number in the pool
 integer(kind=jpim), intent(in) :: kprof_pool ! Profile number within the multipoint observation
 logical,            intent(in) :: ldforward
 
-integer(kind=jpim) :: isize_var, ivar, ibuffer, istart_var, istride_var
+integer(kind=jpim) :: ivar, ibuffer, istart_var, istride_var
 integer(kind=jpim) :: iend_var, istart_pt, iend_pt, isize_pt, inprof
 integer(kind=jpim) :: istart_buf, iend_buf
 
@@ -1324,9 +1327,9 @@ do ivar = 1,ngomvar
     iend_buf    = kbuffer+ibuffer+isize_pt-1
 
     if(ldforward) then
-      g%pool%storage(istart_pt:iend_pt) = zbuffer(istart_buf:iend_buf)
+      g%pool%storage(istart_pt:iend_pt) = pbuffer(istart_buf:iend_buf)
     else
-      zbuffer(istart_buf:iend_buf) = g%pool%storage(istart_pt:iend_pt)
+      pbuffer(istart_buf:iend_buf) = g%pool%storage(istart_pt:iend_pt)
     endif
 
     ibuffer = ibuffer + isize_pt
@@ -1358,15 +1361,18 @@ end subroutine gom_set_all
 subroutine gom_copy(gin,gout)
 
 type(type_gom),  intent(in)  :: gin
-type(type_gom),  intent(out) :: gout
+type(type_gom),  intent(inout) :: gout
 
 real(kind=jprb)    :: zhook_handle
 
 if (lhook) call dr_hook('GOM_MOD:GOM_COPY',0,zhook_handle)
 
+
 if (gout%pool%ilen_storage == gin%pool%ilen_storage) then
   gout%pool%storage(:) = gin%pool%storage(:)
 else
+  write(0,*)'g%inlevels',gin%inlevels,gout%inlevels
+  write(0,*)'gom_copy',gout%pool%ilen_storage,gin%pool%ilen_storage,gout%glob%MTOTSENDOBS,gin%glob%MTOTSENDOBS
   call abor1('GOM_COPY:GOM structures need to be identical')
 endif
 
@@ -2069,8 +2075,8 @@ subroutine gom_create_glob
 if(.not.associated(yglob)) then
   allocate(yglob)
   call mkglobstab(yglob)
-else
-  call abor1('GOM_MKGLOBSTAB: there can only be one GLOB table')
+!else
+!  call abor1('GOM_MKGLOBSTAB: there can only be one GLOB table')
 endif
 
 end subroutine gom_create_glob

@@ -31,6 +31,8 @@ PROGRAM CALIB_GRID
   !  16-Jan-2008  J. de Kloe phase out integer kind i_
   !  29-Sep-2008  J. de Kloe update to using the module rbc_table_dimensions
   !                          and updated interfaces
+  !  31-Jan-2013  M. Rennie  Ensure internal reference is correct for
+  !                          with new FSR, USR.
   !
   !  #]
   !  #[ modules used
@@ -40,7 +42,7 @@ PROGRAM CALIB_GRID
   USE Logging, only: program_abort
   USE Arraytools, only: fcalcn,farray1
   USE Interp1, only: finterp1
-  USE RBC_Table_Dimensions, only: FSR,USR,df,dRR
+  USE RBC_Table_Dimensions, only: FSR,USR,df,dRR,RRmin,RRmax
 
   USE TentiSpectrum, only: READ_TENTISPECTRUM, READ_TRANS, WRITE_TRANSINTERP,&
                            WRITE_GRID
@@ -48,20 +50,21 @@ PROGRAM CALIB_GRID
   !  #[ variables
   implicit none
 
-  integer :: i,j,nP,nT,nfr,nisr,nfreq,nfd,iP,iT,nRR, error_flag
+  integer :: i,j,nP,nT,nfr,nisr,nfreq,nfd,iP,iT,nRR, error_flag,nfd2
   real(r8_), dimension(:),     allocatable :: Pgrid,Tgrid,freqtmp,T1isr,T2isr,&
                                               fisr,freq,ff,T1,T2, &
                                               fd,RR0,Na,Nb,RR,Fcalib0,Na1,Nb1, &
-                                              Fint_R,Rint_FSR,Rint_USR
+                                              Fint_R,Rint_FSR,Rint_USR,fd2
   real(r8_), dimension(:,:),   allocatable :: K,inctab,K1,onetab,spec2,S1
   real(r8_), dimension(:,:,:), allocatable :: spec,Fcalib,Na_F,Nb_F
   character(len=100)                       :: filename_spec,filename_trans, &
                                               filename_grid,filename_transi
-  real(r8_) :: tab1(1), RRmin, RRmax
+  real(r8_) :: tab1(1)  !, RRmin, RRmax
   
   logical :: Model_Tenti ! Switch to select Tenti or Gauss model
   logical :: standalone_version
-  
+  logical, dimension(:), allocatable       :: mask_fd2  
+
 ! never used
 !  integer,dimension(:),    allocatable :: invmask
   !  #]
@@ -120,22 +123,30 @@ PROGRAM CALIB_GRID
   T2=finterp1(fisr,T2isr,ff,flag_extrapolate=.TRUE.)
 
   nfd=fcalcn(-USR/2._r8_,df,USR/2._r8_+df*0.9_r8_)
+
+  !find number of frequencies in USR range
+  allocate(mask_fd2(nfreq))
+  mask_fd2 = (freq .ge. -USR/2._r8_ .and. freq .le. USR/2._r8_) 
+  nfd2=count(mask_fd2)
   print *,'nfd',nfd
 
-  allocate(Rint_FSR(nfreq),Rint_USR(nfd))
+  allocate(Rint_FSR(nfreq),Rint_USR(nfd2))
   Rint_FSR=(T1-T2)/(T1+T2)
-  j=0
-  do i=1,nfreq
-    IF (freq(i) .ge. -USR/2._r8_-df*0.1_r8_ .and. &
-      & freq(i) .le.  USR/2._r8_+df*0.1_r8_) THEN
-      j=j+1
-      Rint_USR(j)=Rint_FSR(i)
-    ENDIF
-  enddo
-  if (j.ne.nfd) then
-     print *,'problem!!! j <> nfd',j,nfd
-     stop
-  endif
+
+  Rint_USR = PACK(Rint_FSR, mask=mask_fd2)
+!  j=0
+!  print *, 'freq(:)',freq(:)
+!  do i=1,nfreq
+!    IF (freq(i) .ge. -USR/2._r8_-df*0.1_r8_ .and. &
+!      & freq(i) .le.  USR/2._r8_+df*0.1_r8_) THEN
+!      j=j+1
+!      Rint_USR(j)=Rint_FSR(i)
+!    ENDIF
+!  enddo
+!  if (j.ne.nfd) then
+!     print *,'problem!!! j <> nfd',j,nfd
+!     stop
+!  endif
 
   filename_transi=''
   if(Model_Tenti) then
@@ -162,11 +173,13 @@ PROGRAM CALIB_GRID
 !  K=1+[0:length(fd)-1];
 !  K1=K'*ones(1,length(freq))+ones(length(fd),1)*[0:length(freq)-1];
 
-  nRR=int(fcalcn(-0.5_r8_,dRR,0.5_r8_))
+!  nRR=int(fcalcn(-0.5_r8_,dRR,0.5_r8_))
+  nRR=int(fcalcn(RRmin,dRR,RRmax))
+
   allocate(spec2(nfd,nfreq),Na(nfd),Nb(nfd),RR(nfd),S1(nfd,nfreq), &
      Na1(nfd),Nb1(nfd))
   allocate(RR0(nRR),Fcalib0(nRR))
-  RR0=farray1(-0.5_r8_,dRR,nRR)  
+  RR0=farray1(RRmin,dRR,nRR)  
   allocate(Fcalib(nP,nT,nRR))
 ! never used
 !  allocate(invmask(nfd))
@@ -174,21 +187,23 @@ PROGRAM CALIB_GRID
 !    invmask(i)=nfd-i+1
 !  enddo
 
+  allocate(fd2(nfd2))
+  fd2=PACK(freq, mask=mask_fd2)
   allocate(Fint_R(nRR))
-  RRmin=minval(Rint_USR)
-  RRmax=maxval(Rint_USR)
+!  RRmin=minval(Rint_USR)
+!  RRmax=maxval(Rint_USR)
   do i=1,nRR
   print *,'RRmin/max',RRmin,RRmax,RR0(i),i,size(Fint_R)
      IF (RR0(i) .lt. RRmin) THEN
-        Fint_R(i)=fd(1)
+        Fint_R(i)=fd2(1)
      ELSEIF (RR0(i) .gt. RRmax) THEN
-        Fint_R(i)=fd(nfd)
+        Fint_R(i)=fd2(nfd)
      ELSE
-        tab1=finterp1(Rint_USR,fd,(/RR0(i)/),flag_extrapolate=.TRUE.)
+        tab1=finterp1(Rint_USR,fd2,(/RR0(i)/),flag_extrapolate=.TRUE.)
         Fint_R(i)=tab1(1)
      ENDIF
   enddo
-  print *,'Rint_USR',j,nfd,Rint_USR
+  print *,'Rint_USR',nfd2,Rint_USR
   print *,'Fint_R',Fint_R
 
   do iP=1,nP

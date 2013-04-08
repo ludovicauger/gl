@@ -18,6 +18,7 @@ program TestWriteRBCdata
   !     25-Feb-2008  J. de Kloe  merged in a comment
   !     12-Mar-2008  J. de Kloe  adapted to changed interface of DirectBinaryIO
   !     06-Jul-2011  J. de Kloe  phase out verbosity module
+  !     14-Nov-2012  J. de Kloe  remove unused use imports
   !
   !  #]
   !  #[ Modules used
@@ -29,8 +30,6 @@ program TestWriteRBCdata
   USE FixedHeader,  only: systemstr_LOCAL_MET_INST, maxlen_file_class, &
                           maxlen_system
   USE MainProductHeader, only: maxlen_Proc_Stage, maxlen_Proc_Center
-
-  USE Compiler_Features, only: newline
   USE ErrorHandler, only: no_error, error_allocate
   USE Logging, only: program_abort
   USE Numerics, only: r8_

@@ -44,7 +44,7 @@ include ../auxiliary/Objects.txt
 include ../KVT_module/Objects.txt
 
 # Definition of the objects for the odb2 module
-include ../external/Objects.txt
+include ../ODB2_file_handling/Objects.txt
 
 
 # include the dependency to the needed modules 
@@ -56,7 +56,7 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
 	      $(MODINCFLAG)$(DEP_L1B_FILE_HANDLING) \
               $(MODINCFLAG)$(DEP_DIRECTBINARYIO) \
               $(MODINCFLAG)$(DEP_KVT_MODULE) \
-              $(MODINCFLAG)$(DEP_EXTERNAL)
+              $(MODINCFLAG)$(DEP_ODB2_FILE_HANDLING) 
 
 MYLINKFLAGS = $(MYF90FLAGS)
 
@@ -71,7 +71,7 @@ DEP_OBJECTS = $(OBJECTS_SUPPORT) \
               $(OBJECTS_DIRECTBINARYIO) \
               $(OBJECTS_KVT_MODULE) \
               $(OBJECTS_L1B_FILE_HANDLING) \
-              $(OBJECTS_EXTERNAL)
+              $(OBJECTS_ODB2_FILE_HANDLING)
 
 OBJECTS1 = $(DEP_OBJECTS) l1b_data_extraction.o
 

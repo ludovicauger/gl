@@ -89,6 +89,7 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM), INTENT(IN)    :: KULOUT
 
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IERR
@@ -99,7 +100,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sudyncore.intfb.h"
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
-#include "namdyna.h"
+#include "namdyna.nam.h"
 
 !     ------------------------------------------------------------------
 

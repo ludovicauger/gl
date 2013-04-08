@@ -53,7 +53,7 @@ SUBROUTINE WRPLFP(CDCONF)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMMP    , ONLY : LSPLITOUT,MYPROC   ,MYSETV   
+USE YOMMP0   , ONLY : LSPLITOUT,MYPROC   ,MYSETV   
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LFDBOP    ,NFPOS   ,LFPART2
 USE YOM_GRIB_CODES  , ONLY : NGRBZ    ,NGRBSP   ,NGRBMSL  ,NGRBLNSP   
@@ -108,7 +108,7 @@ END INTERFACE
 #include "wroutgpgb.intfb.h"
 #include "wroutspgb.intfb.h"
 
-#include "fcttim.h"
+#include "fcttim.func.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('WRPLFP',0,ZHOOK_HANDLE)

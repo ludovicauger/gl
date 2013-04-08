@@ -14,6 +14,7 @@ module L2B_Mie_Wind_PCD_ADS
   !  29-Feb-2012 J. de Kloe     a small bugfix in the write routine
   !  05-Mar-2012 J. de Kloe     added some new flag and MieCore result fields
   !  28-Mar-2012 J. de Kloe     implement AsciiWrite for flags
+  !  06-Dec-2012 J. de Kloe     correct typo in AsciiWrite_Mie_Wind_QC
   !
   !  #]
   !  #[ Modules used
@@ -279,7 +280,7 @@ contains
                               str_IntAuc,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Variability_Measure = "//trim(str_FAdoxy)
+         trim(prefix)//"%Mie_Background_High = "//trim(str_FAdoxy)
 
     return
 

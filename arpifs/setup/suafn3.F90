@@ -81,6 +81,7 @@ SUBROUTINE SUAFN3
 !      P.Bechtold    : 09-Aug-2011 Add CIN, convective Indices
 !      M Ahlgrimm  31 Oct 2011 Clear-sky downward radiation at surface
 !      A. Inness  23 Mar 2012 Add total column chemistry fields TCCHEM
+!      JJMorcrette 20130213 PP optical depths GEMS/MACC aerosols
 !      R. El Khatib : 01-Mar-2012 LFPOS => NFPOS
 !     ------------------------------------------------------------------
 
@@ -475,6 +476,15 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('Volcanic Continuous emission SO2..','GFP_VOLC ',GFP_VOLC )
   CALL PRINT_GFP('Volcanic Explosive emission SO2...','GFP_VOLE ',GFP_VOLE )
   CALL PRINT_GFP('Secondary organic matter..........','GFP_SOA  ',GFP_SOA  )
+  CALL PRINT_GFP('Optical depth total aerosols......','GFP_ODTO ',GFP_ODTO )
+  CALL PRINT_GFP('Optical depth sea salt aerosols...','GFP_ODSS ',GFP_ODSS )
+  CALL PRINT_GFP('Optical depth dust aerosols.......','GFP_ODDU ',GFP_ODDU )
+  CALL PRINT_GFP('Optical depth organic M aerosols..','GFP_ODOM ',GFP_ODOM )
+  CALL PRINT_GFP('Optical depth black C aerosols....','GFP_ODBC ',GFP_ODBC )
+  CALL PRINT_GFP('Optical depth sulphate aerosols...','GFP_ODSU ',GFP_ODSU )
+  CALL PRINT_GFP('Particulate matter le 1 um .......','GFP_AEPM1 ',GFP_AEPM1 )
+  CALL PRINT_GFP('Particulate matter le 2.5um.......','GFP_AEPM25',GFP_AEPM25)
+  CALL PRINT_GFP('Particulate matter le 10um .......','GFP_AEPM10',GFP_AEPM10)
   DO JVAR=1,JPOSGRG
     WRITE(CLTEXU,FMT='(A24,I2.2,A8)') 'Surf flux of GRG var nr ',JVAR,'........'
     CALL PRINT_GFP(CLTEXU,'GFP_GRGFLX',GFP_GRGFLX(JVAR) )

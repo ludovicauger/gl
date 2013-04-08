@@ -65,18 +65,16 @@ SUBROUTINE SLCOMM2(YDSL,KFIXFLD,KMASK1,KMASK2,KFLDSLB,LDINC,PB1A,LDSLCOMM,LDSWIT
 !      G. Mozdzynski (Aug 2011): support higher order interpolation
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN_IFSAUX, ONLY : NULOUT
 USE MPL_MODULE
-
 ! arp/ifs dependencies to be solved later.
-USE YOMDIM    ,ONLY : NSTENCILWIDE
-USE YOMMP    , ONLY : NPRCIDS, LSLDEBUG
+USE YOMDIM   , ONLY : NSTENCILWIDE
+USE YOMMP0   , ONLY : NPRCIDS, LSLDEBUG
 USE YOMTAG   , ONLY : MTAGSLAG
 USE YOMVAR   , ONLY : NSIM4D
 USE YOMSLREP , ONLY : LSLADREP
-
 USE EINT_MOD , ONLY : SL_STRUCT
 
 !     ------------------------------------------------------------------

@@ -40,7 +40,7 @@ REAL(KIND=JPRB) :: ZDAY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "posnam.intfb.h"
-#include "namdyncore.h"
+#include "namdyncore.nam.h"
 
 !     ------------------------------------------------------------------
 

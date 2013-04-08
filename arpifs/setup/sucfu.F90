@@ -46,7 +46,7 @@ SUBROUTINE SUCFU(KULOUT)
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLUN   , ONLY : NULNAM
-USE YOMDIM   , ONLY : NFLEVG   ,NIOLEVG 
+USE YOMDIMV  , ONLY : NFLEVG   ,NIOLEVG 
 USE YOMCFU   , ONLY : JPFUST   ,NCFUTS   ,NFRRC    ,NFRCFU   ,TYPE_CFU ,&
  & NTYPCFU  ,NFDCFU   ,LCUMFU   ,LREACFU  ,LSTRD    ,LSTRC    ,&
  & LSTRT    ,LFPLC    ,LFPLCG   ,LFPLCH   ,LFPLS    ,LFPLSG   ,&
@@ -100,7 +100,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "seapre.intfb.h"
 #include "sufpcfu.intfb.h"
 
-#include "namcfu.h"
+#include "namcfu.nam.h"
 !      ----------------------------------------------------------------
 
 !*       1.    SET DEFAULT VALUES.

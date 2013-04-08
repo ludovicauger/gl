@@ -1,4 +1,4 @@
-SUBROUTINE SUVAZX
+SUBROUTINE SUVAZX (struct)
 
 !**** *SUVAZX*  - Initialize the control variable
 
@@ -8,18 +8,22 @@ SUBROUTINE SUVAZX
 
 !**   Interface.
 !     ----------
-!        *CALL* *SUVAZX
+!        *CALL* *SUVAZX (struct)
+
+!**   Arguments
+!     ---------
+!         struct  -- pointer to a struct of type CVA_STRUCT_TYPE
 
 !     Method.
 !     -------
 !        We need to set up :
 !       * all the model fields to define the trajectory, 
-!       * and YVAZX as initial control variable for the minimizer.
+!       * and struct%YVAZX as initial control variable for the minimizer.
 
-!        We can reconstruct the model fields from a YVAZX file, or the
+!        We can reconstruct the model fields from a struct%YVAZX file, or the
 !        other way around, or read both.
 
-!        There is no longer a simple correspondence between YVAZX (which may 
+!        There is no longer a simple correspondence between struct%YVAZX (which may 
 !        contain more than model fields) and the model fields (which may
 !        require surface fields, clouds, etc, that are not in the control
 !        variable).
@@ -38,16 +42,17 @@ SUBROUTINE SUVAZX
 !      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !      Y.Tremolet    18-Mar-2004 Model error
-!      G. Radnoti    08-Dec-2006 Model error, 4d-state-vector==> YVAZX%MODERR=0
+!      G. Radnoti    08-Dec-2006 Model error, 4d-state-vector==> struct%YVAZX%MODERR=0
+!      M. Fisher     15-Feb-2-013 put global arrays in a structure
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NFD2D
+USE YOMDIMF  , ONLY : NFD2D
 USE YOMSP    , ONLY : SPA3, SPA2, SPA1
 USE YOMCT0   , ONLY : NCONF, LSIMOB, LELAM, LECMWF
 USE YOMVAR   , ONLY : NUPTRA, LTOVSCV, LMODERR, LTSCV
-USE YOMCVA   , ONLY : NVAPARAM, YVAZX, YVAZ0
+USE YOMCVA   , ONLY : CVA_DATA, CVA_STRUCT_TYPE
 USE YOMJG    , ONLY : JB_STRUCT
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : NPSP
@@ -57,6 +62,8 @@ USE YOMTS    , ONLY : TSCVX
 USE CONTROL_VECTORS
 
 IMPLICIT NONE
+
+TYPE(CVA_STRUCT_TYPE), POINTER :: struct
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -84,8 +91,20 @@ IF (LELAM) SPA1(:,:)=0.0_JPRB
 IF (LTOVSCV) TOVSCVX(:,:)=0.0_JPRB
 IF (LTSCV) TSCVX(:)=0.0_JPRB
 
-! The control variable is preset to zero. (constant VARBC keeps YVAZX%PARAMS)
-YVAZX=0.0_JPRB
+!*             Allocate global control vectors
+!              -------------------------------
+
+  CALL ALLOCATE_CTLVEC(struct%YVAZX)
+  WRITE(NULOUT,'(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)') 'YVAZX      ',struct%YVAZX%nsizel
+
+  CALL ALLOCATE_CTLVEC(struct%YVAZG)
+  WRITE(NULOUT,'(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)') 'YVAZG      ',struct%YVAZG%nsizel
+
+  CALL ALLOCATE_CTLVEC(struct%YVAZ0)
+  WRITE(NULOUT,'(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)') 'YVAZ0      ',struct%YVAZ0%nsizel
+
+! The control variable is preset to zero. (constant VARBC keeps struct%YVAZX%PARAMS)
+struct%YVAZX=0.0_JPRB
 
 !      ----------------------------------------------------------------
 IF (.NOT.LECMWF .OR. (NCONF /= 131) ) THEN
@@ -99,8 +118,8 @@ ENDIF
 
 IF (NCONF /= 131) THEN
 
-  WRITE(NULOUT,*) 'SUVAZX: call CHAVAR to fill YVAZX using spa3'
-  CALL CHAVAR (YVAZX)
+  WRITE(NULOUT,*) 'SUVAZX: call CHAVAR to fill struct%YVAZX using spa3'
+  CALL CHAVAR (struct%YVAZX)
 
 !      ----------------------------------------------------------------
 
@@ -110,26 +129,26 @@ ELSE
 !*       4.    Setup of warm minimization jobs.
 
   IF (NUPTRA>0) THEN
-    WRITE(NULOUT,*) 'SUVAZX: set up YVAZX from binary files'
-    CALL GETMINI(YVAZX)
+    WRITE(NULOUT,*) 'SUVAZX: set up struct%YVAZX from binary files'
+    CALL GETMINI(struct%YVAZX)
     IF (.NOT.LREADSP) THEN
-      WRITE(NULOUT,*)'SUVAZX: set up spa3 from YVAZX using CHAVARIN'
-      CALL CHAVARIN(YVAZX)
+      WRITE(NULOUT,*)'SUVAZX: set up spa3 from struct%YVAZX using CHAVARIN'
+      CALL CHAVARIN(struct%YVAZX)
     ENDIF
   ENDIF
 
 ! Parameter increments initially set to zero unless constant VARBC is used
 
-  IF (NVAPARAM>0) THEN
+  IF (CVA_DATA%NVAPARAM>0) THEN
     CALL GSTATS(1936,0)
-    YVAZX%PARAMS(:) = 0.0_JPRB
+    struct%YVAZX%PARAMS(:) = 0.0_JPRB
     WRITE(NULOUT,*) 'SUVAZX: Parameter section of cv set to zero'
     CALL GSTATS(1936,1)
   ENDIF
 
-  YVAZ0=YVAZX
-  IF (JB_STRUCT%CONFIG%LCTLFG) YVAZX=0.0_JPRB 
-  IF (LMODERR) YVAZX%MODERR(:)=0.0_JPRB 
+  struct%YVAZ0=struct%YVAZX
+  IF (JB_STRUCT%CONFIG%LCTLFG) struct%YVAZX=0.0_JPRB 
+  IF (LMODERR) struct%YVAZX%MODERR(:)=0.0_JPRB 
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('SUVAZX',1,ZHOOK_HANDLE)

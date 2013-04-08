@@ -49,7 +49,7 @@ SUBROUTINE SUTOPH(KULOUT)
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0   , ONLY : LECMWF
 USE YOMSTA   , ONLY : STPRE
@@ -85,7 +85,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "namtoph.h"
+#include "namtoph.nam.h"
 
 !     ------------------------------------------------------------------
 

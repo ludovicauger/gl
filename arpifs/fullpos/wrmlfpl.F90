@@ -57,7 +57,7 @@ SUBROUTINE WRMLFPL(CDCONF)
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMMP    , ONLY : LSPLITOUT
+USE YOMMP0   , ONLY : LSPLITOUT
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,LFDBOP   ,LOBSC1  
 USE YOMFPCT0 , ONLY : NFPCT0
@@ -122,7 +122,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrbudg.intfb.h"
 #include "wroutgpgb.intfb.h"
 
-#include "fcttim.h"
+#include "fcttim.func.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('WRMLFPL',0,ZHOOK_HANDLE)

@@ -7,7 +7,7 @@ SUBROUTINE CALL_SL( &
  ! --- INPUT/OUTPUT -----------------------------------------------------------
  & YDSL,KVSEPC,KVSEPL,PB1,PB2,PGMVT1,PGMVT1S,PGFLT1,PGFLPC,&
  ! --- OUTPUT -----------------------------------------------------------------
- & KL0,PLSCAW,PUP9,PVP9,PTP9,PGFLP9,PCUB)
+ & KL0,PLSCAW,PUP9,PVP9,PTP9,PGFLP9)
 
 !**** *CALL_SL* - Semi-Lagrangian Interpolation
 
@@ -111,6 +111,7 @@ SUBROUTINE CALL_SL( &
 !   M. Diamantakis (June 2012): add code for quasi-monotone mass fixer 
 !   G. Mozdzynski (May 2012): further cleaning
 !   P. Marguinaud (Jan 2013): Initialisation of MGPGMV* in lapineb_setup.F90
+!   M. Diamantakis (Feb 2013): simplify mass fixers to avoid extra arg PCUB
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -121,7 +122,8 @@ USE YOMCVER  , ONLY : LVERTFE, LVFE_GW
 USE YOMGC    , ONLY : YRGSGEOM, YROROG
 USE YOMSC2   , ONLY : NFLDSLB1, NFLDSLB2
 USE YOMGEM   , ONLY : YRCSGEOM, NGPTOT
-USE YOMDIM   , ONLY : NFLEVG, NPROMA, NGPBLKS, NFLSUL
+USE YOMDIM   , ONLY : NPROMA, NGPBLKS
+USE YOMDIMV  , ONLY : NFLEVG, NFLSUL
 USE YOMSLPHY , ONLY : LSLPHY
 USE YOMDYNA  , ONLY : LGWADV
 USE YOMDYN   , ONLY : NCURRENT_ITER
@@ -157,7 +159,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVP9(NPROMA,NFLEVG,NGPBLKS)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTP9(NPROMA,NFLEVG,NGPBLKS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGFLP9(NPROMA,NFLEVG,YGFL%NUMFLDS,NGPBLKS)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLSCAW(NPROMA,NFLEVG,YYTLSCAW%NDIM,NGPBLKS)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCUB(NPROMA,NFLEVG,YGFL%NUMFLDS,NGPBLKS)
 
 !     ------------------------------------------------------------------
 
@@ -374,7 +375,7 @@ DO JSTGLO=1,NGPTOT,NPROMA
    & PGFLPC(1,1,1,IBL), &
    & GMVTNDSL_DDH(1,1,1,IBL),GFLTNDSL_DDH(1,1,1,IBL),GMVTNDSI_DDH(1,1,1,IBL),&
    ! --- OUTPUT ------------------------------------------------------------
-   & PUP9(1,1,IBL),PVP9(1,1,IBL),PTP9(1,1,IBL),PGFLP9(1,1,1,IBL),PCUB(1,1,1,IBL))
+   & PUP9(1,1,IBL),PVP9(1,1,IBL),PTP9(1,1,IBL),PGFLP9(1,1,1,IBL))
 
 ENDDO
 

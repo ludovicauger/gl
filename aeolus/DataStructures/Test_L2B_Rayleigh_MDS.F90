@@ -11,7 +11,8 @@ program TestL2B_Rayleigh_MDS
   !  13-Sep-2011 J. de Kloe  change counters for meas. and obs. to IntAus
   !  15-Nov-2011 J. de Kloe  explicitely set N_Meas_in_group
   !  16-Feb-2012 J. de kloe  simplify Get_ByteSize* functions
-  !  21-Feb-2012 J. de Kloe adapt to rewrite of l2b_rayleigh_mds
+  !  21-Feb-2012 J. de Kloe  adapt to rewrite of l2b_rayleigh_mds
+  !  02-Nov-2012 J. de Kloe  remove unused use imports
   !
   !  #]
   !  #[ modules used
@@ -23,15 +24,14 @@ program TestL2B_Rayleigh_MDS
        L2B_RayleighWindResult_type, Print_L2B_RayleighWindResult, &
        Init_L2B_RayleighWindResult, Write_L2B_RayleighWindResult, &
        Read_L2B_RayleighWindResult
-  USE L2B_parameters, only: Obs_Type_cloudy_returns, &
-                            Obs_Type_clear_returns
+  USE L2B_parameters, only: Obs_Type_clear_returns !,Obs_Type_cloudy_returns
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, &
        Close_DirectBinaryIO_module, &
        OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian
   USE EE_CFI_Datatypes, only: IntAuc, IntAs, IntAul
   USE Logging, only: catch_error, Init_Logging
-  USE ErrorHandler, only: no_error, error_deleting_file
-  USE numerics, only: r8_
+  USE ErrorHandler, only: no_error !, error_deleting_file
+!  USE numerics, only: r8_
   USE c_support, only: get_filesize, remove_file
   !  #]
   !  #[ variables

@@ -1,0 +1,3 @@
+DEP_ODB2_FILE_HANDLING = ../ODB2_file_handling/
+OBJECTS_ODB2_FILE_HANDLING = \
+   $(DEP_ODB2_FILE_HANDLING)dummy_odb2_module.o

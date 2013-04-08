@@ -93,8 +93,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "fcttre.h"
-#include "fcttrm.h"
+#include "fcttre.func.h"
+#include "fcttrm.func.h"
 
 !     ------------------------------------------------------------------
 

@@ -41,6 +41,7 @@ SUBROUTINE EOF_MATRIX(YD_PVAZIN,YD_PVAZOUT)
 !     --------------
 !        Original : 2003-03-21
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Fisher   15-Feb-2013 SCALP_STRUCT
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -48,7 +49,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT1   , ONLY : N1HIS
-USE YOMCVA   , ONLY :   YSCALPSQRT, YRSCALPSQRT
+USE YOMCVA   , ONLY : SCALP_STRUCT
 USE YOMVAR   , ONLY : NSIM4D
 USE YOMLCZ   , ONLY : NLANCOUNT,NLANTYPE ,LOCNORM  ,TSTEP_STATE_4D
 USE CONTROL_VECTORS
@@ -103,7 +104,7 @@ IF (NLANTYPE==1) THEN
 
 !     - norm control
 
-  YL_ZVAZX%data =YD_PVAZIN%data  * YRSCALPSQRT%data 
+  YL_ZVAZX%data =YD_PVAZIN%data  * SCALP_STRUCT%YRSCALPSQRT%data 
 
 !     - adj inverse canonical inject
 
@@ -157,11 +158,11 @@ IF (NLANTYPE==1) THEN
 
 !     - from IFS-variables to pseudo-variables
 
-  YD_PVAZOUT%data = YL_ZVAZG%data * YSCALPSQRT%data
+  YD_PVAZOUT%data = YL_ZVAZG%data * SCALP_STRUCT%YSCALPSQRT%data
 
 !     - Trapezoidal rule integration. Add end point and multiply by dt
 
-  YL_ZVAZX%data =YD_PVAZIN%data  * YRSCALPSQRT%data 
+  YL_ZVAZX%data =YD_PVAZIN%data  * SCALP_STRUCT%YRSCALPSQRT%data 
   CALL CAININAD (YL_ZVAZX)
   IF(LOCNORM) CALL LCNORAD
   YL_ZVAZG%data(:) = 0.0_JPRB

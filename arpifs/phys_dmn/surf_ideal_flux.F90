@@ -49,7 +49,7 @@ REAL(KIND=JPRB) :: ZUSTAR(KLON),ZLMO(KLON),ZRS(KLON),ZQS(KLON),ZQ0(KLON),ZE0(KLO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE,ZDELTA,ZUNDEF
 
 !     ------------------------------------------------------------------
-#include "fcttrm.h"
+#include "fcttrm.func.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SURF_IDEAL_FLUX',0,ZHOOK_HANDLE)

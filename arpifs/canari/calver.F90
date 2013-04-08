@@ -19,7 +19,7 @@ SUBROUTINE CALVER(KDLEN,KDBDY,KSET,KMXCOUNT,KPNLV,PRES,KCOUNT,PRESF5,KCMXXX,YDGO
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : ROMEGA   ,RD
 USE YOMOBSET , ONLY : MLNSET
@@ -66,7 +66,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "cainsu.intfb.h"
 
-#include "qavari.h"
+#include "qavari.func.h"
 #include "openmp_obs.h"
 
 !-----------------------------------------------------------------------

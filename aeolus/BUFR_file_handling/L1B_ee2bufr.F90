@@ -41,6 +41,8 @@ program L1B_ee2bufr
   !   07-May-2010 D.Tan      More interfacing to BufrWrapper module
   !   22-Mar-2011 J. de Kloe import get_N_Meas_Max from L1B_SPH
   !   24-Mar-2011 J. de Kloe added a sanity check on nmeasurement_max
+  !   02-Nov-2012 J. de Kloe remove unused use imports
+  !
   !  #]
   !  #[ Modules used
 
@@ -54,16 +56,16 @@ program L1B_ee2bufr
   USE L1B_SPH, only: get_N_Meas_Max
   USE EE_CFI_DataTypes, only: IntAl, GetIntAl, DateTimeType, &
                               Convert_XML_to_Num_DateTime, &
-                              InitDateTime, DateTimeMissing, &
-                              IntAul
+                              InitDateTime, DateTimeMissing
+!                              IntAul
   USE ReadL1Bdata, only: ReadL1Bfile, InitReadL1BfileModule
 
   ! BUFR related modules
   USE L1B_BufrUtil, only: L1B_bufr_encode, &
                           L1B_bufr_encode_init, &
                           L1B_bufr_encode_finish, &
-                          NMAX_OBS_SUBSET, &
-                          NOBSERVATION_FOR_DEVELOPMENT
+                          NMAX_OBS_SUBSET
+!                          NOBSERVATION_FOR_DEVELOPMENT
   USE BufrWrapper, only: InitBufrFile, SetBufrFileName, SetBufrFileMode, &
                          BufrFileType, BufrMessageType, mode_write, &
                          OpenBufrFile, WriteBufrMsg, CloseBufrFile, &
@@ -76,7 +78,7 @@ program L1B_ee2bufr
                           error_reading_file
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   USE Logging, only: Init_Logging, program_abort
-  USE Numerics, only: i4_, r8_
+  USE Numerics, only: r8_ ! i4_, 
 
   ! Modules used for testing
   !USE L1B_Geoloc_ADS, only: Print_L1B_Geoloc_ADS

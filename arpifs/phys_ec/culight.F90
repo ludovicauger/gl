@@ -144,7 +144,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 LOGICAL         :: LLTEST
 REAL(KIND=JPRB) :: ZLI_SCAL 
 
-#include "fcttre.h"
+#include "fcttre.func.h"
 #include "abor1.intfb.h"
 
 

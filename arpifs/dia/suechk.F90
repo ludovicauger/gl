@@ -29,14 +29,15 @@ SUBROUTINE SUECHK
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMLUN   , ONLY : NULOUT, NULNAM
 USE YOMCT0   , ONLY : LECMWF
-USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NFLEVG   ,NFTHER
-USE YOMCHK   , ONLY : JPGPCHK  ,JPFLDCHK ,LECHKEVO ,LECHKTND ,&
- & LECHKPS  ,NXCHK    ,NYCHK    ,NNFCHK   ,NFRQCHK  ,&
- & NFLDCHK  ,NGPCHK   ,NLENCHK  ,NCHKTEND  
+USE YOMDIM   , ONLY : NDGLG, NDLON
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMF  , ONLY : NFTHER
+USE YOMCHK   , ONLY : JPGPCHK, JPFLDCHK, LECHKEVO, LECHKTND, LECHKPS, &
+ & NXCHK, NYCHK, NNFCHK, NFRQCHK, NFLDCHK, NGPCHK, NLENCHK, NCHKTEND  
 
 IMPLICIT NONE
 
@@ -47,7 +48,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "posnam.intfb.h"
 
-#include "namchk.h"
+#include "namchk.nam.h"
 
 !     ------------------------------------------------------------------
 

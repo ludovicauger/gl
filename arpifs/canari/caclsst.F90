@@ -42,11 +42,13 @@ SUBROUTINE CACLSST
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NPROMA   ,NSMAX    , &
- & NFLEVG   ,NDGSAG   ,NDGENG  
-USE YOMGEM   , ONLY : YRVAB    ,NGPTOT   ,NGPTOTG  ,NLOENG   ,NMENG    , &
+ & NDGSAG   ,NDGENG  
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMVERT  , ONLY : YRVAB
+USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG  ,NLOENG   ,NMENG    , &
  & NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET
 USE YOMLUN   , ONLY : NULOUT   ,NULCL1   ,NULCL2
-USE YOMMP    , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC
 USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LELAM    ,NPROC
 USE YOMPHY1  , ONLY : TMERGL
 USE YOMRIP   , ONLY : NINDAT
@@ -81,7 +83,7 @@ REAL(KIND=JPRB) :: ZFMIN, ZFMAX, ZFMEAN
 
 !      ------------------------------------------------------------------
 
-#include "fcttim.h"
+#include "fcttim.func.h"
 
 INTERFACE
 #include "chien.h"

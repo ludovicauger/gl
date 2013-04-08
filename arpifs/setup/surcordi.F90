@@ -37,16 +37,15 @@ SUBROUTINE SURCORDI
 !        Original : August 2005
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : NPRINTLEV
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NFLEVG
-USE YOMGEM   , ONLY : YRVAB
-USE YOMDYN   , ONLY : RCORDIT  ,RCORDIH  ,RCORDIF
-USE YOMSTA   , ONLY : RTSUR    ,RTTROP   ,RDTDZ1
-USE YOMCST   , ONLY : RG       ,RD
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMVERT  , ONLY : YRVAB
+USE YOMDYN   , ONLY : RCORDIT, RCORDIH, RCORDIF
+USE YOMSTA   , ONLY : RTSUR, RTTROP, RDTDZ1
+USE YOMCST   , ONLY : RG, RD
 
 !     ------------------------------------------------------------------
 

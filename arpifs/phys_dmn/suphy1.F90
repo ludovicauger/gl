@@ -96,8 +96,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
-#include "namphy1.h"
-#include "namvdoz.h"
+#include "namphy1.nam.h"
+#include "namvdoz.nam.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUPHY1',0,ZHOOK_HANDLE)

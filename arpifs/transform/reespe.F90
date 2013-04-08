@@ -42,13 +42,12 @@ SUBROUTINE REESPE(KFLSUR,KFIELD,PSPEC,PREEL)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : NSPEC2 
 USE YOMCT0   , ONLY : NPRTRV
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMMP    , ONLY : MYSETV
+USE YOMMP0   , ONLY : MYSETV
 
 !     ------------------------------------------------------------------
 

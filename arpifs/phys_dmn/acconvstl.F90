@@ -183,8 +183,8 @@ REAL(KIND=JPRB)::ZDENOM,ZDENOM5,ZQVORSAUV(KLON,KLEV),ZTORSAUV(KLON,KLEV)
 REAL(KIND=JPRB)::ZQVORSAUV5(KLON,KLEV),ZTORSAUV5(KLON,KLEV)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcttrm.h"
-#include "fcttrmtl.h"
+#include "fcttrm.func.h"
+#include "fcttrmtl.func.h"
 #include "acnuagestl.intfb.h"
 
 

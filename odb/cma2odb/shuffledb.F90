@@ -8,7 +8,7 @@ USE odb, only      : ODB_swapout, ODB_pack
 USE odbutil, only  : ODB_getnames, ODB_poolinfo
 USE yomdb
 USE YOMCOCTP, only : NGTHRB, NSCAT2, NSTRESAT, NRADA1, NSATEM, NALLSKY, NSSMI, &
-                   & NSCATT, NSATOB, NRADAR, NLIMB, NGBRAD, NRADRR, NGPSRO
+                   & NSCATT, NSATOB, NRADAR, NLIMB, NGBRAD, NRADRR, NGPSRO, NRAINGG
 
 implicit none
 INTERFACE
@@ -352,6 +352,33 @@ if (j > 0) then
 endif
 
 target = 'gbrad_body'
+j = table_lookup(target, LLdone)
+if (j > 0) then
+  CALL xchangedatadb(target,    &! cdwhat
+   & '@'//target,                &! cdtable
+   & trim(obsort_)//target,          &! cdview
+   & cdname_in, cdname_out, &
+   & ihandle_in, ihandle_out, &
+   & kall, itype, nmypools, mypoolids, kpes) 
+  LLdone(j) = .true.
+  if (L_swapout) then
+      iret = ODB_swapout(ihandle_in, ctables(j), poolno=-1)
+  endif
+endif
+
+!== raingg tables
+target='raingg'
+j = table_lookup(target, LLdone)
+if (j > 0) then
+  itype = NRADRR * imult + NRAINGG
+  CALL xchangedatadb(target, '@'//target, trim(obsort_)//target, &
+   & cdname_in, cdname_out, &
+   & ihandle_in, ihandle_out, &
+   & kall, itype, nmypools, mypoolids, kpes)
+  LLdone(j) = .true.
+endif
+
+target = 'raingg_body'
 j = table_lookup(target, LLdone)
 if (j > 0) then
   CALL xchangedatadb(target,    &! cdwhat

@@ -30,6 +30,9 @@
 #    15-Jun-2009  J. de Kloe adapt to changed location of the GetByteSize*    #
 #                            test programs (now in support)                   #
 #    07-Sep-2011  J. de Kloe add exception for 64-bit gfortran                #
+#    07-Aug-2012  J. de Kloe synchronised partly with version in KNMI         #
+#                            scatterometry software (genscat)                 #
+#    07-Dec-2012  J. de Kloe import NEC modification by C.Payan 11-Sep-2012   #
 #                                                                             #
 #-----------------------------------------------------------------------------#
 echo "Script Set_config.linux_compiler started."
@@ -41,11 +44,11 @@ F77=f90
 CC=cc
 RM=rm
 AR=ar
+MAKEOPTIONSFILE=../Makeoptions
 
 #-----------------------------------------------------------------------------#
-# Use non-default compilers when specified in ../Makeoptions.                 #
+# Use non-default compilers when specified in Makeoptions.                    #
 #-----------------------------------------------------------------------------#
-MAKEOPTIONSFILE=../Makeoptions
 teststring=`grep '^LINK ' ${MAKEOPTIONSFILE} 2> /dev/null | awk '{print $3}'`
 if test ${teststring} ; then
   LINK=${teststring}
@@ -59,10 +62,10 @@ if test ${teststring} ; then
 fi
 
 #-----------------------------------------------------------------------------#
-# Default compiler switches (e.g. for Portland/ifort).                        #
+# Default compiler switches                                                   #
 #-----------------------------------------------------------------------------#
-FFLAGS="-O -Dlinux "
-CFLAGS=""
+FFLAGS="-O -fPIC -Dlinux"
+CFLAGS="-O -fPIC"
 
 # NOTE: REAL_8 seems no longer in use
 # NOTE: FOPEN64 is a c flag, not a fortran one
@@ -79,6 +82,7 @@ fi
 if test $F90 = "gfortran" ; then
   FFLAGS=${FFLAGS}" -fno-second-underscore"
 fi
+
 # gfortran does not have the -r8 option, so only include it for other compilers
 if test $F90 != "gfortran" ; then
   FFLAGS=${FFLAGS}" -r8 "
@@ -91,8 +95,13 @@ fi
 CROSSCOMPILE="false"
 if test $F90 = "sxf90" || test $F90 = "sxmpif90" ; then
   FFLAGS='-C hopt -C ssafe -C vsafe -pi auto line=500 -dw -Wf"-A dbl4" '
+  CFLAGS="-O" #no -fPIC, shared libraries not supported on NECSX
   CROSSCOMPILE="true"
 fi
+
+#-----------------------------------------------------------------------------#
+# Copy the rest of the settings from the Makeoptions                          #
+#-----------------------------------------------------------------------------#
 
 teststring=`grep '^F77 ' ${MAKEOPTIONSFILE} 2> /dev/null | awk '{print $3}'`
 if test ${teststring} ; then
@@ -137,6 +146,7 @@ if test ${CSIZEINT} -eq ${F90SIZEINT} ; then
     CINTEGERDEFINITION=" -DINTEGER_IS_INT"
     FINTEGERDEFINITION=""
 fi
+
 if test ${CSIZELONG} -eq ${F90SIZEINT} ; then
     # this is a nonsense setting, never used by the BUFR code,
     # but it nicely shows that our script is doing the right thing
@@ -201,11 +211,12 @@ FFLAGS=${FFLAGS}" "${FINTEGERDEFINITION}
 # we have no direct interface between c and Fortran90 for passing filepointers
 # however. To prevent trouble, these are stored in an array and only the index
 # to this array is passed to fortran as a fortint integer type.
-# The FOPEN64 switch controls how filepointers are handles inside the BUFR
+# The FOPEN64 switch controls how filepointers are handled inside the BUFR
 # library, so if anything goes wrong, that's a next thing to check.
 
 #-----------------------------------------------------------------------------#
 # Build the config.linux_compiler file.                                       #
+# Use single quotes to prevent the shell from interpreting the $ sign.        #
 #-----------------------------------------------------------------------------#
 file="config.linux_compiler"
 
@@ -216,32 +227,13 @@ echo "AR         = ${AR}"                                 >> $file
 echo "ARFLAGS    = rv"                                    >> $file
 echo "#"                                                  >> $file
 echo "CC         = ${CC}"                                 >> $file
-echo "CFLAGS     = -O ${CFLAGS}"                          >> $file
-# Use single quotes to prevent the shell from interpreting the $ sign
+echo "CFLAGS     = ${CFLAGS}"                             >> $file
 echo 'FASTCFLAGS = $(CFLAGS)'                             >> $file
 echo "#"                                                  >> $file
 echo "FC         =  ${F90}"                               >> $file
 echo "FFLAGS     =  ${FFLAGS}"                            >> $file
-# Use single quotes to prevent the shell from interpreting the $ sign
 echo 'VECTFFLAGS =  $(FFLAGS)'                            >> $file
-echo "#"                                                  >> $file
-#-----------------------------------------------------------------------------#
-# For MinGW, ranlib is located in c:/MinGW/bin instead of /usr/bin            #
-#-----------------------------------------------------------------------------#
-OSNAME=`uname | tr '[a-z]' '[A-Z]' | tr -d " "`
-
-case $OSNAME in
-MINGW*)
-    echo "RANLIB  = c:MinGW/bin/ranlib"                   >> $file
-    ;;
-*)
-    if test $F90 = "sxf90" || test $F90 = "sxmpif90" ; then
-        echo "RANLIB  = ${AR} -s"                         >> $file
-    else
-        echo "RANLIB  = /usr/bin/ranlib"                      >> $file
-    fi
-    ;;
-esac
+echo "RANLIB  = /usr/bin/ranlib"                          >> $file
 
 echo "  File config.linux_compiler generated."
 echo "  Script Set_config.linux_compiler ended."

@@ -10,6 +10,7 @@ program Test_L2b_Wind_Profiles_MDS
   !  29-Feb-2012 J. de Kloe adapt to some interface modifications
   !  18-Apr-2012 J. de Kloe rename num_valid_winds_in_profile variable
   !                         to num_winds_in_profile
+  !  02-Nov-2012 J. de Kloe remove unused use imports
   !
   !  #]
   !  #[ modules used
@@ -20,8 +21,7 @@ program Test_L2b_Wind_Profiles_MDS
        OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian
 !  USE EE_CFI_Datatypes, only: IntAus, IntAl
   ! support modules
-  USE ErrorHandler, only: no_error, error_opening_file, &
-                          error_deleting_file
+  USE ErrorHandler, only: no_error !, error_opening_file, error_deleting_file
   USE Logging, only: catch_error
   USE c_support, only: get_filesize, remove_file
   !  #]

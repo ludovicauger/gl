@@ -18,6 +18,7 @@ program TestArraytools
   ! 08-Feb-2012 J. de Kloe  add 2 new test cases for matrix inversion
   ! 21-Mar-2012 J. de Kloe  convert a REALACC into a REALABSACC
   !                         for the 3rd matrix inversion test
+  ! 20-Jun_2012 J. de Kloe  move to finvert_simple
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   Use Arraytools
@@ -133,10 +134,10 @@ program TestArraytools
   ! modified to ensure the commas are not glued to the reals (JK)
   print *,'TestArraytools: Testing finvert ========================'
   print *,'REALACC(12)'
-  tmp_matA = finvert(matA)
+  !tmp_matA = finvert(matA)
   ! to be replaced by:
-  !tmp_matA = finvert_simple(matA)
-  print *,'finvert( ',&
+  tmp_matA = finvert_simple(matA)
+  print *,'finvert_simple( ',&
        ((matA(i,j),' ',i=1,3),' ',j=1,3),&
        ' ) = ',&
        ((tmp_matA(i,j),' ',i=1,3),' ',j=1,3)
@@ -181,9 +182,9 @@ program TestArraytools
   matA(3,1:3)=(/-2._r8_, 1._r8_, 2._r8_/)
 
   print *,'REALACC(12)'
-  tmp_matA = finvert(matA)
+  !tmp_matA = finvert(matA)
   ! to be replaced by:
-  !tmp_matA = finvert_simple(matA)
+  tmp_matA = finvert_simple(matA)
   print *,'finvert_s( ',(matA(1,j),' ',j=1,3),') = ',(tmp_matA(1,j),' ',j=1,3)
   print *,'finvert_s( ',(matA(2,j),' ',j=1,3),') = ',(tmp_matA(2,j),' ',j=1,3)
   print *,'finvert_s( ',(matA(3,j),' ',j=1,3),') = ',(tmp_matA(3,j),' ',j=1,3)
@@ -203,9 +204,9 @@ program TestArraytools
   !  would contain zeroes, otherwise they are usually handled just fine
   !  with a relative acc of 1:1.e-12)
   print *,'REALABSACC(1.e-12)'
-  tmp_matB = finvert(matB)
+  !tmp_matB = finvert(matB)
   ! to be replaced by:
-  !tmp_matB = finvert_simple(matB)
+  tmp_matB = finvert_simple(matB)
   print *,'finvert_s( ',(matB(1,j),' ',j=1,5),') = ',(tmp_matB(1,j),' ',j=1,5)
   print *,'finvert_s( ',(matB(2,j),' ',j=1,5),') = ',(tmp_matB(2,j),' ',j=1,5)
   print *,'finvert_s( ',(matB(3,j),' ',j=1,5),') = ',(tmp_matB(3,j),' ',j=1,5)

@@ -174,7 +174,7 @@ LOGICAL :: LLEVAPX
 INTEGER(KIND=JPIM) :: JLEV, JLON
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcttrm.h"
+#include "fcttrm.func.h"
 
 ! --------------------------------------------------------
 

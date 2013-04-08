@@ -1,4 +1,4 @@
-SUBROUTINE SULCZ
+SUBROUTINE SULCZ (KSIZEG)
 
 !**** *SULCZ*   - Routine to initialize Lanczos common variables
 
@@ -11,7 +11,7 @@ SUBROUTINE SULCZ
 
 !        Explicit arguments :
 !        --------------------
-!        None
+!        KSIZEG -- size of control vector (i.e. YVAZX%NSIZEG)
 
 !        Implicit arguments :
 !        --------------------
@@ -37,11 +37,13 @@ SUBROUTINE SULCZ
 !     --------------
 !      M. Leutbecher : 2003-06 LRENORMALIZE switch added
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Fisher 15-Feb-2013 Get size of RLANBUF from VAZX
 !     -----------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG, NSMAX, NPROMA
+USE YOMDIM   , ONLY : NSMAX, NPROMA
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT, NULNAM
 USE YOMCT0   , ONLY : LARPEGEF, NCONF, LBACKG, NSTOP, LECMWF
 USE YOMCST   , ONLY : RPI
@@ -58,7 +60,6 @@ USE YOMLCZ   , ONLY : RLANBUF, NITERL, NWEIGL, &
  & L_USE_CONGRAD, L_UNPREDICTABLE_COMPONENTS,  L_SUBSPACE_SVS, &
  & YSTATE_VECTOR_4D, TSTEP_STATE_4D, NSTEPS_PER_STATE,&
  & LRENORMALIZE, LSMSSIG_SVINI
-USE YOMCVA   , ONLY : YVAZX
 USE YOMDYN   , ONLY : TSTEP
 USE CONTROL_VECTORS
 USE GRIB_API_INTERFACE, ONLY : IGRIB_SET_VALUE
@@ -67,6 +68,7 @@ USE IOSTREAM_MIX, ONLY : NGRIB_HANDLE_SH, NGRIB_HANDLE_SH_ML, &
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM), INTENT(IN) :: KSIZEG
 INTEGER(KIND=JPIM) :: J,JTEMP,IMULF,IMDEG,IGRIB_HANDLE,IGRIB_HANDLES(4)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -74,7 +76,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "posnam.intfb.h"
 #include "suforce.intfb.h"
 
-#include "namlcz.h"
+#include "namlcz.nam.h"
 !     ------------------------------------------------------------------
 
 !*    1. Set default values.
@@ -341,7 +343,7 @@ WRITE(NULOUT, '(''LSMSSIG_SVINI='',L1)') LSMSSIG_SVINI
 !     ----------------
 
 IF(NCONF/100 == 6) THEN
-  ALLOCATE(RLANBUF(YVAZX%NSIZEG,NITERL+2))
+  ALLOCATE(RLANBUF(KSIZEG,NITERL+2))
   WRITE(NULOUT,9990) 'RLANBUF  ',SIZE(RLANBUF  ),SHAPE(RLANBUF  )
 ENDIF
 

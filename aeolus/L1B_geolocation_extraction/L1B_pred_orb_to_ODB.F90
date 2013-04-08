@@ -13,11 +13,15 @@ program L1B_pred_orb_to_ODB
   !     then only get L1B in ODB-2.
   !
   ! Modifications:
-  ! 21/12/2011  M. Rennie.  First attempt at tool starting from
-  !                        Extract_Geolocation.F90
-  ! 11/5/2012   M. Rennie  Adapt to interface changes
-  ! 31/5/2012   M. Rennie   Use the odb2_module (wrapper)
-  ! 
+  ! 21-Dec-2011  M. Rennie.  First attempt at tool starting from
+  !                          Extract_Geolocation.F90
+  ! 11-May-2012  M. Rennie   Adapt to interface changes
+  ! 31-May-2012  M. Rennie   Use the odb2_module (wrapper)
+  ! 20-Jun-2012  J. de Kloe  fix an integer portability issue
+  ! 31-Jul-2012  M. Rennie   Ensure only L1B data in the time window are used
+  ! 14-Nov-2012  J. de Kloe  remove unused use imports
+  ! 28-Nov-2012  J. de Kloe  make conversions explicit
+  !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -27,34 +31,39 @@ program L1B_pred_orb_to_ODB
        Init_L1B_HDR_DataStructure, Init_L1B_BRC_DataStructure, &
        Delete_L1B_HDR_DataStructure, Delete_L1B_BRC_DataStructure
   USE DataSetDescriptor, only: get_nr_of_dataset_records
-  USE EE_CFI_DataTypes, only: DateTime_1_after_or_eq_2, IntAuc, IntAus, &
-       IntAl, FAdoxy, GetIntAus, GetIntAuc, CheckWithinTimeRange, &
+  USE EE_CFI_DataTypes, only: DateTime_1_after_or_eq_2, IntAus, &
+       IntAul, GetIntAus, GetIntAuc, CheckWithinTimeRange, &
        DateTimeType, DateTime2String, missing_indicator_IntAl, &
-       missing_indicator_FAdoxy, Get_Date_from_DateTime, &
-       Get_Time_from_DateTime
+       !missing_indicator_FAdoxy, &
+       Get_Date_from_DateTime, &
+       Get_Time_from_DateTime, GetIntAul
+       !FAdoxy, IntAl, IntAuc
   USE L1B_Data_Extraction, only: L1B_IteratorType, L1B_ResultType, &
        init_L1B_Iterator, get_num_results, extract_next_L1B_result
 
   ! support modules
-  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,&
-                     log_error, program_abort
-  USE ErrorHandler, only: no_error, error_no_data_selected,&
-       error_allocate, error_reading_file, error_writing_file, &
-       error_opening_file, error_programming, error_cmdline_options, &
-       stop_iteration
+  USE Logging, only: logmsg,&
+       log_info, log_progress, log_error, program_abort
+  !log_debug,log_warn,&
+  USE ErrorHandler, only: no_error, &
+       error_programming, error_cmdline_options, stop_iteration
+       !error_allocate, error_no_data_selected,&
+       !error_reading_file, error_writing_file, &
+       !error_opening_file,&
   USE Numerics, only: r8_
   USE LunManager, only: get_lun, free_lun
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus, bs
   USE StringTools, only: Split_path_and_filename
-  USE AeolusConstants, only: Mie_Channel, Rayleigh_Channel, pi
+  USE AeolusConstants, only: Mie_Channel, pi !, Rayleigh_Channel
   USE DateTimeMod,  only: date_type, time_type, conv_date_to_daycount, &
                           convert_HHMMSS_to_time
   USE LatLon_Handling, only: get_distance, ensure_lon_range_180_180
 
   ! ODB-2 wrapper module
   USE odb2_module, only: ODB2_type, ODB2_write_setup, &
-                         ODB2_write_row, ODB2_write_close
-
+                         ODB2_write_row, ODB2_write_close, &
+                         ODB_C_DOUBLE ! ,ODB_C_CHAR, ODB_C_INT 
+  
   !  #]
   !  #[ Variables
 
@@ -63,10 +72,11 @@ program L1B_pred_orb_to_ODB
   ! local variables
   character(len=256), dimension(:), allocatable :: L1B_filenames
   character(len=256) :: NWPmetadataFilename
-  character(len=256) :: nlevs
+  character(len=256) :: nlevs, cycle_num, today, yest
   integer            :: error_flag, nr_of_arguments, i
-  integer(IntAus)    :: nlevs_int 
- 
+  integer(IntAus)    :: nlevs_int, cycle_num_int
+  integer(IntAul)    :: today_int, yest_int
+  
   !  #]
   !  #[ Main Program code
 
@@ -81,23 +91,47 @@ program L1B_pred_orb_to_ODB
   END IF
 
   ! commandline handling
-
-  ! 1st argument = number of ECMWF model levels
-  ! 2nd argument = NWPmetadataFilename
-  ! 3rd + arguments = L1B filename(s)
-  ! read the L1B filename(s) without extension as the 3rd onwards  
+  ! argument 1 = cycle number e.g. 00 12
+  ! argument 2 = today e.g. 20081001
+  ! argument 3 = yest e.g. 20080930
+  ! argument 4 = number of ECMWF model levels
+  ! argument 5 = NWPmetadataFilename
+  ! argument 6, 7 ... = L1B filename(s)
+  ! read the L1B filename(s) without extension as the 6th onwards  
   ! commandline parameter:
   nr_of_arguments = iargc_aeolus()
-  allocate(L1B_filenames(nr_of_arguments-2))
+  allocate(L1B_filenames(nr_of_arguments-5))
   L1B_filenames(:) = ' '
 
-  IF (nr_of_arguments .lt. 3) THEN
+  IF (nr_of_arguments .lt. 6) THEN
      call print_usage
      call program_abort(error_cmdline_options,'Extract_Geolocation')
   END IF
 
+  ! get the cycle
+  call getarg_aeolus(1,cycle_num)
+  call GetIntAus(cycle_num, cycle_num_int,&
+                   error_flag)
+  IF (error_flag .ne. no_error) &
+      call program_abort(error_flag,"Get cycle_num")
+
+
+  ! get today's date
+  call getarg_aeolus(2,today)
+  call GetIntAul(today, today_int,&
+                   error_flag)
+  IF (error_flag .ne. no_error) &
+      call program_abort(error_flag,"Get today")
+  
+  ! get yesterday's date
+  call getarg_aeolus(3,yest)
+  call GetIntAul(yest, yest_int,&
+                   error_flag)
+  IF (error_flag .ne. no_error) &
+      call program_abort(error_flag,"Get yest")
+
   ! get the no. of ECMWF model levels
-  call getarg_aeolus(1,nlevs)
+  call getarg_aeolus(4,nlevs)
 
   call GetIntAus(nlevs, nlevs_int,&
                    error_flag)
@@ -105,13 +139,13 @@ program L1B_pred_orb_to_ODB
       call program_abort(error_flag,"Get no. of model levels")
 
   ! get the output NWP metadata (predicted orbit) filename
-  call getarg_aeolus(2,NWPmetadataFilename)
+  call getarg_aeolus(5,NWPmetadataFilename)
 
 
-  DO i = 3,nr_of_arguments
-    ! get the input L1B filename
-    call getarg_aeolus(i,L1B_filenames(i-2))
-    L1B_filenames(i-2)=trim(L1B_filenames(i-2))
+  DO i = 6,nr_of_arguments
+    ! get the input L1B filename(s)
+    call getarg_aeolus(i,L1B_filenames(i-5))
+    L1B_filenames(i-5)=trim(L1B_filenames(i-5))
   END DO
 
   IF ((NWPmetadataFilename .EQ. 'missing').AND. &
@@ -120,12 +154,13 @@ program L1B_pred_orb_to_ODB
     call program_abort(error_flag,"Neither a predicted orbit nor a L1B file are present!")
   END IF
 
-  ! this routine reads the L1B datafile, and produces a small text file
+  ! this routine reads the L1B datafile(s), and produces a small text file
   ! describing the measurement geometry (date,time,lat,lon)
   ! needed to retrieve NWP data 
 
   call do_geoloc_extraction(L1B_filenames, &
-                            trim(NWPmetadataFilename), nlevs_int, error_flag)
+                            trim(NWPmetadataFilename), int(cycle_num_int), int(today_int), &
+                            int(yest_int), int(nlevs_int), error_flag)
   IF (error_flag .ne. no_error) THEN
      call logmsg(log_error,"aborted do_geoloc_extraction")
      call program_abort(error_flag,"do_geoloc_extraction")
@@ -141,15 +176,18 @@ program L1B_pred_orb_to_ODB
   !  #]
 contains
   !---------------------------------------------------------
-  subroutine do_geoloc_extraction(L1Bfilenames,NWPmetadataFilename,nlevs,error_flag)
+  subroutine do_geoloc_extraction(L1Bfilenames,NWPmetadataFilename,cycle_num,today,yest,nlevs,error_flag)
     !  #[ 
-    character(len=*), dimension(:), intent(in)  :: L1Bfilenames
-    character(len=*), intent(in)  :: NWPmetadataFilename
-    integer(IntAus),  intent(in)  :: nlevs !no. of ECMWF model levels
+    character(len=*), dimension(:), intent(in)  :: L1Bfilenames  !one or more files
+    character(len=*), intent(in)  :: NWPmetadataFilename !file with predicted orbit geolocations
+    integer,  intent(in)          :: nlevs !no. of ECMWF model levels
+    integer,  intent(in)          :: cycle_num !number of the DA cycle hour
+    integer,  intent(in)          :: today !today's date YYYYMMDD
+    integer,  intent(in)          :: yest  !yesterday's date YYYYMMDD
     integer,          intent(out) :: error_flag
 
     ! local variables
-    integer :: i, Num_BRC, status, num_results, n_l1b, j, total_num_results
+    integer :: i, Num_BRC, status, num_results, n_l1b, j, L1B_res_num
     integer, parameter :: large_val = 1000000
     logical            :: L1B_present, pred_orb_present
     character(len=6)   :: iBRC_txt
@@ -188,26 +226,28 @@ contains
     integer,   parameter   :: codetype    = 187        !Aeolus
     integer,   parameter   :: varno       = 187        !HLS
     integer,   parameter   :: vertco_type = 2          !geop. height
+    integer,   parameter   :: groupid     = 99         !testing value for now
+    integer,   parameter   :: reportype   = 98001      !testing value for now
     integer,   parameter   :: missing_int = 2147483647 !missing integer value
     real(r8_), parameter   :: missing_real = -missing_int !missing integer value
 
 
     ! ASCII reading variables
-    integer                                  :: k, l, nvals
-    integer, dimension(:), allocatable       :: date_in, time_in, type_in
-    real(r8_), dimension(:), allocatable     :: lat_in, lon_in
-    logical, dimension(:), allocatable       :: use_in_AMD
-    real(r8_)                                :: distance
-    real(r8_), parameter                     :: dist_criterion = 50000.0_r8_  !km
-    integer                                  :: day_count_porb
-    TYPE(time_type)                          :: time_struc_porb
-    real(r8_)                                :: time_real_porb, day_frac_porb, time_diff
-    real(r8_), parameter                     :: day_to_s = 60.0_r8_*60.0_r8_*24.0_r8_ 
+    integer                              :: k, l, nvals
+    integer, dimension(:), allocatable   :: date_in, time_in, type_in
+    real(r8_), dimension(:), allocatable :: lat_in, lon_in
+    logical, dimension(:), allocatable   :: use_in_AMD
+    real(r8_)                            :: distance
+    real(r8_), parameter                 :: dist_criterion = 50000.0_r8_  !km
+    integer                              :: day_count_porb
+    TYPE(time_type)                      :: time_struc_porb
+    real(r8_)                            :: time_real_porb, day_frac_porb, time_diff
+    real(r8_), parameter                 :: day_to_s = 60.0_r8_*60.0_r8_*24.0_r8_ 
     !fractions of day criterion
-    real(r8_), parameter                     :: time_criterion = 7._r8_/day_to_s
+    real(r8_), parameter                 :: time_criterion = 7._r8_/day_to_s
 
     !------------
-    ! ODB-2 setup
+    ! ODB-2 setup, file in which to put the L1B and predicted orbit geolocations
     !------------
     !fill in ODB_settings structure
     ODB_settings%ncolumns = 35 !no. of odb columns to write
@@ -272,8 +312,11 @@ contains
     
     ! init
     L1B_present=.TRUE.   !i.e. L1B files are present by default
+    ! can still work if no L1B files are present
     IF (L1Bfilenames(1) .EQ. 'missing') L1B_present=.FALSE.
-    total_num_results=0  !initialise 
+    L1B_res_num = 0  !initialise
+    !initialise sequence number
+    seqno_count=0
 
     !arrays to hold the L1B lat, lon values and day_count values for
     !comparison with pred. orb. locations
@@ -284,12 +327,9 @@ contains
     allocate(date_for_odb_arr(large_val))
     allocate(time_for_odb_arr(large_val))
 
-    !initialise sequence number
-    seqno_count=0
-
     !only run if L1B present
     IF (L1B_present) THEN
-      DO j = 1,n_l1b
+      DO j = 1,n_l1b !loop over the available L1B files
         ! initialise the L1B datastructure, but do not yet allocate its 
         ! substructures, that is only possible after reading the L1B_SPH
         call Init_L1B_HDR_DataStructure(L1B_Headers, error_flag)
@@ -330,6 +370,7 @@ contains
           return
         END IF
         
+        ! get geolocation info every BRC for now, could do by measurements
         call init_L1B_Iterator(L1B_Headers, L1B, Mie_channel, &
                               extract_only_valid_wind_results=.false., &
                               report_on_measurement_level=.false., &
@@ -337,13 +378,11 @@ contains
                               L1B_Iterator=L1B_Iterator)
     
         call get_num_results(L1B_Iterator, num_results, error_flag)
-        print *,"num_results = ",num_results
-        total_num_results=total_num_results + num_results
+        print *,"Number L1B results available in this file = ",num_results
       
         ! loop over the BRC's in this L1B file
         call logmsg(log_info,"starting Geolocation extraction")
     
-        i=0
         extract_loop: DO
           call extract_next_L1B_result(L1B_Iterator, L1B_Result, error_flag)
           if (error_flag .eq. stop_iteration) then
@@ -351,21 +390,11 @@ contains
               exit extract_loop
           end if
           if (error_flag .ne. no_error) return
-          i = i + 1
     
           ! use the extracted data
           write(iBRC_txt,"(i6)",err=995) i
           call logmsg(log_info,"Geolocation extracted for BRC: "//&
                       trim(adjustl(iBRC_txt)))
-    
-          !fill lat_array and lon_array
-          lat_array(i)=L1B_Result%Geoloc_of_DEM_Intersection%&
-                  lat_of_DEM_intersection
-          lon_array(i)=L1B_Result%Geoloc_of_DEM_Intersection%&
-                  lon_of_DEM_intersection
-          !fill day_count_array
-          day_count_arr(i)=real(L1B_Result%DateTime%daycount, r8_) + &
-                            L1B_Result%DateTime%seconds/(60.0_r8_*60.0_r8_*24.0_r8_)
     
         
           if ((L1B_Result%Geoloc_of_DEM_Intersection%&
@@ -373,68 +402,110 @@ contains
               (L1B_Result%Geoloc_of_DEM_Intersection%&
                   lon_of_DEM_intersection .ne. missing_indicator_IntAl)) then
  
-            ! a unique sequence number for each profile
-            seqno_count  = seqno_count+1   
+            ! Do time checking to ensure the L1B geolocations are those
+            ! in the assimilation window
+            ! Fill the date-time-DEM_intersection values using start-of-obs
+            date_struc   = Get_Date_from_DateTime( L1B_Result%DateTime )
+            time_struc   = Get_Time_from_DateTime( L1B_Result%DateTime )
+            date_for_odb = date_struc%year*10000 + &
+                           date_struc%month *100 + &
+                           date_struc%day          !YYYYMMDD
+            time_for_odb = time_struc%hour*10000 + &
+                           time_struc%minute*100 + &
+                           NINT(time_struc%second) !HHMMSS
+
+            if ( cycle_num == 00) then
+              if (( date_for_odb == today .AND. time_for_odb < 090000) &
+             .OR. ( date_for_odb == yest .AND. time_for_odb > 210000)) then
+                ! OK
+              else
+                ! Not OK
+                print *, 'outside the time window for cycle 00: date, time', &
+                        date_for_odb, time_for_odb
+                cycle extract_loop  !move onto next BRC
+              endif
+            endif
  
+            if ( cycle_num == 12) then
+              if ( date_for_odb == today .AND. time_for_odb > 090000 &
+                  .AND. time_for_odb < 210000 ) then
+                ! OK
+              else
+                ! Not OK
+                print *, 'outside the time window for cycle 12: date, time', &
+                        date_for_odb, time_for_odb
+                cycle extract_loop  !move onto next BRC
+              endif
+            endif
+
+            ! a unique sequence number for each profile
+            seqno_count  = seqno_count+1
+
+            L1B_res_num = L1B_res_num + 1  !increment L1B result counter
+
+            !fill lat_array and lon_array
+            lat_array(L1B_res_num)=L1B_Result%Geoloc_of_DEM_Intersection%&
+                    lat_of_DEM_intersection
+            lon_array(L1B_res_num)=L1B_Result%Geoloc_of_DEM_Intersection%&
+                    lon_of_DEM_intersection
+            !fill day_count_array, necessary for checking times
+            day_count_arr(L1B_res_num)=real(L1B_Result%DateTime%daycount, r8_) + &
+                              L1B_Result%DateTime%seconds/(60.0_r8_*60.0_r8_*24.0_r8_)
+
+
+            ! Geolocation information
+            lat=L1B_Result%&
+                    Geoloc_of_DEM_Intersection%&
+                    lat_of_DEM_intersection*latlonfac ! latitude in units degN
+            lon=ensure_lon_range_180_180(L1B_Result%&
+                    Geoloc_of_DEM_Intersection%&
+                    lon_of_DEM_intersection*latlonfac) !longitude in units degE
+
             !loop over model levels (+1 for surface level) to create space for AUX_MET data            
             DO lev = 1,nlevs+1
               !---------------------------------------
               ! Fill ODB-2 file with valid L1B information
               !---------------------------------------
+
+              ! Fill in date/time info
+              date_for_odb_arr(L1B_res_num)=date_for_odb
+              time_for_odb_arr(L1B_res_num)=time_for_odb
+              ODB_settings%one_row(29) = real(date_for_odb,ODB_C_DOUBLE) !date@hdr
+              ODB_settings%one_row(30) = real(time_for_odb,ODB_C_DOUBLE) !time@hdr
+
               ! General info
-              ODB_settings%one_row(23) = seqno_count   !seqno@hdr
-              ODB_settings%one_row(24) = missing_int   !groupid@hdr
-              ODB_settings%one_row(25) = missing_int   !reportype@hdr
-              ODB_settings%one_row(26) = obstype       !obstype@hdr
-              ODB_settings%one_row(27) = codetype      !codetype@hdr
-              ODB_settings%one_row(28) = 1             !retrtype@hdr
+              ODB_settings%one_row(23) = real(seqno_count,ODB_C_DOUBLE) !seqno@hdr
+              ODB_settings%one_row(24) = real(groupid,ODB_C_DOUBLE)     !groupid@hdr
+              ODB_settings%one_row(25) = real(reportype,ODB_C_DOUBLE)   !reportype@hdr
+              ODB_settings%one_row(26) = real(obstype,ODB_C_DOUBLE)     !obstype@hdr
+              ODB_settings%one_row(27) = real(codetype,ODB_C_DOUBLE)    !codetype@hdr
+              ODB_settings%one_row(28) = real(1,ODB_C_DOUBLE)           !retrtype@hdr
             
-              ! Geolocation information
-              lat=L1B_Result%&
-                      Geoloc_of_DEM_Intersection%&
-                      lat_of_DEM_intersection*latlonfac ! latitude in units degN
-              ODB_settings%one_row(1) = lat  !lat@hdr
-              lon=ensure_lon_range_180_180(L1B_Result%&
-                      Geoloc_of_DEM_Intersection%&
-                      lon_of_DEM_intersection*latlonfac) !longitude in units degE
-              ODB_settings%one_row(2) = lon   !lon@hdr
-        
-              ! Fill the date-time-DEM_intersection values using start-of-obs
-              date_struc   = Get_Date_from_DateTime( L1B_Result%DateTime )
-              time_struc   = Get_Time_from_DateTime( L1B_Result%DateTime )
-              date_for_odb = date_struc%year*10000 + &
-                            date_struc%month *100 + &
-                            date_struc%day          !YYYYMMDD
-              time_for_odb = time_struc%hour*10000 + &
-                            time_struc%minute*100 + &
-                            NINT(time_struc%second) !HHMMSS
-    
-              date_for_odb_arr(i)=date_for_odb    
-              time_for_odb_arr(i)=time_for_odb
-              ODB_settings%one_row(29) = date_for_odb      !date@hdr
-              ODB_settings%one_row(30) = time_for_odb      !time@hdr
+              ! Fill geolocation information
+              ODB_settings%one_row(1) = real(lat,ODB_C_DOUBLE) !lat@hdr
+              ODB_settings%one_row(2) = real(lon,ODB_C_DOUBLE) !lon@hdr
         
               ! Obs variables
-              ODB_settings%one_row(31) = 1                !entryno@body
-              ODB_settings%one_row(32) = varno            !varno@body
-              ODB_settings%one_row(3) = 0.0               !obsvalue@body, units m/s
+              ODB_settings%one_row(31) = real(1,ODB_C_DOUBLE)     !entryno@body
+              ODB_settings%one_row(32) = real(varno,ODB_C_DOUBLE) !varno@body
+              ODB_settings%one_row(3)  = real(0.0,ODB_C_DOUBLE)   !obsvalue@body, units m/s
         
               geop_hgt = 500.  !convert geometric height to geopotential height, m
               geop     = ifs_g*geop_hgt             !convert to geopotential, m^2/s^2
-              ODB_settings%one_row(4) = geop  !vertco_reference_1@body, geopotential, units m^2/s^2
+              ODB_settings%one_row(4)  = real(geop,ODB_C_DOUBLE)  !vertco_reference_1@body, geopotential, units m^2/s^2
         
-              ODB_settings%one_row(5) = 0.*(pi/180.0_r8_) !azimuth@sat, units radians
-              ODB_settings%one_row(33) = vertco_type      !vertco_type@body, geopotential height vertical co-ordinate type
-              ODB_settings%one_row(6) = 50.               !obs_error@errstat, units m/s
-              ODB_settings%one_row(7) = 50.               !final_obs_error@errstat, units m/s
-              ODB_settings%one_row(35) = 0                !aeolus_hdrflag@aeolus_hdr, needed to create aeolus_hdr table
+              ODB_settings%one_row(5)  = real(0.*(pi/180.0_r8_),ODB_C_DOUBLE) !azimuth@sat, units radians
+              ODB_settings%one_row(33) = real(vertco_type,ODB_C_DOUBLE)      !vertco_type@body, geopotential height vertical co-ordinate type
+              ODB_settings%one_row(6)  = real(50.,ODB_C_DOUBLE)               !obs_error@errstat, units m/s
+              ODB_settings%one_row(7)  = real(50.,ODB_C_DOUBLE)               !final_obs_error@errstat, units m/s
+              ODB_settings%one_row(35) = real(0,ODB_C_DOUBLE)                !aeolus_hdrflag@aeolus_hdr, needed to create aeolus_hdr table
 
               if (lev .EQ. nlevs+1) then
-                ODB_settings%one_row(34) = 0 !lev@aeolus_auxmet
+                ODB_settings%one_row(34) = real(0,ODB_C_DOUBLE) !lev@aeolus_auxmet
               else
-                ODB_settings%one_row(34) = lev
+                ODB_settings%one_row(34) = real(lev,ODB_C_DOUBLE)
               endif
-              ODB_settings%one_row(8:22) = missing_real  !missing value for rest of @aeolus_auxmet
+              ODB_settings%one_row(8:22) = real(missing_real,ODB_C_DOUBLE)  !missing value for rest of @aeolus_auxmet
         
               call ODB2_write_row(ODB_settings, odb_error)
 
@@ -454,12 +525,12 @@ contains
         
         call Delete_L1B_HDR_DataStructure(L1B_Headers)
   
-      END DO
+      END DO !end loop over L1B files
     ELSE
       print *, 'No L1B available; only producing predicted orbit ODB-2'
     END IF
     
-    print *, 'Total number of L1B results',total_num_results
+    print *, 'Total number of valid L1B results',L1B_res_num
 
     !----------------------------------
     ! Read in predicted orbit ASCII data
@@ -501,8 +572,8 @@ contains
       !---------------------------------------
       !loop over all pred. orbit data
       do k=1,nvals
-        !loop over all L1B points
-        do l=1,total_num_results
+        !loop over all L1B points (can be over many L1B files)
+        do l=1,L1B_res_num
           
           if ((lat_array(l) .ne. missing_indicator_IntAl) .AND. &
             (lon_array(l)  .ne. missing_indicator_IntAl)) then
@@ -558,43 +629,43 @@ contains
           !loop over model levels (+1 for surface level) to create space for AUX_MET data
           DO lev = 1,nlevs+1
             ! General info
-            ODB_settings%one_row(23) = seqno_count     !seqno@hdr
-            ODB_settings%one_row(24) = missing_int     !groupid@hdr
-            ODB_settings%one_row(25) = missing_int     !reportype@hdr
-            ODB_settings%one_row(26) = obstype         !obstype@hdr
-            ODB_settings%one_row(27) = codetype        !codetype@hdr
-            ODB_settings%one_row(28) = 1               !retrtype@hdr
+            ODB_settings%one_row(23) = real(seqno_count,ODB_C_DOUBLE) !seqno@hdr
+            ODB_settings%one_row(24) = real(groupid,ODB_C_DOUBLE)     !groupid@hdr
+            ODB_settings%one_row(25) = real(reportype,ODB_C_DOUBLE)   !reportype@hdr
+            ODB_settings%one_row(26) = real(obstype,ODB_C_DOUBLE)     !obstype@hdr
+            ODB_settings%one_row(27) = real(codetype,ODB_C_DOUBLE)    !codetype@hdr
+            ODB_settings%one_row(28) = real(1,ODB_C_DOUBLE)           !retrtype@hdr
           
           
             ! Geolocation information      
-            ODB_settings%one_row(1)   = lat_in(k)     !lat@hdr, latitude in units degN 
-            ODB_settings%one_row(2)   = ensure_lon_range_180_180(lon_in(k))  !lon@hdr, units degE  
-            ODB_settings%one_row(29)  = date_in(k)    !date@hdr, YYYYMMDD
-            ODB_settings%one_row(30)  = time_in(k)    !time@hdr, HHMMSS
+            ODB_settings%one_row(1)   = real(lat_in(k),ODB_C_DOUBLE)     !lat@hdr, latitude in units degN 
+            ODB_settings%one_row(2)   = real(ensure_lon_range_180_180(lon_in(k)),ODB_C_DOUBLE)  !lon@hdr, units degE  
+            ODB_settings%one_row(29)  = real(date_in(k),ODB_C_DOUBLE)    !date@hdr, YYYYMMDD
+            ODB_settings%one_row(30)  = real(time_in(k),ODB_C_DOUBLE)    !time@hdr, HHMMSS
           
             ! Obs variables
-            ODB_settings%one_row(31) = 1          !entryno@body
-            ODB_settings%one_row(32) = varno      !varno@body
-            ODB_settings%one_row(3) = 0.          !obsvalue@body, units m/s
+            ODB_settings%one_row(31) = real(1,ODB_C_DOUBLE)          !entryno@body
+            ODB_settings%one_row(32) = real(varno,ODB_C_DOUBLE)      !varno@body
+            ODB_settings%one_row(3)  = real(0.,ODB_C_DOUBLE)         !obsvalue@body, units m/s
             
             !convert geometric height to geopotential for the IFS
             geop     = ifs_g*500.             !convert to geopotential, m^2/s^2
-            ODB_settings%one_row(4)  = geop  !vertco_reference_1@body, geopotential, units m^2/s^2  
-            ODB_settings%one_row(5)  = 0.*(pi/180.0_r8_) !azimuth@sat, units radians
-            ODB_settings%one_row(33)  = vertco_type   !vertco_type@body, geopotential height vertical co-ordinate type
-            ODB_settings%one_row(6)  = 50. !obs_error@errstat, units m/s 
-            ODB_settings%one_row(7)  = 50. !final_obs_error@errstat, units m/s
+            ODB_settings%one_row(4)  = real(geop,ODB_C_DOUBLE)  !vertco_reference_1@body, geopotential, units m^2/s^2  
+            ODB_settings%one_row(5)  = real(0.*(pi/180.0_r8_),ODB_C_DOUBLE) !azimuth@sat, units radians
+            ODB_settings%one_row(33)  = real(vertco_type,ODB_C_DOUBLE)   !vertco_type@body, geopotential height vertical co-ordinate type
+            ODB_settings%one_row(6)  = real(50.,ODB_C_DOUBLE) !obs_error@errstat, units m/s 
+            ODB_settings%one_row(7)  = real(50.,ODB_C_DOUBLE) !final_obs_error@errstat, units m/s
             
             !aeolus_hdrflag@aeolus_hdr, needed to create aeolus_hdr table
-            if (type_in(k) .EQ. 0) ODB_settings%one_row(35)  = 3   !nadir, bit 0 and bit 1
-            if (type_in(k) .EQ. 1) ODB_settings%one_row(35)  = 2   !off-nadir, bit 1 only
+            if (type_in(k) .EQ. 0) ODB_settings%one_row(35) = real(3,ODB_C_DOUBLE) !nadir, bit 0 and bit 1
+            if (type_in(k) .EQ. 1) ODB_settings%one_row(35) = real(2,ODB_C_DOUBLE) !off-nadir, bit 1 only
 
             if (lev .EQ. nlevs+1) then
-              ODB_settings%one_row(34)  = 0 !lev@aeolus_auxmet
+              ODB_settings%one_row(34)  = real(0,ODB_C_DOUBLE) !lev@aeolus_auxmet
             else
-              ODB_settings%one_row(34)  = lev
+              ODB_settings%one_row(34)  = real(lev,ODB_C_DOUBLE)
             endif
-            ODB_settings%one_row(8:22) = missing_real  !missing value for rest of @aeolus_auxmet
+            ODB_settings%one_row(8:22) = real(missing_real,ODB_C_DOUBLE)  !missing value for rest of @aeolus_auxmet
 
             call ODB2_write_row(ODB_settings, odb_error)
 
@@ -648,6 +719,9 @@ contains
     print *,""
     print *,"Usage: "
     print *,trim(executable_name)//" "//bs
+    print *,"       <cycle number e.g. 00> "//bs
+    print *,"       <today e.g. 20081001> "//bs
+    print *,"       <yesterday e.g. 20080930> "//bs
     print *,"       <no. of model levels e.g. 91> "//bs
     print *,"       <NWP metadatafilename> "//bs
     print *,"       <L1B filename 1[without extension]> "//bs

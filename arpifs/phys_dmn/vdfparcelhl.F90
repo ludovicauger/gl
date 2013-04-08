@@ -197,7 +197,7 @@ LOGICAL            :: LLDONE_ITER(KLON,KDRAFT,10)
 REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 
 !DIR$ VFUNCTION EXPHF
-#include "fcttre.h"
+#include "fcttre.func.h"
 #include "cuadjtq.intfb.h"
 
 

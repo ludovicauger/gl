@@ -39,12 +39,11 @@ SUBROUTINE SUVERT2
 ! End Modifications
 !-------------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG   ,NRLEVX   ,NIOLEVG
-USE YOMGEM   , ONLY : YRVAB    ,YRVETA   
-USE YOMVV1   , ONLY : DVALH    ,DVBH
+USE PARKIND1  ,ONLY : JPRB
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
+USE YOMDIMV  , ONLY : NFLEVG, NRLEVX, NIOLEVG
+USE YOMVERT  , ONLY : YRVAB, YRVETA   
+USE YOMVV1   , ONLY : DVALH, DVBH
 USE IOSTREAM_MIX , ONLY : INI_IOSTREAM
 
 !-------------------------------------------------------------------------------

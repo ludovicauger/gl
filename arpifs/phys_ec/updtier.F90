@@ -72,9 +72,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "suecozo.intfb.h"
 
-#include "fctast.h"
-#include "fcttim.h"
-#include "fcttrm.h"
+#include "fctast.func.h"
+#include "fcttim.func.h"
+#include "fcttrm.func.h"
 !     ------------------------------------------------------------------
 
 !          1.  TIME EQUATION

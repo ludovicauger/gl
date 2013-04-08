@@ -42,6 +42,7 @@ program application_client_example
   !   12-Mar-2012 J. de Kloe  fully adapted to changed L2BC datastructure
   !   20-Mar-2012 J. de Kloe  update filling of WorkingData%*_Group_Results
   !   22-Mar-2012 J. de Kloe  remove some obsolete variables
+  !   14-Nov-2012 J. de Kloe  remove unused use imports
   !
   !  #]
   !  #[ modules used
@@ -90,7 +91,7 @@ program application_client_example
        DetermineLatLonDateTimeRanges
   USE Screening_AMD_Data, only: Screen_AMD_Data
   USE Screening_L1B_Data, only: Screen_L1B_Data
-  USE EE_CFI_DataTypes,       only:DateTimeType, IntAuc, IntAus, IntAl, &
+  USE EE_CFI_DataTypes, only:DateTimeType, & !IntAuc, IntAus, IntAl, &
        FAdoxy, missing_indicator_FAdoxy, CheckWithinTimeRange
   USE BrcGrouping, only: meas_group_type, init_meas_grouping, &
        find_grouping_possibilities_Mie, find_grouping_possibilities_Ray, &
@@ -99,21 +100,20 @@ program application_client_example
        Mie_channel, Rayleigh_channel, delete_group_definitions_Mie, &
        delete_group_definitions_Rayl, get_maxnum_meas_in_all_groups, &
         rewind_Mie_grouplist, rewind_Rayleigh_grouplist
-  USE L2B_AuxPar_DataStructure, only: &
-       grouping_method_classic, grouping_method_advanced, &
-       PartExt_Method_Iterative
+  USE L2B_AuxPar_DataStructure, only: PartExt_Method_Iterative
+       !grouping_method_classic, grouping_method_advanced, &
   USE OpticalProperties, only: Calc_BackscatterRatio, &
        Calc_Extinction, Calibration_FP_On_Upper_Bin, &
        Match_Mie_And_Rayleigh_Bins
   USE Construct_Obs, only: Print_Constr_Obs_Mie, Print_Constr_Obs_Rayleigh
 
   ! support modules
-  USE ErrorHandler, only: no_error, error_allocate, error_deallocate, &
+  USE ErrorHandler, only: no_error, error_allocate, & ! error_deallocate, &
        error_no_data_selected
   USE LunManager, only: fileunit_stdout
   USE AeolusConstants, only:signal_unused_file
-  USE logging, only: catch_error, logmsg, log_debug, log_info, &
-       log_progress, log_warn, log_error, program_abort
+  USE logging, only: catch_error, logmsg, log_info, log_error, program_abort
+  ! log_progress, log_warn, , log_debug
   !  #]
   !  #[ Variables
 

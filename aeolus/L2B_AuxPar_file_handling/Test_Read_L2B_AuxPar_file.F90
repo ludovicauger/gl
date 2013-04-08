@@ -6,6 +6,7 @@ program TestReadL2BauxPar
   ! Modifications:
   !   16-Jan-2008 J. de Kloe phase out integer kind i_
   !   22-Sep-2011 J. de Kloe add commandline handling
+  !   02-Nov-2012 J. de Kloe  remove unused use imports
   !
   !  #]
   !  #[ Modules used
@@ -17,7 +18,7 @@ program TestReadL2BauxPar
   ! support modules
   USE ErrorHandler, only: no_error, error_cmdline_options
   USE StringTools, only: Split_path_and_filename
-  USE Compiler_Features, only: iargc_aeolus, getarg_aeolus, bs
+  USE Compiler_Features, only: iargc_aeolus, getarg_aeolus !, bs
   USE logging, only: program_abort
   !  #]
   implicit none

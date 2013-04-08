@@ -9,7 +9,7 @@ SUBROUTINE ESPCSIAD(&
 
 ! !! The structure of ESPCSIAD must remain very close to SPCSIAD !!
 !    The only differences between ESPCSIAD and SPCSIAD are the following ones:
-!    * use of RLEPDIM instead of RLAPDI.
+!    * use of YRLEP%RLEPDIM instead of RLAPDI.
 !    * use of RLEPINM instead of RLAPIN.
 !    * for geometries with significant variations of the mapping factor M,
 !      use the ALADIN designed option LESIDG instead of LSIDG.
@@ -72,7 +72,7 @@ USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIVP     ,TDT      ,RBTS2    ,LIMPF
 USE YOMLAP   , ONLY : NVALUE
-USE YEMLAP   , ONLY : RLEPDIM  ,NPME     ,MVALUE
+USE YEMLAP   , ONLY : YRLEP
 USE YOMGEM   , ONLY : RSTRET
 
 !     ------------------------------------------------------------------
@@ -235,10 +235,10 @@ ELSE
 !cdir nodep
       DO JSP=KSTA,KEND
         IN=NVALUE(JSP+IOFF)
-        IM=MVALUE(JSP+IOFF)
-        ISP=NPME(IM)+IN
+        IM=YRLEP%MVALUE(JSP+IOFF)
+        ISP=YRLEP%NPME(IM)+IN
         ZSDIVP(JLEV,JSP)=ZSPDIVP(JLEV,JSP)&
-         & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLEPDIM(ISP))
+         & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*YRLEP%RLEPDIM(ISP))
       ENDDO
     ENDDO
   ENDIF
@@ -263,10 +263,10 @@ ELSE
   DO JSP=KSTA,KEND
     DO JLEV=1,NFLEVG
       IN=NVALUE(JSP+IOFF)
-      IM=MVALUE(JSP+IOFF)
-      ISP=NPME(IM)+IN
+      IM=YRLEP%MVALUE(JSP+IOFF)
+      ISP=YRLEP%NPME(IM)+IN
       PSPDIVG(JLEV,JSP)=ZSDIV(JLEV,JSP)
-      ZSDIV(JLEV,JSP)=-ZBDT*RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
+      ZSDIV(JLEV,JSP)=-ZBDT*YRLEP%RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
     ENDDO
   ENDDO
 

@@ -12,6 +12,7 @@ program TestReadAndWriteL1Bdata
   ! Modifications:
   !  13-Apr-2011 J. de Kloe  initial version (based on TestReadL1Bdata.F90)
   !  03-Nov-2011 J. de Kloe  remove workarounds
+  !  02-Nov-2012 J. de Kloe  remove unused use imports
   !
   !  #]
   !  #[ Modules used
@@ -28,9 +29,9 @@ program TestReadAndWriteL1Bdata
   USE ReadL1Bdata, only: ReadL1Bfile, InitReadL1BfileModule
   USE WriteL1Bdata, only: InitWriteL1BfileModule, WriteL1Bfile
   USE StringTools, only: Split_path_and_filename
-  USE ErrorHandler, only: no_error, error_cmdline_options, &
-                          error_writing_file, error_opening_file, &
-                          request_program_to_stop
+  USE ErrorHandler, only: no_error, error_cmdline_options
+!                          error_writing_file, error_opening_file, &
+!                          request_program_to_stop
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus 
   !USE EE_CFI_Datatypes, only: IntAul
   !USE LunManager, only: get_lun, free_lun, fileunit_stdout

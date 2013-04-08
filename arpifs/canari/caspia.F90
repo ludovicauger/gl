@@ -135,7 +135,7 @@ LOGICAL :: LLWAG1(KMXWAG,KMXSELG), LLWAG2(KMXWAG)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "qabitu.h"
+#include "qabitu.func.h"
 #include "openmp_obs.h"
 
 !--------------------------------------------------------------------

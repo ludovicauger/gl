@@ -11,7 +11,7 @@ USE YOMCT0   , ONLY : NPROC
 USE str, only       : toupper, tolower
 USE yomdb
 USE YOMCOCTP  ,only : NGTHRB, NSCAT2, NSTRESAT, NRADA1, NSATEM, NSSMI, &
-                    & NSCATT, NSATOB, NRADAR, NLIMB, NGBRAD, NRADRR, NSMOS, NALLSKY
+                    & NSCATT, NSATOB, NRADAR, NLIMB, NGBRAD, NRADRR, NSMOS, NALLSKY, NRAINGG
 
 implicit none
 INTERFACE
@@ -369,6 +369,38 @@ if (j > 0) then
   itype = NRADRR * imult + NGBRAD
   if (trim(cdname_in) .eq. 'CCMA' .or. &
       ((kobstype(kidx) .eq. NGBRAD) .and.  &
+      (kcodetype(kidx) .eq. NRADRR))) then
+  CALL xchangedatadistdb(target, '@'//target, trim(obsdist_)//target,         &
+                       & cdname_in, ihandle_in,                               &
+                       & kall, itype, kidx, kobstype, kcodetype, ksensor,     &
+                       & kwindow_offset, nmypools, mypoolids, kpes, ihdr_min)
+  endif
+  LLdone(j) = .true.
+endif
+
+!== RAINGG -table
+!- body-part first
+target = 'raingg_body'
+j = table_lookup(target, LLdone)
+if (j > 0) then
+  itype = NRADRR * imult + NRAINGG
+  if (trim(cdname_in) .eq. 'CCMA' .or. &
+      ((kobstype(kidx) .eq. NRAINGG) .and.  &
+      (kcodetype(kidx) .eq. NRADRR))) then
+  CALL xchangedatadistdb(target, '@'//target, trim(obsdist_)//target,         &
+                       & cdname_in, ihandle_in,                               &
+                       & kall, itype, kidx, kobstype, kcodetype, ksensor,     &
+                       & kwindow_offset, nmypools, mypoolids, kpes, ihdr_min)
+  endif
+  LLdone(j) = .true.
+endif
+
+target = 'raingg'
+j = table_lookup(target, LLdone)
+if (j > 0) then
+  itype = NRADRR * imult + NRAINGG
+  if (trim(cdname_in) .eq. 'CCMA' .or. &
+      ((kobstype(kidx) .eq. NRAINGG) .and.  &
       (kcodetype(kidx) .eq. NRADRR))) then
   CALL xchangedatadistdb(target, '@'//target, trim(obsdist_)//target,         &
                        & cdname_in, ihandle_in,                               &

@@ -146,8 +146,8 @@ REAL(KIND=JPRB) :: ZESAT,ZESP,ZQSAT
 INTEGER(KIND=JPIM) :: JLON,JLEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcttrm.h"
-#include "fctdoi.h"
+#include "fcttrm.func.h"
+#include "fctdoi.func.h"
                                                                                 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACNEBSM',0,ZHOOK_HANDLE)

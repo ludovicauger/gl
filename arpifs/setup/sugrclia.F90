@@ -1,11 +1,12 @@
 !OPTION! -O nomove
 SUBROUTINE SUGRCLIA(LDINT,KLI)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NPROMA
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : NGPTOT 
-USE YOMMP    , ONLY : MYPROC, NSTRIN
+USE YOMMP0   , ONLY : MYPROC, NSTRIN
 USE YOMCT0   , ONLY : NPROC
 USE YOMRIP   , ONLY : NINDAT
 USE QACLIM   , ONLY : LCLIM
@@ -97,7 +98,7 @@ INTEGER(KIND=JPIM) :: IMMCLI (2)    ! month of the files
 #include "sutimincli.intfb.h"
 #include "rdfa2gp.intfb.h"
 #include "sumpioh.intfb.h"
-#include "fcttim.h"
+#include "fcttim.func.h"
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

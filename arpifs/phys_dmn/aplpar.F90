@@ -786,7 +786,8 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON      ,&
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-USE YOMGEM   , ONLY : YRVAB    ,TEQC     ,TEQK
+USE YOMVERT  , ONLY : YRVAB
+USE YOMGEM   , ONLY : TEQC     ,TEQK
 USE YOMPHY   , ONLY : LMPHYS   ,LCAPE    ,LCONDWT   ,&
  &          LCVRA    ,LGWD     ,LGWDC    ,LHMTO    ,LNEBCO   ,&
  &          LNEBN    ,LNEBR    ,NDIFFNEB ,LOZONE   ,LRAY     ,&
@@ -1662,8 +1663,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrscmr.intfb.h"
 !     ------------------------------------------------------------------
 
-#include "fcttrm.h"
-#include "fctdoi.h"
+#include "fcttrm.func.h"
+#include "fctdoi.func.h"
 
 !     ------------------------------------------------------------------
 

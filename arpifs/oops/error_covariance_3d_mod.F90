@@ -5,6 +5,10 @@
 
 module error_covariance_3d_mod
 use YOMJG, only : JB_STRUCT, TYPE_JB_STRUCT
+use CONTROL_VECTORS_DATA_MIX, only : CTLVEC_STRUCT, CONTROL_VECTOR_DATA_STRUCT
+use YOMCVA, only : CVA_STRUCT_TYPE, CVA_STRUCT, &
+                 & SCALP_STRUCT_TYPE, SCALP_STRUCT, &
+                 & CVA_DATA_TYPE, CVA_DATA
 
 implicit none
 private
@@ -15,24 +19,24 @@ public :: error_covariance_3d, create, delete, mult, invmult
 
 type :: error_covariance_3d
   type(TYPE_JB_STRUCT), pointer :: jbs
+  type(CONTROL_VECTOR_DATA_STRUCT), pointer :: cds
+  type(SCALP_STRUCT_TYPE), pointer :: scs
+  type(CVA_DATA_TYPE), pointer :: scd
 end type error_covariance_3d
 
 ! ------------------------------------------------------------------------------
 contains
 ! ------------------------------------------------------------------------------
 
-subroutine create(self, geom, ctlvars)
+subroutine create(self, geom)
 use parkind1, only : jprb
-use YOMJG, only : JB_STRUCT
 use YOMCT0, only : LELAM
 use geometry_mod, only : geometry
-use variables_mod
 use yomhook,    only : lhook, dr_hook
 
 implicit none
 type(error_covariance_3d), intent(inout) :: self
 type(geometry), intent(in) ::geom
-type(variables), intent(inout) :: ctlvars
 
 LOGICAL, PARAMETER :: LPOOPS=.true.
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -58,10 +62,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:CREATE',0,ZHOOK_HANDLE)
 
+NULLIFY(CVA_STRUCT) ! just in case!
+
+!--- Thomas's trick:
 allocate(self%jbs)
 JB_STRUCT => self%jbs
+allocate(self%scd)
+CVA_DATA => self%scd
 
-call SUJB(self%jbs)
+call SUJB(self%jbs, self%scd)
 CALL SUALSPAJB(self%jbs%JB_DATA%SPJB)
 
 IF (self%jbs%WJBCONF%LJBWAVELET) THEN
@@ -103,19 +112,25 @@ ELSE
   ENDIF
 ENDIF
 
-CALL SUALCTV
+!--- Thomas's trick:
+allocate(self%cds)
+CTLVEC_STRUCT => self%cds
+CALL SUALCTV(self%cds, self%scd)
+
 CALL SUINFCE(LPOOPS)
+
+!--- Thomas's trick:
+allocate(self%scs)
+SCALP_STRUCT => self%scs
 
 !-- NB: There should be one instance of YRSCALP per Jb.
 !-- This needs fixing! ~Mike
 IF (LELAM) THEN
   CALL SUESCAL
 ELSE
-  CALL SUSCAL
+  CALL SUSCAL (self%scs)
 ENDIF
   
-call variables_create(ctlvars)
-
 IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:CREATE',1,ZHOOK_HANDLE)
 end subroutine create
 
@@ -129,13 +144,30 @@ use yomjg, only : DEALLOCATE_JB_STRUCT
 implicit none
 type(error_covariance_3d), intent(inout) :: self
 
+#include "dealctv.intfb.h"
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:DELETE',0,ZHOOK_HANDLE)
 
+!--- Thomas's trick:
+JB_STRUCT => self%jbs
+CTLVEC_STRUCT => self%cds
+SCALP_STRUCT => self%scs
+CVA_DATA => self%scd
+
 CALL DEALLOCATE_JB_STRUCT (self%jbs)
 DEALLOCATE(self%jbs)
 self%jbs => NULL()
+JB_STRUCT => NULL()
+
+CALL DEALCTV  ! Note: This deallocates the pointee of self%cds so no need to deallocate here. 
+self%cds => NULL()
+
+IF (ASSOCIATED(self%scd%NGRBVAR)) DEALLOCATE(self%scd%NGRBVAR)
+DEALLOCATE(self%scd)
+self%scd => NULL()
+CVA_DATA => NULL()
 
 IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:DELETE',1,ZHOOK_HANDLE)
 end subroutine delete
@@ -144,11 +176,11 @@ end subroutine delete
 
 subroutine mult(self,dx1,dx2)
 use parkind1, only : jpim, jprb
-use YOMJG, only : JB_STRUCT
-use CONTROL_VECTORS
-USE YOMDIM   , ONLY : NPROMA, NFLEVG
+use JB_CONTROL_VECTORS_MOD
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMCVA   , ONLY : NVA2D, NVA3D
+USE YOMLAP   , ONLY : YRLAP
 use fields_mod, only : fields, fields_copy, fields_set, fields_save, &
                      & fields_zeros
 use yomhook,    only : lhook, dr_hook
@@ -158,7 +190,7 @@ type(error_covariance_3d), intent(in) :: self
 type(fields), intent(in)    :: dx1
 type(fields), intent(inout) :: dx2
 
-type(CONTROL_VECTOR) :: YL_CONTROL_VECTOR
+type(JB_CONTROL_VECTOR) :: YL_CONTROL_VECTOR
 INTEGER(KIND=JPIM) :: INGPBLKS, JJ, JF
 REAL(KIND=JPRB), ALLOCATABLE :: ZGP2(:,:,:), ZGP3(:,:,:)
 CHARACTER(LEN=9)   :: CLCONF
@@ -176,14 +208,18 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:MULT',0,ZHOOK_HANDLE)
 
+!--- Thomas's trick:
 JB_STRUCT => self%jbs
+CTLVEC_STRUCT => self%cds
+SCALP_STRUCT => self%scs
+CVA_DATA => self%scd
 
-CALL ALLOCATE_CTLVEC(YL_CONTROL_VECTOR)
+CALL ALLOCATE_JB_CTLVEC(YL_CONTROL_VECTOR)
 
 INGPBLKS = (NGPTOT+NPROMA-1)/NPROMA
 
-ALLOCATE (ZGP3(NPROMA,NFLEVG*NVA3D,INGPBLKS))
-ALLOCATE (ZGP2(NPROMA,NVA2D,INGPBLKS))
+ALLOCATE (ZGP3(NPROMA,NFLEVG*CVA_DATA%NVA3D,INGPBLKS))
+ALLOCATE (ZGP2(NPROMA,CVA_DATA%NVA2D,INGPBLKS))
 
 call fields_copy(dx2,dx1)   ! dx2=dx1
 call fields_set(dx2) ! copy dx2 to IFS arrays
@@ -197,40 +233,27 @@ CALL SUALSPA1
 CLCONF(1:9)='0AAX00000'
 CALL TRANSINVHAD(CLCONF)
 
-IF (YL_CONTROL_VECTOR%LINITCV) THEN
-  CALL GSTATS(1448,0)
+CALL GSTATS(1448,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
-  DO JJ=1,SIZE(YL_CONTROL_VECTOR%data)
-    YL_CONTROL_VECTOR%data(jj) = 0.0_JPRB
-  ENDDO
+DO JJ=1,SIZE(YL_CONTROL_VECTOR%data)
+  YL_CONTROL_VECTOR%data(jj) = 0.0_JPRB
+ENDDO
 !$OMP END PARALLEL DO
 
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JF)
-  DO JF=1,NFLEVG*NVA3D
-    ZGP3(:,JF,:)=0.0_JPRB
-  ENDDO
+DO JF=1,NFLEVG*CVA_DATA%NVA3D
+  ZGP3(:,JF,:)=0.0_JPRB
+ENDDO
 !$OMP END PARALLEL DO
-  CALL GSTATS(1448,1)
+CALL GSTATS(1448,1)
 
-  ZGP2(:,:,:)=0.0_JPRB
+ZGP2(:,:,:)=0.0_JPRB
 
-  CALL JBTOMODELAD(JB_STRUCT%JB_DATA%SPJB,ZGP3,ZGP2)
-  CALL CVAR3INAD(YL_CONTROL_VECTOR,JB_STRUCT%JB_DATA%SPJB,ZGP3,ZGP2)
-  CALL FIELDS_ZEROS(dx2)
-  CALL CVAR3IN(YL_CONTROL_VECTOR,JB_STRUCT%JB_DATA%SPJB,ZGP3,ZGP2)
-  CALL JBTOMODEL(JB_STRUCT%JB_DATA%SPJB,ZGP3,ZGP2)
-ELSE
-  JB_STRUCT%JB_DATA%SPJB=0.0_JPRB
-  CALL GSTATS(1445,0)
-!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JF)
-  DO JF=1,NFLEVG*NVA3D
-    ZGP3(:,JF,:)=0.0_JPRB
-  ENDDO
-!$OMP END PARALLEL DO
-  CALL GSTATS(1445,1)
-  ZGP2=0.0_JPRB
-  CALL JBTOMODEL(JB_STRUCT%JB_DATA%SPJB,ZGP3,ZGP2)
-ENDIF
+CALL JBTOMODELAD(JB_STRUCT%JB_DATA%SPJB,ZGP3,ZGP2)
+CALL CVAR3INAD(YRLAP,YL_CONTROL_VECTOR,JB_STRUCT%JB_DATA%SPJB,ZGP3,ZGP2)
+CALL FIELDS_ZEROS(dx2)
+CALL CVAR3IN(YRLAP,YL_CONTROL_VECTOR,JB_STRUCT%JB_DATA%SPJB,ZGP3,ZGP2)
+CALL JBTOMODEL(JB_STRUCT%JB_DATA%SPJB,ZGP3,ZGP2)
 
 ! convert spectral back to gridpoint
 CLCONF(1:9)='0AAX00000'
@@ -240,7 +263,7 @@ call fields_save(dx2) ! copy IFS arrays to dx2
 
 DEALLOCATE (ZGP3)
 DEALLOCATE (ZGP2)
-CALL DEALLOCATE_CTLVEC(YL_CONTROL_VECTOR)
+CALL DEALLOCATE_JB_CTLVEC(YL_CONTROL_VECTOR)
 
 !     Dellocate spectral arrays.
 CALL DEALSPA
@@ -266,7 +289,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:INVMULT',0,ZHOOK_HANDLE)
 
+!--- Thomas's trick:
 JB_STRUCT => self%jbs
+CTLVEC_STRUCT => self%cds
+SCALP_STRUCT => self%scs
+CVA_DATA => self%scd
+
 call ABOR1("IFS error_covariance_3d_mod: invmult not implemented")
 
 IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:INVMULT',1,ZHOOK_HANDLE)

@@ -1,11 +1,11 @@
 SUBROUTINE init_odb_tables()
-USE PARKIND1  , ONLY : JPIM     ,JPRB
-USE YOMHOOK   , ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMVAR   , ONLY : LCLDSINK, LMONITOR_OBSTATFC
-USE YOMCOCTP , ONLY : NSSMI, NGTHRB, NGBRAD, NDWLPCD, NLIDAR
-USE YOEPHY   , ONLY : LEGBRAD
+USE YOMCOCTP , ONLY : NSSMI, NGTHRB, NGBRAD, NDWLPCD, NLIDAR, NRAINGG
+USE YOEPHY   , ONLY : LEGBRAD, LERAINGG
 USE YOMVAR   , ONLY : LAEOLUSAMD
-USE YOMDIM   , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : NFLEVG
 USE yomdb
 USE odb_module
 implicit none
@@ -25,7 +25,7 @@ REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
 character(len=1)                :: CLAUX
 character(len=20)               :: CLENV
 INTEGER(KIND=JPIM)              :: isize, ioffset, ilen, rc, irows, icols, irad, iaeolus_hdr, ihdr, ibody, imxupd, idesc
-LOGICAL                         :: LLauxiliary_present, LLtable_present, LLGBRAD, LLSSMI, LLNGTHRB
+LOGICAL                         :: LLauxiliary_present, LLtable_present, LLGBRAD, LLSSMI, LLNGTHRB, LLRAINGG
 character(len=64)               :: CLtblname
 INTEGER(KIND=JPIM)              :: nmxfcdiag, ifcdiag
 REAL(kind=JPRB), ALLOCATABLE    :: body_links(:,:)
@@ -300,6 +300,50 @@ do jpool=1,nmypools  ! each MPI processor owns several pools in the merged ECMA 
     CALL GETATDB('@GBRAD_BODY', -1, INFO, 2)
     CALL PUTATDB('@GBRAD_BODY', -1, INFO, 2)
     rc = ODB_pack(ihandle, '@gbrad_body', poolno=ipoolno)
+  end if
+
+
+! For obstype=NRAINGG (17)
+  iret = 0
+  iversion = 1
+  CALL GETDB('INIT_RAINGG', iversion, iret, info, 0, ZINFO, 0, &
+            & -1, -1, ipoolno, -1, -1, -1)
+  LLRAINGG = (iret > 0)
+!*AF  if (LLRAINGG .and. LERAINGG) THEN
+  if (LLRAINGG) THEN
+    irows = iret
+    ioffset=0
+    do j=1, iret
+      ROBSU(j, MLNK_HDR2RAINGG(1)) = ioffset ! offset
+      ROBSU(j, MLNK_HDR2RAINGG(2)) = 1 ! length
+      ioffset = ioffset + 1
+    enddo
+    CALL PUTDB('INIT_RAINGG', iversion, iret, info, 0, ZINFO, 0)
+
+    rc = ODB_remove(ihandle, '@raingg', poolno=ipoolno)
+    INFO(1) = irows
+    INFO(2) = ipoolno
+    CALL GETATDB('@RAINGG', -1, INFO, 2)
+    CALL PUTATDB('@RAINGG', -1, INFO, 2)
+    rc = ODB_pack(ihandle, '@raingg', poolno=ipoolno)
+
+! raingg body part
+    iret = 0
+    iversion = 2
+    CALL GETDB('INIT_RAINGG', iversion, iret, info, 0, ZINFO, 0, &
+            & -1, -1, ipoolno, -1, -1, -1)
+    do j=1, iret
+      ROBSU(j, MLNK_RAINGG2RAINGG_BODY(1)) = ROBSU(j, MLNK_HDR2BODY(1)) ! offset
+      ROBSU(j, MLNK_RAINGG2RAINGG_BODY(2)) = ROBSU(j, MLNK_HDR2BODY(2))
+    enddo
+    CALL PUTDB('INIT_RAINGG', iversion, iret, info, 0, ZINFO, 0)
+
+    rc = ODB_remove(ihandle, '@raingg_body', poolno=ipoolno)
+    INFO(1) = ibody
+    INFO(2) = ipoolno
+    CALL GETATDB('@RAINGG_BODY', -1, INFO, 2)
+    CALL PUTATDB('@RAINGG_BODY', -1, INFO, 2)
+    rc = ODB_pack(ihandle, '@raingg_body', poolno=ipoolno)
   end if
 
 

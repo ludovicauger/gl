@@ -209,7 +209,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "acnebsm.intfb.h"
 #include "advprcs.intfb.h"
 
-#include "fctdoi.h"
+#include "fctdoi.func.h"
 
 !     ------------------------------------------------------------------
 

@@ -12,6 +12,7 @@ SUBROUTINE DJCDY(kiter,kmaxit,YDCGLWK,pwork,YDVAZX,YDVAZ0)
 !     Modifications.
 !     --------------
 !        Original : 04-Sep-2009
+!        M.Fisher : 15-Feb-2013 SCALP_STRUCT
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -20,7 +21,7 @@ USE YOMCOSJO, ONLY: FJOADJ, LADJOBS, MOBSENS
 USE YOMDIMO , ONLY: NOBTOT
 USE YOMLUN  , ONLY: NULOUT
 USE YOMJG   , ONLY: JB_STRUCT
-USE YOMCVA  , ONLY: YSCALP
+USE YOMCVA  , ONLY: SCALP_STRUCT
 USE YOMCT0  , ONLY: LGUESS, LOBS
 USE YOMVAR  , ONLY: LJCDFI, NSIM4D, NUPTRA
 USE MPL_MODULE, ONLY: MPL_ALLREDUCE
@@ -75,7 +76,7 @@ CALL CONGRAD_AD(YLVAZX,kmaxit,kiter,pwork,YDCGLWK)
 ! Correction due to previous outer loops
 ! --------------------------------------
 zb=0.0_JPRB
-IF (NUPTRA>0) zb=DOT_PRODUCT(YLVAZX,YDVAZ0,YSCALP)
+IF (NUPTRA>0) zb=DOT_PRODUCT(YLVAZX,YDVAZ0,SCALP_STRUCT%YSCALP)
 
 ! Apply R^{-1}.H
 ! --------------

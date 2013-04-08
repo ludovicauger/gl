@@ -130,11 +130,10 @@ SUBROUTINE GPGRGEO(LDNHDYN,KPROMA,KD,KF,KFLEV,&
 !      K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCVER  , ONLY : LVERTFE
-USE YOMGEM   , ONLY : YRVETA
+USE YOMVERT  , ONLY : YRVETA
 USE INTDYN_MOD,ONLY : YYTXYBDER
 
 !     ------------------------------------------------------------------

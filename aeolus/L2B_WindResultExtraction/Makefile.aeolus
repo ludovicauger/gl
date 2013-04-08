@@ -1,12 +1,15 @@
-#-------------------------------------------------------#
-#    makefile for the TestWindResultExtraction program  #
-#                                                       #
-#    Written by:  Jos de Kloe                           #
-#    created:     02-Nov-2011                           #
-#    last change: 29-Nov-2011                           #
-#                 Add WindResultExtraction_to_ODB       #
-#                 by M Rennie                           #
-#-------------------------------------------------------#
+#----------------------------------------------------------#
+#    makefile for the TestWindResultExtraction program     #
+#                                                          #
+#    Written by:  Jos de Kloe                              #
+#    created:     02-Nov-2011                              #
+#                                                          #
+# Modifications:                                           #
+# 29-Nov-2011 M Rennie    Add WindResultExtraction_to_ODB  #
+# 02-Dec-2011 J. de Kloe  renamed WindResultExtraction     #
+#                         to      windresultextraction     #
+#                                                          #
+#----------------------------------------------------------#
 
 # General settings and compiler options
 include  ../Makeoptions
@@ -36,7 +39,7 @@ include ../KVT_module/Objects.txt
 include ../L2BC_file_handling/Objects.txt
 
 # Definition of the objects for the odb2 module
-include ../external/Objects.txt
+include ../ODB2_file_handling/Objects.txt
 
 # include the dependency to the support and other modules 
 # in the compiler options
@@ -48,7 +51,7 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
               $(MODINCFLAG)$(DEP_KVT_MODULE) \
               $(MODINCFLAG)$(DEP_DIRECTBINARYIO) \
               $(MODINCFLAG)$(DEP_L2BC_FILE_HANDLING) \
-              $(MODINCFLAG)$(DEP_EXTERNAL)
+              $(MODINCFLAG)$(DEP_ODB2_FILE_HANDLING)
 
 MYLINKFLAGS = $(MYF90FLAGS)
 
@@ -63,7 +66,7 @@ DEP_OBJECTS1 = $(OBJECTS_SUPPORT) \
                $(OBJECTS_KVT_MODULE) \
                $(OBJECTS_DIRECTBINARYIO) \
                $(OBJECTS_L2BC_FILE_HANDLING) \
-               $(OBJECTS_EXTERNAL)
+               $(OBJECTS_ODB2_FILE_HANDLING)
 
 OBJECTS1 = $(DEP_OBJECTS1) windresultextraction.o
 

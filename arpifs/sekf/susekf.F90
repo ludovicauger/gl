@@ -1,16 +1,56 @@
 SUBROUTINE SUSEKF
 
-USE PARKIND1  ,ONLY : JPRB, JPIM
-USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
+!**** *SUSEKF*  - Routine to setup SEKF
 
-USE YOMDIM    ,ONLY : NPROMA, NFLEVG, NGPBLKS
-USE YOMCT0    ,ONLY : NSTART, NSTOP
-USE YOMGEM    ,ONLY : NGPTOT
-USE YOMLUN    ,ONLY : NULNAM, NULOUT
+!     Purpose.
+!     --------
+!           Setup the discriptors for initializing the SEKF
+
+!**   Interface.
+!     ----------
+!        *CALL* *SUSEKF*
+
+!        Explicit arguments : None
+!        --------------------
+
+!        Implicit arguments : Common YOMSEKF
+!        --------------------
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.     None
+!     ----------
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!        Matthias Drusch  *ECMWF*
+
+!     Modifications.
+!     --------------
+!        Original : 2007-07-05
+!        2008-06-12 Extended Namelist
+!        2009-10-11 Patricia de Rosnay - Cleaning and structuration of the routine
+!        2009-10-13 Patricia de Rosnay - Offline Jacobians (add SKF_* variables)
+!        2011-08    Joaquin Munoz Sabater - Extended to include SMOS arrays
+!     ------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPRB, JPIM
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NPROMA, NGPBLKS
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMCT0   , ONLY : NSTART, NSTOP
+USE YOMGEM   , ONLY : NGPTOT
+USE YOMLUN   , ONLY : NULNAM, NULOUT
 USE SURFACE_FIELDS_MIX  , ONLY : YSP_SBD
 USE YOMDPHY  , ONLY : NTILES, NCOM !,NCSNEC
 USE YOMSMOS  , ONLY : NPOL_MAX, NANG_MAX, NSMOS_MAX
-USE YOMSEKF   ,ONLY : LUSE_JATM, N_SEKF_CV, N_SEKF_PT, &
+USE YOMSEKF  , ONLY : LUSE_JATM, N_SEKF_CV, N_SEKF_PT, &
  & N_SEKF_OUPT, NSLAY, FKF_TENT, FKF_TENQ, FKF_TENU, &
  & FKF_TENV, FKF_SURF_SO, FKF_SURF_TH, FKF_SURF_CR, FKF_SURF_LR, &
  & VOL_SM_FG, T2M_FG, TD2M_FG, TTB_FG, &
@@ -52,49 +92,6 @@ USE YOMSEKF   ,ONLY : LUSE_JATM, N_SEKF_CV, N_SEKF_PT, &
  & SKF_PTLWMLE1,SKF_PTLBOTE1,SKF_PTLSFE1,&
  & SKF_PHLICEE1,SKF_PHLMLE1,SKF_PUOE1,SKF_PVOE1,SKF_PTOE1,SKF_PSOE1
 
-
-
-
-!**** *SUSEKF*  - Routine to setup SEKF
-
-!     Purpose.
-!     --------
-!           Setup the discriptors for initializing the SEKF
-
-!**   Interface.
-!     ----------
-!        *CALL* *SUSEKF*
-
-!        Explicit arguments : None
-!        --------------------
-
-!        Implicit arguments : Common YOMSEKF
-!        --------------------
-
-!     Method.
-!     -------
-!        See documentation
-
-!     Externals.     None
-!     ----------
-
-!     Reference.
-!     ----------
-!        ECMWF Research Department documentation of the IFS
-
-!     Author.
-!     -------
-!        Matthias Drusch  *ECMWF*
-
-!     Modifications.
-!     --------------
-!        Original : 2007-07-05
-!        2008-06-12 Extended Namelist
-!        2009-10-11 Patricia de Rosnay - Cleaning and structuration of the routine
-!        2009-10-13 Patricia de Rosnay - Offline Jacobians (add SKF_* variables)
-!        2011-08    Joaquin Munoz Sabater - Extended to include SMOS arrays
-!     ------------------------------------------------------------------
-
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -102,7 +99,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "posnam.intfb.h"
 #include "suanct.intfb.h"
 
-#include "namsekf.h"
+#include "namsekf.nam.h"
 
 !     ------------------------------------------------------------------
 !*       1.    SET DEFAULTS.

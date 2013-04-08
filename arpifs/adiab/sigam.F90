@@ -53,14 +53,13 @@ SUBROUTINE SIGAM(KLEV,KLON,PD,PT,PSP,KNLON,KFLEVG)
 !      F. Vana + NEC 28-Apr-2009: OpenMP
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMCST   , ONLY : RD
-USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIRPRG
-USE YOMGEM   , ONLY : YRVETA
-USE YOMCVER  , ONLY : LVERTFE  ,LRNHC1
+USE YOMDYN   , ONLY : SIALPH, SILNPR, SIRPRG
+USE YOMVERT  , ONLY : YRVETA
+USE YOMCVER  , ONLY : LVERTFE, LRNHC1
 
 !     ------------------------------------------------------------------
 

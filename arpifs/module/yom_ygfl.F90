@@ -25,14 +25,16 @@ SAVE
 ! JPCH4S  : Number of added fields related to methane
 ! JPNOGW  : Number of diagnostic fields for NORO GWD SCHEME
 ! JPSLDIA : Number of SL dynamics diagnostic fields
+! JPCHEM_ASSIM : Maximum number of assimilated of chemical species
 !-------------------------------------------------------------------------
 
 INTEGER(KIND=JPIM),PARAMETER :: JPGFL=510
 INTEGER(KIND=JPIM),PARAMETER :: JPNAMED_GFL=27
 INTEGER(KIND=JPIM),PARAMETER :: JPGHG=3
 INTEGER(KIND=JPIM),PARAMETER :: JPTRAC=10
-INTEGER(KIND=JPIM),PARAMETER :: JPCHEM=60
+INTEGER(KIND=JPIM),PARAMETER :: JPCHEM=66
 INTEGER(KIND=JPIM),PARAMETER :: JPGRG=5       
+INTEGER(KIND=JPIM),PARAMETER :: JPCHEM_ASSIM=5
 INTEGER(KIND=JPIM),PARAMETER :: JPAERO=15
 INTEGER(KIND=JPIM),PARAMETER :: JPFORC=180
 INTEGER(KIND=JPIM),PARAMETER :: JPERA40=14
@@ -68,6 +70,7 @@ LOGICAL :: LAEROSFC
 LOGICAL :: LFIRE
 LOGICAL :: LAERODIU
 LOGICAL :: LTRCMFIX       ! Activates tracer mass fixer
+LOGICAL :: LTRCMFIX_PS    ! Adjust pressure to conserve dry mass in mass fixer calculations
 LOGICAL :: LAEROUT
 LOGICAL :: LUVPOUT
 LOGICAL :: LCHEM
@@ -79,9 +82,16 @@ INTEGER(KIND=JPIM) :: NCHEM_TC
 INTEGER(KIND=JPIM) :: NCHEM_SCV
 
 !     ------------------------------------------------------------------
-!      Bermejo & Conde quasi-monotone mass fixer
+!      Mass fixers
 !     ------------------------------------------------------------------
-LOGICAL :: LTRCMFBC       ! Activate if true
+INTEGER(KIND=JPIM) :: NNEGAFIX     ! Num of fields to apply -ve fixer
+INTEGER(KIND=JPIM) :: NOPTNEGFIX   ! 1: simple negative fixer (reset to 0)
+                                   ! 2: reset to local minimum
+
+LOGICAL :: LADVNEGFIX     ! Activates negative fixer for advection
+LOGICAL :: LTRCMFBC       ! Activate Bermejo & Conde if true
+LOGICAL :: LTRCMFPR       ! Activate Priestley algorithm if true
+LOGICAL :: LTRCMFMG       ! Activate Mac Gregor's algorithm if true
 LOGICAL :: LEXTRADF       ! Extra diagnostics 
 
 INTEGER(KIND=JPIM) :: NFLDSFIX                                         ! Number of fields to be fixed
@@ -90,7 +100,10 @@ INTEGER(KIND=JPIM) :: NOPTVFE                                          ! Use Ver
 INTEGER(KIND=JPIM) :: NPMFIX                                           ! Parameter used in weight calculation
 INTEGER(KIND=JPIM) :: NMFDIAGLEV                                       ! Determines global diagnostic output level for fixer:
                                                                        ! 0 - nothing, 1 - norms printed, 2 - norms + monotonicity
-INTEGER(KIND=JPIM) :: NMFIXFLDS(JPNAMED_GFL+JPGHG+JPGRG+JPCHEM+JPAERO) ! Index of fields to be corrected by sub qmfixer()
+INTEGER(KIND=JPIM) :: NMFIXFLDS(JPNAMED_GFL+JPGHG+JPGRG+JPCHEM+JPAERO+JPTRAC) 
+                                                                       ! Index of fields to be corrected by mass fixers
+INTEGER(KIND=JPIM) :: NNEGFLDS(JPNAMED_GFL+JPGHG+JPGRG+JPCHEM+JPAERO+JPTRAC)  
+                                                                       ! Index of fields to be corrected by SL -ve fixer
 REAL(KIND=JPRB)    :: ZMFIXEPS                                         ! Threshold for mass fixing scheme
 
 !     ------------------------------------------------------------------
@@ -253,13 +266,17 @@ TYPE TYPE_YOM_YGFL
   INTEGER(KIND=JPIM) :: NCHEM_TC
   INTEGER(KIND=JPIM) :: NCHEM_SCV
 
-  INTEGER(KIND=JPIM) :: NFLDSFIX                                        
+  INTEGER(KIND=JPIM) :: NFLDSFIX
+  INTEGER(KIND=JPIM) :: NNEGAFIX
+  INTEGER(KIND=JPIM) :: NOPTNEGFIX                                        
   INTEGER(KIND=JPIM) :: NOPTMFIX
   INTEGER(KIND=JPIM) :: NOPTVFE
   INTEGER(KIND=JPIM) :: NPMFIX
   INTEGER(KIND=JPIM) :: NMFDIAGLEV
-  INTEGER(KIND=JPIM) :: NMFIXFLDS(JPNAMED_GFL+JPGHG+JPGRG+JPCHEM+JPAERO)
-
+  INTEGER(KIND=JPIM) :: NMFIXFLDS(JPNAMED_GFL+JPGHG+JPGRG+JPCHEM+JPAERO+JPTRAC)
+                                                                       ! Index of fields to be corrected by mass fixers
+  INTEGER(KIND=JPIM) :: NNEGFLDS(JPNAMED_GFL+JPGHG+JPGRG+JPCHEM+JPAERO+JPTRAC)  
+                                                                       ! Index of fields to be corrected by SL -ve fixer
   REAL(KIND=JPRB)    :: ZMFIXEPS
 
   LOGICAL :: LCO2SFC
@@ -268,7 +285,11 @@ TYPE TYPE_YOM_YGFL
   LOGICAL :: LFIRE
   LOGICAL :: LAERODIU
   LOGICAL :: LTRCMFIX
+  LOGICAL :: LTRCMFIX_PS
   LOGICAL :: LTRCMFBC
+  LOGICAL :: LTRCMFPR
+  LOGICAL :: LTRCMFMG
+  LOGICAL :: LADVNEGFIX
   LOGICAL :: LEXTRADF
   LOGICAL :: LAEROUT
   LOGICAL :: LUVPOUT
@@ -358,6 +379,8 @@ SUBROUTINE SET_YOM_YGFL(T)
   LFIRE       =  T%LFIRE
   LAERODIU    =  T%LAERODIU
   LTRCMFIX    =  T%LTRCMFIX
+  LTRCMFIX_PS =  T%LTRCMFIX_PS
+
   LAEROUT     =  T%LAEROUT
   LUVPOUT     =  T%LUVPOUT
   LCHEM       =  T%LCHEM
@@ -365,12 +388,18 @@ SUBROUTINE SET_YOM_YGFL(T)
   NCHEM_ASSIM =  T%NCHEM_ASSIM
 
   LTRCMFBC    =  T%LTRCMFBC
+  LTRCMFPR    =  T%LTRCMFPR
+  LTRCMFMG    =  T%LTRCMFMG
+  LADVNEGFIX  =  T%LADVNEGFIX
   LEXTRADF    =  T%LEXTRADF
   NOPTMFIX    =  T%NOPTMFIX
   NOPTVFE     =  T%NOPTVFE
   NPMFIX      =  T%NPMFIX
   NFLDSFIX    =  T%NFLDSFIX
   NMFIXFLDS   =  T%NMFIXFLDS
+  NNEGAFIX    =  T%NNEGAFIX
+  NOPTNEGFIX  =  T%NOPTNEGFIX
+  NNEGFLDS    =  T%NNEGFLDS
   NMFDIAGLEV  =  T%NMFDIAGLEV
 
   NCHEM_FLX   =  T%NCHEM_FLX
@@ -467,9 +496,26 @@ SUBROUTINE SAVE_YOM_YGFL(T)
   T%LFIRE       =  LFIRE
   T%LAERODIU    =  LAERODIU
   T%LTRCMFIX    =  LTRCMFIX
+  T%LTRCMFIX_PS =  LTRCMFIX_PS
+
   T%LAEROUT     =  LAEROUT
   T%LUVPOUT     =  LUVPOUT
   T%LCHEM       =  LCHEM
+
+  T%LTRCMFBC   = LTRCMFBC
+  T%LTRCMFPR   = LTRCMFPR
+  T%LTRCMFMG   = LTRCMFMG
+  T%LADVNEGFIX = LADVNEGFIX
+  T%LEXTRADF   = LEXTRADF
+  T%NOPTMFIX   = NOPTMFIX
+  T%NOPTVFE    = NOPTVFE
+  T%NPMFIX     = NPMFIX
+  T%NMFIXFLDS  = NMFIXFLDS
+  T%NFLDSFIX   = NFLDSFIX
+  T%NNEGAFIX   = NNEGAFIX
+  T%NNEGFLDS   = NNEGFLDS
+  T%NOPTNEGFIX = NOPTNEGFIX
+  T%NMFDIAGLEV = NMFDIAGLEV
 
   T%YGFL        =  YGFL
   T%YGFLC       =  YGFLC

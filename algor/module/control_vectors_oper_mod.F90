@@ -15,18 +15,13 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   -------------- 
 !     Original   25-Jul-2004 Split from CONTROL_VECTORS
 !     A. Deckmyn 01-Oct-2008 LAM wavelets
+!     M. Fisher  15-Feb-2013 put globals into structures
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE SPECTRAL_FIELDS_MOD, ONLY: SPECTRAL_FIELD, ASSIGNMENT(=), &
                          & ALLOCATE_SPEC, DEALLOCATE_SPEC
 USE CONTROL_VECTORS_BASE_MIX, ONLY: CONTROL_VECTOR, CHECK, OPERATOR(.NEQV.)
-USE CONTROL_VECTORS_DATA_MIX, ONLY: nscales, ngptotl, ngptotg, nblocksl, &
-                              & nlentovscv, nlentovscvg, nvatovv, mytovoff, &
-                              & mylevs, nflevl, nflevg, lelam, ngrb, nproma, &
-                              & n_regions, n_regions_ns, n_regions_ew, &
-                              & my_region_ns, my_region_ew, &
-                              & mytsoff, nobntvg, nobntv, ltscv, ngrbe
 
 IMPLICIT NONE
 PRIVATE
@@ -70,7 +65,7 @@ IF (ydcv1%linitcv) THEN
   ENDIF
 ENDIF
 
-IF (LELAM) THEN
+IF (ydcv1%LELAM) THEN
   ll_same_init = ll_same_init .AND. (ydcv1%nmsmax==ydcv2%nmsmax)
 ENDIF
 
@@ -91,34 +86,34 @@ IF (ll_same_init .AND. ll_same_moderr) THEN
 ELSE
   IF (ydcv1%linitcv) THEN
     IF (ll_same_init) THEN
-      ydcv1%initcv(:) = ydcv2%initcv(:)
+      ydcv1%initcv%data(:) = ydcv2%initcv%data(:)
     ELSEIF (ydcv1%lwaveletjb) THEN
-     IF (lelam) CALL  ABOR1('LELAM-wavelets not implemented here.')
+     IF (ydcv1%lelam) CALL  ABOR1('LELAM-wavelets not implemented here.')
 !--- NB: The finest scale of the lower-resolution control vector (ydcv2)
 !    has a different grid than the corresponding scale of ydcv1. Ideally,
 !    we should use the spherical transform to re-grid this scale. But,
 !    for now we just zero it in ydcv1.
 
-      ilen=ydcv1%ibgn_scale(ydcv1%nscales-ydcv2%nscales+2)-1
-      ydcv1%initcv(1:ilen) = 0.0_JPRB
-      IF (  SIZE(ydcv1%initcv(ilen+1:)) &
-        & /=SIZE(ydcv2%initcv(ydcv2%ibgn_scale(2):))) THEN
-        write(0,*)'size mismatch: ',SIZE(ydcv1%initcv(ilen+1:)), &
-                 &                  SIZE(ydcv2%initcv(ydcv2%ibgn_scale(2):))
-        write(0,*)'ydcv1%ibgn_scale=',ydcv1%ibgn_scale
-        write(0,*)'ydcv2%ibgn_scale=',ydcv2%ibgn_scale
+      ilen=ydcv1%initcv%ibgn_scale(ydcv1%nscales-ydcv2%nscales+2)-1
+      ydcv1%initcv%data(1:ilen) = 0.0_JPRB
+      IF (  SIZE(ydcv1%initcv%data(ilen+1:)) &
+        & /=SIZE(ydcv2%initcv%data(ydcv2%initcv%ibgn_scale(2):))) THEN
+        write(0,*)'size mismatch: ',SIZE(ydcv1%initcv%data(ilen+1:)), &
+                 &                  SIZE(ydcv2%initcv%data(ydcv2%initcv%ibgn_scale(2):))
+        write(0,*)'ydcv1%initcv%ibgn_scale=',ydcv1%initcv%ibgn_scale
+        write(0,*)'ydcv2%initcv%ibgn_scale=',ydcv2%initcv%ibgn_scale
         CALL ABOR1 ('size mismatch')
       ENDIF
-      ydcv1%initcv(ilen+1:) = ydcv2%initcv(ydcv2%ibgn_scale(2):)
+      ydcv1%initcv%data(ilen+1:) = ydcv2%initcv%data(ydcv2%initcv%ibgn_scale(2):)
 
     ELSE
       CALL allocate_spec(ylsp1,ydcv1%nsmax,ydcv1%nmsmax, &
-                       & ydcv1%ns3d,ydcv1%ns2d,ydcv1%ns1d,ngrb)
+                       & ydcv1%ns3d,ydcv1%ns2d,ydcv1%ns1d,ydcv1%struct%ngrb)
       CALL allocate_spec(ylsp2,ydcv2%nsmax,ydcv2%nmsmax, &
-                       & ydcv2%ns3d,ydcv2%ns2d,ydcv2%ns1d,ngrb)
-      ylsp2=ydcv2%initcv(:)
+                       & ydcv2%ns3d,ydcv2%ns2d,ydcv2%ns1d,ydcv1%struct%ngrb)
+      ylsp2=ydcv2%initcv%data(:)
       ylsp1=ylsp2        ! spectral_field type does change of resolution
-      ydcv1%initcv(:)=ylsp1
+      ydcv1%initcv%data(:)=ylsp1
       CALL deallocate_spec(ylsp1)
       CALL deallocate_spec(ylsp2)
     ENDIF
@@ -128,9 +123,9 @@ ELSE
       ydcv1%moderr(:) = ydcv2%moderr(:)
     ELSE
       CALL allocate_spec(ylsp1,ydcv1%nserr,ydcv1%nserr, &
-                       & ydcv1%nve3d,ydcv1%nve2d,0,ngrbe)
+                       & ydcv1%nve3d,ydcv1%nve2d,0,ydcv1%struct%ngrbe)
       CALL allocate_spec(ylsp2,ydcv2%nserr,ydcv2%nserr, &
-                       & ydcv2%nve3d,ydcv2%nve2d,0,ngrbe)
+                       & ydcv2%nve3d,ydcv2%nve2d,0,ydcv1%struct%ngrbe)
       il1=ylsp1%nspsizel
       il2=ylsp2%nspsizel
       DO jj=1,ydcv1%nmoderr
@@ -194,36 +189,36 @@ ELSEIF (SIZE(pvec) == ydcv%nsizeg) then
   IF (ydcv%linitcv) THEN
     IF (.not.ydcv%lwaveletjb) THEN
       CALL allocate_spec(ylsp,ydcv%nsmax,ydcv%nmsmax, &
-                       & ydcv%ns3d,ydcv%ns2d,ydcv%ns1d,ngrb)
+                       & ydcv%ns3d,ydcv%ns2d,ydcv%ns1d,ydcv%struct%ngrb)
       ilen=ylsp%nspsizeg
       ylsp=pvec(1:ilen)
-      ydcv%initcv(:)=ylsp
+      ydcv%initcv%data(:)=ylsp
       ioff=ilen
       CALL deallocate_spec(ylsp)
     ELSE
       igptotg=0
       DO jscale=1,ydcv%nscales
-        DO ja=1,N_REGIONS_NS
-          DO jb=1,N_REGIONS(ja)
-            if (ja==my_region_ns .and. jb==my_region_ew) then
-              ibgn=ydcv%ibgn_scale(jscale)
-              ilen=nproma*(nflevg*ydcv%ns3d+ydcv%ns2d) &
-                       & *nblocksl(jscale+NSCALES-ydcv%nscales)
+        DO ja=1,ydcv%struct%N_REGIONS_NS
+          DO jb=1,ydcv%struct%N_REGIONS(ja)
+            if (ja==ydcv%struct%my_region_ns .and. jb==ydcv%struct%my_region_ew) then
+              ibgn=ydcv%initcv%ibgn_scale(jscale)
+              ilen=ydcv%struct%nproma*(ydcv%struct%nflevg*ydcv%ns3d+ydcv%ns2d) &
+                       & *ydcv%struct%nblocksl(jscale+ydcv%struct%NSCALES-ydcv%nscales)
               iend=ibgn+ilen-1
-              ydcv%initcv(ibgn:iend) = pvec(igptotg+1:igptotg+ilen)
+              ydcv%initcv%data(ibgn:iend) = pvec(igptotg+1:igptotg+ilen)
             endif
-            igptotg=igptotg+ngptotl(jscale+NSCALES-ydcv%nscales,ja,jb)
+            igptotg=igptotg+ydcv%struct%ngptotl(jscale+ydcv%struct%NSCALES-ydcv%nscales,ja,jb)
           ENDDO
         ENDDO
       ENDDO
-      if (igptotg /= sum(ngptotg(1+NSCALES-ydcv%nscales:))) &
+      if (igptotg /= sum(ydcv%struct%ngptotg(1+ydcv%struct%NSCALES-ydcv%nscales:))) &
         & CALL ABOR1 ('assign_ar_cv: indexing problem')
       ioff = igptotg
     ENDIF
   ENDIF
   IF (ydcv%nmoderr>0) THEN
     CALL allocate_spec(ylsp,ydcv%nserr,ydcv%nserr, &
-                     & ydcv%nve3d,ydcv%nve2d,0,ngrbe)
+                     & ydcv%nve3d,ydcv%nve2d,0,ydcv%struct%ngrbe)
     ilen=ylsp%nspsizeg
     il=ylsp%nspsizel
     DO jj=1,ydcv%nmoderr
@@ -236,32 +231,32 @@ ELSEIF (SIZE(pvec) == ydcv%nsizeg) then
   ENDIF
   IF (ydcv%ltovscv) THEN
     jl=0
-    DO jf=1,NVATOVV
-      DO jj=1,NLENTOVSCV
+    DO jf=1,ydcv%struct%NVATOVV
+      DO jj=1,ydcv%struct%NLENTOVSCV
         jl=jl+1
-        ydcv%tovscv(jl)=pvec(ioff+mytovoff+jj)
+        ydcv%tovscv(jl)=pvec(ioff+ydcv%struct%mytovoff+jj)
       ENDDO
-      ioff=ioff+NLENTOVSCVG
+      ioff=ioff+ydcv%struct%NLENTOVSCVG
     ENDDO
   ENDIF
   IF (ydcv%ltscv) THEN
        jl=0
-       DO jj=1,NOBNTV
+       DO jj=1,ydcv%struct%NOBNTV
          jl=jl+1
-         ydcv%tscv(jl)=pvec(ioff+mytsoff+jj)
+         ydcv%tscv(jl)=pvec(ioff+ydcv%struct%mytsoff+jj)
        ENDDO
-       ioff=ioff+NOBNTV
+       ioff=ioff+ydcv%struct%NOBNTV
   ENDIF
 
   IF (ydcv%lam1d) THEN
     jj=0
     DO jf=1,ydcv%ns1d
-      DO jl=1,NFLEVL
-        il=MYLEVS(jl)
+      DO jl=1,ydcv%struct%NFLEVL
+        il=ydcv%struct%MYLEVS(jl)
         jj=jj+1
         ydcv%lamcv(jj)=pvec(ioff+il)
       ENDDO
-      ioff=ioff+NFLEVG
+      ioff=ioff+ydcv%struct%NFLEVG
     ENDDO
   ENDIF
   IF (ydcv%npara>0) THEN

@@ -62,7 +62,7 @@ USE YOMDIM   , ONLY : NPROMA
 USE YOMFPG   , ONLY : NFPRGPL_DEP,NFPRGPG  ,LFPOSBUF
 USE YOMFPSC2 , ONLY : NFPBLOCS_DEP,NFPROMA_DEP,NFPSTART_DEP,NFPEND_DEP, &
  & NFPSORT_DEP,NFPBLOFF_DEP
-USE YOMMP    , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC
 USE YOMTAG   , ONLY : MTAGPART
 USE YOMFPC   , ONLY : LTRACEFP
 USE MPL_MODULE, ONLY : MPL_BROADCAST
@@ -97,7 +97,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "namfpsc2_dep.h"
+#include "namfpsc2_dep.nam.h"
 
 !     ------------------------------------------------------------------
 

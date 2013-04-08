@@ -99,8 +99,8 @@ USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
  &                    LIOTRYIDX
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMIOPNH , ONLY : LTRAJNH
-USE YOMMP    , ONLY : MYPROC   ,NPRCIDS  ,MP_TYPE  ,MBX_SIZE ,LEQ_REGIONS, &
- & NUMLL    ,NPSURF   ,MYSETA   ,MYSETB   ,MYSETV   ,MYSETW   ,MYSETM   ,MYSETN
+USE YOMMP0   , ONLY : MYPROC   ,NPRCIDS  ,MP_TYPE  ,MBX_SIZE ,LEQ_REGIONS, &
+ & MYSETA   ,MYSETB   ,MYSETV   ,MYSETW   ,MYSETM   ,MYSETN
 USE YOMMPI   , ONLY : MINTET   ,MREALT
 USE YOMSLPHY , ONLY : LSLPHY
 USE YOMSLREP , ONLY : LSLADREP ,LVECADIN
@@ -141,9 +141,9 @@ logical :: llinfo
 #include "posnam.intfb.h"
 #include "pe2set.intfb.h"
 
-#include "nampar0.h"
-#include "namct0.h"
-#include "nam_distributed_vectors.h"
+#include "nampar0.nam.h"
+#include "namct0.nam.h"
+#include "nam_distributed_vectors.nam.h"
 
 !     ------------------------------------------------------------------
 
@@ -322,8 +322,6 @@ ENDIF
 
 !    Allocate arrays used in initial phase of distributed memory control
 
-ALLOCATE(NUMLL(NPRTRV+1))
-ALLOCATE(NPSURF(NPRTRV))
 ALLOCATE(NPRCIDS(NPROC))
 
 !    Sets up distributed memory environment if required

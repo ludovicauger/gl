@@ -33,7 +33,7 @@ USE yomana  , ONLY : NANDAT, NANTIM
 USE yomancs , ONLY : RMDI 
 USE yomlun  , ONLY : NULOUT, NULERR, NULNAM, RESERVE_LUN, FREE_LUN
 USE yomvar  , ONLY : LREPRO4DVAR
-USE yommp   , ONLY : MYPROC
+USE yommp0  , ONLY : MYPROC
 USE oml_mod , ONLY : OML_MY_THREAD, OML_MAX_THREADS
 USE yomdb
 
@@ -346,9 +346,9 @@ ENDIF
 ! ----------------------------------------------------
 IF (lifstraj .AND. lrepro4dvar) THEN
   !
-  ! 100 = estimated average of body entries per observation 
+  ! 120 = estimated average of body entries per observation 
   !
-  nmixbuf_len = nobtot*(2+100)
+  nmixbuf_len = nobtot*(2+120)
   napredbuf_len = nobtot*jpmxnparam
   ALLOCATE(mixbuf(nmixbuf_len))
   ALLOCATE(apredbuf(napredbuf_len))
@@ -358,8 +358,8 @@ ENDIF
 
 ! Print the tables
 ! ----------------
-CALL print_table(0,verbose=.true.)
-CALL print_table(1,verbose=.true.)
+CALL print_table(0,ldverbose=.true.)
+CALL print_table(1,ldverbose=.true.)
 CALL print_table(5)
 
 CALL GSTATS(1978,1)
@@ -1774,7 +1774,7 @@ IF (lhook) CALL dr_hook('VarBCsetup:read_oldtables',1,zhook_handle)
 END SUBROUTINE read_oldtables
 !-----------------------------------------------------------------------------
 
-SUBROUTINE print_table (ktable, verbose)
+SUBROUTINE print_table (ktable, ldverbose)
 !-----------------------------------------------------------------------
 !   print_table - Print variational bias parameter information
 
@@ -1793,7 +1793,7 @@ SUBROUTINE print_table (ktable, verbose)
 !-----------------------------------------------------------------------
 
 INTEGER(KIND=JPIM),INTENT(IN) :: ktable 
-LOGICAL,INTENT(IN),OPTIONAL   :: verbose
+LOGICAL,INTENT(IN),OPTIONAL   :: ldverbose
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (print_table)'
 INTEGER(KIND=JPIM) :: jg, jp, ip
@@ -1803,14 +1803,14 @@ CHARACTER(LEN=22)  :: cldesc
 
 CHARACTER(LEN=100) :: cldesc_long
 REAL(KIND=JPRB)    :: zhook_handle
-LOGICAL            :: lverbose
+LOGICAL            :: llverbose
 
 IF (lhook) CALL dr_hook('VarBCsetup:print_table',0,zhook_handle)
 
-IF (PRESENT(VERBOSE)) THEN
-  LVERBOSE = VERBOSE
+IF (PRESENT(LDVERBOSE)) THEN
+  LLVERBOSE = LDVERBOSE
 ELSE
-  LVERBOSE = .FALSE.
+  LLVERBOSE = .FALSE.
 ENDIF
 
 DO ip = 0, jpmxnpred
@@ -1845,7 +1845,7 @@ CASE (0) ! group definitions
         & CALL VARBC_GBRAD_GROUPDESCR (yvarbc(jg)%groupkey, cldesc_long)
     IF (yvarbc(jg)%obsclass=='sfcobs') &
         & CALL VARBC_SFCOBS_GROUPDESCR (yvarbc(jg)%groupkey, cldesc_long)
-    IF (yvarbc(jg)%obsclass/='airep' .or. lverbose) &
+    IF (yvarbc(jg)%obsclass/='airep' .or. llverbose) &
       & WRITE(nulout,'(a,i6,a,4x,a)') 'varbcix=', jg, ':', cldesc_long
   ENDDO
 
@@ -1865,7 +1865,7 @@ CASE (1) ! parameter values
     ENDDO
       cldesc = '('//yvarbc(jg)%groupkey(1:20)//')'
       IF (LEN_TRIM(yvarbc(jg)%groupkey)>20) cldesc(21:21)='>'
-    IF (yvarbc(jg)%obsclass/='airep' .or. lverbose) &
+    IF (yvarbc(jg)%obsclass/='airep' .or. llverbose) &
      & WRITE(nulout,'(i6,1x,a8,1x,a22,2x,i8,1x,99a10)') &
                  & jg, yvarbc(jg)%obsclass, cldesc, yvarbc(jg)%ncount, clpred     
   ENDDO
@@ -1887,7 +1887,7 @@ CASE (2) ! active data, background errors
       ENDDO
       cldesc = '('//yvarbc(jg)%groupkey(1:20)//')'
       IF (LEN_TRIM(yvarbc(jg)%groupkey)>20) cldesc(21:21)='>'
-      IF (yvarbc(jg)%obsclass/='airep' .or. lverbose) &
+      IF (yvarbc(jg)%obsclass/='airep' .or. llverbose) &
        & WRITE(nulout,'(i6,1x,a8,1x,a22,2x,i8,1x,99a10)') &
                    & jg, yvarbc(jg)%obsclass, cldesc, yvarbc(jg)%ncount, clpred     
     ENDIF
@@ -1906,7 +1906,7 @@ CASE (3) ! gradients
       ENDDO
       cldesc = '('//yvarbc(jg)%groupkey(1:20)//')'
       IF (LEN_TRIM(yvarbc(jg)%groupkey)>20) cldesc(21:21)='>'
-      IF (yvarbc(jg)%obsclass/='airep' .or. lverbose) &
+      IF (yvarbc(jg)%obsclass/='airep' .or. llverbose) &
         & WRITE(nulout,'(i6,1x,a8,1x,a22,2x,i8,1x,99a10)') &
                    & jg, yvarbc(jg)%obsclass, cldesc, yvarbc(jg)%ncount, clpred     
     ENDIF
@@ -1929,7 +1929,7 @@ CASE (4) ! gradient reductions
       ENDDO
       cldesc = '('//yvarbc(jg)%groupkey(1:20)//')'
       IF (LEN_TRIM(yvarbc(jg)%groupkey)>20) cldesc(21:21)='>'
-      IF (yvarbc(jg)%obsclass/='airep' .or. lverbose) &
+      IF (yvarbc(jg)%obsclass/='airep' .or. llverbose) &
         & WRITE(nulout,'(i6,1x,a8,1x,a22,2x,i8,1x,99a10)') &
                    & jg, yvarbc(jg)%obsclass, cldesc, yvarbc(jg)%ncount, clpred     
     ENDIF
@@ -1939,7 +1939,7 @@ CASE (5) ! configuration options (traj)
 
   WRITE(nulout,'(/,a)') 'Bias group options (traj):'  
   DO jg = 1, nobgroup
-    IF (yvarbc(jg)%obsclass/='airep' .or. lverbose) &
+    IF (yvarbc(jg)%obsclass/='airep' .or. llverbose) &
      & WRITE(nulout,'(2(a,i0),2(a,es6.1e1),(a,i0),(a,l1))') &
                  & 'varbcix=', jg, &
                  & ' ndata=', yvarbc(jg)%ncount, &
@@ -1954,7 +1954,7 @@ CASE (6) ! configuration options (min)
 
   WRITE(nulout,'(/,a)') 'Bias group options (min):'  
   DO jg = 1, nobgroup
-    IF (yvarbc(jg)%obsclass/='airep' .or. lverbose) &
+    IF (yvarbc(jg)%obsclass/='airep' .or. llverbose) &
      & WRITE(nulout,'(2(a,i0),a,es6.1e1,a,i0,4(a,l1),a,99(l1,x))') &
                  & 'varbcix=', jg, &
                  & ' ndata=', yvarbc(jg)%ncount, &
@@ -1969,7 +1969,7 @@ CASE (6) ! configuration options (min)
 
 END SELECT
 
-IF (.not. lverbose) WRITE(nulout,*) 'For AIREP see the VARBC.cycle file'
+IF (.not. llverbose) WRITE(nulout,*) 'For AIREP see the VARBC.cycle file'
 
 WRITE(nulout,'(a16,I3,X,a1)') '(end varbc table',ktable,')'
 

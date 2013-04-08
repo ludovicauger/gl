@@ -33,6 +33,7 @@ SAVE
 ! N Bormann (Mar 2011) Add ATMS
 ! N Bormann (Jul 2011) Remove unnecessary RT-subtype and related variables
 ! T McNally (Oct 2011) Add CRIS
+! S Massart (Nov 2012) Add SCIAMACHY data
 
 !   COMMENTS:
 !   --------
@@ -163,6 +164,8 @@ INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_IRAS     =42
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MWRI     =43
 INTEGER(KIND=JPIM), PARAMETER :: NSENSOR_MERIS    =174
 INTEGER(KIND=JPIM), PARAMETER :: NSENSOR_MOPITT   =090
+INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_SCIAMACHY=175
+INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_GOSAT    =516
 
 CHARACTER(LEN=8), PARAMETER :: CHSENSOR(0:MXSENSOR) = &
  & (/'HIRS    ','MSU     ','SSU     ','AMSUA   ','AMSUB   ','        '&
@@ -279,6 +282,10 @@ END TYPE satreo3grp_t
 TYPE(satreo3grp_t), ALLOCATABLE :: SATREO3GRP_TABLE(:)         ! Sat data group admin table
 INTEGER(KIND=JPIM) :: NSATREO3GRP                          ! Size of SATREO3GRP_TABLE
 
+! Define SCIAMACHY layers for its averaging kernels
+REAL(KIND=JPRB), DIMENSION(12) :: ZFTOP_SCI_SRON, ZFBOT_SCI_SRON
+DATA ZFTOP_SCI_SRON /0.0,0.02,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,0.98/
+DATA ZFBOT_SCI_SRON /0.02,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,0.98,1.0/
 
 !     ------------------------------------------------------------------
 

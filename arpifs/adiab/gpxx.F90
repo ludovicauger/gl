@@ -83,12 +83,11 @@ SUBROUTINE GPXX( &
 ! End Modifications
 !---------------------------------------------------------------------
 
-USE YOMCVER  , ONLY : LVERTFE  ,LVFE_X_TERM
-USE YOMGEM   , ONLY : YRVETA
-USE PAR_RDLR , ONLY : JP_RSAF  ,JP_DIMR
-
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCVER  , ONLY : LVERTFE, LVFE_X_TERM
+USE YOMVERT  , ONLY : YRVETA
+USE PAR_RDLR , ONLY : JP_RSAF, JP_DIMR
 
 ! -----------------------------------------------------------------------------
 

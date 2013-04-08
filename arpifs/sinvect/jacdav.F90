@@ -63,13 +63,14 @@ SUBROUTINE JACDAV( PRITZ, YD_PV, KEIG, KSTART, KEQ, KINNER,&
 !      02-08-08 : Y.Tremolet  - Use control_vectors.
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      M.Fisher      15-Feb-2013 SCALP_STRUCT
 !**********************************************************************
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE YOMLCZ   , ONLY : MEMBFGS  ,GREDBFGS
-USE YOMCVA   , ONLY : YSCALP
+USE YOMCVA   , ONLY : SCALP_STRUCT
 USE YOMLUN   , ONLY : NULOUT   ,NULUSR4  ,NULERR
 USE CONTROL_VECTORS
 
@@ -198,11 +199,11 @@ OUT_IT:DO
 !...        compute the residual:
 
   YL_ZR%data = -ZEI * YL_ZBEIVEC%data
-  WHERE (YSCALP%data==0.0_JPRB) YL_ZR%data=0.0_JPRB
+  WHERE (SCALP_STRUCT%YSCALP%data==0.0_JPRB) YL_ZR%data=0.0_JPRB
 
   DO J1 = 1, ITS
     YL_ZR%data = YL_ZR%data + YD_PAV(J1)%data * ZRV(J1,IL)
-    WHERE (YSCALP%data==0.0_JPRB) YL_ZR%data=0.0_JPRB
+    WHERE (SCALP_STRUCT%YSCALP%data==0.0_JPRB) YL_ZR%data=0.0_JPRB
   ENDDO
 
   ZRN = SQRT(DOT_PRODUCT(YL_ZR,YL_ZR))

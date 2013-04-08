@@ -10,25 +10,25 @@
 ! on each copy made.
 !
 
-subroutine ifs_init
+SUBROUTINE IFS_INIT
 
-use parkind1,   only : jprb, jpim
-use yomhook,    only : lhook, dr_hook
-use yomct0,     only : nproc, nprgpns, nprgpew, nprtrw ,nprintlev, lmpoff, &
-                     & n_regions_ns, n_regions_ew, n_regions
-use yomlun,     only : nulnam, nulout, nulerr
-use yommp,      only : myproc, ncombflen, leq_regions, lsync_trans
-use yomrip,     only : nindat, nsssss
-use yomtrans,   only : npromatr
-use yomcst,     only : ra
-use mpl_module, only : mpl_nproc, mpl_myrank
+USE PARKIND1,   ONLY : JPRB, JPIM
+USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
+USE YOMCT0,     ONLY : NPROC, NPRGPNS, NPRGPEW, NPRTRW ,NPRINTLEV, LMPOFF
+USE YOMLUN,     ONLY : NULNAM, NULOUT, NULERR
+USE YOMMP0,     ONLY : MYPROC, LEQ_REGIONS, LSYNC_TRANS, NCOMBFLEN
+USE YOMMP,      ONLY : N_REGIONS_NS, N_REGIONS_EW, N_REGIONS
+!!!USE YOMRIP,     ONLY : NINDAT, NSSSSS
+USE YOMTRANS,   ONLY : NPROMATR
+USE YOMCST,     ONLY : RA
+USE MPL_MODULE, ONLY : MPL_NPROC, MPL_MYRANK
 
-implicit none
+IMPLICIT NONE
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: I_REGIONS(:)
 INTEGER(KIND=JPIM) :: IMAX_RESOL
 CHARACTER (LEN=35) ::  CLINE
-LOGICAL :: LOOPS
+LOGICAL :: LLOOPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
@@ -49,7 +49,7 @@ END INTERFACE
 #include "su0phy.intfb.h"
 
 CLINE='----------------------------------'
-LOOPS=.true.
+LLOOPS=.true.
 
 LHOOK=.true.
 IF (LHOOK) CALL DR_HOOK('IFS_INIT',0,ZHOOK_HANDLE)
@@ -72,7 +72,7 @@ CALL SUMSC(NULOUT)
 
 !*    Get command line arguments
 WRITE(NULOUT,*) '--- Set up command line arguments ---',CLINE
-CALL SUARG(LOOPS)
+CALL SUARG(LLOOPS)
 
 !*    Initialize level 0 control common
 WRITE(NULOUT,*) '--- Set up control common 0 ---------',CLINE
@@ -133,4 +133,5 @@ N_REGIONS(1:N_REGIONS_NS)=I_REGIONS(1:N_REGIONS_NS)
 DEALLOCATE(I_REGIONS)
 
 IF (LHOOK) CALL DR_HOOK('IFS_INIT',1,ZHOOK_HANDLE)
-end subroutine ifs_init
+
+END SUBROUTINE IFS_INIT

@@ -18,9 +18,10 @@ program TestReadAMDdata
   !     16-Jan-2008 J. de Kloe phase out integer kind i_
   !     17-Jan-2008 J. de Kloe removed a last few 64bit incompatibilities
   !     12-Mar-2008 J. de Kloe adapted to changed interface of DirectBinaryIO
-  !     30-Sep-2001 M. Rennie  Whole AMD file is read.  Also avoid fail if
+  !     30-Sep-2011 M. Rennie  Whole AMD file is read.  Also avoid fail if
   !                            only off-nadir or only nadir is present
   !     06-Oct-2011 J. de Kloe small fix needed for 64-bit compilation
+  !     02-Nov-2012 J. de Kloe remove unused use imports
   !
   !  #]
   !  #[ Modules used
@@ -34,8 +35,8 @@ program TestReadAMDdata
                                Print_AMD_HDR_DataStructure, &
                                Print_AMD_BRC_DataStructure
   USE ReadAMDdata, only: ReadAMDfile, InitReadAMDfileModule
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-                              VerbosityReport
+  USE VerbosityControl, only: VerbosityReport
+!                              VerbosityError, VerbosityWarn
   USE ErrorHandler, only: no_error, error_cmdline_options, &
                           error_allocate
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus

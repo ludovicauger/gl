@@ -1,18 +1,19 @@
-#-----------------------------------------------------------------#
-#    makefile to run the tests on the main                        #
-#    program for the ADM L2B processor                            #
-#                                                                 #
-#    Written by:  Jos de Kloe/David Tan                           #
-#    created:     28-Jul-2005                                     #
-#                                                                 #
-#    Modifications:                                               #
-#    17-Mar-2011 J. de Kloe  adapted to new L1B v5.07 input files #
-#    23-Aug-2011 J. de Kloe  remove tests 301, 301A and 301B      #
-#    07-Sep-2011 J. de Kloe  add 3 testcases 202, 203, 204        #
-#    23-Sep-2011 J. de Kloe  add testcase 107                     #
-#    10-Nov-2011 J. de Kloe  adapted to new L1B filenames         #
-#                                                                 #
-#-----------------------------------------------------------------#
+#------------------------------------------------------------------------#
+#    makefile to run the tests on the main                               #
+#    program for the ADM L2B processor                                   #
+#                                                                        #
+#    Written by:  Jos de Kloe/David Tan                                  #
+#    created:     28-Jul-2005                                            #
+#                                                                        #
+#    Modifications:                                                      #
+#    17-Mar-2011 J. de Kloe  adapted to new L1B v5.07 input files        #
+#    23-Aug-2011 J. de Kloe  remove tests 301, 301A and 301B             #
+#    07-Sep-2011 J. de Kloe  add 3 testcases 202, 203, 204               #
+#    23-Sep-2011 J. de Kloe  add testcase 107                            #
+#    10-Nov-2011 J. de Kloe  adapted to new L1B filenames                #
+#    24-Aug-2012 J. de Kloe  adapted to new L1B filename for test 106    #
+#                                                                        #
+#------------------------------------------------------------------------#
 
 # implemented tests:
 # run the L2B_processor in various ways
@@ -248,7 +249,7 @@ TEST106     = $(TESTNAME106).done
 TESTTEXT106 = 'L1B file from the L1bP_InstallTest_*.tar.gz package'
 # L1B v5.05, N=20, NumBRC=133
 L1B_DATADIR_106  = ../../input_data/l1b_current_install_test_file/
-L1B_TESTFILE_106 = AE_TEST_ALD_U_N_1B_20071002T002412059_001236000_000005_0001
+L1B_TESTFILE_106 = AE_TEST_ALD_U_N_1B_20071002T002412059_003360000_000005_0001
 # any AMD file will do, so just use the same as for test 101
 AMD_DATADIR_106      = $(AMD_DATADIR_101)
 AMD_TESTFILE_106     = $(AMD_TESTFILE_101)

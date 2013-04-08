@@ -182,8 +182,8 @@ REAL(KIND=JPRB) :: ZFAC, ZFACCC, ZEPSEC, ZCCICETAU, &
                  & ZRG_R, ZGDPH_R, ZQP1ENV
 
 #include "cuadjtq.intfb.h"
-#include "fcttre.h"
-#include "fccld.h"
+#include "fcttre.func.h"
+#include "fccld.func.h"
 
 !     ------------------------------------------------------------------
 

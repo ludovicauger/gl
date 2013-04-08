@@ -64,7 +64,7 @@ INTEGER(KIND=JPIM) :: idigits, iradix, is, jdigit, iscale, iseed
 REAL(KIND=JPRB) :: zirr1, zs, zt, ztim
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcttim.h"
+#include "fcttim.func.h"
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SETRAN',0,ZHOOK_HANDLE)

@@ -24,11 +24,12 @@ PROGRAM TEST_CORRECTION
   !     23-Oct-2008 J. de Kloe fix to let it run with the updated
   !                            correction subroutine.
   !     28-Sep-2009 D. Tan     Reference pulse processing
+  !     14-Nov-2012 J. de Kloe remove unused use imports
   !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE Numerics,      only: r8_,missing_indicator_real_r8
+  USE Numerics,      only: r8_ !,missing_indicator_real_r8
   USE ErrorHandler,  only: no_error, error_allocate
   USE Logging, only: program_abort
   USE TentiSpectrum, only: READ_TENTISPECTRUM, READ_TRANS, READ_GRID, &

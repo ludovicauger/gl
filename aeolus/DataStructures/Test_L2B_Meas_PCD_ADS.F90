@@ -12,6 +12,7 @@ program TestL2B_Meas_PCD_ADS
   !   08-Mar-2012 J. de Kloe rename from TestL2B_BRC_PCD_ADS
   !                          to TestL2B_Meas_PCD_ADS
   !                          and adapt to changed definition
+  !   02-Nov-2012 J. de Kloe remove unused use imports
   !
   !  #]
   !  #[ modules used
@@ -22,8 +23,7 @@ program TestL2B_Meas_PCD_ADS
        OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian
   USE EE_CFI_Datatypes, only: IntAus, IntAl
   ! support modules
-  USE ErrorHandler, only: no_error, error_opening_file, &
-                          error_deleting_file
+  USE ErrorHandler, only: no_error ! error_opening_file, error_deleting_file
   USE Logging, only: catch_error
   USE c_support, only: get_filesize, remove_file
   !  #]

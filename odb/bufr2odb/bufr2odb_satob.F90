@@ -499,16 +499,16 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
     write(csgn(i),'(i3.3)') ibst
   else
-    print*,'Satellite identifier not found'
-    call bexit(2)
+    print*,'Satellite identifier not found subtype=', ksec1(7)
+    Lwrong_report=.TRUE.
   ENDIF
 
 
   if(B_header_idx(4) /= 0 .and. B_header_idx(5) /= 0 .and. B_header_idx(6) /= 0) then
     idate=my_nint(vals(B_header_idx(4)))*10000+my_nint(vals(B_header_idx(5)))*100+my_nint(vals(B_header_idx(6)))
   else
-    print*,'Date not complete.'
-    call bexit(2)
+    print*,'Date not complete subtype=', ksec1(7)
+    Lwrong_report=.true.
   ENDIF
 
   if(B_header_idx(7) /= 0 .and. B_header_idx(8) /= 0) then
@@ -517,8 +517,9 @@ do i=1,ksec3(3)   !  1 to number of subsets
       itime=itime+int(vals(B_header_idx(9)))
     ENDIF
   else
-    print*,'Time not complete'
-    call bexit(2)
+    print*,'Time not complete subtype=', ksec1(7)
+    Lwrong_report=.true.
+
   ENDIF
 
 
@@ -529,8 +530,9 @@ do i=1,ksec3(3)   !  1 to number of subsets
   elseif(B_header_idx(12) /= 0 ) then
     br=B_header_idx(12)
   else
-    print*,'Latitude/Longitude is missing'
-    call bexit(2)
+    print*,'Latitude/Longitude is missing subtype=', ksec1(7)
+    Lwrong_report=.true.
+
   ENDIF
   ival=0
   irval=0
@@ -549,8 +551,9 @@ do i=1,ksec3(3)   !  1 to number of subsets
   elseif(B_header_idx(13) /= 0 ) then
     br=B_header_idx(13)
   else
-    print*,'Latitude/Longitude is missing'
-    call bexit(2)
+    print*,'Latitude/Longitude is missing subtype=', ksec1(7)
+    Lwrong_report=.true.
+
   ENDIF
 
   ival=0
@@ -578,8 +581,8 @@ do i=1,ksec3(3)   !  1 to number of subsets
     hdr(iobs,i_lat)     = vals(B_header_idx(12))        ! latitude
     hdr(iobs,i_lon)     = vals(B_header_idx(13))        ! longitude
   else
-    print*,'Latitude/Longitude not found'
-    call bexit(2)
+    print*,'Latitude/Longitude not found subtype=', ksec1(7)
+    Lwrong_report=.TRUE.
   ENDIF
   hdr(iobs,i_numlev)  = 1               ! Number of distinct pressure levels
   hdr(iobs,i_seqno )  = sequence_number ! sequence number

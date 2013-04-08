@@ -1,4 +1,4 @@
-SUBROUTINE SPC2AD(CDCONF,KM,KMLOC)
+SUBROUTINE SPC2AD(CDCONF,KM,KMLOC,YDLAP)
 
 !**** *SPC2AD* - SPECTRAL SPACE COMPUTATIONS MULTITASKED ON ZONAL WAVE NUMBER:
 !                 ADJOINT.
@@ -42,19 +42,17 @@ SUBROUTINE SPC2AD(CDCONF,KM,KMLOC)
 !      K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : NSMAX
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPSP
-USE YOMCT0   , ONLY : LR2D     ,LRSHW    ,LRVEQ
+USE YOMSP    , ONLY : SPVOR, SPDIV, SPSP
+USE YOMCT0   , ONLY : LR2D, LRSHW, LRVEQ
 USE YOMCST   , ONLY : ROMEGA
-USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDISP    ,RDHI     ,&
- & SIVP     ,SIHEG    ,SIHEG2   ,TDT      ,LSTRHD   ,& 
- & RBTS2    ,LIMPF    ,LSIDG
-USE YOMLAP   , ONLY : NASM0    ,NSE0L    ,RLAPDI   ,RLAPIN
+USE YOMDYN   , ONLY : RDIVOR, RDIDIV, RDISP, RDHI, SIVP, &
+ & SIHEG, SIHEG2, TDT, LSTRHD, RBTS2, LIMPF, LSIDG
+USE YOMLAP   , ONLY : TYPE_LAP
 USE YOMGEM   , ONLY : RSTRET
-USE SPGEOM_MOD, ONLY : SCGMAP
+USE SPGEOM_MOD,ONLY : SCGMAP
 
 !     ------------------------------------------------------------------
 
@@ -63,6 +61,7 @@ IMPLICIT NONE
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KM 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMLOC
+TYPE(TYPE_LAP)    ,INTENT(IN)    :: YDLAP
 
 !     ------------------------------------------------------------------
 
@@ -107,7 +106,7 @@ IF (LHOOK) CALL DR_HOOK('SPC2AD',0,ZHOOK_HANDLE)
 
 !     II=1 if KM=0, II=2 if KM different from 0.
 II=1+MIN(1,IABS(KM))
-IS0=NSE0L(KMLOC)
+IS0=YDLAP%NSE0L(KMLOC)
 IS02=0
 
 IF(.NOT.LR2D)THEN
@@ -127,7 +126,7 @@ IF (LR2D) THEN
 
     DO JI=1,II
       DO JN=KM,NSMAX
-        ISE=NASM0(KM)+(JN-KM)*2+JI-1
+        ISE=YDLAP%NASM0(KM)+(JN-KM)*2+JI-1
         ZSPDIV(JN,JI)=SPDIV(1,ISE)
         ZSPVOR(JN,JI)=SPVOR(1,ISE)
         ZSPSP(JN,JI)=SPSP(ISE)
@@ -147,8 +146,8 @@ IF (LR2D) THEN
 
         DO JI=1,II
           DO JN=KM,NSMAX
-            ZSPY(1,JN,JI)=ZSPVOR(JN,JI)*RLAPDI(JN)
-            ZSPY(2,JN,JI)=ZSPDIV(JN,JI)*RLAPDI(JN)
+            ZSPY(1,JN,JI)=ZSPVOR(JN,JI)*YDLAP%RLAPDI(JN)
+            ZSPY(2,JN,JI)=ZSPDIV(JN,JI)*YDLAP%RLAPDI(JN)
             ZSPY(3,JN,JI)=ZSPSP (JN,JI)
           ENDDO
         ENDDO
@@ -168,8 +167,8 @@ IF (LR2D) THEN
 
         DO JI=1,II
           DO JN=KM,NSMAX
-            ZSPVOR(JN,JI)=ZSPX(1,JN,JI)*RLAPIN(JN)
-            ZSPDIV(JN,JI)=ZSPX(2,JN,JI)*RLAPIN(JN)
+            ZSPVOR(JN,JI)=ZSPX(1,JN,JI)*YDLAP%RLAPIN(JN)
+            ZSPDIV(JN,JI)=ZSPX(2,JN,JI)*YDLAP%RLAPIN(JN)
             ZSPSP (JN,JI)=ZSPX(3,JN,JI)
           ENDDO
         ENDDO
@@ -346,7 +345,7 @@ IF (LR2D) THEN
           ENDDO
         ENDDO
         CALL SIMPLICO(KM,NSMAX,1,1,ZALPHA(KM),ZDENIM(KM),&
-         & ZFMINUS(KM+1),ZFPLUS(KM-1),SIVP(1),RLAPDI(0),&
+         & ZFMINUS(KM+1),ZFPLUS(KM-1),SIVP(1),YDLAP%RLAPDI(0:),&
          & ZBDT2,ZX,ZY)  
 !             (now transpose result)
         DO JI=1,II
@@ -360,7 +359,7 @@ IF (LR2D) THEN
 !                  --> (DIVprim(t+dt)) ].
         DO JI=1,II
           DO JN=KM,NSMAX
-            ZSDIV(JN,JI)=ZSPDIV(JN,JI)/(1.0_JPRB-ZBDT2*SIVP(1)*RLAPDI(JN))
+            ZSDIV(JN,JI)=ZSPDIV(JN,JI)/(1.0_JPRB-ZBDT2*SIVP(1)*YDLAP%RLAPDI(JN))
           ENDDO
         ENDDO
       ENDIF
@@ -397,13 +396,13 @@ IF (LR2D) THEN
         DO JI=1,II
           IF (KM > 0) THEN
             DO JN=KM,NSMAX
-              ZSPDIV(JN,JI)=RLAPIN(JN)*ZSDIV(JN,JI)
+              ZSPDIV(JN,JI)=YDLAP%RLAPIN(JN)*ZSDIV(JN,JI)
               ZSPSP(JN,JI)=ZSPSP(JN,JI)-ZBDT*ZSDIV(JN,JI)
             ENDDO
           ELSEIF (KM == 0) THEN
             DO JN=KM,NSMAX
               ZSPDIV(JN,JI)=ZSDIV(JN,JI)
-              ZSPSP(JN,JI)=ZSPSP(JN,JI)-ZBDT*RLAPDI(JN)*ZSDIV(JN,JI)
+              ZSPSP(JN,JI)=ZSPSP(JN,JI)-ZBDT*YDLAP%RLAPDI(JN)*ZSDIV(JN,JI)
             ENDDO
           ENDIF
         ENDDO
@@ -411,7 +410,7 @@ IF (LR2D) THEN
         DO JI=1,II
           DO JN=KM,NSMAX
             ZSPDIV(JN,JI)=ZSDIV(JN,JI)
-            ZSPSP(JN,JI)=ZSPSP(JN,JI)-ZBDT*RLAPDI(JN)*ZSDIV(JN,JI)
+            ZSPSP(JN,JI)=ZSPSP(JN,JI)-ZBDT*YDLAP%RLAPDI(JN)*ZSDIV(JN,JI)
           ENDDO
         ENDDO
       ENDIF
@@ -425,7 +424,7 @@ IF (LR2D) THEN
 
     DO JI=1,II
       DO JN=KM,NSMAX
-        ISE=NASM0(KM)+(JN-KM)*2+JI-1
+        ISE=YDLAP%NASM0(KM)+(JN-KM)*2+JI-1
         SPDIV(1,ISE)=ZSPDIV(JN,JI)
         SPVOR(1,ISE)=ZSPVOR(JN,JI)
         SPSP(ISE)=ZSPSP(JN,JI)

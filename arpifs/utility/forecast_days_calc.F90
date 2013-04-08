@@ -11,10 +11,10 @@ SUBROUTINE FORECAST_DAYS_CALC
 
 !------------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : TSTEP
-USE YOMMP    , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC
 USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE

@@ -89,14 +89,14 @@ SUBROUTINE GPGW( &
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMCST   , ONLY : RD     
-USE YOMDYNA  , ONLY : NVDVAR   ,LRWSDLR2
-USE YOMCVER  , ONLY : LVERTFE  ,LVFE_GW
-USE YOMGEM   , ONLY : YRVETA
-USE PAR_RDLR , ONLY : JP_ASRH  ,JP_ASRF  ,JP_RSAH  ,JP_DIMR
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE YOMDYNA  , ONLY : NVDVAR, LRWSDLR2
+USE YOMCVER  , ONLY : LVERTFE, LVFE_GW
+USE YOMVERT  , ONLY : YRVETA
+USE PAR_RDLR , ONLY : JP_ASRH, JP_ASRF, JP_RSAH, JP_DIMR
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
 ! -----------------------------------------------------------------------------
 

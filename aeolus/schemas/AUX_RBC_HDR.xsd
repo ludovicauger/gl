@@ -5,11 +5,12 @@
 
     Modifications:
       J. de Kloe  22-Sep-2008 initial version (copy of L2B_HDR.xsd)
+      J. de Kloe  30-Oct-2012 adapt to new fileformat version
 
 ==========================================================================-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
-           xmlns:rbchdr="http://www.esa.int/schemas/ae/AUX_RBC_L2_01.20"
-           targetNamespace="http://www.esa.int/schemas/ae/AUX_RBC_L2_01.20"
+           xmlns:rbchdr="http://www.esa.int/schemas/ae/AUX_RBC_L2_02.00"
+           targetNamespace="http://www.esa.int/schemas/ae/AUX_RBC_L2_02.00"
            elementFormDefault="qualified" attributeFormDefault="unqualified">
 
 <!-- include the schema definition for the standard Earth Explorer types -->

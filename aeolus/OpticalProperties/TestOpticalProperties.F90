@@ -24,6 +24,7 @@ program TestOpticalProperties
   !  04-Jan-2012 J. de Kloe  adapted to changes in the workingdata structure
   !  11-Jan-2012 J. de Kloe  small bugfix in filling of scatratio
   !  27-Feb-2012 J. de Kloe  remove 2 unused parameters
+  !  02-Nov-2012 J. de Kloe  remove unused use imports
   !
   !  #]
   !  #[ Modules used:
@@ -37,7 +38,7 @@ program TestOpticalProperties
                                Calibration_FP_On_Upper_Bin, &
                                CloseOpticalProperties
 
-  USE L2B_AuxPar_DataStructure, only: Scat_Ratio_Undefined, &
+  USE L2B_AuxPar_DataStructure, only: & !Scat_Ratio_Undefined, &
                                Scat_Ratio_from_L1B, Scat_Ratio_from_MieRayl,&
                                Scat_Ratio_from_RaylOnly, Scat_Ratio_Dont_Use,&
                                PartExt_Method_Old, PartExt_Method_Iterative,&
@@ -51,7 +52,7 @@ program TestOpticalProperties
   USE Working_Datastructure, only: WorkingDataType,InitWorkingData, &
                                    DeleteWorkingData, AllocateMeasLevelData
                                    !, PrintWorkingData
-  USE EE_CFI_Datatypes, only: IntAuc, IntAus, IntAul, &
+  USE EE_CFI_Datatypes, only: IntAuc, & ! IntAus, IntAul, &
                               missing_indicator_FAdoxy
   USE MolScat,  only: InitMolScatModule, get_ref_mol_scat
 
@@ -59,7 +60,7 @@ program TestOpticalProperties
   USE LunManager, only: get_lun, free_lun
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   USE numerics, only: r8_
-  USE ErrorHandler, only: no_error, error_allocate, error_cmdline_options
+  USE ErrorHandler, only: no_error, error_cmdline_options ! error_allocate, 
   USE logging, only: program_abort
   USE AeolusConstants, only: N_range_gates
   !  #]

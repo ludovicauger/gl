@@ -82,6 +82,7 @@ program MieCoreScan
   !                           scaling of the background and peak height.
   !   07-May-2010  J. de Kloe hardcoded weight_col20 to the value of 1.0
   !   25-Jan-2012  J. de Kloe added boolean flags to signal Mie problems
+  !   02-Nov-2012  J. de Kloe remove unused use imports
   !
   !  #]
   !  #[ modules used
@@ -91,10 +92,10 @@ program MieCoreScan
                    delete_profile, get_arrays, get_profile_size, &
                    print_profile,&
                    interp_type_log, extrap_type_log, interp_type_spline, &
-                   extrap_type_edgeval, interp_type_linear
+                   extrap_type_edgeval!, interp_type_linear
                    
 
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
+  USE VerbosityControl, only: VerbosityError !, VerbosityWarn, VerbosityReport
   USE ErrorHandler, only: no_error, error_programming, &
                           error_cmdline_options, error_reading_file, &
                           error_opening_file, error_allocate

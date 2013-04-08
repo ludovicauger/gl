@@ -12,6 +12,7 @@ SUBROUTINE SURFEXCDRIVER    (CDCONF &
  & , PUMLEV, PVMLEV, PTMLEV, PQMLEV, PAPHMS, PGEOMLEV, PCPTGZLEV &
  & , PSST, PTSKM1M, PCHAR, PSSRFL, PSLRFL, PEMIS, PTICE, PTSNOW &
  & , PHLICE,PTLICE,PTLWML & 
+ & , PTHKICE,PSNTICE &
  & , PWLMX, PUCURR, PVCURR &
 ! input data, soil
  & , PTSAM1M, PWSAM1M, KSOTY &
@@ -32,7 +33,7 @@ SUBROUTINE SURFEXCDRIVER    (CDCONF &
 ! output data, diagnostics
  & , PDHTLS, PDHTSS, PDHTTS, PDHTIS &
  & , PDHVEGS, PDHCO2S &
- & )
+ & , LNEMOLIMTHK)
 
 USE PARKIND1  ,ONLY : JPIM, JPRB
 
@@ -57,6 +58,7 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !    E. Dutra/G. Balsamo May 2008 Add lake tile
 !    S. Boussetta/G.Balsamo May 2009 Add lai
 !    S. Boussetta/G.Balsamo May 2010 Add CTESSEL
+!    Linus Magnusson     10-09-28 Sea-ice
 
 !  INTERFACE: 
 
@@ -136,6 +138,8 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !      PHLICE   :    Lake ice thickness                               m
 !      PTLICE   :    Lake ice temperature                             K
 !      PTLWML   :    Lake mean water temperature                      K
+!      PTHKICE  :    Sea-ice thickness                                m
+!      PSNTICE  :    Snow thickness on sea-ice                        m
 !      PWLMX    :    Maximum interception layer capacity              kg/m**2
 !      PUCURR   :    u component of ocean surface current             m/s
 !      PVCURR   :    v component of ocean surface current             m/s
@@ -267,6 +271,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSKM1M(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHLICE(:)   
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTLICE(:)  
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTLWML(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTHKICE(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNTICE(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCHAR(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSSRFL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLRFL(:) 
@@ -323,6 +329,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTLS(:,:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTSS(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTTS(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTIS(:,:,:) 
+LOGICAL           ,INTENT(IN)    :: LNEMOLIMTHK
 
 !------------------------------------------------------------------------
 

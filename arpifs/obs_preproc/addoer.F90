@@ -60,7 +60,7 @@ REAL(KIND=JPRB) :: ZDZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 !        0.       STATEMENT FUNCTION FOR HEIGHT DIFF. OF PRESSURE LEVELS
 !                 ------------------------------------------------------

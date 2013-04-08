@@ -87,7 +87,7 @@ USE YOMVAR   , ONLY : JPNRFT   ,NREFTS   ,NANATS   ,NGRATS   ,&
  & LAEOLUSAMD, &
  & LBACKGE, LBACKGECV, LFEMARSF, LFEMARSF_RAW, LFEMARSD, LJBIMPACT, LJCIMPACT, &
  & LENDA, LMONITOR_OBSTATFC, NUPTRA_RANGE, &
- & LWRISB_VPROF, LTOY42, LSUSPQLIM, LSPINT
+ & LWRISB_VPROF, LTOY42, LSUSPQLIM, LSPINT, DATE_TIME_WINDOW_END
 USE YOMDIAGVAR, ONLY : DIAG_4DVAR
 USE YOMVCGL  , ONLY : NSAVEEV, NSAVEPC
 USE YOMSENS  , ONLY : LGRVOL   ,NJROPT   ,LBSENS
@@ -118,9 +118,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -------------------------------------------------------------------------
 
-#include "namvar.h"
-#include "namvrtl.h"
-#include "namsens.h"
+#include "namvar.nam.h"
+#include "namvrtl.nam.h"
+#include "namsens.nam.h"
 
 !     -------------------------------------------------------------------------
 
@@ -331,7 +331,7 @@ ENDIF
 
 LTOY42 = .FALSE.
 LSUSPQLIM = .NOT. LELAM
-
+DATE_TIME_WINDOW_END=0
 !      ----------------------------------------------------------------
 
 !*       2.    Modifies default values.
@@ -522,6 +522,7 @@ WRITE(KULOUT,*) 'LBACKGE=',LBACKGE
 WRITE(KULOUT,*) 'LFEMARSF=',LFEMARSF
 WRITE(KULOUT,*) 'LFEMARSF_RAW=',LFEMARSF_RAW
 WRITE(KULOUT,*) 'LFEMARSD=',LFEMARSD
+WRITE(KULOUT,*) 'DATE AND TIME OF 4DVAR WINDOW END=',DATE_TIME_WINDOW_END
 IF (LMONITOR_OBSTATFC) WRITE(KULOUT,*) 'Forecast departure configuration LMONITOR_OBSTATFC ON'
 WRITE(KULOUT,*)'YOMCOSJB: LJBZERO=',LJBZERO,'LJPZERO=',LJPZERO, &
                        & 'LJTZERO=',LJTZERO,'LJLZERO=',LJLZERO

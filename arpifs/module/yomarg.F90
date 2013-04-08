@@ -25,7 +25,6 @@ SAVE
 
 !    Information coming frome matrix file (for stretched coordinates)
 
-!    NUTMAX     : Truncation order for tendencies
 !    NUCMAX     : Maximum truncation
 
 !    Information coming frome input file
@@ -65,7 +64,6 @@ REAL(KIND=JPRB) :: UVBH(0:JPMXLE)
 REAL(KIND=JPRB) :: UGEMU(JPMXGL/2)
 REAL(KIND=JPRB):: UTSTEP=-9._JPRB
 
-INTEGER(KIND=JPIM) :: NUTMAX
 INTEGER(KIND=JPIM) :: NUCMAX
 INTEGER(KIND=JPIM) :: NUDGL
 INTEGER(KIND=JPIM) :: NUDLON

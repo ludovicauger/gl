@@ -81,6 +81,8 @@ module ReadL1Bdata
   !                            for older L1B versions
   !   23-Feb-2012 J. de Kloe   remove some unused subroutine parameters
   !   06-Jan-2012 M. Rennie    Added CloseReadL1BfileModule
+  !   20-Jun-2012 J. de Kloe   adapt to changed interfaces
+  !   27-Nov-2012 J. de Kloe   remove no longer needed init_KVT_module routine
   !
   !  #]
   !  #[ Modules used:
@@ -119,8 +121,7 @@ module ReadL1Bdata
                         xml_tree_print, xml_node_type, xml_node_get_string, &
                         xml_check_node_exists, ee_h_name, &
                         xml_tree_get_namespace, uri_ns_header
-  USE KVT_module, only: max_str_len, Init_KVT_module, &
-                        read_kvt_string, read_spare_kvt_string
+  USE KVT_module, only: max_str_len, read_kvt_string, read_spare_kvt_string
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, &
                             OpenDirectBinaryFile, CloseDirectBinaryFile, &
                             read_int1_from_bin_file, &
@@ -175,8 +176,6 @@ contains
     integer,           intent(out) :: error_flag
 
     error_flag = no_error
-
-    call Init_KVT_module()
 
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
                                     standalone_version=standalone_version,&
@@ -968,7 +967,7 @@ contains
        ENDIF
        
        call Init_L1B_Cal_ADS(L1B%Cal_ADS, &
-                             int(NF_Order_Max,IntAul), &
+                             int(NF_Order_Max,IntAul), 0, 0, &
                              error_flag)
        IF (error_flag .ne. no_error) return
 

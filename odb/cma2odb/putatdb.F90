@@ -216,6 +216,7 @@ case ('@HDR')
       CALL rlinks('sat'    , MLNK_HDR2SAT    , ROBHDR, .TRUE.)
       CALL rlinks('modsurf', MLNK_HDR2MODSURF, ROBHDR, .TRUE.)
       CALL rlinks('gbrad', MLNK_HDR2GBRAD, ROBHDR, .TRUE.)
+      CALL rlinks('raingg', MLNK_HDR2RAINGG, ROBHDR, .TRUE.)
       CALL rlinks('conv', MLNK_HDR2CONV, ROBHDR, .TRUE.)
       CALL rlinks('body'   , MLNK_HDR2BODY   , ROBHDR, .TRUE.)
       CALL rlinks('auxiliary'   , MLNK_HDR2AUXILIARY   , ROBHDR, .TRUE.)
@@ -268,6 +269,21 @@ cltable = '@gbrad'
 if (llput) then
   if (LLeCMA .or. LLCCMA) then
     CALL rlinks('gbrad_body', MLNK_GBRAD2GBRAD_BODY, SATHDR, .TRUE.)
+  endif
+  iret = ODB_put(ihandle, cltable, SATHDR, inrow, poolno=ipool)
+endif
+if (associated(SATHDR)) then
+  deallocate(SATHDR)
+  nullify(SATHDR)
+endif
+NROWS_SATHDR = 0
+NCOLS_SATHDR = 0
+
+case ('@RAINGG')
+cltable = '@raingg'
+if (llput) then
+  if (LLeCMA .or. LLCCMA) then
+    CALL rlinks('raingg_body', MLNK_RAINGG2RAINGG_BODY, SATHDR, .TRUE.)
   endif
   iret = ODB_put(ihandle, cltable, SATHDR, inrow, poolno=ipool)
 endif
@@ -509,6 +525,18 @@ case ('@AUXILIARY_BODY')
 
 case ('@GBRAD_BODY')
   cltable = '@gbrad_body'
+  if (llput) then
+    iret = ODB_put(ihandle, cltable, SATBODY, inrow, poolno=ipool)
+  endif
+  if (associated(SATBODY)) then
+    deallocate(SATBODY)
+    nullify(SATBODY)
+  endif
+  NROWS_SATBODY = 0
+  NCOLS_SATBODY = 0
+
+case ('@RAINGG_BODY')
+  cltable = '@raingg_body'
   if (llput) then
     iret = ODB_put(ihandle, cltable, SATBODY, inrow, poolno=ipool)
   endif

@@ -60,6 +60,7 @@ module L1B_DataStructure
   !                           dependent on the brc_group structure (which 
   !                           would make compilation impossible)
   !  03-Nov-2011  J. de Kloe  remove workarounds
+  !  20-Jun_2012  J. de Kloe  make freq. step results more flexible
   !
   !  #]
   !  #[ Modules used
@@ -320,7 +321,8 @@ contains
   end subroutine Init_L1B_BRC_DataStructure
     !  #]
   subroutine Allocate_L1B_BRC_DataStructure(L1B, &
-                      NF_Order, N_meas, N_range_gates, first_brc, error_flag)
+                      NF_Order, N_meas, N_range_gates, first_brc, &
+                      NumFreqStepsMRC, NumFreqStepsRRC, error_flag)
     !  #[
     ! use this routine to allocate the datastructure when creating
     ! a L1B datastructure from scratch (i.e. when it is not read from file)
@@ -333,6 +335,8 @@ contains
     integer,           intent(in)  :: N_meas        ! input
     integer,           intent(in)  :: N_range_gates ! input
     logical,           intent(in)  :: first_brc     ! input
+    integer,           intent(in)  :: NumFreqStepsMRC ! input
+    integer,           intent(in)  :: NumFreqStepsRRC ! input
     integer,           intent(out) :: error_flag    ! output
 
     ! local variables
@@ -386,7 +390,8 @@ contains
        call Init_L1B_MieCorePars_ADS(L1B%MieCorePars_ADS,error_flag)
        IF (error_flag .ne. no_error) return
        
-       call Init_L1B_Cal_ADS(L1B%Cal_ADS, NF_Order, error_flag)
+       call Init_L1B_Cal_ADS(L1B%Cal_ADS, NF_Order, &
+                 NumFreqStepsMRC, NumFreqStepsRRC, error_flag)
        IF (error_flag .ne. no_error) return
     end if
 

@@ -19,6 +19,7 @@ program TestSelAndWeighMeasurements
   ! 03-Feb-2012 J. de Kloe  adapted to changes in the workingdata structure
   ! 27-Feb-2012 J. de Kloe  clean-up of error handlers
   ! 08-mar-2012 J. de kloe  adapted to interface changes
+  ! 02-Nov-2012 J. de Kloe  remove unused use imports
   !
   !  #]
   !  #[ modules used
@@ -36,13 +37,13 @@ program TestSelAndWeighMeasurements
        classified_as_cloud, classified_as_no_cloud!, &
   USE L2B_Meas_PCD_ADS, only: L1B_Rayl_Bin_OK, L1B_Mie_Bin_OK, &
        L1B_Rayl_Bin_Invalid, L1B_Mie_Meas_Invalid_Ref_Pulses
-  USE EE_CFI_Datatypes, only: IntAus, FAdoxy, missing_indicator_FAdoxy, &
-       IntAus
+  USE EE_CFI_Datatypes, only: FAdoxy, missing_indicator_FAdoxy
+  !     IntAus
 
   !support modules
   USE ErrorHandler, only: no_error
-  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,&
-                     log_error, Init_Logging, catch_error
+  USE Logging, only: logmsg,log_debug,Init_Logging, catch_error
+  !                  log_progress,log_warn,log_info,log_error, 
   USE AeolusConstants, only: N_range_gates
   !  #]
   !  #[ variables and parameters
@@ -56,6 +57,8 @@ program TestSelAndWeighMeasurements
   integer, parameter :: N_Meas = 14 ! number of meas. per BRC
   !  #]
   !  #[ init and prepare input test data
+  error_flag = no_error
+
   call Init_Logging("DEBUG","NOOP",error_flag)
   call catch_error(error_flag, "Init_Logging")
 

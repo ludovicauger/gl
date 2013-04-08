@@ -21,6 +21,8 @@ program Test_difftool
   ! 16-Feb-2009 J. de Kloe   adapted to new normalisation of reals (which
   !                          always returns exponent indicators in uppercase)
   ! 06-Dec-2010 J. de Kloe   Added tests for the new escape_commands() function
+  ! 14-Nov-2012 J. de Kloe   remove unused use imports
+  !
   !  #]
   !  #[ modules used
   USE diff_module, only: Init_diff_module, get_real_acc, split_complex_word, &
@@ -31,8 +33,8 @@ program Test_difftool
   USE ErrorHandler, only: no_error, error_programming, &
                           error_diff_tool_syntax_error
   USE logging, only: program_abort
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-                              VerbosityReport, print_verbosity_setting
+  USE VerbosityControl, only: VerbosityReport
+  ! print_verbosity_setting, VerbosityError, VerbosityWarn, &
   !  #]
   !  #[ variables
   implicit none

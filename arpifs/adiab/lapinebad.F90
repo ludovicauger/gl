@@ -96,31 +96,31 @@ SUBROUTINE LAPINEBAD(KST,KPROF,YDSL,KSTGLO,&
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !   G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !   G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TCSGEOM
-!   G. Mozdzynski (May 2012): further cleaning
+!   G.Mozdzynski (May 2012): further cleaning
 ! End Modifications
 !------------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NPROMA   ,NFLEVG   ,NFLSA    ,NFLEN
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMV  , ONLY : NFLEVG, NFLSA, NFLEN
 USE YOMCT0   , ONLY : LRPLANE
-USE YOMDYN   , ONLY : NVLAG    ,LADVF    ,L2TLFF  
-USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
-USE YOMGEM   , ONLY : TCSGEOM  ,YRVAB    ,YRVETA   ,NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,&
- & RC2P1    ,RC2M1
+USE YOMDYN   , ONLY : NVLAG, LADVF, L2TLFF  
+USE YOMCST   , ONLY : RPI, ROMEGA, RA
+USE YOMGEM   , ONLY : TCSGEOM, NSTTYP, RMUCEN, RLOCEN, RSTRET, RC2P1, RC2M1
+USE YOMVERT  , ONLY : YRVAB, YRVETA
 USE YOMGC    , ONLY : TGSGEOM
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMRIP   , ONLY : RTDT
-USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
+USE YOEPHY   , ONLY : LEPHYS, LAGPHY
 USE YOMPHY   , ONLY : LMPHYS
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC
-USE YEMGEO   , ONLY : EDELX    ,EDELY
-USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB15,NFLDSLB2
-USE YOMGMV   , ONLY : YT1      ,MGPGMV_U ,MGPGMV_V ,MGPGMV_T ,NGPGMV
-USE PTRSLB2  , ONLY : MSLB2U15 ,MSLB2V15
+USE YOM_YGFL , ONLY : YGFL, YGFLC
+USE YEMGEO   , ONLY : EDELX, EDELY
+USE YOMSC2   , ONLY : NFLDSLB1, NFLDSLB15, NFLDSLB2
+USE YOMGMV   , ONLY : YT1, MGPGMV_U, MGPGMV_V, MGPGMV_T, NGPGMV
+USE PTRSLB2  , ONLY : MSLB2U15, MSLB2V15
 USE EINT_MOD , ONLY : SL_STRUCT
-USE INTDYN_MOD,ONLY : YYTCCO   ,YYTSCO   ,YYTRSCAW ,YYTLSCAW
+USE INTDYN_MOD,ONLY : YYTCCO, YYTSCO, YYTRSCAW, YYTLSCAW
 
 !------------------------------------------------------------------------------
 
@@ -257,12 +257,6 @@ IF(LRPLANE) THEN
   !   stored to PCCO5. (There's no additional computation
   !   since trajectories were already computed.)
 ENDIF
-
-! * can be later moved in a set-up routine.
-MGPGMV_U=1
-MGPGMV_V=2
-MGPGMV_T=3
-NGPGMV=3
 
 !*       1.2   settings to zero:
 

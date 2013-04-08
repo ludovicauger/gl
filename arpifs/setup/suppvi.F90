@@ -51,7 +51,7 @@ IMPLICIT NONE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-#include "namppvi.h"
+#include "namppvi.nam.h"
 
 #include "posnam.intfb.h"
 !     ------------------------------------------------------------------

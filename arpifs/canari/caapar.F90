@@ -39,7 +39,7 @@ INTEGER(KIND=JPIM) :: IACUTTT, IADW, ICQFCO, IDISTTT, IFLG, &
 REAL(KIND=JPRB) :: ZINU2, ZMOY, ZMOYT, ZMOYTT, ZMOYTTT, ZPIO, ZVAR, ZVARTTTL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "qabitu.h"
+#include "qabitu.func.h"
 #include "openmp_obs.h"
 
 !--------------------------------------------------------------------

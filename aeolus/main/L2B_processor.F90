@@ -116,6 +116,7 @@ program L2B_processor
   ! 12-Mar-2012  J. de Kloe fully adapted to new L2BC datastructure
   ! 20-Mar-2012  J. de Kloe added filling of the group id fields
   ! 22-Mar-2012  J. de Kloe remove some obsolete variables
+  ! 14-Nov-2012  J. de Kloe remove unused use imports
   !
   !  #]
   !  #[ modules used
@@ -167,12 +168,12 @@ program L2B_processor
   USE DataSetDescriptor, only: get_nr_of_dataset_records
   USE Classification, only: CloseClassification
   USE Construct_Obs, only: Print_Constr_Obs_Mie, Print_Constr_Obs_Rayleigh
-  USE EE_CFI_DataTypes, only: IntAuc, IntAus, IntAl, FAdoxy, &
+  USE EE_CFI_DataTypes, only:  FAdoxy, & ! IntAuc, IntAus, IntAl,
        GetIntAus, GetIntAuc, CheckWithinTimeRange, DateTimeType, &
        missing_indicator_FAdoxy
   USE BrcGrouping, only: meas_group_type, init_meas_grouping, &
        find_grouping_possibilities_Mie, find_grouping_possibilities_Ray, &
-       grouping_method_classic, grouping_method_advanced, &
+       !grouping_method_classic, grouping_method_advanced, &
        get_next_Mie_group, get_next_Rayleigh_group, &
        get_nr_of_defined_Mie_groups, get_nr_of_defined_Rayl_groups, &
        rewind_Mie_grouplist, rewind_Rayleigh_grouplist, &
@@ -189,11 +190,11 @@ program L2B_processor
                      OptionalLogFileUnit, start_buffering_logmsgs, &
                      program_abort, catch_error
   USE ErrorHandler, only: no_error, error_no_data_selected,&
-       error_allocate, error_reading_file, error_programming, &
+       error_allocate, error_reading_file, & !error_programming, &
        error_opening_file
   USE LunManager, only: inspect_luns_at_program_end, fileunit_stdout, &
        get_lun, free_lun
-  USE AeolusConstants, only: signal_unused_file, N_range_gates
+  USE AeolusConstants, only: signal_unused_file !, N_range_gates
   !  #]
   !  #[ Variables
 
@@ -277,6 +278,7 @@ program L2B_processor
 
   integer :: WD_fileunit
   character(len=256) :: WorkingData_dumpfile
+  logical :: WD_dump
   !  #]
   !  #[ Main Program code
 
@@ -1004,20 +1006,23 @@ program L2B_processor
 
      !  #[ a collection of test prints for log level DEBUG
      !     mainly intended for use during development
-
-     WorkingData_dumpfile = "WorkingData_dumpfile.txt"
-     WD_fileunit = get_lun()
-     if (WD_fileunit .lt. 0) then
-        call logmsg(log_error,"ERROR: could not acquire free fileunit")
-        call program_abort(error_opening_file,"get_lun()")
-     end if
-     open(unit=WD_fileunit,file=WorkingData_dumpfile,status="replace",&
-         action="write",err=991)
-     call AsciiWriteWorkingData(WorkingData,WD_fileunit,prefix="WorkingData",&
-                                PrintAll=.true.,error_flag=error_flag)
-     call catch_error(error_flag,"AsciiWriteWorkingData")
-     close(unit=WD_fileunit)
-     CALL free_lun(WD_fileunit)
+  
+     WD_dump=.FALSE.   
+     IF (WD_dump) THEN
+       WorkingData_dumpfile = "WorkingData_dumpfile.txt"
+       WD_fileunit = get_lun()
+       if (WD_fileunit .lt. 0) then
+          call logmsg(log_error,"ERROR: could not acquire free fileunit")
+          call program_abort(error_opening_file,"get_lun()")
+       end if
+       open(unit=WD_fileunit,file=WorkingData_dumpfile,status="replace",&
+           action="write",err=991)
+       call AsciiWriteWorkingData(WorkingData,WD_fileunit,prefix="WorkingData",&
+                                  PrintAll=.true.,error_flag=error_flag)
+       call catch_error(error_flag,"AsciiWriteWorkingData")
+       close(unit=WD_fileunit)
+       CALL free_lun(WD_fileunit)
+     END IF
 
      ! TODO: convert these test prints to use logmsg 
      !       in stead of directly print/write

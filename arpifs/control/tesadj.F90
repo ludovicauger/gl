@@ -51,6 +51,7 @@ SUBROUTINE TESADJ
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Janiskova:  14-Dec-2005 Set cloud related perturbations to zero
 !      M.Janiskova:  12-Mar-2009 Initialize switch for grid-point cloud diag.
+!      M.Fisher      15-Feb-013 Introduce CVA_STRUCT
 !     ------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -58,7 +59,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NSTOP, LECMWF
 USE YOMCT1   , ONLY : N1HIS, N1GDI
-USE YOMCVA   , ONLY : YVAZX, YVAZG
+USE YOMCVA   , ONLY : CVA_STRUCT
 USE YOMLCZ   , ONLY : LOCNORM
 USE YOMSIMPHL, ONLY : LSIMPH, LRAYSP, LTRAJPS
 USE YOMPHY   , ONLY : LMPHYS, LCVPP
@@ -67,7 +68,7 @@ USE YOMPHY2  , ONLY : XMULAF
 USE YOMRCOEF , ONLY : LRCOEF, LTLADDIA
 USE YOERAD   , ONLY : NTSW, NSW
 USE YOPHNC   , ONLY : LERADSW2, LENCLD2
-USE YOMDIM   , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOEPHY   , ONLY : LEPCLD
 USE CONTROL_VECTORS
 USE GFL_SUBS_MOD , ONLY : DEACT_CLOUD_GFL
@@ -126,7 +127,7 @@ idum=-999
 
 CALL SU2YOM
 
-IF(LOCNORM) CALL SULCZ
+IF(LOCNORM) CALL SULCZ (CVA_STRUCT%YVAZX%NSIZEG)
 
 !*       1.2   ALLOCATE EXTRA SPACE FOR TRAJECTORY.
 
@@ -134,8 +135,8 @@ CALL SUALLT
 
 !*       1.3   INITIALIZATION OF THE TWO PERTURBATIONS
 
-CALL SUPERT(YVAZX,1.0_JPRB)
-CALL SUPERT(YVAZG,1.0_JPRB)
+CALL SUPERT(CVA_STRUCT%YVAZX,1.0_JPRB)
+CALL SUPERT(CVA_STRUCT%YVAZG,1.0_JPRB)
 
 !*       1.4   COMPUTATION OF THE TRAJECTORY
 
@@ -189,7 +190,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       2.    CALCULATION OF < CNT3TL.YVAZX , YVAZG >.
+!*       2.    CALCULATION OF < CNT3TL.CVA_STRUCT%YVAZX , CVA_STRUCT%YVAZG >.
 !              --------------------------------------
 
 ! Prescribe parameter values as in configuration 131
@@ -232,7 +233,7 @@ IF (LENCLD2) THEN
   N1GDI = 1
 ENDIF
 
-CALL CAIN (YVAZX)
+CALL CAIN (CVA_STRUCT%YVAZX)
 N1HIS=0
 CALL CNT3TL
 N1HIS=1
@@ -244,13 +245,13 @@ IF(LOCNORM) CALL LCNORTL
 
 YL_ZVATRA=0.0_JPRB
 CALL CAINAD (YL_ZVATRA)
-CALL SCAAS(idum,YL_ZVATRA,YVAZG,ZPS01)
+CALL SCAAS(idum,YL_ZVATRA,CVA_STRUCT%YVAZG,ZPS01)
 !     ------------------------------------------------------------------
 
-!*       3.    CALCULATION OF < YVAZX , CNT3AD.YVAZG >.
+!*       3.    CALCULATION OF < CVA_STRUCT%YVAZX , CNT3AD.CVA_STRUCT%YVAZG >.
 !              --------------------------------------
 
-CALL CAIN (YVAZG)
+CALL CAIN (CVA_STRUCT%YVAZG)
 
 !     - Adj of localization operator
 
@@ -261,7 +262,7 @@ CALL CNT3AD
 N1HIS=1
 YL_ZVATRA=0.0_JPRB
 CALL CAINAD (YL_ZVATRA)
-CALL SCAAS(idum,YL_ZVATRA,YVAZX,ZPS02)
+CALL SCAAS(idum,YL_ZVATRA,CVA_STRUCT%YVAZX,ZPS02)
 
 ! Change back to original number of spectral intervals for sw
 

@@ -79,13 +79,12 @@ SUBROUTINE GNHDLRB( &
 ! End Modifications
 !---------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMDYNA  , ONLY : LRWSDLR  ,LRWSDLG
-USE YOMDIM   , ONLY : NFLEVG
-USE YOMGEM   , ONLY : YRVAB
-USE PAR_RDLR , ONLY : JP_DIMR  ,JP_ASRF  ,JP_RSAH
-
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDYNA  , ONLY : LRWSDLR, LRWSDLG
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMVERT  , ONLY : YRVAB
+USE PAR_RDLR , ONLY : JP_DIMR, JP_ASRF, JP_RSAH
 
 ! -----------------------------------------------------------------------------
 

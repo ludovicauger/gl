@@ -12,6 +12,7 @@ program L1B_bufr2ee
   !   17-Jul-2008 J. de Kloe  added a temporary initialisation for nobservation
   !   27-Oct-2008 J. de Kloe  adapted interface to Init_L1B_BRC_DataStructure
   !   01-Apr-2009 J. de Kloe  add calls to InitBufrMsg and DeleteBufrMsg
+  !   02-Nov-2012 J. de Kloe  remove unused use imports
   !
   !  #]
   !  #[ Modules used
@@ -36,10 +37,10 @@ program L1B_bufr2ee
                          BufrFileType, BufrMessageType, mode_read, &
                          OpenBufrFile, ReadNextBufrMsg, CloseBufrFile, &
                          GetNrBufrMsgs, InitBufrMsg, DeleteBufrMsg
-  USE EE_CFI_Datatypes, only: IntAul
+!  USE EE_CFI_Datatypes, only: IntAul
 
-  USE ErrorHandler, only: no_error, error_cmdline_options,&
-                          error_opening_file, error_writing_file
+  USE ErrorHandler, only: no_error, error_cmdline_options
+  !                        error_opening_file, error_writing_file
   USE logging, only: program_abort
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   USE Numerics, only: r8_
@@ -48,9 +49,9 @@ program L1B_bufr2ee
   implicit none
 
   ! constants
-  integer, parameter :: jsup       = 9
+!  integer, parameter :: jsup       = 9
 
-  real(r8_), parameter :: eps      = 10.E-8
+!  real(r8_), parameter :: eps      = 10.E-8
 
   ! local variables
   TYPE(BufrFileType)    :: BufrFile

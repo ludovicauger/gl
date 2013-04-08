@@ -313,7 +313,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "accvimpd.intfb.h"
 #include "wrscmr.intfb.h"
 
-#include "fcttrm.h"
+#include "fcttrm.func.h"
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCVIMP',0,ZHOOK_HANDLE)

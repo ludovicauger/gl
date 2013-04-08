@@ -99,7 +99,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "thiair.intfb.h"
 #include "thin_red_presort.intfb.h"
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 !*

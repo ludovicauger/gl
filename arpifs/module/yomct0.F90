@@ -296,9 +296,6 @@ SAVE
 !                 requested for special cases LMESSP=.T. and NPROC=1
 !         : .F. = (default) full message passing features
 ! NPROC   : Total number of processors requested for this run
-! N_REGIONS_NS : Number of regions (LEQ_REGIONS=T) or NPRGPNS (LEQ_REGIONS=F)
-! N_REGIONS_EW : Maximum number of partitions for all regions
-! N_REGIONS : Number of partitions in each region
 ! NPRGPNS : Number of processors used during grid-point phase in North-South
 !           direction (previously known as NPROCA)
 ! NPRGPEW : Number of processors used during grid-point phase in East-West
@@ -386,7 +383,7 @@ LOGICAL :: LSMSSIG
 CHARACTER (LEN = 25) :: CEVENT
 CHARACTER (LEN = 25) :: CMETER
 LOGICAL :: LOPDIS
-INTEGER(KIND=JPIM) :: NCYCLE=143
+INTEGER(KIND=JPIM) :: NCYCLE=144
 CHARACTER (LEN = 16) ::  CNMEXP
 CHARACTER (LEN = 2) ::  CFCLASS
 CHARACTER (LEN = 2) ::  CTYPE
@@ -488,9 +485,6 @@ REAL(KIND=JPRB) :: REXTZ0H
 ! * Distributed memory:
 LOGICAL :: LMPOFF
 INTEGER(KIND=JPIM) :: NPROC
-INTEGER(KIND=JPIM) :: N_REGIONS_NS
-INTEGER(KIND=JPIM) :: N_REGIONS_EW
-INTEGER(KIND=JPIM),ALLOCATABLE :: N_REGIONS(:)
 INTEGER(KIND=JPIM) :: NPRGPNS
 INTEGER(KIND=JPIM) :: NPRGPEW
 INTEGER(KIND=JPIM) :: NPRTRNS

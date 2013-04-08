@@ -87,16 +87,14 @@ SUBROUTINE SUNHBMAT_GEOGW(PDIAG)
 !   K. Yessad (Feb 2012): use RBTS2.
 !     ------------------------------------------------------------------
 
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NFLEVG   
-USE YOMDYN   , ONLY : SIB      ,SIFAC    ,SIFACI   ,&
- & RBTS2    ,SITR    ,SITRA    ,SITIME
+USE YOMDIMV  , ONLY : NFLEVG   
+USE YOMDYN   , ONLY : SIB, SIFAC, SIFACI, RBTS2, SITR, SITRA, SITIME
 USE YOMCT0   , ONLY : NPRINTLEV 
-USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RCVD
-USE YOMCVER  , ONLY : LVFE_DBCS,LVFE_DBCT,LVFE_DERIB
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMCST   , ONLY : RG, RD, RCPD, RCVD
+USE YOMCVER  , ONLY : LVFE_DBCS, LVFE_DBCT, LVFE_DERIB
 
 !     ------------------------------------------------------------------
 

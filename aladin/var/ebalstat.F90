@@ -58,7 +58,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLSUR   ,NUMP
 USE YOMLAP   , ONLY : MYMS
-USE YEMLAP   , ONLY : NCPL4M
+USE YEMLAP   , ONLY : YRLEP
 
 !     ------------------------------------------------------------------
 
@@ -95,7 +95,7 @@ PZZP(:,:)=0.0_JPRB
 
 DO JMLOC=1,NUMP
   JM=MYMS(JMLOC)
-  DO JN=0,NCPL4M(JM)-1
+  DO JN=0,YRLEP%NCPL4M(JM)-1
     INM=KESM0(JM)+JN
     PZZP(:,INM)=PFACT(INM)*PVOR(:,INM)
   ENDDO

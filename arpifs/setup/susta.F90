@@ -52,8 +52,8 @@ USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMCST   , ONLY : RG       ,RD
 USE YOMCT0   , ONLY : NPRINTLEV,LOUTPUT  ,LECMWF
-USE YOMDIM   , ONLY : NFLEVG
-USE YOMGEM   , ONLY : YRVAB
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMVERT  , ONLY : YRVAB
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMSTA   , ONLY : STPRE    ,STPHI    ,STTEM    ,STDEN    ,&
  & STZ      ,RZTROP   ,RZSTRA   ,RZSTR2   ,RZSTPO   ,&
@@ -89,7 +89,7 @@ REAL(KIND=JPRB) :: ZDIFF, ZDZ, ZMIN, ZMIN1, ZSUR, ZTHRESH, ZZDT, ZZDZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-#include "namsta.h"
+#include "namsta.nam.h"
 !     ------------------------------------------------------------------
 
 #include "gphpre.intfb.h"

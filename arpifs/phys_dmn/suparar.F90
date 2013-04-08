@@ -68,7 +68,7 @@ USE YOMPARAR   ,ONLY : NRR      ,NRRL     ,NRRI     ,NSWB_MNH ,NGPAR    , &
  &          XALPHA_MF,XSIGMA_MF,XA1,XB,XC,XBETA1
 
 USE YOMPHY    ,ONLY : LRAYFM   ,LRAYFM15
-USE YOMDIM    ,ONLY : NUNDEFLD
+USE YOMDIMF   ,ONLY : NUNDEFLD
 USE YOMARPHY  ,ONLY : LMPA     ,LMSE
 USE YOMIOS    ,ONLY : NPCKFGP 
 USE YOMLUN    ,ONLY : NULNAM
@@ -92,7 +92,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "posnam.intfb.h"
-#include "namparar.h"
+#include "namparar.nam.h"
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------

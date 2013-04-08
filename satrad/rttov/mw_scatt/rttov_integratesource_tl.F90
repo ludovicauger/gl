@@ -54,6 +54,7 @@ Subroutine rttov_integratesource_tl (&
   !  1.5       11/2007   RTTOV9 version      (A. Geer)
   !  1.6       07/2008   Speed-ups / tidied  (A. Geer)
   !  1.7       03/2010   Use mclayer rather than min_ssa (A. Geer)
+  !  1.8       11/2012   Trajectory multiplication order changed so as to reproduce AD exactly (A. Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -180,8 +181,9 @@ Subroutine rttov_integratesource_tl (&
             & / ((scatt_aux % lambda (ichan,ilayer) * angles (iprof) % coszen - scatt_aux % ext (ichan,ilayer)) **2 )&
             & + ztmp_tl * scatt_aux % ext (ichan,ilayer) &
             & / (scatt_aux % lambda (ichan,ilayer) * angles (iprof) % coszen - scatt_aux % ext (ichan,ilayer))     
-        jc    =  scatt_aux % ext (ichan,ilayer) * (ztmp - 1.0_JPRB) &
-            & / (scatt_aux % lambda (ichan,ilayer) * angles (iprof) % coszen - scatt_aux % ext (ichan,ilayer)) 
+        jc    =  scatt_aux % ext (ichan,ilayer) &
+            & / (scatt_aux % lambda (ichan,ilayer) * angles (iprof) % coszen - scatt_aux % ext (ichan,ilayer)) &
+            & * (ztmp - 1.0_JPRB)
 
         ztmp    = exp (scatt_aux % dz (iprof,ilayer) * (scatt_aux % lambda (ichan,ilayer) + scatt_aux % ext (ichan,ilayer) / &
                 & angles (iprof) % coszen))
@@ -196,9 +198,10 @@ Subroutine rttov_integratesource_tl (&
             & / ((scatt_aux % lambda (ichan,ilayer) * angles (iprof) % coszen + scatt_aux % ext (ichan,ilayer)) ** 2) &
             & +  scatt_aux % ext    (ichan,ilayer) * ztmp_tl  / ztmp  / ztmp &
             & / (scatt_aux % lambda (ichan,ilayer) * angles (iprof) % coszen + scatt_aux % ext (ichan,ilayer))    
-        jd    =    scatt_aux % ext  (ichan,ilayer) * (1.0_JPRB - 1.0_JPRB / ztmp ) &
-            & / (scatt_aux % lambda (ichan,ilayer) * angles (iprof) % coszen + scatt_aux % ext (ichan,ilayer)) 
-
+        jd    =    scatt_aux % ext  (ichan,ilayer) &
+            & / (scatt_aux % lambda (ichan,ilayer) * angles (iprof) % coszen + scatt_aux % ext (ichan,ilayer)) &
+            & * (1.0_JPRB - 1.0_JPRB / ztmp )
+  
         j_do_tl (ichan,ilayer) = ja_tl  * aa  + ja  * aa_tl  &
                         & + jb_tl  * bb  + jb  * bb_tl  &
                         & + jc_tl  * cp  + jc  * cp_tl  &

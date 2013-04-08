@@ -45,6 +45,7 @@ SUBROUTINE CMOCTMAP_INV(CDMAP  ,KOUT   ,KOBTYP ,KCDTYP ,KOTSQNO,KCDSQNO )
 !        Patricia de Rosnay 16/05/2011 Add new land data (NADSCD)
 !        M. Rennie      03/06/2011 Add obstype for LIDAR and move DWL
 !        A. Geer        03-Jan-2012 New obstype for all-sky satellite radiances
+!        P. Lopez       21-Aug-2012 New obstype for rain gauges
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -87,7 +88,8 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NSYNOPSQ ,NSRSCD   ,NSRSCDSQ ,&
  & NGBRAD   ,NGBRADSQ ,NRADRR   ,NRADRRSQ           ,& 
  & NALLSKY  ,NALLSKYSQ, NTCWC, NTCWCSQ, &
  & NISAC    ,NISACSQ  ,NISAC1   ,NISAC1SQ           ,&
- & NLIDAR   ,NLIDARSQ ,NDWLPCD  ,NDWLPCDSQ  
+ & NLIDAR   ,NLIDARSQ ,NDWLPCD  ,NDWLPCDSQ,&
+ & NRAINGG  ,NRAINGGSQ
 
 IMPLICIT NONE
 
@@ -616,6 +618,28 @@ IF(CDMAP == 'SQTOCODE' )     THEN
 !*          3.14.1 BUFR GROUND-BASED RADAR RAIN RATES (ECMWF)
 
       IF(KCDSQNO == NRADRRSQ)            THEN
+        KCDTYP  = NRADRR
+
+!*          3.14.9 UNKNOWN CMA CODE TYPE SEQUENCE NUMBER
+
+      ELSE
+        WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
+        WRITE(KOUT,'('' UNKNOWN ECMWF GROUND-BASED RADAR CMA CODE TYPE'',&
+          &'' SEQUENCE NUMBER'')')
+        WRITE(KOUT,'('' CMA CODE TYPE SEQ. NO.:'',I10)') KCDSQNO
+        CALL ABORTDB('CMOCTMAP','UNKNOWN ECMWF GROUND-BASED RADAR CMA CODE TYPE SEQUENCE NUMBER',&
+         & KCDSQNO)
+      ENDIF
+
+
+!*          3.14 RAIN GAUGES (ECMWF)
+
+    ELSEIF(KOTSQNO == NRAINGGSQ) THEN
+      KOBTYP  = NRAINGG
+
+!*          3.14.1 BUFR RAIN GAUGE DATA (ECMWF)
+
+      IF(KCDSQNO == NRADRRSQ) THEN
         KCDTYP  = NRADRR
 
 !*          3.14.9 UNKNOWN CMA CODE TYPE SEQUENCE NUMBER

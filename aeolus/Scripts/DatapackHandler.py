@@ -4,7 +4,7 @@
 
 #
 # a little script to:
-#   -unpack the binary datapack
+#   -unpack the binary datapack/installtest
 #   -to verify that the filenames after extracting are correct
 #   -and to try to fix small truncation problems on filenames
 #    on some platforms (i.e. ecgate/hpc* at ECMWF)
@@ -17,7 +17,10 @@
 #   27-Apr-2011 first attempt to make it compatible with python v2.3.3
 #   20-May-2011 fully backported to python v2.2.3 now
 #   24-Aug-2011 some small layout changes in error prints
-
+#   31-Oct-2012 adapted to handle the installtest package as well
+#   28-Nov-2012 add check on unhandled files in the tarball
+#   04-Dec-2012 fix bug that occurred during rename stage at ecgate
+#
 #  #]
 #  #[ imported modules
 import os         # operating system functions
@@ -49,19 +52,23 @@ def run_cmd(Cmd):
     return (lines_stdout,lines_stderr)
     #  #]
 
-print "Running python datapack helper script"
-#  #[ get the datapack filename
+print "Running python datapack/installtest helper script"
+#  #[ get the datapack/installtest filename
 num_args = len(sys.argv)
 if not (num_args==2):
-    print "Usage: ./Scripts/CheckAndCorrectLongDatapackFilenames.py "+\
-          "<datapackname>"
+    print "Usage: ./Scripts/DatapackHandler.py <datapackname|installtestname>"
     sys.exit(1)
 
 datapackname = sys.argv[1]
-print "datapackname = ",datapackname
+
+packagetype = 'unknown'
+if '_datapack_'    in datapackname: packagetype = 'datapack'
+if '_installtest_' in datapackname: packagetype = 'installtest'
+
+print packagetype+" name = ",datapackname
 
 #  #]
-#  #[ untar the datapack and get the list of filenames from the tarfile
+#  #[ untar the datapack/installtest and get the list of filenames from it
 
 # note that unfortunately in python 2.4 the tarfile module was not yet
 # able to handle symbolic links, so the list of contents of the datapack
@@ -120,7 +127,7 @@ if (os.path.exists(tarfilename)):
         sys.exit(1)
 
 if not os.path.exists(datapackname):
-    print "ERROR: could not find datapack file: ",datapackname
+    print "ERROR: could not find "+packagetype+" file: ",datapackname
     sys.exit(1)
 
 # making temporary copy of tar.gz file
@@ -128,7 +135,7 @@ print "making temporary copy of tar.gz file"
 try:
     shutil.copy(datapackname,tarzipfilename)
 except:
-    print "ERROR: could not copy datapack file: "+datapackname
+    print "ERROR: could not copy "+packagetype+" file: "+datapackname
     print "to the temporary file: "+tarzipfilename
     print "might be a quota or permissions problem..."
     sys.exit(1)
@@ -141,25 +148,25 @@ print "unzipping temporary copy of tar.gz file"
 Cmd = "gzip -d "+tarzipfilename
 (lines_stdout,lines_stderr) = run_cmd(Cmd)
 if (len(lines_stderr)>0):
-    print "gzip -d command failed, cannot unzip datapack..."
+    print "gzip -d command failed, cannot unzip "+packagetype+"..."
     print "lines_stderr = "
     for l in lines_stderr:
         print '     ['+l.replace('\n','')+']\n'
     sys.exit(1)
 
 # extracting the files from tar file
-print "unpacking the datapack"
+print "unpacking the "+packagetype
 Cmd = tar_command+" xvf "+tarfilename
 (lines_stdout,lines_stderr) = run_cmd(Cmd)
 if (len(lines_stderr)>0):
-    print "tar xvf command failed, cannot untar datapack..."
+    print "tar xvf command failed, cannot untar "+packagetype+"..."
     print "lines_stderr = "
     for l in lines_stderr:
         print '     ['+l.replace('\n','')+']\n'
     sys.exit(1)
 
 # extracting filenames from tar file
-print "extracting filenames from the datapack tar file"
+print "extracting filenames from the "+packagetype+" tar file"
 Cmd = tar_command+" tvf "+tarfilename
 (lines_stdout,lines_stderr) = run_cmd(Cmd)
 # note: on ecgate the gnutar command prints lines like this to stderr:
@@ -176,7 +183,7 @@ if (len(lines_stderr_copy)>0):
     print "lines_stderr = "
     for l in lines_stderr:
         print '     ['+l.replace('\n','')+']\n'
-    print "tar tvf command failed, cannot check datapack filenames..."
+    print "tar tvf command failed, cannot check "+packagetype+" filenames..."
     sys.exit(1)
 
 list_of_names = []
@@ -213,7 +220,7 @@ except:
     # continue anyway if we have reached this point
 
 if subprocess_loaded:
-    print "filenames successfully extracted from datapack"
+    print "filenames successfully extracted from "+packagetype
 else:
     print 'subprocess module not available, '+\
           'skipping check on extracted filenames'
@@ -231,8 +238,11 @@ if (not os.path.exists(tmp_dir)):
     except:
         print "ERROR: could not create output dir: "+tmp_dir
         sys.exit(1)
-        
-listing_file = os.path.join(tmp_dir,"binary_datapack_listing.txt")
+
+if packagetype=='datapack':
+    listing_file = os.path.join(tmp_dir,"binary_datapack_listing.txt")
+else:
+    listing_file = os.path.join(tmp_dir,"installtest_listing.txt")
 try:
     fd = open(listing_file,'wt')
     if subprocess_loaded:
@@ -251,7 +261,11 @@ print "Generated file: ",listing_file
 #  #]
 #  #[ read the list of expected filenames
 
-expected_filename_list = "Scripts/binary_datapack_listing.txt.expected"
+if packagetype=='datapack':
+    expected_filename_list = "Scripts/binary_datapack_listing.txt.expected"
+else:
+    expected_filename_list = "Scripts/installtest_listing.txt.expected"
+
 try:
     fd = open(expected_filename_list,'rt')
     list_of_expected_filenames = []
@@ -270,6 +284,7 @@ copied_list_of_expected_filenames = []
 copied_list_of_expected_filenames.extend(list_of_expected_filenames)
 copied_list_of_names = []
 copied_list_of_names.extend(list_of_names)
+copied_list_of_names2 = []
 
 num_good_files = 0
 num_fixed_files = 0
@@ -312,7 +327,7 @@ if not subprocess_loaded and (num_missing_files>0):
     print 'WARNING:'
     print 'sorry, some files seem truncated by your version of the tar'
     print 'command, and because your python version does not have the'
-    print 'subprocess available, the automatic reconstruction algorithm'
+    print 'subprocess module available, the automatic reconstruction algorithm'
     print 'cannot be used on this system'
     print 'You have the following options:'
     print '==>install a recent python version that includes the'
@@ -322,7 +337,7 @@ if not subprocess_loaded and (num_missing_files>0):
     print '   (see http://www.lysator.liu.se/~astrand/popen5/)'
     print '==>inspect the text output of the tar command called by this'
     print '   DataPackHandler.py script, and compare it to the content of'
-    print '   the file: Scripts/binary_datapack_listing.txt.expected'
+    print '   the file: '+expected_filename_list
     print '   Then manually try to correct any truncated filenames'
     print '   BEFORE starting the compile and test stage of the L2BP software.'
     print 'END OF WARNING'
@@ -350,6 +365,8 @@ if subprocess_loaded and (num_missing_files>0):
             return 0
 
     copied_list_of_names.sort(cmp=sort_by_length)
+    # a 2d copy for administration purposes within the next for loop
+    copied_list_of_names2.extend(copied_list_of_names)
     #copied_list_of_expected_filenames.sort(cmp=sort_by_length)
     
     for truncated_name in copied_list_of_names:
@@ -363,14 +380,16 @@ if subprocess_loaded and (num_missing_files>0):
                     # this will probably never occur
                     print "ERROR: reconstruction of filenames failed"
                     print "it seems multiple files have the same name after"
-                    print "extraction from the datapack ...."
+                    print "extraction from the "+packagetype+" ...."
                     print "truncated_name = ",truncated_name
                     sys.exit(1)
-        if (correct_name == None):
+        if (correct_name is None):
             print "ERROR: reconstruction of filenames failed"
             print "original filename seems not present in list of expected"
-            print "datapack filenames ...."
+            print packagetype+" filenames ...."
             print "truncated_name = ",truncated_name
+            for n in copied_list_of_expected_filenames:
+                print "available_name = ",n
             sys.exit(1)
             
         # rename the file
@@ -386,7 +405,10 @@ if subprocess_loaded and (num_missing_files>0):
         
         # remove the names from the 2 copied lists
         copied_list_of_expected_filenames.remove(correct_name)
-        copied_list_of_names.remove(truncated_name)
+        # don't do this! modifying the list that is currently being
+        # iterated on in the for loop confuses this script!
+        #copied_list_of_names.remove(truncated_name)
+        copied_list_of_names2.remove(truncated_name)
         
         # adjust the counters
         num_missing_files = num_missing_files-1
@@ -401,7 +423,21 @@ print "num_missing_files = ",num_missing_files
 print "----------------------------"
 
 if (num_missing_files>0):
-    print "ERROR: unpacking datapack failed"
+    print "ERROR: unpacking "+packagetype+" failed"
     print "Are you sure the list of expected filenames is correct???"
+    sys.exit(1)
+
+if len(copied_list_of_names2)>0:
+    print "ERROR: the "+packagetype+" datapack contained more files than"
+    print "are listed in the list of expected files!"
+    print "This either is an error by the L2BP developers who maybe forgot"
+    print "to update the list, or it is a bug in the unpack script."
+    print "Both cases should be reported to the L2BP as a bug!"
+    print ""
+    print "Leftover files are:"
+    print "="*50
+    for name in copied_list_of_names2:
+        print "==>"+name
+    print "="*50
     sys.exit(1)
 #  #]

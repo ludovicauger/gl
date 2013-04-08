@@ -490,8 +490,8 @@ REAL(KIND=JPRB) :: ZBUDI(KLON,KFLDX) ! extra fields
 #include "cuadjtq.intfb.h"
 
 !DIR$ VFUNCTION EXPHF
-#include "fcttre.h"
-#include "fccld.h"
+#include "fcttre.func.h"
+#include "fccld.func.h"
 
 !===============================================================================
 !  0.0     Beginning of timestep book-keeping

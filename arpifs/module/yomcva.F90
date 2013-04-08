@@ -9,6 +9,10 @@ SAVE
 
 !     ------------------------------------------------------------------
 !      YOMCVA
+!
+! Modifications:
+!   15-Feb-2013 M. Fisher : Move globals into structures
+!     ------------------------------------------------------------------
 
 ! NVA3SP        : Number of 3D fields in the control vector which
 !                 are spectral fields in the model (ie in SPA3).
@@ -20,39 +24,32 @@ SAVE
 ! NVAPARAM      : Number of scalar parameters in control variable
 ! NGRBVAR       : Grib codes of fields in control variable
 
-INTEGER(KIND=JPIM) :: NVA3SP
-INTEGER(KIND=JPIM) :: NVA3D
-INTEGER(KIND=JPIM) :: NVA2D
-INTEGER(KIND=JPIM) :: NVA1D
-INTEGER(KIND=JPIM) :: NVATOV
-INTEGER(KIND=JPIM) :: NVATOVV
-INTEGER(KIND=JPIM) :: NVAPARAM
-INTEGER(KIND=JPIM), ALLOCATABLE :: NGRBVAR(:)
+TYPE CVA_DATA_TYPE
+  INTEGER(KIND=JPIM) :: NVA3D
+  INTEGER(KIND=JPIM) :: NVA2D
+  INTEGER(KIND=JPIM) :: NVA1D
+  INTEGER(KIND=JPIM) :: NVATOV
+  INTEGER(KIND=JPIM) :: NVATOVV
+  INTEGER(KIND=JPIM) :: NVAPARAM
+  INTEGER(KIND=JPIM), POINTER :: NGRBVAR(:)
+END TYPE CVA_DATA_TYPE
 
-! * CONTROL_VECTOR variables:
-!   YVAZX           : control variable
-!   YVAZG           : gradient of control variable
-!   YSCALP          : scalar product array
-!   YRSCALP         : inverse of YSCALP
-!   YSCALPSQRT      : squared root of YSCALP
-!   YRSCALPSQRT     : inverse of YRSCALP
-#ifdef RS6K
-TYPE(CONTROL_VECTOR), SAVE :: YVAZX  ! SAVE is already the default for the
-TYPE(CONTROL_VECTOR), SAVE :: YVAZG  ! module but the IBM compiler complains.
-TYPE(CONTROL_VECTOR), SAVE :: YVAZ0
-TYPE(CONTROL_VECTOR), SAVE :: YSCALP
-TYPE(CONTROL_VECTOR), SAVE :: YRSCALP
-TYPE(CONTROL_VECTOR), SAVE :: YSCALPSQRT
-TYPE(CONTROL_VECTOR), SAVE :: YRSCALPSQRT
-#else
-TYPE(CONTROL_VECTOR) :: YVAZX
-TYPE(CONTROL_VECTOR) :: YVAZG
-TYPE(CONTROL_VECTOR) :: YVAZ0
-TYPE(CONTROL_VECTOR) :: YSCALP
-TYPE(CONTROL_VECTOR) :: YRSCALP
-TYPE(CONTROL_VECTOR) :: YSCALPSQRT
-TYPE(CONTROL_VECTOR) :: YRSCALPSQRT
-#endif
+TYPE CVA_STRUCT_TYPE
+  TYPE(CONTROL_VECTOR) :: YVAZX ! control variable
+  TYPE(CONTROL_VECTOR) :: YVAZG ! gradient of control variable
+  TYPE(CONTROL_VECTOR) :: YVAZ0
+END TYPE CVA_STRUCT_TYPE
+
+TYPE SCALP_STRUCT_TYPE
+  TYPE(CONTROL_VECTOR) :: YSCALP      ! scalar product array
+  TYPE(CONTROL_VECTOR) :: YRSCALP     ! inverse of YSCALP
+  TYPE(CONTROL_VECTOR) :: YSCALPSQRT  ! square root of YSCALP
+  TYPE(CONTROL_VECTOR) :: YRSCALPSQRT ! inverse of YSCALPSQRT
+END TYPE SCALP_STRUCT_TYPE
+
+TYPE(CVA_DATA_TYPE), POINTER :: CVA_DATA => NULL()
+TYPE(CVA_STRUCT_TYPE), POINTER :: CVA_STRUCT => NULL()
+TYPE(SCALP_STRUCT_TYPE), POINTER :: SCALP_STRUCT => NULL()
 
 !     ------------------------------------------------------------------
 END MODULE YOMCVA

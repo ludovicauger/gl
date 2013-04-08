@@ -48,11 +48,10 @@ SUBROUTINE GPINO3CH(KSTART,KPROF,KPROMA,KGPLAT,PKOZO)
 ! End Modifications
 !------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG   
-USE YOMDPHY  , ONLY : NVCLIS   ,NTOZ2D   ,NTOZ3D
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMV  , ONLY : NFLEVG   
+USE YOMDPHY  , ONLY : NVCLIS, NTOZ2D, NTOZ3D
 USE YOMOZO   , ONLY : TOZ2DG   
 
 ! -------------------------------------------------------------------------

@@ -12,37 +12,40 @@
 
 !> Handle state for the IFS model
 
-module fields_io_mod
+MODULE FIELDS_IO_MOD
 
-use fields_mod, only : fields, fields_set, fields_save
-use geometry_mod
+USE FIELDS_MOD, ONLY : FIELDS, FIELDS_SET, FIELDS_SAVE, FIELDS_DOT_PROD, &
+ & FIELDS_ZEROS
+USE GEOMETRY_MOD
+USE PARKIND1, ONLY : JPIM, JPRB
+USE YOMLUN,   ONLY : NULOUT
+USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 
-use parkind1, only : jpim, jprb
-use yomlun,   only : nulout
+IMPLICIT NONE
+PRIVATE
 
-implicit none
-private
-
-public :: read_file, write_file
+PUBLIC :: READ_FILE, WRITE_FILE
 
 ! ------------------------------------------------------------------------------
-contains
+CONTAINS
 ! ------------------------------------------------------------------------------
 
-subroutine read_file(fld, kfile)
+SUBROUTINE READ_FILE(FLD, KFILE)
 ! Needs more interface clean-up here...
-USE YOMCT0, ONLY : LSPRT, NCONF
+USE YOMCT0, ONLY : LSPRT
 USE YOMDIM, ONLY : NPROMA
 USE YOMGEM, ONLY : NGPTOT
 USE YOMGFL, ONLY : GFL
 USE YOMGMV, ONLY : GMV, YT0
 
-implicit none
-type(fields), intent(inout)    :: fld      !< Fields
-integer(kind=jpim), intent(in) :: kfile    !< File type to read
+IMPLICIT NONE
+TYPE(FIELDS), INTENT(INOUT)    :: FLD      !< Fields
+INTEGER(KIND=JPIM), INTENT(IN) :: KFILE    !< File type to read
 
 INTEGER(KIND=JPIM) :: JKGLO, ICEND, IBL
 CHARACTER(LEN=9)   :: CLCONF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: ZTMP
 
 #include "suinif.intfb.h"
 #include "ctvtot.intfb.h"
@@ -51,7 +54,10 @@ CHARACTER(LEN=9)   :: CLCONF
 #include "sualspa1.intfb.h"
 #include "dealspa.intfb.h"
 
-call fields_set(fld)
+IF (LHOOK) CALL DR_HOOK('FIELDS_IO_MOD:READ_FILE',0,ZHOOK_HANDLE)
+
+CALL FIELDS_SET(FLD)
+CALL FIELDS_ZEROS(FLD)
 
 !     Allocate spectral arrays, from suyomb:446
 WRITE(NULOUT,*) '-- Set up spectral arrays allocation-'
@@ -82,34 +88,37 @@ IF (LSPRT) THEN
   CALL GSTATS(1033,1)
 ENDIF
 
-call fields_save(fld)
+CALL FIELDS_SAVE(FLD)
+CALL FIELDS_DOT_PROD(FLD,FLD,ZTMP)
 
-return
-end subroutine read_file
+IF (LHOOK) CALL DR_HOOK('FIELDS_IO_MOD:READ_FILE',1,ZHOOK_HANDLE)
+
+END SUBROUTINE READ_FILE
 
 ! ------------------------------------------------------------------------------
 
-subroutine write_file(fld)
+SUBROUTINE WRITE_FILE(FLD)
 
 USE YOMGRIB  , ONLY : NLOCGRB
 USE YOMLUN   , ONLY : NULOUT
 USE YOMPPC   , ONLY : LRSUP
-USE YOMDIM   , ONLY : NFTHER ,NSPEC2 , NPROMA
-USE YOMMP    , ONLY : NBSETLEV,NBSETSP,MYSETV
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPHV     ,SPSP ,SPGFL ,  SPA3
+USE YOMDIM   , ONLY : NSPEC2, NPROMA
+USE YOMMP0   , ONLY : MYSETV
+USE YOMMP    , ONLY : NBSETLEV, NBSETSP
+USE YOMSP    , ONLY : SPVOR, SPDIV, SPHV
 USE YOM_YGFL , ONLY : YGFL
 USE YOMGFL   , ONLY : GFL
-USE YOMGMV   , ONLY : GMV,GMV,GMVS,YT0
-USE YOMJG    , ONLY : JB_STRUCT
+USE YOMGMV   , ONLY : GMV,GMVS,YT0
 USE YOMCT0   , ONLY : LSPRT
 
-implicit none
-type(fields), intent(inout)   :: fld      !< Fields
-LOGICAL, PARAMETER :: LPOOPS=.true.
+IMPLICIT NONE
+TYPE(FIELDS), INTENT(INOUT)   :: FLD      !< Fields
+LOGICAL, PARAMETER :: LPOOPS=.TRUE.
 CHARACTER(LEN=9)   :: CLCONF
 REAL(KIND=JPRB)    :: ZSP(1,NSPEC2)
 INTEGER(KIND=JPIM) :: IVSETSC(1)
 INTEGER(KIND=JPIM) :: IST,IOFF,IDIM3
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "sualspa.intfb.h"
 #include "sualspa1.intfb.h"
@@ -119,10 +128,13 @@ INTEGER(KIND=JPIM) :: IST,IOFF,IDIM3
 #include "surip.intfb.h"
 #include "supp.intfb.h"
 #include "spnorm.intfb.h"
+#include "gpnorm_gmv.intfb.h"
 
 INTERFACE
 #include "dir_trans.h"
 END INTERFACE
+
+IF (LHOOK) CALL DR_HOOK('FIELDS_IO_MOD:WRITE_FILE',0,ZHOOK_HANDLE)
 
 !     Allocate spectral arrays, from suyomb:446
 WRITE(NULOUT,*) '-- Set up spectral arrays allocation-'
@@ -148,9 +160,11 @@ IF(YGFL%NUMSPFLDS > 0) THEN
   IDIM3 = YGFL%NUMSPFLDS
 ENDIF
 
+CALL GPNORM_GMV
+
 CALL DIR_TRANS(PSPVOR=SPVOR,PSPDIV=SPDIV,PSPSC2=ZSP(1:IST,:),PSPSC3A=SPHV, &
  & KPROMA=NPROMA,KVSETUV=NBSETLEV,KVSETSC2=IVSETSC(1:1),&
- & PGPUV=GMV(:,:,3:4,:),PGP2=GMVS(:,1:IST,:),PGP3A=GMV(:,:,7:7,:))  
+ & PGPUV=GMV(:,:,YT0%MU:YT0%MV,:),PGP2=GMVS(:,1:IST,:),PGP3A=GMV(:,:,YT0%MT:YT0%MT,:))  
 
 CALL SPNORM(0)
 
@@ -164,9 +178,10 @@ CALL WRMLPPG(LPOOPS)
 !     Dellocate spectral arrays.
 CALL DEALSPA
 
-return
-end subroutine write_file
+IF (LHOOK) CALL DR_HOOK('FIELDS_IO_MOD:WRITE_FILE',1,ZHOOK_HANDLE)
+
+END SUBROUTINE WRITE_FILE
 
 ! ------------------------------------------------------------------------------
 
-end module fields_io_mod
+END MODULE FIELDS_IO_MOD

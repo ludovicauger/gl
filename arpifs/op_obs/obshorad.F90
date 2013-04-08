@@ -41,17 +41,14 @@
 !     A.Geer       13-Nov-2012 GOMS more private: new access methods
 !    -------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMCT0   , ONLY : LELAM    
 USE YOMCST   , ONLY : RPI
-USE YOMECTAB , ONLY : TECVAR
 USE GOM_MOD  , ONLY : TYPE_GOM, GOM_MAKE_POST_INTERP, GOM_FINISH_POST_INTERP, &
   & GOM_MESSAGE_PASSING_AD, GOM_SENDOBS_DETAILS_AD
 USE EINT_MOD , ONLY : SL_STRUCT
-
 USE YOMTAG   , ONLY : MTAGGOMMPAD
 
 !    -------------------------------------------------------------------

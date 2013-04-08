@@ -13,7 +13,7 @@
 !  - 0 -  Declaration et initialisation des variables
 
 USE EXTR_MODULE_1C
-#include "extr_namelist_1c.h"
+#include "extr_namelist_1c.nam.h"
       INTEGER, INTENT(OUT) :: KCRD
 
       KCRD=0

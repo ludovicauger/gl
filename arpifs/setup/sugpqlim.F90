@@ -40,21 +40,19 @@ SUBROUTINE SUGPQLIM
 !      K. Yessad (Nov 2012): call GPHPRE.
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NFLSUR   ,NGPBLKS 
-USE YOMSP    , ONLY : SPT      ,SPSP
-USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
- & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
- & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
- & RALPD    ,RBETD    ,RGAMD  
-USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
- & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
- & RTWAT_RTICE_R      ,RTWAT_RTICECU_R,&
- & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  
-USE YOMGEM   , ONLY : YRVAB    ,NGPTOT
-USE YOMCT0   , ONLY : LSPRT    ,LECMWF
+USE YOMDIM   , ONLY : NPROMA, NGPBLKS 
+USE YOMDIMV  , ONLY : NFLEVG, NFLSUR
+USE YOMSP    , ONLY : SPT, SPSP
+USE YOMCST   , ONLY : RV, RCPV, RETV, RCW, RCS, RLVTT, RLSTT, RTT, RALPW, &
+ & RBETW, RGAMW, RALPS, RBETS, RGAMS, RALPD, RBETD, RGAMD  
+USE YOETHF   , ONLY : R2ES, R3LES, R3IES, R4LES, R4IES, R5LES, R5IES, R5ALVCP, &
+ & R5ALSCP, RTWAT_RTICE_R, RTWAT_RTICECU_R, RALVDCP, RALSDCP, RTWAT, RTICE, RTICECU  
+USE YOMVERT  , ONLY : YRVAB
+USE YOMGEM   , ONLY : NGPTOT
+USE YOMCT0   , ONLY : LSPRT, LECMWF
 USE YOMGFL   , ONLY : GFL
 USE YOM_YGFL , ONLY : YQ
 
@@ -79,8 +77,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "specrt.intfb.h"
 #include "speree.intfb.h"
 
-#include "fcttrm.h"
-#include "fcttre.h"
+#include "fcttrm.func.h"
+#include "fcttre.func.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUGPQLIM',0,ZHOOK_HANDLE)

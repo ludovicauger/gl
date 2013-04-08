@@ -114,7 +114,8 @@ REAL(KIND=JPRB) :: ZPATHS(KDLEN,NWLID,0:KLEV)
 
 REAL(KIND=JPRB) :: ZAERMSS(KDLEN,KLEV,NACTAERO), ZALF(NACTAERO), ZOMG(NACTAERO), ZLIR(NACTAERO)
 REAL(KIND=JPRB) :: ZAERTMR(KDLEN,KLEV)  ! Total aerosol mixing ratio (control variable) - not needed
-REAL(KIND=JPRB) :: ZBSC(KDLEN,NWLID,KLEV)    , ZAEROD(KDLEN,NWLID,KLEV) 
+REAL(KIND=JPRB) :: ZBSC(KDLEN,NWLID,KLEV), ZAEROD(KDLEN,NWLID,KLEV) 
+REAL(KIND=JPRB) :: ZBSCMOL(KDLEN,NWLID,KLEV), ZBOLTZ
 
 REAL(KIND=JPRB) :: ZA1, ZA2, ZA3, ZA4, ZAA, ZAN, ZAN2, ZDPG, ZEPSAER, ZFACT, ZMD, ZLIDRAT, &
   & ZNO2MOL, ZNO2TAU, ZNO2V, ZO3MOL, ZO3TAU, ZO3V, ZREF, ZSIGMA, &
@@ -237,6 +238,7 @@ ENDDO
 
 ZBSC  (1:KLEN,1:NWLID,1:KLEV)=0._JPRB
 ZAEROD(1:KLEN,1:NWLID,1:KLEV)=0._JPRB
+ZBSCMOL(1:KLEN,1:NWLID,1:KLEV)=0._JPRB
 
 ZOTRAY(1:KLEN,1:NWLID,1:KLEV)=0._JPRB
 ZOTNO2(1:KLEN,1:NWLID,1:KLEV)=0._JPRB
@@ -432,6 +434,16 @@ DO JWL=2,2   ! For now only 532 nm is computed
     ENDDO
   ENDDO
 
+ZBOLTZ = 1.38E-23_JPRB ! (J/K, Boltzman constant)
+!DO JWL=1,NWLID
+! Calculation of molecular backscatter
+  ZWLUM=RWLID(JWL)*1.0E+06_JPRB ! wavelenght in micrometers
+    DO JK=1,KLEV
+      DO JL=1,KLEN
+! Molecular backscatter from Collis and Russel (1976)
+        ZBSCMOL(JL,JWL,JK) = 5.45E-32_JPRB * ZPF(JL,JK)/(ZBOLTZ * ZTF(JL,JK)) * (ZWLUM/0.55_JPRB)**(-4.09_JPRB)
+      ENDDO
+    ENDDO
 !*    --------------------------------------------------------------------------
 
 !*         4.      COMPUTATION OF LIDAR SIGNAL
@@ -469,7 +481,7 @@ DO JWL=2,2   ! For now only 532 nm is computed
       ZTRTOT=EXP(-ZUTOT)
 
 !-- lidar signal seen from TOA
-      PLISIT(JL,JWL,JK)=RLICLS*ZBSC(JL,JWL,JK)*ZTRTOT/ZDZ(JL,JK)
+      PLISIT(JL,JWL,JK)=RLICLS* (ZBSC(JL,JWL,JK)/ZDZ(JL,JK) + ZBSCMOL(JL,JWL,JK) ) * ZTRTOT
 
 !*         4.2     BOTTOM-UP (GROUND STATION VIEW)
 !                  -------------------------------
@@ -481,7 +493,7 @@ DO JWL=2,2   ! For now only 532 nm is computed
 
 !-- attenuation seen from surface to level JK
       ZTRSOT=EXP(-ZUSOT)
-      PLISIS(JL,JWL,IK)=RLICLS*ZBSC(JL,JWL,IK+1)*ZTRSOT/ZDZ(JL,IK+1)
+      PLISIS(JL,JWL,IK)=RLICLS*(ZBSC(JL,JWL,IK+1)/ZDZ(JL,IK+1) + ZBSCMOL(JL,JWL,IK+1) )*ZTRTOT 
 
     ENDDO
   ENDDO

@@ -272,8 +272,8 @@ REAL(KIND=JPRB) :: ZCPDTY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
-#include "fcttrm.h"
-#include "fctdoi.h"
+#include "fcttrm.func.h"
+#include "fctdoi.func.h"
 
 !-----------------------------------------------------------------------
 

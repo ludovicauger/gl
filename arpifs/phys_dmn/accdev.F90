@@ -250,8 +250,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "hlevapprec.intfb.h"
 #include "hlsnowmelt.intfb.h"
 #include "acnebsm.intfb.h"
-#include "fctdoi.h"
-#include "fcttrm.h"
+#include "fctdoi.func.h"
+#include "fcttrm.func.h"
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCDEV',0,ZHOOK_HANDLE)

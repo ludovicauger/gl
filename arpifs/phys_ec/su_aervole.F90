@@ -42,7 +42,7 @@ LOGICAL,SAVE :: LLFIRSTCALL = .TRUE.
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "updcal.intfb.h"
-#include "fcttim.h"
+#include "fcttim.func.h"
 !     --------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SU_AERVOLE',0,ZHOOK_HANDLE)
 

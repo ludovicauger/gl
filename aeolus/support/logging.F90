@@ -65,6 +65,8 @@ MODULE Logging
   !                        its text into buffered log messages
   ! 22-Jun-2011 J. de Kloe add flushing buffered log msgs in case the
   !                        request_program_to_stop signal is used
+  ! 26-Jun-2012 M. Rennie  added return_log_level subroutine
+  ! 07-Dec-2012 J. de Kloe added more fine grained error messages in logmsg()
   !
   !---------------------------------------------------
   !  #]
@@ -542,7 +544,7 @@ contains
 
     ! construct the message line
     total_log_msg(:) = ' '
-    write(total_log_msg,"(a)",err=997) &
+    write(total_log_msg,"(a)",err=993) &
          DateTimeString//space//&
          trim(Nodename)//space//&
          trim(ProcName)//space//&
@@ -587,10 +589,10 @@ contains
     IF (log_level .ge. Stdout_Log_Level) THEN
        ! write the log message to stdout
        IF (do_realacc) &
-          write(stdout,*,err=998) "REALACC("//trim(str_realacc_precision)//")"
-       write(stdout,"(a)",err=998) trim(total_log_msg)
+          write(stdout,*,err=994) "REALACC("//trim(str_realacc_precision)//")"
+       write(stdout,"(a)",err=995) trim(total_log_msg)
        IF (do_realacc) &
-          write(stdout,*,err=998) "ENDREALACC"
+          write(stdout,*,err=994) "ENDREALACC"
        ! remind that flushing the output is a thinLayer requirement!
        ! (see section 4.5.4 of the inferface guidelines document)
        call flush_aeolus(stdout)
@@ -599,10 +601,10 @@ contains
     IF (log_level .ge. Stderr_Log_Level) THEN
        ! write the log message to stderr
        IF (do_realacc) &
-          write(stderr,*,err=998) "REALACC("//trim(str_realacc_precision)//")"
-       write(stderr,"(a)",err=999) trim(total_log_msg)
+          write(stderr,*,err=996) "REALACC("//trim(str_realacc_precision)//")"
+       write(stderr,"(a)",err=997) trim(total_log_msg)
        IF (do_realacc) &
-          write(stderr,*,err=998) "ENDREALACC"
+          write(stderr,*,err=996) "ENDREALACC"
        ! remind that flushing the output is a thinLayer requirement!
        ! (see section 4.5.4 of the inferface guidelines document)
        call flush_aeolus(stderr)
@@ -615,25 +617,41 @@ contains
        ! used for stdout.
        IF (log_level .ge. Stdout_Log_Level) THEN
           IF (do_realacc) &
-               write(OptionalLogFileUnit,*,err=996) &
+               write(OptionalLogFileUnit,*,err=998) &
                "REALACC("//trim(str_realacc_precision)//")"
-          write(OptionalLogFileUnit,"(a)",err=996) trim(total_log_msg)
+          write(OptionalLogFileUnit,"(a)",err=999) trim(total_log_msg)
           IF (do_realacc) &
-               write(OptionalLogFileUnit,*,err=996) "ENDREALACC"
+               write(OptionalLogFileUnit,*,err=998) "ENDREALACC"
        END IF
     END IF
 
     return
 
-996 print *,"ERROR in logmsg(): could not write to the optional logfile "//&
-         "named: "//trim(OptionalLogFile)
+993 print *,"ERROR in logmsg(): could not write to the string total_log_msg"
     return
-997 print *,"ERROR in logmsg(): could not write to the string total_log_msg"
+
+994 print *,"ERROR in logmsg(): could not write to stdout !!!"
     return
-998 print *,"ERROR in logmsg(): could not write to stdout !!!"
+
+995 print *,"ERROR in logmsg(): could not write to stdout !!!"
+    print *,"len_trim(total_log_msg) = ",len_trim(total_log_msg)
     ! so does it make sense to try and print a warning in this case?
     return
-999 print *,"ERROR in logmsg(): could not write to stderr !!!"
+
+996 print *,"ERROR in logmsg(): could not write to stderr !!!"
+    return
+
+997 print *,"ERROR in logmsg(): could not write to stderr !!!"
+    print *,"len_trim(total_log_msg) = ",len_trim(total_log_msg)
+    return
+
+998 print *,"ERROR in logmsg(): could not write to the optional logfile "//&
+         "named: "//trim(OptionalLogFile)
+    return
+
+999 print *,"ERROR in logmsg(): could not write to the optional logfile "//&
+         "named: "//trim(OptionalLogFile)
+    print *,"len_trim(total_log_msg) = ",len_trim(total_log_msg)
     return
 
   end subroutine logmsg
@@ -755,6 +773,14 @@ contains
     end do logmsg_loop
 
   end subroutine stop_buffering_logmsgs
+    !  #]
+  subroutine return_log_level(log_lev)
+    !  #[
+    integer, intent(out) :: log_lev
+
+    log_lev = Stdout_Log_Level  
+
+  end subroutine return_log_level
     !  #]
   !--------------------------------
 end MODULE Logging

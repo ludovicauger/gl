@@ -5,7 +5,7 @@ SUBROUTINE VDFEXCU(KIDIA  , KFDIA  , KLON   , KLEV   , PTMST  , PZ0MM  , &
                   &PHRLW  , PHRSW  , PUM1   , PVM1   , PTM1   , PQM1   , &
                   &PAPHM1 , PGEOM1 , PGEOH  , PCPTGZ , &
                   &PKMFL  , PKHFL  , PKQFL  , PCFM   , PCFH   , &
-                  &PZINV  , PKH    , PZCLDBASE       , KPBLTYPE)
+                  &PZINV  , PKH    , PZCLDBASE , PTROPOPP     , KPBLTYPE )
 !     ------------------------------------------------------------------
 
 !**   *VDFEXCU* - DETERMINES THE EXCHANGE COEFFICIENTS BETWEEN THE
@@ -44,6 +44,7 @@ SUBROUTINE VDFEXCU(KIDIA  , KFDIA  , KLON   , KLEV   , PTMST  , PZ0MM  , &
 !     *PKQFL*        KINEMATIC MOISTURE FLUX
 !     *PZINV*        INVERSION HEIGHT                  [M]
 !     *PKH*          TURB. DIFF. COEFF. FOR HEAT ABOVE SURF. LAY.  (M2/S)
+!     *PTROPOPP*     PRESSURE AT TROPOPAUSE (Pa)
 
 !     OUTPUT PARAMETERS (REAL):
 
@@ -71,7 +72,9 @@ SUBROUTINE VDFEXCU(KIDIA  , KFDIA  , KLON   , KLEV   , PTMST  , PZ0MM  , &
 !      M. Ko"hler        1/11/2007 reduced K diffusion above surface or mixed layer
 !      M. Ko"hler        2/15/2008 added shear for K and Ri calculation
 !      N. Semane+P.Becht 8/06/2012 scaling for small planet
-!     ------------------------------------------------------------------
+!      A.Beljaars+I.Sandu 1/11/2012 smooth reduction in diffusion above tropopause 
+!      +T.Stockdale+P.Bechtold
+!     -----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -82,6 +85,7 @@ USE YOEVDFS  , ONLY : JPRITBL  ,RITBL    ,ARITBL   ,RCHBA    ,&
                     & RCHBB    ,RCHBD    ,RCHB23A  ,RCHBBCD  ,RCHBCD   ,&
                     & RCHETA   ,RCHETB   ,RCDHALF  ,RCDHPI2  ,RIMAX    ,&
                     & DRITBL   ,DRI26  
+USE YOEGWD    ,ONLY : LRDIFF_STRATO
 USE YOMJFH   , ONLY : N_VMASS
 USE YOMDYNCORE  , ONLY : RPLRG
 
@@ -111,6 +115,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCFH(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PZINV(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKH(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PZCLDBASE(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTROPOPP(KLON) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPBLTYPE(KLON) 
 
 REAL(KIND=JPRB) ::    ZRI(KLON),ZMGEOM(KLON),ZUST(KLON),&
@@ -126,9 +131,9 @@ REAL(KIND=JPRB) ::    ZENTRSFC, ZENTRRAD, ZKLEN, ZKLEN2, &
                     & ZPHIKH, ZPHIKM, ZSCF, &
                     & ZX2, ZZ, ZWTVENTR, ZKH, ZCFHNEW, &
                     & ZML, ZBASE, ZVSC, ZKCLD, ZDRADFLX(KLON), &
-                    & ZREPUST
+                    & ZREPUST,ZRA
 REAL(KIND=JPRB) ::    ZZH, ZIFLTGM, ZIFLTGH, ZIFMOM, ZIFMOH, ZDUDZ(KLON)
-REAL(KIND=JPRB) ::    ZALFA, ZIFM, ZIFH, ZKLENMO 
+REAL(KIND=JPRB) ::    ZALFA, ZIFM, ZIFH, ZKLENMO
 
 
 REAL(KIND=JPRB) ::    ZTMP2(KFDIA-KIDIA+1)
@@ -140,7 +145,7 @@ INTERFACE
 #include "surf_inq.h"
 END INTERFACE
 
-#include "fcvdfs.h"
+#include "fcvdfs.func.h"
 
 
 !     ------------------------------------------------------------------
@@ -434,6 +439,15 @@ DO JK = KLEV-1, 1, -1
 
     PCFH(JL,JK) = MIN( PCFH(JL,JK), 1000000.0_JPRB )
     PCFM(JL,JK) = MIN( PCFM(JL,JK), 1000000.0_JPRB )
+
+!          Reduced diffusion above tropopause 
+    IF(LRDIFF_STRATO) THEN
+      IF (ZRI(JL) > 0.0_JPRB) THEN
+        ZRA=MIN(1.0_JPRB,(PAPHM1(JL,JK)/PTROPOPP(JL))**2)
+        PCFH(JL,JK) = PCFH(JL,JK)*ZRA
+        PCFM(JL,JK) = PCFM(JL,JK)*ZRA
+    ENDIF
+   ENDIF
 
 !          DIFFUSION COEFFICIENT FOR HEAT FOR POSTPROCESSING ONLY IN (M2/S)
 

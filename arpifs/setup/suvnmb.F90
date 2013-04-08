@@ -337,23 +337,23 @@ NVNUMB(  78 ) =  174
 
 NVNUMB(  79 ) =  163  
 
-!*                GRG1: NO2/NOX   ( $grg1 )
+!*                CHEM1: NO2/NOX   ( $grg1 )
 
 NVNUMB(  80 ) =  181  
 
-!*                GRG2: SO2   ( $grg2 )
+!*                CHEM2: SO2   ( $grg2 )
 
 NVNUMB(  81 ) =  182  
 
-!*                GRG3: SO   ( $grg3 )
+!*                CHEM2: SO   ( $grg3 )
 
 NVNUMB(  82 ) =  183  
 
-!*                GRG4: HCHO   ( $grg4 )
+!*                CHEM2: CH2O/HCHO   ( $grg4 )
 
 NVNUMB(  83 ) =  184  
 
-!*                GRG5: GO3   ( $grg5 )
+!*                CHEM2: O3/GO3   ( $grg5 )
 
 NVNUMB(  84 ) =  185  
 

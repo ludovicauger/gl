@@ -91,6 +91,7 @@ module L2B_Meas_PCD_ADS
   !                         and restructured to measurement granularity
   !  21-Mar-2012 J. de Kloe add REALACC/ENDREALACC pair in AsciiWrite
   !  23-Mar-2012 J. de Kloe reduce REALACC accuracy for distance to 2
+  !  20-Jun-2012 J. de Kloe fix a small typo in Matchup_Failed_timeanddistance
   !
   !  #]
   !  #[ Modules used
@@ -144,7 +145,7 @@ module L2B_Meas_PCD_ADS
   integer, parameter :: Matchup_Failed_dummyprofnr      = 1
   integer, parameter :: Matchup_Failed_timewindow       = 10
   integer, parameter :: Matchup_Failed_distance         = 11
-  integer, parameter :: Matchup_Failed_timenanddistance = 12
+  integer, parameter :: Matchup_Failed_timeanddistance  = 12
   integer, parameter :: Matchup_Failed_invalid_method   = 254
   integer, parameter :: Matchup_Undefined               = 255
   ! this is our missing value
@@ -546,8 +547,8 @@ contains
        text = "Matchup_Failed_timewindow"
     case(Matchup_Failed_distance)
        text = "Matchup_Failed_distance"
-    case(Matchup_Failed_timenanddistance)
-       text = "Matchup_Failed_timenanddistance"
+    case(Matchup_Failed_timeanddistance)
+       text = "Matchup_Failed_timeanddistance"
     case(Matchup_Failed_invalid_method)
        text = "Matchup_Failed_invalid_method"
     case(Matchup_Undefined)

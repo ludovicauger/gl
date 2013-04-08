@@ -50,7 +50,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "posnam.intfb.h"
 
-#include "namvwrk.h"
+#include "namvwrk.nam.h"
 !      ----------------------------------------------------------------
 
 !*       1.    SET DEFAULT VALUES.

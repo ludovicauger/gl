@@ -55,17 +55,19 @@ SUBROUTINE GP_MODEL_TL(CDCONF)
 !   11-Jan-2012 A. Geer    : Remove rain assimilation (MWAVE) - it's in HOP now
 !   19-Mar_2012 F. Vana    : bug fix for LSPRT
 !   13-Jun-2012 A. Geer    : Trajectory ambiguity means some GFL5 are filled by callpartl
+!   10-Aug-2012 P. Lopez   : Added rain gauge assimilation
 ! End Modifications
 !------------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOEPHY   , ONLY : LEPHYS   ,LEGBRAD, NPRACCL
-USE YOMCT0   , ONLY : LR2D     ,LSLAG    ,LELAM
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS    
-USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB15,NFLDSLB2
-USE YOMGC    , ONLY : YRGSGEOM ,YROROG
-USE YOMGEM   , ONLY : YRCSGEOM ,NGPTOT   ,NGPTOT_CAP  
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOEPHY   , ONLY : LEPHYS, LEGBRAD, NPRACCL, LERAINGG
+USE YOMCT0   , ONLY : LR2D, LSLAG, LELAM
+USE YOMDIM   , ONLY : NPROMA, NGPBLKS    
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMSC2   , ONLY : NFLDSLB1, NFLDSLB15, NFLDSLB2
+USE YOMGC    , ONLY : YRGSGEOM, YROROG
+USE YOMGEM   , ONLY : YRCSGEOM, NGPTOT, NGPTOT_CAP  
 USE YOMGFL   , ONLY : GFL, GFLT1
 USE YOMGFL5  , ONLY : GFL5
 USE YOMGMV   , ONLY : GMV, GMVS, GMVT1, GMVT1S, YT0, YT1, YT9
@@ -76,6 +78,7 @@ USE SURFACE_FIELDS_MIX , ONLY : SP_SB, SP_SG, SP_RR, SD_VN, SD_VD, YDUPD
 USE YOM_YGFL , ONLY : YGFL
 USE YOPHNC   , ONLY : LETRAJP
 USE YOMGBRAD , ONLY : LEGBRAD_ACTIVE
+USE YOMRAINGG, ONLY : LERAINGG_ACTIVE, NACCLX
 USE YOMCT3   , ONLY : NSTEP
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMDYNDIFF,ONLY : LGRADSP
@@ -97,8 +100,13 @@ INTEGER(KIND=JPIM) :: IBL, ICEND, IGPCOMP, JKGLO, JROF, JFLD, JBL, J
 
 REAL(KIND=JPRB) :: ZZZ
 
+! Arrays for radar assimilation
 REAL(KIND=JPRB), ALLOCATABLE :: ZGBRAD_OBS_BUF(:), ZGBRAD_RR_BUF_TL(:)
 INTEGER(KIND=JPIM), ALLOCATABLE:: IGBRAD_BUF(:)
+
+! Arrays for rain gauge assimilation
+REAL(KIND=JPRB), ALLOCATABLE :: ZRAINGG_OBS_BUF(:,:), ZRAINGG_RR_BUF_TL(:,:)
+INTEGER(KIND=JPIM), ALLOCATABLE:: IRAINGG_BUF(:,:)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -112,6 +120,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ec_phys_drv_tl.intfb.h"
 #include "gbrad_get_tl.intfb.h"
 #include "gbrad_put_tl.intfb.h"
+#include "raingg_get_tl.intfb.h"
+#include "raingg_put_tl.intfb.h"
 
 !    -------------------------------------------------------------------
 
@@ -196,6 +206,15 @@ ENDIF
 ALLOCATE( ZGBRAD_OBS_BUF(NGPTOT) )
 ALLOCATE( ZGBRAD_RR_BUF_TL(NGPTOT) )
 ALLOCATE( IGBRAD_BUF(NGPTOT) )
+
+IF(LERAINGG .AND. MOD((NSTEP+1)*NINT(TSPHY),3600) == 0)THEN
+  LERAINGG_ACTIVE=.TRUE.
+ELSE
+  LERAINGG_ACTIVE=.FALSE.
+ENDIF 
+ALLOCATE( ZRAINGG_OBS_BUF(NGPTOT,NACCLX) )
+ALLOCATE( ZRAINGG_RR_BUF_TL(NGPTOT,NACCLX) )
+ALLOCATE( IRAINGG_BUF(NGPTOT,NACCLX) )
 
 !    -------------------------------------------------------------------
 !*       2.    DYNAMICS
@@ -304,6 +323,10 @@ IF (LEGBRAD_ACTIVE) THEN
   CALL GBRAD_GET_TL(ZGBRAD_OBS_BUF,IGBRAD_BUF)
 ENDIF
 
+IF (LERAINGG_ACTIVE) THEN 
+  CALL RAINGG_GET_TL(ZRAINGG_OBS_BUF,IRAINGG_BUF)
+ENDIF
+
 !    -------------------------------------------------------------------
 !*       4.    ECMWF Physics (Tangent Linear)
 !    -------------------------------------------------------------------
@@ -317,7 +340,8 @@ IF(LEPHYS .AND. LETRAJP .AND. .NOT.LR2D)THEN
     & SP_SB,SP_SG,SP_RR,SD_VN,SD_VD,&
     & GPFORCEU(1,1,1,0),GPFORCEV(1,1,1,0),&
     & GPFORCET(1,1,1,0),GPFORCEQ(1,1,1,0),&  
-    & ZGBRAD_OBS_BUF,ZGBRAD_RR_BUF_TL,IGBRAD_BUF)
+    & ZGBRAD_OBS_BUF,ZGBRAD_RR_BUF_TL,IGBRAD_BUF,&
+    & ZRAINGG_OBS_BUF,ZRAINGG_RR_BUF_TL,IRAINGG_BUF)
 
   ! Tag that surface fields have been updated
   YDUPD%L_OK=.TRUE.
@@ -326,6 +350,10 @@ ENDIF
 
 IF(LEGBRAD_ACTIVE)THEN
   CALL GBRAD_PUT_TL(ZGBRAD_RR_BUF_TL,IGBRAD_BUF)
+ENDIF
+
+IF(LERAINGG_ACTIVE)THEN
+  CALL RAINGG_PUT_TL(ZRAINGG_RR_BUF_TL,IRAINGG_BUF)
 ENDIF
 
 !    -------------------------------------------------------------------
@@ -360,6 +388,7 @@ IF (ALLOCATED(ZSLBUF15)) DEALLOCATE(ZSLBUF15)
 IF (ALLOCATED(ZSLBUF2)) DEALLOCATE(ZSLBUF2)
 
 DEALLOCATE( ZGBRAD_OBS_BUF, ZGBRAD_RR_BUF_TL, IGBRAD_BUF )
+DEALLOCATE( ZRAINGG_OBS_BUF, ZRAINGG_RR_BUF_TL, IRAINGG_BUF )
 
 !    -------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GP_MODEL_TL',1,ZHOOK_HANDLE)

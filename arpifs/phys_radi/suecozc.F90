@@ -45,17 +45,17 @@ SUBROUTINE SUECOZC ( KINDAT, KMINUT )
 !     G.Mozdzynski March 2011 read constants from files
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCST   , ONLY : RPI
-USE YOERDI   , ONLY : RO3
-USE YOEOZOC  , ONLY : RSINC    ,ROZT     ,RPROC
-USE YOERAD   , ONLY : RPERTOZ  ,NPERTOZ
-USE YOMLUN    ,ONLY : RESERVE_LUN, FREE_LUN
-USE YOMCT0    ,ONLY : NPROC
-USE YOMMP     ,ONLY : MYPROC
-USE MPL_MODULE,ONLY : MPL_BROADCAST
-USE YOMTAG    ,ONLY : MTAGRAD
+USE PARKIND1  , ONLY : JPIM, JPRB
+USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
+USE YOMCST    , ONLY : RPI
+USE YOERDI    , ONLY : RO3
+USE YOEOZOC   , ONLY : RSINC, ROZT, RPROC
+USE YOERAD    , ONLY : RPERTOZ, NPERTOZ
+USE YOMLUN    , ONLY : RESERVE_LUN, FREE_LUN
+USE YOMCT0    , ONLY : NPROC
+USE YOMMP0    , ONLY : MYPROC
+USE MPL_MODULE, ONLY : MPL_BROADCAST
+USE YOMTAG    , ONLY : MTAGRAD
 
 IMPLICIT NONE
 
@@ -82,7 +82,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 LOGICAL,SAVE :: LLFIRSTCALL = .TRUE.
 
 #include "abor1.intfb.h"
-#include "fcttim.h"      
+#include "fcttim.func.h"      
 
 !     ------------------------------------------------------------------
 

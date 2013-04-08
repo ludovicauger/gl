@@ -1,7 +1,7 @@
  SUBROUTINE CHEM_TM5 &
  &    (KSTEP, KIDIA  , KFDIA , KLON, KLEV ,KVCLIS,  &
  &     PTSTEP ,PDELP, PRS1, PRSF1, PGEOH, PQP, PTP, &
- &     PLP, PIP, PAP,  PALB, PLSM, PCSZA, PGELAT, & 
+ &     PLP, PIP, PAP,  PALB, PWND, PLSM, PCSZA, PGELAT, & 
  &     PGELAM, PGEMU,  PKOZO,  PDV, PCEN , PTENC1, PBUDR, PBUDJ, PJOUT) 
 
 !**   DESCRIPTION 
@@ -31,9 +31,10 @@
 ! PTP     (KLON,KLEV)         :  TEMPERATURE                  (K)
 ! PLP     (KLON,KLEV)         :  LCWC                         (kg/kg)
 ! PIP     (KLON,KLEV)         :  ICWC                         (kg/kg)
-! PAP     (KLON,KLEV)         :  CLOD FRACTION                 0..1  
+! PAP     (KLON,KLEV)         :  CLOUD FRACTION               0..1  
 ! PLSM    (KLON)              : land-sea-mask
 ! PALB(KLON)                  : Surface albedo
+! PWND(KLON)                  : Surface wind
 ! PLSM(KLON)                  : Land Sea Mask albedo
 ! PCSZA(KLON)                 : COS of Solar Zenit Angle
 ! PGELAM(KLON)                : LONGITUDE (RADIANS)
@@ -48,7 +49,7 @@
 ! OUTPUTS:
 ! -------
 ! PTENC1  (KLON,KLEV,NCHEM)     : TENDENCY OF CONCENTRATION OF TRACERS BECAUSE OF CHEMISTRY (kg/kg s-1), no update
-! PJOUT   (KLON,KLEV,NPHOTO+1)  : Photolysis rates O3 , NO2, tau for output 
+! PJOUT   (KLON,KLEV,5)  : Photolysis rates O3 , NO2, tau for output 
 !
 ! LOCAL:
 ! -------
@@ -59,10 +60,14 @@
 ! ZRJ(KLON,NPHOTO)        : photolysis reaction rates
 ! ZRR(KLON,NREAC)         : reaction rates
 ! ZCC (KPROMA,KFLEV)      : OVERHEAD CLOUD COVER 
-! ZTAUC (KPROMA,KFLEV)    : CLOUD OPTICAL THICKNESS 
 ! ZTCTAUC (KPROMA)        : Total optical depth
 ! ZPCO3 (KPROMA,KFLEV)    : O3 column        
 !
+!  ZTAUS_AER, ZTAUA_AER, ZPMAER : Aerosol optical thickness properties
+!  ZTAUA_CLD,ZTAUS_CLD,ZPMCLD   : Cloud optical thickness properties
+
+
+
 ! ZCR2(KLON,NPHOTO)        : accumulators for budget calculations: photolysis
 ! ZCR3(KLON,NREAC)         : accumulators for budget calculations: gas phase chemistry
 !
@@ -87,9 +92,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 ! NCHEM : number of chemical species
 ! YCHEM : Data structure with Chemistry meta data 
 USE YOM_YGFL , ONLY : NCHEM , YCHEM, NCHEM_DV
-USE TM5_CHEM_MODULE, ONLY : NPHOTO, NREAC, N_EXTRA, IO3, ICH4, IHNO3, INO3, &
- & JH2O2, XMAIR, XMH2O, IACID, IAIR, IH2O, IO3S, IRN222,IPB210, INO, INO2, &
- & INO3_A, ISO4, INH3 , INH4
+USE TM5_CHEM_MODULE, ONLY : NREAC, N_EXTRA, IO3, ICH4, IHNO3, INO3, &
+ & XMAIR, XMH2O, IACID, IAIR, IH2O, IO3S, IRN222,IPB210, INO, INO2, &
+ & INO3_A, ISO4, INH3 , INH4, IACET
+USE TM5_PHOTOLYSIS_NEW , ONLY : JO3D,JNO2, JO2, NPHOTO,NBANDS_TROP,NGRID
 USE YOMCST   , ONLY : RMD, RG , RPI   
 USE YOERDI   , ONLY : REPCLC
 USE YOECLD   , ONLY : REPSEC
@@ -118,6 +124,7 @@ REAL(KIND=JPRB),INTENT(OUT)   :: PTENC1(KLON,KLEV,NCHEM)
 REAL(KIND=JPRB),INTENT(IN)    :: PCEN(KLON,KLEV,NCHEM) 
 REAL(KIND=JPRB),INTENT(IN)    :: PCSZA(KLON)                  
 REAL(KIND=JPRB),INTENT(IN)    :: PALB(KLON)                   
+REAL(KIND=JPRB),INTENT(IN)    :: PWND(KLON)                   
 REAL(KIND=JPRB),INTENT(IN)    :: PLSM(KLON)
 REAL(KIND=JPRB),INTENT(IN)    :: PGELAT(KLON)
 REAL(KIND=JPRB),INTENT(IN)    :: PGELAM(KLON)
@@ -126,7 +133,7 @@ REAL(KIND=JPRB),INTENT(IN)    :: PDV(KLON,NCHEM_DV)
 REAL(KIND=JPRB),INTENT(IN)    :: PKOZO(KLON,KLEV,KVCLIS)
 REAL(KIND=JPRB),INTENT(OUT)   :: PBUDJ(KLON,KLEV,NCHEM) 
 REAL(KIND=JPRB),INTENT(OUT)   :: PBUDR(KLON,KLEV,NCHEM) 
-REAL(KIND=JPRB),INTENT(OUT)   :: PJOUT(KLON,KLEV,NPHOTO+1)  
+REAL(KIND=JPRB),INTENT(OUT)   :: PJOUT(KLON,KLEV,6)  
 
 
 !*       0.5   LOCAL VARIABLES
@@ -156,13 +163,15 @@ REAL(KIND=JPRB)     :: ZQ(KLON,0:KLEV)  ! q
 !REAL(KIND=JPRB)     :: ZHGT(KLON)       ! geopotential layer bottom  
 
 ! * Photolysis data: cloud/ozone info, actinic fluxes, photolysis rates
-REAL(KIND=JPRB) , DIMENSION(KLON)        :: ZCLOUD_FR
 REAL(KIND=JPRB) , DIMENSION(KLON,KLEV)   :: ZCC
-REAL(KIND=JPRB) , DIMENSION(KLON,KLEV)   :: ZTAUC
-!REAL(KIND=JPRB) , DIMENSION(KLON,KLEV)   :: ZTAUC_TM5
-REAL(KIND=JPRB) , DIMENSION(KLON)        :: ZTCTAUC,ZTCTAUC_TM5
+REAL(KIND=JPRB) , DIMENSION(KLON)        :: ZTCTAUC
 REAL(KIND=JPRB) , DIMENSION(KLON,KLEV)   :: ZPCO3
 REAL(KIND=JPRB)                          :: ZCOLO3(KLON,0:KLEV)
+
+REAL(KIND=JPRB) , DIMENSION(KLON,KLEV,NBANDS_TROP,NGRID) :: &
+      &                                       ZTAUA_AER, ZTAUS_AER, ZPMAER 
+REAL(KIND=JPRB) , DIMENSION(KLON,KLEV)   ::   ZTAUA_CLD, ZTAUS_CLD, ZPMCLD   
+REAL(KIND=JPRB) , DIMENSION(KLON,KLEV)   ::   ZCLOUD_REFF
 
 REAL(KIND=JPRB) , DIMENSION(KLON,KLEV,NPHOTO) :: ZRJ 
 REAL(KIND=JPRB) , DIMENSION(KLON,NPHOTO)      :: ZRJ_IN
@@ -183,7 +192,7 @@ REAL(KIND=JPRB) , DIMENSION(KLON,NREAC)  :: ZVD
 INTEGER(KIND=JPIM) :: IMAXIT,ITEREBI,IB
 REAL(KIND=JPRB)                          :: ZDT_EBI, ZDISTFAC
 ! * O3 tendency from Cariolle chemistry 
-REAL(KIND=JPRB) , DIMENSION(KLON,KLEV)   :: ZTENO3COR
+REAL(KIND=JPRB) , DIMENSION(KLON,KLEV)   :: ZTENO3COR,ZTENO3SCOR
 REAL(KIND=JPRB)                          :: ZPMAXO3CAR,ZPMINO3CAR,ZPO3CAR_RATIO
 ! * tendencies from surface / stratospheric BC
 REAL(KIND=JPRB) , DIMENSION(KLON)         :: ZTENBC
@@ -192,31 +201,25 @@ INTEGER(KIND=JPIM)                        :: IMONTH, IDAY
 REAL(KIND=JPRB)                           :: ZRGI, ZDELP, ZT0NO, ZT0NO2 
 LOGICAL                                   :: LLCOD_TM5
 
-! * Some debugging quantities
-!REAL(KIND=JPRB) , DIMENSION(KLEV,NCHEM) :: MIN_CVM0,MAX_CVM0,MIN_CVM,MAX_CVM,MAX_PTENC
-!REAL(KIND=JPRB) , DIMENSION(KLEV)  :: MAX_ZTAUC
-!REAL(KIND=JPRB)                    :: MAX_ZTCTAUC
-
-
-
 ! ------------------------------------------------------------------
-#include "fcttim.h"
+#include "fcttim.func.h"
 !-------------------------------------------------------------------
 !#include "abor1.intfb.h"
-#include "tm5_cloud_info.intfb.h"
-#include "tm5_photolysis_rates.intfb.h"
+#include "tm5_aerosol_info.intfb.h"
+#include "tm5_boundary_ch4.intfb.h"
+#include "tm5_boundary_hno3.intfb.h"
 #include "tm5_calrates.intfb.h"
 !#include "tm5_noy.intfb.h"
 #include "tm5_do_ebi.intfb.h"
 #include "tm5_eqsam.intfb.h"
-#include "tm5_boundary_ch4.intfb.h"
-#include "tm5_boundary_hno3.intfb.h"
 #include "tm5_getextra.intfb.h"
 #include "tm5_incbud.intfb.h"
+#include "tm5_photo_flux.intfb.h"
 #include "tm5_reacbud.intfb.h"
-#include "cod_op.intfb.h"
-#include "o3chem.intfb.h"
+#include "tm5_slingo.intfb.h"
 #include "tm5_sundis.intfb.h"
+#include "cod_op_tm5.intfb.h"
+#include "o3chem.intfb.h"
 !-----------------------------------------------------------------------
 ! chemistry scheme name - this will later also come from external input
 IF (LHOOK) CALL DR_HOOK('CHEM_TM5',0,ZHOOK_HANDLE )
@@ -271,7 +274,7 @@ DO JLEV=2,KLEV
        & (1.0_JPRB-MAX(PAP(JL,JLEV),PAP(JL,JLEV-1)))&
        & /(1.0_JPRB-MIN(PAP(JL,JLEV-1),1.0_JPRB-REPSEC))
     ELSE
-     ZCC(JL,JLEV) = 0.0_JPRB
+      ZCC(JL,JLEV) = 0.0_JPRB
     ENDIF
   ENDDO
 ENDDO
@@ -292,32 +295,34 @@ ENDIF
 ! 1.4 calculate cloud optical depth 
 ! please note that the arguments to cod_op range from 0:KLEV 
 
-LLCOD_TM5=.false.
 
-IF (LLCOD_TM5 ) THEN
-! * overhead cloud overlap as input
-!  CALL TM5_cloud_info(KIDIA,KFDIA,KLON,KLEV,PRS1, ZL, ZI, ZCC, ZTCTAUC ,ZTAUC, ZCLOUD_FR)
-! * Cloud cover as input
-  CALL TM5_cloud_info(KIDIA,KFDIA,KLON,KLEV,PRS1, ZL, ZI, PAP, ZTCTAUC ,ZTAUC, ZCLOUD_FR)
+LLCOD_TM5=.TRUE.
+IF ( LLCOD_TM5 ) THEN
+! * IFS scheme - modified (optimized) for TM5 format...
+  CALL COD_OP_TM5(KLON,KFDIA,1, ZQ, ZT, PAP, PRS1, PRSF1 , PLSM, PWND, ZL, ZI, &
+     &     ZCLOUD_REFF, ZTCTAUC,ZTAUS_CLD, ZPMCLD)
+  ZTAUA_CLD=0._JPRB
 ELSE
-! * IFS scheme
-  CALL COD_OP(KLON,KFDIA,1, ZQ, ZT, PRS1, PRSF1 , PLSM, ZL, ZI, ZTCTAUC ,ZTAUC)
-! * optionally additionally calculate ZCLOUD_FR based on TM5 routine
-!  CALL TM5_cloud_info(KIDIA,KFDIA,KLON,KLEV,PRS1, ZL, ZI, PAP, ZTCTAUC_TM5 ,ZTAUC_TM5, ZCLOUD_FR)
+!* Use New Photolysis scheme 
+!* new cloud optical depth routine
+  CALL TM5_slingo(KIDIA,KFDIA,KLON,KLEV,PIP,PLP,PAP,PGEOH,PRS1,PTP, &
+     & ZTAUA_CLD,ZTAUS_CLD,ZPMCLD,ZCLOUD_REFF)
 ENDIF
-! 1.5    calculate photolysis rates
-!        ZCC (KPROMA,KFLEV)   - CLOUD COVER ABOVE        (required INPUT)
-!        ZTAUC (KPROMA,KFLEV) - CLOUD OPTICAL THICKNESS  (required INPUT)
-!        ZTCTAUC (KPROMA)     - Total optical depth      (required INPUT)
-!        ZPCO3 (KPROMA,KFLEV) - O3 column                (required INPUT)
 
-!* Use IFS integrated cloud cover
-CALL TM5_photolysis_rates(KIDIA, KFDIA, KLON, KLEV, ZPCO3, PTP, PCSZA, PALB, ZCC(:,KLEV), ZTAUC, ZTCTAUC, &
-   &          ZRJ, PRSF1, PRS1(:,KLEV))
+! * calculate the aerosol scattering/absorption (Shettle and Fenn default)
+! * - To be replaced with interactive AER
 
-!* Optionally use TM5 overhead cloud cover
-!CALL TM5_photolysis_rates(KIDIA, KFDIA, KLON, KLEV, ZPCO3, PTP, PCSZA, PALB, ZCLOUD_FR, ZTAUC, ZTCTAUC, &
-!   &          ZRJ, PRSF1, PRS1(:,KLEV))
+CALL TM5_aerosol_info(KIDIA,KFDIA,KLON,KLEV, &
+    &   PGEOH,PTP, PLSM,PRS1 ,PRSF1, PAP, PQP, PGELAT, &
+    &   ZTAUS_AER,ZTAUA_AER, ZPMAER  )
+!
+! 1.5 Calculate photolysis rates 
+!
+CALL TM5_PHOTO_FLUX(KIDIA, KFDIA, KLON, KLEV, PTP, PCSZA, PALB,   & 
+   &          ZPCO3, PRSF1, PRS1, PCEN(:,:,IACET), &
+   &          ZTAUA_CLD,ZTAUS_CLD,ZPMCLD, &
+   &          ZTAUA_AER,ZTAUS_AER,ZPMAER,& 
+   &          PAP,PGEOH, ZRJ )
 
 ! 1.6 adjust photolysis rate to sund earth distance variation
 IMONTH=NMM(NINDAT)
@@ -335,39 +340,18 @@ ENDDO
 !
 ! 1.7  for PZRJ output: Output photolysis rates
 IF (LCHEM_JOUT) THEN
-DO JT = 1, NPHOTO
   DO JLEV=1,KLEV
     DO JL=KIDIA,KFDIA
-     PJOUT(JL,JLEV,JT) = ZRJ(JL,JLEV,JT)
+     PJOUT(JL,JLEV,1) = ZRJ(JL,JLEV,JO3D)
     ENDDO
   ENDDO
-ENDDO
-!    for PZRJ output
- DO JL=KIDIA,KFDIA
-   PJOUT(JL,1,NPHOTO+1) = ZTCTAUC(JL)
-   PJOUT(JL,2,NPHOTO+1) = PALB(JL)
-   PJOUT(JL,3,NPHOTO+1) = ZCLOUD_FR(JL)
-   PJOUT(JL,4,NPHOTO+1) = ZPCO3(JL,KLEV)
-   PJOUT(JL,5,NPHOTO+1) = ZTCTAUC_TM5(JL)
-   PJOUT(JL,6,NPHOTO+1) = ZCC(JL,KLEV)
-ENDDO
-
-  
-ENDIF
-
-! 1.8 Store some cloud-related quantities in empty budget terms
-IF (LCHEM_DIAC) THEN
+  DO JLEV=1,KLEV
     DO JL=KIDIA,KFDIA
-    ! add some photolysis quantities (ZCLOUD_FR / ZTCTAUC) 
-    ! into Pb & Rn photolysis entries at surface level...
-      PBUDJ(JL,KLEV,IRN222)=ZCLOUD_FR(JL)
-      PBUDJ(JL,KLEV,IPB210)=ZTCTAUC(JL)
+     PJOUT(JL,JLEV,2) = ZRJ(JL,JLEV,JNO2)
     ENDDO
-    DO JL=KIDIA,KFDIA
-      PBUDR(JL,KLEV,IRN222)=ZCC(JL,KLEV)
-      PBUDR(JL,KLEV,IPB210)=MAXVAL(PAP(JL,1:KLEV))
-    ENDDO
-ENDIF  
+  ENDDO
+  ENDIF
+
 
 !2.0 loop over levels for solving chemistry
 DO JK=1,KLEV
@@ -380,7 +364,8 @@ DO JK=1,KLEV
    DO JT=1,NPHOTO
      ZRJ_IN(:,JT)=ZRJ(:,JK,JT)
    ENDDO
-   CALL TM5_CALRATES(KIDIA, KFDIA, KLON, JK, KLEV, PTP, PRSF1 , PQP,PAP, PIP,PLP, ZYE, ZRJ_IN, ZRR)     
+   CALL TM5_CALRATES(KIDIA, KFDIA, KLON, JK, KLEV, PTP, PRSF1 , &
+     & PQP,PAP, PIP,PLP, ZYE, ZRJ_IN, ZCLOUD_REFF, PCEN(:,:,IO3), ZRR)     
 
 !2.3 convert concentrations (mass mixing ratios) to #/cm3
    DO JL=KIDIA,KFDIA
@@ -450,7 +435,7 @@ DO JK=1,KLEV
       IMAXIT=8_JPIM ! maximum EBI iterations
       IF(KLEV+1-JK<=4) IMAXIT = IMAXIT*2   ! surface layers more iterations
 !3.2  Call 'euler backward integration' - solver for individual levels
-      CALL TM5_DO_EBI(KIDIA, KFDIA, KLON, IMAXIT, ZDT_EBI, ZRR, ZRJ_IN, ZCVM1,ZYE, ZCVM, ZVD)
+      CALL TM5_DO_EBI(KIDIA, KFDIA, KLON, IMAXIT, ZDT_EBI, ZRR, ZRJ_IN, ZCVM1,ZYE, ZCVM, ZVD, PRSF1(:,JK))
 
 !3.3   Perform NOy mass correction step - depreciated
        ! CALL TM5_NOy_MASS_END(KIDIA,KFDIA,KLON,ZCVM1,ZCVM,ZVD,ZDT_EBI)
@@ -530,11 +515,12 @@ ENDDO ! loop over levels
 !6.0  cariolle ozone chemistry  
 
 ZTENO3COR(KIDIA:KFDIA,1:KLEV) = 0.0_JPRB
+ZTENO3SCOR(KIDIA:KFDIA,1:KLEV) = 0.0_JPRB
 
 ! for O3S 
  CALL O3CHEM ( KIDIA, KFDIA, KLON, 1, KLEV, KVCLIS, PGEMU, PCSZA, &
     & PRS1, PRSF1, PKOZO, PDELP, PTP, PCEN(:,:,IO3S), &
-    & PTENC1(:,:,IO3S))
+    & ZTENO3SCOR)
 
 ! for O3
  CALL O3CHEM ( KIDIA, KFDIA, KLON, 1, KLEV, KVCLIS, PGEMU, PCSZA, &
@@ -559,10 +545,12 @@ ZTENO3COR(KIDIA:KFDIA,1:KLEV) = 0.0_JPRB
          ! Transition region ZPMAX > P > ZPMIN
          ZPO3CAR_RATIO=(PRSF1(JL,JK)-ZPMINO3CAR)/(ZPMAXO3CAR-ZPMINO3CAR)
          PTENC1(JL,JK,IO3) =  ZPO3CAR_RATIO* PTENC1(JL,JK,IO3) +(1_JPRB-ZPO3CAR_RATIO)* ZTENO3COR(JL,JK) 
+         PTENC1(JL,JK,IO3S) =  ZPO3CAR_RATIO* PTENC1(JL,JK,IO3S) +(1_JPRB-ZPO3CAR_RATIO)* ZTENO3SCOR(JL,JK) 
       ELSE
         ! completely stratospheric region: P < ZPMIN
         PTENC1(JL,JK,IO3) =  ZTENO3COR(JL,JK) 
-      ENDIF
+        PTENC1(JL,JK,IO3S) =  ZTENO3SCOR(JL,JK) 
+     ENDIF
 
     ENDIF
    ENDDO

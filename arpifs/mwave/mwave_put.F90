@@ -56,7 +56,7 @@ INTEGER(KIND=JPIM) :: ISAT
 LOGICAL :: LLMWAVE_OK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 #include "openmp_obs.h"
 
 IF (LHOOK) CALL DR_HOOK('MWAVE_PUT',0,ZHOOK_HANDLE)

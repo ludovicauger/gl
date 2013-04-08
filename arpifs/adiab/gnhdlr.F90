@@ -86,14 +86,13 @@ SUBROUTINE GNHDLR(KPROMA,KFLEV,KST,KPROF,PT,PR,PRNHPPI,PLNPR,PALPH,POROG, &
 !   K. Yessad (March 2009): correct false comments for LRWSDLG=T
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMGEM   , ONLY : YRVETA
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMVERT  , ONLY : YRVETA
 USE YOMCVER  , ONLY : LVERTFE
-USE YOMCST   , ONLY : RA       ,RG 
+USE YOMCST   , ONLY : RA, RG 
 USE YOMDYNA  , ONLY : LRWSDLR
-USE PAR_RDLR , ONLY : JP_RSAF  ,JP_RSAH  ,JP_ASRF  ,JP_ASRH  ,JP_DIMR
+USE PAR_RDLR , ONLY : JP_RSAF, JP_RSAH, JP_ASRF, JP_ASRH, JP_DIMR
 
 !     ------------------------------------------------------------------
 

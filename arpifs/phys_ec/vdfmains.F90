@@ -5,6 +5,7 @@ SUBROUTINE VDFMAINS (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,KTILES,&
  & PUM1  ,PVM1  ,PTM1  ,PQM1  ,PCM1  ,PAPHM1  ,PGEOM1, PGEOH , &
  & PTSKM1M,PTSAM1M,PWSAM1M, &
  & PSSRFL,PSLRFL ,PEMIS ,&
+ & PTHKICE, PSNTICE, &
  & PTSNOW, PTICE,&
  ! & PHLICE, PTLICE, PTLWML, &  !lake passive
  & PSST  ,KSOTY  ,PFRTI ,PALBTI ,PWLMX ,&
@@ -100,6 +101,8 @@ SUBROUTINE VDFMAINS (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,KTILES,&
 !    *PSSRFL*      NET SHORTWAVE RADIATION FLUX AT SURFACE    (Trajectory)
 !    *PSLRFL*      NET LONGWAVE RADIATION FLUX AT SURFACE     (Trajectory)
 !    *PEMIS*       MODEL SURFACE LONGWAVE EMISSIVITY          (Trajectory)
+!    *PTHKICE*     Sea ice thickness                           m
+!    *PSNTICE*     Thickness of snow layer on sea ice          m
 !    *PTSNOW*      SNOW TEMPERATURE                           (Trajectory) 
 !    *PTICE*       ICE TEMPERATURE (TOP SLAB)                 (Trajectory) 
 !    *PHLICE*      LAKE ICE THICKNESS                         (Trajectory) 
@@ -195,6 +198,7 @@ SUBROUTINE VDFMAINS (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,KTILES,&
 !      G. Balsamo                21/10/2008 (Added lake tile)
 !      H. Hersbach               04/12/2009 (10-m neutral wind)
 !      S. Boussetta/G.Balsamo      May 2009 (Add variable LAI)
+!      L. Magnusson              28-09-2010 For NEMO-LIM
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -243,6 +247,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PWSAM1M(KLON,KLEVS)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSSRFL(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLRFL(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTHKICE(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNTICE(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSNOW(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTICE(KLON) 
 !REAL(KIND=JPRB)   ,INTENT(IN)    :: PHLICE(KLON) !lake passive
@@ -324,7 +330,7 @@ END INTERFACE
 
 !     ------------------------------------------------------------------
 
-#include "fcttre.h"
+#include "fcttre.func.h"
 
 !     ------------------------------------------------------------------
 
@@ -441,6 +447,7 @@ CALL VDFDIFHS (KIDIA ,KFDIA   ,KLON     ,KLEV  ,ITOP  ,KTILES,&
 ! & PHLICE , PTLICE , PTLWML , & !Lake passive
  & ZCPTGZ  ,PTM1     ,PQM1     ,PAPHM1 ,&
  & ZCFH    ,ZCFHTI   ,ZCFQTI   ,&
+ & PTHKICE, PSNTICE, &
  & ZTDIF   ,ZQDIF    ,ZCPTSTI  ,ZQSTI  ,ZCAIRTI  ,ZCSATTI,&
  & ZDQSTI  ,PTSKTI   ,PTSKRAD  ,&
  & PTSAM1M(1,1),PTSNOW,PTICE, PSST,&

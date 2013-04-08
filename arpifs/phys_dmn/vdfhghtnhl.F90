@@ -251,7 +251,7 @@ END INTERFACE
 #include "vdfparcelhl.intfb.h"
 #include "vdfstcucrithl.intfb.h"
 #include "vdfpdftablehl.intfb.h"
-#include "fcttre.h"
+#include "fcttre.func.h"
 
 
 

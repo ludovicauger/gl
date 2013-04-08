@@ -54,14 +54,14 @@ SUBROUTINE AMV_GET_PREDS(kdlen,klen,kobstype, porog, &
 
 !----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDB                
 USE YOMANCS  , ONLY : RMDI
-USE yomlun   , ONLY : nulout, nulerr
-USE yomdim   , ONLY : nflevg, nppm
-USE yomcst   , ONLY : rg, rpi
+USE YOMLUN   , ONLY : NULOUT, NULERR
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMF  , ONLY : NPPM
+USE YOMCST   , ONLY : RG, RPI
 
 !----------------------------------------------------------------------
 

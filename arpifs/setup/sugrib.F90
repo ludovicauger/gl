@@ -37,23 +37,26 @@ SUBROUTINE SUGRIB
 !      K. Yessad (Jan 2010): remove useless variables.
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TCSGLEG
 !      M.Leutbecher  28-Mar-2011 correction for VAREPS
+!      G. Radnoti    20-Nov-2012 NWINOFF window offset for long window 4DVAR
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NDGLG, NDGNH, NDLON, NFLEVG, NSMAX
+USE YOMDIM   , ONLY : NDGLG, NDGNH, NDLON, NSMAX
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULNAM, NULOUT
 USE YOMCT0   , ONLY : CNMEXP, CFCLASS, NCONF, NCYCLE, LOBSC1, CTYPE, NSTEPINI  
 USE YOMGRIB  , ONLY : JPN3SP   ,JPN2SP   ,NSEC1    ,NSEC2SPP ,&
  & NSEC2SPM ,NSEC3    ,NSEC4    ,NGRBS3   ,NGRBS2   ,&
  & NSTEPLPP ,RSEC3    ,NSEC2GG  ,RSEC2    ,NLOCGRB  ,&
- & NTOTENS  ,NENSFNB  ,NSMAXNP  ,NBITSSH  ,&
+ & NTOTENS  ,NENSFNB  ,NWINOFF, NWINOFF_4V, NSMAXNP  ,NBITSSH  ,&
  & NJDIAG   ,NJDOMAI  ,NJITER   ,NGRBZ    ,NGRBT    ,&
  & NGRBQ    ,NGRBVO   ,NGRBLNSP ,NGRBD    ,NSTREAM  ,&
  & NSYSTEM  ,NMETHOD  ,NREFERENCE, NCONSENSUS  ,NDWD  ,NMFR      ,&
  & NNCEP    ,NUKM     ,NLEG
 USE YOMRIP   , ONLY : NINDAT, NSSSSS
-USE YOMGEM   , ONLY : YRVAB, NLOENG, NSTTYP, NHTYP, RMUCEN, RLOCEN, RSTRET  
+USE YOMVERT  , ONLY : YRVAB
+USE YOMGEM   , ONLY : NLOENG, NSTTYP, NHTYP, RMUCEN, RLOCEN, RSTRET  
 USE YOMLEG   , ONLY : YRCSGLEG
 USE YOMCST   , ONLY : RPI
 USE YOMVAREPS, ONLY : NFCHO_TRUNC_INI, LVAREPS
@@ -75,12 +78,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "namgrib.h"
+#include "namgrib.nam.h"
 
 #include "posnam.intfb.h"
 #include "updcal.intfb.h"
 
-#include "fcttim.h"
+#include "fcttim.func.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUGRIB',0,ZHOOK_HANDLE)
@@ -92,6 +95,8 @@ IF (LHOOK) CALL DR_HOOK('SUGRIB',0,ZHOOK_HANDLE)
 NLOCGRB=1
 NENSFNB=0
 NTOTENS=0
+NWINOFF=0
+NWINOFF_4V=0
 NSTREAM=0
 NSYSTEM=0
 NMETHOD=1
@@ -269,7 +274,9 @@ IF(NLOCGRB > 0) THEN
   ENDIF
   NSEC1(42)=NENSFNB
   NSEC1(43)=NTOTENS
-
+  IF (NLOCGRB == 36) THEN
+    NSEC1(44)=NWINOFF
+  ENDIF
 ! Modifications for other local GRIB extensions
 
   

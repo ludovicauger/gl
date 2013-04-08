@@ -20,7 +20,7 @@ use parkind1  , only: jpim, jprb
 use yomhook   , only: lhook, dr_hook
 
 !* ifs
-use yomdim    , only: nflevg            
+use yomdimv   , only: nflevg            
 use yomonedvar, only: rcor_t, rcor_q
    
 implicit none      

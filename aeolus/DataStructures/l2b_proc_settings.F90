@@ -83,6 +83,7 @@ module L2B_Proc_Settings
   !    01-Sep-2011 J. de Kloe more consistent use of N_range_gates constant
   !    07-Sep-2011 J. de Kloe removed CreateSuperBRCs exceptions again
   !    03-Nov-2011 J. de Kloe remove exception for old L1B files
+  !    28-Nov-2012 J. de Kloe remove unused iodd_version_L2S_N parameter
   !
   !  #] 
   !  #[ Modules used
@@ -117,8 +118,7 @@ module L2B_Proc_Settings
   USE c_support, only: get_filesize
   USE AeolusConstants, only: software_version, &
        iodd_version_L2B_N, iodd_version_L1B_N, iodd_version_AuxPar, &
-       iodd_version_AuxMet, iodd_version_AuxRBC, iodd_version_AuxClim, &
-       iodd_version_L2S_N
+       iodd_version_AuxMet, iodd_version_AuxRBC, iodd_version_AuxClim
        ! iodd_version_AuxCal
   USE StringTools, only: to_lowercase, Split_path_and_filename
   !  #]

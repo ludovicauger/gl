@@ -4,7 +4,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-  INTEGER(KIND=JPIM), PARAMETER  :: ntrace = 54  ! All tracers for chemistry
+  INTEGER(KIND=JPIM), PARAMETER  :: ntrace = 53  ! All tracers for chemistry
 
   !
   ! components numbers
@@ -57,31 +57,17 @@ IMPLICIT NONE
   INTEGER(KIND=JPIM), PARAMETER :: ihcooh=43
   INTEGER(KIND=JPIM), PARAMETER :: imcooh=44
   INTEGER(KIND=JPIM), PARAMETER :: ic2h6=45
-  INTEGER(KIND=JPIM), PARAMETER :: iethooh=46
-  INTEGER(KIND=JPIM), PARAMETER :: iethoh=47
-  INTEGER(KIND=JPIM), PARAMETER :: ic3h8=48
-  INTEGER(KIND=JPIM), PARAMETER :: ic3h6=49
-  INTEGER(KIND=JPIM), PARAMETER :: iterp=50
-  INTEGER(KIND=JPIM), PARAMETER :: iethp=51
-  INTEGER(KIND=JPIM), PARAMETER :: inap=52
-  INTEGER(KIND=JPIM), PARAMETER :: iispd=53
-  INTEGER(KIND=JPIM), PARAMETER :: ino3_A=54
-  !
-  ! species name
-  !
-  CHARACTER(len=8), dimension(ntrace) :: names = (/ & ! transported tracers,
-    &   'O3      ','NOx     ','H2O2    ','CH4     ','CO      ', &
-    &   'HNO3    ','CH3O2H  ','CH2O    ','PAR     ','ETH     ', &
-    &   'OLE     ','ALD2    ','PAN     ','ROOH    ','ORGNTR  ', &
-    &   'ISOP    ','SO2     ','DMS     ','NH3     ','SO4     ', &
-    &   'NH4     ','MSA     ','MGLY    ', &  
-    &   'O3S     ','RN222   ','PB210   ', & 
-    &   'NO      ','HO2     ','CH3O2   ','OH      ','NO2     ', & ! non transported tracers,
-    &   'NO3     ','N2O5    ','HNO4    ','C2O3    ', &
-    &   'ROR     ','RXPAR   ','XO2     ','XO2N    ','NH2     ', &
-    &   'PSC     ','CH3OH   ','HCOOH   ','MCOOH   ','C2H6    ', &
-    &   'ETHOOH  ','ETHOH   ','C3H8    ','C3H6    ','TERP    ', &
-    &   'ETHP    ','NAP     ','ISPD    ','NO3_A   ' /)    
+  INTEGER(KIND=JPIM), PARAMETER :: iethoh=46
+  INTEGER(KIND=JPIM), PARAMETER :: ic3h8=47
+  INTEGER(KIND=JPIM), PARAMETER :: ic3h6=48
+  INTEGER(KIND=JPIM), PARAMETER :: iterp=49
+  INTEGER(KIND=JPIM), PARAMETER :: iispd=50
+  INTEGER(KIND=JPIM), PARAMETER :: ino3_A=51
+  INTEGER(KIND=JPIM), PARAMETER :: iacet=52
+  INTEGER(KIND=JPIM), PARAMETER :: iaco2=53
+
+  INTEGER(KIND=JPIM), PARAMETER :: io2 = ntrace + 4
+
   !
   ! molar weights of components
   ! 
@@ -141,19 +127,20 @@ IMPLICIT NONE
   REAL(KIND=JPRB),    PARAMETER :: xmso4=xms+4.*xmo
   REAL(KIND=JPRB),    PARAMETER :: xmno3_a=xmn+xmo*3
   ! CBM_hybrid==============================
-  REAL(KIND=JPRB),    PARAMETER :: xmch3oh=31.01
+  REAL(KIND=JPRB),    PARAMETER :: xmch3oh=32.01
   REAL(KIND=JPRB),    PARAMETER :: xmhcooh=46.01
   ! CBM_hybrid==============================
-  REAL(KIND=JPRB),    PARAMETER :: xmmcooh=62.02
+  REAL(KIND=JPRB),    PARAMETER :: xmmcooh=60.02
   REAL(KIND=JPRB),    PARAMETER :: xmc2h6=30.02
   REAL(KIND=JPRB),    PARAMETER :: xmethoh=46.02
-  REAL(KIND=JPRB),    PARAMETER :: xmethooh=62.02
   REAL(KIND=JPRB),    PARAMETER :: xmethp=61.02
   REAL(KIND=JPRB),    PARAMETER :: xmc3h8=44.03
   REAL(KIND=JPRB),    PARAMETER :: xmc3h6=42.03
   REAL(KIND=JPRB),    PARAMETER :: xmnap=xmorgntr+xmoh
   REAL(KIND=JPRB),    PARAMETER :: xmterp=2*xmisop
   REAL(KIND=JPRB),    PARAMETER :: xmispd=4*xmc+16+6.
+  REAL(KIND=JPRB),    PARAMETER :: xmacet=3*xmc+xmo + 6.*xmh
+  REAL(KIND=JPRB),    PARAMETER :: xmaco2=xmacet
   ! others ...
 
   
@@ -166,17 +153,17 @@ IMPLICIT NONE
 
   ! cbm4 split in hydrocarbons...
 
-  INTEGER(KIND=JPIM), PARAMETER                  :: ncb4=15
+  INTEGER(KIND=JPIM), PARAMETER                  :: ncb4=16
 
   INTEGER(KIND=JPIM), PARAMETER, dimension(ncb4) :: nmhc= &
     &   (/ipar,ieth,iole,iald2,imgly,ich2o, & 
     &   ich3oh,ihcooh,imcooh,ic2h6, iethoh,ic3h8, &
-    &   ic3h6,iterp,iispd/)
+    &   ic3h6,iterp,iispd, iacet/)
 
   REAL(KIND=JPRB), PARAMETER, dimension(ncb4)    :: xmcb4= &
     &   (/xmpar,xmeth,xmole,xmald2,xmgly,xmch2o, & 
     &     xmch3oh,xmhcooh,xmmcooh,xmc2h6,xmethoh,xmc3h8, &
-    &     xmc3h6,xmterp,xmispd/)
+    &     xmc3h6,xmterp,xmispd, xmacet/)
 
   REAL(KIND=JPRB),dimension(ntrace),PARAMETER :: ra= &
     &   (/xmo3,xmnox,xmh2o2,xmch4,xmco,xmhno3,xmmepe,xmch2o,xmpar,&
@@ -186,15 +173,14 @@ IMPLICIT NONE
     &     xmno,xmho2,xmch3o2,xmoh,xmno2, &
     &     xmno3,xmn2o5,xmhno4,xmc2o3,    &
     &     xmror,xmrxpar,xmxo2,xmxo2n,xmnh2, xmair, &
-    &     xmch3oh,xmhcooh,xmmcooh,xmc2h6,xmethooh,xmethoh,xmc3h8, &
-    &     xmc3h6,xmterp,xmethp,xmnap,xmispd,xmno3_a  /)
+    &     xmch3oh,xmhcooh,xmmcooh,xmc2h6,xmethoh,xmc3h8, &
+    &     xmc3h6,xmterp,xmispd,xmno3_a, xmacet, xmaco2 /)
 
   !   fscale(ntrace) scaling factor for conversion of mixing ratios in 
   !   kg tracer per kg air to practical mixing ratio units (e.g. ppm)
   !   In this version: ratio of molecular weight  of tracer to that of air 
   REAL(KIND=JPRB),dimension(ntrace),PARAMETER      :: fscale = xmair/ra(:)
 
- 
   
   !
   ! Reaction data:
@@ -202,12 +188,12 @@ IMPLICIT NONE
   
   
   
-  INTEGER(KIND=JPIM), PARAMETER :: nreac=95       !number of thermal reactions
+  INTEGER(KIND=JPIM), PARAMETER :: nreac=96       !number of thermal reactions
   INTEGER(KIND=JPIM), PARAMETER :: nreacw=4       !number of aqueous phase reactions
   INTEGER(KIND=JPIM), PARAMETER :: nthigh=320
   INTEGER(KIND=JPIM), PARAMETER :: ntlow=165
   INTEGER(KIND=JPIM), PARAMETER :: ntemp=155  ! = nthigh-ntlow
-  INTEGER(KIND=JPIM), PARAMETER :: nrat=nreac+39
+  INTEGER(KIND=JPIM), PARAMETER :: nrat=nreac+40
   CHARACTER(len=8), dimension(nreac),PARAMETER :: ratnam=(/&
     &   'RNOO3   ','RHO2NO  ','RMO2NO  ','RNO2OH  ','ROHHNO3 ',&
     &   'RNO2O3  ','RNONO3  ','RNO2NO3 ','RN2O5   ','RHNO4OH ',&
@@ -224,10 +210,12 @@ IMPLICIT NONE
     &   'RCnh3so4','RCnh3oh ','RCnh2no ','RCnh2no2','RCnh2ho2',&
     &   'RCnh2o2 ','RCnh2o3 ','ROHCH3OH','ROHHCOOH','RNO3HO2 ',&
     &   'RNO3MO2 ','RNO3C2O3','RNO3XO2 ','RMCOOH  ','ROHC2H6 ',&
-    &   'RETHPNO ','RETHPNO3','RETHPHO2','OHETHO2H','ROHETHOH',&
-    &   'ROHC3H8 ','ROHC3H6 ','RO3C3H6 ','RNO3C3H6','RNAPNO  ',&
-    &   'RNAPHO2 ','RNAPNO3 ','R2ETHP  ','ROHTERP ','RO3TERP ',&
-    &   'RNO3TERP','DRN222  ','ROHISPD ','RO3TERP ','RNO3TERP' /)
+    &   'ROHETHOH','ROHC3H8 ','ROHC3H6 ','RO3C3H6 ','RNO3C3H6',&
+    &   'ROHTERP ','RO3TERP ','RNO3TERP','ROHISPD ','RO3ISPD ',&
+    &   'RNO3ISPD','DRN222  ','RCO3PO3 ','RCO3PO2 ','ROHACET ',&
+    &   'RACO2HO2','RACO2MO2','RACO2NO ','RACO2XO2','RXO2XO2N',&
+    &   'RXO2N   '/)
+
   CHARACTER(len=8), dimension(nreacw),PARAMETER :: rwnam = &
     &   (/'kso2o3  ','kso2hp  ','knh3so4 ','void    '/)
   !
@@ -312,41 +300,42 @@ IMPLICIT NONE
   INTEGER(KIND=JPIM), PARAMETER :: kno3xo2=73
   !
   !
-  INTEGER(KIND=JPIM), PARAMETER :: kohmcooh=74
-  INTEGER(KIND=JPIM), PARAMETER :: kohc2h6=75
-  INTEGER(KIND=JPIM), PARAMETER :: kethpno=76
-  INTEGER(KIND=JPIM), PARAMETER :: kethpno3=77
-  INTEGER(KIND=JPIM), PARAMETER :: kethpho2=78
-  INTEGER(KIND=JPIM), PARAMETER :: kohethooh=79
-  INTEGER(KIND=JPIM), PARAMETER :: kohethoh=80
+  INTEGER(KIND=JPIM), PARAMETER  :: kohmcooh=74
+  INTEGER(KIND=JPIM), PARAMETER  :: kohc2h6=75
+  INTEGER(KIND=JPIM), PARAMETER  :: kohethoh=76
   !
   ! C3 
   !
-  INTEGER(KIND=JPIM), PARAMETER :: kohc3h8=81
-  INTEGER(KIND=JPIM), PARAMETER :: kohc3h6=82
-  INTEGER(KIND=JPIM), PARAMETER :: ko3c3h6=83
-  INTEGER(KIND=JPIM), PARAMETER :: kno3c3h6=84 
-  !
-  ! NAP intermediate 
-  !
-  INTEGER(KIND=JPIM), PARAMETER :: knapno=85
-  INTEGER(KIND=JPIM), PARAMETER :: knapho2=86
-  INTEGER(KIND=JPIM), PARAMETER :: knapno3=87
-  INTEGER(KIND=JPIM), PARAMETER :: kethpethp=88
+  INTEGER(KIND=JPIM), PARAMETER  :: kohc3h8=77
+  INTEGER(KIND=JPIM), PARAMETER  :: kohc3h6=78
+  INTEGER(KIND=JPIM), PARAMETER  :: ko3c3h6=79
+  INTEGER(KIND=JPIM), PARAMETER  :: kno3c3h6=80 
   !
   ! TERP
   !
-  INTEGER(KIND=JPIM), PARAMETER :: kohterp=89
-  INTEGER(KIND=JPIM), PARAMETER :: ko3terp=90
-  INTEGER(KIND=JPIM), PARAMETER :: kno3terp=91
-  
-  INTEGER(KIND=JPIM), PARAMETER :: krn222=92
-
-  INTEGER(KIND=JPIM), PARAMETER :: kohispd=93
-  INTEGER(KIND=JPIM), PARAMETER :: ko3ispd=94
-  INTEGER(KIND=JPIM), PARAMETER :: kno3ispd=95
-
-  
+  INTEGER(KIND=JPIM), PARAMETER  :: kohterp=81
+  INTEGER(KIND=JPIM), PARAMETER  :: ko3terp=82
+  INTEGER(KIND=JPIM), PARAMETER  :: kno3terp=83
+  !
+  INTEGER(KIND=JPIM), PARAMETER  :: kohispd=84
+  INTEGER(KIND=JPIM), PARAMETER  :: ko3ispd=85
+  INTEGER(KIND=JPIM), PARAMETER  :: kno3ispd=86
+  !
+  INTEGER(KIND=JPIM), PARAMETER  :: krn222=87
+  ! for JO2
+  INTEGER(KIND=JPIM), PARAMETER  :: ko3po3=88
+  INTEGER(KIND=JPIM), PARAMETER  :: ko3po2=89
+  ! Acetone
+  INTEGER(KIND=JPIM), PARAMETER  :: kohacet=90
+  INTEGER(KIND=JPIM), PARAMETER  :: kaco2ho2=91
+  INTEGER(KIND=JPIM), PARAMETER  :: kaco2mo2=92
+  INTEGER(KIND=JPIM), PARAMETER  :: kaco2no=93
+  INTEGER(KIND=JPIM), PARAMETER  :: kaco2xo2=94 ! JEW : ACO2 + XO2 ->   (same as for XO2N)
+  !
+  ! From CB05
+  !
+  INTEGER(KIND=JPIM), PARAMETER  :: kxo2xo2n=95
+  INTEGER(KIND=JPIM), PARAMETER  :: kxo2n=96
   !
   ! additional PARAMETERs needed for 3-body and other reactions
   !
@@ -382,19 +371,24 @@ IMPLICIT NONE
   INTEGER(KIND=JPIM), PARAMETER  :: kno3mch2cho=nreac+29
 ! JEW ; OLE reactions now calcuated using MVK and MACR rates to
 !       account for link of OLE to ISOP oxidation . For NO3
-!       these are fed directly into to rr in tm5_chem_rates.F90     
-  INTEGER(KIND=JPIM), PARAMETER  :: kohmvk=nreac+30
-  INTEGER(KIND=JPIM), PARAMETER  :: kohole=nreac+31
-  INTEGER(KIND=JPIM), PARAMETER  :: kohmacr=nreac+32 
+  INTEGER(KIND=JPIM), PARAMETER   :: kohole=nreac+30
   
-  INTEGER(KIND=JPIM), PARAMETER  :: ko3mvk=nreac+33 
-  INTEGER(KIND=JPIM), PARAMETER  :: ko3ole=nreac+34
-  INTEGER(KIND=JPIM), PARAMETER  :: ko3macr=nreac+35 
+  INTEGER(KIND=JPIM), PARAMETER   :: ko3ole=nreac+31 
   
-  INTEGER(KIND=JPIM), PARAMETER  :: kno3ole=nreac+36         
+  INTEGER(KIND=JPIM), PARAMETER   :: kno3ole=nreac+32
+  
+  INTEGER(KIND=JPIM), PARAMETER   :: kohaceta=nreac+33
+  INTEGER(KIND=JPIM), PARAMETER   :: kohacetb=nreac+34         
 
-  INTEGER(KIND=JPIM), PARAMETER  :: kohc3h6a=nreac+37
-  INTEGER(KIND=JPIM), PARAMETER  :: kohc3h6b=nreac+38       
+  INTEGER(KIND=JPIM), PARAMETER   :: kohc3h6a=nreac+35
+  INTEGER(KIND=JPIM), PARAMETER   :: kohc3h6b=nreac+36
+  
+  INTEGER(KIND=JPIM), PARAMETER   :: ko3mvk=nreac+37
+  INTEGER(KIND=JPIM), PARAMETER   :: ko3macr=nreac+38
+  
+  INTEGER(KIND=JPIM), PARAMETER   :: kohmvk=nreac+39
+  INTEGER(KIND=JPIM), PARAMETER   :: kohmacr=nreac+40      
+!       these are fed directly into to rr in tm5_chem_rates.F90     
 
 
   INTEGER(KIND=JPIM), PARAMETER :: kso2hp=1
@@ -454,8 +448,8 @@ IMPLICIT NONE
   INTEGER(KIND=JPIM), PARAMETER :: iiwc    = 5   ! liquid water content 
   INTEGER(KIND=JPIM), PARAMETER :: iph     = 6   ! pH for diagnostics
 
-  ! PHOTOLYSIS DATA to be kept here?
-  INTEGER(KIND=JPIM),PARAMETER          :: NPHOTO=18
+  ! OLD PHOTOLYSIS DATA to be kept here?
+  INTEGER(KIND=JPIM),PARAMETER          :: NPHOTO_OLD=18
 
   INTEGER(KIND=JPIM),PARAMETER :: jo3d  =  1
   INTEGER(KIND=JPIM),PARAMETER :: jno2  =  2
@@ -477,17 +471,20 @@ IMPLICIT NONE
   INTEGER(KIND=JPIM),PARAMETER :: jispd = 18
 
   ! nrj and nrr used for reaction budget calculations
-  INTEGER(KIND=JPIM),DIMENSION(NPHOTO),PARAMETER    ::  NRJ=(/ &
+  INTEGER(KIND=JPIM),DIMENSION(20),PARAMETER    ::  NRJ=(/ &
   &         io3,ino2,ih2o2,ihno3,ihno4,in2o5,ich2o,ich2o, &
-  &         ich3o2h,ino3,ino3,ipan,iorgntr,iald2,imgly,irooh,iethooh,iispd/)
+  &         ich3o2h,ino3,ino3,ipan,iorgntr,iald2,imgly,irooh, & 
+  &         io2,iispd, iacet,iacet/)
 
   ! some additional information containing O3 production / loss budget terms
   ! these are stored in the empty entries from the photolysis budget array
-  INTEGER(KIND=JPIM),PARAMETER :: N_O3_PROD_LOSS = 9
+  INTEGER(KIND=JPIM),PARAMETER :: N_O3_PROD_LOSS = 12
   INTEGER(KIND=JPIM),DIMENSION(N_O3_PROD_LOSS), PARAMETER :: O3_PROD_LOSS   = (/ &
-  & KHO2NO, KMO2NO, KC79, KO3HO2,  KC58,   KC62,  KC77,  KN2O5L, KN2O5AQ /)
+  & KHO2NO, KMO2NO ,KC79   , KO3HO2 , KC58  , KC62   , &
+  & KC77  , KO3C3H6,KO3TERP, KO3ISPD, KN2O5L, KN2O5AQ  /)
   INTEGER(KIND=JPIM),DIMENSION(N_O3_PROD_LOSS), PARAMETER :: O3_TRACE_STORE = (/ &
-  & INO3,IC2O3,IROR,IRXPAR,IXO2,IXO2N,INH2,IPSC, IISOP/)
+  & ICH4  ,IC2O3   ,IROR   , IRXPAR , IXO2  , IXO2N, &
+  & INH2  , INH3   ,ISO4   , INH4   , IPSC  , IISOP/)
 
 
   ! uars climatology for HNO3: hno3/o3 ratio at 10 hPa 

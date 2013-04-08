@@ -80,7 +80,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cachbu.intfb.h"
 
-#include "qadits.h"
+#include "qadits.func.h"
 #include "openmp_obs.h"
 
 !-----------------------------------------------------------------------

@@ -43,7 +43,7 @@ logical LL_allocate
 
 character(len=len(CDNAME)) CLNAME
 
-#include "physproc.h"
+#include "physproc.func.h"
 
 CLNAME = CDNAME
 call toupper(CLNAME)

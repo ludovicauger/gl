@@ -129,7 +129,7 @@ LOGICAL, EXTERNAL :: MWAVE_CLOUD
 #include "emis_mw.intfb.h"
 #include "emis_mw_n.intfb.h"
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 #include "openmp_obs.h"
 
 !-----------------------------------------------------------------------------

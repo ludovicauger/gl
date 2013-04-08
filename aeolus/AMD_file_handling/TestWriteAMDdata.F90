@@ -46,6 +46,7 @@ program TestWriteAMDdata
   !  02-Apr-2009  D. Tan       Add [-InputDSDfilename text] multi-option
   !  08-May-2009  D. Tan       Increase num_expected_L1B_obs
   !  23-Feb-2012  J. de Kloe   adapt to interface changes
+  !  02-Nov-2012  J. de Kloe   remove unused use imports
   !
   !  #]
   !  #[ Modules used
@@ -55,7 +56,7 @@ program TestWriteAMDdata
   ! define the date and time types
   !USE DateTimeMod, only: date_type, time_type, set_time, set_date
   ! define some parameters for verbosity control
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
+!  USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
   ! define a module to handle errors and program aborts
   USE ErrorHandler, only: no_error, error_allocate, &
                           error_programming, error_cmdline_options

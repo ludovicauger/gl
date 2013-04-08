@@ -89,7 +89,7 @@ CHARACTER (LEN = 16) ::  CLLEC
 
 #include "abor1.intfb.h"
 
-#include "fcttim.h"
+#include "fcttim.func.h"
 
 !     ------------------------------------------------------------------
 

@@ -54,12 +54,11 @@ SUBROUTINE VERDER(KPROMA,KSTART,KPROF,KFLEV,PIN,POUT,LDBC)
 !    N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1  ,ONLY : JPIM, JPRB
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 USE YOMCVER  , ONLY : LVERTFE
-USE YOMVERTFE, ONLY : RDERI    ,RDERB
-USE YOMDIM   , ONLY : NFLEVG 
+USE YOMVERTFE, ONLY : RDERI, RDERB
+USE YOMDIMV  , ONLY : NFLEVG 
 
 !     ------------------------------------------------------------------
 

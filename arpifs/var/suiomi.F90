@@ -50,7 +50,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "posnam.intfb.h"
-#include "namiomi.h"
+#include "namiomi.nam.h"
 
 !      ----------------------------------------------------------------
 

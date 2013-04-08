@@ -53,6 +53,7 @@ module ReadL2BCdata
   !   15-Mar-2012 J. de Kloe  added Mie/Rayleigh grouping datasets
   !   30-Nov-2011 M. Rennie   Added CloseReadL2BCfileModule
   !   10-May-2012 J. de Kloe  adapt to changed interfaces
+  !   27-Nov-2012 J. de Kloe  remove no longer needed init_KVT_module routine
   !
   !  #]
   !  #[ Modules used:
@@ -107,7 +108,7 @@ module ReadL2BCdata
                         xml_tree_print, delete_xml_tree, ee_h_name, &
                         uri_ns_header, xml_tree_get_namespace
 
-  USE KVT_module, only: max_str_len, Init_KVT_module !, &
+  USE KVT_module, only: max_str_len
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, BigEndian, &
                             OpenDirectBinaryFile, CloseDirectBinaryFile,&
                             SetFilePointer, Close_DirectBinaryIO_module
@@ -147,8 +148,6 @@ contains
     integer,           intent(out) :: error_flag
 
     error_flag = no_error
-
-    call Init_KVT_module()
 
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
                                     standalone_version=standalone_version,&

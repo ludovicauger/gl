@@ -51,7 +51,7 @@ integer (kind=jpim) :: isat, ind_sat(ksatgrp_dim)
 #include "abor1.intfb.h"  
 #include "posnam.intfb.h"  
 #include "mwave_read_sat_error.intfb.h"
-#include "nammwave.h"
+#include "nammwave.nam.h"
 
 if (lhook) call dr_hook ('MWAVE_SETUP',0,zhook_handle)
 

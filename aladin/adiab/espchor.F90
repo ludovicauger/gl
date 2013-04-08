@@ -20,7 +20,7 @@ SUBROUTINE ESPCHOR(KSTA,KEND,KOFF,&
 !         INPUT:
 !          KSTA         : First column processed
 !          KEND         : Last columns processed
-!          KOFF         : Offset for arrays MVALUE and NVALUE
+!          KOFF         : Offset for arrays YRLEP%MVALUE and NVALUE
 
 !         INOUT:
 !          PSPVORG      : Vorticity columns
@@ -71,7 +71,7 @@ USE YOMDYNA  , ONLY : LSLHD_STATIC ,LSLHD_W  ,LSLHD_SVD,LNHX
 USE YEMDYN   , ONLY : RDIVORE  ,RDIDIVE  ,RDITE    ,&
  & RDIGFLE  ,RDIPDE   ,RDIVDE   ,RDISPE   ,RDSVORE   ,RDSDIVE ,RDSVDE
 USE YOMLAP   , ONLY : NVALUE
-USE YEMLAP   , ONLY : NPME     ,MVALUE
+USE YEMLAP   , ONLY : YRLEP
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ       ,YL       ,YI       , &
  & YA       ,YO3
 USE YOMLDDH  , ONLY : LRHDDDH
@@ -124,8 +124,8 @@ IF (LHOOK) CALL DR_HOOK('ESPCHOR',0,ZHOOK_HANDLE)
 
 DO JSP=KSTA,KEND
   IN=NVALUE(JSP+KOFF)
-  IM=MVALUE(JSP+KOFF)
-  ISP_VEC(JSP)=NPME(IM)+IN
+  IM=YRLEP%MVALUE(JSP+KOFF)
+  ISP_VEC(JSP)=YRLEP%NPME(IM)+IN
   ! ZCOEF=0. for (m,n)=(0,0), 1. otherwise.
   ZCOEF(JSP)=MAX(MIN(REAL(IN,JPRB)+REAL(IM,JPRB),1._JPRB),0._JPRB)
 ENDDO

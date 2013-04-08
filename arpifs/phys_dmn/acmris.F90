@@ -156,7 +156,7 @@ REAL(KIND=JPRB) :: ZDELTH_C3
 REAL(KIND=JPRB) :: ZTY,ZCPDTY,ZTH,ZTHI,ZIT
 !---------------------------------------------------------------
 
-#include "fcttrm.h"
+#include "fcttrm.func.h"
 !---------------------------------------------------------------
 
 

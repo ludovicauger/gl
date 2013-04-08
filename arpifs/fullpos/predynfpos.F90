@@ -50,7 +50,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMINI   , ONLY : LDFI
 USE YOMSP    , ONLY : SPA3     ,SPA2
 USE SURFACE_FIELDS_MIX  , ONLY : SURF_STORE, SURF_RESTORE, YSP_RRD
-USE YOMDIM   , ONLY : LVOR
+USE YOMDIMF  , ONLY : LVOR
 
 !     ------------------------------------------------------------------
 

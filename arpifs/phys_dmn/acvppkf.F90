@@ -151,7 +151,7 @@ REAL(KIND=JPRB) :: ZUMFMAX(KLON)
 !-----------------------------------------------------------------
 
 #include "convection_shal.h"
-#include "fcttrm.h"
+#include "fcttrm.func.h"
 
 !-----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACVPPKF',0,ZHOOK_HANDLE)

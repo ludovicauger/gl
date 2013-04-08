@@ -26,7 +26,7 @@ SUBROUTINE CALLPARTL (KIDIA,KFDIA,KLON,KLEVS,KTILES,&
  ! - UPDATED (TRAJECTORY)
  & PTENT5 , PTENQ5, PTENGFL5,&
  & PTENU5 , PTENV5,&
- & PNTOP  , PNBAS  , PACPR5, PACCPR5,&
+ & PNTOP  , PNBAS  , PACPR5, PACCPR5, PACCPR35,&
  & PUSTRTI5, PVSTRTI5, PAHFSTI5,PEVAPTI5 ,PTSKTI5,&
  !====================================================================     
  ! - INPUT .
@@ -41,13 +41,13 @@ SUBROUTINE CALLPARTL (KIDIA,KFDIA,KLON,KLEVS,KTILES,&
  ! - UPDATED
  & PTENT  , PTENQ, PTENGFL,&
  & PTENU  , PTENV,&
- & PACPR  , PACCPR,&
+ & PACPR  , PACCPR,  PACCPR3,&
  & PUSTRTI, PVSTRTI, PAHFSTI,PEVAPTI ,PTSKTI,&
  ! - OUTPUT
  & PDIFTQ , PDIFTS , PSTRTU , PSTRTV,&
  & PGZ0M  , PLZ0H,&
  & PU10N  , PV10N ,&
- & PTLE1, YD_GBRAD_RR) 
+ & PTLE1, YD_GBRAD_RR, YD_RAINGG_RR) 
 
 !**** *CALLPARTL * - CALL ECMWF PHYSICS (Tangent linear)
 
@@ -285,6 +285,7 @@ SUBROUTINE CALLPARTL (KIDIA,KFDIA,KLON,KLEVS,KTILES,&
 !        M.Janiskova 18-05-2010 Modified trajectory saving for LEMWAVE to avoid
 !                               re-computation in adjoint
 !        A. Geer     07-Apr-2010 cloud / precip fraction for all-sky
+!        L. Magnusson 28-09-2010 For NEMO-LIM
 !        A. Geer     21-Sep_2010 All-sky AMSU-A
 !        P. Lopez    07-Oct-2010 Added obs operator for ground-based radar composites (GBRAD)
 !        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TOROG
@@ -292,6 +293,7 @@ SUBROUTINE CALLPARTL (KIDIA,KFDIA,KLON,KLEVS,KTILES,&
 !        L. Jones      18-Oct-2011 Tidied MACC variables in call list
 !        A. Geer       13-Jan-2012 Moved all-sky (MWAVE) obs op 
 !        A. Geer       13-Jun-2012 Trajectory ambiguity means some GFL5 are filled here
+!        P. Lopez      16-Aug-2012 Added obs operator for rain gauge assimilation.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -318,13 +320,16 @@ USE YOMCT0   , ONLY : NSTOP
 USE YOEGWWMS , ONLY : GTPHYGWWMS
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,RSTATI
 USE YOMGBRAD , ONLY : GBRAD_PHYS_TYPE, GBRAD_RR_TYPE, LEGBRAD_ACTIVE
-USE YOEPHY   , ONLY : LEGBRAD, NPRACCL
+USE YOMRAINGG, ONLY : RAINGG_PHYS_TYPE, RAINGG_RR_TYPE, LERAINGG_ACTIVE, &
+                    & NACCST, NACCEND, NACCTOT, KACCLT
+USE YOEPHY   , ONLY : LEGBRAD, LERAINGG, NPRACCL
 USE YOM_YGFL , ONLY : YGFL, YAERO, NAERO, &
- & YGHG, NGHG, YGRG, NGRG, NTRAC, NCHEM_DV, NCHEM, YLRCH4, YPHYS, NGFL_PHYS
+ & YGHG, NGHG, YGRG, NGRG, NTRAC, NCHEM_DV, NCHEM, YLRCH4, YPHYS, NGFL_PHYS, NGRG_CPLO4
 USE TYPE_GEMS_PROFILES, ONLY : NGEMS
 USE YOMGC    , ONLY : TGSGEOM  ,TOROG
 
 USE SURFACE_FIELDS_MIX , ONLY : YSD_VFD, YSD_VF
+USE YOMMCC, ONLY : LNEMOLIMALB
 
 IMPLICIT NONE
 
@@ -405,6 +410,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PNTOP(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PNBAS(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PACPR5(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PACCPR5(KLON)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PACCPR35(KLON,NACCTOT)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUSTRTI5(KLON,KTILES) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVSTRTI5(KLON,KTILES) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAHFSTI5(KLON,KTILES) 
@@ -449,6 +455,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENGFL(KLON,KLEV,YGFL%NDIM1)
 !*GEMSuncomm
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PACPR(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PACCPR(KLON)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PACCPR3(KLON,NACCTOT)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUSTRTI(KLON,KTILES) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVSTRTI(KLON,KTILES) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAHFSTI(KLON,KTILES) 
@@ -466,6 +473,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTLE1(KLON)
 
 !     Common arrays for rain radar assimilation
 TYPE (GBRAD_RR_TYPE), INTENT (INOUT) :: YD_GBRAD_RR (KLON)
+!     Common arrays for rain gauge assimilation
+TYPE (RAINGG_RR_TYPE), INTENT (INOUT) :: YD_RAINGG_RR (KLON)
 
 !     ------------------------------------------------------------------
 
@@ -615,6 +624,8 @@ REAL(KIND=JPRB) ::    ZWND5(KLON),ZCCNL5(KLON),ZCCNO5(KLON)
 REAL(KIND=JPRB) :: ZLRCH4(KLON,KLEV)
 REAL(KIND=JPRB) :: ZCOVPTOT5(KLON,KLEV), ZCOVPTOT(KLON,KLEV)
 
+REAL(KIND=JPRB) :: ZALBICE(KLON)
+
 !----------------------------------------------------------------------------------
 ! For convective/diffusive tracer Transport:
 
@@ -650,6 +661,10 @@ REAL (KIND=JPRB), TARGET :: ZPHYS2_Q_TL    (KLON,KLEV)
 TYPE (GBRAD_PHYS_TYPE) :: YL_GBRAD_PHYS_FW (KLON)
 TYPE (GBRAD_PHYS_TYPE) :: YL_GBRAD_PHYS_TL (KLON)
 
+!*     Local arrays for rain gauge assimilation
+TYPE (RAINGG_PHYS_TYPE) :: YL_RAINGG_PHYS_FW (KLON)
+TYPE (RAINGG_PHYS_TYPE) :: YL_RAINGG_PHYS_TL (KLON)
+
 REAL(KIND=JPRB) :: ZCARDI,ZRCHAR,ZRCPD,ZTSGWD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -658,6 +673,8 @@ REAL(KIND=JPRB) :: ZCLAKE5(KLON)
 REAL(KIND=JPRB) :: ZHLICE5(KLON)
 REAL(KIND=JPRB) :: ZTLICE5(KLON)
 REAL(KIND=JPRB) :: ZTLWML5(KLON)
+
+INTEGER(KIND=JPIM)  :: IACC, IACCL
 
 INTERFACE
 #include "surfrad.h"
@@ -671,8 +688,6 @@ END INTERFACE
 #include "cloudsttl.intfb.h"
 #include "condtl.intfb.h"
 #include "cucalln2tl.intfb.h"
-#include "gems_dealloc_tl.intfb.h"
-#include "gems_dealloc.intfb.h"
 #include "gems_init.intfb.h"
 #include "gems_init_tl.intfb.h"
 #include "gems_tend.intfb.h"
@@ -686,10 +701,12 @@ END INTERFACE
 #include "vdfmainstl.intfb.h"
 #include "wrphtrajt.intfb.h"
 #include "gbrad_obsop_tl.intfb.h"
+#include "icestatenemo.intfb.h"
+#include "raingg_obsop_tl.intfb.h"
 
 !     ------------------------------------------------------------------
-#include "fcttre.h"
-#include "fcttim.h"
+#include "fcttre.func.h"
+#include "fcttim.func.h"
 
 !     ------------------------------------------------------------------
 
@@ -738,7 +755,8 @@ IF (NGEMS > 0 .AND. LTRACLNPH) THEN
   JL=0
   CALL GEMS_INIT( KIDIA, KFDIA, KLEV, KLON, ITRAC, PSD_VF5, &
      &  IGRG, ITRACER, IAERO, ICHEM, ZLRCH4, PGFL5, &
-     &  PTENGFL5, ZCEN5, ZTENC5, ZTENC5_SKF, ZCFLX5, ZSCAV5, ZGRGTEND, ZCHEMDV, JK, JL)
+     &  PTENGFL5, ZCEN5, ZTENC5, ZTENC5_SKF, ZCFLX5, ZSCAV5,&
+     &  ZGRGTEND, ZCHEMDV, JK, JL, YDGSGEOM%GELAM)
   CALL GEMS_INIT_TL( KIDIA, KFDIA, KLEV, KLON, ITRAC, &
    &  ZLRCH4, PGFL, PTENGFL, ZCEN, ZTENC, ZCFLX )
 ELSE
@@ -806,6 +824,10 @@ IF (KSTEP == KSTART) THEN
     PACPR5(JL)=0.0_JPRB
     PACCPR (JL)=0.0_JPRB
     PACCPR5(JL)=0.0_JPRB
+    DO IACC = 1, NACCTOT
+      PACCPR3 (JL,IACC)=0.0_JPRB
+      PACCPR35(JL,IACC)=0.0_JPRB
+    ENDDO
 
     PGZ0M (JL)=0.0_JPRB
     PGZ0M5(JL)=PGZ0MCL(JL)
@@ -929,16 +951,20 @@ IF ( LERADI2 ) THEN
     IDINCR=(NSSSSS+NINT(RSTATI))/NINT(RDAY)
     ISEC=MOD(NSSSSS+NINT(RSTATI),NINT(RDAY))
     CALL UPDCAL(ID0,IM0,IY0,IDINCR,IDD,IMM,IYY,ILMON,-1)
+    ZALBICE(KIDIA:KFDIA) = 0.0_JPRB
+    IF (LNEMOLIMALB) THEN
+       CALL ICESTATENEMO(KSTGLO,KIDIA,KFDIA,PALBICE=ZALBICE(KIDIA:KFDIA))
+    ENDIF
     CALL SURFRAD(KDD=IDD,KMM=IMM,KMON=ILMON,KSECO=ISEC,&
      & KIDIA=KIDIA,KFDIA=KFDIA,KLON=KLON,KTILES=KTILES,KSW=NSW,&
      & LDNH=LLNH,&
-     & PALBF=PALBF,PTVH=PTVH,&
+     & PALBF=PALBF,PALBICEF=ZALBICE,PTVH=PTVH,&
      & PALUVP=PALUVP,PALUVD=PALUVD,PALNIP=PALNIP,PALNID=PALNID,&
      & PASN=PASN5,PMU0=PMU0M,PTS=PTL5,PWND=ZWND5,&
      & PWS1=PWSA5(:,1),KSOTY=ISOTY,PFRTI=ZFRTI,PHLICE=ZHLICE5,PTLICE=ZTLICE5,&
      & PALBD=ZALBD5(:,1:NSW),PALBP=ZALBP5(:,1:NSW),PALB=Z_PALB5,&
      & PEMIR=ZEMIR5,PEMIW=ZEMIW5,PEMIT=Z_PEMIS5,&
-     & PALBTI=ZALBTI5,PCCNL=ZCCNL5,PCCNO=ZCCNO5 )  
+     & PALBTI=ZALBTI5,PCCNL=ZCCNL5,PCCNO=ZCCNO5,LNEMOLIMALB=LNEMOLIMALB )  
 
 !*      Set perturbations to zero (no TL version of SURFRAD)
 !       --------------------------------------------------
@@ -1784,13 +1810,65 @@ IF (LEGBRAD_ACTIVE) THEN
      
 ENDIF
 
+!*      15. RAIN GAUGE OBSERVATION ASSIMILATION
+
+IF (LERAINGG) THEN
+! Update precipitation accumulations (trajectory) ending at current time step (mm).
+  DO IACC = 1, NACCTOT
+    IF (KSTEP == NACCEND(IACC)) THEN
+      DO JL = KIDIA, KFDIA
+        PACCPR35(JL,IACC) = PACCPR35(JL,IACC) + TSPHY * &
+                        &  (Z_PFPLCL5 (JL,KLEV) + Z_PFPLSL5 (JL,KLEV) &
+                        & + Z_PFPLCN5 (JL,KLEV) + Z_PFPLSN5 (JL,KLEV))
+      ENDDO
+    ENDIF
+! Update all precipitation accumulations (perturbations) containing current time step (mm).
+    IF (KSTEP >= NACCST(IACC) .AND. KSTEP <= NACCEND(IACC)) THEN
+      DO JL = KIDIA, KFDIA
+        PACCPR3 (JL,IACC) = PACCPR3 (JL,IACC) + TSPHY * &
+                        &  (Z_PFPLCL (JL,KLEV) + Z_PFPLSL (JL,KLEV) &
+                        & + Z_PFPLCN (JL,KLEV) + Z_PFPLSN (JL,KLEV))
+      ENDDO
+    ENDIF
+  ENDDO
 IF (NGEMS > 0 .AND. LTRACLNPH) THEN
-  CALL GEMS_DEALLOC( ZCEN5, ZTENC5, ZTENC5_SKF, ZCFLX5, ZSCAV5, ZGRGTEND, ZCHEMDV)
-  CALL GEMS_DEALLOC_TL( ZCEN, ZTENC,ZCFLX )
-ELSE
-  DEALLOCATE(ZCEN5,ZTENC5,ZCFLX5,ZSCAV5)
-  DEALLOCATE(ZCEN,ZTENC,ZCFLX)
+  IF (NGRG_CPLO4 > 0 ) THEN
+    DEALLOCATE(ZGRGTEND)
+  ENDIF
+  IF (NCHEM_DV > 0 ) THEN
+    DEALLOCATE(ZCHEMDV)
+  ENDIF
 ENDIF
+
+IF (LERAINGG_ACTIVE) THEN
+! This is only run at the end of each precipitation accumulation period
+
+  DO JL = KIDIA, KFDIA
+    YL_RAINGG_PHYS_FW (JL) % PRECS (:) = -1.0_JPRB
+    YL_RAINGG_PHYS_TL (JL) % PRECS (:) =  0.0_JPRB
+  ENDDO
+
+! Select all accumulations ending at current time step
+  IACCL = 0
+  DO IACC = 1, NACCTOT
+    IF (KSTEP == NACCEND(IACC) .AND. &
+    &  ((KSTEP+1)*TSPHY - KACCLT(IACC)*3600._JPRB) >= 0.0_JPRB) THEN
+      IACCL = IACCL + 1
+      DO JL = KIDIA, KFDIA
+        YL_RAINGG_PHYS_FW (JL) % PRECS (IACCL) = PACCPR35(JL,IACC)
+        YL_RAINGG_PHYS_TL (JL) % PRECS (IACCL) = PACCPR3 (JL,IACC)
+      ENDDO
+    ENDIF
+  ENDDO
+
+  CALL RAINGG_OBSOP_TL (KIDIA, KFDIA, KLON, KLEV, YL_RAINGG_PHYS_FW, YL_RAINGG_PHYS_TL, YD_RAINGG_RR)
+     
+ENDIF
+
+ENDIF
+
+DEALLOCATE(ZCEN5,ZTENC5,ZCFLX5,ZSCAV5)
+DEALLOCATE(ZCEN,ZTENC,ZCFLX)
 
 !     ------------------------------------------------------------------
 

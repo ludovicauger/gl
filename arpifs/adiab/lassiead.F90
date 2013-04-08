@@ -69,16 +69,16 @@ SUBROUTINE LASSIEAD(KST,KPROF,PRCORI,PGMV,PGMVS,PGFL,&
 !     K. Yessad (Nov 2009): cleanings, remove useless calculations.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST   , ONLY : RD       ,RV
-USE YOMCT0   , ONLY : LTWOTL   ,LSPRT
-USE YOMDIM   , ONLY : NPROMA   ,NFLEVG
-USE YOMDYN   , ONLY : LIMPF    ,LDRY_ECMWF
-USE YOMGMV   , ONLY : NDIMGMV  ,NDIMGMVS ,YT0
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RD, RV
+USE YOMCT0   , ONLY : LTWOTL, LSPRT
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDYN   , ONLY : LIMPF, LDRY_ECMWF
+USE YOMGMV   , ONLY : NDIMGMV, NDIMGMVS, YT0
 USE YOMGMV5  , ONLY : YT5
-USE YOM_YGFL , ONLY : YGFL     ,YQ
+USE YOM_YGFL , ONLY : YGFL, YQ
 
 !     ------------------------------------------------------------------
 

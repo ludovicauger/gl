@@ -169,7 +169,7 @@ REAL(KIND=JPRB) :: ZCPLNTT, ZCWS, ZDELTA, ZDF, ZDLEW, ZDLSTT,&
  & ZTIN, ZTMAX, ZTMIN  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcttrm.h"
+#include "fcttrm.func.h"
 
 !*
 !     ------------------------------------------------------------------

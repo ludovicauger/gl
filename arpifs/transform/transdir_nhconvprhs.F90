@@ -39,11 +39,11 @@ SUBROUTINE TRANSDIR_NHCONVPRHS(PSPD,PSP)
 ! End Modifications
 !------------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMDIM   , ONLY : NFLSUR   ,NFLEVG
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMV  , ONLY : NFLSUR, NFLEVG
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMSP    , ONLY : SPSPD    ,SPSP
+USE YOMSP    , ONLY : SPSPD, SPSP
 
 !------------------------------------------------------------------------------
 

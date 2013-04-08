@@ -19,7 +19,7 @@ program TestAMD_Met_MDS
                               Print_AMD_Met_MDS, Delete_AMD_Met_MDS,&
                               GetByteSize_Met_Layer, &
                               GetByteSize_AMD_Met_MDS
-  USE EE_CFI_Datatypes, only: IntAs, IntAl, IntAus
+!  USE EE_CFI_Datatypes, only: IntAs, IntAl, IntAus
   USE ErrorHandler, only: no_error  
   !  #]
   !  #[ variables

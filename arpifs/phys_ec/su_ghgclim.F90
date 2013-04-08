@@ -96,7 +96,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE2
 LOGICAL :: LHOOK_SAVE=.false.
 
 #include "abor1.intfb.h"
-#include "fcttim.h"
+#include "fcttim.func.h"
 #include "su_co2clim.intfb.h"      
 #include "su_ch4clim.intfb.h"     
 #include "su_n2oclim.intfb.h"     

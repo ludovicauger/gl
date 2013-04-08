@@ -65,13 +65,12 @@ SUBROUTINE SIVDERI(KNLON,KTYP,&
 !   Original : Nov 2007
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMDYN   , ONLY : SILNPR
-USE YOMGEM   , ONLY : YRVETA
+USE YOMVERT  , ONLY : YRVETA
 USE YOMCVER  , ONLY : LVERTFE
 
 !     ------------------------------------------------------------------

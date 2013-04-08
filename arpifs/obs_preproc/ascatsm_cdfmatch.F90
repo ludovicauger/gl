@@ -46,8 +46,8 @@ INTEGER(KIND=JPIM)             :: JALL, II, JJ, ISM, ITSM, IND
 REAL(KIND=JPRB)                :: ZOBS_LAT, ZOBS_LON
 REAL(KIND=JPRB)                :: ZHOOK_HANDLE
 
-#include "fcobs.h"
-#include "stmfun_ifs.h"
+#include "fcobs.func.h"
+#include "stmfun_ifs.func.h"
 #include "openmp_obs.h"
 
 !     ------------------------------------------------------------------

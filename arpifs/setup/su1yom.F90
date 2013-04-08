@@ -50,6 +50,7 @@ SUBROUTINE SU1YOM
 !      A. Alias : 07-Aug-2009 N1SFXHIS added
 !      K. Yessad (Jan 2010): remove useless variables.
 !        R. El Khatib  09-Aug-2011 LWRSPEC
+!      M. Fisher 15-Feb-2013 Introduce CVA_STRUCT
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -63,6 +64,7 @@ USE YOMCT1   , ONLY : N1POS, N1HIS, N1GDI, N1SDI, N1DHP, N1ISP, N1RES, N1XFU, &
 USE YOMSP    , ONLY : SPA3, SPA2, SPA1, SPOR
 USE YOMLDDH  , ONLY : LSDDH, LHDPR, LHDEFG, LHDEFZ, LHDEFD
 USE YOM_YGFL , ONLY : YGFL
+USE YOMCVA   , ONLY : CVA_STRUCT
 
 !     ------------------------------------------------------------------
 
@@ -75,7 +77,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "namct1.h"
+#include "namct1.nam.h"
 
 !     ------------------------------------------------------------------
 
@@ -109,7 +111,8 @@ IF (ANY(SPREAD(ICONF,1,5) == (/1,4,5,6,8/))) THEN
         WRITE(NULOUT,*) ' SU1YOM: SUINIF(0) called '
         CALL FLUSH(NULOUT)
       ENDIF
-      CALL SUVAZX
+      ALLOCATE(CVA_STRUCT)
+      CALL SUVAZX (CVA_STRUCT)
       IF (NPRINTLEV >=2) THEN
         WRITE(NULOUT,*) ' SU1YOM: SUVAZX (case .NOT.LSIMOB) called '
         CALL FLUSH(NULOUT)
@@ -121,11 +124,13 @@ IF (ANY(SPREAD(ICONF,1,5) == (/1,4,5,6,8/))) THEN
         WRITE(NULOUT,*) ' SU1YOM: SUINIF(1) called '
         CALL FLUSH(NULOUT)
       ENDIF
-      CALL SUVAZX
+      ALLOCATE(CVA_STRUCT)
+      CALL SUVAZX (CVA_STRUCT)
     ENDIF
 
   ELSE
-    CALL SUVAZX
+    ALLOCATE(CVA_STRUCT)
+    CALL SUVAZX (CVA_STRUCT)
     IF (NPRINTLEV >=2) THEN
       WRITE(NULOUT,*) ' SU1YOM: SUVAZX (case LSIMOB) called '
       CALL FLUSH(NULOUT)

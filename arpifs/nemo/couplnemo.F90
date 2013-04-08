@@ -32,6 +32,7 @@ SUBROUTINE COUPLNEMO(KSTEP)
 !
 !     Modifications.
 !     --------------
+!       S. Keeley + K. Mogensen Januar 2012 update to support LIM2.
 !
 !     -----------------------------------------------------------
    
@@ -40,11 +41,15 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE MPL_DATA_MODULE, ONLY : MPL_COMM
 USE YOMCT0   , ONLY : NPROC, NFRCO
-USE YOMMP    , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC
 USE YOMDYN   , ONLY : TSTEP
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMGCO   , ONLY : STRSU, STRSV, FCHAS, FRSOS, FHUMS
-USE YOMMCC   , ONLY : LNEMOFLUXNC
+USE YOMMCC   , ONLY : LNEMOFLUXNC, LMCCDYNSEAICE, &
+  & TAUX_OCE, TAUY_OCE, TAUX_ICE, TAUY_ICE, &
+  & QS___OCE, QS___ICE, QNS__OCE, QNS__ICE, DQDT_ICE, &
+  & EVAP_TOT, EVAP_ICE, PRCP_LIQ, PRCP_SOL, &
+  & RUNOFF, OCERUNOFF
 ! NEMO time step control
 USE YOMNEMO  , ONLY : NEMOCSTEP, NEMONSTEP
 
@@ -72,23 +77,78 @@ IF (LHOOK) CALL DR_HOOK('COUPLNEMO',0,ZHOOK_HANDLE)
 
 ! Normalize the data
 
-ZFACT=1.0_JPRB/(NFRCO*TSTEP)
-DO JL=1,NGPTOT
-   ZFRSOS(JL)=FRSOS(JL,1)*ZFACT
-   ZFCHAS(JL)=FCHAS(JL,1)*ZFACT
-   ZSTRSU(JL)=STRSU(JL)*ZFACT
-   ZSTRSV(JL)=STRSV(JL)*ZFACT
-   ZFHUMS(JL)=FHUMS(JL,1)*ZFACT
-ENDDO
+IF (LMCCDYNSEAICE) THEN
 
-! Update fluxes in the NEMO interface
+   ZFACT=1.0_JPRB/NFRCO
+   ! East-west stress ocean
+   TAUX_OCE(:)=TAUX_OCE(:)*ZFACT
+   ! North-south stress ocean
+   TAUY_OCE(:)=TAUY_OCE(:)*ZFACT
+   ! East-west stress ice
+   TAUX_ICE(:)=TAUX_ICE(:)*ZFACT
+   ! North-south stress ice
+   TAUY_ICE(:)=TAUY_ICE(:)*ZFACT
+   ! Net downward surface solar radiation over ocean
+   QS___OCE(:)=QS___OCE(:)*ZFACT
+   ! Net downward surface solar radiation over sea-ice
+   QS___ICE(:)=QS___ICE(:)*ZFACT
+   ! Net downward surface non-solar heat flux over ocean
+   QNS__OCE(:)=QNS__OCE(:)*ZFACT
+   ! Net downward surface non-solar radiation over sea-ice 
+   QNS__ICE(:)=QNS__ICE(:)*ZFACT
+   ! Liquid precip (rain)
+   PRCP_LIQ(:)=PRCP_LIQ(:)*ZFACT
+   ! Solid precip (snow)
+   PRCP_SOL(:)=PRCP_SOL(:)*ZFACT
+   ! Total evaporation
+   EVAP_TOT(:)=EVAP_TOT(:)*ZFACT
+   ! Ice evaporation (sublimation)
+   EVAP_ICE(:)=EVAP_ICE(:)*ZFACT
+   ! Non-solar heat flux derivative (dQ/dT) over ice
+   DQDT_ICE(:)=DQDT_ICE(:)*ZFACT
+   ! Something to look at later!!!
+   ! CALL RUNOFF_TO_OCEAN(RUNOFF,OCERUNOFF)
+   ! RUNOFF(:)=RUNOFF(:)*ZFACT
+   ! OCERUNOFF(:)=OCERUNOFF(:)*ZFACT
+   RUNOFF(:)=0.0_JPRB
+   OCERUNOFF(:)=0.0_JPRB
+
+   ! Update fluxes in the NEMO interface
 
 #ifdef WITH_NEMO
-CALL NEMOGCMCOUP_UPDATE( MYPROC-1, NPROC, MPL_COMM, NGPTOT, &
-   &                     ZSTRSU, ZSTRSV, ZFRSOS, ZFCHAS, ZFHUMS, &
-   &                     KSTEP+1, LNEMOFLUXNC )
+   CALL NEMOGCMCOUP_LIM2_UPDATE( MYPROC-1, NPROC, MPL_COMM, NGPTOT, &
+      &                          TAUX_OCE, TAUY_OCE, TAUX_ICE, TAUY_ICE, &
+      &                          QS___OCE, QS___ICE, QNS__OCE, &
+      &                          QNS__ICE, DQDT_ICE, & 
+      &                          EVAP_TOT, EVAP_ICE, PRCP_LIQ, PRCP_SOL, &
+      &                          RUNOFF, OCERUNOFF, &
+      &                          KSTEP, LNEMOFLUXNC )
+#else
+   CALL ABOR1('COUPLNEMO: COMPILED WITHOUT WITH_NEMO')
 #endif
 
+ELSE
+
+  ZFACT=1.0_JPRB/(NFRCO*TSTEP)
+  DO JL=1,NGPTOT
+     ZFRSOS(JL)=FRSOS(JL,1)*ZFACT
+     ZFCHAS(JL)=FCHAS(JL,1)*ZFACT
+     ZSTRSU(JL)=STRSU(JL)*ZFACT
+     ZSTRSV(JL)=STRSV(JL)*ZFACT
+     ZFHUMS(JL)=FHUMS(JL,1)*ZFACT
+  ENDDO
+
+  ! Update fluxes in the NEMO interface
+
+#ifdef WITH_NEMO
+  CALL NEMOGCMCOUP_UPDATE( MYPROC-1, NPROC, MPL_COMM, NGPTOT, &
+     &                     ZSTRSU, ZSTRSV, ZFRSOS, ZFCHAS, ZFHUMS, &
+     &                     KSTEP, LNEMOFLUXNC )
+#else
+CALL ABOR1('COUPLNEMO: COMPILED WITHOUT WITH_NEMO')
+#endif
+
+ENDIF
 
 ! Run the NEMO model for NEMONSTEP time steps
 
@@ -96,14 +156,11 @@ DO JSTPNEMO=NEMOCSTEP,NEMOCSTEP+NEMONSTEP-1
 
    WRITE(NULOUT,*)'CALLING NEMO FOR STEP : ', JSTPNEMO
 
-   ! Update NEMO fluxes
-#ifdef WITH_NEMO
-   CALL NEMOGCMCOUP_PUT( JSTPNEMO )
-#endif
-
    ! Advance the NEMO model 1 time step
 #ifdef WITH_NEMO
    CALL NEMOGCMCOUP_STEP( JSTPNEMO, IDATE, ITIME )
+#else
+  CALL ABOR1('COUPLNEMO: COMPILED WITHOUT WITH_NEMO')
 #endif
 
 ENDDO

@@ -26,6 +26,7 @@ module RayleighBrillouinProcessing
   ! 12-Mar-2008 J. de Kloe adapted to changed interface of DirectBinaryIO
   ! 28-Sep-2009 D. Tan     Internal reference pulse inversion
   ! 07-Jul-2011 J. de Kloe remove workarounds to read old L1B file versions
+  ! 31-Jan-2013 M. Rennie  Add upper/lower RR thresholds
   !
   !  #]
   !  #[ modules used
@@ -61,7 +62,8 @@ module RayleighBrillouinProcessing
 !  integer, save :: nfreq,nP,nT,nfr,nRR,nfd
 
   !  define what the valid range is for the RRmes input
-  real(r8_), parameter ::  RRmes_threshold = 0.5_r8_
+  real(r8_), parameter ::  RRmes_threshold_min = -0.4_r8_
+  real(r8_), parameter ::  RRmes_threshold_max = 0.6_r8_
   
   !  #]
 contains

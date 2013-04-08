@@ -39,14 +39,14 @@ include ../DirectBinaryIO/Objects.txt
 include ../KVT_module/Objects.txt
 
 # Definition of the objects for the odb2 module
-include ../external/Objects_odb2.txt
+include ../ODB2_file_handling/Objects_odb2.txt
 
 # include the dependency to the needed modules 
 # in the compiler options using the MY* variables
 
 # needed to create ODB-2 files, ECMWF local settings, make sure up-to-date
-ODBFLAGS1  = -I/usr/local/lib/metaps/lib/odalib/0.9.16/include
-ODBFLAGS2  = -L/usr/local/lib/metaps/lib/odalib/0.9.16/lib -lEc -lOdb -lOdb_fortran
+ODBFLAGS1  = -I/usr/local/lib/metaps/lib/odalib/current/include
+ODBFLAGS2  = -L/usr/local/lib/metaps/lib/odalib/current/lib -lEc -lOdb -lOdb_fortran
 
 ODBFLAGS  = $(ODBFLAGS1) \
             $(ODBFLAGS2)
@@ -58,7 +58,7 @@ MYF90FLAGS  = $(ODBFLAGS) \
               $(MODINCFLAG)$(DEP_L2BC_FILE_HANDLING) \
               $(MODINCFLAG)$(DEP_DIRECTBINARYIO) \
               $(MODINCFLAG)$(DEP_KVT_MODULE) \
-              $(MODINCFLAG)$(DEP_EXTERNAL)
+              $(MODINCFLAG)$(DEP_ODB2_FILE_HANDLING)
 
 MYLINKFLAGS = $(MYF90FLAGS)
 
@@ -72,7 +72,7 @@ OBJECTS1 = $(OBJECTS_SUPPORT) \
            $(OBJECTS_L2BC_FILE_HANDLING) \
            $(OBJECTS_DIRECTBINARYIO) \
            $(OBJECTS_KVT_MODULE) \
-           $(OBJECTS_EXTERNAL)
+           $(OBJECTS_ODB2_FILE_HANDLING)
 #           append_l2c.o
 
 # make the main program when make is used without options

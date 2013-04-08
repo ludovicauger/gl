@@ -78,12 +78,14 @@ SUBROUTINE VPOS(KST,KEND,KSTGLO,KGFL,KGMV,KGMVS,CDCONF,YDIN_GFL,YDGFL,YDIN_GMV, 
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMCT0   , ONLY : LFPART2  ,LNHDYN
 USE YOMDYNA  , ONLY : LRWSDLR
 USE YOMSTADLR, ONLY : RCORPDH  ,RCORPDF
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMVC  ,NPROMDLR, NPPM
+USE YOMDIM   , ONLY : NPROMA   ,NPROMVC  ,NPROMDLR
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMF  , ONLY : NPPM
 USE YOMFPDIM , ONLY : NFPGT1   ,NFPAUXB
 USE YOMPHY   , ONLY : LMPHYS
 USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,&
@@ -91,7 +93,7 @@ USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,&
  & RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
  & RGAMS    ,RALPD    ,RBETD    ,RGAMD    ,RG
 USE YOMSTA   , ONLY : RDTDZ1   ,NLEXTRAP
-USE YOMGEM   , ONLY : YRVAB
+USE YOMVERT  , ONLY : YRVAB
 USE YOMXFUB  , ONLY : XFUBUF
 USE YOMXFU   , ONLY : NFDXFU
 USE PTRXFU   , ONLY : MXRHCLS   ,MXTCLS  ,MXUCLS   ,MXVCLS, MXQCLS
@@ -155,7 +157,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "phymfpos.intfb.h"
 #include "pos.intfb.h"
 #include "sc2rdg.intfb.h"
-#include "fcttrm.h"
+#include "fcttrm.func.h"
 
 !     ------------------------------------------------------------------
 

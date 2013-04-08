@@ -99,10 +99,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "fcttrm.h"
-#include "fcttrmad.h"
-#include "fcttre.h"
-#include "fcttread.h"
+#include "fcttrm.func.h"
+#include "fcttrmad.func.h"
+#include "fcttre.func.h"
+#include "fcttread.func.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GPRHAD',0,ZHOOK_HANDLE)

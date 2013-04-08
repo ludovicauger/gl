@@ -10,7 +10,8 @@ program TestL2B_Mie_MDS
   !   15-Nov-2011 J. de Kloe explicitely set N_Meas_in_group
   !   09-Feb-2012 J. de Kloe adapt to rewrite of l2b_mie_mds
   !   21-Feb-2012 J. de Kloe remove pointer handling
-  !   
+  !   02-Nov-2012 J. de Kloe remove unused use imports
+  !
   !  #]   
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -26,10 +27,10 @@ program TestL2B_Mie_MDS
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, &
        Close_DirectBinaryIO_module, &
        OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian
-  USE EE_CFI_Datatypes, only: IntAus, IntAs, IntAul, IntAuc
+  USE EE_CFI_Datatypes, only: IntAs, IntAul, IntAuc ! IntAus
   USE Logging, only: catch_error
-  USE ErrorHandler, only: no_error, error_deleting_file
-  USE numerics, only: r8_
+  USE ErrorHandler, only: no_error !, error_deleting_file
+!  USE numerics, only: r8_
   USE c_support, only: get_filesize, remove_file
   !  #]
   !  #[ variables

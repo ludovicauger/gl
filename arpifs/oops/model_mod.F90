@@ -29,15 +29,11 @@ end type model
 contains
 ! ------------------------------------------------------------------------------
 
-subroutine model_create(self, vars, tlvars)
+subroutine model_create(self)
 use variables_mod
 implicit none
 type(model), intent(inout) :: self
-type(variables), intent(inout) :: vars
-type(variables), intent(inout) :: tlvars
 self%nnn = 1
-call variables_create(vars)
-call variables_create(tlvars)
 end subroutine model_create
 
 ! ------------------------------------------------------------------------------

@@ -50,6 +50,7 @@ SUBROUTINE FGCHK(KOBS,KBODY,KGRP)
 !     31-07-09 V. Guidard - bugfix on fg-err for IASI
 !     06-08-10 P. Lopez - BgQC for ground-based radar surface rain rates (ECMWF)
 !     23-09-11 R. Dragani - More strict FG check for O3 using a max FGdep of 30DU 
+!     14-01-13 A. Inness  - Introduce CHEM fields to replace GRG
 !     05-02-13 P.Marguinaud - Move allocation of ZFGERR in fgchk_setup.F90
 !     -------------------------------------------------------------------------
 
@@ -63,13 +64,13 @@ USE YOMVNMB  , ONLY : NVNUMB
 USE YOMNMEV  , ONLY : ND1EVENT
 USE YOMCOSJO , ONLY : RBGQC, RBGQC_RAD1C, NVAR_T, NVAR_Z, &
  & NVAR_PS, NVAR_DZ, NVAR_Q, NVAR_H, &
- & NVAR_RAD, NVAR_PWC ,NVAR_TO3, NVAR_APD, NVAR_RO, NVAR_AOD, NVAR_LRA, NVAR_GRG, &
+ & NVAR_RAD, NVAR_PWC ,NVAR_TO3, NVAR_APD, NVAR_RO, NVAR_AOD, NVAR_LRA, NVAR_CHEM, &
  & NVAR_GHG,NVAR_COD, NVAR_RAO, NVAR_RFA, NVAR_ODA, NVAR_RFL, NVAR_DOW,  NVAR_LRR, &
- & NVAR_HLS, NVAR_LBS, NHLSFGOPT, ZHLSFGOPT, &
+ & NVAR_HLS, NVAR_LBS, NHLSFGOPT, ZHLSFGOPT, NVAR_GRG,&
  & LHUBERBGQC, & 
  & RHUBERBGQC_SONDEGOOD, RHUBERBGQC_SONDEOK, RHUBERBGQC
 USE YOMDB
-USE YOM_YGFL , ONLY : JPGRG
+USE YOM_YGFL , ONLY : JPCHEM_ASSIM,NCHEM_ASSIM,JPGRG
 USE YOMCMBDY , ONLY : NCMAGFOC, NCMAGFBP
 USE YOMSCREE , ONLY : NDFLMX, NDFLMN, NFLLIM
 USE YOMFGCHK, ONLY : ZFGERR
@@ -85,7 +86,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KGRP
 !     -------------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: ICDTYP,ICMVNM,IFLAG,IOBTYP,IVAR,IVCO,ISENSOR,ICHAN,ICMFLG
-INTEGER(KIND=JPIM) :: JFLAG,JGRG,IOBT,ICDT,IHULEV,ISONDETYPE
+INTEGER(KIND=JPIM) :: JFLAG,JCHEM,IOBT,ICDT,IHULEV,ISONDETYPE,JGRG
 
 REAL(KIND=JPRB) :: Z, ZDEP, ZFAC, ZFG, ZFGE, ZFOE, ZLEFT, &
  & ZPPP, ZRHSIDE, ZRIGHT 
@@ -96,7 +97,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -------------------------------------------------------------------------
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "cmoctmap.intfb.h"
 #include "openmp_obs.h"
@@ -179,7 +180,17 @@ IF(ICMVNM == NVNUMB(74)) THEN
    ROBODY(KBODY,MDBFGE) = ZFGE
 ENDIF
 
-!           2.2.8   FOR GRG variables set fg-error = 0.2*fgvalue
+!           2.2.8   FOR CHEM variables set fg-error = 0.2*fgvalue
+IF(NCHEM_ASSIM>0) THEN
+  DO JCHEM=1,JPCHEM_ASSIM
+    IF(ICMVNM == NVNUMB(79+JCHEM)) THEN
+      ZFGE = 0.2_JPRB*ZFG            ! FIRST GUESS ERROR
+  !    IF(ICMVNM == NVNUMB(82)) ZFGE=0.10_JPRB*ZFG  !CO test
+      ROBODY(KBODY,MDBFGE) = ZFGE
+    ENDIF
+  ENDDO
+ENDIF
+
 DO JGRG=1,JPGRG
   IF(ICMVNM == NVNUMB(79+JGRG)) THEN
     ZFGE = 0.2_JPRB*ZFG            ! FIRST GUESS ERROR
@@ -187,7 +198,6 @@ DO JGRG=1,JPGRG
     ROBODY(KBODY,MDBFGE) = ZFGE
   ENDIF
 ENDDO
-
 !           2.2.8   For reo3 GHG set fg-error = 0.50*ZFG
 IF(ICMVNM == NVNUMB(94)) THEN
   ZFGE = 0.02_JPRB*ZFG            ! CO2 FIRST GUESS ERROR
@@ -333,23 +343,43 @@ FLAG_LOOP: DO JFLAG = 1, 3
 
 !              3.2.14   GRG1: NO2
   ELSEIF(ICMVNM == NVNUMB(80)) THEN
-    IVAR=NVAR_GRG(1)
+    IF(NCHEM_ASSIM>0 ) THEN
+      IVAR=NVAR_CHEM(1)
+    ELSE
+      IVAR=NVAR_GRG(1)
+    ENDIF
 
 !              3.2.15   GRG2: SO2
   ELSEIF(ICMVNM == NVNUMB(81)) THEN
-    IVAR=NVAR_GRG(2)
+    IF(NCHEM_ASSIM>0 ) THEN
+      IVAR=NVAR_CHEM(2)
+    ELSE
+      IVAR=NVAR_GRG(2)
+    ENDIF
 
 !              3.2.16   GRG3: CO
   ELSEIF(ICMVNM == NVNUMB(82)) THEN
-    IVAR=NVAR_GRG(3)
+    IF(NCHEM_ASSIM>0 ) THEN
+      IVAR=NVAR_CHEM(3)
+    ELSE
+      IVAR=NVAR_GRG(3)
+    ENDIF
 
-!              3.2.17   GRG4: HCHO
+!              3.2.17   GRG4: CH2O/For
   ELSEIF(ICMVNM == NVNUMB(83)) THEN
-    IVAR=NVAR_GRG(4)
+    IF(NCHEM_ASSIM>0 ) THEN
+      IVAR=NVAR_CHEM(4)
+    ELSE
+      IVAR=NVAR_GRG(4)
+    ENDIF
 
-!              3.2.18   GRG5: GO3   
+!              3.2.18   GRG5: O3/GO3   
   ELSEIF(ICMVNM == NVNUMB(84)) THEN
-    IVAR=NVAR_GRG(5)
+    IF(NCHEM_ASSIM>0 ) THEN
+      IVAR=NVAR_CHEM(5)
+    ELSE
+      IVAR=NVAR_GRG(5)
+    ENDIF
 ! Rossana: Modify ZFAC (initially =1) so that O3 obs that give 
 !          FG departures larger than 30DU are screened out!
     ZFAC = (0.000642_JPRB * 0.000642_JPRB)/(ZRIGHT*RBGQC(IVAR,IOBTYP,JFLAG))  ! about 30 DU

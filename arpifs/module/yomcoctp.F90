@@ -19,6 +19,7 @@ MODULE YOMCOCTP
 !ODB SET $RADAR = 13
 !ODB SET $GBRAD = 14
 !ODB SET $LIDAR = 15
+!ODB SET $RAINGG = XXX???
 !ODB SET $BG = 1
 !ODB SET $ADJ = 2
 
@@ -48,6 +49,7 @@ PUBLIC SUCOCTP
 !       08/06/2011   S. Abdalla             New code types for Radar Altimeter
 !       22/09/2011   Antje Inness New code type for in-situ atmospheric compositon data
 !      03-Jan-2012   A. Geer   New obstype for all-sky satellite  radiances
+!      22-Aug-2012   P. Lopez  New obstype for rain gauge data
 
 !     CMA OBS./CODE TYPES
 
@@ -250,6 +252,9 @@ PUBLIC SUCOCTP
 !     NLIDARCT      I      NO. LIDAR OBSERVATION CODE TYPES
 !     NDWLPCD       I      DOPPLER WIND LIDAR CODE TYPE
 !     NDWLPCDSQ     I      DOPPLER WIND LIDAR CODE TYPE SQ. NO.
+!     NRAINGG       I      RAIN GAUGE DATA
+!     NRAINGGSQ     I      RAIN GAUGE DATA SQ. NO
+!     NRAINGGCT     I      NO. OF RAIN GAUGE DATA CODE TYPES (ECMWF)
 
 
 INTEGER(KIND=JPIM), PARAMETER :: NOOBST   =  JPMXOTP
@@ -442,6 +447,9 @@ INTEGER(KIND=JPIM), PARAMETER :: NLIDARSQ =  15
 INTEGER(KIND=JPIM), PARAMETER :: NLIDARCT =   1
 INTEGER(KIND=JPIM), PARAMETER :: NDWLPCD  = 187
 INTEGER(KIND=JPIM), PARAMETER :: NDWLPCDSQ =  1
+INTEGER(KIND=JPIM), PARAMETER :: NRAINGG  =  17
+INTEGER(KIND=JPIM), PARAMETER :: NRAINGGSQ=  17
+INTEGER(KIND=JPIM), PARAMETER :: NRAINGGCT=   1
 
 INTEGER(KIND=JPIM), PARAMETER :: NMBPLT   = 132
 
@@ -983,6 +991,12 @@ CCMOOTP(NALLSKY)='All-sky satellite radiances     '
 
 MSQBYCTP(NSSMI)=NSSMISQ
 CCMOCTP(NSSMI)='SSMI or TRMM Report             '
+
+!*          1.17   RAIN GAUGE DATA (ECMWF)
+
+MNOCTP(NRAINGG)=NRAINGGCT
+CCMOOTP(NRAINGG)='Rain gauge data                 '
+
 !*
 !-----------------------------------------------------------------------
 

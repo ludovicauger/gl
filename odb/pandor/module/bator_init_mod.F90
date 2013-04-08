@@ -84,7 +84,7 @@ SUBROUTINE bator_initloc
   REAL(KIND=JPRB)     :: ZHOOK_HANDLE
   INTEGER(KIND=JPIM)  :: xx, iretalloc
 
-#include "bator_namelist.h"
+#include "bator_namelist.nam.h"
 
 !#include "posnam.intfb.h"
 #include "sucmad1.intfb.h"

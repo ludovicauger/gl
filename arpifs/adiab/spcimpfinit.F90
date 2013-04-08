@@ -36,12 +36,12 @@ SUBROUTINE SPCIMPFINIT(KM,KSTA,KEND,PSPVOR,PSPAUX)
 !        K. Yessad (Feb 2012): test on LLDOSI in the caller; simplifications.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVL   ,NSMAX
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NSMAX
+USE YOMDIMV  , ONLY : NFLEVL
 USE YOMCST   , ONLY : ROMEGA
-USE YOMDYN   , ONLY : TDT      ,RBTS2
+USE YOMDYN   , ONLY : TDT, RBTS2
 
 !     ------------------------------------------------------------------
 

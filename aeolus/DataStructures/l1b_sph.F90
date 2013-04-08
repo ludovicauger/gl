@@ -55,6 +55,7 @@ module L1B_SPH
   !                           verification checks on the KVT formatting
   ! 03-Nov-2011  J. de Kloe   remove workarounds
   ! 16-Feb-2012  J. de kloe   simplify Get_ByteSize* functions
+  ! 27-Nov-2012  J. de Kloe   remove no longer needed init_KVT_module routine
   !
   !  #] 
   !  #[ Modules used
@@ -78,7 +79,7 @@ module L1B_SPH
   ! support modules
   USE LunManager, only: fileunit_stdout
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
-  USE KVT_module, only: max_str_len, Init_KVT_module, &
+  USE KVT_module, only: max_str_len, &
                         read_kvt_string, read_spare_kvt_string, &
                         Compare_XML_to_KVT_item_Repl, write_kvt_string, &
                         write_spare_kvt_string

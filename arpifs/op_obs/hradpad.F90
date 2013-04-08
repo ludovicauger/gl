@@ -61,7 +61,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LECMWF
 USE GOM_MOD  , ONLY : TYPE_GOM, GOM_IS_INTERPOLATED, GID
 USE YOMDIMO  , ONLY : NPNAV
-USE YOMDIM   , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMSATS  , ONLY : RADPRE, SATGRP_TABLE, TOVSCVX
 USE SATS_MIX , ONLY : NLSAT
@@ -117,7 +117,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "extrapad.intfb.h"
 #include "pppmerad.intfb.h"
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 

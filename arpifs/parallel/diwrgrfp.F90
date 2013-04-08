@@ -60,12 +60,11 @@ SUBROUTINE DIWRGRFP(KTAGFP,KNFG,KDIMGP,KGPL,KGPLX,KNFL, &
 !      P.Marguinaud:26-Apr-2012: Add extra argument KHDRS (IO server header size)
 !     -------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMMP    , ONLY : MYPROC    ,NPRCIDS
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMMP0   , ONLY : MYPROC, NPRCIDS
 USE YOMCT0   , ONLY : NPROC
-USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV
+USE MPL_MODULE,ONLY : MPL_SEND, MPL_RECV
 
 !     -------------------------------------------------------------------------
 

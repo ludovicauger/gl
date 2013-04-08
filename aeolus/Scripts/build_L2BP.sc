@@ -14,6 +14,7 @@
 # 3. dir in which the ee_cfi_software can be found
 # 4. dir in which the libxml2 library can be found
 # 5. full path and filename of the binary datapack
+# 6. full path and filename of the installtest datapack
 #
 # all path names should be given as full paths, not relative
 #
@@ -32,7 +33,7 @@
 
 # Example:
 # $SOURCEDIR/Scripts/build_L2BP.sc \
-#        $SOURCEDIR $INSTALDIR $EECFIDIR $EE_XML_DIR $DATAPACKFILE
+#        $SOURCEDIR $INSTALDIR $EECFIDIR $EE_XML_DIR $DATAPACKFILE $INSTALLTESTFILE
 # 
 # or with variables expanded:
 # ./Scripts/build_L2BP.sc 
@@ -40,7 +41,8 @@
 #   /nobackup/users/kloedej/temp_ectrans/dat_CY30R1_solstice/install/ \
 #   /nobackup/users/kloedej/versiebeheer/adm/L2B_processor/ee_cfi_software_4.2/ \
 #   /nobackup/users/kloedej/versiebeheer/adm/L2B_processor/ee_cfi_software_4.2/aux_tools/libxml \
-#   /nobackup/users/kloedej/temp_ectrans/L2BP_Release1.50_datapack_20110316.tar.gz
+#   /nobackup/users/kloedej/temp_ectrans/L2BP_Release_2_00_datapack_20121031.tar.gz \
+#   /nobackup/users/kloedej/temp_ectrans/L2BP_Release_2_00_installtest_20121031.tar.gz
 #
 # This call may ofcourse be stored in a little script for convenience of the usr,
 # for an example, see the file:   ./Scripts/build_L2BP.KNMI.sc
@@ -56,6 +58,7 @@
 # 3. set to "dontuse"
 # 4. set to "dontuse"
 # 5. full path and filename of the binary datapack
+# 6. full path and filename of the installtest datapack
 #
 ##############################################################################
 # Author:  J. de Kloe
@@ -109,6 +112,7 @@
 # J. de Kloe   16-Nov-2011 change L1B filenames to the ones in the new datapack
 # J. de Kloe   11-Apr-2012 moved install functionality to a separate script
 # J. de Kloe   04-May-2012 move 2 use_ scripts to the Scripts dir
+# J. de Kloe   06-Nov-2012 add handling for the installtest datapack
 #
 ##############################################################################
 
@@ -119,26 +123,28 @@ touch Scripts/running_build_script
 # 1.  inspect the given commandline inputs
 ##############################################################################
 
-set SOURCE_DIR  = $1
-set INSTALL_DIR = $2
-set EECFI_DIR   = $3
-set EE_XML_DIR  = $4
-set DATAPACK    = $5
-set N_ARGS      = $#argv
+set SOURCE_DIR      = $1
+set INSTALL_DIR     = $2
+set EECFI_DIR       = $3
+set EE_XML_DIR      = $4
+set DATAPACK        = $5
+set INSTALLTESTPACK = $6
+set N_ARGS          = $#argv
 
-#echo "arg(1) = SOURCE_DIR  = "${SOURCE_DIR}
-#echo "arg(2) = INSTALL_DIR = "${INSTALL_DIR}
-#echo "arg(3) = EECFI_DIR   = "${EECFI_DIR}
-#echo "arg(4) = EE_XML_DIR  = "${EE_XML_DIR}
-#echo "arg(5) = DATAPACK    = "${DATAPACK}
+#echo "arg(1) = SOURCE_DIR      = "${SOURCE_DIR}
+#echo "arg(2) = INSTALL_DIR     = "${INSTALL_DIR}
+#echo "arg(3) = EECFI_DIR       = "${EECFI_DIR}
+#echo "arg(4) = EE_XML_DIR      = "${EE_XML_DIR}
+#echo "arg(5) = DATAPACK        = "${DATAPACK}
+#echo "arg(6) = INSTALLTESTPACK = "${INSTALLTESTPACK}
 #echo "nargs  = "${N_ARGS}
 
 ##############################################################################
 # 1a. check if the nr. of parameters is correct
 ##############################################################################
 
-if ( "${N_ARGS}" != "5" ) then
-  echo "ERROR: nr. of arguments differs from the expected 5 \!\!\!"
+if ( "${N_ARGS}" != "6" ) then
+  echo "ERROR: nr. of arguments differs from the expected 6 \!\!\!"
   goto usage
 endif
 
@@ -307,7 +313,24 @@ endif
 set DATAPACK_WO_PATH = ${DATAPACK:t}
 ln -fs ${DATAPACK} ${SOURCE_DIR}/${DATAPACK_WO_PATH}
 
-echo "datapack ok"
+echo "binary datapack ok"
+
+##############################################################################
+# 1g. check if the binary datapack can be found
+##############################################################################
+
+if (!(-e ${INSTALLTESTPACK})) then
+  echo "ERROR: cannot acces the given installtest datapack file ..."
+  echo "the file does not exists or is not accessible ..."
+  goto usage
+endif
+
+# ok, all the installtest datapack is there, so make the symbolic link for our own use
+# use the -f option to force overwriting any old links that might exist
+set INSTALLTESTPACK_WO_PATH = ${INSTALLTESTPACK:t}
+ln -fs ${INSTALLTESTPACK} ${SOURCE_DIR}/${INSTALLTESTPACK_WO_PATH}
+
+echo "installtest datapack ok"
 
 ##############################################################################
 # 2. system settings
@@ -344,24 +367,43 @@ endif
 echo "system settings ok"
 
 ##############################################################################
-# 3. install binary datapack
+# 3a. install binary datapack
 ##############################################################################
 
 # install the files from the binary datapack
 ./Scripts/install_binary_datapack.sc > /dev/null
 
 if ( $status == 0 ) then
-  echo "datapack installed"
+  echo "binary datapack installed"
 else
   # run again without redirect to /dev/null
   # to allow the user to view the error output of the script
   ./Scripts/install_binary_datapack.sc
-  echo "could not install datapack"
+  echo "could not install binary datapack"
   echo "aborting build script"
   exit 1
 endif
+
 ##############################################################################
-# 3. run the make system
+# 3b. install installtest datapack
+##############################################################################
+
+# install the files from the installtest datapack
+./Scripts/install_installtest.sc > /dev/null
+
+if ( $status == 0 ) then
+  echo "installtest datapack installed"
+else
+  # run again without redirect to /dev/null
+  # to allow the user to view the error output of the script
+  ./Scripts/install_installtest.sc
+  echo "could not install installtest datapack"
+  echo "aborting build script"
+  exit 1
+endif
+
+##############################################################################
+# 4. run the make system
 ##############################################################################
 
 \rm -f build_L2BP.log
@@ -456,9 +498,11 @@ exit
 ##############################################################################
 usage:
   echo "usage:"
-  echo "build_L2BP.sc [SOURCE_DIR] [INSTALL_DIR] [EECFI_DIR] [EE_XML_DIR] [DATAPACK]"
+  echo "build_L2BP.sc [SOURCE_DIR] [INSTALL_DIR] [EECFI_DIR] [EE_XML_DIR] \\"
+  echo "              [BINARY DATAPACK] [INSTALLTEST DATAPACK]"
   echo " or "
-  echo "build_L2BP.sc [SOURCE_DIR] [INSTALL_DIR] dontuse dontuse [DATAPACK]"
+  echo "build_L2BP.sc [SOURCE_DIR] [INSTALL_DIR] dontuse dontuse \\"
+  echo "              [BINARY DATAPACK] [INSTALLTEST DATAPACK]"
   echo ""
   echo " but you called it like this: "
   echo ""

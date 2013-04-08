@@ -12,6 +12,7 @@ CREATE VIEW ecset AS
   SELECT seqno, // seqno for debugging purposes only
          timeslot@index,
 	 obstype, codetype, instrument_type, retrtype, areatype,
+         reportype,
          trlat,
 // get abnob & mapomm for debugging purposes only
 	 abnob, mapomm,
@@ -19,5 +20,5 @@ CREATE VIEW ecset AS
          kset UPDATED,       // updated
     FROM timeslot_index, index, hdr
    WHERE ($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot)
-  ORDERBY timeslot@index, seqno
+  ORDERBY timeslot@index, reportype, seqno
 ;

@@ -58,7 +58,7 @@ LOGICAL                         :: LLCONT   ,LLJ
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
-#include "nammcuf.h"
+#include "nammcuf.nam.h"
 #include "sufpcuf.intfb.h"
 !------------------------------------------------------------------
 

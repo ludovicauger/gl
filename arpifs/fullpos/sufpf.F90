@@ -94,7 +94,7 @@ END INTERFACE
 #include "posnam.intfb.h"
 #include "updtrans.intfb.h"
 
-#include "namfpf.h"
+#include "namfpf.nam.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUFPF',0,ZHOOK_HANDLE)

@@ -9,6 +9,7 @@ program TestL2B_AMD_PCD_ADS
   !   23-Feb-2012 J. de Kloe adapted to changes in l2bc_datastructure
   !   07-Mar-2012 J. de Kloe adapted to changes in l2b_amd_pcd_ads
   !   22-Mar-2012 J. de Kloe remove some obsolete variables
+  !   02-Nov-2012 J. de Kloe remove unused use imports
   !
   !  #]
   !  #[ modules used
@@ -19,8 +20,7 @@ program TestL2B_AMD_PCD_ADS
        OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian
   USE EE_CFI_Datatypes, only: IntAus, IntAl
   ! support modules
-  USE ErrorHandler, only: no_error, error_opening_file, &
-                          error_deleting_file
+  USE ErrorHandler, only: no_error !, error_opening_file, error_deleting_file
   USE Logging, only: program_abort, catch_error
   USE c_support, only: get_filesize, remove_file
   !  #]

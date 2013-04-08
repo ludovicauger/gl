@@ -35,7 +35,7 @@ SUBROUTINE WRITEMUSC( KIDIA  , KFDIA  , KLON   ,&
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMGEM   , ONLY : YRVETA   
+USE YOMVERT  , ONLY : YRVETA   
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,RSTATI
 USE YOMPHY   , ONLY : LCONDWT  ,LSNV  ,LSOLV, LRAYFM, LECT, LECTFL, &
                    &LPROCLD,LVGSN
@@ -195,7 +195,7 @@ INTEGER(KIND=JPIM) :: JLEV,JLON,ILEV, IUSCM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ecr1d.intfb.h"
 #include "wrscmr.intfb.h"
-#include "fcttrm.h"
+#include "fcttrm.func.h"
 ! * basic dimensioning (levels, time, vertical structure functions ...)
 
 IF (LHOOK) CALL DR_HOOK('WRITEMUSC',0,ZHOOK_HANDLE)

@@ -154,7 +154,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cuadjtq.intfb.h"
 
-#include "fcttre.h"
+#include "fcttre.func.h"
 !----------------------------------------------------------------------
 
 !     1.           SET DEFAULT VALUES FOR DOWNDRAFTS

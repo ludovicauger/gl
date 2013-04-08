@@ -39,6 +39,7 @@ program Test_HLOS_Retrieval
   ! 23-Feb-2012 J. de Kloe  remove some no longer used variables
   ! 27-Feb-2012 J. de Kloe  clean-up error handlers
   ! 08-mar-2012 J. de Kloe  adapted to interface changes
+  ! 14-Nov-2012 J. de Kloe  remove unused use imports
   !
   !  #]
   !  #[ Modules used:
@@ -54,12 +55,15 @@ program Test_HLOS_Retrieval
                                Match_Mie_And_Rayleigh_Bins
 
   USE L2B_AuxPar_DataStructure, only: L2B_AuxPar_Type, &
-                               Scat_Ratio_from_L1B, Scat_Ratio_Dont_Use, &
+!                               Scat_Ratio_from_L1B, &
+                               Scat_Ratio_Dont_Use, &
                                Scat_Ratio_from_MieRayl,&
-                               PartExt_Method_Undefined, &
-                               PartExt_Method_Old, PartExt_Method_Iterative, &
-                               MolExt_Method_Undefined,&
-                               MolExt_Method_Parametrised, MolExt_Method_Proper
+!                               PartExt_Method_Undefined, &
+                               PartExt_Method_Old, &
+!                               PartExt_Method_Iterative, &
+                               MolExt_Method_Proper
+!                               MolExt_Method_Undefined,
+!                               MolExt_Method_Parametrised, 
   USE Classification, only: InitClassification, &
                             Classify_Mie_Meas_No_Clouds, &
                             Classify_Rayl_Meas_No_Clouds, &
@@ -73,19 +77,19 @@ program Test_HLOS_Retrieval
   USE L1B_DataStructure, only: L1B_BRC_DataType, &
                                Init_L1B_BRC_DataStructure, &
                                Delete_L1B_BRC_DataStructure
-  USE L2B_Meas_PCD_ADS, only: L1B_Mie_Bin_OK, L1B_Rayl_Bin_OK
+!  USE L2B_Meas_PCD_ADS, only: L1B_Mie_Bin_OK, L1B_Rayl_Bin_OK
   USE L2B_AuxPar_DataStructure, only: L2B_AuxPar_Type, Init_L2B_AuxPar, &
                                       Init_L2B_AuxPar_Data
   USE Working_Datastructure, only: WorkingDataType,InitWorkingData, &
        DeleteWorkingData, AllocateMeasLevelData, &
        AllocateMieGroupResults, AllocateRaylGroupResults, &
        AsciiWrite_WhichL2BObs_Map
-  USE EE_CFI_Datatypes, only: IntAs, IntAuc, IntAus, IntAul, &
+  USE EE_CFI_Datatypes, only: IntAuc, & !IntAs, IntAus, IntAul, 
                               missing_indicator_FAdoxy
 
   ! support modules
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
+!  USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
   USE numerics, only: r8_
   USE ErrorHandler, only: no_error, error_allocate, error_cmdline_options
   USE ProfileInterpolate, only: profile_type, init_profile, delete_profile, &

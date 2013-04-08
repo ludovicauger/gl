@@ -321,8 +321,8 @@ LOGICAL :: LLLCL, LLDIVENT, LLDEQC
 
 #include "aplmini.intfb.h"
 
-#include "fcttrm.h"
-#include "fctdoi.h"
+#include "fcttrm.func.h"
+#include "fctdoi.func.h"
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCVUD',0,ZHOOK_HANDLE)

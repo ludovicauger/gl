@@ -39,12 +39,12 @@ SUBROUTINE SUPRECOV(KPRT,LDSIG,PSIG,LDINTP,PVI,PRESS,KNBP,KLV100)
 !      K. Yessad (Nov 2012): call GPHPRE.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NFLEVG   ,NPPM
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMF  , ONLY : NPPM
 USE YOMLUN   , ONLY : NULOUT
-USE YOMGEM   , ONLY : YRVAB
+USE YOMVERT  , ONLY : YRVAB
 
 !     ------------------------------------------------------------------
 

@@ -1,4 +1,5 @@
-SUBROUTINE TM5_CALRATES(KIDIA, KFDIA, KLON, KL, KLEV, PTP, PRSF1, PQP, PAP, PIP, PLP, PYE, PRJ, PRR)
+SUBROUTINE TM5_CALRATES(KIDIA, KFDIA, KLON, KL, KLEV, PTP, PRSF1, &
+     & PQP, PAP, PIP, PLP, PYE, PRJ, PCLOUD_REFF, PO3, PRR)
 
 
 !**   DESCRIPTION 
@@ -33,8 +34,8 @@ SUBROUTINE TM5_CALRATES(KIDIA, KFDIA, KLON, KL, KLEV, PTP, PRSF1, PQP, PAP, PIP,
 !
 ! OUTPUTS:
 ! -------
-! PRJ  (KLON,NREAC)      : reaction rates
-! PRR  (KLON,NPHOTO)     : photolysis rates
+! PRR  (KLON,NREAC)      : reaction rates
+! PRJ  (KLON,NPHOTO)     : photolysis rates
 !
 ! LOCAL:
 ! -------
@@ -53,8 +54,9 @@ SUBROUTINE TM5_CALRATES(KIDIA, KFDIA, KLON, KL, KLEV, PTP, PRSF1, PQP, PAP, PIP,
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
-USE YOMCST   , ONLY : RPI   
-USE TM5_CHEM_MODULE , ONLY :  &
+USE YOM_YGFL , ONLY : YCHEM
+USE YOMCST   , ONLY : RPI  , RMD 
+USE TM5_CHEM_MODULE , ONLY : IO3,  &
  & KNOO3,   KHO2NO,  KMO2NO,  KNO2OH,  KOHHNO3, KNO2O3,  KNONO3,  KNO2NO3, &
  & KN2O5,   KHNO4OH, KNO2HO2, KHNO4M,  KODM,    KH2OOD,  KO3HO2,  KCOOH,   &
  & KO3OH,   KHPOH,   KFRMOH,  KCH4OH,  KOHMPER, KOHROOH, KMO2HO2, KMO2MO2, &
@@ -63,19 +65,21 @@ USE TM5_CHEM_MODULE , ONLY :  &
  & KC53,    KC54,    KC57,     KC58,   KC59,     KC61,   KC62,     KC73, &    
  & KC76,     KC77,   KC78,     KC79,   KC80,     KC81,   KC82,     KC83,  &   
  & KC84,     KC85,   Kdmsoha,  Kdmsohb,  Kdmsno3,  Kso2oh, Knh3so4,  Knh3oh, &   
- & Knh2no,   Knh2no2,Knh2ho2,  Knh2o2,    Knh2o3,   krn222,    KNO2OHA, &    
+ & Knh2no,   Knh2no2,Knh2ho2,  Knh2o2,    Knh2o3,   krn222,    KO3PO3,KO3PO2, KNO2OHA, &    
  & KNO2OHB,   KOHHNO3A,KOHHNO3B,  KOHHNO3C, KNO2NO3A,   KNO2NO3B, KNO2HO2A,   KNO2HO2B, &   
  & KHO2HO2A,   KHO2HO2B, KHO2HO2C,   KC47A,   KC47B,      KC48A,    KC48B,      KC61A,   &   
  & KC61B,      kso2oha,    kso2ohb,    kdmsohc, kcooha,     kcoohb,     kcoohc,     kcoohd,&     
  & kohmcho,   kohmch2cho,  kno3mcho,   kno3mch2cho, kohmvk, &    
  & kohole,     kohmacr,    ko3mvk,     ko3ole,     ko3macr,    kno3ole, &
- & kohc3h8,  ko3c3h6,  kno3c3h6,  kethpho2, kohethooh,  kohethoh,  knapno,  &
- & kohterp,  ko3terp,  kno3terp,  knapho2,  knapno3,  kethpethp,  kohhcooh,  kohch3oh,  &
- & kno3ho2,  kohc3h6a,  kohc3h6b,  kohc3h6, kno3mo2,  kohc2h6,  kethpno,  kethpno3,  &
+ & kohc3h8,  ko3c3h6,  kno3c3h6,  kohethoh,   &
+ & kohterp,  ko3terp,  kno3terp,  kohhcooh,  kohch3oh,  &
+ & kno3ho2,  kohc3h6a,  kohc3h6b,  kohc3h6, kno3mo2,  kohc2h6,  &
  & kno3c2o3,  kno3xo2, kohmcooh, kohispd, ko3ispd,kno3ispd, &
+ & kohacet,kohaceta,kohacetb,kaco2ho2,kaco2mo2,kaco2no,kaco2xo2, &
+ & kxo2xo2n,kxo2n, &
  & RATES_LUT, NTLOW, NTEMP, &
- & ILWC, IIWC, IAIRN, JO3D, XMH2O, XMAIR, NPHOTO, N_EXTRA, NREAC
-
+ & ILWC, IIWC, IAIRN, XMH2O, XMAIR, N_EXTRA, NREAC
+USE TM5_PHOTOLYSIS_NEW, ONLY : NPHOTO, JO2, JO3D
 
 
 
@@ -94,7 +98,9 @@ REAL(KIND=JPRB),INTENT(IN)    :: PQP(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN)    :: PAP(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN)    :: PIP(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN)    :: PLP(KLON,KLEV)
+REAL(KIND=JPRB),INTENT(IN)    :: PCLOUD_REFF(KLON,KLEV)    
 REAL(KIND=JPRB),INTENT(INOUT) :: PYE(KLON,N_EXTRA)   
+REAL(KIND=JPRB),INTENT(IN)    :: PO3(KLON,KLEV)
 
 REAL(KIND=JPRB),INTENT(INOUT)   :: PRJ(KLON,NPHOTO)    
 REAL(KIND=JPRB),INTENT(OUT)     :: PRR(KLON,NREAC)    
@@ -106,16 +112,16 @@ REAL(KIND=JPRB)               :: ZDG, ZKT_LIQ, ZKT_ICE
 REAL(KIND=JPRB), PARAMETER    :: ZR_LIQ=8.e-4  ! cm
 REAL(KIND=JPRB)               :: ZR_ICE        ! cm
 REAL(KIND=JPRB), PARAMETER    :: ZR_CLOUD = 8e-4_JPRB !cm
-REAL(KIND=JPRB), PARAMETER    :: g_n2o5_i=0.01_JPRB, g_n2o5_l=0.04_JPRB
+REAL(KIND=JPRB), PARAMETER    :: g_n2o5_i=0.02_JPRB, g_n2o5_l=0.02_JPRB
 ! * sphere_vol calculated as:(4/3)*pi*r_cloud**3 :
-REAL(KIND=JPRB), PARAMETER    :: ZSPHERE_VOL = 2.14466e-09_JPRB
+REAL(KIND=JPRB)               :: ZSPHERE_VOL, ZCL_RADIUS
 REAL(KIND=JPRB)               :: Zreff_fu,Zsad,Zsad_cloud,Zno_cloud,ZLWC,ZIWC
 
 
 ! * help variables
 INTEGER (KIND=JPIM)  :: ITEMP
 REAL(KIND=JPRB)      :: ZTEMP, ZRX1, ZRX2, ZRX3
-REAL(KIND=JPRB)      :: ZH2OX, ZAIRD, ZO2
+REAL(KIND=JPRB)      :: ZH2OX, ZAIRD, ZO2, ZO3, ZO3_P
 
 REAL(KIND=JPRB),dimension(KLON)  ::ZHET_N2O5
 REAL(KIND=JPRB),dimension(KLON)  ::ZHET_NH3
@@ -152,6 +158,8 @@ DO JL=KIDIA,KFDIA
     ! PYE(JL,irh) = max(min(PYE(JL,irh),100.0_JPRB),0.0_JPRB)   !limit rh between 0-100%
 
     ZO2=0.209476*ZAIRD
+
+    ZO3 = MAX(PO3(JL,KL) / YCHEM(IO3)%RMOLMASS *ZAIRD*RMD ,0._JPRB)
     !
     !2.0 **** calculate three body reaction rates
     !
@@ -226,10 +234,10 @@ DO JL=KIDIA,KFDIA
     PRR(JL,kc52)=RATES_LUT(KC52,ITEMP)    
     PRR(JL,kc53)=RATES_LUT(KC53,ITEMP)
     PRR(JL,kc54)=RATES_LUT(KC54,ITEMP)
-    ! JEW updated average for OLE oxidation reactions  
-    PRR(JL,kc57)=(RATES_LUT(kohmvk,ITEMP)+RATES_LUT(kohole,ITEMP)+RATES_LUT(kohmacr,ITEMP))/3._JPRB     
-    PRR(JL,kc58)=(RATES_LUT(ko3mvk,ITEMP)+RATES_LUT(ko3ole,ITEMP)+RATES_LUT(ko3macr,ITEMP))/3._JPRB      
-    PRR(JL,kc59)=(RATES_LUT(kno3ole,ITEMP)+6.0e-16_JPRB+3.5e-15_JPRB)/3._JPRB
+    ! JEW updated as MVC and MACR are now the species ispd  
+    PRR(JL,kc57)=RATES_LUT(kohole,ITEMP)    
+    PRR(JL,kc58)=RATES_LUT(ko3ole,ITEMP)     
+    PRR(JL,kc59)=RATES_LUT(kno3ole,ITEMP)
     PRR(JL,kc62)=RATES_LUT(KC62,ITEMP)
     PRR(JL,kc73)=RATES_LUT(KC73,ITEMP)
     PRR(JL,kc76)=RATES_LUT(KC76,ITEMP)
@@ -242,7 +250,7 @@ DO JL=KIDIA,KFDIA
     PRR(JL,kc82)=RATES_LUT(KC82,ITEMP)
     PRR(JL,kc83)=RATES_LUT(KC83,ITEMP)
     PRR(JL,kc84)=RATES_LUT(kc84,ITEMP)
-    PRR(JL,kc85)=PRR(JL,kc81)*PRR(JL,kc82)/PRR(JL,kc79)
+    PRR(JL,kc85)=RATES_LUT(kc85,ITEMP)
     ! fraction rjo3d=>OH 
     PRJ(JL,jo3d)=PRJ(JL,jo3d)*PRR(JL,kh2ood)*ZH2OX / &        
       &        ( PRR(JL,kodm)*ZAIRD + PRR(JL,kh2ood)*ZH2OX ) 
@@ -266,7 +274,26 @@ DO JL=KIDIA,KFDIA
     PRR(JL,knh2ho2)=RATES_LUT(knh2ho2,ITEMP)
     PRR(JL,knh2o2)=RATES_LUT(knh2o2,ITEMP)*ZO2
     PRR(JL,knh2o3)=RATES_LUT(knh2o3,ITEMP)  
-    
+    !
+    ! O3P in molecules cm3
+    !
+    PRR(JL,ko3po2)=RATES_LUT(ko3po2,itemp)*ZAIRD
+    PRR(JL,ko3po3)=RATES_LUT(ko3po3,itemp)
+    ! JEW: Reformulated June 2012
+    !
+    ! Runaway O3 above 50 hPa due to missing stratopsheric chemistry
+    ! therefore use pressure as an index 
+    !
+    ZO3_P=0.
+    IF(PRSF1(JL,KL) > 5000_JPRB .and. PRSF1(JL,KL) < 35000_JPRB) ZO3_P=(2*PRJ(JL,jo2)*ZO2)
+    !
+    !  [O2] not used in the ebi
+    !
+    PRJ(JL,jo2)=(ZO3_P/(PRR(JL,ko3po2)*ZO2+PRR(JL,ko3po3)*ZO3))*ZO2*PRR(JL,ko3po2)
+    PRR(JL,ko3po3)=PRR(JL,ko3po3)*ZO3_P      
+    !VH PRJ(JL,jo2)=0._JPRB
+    !VH PRR(JL,ko3po3)=0._JPRB      
+    !    
     !4.0 additional biogenic reactions     
     PRR(JL,kohhcooh)=4.0e-13
     PRR(JL,kohch3oh)=RATES_LUT(kohch3oh,itemp)
@@ -280,21 +307,10 @@ DO JL=KIDIA,KFDIA
     !4.2 additional C2 compounds      
     PRR(JL,kohmcooh)=RATES_LUT(kohmcooh,ITEMP)
     PRR(JL,kohc2h6)=RATES_LUT(kohc2h6,ITEMP)
-    PRR(JL,kethpno)=RATES_LUT(kethpno,ITEMP)
-    PRR(JL,kethpno3)=RATES_LUT(kethpno3,ITEMP)
-    PRR(JL,kethpho2)=RATES_LUT(kethpho2,ITEMP)
-    PRR(JL,kohethooh)=RATES_LUT(kohethooh,ITEMP)
     PRR(JL,kohethoh)=RATES_LUT(kohethoh,ITEMP)
     PRR(JL,kohc3h8)=RATES_LUT(kohc3h8,ITEMP)
     PRR(JL,ko3c3h6)=RATES_LUT(ko3c3h6,ITEMP)
     PRR(JL,kno3c3h6)=RATES_LUT(kno3c3h6,ITEMP)
-    !
-    !4.4 NAP reactions
-    ! 
-    PRR(JL,knapno) = RATES_LUT(knapno,ITEMP)
-    PRR(JL,knapho2) = RATES_LUT(knapho2,ITEMP)
-    PRR(JL,knapno3) = RATES_LUT(knapno3,ITEMP)
-    PRR(JL,kethpethp)=RATES_LUT(kethpethp,ITEMP)
     !
     !4.5  TERPENE reactions
     !  
@@ -303,7 +319,9 @@ DO JL=KIDIA,KFDIA
     PRR(JL,kno3terp)= RATES_LUT(kno3terp,ITEMP)    
 
     ! s-1 decay time Rn222 to Pb210
-    PRR(JL,krn222)=2.11e-6_JPRB              
+    !PRR(JL,krn222)=2.11e-6_JPRB              
+    ! polmip value
+    PRR(JL,krn222)=2.10e-6_JPRB              
 
     !
     !4.6  ISPD reactions
@@ -311,6 +329,16 @@ DO JL=KIDIA,KFDIA
     PRR(JL,kohispd) = (RATES_LUT(kohmvk,ITEMP) +  RATES_LUT(kohmacr,ITEMP))/2.0_JPRB
     PRR(JL,ko3ispd) = (RATES_LUT(ko3mvk,ITEMP) +  RATES_LUT(ko3macr,ITEMP))/2.0_JPRB
     PRR(JL,kno3ispd)= (6.0e-16_JPRB+3.5e-15_JPRB)/2.0_JPRB 
+
+    ! acetone
+    PRR(JL,kohacet)=(RATES_LUT(kohaceta,itemp)+RATES_LUT(kohacetb,itemp))/2_JPRB
+    PRR(JL,kaco2ho2)=1.0e-11
+    PRR(JL,kaco2mo2)=3.8e-12
+    PRR(JL,kaco2no)=8.0e-12
+    PRR(JL,kaco2xo2)=6.8e-14 ! CB05  peroxy-loss
+    PRR(JL,kxo2xo2n)=6.8e-14
+    PRR(JL,kxo2n)=6.8e-14
+
 
 ENDDO
 
@@ -323,9 +351,15 @@ CALL CALCHETNEW2(KIDIA, KFDIA,KLON,PYE,PRSF1(:,KL),ZHET_NH3,2_JPIM) !nh3
 !*  heterogeneous reaction of N2O5 and H2O -> 2 HNO3 on cloud and aerosol
 !*  included in gas phase chemistry
 DO JL = KIDIA,KFDIA
+ 
+    if(PCLOUD_REFF(JL,KL)>=9.0) ZCL_RADIUS = (PCLOUD_REFF(JL,KL)-2.0)/1e4
+    if(PCLOUD_REFF(JL,KL)>=6.0  .and. PCLOUD_REFF(JL,KL)<9.0) ZCL_RADIUS= (PCLOUD_REFF(JL,KL)-1.0)/1e4
+    if(PCLOUD_REFF(JL,KL) < 6.0) ZCL_RADIUS = (PCLOUD_REFF(JL,KL)-0.25)/1e4
+    ZSPHERE_VOL = (4/3)*RPI*ZCL_RADIUS**3 
 
     Zsad_cloud = 0._JPRB
     zsad = 0._JPRB
+    zno_cloud = 0._JPRB
     Zaird = PYE(JL,iairn)
 ! naj is this correct 
     Zreff_Fu=0.0_JPRB
@@ -343,12 +377,12 @@ DO JL = KIDIA,KFDIA
       ! the value adopted in von Kuhlmann and Lawrence is too low
       Zsad=10_JPRB*Zsad
     ENDIF
-    IF(PLP(JL,KL)>1.0e-10_JPRB .AND. PAP(JL,KL)>0.01_JPRB) THEN
+    IF(PLP(JL,KL)>1.0e-10_JPRB .AND. PAP(JL,KL)>0.01_JPRB .and. ZSPHERE_VOL>0._JPRB) THEN
       !original: ZLWC=PLP(JL,KL)*1e3_JPRB*Zaird*xmair*1e-3/ZNavog
       !filled in the constants leads to:
       ZLWC=PLP(JL,KL)*Zaird*4.807e-23_JPRB
       Zno_cloud=ZLWC/ZSPHERE_VOL
-      Zsad_cloud=4_JPRB*RPI*ZR_CLOUD*ZR_CLOUD*Zno_cloud
+      Zsad_cloud=4_JPRB*RPI*ZCL_RADIUS*ZR_CLOUD*Zno_cloud
     ENDIF
     ! JEW: The surface area density for ice particles in now linked to
     ! the IWC by the parameterization of Heymsfield and McFarquar (1996)
@@ -358,7 +392,7 @@ DO JL = KIDIA,KFDIA
     ! of : kt=(r/Dg + 4/vgamma)-1 * A(cm2/cm3)
     ZR_ICE=Zreff_Fu
     ZDG=0.1e5_JPRB/PRSF1(JL,KL)     !simple approximation for diffusion coeff. [cm2/s]
-    ZKT_LIQ=1._JPRB/(ZR_LIQ/ZDG+4._JPRB/(2.4e4_JPRB*g_n2o5_l))
+    ZKT_LIQ=1._JPRB/(ZCL_RADIUS/ZDG+4._JPRB/(2.4e4_JPRB*g_n2o5_l))
 
     Zkt_ice=0._JPRB
     IF(ZR_ICE==0._JPRB) ZR_ICE=5e-3_JPRB ! adopt the default in the 1st 6 hours

@@ -13,6 +13,7 @@ program TestWriteAuxClimData
   !     25-Feb-2008 D. Tan      Proc_Center from FixedHeader.System
   !     25-Feb-2008 J. de Kloe  merged in comments for same fix
   !     12-Mar-2008 J. de Kloe  adapted to changed interface of DirectBinaryIO
+  !     02-Nov-2012 J. de Kloe  remove unused use imports
   !
   !  #]
   !  #[ Modules used
@@ -30,12 +31,13 @@ program TestWriteAuxClimData
   USE FixedHeader,  only: systemstr_LOCAL_MET_INST, &
                           maxlen_file_class, maxlen_system
   USE MainProductHeader, only: maxlen_Proc_Stage, maxlen_Proc_Center
-  USE ErrorHandler, only: no_error, error_allocate, error_programming
+  USE ErrorHandler, only: no_error, error_allocate !, error_programming
   USE logging, only: program_abort
   USE Numerics, only: r8_
   USE EE_CFI_Datatypes, only: &
        DateTimeType, Construct_KVT_DateTime, PrintDateTime, SetDateTime, &
-       IntAs, IntAl, FAdoxy, maxlen_DateTime_KVT, IncrementDateTime
+       IntAs, FAdoxy, maxlen_DateTime_KVT, IncrementDateTime
+  !    IntAl, 
   !  #]
   !  #[ local variables and parameters
   implicit none

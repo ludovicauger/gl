@@ -72,7 +72,7 @@ REAL(KIND=JPRB),INTENT(IN)    :: PGELAT(KLON)
 !              ---------------
 
 INTEGER(KIND=JPIM) :: JK, JL, JT, IO3ST
-REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZTDECAY, Z200, ZPTROPO 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZTDECAY 
 
 
 !-----------------------------------------------------------------------
@@ -82,11 +82,9 @@ IF (LHOOK) CALL DR_HOOK('CHEM_DECAY',0,ZHOOK_HANDLE)
 IO3ST = -1
 
 !*       1.     CALCULATE TENDECIES  
-!              -------------------
 
 ! Loop over Chemical species 
 DO JT=1,NCHEM 
-  IF ( TRIM(YCHEM(JT)%CNAME) == 'O3ST' ) IO3ST = JT 
   IF ( YCHEM(JT)%REFOLD > 0.0_JPRB) THEN 
 ! loss is ZTDECAY * Concentration 
    ZTDECAY=(EXP(-1.0_JPRB*PTSTEP/(YCHEM(JT)%REFOLD*86400.0_JPRB))-1.0_JPRB)/PTSTEP
@@ -102,21 +100,6 @@ DO JT=1,NCHEM
 ENDDO
 
 !
-!  tropospheric stratopshere tracer POLMIP 
-IF (IO3ST > 0 ) THEN
- Z200 = 200.0_JPRB * 1.0E-9 *(  48.0 / 29.0)  
- DO JK=1,KLEV
-   DO JL=KIDIA,KFDIA
-     ZPTROPO=23000_JPRB - 14800_JPRB * (COS(PGELAT(JL)))**4_JPIM
-     IF (PRSF1(JL,JK) <= ZPTROPO)  THEN
-         ! set stratoshere to 200 ppbv
-         PTENC(JL,JK,IO3ST) = ( Z200 - PCEN(JL,JK, IO3ST ) ) /PTSTEP 
-     ENDIF
-   ENDDO
- ENDDO
-ENDIF
-
-
 IF (LHOOK) CALL DR_HOOK('CHEM_DECAY',1,ZHOOK_HANDLE )
 END SUBROUTINE CHEM_DECAY 
 

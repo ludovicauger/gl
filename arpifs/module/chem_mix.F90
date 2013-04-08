@@ -16,7 +16,8 @@
 !     2009-08-20   J. Flemming
 
 !     MODIFICATIONS.
-!     -------
+!     --------------
+!     2012-12-01   M. Diamantakis  Move LTRCMFIX_PS to YOM_YGFL to allow use by other GFL fields 
 
 MODULE CHEM_MIX
 
@@ -54,8 +55,6 @@ MODULE CHEM_MIX
      LOGICAL    :: LTRCMFA_VER
 !    use analysed ozone of ic in startosphere 
      LOGICAL    :: LCHEM_ANAO3
-!    correct mass without influence of pressure change  
-     LOGICAL    :: LTRCMFIX_PS
 !   mass change in SL pressure fixer       
     REAL(KIND=JPRB)        :: SMASSCOR (200)  
 !  surpress NOx in Stratopshere by setting it to zero  

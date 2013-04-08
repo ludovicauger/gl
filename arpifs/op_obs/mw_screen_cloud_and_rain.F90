@@ -55,7 +55,7 @@ REAL(KIND=JPRB) :: ZCTHETA
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 #include "openmp_obs.h"
 
 !----------------------------------------------------------------------

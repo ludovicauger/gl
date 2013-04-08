@@ -78,7 +78,7 @@ END INTERFACE
 #include "abor1.intfb.h"
 #include "reftim.intfb.h"
 
-#include "qabitu.h"
+#include "qabitu.func.h"
 
 #include "openmp_obs.h"
 

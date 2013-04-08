@@ -50,8 +50,8 @@ USE PARKIND1 , ONLY : JPIM , JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE MPL_MODULE,ONLY : LTHSAFEMPI
 USE YOMCT0   , ONLY : NCONF, NPROC, NPRINTLEV, LFDBOP, LALLOPR, LWRTCFOU, LECMWF
-USE YOMMP    , ONLY : NPRCIDS, LSPLIT, LSPLITOUT, NWRTOUT, NSTRIN, NSTROUT, &
- & NFLDIN, NSLPAD, NOUTTYPE, NUMLL, NPSURF, LEQ_REGIONS, NCOMBFLEN, &
+USE YOMMP0   , ONLY : LSPLIT, LSPLITOUT, NWRTOUT, NSTRIN, NSTROUT, &
+ & NFLDIN, NSLPAD, NOUTTYPE, LEQ_REGIONS, NCOMBFLEN, &
  & LSYNC_SLCOM, LSYNC_TRANS, M_BARRINC_DIWRGRID, L_GATHERV_WRGP, LSLDEBUG, &
  & NDISTIO, LWRGRIDALLTOALL, LWRGRIDUNSCRAMBLE, LUSEWRGRIDALL, LWRGRIDOPENMP
 USE YOMIO    , ONLY : NPPBUFLEN, NPPFILES, LPPTSF
@@ -79,7 +79,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "nampar1.h"
+#include "nampar1.nam.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUMP0',0,ZHOOK_HANDLE)
@@ -207,11 +207,6 @@ endif
 
 llp = nprintlev >= 1.or. lallopr
 iu = kulout
-write(iu,*) ' OUTPUT FROM SUMP0'
-if(llp)write(iu,"(1X,'ARRAY ',A10,' ALLOCATED ',8I8)") 'NUMLL    ',size(numll    ),shape(numll    )
-if(llp)write(iu,"(1X,'ARRAY ',A10,' ALLOCATED ',8I8)") 'NPSURF   ',size(npsurf   ),shape(npsurf   )
-if(llp)write(iu,"(1X,'ARRAY ',A10,' ALLOCATED ',8I8)") 'NPRCIDS  ',size(nprcids  ),shape(nprcids  )
-
 write(iu,'('' NCOMBFLEN  '',I12)') ncombflen
 write(iu,'('' LSYNC_SLCOM  '',L2)') lsync_slcom
 write(iu,'('' LSYNC_TRANS  '',L2)') lsync_trans

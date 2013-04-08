@@ -121,15 +121,14 @@ SUBROUTINE GPGRP( &
 !   N. Wedi (Nov 2011) : cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMCST   , ONLY : RD
-USE YOMGEM   , ONLY : YRVETA
+USE YOMVERT  , ONLY : YRVETA
 USE YOMCVER  , ONLY : LVERTFE
-USE PAR_RDLR , ONLY : JP_RSAF  ,JP_DIMR 
-USE INTDYN_MOD,ONLY : YYTXYB   ,YYTXYBDER
+USE PAR_RDLR , ONLY : JP_RSAF, JP_DIMR 
+USE INTDYN_MOD,ONLY : YYTXYB, YYTXYBDER
 
 !     ------------------------------------------------------------------
 

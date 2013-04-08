@@ -104,8 +104,8 @@ END INTERFACE
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
-#include "namfpd.h"
-#include "nemgeo.h"
+#include "namfpd.nam.h"
+#include "nemgeo.nam.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUFPD',0,ZHOOK_HANDLE)

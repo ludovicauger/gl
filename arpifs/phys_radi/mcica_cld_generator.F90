@@ -136,7 +136,7 @@ INTEGER(KIND=JPIM) :: ISTOP
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcttim.h"
+#include "fcttim.func.h"
 #include "setran.intfb.h"
 !---------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MCICA_CLD_GENERATOR',0,ZHOOK_HANDLE)

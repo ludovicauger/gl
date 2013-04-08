@@ -156,7 +156,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
-#include "fctdoi.h"
+#include "fctdoi.func.h"
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACPLUIS',0,ZHOOK_HANDLE)

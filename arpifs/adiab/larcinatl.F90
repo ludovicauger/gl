@@ -121,21 +121,21 @@ SUBROUTINE LARCINATL( &
 !      K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM, TCSGEOM and TCSGLEG
-!      G. Mozdzynski (May 2012): further cleaning
+!      G.Mozdzynski (May 2012): further cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST    ,ONLY : RPI
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NFLSA    ,NFLEN    ,NRLEVX
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RPI
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMV  , ONLY : NFLEVG, NFLSA, NFLEN, NRLEVX
 USE YOMLEG   , ONLY : YRCSGLEG
-USE YOMGEM   , ONLY : TCSGEOM  ,YRVETA   ,&
- & NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,R4JP     ,RC2P1    ,RC2M1
+USE YOMVERT  , ONLY : YRVETA
+USE YOMGEM   , ONLY : TCSGEOM, NSTTYP, RMUCEN, RLOCEN, RSTRET, R4JP, RC2P1, RC2M1
 USE YOMGC    , ONLY : TGSGEOM
-USE INTDYN_MOD,ONLY : YYTCCO   ,YYTSCO   ,YYTRSCAW ,YYTLSCAW
-USE EINT_MOD , ONLY : SL_STRUCT,RIPI     ,RSLD     ,RSLDW     ,YRVSLETA
-USE YOMDYNA , ONLY : LSLHD
+USE INTDYN_MOD,ONLY : YYTCCO, YYTSCO, YYTRSCAW, YYTLSCAW
+USE EINT_MOD , ONLY : SL_STRUCT, RIPI, RSLD, RSLDW, YRVSLETA
+USE YOMDYNA  , ONLY : LSLHD
 
 !     ------------------------------------------------------------------
 

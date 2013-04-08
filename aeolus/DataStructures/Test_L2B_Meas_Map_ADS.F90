@@ -6,6 +6,7 @@ program Test_L2B_Meas_Map_ADS
   ! Modifications:
   !   14-Feb-2012 J. de Kloe initial version
   !   08-Mar-2012 J. de Kloe adapted to modified l2b_meas_map_ads
+  !   02-Nov-2012 J. de Kloe remove unused use imports
   !
   !  #]
   !  #[ modules used
@@ -21,9 +22,9 @@ program Test_L2B_Meas_Map_ADS
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, &
        Close_DirectBinaryIO_module, &
        OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian
-  USE EE_CFI_Datatypes, only: IntAl, IntAul, IntAus !, IntAuc
+  USE EE_CFI_Datatypes, only: IntAul, IntAus !, IntAuc, IntAl
   USE Logging, only: catch_error
-  USE ErrorHandler, only: no_error, error_deleting_file
+  USE ErrorHandler, only: no_error !, error_deleting_file
 !  USE numerics, only: r8_
   USE c_support, only: get_filesize, remove_file
   USE LunManager, only: fileunit_stdout

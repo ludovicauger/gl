@@ -254,8 +254,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "satur_1d.intfb.h"
 
 !DIR$ VFUNCTION EXPHF
-#include "fcttre.h"
-#include "fcttrm.h"
+#include "fcttre.func.h"
+#include "fcttrm.func.h"
 
 !-----------------------------------------------------------------------
 

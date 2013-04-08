@@ -26,25 +26,29 @@ SUBROUTINE CAININAD(YDVAZG)
 !        P.Burton :  29-09-04 LVARBC cleanup
 !        L.Isaksen     05-Sep-2005 Adapt for grid point q
 !        A.Dethof      23-Jan-2007 Add GEMS GRG fields
+!        M.Fisher  15-Feb-2013 CVA_DATA and SCALP_STRUCT
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NSMAX, NSPEC2, NS3D, NS2D, NFLEVL, NPROMA
+USE YOMDIM   , ONLY : NSMAX, NSPEC2, NPROMA
+USE YOMDIMV  , ONLY : NFLEVL
+USE YOMDIMF  , ONLY : NS3D, NS2D
 USE YOMCT0   , ONLY : LR2D, LELAM
-USE YOMMP    , ONLY : MYSETW, NPROCM, NPSP, NBSETLEV
-USE YOMLAP   , ONLY : NASM0
+USE YOMMP0   , ONLY : MYSETW
+USE YOMMP    , ONLY : NPROCM, NPSP, NBSETLEV
+USE YOMLAP   , ONLY : YRLAP
 USE YOMSP    , ONLY : SPA3, SPA2, SPA1
 USE YOMGFL   , ONLY : GFL
 USE YOM_YGFL , ONLY : YQ, YO3, YGHG, NGHG, YGRG, NGRG
 USE YOMSATS  , ONLY : TOVSCVX, NVATOVLEN
 USE YOMDIMO  , ONLY : NOBNTV
-USE YOMCVA   , ONLY : NVA3D, NVA2D, NVA1D, NVATOVV, YSCALP
+USE YOMCVA   , ONLY : CVA_DATA, SCALP_STRUCT
 USE YOMVAR   , ONLY : LVARBC
 USE YOMJG    , ONLY : JB_STRUCT
 USE YOMTS    , ONLY : TSCVX
 USE YOMMODERR, ONLY : NDIM_MODERR, SPMODERR, GPMODERR, SPCTLMODERR, SPGPMODERR
-USE VARBC_SETUP, ONLY: YVARBC, NOBGROUP, NOBPARAM
+USE VARBC_SETUP,ONLY: YVARBC, NOBGROUP, NOBPARAM
 USE CONTROL_VECTORS
 USE GRIDPOINT_FIELDS_MIX, ONLY : ASSIGNMENT(=)
 
@@ -88,8 +92,8 @@ ELSE
   zmulm(:) = 0.5_JPRB
   IF (MYSETW == NPROCM(0)) THEN
     DO jn=0,NSMAX
-      zmulm(NASM0(0)+2*jn  ) = 1.0_JPRB  ! Real part
-      zmulm(NASM0(0)+2*jn+1) = 0.0_JPRB  ! Imaginary part
+      zmulm(YRLAP%NASM0(0)+2*jn  ) = 1.0_JPRB  ! Real part
+      zmulm(YRLAP%NASM0(0)+2*jn+1) = 0.0_JPRB  ! Imaginary part
     ENDDO
   ENDIF
 ENDIF
@@ -99,32 +103,32 @@ ENDIF
 IF (YDVAZG%linitcv) THEN
   ii=0
   IF (NPSP==1) THEN
-    DO jf=1,NVA2D
+    DO jf=1,CVA_DATA%NVA2D
       DO js=1,NSPEC2
         ii=ii+1
-        SPA2(js,jf) = YDVAZG%initcv(ii) * zmulm(js) * YSCALP%initcv(ii)  
+        SPA2(js,jf) = YDVAZG%initcv%data(ii) * zmulm(js) * SCALP_STRUCT%YSCALP%initcv%data(ii)  
       ENDDO
     ENDDO
   ENDIF
-  IF (NS3D > NVA3D) THEN
-    CALL ABOR1('CAININ: UNEXPECTED INCONSITENCY NS3D > NVA3D ')
+  IF (NS3D > CVA_DATA%NVA3D) THEN
+    CALL ABOR1('CAININ: UNEXPECTED INCONSITENCY NS3D > CVA_DATA%NVA3D ')
   ENDIF
   DO jf=1,NS3D
     DO js=1,NSPEC2
       DO jl=1,NFLEVL
         ii=ii+1
-        SPA3(jl,js,jf) = YDVAZG%initcv(ii) * zmulm(js) * YSCALP%initcv(ii)  
+        SPA3(jl,js,jf) = YDVAZG%initcv%data(ii) * zmulm(js) * SCALP_STRUCT%YSCALP%initcv%data(ii)  
       ENDDO
     ENDDO
   ENDDO
 ! Transform grid point model state fields to spectral control vector fields where required
-  IF (NS3D < NVA3D) THEN
+  IF (NS3D < CVA_DATA%NVA3D) THEN
     ALLOCATE(ZSP(NFLEVL,NSPEC2))
     IF (YQ%LGP) THEN
       DO js=1,NSPEC2
         DO jl=1,NFLEVL
           ii=ii+1
-          ZSP(jl,js) = YDVAZG%initcv(ii) * zmulm(js) * YSCALP%initcv(ii)
+          ZSP(jl,js) = YDVAZG%initcv%data(ii) * zmulm(js) * SCALP_STRUCT%YSCALP%initcv%data(ii)
         ENDDO
       ENDDO
       CALL DIR_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
@@ -134,7 +138,7 @@ IF (YDVAZG%linitcv) THEN
       DO js=1,NSPEC2
         DO jl=1,NFLEVL
           ii=ii+1
-          ZSP(jl,js) = YDVAZG%initcv(ii) * zmulm(js) * YSCALP%initcv(ii)
+          ZSP(jl,js) = YDVAZG%initcv%data(ii) * zmulm(js) * SCALP_STRUCT%YSCALP%initcv%data(ii)
         ENDDO
       ENDDO
       CALL DIR_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
@@ -145,7 +149,7 @@ IF (YDVAZG%linitcv) THEN
         DO js=1,NSPEC2
           DO jl=1,NFLEVL
             ii=ii+1
-            ZSP(jl,js) = YDVAZG%initcv(ii) * zmulm(js) * YSCALP%initcv(ii)
+            ZSP(jl,js) = YDVAZG%initcv%data(ii) * zmulm(js) * SCALP_STRUCT%YSCALP%initcv%data(ii)
           ENDDO
         ENDDO
         CALL DIR_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
@@ -157,7 +161,7 @@ IF (YDVAZG%linitcv) THEN
         DO js=1,NSPEC2
           DO jl=1,NFLEVL
             ii=ii+1
-            ZSP(jl,js) = YDVAZG%initcv(ii) * zmulm(js) * YSCALP%initcv(ii)
+            ZSP(jl,js) = YDVAZG%initcv%data(ii) * zmulm(js) * SCALP_STRUCT%YSCALP%initcv%data(ii)
           ENDDO
         ENDDO
         CALL DIR_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
@@ -166,7 +170,7 @@ IF (YDVAZG%linitcv) THEN
     ENDDO
     DEALLOCATE(ZSP)
   ENDIF
-  IF (SIZE(YDVAZG%initcv)/=ii) CALL ABOR1('CAININAD: initcv wrong length')
+  IF (SIZE(YDVAZG%initcv%data)/=ii) CALL ABOR1('CAININAD: initcv wrong length')
 ELSE
   SPA2(:,:)  =0.0_JPRB
   SPA3(:,:,:)=0.0_JPRB
@@ -191,7 +195,7 @@ ENDIF
 ! ---------------------
 IF (YDVAZG%ltovscv) THEN
   ii=0
-  DO jf=1,NVATOVV
+  DO jf=1,CVA_DATA%NVATOVV
     DO js=1,NVATOVLEN
       ii=ii+1
       TOVSCVX(js,jf)=YDVAZG%tovscv(ii)
@@ -218,10 +222,10 @@ ENDIF
 ! ---------------
 IF (YDVAZG%lam1d) THEN
   ii=0
-  DO jf=1,NVA1D
+  DO jf=1,CVA_DATA%NVA1D
     DO jl=1,NFLEVL
       ii=ii+1
-      SPA1(jl,jf) = YDVAZG%lamcv(ii) * YSCALP%lamcv(ii)
+      SPA1(jl,jf) = YDVAZG%lamcv(ii) * SCALP_STRUCT%YSCALP%lamcv(ii)
     ENDDO
   ENDDO
   IF (ii/=SIZE(YDVAZG%lamcv)) &
@@ -248,11 +252,11 @@ CALL SPECIMZERO
 !           -----------------------------
 IF (LR2D) THEN
   IF (NPSP==1) THEN
-    DO jf=NVA2D+1,NS2D
+    DO jf=CVA_DATA%NVA2D+1,NS2D
       SPA2(:,jf) = 0.0_JPRB
     ENDDO
   ENDIF
-  DO jf=NVA3D+1,NS3D
+  DO jf=CVA_DATA%NVA3D+1,NS3D
     SPA3(:,:,jf) = 0.0_JPRB
   ENDDO
   IF (LELAM) THEN

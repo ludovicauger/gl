@@ -49,6 +49,7 @@ program TestClassification
   !  02-Feb-2012 J. de Kloe adapted to changed workingdata
   !  23-Feb-2012 J. de Kloe adapted to interface changes
   !  27-Feb-2012 J. de Kloe cleanup L2B_AuxPar usage
+  !  02-Nov-2012 J. de Kloe remove unused use imports
   !
   !  #]
   !  #[ Modules used:
@@ -75,23 +76,26 @@ program TestClassification
                                Delete_L1B_BRC_DataStructure
   USE L2B_AuxPar_DataStructure, only: L2B_AuxPar_Type, Init_L2B_AuxPar, &
                                Init_L2B_AuxPar_Data, &
-                               Scat_Ratio_from_L1B, Scat_Ratio_Dont_Use, &
+  !                             Scat_Ratio_from_L1B, &
+                               Scat_Ratio_Dont_Use, &
                                Scat_Ratio_from_MieRayl,&
-                               PartExt_Method_Undefined, &
-                               PartExt_Method_Old, PartExt_Method_Iterative, &
-                               MolExt_Method_Undefined,&
-                               MolExt_Method_Parametrised, MolExt_Method_Proper
+  !                             PartExt_Method_Undefined, &
+                               PartExt_Method_Old, &
+  !                             PartExt_Method_Iterative, &
+                               MolExt_Method_Proper
+  !                             MolExt_Method_Undefined, 
+  !                             MolExt_Method_Parametrised
   USE Working_DataStructure, only: WorkingDataType,InitWorkingData, &
        DeleteWorkingData, AllocateMeasLevelData, &
        AllocateMieGroupResults, AllocateRaylGroupResults, &
        AsciiWrite_WhichL2BObs_Map
-  USE EE_CFI_Datatypes, only: IntAuc, IntAul, IntAus, &
+  USE EE_CFI_Datatypes, only: IntAuc, IntAus, & !, IntAul
                               missing_indicator_FAdoxy
   USE MolScat,  only: get_ref_mol_scat
 
   ! support modules
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
+!  USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
   USE numerics, only: r8_
   USE ErrorHandler, only: no_error, error_allocate, error_cmdline_options
   USE ProfileInterpolate, only: profile_type, init_profile, delete_profile, &

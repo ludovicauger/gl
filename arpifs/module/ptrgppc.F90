@@ -13,6 +13,8 @@ SAVE
 !     They are linked to the different PC schemes and they are no
 !      longer purely NH pointers, so they have been renamed in Jan 2008.
 
+!  NFGPPC       - number of (2D) fields in PC gridpoint buffer GPPCBUF
+
 !  MGPPC        - whole GPPCBUF-pointer.
 !  -- Pointers for LPC_FULL (hydrostatic or NH):
 !  MGPPCF_U     - pointer for U.
@@ -34,6 +36,8 @@ SAVE
 !  MGPPCF_BBC   - pointer for BBC quantity (LRDBBC=T).
 
 !  The same names with a suffix "5": pointers for trajectory.
+
+INTEGER(KIND=JPIM) :: NFGPPC
 
 INTEGER(KIND=JPIM) :: MGPPC
 

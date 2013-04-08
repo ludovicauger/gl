@@ -32,14 +32,13 @@ SUBROUTINE TRANSINVHAD(CDCONF)
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPHV     ,SPSP   ,SPGFL ,&
-                    & SPVOR_FLT, SPDIV_FLT  
-USE YOMDIM   , ONLY : LADER    ,LVOR
+USE PARKIND1 , ONLY : JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMSP    , ONLY : SPVOR, SPDIV, SPHV, SPSP, SPGFL, SPVOR_FLT, SPDIV_FLT  
+USE YOMDIMF  , ONLY : LADER, LVOR
 USE YOMGMV   , ONLY : GMV,GMVS
 USE YOMGFL   , ONLY : GFL
-USE YOMDYNDIFF  , ONLY : LGRADSP
+USE YOMDYNDIFF,ONLY : LGRADSP
 
 !     ------------------------------------------------------------------
 

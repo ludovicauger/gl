@@ -619,8 +619,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   if(i_004001 /= 0 .and. i_004002 /= 0 .and. i_004003 /= 0) then
     idate=my_nint(vals(i_004001))*10000+my_nint(vals(i_004002))*100+my_nint(vals(i_004003))
   else
-    print*,'Date not complete.'
-    call bexit(2)
+    print*,'Date not complete subtype=', ksec1(7)
+    Lwrong_report=.true.
   ENDIF
 
   if(i_004004 /= 0 .and. i_004005 /= 0 .and. i_004006 /= 0) then
@@ -630,8 +630,9 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
        itime=my_nint(vals(i_004004))*10000+my_nint(vals(i_004005))*100+my_nint(vals(i_004006))
     end if
   else
-    print*,'Time not complete'
-    call bexit(2)
+    print*,'Time not complete subtype=', ksec1(7)
+    Lwrong_report=.true.
+
   ENDIF
 
 
@@ -642,8 +643,9 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   elseif(i_005002 /= 0 ) then
     br=i_005002
   else
-    print*,'Latitude/Longitude is missing'
-    call bexit(2)
+    print*,'Latitude/Longitude is missing subtype=', ksec1(7)
+    Lwrong_report=.true.
+
   ENDIF
   ival=0
   irval=0
@@ -658,8 +660,9 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   elseif(i_006002 /= 0 ) then
     br=i_006002
   else
-    print*,'Latitude/Longitude is missing'
-    call bexit(2)
+    print*,'Latitude/Longitude is missing subtype=', ksec1(7)
+    Lwrong_report=.true.
+
   ENDIF
 
   ival=0
@@ -682,8 +685,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     hdr(iobs,i_lat)     = vals(i_005002)        ! latitude
     hdr(iobs,i_lon)     = vals(i_006002)        ! longitude
   else
-    print*,'Latitude/Longitude not found'
-    call bexit(2)
+    print*,'Latitude/Longitude not found subtype=', ksec1(7)
+    Lwrong_report=.TRUE.
   ENDIF
   hdr(iobs,i_stalt) = vals(i_010002)    ! station height
   hdr(iobs,i_numlev)  = number_of_levels! Number of distinct pressure levels
@@ -707,7 +710,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     isatinst=294            ! MTSAT-1R Imager (Japanese)
   else
     print*,'Not known satellite ',ibst
-    call bexit(2)
+    Lwrong_report=.TRUE.
   ENDIF
 
       
@@ -788,8 +791,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
         if(i_002153  /= 0) then
           body(jobs,j_vertco_type) = g_tovs_cha
         else
-          print*,'There is no pressure vertical coordinate'
-          call bexit(2)
+          print*,'There is no pressure vertical coordinate subtype=', ksec1(7), ' satellite identifier = ', ibst
+          Lwrong_report=.TRUE.
         ENDIF
 
         br=i_012063

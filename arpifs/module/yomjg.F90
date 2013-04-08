@@ -43,11 +43,9 @@ PUBLIC :: TYPE_JB_STRUCT, TYPE_JB_CONFIG, TYPE_JB_CONFIG2, &
 !     LCLMSFCE: Use climatalogical variances in error growth model
 !     LRDQERR: T=Read background error for Q from file. F=Calculate it.
 !     LSBLATLONG: T=errgrib on lat/lon grid, F=errgrib on Gaussian grid
-!     NGEOBAL:   1 ===> (default) spectral balance on work sphere
-!                2 ===> balance on geographical sphere using TRAGEO
-!                3 ===> approx. balance on geographical sphere without TRAGEO
 !     NGEOCOR:   1 ===> (default) homogeneous correlations on work sphere
 !                2 ===> homogeneous correls on geographical sphere using SPDICO
+!                 OPTION REMOVED
 !     NJBVERB  level of diagnostics printouts in Jb setups : (default is 1)
 !              0=terse  1=normal  2=verbose
 !     LJBENER  make Jb equal to a total energy scalar product
@@ -208,7 +206,6 @@ TYPE TYPE_JB_CONFIG   ! Namelist variables
   LOGICAL :: LINFLATCALC
   LOGICAL :: LENSMEAN_CALC
 
-  INTEGER(KIND=JPIM) :: NGEOBAL
   INTEGER(KIND=JPIM) :: NGEOCOR
   INTEGER(KIND=JPIM) :: NJBVERB
   INTEGER(KIND=JPIM) :: NPSMAX

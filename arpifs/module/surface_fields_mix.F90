@@ -66,14 +66,16 @@ MODULE SURFACE_FIELDS_MIX
 !        L. Jones (25-Oct-2011): Created FINALISE_SFLP2/3, removing need for 
 !                                pre-counting number of SETUP_SFLP2/3 calls
 !     M. Fisher   7-March-2012 Use DEALLOCATE_IF_ASSOCIATED
+!        JJMorcrette 20130213 PP optical depths GEMS/MACC aerosols
 !-------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMDIM    ,ONLY : NPROMA, NGPBLKS, NUNDEFLD
-USE YOMLUN    ,ONLY : NULOUT, NULERR
-USE YOMCT0    ,ONLY : LTWOTL
-USE YOMDYN    ,ONLY : REPSP1
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIM   , ONLY : NPROMA, NGPBLKS
+USE YOMDIMF  , ONLY : NUNDEFLD
+USE YOMLUN   , ONLY : NULOUT, NULERR
+USE YOMCT0   , ONLY : LTWOTL
+USE YOMDYN   , ONLY : REPSP1
 IMPLICIT NONE
 SAVE
 
@@ -299,7 +301,7 @@ TYPE TYPE_SFL_VARSF
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YVOLE   ! volcanic explosive
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YAERDEP ! dust emission potential 
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YAERLTS ! dust lifting threshold speed 
-  TYPE(TYPE_SURF_MTL_2D),POINTER :: YAERSCC ! dust soil clay content 
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YAERSCC ! dust soil clay content
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YGRGFLX(:) ! GRG emissions 1:NGRG  
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YTRACFLX(:) ! TRAC emissions 1:NTRAC  
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YCHEMFLX(:) ! chemistry emissions
@@ -510,6 +512,15 @@ TYPE TYPE_SFL_VDIAG
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YDCTB      ! Duct base height
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YTPLB      ! Trapping layer base height
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YTPLT      ! Trapping layer top height
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YODTO      ! optical depth total aerosols    
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YODSS      ! optical depth sea salt aerosols    
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YODDU      ! optical depth dust aerosols    
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YODOM      ! optical depth organic m. aerosols    
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YODBC      ! optical depth black C aerosols    
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YODSU      ! optical depth sulphate aerosols    
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YAEPM1     ! particulate matter le 1 um    
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YAEPM25    ! particulate matter le 2.5um    
+  TYPE(TYPE_SURF_MTL_2D),POINTER :: YAEPM10    ! particulate matter le 10 um    
   TYPE(TYPE_SURF_MTL_2D),POINTER :: YVD(:) => NULL()
 END TYPE TYPE_SFL_VDIAG
 

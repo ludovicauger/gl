@@ -82,7 +82,7 @@ INTEGER(KIND=JPIM) :: &
     &   I_NDEPNE (SIZE(NDEPNE ,DIM=1),SIZE(NDEPNE ,DIM=2)), &
     &   I_NDEPEX (SIZE(NDEPEX ,DIM=1),SIZE(NDEPEX ,DIM=2))
 
-CHARACTER (LEN = 3) ::  CLV(JPMXVAR)
+CHARACTER (LEN = 10) ::  CLV(JPMXVAR)
 REAL(KIND=JPRB) :: ZLAYL(JPMXVAR,2)
 INTEGER(KIND=JPIM) :: IVARL(JPMXVAR)
 
@@ -95,7 +95,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ngersta.intfb.h"
 #include "hvnmtlt.intfb.h"
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 

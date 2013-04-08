@@ -33,6 +33,7 @@ program Test_Match_AMD
   !  01-Dec-2011 J. de Kloe  adapted to workingdata changes
   !  12-Jan-2012 J. de Kloe  adapted to workingdata changes
   !  26-Jan-2012 J. de Kloe  adapted to workingdata changes
+  !  14-Nov-2012 J. de Kloe  remove unused use imports
   !
   !  #]
   !  #[ modules used
@@ -69,18 +70,20 @@ program Test_Match_AMD
                                Delete_AMD_HDR_DataStructure, &
                                Delete_AMD_BRC_DataStructure
   USE ReadAMDdata, only: InitReadAMDfileModule, Load_All_AMD_Profiles
-  USE EE_CFI_Datatypes, only: IntAuc, IntAul, IntAus, FAdoxy
+  USE EE_CFI_Datatypes, only: FAdoxy ! IntAuc, IntAul, IntAus, 
   USE Working_DataStructure, only: WorkingDataType, InitWorkingData, &
                                    DeleteWorkingData, AllocateMeasLevelData
   USE DataSetDescriptor, only: get_nr_of_dataset_records
 
   ! support modules
   USE Logging, only: init_logging, &
-                     logmsg,log_debug,log_info,log_progress,log_warn,log_error
+                     logmsg,log_debug,log_progress,log_error
+                     ! log_info,log_warn,
+
   ! define some parameters for verbosity control
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
-  USE ErrorHandler, only: no_error,request_program_to_stop,&
-                          error_allocate, error_reading_file
+  USE VerbosityControl, only: VerbosityError!, VerbosityWarn, VerbosityReport
+  USE ErrorHandler, only: no_error, error_allocate, error_reading_file
+  ! request_program_to_stop,&
   USE logging, only: program_abort, catch_error
   USE AeolusConstants, only: software_TaskName_L2BP, N_range_gates
 

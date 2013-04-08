@@ -510,6 +510,19 @@ END INTERFACE
            call bexit(2)
         end if
 
+!       Rain gauges.
+!       ------------
+      case ( 126 )
+
+!       Rain gauges
+!       -----------
+
+        call bufr2odb_rain_gauges(h,n,thinning,ierr)
+        if(ierr /= 0) then
+           print*,'Error in bufr2odb_rain_gauges'
+           call bexit(2)
+        end if
+
       case ( 127 )
       
 !       SSM/I Brightness Temp 

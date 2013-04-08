@@ -47,11 +47,11 @@ SUBROUTINE AMV_OBERR(kdlen,klen,kobstype,porog,presh5,presf5,   &
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG, NPPM
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMF  , ONLY : NPPM
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMDB
 USE YOM_AMV_OBERROR, ONLY : AMV_ERROR_TABLE
-
 
 IMPLICIT NONE
 
@@ -108,7 +108,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "ppobsa.intfb.h"
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 
@@ -177,8 +177,8 @@ DO JOBS = 1,KLEN
   SATHDR(JOBS,MDB_ERROR_IN_H_ASSIGNMENT_AT_SATOB) = ZSIGMA
 
   ! Calculate tropopause height
-
-  CALL TROPLEV(KDLEN,1,KLEN,NFLEVG,PTF5(:,1:NFLEVG),PQF5(:,1:NFLEVG),PRESF5,ILTROP)
+  
+  CALL TROPLEV(KDLEN,1,KLEN,NFLEVG,.TRUE.,PTF5(:,1:NFLEVG),PQF5(:,1:NFLEVG),PRESF5,ILTROP)
 
   ! Calculate Gaussian weighting function 
 

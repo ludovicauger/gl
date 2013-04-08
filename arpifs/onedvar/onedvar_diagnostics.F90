@@ -25,10 +25,10 @@ subroutine onedvar_diagnostics ( &
  & prs_sfc)   ! out: surface snow rate     
  
 ! Module constants
-use yomdim       , only: nflevg ! no. of vertical levels
+use yomdimv      , only: nflevg ! no. of vertical levels
 use yomcst       , only: rg, rd
 use parkind1     , only: jprb, jpim
-use yomgem       , only: yrvab
+use yomvert      , only: yrvab
 use yomhook      , only: lhook, dr_hook
 
 implicit none

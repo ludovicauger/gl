@@ -47,13 +47,12 @@ SUBROUTINE GPHPRE(KPROMA,KFLEV,KSTART,KPROF,YDVAB,PRESH,LDSI,PXYB,PRESF)
 !     --------------
 !     ------------------------------------------------------------------
 
-USE PARKIND1  , ONLY : JPIM     ,JPRB
-USE YOMHOOK   , ONLY : LHOOK,   DR_HOOK
-
-USE YOMDYNA   , ONLY : LAPRXPK  ,NDLNPR   ,RHYDR0
-USE YOMCVER   , ONLY : LVERTFE  ,LRNHC1
-USE YOMCST    , ONLY : RD       ,RCVD
-USE YOMGEM    , ONLY : TVAB
+USE PARKIND1  , ONLY : JPIM, JPRB
+USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
+USE YOMDYNA   , ONLY : LAPRXPK, NDLNPR, RHYDR0
+USE YOMCVER   , ONLY : LVERTFE, LRNHC1
+USE YOMCST    , ONLY : RD, RCVD
+USE YOMVERT   , ONLY : TVAB
 USE INTDYN_MOD, ONLY : YYTXYB
 
 !     ------------------------------------------------------------------

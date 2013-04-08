@@ -48,6 +48,7 @@ REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 !#include "chem_init_mocage.intfb.h"
 !#include "chem_init_mozart.intfb.h"
 #include "tm5_chem_ini.intfb.h"
+#include "suvolc.intfb.h"
 !#include "abor1.intfb.h"
 
 
@@ -62,6 +63,10 @@ IF (LHOOK) CALL DR_HOOK('CHEM_INIT',0,ZHOOK_HANDLE)
 !      CASE ("mocage")         
          
 !      CALL CHEM_INIT_MOCAGE  
+
+      CASE ("decay")         
+         
+      CALL SUVOLC  
       
 !      CASE ("mozart")         
 !         

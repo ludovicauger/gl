@@ -97,6 +97,7 @@ module MainProductHeader
   !    23-May-2011 J. de Kloe remove all workarounds for all L1B fileformats
   !    01-Jun-2011 J. de Kloe rename 'value' variable to kvt_value or mph_value
   !    03-Nov-2011 J. de Kloe remove remaining workaround related code
+  !    27-Nov-2012 J. de Kloe remove no longer needed init_KVT_module routine
   !
   !  #] 
   !  #[ Modules used
@@ -106,8 +107,7 @@ module MainProductHeader
                         xml_tree_add_child, &
                         ee_vh_name, ee_mph_name, check_length_xml_item, &
                         delete_xml_tree, xml_check_node_exists, xml_load_file
-  USE KVT_module, only: Init_KVT_module, &
-                        read_kvt_string, read_spare_kvt_string, &
+  USE KVT_module, only: read_kvt_string, read_spare_kvt_string, &
                         write_kvt_string, write_spare_kvt_string
   USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type, &
                             GetFilePointer, SetFilePointer, &

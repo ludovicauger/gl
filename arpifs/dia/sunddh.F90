@@ -113,11 +113,12 @@ USE YOMDPHY  , ONLY : NCSI     ,NCSNEC   ,NTILES,   NVEXTR
 USE SURFACE_FIELDS_MIX  , ONLY : YSP_SBD, YSD_VF
 USE YOMPHY   , ONLY : LCONDWT ,LPROCLD  ,NPHY ,JPHYARO,JPHYMF,& 
  & L3MT, LSTRAPRO, NDPSFI
-USE YOM_YGFL , ONLY : NGHG, NTRAC, NACTAERO, YCH4S, &
- & NGRG, YGFL, YQ
+USE YOM_YGFL , ONLY : NGHG, NTRAC, NACTAERO, YCH4S, NGRG, YGFL, YQ
 USE YOMARPHY , ONLY : LMPA, LBUFLUX
-USE YOMDIM   , ONLY : NPROMA   ,NFLEVG   ,NFTHER
-USE DDH_MIX,ONLY:SUDDHFLEX
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMF  , ONLY : NFTHER
+USE DDH_MIX  , ONLY : SUDDHFLEX
 USE YOMMP    , ONLY : NSPEC2VDDH,NSPEC2V  ,NSPEC2VF
 
 !     ------------------------------------------------------------------
@@ -135,7 +136,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "posnam.intfb.h"
 #include "sucddh.intfb.h"
 
-#include "namddh.h"
+#include "namddh.nam.h"
 
 !     ------------------------------------------------------------------
 

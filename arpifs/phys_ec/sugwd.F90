@@ -55,7 +55,8 @@ USE YOEPHY   , ONLY : LEPHYS
 USE YOEGWD   , ONLY : NKTOPG   ,GFRCRIT  ,GRCRIT   ,&
  & GKDRAG   ,GKWAKE   ,&
  & GSSEC    ,GTSEC    ,GVSEC    ,NGWDLIM  ,GTENLIM ,&
- & NGWDTOP  ,GRFPLM
+ & NGWDTOP  ,GRFPLM   ,&
+ & LRDIFF_STRATO
 USE YOMSTA  , ONLY   : STPRE
 USE YOMDYNCORE, ONLY : LDYNCORE
 USE YOMLUN, ONLY: NULNAM
@@ -75,7 +76,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
-#include "namgwd.h"
+#include "namgwd.nam.h"
 
 !*       1.    SET THE VALUES OF THE PARAMETERS
 !              --------------------------------
@@ -166,10 +167,13 @@ ENDIF
 !  Recommend a value of at least 80.m/s per hour
 GTENLIM=20.0_JPRB/3600.0_JPRB
 
+! Reduced vertical diffusion in stratosphere
+LRDIFF_STRATO=.FALSE.
+
 CALL POSNAM(NULNAM,'NAMGWD')
 READ (NULNAM,NAMGWD)
 
-WRITE(KULOUT,*) ' SUGWD: GTENLIM=',GTENLIM
+WRITE(KULOUT,*) ' SUGWD: GTENLIM=',GTENLIM, ' SUGWD: LRDIFF_STRATO=',LRDIFF_STRATO
 
 IF (LHOOK) CALL DR_HOOK('SUGWD',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGWD

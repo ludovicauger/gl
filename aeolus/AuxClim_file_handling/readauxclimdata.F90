@@ -9,6 +9,7 @@ module ReadAuxClimData
   ! History:
   ! 11-Jun-2008 J. de Kloe  initial version
   ! 27-Feb-2012 J. de Kloe  remove an unused parameter
+  ! 27-Nov-2012 J. de Kloe  remove no longer needed init_KVT_module routine
   !
   !  #]
   !  #[ Modules used:
@@ -24,7 +25,7 @@ module ReadAuxClimData
  
   USE XML_module, only: xml_node_type, Init_XML, xml_load_file, delete_xml_tree, &
                         xml_tree_get_namespace, uri_ns_header, ee_h_name
-  USE KVT_module, only: max_str_len, Init_KVT_module
+  USE KVT_module, only: max_str_len
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module , &
                             OpenDirectBinaryFile, CloseDirectBinaryFile, &
                             BigEndian, write_zero_bytes_bin_file, &
@@ -63,8 +64,6 @@ contains
     integer,           intent(out) :: error_flag
 
     error_flag = no_error
-
-    call Init_KVT_module()
 
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
                                     standalone_version=standalone_version,&

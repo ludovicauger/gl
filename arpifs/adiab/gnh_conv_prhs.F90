@@ -103,14 +103,15 @@ SUBROUTINE GNH_CONV_PRHS( &
 ! End Modifications
 !------------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMDYNA  , ONLY : LRWSDLR  ,LRWSDLG  ,NITPRHS
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDYNA  , ONLY : LRWSDLR, LRWSDLG, NITPRHS
 USE YOMGC    , ONLY : YROROG
 USE YOMGEM   , ONLY : NGPTOT
-USE PAR_RDLR , ONLY : JP_ASRF  ,JP_RSAF  ,JP_DIMR
+USE PAR_RDLR , ONLY : JP_ASRF, JP_RSAF, JP_DIMR
 
 !------------------------------------------------------------------------------
 

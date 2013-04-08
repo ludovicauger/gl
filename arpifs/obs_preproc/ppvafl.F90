@@ -73,7 +73,7 @@ INTEGER(KIND=JPIM) :: IPFLG, IVFLG, IZERO
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 !*
 !-----------------------------------------------------------------------
 

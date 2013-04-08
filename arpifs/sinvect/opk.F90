@@ -46,6 +46,7 @@ SUBROUTINE OPK(YD_PVAZIN,YD_PVAZOUT)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M Leutbecher  12-May-2004 subspace singular vectors
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!      M.Fisher 15-Feb-2013 SCALP_SRUCT
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -54,7 +55,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LOBS     ,LELAM ,&
  & LOBSC1   ,LOBSREF  ,LSIMOB  ,NCNTVAR  
 USE YOMCT1   , ONLY : N1HIS
-USE YOMCVA   , ONLY : YSCALP ,YRSCALP, YSCALPSQRT, YRSCALPSQRT
+USE YOMCVA   , ONLY : SCALP_STRUCT
 USE YOMVAR   , ONLY : NSIM4D
 USE YOMLCZ   , ONLY : NLANCOUNT,NLANTYPE ,NWTRMIN0 ,NWTRMAX0 ,&
  & NWTRMIN1 ,NWTRMAX1 ,LANCZOS  ,LOCNORM  ,LSPTRLC0 ,&
@@ -224,7 +225,7 @@ ELSEIF (NLANTYPE==1 .OR. NLANTYPE==10 .OR. NLANTYPE==11) THEN
   ENDIF
 !     - from pseudo-variables to IFS-variables in complex space
 
-  YL_ZVAZX%data =YL_ZVAZX%data  * YRSCALPSQRT%data 
+  YL_ZVAZX%data =YL_ZVAZX%data  * SCALP_STRUCT%YRSCALPSQRT%data 
 
 !     - norm control
 
@@ -301,7 +302,7 @@ ELSEIF (NLANTYPE==1 .OR. NLANTYPE==10 .OR. NLANTYPE==11) THEN
 
   IF (NLANTYPE==10 .OR. NLANTYPE==11) THEN
     CALL CAININ (YL_ZVAZX)
-    WHERE (YSCALPSQRT%data(:)==0.0_JPRB) YL_ZVAZX%data(:)=0.0_JPRB
+    WHERE (SCALP_STRUCT%YSCALPSQRT%data(:)==0.0_JPRB) YL_ZVAZX%data(:)=0.0_JPRB
     CALL CAIN (YL_ZVAZX)
     CALL CNT3TL
   ENDIF
@@ -404,7 +405,7 @@ ELSEIF (NLANTYPE==1 .OR. NLANTYPE==10 .OR. NLANTYPE==11) THEN
 
   IF (NLANTYPE==10 .OR. NLANTYPE==11) THEN
     CALL CAININ (YL_ZVAZG)
-    WHERE (YSCALPSQRT%data(:)==0.0_JPRB) YL_ZVAZG%data(:)=0.0_JPRB
+    WHERE (SCALP_STRUCT%YSCALPSQRT%data(:)==0.0_JPRB) YL_ZVAZG%data(:)=0.0_JPRB
     CALL CAIN (YL_ZVAZG)
     CALL CNT3AD
   ENDIF
@@ -446,7 +447,7 @@ ELSEIF (NLANTYPE==1 .OR. NLANTYPE==10 .OR. NLANTYPE==11) THEN
 
 !     - from IFS-variables to pseudo-variables
 
-  YD_PVAZOUT%data = YL_ZVAZG%data * YSCALPSQRT%data
+  YD_PVAZOUT%data = YL_ZVAZG%data * SCALP_STRUCT%YSCALPSQRT%data
 
 
 !     - (adjoint of ) project into subspace
@@ -466,7 +467,7 @@ ELSEIF (NLANTYPE==1 .OR. NLANTYPE==10 .OR. NLANTYPE==11) THEN
 !     - Trapezoidal rule integration. Add end point and multiply by dt
 
   IF (L_SOS) THEN
-    YL_ZVAZX%data =YD_PVAZIN%data  * YRSCALPSQRT%data 
+    YL_ZVAZX%data =YD_PVAZIN%data  * SCALP_STRUCT%YRSCALPSQRT%data 
     CALL CAIN (YL_ZVAZX)
     IF (LOCNORM) CALL LCNORTL
     CALL CAININ (YL_ZVAZG)
@@ -474,7 +475,7 @@ ELSEIF (NLANTYPE==1 .OR. NLANTYPE==10 .OR. NLANTYPE==11) THEN
     CALL CAININAD (YL_ZVAZG)
     IF (LOCNORM) CALL LCNORAD
     CALL CAINAD (YL_ZVAZG)
-    YL_ZVAZX%data =YD_PVAZIN%data  * YSCALPSQRT%data
+    YL_ZVAZX%data =YD_PVAZIN%data  * SCALP_STRUCT%YSCALPSQRT%data
     YD_PVAZOUT%data = TSTEP_STATE_4D*(YD_PVAZOUT%data + 0.5*YL_ZVAZG%data(:))
   ENDIF
 
@@ -940,7 +941,7 @@ ELSEIF(NLANTYPE == 4) THEN
    & NSTOP,NSTART,NSTP,NSTEP,NSTAR2,NSTOP2  
 
   NCONF=601
-  CALL SUSCAL
+  CALL SUSCAL (SCALP_STRUCT)
 
 !----------------------------------------------------
 
@@ -948,7 +949,7 @@ ELSEIF(NLANTYPE == 4) THEN
 
 !     - from pseudo-variables to IFS-variables in complex space
 
-  YL_ZVAZX%data = YD_PVAZIN%data * YRSCALPSQRT%data
+  YL_ZVAZX%data = YD_PVAZIN%data * SCALP_STRUCT%YRSCALPSQRT%data
 
 !     - norm control
 
@@ -1074,7 +1075,7 @@ ELSEIF(NLANTYPE == 4) THEN
 
 !     - from IFS-variables to pseudo-variables
 
-  YD_PVAZOUT%data=YL_ZVAZG%data*YSCALPSQRT%data
+  YD_PVAZOUT%data=YL_ZVAZG%data*SCALP_STRUCT%YSCALPSQRT%data
 
 !     - norm control
 
@@ -1171,13 +1172,13 @@ ELSEIF ( (NLANTYPE == 5).or.(NLANTYPE == 6).or.&
 ! copy the energy inner product weights into ZWEIGHTS
 
   NCONF=601
-  CALL SUSCAL
-  YL_ZWEIGHTS = YSCALP
+  CALL SUSCAL (SCALP_STRUCT)
+  YL_ZWEIGHTS = SCALP_STRUCT%YSCALP
 
 ! reset SCALP to the spectral inner product
 
   NCONF=131
-  CALL SUSCAL
+  CALL SUSCAL (SCALP_STRUCT)
 
 ! needed for nstar2 & nstop2 & nstp
 
@@ -1192,7 +1193,7 @@ ELSEIF ( (NLANTYPE == 5).or.(NLANTYPE == 6).or.&
 
 ! from Euclidean inner product to spectral inner product
 
-  YL_ZVAZX%data = YD_PVAZIN%data * YRSCALPSQRT%data
+  YL_ZVAZX%data = YD_PVAZIN%data * SCALP_STRUCT%YRSCALPSQRT%data
 
   ZNORMV0 = DOT_PRODUCT(YL_ZVAZX,YL_ZVAZX,YL_ZWEIGHTS)
 
@@ -1264,7 +1265,7 @@ ELSEIF ( (NLANTYPE == 5).or.(NLANTYPE == 6).or.&
     JB_STRUCT%JB_DATA%LSUBBG=.TRUE.
   ELSE
     CALL CAININ (YL_ZVAZX)
-    YL_ZVAZG%data=YL_ZVAZX%data*YL_ZWEIGHTS%data*YRSCALP%data
+    YL_ZVAZG%data=YL_ZVAZX%data*YL_ZWEIGHTS%data*SCALP_STRUCT%YRSCALP%data
     CALL CAININAD (YL_ZVAZG)
   ENDIF
 
@@ -1325,7 +1326,7 @@ ELSEIF ( (NLANTYPE == 5).or.(NLANTYPE == 6).or.&
 
 ! back to Euclidean inner product space
 
-  YD_PVAZOUT%data = YD_PVAZOUT%data * YSCALPSQRT%data
+  YD_PVAZOUT%data = YD_PVAZOUT%data * SCALP_STRUCT%YSCALPSQRT%data
   ZNORMV6LAN = DOT_PRODUCT (YD_PVAZOUT,YD_PVAZOUT)
 
   CALL DEALLOCATE_CTLVEC(YL_ZVAZY)

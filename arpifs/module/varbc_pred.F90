@@ -86,7 +86,7 @@ INTEGER(KIND=JPIM), PARAMETER :: NQCPARMS = JPMXNQCPARMS
 !   cpreddesc     predictor descriptions (for printing)
 !   pprednorm     predictor normalization: global mean, stdv
 
-INTEGER(KIND=JPIM), PARAMETER :: jpmxnpred = 26
+INTEGER(KIND=JPIM), PARAMETER :: jpmxnpred = 27
 CHARACTER(LEN=21) :: cpreddesc(0:jpmxnpred)
 REAL(KIND=JPRB) :: pprednorm(2,0:jpmxnpred)
 
@@ -155,7 +155,8 @@ IF(LECMWF)THEN
                                &    'ln(rain rate+1)**2(2)', &
                                &    'ln(rain rate+1)**3(2)', &
                                &    'ascent rate  (hPa/s) ', &
-                               &    'descent rate  (hPa/s)' /)
+                               &    'descent rate  (hPa/s)', &
+                               &    'land mask times winds'/)
   pprednorm(1:2,0:jpmxnpred) = &
                                & RESHAPE(                           &
                                & (/     1.0_JPRB,       0.0_JPRB,   &
@@ -184,7 +185,8 @@ IF(LECMWF)THEN
                                &      0.030_JPRB,     0.165_JPRB,   &
                                &      0.035_JPRB,     0.230_JPRB,   &
                                &        0.0_JPRB,   100.000_JPRB,   &
-                               &        0.0_JPRB,   100.000_JPRB /),&
+                               &        0.0_JPRB,   100.000_JPRB,   &
+                               &        6.0_JPRB,       3.6_JPRB/), &
                                & (/ 2, jpmxnpred+1 /) )
 ELSE ! METEO-FRANCE
 
@@ -215,7 +217,8 @@ ELSE ! METEO-FRANCE
                                &    'ln(rain rate+1)**2(2)', &
                                &    'ln(rain rate+1)**3(2)', &
                                &    'ascent rate (hPa/s)  ', &
-                               &    'descent rate (hPa/s) ' /)
+                               &    'descent rate (hPa/s) ', &
+                               &    'land mask times winds'/)
   pprednorm(1:2,0:jpmxnpred) = &
                                & RESHAPE(                           &
                                & (/     1.0_JPRB,       0.0_JPRB,   &
@@ -244,7 +247,8 @@ ELSE ! METEO-FRANCE
                                &      0.030_JPRB,     0.165_JPRB,   &
                                &      0.035_JPRB,     0.230_JPRB,   &
                                &        0.0_JPRB,   100.000_JPRB,   &
-                               &        0.0_JPRB,   100.000_JPRB /),&
+                               &        0.0_JPRB,   100.000_JPRB,   &
+                               &        6.0_JPRB,       3.6_JPRB/), &
                                & (/ 2, jpmxnpred+1 /) )
 ENDIF
 
@@ -491,7 +495,7 @@ IF (lhook) CALL DR_HOOK('VarBC_pred:predictors_rad',1,zhook_handle)
 END SUBROUTINE predictors_rad
 !-----------------------------------------------------------------------
 
-SUBROUTINE predictors_to3 (klen, kbdlen, kcount, kix, psolar, knpred, pred, ldstats)
+SUBROUTINE predictors_to3 (klen, kbdlen, kcount, kix, psolar, pus5, pvs5, pls5,pci5, knpred, pred, ldstats)
 !----------------------------------------------------------------------
 !   PREDICTORS_TO3 - Ozone bias predictors
 
@@ -508,6 +512,10 @@ SUBROUTINE predictors_to3 (klen, kbdlen, kcount, kix, psolar, knpred, pred, ldst
 !      kcount = actual number of body entries
 !      kix    = VarBC obs group ID for each obs
 !      psolar = solar elevation for each obs
+!      pus5   = model surface u-wind
+!      pvs5   = model surface v-wind
+!      pls5 = land 
+!      pci5 = sea ice
 !      knpred = number of predictors required
 !      ldstats = accumulate predictor statistics
 !   Output arguments:
@@ -527,6 +535,10 @@ INTEGER(KIND=JPIM),INTENT(IN)  :: kbdlen
 INTEGER(KIND=JPIM),INTENT(IN)  :: kcount(klen) 
 INTEGER(KIND=JPIM),INTENT(IN)  :: kix(klen,kbdlen) 
 REAL(KIND=JPRB)   ,INTENT(IN)  :: psolar(klen) 
+REAL(KIND=JPRB)   ,INTENT(IN)  :: pus5(klen)
+REAL(KIND=JPRB)   ,INTENT(IN)  :: pvs5(klen)
+REAL(KIND=JPRB)   ,INTENT(IN)  :: pls5(klen)
+REAL(KIND=JPRB)   ,INTENT(IN)  :: pci5(klen)
 INTEGER(KIND=JPIM),INTENT(IN)  :: knpred 
 LOGICAL           ,INTENT(IN)  :: ldstats
 REAL(KIND=JPRB)   ,INTENT(OUT) :: pred(0:knpred,klen) 
@@ -534,6 +546,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT) :: pred(0:knpred,klen)
 ! Etc.
 
 INTEGER(KIND=JPIM) :: i, ipf
+REAL(KIND=JPRB)    :: zws, zlsmask
 REAL(KIND=JPRB)    :: zhook_handle
 
 CHARACTER(LEN=*), PARAMETER :: myname = modname//' (predictors_to3)'
@@ -544,17 +557,30 @@ IF (knpred>jpmxnpred) CALL ABOR1(myname//': Requesting unsupported predictors')
 
 ! pred( 0,:) -  1 (constant)
 ! pred(13,:) -  solar elevation
-
+! pred(27,:) -  surface wind speed multiplied by land/sea mask 
+ 
 pred( :,:) = RMDI
 pred( 0,:) = 1.0_JPRB
 pred(13,:) = psolar(:)
+
+DO ipf = 1, klen
+  zws = SQRT(pus5(ipf)*pus5(ipf) + pvs5(ipf)*pvs5(ipf))
+  zlsmask= 1.0_JPRB - MAX(pls5(ipf),pci5(ipf)) ! 1 over sea, 0 over land
+  pred(27,ipf)= zws * zlsmask ! surface wind over sea and 0 over land
+ENDDO
+
 
 ! Normalize the predictors
 ! ------------------------
 DO i = 1, jpmxnpred
   DO ipf = 1, klen
-    IF (pred(i,ipf)/=RMDI) THEN 
-      pred(i,ipf) = (pred(i,ipf)-PPREDNORM(1,i))/PPREDNORM(2,i)
+    IF (pred(i,ipf)/=RMDI) THEN
+      IF (i==27) THEN
+        !we want this predictor to be 0 over land/sea ice after normalization
+        pred(i,ipf) = ((pred(i,ipf)-PPREDNORM(1,i))/PPREDNORM(2,i))*(1._JPRB-MAX(pls5(ipf),pci5(ipf)))
+      ELSE
+        pred(i,ipf) = (pred(i,ipf)-PPREDNORM(1,i))/PPREDNORM(2,i)
+      ENDIF
     ENDIF
   ENDDO
 ENDDO

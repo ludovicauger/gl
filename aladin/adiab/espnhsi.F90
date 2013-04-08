@@ -9,8 +9,8 @@ SUBROUTINE ESPNHSI(&
 
 ! !! The structure of ESPNHSI must remain very close to SPNHSI !!
 !    The only differences between ESPNHSI and SPNHSI are the following ones:
-!    * use of RLEPDIM instead of RLAPDI.
-!    * use of RLEPINM instead of RLAPIN.
+!    * use of YRLEP%RLEPDIM instead of RLAPDI.
+!    * use of YRLEP%RLEPINM instead of RLAPIN.
 !    * for geometries with significant variations of the mapping factor M,
 !      use the ALADIN designed option LESIDG instead of LSIDG.
 !    * LIMPF not coded in ALADIN for the time being.
@@ -95,7 +95,7 @@ USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIFACI   ,&
  & LIMPF    ,SIHEG    ,SIHEG2   ,SIHEGB   ,SIHEGB2
 USE YEMDYN   , ONLY : LESIDG
 USE YOMLAP   , ONLY : NVALUE  ,NSE0L 
-USE YEMLAP   , ONLY : RLEPDIM  ,RLEPINM   ,NPME     ,MVALUE
+USE YEMLAP   , ONLY : YRLEP
 USE YOMGEM   , ONLY : RSTRET
 USE YOMCVER  , ONLY : LRNHC1
 USE YOMLDDH  , ONLY : LRSIDDH
@@ -300,9 +300,9 @@ DO JITER=0,I_NITERHELM
 !cdir nodep
       DO JSP=KSTA,KEND
         IN=NVALUE(JSP+IOFF)
-        IM=MVALUE(JSP+IOFF)
-        ISP=NPME(IM)+IN
-        ZSDIV(JLEV,JSP)=ZZSPDIVG(JLEV,JSP)-ZBDT*RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
+        IM=YRLEP%MVALUE(JSP+IOFF)
+        ISP=YRLEP%NPME(IM)+IN
+        ZSDIV(JLEV,JSP)=ZZSPDIVG(JLEV,JSP)-ZBDT*YRLEP%RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
       ENDDO
     ENDDO
 
@@ -316,9 +316,9 @@ DO JITER=0,I_NITERHELM
 !cdir nodep
       DO JSP=KSTA,KEND
         IN=NVALUE(JSP+IOFF)
-        IM=MVALUE(JSP+IOFF)
-        ISP=NPME(IM)+IN
-        ZSDIV(JLEV,JSP)=ZBDT*ZBDT*RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
+        IM=YRLEP%MVALUE(JSP+IOFF)
+        ISP=YRLEP%NPME(IM)+IN
+        ZSDIV(JLEV,JSP)=ZBDT*ZBDT*YRLEP%RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
       ENDDO
     ENDDO
 
@@ -385,7 +385,7 @@ DO JITER=0,I_NITERHELM
   !   in ZSVED.
   IF (JITER == 0) THEN
     IF (LESIDG) THEN
-      ! First compute ZR3D=ZR2D*RLEPDIM.
+      ! First compute ZR3D=ZR2D*YRLEP%RLEPDIM.
       ! Multiply ZR3D by M**2 (CALL MXPTMA using SCGMAP, see SPCSI),
       !  put the result in a separate array ZR4D.
       ! Compute ZSVED using ZR2D and ZR4D:
@@ -393,9 +393,9 @@ DO JITER=0,I_NITERHELM
       DO JLEV=1,NFLEVG
         DO JSP=KSTA,KEND
           IN=NVALUE(JSP+IOFF)
-          IM=MVALUE(JSP+IOFF)
-          ISP=NPME(IM)+IN
-          ZR3D(JLEV,JSP)=RLEPDIM(ISP)*ZR2D(JLEV,JSP)
+          IM=YRLEP%MVALUE(JSP+IOFF)
+          ISP=YRLEP%NPME(IM)+IN
+          ZR3D(JLEV,JSP)=YRLEP%RLEPDIM(ISP)*ZR2D(JLEV,JSP)
         ENDDO
       ENDDO
       ZSDIVPL(:,:,:)=0.0_JPRB
@@ -421,9 +421,9 @@ DO JITER=0,I_NITERHELM
 !cdir nodep
         DO JSP=KSTA,KEND
           IN=NVALUE(JSP+IOFF)
-          IM=MVALUE(JSP+IOFF)
-          ISP=NPME(IM)+IN
-          ZSVED(JLEV,JSP)=ZR2D(JLEV,JSP)*(1.0_JPRB-ZBTCM*RLEPDIM(ISP))
+          IM=YRLEP%MVALUE(JSP+IOFF)
+          ISP=YRLEP%NPME(IM)+IN
+          ZSVED(JLEV,JSP)=ZR2D(JLEV,JSP)*(1.0_JPRB-ZBTCM*YRLEP%RLEPDIM(ISP))
         ENDDO
       ENDDO
     ENDIF
@@ -484,9 +484,9 @@ DO JITER=0,I_NITERHELM
       DO JN=0,NISNAX(KM)
         ISE=KSTA+4*JN
         IN = NVALUE(ISE+IOFF)
-        IM = MVALUE(ISE+IOFF)
-        ISP = NPME(IM)+IN
-        ZSPDIVP(:,ISE:ISE+3)=ZSPDIVPL(:,JN,1:4)*RLEPINM(ISP)
+        IM = YRLEP%MVALUE(ISE+IOFF)
+        ISP = YRLEP%NPME(IM)+IN
+        ZSPDIVP(:,ISE:ISE+3)=ZSPDIVPL(:,JN,1:4)*YRLEP%RLEPINM(ISP)
       ENDDO
     ELSE
       ! Inversion of a non-symmetric penta-diagonal matrix,
@@ -516,10 +516,10 @@ DO JITER=0,I_NITERHELM
 !cdir nodep
         DO JSP=KSTA,KEND
           IN=NVALUE(JSP+IOFF)
-          IM=MVALUE(JSP+IOFF)
-          ISP=NPME(IM)+IN
+          IM=YRLEP%MVALUE(JSP+IOFF)
+          ISP=YRLEP%NPME(IM)+IN
           ZSPDIVP(JLEV,JSP)=ZSDIVP(JLEV,JSP)&
-           & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLEPDIM(ISP))
+           & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*YRLEP%RLEPDIM(ISP))
         ENDDO
       ENDDO
     ENDIF
@@ -549,11 +549,11 @@ DO JITER=0,I_NITERHELM
 !cdir nodep
     DO JSP=KSTA,KEND
       IN=NVALUE(JSP+IOFF)
-      IM=MVALUE(JSP+IOFF)
-      ISP=NPME(IM)+IN
+      IM=YRLEP%MVALUE(JSP+IOFF)
+      ISP=YRLEP%NPME(IM)+IN
       ZSRHS(JLEV,JSP)=(ZZSPSVDG(JLEV,JSP)*RD*ZCC &
        & -ZWORK(JLEV,JSP))*SITR*ZBDT*ZBDT*&
-       & RLEPDIM(ISP)+ZR1D(JLEV,JSP)  
+       & YRLEP%RLEPDIM(ISP)+ZR1D(JLEV,JSP)  
     ENDDO
   ENDDO
 
@@ -563,10 +563,10 @@ DO JITER=0,I_NITERHELM
     ! [I - beta**2 (Delta t)**2 vnabla'**2 C**2 M**2]
     ! (LU decomposition to be done in SUNHHEG,
     ! calls to MXTURS or MXTURE according to KM to be done).
-    ! For the KM where "RLEPDIM" is never 0
+    ! For the KM where "YRLEP%RLEPDIM" is never 0
     ! it is desirable to work with the symmetric
     ! operator [vnabla'**(-2) - beta**2 (Delta t)**2 C**2 M**2]
-    ! after having multiplied the RHS "ZSRHS" by "RLEPINM".
+    ! after having multiplied the RHS "ZSRHS" by "YRLEP%RLEPINM".
     ZSDIVPL(:,:,:)=0.0_JPRB
     ZSPDIVPL(:,:,:)=0.0_JPRB
     IF (KM > 0) THEN
@@ -574,9 +574,9 @@ DO JITER=0,I_NITERHELM
       DO JN=0,NISNAX(KM)
         ISE=KSTA+4*JN
         IN = NVALUE(ISE+IOFF)
-        IM = MVALUE(ISE+IOFF)
-        ISP = NPME(IM)+IN
-        ZSDIVPL(:,JN,1:4)=ZSRHS(:,ISE:ISE+3)*RLEPINM(ISP)
+        IM = YRLEP%MVALUE(ISE+IOFF)
+        ISP = YRLEP%NPME(IM)+IN
+        ZSDIVPL(:,JN,1:4)=ZSRHS(:,ISE:ISE+3)*YRLEP%RLEPINM(ISP)
       ENDDO
       ! Inversion of a symmetric penta-diagonal matrix.
       CALL MXTURS(NISNAX(KM)+1,NFLEVG,NFLEVG,II,&
@@ -613,9 +613,9 @@ DO JITER=0,I_NITERHELM
 !cdir nodep
         DO JSP=KSTA,KEND
           IN=NVALUE(JSP+IOFF)
-          IM=MVALUE(JSP+IOFF)
-          ISP=NPME(IM)+IN
-          ZZSPDIVG(JLEV,JSP)=ZSRHS(JLEV,JSP)/(1.0_JPRB-ZBTCM*RLEPDIM(ISP))
+          IM=YRLEP%MVALUE(JSP+IOFF)
+          ISP=YRLEP%NPME(IM)+IN
+          ZZSPDIVG(JLEV,JSP)=ZSRHS(JLEV,JSP)/(1.0_JPRB-ZBTCM*YRLEP%RLEPDIM(ISP))
         ENDDO
       ENDDO
     ENDIF

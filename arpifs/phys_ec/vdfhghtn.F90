@@ -88,7 +88,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV     ,RLVTT    ,&
                      &RLSTT    ,RTT      ,RV      
-USE YOEVDF   , ONLY : RKAP     ,RVDIFTS
+USE YOEVDF   , ONLY : RKAP     ,RVDIFTS 
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,&
                      &R5LES    ,R5IES    ,RVTMP2   ,R5ALVCP  ,R5ALSCP  ,&
                      &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
@@ -153,7 +153,8 @@ REAL(KIND=JPRB) ::    ZQEXC   , ZTEXC   , ZTVUF   , ZQUF    , ZQCUF   , ZQLUF   
 
 !          Model parameters
 
-REAL(KIND=JPRB) ::    ZCE     , ZCM     , ZFACEXC , ZTAUEPS , ZCLDDEPTH,ZTVLIM  , &
+REAL(KIND=JPRB) ::    ZCM     , ZFACEXC , ZTAUEPS , ZCLDDEPTH,ZTVLIM  , &
+                    & ZENTSTPC1         , ZENTSTPC2 ,&
                     & ZW2THRESH         , ZSTABTHRESH       , ZEISTHRESH        , &
                     & ZBIRTHRESH        , ZDETRC
 
@@ -173,7 +174,7 @@ END INTERFACE
 #include "cuadjtq.intfb.h"
 
 !DIR$ VFUNCTION EXPHF
-#include "fcttre.h"
+#include "fcttre.func.h"
 
 
 !     ------------------------------------------------------------------
@@ -182,8 +183,8 @@ END INTERFACE
 !                 --------------------
 
 IF (LHOOK) CALL DR_HOOK('VDFHGHTN',0,ZHOOK_HANDLE)
-!ZCE         = 0.55_JPRB   ! prefactor of the entrainment function
-ZCE         = 0.4_JPRB     ! prefactor of the entrainment function
+ZENTSTPC1   = 0.8_JPRB     ! prefactor of the entrainment function
+ZENTSTPC2   = 2.E-4_JPRB   ! constant entrainment function
 ZDETRC      = 0.0003_JPRB*RPLRG  ! detrainment (1/z)
 ZCM         = 0.1_JPRB     ! prefactor of the mass flux initialization
                            ! (consistency with vdfexcu!)
@@ -351,11 +352,9 @@ ENDDO
 !*         4.1  parcel entrainment
 
         ZWUH(JL,JK+1) = SQRT( MAX( ZWU2H(JL,JK+1), 0.01_JPRB) ) ! w,up > 0.1 m/s (safety)
-!       ZEPS(JL,JK+1) = 1.0_JPRB / ( ZWUH(JL,JK+1) * ZTAUEPS ) &! eps=1/(w,up*tau)
-!                   & + ZCE / ( PGEOH(JL,JK+1)*ZRG )            !    +0.55/z     (Pier LES)  
-        ZEPS(JL,JK+1) = 1.0_JPRB / ( ZWUH(JL,JK+1) * ZTAUEPS ) &
-                    & + ZCE / ( PGEOM1(JL,JK+1)*ZRG )
-        ZDZ           = (PGEOH(JL,JK) - PGEOH(JL,JK+1))*ZRG
+        ZEPS(JL,JK+1) = ZENTSTPC2 &
+                    & + ZENTSTPC1 / ( PGEOM1(JL,JK+1)*ZRG*RPLRG )
+        ZDZ           = (PGEOH(JL,JK) - PGEOH(JL,JK+1))*ZRG*RPLRG
 
 
 !*         4.2  ascent of slg and qt (exact)

@@ -489,7 +489,6 @@ LOGICAL :: LSLINL
 ! LQMHPD  :  Use quasi-monotone interpolations in the horizontal for P-hat eqn.
 ! LQMVD   :  Use quasi-monotone three-dimensional interpolations for d-hat eqn.
 ! LQMHVD  :  Use quasi-monotone interpolations in the horizontal for d-hat eqn.
-! LQMBS   :  Use Bermejo & Staniforth quasi-monotone limiter instead of the standard ECMWF QMSL limiter
 
 
 ! * Treatment of Coriolis term:
@@ -557,7 +556,6 @@ LOGICAL :: LQMPD
 LOGICAL :: LQMHPD
 LOGICAL :: LQMVD
 LOGICAL :: LQMHVD
-LOGICAL :: LQMBS
 LOGICAL :: LADVF
 LOGICAL :: LIMPF
 LOGICAL :: L2TLFF

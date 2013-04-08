@@ -35,12 +35,13 @@ SUBROUTINE GWDRAG_WMS(KIDIA,  KFDIA,   KLON,  KLEV,   PTSTEP,&
 !     -------------
 !           October 2008 : Cleaning and full adaptation   P. Bechtold/JJMorcrette
 !                          Optimisation+bug corrections   P. Bechtold
+!           November 2012: possibility of different ZGAM transform T. Stockdale
 ! ---------------------------------------------------------------------------------
 
 
 USE PARKIND1,    ONLY : JPIM, JPRB
 USE YOEGWWMS,    ONLY : GCSTAR, GPTWO, NSLOPE, GFLUXLAUN, NLAUNCH, &
-                      & GGAUSSA, GGAUSSB, NGAUSS, GCOEFF, LOZPR
+                      & GGAUSSA, GGAUSSB, NGAUSS, GCOEFF, LOZPR, LGACALC
 USE YOMCST,      ONLY : RG, RD, RCPD, RPI
 USE YOMHOOK,     ONLY : LHOOK,   DR_HOOK
 USE YOEGWD,      ONLY : GSSEC
@@ -237,6 +238,7 @@ ZXMIN=1.0_JPRB/ZCIMAX
 
 ZXRAN=ZXMAX-ZXMIN
 ZDX=ZXRAN/REAL(INCDIM-1)
+IF(LGACALC) ZGAM=(ZXMAX-ZXMIN)/LOG(ZXMAX/ZXMIN)
 ZX1=ZXRAN/(EXP(ZXRAN/ZGAM)-1.0_JPRB)
 ZX2=ZXMIN-ZX1
 

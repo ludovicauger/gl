@@ -62,6 +62,7 @@ REAL(KIND=JPRB) :: str_real8
 
 
 REAL(KIND=JPRB), allocatable :: hdr(:,:)
+REAL(KIND=JPRB), allocatable :: tmp(:,:)
 REAL(KIND=JPRB), allocatable :: body(:,:)
 REAL(KIND=JPRB), allocatable :: sat(:,:)
 REAL(KIND=JPRB), allocatable :: rad(:,:)
@@ -70,6 +71,7 @@ REAL(KIND=JPRB), allocatable :: errstat(:,:)
 
 
 INTEGER(KIND=JPIM) :: nrows_hdr, ncols_hdr
+INTEGER(KIND=JPIM) :: nrows_tmp, ncols_tmp
 INTEGER(KIND=JPIM) :: nrows_body, ncols_body
 INTEGER(KIND=JPIM) :: nrows_sat, ncols_sat
 INTEGER(KIND=JPIM) :: nrows_rad, ncols_rad
@@ -182,7 +184,7 @@ INTEGER(KIND=JPIM)                                :: body_offset, length
 INTEGER(KIND=JPIM)                                :: sat_offset, rad_offset, errstat_offset, radbody_offset
 
 INTEGER(KIND=JPIM)                                :: iobs, jobs, ibufr
-INTEGER(KIND=JPIM)                                :: number_of_subsets
+INTEGER(KIND=JPIM)                                :: number_of_subsets, number_of_wrong_subsets
 INTEGER(KIND=JPIM)                                :: number_of_levels
 INTEGER(KIND=JPIM)                                :: sequence_number, entry_number
 INTEGER(KIND=JPIM)                                :: total_bufr_size
@@ -199,7 +201,8 @@ INTEGER(KIND=JPIM)              , intent(inout)    :: kerr
 
 REAL(KIND=JPRB)                                    :: ZHOOK_HANDLE
 
-LOGICAL                                            :: Lwrong_report, Lunknown_reportype
+LOGICAL                                            :: Lwrong_report, Lunknown_reportype, Lwrong_zenith
+LOGICAL                                            :: Lfirst_subset
 
 
 
@@ -481,9 +484,11 @@ csgn=' '
 !              ---------------
 
 
-
+number_of_wrong_subsets=0
+Lfirst_subset=.true.
 do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
+  Lwrong_zenith = .false.
   ierr=0
   call bubox(i,ksup,kel,ktdexp,cnames,cunits,kvals,values, &
    & kbox,kapp,klen,kboxr,vals,cboxn,cboxu,ierr) 
@@ -492,8 +497,6 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     call bexit(2)
   ENDIF
 
-  iobs=iobs+1
-  sequence_number=sequence_number+1
 
 
 !     Fill in hdr
@@ -630,15 +633,16 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   if(i_004001 /= 0 .and. i_004002 /= 0 .and. i_004003 /= 0) then
     idate=my_nint(vals(i_004001))*10000+my_nint(vals(i_004002))*100+my_nint(vals(i_004003))
   else
-    print*,'Date not complete.'
-    call bexit(2)
+    print*,'Date not complete subtype=', ksec1(7)
+    Lwrong_report=.true.
   ENDIF
 
   if(i_004004 /= 0 .and. i_004005 /= 0 .and. i_004006 /= 0) then
     itime=my_nint(vals(i_004004))*10000+my_nint(vals(i_004005))*100+my_nint(vals(i_004006))
   else
-    print*,'Time not complete'
-    call bexit(2)
+    print*,'Time not complete subtype=', ksec1(7)
+    Lwrong_report=.true.
+
   ENDIF
 
 
@@ -649,8 +653,9 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   elseif(i_005002 /= 0 ) then
     br=i_005002
   else
-    print*,'Latitude/Longitude is missing'
-    call bexit(2)
+    print*,'Latitude/Longitude is missing subtype=', ksec1(7)
+    Lwrong_report=.true.
+
   ENDIF
   ival=0
   irval=0
@@ -665,8 +670,9 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   elseif(i_006002 /= 0 ) then
     br=i_006002
   else
-    print*,'Latitude/Longitude is missing'
-    call bexit(2)
+    print*,'Latitude/Longitude is missing subtype=', ksec1(7)
+    Lwrong_report=.true.
+
   ENDIF
 
   ival=0
@@ -674,7 +680,39 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   width=2
   call sbyte(irval,ival,skip,width)
 
+  ! check zenith angle
+  if (ibst == 56) then
+    sat_lat=0
+    sat_long=0.
+  elseif (ibst == 57 .and. idate < 20130124) then
+    sat_lat=0
+    sat_long=-3.4
+  elseif (ibst == 57 ) then
+    sat_lat=0
+    sat_long=0.
+  else
+    print*,'Satellite Latitude/Longitude is missing'
+    call bexit(2)
+  endif
 
+  zangl=0.0
+  satalt=6610839*1.E-6_JPRB*6378.170_JPRB-6378.170_JPRB
+  if(i_005001 /= 0 .and. i_006001 /= 0) then
+    call geosangl(vals(i_005001),vals(i_006001),sat_long,sat_lat,satalt,zangl)
+  elseif (i_005002 /= 0 .and. i_006002 /= 0) then
+    call geosangl(vals(i_005002),vals(i_006002),sat_long,sat_lat,satalt,zangl)
+  endif
+
+  if ( (ibst == 57) .and. (zangl > 75._JPRB .or. zangl < 0._JPRB)) then
+    Lwrong_zenith = .true.
+    number_of_wrong_subsets=number_of_wrong_subsets+1
+    cycle
+  endif
+
+  iobs=iobs+1
+  sequence_number=sequence_number+1
+
+  sat(iobs,k_zenith)         =zangl
 
   hdr(iobs,i_subtype) = ksec1(7)        ! subtype
   hdr(iobs,i_bufrtype)= ksec1(6)        ! bufr_type
@@ -690,8 +728,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     hdr(iobs,i_lat)     = vals(i_005002)        ! latitude
     hdr(iobs,i_lon)     = vals(i_006002)        ! longitude
   else
-    print*,'Latitude/Longitude not found'
-    call bexit(2)
+    print*,'Latitude/Longitude not found subtype=', ksec1(7)
+    Lwrong_report=.true.
   ENDIF
   hdr(iobs,i_stalt) = vals(i_010002)    ! station height
   hdr(iobs,i_numlev)  = number_of_levels! Number of distinct pressure levels
@@ -705,17 +743,17 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
 !     Set sensor type for goes satellite to 22
 
-  if(ibst == 56) then
+  if(ibst == 56 .or. ibst == 57) then
     hdr(iobs,i_sensor)=21
     isatinst =207
   else
     print*,'Not known satellite ',ibst
-    call bexit(2)
+    Lwrong_report=.true.
   ENDIF
 
       
  if( ksec1(7) == 190  )then
-   if(ibst == 56) then
+   if(ibst == 56 .or. ibst == 57) then
     start=67
     inc=15
    end if
@@ -779,8 +817,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
         if(i_002153  /= 0) then
           body(jobs,j_vertco_type) = g_tovs_cha
         else
-          print*,'There is no pressure vertical coordinate'
-          call bexit(2)
+          print*,'There is no pressure vertical coordinate subtype=', ksec1(7)
+          Lwrong_report=.true.
         ENDIF
 
         br=i_012063
@@ -847,8 +885,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
          if(i_002153  /= 0) then
           body(jobs,j_vertco_type) = g_tovs_cha
          else
-           print*,'There is no pressure vertical coordinate'
-          call bexit(2)
+           print*,'There is no pressure vertical coordinate subtype=', ksec1(7)
+           Lwrong_report=.true.
          ENDIF
 
          br=i_012063
@@ -888,8 +926,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
          if(i_002153  /= 0) then
            body(jobs,j_vertco_type) = g_tovs_cha
          else
-           print*,'There is no pressure vertical coordinate'
-           call bexit(2)
+           print*,'There is no pressure vertical coordinate subtype=', ksec1(7)
+           Lwrong_report=.true.
          ENDIF
 
          br=i_012063
@@ -929,7 +967,9 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
 !     Update body length
 
-  if(i == 1) then
+!*AF  if(i == 1) then
+  if(Lfirst_subset) then
+   
     body_offset=body_offset
     sat_offset=sat_offset
     errstat_offset=errstat_offset
@@ -944,7 +984,6 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
     hdr(iobs,i_sat  )=sat_offset
     hdr(iobs,i_sat+1)=1
-
   else
     length=number_of_variables*number_of_levels
     body_offset=body_offset+length
@@ -966,14 +1005,14 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   sat(iobs,k_satid           ) = ibst
   sat(iobs,k_satinst         ) = isatinst
 
-  if(i == 1 ) then
+!*AF  if(i == 1 ) then
+  if(Lfirst_subset) then
     rad_offset=rad_offset 
     radbody_offset=radbody_offset
     sat(iobs,k_rad           ) = rad_offset
     sat(iobs,k_rad+1         ) = 1
     rad(iobs, idx_rad%r_rad_body)  = radbody_offset
     rad(iobs, idx_rad%r_rad_body+1)= length
-
   else
     rad_offset=rad_offset+1
     radbody_offset=radbody_offset+length
@@ -1033,11 +1072,6 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   rad(iobs,idx_rad%r_scanline)       =nvind
   rad(iobs,idx_rad%r_scanpos)        =nvind
 
-  sat_lat=0
-  sat_long=0.
-  satalt=6610839*1.E-6_JPRB*6378.170_JPRB-6378.170_JPRB
-  call geosangl(vals(i_005001),vals(i_006001),sat_long,sat_lat,satalt,zangl)
-  sat(iobs,k_zenith)         =zangl
   sat(iobs,k_azimuth)=-nvind
   CALL cODB_solar_zenith(hdr(iobs,i_date), hdr(iobs,i_time), &
        & hdr(iobs,i_lat), hdr(iobs,i_lon), sat(iobs,k_solar_zenith))
@@ -1046,7 +1080,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   rad(iobs, idx_rad%r_orbit)             =nvind
   rad(iobs, idx_rad%r_typesurf)          =nvind
 
-
+  Lfirst_subset=.false.
 ENDDO   ! 1 to number of subsets
 
 
@@ -1083,38 +1117,79 @@ if( iobs /=0 ) then
     deallocate(rad_body)
   else
 
-  rc = ODB_put(h, '@hdr', hdr, nrows_hdr, poolno=pool_number)
-  deallocate(hdr)
-
   where (body(1:nrows_body,1:ncols_body) == rvind)
     body(1:nrows_body,1:ncols_body)=-nvind
   ENDWHERE
-
-  rc = ODB_put(h, '@body', body, nrows_body, poolno=pool_number)
-  deallocate(body)
 
   where( sat(1:nrows_sat,1:ncols_sat) == rvind)
     sat(1:nrows_sat,1:ncols_sat)=-nvind
   ENDWHERE
 
-  rc = ODB_put(h, '@sat', sat, nrows_sat, poolno=pool_number)
-  deallocate(sat)
-
   where( rad(1:nrows_rad,1:ncols_rad) == rvind)
     rad(1:nrows_rad,1:ncols_rad)=-nvind
   ENDWHERE
-
-  rc = ODB_put(h, '@radiance', rad, nrows_rad, poolno=pool_number)
-  deallocate(rad)
-
-  rc = ODB_put(h, '@radiance_body', rad_body, nrows_radbody, poolno=pool_number)
-  deallocate(rad_body)
 
   where( errstat(1:nrows_errstat,1:ncols_errstat) == rvind)
     errstat(1:nrows_errstat,1:ncols_errstat)=-nvind
   ENDWHERE
 
-  rc = ODB_put(h, '@errstat', errstat, nrows_errstat, poolno=pool_number)
+  if (number_of_wrong_subsets>0) then
+!    write(0,*) ' WARNING ********** ', number_of_wrong_subsets, ' subsets will not be written to ODB (wrong zenith angle)!!! '
+    nrows_tmp=nrows_hdr-number_of_wrong_subsets
+    ncols_tmp=ncols_hdr
+    allocate(tmp(nrows_tmp,0:ncols_tmp))
+    tmp(1:nrows_tmp,0:ncols_tmp) = hdr(1:nrows_tmp, 0:ncols_tmp)
+    rc = ODB_put(h, '@hdr', tmp, nrows_tmp, poolno=pool_number)
+    deallocate(tmp)
+
+    nrows_tmp=nrows_body - number_of_variables*number_of_levels*number_of_wrong_subsets
+    ncols_tmp=ncols_body
+    allocate(tmp(nrows_tmp,0:ncols_tmp))
+    tmp(1:nrows_tmp,0:ncols_tmp) = body(1:nrows_tmp, 0:ncols_tmp)
+    rc = ODB_put(h, '@body', tmp, nrows_tmp, poolno=pool_number)
+    deallocate(tmp)
+
+    nrows_tmp=nrows_sat-number_of_wrong_subsets
+    ncols_tmp=ncols_sat
+    allocate(tmp(nrows_tmp,0:ncols_tmp))
+    tmp(1:nrows_tmp,0:ncols_tmp) = sat(1:nrows_tmp, 0:ncols_tmp)
+    rc = ODB_put(h, '@sat', tmp, nrows_tmp, poolno=pool_number)
+    deallocate(tmp)
+
+    nrows_tmp=nrows_rad-number_of_wrong_subsets
+    ncols_tmp=ncols_rad
+    allocate(tmp(nrows_tmp,0:ncols_tmp))
+    tmp(1:nrows_tmp,0:ncols_tmp) = rad(1:nrows_tmp, 0:ncols_tmp)
+    rc = ODB_put(h, '@radiance', tmp, nrows_tmp, poolno=pool_number)
+    deallocate(tmp)
+
+    nrows_tmp=nrows_radbody - number_of_variables*number_of_levels*number_of_wrong_subsets
+    ncols_tmp=ncols_radbody
+    allocate(tmp(nrows_tmp,0:ncols_tmp))
+    tmp(1:nrows_tmp,0:ncols_tmp) = rad_body(1:nrows_tmp, 0:ncols_tmp)
+    rc = ODB_put(h, '@radiance_body', tmp, nrows_tmp, poolno=pool_number)
+    deallocate(tmp)
+
+    nrows_tmp=nrows_errstat - number_of_variables*number_of_levels*number_of_wrong_subsets
+    ncols_tmp=ncols_errstat
+    allocate(tmp(nrows_tmp,0:ncols_tmp))
+    tmp(1:nrows_tmp,0:ncols_tmp) = errstat(1:nrows_tmp, 0:ncols_tmp)
+    rc = ODB_put(h, '@errstat', tmp, nrows_tmp, poolno=pool_number)
+    deallocate(tmp)
+  else
+    rc = ODB_put(h, '@hdr', hdr, nrows_hdr, poolno=pool_number)
+    rc = ODB_put(h, '@body', body, nrows_body, poolno=pool_number)
+    rc = ODB_put(h, '@sat', sat, nrows_sat, poolno=pool_number)
+    rc = ODB_put(h, '@radiance', rad, nrows_rad, poolno=pool_number)
+    rc = ODB_put(h, '@radiance_body', rad_body, nrows_radbody, poolno=pool_number)
+    rc = ODB_put(h, '@errstat', errstat, nrows_errstat, poolno=pool_number)
+  endif
+
+  deallocate(hdr)
+  deallocate(body)
+  deallocate(sat)
+  deallocate(rad)
+  deallocate(rad_body)
   deallocate(errstat)
 
 endif

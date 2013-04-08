@@ -54,7 +54,7 @@ REAL(KIND=JPRB), ALLOCATABLE    :: zpreds(:)    ! Predictors needed
 LOGICAL, ALLOCATABLE :: llgood_preds(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 

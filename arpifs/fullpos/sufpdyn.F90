@@ -200,12 +200,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "posnam.intfb.h"
 #include "sufpdom.intfb.h"
 
-#include "namfpdyp.h"
-#include "namfpdyh.h"
-#include "namfpdyt.h"
-#include "namfpdyv.h"
-#include "namfpdys.h"
-#include "namfpdyi.h"
+#include "namfpdyp.nam.h"
+#include "namfpdyh.nam.h"
+#include "namfpdyt.nam.h"
+#include "namfpdyv.nam.h"
+#include "namfpdys.nam.h"
+#include "namfpdyi.nam.h"
 
 IF (LHOOK) CALL DR_HOOK('SUFPDYN',0,ZHOOK_HANDLE)
 IXD=JPOSDOM

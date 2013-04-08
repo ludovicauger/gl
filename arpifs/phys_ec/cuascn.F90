@@ -227,7 +227,7 @@ LOGICAL :: LLKLAB(KLON)
 #include "cuentr.intfb.h"
 
 !DIR$ VFUNCTION EXPHF
-#include "fcttre.h"
+#include "fcttre.func.h"
 !----------------------------------------------------------------------
 
 !*    1.           SPECIFY PARAMETERS
@@ -415,8 +415,6 @@ DO JK=KLEV-1,3,-1
           PWMEAN(JL)=PWMEAN(JL)+PKINEU(JL,JK+1)*(PAP(JL,JK+1)-PAP(JL,JK))
           ZDPMEAN(JL)=ZDPMEAN(JL)+PAP(JL,JK+1)-PAP(JL,JK)
           ZDMFEN(JL)=ZOENTR(JL)
-         !IK=KCBOT(JL)
-         !ZDMFEN(JL)=ZDMFEN(JL)*(PAPH(JL,IK)/PAPH(JL,KLEV+1))*1.05
           IF(KTYPE(JL)>=2)THEN
              ZDMFEN(JL)=ENTSHALP*ZDMFEN(JL)
              ZDMFDE(JL)=ZDMFEN(JL)
@@ -624,7 +622,9 @@ DO JK=KLEV-1,3,-1
         ENDIF
         IF(PLU(JL,JK) > ZDNOPRC) THEN
           ZWU=MIN(15._JPRB,SQRT(2.0_JPRB*MAX(0.1_JPRB,PKINEU(JL,JK+1))))
-          ZPRCON=ZPRCDGW/(0.75_JPRB*ZWU)
+!       increase conversion for liquid phase only
+          ZZCO=FOEALFCU(PTU(JL,JK))*1.3_JPRB+(1.0_JPRB-FOEALFCU(PTU(JL,JK)))
+          ZPRCON=ZPRCDGW/(0.75_JPRB*ZWU)*ZZCO
 
 !           PARAMETERS FOR BERGERON-FINDEISEN PROCESS (T < -5C)
 

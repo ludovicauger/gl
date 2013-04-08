@@ -34,8 +34,9 @@ SUBROUTINE FLTBGERR
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NPROMA, NSMAX, NSPEC2, NUMP, NFLEVG
-USE YOMLAP   , ONLY : NASM0, MYMS
+USE YOMDIM   , ONLY : NPROMA, NSMAX, NSPEC2, NUMP
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMLAP   , ONLY : YRLAP
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMGC    , ONLY : YRGSGEOM_NB
 USE YOMCST   , ONLY : RPI
@@ -90,7 +91,6 @@ enddo MESSP_LOOP_1
 
 zspec(:,:) = 0.0_JPRB   ! Protection for NPRGPEW > 1
 call REESPE (NOANEF,NOANEF,zspec,zreel)
-
 
 !--- before filtering :
 !--- optionally write spectral coefficient of wn (im,jn)=(0,0)
@@ -153,9 +153,9 @@ IF (LWRISB_VPROF) THEN
 
   OPEN(UNIT=60,FILE=TRIM(clfile),FORM='FORMATTED')
   DO jmloc=1,NUMP
-    im=MYMS(jmloc)
+    im=YRLAP%MYMS(jmloc)
     IF (im==0) THEN
-      inm=NASM0(im)
+      inm=YRLAP%NASM0(im)
       WRITE(60,*) "Vor std deviations : globe, noet, trop, soet"
       DO j=1,NFLEVG
         WRITE(60,*) SQRT(     zspec(NANEBVO+j,inm)), &
@@ -205,12 +205,12 @@ ENDIF
 !--- filter
 
 DO jmloc=1,NUMP
-  im=MYMS(jmloc)
+  im=YRLAP%MYMS(jmloc)
   do jir=0,MIN(1,im)
     do jn=im,NSMAX
       zfilt = cos(0.5_JPRB*RPI*REAL(MIN(jn,NBGTRUNC),JPRB)/ &
        &                       REAL(NBGTRUNC,JPRB))**2
-      inm  = NASM0(im)+(jn-im)*2+jir
+      inm  = YRLAP%NASM0(im)+(jn-im)*2+jir
       zspec(:,inm) = zspec(:,inm) * zfilt
     enddo
   enddo

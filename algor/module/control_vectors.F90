@@ -49,6 +49,7 @@ MODULE CONTROL_VECTORS
 !        Y.Tremolet    23-Mar-2004 Made initial condition optional
 !        C.Soci 16-Oct-2004  initialize nmsmax in setup_ctlvec
 !        Y.Tremolet    25-Jul-2004 Split and some clean-up
+!        M.Fisher      15-Feb-2013 Add CTLVEC_STRUCT
 ! ------------------------------------------------------------------
 
 USE CONTROL_VECTORS_BASE_MIX, ONLY: CONTROL_VECTOR, &
@@ -59,11 +60,12 @@ USE CONTROL_VECTORS_OPER_MOD, ONLY: ASSIGNMENT(=), INVERSE
 USE CONTROL_VECTORS_PARA_MOD, ONLY: DOT_PRODUCT, MAXVAL, MINVAL, SUM, &
                               & CTLVEC_SQNORM, CTLVEC_NORM
 
-USE CONTROL_VECTORS_DATA_MIX, ONLY: SETUP_CTLVEC
+USE CONTROL_VECTORS_DATA_MIX, ONLY: SETUP_CTLVEC, CTLVEC_STRUCT, CONTROL_VECTOR_DATA_STRUCT
 
 IMPLICIT NONE
 PRIVATE
 PUBLIC control_vector, setup_ctlvec, allocate_ctlvec, deallocate_ctlvec, &
+     & CONTROL_VECTOR_DATA_STRUCT, CTLVEC_STRUCT, &
      & ASSIGNMENT(=), INVERSE, &
      & DOT_PRODUCT, MAXVAL, MINVAL, SUM, CTLVEC_SQNORM, CTLVEC_NORM
 

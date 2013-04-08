@@ -137,7 +137,7 @@ INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN) :: KMISS
 INTEGER(KIND=JPIM) :: IMISS, J
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "namsats.h"
+#include "namsats.nam.h"
 
 #include "posnam.intfb.h"
 

@@ -38,12 +38,12 @@ SUBROUTINE SP2LNSP(PSPEC)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : NSPEC2 
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMMP    , ONLY : MYSETV   ,NBSETSP
+USE YOMMP0   , ONLY : MYSETV
+USE YOMMP    , ONLY : NBSETSP
 
 IMPLICIT NONE
 

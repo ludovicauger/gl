@@ -67,12 +67,11 @@ SUBROUTINE SI_CCCOR(KLEV,KLON,KNLON,PIN,POU)
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST    ,ONLY : RCPD     ,RD
-USE YOMDYN    ,ONLY : SITR
-USE YOMDIM    ,ONLY : NFLEVG
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RCPD, RD
+USE YOMDYN   , ONLY : SITR
+USE YOMDIMV  , ONLY : NFLEVG
 
 !      ----------------------------------------------------------------
 

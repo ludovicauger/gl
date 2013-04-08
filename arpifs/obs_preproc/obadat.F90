@@ -74,8 +74,8 @@ END INTERFACE
 
 !     ------------------------------------------------------------------
 
-#include "namobs.h"
-#include "nammkodb.h"
+#include "namobs.nam.h"
+#include "nammkodb.nam.h"
 
 !     ------------------------------------------------------------------
 !*       1.       INITIAL DEFINITIONS

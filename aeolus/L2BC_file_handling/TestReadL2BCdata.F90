@@ -36,6 +36,7 @@ program TestReadL2BCdata
   !  24-Nov-2011 J. de Kloe  adapted to l2b_pcd changes
   !  29-Feb-2012 J. de Kloe  adapted to reorganised L2B format
   !  15-Mar-2012 J. de Kloe  added Mie/Rayleigh grouping datasets
+  !  02-Nov-2012 J. de Kloe  remove unused use imports
   !
   !  #]
   !  #[ Modules used
@@ -54,10 +55,11 @@ program TestReadL2BCdata
   USE DataSetDescriptor, only: get_nr_of_dataset_records
   USE StringTools, only: Split_path_and_filename
   USE ErrorHandler, only: no_error, error_cmdline_options, &
-                          error_writing_file, error_opening_file, &
+                          error_opening_file, &
                           request_program_to_stop
+  !                        error_writing_file, 
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
-  USE EE_CFI_Datatypes, only: IntAs, IntAuc, IntAus
+!  USE EE_CFI_Datatypes, only: IntAs, IntAuc, IntAus
   USE LunManager, only: get_lun, free_lun, fileunit_stdout
   USE Logging, only: Init_Logging, program_abort
   !  #]

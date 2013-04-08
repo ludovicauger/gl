@@ -114,7 +114,7 @@ CHARACTER(len=1)  			    :: cc
 
 ! Model variables
 INTEGER(KIND=JPIM)                                 :: nvar      !Number of model variables
-INTEGER(KIND=JPIM)                                 :: NModel_Levs=91  !no. of model levels
+INTEGER(KIND=JPIM)                                 :: NModel_Levs=137  !no. of model levels
 REAL(KIND=JPRM), ALLOCATABLE, DIMENSION(:,:)       :: zmod      !model values
 INTEGER(KIND=JPIM), ALLOCATABLE, DIMENSION(:)      :: index, index2
 REAL(KIND=JPRB), ALLOCATABLE, DIMENSION(:)         :: zt, zq, zo3, zclfr, zlwc, ziwc, zrwc, zswc

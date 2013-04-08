@@ -137,7 +137,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 INTERFACE
 #include "getdb.h"

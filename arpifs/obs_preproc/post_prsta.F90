@@ -40,16 +40,13 @@ SUBROUTINE POST_PRSTA
 !        A.Geer        12-Jan-2012 Added a new obstype and this broke due to hardcoding
 !     --------------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMSCREE , ONLY : NRDBRR   ,NRDBRD   ,&
- & NREVTOT  ,NDEVTOT  ,NDOBVA   ,NDEPEX   ,&
- & NDEPNE
-USE YOMNMEV  , ONLY : NOREV1   ,NODEV1
-USE YOMCHEV  , ONLY : CR1EVENT ,CH1EVENT
-USE YOMMP    , ONLY : MYPROC
+USE YOMSCREE , ONLY : NRDBRR, NRDBRD, NREVTOT, NDEVTOT, NDOBVA, NDEPEX, NDEPNE
+USE YOMNMEV  , ONLY : NOREV1, NODEV1
+USE YOMCHEV  , ONLY : CR1EVENT, CH1EVENT
+USE YOMMP0   , ONLY : MYPROC
 USE YOMDB
 USE YOMSCC   , ONLY : LSCDPR
 USE YOMVNMB  , ONLY : NVNUMAX
@@ -68,7 +65,7 @@ INTEGER(KIND=JPIM) :: IDIM,&
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fcobs.h"
+#include "fcobs.func.h"
 
 #include "openmp_obs.h"
 !*

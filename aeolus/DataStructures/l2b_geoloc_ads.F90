@@ -40,6 +40,9 @@ module L2B_Geoloc_ADS
   !   21-Mar-2012  J. de Kloe   add a forgotten initialisation for 
   !                             the WGS84_to_Geoid_Altitude field
   !   29-Mar-2012  J. de Kloe   add some units to the AsciiWrite routines
+  !   20-Jun-2012  J. de Kloe   fix typo in comment on unit of the
+  !                             Lat_of_DEM_Intersection field
+  !   06-Dec-2012  J. de Kloe   fix typo in AsciiWrite_WindResult_Geoloc
   !
   !  #]
   !  #[ Modules used
@@ -109,7 +112,7 @@ module L2B_Geoloc_ADS
      ! POSSIBLE todo:
      ! take the location of measurement
      ! that has maximum altitude, within the set of used measurements,     
-     integer(IntAl) :: Lat_of_DEM_Intersection ! [10^-6 degE]
+     integer(IntAl) :: Lat_of_DEM_Intersection ! [10^-6 degN]
      integer(IntAl) :: Lon_of_DEM_Intersection ! [10^-6 degE]
      integer(IntAl) :: Alt_of_DEM_Intersection ! [m] from Geoid!
 
@@ -285,7 +288,7 @@ contains
             Construct_KVT_DateTime(WindResult_Geolocation%DateTime_COG)
     end if
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%DateTime_Start = "//trim(str_DateTime)//" [UTC]"
+         trim(prefix)//"%DateTime_COG   = "//trim(str_DateTime)//" [UTC]"
 
     if (DateTimeMissing(WindResult_Geolocation%DateTime_Stop)) then
        str_DateTime = "[missing]"
@@ -294,7 +297,7 @@ contains
             Construct_KVT_DateTime(WindResult_Geolocation%DateTime_Stop)
     end if
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%DateTime_Start = "//trim(str_DateTime)//" [UTC]"
+         trim(prefix)//"%DateTime_Stop  = "//trim(str_DateTime)//" [UTC]"
 
     ! LOS handling
     write(fileunit,"(a)",err=999) "REALACC(12)"

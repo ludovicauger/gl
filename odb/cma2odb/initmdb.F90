@@ -264,6 +264,13 @@ do it = 1, inumt
   CALL cmdb_REG('rrvaluetl@gbrad_body','MDB_RRVALUETL', MDB_RRVALUETL, it, rc)
   CALL cmdb_REG('rrvaluead@gbrad_body','MDB_RRVALUEAD', MDB_RRVALUEAD, it, rc)
   
+!*** new entries for rain gauge data
+  CALL cmdb_REG('report_rrflag@raingg','MDB_REPORT_RRFLAG', MDB_REPORT_RRFLAG, it, rc)
+  CALL cmdb_REG('rrvalue@raingg_body','MDB_RRVALUE', MDB_RRVALUE, it, rc)
+  CALL cmdb_REG('rrvaluetl@raingg_body','MDB_RRVALUETL', MDB_RRVALUETL, it, rc)
+  CALL cmdb_REG('rrvaluead@raingg_body','MDB_RRVALUEAD', MDB_RRVALUEAD, it, rc)
+  CALL cmdb_REG('wdeff_bcorr@body','MDB_WDEFF_BCORR', MDB_WDEFF_BCORR, it, rc)
+
   CALL cmdb_REG('gp_dist@hdr','MDB_GP_DIST', MDB_GP_DIST, it, rc)
   CALL cmdb_REG('gp_number@hdr','MDB_GP_NUMBER', MDB_GP_NUMBER, it, rc)
   CALL cmdb_REG('grid_point_id@smos','MDB_GRID_PT_ID_SMOS', MDB_GRID_PT_ID_SMOS, it, rc)
@@ -335,7 +342,7 @@ do it = 1, inumt
   CALL cmdb_REG('stdev_averaged@radiance_body', 'MDB_stdev_averaged', MDB_STDEV_AVERAGED, it, rc)
   CALL cmdb_REG('numlev@hdr', 'MDB_numlev_AT_hdr', MDB_NUMLEV_AT_HDR, it, rc)
   CALL cmdb_REG('numactiveb@hdr', 'MDB_numactiveb_AT_hdr', MDB_NUMACTIVEB_AT_HDR, it, rc)
-  CALL cmdb_REG('obs_ak_error@errstat', 'MDBOERAK', MDBOERAK, it, rc)
+  CALL cmdb_REG('obs_ak_error@errstat', 'MDB_OBS_AK_ERROR_AT_ERRSTAT', MDB_OBS_AK_ERROR_AT_ERRSTAT, it, rc)
   CALL cmdb_REG('obs_corr_mask@errstat', 'MDB_obscormask_AT_errstat', MDB_OBSCORMASK_AT_ERRSTAT, it, rc)
   CALL cmdb_REG('obs_error@errstat', 'MDBOER', MDBOER, it, rc)
   CALL cmdb_REG('orography@modsurf', 'MDB_OROGRAPHY', MDB_OROGRAPHY, it, rc)
@@ -545,6 +552,8 @@ do it = 1, inumt
   CALL cmdb_VECREG('LINK(conv_body)@conv', 'MLNK_conv2conv_body', MLNK_CONV2CONV_BODY, 1, 2, it, rc)
   CALL cmdb_VECREG('LINK(gbrad)@hdr', 'MLNK_hdr2gbrad', MLNK_HDR2GBRAD, 1, 2, it, rc)
   CALL cmdb_VECREG('LINK(gbrad_body)@gbrad', 'MLNK_gbrad2gbrad_body', MLNK_GBRAD2GBRAD_BODY, 1, 2, it, rc)
+  CALL cmdb_VECREG('LINK(raingg)@hdr', 'MLNK_hdr2raingg', MLNK_HDR2RAINGG, 1, 2, it, rc)
+  CALL cmdb_VECREG('LINK(raingg_body)@raingg', 'MLNK_raingg2raingg_body', MLNK_RAINGG2RAINGG_BODY, 1, 2, it, rc)
   CALL cmdb_VECREG('LINK(allsky)@radiance', 'MLNK_radiance2allsky', MLNK_RADIANCE2ALLSKY, 1, 2, it, rc)
   CALL cmdb_VECREG('LINK(allsky_body)@allsky', 'MLNK_allsky2allsky_body', MLNK_ALLSKY2ALLSKY_BODY, 1, 2, it, rc)
   CALL cmdb_VECREG('LINK(auxiliary)@hdr', 'MLNK_hdr2auxiliary', MLNK_HDR2AUXILIARY, 1, 2, it, rc)

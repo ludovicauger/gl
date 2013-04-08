@@ -53,7 +53,7 @@ INTERFACE
 #include "putdb.h"
 END INTERFACE
 !
-#include "fcobs.h"
+#include "fcobs.func.h"
 #include "openmp_obs.h"
 
  IF (LHOOK) CALL DR_HOOK('SMOS_UPDATE',0,ZHOOK_HANDLE)
