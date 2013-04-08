@@ -157,7 +157,9 @@ INTEGER                            :: J,J1
 CHARACTER(LEN=10)                  :: YVAR    ! Name of the prognostic variable (in LFI file)
 CHARACTER(LEN=100)                 :: YPREFIX ! Prefix of the prognostic variable  (in LFI file)
 INTEGER                            :: ILUOUT  ! ascii output unit number
+INTEGER                            :: ILUNAM  ! namelist unit number
 INTEGER                            :: INOBS   ! number of observations
+LOGICAL                            :: GFOUND
 
 REAL                               :: PLAT0,PLON0,PRPK,PLATOR,PLONOR,DELX,DELY,PBETA,ZTHRES
 

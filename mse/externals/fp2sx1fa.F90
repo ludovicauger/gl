@@ -81,7 +81,6 @@ USE YOMFPOP  , ONLY : CFPFN    ,CFPCA
 
 IMPLICIT NONE
 
-#include "sc2rdgfp.intfb.h"
 #include "suppdate.intfb.h"
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
