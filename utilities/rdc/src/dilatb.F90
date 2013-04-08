@@ -1,4 +1,4 @@
-SUBROUTINE DILATB(KM,KNSMAX,KNSMIN,KULDILA,KULCONT,KULOUT,PALPHA,PBETA)  
+SUBROUTINE DILATB(KM,KNSMAX,KNSMIN,KNSLIM,KULDILA,KULCONT,KULOUT,KTEST,LDOPT_NSLIM,PALPHA,PBETA)  
 
 !**** *DILATB* - Writes dilatation matrix.
 
@@ -13,14 +13,19 @@ SUBROUTINE DILATB(KM,KNSMAX,KNSMIN,KULDILA,KULCONT,KULOUT,PALPHA,PBETA)
 !      Explicit Arguments :
 !      --------------------
 !           INPUT:
-!            KM      - Zonal wave number
-!            KNSMAX  - Larger truncation
-!            KNSMIN  - smaller truncation
-!            KULDILA - Logical unit for dilatation matrix
-!            KULCONT - Logical unit for contraction matrix
-!            KULOUT  - Logical unit for prints
-!            PALPHA  - Contraction matrix "alpha".
-!            PBETA   - Dilatation matrix "beta".
+!            KM          - Zonal wave number
+!            KNSMAX      - Larger truncation
+!            KNSMIN      - Smaller truncation
+!            KNSLIM      - Intermediate truncation for optimisations.
+!            KULDILA     - Logical unit for dilatation matrix
+!            KULCONT     - Logical unit for contraction matrix
+!            KULOUT      - Logical unit for prints
+!            KTEST       - 2: test that BETA*ALPHA=I for all zonal wavenumbers "m".
+!                          1: test that BETA*ALPHA=I for "m=0".
+!                          0: no test.
+!            LDOPT_NSLIM - If T, do not write article WNUC.
+!            PALPHA      - Contraction matrix "alpha".
+!            PBETA       - Dilatation matrix "beta".
 
 !      Implicit arguments :
 !      --------------------
@@ -60,12 +65,15 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KM 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KNSMAX 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KNSMIN 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KM
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNSMAX
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNSMIN
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNSLIM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULDILA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULCONT
-INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTEST
+LOGICAL           ,INTENT(IN)    :: LDOPT_NSLIM
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPHA(KNSMAX-KM+1,KNSMIN-KM+1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBETA(KNSMAX-KM+1,KNSMIN-KM+1)
 
@@ -94,28 +102,46 @@ IF (LHOOK) CALL DR_HOOK('DILATB',0,ZHOOK_HANDLE)
 !*        1. Test quality of matrix alpha and beta.
 !            --------------------------------------
 
-CALL MXMAOP(PBETA,KNSMAX-KM+1,1 ,PALPHA,1,KNSMAX-KM+1,&
- & ZRESUL,1,KNSMIN-KM+1,&
- & KNSMIN-KM+1,KNSMAX-KM+1,KNSMIN-KM+1)  
-ZMAX=0.0_JPRB
-DO JN1=1,KNSMIN-KM+1
-  ZRESUL(JN1,JN1)=ZRESUL(JN1,JN1)-1.0_JPRB
-  DO JN2=1,KNSMIN-KM+1
-    ZMAX=MAX(ZMAX,ABS(ZRESUL(JN1,JN2)))
+IF (KTEST==2 .OR. (KTEST==1 .AND. KM==0)) THEN
+  CALL MXMAOP(PBETA,KNSMAX-KM+1,1 ,PALPHA,1,KNSMAX-KM+1,&
+   & ZRESUL,1,KNSMIN-KM+1,KNSMIN-KM+1,KNSMAX-KM+1,KNSMIN-KM+1)  
+  ZMAX=0.0_JPRB
+  DO JN1=1,KNSMIN-KM+1
+    ZRESUL(JN1,JN1)=ZRESUL(JN1,JN1)-1.0_JPRB
+    DO JN2=1,KNSMIN-KM+1
+      ZMAX=MAX(ZMAX,ABS(ZRESUL(JN1,JN2)))
+    ENDDO
   ENDDO
-ENDDO
-WRITE(KULOUT,'(A,I4,A,E10.3)')&
- & ' ZONAL WAVE NUMBER ',KM,' DEVIATION FROM IDENTITY MATRIX ',ZMAX  
+  WRITE(KULOUT,'(A,I4,A,E10.3)')&
+   & ' ZONAL WAVE NUMBER ',KM,' DEVIATION FROM IDENTITY MATRIX ',ZMAX  
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*        2. Writes matrix on LFI files.
 !            ---------------------------
 
-WRITE (CLDILA,'(A,I5.4)') 'WNUM',KM
-IREP=0
-CALL LFIECR(IREP,KULDILA,CLDILA,PBETA,(KNSMIN+1-KM)*(KNSMAX+1-KM))
-CALL LFIECR(IREP,KULCONT,CLDILA,PALPHA,(KNSMIN+1-KM)*(KNSMAX+1-KM))
+IF (KNSLIM >= KNSMAX) THEN
+  WRITE (CLDILA,'(A,I5.4)') 'WNUM',KM
+  IREP=0
+  CALL LFIECR(IREP,KULDILA,CLDILA,PBETA,(KNSMIN+1-KM)*(KNSMAX+1-KM))
+  CALL LFIECR(IREP,KULCONT,CLDILA,PALPHA,(KNSMIN+1-KM)*(KNSMAX+1-KM))
+ELSE
+  WRITE (CLDILA,'(A,I5.4)') 'WNUM',KM
+  IREP=0
+  CALL LFIECR(IREP,KULDILA,CLDILA, &
+   & PBETA(1:KNSLIM+1-KM,1:KNSMIN+1-KM),(KNSMIN+1-KM)*(KNSLIM+1-KM))
+  CALL LFIECR(IREP,KULCONT,CLDILA, &
+   & PALPHA(1:KNSLIM+1-KM,1:KNSMIN+1-KM),(KNSMIN+1-KM)*(KNSLIM+1-KM))
+  IF (.NOT.LDOPT_NSLIM) THEN
+    WRITE (CLDILA,'(A,I5.4)') 'WNUC',KM
+    IREP=0
+    CALL LFIECR(IREP,KULDILA,CLDILA, &
+     & PBETA(KNSLIM+2-KM:KNSMAX+1-KM,1:KNSMIN+1-KM),(KNSMIN+1-KM)*(KNSMAX-KNSLIM))
+    CALL LFIECR(IREP,KULCONT,CLDILA, &
+     & PALPHA(KNSLIM+2-KM:KNSMAX+1-KM,1:KNSMIN+1-KM),(KNSMIN+1-KM)*(KNSMAX-KNSLIM))
+  ENDIF
+ENDIF
 
 ! * additional diagnostics:
 IF (KNSMAX <= 21) THEN
@@ -126,6 +152,16 @@ IF (KNSMAX <= 21) THEN
   WRITE(KULOUT,'(A,I4,A)') ' ZONAL WAVE NUMBER ',KM,' PBETA '
   DO JN2=1,KNSMIN-KM+1
     WRITE(KULOUT,'(22(1X,E10.3))') PBETA(1:KNSMAX-KM+1,JN2)
+  ENDDO
+ENDIF
+IF (KNSMAX == 159) THEN
+  WRITE(KULOUT,'(A,I4,A)') ' ZONAL WAVE NUMBER ',KM,' PALPHA '
+  DO JN2=1,KNSMIN-KM+1,2
+    WRITE(KULOUT,'(22(1X,E10.3))') PALPHA(1:KNSMAX-KM+1:2,JN2)
+  ENDDO
+  WRITE(KULOUT,'(A,I4,A)') ' ZONAL WAVE NUMBER ',KM,' PBETA '
+  DO JN2=1,KNSMIN-KM+1,2
+    WRITE(KULOUT,'(22(1X,E10.3))') PBETA(1:KNSMAX-KM+1:2,JN2)
   ENDDO
 ENDIF
 

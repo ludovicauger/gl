@@ -400,8 +400,8 @@ use rttov_options_default_mod
            Else
              ! Continental cumulus
              Where(pcld2(:,j) > 1.0E-10_JPRB)
-               profiles(j) % cloud(3,ntoplevels+1:nlevels+ntoplevels) = pcld2(:,j)
-               profiles(j) % cfrac(3,ntoplevels+1:nlevels+ntoplevels) = pclfrac2(:,j)
+               profiles(j) % cloud(3,ntoplevels+1:nlevels+ntoplevels-1) = pcld2(:,j)
+               profiles(j) % cfrac(3,ntoplevels+1:nlevels+ntoplevels-1) = pclfrac2(:,j)
              End Where
            End If
          Else
@@ -415,8 +415,8 @@ use rttov_options_default_mod
            Else
              ! Continental stratus
              Where(pcld2(:,j) > 1.0E-10_JPRB)
-               profiles(j) % cloud(1,ntoplevels+1:nlevels+ntoplevels) = pcld2(:,j)
-               profiles(j) % cfrac(1,ntoplevels+1:nlevels+ntoplevels) = pclfrac2(:,j)
+               profiles(j) % cloud(1,ntoplevels+1:nlevels+ntoplevels-1) = pcld2(:,j)
+               profiles(j) % cfrac(1,ntoplevels+1:nlevels+ntoplevels-1) = pclfrac2(:,j)
              End Where
            End If
          End If

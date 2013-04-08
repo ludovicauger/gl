@@ -17,6 +17,8 @@ SUBROUTINE SUGAW36(KOUTENV,KN,PL,PDL,PW)
 !              KOUTENV  : Contains printings environment variables.
 !                         KOUTENV(1): output logical unit.
 !                         KOUTENV(2): option for level of printings.
+!                         KOUTENV(3): IO processor.
+!                         KOUTENV(4): 1: current proc = io proc; 0 otherwise.
 !              KN       : Number of Gauss abscissas
 
 !           OUTPUT:
@@ -52,15 +54,13 @@ SUBROUTINE SUGAW36(KOUTENV,KN,PL,PDL,PW)
 
 !     Modifications.
 !     --------------
-!      Philippe Courtier : 92-12-19 Multitasking
-!      Ryad El Khatib    : 94-04-20 Remove unused comdecks pardim and yomdim
-!      Mats Hamrud       : 94-08-12 Printing level
 !      K. Yessad (Sep 2008): cleaning, improve comments.
 !      K. YESSAD (NOV 2008): make consistent arp/SUGAW36 and tfl/SUGAW.
 !      Nils Wedi + Mats Hamrud, 2009-02-05 revised following Swarztrauber, 2002
 !      K. Yessad (June 2009): externalisation + in-lining.
 !      GCO + K. Yessad (Dec 2012): restore quadruple precision features.
 !      K. Yessad (Dec 2012): simplify use of SUGAW36.
+!      K. Yessad (Mar 2013): do printings on IO processor only.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -72,7 +72,7 @@ USE YOMCST_IFSAUX, ONLY : XRPI     ,XRA
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN) :: KOUTENV(2)
+INTEGER(KIND=JPIM),INTENT(IN) :: KOUTENV(4)
 INTEGER(KIND=JPIM),INTENT(IN) :: KN
 REAL(KIND=JPRB),INTENT(OUT)   :: PL(KN)
 REAL(KIND=JPRH),INTENT(OUT)   :: PDL(KN)
@@ -90,7 +90,7 @@ REAL(KIND=JPRB) :: Z, ZEPS, ZPI, ZRA, ZW, ZX, ZXN
 REAL(KIND=JPRH) :: ZDLX,ZDLXN,ZDLK,ZDLLDN,ZZDLXN,ZDLMOD
 INTEGER(KIND=JPIM), PARAMETER :: JPKD=KIND(ZDLX)
 INTEGER(KIND=JPIM), PARAMETER :: JPKS=KIND(ZX)
-LOGICAL :: LLP2
+LOGICAL :: LLP1, LLP2
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -111,7 +111,8 @@ INS2 = KN/2+MOD(KN,2)
 
 IULOUT=KOUTENV(1) ! output logical unit
 IPRINTLEV=KOUTENV(2) ! option for printings
-LLP2 = IPRINTLEV>0
+LLP1 = (KOUTENV(4) == 1)
+LLP2 = IPRINTLEV>0 .AND. (KOUTENV(4) == 1)
 
 !*       1.1 Calculation of ZFNLAT.
 !            (Fourier coefficients of series expansion for
@@ -158,7 +159,7 @@ ZEPS = EPSILON(Z)
 ITEMAX = 20
 IODD=MOD(KN,2)
 
-!!!!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JGL)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JGL)
 DO JGL=INS2,1,-1
 
   ! * Initialization.
@@ -220,7 +221,7 @@ DO JGL=INS2,1,-1
   PW(JGL) = ZW
 
 ENDDO
-!!!!!$OMP END PARALLEL DO
+!$OMP END PARALLEL DO
 
 ! convert to physical latitude space PMU
 !DIR$ IVDEP
@@ -244,25 +245,22 @@ ENDDO
 !*      3. Diagnostics.
 !          ------------
 
+IALLOW = 10
+DO JGL=1,INS2
+  IF(ITER(JGL) > IALLOW)THEN
+    IF(LLP1)THEN
+      WRITE(UNIT=IULOUT,FMT='('' CONVERGENCE FAILED IN SUGAW36 '')')
+      WRITE(UNIT=IULOUT,FMT='('' ALLOWED : '',I4,'' NECESSARY : '',I4)') IALLOW,ITER(JGL)
+    ENDIF
+    CALL ABOR1(' SUGAW36: CONVERGENCE FAILED ')
+  ENDIF
+ENDDO
+
 IF(LLP2)THEN
   DO JGL=1,INS2
     ZM(JGL) = (ACOS(PL(JGL))-ACOS(ZLI(JGL)))*ZRA
     ZR(JGL) = (ACOS(PL(JGL))-ACOS(ZREG(JGL)))*ZRA
     ZT(JGL) = ACOS(PL(JGL))*180._JPRB/ZPI
-  ENDDO
-ENDIF
-
-IALLOW = 10
-DO JGL=1,INS2
-  IF(ITER(JGL) > IALLOW)THEN
-    WRITE(UNIT=IULOUT,FMT='('' CONVERGENCE FAILED IN SUGAW36 '')')
-    WRITE(UNIT=IULOUT,FMT='('' ALLOWED : '',I4,''&
-     &NECESSARY : '',&
-     &I4)')IALLOW,ITER(JGL)
-    CALL ABOR1(' FAILURE IN SUGAW36 ')
-  ENDIF
-
-  IF(LLP2)THEN
     WRITE(UNIT=IULOUT,FMT=&
      &'('' ROW ='',I4,'' ITERATIONS='',I4,'' ROOT='',F30.20,&
      &'' WEIGHT='',F30.20,'' MODIF :'',E8.2)')JGL,ITER(JGL),PL(JGL)&
@@ -271,8 +269,9 @@ DO JGL=1,INS2
      &'(10X,'' LAST INC. : '',E8.2,'' MODIF IN M : '',F10.3,&
      &'' FROM THE REGULAR GRID : '',F10.3,'' COLAT '',F10.3)')&
      &ZMOD(JGL),ZM(JGL),ZR(JGL),ZT(JGL)
-  ENDIF
-ENDDO
+  ENDDO
+  CALL FLUSH(IULOUT)
+ENDIF
 
 !     ------------------------------------------------------------------
 

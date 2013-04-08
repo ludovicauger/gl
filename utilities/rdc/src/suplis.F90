@@ -1,4 +1,4 @@
-SUBROUTINE SUPLIS(KNSMIN,KNSMAX,KDGLX,PDDSINTA,LDPNM,PNM,PDDPNM,PDDA,PDDI)
+SUBROUTINE SUPLIS(KNSMIN,KNSMAX,KDGLX,PDDSINTA,PNM,PDDPNM,PDDA,PDDI)
 
 !**** *SUPLIS* - Interface for Legendre polynomials computation.
 
@@ -6,7 +6,7 @@ SUBROUTINE SUPLIS(KNSMIN,KNSMAX,KDGLX,PDDSINTA,LDPNM,PNM,PDDPNM,PDDA,PDDI)
 !      --------
 !         Computes Legendre polynomials for a set of latitudes.
 !         Real PNM(m,n) are stored for all latitudes, for n
-!          between 0 and KNSMAX, for m between 0 and KNSMIN (if LDPNM=.T.).
+!          between 0 and KNSMAX, for m between 0 and KNSMIN.
 !         Double precision PDDPNM are stored for the last latitude only.
 !         The address of the Legendre Polynomial PNM(n,m) is :
 !            PNM(.,IRDEB(m)+KNSMAX-n)
@@ -18,19 +18,17 @@ SUBROUTINE SUPLIS(KNSMIN,KNSMAX,KDGLX,PDDSINTA,LDPNM,PNM,PDDPNM,PDDA,PDDI)
 !      Explicit arguments
 !      ------------------
 
-!       KNSMIN     - lower truncation.                              (input)
-!       KNSMAX     - upper truncation.                              (input)
-!       KDGLX      - number of latitudes where Legendre             (input)
-!                     polynomials have to be computed.
-!       PDDSINTA   - sinus of the latitudes where Legendre          (input)
-!                     polynomials have to be computed.
-!       LDPNM      - .T. : PNM is computed.                         (input)
-!                    .F. : PNM is not computed.
-!       PNM        - Legendre polynomials (real compacted data).    (output)
-!       PDDPNM     - Legendre polynomials for the last latitude     (output)
-!                     KDGLX (double precision not compacted data).
-!       PDDA       - Double precision (SQRT(2n+1)).                 (output)
-!       PDDI       - Double precision (n).                          (output)
+!       KNSMIN     - lower truncation.                                         (input)
+!       KNSMAX     - upper truncation.                                         (input)
+!       KDGLX      - number of latitudes where Legendre                        (input)
+!                    polynomials have to be computed.
+!       PDDSINTA   - sinus of the latitudes where Legendre                     (input)
+!                    polynomials have to be computed.
+!       PNM        - Legendre polynomials (real compacted data).               (output)
+!       PDDPNM     - Legendre polynomials for the last latitude                (output)
+!                    KDGLX (double precision not compacted data).
+!       PDDA       - Double precision (SQRT(2n+1)).                            (output)
+!       PDDI       - Double precision (n).                                     (output)
 
 !      Implicit arguments
 !      ------------------
@@ -50,10 +48,10 @@ SUBROUTINE SUPLIS(KNSMIN,KNSMAX,KDGLX,PDDSINTA,LDPNM,PNM,PDDPNM,PDDA,PDDI)
 !      Author.
 !      -------
 !         K. YESSAD (METEO-FRANCE/CNRM/GMAP).
+!         Original : JUNE 1993.
 
 !      Modifications.
 !      --------------
-!       Original : JUNE 1993.
 !       K. YESSAD (APRIL 1998): replace some integer multiplications by
 !         double precision multiplications to avoid integer floating point
 !         exception (> 2**31) when using high truncations ( KNSMAX > 640 ) 
@@ -71,15 +69,14 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KNSMIN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KNSMAX 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDGLX 
-REAL(KIND=JPRH)   ,INTENT(IN)    :: PDDSINTA(KDGLX) 
-LOGICAL           ,INTENT(IN)    :: LDPNM 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNM(KDGLX,(KNSMIN+1)*(KNSMIN+2)/2+(KNSMAX-KNSMIN)*(KNSMIN+1)) 
-REAL(KIND=JPRH)   ,INTENT(INOUT) :: PDDPNM(0:KNSMAX,0:KNSMAX) 
-REAL(KIND=JPRH)   ,INTENT(INOUT) :: PDDA(0:KNSMAX) 
-REAL(KIND=JPRH)   ,INTENT(INOUT) :: PDDI(0:KNSMAX) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNSMIN
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNSMAX
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDGLX
+REAL(KIND=JPRH)   ,INTENT(IN)    :: PDDSINTA(KDGLX)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNM(KDGLX,(KNSMIN+1)*(KNSMIN+2)/2+(KNSMAX-KNSMIN)*(KNSMIN+1))
+REAL(KIND=JPRH)   ,INTENT(INOUT) :: PDDPNM(0:KNSMAX,0:KNSMAX)
+REAL(KIND=JPRH)   ,INTENT(INOUT) :: PDDA(0:KNSMAX)
+REAL(KIND=JPRH)   ,INTENT(INOUT) :: PDDI(0:KNSMAX)
 
 !     ------------------------------------------------------------------
 
@@ -94,8 +91,8 @@ INTEGER(KIND=JPIM) :: IRDEB(0:KNSMIN)
 
 INTEGER(KIND=JPIM), PARAMETER :: JPKS=KIND(PNM)
 INTEGER(KIND=JPIM), PARAMETER :: JPKD=KIND(PDDPNM)
+INTEGER(KIND=JPIM) :: JGL, JM, JN
 
-INTEGER(KIND=JPIM) :: IQUAD, JGL, JM, JN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -111,18 +108,9 @@ IF (LHOOK) CALL DR_HOOK('SUPLIS',0,ZHOOK_HANDLE)
 !*        1. Initialisations.
 !            ----------------
 
-IQUAD=1
-
-IF (LDPNM) THEN
-  DO JM=0,KNSMIN
-    IRDEB(JM)=1+(KNSMAX+1)*(KNSMAX+2)/2-(KNSMAX+1-JM)*(KNSMAX+2-JM)/2
-  ENDDO
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*        2. Computes Legendre Polynomials.
-!            ------------------------------
+DO JM=0,KNSMIN
+  IRDEB(JM)=1+(KNSMAX+1)*(KNSMAX+2)/2-(KNSMAX+1-JM)*(KNSMAX+2-JM)/2
+ENDDO
 
 DO JN=3,KNSMAX
   DO JM=2,JN-1
@@ -145,22 +133,21 @@ DO JN=1,KNSMAX
   PDDI(JN)=REAL(JN,JPKD)
 ENDDO
 
-DO JGL=1,KDGLX
+!     ------------------------------------------------------------------
 
+!*        2. Computes Legendre Polynomials.
+!            ------------------------------
+
+DO JGL=1,KDGLX
   CALL SUPOL35(KNSMAX,PDDSINTA(JGL),PDDPNM,PDDA,ZDLB,ZDLC,ZDLD,ZDLE,ZDLF,ZDLG,&
    & ZDLH,PDDI)
-
-  IF (LDPNM) THEN
-    DO JM=0,KNSMIN
-      DO JN=JM,KNSMAX
-        PNM(JGL,IRDEB(JM)+KNSMAX-JN)=REAL(PDDPNM(JM,JN),JPKS)
-      ENDDO
+  DO JM=0,KNSMIN
+    DO JN=JM,KNSMAX
+      PNM(JGL,IRDEB(JM)+KNSMAX-JN)=REAL(PDDPNM(JM,JN),JPKS)
     ENDDO
-  ENDIF
-
+  ENDDO
 ENDDO
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUPLIS',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPLIS
-

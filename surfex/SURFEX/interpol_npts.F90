@@ -216,6 +216,8 @@ END DO
 !
 DEALLOCATE(IINDEX_ALL)
 DEALLOCATE(IINDEX    )
+DEALLOCATE(GLIST     )
+DEALLOCATE(INEAR     )
 IF (LHOOK) CALL DR_HOOK('INTERPOL_NPTS',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !

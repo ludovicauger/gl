@@ -1,5 +1,5 @@
 SUBROUTINE TRLTOM_DIL(KDGLG,KDGLL,KNSMIN,KPROC,KMYPROC,KNUMP,KTYP,&
- & KPNM,KPNML,KTAG,KRDEB,KNPROCM,KMYMS,KGLG,KGLG0,KDGNHL0,&
+ & KPNM,KPNML,KTAG,KRDEB,KNPROCM,KMYMS,KGLG,KGLG0,KDGNHL0,LD_PERLAT,&
  & PTAB_IN,PTAB_OUT)
 
 !**** *TRLTOM_DIL* - transposition from latitude distribution to
@@ -45,6 +45,8 @@ SUBROUTINE TRLTOM_DIL(KDGLG,KDGLL,KNSMIN,KPROC,KMYPROC,KNUMP,KTYP,&
 !                      Contains the N and S hemispheres in all cases.
 !          KDGNHL0   : DM-local number of latitudes for all procs
 !                      (North hem. only).
+!          LD_PERLAT : T: do send/recv communications latitude per latitude
+!                      to reduce volume of data in mailbox.
 !          PTAB_IN   : Input data.
 
 !         OUTPUT:
@@ -72,6 +74,7 @@ SUBROUTINE TRLTOM_DIL(KDGLG,KDGLL,KNSMIN,KPROC,KMYPROC,KNUMP,KTYP,&
 !     --------------
 !        Original : July 2005
 !        K. Yessad (June 2009): externalisation.
+!        K. Yessad (March 2013): porting on scalar machines.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -99,6 +102,7 @@ INTEGER(KIND=JPIM),INTENT(IN)  :: KMYMS(KNSMIN+1)
 INTEGER(KIND=JPIM),INTENT(IN)  :: KGLG(KDGLG*(3-KTYP))
 INTEGER(KIND=JPIM),INTENT(IN)  :: KGLG0(KDGLG*(3-KTYP),KPROC)
 INTEGER(KIND=JPIM),INTENT(IN)  :: KDGNHL0(KPROC)
+LOGICAL           ,INTENT(IN)  :: LD_PERLAT
 REAL(KIND=JPRB)   ,INTENT(IN)  :: PTAB_IN(KDGLL,KPNM)
 REAL(KIND=JPRB)   ,INTENT(OUT) :: PTAB_OUT(KDGLG,KPNML)
 
@@ -127,33 +131,34 @@ IF (LHOOK) CALL DR_HOOK('TRLTOM_DIL',0,ZHOOK_HANDLE)
 !   L2                  L2   *   *   *      L2
 !   L3                  L3                  L3   *   *   *
 
-DO JROC_ORIGIN=1,KPROC
+IF (LD_PERLAT) THEN
 
-  ! * The current processor sends data to the other processors:
-  !   (in our example
-  !    PROC1 sends (L1,M2) to PROC2 and (L1,M3) to PROC3
-  !    PROC2 sends (L2,M1) to PROC1 and (L2,M3) to PROC3
-  !    PROC3 sends (L3,M1) to PROC1 and (L3,M2) to PROC2)
+  DO JGLLOC=1,KTYP*MAXVAL(KDGNHL0(1:KPROC))
+   DO JROC_ORIGIN=1,KPROC
 
-  IF (JROC_ORIGIN == KMYPROC) THEN
-    DO JROC_TARGET=1,KPROC
-      IF (JROC_TARGET /= KMYPROC) THEN
+    ! * The current processor sends data to the other processors:
+    !   (in our example
+    !    PROC1 sends (L1,M2) to PROC2 and (L1,M3) to PROC3 for latitude JGLLOC
+    !    PROC2 sends (L2,M1) to PROC1 and (L2,M3) to PROC3 for latitude JGLLOC
+    !    PROC3 sends (L3,M1) to PROC1 and (L3,M2) to PROC2) for latitude JGLLOC
 
-        ! * Compute the number of spectral coefficients to be sent:
-        ISE=0
-        DO JMGLO=0,KNSMIN
-          IF (KNPROCM(JMGLO) == JROC_TARGET) THEN
-            DO JSE=KRDEB(JMGLO),KRDEB(JMGLO+1)-1
-              ISE=ISE+1 
-            ENDDO
-          ENDIF
-        ENDDO
-        ILENGTH=ISE
+    IF (JROC_ORIGIN == KMYPROC) THEN
+      DO JROC_TARGET=1,KPROC
+        IF (JROC_TARGET /= KMYPROC .AND. JGLLOC <= KDGLL) THEN
 
-        ! * Allocate ZTAB_IN:
-        ALLOCATE(ZTAB_IN(ILENGTH))
+          ! * Compute the number of spectral coefficients to be sent:
+          ISE=0
+          DO JMGLO=0,KNSMIN
+            IF (KNPROCM(JMGLO) == JROC_TARGET) THEN
+              DO JSE=KRDEB(JMGLO),KRDEB(JMGLO+1)-1
+                ISE=ISE+1 
+              ENDDO
+            ENDIF
+          ENDDO
+          ILENGTH=ISE
 
-        DO JGLLOC=1,KDGLL
+          ! * Allocate ZTAB_IN:
+          ALLOCATE(ZTAB_IN(ILENGTH))
 
           ! * Fill ZTAB_IN:
           ISE=0
@@ -171,31 +176,27 @@ DO JROC_ORIGIN=1,KPROC
             &KTAG=KTAG+(JROC_TARGET+KMYPROC*KPROC)*KDGLG+KGLG(JGLLOC),&
             &CDSTRING='TRLTOM_DIL:')
 
-        ENDDO
+          ! * Deallocate ZTAB_IN:
+          IF (ALLOCATED(ZTAB_IN)) DEALLOCATE(ZTAB_IN)
 
-        ! * Deallocate ZTAB_IN:
-        IF (ALLOCATED(ZTAB_IN)) DEALLOCATE(ZTAB_IN)
+        ENDIF
+      ENDDO
+    ENDIF
 
-      ENDIF
-    ENDDO
-  ENDIF
+    ! * MPL_BARRIER.
 
-  ! * MPL_BARRIER.
+    CALL MPL_BARRIER(CDSTRING='TRLTOM_DIL:')
 
-  CALL MPL_BARRIER(CDSTRING='TRLTOM_DIL:')
+    ! * The current processor receives data from the other processors:
+    !   (in our example
+    !    PROC1 receives (L2,M1) from PROC2 and (L3,M1) from PROC3 for latitude JGLLOC
+    !    PROC2 receives (L1,M2) from PROC1 and (L3,M2) from PROC3 for latitude JGLLOC
+    !    PROC3 receives (L1,M3) from PROC1 and (L2,M3) from PROC2) for latitude JGLLOC
 
-  ! * The current processor receives data from the other processors:
-  !   (in our example
-  !    PROC1 receives (L2,M1) from PROC2 and (L3,M1) from PROC3
-  !    PROC2 receives (L1,M2) from PROC1 and (L3,M2) from PROC3
-  !    PROC3 receives (L1,M3) from PROC1 and (L2,M3) from PROC2)
+    IF (JROC_ORIGIN /= KMYPROC .AND. JGLLOC <= KTYP*KDGNHL0(JROC_ORIGIN) ) THEN
 
-  IF (JROC_ORIGIN /= KMYPROC) THEN
-
-    ! * Allocate ZTAB_RECV:
-    ALLOCATE(ZTAB_RECV(KPNML))
-
-    DO JGLLOC=1,KTYP*KDGNHL0(JROC_ORIGIN)
+      ! * Allocate ZTAB_RECV:
+      ALLOCATE(ZTAB_RECV(KPNML))
 
       ! * Receive the content of ZTAB_RECV from proc number JROC_ORIGIN:
       CALL MPL_RECV(ZTAB_RECV(1:KPNML),KSOURCE=JROC_ORIGIN,&
@@ -205,18 +206,112 @@ DO JROC_ORIGIN=1,KPROC
       ! * Transfer the content of ZTAB_RECV into PTAB_OUT:
       PTAB_OUT(KGLG0(JGLLOC,JROC_ORIGIN),1:KPNML)=ZTAB_RECV(1:KPNML)
 
-    ENDDO
+      ! * Deallocate ZTAB_RECV:
+      IF (ALLOCATED(ZTAB_RECV)) DEALLOCATE(ZTAB_RECV)
 
-    ! * Deallocate ZTAB_RECV:
-    IF (ALLOCATED(ZTAB_RECV)) DEALLOCATE(ZTAB_RECV)
+    ENDIF
 
-  ENDIF
+    ! * MPL_BARRIER.
 
-  ! * MPL_BARRIER.
+    CALL MPL_BARRIER(CDSTRING='TRLTOM_DIL:')
 
-  CALL MPL_BARRIER(CDSTRING='TRLTOM_DIL:')
+   ENDDO ! JROC_ORIGIN
+  ENDDO ! JGLLOC
 
-ENDDO
+ELSE
+
+  DO JROC_ORIGIN=1,KPROC
+
+    ! * The current processor sends data to the other processors:
+    !   (in our example
+    !    PROC1 sends (L1,M2) to PROC2 and (L1,M3) to PROC3 for latitudes 1 to KDGLL
+    !    PROC2 sends (L2,M1) to PROC1 and (L2,M3) to PROC3 for latitudes 1 to KDGLL
+    !    PROC3 sends (L3,M1) to PROC1 and (L3,M2) to PROC2) for latitudes 1 to KDGLL
+
+    IF (JROC_ORIGIN == KMYPROC) THEN
+      DO JROC_TARGET=1,KPROC
+        IF (JROC_TARGET /= KMYPROC) THEN
+
+          ! * Compute the number of spectral coefficients to be sent:
+          ISE=0
+          DO JMGLO=0,KNSMIN
+            IF (KNPROCM(JMGLO) == JROC_TARGET) THEN
+              DO JSE=KRDEB(JMGLO),KRDEB(JMGLO+1)-1
+                ISE=ISE+1 
+              ENDDO
+            ENDIF
+          ENDDO
+          ILENGTH=ISE
+
+          ! * Allocate ZTAB_IN:
+          ALLOCATE(ZTAB_IN(ILENGTH))
+
+          DO JGLLOC=1,KDGLL
+
+            ! * Fill ZTAB_IN:
+            ISE=0
+            DO JMGLO=0,KNSMIN
+              IF (KNPROCM(JMGLO) == JROC_TARGET) THEN
+                DO JSE=KRDEB(JMGLO),KRDEB(JMGLO+1)-1
+                  ISE=ISE+1 
+                  ZTAB_IN(ISE)=PTAB_IN(JGLLOC,JSE)
+                ENDDO
+              ENDIF
+            ENDDO
+
+            ! * Send the content of ZTAB_IN to proc number JROC_TARGET:
+            CALL MPL_SEND(ZTAB_IN(1:ILENGTH),KDEST=JROC_TARGET,&
+              &KTAG=KTAG+(JROC_TARGET+KMYPROC*KPROC)*KDGLG+KGLG(JGLLOC),&
+              &CDSTRING='TRLTOM_DIL:')
+
+          ENDDO ! JGLLOC
+
+          ! * Deallocate ZTAB_IN:
+          IF (ALLOCATED(ZTAB_IN)) DEALLOCATE(ZTAB_IN)
+
+        ENDIF
+      ENDDO
+    ENDIF
+
+    ! * MPL_BARRIER.
+
+    CALL MPL_BARRIER(CDSTRING='TRLTOM_DIL:')
+
+    ! * The current processor receives data from the other processors:
+    !   (in our example
+    !    PROC1 receives (L2,M1) from PROC2 and (L3,M1) from PROC3 for latitudes 1 to KTYP*KDGNHL0(JROC_ORIGIN)
+    !    PROC2 receives (L1,M2) from PROC1 and (L3,M2) from PROC3 for latitudes 1 to KTYP*KDGNHL0(JROC_ORIGIN)
+    !    PROC3 receives (L1,M3) from PROC1 and (L2,M3) from PROC2) for latitudes 1 to KTYP*KDGNHL0(JROC_ORIGIN)
+
+    IF (JROC_ORIGIN /= KMYPROC) THEN
+
+      ! * Allocate ZTAB_RECV:
+      ALLOCATE(ZTAB_RECV(KPNML))
+
+      DO JGLLOC=1,KTYP*KDGNHL0(JROC_ORIGIN)
+
+        ! * Receive the content of ZTAB_RECV from proc number JROC_ORIGIN:
+        CALL MPL_RECV(ZTAB_RECV(1:KPNML),KSOURCE=JROC_ORIGIN,&
+          &KTAG=KTAG+(KMYPROC+JROC_ORIGIN*KPROC)*KDGLG+KGLG0(JGLLOC,JROC_ORIGIN),&
+          &CDSTRING='TRLTOM_DIL:')
+
+        ! * Transfer the content of ZTAB_RECV into PTAB_OUT:
+        PTAB_OUT(KGLG0(JGLLOC,JROC_ORIGIN),1:KPNML)=ZTAB_RECV(1:KPNML)
+
+      ENDDO ! JGLLOC
+
+      ! * Deallocate ZTAB_RECV:
+      IF (ALLOCATED(ZTAB_RECV)) DEALLOCATE(ZTAB_RECV)
+
+    ENDIF
+
+    ! * MPL_BARRIER.
+
+    CALL MPL_BARRIER(CDSTRING='TRLTOM_DIL:')
+
+  ENDDO ! JROC_ORIGIN
+
+ENDIF ! LD_PERLAT
 
 ! * At this stage:
 

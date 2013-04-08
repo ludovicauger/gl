@@ -1,4 +1,10 @@
       PROGRAM BUFR_SCREEN_SMOS
+
+      CALL DO_BUFR_SCREEN_SMOS
+
+      CONTAINS
+
+      SUBROUTINE DO_BUFR_SCREEN_SMOS
 !
 !**** *BUFR_SCREEN_SMOS*
 !
@@ -49,6 +55,7 @@
 !
 !         J. MUNOZ SABATER  *ECMWF*    Mars 2011   Thinning approach improved and subset lenght optimized 
 !         J. MUNOZ SABATER  *ECMWF*    Aprl 2012   Add option to select only smos gps collocated to ECMWF reduced GG
+!         P. Marguinaud *Meteo-France* Mar. 2013   Move MPI code in a subroutine
 !
 !
       IMPLICIT LOGICAL(O,G), CHARACTER*8(C,H,Y)
@@ -669,4 +676,6 @@
 !
       CALL MPI_FINALIZE(IERR)
 !
-      END    
+      END SUBROUTINE DO_BUFR_SCREEN_SMOS
+
+      END

@@ -41,14 +41,21 @@ REAL(KIND=JPRH),ALLOCATABLE :: ZDLMU(:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZSQM2(:),ZZW(:)
 
 INTEGER(KIND=JPIM) :: INIMES
-INTEGER(KIND=JPIM) :: IULOUT,IULNAM,IULDILA,IULCONT,IPRINTLEV,IMPL_OUTPUT,INPROC
+INTEGER(KIND=JPIM) :: IULOUT,IULNAM,IULDILA,IULCONT,IULPNMS,IULPNMC,IOPROC
+INTEGER(KIND=JPIM) :: IPRINTLEV,IMPL_OUTPUT,INPROC
 INTEGER(KIND=JPIM) :: IMBX_SIZE,IMP_TYPE
 INTEGER(KIND=JPIM) :: IMYPROC,ITAG
-INTEGER(KIND=JPIM) :: INSMAX,INSMIN,INDGLG,INDGNH,IOUTENV(4),IFACTD
+INTEGER(KIND=JPIM) :: INSMAX,INSMIN,INSLIM,INDGLG,INDGNH,IOUTENV(8),IFACTD
+INTEGER(KIND=JPIM) :: INREG
+INTEGER(KIND=JPIM) :: ITEST
 
 LOGICAL :: LLIN_GRID
 LOGICAL :: LLPROVIDED_NSMAX
 LOGICAL :: LLIMST
+LOGICAL :: LLIO_PNM
+LOGICAL :: LLOPT_PNM
+LOGICAL :: LLOPT_NSLIM
+LOGICAL :: LL_PERLAT
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -67,20 +74,37 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                 : 3=immediate (MPI_ISEND/MPI_IRECV)
 ! INSMAX          : upper truncation.
 ! INSMIN          : lower truncation.
+! INSLIM          : intermediate truncation for optimisations, assumed to be >= INSMIN.
+!                   if INSMIN <= INSLIM < INSMAX, DILA/CONT articles are split
+!                    into WNUM and WNUC.
+! LLOPT_NSLIM     : active only if INSMIN <= INSLIM < INSMAX; in this case
+!                   articles named WNUC are not written.
 ! INDGLG          : number of Gaussian latitudes (must be an even number)
 ! ZSTRET          : stretching coefficient.
 ! LLIN_GRID       : T/F if linear/quadratic Gaussian grid used to compute PNM.
 ! LLPROVIDED_NSMAX: T (resp. F): INSMAX,INDGLG are provided
 !                   (resp. not provided) in the namelist. If F, INSMAX,INDGLG
 !                   are automatically recomputed in the code.
+! LLIO_PNM        : T: alternate architecture storing PNM in LFI files (call to SUDIL_IO).
+!                   F: architecture which does not store PNM in LFI files (call to SUDIL).
+! LLOPT_PNM       : T: use SUPLIC instead of SUPLIS to compute PNM
+!                   (SUPLIC = optimised version of SUPLIS using OpenMp).
+! INREG           : Number of regions, if LLIO_PNM=T.
+!                   Increasing INREG reduces memory, and increases the number of articles
+!                   stored on files FILPNMS and FILPNMC.
+! LL_PERLAT       : T: transpositions on PNM are done latitude per latitude.
+!                   F: all latitudes for transpositions on PNM are done at the same time.
+! ITEST           : For testing in DILATB (between 0 and 2).
 
 NAMELIST / NAM911 / IPRINTLEV,IMPL_OUTPUT,INPROC,IMBX_SIZE,IMP_TYPE, &
- & INSMAX,INSMIN,INDGLG,ZSTRET,LLIN_GRID,LLPROVIDED_NSMAX
+ & INSMAX,INSMIN,INSLIM,LLOPT_NSLIM,INDGLG,ZSTRET,LLIN_GRID,&
+ & LLPROVIDED_NSMAX,LLIO_PNM,LLOPT_PNM,INREG,LL_PERLAT,ITEST
 
 ! ---------------------------------------------------------------------------
 
 INTERFACE
 #include "sudil.h"
+#include "sudil_io.h"
 #include "sugaw36.h"
 #include "suncmax.h"
 #include "sucst_ifsaux.h"
@@ -97,6 +121,8 @@ IULOUT=20
 IULNAM=4
 IULDILA=46
 IULCONT=47
+IULPNMS=48
+IULPNMC=49
 
 ! Printings.
 IPRINTLEV=0
@@ -107,17 +133,34 @@ INPROC=1
 IMBX_SIZE=4000000
 IMP_TYPE=2
 
+! Optimisations.
+LLOPT_PNM=.TRUE.
+LL_PERLAT=.TRUE.
+
 ! Dimensions and geometry.
 INSMAX=159
 INSMIN=42
-INDGLG=240
+INSLIM=9999
+INDGLG=160
 ZSTRET=3.0_JPRB
-LLIN_GRID=.FALSE.
+LLIN_GRID=.TRUE.
 LLPROVIDED_NSMAX=.TRUE.
+
+! Use of LFI files to store PNM.
+LLIO_PNM=.FALSE.
+INREG=1
 
 ! Other control variables for LFI files.
 LLIMST=.FALSE.
 INIMES=0
+LLOPT_NSLIM=.FALSE.
+
+! Testing.
+IF (INSMAX <= 200) THEN
+  ITEST=2
+ELSE
+  ITEST=1
+ENDIF
 
 !       2. Reads namelist.
 
@@ -146,7 +189,10 @@ IF (INPROC>1) THEN
   CALL MPL_BUFFER_METHOD(KMP_TYPE=IMP_TYPE,KMBX_SIZE=IMBX_SIZE)
 ENDIF
 
+LL_PERLAT=LL_PERLAT.AND.(INPROC>1).AND.(.NOT.LLIO_PNM)
+
 ITAG=600
+IOPROC=1
 
 !       5. Other set-up and some printings.
 
@@ -182,18 +228,33 @@ WRITE(UNIT=IULOUT,FMT='('' IMBX_SIZE = '',I12)') IMBX_SIZE
 WRITE(UNIT=IULOUT,FMT='('' IMP_TYPE = '',I2)') IMP_TYPE
 WRITE(UNIT=IULOUT,FMT='('' INSMAX = '',I6)') INSMAX
 WRITE(UNIT=IULOUT,FMT='('' INSMIN = '',I6)') INSMIN
+WRITE(UNIT=IULOUT,FMT='('' INSLIM = '',I6)') INSLIM
+WRITE(UNIT=IULOUT,FMT='('' LLOPT_NSLIM = '',L2)') LLOPT_NSLIM
 WRITE(UNIT=IULOUT,FMT='('' INDGLG = '',I6)') INDGLG
 WRITE(UNIT=IULOUT,FMT='('' ZSTRET = '',E20.14)') ZSTRET
 WRITE(UNIT=IULOUT,FMT='('' LLIN_GRID = '',L2)') LLIN_GRID
 WRITE(UNIT=IULOUT,FMT='('' LLPROVIDED_NSMAX = '',L2)') LLPROVIDED_NSMAX
+WRITE(UNIT=IULOUT,FMT='('' LLIO_PNM = '',L2)') LLIO_PNM
+WRITE(UNIT=IULOUT,FMT='('' LLOPT_PNM = '',L2)') LLOPT_PNM
+WRITE(UNIT=IULOUT,FMT='('' INREG = '',I4)') INREG
+WRITE(UNIT=IULOUT,FMT='('' LL_PERLAT = '',L2)') LL_PERLAT
+WRITE(UNIT=IULOUT,FMT='('' ITEST = '',I4)') ITEST
 WRITE(UNIT=IULOUT,FMT='('' '')')
 CALL FLUSH(IULOUT)
 
 ! * IOUTENV for outputs environment.
 IOUTENV(1)=IULOUT
 IOUTENV(2)=IPRINTLEV
-IOUTENV(3)=IULDILA
-IOUTENV(4)=IULCONT
+IOUTENV(3)=IOPROC
+IF (IMYPROC == IOPROC) THEN
+  IOUTENV(4)=1
+ELSE
+  IOUTENV(4)=0
+ENDIF
+IOUTENV(5)=IULDILA
+IOUTENV(6)=IULCONT
+IOUTENV(7)=IULPNMS
+IOUTENV(8)=IULPNMC
 
 ! * Granularity factor for dilatation-contraction matrices (IFACTD).
 !   Must be consistent with the content of arp/setup/sufrag.F90
@@ -212,19 +273,41 @@ ENDIF
 WRITE(UNIT=IULOUT,FMT='('' MASTER911 printings: granularity factor '')')
 WRITE(UNIT=IULOUT,FMT='('' IFACTD = '',I6)') IFACTD
 WRITE(UNIT=IULOUT,FMT='('' '')')
+
+!       6. Checkings.
+
+IF(LLIO_PNM) THEN
+  IF (INPROC > INREG) CALL ABOR1(' MASTER911: INPROC must be <= INREG')
+  IF (MOD(INREG,INPROC)/=0) CALL ABOR1(' MASTER911: INREG must a multiple of INPROC')
+  IF (INREG > 300) CALL ABOR1(' MASTER911: INREG must be <= 300')
+  IF (2*INREG > 2+INSMIN-MOD(INSMIN,2)) CALL ABOR1(' MASTER911: 2*INREG must be <= 2+INSMIN-MOD(INSMIN,2)')
+ENDIF
+IF(INSLIM < INSMIN) THEN
+  CALL ABOR1(' MASTER911: INSLIM >= INSMIN')
+ENDIF
+
 CALL FLUSH(IULOUT)
 
-! * Calculation of Gaussian weights for truncation INSMAX:
+!       7. Calculation of Gaussian weights for truncation INSMAX.
+
 ALLOCATE(ZSQM2(INDGLG)) 
 ALLOCATE(ZDLMU(INDGLG)) 
 ALLOCATE(ZZW(INDGLG)) 
-CALL SUGAW36(IOUTENV,INDGLG,ZSQM2,ZDLMU,ZZW)
+CALL SUGAW36(IOUTENV(1:4),INDGLG,ZSQM2,ZDLMU,ZZW)
 DEALLOCATE(ZSQM2)
 
-!       6. Calls SUDIL.
+!       8. Calls SUDIL or SUDIL_IO.
 
-CALL SUDIL(INSMAX,INSMIN,INDGLG,INDGNH,INPROC,IMYPROC,IOUTENV,ZSTRET,LLIMST,&
- & INIMES,IFACTD,ITAG,ZDLMU,ZZW) 
+IF(LLIO_PNM) THEN
+  CALL SUDIL_IO(INSMAX,INSMIN,INSLIM,INDGLG,INDGNH,INREG,INPROC,IMYPROC,IOUTENV(1:8),ZSTRET,LLIMST,&
+   & INIMES,IFACTD,ITAG,ZDLMU,ZZW,LLOPT_NSLIM,LLOPT_PNM,ITEST)
+ELSE
+  CALL SUDIL(INSMAX,INSMIN,INSLIM,INDGLG,INDGNH,INPROC,IMYPROC,IOUTENV(1:6),ZSTRET,LLIMST,&
+   & INIMES,IFACTD,ITAG,ZDLMU,ZZW,LLOPT_NSLIM,LLOPT_PNM,LL_PERLAT,ITEST)
+ENDIF
+
+!       9. Deallocations.
+
 DEALLOCATE(ZDLMU) 
 DEALLOCATE(ZZW) 
 
