@@ -109,7 +109,6 @@ END INTERFACE
 #include "gatherspa.intfb.h"
 #include "pregprh.intfb.h"
 #include "readvec.intfb.h"
-#include "read_spec.intfb.h"
 #include "scalefe.intfb.h"
 #include "sc2wrg.intfb.h"
 #include "sqrtfe.intfb.h"
@@ -186,8 +185,8 @@ ENDIF
 
 !        read temporary raw files
 IF (.NOT.JB_STRUCT%WJBCONF%LJBWFDMEM .OR. LFEMARSF_RAW) THEN
-  ALLOCATE(ZSP3D(NFLEVL,NSPEC2,NVA3D))
-  ALLOCATE(ZSP2D(NSPEC2,NVA2D))
+  ALLOCATE(ZSP3D(NFLEVL,NSPEC2,CVA_DATA%NVA3D))
+  ALLOCATE(ZSP2D(NSPEC2,CVA_DATA%NVA2D))
   ZSP3D(:,:,:) = 0.0_JPRB
   ZSP2D(:,:) = 0.0_JPRB
 ENDIF

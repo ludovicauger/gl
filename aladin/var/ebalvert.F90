@@ -51,11 +51,13 @@ SUBROUTINE EBALVERT(PSPZZP,YDSPEC,LDJBBAL,PSPDIV,PSPT,PSPSP)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2  ,NSMAX    ,NMSMAX
+USE YOMDIM   , ONLY : NSPEC2  ,NSMAX    ,NMSMAX
+USE YOMDIMV  , ONLY : NFLEVG  ,NFLSUR
 USE YOMLAP   , ONLY : NVALUE
 USE YEMLAP   , ONLY : YRLEP
 USE YOMJG    , ONLY : JB_STRUCT  ! STPS, SDIV, SHUM
-USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V, NPSP
+USE YOMMP0   , ONLY : MYSETN
+USE YOMMP    , ONLY : NPTRSV   ,NSPEC2V, NPSP
 USE SPECTRAL_FIELDS_MOD , ONLY : ASSIGNMENT(=), SPECTRAL_FIELD
 
 !     ------------------------------------------------------------------
@@ -92,7 +94,7 @@ END INTERFACE
 #include "trmtos.intfb.h"
 #include "trstom.intfb.h"
 
-#include "fkstar.h"
+#include "fkstar.func.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EBALVERT',0,ZHOOK_HANDLE)

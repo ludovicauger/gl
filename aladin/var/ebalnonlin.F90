@@ -40,7 +40,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YEMGEO   , ONLY : ELY
 USE YEMLAP   , ONLY : YRLEP
 
-USE YOMDIM   , ONLY : NFLEVL, NSPEC2, NPROMA, NFLEVG, NUMP, NSMAX, NMSMAX
+USE YOMDIM   , ONLY : NSPEC2, NPROMA, NUMP, NSMAX, NMSMAX
+USE YOMDIMV  , ONLY : NFLEVL, NFLEVG
 USE YOMMP    , ONLY : NBSETLEV
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMGC    , ONLY : YRGSGEOM
@@ -80,7 +81,7 @@ INTERFACE
 #include "edir_trans.h"
 END INTERFACE
 
-#include "fkstar.h" 
+#include "fkstar.func.h" 
 
 !------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EBALNONLIN',0,ZHOOK_HANDLE)

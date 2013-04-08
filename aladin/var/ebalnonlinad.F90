@@ -44,7 +44,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YEMLAP   , ONLY : YRLEP
 USE YEMGEO   , ONLY : ELY
 
-USE YOMDIM   , ONLY : NFLEVL, NSPEC2, NPROMA, NFLEVG, NUMP, NSMAX, NMSMAX
+USE YOMDIM   , ONLY : NSPEC2, NPROMA, NUMP, NSMAX, NMSMAX
+USE YOMDIMV  , ONLY : NFLEVL, NFLEVG
 USE YOMMP    , ONLY : NBSETLEV
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMGC    , ONLY : YRGSGEOM
@@ -91,7 +92,7 @@ INTERFACE
 #include "edir_transad.h"
 END INTERFACE
 
-#include "fkstar.h" 
+#include "fkstar.func.h" 
 #include "ereespe.intfb.h"
 #include "esperee.intfb.h"
 

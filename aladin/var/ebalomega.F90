@@ -41,8 +41,10 @@ SUBROUTINE EBALOMEGA (PVOR,PT,PDIV)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVL, NSPEC2, NPROMA, NFLEVG, NSMAX, NMSMAX, NUMP
-USE YOMMP    , ONLY : NBSETLEV, NPTRSV, NSPEC2V, MYSETN
+USE YOMDIM   , ONLY : NSPEC2, NPROMA, NSMAX, NMSMAX, NUMP
+USE YOMDIMV  , ONLY : NFLEVL, NFLEVG
+USE YOMMP0   , ONLY : MYSETN
+USE YOMMP    , ONLY : NBSETLEV, NPTRSV, NSPEC2V
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMGC    , ONLY : YRGSGEOM
 USE YOMSTA   , ONLY : STPRE, STTEM
@@ -97,7 +99,7 @@ END INTERFACE
 #include "abor1.intfb.h"
 #include "trmtos.intfb.h"
 #include "trstom.intfb.h"
-#include "fkstar.h"
+#include "fkstar.func.h"
 
 !     ------------------------------------------------------------------
 
