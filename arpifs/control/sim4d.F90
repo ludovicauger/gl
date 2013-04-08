@@ -229,9 +229,7 @@ CALL GSTATS(49,1)
 
 !        1.4   ALLOCATE ADDITIONAL MEMORY FOR TRAJECTORY.
 
-IF(NCONF == 801.AND..NOT.L131TL) THEN
-  CALL SUALLT
-ENDIF
+IF(NCONF == 801) CALL SUALLT
 
 !     .   1.5  Initialize the digital filter when the Jc is formulated
 !     .        in terms of the DFI (memory allocation done in SU2DFI)
@@ -393,9 +391,7 @@ CALL GSTATS(50,1)
 !*       6.    SUM UP COST FUNCTION, RELEASE SPACE FOR TRAJECTORY.
 !              ---------------------------------------------------
 
-IF(NCONF == 801.AND..NOT.L131TL) THEN
-  CALL DEALLT
-ENDIF
+IF(NCONF == 801) CALL DEALLT
 
 CALL GSTATS(48,0)
 CALL EVCOST(PZF)

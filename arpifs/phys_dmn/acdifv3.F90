@@ -157,12 +157,11 @@ USE YOMCST   , ONLY :  RG       ,RD       ,&
  & RV       ,RCPV     ,RETV     ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
- & RALPD    ,RBETD    ,RGAMD    ,RDT      ,RCPD     ,&
- & RATM     ,RKAPPA
+ & RALPD    ,RBETD    ,RGAMD    ,RDT      ,RCPD
 USE YOMPHY   , ONLY :  LDIFCONS 
 USE YOMPHY0  , ONLY : VKARMN,C_EPSILON,ALMAV,&
  &           ETKE_KA2A3,ETKE_KA2A1,ETKE_CG01,ETKE_CG03,GCISMIN, &
- &           ETKE_BETA_EPS,ETKE_GAMMA_EPS,ENT_LAMBDA, RDTFAC
+ &           ETKE_BETA_EPS,ETKE_GAMMA_EPS, RDTFAC
 USE YOMPHY2  , ONLY :  TSPHY
 
 !-----------------------------------------------------------------------

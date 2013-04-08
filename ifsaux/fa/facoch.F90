@@ -1,10 +1,11 @@
+! Oct-2012 P. Marguinaud Use JNGEOM & JNEXPL parameters
 ! Oct-2012 P. Marguinaud 64b LFI
 #include "lfisuffix.h"
 ! Jan-2011 P. Marguinaud Thread-safe FA
 SUBROUTINE FACOCH_MT_BB                          &
 &                     (FA,  KREP, KNUME1, KNUME2,  &
 &                      CDPREF, KNIVAU, CDSUFF )
-USE FA_MOD, ONLY : FA_COM, JPNIIL
+USE FA_MOD, ONLY : FA_COM, JPNIIL, JNGEOM, JNEXPL
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 USE LFI_PRECISION
@@ -212,9 +213,9 @@ IF (IRANC1.NE.IRANC2) THEN
        IZPAHEL=INPAHE
        ISPAHEL=INPAHE
     ELSE
-       INPAHEL=8
+       INPAHEL=JNEXPL
        IZPAHEL=0
-       ISPAHEL=18
+       ISPAHEL=JNGEOM
     ENDIF
     DO JLAT=1,INPAHEL
     LLMESS=FA%CADRE(IRANC1)%NLOPAR(JLAT).NE.FA%CADRE(IRANC2)%NLOPAR(JLAT) &

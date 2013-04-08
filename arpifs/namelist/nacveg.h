@@ -38,6 +38,7 @@
 !***  RCLIMTP : coef. multiplicateur de RCLIMCA pour Tp
 !***  RCLIMWS : coef. multiplicateur de RCLIMCA pour Ws
 !***  RCLIMWP : coef. multiplicateur de RCLIMCA pour Wp
+!***  RCLIMSN : coef. multiplicateur de RCLIMCA pour Sn
 !***  RCLIMN  : impact de la fraction de neige
 !***  RCLIMV  : coef. multiplicateur sur desert pour Ws, Wp
 !*** lissage spatial du SWI et modification de Wp a partir du SWI lisse
@@ -50,5 +51,5 @@ NAMELIST / NACVEG /&
   &LIMVEG, LHUMID, LISSEW,&
   &MINDJ, V10MX, SPRECIP, SWFC, SIGT2MO, SIGH2MO, ANEBUL, NNEBUL,&
   &SNEIGT, NNEIGT, SNEIGW, NNEIGW, SCOEFT, SCOEFH,&
-  &RCLIMTS, RCLIMTP, RCLIMWS, RCLIMWP, RCLIMN, RCLIMV,SEVAP,SICE,SMU0,&
-  &L_SM_WP, NR_SM_WP, RA_SM_WP
+  &RCLIMTS, RCLIMTP, RCLIMWS, RCLIMWP, RCLIMSN, RCLIMN, RCLIMV,&
+  &SEVAP, SICE, SMU0, L_SM_WP, NR_SM_WP, RA_SM_WP

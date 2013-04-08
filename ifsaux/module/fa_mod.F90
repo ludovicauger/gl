@@ -1,3 +1,5 @@
+! Feb-2013 P. Marguinaud Define JNGEOM & JNEXPL
+!                        Fix bug in cadre allocation
 #include "lfisuffix.h"
 ! Jan-2011 P. Marguinaud Interface to thread-safe FA
 ! Sep-2012 P. Marguinaud DrHook
@@ -10,7 +12,10 @@ USE LFIMOD, ONLY : LFICOM, JPLSPX
 USE LFI_PRECISION
 IMPLICIT NONE
 
-      INTEGER (KIND=JPLIKB), PARAMETER :: JPNIIL= -999_JPLIKB
+      INTEGER (KIND=JPLIKB), PARAMETER :: JNGEOM =  18_JPLIKB
+      INTEGER (KIND=JPLIKB), PARAMETER :: JNEXPL =   8_JPLIKB
+
+      INTEGER (KIND=JPLIKB), PARAMETER :: JPNIIL =-999_JPLIKB
       INTEGER (KIND=JPLIKB), PARAMETER :: JPXNOM =  16_JPLIKB
       INTEGER (KIND=JPLIKB), PARAMETER :: JPXPRF =   8_JPLIKB
       INTEGER (KIND=JPLIKB), PARAMETER :: JPXSUF = JPXNOM+JPXPRF 
@@ -419,32 +424,46 @@ IMPLICIT NONE
 
       CONTAINS
 
-      SUBROUTINE NEW_CADRE (CA, KPXLAT, KPXTRO, KPXNIV)
+      SUBROUTINE NEW_CADRE (CA, KTYPTR, KPXLAT, KPXTRO, KPXNIV)
       TYPE (FACADR) :: CA
-      INTEGER (KIND=JPLIKB), INTENT (IN) :: KPXLAT, KPXTRO, KPXNIV
+      INTEGER (KIND=JPLIKB), INTENT (IN) :: KTYPTR, KPXLAT, KPXTRO, KPXNIV
+      LOGICAL :: LLMLAM
 
       INTEGER (KIND=JPLIKB) :: &
      &      IPXAU1, IPXLON, IPXAU2, IPXPAH, &
      &      IPXIND, IPXGEO, IPXCSP, IPXPDG, &
      &      IPXCHA
+      INTEGER (KIND=JPLIKB) :: INPAHE
 
-      CALL CPARAMS (KPXLAT, KPXTRO, &
-     &      IPXAU1, IPXLON, IPXAU2, IPXPAH, &
-     &      IPXIND, IPXGEO, IPXCSP, IPXPDG, &
-     &      IPXCHA)
+      LLMLAM = KTYPTR .LE. 0
+
+      CALL CPARAMS (KPXLAT, KPXTRO, IPXAU1, &
+     &      IPXLON, IPXAU2, IPXPAH, IPXIND, &
+     &      IPXGEO, IPXCSP, IPXPDG, IPXCHA)
    
-      ALLOCATE (                   &
-     &  CA%NLOPAR (IPXPAH),        &
-     &  CA%NOZPAR (IPXIND),        &
-     &  CA%SINLAT (IPXGEO),        &
-     &  CA%SFOHYB (2,0:KPXNIV),    &
-     &  CA%NSEC2SP(22),            &
-     &  CA%NSEC2LL(22),            &
-     &  CA%NSEC2GG(22+KPXLAT),     &
-     &  CA%NSEC2LA(22),            &
-     &  CA%NSEC2AL(22),            &
-     &  CA%XSEC2(10+2*(KPXNIV+1)), &
-     &  CA%NOMPAR(2*KPXTRO+4))
+      IF (.NOT. LLMLAM) THEN
+        INPAHE=(1+KPXLAT)/2
+        ALLOCATE (                   &
+     &    CA%NLOPAR (INPAHE),        &
+     &    CA%NOZPAR (INPAHE),        &
+     &    CA%SINLAT (INPAHE),        &
+     &    CA%NOMPAR (2*KPXTRO+4))
+      ELSE
+        ALLOCATE (                   &
+     &    CA%NLOPAR (JNEXPL),        &
+     &    CA%NOZPAR (2*KPXTRO+4),    &
+     &    CA%SINLAT (JNGEOM),        &
+     &    CA%NOMPAR (2*MAX (-KTYPTR, KPXTRO)+4))
+      ENDIF
+
+      ALLOCATE (                      &
+     &  CA%SFOHYB  (2,0:KPXNIV),      &
+     &  CA%NSEC2SP (22),              &
+     &  CA%NSEC2LL (22),              &
+     &  CA%NSEC2GG (22+KPXLAT),       &
+     &  CA%NSEC2LA (22),              &
+     &  CA%NSEC2AL (22),              &
+     &  CA%XSEC2   (10+2*(KPXNIV+1)))
 
       END SUBROUTINE 
 

@@ -29,6 +29,7 @@ SUBROUTINE WRITEOBA
 !      D.Dent          00-09-01 : MPE to MPL conversion
 !      S. Saarinen     02/02/2001 : CCMA can now be created if LSCREEN
 !      R. El Khatib    21/01/11 : LLFULL arg to shuffle
+!      LF Meunier      14/08/12 : Change in shuffle_odb interface
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB

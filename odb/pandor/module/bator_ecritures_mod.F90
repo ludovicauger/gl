@@ -6,10 +6,12 @@ USE PARDIMO, ONLY  : JPNOTP
 USE YOMCMA, ONLY   : NO1DVLV, NO1DVVA, NO1DVSLV, NO1DVLVS, NO1DVVAS, NO1DSLVS
 USE YOMCOCTP, ONLY : NGTHRB, NSATOB, NSATEM, NSYNOP, NRADAR, NPGPS, &
                    & NPILOT, NTEMP, NDRIBU, NSTB87, NSCATT, NSHSCD, NATSHS, NSSMI , NLIMB, &
-                   & NWPPCD, NEWPPCD, NDWLPCD, NSHRED, NABSCD, NAIREP, NPAOB, MSQBYCTP
+                   & NWPPCD, NEWPPCD, NDWLPCD, NSHRED, NABSCD, NAIREP, NPAOB, MSQBYCTP, &
+                   & NSCAT3 ,NSCAT6
 USE YOMDB
 USE CONTEXT, ONLY  : mctx_debug_proc
 USE YOMVNMB, ONLY  : NVNUMB
+USE YOMERSCA, ONLY : ASCAT_XYGRID
 USE YOMCST, ONLY   : RD, RG
 ! plus de table hdr
 !USE YOMCMDDR, ONLY : NCD1OT, NCD1OD, NCD1TO, NCD1NUP, NCD1TSL_NUMSLOTS, &
@@ -21,6 +23,7 @@ USE BATOR_MODULE
 USE BATOR_INIT_MOD
 USE BATOR_UTIL_MOD
 USE BATOR_SAISIES_MOD
+USE RANDOM_NUMBERS_MIX
 
 IMPLICIT NONE
 
@@ -437,7 +440,7 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
         ROBHDR(josat,MDB_CLDCOVER_AT_RADIANCE) = ZENTSUP(jobs,12)   ! couche nuageuse
         ROBHDR(josat,MDB_SCANPOS_AT_RADIANCE)  = ZENTSUP(jobs,11)   ! scanpos@radiance
         ROBHDR(josat,MDB_SCANLINE_AT_RADIANCE) = ZENTSUP(jobs,3)    ! scanline@radiance
-      CASE (21,29)  ! seviri HR and CSR
+      CASE (21,22,29)  ! seviri HR and CSR
 !        SATHDR(josat,MDBSTHA) = ZENTSUP(jobs,5)    ! ncmstha - station_height@atovs
 !        SATHDR(josat,MDBSAZA) = ZENTSUP(jobs,6)    ! ncmsaza - zenith@atovs
 !        SATHDR(josat,MDBSOZA) = ZENTSUP(jobs,9)    ! ncmsoza - solar_zenith
@@ -711,6 +714,9 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
   REAL(KIND=JPRB)                        :: ZHOOK_HANDLE
   REAL(KIND=JPRB)                        :: EWS,EWL
   REAL(KIND=JPRB)                        :: PTARG
+  INTEGER(KIND=JPIM)                     :: ISEED,IMBRMAX
+  TYPE(RANDOMNUMBERSTREAM)               :: YDSTREAM
+  REAL(KIND=JPRB), ALLOCATABLE           :: ZRAND(:)
 
   EWS(PTARG) = EXP( 60.22274788372_JPRB -                                              &
  &             27.60156807553_JPRB*MAX(0._JPRB,SIGN(1._JPRB,273.16_JPRB-PTARG)) -         &
@@ -737,6 +743,15 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
   iobs0                               = INT(SUM(ITNBOPO(0:kpool-1)))
   iw00                                = kw0
   iw0                                 = kw0
+
+! Generation de nombres aleatoires de variance 1
+  IF (LPERTOBS) THEN
+    IMBRMAX=1000
+    ISEED=(NUMPOOL-1)*IMBRMAX+NMEMBER
+    CALL INITIALIZE_RANDOM_NUMBERS(ISEED,YDSTREAM)
+    ALLOCATE(ZRAND(INBWAG))
+    CALL GAUSSIAN_DISTRIBUTION(ZRAND,YDSTREAM)
+  ENDIF
 
   boucle_obs_body : DO j=1,ITNBOPO(kpool)
     jobs     = iobs0 + j
@@ -795,7 +810,7 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
           SELECT CASE (INT(ZDATALOC(jobs,8)))  ! sensor
           CASE (11)
             ROBODY(iwagon,MDBPRL) = abs( ZWAGON(iw0+jw,NCIPRL) )
-          CASE (21)
+          CASE (21,22)
             ROBODY(iwagon,MDBPRL) = ZWAGON(iw0+jw,NCIPRL)
           END SELECT
         ENDIF
@@ -1118,6 +1133,17 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
         ROBODY(iwagon,MDBPRL) = ZWAGON(iw0+jw,NCIPRL)
         WRITE (BATOUT,401) INT(ZENT(jobs,NCIOTP)),jobs,iovnm
       ENDIF
+
+!     Perturbation Hu2m (7), T2m (10), SST (12) pour les SYNOP et les DRIBU
+      IF (LPERTOBS) THEN
+        IF ( (iotp == NSYNOP .OR.  iotp == NDRIBU) &
+      & .AND.(iovnm == NVNUMB(7) .OR. iovnm == NVNUMB(10) &
+      &  .OR. iovnm == NVNUMB(12)) ) THEN
+          ROBODY(iwagon,MDBVAR) = ROBODY(iwagon,MDBVAR) + &
+      &                           ECTERO(iotp,1,iovnm,1)*ZRAND(iwagon)
+        ENDIF
+      ENDIF
+
     ENDDO boucle_wagon_body
     iw0 = iw0 + inlv  
 
@@ -1137,6 +1163,11 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
   ENDDO
 
   CALL putatdb('@BODY',-1,info,2)  
+
+! Desallocation de ZRAND
+  IF (LPERTOBS) THEN
+    DEALLOCATE(ZRAND)
+  ENDIF
 
 ! table CONV_BODY
 !================================
@@ -1366,12 +1397,14 @@ SUBROUTINE bator_ecrerrstat(kpool)
 #include "bator_fonction.h"
 
   INTEGER(KIND=JPIM), INTENT(IN)     :: kpool
-  INTEGER(KIND=JPIM)                 :: jobs, jw, j, jj, iotp, ioch, icodmes
-  INTEGER(KIND=JPIM)                 :: iovnm, inivo, istp, inumsat , iobs0, iwagon
+  INTEGER(KIND=JPIM)                 :: jobs, jw, j, jj, iotp, ioch, icodmes, icell
+  INTEGER(KIND=JPIM)                 :: iovnm, inivo, istp, inumsat, iobs0, inlv, iwagon
+  INTEGER(KIND=JPIM)                 :: idx0
   INTEGER(KIND=JPIM),DIMENSION(2)    :: info
   REAL(KIND=JPRB)                    :: zpress
   REAL(KIND=JPRB),DIMENSION(JPNVS-1) :: zouave
   REAL(KIND=JPRB),DIMENSION(JPNVS)   :: zlogp
+  LOGICAL                            :: llscat_uvbycell
   REAL(KIND=JPRB)                    :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
@@ -1432,7 +1465,8 @@ SUBROUTINE bator_ecrerrstat(kpool)
         & (icodmes == NSHRED).OR.(icodmes == NATSHS)) istp=2  
     ENDIF 
  
-    boucle_wagon : DO jw=1,INT(ZDATALOC(jobs,1))
+    inlv = INT(ZDATALOC(jobs,1))
+    boucle_wagon : DO jw=1,inlv
       iwagon = iwagon+1
       iovnm = INT(ZDATAWAG(iwagon,1))
  
@@ -1459,10 +1493,27 @@ SUBROUTINE bator_ecrerrstat(kpool)
         CYCLE boucle_wagon
       ENDIF
 ! NSCATT
-      IF (iotp == NSCATT) THEN                 
-        ROBODY(iwagon,MDBOER) = ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,1)
-! Sigmao tuning by SIGMAO_COEF coefficient 
-        ROBODY(iwagon,MDBOER) = ROBODY(iwagon,MDBOER) * SIGMAO_COEF(iotp)
+      IF (iotp == NSCATT) THEN
+        ! sigmao only for (u/v) onwards cy37t1/38t1
+        IF (.NOT.ANY(iovnm==(/NVNUMB(62),NVNUMB(61)/))) CYCLE boucle_wagon
+        ROBODY(iwagon,MDBOER) = ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,1) !default obs error value
+        ! ASCAT and OSCAT cases: cellno dependency
+        llscat_uvbycell=LSCAT_UVBYCELL(MSQBYCTP(icodmes)) 
+        IF (llscat_uvbycell) icell=NINT(ZENTSUP(jobs,3))
+        IF (llscat_uvbycell .AND. icodmes == NSCAT3) THEN
+          IF (ASCAT_XYGRID==25000._JPRB) &
+            & ROBODY(iwagon,MDBOER) = ROBODY(iwagon,MDBOER) * &
+                & ECTERR_ASCAT25_UVBYCELL(MIN(MAX(icell,LBOUND(ECTERR_ASCAT25_UVBYCELL,DIM=1)), &
+                                            & UBOUND(ECTERR_ASCAT25_UVBYCELL,DIM=1)),iovnm)
+        ELSEIF (llscat_uvbycell .AND. icodmes == NSCAT6) THEN
+          !IF ((/OSCAT_XGRID,OSCAT_YGRID/)==(/50000._JPRB,50000._JPRB/)) & !to activate if several resolutions later
+          ROBODY(iwagon,MDBOER) = ROBODY(iwagon,MDBOER) * &
+            & ECTERR_OSCAT50_UVBYCELL(MIN(MAX(icell,LBOUND(ECTERR_OSCAT50_UVBYCELL,DIM=1)), &
+                                        & UBOUND(ECTERR_OSCAT50_UVBYCELL,DIM=1)),iovnm)
+        ENDIF
+        ROBODY(iwagon,MDBOER)=ANINT(ROBODY(iwagon,MDBOER)*PPSCAT_ECTERO_PRECIS)/PPSCAT_ECTERO_PRECIS
+! Sigmao tuning by SIGMAO_COEF coefficient
+        !ROBODY(iwagon,MDBOER) = ROBODY(iwagon,MDBOER) * SIGMAO_COEF(iotp) CP: now made in bator_init (to remove)
         ROBODY(iwagon,MDBFOE) = ROBODY(iwagon,MDBOER)
         CYCLE boucle_wagon
 ! PAOB

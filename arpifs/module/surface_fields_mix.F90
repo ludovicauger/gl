@@ -59,6 +59,7 @@ MODULE SURFACE_FIELDS_MIX
 !        Y. Bouteloup (04 Jan 2011) Surface flux for EDKF and 1D model surface forcing : SFLUX
 !        G.Balsamo/S.Boussetta (Apr 2011): add land carbon dioxide fluxes
 !        H. Hersbach (01 April 2011): auxiliary diagnostic radiation fields
+!        P. Marguinaud (07 November 2012): Fix uninitialized component
 !        P. Bechtold (9 Aug 2011): add CIN, Convective Indices
 !        P.Marguinaud (11 Sep 2012): Initialize TYPE_SURF_MTL_2D%CNAME (avoid valgrind warning)
 !        M. Ahlgrimm 31 Oct 2011: clear-sky downward radiation at surface

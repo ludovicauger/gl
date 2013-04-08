@@ -1,5 +1,5 @@
 SUBROUTINE ENDPOS(KPROMA,KST,KND,KFPDYN,KOPLEV,CDCONF,PXLEV,YDIN_GFL,&
- & PGFLT0,KUT0,KVT0,KTT0,KDEP0,PWVEL0,KOROG,PSPT0,PTS0,PGAUX, &
+ & PABUF,KUT0,KVT0,KTT0,KDEP0,PWVEL0,KOROG,PSPT0,PTS0,PGAUX, &
  & KITS0,KSD0,KTXI,KTNI,KSW0,KSF0,KHV0,KSR0,KTCLS,KRHCLS,KTR0,KHUXI,KHUNI,&
  & PCFIS,PCLSM,PCVEG,PCIVE,PCARG,PCD2,PCSAB,PGM,&
  & PGP,PFP)  
@@ -26,9 +26,9 @@ SUBROUTINE ENDPOS(KPROMA,KST,KND,KFPDYN,KOPLEV,CDCONF,PXLEV,YDIN_GFL,&
 !        KOPLEV    : number of post-processing levels
 !        CDCONF    : Conf of work : 'Z' = height levels ; 'E' = eta levels
 !        PXLEV     : array containing the pp levels (heights or eta indexes)
-!        YDIN_GFL  : pointers to locate individual GFL in PGFLT0.
+!        YDIN_GFL  : pointers to locate individual GFL in PABUF.
 !   --  horizontally interpolated model variables ---
-!        PGFLT0    : GFL variables
+!        PABUF     : buffer containing GMV, GMVS and GFL variables
 !        KUT0      : zonal wind
 !        KVT0      : meridional wind
 !        KTT0      : temperature 
@@ -149,7 +149,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KOPLEV
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXLEV(KOPLEV) 
 TYPE(TYPE_IGFLFLD),INTENT(IN)    :: YDIN_GFL
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLT0(:,:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PABUF(:,:)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KUT0
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVT0
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTT0
@@ -519,7 +519,7 @@ DO JV=1,IPPGFL
   IF (LLIN_GFL(JV)) THEN
     DO JL=1,NFLEVG
       DO JI=KST,KND
-        ZGFLT0(JI,JL,JV)=PGFLT0(JI,IDIN_GFL(JV)+JL-1)
+        ZGFLT0(JI,JL,JV)=PABUF(JI,IDIN_GFL(JV)+JL-1)
       ENDDO
     ENDDO
   ENDIF
@@ -534,12 +534,12 @@ ENDDO
 
 DO JL=1, NFLEVG
   DO JI=KST, KND
-    ZUT0(JI,JL)=PGFLT0(JI,KUT0+JL-1)*PGM(JI)
-    ZVT0(JI,JL)=PGFLT0(JI,KVT0+JL-1)*PGM(JI)
-    ZTT0(JI,JL)=PGFLT0(JI,KTT0+JL-1)
+    ZUT0(JI,JL)=PABUF(JI,KUT0+JL-1)*PGM(JI)
+    ZVT0(JI,JL)=PABUF(JI,KVT0+JL-1)*PGM(JI)
+    ZTT0(JI,JL)=PABUF(JI,KTT0+JL-1)
     SELECT CASE (TFP_PD%ILMOD)
     CASE (1:)
-      ZDEP0(JI,JL)=PGFLT0(JI,KDEP0+JL-1)
+      ZDEP0(JI,JL)=PABUF(JI,KDEP0+JL-1)
     CASE DEFAULT
       ZDEP0(JI,JL)=0.0_JPRB
     END SELECT
@@ -562,7 +562,7 @@ DO JI=KST, KND
 ENDDO
 
 DO JI=KST, KND
-  ZOROG(JI)=PGFLT0(JI,KOROG)
+  ZOROG(JI)=PABUF(JI,KOROG)
 ENDDO
 
 !*    1.3   MODEL LEVEL PRESSURES AND DYNAMICS

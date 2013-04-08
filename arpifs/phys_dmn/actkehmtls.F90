@@ -126,7 +126,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMPHY   , ONLY : LRRGUST 
 USE YOMCST   , ONLY : RG 
 USE YOMPHY0  , ONLY : GCISMIN
-USE YOMPHY2  , ONLY : TSPHY    , XMULAF  ,GZ0RAF   ,FACRAF
+USE YOMPHY2  , ONLY : TSPHY    , XMULAF
 
 !-----------------------------------------------------------------------
 

@@ -42,6 +42,7 @@ SUBROUTINE SUINFCE (LDOOPS)
 !      L. Berre      01-Jun-2010 Use of sushfce to adjust Q B.E. if LRDQERR
 !      E.Holm        26-Jan-2011 Use global parameters JPMXLE, JPMXGL, JPMAXVAR
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
+!      P.Marguinaud (Nov 2012): Fix uninitialized variable
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -210,6 +211,7 @@ CALL IO_INQUIRE(YL_IOSTREAM,YL_IOREQUEST,&
  & PA=ZA,PB=ZB,KLEVS=ILEVS)
 CALL CLOSE_IOREQUEST(YL_IOREQUEST)
 CALL CLOSE_IOSTREAM(YL_IOSTREAM)
+
 ZLON0E(:) = 0.0_JPRB
 
 ZDLONE(1:INROWS) = 2.0_JPRB * RPI / ILONE(1:INROWS)

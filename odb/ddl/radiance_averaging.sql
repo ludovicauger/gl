@@ -47,6 +47,6 @@ CREATE VIEW radiance_averaging AS
     where datastream=0
     and   satellite_identifier=$satellite_identifier
     and   vertco_reference_1=$channel
-    orderby date, time, scanpos, orbit, scanline
+    orderby gen_centre, gen_subcentre, date, time, scanpos, orbit, scanline
 ;
 

@@ -46,6 +46,7 @@ USE YOMMP    , ONLY : MYPROC, MYSETW, NPROCM
 !      K.Yessad   : Nov 2006  Check that the matrix entering EIGENMD is positive definite.
 !      L.Berre    : Nov 2010 Fix for the bench
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TCSGLEG
+!      P.Marguinaud (Nov 2012): Fix unallocated array arguments
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

@@ -336,8 +336,8 @@ ICONT2=1
 DO III=0,NMSMAX
 ISTOP1=4*(ISIDOR1(III)+1)
 ISTOP2=4*(ISIDOR2(III)+1)
-write(nulout,*)'merid nB0 ', III, 'Rank of coef. in trunc. array', ICONT1,':',ICONT1+ISTOP1-1,&
- &'Rang of coef. in full array ',ICONT2,':',ICONT2+ISTOP1-1
+!!write(nulout,*)'merid nB0 ', III, 'Rank of coef. in trunc. array', ICONT1,':',ICONT1+ISTOP1-1,&
+!! &'Rang of coef. in full array ',ICONT2,':',ICONT2+ISTOP1-1
 ZIBFACT(ICONT1:ICONT1+ISTOP1-1)=ZBFACT(ICONT2:ICONT2+ISTOP1-1)
 ICONT1=ICONT1+ISTOP1
 ICONT2=ICONT2+ISTOP2

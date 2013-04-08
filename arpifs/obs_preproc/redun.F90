@@ -158,14 +158,14 @@ END INTERFACE
 #include "redrp_no_sq.intfb.h"
 #include "redsm.intfb.h"
 #include "redsm_no_sq.intfb.h"
-
+#include "redgps.intfb.h"
 #include "openmp_obs.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('REDUN',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-!        1.       INITIALIZE
+!          0.       INITIALIZE
 !                 ----------
 
 !*          1.0   INFORM
@@ -203,6 +203,7 @@ IF(IRET /= 0) THEN
     CALL REDRP       (ILEN)
     CALL REDRP1      (ILEN)
   ENDIF
+
 !$ CALL OML_UNSET_LOCK()
   CALL PUTDB('REDUN',1,IRET,INFO,0,ZINFO,0)
 ENDIF
@@ -332,6 +333,20 @@ IF(IRET /= 0) THEN
   CALL PUTDB('REDUN',7,IRET,INFO,0,ZINFO,0)
 ENDIF
 
+!           5   REDUNDANCY CHECK FOR GPS
+
+IF (.NOT. LECMWF) THEN
+  WRITE(NULOUT,'(''     REDUN_8; GPSSOL  REDUNDANCY '')')
+
+  IRET = 0
+  CALL GETDB('REDUN',1,IRET,INFO,0,ZINFO,0,&
+   & -1, KTSLOT, -1, -1, -1, -1)
+  IF(IRET /= 0) THEN
+    ILEN = IRET
+    CALL REDGPS  (ILEN)
+    CALL PUTDB('REDUN',1,IRET,INFO,0,ZINFO,0)
+  ENDIF
+ENDIF
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('REDUN',1,ZHOOK_HANDLE)
 END SUBROUTINE REDUN

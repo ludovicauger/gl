@@ -234,8 +234,8 @@ DO JLEV=KTDIA,KLEV
     & PSCC_SA(JLON,JLEV)/ETKE_TALPH*Z2TAU_E*TSPHY+Z2A0DT)/&
     & (Z2TAU_E+TSPHY)
     PSCC_A(JLON,JLEV)=MAX(ZEPS,PSCC_A(JLON,JLEV))
-  END DO
-END DO
+  ENDDO
+ENDDO
 !     -----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ACPSCC',1,ZHOOK_HANDLE)

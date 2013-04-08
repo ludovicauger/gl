@@ -16,7 +16,8 @@ SUBROUTINE PREINTUVAD(KLEN,KHORIZ,YDGOM,YDGOM5)
 
 !        WHERE KLEN   = Actual number of observations, this set
 !              KHORIZ = Number of horizontal locations for 2D upper-air operators
-!            
+!              KHORIZ = Number of horizontal locations for 2D upper-air operators 
+            
 !        PREINTUVAD IS CALLED ONLY IF NSTTYP>1 OR LELAM
 
 !**   METHOD

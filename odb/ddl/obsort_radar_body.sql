@@ -14,8 +14,8 @@ CREATE VIEW obsort_radar_body AS
     FROM index, hdr, sat, radar, radar_body, body
    WHERE obstype = $radar
      AND (   ($all = 1)
-	  OR ($all = 0 AND datum_status.active@body = 1)
-	  OR ($all = 2) )
+          OR ($all = 0 AND report_status.active@hdr = 1 AND datum_status.active@body = 1)
+          OR ($all = 2) )
      AND  paral($pe, target)
      AND  radar_body.len > 0
      AND  radar_body.len == body.len

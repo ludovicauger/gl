@@ -53,6 +53,7 @@
 !     LZ0FC                L USE FORECAST, RATHER THAN CLIMAT. SURF. ROUGHNESS IN OBS OPERATORS
 !     LGPSRO_NEW_THIN      L GPSRO NEW VERTICAL THINNING (ALL OBS INSTEAD OF ONE OBS PER MODEL LEVEL)
 !     LRLOI                L Land Only Interpolation FOR SCREENING ONLY (USEFUL FOR VARPACK)
+!     LGPSRO_NEW_THIN      L GPSRO NEW VERTICAL THINNING (ALL OBS INSTEAD OF ONE OBS PER MODEL LEVEL)
 !     LAIREP_DpDt          L CALCULATE Dp/Dt for AIREPs
 !     L_SMOOTH_DpDt           L Smooth Airep's Dp/DT
 !     L_AOD_DUALCV_OP         L Use the "dual CV" version of the aerosol optical depth obs operator

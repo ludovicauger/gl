@@ -387,7 +387,7 @@ USE YOMCHET  , ONLY : GCHETN
 USE YOMGC    , ONLY : TGSGEOM  ,TOROG
 USE YOMGEM   , ONLY : TCSGEOM
 USE INTDYN_MOD,ONLY : YYTCTY0  ,YYTRCP0  ,YYTRCP9  ,YYTXYB0_PHY,YYTXYB9_PHY
-USE YOMLSFORC, ONLY : LMUSCLFA, IMUSCLFA
+USE YOMLSFORC, ONLY : LMUSCLFA
 USE YOMSPSDT , ONLY : YGPSDT
 
 !     -------------------------------------------------------------------------
@@ -765,11 +765,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrphtrsf.intfb.h"
 #include "wrradcoef.intfb.h"
 #include "acajucv.intfb.h"
-#include "open_output_lfa.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MF_PHYS',0,ZHOOK_HANDLE)
-IF (LMUSCLFA) CALL OPEN_OUTPUT_LFA
 
 !     ------------------------------------------------------------------
 
@@ -1149,10 +1147,9 @@ ENDIF
 
 !        2.3  Computes MOCON in the CLP.
 !             --------------------------
-
+PMOCON(KST:KEND)=0.0_JPRB
 IF (LLDIAB.AND.(.NOT.LMPA)) THEN
 
-  PMOCON(KST:KEND)=0.0_JPRB
   IF (LTWOTL) THEN
     DO JLEV=1,NFLEVG
       DO JROF = KST, KEND
@@ -2099,7 +2096,6 @@ IF(LGSCM.OR.LMUSCLFA) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
-IF (LMUSCLFA) CALL LFAFER(IMUSCLFA)
 
 IF (LHOOK) CALL DR_HOOK('MF_PHYS',1,ZHOOK_HANDLE)
 END SUBROUTINE MF_PHYS

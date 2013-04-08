@@ -18,7 +18,7 @@ SUBROUTINE EFTINVAD(PREEL,KFIELDS,KGL)
 !     -------
 
 !     Externals.  FFT992 - FFT routine
-!     ----------  
+!     ----------
 
 !     Author.
 !     -------
@@ -35,11 +35,11 @@ SUBROUTINE EFTINVAD(PREEL,KFIELDS,KGL)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE TPM_DIM
-USE TPM_DISTR
-USE TPM_TRANS
-USE TPM_GEOMETRY
-USE TPM_FFT
+USE TPM_DISTR       ,ONLY : D, MYSETW
+USE TPM_DIM         ,ONLY : R
+USE TPM_GEOMETRY    ,ONLY : G
+USE TPM_FFT         ,ONLY : T
+!
 
 IMPLICIT NONE
 

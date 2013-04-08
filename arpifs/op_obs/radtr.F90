@@ -72,6 +72,7 @@ SUBROUTINE RADTR(KSAT,KSENSOR,KDPROF,KPROF,KDFS,KMXCH,KNCH,PRCH,&
 !     N. Bormann     20-Jul-2011 Update IFS/RTTOV interface
 !     V.Guidard      12-Jun-2012 Cleaning INCH + bf following IFAIL modifications
 !     V.Guidard      31-Jul-2012 Merge co2cldairs and co2cldiasi into generic co2slicing
+!     P.Marguinaud   07-Nov-2012 Fix array bounds
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -410,7 +411,6 @@ PACKET_LOOP: DO JJPACK=1,IPACK
   ENDDO PF_LOOP_EMIS
 
 !*    2.7  Preparation for AIRS and IASI cloud detection
-
   !     Ranking a. level determination (All channels)
   IF ( (KSENSOR == MSENSOR_AIRS .OR. KSENSOR == MSENSOR_IASI .OR. KSENSOR == MSENSOR_CRIS) &
    &   .AND. PRESENT(PCLDLEV) ) THEN

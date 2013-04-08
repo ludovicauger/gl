@@ -30,7 +30,7 @@ INTERFACE
 #include "edir_trans.h"
 END INTERFACE
 
-#include "gppre.intfb.h"
+#include "gphpre.intfb.h"
 #include "fcttrm.h"
 
 REAL(KIND=JPRB), POINTER :: ZZSQOLD (:,:)
@@ -159,7 +159,7 @@ DO JLEVG=NFLEVG,1,-1
     
 !*            COMPUTE PRESSURES OF ETA LEVELS
     
-    CALL GPPRE(NPROMA,1,IPROF,NFLEVG,YRVAB%VAH,YRVAB%VBH,ZPRSHO,ZPRSFO)
+    CALL GPHPRE(NPROMA,NFLEVG,1,IPROF,YRVAB,ZPRSHO,PRESF=ZPRSFO)
   
     ZFULLP(1:IPROF)=ZPRSFO(1:IPROF,JLEVG)
   

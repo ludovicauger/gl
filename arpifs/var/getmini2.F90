@@ -46,6 +46,7 @@ SUBROUTINE GETMINI2 (YDVAZX, CDFILE, kstart, kend)
 !      M.Hamrud      01-Dec-2005 Generalized IO scheme
 !      D.Salmond     18-Apr-2007 Use multiple processors for I/O
 !      T.Wilhelmsson 28-Aug-2009 Multiprocessor I/O moved here
+!      P.Marguinaud  07-Nov-2012 Fix array bounds
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB

@@ -3,18 +3,18 @@ CONTAINS
 SUBROUTINE ELTDIRAD(KM,KMLOC,KF_FS,KF_UV,KF_SCALARS,KLED2,&
  & PSPVOR,PSPDIV,PSPSCALAR,&
  & PSPSC3A,PSPSC3B,PSPSC2 , &
- & KFLDPTRUV,KFLDPTRSC,PSPMEANU,PSPMEANV)  
+ & KFLDPTRUV,KFLDPTRSC,PSPMEANU,PSPMEANV)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE TPM_DIM
-USE TPMALD_DIM
+USE TPM_DIM         ,ONLY : R
+USE TPMALD_DIM      ,ONLY : RALD
 
-USE EPRFI2AD_MOD
-USE ELEDIRAD_MOD
+USE EPRFI2AD_MOD    ,ONLY : EPRFI2AD
+USE ELEDIRAD_MOD    ,ONLY : ELEDIRAD
 USE EUVTVDAD_MOD
-USE EUPDSPAD_MOD  
+USE EUPDSPAD_MOD    ,ONLY : EUPDSPAD
  
 
 !**** *ELTDIRAD* - Control of Direct Legendre transform step - adjoint
@@ -28,12 +28,12 @@ USE EUPDSPAD_MOD
 !     ----------
 !        *CALL* *ELTDIRAD(...)*
 
-!        Explicit arguments : 
+!        Explicit arguments :
 !        --------------------  KM     - zonal wavenumber
 !                              KMLOC  - local zonal wavenumber
 !                              PSPVOR - spectral vorticity
 !                              PSPDIV - spectral divergence
-!                              PSPSCALAR - spectral scalar variables       
+!                              PSPSCALAR - spectral scalar variables
 
 !        Implicit arguments :  None
 !        --------------------
@@ -67,7 +67,7 @@ USE EUPDSPAD_MOD
 !        M.Hamrud  : 94-11-01 New conf 'G' - vor,div->vor,div
 !                             instead of u,v->vor,div
 !        MPP Group : 95-10-01 Support for Distributed Memory version
-!        K. YESSAD (AUGUST 1996): 
+!        K. YESSAD (AUGUST 1996):
 !               - Legendre transforms for transmission coefficients.
 !        Modified : 04/06/99 D.Salmond : change order of AIA and SIA
 !     01-08-27 : R. El Khatib Fix for NPROMATR /= 0
@@ -76,9 +76,9 @@ USE EUPDSPAD_MOD
 !        N. Lopes & R. El Khatib 15-Jun-2012 Scalability enhancement +
 !        thread-safety
 !     ------------------------------------------------------------------
-
+!
 IMPLICIT NONE
-
+!
 INTEGER(KIND=JPIM), INTENT(IN)  :: KM
 INTEGER(KIND=JPIM), INTENT(IN)  :: KMLOC
 INTEGER(KIND=JPIM),INTENT(IN)   :: KF_FS,KF_UV,KF_SCALARS,KLED2
@@ -118,7 +118,7 @@ ZVODI=0.0_JPRB
 CALL EUPDSPAD(KM,KF_UV,KF_SCALARS,ZFFT,ZVODI, &
  & PSPVOR,PSPDIV,PSPSCALAR,&
  & PSPSC3A,PSPSC3B,PSPSC2 , &
- & KFLDPTRUV,KFLDPTRSC)  
+ & KFLDPTRUV,KFLDPTRSC)
 
 !     ------------------------------------------------------------------
 

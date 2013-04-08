@@ -55,13 +55,14 @@ SUBROUTINE SUEMP
 !      O.Riviere Mars 2011- Add missing call to ini_iostream for LAM
 !      B. Bochenek (Apr 2012): call for SUOPTPROMA, cleaning
 !      (Aug 2012): removal of NMI, CY38R2 modifications.
+!      R. El Khatib LEQ_REGION ignored (always .F.)
 !     End Modifications
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMMP    , ONLY : LSPLIT   ,MYPROC   ,LEQ_REGIONS, &
+USE YOMMP    , ONLY : LSPLIT   ,MYPROC   , &
  & MYSETA   ,MYSETW   ,MYSETV   ,MY_REGION_NS  ,MY_REGION_EW ,NGPSET2PE ,&
  & NUMPP    ,NPROCM   ,NPTRMS   ,NALLMS   ,&
  & NPTRLS   ,NPTRSV   ,NPTRCV   ,NPTRTV   ,NPSURF   ,&
@@ -176,9 +177,6 @@ IF (LOUTPUT) THEN
   WRITE(NULOUT,'(1X,I4,4(1X,I7))')NPROC,NPRGPNS,NPRGPEW,NPRTRW,NPRTRV
   WRITE(NULOUT,'('' MYPROC MYSETA MYSETB MYSETW MYSETV '')')
   WRITE(NULOUT,'(5(1X,I6))') MYPROC,MY_REGION_NS,MY_REGION_EW,MYSETW,MYSETV
-  IF( LEQ_REGIONS )THEN
-    CALL ABOR1('LEQ_REGIONS=T NOT ALLOWED IN ALADIN')
-  ENDIF
   WRITE(NULOUT,'('' LSPLIT '')')
   WRITE(NULOUT,'(1X,L4)') LSPLIT
   WRITE(NULOUT,'('' NUMP NUMTP NUMCP'')')

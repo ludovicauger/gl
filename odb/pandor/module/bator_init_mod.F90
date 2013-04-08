@@ -11,8 +11,9 @@ USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, TS_CR
                        & zent, ncinlv, ncioch, zwagon, ncivnm, &
                        & batnam, batout, it_date_slot, inbslot, ndate, CenterSlots, &
                        & idatdeb, idatfin, nreso, ncietm, ncidat, itnbopo, &
-                       & inbotp, sigmao_coef, NScaWSolMax_DcdAscat, NReadMode_SatobFreq,&
+                       & inbotp, sigmao_coef, NScaWSolMax_DcdAscat, NReadMode_SatobFreq,LSCAT_REORDER,&
                        & llprint, nbsaut, ectero, nfreq_sev, nlon_grib, nlat_grib, &
+                       & lscat_uvbycell, ecterr_ascat25_uvbycell, ecterr_oscat50_uvbycell, &
                        & nulobi, nulfln, ipactif, ippassif, nabsi, rabsi, ratmsz, ratmsz, &
                        & rdtdz, ncisid, ncilon, ncilat, ncirln, ncilbo, ncilet, nabso, rabso, &
                        & radians, rcoef, ratmst, ratmsp, prpaob, ncialt, ncirfl, ncistd, &
@@ -21,7 +22,8 @@ USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, TS_CR
                        & idx_aeolus_1b, idx_aeolus_2b, idx_aeolus_auxmet, naeolus_variable, &
                        & naeolus_spectrometer, naeolus_tripod_corr, &
                        & llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, NbMaxLevels, &
-                       & NbTempMaxLevels,TempSondOrTraj
+                       & NbTempMaxLevels,TempSondOrTraj, &
+                       & LPERTOBS, NMEMBER
 USE BATOR_IMPR_MOD, ONLY : BATOR_IMPRINIT
 USE YOMCOCTP, ONLY     : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT, NPAOB, NSCATT, &
                        & NSCAT3SQ, NSCAT6SQ, NRADAR, NGTHRB, NSRSCD, NATSCD, NSHTCD, &
@@ -324,13 +326,51 @@ SUBROUTINE bator_initloc
   ECTERO(NPAOB,1,42,:) = ECTERO(NTEMP,1,42,:)
 
 ! SCATT : variables initialization 125, 124
-  ECTERO(NSCATT,:,124:125,1)    = 1.8 !default sigmao value from global tuning; only for (u/v) onwards cy37t1_bf 
-  !ASCAT wind errors depending on u/v components
-  ECTERO(NSCATT,NSCAT3SQ,125,1) = 1.4 !u (o-g)
-  ECTERO(NSCATT,NSCAT3SQ,124,1) = 1.6 !v
-  !OSCAT wind errors depending on u/v components
-  ECTERO(NSCATT,NSCAT6SQ,125,1) = 1.6 !u (o-g)
-  ECTERO(NSCATT,NSCAT6SQ,124,1) = 1.5 !v
+ !DEFAULT
+  ECTERO(NSCATT,:,124:125,1)    = 1.80_JPRB !default sigmao value from global tuning; only for (u/v) onwards cy37t1_bf 
+  LSCAT_UVBYCELL(:)=.FALSE.
+ !ASCAT wind errors
+  !mean errors depending on u/v components
+  ECTERO(NSCATT,NSCAT3SQ,125,1) = 1.39_JPRB !u (o-g)
+  ECTERO(NSCATT,NSCAT3SQ,124,1) = 1.54_JPRB !v
+  !ratio(error(u)) = f(cellno), cellno=1,42,1
+  ECTERR_ASCAT25_UVBYCELL(:,125) = &
+    & (/0.98_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB,  &
+    &   0.98_JPRB,0.99_JPRB,0.99_JPRB,0.99_JPRB,0.99_JPRB,0.99_JPRB,  &
+    &   1.00_JPRB,1.00_JPRB,1.01_JPRB,1.01_JPRB,1.02_JPRB,1.03_JPRB,  &
+    &   1.03_JPRB,1.04_JPRB,1.05_JPRB,1.05_JPRB,1.04_JPRB,1.03_JPRB,  &
+    &   1.03_JPRB,1.02_JPRB,1.01_JPRB,1.01_JPRB,1.00_JPRB,1.00_JPRB,  &
+    &   0.99_JPRB,0.99_JPRB,0.99_JPRB,0.99_JPRB,0.99_JPRB,0.98_JPRB,  &
+    &   0.98_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB/)
+  !ratio(error(v)) = f(cellno), cellno=1,42,1
+  ECTERR_ASCAT25_UVBYCELL(:,124) = &
+    & (/0.98_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB,  &
+    &   0.98_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB,0.99_JPRB,0.99_JPRB,  &
+    &   1.00_JPRB,1.01_JPRB,1.01_JPRB,1.02_JPRB,1.03_JPRB,1.03_JPRB,  &
+    &   1.04_JPRB,1.04_JPRB,1.04_JPRB,1.04_JPRB,1.04_JPRB,1.04_JPRB,  &
+    &   1.03_JPRB,1.03_JPRB,1.02_JPRB,1.01_JPRB,1.01_JPRB,1.00_JPRB,  &
+    &   0.99_JPRB,0.99_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB,  &
+    &   0.98_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB/)  
+ !OSCAT wind errors
+  !mean errors depending on u/v components
+  ECTERO(NSCATT,NSCAT6SQ,125,1) = 1.45_JPRB !u (o-g)
+  ECTERO(NSCATT,NSCAT6SQ,124,1) = 1.45_JPRB !v
+  !ratio(error(u)) = f(cellno), cellno=1,36,1
+  ECTERR_OSCAT50_UVBYCELL(:,125) = &
+    & (/1.03_JPRB,1.03_JPRB,1.02_JPRB,1.00_JPRB,0.98_JPRB,0.96_JPRB,  &
+    &   0.94_JPRB,0.93_JPRB,0.93_JPRB,0.94_JPRB,0.96_JPRB,0.98_JPRB,  &
+    &   1.00_JPRB,1.02_JPRB,1.04_JPRB,1.07_JPRB,1.08_JPRB,1.08_JPRB,  &
+    &   1.08_JPRB,1.08_JPRB,1.07_JPRB,1.04_JPRB,1.02_JPRB,1.00_JPRB,  &
+    &   0.98_JPRB,0.96_JPRB,0.94_JPRB,0.93_JPRB,0.93_JPRB,0.94_JPRB,  &
+    &   0.96_JPRB,0.98_JPRB,1.00_JPRB,1.02_JPRB,1.03_JPRB,1.03_JPRB/) 
+  !ratio(error(v)) = f(cellno), cellno=1,36,1
+  ECTERR_OSCAT50_UVBYCELL(:,124) = &
+    & (/1.02_JPRB,1.02_JPRB,1.02_JPRB,1.01_JPRB,0.99_JPRB,0.97_JPRB,  &
+    &   0.96_JPRB,0.95_JPRB,0.95_JPRB,0.96_JPRB,0.97_JPRB,0.98_JPRB,  &
+    &   1.00_JPRB,1.01_JPRB,1.03_JPRB,1.04_JPRB,1.05_JPRB,1.06_JPRB,  &
+    &   1.06_JPRB,1.05_JPRB,1.04_JPRB,1.03_JPRB,1.01_JPRB,1.00_JPRB,  &
+    &   0.98_JPRB,0.97_JPRB,0.96_JPRB,0.95_JPRB,0.95_JPRB,0.96_JPRB,  &
+    &   0.97_JPRB,0.99_JPRB,1.01_JPRB,1.02_JPRB,1.02_JPRB,1.02_JPRB/)
 
 ! RADAR : 
   ECTERO(NRADAR,1,192,:) = 1.5_JPRB
@@ -359,6 +399,7 @@ SUBROUTINE bator_initloc
   ZSAMPL_RADAR=5000.
 
   LMKCMARPL(:,:)=.FALSE. ! init lmkcmarpl !VOIR coherence ds screening avec declaration commune
+  LSCAT_REORDER(:)=.FALSE.
   ASCAT_XYGRID=25000._JPRB
 
   INbTypeObs       = 100   ! nombre de blocs de donnees contenus dans param.cfg par defaut
@@ -404,9 +445,9 @@ SUBROUTINE bator_initloc
   TS_SEVIRI(56)%t_select%ChannelsList(1:8) = (/4,5,6,7,8,9,10,11/)
   TS_SEVIRI(56)%t_satsens%ModSensor = -1
   TS_SEVIRI(257)%t_select%ChannelsList(1:4) = (/2,3,4,6/)
-  TS_SEVIRI(257)%t_satsens%ModSensor = 21
+  TS_SEVIRI(257)%t_satsens%ModSensor = 22
   TS_SEVIRI(259)%t_select%ChannelsList(1:4) = (/2,3,4,6/)
-  TS_SEVIRI(259)%t_satsens%ModSensor = 21
+  TS_SEVIRI(259)%t_satsens%ModSensor = 22
 
 ! ----->> actual (36t1) default values for AMSUA selection structure
 !  TS_AMSUA(206)%t_select%ChannelsList(:) = -1
@@ -567,7 +608,7 @@ SUBROUTINE bator_initloc
   TS_GEOWIND( 4)%t_select%LCanal(1) = .TRUE.
   TS_GEOWIND(54)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
   TS_GEOWIND(54)%t_select%LCanal(1:3) = (/.TRUE.,.TRUE.,.TRUE./)
-  DO xx=55,56
+  DO xx=55,57
     TS_GEOWIND(xx)%t_select%CSeries = 'MSG'
     TS_GEOWIND(xx)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
     TS_GEOWIND(xx)%t_select%LCanal(1:3) = (/.TRUE.,.TRUE.,.TRUE./)
@@ -581,9 +622,11 @@ SUBROUTINE bator_initloc
     TS_GEOWIND(xx)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
     TS_GEOWIND(xx)%t_select%LCanal(1) = .TRUE.
   ENDDO
-  TS_GEOWIND(223)%t_select%DataStream(14:15,176) = 1    ! Barrow,Rothera/CIMSS
-  TS_GEOWIND(223)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
-  TS_GEOWIND(223)%t_select%LCanal(1) = .TRUE.
+  DO xx=223,224
+    TS_GEOWIND(xx)%t_select%DataStream(14:15,176) = 1    ! Barrow,Rothera/CIMSS
+    TS_GEOWIND(xx)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
+    TS_GEOWIND(xx)%t_select%LCanal(1) = .TRUE.
+  ENDDO
   DO xx=254,258
     TS_GEOWIND(xx)%t_select%CSeries = 'GOES-M'
     TS_GEOWIND(xx)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
@@ -607,10 +650,14 @@ SUBROUTINE bator_initloc
   TS_GEOWIND(:)%t_select%QiTemplate(176) = 2
 
 ! Initialisation nombre max de solutions vent permis dans bator_lbufr_ascat
-  NScaWSolMax_DcdAscat = 2_jpim
+  NScaWSolMax_DcdAscat = 4_jpim !CP default value, onwards 38t1_op
 
 ! Initialisation du coefficient SIGMAO_COEF
   SIGMAO_COEF(:)=.9_JPRB
+
+! Initialisation des variables de perturbation des observations
+  LPERTOBS=.FALSE.
+  NMEMBER=0
 
   OPEN (BATNAM,FILE='NAMELIST',STATUS='OLD',FORM='FORMATTED',ERR=901)
   READ (BATNAM,NADIRS,ERR=902,END=903)
@@ -627,6 +674,8 @@ SUBROUTINE bator_initloc
   ECTERO(NTEMP,1,41:42,1:19)  = ECTERO(NTEMP,1,41:42,1:19) * SIGMAO_COEF(NTEMP)
   ECTERO(NPILOT,1,2:4,1:19)   = ECTERO(NPILOT,1,2:4,1:19) * SIGMAO_COEF(NPILOT)
   ECTERO(NPILOT,1,41:42,1:19) = ECTERO(NPILOT,1,41:42,1:19) * SIGMAO_COEF(NPILOT)
+  ECTERO(NSCATT,NSCAT3SQ,124:125,1) = ECTERO(NSCATT,NSCAT3SQ,124:125,1) * SIGMAO_COEF(NSCATT)
+  ECTERO(NSCATT,NSCAT6SQ,124:125,1) = ECTERO(NSCATT,NSCAT6SQ,124:125,1) * SIGMAO_COEF(NSCATT)
 
   ALLOCATE(tconfig(INbTypeObs),STAT=iretalloc)
   IF (iretalloc /=0) CALL Abor1("** ERROR : bator_initloc can't allocate tconfig(:)")
@@ -957,7 +1006,7 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('qscat')
         knbw   = 16
         kilsup =  5
-      CASE ('oscat')
+      CASE ('kuscat','oscat')
         knbw   = 16
         kilsup =  5
       CASE ('hirs')

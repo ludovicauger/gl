@@ -192,7 +192,7 @@ REAL(KIND=JPRB) ::    ZDQSUDZ, ZDQTUDZ, ZLCLFAC(KLON), ZEPSCFLFAC, ZQLWORK, ZLCR
 !CGL iteration
 INTEGER(KIND=JPIM) :: IITER, IPARCEL
 INTEGER(KIND=JPIM) :: INITER 
-LOGICAL            :: LDLDONE_ITER(KLON,KDRAFT,10) 
+LOGICAL            :: LLDONE_ITER(KLON,KDRAFT,10) 
 
 REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 
@@ -247,7 +247,7 @@ IF ( KD == 1 ) INITER = 1  ! no use to do iteration for test parcel
 
 DO IITER=1,INITER 
   DO JL=KIDIA,KFDIA
-  LDLDONE_ITER(JL,KD,IITER) = LDLDONE(JL,KD)
+  LLDONE_ITER(JL,KD,IITER) = LDLDONE(JL,KD)
   ENDDO
 ENDDO  
 
@@ -310,21 +310,21 @@ DO IITER=1,INITER
           
     IS=0
     DO JL=KIDIA,KFDIA
-      IF (.NOT.LDLDONE_ITER(JL,KD,IITER)) THEN
+      IF (.NOT.LLDONE_ITER(JL,KD,IITER)) THEN
         
         IS            = IS+1
         ZWUH(JL,JK+1) = SQRT( MAX( PWU2H(JL,JK+1,KD), 0.01_JPRB) ) ! w,up > 0.1 m/s (safety)
         ZDZ           = (PGEOH(JL,JK) - PGEOH(JL,JK+1))*ZRG
-        PEPS(JL,JK+1,KD) = 1.0_JPRB / ( ZWUH(JL,JK+1) * PTAUEPS(JL) ) !& ! eps=1/(w,up*tau)
-
+        PEPS(JL,JK+1,KD) = 1.0_JPRB / ( ZWUH(JL,JK+1) * PTAUEPS(JL) ) ! ! eps=1/(w,up*tau)
+       
         IF (KD == 1 ) then  ! testparcel ; 
 
-          PEPS(JL,JK+1,KD) = 1.0_JPRB / ( ZWUH(JL,JK+1) * PTAUEPS(JL)  ) !& ! eps=1/(w,up*tau)
-
-        ELSE if (KD == 2 ) then 
+          PEPS(JL,JK+1,KD) = 1.0_JPRB / ( ZWUH(JL,JK+1) * PTAUEPS(JL)  ) ! ! eps=1/(w,up*tau)
+        
+        ELSEIF (KD == 2 ) then 
 
             IF (IITER == 1) THEN
-              IF ( KPLCL(JL,IPARCEL) .NE. 0 ) THEN 
+              IF ( KPLCL(JL,IPARCEL) /= 0 ) THEN 
                 IITOP =  KPLCL(JL,IPARCEL) ! cloud    : take lcl
               ELSE
                 IITOP =  KPTOP(JL,IPARCEL) ! no cloud : take BLT 
@@ -427,7 +427,7 @@ DO IITER=1,INITER
       ENDIF
       
 ! new iteration
-      LLDOIT(JL)      = .NOT. LDLDONE_ITER(JL,KD,IITER)
+      LLDOIT(JL)      = .NOT. LLDONE_ITER(JL,KD,IITER)
       
       IF ( KD==2 ) THEN    ! condensation not done for dry subcloud thermal
         LLDOIT(JL)    = .FALSE.
@@ -517,7 +517,7 @@ DO IITER=1,INITER
 !*         3.6  Updraft buoyancy
 !*         (at full level k+1 from interpolation of slg, q, qc)
 
-      IF ( .NOT. LDLDONE_ITER(JL,KD,IITER) ) THEN
+      IF ( .NOT. LLDONE_ITER(JL,KD,IITER) ) THEN
 
         ZSLGUF        = 0.5_JPRB * ( PSLGUH(JL,JK,KD) + PSLGUH(JL,JK+1,KD) )
         ZQTUF         = 0.5_JPRB * ( PQTUH (JL,JK,KD) + PQTUH (JL,JK+1,KD) )
@@ -578,7 +578,7 @@ DO IITER=1,INITER
         ENDIF
 
         IF ( PWU2H(JL,JK,KD) < PW2THRESH ) THEN   !allow parcel to overcome layers 
-          LDLDONE_ITER(JL,KD,IITER)  = .TRUE.                 !with small negative kin. energy
+          LLDONE_ITER(JL,KD,IITER)  = .TRUE.                 !with small negative kin. energy
         ENDIF                                     !but remember last w(z)=0 (z=PZPTOP)
 
       ENDIF
@@ -592,7 +592,7 @@ DO IITER=1,INITER
 ENDDO  ! loop over IITER
 
   DO JL=KIDIA,KFDIA
-    LDLDONE(JL,KD)=LDLDONE_ITER(JL,KD,INITER)
+    LDLDONE(JL,KD)=LLDONE_ITER(JL,KD,INITER)
   ENDDO 
 ! CGL iteration  
   

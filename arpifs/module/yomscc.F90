@@ -29,6 +29,8 @@ SAVE
 !            addition of thinning parameters for GPSRO
 !        CHRIS PAYAN       MF          /04/2010
 !            36t2 ice-sea QC now handled in blacklist, NICE_SEAMASK no longer used
+!        CHRIS PAYAN       MF          /10/2012
+!            base 38t1_bf, LOSCAT_OUTERSWATH_REJ
 
 
 !     NAME      TYPE                  MEANING
@@ -64,6 +66,7 @@ SAVE
 !     NSCAWSOLMAX - Maximum allowed number or ambigious scatterometer wind solutions
 !     LQSCATAZI   - if T, perform QC on azimith diversity for QuikSCAT
 !     LOSCATAZI   - if T, perform QC on azimith diversity for OCEANSAT2
+!     LOSCAT_OUTERSWATH_REJ - if T, OSCAT cellnos 1,2,3,4 and 33,34,35,36 rejected
 !     NSCAT5_RQC  - /1,2/ Quikscat RainQC based on /raincontamination,dist2cone/
 !     FL_MAXSPEED - Maximum speed expected for aircrafts in km/hour
 !                   (used to remove unrealistic AIREP reports)
@@ -74,7 +77,7 @@ SAVE
 !     NSATAM_THINPRODLST - list of producers which are thinned for SATAM (AMV)
 !     NSATAM_CHOSENQIBYPROD - QI choice function of producer
 !                /1,2,3/ = /QI1(MPEF FG-QI),QI2(RFF),QI3(MPEF noFG-QI)/
- 
+!     RGPSROTHIN - Vertical thinning distance [m] used for GPSRO thinning 
 
 !     LPERTURB          L  TO PERTURB IN ANALYSIS ENSEMBLE (DEFAULT = .FALSE.)
 !     NAENSEMBLE        I  ANALYSIS ENSEMBLE GROUP NUMBER
@@ -91,6 +94,7 @@ LOGICAL :: LPERTURB
 LOGICAL :: LPERT_SATOB_CORR
 LOGICAL :: LQSCATAZI
 LOGICAL :: LOSCATAZI
+LOGICAL :: LOSCAT_OUTERSWATH_REJ
 
 REAL(KIND=JPRB) :: RMIND_TOV
 REAL(KIND=JPRB) :: RFIND_TOV

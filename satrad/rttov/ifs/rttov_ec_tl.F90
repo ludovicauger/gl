@@ -59,6 +59,7 @@ SUBROUTINE RTTOV_EC_TL( &
 !        20/07/2011  Update IFS/RTTOV interface (N. Bormann)
 !        25/10/2011  Eff. diameter from Wyser (2003) instead of McFarqhar et al. (2003) (P. Lopez)
 !                    Added option for CAPE-dependent cloud type definition.
+!        07/11/2012  Nullify profiles (P.Marguinaud)
 !
 ! Code Description:
 !   Language:          Fortran 90.

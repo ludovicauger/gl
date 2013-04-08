@@ -53,6 +53,7 @@ SUBROUTINE WRSFP(CDCONF)
 !      R. El Khatib: 29-Feb-2012 simplified interface to norms computation
 !      R. El Khatib: 20-Aug-2012 trwvtof now uses (e)gath_spec
 !      P.Marguinaud: 11-Sep-2012 Cleaning + change PREPACKA interface
+!      P.Marguinaud: 08-Feb-2013 Add LDCLOSE argument to WRHFP
 !     -----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -370,7 +371,7 @@ ENDIF ! INFG
 !        -------------------------------------------
 
 IF (NDYNFPL > 0) THEN
-  CALL WRHFP(CDCONF,LDOPEN=LLOPEN)
+  CALL WRHFP (CDCONF, LDOPEN=LLOPEN, LDCLOSE=.TRUE.)
 ENDIF
 
 !     ------------------------------------------------------------------

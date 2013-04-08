@@ -18,6 +18,7 @@ MODULE varbc_rad
 !   Paul Poli   2011/03/03   Specify quality control parameters, RAD-only coldstart
 !   22/03/2011   Niels Bormann  Add ATMS
 !   23/11/2011  C. Lupu Add ch8 for Met-9 ASR
+!   01/10/2012   LF Meunier  New predictors for ATMS and SSMIS window channels
 !------------------------------------------------------------------------
 USE parkind1, ONLY : JPIM, JPRB
 USE parcma  , ONLY : JPMXTOCH 
@@ -341,9 +342,9 @@ ENDDO
 
 DO ic = 2, 7
   SELECT case (ic)
-  case (2:4,6:7)
-    yconfig(msensor_MSG_HR, ic)%nparam = 4
-    yconfig(msensor_MSG_HR, ic)%npredcs(1:4) = (/0,1,2,4/)
+  case (2:4,6:8)
+    yconfig(msensor_MSG_HR, ic)%nparam = 5
+    yconfig(msensor_MSG_HR, ic)%npredcs(1:5) = (/0,1,2,3,4/)
   END SELECT 
 ENDDO
 
@@ -415,12 +416,12 @@ ENDIF
 
 DO ic = 1, 24
   SELECT case (ic)
-  case (1,3:11,19:24)
+  case (1,3:7,9:11,19:24)
     yconfig(msensor_SSMIS, ic)%nparam = 9
     yconfig(msensor_SSMIS, ic)%npredcs(1:9) = (/0,1,2,5,6,8,9,10,11/)
-  case (2)
-    yconfig(msensor_SSMIS, ic)%nparam = 4
-    yconfig(msensor_SSMIS, ic)%npredcs(1:4) = (/0,8,9,10/)
+  case (2,8)
+    yconfig(msensor_SSMIS, ic)%nparam = 2
+    yconfig(msensor_SSMIS, ic)%npredcs(1:2) = (/0,15/)
   case (12:18)
     yconfig(msensor_SSMIS, ic)%nparam = 8
     yconfig(msensor_SSMIS, ic)%npredcs(1:8) = (/0,3,4,7,8,9,10,11/) 
@@ -444,10 +445,10 @@ ENDDO
 
 DO ic = 1, 22
   SELECT case (ic)
-  case (1:4,16,17)
+  case (1:4,16)
     yconfig(msensor_ATMS, ic)%nparam = 4
     yconfig(msensor_ATMS, ic)%npredcs(1:4) = (/0,8,9,10/)
-  case (5)
+  case (5,17)
     yconfig(msensor_ATMS, ic)%nparam = 8
     yconfig(msensor_ATMS, ic)%npredcs(1:8) = (/0,8,9,10,15,16,17,18/)
   case (6)

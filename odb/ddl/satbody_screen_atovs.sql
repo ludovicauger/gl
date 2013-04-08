@@ -17,6 +17,8 @@ CREATE VIEW satbody_screen_atovs AS
          tausfc,                       // possibly updated
          cld_fg_depar,                 // possibly updated
          rank_cld,                     // possibly updated
+         nobs_averaged READONLY,       // r/o
+         stdev_averaged READONLY,      // r/o
          jacobian_peak,                // possibly updated
          jacobian_hpeak,               // possibly updated
          jacobian_peakl,               // possibly updated

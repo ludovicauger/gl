@@ -1,3 +1,4 @@
+! Feb-2013 P. Marguinaud fix uninitialized output variable
 ! Oct-2012 P. Marguinaud 64b LFI
 #include "lfisuffix.h"
 ! Jan-2011 P. Marguinaud Thread-safe FA
@@ -90,6 +91,7 @@ LOGICAL                  LLFATA
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('FANOUV_MT',0,ZHOOK_HANDLE)
+KNBARI=0
 CLACTI=''
 IRANG=0
 IRANER=0
@@ -434,3 +436,5 @@ END SUBROUTINE
 !INTF KNBARP        IN    
 !INTF KNBARI          OUT 
 !INTF CDNOMC        IN    
+
+

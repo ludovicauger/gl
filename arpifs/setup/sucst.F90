@@ -325,6 +325,9 @@ RSNAN = TRANSFER (CSNAN, RSNAN)
 
 !     ------------------------------------------------------------------
 
+! NAN value
+
+RSNAN = TRANSFER (CSNAN, RSNAN)
+
 IF (LHOOK) CALL DR_HOOK('SUCST',1,ZHOOK_HANDLE)
 END SUBROUTINE SUCST
-

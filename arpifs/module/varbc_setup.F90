@@ -89,7 +89,7 @@ PUBLIC varbc_save, varbc_print, varbc_stats, varbc_mode_histogram
 PUBLIC varbc_copy_table
 
 PUBLIC yvarbc, nobgroup, nobparam, jpmxnparam, afjpcost 
-PUBLIC imaskrs, nhstfgdep_comp, nhstbins
+PUBLIC imaskrs, nhstfgdep_comp, nhstbins, L_NOCYCLINGRUN
 PUBLIC type_varbc
 
 INTERFACE varbc_setup_traj
@@ -180,10 +180,11 @@ LOGICAL            :: lconstant    ! Constant VarBC switch
 LOGICAL            :: lmaskrs      ! Radio-sonde mask switch
 LOGICAL            :: lmode        ! Mode (not mean) correction switch
 LOGICAL            :: lcleantable  ! Remove groups during screening if zero data 
+LOGICAL            :: L_NOCYCLINGRUN ! .T. rejects data instead of monitoring them
 
 NAMELIST /NAMVARBC/ lcoldstart, &
                   & lbgconstr, nbgstdv, &
-                  & lconstant, lmaskrs, lmode, lcleantable
+                  & lconstant, lmaskrs, lmode, lcleantable, L_NOCYCLINGRUN
 !-----------------------------------------------------------------------
 
 INTERFACE
@@ -400,6 +401,7 @@ WRITE(nulout,'(/,a)') myname//': Defining groups'
 ! ----------------
 lcoldstart = .false. ! Do not force a coldstart  
 lcleantable = .false. ! Do not remove items from table when no data 
+L_NOCYCLINGRUN = .FALSE. ! Monitor EXPERIMENTAL data
 
 ! Read namelist parameters for settings applying to all groups:
 ! ------------------------------------------------------------

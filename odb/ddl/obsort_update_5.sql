@@ -15,5 +15,7 @@ CREATE VIEW obsort_update_5 AS
    WHERE ( ($all = 1)
          OR ($all = 0 AND report_status.active@hdr = 1 AND datum_status.active@body = 1)
          OR ($all = 2 ) )
+     AND update_5.len > 0
+     AND update_5.len == body.len
      AND  paral($pe, target)
 ;

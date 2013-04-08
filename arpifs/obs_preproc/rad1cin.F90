@@ -318,7 +318,8 @@ T_LOOP: DO JT    = MLNKH2B(KTSP ),MLNKH2B(KTSP +1)-1
     ENDIF
 
     IF (ISENSOR /= MSENSOR_AIRS .AND. ISENSOR /= MSENSOR_IASI .AND. ISENSOR /= MSENSOR_CRIS) THEN 
-         ! All, but AIRS and IASI: re-create channel numbers ;-(
+         ! All, but AIRS and IASI and CrIS: re-create channel numbers ;-(
+
       IF(ICHAIN /= ICHAOUT) THEN
         ZTTPRES = ICHAOUT
       ENDIF

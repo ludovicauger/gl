@@ -83,7 +83,8 @@
 !      2011-05 C.Payan : ZCI, ZSST, ZLS, USE GOMS_MIX removed, base cy37_t1.03
 !      Niels Bormann  1 Nov 2010: Slow speed check for AMVs
 !      J. Hague       21 Mar 2011 : YGOM Derived type added
-!        G. De Chiara   28 Nov 2011: check OSCAT winds (4.9.1.1)
+!      G. De Chiara 28 Nov 2011: check OSCAT winds  (4.9.1.1),
+!                        backphased on 38t1_op by CP (4.9.1.2)
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -472,7 +473,7 @@ ENDIF
 
 IF(IOBTYP == NSCATT) THEN
 !*
-!              4.9.1   REJECT ERS WINDS IF OBS/FG EXCEEDS RSCAWLI (35M/S)
+!              4.9.1.1   REJECT ERS(-1/-2)/ASCAT WINDS IF OBS/FG EXCEEDS RSCAWLI (35M/S)
 
   IF(ICDTYP == NSCAT1 .OR. ICDTYP == NSCAT2 .OR. ICDTYP == NSCAT3) THEN
     ZWNDOB = SQRT(ZU*ZU + ZV*ZV)
@@ -483,9 +484,9 @@ IF(IOBTYP == NSCATT) THEN
       LLPRINT = .TRUE.
     ENDIF
   ENDIF
-!ENDIF
+
 !*
-!              4.9.1.1   REJECT OSCAT WINDS IF OBS/FG EXCEEDS RSCAWLO (25M/S)
+!              4.9.1.2   REJECT OSCAT WINDS IF OBS/FG EXCEEDS RSCAWLO (25M/S)
 
   IF(ICDTYP == NSCAT6) THEN
     ZWNDOB = SQRT(ZU*ZU + ZV*ZV)
@@ -497,7 +498,8 @@ IF(IOBTYP == NSCATT) THEN
     ENDIF
   ENDIF
 !*  
-  
+!CP rk: QSCAT was never limited in speed range?
+ 
 ENDIF
 !*
 

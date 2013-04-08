@@ -58,8 +58,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN    ,ONLY : NULOUT   
 USE ECSORT_MIX,ONLY : KEYSORT
 USE YOMCLDDET, ONLY : S__Cloud_Detect_Setup, &
-&                   JP__Digital_Filter,    &
-&                   MSENSOR_IASI
+&                   JP__Digital_Filter
+USE YOMSATS,  ONLY:  MSENSOR_IASI
 IMPLICIT NONE
 
 !* 0.1 Global arrays

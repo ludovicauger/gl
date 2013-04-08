@@ -186,7 +186,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fcttrm.h"
 #include "fcttrmtl.h"
 #include "acnuagestl.intfb.h"
-!#include "gppreh.intfb.h"
 
 
 IF (LHOOK) CALL DR_HOOK('ACCONVSTL',0,ZHOOK_HANDLE)

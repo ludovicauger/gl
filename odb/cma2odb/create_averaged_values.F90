@@ -66,6 +66,7 @@ REAL(kind=JPRB), ALLOCATABLE    :: x(:,:)
 REAL(KIND=JPRB)                 :: ref_tdiff       ! expected time difference between two scanlines (8 s for AMSUA)
 REAL(KIND=JPRB)                 :: tdiff           ! time difference between two rows
 INTEGER(KIND=JPIM)              :: incr_diff       ! time increment for j_time
+INTEGER(KIND=JPIM)              :: incr_diff2      ! time increment for j_time : after gap remapping
 INTEGER(KIND=JPIM)              :: ich, iavg
 
 TYPE(mask_type)                 :: mask
@@ -159,7 +160,7 @@ do jpool=1,nmypools
       rc = ODB_getsize(h, 'count_scanpos', nb_time, ncols,poolno=ipoolno)
       rc = ODB_cancel(h,'count_scanpos',poolno=ipoolno)
 
-      nb_time = nb_time*2  ! Caters for worst case: one time per scan, gap after each scan-line
+      nb_time = nb_time*(mask%size_mask+1)  ! Caters for worst case: one time per scan, gap after each scan-line
       write(0,*) 'nb_time = ', nb_time
       allocate(reshaped_values(nb_time, nb_scanpos))
       allocate(index_row(nb_time, nb_scanpos))
@@ -199,10 +200,26 @@ do jpool=1,nmypools
               tdiff = abs(ODB_tdiff(int(x(jr,ii_date)),int(x(jr, ii_time)),int(pred_date), int(pred_time)))
               pred_time = x(jr, ii_time)
               pred_date = x(jr, ii_date)
-              incr_diff = int(tdiff/ref_tdiff)
-              if (incr_diff <=0) incr_diff=1
-              j_time = j_time + min(incr_diff,2) ! Reshape to a gap of one scanline even if gap is larger
-              if (incr_diff > 1) write(0,*) 'incr_diff ', incr_diff,  x(jr, 1), current_satid
+              incr_diff = nint(tdiff/ref_tdiff)
+              ! if (incr_diff <=0) incr_diff=1
+              ! j_time = j_time + min(incr_diff,2) ! Reshape to a gap of one scanline even if gap is larger
+              ! if (incr_diff > 1) write(0,*) 'incr_diff ', incr_diff,  x(jr, 1), current_satid
+              ! Reshape to a gap of 0 to mask%size_mask in order to align the
+              ! array on mask%size_mask boundaries
+              ! Also create a gap if incr_diff /= 1. This may occurs because of
+              ! multiple gen_centre/gen_subcentre.
+              if (incr_diff /= 1) then
+                if (MOD(j_time,mask%size_mask) == 0) then
+                  incr_diff2 = 1
+                else
+                  incr_diff2 = mask%size_mask * ( j_time / mask%size_mask + 1) + 1 - j_time
+                endif
+                j_time = j_time + incr_diff2
+                write(0,'(A,I12,A,I2,A,I12,A,F12.1,F6.1)') 'incr_diff ', incr_diff, ' reshaped to ', incr_diff2, &
+                  & ' now j_time=', j_time, ' (seqno, satid)=', x(jr, 1), current_satid
+              else
+                j_time = j_time + 1
+              endif
             endif
             pred_scanpos=x(jr, ii_scanpos)
             reshaped_values(j_time, x(jr, ii_scanpos))%obsvalue = x(jr, ii_obsvalue)
@@ -214,8 +231,8 @@ do jpool=1,nmypools
             reshaped_values(j_time, x(jr, ii_scanpos))%time = int(x(jr, ii_time))
             if (reshaped_values(j_time, x(jr, ii_scanpos))%done) then
             jf=index_row(j_time, x(jr, ii_scanpos))
-            write(0,*) 'Error done already! ',  x(jr, 1), x(jf, 1), jr, x(jr, ii_scanpos), current_satid, x(jr,ii_date), &
-              & x(jr, ii_time), x(jr,11), &
+            write(0,*) 'Error done already! ',  x(jr, 1), x(jf, 1), jr, x(jr, ii_scanpos), current_satid, &
+              & x(jr,ii_date), x(jr, ii_time), x(jr,11), &
             jf, x(jf, ii_scanpos), x(jf,ii_date), x(jf, ii_time), x(jf, 11), & 
             tdiff, ref_tdiff, pred_date, pred_time
           endif
@@ -285,30 +302,31 @@ contains
                       do jss=0, m%size_mask-1
                          do jpp=0, m%size_mask-1
                             if ((js + jss) <=  ktime .and. &
-                                (jp + jpp) <=  kscanpos .and. &
-                                y(js + jss, jp + jpp)%obsvalue /= RMDI .and. m%mask_values(jss+1,jpp+1) .eq. 1) then
-                               if (kavg_method == 1) then ! we compute the average for obsvalue 
-                                 newvalue = newvalue + y(js + jss, jp + jpp)%obsvalue
-                                 newvalue2 = newvalue2 + y(js + jss, jp + jpp)%obsvalue**2
-                               else ! only two methods for now
-                                 ! always take the center value
-                                 newvalue = newvalue + y(js + m%center_y-1 , jp + m%center_x-1)%obsvalue
-                                 newvalue2 = newvalue2 + y(js + m%center_y-1, jp + m%center_x-1)%obsvalue**2
-                               endif
-                               newlats(nb_elem + 1) = y(js + jss, jp + jpp)%lat
-                               newlons(nb_elem + 1) = y(js + jss, jp + jpp)%lon
-                               newazimuth = newazimuth + y(js + jss, jp + jpp)%azimuth
-                               newzenith = newzenith + y(js + jss, jp + jpp)%zenith
-                               newscanpos = newscanpos + y(js + jss, jp + jpp)%scanpos
-                               nb_elem = nb_elem + 1
+                                (jp + jpp) <=  kscanpos ) then
+                              if (y(js + jss, jp + jpp)%obsvalue /= RMDI .and. m%mask_values(jss+1,jpp+1) .eq. 1) then
+                                if (kavg_method == 1) then ! we compute the average for obsvalue 
+                                  newvalue = newvalue + y(js + jss, jp + jpp)%obsvalue
+                                  newvalue2 = newvalue2 + y(js + jss, jp + jpp)%obsvalue**2
+                                else ! only two methods for now
+                                  ! always take the center value
+                                  newvalue = newvalue + y(js + m%center_y-1 , jp + m%center_x-1)%obsvalue
+                                  newvalue2 = newvalue2 + y(js + m%center_y-1, jp + m%center_x-1)%obsvalue**2
+                                endif
+                                newlats(nb_elem + 1) = y(js + jss, jp + jpp)%lat
+                                newlons(nb_elem + 1) = y(js + jss, jp + jpp)%lon
+                                newazimuth = newazimuth + y(js + jss, jp + jpp)%azimuth
+                                newzenith = newzenith + y(js + jss, jp + jpp)%zenith
+                                newscanpos = newscanpos + y(js + jss, jp + jpp)%scanpos
+                                nb_elem = nb_elem + 1
+                              endif
                             endif
                          enddo
                       enddo
                       if (nb_elem  == sum(m%mask_values) )  then
                          x(index_row(js+m%center_y-1, jp+m%center_x-1), ii_obsvalue) = newvalue / nb_elem
                          if (nb_elem > 1) then
-                           variance = nb_elem/(nb_elem-1)*(newvalue2/nb_elem - x(index_row(js+m%center_y-1, jp+m%center_x-1), &
-                             & ii_obsvalue)**2)
+                           variance = nb_elem/(nb_elem-1)*(newvalue2/nb_elem - & 
+                             &          x(index_row(js+m%center_y-1, jp+m%center_x-1), ii_obsvalue)**2)
                            x(index_row(js+m%center_y-1, jp+m%center_x-1), ii_stdev_averaged) &
                              &                 = sqrt(max(0.0_JPRB,variance))
                          endif
@@ -333,13 +351,19 @@ contains
   !==================================================================================
 subroutine average_latlon(lats,lons, ntotal_size, avlat, avlon)
 
+USE YOMCT0,   ONLY : LECMWF
+
 Implicit none
 
-real(kind=jprb), dimension(ntotal_size), intent(in) :: lats ! Input latitudes (degrees)
-real(kind=jprb), dimension(ntotal_size), intent(in) :: lons ! Input longitude (degrees)
-Real(kind=jprb), intent(out)              :: avlat,avlon      ! Average latitude/longitude (degrees)
+real(kind=jprb), dimension(ntotal_size), intent(in) :: lats ! Input latitudes
+real(kind=jprb), dimension(ntotal_size), intent(in) :: lons ! Input longitude
+Real(kind=jprb), intent(out)              :: avlat,avlon    ! Average latitude/longitude
 
-Real(kind=jpim), Parameter                :: deg2rad = 3.1415927/180.
+Real(kind=jprb)                           :: zpi
+Real(kind=jprb)                           :: zdeg2rad
+
+real(kind=jprb), dimension(ntotal_size)   :: radlats          ! Input latitudes (radians)
+real(kind=jprb), dimension(ntotal_size)   :: radlons          ! Input longitude (radians)
 Integer(kind=jpim), intent(in)            :: ntotal_size 
 
 Real(kind=jprb)                           :: xs(ntotal_size)     ! Cartesian coordinates of lat/lon
@@ -349,14 +373,25 @@ Real(kind=jprb)                           :: zs(ntotal_size)
 Real(kind=jprb)                           :: x,y,z            ! Mean cartesian coordinates
 Real(kind=jprb)                           :: norm             ! Norm of mean cartesian coordinates
 
-
 !===============================
+
+zpi = 2.0_jprb * asin(1.0_jprb)
+zdeg2rad = zpi / 180.0_jprb
+
+! Degrees to Radians conversion (if needed)
+if (LECMWF) then
+  radlons = lons * zdeg2rad
+  radlats = lats * zdeg2rad
+else
+  radlons = lons
+  radlats = lats
+endif
 
 ! Convert to Cartesian coordinates
 
-xs = Cos(lons*deg2rad)*Cos(lats*deg2rad)
-ys = Sin(lons*deg2rad)*Cos(lats*deg2rad)
-zs = Sin(lats*deg2rad)
+xs = Cos(radlons)*Cos(radlats)
+ys = Sin(radlons)*Cos(radlats)
+zs = Sin(radlats)
 
 ! Average in Cartesian coordinates
 
@@ -374,21 +409,37 @@ z = z/norm
 
 ! Convert to latitude/longitude
 
-avlat = Asin(Min(1.0_8,Max(-1.0_8,z)))
+avlat = Asin(Min(1.0_jprb,Max(-1.0_jprb,z)))
 
-If(Cos(avlat) == 0.0)Then
-  avlon = 0.0
+If(z == 1.0_jprb)Then
+  avlon = 0.0_jprb
 Else
-  If( x / Cos(avlat) >= 0.0 )Then
-    avlon = Asin(Min(1.0_8,Max(-1.0_8,y / Cos(avlat))))/deg2rad
-  Else
-    avlon = 180 - Asin(Min(1.0_8,Max(-1.0_8,y / Cos(avlat))))/deg2rad 
-  EndIf
+  if (x == 0) Then
+    if (y > 0) Then
+      avlon = zpi / 2
+    else
+      avlon = -zpi / 2
+    endif
+  else
+    avlon=atan2(y,x)
+  endif
 EndIf
-If(avlon > 180.0) avlon = avlon - 360.0
-avlat = avlat/deg2rad
 
-!Print*, 'avlat,avlon',avlat,avlon
+! If(Cos(avlat) == 0.0_jprb)Then
+  ! avlon = 0.0_jprb
+! Else
+  ! If( x / Cos(avlat) >= 0.0_jprb )Then
+    ! avlon = Asin(Min(1.0_jprb,Max(-1.0_jprb,y / Cos(avlat))))
+  ! Else
+    ! avlon = pi - Asin(Min(1.0_jprb,Max(-1.0_jprb,y / Cos(avlat))))
+  ! EndIf
+! EndIf
+! If(avlon > pi) avlon = avlon - 2 * pi
+
+if (LECMWF) then
+  avlat = avlat / zdeg2rad
+  avlon = avlon / zdeg2rad
+endif
 
 End Subroutine average_latlon
 

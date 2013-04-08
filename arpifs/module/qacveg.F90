@@ -74,6 +74,7 @@ SAVE
 !     RCLIMTP : coef. multiplicateur de RCLIMCA pour Tp
 !     RCLIMWS : coef. multiplicateur de RCLIMCA pour Ws
 !     RCLIMWP : coef. multiplicateur de RCLIMCA pour Wp
+!     RCLIMSN : coef. multiplicateur de RCLIMCA pour Sn (reservoir neige)
 !     RCLIMN  : impact de la fraction de neige
 !     RCLIMV  : coef. multiplicateur sur desert pour Ws, Wp
 
@@ -128,6 +129,7 @@ REAL(KIND=JPRB) :: RCLIMTS
 REAL(KIND=JPRB) :: RCLIMTP
 REAL(KIND=JPRB) :: RCLIMWS
 REAL(KIND=JPRB) :: RCLIMWP
+REAL(KIND=JPRB) :: RCLIMSN
 REAL(KIND=JPRB) :: RCLIMN
 REAL(KIND=JPRB) :: RCLIMV
 REAL(KIND=JPRB) :: SEVAP

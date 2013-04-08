@@ -25,6 +25,7 @@ MODULE BATOR_MODULE
 !          07/03/2012 Payan C.     : ECTERO 2nd dimension increased for SCATT data, base 38_main
 !          26/06/2012 Guillaume F. : adding TS_SEVIRI declaration
 !          02/10/2012 Guidard V.   : adding TS_CRIS declaration
+!          20/09/2012 Berre L. Desroziers G. : adding LPERTOBS, NMEMBER
 !**************************************************************************************************
 
 USE PARKIND1, ONLY : JPIM, JPRB, JPIB
@@ -102,7 +103,13 @@ REAL(KIND=JPRB)    :: zsampl_radar
 ! satellite number for SEVIRI reading
 INTEGER(KIND=jpim) :: nsatidata
 
-INTEGER(KIND=jpim) :: NScaWSolMax_DcdAscat
+! scatterometer data
+INTEGER(KIND=JPIM) :: NScaWSolMax_DcdAscat
+LOGICAL,DIMENSION(JPEOTO) :: LSCAT_REORDER ,LSCAT_UVBYCELL 
+! UVBYCELL ECTERR arrays declaration (last R for ratio)
+REAL(KIND=JPRB),DIMENSION( 1:42,124:125) :: ECTERR_ASCAT25_UVBYCELL
+REAL(KIND=JPRB),DIMENSION( 1:36,124:125) :: ECTERR_OSCAT50_UVBYCELL
+REAL(KIND=JPRB),PARAMETER :: PPSCAT_ECTERO_PRECIS=100._JPRB
 
 ! for gpsro data
 LOGICAL            :: llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3
@@ -138,6 +145,10 @@ REAL(KIND=JPRB),DIMENSION(JPNOTP,JPEOTO,JPMXVNM,JPNVS) :: ECTERO
 
 ! modification sigmao par un facteur uniforme
 REAL(KIND=JPRB) :: SIGMAO_COEF(JPNOTP)
+
+! perturbation optionnelle des observations
+LOGICAL            :: LPERTOBS
+INTEGER(KIND=JPIM) :: NMEMBER
 
 ! tableaux de donnees
 INTEGER(KIND=JPIM) :: NDATE, NRESO

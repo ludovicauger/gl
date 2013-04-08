@@ -7,7 +7,7 @@ SUBROUTINE ETRANS_INQ(KRESOL,KSPEC,KSPEC2,KSPEC2G,KSPEC2MX,KNUMP,&
  & KPRTRW,KMYSETW,KMYSETV,KMY_REGION_NS,KMY_REGION_EW,&
  & LDSPLITLAT,LDLINEAR_GRID,&
  & KSMAX,KMSMAX,KNVALUE,KMVALUE,PLEPINM,KDEF_RESOL,LDLAM,&
- & PMU,PGW,PRPNM,KLEI3,KSPOLEGL,KPMS,KCPL2M,KCPL4M ,KPROCM)  
+ & PMU,PGW,PRPNM,KLEI3,KSPOLEGL,KPMS,KCPL2M,KCPL4M ,KPROCM) 
 
 !**** *ETRANS_INQ* - Extract information from the transform package
 
@@ -19,7 +19,7 @@ SUBROUTINE ETRANS_INQ(KRESOL,KSPEC,KSPEC2,KSPEC2G,KSPEC2MX,KNUMP,&
 !     ----------
 !     CALL ETRANS_INQ(...)
 !     Explicit arguments : All arguments are optional.
-!     -------------------- 
+!     --------------------
 !     KRESOL   - resolution tag for which info is required ,default is the
 !                first defined resolution (input)
 
@@ -29,20 +29,21 @@ SUBROUTINE ETRANS_INQ(KRESOL,KSPEC,KSPEC2,KSPEC2G,KSPEC2MX,KNUMP,&
 
 !                   SPECTRAL SPACE
 !     KSPEC    - number of complex spectral coefficients on this PE
-!     KSPEC2   - 2*KSPEC 
+!     KSPEC2   - 2*KSPEC
 !     KSPEC2G  - global KSPEC2
 !     KSPEC2MX - maximun KSPEC2 among all PEs
 !     KNUMP    - Number of spectral waves handled by this PE
 !     KGPTOT   - Total number of grid columns on this PE
 !     KGPTOTG  - Total number of grid columns on the Globe
 !     KGPTOTMX - Maximum number of grid columns on any of the PEs
-!     KGPTOTL  - Number of grid columns one each PE (dimension N_REGIONS_NS:N_REGIONS_EW)
+!     KGPTOTL  - Number of grid columns one each PE (dimension
+!                    N_REGIONS_NS:N_REGIONS_EW)
 !     KMYMS    - This PEs spectral zonal wavenumbers
 !     KESM0    - Address in a spectral array of (m, n=m)
 !     KUMPP    - No. of wave numbers each wave set is responsible for
 !     KPOSSP   - Defines partitioning of global spectral fields among PEs
 !     KPTRMS   - Pointer to the first wave number of a given a-set
-!     KALLMS   - Wave numbers for all wave-set concatenated together 
+!     KALLMS   - Wave numbers for all wave-set concatenated together
 !                to give all wave numbers in wave-set order
 !     KDIM0G   - Defines partitioning of global spectral fields among PEs
 !     KSMAX    - spectral truncation - n direction
@@ -51,33 +52,33 @@ SUBROUTINE ETRANS_INQ(KRESOL,KSPEC,KSPEC2,KSPEC2G,KSPEC2MX,KNUMP,&
 !     KMVALUE  - m value for each KSPEC2 spectral coeffient
 !     LDLINEAR_GRID : .TRUE. if the grid is linear
 
-!                 GRIDPOINT SPACE                  
+!                 GRIDPOINT SPACE
 !     KFRSTLAT    - First latitude of each a-set in grid-point space
 !     KLSTTLAT    - Last latitude of each a-set in grid-point space
 !     KFRSTLOFF   - Offset for first lat of own a-set in grid-point space
 !     KPTRLAT     - Pointer to the start of each latitude
-!     KPTRFRSTLAT - Pointer to the first latitude of each a-set in 
+!     KPTRFRSTLAT - Pointer to the first latitude of each a-set in
 !                   NSTA and NONL arrays
 !     KPTRLSTLAT  - Pointer to the last latitude of each a-set in
 !                   NSTA and NONL arrays
 !     KPTRFLOFF   - Offset for pointer to the first latitude of own a-set
 !                   NSTA and NONL arrays, i.e. nptrfrstlat(myseta)-1
-!     KSTA        - Position of first grid column for the latitudes on a 
+!     KSTA        - Position of first grid column for the latitudes on a
 !                   processor. The information is available for all processors.
-!                   The b-sets are distinguished by the last dimension of 
-!                   nsta().The latitude band for each a-set is addressed by 
-!                   nptrfrstlat(jaset),nptrlstlat(jaset), and 
+!                   The b-sets are distinguished by the last dimension of
+!                   nsta().The latitude band for each a-set is addressed by
+!                   nptrfrstlat(jaset),nptrlstlat(jaset), and
 !                   nptrfloff=nptrfrstlat(myseta) on this processors a-set.
-!                   Each split latitude has two entries in nsta(,:) which 
+!                   Each split latitude has two entries in nsta(,:) which
 !                   necessitates the rather complex addressing of nsta(,:)
 !                   and the overdimensioning of nsta by N_REGIONS_NS.
 !     KONL        - Number of grid columns for the latitudes on a processor.
 !                   Similar to nsta() in data structure.
-!     LDSPLITLAT  - TRUE if latitude is split in grid point space over 
+!     LDSPLITLAT  - TRUE if latitude is split in grid point space over
 !                   two a-sets
 
 !                FOURIER SPACE
-!     KULTPP   - number of latitudes for which each a-set is calculating 
+!     KULTPP   - number of latitudes for which each a-set is calculating
 !                the FFT's.
 !     KPTRLS   - pointer to first global latitude of each a-set for which
 !                it performs the Fourier calculations
@@ -95,7 +96,7 @@ SUBROUTINE ETRANS_INQ(KRESOL,KSPEC,KSPEC2,KSPEC2G,KSPEC2MX,KNUMP,&
 !     -------
 
 !     Externals.  ESET_RESOL - set resolution
-!     ----------  
+!     ----------
 
 !     Author.
 !     -------
@@ -116,65 +117,67 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !ifndef INTERFACE
 
-USE TPM_GEN
-USE TPM_DIM
-USE TPM_DISTR
-USE TPMALD_DIM
-USE TPMALD_DISTR
-USE TPM_GEOMETRY
-USE TPM_FIELDS
+USE TPM_GEN         ,ONLY : NDEF_RESOL
+USE TPM_DIM         ,ONLY : R
+USE TPM_DISTR       ,ONLY : D, NPRTRNS, NPRTRW, MYSETV, MYSETW
+USE TPMALD_DIM      ,ONLY : RALD
+USE TPMALD_DISTR    ,ONLY : DALD
+USE TPM_GEOMETRY    ,ONLY : G
+USE TPM_FIELDS      ,ONLY : F
 USE TPMALD_FIELDS
-USE EQ_REGIONS_MOD
-USE ESET_RESOL_MOD
-USE ABORT_TRANS_MOD
+
+USE EQ_REGIONS_MOD  ,ONLY : MY_REGION_EW, MY_REGION_NS, &
+     &                      N_REGIONS_EW, N_REGIONS_NS
+USE ESET_RESOL_MOD  ,ONLY : ESET_RESOL
+USE ABORT_TRANS_MOD ,ONLY : ABORT_TRANS
 
 !endif INTERFACE
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KRESOL 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KSPEC 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KSPEC2 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KSPEC2G 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KSPEC2MX 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KNUMP 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KGPTOT 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KGPTOTG 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KGPTOTMX 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KGPTOTL(:,:) 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KMYMS(:) 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KESM0(0:) 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KUMPP(:) 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KPOSSP(:) 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KPTRMS(:) 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KALLMS(:) 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KDIM0G(0:) 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KFRSTLAT(:) 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KLSTLAT(:) 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KFRSTLOFF 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KPTRLAT(:) 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KPTRFRSTLAT(:) 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KPTRLSTLAT(:) 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KPTRFLOFF 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KSTA(:,:) 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KONL(:,:) 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KULTPP(:) 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KPTRLS(:) 
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KRESOL
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KSPEC
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KSPEC2
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KSPEC2G
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KSPEC2MX
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KNUMP
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KGPTOT
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KGPTOTG
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KGPTOTMX
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KGPTOTL(:,:)
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KMYMS(:)
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KESM0(0:)
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KUMPP(:)
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KPOSSP(:)
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KPTRMS(:)
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KALLMS(:)
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KDIM0G(0:)
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KFRSTLAT(:)
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KLSTLAT(:)
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KFRSTLOFF
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KPTRLAT(:)
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KPTRFRSTLAT(:)
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KPTRLSTLAT(:)
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KPTRFLOFF
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KSTA(:,:)
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KONL(:,:)
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KULTPP(:)
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KPTRLS(:)
 INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(OUT) :: KPRTRW
 INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(OUT) :: KMYSETW
 INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(OUT) :: KMYSETV
 INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(OUT) :: KMY_REGION_NS
 INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(OUT) :: KMY_REGION_EW
-LOGICAL           ,OPTIONAL,INTENT(INOUT) :: LDSPLITLAT(:) 
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(INOUT) :: PMU(:) 
+LOGICAL           ,OPTIONAL,INTENT(INOUT) :: LDSPLITLAT(:)
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(INOUT) :: PMU(:)
 REAL(KIND=JPRB)   ,OPTIONAL               :: PGW(:) ! Argument NOT used
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(INOUT) :: PRPNM(:,:) 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KLEI3 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KSPOLEGL 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KPMS(0:) 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KCPL2M(0:) 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KCPL4M(0:) 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KPROCM(0:) 
+REAL(KIND=JPRB)   ,OPTIONAL,INTENT(INOUT) :: PRPNM(:,:)
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KLEI3
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KSPOLEGL
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KPMS(0:)
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KCPL2M(0:)
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KCPL4M(0:)
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KPROCM(0:)
 INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(OUT) :: KSMAX
 INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(OUT) :: KMSMAX
 INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(OUT) :: KNVALUE(:)
@@ -398,7 +401,7 @@ ENDIF
 IF(PRESENT(KPTRLS)) THEN
   IF(D%LGRIDONLY) THEN
     CALL ABORT_TRANS('ETRANS_INQ: KPTRLS REQUIRED BUT LGRIDONLY=T')
-  ENDIF     
+  ENDIF
   IF(UBOUND(KPTRLS,1) < NPRTRNS) THEN
     CALL ABORT_TRANS('ETRANS_INQ: KPTRLS TOO SMALL')
   ELSE
@@ -437,7 +440,7 @@ ENDIF
 IF(PRESENT(KPMS)) THEN
   IF(D%LGRIDONLY) THEN
     CALL ABORT_TRANS('ETRANS_INQ: KPMS REQUIRED BUT LGRIDONLY=T')
-  ENDIF   
+  ENDIF
   IF(UBOUND(KPMS,1) < R%NSMAX) THEN
     CALL ABORT_TRANS('ETRANS_INQ: KPMS TOO SMALL')
   ELSE

@@ -93,8 +93,11 @@ LF1:DO I1 = 1, SIZE (CLNOM1)
           K = K + 1
           IF (K == IMAXPRINT+1) THEN
             WRITE (*, '("    ...")')
-            EXIT
+            CYCLE
+          ELSEIF (K > IMAXPRINT) THEN
+            CYCLE
           ENDIF
+
           Z1 = TRANSFER (IBUF1 (J), Z1)
           Z2 = TRANSFER (IBUF2 (J), Z2)
 
@@ -111,7 +114,7 @@ LF1:DO I1 = 1, SIZE (CLNOM1)
 
         ENDIF
       ENDDO
-      IF (K > IMAXPRINT) WRITE (*, '(I6," DIFFs")') K
+      IF (K > 0) WRITE (*, '(I6," DIFFs")') K
 
     ENDIF
 

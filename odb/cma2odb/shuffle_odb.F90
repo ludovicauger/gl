@@ -10,6 +10,7 @@ SUBROUTINE SHUFFLE_ODB(log_io, dbase_in, dbase_out,   &
 !== The main driver to shuffle observational data using ODB software
 !  R. El Khatib 21-Jan-2011 Env.variable force_all <=> force selection of all observations
 !  V. Guidard   12-Jun-2012 Properly initialize new variable LL_ecmwf
+!  LF. Meunier  01-Oct-2012 Add spatial averaging capability (backphasing from 38r2)
 
 USE PARKIND1  ,ONLY   : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY   : LHOOK,   DR_HOOK
@@ -24,7 +25,6 @@ USE YOMSTDIN , ONLY   : NULOUT, DUPLICATE_CHECK, PRINT_NFIRST_OBS
 USE yomvar, only      : NUPTRA
 USE MPL_MODULE, ONLY  : MPL_MYRANK, MPL_NPROC
 USE yomct0, only      : LECMWF
-USE odbsort, only    : keysort
 
 USE odb_module
 
@@ -120,12 +120,11 @@ if(PRESENT(force_all))then
     iall=0
   endif
 endif
-if (LECMWF) then
-  if (L_setactive) then
+if (L_setactive) then
 !*AF I do not want to change the original ECMA
-    is_writable=.false.
-  endif
-else
+  is_writable=.false.
+endif
+if (.NOT.LECMWF) then
   if (dbase_out == 'ECMA') then
     if (.not.L_reduc) then
       iall = 1
@@ -182,7 +181,7 @@ else
 endif
 
 iobs_averaged=0
-if (LECMWF .and. L_setactive .and. dbase_out == 'CCMA') then
+if (L_setactive .and. dbase_out == 'CCMA') then
 !*AF compute averaged values
   if (present(kobs_averaged)) then
     iobs_averaged=kobs_averaged
@@ -191,55 +190,55 @@ if (LECMWF .and. L_setactive .and. dbase_out == 'CCMA') then
   endif
   DUPLICATE_CHECK=.FALSE.
   LLtransform=.TRUE.
-write(0,*) 'LECMWF = ', LECMWF, ' L_setactive = ', L_setactive, ' dbase_out = ', dbase_out, ' iobs_averaged = ', iobs_averaged
+  write(0,*) 'LECMWF = ', LECMWF, ' L_setactive = ', L_setactive, ' dbase_out = ', dbase_out, ' iobs_averaged = ', iobs_averaged
   call create_averaged_values(iobs_averaged)
-  iret = 0
+  iret = 0 
   CALL GETDB('SET_ACTIVE',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
 !*AF set active data of obsvalue!=true_obsvalue to keep new obsvalue only
   if (iret > 0) then
-    ROBHDR(:, MDBDSTA) = 1
+    ROBHDR(:, MDBDSTA) = 1 
     ROBHDR(:, MDBRST) = 1
     CALL PUTDB('SET_ACTIVE',0,iret,info,0,ZINFO,0)
   endif
- 
-if(iall==1 .or. iobs_averaged > 0)then
-  ihandle = getactivedb()
-  nmypools = ODB_poolinfo(ihandle)
-  allocate(mypools(nmypools))
-  nmypools = ODB_poolinfo(ihandle, mypools)
 
-  do jpool=1,nmypools
-    ipoolno = mypools(jpool)
+  if(iall==1 .or. iobs_averaged > 0)then
+    ihandle = getactivedb()
+    nmypools = ODB_poolinfo(ihandle)
+    allocate(mypools(nmypools))
+    nmypools = ODB_poolinfo(ihandle, mypools)
 
-    iret = 0
-    iversion = 0
-    CALL GETDB('SIZE_HDR', iversion, iret, info, 0, ZINFO, 0, &
-              & MDIDB, MDIDB, ipoolno, MDIDB, MDIDB, MDIDB)
+    do jpool=1,nmypools
+      ipoolno = mypools(jpool)
 
-    irows = iret
-    CALL PUTDB('SIZE_HDR', iversion, iret, info, 0, ZINFO, 0)
+      iret = 0
+      iversion = 0
+      CALL GETDB('SIZE_HDR', iversion, iret, info, 0, ZINFO, 0, &
+                & MDIDB, MDIDB, ipoolno, MDIDB, MDIDB, MDIDB)
+
+      irows = iret
+      CALL PUTDB('SIZE_HDR', iversion, iret, info, 0, ZINFO, 0)
 !
 ! How many rows in index table for this pool? --> same than in hdr table
 ! create table @index to be able to set distribtype = 1 for SSMI RAIN
 !-- Index (initial & unsorted) --
-    iret = ODB_remove(ihandle, '@index', poolno=IPOOLNO)
-    INFO(1) = irows
-    INFO(2) = IPOOLNO
-    INFO(3) = -1  ! means we do not want to sort data by tslot_at_index
-    INFO(4) = 1  ! means we want to set links
-    CALL GETATDB('@INDEX', -1, INFO, 2)
-    DO J=1,irows
-      ROBHDR(J,MDB_PROCID_AT_INDEX) = IPOOLNO
-      ROBHDR(J,MDB_ABNOB_AT_INDEX) = -abs(MDIDB)
-      ROBHDR(J,MDB_MAPOMM_AT_INDEX) = -abs(MDIDB)
-      ROBHDR(J,MDB_MAPTOVSCV_AT_INDEX) = -abs(MDIDB)
-      ROBHDR(J,MLNK_INDEX2HDR(1)) = 0  ! initialise offset to 0; will be rest in putatdb
-      ROBHDR(J,MLNK_INDEX2HDR(2)) = 1
-    ENDDO
-    CALL PUTATDB('@INDEX', -1, INFO, 4)
-  end do
-  deallocate(mypools)
-endif
+      iret = ODB_remove(ihandle, '@index', poolno=IPOOLNO)
+      INFO(1) = irows
+      INFO(2) = IPOOLNO
+      INFO(3) = -1  ! means we do not want to sort data by tslot_at_index
+      INFO(4) = 1  ! means we want to set links
+      CALL GETATDB('@INDEX', -1, INFO, 2)
+      DO J=1,irows
+        ROBHDR(J,MDB_PROCID_AT_INDEX) = IPOOLNO
+        ROBHDR(J,MDB_ABNOB_AT_INDEX) = -abs(MDIDB)
+        ROBHDR(J,MDB_MAPOMM_AT_INDEX) = -abs(MDIDB)
+        ROBHDR(J,MDB_MAPTOVSCV_AT_INDEX) = -abs(MDIDB)
+        ROBHDR(J,MLNK_INDEX2HDR(1)) = 0  ! initialise offset to 0; will be rest in putatdb
+        ROBHDR(J,MLNK_INDEX2HDR(2)) = 1
+      ENDDO
+      CALL PUTATDB('@INDEX', -1, INFO, 4)
+    end do
+    deallocate(mypools)
+  endif
 
 endif
 
@@ -470,12 +469,12 @@ endif
 
 if (.not.LLshuffle) goto 100
 
-if (LECMWF .and. L_setactive .and. dbase_out == 'CCMA') then
-!*AF data is in degrees 
-if (iall==1) then
-  LLtransform = .TRUE.
-  DUPLICATE_CHECK=.FALSE.
-endif
+if (L_setactive .and. dbase_out == 'CCMA') then
+  !*AF data is in degrees
+  if (iall==1) then
+    LLtransform = .TRUE.
+    DUPLICATE_CHECK=.FALSE.
+  endif
 endif
 
 !== Establish destination processors
@@ -586,12 +585,14 @@ CALL UPDATE_DDR_ODB(log_io, dbase_in, dbase_out, &
 
 CALL setactivedb(dbase_out)
 CALL gather4poolmask(L_swapout)
-if (LECMWF .and. L_setactive .and. dbase_out == 'CCMA') then
+if (L_setactive .and. dbase_out == 'CCMA') then
   CALL GETDB('SET_ACTIVE',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
-!*AF reset datum_status to 0 for further "standard" processing
-  ROBHDR(:, MDBDSTA) = 0
-  ROBHDR(:, MDBRST) = 0
-  CALL PUTDB('SET_ACTIVE',0,iret,info,0,ZINFO,0)
+  if (iret > 0) then
+  !*AF reset datum_status to 0 for further "standard" processing
+    ROBHDR(:, MDBDSTA) = 0 
+    ROBHDR(:, MDBRST) = 0 
+    CALL PUTDB('SET_ACTIVE',0,iret,info,0,ZINFO,0)
+  endif
 endif
 CALL CLOSEDB(.TRUE.)
 

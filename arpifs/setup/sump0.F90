@@ -1,6 +1,5 @@
 subroutine sump0(kulout,kulnam)
 
-USE MPL_MODULE, ONLY : LTHSAFEMPI
 !**** *sump0*   - Sets up distributed memory variables - part 0
 
 !     Purpose.
@@ -49,6 +48,7 @@ USE MPL_MODULE, ONLY : LTHSAFEMPI
 
 USE PARKIND1 , ONLY : JPIM , JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE MPL_MODULE,ONLY : LTHSAFEMPI
 USE YOMCT0   , ONLY : NCONF, NPROC, NPRINTLEV, LFDBOP, LALLOPR, LWRTCFOU, LECMWF
 USE YOMMP    , ONLY : NPRCIDS, LSPLIT, LSPLITOUT, NWRTOUT, NSTRIN, NSTROUT, &
  & NFLDIN, NSLPAD, NOUTTYPE, NUMLL, NPSURF, LEQ_REGIONS, NCOMBFLEN, &
@@ -217,10 +217,15 @@ write(iu,'('' LSYNC_SLCOM  '',L2)') lsync_slcom
 write(iu,'('' LSYNC_TRANS  '',L2)') lsync_trans
 write(iu,'('' YRSL%LSLONDEM = '',L2)')YRSL%LSLONDEM
 write(iu,'('' YRAD%LSLONDEM = '',L2)')YRAD%LSLONDEM
-write(iu,'('' NOUTTYPE = '',I2,'' NSTRIN = '',I2,'' NSTROUT = '',I2)') &
+write(iu,'('' NOUTTYPE = '',I2,'' NSTRIN = '',I4,'' NSTROUT = '',I4)') &
  & NOUTTYPE,NSTRIN,NSTROUT  
-write(iu,'('' NFLDIN = '',I2)') NFLDIN
+write(iu,'('' NFLDIN = '',I4)') NFLDIN
 write(iu,*)' LSPLITOUT = ',LSPLITOUT,' NWRTOUT = ',NWRTOUT
+write(iu,*)' L_GATHERV_WRGP = ',L_GATHERV_WRGP,' M_BARRINC_DIWRGIRD = ',M_BARRINC_DIWRGRID
+write(iu,'('' LUSEWRGRIDALL  '',L2)') lusewrgridall
+write(iu,'('' LWRGRIDALLTOALL  '',L2)') lwrgridalltoall
+write(iu,'('' LWRGRIDOPENMP  '',L2)') lwrgridopenmp
+write(iu,'('' LWRGRIDUNSCRAMBLE  '',L2)') lwrgridunscramble
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUMP0',1,ZHOOK_HANDLE)

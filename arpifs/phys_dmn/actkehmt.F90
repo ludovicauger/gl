@@ -181,7 +181,7 @@ USE YOMPHY   , ONLY : LRRGUST   ,LNEIGE
 USE YOMCST   , ONLY :  RG       ,RCPV     ,RETV     ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
- & RALPD    ,RBETD    ,RGAMD    ,RATM     ,RCW      ,RV
+ & RALPD    ,RBETD    ,RGAMD    ,RCW      ,RV
 USE YOMPHY0  , ONLY : GCISMIN
 USE YOMPHY2  , ONLY : TSPHY    , XMULAF  ,LRAFTUR  ,GZ0RAF   ,FACRAF
 

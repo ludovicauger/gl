@@ -4,13 +4,7 @@ SUBROUTINE SURRTMCF
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOERAD    ,ONLY : NREDGLW
-USE YOERRTM   ,ONLY : JPGPT, JPGLW, &
-                    & NG1 , NG2 , NG3 , NG4 , NG5 , NG6 , NG7 , NG8 ,&
-                    & NG9 , NG10, NG11, NG12, NG13, NG14, NG15, NG16,&
-                    & NGS1, NGS2, NGS3, NGS4, NGS5, NGS6, NGS7, NGS8,&
-                    & NGS9, NGS10,NGS11,NGS12,NGS13,NGS14,NGS15
 USE YOMLUN    ,ONLY : NULOUT
 !     ------------------------------------------------------------------
 

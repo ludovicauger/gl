@@ -20,8 +20,12 @@
 !! W. Bell, Add windsat, Feb 2009
 !! Q. Lu, add Fy3a mwts, mwhs, mwri, Mar 2009
 !! N. Bormann, add ATMS, Mar 2011
+!! LF. Meunier add high angle parametrization for AMSU/MHS, Aug 2012
+!! LF. Meunier add ATMS over ice, Aug 2012
+!! LF. Meunier add LCHECK_DYNEMIS and update MF atlases
 
  LOGICAL :: LATLAS_AMSU
+ LOGICAL :: LATLAS_PARAM_AMSU
  LOGICAL :: LDYN_AMSU
  LOGICAL :: LSKIN_AMSU
  LOGICAL :: LATLAS_SSMI
@@ -57,10 +61,16 @@
  LOGICAL :: LICE_TMI
  LOGICAL :: LICE_AMSRE
  LOGICAL :: LICE_WINDSAT
+ LOGICAL :: LICE_ATMS
  LOGICAL :: LDYN_EMIS(0:MXSENSOR)
  LOGICAL :: LDYN_TSKIN(0:MXSENSOR)
  LOGICAL :: LATLAS_EMIS(0:MXSENSOR)
  LOGICAL :: LDYN_ICE(0:MXSENSOR)
+ LOGICAL :: LCHECK_DYNEMIS
+! Now for IR
+ LOGICAL :: LATLAS_SEV
+ LOGICAL :: LSKIN_SEV
+ LOGICAL :: LDYN_SEV
 
  INTEGER(KIND=JPIM) :: MEMIS_CHAN(0:MXSENSOR,JPMXTOCH)
 ! Channel used for skin temperature retrieval 
@@ -69,31 +79,40 @@
 ! Threshold used for land/sea discrimination
  REAL(KIND=JPRB), PARAMETER  :: RLSTH=0.5_JPRB
 
+
+! Emissivity atlases grid description (regular lat_lon grid)
+TYPE ATLAS_GRIDDEF
+  INTEGER(KIND=JPIM)  :: n_cols ! Number of cols
+  INTEGER(KIND=JPIM)  :: n_rows ! Number of rows
+  INTEGER(KIND=JPIM)  :: n_lat  ! Number of latitude in the grid
+  INTEGER(KIND=JPIM)  :: n_lon  ! Number of longitude in the grid
+  REAL(KIND=JPRB)     :: d_lat  ! Grid resolution for latitude
+  REAL(KIND=JPRB)     :: d_lon  ! Grid resolution for longitude
+  REAL(KIND=JPRB)     :: f_lat  ! First latitude point of the grid (around -90°)
+  REAL(KIND=JPRB)     :: f_lon  ! First longitude point of the grid (around -180°)
+  INTEGER(KIND=JPIM),POINTER  :: index(:,:) ! lat:lon
+  REAL(KIND=JPRB),POINTER     :: atlas(:,:)
+END TYPE ATLAS_GRIDDEF
  
 ! Emissivity from an atlas
 ! - low angles (an1) and high angles (an2)
 ! the parameters should be updated in case the emissivity atlases change
 
- INTEGER(KIND=JPIM) , PARAMETER :: TOT_EM_AN1 = 352207
- REAL(KIND=JPRB) ,ALLOCATABLE   :: DATA_EMIS_AN1(:,:)
+ TYPE(ATLAS_GRIDDEF),TARGET     :: GRID_EMIS_AN1
 
- INTEGER(KIND=JPIM) , PARAMETER :: TOT_EM_AN2 = 352207
- REAL(KIND=JPRB) ,ALLOCATABLE   :: DATA_EMIS_AN2(:,:)
+ TYPE(ATLAS_GRIDDEF),TARGET     :: GRID_EMIS_AN2
 
- INTEGER(KIND=JPIM) , PARAMETER :: TOT_EM_SSMIS = 186198
- REAL(KIND=JPRB), ALLOCATABLE   :: ATLAS_SSMIS(:,:)
+ TYPE(ATLAS_GRIDDEF)            :: GRID_ATLAS_SSMIS
 
- INTEGER(KIND=JPIM) , PARAMETER :: TOT_EM_SSMI = 322156
- REAL(KIND=JPRB) ,ALLOCATABLE   :: ATLAS_SSMI(:,:)
-
+ TYPE(ATLAS_GRIDDEF)            :: GRID_ATLAS_SSMI
 
 ! Table of coefficients for the parameterisation 
 
- INTEGER(KIND=JPIM) , PARAMETER :: TOT_PAR = 72
- REAL(KIND=JPRB), ALLOCATABLE   :: DATA_MODEL(:,:)
+ TYPE(ATLAS_GRIDDEF)            :: GRID_DATA_MODEL
  INTEGER(KIND=JPIM) , PARAMETER :: CONST_PAR = 15
 ! The constant is needed in the emissivity parameterisation
 ! REAL(KIND=JPRB) ,DIMENSION(6)   ::  MW_COEF23, MW_COEF50, MW_COEF89
-
+ INTEGER(KIND=JPIM) , PARAMETER :: TOT_EM_SEV = 207065
+ REAL(KIND=JPRB) ,DIMENSION(7,TOT_EM_SEV)   ::  DATA_EMIS_SEVIRI
 
 END MODULE YOMEMIS

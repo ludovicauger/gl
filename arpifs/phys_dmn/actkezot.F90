@@ -137,10 +137,10 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RPI      ,RG       ,RD       ,RV       ,&
- & RCPD     ,RCPV     ,RKAPPA  ,RTT      ,RETV     ,RCW      ,&
+ & RCPD     ,RCPV     ,RKAPPA  ,RETV     ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT   ,RTT     ,RALPW     ,RBETW    ,&
  & RGAMW    ,RALPS    ,RBETS   ,RGAMS   ,RALPD     ,RBETD    ,&
- & RGAMD    ,RATM  
+ & RGAMD
 USE YOMPHY   , ONLY : LNEIGE   ,LSNV     ,LSOLV    ,LFGEL    ,&
  & LZ0HSREL
 USE YOMPHY0  , ONLY : VKARMN, GCISMIN,&

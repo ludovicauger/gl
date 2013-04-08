@@ -33,6 +33,7 @@ SUBROUTINE RTSETUP(LDOOPS)
 !     N Bormann      : 081002 - Attempt to remove awful hardcoding of max channel numbers
 !     V Guidard   02-Mar-2010 - Clean up AIRS neural network
 !     N Bormann      : 110308 - Add ntoplevels option (see rttov_ec)
+!     P Marguinaud   : 071112 - Fix access to unallocated array
 !     N Bormann      : 110720 - Update IFS/RTTOV interface
 !     W. Bell     20-Nov-2011 - Enable cloudy IR calculations 
 !     Tony Mc        : 101011 - Add CRIS
@@ -45,7 +46,8 @@ USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR  ,NPROC    ,LSCREEN
 USE YOMDIMO  , ONLY : NMXTCH, NPNAV, NPTNAV, NMXTCHU      
 USE YOMLUN   , ONLY : NULERR, NULOUT, NULRAD
 USE YOMSATS  , ONLY : O3CLRT, NVALCHAN, RADPRE, SATGRP_TABLE, &
- & MSENSOR_AIRS, MSENSOR_IASI, M__NumAIRSChans, M__NumIASIChans, &
+ & MSENSOR_AIRS, MSENSOR_IASI, MSENSOR_CRIS, &
+ & M__NumAIRSChans, M__NumIASIChans, M__NumCRISChans, &
  & M__MaxIASIChans, MSENSOR_CRIS, M__NumCRISChans
 USE YOEPHY   , ONLY : LERAIN, LEMWAVE
 USE YOMMP    , ONLY : MYPROC

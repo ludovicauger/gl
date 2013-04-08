@@ -14,13 +14,15 @@ SUBROUTINE SUESTAONL(KMEDIAP,KRESTM,LDWEIGHTED_DISTR,PWEIGHT,PMEDIAP,KPROCAGP)
 !     ----------
 !        *CALL* *SUESTAONL *
 
-!        Explicit arguments : 
-!        -------------------- 
+!        Explicit arguments :
+!        --------------------
 !                     KMEDIAP - mean number of grid points per PE
 !                     KRESTM  - number of PEs with one extra point
 !                     LDWEIGHTED_DISTR -true if weighted distribution
-!                     PWEIGHT    -weight per grid-point if weighted distribution
-!                     PMEDIAP    -mean weight per PE if weighted distribution
+!                     PWEIGHT    -weight per grid-point if weighted
+!                                   distribution
+!                     PMEDIAP    -mean weight per PE if weighted
+!                                   distribution
 !                     KPROCAGP   -number of grid points per A set
 !        Implicit arguments :
 !        --------------------
@@ -48,7 +50,7 @@ SUBROUTINE SUESTAONL(KMEDIAP,KRESTM,LDWEIGHTED_DISTR,PWEIGHT,PMEDIAP,KPROCAGP)
 !          - removal of code under LRPOLE.
 !        Modified 98-12-04 C. Fischer: merge with SUESTAONL (Aladin)
 !                 03-03-03 G. Radnoti: no merge: only difference with
-!                                      sustaonl: ezone added to last a-set   
+!                                      sustaonl: ezone added to last a-set
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        O.Spaniel     Oct-2004 phasing for AL29
 !        A.Bogatchev   Sep-2010 phasing for AL37
@@ -56,16 +58,18 @@ SUBROUTINE SUESTAONL(KMEDIAP,KRESTM,LDWEIGHTED_DISTR,PWEIGHT,PMEDIAP,KPROCAGP)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE MPL_MODULE
+USE MPL_MODULE  ,ONLY : MPL_RECV, MPL_SEND
 
-USE TPM_GEN
-USE TPM_DIM
-USE TPM_GEOMETRY
-USE TPM_DISTR
-USE TPMALD_DIM
-USE SET2PE_MOD
-USE EQ_REGIONS_MOD
-USE ABORT_TRANS_MOD
+USE TPM_GEN         ,ONLY : NOUT, NPRINTLEV
+USE TPM_DIM         ,ONLY : R
+USE TPM_GEOMETRY    ,ONLY : G
+USE TPM_DISTR       ,ONLY : D, MTAGPART, NPRCIDS, MYPROC, NPROC
+USE TPMALD_DIM      ,ONLY : RALD
+USE SET2PE_MOD      ,ONLY : SET2PE
+USE EQ_REGIONS_MOD  ,ONLY : MY_REGION_EW, MY_REGION_NS,           &
+     &                      N_REGIONS, N_REGIONS_NS, N_REGIONS_EW
+USE ABORT_TRANS_MOD ,ONLY : ABORT_TRANS
+!
 
 IMPLICIT NONE
 

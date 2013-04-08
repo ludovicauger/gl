@@ -5,12 +5,12 @@ SUBROUTINE ESPNSDE(KM,KF_SCALARS,PF,PNSD)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE TPM_GEN
-USE TPM_DIM
-USE TPM_FIELDS
-USE TPM_TRANS
-USE TPMALD_DISTR
-USE TPMALD_GEO
+!USE TPM_GEN
+!USE TPM_DIM
+!USE TPM_FIELDS
+!USE TPM_TRANS
+USE TPMALD_DISTR    ,ONLY : DALD
+USE TPMALD_GEO      ,ONLY : GALD
 
 
 !**** *SPNSDE* - Compute North-South derivative in spectral space
@@ -24,7 +24,7 @@ USE TPMALD_GEO
 !        CALL SPNSDE(...)
 
 !        Explicit arguments :
-!        -------------------- 
+!        --------------------
 !        KM -zonal wavenumber (input-c)
 !        PEPSNM - REPSNM for wavenumber KM (input-c)
 !        PF  (NLEI1,2*KF_SCALARS) - input field (input)
@@ -87,7 +87,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ESPNSDE_MOD:ESPNSDE',0,ZHOOK_HANDLE)
 DO JN=1,DALD%NCPL2M(KM),2
   IN =(JN-1)/2
-  ZIN = REAL(IN,JPRB)*GALD%EYWN 
+  ZIN = REAL(IN,JPRB)*GALD%EYWN
   DO J=1,2*KF_SCALARS
     PNSD(JN  ,J) = -ZIN*PF(JN+1,J)
     PNSD(JN+1,J) =  ZIN*PF(JN,J)

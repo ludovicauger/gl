@@ -1,4 +1,4 @@
-SUBROUTINE WRHFP(CDCONF,LDOPEN)
+SUBROUTINE WRHFP (CDCONF, LDOPEN, LDCLOSE)
 
 !**** *WRHFP*  - WRITE OUT THE HORIZONTALLY POST-PROCESSED FIELDS TO
 !                ARPEGE/ALADIN FILES
@@ -63,6 +63,7 @@ SUBROUTINE WRHFP(CDCONF,LDOPEN)
 !      R. El Khatib 20-Aug-2012 GAUXBUF removed and replaced by HFPBUF
 !      R. El Khatib 31-Aug-2012 new E-zone management
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
+!      P. Marguinaud: 08-Feb-2013 Add LDCLOSE argument
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -92,6 +93,7 @@ IMPLICIT NONE
 
 CHARACTER (LEN=1), INTENT(IN) :: CDCONF 
 LOGICAL, INTENT(IN), OPTIONAL :: LDOPEN
+LOGICAL, INTENT(IN), OPTIONAL :: LDCLOSE
 
 #include "ini1wrfp.intfb.h"
 #include "ini2wrfp.intfb.h"
@@ -142,7 +144,8 @@ LOGICAL            :: LLISWRPROC
 LOGICAL            :: LLDYN
 LOGICAL            :: LLUSE_IOSERV
 LOGICAL            :: LLISIO
-LOGICAL            :: LLOPEN
+LOGICAL            :: LLOPEN    ! Open files
+LOGICAL            :: LLCLOSE   ! Close files
 LOGICAL            :: LLOPENED
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -153,6 +156,9 @@ IF (LHOOK) CALL DR_HOOK('WRHFP',0,ZHOOK_HANDLE)
 
 LLOPEN = .TRUE.
 IF (PRESENT (LDOPEN)) LLOPEN = LDOPEN
+
+LLCLOSE = LLOPEN
+IF (PRESENT (LDCLOSE)) LLCLOSE = LDCLOSE
 
 LLUSE_IOSERV = IO_SERV_C001%NPROC_IO > 0
 
@@ -241,19 +247,21 @@ ELSE
     
     ! Open files 
     
-    IF (LLISWRPROC .AND. LLOPEN .AND. (.NOT. LLOPENED)) THEN
+    IF (LLISWRPROC .AND. LLOPEN) THEN
     
       DO JDOM = 1, NFPDOM
     
         IF (IREC(JDOM) == 0) CYCLE
+
+        INQUIRE (IULFP(JDOM), OPENED=LLOPENED)
+
+        IF (LLOPENED) CYCLE  
     
         CALL OPENFPFA (JDOM, IULFP(JDOM), CLFPFN(JDOM), KFILE=0_JPIM, &
                      & KDATE=IDATEF, CDFPCACREATE=CLFPCA(JDOM))
     
       ENDDO
 
-      LLOPENED = .TRUE.
-    
     ENDIF
     
     IF (LLDYN .AND. (CFPFMT == 'MODEL')) THEN
@@ -278,12 +286,13 @@ ELSE
 
   ! Close files
   
-  IF (LLOPENED) THEN
+  IF (LLCLOSE) THEN
   
     DO JDOM = 1, NFPDOM
     
-      IF (IREC(JDOM) == 0) CYCLE 
-  
+      INQUIRE (IULFP(JDOM), OPENED=LLOPENED)
+      IF (.NOT. LLOPENED) CYCLE  
+
       IF (LRFILAF) &
      &CALL LFILAF (IREP, IULFP(JDOM), .FALSE.)
       CALL LFIMST (IREP, IULFP(JDOM), .FALSE.)
@@ -291,8 +300,6 @@ ELSE
     
     ENDDO
     
-    LLOPENED = .FALSE.
-
   ENDIF
 
 ENDIF

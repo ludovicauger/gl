@@ -46,6 +46,7 @@ SUBROUTINE IOPACK(CDCONF)
 !      K. Yessad: Sep 2010 : simplify organigramme.
 !      R. El Khatib : 01-Mar-2012 LFPOS => LECFPOS
 !      R. El Khatib 17-Jul-2012 Fullpos move away
+!      K. Yessad: Feb 2013 : remove obsolete case LLV.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -58,8 +59,6 @@ USE YOMVRTL  , ONLY : LTLINT
 USE YOMMP    , ONLY : NOUTTYPE
 USE YOMSENS  , ONLY : NJROPT
 USE YOMVAR   , ONLY : LTRREF
-USE YOMDIM   , ONLY : NFLEVL
-USE YOMSP    , ONLY : SPA1
 
 !     ------------------------------------------------------------------
 
@@ -71,8 +70,7 @@ CHARACTER(LEN=1),INTENT(IN) :: CDCONF
 
 INTEGER(KIND=JPIM) :: IOUTTYPE
 
-LOGICAL :: LL801, LLA, LLB, LLFDBOP, &
- & LLI, LLJ, LLL, LLR, LLS, LLT, LLV, LLW 
+LOGICAL :: LL801, LLA, LLB, LLFDBOP, LLI, LLJ, LLL, LLR, LLS, LLT, LLW 
 CHARACTER(LEN=9) :: CLIOPACK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -81,12 +79,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "aro_surf_diagh.h"
 
 #include "abor1.intfb.h"
-#include "add3to5.intfb.h"
 #include "coptra.intfb.h"
 #include "ecoptra.intfb.h"
 #include "rd801.intfb.h"
 #include "rdrinc.intfb.h"
-#include "suspe0.intfb.h"
 #include "wrinc.intfb.h"
 #include "wrmlfpl.intfb.h"
 #include "wrmlpp.intfb.h"
@@ -105,9 +101,8 @@ IF (LHOOK) CALL DR_HOOK(CLIOPACK,0,ZHOOK_HANDLE)
 
 CALL GSTATS(11,0)
 
-! currently unused letters: C,E,G,H,K,M,N,O,P,U,X,Y,Z
-! CDCONF='V' should not be used too.
-IF (.NOT. ANY(SPREAD(CDCONF,1,13)==(/'A','B','D','F','I','J','L','Q','R','S','T','V','W'/))) &
+! currently unused letters: C,E,G,H,K,M,N,O,P,U,V,X,Y,Z
+IF (.NOT. ANY(SPREAD(CDCONF,1,12)==(/'A','B','D','F','I','J','L','Q','R','S','T','W'/))) &
  & CALL ABOR1(' IOPACK: wrong value for CDCONF ')
 
 LLA  = CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'D'.OR.CDCONF == 'Q'
@@ -118,7 +113,6 @@ LLR  = CDCONF == 'F'.OR.CDCONF == 'R'.OR.CDCONF == 'L'
 LLS  = CDCONF == 'S'.OR.CDCONF == 'Q'.OR.CDCONF == 'L'
 LLT  = CDCONF == 'T'
 LLL  = CDCONF == 'L'
-LLV  = CDCONF == 'V'
 LLW  = CDCONF == 'W'
 LL801=NSTEP == NSTOP.AND.NCONF == 801.AND..NOT.LTLINT
 
@@ -150,24 +144,6 @@ IF(LLB) THEN
   ELSE
     CALL COPTRA(CDCONF)
     IF (LELAM) CALL ECOPTRA(CDCONF)
-  ENDIF
-ENDIF
-
-IF(LLV) THEN
-  ! ky: seems obsolete, (E)COPTRA does not anything in this case.
-  CALL ABOR1(' IOPACK: obsolete configuration')
-  IF((NCONF == 801).AND.(NJROPT == 1))THEN
-    IF(.NOT. LTRREF) THEN
-      CALL COPTRA(CDCONF)
-      IF (LELAM) THEN
-        CALL ECOPTRA(CDCONF)
-        CALL ADD3TO5
-        CALL SUSPE0
-        SPA1(1:NFLEVL,1:2)=0.0_JPRB
-      ENDIF
-    ELSE
-      CALL RD801
-    ENDIF
   ENDIF
 ENDIF
 

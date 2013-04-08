@@ -337,7 +337,7 @@ NSPEC2G=NSPECG*2
 
 WRITE(NULOUT,'('' LAPLACE SPACE DIMENSIONING '')')
 WRITE(NULOUT,'('' NSMAX ='',I6,'' NMSMAX='',I6,&
- & '' NSEFRE='',I8,'' NSPECG ='',I6,&
+ & '' NSEFRE='',I8,'' NSPECG ='',I8,&
  & '' NSPEC2G='',I8,'' NS3D  ='',I6,&
  & '' NS2D  ='',I6,'' NS1D  ='',I6,&
  & '' NSAUX ='',I6)')&

@@ -58,11 +58,16 @@ REAL(KIND=JPRB) :: ZOUAVE(JPNVS-1), ZLOGP(JPNVS)
 LOGICAL :: LLSATEM
 
 INTEGER(KIND=JPIM) :: ICDT, INBWAG, INDCOU, INIVO, INOVAR, IOBTYP, IOPARO, &
- & IOSTYP, ITPSB, J1, JA, JB, JH, JO, IRDFL, IFLG, IVAL, IWAG  
+ & IOSTYP, ITPSB, J1, JA, JB, JH, JO, IRDFL, IFLG, IVAL, IWAG, IDAT, IM  
 
-REAL(KIND=JPRB) :: Z_PRESB, Z_PRESH, ZECT, ZEPS, ZPRESS
+REAL(KIND=JPRB) :: Z_PRESB, Z_PRESH, ZECT, ZEPS, ZPRESS, ZSNDENS(12)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+! Monthly climatological values to transform snow in cm to kg/m2
+DATA  ZSNDENS  /2.22, 2.33, 2.40, 2.78, 3.12, 3.12, &
+ &             3.12, 1.43, 1.43, 1.61, 1.82, 2.13/ 
+
+#include "fcttim.h"
 #include "qabitu.h"
 #include "openmp_obs.h"
 
@@ -88,6 +93,8 @@ DO JO = 1 , NOBTOT
   IOBTYP = ROBHDR(JO,MDBOTP)
   ICDT   = ROBHDR(JO,MDB_CODETYPE_AT_HDR)
 
+  IDAT   = ROBHDR(JO,MDBDAT)
+  IM     = NMM(IDAT)
 !--------------------------------------------------------------------
 !  - 3 -  Recherche du sous-type d'observation
 !         ------------------------------------
@@ -326,7 +333,13 @@ DO JO = 1 , NOBTOT
       ROBODY(IWAG,MDBPRL) = LOG(ROBODY(IWAG,MDBPRL))
     ENDIF
 
-!  - 4.10 - fin de la boucle sur les wagons, puis sur les obs.
+!  - 4.10 - transformation of snow depth in cm to kg/m2
+
+    IF ( INOVAR == NVNUMB(46) ) THEN
+      ROBODY(IWAG,MDBVAR) = ROBODY(IWAG,MDBVAR) * ZSNDENS(IM)
+    ENDIF
+
+!  - 4.11 - fin de la boucle sur les wagons, puis sur les obs.
 
   ENDDO
 

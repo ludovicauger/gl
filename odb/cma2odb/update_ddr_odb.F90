@@ -14,6 +14,8 @@ USE YOMDB
 USE YOMCMA
 USE odb_module
 
+! P.Marguinaud : 07-Nov-2012 Fix unallocated array argument
+
 IMPLICIT NONE
 INTERFACE
 #include "setactivedb.h"

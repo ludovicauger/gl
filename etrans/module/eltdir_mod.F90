@@ -2,22 +2,23 @@ MODULE ELTDIR_MOD
 CONTAINS
 SUBROUTINE ELTDIR(KF_FS,KF_UV,KF_SCALARS,KLED2,&
  & PSPVOR,PSPDIV,PSPSCALAR,PSPSC3A,PSPSC3B,PSPSC2,&
- & KFLDPTRUV,KFLDPTRSC,PSPMEANU,PSPMEANV)  
+ & KFLDPTRUV,KFLDPTRSC,PSPMEANU,PSPMEANV)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE TPM_DIM
-USE TPM_DISTR
-USE TPMALD_DIM
+USE TPM_DIM         ,ONLY : R
+USE TPM_DISTR       ,ONLY : D
+USE TPMALD_DIM      ,ONLY : RALD
 
-USE EPRFI2_MOD
-USE ELEDIR_MOD
+USE EPRFI2_MOD      ,ONLY : EPRFI2
+USE ELEDIR_MOD      ,ONLY : ELEDIR
 USE EUVTVD_MOD
-USE EUPDSP_MOD  
+USE EUPDSP_MOD      ,ONLY : EUPDSP
 USE EUVTVD_COMM_MOD 
-USE EXTPER_MOD
+USE EXTPER_MOD      ,ONLY : EXTPER
 
+!
 !**** *ELTDIR* - Control of Direct Legendre transform step
 
 !     Purpose.
@@ -29,7 +30,7 @@ USE EXTPER_MOD
 !     ----------
 !        *CALL* *ELTDIR(...)*
 
-!        Explicit arguments : 
+!        Explicit arguments :
 !        --------------------  IM     - zonal wavenumber
 !                              JM  - local zonal wavenumber
 
@@ -68,7 +69,7 @@ USE EXTPER_MOD
 !        M.Hamrud  : 94-11-01 New conf 'G' - vor,div->vor,div
 !                             instead of u,v->vor,div
 !        MPP Group : 95-10-01 Support for Distributed Memory version
-!        K. YESSAD (AUGUST 1996): 
+!        K. YESSAD (AUGUST 1996):
 !               - Legendre transforms for transmission coefficients.
 !        Modified : 04/06/99 D.Salmond : change order of AIA and SIA
 !            01-03-14 G. Radnoti aladin version
@@ -194,7 +195,7 @@ DO JM=1,D%NUMP
   IM = D%MYMS(JM)
 
   CALL EUPDSP(IM,KF_UV,KF_SCALARS,ZFFT(:,:,JM),ZVODI(:,:,JM), &
-   & PSPVOR,PSPDIV,PSPSCALAR,PSPSC3A,PSPSC3B,PSPSC2,KFLDPTRUV,KFLDPTRSC)  
+   & PSPVOR,PSPDIV,PSPSCALAR,PSPSC3A,PSPSC3B,PSPSC2,KFLDPTRUV,KFLDPTRSC)
 
 ENDDO
 !$OMP END PARALLEL DO

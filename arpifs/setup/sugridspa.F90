@@ -534,7 +534,7 @@ IF (I3DINI == 0 .AND. IFLDGPG > 0) THEN
        CALL EREESPE(1,1,PSPOR,ZZSP)
 !!!!!! WARNING !!!!!!!!!!!!!!
 ! No check for well spectrally fitted orography as in the NOT LELAM case
-! This might be useful (or not), to be investiguated.
+! This might be useful (or not), to be investigated.
     ELSE
       CALL REESPE(1,1,PSPOR,ZZSP)
       ! * Check that the g.p. initial orography is spectrally fitted,

@@ -13,8 +13,10 @@ CREATE VIEW redun_robody_1 AS
          entryno,                      // r/o
          datum_status@body UPDATED,          // possibly updated (in ECMA)
          datum_event1@body UPDATED,          // possibly updated (in ECMA)
+         an_sens_obs@body,             // r/o 
+         final_obs_error@errstat  UPDATED,          // possibly updated (in ECMA)
          varno UPDATED,                // possibly updated (in ECMA)
-  FROM   timeslot_index, index, hdr, body
+  FROM   timeslot_index, index, hdr, body, errstat
   WHERE	 obstype IN ($synop, $paob)
     AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR
 (timeslot@timeslot_index == $tslot))

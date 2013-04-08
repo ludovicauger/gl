@@ -42,6 +42,7 @@ SUBROUTINE GATHEREIGMD(PFGEGVNS,PFGEDVNS,PFGEGVND,PFGEDVND,&
 !     --------------
 !      M.Hamrud  : 01-Oct-2003 CY28 Cleaning
 !      E.Sevault : 01-Sep-2006 Special O3 case pack/unpack
+!      P.Marguinaud : 07-Nov-2012 Fix unallocated array arguments
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB

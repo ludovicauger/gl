@@ -60,6 +60,7 @@ SUBROUTINE RTTOV_EC_AD( &
 !        25/10/2011  Eff. diameter from Wyser (2003) instead of McFarqhar et al. (2003) (P. Lopez)
 !                    Added option for CAPE-dependent cloud type definition.
 !        20/11/2011  Bugfix (W. Bell)
+!        07/11/2012  Nullify profiles (P.Marguinaud)
 !
 ! Code Description:
 !   Language:          Fortran 90.

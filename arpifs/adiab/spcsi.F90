@@ -56,6 +56,7 @@ SUBROUTINE SPCSI(&
 !      F. Voitus: add DDH diagnostics.
 !      T.Wilhelmsson 09-09-25: Remove LFULLM requirement for LIMPF
 !      K. Yessad (Feb 2012): tests on LL3D, LLDOSI in the caller, simplifications.
+!      P. Marguinaud (Nov 2012): Fix unallocated array arguments
 !      P. Marguinaud (Sep 2012) : Make PSPAUXG optional
 !     ------------------------------------------------------------------
 
@@ -116,12 +117,22 @@ END INTERFACE
 #include "mxptma.h"
 #include "mxture.h"
 #include "mxturs.h"
+#include "abor1.intfb.h"
 #include "sigam.intfb.h"
 #include "spcimpfsolve.intfb.h"
 #include "sitnu.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SPCSI',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
+!*       0.    TESTINGS.
+!              ---------
+
+IF (LIMPF .AND. .NOT.PRESENT(PSPAUXG)) THEN
+  CALL ABOR1(' SPCSI: If LIMPF=T, argument PSPAUXG must be present!')
+ENDIF
+
 !     ------------------------------------------------------------------
 
 !*       1.    MEMORY TRANSFER.

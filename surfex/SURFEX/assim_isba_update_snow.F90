@@ -68,7 +68,7 @@ SUBROUTINE ASSIM_ISBA_UPDATE_SNOW(YPROGRAM, KI, PSWE, PSWE_ORIG, LINITSNOW, LINC
    CFILEIN_LFI = CPREPFILE        ! input PREP file (surface fields)
 #endif
    CALL INIT_IO_SURF_n(YPROGRAM,'NATURE','SURF  ','READ ')
-   CALL READ_SURF(YPROGRAM,'WSNOW_VEG1',PSWE_ORIG,  IRESP)
+   CALL READ_SURF(YPROGRAM,'WSNOW_VEG1',ZSWE,  IRESP)
    CALL READ_SURF(YPROGRAM,'TG1',       PTS,   IRESP)
    CALL END_IO_SURF_n(YPROGRAM)
    CALL IO_BUFF_CLEAN_n
@@ -78,6 +78,11 @@ SUBROUTINE ASSIM_ISBA_UPDATE_SNOW(YPROGRAM, KI, PSWE, PSWE_ORIG, LINITSNOW, LINC
       ZSWE(:)   = 0.0
    END WHERE
 
+   ZSWE=PSWE
+   ! Set snow=0 where 1. guess = 0 and Ts>0, to avoid that the snow analysis introduce snow where it is no snow.
+   WHERE ( PSWE(:)/=XUNDEF .AND. PSWE(:)<1.0E-10 .AND. PTS(:)>XTT )
+      ZSWE(:)   = 0.0
+   END WHERE
  ENDIF
 
  ! Update snow

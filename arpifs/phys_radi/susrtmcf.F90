@@ -4,11 +4,6 @@ SUBROUTINE SUSRTMCF
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOERAD   , ONLY : NREDGSW
-USE YOESRTM  , ONLY : JPGPT, JPGSW ,&
-                    & NG16, NG17, NG18, NG19, NG20, NG21, NG22, &
-                    & NG23, NG24, NG25, NG26, NG27, NG28, NG29
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE

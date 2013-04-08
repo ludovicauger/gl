@@ -51,6 +51,7 @@ SUBROUTINE INIFGER
 !        M.Hamrud      01-Dec-2005 Generalized IO scheme
 !        E.Holm        26-Jan-2011 Use global parameter JPMXLE
 !        N.Bormann     28-Oct-2011 Add EDA spread
+!        P.Marguinaud  07-Nov-2012 Fix uninitialized variable
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -103,6 +104,7 @@ RZLATE = 0.0_JPRB
 RZA = 0.0_JPRB
 RZB = 0.0_JPRB
 ILEVS = 0
+ILEVS(:,:) = 0
 
 CALL SETUP_IOSTREAM(YL_IOSTREAM,'CIO',TRIM(CLFILE),CDMODE='r',KIOMASTER=1)
 CALL SETUP_IOREQUEST(YL_IOREQUEST,'GRIDPOINT_FIELDS',LDGRIB=.TRUE.)
@@ -112,6 +114,7 @@ CALL IO_INQUIRE(YL_IOSTREAM,YL_IOREQUEST,&
  & PA=RZA,PB=RZB,KLEVS=ILEVS)
 CALL CLOSE_IOREQUEST(YL_IOREQUEST)
 CALL CLOSE_IOSTREAM(YL_IOSTREAM)
+
 RZLON0E(:) = 0.0_JPRB
 
 
