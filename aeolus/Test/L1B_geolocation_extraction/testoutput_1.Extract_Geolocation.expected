@@ -1,8 +1,0 @@
- ============================================
- 
- Usage: 
- Extract_Geolocation \
-        <L1B filename[without extension]> \
-        <NWP metadatafilename> 
- ============================================
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] an error was reported from within subroutine: Extract_Geolocation;error while parsing commandline options

@@ -1,7 +1,0 @@
-PROBLEMATIC MODULE: ../../BUFR_file_handling/L1B_BufrUtil.F90 base: L1B_BufrUtil
-PROBLEMATIC MODULE: ../../auxiliary/DummyAuxiliaryModule.F90 base: DummyAuxiliaryModule
-==================================================
-2 illegal fortran module filenames have been detected.
-Please make sure these files have names consisting of lowercase
-letters only, since otherwise they break the IFS build system!
-==================================================

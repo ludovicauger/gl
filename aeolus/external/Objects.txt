@@ -1,3 +1,0 @@
-DEP_EXTERNAL = ../external/
-OBJECTS_EXTERNAL = \
-   $(DEP_EXTERNAL)dummy_odb2_module.o

@@ -1,2 +1,0 @@
- Usage: L1B_bufr2ee <filename[without extension]>
-xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] an error was reported from within subroutine: L1B_bufr2ee;error while parsing commandline options
