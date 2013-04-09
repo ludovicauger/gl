@@ -241,7 +241,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
    key%ttt = 105
 
    CALL soft_check_key(key,readkey,nreadkey)
-
+   gp_ind=-1
    IF (key%pos /= -1 ) THEN
      gp_ind=key%pos
    ELSE
@@ -314,6 +314,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
       IF (( i == geo%nlev ) .AND. ( printlev > 1 )) WRITE(*,*) 'Calculating w from vertical divergence'
 
       ! U
+      u_ind=-1
       key%ppp = 33
       CALL soft_check_key(key,readkey,nreadkey)
       IF (key%pos /= -1 ) THEN
@@ -321,6 +322,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
       ENDIF
 
       ! V
+      v_ind=-1
       key%ppp = 34
       CALL soft_check_key(key,readkey,nreadkey)
       IF (key%pos /= -1 ) THEN
@@ -328,6 +330,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
       ENDIF
 
       ! Vertical divergence
+      vd_ind=-1
       key%ppp = 213
       CALL soft_check_key(key,readkey,nreadkey)
       IF (key%pos /= -1 ) THEN
