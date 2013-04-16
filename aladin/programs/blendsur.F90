@@ -61,7 +61,7 @@ END INTERFACE
 #include "sudyncore.intfb.h"
 #include "updcal.intfb.h"
 
-#include "fcttim.h"
+#include "fcttim.func.h"
 
 !      -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('BLENDSUR',0,ZHOOK_HANDLE)
