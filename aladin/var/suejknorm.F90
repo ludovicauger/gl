@@ -29,15 +29,16 @@ SUBROUTINE SUEJKNORM
 !    ---------------
 !       Original :    01-Apr-2004
 !       K. Yessad (Jan 2010): remove useless variables.
+!       B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !    ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NFLEVL
+USE YOMDIMV  , ONLY : NFLEVG   ,NFLEVL
 USE YOMCT0   , ONLY : NPROC
 USE YOMLUN   , ONLY : NULOUT   ,RESERVE_LUN, FREE_LUN
-USE YOMMP    , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC
 
 USE YEMJK    , ONLY : FJKNORM2 ,FJKNORM3,NSMAXJK
 

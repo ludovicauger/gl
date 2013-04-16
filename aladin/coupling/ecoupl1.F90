@@ -31,6 +31,8 @@ SUBROUTINE ECOUPL1
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !      K. Yessad (May 2012): externalisation of coupling.
 !      K. Yessad (Sep 2012): simplify ESC2R.
+!      A.bogatchev 11-04-2013 phasing cy40, coherence with modified modules
+!                             and renamed namelists and functions
 ! ----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -39,7 +41,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : NCONF
 USE YOMCT2   , ONLY : NSTAR2
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NFLEVG   ,NGPBLKS
+USE YOMDIM   , ONLY : NGPBLKS
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMDYN   , ONLY : TSTEP
 USE YOMINI   , ONLY : LBIAS
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC

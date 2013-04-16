@@ -12,7 +12,6 @@ SUBROUTINE WRSPECA(KUNIT)
 
 !        Explicit arguments :
 !        --------------------
-!        NTRJSH : file logical unit number
 !        SPVOR etc. - spectral fields
 
 !        Implicit arguments :
@@ -25,15 +24,7 @@ SUBROUTINE WRSPECA(KUNIT)
 
 !     Externals.
 !     ----------
-
-!        ABOR1
-!        FANOUV
-!        FAIRNO
-!        FAISAN
-!        FACOND
-!        SPREORD
-!        DIWRSPE0
-!        SUMPIOH
+!        see below
 
 !     Reference.
 !     ----------
@@ -74,15 +65,12 @@ SUBROUTINE WRSPECA(KUNIT)
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMLUN   , ONLY : NTRJSH
 USE YOMDIM   , ONLY : NSPEC2G, NSPEC2
 USE YOMCT0   , ONLY : NPRTRV, NPRTRW, LWRSPECA_GP, NPROC
-USE YOMMP0   , ONLY : MYPROC, MYSETV, MYSETW, NSTROUT
+USE YOMMP0   , ONLY : MYSETV, MYSETW, NSTROUT
 USE YOMMP    , ONLY : NPOSSP
-USE YOMAFN   , ONLY : TFP_FIS
 USE YOMTAG, ONLY : MTAG_MFIO_WRSPECA
 USE IOSPECA_MOD, ONLY : IOSPECA_SELECTD, &
-                      & IOSPECA_SELECTD,    &
                       & IOSPECA_SELECTF,    &
                       & IOSPECA_START,      &
                       & IOSPECA_COUNT,      &
@@ -117,23 +105,13 @@ USE MFIOOPTS_MOD, ONLY : MFIOOPTS,         &
 USE FADUP_MOD, ONLY : FA_BY_TID
 USE OML_MOD, ONLY : OML_MY_THREAD
 
+!      -----------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM), INTENT(IN) :: KUNIT ! logical unit for file
 
-#include "wrgathflnm.intfb.h"
-#include "sumpioh.intfb.h"
-#include "io_serv_handlef.intfb.h"
-#include "io_serv_alloc_buf.intfb.h"
-#include "io_serv_hdr1_init.intfb.h"
-#include "io_serv_log.intfb.h"
-#include "io_serv_sumpioh.intfb.h"
-#include "io_serv_make_chunks.intfb.h"
-#include "wrspeca_compress.intfb.h"
-#include "wrspeca_compress_mt.intfb.h"
-#include "set2pe.intfb.h"
-#include "wrspeca_gp.intfb.h"
-#include "wrspeca_map.intfb.h"
+!      -----------------------------------------------------------
 
 !     ISTROUT: maximum number of I/O procs on a V-set
 !     IFLDSPG: total number of fields to read
@@ -182,7 +160,23 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------
 
+#include "wrgathflnm.intfb.h"
+#include "sumpioh.intfb.h"
+#include "io_serv_handlef.intfb.h"
+#include "io_serv_alloc_buf.intfb.h"
+#include "io_serv_hdr1_init.intfb.h"
+#include "io_serv_log.intfb.h"
+#include "io_serv_sumpioh.intfb.h"
+#include "io_serv_make_chunks.intfb.h"
+#include "wrspeca_compress.intfb.h"
+#include "wrspeca_compress_mt.intfb.h"
+#include "set2pe.intfb.h"
+#include "wrspeca_gp.intfb.h"
+#include "wrspeca_map.intfb.h"
+
+!      -----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('WRSPECA',0,ZHOOK_HANDLE)
+!      -----------------------------------------------------------
 
 IF (LWRSPECA_GP) THEN
   CALL WRSPECA_GP (KUNIT)
@@ -456,8 +450,7 @@ IF (YLOPTS%LUSE_IO_SERV) THEN
   IF (IO_SERV_C001%LDBUG) CALL IO_SERV_LOG (IO_SERV_C001, 'wrspeca', 2_JPIM)
 ENDIF
 
+!      -----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('WRSPECA',1,ZHOOK_HANDLE)
-
 END SUBROUTINE WRSPECA
-
 

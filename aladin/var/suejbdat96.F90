@@ -43,15 +43,17 @@ SUBROUTINE SUEJBDAT96(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVD,&
 !     04-10-07  C.Soci: CY29 cleaning
 !     09-sep_2008 B Chapnik introduces case where B stats truncature in file are =/= from working trunc. 
 !     T. Montmerle: May 2011      oopsimization
+!     B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !    ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
+USE YOMDIM   , ONLY : NSMAX
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMCT0   , ONLY : NPROC
 USE YOMLUN   , ONLY : NULOUT   ,RESERVE_LUN, FREE_LUN
-USE YOMMP    , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC
 USE YOMJG    , ONLY : JB_STRUCT  ! LCORCOSU ,NJBVERB, NSMAX_JB, NMSMAX_JB
 
 !    ------------------------------------------------------------------

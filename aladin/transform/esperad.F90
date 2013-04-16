@@ -43,6 +43,7 @@ SUBROUTINE ESPERAD(KFLSUR,KFIELD,PSPEC,PREEL)
 !      C. Fischer 01-03-20 recoded routine w/r to the TA24 transform package
 !                          (hopefully not a poisoned gift for Dominik)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      A.Bogatchev 15-04-2-2013 MYSETV => YOMMP0
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -51,7 +52,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NSPEC2 
 USE YOMCT0   , ONLY : NPRTRV
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMMP    , ONLY : MYSETV
+USE YOMMP0   , ONLY : MYSETV
 
 !     ------------------------------------------------------------------
 

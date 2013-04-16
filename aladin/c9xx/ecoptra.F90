@@ -41,6 +41,8 @@ SUBROUTINE ECOPTRA(CDCONF)
 !      C. Fischer   : 03-09-30 Phase to CY27 and correct wrong phasing
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      A. Bogatchev : 06-02-20 SP7A1 now in YOMSPJB
+!      A. Bogatchev : 13-04-11 phasing cy40, coherence with mofifed modules
+!                              and renamed namelists and functions
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -48,7 +50,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NSTART   
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMSP    , ONLY : SPA1 
 USE YOMSPJB  , ONLY : SP7A1
 USE YOMSPT7  , ONLY : SPA1T7

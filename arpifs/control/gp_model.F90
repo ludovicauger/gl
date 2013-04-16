@@ -494,7 +494,7 @@ IF (.NOT.LR2D) THEN
     !FIELDS: ZSLBUF1 contains PB1 fields to be interpolated (input)
     !FIELDS: ZSLBUF2 contains PB2 fields (input and output)
 
-    CALL CALL_SL(CDCONF(4:4),GFL,YRSL,&
+    CALL CALL_SL(GFL,YRSL,&
      & IVSEPC,IVSEPL,ZSLBUF1,ZSLBUF2,GMVT1,GMVT1S,GFLT1,GFLPC,&
      & IL0,ZLSCAW,ZPBUP9,ZPBVP9,ZPBTP9,ZPBGFLP9)
 

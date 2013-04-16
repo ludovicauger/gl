@@ -20,6 +20,8 @@ SUBROUTINE SUEQLIMSAT
 !     A.Bogatchev 15-10-2010  : Fixes + cleaning
 !     T. Montmerle (May 2011) : oopsimization
 !     A.Bogatchev 2-09-2012  : Fixed bug
+!     A.Bogatchev 11-04-2013:phasing cy40, coherence with modified modules
+!                            and renamed namelists and functions
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -30,8 +32,10 @@ USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
  & RALPD    ,RBETD    ,RGAMD  
-USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSPEC2   ,NPROMA
-USE YOMGEM   , ONLY : YRVAB    ,NGPTOT
+USE YOMDIM   , ONLY : NSPEC2   ,NPROMA
+USE YOMDIMV  , ONLY : NFLEVG,   NFLEVL
+USE YOMGEM   , ONLY : NGPTOT
+USE YOMVERT  , ONLY : YRVAB
 USE YOMPHY   , ONLY : LNEIGE
 USE YOMCT0   , ONLY : LSPRT    ,LELAM
 USE YOMSP    , ONLY : SPT      ,SPQ      ,SPSP
@@ -65,7 +69,7 @@ LOGICAL :: LLCOR,  LLSPRT
 #include "gpnorm3.intfb.h"
 #include "especrt.intfb.h"
 
-#include "fcttrm.h"
+#include "fcttrm.func.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEQLIMSAT',0,ZHOOK_HANDLE)

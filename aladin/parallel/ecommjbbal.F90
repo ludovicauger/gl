@@ -22,13 +22,14 @@ SUBROUTINE ECOMMJBBAL(KLEV,KSMAX,KSPEC2,PFACT,PSDIV,PSTPS,PSHUM)
 !        C. Fischer01-03-16 new mpl message passing
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Bogatchev   29-Sep-2010 phaising CY37
+!        B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMMP    , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC
 USE YOMTAG   , ONLY : MTAGFCE
 USE MPL_MODULE, ONLY: MPL_BROADCAST
 

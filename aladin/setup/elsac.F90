@@ -32,6 +32,8 @@ SUBROUTINE ELSAC
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !      K. Yessad (Oct 2011): in-line former ELSIN + cleanings.
+!      A. Bogatchev 11-04-2014 phasing cy40, coherence with modidied modules
+!                              and renamed namelists and functions
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -44,11 +46,13 @@ USE ELBC0A_MOD,ONLY : LQCPL    ,LEREADINI
 USE ELBC0B_MOD,ONLY : LECOBI
 USE ELBC3_MOD, ONLY : LESWLS   ,NDD01
 USE YEMCT0   , ONLY : LSMIXBC, ERESBC, VEXPLSMIX
-USE YOMDIM   , ONLY : NFLSUR, NSPEC2, NS3D, NS2D, NFLEVL, NSMAX, NMSMAX
+USE YOMDIM   , ONLY : NSPEC2, NSMAX, NMSMAX
+USE YOMDIMV  , ONLY : NFLSUR, NFLEVL
+USE YOMDIMF  , ONLY : NS3D, NS2D
 USE YOMMP    , ONLY : NPSP
 USE YOMSP    , ONLY : SPA3, SPA2, SPA1
-USE YOMGEM   , ONLY : YRVETA
-USE YOMLAP   , ONLY : NVALUE
+USE YOMVERT  , ONLY : YRVETA
+USE YOMLAP   , ONLY : YRLAP
 USE YEMLAP   , ONLY : YRLEP
 USE YEMGEO   , ONLY : EDELX, EDELY
 USE YOMSP_PTRS, ONLY : MSPTR_SP
@@ -188,7 +192,7 @@ IF( LSMIXBC ) THEN
     WRITE(NULOUT,*) JLEV, ZWVER
     DO ISP=1,NSPEC2
       IM = YRLEP%MVALUE(ISP)
-      IN = NVALUE(ISP)
+      IN = YRLAP%NVALUE(ISP)
       ZWWRK = SQRT( (REAL(IN,JPRB)/REAL(NSMAX,JPRB))**2 + &
        &            (REAL(IM,JPRB)/REAL(NMSMAX,JPRB))**2 )
       IKSTAR = NINT(REAL(INMAX,JPRB)*ZWWRK)
@@ -216,7 +220,7 @@ IF( LSMIXBC ) THEN
   IF( LLMIXPS ) THEN
     DO ISP=1,NSPEC2
       IM = YRLEP%MVALUE(ISP)
-      IN = NVALUE(ISP)
+      IN = YRLAP%NVALUE(ISP)
       ZWWRK = SQRT( (REAL(IN,JPRB)/REAL(NSMAX,JPRB))**2 + &
        &            (REAL(IM,JPRB)/REAL(NMSMAX,JPRB))**2 )
       IKSTAR = NINT(REAL(INMAX,JPRB)*ZWWRK)

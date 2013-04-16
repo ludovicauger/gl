@@ -32,13 +32,16 @@ SUBROUTINE ETRANSDIR_MDLAD(CDCONF)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        O.Spaniel     Oct-2004 phasing for AL29
 !        K. Yessad (Aug 2009): cleaning
+!        B. Bochenek 15-04-2013 - Phasing cy40, coherence with modified modules
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFTHER ,NSPEC2 , NPROMA
-USE YOMMP    , ONLY : NBSETLEV,NBSETSP,MYSETV
+USE YOMDIM   , ONLY : NSPEC2 , NPROMA
+USE YOMDIMF  , ONLY : NFTHER
+USE YOMMP    , ONLY : NBSETLEV,NBSETSP
+USE YOMMP0   , ONLY : MYSETV
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPHV     ,SPSP,  SPGFL,SPA3,SPUB      ,SPVB
 USE YOMGFL   , ONLY : GFLT1
 USE YOM_YGFL , ONLY : YGFL

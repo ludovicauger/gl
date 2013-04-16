@@ -38,18 +38,21 @@ SUBROUTINE SUEJBCOR(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVD,PCOVQ,KLEV,KNUMB)
 !      A.Trojakova  22-Jun-2006 phasing CY31T1
 !      K.Yessad : Nov 2006  Check that the matrix entering EIGENMD is positive definite.
 !      T. Montmerle: May 2011      oopsimization
+!      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!                               and renamed function
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NDLON     ,NFLEVG   ,NSMAX    ,NMSMAX  ,NSPEC2
+USE YOMDIM   , ONLY : NDLON    ,NSMAX    ,NMSMAX  ,NSPEC2
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMJG    , ONLY : JB_STRUCT ! FGSCNM3D, FGSCNM2D, JB_STRUCT%SPJB_VARS_INFO, N_SPJB_VARS
 USE YOMGRIB  , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBLNSP
 USE YEMGEO   , ONLY : EDELX
 USE YEMLAP   , ONLY : YRLEP
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMLUN   , ONLY : NULOUT   ,RESERVE_LUN, FREE_LUN   ,NULERR
-USE YOMMP    , ONLY : MYPROC   ,MYSETW
+USE YOMMP0   , ONLY : MYPROC   ,MYSETW
 USE YEMMP    , ONLY : NUEMP    ,NEPROCN
 USE YOMCST   , ONLY : RPI 
 
@@ -103,7 +106,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -----------------------------------------------------------------
 
-#include "fkstar.h"
+#include "fkstar.func.h"
 #include "abor1.intfb.h"
 #include "efill_isotropic.intfb.h"
 #include "egathereigmd.intfb.h"

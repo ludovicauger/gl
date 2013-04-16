@@ -52,13 +52,17 @@ SUBROUTINE ELSWA3
 !      Modified 07-07-04 : R. Radu : optional spectral coupling
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !      K. Yessad (May 2012): externalisation of coupling.
+!      A.bogatchev 11-04-2013 phasing cy40, coherence with modified modules
+!                            and renamed namelists and functions
 !     ------------------------------------------------------------------ 
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NFLEVG   ,NGPBLKS  ,NSPEC2   ,NS3D     ,NFD2D    ,NFLEVL
+USE YOMDIM   , ONLY : NGPBLKS  ,NSPEC2 
+USE YOMDIMF  , ONLY : NS3D     ,NFD2D
+USE YOMDIMV  , ONLY : NFLEVG   ,NFLEVL
 USE YOMCT0   , ONLY : NCONF
 USE YOMDYN   , ONLY : NRUBC
 USE YOMSP    , ONLY : SPA3     ,SPA2

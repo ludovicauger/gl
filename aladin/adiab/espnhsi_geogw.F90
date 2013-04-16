@@ -63,20 +63,24 @@ SUBROUTINE ESPNHSI_GEOGW(&
 !       Original: Dec 2007 
 !       I. Santos, I. Martinez: (Mar 2010). Variable map factor for RTM.
 !       K. Yessad (Feb 2012): tests on CDCONF and LL3D in the caller, simplifications.
+!       A. Bogatchev 11-04-2013 phsing cy40, coherence with modified modules
+!                               and renamed namelists and functions
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF  
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
+USE YOMMP    , ONLY : NPTRSV   ,NPTRSVF  
+USE YOMMP0   , ONLY : MYSETV
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIM   , ONLY : NSMAX
 USE YEMDIM   , ONLY : NISNAX
 USE YOMCST   , ONLY : RD       ,RG       ,RCVD     ,RCPD
 USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIFACI   ,&
  & SIVP     ,SIHEG    ,SIHEG2   ,SITR     ,SITRA    ,&
  & TDT      ,RBTS2    ,LIMPF
 USE YEMDYN   , ONLY : LESIDG
-USE YOMLAP   , ONLY : NVALUE   ,NSE0L 
+USE YOMLAP   , ONLY : YRLAP
 USE YEMLAP   , ONLY : YRLEP
 USE YOMGEM   , ONLY : RSTRET
 USE YOMCVER  , ONLY : LVFE_DBCS,LVFE_DBCT,LVFE_DERIB
@@ -227,7 +231,7 @@ CALL SIVDERI(ISPCOL,0,LDVDERIB=LVFE_DERIB,LDBCS=LVFE_DBCS,LDBCT=LVFE_DBCT, &
 DO JLEV=1,NFLEVG
 !cdir nodep
   DO JSP=KSTA,KEND
-    IN=NVALUE(JSP+IOFF)
+    IN=YRLAP%NVALUE(JSP+IOFF)
     IM=YRLEP%MVALUE(JSP+IOFF)
     ISP=YRLEP%NPME(IM)+IN
     ZD_STST(JLEV,JSP)=ZZSPDIVG(JLEV,JSP)-ZBDT*YRLEP%RLEPDIM(ISP)* &
@@ -264,7 +268,7 @@ IF (LESIDG) THEN
   IF (KM > 0) THEN
     DO JLEV=1,NFLEVG
       DO JSP=KSTA,KEND
-        IN=NVALUE(JSP+IOFF)
+        IN=YRLAP%NVALUE(JSP+IOFF)
         IM=YRLEP%MVALUE(JSP+IOFF)
         ISP=YRLEP%NPME(IM)+IN
         ZSDIV(JLEV,JSP)=YRLEP%RLEPINM(ISP)*ZD_STST(JLEV,JSP)&
@@ -274,7 +278,7 @@ IF (LESIDG) THEN
   ELSE
     DO JLEV=1,NFLEVG
       DO JSP=KSTA,KEND
-        IN=NVALUE(JSP+IOFF)
+        IN=YRLAP%NVALUE(JSP+IOFF)
         IM=YRLEP%MVALUE(JSP+IOFF)
         ISP=YRLEP%NPME(IM)+IN
         ZSDIV(JLEV,JSP)=ZD_STST(JLEV,JSP)&
@@ -293,7 +297,7 @@ ELSE
   DO JLEV=1,NFLEVG
 !cdir nodep
     DO JSP=KSTA,KEND
-      IN=NVALUE(JSP+IOFF)
+      IN=YRLAP%NVALUE(JSP+IOFF)
       IM=YRLEP%MVALUE(JSP+IOFF)
       ISP=YRLEP%NPME(IM)+IN
       ZSDIV(JLEV,JSP)=ZD_STST(JLEV,JSP)-ZBDT*YRLEP%RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
@@ -316,7 +320,7 @@ IF (LESIDG) THEN
   ! - km such as "n always >0": call to MXTURS, result in zspdivpl
   ! - km such as "n can be 0": two calls to MXTURE, result in zspdivpl
   ! - memory transfer zspdivpl -> zspdivp
-  IS0=NSE0L(KMLOC)
+  IS0=YRLAP%NSE0L(KMLOC)
   IS02=0
   IF (KM == 0) THEN
     II = 2
@@ -367,7 +371,7 @@ ELSE
     DO JLEV=1,NFLEVG
 !cdir nodep
       DO JSP=KSTA,KEND
-        IN=NVALUE(JSP+IOFF)
+        IN=YRLAP%NVALUE(JSP+IOFF)
         IM=YRLEP%MVALUE(JSP+IOFF)
         ISP=YRLEP%NPME(IM)+IN
         ZSPDIVP(JLEV,JSP)=ZSDIVP(JLEV,JSP)&

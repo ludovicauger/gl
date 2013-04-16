@@ -43,6 +43,8 @@ SUBROUTINE NEGFIXER(KL0,PB1,YDSL,PGMVS,PGMVT1S,PGFL,PGFLT1)
 
 ! Modifications
 ! -------------
+!  K. Yessad (Apr 2013): replace GPPREH by GPHPRE.
+! ---------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
@@ -60,9 +62,10 @@ USE EINT_MOD , ONLY : SL_STRUCT
 USE PTRSLB1  , ONLY : MSLB1GFL9
 USE MPL_MODULE,ONLY : MPL_ALLREDUCE
 
+! ---------------------------------------------------------------------------
+
 IMPLICIT NONE
 
-! Arguments
 INTEGER(KIND=JPIM),INTENT(IN) :: KL0(NPROMA,NFLEVG,0:3,NGPBLKS)
 TYPE(SL_STRUCT)   ,INTENT(IN) :: YDSL
 REAL(KIND=JPRB)   ,INTENT(IN) :: PB1(YDSL%NASLB1,NFLDSLB1)
@@ -71,7 +74,8 @@ REAL(KIND=JPRB)   ,INTENT(IN) :: PGMVT1S(NPROMA,YT1%NDIMS,NGPBLKS)
 REAL(KIND=JPRB)   ,INTENT(IN) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM,NGPBLKS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1,NGPBLKS)
 
-! Local variables
+! ---------------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IST, IEND, JLEV, JGFL
 INTEGER(KIND=JPIM) :: IBL,JKGLO,JROF,JFIX
 INTEGER(KIND=JPIM) :: INEGTOT(NNEGAFIX), IPOSTOT(NNEGAFIX)
@@ -87,6 +91,8 @@ REAL(KIND=JPRB)    :: ZDM1,ZDM2,ZFLD,ZDMRatio1,ZDMRatio2,ZneRatio,ZGFLMIN,ZMFIXE
 REAL(KIND=JPRB)    :: ZTOTMASS(3,3*NNEGAFIX),ZTOTNEG(3,NNEGAFIX),ZSTORENEG(NNEGAFIX)
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
+! ---------------------------------------------------------------------------
+
   INTERFACE
 #include "dist_grid.h"
 #include "gath_grid.h"
@@ -95,10 +101,12 @@ REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 #include "gpnorm1.intfb.h"
 #include "gppwc.intfb.h"
 #include "gppwcvfe.intfb.h"
-#include "gppreh.intfb.h"
+#include "gphpre.intfb.h"
 #include "laminmaxint.intfb.h"
 
+! ---------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('NEGFIXER',0,ZHOOK_HANDLE)
+! ---------------------------------------------------------------------------
 
 ! Initializations
 ZMFIXEPS=2.0_JPRB*EPSILON(1.0_JPRB)
@@ -176,12 +184,8 @@ ELSE
       ZSPT1(JROF)=PGMVT1S(JROF,YT1%MSP,IBL)
       ZPRE1(JROF,NFLEVG) = EXP(ZSPT1(JROF))
     ENDDO
-  ! ky: call to GPPREH with ZPRE0 must be replaced by:
-  ! CALL GPHPRE(NPROMA,NFLEVG,IST,IEND,YRVAB,ZPRE0) 
-    CALL GPPREH(NPROMA,IST,IEND,NFLEVG, YRVAB%VAH,YRVAB%VBH,ZPRE0)
-  ! ky: call to GPPREH with ZPRE1 must be replaced by:
-  ! CALL GPHPRE(NPROMA,NFLEVG,IST,IEND,YRVAB,ZPRE1)
-    CALL GPPREH(NPROMA,IST,IEND,NFLEVG, YRVAB%VAH,YRVAB%VBH,ZPRE1)
+    CALL GPHPRE(NPROMA,NFLEVG,IST,IEND,YRVAB,ZPRE0) 
+    CALL GPHPRE(NPROMA,NFLEVG,IST,IEND,YRVAB,ZPRE1)
     DO JLEV=0,NFLEVG
       DO JROF=IST,IEND
         ZPRES0(JROF,JLEV,IBL) = ZPRE0(JROF,JLEV)
@@ -301,6 +305,6 @@ ELSE
   
 ENDIF
 
+! ---------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('NEGFIXER',1,ZHOOK_HANDLE)
-
 END SUBROUTINE NEGFIXER

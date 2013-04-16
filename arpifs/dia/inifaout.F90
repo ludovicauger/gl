@@ -41,16 +41,15 @@ SUBROUTINE INIFAOUT(CDCONF,CDINC4,KUNIT,LDISIOPROC,LDISWRPROC)
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NTRJSH, NSCRTCH
-USE YOMMP0   , ONLY : MYPROC, NSTROUT, NDISTIO, MYSETW
 USE YOMOPH   , ONLY : CNMCA    ,VALHIO, VBHIO
 USE YOMDIM   , ONLY : NSMAX    ,NDGLG    ,NDLON   ,NDGSAG   ,NDGENG
 USE YOMCT0   , ONLY : LELAM    ,NQUAD  
-USE YOMDIMV  , ONLY : NFLEVG, NIOLEVG
-USE YOMDIMF  , ONLY : NS3D, NS2D
+USE YOMDIMV  , ONLY : NIOLEVG
 USE YOMGEM   , ONLY : NLOENG, NMENG, NSTTYP, NHTYP, RMUCEN, RLOCEN, RSTRET
 USE YOMVERT  , ONLY : YRVAB
 USE YOMCST   , ONLY : RDAY
-USE SURFACE_FIELDS_MIX , ONLY : NPROGSURF
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -59,6 +58,8 @@ CHARACTER(LEN=4),  INTENT(OUT), OPTIONAL :: CDINC4
 INTEGER(KIND=JPIM),INTENT(OUT), OPTIONAL :: KUNIT
 LOGICAL,           INTENT(OUT), OPTIONAL :: LDISIOPROC
 LOGICAL,           INTENT(OUT), OPTIONAL :: LDISWRPROC
+
+!     ------------------------------------------------------------------
 
 CHARACTER(LEN=214) :: CLFCFIC
 CHARACTER(LEN=220) :: CLFIC
@@ -75,6 +76,8 @@ LOGICAL :: LLISWRPROC   ! Proc will write data
 REAL(KIND=JPRB) :: ZEPS, ZFTIME, ZMTIME, ZGEMU(NDGSAG:NDGENG)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 INTERFACE
 #include "chien.h"
 END INTERFACE
@@ -84,7 +87,9 @@ END INTERFACE
 
 #include "fcttim.func.h"
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('INIFAOUT',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 IF (PRESENT (CDINC4)) CDINC4=''
 

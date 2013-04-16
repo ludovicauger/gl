@@ -41,12 +41,15 @@ SUBROUTINE ECOSJR
 !      03-04-08 : C. Fischer phase with cy26
 !      V. Guidard    01-Apr-2004 bugfix on FUVB
 !      K. Yessad (jul 2011): report COSJR bugfix introduced in CY37R3.
+!      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NFLEVL   ,NF3D     ,NFD2D    ,NSPEC2   ,NUMP
+USE YOMDIM   , ONLY : NSPEC2   ,NUMP
+USE YOMDIMF  , ONLY : NF3D     ,NFD2D
+USE YOMDIMV  , ONLY : NFLEVG  ,NFLEVL
 USE YOMDYN   , ONLY : SIDELP   ,SITR     ,SIRPRG   ,SIRPRN
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT3   , ONLY : NSTEP
@@ -55,7 +58,7 @@ USE YOMCST   , ONLY : RCPD     ,RLVTT
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP     ,SPUB, SPVB
 USE YOMSP5   , ONLY : SP5VOR   ,SP5DIV   ,SP5T     ,SP5Q     ,SP5SP    ,SP5UB, SP5VB
 USE YOMSPJB , ONLY : SP7VOR   ,SP7DIV   ,SP7T     ,SP7Q  , SP7SP, SP7UB, SP7VB
-USE YOMLAP   , ONLY : MYMS
+USE YOMLAP   , ONLY : YRLAP 
 USE YEMLAP   , ONLY : YRLEP
 USE YOMVAR   , ONLY : NSIM4D   ,NDIAG
 USE YOMLCZ   , ONLY : LOCNORM  ,COENEWQTERM
@@ -127,7 +130,7 @@ IF(LOCNORM) THEN
 ENDIF
 
 DO JMLOC=1,NUMP
-  IM=MYMS(JMLOC)
+  IM=YRLAP%MYMS(JMLOC)
   DO JN=0,YRLEP%NCPL4M(IM)-1
     ISP=YRLEP%NESM0(IM)+JN
     IMN=YRLEP%NPME(IM)+JN/4

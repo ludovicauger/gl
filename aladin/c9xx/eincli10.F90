@@ -45,6 +45,8 @@ SUBROUTINE EINCLI10
 !      D. Giard   05-04-07 no packing for roughness lengths, new EBICLI
 !     JD. Gril    05-05-12 : add LMRT=true => NROTEQ/ZSINLA(1) = -2
 !     JD. Gril    06-02-01 : Test for LMRT=.T. and NCADFORM=0 => abort
+!      A. Bogatchev 13-04-11 phasing cy40, coherence with modified modules
+!                            and renamed modules and functions
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -52,10 +54,11 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGUNG   ,NDGUXG   ,&
- & NDLON    ,NDLUNG   ,NDLUXG   ,NFLEVG   ,NSMAX    ,&
+ & NDLON    ,NDLUNG   ,NDLUXG  ,NSMAX    ,&
  & NMSMAX   ,NSEFRE   ,NSPEC2G
+USE YOMDIMV  , ONLY : NFLEVG
 USE YEMDIM   , ONLY : NBZONG   ,NBZONL
-USE YOMGEM   , ONLY : YRVAB
+USE YOMVERT  , ONLY : YRVAB
 USE YEMGEO   , ONLY : ERPK     ,LMRT     ,&
  & ELONC    ,ELATC    ,ELON1    ,ELAT1    ,ELON2    ,&
  & ELAT2    ,ELON0    ,ELAT0    ,EDELX    ,EDELY    ,&
@@ -117,7 +120,7 @@ LOGICAL :: LLCOSP, LLIMST, LLIMP, LLKEEP, LLSST, LLOPN
 #include "einter2.intfb.h"
 !#include "einter8.intfb.h"
 
-#include "fcttim.h"
+#include "fcttim.func.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EINCLI10',0,ZHOOK_HANDLE)

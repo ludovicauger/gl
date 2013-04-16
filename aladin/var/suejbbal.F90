@@ -34,18 +34,20 @@ SUBROUTINE SUEJBBAL(CDJBTYPE)
 !      K. Yessad (Aug 2009): cleaning
 !      A. Bogatchev (Sep 2010) : cleaning KPRT
 !      T. Montmerle (May 2011) : oopsimization
+!      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   ,ONLY : NFLEVG   ,NSMAX  ,NMSMAX ,NUMP   ,NSPEC2G
+USE YOMDIM   ,ONLY : NSMAX  ,NMSMAX ,NUMP   ,NSPEC2G
+USE YOMDIMV  ,ONLY : NFLEVG
 USE YOMCT0   ,ONLY : NPROC
 USE YOMJG    ,ONLY : JB_STRUCT ! STPS, SDIV, SHUM, BFACT
                                ! LJBBALBETA, NSMAX_JB, NMSMAX_JB
 USE YOMLUN   ,ONLY : NULOUT   ,RESERVE_LUN, FREE_LUN
-USE YOMLAP   ,ONLY : MYMS
-USE YOMMP    ,ONLY : MYPROC
+USE YOMLAP   ,ONLY : YRLAP 
+USE YOMMP0   ,ONLY : MYPROC
 USE YEMLAP   ,ONLY : YRLEP
 
 !     ------------------------------------------------------------------
@@ -344,7 +346,7 @@ ICONT2=ICONT2+ISTOP2
 ENDDO
 
 DO JMLOC = 1, NUMP
-  IM=MYMS(JMLOC)
+  IM=YRLAP%MYMS(JMLOC)
   DO JN = 0, YRLEP%NCPL4M(IM)-1
     INMLOC = YRLEP%NESM0(IM)+JN
     INMG = YRLEP%NESM0G(IM)+JN

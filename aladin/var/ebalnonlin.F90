@@ -33,6 +33,8 @@ SUBROUTINE EBALNONLIN (PVOR,PZZP)
 !        G. Faure     25-sep-2008 optional scale-dependent relaxation of balance, 
 !        and removal of (small, but irrelevant for plane geometry) curvature terms 
 !        T. Montmerle (May 2011) : oopsimization
+!        B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!                               and renamed function
 !------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -46,7 +48,7 @@ USE YOMMP    , ONLY : NBSETLEV
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMGC    , ONLY : YRGSGEOM
 USE YOMCST   , ONLY : RPI
-USE YOMLAP   , ONLY : MYMS
+USE YOMLAP   , ONLY : YRLAP
 USE YOMJG    , ONLY : JB_STRUCT  ! ELC, LJB_NONLINEAR_BALANCE_RELAX
 
 !------------------------------------------------------------------
@@ -151,7 +153,7 @@ CALL EDIR_TRANS(PGP=ZGP2, PSPVOR=ZVORL, PSPDIV=ZDIVL, &
 !      5. Invert Laplacian to solve: del_squared (phi) = div(RHS)
 
 DO JMLOC=1,NUMP
-  IM=MYMS(JMLOC)
+  IM=YRLAP%MYMS(JMLOC)
   DO JN=0,YRLEP%NCPL4M(IM)-1
     INM=YRLEP%NESM0(IM)+JN
     DO JLEV=1,NFLEVL
@@ -172,7 +174,7 @@ IKSTAR_ELC=INT(ELY/JB_STRUCT%CONFIG%ELC+0.49)
 ! is inspired by the spectral filter used in fltbgerr.F90
 
 DO JMLOC=1,NUMP
-  IM=MYMS(JMLOC)
+  IM=YRLAP%MYMS(JMLOC)
   DO JN=0,YRLEP%NCPL4M(IM)-1
     INM=YRLEP%NESM0(IM)+JN
     IN=JN/4

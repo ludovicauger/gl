@@ -1,4 +1,3 @@
-#define WITH_NEMO
 SUBROUTINE GETNEMO(KSTEP)
 !
 !**** *GETNEMO*  - Retrieve SST, ICE ETC FROM NEMO.

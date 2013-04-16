@@ -36,6 +36,8 @@ SUBROUTINE EBALNONLINAD (PVOR,PVOR7,PZZP)
 !        T. Montmerle (May 2011) : oopsimization
 !        M. Plu     29-feb-2012 relaxation is applied on vorticity, and a
 !	 threshold on background vorticity is introduced (optional)
+!        B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!                               and renamed function
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -50,7 +52,7 @@ USE YOMMP    , ONLY : NBSETLEV
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMGC    , ONLY : YRGSGEOM
 USE YOMCST   , ONLY : RPI
-USE YOMLAP   , ONLY : MYMS
+USE YOMLAP   , ONLY : YRLAP 
 USE YOMJG    , ONLY : JB_STRUCT  ! ELC, THRVORTNL, LJB_NONLINEAR_BALANCE_RELAX
                         !LJB_NONLINEAR_BALANCE_THR, THRVORTNL
 
@@ -130,7 +132,7 @@ IF (JB_STRUCT%CONFIG%LJB_NONLINEAR_BALANCE_RELAX) THEN
  ! Note that the shape of the spectral relaxation function
  ! is inspired by the spectral filter used in fltbgerr.F90
  DO JMLOC=1,NUMP
-  IM=MYMS(JMLOC)
+  IM=YRLAP%MYMS(JMLOC)
   DO JN=0,YRLEP%NCPL4M(IM)-1
     INM=YRLEP%NESM0(IM)+JN
     IN=JN/4
@@ -200,7 +202,7 @@ ENDDO
 !      5. Invert Laplacian to solve: del_squared (phi) = div(RHS)
 
 DO JMLOC=1,NUMP
-  IM=MYMS(JMLOC)
+  IM=YRLAP%MYMS(JMLOC)
   DO JN=0,YRLEP%NCPL4M(IM)-1
     INM=YRLEP%NESM0(IM)+JN
     DO JLEV=1,NFLEVL
@@ -311,7 +313,7 @@ CALL EINV_TRANSAD (PSPVOR=ZVORREL, PSPDIV=ZDIVL, LDUVDER=.TRUE., &
 IF (JB_STRUCT%CONFIG%LJB_NONLINEAR_BALANCE_RELAX) THEN
  IKSTAR_ELC=INT(ELY/JB_STRUCT%CONFIG%ELC+0.49)
  DO JMLOC=1,NUMP
-   IM=MYMS(JMLOC)
+   IM=YRLAP%MYMS(JMLOC)
    DO JN=0,YRLEP%NCPL4M(IM)-1
     INM=YRLEP%NESM0(IM)+JN
     IN=JN/4

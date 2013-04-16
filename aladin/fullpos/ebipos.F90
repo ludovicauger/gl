@@ -39,13 +39,15 @@ SUBROUTINE EBIPOS
 !         P.Marguinaud  : 04-06-2012 : Fix indices in arrays passed to DIWRGRID_RECV;
 !                         practically speaking, the only expected impact should be 
 !                         on humidity convergence
+!         A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules
+!                                and renamed namelists and functions
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NPROC
-USE YOMMP    , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC
 USE YOMDIM   , ONLY : NPROMA   ,NDLUXG   ,NDGUXG   ,NDLON   ,NDGLG
 USE YOMFPDIM , ONLY : NFPGT1
 USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN

@@ -38,6 +38,7 @@ SUBROUTINE SUELDYNB
 !        F. Vana  : Feb 2005 - split of LSLHD key
 !        F. Vana 08-Jun-2006 : Two new arrays for SLHD
 !        I. Santos, I. Martinez : Mar 2010 - New arrays for RTM variable map factor
+!        B. Bochenek 15-04-2013 - Phasing cy40, coherence with modified modules
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -45,7 +46,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LNHDYN
-USE YOMDIM   , ONLY : NFLEVG   ,NSPEC    ,NSMAX
+USE YOMDIM   , ONLY : NSPEC    ,NSMAX
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_SVD
 USE YEMDIM   , ONLY : NSECPLG
 USE YEMDYN   , ONLY : RDIVORE  ,RDIDIVE  ,RDITE    ,&

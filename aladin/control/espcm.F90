@@ -60,6 +60,8 @@ SUBROUTINE ESPCM(CDCONF,LDESPCL,KCPLSPEC2,KCPLSPEC2V)
 !        K. Yessad (Feb 2012): simplifications for tests and CDCONF.
 !        K. Yessad (May 2012): externalisation of coupling.
 !        R. El Khatib 18-Jul-2012 Fullpos move away
+!        A. Bogatchev 12-04-2013 phasing cy40, coherence with modified modules
+!                                and renamed namelists and functions
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -80,7 +82,7 @@ USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSPD    ,SPSVD    , &
  & SPNHX     ,SPSP    ,SPGFL
 USE YOMLUN   , ONLY : NULOUT
 USE YOM_YGFL , ONLY : YGFL,YQ_NL,YQ
-USE YOMLAP   , ONLY : NVALUE   ,MYMS
+USE YOMLAP   , ONLY : YRLAP
 USE YEMLAP   , ONLY : YRLEP
 USE YOMSPDDH , ONLY : SPTNDSI_VOR     ,SPTNDSI_DIV     ,SPTNDSI_T     ,&
  & SPTNDHD_VOR   ,SPTNDHD_DIV   ,SPTNDHD_T     ,SPTNDHD_GFL, &
@@ -210,7 +212,7 @@ IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
       CALL GSTATS(1029,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC,1) PRIVATE(JMLOCF,IM,ISTA,IEND)
       DO JMLOCF=NPTRMF(MYSETN),NPTRMF(MYSETN+1)-1
-        IM=MYMS(JMLOCF)
+        IM=YRLAP%MYMS(JMLOCF)
         ISTA=NSPSTAF(IM)
         IEND=ISTA+4*(NISNAX(IM)+1)-1
         IF (LNHDYN) THEN
@@ -300,13 +302,13 @@ IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
       !   Each zonal wave number has to be treated separately
 !$OMP PARALLEL DO SCHEDULE(STATIC,1) PRIVATE(JMLOCF,IM,ISTA,IEND)
       DO JMLOCF=NPTRMF(MYSETN),NPTRMF(MYSETN+1)-1
-        IM=MYMS(JMLOCF)
+        IM=YRLAP%MYMS(JMLOCF)
         ISTA=NSPSTAF(IM)
         IEND=ISTA+4*(NISNAX(IM)+1)-1
         IF (ISPEC > 0) THEN
           ! ky: ESPCPL is externalisable part of spectral nudging.
           CALL ESPCPL(NDLON,NDGLG,NFLEVG,ISTA,IEND,IOFF,&
-           & NVALUE,YRLEP%MVALUE,YQ%MPSP,NEK0,NEK1,NEN1,NEN2,LSPNUSPDL,YQ_NL%LSP, &
+           & YRLAP%NVALUE,YRLEP%MVALUE,YQ%MPSP,NEK0,NEK1,NEN1,NEN2,LSPNUSPDL,YQ_NL%LSP, &
            & SPNUDVOR,SPNUDDIV,SPNUDT,SPNUDQ,SPNUDSP, &
            & ZSPVOR3G,ZSPDIV3G,ZSPT3G,ZSPGFL3G,ZSPSP3G, &
            & ZSPVORG,ZSPDIVG,ZSPTG,ZSPGFLG,ZSPSPG)
@@ -327,7 +329,7 @@ IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
           IF (ISPEC > 0) THEN
             ! ky: ESPCPL is externalisable part of spectral nudging.
             CALL ESPCPL(NDLON,NDGLG,NFLEVG,JSTA,IEND,IOFF,&
-             & NVALUE,YRLEP%MVALUE,YQ%MPSP,NEK0,NEK1,NEN1,NEN2,LSPNUSPDL,YQ_NL%LSP, &
+             & YRLAP%NVALUE,YRLEP%MVALUE,YQ%MPSP,NEK0,NEK1,NEN1,NEN2,LSPNUSPDL,YQ_NL%LSP, &
              & SPNUDVOR,SPNUDDIV,SPNUDT,SPNUDQ,SPNUDSP, &
              & ZSPVOR3G,ZSPDIV3G,ZSPT3G,ZSPGFL3G,ZSPSP3G, &
              & ZSPVORG,ZSPDIVG,ZSPTG,ZSPGFLG,ZSPSPG)
@@ -348,7 +350,7 @@ IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
       !   Each zonal wave number has to be treated separately
 !$OMP PARALLEL DO SCHEDULE(STATIC,1) PRIVATE(JMLOCF,IM,ISTA,IEND)
       DO JMLOCF=NPTRMF(MYSETN),NPTRMF(MYSETN+1)-1
-        IM=MYMS(JMLOCF)
+        IM=YRLAP%MYMS(JMLOCF)
         ISTA=NSPSTAF(IM)
         IEND=ISTA+4*(NISNAX(IM)+1)-1
         IF (ISPEC > 0) THEN

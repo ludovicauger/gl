@@ -80,21 +80,25 @@ SUBROUTINE ESPNHSI(&
 !        I. Santos, I. Martinez Mar2010: variable map factor for RTM.
 !        R. El Khatib and F. Voitus (Mar 2011): optimisations.
 !        K. Yessad (Feb 2012): tests on CDCONF and LL3D in the caller, simplifications.
+!        A.Bogatchev 11-04-2013 phasing cy40, coherence with modified modules
+!                               and renamed namelists and functions
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD     ,RG
-USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF  
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
+USE YOMMP    , ONLY : NPTRSV   ,NPTRSVF  
+USE YOMMP0   , ONLY : MYSETV
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIM   , ONLY : NSMAX
 USE YEMDIM   , ONLY : NISNAX
 USE YOMDYNA  , ONLY : NDLNPR
 USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIFACI   ,&
  & SITR     ,SITRA    ,SIVP     ,TDT      ,RBTS2    ,NITERHELM,&
  & LIMPF    ,SIHEG    ,SIHEG2   ,SIHEGB   ,SIHEGB2
 USE YEMDYN   , ONLY : LESIDG
-USE YOMLAP   , ONLY : NVALUE  ,NSE0L 
+USE YOMLAP   , ONLY : YRLAP
 USE YEMLAP   , ONLY : YRLEP
 USE YOMGEM   , ONLY : RSTRET
 USE YOMCVER  , ONLY : LRNHC1
@@ -254,7 +258,7 @@ ZBTCMH= ZBTCM*RG*RG*ZRRT*ZRRT
 IF (LESIDG) THEN
   ! ky: incorrect use of NSE0L; use the ALADIN counterpart NESE0L instead.
   !     (its set-up and allocation remain to be coded).
-  IS0=NSE0L(KMLOC)
+  IS0=YRLAP%NSE0L(KMLOC)
   IS02=0
 
   IF (KM == 0) THEN
@@ -299,7 +303,7 @@ DO JITER=0,I_NITERHELM
     DO JLEV=1,NFLEVG
 !cdir nodep
       DO JSP=KSTA,KEND
-        IN=NVALUE(JSP+IOFF)
+        IN=YRLAP%NVALUE(JSP+IOFF)
         IM=YRLEP%MVALUE(JSP+IOFF)
         ISP=YRLEP%NPME(IM)+IN
         ZSDIV(JLEV,JSP)=ZZSPDIVG(JLEV,JSP)-ZBDT*YRLEP%RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
@@ -315,7 +319,7 @@ DO JITER=0,I_NITERHELM
     DO JLEV=1,NFLEVG
 !cdir nodep
       DO JSP=KSTA,KEND
-        IN=NVALUE(JSP+IOFF)
+        IN=YRLAP%NVALUE(JSP+IOFF)
         IM=YRLEP%MVALUE(JSP+IOFF)
         ISP=YRLEP%NPME(IM)+IN
         ZSDIV(JLEV,JSP)=ZBDT*ZBDT*YRLEP%RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
@@ -392,7 +396,7 @@ DO JITER=0,I_NITERHELM
       !  ZSVED=ZR2D-(ZBTCM/(RSTRET*RSTRET))*ZR4D.
       DO JLEV=1,NFLEVG
         DO JSP=KSTA,KEND
-          IN=NVALUE(JSP+IOFF)
+          IN=YRLAP%NVALUE(JSP+IOFF)
           IM=YRLEP%MVALUE(JSP+IOFF)
           ISP=YRLEP%NPME(IM)+IN
           ZR3D(JLEV,JSP)=YRLEP%RLEPDIM(ISP)*ZR2D(JLEV,JSP)
@@ -420,7 +424,7 @@ DO JITER=0,I_NITERHELM
       DO JLEV=1,NFLEVG
 !cdir nodep
         DO JSP=KSTA,KEND
-          IN=NVALUE(JSP+IOFF)
+          IN=YRLAP%NVALUE(JSP+IOFF)
           IM=YRLEP%MVALUE(JSP+IOFF)
           ISP=YRLEP%NPME(IM)+IN
           ZSVED(JLEV,JSP)=ZR2D(JLEV,JSP)*(1.0_JPRB-ZBTCM*YRLEP%RLEPDIM(ISP))
@@ -483,7 +487,7 @@ DO JITER=0,I_NITERHELM
       ! Multiply by grad'**(-2) and put the result in ZSPDIVP.
       DO JN=0,NISNAX(KM)
         ISE=KSTA+4*JN
-        IN = NVALUE(ISE+IOFF)
+        IN = YRLAP%NVALUE(ISE+IOFF)
         IM = YRLEP%MVALUE(ISE+IOFF)
         ISP = YRLEP%NPME(IM)+IN
         ZSPDIVP(:,ISE:ISE+3)=ZSPDIVPL(:,JN,1:4)*YRLEP%RLEPINM(ISP)
@@ -515,7 +519,7 @@ DO JITER=0,I_NITERHELM
       DO JLEV=1,NFLEVG
 !cdir nodep
         DO JSP=KSTA,KEND
-          IN=NVALUE(JSP+IOFF)
+          IN=YRLAP%NVALUE(JSP+IOFF)
           IM=YRLEP%MVALUE(JSP+IOFF)
           ISP=YRLEP%NPME(IM)+IN
           ZSPDIVP(JLEV,JSP)=ZSDIVP(JLEV,JSP)&
@@ -548,7 +552,7 @@ DO JITER=0,I_NITERHELM
   DO JLEV=1,NFLEVG
 !cdir nodep
     DO JSP=KSTA,KEND
-      IN=NVALUE(JSP+IOFF)
+      IN=YRLAP%NVALUE(JSP+IOFF)
       IM=YRLEP%MVALUE(JSP+IOFF)
       ISP=YRLEP%NPME(IM)+IN
       ZSRHS(JLEV,JSP)=(ZZSPSVDG(JLEV,JSP)*RD*ZCC &
@@ -573,7 +577,7 @@ DO JITER=0,I_NITERHELM
       ! Multiply the RHS by grad'**(-2).
       DO JN=0,NISNAX(KM)
         ISE=KSTA+4*JN
-        IN = NVALUE(ISE+IOFF)
+        IN = YRLAP%NVALUE(ISE+IOFF)
         IM = YRLEP%MVALUE(ISE+IOFF)
         ISP = YRLEP%NPME(IM)+IN
         ZSDIVPL(:,JN,1:4)=ZSRHS(:,ISE:ISE+3)*YRLEP%RLEPINM(ISP)
@@ -612,7 +616,7 @@ DO JITER=0,I_NITERHELM
       DO JLEV=1,NFLEVG
 !cdir nodep
         DO JSP=KSTA,KEND
-          IN=NVALUE(JSP+IOFF)
+          IN=YRLAP%NVALUE(JSP+IOFF)
           IM=YRLEP%MVALUE(JSP+IOFF)
           ISP=YRLEP%NPME(IM)+IN
           ZZSPDIVG(JLEV,JSP)=ZSRHS(JLEV,JSP)/(1.0_JPRB-ZBTCM*YRLEP%RLEPDIM(ISP))

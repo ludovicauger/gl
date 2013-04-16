@@ -29,12 +29,13 @@ SUBROUTINE EJBWAV_VCORI
 !      01-Oct-2008     Original
 !      13-Sep-2010     A. Deckmyn : corrections
 !      19-May-2011     OOPS
+!      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !     ------------------------------------------------------------------
 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMLUN    ,ONLY : NULOUT
-USE YOMDIM    ,ONLY : NFLEVG
+USE YOMDIMV   ,ONLY : NFLEVG
 USE YOMJG     ,ONLY : JB_STRUCT
 
 !     ------------------------------------------------------------------

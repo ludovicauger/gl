@@ -44,6 +44,8 @@ SUBROUTINE SUEDIM(KSEFRE,KSPECG)
 !      K. Yessad (Jan 2010): remove useless variables.
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !      D. Degrauwe  : Feb 2012 alternative extension zone (E')
+!      A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules
+!                              and renamed namekists and functions
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -71,7 +73,7 @@ CHARACTER(LEN=35) :: CLFMT='(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)'
 
 #include "posnam.intfb.h"
 
-#include "nemdim.h"
+#include "nemdim.nam.h"
 
 !     ------------------------------------------------------------------
 

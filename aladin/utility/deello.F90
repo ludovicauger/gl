@@ -51,6 +51,7 @@ SUBROUTINE DEELLO
 !      K. Yessad (Jan 2010): remove useless variables.
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !      A. Mary (Mar 2013) : new architecture for YEMDIM,YEMMP,YEMLAP variables.
+!      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -60,7 +61,7 @@ USE YEMDIM   , ONLY : NISNAX   ,NISMAX
 USE YEMDYN   , ONLY : RDIVORE  ,RDIDIVE  ,RDITE    ,&
  & RDIPDE   ,RDIVDE   ,RDIGFLE  ,RDISPE   ,RDSVORE  ,RDSDIVE ,RDSVDE
 USE YEMLAP   , ONLY : YRLEP    ,DEELLO_LEP
-USE YOMCVA   , ONLY : YVAZX    ,YVAZG
+USE YOMCVA   , ONLY : CVA_STRUCT
 USE YOMGEM   , ONLY : NTSTAGP
 USE YEMVARGP , ONLY : GVARGP
 USE CONTROL_VECTORS
@@ -105,8 +106,8 @@ CALL DEALLOCATE_IF_ASSOCIATED(NEPTRNS)
 !*        2.    DEALLOCATE SPACE FOR CONTROL VARIABLE
 !               -------------------------------------
 
-IF (YVAZX%lalloc ) CALL DEALLOCATE_CTLVEC(YVAZX)
-IF (YVAZG%lalloc ) CALL DEALLOCATE_CTLVEC(YVAZG)
+IF (CVA_STRUCT%YVAZX%lalloc ) CALL DEALLOCATE_CTLVEC(CVA_STRUCT%YVAZX)
+IF (CVA_STRUCT%YVAZG%lalloc ) CALL DEALLOCATE_CTLVEC(CVA_STRUCT%YVAZG)
 
 !*        3.    DEALLOCATE ADDITIONNAL VARIABLES FOR TRAJECTORY
 !               -----------------------------------------------

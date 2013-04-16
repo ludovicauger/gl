@@ -39,16 +39,18 @@ SUBROUTINE CCHIEN(CDNOMA,KFILE,KINF)
 !       K. Yessad (Jan 2010): externalisation of group EGGX in XRD/IFSAUX
 !       R. El Khatib 10-Aug-2011 NIOLEVG management
 ! End Modifications
+!       A. Bogatchev 12-04-2013 phasing cy40, YRVAB=>YOMVERT
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NIOLEVG   ,NMSMAX   ,NSMAX    ,&
+USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NMSMAX   ,NSMAX    ,&
  & NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG  
+USE YOMDIMV  , ONLY : NIOLEVG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMOPH   , ONLY : VALHIO, VBHIO
-USE YOMGEM   , ONLY : YRVAB
+USE YOMVERT  , ONLY : YRVAB
 USE YEMDIM   , ONLY : NBZONG   ,NBZONL   ,NEDOM
 USE YEMGEO   , ONLY : ERPK     ,ELONC    ,ELATC    ,ELON1    ,ELAT1    ,&
  & ELON2    ,ELAT2    ,ELON0    ,ELAT0    ,EDELX    ,EDELY    ,ELX      ,&

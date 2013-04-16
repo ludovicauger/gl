@@ -52,12 +52,16 @@ SUBROUTINE ETRANSINV_MDL(PSPVOR,PSPDIV,PSPMEANU,PSPMEANV,PSPSP,PSPHV,PSPGFL,&
 !      O.Spaniel     Oct-2004 phasing for AL29
 !      R.Brozkova    Jul-2005 cleaning the specific VDAUX structure
 !      K. Yessad (Jan 2011): cleanings.
+!      A. Bogatchev 14-04-2013 coherence with modified modules
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM    ,ONLY : NSPEC2 , LVOR   ,LUVDER ,NPROMA ,NFLEVG ,NFTHER
-USE YOMMP     ,ONLY : NBSETLEV,NBSETSP,MYSETV
+USE YOMDIM    ,ONLY : NSPEC2 , NPROMA 
+USE YOMDIMF   ,ONLY : NFTHER , LVOR   ,LUVDER 
+USE YOMDIMV   ,ONLY : NFLEVG 
+USE YOMMP     ,ONLY : NBSETLEV,NBSETSP
+USE YOMMP0    ,ONLY : MYSETV
 USE YOM_YGFL  ,ONLY : YGFL
 USE YOMGMV    ,ONLY : YT0
 USE YOMMDDH  , ONLY : MSIDDH_U1  ,MSIDDH_V1 ,&

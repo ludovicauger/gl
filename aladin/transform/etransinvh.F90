@@ -35,6 +35,7 @@ SUBROUTINE ETRANSINVH(CDCONF)
 !        R. Brozkova   Jul-2005 cleaning the VDAUX specific structure
 !        R. Hamdi      Feb. 2006 Phasing CY31
 !        R. El Khatib 17-Jul-2012 Fullpos move away
+!        B. Bochenek 15-04-2013 - Phasing cy40, coherence with modified modules
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -43,7 +44,7 @@ USE YOMSP     ,ONLY : SPVOR    ,SPDIV    ,SPHV     ,SPSP     ,&
  & SPGFL,SPUB,SPVB
 USE YOMSP5    ,ONLY : SP5VOR   ,SP5DIV   ,SP5HV    ,SP5SP    ,&
  & SP5GFL,SP5UB,SP5VB  
-USE YOMDIM     ,ONLY : LADER
+USE YOMDIMF  ,ONLY : LADER
 USE YOMGMV   ,ONLY : GMV,GMVS
 USE YOMGMV5  ,ONLY : GMV5,GMV5S
 USE YOMGFL   ,ONLY : GFL

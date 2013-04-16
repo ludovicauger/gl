@@ -53,6 +53,8 @@ SUBROUTINE SUFPEZO(KLUX,KGUX,KLON,KLAT,PLONC,PLATC,PDELX,PDELY,PGELAM,PGELAT,PGM
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      A. Stanesic   18-Apr-2008 Externalise biperiodicisation
 !      R. El Khatib 31-Aug-2012 new E-zone management
+!      A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules
+!                              and renamed namelists and functions
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -104,7 +106,7 @@ END INTERFACE
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
-#include "nemfpezo.h"
+#include "nemfpezo.nam.h"
 
 !     ------------------------------------------------------------------
 

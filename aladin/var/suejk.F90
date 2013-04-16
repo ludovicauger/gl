@@ -36,6 +36,8 @@ SUBROUTINE SUEJK
 !        Original :    01-Apr-2004
 !        B Chapnik: 03-Jun-08 introduction of different tuning parameters ALPHAKVOR, DIV, ETC...
 !                             and tuning coef. array ZALPHAK
+!        B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!                               and renamed namelist
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -55,7 +57,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "nemjk.h"
+#include "nemjk.nam.h"
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"

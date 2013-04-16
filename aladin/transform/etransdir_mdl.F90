@@ -39,12 +39,16 @@ SUBROUTINE ETRANSDIR_MDL(CDCONF)
 !        R. Brozkova Jul-2005 VDAUX structure => standard GMV structures:
 !                             cleaning the specific VDAUX structure
 !        K. Yessad (Aug 2009): cleaning
+!        B. Bochenek 15-04-2013 - Phasing cy40, coherence with modified modules
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM    ,ONLY : NFTHER ,NSPEC2 , NPROMA , NFLSUR,NFLEVL
-USE YOMMP     ,ONLY : NBSETLEV,NBSETSP,MYSETV
+USE YOMDIM    ,ONLY : NSPEC2 , NPROMA
+USE YOMDIMF   ,ONLY : NFTHER
+USE YOMDIMV   ,ONLY : NFLEVL ,NFLSUR
+USE YOMMP     ,ONLY : NBSETLEV,NBSETSP
+USE YOMMP0    ,ONLY : MYSETV
 USE YOMSP     ,ONLY : SPVOR    ,SPDIV    ,SPHV     ,SPSP ,SPGFL ,  SPA3,SPUB      ,SPVB
 USE YOMGFL    ,ONLY : GFLT1
 USE YOM_YGFL  ,ONLY : YGFL

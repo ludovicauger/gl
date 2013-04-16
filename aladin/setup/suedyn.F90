@@ -50,6 +50,8 @@ SUBROUTINE SUEDYN
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !      A. Mary (Jan 2012) : remove XKCOEF (useless) and add LESIDG and
 !       semi-implicit initialization
+!      A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules 
+!                              and renamed namelists and functions
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -73,7 +75,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "nemdyn.h"
+#include "nemdyn.nam.h"
 
 !     ------------------------------------------------------------------
 

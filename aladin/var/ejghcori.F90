@@ -50,12 +50,15 @@ SUBROUTINE EJGHCORI(LDTOUQ,PSP3D,PSP2D,KSPSTA,KSPEND,KNVALUE)
 !      R. El kathib 09-08-28 Optimizations.   
 !      O. Spaniel  10-09-28  CY37 phasing.
 !      T. Montmerle (May 2011) : oopsimization
+!      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!                               and renamed function
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVL   ,NSMAX   ,NMSMAX
+USE YOMDIM   , ONLY : NSMAX   ,NMSMAX
+USE YOMDIMV  , ONLY : NFLEVL
 USE YOMJG    , ONLY : JB_STRUCT ! FGSCNM3D, FGSCNM2D, N_SPJB_VARS, SPJB_VARS_INFO
 USE YOMMP    , ONLY : MYLEVS, NPSP
 USE YEMLAP   , ONLY : YRLEP
@@ -79,7 +82,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "fkstar.h"
+#include "fkstar.func.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EJGHCORI',0,ZHOOK_HANDLE)

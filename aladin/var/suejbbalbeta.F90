@@ -1,13 +1,14 @@
 SUBROUTINE SUEJBBALBETA
 !        A.Bogatchev : 25-Oct-2007 removing of severe breaks of coding rools
 !        T. Montmerle: May 2011      oopsimization
+!        B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 ! ----------------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NUMP    ,NSMAX    ,NMSMAX    ,NSPEC2
-USE YOMLAP   , ONLY : MYMS
+USE YOMLAP   , ONLY : YRLAP
 USE YEMLAP   , ONLY : YRLEP
 USE YOMGC    , ONLY : YRGSGEOM_NB
 USE YOMJG    , ONLY : JB_STRUCT ! SCORI_R, SCORI_I
@@ -68,7 +69,7 @@ CALL EREESPE(1,1,ZCORI,YRGSGEOM_NB%RCORI)
 
 !   COMPUTATION OF REAL AND IMAGINARY COEFFICIENTS OF ZCORI 
 DO JMLOC=1,NUMP
-  IMGLO=MYMS(JMLOC)
+  IMGLO=YRLAP%MYMS(JMLOC)
   DO JIN=0,YRLEP%NCPL4M(IMGLO)-1
     IIN=INT(JIN/4)
     INM=YRLEP%NESM0(IMGLO)+JIN
@@ -82,7 +83,7 @@ DO JMLOC=1,NUMP
 ENDDO
 
 DO JMLOC=1,NUMP
-  IMGLO=MYMS(JMLOC)
+  IMGLO=YRLAP%MYMS(JMLOC)
   IF (IMGLO == 0)  THEN
     DO JN=0,NISNAX(IMGLO)
       ZSCORI_R( JN)= ZCORI_RR(JN,IMGLO)-ZCORI_II(JN,IMGLO) 

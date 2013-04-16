@@ -47,19 +47,23 @@ SUBROUTINE ESPCHORAD(KSTA,KEND,LDONEM,&
 !   F. Vana 13-Jan-2009: supported diffusion if LSLHD
 !   F. Vana  13-Oct-2009: Optimization (improved vect., OpenMP)
 !   K. Yessad (Feb 2012): tests on CDCONF in the caller.
+!   A.Bogatchev 11-04-2013 phasinc cy40, coherence with modified modules
+!                          and renamed nsmelists and functions
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF  
-USE YOMDIM   , ONLY : NFLEVG   ,LSPT
+USE YOMMP0   , ONLY : MYSETV
+USE YOMMP    , ONLY : NPTRSV   ,NPTRSVF  
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMF  , ONLY : LSPT
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMDYNA  , ONLY : LSLHD_STATIC ,LSLHD_W
 USE YOMDYN   , ONLY : RCORDIT  ,TDT
 USE YEMDYN   , ONLY : RDIVORE  ,RDIDIVE  ,RDSVORE ,RDSDIVE ,RDITE    ,&
  & RDIGFLE ,RDIPDE   ,RDIVDE   ,RDISPE
-USE YOMLAP   , ONLY : NVALUE   
+USE YOMLAP   , ONLY : YRLAP   
 USE YEMLAP   , ONLY : YRLEP
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 USE OML_MOD  , ONLY : OML_GET_NUM_THREADS
@@ -113,7 +117,7 @@ ZDT=ABS(TDT)
 CALL GSTATS(1035,0)
 
 DO JSP = KSTA, KEND
-  IN=NVALUE(JSP+IOFF)
+  IN=YRLAP%NVALUE(JSP+IOFF)
   IM=YRLEP%MVALUE(JSP+IOFF)
   ISP_VEC(JSP)=YRLEP%NPME(IM)+IN
 ENDDO

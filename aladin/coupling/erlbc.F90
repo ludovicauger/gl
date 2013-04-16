@@ -36,13 +36,16 @@ SUBROUTINE ERLBC(KFILE)
 !      Modified : 07-Octt-2004 A. Bogatchev rm empty interface block
 !      R. El Khatib 03-Jul-2009 Bugfix for vertical distribution
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!      A.Bogatchev 11-04-2013 phasing cy40, coherence with modified modules
+!                             and renamed namelists and functions
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NPROMA ,NFLEVG   ,NFLSUR   ,NSPEC2   ,NS3D     ,NS2D &
- & ,NFLEVL
+USE YOMDIM   , ONLY : NPROMA ,NSPEC2 
+USE YOMDIMV  , ONLY : NFLEVG ,NFLEVL   ,NFLSUR 
+USE YOMDIMF  , ONLY : NS3D     ,NS2D
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPA1
 USE YOMGEM   , ONLY : NGPTOT
 USE YOM_YGFL , ONLY : YGFL ,YGFLC

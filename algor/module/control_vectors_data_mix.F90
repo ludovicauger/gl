@@ -36,10 +36,16 @@ TYPE CONTROL_VECTOR_DATA_STRUCT
            & nlentovscv, nlentovscvg, nvatovv, nflevl, nflevg,&
            & mytsoff, nobntv, nobntvg, nve3d, nve2d,mysetw,nprtrw,nproc
 
-  INTEGER(KIND=JPIM), POINTER :: mylevs(:), nblocksl(:), nblocksg(:), &
-                                 & ngptotl(:,:,:), ngptotg(:), ngrb(:), &
-                                 & nlentovscvp(:),nvatovoff(:),n_regions(:), &
-                                 & ngrbe(:)
+  INTEGER(KIND=JPIM), POINTER :: mylevs(:) => NULL()
+  INTEGER(KIND=JPIM), POINTER :: nblocksl(:) => NULL()
+  INTEGER(KIND=JPIM), POINTER :: nblocksg(:) => NULL()
+  INTEGER(KIND=JPIM), POINTER :: ngptotl(:,:,:) => NULL()
+  INTEGER(KIND=JPIM), POINTER :: ngptotg(:) => NULL()
+  INTEGER(KIND=JPIM), POINTER :: ngrb(:) => NULL()
+  INTEGER(KIND=JPIM), POINTER :: nlentovscvp(:) => NULL()
+  INTEGER(KIND=JPIM), POINTER :: nvatovoff(:) => NULL()
+  INTEGER(KIND=JPIM), POINTER :: n_regions(:) => NULL()
+  INTEGER(KIND=JPIM), POINTER :: ngrbe(:) => NULL()
 
   LOGICAL :: linitcv, ltovscv, lelam, lwaveletjb, ltscv,lrepro
 END TYPE CONTROL_VECTOR_DATA_STRUCT

@@ -56,6 +56,8 @@ SUBROUTINE SUEGEM_NAML(PGM,PGNORX,PGNORY,PGELAM,PGELAT)
 !      K. Yessad (Dec 2011): renaming into SUEGEM1A; make it the mirror of SUGEM1A.
 !      D. Degrauwe  : Feb 2012 alternative extension zone (E')
 !      K. Yessad (July 2012): renaming into SUEGEM_NAML; make it the mirror of SUGEM_NAML.
+!      A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules
+!                              and renamed namelists and functions
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -79,7 +81,7 @@ USE YOMCT0   , ONLY : LFPART2  ,LRPLANE  ,LOUTPUT  ,NPRINTLEV
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
 USE YOMCST   , ONLY : RPI      ,RA       ,ROMEGA
 USE YOMARG   , ONLY : NARGS    ,UGEMU    ,USTRET
-USE YOMMP    , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC
 USE YOMFPG   , ONLY : FPNLGINC
 USE YEMDIM   , ONLY : NNOEXTZL, NNOEXTZG
 
@@ -127,8 +129,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "posnam.intfb.h"
 #include "abor1.intfb.h"
 
-#include "namgem.h"
-#include "nemgeo.h"
+#include "namgem.nam.h"
+#include "nemgeo.nam.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEGEM_NAML',0,ZHOOK_HANDLE)

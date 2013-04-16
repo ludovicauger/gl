@@ -48,6 +48,7 @@ SUBROUTINE ESPEUV(PETPSI,PDIKHI,PSPUB,PSPVB,PU,PV,KFLSUR,KFIELD,KINP)
 !     Modifications.
 !     --------------
 !        Original : Oct 2005
+!        A. Bogatchev 14-04-2013 MYSETV => YOMMP0
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -57,7 +58,7 @@ USE YOMDIM   , ONLY : NSPEC2
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NPRTRV
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMMP    , ONLY : MYSETV
+USE YOMMP0   , ONLY : MYSETV
 
 !     ------------------------------------------------------------------
 

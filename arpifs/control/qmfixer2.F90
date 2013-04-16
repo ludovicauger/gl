@@ -51,6 +51,8 @@ SUBROUTINE QMFIXER2(KL0,PLSCAW,PB1,YDSL,PGMVS,PGMVT1S,PGFL,PGFLT1,PEXTRADYN)
 
 ! Modifications
 ! -------------
+!  K. Yessad (Apr 2013): replace GPPREH by GPHPRE.
+! ------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
@@ -73,9 +75,10 @@ USE INTDYN_MOD,ONLY : YYTLSCAW
 USE MPL_MODULE,ONLY : MPL_ALLREDUCE
 USE CHEM_MIX , ONLY : SMASSCOR, LCHEM_DIA
 
+! ------------------------------------------------------------------------------
+
 IMPLICIT NONE
 
-! Arguments
 INTEGER(KIND=JPIM),INTENT(IN) :: KL0(NPROMA,NFLEVG,0:3,NGPBLKS)
 TYPE(SL_STRUCT)   ,INTENT(IN) :: YDSL
 REAL(KIND=JPRB)   ,INTENT(IN) :: PLSCAW(NPROMA,NFLEVG,YYTLSCAW%NDIM,NGPBLKS)
@@ -86,7 +89,8 @@ REAL(KIND=JPRB)   ,INTENT(IN) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM,NGPBLKS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1,NGPBLKS)
 REAL(KIND=JPRB)   ,INTENT(OUT) :: PEXTRADYN(NPROMA,NFLEVG,NVEXTRDYN,NGPBLKS)
 
-! Local variables
+! ------------------------------------------------------------------------------
+
 LOGICAL :: LLCONVRG(NFLDSFIX), LLMCHANGED(NFLDSFIX), LLMINMAX
 
 INTEGER(KIND=JPIM) :: IST, IEND, JLEV, JGFL, IGFLC
@@ -123,6 +127,8 @@ REAL(KIND=JPRB)    :: ZPRE1DT(NPROMA,2,NGPBLKS), ZPRENORMS(3,2), ZPSCOR
 REAL(KIND=JPRB)    :: ZAVG, ZDIFF,  ZDMRatio, ZMAXDIF, ZQM, ZC, ZL, ZMIN, ZMAX
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
+! ------------------------------------------------------------------------------
+
 INTERFACE
 #include "dist_grid.h"
 #include "gath_grid.h"
@@ -131,11 +137,13 @@ END INTERFACE
 #include "gpnorm1.intfb.h"
 #include "gppwc.intfb.h"
 #include "gppwcvfe.intfb.h"
-#include "gppreh.intfb.h"
+#include "gphpre.intfb.h"
 #include "laitli.intfb.h"
 #include "laminmaxint.intfb.h"
 
+! ------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('QMFIXER2',0,ZHOOK_HANDLE)
+! ------------------------------------------------------------------------------
 
 ! Initializations
 IST=1
@@ -163,12 +171,8 @@ DO JKGLO=1,NGPTOT,NPROMA
       ZPRE1DT(JROF,2,IBL)=ZPRE1(JROF,NFLEVG)
     ENDDO
   ENDIF
-  ! ky: call to GPPREH with ZPRE0 must be replaced by:
-  ! CALL GPHPRE(NPROMA,NFLEVG,IST,IEND,YRVAB,ZPRE0) 
-  CALL GPPREH(NPROMA,IST,IEND,NFLEVG, YRVAB%VAH,YRVAB%VBH,ZPRE0)
-  ! ky: call to GPPREH with ZPRE1 must be replaced by:
-  ! CALL GPHPRE(NPROMA,NFLEVG,IST,IEND,YRVAB,ZPRE1)
-  CALL GPPREH(NPROMA,IST,IEND,NFLEVG, YRVAB%VAH,YRVAB%VBH,ZPRE1)
+  CALL GPHPRE(NPROMA,NFLEVG,IST,IEND,YRVAB,ZPRE0) 
+  CALL GPHPRE(NPROMA,NFLEVG,IST,IEND,YRVAB,ZPRE1)
   DO JLEV=0,NFLEVG
     DO JROF=IST,IEND
       ZPRES0(JROF,JLEV,IBL) = ZPRE0(JROF,JLEV)
@@ -195,9 +199,7 @@ IF (LTRCMFIX_PS ) THEN
         ZSPT1(JROF)=PGMVT1S(JROF,YT1%MSP,IBL)  
         ZPRE1(JROF,NFLEVG) = EXP(ZSPT1(JROF)) * ZPSCOR
       ENDDO
-  !   ky: call to GPPREH with ZPRE1 must be replaced by:
-  !   CALL GPHPRE(NPROMA,NFLEVG,IST,IEND,YRVAB,ZPRE1)
-      CALL GPPREH(NPROMA,IST,IEND,NFLEVG, YRVAB%VAH,YRVAB%VBH,ZPRE1)
+      CALL GPHPRE(NPROMA,NFLEVG,IST,IEND,YRVAB,ZPRE1)
       DO JLEV=0,NFLEVG
         DO JROF=IST,IEND
           ZPRES1(JROF,JLEV,IBL) = ZPRE1(JROF,JLEV)
@@ -610,6 +612,6 @@ IF (NMFDIAGLEV>1) THEN
   ENDDO ! loop JGFL
 ENDIF
 
+! ------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('QMFIXER2',1,ZHOOK_HANDLE)
-
 END SUBROUTINE QMFIXER2

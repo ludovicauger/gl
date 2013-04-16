@@ -63,15 +63,18 @@ SUBROUTINE ESPCSIAD(&
 !        K. YESSAD: (Aug 2005). SI scheme in ALADIN done like in ARPEGE.
 !        K. Yessad (Aug 2009): remove LSITRIC option.
 !        K. Yessad (Feb 2012): tests on CDCONF and LL3D in the caller, simplifications.
+!        A.Bogatchev 11-04-2013 phsing of cy40, coherence with mdified 
+!        modules and renamed nameluists and functions
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF
-USE YOMDIM   , ONLY : NFLEVG
+USE YOMMP0   , ONLY : MYSETV
+USE YOMMP    , ONLY : NPTRSV   ,NPTRSVF
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIVP     ,TDT      ,RBTS2    ,LIMPF
-USE YOMLAP   , ONLY : NVALUE
+USE YOMLAP   , ONLY : YRLAP
 USE YEMLAP   , ONLY : YRLEP
 USE YOMGEM   , ONLY : RSTRET
 
@@ -234,7 +237,7 @@ ELSE
     DO JLEV=1,NFLEVG
 !cdir nodep
       DO JSP=KSTA,KEND
-        IN=NVALUE(JSP+IOFF)
+        IN=YRLAP%NVALUE(JSP+IOFF)
         IM=YRLEP%MVALUE(JSP+IOFF)
         ISP=YRLEP%NPME(IM)+IN
         ZSDIVP(JLEV,JSP)=ZSPDIVP(JLEV,JSP)&
@@ -262,7 +265,7 @@ ELSE
 
   DO JSP=KSTA,KEND
     DO JLEV=1,NFLEVG
-      IN=NVALUE(JSP+IOFF)
+      IN=YRLAP%NVALUE(JSP+IOFF)
       IM=YRLEP%MVALUE(JSP+IOFF)
       ISP=YRLEP%NPME(IM)+IN
       PSPDIVG(JLEV,JSP)=ZSDIV(JLEV,JSP)

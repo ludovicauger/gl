@@ -1,16 +1,15 @@
-SUBROUTINE RELAXGP(CDCONF)
+SUBROUTINE RELAXGP
 
 !**** *RELAXGP * - Perform relaxation in grib point space
 
 !     Purpose.  
 !     --------
 
-!**   Interface.  CALL RELAXGP(CDCONF)
+!**   Interface.  CALL RELAXGP
 !     ---------- 
 
-!     Explicit arguments : CDCONF - configuration of work
+!     Explicit arguments : none
 !     --------------------
-!        Called by STEPO/STEPOTL.
 
 !     Externals.
 !     ----------
@@ -24,6 +23,7 @@ SUBROUTINE RELAXGP(CDCONF)
 !     -------
 !        Linus Magnusson  *ECMWF*
 !        The subroutine was splitted from TRANSINH
+!        Original: march 2013
 
 !     Modifications.
 !     --------------
@@ -31,13 +31,10 @@ SUBROUTINE RELAXGP(CDCONF)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPSP     ,&
-  & SPT  
-USE YOMDIM   , ONLY : NPROMA   ,NGPBLKS, &
-  & NSPEC2 
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPSP     ,SPT  
+USE YOMDIM   , ONLY : NPROMA   ,NGPBLKS,NSPEC2 
 USE YOMDIMV  , ONLY : NFLSUR, NFLEVG
-USE YOMGMV   , ONLY : GMV,GMVS, &
-  & YT0            
+USE YOMGMV   , ONLY : GMV,GMVS,YT0            
 USE YOMGFL   , ONLY : GFL
 USE YOM_YGFL , ONLY : YQ, YI, YL, YA
 USE YOMCT3   , ONLY : NSTEP
@@ -58,28 +55,6 @@ USE YOMCST   , ONLY : RPI
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
-
-!  CDCONF(2:2) Definition for INVERSE LEGENDRE TRANSFORM 
-
-!                      Spectral data 
-!                  SPA3    SPA5    SPA7
-!                 ------------------------
-!   Derivatives  |Yes No |Yes No |Yes No | 
-! ----------------------------------------
-!                |       |       |       |
-!    F       T0  | A  G  | B  H  | C  I  |
-!    o D         |       |       |       |
-!    u a         |-----------------------|
-!    r t         |       |       |       |
-!    i a     T5  | D  J  | E  K  | F  L  |
-!    e           |       |       |       |
-!    r           |-----------------------|
-
-!     ------------------------------------------------------------------
-
-CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF
-
-!     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JSTEP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

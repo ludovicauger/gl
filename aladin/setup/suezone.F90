@@ -40,13 +40,16 @@ SUBROUTINE SUEZONE
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      A.Bogatchev   08-Oct-2004 CY29 Cleaning
 !      R. El Khatib   03-Oct-2008 Remove penalizing abort on NGPTOT_CAP/NPROMA
+!      A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules
+!                              and renamed namelists and functions
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMMP    , ONLY : MYSETB   ,NSTA     ,NONL     ,NPTRFRSTLAT,&
+USE YOMMP    , ONLY : NSTA     ,NONL     ,NPTRFRSTLAT,&
  & NFRSTLAT ,NLSTLAT  ,NPTRFLOFF
+USE YOMMP0   , ONLY : MYSETB 
 USE YOMDIM   , ONLY : NDLUNL   ,NDLUXL   ,NDGLG    ,&
  & NDGSAG   ,NDGENG   ,NDGUNL   ,NDGUXL  ,NDLUNG   ,NDLUXG
 USE YOMLUN   , ONLY : NULOUT

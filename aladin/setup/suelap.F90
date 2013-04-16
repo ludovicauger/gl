@@ -42,6 +42,7 @@ SUBROUTINE SUELAP
 !      R. El Khatib : 04-08-05 use YEMDIM instead of calling ellips
 !      I. Santos, I. Martinez : Mar 2010 Elliptic truncation settings, NSE0L
 !      A. Mary (Mar 2013) : New structure YRLEP, allocs and full inits
+!      B. Bochenek 15-04-2013 - Phasing cy40, coherence with modified modules
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -50,18 +51,19 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NMSMAX   ,NSMAX    ,NUMP     ,NSPEC2   ,NSPEC2G
 USE YOMCT0   , ONLY : LOUTPUT  ,NCONF    ,NPRINTLEV
 USE YEMGEO   , ONLY : EXWN     ,EYWN
-USE YOMLAP   , ONLY : NSPINDX  ,NSPINDXG ,NSPNSUM  ,NVALUE   ,&
- & MYMS     ,NSE0L
+USE YOMLAP   , ONLY : YRLAP 
+!USE YOMLAP   , ONLY : SE0L
 USE YEMLAP   , ONLY : YRLEP
 USE YOMLUN   , ONLY : NULOUT
-USE YOMMP    , ONLY : MYSETW   ,NPROCM
+USE YOMMP    , ONLY : NPROCM
+USE YOMMP0   , ONLY : MYSETW
 USE YEMDIM   , ONLY : NISNAX   ,NISMAX  ,NSECPLG
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: I, IC, ICONF, IM, ISEFRE, JJ, JJP, JM, JMLOC, JN
+INTEGER(KIND=JPIM) :: I, IC, ICONF, IM, JJ, JJP, JM, JMLOC, JN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -145,11 +147,11 @@ DO JN=1,NSMAX
   YRLEP%NPNE(JN)=YRLEP%NCPLN(JN-1)+YRLEP%NPNE(JN-1)
 ENDDO
 
-ALLOCATE(NSE0L(NUMP))
+ALLOCATE(YRLAP%NSE0L(NUMP))
 IC=0
 DO JMLOC=1,NUMP
-  IM=MYMS(JMLOC)
-  NSE0L(JMLOC)=IC
+  IM=YRLAP%MYMS(JMLOC)
+  YRLAP%NSE0L(JMLOC)=IC
   IC=IC+NISNAX(IM)+1
 ENDDO
 
@@ -231,26 +233,14 @@ ENDIF
 
 ICONF=NCONF/100
 
-I=0
-DO JN=0,NSMAX
-  DO JM=0,YRLEP%NCPLN(JN)-1
-    IF (NPROCM(JM) == MYSETW) THEN
-      DO JJP=1,4
-        I=I+1
-        NSPINDX(I)=YRLEP%NESM0(JM)+4*JN+(JJP-1)
-      ENDDO
-    ENDIF
-  ENDDO
-  NSPNSUM(JN)=I
-ENDDO
 !     Relationship between degree of freedom and wavenumbers
 !     (needed for variational)
 IC=1
 DO JMLOC=1,NUMP
-  IM=MYMS(JMLOC)
+  IM=YRLAP%MYMS(JMLOC)
   DO JN=0,YRLEP%NCPLM(IM)-1
     DO JJ=0,3
-      NVALUE(IC+JJ)=JN
+      YRLAP%NVALUE(IC+JJ)=JN
       YRLEP%MVALUE(IC+JJ)=IM
     ENDDO
     IC=IC+4
@@ -258,20 +248,8 @@ DO JMLOC=1,NUMP
 ENDDO
 IC=IC-1
 IF (IC /= NSPEC2) THEN
-  WRITE(NULOUT,*) 'PROBLEM WITH NVALUE, YRLEP%MVALUE CALULATIONS'
+  WRITE(NULOUT,*) 'PROBLEM WITH YRLAP%NVALUE, YRLEP%MVALUE CALULATIONS'
   CALL ABOR1('SUELAP : ABOR1 CALLED')
-ENDIF
-
-IF (ICONF /= 0.AND.ICONF /= 2) THEN
-  I=0
-  DO JN=0,NSMAX
-    DO JM=0,YRLEP%NCPLN(JN)-1
-      DO JJP=1,4
-        I=I+1
-        NSPINDXG(I)=YRLEP%NESM0G(JM)+4*JN+(JJP-1)
-      ENDDO
-    ENDDO
-  ENDDO
 ENDIF
 
 !       Global and local addresses of those spectral coefficients which are always zero:
@@ -295,14 +273,9 @@ ENDDO
 
 IF (LOUTPUT.AND.NPRINTLEV > 1) THEN
   IF (ICONF /= 0.AND.ICONF /= 2) THEN
-    WRITE(UNIT=NULOUT,FMT='(''    NSPINDXG   '')')
-    WRITE(UNIT=NULOUT,FMT='(15(1X,I7))')(NSPINDXG(I),I=1,NSPEC2G)
   ENDIF
-  ISEFRE=NSPNSUM(NSMAX)
-  WRITE(UNIT=NULOUT,FMT='(''    NSPINDX    '')')
-  WRITE(UNIT=NULOUT,FMT='(15(1X,I7))')(NSPINDX(I),I=1,ISEFRE)
-  WRITE(UNIT=NULOUT,FMT='(''    NVALUE    '')')
-  WRITE(UNIT=NULOUT,FMT='(15(1X,I7))')(NVALUE(I),I=1,NSPEC2)
+  WRITE(UNIT=NULOUT,FMT='(''    YRLAP%NVALUE    '')')
+  WRITE(UNIT=NULOUT,FMT='(15(1X,I7))')(YRLAP%NVALUE(I),I=1,NSPEC2)
   WRITE(UNIT=NULOUT,FMT='(''    YRLEP%MVALUE    '')')
   WRITE(UNIT=NULOUT,FMT='(15(1X,I7))')(YRLEP%MVALUE(I),I=1,NSPEC2)
 ENDIF

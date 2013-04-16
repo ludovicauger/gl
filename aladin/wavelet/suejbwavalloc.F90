@@ -25,6 +25,7 @@ SUBROUTINE SUEJBWAVALLOC
 ! Modifications:
 ! --------------
 !   18-May-2011   OOPS
+!   B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -32,9 +33,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN    ,ONLY : NULOUT
 USE YOMJG     ,ONLY : JB_STRUCT
-USE YOMDIM    ,ONLY : NFLEVG 
+USE YOMDIMV   ,ONLY : NFLEVG 
 USE YOMCT0    ,ONLY : NPROC
-USE YOMMP    , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC
 
 !------------------------------------------------------------------
 

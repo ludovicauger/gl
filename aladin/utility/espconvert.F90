@@ -42,13 +42,15 @@ SUBROUTINE ESPCONVERT(LDMODEL_TO_FILE)
 !    R. El Khatib : 03-05-14 New interfaces euvgeovd/evduvgeo
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Bogatchev   07-Oct-2004  Cleaning interfaces
+!        A.Bogatchev   15-04-2013 NFLEVL and NFLSUR => YOMDIMV
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPUB     ,SPVB
-USE YOMDIM   , ONLY : NSPEC2   ,NFLEVL   ,NFLSUR
+USE YOMDIM   , ONLY : NSPEC2 
+USE YOMDIMV  , ONLY : NFLEVL   ,NFLSUR
 
 !     ------------------------------------------------------------------
 

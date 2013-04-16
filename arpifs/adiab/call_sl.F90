@@ -3,7 +3,7 @@
 #endif
 SUBROUTINE CALL_SL( &
  ! --- INPUT ------------------------------------------------------------------
- & CDCONF,PGFL,&
+ & PGFL,&
  ! --- INPUT/OUTPUT -----------------------------------------------------------
  & YDSL,KVSEPC,KVSEPL,PB1,PB2,PGMVT1,PGMVT1S,PGFLT1,PGFLPC,&
  ! --- OUTPUT -----------------------------------------------------------------
@@ -22,7 +22,6 @@ SUBROUTINE CALL_SL( &
 !        Explicit arguments :
 !        --------------------
 !        INPUT:
-!          CDCONF      - conf. of work (will be needed for impl. physics)
 !          PGFL        - grid-point fields
 
 !        INPUT/OUTPUT:
@@ -110,7 +109,6 @@ SUBROUTINE CALL_SL( &
 !   G. Mozdzynski (Aug 2011): support higher order interpolation
 !   M. Diamantakis (June 2012): add code for quasi-monotone mass fixer 
 !   G. Mozdzynski (May 2012): further cleaning
-!   P. Marguinaud (Jan 2013): Initialisation of MGPGMV* in lapineb_setup.F90
 !   M. Diamantakis (Feb 2013): simplify mass fixers to avoid extra arg PCUB
 ! End Modifications
 !     ------------------------------------------------------------------
@@ -142,7 +140,6 @@ USE INTDYN_MOD,ONLY : YYTCCO, YYTSCO, YYTRSCAW, YYTRSCAWH, YYTLSCAWH, YYTLSCAW
 
 IMPLICIT NONE
 
-CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM,NGPBLKS) 
 TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPC(NGPBLKS) 
@@ -193,7 +190,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "eslextpol.intfb.h"
 #include "lapinea.intfb.h"
-#include "lapineb_setup.intfb.h"
 #include "lapineb.intfb.h"
 #include "slcomm.intfb.h"
 #include "slcomm2a.intfb.h"
@@ -353,8 +349,6 @@ ENDIF
 !              ---------------
 
 CALL GSTATS(1005,0)
-
-CALL LAPINEB_SETUP
 
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JSTGLO,IST,IEND,IBL)
 DO JSTGLO=1,NGPTOT,NPROMA

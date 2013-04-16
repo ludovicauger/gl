@@ -73,7 +73,6 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCFU   , ONLY : LCUMFU
 USE YOMCT0   , ONLY : LELAM, LFBDAP, LOBSC1, LOUTPUT, &
  & NCONF, LARPEGEF_WRGP_HIST
-USE YOMDYNA  , ONLY : LNHX, LRWSDLR
 USE YOMCT1   , ONLY : LRFILAF, LWRSPEC
 USE YOMCT3   , ONLY : NSTEP
 USE YOMLUN   , ONLY : NULHWF, NULOUT
@@ -91,22 +90,13 @@ USE OML_MOD, ONLY : OML_MY_THREAD
 USE MFIOOPTS_MOD, ONLY : MFIOOPTS,         &   
                        & MFIOOPTS_GETOPTS
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 CHARACTER(LEN=1),INTENT(IN) :: CDCONF
 
-#include "abor1.intfb.h"
-#include "inifaout.intfb.h"
-#include "inifaoutinfo.intfb.h"
-#include "wrspeca.intfb.h"
-#include "io_serv_log.intfb.h"
-#include "wrgridall.intfb.h"
-#include "wrgrida.intfb.h"
-#include "wrgridua.intfb.h"
-#include "wrxfu.intfb.h"
-#include "wrfu.intfb.h"
-#include "wrgpa.intfb.h"
-#include "wrsfx.h"
+!     ------------------------------------------------------------------
 
 CHARACTER(LEN=4):: CLINC
 
@@ -126,6 +116,21 @@ TYPE (FADUP_PARAMS) :: YLDFP
 TYPE (MFIOOPTS)     :: YLOPTS
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
+#include "abor1.intfb.h"
+#include "inifaout.intfb.h"
+#include "inifaoutinfo.intfb.h"
+#include "wrspeca.intfb.h"
+#include "io_serv_log.intfb.h"
+#include "wrgridall.intfb.h"
+#include "wrgrida.intfb.h"
+#include "wrgridua.intfb.h"
+#include "wrxfu.intfb.h"
+#include "wrfu.intfb.h"
+#include "wrgpa.intfb.h"
+#include "wrsfx.h"
 
 !     ------------------------------------------------------------------
 

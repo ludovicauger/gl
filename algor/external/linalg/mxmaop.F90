@@ -53,6 +53,7 @@ SUBROUTINE MXMAOP(PA,KA,KAD,PB,KB,KBD,PC,KC,KCA,KAR,KAC,KBC)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE OML_MOD   ,ONLY : OML_MAX_THREADS, OML_IN_PARALLEL
 
 !     ------------------------------------------------------------------
 
@@ -73,8 +74,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KBC
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: JJJ,JLEN,JT,JCHUNK,OMP_GET_MAX_THREADS
-LOGICAL            :: OMP_IN_PARALLEL 
+INTEGER(KIND=JPIM) :: JJJ,JLEN,JT,JCHUNK
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -85,7 +85,7 @@ IF (LHOOK) CALL DR_HOOK('MXMAOP',0,ZHOOK_HANDLE)
 !*       1.       PERFORM LEGENDRE TRANFORM.
 !                 --------------------------
 
-IF(OMP_IN_PARALLEL()) THEN
+IF(OML_IN_PARALLEL()) THEN
 
   IF (KAR >= KBC) THEN
     CALL SGEMMX(KAR,KBC,KAC,1.0_JPRB,PA,KA,KAD,PB,KB,KBD,0.0_JPRB,PC,KC,KCA)
@@ -95,7 +95,7 @@ IF(OMP_IN_PARALLEL()) THEN
 
 ELSE
 
-  JT=OMP_GET_MAX_THREADS()
+  JT=OML_MAX_THREADS()
 
   IF (KAR >= KBC) THEN
     JCHUNK=(KAR-1)/JT+1

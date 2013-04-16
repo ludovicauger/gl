@@ -46,13 +46,14 @@ SUBROUTINE ESPNORMB(PX,KLEV,PSN,PSM,PMET,KFLEV,KFLSUR,LDNWAVE)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R. El Khatib : 04-08-05 use YEMDIM instead of calling ellips
 !        R. El Khatib : 04-08-05 + loops on levels and local wave numbers
+!        B. Bochenek 15-04-2013 - Phasing cy40, coherence with modified modules
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NSPECG   ,NSPEC2   ,NUMP
-USE YOMLAP   , ONLY : MYMS
+USE YOMLAP   , ONLY : YRLAP
 USE YEMLAP   , ONLY : YRLEP
 USE YEMDIM   , ONLY : NISNAX
 
@@ -94,7 +95,7 @@ ENDIF
 
 !$OMP PARALLEL DO SCHEDULE(STATIC,1)  PRIVATE(JNML,JN,JLEV,IM,ISP,ISPE)
 DO JNML=1,NUMP
-  IM = MYMS(JNML)
+  IM = YRLAP%MYMS(JNML)
   DO JLEV=1,KLEV
     PSM(JLEV,JNML)=0.0_JPRB
     DO JN = 0, NISNAX(IM)

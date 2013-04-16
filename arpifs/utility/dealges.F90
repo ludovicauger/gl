@@ -15,7 +15,6 @@ USE QASSET   , ONLY : ESIG
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-INTEGER(KIND=JPIM) :: J
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DEALGES',0,ZHOOK_HANDLE)

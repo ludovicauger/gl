@@ -45,6 +45,8 @@ SUBROUTINE EBALVERTIAD(PSPZZP,YDSPEC)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Janousek: 2005-05-20 TRMTOS,TRSTOM call with all agrs optional
 !      T. Montmerle (May 2011) : oopsimization
+!      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!                               and renamed function
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -52,7 +54,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NSPEC2  ,NSMAX    ,NMSMAX
 USE YOMDIMV  , ONLY : NFLEVG  ,NFLSUR
-USE YOMLAP   , ONLY : NVALUE
+USE YOMLAP   , ONLY : YRLAP 
 USE YEMLAP   , ONLY : YRLEP
 USE YOMJG    , ONLY : JB_STRUCT  ! STPS     ,SDIV     ,SHUM
 USE YOMMP0   , ONLY : MYSETN
@@ -110,7 +112,7 @@ CALL TRMTOS(&
 !      ---------------------------------------------------
 
 DO JSP=1,NSPEC2V
-  IN=NVALUE(JSP+NPTRSV(MYSETN)-1)
+  IN=YRLAP%NVALUE(JSP+NPTRSV(MYSETN)-1)
   IM=YRLEP%MVALUE(JSP+NPTRSV(MYSETN)-1)
   IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
 

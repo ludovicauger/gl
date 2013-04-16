@@ -47,11 +47,14 @@ SUBROUTINE ETENC(KPROF,KSTGLO,PSPT0,PSPT0L,PSPT0M,PSPT9,PSPT9L,PSPT9M)
 !      JM. Audoin    20-jan-2004 new reading according to GFL structure
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !      K. Yessad (May 2012): externalisation of coupling.
+!      A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules
+!                              and renamed namelists and functions
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMV  , ONLY : NFLEVG 
 USE YOMCT2   , ONLY : NSTAR2
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : TSTEP

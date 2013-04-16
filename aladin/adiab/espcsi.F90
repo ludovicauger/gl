@@ -69,6 +69,7 @@ SUBROUTINE ESPCSI(&
 !        I. Santos, I. Martinez (Mar 2010): Variable map factor for RTM.
 !        R. El Khatib and F. Voitus (Mar 2011): optimisations.
 !        K. Yessad (Feb 2012): tests on CDCONF and LL3D in the caller, simplifications.
+!        B. Bochenek 15-04-2013 - Phasing cy40, coherence with modified modules
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -82,7 +83,7 @@ USE YEMDIM   , ONLY : NISNAX
 USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIVP     ,SIHEG    ,SIHEG2   ,&
  & TDT      ,RBTS2    ,LIMPF
 USE YEMDYN   , ONLY : LESIDG
-USE YOMLAP   , ONLY : NVALUE  ,NSE0L 
+USE YOMLAP   , ONLY : YRLAP
 USE YEMLAP   , ONLY : YRLEP
 USE YOMGEM   , ONLY : RSTRET
 USE YOMLDDH  , ONLY : LRSIDDH
@@ -208,7 +209,7 @@ IF (LESIDG) THEN
   IF (KM > 0) THEN
     DO JSP=KSTA,KEND
       DO JLEV=1,NFLEVG
-        IN=NVALUE(JSP+IOFF)
+        IN=YRLAP%NVALUE(JSP+IOFF)
         IM=YRLEP%MVALUE(JSP+IOFF)
         ISP=YRLEP%NPME(IM)+IN
         ZSDIV(JLEV,JSP)=YRLEP%RLEPINM(ISP)*PSPDIVG(JLEV,JSP)&
@@ -218,7 +219,7 @@ IF (LESIDG) THEN
   ELSE
     DO JSP=KSTA,KEND
       DO JLEV=1,NFLEVG
-        IN=NVALUE(JSP+IOFF)
+        IN=YRLAP%NVALUE(JSP+IOFF)
         IM=YRLEP%MVALUE(JSP+IOFF)
         ISP=YRLEP%NPME(IM)+IN
         ZSDIV(JLEV,JSP)=PSPDIVG(JLEV,JSP)&
@@ -232,7 +233,7 @@ ELSE
 !cdir noloopchg
   DO JSP=KSTA,KEND
     DO JLEV=1,NFLEVG
-      IN=NVALUE(JSP+IOFF)
+      IN=YRLAP%NVALUE(JSP+IOFF)
       IM=YRLEP%MVALUE(JSP+IOFF)
       ISP=YRLEP%NPME(IM)+IN
       ZSDIV(JLEV,JSP)=PSPDIVG(JLEV,JSP)-ZBDT*YRLEP%RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
@@ -257,7 +258,7 @@ IF (LESIDG) THEN
   ! - km such as "n always >0": call to MXTURS, result in zspdivpl
   ! - km such as "n can be 0": two calls to MXTURE, result in zspdivpl
   ! - memory transfer zspdivpl -> zspdivp
-  IS0=NSE0L(KMLOC)
+  IS0=YRLAP%NSE0L(KMLOC)
   IS02=0
   ZSDIVPL(:,:,:)=0.0_JPRB
   ZSPDIVPL(:,:,:)=0.0_JPRB
@@ -306,7 +307,7 @@ ELSE
     DO JSP=KSTA,KEND
 !cdir nodep
       DO JLEV=1,NFLEVG
-        IN=NVALUE(JSP+IOFF)
+        IN=YRLAP%NVALUE(JSP+IOFF)
         IM=YRLEP%MVALUE(JSP+IOFF)
         ISP=YRLEP%NPME(IM)+IN
         ZSPDIVP(JLEV,JSP)=ZSDIVP(JLEV,JSP)&

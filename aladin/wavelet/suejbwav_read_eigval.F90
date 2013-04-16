@@ -28,16 +28,16 @@ SUBROUTINE SUEJBWAV_READ_EIGVAL
 ! --------------
 !   29-Sep-2008     Original
 !   18-May-2011     OOPS
-
+!   B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 ! End Modifications
 !------------------------------------------------------------------
 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMMP    , ONLY : MYPROC
+USE YOMMP0    , ONLY : MYPROC
 USE YOMJG    , ONLY : JB_STRUCT
 USE YOMCT0,    ONLY : NPROC
-USE YOMDIM,    ONLY : NFLEVG
+USE YOMDIMV,    ONLY : NFLEVG
 USE MPL_MODULE,ONLY : MPL_SEND, MPL_RECV
 USE YOMLUN   , ONLY : NULOUT, RESERVE_LUN, FREE_LUN
 

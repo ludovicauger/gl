@@ -59,18 +59,21 @@ SUBROUTINE ESPCHOR(KSTA,KEND,KOFF,&
 !        K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !        R. El Khatib and F. Voitus (Mar 2011): optimisations.
 !        K. Yessad (Feb 2012): new sponge; tests on CDCONF in the caller.
+!        A.bogatchev 11-04-2013 - Phasing cy40, coherence with modified modules
+!                                 and renamed namelista and functions
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : LSPT     ,NFLEVG
+USE YOMDIMF  , ONLY : LSPT  
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMDYN   , ONLY : RCORDIT  ,TDT
 USE YOMDYNA  , ONLY : LSLHD_STATIC ,LSLHD_W  ,LSLHD_SVD,LNHX
 USE YEMDYN   , ONLY : RDIVORE  ,RDIDIVE  ,RDITE    ,&
  & RDIGFLE  ,RDIPDE   ,RDIVDE   ,RDISPE   ,RDSVORE   ,RDSDIVE ,RDSVDE
-USE YOMLAP   , ONLY : NVALUE
+USE YOMLAP   , ONLY : YRLAP
 USE YEMLAP   , ONLY : YRLEP
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ       ,YL       ,YI       , &
  & YA       ,YO3
@@ -123,7 +126,7 @@ IF (LHOOK) CALL DR_HOOK('ESPCHOR',0,ZHOOK_HANDLE)
 !              --------------------
 
 DO JSP=KSTA,KEND
-  IN=NVALUE(JSP+KOFF)
+  IN=YRLAP%NVALUE(JSP+KOFF)
   IM=YRLEP%MVALUE(JSP+KOFF)
   ISP_VEC(JSP)=YRLEP%NPME(IM)+IN
   ! ZCOEF=0. for (m,n)=(0,0), 1. otherwise.

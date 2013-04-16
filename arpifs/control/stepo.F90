@@ -232,7 +232,7 @@ IF(CDCONF(2:2) /= '0') THEN
   !--------
   ! Relaxation
   IF (LRLXG .AND. NSTEP > 1) THEN
-    CALL RELAXGP(CDCONF)
+    CALL RELAXGP
   ENDIF  
 
   IF (LSPSDT.AND.(CDCONF(2:2)=='A')) THEN

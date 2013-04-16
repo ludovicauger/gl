@@ -1297,7 +1297,9 @@ ENDIF
 
 ! Finalize NEMO and close NEMO files.
 
+#ifdef WITH_NEMO
 IF (LMCC04.AND.LNEMOCOUP) CALL NEMOGCMCOUP_FINAL
+#endif
 
 !      ----------------------------------------------------------------
 

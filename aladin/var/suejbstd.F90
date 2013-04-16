@@ -41,18 +41,21 @@ SUBROUTINE SUEJBSTD(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVD,PCOVQ,KLEV,KNUMB)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      C.Soci        07-Oct-2004 CY29 cleaning
 !      T. Montmerle: May 2011      oopsimization
+!      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!                               and renamed function
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK 
 
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
+USE YOMDIM   , ONLY : NSMAX
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMCT0   , ONLY : NPROC    ,NCONF    ,LBACKG
 USE YOMJG    , ONLY : JB_STRUCT ! REDNMC,FCEMN3D,FCEMN2D,FCEMN
                                 ! SPJB_VARS_INFO, N_SPJB_VARS
 USE YOMGRIB  , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ,  NGRBLNSP
 USE YEMLAP   , ONLY : YRLEP
-USE YOMGEM   , ONLY : YRVAB
+USE YOMVERT  , ONLY : YRVAB
 USE YOMLUN   , ONLY : NULOUT
 USE MPL_MODULE
 
@@ -85,7 +88,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "suecges.intfb.h"
 
-#include "fkstar.h"
+#include "fkstar.func.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEJBSTD',0,ZHOOK_HANDLE)

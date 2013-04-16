@@ -54,9 +54,6 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : NPROMA
 USE YOMDIMV  , ONLY : NFLEVG
-
-USE YOMDIM, ONLY : NPROMA
-USE YOMDIMV, ONLY : NFLEVG
 USE YOMGEM, ONLY : NGPTOT
 USE YOM_YGFL, ONLY : YGFL, YGFLC
 USE YOMGFL, ONLY : GFL 
@@ -66,6 +63,7 @@ USE IOGRIDUA_MOD, ONLY : IOGRIDUA_COUNT,    &
                        & NIOGRIDUACT_READ
 USE IOFLDDESC_MOD, ONLY : IOFLDDESC
 
+!------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -83,9 +81,13 @@ LOGICAL             :: LLREAD
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!------------------------------------------------------------------------------
+
 #include "rdfa2gp.intfb.h"
 
+!------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUGRIDUA',0,ZHOOK_HANDLE)
+!------------------------------------------------------------------------------
 
 ! setup descriptors arrays
 
@@ -156,6 +158,6 @@ DO JKGLO = 1, NGPTOT, NPROMA
 
 ENDDO
 
+!------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUGRIDUA',1,ZHOOK_HANDLE)
-
 END SUBROUTINE SUGRIDUA

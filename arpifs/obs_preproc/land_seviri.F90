@@ -1,4 +1,4 @@
-SUBROUTINE LAND_SEVIRI(PLAT,PLON,E_SEV)
+SUBROUTINE LAND_SEVIRI(PLAT,PLON,PE_SEV)
 
 ! ROUTINE.
 ! --------
@@ -18,80 +18,82 @@ SUBROUTINE LAND_SEVIRI(PLAT,PLON,E_SEV)
 
 ! OUTPUT.
 ! -------
-!     E_SEV- surface emissivity     
+!     PE_SEV- surface emissivity     
 
 
 ! F Karbou, N Bormann   09/05/07 : to caclucate land emissivities at mw frequencies   
 ! should be modified according to the emissivity atlas file format
+! -----------------------------------------------------------------------------------
     
 USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
     
 USE YOMEMIS , ONLY : DATA_EMIS_SEVIRI     
 
+! -----------------------------------------------------------------------------------
        
 IMPLICIT NONE
       
 REAL(KIND=JPRB), INTENT(IN)  :: PLAT
 REAL(KIND=JPRB), INTENT(IN)  :: PLON
+REAL(KIND=JPRB), INTENT(OUT) :: PE_SEV(5)
 
-REAL(KIND=JPRB), INTENT(OUT) :: E_SEV(5)
+! -----------------------------------------------------------------------------------
  
-INTEGER(KIND=JPIM) :: indice, jj, indicev, cc
-     
-REAL(KIND=JPRB) :: r1,r2,r3,r4,r5,dx,dy
-REAL(KIND=JPRB) :: dv,dc
+INTEGER(KIND=JPIM) :: indice, jj
+REAL(KIND=JPRB) :: zr1,zr2,zr3,zr4,zr5,zdx,zdy
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-          
 
+! -----------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('LAND_SEVIRI',0,ZHOOK_HANDLE)
+! -----------------------------------------------------------------------------------
+
 ! find within SEV mean emissivity map the closet emissivity sets to the observation
 ! 
           
-r1 = 0.0
-r2 = 0.0
-r3 = 0.0
-r4 = 0.0
-r5 = 0.0
+zr1 = 0.0
+zr2 = 0.0
+zr3 = 0.0
+zr4 = 0.0
+zr5 = 0.0
 indice=0
 
 
 do jj = 1, SIZE(DATA_EMIS_SEVIRI(1,:))
           
-  dx = abs(DATA_EMIS_SEVIRI(1,jj)-PLON)
-  dy = abs(DATA_EMIS_SEVIRI(2,jj)-PLAT)
+  zdx = abs(DATA_EMIS_SEVIRI(1,jj)-PLON)
+  zdy = abs(DATA_EMIS_SEVIRI(2,jj)-PLAT)
         
-  IF ((dx <= 0.2).and.(dy <= 0.2)) then
+  IF ((zdx <= 0.2).and.(zdy <= 0.2)) then
     IF ((DATA_EMIS_SEVIRI(3,jj) > 0).AND.(DATA_EMIS_SEVIRI(4,jj) > 0).AND. &
      & (DATA_EMIS_SEVIRI(5,jj) > 0).AND. (DATA_EMIS_SEVIRI(6,jj) > 0).AND. &
      & (DATA_EMIS_SEVIRI(7,jj) > 0)) THEN
        indice = indice+1
-       r1 = r1 + DATA_EMIS_SEVIRI(3,jj)
-       r2 = r2 + DATA_EMIS_SEVIRI(4,jj)
-       r3 = r3 + DATA_EMIS_SEVIRI(5,jj)
-       r4 = r4 + DATA_EMIS_SEVIRI(6,jj)
-       r5 = r5 + DATA_EMIS_SEVIRI(7,jj)
+       zr1 = zr1 + DATA_EMIS_SEVIRI(3,jj)
+       zr2 = zr2 + DATA_EMIS_SEVIRI(4,jj)
+       zr3 = zr3 + DATA_EMIS_SEVIRI(5,jj)
+       zr4 = zr4 + DATA_EMIS_SEVIRI(6,jj)
+       zr5 = zr5 + DATA_EMIS_SEVIRI(7,jj)
     endif
- ENDIF
+  ENDIF
 
 enddo
 
 if (indice > 0) then
-  E_SEV(1)=(r1/indice)
-  E_SEV(2)=(r2/indice)
-  E_SEV(3)=(r3/indice)
-  E_SEV(4)=(r4/indice)   
-  E_SEV(5)=(r5/indice)   
-  else
-
-    E_SEV(1)=-0.95005
-    E_SEV(2)=-0.95005
-    E_SEV(3)=-0.95005
-    E_SEV(4)=-0.95005    
-    E_SEV(5)=-0.95005     
+  PE_SEV(1)=(zr1/indice)
+  PE_SEV(2)=(zr2/indice)
+  PE_SEV(3)=(zr3/indice)
+  PE_SEV(4)=(zr4/indice)   
+  PE_SEV(5)=(zr5/indice)   
+else
+  PE_SEV(1)=-0.95005
+  PE_SEV(2)=-0.95005
+  PE_SEV(3)=-0.95005
+  PE_SEV(4)=-0.95005    
+  PE_SEV(5)=-0.95005     
 endif
 
+! -----------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('LAND_SEVIRI',1,ZHOOK_HANDLE)
-
 END SUBROUTINE LAND_SEVIRI

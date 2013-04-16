@@ -45,6 +45,7 @@ SUBROUTINE EGATHEREIGMD(PFGEGVNS,PFGEDVNS,PFGEGVND,PFGEDVND,&
 !                  Fisher's modified B-matrix F90 structures)
 !      C. Fischer: 07-01-24 Some further corrections for rectangular domains
 !      T. Montmerle: May 2011      oopsimization
+!      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -52,7 +53,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NSMAX
 USE YOMCT0   , ONLY : NPRTRW
-USE YOMMP    , ONLY : NPRCIDS  ,MYSETV  ,MYSETW
+USE YOMMP0   , ONLY : NPRCIDS  ,MYSETV  ,MYSETW
 USE YOMTAG   , ONLY : MTAGEIGMD
 USE YOMJG    , ONLY : JB_STRUCT ! VCORS, SPJB_VARS_INFO, N_SPJB_VARS
 USE YOMGRIB  , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ,  NGRBLNSP

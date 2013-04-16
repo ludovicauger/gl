@@ -51,6 +51,7 @@ SUBROUTINE EBALSTAT(KSMAX,KESM0,KSPEC2,PVOR,PZZP,PFACT)
 !     --------------
 !        Original : 98-06-24 M. Siroka
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -58,7 +59,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NUMP
 USE YOMDIMV  , ONLY : NFLSUR
-USE YOMLAP   , ONLY : MYMS
+USE YOMLAP   , ONLY : YRLAP 
 USE YEMLAP   , ONLY : YRLEP
 
 !     ------------------------------------------------------------------
@@ -95,7 +96,7 @@ PZZP(:,:)=0.0_JPRB
 !ms      ENDDO
 
 DO JMLOC=1,NUMP
-  JM=MYMS(JMLOC)
+  JM=YRLAP%MYMS(JMLOC)
   DO JN=0,YRLEP%NCPL4M(JM)-1
     INM=KESM0(JM)+JN
     PZZP(:,INM)=PFACT(INM)*PVOR(:,INM)

@@ -35,18 +35,22 @@ SUBROUTINE EVARJK
 !     --------------
 !        Original :    01-Apr-2004
 !        B Chapnik: 03-Jun-08 Modulation of JK wrt level and paramater
+!        B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!                               and renamed function
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NSPEC2   ,NFLSUR   ,NFD2D   ,NS3D, NFLEVL,&
-& NUMP  ,NMSMAX  ,NSMAX
+USE YOMDIM   , ONLY : NSPEC2   ,NUMP  ,NMSMAX  ,NSMAX
+USE YOMDIMF  , ONLY : NFD2D    ,NS3D
+USE YOMDIMV  , ONLY : NFLEVL   ,NFLSUR
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT     ,SPQ     ,SPSP
 USE YOMCOSJR , ONLY : FALTSEL  ,FSURSEL  ,FSPALT   ,FSPSUR
-USE YOMLAP   , ONLY : MYMS
-USE YOMMP    , ONLY : MYSETB   ,NBSETSP  ,NPSP
+USE YOMLAP   , ONLY : YRLAP 
+USE YOMMP    , ONLY : NBSETSP  ,NPSP
+USE YOMMP0   , ONLY : MYSETB
 USE YEMJK    , ONLY : ZALPHAK, ALPHAKP, &
 & FJKNORM2 ,FJKNORM3 ,VAJKGRASP  ,VAJKGRAVOR,VAJKGRADIV ,&
 & VAJKGRAT,VAJKGRAQ,SPJKINSP,SPJKINVOR ,SPJKINDIV,SPJKINT,SPJKINQ
@@ -70,7 +74,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "fkstar.h"
+#include "fkstar.func.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EVARJK',0,ZHOOK_HANDLE)
@@ -115,7 +119,7 @@ DO JMLOC = 1, NUMP
   ZJK3 (:,:) = 0.0_JPRB
   ZJK2 (:)   = 0.0_JPRB
   ZJK1 (:)   = 0.0_JPRB
-  IM = MYMS(JMLOC)
+  IM = YRLAP%MYMS(JMLOC)
   DO JN=0,YRLEP%NCPL4M(IM)-1
     INM=YRLEP%NESM0(IM)+JN
     IN = INT(JN/4)

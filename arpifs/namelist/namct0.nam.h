@@ -33,8 +33,8 @@ NAMELIST/NAMCT0/LFDBOP,LGRBOP,LFBDAP &
               &,LSLADREP,LVECADIN &
               &,LPC_NESCT,LPC_NESC, LPC_FULL, LPC_CHEAP &
               &,LBACKG,LSPBSBAL,LAROME &
-              &,NFRCORM,LSFORC,LSFORCS,LCALLSFX,LSFXLSM,CMETER,CEVENT
-             
+              &,NFRCORM,LSFORC,LSFORCS,LCALLSFX,LSFXLSM,CMETER,CEVENT&
+              &,LWRSPECA_GP,LSUSPECA_GP,LWRSPECA_GP_UV,LSUSPECA_GP_UV,LIOTRYIDX
 
 !     ------------------------------------------------------------------
 

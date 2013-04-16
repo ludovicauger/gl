@@ -42,14 +42,16 @@ SUBROUTINE ETRANSINV_MDLAD(PSPVOR,PSPDIV,PSPSP,PSPHV,PSPGFL,&
 !     C. Soci : 03-06-02 pruning
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        O.Spaniel     Oct-2004 phasing for AL29
+!        A,Bogatchev 14-04-2013 coherence with modified modules
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY :  NSPEC2 , &
- & LVOR   ,LUVDER ,NPROMA  
-USE YOMMP    , ONLY : NBSETLEV,NBSETSP,MYSETV
+USE YOMDIM   , ONLY :  NSPEC2 ,NPROMA  
+USE YOMDIMF  , ONLY :  LVOR   ,LUVDER
+USE YOMMP    , ONLY : NBSETLEV,NBSETSP
+USE YOMMP0   , ONLY : MYSETV
 USE YOM_YGFL , ONLY : YGFL
 USE YOMGMV   , ONLY : YT0
 

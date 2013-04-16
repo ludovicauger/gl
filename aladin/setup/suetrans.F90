@@ -44,17 +44,19 @@ SUBROUTINE SUETRANS(CDMODE,KNBXRESOL,KMDLRESOL)
 !                      + missed monkey business
 !        R. El Khatib  24-Jul-2012 Improved support for mixed multi-resolution
 !        R. El Khatib  06-Feb-2013 LDEQ_REGIONS=.F. in LAM
+!        A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules 
+!                                and renamed namelists and functions
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULERR   ,NULNAM
-USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,NPRTRW  ,NPRINTLEV,LMPOFF, &
- & N_REGIONS_NS ,N_REGIONS_EW  ,N_REGIONS
-USE YOMDIM   , ONLY : NSMAX    ,NDGLG    ,NTMAX   ,NMSMAX   ,NDGUXG
+USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,NPRTRW  ,NPRINTLEV,LMPOFF 
+USE YOMDIM   , ONLY : NSMAX    ,NDGLG    ,NSMAX   ,NMSMAX   ,NDGUXG
 USE YOMGEM   , ONLY : NLOENG
-USE YOMMP    , ONLY : LSPLIT   ,NCOMBFLEN, LSYNC_TRANS
+USE YOMMP    , ONLY : N_REGIONS_NS ,N_REGIONS_EW  ,N_REGIONS
+USE YOMMP0   , ONLY : LSPLIT   ,NCOMBFLEN, LSYNC_TRANS
 USE YOMTRANS , ONLY : NPROMATR ,NEPROMATR,RDISTR_E ,NMAX_RESOL, &
  & LMONO_TRANS, LUSEFLT, LUSERPNM, LKEEPRPNM
 USE YOMCST   , ONLY : RA
@@ -81,7 +83,7 @@ CHARACTER(LEN=5) :: CLMODE
 
 !     ------------------------------------------------------------------
 
-#include "namtrans.h"
+#include "namtrans.nam.h"
 
 INTERFACE
 #include "setup_trans0.h"
@@ -153,7 +155,7 @@ ELSEIF (CLMODE == 'RESET' ) THEN
    & PRAD=RA)
   ! now that we know the actual size of N_REGIONS we can allocate it and copy
   ! over values from the temporary location
-   IF (.NOT. ALLOCATED(N_REGIONS)) ALLOCATE(N_REGIONS(1:N_REGIONS_NS))
+   IF (.NOT. ASSOCIATED(N_REGIONS)) ALLOCATE(N_REGIONS(1:N_REGIONS_NS))
    N_REGIONS(1:N_REGIONS_NS)=I_REGIONS(1:N_REGIONS_NS)
 ELSEIF (CLMODE == 'SETUP' ) THEN
   CALL SETUP_TRANS0(KOUT=NULOUT,KERR=NULERR,KPRGPNS=NPRGPNS,&
@@ -164,11 +166,11 @@ ELSEIF (CLMODE == 'SETUP' ) THEN
    & K_REGIONS=I_REGIONS(:),K_REGIONS_NS=N_REGIONS_NS,K_REGIONS_EW=N_REGIONS_EW) 
   ! now when we know the actual size of N_REGIONS we can allocate it and copy
   ! over values from the temporary location
-  ALLOCATE(N_REGIONS(1:N_REGIONS_NS))
+  IF (.NOT. ASSOCIATED(N_REGIONS)) ALLOCATE(N_REGIONS(1:N_REGIONS_NS))
   N_REGIONS(1:N_REGIONS_NS)=I_REGIONS(1:N_REGIONS_NS)
 
   CALL ESETUP_TRANS(KMSMAX=NMSMAX,KSMAX=NSMAX,KDGL=NDGLG,KLOEN=NLOENG(1:NDGLG),&
-   & LDSPLIT=LSPLIT,KTMAX=NTMAX,KDGUX=IDGUX,PEXWN=EXWN,KRESOL=IRESOL,&
+   & LDSPLIT=LSPLIT,KTMAX=NSMAX,KDGUX=IDGUX,PEXWN=EXWN,KRESOL=IRESOL,&
    & PEYWN=EYWN,PTCDIS=TCDIS,KNOEXTZL=NNOEXTZL,KNOEXTZG=NNOEXTZG)    
    IF (IRESOL/=1) THEN
      CALL ABOR1 ('SUETRANS: MODEL RESOLUTION MUST HAVE KRESOL==1')

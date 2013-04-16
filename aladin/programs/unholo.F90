@@ -27,6 +27,8 @@ PROGRAM UNHOLO
 
 ! Modifications :
 ! -------------
+! A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules
+!                         and renamed namelists and functions
 !-----------------------------------------------------------------------------
 
 USE YOMCST     , ONLY : RDAY     ,RPI      ,RA
@@ -35,10 +37,11 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK  
 USE YOMLUN   , ONLY :  NULOUT
 USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,NPRTRW  ,NPRINTLEV,LMPOFF, &
-     & N_REGIONS_NS ,N_REGIONS_EW  ,LOUTPUT
-USE YOMDIM   , ONLY : NSMAX    ,NDGLG    ,NTMAX   ,NMSMAX   ,NDGUXG,NSEFRE,NSPECG,NSPEC2G
+     & LOUTPUT
+USE YOMDIM   , ONLY : NSMAX    ,NDGLG    ,NMSMAX   ,NDGUXG,NSEFRE,NSPECG,NSPEC2G
 USE YOMGEM   , ONLY : NLOENG
-USE YOMMP    , ONLY : LSPLIT   ,NCOMBFLEN,LEQ_REGIONS, LSYNC_TRANS
+USE YOMMP    , ONLY : N_REGIONS_NS ,N_REGIONS_EW  
+USE YOMMP0   , ONLY : LSPLIT   ,NCOMBFLEN,LEQ_REGIONS, LSYNC_TRANS 
 USE YOMTRANS , ONLY : NPROMATR ,NEPROMATR, RDISTR_E
 USE YOEPHY   , ONLY : LERADI
 USE YEMGEO   , ONLY : EXWN,EYWN 
@@ -108,7 +111,7 @@ CHARACTER(len=32) :: clarg
 #include "abor1.intfb.h"
 #include "suetrans.intfb.h"
 !#include "espareord.intfb.h"
-#include "fcttim.h"
+#include "fcttim.func.h"
 #include "espareord.intfb.h"
 
 
@@ -230,11 +233,10 @@ LOUTPUT=.FALSE.
 LMPOFF=.FALSE.
 N_REGIONS_NS=1 
 N_REGIONS_EW=1
-NSMAX=ITRONC
 NDGLG=INLATI
 IDGUX=INLOPA(6)
 IDLUX=INLOPA(4)
-NTMAX=ITRONC
+NSMAX=ITRONC
 NMSMAX=ITYPTR
 NDGUXG=INLOPA(6)
 ALLOCATE(NLOENG(1:NDGLG))

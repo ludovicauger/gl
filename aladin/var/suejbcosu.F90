@@ -68,6 +68,8 @@ SUBROUTINE SUEJBCOSU (KPRT,PCOVTPS,PCOVP,PCOVD,PCOVQ,&
 !     K.Yessad   : Nov 2006  Check that the matrix entering EIGENMD is positive
 !       definite.
 !     T. Montmerle: May 2011      oopsimization
+!     B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!                               and renamed function
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -83,7 +85,8 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YEMLAP   , ONLY : YRLEP
 USE YEMVARGP , ONLY : ENIL1    ,ENIL2    ,LCORCOSU_AUTO,LCORCOSU_STAT,&
  & LCORCOSU_HBAL, ENILHBAL1, ENILHBAL2, LSTREAM  
-USE YOMMP    , ONLY : NPRCIDS  ,MYSETW   ,NPROCM   ,MYSETV  
+USE YOMMP    , ONLY : NPROCM
+USE YOMMP0   , ONLY : NPRCIDS  ,MYSETW   ,MYSETV
 USE YOMTAG   , ONLY : MTAGFCE
 USE YOMJG    , ONLY : JB_STRUCT ! STPS, SDIV ,SHUM ,BFACT, SPJB_VARS_INFO
 USE YOMGRIB  , ONLY : NGRBO3
@@ -137,7 +140,7 @@ END INTERFACE
 #include "esperee.intfb.h"
 #include "set2pe.intfb.h"
 
-#include "fkstar.h"
+#include "fkstar.func.h"
 
 !     ------------------------------------------------------------------
 

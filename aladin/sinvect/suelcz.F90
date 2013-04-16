@@ -41,12 +41,15 @@ SUBROUTINE SUELCZ
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      C.Soci     08-Oct-2004 CY29 phasing
 !      M. Jidane     03-06-2008 CY34 phasing
+!      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!                               and renamed namelist
 !     -----------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NPROMA
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIM   , ONLY : NSMAX    ,NPROMA
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMCT0   , ONLY : LECMWF   ,NCONF    ,LBACKG   ,LELAM    ,NSTOP    ,LARPEGEF
 USE YOMCST   , ONLY : RPI
@@ -65,7 +68,7 @@ USE YOMLCZ   , ONLY : RLANBUF     ,NITERL        ,NWEIGL   ,      &
  & L_SUBSPACE_SVS,                                                &
  & YSTATE_VECTOR_4D     , TSTEP_STATE_4D, NSTEPS_PER_STATE,       &
  & LRENORMALIZE         , LSMSSIG_SVINI
-USE YOMCVA   , ONLY : YVAZX
+USE YOMCVA   , ONLY : CVA_STRUCT 
 USE YOMDYN   , ONLY : TSTEP
 USE YEMGEO   , ONLY : ELON1    ,ELAT1    ,ELON2    ,ELAT2
 USE CONTROL_VECTORS
@@ -93,7 +96,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "posnam.intfb.h"
 #include "suforce.intfb.h"
 
-#include "namlcz.h"
+#include "namlcz.nam.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUELCZ',0,ZHOOK_HANDLE)
@@ -418,7 +421,7 @@ WRITE(NULOUT, '(''LSMSSIG_SVINI='',L1)') LSMSSIG_SVINI
 !     ----------------
 
 IF(NCONF/100 == 6) THEN
-  ALLOCATE(RLANBUF(YVAZX%NSIZEG,NITERL+2))
+  ALLOCATE(RLANBUF(CVA_STRUCT%YVAZX%NSIZEG,NITERL+2))
   WRITE(NULOUT,9990) 'RLANBUF  ',SIZE(RLANBUF  ),SHAPE(RLANBUF  )
 ENDIF
 

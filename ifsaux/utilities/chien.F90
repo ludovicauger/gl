@@ -43,9 +43,7 @@ SUBROUTINE CHIEN(CDNAMC,KTYPTR,PSLAPO,PLOCEN,&
 !        KNOZPA        ...   Max. wave number at a parallel
 !        KHTYP         ...   Type of collocation grid
 !                            0 ==>   regular grid
-!                            1 ==>   reduced grid towards the poles
 !                            2 ==>   reduced grid towards the poles
-!                                    ECMWF grid
 !        KFLEV         ...   Number of vertical levels
 !        PREF          ...   Reference pressure
 !        PVALH         ...   "A" coefficients of vertical system
@@ -219,13 +217,8 @@ IF(INLOPA(1) == INLOPA(INT(INLATI/2))) THEN
   IHTYP = 0
   WRITE(KULOUT,*) 'FILE HAS REGULAR GRID '
 ELSE
-  IF(INLOPA(1) == 16) THEN
-    IHTYP = 1
-    WRITE(KULOUT,*) 'FILE HAS REDUCED GRID '
-  ELSE
-    IHTYP = 2
-    WRITE(KULOUT,*) 'FILE HAS REDUCED GRID - ECMWF '
-  ENDIF
+  IHTYP = 2
+  WRITE(KULOUT,*) 'FILE HAS REDUCED GRID '
 ENDIF
 
 !              Poles story

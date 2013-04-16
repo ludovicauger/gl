@@ -57,13 +57,17 @@ SUBROUTINE SUEHDF
 !      F. Vana      : 13-Jan-2009 removing argument + LSLHD_STATIC
 !      F. Vana + NEC: 28-Apr-2009 OpenMP
 !      K. Yessad (Jan 2012): shallow-water code removed, more flexibility in vert profiles.
+!      A. Bogatchev 12-04-2013 phasing cy40, coherence with modified modules
+!                              and renamed namelists and functions
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NFLEVG   ,NMSMAX   ,NSMAX    ,NUMP     ,LSPT
+USE YOMDIM   , ONLY : NMSMAX   ,NSMAX    ,NUMP
+USE YOMDIMV  , ONLY : NFLEVG 
+USE YOMDIMF  , ONLY : LSPT
 USE YOMCT0   , ONLY : LNHDYN   ,NPROC
 USE YOMDYNA  , ONLY : LSLHD_W   ,LSLHD_T  ,LSLHD_SVD ,LSLHD_SPD,&
  & LSLHD_STATIC ,LSLHD
@@ -73,7 +77,7 @@ USE YOMDYN   , ONLY : REXPDH   ,HRDIRVOR ,HRDIRDIV ,HRDIRT    ,&
  & NPROFILEHD,SLEVDH1,SLEVDHS1,SLEVDH2,SLEVDHS2,LRDISPE_EC
 USE YEMDYN   , ONLY : RDIVORE  ,RDIDIVE  ,RDITE    , RDIGFLE    ,&
  & RDIPDE   ,RDIVDE   ,RDISPE   ,RDSVORE  ,RDSDIVE, RDSVDE
-USE YOMLAP   , ONLY : MYMS
+USE YOMLAP   , ONLY : YRLAP
 USE YEMLAP   , ONLY : YRLEP
 USE YEMDIM   , ONLY : NSECPLG
 USE YOM_YGFL , ONLY : YQ       ,YO3       ,YQ_NL   ,YO3_NL
@@ -176,7 +180,7 @@ IF (.NOT.LRDISPE_EC) THEN
     DO JLEV=1,NFLEVG
 
       DO JMLOC=1,NUMP
-        IM=MYMS(JMLOC)
+        IM=YRLAP%MYMS(JMLOC)
 
 #ifdef NECSX
 !cdir NOVECTOR
@@ -263,7 +267,7 @@ IF (.NOT.LRDISPE_EC) THEN
     ! so the SLHD scheme has not been implemented.
 
     DO JMLOC=1,NUMP
-      IM=MYMS(JMLOC)
+      IM=YRLAP%MYMS(JMLOC)
 #ifdef NECSX
 !cdir NOVECTOR
 #else
@@ -294,7 +298,7 @@ IF ((.NOT.LRDISPE_EC).AND.(LLSLHD_W.OR.LLSLHD_SVD)) THEN
     DO JLEV=1,NFLEVG
     
       DO JMLOC=1,NUMP
-        IM=MYMS(JMLOC)
+        IM=YRLAP%MYMS(JMLOC)
 
 #ifdef NECSX
 !cdir NOVECTOR

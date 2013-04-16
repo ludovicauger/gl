@@ -40,20 +40,22 @@ SUBROUTINE ECHNORM(YD_PVIN,YD_PVOUT)
 !      Modified : 02-03-13 C. Fischer merge ecain* into cain*
 !      Modified : 03-03-26 C. Fischer Use control_vectors.
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG    ,NUMP
+USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIM   , ONLY : NUMP
 USE YOMDYN   , ONLY : SIDELP   ,SITR     ,SIRPRG   ,SIRPRN
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : RCPD
-USE YOMLAP   , ONLY : MYMS
+USE YOMLAP   , ONLY : YRLAP 
 USE YEMLAP   , ONLY : YRLEP
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
  & SPT      ,SPQ      ,SPSP     ,SPUB     ,SPVB
-USE YOMCVA   , ONLY : YSCALP
+USE YOMCVA   , ONLY : SCALP_STRUCT 
 USE YOMLCZ   , ONLY : NEWNORMT0
 USE CONTROL_VECTORS
 
@@ -99,7 +101,7 @@ SPVB(:)=1.0_JPRB
 !*       1.1  SCALAR PRODUCT ENERGY 3D
 
 DO JMLOC=1,NUMP
-  IM=MYMS(JMLOC)
+  IM=YRLAP%MYMS(JMLOC)
   DO JN=0,YRLEP%NCPL4M(IM)-1
     INM=YRLEP%NESM0(IM)+JN
     IN=INT(JN/4)
@@ -123,7 +125,7 @@ DO JMLOC=1,NUMP
   ENDDO
 ENDDO
 DO JMLOC=1,NUMP
-  IM=MYMS(JMLOC)
+  IM=YRLAP%MYMS(JMLOC)
   DO JN=0,YRLEP%NCPL4M(IM)-1
     INM=YRLEP%NESM0(IM)+JN
     IN=INT(JN/4)
@@ -156,7 +158,7 @@ CALL CAININ(YL_ZNEWSCALP)
 
 !*    2.1 Check positivness.
 
-IF (MINVAL(YSCALP%data)<0.0_JPRB) THEN
+IF (MINVAL(SCALP_STRUCT%YSCALP%data)<0.0_JPRB) THEN
   WRITE(UNIT=NULOUT,FMT='('' YSCALP NEGATIVE '')')
   CALL ABOR1('ECHNORM')
 ENDIF
@@ -169,7 +171,7 @@ ENDIF
 YL_ZNEWSCALP%data = SQRT(ABS(YL_ZNEWSCALP%data))
 CALL INVERSE(YL_ZNEWSCALP)
 
-YD_PVOUT%data = SQRT(YSCALP%data) * YL_ZNEWSCALP%data *YD_PVIN%data
+YD_PVOUT%data = SQRT(SCALP_STRUCT%YSCALP%data) * YL_ZNEWSCALP%data *YD_PVIN%data
 
 CALL DEALLOCATE_CTLVEC(YL_ZNEWSCALP)
 !     ------------------------------------------------------------

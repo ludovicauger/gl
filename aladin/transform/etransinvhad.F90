@@ -30,12 +30,13 @@ SUBROUTINE ETRANSINVHAD(CDCONF)
 !        C. Soci : 03-06-02 pruning
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        O.Spaniel     Oct-2004 phasing for AL29
+!        A.Bogatchev 15-04-2013 LADER => YOMDIMF
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMSP     ,ONLY : SPVOR    ,SPDIV    ,SPHV     ,SPSP   ,SPGFL   ,SPUB     ,SPVB
-USE YOMDIM    ,ONLY : LADER      
+USE YOMDIMF   ,ONLY : LADER      
 USE YOMGMV    ,ONLY : GMV,GMVS
 USE YOMGFL    ,ONLY : GFL
 

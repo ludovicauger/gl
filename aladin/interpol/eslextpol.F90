@@ -70,6 +70,7 @@ SUBROUTINE ESLEXTPOL(YDSL,KFLDSLB,KFIXFLD,KTYP,PB1A,KMASK2)
 !        G. Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !        R. El Khatib  16-Feb-2012 Bugfix for B-level distribution : 
 !                      extra SL-row on the left side starts at 0, not 1.
+!        A. Bogatchev 15-04-2013 LSLDEBUG => YOMMP0
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -77,7 +78,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !! arp/ifs dependencies to be solved later (a copy of NSTENCILWIDE and LSLDEBUG could go in structure SL_STRUCT)
 USE YOMDIM   , ONLY : NSTENCILWIDE
-USE YOMMP    , ONLY : LSLDEBUG
+USE YOMMP0   , ONLY : LSLDEBUG
 
 USE EINT_MOD , ONLY : SL_STRUCT
 

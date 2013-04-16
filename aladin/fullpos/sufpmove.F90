@@ -55,17 +55,20 @@ SUBROUTINE SUFPMOVE(PMUCEN,PLOCEN,PGELAM,PGELAT,KDLUX,KDGUX)
 !      R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
 !      S. Martinez  : 27-Sep-2010 replace calls to BROADCINT by direct calls to MPL_BROADCAST
 !      P. Marguinaud: 18-Jun-2012 fix array bounds
+!      A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules
+!                              and renamed functions 
 !     ----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0 , ONLY   : NPROC    ,LELAM
-USE YOMDIM , ONLY   : NFLEVL   ,NFLSUR   ,NSPEC2   ,NDGUXG   ,&
- & NDLUXG   ,NDLON    ,NFLEVG
+USE YOMDIM , ONLY   : NSPEC2   ,NDGUXG  ,NDLUXG   ,NDLON
+USE YOMDIMV, ONLY   : NFLEVL   ,NFLSUR   ,NFLEVG
 USE YOMLUN , ONLY   : NULOUT   ,NULNAM
 USE YOMGEM , ONLY   : NGPTOT   ,NGPTOTG
-USE YOMMP  , ONLY   : MYPROC   ,MYSETV   ,NBSETSP
+USE YOMMP0 , ONLY   : MYPROC   ,MYSETV 
+USE YOMMP  , ONLY   : NBSETSP
 USE YOMGC  , ONLY   : YRGSGEOM_NB
 USE YOM_YGFL , ONLY : YGFL
 USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV

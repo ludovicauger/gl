@@ -67,13 +67,15 @@ SUBROUTINE EWRLSGRAD
 !                             gmv and gfl uncompliant (sorry ...)
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !      K. Yessad (May 2012): externalisation of coupling.
+!      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   ,ONLY : NULOUT   ,NULUSR3
-USE YOMDIM   ,ONLY : NDGLG    ,NDGLL    ,NDGSAL   ,NDGENL   ,NDLON   ,NFLEVG
+USE YOMDIM   ,ONLY : NDGLG    ,NDGLL    ,NDGSAL   ,NDGENL   ,NDLON
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMCT0   ,ONLY : CNMEXP   ,NPROC    ,NPRGPNS  ,NPRGPEW  ,&
  & LRUBC   ,LOUTPUT  ,NPRINTLEV
 USE YOMCT2   ,ONLY : NSTAR2
@@ -82,7 +84,8 @@ USE YOMDYN   ,ONLY : TSTEP
 USE YOMINI   ,ONLY : LBIAS
 USE YOMOPH   ,ONLY : CNMCA    ,LINC
 USE YOMRIP   ,ONLY : NINDAT   ,NSSSSS
-USE YOMMP    ,ONLY : LSPLIT   ,MYPROC   ,NFRSTLAT
+USE YOMMP    ,ONLY : NFRSTLAT
+USE YOMMP0   ,ONLY : LSPLIT   ,MYPROC
 USE YOMTAG   ,ONLY : MTAGDISTGP
 USE MPL_MODULE
 USE YOM_YGFL ,ONLY : NGFL_EXT ,YQ, YL, YI

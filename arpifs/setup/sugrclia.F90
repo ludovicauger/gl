@@ -1,26 +1,6 @@
 !OPTION! -O nomove
 SUBROUTINE SUGRCLIA(LDINT,KLI)
 
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NPROMA
-USE YOMLUN   , ONLY : NULOUT
-USE YOMGEM   , ONLY : NGPTOT 
-USE YOMMP0   , ONLY : MYPROC, NSTRIN
-USE YOMCT0   , ONLY : NPROC
-USE YOMRIP   , ONLY : NINDAT
-USE QACLIM   , ONLY : LCLIM
-USE MPL_MODULE, ONLY : MPL_BROADCAST
-
-USE IOGRCLIA_MOD, ONLY : &
-                       & NIOGRCLIACT_READ, &
-                       & IOGRCLIA_COUNT,   &
-                       & IOGRCLIA_SELECTD, &
-                       & IOGRCLIA_SELECTF
-
-USE IOFLDDESC_MOD, ONLY : IOFLDDESC
-
-
 !**** *SUGRCLIA*  - Initialize the clim. gridpoint fields from *FA*
 
 !     Purpose.
@@ -71,6 +51,26 @@ USE IOFLDDESC_MOD, ONLY : IOFLDDESC
 !        P. Marguinaud: 09-Sep-2012 Refactor using IOFLDDESC_MOD and IOGRCLIA_MOD
 !     ------------------------------------------------------------------
 
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMLUN   , ONLY : NULOUT
+USE YOMGEM   , ONLY : NGPTOT 
+USE YOMMP0   , ONLY : MYPROC, NSTRIN
+USE YOMCT0   , ONLY : NPROC
+USE YOMRIP   , ONLY : NINDAT
+USE QACLIM   , ONLY : LCLIM
+USE MPL_MODULE, ONLY : MPL_BROADCAST
+
+USE IOGRCLIA_MOD, ONLY : &
+                       & NIOGRCLIACT_READ, &
+                       & IOGRCLIA_COUNT,   &
+                       & IOGRCLIA_SELECTD, &
+                       & IOGRCLIA_SELECTF
+
+USE IOFLDDESC_MOD, ONLY : IOFLDDESC
+
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 LOGICAL           ,INTENT(IN)    :: LDINT 
@@ -94,15 +94,19 @@ INTEGER(KIND=JPIM) :: IUNTIN (2)    ! unit number of files to read
 INTEGER(KIND=JPIM) :: IDATEF (11,2) ! date of files to read
 INTEGER(KIND=JPIM) :: IMMCLI (2)    ! month of the files
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
 #include "openfa.intfb.h"
 #include "sutimincli.intfb.h"
 #include "rdfa2gp.intfb.h"
 #include "sumpioh.intfb.h"
 #include "fcttim.func.h"
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUGRCLIA',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 KLI = 0
 LCLIM = .FALSE.
@@ -204,6 +208,6 @@ IF (IFNUM > 0) THEN
 
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUGRCLIA',1,ZHOOK_HANDLE)
-
 END SUBROUTINE SUGRCLIA
