@@ -96,31 +96,17 @@ REAL(KIND=JPRB), DIMENSION(NPOINTS),INTENT(IN)   :: ZLAT      ! latitude  (degre
 CHARACTER(LEN=9), PARAMETER                  :: YFILE_PARA    = 'PARAMS.nc'
 CHARACTER(LEN=10), PARAMETER                 :: YFILE_FORCING_OUT = 'FORCING.nc'
 !
-CHARACTER(LEN=6)                             :: YPROG = 'OFFLIN'
-!
-CHARACTER(LEN=100)                           :: YCOMMENT = ' '
 CHARACTER(LEN=100)                           :: OUT_FORMAT=""
 CHARACTER(LEN=100)                           :: OUT_FORMAT2=""
 !
 TYPE (DATE_TIME)                             :: TDTCUR
 !
-INTEGER(KIND=JPIM)                           :: IFILE_ID
-INTEGER(KIND=JPIM)                           :: IVAR_ID
-INTEGER(KIND=JPIM)                           :: IRES
-INTEGER(KIND=JPIM)                           :: IRET
-INTEGER(KIND=JPIM),DIMENSION(3)              :: JDIM,IDDIM,IDIMS,IDATE
-INTEGER(KIND=JPIM),DIMENSION(2)              :: KDDIM,KDIMS
-INTEGER(KIND=JPIM),DIMENSION(1)              :: JDDIM
-CHARACTER(LEN=100) ,DIMENSION(3)             :: YNAME_DIM
-CHARACTER(LEN=100) ,DIMENSION(2)             :: YATT_TITLE,YATT
 !
 !
 REAL(KIND=JPRB), DIMENSION(:),  ALLOCATABLE  :: ZZENITH, ZAZIM, ZTSUN
 !
 INTEGER(KIND=JPIM)                           :: JT ! loop counter on times
 REAL(KIND=4), DIMENSION(:), ALLOCATABLE      :: ZF ! field to write
-INTEGER(KIND=JPIM)                           :: ILUNAM, ILUOUT
-LOGICAL                                      :: GFOUND
 
 TDTCUR%TDATE%YEAR=YEAR
 TDTCUR%TDATE%MONTH=MONTH

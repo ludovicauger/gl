@@ -93,7 +93,7 @@ PROGRAM gl
        action        = 'CONVERT'
        output_format = 'MUSC'
        input_format  = 'FA'
-#endif ALADIN
+#endif
 
     CASE('-i')
        WRITE(6,naminterp)
@@ -107,19 +107,6 @@ PROGRAM gl
        CALL getarg(i,outfile)
 
 #ifdef ALADIN
-#ifdef FLUX
-    CASE('-W')
-       action         = 'CONVERT'
-       write_gmt      = .TRUE.
-       lpp_2D         = .TRUE.
-       input_format   = 'FA'
-
-    CASE('-w')
-       write_gmt      = .FALSE.
-       lpp_2D         = .TRUE.
-       action         = 'CONVERT'
-       input_format   = 'FA'
-#endif FLUX
 
     CASE('-e')
        action='ECMWF'
@@ -310,36 +297,6 @@ PROGRAM gl
  ENDIF
 
  SELECT CASE(TRIM(action))
-
-#ifdef ALADIN
-
- CASE('ALADIN')
-
-    !
-    ! Create LBC file from HIRLAM data
-    !
-    CALL hl2ald(infile,outfile)
-
- CASE('ECMWF')
-
-    !
-    ! Create LBC file from ECMWF data
-    !
-
-    CALL ec2ald(infile,outfile)
-
- CASE('SST')
-
-    !
-    ! Interpolation of ECMWF SST and SIC with Land Sea Mask
-    !
-    WRITE(6,*)
-    WRITE(6,*)'Interpolation of ECMWF SST and SIC with Land Sea Mask  '
-    WRITE(6,*)
-
-    CALL ec2ald_sst(infile,outfile)
-
-#endif
 
  CASE ('CONVERT')
 

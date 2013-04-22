@@ -38,21 +38,21 @@ SUBROUTINE makelfi(outfile,outgeo,  &
    west  = outgeo%west
  CASE(3)
 
-   CALL reglambert2(outgeo%west,outgeo%south,	        &
-     wx,wy,1,1,					        &
-     outgeo%projlon,				        &
-     outgeo%projlat,				        &
-     outgeo%projlat2,			        	&
+   CALL reglambert2(outgeo%west,outgeo%south,           &
+     wx,wy,1,1,                                         &
+     outgeo%projlon,                                    &
+     outgeo%projlat,                                    &
+     outgeo%projlat2,                                   &
      1)
 
    wxi = wx - outgeo%dlon
    wyi = wy - outgeo%dlat
       
    CALL reglambert2(west,south,                         &
-     wxi,wyi,1,1,					&
-     outgeo%projlon,				        &
-     outgeo%projlat,				        &
-     outgeo%projlat2,		         		&
+     wxi,wyi,1,1,                                       &
+     outgeo%projlon,                                    &
+     outgeo%projlat,                                    &
+     outgeo%projlat2,                                   &
      -1)
 
  CASE DEFAULT

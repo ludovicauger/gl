@@ -1,7 +1,7 @@
 SUBROUTINE pseudo_sat(LCI,NLEV,NLON,NLAT,  &
                       CI,CW,SNOW,Q,T,PS,T0M,     &
                       COAST,FSTOR2,              &
-	              AH,BH,AF,BF,PARAMKEY)
+                      AH,BH,AF,BF,PARAMKEY)
  
  
  ! Compute cloud properties use glkind, only: jpim,jprb

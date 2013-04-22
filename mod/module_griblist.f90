@@ -184,36 +184,36 @@ MODULE griblist
           wx = wx - (geo%nlon - geo%nlon_e - 1 ) * geo%dlon / 2._jprb
           wy = wy - (geo%nlat - geo%nlon_e - 1 ) * geo%dlat / 2._jprb
 
-          CALL reglambert2(geo%west,geo%south,	        &
-               wx,wy,1,1,				&
-               geo%projlon,				&
-               geo%projlat,				&
-               geo%projlat2,				&
+          CALL reglambert2(geo%west,geo%south,          &
+               wx,wy,1,1,                               &
+               geo%projlon,                             &
+               geo%projlat,                             &
+               geo%projlat2,                            &
                -1)
 
        ENDIF
 
 
-       IF ( ABS(geo%south) < 1.e-06_jprb .AND.         &
+       IF ( ABS(geo%south) < 1.e-06_jprb .AND.          &
             ABS(geo%west ) < 1.e-06_jprb       ) THEN 
 
           ! Find lower left corner
       
-          CALL reglambert2(geo%east,geo%north,	&
-               wx,wy,1,1,					&
-               geo%projlon,				&
-               geo%projlat,				&
-               geo%projlat2,				&
+          CALL reglambert2(geo%east,geo%north,          &
+               wx,wy,1,1,                               &
+               geo%projlon,                             &
+               geo%projlat,                             &
+               geo%projlat2,                            &
                1)
 
           wx = wx - (geo%nlon - 1 ) * geo%dlon
           wy = wy - (geo%nlat - 1 ) * geo%dlat
 
-          CALL reglambert2(geo%west,geo%south,	&
-               wx,wy,1,1,					&
-               geo%projlon,				&
-               geo%projlat,				&
-               geo%projlat2,				&
+          CALL reglambert2(geo%west,geo%south,  &
+               wx,wy,1,1,                       &
+               geo%projlon,                     &
+               geo%projlat,                     &
+               geo%projlat2,                    &
                -1)
 
        ELSEIF ( ABS(geo%north) < 1.e-06_jprb .AND.         &
@@ -221,21 +221,21 @@ MODULE griblist
 
           ! Find upper right corner
 
-          CALL reglambert2(geo%west,geo%south,	&
-               wx,wy,1,1,					&
-               geo%projlon,				&
-               geo%projlat,				&
-               geo%projlat2,				&
+          CALL reglambert2(geo%west,geo%south,  &
+               wx,wy,1,1,                       &
+               geo%projlon,                     &
+               geo%projlat,                     &
+               geo%projlat2,                    &
                1)
 
           wx = wx + (geo%nlon - 1 ) * geo%dlon
           wy = wy + (geo%nlat - 1 ) * geo%dlat
       
-          CALL reglambert2(geo%east,geo%north,	        &
-              wx,wy,1,1,				&
-              geo%projlon,				&
-              geo%projlat,				&
-              geo%projlat2,				&
+          CALL reglambert2(geo%east,geo%north,          &
+              wx,wy,1,1,                                &
+              geo%projlon,                              &
+              geo%projlat,                              &
+              geo%projlat2,                             &
               -1)
 
        ENDIF

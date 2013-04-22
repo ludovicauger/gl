@@ -350,16 +350,16 @@ c-------------------------------------------------------------------------------
 
 c Extract reported values from SYNOP report
 
-	 if( lsynop ) then
+      if( lsynop ) then
 
-		Ntotal=-99
-		DD=-99
-		FF=-99
-		TT=-99
-		TD=-99
-		PP=-99
-		PS=-99
-		RR=-99
+          Ntotal=-99
+          DD=-99
+          FF=-99
+          TT=-99
+          TD=-99
+          PP=-99
+          PS=-99
+          RR=-99
                 VIS=-99
                 TMIN=-99
                 TMAX=-99
@@ -367,107 +367,107 @@ c Extract reported values from SYNOP report
                 GWIND2=-99
                 XWIND2=-99
 
-		found_any = .false.
-		do j=12,ksup(5)
+          found_any = .false.
+          do j=12,ksup(5)
 
-		   if( values(j) .lt. 1.e+38_jprb ) then
+             if( values(j) .lt. 1.e+38_jprb ) then
 
-			  if( ntdexp(j) .eq. 11011 ) then
-				 found_any = .true.
-				 DD = values(j)
-			  endif
+                 if( ntdexp(j) .eq. 11011 ) then
+                     found_any = .true.
+                     DD = values(j)
+                 endif
 
-			  if( ntdexp(j) .eq. 11012 ) then
-				 found_any = .true.
-				 FF = values(j)
-			  endif
+                 if( ntdexp(j) .eq. 11012 ) then
+                     found_any = .true.
+                     FF = values(j)
+                 endif
 
-			  if( ntdexp(j) .eq. 12004 ) then
-				 found_any = .true.
-				 TT = values(j)
-			  endif
+                 if( ntdexp(j) .eq. 12004 ) then
+                     found_any = .true.
+                     TT = values(j)
+                 endif
 
-			  if( ntdexp(j) .eq. 12006 ) then
-				 found_any = .true.
-				 TD = values(j)
-			  endif
+                 if( ntdexp(j) .eq. 12006 ) then
+                     found_any = .true.
+                     TD = values(j)
+                 endif
 
-			  if( ntdexp(j) .eq. 10051 ) then
-				 found_any = .true.
-				 PP = values(j)/100._jprb
-			  endif
+                 if( ntdexp(j) .eq. 10051 ) then
+                     found_any = .true.
+                     PP = values(j)/100._jprb
+                 endif
 
-			  if( ntdexp(j) .eq. 10004 ) then
-				 found_any = .true.
-				 PS = values(j)/100._jprb
-			  endif
+                 if( ntdexp(j) .eq. 10004 ) then
+                     found_any = .true.
+                     PS = values(j)/100._jprb
+                 endif
 
-			  if( ntdexp(j) .eq. 20010 ) then
-				 found_any = .true.
-				 Ntotal = values(j)/12.5_jprb
-			  endif
+                 if( ntdexp(j) .eq. 20010 ) then
+                     found_any = .true.
+                     Ntotal = values(j)/12.5_jprb
+                 endif
 
-			  if( ntdexp(j) .eq. 20001 ) then
-				 found_any = .true.
-				 VIS = values(j)
-			  endif
+                 if( ntdexp(j) .eq. 20001 ) then
+                     found_any = .true.
+                     VIS = values(j)
+                 endif
 
-			  if( ntdexp(j) .eq. 13022 .and.
+                 if( ntdexp(j) .eq. 13022 .and.
      x                         mod(hour,12) .eq. 6 ) then
-				 found_any = .true.
-				 RR = values(j)
-			  end if
+                     found_any = .true.
+                     RR = values(j)
+                 end if
 
 c Maximum temperature latest 12 hours
 
-			  if( ntdexp(j) .eq. 12014 ) then
-				 found_any = .true.
-				 TMAX = values(j)
-			  end if
+                 if( ntdexp(j) .eq. 12014 ) then
+                     found_any = .true.
+                     TMAX = values(j)
+                 end if
 
 c Minimum temperature latest 12 hours
 
-			  if( ntdexp(j) .eq. 12015 ) then
-				 found_any = .true.
-				 TMIN = values(j)
-			  end if
+                 if( ntdexp(j) .eq. 12015 ) then
+                     found_any = .true.
+                     TMIN = values(j)
+                 end if
 
 c highest wind gust speed during the latest 10 minutes
 
-			  if( ntdexp(j) .eq. 11233 ) then
-				 found_any = .true.
-				 GWIND1 = values(j)
-			  end if
+                 if( ntdexp(j) .eq. 11233 ) then
+                     found_any = .true.
+                     GWIND1 = values(j)
+                 end if
 
 C maximum wind gust speed
 
-			  if( ntdexp(j) .eq. 11041 ) then
-				 found_any = .true.
-				 GWIND2 = values(j)
-			  end if
+                 if( ntdexp(j) .eq. 11041 ) then
+                     found_any = .true.
+                     GWIND2 = values(j)
+                 end if
 
 C maximum 10 meter mean wind speed
 
-			  if( ntdexp(j) .eq. 11230 ) then
-				 found_any = .true.
-				 XWIND2 = values(j)
-			  end if
+                 if( ntdexp(j) .eq. 11230 ) then
+                     found_any = .true.
+                     XWIND2 = values(j)
+                 end if
 
-		   end if
+             end if
 
-		end do
+          end do
 
-		if ( found_any ) then
+          if ( found_any ) then
 
-		   i_bl = nint(values(1))
-		   i_nr = nint(values(2))
-		     stnr_s(j_stn) = 1000*i_bl + i_nr
-		      lat_s(j_stn) = values(9) 
-		      lon_s(j_stn) = values(10) 
-		   height_s(j_stn) = values(11) 
+             i_bl = nint(values(1))
+             i_nr = nint(values(2))
+               stnr_s(j_stn) = 1000*i_bl + i_nr
+                lat_s(j_stn) = values(9) 
+                lon_s(j_stn) = values(10) 
+             height_s(j_stn) = values(11) 
 
-	       if ( .false. ) then
-    		   write(6,*)'SECOND WMO:',stnr_s(j_stn)
+            if ( .false. ) then
+               write(6,*)'SECOND WMO:',stnr_s(j_stn)
                write(6,*)'DATE:',values(4:6)
                write(6,*)'TIME:',values(7:8)
                write(6,*)'LAT,LON:',values(9:10)

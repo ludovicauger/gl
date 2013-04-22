@@ -273,41 +273,41 @@ SUBROUTINE openlfi(klun,infile)
  ! Adjust lower left corner
  !
 
- CALL reglambert2(glist%geo%west,glist%geo%south,	&
-     wx,wy,1,1,					        &
-     glist%geo%projlon,				        &
-     glist%geo%projlat,				        &
-     glist%geo%projlat2,				&
+ CALL reglambert2(glist%geo%west,glist%geo%south,       &
+     wx,wy,1,1,                                         &
+     glist%geo%projlon,                                 &
+     glist%geo%projlat,                                 &
+     glist%geo%projlat2,                                &
      1)
 
  wxi = wx + glist%geo%dlon
  wyi = wy + glist%geo%dlat
       
  CALL reglambert2(glist%geo%west,glist%geo%south,       &
-     wxi,wyi,1,1,					&
-     glist%geo%projlon,				        &
-     glist%geo%projlat,				        &
-     glist%geo%projlat2,				&
+     wxi,wyi,1,1,                                       &
+     glist%geo%projlon,                                 &
+     glist%geo%projlat,                                 &
+     glist%geo%projlat2,                                &
      -1)
 
 
  ! Find upper right corner
 
- CALL reglambert2(glist%geo%west,glist%geo%south,	&
-     wx,wy,1,1,					        &
-     glist%geo%projlon,				        &
-     glist%geo%projlat,				        &
-     glist%geo%projlat2,				&
+ CALL reglambert2(glist%geo%west,glist%geo%south,       &
+     wx,wy,1,1,                                         &
+     glist%geo%projlon,                                 &
+     glist%geo%projlat,                                 &
+     glist%geo%projlat2,                                &
      1)
 
  wxi = wx + (glist%geo%nlon -1) * glist%geo%dlon
  wyi = wy + (glist%geo%nlat -1) * glist%geo%dlat
       
  CALL reglambert2(glist%geo%east,glist%geo%north,       &
-     wxi,wyi,1,1,					&
-     glist%geo%projlon,				        &
-     glist%geo%projlat,				        &
-     glist%geo%projlat2,				&
+     wxi,wyi,1,1,                                       &
+     glist%geo%projlon,                                 &
+     glist%geo%projlat,                                 &
+     glist%geo%projlat2,                                &
      -1)
 
  ELSE
