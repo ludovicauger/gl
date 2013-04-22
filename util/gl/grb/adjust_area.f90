@@ -139,29 +139,29 @@ SUBROUTINE adjust_area(ingeo,newgeo,lwrap)
 
     IF ( istart > 1 .OR. jstart > 1 ) THEN
 
-       CALL reglambert2(newgeo%west,newgeo%south,	&
-            wx,wy,1,1,				        &
-            newgeo%projlon,				&
-            newgeo%projlat,				&
-            newgeo%projlat2,				&
+       CALL reglambert2(newgeo%west,newgeo%south,       &
+            wx,wy,1,1,                                  &
+            newgeo%projlon,                             &
+            newgeo%projlat,                             &
+            newgeo%projlat2,                            &
             1)
 
        wx = wx + newgeo%dlon*(istart-1)
        wy = wy + newgeo%dlat*(jstart-1)
      
-       CALL reglambert2(newgeo%west,newgeo%south,	&
-            wx,wy,1,1,				        &
-            newgeo%projlon,				&
-            newgeo%projlat,				&
-            newgeo%projlat2,				&
+       CALL reglambert2(newgeo%west,newgeo%south,       &
+            wx,wy,1,1,                                  &
+            newgeo%projlon,                             &
+            newgeo%projlat,                             &
+            newgeo%projlat2,                            &
             -1)
 
     ENDIF
 
     ! Adjust upper right corner
 
-    CALL reglambert2(newgeo%west,newgeo%south,	&
-         wx,wy,1,1,				&
+    CALL reglambert2(newgeo%west,newgeo%south,  &
+         wx,wy,1,1,                             &
          newgeo%projlon,                        &
          newgeo%projlat,                        &
          newgeo%projlat2,                       &
@@ -170,11 +170,11 @@ SUBROUTINE adjust_area(ingeo,newgeo,lwrap)
     wx = wx + (newgeo%nlon - 1 ) * newgeo%dlon
     wy = wy + (newgeo%nlat - 1 ) * newgeo%dlat
 
-    CALL reglambert2(newgeo%east,newgeo%north,	&
-         wx,wy,1,1,				&
-         newgeo%projlon,			&
-         newgeo%projlat,			&
-         newgeo%projlat2,			&
+    CALL reglambert2(newgeo%east,newgeo%north,  &
+         wx,wy,1,1,                             &
+         newgeo%projlon,                        &
+         newgeo%projlat,                        &
+         newgeo%projlat2,                       &
          -1)
 
     CASE(5)

@@ -632,36 +632,6 @@ SUBROUTINE any2any(infile,outfile)
 
     DEALLOCATE(tmpfld)
   
-#ifdef FLUX
- ELSEIF (ingeo%nlon == 1) THEN
-
-    !
-    ! This is a 2D input from ALADIN 
-    ! Prescribe geographical values
-    ! 
-
-    nreadkey = nreadkey + npppkey
-
-    ! 
-    ! Postprocess to get vertical velocity and other quantities
-    ! 
-
-    IF ( lpp_2d ) CALL mflux(ingeo,glist%ahalf,glist%bhalf,refpres,   &
-                             allfld,readkey(1:nreadkey),nreadkey,write_gmt)
-
-    outgeo = ingeo
-
-    outgeo%projection = 0
-    outgeo%south      = 0._jprb
-    outgeo%north      = ( ingeo%nlat -1 ) * ingeo%dlat /degm
-    outgeo%east       = 0._jprb
-    outgeo%west       = 0._jprb
-    outgeo%dlon       = ingeo%dlon / degm
-    outgeo%dlat       = ingeo%dlat / degm
-    outgeo%polat      = -90._jprb
-    outgeo%polon      = 0._jprb
-
-#endif
  ENDIF
 #endif
 

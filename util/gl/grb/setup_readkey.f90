@@ -238,15 +238,6 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
  npppkey = 0
  IF (pppkey(1)%ppp /= -1 .OR. lpp_2d .OR. ANY(pppkey%name /= '#')) THEN
 
-    ! This is a special treatment for calculations in flux
-    IF ( pppkey(1)%ppp == -1 .AND. lpp_2d ) THEN
-       pppkey(1:glist%geo%nlev)%ppp = 040
-       pppkey(1:glist%geo%nlev)%ttt = 109
-       DO j=1,glist%geo%nlev
-          pppkey(j)%lll = j
-       ENDDO
-    ENDIF
- 
     j = 0
     DO i=1,maxkey
 

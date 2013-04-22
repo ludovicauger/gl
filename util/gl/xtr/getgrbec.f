@@ -90,6 +90,16 @@ c
           found_any_plev = ( found_any_plev .OR. ( key%pos /= -1 ) )
 
           !
+          ! Specific humidity
+          !
+
+          key%ppp = 133
+          CALL gread(LUNARC,NX,NY,key,qp(:,ilev))
+          IF ( key%pos == -1 ) qp(:,ilev) = err_ind
+          found_any_plev = ( found_any_plev .OR. ( key%pos /= -1 ) )
+
+
+          !
           ! Relative humidity
           !
 
@@ -227,7 +237,7 @@ C
 C Convert dewpoint to relative humidity (0 to 1)
 
       DO II=1,NX
-	DO JJ=1,NY
+        DO JJ=1,NY
 
          ZT2C  = T2M(II,JJ)  - 273.15_jprb
          ZTD2C = TD2M(II,JJ) - 273.15_jprb

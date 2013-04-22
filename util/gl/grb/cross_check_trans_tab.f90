@@ -56,7 +56,7 @@
                     
                nfound = nfound + 1
             
-               WRITE(6,'(I4,2(X,A),X,5(X,I3.3),X,A)')j,'is',  &
+               WRITE(6,'(I4,2(1X,A),1X,5(1X,I3.3),1X,A)')j,'is',  &
                trans_tab(j)%full_name,                    &
                trans_tab(j)%tab,                          &
                trans_tab(j)%par,                          &
@@ -107,7 +107,7 @@
                     
                nfound = nfound + 1
             
-               WRITE(6,'(I4,2(X,A),X,5(X,I3.3),X,A)')j,'is',  &
+               WRITE(6,'(I4,2(1X,A),1X,5(1X,I3.3),1X,A)')j,'is',  &
                trans_tab(j)%full_name,                    &
                trans_tab(j)%tab,                          &
                trans_tab(j)%par,                          &

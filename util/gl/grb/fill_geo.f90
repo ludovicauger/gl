@@ -73,21 +73,21 @@
 
           ! Find lower left corner
       
-          CALL reglambert2(glist%geo%east,glist%geo%north,	&
-               wx,wy,1,1,					&
-               glist%geo%projlon,				&
-               glist%geo%projlat,				&
-               glist%geo%projlat2,				&
+          CALL reglambert2(glist%geo%east,glist%geo%north,      &
+               wx,wy,1,1,                                       &
+               glist%geo%projlon,                               &
+               glist%geo%projlat,                               &
+               glist%geo%projlat2,                              &
                1)
 
           wx = wx - (glist%geo%nlon - 1 ) * glist%geo%dlon
           wy = wy - (glist%geo%nlat - 1 ) * glist%geo%dlat
 
-          CALL reglambert2(glist%geo%west,glist%geo%south,	&
-               wx,wy,1,1,					&
-               glist%geo%projlon,				&
-               glist%geo%projlat,				&
-               glist%geo%projlat2,				&
+          CALL reglambert2(glist%geo%west,glist%geo%south,      &
+               wx,wy,1,1,                                       &
+               glist%geo%projlon,                               &
+               glist%geo%projlat,                               &
+               glist%geo%projlat2,                              &
                -1)
 
        CALL print_geo(glist%geo)
@@ -99,21 +99,21 @@
 
           ! Find upper right corner
 
-          CALL reglambert2(glist%geo%west,glist%geo%south,	&
-               wx,wy,1,1,					&
-               glist%geo%projlon,				&
-               glist%geo%projlat,				&
-               glist%geo%projlat2,				&
+          CALL reglambert2(glist%geo%west,glist%geo%south,      &
+               wx,wy,1,1,                                       &
+               glist%geo%projlon,                               &
+               glist%geo%projlat,                               &
+               glist%geo%projlat2,                              &
                1)
           
           wx = wx + (glist%geo%nlon - 1 ) * glist%geo%dlon
           wy = wy + (glist%geo%nlat - 1 ) * glist%geo%dlat
 
-          CALL reglambert2(glist%geo%east,glist%geo%north,	&
-               wx,wy,1,1,					&
-               glist%geo%projlon,				&
-               glist%geo%projlat,				&
-               glist%geo%projlat2,				&
+          CALL reglambert2(glist%geo%east,glist%geo%north,      &
+               wx,wy,1,1,                                       &
+               glist%geo%projlon,                               &
+               glist%geo%projlat,                               &
+               glist%geo%projlat2,                              &
                -1)
 
        ENDIF

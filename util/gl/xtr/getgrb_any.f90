@@ -30,6 +30,7 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
   !
 
   INTEGER(KIND=jpim), INTENT(IN ) :: lunarc,nlev,nlon,nlat
+  INTEGER(KIND=jpim), INTENT(IN)  :: nlev_t
 
   REAL(KIND=jprb),    INTENT(OUT) ::                          &
                                 ! 2D
@@ -65,7 +66,6 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
        up(nlon,nlat,nlev_t),&
        vp(nlon,nlat,nlev_t)
 
-  INTEGER(KIND=jpim), INTENT(IN) :: nlev_t
   REAL(KIND=jprb)   , INTENT(IN) :: pres_t(nlev_t)
   REAL(KIND=jprb)   , INTENT(IN) :: err_ind,land_limit
 

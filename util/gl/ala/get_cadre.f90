@@ -156,7 +156,7 @@ SUBROUTINE get_cadre(geo,key)
 
 
      CALL reglambert2(geo%west,geo%south,     &
-          wx,wy,1,1,			      &
+          wx,wy,1,1,                          &
           geo%projlon,                        &
           geo%projlat,                        &
           geo%projlat2,                       &
@@ -166,7 +166,7 @@ SUBROUTINE get_cadre(geo,key)
      wy = wy + (geo%nlat - 1 ) * geo%dlat
 
      CALL reglambert2(geo%east,geo%north,     &
-          wx,wy,1,1,			      &
+          wx,wy,1,1,                          &
           geo%projlon,                        &
           geo%projlat,                        &
           geo%projlat2,                       &
