@@ -96,12 +96,22 @@ REAL(KIND=JPRB), DIMENSION(NPOINTS),INTENT(IN)   :: ZLAT      ! latitude  (degre
 CHARACTER(LEN=9), PARAMETER                  :: YFILE_PARA    = 'PARAMS.nc'
 CHARACTER(LEN=10), PARAMETER                 :: YFILE_FORCING_OUT = 'FORCING.nc'
 !
-CHARACTER(LEN=100)                           :: OUT_FORMAT=""
-CHARACTER(LEN=100)                           :: OUT_FORMAT2=""
 !
 TYPE (DATE_TIME)                             :: TDTCUR
 !
+#ifdef USE_NETCDF
+CHARACTER(LEN=100)                           :: OUT_FORMAT=""
+CHARACTER(LEN=100)                           :: OUT_FORMAT2=""
 !
+INTEGER(KIND=JPIM)                           :: IFILE_ID
+INTEGER(KIND=JPIM)                           :: IRET
+INTEGER(KIND=JPIM),DIMENSION(3)              :: IDDIM,IDIMS,IDATE
+INTEGER(KIND=JPIM),DIMENSION(2)              :: KDIMS
+INTEGER(KIND=JPIM),DIMENSION(1)              :: JDDIM
+CHARACTER(LEN=100) ,DIMENSION(3)             :: YNAME_DIM
+CHARACTER(LEN=100) ,DIMENSION(2)             :: YATT_TITLE,YATT
+!
+#endif
 !
 REAL(KIND=JPRB), DIMENSION(:),  ALLOCATABLE  :: ZZENITH, ZAZIM, ZTSUN
 !

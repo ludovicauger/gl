@@ -21,7 +21,6 @@ SUBROUTINE bounds(outgeo,lon_bnds,lat_bnds)
 
  ! Local
  INTEGER(KIND=jpim) :: i,j
- REAL(KIND=jprb)    :: proj_lonc,proj_latc
  REAL(KIND=jprb)    :: x0,y0
  REAL(KIND=jprb)    :: x0_vert,y0_vert
  REAL(KIND=jprb)    :: lcc_lat_vert(outgeo%nlon+1,outgeo%nlat+1)

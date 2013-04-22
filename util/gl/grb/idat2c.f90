@@ -1,5 +1,12 @@
-FUNCTION idat2c(kd)
+INTEGER(KIND=jpim) FUNCTION idat2c(kd)
 
+  USE glkind
+
+  IMPLICIT NONE
+
+  INTEGER(KIND=jpim), INTENT(IN) :: kd
+
+  INTEGER(KIND=jpim) :: iy,ir,im,id
   !     for given kd(yyyymmdd) return day number since 19000101
 
   iy=kd/10000

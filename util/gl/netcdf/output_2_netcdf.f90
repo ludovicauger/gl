@@ -34,7 +34,6 @@ SUBROUTINE output_2_netcdf(inkey,         &
  REAL(KIND=jprb)                   :: proj_lat1
  REAL(KIND=jprb)                   :: proj_lonc
  REAL(KIND=jprb)                   :: proj_latc
- TYPE(gribkey)                     :: key
  DOUBLE PRECISION                  :: valid_time
  INTEGER(KIND=jpim)                :: start_date,start_time
  INTEGER(KIND=jpim)                :: end_date,end_time
@@ -45,14 +44,12 @@ SUBROUTINE output_2_netcdf(inkey,         &
  TYPE(nctrans) :: t
 
  ! netcdf
- INTEGER(KIND=jpim)                :: ncid,iret
+ INTEGER(KIND=jpim)                :: ncid
 
  ! Dimensions
  INTEGER(KIND=jpim), PARAMETER     :: NDIMS = 3
- INTEGER(KIND=jpim)                :: NRECS
  INTEGER(KIND=jpim)                :: NLATS
  INTEGER(KIND=jpim)                :: NLONS
- INTEGER(KIND=jpim)                :: NLEVS
  INTEGER(KIND=jpim), PARAMETER     :: NVERT = 4
  CHARACTER(len=*),   PARAMETER     :: X_NAME = "x"
  CHARACTER(len=*),   PARAMETER     :: Y_NAME = "y"
@@ -80,16 +77,15 @@ SUBROUTINE output_2_netcdf(inkey,         &
  CHARACTER(len=*),   PARAMETER     :: LONBNDS_NAME = "lon_bnds"
  CHARACTER(len=*),   PARAMETER     :: LATBNDS_NAME = "lat_bnds"
  CHARACTER(len=20)                 :: fld_name
- INTEGER(KIND=jpim)                :: lon_dimid, lon_varid
- INTEGER(KIND=jpim)                :: lat_dimid, lat_varid
+ INTEGER(KIND=jpim)                :: lon_varid
+ INTEGER(KIND=jpim)                :: lat_varid
  INTEGER(KIND=jpim)                :: fld_varid
  INTEGER(KIND=jpim)                :: lonbnds_varid, latbnds_varid
- INTEGER(KIND=jpim)                :: proj_dimid, proj_varid
+ INTEGER(KIND=jpim)                :: proj_varid
  INTEGER(KIND=jpim)                :: dimids(NDIMS)
  INTEGER(KIND=jpim),DIMENSION(2)   :: xy_dimids
  INTEGER(KIND=jpim),DIMENSION(NF90_MAX_VAR_DIMS) :: rec_dimids
  INTEGER(KIND=jpim),DIMENSION(3)   :: bnd_dimids
- INTEGER(KIND=jpim)                :: numDims
  INTEGER(KIND=jpim)                :: times
  INTEGER(KIND=jpim)                :: num_times
 
@@ -106,10 +102,7 @@ SUBROUTINE output_2_netcdf(inkey,         &
  CHARACTER(len = 20)               :: fld_coord
  CHARACTER(len = 20)               :: fld_grid
 
- ! Type
- CHARACTER(len = 20)               :: fld_type
-
- ! attributes
+ ! Attributes
  CHARACTER(len = *), PARAMETER     :: MAP  = "grid_mapping_name"
  CHARACTER(len = *), PARAMETER     :: GRID  = "grid_mapping"
  CHARACTER(len = *), PARAMETER     :: PAR1 = "standard_parallel"
@@ -134,7 +127,6 @@ SUBROUTINE output_2_netcdf(inkey,         &
 
  ! Program variables
  REAL(KIND=jprb), DIMENSION(:,:,:), ALLOCATABLE  :: fld_out
- REAL(KIND=jprb), DIMENSION(:),     ALLOCATABLE  :: time
 
  ! ----------------------------------------------------------------
 
