@@ -32,7 +32,15 @@ SUBROUTINE mopen
  ENDIF
 
  glist%ahalf = mem%ahalf
- glist%bhalf = mem%ahalf
+ glist%bhalf = mem%bhalf
+
+ IF ( ASSOCIATED(mem%afull) ) THEN
+   ALLOCATE(glist%afull(mem%geo%nlev), &
+            glist%bfull(mem%geo%nlev))
+ ENDIF
+
+ glist%afull = mem%afull
+ glist%bfull = mem%bfull
 
  RETURN 
 

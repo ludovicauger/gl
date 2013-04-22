@@ -7,6 +7,8 @@ SUBROUTINE aclose(lunit,file_format,oper,ierr)
  !
 
  USE glkind, ONLY: jpim,jprb
+ USE namelist_control, ONLY : clear_mem_buf
+ USE griblist, ONLY : mem,clear_gribhead
  IMPLICIT NONE
 
  INTEGER(KIND=jpim),          INTENT(INOUT) :: lunit,ierr
@@ -35,6 +37,7 @@ SUBROUTINE aclose(lunit,file_format,oper,ierr)
     SELECT CASE(TRIM(file_format))
  
     CASE('MEMORY')
+        IF(clear_mem_buf) CALL clear_gribhead(mem)
     CASE('GRIB')
         CALL pbclose(lunit,ierr)
 #ifdef ALADIN

@@ -78,12 +78,24 @@ MODULE griblist
 
     TYPE(gribhead), INTENT(INOUT) :: g
 
+    INTEGER(KIND=jpim) :: i
+
     IF (ASSOCIATED(g%key  )) DEALLOCATE(g%key  )
     IF (ASSOCIATED(g%ahalf)) DEALLOCATE(g%ahalf)
     IF (ASSOCIATED(g%bhalf)) DEALLOCATE(g%bhalf)
     IF (ASSOCIATED(g%afull)) DEALLOCATE(g%afull)
     IF (ASSOCIATED(g%bfull)) DEALLOCATE(g%bfull)
     IF (ASSOCIATED(g%fld  )) DEALLOCATE(g%fld  )
+
+    IF (ASSOCIATED(g%fl   )) THEN
+      DO i=1,g%ml
+        IF ( ASSOCIATED(g%fl(i)%fld)) &
+        DEALLOCATE(g%fl(i)%fld)
+        NULLIFY(g%fl(i)%fld)
+      ENDDO
+      DEALLOCATE(g%fl)
+      NULLIFY(g%fl)
+    ENDIF
 
     NULLIFY(g%key  )
     NULLIFY(g%ahalf)

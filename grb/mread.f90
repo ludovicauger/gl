@@ -18,6 +18,10 @@ SUBROUTINE mread(nlon,nlat,inkey,fld)
  TYPE(gribkey),      INTENT(INOUT) :: inkey
  REAL(KIND=jprb),    INTENT(OUT  ) :: fld(nlon,nlat)
 
+ ! Local
+ INTEGER :: i
+ CHARACTER(LEN=30) :: txt = ' '
+
  !-------------------------------------
 
  !
@@ -37,9 +41,19 @@ SUBROUTINE mread(nlon,nlat,inkey,fld)
 
  ENDIF
 
- fld(:,:) = mem%fld(:,:,inkey%pos)
+ IF (ASSOCIATED(mem%fl)) THEN
+   i = mem%kl(inkey%pos)
+   fld(:,:) = mem%fl(i)%fld(:,:,inkey%pos-mem%fl(i)%ks+1)
+ ELSE
+   fld(:,:) = mem%fld(:,:,inkey%pos)
+ ENDIF
 
- IF (printlev > 0 ) CALL print_gribkey('Fetch',inkey)
+
+ IF (printlev > 0 ) THEN
+   txt = 'Fetch '
+   IF ( inkey%name /= '#' ) txt = txt(1:6) // inkey%name // '>'
+   CALL print_gribkey(txt,inkey)
+ ENDIF
 
  RETURN
 
