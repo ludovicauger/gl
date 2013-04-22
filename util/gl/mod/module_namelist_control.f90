@@ -35,6 +35,7 @@ MODULE namelist_control
                                                       ! IFS orography extracted from MARS
 
 
+ CHARACTER(LEN=200) :: infile = ' '
  CHARACTER(LEN=200) :: outfile = ' '
 
  INTEGER(KIND=jpim) :: time_unit                      ! Time unit according to GRIB1 table 4
@@ -71,6 +72,8 @@ MODULE namelist_control
 
  INTEGER(jpim)     :: iforce(256) = -1     ! Forcing mapping
 
+ INTEGER(jpim)     :: maxfl = 0            ! Maximum number of field lines
+
  LOGICAL :: lpp_2d        = .FALSE.        ! Postprocess 2D academic fields
  LOGICAL :: lwrite_pponly = .FALSE.        ! Write only fields from pppkey
  LOGICAL :: linterp_field = .TRUE.         ! Interpolation is done to a field,
@@ -100,9 +103,13 @@ MODULE namelist_control
 
  LOGICAL :: do_shp                         ! Correct ps for station height difference
 
+ LOGICAL :: clear_mem_buf                  ! Clear the memory buffer mem when
+                                           ! "closing" the buffer with a call to aclose
+
  CHARACTER(LEN=50) :: climate_file = 'climate_aladin'     ! Name of climate file when creating LBC
  CHARACTER(LEN=10) :: input_format  = 'GRIB'              ! Format of input file
  CHARACTER(LEN=20) :: output_format = 'GRIB'              ! Format of output file
+ CHARACTER(LEN=20) :: output_type = 'NEW'                 ! Type of output, NEW or APPEND
  CHARACTER(LEN=10) :: operator = 'DIFF'                   ! Operation to perform in difference file
 
  TYPE (geometry) :: outgeo ! Output geometry
@@ -123,6 +130,8 @@ MODULE namelist_control
            istart,istop,jstart,jstop,              &
            climate_file,                           &
            input_format,output_format,             &
+           output_type,                            &
+           clear_mem_buf,                          &
            linterp_field,                          &
            lpp_2d,                                 &
            lwrite_pponly,                          &
@@ -151,7 +160,8 @@ MODULE namelist_control
            change_keys,do_shp,sfis,                &
            user_trans,                             &
            mlevlist,forc_interv,forc_tstep,        &
-           yforcing_filetype,iforce,outfile
+           yforcing_filetype,iforce,maxfl,         &
+           infile,outfile
  
  ! --------------------------------------------------------
  ! --------------------------------------------------------
@@ -225,9 +235,11 @@ MODULE namelist_control
   climate_file  = 'climate_aladin'
   input_format  = 'GRIB'
   output_format = 'GRIB'
+  output_type   = 'NEW'
   operator      = 'DIFF'
 
   lmisval       = .FALSE.
+  clear_mem_buf = .FALSE.
 
   ! SAL settings
   rmisval   = -99999._jprb
@@ -254,6 +266,7 @@ MODULE namelist_control
   sfis   = rmisval
 
   iforce = -1
+  maxfl  = 0
 
   RETURN
 

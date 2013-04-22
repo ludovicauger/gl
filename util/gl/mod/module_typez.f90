@@ -114,6 +114,11 @@ MODULE typez
 
  END TYPE gribkey   
 
+ TYPE fldline
+   INTEGER(KIND=jpim)      :: ks,ke       ! Start and end pointer in the full readkey book keeping
+   REAL(KIND=jprb), POINTER :: fld(:,:,:)  ! Data
+ END TYPE fldline
+
  TYPE gribhead
 
     !
@@ -136,6 +141,11 @@ MODULE typez
     TYPE(gribkey), POINTER :: key(:)
 
     REAL(KIND=jprb), POINTER :: fld(:,:,:)
+
+    INTEGER(KIND=jpim)          :: ml = 0       ! Max number of lines of fields
+    INTEGER(KIND=jpim)          :: nl = 0       ! field line pointer
+    INTEGER(KIND=jpim), POINTER :: kl(:)        ! Pointer from key to fl
+    TYPE(fldline),      POINTER :: fl(:)
 
  END TYPE gribhead
 

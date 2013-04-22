@@ -37,9 +37,8 @@ PROGRAM gl
  ! Local
  !
 
- CHARACTER(LEN=200) ::  infile = 'domain',   &
-                        arg    = ' '
- CHARACTER(LEN= 10) ::  action = 'DEFAULT'
+ CHARACTER(LEN=200) :: arg    = ' '
+ CHARACTER(LEN= 10) :: action = 'DEFAULT'
 
  INTEGER(KIND=jpim), PARAMETER :: nunit = 09
  INTEGER(KIND=jpim), PARAMETER :: npar  = 1
@@ -225,7 +224,7 @@ PROGRAM gl
  ! Make choices
  !
 
- IF (.NOT.found_file) THEN
+ IF (.NOT.found_file .AND. TRIM(infile) == '#' ) THEN
 
     IF (found_namelist) THEN
 
