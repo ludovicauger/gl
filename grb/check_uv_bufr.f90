@@ -16,7 +16,7 @@ SUBROUTINE check_uv_buffer(ounit,output_format,   &
 
  IMPLICIT NONE
 
- INTEGER(KIND=jpim),          INTENT(IN   ) :: ounit
+ INTEGER(KIND=jpim),          INTENT(INOUT) :: ounit
  CHARACTER(LEN=*), INTENT(IN   ) :: output_format
  TYPE(geometry),   INTENT(IN   ) :: ingeo,outgeo
  TYPE(gribkey),    INTENT(INOUT) :: inkey

@@ -20,7 +20,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
  TYPE(gribkey),  INTENT(IN   ) :: readkey(nreadkey)
  TYPE(geometry), INTENT(IN   ) :: geo
  REAL(KIND=jprb),           INTENT(IN   ) :: ah(geo%nlev+1),bh(geo%nlev+1),   &
-                                  af(geo%nlev  ),bf(geo%nlev  )
+                                             af(geo%nlev  ),bf(geo%nlev  )
  REAL(KIND=jprb),TARGET,    INTENT(INOUT) :: allfld(geo%nlon,geo%nlat,nreadkey)
 
  ! Local
