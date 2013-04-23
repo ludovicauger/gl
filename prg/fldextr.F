@@ -183,9 +183,10 @@ c
       LOGICAL            :: lnamex  = .false.
       LOGICAL            :: lhcorr  = .false.
       CHARACTER(LEN=50)  :: exp   = 'EXP'
-      CHARACTER(LEN=12)  :: cdate = 'YYYYMMDDHHLL'
+      CHARACTER(LEN=10)  :: cdate = 'YYYYMMDDHH'
       CHARACTER(LEN=20)  :: fldname = 'fldextr.dat'
       CHARACTER(LEN=7)   :: cunit   = 'fort.10'
+      CHARACTER(LEN=3)   :: cff     = ''
       real(kind=jprb)               :: pres_t(nlev_t_max)
       real(kind=jprb)               :: land_limit
       INTEGER(KIND=jpim)            :: nlev_t
@@ -1030,18 +1031,22 @@ c-------------------------------------------------------------------------------
 c
 c output of extracted data
 c
-      write(cdate,'(i4,4i2.2)')
+      write(cdate,'(i4,3i2.2)')
      x               key%yy,
      x               key%mm,
      x               key%dd,
-     x               key%hh,
-     x               key%ff
+     x               key%hh
+      if ( key%ff > 99 ) then
+       write(cff,'(i3.3)')key%ff
+      else
+       write(cff,'(i2.2,1x)')key%ff
+      endif
 
       filnam = ' '
       if (lmaxmin ) then
          filnam = 'vups'
       else
-         filnam = 'vfld'//TRIM(exp)//TRIM(cdate)
+         filnam = 'vfld'//TRIM(exp)//TRIM(cdate)//TRIM(cff)
       end if
 
       WRITE(6,*)'OUTPUT TO:',TRIM(filnam)
