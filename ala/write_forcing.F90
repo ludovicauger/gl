@@ -99,10 +99,10 @@ CHARACTER(LEN=10), PARAMETER                 :: YFILE_FORCING_OUT = 'FORCING.nc'
 !
 TYPE (DATE_TIME)                             :: TDTCUR
 !
-#ifdef USE_NETCDF
 CHARACTER(LEN=100)                           :: OUT_FORMAT=""
 CHARACTER(LEN=100)                           :: OUT_FORMAT2=""
 !
+#ifdef USE_NETCDF
 INTEGER(KIND=JPIM)                           :: IFILE_ID
 INTEGER(KIND=JPIM)                           :: IRET
 INTEGER(KIND=JPIM),DIMENSION(3)              :: IDDIM,IDIMS,IDATE
