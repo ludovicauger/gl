@@ -49,7 +49,7 @@ ulimit -S -c unlimited || ulimit -c
 ulimit -S -s unlimited || ulimit -s
 
 # Allow for different number of pools in CANARI
-NPOOLS=${NPOOLS_CANARI:-$NPOOLS}
+NPOOLS_CANARI=${NPOOLS_CANARI:-$NPOOLS}
 
 #-- get blacklist files
 cp ${HM_LIB}/nam/LISTE_NOIRE_DIAP . || \
@@ -469,13 +469,13 @@ if [ $ANASURF != "none" ] ; then
         export ODB_ANALYSIS_TIME=${HH}0000
       fi
       export IOASSIGN=${d_DB}/ECMA.${base}/IOASSIGN
-      export BATOR_NBPOOL=${NPOOLS}
+      export BATOR_NBPOOL=${NPOOLS_CANARI}
 
       #--- prepare db dir
       RecreateDir ${d_DB}/ECMA.${base}	   
       #-- create IOASSIGN file for the given sub-base
       cd ${d_DB}/ECMA.${base}	
-      export ODB_IOASSIGN_MAXPROC=${NPOOLS}
+      export ODB_IOASSIGN_MAXPROC=${NPOOLS_CANARI}
       $HM_LIB/scr/create_ioassign -l "ECMA" -n ${BATOR_NBPOOL} || \
                 { echo "IOASSIGN failed!" ; exit 1 ; }
 
@@ -537,7 +537,7 @@ if [ $ANASURF != "none" ] ; then
 
       if [ $RUNNING_MODE == "operational" ] ; then
          # Check if we have enough observations
-         Check_avail_obs ${YMD}${HH} can $NPOOLS
+         Check_avail_obs ${YMD}${HH} can $NPOOLS_CANARI
       fi
 
     done
