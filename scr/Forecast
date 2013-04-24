@@ -48,15 +48,8 @@ fi
 # Modify namelist
 #
 
-# DFI namelist settings
-TAUP=$(( ${TAUS-10800} \* 4 ))
-TAUC=$(( ${TAUS-10800} \* 2 ))
-RTDFI=$TSTEP
-LDIVONLY=${LDIVONLY-".FALSE."}
-NSTDFI=$(( ${TSPAN-7200} / 2 / $TSTEP + 1 ))
-
 # Boundary file interval
-LBDINT=$(( $BDINT \* 3600 ))
+LBDINT=$(( $BDINT * 3600 ))
 
 # Settings for hourly based and minute (time-step) based output 
 if [ $TFLAG = "min" ] ; then
@@ -148,12 +141,6 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/NBPROC/$NPROC/g" \
     -e "s/NPROCX/$NPROCX/g" \
     -e "s/NPROCY/$NPROCY/g" \
-    -e "s/TAUS=TAUS/TAUS=$TAUS/g" \
-    -e "s/TAUP=TAUP/TAUP=$TAUP/g" \
-    -e "s/TAUC=TAUC/TAUC=$TAUC/g" \
-    -e "s/RTDFI=RTDFI/RTDFI=$RTDFI/g" \
-    -e "s/NSTDFI=NSTDFI/NSTDFI=$NSTDFI/g" \
-    -e "s/LDIVONLY=LDIVONLY/LDIVONLY=$LDIVONLY/g" \
     -e "s/NPOSTS=NPOSTS/NPOSTS=$NPOSTS/g" \
     -e "s/NFPOS=NFPOS/NFPOS=$NFPOS/g" \
     -e "s/=LFMWRIT/=$LFMWRIT/g" \
