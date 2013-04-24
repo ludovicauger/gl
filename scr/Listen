@@ -125,17 +125,17 @@ while [ "$FC_STEP" -le "$listenhour" ] ; do
           FC_STEP4=`perl -e "printf('%4.4i', '$FC_STEP_LOOP')"`
           case $TYPE in
             "his")
-              FILE=$WRK/ICMSH${CNMEXP}+$FC_STEP4
+              FILE=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4
             ;;
             "sfx")
               if [ $SURFEX_OUTPUT_FORMAT == "lfi" ] ; then
-                FILE=$WRK/AROMOUT_.${FC_STEP4}.lfi
+                FILE=$ARCHIVE/AROMOUT_.${FC_STEP4}.lfi
               else
-                FILE=$WRK/ICMSH${CNMEXP}+$FC_STEP4.sfx
+                FILE=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4.sfx
               fi
             ;;
             "fp")
-              FILE=$WRK/PF${CNMEXP}${DOMAIN}+${FC_STEP4}
+              FILE=$ARCHIVE/PF${CNMEXP}${DOMAIN}+${FC_STEP4}
             ;;
             *)
               echo "File type $TYPE is not implemented"
@@ -143,7 +143,7 @@ while [ "$FC_STEP" -le "$listenhour" ] ; do
             ;;
           esac
 
-          # Check registry file if the file ha been processed before and listener is restarted
+          # Check registry file if the file has been processed before and listener is restarted
           regfile="$WRK/registry_listen"
           do_cmd=0
           if [ -f $regfile ]; then
@@ -151,12 +151,12 @@ while [ "$FC_STEP" -le "$listenhour" ] ; do
           else
             do_cmd=1
           fi
-          if [ "$do_cmd" -eq "1" ]; then
+          if [ $do_cmd -eq 1 ]; then
 
-            echo "Archiving file: $FILE"
+            echo "Checking file: $FILE"
             wait_t=0
             while [ ! -s $FILE ] ; do
-              sleep 1
+              sleep 5
               wait_t=$(( $wait_t + 1 ))
               [ $wait_t -gt $maxwait ] && { echo "No file found on disk, exit" ; exit 1 ; }
             done
@@ -172,15 +172,12 @@ while [ "$FC_STEP" -le "$listenhour" ] ; do
             wait_t=0
             while [ ! $MD5SUM1 == $MD5SUM2 ] ; do 
               MD5SUM1=$MD5SUM2
-              sleep 2
+              sleep 5
               wait_t=$(( $wait_t + 1 ))
               [ $wait_t -gt $maxwait ] && { echo "No file found on disk, exit" ; exit 1 ; }
               MD5SUM2=$( md5sum $FILE | cut -d" " -f1 )
             done
             echo "md5sum for $FILE has stabilized at `date`"
-
-            # Archive the file
-            mv $FILE $ARCHIVE
 
             # Update registry
             echo "#${FILE}#" >> $regfile
@@ -194,7 +191,7 @@ while [ "$FC_STEP" -le "$listenhour" ] ; do
                   # Check if this hour is in file
                   ret=0
                   grep "Makegrib $FC_STEP_LOOP his" $WRK/listener.txt > /dev/null || ret=1
-                  if [ "$ret" -eq "1" ]; then
+                  if [ $ret -eq 1 ]; then
                     echo "Makegrib $FC_STEP_LOOP his" >> $WRK/listener.txt
                   fi
                 fi
@@ -209,7 +206,7 @@ while [ "$FC_STEP" -le "$listenhour" ] ; do
                         # Check if this hour is in file
                         ret=0
                         grep "Postpp $FC_STEP_LOOP $pptype" $WRK/listener.txt > /dev/null || ret=1
-                        if [ "$ret" -eq "1" ]; then
+                        if [ $ret -eq 1 ]; then
                           echo "Postpp $FC_STEP_LOOP $pptype" >> $WRK/listener.txt
                         fi
                       done

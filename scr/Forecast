@@ -1,6 +1,5 @@
 #!/bin/sh
 
-
 . header.sh
 . functions.ksh
 
@@ -50,14 +49,14 @@ fi
 #
 
 # DFI namelist settings
-TAUP=$( expr ${TAUS-10800} \* 4)
-TAUC=$( expr ${TAUS-10800} \* 2)
+TAUP=$(( ${TAUS-10800} \* 4 ))
+TAUC=$(( ${TAUS-10800} \* 2 ))
 RTDFI=$TSTEP
 LDIVONLY=${LDIVONLY-".FALSE."}
-NSTDFI=`expr ${TSPAN-7200} / 2 / $TSTEP + 1 `
+NSTDFI=$(( ${TSPAN-7200} / 2 / $TSTEP + 1 ))
 
 # Boundary file interval
-LBDINT=$( expr $BDINT \* 3600)
+LBDINT=$(( $BDINT \* 3600 ))
 
 # Settings for hourly based and minute (time-step) based output 
 if [ $TFLAG = "min" ] ; then
@@ -75,35 +74,35 @@ WRITESLIST=$( perl -S Output_freq.pl NSHISTS )
 # Create links for output files
 OUTLIST=$( perl -S Output_freq.pl OUTLIST )
 for FF in $OUTLIST; do
-  IIII=`perl -e "printf('%4.4i', '$FF')"`
-  ln -sf $WRK/${CFPATH}${CNMEXP}"+"$IIII ${CFPATH}${CNMEXP}"+"$IIII
+  IIII=$( perl -e "printf('%4.4i', '$FF')" )
+  ln -sf $ARCHIVE/${CFPATH}${CNMEXP}"+"$IIII ${CFPATH}${CNMEXP}"+"$IIII
 done
-if [ $POSTP == "inline" -o $POSTP == "both" ]; then
+if [ "$POSTP" == inline -o "$POSTP" == both ]; then
   FPOUTLIST=$( perl -S Output_freq.pl POSTLIST )
   for FF in $FPOUTLIST; do
-    IIII=`perl -e "printf('%4.4i', '$FF')"`
-    ln -sf $WRK/PF${CNMEXP}${DOMAIN}"+"$IIII PF${CNMEXP}${DOMAIN}"+"$IIII
+    IIII=$( perl -e "printf('%4.4i', '$FF')" )
+    ln -sf $ARCHIVE/PF${CNMEXP}${DOMAIN}"+"$IIII PF${CNMEXP}${DOMAIN}"+"$IIII
   done
 fi
-if [ $SURFACE == "surfex" -a $SURFEXOUTPUT != "none" ] ; then
- SFXLIST=$( perl -S Output_freq.pl SFXLIST )
- for FF in $SFXLIST; do
-  IIII=`perl -e "printf('%4.4i', '$FF')"`
-  if [ $SURFEX_OUTPUT_FORMAT == "lfi" ] ; then
-    ln -sf $WRK/AROMOUT_.${IIII}.lfi AROMOUT_.${IIII}.lfi
-  else
-    ln -sf $WRK/${CFPATH}${CNMEXP}"+"$IIII.sfx ${CFPATH}${CNMEXP}"+"$IIII.sfx
-  fi
- done
+if [ "$SURFACE" == surfex -a "$SURFEXOUTPUT" != none ] ; then
+  SFXLIST=$( perl -S Output_freq.pl SFXLIST )
+  for FF in $SFXLIST; do
+    IIII=$( perl -e "printf('%4.4i', '$FF')" )
+    if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
+      ln -sf $ARCHIVE/AROMOUT_.${IIII}.lfi AROMOUT_.${IIII}.lfi
+    else
+      ln -sf $ARCHIVE/${CFPATH}${CNMEXP}"+"$IIII.sfx ${CFPATH}${CNMEXP}"+"$IIII.sfx
+    fi
+  done
 
- # Surfex output format
- if [ $SURFEX_OUTPUT_FORMAT == "lfi" ] ; then
-   LFMWRIT=.TRUE.
-   LFMREAD=.TRUE.
- else
-   LFMWRIT=.FALSE.
-   LFMREAD=.FALSE.
- fi
+  # Surfex output format
+  if [ $SURFEX_OUTPUT_FORMAT == "lfi" ] ; then
+    LFMWRIT=.TRUE.
+    LFMREAD=.TRUE.
+  else
+    LFMWRIT=.FALSE.
+    LFMREAD=.FALSE.
+  fi
 fi
 
 # Frequency of AROME radiation call in time steps (15 min)
@@ -113,22 +112,22 @@ ZNRADFR=$(( 900 / $TSTEP ))
 # horizontally it is approximately 50 and 100 km in wavelength
 # vertically a height correspnding to around 50 and 100 hpa
 
-gs=`echo $GSIZE | cut -f 1 -d .`
-ZNEK0=`expr \( $NLON \* $gs \) / 100000  || echo ""`
-ZNEK1=`expr \( $NLON \* $gs \) / 50000 || echo ""`
+gs=$( echo $GSIZE | cut -f 1 -d . )
+ZNEK0=$( expr \( $NLON \* $gs \) / 100000  || echo "" )
+ZNEK1=$( expr \( $NLON \* $gs \) / 50000 || echo "" )
 
 if [ "$VLEV" = MF_60 ]; then
-   ZNEN1=6
-   ZNEN2=9
+  ZNEN1=6
+  ZNEN2=9
 else
-   ZNEN1=3
-   ZNEN2=6
+  ZNEN1=3
+  ZNEN2=6
 fi
 
 
 # selective namelists
 NFPOS=0
-if [ $POSTP == "inline" -o $POSTP == "both" ]; then
+if [ "$POSTP" = inline -o "$POSTP" = both ]; then
   NFPOS=1
   NPOSTS=$( perl -S Output_freq.pl NPOSTS )
 fi
@@ -168,19 +167,19 @@ fi
 #
 # Setup SURFEX files if applicable
 #
-if [ $SURFACE = "surfex" ] ; then
-   # Copy namelist
-   Get_namelist sfx_forecast $WRK/$WDIR/EXSEG1.nam
+if [ "$SURFACE" = surfex ] ; then
+  # Copy namelist
+  Get_namelist sfx_forecast $WRK/$WDIR/EXSEG1.nam
 
-   # Copy the surfex file
-   if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
-     cp $WRK/fc_start_sfx TEST.lfi
-     cp $CLIMDIR/PGD.lfi .
-   else
-     ln -s $WRK/fc_start_sfx ICMSH${CNMEXP}INIT.sfx
-   fi
+  # Copy the surfex file
+  if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
+    cp $WRK/fc_start_sfx TEST.lfi
+    cp $CLIMDIR/PGD.lfi .
+  else
+    ln -s $WRK/fc_start_sfx ICMSH${CNMEXP}INIT.sfx
+  fi
 
-   ln -sf $HM_CLDATA/PGD/*.bin .
+  ln -sf $HM_CLDATA/PGD/*.bin .
 
 fi
 
@@ -201,15 +200,15 @@ II=0
 FF=0
 BDLL=$(( $LL + $BDINT - 1 ))
 while [ $FF -le $BDLL ] ; do
-   FFF=`perl -e "printf('%3.3i', '$FF')"`
-   III=`perl -e "printf('%3.3i', '$II')"`
-   FILE=$( grep "${FFF}|" $WRK/bdstrategy | awk '{print substr($2,1)}' ) 
-   ln -s $FILE ELSCF${CNMEXP}ALBC$III
-   FF=$( expr $FF + $BDINT )
-   II=$( expr $II + 1 )
+  FFF=$( perl -e "printf('%3.3i', '$FF')" )
+  III=$( perl -e "printf('%3.3i', '$II')" )
+  FILE=$( grep "${FFF}|" $WRK/bdstrategy | awk '{print substr($2,1)}' ) 
+  ln -s $FILE ELSCF${CNMEXP}ALBC$III
+  FF=$(( $FF + $BDINT ))
+  II=$(( $II + 1 ))
 done
 
-ln -sf $WRK/fc_start ELSCF${CNMEXP}ALBC"000"
+ln -sf $WRK/fc_start ELSCF${CNMEXP}ALBC000
 
 # Remove possible registry files
 # When starting a new forecast we assume we would like the listener 
@@ -222,7 +221,7 @@ rm -f $WRK/registry_*
 
 Cat_logs fort.4
 if [ $SURFACE = "surfex" ] ; then
-   Cat_logs EXSEG1.nam
+  Cat_logs EXSEG1.nam
 fi
 
 export DR_HOOK=1
@@ -234,8 +233,8 @@ Cat_logs NODE.* OUTPUT_LISTING
 
 # Store data in $ARCHIVE
 
-for F in $( ls -1 DHFDL${CNMEXP}+*) ; do
-   mv $F $ARCHIVE/.
+for F in $( ls -1 DHFDL${CNMEXP}+* ) ; do
+  mv $F $ARCHIVE/.
 done
 
 # Normal exit
