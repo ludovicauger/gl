@@ -1,7 +1,7 @@
 ! Oct-2012 P. Marguinaud 64b LFI
 #include "lfisuffix.h"
 ! Jan-2011 P. Marguinaud Interface to thread-safe FA
-INTEGER (KIND=JPLIKB) FUNCTION DECF10               &
+FUNCTION DECF10               &
 &                           (KGRIB,  KLENG, KDECAL,  &
 &                           KFAORI, KFAMOD, KNBIMO)
 USE PARKIND1, ONLY : JPRB
@@ -96,6 +96,8 @@ IMPLICIT NONE
 !
 !     JPDGRB => Nombre d'octets a decoder pour controler le message GRIB
 !     JPGRIB => Nombre d'octets a decoder pour controler l'entete GRIB
+!
+INTEGER (KIND=JPLIKB) DECF10
 !
 INTEGER JPDGRB, JPGRIB
 !

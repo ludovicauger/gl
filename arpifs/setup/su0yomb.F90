@@ -175,9 +175,9 @@ INTEGER(KIND=JPIM) :: ICONF, IFACTD, INIMES
 INTEGER(KIND=JPIM) :: INBFPRESOL ! number of spectral transforms resolutions needed by Fullpos
 INTEGER(KIND=JPIM) :: IMDLRESOL ! resolution indicator of the model
 
-LOGICAL :: LLIMST, LLDIMO
+LOGICAL :: LLIMST, LLDIMO, LL_ALLOC_RLANBUF
 
-INTEGER(KIND=JPIM) :: JGFL, ISTEP, JSTGLO, ICEND, IBL
+INTEGER(KIND=JPIM) :: JGFL, ISTEP, JSTGLO, ICEND, IBL, ISIZEG
 LOGICAL :: LLASTRAJ
 REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5S(:,:,:)
@@ -388,8 +388,8 @@ ELSE
 ENDIF
 
 IF (LBACKG .OR. LOBSC1 .OR. NCONF == 401 .OR. NCONF == 501 .OR. NCONF == 601 .OR. NCONF == 801) THEN
-  WRITE(NULOUT,*) '------ Set up Jb parameters ------------',CLINE
   IF (NCONF /= 201) THEN
+    WRITE(NULOUT,*) '------ Set up Jb parameters ------------',CLINE
     ALLOCATE(JB_STRUCT)
     ALLOCATE(CVA_DATA)
     CALL SUJB (JB_STRUCT, CVA_DATA)
@@ -406,7 +406,7 @@ ELSE
 ENDIF
 
 IF (LLDIMO) THEN ! OBSERVATION SETUP CAN BE SKIPPED WHEN COMPUTING JB
-  WRITE(NULOUT,*) 'Initialize dimensions for obs. processing...'
+  WRITE(NULOUT,*) '---- Initialize dimensions for obs. processing...'
 
   !     Initialize dimensions for obs. processing, Jo and Jg related arrays
   CALL SUDIMO(NULOUT)
@@ -420,11 +420,11 @@ IF (LLDIMO) THEN ! OBSERVATION SETUP CAN BE SKIPPED WHEN COMPUTING JB
 
   !     Set up for variational bias correction. For now, do not allow
   !     any other parameters to be part of the control vector.
+  IF(ASSOCIATED(CVA_DATA)) CVA_DATA%NVAPARAM=0
   IF (LOBS .AND. LVARBC) THEN
     CALL VARBC_PRED_SETUP
     IF (IABS(NCONF/100)==1) THEN
       IF (.NOT.ASSOCIATED(CVA_DATA)) CALL ABOR1('CVA_DATA has not been set up')
-      CVA_DATA%NVAPARAM=0
       CALL VARBC_SETUP_MIN (CVA_DATA%NVAPARAM)
       IF (CVA_DATA%NVAPARAM==0) LVARBC = .false.
     ENDIF
@@ -559,7 +559,10 @@ ELSE
 ENDIF
 
 !*    Set up DFI (we need geometry for SSDFI)
-IF (LDFI) CALL SUDFI
+IF (LDFI) THEN
+  WRITE(NULOUT,*) '---- Set up DFI: SUDFI -----',CLINE
+  CALL SUDFI
+ENDIF
 
 !*    Allocate OI CANARI grid points arrays
 IF(ICONF == 7) THEN
@@ -603,8 +606,8 @@ WRITE(NULOUT,*) '---- Set up new sponge ----------',CLINE
 CALL SUSPNG
 
 !*    Initialize control of DFI: SUFW
-WRITE(NULOUT,*) '---- Set up DFI initialization: SUFW ',CLINE
 IF (LDFI .OR. LJCDFI ) THEN
+  WRITE(NULOUT,*) '---- Set up DFI initialization: SUFW ',CLINE
   CALL SUFW
 ENDIF
 
@@ -647,13 +650,17 @@ CALL SUMCUF
 WRITE(NULOUT,*) '---- Set up restart mechanism ------',CLINE
 CALL SURES(NULOUT)
 
-!*    Initialize buffers for gridpoint scanning, part 1
-WRITE(NULOUT,*) '---- Set up gridpoint scanning, part B ----',CLINE
-IF (NCONF /= 901) CALL SUSC2B
+!*    Initialize buffers for gridpoint scanning, part B
+IF (NCONF /= 901) THEN
+  WRITE(NULOUT,*) '---- Set up gridpoint scanning, part B ----',CLINE
+  CALL SUSC2B
+ENDIF
 
-!*    Initialize buffers for gridpoint scanning, part 2
-WRITE(NULOUT,*) '---- Set up gridpoint scanning, part C ----',CLINE
-IF (NCONF /= 901) CALL SUSC2C
+!*    Initialize buffers for gridpoint scanning, part C
+IF (NCONF /= 901) THEN
+  WRITE(NULOUT,*) '---- Set up gridpoint scanning, part C ----',CLINE
+  CALL SUSC2C
+ENDIF
 
 !*    Initialize forcing by coarser model: part B
 IF (LELAM) THEN
@@ -730,30 +737,39 @@ IF(.NOT.(ICONF == 7.OR.ICONF == 9)) THEN
 ENDIF
 
 !*    Initialize control of the Lanczos algorithm
-WRITE(NULOUT,*) '---- Set up Lanczos algorithm -------',CLINE
 LFORCEWR=.FALSE.
 IF(.NOT.(ICONF == 0.OR.ICONF == 2.OR.NCONF == 302)) THEN
-  IF (LELAM) THEN
-    CALL SUELCZ
-  ELSE
+  WRITE(NULOUT,*) '---- Set up Lanczos algorithm -------',CLINE
+  LL_ALLOC_RLANBUF=(NCONF/100 == 6)
+  IF(LL_ALLOC_RLANBUF) THEN
     CALL ALLOCATE_CTLVEC(YLTEMP)   
-    CALL SULCZ (YLTEMP%NSIZEG)
+    ISIZEG=YLTEMP%NSIZEG
     CALL DEALLOCATE_CTLVEC(YLTEMP)   
+  ELSE
+    ISIZEG=0
+  ENDIF
+  IF (LELAM) THEN
+    CALL SUELCZ(LL_ALLOC_RLANBUF,ISIZEG)
+  ELSE
+    CALL SULCZ(LL_ALLOC_RLANBUF,ISIZEG)
   ENDIF
 ENDIF
 
 !*    Allocate the trajectory
 IF(NCONF/100 == 1.OR.NCONF == 801.OR.NCONF == 601) THEN
+  WRITE(NULOUT,*) '---- Allocate trajectory: SUALLT -------',CLINE
   CALL SUALLT
   LTRAJRESET=.true.
 ENDIF
 
 IF (LTRAJHR .AND. LIFSTRAJ) THEN
+  WRITE(NULOUT,*) '---- Allocate trajectory: ALLOCATE_TRAJECTORY -------',CLINE
   CALL allocate_trajectory
 ENDIF
 
 !*    Get trajectory values for NOX LOG variable
 IF((NGRG > 0 .or. NCHEM_ASSIM>0) .AND. NGRBNOXLOG> 0) THEN
+  WRITE(NULOUT,*) '---- Get trajectory values for NOX LOG variable -------',CLINE
   IF (LIFSMIN.AND.(LTRAJHR.AND.LTRAJHR_ALTI) ) THEN
 
     ISTEP    = 0
@@ -865,7 +881,8 @@ ENDIF
 IF(.NOT.(NCONF == 1.OR.NCONF == 302.OR.ICONF == 2.OR.ICONF == 9.OR.ICONF == 7 )) THEN
   WRITE(NULOUT,*) '---- Set up scalar product --------',CLINE
   IF (LELAM) THEN
-    CALL SUESCAL
+    ALLOCATE (SCALP_STRUCT)
+    CALL SUESCAL (SCALP_STRUCT)
   ELSE
     ALLOCATE (SCALP_STRUCT)
     CALL SUSCAL (SCALP_STRUCT)

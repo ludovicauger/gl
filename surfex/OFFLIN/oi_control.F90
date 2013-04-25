@@ -13,6 +13,8 @@ SUBROUTINE OI_CONTROL (      &
  & P__SURFACCGRAUPEL,        &
  & P__CLSTEMPERATURE,        &
  & P__CLSHUMI_RELATIVE,      &
+ & P__CLSVENT_ZONAL,         &
+ & P__CLSVENT_MERIDIEN,      &
  & P__SURFIND_TERREMER,      &
  & P__SURFRESERV_NEIGE,      &
  & P__LON,                   &
@@ -36,6 +38,7 @@ SUBROUTINE OI_CONTROL (      &
 !   (06/2009)  : Modifications to allow the assimilation of ASCAT superficial soil moisture
 !   (09/2010)  : More parameters to goto_surfex
 !   (03/2011)  : Initialization of ZEVAPTR (F.Bouyssel)
+!   (03/2013)  : Use 10m wind from upperair instead of from surfex (F.Taillefer)
 !
 ! ******************************************************************************************
 ! ------------------------------------------------------------------------------------------
@@ -69,14 +72,10 @@ USE MODD_IO_SURF_ARO,ONLY : NGPTOT, NGPTOT_CAP, NPROMA, NINDX1, NINDX2, NBLOCK, 
                             NCOUNTW, NCOUNTW_TOT 
 #endif
 
-USE MODI_OPEN_NAMELIST
 USE MODE_POS_SURF
-USE MODI_CLOSE_NAMELIST
 USE MODI_READ_ALL_NAMELISTS
 USE MODI_GOTO_SURFEX
 USE MODI_ALLOC_SURFEX
-USE MODI_INI_CSTS
-USE MODI_INI_ASSIM
 USE MODI_INI_DATA_COVER
 USE MODI_INIT_IO_SURF_n
 USE MODI_READ_SURF
@@ -114,6 +113,8 @@ REAL(KIND=JPRB), OPTIONAL, DIMENSION (:) ::  P__SURFACCNEIGE
 REAL(KIND=JPRB), OPTIONAL, DIMENSION (:) ::  P__SURFACCGRAUPEL
 REAL(KIND=JPRB), OPTIONAL, DIMENSION (:) ::  P__CLSTEMPERATURE
 REAL(KIND=JPRB), OPTIONAL, DIMENSION (:) ::  P__CLSHUMI_RELATIVE
+REAL(KIND=JPRB), OPTIONAL, DIMENSION (:) ::  P__CLSVENT_ZONAL
+REAL(KIND=JPRB), OPTIONAL, DIMENSION (:) ::  P__CLSVENT_MERIDIEN
 REAL(KIND=JPRB), OPTIONAL, DIMENSION (:) ::  P__SURFIND_TERREMER
 REAL(KIND=JPRB), OPTIONAL, DIMENSION (:) ::  P__SURFRESERV_NEIGE
 REAL(KIND=JPRB), OPTIONAL, DIMENSION (:) ::  P__LON
@@ -167,10 +168,6 @@ LOGICAL, DIMENSION(:), ALLOCATABLE :: OINTERP_LST, OINTERP_SST
 LOGICAL, DIMENSION(:), ALLOCATABLE :: OINTERP_LST1, OINTERP_SST1
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!
- NAMELIST/NAM_NACVEG/NECHGU,RCLIMCA,RCLISST,SIGH2MO,SIGT2MO,SIGWGO,SIGWGB,SIGW2B, &
-                      LOBSWG,LOBS2M,LIMVEG,SPRECIP2,RTHR_QC,SIGWGO_MAX,RSCAL_JAC, &
-                      LPRINT,LAROME,LLKEEPEXTZONE
 ! ----------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK ('OI_CONTROL', 0, ZHOOK_HANDLE)
 
@@ -180,10 +177,6 @@ PRINT *,'|                             ENTER OI_ASSIM                           
 PRINT *,'|                                                                        |'
 PRINT *,'--------------------------------------------------------------------------'
 
-CALL OPEN_NAMELIST(CSURF_FILETYPE,ILUNAM,YNAMELIST)
-CALL POSNAM(ILUNAM,'NAM_NACVEG',GFOUND,ILUOUT)
-IF (GFOUND) READ (UNIT=ILUNAM,NML=NAM_NACVEG)
-CALL CLOSE_NAMELIST(CSURF_FILETYPE,ILUNAM)
 CALL READ_ALL_NAMELISTS(CSURF_FILETYPE,'ALL',.FALSE.)
 
 IF (LDINLINE) THEN
@@ -207,15 +200,6 @@ ELSE
 
 ENDIF
 
-!   Initializations
-!
-LALADSURF = .TRUE.
-!
-CALL INI_CSTS
-CALL INI_ASSIM
-!
-!   Read namelist (to modify default values in NACVEG set by INI_ASSIM)
-!
 ILUOUT = 111
 LLKEEPEXTZONE = .FALSE.
 
@@ -373,8 +357,6 @@ ENDIF
 
 CALL READ_SURF(YPROGRAM,'T2M',       PTCLS, IRESP)
 CALL READ_SURF(YPROGRAM,'HU2M',      PHCLS, IRESP)
-CALL READ_SURF(YPROGRAM,'ZON10M',    PUCLS, IRESP)
-CALL READ_SURF(YPROGRAM,'MER10M',    PVCLS, IRESP)
 
 ! Read constant surface fields
 
@@ -537,11 +519,15 @@ IF (LDINLINE) THEN
   PT2M_O(:)  = P__CLSTEMPERATURE   (1:ISIZE)
   PHU2M_O(:) = P__CLSHUMI_RELATIVE (1:ISIZE)
   PTS_O(:)   = P__SURFTEMPERATURE  (1:ISIZE)
+  PUCLS(:)   = P__CLSVENT_ZONAL    (1:ISIZE)
+  PVCLS(:)   = P__CLSVENT_MERIDIEN (1:ISIZE)
 ELSE
 !  Read CANARI analysis
   CALL READ_SURF(YPROGRAM2,'CLSTEMPERATURE  ',PT2M_O ,IRESP)
   CALL READ_SURF(YPROGRAM2,'CLSHUMI.RELATIVE',PHU2M_O,IRESP)
   CALL READ_SURF(YPROGRAM2,'SURFTEMPERATURE ',PTS_O  ,IRESP)
+  CALL READ_SURF(YPROGRAM2,'CLSVENT.ZONAL   ',PUCLS  ,IRESP)
+  CALL READ_SURF(YPROGRAM2,'CLSVENT.MERIDIEN',PVCLS  ,IRESP)
 ENDIF
 
 IF (.NOT. LDINLINE) THEN
@@ -663,11 +649,6 @@ DO J = 1, ISIZE
 ENDDO
 PRINT *,' NUMBER OF ASCAT OBSERVATIONS AFTER BACKGROUND CHECK  :: ',INOBS
 
-PRINT *,'           '
-PRINT *,'Mean T2m increments  ',SUM(ZT2INC)/SIZE(ZT2INC)
-PRINT *,'Mean HU2m increments ',SUM(ZH2INC)/SIZE(ZH2INC)
-PRINT *,'           '
-
 ! Interface (define arrays and perform unit conversions)
 
 PARG(:) = PARG(:)*100.0
@@ -730,8 +711,15 @@ IF (LDINLINE) THEN
 ! this may occur in the extension zone
   WHERE (LD_MASKEXT (1:ISIZE))
     PD2(:,1) = 1.
+    ZT2INC(:) = 0._JPRB
+    ZH2INC(:) = 0._JPRB
   END WHERE
 ENDIF
+
+PRINT *,'           '
+PRINT *,'Mean T2m increments  ',SUM(ZT2INC)/NDIM_FULL
+PRINT *,'Mean HU2m increments ',SUM(ZH2INC)/NDIM_FULL
+PRINT *,'           '
 
 !  Soil analysis based on optimal interpolation
 

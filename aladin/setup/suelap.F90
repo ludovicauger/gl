@@ -55,15 +55,13 @@ USE YOMLAP   , ONLY : YRLAP
 !USE YOMLAP   , ONLY : SE0L
 USE YEMLAP   , ONLY : YRLEP
 USE YOMLUN   , ONLY : NULOUT
-USE YOMMP    , ONLY : NPROCM
-USE YOMMP0   , ONLY : MYSETW
 USE YEMDIM   , ONLY : NISNAX   ,NISMAX  ,NSECPLG
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: I, IC, ICONF, IM, JJ, JJP, JM, JMLOC, JN
+INTEGER(KIND=JPIM) :: I, IC, ICONF, IM, JJ, JM, JMLOC, JN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------

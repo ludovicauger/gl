@@ -1,4 +1,4 @@
-SUBROUTINE SULCZ (KSIZEG)
+SUBROUTINE SULCZ(LD_ALLOC_RLANBUF,KSIZEG)
 
 !**** *SULCZ*   - Routine to initialize Lanczos common variables
 
@@ -11,11 +11,11 @@ SUBROUTINE SULCZ (KSIZEG)
 
 !        Explicit arguments :
 !        --------------------
-!        KSIZEG -- size of control vector (i.e. YVAZX%NSIZEG)
+!        LD_ALLOC_RLANBUF  : allocate RLANBUF if T                           (in)
+!        KSIZEG            : size of control vector (i.e. YVAZX%NSIZEG)      (in)
 
 !        Implicit arguments :
 !        --------------------
-!        COMMON YOMLCZ
 
 !     Method.
 !     -------
@@ -63,28 +63,38 @@ USE YOMLCZ   , ONLY : RLANBUF, NITERL, NWEIGL, &
 USE YOMDYN   , ONLY : TSTEP
 USE CONTROL_VECTORS
 USE GRIB_API_INTERFACE, ONLY : IGRIB_SET_VALUE
-USE IOSTREAM_MIX, ONLY : NGRIB_HANDLE_SH, NGRIB_HANDLE_SH_ML, & 
+USE IOSTREAM_MIX, ONLY : NGRIB_HANDLE_SH, NGRIB_HANDLE_SH_ML, &
  & NGRIB_HANDLE_GG, NGRIB_HANDLE_GG_ML
+
+!     -----------------------------------------------------------------
 
 IMPLICIT NONE
 
+LOGICAL           , INTENT(IN) :: LD_ALLOC_RLANBUF
 INTEGER(KIND=JPIM), INTENT(IN) :: KSIZEG
+
+!     -----------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: J,JTEMP,IMULF,IMDEG,IGRIB_HANDLE,IGRIB_HANDLES(4)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     -----------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "suforce.intfb.h"
 
 #include "namlcz.nam.h"
-!     ------------------------------------------------------------------
+
+!     -----------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SULCZ',0,ZHOOK_HANDLE)
+!     -----------------------------------------------------------------
 
 !*    1. Set default values.
 !     ----------------------
 
 !     1.1 Set implicit default values
 
-IF (LHOOK) CALL DR_HOOK('SULCZ',0,ZHOOK_HANDLE)
 LANCZOS=.TRUE.
 LJACDAV=.FALSE.
 LFORCE=.FALSE.
@@ -152,8 +162,8 @@ LSELQ=.TRUE.
 LSELSP=.TRUE.
 
 !     Define variables to truncate the state vector in spectral space
-!     Spectral components with total wave number outside 
-!     the window defined by NWTRMIN and NWTRMAX are set to zero 
+!     Spectral components with total wave number outside
+!     the window defined by NWTRMIN and NWTRMAX are set to zero
 !     (<NWTRMIN or >NWTRMAX)
 
 NWTRMIN0=0
@@ -208,19 +218,19 @@ IF (LECMWF .AND..NOT.(L_USE_CONGRAD.OR.L_BALANCED_REDUCTION)) THEN
 
 !       To avoid the possibility of memory overwriting when computing
 !       the most unstable perturbations using the Lanczos code,
-!       the number of wanted eigenvectors have been set equal to the 
-!       number of iterations (in any case, NWEIGL works in the Lanczos 
-!       code only when XKAPA is equal to the accuracy of the machine) 
+!       the number of wanted eigenvectors have been set equal to the
+!       number of iterations (in any case, NWEIGL works in the Lanczos
+!       code only when XKAPA is equal to the accuracy of the machine)
 !       (R Buizza 02-11-94).
 
   NWEIGL=NITERL
   WRITE(NULOUT,*) 'WARNING: NWEIGL has been reset to ',NWEIGL, &
-   & ' to avoid overwriting memory'  
+   & ' to avoid overwriting memory'
 ENDIF
 
 !       Check LBACKG in YOMCT0 (F Bouttier 96-02-06)
 IF ((.NOT.LBACKG).AND.(ABS(NCONF)/100 == 6).AND. &
-   & (NLANTYPE>1 .AND. NLANTYPE/=10 .AND.NLANTYPE/=11)) THEN  
+   & (NLANTYPE>1 .AND. NLANTYPE/=10 .AND.NLANTYPE/=11)) THEN
   WRITE(NULOUT,*) 'WARNING:LBACKG inconsistent, set to .T.'
   LBACKG=.TRUE.
 ENDIF
@@ -245,25 +255,25 @@ IF (L_BALANCED_REDUCTION .OR. L_EOFS .OR. L_SOS) THEN
   IF (COUNT((/ L_BALANCED_REDUCTION, L_EOFS, L_SOS /))>1) THEN
     WRITE (NULOUT,*) 'L_BALANCED_REDUCTION, L_EOFS, L_SOS are mutually exclusive'
     WRITE (NULOUT,*) 'L_BALANCED_REDUCTION, L_EOFS, L_SOS=', &
-     & L_BALANCED_REDUCTION, L_EOFS, L_SOS  
-    CALL ABOR1 ('L_BALANCED_REDUCTION, L_EOFS, L_SOS are mutually exclusive')
+     & L_BALANCED_REDUCTION, L_EOFS, L_SOS
+    CALL ABOR1 ('SULCZ: L_BALANCED_REDUCTION, L_EOFS, L_SOS are mutually exclusive')
   ENDIF
 
-  NSTEPS_PER_STATE = TSTEP_STATE_4D/TSTEP 
+  NSTEPS_PER_STATE = TSTEP_STATE_4D/TSTEP
 
   IF (ABS(NSTEPS_PER_STATE*TSTEP-TSTEP_STATE_4D)>SQRT(TINY(TSTEP))) THEN
     WRITE (NULOUT,*) 'TSTEP_STATE_4D MUST BE A MULTIPLE OF TSTEP'
     WRITE (NULOUT,*) 'TSTEP_STATE_4D=',TSTEP_STATE_4D,' TSTEP=',TSTEP
-    CALL ABOR1 ('TSTEP_STATE_4D MUST BE A MULTIPLE OF TSTEP')
+    CALL ABOR1 ('SULCZ: TSTEP_STATE_4D MUST BE A MULTIPLE OF TSTEP')
   ENDIF
 
   IF (NSTEPS_PER_STATE*(NSTOP/NSTEPS_PER_STATE) /= NSTOP) THEN
     WRITE (NULOUT,*) 'NSTEPS_PER_STATE MUST BE A DIVISOR OF NSTOP'
     WRITE (NULOUT,*) 'TSTEP_STATE_4D=',TSTEP_STATE_4D,' TSTEP=',TSTEP
     WRITE (NULOUT,*) 'NSTEPS_PER_STATE=',NSTEPS_PER_STATE
-    CALL ABOR1 ('NSTEPS_PER_STATE MUST BE A DIVISOR OF NSTOP')
+    CALL ABOR1 ('SULCZ: NSTEPS_PER_STATE MUST BE A DIVISOR OF NSTOP')
   ENDIF
- 
+
   WRITE (NULOUT,*) 'ALLOCATING 4D STATE VECTOR'
 
   ALLOCATE (YSTATE_VECTOR_4D(NSTOP/NSTEPS_PER_STATE-1))
@@ -306,8 +316,7 @@ WRITE(NULOUT,'('' Re-define the norm at t0 = '',L1)') LNEWNORMT0
 IF(LOCNORM) THEN
   WRITE(NULOUT,'('' Lat area limit ALAT1,ALAT3='',2(1X,E12.5))')ALAT1,ALAT3
   WRITE(NULOUT,'('' Lon area limit ALON1,ALON3='',2(1X,E12.5))')ALON1,ALON3
-  WRITE(NULOUT,'('' Min-max vert lev NLEVMIN,MAX='',2(1X,I5))')&
-   & NLEVMIN,NLEVMAX  
+  WRITE(NULOUT,'('' Min-max vert lev NLEVMIN,MAX='',2(1X,I5))') NLEVMIN,NLEVMAX
   ALAT1=ALAT1*RPI/180._JPRB
   ALAT3=ALAT3*RPI/180._JPRB
   ALON1=ALON1*RPI/180._JPRB
@@ -320,12 +329,12 @@ ENDIF
 
 IF(LSPTRLC0) THEN
   WRITE(NULOUT,'('' Min-max total wave num t=0 ='',2(1X,I4))')&
-   & NWTRMIN0, NWTRMAX0  
+   & NWTRMIN0, NWTRMAX0
 ENDIF
 
 IF(LSPTRLC1) THEN
   WRITE(NULOUT,'('' Min-max total wave num tend ='',2(1X,I4))')&
-   & NWTRMIN1, NWTRMAX1  
+   & NWTRMIN1, NWTRMAX1
 ENDIF
 
 IF(LNEWNORMT0) THEN
@@ -337,12 +346,13 @@ IF (L_BALANCED_REDUCTION) WRITE (NULOUT,*) 'Calculating vectors for balanced red
 IF (L_SOS) WRITE (NULOUT,*) 'Calculating (finite time) Stochastic Optimals'
 IF (L_EOFS) WRITE (NULOUT,*) 'Calculating (finite time) EOFs'
 WRITE(NULOUT, '(''LSMSSIG_SVINI='',L1)') LSMSSIG_SVINI
+
 !     -----------------------------------------------------------------
 
 !*    4. Open workfile
 !     ----------------
 
-IF(NCONF/100 == 6) THEN
+IF(LD_ALLOC_RLANBUF) THEN
   ALLOCATE(RLANBUF(KSIZEG,NITERL+2))
   WRITE(NULOUT,9990) 'RLANBUF  ',SIZE(RLANBUF  ),SHAPE(RLANBUF  )
 ENDIF
@@ -404,6 +414,7 @@ IF (NCONF == 601 .AND. .NOT.LARPEGEF) THEN
     CALL IGRIB_SET_VALUE(IGRIB_HANDLE,'numberOfSingularVectorsEvolved',NEIGEVO)
   ENDDO
 ENDIF
+
 !     ------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 IF (LHOOK) CALL DR_HOOK('SULCZ',1,ZHOOK_HANDLE)

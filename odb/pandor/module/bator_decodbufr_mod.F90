@@ -390,6 +390,7 @@ SUBROUTINE PrintMessages(sensor,kobstot,kobscurrent,kwtot,kwcurrent,iterr,kerrco
     IF (iterr(12) > 0) WRITE(batout,'(5X,"WARNING - Pb mesure aberrante :",I9)') iterr(12)
     IF (iterr(13) > 0) WRITE(batout,'(5X,"Rejets valeurs <150 ou >350 :",I9)') iterr(13)
     IF (iterr(14) > 0) WRITE(batout,'(5X,"err14 :",I9)') iterr(14)
+    IF (iterr(15) > 0) WRITE(batout,'(5X,"WARNING - Incorrect zenithal angles : ",I9)') iterr(15)
   CASE ('cris')
     IF (iterr(10) > 0) WRITE(batout,'(5X,"WARNING - Pb nb-canal :",I9)') iterr(10)
     IF (iterr(11) > 0) WRITE(batout,'(5X,"Bad Quality Flag :",I9)') iterr(11)
@@ -1053,7 +1054,6 @@ SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim)                :: num_sat, sensor, inddate, iprodsec
   INTEGER(KIND=jpib)                :: kw0
   REAL(KIND=jprb)                   :: vlat, vlon, Tb
-  LOGICAL                           :: Tb_Flag
   REAL(KIND=jprb)                   :: zhook_handle
 
   IF (lhook) CALL Dr_Hook('AMSUB',0,zhook_handle)
@@ -1149,22 +1149,22 @@ SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,iterr)
       zentsup(kobs,10)  = values(j*kel+tconfig%iindice(005022))   ! solar azimuth
 
       kw0     = 0
-      Tb_Flag = .TRUE.
 
       DO jc=0, tconfig%icheck(1) - 1
         Tb = values(j*kel+tconfig%iindice(012063)+(jc*6))
         IF (SelChannels(NINT(values(j*kel+tconfig%iindice(002150)+(jc*6)))-42,TS_AMSUB(num_sat)%t_select)) THEN
-          IF (Tb < 100. .OR. Tb > 350.) Tb_Flag = .FALSE.
-          kw0                = kw0 + 1
-          zwagon((kw0+kw),1) = 119
-          zwagon((kw0+kw),2) = values(j*kel+tconfig%iindice(002150)+(jc*6))-42    ! numero de canal
-          zwagon((kw0+kw),4) = Tb                                                 ! temperatures de brillance
-          zwagon((kw0+kw),5) = 32783
+          IF (Tb > 100. .AND. Tb < 350.) THEN
+            kw0                = kw0 + 1
+            zwagon((kw0+kw),1) = 119
+            zwagon((kw0+kw),2) = values(j*kel+tconfig%iindice(002150)+(jc*6))-42    ! numero de canal
+            zwagon((kw0+kw),4) = Tb                                                 ! temperatures de brillance
+            zwagon((kw0+kw),5) = 32783
+          ENDIF
         ENDIF
       ENDDO
 
 ! --- il faut au moins un niveau correct pour valider l'observation
-      IF (kw0 == 0 .OR. .NOT.Tb_Flag) THEN
+      IF (kw0 == 0) THEN
         kobs = kobs - 1
         iterr(7) = iterr(7) + 1
       ELSE
@@ -1201,7 +1201,6 @@ SUBROUTINE Amsua(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim)                :: ifov,iscl,num_sat,sid_prov,inddate,iprodsec
   INTEGER(KIND=jpib)                :: kw0
   REAL(KIND=jprb)                   :: vlat, vlon, diffzen, Tb
-  LOGICAL                           :: Tb_Flag
   REAL(KIND=jprb)                   :: zhook_handle
 
   IF (lhook) CALL Dr_Hook('AMSUA',0,zhook_handle)
@@ -1299,22 +1298,22 @@ SUBROUTINE Amsua(kobs,kw,kel,kfic,tconfig,iterr)
       zentsup(kobs,10)  = values(j*kel+tconfig%iindice(005022))   ! solar azimuth
 
       kw0     = 0
-      Tb_Flag = .TRUE.
 
       DO jc=0,tconfig%icheck(1) - 1
         Tb = values(j*kel+tconfig%iindice(012063)+(jc*6))
         IF (SelChannels(NINT(values(j*kel+tconfig%iindice(002150)+(jc*6)))-27,ts_amsua(sid_prov)%t_select)) THEN
-          IF (Tb < 100. .OR. Tb > 350.) Tb_Flag = .FALSE.
-          kw0                = kw0 + 1
-          zwagon((kw0+kw),1) = 119
-          zwagon((kw0+kw),2) = values(j*kel+tconfig%iindice(002150)+(jc*6))-27    ! numero de canal
-          zwagon((kw0+kw),4) = Tb                                                 ! temperatures de brillance
-          zwagon((kw0+kw),5) = 32783
+          IF (Tb > 100. .AND. Tb < 350.) THEN
+            kw0                = kw0 + 1
+            zwagon((kw0+kw),1) = 119
+            zwagon((kw0+kw),2) = values(j*kel+tconfig%iindice(002150)+(jc*6))-27    ! numero de canal
+            zwagon((kw0+kw),4) = Tb                                                 ! temperatures de brillance
+            zwagon((kw0+kw),5) = 32783
+          ENDIF
         ENDIF
       ENDDO
 
 ! --- il faut au moins un niveau correct pour valider l'observation
-      IF (kw0 == 0 .OR. .NOT.Tb_Flag) THEN
+      IF (kw0 == 0) THEN
         kobs = kobs - 1
         iterr(7) = iterr(7)+1
       ELSE
@@ -1701,7 +1700,7 @@ SUBROUTINE Sev(kobs,kw,kel,kfic,tconfig,iterr)
     ENDIF
 
 ! - controle angle zenithal
-    IF (values(j*kel+tconfig%iindice(007024)) >= 75.) THEN
+    IF (values(j*kel+tconfig%iindice(007024)) >= 75._jprb) THEN
       iterr(10) = iterr(10) + 1
       CYCLE
     ENDIF
@@ -3673,6 +3672,13 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
       ENDIF
     ENDIF
 
+! - controle angle zenithal
+    IF (values(j*kel+tconfig%iindice(007024)) < 0._jprb .OR. &
+        & values(j*kel+tconfig%iindice(007024)) > 75._jprb) THEN
+      iterr(15) = iterr(15) + 1
+      CYCLE subset
+    ENDIF
+
 ! - recuperation et controle lat/lon
     vlat=values(j*kel+tconfig%iindice(005001))
     vlon=values(j*kel+tconfig%iindice(006001))
@@ -3786,6 +3792,11 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
         ENDIF
       ENDIF
     ENDDO wagons
+    IF (kw == iw0) THEN
+      kobs = kobs - 1
+    ELSE
+      zent(kobs,NCINLV) = kw - iw0
+    ENDIF
   ENDDO subset
 
   IF (lhook) CALL Dr_Hook('IASI',1,zhook_handle)
@@ -3966,7 +3977,7 @@ SUBROUTINE Cris(kobs,kw,kel,kfic,tconfig,iterr)
         zwagon(kw,1) = 119
         zwagon(kw,2) = values(j*kel+tconfig%iindice(005042)+((jc-1)*2))  ! numero de canal
         Radiance = values(j*kel+tconfig%iindice(014044)+((jc-1)*2))/100.
-        IF (ABS(Radiance) < eps_cris) THEN
+        IF (Radiance < eps_cris) THEN
           ! Avoid floating point exception
           !kobs      = kobs - 1
           !kw        = iw0
@@ -3992,6 +4003,11 @@ SUBROUTINE Cris(kobs,kw,kel,kfic,tconfig,iterr)
         ENDIF
       ENDIF
     ENDDO wagons
+    IF (kw == iw0) THEN
+      kobs = kobs - 1
+    ELSE
+      zent(kobs,NCINLV) = kw - iw0
+    ENDIF
   ENDDO subset
 
 !  ts_cris(num_sat)%t_select%NbChannels=300
@@ -7643,7 +7659,6 @@ SUBROUTINE Atms(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim)                :: num_sat, sensor, inddate, iprodsec
   INTEGER(KIND=jpib)                :: kw0
   REAL(KIND=jprb)                   :: vlat, vlon, Tb
-  LOGICAL                           :: Tb_Flag
   REAL(KIND=jprb)                   :: zhook_handle
 
   IF (lhook) CALL Dr_Hook('ATMS',0,zhook_handle)
@@ -7746,22 +7761,22 @@ SUBROUTINE Atms(kobs,kw,kel,kfic,tconfig,iterr)
       zentsup(kobs,10)  = values(j*kel+tconfig%iindice(005022))   ! solar azimuth
 
       kw0     = 0
-      Tb_Flag = .TRUE.
 
       DO jc=0, inbchannels - 1
         Tb = values(j*kel+tconfig%iindice(012163)+(jc*tconfig%ioffset(1)))
         IF (SelChannels(NINT(values(j*kel+tconfig%iindice(005042)+(jc*tconfig%ioffset(1)))),TS_ATMS(num_sat)%t_select)) THEN
-          IF (Tb < 85. .OR. Tb > 330.) Tb_Flag = .FALSE.
-          kw0                = kw0 + 1
-          zwagon((kw0+kw),1) = 119
-          zwagon((kw0+kw),2) = values(j*kel+tconfig%iindice(005042)+(jc*tconfig%ioffset(1)))  ! numero de canal
-          zwagon((kw0+kw),4) = Tb                                                             ! temperatures de brillance
-          zwagon((kw0+kw),5) = 32783
+          IF (Tb > 85. .AND. Tb < 330.) THEN
+            kw0                = kw0 + 1
+            zwagon((kw0+kw),1) = 119
+            zwagon((kw0+kw),2) = values(j*kel+tconfig%iindice(005042)+(jc*tconfig%ioffset(1)))  ! numero de canal
+            zwagon((kw0+kw),4) = Tb                                                             ! temperatures de brillance
+            zwagon((kw0+kw),5) = 32783
+          ENDIF
         ENDIF
       ENDDO
 
 ! --- il faut que tous les canaux selectionnes soient corrects
-      IF (kw0 == 0 .OR. .NOT.Tb_Flag) THEN
+      IF (kw0 == 0) THEN
         kobs = kobs - 1
         iterr(7) = iterr(7) + 1
       ELSE

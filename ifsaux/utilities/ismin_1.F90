@@ -1,6 +1,6 @@
 ! Oct-2012 P. Marguinaud 64b LFI
 #include "lfisuffix.h"
-      INTEGER (KIND=JPLIKB) FUNCTION ISMIN_1_BB &
+      FUNCTION ISMIN_1_BB &
      &   ( KNELEM, PCHAMP) RESULT (IISMIN_1)
       USE LFI_PRECISION
       IMPLICIT NONE
@@ -9,6 +9,7 @@
 !    Simplified version (good for vector computers) assuming stride=1
 !     Original  F. Vana - ONPP/CHMI - 23-Mar-2010
 
+      INTEGER (KIND=JPLIKB) IISMIN_1
       INTEGER (KIND=JPLIKB) KNELEM
       REAL (KIND=JPDBLR) PCHAMP (*)
 

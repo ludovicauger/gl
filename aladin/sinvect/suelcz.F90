@@ -1,4 +1,4 @@
-SUBROUTINE SUELCZ
+SUBROUTINE SUELCZ(LD_ALLOC_RLANBUF,KSIZEG)
 
 !**** *SUELCZ*   - Routine to initialize Lanczos common variables
 
@@ -11,11 +11,11 @@ SUBROUTINE SUELCZ
 
 !        Explicit arguments :
 !        --------------------
-!        None
+!        LD_ALLOC_RLANBUF  : allocate RLANBUF if T                           (in)
+!        KSIZEG            : size of control vector (i.e. YVAZX%NSIZEG)      (in)
 
 !        Implicit arguments :
 !        --------------------
-!        COMMON YOMLCZ
 
 !     Method.
 !     -------
@@ -76,21 +76,22 @@ USE GRIB_API_INTERFACE, ONLY : IGRIB_SET_VALUE
 USE IOSTREAM_MIX, ONLY : NGRIB_HANDLE_SH, NGRIB_HANDLE_SH_ML, NGRIB_HANDLE_GG,&
  & NGRIB_HANDLE_GG_ML
 
-!     ------------------------------------------------------------------
-
-!     ------------------------------------------------------------------
+!     -----------------------------------------------------------------
 
 IMPLICIT NONE
+
+LOGICAL           , INTENT(IN) :: LD_ALLOC_RLANBUF
+INTEGER(KIND=JPIM), INTENT(IN) :: KSIZEG
+
+!     -----------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: J,JTEMP,IMULF,IMDEG,IGRIB_HANDLE,IGRIB_HANDLES(4)
 
 LOGICAL :: LLBEAST, LLBNORTH, LLBSOUTH, LLBWEST
-
-REAL(KIND=JPRB) :: ZZALAT1, ZZALAT3, ZZALON1, ZZALON3, ZZELAT1,&
- & ZZELAT2, ZZELON1, ZZELON2
+REAL(KIND=JPRB) :: ZZALAT1, ZZALAT3, ZZALON1, ZZALON3, ZZELAT1, ZZELAT2, ZZELON1, ZZELON2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
+!     -----------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
@@ -98,9 +99,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "namlcz.nam.h"
 
-!     ------------------------------------------------------------------
+!     -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUELCZ',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
+!     -----------------------------------------------------------------
 
 !*    1. Set default values.
 !     ----------------------
@@ -149,7 +150,7 @@ NLANNORM=1
 !     Define coefficient in fron of the q-term in the total
 !     energy computation
 
-COEQTERM=0.0_JPRB
+COEQTERM=0._JPRB
 
 !     Define variables to confine the norm conputation.
 !     The area is defined :
@@ -164,7 +165,7 @@ COEQTERM=0.0_JPRB
 
 ALAT1=90.0_JPRB
 ALON3=359.9_JPRB
-ALON1=0.0_JPRB
+ALON1=0._JPRB
 NLEVMIN=1
 NLEVMAX=NFLEVG
 LSELU=.TRUE.
@@ -200,7 +201,7 @@ NEWNORMT0=1
 !     Define coefficient in front of the q-term in the total
 !     energy computation
 
-COENEWQTERM=0.0_JPRB
+COENEWQTERM=0._JPRB
 
 !*    1.2 Modify default values according to LECMWF
 
@@ -370,7 +371,7 @@ WRITE(NULOUT,'(''                           3     vor-Square'')')
 WRITE(NULOUT,'(''                           4     psi-Square'')')
 WRITE(NULOUT,'(''                           5     rot-kin en'')')
 WRITE(NULOUT,'(''                 NLANNORM= '',I10)') NLANNORM
-WRITE(NULOUT,'('' Coeff for q-term in tot-en= '',E26.20)')COEQTERM
+WRITE(NULOUT,'('' Coeff for q-term in tot-en= '',E26.20)') COEQTERM
 WRITE(NULOUT,'('' Compute the unstable pertur = '',L1)') LANCZOS
 IF (LRAIN) WRITE(NULOUT,*) 'RAIN singular vectors from step',NRAINSTART
 WRITE(NULOUT,'('' NOT initial BUT tendency pertur = '',L1)') LFORCE
@@ -383,8 +384,7 @@ WRITE(NULOUT,'('' Re-define the norm at t0 = '',L1)') LNEWNORMT0
 IF(LOCNORM) THEN
   WRITE(NULOUT,'('' Lat area limit ALAT1,ALAT3='',2(1X,E12.5))')ALAT1,ALAT3
   WRITE(NULOUT,'('' Lon area limit ALON1,ALON3='',2(1X,E12.5))')ALON1,ALON3
-  WRITE(NULOUT,'('' Min-max vert lev NLEVMIN,MAX='',2(1X,I5))')&
-   & NLEVMIN,NLEVMAX
+  WRITE(NULOUT,'('' Min-max vert lev NLEVMIN,MAX='',2(1X,I5))') NLEVMIN,NLEVMAX
   ALAT1=ALAT1*RPI/180._JPRB
   ALAT3=ALAT3*RPI/180._JPRB
   ALON1=ALON1*RPI/180._JPRB
@@ -407,7 +407,7 @@ ENDIF
 
 IF(LNEWNORMT0) THEN
   WRITE(NULOUT,'('' New norm at t0 - NEWNORMT0 ='',1(1X,I4))')NEWNORMT0
-  WRITE(NULOUT,'('' Coeff for q-term in tot-en= '',E26.20)')COENEWQTERM
+  WRITE(NULOUT,'('' Coeff for q-term in tot-en= '',E26.20)') COENEWQTERM
 ENDIF
 
 IF (L_BALANCED_REDUCTION) WRITE (NULOUT,*) 'Calculating vectors for balanced reduction'
@@ -420,8 +420,8 @@ WRITE(NULOUT, '(''LSMSSIG_SVINI='',L1)') LSMSSIG_SVINI
 !*    4. Open workfile
 !     ----------------
 
-IF(NCONF/100 == 6) THEN
-  ALLOCATE(RLANBUF(CVA_STRUCT%YVAZX%NSIZEG,NITERL+2))
+IF(LD_ALLOC_RLANBUF) THEN
+  ALLOCATE(RLANBUF(KSIZEG,NITERL+2))
   WRITE(NULOUT,9990) 'RLANBUF  ',SIZE(RLANBUF  ),SHAPE(RLANBUF  )
 ENDIF
 
@@ -432,7 +432,7 @@ IF(LFORCE) THEN
 ENDIF
 
 !     5. Redine some parameter of GRIB sector 1 for write SVs in
-!        GRIB format (former NSEC)
+!        GRIB format
 
 !        NSEC1(42) = singular vector number (to be set later in NALAN1
 !                    when writing the SVs)

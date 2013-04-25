@@ -1295,9 +1295,15 @@ IF(LLRAD1C) THEN
             !"dummy" emissivity. It will substitute missing atlas cases
             !for Tskin retrievals, but will be later replaced with
             !dynamic emissivies.
-            ZEM5(JOBS,ICOUNT(JOBS)) = &
-             & 0.55_JPRB * (1.0_JPRB-ZLS5(JOBS)) + &
-             & 0.95_JPRB * ZLS5(JOBS)
+            IF (ISENSOR==MSENSOR_MSG_HR) THEN
+              ! IR
+              ZEM5(JOBS,ICOUNT(JOBS)) = 0.98_JPRB
+            ELSE
+              ! MW
+              ZEM5(JOBS,ICOUNT(JOBS)) = &
+               & 0.55_JPRB * (1.0_JPRB-ZLS5(JOBS)) + &
+               & 0.95_JPRB * ZLS5(JOBS)
+            ENDIF
           ELSE
             !over sea, set to "old" emissivity (i.e 2.0)
             ZEM5(JOBS,ICOUNT(JOBS))=SATBODY(IBODY,MDB_EMIS_RTIN)
@@ -1441,7 +1447,13 @@ IF(LLRAD1C) THEN
             IF (ZLS5(JOBS) >= 0.01_JPRB) THEN ! land/coast
 
               ! get dummy emissivity
-              ZDUMMY_EMIS = 0.55_JPRB * (1.0_JPRB-ZLS5(JOBS)) + 0.95_JPRB * ZLS5(JOBS)
+              IF (ISENSOR == MSENSOR_MSG_HR) THEN
+                ! IR
+                ZDUMMY_EMIS = 0.98_JPRB
+              ELSE
+                ! MW
+                ZDUMMY_EMIS = 0.55_JPRB * (1.0_JPRB-ZLS5(JOBS)) + 0.95_JPRB * ZLS5(JOBS)
+              ENDIF
 
               ! get atlas emissivity, but only for land fraction > 0.8
               ZATLAS_EMIS = RMDI
@@ -1482,28 +1494,19 @@ IF(LLRAD1C) THEN
                   SATBODY(IBODY,MDB_EMIS_RTIN) = ZDUMMY_EMIS
                 ENDIF
 
-              ENDIF
-
               ! Atlas or dynamic skin temperature option:
               ! emis_rtin@radiance_body (filled with K&B emissivities
               ! at this point) will be filled either with atlas emissivity (if
               ! sensible), dynamic emissivity (if sensible) or "dummy" emissivity
               ! as a last resort.
-
-              IF (LATLAS_EMIS(ISENSOR) .OR. LDYN_TSKIN(ISENSOR)) THEN
+              ELSE
 
                 IF (ZATLAS_EMIS > 0.01_JPRB .AND. ZATLAS_EMIS <= 1.0_JPRB) THEN
                   !use atlas where available (never available for 0.01<land<0.8)
                   SATBODY(IBODY,MDB_EMIS_RTIN) = ZATLAS_EMIS
                 ELSE
-                  IF (ZEMIS_NEW > 0.01_JPRB .AND. ZEMIS_NEW <= 1.0_JPRB ) THEN
-                    !use dyn.emis. for missing atlas (in particular for 0.01<land<0.8)
-                    SATBODY(IBODY,MDB_EMIS_RTIN) = ZEMIS_NEW
-                  ELSE
-                    !both atlas and dyn. emissivity is missing -
-                    !use "dummy" emissivity.
-                    SATBODY(IBODY,MDB_EMIS_RTIN) = ZDUMMY_EMIS
-                  ENDIF
+                  !atlas is missing, use "dummy" emissivity
+                  SATBODY(IBODY,MDB_EMIS_RTIN) = ZDUMMY_EMIS
                 ENDIF
 
               ENDIF

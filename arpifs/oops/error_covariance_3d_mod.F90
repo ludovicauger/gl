@@ -126,7 +126,7 @@ SCALP_STRUCT => self%scs
 !-- NB: There should be one instance of YRSCALP per Jb.
 !-- This needs fixing! ~Mike
 IF (LELAM) THEN
-  CALL SUESCAL
+  CALL SUESCAL (self%scs)
 ELSE
   CALL SUSCAL (self%scs)
 ENDIF

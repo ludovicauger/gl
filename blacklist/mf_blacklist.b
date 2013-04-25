@@ -27,7 +27,6 @@
 !    05/09/2012  LF.Meunier : Add ATMS
 !    05/09/2012  LF.Meunier : Add SSMIS soundinf channels
 !    05/09/2012  LF.Meunier : Allow N19/MHS
-!    03/11/2011  C.Payan : GOES-15 in GOES-W position added
 !    22/01/2013  A.Mary : add External non special variables 46-52 (added by ECMWF in blinit)
 !    12/02/2013  C.Payan : Arome team requirement, arometop_thld const introduction
 !
@@ -443,10 +442,6 @@ if (OBSTYP = scatt) then
 !  sea-ice mask
     if (MODTS < scattsst) then fail(CONSTANT); endif;
 
-!CP blacklist oscat
-    if STATID in ("     421") and (LAT > 30.) then fail (CONSTANT); endif;
-!CPend
-
 endif;
 
 !------------- SATELLITES RADIANCES/RETRIEVALS DATA SELECTION -------------
@@ -812,7 +807,7 @@ if (OBSTYP = satem) then
 
         if (RLSMASK >= 0.1) then  ! terre
            if PRESS in (6) then fail(CONSTANT); endif;
-           if PRESS in (4,7,8)  and ((MODORO >= 1000) or (RLSMASK<0.5)) then fail(CONSTANT); endif;
+           if PRESS in (4,7,8)  and ((MODORO >= 1000) or (RLSMASK<0.8)) then fail(CONSTANT); endif;
         else ! sea
            if (MODTS < 271.45) and PRESS in (4,6,7,8) then fail(CONSTANT); endif;
         endif; 
@@ -1007,41 +1002,32 @@ endif;  ! GPSRO
              endif;
           endif;
        endif;
-! monitor METOP-B data
-        if  STATID in ("     003") then
-            if (SPECIFIC > 0.) then ! we monitor channels
-               fail(EXPERIMENTAL);
-            else ! we reject channels
-               fail(CONSTANT);
-            endif;
-        endif;
     endif;       ! SENSOR = IASI
 
 !------------------ CrIS  selection ------------------------------------------
 
     if (SENSOR = cris) then
 
-       if (PRESS >= 0) then
-          if (RLSMASK >= 0.1) then ! land
-            if (PRESS notin (1,5,9,13,17,25,33,37,41,45,49,53)) then
-              fail(CONSTANT);
+      ! channels assimilated whatever the surface type
+      if (PRESS notin (1,3,5,7,9,11,13,15,17,19,23,25,27,33,35,37,39,41,43,45,47,49,51,53,55,57,59,61,63,65,67,69,73,113)) then
+        if (RLSMASK >= 0.1) then ! land
+          fail(CONSTANT);
+        else ! sea
+          if (MODTS < 271.45) then ! seaice
+            fail(CONSTANT);
+          else ! open sea
+            ! channels assimilated only over sea
+            if (PRESS notin (75,77,79,81,85,89,93)) then
+              if (SPECIFIC > 0.) then ! we monitor channels
+                fail(EXPERIMENTAL);
+              else ! we reject channels
+                fail(CONSTANT);
+              endif;
             endif;
-          else ! sea
-             if (MODTS < 271.45) then ! seaice
-               if (PRESS notin (1,5,9,13,17,25,33,37,41,45,49,53)) then
-                 fail(CONSTANT);
-               endif;
-             else ! open sea
-               if (PRESS notin (1,5,9,13,17,25,33,37,41,45,49,53,57,61,65,69,73,77,81,85,89,93,113)) then
-                 if (SPECIFIC > 0.) then ! we monitor channels
-                   fail(EXPERIMENTAL);
-                 else ! we reject channels
-                   fail(CONSTANT);
-                 endif;
-               endif;
-             endif;
           endif;
-       endif;
+        endif;
+      endif;
+
     endif;       ! SENSOR = CrIS
 
  

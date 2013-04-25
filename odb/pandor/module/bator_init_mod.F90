@@ -541,6 +541,7 @@ SUBROUTINE bator_initloc
   TS_IASI(4)%t_select%ChannelsList(:) = -1
   TS_IASI(4)%t_select%TabFov(1:15) = (/ 1,9,17,25,33,41,49,57,65,73,81,89,97,105,113 /)
   TS_IASI(4)%t_select%TabFovInterlace(1:15) = (/ 5,13,21,29,37,45,53,61,69,77,85,93,101,109,117 /)
+  TS_IASI(3)%t_select%ChannelsList(:) = -1
 
 ! ----->> actual (38t1) default values for CRIS selection structure (ECMWF & MF)
   TS_CRIS(224)%t_select%ChannelsList(1:331) = (/    1,    3,    5,    7,    9,   11,   13,   15,   17,   19, &

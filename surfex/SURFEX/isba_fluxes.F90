@@ -293,8 +293,7 @@ REAL, DIMENSION(SIZE(PLAI)) :: ZZHV,                  &
 REAL, DIMENSION(SIZE(PLAI)) ::   ZKSFC_FRZ, ZFREEZING, ZICE_MELT, ZWIM,       &
                                  ZWIT, ZWGI1, ZWGI2, ZWM, ZSOILHEATCAP,       &
                                  ZICEEFF, ZEFFIC, ZDT, ZKSFC_IVEG,            &
-                                 ZWGMIN, ZTGMAX, ZMATPOT, ZDELTAT,            &
-                                 ZDELTATI, ZLEGI
+                                 ZWGMIN, ZTGMAX, ZMATPOT, ZLEGI
 !                                ZKSFC_FRZ    = surface insolation coefficient (kg m-2 K-1)
 !                                ZKSFC_IVEG   = non-dimensional vegetation insolation coefficient
 !                                ZFREEZING    = rate for freezing soil water (kg m-2)
@@ -691,36 +690,19 @@ ELSE
   ENDIF
 !
 !
-   ZDELTATI(:)  = PTG(:,1) - ZTGMAX(:) ! initial temperature depression 
-!
-! Limit phase change energy by energy actually available for phase changes:
-! (this has little effect generally but was found to prevent oscillations
-! between soil T and water/ice in rare circumstances, notably for large time steps).
-! We take an average of this flux-limited value and actual
-! (one could eventually put in a time dependence on the weights used in averaging,
-! perhaps giving larger weight to limited flux for larger time steps...for now
-! just a constant factor assumed)
-!
-   ZDELTAT(:)  = ZDELTATI(:)
-   ZDELTAT(:)  = MIN(ZDELTAT(:), MAX(0.0,ZDT(:)))
-   ZDELTAT(:)  = MAX(ZDELTAT(:), MIN(0.0,ZDT(:)))
-   ZDELTAT(:)  = ZTWGHT*ZDELTAT(:) + (1.0-ZTWGHT)*ZDELTATI(:)   
-   WHERE(ZDT(:)*ZDELTAT(:) < 0.0)ZDELTAT(:) = 0.0
-!
-
   DO JJ=1,SIZE(PTG,1)
 !    
     ZWORK2(JJ) = XRHOLW*PD_G(JJ,1)
     ZEFFIC(JJ)    = MAX(ZEFFIC_MIN,(PWG(JJ,1)-XWGMIN)/ZWSAT_AVGZ(JJ))
     ZFREEZING(JJ) = MIN( MAX(0.0,PWG(JJ,1)-ZWGMIN(JJ))*ZWORK2(JJ),    &  
-                  ZKSFC_FRZ(JJ)*ZEFFIC(JJ)*MAX( -ZDELTAT(JJ), 0.) )
+                  ZKSFC_FRZ(JJ)*ZEFFIC(JJ)*MAX( ZTGMAX(JJ) - PTG(JJ,1), 0.) )
 !
 !*       5.3    Ground Ice melt
 !               ---------------
 !
-    ZEFFIC(JJ)    =  MAX(ZEFFIC_MIN,PWGI(JJ,1)/(ZWSAT_AVGZ(JJ)-XWGMIN))
+    ZEFFIC(JJ)    = MAX(ZEFFIC_MIN,PWGI(JJ,1)/(ZWSAT_AVGZ(JJ)-XWGMIN))
     ZICE_MELT(JJ) = MIN( PWGI(JJ,1)*ZWORK2(JJ),                      &
-                  ZKSFC_FRZ(JJ)*ZEFFIC(JJ)*MAX( ZDELTAT(JJ), 0. ) )
+                  ZKSFC_FRZ(JJ)*ZEFFIC(JJ)*MAX( PTG(JJ,1) - ZTGMAX(JJ), 0. ) )
 !
 !*       5.4    Ice reservoir evolution
 !               -----------------------
@@ -752,6 +734,7 @@ ELSE
 !               --------------------------------------
 !
     ZWORK1(JJ) = PD_G(JJ,1)/PD_G(JJ,2)
+!
 !*       6.1  Available Deep ice content
 !             --------------------------
 !
@@ -808,21 +791,6 @@ ELSE
     ZTGMAX(:)    = XTT
   ENDIF
 !
-   ZDELTATI(:)  = PTG(:,2) - ZTGMAX(:) ! initial temperature depression 
-!
-! Limit phase change energy by energy actually available for phase changes:
-! (this has little effect generally but was found to prevent oscillations
-! between soil T and water/ice in rare circumstances, notably for large time steps).
-! We take an average of this flux-limited value and actual
-! (one could eventually put in a time dependence on the weights used in averaging,
-! perhaps giving larger weight to limited flux for larger time steps...for now
-! just a constant factor assumed)
-!
-   ZDELTAT(:)  = ZDELTATI(:)
-   ZDELTAT(:)  = MIN(ZDELTAT(:), MAX(0.0,ZDT(:)))
-   ZDELTAT(:)  = MAX(ZDELTAT(:), MIN(0.0,ZDT(:)))
-   ZDELTAT(:)  = ZTWGHT*ZDELTAT(:) + (1.0-ZTWGHT)*ZDELTATI(:)   
-   WHERE(ZDT(:)*ZDELTAT(:) < 0.0)ZDELTAT(:) = 0.0
 !
 ! Allow freezing by T2 up to a certain depth so that
 ! T2 energy can not be used to freeze soil water
@@ -838,7 +806,7 @@ ELSE
 !
       ZEFFIC(JJ)    = MAX(ZEFFIC_MIN, MAX(0.0,ZWM(JJ) - XWGMIN)/ZWSAT_AVGZ(JJ))
       ZFREEZING(JJ) = MIN( MAX(0.0, ZWM(JJ) - ZWGMIN(JJ))* ZWORK2(JJ),            &
-                     ZKSOIL*ZEFFIC(JJ)*MAX( -ZDELTAT(JJ) , 0. ) )
+                    ZKSOIL*ZEFFIC(JJ)*MAX( ZTGMAX(JJ) - PTG(JJ,2) , 0. ) )
     ENDIF
 !
 !
@@ -847,7 +815,7 @@ ELSE
 !
     ZEFFIC(JJ)    = MAX(ZEFFIC_MIN, ZWIM(JJ)/(ZWSAT_AVGZ(JJ)-XWGMIN))
     ZICE_MELT(JJ) = MIN( ZWIM(JJ)*ZWORK2(JJ),             &
-                  ZKSOIL*ZEFFIC(JJ)*MAX( ZDELTAT(JJ) , 0. ) )
+                  ZKSOIL*ZEFFIC(JJ)*MAX( PTG(JJ,2) - ZTGMAX(JJ) , 0. ) )
 !
 !
 !*       6.5    Deep-part of deep-soil Ice reservoir evolution

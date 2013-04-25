@@ -1,4 +1,4 @@
-SUBROUTINE SUESCAL
+SUBROUTINE SUESCAL (struct)
 
 !**** *SUESCAL*  - Initialize scalar product for variational job
 !                           for ALADIN
@@ -62,7 +62,7 @@ USE YOMCT0   , ONLY : LECMWF   ,NCONF    ,NCNTVAR  ,LGUESS   ,LNHDYN   ,LBACKG
 USE YOMCST   , ONLY : RCPD     ,RLVTT
 USE YOMLAP   , ONLY : YRLAP 
 USE YEMLAP   , ONLY : YRLEP
-USE YOMCVA   , ONLY : CVA_DATA ,SCALP_STRUCT
+USE YOMCVA   , ONLY : CVA_DATA ,SCALP_STRUCT_TYPE
 USE YOMVAR   , ONLY : LTOVSCV  ,LJCDFI   ,LMODERR  ,LTSCV    ,LVARBC
 USE VARBC_SETUP , ONLY : YVARBC   ,NOBGROUP ,NOBPARAM
 USE YOMLCZ   , ONLY : NLANNORM ,COEQTERM ,LSCALC   ,LFORCE   ,L_UNPREDICTABLE_COMPONENTS
@@ -78,6 +78,8 @@ USE YOMTS    , ONLY : TSCVX
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
+
+TYPE(SCALP_STRUCT_TYPE), POINTER :: struct
 
 TYPE(control_vector) :: YL_ZSCAL
 
@@ -275,24 +277,41 @@ CALL GSTATS(1830,1)
 
 !     ------------------------------------------------------------------
 
+!*       2.    Allocate scalar product array.
+!              ------------------------------
+
+  CALL ALLOCATE_CTLVEC(struct%YSCALP)
+  WRITE(NULOUT,'(1X,''ARRAY '',A10,'' ALLOCATED '',12I12)') 'YSCALP  ',struct%YSCALP%nsizel
+
+  CALL ALLOCATE_CTLVEC(struct%YRSCALP)
+  WRITE(NULOUT,'(1X,''ARRAY '',A10,'' ALLOCATED '',12I12)') 'YRSCALP ',struct%YRSCALP%nsizel
+
+  CALL ALLOCATE_CTLVEC(struct%YSCALPSQRT)
+  WRITE(NULOUT,'(1X,''ARRAY '',A10,'' ALLOCATED '',12I12)') 'SCALPSQRT_',struct%YSCALPSQRT%nsizel
+
+  CALL ALLOCATE_CTLVEC(struct%YRSCALPSQRT)
+  WRITE(NULOUT,'(1X,''ARRAY '',A10,'' ALLOCATED '',12I12)') 'RSCALPSQRT',struct%YRSCALPSQRT%nsizel
+
+
+
 !*       2.    Initialize scalar product array.
 !              --------------------------------
 
 IF (JB_STRUCT%WJBCONF%LJBWAVELET) THEN
-  II=SIZE(SCALP_STRUCT%YSCALP%INITCV%data)
+  II=SIZE(struct%YSCALP%INITCV%data)
   DO JJ=1,II
-    SCALP_STRUCT%YSCALP%INITCV%data(jj)=1.0_JPRB
+    struct%YSCALP%INITCV%data(jj)=1.0_JPRB
   ENDDO
 ELSE
- SCALP_STRUCT%YSCALP%INITCV%data=JB_STRUCT%JB_DATA%SPJB
+ struct%YSCALP%INITCV%data=JB_STRUCT%JB_DATA%SPJB
 ENDIF
                                                                                                                    
-IF (LMODERR)    CALL SUSCALMERR(SCALP_STRUCT%YSCALP)
-IF (LTOVSCV)    SCALP_STRUCT%YSCALP%TOVSCV(:)=1.0_JPRB
-SCALP_STRUCT%YSCALP%LAMCV(       1:NFLEVL  )=JB_STRUCT%JB_DATA%SPJB%SP1D(1:NFLEVL,1)
-SCALP_STRUCT%YSCALP%LAMCV(NFLEVL+1:2*NFLEVL)=JB_STRUCT%JB_DATA%SPJB%SP1D(1:NFLEVL,2)
-IF (CVA_DATA%NVAPARAM>0) SCALP_STRUCT%YSCALP%PARAMS(:)=1.0_JPRB
-IF (LTSCV)      SCALP_STRUCT%YSCALP%TSCV(:)=1.0_JPRB
+IF (LMODERR)    CALL SUSCALMERR(struct%YSCALP)
+IF (LTOVSCV)    struct%YSCALP%TOVSCV(:)=1.0_JPRB
+struct%YSCALP%LAMCV(       1:NFLEVL  )=JB_STRUCT%JB_DATA%SPJB%SP1D(1:NFLEVL,1)
+struct%YSCALP%LAMCV(NFLEVL+1:2*NFLEVL)=JB_STRUCT%JB_DATA%SPJB%SP1D(1:NFLEVL,2)
+IF (CVA_DATA%NVAPARAM>0) struct%YSCALP%PARAMS(:)=1.0_JPRB
+IF (LTSCV)      struct%YSCALP%TSCV(:)=1.0_JPRB
 
 !     Overwrite JB_STRUCT%JB_DATA%SPJB%SP3D-SPJB%SP2D and SPA1JB to define the inner product for the Jc
 !     cost function based on the digital filter.
@@ -306,12 +325,12 @@ ENDIF
 !           J=SCALP*(Xnstop - Xref)**2 ===> GradJ = Xnstop - Xref
 
 IF (NCONF == 801) THEN
-  SCALP_STRUCT%YSCALP%data=2.0_JPRB*SCALP_STRUCT%YSCALP%data
+  struct%YSCALP%data=2.0_JPRB*struct%YSCALP%data
 ENDIF
 
 !*    2.2   Check positivness.
 
-IF (MINVAL(SCALP_STRUCT%YSCALP%data)<0.0_JPRB) CALL ABOR1('SUESCAL:SCALP NEGATIVE')
+IF (MINVAL(struct%YSCALP%data)<0.0_JPRB) CALL ABOR1('SUESCAL:SCALP NEGATIVE')
 
 !*    2.3   Get the SCALP for the wavelet Jb control variable
 ! ad : Currently not necessary for LAM wavelet Jb
@@ -323,9 +342,9 @@ IF (MINVAL(SCALP_STRUCT%YSCALP%data)<0.0_JPRB) CALL ABOR1('SUESCAL:SCALP NEGATIV
 !  ENDDO
 !ENDIF
 
-SCALP_STRUCT%YSCALPSQRT%data = SQRT(SCALP_STRUCT%YSCALP%data)
-CALL INVERSE(SCALP_STRUCT%YSCALP, SCALP_STRUCT%YRSCALP)
-CALL INVERSE(SCALP_STRUCT%YSCALPSQRT, SCALP_STRUCT%YRSCALPSQRT)
+struct%YSCALPSQRT%data = SQRT(struct%YSCALP%data)
+CALL INVERSE(struct%YSCALP, struct%YRSCALP)
+CALL INVERSE(struct%YSCALPSQRT, struct%YRSCALPSQRT)
 
 !     2.4   Write the weigth SCALP
 
@@ -340,7 +359,7 @@ IF(NCONF == 601) THEN
       WRITE(NULOUT,9915) IESCA
       OPEN(IESCA,FORM='UNFORMATTED')
       WRITE(IESCA) 1
-      CALL EWRTLLCZ (IESCA,SCALP_STRUCT%YSCALP)
+      CALL EWRTLLCZ (IESCA,struct%YSCALP)
       CLOSE(IESCA)
     ELSE
 
