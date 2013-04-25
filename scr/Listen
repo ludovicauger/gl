@@ -147,7 +147,7 @@ while [ "$FC_STEP" -le "$listenhour" ] ; do
           regfile="$WRK/registry_listen"
           do_cmd=0
           if [ -f $regfile ]; then
-            grep "#${cmd}#${ll}#${filetype}#" $regfile || do_cmd=1
+            grep "#${FILE}#" $regfile || do_cmd=1
           else
             do_cmd=1
           fi
