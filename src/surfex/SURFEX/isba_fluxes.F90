@@ -347,7 +347,7 @@ REAL, PARAMETER             :: ZTAU_SNOWMELT = 300.  ! (s)       Snow Melt times
 !                                                                prevent time step dependence of melt
 !                                                                when snow fraction < unity. 
 !
-REAL, PARAMETER             :: ZTWGHT     = 0.50 ! (-)   (0 < ZTWGHT <= 1/2)
+REAL, PARAMETER             :: ZTWGHT     = 0.00 ! (-)   (0 < ZTWGHT <= 1/2)
 !                                                                Weight for averaging the actual and flux corrected
 !                                                                temperature depressions. Default is 1/2
 !                                                                If ZTWGHT=0, then flux correction is OFF.
@@ -685,7 +685,7 @@ ELSE
    ZDELTAT(:)  = MIN(ZDELTAT(:), MAX(0.0,ZDT(:)))
    ZDELTAT(:)  = MAX(ZDELTAT(:), MIN(0.0,ZDT(:)))
    ZDELTAT(:)  = ZTWGHT*ZDELTAT(:) + (1.0-ZTWGHT)*ZDELTATI(:)   
-   WHERE(ZDT(:)*ZDELTAT(:) < 0.0)ZDELTAT(:) = 0.0
+!  WHERE(ZDT(:)*ZDELTAT(:) < 0.0)ZDELTAT(:) = 0.0
 !
 
   DO JJ=1,SIZE(PTG,1)
@@ -802,7 +802,7 @@ ELSE
    ZDELTAT(:)  = MIN(ZDELTAT(:), MAX(0.0,ZDT(:)))
    ZDELTAT(:)  = MAX(ZDELTAT(:), MIN(0.0,ZDT(:)))
    ZDELTAT(:)  = ZTWGHT*ZDELTAT(:) + (1.0-ZTWGHT)*ZDELTATI(:)   
-   WHERE(ZDT(:)*ZDELTAT(:) < 0.0)ZDELTAT(:) = 0.0
+!  WHERE(ZDT(:)*ZDELTAT(:) < 0.0)ZDELTAT(:) = 0.0
 !
 ! Allow freezing by T2 up to a certain depth so that
 ! T2 energy can not be used to freeze soil water
