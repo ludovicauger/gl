@@ -42,7 +42,7 @@ if [ $ANAATMO = 3DVAR ] ; then
 
    [ $DTG -gt $DTGBEG ] && {
 
-      if [ "${ARSTRATEGY-nedium}" != minimum ]; then
+      if [ "${ARSTRATEGY-medium}" != minimum ]; then
          for F in MXMIN1999+0000 ANAB1999+0000 ; do
             Access_lpfs -to $F $EARK/$F
          done
