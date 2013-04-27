@@ -519,8 +519,8 @@ sub Harmonie_domains{
    },
    'LITHUANIA'=>{
       'TSTEP'  => '60',    
-      'NLON'   => '384',   
-      'NLAT'   => '400',   
+      'NLON'   => '432',   
+      'NLAT'   => '432',   
       'LONC'   => '23.54', 
       'LATC'   => '55.19', 
       'LON0'   => '14.0',  
