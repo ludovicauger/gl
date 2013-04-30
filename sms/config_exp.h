@@ -223,7 +223,7 @@ SURFEX_OUTPUT_FORMAT=lfi                # Output format for surfex (lfi|fa)
 ARCHIVE_ECMWF=yes                       # Archive to $ECFSLOC at ECMWF (yes|no)
 
 # **** Postprocessing/output ****
-IO_SERVER=yes                           # Use IO server (yes|no). Set the number of cores to be used
+IO_SERVER=no                            # Use IO server (yes|no). Set the number of cores to be used
                                         # in your Env_submit
 POSTP="inline"                          # Offline postprocessing by Fullpos (inline|offline|both|none)
                                         # inline: this is run inside of the forecast
