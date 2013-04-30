@@ -85,7 +85,7 @@ CROUGH="Z01D"                           # SSO scheme used in SURFEX "'Z01D'"|"'B
 
 
 # **** Assimilation ****
-ANAATMO=blending                        # Atmospheric analysis (3DVAR|4DVAR|blending|none)
+ANAATMO=3DVAR                           # Atmospheric analysis (3DVAR|4DVAR|blending|none)
 ANASURF=CANARI_OI_MAIN                  # Surface analysis (CANARI|CANARI_OI_MAIN|CANARI_EKF_SURFEX|none)
                                         # CANARI            : Old style CANARI
                                         # CANARI_OI_MAIN    : CANARI + SURFEX OI
