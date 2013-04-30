@@ -10,7 +10,7 @@ FIND=/opt/freeware/bin/find
 MOD=mod
 NPES=16
 
-FOPT=-O3 -qstrict -q64=largetype -qarch=pwr7 -qextname -qsaveopt -NS32648 -qmoddir=. -qnoescape  -qzerosize
+FOPT=-O3 -qstrict -qnosave -qsmp=omp -q64=largetype -qarch=pwr7 -qextname -qsaveopt -NS32648 -qmoddir=. -qnoescape  -qzerosize
 
 COPT=-O2 -qarch=pwr7 
 

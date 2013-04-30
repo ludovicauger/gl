@@ -101,13 +101,15 @@ $backg_c2a_job{'SUBMIT'} =~ s/gpfs\///g ;
 # Parallell jobs will run on C2A
 #
 
-# Number of processors and pools
+# Number of processors, OpenMP threads and pools
 $nprocx=16;
 $nprocy=16;
 $nproc = $nprocx * $nprocy ;
+$ompthr_fc = 1 ;
+$taskspn = 64 / $ompthr_fc;
 
 # Forecast and less memory consuming tasks
-$nodes_low = int(($nproc-1) / 64) + 1 ;
+$nodes_low = int(($nproc-1) / $taskspn ) + 1 ;
 $tasks_low = $nproc / $nodes_low ;
 $memory_low = int(50000/$tasks_low)-50 ;
 
@@ -120,6 +122,9 @@ $npools= $nproc_high ;
 
 # Canari pools, could be different
 $npools_canari= 8;
+
+# OI_main/SODA omp threads
+$ompthr_oim = 12;
 
 #4DVAR low resolution jobs
 $nprocx4 = $nprocx ;
@@ -249,7 +254,18 @@ $job_list{'Dfi'}{'NODE'}          = $submit_type.'node           = '.$nodes_low 
 $job_list{'Dfi'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_low.' MB)' ;
 $job_list{'Forecast'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks_low ;
 $job_list{'Forecast'}{'NODE'}          = $submit_type.'node           = '.$nodes_low ;
-$job_list{'Forecast'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_low.' MB)' ;
+$job_list{'Forecast'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs('.$ompthr_fc.') ConsumableMemory('.$memory_low.' MB)' ;
+$job_list{'Forecast'}{'ENV'}           = $submit_type."environment    = OMP_NUM_THREADS=$ompthr_fc";
+$job_list{'Forecast'}{'ZZOMP'}         = 'export OMP_NUM_THREADS='.$ompthr_fc;
+$job_list{'Forecast'}{'ZZENV'}         = 'export XLSMPOPTS="STACK=134217728"';
+$job_list{'Forecast'}{'ZZMPI1'}        = 'export MP_TASK_AFFINITY=MCM';
+
+# OI_main/SODA
+$job_list{'OI_main'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = 1' ;
+$job_list{'OI_main'}{'NODE'}          = $submit_type.'node           = 1' ;
+$job_list{'OI_main'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs('.$ompthr_oim.') ConsumableMemory(12000 MB)' ;
+$job_list{'OI_main'}{'ENV'}           = $submit_type."environment    = OMP_NUM_THREADS=$ompthr_oim";
+$job_list{'OI_main'}{'ZZOMP'}         = 'export OMP_NUM_THREADS='.$ompthr_oim;
 
 # Build_rootpack
 $job_list{'Build_rootpack'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = 16' ;

@@ -95,11 +95,14 @@ Cat_logs OPTIONS.nam
 # Run OI_MAIN
 #
 export DR_HOOK_NOT_MPI=1
+##export DR_HOOK=1
+##export DR_HOOK_OPT=prof
 $MPPEXEC $BINDIR/SODA
 
 Cat_logs $log
 
-[[ -s drhook.prof.%d ]] && { tar cvf ${TASK}_prof.tar drhook.prof.* ; mv ${TASK}_prof.tar $ARCHIVE ; }
+nprof=$( ls -1 drhook.prof.* 2>/dev/null | wc -l )
+[[ $nprof -gt 0 ]] && { tar cvf $ARCHIVE/${TASK}_prof.tar drhook.prof.* ; }
 
 # Archive result and redirect first guess
 
