@@ -16,7 +16,7 @@ cd $WRK
 WDIR=`hostname`$$
 Workdir $WDIR
 
-trap "Trapbody $WDIR ; exit 1" 0
+trap "echo ABORTED > $WRK/listener.txt ; Trapbody $WDIR ; exit 1" 0
 
 #############
 # SETTINGS: #
@@ -28,8 +28,15 @@ maxwait=120
 # Sleep time between checks
 sleeptime=5
 # To which file the listener should listen to
-signalfile=$WRK/fc_signals
- abortfile=$WRK/fc_aborted
+if [ "$IO_SERVER" = yes ] ; then
+ signalfile=$WRK/forecast/io_serv.000001.d/hiwif
+ signalfilefp=$WRK/forecast/io_serv.000001.d/$DOMAIN
+else
+ signalfile=$WRK/fc_signals
+ signalfilefp=$WRK/fc_signals
+fi
+abortfile=$WRK/fc_aborted
+
 # File types to handle
 FILETYPES="his"
 [ $SURFACE == "surfex" ] && FILETYPES="$FILETYPES sfx"
@@ -60,7 +67,7 @@ timelimit=$(( $starttime + $patience ))
 elapsedtime=`date +%s`
 [ "$elapsedtime" -gt "$timelimit" ] && echo "Ran out ouf patience. Time elapsed: $elapsedtime" && exit 1 
 # Wait for signalfile to exist 
-while [ ! -s $signalfile -a ! -s $abortfile ] ; do
+while [ ! -s $signalfile -a ! -s $abortfile -a ! -s $signalfilefp ] ; do
   sleep $sleeptime
   elapsedtime=`date +%s`
   if [ "$elapsedtime" -gt "$timelimit" ]; then
@@ -76,7 +83,11 @@ if [ -s $abortfile ]; then
 fi
 
 echo "Signalfile $signalfile found"
-FC_STEP_LONG=$( cat $WRK/fc_signals )
+FC_STEP_LONG=0
+FC_STEP_LONGFP=0
+[[ -s $signalfile ]] && FC_STEP_LONG=$( cat $signalfile )
+[[ -s $signalfilefp ]] && FC_STEP_LONGFP=$( cat $signalfilefp )
+[[ $FC_STEP_LONGFP -gt $FC_STEP_LONGFP ]] && FC_STEP_LONG=$FC_STEP_LONGFP
 FC_STEP=`perl -e "printf('%4i', '$FC_STEP_LONG')"`
 
 hourfound=-1
@@ -90,7 +101,11 @@ while [ "$FC_STEP" -le "$listenhour" ] ; do
     exit 1
   fi
 
-  FC_STEP_LONG=$( cat $WRK/fc_signals )
+  FC_STEP_LONG=0
+  FC_STEP_LONGFP=0
+  [[ -s $signalfile ]] && FC_STEP_LONG=$( cat $signalfile )
+  [[ -s $signalfilefp ]] && FC_STEP_LONGFP=$( cat $signalfilefp )
+  [[ $FC_STEP_LONGFP -gt $FC_STEP_LONGFP ]] && FC_STEP_LONG=$FC_STEP_LONGFP
   FC_STEP=`perl -e "printf('%4i', '$FC_STEP_LONG')"`
 
   # Update SMSMETER
@@ -118,24 +133,43 @@ while [ "$FC_STEP" -le "$listenhour" ] ; do
       esac
 
       # Loop from last step found to this step in case some steps are in between
-      # and not caugth by the listener
+      # and not caught by the listener
       for FC_STEP_LOOP in $LIST; do
         # Only process the new range
         if [ "$FC_STEP_LOOP" -gt "$hourfound" -a "$FC_STEP_LOOP" -le "$FC_STEP" ]; then
           FC_STEP4=`perl -e "printf('%4.4i', '$FC_STEP_LOOP')"`
           case $TYPE in
             "his")
-              FILE=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4
+              if [ "$IO_SERVER" = yes ] ; then
+               FILEIN=$WRK/forecast/io_serv.000001.d/ICMSH${CNMEXP}+$FC_STEP4
+               FILEOUT=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4
+              else
+               FILEIN=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4
+               FILEOUT=$FILEIN
+              fi
             ;;
             "sfx")
-              if [ $SURFEX_OUTPUT_FORMAT == "lfi" ] ; then
-                FILE=$ARCHIVE/AROMOUT_.${FC_STEP4}.lfi
+              if [ "$SURFEX_OUTPUT_FORMAT" == lfi ] ; then
+                FILEIN=$ARCHIVE/AROMOUT_.${FC_STEP4}.lfi
+                FILEOUT=$FILEIN
               else
-                FILE=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4.sfx
+                if [ "$IO_SERVER" = yes ] ; then
+                  FILEIN=$WRK/forecast/io_serv.000001.d/ICMSH${CNMEXP}+$FC_STEP4
+                  FILEOUT=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4
+                else
+                  FILEIN=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4.sfx
+                  FILEOUT=$FILEIN
+                fi
               fi
             ;;
             "fp")
-              FILE=$ARCHIVE/PF${CNMEXP}${DOMAIN}+${FC_STEP4}
+              if [ "$IO_SERVER" = yes ] ; then
+               FILEIN=$WRK/forecast/io_serv.000001.d/PF${CNMEXP}${DOMAIN}+${FC_STEP4}
+               FILEOUT=$ARCHIVE/PF${CNMEXP}${DOMAIN}+${FC_STEP4}
+              else
+               FILEIN=$ARCHIVE/PF${CNMEXP}${DOMAIN}+${FC_STEP4}
+               FILEOUT=$FILEIN
+              fi
             ;;
             *)
               echo "File type $TYPE is not implemented"
@@ -147,22 +181,22 @@ while [ "$FC_STEP" -le "$listenhour" ] ; do
           regfile="$WRK/registry_listen"
           do_cmd=0
           if [ -f $regfile ]; then
-            grep "#${FILE}#" $regfile || do_cmd=1
+            grep "#${FILEOUT}#" $regfile || do_cmd=1
           else
             do_cmd=1
           fi
           if [ $do_cmd -eq 1 ]; then
 
-            echo "Checking file: $FILE"
+            echo "Checking file: $FILEIN"
             wait_t=0
-            while [ ! -s $FILE ] ; do
+            while [ ! -s $FILEIN ] ; do
               sleep 5
               wait_t=$(( $wait_t + 1 ))
               [ $wait_t -gt $maxwait ] && { echo "No file found on disk, exit" ; exit 1 ; }
             done
-            echo "File for $FILE $hourtext $FC_STEP found at `date`"
+            echo "File for $FILEIN $hourtext $FC_STEP found at `date`"
 
-            MD5SUM2=$( md5sum $FILE | cut -d" " -f1 )
+            MD5SUM2=$( md5sum $FILEIN | cut -d" " -f1 )
             MD5SUM1=0
 
             #
@@ -175,12 +209,19 @@ while [ "$FC_STEP" -le "$listenhour" ] ; do
               sleep 5
               wait_t=$(( $wait_t + 1 ))
               [ $wait_t -gt $maxwait ] && { echo "No file found on disk, exit" ; exit 1 ; }
-              MD5SUM2=$( md5sum $FILE | cut -d" " -f1 )
+              MD5SUM2=$( md5sum $FILEIN | cut -d" " -f1 )
             done
-            echo "md5sum for $FILE has stabilized at `date`"
+            echo "md5sum for $FILEIN has stabilized at `date`"
+
+            # Create a full FA File
+            if [ "$IO_SERVER" = yes ] ; then
+             if [ $TYPE = his -o $TYPE = fp ] ; then
+              FAcat $FILEIN $FILEOUT || exit 1 
+             fi
+            fi
 
             # Update registry
-            echo "#${FILE}#" >> $regfile
+            echo "#${FILEOUT}#" >> $regfile
 
             # Write the signal files
             case $TYPE in

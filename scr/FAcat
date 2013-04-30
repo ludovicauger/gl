@@ -1,0 +1,30 @@
+#!/bin/sh
+
+set -x 
+
+# FAcat
+
+#  Get all input files
+FILESIN=$( echo $1 | perl -pe 's/(.*\.)(\d{1,})(\..*)/${1}\*${3}/' )
+
+# Output file
+FILEOUT=$2
+
+
+# Count the files
+N=0
+for F in $( ls -1 $FILESIN ) ; do
+  N=$(( $N + 1 ))
+done
+
+
+# Check the files
+I=0
+while [ $I -ne $N ] ; do
+  I=0
+  for F in $FILESIN ; do
+    [[ -s $F ]] && I=$(( $I + 1 ))
+  done
+done
+
+$BINDIR/lfitools facat $FILESIN $FILEOUT || exit 

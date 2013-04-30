@@ -29,7 +29,7 @@ esac
 BINDIR=${BINDIR-$HM_DATA/bin}                 # Binary directory
 
 PROGRAM=masterodb                       # Main MODEL Program to compile gmkpack
-OTHER_PROGRAMS="soda pgd blend odbtools bator ioassign odbsql blendsur addsurf surfex mandalay prep" # Other things to compile with gmkpack
+OTHER_PROGRAMS="soda pgd blend odbtools bator ioassign odbsql blendsur addsurf surfex mandalay prep lfitools" # Other things to compile with gmkpack
 MODEL=`echo $PROGRAM | tr '[a-z]' '[A-Z]'`
                                         # Forecast model to execute
 
@@ -223,6 +223,8 @@ SURFEX_OUTPUT_FORMAT=lfi                # Output format for surfex (lfi|fa)
 ARCHIVE_ECMWF=yes                       # Archive to $ECFSLOC at ECMWF (yes|no)
 
 # **** Postprocessing/output ****
+IO_SERVER=yes                           # Use IO server (yes|no). Set the number of cores to be used
+                                        # in your Env_submit
 POSTP="inline"                          # Offline postprocessing by Fullpos (inline|offline|both|none)
                                         # inline: this is run inside of the forecast
                                         # offline: this is run in parallel to the forecast in a separate task
@@ -299,6 +301,7 @@ export TL_TEST AD_TEST
 export ECOCLIMAP_VERSION
 export SIMULATION_TYPE
 export ARSTRATEGY
+export IO_SERVER
 
 export ENSMSEL ENSBDMBR ENSINIPERT ENSCTL ENSMFAIL ENSMDAFAIL
 

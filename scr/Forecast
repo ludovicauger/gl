@@ -1,38 +1,28 @@
 #!/bin/sh
 
+#
+# This is the main script for running the forecast model
+#
+
+# Create working directory and set the trapping
 . header.sh
 . functions.ksh
 
 cd $WRK
-WDIR=`hostname`$$
+WDIR=forecast
 Workdir $WDIR
 
 FC_SIGNALS=$WRK/fc_signals
 
 trap "Cat_logs NODE.* OUTPUT_LISTING; echo aborted > $WRK/fc_aborted ; Trapbody $WDIR ; exit 1" 0
 
-########################
-CFNHWF="hiwif"
-CFPATH="ICMSH"
-#######################
 
-# Clean cycle directory for old forecast files and listener file
-rm -f $WRK/fc_aborted
-rm -f $WRK/${CFPATH}${CNMEXP}+*
-rm -f $WRK/PF${CNMEXP}${DOMAIN}+*
-rm -f $WRK/AROMOUT_.*.lfi
-rm -f $FC_SIGNALS
-ln -sf $FC_SIGNALS $CFNHWF
-#
-#
-
-NCONF=001		# IFS configuration
-VERSION=meteo		# Version
-ADVEC=sli		# Advection
-
-# Clean listener files
-[ -f $WRK/listener.txt ] && rm $WRK/listener.txt
-[ -f $WRK/listener_pp.txt ] && rm $WRK/listener_pp.txt
+# Consistency check
+NPROC_IO=${NPROC_IO:-0}
+if [ $IO_SERVER = yes -a $NPROC_IO -eq 0 ] ; then
+ echo "IO server requestes, but without any IO procs. Set NPROC_IO in Env_submit"
+ exit 1
+fi
 
 # Print out some warning messages
 if [ $SURFACE == "surfex" -a $SURFEXOUTPUT == "none" ] ; then
@@ -43,6 +33,29 @@ if [ $OUTINT -gt 0 ] ; then
   echo "WARNING: OUTINT > 0! Regular interval requested"
   echo "         WRITELISTS will NOT be used!"
 fi
+
+
+########################
+CFNHWF="hiwif"
+CFPATH="ICMSH"
+#######################
+
+# Clean cycle directory for old forecast files and listener file
+rm -f $WRK/fc_aborted
+rm -f $ARCHIVE/${CFPATH}${CNMEXP}+*
+rm -f $ARCHIVE/PF${CNMEXP}${DOMAIN}+*
+rm -f $ARCHIVE/AROMOUT_.*.lfi
+rm -f $FC_SIGNALS
+ln -sf $FC_SIGNALS $CFNHWF
+[ -f $WRK/listener.txt ] && rm $WRK/listener.txt
+[ -f $WRK/listener_pp.txt ] && rm $WRK/listener_pp.txt
+#
+#
+
+NCONF=001		# IFS configuration
+VERSION=meteo		# Version
+ADVEC=sli		# Advection
+
 
 #
 # Modify namelist
@@ -163,7 +176,7 @@ if [ "$SURFACE" = surfex ] ; then
     cp $WRK/fc_start_sfx TEST.lfi
     cp $CLIMDIR/PGD.lfi .
   else
-    ln -s $WRK/fc_start_sfx ICMSH${CNMEXP}INIT.sfx
+    ln -sf $WRK/fc_start_sfx ICMSH${CNMEXP}INIT.sfx
   fi
 
   ln -sf $HM_CLDATA/PGD/*.bin .
@@ -171,7 +184,7 @@ if [ "$SURFACE" = surfex ] ; then
 fi
 
 # Link RRTM files
-ln -s $HM_LIB/const/rrtm_const/* .
+ln -sf $HM_LIB/const/rrtm_const/* .
 
 #
 #
@@ -190,7 +203,7 @@ while [ $FF -le $BDLL ] ; do
   FFF=$( perl -e "printf('%3.3i', '$FF')" )
   III=$( perl -e "printf('%3.3i', '$II')" )
   FILE=$( grep "${FFF}|" $WRK/bdstrategy | awk '{print substr($2,1)}' ) 
-  ln -s $FILE ELSCF${CNMEXP}ALBC$III
+  ln -sf $FILE ELSCF${CNMEXP}ALBC$III
   FF=$(( $FF + $BDINT ))
   II=$(( $II + 1 ))
 done
@@ -212,7 +225,7 @@ if [ $SURFACE = "surfex" ] ; then
 fi
 
 export DR_HOOK=1
-$MPPEXEC $BINDIR/$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -fh$LL -a$ADVEC || exit
+   $MPPEXEC $BINDIR/$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -fh$LL -a$ADVEC || exit
 
 Cat_logs NODE.* OUTPUT_LISTING
 
@@ -224,7 +237,7 @@ for F in $( ls -1 DHFDL${CNMEXP}+* ) ; do
   mv $F $ARCHIVE/.
 done
 
-# Normal exit
+# Normal exit, but keep the directory so that 
+# the listener can finish
 cd ..
-rm -fr $WDIR
 trap - 0

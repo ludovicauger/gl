@@ -146,6 +146,25 @@
   'NSTRIN'    => 'NBPROC,',
   'NSTROUT'   => 'NBPROC,',
  },
+ NAMIO_SERV=>{
+  'NPROC_IO'             => "$ENV{NPROC_IO}",
+  'NIO_SERV_METHOD'      => '2',
+  'NIO_SERV_BUF_MAXSIZE' => '20',
+  'NMSG_LEVEL_SERVER'    => '1',
+  'NMSG_LEVEL_CLIENT'    => '1',
+  'LMSG_FLUSH_SERVER'    => '.TRUE.',
+  'LMSG_FLUSH_CLIENT'    => '.TRUE.',
+  'LUSE_OLD_MPIOH'       => '.FALSE',
+  'LCOMPRESS_FA'         => '.TRUE.',
+  'LUSE_MT_COMPRESS'     => '.FALSE.',
+  'LUSE_MT_WRITE'        => '.FALSE.',
+  'LRECORD_RECV'         => '.FALSE.',
+  'LDUMPNORMS'           => '.FALSE.',
+  'NPROCESS_LEVEL'       => '5',
+  'NOUTPUT_FMT'          => '1',
+  'NTHREADS_COMPRESS'    => '1',
+  'NTHREADS_WRITE'       => '1',
+ },
 );
 
 # File settings

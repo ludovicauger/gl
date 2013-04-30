@@ -19,6 +19,7 @@ NAMELIST=${1:-ALL}
 # Set some default environment variables
 LMPOFF=${LMPOFF-.FALSE.}
 L_GATHERV_WRGP=${L_GATHERV_WRGP-.TRUE.}
+NPROC_IO=${NPROC_IO-0}
 
 # Check option
 

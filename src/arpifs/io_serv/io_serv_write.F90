@@ -19,6 +19,7 @@ USE YOMIO_SERV_HDR, ONLY : IO_SERV_HDR,               &
                          & NIO_SERV_HDR_IDOM_MDL,     &
                          & NIO_SERV_HDR_SIZE
 USE YOMIO_SERV_WRITE, ONLY : IO_SERV_WRITE_VARS
+USE YOMLUN,           ONLY : NULHWF
 USE FA_MOD, ONLY : FREE_FA
 USE LFIMOD, ONLY : FREE_LFI
 
@@ -128,6 +129,19 @@ IF (YDVARS%LLWRT .AND. (.NOT. YDVARS%LLSTOP)) THEN
           IF (YDVARS%LLFOPEN (IDOM)) THEN
             CALL FAIRME_MT (YDVARS%YLFA, IERR, IUNIT, 'KEEP')
             YDVARS%LLFOPEN (IDOM) = .FALSE.
+
+            ! Create a witness file for the different file types
+            IF (IDOM == NIO_SERV_HDR_IDOM_MDL) THEN
+              CLNC='hiwif'
+            ELSE
+              CLNC=TRIM(YDIOS%MODELPAR%YPARAMFP (IDOM)%CFPDOM)
+            ENDIF
+
+            OPEN (UNIT=NULHWF,FILE=CLNC,FORM='FORMATTED')
+            REWIND(NULHWF)
+            WRITE(NULHWF,'(I4.4)')YDVARS%IHH
+            CLOSE(UNIT=NULHWF,STATUS='KEEP')
+
           ENDIF
 
         ENDDO
@@ -219,6 +233,19 @@ IF (YDVARS%LLSTOP) THEN
         DO IDOM = 0, YDIOS%MODELPAR%NFPDOM
           IF (YDVARS%LLFOPEN (IDOM)) THEN
             CALL FAIRME_MT (YDVARS%YLFA, IERR, NUNIT+IDOM, 'KEEP')
+
+            ! Create a witness file for the different file types
+            IF (IDOM == NIO_SERV_HDR_IDOM_MDL) THEN
+              CLNC='hiwif'
+            ELSE
+              CLNC=TRIM(YDIOS%MODELPAR%YPARAMFP (IDOM)%CFPDOM)
+            ENDIF
+
+            OPEN (UNIT=NULHWF,FILE=CLNC,FORM='FORMATTED')
+            REWIND(NULHWF)
+            WRITE(NULHWF,'(I4.4)')YDVARS%IHH
+            CLOSE(UNIT=NULHWF,STATUS='KEEP')
+
           ENDIF
         ENDDO
 
