@@ -1,5 +1,8 @@
 #!/bin/sh
 
+#
+# Extract data for field verification
+#
 
 . header.sh
 . functions.ksh
@@ -61,12 +64,12 @@ YYYY=$( mandtg -year  $DTG )
 
 if [ ! "$HM_DATA" = "" ] ; then
    ARCHIVE=${ARCHIVE-`ArchDir $ARCHIVE_ROOT $YYYY $MM $DD $HH`}
-   [[ -s $ARCHIVE ]] || { echo "$ARCHIVE does not exist, exit" ; exit 1 ; } 
+   [[ -s $ARCHIVE ]] || { $MKDIR $ARCHIVE ; echo "Recreate $ARCHIVE" ; }
    SFC_FILE=$ARCHIVE/ICMSHANAL+0000
     AN_FILE=$ARCHIVE/ANAB1999+0000
     FC_FILE=$ARCHIVE/ICMSH${CNMEXP}+0@LLL@
    FILE_FLAG="-f -p"
-   AR_EXP=$ARCHIVE_ROOT
+   AR_EXP=$HM_EXP
 
 # Create namelist for Harmonie
 
