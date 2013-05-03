@@ -63,7 +63,7 @@ C
       CALL print_allkeys(glist%key,glist%nkey)
       key = glist%key(2)
       lenm3 = key%ff -3
-      lenm6 = key%ff - 6
+      lenm6 = key%ff -6
       !print *,' lenm3 and lenm6;: ',lenm3,lenm6
 
 
@@ -273,16 +273,16 @@ C
       key%ppp = 142
       key%lll = 000
       CALL GREAD(LUNARC,NX,NY,KEY,ACCPRL)
-c     IF ( key%pos == -1 ) ACCPRL = err_ind 
+
       IF ( key%pos == -1 ) then
 C
-C     try instead total precipitation
+C        Try instead total precipitation
 C
          key%TTT = 001
          key%ppp = 228
          key%lll = 000
          CALL GREAD(LUNARC,NX,NY,KEY,ACCPRL)
-         IF ( key%pos == -1 ) ACCPRL = 0
+         IF ( key%pos == -1 ) ACCPRL = 0._JPRB
       endif
 
 C
@@ -292,8 +292,7 @@ C
       key%ppp = 143
       key%lll = 000
       CALL GREAD(LUNARC,NX,NY,KEY,ACCPRC)
-c     IF ( key%pos == -1 ) ACCPRC = err_ind 
-      IF ( key%pos == -1 ) ACCPRC = 0.
+      IF ( key%pos == -1 ) ACCPRC = 0._JPRB
 C
 C
 C*             5.10  surface temperature
@@ -349,9 +348,8 @@ C     READ LSM
       key%lll = 000
 C LSM only at analysis time
       ifclength=key%FF
-      !key%FF=0
       CALL GREAD(LUNARC,NX,NY,KEY,fmask)
-      !MASK = (fmask >= land_limit ) 
+
       IF ( key%pos == -1 ) then
          MASK = .true.
          print *,' LAND/SEA MASK NOT FOUND, set MASK .true.'
