@@ -7,11 +7,14 @@
 
 # Prepare assimilation constants and similar data
 
-# Fetch Jb-statistics
+# Fetch and unzip Jb-statistics
 JBFOUND=1
 for F in $f_JBCV $f_JBBAL ; do
-   [[ -s ${HM_LIB}/const/jb_data/$F.gz ]] || \
-   Access_lpfs -from $JBDIR/$F.gz ${HM_LIB}/const/jb_data/. || JBFOUND=0
+   if [ ! -s ${HM_LIB}/const/jb_data/$F ] ; then
+     [[ -s ${HM_LIB}/const/jb_data/$F.gz ]] || \
+     { Access_lpfs -from $JBDIR/$F.gz ${HM_LIB}/const/jb_data/. || JBFOUND=0 ; }
+     [[ $JBFOUND -eq 1 ]] && gunzip ${HM_LIB}/const/jb_data/$F.gz
+   fi
 done
 
 # If we did not find functions and JB_INTERPOL is true we interpolate them!

@@ -57,11 +57,8 @@ d_DB_MINIM=$WRK/odb_ccma
 cd ${d_MINIM}
 
 #--- background error stat
-gunzip -c ${HM_LIB}/const/jb_data/$f_JBCV.gz > stabal96.cv || \
-{ echo "Sorry, no covariances file!" ; exit 1 ; }
-gunzip -c ${HM_LIB}/const/jb_data/$f_JBBAL.gz > stabal96.bal || \
-{ echo "Sorry, no balance coeffs file!" ; exit 1 ; }
-
+ln -sf ${HM_LIB}/const/jb_data/$f_JBCV  stabal96.cv
+ln -sf ${HM_LIB}/const/jb_data/$f_JBBAL stabal96.bal
 #--- fetching consts
 cp ${HM_LIB}/const/bias_corr/rszcoef_fmt .
 cp ${HM_LIB}/const/sat_const/rt_coef_atovs_newpred_ieee.dat .
