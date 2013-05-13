@@ -65,11 +65,9 @@ REAL(KIND=JPRB)    ,INTENT(OUT) :: PSPECG(:,:)
 LOGICAL :: LLETRANS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "trans_inq.h"
 #include "gath_spec.h"
 #include "egath_spec.h"
-END INTERFACE
 
 #include "updtrans.intfb.h"
 !     ------------------------------------------------------------------

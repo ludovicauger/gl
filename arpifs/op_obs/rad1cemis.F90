@@ -177,10 +177,10 @@ IF ( P_ZLS5 > RLSTH &
         ENDDO
       ENDDO
 
-    ENDIF
-
     ! Store BATS climatology in ODB typesurf@radiance
     SATHDR(KOBS,MDB_TYPESURF_AT_RADIANCE) = NINT(PBATS_VEG)
+
+    ENDIF
 
   ENDIF
 

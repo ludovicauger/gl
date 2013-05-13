@@ -35,8 +35,8 @@ SUBROUTINE SU_GRIB_API
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
 IMPLICIT NONE
 
@@ -54,6 +54,7 @@ CALL PRESET_GRIB_TEMPLATE('GG2')
 CALL PRESET_GRIB_TEMPLATE('GG_ML')
 CALL PRESET_GRIB_TEMPLATE('SH')
 CALL PRESET_GRIB_TEMPLATE('SH_ML')
+CALL PRESET_GRIB_TEMPLATE('BUDG')
 CALL GSTATS(1977,1)
 
 !     ------------------------------------------------------------------

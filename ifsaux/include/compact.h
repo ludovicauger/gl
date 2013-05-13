@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE COMPACT(PVALCO_COMPACT,KNELEM,KBITEXPONENT,KBITRADICAL,PVALCO)
 !     ------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPRB
@@ -9,3 +10,4 @@ INTEGER(KIND=4), INTENT(IN)    :: KBITEXPONENT,KBITRADICAL
 REAL(KIND=8)   , INTENT(OUT)   :: PVALCO(:)
 !     ------------------------------------------------------------------
 END SUBROUTINE COMPACT
+END INTERFACE

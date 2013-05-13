@@ -26,12 +26,18 @@ MODULE YOMWAVELET
 !         L_IN_WAVELET_STATS_CALC = .true. when under SUJBWAVSTATS, .false. otherwise
 !         L_CALCULATE_JBW_INV = active only when SUJBWAVSTATS = .T. ; if .T. both JB and JB-1
 !                           are computed and written out in wavelet_out.cv, otherwise only JB
+!         LEDA_READ_AV   =  .T. => read in eda states at archived resolution and representation
+!                                  when calculating B in sujbwavgen from two files, T/lnps in both
+!                                  "gp"/${CINBGSTATES}: gfl fields + T + lnps
+!                                       ${CINBGSTATES}: non-gfl fields
+!                           .F. => read in eda states from spectral fields ${CINBGSTATES}
 !         LJBWFDMEM      =  .T. => read forecast differences once and store
 !                           in memory. .F. => reduce memory at the expense
 !                           of more I/O.
 !         LJBWHYB        =  .T. => calculate an hybrid Jb term
 !         CINBGSTATES    =  file name prefix for input background states
 !         N_BGDATES      =  number of states per member for the input analysis ensemble
+!         N_BGSTEPBY     =  number of hours between successive BG states in JB computation
 !         N_BGMEMBERS    =  number of members in the input analysis ensemble
 
 !      TYPE_WAVELETJB_VCOR_STRUCT        = derived type for correlation matrices
@@ -92,7 +98,8 @@ MODULE YOMWAVELET
 !    H.Varella  15-Nov-2011 : Option LJBWFDMEM included
 !    h.Varella  04-Jan-2012 : Option LJBWHYB for an hybrid Jb term
 !    M. Fisher   7-Mar-2012 : Moved DEALLOCATES out of DEALGES into module
-!    M.Bonavita 11-May-2012 : L_CALCULATE_JBW_INV
+!    M.Bonavita 11-May-2012 : L_CALCULATE_JBW_INV, LJBWFDMEM
+!    E.Holm     20-Apr-2013 : LEDA_READ_AV
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -112,12 +119,14 @@ PUBLIC :: TYPE_WAVELETJB_CONFIG, TYPE_WAVELETJB_DATA, &
 TYPE TYPE_WAVELETJB_CONFIG
   LOGICAL              :: LJBWAVELET
   LOGICAL              :: LJBWSTATS
-  LOGICAL              :: L_CALCULATE_JBW_INV
   LOGICAL              :: LJBWFDMEM
+  LOGICAL              :: L_CALCULATE_JBW_INV
+  LOGICAL              :: LEDA_READ_AV
   LOGICAL              :: LJBWHYB
   INTEGER(KIND=JPIM)   :: N_WAVELET_SCALES
   INTEGER(KIND=JPIM)   :: N_BGMEMBERS
   INTEGER(KIND=JPIM)   :: N_BGDATES
+  INTEGER(KIND=JPIM)   :: N_BGSTEPBY
   INTEGER(KIND=JPIM)   :: NSMIN_WAVELET  
   REAL(KIND=JPRB)      :: SKYLINE_TOL
   CHARACTER (LEN = 16) ::  CINBGSTATES

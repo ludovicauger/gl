@@ -129,7 +129,7 @@ SUBROUTINE LARCINB( &
 !   K. Yessad (Nov 2009): prune lpc_old.
 !   K. Yessad (Oct 2010): remove useless LFINDVSEP calculations.
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
-!   F. Vana  21-Feb-2011: horiz. turbulence, gp diff to physics (NSPLTHOI=1), N[x]LAG=4 and LPHYLIN.
+!   F. Vana  21-Feb-2011: horiz. turbulence, gp diff to physics (NSPLTHOI=1), N[x]LAG=4 and LTDIABLIN.
 !   G. Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !   M. Diamantakis (Jun 2012): extra argument for quasi-monotone mass fixer
 ! End Modifications
@@ -207,7 +207,7 @@ REAL(KIND=JPRB) :: ZWDLO(NPROMA,0:3),ZWDLAT(NPROMA),ZWDVER(NPROMA)
 INTEGER(KIND=JPIM) :: JLEV, JROF, JGFL, JF 
 INTEGER(KIND=JPIM) :: IWK, IWNT, IWKM, IWKH, IWKGFL
 
-LOGICAL :: LLPHYLIN,LLHORTURB
+LOGICAL :: LLTDIABLIN,LLHORTURB
 LOGICAL :: LLNOSLHD, LLHOI2
 LOGICAL :: LL1,LL2,LL3
 
@@ -713,8 +713,8 @@ DO JGFL=1,YGFL%NUMFLDS
       ENDDO
     ENDIF
 
-    LLPHYLIN=YGFLC(JGFL)%LPHYLIN
-    IF ((NSPLTHOI /= 0).AND.(.NOT.LLPHYLIN)) THEN
+    LLTDIABLIN=YGFLC(JGFL)%LTDIABLIN
+    IF ((NSPLTHOI /= 0).AND.(.NOT.LLTDIABLIN)) THEN
       ! --- part of the RHS requiring special "high order" interpolation
       IF (NSPLTHOI == 1) THEN
         ! Deactivate SLHD in case it is active
@@ -748,8 +748,8 @@ DO JGFL=1,YGFL%NUMFLDS
     ! --- Split physics requiring a trilinear interpolation:
     !  This time the same but for different purpose (and different physics). 
     !  Unlike in previous case, here the useless computation is not performed.
-    LLPHYLIN=YGFLC(JGFL)%LPHYLIN
-    IF(LLPHYLIN) THEN
+    LLTDIABLIN=YGFLC(JGFL)%LTDIABLIN
+    IF(LLTDIABLIN) THEN
       CALL LAITLI(KASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
        & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PLSCAW(1,1,YYTLSCAW%M_WDLO+1),KL0(1,1,1),PLSCAW(1,1,YYTLSCAW%M_WDVER),&
        & PB1(1,MSLB1GFLF9+(YGFLC(JGFL)%MP_SL1-1)*(NFLEN-NFLSA+1)),ZGFLF)

@@ -167,9 +167,7 @@ FOSN(PXARG,PYARG)=MAX(0.0_JPRB,(ZNEI2*PXARG)/(ZNEI3-PXARG)&
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "chien.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "geo923.intfb.h"

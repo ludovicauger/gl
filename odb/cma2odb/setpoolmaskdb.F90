@@ -10,9 +10,7 @@ USE oml_mod  ! Needed by the OpenMP
 USE context
 
 implicit none
-INTERFACE
 #include "apply_poolmasking.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM), intent(in) :: khandle, kctxid, kversion, kvlabel
 character(len=*), intent(in) :: cdlabel

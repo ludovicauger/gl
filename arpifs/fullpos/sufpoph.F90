@@ -94,10 +94,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sufpgrib.intfb.h"
 #include "suframe.intfb.h"
 #include "sunmen.intfb.h"
-INTERFACE
 #include "eggx_n.h"
 #include "trans_inq.h"
-END INTERFACE
 
 IF (LHOOK) CALL DR_HOOK('SUFPOPH',0,ZHOOK_HANDLE)
 

@@ -10,12 +10,10 @@ USE odbmp, only : ODBMP_myproc
 USE context, only : mctx_debug_proc
 
 implicit none
-INTERFACE
 #include "abortdb.h"
 #include "getactivedb.h"
 #include "ctxputdb.h"
 #include "append_num.h"
-END INTERFACE
 
 character(len=*),   intent(in) :: cdretr
 INTEGER(KIND=JPIM)      ,    intent(in) :: kversion

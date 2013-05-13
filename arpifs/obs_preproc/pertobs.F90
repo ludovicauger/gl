@@ -68,11 +68,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZINFO(1), ZALPHA, Z_AUTO_CORR, Z_LENGTH_SCALE, 
 REAL(KIND=JPRB) :: ZLON0E(NDGLG), ZDLONE(NDGLG), ZLATE(NDGLG), ZOBLON(1), ZOBLAT(1)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGRIDG(:,:,:,:), ZGRIDL(:,:,:), ZIGRID(:,:)
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
-END INTERFACE
 
 #include "ecset.intfb.h"
 #include "gatherbdy.intfb.h"

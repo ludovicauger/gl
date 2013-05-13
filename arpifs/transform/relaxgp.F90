@@ -79,9 +79,7 @@ INTEGER(KIND=JPIM) :: JKGLO, ICEND, IBL, IOFF, JLEV, JROF
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "inv_trans.h"
-END INTERFACE
 
 !     ------------------------------------------------------------------
 

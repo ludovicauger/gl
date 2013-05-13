@@ -223,7 +223,6 @@ integer             :: maxlev=366           ! maximum number of levels
 integer             :: maxbin=100          ! maximum number of bins for scatter data
 integer             :: maxsurf=4           ! maximum number of surface types
 integer             :: nbscparam=4         ! number of scstter parameter to store  
-integer             :: maxstat=2000        ! maximum of stat blocks
 integer             :: maxsteps=24
 integer             :: maxscans=90
 real                :: zglat=1.            ! grid resolution in latitude for geo gridded grib

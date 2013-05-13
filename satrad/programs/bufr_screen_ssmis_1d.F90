@@ -36,12 +36,13 @@
 !     25-Aug-2009   W. Bell       Remove fov offset (fov -270) for UPP data &
 !                                 remove rain flag check
 !     17-Apr-2010  R. El Khatib   dynamic allocation for bufr arrays
+!     01-Feb-2013  F. Baordo     "I_ZSURF" introduced to discriminate surface type  
 
       REAL    (KIND=JPRB), DIMENSION (KVALS)  :: ZVALUES (KVALS)         
       
       REAL    (KIND=JPRB) :: ZLAT, ZLON, ZDUM ,ZSURF, ZRAIN
       INTEGER  IY,IM,ID,IH,IMN,IDAY,ITIME
-      INTEGER (KIND=JPIM) :: I_LINE_THIN, I_FOV_THIN
+      INTEGER (KIND=JPIM) :: I_LINE_THIN, I_FOV_THIN, I_ZSURF
       INTEGER (KIND=JPIM) :: IUNIT, IOUNIT, I_MESSAGE, I_SUBSET, J_SUBSET, IEL, IK, IC
       INTEGER (KIND=JPIM) :: IRET, IERR, JERR, KDLEN, IFOV, ISCAN, ISFC, ISAT, ICHAN, II, JJ
       INTEGER (KIND=JPIM) :: NCHAN, ISENS, IOFF,  IORB
@@ -60,8 +61,21 @@
       NCHAN = 12
       KDLEN = 3
       
-      READ (5,*) I_LINE_THIN, I_FOV_THIN
-      print   *, ' ssmis  thinning ', I_LINE_THIN, I_FOV_THIN
+      READ (5,*) I_LINE_THIN, I_FOV_THIN, I_ZSURF
+      print   *, ' ssmis  thinning ', I_LINE_THIN, I_FOV_THIN, I_ZSURF
+
+     IF ( I_ZSURF == 0 ) THEN
+         print *, ' I_ZSURF input: ', I_ZSURF
+         print *, ' Considering land as surface type'
+     ELSE IF ( I_ZSURF == 5 ) THEN
+         print *, ' I_ZSURF input: ', I_ZSURF
+         print *, ' Considering ocean as surface type'
+
+     ELSE
+         print *, ' I_ZSURF input (!=0 AND !=5): ', I_ZSURF
+         print *, ' Considering ocean as surface type (default)'
+         I_ZSURF = 5  
+     ENDIF
 
 !* open file containing original bufr data.
       IRET = 0 
@@ -143,7 +157,9 @@
 		   ! 7-14 : Reserved
 		   ! 7 : Missing Value 
 		    
-                     IF (ZSURF == 5) THEN  ! Ocean obs only
+
+                     IF ( ZSURF == I_ZSURF ) THEN  
+
                         if(J_SUBSET .lt. 5 ) &
                           & write( 6,'(5i10,62f12.2)')J_SUBSET, isat,iday,ih,itime,iscan,ifov,zlat,zlon,zsurf,zrain
 
@@ -177,6 +193,7 @@
              ENDIF
           ENDIF
       ENDDO
+    
       WRITE (*,*) 'End of SSMIS  pre-screening:', I_MESSAGE, '. Omitted sets: ', J_SUBSET
 
       CALL PBCLOSE(IUNIT ,IRET)

@@ -1,9 +1,9 @@
+MODULE FA_MOD
 ! Feb-2013 P. Marguinaud Define JNGEOM & JNEXPL
 !                        Fix bug in cadre allocation
 #include "lfisuffix.h"
 ! Jan-2011 P. Marguinaud Interface to thread-safe FA
 ! Sep-2012 P. Marguinaud DrHook
-MODULE FA_MOD
 
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK

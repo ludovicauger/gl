@@ -96,15 +96,12 @@ PROGRAM bufr2odb
     INTEGER(KIND=JPIM)                 :: istype, istype_prev
     REAL(KIND=JPRB)                    :: ZHOOK_HANDLE
     REAL(KIND=JPRB)                    :: ZHOOK_HANDLE_OMP
-    INTEGER(KIND=JPIM)                 :: INDENT, IMODLEV
+    INTEGER(KIND=JPIM)                 :: INDENT
     INTEGER(KIND=JPIM)                 :: number_of_pools_actual, izero
     INTEGER(KIND=JPIM), allocatable    :: pool_list(:)
     LOGICAL                            :: lallsky
-    LOGICAL                            :: lsurface ! to know whether this is for surface analysis or upper-air analysis
 
-INTERFACE
 #include "bufr2odb.h"
-END INTERFACE
 
     IF (LHOOK) CALL DR_HOOK('BUFR2ODB',0,ZHOOK_HANDLE)
     CALL MPL_INIT(KOUTPUT=1)
@@ -128,17 +125,11 @@ END INTERFACE
 
     read_channels=.true.
     read_subsets=.true.
-    lsurface = .false.
 
 
     number_of_updates = 0
 
 !   Get program arguments
-
-
-    imodlev = 0 ! No. of model levels (sensed from $LEVELS)
-    call codb_getenv("LEVELS",cdigit)
-    if (cdigit /= ' ') read(cdigit,'(i20)') imodlev
 
     no_messages = -1
     call codb_getenv("NUM_MESS",no_mess)
@@ -180,8 +171,6 @@ END INTERFACE
        j = j + 1
     elseif(carg(j) == '-n') then
        copen='NEW'
-    elseif(carg(j) == '-p') then
-       lsurface = .TRUE.
     elseif(carg(j) == '-l' .AND. j < narg) then
        dbase=carg(j+1)
        j = j + 1
@@ -337,8 +326,7 @@ END INTERFACE
 !       Synop land, ship, buoy, bathy and tesac surface
 !       -----------------------------------------------
 
-        call bufr2odb_synop(h,n,ierr,lsurface)
-!*AF snow data should be included for surface analysis only (lsurface=.TRUE.)
+        call bufr2odb_synop(h,n,ierr)
         if(ierr /= 0) then
            print*,'Error in bufr2odb_synop'
            call bexit(2)
@@ -349,8 +337,7 @@ END INTERFACE
 !
 !        Snow depth from new additional stations
 !        ---------------------------------------
-!*AF snow data should be included for surface analysis only (lsurface=.TRUE.)
-         call bufr2odb_snow(h,n,ierr,lsurface)
+         call bufr2odb_snow(h,n,ierr)
         if(ierr /= 0) then
            print*,'Error in bufr2odb_snow'
            call bexit(2)
@@ -748,6 +735,18 @@ END INTERFACE
            print*,'Error in bufr2odb_paob'
            call bexit(2)
         end if
+
+      case ( 165 )
+
+!       IMS data
+!       ---------
+
+        call bufr2odb_ims(h,n,thinning,ierr)
+        if(ierr /= 0) then
+           print*,'Error in bufr2odb_ims'
+           call bexit(2)
+        end if
+
 
 
       case ( 250 )

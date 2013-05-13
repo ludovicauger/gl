@@ -8,13 +8,11 @@ USE yomct0    ,only : LECMWF
 use odb_module
 
 IMPLICIT NONE
-INTERFACE
 #include "getactivedb.h"
 #include "getdb.h"
 #include "putdb.h"
 #include "getatdb.h"
 #include "putatdb.h"
-END INTERFACE
 INTEGER(KIND=JPIM), INTENT(IN)  :: KPOOLNO
 INTEGER(KIND=JPIM), INTENT(IN)  :: KANDAT, KANTIM, KNUMTSL
 INTEGER(KIND=JPIM), INTENT(IN)  :: KTSL(0:KNUMTSL,2)

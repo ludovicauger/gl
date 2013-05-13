@@ -56,10 +56,8 @@ character*(*), intent(in) :: whatlist
 #include "nam_wt.nam.h"
 
 ! === END OF INTERFACE BLOCK ===
-INTERFACE
 #include "posnam3.h"
 #include "dump_namelist.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM) :: max_name_list, j, ierr
 parameter (max_name_list = 4)

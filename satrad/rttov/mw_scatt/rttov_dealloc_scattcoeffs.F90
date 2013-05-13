@@ -29,9 +29,10 @@ Subroutine rttov_dealloc_scattcoeffs  (&
   ! Imported Type Definitions:
 #include"throw.h"
   Use rttov_types, Only : rttov_scatt_coef 
-  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+!INTF_OFF
   USE parkind1, ONLY : jpim, jprb
-
+  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+!INTF_ON
   Implicit None
 
   ! subroutine arguments
@@ -39,6 +40,7 @@ Subroutine rttov_dealloc_scattcoeffs  (&
 
 !INTF_END
 
+#include "rttov_errorreport.intfb.h"
 
   ! local variables
   Integer(Kind=jpim)    :: ERR

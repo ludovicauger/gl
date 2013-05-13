@@ -17,9 +17,7 @@ USE yomlun, only : NULOUT, NULERR
 USE odb_module
 
 implicit none
-INTERFACE
 #include "abortdb.h"
-END INTERFACE
 
 character(len=*), intent(in)  :: cdhook ! trim()'med
 INTEGER(KIND=JPIM), intent(in)  :: khandle, kctxid

@@ -49,10 +49,8 @@ INTEGER(KIND=JPIM) :: ICMBDY, IACCL
 INTEGER(KIND=JPIM) :: INSTA, IDSTA(4)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZINFO(0)
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "ngedsta.intfb.h"
 #include "openmp_obs.h"

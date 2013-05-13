@@ -703,9 +703,9 @@ if (g%pre%on(kid)) then
   ! Record that the user has stored something in this variable. We do not know 
   ! whether it has been done properly for every single model point (because 
   ! some points are halo points that are filled by slcomm) but this is a good start.
-!$OMP CRITICAL (GOM_MODEL_SET_1D_LOCK)
+!!$OMP CRITICAL (GOM_MODEL_SET_1D_LOCK)
   g%pre%filled(kid) = .true.
-!$OMP END CRITICAL (GOM_MODEL_SET_1D_LOCK)
+!!$OMP END CRITICAL (GOM_MODEL_SET_1D_LOCK)
 
 endif
 
@@ -734,9 +734,9 @@ if (g%pre%on(kid)) then
 
   g%pre%storage(krof,g%pre%istart(kid):g%pre%iend(kid)) = pmodel_fields(:)
 
-!$OMP CRITICAL (GOM_MODEL_SET_2D_LOCK)
+!!$OMP CRITICAL (GOM_MODEL_SET_2D_LOCK)
   g%pre%filled(kid) = .true.
-!$OMP END CRITICAL (GOM_MODEL_SET_2D_LOCK)
+!!$OMP END CRITICAL (GOM_MODEL_SET_2D_LOCK)
 
 endif
 
@@ -770,9 +770,9 @@ if (g%pre%on(kid)) then
     call abor1('GOM_MOD: incorrect mapping of sub-variables into 3D variable')
   endif
 
-!$OMP CRITICAL (GOM_MODEL_SET_3D_LOCK)
+!!$OMP CRITICAL (GOM_MODEL_SET_3D_LOCK)
   g%pre%filled(kid) = .true.
-!$OMP END CRITICAL (GOM_MODEL_SET_3D_LOCK)
+!!$OMP END CRITICAL (GOM_MODEL_SET_3D_LOCK)
 
 endif
 

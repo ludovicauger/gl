@@ -15,8 +15,8 @@ SUBROUTINE CLOUDSC &
  & LDSLPHY,  LDMAINCALL, &
  !---prognostic fields
  & PA,&
- & PCLV,     PTENCLV, &
- & PTENA,&
+ & PCLV,     PTENCLV, PGTENCLV, &
+ & PTENA, PGTENA, &
  & PSUPSAT,&
 !-- arrays for aerosol-cloud interactions
 !!! & PQAER,    KAER, &
@@ -95,6 +95,9 @@ SUBROUTINE CLOUDSC &
 !        31-10-11 : M.Ahlgrimm  Add rain, snow and PEXTRA to DDH output
 !        17-02-12 : F.Vana      Simplified/optimized LU factorization
 !        18-05-12 : F.Vana      Cleaning + better support of sequential physics
+!        N.Semane+P.Bechtold     04-10-2012 Add RVRFACTOR factor for small planet
+!        01-02-13 : R.Forbes    New params of autoconv/acc,rain evap,snow riming
+!        15-03-13 : F. Vana     New dataflow + more tendencies from the first call
 !
 !     SWITCHES.
 !     --------
@@ -133,7 +136,7 @@ USE YOECLDP  , ONLY : RAMID     ,RCLDIFF  ,RKCONV   ,&
  & RPRC1    ,&
 ! & RPRC2   ,&
 ! & RCLDMAX,&  
- & RPECONS  ,RTAUMEL  ,&
+ & RPECONS  ,RTAUMEL  ,RVRFACTOR,&
  & RAMIN    ,RLMIN    ,RCOVPMIN ,&
  & RLCRITSNOW         ,RCLCRIT_SEA, RCLCRIT_LAND ,RSNOWLIN1,RSNOWLIN2,&
  & RKOOPTAU ,NSSOPT   ,NCLDTOP ,RTHOMO , &
@@ -145,8 +148,19 @@ USE YOECLDP  , ONLY : RAMID     ,RCLDIFF  ,RKCONV   ,&
  & RDEPLIQREFRATE,  &  ! Fraction of deposition rate in cloud top layer
  & RDEPLIQREFDEPTH, &  ! Depth of supercooled liquid water layer (m)
  & LAERLIQAUTOLSP, LAERLIQCOLL, LAERICESED, LAERICEAUTO, &    
+! Autoconversion/accretion (KK 2000)
+ & RCL_KKAac, RCL_KKBac, RCL_KKAau, RCL_KKBauq, RCL_KKBaun, &
+ & RCL_KK_cloud_num_sea, RCL_KK_cloud_num_land, &
+! Snow riming
+ & RCL_CONST1S, RCL_CONST2S, RCL_CONST3S, &
+! Rain evaporation (AB 2013)
+ & RDENSREF, &
+ & RCL_KA273, &
+ & RCL_CDENOM1, RCL_CDENOM2, RCL_CDENOM3, &
+ & RCL_CONST1R, RCL_CONST2R, RCL_CONST3R, RCL_CONST4R, RCL_FAC1, RCL_FAC2, &
+! Cloud budget
  & LCLDBUDGET
-USE YOMDYNCORE, ONLY : RPLRG
+ 
 
 USE YOMJFH   , ONLY : N_VMASS
 
@@ -176,9 +190,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY            ! Physics timestep
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KLON,KLEV)    ! T at start of callpar
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KLON,KLEV)    ! Q at start of callpar
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENT(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENT(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGTENT(KLON,KLEV) ! tendency used for updatetd state
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENQ(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENQ(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGTENQ(KLON,KLEV) ! tendency used for updated state
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVFA(KLON,KLEV)  ! CC from VDF scheme
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVFL(KLON,KLEV)  ! Liq from VDF scheme
@@ -206,9 +220,11 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEXTRA(KLON,KLEV,KFLDX) ! extra fields
 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLV(KLON,KLEV,NCLV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENCLV(KLON,KLEV,NCLV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENCLV(KLON,KLEV,NCLV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGTENCLV(KLON,KLEV,NCLV)
 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENA(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENA(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGTENA(KLON,KLEV)
  ! Supersat clipped at previous time level in SLTEND
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSUPSAT(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOVPTOT(KLON,KLEV) ! Precip fraction
@@ -254,9 +270,9 @@ REAL(KIND=JPRB) :: ZDTGDP(KLON)
 REAL(KIND=JPRB) :: ZRDTGDP(KLON)  
 REAL(KIND=JPRB) :: ZTRPAUS(KLON)
 REAL(KIND=JPRB) :: ZCOVPCLR(KLON)   
-REAL(KIND=JPRB) :: ZCOVPCLD(KLON)
 REAL(KIND=JPRB) :: ZPRECLR
 REAL(KIND=JPRB) :: ZCOVPTOT(KLON)    
+REAL(KIND=JPRB) :: ZCOVPMAX(KLON)
 REAL(KIND=JPRB) :: ZQPRETOT(KLON)
 REAL(KIND=JPRB) :: ZDPEVAP
 REAL(KIND=JPRB) :: ZDTFORC
@@ -450,6 +466,21 @@ REAL(KIND=JPRB) :: ZTDMTW0  ! Diff between dry-bulb temperature and
 REAL(KIND=JPRB) :: ZCLDTOPDIST(KLON) ! Distance from cloud top
 REAL(KIND=JPRB) :: ZINFACTOR         ! No. of ice nuclei factor for deposition
 
+! Autoconversion/accretion/riming/evaporation
+INTEGER(KIND=JPIM) :: IWARMRAIN
+INTEGER(KIND=JPIM) :: IEVAPRAIN
+REAL(KIND=JPRB) :: ZRAINACC(KLON)
+REAL(KIND=JPRB) :: ZRAINCLD(KLON)
+REAL(KIND=JPRB) :: ZSNOWRIME(KLON)
+REAL(KIND=JPRB) :: ZSNOWCLD(KLON)
+REAL(KIND=JPRB) :: ZESATLIQ
+REAL(KIND=JPRB) :: ZFALLCORR
+REAL(KIND=JPRB) :: ZLAMBDA
+REAL(KIND=JPRB) :: ZEVAP_DENOM
+REAL(KIND=JPRB) :: ZCORR2
+REAL(KIND=JPRB) :: ZKA
+REAL(KIND=JPRB) :: ZCONST
+
 !----------------------------
 ! End: new microphysics
 !----------------------------
@@ -523,6 +554,19 @@ IF (LLCLDBUDI .AND. KFLDX <16) THEN
   CALL ABOR1('CLOUDSC ERROR: Not enough PEXTRA variables for cloud ice budget.')
 ENDIF
 
+! ---------------------------------------------------------------------
+! Set version of warm-rain autoconversion/accretion
+! IWARMRAIN = 1 ! Sundquist
+! IWARMRAIN = 2 ! Khairoutdinov and Kogan (2000)
+! ---------------------------------------------------------------------
+IWARMRAIN = 1
+! ---------------------------------------------------------------------
+! Set version of rain evaporation
+! IEVAPRAIN = 1 ! Sundquist
+! IEVAPRAIN = 2 ! Abel and Boutle (2013)
+! ---------------------------------------------------------------------
+IEVAPRAIN = 1
+
 ! ---------------------
 ! Some simple constants
 ! ---------------------
@@ -560,6 +604,24 @@ IMELT(NCLDQR)=NCLDQS
 IMELT(NCLDQI)=NCLDQR
 IMELT(NCLDQS)=NCLDQR
 
+! -----------------------------------------------
+! INITIALIZATION OF TENDENCIES
+! -----------------------------------------------
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    PTENT(JL,JK)=PGTENT(JL,JK)
+    PTENQ(JL,JK)=PGTENQ(JL,JK)
+    PTENA(JL,JK)=PGTENA(JL,JK)
+  ENDDO
+ENDDO
+DO JM=1,NCLV-1
+  DO JK=1,KLEV
+    DO JL=KIDIA,KFDIA
+      PTENCLV(JL,JK,JM)=PGTENCLV(JL,JK,JM)
+    ENDDO
+  ENDDO
+ENDDO
+
 ! -------------------------
 ! set up fall speeds in m/s
 ! -------------------------
@@ -586,9 +648,9 @@ LLFALL(NCLDQI)=.FALSE.
 ! ----------------------
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
-    ZTP1(JL,JK)   = PT(JL,JK)+PTSPHY*PGTENT(JL,JK)
-    ZQX(JL,JK,NCLDQV)  = PQ(JL,JK)+PTSPHY*PGTENQ(JL,JK) 
-    ZQX0(JL,JK,NCLDQV) = PQ(JL,JK)+PTSPHY*PGTENQ(JL,JK)
+    ZTP1(JL,JK)   = PT(JL,JK)+PTSPHY*PTENT(JL,JK)
+    ZQX(JL,JK,NCLDQV)  = PQ(JL,JK)+PTSPHY*PTENQ(JL,JK) 
+    ZQX0(JL,JK,NCLDQV) = PQ(JL,JK)+PTSPHY*PTENQ(JL,JK)
     ZA(JL,JK)     = PA(JL,JK)+PTSPHY*PTENA(JL,JK)
     ZAORIG(JL,JK) = PA(JL,JK)+PTSPHY*PTENA(JL,JK)
   ENDDO
@@ -955,7 +1017,7 @@ ENDDO
 ZANEWM1(:)  = 0.0_JPRB
 ZDA(:)      = 0.0_JPRB
 ZCOVPCLR(:) = 0.0_JPRB
-ZCOVPCLD(:) = 0.0_JPRB  
+ZCOVPMAX(:) = 0.0_JPRB  
 ZCOVPTOT(:) = 0.0_JPRB
 ZCLDTOPDIST(:) = 0.0_JPRB
 
@@ -1000,6 +1062,7 @@ DO JK=NCLDTOP,KLEV
 
   ZLICLD(:)   = 0.0_JPRB                                
   ZRAINAUT(:) = 0.0_JPRB  ! currently needed for diags  
+  ZRAINACC(:) = 0.0_JPRB  ! currently needed for diags  
   ZSNOWAUT(:) = 0.0_JPRB  ! needed                      
   ZLDEFR(:)   = 0.0_JPRB                                
   ZACUST(:)   = 0.0_JPRB  ! set later when needed       
@@ -1206,7 +1269,7 @@ DO JK=NCLDTOP,KLEV
 
     !-------------------------------------------------------
     ! 3.1.3 Include supersaturation from previous timestep
-    ! (Calculated in sltend if semi-lagrangian LDSLPHY=T)
+    ! (Calculated in sltENDIF semi-lagrangian LDSLPHY=T)
     !-------------------------------------------------------
    IF (LDMAINCALL) THEN  ! ***Only included if main call to cloudsc***
     
@@ -1887,13 +1950,19 @@ DO JK=NCLDTOP,KLEV
   DO JL=KIDIA,KFDIA
     IF (ZQPRETOT(JL)>ZEPSEC) THEN
       ZCOVPTOT(JL) = 1.0_JPRB - ((1.0_JPRB-ZCOVPTOT(JL))*&
-       & (1.0_JPRB - MAX(ZA(JL,JK),ZA(JL,JK-1)))/&
-       & (1.0_JPRB - MIN(ZA(JL,JK-1),1.0_JPRB-1.E-06_JPRB)) )  
-      ZCOVPTOT(JL)=MAX(ZCOVPTOT(JL),RCOVPMIN)
-      ZCOVPCLR(JL)=MAX(0.0_JPRB,ZCOVPTOT(JL)-ZA(JL,JK)) ! clear sky proportion
+       &            (1.0_JPRB - MAX(ZA(JL,JK),ZA(JL,JK-1)))/&
+       &            (1.0_JPRB - MIN(ZA(JL,JK-1),1.0_JPRB-1.E-06_JPRB)) )  
+      ZCOVPTOT(JL) = MAX(ZCOVPTOT(JL),RCOVPMIN)
+      ZCOVPCLR(JL) = MAX(0.0_JPRB,ZCOVPTOT(JL)-ZA(JL,JK)) ! clear sky proportion
+      ZRAINCLD(JL) = ZQXFG(JL,NCLDQR)/ZCOVPTOT(JL)
+      ZSNOWCLD(JL) = ZQXFG(JL,NCLDQS)/ZCOVPTOT(JL)
+      ZCOVPMAX(JL) = MAX(ZCOVPTOT(JL),ZCOVPMAX(JL))
     ELSE
-      ZCOVPTOT(JL)=0.0_JPRB ! no flux - reset cover
-      ZCOVPCLR(JL)=0.0_JPRB   ! reset clear sky proportion 
+      ZRAINCLD(JL) = 0.0_JPRB 
+      ZSNOWCLD(JL) = 0.0_JPRB 
+      ZCOVPTOT(JL) = 0.0_JPRB ! no flux - reset cover
+      ZCOVPCLR(JL) = 0.0_JPRB   ! reset clear sky proportion 
+      ZCOVPMAX(JL) = 0.0_JPRB ! reset max cover for ZZRH calc 
     ENDIF
   ENDDO
 
@@ -1904,10 +1973,11 @@ DO JK=NCLDTOP,KLEV
   ! 4.3a AUTOCONVERSION TO SNOW
   !----------------------------------------------------------------------
   DO JL=KIDIA,KFDIA
+ 
     IF(ZTP1(JL,JK) <= RTT) THEN
-  !-----------------------------------------------------
-  !     Snow Autoconversion rate follow Lin et al. 1983
-  !-----------------------------------------------------
+      !-----------------------------------------------------
+      !     Snow Autoconversion rate follow Lin et al. 1983
+      !-----------------------------------------------------
       IF (ZICECLD(JL)>ZEPSEC) THEN
         ZZCO=PTSPHY*RSNOWLIN1*EXP(RSNOWLIN2*(ZTP1(JL,JK)-RTT))
 
@@ -1918,18 +1988,6 @@ DO JK=NCLDTOP,KLEV
         ELSE
           ZLCRIT=RLCRITSNOW
         ENDIF
-
-         !-------------------------------------------------------
-         ! parameters for cloud collection by rain and snow drops
-         !-------------------------------------------------------
-!        IF (ZTP1(JL,JK)>RTICE) THEN ! fudge
-!          ZPRECIP=(ZPFPLSX(JL,JK,NCLDQS)+ZPFPLSX(JL,JK,NCLDQR))&
-!           & /MAX(ZEPSEC,ZCOVPTOT(JL))
-!          ZCFPR=1.0_JPRB+RPRC1*SQRT(MAX(ZPRECIP,0.0_JPRB))*&
-!           & ZCOVPTOT(JL)/(MAX(ZA(JL,JK),ZEPSEC))
-!          ZZCO=ZZCO*ZCFPR
-!          ZLCRIT=ZLCRIT/MAX(ZCFPR,ZEPSEC)
-!        ENDIF
 
         ZSNOWAUT(JL)=ZZCO*(1.0_JPRB-EXP(-(ZICECLD(JL)/ZLCRIT)**2))
         ZSOLQB(JL,NCLDQS,NCLDQI)=ZSOLQB(JL,NCLDQS,NCLDQI)+ZSNOWAUT(JL)
@@ -1943,10 +2001,15 @@ DO JK=NCLDTOP,KLEV
   !   but for now we keep this simple treatment
   !----------------------------------------------------------------------
 
-  !------------------------------------------------
-  ! Rain Autoconversion rate follow Sundqvist 1989
-  !------------------------------------------------
-    IF (ZLIQCLD(JL)>ZEPSEC) THEN
+   IF (ZLIQCLD(JL)>ZEPSEC) THEN
+
+    !--------------------------------------------------------
+    !-
+    !- Warm-rain process follow Sundqvist (1989)
+    !-
+    !--------------------------------------------------------
+    IF (IWARMRAIN == 1) THEN
+
       ZZCO=RKCONV*PTSPHY
 
       IF (LAERLIQAUTOLSP) THEN
@@ -1988,18 +2051,117 @@ DO JK=NCLDTOP,KLEV
         ZRAINAUT(JL)=ZZCO
       ENDIF
 
-      !-----------------------
       ! rain freezes instantly
-      !-----------------------
       IF(ZTP1(JL,JK) <= RTT) THEN
         ZSOLQB(JL,NCLDQS,NCLDQL)=ZSOLQB(JL,NCLDQS,NCLDQL)+ZRAINAUT(JL)
       ELSE
         ZSOLQB(JL,NCLDQR,NCLDQL)=ZSOLQB(JL,NCLDQR,NCLDQL)+ZRAINAUT(JL)
       ENDIF
 
-    ENDIF
+    !--------------------------------------------------------
+    !-
+    !- Warm-rain process follow Khairoutdinov and Kogan (2000)
+    !-
+    !--------------------------------------------------------
+    ELSEIF (IWARMRAIN == 2) THEN
+
+      IF (PLSM(JL) > 0.5_JPRB) THEN ! land
+        ZCONST = RCL_KK_CLOUD_NUM_LAND
+        ZLCRIT = RCLCRIT_LAND
+      ELSE                          ! ocean
+        ZCONST = RCL_KK_CLOUD_NUM_SEA
+        ZLCRIT = RCLCRIT_SEA
+      ENDIF
+ 
+      IF (ZLIQCLD(JL) > ZLCRIT) THEN
+
+        ! Autoconversion rate
+        ZRAINAUT(JL)  = 5.0_JPRB*ZA(JL,JK)*PTSPHY* &
+     &                  RCL_KKAau * ZLIQCLD(JL)**RCL_KKBauq * ZCONST**RCL_KKBaun
+        IF (ZRAINAUT(JL) < ZEPSEC) ZRAINAUT(JL) = 0.0_JPRB
+
+        ! Accretion rate
+        ZRAINACC(JL) = 5.0_JPRB*ZA(JL,JK)*PTSPHY* &
+     &                 RCL_KKAac * (ZLIQCLD(JL)*ZRAINCLD(JL))**RCL_KKBac
+        IF (ZRAINACC(JL) < ZEPSEC) ZRAINACC(JL) = 0.0_JPRB
+
+      ELSE
+        ZRAINAUT(JL)  = 0.0_JPRB
+        ZRAINACC(JL)  = 0.0_JPRB
+      ENDIF
+
+      ! If temperature < 0, then autoconversion produces snow rather than rain
+      ! Explicit
+      IF(ZTP1(JL,JK) <= RTT) THEN
+        ZSOLQA(JL,NCLDQS,NCLDQL)=ZSOLQA(JL,NCLDQS,NCLDQL)+ZRAINAUT(JL)
+        ZSOLQA(JL,NCLDQS,NCLDQL)=ZSOLQA(JL,NCLDQS,NCLDQL)+ZRAINACC(JL)
+        ZSOLQA(JL,NCLDQL,NCLDQS)=ZSOLQA(JL,NCLDQL,NCLDQS)-ZRAINAUT(JL)
+        ZSOLQA(JL,NCLDQL,NCLDQS)=ZSOLQA(JL,NCLDQL,NCLDQS)-ZRAINACC(JL)
+      ELSE
+        ZSOLQA(JL,NCLDQR,NCLDQL)=ZSOLQA(JL,NCLDQR,NCLDQL)+ZRAINAUT(JL)
+        ZSOLQA(JL,NCLDQR,NCLDQL)=ZSOLQA(JL,NCLDQR,NCLDQL)+ZRAINACC(JL)
+        ZSOLQA(JL,NCLDQL,NCLDQR)=ZSOLQA(JL,NCLDQL,NCLDQR)-ZRAINAUT(JL)
+        ZSOLQA(JL,NCLDQL,NCLDQR)=ZSOLQA(JL,NCLDQL,NCLDQR)-ZRAINACC(JL)
+      ENDIF
+    
+    ENDIF ! on IWARMRAIN
+    
+   ENDIF ! on ZLIQCLD > ZEPSEC
   ENDDO
 
+
+  !----------------------------------------------------------------------
+  ! RIMING - COLLECTION OF CLOUD LIQUID DROPS BY SNOW AND ICE
+  !      only active if T<0degC and supercooled liquid water is present
+  !      AND if not Sundquist autoconversion (as this includes riming)
+  !----------------------------------------------------------------------
+  IF (IWARMRAIN > 1) THEN
+
+  DO JL=KIDIA,KFDIA
+    IF(ZTP1(JL,JK) <= RTT .AND. ZLIQCLD(JL)>ZEPSEC) THEN
+
+      ! Fallspeed air density correction 
+      ZFALLCORR = (RDENSREF/ZRHO(JL))**0.4
+
+      !------------------------------------------------------------------
+      ! Riming of snow by cloud water - implicit in lwc
+      !------------------------------------------------------------------
+      IF (ZSNOWCLD(JL)>ZEPSEC .AND. ZCOVPTOT(JL)>0.01_JPRB) THEN
+
+        ! Calculate riming term
+        ! Factor of liq water taken out because implicit
+        ZSNOWRIME(JL) = ZCOVPTOT(JL)*PTSPHY*RCL_CONST2S*ZFALLCORR &
+     &                  *(ZRHO(JL)*ZSNOWCLD(JL)*RCL_CONST1S)**RCL_CONST3S
+
+        ! Limit snow riming term
+        ZSNOWRIME(JL)=MIN(ZSNOWRIME(JL),1.0_JPRB)
+
+        ZSOLQB(JL,NCLDQS,NCLDQL) = ZSOLQB(JL,NCLDQS,NCLDQL) + ZSNOWRIME(JL)
+
+      ENDIF
+
+      !------------------------------------------------------------------
+      ! Riming of ice by cloud water - implicit in lwc
+      !------------------------------------------------------------------
+      IF (ZICECLD(JL)>ZEPSEC .AND. ZA(JL,JK)>0.01_JPRB) THEN
+
+        ! Calculate riming term
+        ! Factor of liq water taken out because implicit
+        ZSNOWRIME(JL) = ZA(JL,JK)*PTSPHY*RCL_CONST2S*ZFALLCORR &
+     &                  *(ZRHO(JL)*ZICECLD(JL)*RCL_CONST1S)**RCL_CONST3S
+
+        ! Limit ice riming term
+        ZSNOWRIME(JL)=MIN(ZSNOWRIME(JL),1.0_JPRB)
+
+        ZSOLQB(JL,NCLDQI,NCLDQL) = ZSOLQB(JL,NCLDQI,NCLDQL) + ZSNOWRIME(JL)
+
+      ENDIF
+    ENDIF
+  ENDDO
+  
+  ENDIF ! on IWARMRAIN > 1
+
+  
   !----------------------------------------------------------------------
   ! 4.4a  MELTING OF SNOW and ICE
   !       with new implicit solver this also has to treat snow or ice
@@ -2099,10 +2261,7 @@ DO JK=NCLDTOP,KLEV
   ENDDO
 
   !----------------------------------------------------------------------
-  ! 4.5   EVAPORATION OF RAIN/SNOW/ALL FALLING SPECIES
-  !       at the moment all species evap/sublime in same way for 
-  !       compatibility with old scheme, but this will be updated to 
-  !       treat each variable separately. 
+  ! 4.5   EVAPORATION OF RAIN/SNOW
   !----------------------------------------------------------------------
 
   !------------------------------------------------------------
@@ -2112,7 +2271,11 @@ DO JK=NCLDTOP,KLEV
     ZQPRETOT(JL) = ZQXFG(JL,NCLDQS)+ZQXFG(JL,NCLDQR)
   ENDDO
 
-  
+  !----------------------------------------
+  ! Rain evaporation scheme from Sundquist
+  !----------------------------------------
+IF (IEVAPRAIN == 1) THEN
+
   ! Rain
   
   DO JL=KIDIA,KFDIA
@@ -2143,7 +2306,7 @@ DO JK=NCLDTOP,KLEV
 !      ZBETA=RG*RPECONS*(SQRT(PAP(JL,JK)/&
 
       ZBETA1=SQRT(PAP(JL,JK)/&
-       & PAPH(JL,KLEV+1))/5.09E-3_JPRB*ZPRECLR/&
+       & PAPH(JL,KLEV+1))/RVRFACTOR*ZPRECLR/&
        & MAX(ZCOVPCLR(JL),ZEPSEC)
 
       IF(ZBETA1 >=0.0_JPRB)THEN
@@ -2183,6 +2346,118 @@ DO JK=NCLDTOP,KLEV
     ENDIF
   ENDDO
 
+
+!---------------------------------------------------------
+! Rain evaporation scheme based on Abel and Boutle (2013)
+!---------------------------------------------------------
+ELSEIF (IEVAPRAIN == 2) THEN
+
+  
+  !------------------------------------------------------------
+  ! recalculate zqpretot since melting term may have changed it
+  !------------------------------------------------------------ 
+  DO JL=KIDIA,KFDIA
+    ZQPRETOT(JL) = ZQXFG(JL,NCLDQR)
+  ENDDO
+
+  DO JL=KIDIA,KFDIA
+
+    !-----------------------------------------------------------------------
+    ! Calculate relative humidity limit for rain evaporation 
+    ! to avoid cloud formation and saturation of the grid box
+    !-----------------------------------------------------------------------
+    ! Limit RH for rain evaporation dependent on precipitation fraction 
+    ZZRH=RPRECRHMAX+(1.0_JPRB-RPRECRHMAX)*ZCOVPMAX(JL)/MAX(ZEPSEC,1.0_JPRB-ZA(JL,JK))
+    ZZRH=MIN(MAX(ZZRH,RPRECRHMAX),1.0_JPRB)
+
+    ! Critical relative humidity
+    !ZRHC=RAMID
+    !ZSIGK=PAP(JL,JK)/PAPH(JL,KLEV+1)
+    ! Increase RHcrit to 1.0 towards the surface (eta>0.8)
+    !IF(ZSIGK > 0.8_JPRB) THEN
+    !  ZRHC=RAMID+(1.0_JPRB-RAMID)*((ZSIGK-0.8_JPRB)/0.2_JPRB)**2
+    !ENDIF
+    !ZZRH = MIN(ZRHC,ZZRH)
+
+    ! Further limit RH for rain evaporation to 80% (RHcrit in free troposphere)
+    ZZRH = MIN(0.8_JPRB,ZZRH)
+  
+    ZQE=MAX(0.0_JPRB,MIN(ZQX(JL,JK,NCLDQV),ZQSLIQ(JL,JK)))
+
+    LLO1=ZCOVPCLR(JL)>ZEPSEC .AND. &
+       & ZQPRETOT(JL)>ZEPSEC .AND. & 
+       & ZQE<ZZRH*ZQSLIQ(JL,JK)
+
+    IF(LLO1) THEN
+
+      !-------------------------------------------
+      ! Abel and Boutle (2012) evaporation
+      !-------------------------------------------
+      ! Calculate local precipitation (kg/kg)
+      ZPRECLR = ZQPRETOT(JL)/ZCOVPTOT(JL)
+
+      ! Fallspeed air density correction 
+      ZFALLCORR = (RDENSREF/ZRHO(JL))**0.4
+
+      ! Saturation vapour pressure with respect to liquid phase
+      ZESATLIQ = RV/RD*FOEELIQ(ZTP1(JL,JK))
+
+      ! Slope of particle size distribution
+      ZLAMBDA = (RCL_FAC1/(6._JPRB*ZRHO(JL)*ZPRECLR))**RCL_FAC2 ! ZPRECLR=kg/kg
+
+      ZEVAP_DENOM = RCL_CDENOM1*ZESATLIQ - RCL_CDENOM2*ZTP1(JL,JK)*ZESATLIQ &
+              &+ RCL_CDENOM3*ZTP1(JL,JK)**3._JPRB*PAP(JL,JK)
+
+      ! Temperature dependent conductivity
+      ZCORR2= (ZTP1(JL,JK)/273._JPRB)**1.5_JPRB*393._JPRB/(ZTP1(JL,JK)+120._JPRB)
+      ZKA = RCL_KA273*ZCORR2
+
+      ZSUBSAT = MAX(ZZRH*ZQSLIQ(JL,JK)-ZQE,0.0_JPRB)
+
+      ZBETA = (0.5_JPRB/ZQSLIQ(JL,JK))*ZTP1(JL,JK)**2._JPRB*ZESATLIQ* &
+     & RCL_CONST1R*(ZCORR2/ZEVAP_DENOM)*(0.78_JPRB/(ZLAMBDA**RCL_CONST4R)+ &
+     & RCL_CONST2R*(ZRHO(JL)*ZFALLCORR)**0.5_JPRB/ &
+     & (ZCORR2**0.5_JPRB*ZLAMBDA**RCL_CONST3R))
+     
+      ZDENOM=1.0_JPRB+ZBETA*PTSPHY !*ZCORQSLIQ(JL)
+      ZDPR = ZCOVPCLR(JL)*ZBETA*PTSPHY*ZSUBSAT/ZDENOM
+      ZDPEVAP=ZDPR
+
+      !---------------------------------------------------------
+      ! Add evaporation term to explicit sink.
+      ! this has to be explicit since if treated in the implicit
+      ! term evaporation can not reduce rain to zero and model
+      ! produces small amounts of rainfall everywhere. 
+      !---------------------------------------------------------
+      
+      ! Evaporate rain
+      ZEVAP = MIN(ZDPEVAP,ZQXFG(JL,NCLDQR))
+
+      ZSOLQA(JL,NCLDQV,NCLDQR) = ZSOLQA(JL,NCLDQV,NCLDQR)+ZEVAP
+      ZSOLQA(JL,NCLDQR,NCLDQV) = ZSOLQA(JL,NCLDQR,NCLDQV)-ZEVAP
+      ZQXFG(JL,NCLDQR)         = ZQXFG(JL,NCLDQR)-ZEVAP
+      !IF (LLCLDBUDL) ZBUDL(JL,19)=-ZEVAP*ZQTMST
+
+      !-------------------------------------------------------------
+      ! Reduce the total precip coverage proportional to evaporation
+      ! to mimic the previous scheme which had a diagnostic
+      ! 2-flux treatment, abandoned due to the new prognostic precip
+      !-------------------------------------------------------------
+      ZCOVPTOT(JL)=MAX(RCOVPMIN,ZCOVPTOT(JL)-MAX(0.0_JPRB, &
+       &           (ZCOVPTOT(JL)-ZA(JL,JK))*ZEVAP/ZQPRETOT(JL)))
+
+    ENDIF
+  ENDDO
+
+  !------------------------------------------------------------
+  ! recalculate zqpretot for snow since melting term may have changed it
+  !------------------------------------------------------------ 
+  DO JL=KIDIA,KFDIA
+    ZQPRETOT(JL) = ZQXFG(JL,NCLDQS)
+  ENDDO
+  
+ENDIF ! on IEVAPRAIN
+
   ! Snow
   
   DO JL=KIDIA,KFDIA
@@ -2210,7 +2485,7 @@ DO JK=NCLDTOP,KLEV
       !--------------------------------------
 
       ZBETA1=SQRT(PAP(JL,JK)/&
-       & PAPH(JL,KLEV+1))/5.09E-3_JPRB*ZPRECLR*RPLRG/&
+       & PAPH(JL,KLEV+1))/RVRFACTOR*ZPRECLR/&
        & MAX(ZCOVPCLR(JL),ZEPSEC)
 
       IF(ZBETA1 >= 0.0_JPRB)THEN
@@ -2517,6 +2792,17 @@ DO JK=NCLDTOP,KLEV
     ENDDO
   ENDDO
 
+  IF (IEVAPRAIN == 2) THEN
+    DO JL=KIDIA,KFDIA
+      ZQPRETOT(JL) =ZPFPLSX(JL,JK+1,NCLDQS)+ZPFPLSX(JL,JK+1,NCLDQR)
+    ENDDO
+    DO JL=KIDIA,KFDIA
+      IF (ZQPRETOT(JL)<ZEPSEC) THEN
+        ZCOVPTOT(JL)=0.0_JPRB
+      ENDIF
+    ENDDO
+  ENDIF
+  
   DO JL=KIDIA,KFDIA
     IF(ZTP1(JL,JK) <= RTT) THEN
       ! Store liq->snow autoconversion diagnostic if required
@@ -2617,7 +2903,7 @@ DO JK=NCLDTOP,KLEV
 
 
 !------------------------------------------------------------------
-! Add T and Q tendencies for first guess call of cloud scheme only
+! Add tendencies for first guess call of cloud scheme only
 !------------------------------------------------------------------
  IF (.NOT. LDMAINCALL) THEN
 
@@ -2634,8 +2920,25 @@ DO JK=NCLDTOP,KLEV
           & (RALVDCP*ZLEVAPL(JL)+RALSDCP*ZLEVAPI(JL))*ZQTMST
     PTENQ(JL,JK)=PTENQ(JL,JK)-(ZLCOND1(JL)+ZLCOND2(JL)+ZSUPSAT(JL) &
                            &  -ZLEVAPL(JL)-ZLEVAPI(JL))*ZQTMST
+
+    ! cloud cover
+    ZANEW=(ZA(JL,JK)+ZSOLAC(JL))/(1.0_JPRB+ZSOLAB(JL))
+    ZANEW=MIN(ZANEW,1.0_JPRB)
+    IF (ZANEW<RAMIN) ZANEW=0.0_JPRB
+    ZDA(JL)=ZANEW-ZAORIG(JL,JK)
+    PTENA(JL,JK)=PTENA(JL,JK)+ZDA(JL)*ZQTMST
+
+    ! sustained cloud liquid and ice phase
+    IF (ZTP1(JL,JK) > RTHOMO) THEN
+      PTENCLV(JL,JK,NCLDQL)=PTENCLV(JL,JK,NCLDQL) &
+       &  + (ZLCOND1(JL)+ZLCOND2(JL)+ZSUPSAT(JL))*ZQTMST
+    ELSE
+      PTENCLV(JL,JK,NCLDQI)=PTENCLV(JL,JK,NCLDQI) &
+       &  + (ZLCOND1(JL)+ZLCOND2(JL)+ZSUPSAT(JL))*ZQTMST
+    ENDIF
+    PTENCLV(JL,JK,NCLDQL)=PTENCLV(JL,JK,NCLDQL)-ZLEVAPL(JL)*ZQTMST
+    PTENCLV(JL,JK,NCLDQI)=PTENCLV(JL,JK,NCLDQI)-ZLEVAPI(JL)*ZQTMST
   ENDDO
-  ! And what about if LDSLPHY=.FALSE. (i.e. not semi-lagrangian -> SCM)
 
  ENDIF
 
@@ -2901,6 +3204,24 @@ ENDDO
 
 ENDIF ! on LDMAINCALL ******************************
 
+
+! -----------------------------------------------------
+! EXTRACTION OF TENDENCIES RELEVANT TO THE CLOUD SCHEME
+! -----------------------------------------------------
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    PTENT(JL,JK)=PTENT(JL,JK)-PGTENT(JL,JK)
+    PTENQ(JL,JK)=PTENQ(JL,JK)-PGTENQ(JL,JK)
+    PTENA(JL,JK)=PTENA(JL,JK)-PGTENA(JL,JK)
+  ENDDO
+ENDDO
+DO JM=1,NCLV-1
+  DO JK=1,KLEV
+    DO JL=KIDIA,KFDIA
+      PTENCLV(JL,JK,JM)=PTENCLV(JL,JK,JM)-PGTENCLV(JL,JK,JM)
+    ENDDO
+  ENDDO
+ENDDO
 
 IF (LHOOK) CALL DR_HOOK('CLOUDSC',1,ZHOOK_HANDLE)
 END SUBROUTINE CLOUDSC

@@ -87,6 +87,7 @@ SUBROUTINE CULIGHT &
 !          -------------
 !          support different parameterisations  
 !          P Bechtold 18/05/2012   Use RDAYI for 86400
+!          N. Semane+P.Bechtold 04/10/2012   add RPLRG for small planet 
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -99,6 +100,7 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
           & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
           & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
           & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
+USE YOMDYNCORE, ONLY : RPLRG
 
 IMPLICIT NONE
 
@@ -195,7 +197,7 @@ DO JL=KIDIA,KFDIA
       ZBASHG =(PAPHI(JL,KCBOT(JL))-PAPHI(JL,KLEV))*ZGEO2KM
       PPRECMX(JL)=MAXVAL(PFPLCL(JL,KCTOP(JL):KCBOT(JL))+PFPLCN(JL,KCTOP(JL):KCBOT(JL)))
 ! naj is this cloud base <  4 km OK for TM5's and MOZART's parameterisations ?
-      IF (ZBASHG < 4.0_JPRB .AND. PPRECMX(JL) > 1.E-10_JPRB) THEN
+      IF (ZBASHG < (4.0_JPRB/RPLRG) .AND. PPRECMX(JL) > 1.E-10_JPRB) THEN
         IFREEZ=-1
         IFREEZ24=-1
         IFREEZ15=-1

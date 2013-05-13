@@ -113,9 +113,7 @@ TYPE(TYPE_IOSTREAM) :: YL_IOSTREAM
 TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "setup_trans.h"
-END INTERFACE
 #include "sugem1a.intfb.h"
 #include "sugem_naml.intfb.h"
 #include "sudim2.intfb.h"

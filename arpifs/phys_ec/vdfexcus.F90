@@ -144,9 +144,7 @@ LOGICAL :: LLMONOB
 
 REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 
-INTERFACE
 #include "surf_inq.h"
-END INTERFACE
 
 #include "fcvdfs.func.h"
 

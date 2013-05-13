@@ -85,9 +85,7 @@ REAL(KIND=JPRB) :: ZFMIN, ZFMAX, ZFMEAN
 
 #include "fcttim.func.h"
 
-INTERFACE
 #include "chien.h"
-END INTERFACE
 
 #include "cchien.intfb.h"
 #include "updcal.intfb.h"

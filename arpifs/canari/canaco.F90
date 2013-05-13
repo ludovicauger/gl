@@ -41,11 +41,9 @@ INTEGER(KIND=JPIM) :: IBOX, IND, ITYPO, IRET, INFO(1), IVERS, JOBS, JWAG,&
 REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
-END INTERFACE
 
 #include "caapar.intfb.h"
 #include "casnd1.intfb.h"

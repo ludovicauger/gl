@@ -28,7 +28,6 @@ USE yomct0, only      : LECMWF
 USE odb_module
 
 implicit none
-INTERFACE
 #include "getactivedb.h"
 #include "getatdb.h"
 #include "putatdb.h"
@@ -45,7 +44,6 @@ INTERFACE
 #include "obs_sort_odb.h"
 #include "ref_time.h"
 #include "create_averaged_values.h"
-END INTERFACE
 
 INTERFACE SETPARAM_OBSORT
 #include "int_setparam_obsort.h"
@@ -53,9 +51,7 @@ INTERFACE SETPARAM_OBSORT
 #include "bool_setparam_obsort.h"
 END INTERFACE
 
-INTERFACE
 #include "wtfunc_obsort.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM) :: info(7), iversion, ipes
 INTEGER(KIND=JPIM), external :: isopendb

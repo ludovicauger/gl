@@ -65,11 +65,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcobs.func.h"
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 

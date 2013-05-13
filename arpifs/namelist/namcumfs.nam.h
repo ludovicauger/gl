@@ -20,6 +20,8 @@
 !***
 !***---------------------------------------------------------------------
 NAMELIST / NAMCUMFS / LECUMFS, LREGCV, &
-                    & RMFSOLUV2, RMFSOLTQ2, RMFSOLCT2, RMFCFL2
+                    & RMFSOLUV2, RMFSOLTQ2, RMFSOLCT2, RMFCFL2, &
+                    & RCAPDCYCL2, RTAU02
+
 
 

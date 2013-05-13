@@ -69,9 +69,7 @@ TYPE(TYPE_T0)       :: YLIN_GMV
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "user_clock.h"
-END INTERFACE
 
 #include "ebipos.intfb.h"
 #include "esperee.intfb.h"

@@ -127,9 +127,7 @@ LOGICAL :: LLPACK(-2:JPNVAR+3)
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "chien.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "chk923.intfb.h"

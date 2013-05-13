@@ -114,6 +114,15 @@
 #define MDB_FG_ERROR_AT_ENDA               o_(it)%mdb_fg_error_at_enda
 #define MDB_SKINTEMP_AT_ENDA               o_(it)%mdb_skintemp_at_enda
 
+! enda mdb pointers for surface analysis feedback
+#define MDB_FG_DEPAR_AT_SFC_FB             o_(it)%mdb_fg_depar_at_sfc_fb
+#define MDB_AN_DEPAR_AT_SFC_FB             o_(it)%mdb_an_depar_at_sfc_fb
+#define MDB_DATUM_SFC_EVENT_AT_SFC_FB      o_(it)%mdb_datum_sfc_event_at_sfc_fb
+#define MDB_DATUM_STATUS_AT_SFC_FB         o_(it)%mdb_datum_status_at_sfc_fb
+#define MDB_LSM_AT_SFC_FB                  o_(it)%mdb_lsm_at_sfc_fb
+#define MDB_SNOW_DEPTH_AT_SFC_FB           o_(it)%mdb_snow_depth_at_sfc_fb
+#define MDB_SNOW_DENSITY_AT_SFC_FB         o_(it)%mdb_snow_density_at_sfc_fb
+
 #define MDB_ANDATE_AT_DESC o_(it)%mdb_andate_at_desc
 #define MDB_ANTIME_AT_DESC o_(it)%mdb_antime_at_desc
 #define MDB_INIDATE_AT_DESC o_(it)%mdb_inidate_at_desc
@@ -200,6 +209,7 @@
 #define MLNK_HDR2ENSEMBLE o_(it)%mlnk_hdr2ensemble
 #define MLNK_ENSEMBLE2ENKF o_(it)%mlnk_ensemble2enkf
 #define MLNK_ENSEMBLE2ENDA o_(it)%mlnk_ensemble2enda
+#define MLNK_ENSEMBLE2SURFBODY_FEEDBACK o_(it)%mlnk_ensemble2surfbody_feedback
 #define MLNK_DESC2FCDIAG o_(it)%mlnk_desc2fcdiag
 #define MLNK_FCDIAG2FCDIAG_BODY o_(it)%mlnk_fcdiag2fcdiag_body
 #define MLNK_HDR2ERRSTAT o_(it)%mlnk_hdr2errstat
@@ -227,6 +237,7 @@
 #define MLNK_RADIANCE2CLOUD_SINK o_(it)%mlnk_radiance2cloud_sink
 #define MLNK_RADIANCE2COLLOC_IM_INFO o_(it)%mlnk_radiance2colloc_im_info
 #define MLNK_HDR2MODSURF o_(it)%mlnk_hdr2modsurf
+#define MLNK_HDR2SURFBODY_FEEDBACK o_(it)%mlnk_hdr2surfbody_feedback
 #define MLNK_SAT2RADIANCE o_(it)%mlnk_sat2radiance
 #define MLNK_RADIANCE2RADIANCE_BODY o_(it)%mlnk_radiance2radiance_body
 #define MLNK_SAT2GNSSRO o_(it)%mlnk_sat2gnssro
@@ -252,6 +263,7 @@
 #define MDBRER o_(it)%mdbrer
 #define MDBPER o_(it)%mdbper
 #define MDBFGE o_(it)%mdbfge
+#define MDB_SFC_EVENT o_(it)%mdb_sfc_event
 #define MDB_EDA_SPREAD o_(it)%mdb_eda_spread
 #define MDB_ACTUAL_DEPAR o_(it)%mdb_actual_depar
 #define MDB_OBSCOREV_AT_ERRSTAT o_(it)%mdb_obscorev_at_errstat
@@ -509,6 +521,31 @@
 #define MDB_AVHRR_WARM_CLUSTER o_(it)%mdb_avhrr_warm_cluster
 #define MDB_AVHRR_LARG_CLUSTER o_(it)%mdb_avhrr_larg_cluster
 #define MDB_PROVIDER_QC o_(it)%mdb_provider_qc
+#define MDB_AVHRR_STDDEV_IR2 o_(it)%mdb_avhrr_stddev_ir2
+#define MDB_AVHRR_FRAC_CL1 o_(it)%mdb_avhrr_frac_cl1
+#define MDB_AVHRR_FRAC_CL2 o_(it)%mdb_avhrr_frac_cl2
+#define MDB_AVHRR_FRAC_CL3 o_(it)%mdb_avhrr_frac_cl3
+#define MDB_AVHRR_FRAC_CL4 o_(it)%mdb_avhrr_frac_cl4
+#define MDB_AVHRR_FRAC_CL5 o_(it)%mdb_avhrr_frac_cl5
+#define MDB_AVHRR_FRAC_CL6 o_(it)%mdb_avhrr_frac_cl6
+#define MDB_AVHRR_FRAC_CL7 o_(it)%mdb_avhrr_frac_cl7
+#define MDB_AVHRR_M_IR1_CL1 o_(it)%mdb_avhrr_m_ir1_cl1
+#define MDB_AVHRR_M_IR1_CL2 o_(it)%mdb_avhrr_m_ir1_cl2
+#define MDB_AVHRR_M_IR1_CL3 o_(it)%mdb_avhrr_m_ir1_cl3
+#define MDB_AVHRR_M_IR1_CL4 o_(it)%mdb_avhrr_m_ir1_cl4
+#define MDB_AVHRR_M_IR1_CL5 o_(it)%mdb_avhrr_m_ir1_cl5
+#define MDB_AVHRR_M_IR1_CL6 o_(it)%mdb_avhrr_m_ir1_cl6
+#define MDB_AVHRR_M_IR1_CL7 o_(it)%mdb_avhrr_m_ir1_cl7
+#define MDB_AVHRR_M_IR2_CL1 o_(it)%mdb_avhrr_m_ir2_cl1
+#define MDB_AVHRR_M_IR2_CL2 o_(it)%mdb_avhrr_m_ir2_cl2
+#define MDB_AVHRR_M_IR2_CL3 o_(it)%mdb_avhrr_m_ir2_cl3
+#define MDB_AVHRR_M_IR2_CL4 o_(it)%mdb_avhrr_m_ir2_cl4
+#define MDB_AVHRR_M_IR2_CL5 o_(it)%mdb_avhrr_m_ir2_cl5
+#define MDB_AVHRR_M_IR2_CL6 o_(it)%mdb_avhrr_m_ir2_cl6
+#define MDB_AVHRR_M_IR2_CL7 o_(it)%mdb_avhrr_m_ir2_cl7
+#define MDB_AVHRR_FG_IR1 o_(it)%mdb_avhrr_fg_ir1
+#define MDB_AVHRR_FG_IR2 o_(it)%mdb_avhrr_fg_ir2
+#define MDB_AVHRR_CLOUD_FLAG o_(it)%mdb_avhrr_cloud_flag
 
 !*** New items for cloud  sink variable from Tony Mc
 
@@ -640,6 +677,7 @@
 #define MDB_SEAICE               o_(it)%mdb_seaice
 #define MDB_OROGRAPHY            o_(it)%mdb_orography
 #define MDB_SNOW_DEPTH           o_(it)%mdb_snow_depth
+#define MDB_SNOW_DENSITY         o_(it)%mdb_snow_density
 #define MDB_T2M                  o_(it)%mdb_t2m
 #define MDB_TSFC                 o_(it)%mdb_tsfc
 #define MDB_WINDSPEED10M         o_(it)%mdb_windspeed10m

@@ -47,9 +47,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPUB(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPVB(:) 
 LOGICAL           ,INTENT(IN)    :: LDINOR 
 
-INTERFACE
 #include "dir_trans.h"
-END INTERFACE
 #include "edir_trans_px.intfb.h"
 #include "rdfa2gp.intfb.h"
 

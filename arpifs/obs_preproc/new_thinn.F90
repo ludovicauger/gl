@@ -161,10 +161,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "yomdb_vars.h"
 #include "new_thinner.intfb.h"
@@ -426,7 +424,7 @@ ISENSOR_LIST(1:2,3)=(/MSENSOR_HIRS, MSENSOR_IRAS/)
 ! Thin the rest separately
 ISENSOR_LIST(1,4:IL)=(/MSENSOR_MSU ,&
  & MSENSOR_SSU,MSENSOR_MWTS,MSENSOR_AMSUA,&
- & MSENSOR_VTPR1,MSENSOR_VTPR2,MSENSOR_AIRS,MSENSOR_MSG_HR,MSENSOR_IASI,MSENSOR_CRIS,&
+ & MSENSOR_VTPR1,MSENSOR_VTPR2,MSENSOR_AIRS,MSENSOR_MSG_HR,MSENSOR_IASI,&
  & MSENSOR_CRIS,MSENSOR_ATMS/)  
 
 ALL_SENSORS: DO J=1,IL

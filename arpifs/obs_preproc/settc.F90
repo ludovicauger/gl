@@ -78,10 +78,8 @@ REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSENDBUF(:), ZRECVBUF(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "reftim.intfb.h"

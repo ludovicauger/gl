@@ -49,23 +49,21 @@ real (kind=jprb), dimension (klev) :: zrhoair_lsnow_fw, zrhoair_lsnow_tl, zrhoai
 real (kind=jprb), dimension (klev) :: zrhoair_crain_fw, zrhoair_crain_tl, zrhoair_crain_ad
 real (kind=jprb), dimension (klev) :: zrhoair_csnow_fw, zrhoair_csnow_tl, zrhoair_csnow_ad
 
-real (kind=jprb) :: zconv_rain (2), zconv_snow (2)
 real (kind=jprb) :: zhydro_column_fw, zhydro_column_tl, zhydro_column_ad
 real (kind=jprb) :: zcfrac_sum_fw, zcfrac_sum_tl, zcfrac_sum_ad
 
-real (kind=jprb), parameter :: zem3 = 0.001_jprb
 logical :: lltl, llad
 
 ! adjustment variables
 real (kind=jprb) :: zhook_handle
+
+#include "mwave_flux_to_mmr.intfb.h"
 
 if (lhook) call dr_hook ('MWAVE_CPFRAC',0,zhook_handle)
 
 ! Decide if TL or AD behaviour
 lltl = present(yd_mwave_phys_tl) .and. present(pcfrac_tl)
 llad = present(yd_mwave_phys_ad) .and. present(pcfrac_ad)
-
-call mwave_share_rtcoeff (zconv_rain, zconv_snow, ksat) 
 
 zdlnp_fw (1) = 0.0_JPRB
 zdlnp_tl (1) = 0.0_JPRB
@@ -91,53 +89,39 @@ do ilev = 1, klev
   endif
 enddo 
 
-zrhoair_lrain_fw (:) = 0.0_JPRB
-zrhoair_lsnow_fw (:) = 0.0_JPRB
-zrhoair_crain_fw (:) = 0.0_JPRB
-zrhoair_csnow_fw (:) = 0.0_JPRB
+! (2) Density of hydrometeors in kg/m3
+if (lltl) then
 
-! (2) Density of hydrometeors in kg kg-1
-where (yd_mwave_phys_fw % rfl > 0.0_JPRB) 
-  zrhoair_lrain_fw = zem3 * ((yd_mwave_phys_fw % rfl * zconv_rain (1)) ** zconv_rain (2))
-endwhere
+  call mwave_flux_to_mmr(klev, ksat, ldrain=.true., ldensity=.true., &
+    & pflux_fw = yd_mwave_phys_fw % rfl, pcont_fw = zrhoair_lrain_fw, &
+    & pflux_tl = yd_mwave_phys_tl % rfl, pcont_tl = zrhoair_lrain_tl)
 
-where (yd_mwave_phys_fw % sfl > 0.0_JPRB) 
-  zrhoair_lsnow_fw = zem3 * ((yd_mwave_phys_fw % sfl * zconv_snow (1)) ** zconv_snow (2))
-endwhere
+  call mwave_flux_to_mmr(klev, ksat, ldrain=.false., ldensity=.true., &
+    & pflux_fw = yd_mwave_phys_fw % sfl, pcont_fw = zrhoair_lsnow_fw, &
+    & pflux_tl = yd_mwave_phys_tl % sfl, pcont_tl = zrhoair_lsnow_tl)
 
-where (yd_mwave_phys_fw % crfl > 0.0_JPRB) 
-  zrhoair_crain_fw = zem3 * ((yd_mwave_phys_fw % crfl * zconv_rain (1)) ** zconv_rain (2))
-endwhere
+  call mwave_flux_to_mmr(klev, ksat, ldrain=.true., ldensity=.true., &
+    & pflux_fw = yd_mwave_phys_fw % crfl, pcont_fw = zrhoair_crain_fw, &
+    & pflux_tl = yd_mwave_phys_tl % crfl, pcont_tl = zrhoair_crain_tl)
 
-where (yd_mwave_phys_fw % csfl > 0.0_JPRB) 
-  zrhoair_csnow_fw = zem3 * ((yd_mwave_phys_fw % csfl * zconv_snow (1)) ** zconv_snow (2))
-endwhere
+  call mwave_flux_to_mmr(klev, ksat, ldrain=.false., ldensity=.true., &
+    & pflux_fw = yd_mwave_phys_fw % csfl, pcont_fw = zrhoair_csnow_fw, &
+    & pflux_tl = yd_mwave_phys_tl % csfl, pcont_tl = zrhoair_csnow_tl)
 
-zrhoair_lrain_tl (:) = 0.0_JPRB
-zrhoair_lsnow_tl (:) = 0.0_JPRB
-zrhoair_crain_tl (:) = 0.0_JPRB
-zrhoair_csnow_tl (:) = 0.0_JPRB
+else
 
-if (lltl) then 
-  where (yd_mwave_phys_fw % rfl > 0.0_JPRB) 
-    zrhoair_lrain_tl = zem3 * ((yd_mwave_phys_fw % rfl * zconv_rain (1)) ** (zconv_rain (2) - 1.0_JPRB)) &
-                     &      * zconv_rain (1) * zconv_rain (2) * yd_mwave_phys_tl % rfl  
-  endwhere
+  call mwave_flux_to_mmr(klev, ksat, ldrain=.true., ldensity=.true., &
+    & pflux_fw = yd_mwave_phys_fw % rfl, pcont_fw = zrhoair_lrain_fw)
 
-  where (yd_mwave_phys_fw % sfl > 0.0_JPRB) 
-    zrhoair_lsnow_tl = zem3 * ((yd_mwave_phys_fw % sfl * zconv_snow (1)) ** (zconv_snow (2) - 1.0_JPRB)) &
-                     &      * zconv_snow (1) * zconv_snow (2) * yd_mwave_phys_tl % sfl  
-  endwhere
+  call mwave_flux_to_mmr(klev, ksat, ldrain=.false., ldensity=.true., &
+    & pflux_fw = yd_mwave_phys_fw % sfl, pcont_fw = zrhoair_lsnow_fw)
 
-  where (yd_mwave_phys_fw % crfl > 0.0_JPRB) 
-    zrhoair_crain_tl = zem3 * ((yd_mwave_phys_fw % crfl * zconv_rain (1)) ** (zconv_rain (2) - 1.0_JPRB)) &
-                     &      * zconv_rain (1) * zconv_rain (2) * yd_mwave_phys_tl % crfl  
-  endwhere
+  call mwave_flux_to_mmr(klev, ksat, ldrain=.true., ldensity=.true., &
+    & pflux_fw = yd_mwave_phys_fw % crfl, pcont_fw = zrhoair_crain_fw)
 
-  where (yd_mwave_phys_fw % csfl > 0.0_JPRB) 
-    zrhoair_csnow_tl = zem3 * ((yd_mwave_phys_fw % csfl * zconv_snow (1)) ** (zconv_snow (2) - 1.0_JPRB)) &
-                     &      * zconv_snow (1) * zconv_snow (2) * yd_mwave_phys_tl % csfl  
-  endwhere
+  call mwave_flux_to_mmr(klev, ksat, ldrain=.false., ldensity=.true., &
+    & pflux_fw = yd_mwave_phys_fw % csfl, pcont_fw = zrhoair_csnow_fw)
+
 endif
 
 ! (3) Total hydrometeor column
@@ -228,29 +212,21 @@ if (llad) then
   zdz_ad = zdz_ad + zhydro_column_ad * (zrhoair_crain_fw + zrhoair_csnow_fw + zrhoair_lrain_fw + zrhoair_lsnow_fw) 
   zhydro_column_ad = 0.0_JPRB
 
-  where (yd_mwave_phys_fw % rfl > 0.0_JPRB) 
-    yd_mwave_phys_ad % rfl = yd_mwave_phys_ad % rfl + &
-      & zrhoair_lrain_ad * zem3 * zconv_rain (1) * zconv_rain (2) * &
-      & ((yd_mwave_phys_fw % rfl * zconv_rain (1)) ** (zconv_rain (2) - 1.0_JPRB)) 
-  endwhere
+  call mwave_flux_to_mmr(klev, ksat, ldrain=.true., ldensity=.true., &
+    & pflux_fw = yd_mwave_phys_fw % rfl, pcont_fw = zrhoair_lrain_fw, &
+    & pflux_ad = yd_mwave_phys_ad % rfl, pcont_ad = zrhoair_lrain_ad)
 
-  where (yd_mwave_phys_fw % sfl > 0.0_JPRB) 
-    yd_mwave_phys_ad % sfl = yd_mwave_phys_ad % sfl + &
-      & zrhoair_lsnow_ad * zem3 * zconv_snow (1) * zconv_snow (2) * &
-      & ((yd_mwave_phys_fw % sfl * zconv_snow (1)) ** (zconv_snow (2) - 1.0_JPRB)) 
-  endwhere
+  call mwave_flux_to_mmr(klev, ksat, ldrain=.false., ldensity=.true., &
+    & pflux_fw = yd_mwave_phys_fw % sfl, pcont_fw = zrhoair_lsnow_fw, &
+    & pflux_ad = yd_mwave_phys_ad % sfl, pcont_ad = zrhoair_lsnow_ad)
 
-  where (yd_mwave_phys_fw % crfl > 0.0_JPRB) 
-    yd_mwave_phys_ad % crfl = yd_mwave_phys_ad % crfl + &
-      & zrhoair_crain_ad * zem3 * zconv_rain (1) * zconv_rain (2) * &
-      & ((yd_mwave_phys_fw % crfl * zconv_rain (1)) ** (zconv_rain (2) - 1.0_JPRB)) 
-  endwhere
+  call mwave_flux_to_mmr(klev, ksat, ldrain=.true., ldensity=.true., &
+    & pflux_fw = yd_mwave_phys_fw % crfl, pcont_fw = zrhoair_crain_fw, &
+    & pflux_ad = yd_mwave_phys_ad % crfl, pcont_ad = zrhoair_crain_ad)
 
-  where (yd_mwave_phys_fw % csfl > 0.0_JPRB) 
-    yd_mwave_phys_ad % csfl = yd_mwave_phys_ad % csfl + &
-      & zrhoair_csnow_ad * zem3 * zconv_snow (1) * zconv_snow (2) * &
-      & ((yd_mwave_phys_fw % csfl * zconv_snow (1)) ** (zconv_snow (2) - 1.0_JPRB)) 
-  endwhere
+  call mwave_flux_to_mmr(klev, ksat, ldrain=.false., ldensity=.true., &
+    & pflux_fw = yd_mwave_phys_fw % csfl, pcont_fw = zrhoair_csnow_fw, &
+    & pflux_ad = yd_mwave_phys_ad % csfl, pcont_ad = zrhoair_csnow_ad)
 
   zdlnp_ad = 0.0_JPRB
   do ilev = klev, 1, -1

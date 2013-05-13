@@ -37,12 +37,13 @@ SUBROUTINE SUEMIS_CONF
 !     LF Meunier 31-Jul-2012  Add ATMS over ice
 !     LF Meunier 31-Jul-2012 Unused dynamic allocations removed + LATLAS_PARAM_AMSU
 !                             + LCHECK_DYNEMIS + Update for MF atlases
+!     E. Di Tomaso, N. Bormann 7-Feb-2013 Set a second emissivity channel
 !-----------------------------------------------------------------------------
    
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULNAM
-USE YOMCT0   , ONLY : LALLOPR, NPRINTLEV
+USE YOMCT0   , ONLY : LALLOPR, NPRINTLEV, LECMWF
 USE YOMEMIS  , ONLY : LATLAS_AMSU, LATLAS_PARAM_AMSU, LDYN_AMSU, LICE_AMSU, LSKIN_AMSU, &
         &  LATLAS_SSMI, LSKIN_SSMI, LDYN_SSMI, LICE_SSMI, &
         &  LATLAS_SSMIS, LSKIN_SSMIS, LDYN_SSMIS, LICE_SSMIS,&
@@ -53,7 +54,7 @@ USE YOMEMIS  , ONLY : LATLAS_AMSU, LATLAS_PARAM_AMSU, LDYN_AMSU, LICE_AMSU, LSKI
         &  LATLAS_MWRI, LSKIN_MWRI, LDYN_MWRI, &
         &  LATLAS_ATMS, LSKIN_ATMS, LDYN_ATMS, LICE_ATMS, &
         &  LATLAS_WINDSAT, LSKIN_WINDSAT, LDYN_WINDSAT, LICE_WINDSAT, &
-        &  MEMIS_CHAN, MTSKIN_CHAN, LDYN_EMIS, LDYN_TSKIN, &
+        &  MEMIS_CHAN, MEMIS_CHAN_ICE, MTSKIN_CHAN, LDYN_EMIS, LDYN_TSKIN, &
         &  LATLAS_EMIS, LDYN_ICE, LCHECK_DYNEMIS, &
         &  GRID_EMIS_AN1, GRID_EMIS_AN2, GRID_ATLAS_SSMI, GRID_ATLAS_SSMIS, &
         &  GRID_DATA_MODEL, LATLAS_SEV,LSKIN_SEV,LDYN_SEV
@@ -185,6 +186,15 @@ IU = NULOUT
   MEMIS_CHAN(MSENSOR_MSG_HR,1:4) = 4
   MEMIS_CHAN(MSENSOR_MSG_HR,5:8) = 6
 
+  ! Set channels used for emissivity retrieval over seaice
+
+  MEMIS_CHAN_ICE(:,:) =  MEMIS_CHAN(:,:)
+  IF(LECMWF)THEN
+    MEMIS_CHAN_ICE(MSENSOR_AMSUB,1:5)  = 2
+    MEMIS_CHAN_ICE(MSENSOR_MHS,1:5)  = 2
+    MEMIS_CHAN_ICE(MSENSOR_ATMS,16:22) = 17
+  ENDIF
+
   ! Set channels used for skin temperature retrieval
 
   MTSKIN_CHAN(:) = -1
@@ -311,7 +321,7 @@ IU = NULOUT
       IF( LDYN_ICE(ISENSOR) ) THEN
         WRITE(NULOUT,*) CHSENSOR(ISENSOR)//': Dynamic emissivities used for sea ice'
         WRITE(NULOUT,*) ' Emissivity channel by channel:',&
-         &   MEMIS_CHAN(ISENSOR,1:MSENSOR_CHANCOUNT(ISENSOR))
+         &   MEMIS_CHAN_ICE(ISENSOR,1:MSENSOR_CHANCOUNT(ISENSOR))
       ENDIF
     ENDDO
     WRITE(NULOUT,*) '=============================================================================='

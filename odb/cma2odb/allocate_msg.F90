@@ -17,9 +17,7 @@ INTEGER(KIND=JPIM)      , intent(in) :: its_size
 INTEGER(KIND=JPIM)      , intent(in) :: its_shape(:)
 
 ! === END OF INTERFACE BLOCK ===
-INTERFACE
 #include "memory_usage.h"
-END INTERFACE
 
 character(len=1 + size(its_shape) * (12 + 3)) s
 INTEGER(KIND=JPIM) :: n, j, lt, k

@@ -6,9 +6,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE odbutil, only : ODB_getnames
 implicit none
-INTERFACE
 #include "abortdb.h"
-END INTERFACE
 INTEGER(KIND=JPIM)    , intent(in)    :: khandle
 character(len=*), intent(in) :: cdview
 INTEGER(KIND=JPIM)    , intent(out)   :: kintcol

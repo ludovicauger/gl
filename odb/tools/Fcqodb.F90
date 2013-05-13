@@ -20,12 +20,10 @@ USE FCQODB_MODULE
 USE YOMDB
 
 implicit none
-INTERFACE
 #include "opendb.h"
 #include "getatdb.h"
 #include "putatdb.h"
 #include "closedb.h"
-END INTERFACE
 
 ! definitions odb
 character(len=4) :: nombase = '    '

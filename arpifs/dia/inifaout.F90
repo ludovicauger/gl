@@ -76,11 +76,7 @@ LOGICAL :: LLISWRPROC   ! Proc will write data
 REAL(KIND=JPRB) :: ZEPS, ZFTIME, ZMTIME, ZGEMU(NDGSAG:NDGENG)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
-INTERFACE
 #include "chien.h"
-END INTERFACE
 
 #include "cchien.intfb.h"
 #include "inifaoutinfo.intfb.h"

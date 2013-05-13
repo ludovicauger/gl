@@ -30,7 +30,7 @@ integer, allocatable :: cbins(:)
 real, allocatable :: scat_bin_local(:,:)
 
 iins=sta(idx)%instrum(1) ! instrument type
-if  (iins==78411) then
+if  (iins==78411 .or. iins==120010000) then
   llairs=.true.
   iairsarraysize=size(mairsindex)
 else

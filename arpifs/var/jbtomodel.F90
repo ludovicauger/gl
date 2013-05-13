@@ -67,9 +67,7 @@ INTEGER(KIND=JPIM) :: JFIELD, IPT, IPTJB, J
 INTEGER(KIND=JPIM) :: JKGLO, IBL, IST, IEND, JROF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "dir_trans.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "etransinv_jbtomodel.intfb.h"

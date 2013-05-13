@@ -60,9 +60,7 @@ INTEGER(KIND=JPIM) :: IBUFLEN, IEXPECT, IFRSTLEV, ILASTLEV,&
  & ILEVELS, ILRECV, IRECV, IRECVSET, &
  & ISEND, ISENDSIZE, JROCB,ISENDSET  
 
-INTERFACE
 #include "user_clock.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "set2pe.intfb.h"

@@ -163,9 +163,7 @@ TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST
 
 #include "fcttim.func.h"
 
-INTERFACE
 #include "trans_inq.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "fpspnorm.intfb.h"

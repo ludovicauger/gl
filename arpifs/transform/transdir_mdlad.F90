@@ -64,9 +64,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM) :: JKGLO, JLEV, IBL, JROF, ICEND
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "dir_transad.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 

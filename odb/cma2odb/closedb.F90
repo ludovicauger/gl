@@ -9,10 +9,8 @@ USE odb_module
 USE yomlun, only : NULOUT
 USE context, only : mctx_debug_proc
 implicit none
-INTERFACE
 #include "getactivedb.h"
 #include "update_desc.h"
-END INTERFACE
 logical         , intent(in)    :: ldsave
 INTEGER(KIND=JPIM) :: j, iret, ihandle
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

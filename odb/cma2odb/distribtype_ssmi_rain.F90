@@ -10,11 +10,9 @@ USE YOMDB
 use odb_module
 
 implicit none
-INTERFACE
 #include "getdb.h"
 #include "abortdb.h"
 #include "putdb.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM), intent(in) :: klog_io, khandle
 INTEGER(KIND=JPIM), intent(in) :: kpools, kmypools(kpools)

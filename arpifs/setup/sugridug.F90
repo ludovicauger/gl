@@ -86,11 +86,9 @@ TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE 
 
 
-INTERFACE
 #include "dist_grid.h"
 #include "gath_grid.h"
 #include "gpnorm_trans.h"
-END INTERFACE
 
 
 #include "gpnorm3.intfb.h"

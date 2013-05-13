@@ -24,10 +24,8 @@ INTEGER(KIND=JPIM) :: IBODY, INFO(1), INLV, IRET, JO, JW
 REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "openmp_obs.h"
 

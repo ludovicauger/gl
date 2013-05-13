@@ -33,7 +33,6 @@ USE YOMLUN,   ONLY : NULOUT
 USE YOM_YGFL, ONLY : YGFL,YGFLC
 USE SURFACE_FIELDS_MIX, ONLY : NSTRAJGRIB
 USE YOMGRIB,  ONLY : NGRBLNSP  
-USE GRIB_HEADER_MIX
 USE IOSTREAM_MIX, ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST,  &
  & CLOSE_IOSTREAM, TYPE_IOSTREAM , TYPE_IOREQUEST, IO_INQUIRE, &
  & CLOSE_IOREQUEST
@@ -232,7 +231,6 @@ IF (LTRAJHR) THEN
 
     !   Headers for grid point fields
     !   ----------------------------
-    !   It would be better to use INQGRIB... YT
     CL_CFILE='lowres_gg'
     CALL SETUP_IOSTREAM(YL_IOSTREAM,'CIO',TRIM(CL_CFILE),CDMODE='r',KIOPROCS=(/-1/))
     CALL SETUP_IOREQUEST(YL_IOREQUEST,'GRIDPOINT_FIELDS',LDGRIB=.TRUE.,&
@@ -240,7 +238,6 @@ IF (LTRAJHR) THEN
     CALL IO_INQUIRE(YL_IOSTREAM,YL_IOREQUEST,KGRIB_HANDLE=mtraj_grib)
     CALL CLOSE_IOREQUEST(YL_IOREQUEST)
     CALL CLOSE_IOSTREAM(YL_IOSTREAM)
-!    CALL init_grib_header(CL_CFILE,.true.,traj_grib)
 
     ALLOCATE(mtype_surf_traj(NGP5))
     mtype_surf_traj(:) = NSTRAJGRIB(1:NGP5)
@@ -257,7 +254,6 @@ IF (LTRAJHR) THEN
       CALL IO_INQUIRE(YL_IOSTREAM,YL_IOREQUEST,KGRIB_HANDLE=main_grib)
       CALL CLOSE_IOREQUEST(YL_IOREQUEST)
       CALL CLOSE_IOSTREAM(YL_IOSTREAM)
-!      CALL init_grib_header(CL_CFILE,.true.,main_grib)
     ENDIF
 
     !==================================================================
@@ -284,7 +280,6 @@ IF (LTRAJHR) THEN
         CALL IO_INQUIRE(YL_IOSTREAM,YL_IOREQUEST,KGRIB_HANDLE=mbackgr_grib(jupdate))
         CALL CLOSE_IOREQUEST(YL_IOREQUEST)
         CALL CLOSE_IOSTREAM(YL_IOSTREAM)
-!        CALL init_grib_header(clupd_file,.true.,backgr_grib(jupdate))
       enddo
     ENDIF
     !==================================================================

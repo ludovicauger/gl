@@ -113,9 +113,7 @@ LOGICAL :: LLCOSP, LLIMST, LLIMP, LLKEEP, LLSST, LLOPN, LLPOLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "chien.h"
-END INTERFACE
 
 #include "chk923.intfb.h"
 #include "geo923.intfb.h"

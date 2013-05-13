@@ -96,9 +96,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "trans_inq.h"
-END INTERFACE
 
 #include "fpspnorm.intfb.h"
 #include "prepfdb.intfb.h"
@@ -288,7 +286,7 @@ IF (LLDYN.AND.(NFP3DFV+NFP2DF) > 0) THEN
         IST=1
         IEND=MIN(NFPROMA,NFPRGPL-JKGLO+1)
         DO J=IST,IEND
-          ZREAL(J,IFF) = HFPBUF(J,IFLDPTU(JF),II)
+          ZREAL(J+JKGLO-1,JF) = HFPBUF(J,IFLDPTU(JF),II)
         ENDDO
       ENDDO
     ENDIF

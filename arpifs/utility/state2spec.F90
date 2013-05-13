@@ -30,9 +30,7 @@ TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
 INTEGER(KIND=JPIM) :: JF, JGFL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "dir_trans.h"
-END INTERFACE
 #include "abor1.intfb.h"
 
 !-----------------------------------------------------------------------

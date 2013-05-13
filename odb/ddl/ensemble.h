@@ -5,9 +5,10 @@
 // actually be filled !!
 
 CREATE TABLE ensemble AS (
- nensemble                pk1int,   // Number of members active (<=$NMXENKF or <=$NMXENDA
- enkf[1:$NMXENKF]         @LINK,
- enda[1:$NMXENDA]         @LINK,       // one table for each member
+ nensemble                            pk1int,   // Number of members active (<=$NMXENKF or <=$NMXENDA
+ enkf[1:$NMXENKF]                      @LINK,
+ enda[1:$NMXENDA]                      @LINK,       // one table for each member
+ surfbody_feedback[1:$NMXENDA]         @LINK,       // one table for each member
 );
 
 CREATE TABLE enkf[1:$NMXENKF] AS (
@@ -37,5 +38,15 @@ CREATE TABLE enda[1:$NMXENDA] AS (
   obs_error             pk9real,                     // Prescribed observation error
   fg_error              pk9real,                     // FIRST GUESS ERROR
   skintemp[$NMXUPD]     pk9real,                     // SKIN TEMPERATURE, per NRESUPD
+);
+
+CREATE TABLE surfbody_feedback[1:$NMXENDA] AS (
+  datum_status          TYPEOF(report_status@hdr),   // New feature; equivalent to old def : "status STATUS_t"
+  datum_sfc_event       datum_sfc_event_t,           // OBSERVATION EVENTS FOR SURFACE ANALYSIS 
+  an_depar              pk9real,                     // OBSERVED MINUS ANALYSED VALUE
+  fg_depar              pk9real,                     // OBSERVED MINUS FIRST GUESS VALUE
+  snow_depth            pk9real,                     // model first-guess snow depth (m)
+  snow_density          pk9real,                     // model first-guess snow density 
+  lsm                   pk9real,                     // model land-sea mask
 );
 

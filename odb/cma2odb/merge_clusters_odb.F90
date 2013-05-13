@@ -23,9 +23,7 @@ INTEGER(KIND=JPIM), intent(inout)    :: nobs(np)
 
 
 ! === END OF INTERFACE BLOCK ===
-INTERFACE
 #include "print_obs_odb.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM) :: tolerance
 INTEGER(KIND=JPIM) :: i, k, k1, k2, refval, nobs_moved

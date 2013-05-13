@@ -4,10 +4,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE yomdb
 USE odb_module
 implicit none
-INTERFACE
 #include "getactivedb.h"
 #include "update_desc.h"
-END INTERFACE
 INTEGER(KIND=JPIM), intent(in) :: kpoolno
 character(len=*), intent(inout) :: cdname
 logical, intent(in) :: LLsave

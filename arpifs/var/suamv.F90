@@ -131,11 +131,9 @@ NAMELIST  /amv_pcor_in/  isat_id, icomp_method_number, ipreds,&
  & clpred_names, zsat_lon, clobs_oper, zsigma, lasym_fgcheck,llow_spd_check,zrejmod_factor,&
  & zoerr_factor  
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "amv_read_oberror.intfb.h"

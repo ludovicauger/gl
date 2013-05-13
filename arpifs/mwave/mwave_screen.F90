@@ -21,6 +21,7 @@ subroutine mwave_screen (kobs, klev, kmaxchannels, &   ! in    : dimensions
 !                               is possible; reject obs if important channels are missing.
 !     16-Dec-2009     F. Karbou Surface emissivity estimation
 !     21-Sep-2010     A. Geer   All-sky AMSU-A
+!     01-Feb-2013     F. Baordo Passive ssmis obs over land + emissivity estimation implemented within rttov_scatt
 
 !**** MODULES      
 
@@ -30,13 +31,13 @@ use yomhook , only: lhook, dr_hook
 
 !* IFS
 use yommwave, only: mwave_id, rlimit_lat, mwave_phys_type, mwave_rad_type, &
- & ldmwave_sens, n_satsens, mwave_missing, &
- & mwave_obs_tb,  mwave_negative_q, mwave_tsfc, mwave_land, &
+ & ldmwave_sens, mwave_missing, &
+ & mwave_obs_tb,  mwave_negative_q, mwave_tsfc, mwave_land, mwave_ocean, mwave_coast, &
  & mwave_ifs_sea_ice, mwave_obs_sea_ice, mwave_latitude, mwave_active, &
  & mwave_ok, mwave_ok_a1, &
  & mwave_missing_tb, ldmwave_land, &
  & mwave_chan_imager, mwave_chan_trop   
-use parmwave, only: rmwave_no_emis
+use parmwave, only: rmwave_no_emis, rmostly_land
 use yomsats,  only: msensor_amsua
 use yomancs,  only: rmdi, radians, rdegrees
 
@@ -90,7 +91,7 @@ do i = 1, kobs
 
   jsat = yd_mwave_rad (i) % isat 
 
-  ! set for active observations
+  !* set for active observations
   yd_mwave_rad (i) % screen(1:mwave_id(jsat) % nchannels) = ibset(0,mwave_active) 
 
   !* TB limits
@@ -128,12 +129,30 @@ do i = 1, kobs
   if (any (yd_mwave_phys (i) % q (1:klev) < 0.0_JPRB)) &
    & yd_mwave_rad  (i) % screen(:) = ibset (yd_mwave_rad (i) % screen(:), mwave_negative_q)
 
-  if (.not. ldmwave_land) then
+  ! Classify surface type 
+  if ( (ldmwave_land) .and. (mwave_id(jsat) % land_passive) ) then
+
+    ! Obs is considered over land if lsm > rmostly_land
+    if ( (yd_mwave_phys (i) % lsm /= 0.0_JPRB) .and. (yd_mwave_phys (i) % lsm <= rmostly_land) ) then
+      yd_mwave_rad (i) % screen(:) = ibset (yd_mwave_rad (i) % screen(:), mwave_coast)
+    elseif (yd_mwave_phys (i) % lsm > rmostly_land) then
+      yd_mwave_rad (i) % screen(:) = ibset (yd_mwave_rad (i) % screen(:), mwave_land)   
+    else 
+      yd_mwave_rad (i) % screen(:) = ibset (yd_mwave_rad (i) % screen(:), mwave_ocean)
+    endif
+
+  else
+
+    ! mwave_coast here signifies coast OR land; both are unwanted
     if (yd_mwave_phys (i) % lsm /=  0.0_JPRB) &
-     & yd_mwave_rad (i) % screen(:) = ibset (yd_mwave_rad (i) % screen(:), mwave_land)
+      &  yd_mwave_rad (i) % screen(:) = ibset (yd_mwave_rad (i) % screen(:), mwave_coast)
+
   endif
 
   do ichan = 1, mwave_id(jsat) % nchannels
+  
+   if ( .not. btest(yd_mwave_rad (i) % screen(1), mwave_land) ) then
+
     if ( mwave_id(jsat) % chantype(ichan) == mwave_chan_imager ) then
 
       ! Sea temperature and latitude checks (but not for sounding channels)
@@ -143,6 +162,7 @@ do i = 1, kobs
         & yd_mwave_rad (i) % screen(ichan) = ibset (yd_mwave_rad (i) % screen(ichan), mwave_latitude)
 
     endif
+
     if ( mwave_id(jsat) % chantype(ichan) <= mwave_chan_trop ) then
 
       ! Sea ice check (but not for sounding channels in lower strat and upwards)
@@ -150,16 +170,17 @@ do i = 1, kobs
         & yd_mwave_rad (i) % screen(ichan) = ibset (yd_mwave_rad (i) % screen(ichan), mwave_ifs_sea_ice)
 
     endif
-  enddo
-enddo  ! i-loop
 
-! (2) Emissivity computation
+   endif 
 
-if (ldmwave_land) then
+  enddo 
 
- !* calculate the surface emissivity
+enddo  ! OBS
+
+! (2) Land emissivity computation according to instrument type set in mwave_setup
+if ( ldmwave_land .and. (mwave_id(jsat) % land_passive) ) then
+  !* calculate the surface emissivity
   call mwave_emis (kobs, klev, kmaxchannels, yd_mwave_phys, yd_mwave_rad)
-
 endif
 
 do i = 1, kobs
@@ -193,30 +214,30 @@ do i = 1, kobs
 
     if (z_ice > 0.5_JPRB) then
       ! Use Grody sea-ice / snow surface emissivity estimate
-      yd_mwave_rad (i) % pers1 (1)    = ze_ret(1)
-      yd_mwave_rad (i) % pers1 (2)    = ze_ret(2)
-      yd_mwave_rad (i) % pers1 (3:14) = ze_ret(3)
-      yd_mwave_rad (i) % pers1 (15)   = ze_ret(4)
+      yd_mwave_rad (i) % emis_rtin (1)    = ze_ret(1)
+      yd_mwave_rad (i) % emis_rtin (2)    = ze_ret(2)
+      yd_mwave_rad (i) % emis_rtin (3:14) = ze_ret(3)
+      yd_mwave_rad (i) % emis_rtin (15)   = ze_ret(4)
     else
       ! "Open ocean" - force RTTOV to compute sea surface emissivity   
       ! AJGDB for consistency with clear-sky behaviour, but should actually deal with fractional ice...   
-      yd_mwave_rad (i) % pers1 (:) = rmwave_no_emis
+      yd_mwave_rad (i) % emis_rtin (:) = rmwave_no_emis
     endif
 
   elseif( btest(yd_mwave_rad (i) % screen(1),  mwave_ifs_sea_ice) ) then 
 
     if (yd_mwave_phys (i) % sim > 0.5_JPRB) then 
       ! Use a default sea ice emissivity
-      yd_mwave_rad (i) % pers1 (:)   = 0.97_JPRB
+      yd_mwave_rad (i) % emis_rtin (:)   = 0.97_JPRB
     else
       ! "Open ocean" - force RTTOV to compute sea surface emissivity   
-      yd_mwave_rad (i) % pers1 (:) = rmwave_no_emis
+      yd_mwave_rad (i) % emis_rtin (:) = rmwave_no_emis
     endif
 
   elseif ( .not. btest(yd_mwave_rad (i) % screen(1), mwave_land) ) then
 
     ! Open ocean - force RTTOV to compute surface emissivity      
-    yd_mwave_rad (i) % pers1 (:) = rmwave_no_emis
+    yd_mwave_rad (i) % emis_rtin (:) = rmwave_no_emis
 
   endif
 enddo
@@ -262,7 +283,7 @@ if (ldmwave_sens) then
     yl_mwave_rad (i) % ad (mwave_id(jsat) % nchan_sens) = 1.0_JPRB      
     yl_mwave_rad (i) % grad_norm (:)    = 0.0_JPRB    
     yl_mwave_rad (i) % screen(:)        = yd_mwave_rad (i) % screen(:)
-    yl_mwave_rad (i) % pers1(:)         = yd_mwave_rad (i) % pers1(:)
+    yl_mwave_rad (i) % emis_rtin(:)     = yd_mwave_rad (i) % emis_rtin(:)
     yl_mwave_rad (i) % zenith           = yd_mwave_rad (i) % zenith
 
     !* Initialization      

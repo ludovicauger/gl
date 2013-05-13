@@ -305,11 +305,9 @@ INTEGER(KIND=JPIM) :: IAUX
 
 !   -------------------------------------------------------------------
 
-INTERFACE
 #include "dir_trans.h"
 #include "inv_trans.h"
 #include "surf_inq.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "laiddiobs.intfb.h"

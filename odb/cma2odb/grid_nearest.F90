@@ -51,10 +51,8 @@ SUBROUTINE GRID_NEAREST( LDtransform)
   
   LOGICAL,INTENT(IN)              :: LDtransform
   
-  INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-  END INTERFACE
   
   REAL(KIND=JPRB),    PARAMETER   :: ZMAX_DIST = 9999999.0_JPRB
   

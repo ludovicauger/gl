@@ -71,9 +71,7 @@ INTEGER(KIND=JPIM) :: INUMLF(NPRTRV),IVSETUV(KFIELD)
 INTEGER(KIND=JPIM) :: JROCB,JLEV,JSP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "dir_trans.h"
-END INTERFACE
 
 !     ------------------------------------------------------------------
 

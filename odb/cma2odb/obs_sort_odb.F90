@@ -28,13 +28,11 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM), intent(in)    :: log_io, knumtsl
 
 ! === END OF INTERFACE BLOCK ===
-INTERFACE
 #include "print_obs_odb.h"
 #include "globe_split_odb.h"
 #include "print_split_odb.h"
 #include "ref_time.h"
 #include "check_duplicates_odb.h"
-END INTERFACE
 
 INTERFACE COLLECT
 #include "int_collect.h"

@@ -96,9 +96,7 @@ LOGICAL :: LLFICP, LLNOTF, LLKEEP, LLEXIST, LLCOSP
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "chien.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "cchien.intfb.h"

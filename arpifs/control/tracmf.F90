@@ -98,10 +98,8 @@ REAL(KIND=JPRB)    :: ZPRE1DT(NPROMA,2,NGPBLKS), ZPRENORMS(3,2), ZPSCOR
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-  INTERFACE
 #include "dist_grid.h"
 #include "gath_grid.h"
-  END INTERFACE
 
 #include "gpnorm1.intfb.h"
 #include "gppwc.intfb.h"

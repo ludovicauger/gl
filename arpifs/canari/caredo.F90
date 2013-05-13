@@ -70,10 +70,8 @@ INTEGER(KIND=JPIM) :: I_MKEY(2)
 REAL(KIND=JPRB) :: Z_ST, Z_ST_JOBS, ZOBLAT, ZOBLON, ZRFLAT, ZRFLON, ZS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZINFO(1)
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "reftim.intfb.h"

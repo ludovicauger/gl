@@ -119,6 +119,7 @@ SUBROUTINE SUDYN(KULOUT)
 !   K. Yessad (Nov 2011): various contributions, code reordering, printings reordering.
 !   M. Fisher   7-March-2012 Move SIBI out of Jb (to allow late Jb setup)
 !   K. Yessad (Jul 2012): calls to SUSTA and SUSTADLR moved in SU0YOMB.
+!   F. Vana    15-March-2013: Revisited diffusion setup for LECMWF=T
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -167,7 +168,6 @@ USE YOMCST   , ONLY : RD
 USE YOMJBSIBI_MOD, ONLY : SIBI
 USE YOMPPC   , ONLY : LMOVPH
 USE YOMWM    , ONLY : FTHSOR
-USE YOEPHY   , ONLY : NEPHYS_PCFULL
 USE YOMSLPHY , ONLY : LSLPHY
 USE YOMMASS  , ONLY : LMASDRY, LMASCOR, GMASSI
 USE YOMINI   , ONLY : LDFI
@@ -462,10 +462,9 @@ ZSLHDP1 = 1.7_JPRB
 ZSLHDP3 = 0.6_JPRB
 SLHDD00 = 0.000065_JPRB
 
-!*       1.04c Reset some horizontal diffusion coefficients for ECMWF
-!              applications (remark: .NOT.LNEWHD is obsolescent and
-!              all applications must switch on LNEWHD=T as soon as possible).
-
+!*       1.04c Set default horizontal diffusion coefficients for ECMWF
+!              (If LNEWHD=T is set by namelist, the setup will be
+!               relaunched second time. At this level LNEWHD is always F.)
 IF (LECMWF.AND.(.NOT.LNEWHD)) CALL SUHDIR
 
 !*       1.04d Diffusion: YOMDYNDIFF quantities
@@ -879,7 +878,10 @@ IF (LRDISPE_EC .AND. LELAM) THEN
 ENDIF
 
 ! * HDIR[X], HRDIR[X], HDSR[X], HRDSR[X].
-IF ((LECMWF .AND. LNEWHD) .OR. (.NOT. LECMWF)) THEN
+! Check for MF setup 
+! (It will always complain for LECMWF=true, as there
+!  the diffusion is initialized in the old style: LNEWHD=F.)
+IF (.NOT. LECMWF) THEN
   IF((HDIRVOR /= ZNOTUSED).OR.(HDIRDIV /= ZNOTUSED) .OR. &
    & (HDIRT   /= ZNOTUSED).OR.(HDIRQ   /= ZNOTUSED) .OR. &
    & (HDIRO3  /= ZNOTUSED).OR.(HDIRSP  /= ZNOTUSED) .OR. &
@@ -890,8 +892,15 @@ IF ((LECMWF .AND. LNEWHD) .OR. (.NOT. LECMWF)) THEN
      & 'Please remove them from your namelist and use new set-up.'
     CALL ABOR1('SUDYN: ABOR1 CALLED')
   ENDIF
+ENDIF
+
+! Setup for the 'modern style' diffusion
+! (i.e. in case of ECMWF the setup is launched second time with the correct settings)
+IF ((LECMWF .AND. LNEWHD) .OR. (.NOT. LECMWF)) THEN
   CALL SUHDIR
 ELSE
+  ! Here we do some minimal promotion of the old setup to be a way
+  ! compatible with the new one.
   IF(HDIRVOR /= 0._JPRB) THEN
     HRDIRVOR = 1._JPRB/HDIRVOR
   ELSE
@@ -932,7 +941,7 @@ ELSE
   ELSE
     HRDIRPD  = 0._JPRB
   ENDIF
-  ! for the time being, no SLHD in this case
+  ! Supporting diffusion is driven fully by HDIR[x] coef. in the IFS
   HDSRDIV=0._JPRB
   HDSRVOR=0._JPRB
   HDSRVD =0._JPRB
@@ -1000,17 +1009,13 @@ IF (LSLHD.AND.(.NOT.LSLAG)) THEN
   CALL ABOR1(' SUDYN: ABOR1 CALLED')
 ENDIF
 
-! Use unavailable option LSLHD=T for ECMWF options for hor. diffusion?
-IF (LSLHD.AND.(LECMWF.AND.(.NOT. LNEWHD))) THEN
-  WRITE(KULOUT,*) ' SUDYN: SLHD can be currently used for modern HD setup only!'
-  CALL ABOR1(' SUDYN: ABOR1 CALLED')
-ENDIF
-
-! Use SLHD in global model?
-IF (LSLHD.AND.(.NOT.LELAM)) THEN
+! Use SLHD in Arpege?
+IF (LSLHD.AND.(.NOT.(LELAM.OR.LECMWF))) THEN
   WRITE(KULOUT,*) ' SUDYN: Warning!'
-  WRITE(KULOUT,*) '   The setup of SLHD has not yet completely been'
-  WRITE(KULOUT,*) '   updated for spherical geometry.'
+  WRITE(KULOUT,*) '   The setup of SLHD was never adapted to suite the setup of stretched'
+  WRITE(KULOUT,*) '   geometry. If you like to explore this option, comment out this security'
+  WRITE(KULOUT,*) '   and do not complain about the results.'
+  CALL ABOR1(' SUDYN: ABOR1 CALLED')
 ENDIF
 
 ! Use nonzero SLHDKMIN outside of SLHD scheme?
@@ -1021,8 +1026,9 @@ IF ((.NOT.LSLHD).AND.(SLHDKMIN /= 0)) THEN
 ENDIF
 
 ! Use SLHD with SLHDKMIN > SLHDKMAX?
-IF (LSLHD.AND.(SLHDKMIN > SLHDKMAX)) THEN
-  WRITE(KULOUT,*) ' SUDYN: SLHDKMIN must not be greater than SLHDKMAX!'
+!  This security should be moved after all GFL setup is completed...
+IF ((LSLHD.AND.(.NOT.LSLHD_STATIC)).AND.(SLHDKMIN > SLHDKMAX)) THEN
+  WRITE(KULOUT,*) ' SUDYN: SLHDKMIN must not be greater than SLHDKMAX in diffusion mode!'
   CALL ABOR1(' SUDYN: ABOR1 CALLED')
 ENDIF
 
@@ -1564,9 +1570,6 @@ WRITE(UNIT=KULOUT,FMT='('' LIMPF = '',L2)') LIMPF
 
 WRITE(KULOUT,*) '* SUDYN: ICI (PC) scheme.'
 WRITE(UNIT=KULOUT,FMT='('' NSITER = '',I2)') NSITER
-IF (NSTOP > 0.OR.LDFI) THEN
-  WRITE(UNIT=KULOUT,FMT='('' NEPHYS_PCFULL = '',I3)') NEPHYS_PCFULL
-ENDIF
 
 WRITE(KULOUT,*) '* SUDYN: Semi-Lagrangian scheme.'
 WRITE(UNIT=KULOUT,FMT='('' NITMP= '',I2)') NITMP

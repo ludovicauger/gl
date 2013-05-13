@@ -94,10 +94,8 @@ USE SURFACE_FIELDS_MIX, ONLY : YSP_SBD
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
-INTERFACE
 #include "susurf.h"
 #include "surf_inq.h"
-END INTERFACE
 
 #include "gppre.intfb.h"
 #include "sucld.intfb.h"

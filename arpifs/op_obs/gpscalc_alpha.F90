@@ -1,4 +1,4 @@
-SUBROUTINE gpscalc_alpha(K_NOBS,K_NLEV,P_A,P_REFRAC,P_NR,P_Z,P_ALPHA,P_N, &
+SUBROUTINE gpscalc_alpha(K_NOBS,K_NLEV,P_ROC,P_A,P_REFRAC,P_NR,P_Z,P_TEMP,P_ALPHA,P_N, &
                        & P_DNDZ,P_D2NDZ2,K_LEVM,LD_QC1,LD_QC2,P_PWT)
            
 !**** *gpscalc_alpha* - part of the GPSRO observation operator.
@@ -25,6 +25,7 @@ SUBROUTINE gpscalc_alpha(K_NOBS,K_NLEV,P_A,P_REFRAC,P_NR,P_Z,P_ALPHA,P_N, &
 !           P_RERAC  =  refractivity on the full model levels
 !           P_NR     =  refractive index*radius on the full model levels
 !           P_Z      =  geometric heights of the full model levels
+!           P_TEMP   =  Temp. on model levels.
 !           P_ALPHA  =  bending angles at impact parameter P_A
 !           P_N      =  refractivity at impact parameter P_A
 !           P_DNDZ   =  refrac. vertical gradient at impact parameter P_A
@@ -55,6 +56,7 @@ SUBROUTINE gpscalc_alpha(K_NOBS,K_NLEV,P_A,P_REFRAC,P_NR,P_Z,P_ALPHA,P_N, &
 !     Paul Poli       2006/11/09 : Added output of P_D2NDZ2,LD_QC1,LD_QC2
 !     Sean Healy      2010/03/26 : Introduced maximum refractivity gradient 
 !     Sean Healy      2010/11/26 : store P_PWT for estimating pressure at ob
+!     Sean Healy      2013/02/08 : Changes to integral for linear temp. gradient
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -62,6 +64,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMANCS  , ONLY : RMDI 
 USE YOMCST   , ONLY : RPI
+USE YOMLIMB  , ONLY : RINT_HEIGHT
+
 
 IMPLICIT NONE
 
@@ -69,10 +73,12 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_NOBS! size of ob. vector 
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_NLEV! no. of refractivity levels 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_ROC
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_A(K_NOBS) ! impact parameter
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_REFRAC(K_NLEV) ! refractivity values on levels
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_NR(K_NLEV) ! index * radius product
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_Z(K_NLEV)  ! geometric height
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TEMP(K_NLEV)  ! Temperature
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_ALPHA(K_NOBS) ! bending angle 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_N(K_NOBS) ! refractivity
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_DNDZ(K_NOBS) ! refrac. vertical gradient
@@ -85,19 +91,32 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_PWT(K_NOBS) !
 
 INTEGER(KIND=JPIM) :: i,I_N,ibot,jbot,I_KBOT                ! counters
 REAL(KIND=JPRB) :: Z_KVAL(K_NLEV-1)                         ! decay rates
+REAL(KIND=JPRB) :: Z_NR_MID(K_NLEV)
+REAL(KIND=JPRB) :: Z_TEMP_MID(K_NLEV)
+REAL(KIND=JPRB) :: Z_BETA(K_NLEV)
+REAL(KIND=JPRB) :: Z_DVAL(K_NLEV)                           !  
 REAL(KIND=JPRB) :: Z_LVAL(K_NLEV)                           ! dn/dz value
 REAL(KIND=JPRB) :: Z_MVAL(K_NLEV-1)                         ! d2n/dz2 value
-REAL(KIND=JPRB) :: Z_ROOT_2PIA                              ! sqrt(2*pi*a)
+REAL(KIND=JPRB) :: Z_ROOT_2A, Z_ROOT_PI                     ! sqrt(2*a), sqrt(pi)
 REAL(KIND=JPRB) :: Z_REF_LOW                                ! lower refractivity value
 REAL(KIND=JPRB) :: Z_INDREF_LOW                             ! lower refractive index value
 REAL(KIND=JPRB) :: Z_NR_LOW                                 ! lower nr value
-REAL(KIND=JPRB) :: Z_TUP,Z_TLOW                             ! limits used in erf
-REAL(KIND=JPRB) :: Z_DIFF_ERF                               ! difference in erf values
+REAL(KIND=JPRB) :: Z_TUP,Z_TLOW
+REAL(KIND=JPRB) :: ZDN_DX                                   ! used when gradient +ve
 REAL(KIND=JPRB) :: Z_DALPHA                                 ! change in bending angle
 REAL(KIND=JPRB) :: ZERF_UP,ZERF_LOW,ZT                      ! new variables to remove eff func.call
+REAL(KIND=JPRB) :: ZINT_UP,ZINT_LOW, ZDIFF_INT              ! 
+REAL(KIND=JPRB) :: ZP1, ZP2, ZP3
+REAL(KIND=JPRB) :: ZED(K_NLEV)                              ! impact height
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('GPSCALC_ALPHA',0,ZHOOK_HANDLE)
+
+! set impact heights
+
+ZED(:) = P_NR(:) - P_ROC
+
+
 jbot = 1
 
 DO
@@ -107,6 +126,7 @@ DO
   jbot = jbot + 1
 
 ENDDO
+
 
 ! cannot integrate through super refracting layer
 
@@ -136,6 +156,18 @@ DO i=jbot,K_NLEV-1
  
   Z_LVAL(i) = (P_REFRAC(i+1)-P_REFRAC(i)) / &
    & MAX(1.0_JPRB,(P_Z(i+1)-P_Z(i)))
+ 
+ 
+ ! for extra refractivity terms 
+   
+  Z_NR_MID(i)   = 0.5_JPRB*(P_NR(i) + P_NR(i+1))
+
+  Z_TEMP_MID(i) = 0.5_JPRB*(P_TEMP(i) + P_TEMP(i+1))
+
+  Z_BETA(i)     = (P_TEMP(i+1) - P_TEMP(i))/ &
+  &MAX(1.0_JPRB,((P_NR(i+1) - P_NR(i))))
+
+  Z_DVAL(i) = (P_NR(i) -Z_NR_MID(i))**2   
    
 ENDDO
 
@@ -161,12 +193,13 @@ K_LEVM(:)  = 0
 LD_QC1(:)  = .TRUE.
 LD_QC2(:)  = .TRUE.
 P_PWT(:)   = RMDI   ! 
+Z_ROOT_PI  = SQRT(RPI)
 
 DO I_N=1,K_NOBS
 
   IF (P_A(I_N) < P_NR(jbot) .OR. P_A(I_N) > P_NR(K_NLEV) .OR. P_A(I_N) == RMDI) CYCLE  
 
-  Z_ROOT_2PIA = SQRT(2.0_JPRB*RPI*P_A(I_N))
+  Z_ROOT_2A = SQRT(2.0_JPRB*P_A(I_N))
 
   ibot = jbot
 
@@ -208,71 +241,156 @@ DO I_N=1,K_NOBS
                  & (Z_LVAL(ibot)/=RMDI).AND. &
                  & (Z_LVAL(i)/=0.)
       
-    ELSE 
-      
-      Z_REF_LOW = P_REFRAC(i) 
-      Z_NR_LOW  = P_NR(i) 
-     
-    ENDIF
+    ENDIF 
 
+! now used for all levels
+      
+    Z_REF_LOW = P_REFRAC(i) 
+    Z_NR_LOW  = P_NR(i) 
+     
 
     LD_QC1(I_N) = LD_QC1(I_N).AND.(Z_LVAL(i)>-50.E-3)
     LD_QC2(I_N) = LD_QC2(I_N).AND.(Z_MVAL(i)>=-100.E-6).AND. &
               &  (Z_MVAL(i)<=100.E-6)
-         
-    Z_TUP = SQRT(Z_KVAL(i)*(P_NR(i+1)-P_A(I_N)))
-          
-    Z_TLOW = 0.0_JPRB                         
+	      
+	      
+    IF ((P_REFRAC(i+1)-P_REFRAC(i)) > -1.0E-10_JPRB) THEN  
+!
+! Allow the refractivity to increase with height when calculating bending angle 
+! Occurs in ~ 8% of cases.
 
-    IF (i > ibot) Z_TLOW = SQRT(Z_KVAL(i)*(P_NR(i)  -P_A(I_N)))
+! Assume a constant gradient 
+    
+       ZDN_DX = (P_REFRAC(i+1)-P_REFRAC(i))/(P_NR(i+1)-P_NR(i))
+              
+       Z_TUP = SQRT( P_NR(i+1)-P_A(I_N))       
+      
+       Z_TLOW = 0.0_JPRB
+       
+       IF (i > ibot)  Z_TLOW = SQRT( P_NR(i)-P_A(I_N))
+      	      
+       Z_DALPHA  = - 2.0E-6_JPRB*SQRT(2.0_JPRB*P_A(I_N))* ZDN_DX*(Z_TUP-Z_TLOW)
+
+       P_ALPHA(I_N) = P_ALPHA(I_N) + Z_DALPHA
+		      
+    ELSE
+    
+! normal calculation
+	              
+       Z_TUP = SQRT(Z_KVAL(i)*(P_NR(i+1)-P_A(I_N)))
+          
+       Z_TLOW = 0.0_JPRB                         
+
+       IF (i > ibot) Z_TLOW = SQRT(Z_KVAL(i)*(P_NR(i)  -P_A(I_N)))
     
 ! re-written to remove error function calls. 
     
-    IF (i == ibot) THEN
+       IF (i == ibot) THEN
  
-       ZERF_LOW = 0.0_JPRB 
+          ZERF_LOW = 0.0_JPRB 
  
-       zt = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TUP)
+          zt = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TUP)
     
-       ZERF_UP= 1.0_JPRB-(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*EXP(-(Z_TUP*Z_TUP))
+          ZERF_UP= &
+        & 1.0_JPRB-(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*EXP(-(Z_TUP*Z_TUP))
     
 
  
-    ELSEIF (i > ibot .AND. i < K_NLEV-1) THEN
+       ELSEIF (i > ibot .AND. i < K_NLEV-1) THEN
     
     
 ! lower
 
-       zt = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TLOW) 
+          zt = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TLOW) 
     
-       ZERF_LOW = -(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*EXP(-(Z_TLOW*Z_TLOW)) 
+          ZERF_LOW = &
+        & 1.0_JPRB-(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*EXP(-(Z_TLOW*Z_TLOW)) 
 
 ! upper
 
-       zt = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TUP)
+          zt = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TUP)
     
-       ZERF_UP  = -(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*EXP(-(Z_TUP*Z_TUP))    
+          ZERF_UP  = &
+        & 1.0_JPRB-(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*EXP(-(Z_TUP*Z_TUP))    
         
-    ELSE
+       ELSE
 
 ! includes extrapolation
  
-       ZERF_UP = 0.0_JPRB 
+          ZERF_UP = 1.0_JPRB 
 
-       zt = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TLOW) 
+          zt = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TLOW) 
     
-       ZERF_LOW = -(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*EXP(-(Z_TLOW*Z_TLOW)) 
+          ZERF_LOW = &
+        & 1.0_JPRB-(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*EXP(-(Z_TLOW*Z_TLOW)) 
     
-    ENDIF     
+       ENDIF     
+
+! new terms. If Z_BETA = 0.0, this should produce old result. 
+    
+       ZP1 = Z_KVAL(i)
+       ZP2 = 0.0_JPRB
+       ZP3 = 0.0_JPRB
+
+       IF ( i < K_NLEV-1 .AND. ZED(i) > RINT_HEIGHT) THEN  ! no correction below 10 km
+
+! below the model top
+   
+    
+          ZP1 = Z_KVAL(i)*(1.0_JPRB + Z_BETA(i)/Z_TEMP_MID(i)* &
+      & (0.5_JPRB*Z_KVAL(i)*((P_A(I_N)-Z_NR_MID(i))**2 - Z_DVAL(i)) -(P_A(I_N)-Z_NR_MID(i))))
+	
+    
+          ZP2 = &
+        & Z_KVAL(i)*Z_BETA(i)/Z_TEMP_MID(i)*(Z_KVAL(i)*(P_A(I_N)-Z_NR_MID(i))-1.0_JPRB)
     
     
-    Z_DIFF_ERF = ZERF_UP - ZERF_LOW
+          ZP3 =  &
+        & 0.5_JPRB*Z_KVAL(i)**2*Z_BETA(i)/Z_TEMP_MID(i)
+       
+       ENDIF        
+        
+! upper limit of integral       
+ 
+ 
+       ZINT_UP = Z_ROOT_PI/SQRT(Z_KVAL(i))* &
+    & (ZP1 + 0.5_JPRB/Z_KVAL(i)*(ZP2+1.5_JPRB*ZP3/Z_KVAL(i)))*ZERF_UP
     
-    Z_DALPHA    =  &
-     & + 1.0E-6_JPRB * Z_ROOT_2PIA * SQRT(Z_KVAL(i))  &
-     & * Z_REF_LOW*EXP(Z_KVAL(i)*(Z_NR_LOW-P_A(I_N)))*Z_DIFF_ERF   
+    
+       ZINT_UP = ZINT_UP - EXP(-Z_KVAL(i)*(P_NR(i+1)-P_A(I_N)))* &
+    &         SQRT(P_NR(i+1)-P_A(I_N))/Z_KVAL(i)*(ZP2 + ZP3* ( &
+    &         (P_NR(i+1)-P_A(I_N))+1.5_JPRB/Z_KVAL(i)))
+    
+    
+! lower limit of integral
+     
+       ZINT_LOW = 0.0_JPRB 
+     
+       IF (i > ibot) THEN
+    
+          ZINT_LOW = Z_ROOT_PI/SQRT(Z_KVAL(i))* &
+    &    (ZP1 + 0.5_JPRB/Z_KVAL(i)*(ZP2+ 1.5_JPRB*ZP3/Z_KVAL(i)))*ZERF_LOW
+       
+    
+          ZINT_LOW = ZINT_LOW - EXP(-Z_KVAL(i)*(P_NR(i)-P_A(I_N)))* &
+    &         SQRT(P_NR(i)-P_A(I_N))/Z_KVAL(i)*(ZP2 + ZP3* ( &
+    &         (P_NR(i)-P_A(I_N))+1.5_JPRB/Z_KVAL(i)))
+            
+	    	  	    
+    
+       ENDIF
+    
+       ZDIFF_INT = ZINT_UP - ZINT_LOW
+    
+       Z_DALPHA    =  &
+     &   1.0E-6_JPRB * Z_ROOT_2A *  &
+     &   Z_REF_LOW*EXP(Z_KVAL(i)*(Z_NR_LOW-P_A(I_N)))*ZDIFF_INT   
       
-    P_ALPHA(I_N) = P_ALPHA(I_N) + Z_DALPHA
+! add to total.      
+      
+       P_ALPHA(I_N) = P_ALPHA(I_N) + Z_DALPHA
+      
+    ENDIF  
       
   ENDDO
   

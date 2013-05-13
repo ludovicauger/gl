@@ -99,9 +99,7 @@ NAMELIST / NAMICE / NMXOBSAT,NDAYDAT,NLIMDAT,QCSEU,LHIST,RIPORT,RIALPHA, &
 
 !-----------------------------------------------------------------------
 
-INTERFACE
 #include "chien.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "cchien.intfb.h"

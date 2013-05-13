@@ -9,11 +9,9 @@ USE PARCMA
 USE odbmp   , ONLY : ODBMP_myproc
 USE OML_MOD , ONLY : OML_MAX_THREADS
 IMPLICIT NONE
-INTERFACE
 #include "append_num.h"
 #include "cmdb_reg.h"
 #include "cmdb_vecreg.h"
-END INTERFACE
 INTEGER(KIND=JPIM), intent(in) :: KNMXUPD, KNMXENKF, KNMXENDA, KNMXFCDIAG
 INTEGER(KIND=JPIM),save :: IMXUPD_saved = 0
 INTEGER(KIND=JPIM),save :: IMXENKF_saved = 0
@@ -91,6 +89,7 @@ do it = 1, inumt
   CALL cmdb_REG('abnob@index', 'MDB_abnob_AT_index', MDB_ABNOB_AT_INDEX, it, rc)
   CALL cmdb_REG('albedo@modsurf', 'MDB_ALBEDO', MDB_ALBEDO, it, rc)
   CALL cmdb_REG('an_depar@body', 'MDBOMN', MDBOMN, it, rc)
+  CALL cmdb_REG('an_depar@surfbody_feedback', 'MDBOMN', MDBOMN, it, rc)
   CALL cmdb_REG('actual_depar@body', 'MDB_ACTUAL_DEPAR', MDB_ACTUAL_DEPAR, it, rc)
   CALL cmdb_REG('anaprop@radar_body', 'MDB_anaprop_AT_radar_body', MDB_ANAPROP_AT_RADAR_BODY, it, rc)
   CALL cmdb_REG('andate@desc', 'MDB_andate_AT_desc', MDB_ANDATE_AT_DESC, it, rc)
@@ -121,6 +120,56 @@ do it = 1, inumt
   CALL cmdb_REG('avhrr_largest_cluster_ir@collocated_imager_information', &
        'MDB_avhrr_larg_cluster',&
        MDB_AVHRR_LARG_CLUSTER, it, rc)
+  CALL cmdb_REG('avhrr_cloud_flag@collocated_imager_information', &
+       'MDB_avhrr_cloud_flag', MDB_AVHRR_CLOUD_FLAG, it, rc)
+  CALL cmdb_REG('avhrr_fg_ir1@collocated_imager_information', &
+       'MDB_avhrr_fg_ir1', MDB_AVHRR_FG_IR1, it, rc)
+  CALL cmdb_REG('avhrr_fg_ir2@collocated_imager_information', &
+       'MDB_avhrr_fg_ir2', MDB_AVHRR_FG_IR2, it, rc)
+  CALL cmdb_REG('avhrr_frac_cl1@collocated_imager_information', &
+       'MDB_avhrr_frac_cl1', MDB_AVHRR_FRAC_CL1, it, rc)
+  CALL cmdb_REG('avhrr_frac_cl2@collocated_imager_information', &
+       'MDB_avhrr_frac_cl2', MDB_AVHRR_FRAC_CL2, it, rc)
+  CALL cmdb_REG('avhrr_frac_cl3@collocated_imager_information', &
+       'MDB_avhrr_frac_cl3', MDB_AVHRR_FRAC_CL3, it, rc)
+  CALL cmdb_REG('avhrr_frac_cl4@collocated_imager_information', &
+       'MDB_avhrr_frac_cl4', MDB_AVHRR_FRAC_CL4, it, rc)
+  CALL cmdb_REG('avhrr_frac_cl5@collocated_imager_information', &
+       'MDB_avhrr_frac_cl5', MDB_AVHRR_FRAC_CL5, it, rc)
+  CALL cmdb_REG('avhrr_frac_cl6@collocated_imager_information', &
+       'MDB_avhrr_frac_cl6', MDB_AVHRR_FRAC_CL6, it, rc)
+  CALL cmdb_REG('avhrr_frac_cl7@collocated_imager_information', &
+       'MDB_avhrr_frac_cl7', MDB_AVHRR_FRAC_CL7, it, rc)
+  CALL cmdb_REG('avhrr_m_ir1_cl1@collocated_imager_information', &
+       'MDB_avhrr_m_ir1_cl1', MDB_AVHRR_M_IR1_CL1, it, rc)
+  CALL cmdb_REG('avhrr_m_ir1_cl2@collocated_imager_information', &
+       'MDB_avhrr_m_ir1_cl2', MDB_AVHRR_M_IR1_CL2, it, rc)
+  CALL cmdb_REG('avhrr_m_ir1_cl3@collocated_imager_information', &
+       'MDB_avhrr_m_ir1_cl3', MDB_AVHRR_M_IR1_CL3, it, rc)
+  CALL cmdb_REG('avhrr_m_ir1_cl4@collocated_imager_information', &
+       'MDB_avhrr_m_ir1_cl4', MDB_AVHRR_M_IR1_CL4, it, rc)
+  CALL cmdb_REG('avhrr_m_ir1_cl5@collocated_imager_information', &
+       'MDB_avhrr_m_ir1_cl5', MDB_AVHRR_M_IR1_CL5, it, rc)
+  CALL cmdb_REG('avhrr_m_ir1_cl6@collocated_imager_information', &
+       'MDB_avhrr_m_ir1_cl6', MDB_AVHRR_M_IR1_CL6, it, rc)
+  CALL cmdb_REG('avhrr_m_ir1_cl7@collocated_imager_information', &
+       'MDB_avhrr_m_ir1_cl7', MDB_AVHRR_M_IR1_CL7, it, rc)
+  CALL cmdb_REG('avhrr_m_ir2_cl1@collocated_imager_information', &
+       'MDB_avhrr_m_ir2_cl1', MDB_AVHRR_M_IR2_CL1, it, rc)
+  CALL cmdb_REG('avhrr_m_ir2_cl2@collocated_imager_information', &
+       'MDB_avhrr_m_ir2_cl2', MDB_AVHRR_M_IR2_CL2, it, rc)
+  CALL cmdb_REG('avhrr_m_ir2_cl3@collocated_imager_information', &
+       'MDB_avhrr_m_ir2_cl3', MDB_AVHRR_M_IR2_CL3, it, rc)
+  CALL cmdb_REG('avhrr_m_ir2_cl4@collocated_imager_information', &
+       'MDB_avhrr_m_ir2_cl4', MDB_AVHRR_M_IR2_CL4, it, rc)
+  CALL cmdb_REG('avhrr_m_ir2_cl5@collocated_imager_information', &
+       'MDB_avhrr_m_ir2_cl5', MDB_AVHRR_M_IR2_CL5, it, rc)
+  CALL cmdb_REG('avhrr_m_ir2_cl6@collocated_imager_information', &
+       'MDB_avhrr_m_ir2_cl6', MDB_AVHRR_M_IR2_CL6, it, rc)
+  CALL cmdb_REG('avhrr_m_ir2_cl7@collocated_imager_information', &
+       'MDB_avhrr_m_ir2_cl7', MDB_AVHRR_M_IR2_CL7, it, rc)
+  CALL cmdb_REG('avhrr_stddev_ir2@collocated_imager_information', &
+       'MDB_avhrr_stddev_ir2', MDB_AVHRR_STDDEV_IR2, it, rc)
 
   CALL cmdb_REG('azimuth@scatt_body', 'MDBSCBAA', MDBSCBAA, it, rc)
   CALL cmdb_REG('azimuth@radar_body', 'MDB_azimuth_AT_radar_body', MDB_AZIMUTH_AT_RADAR_BODY, it, rc)
@@ -191,6 +240,7 @@ do it = 1, inumt
   CALL cmdb_REG('error_in_h_assignment@satob','MDB_error_in_h_assignment_AT_satob',&
                  &                                     MDB_ERROR_IN_H_ASSIGNMENT_AT_SATOB,it,rc)
   CALL cmdb_REG('datum_event1@body', 'MDBDEV1', MDBDEV1, it, rc)
+  CALL cmdb_REG('datum_sfc_event@surfbody_feedback', 'MDB_SFC_EVENT', MDB_SFC_EVENT, it, rc)
   CALL cmdb_REG('report_event1@hdr', 'MDBREV1', MDBREV1, it, rc)
   CALL cmdb_REG('datum_event2@body', 'MDBDEV2', MDBDEV2, it, rc)
   CALL cmdb_REG('report_event2@hdr', 'MDBREV2', MDBREV2, it, rc)
@@ -207,6 +257,7 @@ do it = 1, inumt
   CALL cmdb_REG('qc_l@body', 'MDB_qc_l', MDB_QC_L, it, rc)
   CALL cmdb_REG('qc_pge@body', 'MDB_qc_pge', MDB_QC_PGE, it, rc)
   CALL cmdb_REG('fg_depar@body', 'MDBOMF', MDBOMF, it, rc)
+  CALL cmdb_REG('fg_depar@surfbody_feedback', 'MDBOMF', MDBOMF, it, rc)
   CALL cmdb_REG('fg_error@errstat', 'MDBFGE', MDBFGE, it, rc)
   CALL cmdb_REG('eda_spread@errstat', 'MDB_EDA_SPREAD', MDB_EDA_SPREAD, it, rc)
 ! ALLSKY entries
@@ -307,6 +358,7 @@ do it = 1, inumt
   CALL cmdb_REG('lon_fovcorner_3@resat', 'MDBRESATLO3', MDBRESATLO3, it, rc)
   CALL cmdb_REG('lon_fovcorner_4@resat', 'MDBRESATLO4', MDBRESATLO4, it, rc)
   CALL cmdb_REG('lsm@modsurf', 'MDB_LSM', MDB_LSM, it, rc)
+  CALL cmdb_REG('lsm@surfbody_feedback', 'MDB_LSM', MDB_LSM, it, rc)
   CALL cmdb_REG('seaice@modsurf', 'MDB_SEAICE', MDB_SEAICE, it, rc)
   CALL cmdb_REG('mapomm@index', 'MDB_mapomm_AT_index', MDB_MAPOMM_AT_INDEX, it, rc)
   CALL cmdb_REG('maptovscv@index', 'MDB_maptovscv_AT_index', MDB_MAPTOVSCV_AT_INDEX, it, rc)
@@ -398,6 +450,8 @@ do it = 1, inumt
   CALL cmdb_REG('qi_nofc@satob', 'MDB_QI_NOFC_AT_SATOB', MDB_QI_NOFC_AT_SATOB, it, rc)
   CALL cmdb_REG('ee@satob', 'MDB_EE_AT_SATOB', MDB_EE_AT_SATOB, it, rc)
   CALL cmdb_REG('snow_depth@modsurf', 'MDB_SNOW_DEPTH', MDB_SNOW_DEPTH, it, rc)
+  CALL cmdb_REG('snow_depth@surfbody_feedback', 'MDB_SNOW_DEPTH', MDB_SNOW_DEPTH, it, rc)
+  CALL cmdb_REG('snow_density@surfbody_feedback', 'MDB_SNOW_DENSITY', MDB_SNOW_DENSITY, it, rc)
   CALL cmdb_REG('tb@satob', 'MDB_TB_AT_SATOB', MDB_TB_AT_SATOB, it, rc)
   CALL cmdb_REG('t@satob', 'MDB_T_AT_SATOB', MDB_T_AT_SATOB, it, rc)
   CALL cmdb_REG('h_assignment_error_u@satob','MDB_H_ASSIGNMENT_ERROR_U_AT_SATOB', &
@@ -494,6 +548,7 @@ do it = 1, inumt
   CALL cmdb_REG('statid@hdr', 'MDBSID', MDBSID, it, rc)
   CALL cmdb_REG('station_type@conv', 'MDB_station_type_AT_conv', MDB_STATION_TYPE_AT_CONV, it, rc)
   CALL cmdb_REG('datum_status@body', 'MDBDSTA', MDBDSTA, it, rc)
+  CALL cmdb_REG('datum_status@surfbody_feedback', 'MDBDSTA', MDBDSTA, it, rc)
   CALL cmdb_REG('report_status@hdr', 'MDBRST', MDBRST, it, rc)
   CALL cmdb_REG('subseqno@hdr', 'MDB_subseqno_AT_hdr', MDB_SUBSEQNO_AT_HDR, it, rc)
   CALL cmdb_REG('subsetno@hdr', 'MDB_subsetno_AT_hdr', MDB_SUBSETNO_AT_HDR, it, rc)
@@ -573,6 +628,7 @@ do it = 1, inumt
   CALL cmdb_VECREG('LINK(index)@timeslot_index', 'MLNK_timeslot_index2index', MLNK_TIMESLOT_INDEX2INDEX, 1, 2, it, rc)
   CALL cmdb_VECREG('LINK(limb)@sat', 'MLNK_sat2limb', MLNK_SAT2LIMB, 1, 2, it, rc)
   CALL cmdb_VECREG('LINK(modsurf)@hdr', 'MLNK_hdr2modsurf', MLNK_HDR2MODSURF, 1, 2, it, rc)
+  CALL cmdb_VECREG('LINK(surfbody_feedback)@hdr', 'MLNK_hdr2surfbody_feedback', MLNK_HDR2SURFBODY_FEEDBACK, 1, 2, it, rc)
   CALL cmdb_VECREG('LINK(poolmask)@desc', 'MLNK_desc2poolmask', MLNK_DESC2POOLMASK, 1, 2, it, rc)
   CALL cmdb_VECREG('LINK(radar_station)@sat', 'MLNK_sat2radar_station', MLNK_SAT2RADAR_STATION, 1, 2, it, rc)
   CALL cmdb_VECREG('LINK(radar)@sat', 'MLNK_sat2radar', MLNK_SAT2RADAR, 1, 2, it, rc)
@@ -698,7 +754,6 @@ do it = 1, inumt
     CALL cmdb_REG(CLvarname, clinfo2, MDB_HPRIOR_AT_ENKF(jup), it, rc)
 
   end do 
-
 ! ENDA entries
   do jup=1, KNMXENDA
     CALL append_num(CLvarname, 'LINKOFFSET(enda_', jup)
@@ -799,6 +854,57 @@ do it = 1, inumt
       CALL cmdb_REG(CLvarname, clinfo2, MDB_SKINTEMP_AT_ENDA(jiter,jup), it, rc)
     enddo
 
+  end do
+
+! ENDA entries for surface analysis feedback
+  do jup=1, KNMXENDA
+    CALL append_num(CLvarname, 'LINKOFFSET(surfbody_feedback_', jup)
+    CALL append_num(CLmdbname, 'MLNK_ensemble2surfbody_feedback(1,', jup)
+    clinfo1 = trim(CLvarname)//')@ensemble'
+    clinfo2 = trim(CLmdbname)//')'
+    CALL cmdb_REG(clinfo1, clinfo2, MLNK_ENSEMBLE2SURFBODY_FEEDBACK(1,jup), it, rc)
+
+    CALL append_num(CLvarname, 'LINKLEN(surfbody_feedback_', jup)
+    CALL append_num(CLmdbname, 'MLNK_ensemble2surfbody_feedback(2,', jup)
+    clinfo1 = trim(CLvarname)//')@ensemble'
+    clinfo2 = trim(CLmdbname)//')'
+    CALL cmdb_REG(clinfo1, clinfo2, MLNK_ENSEMBLE2SURFBODY_FEEDBACK(2,jup), it, rc)
+
+    CALL append_num(CLvarname, 'fg_depar@surfbody_feedback_', jup)
+    CALL append_num(CLmdbname, 'MDB_FG_DEPAR_AT_SFC_FB(', jup)
+    clinfo2 = trim(CLmdbname)//')'
+    CALL cmdb_REG(CLvarname, clinfo2, MDB_FG_DEPAR_AT_SFC_FB(jup), it, rc)
+
+    CALL append_num(CLvarname, 'an_depar@surfbody_feedback_', jup)
+    CALL append_num(CLmdbname, 'MDB_AN_DEPAR_AT_SFC_FB(', jup)
+    clinfo2 = trim(CLmdbname)//')'
+    CALL cmdb_REG(CLvarname, clinfo2, MDB_AN_DEPAR_AT_SFC_FB(jup), it, rc)
+
+    CALL append_num(CLvarname, 'datum_sfc_event@surfbody_feedback_', jup)
+    CALL append_num(CLmdbname, 'MDB_DATUM_SFC_EVENT_AT_SFC_FB(', jup)
+    clinfo2 = trim(CLmdbname)//')'
+    CALL cmdb_REG(CLvarname, clinfo2, MDB_DATUM_SFC_EVENT_AT_SFC_FB(jup), it, rc)
+
+    CALL append_num(CLvarname, 'lsm@surfbody_feedback_', jup)
+    CALL append_num(CLmdbname, 'MDB_LSM_AT_SFC_FB(', jup)
+    clinfo2 = trim(CLmdbname)//')'
+    CALL cmdb_REG(CLvarname, clinfo2, MDB_LSM_AT_SFC_FB(jup), it, rc)
+
+    CALL append_num(CLvarname, 'snow_depth@surfbody_feedback_', jup)
+    CALL append_num(CLmdbname, 'MDB_SNOW_DEPTH_AT_SFC_FB(', jup)
+    clinfo2 = trim(CLmdbname)//')'
+    CALL cmdb_REG(CLvarname, clinfo2, MDB_SNOW_DEPTH_AT_SFC_FB(jup), it, rc)
+
+    CALL append_num(CLvarname, 'snow_density@surfbody_feedback_', jup)
+    CALL append_num(CLmdbname, 'MDB_SNOW_DENSITY_AT_SFC_FB(', jup)
+    clinfo2 = trim(CLmdbname)//')'
+    CALL cmdb_REG(CLvarname, clinfo2, MDB_SNOW_DENSITY_AT_SFC_FB(jup), it, rc)
+
+
+    CALL append_num(CLvarname, 'datum_status@surfbody_feedback_', jup)
+    CALL append_num(CLmdbname, 'MDB_DATUM_STATUS_AT_SFC_FB(', jup)
+    clinfo2 = trim(CLmdbname)//')'
+    CALL cmdb_REG(CLvarname, clinfo2, MDB_DATUM_STATUS_AT_SFC_FB(jup), it, rc)
   end do
 
 ! forecast diagnostic entries

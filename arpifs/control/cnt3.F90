@@ -59,8 +59,9 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : NSPEC2 ,NSMAX
 USE YOMDIMV  , ONLY : NFLEVG, NFLEVL
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LFPART2, NCONF, NSTOP, LNF, LOBSC1, LELAM, NPROC
+USE YOMCT0   , ONLY : LFPART2, NCONF, NSTOP, LNF, LOBSC1, LELAM, NPROC, LECMWF
 USE YEMCT0   , ONLY : LEQLIMSAT
+USE YOMCT3   , ONLY : NSTEP
 USE YOMINI   , ONLY : LDFI
 USE YOMTIM   , ONLY : RSTART, RVSTART, RTIMEF
 USE YOMVAR   , ONLY : LTEST, LINITCV, LFEMARSF, LFEMARSF_RAW, LFEMARSD
@@ -89,9 +90,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------
 
-INTERFACE
 #include "user_clock.h"
-END INTERFACE
 
 #include "cnt4.intfb.h"
 #include "pertsekf_v2.intfb.h"
@@ -112,6 +111,7 @@ END INTERFACE
 #include "updrgas.intfb.h"
 #include "upspec.intfb.h"
 #include "grbspa.intfb.h"
+#include "grbspa_mf.intfb.h"
 #include "suinif.intfb.h"
 #include "ininemo.intfb.h"
 #include "writetmp.intfb.h"
@@ -261,10 +261,15 @@ IF (LFEMARSF.OR.LFEMARSD) THEN
     DEALLOCATE (ZSPA2)
   ENDIF
   WRITE(NULOUT,*) 'norms of increments at date ',NINDAT
+  NSTEP = 0
   CALL SPNORM(0)
   ! Write in GRIB format
-  CALL GRBSPA(NFLEVL,NSMAX,NSPEC2,YRVAB%VAH,YRVAB%VBH,SPVOR,SPDIV,SPT,SPQ,SPSP,&
+IF(LECMWF)THEN
+  CALL GRBSPA(NFLEVL,NSMAX,NSPEC2,SPVOR,SPDIV,SPT,SPQ,SPSP,SPOR)
+ELSE
+  CALL GRBSPA_MF(NFLEVL,NSMAX,NSPEC2,YRVAB%VAH,YRVAB%VBH,SPVOR,SPDIV,SPT,SPQ,SPSP,&
    & SPOR,NINDAT,NSSSSS)
+ENDIF
 
   IF (LFEMARSF_RAW) THEN
     ! Write in RAW format

@@ -130,9 +130,7 @@ LOGICAL :: LLBP
 REAL(KIND=JPRB) :: ZA2, ZKZ, ZNU2, ZVAR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "mxmaop.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "caimma.intfb.h"

@@ -35,6 +35,8 @@ real (kind=jprb), parameter :: rmissing_angle= -999.0_JPRB
 ! could be set to 0.02 to safely allow a lot more island and coastal data
 ! to be assimilated:
 real (kind=jprb), parameter :: rmostly_ocean = 0.0_JPRB
+! lsm > rmostly_land obs considered over land, for passive monitoring or active assimilation
+real (kind=jprb), parameter :: rmostly_land  = 0.95_JPRB
 
 ! Wavenumber above which snow is a problem (1cm-1 = approx. 30GHz)
 real (kind=jprb), parameter :: wn_snow_rt_problem = 1.0_JPRB 

@@ -14,6 +14,7 @@ SUBROUTINE VDFHGHTN (KIDIA   , KFDIA   , KLON    , KLEV   , KHPBL    , PTMST,&
 !     M. Ko"hler        3/12/2004 Moist Version
 !     P. Lopez         02/06/2005 Removed useless option LPHYLIN
 !     N.Semane+P.Becht 08/06/2012 Scaling for small planet
+!     N. Semane+P.Bechtold     04-10-2012 Add RPLRG/RPLDARE factors for small planet
 
 !     PURPOSE
 !     -------
@@ -93,7 +94,7 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,&
                      &R5LES    ,R5IES    ,RVTMP2   ,R5ALVCP  ,R5ALSCP  ,&
                      &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
                      &RTWAT_RTICE_R      ,RTWAT_RTICECU_R
-USE YOMDYNCORE, ONLY :RPLRG
+USE YOMDYNCORE, ONLY :RPLRG,RPLDARE
 
 IMPLICIT NONE
 
@@ -153,7 +154,7 @@ REAL(KIND=JPRB) ::    ZQEXC   , ZTEXC   , ZTVUF   , ZQUF    , ZQCUF   , ZQLUF   
 
 !          Model parameters
 
-REAL(KIND=JPRB) ::    ZCM     , ZFACEXC , ZTAUEPS , ZCLDDEPTH,ZTVLIM  , &
+REAL(KIND=JPRB) ::    ZCM     , ZFACEXC , ZCLDDEPTH,ZTVLIM  , &
                     & ZENTSTPC1         , ZENTSTPC2 ,&
                     & ZW2THRESH         , ZSTABTHRESH       , ZEISTHRESH        , &
                     & ZBIRTHRESH        , ZDETRC
@@ -167,9 +168,7 @@ REAL(KIND=JPRB) ::    ZQS(KLON,0:KLEV)  , ZALFAW  , ZFACW   , ZFACI   , ZFAC    
 INTEGER(KIND=JPIM) :: ICLDBASE(KLON), I700(KLON), I850(KLON)
 REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 
-INTERFACE
 #include "surf_inq.h"
-END INTERFACE
 
 #include "cuadjtq.intfb.h"
 
@@ -184,12 +183,11 @@ END INTERFACE
 
 IF (LHOOK) CALL DR_HOOK('VDFHGHTN',0,ZHOOK_HANDLE)
 ZENTSTPC1   = 0.8_JPRB     ! prefactor of the entrainment function
-ZENTSTPC2   = 2.E-4_JPRB   ! constant entrainment function
+ZENTSTPC2   = 2.E-4_JPRB*RPLRG   ! constant entrainment function
 ZDETRC      = 0.0003_JPRB*RPLRG  ! detrainment (1/z)
 ZCM         = 0.1_JPRB     ! prefactor of the mass flux initialization
                            ! (consistency with vdfexcu!)
 ZFACEXC     = 2.0_JPRB     ! prefactor of T, q and w,up excess values at L60
-ZTAUEPS     = 500._JPRB/RPLRG ! time scale for parcel entrainment [s]
 !ZW2THRESH  = -1._JPRB     ! threshold parcel vertical velocity squared [m2/s2]
 ZW2THRESH   = 0._JPRB      ! threshold parcel vertical velocity squared [m2/s2]
 ZCLDDEPTH   = 2000._JPRB/RPLRG ! threshold cloud thickness for stcu/cu transition [m]
@@ -287,7 +285,7 @@ ENDDO
 !*         3.0  surface initializaion
 
     ZUST  (JL)  = MAX( SQRT(PKMFL(JL)), ZREPUST )               !u* (repust=10e-4)
-    ZKHVFL(JL)  = PKHFL(JL) + RETV * PTM1(JL,KLEV) * PKQFL(JL) !w'theta,v'
+    ZKHVFL(JL)  = (PKHFL(JL) + RETV * PTM1(JL,KLEV) * PKQFL(JL))/(RPLRG*RPLDARE) !w'theta,v'
     KHPBL (JL)  = KLEV
 
     IF ( ZKHVFL(JL) >= 0.0_JPRB ) THEN
@@ -317,8 +315,8 @@ ENDDO
 !*         3.2  excess values
       
       ZWU2H(JL,KLEV-1) = ( ZFACEXC * ZWS(JL) )**2         ! parcel wup initialization
-      ZTEXC            = - ZFACEXC * PKHFL(JL) / ZWS(JL) 
-      ZQEXC            = - ZFACEXC * PKQFL(JL) / ZWS(JL) 
+      ZTEXC            = (- ZFACEXC * PKHFL(JL)) / (ZWS(JL)*RPLRG*RPLDARE) 
+      ZQEXC            = (- ZFACEXC * PKQFL(JL)) / (ZWS(JL)*RPLRG*RPLDARE) 
       ZTEXC            = MAX(ZTEXC, 0.0_JPRB)
       ZQEXC            = MAX(ZQEXC, 0.0_JPRB)
       ZWU2H(JL,KLEV-1) = MIN(ZWU2H(JL,KLEV-1),100.0_JPRB) !10 m/s  limit (pure safety)
@@ -353,8 +351,8 @@ ENDDO
 
         ZWUH(JL,JK+1) = SQRT( MAX( ZWU2H(JL,JK+1), 0.01_JPRB) ) ! w,up > 0.1 m/s (safety)
         ZEPS(JL,JK+1) = ZENTSTPC2 &
-                    & + ZENTSTPC1 / ( PGEOM1(JL,JK+1)*ZRG*RPLRG )
-        ZDZ           = (PGEOH(JL,JK) - PGEOH(JL,JK+1))*ZRG*RPLRG
+                    & + ZENTSTPC1 / ( PGEOM1(JL,JK+1)*ZRG )
+        ZDZ           = (PGEOH(JL,JK) - PGEOH(JL,JK+1))*ZRG
 
 
 !*         4.2  ascent of slg and qt (exact)
@@ -603,7 +601,7 @@ ENDDO
                  & /( ZMGEOM(JL) * RD * 0.5_JPRB &
                  & *( PTM1(JL,JK  )*(1.0_JPRB+RETV*PQM1(JL,JK  )) &
                  & +  PTM1(JL,JK+1)*(1.0_JPRB+RETV*PQM1(JL,JK+1))))  
-      PMFLX(JL,JK) = ZCFNC1 * ZMGEOM(JL)*ZRG * PMFLX(JL,JK)
+      PMFLX(JL,JK) = ZCFNC1 * ZMGEOM(JL)*ZRG * PMFLX(JL,JK) * RPLDARE
     ENDDO
   ENDDO
 

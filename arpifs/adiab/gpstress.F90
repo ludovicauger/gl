@@ -98,10 +98,8 @@ REAL(KIND=JPRB) :: ZW(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZMR(NPROMA,NFLEVG,NGPBLKS),ZM(NPROMA,NFLEVG,NGPBLKS)
 REAL(KIND=JPRB) :: ZDUM(NPROMA)
 ! -----------------------------------------------------------------------------
-INTERFACE
 #include "dir_trans.h"
 #include "inv_trans.h"
-END INTERFACE
 
 #include "gpcty.intfb.h"
 #include "gppref.intfb.h"

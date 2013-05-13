@@ -65,10 +65,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "dir_trans.h"
 #include "inv_trans.h"
-END INTERFACE
 
 #include "intavg.h"
  

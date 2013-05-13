@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE SURFDEALLO
 
 !**** *SURFDEALLO * - Routine to deallocate space for global variables
@@ -49,3 +50,4 @@ IMPLICIT NONE
 !     ------------------------------------------------------------------
 
 END SUBROUTINE SURFDEALLO
+END INTERFACE

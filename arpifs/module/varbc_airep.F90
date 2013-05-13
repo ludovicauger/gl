@@ -110,10 +110,8 @@ NAMELIST /NAMVARBC_AIREP/ yconfig, &
                       & lconst, lmode, ncstart_airep
 !-----------------------------------------------------------------------
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"

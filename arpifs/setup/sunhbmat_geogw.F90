@@ -131,9 +131,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "mxmaop.h"
-END INTERFACE
 
 #include "sitnu.intfb.h"
 #include "sivderi.intfb.h"

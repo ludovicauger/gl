@@ -84,6 +84,8 @@ do js=1,insdef
           allocate(stax(jx)%scatitemx(stax(jx)%nbscateritems))
           allocate(stax(jx)%scatitemy(stax(jx)%nbscateritems))
           allocate(stax(jx)%scatareas(stax(jx)%nbscatareas))
+          allocate(stax(jx)%scat_bin_x(stax(jx)%nbbin,3,stax(jx)%nbscateritems))
+          allocate(stax(jx)%scat_bin_y(stax(jx)%nbbin,3,stax(jx)%nbscateritems))
       endif
       if (stax(jx)%llpress) then
         allocate(stax(jx)%pres_t(stax(jx)%nbbin))
@@ -111,6 +113,8 @@ do js=1,insdef
          stax(jx)%scatitemx(:)=sta(js)%scatitemx(:)
          stax(jx)%scatitemy(:)=sta(js)%scatitemy(:)
          stax(jx)%scatareas(:)=sta(js)%scatareas(:)
+         stax(jx)%scat_bin_x(:,:,:)=sta(js)%scat_bin_x(:,:,:)
+         stax(jx)%scat_bin_y(:,:,:)=sta(js)%scat_bin_y(:,:,:)
       endif
     else
       stax(jx)%stat(:,:,:,:,:)=sta(js)%stat(:,:,:,:,:)
@@ -156,7 +160,7 @@ deallocate(sta)
 ! reallocate sta and copy stax into it
 insdef=insdefx
 if (lalldata) then
-  allocate(sta(maxstat))
+  allocate(sta(maxstats))
 else
   allocate(sta(insdef))
 endif

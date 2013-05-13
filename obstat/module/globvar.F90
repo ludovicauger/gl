@@ -108,6 +108,7 @@ integer gpsvertbin      ! vertical bins for GPSRO
 
 ! ---- hard-coded parameters ----
 integer :: jmaxsize=10000000                  ! max array size allowed
+integer :: maxstats=2000                      ! max number of stat blocks
 integer :: jbytpw=4                           ! number of bytes per word
 real    :: rindef            ! undefined value, real (see iniglob)
 integer :: nindef            ! undefined value, integer (see iniglob)

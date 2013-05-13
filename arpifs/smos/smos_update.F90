@@ -48,10 +48,8 @@ SUBROUTINE SMOS_UPDATE(PSMOS_TB_BUF,KSMOS_BUF)
  REAL(KIND=JPRB)                :: ZHOOK_HANDLE, ZOBSANG
 
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 !
 #include "fcobs.func.h"
 #include "openmp_obs.h"

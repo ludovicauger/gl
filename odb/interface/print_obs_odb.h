@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE print_obs_odb(log_io,&
      &nfirst_to_print,&
      &message,&
@@ -16,3 +17,4 @@ REAL(KIND=JPRB), intent(in)    :: obs(:,0:)
 character(len=*), intent(in), optional :: title(:)
 logical,          intent(in), optional :: is_hollerith(:)
 END SUBROUTINE print_obs_odb
+END INTERFACE

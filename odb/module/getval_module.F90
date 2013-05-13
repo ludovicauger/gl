@@ -90,6 +90,7 @@ USE odb_module
  INTEGER(KIND=JPIM)   :: g_libksc
  INTEGER(KIND=JPIM)   :: g_ralt_swh
  INTEGER(KIND=JPIM)   :: g_ralt_sws
+ INTEGER(KIND=JPIM)   :: g_binary_snow_cover
 
 contains 
 
@@ -184,6 +185,7 @@ g_ralt_swh=ODB_getval(h,'$ralt_swh')
 g_ralt_sws=ODB_getval(h,'$ralt_sws')
 g_rawbt_clear=ODB_getval(h,'$rawbt_clear')
 g_rawbt_cloudy=ODB_getval(h,'$rawbt_cloudy') 
+g_binary_snow_cover=ODB_getval(h,'$binary_snow_cover') 
 
 return
 

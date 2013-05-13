@@ -9,12 +9,10 @@ USE YOMDIMV  , ONLY : NFLEVG
 USE yomdb
 USE odb_module
 implicit none
-INTERFACE
 #include "getactivedb.h"
 #include "getdb.h"
 #include "putdb.h"
 #include "append_num.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM)              :: ihandle, nmypools, jpool, ipoolno, j, jup
 INTEGER(KIND=JPIM)              :: iret, iversion

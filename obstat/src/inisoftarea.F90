@@ -94,7 +94,7 @@ deallocate(sta)
 ! reallocate sta and copy stax into it
 insdef=insdefx
 if (lalldata) then
-  allocate(sta(500))
+  allocate(sta(maxstats))
 else
   allocate(sta(insdef))
 endif

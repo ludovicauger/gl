@@ -37,11 +37,9 @@ INTEGER(KIND=JPIM) :: JOBS, JSET, JTYP, IRET, INFO(1)
 REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 

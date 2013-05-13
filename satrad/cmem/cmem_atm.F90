@@ -11,7 +11,6 @@ SUBROUTINE CMEM_ATM (cmem_var, kproma)
 ! ------
 ! Externals :
 ! ---------
-!  IO_CMEMGRIBEX
 
 ! Internal variables
 ! ------------------

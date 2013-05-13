@@ -80,9 +80,7 @@ LOGICAL :: LLGOT
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "surf_inq.h"
-END INTERFACE
 
 #include "openmp_obs.h"
 

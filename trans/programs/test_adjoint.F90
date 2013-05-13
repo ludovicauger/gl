@@ -32,7 +32,6 @@ INTEGER(KIND=JPIM) ::NTRACE_STATS
 REAL(KIND=JPRB) :: ZAVEAVE(0:200)
 
 NAMELIST /NAMCTL/ NPROMA,NPRGPNS,NPRGPEW,NPRTRW,NPRTRV,NREP,NDGL,NFLEVG
-INTERFACE
 #include "setup_trans0.h"
 #include "setup_trans.h"
 #include "trans_inq.h"
@@ -45,7 +44,6 @@ INTERFACE
 #include "gath_spec.h"
 #include "dist_spec.h"
 #include "gath_grid.h"
-end interface
 
 NDGL = 32
 NFLEVG = 9

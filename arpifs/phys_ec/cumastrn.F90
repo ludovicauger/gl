@@ -186,21 +186,24 @@ SUBROUTINE CUMASTRN &
 !                 scaling, convective turnover time
 !                 scale, contain momentum computations in cumastrn
 !      07-10-09 : Added KE dissipation and convective scavenging   P. Bechtold
-!      02-03-12 : remove all entrainment stuff   P. Bechtold
+!      12-03-02 : remove all entrainment stuff     P. Bechtold
+!      04-10-12 : Add RHOUR/RCORIOI for small planet  N.Semane+P.Bechtold  
+!      13-02-23 : modif diurnal cycle CAPE closure P. Bechtold
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV     ,&
- & RLVTT    ,RLSTT   ,RTT
-!USE YOMDYNCORE, ONLY : RPLRG
+ & RLVTT    ,RLSTT   ,RTT      ,RHOUR
+USE YOMDYNCORE, ONLY : RCORIOI
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
  & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
  & RTWAT_RTICECU_R    ,RTWAT_RTICE_R  
 USE YOECUMF  , ONLY : LMFDD    ,LMFDUDV  ,&
- & RTAU      ,RDEPTHS ,LMFSCV  ,LMFPEN   ,NJKT2    ,&
+ & RTAU      ,RTAU0   ,RCAPDCYCL,RDEPTHS ,LMFSCV  ,LMFPEN   ,&
+ & NJKT3     ,NJKT2    ,&
  & RMFCFL    ,RMFLIC  ,RMFLIA  ,RMFSOLUV ,&
  & RUVPER    ,RMFSOLTQ,RMFSOLCT,RMFCMIN  ,LMFSMOOTH,LMFWSTAR ,&
  & LMFUVDIS  ,LMFCUCA
@@ -280,18 +283,18 @@ REAL(KIND=JPRB) ::     ZDMFEN(KLON,KLEV),      ZDMFDE(KLON,KLEV)
 
 INTEGER(KIND=JPIM) ::  ILAB(KLON,KLEV),        IDTOP(KLON),ICTOP0(KLON),ILWMIN(KLON)
 INTEGER(KIND=JPIM) ::  IDPL(KLON) ! departure level for convection
-REAL(KIND=JPRB) ::     ZCAPE(KLON), ZHEAT(KLON)
+REAL(KIND=JPRB) ::     ZCAPE(KLON), ZHEAT(KLON), ZCAPPBL(KLON), ZCAPDCYCL(KLON)
 LOGICAL ::  LLDDRAF(KLON), LLDDRAF3(KLON), LLDCUM(KLON)
 LOGICAL ::  LLO1, LLO2(KLON)
 
-INTEGER(KIND=JPIM) :: IKB, ITOPM2, JK, IK, JL
+INTEGER(KIND=JPIM) :: IKB, IKD, ITOPM2, JK, IK, JL
 
 REAL(KIND=JPRB) ::   ZCONS2, ZCONS, ZDH,&
  & ZDQMIN, ZDZ, ZEPS, ZFAC, &
  & ZMFMAX, ZPBMPT, ZQUMQE, ZRO, ZMFA, ZERATE, ZDERATE, ZORCPD, ZRDOCPD,&
  & ZDUTEN, ZDVTEN, ZTDIS
           
-REAL(KIND=JPRB) :: ZTAU(KLON)  ! adjustment time
+REAL(KIND=JPRB) :: ZTAU(KLON), ZTAUPBL(KLON)  ! adjustment time
 
 ! scaling factor for momentum and tracer massflux
 REAL(KIND=JPRB) :: ZMFS(KLON),  ZMFUUS(KLON,KLEV), ZMFDUS(KLON,KLEV) ,&
@@ -461,7 +464,7 @@ DO JL=KIDIA,KFDIA
       IF (ZDHPBL(JL) > 0.0_JPRB) THEN
         ZMFUB(JL)=ZDHPBL(JL)/ZDH
       !EPS: temporary solution for explicit
-        if(ptsphy>1800._JPRB.and.rmfcfl==1.0_jprb) then
+        if(ptsphy>(RHOUR/2.0_JPRB).and.rmfcfl==1.0_jprb) then
           ZMFUB(JL)=MIN(ZMFUB(JL),3._JPRB*ZMFMAX)
         else
           ZMFUB(JL)=MIN(ZMFUB(JL),ZMFMAX)
@@ -606,6 +609,7 @@ ENDIF
 DO JL=KIDIA,KFDIA
   ZHEAT(JL)=0.0_JPRB
   ZCAPE(JL)=0.0_JPRB
+  ZCAPPBL(JL)=0.0_JPRB
   ZMFUB1(JL)=ZMFUB(JL)
 ENDDO
 
@@ -613,19 +617,46 @@ DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
     LLO1=LDCUM(JL).AND.KTYPE(JL) == 1
     IF(LLO1.AND.JK <= KCBOT(JL).AND.JK > KCTOP(JL)) THEN
-      IKB=KCBOT(JL)
-      ZRO=PAPH(JL,JK)/(RD*ZTENH(JL,JK)*(1.0_JPRB+RETV*ZQENH(JL,JK)))
       ZDZ=(PGEOH(JL,JK-1)-PGEOH(JL,JK))
       ZHEAT(JL)=ZHEAT(JL) +&
        & (  (PTEN(JL,JK-1)-PTEN(JL,JK) + ZDZ*ZORCPD)/ZTENH(JL,JK)&
        & +  RETV*(PQEN(JL,JK-1)-PQEN(JL,JK))  ) *&
-       & (RG*(PMFU(JL,JK)+PMFD(JL,JK)))/ZRO  
+       & (RG*(PMFU(JL,JK)+PMFD(JL,JK)))
+      ZDZ=(PAPH(JL,JK)-PAPH(JL,JK-1))
       ZCAPE(JL)=ZCAPE(JL) +&
        & ((PTU(JL,JK)-ZTENH(JL,JK))/ZTENH(JL,JK)&
        & +RETV*(PQU(JL,JK)-ZQENH(JL,JK))&
-       & -PLU(JL,JK) ) * ZDZ  
+       & -PLU(JL,JK) ) * ZDZ
+    ENDIF
+    IF(LLO1.AND.JK > KCBOT(JL)) THEN
+      ZDZ=(PAPH(JL,JK)-PAPH(JL,JK-1))
+      ZCAPPBL(JL)=ZCAPPBL(JL)+(PTENT(JL,JK)+RETV*PTENQ(JL,JK))*ZDZ
     ENDIF
   ENDDO
+ENDDO
+! time scale and subcloud contribution to CAPE to be substracted for better diurnal cycle over land
+DO JL=KIDIA,KFDIA
+  ZCAPDCYCL(JL)=0.0_JPRB
+  IF(LDCUM(JL).AND.KTYPE(JL) == 1) THEN
+    IKD=IDPL(JL)
+    IKB=KCBOT(JL)
+    IK=KCTOP(JL)
+    ZTAU(JL)=(PGEOH(JL,IK)-PGEOH(JL,IKB))/((2.0_JPRB+MIN(15.0_JPRB,PWMEAN(JL)))*RG)*RTAU
+    LLO1=PAPH(JL,KLEV+1)-PAPH(JL,IKD)<50.E2_JPRB
+    IF(LLO1.AND.LDLAND(JL).AND.RCAPDCYCL==1.0_JPRB) THEN
+      ZCAPDCYCL(JL)=MAX(0.0_JPRB,-PAHFS(JL,KLEV+1))*RTAU0/PWMEAN(JL)
+    ENDIF
+    IF(LLO1.AND.RCAPDCYCL==2.0_JPRB) THEN
+      IF(LDLAND(JL)) THEN
+      ! ZCAPDCYCL(JL)=MAX(0.0_JPRB,ZCAPPBL(JL)*ZTAU(JL)*RTAU0)
+        ZCAPDCYCL(JL)=ZCAPPBL(JL)*ZTAU(JL)*RTAU0
+      ELSE
+        ZDUTEN=2.0_JPRB+SQRT(0.5*(PUEN(JL,IKB)**2+PVEN(JL,IKB)**2+PUEN(JL,NJKT3)**2+PVEN(JL,NJKT3)**2))
+        ZTAUPBL(JL)=MIN(1.E4_JPRB*RCORIOI,PGEOH(JL,IKB)-PGEOH(JL,KLEV+1))/(RG*ZDUTEN)
+        ZCAPDCYCL(JL)=ZCAPPBL(JL)*ZTAUPBL(JL)
+      ENDIF
+    ENDIF
+  ENDIF
 ENDDO
 
 IF (LMFCUCA) THEN
@@ -640,13 +671,12 @@ ENDIF
 DO JL=KIDIA,KFDIA
   IF(LDCUM(JL).AND.KTYPE(JL) == 1) THEN
     IKB=KCBOT(JL)
-    IK=KCTOP(JL)
+    ZCAPE(JL)=ZCAPE(JL)-ZCAPDCYCL(JL)
     ZCAPE(JL)=MAX(0.0_JPRB,MIN(ZCAPE(JL),5000.0_JPRB))
     ZHEAT(JL)=MAX(1.E-4_JPRB,ZHEAT(JL))
-    ZTAU(JL)=(PGEOH(JL,IK)-PGEOH(JL,IKB))/((2.0_JPRB+MIN(15.0_JPRB,PWMEAN(JL)))*RG)*RTAU
-   !ZTAU(JL)=(PGEOH(JL,IK)-PGEOH(JL,IKB))*RPLRG/((2.0_JPRB+MIN(15.0_JPRB,PWMEAN(JL)))*RG)*RTAU
-    ZTAU(JL)=MAX(PTSPHY,MIN(10800._JPRB,ZTAU(JL)))
-    ZTAU(JL)=MAX(720._JPRB,ZTAU(JL))
+!    ZTAU(JL)=MAX(PTSPHY,MIN(10800._JPRB,ZTAU(JL)))
+!    ZTAU(JL)=MAX(720._JPRB,ZTAU(JL))
+    ZTAU(JL)=MAX(RHOUR/5.0_JPRB,MIN(3.0_JPRB*RHOUR,ZTAU(JL)))
     ZMFUB1(JL)=(ZCAPE(JL)*ZMFUB(JL))/(ZHEAT(JL)*ZTAU(JL))
     ZMFUB1(JL)=MAX(ZMFUB1(JL),0.001_JPRB)*ZFACCA(JL)
     ZMFMAX=(PAPH(JL,IKB)-PAPH(JL,IKB-1))*ZCONS2*RMFLIC+RMFLIA
@@ -684,7 +714,7 @@ DO JL=KIDIA,KFDIA
         ZMFUB1(JL)=ZMFUB(JL)
       ENDIF
    !EPS: temporary solution for explicit
-      if(ptsphy>1800._JPRB.and.rmfcfl==1.0_jprb) then
+      if(ptsphy>(RHOUR/2.0_JPRB).and.rmfcfl==1.0_jprb) then
         zmfub1(jl)=min(zmfub1(jl),3._JPRB*zmfmax)
       else
         zmfub1(jl)=min(zmfub1(jl),zmfmax)

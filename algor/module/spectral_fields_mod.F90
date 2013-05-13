@@ -122,9 +122,7 @@ INTEGER(KIND=JPIM) :: idum1,idum2(0:ksmax),idum3,idum4, &
 INTEGER(KIND=JPIM) :: indd, indv, indt, indq, indo, inds
 INTEGER(KIND=JPIM) :: IKNTMP(0:kmsmax),IKMTMP(0:ksmax),icpl4m(0:kmsmax)
 
-INTERFACE
 #include "ini_spec_dist.h"
-END INTERFACE
 
 IF (LELAM) THEN
   CALL ELLIPS(ksmax,kmsmax,IKNTMP,IKMTMP)
@@ -363,9 +361,7 @@ INTEGER(KIND=JPIM) :: idum1,idum2(0:ksmax),idum3,idum4, &
 INTEGER(KIND=JPIM) :: IKNTMP(0:kmsmax),IKMTMP(0:ksmax),icpl4m(0:kmsmax)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "ini_spec_dist.h"
-END INTERFACE
 
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_MOD:INQ_SPEC',0,ZHOOK_HANDLE)
 

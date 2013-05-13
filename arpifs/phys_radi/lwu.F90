@@ -57,6 +57,7 @@ SUBROUTINE LWU &
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M. Janiskova 06-Dec_2005 Optimisation
+!     N.Semane+P.Bechtold 04-10-2012 add RPLRG for small planet
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -71,6 +72,7 @@ USE YOERDI   , ONLY : RCH4     ,RN2O     ,RCFC11   ,RCFC12
 USE YOERDU   , ONLY : R10E     ,REPSCO   ,REPSCQ
 USE YOEPHLI  , ONLY : LPHYLIN
 USE YOPHNC   , ONLY : LH2OCO2
+USE YOMDYNCORE, ONLY : RPLRG
 
 IMPLICIT NONE
 
@@ -123,7 +125,7 @@ IF (LHOOK) CALL DR_HOOK('LWU',0,ZHOOK_HANDLE)
 !*         1.    INITIALIZATION
 !                --------------
 
-ZRGI = 0.1_JPRB/RG
+ZRGI = 0.1_JPRB*RPLRG/RG
 ZIPCCO2 = 1.0_JPRB/PCCO2
 ZINORMP = 1.0_JPRB/101325._JPRB
 

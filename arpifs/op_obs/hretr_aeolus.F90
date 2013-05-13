@@ -146,11 +146,9 @@ REAL(KIND=JPRB), TARGET :: Z_RTTOVPROF(KDLEN,NGEMS,NLSAT)
 INTEGER(KIND=JPIM) :: JLEN,IGEMS
 
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
-END INTERFACE
 
 #include "ppobsa.intfb.h"
 #include "ppobsas.intfb.h"

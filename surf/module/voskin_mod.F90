@@ -3,8 +3,8 @@ CONTAINS
 SUBROUTINE VOSKIN(KIDIA,KFDIA,KLON,&
  & PTMST,&
  & PSSRFL ,PSLRFL ,PAHFS, PAHFL, PUSTR, PVSTR, &
- & PU10,PV10,PTSKM1M,PSST,PUSTOKES, PVSTOKES,  &
- & PTSK )  
+ & PUMLEV,PVMLEV,PTSKM1M,PSST,PUSTOKES, PVSTOKES,  &
+ & PTSK,PRPLRG)  
 !     ------------------------------------------------------------------
 
 !**   *VOSKIN* - COMPUTES WARM AND COLD SKIN EFFECTS OVER THE OCEAN
@@ -36,8 +36,8 @@ SUBROUTINE VOSKIN(KIDIA,KFDIA,KLON,&
 !     *PAHFL*        SURFACE LATENT HEAT FLUX
 !     *PUSTR*        SURFACE STRESS X-DIRECTION
 !     *PVSTR*        SURFACE STRESS Y-DIRECTION
-!     *PU10*         10 M WIND X-COMPONENT
-!     *PV10*         10 M WIND Y-COMPONENT
+!     *PUMLEV*       X-VELOCITY COMPONENT, lowest atmospheric level   m/s 
+!     *PVMLEV*       Y-VELOCITY COMPONENT, lowest atmospheric level   m/s 
 !     *PTSKM1M*      SKIN TEMPERATURE AT PREVIOUS TIME LEVEL
 !     *PSST*         SST
 !     *PUSTOKES*     SURFACE STOKES VELOCITY X-DIRECTION
@@ -68,6 +68,7 @@ SUBROUTINE VOSKIN(KIDIA,KFDIA,KLON,&
 !     Takaya et al. (2009)
 !     Modification of the stability function for stable condition and 
 !     Langmuir circulation effect 
+!     N.Semane+P.Bechtold 04-10-2012 Add PRPLRG factor for small planet
 
 !     ------------------------------------------------------------------
 
@@ -89,13 +90,14 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PAHFS(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAHFL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUSTR(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSTR(:)  
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PU10(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PV10(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUMLEV(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVMLEV(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSKM1M(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSST(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUSTOKES(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSTOKES(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTSK(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPLRG
 
 INTEGER(KIND=JPIM) :: JL
 CHARACTER*1 CHVER
@@ -124,7 +126,7 @@ ZROA=1.2_JPRB      !    density of air (approximately)      (kg/m3)
 ZCPW=4190._JPRB    !    heat capacity of water              (J/kgK)
 ZKW=0.6_JPRB       !    thermal conductivity of water       (W/mK)
 ZG=RG              !    gravitational constant              (m/s2)
-ZPARZI=1000._JPRB  !    BL height for convective scaling    (m)
+ZPARZI=1000._JPRB/PRPLRG  !    BL height for convective scaling    (m)
 ZEPDU2=0.01_JPRB   !    security constant for velocity**2   (m2/s2)
 ZEPUST=0.0001_JPRB !    security constant for velocity      (m/s)
 ZROADRW=ZROA/ZROW          ! Density ratio                      (-)
@@ -136,7 +138,7 @@ ZCON34=3._JPRB/4._JPRB
 
 !     1.2A Warm layer parametrization constants
 
-ZDZ=2._JPRB        !    depth scale                         (m)
+ZDZ=2._JPRB/PRPLRG        !    depth scale                         (m)
 ZENHAN=1.4_JPRB    !    enhancement factor                  (-)
 
 ZA1=0.002_JPRB     !    wind function constant (U<2)
@@ -147,7 +149,7 @@ ZD2=-0.00105_JPRB  !    wind function constant (U>2)
 
 !     1.2C Warm layer parametrization constants
 !
-ZDZC=3._JPRB       !    depth scale                         (m)
+ZDZC=3._JPRB/PRPLRG       !    depth scale                         (m)
                    !    ZFI=Fraction of solar radiation absorbed in warm layer (-)
 ZFI=1._JPRB-0.28_JPRB*exp(-71.5_JPRB*ZDZC)-0.27_JPRB*exp(-2.8_JPRB*ZDZC)-0.45_JPRB*exp(-0.07_JPRB*ZDZC)
 ! ZFI=1._JPRB
@@ -183,7 +185,7 @@ IF (LEOCWA .OR. LEOCCO) THEN
     ELSE
       ZWST2=(ZBUO(JL)*ZPARZI)**ZCON23
     ENDIF
-    ZDU2=MAX(ZEPDU2,PU10(JL)**2+PV10(JL)**2)
+    ZDU2=MAX(ZEPDU2,PUMLEV(JL)**2+PVMLEV(JL)**2)
     ZU(JL)=SQRT(ZDU2+ZWST2)
 
     ZUST2=SQRT(PUSTR(JL)**2+PVSTR(JL)**2)/ZROA

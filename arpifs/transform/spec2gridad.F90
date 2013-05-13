@@ -29,9 +29,7 @@ INTEGER(KIND=JPIM) :: jj,jf
 REAL(KIND=JPRB), ALLOCATABLE :: ZSP(:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "inv_transad.h"
-END INTERFACE
 #include "abor1.intfb.h"
 #include "spec_imzero.intfb.h"
 

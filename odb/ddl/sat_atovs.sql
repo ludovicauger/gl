@@ -14,6 +14,10 @@ CREATE VIEW sat_atovs AS
          cldptop[1:3],                     // possibly updated
          cldne[1:3],                       // possibly updated
          skintemp[1:$NMXUPD]@radiance,     // possibly updated
+         scatterindex_89_157 UPDATED,      // possibly updated
+         scatterindex_23_89 UPDATED,       // possibly updated
+         scatterindex_23_165 UPDATED,      // possibly updated
+         lwp_obs UPDATED,                  // possibly updated
          scanpos@radiance  READONLY,       // r/o
          zenith@sat  READONLY,             // r/o
          azimuth@sat  READONLY,            // r/o

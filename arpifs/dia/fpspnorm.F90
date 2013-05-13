@@ -73,10 +73,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     --------------------------------------------------------------------------
 
-INTERFACE
 #include "specnorm.h"
 #include "especnorm.h"
-END INTERFACE
 
 #include "updtrans.intfb.h"
 

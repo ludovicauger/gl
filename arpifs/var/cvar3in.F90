@@ -25,6 +25,7 @@ SUBROUTINE CVAR3IN(YDLAP,YDCV,YDSPEC,PGP3,PGP2)
 !                                 fc-error denormalization in cvargptl.
 !        Y.Tremolet    27-Nov-2008 Option for no balance in stratosphere 
 !        David Tan     07-Dec-2009 Correct zu for balance in stratosphere 
+!        Elias Holm    12-01-17   jbchvari takes trajectory/background as arguments
 !        M.Fisher      15-Feb-2013 JB_CONTROL_VECTORS
 !     ------------------------------------------------------------------
 
@@ -35,12 +36,16 @@ USE YOMSPJB  , ONLY : SP7VOR, SP7T
 USE YOMCT0   , ONLY : LELAM
 USE YEMLAP   , ONLY : YRLEP
 USE YOMLAP   , ONLY : TYPE_LAP
-USE YOMDIM   , ONLY : NSMAX, NMSMAX, NSPEC2
+USE YOMDIM   , ONLY : NSMAX, NMSMAX, NSPEC2,  NPROMA, NGPBLKS
 USE YOMDIMV  , ONLY : NFLEVL, NFLSUR, NFLEVG
-USE YOMMP    , ONLY : MYLEVS
+USE YOMGRIB  , ONLY : NGRBO3, NGRBQ, NGRBT
+USE YOMMP    , ONLY : MYLEVS, NBSETLEV
+USE YOM_YGFL , ONLY : YGFL     ,YQ       ,YO3
+USE YOMGMV5  , ONLY : YT5
+USE YOMGEM   , ONLY : NGPTOT
+USE TRAJECTORY_MOD, ONLY: GET_TRAJ_GRID
 USE JB_CONTROL_VECTORS_MOD
 USE SPECTRAL_FIELDS_MOD
-
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -53,13 +58,18 @@ REAL(KIND=JPRB), INTENT(INOUT) :: PGP3(:,:,:),PGP2(:,:,:)
 !     ------------------------------------------------------------------
 
 TYPE(SPECTRAL_FIELD) :: YLUNBAL
-INTEGER(KIND=JPIM) :: il, jl
+REAL(KIND=JPRB) :: ZZP(NFLSUR,NSPEC2), ZDIV(NFLEVL,NSPEC2), ZSPT(NFLEVL,NSPEC2)
+REAL(KIND=JPRB), ALLOCATABLE :: ZGPT(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5(:,:,:,:), ZGMV5S(:,:,:), ZGFL5(:,:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZGMV7(:,:,:,:), ZGMV7S(:,:,:), ZGFL7(:,:,:,:)
 REAL(KIND=JPRB) :: zb,zu
-REAL(KIND=JPRB) :: ZZP(NFLSUR,NSPEC2), ZDIV(NFLEVL,NSPEC2)
+INTEGER(KIND=JPIM) :: il, jl
+INTEGER(KIND=JPIM) :: JFIELD, IT, IQ, IO3, JKGLO, ICEND, IBL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+#include "inv_trans.h"
 #include "balnonlintl.intfb.h"
 #include "balomegatl.intfb.h"
 #include "balstat.intfb.h"
@@ -168,7 +178,67 @@ ENDIF
 
 IF (JB_STRUCT%CONFIG%LJB_NONLINEAR_CVHUM .OR. &
   & JB_STRUCT%CONFIG%LJB_NONLINEAR_CVO3) THEN
-  CALL JBCHVARI(YDSPEC%TEM,PGP3)
+
+!*         1.1 Offsets of gridpoint increments in PGP3
+
+  IT  = HUGE(IT)
+  IQ  = HUGE(IQ)
+  IO3 = HUGE(IO3)
+  DO JFIELD=1,JB_STRUCT%CONFIG%N_SPJB_VARS
+    IF (JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBT) THEN
+      IT  = 1+NFLEVG*(JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IPTJB-1)
+    ELSEIF (JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBQ) THEN
+      IQ  = 1+NFLEVG*(JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IPTJB-1)
+    ELSEIF (JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBO3) THEN
+      IO3 = 1+NFLEVG*(JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IPTJB-1)
+    ENDIF
+  ENDDO
+
+!*         1.2 Transform total T increments to gridpoint space
+
+  IF (LELAM) THEN
+    CALL ABOR1('CVAR3IN: HUMIDITY ANALYSIS CHANGE - CONTACT E. HOLM')
+  ELSE
+    ALLOCATE(ZGPT(NPROMA,NFLEVG,NGPBLKS))
+    ZSPT(:,:)=YDSPEC%TEM(:,:)
+    CALL INV_TRANS(PSPSCALAR=ZSPT,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
+                  & PGP=ZGPT)
+ENDIF
+
+!*         1.3 Retrieve gridpoint trajectory/background
+
+  ALLOCATE (ZGMV5(NPROMA,NFLEVG,YT5%NDIM,NGPBLKS))
+  ALLOCATE (ZGMV5S(NPROMA,YT5%NDIMS,NGPBLKS))
+  ALLOCATE (ZGFL5(NPROMA,NFLEVG,YGFL%NDIM5,NGPBLKS))
+  CALL GET_TRAJ_GRID(ZGMV5,ZGMV5S,ZGFL5,KSTEP=0)
+
+  ALLOCATE (ZGMV7(NPROMA,NFLEVG,YT5%NDIM,NGPBLKS))
+  ALLOCATE (ZGMV7S(NPROMA,YT5%NDIMS,NGPBLKS))
+  ALLOCATE (ZGFL7(NPROMA,NFLEVG,YGFL%NDIM5,NGPBLKS))
+  CALL GET_TRAJ_GRID(ZGMV7,ZGMV7S,ZGFL7,KSTEP=0,LDBACKGR=.TRUE.)
+
+!*         1.4 Gridpoint change of variable
+
+  DO JKGLO=1,NGPTOT,NPROMA
+    ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+    IBL=(JKGLO-1)/NPROMA+1
+    CALL JBCHVARI(ICEND,ZGPT(:,:,IBL),PGP3(:,IQ:IQ+NFLEVG-1,IBL),&
+                 &PGP3(:,IO3:IO3+NFLEVG-1,IBL),                  &
+                 &ZGMV5(:,:,YT5%MT, IBL),ZGFL5 (:,:,YQ%MP5, IBL),&
+                 &ZGFL5(:,:,YO3%MP5,IBL),ZGMV5S(:,  YT5%MSP,IBL),&
+                 &ZGMV7(:,:,YT5%MT, IBL),ZGFL7 (:,:,YQ%MP5, IBL),&
+                 &ZGFL7(:,:,YO3%MP5,IBL),ZGMV7S(:,  YT5%MSP,IBL))
+  ENDDO
+!*         1.5 Deallocate
+
+  IF (ALLOCATED(ZGPT))   DEALLOCATE(ZGPT)
+  IF (ALLOCATED(ZGMV5))  DEALLOCATE(ZGMV5)
+  IF (ALLOCATED(ZGMV5S)) DEALLOCATE(ZGMV5S)
+  IF (ALLOCATED(ZGFL5))  DEALLOCATE(ZGFL5)
+  IF (ALLOCATED(ZGMV7))  DEALLOCATE(ZGMV7)
+  IF (ALLOCATED(ZGMV7S)) DEALLOCATE(ZGMV7S)
+  IF (ALLOCATED(ZGFL7))  DEALLOCATE(ZGFL7)
+
 ENDIF
 
 !     ------------------------------------------------------------------

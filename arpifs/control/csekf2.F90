@@ -93,9 +93,7 @@ CHARACTER (LEN=5) :: CLWR
 #include "smos_obsop_setup.intfb.h"
 !#include "smostb_cdfpar.intfb.h"
 
-INTERFACE
 #include "opendb.h"
-END INTERFACE
 
 !     ------------------------------------------------------------------
 

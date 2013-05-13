@@ -136,11 +136,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "newfa.intfb.h"
 #include "faset_compact.intfb.h"
 
-INTERFACE
 #include "chien.h"
 #include "echien.h"
 #include "trans_inq.h"
-END INTERFACE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('OPENFPFA',0,ZHOOK_HANDLE)

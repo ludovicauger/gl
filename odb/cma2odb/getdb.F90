@@ -23,14 +23,12 @@ USE context, only : mctx_debug_proc
 USE odbsort  , ONLY : keysort
 
 implicit none
-INTERFACE
 #include "getactivedb.h"
 #include "abortdb.h"
 #include "ctxinitdb.h"
 #include "ctxgetdb.h"
 #include "rlnkdb.h"
 #include "append_num.h"
-END INTERFACE
 
 character(len=*),   intent(in) :: cdretr
 INTEGER(KIND=JPIM)      ,    intent(in) :: kversion

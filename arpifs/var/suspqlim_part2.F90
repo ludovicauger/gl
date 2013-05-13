@@ -26,12 +26,10 @@ INTEGER (KIND=JPIM), INTENT (IN) :: KLEVIL1
 LOGICAL,             INTENT (IN) :: LDEVIL1
 REAL (KIND=JPRB),    POINTER     :: PSQOLD (:,:)
 
-INTERFACE
 #include "dir_trans.h"
 #include "inv_trans.h"
 #include "einv_trans.h"
 #include "edir_trans.h"
-END INTERFACE
 
 #include "gphpre.intfb.h"
 #include "fcttrm.func.h"

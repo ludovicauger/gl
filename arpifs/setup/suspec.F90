@@ -128,9 +128,9 @@ ENDIF
 
 IF (LR2D) THEN
 
-  CALL SUSPECB(KFILE,PSPA3(:,:,MSPTR_VOR),PSPA3(:,:,MSPTR_DIV),&
-   & PSPA2(:,MSPTR_SP),PSPA2(:,MSPTR_OR))
-  LDSPOR=.TRUE.
+  CALL SUSPECB(KFILE,PSPA3,PSPA2)
+  LLINOR=.TRUE.
+  LLSPOR=.TRUE.
 
 !      -----------------------------------------------------------
 

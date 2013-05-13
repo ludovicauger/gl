@@ -61,9 +61,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !--------------------------------------------------------------------------
 
-INTERFACE
 #include "chien.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "cchien.intfb.h"

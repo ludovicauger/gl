@@ -100,9 +100,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcttim.func.h"
 
-INTERFACE
 #include "chien.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "disspec0.intfb.h"

@@ -86,10 +86,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "trans_inq.h"
 #include "etrans_inq.h"
-END INTERFACE
 
 #include "posnam.intfb.h"
 #include "updtrans.intfb.h"

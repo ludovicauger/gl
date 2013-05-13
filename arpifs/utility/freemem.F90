@@ -63,11 +63,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "trans_inq.h"
 #include "trans_end.h"
 #include "etrans_end.h"
-END INTERFACE
 
 #include "dealcan.intfb.h"
 #include "dealcos.intfb.h"

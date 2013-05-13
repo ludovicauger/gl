@@ -11,13 +11,11 @@ use yomdb
 use odb_module
 
 implicit none
-INTERFACE
 #include "append_num.h"
 #include "getdb.h"
 #include "putdb.h"
 #include "storedb.h"
 #include "abortdb.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM), intent(in) :: khandle, kpoolno, kmxupd
 

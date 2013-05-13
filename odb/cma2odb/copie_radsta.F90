@@ -8,13 +8,11 @@ USE odb_module
 USE yomdb
 
 implicit none
-INTERFACE
 #include "setactivedb.h"
 #include "getdb.h"
 #include "putdb.h"
 #include "getatdb.h"
 #include "putatdb.h"
-END INTERFACE
 
 character(len=*), intent(in) :: cdname_in,cdname_out
 INTEGER(KIND=JPIM), intent(in) :: kpools,kpoolids(kpools)

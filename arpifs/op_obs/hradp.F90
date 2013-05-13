@@ -59,6 +59,7 @@ SUBROUTINE HRADP(KIND,KDLEN,KLEN,KDFS,KSET,POROG5,POROGOB,&
 !     N. Bormann  20-Jul-2011: Update IFS/RTTOV interface
 !     B. Ruston   28Oct2011: Correct Tskin sink variable for radiometers
 !     A. Geer     26-Mar-2012: GOM modernisation
+!     A. Geer     28-Feb-2012 Cloud sink protection moved to radtr
 !     V.Guidard   12-Jun-2012: Modifications to cope with RTTOV-10 new 44 levels
 !     ------------------------------------------------------------------
 
@@ -123,9 +124,7 @@ REAL(KIND=JPRB) :: ZDIFFMIN,ZDIFF_1,ZDIFF_2
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "surf_inq.h"
-END INTERFACE
 
 #include "extrap.intfb.h"
 #include "hsatang.intfb.h"
@@ -223,8 +222,7 @@ IF(LTOVSCV .AND. LLRAD1C .AND. LCLDSINK) THEN
           ROBSU(JOBS,MDB_CTOPER_AT_CLOUD_SINK)=CTOPBGE       
           ROBSU(JOBS,MDB_CAMTER_AT_CLOUD_SINK)=CAMTBGE 
           PCTOP5(JOBS)=  ROBSU(JOBS,MDB_CTOPBG_AT_CLOUD_SINK)
-          PCAMT5(JOBS)=  ROBSU(JOBS,MDB_CAMTBG_AT_CLOUD_SINK)    
-          PCTOP5(JOBS)= MIN(MAX(PCTOP5(JOBS),51.0_JPRB),1012.0_JPRB)     ! trap cloud top pressure     
+          PCAMT5(JOBS)=  ROBSU(JOBS,MDB_CAMTBG_AT_CLOUD_SINK)     
         ELSE 
           ! no active value use clear system   
           ROBSU(JOBS,MDB_CTOPBG_AT_CLOUD_SINK)= 555.0_JPRB
@@ -238,7 +236,6 @@ IF(LTOVSCV .AND. LLRAD1C .AND. LCLDSINK) THEN
       ELSE
         PCTOP5(JOBS)=  ROBSU(JOBS,MDB_CTOPINC_AT_CLOUD_SINK)
         PCAMT5(JOBS)=  ROBSU(JOBS,MDB_CAMTINC_AT_CLOUD_SINK)
-        PCTOP5(JOBS)=  MIN(MAX(PCTOP5(JOBS),51.0_JPRB),1012.0_JPRB)     ! trap cloud top pressure
       ENDIF
       IF(NUPTRA /= NRESUPD) THEN
         ROBSU(JOBS,MDB_CTOP_AT_CLOUD_SINK(NUPTRA+1))=PCTOP5(JOBS)

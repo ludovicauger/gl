@@ -68,6 +68,8 @@ CREATE TABLE hdr AS (
   gbrad                  @LINK,             // ground-based radar
   raingg                 @LINK,             // rain gauges
 
+  surfbody_feedback      @LINK,             // storage of feedbacks from the surface analysis
+
  // for subwindows
   window_offset          pk1int,  // use for subwindows to identify the subwindow 
 );

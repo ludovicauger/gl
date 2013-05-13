@@ -81,10 +81,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "inv_trans.h"
 #include "dir_trans.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "trmtos.intfb.h"

@@ -27,12 +27,10 @@ USE RANDOM_NUMBERS_MIX
 
 IMPLICIT NONE
 
-INTERFACE
 #include "getatdb.h"
 #include "putatdb.h"
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 !=============================================================
 !  D. Puech   CNRM/GMAP/AAD    01/2000

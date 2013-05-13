@@ -1,130 +1,128 @@
 PROGRAM obstat_add_grib
 
-!
-! DESCRIPTION
-! -----------
-!
-! Accumulate non normalised gridded statistics. It updates also the end time
-! validity of statistics
-! The program input is a single file containing previous non-normalized stats
-! concatenated with the statistics to accumulate
-! The program starts by browsing the file the know its content (nbr channels, flags, ...)
-! Having these info, the program accumulate stats with respect to statistics structure
-! Checks are performed to ensure the consistency of metadata associated to statistics to
-! accumulate
-!
-! INTERFACE
-! ---------
-!  Standalone program obstat_add_grib
-!
-! EXTERNAL
-! --------
-!  GRIB_API
-!
-!
-!
-! MODIFICATION
-! ------------
-!
-! M. DAHOUI           ECMWF        2009/01       *Original*
-!
-!
-use grib_api
+  !
+  ! DESCRIPTION
+  ! -----------
+  !
+  ! Accumulate non normalised gridded statistics. It updates also the end time
+  ! validity of statistics
+  ! The program input is a single file containing previous non-normalized stats
+  ! concatenated with the statistics to accumulate
+  ! The program starts by browsing the file the know its content (nbr channels, flags, ...)
+  ! Having these info, the program accumulate stats with respect to statistics structure
+  ! Checks are performed to ensure the consistency of metadata associated to statistics to
+  ! accumulate
+  !
+  ! INTERFACE
+  ! ---------
+  !  Standalone program obstat_add_grib
+  !
+  ! EXTERNAL
+  ! --------
+  !  GRIB_API
+  !
+  !
+  !
+  ! MODIFICATION
+  ! ------------
+  !
+  ! M. DAHOUI           ECMWF        2009/01       *Original*
+  !
+  !
+  use grib_api
 
-implicit none 
+  implicit none 
 
-integer, parameter  :: iundef=-9999
-real, parameter     :: rundef=9999.
+  integer, parameter  :: iundef=-9999
+  real, parameter     :: rundef=9999.
 
-integer, parameter  :: &
-    maxhours=1440     ,&    !(the minimum is 1 minute)
-    maxchan=384      
+  integer, parameter  :: &
+       maxhours=1440    ,&    !(the minimum is 1 minute)
+       maxchan=384      
 
-integer :: nbrpts
-integer :: igrib, igrib2,ifile
-integer :: idate, iret
-integer :: ik, il, ifield, ip, iparam, ii, jj, i, j
-integer :: yy,mm,dd,hh,imin
-integer :: yy_end(maxhours),mm_end(maxhours),dd_end(maxhours),hh_end(maxhours),imin_end(maxhours)
-integer(kind=8) :: iyymmddhh,iyymmddhh_end
-integer(kind=8) :: ifac=100000000
-integer :: maxch
+  integer :: nbrpts
+  integer :: igrib, igrib2,ifile
+  integer :: idate, ihour, iret  
+  integer :: ik, il, ifield, ip, iparam, ii, jj, i, j
+  integer :: yy,mm,dd,hh,imin
+  double precision :: date_lec, dd_deb(maxhours)=-1, dd_end(maxhours)=0 , hh_deb(maxhours), hh_end(maxhours)  
+  integer :: maxch
 
 
-integer, dimension(maxchan)  :: ifiles_out=-1
-integer, dimension(maxhours) :: iyyyymmdd=-1
+  integer, dimension(maxchan)  :: ifiles_out=-1
+  integer, dimension(maxhours) :: iyyyymmdd=-1
 
-integer :: idim1, idim2, idim3, idim4, idim5, idim6, idim7, idim8, idim9
+  integer :: idim1, idim2, idim3, idim4, idim5, idim6, idim7, idim8, idim9
 
-integer :: nlevels, icount, ilev_idx
+  integer :: nlevels, ilev_idx
 
-! variables used to read grib indexes
-integer, allocatable :: ihours(:), idates(:),iparams(:), iphases(:),&
-            ilevels1(:), ilevels2(:), iflags(:), ifovs(:), &
-            isats(:), isurfs(:)
-integer, allocatable :: ilev1(:), ilev2(:), found_lev(:)
-integer :: iparams_size, iflags_size, iphases_size, &
-           ihours_size, ilevels1_size,ilevels2_size,&
-           ifovs_size, isats_size, isurfs_size     ,&
-           idates_size
+  ! variables used to read grib indexes
+  integer, allocatable :: ihours(:), idates(:),iparams(:), iphases(:),&
+       ilevels1(:), ilevels2(:), iflags(:), ifovs(:), &
+       isats(:), isurfs(:)
+  integer, allocatable :: mask_lev(:,:)
+  integer :: iparams_size, iflags_size, iphases_size, &
+       ihours_size, ilevels1_size,ilevels2_size,&
+       ifovs_size, isats_size, isurfs_size     ,&
+       idates_size
 
-integer :: grib_idx
+  integer :: grib_idx
 
 
-real, allocatable :: array_num(:,:,:,:,:,:)  ,&
-    array2(:)
+  real, allocatable :: array_num(:,:,:,:,:,:)  ,&
+       array2(:)
 
-character (len=240)::file_gr=""   ,&
-                     index_file   ,&
-                     file_gr_o="" ,&
-                     file_gr_out=""
+  character (len=240)::file_gr=""   ,&
+       index_file   ,&
+       file_gr_o="" ,&
+       file_gr_out=""
 
-character (len=4)  :: clev="_CH_"
+  character (len=4)  :: clev="_CH_"
 
-logical :: lpress, lsplit=.true., lnormalize=.false.
+  logical :: lpress, lsplit=.true., lnormalize=.false.
 
-integer :: tmpl, icodetype, ivarno, igsat, igsensor,idatastream,ifov
-real    :: zgrnorth, zgrsouth, zgrwest, zgreast
+  integer :: tmpl, icodetype, ivarno, igsat, igsensor,idatastream,ifov
+  real    :: zgrnorth, zgrsouth, zgrwest, zgreast
 
-integer :: tmpl_1, icodetype_1, ivarno_1, igsat_1, igsensor_1, idatastream_1    ,&
-           nbrpts_1, nrlat_1 
-real    :: zgrnorth_1, zgrsouth_1, zgrwest_1,&
-           zgreast_1
-real    :: lev2, lev1
-character (len=20) :: cgrid,cgrid_1
+  integer :: tmpl_1, icodetype_1, ivarno_1, igsat_1, igsensor_1, idatastream_1    ,&
+       nbrpts_1, nrlat_1 
+  real    :: zgrnorth_1, zgrsouth_1, zgrwest_1,&
+       zgreast_1
+  real    :: lev2, lev1
+  character (len=20) :: cgrid,cgrid_1
 
-logical :: lupdate_count
+  logical :: lupdate_count
 
-! array_data is used to hold statistics after GRIB reading
-type statgrid
-   real, dimension(:,:,:,:,:,:,:), pointer :: array_data
-end type statgrid
+  ! array_data is used to hold statistics after GRIB reading
+  type statgrid
+     real, dimension(:,:,:,:,:,:,:), pointer :: array_data
+  end type statgrid
 
-! statH holds statistics after reading from grib files. statH2 used to hold the second
-! orbit statistics
-type(statgrid), allocatable :: statH(:,:)
+  ! statH holds statistics after reading from grib files. statH2 used to hold the second
+  ! orbit statistics
+  type(statgrid), allocatable :: statH(:,:)
 
-!-------------------------------------------------------------------------------
-! Begin program sat_geo_plot
-!-------------------------------------------------------------------------------
+  !-------------------------------------------------------------------------------
+  ! Begin program sat_geo_plot
+  !-------------------------------------------------------------------------------
 
- NAMELIST /input/file_gr,file_gr_o,lsplit,lnormalize
+  NAMELIST /input/file_gr,file_gr_o,lsplit,lnormalize
 
- lpress=.false.
- PRINT*,'BEGIN of obstat_add_grib.F90'
+  lpress=.false.
+  PRINT*,'BEGIN of obstat_add_grib.F90'
 
- read(*,input)
+  read(*,input)
 
- if (file_gr_o=="") file_gr_o=trim(file_gr)
+  if (file_gr_o=="") file_gr_o=trim(file_gr)
 
- if (TRIM(file_gr) == "" ) then
-   PRINT*, "No grib file to add. Abort"
-   STOP
- endif
+  if (TRIM(file_gr) == "" ) then
+    PRINT*, "No grib file to add. Abort"
+    STOP
+  endif
 
-!-------------------------------------------------------------------------------
-! Section 2b: Read the data
-!-------------------------------------------------------------------------------
+  !-------------------------------------------------------------------------------
+  ! Section 2b: Read the data
+  !-------------------------------------------------------------------------------
 
   index_file=trim(file_gr)//".idx"   ! construct idx file from input grib file
   call grib_index_read(grib_idx,index_file)
@@ -161,6 +159,10 @@ type(statgrid), allocatable :: statH(:,:)
   if (iret /= 0 ) iparams_size=1
   allocate(iparams(iparams_size))
   if (iret == 0 ) call grib_index_get(grib_idx,'observationDiagnostic',iparams)
+  if (all(iparams .ne. 198)) then
+    print *, "Statistics are already normalised"
+    STOP
+  endif
 
   ! data selection
   call grib_index_get_size(grib_idx,'dataSelection',iflags_size,iret)
@@ -180,19 +182,22 @@ type(statgrid), allocatable :: statH(:,:)
   call grib_index_get_size(grib_idx,'scaledValueOfFirstFixedSurface',ilevels1_size,iret)
   if (iret /= 0 ) ilevels1_size=1
   allocate(ilevels1(ilevels1_size))
-  allocate(ilevels2(ilevels1_size))
   if (iret == 0 ) call grib_index_get(grib_idx,'scaledValueOfFirstFixedSurface',ilevels1)
-  if (iret == 0 ) ilevels2=ilevels1
-
-  allocate(ilev1(ilevels1_size*2))
-  allocate(ilev2(ilevels1_size*2))
 
   ! in case of pressure as level coordinate, read the second coordinate
   call grib_index_get_size(grib_idx,'scaledValueOfSecondFixedSurface',ilevels2_size,iret)
+  if (iret==0) allocate(ilevels2(ilevels2_size))
   if (iret == 0 ) call grib_index_get(grib_idx,'scaledValueOfSecondFixedSurface',ilevels2)
-  if ( ilevels2_size /= 0 .and. iret == 0 ) lpress=.true.
-  if (iret /= 0 ) ilevels2_size=1
-  allocate(found_lev(ilevels2_size))
+  if ( iret /= 0) then
+   ilevels2_size=1
+   allocate(ilevels2(ilevels2_size))
+   ilevels2(1)=-1
+  endif
+  if ( iret == 0 ) lpress=.true.
+
+
+  allocate(mask_lev(ilevels1_size,ilevels2_size))
+  mask_lev=-1
 
   ! Scan positions
   call grib_index_get_size(grib_idx,'scanPosition',ifovs_size,iret)
@@ -206,19 +211,15 @@ type(statgrid), allocatable :: statH(:,:)
   if (lpress)  clev='_PR_'
 
 
+  nlevels=1
   loopsats: do ii=1, isats_size
    if ( isats_size .gt. 1 ) call grib_index_select(grib_idx,'platform',isats(ii))
    loopsurfs: do jj=1, isurfs_size
     if ( isurfs_size .gt. 1 ) call grib_index_select(grib_idx,'mask',isurfs(jj))
-    nlevels=0
-    loopdim1: do idim1=1, ilevels1_size
-     nlevels=nlevels+1
-     ilev1(nlevels)=ilevels1(idim1)
-     ilev2(nlevels)=ilevels1(idim1)
-     lupdate_count=.true.
-     if ( ilevels1_size .gt. 1 ) then
+     loopdim1: do idim1=1, ilevels1_size
+      if ( ilevels1_size .gt. 1 ) then
        call grib_index_select(grib_idx,'scaledValueOfFirstFixedSurface',ilevels1(idim1))
-     endif
+      endif
       loopdim2: do idim2=1, iphases_size
        if ( iphases_size .gt. 1 ) call grib_index_select(grib_idx,'phase',iphases(idim2))
        loopdim3: do idim3=1, iflags_size
@@ -230,194 +231,171 @@ type(statgrid), allocatable :: statH(:,:)
           loopdim6: do idim6=1, ihours_size
            if ( ihours_size .gt. 1 ) call grib_index_select(grib_idx,'dataTime', ihours(idim6))
            loopdim7: do idim7=1, idates_size
-            if ( idates_size .gt. 1 ) call grib_index_select(grib_idx,'dataDate', idates(idim7))
-            icount=0
-            found_lev(:)=-1
-            do ik=1, ilevels2_size 
-             if ( ilevels2_size .gt. 1 ) then
-               call grib_index_select(grib_idx,'scaledValueOfSecondFixedSurface',ilevels2(ik))
+           if ( idates_size .gt. 1 ) call grib_index_select(grib_idx,'dataDate', idates(idim7))
+           do ik=1, ilevels2_size 
+            if ( ilevels2_size .gt. 1 ) then
+             call grib_index_select(grib_idx,'scaledValueOfSecondFixedSurface',ilevels2(ik))
+            endif
+            call grib_new_from_index(grib_idx,igrib, iret)
+            loopidx: do while (iret /= GRIB_END_OF_INDEX) 
+             call grib_get(igrib,'phase', iphases(idim2)) 
+             call grib_get(igrib,'dataSelection',iflags(idim3))
+             call grib_get(igrib,'observationDiagnostic',iparams(idim4))
+             call grib_get(igrib,'scanPosition',ifovs(idim5))
+             call grib_get(igrib,'dataTime',ihour)
+             call grib_get(igrib,'dataDate', idate)
+             call grib_get(igrib,'yearOfEndOfOverallTimeInterval', yy)
+             call grib_get(igrib,'monthOfEndOfOverallTimeInterval', mm)
+             call grib_get(igrib,'dayOfEndOfOverallTimeInterval', dd)
+             call grib_get(igrib,'hourOfEndOfOverallTimeInterval', hh)
+             call grib_get(igrib,'minuteOfEndOfOverallTimeInterval', imin)
+             call grib_get(igrib,'mask',isurfs(jj))
+             call grib_get(igrib,'platform',isats(ii))
+
+             if (lpress) call grib_get(igrib,'scaledValueOfSecondFixedSurface',ilevels2(ik))
+             call grib_get(igrib,'scaledValueOfFirstFixedSurface',ilevels1(idim1))
+
+             if (dd_deb(idim6) == -1) then  
+              dd_deb(idim6)=idate  
+              hh_deb(idim6)=ihour 
+              dd_end(idim6)=yy*10000 + mm*100 + dd  
+              hh_end(idim6)=hh*100 + imin  
+             endif  
+             if (ihour == hh_deb(idim6)) then  
+              if (idate < dd_deb(idim6)) dd_deb(idim6)=idate  
+              idate=yy*10000 + mm*100 + dd  
+              if (idate > dd_end(idim6)) dd_end(idim6)=idate 
+             endif  
+             if (mask_lev(idim1,ik)==-1) then
+              mask_lev(idim1,ik)=nlevels
+              ilev_idx=nlevels
+              nlevels=nlevels+1
+             else
+              ilev_idx=mask_lev(idim1,ik)
              endif
-             call grib_new_from_index(grib_idx,igrib, iret)
-             loopidx: do while (iret /= GRIB_END_OF_INDEX) 
-              call grib_get(igrib,'phase', iphases(idim2)) 
-              call grib_get(igrib,'dataSelection',iflags(idim3))
-              call grib_get(igrib,'observationDiagnostic',iparams(idim4))
-              call grib_get(igrib,'scanPosition',ifovs(idim5))
-              call grib_get(igrib,'dataTime',ihours(idim6))
-              call grib_get(igrib,'dataDate', idate)
-              call grib_get(igrib,'yearOfEndOfOverallTimeInterval', yy)
-              call grib_get(igrib,'monthOfEndOfOverallTimeInterval', mm)
-              call grib_get(igrib,'dayOfEndOfOverallTimeInterval', dd)
-              call grib_get(igrib,'hourOfEndOfOverallTimeInterval', hh)
-              call grib_get(igrib,'minuteOfEndOfOverallTimeInterval', imin)
-              call grib_get(igrib,'mask',isurfs(jj))
-              call grib_get(igrib,'platform',isats(ii))
-   
-              if (iyyyymmdd(idim6)==-1) then
-                 yy_end(idim6)=yy
-                 mm_end(idim6)=mm
-                 dd_end(idim6)=dd
-                 hh_end(idim6)=hh
-                 imin_end(idim6)=imin
-                 iyyyymmdd(idim6)=idate
-              else
-                 iyymmddhh_end=yy_end(idim6)*ifac+mm_end(idim6)*1000000+&
-                    dd_end(idim6)*10000+hh_end(idim6)*100+imin_end(idim6)
-                 iyymmddhh=yy*ifac+mm*1000000+dd*10000+hh*100+imin
-                 if ( iyymmddhh .gt. iyymmddhh_end ) then
-                   yy_end(idim6)=yy
-                   mm_end(idim6)=mm
-                   dd_end(idim6)=dd
-                   hh_end(idim6)=hh
-                   imin_end(idim6)=imin
-                 endif
-                 iyyyymmdd(idim6)=min(iyyyymmdd(idim6),idate)
-              endif
-              call grib_get(igrib,'scaledValueOfFirstFixedSurface',lev1)
-              call grib_get(igrib,'scaledValueOfSecondFixedSurface',lev2)
-              if (.not.lpress) lev2=lev1
-              if ( icount == 0 .and. lupdate_count ) then
-                ilev2(nlevels)=ilev1(nlevels)
-                if (lpress) ilev2(nlevels)=lev2
-              endif
-              loopdim8: do idim8=1, ilevels2_size
-                if ( ilevels2_size .gt. 1 ) then
-                  if (.not.any(found_lev==lev2) .and. lev2 == ilevels2(idim8)) then
-                    icount=icount+1
-                    found_lev(icount)=lev2
-                    exit loopdim8
-                  endif
-                 endif
-              enddo loopdim8
-              if (icount .gt. 1 .and. lupdate_count) then
-                 nlevels=nlevels+1
-                 ilev1(nlevels)=ilev1(nlevels-1)
-                 ilev2(nlevels)=ilev1(nlevels)
-                 if (lpress) ilev2(nlevels)=lev2
-                 lupdate_count=.false.
-              endif
-              if (ilevels1_size == 1 .and. ilevels2_size == 1) then
-                ilev_idx=1
-                ilev1(ilev_idx)=lev1
-                ilev2(ilev_idx)=lev2
-              elseif (lev2 == -1) then
-                ilev_idx=idim1
-                ilev1(ilev_idx)=lev1
-                ilev2(ilev_idx)=lev1
-              else
-                do il=1, nlevels
-                  if (ilev1(il) == lev1 .and. ilev2(il) == lev2) ilev_idx=il
-                enddo
-              endif
-              if (lsplit .and. ifiles_out(ilev_idx) == -1) then
-                !write(file_gr_out,'(A,A4,I6.6,A1,I6.6,A1,I4.4,I2.2)') TRIM(file_gr_o),clev,&
-                !ilev1(ilev_idx),'_',ilev2(ilev_idx),'.',yy,mm
+             if (lsplit .and. ifiles_out(ilev_idx) == -1) then
+              if (lpress) then
                 write(file_gr_out,'(A,A4,I6.6,A1,I6.6)') TRIM(file_gr_o),clev,&
-                ilev1(ilev_idx),'_',ilev2(ilev_idx)
-                call grib_open_file(ifiles_out(ilev_idx),file_gr_out,'w')
-              elseif (.not.lsplit .and. ifiles_out(1) == -1) then
-                write(file_gr_out,'(A,A4)') TRIM(file_gr_o),'_new'
-                call grib_open_file(ifiles_out(1),file_gr_out,'w')
+                 ilevels1(idim1),'_',ilevels2(ik)
+              else
+                write(file_gr_out,'(A,A4,I6.6,A1,I6.6)') TRIM(file_gr_o),clev,&
+                 ilevels1(idim1),'_',ilevels1(idim1)
               endif
-              if (.not.associated(statH(1,1)%array_data)) then
-               call grib_get(igrib,'numberOfDataPoints',nbrpts)
-               do i=1, isats_size
-                do j=1, isurfs_size
-                 if (lpress) then
-                   allocate(statH(i,j)%array_data(ihours_size,ifovs_size,iparams_size,iflags_size,&
-                     &iphases_size,ilevels1_size*2,nbrpts))
-                 else
-                   allocate(statH(i,j)%array_data(ihours_size,ifovs_size,iparams_size,iflags_size,&
-                     &iphases_size,ilevels1_size,nbrpts))
-                 endif
-                 statH(i,j)%array_data=0.
-                enddo
+              call grib_open_file(ifiles_out(ilev_idx),file_gr_out,'w')
+               elseif (.not.lsplit .and. ifiles_out(1) == -1) then
+              write(file_gr_out,'(A,A4)') TRIM(file_gr_o),'_new'
+              call grib_open_file(ifiles_out(1),file_gr_out,'w')
+             endif
+             if (.not.allocated(array2)) then  
+              call grib_get(igrib,'numberOfDataPoints',nbrpts)
+              do i=1, isats_size
+               do j=1, isurfs_size
+                if (lpress) then
+                 allocate(statH(i,j)%array_data(ihours_size,ifovs_size,iparams_size, &
+                  iflags_size,iphases_size,ilevels1_size+4,nbrpts))
+                else
+                 allocate(statH(i,j)%array_data(ihours_size,ifovs_size,iparams_size, &
+                  iflags_size,iphases_size,ilevels1_size,nbrpts))
+                endif
+                  statH(i,j)%array_data=0.
                enddo
-               allocate(array2(nbrpts))
-               array2=0.
-              endif
-              call grib_get(igrib,'values',array2)
-              where (array2 .ne. rundef) statH(ii,jj)%array_data(idim6,idim5,idim4,idim3,idim2,ilev_idx,:)=&
-                statH(ii,jj)%array_data(idim6,idim5,idim4,idim3,idim2,ilev_idx,:)+array2
-              call grib_release(igrib)
-              call grib_new_from_index(grib_idx,igrib, iret)
+              enddo
+              allocate(array2(nbrpts))
+              array2=0.
+             endif
+             call grib_get(igrib,'values',array2)
+             where (array2 .ne. rundef) statH(ii,jj)%array_data(idim6,idim5,idim4,idim3,idim2,ilev_idx,:)=&
+               statH(ii,jj)%array_data(idim6,idim5,idim4,idim3,idim2,ilev_idx,:)+array2
+             call grib_release(igrib)
+             call grib_new_from_index(grib_idx,igrib, iret)
             enddo loopidx
            enddo
-           enddo loopdim7
-          enddo loopdim6
-         enddo loopdim5
-        enddo loopdim4
-       enddo loopdim3
-      enddo loopdim2
+          enddo loopdim7
+         enddo loopdim6
+        enddo loopdim5
+       enddo loopdim4
+      enddo loopdim3
+     enddo loopdim2
     enddo loopdim1
    enddo loopsurfs
   enddo loopsats
   call grib_index_release(grib_idx)
+  nlevels=nlevels-1
 
   deallocate(array2)
 
   if (lnormalize) then
-    Print*, 'Normalizing data'
-    allocate(array_num(ihours_size,ifovs_size,iflags_size,iphases_size,ilevels1_size,nbrpts))
-    do ii=1, isats_size
-     do jj=1, isurfs_size
-      do idim4=1, iparams_size
-       if (iparams(idim4) == 198) array_num(:,:,:,:,:,:)=statH(ii,jj)%array_data(:,:,idim4,:,:,:,:)
-      enddo
-      do idim1=1, nlevels
-       do idim2=1, iphases_size
-        do idim3=1, iflags_size
-         do idim4=1, iparams_size
-          do idim5=1, ifovs_size
-           do idim6=1, ihours_size
-            do ip=1, nbrpts
-             if (array_num(idim6,idim5,idim3,idim2,idim1,ip) /= 0 ) then
-              if ( (iparams(idim4) .ne. 198) .and. mod(iparams(idim4),2) .eq. 0) then
-               statH(ii,jj)%array_data(idim6,idim5,idim4,idim3,idim2,idim1,ip)=&
-                statH(ii,jj)%array_data(idim6,idim5,idim4,idim3,idim2,idim1,ip)&
-                /array_num(idim6,idim5,idim3,idim2,idim1,ip)
+   Print*, 'Normalizing data'
+   allocate(array_num(ihours_size,ifovs_size,iflags_size,iphases_size,nlevels,nbrpts))
+   do ii=1, isats_size
+    do jj=1, isurfs_size
+     do idim4=1, iparams_size
+      if (iparams(idim4) == 198) array_num(:,:,:,:,:,:)=statH(ii,jj)%array_data(:,:,idim4,:,:,:nlevels,:) 
+     enddo
+     do idim1=1, ilevels1_size
+      do idim7=1, ilevels2_size
+       if (mask_lev(idim1,idim7)/=-1) then
+        ilev_idx=mask_lev(idim1,idim7)
+        do idim2=1, iphases_size
+         do idim3=1, iflags_size
+          do idim4=1, iparams_size
+           do idim5=1, ifovs_size
+            do idim6=1, ihours_size
+             do ip=1, nbrpts
+              if (array_num(idim6,idim5,idim3,idim2,ilev_idx,ip) /= 0 ) then
+               if ( (iparams(idim4) .ne. 198) .and. mod(iparams(idim4),2) .eq. 0) then
+                 statH(ii,jj)%array_data(idim6,idim5,idim4,idim3,idim2,ilev_idx,ip)=&
+                   statH(ii,jj)%array_data(idim6,idim5,idim4,idim3,idim2,ilev_idx,ip)&
+                   /array_num(idim6,idim5,idim3,idim2,ilev_idx,ip)
+               endif
               endif
-             endif
+             enddo
             enddo
            enddo
           enddo
          enddo
         enddo
-       enddo
+       endif
       enddo
+     enddo
 
-      do idim1=1, nlevels
-       do idim2=1, iphases_size
-        do idim3=1, iflags_size
-         do idim4=1, iparams_size
-          do idim5=1, ifovs_size
-           do idim6=1, ihours_size
-            do ip=1, nbrpts
-             if (array_num(idim6,idim5,idim3,idim2,idim1,ip) /= 0 ) then
-              if ( (iparams(idim4) .ne. 198) .and. mod(iparams(idim4),2) .eq. 1) then
-               ifield=iparams(idim4)
-               ik=-1
-               do il=1, iparams_size
-                if (iparams(il) == ifield-1) ik=il
-               enddo
-               if (ik==-1)  STOP
-                statH(ii,jj)%array_data(idim6,idim5,idim4,idim3,idim2,idim1,ip)=&
-                    statH(ii,jj)%array_data(idim6,idim5,idim4,idim3,idim2,idim1,ip)&
-                    /array_num(idim6,idim5,idim3,idim2,idim1,ip)-&
-                    statH(ii,jj)%array_data(idim6,idim5,ik,idim3,idim2,idim1,ip)**2
-                statH(ii,jj)%array_data(idim6,idim5,idim4,idim3,idim2,idim1,ip)=&
-                    sqrt(max(0.,statH(ii,jj)%array_data(idim6,idim5,idim4,idim3,idim2,idim1,ip)))
+     do idim1=1, ilevels1_size
+      do idim7=1, ilevels2_size
+       if (mask_lev(idim1,idim7)/=-1) then
+        ilev_idx=mask_lev(idim1,idim7)
+        do idim2=1, iphases_size
+         do idim3=1, iflags_size
+          do idim4=1, iparams_size
+           do idim5=1, ifovs_size
+            do idim6=1, ihours_size
+             do ip=1, nbrpts
+              if (array_num(idim6,idim5,idim3,idim2,ilev_idx,ip) /= 0 ) then
+               if ( (iparams(idim4) .ne. 198) .and. mod(iparams(idim4),2) .eq. 1) then
+                ifield=iparams(idim4)
+                ik=-1
+                do il=1, iparams_size
+                  if (iparams(il) == ifield-1) ik=il
+                enddo
+                if (ik==-1)  STOP
+                 statH(ii,jj)%array_data(idim6,idim5,idim4,idim3,idim2,ilev_idx,ip)=&
+                  statH(ii,jj)%array_data(idim6,idim5,idim4,idim3,idim2,ilev_idx,ip)&
+                  /array_num(idim6,idim5,idim3,idim2,ilev_idx,ip)-&
+                  statH(ii,jj)%array_data(idim6,idim5,ik,idim3,idim2,ilev_idx,ip)**2
+                statH(ii,jj)%array_data(idim6,idim5,idim4,idim3,idim2,ilev_idx,ip)=&
+                   sqrt(max(0.,statH(ii,jj)%array_data(idim6,idim5,idim4,idim3,idim2,ilev_idx,ip)))
+               endif
               endif
-             endif
+             enddo
             enddo
            enddo
           enddo
          enddo
         enddo
-       enddo
+       endif
       enddo
      enddo
     enddo
+   enddo
   else
     Print*, 'Adding data'
   endif
@@ -431,62 +409,71 @@ type(statgrid), allocatable :: statH(:,:)
     enddo
    endif
   enddo
-  
-! Generation of the resulted grib file
+
+  ! Generation of the resulted grib file
   call grib_open_file(ifile,file_gr,'r')
   call grib_new_from_file(ifile,igrib2, iret)
   call grib_close_file(ifile)
 
   do ii=1, isats_size
    do jj=1, isurfs_size
-    do idim1=1, nlevels
-     do idim2=1, iphases_size
-      do idim3=1, iflags_size
-       do idim4=1, iparams_size
-        do idim5=1, ifovs_size
-         do idim6=1, ihours_size
-           iparam=iparams(idim4)
-           if (iparams(idim4)==198 .and. lnormalize) iparam=197
-           call grib_set(igrib2,'dataDate', iyyyymmdd(idim6))
-           call grib_set(igrib2,'dataTime', ihours(idim6))
-           call grib_set(igrib2,'yearOfEndOfOverallTimeInterval',yy_end(idim6))
-           call grib_set(igrib2,'monthOfEndOfOverallTimeInterval',mm_end(idim6))
-           call grib_set(igrib2,'dayOfEndOfOverallTimeInterval',dd_end(idim6))
-           call grib_set(igrib2,'hourOfEndOfOverallTimeInterval',hh_end(idim6))
-           call grib_set(igrib2,'minuteOfEndOfOverallTimeInterval',imin_end(idim6))
-           call grib_set(igrib2,'mask',isurfs(jj))
-           call grib_set(igrib2,'platform',isats(ii))
-           call grib_set(igrib2,'observationDiagnostic',iparam)
-           if (lpress) call grib_set(igrib2,'scaledValueOfSecondFixedSurface', ilev2(idim1))
-           call grib_set(igrib2,'scaledValueOfFirstFixedSurface', ilev1(idim1))
-           call grib_set(igrib2,'dataSelection', iflags(idim3))
-           call grib_set(igrib2,'bitsPerValue', 24)
-           call grib_set(igrib2,'scanPosition', ifovs(idim5))
-           call grib_set(igrib2,'phase', iphases(idim2))
-           call grib_set(igrib2,'values',statH(ii,jj)%array_data(idim6,idim5,idim4,idim3,idim2,idim1,:))
-           if (lsplit) then
-             call grib_write(igrib2,ifiles_out(idim1))
-           else
+    do idim1=1, ilevels1_size
+     do idim7=1, ilevels2_size
+      if (mask_lev(idim1,idim7)/=-1) then
+       ilev_idx=mask_lev(idim1,idim7)
+       do idim2=1, iphases_size
+        do idim3=1, iflags_size
+         do idim4=1, iparams_size
+          do idim5=1, ifovs_size
+           do idim6=1, ihours_size
+            yy=dd_end(idim6)/10000  
+            mm=(dd_end(idim6) - yy*10000)/100  
+            dd=dd_end(idim6) - yy*10000 - mm*100  
+            hh=hh_end(idim6)/100  
+            imin=hh_end(idim6) - hh*100  
+            iparam=iparams(idim4)
+            if (iparams(idim4)==198 .and. lnormalize) iparam=197  
+            call grib_set(igrib2,'dataDate', dd_deb(idim6))  
+            call grib_set(igrib2,'dataTime', hh_deb(idim6)) 
+            call grib_set(igrib2,'yearOfEndOfOverallTimeInterval',yy)  
+            call grib_set(igrib2,'monthOfEndOfOverallTimeInterval',mm)  
+            call grib_set(igrib2,'dayOfEndOfOverallTimeInterval',dd)  
+            call grib_set(igrib2,'hourOfEndOfOverallTimeInterval',hh)  
+            call grib_set(igrib2,'minuteOfEndOfOverallTimeInterval',imin)  
+            call grib_set(igrib2,'mask',isurfs(jj))
+            call grib_set(igrib2,'platform',isats(ii))
+            call grib_set(igrib2,'observationDiagnostic',iparam)
+            if (lpress) call grib_set(igrib2,'scaledValueOfSecondFixedSurface', ilevels2(idim7))
+            call grib_set(igrib2,'scaledValueOfFirstFixedSurface', ilevels1(idim1))
+            call grib_set(igrib2,'dataSelection', iflags(idim3))
+            call grib_set(igrib2,'bitsPerValue', 24)
+            call grib_set(igrib2,'scanPosition', ifovs(idim5))
+            call grib_set(igrib2,'phase', iphases(idim2))
+            call grib_set(igrib2,'values',statH(ii,jj)%array_data(idim6,idim5,idim4,idim3,idim2,ilev_idx,:))
+            if (lsplit) then
+             call grib_write(igrib2,ifiles_out(ilev_idx))
+            else
              call grib_write(igrib2,ifiles_out(1))
-           endif
-          enddo
-         enddo
-        enddo
-       enddo
-      enddo
+            endif
+           enddo  ! dim6
+          enddo  ! fov
+         enddo  ! param
+        enddo  ! flag
+       enddo  ! phase
+      endif
+     enddo  ! level
     enddo
    enddo
   enddo
   call grib_release(igrib2)
+  deallocate(statH)
 
- deallocate(statH)
+  if (lsplit) then
+    do idim1=1, nlevels
+      call grib_close_file(ifiles_out(idim1))
+    enddo
+  else
+    call grib_close_file(ifiles_out(1))
+  endif
 
-if (lsplit) then
- do idim1=1, nlevels
-  call grib_close_file(ifiles_out(idim1))
- enddo
-else
- call grib_close_file(ifiles_out(1))
-endif
-
-end
+end PROGRAM obstat_add_grib

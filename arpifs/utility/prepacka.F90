@@ -111,12 +111,10 @@ INTEGER(KIND=JPIM),INTENT(IN),    OPTIONAL         :: KRESOL
 REAL(KIND=JPRB)   ,INTENT(IN),    OPTIONAL         :: PSPECG(:,:) 
 REAL (KIND=JPRB),  INTENT(INOUT), OPTIONAL, TARGET :: PVALCO (KHDRS*KDOM+KDIMG,KFLDS)
 
-INTERFACE
 #include "get_current.h"
 #include "trans_inq.h"
 #include "etrans_inq.h"
 #include "compact.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "updtrans.intfb.h"

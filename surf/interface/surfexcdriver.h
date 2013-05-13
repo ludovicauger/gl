@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE SURFEXCDRIVER    (CDCONF &
  & , KIDIA, KFDIA, KLON, KLEVS, KTILES, KVTYPES, KSTEP &
  & , KLEVSN, KLEVI, KDHVTLS, KDHFTLS, KDHVTSS, KDHFTSS &
@@ -33,6 +34,7 @@ SUBROUTINE SURFEXCDRIVER    (CDCONF &
 ! output data, diagnostics
  & , PDHTLS, PDHTSS, PDHTTS, PDHTIS &
  & , PDHVEGS, PDHCO2S &
+ & , PRPLRG &
  & , LNEMOLIMTHK)
 
 USE PARKIND1  ,ONLY : JPIM, JPRB
@@ -58,6 +60,7 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !    E. Dutra/G. Balsamo May 2008 Add lake tile
 !    S. Boussetta/G.Balsamo May 2009 Add lai
 !    S. Boussetta/G.Balsamo May 2010 Add CTESSEL
+!    N. Semane            04-10-2012  Include small planet PRPLRG
 !    Linus Magnusson     10-09-28 Sea-ice
 
 !  INTERFACE: 
@@ -108,6 +111,8 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 
 !      PMU0          : COS SOLAR angle
 !      PCARDI        : CONCENTRATION ATMOSPHERIC CO2
+!      PRPLRG    : GRAVITY FACTOR FOR SMALL PLANET
+
 
 !    Reals with tile index (In): 
 !      PFRTI    :    TILE FRACTIONS                                   (0-1)
@@ -329,8 +334,10 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTLS(:,:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTSS(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTTS(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTIS(:,:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPLRG
 LOGICAL           ,INTENT(IN)    :: LNEMOLIMTHK
 
 !------------------------------------------------------------------------
 
 END SUBROUTINE SURFEXCDRIVER
+END INTERFACE

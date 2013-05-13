@@ -42,6 +42,7 @@ SUBROUTINE SUSWN (KTSW, KSW)
 !      01-11-05 Ph.Dubuisson, JJMorcrette (new 2 intervals for TL/AD)
 !      03-04-24 JJ Morcrette  SRTM with 14 spectral intervals
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     N.Semane+P.Bechtold 04-10-2012 add RPLRG for small planet
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -52,6 +53,7 @@ USE YOESW    , ONLY : APAD     ,BPAD     ,RRAY     ,RSUN     ,&
  & RPDH1    ,RPDU1    ,RPNH     ,RPNU     ,RSWCE    ,&
  & RSWCP    ,RTDH2O   ,RTDUMG   ,RTH2O    ,RTUMG    ,D        ,&
  & REXPO3   ,RADJUST  ,NEXPO3  
+USE YOMDYNCORE, ONLY : RPLRG
 USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
@@ -1471,8 +1473,8 @@ ENDIF
 
 RPDH1=ZPDH2O+1.0_JPRB
 RPDU1=ZPDUMG+1.0_JPRB
-ZH2O=1.0_JPRB/( 10._JPRB* RG * RPDH1 )
-ZUMG=1.0_JPRB/( 10._JPRB* RG * RPDU1 )
+ZH2O=1.0_JPRB/( 10._JPRB* (RG/RPLRG) * RPDH1 )
+ZUMG=1.0_JPRB/( 10._JPRB* (RG/RPLRG) * RPDU1 )
 RPNU = ZUMG/(ZPRUMG**ZPDUMG)
 RPNH = ZH2O/(ZPRH2O**ZPDH2O)
 

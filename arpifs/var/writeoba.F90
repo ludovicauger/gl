@@ -57,7 +57,6 @@ INTEGER(KIND=JPIM) :: inproca, inprocb, iWTMETHOD, inpes_ccma
 logical :: LLWTINDEP, LLWTREMAP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
@@ -67,7 +66,6 @@ INTERFACE
 #include "store_enda.h"
 #include "shuffle_odb.h"
 #include "storedb.h"
-END INTERFACE
 
 #include "openmp_obs.h"
 

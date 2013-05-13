@@ -75,10 +75,8 @@ REAL(KIND=JPRB) :: ZHOOK_ECSET_LOOP123
 !REAL(KIND=JPRB) :: ZHOOK_BARR
 !REAL(KIND=JPRB) :: ZHOOK_BARRTS
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "blackhat.intfb.h"

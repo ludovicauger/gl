@@ -61,9 +61,11 @@ SET  $NUMRAINTBP    = 3;  // No of cloud.rain assimilation output variables for 
 
 // Aligned tables (contain the same no. of rows when requested over the @LINK)
 RESET ALIGN;
+ALIGN(body,surfbody_feedback);
 ALIGN(body,errstat,update[1:$NMXUPD],fcdiagnostic_body[1:$NMXFCDIAG],conv_body, scatt_body,ssmi_body,gbrad_body, radar_body,resat_averaging_kernel, auxiliary_body, allsky_body, radiance_body, gnssro_body, raingg_body);
 ALIGN(body,enkf[1:$NMXENKF]);
 ALIGN(body,enda[1:$NMXENDA]);
+ALIGN(body,surfbody_feedback[1:$NMXENDA]);
 
 // @LINKs with maximum jump of one ("one-loopers")
 // Rows in these tables have one-to-one correspondence over the @LINK
@@ -180,6 +182,7 @@ CREATE TABLE index AS (
 #include "sat.h"
 
 #include "modsurf.h"
+#include "surfbody_feedback.h"
 
 #include "radiance.h"
 #include "allsky.h"

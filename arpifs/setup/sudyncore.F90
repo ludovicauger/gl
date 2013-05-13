@@ -25,6 +25,7 @@ SUBROUTINE SUDYNCORE
 !        Nils Wedi *ECMWF*
 
 !     Modifications.
+!      N. Semane+P.Bechtold     04-10-2012 Add RPLRG/RPLDARE factors for small planet
 !     --------------
 !     ------------------------------------------------------------------
 
@@ -70,6 +71,7 @@ NOISEVOR=0            ! 1 == initial noise in vorticity
 RPLRADI=1._JPRB
 RCORIOI=1._JPRB
 RPLRG=1._JPRB
+RPLDARE=1._JPRB
 
 ! 3d dry dynamical core tests
 NTESTCASE=-1

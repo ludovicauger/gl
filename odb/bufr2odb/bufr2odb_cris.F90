@@ -85,8 +85,8 @@ INTEGER(KIND=JPIM)  :: channel_scale_factor(Max_size_of_csf)
 !   Local variable
 
 INTEGER(KIND=JPIM), PARAMETER      :: MaxChans = 1305
-INTEGER(KIND=JPIM), PARAMETER      :: NumAVHRRChans = 6
-INTEGER(KIND=JPIM), PARAMETER      :: NumAVHRRClusters = 7
+INTEGER(KIND=JPIM), PARAMETER      :: NumIMAGERChans = 6
+INTEGER(KIND=JPIM), PARAMETER      :: NumIMAGERClusters = 7
 !INTEGER(KIND=JPIM)                 :: number_of_radiances
 
 REAL(KIND=JPRB), parameter         :: eps=1.0E-6_JPRB
@@ -97,11 +97,11 @@ REAL(KIND=JPRB), PARAMETER         :: plcon1 = 1.1910659E-10_JPRB
 ! second plank constant K/cm^-1
 REAL(Kind=jprb), PARAMETER         :: plcon2 = 1.438833_JPRB         
 
-REAL(KIND=JPRB)  :: AVHRR_Mean(NumAVHRRChans, NumAVHRRClusters)
-REAL(KIND=JPRB)  :: AVHRR_StdDev(NumAVHRRChans, NumAVHRRClusters)
-REAL(KIND=JPRB)  :: Total_AVHRR_Mean(NumAVHRRChans)
-REAL(KIND=JPRB)  :: Total_AVHRR_StdDev(NumAVHRRChans)
-REAL(KIND=JPRB)  :: Cluster_Fraction(NumAVHRRClusters)
+REAL(KIND=JPRB)  :: IMAGER_Mean(NumIMAGERChans, NumIMAGERClusters)
+REAL(KIND=JPRB)  :: IMAGER_StdDev(NumIMAGERChans, NumIMAGERClusters)
+REAL(KIND=JPRB)  :: Total_IMAGER_Mean(NumIMAGERChans)
+REAL(KIND=JPRB)  :: Total_IMAGER_StdDev(NumIMAGERChans)
+REAL(KIND=JPRB)  :: Cluster_Fraction(NumIMAGERClusters)
 
 
 INTEGER(KIND=JPIM)                 :: i,ix,ii,iii,j,k,iy,iz,ichan
@@ -218,7 +218,7 @@ INTEGER(KIND=JPIM)                                :: sequence_number, entry_numb
 INTEGER(KIND=JPIM)                                :: start,inc
 
 character(len=256), dimension(:), allocatable     :: csgn
-LOGICAL                                           :: found, found_avhrr
+LOGICAL                                           :: found, found_imager
 
 ! subroutine arguments
 
@@ -823,7 +823,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     do iy=start,start+inc
       do ix=1,size(B_list)
         ! Exit out of the channel loop if a satellite instrument descriptor is
-        ! found (should be AVHRR)
+        ! found (should be VIIRS)
         if(kboxr(iy) == 002019) Exit ChannelLoop
         if(kboxr(iy) == B_list(ix)) then
           B_index(ix)=iy
@@ -926,35 +926,36 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
  ENDDO ChannelLoop   ! 1 to number of levels
 
-found_avhrr=.false.
+found_imager=.false.
 
 do iy=1,kbox
 if(kboxr(iy) == 002019) then
    if(nint(vals(iy)) == 591) then
-!     AVHRR/3 found
-      found_avhrr=.true.
+!     IMAGER/3 found
+      found_imager=.true.
       exit
    end if
 end if
 end do
 
-collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_num_clusters)       = rvind
-collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_max_cluster)        = rvind
-collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_mean_vis)           = rvind
-collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_stddev_vis)         = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_num_clusters)        = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_max_cluster)         = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_mean_vis)            = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_stddev_vis)          = rvind
 collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_mean_ir)            = rvind
 collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_stddev_ir)          = rvind
+collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_stddev_ir2)          = rvind
 collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_warmest_cluster_ir) = rvind
 collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_coldest_cluster_ir) = rvind
 collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_largest_cluster_ir) = rvind
-collocated_imager_info(iobs,idx_collocated_imager_info%l_provider_qc)              = rvind          
+collocated_imager_info(iobs,idx_collocated_imager_info%l_provider_qc)                = rvind          
 
-if (found_avhrr) then
+if (found_imager) then
 
    cluster_fraction(:)=0.0
    max_cluster = 0
  
-   ClusterLoop: do k=1,NumAVHRRClusters
+   ClusterLoop: do k=1,NumIMAGERClusters
     
       do while(kboxr(iy) /= 0025085) ! Find cluster fraction
          iy =iy + 1
@@ -964,18 +965,18 @@ if (found_avhrr) then
 
       if (cluster_fraction(k) > max_cluster) imax_cluster = k 
 
-      do ichan = 1,NumAVHRRChans
+      do ichan = 1,NumIMAGERChans
          
          if (nint(vals(iy+1)) /= ichan) then
-            WRITE(*,*) 'Unexpected AVHRR channel number: ', ichan, &
+            WRITE(*,*) 'Unexpected IMAGER channel number: ', ichan, &
                  nint(vals(iy+1))
-            cluster_fraction(:)=0. ! Causes all AVHRR ODB variables to be RMDI
+            cluster_fraction(:)=0. ! Causes all IMAGER ODB variables to be RMDI
             EXIT ClusterLoop
          endif
          
          ! The value 5 below is a unit conversion:
-         avhrr_mean(ichan,k)   = vals(iy+3)*10**(5.-vals(iy+2))
-         avhrr_stddev(ichan,k) = vals(iy+5)*10**(5.-vals(iy+4))
+         imager_mean(ichan,k)   = vals(iy+3)*10**(5.-vals(iy+2))
+         imager_stddev(ichan,k) = vals(iy+5)*10**(5.-vals(iy+4))
 
          iy = iy + 5
       enddo
@@ -987,49 +988,50 @@ if (found_avhrr) then
 
       ! As some clusters can have zero size due to rounding errors, use the
       ! number of non-zero channel 5 mean radiances to count them.
-      num_clusters = COUNT(avhrr_mean(5,:) > eps)
+      num_clusters = COUNT(imager_mean(5,:) > eps)
 
-      do ichan=1,NumAVHRRChans
-         if (ANY(ABS(avhrr_mean(ichan,:)) > 1.e10) .OR. &
-              ANY(ABS(avhrr_stddev(ichan,:)) > 1.e10)) THEN
-            total_avhrr_mean(ichan) = rvind
-            total_avhrr_stddev(ichan) = rvind
+      do ichan=1,NumIMAGERChans
+         if (ANY(ABS(imager_mean(ichan,:)) > 1.e10) .OR. &
+              ANY(ABS(imager_stddev(ichan,:)) > 1.e10)) THEN
+            total_imager_mean(ichan) = rvind
+            total_imager_stddev(ichan) = rvind
          else
-            sumsq = SUM(cluster_fraction(:)*(avhrr_stddev(ichan,:)**2 + &
-                 avhrr_mean(ichan,:)**2 ))
-            total_avhrr_mean(ichan) = &
-                 SUM(cluster_fraction(:)*avhrr_mean(ichan,:))
-            total_avhrr_stddev(ichan) = sumsq - total_avhrr_mean(ichan)**2
-            if (total_avhrr_stddev(ichan) < 0.) THEN
-               total_avhrr_stddev(ichan) = 0.0
+            sumsq = SUM(cluster_fraction(:)*(imager_stddev(ichan,:)**2 + &
+                 imager_mean(ichan,:)**2 ))
+            total_imager_mean(ichan) = &
+                 SUM(cluster_fraction(:)*imager_mean(ichan,:))
+            total_imager_stddev(ichan) = sumsq - total_imager_mean(ichan)**2
+            if (total_imager_stddev(ichan) < 0.) THEN
+               total_imager_stddev(ichan) = 0.0
             else
-               total_avhrr_stddev(ichan) = SQRT(total_avhrr_stddev(ichan))
+               total_imager_stddev(ichan) = SQRT(total_imager_stddev(ichan))
             endif
          endif
       end do
       
       collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_num_clusters) = num_clusters
       collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_max_cluster) = MAXVAL(cluster_fraction(:))
-      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_mean_vis) = total_avhrr_mean(1)
-      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_stddev_vis) = total_avhrr_stddev(1)
-      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_mean_ir) = total_avhrr_mean(5)
-      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_stddev_ir) = total_avhrr_stddev(5)
+      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_mean_vis) = total_imager_mean(1)
+      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_stddev_vis) = total_imager_stddev(1)
+      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_mean_ir) = total_imager_mean(5)
+      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_stddev_ir) = total_imager_stddev(5)
+      collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_stddev_ir2) = total_imager_stddev(6)
       collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_warmest_cluster_ir) = &
-           & MAXVAL(avhrr_mean(5,:),MASK=(avhrr_mean(5,:) < 1.e10))
+           & MAXVAL(imager_mean(5,:),MASK=(imager_mean(5,:) < 1.e10))
       if (collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_warmest_cluster_ir) > 1.e10) then
         collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_warmest_cluster_ir) = rvind
       endif
       collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_coldest_cluster_ir) = &
-           & MINVAL(avhrr_mean(5,:),MASK=((avhrr_mean(5,:) < 1.e10) &
-           & .AND. (avhrr_mean(5,:) > 0.0)))
+           & MINVAL(imager_mean(5,:),MASK=((imager_mean(5,:) < 1.e10) &
+           & .AND. (imager_mean(5,:) > 0.0)))
       if (collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_coldest_cluster_ir) > 1.e10) then
         collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_coldest_cluster_ir) = rvind
       endif
-      if (avhrr_mean(5,imax_cluster) > 1.e10) then
+      if (imager_mean(5,imax_cluster) > 1.e10) then
          collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_largest_cluster_ir) = rvind
       else
          collocated_imager_info(iobs,idx_collocated_imager_info%l_avhrr_largest_cluster_ir) = &
-              avhrr_mean(5,imax_cluster)
+              imager_mean(5,imax_cluster)
       end if
 
    END IF

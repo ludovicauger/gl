@@ -39,7 +39,8 @@ USE YOMGRIB,    ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, NGRBLNSP, NGRBAERLG,
 USE YOM_YGFL,   ONLY : YGHG, NGHG, YGRG, NGRG, YCHEM,NCHEM,NCHEM_ASSIM
 USE MPL_MODULE, ONLY : MPL_BROADCAST, MPL_BARRIER, MPL_END
 USE IOSTREAM_MIX, ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET, &
-                    & CLOSE_IOSTREAM, TYPE_IOSTREAM , TYPE_IOREQUEST, CLOSE_IOREQUEST
+                       & CLOSE_IOSTREAM, TYPE_IOSTREAM , TYPE_IOREQUEST, &
+                       & CLOSE_IOREQUEST, IOSTREAM_STATS
 ! Parameters for volcano SO2 JB
 USE CHEM_MIX,   ONLY : CHEM_SCHEME
 USE YOMVOLCANO, ONLY : NVOCDATES, IVOCSTART, ILVOCJB
@@ -60,7 +61,7 @@ INTEGER(KIND=JPIM) :: JSCALE, JN, INSCALES, IOMASTER, ITAG, ICUTOFF, &
                     & IPTJBAERO(JB_STRUCT%JB_DATA%NAEROCV), IAERO, IORIG, &
                     & IDATE, ITIME, &
                     & INBSET, IARR(1), JK, ILEFT, IRIGHT, INLEVS, INP, &
-                    & INPP1, INSMAX, IERROR, IBUFSIZE
+                    & INPP1, INSMAX, IBUFSIZE
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: INLONSG(:), ICUTOFFS(:), IBUF(:), &
                        & I_MAT_SKYLINE_LEFT(:), I_MAT_SKYLINE_RIGHT(:)
@@ -88,12 +89,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 REAL(KIND=JPRB) :: ZREDNMC_AERO,ZREDNMC_GRG,ZREDNMC_GHG,ZREDNMC_CHEM
 
-!     -----------------------------------------------------------------------------
-
 #include "abor1.intfb.h"
 #include "gphpre.intfb.h"
 #include "sujbwavallo.intfb.h"
 #include "sujbwavstats.intfb.h"
+#include "gstats_output_ifs.intfb.h"
 #include "updcal.intfb.h"
 #include "fcttim.func.h"
 #include "sujbvolc.intfb.h"
@@ -111,15 +111,17 @@ IF (JB_STRUCT%WJBCONF%LJBWSTATS) THEN
 
   JB_STRUCT%WJBDATA%L_IN_WAVELET_STATS_CALC = .FALSE.
 
-  ! The statistics file has been written and closed. It should be possible to 
-  ! continue with the analysis. This does not yet work, so do a controlled exit.
+  ! The statistics file has been written and closed.
   ! Normal exit
   WRITE (NULOUT,*) 'Jb stats file has been written'
   WRITE (NULOUT,*) 'Normal exit'
+  CALL IOSTREAM_STATS
+  CALL GSTATS(0,1)
+  CALL GSTATS_OUTPUT_IFS
   IF (NPROC > 1) THEN
     CALL MPL_BARRIER(CDSTRING='SUJBWAVELET:')  
   ENDIF
-  CALL MPL_END (IERROR)
+  CALL MPL_END()
   STOP
 
 ENDIF

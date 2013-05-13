@@ -13,10 +13,8 @@ USE yomvar, only : NUPTRA
 USE str, only : stransfer
 
 implicit none
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 INTEGER(KIND=JPIM), intent(in) :: kpoolno
 INTEGER(KIND=JPIM), intent(in), optional :: KLATLON_RAD
 

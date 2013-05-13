@@ -24,6 +24,10 @@ Program calc_radiance_fields
 ! "ASCII").
 !
 ! Niels Bormann, July 2011
+!
+! Modifications
+! -------------
+! 15/Feb/2013     Streamlining with calibration of ES fields
 !------------------------------------------------------------------
 
 Use grib_api
@@ -37,13 +41,14 @@ Use yomhook,  Only : lhook, dr_hook
 Use rttov_const, Only: sensor_id_mw, sensor_id_po,&
  &                     surftype_land, surftype_sea, surftype_seaice
 Use mod_cparam, Only: coef
+Use eda_rad_aux, Only: maxchans, rad_request
 
 Implicit none
 
 ! Some parameters
 
 Integer(Kind=jpim), Parameter  :: lun = 15
-Integer(Kind=jpim), Parameter  :: maxchans = 9000 ! Should come from somewhere else
+
 Integer(Kind=jpim), Parameter  :: nrtlev = 44! Not used when 
                                              ! RTTOV-internal interpolation is used
 Integer(Kind=jpim), Parameter  :: maxinst = 100 ! Maximum number of 
@@ -149,21 +154,6 @@ Character(Len=5)    :: cdum
 Character(Len=256)  :: coutput_file
 
 ! Namelist variables
-Type rad_request
-  Integer(Kind=jpim)  :: satid      ! BUFR satellite ID
-  Integer(Kind=jpim)  :: sensor     ! Sensor
-  Integer(Kind=jpim)  :: platformid ! RTTOV platform ID
-  Integer(Kind=jpim)  :: satno      ! RTTOV satellite number
-  Integer(Kind=jpim)  :: rtidx      ! Index for RT coefs
-  Real(Kind=jprb)     :: zenith     ! Zenith angle per sensor
-  Integer(Kind=jpim)  :: ntotchan   ! Total number of channels per instrument
-  Integer(Kind=jpim)  :: nchan      ! Number of channels per instrument to simulate
-  Integer(Kind=jpim), Dimension(maxchans) :: channel ! Channels to simulate
-  Integer(Kind=jpim), Dimension(maxchans) :: outchannel ! Number in output file
-  Integer(Kind=jpim)  :: ntoplevs   
-  Logical             :: lcloud
-  Logical             :: laerosol
-End Type rad_request
 Type(rad_request), Dimension(maxinst) :: req
 Character(Len=256)  :: cinput      ! Input file with model data
 Character(Len=256)  :: coutput     ! Output file with brightness tmperatures

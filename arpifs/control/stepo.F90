@@ -129,9 +129,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------
 
-INTERFACE
 #include "user_clock.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "ecoupl1.intfb.h"

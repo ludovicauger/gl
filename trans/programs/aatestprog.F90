@@ -22,7 +22,6 @@ CHARACTER*1 CLDMODE
 CHARACTER*16 CLFN
 
 character*6 clname
-interface
 #include "setup_trans0.h"
 #include "setup_trans.h"
 #include "inv_trans.h"
@@ -31,7 +30,6 @@ interface
 #include "gath_spec.h"
 #include "trans_inq.h"
 #include "specnorm.h"
-end interface
 nsmax=21
 ndgl=32
 nproma=8

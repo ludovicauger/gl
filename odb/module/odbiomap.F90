@@ -22,9 +22,7 @@ INTEGER(KIND=JPIM), parameter :: IOAID_NROWS   = 7
 INTEGER(KIND=JPIM), parameter :: IOAID_NCOLS   = 8
 INTEGER(KIND=JPIM), parameter :: IONAID = 8 ! Always max. of IOAID_*'s
 
-INTERFACE
 #include "fwrite_iomap.h"
-END INTERFACE
 
 CONTAINS
 

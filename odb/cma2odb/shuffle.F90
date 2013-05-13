@@ -28,7 +28,6 @@ USE YOMVAR, ONLY : LMONITOR_OBSTATFC
 !  of all observations in shuffle ECMA->CCMA
 
 implicit none
-INTERFACE
 #include "abortdb.h"
 #include "shuffle_odb.h"
 #include "opendb.h"
@@ -36,7 +35,6 @@ INTERFACE
 #include "closedb.h"
 #include "matchupdb.h"
 #include "revmatchupdb.h"
-END INTERFACE
 INTEGER(KIND=JPIM), intent(in) :: myproc, nproc, pid
 INTEGER(KIND=JPIM) :: nproca, nprocb, log_io
 character(len=20) ::  inbase, outbase

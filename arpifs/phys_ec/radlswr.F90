@@ -109,7 +109,9 @@ SUBROUTINE RADLSWR &
 !      JJMorcrette 20091201 Total and clear-sky direct SW radiation flux at surface 
 !      JJMorcrette 20100322 Prognostic aerosols in radiation with consistent optical properties
 !      M Ahlgrimm 31 Oct 2011 Surface Downward clear-sky LW and SW fluxes
-!     PBechtold+NSemane     09-Jul-2012 gravity
+!      PBechtold+NSemane     09-Jul-2012 gravity
+!      A Bozzo     20130509 bugfix in LW emissivity for NICEOPT=3
+!      A Bozzo     20130509 bugfix in RFUETC (wrong initialized in suclopn.F90 for bands 14,15,16)
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -1337,7 +1339,7 @@ IF (NMCICA == 0) THEN
              
           ELSEIF (NICEOPT == 3) THEN
 ! ice cloud spectral emissivity a la Fu et al (1998) including 
-! parametrisation for LW scattering effect
+! parametrisation for LW scattering effect a la Chou et al (1999)
             Z1RADI = 1.0_JPRB / ZDESIC(JL,JK)
             ZRSAIE = RFUETA(JRTM,1) + Z1RADI&
              & *(RFUETA(JRTM,2) + Z1RADI*RFUETA(JRTM,3))   
@@ -1346,7 +1348,7 @@ IF (NMCICA == 0) THEN
             ZRSAIG = RFUETC(JRTM,1) +ZDESIC(JL,JK)*( RFUETC(JRTM,2) +ZDESIC(JL,JK)*&
              & ( RFUETC(JRTM,3) +ZDESIC(JL,JK)* RFUETC(JRTM,4))) 
             ZRSAIF = 0.5_JPRB + ZRSAIG*( 0.3738_JPRB + ZRSAIG*( 0.0076_JPRB + ZRSAIG*0.1186_JPRB ) )
-            ZRSAID = (1.0_JPRB - ZRSAIA/ZRSAIE * ZRSAIF) * ZRSAIE
+            ZRSAID = (1.0_JPRB - (1.0_JPRB - ZRSAIA/ZRSAIE) * ZRSAIF) * ZRSAIE
           ENDIF    
          
           ZTAUD = ZRSALD*ZFLWP(JL,JK)+ZRSAID*(ZFIWP(JL,JK)+ZFSWP(JL,JK))
@@ -1622,7 +1624,7 @@ ELSE
              
           ELSEIF (NICEOPT == 3) THEN
 ! ice cloud spectral emissivity a la Fu et al (1998) including 
-! parametrisation for LW scattering effect
+! parametrisation for LW scattering effect a la Chou et al (1999)
             Z1RADI = 1.0_JPRB / ZDESIC(JL,JK)
             ZRSAIE = RFUETA(JRTM,1) + Z1RADI&
              & *(RFUETA(JRTM,2) + Z1RADI*RFUETA(JRTM,3))   
@@ -1631,7 +1633,7 @@ ELSE
             ZRSAIG = RFUETC(JRTM,1) +ZDESIC(JL,JK)*( RFUETC(JRTM,2) +ZDESIC(JL,JK)*&
              & ( RFUETC(JRTM,3) +ZDESIC(JL,JK)* RFUETC(JRTM,4))) 
             ZRSAIF = 0.5_JPRB + ZRSAIG*( 0.3738_JPRB + ZRSAIG*( 0.0076_JPRB + ZRSAIG*0.1186_JPRB ) )
-            ZRSAID = (1.0_JPRB - ZRSAIA/ZRSAIE * ZRSAIF) * ZRSAIE
+            ZRSAID = (1.0_JPRB - (1.0_JPRB - ZRSAIA/ZRSAIE) * ZRSAIF) * ZRSAIE
 
           ENDIF    
          
@@ -1686,7 +1688,7 @@ IF (.NOT.LPHYLIN) THEN
 
     DO JL = KIDIA,KFDIA
       DO JK = 1, KLEV
-        ZOZN(JL,JK) = POZON(JL,JK)/(PDP(JL,JK)*RPLRG)
+        ZOZN(JL,JK) = POZON(JL,JK)/PDP(JL,JK)
       ENDDO
     ENDDO
 

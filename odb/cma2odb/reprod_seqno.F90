@@ -10,11 +10,9 @@ USE YOMDB
 use odb_module
 
 implicit none
-INTERFACE
 #include "getdb.h"
 #include "abortdb.h"
 #include "putdb.h"
-END INTERFACE
 
 character(len=*), intent(in) :: dbname
 INTEGER(KIND=JPIM), intent(in) :: ktslot, ktlast, krows

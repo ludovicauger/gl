@@ -34,9 +34,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-INTERFACE
 #include "bsslzr_odb.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM), intent(in)  :: K
 REAL(KIND=JPRB), intent(out)    :: PA(K),PW(K)

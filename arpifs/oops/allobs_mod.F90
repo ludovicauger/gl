@@ -371,11 +371,9 @@ REAL(KIND=JPRB) :: ZINFO(1)
 INTEGER(KIND=JPIM) :: J,ILEN,ICH_COUNT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
-END INTERFACE
 
 #include "suanct.intfb.h"
 #include "getsatid.intfb.h"
@@ -646,10 +644,8 @@ REAL(KIND=JPRB)    :: ZINFO(0)
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM) :: JOBS, ICOUNT, ISET, ICURRENT_TSLOT, ICURRENT_REPORTYPE, ICURRENT_AREATYPE, ICURRENT_OBSTYPE
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "openmp_obs.h"
 

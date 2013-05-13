@@ -27,6 +27,7 @@ SUBROUTINE MWAVE_GET_AD(KLEN, YD_MWAVE_RAD)
 !     15-Feb-2010   Alan Geer    Make adjoint sum bit-reproducible
 !     21-Sep-2010   Alan Geer    All-sky AMSU-A
 !     11-Jan-2012   Alan Geer    All-sky operator now works from HOP not CALLPAR
+!     01-feb-2013   F Baordo    PERS1 REPLACED WITH EMIS_RTIN
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -57,7 +58,7 @@ DO JOBS=1,KLEN
   ! Initialise
   YD_MWAVE_RAD (JOBS) % SCREEN(:) = IBSET(0, MWAVE_NO_OBS)
   YD_MWAVE_RAD (JOBS) % OERR(:)   = 999.0_JPRB
-  YD_MWAVE_RAD (JOBS) % PERS1(:)  = 0.0_JPRB
+  YD_MWAVE_RAD (JOBS) % EMIS_RTIN(:)  = 0.0_JPRB
   YD_MWAVE_RAD (JOBS) % OBS  (:)  = 0.0_JPRB
   YD_MWAVE_RAD (JOBS) % FW  (:)   = 0.0_JPRB
   YD_MWAVE_RAD (JOBS) % TL  (:)   = 0.0_JPRB
@@ -114,7 +115,7 @@ DO JOBS=1,KLEN
         YD_MWAVE_RAD (JOBS) % OERR(ICH) = ROBODY(IBODY,MDBFOE)
 
         ! Surface emissivity 
-        YD_MWAVE_RAD (JOBS) % PERS1(ICH) = SATBODY(IBODY,MDB_EMIS_FG)
+        YD_MWAVE_RAD (JOBS) % EMIS_RTIN(ICH) = SATBODY(IBODY,MDB_EMIS_RTIN)
 
         ! Status flag
         YD_MWAVE_RAD (JOBS) % SCREEN(ICH) = SATBODY(IBODY,MDB_DATUM_TBFLAG)

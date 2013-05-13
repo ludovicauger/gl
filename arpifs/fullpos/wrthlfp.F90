@@ -92,9 +92,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "trans_inq.h"
-END INTERFACE
 
 #include "fpspnorm.intfb.h"
 #include "prepfdb.intfb.h"

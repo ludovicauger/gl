@@ -58,17 +58,17 @@ Subroutine rttov_boundaryconditions (&
   ! Declarations:
   ! Modules used:
   ! Imported Type Definitions:
- 
-  USE YOMHOOK, ONLY: LHOOK , DR_HOOK
-  
+
   Use rttov_types, Only :    &
        & profile_Type       ,&
        & profile_scatt_aux 
 
+  Use parkind1, Only : jpim     ,jprb
+!INTF_OFF
   Use rttov_const, Only : ccthres
 
-  Use parkind1, Only : jpim     ,jprb
-
+  USE YOMHOOK, ONLY: LHOOK , DR_HOOK
+!INTF_ON
   Implicit none
 
 !* Subroutine arguments:

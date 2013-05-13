@@ -14,7 +14,7 @@ CREATE VIEW emiskf_amsua AS
     vertco_reference_1@body == 3
     AND datum_status.blacklisted@body == 1
     AND datum_status.use_emiskf_only@body == 1
-    AND datum_event1.datum_redundant@body == 0
+    AND datum_event1.contam_cld_flag@body == 0
     AND lsm > 0.8
     AND datastream = 0
 ;

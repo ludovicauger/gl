@@ -53,6 +53,10 @@ USE getval_module
 
 implicit none
 
+INTERFACE
+#include "map_reportype.h"
+END INTERFACE
+
 
 !-- ODB variable
 
@@ -107,6 +111,7 @@ INTEGER(KIND=JPIM)                 :: kdlen, kk
 integer(kind=jpim)                 :: kout, igroupid, isatid, &
                                     & ibufrtype,isubtype,iobstype,icodetype,&
                                     & isensor,ireportype,isatinst
+INTEGER(KIND=JPIM) :: product_type
 
 REAL(KIND=JPRB), dimension(:), allocatable  :: values1
 
@@ -967,11 +972,15 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
      call buf2cmat_new(kout,ibufrtype, isubtype, iobstype, icodetype) 
      isensor = hdr(iobs, i_sensor)
      isatid = sat(iobs, k_satid)
+     product_type=vals(i_002172)
 !*AF set other MARS keys
      ireportype = -nvind
      igroupid = -nvind
+!     call map_reportype(igroupid, isatid, &
+!                      & ibufrtype,isubtype,iobstype,icodetype,isensor,ireportype,isatinst)
      call map_reportype(igroupid, isatid, &
-                      & ibufrtype,isubtype,iobstype,icodetype,isensor,ireportype,isatinst)
+                      & ibufrtype,isubtype,iobstype,icodetype,isensor,ireportype,isatinst, &
+                      & product_type=product_type)
      hdr(iobs,i_obstype) = iobstype
      hdr(iobs,i_codetype) = icodetype
      hdr(iobs,i_reportype) = ireportype

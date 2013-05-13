@@ -15,7 +15,6 @@ USE OML_MOD, ONLY : OML_MAX_THREADS, OML_MY_THREAD
 USE odb_module, ONLY : ODB_poolinfo
 
 implicit none
-INTERFACE
 #include "opendb.h"
 #include "setactivedb.h"
 #include "getactivedb.h"
@@ -26,7 +25,6 @@ INTERFACE
 #include "closedb.h"
 #include "storedb.h"
 #include "abortdb.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM), external :: isopendb
 integer(kind=jpim)           :: iopen

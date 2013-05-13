@@ -26,9 +26,7 @@ REAL(KIND=JPRB), intent(in)    :: box_weight(vnprocA, vnprocB)
 
 
 ! === END OF INTERFACE BLOCK ===
-INTERFACE
 #include "include_file.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM) :: i, j, k
 

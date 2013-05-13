@@ -29,7 +29,6 @@ INTEGER(KIND=JPIM), intent(out)   :: kerror_code
 
 #include "nam_stdin.nam.h"
 
-INTERFACE
 #include "posnam3.h"
 #include "init_common.h"
 #include "read_namelist.h"
@@ -37,7 +36,6 @@ INTERFACE
 #include "check_namelist.h"
 #include "memory_usage.h"
 #include "wtfunc_obsort.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM) :: log_io, error_code
 character(len=MAXFILENAME_LEN) filename(1)

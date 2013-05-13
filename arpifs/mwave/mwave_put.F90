@@ -27,6 +27,7 @@ SUBROUTINE MWAVE_PUT(KLEN, YD_MWAVE_RAD)
 !     16-Dec-2009   F. Karbou  Allow surface emissivity handling
 !     21-Sep-2010   A. Geer      All-sky AMSU-A
 !     11-Jan-2012   Alan Geer    All-sky operator now works from HOP not CALLPAR
+!     01-feb-2013   F Baordo    EMIS_RTIN/EMIS_RTOUT/EMIS_RTRET enabled 
 
 !     ------------------------------------------------------------------
 
@@ -153,7 +154,9 @@ DO JOBS = 1,KLEN
         IF(ICHAN == ICH)THEN
 
           IF (LSCREEN)  THEN
-            SATBODY (IBODY,MDB_EMIS_FG)= YD_MWAVE_RAD (JOBS) % PERS1 (ICH)  ! emissivity used in fw model
+            SATBODY (IBODY,MDB_EMIS_RTIN)  = YD_MWAVE_RAD (JOBS) %  EMIS_RTIN(ICH)   ! emissivity rttov in
+            SATBODY (IBODY,MDB_EMIS_FG)    = YD_MWAVE_RAD (JOBS) %  EMIS_RTOUT(ICH)  ! emissivity rttov out
+            SATBODY (IBODY,MDB_EMIS_RETR)  = YD_MWAVE_RAD (JOBS) %  EMIS_RTRET(ICH)  ! emissivity retrieved over land
           ENDIF
 
           ! Status flag

@@ -30,8 +30,11 @@ integer, intent(in)     :: iobscodetype, idx
 if (iobscodetype==212) then  ! for TOVS/RTOVS
    IGsat=int(IGsat/100)
 elseif (iobscodetype==210) then   ! TOVS1C: sat ID, cloudiness (0=unknown 1=clear 2=part 3=cloudy)
-                                  !                and sensor (0=hirs 1=msu 2=ssu 3=amsu-a)
-    if ( (CEILING(IGsat/100.) .eq. 3) .or. (CEILING(IGsat/100.) .eq. 2) .or. (CEILING(IGsat/10.) .eq. 6) ) then
+
+    if (IGsat == 300) then
+      IGsat=3
+      IGsensor=0
+    elseif ( (CEILING(IGsat/100.) .eq. 3) .or. (CEILING(IGsat/100.) .eq. 2) .or. (CEILING(IGsat/10.) .eq. 6) ) then
       IGsat=IGsat
     else
       if ( (IGsat-100000) > 0 ) then

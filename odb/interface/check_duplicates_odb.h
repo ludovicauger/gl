@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE check_duplicates_odb(log_io,&
      &name, key,&
      &obs, number_of_obs,&
@@ -14,3 +15,4 @@ INTEGER(KIND=JPIM), intent(in) :: number_of_obs
 REAL(KIND=JPRB), intent(in)    :: obs(:, 0:)
 logical , intent(out) :: duplicates_exist
 END SUBROUTINE check_duplicates_odb
+END INTERFACE

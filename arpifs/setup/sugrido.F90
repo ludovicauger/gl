@@ -87,9 +87,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gpnorm2.intfb.h"
 #include "gpnorm3.intfb.h"
 
-INTERFACE
 #include "surf_inq.h"
-END INTERFACE
 
 
 !     ------------------------------------------------------------------

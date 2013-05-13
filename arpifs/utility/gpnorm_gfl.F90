@@ -57,10 +57,8 @@ INTEGER(KIND=JPIM) :: IFLD,IFIELDS
 LOGICAL            :: LLEVELS, LLAVE_ONLY, LLNOT_TL_AD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "gpnorm_trans.h"
 #include "egpnorm_trans.h"
-END INTERFACE
 
 #include "gpnorm1.intfb.h"
 

@@ -116,11 +116,9 @@ REAL(KIND=JPRB), SAVE  :: ZTIMECPL
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "dist_grid.h"
 #include "gath_grid.h"
 #include "gath_spec.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "couplo4_grg_input.intfb.h"

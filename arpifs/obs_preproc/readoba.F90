@@ -66,7 +66,6 @@ logical :: LL_ecmwf
 logical :: LLfintraj_ECMA, LLsink
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
@@ -77,7 +76,6 @@ INTERFACE
 #include "matchupdb.h"
 #include "grid_nearest.h"
 #include "distribute_odb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "convddr.intfb.h"

@@ -97,9 +97,7 @@ LOGICAL                       :: LLMRT
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "eggx_n.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"

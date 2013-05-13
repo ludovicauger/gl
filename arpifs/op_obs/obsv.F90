@@ -38,9 +38,7 @@ USE YOMVAR   , ONLY : NSIM4D, NDIAG, NSIM4DL
 USE GOM_MOD  , ONLY : GOM, GOM_PRINT_RMS
 IMPLICIT NONE
 
-INTERFACE
 #include "user_clock.h"
-END INTERFACE
 
 #include "castor.intfb.h"
 #include "comtc.intfb.h"

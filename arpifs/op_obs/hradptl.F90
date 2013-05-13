@@ -56,6 +56,7 @@ SUBROUTINE HRADPTL(KDLEN,KLEN,KSET,POROG5,POROGOB,&
 !     J. Hague    21-Mar-2011: YDGOM Derived type added
 !     N. Bormann  20-Jul-2011: Update IFS/RTTOV interface
 !     B. Ruston   28Oct2011: Update Tskin sink variable in ODB
+!     A. Geer     28-Feb-2012 Cloud sink protection moved to radtr
 !     V.Guidard   31-Jul-2012: Modifications to cope with RTTOV-10 new 44 levels
 !     ------------------------------------------------------------------
 
@@ -172,7 +173,6 @@ IF(LTOVSCV .AND. LLRAD1C .AND. LCLDSINK) THEN
   DO JOBS = 1,KLEN
     ITOV  = ROBHDR(JOBS,MDB_MAPTOVSCV_AT_INDEX)
       PCTOP5(JOBS)=TOVSCVX5(ITOV,2)
-      PCTOP5(JOBS)=MIN(MAX(PCTOP5(JOBS),51.0_JPRB),1012.0_JPRB)     ! trap cloud top pressure
       PCAMT5(JOBS)=TOVSCVX5(ITOV,3)
       PCTOP(JOBS)=TOVSCVX(ITOV,2)
       PCAMT(JOBS)=TOVSCVX(ITOV,3)

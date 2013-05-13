@@ -3,8 +3,9 @@ SUBROUTINE SUCUMF2(KSMAX)
 !     THIS ROUTINE DEFINES DISPOSABLE PARAMETERS FOR 
 !     THE LINEARIZED MASSFLUX SCHEME
 
-!     P. Lopez, ECMWF (Aug 2006) Separate routine for new linearized convection.
-!     R. Forbes, May 2008        Changed factor in RTAUMEL2 from 1.5 to 0.66
+!          AUTHOR
+!          ------
+!     P. Lopez, ECMWF (2006) 
 
 !          INTERFACE
 !          ---------
@@ -13,6 +14,9 @@ SUBROUTINE SUCUMF2(KSMAX)
 
 !          MODIFICATIONS
 !          -------------
+!     P. Lopez, ECMWF (Aug 2006) Separate routine for new linearized convection.
+!     R. Forbes, May 2008        Changed factor in RTAUMEL2 from 1.5 to 0.66
+!     P. Lopez, ECMWF (Feb 2013) Added options for diurnal cycle over land.
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
@@ -25,7 +29,8 @@ USE YOECUMF2 , ONLY : ENTRPEN2  ,ENTRSCV2 ,ENTRORG2 ,ENTRDD2 ,&
  & LMFMID2   ,LMFDD2    ,LMFDUDV2  ,LMFUVDIS2,&
  & NJKT12    ,NJKT22    ,NJKT32    ,RUVPER2   ,&
  & RMFSOLCT2 ,RMFSOLTQ2 ,RMFSOLUV2 ,&
- & RMFCMIN2  ,RMFCFL2   ,RMFLIC2   ,RMFLIA2
+ & RMFCMIN2  ,RMFCFL2   ,RMFLIC2   ,RMFLIA2 ,&
+ & RTAU02    ,RCAPDCYCL2
 USE YOMCST   , ONLY : RG
 USE YOMSTA   , ONLY : STPRE
 USE YOMCUMFS , ONLY : LECUMFS, LREGCV  
@@ -144,8 +149,18 @@ RMFSOLUV2=1.0_JPRB  ! mass flux solver for momentum
 RMFSOLTQ2=1.0_JPRB  ! mass flux solver for T and q 
 RMFSOLCT2=1.0_JPRB  ! mass flux solver for chemical tracers
 
+RCAPDCYCL2=2.0_JPRB ! 0= no CAPE diurnal cycle correction
+                    ! 1=    CAPE - HS
+                    ! 2=    CAPE - subcloud CAPE
+
 RMFLIC2=1.0_JPRB   ! use CFL mass flux limit (1) or absolut limit (0)
 RMFLIA2=0.0_JPRB   ! value of absolut mass flux limit
+
+IF (RCAPDCYCL2 == 1.0_JPRB) THEN
+  RTAU02=3.0_JPRB
+ELSEIF (RCAPDCYCL2 == 2.0_JPRB) THEN
+  RTAU02=1.0_JPRB/RTAU2
+ENDIF
 
 !     TOP INTEGER LEVELS (cheaper computations)
 !     -----------------------------------------
@@ -199,6 +214,7 @@ WRITE(UNIT=NULOUT,FMT='('' RMFSOLUV2 = '',E12.5 &
  & ,'' RMFSOLTQ2 = '',E12.5,'' RMFSOLCT2 = '',E12.5)') &
  & RMFSOLUV2 ,RMFSOLTQ2 ,RMFSOLCT2  
 WRITE(UNIT=NULOUT,FMT='('' RMFCFL2 = '',E12.5)') RMFCFL2  
+WRITE(UNIT=NULOUT,FMT='('' RCAPDCYCL2 = '',E12.5)') RCAPDCYCL2  
 
 IF (LHOOK) CALL DR_HOOK('SUCUMF2',1,ZHOOK_HANDLE)
 END SUBROUTINE SUCUMF2

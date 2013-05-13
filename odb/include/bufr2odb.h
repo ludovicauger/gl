@@ -1,3 +1,4 @@
+INTERFACE
 subroutine bufr2odb_pgps(h,current_seqno,kerr)
 USE PARKIND1  ,ONLY : JPIM 
 USE ODBI
@@ -9,7 +10,7 @@ INTEGER(KIND=JPIM)              , intent(inout)   :: current_seqno
 INTEGER(KIND=JPIM)              , intent(inout)   :: kerr
 end subroutine bufr2odb_pgps
 
-subroutine bufr2odb_snow(h,current_seqno,kerr, lsurface)
+subroutine bufr2odb_snow(h,current_seqno,kerr)
 
 USE PARKIND1  ,ONLY : JPIM
 USE ODBI
@@ -19,7 +20,6 @@ implicit none
 INTEGER(KIND=JPIM)              , intent(inout)   :: h
 INTEGER(KIND=JPIM)              , intent(inout)   :: current_seqno
 INTEGER(KIND=JPIM)              , intent(inout)   :: kerr
-LOGICAL                         , intent(in)      :: lsurface
 end subroutine bufr2odb_snow
 
 subroutine bufr2odb_temp(h,current_seqno,kerr)
@@ -33,7 +33,20 @@ INTEGER(KIND=JPIM)              , intent(inout)   :: current_seqno
 INTEGER(KIND=JPIM)              , intent(inout)   :: kerr
 end subroutine bufr2odb_temp
 
-subroutine bufr2odb_synop(h,current_seqno,kerr, lsurface)
+subroutine bufr2odb_ims(h,current_seqno,thinning, kerr)
+
+USE PARKIND1  ,ONLY : JPIM
+USE ODBI
+
+implicit none
+
+INTEGER(KIND=JPIM)              , intent(inout)   :: h
+INTEGER(KIND=JPIM)              , intent(inout)   :: current_seqno
+INTEGER(KIND=JPIM)              , intent(inout)   :: thinning
+INTEGER(KIND=JPIM)              , intent(inout)   :: kerr
+end subroutine bufr2odb_ims
+
+subroutine bufr2odb_synop(h,current_seqno,kerr)
 
 USE PARKIND1  ,ONLY : JPIM
 USE ODBI
@@ -43,7 +56,6 @@ implicit none
 INTEGER(KIND=JPIM)              , intent(inout)   :: h
 INTEGER(KIND=JPIM)              , intent(inout)   :: current_seqno
 INTEGER(KIND=JPIM)              , intent(inout)   :: kerr
-LOGICAL                         , intent(in)      :: lsurface
 end subroutine bufr2odb_synop
 
 subroutine bufr2odb_aircraft(h,current_seqno,kerr)
@@ -476,3 +488,4 @@ INTEGER(KIND=JPIM)              , intent(inout)   :: thinning
 INTEGER(KIND=JPIM)              , intent(inout)   :: kerr
 end subroutine bufr2odb_windsat
 
+END INTERFACE

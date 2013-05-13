@@ -207,9 +207,7 @@ LOGICAL :: LLCOBSALL, LLL, LL_GP_DONE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "user_clock.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "capotx.intfb.h"
@@ -250,8 +248,8 @@ IF (CDCONF(3:3) == 'C' .OR. CDCONF(3:3) == 'D') THEN
 ENDIF
 
 !J--- Z fields used in minimisation sby forcing (below) and by COBSALL (later)----
-IF ( (CDCONF(6:6) == 'V'.OR.CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'F') .AND. &
- &   (LTRAJHR.AND.LTRAJHR_SURF.AND.LTRAJSAVE.AND.LREADGPTRAJ) ) THEN
+ IF ( CDCONF(6:6) == 'V'.OR.CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'F' .OR. &
+  &   ((LTRAJHR.AND.LTRAJHR_SURF).AND.LTRAJSAVE.AND.LREADGPTRAJ) ) THEN
   IF(LIFSMIN) THEN
     ALLOCATE (ZGMV5(NPROMA,NFLEVG,YT5%NDIM,NGPBLKS))
     ALLOCATE (ZGMV5S(NPROMA,YT5%NDIMS,NGPBLKS))
@@ -433,8 +431,8 @@ IF (LLCOBSALL) THEN
     & PSD_VF,PSD_VV,PSD_VD,PSD_WS,PSD_VX,LL_GP_DONE,LDAFTER_GP_MODEL=.TRUE.)  
 ENDIF
 
-IF ( (CDCONF(6:6) == 'V'.OR.CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'F') .AND. &
- &   (LTRAJHR.AND.LTRAJHR_SURF.AND.LTRAJSAVE.AND.LREADGPTRAJ) ) THEN
+ IF ( CDCONF(6:6) == 'V'.OR.CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'F' .OR. &
+  &   ((LTRAJHR.AND.LTRAJHR_SURF).AND.LTRAJSAVE.AND.LREADGPTRAJ) ) THEN
   IF(LIFSMIN) THEN
     DEALLOCATE(ZGFL5,ZGMV5,ZGMV5S)
   ENDIF

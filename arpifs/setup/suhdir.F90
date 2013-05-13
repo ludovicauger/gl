@@ -52,6 +52,8 @@ SUBROUTINE SUHDIR
 !        K. Yessad (07-Mar-2007): remove LREPHD.
 !        O.Spaniel, F.Vana (04-Nov-2007): bug fixed in SLHD.
 !        F. Vana 13-Jan-2009 : No supp. diffusion when LSLHD_STATIC
+!        N.Semane+P.Bechtold   04-10-2012 add RPLRADI for small planet
+!        F. Vana 15-Mar-2013 : Simplified sup. diff. setup when LECMWF=.T.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPRB     ,JPIB
@@ -72,6 +74,7 @@ USE YOMDYN   , ONLY : LNEWHD   ,&
 USE YOMGEM   , ONLY : RNLGINC
 USE YOMDIM   , ONLY : NSMAX    ,NDLON
 USE YOMCST   , ONLY : RA       ,RPI
+USE YOMDYNCORE, ONLY : RPLRADI
 
 !     ------------------------------------------------------------------
 
@@ -149,16 +152,24 @@ IF (LECMWF .AND. (.NOT. LNEWHD)) THEN
 
 !     transfer to module HD coefficients.
 
-  HDIRDIV = ZHDIRDIV
-  HDIRVOR = ZHDIRVOR
-  HDIRT   = ZHDIRVOR
-  HDIRQ   = ZHDIRVOR
+  HDIRDIV = ZHDIRDIV*RPLRADI
+  HDIRVOR = ZHDIRVOR*RPLRADI
+  HDIRT   = ZHDIRVOR*RPLRADI
+  HDIRQ   = ZHDIRVOR*RPLRADI
 
   HDIRSP  = 0.0_JPRB
   HDIRO3  = 0.0_JPRB
   HDIRPD  = 0.0_JPRB
   HDIRVD  = 0.0_JPRB
 
+  ! Supporting diffusion (not really of any use in IFS)
+  HDSRVOR  = 0.0_JPRB
+  HDSRDIV  = 0.0_JPRB
+  HDSRVD   = 0.0_JPRB
+  HRDSRVOR = 0.0_JPRB
+  HRDSRDIV = 0.0_JPRB
+  HRDSRVD  = 0.0_JPRB
+ 
 ELSE
 
 !     ------------------------------------------------------------------
@@ -276,57 +287,57 @@ ELSE
     HRDIRSP = 0.0_JPRB
   ENDIF
 
-ENDIF
   
 
-!     ------------------------------------------------------------------
+  !     ------------------------------------------------------------------
 
-!        3. COMPUTATION OF SLHD SUPPORTING DIFFUSION
-!        ----------------------------------------------------
-!        This diffusion is available just in the modern
-!        spectral diffusion set-up form
+  !        3. COMPUTATION OF SLHD SUPPORTING DIFFUSION
+  !        ----------------------------------------------------
+  !        This diffusion is available just in the modern
+  !        spectral diffusion set-up form
 
-IF ((LSLHD_W .OR. LSLHD_SVD).AND.(RRDXTAU /= 0.0_JPRB) &
- &  .AND.(.NOT.LSLHD_STATIC)) THEN
-  ZRHDSR = RDAMPHDS * ZRHDIR
-  ZHDSR = 1._JPRB/ZRHDSR
+  IF ((LSLHD_W .OR. LSLHD_SVD).AND.(RRDXTAU /= 0.0_JPRB) &
+   &  .AND.(.NOT.LSLHD_STATIC)) THEN
+    ZRHDSR = RDAMPHDS * ZRHDIR
+    ZHDSR = 1._JPRB/ZRHDSR
 
-  ! vorticity
-  IF (LSLHD_W .AND. (RDAMPVORS /= 0._JPRB)) THEN
-    HDSRVOR  = ZHDSR  * RDAMPVORS
-    HRDSRVOR = ZRHDSR / RDAMPVORS
+    ! vorticity
+    IF (LSLHD_W .AND. (RDAMPVORS /= 0._JPRB)) THEN
+      HDSRVOR  = ZHDSR  * RDAMPVORS
+      HRDSRVOR = ZRHDSR / RDAMPVORS
+    ELSE
+      HDSRVOR  = 0._JPRB
+      HRDSRVOR = 0._JPRB
+    ENDIF
+
+    ! divergence
+    IF (LSLHD_W .AND. (RDAMPDIVS /= 0._JPRB)) THEN
+      HDSRDIV = ZHDSR  *  RDAMPDIVS
+      HRDSRDIV = ZRHDSR / RDAMPDIVS
+    ELSE
+      HDSRDIV  = 0._JPRB
+      HRDSRDIV = 0._JPRB
+    ENDIF
+
+    ! vertical divergence (NH)
+    IF (LSLHD_SVD .AND. (RDAMPVDS /= 0._JPRB)) THEN
+      HDSRVD = ZHDSR * RDAMPVDS
+      HRDSRVD = ZRHDSR / RDAMPVDS
+    ELSE
+      HDSRVD  = 0._JPRB
+      HRDSRVD = 0._JPRB
+    ENDIF
+
   ELSE
-    HDSRVOR  = 0._JPRB
-    HRDSRVOR = 0._JPRB
+    HDSRVOR  = 0.0_JPRB
+    HDSRDIV  = 0.0_JPRB
+    HDSRVD   = 0.0_JPRB
+    HRDSRVOR = 0.0_JPRB
+    HRDSRDIV = 0.0_JPRB
+    HRDSRVD  = 0.0_JPRB
   ENDIF
 
-  ! divergence
-  IF (LSLHD_W .AND. (RDAMPDIVS /= 0._JPRB)) THEN
-    HDSRDIV = ZHDSR  *  RDAMPDIVS
-    HRDSRDIV = ZRHDSR / RDAMPDIVS
-  ELSE
-    HDSRDIV  = 0._JPRB
-    HRDSRDIV = 0._JPRB
-  ENDIF
-
-  ! vertical divergence (NH)
-  IF (LSLHD_SVD .AND. (RDAMPVDS /= 0._JPRB)) THEN
-    HDSRVD = ZHDSR * RDAMPVDS
-    HRDSRVD = ZRHDSR / RDAMPVDS
-  ELSE
-    HDSRVD  = 0._JPRB
-    HRDSRVD = 0._JPRB
-  ENDIF
-
-ELSE
-  HDSRVOR  = 0.0_JPRB
-  HDSRDIV  = 0.0_JPRB
-  HDSRVD   = 0.0_JPRB
-  HRDSRVOR = 0.0_JPRB
-  HRDSRDIV = 0.0_JPRB
-  HRDSRVD  = 0.0_JPRB
 ENDIF
-
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUHDIR',1,ZHOOK_HANDLE)

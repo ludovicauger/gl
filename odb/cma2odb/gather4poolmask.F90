@@ -9,13 +9,11 @@ USE yomnumc, only : NMDI
 USE MPL_MODULE, ONLY : MPL_allgatherv
 
 implicit none
-INTERFACE
 #include "getactivedb.h"
 #include "getdb.h"
 #include "putdb.h"
 #include "getatdb.h"
 #include "putatdb.h"
-END INTERFACE
 
 logical, INTENT(IN) :: LDswapout
 

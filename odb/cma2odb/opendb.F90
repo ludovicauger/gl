@@ -12,12 +12,10 @@ USE PARCMA, ONLY : JPMXUP
 USE yomvar, only : NUPTRA
 USE context, only : mctx_debug_proc
 implicit none
-INTERFACE
 #include "abortdb.h"
 #include "setactivedb.h"
 #include "initmdb.h"
 #include "ctxinitdb.h"
-END INTERFACE
 INTEGER(KIND=JPIM)    , intent(in)    :: kinfolen
 INTEGER(KIND=JPIM)    , intent(inout) :: kinfo(kinfolen)
 character(len=*), intent(in) :: cdname

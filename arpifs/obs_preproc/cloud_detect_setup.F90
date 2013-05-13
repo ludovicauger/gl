@@ -24,6 +24,7 @@ SUBROUTINE Cloud_Detect_Setup
 !     27/04/10  Modified the default channel selection for AIRS: Channel
 !               1852 to band 3, and 1937 to band 5.  R. Eresmaa
 !     10/10/11  Added CRIS TonyMC                  
+!     12/02/13  Added setup for imager-assisted cloud detection.  R.Eresmaa
 
 USE PARKIND1,  ONLY : JPIM, JPRB
 USE YOMHOOK,   ONLY : LHOOK, DR_HOOK
@@ -77,6 +78,16 @@ REAL(KIND=JPRB)     :: R__Window_Grad_Threshold(JP__Max_Bands)
 LOGICAL             :: L__Do_Quick_Exit  
 LOGICAL             :: L__Do_CrossBand
 INTEGER(KIND=JPIM)  :: N__BandToUse(JP__Max_Bands)
+
+! Imager cloud detection
+LOGICAL            :: L__Do_Imager_Cloud_Detection
+INTEGER(KIND=JPIM) :: N__Num_Imager_Chans
+INTEGER(KIND=JPIM) :: N__Num_Imager_Clusters
+INTEGER(KIND=JPIM) :: N__Imager_Chans(JP__Max_Bands)
+REAL(KIND=JPRB)    :: R__Stddev_Threshold(JP__Max_Bands)
+REAL(KIND=JPRB)    :: R__Coverage_Threshold
+REAL(KIND=JPRB)    :: R__FG_Departure_Threshold
+
 ! Aerosol:
 LOGICAL            :: L__Do_AerosolDetection   
 INTEGER(KIND=JPIM) :: N__Num_Aerosol_Tests
@@ -87,8 +98,8 @@ REAL(KIND=JPRB)    :: R__Aerosol_Threshold(JP__Max_Bands)
 REAL(KIND=JPRB)    :: R__AerosolMinNorm(JP__Max_Bands)
 
 ! Buffers used in broadcasting between processing elements.
-INTEGER(KIND=JPIM) :: IBUF(8,JP__Max_Bands)
-REAL(KIND=JPRB)    :: ZBUF(5,JP__Max_Bands)
+INTEGER(KIND=JPIM) :: IBUF(10,JP__Max_Bands)
+REAL(KIND=JPRB)    :: ZBUF(7,JP__Max_Bands)
 
 
 #include "abor1.intfb.h"
@@ -256,6 +267,16 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
         N__BandToUse(1:N__Num_Bands) = (/ 1,2,1,4,5 /)
       ENDIF
 
+      ! This is the setup for imager cloud detection
+
+      L__Do_Imager_Cloud_Detection = .FALSE.
+      N__Num_Imager_Chans = 0
+      N__Num_Imager_Clusters = 0
+      N__Imager_Chans(:) = 0
+      R__Stddev_Threshold(:) = 0.0
+      R__Coverage_Threshold = 0.0
+      R__FG_Departure_Threshold = 0.0
+
       ! This is aerosol:
 
       IF (LECMWF) THEN
@@ -406,6 +427,22 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
       N__BandToUse(:) = 0
       N__BandToUse(1:N__Num_Bands) = (/ 1,1,1,1,1 /)
 
+      ! This is the setup for imager cloud detection
+
+      L__Do_Imager_Cloud_Detection = .TRUE.
+
+      N__Num_Imager_Chans = 2
+      N__Num_Imager_Clusters = 7
+
+      N__Imager_Chans(:) = 0
+      N__Imager_Chans(1:N__Num_Imager_Chans) = (/ 2, 3 /)
+
+      R__Stddev_Threshold(:) = 0.0
+      R__Stddev_Threshold(1:N__Num_Imager_Chans) = (/ 0.75, 0.80 /)
+
+      R__Coverage_Threshold = 0.03
+      R__FG_Departure_Threshold = 1.0
+
       ! This is aerosol:
       IF (LECMWF) THEN
         L__Do_AerosolDetection = .TRUE.
@@ -545,6 +582,16 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
       N__BandToUse(:) = 0
       N__BandToUse(1:N__Num_Bands) = (/ 1,1,1,1 /)
 
+      ! This is the setup for imager cloud detection
+
+      L__Do_Imager_Cloud_Detection = .FALSE.
+      N__Num_Imager_Chans = 0
+      N__Num_Imager_Clusters = 0
+      N__Imager_Chans(:) = 0
+      R__Stddev_Threshold(:) = 0.0
+      R__Coverage_Threshold = 0.0
+      R__FG_Departure_Threshold = 0.0
+
       ! This is aerosol:
       L__Do_AerosolDetection = .FALSE.
 
@@ -623,6 +670,11 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
             IBUF(1,6)   = 0
          ENDIF
          IBUF(1,7) = N__Num_Aerosol_Tests  
+         IF (L__Do_Imager_Cloud_Detection) THEN
+            IBUF(1,8)   = 1
+         ELSE
+            IBUF(1,8)   = 0
+         ENDIF
          IBUF(2,:) = N__Band_Size 
          IBUF(3,:) = N__Window_Width 
          IBUF(4,:) = N__GradChkInterval
@@ -630,12 +682,18 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
          IBUF(6,:) = N__Num_Aerosol_Chans
          IBUF(7,:) = N__Window_Bounds(:,1)
          IBUF(8,:) = N__Window_Bounds(:,2)
-         
+         IBUF(9,1) = N__Num_Imager_Chans
+         IBUF(9,2) = N__Num_Imager_Clusters
+         IBUF(10,:) = N__Imager_Chans(:)
+
          ZBUF(1,:)                = R__BT_Threshold  
          ZBUF(2,:)                = R__Grad_Threshold 
          ZBUF(3,:)                = R__Aerosol_Threshold 
          ZBUF(4,:)                = R__AerosolMinNorm
          ZBUF(5,:)                = R__Window_Grad_Threshold 
+         ZBUF(6,:)                = R__Stddev_Threshold(:)
+         ZBUF(7,1)                = R__Coverage_Threshold
+         ZBUF(7,2)                = R__FG_Departure_Threshold
       ENDIF
       
    ENDIF MasterProcessor
@@ -683,13 +741,24 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
       N__Num_Aerosol_Chans  = IBUF(6,:)
       N__Window_Bounds(:,1) = IBUF(7,:)
       N__Window_Bounds(:,2) = IBUF(8,:)
+      IF (IBUF(1,8) == 1) THEN
+         L__Do_Imager_Cloud_Detection = .TRUE.
+      ELSE
+         L__Do_Imager_Cloud_Detection = .FALSE.
+      ENDIF
+      N__Num_Imager_Chans    = IBUF(9,1)
+      N__Num_Imager_Clusters = IBUF(9,2)
+      N__Imager_Chans(:)     = IBUF(10,:)
 
       R__BT_Threshold      = ZBUF(1,:)
       R__Grad_Threshold    = ZBUF(2,:)
       R__Aerosol_Threshold = ZBUF(3,:)
       R__AerosolMinNorm    = ZBUF(4,:)
       R__Window_Grad_Threshold = ZBUF(5,:)
-     
+      R__Stddev_Threshold(:)    = ZBUF(6,:)
+      R__Coverage_Threshold     = ZBUF(7,1)
+      R__FG_Departure_Threshold = ZBUF(7,2)
+
       ITAG=5557
       CALL MPL_BROADCAST(  &
 &          N__Bands(1:MAXVAL(N__Band_Size(:)),1:N__Num_Bands), &
@@ -787,7 +856,36 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
    ALLOCATE( S__Cloud_Detect_Setup(J__SENSOR) % N__BandToUse(N__Num_Bands) )
    S__Cloud_Detect_Setup(J__SENSOR) % N__BandToUse(:) = &
 &        N__BandToUse(1:N__Num_Bands) 
-      
+
+   !-------------
+   ! Imager cloud detection
+   !-------------
+
+   S__Cloud_Detect_Setup(J__SENSOR) % L__Do_Imager_Cloud_Detection = &
+&        L__Do_Imager_Cloud_Detection
+
+   S__Cloud_Detect_Setup(J__SENSOR) % N__Num_Imager_Chans = &
+&        N__Num_Imager_Chans
+
+   S__Cloud_Detect_Setup(J__SENSOR) % N__Num_Imager_Clusters = &
+&        N__Num_Imager_Clusters
+
+   ALLOCATE( S__Cloud_Detect_Setup(J__SENSOR) % &
+&        N__Imager_Chans(N__Num_Imager_Chans))
+   S__Cloud_Detect_Setup(J__SENSOR) % N__Imager_Chans(:) = &
+&        N__Imager_Chans(1:N__Num_Imager_Chans)
+
+   ALLOCATE( S__Cloud_Detect_Setup(J__SENSOR) % &
+&        R__Stddev_Threshold(N__Num_Imager_Chans))
+   S__Cloud_Detect_Setup(J__SENSOR) % R__Stddev_Threshold(:) = &
+&        R__Stddev_Threshold(1:N__Num_Imager_Chans)
+
+   S__Cloud_Detect_Setup(J__SENSOR) % R__Coverage_Threshold = &
+&        R__Coverage_Threshold
+
+   S__Cloud_Detect_Setup(J__SENSOR) % R__FG_Departure_Threshold = &
+&        R__FG_Departure_Threshold
+
    !-------------
    ! Aerosol
    !-------------

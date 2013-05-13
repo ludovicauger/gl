@@ -70,10 +70,8 @@ REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
 REAL(KIND=JPRB)                 :: ZINFO(1)
 REAL(KIND=JPRB),ALLOCATABLE     :: ZOBSBC(:)
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "openmp_obs.h"
 

@@ -16,7 +16,7 @@ SUBROUTINE SURFPP_CTL( KIDIA,KFDIA,KLON,KTILES, KDHVTLS, KDHFTLS &
  & , PGUST, P10NU, P10NV, PUST &
 ! output DDH
  & , PDHTLS &
- & )
+ & , PRPLRG)
 
 USE PARKIND1  ,ONLY : JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
@@ -49,6 +49,7 @@ USE VOSKIN_MOD
 !    05-01-2006    T. Stockdale   ocean surface currents
 !    A. Beljaars      ECMWF Feb 2006  Revised gust to accomodate stochastic physics
 !    E. Dutra/G. Balsamo    May 2008  Add lake tile
+!    N.Semane+P.Bechtold 04-10-2012 Add PRPLRG factor for small planet
 
 !  INTERFACE: 
 
@@ -187,9 +188,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFTSLEV(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFTQLEV(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUSTRTI(:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVSTRTI(:,:)
-!irina
 REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PTSKTI(:,:)
-!REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTSKTI(:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAHFLEV(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAHFLSB(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFWSB(:)
@@ -203,6 +202,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD2M(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ2M(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGUST(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTLS(:,:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPLRG
 
 ! Local variables
 
@@ -280,7 +280,7 @@ CALL SPPCFL(KIDIA,KFDIA,KLON &
  & , PUMLEV, PVMLEV, PQMLEV, PGEOMLEV, PCPTSPP, PCPTGZLEV &
  & , PAPHMS, PZ0MW, PZ0HW, PZ0QW, PZDL, PQSAPP &
  & , PBLEND, PFBLEND, PUCURR, PVCURR &
- & , PU10M, PV10M, P10NU, P10NV, PUST, PT2M, PD2M, PQ2M )
+ & , PU10M, PV10M, P10NU, P10NV, PUST, PT2M, PD2M, PQ2M, PRPLRG)
 
 !      3. Post-processing of wind gusts
 !         -----------------------------
@@ -299,8 +299,8 @@ IF (LEOCWA .OR. LEOCCO) THEN
    & PTSTEP,&
    & PSSRFLTI(:,1) ,PSLRFL ,PAHFSTI(:,1),PAHFLTI(:,1),&
    & PUSTRTI(:,1),PVSTRTI(:,1),&
-   & PU10M,PV10M,PTSKTI(:,1),PSST,PUSTOKES,PVSTOKES,&
-   & PTSKTIP1(:,1) )  
+   & PUMLEV,PVMLEV,PTSKTI(:,1),PSST,PUSTOKES,PVSTOKES,&
+   & PTSKTIP1(:,1),PRPLRG)  
 ENDIF
 
 !         4.2 SKIN TEMPERATURE AVERAGING OVER TILES 

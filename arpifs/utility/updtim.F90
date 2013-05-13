@@ -72,6 +72,7 @@ SUBROUTINE UPDTIM(KSTEP,PTDT,PTSTEP,LDCLUPD)
 !        JJMorcrette 20111007  Possibility of different frequency of full rad. for EPS
 !        Linus Magnusson 12-07-13: Modifications to the relaxation part
 !        P Bechtold add invariant RDAYI for SW radiation
+!        N.Semane+P.Bechtold 04-10-2012 replace 86400/RDAYI by RDAY and 3600 by RHOUR consistently with phys_ec/updtier.F90
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -89,7 +90,7 @@ USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,NSTADD   ,NSTASS   ,&
  & RSIVSRLU ,RCOVSRLU ,RDECLU   ,RSIDECLU ,RCODECLU ,&
  & RCODECN  ,RSIDECN  ,RCOVSRN  ,RSIVSRN  ,LASTRF   ,&
  & RCODECF  ,RSIDECF  ,RCOVSRF  ,RSIVSRF 
-USE YOMCST   , ONLY : RPI      ,RDAY     ,RDAYI     ,&
+USE YOMCST   , ONLY : RPI      ,RDAY     ,RHOUR   ,&
  & REA      ,REPSM    ,&
  & RA       ,RI0      ,RV       ,RCPV     ,RETV     ,&
  & RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,&
@@ -281,7 +282,7 @@ IF(LMSE)THEN
   ZTETAN=RTETA(ZTIMTRN)
   ZEQTIMN=RET(ZTETAN)
   ZSOVRN=ZEQTIMN+ZHGMTN
-  ZWSOVRN=ZSOVRN*2.0_JPRB*RPI/RDAYI
+  ZWSOVRN=ZSOVRN*2.0_JPRB*RPI/RDAY
 
   ZDECLIN=RDS(ZTETAN)
 
@@ -360,8 +361,8 @@ IF(LNUDG)THEN
 !       CALCULATION OF THE TIME WEIGTHS FOR NUDGING
 !      one assumes that the frequency of input restart
 !      is the same as the output restart, but at least once a day
-  IFRHIS=MIN(NFRNUDG,86400/NINT(TSTEP))
-ZUNIT=3600._JPRB
+  IFRHIS=MIN(NFRNUDG,NINT(RDAY)/NINT(TSTEP))
+ZUNIT=RHOUR
 IF ((TSTEP > 0.0_JPRB).AND.(NFRNUDG < 0)) THEN
    NFRNUDG=NINT((REAL(-NFRNUDG,JPRB)*ZUNIT)/TSTEP)
 ENDIF
@@ -456,7 +457,7 @@ IF (LEPHYS.OR.(LMPHYS.AND.LRAYFM)) THEN
 
   CALL GSTATS(1904,0)
   IF (NSMAX >= 63 .AND. LERAD1H) THEN
-    IF (KSTEP*TSTEP  <  NLNGR1H*3600._JPRB) THEN
+    IF (KSTEP*TSTEP  <  NLNGR1H*RHOUR) THEN
       NRADFR=NRADSFR
     ELSE
       NRADFR=NRADNFR
@@ -467,7 +468,7 @@ IF (LEPHYS.OR.(LMPHYS.AND.LRAYFM)) THEN
 !   frequency for full radiation computations during the first part of the 
 !   forecast (of length NRADELG hours)
   IF (NRADELG > 0) THEN
-    IF (KSTEP*TSTEP < NRADELG*3600._JPRB) THEN
+    IF (KSTEP*TSTEP < NRADELG*RHOUR) THEN
       NRADFR=NRADE1H
     ELSE
       NRADFR=NRADE3H
@@ -630,7 +631,7 @@ ELSEIF (LRAYFM15) THEN
 
   IOZOCL15=1
   IF (NSMAX >= 63.AND. LERAD6H15) THEN
-    IF (KSTEP*TSTEP  <  6._JPRB*3600._JPRB) THEN
+    IF (KSTEP*TSTEP  <  6._JPRB*RHOUR) THEN
       NRADFR15=NRADSFR15
     ELSE
       NRADFR15=NRADNFR15

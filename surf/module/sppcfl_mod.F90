@@ -5,7 +5,7 @@ SUBROUTINE SPPCFL(KIDIA, KFDIA, KLON &
  & , PAPHMS, PZ0MM, PZ0HM, PZ0QM, PZDL, PQSA &
  & , PBLEND, PFBLEND, PUCURR, PVCURR &
  ! OUTPUTS
- & , PU10, PV10, P10NU, P10NV, PUST, PT2, PD2, PQ2  )  
+ & , PU10, PV10, P10NU, P10NV, PUST, PT2, PD2, PQ2, PRPLRG)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -29,6 +29,7 @@ USE YOS_EXC    ,ONLY : RKAP
 !     Modified   P. Viterbo ECMWF 12/05/2005 Externalize SURF
 !                                   (based on vdfppcfl)
 !                H. Hersbach ECMWF 04/12/2009 Add 10m neutral wind and friction velocity
+!     N.Semane+P.Bechtold 04-10-2012 Add PRPLRG factor for small planet
 
 !     PURPOSE
 !     -------
@@ -113,6 +114,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUST(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PT2(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD2(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ2(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPLRG
 
 !*    LOCAL STORAGE
 !     ----- -------
@@ -136,8 +138,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     THIS SPECIFIES THE HEIGHT FOR U,V (10 M) AND T,Q (2 M)
 
 IF (LHOOK) CALL DR_HOOK('SPPCFL_MOD:SPPCFL',0,ZHOOK_HANDLE)
-Z10M=10._JPRB
-Z2M=2.0_JPRB
+Z10M=10._JPRB/PRPLRG
+Z2M=2.0_JPRB/PRPLRG
 ZHTQ=Z2M*RG
 
 !     ------------------------------------------------------------------

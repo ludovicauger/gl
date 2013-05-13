@@ -1,11 +1,13 @@
-subroutine map_reportype(groupid, satid, bufrtype,subtype,obstype,codetype,sensor,reportype,satinst, accumulation_length)
+subroutine map_reportype(groupid, satid, bufrtype,subtype,obstype,&
+  & codetype,sensor,reportype,satinst, product_type, accumulation_length)
 use parkind1, only : JPIM, JPRB
 implicit none
 integer(kind=JPIM),intent(out)   :: groupid
 integer(kind=JPIM), intent(in)   :: sensor, satid
 integer(kind=JPIM), intent(in)   :: bufrtype, subtype, obstype, codetype
-integer(kind=JPIM), intent(in), OPTIONAL  :: accumulation_length
 integer(kind=JPIM), intent(out)  :: reportype, satinst
+integer(kind=JPIM), intent(in), OPTIONAL  :: product_type
+integer(kind=JPIM), intent(in), OPTIONAL  :: accumulation_length
 if ((sensor == 0) .and. (satid == 708) .and. &
 (bufrtype == 3) .and. (subtype == 55) .and. (obstype == 7) .and. (codetype == 210)) then 
   groupid = 1
@@ -342,6 +344,12 @@ if ((sensor == 21) .and. (satid == 57) .and. &
   reportype = 4016
   satinst = 207
 end if
+if ((sensor == 20) .and. (satid == 52) .and. &
+(bufrtype == 5) .and. (subtype == 89) .and. (obstype == 7) .and. (codetype == 210)) then 
+  groupid = 5
+  reportype = 4017
+  satinst = 205
+end if
 if ((sensor == 170) .and. (satid == 2) .and. &
 (bufrtype == 3) .and. (subtype == 206) .and. (obstype == 7) .and. (codetype == 206)) then 
   groupid = 6
@@ -641,6 +649,18 @@ if ((sensor == 170) .and. (satid == 2) .and. &
   groupid = 6
   reportype = 5050
   satinst = 170
+end if
+if ((sensor == 220) .and. (satid == 3) .and. &
+(bufrtype == 3) .and. (subtype == 206) .and. (obstype == 7) .and. (codetype == 206)) then 
+  groupid = 6
+  reportype = 5057
+  satinst = 220
+end if
+if ((sensor == 207) .and. (satid == 57) .and. &
+(bufrtype == 3) .and. (subtype == 206) .and. (obstype == 7) .and. (codetype == 206)) then 
+  groupid = 6
+  reportype = 5058
+  satinst = 207
 end if
 if ((sensor == 174) .and. (satid == 60) .and. &
 (bufrtype == 3) .and. (subtype == 212) .and. (obstype == 7) .and. (codetype == 214)) then 
@@ -978,7 +998,7 @@ if ((sensor == 41) .and. (satid == 520) .and. &
   satinst = 936
 end if
 if ((sensor == 41) .and. (satid == 521) .and. &
-(bufrtype == 3) .and. (subtype == 154) .and. (obstype == 7) .and. (codetype == 210)) then
+(bufrtype == 3) .and. (subtype == 154) .and. (obstype == 7) .and. (codetype == 210)) then 
   groupid = 27
   reportype = 26002
   satinst = 936
@@ -990,7 +1010,7 @@ if ((sensor == 40) .and. (satid == 520) .and. &
   satinst = 934
 end if
 if ((sensor == 40) .and. (satid == 521) .and. &
-(bufrtype == 3) .and. (subtype == 154) .and. (obstype == 7) .and. (codetype == 210)) then
+(bufrtype == 3) .and. (subtype == 154) .and. (obstype == 7) .and. (codetype == 210)) then 
   groupid = 28
   reportype = 27002
   satinst = 934
@@ -1001,10 +1021,22 @@ if ((sensor == 43) .and. (satid == 520) .and. &
   reportype = 28001
   satinst = 938
 end if
+if ((sensor == 43) .and. (satid == 521) .and. &
+(bufrtype == 3) .and. (subtype == 153) .and. (obstype == 16) .and. (codetype == 215)) then 
+  groupid = 29
+  reportype = 28002
+  satinst = 938
+end if
 if ((sensor == 42) .and. (satid == 520) .and. &
 (bufrtype == 3) .and. (subtype == 154) .and. (obstype == 7) .and. (codetype == 210)) then 
   groupid = 30
   reportype = 29001
+  satinst = 933
+end if
+if ((sensor == 42) .and. (satid == 521) .and. &
+(bufrtype == 3) .and. (subtype == 154) .and. (obstype == 7) .and. (codetype == 210)) then 
+  groupid = 30
+  reportype = 29002
   satinst = 933
 end if
 if ((sensor == 1) .and. (satid == 708) .and. &
@@ -1678,6 +1710,20 @@ if (present(accumulation_length)) then
   if ((bufrtype == 0) .and. (subtype == 126) .and. (accumulation_length == 86400)) then 
     groupid = 40
     reportype = 39005
+  end if
+end if
+if (present(product_type)) then 
+  if ((sensor == 947) .and. (satid == 224) .and. &
+  (bufrtype == 3) .and. (subtype == 206) .and. (obstype == 7) .and. (codetype == 206) .and. (product_type == 1)) then 
+    groupid = 6
+    reportype = 5059
+  end if
+end if
+if (present(product_type)) then 
+  if ((sensor == 947) .and. (satid == 224) .and. &
+  (bufrtype == 3) .and. (subtype == 206) .and. (obstype == 7) .and. (codetype == 206) .and. (product_type == 11)) then 
+    groupid = 6
+    reportype = 5060
   end if
 end if
 end subroutine map_reportype

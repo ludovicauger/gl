@@ -99,7 +99,7 @@ REAL(KIND=JPRB)    :: ZJX,ZNBETA,ZSQART
 REAL(KIND=JPRB) :: ZFUNCR, ZQTMIN, ZX, ZBETAP, ZBETAPP1, ZFAC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "fjfns.h"
+#include "fjfns.func.h"
 
 !DIR$ VFUNCTION EXPHF
 !#include "fcttre.func.h"

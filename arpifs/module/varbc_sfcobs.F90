@@ -158,10 +158,8 @@ NAMELIST /NAMVARBC_SFCOBS/ yconfig, &
                       & lconst, lmode
 !-----------------------------------------------------------------------
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"

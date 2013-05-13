@@ -189,10 +189,8 @@ TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST6
 #include "abor1.intfb.h"
 #include "gppre.intfb.h"
 
-INTERFACE
 #include "dir_trans.h"
 #include "inv_trans.h"
-END INTERFACE
 
 !     -------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SPECFITG',0,ZHOOK_HANDLE)

@@ -6,9 +6,7 @@ USE YOMCT0,   ONLY : LECMWF
 USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
 
 IMPLICIT NONE
-INTERFACE
 #include "makedesc.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM), intent(in) :: kpoolno, kandat, kantim, kddr, knumtsl, knmxupd
 INTEGER(KIND=JPIM), INTENT(IN) :: ktsl(0:KNUMTSL,2)

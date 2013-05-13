@@ -62,14 +62,12 @@ REAL(KIND=JPRB),ALLOCATABLE :: ZSPEC(:,:)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "dir_trans.h"
 #include "edir_trans.h"
 #include "inv_trans.h"
 #include "einv_trans.h"
 #include "trans_inq.h"
 #include "etrans_inq.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 

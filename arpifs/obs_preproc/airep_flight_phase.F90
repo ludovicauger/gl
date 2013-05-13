@@ -79,10 +79,8 @@ CHARACTER (LEN = 8) :: CL_Previous_FLIGHT_ID, CL_Current_FLIGHT_ID
 LOGICAL :: LL_new_flight, Ll_do_previous_time, Ll_do_initial_time
 
 !     ------------------------------------------------------------------
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 

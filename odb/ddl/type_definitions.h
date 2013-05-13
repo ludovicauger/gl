@@ -161,9 +161,22 @@ CREATE TYPE datum_event1_t AS (
   contam_cld_flag bit1,              // cloud contamination
   contam_rain_flag bit1,             // rain contamination
   contam_aerosol_flag bit1,          // aerosol contamination
+  bad_emissivity bit1,               // missing or not sensible emissivity values
 );
 
 CREATE TYPE datum_event2_t = pk1int;
+
+CREATE TYPE datum_sfc_event_t AS (
+  statid bit1,                       // bad statid (blacklisted, etc.)
+  lsmask bit1,                       // rejection due to land-sea mask
+  stalt_missing bit1,                // missing station altitude
+  obsvalue_missing bit1,             // missing observed value
+  fg_missing bit1,                   // missing first guess value
+  fg2big bit1,                       // too big first guess departure
+  not_analysis_varno bit1,           // not an analysis variable
+  redundant bit1,                    // redundant report
+  report_rejected bit1,              // datum rejected due to rejected report
+);
 
 CREATE TYPE datum_blacklist_t AS (
   varno bit1,  

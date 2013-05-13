@@ -70,6 +70,7 @@ SUBROUTINE BLACK(KSET,KLEN)
 !  03-Jan-2012  A. Geer: New obstype for all-sky  
 !  26-Mar-2012  A. Geer  GOM modernisation
 !  25-May-2012  P. Poli: Add source@hdr and collection_identifier@conv
+!  08-Feb-2013  E. Di Tomaso, N. Bormann: Add second QC channel for MHS/AMSU-B
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -142,10 +143,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 
-INTERFACE
 #include "blackbox.h"
 #include "create_statid.h"
-END INTERFACE
 
 #include "fcobs.func.h"
 
@@ -207,10 +206,12 @@ IWINDOW_CH2(:)=0
 IWINDOW_CH2(MSENSOR_AMSUA) = 3
 IWINDOW_CH2(MSENSOR_SSMIS) = 8
 IF (LECMWF) THEN
-  IWINDOW_CH2(MSENSOR_ATMS)  = 4
+  IWINDOW_CH2(MSENSOR_ATMS)  = 3
 ELSE
   IWINDOW_CH2(MSENSOR_ATMS)  = 17
 ENDIF
+IWINDOW_CH2(MSENSOR_AMSUB) = 1
+IWINDOW_CH2(MSENSOR_MHS)  = 1
 
 !*          1.6   Get IFS-cycle (the IFS_CYCLE -word in blacklist language [CY33R1 onwards])
 

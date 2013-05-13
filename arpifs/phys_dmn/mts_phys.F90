@@ -194,9 +194,7 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
 
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-  INTERFACE
 #include "getcparam.h"
-  END INTERFACE
 
 #include "abor1.intfb.h"
 #include "ppinit.intfb.h"

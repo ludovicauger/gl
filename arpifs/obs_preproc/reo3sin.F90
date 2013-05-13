@@ -724,7 +724,7 @@ GHG_LOOP: DO JGHG=1,JPGHG
         ! SCIAMACHY data correction
         IF ((INSTYP == 175) .AND. (IOBYEAR == 2010)) THEN
           ZGHG = ZGHG * (1.004)**3
-        ELSE IF ((INSTYP == 175) .AND. (IOBYEAR == 2011)) THEN
+        ELSEIF ((INSTYP == 175) .AND. (IOBYEAR == 2011)) THEN
           ZGHG = ZGHG * 1.004 
         ENDIF
         ! SCIAMACHY

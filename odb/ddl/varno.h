@@ -103,3 +103,4 @@ SET  $ralt_swh  =  220 ;                  //   significant wave height (m)
 SET  $ralt_sws  =  221 ;                  //   surface wind speed (m/s)              
 SET  $rawbt_clear  =  193 ;                  //   brightness temperature for clear   
 SET  $rawbt_cloudy  =  194 ;                  //   brightness temperature for cloudy   
+SET  $binary_snow_cover = 223;                // binary snow cover (0: no snow / 1: presence of snow)

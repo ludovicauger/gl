@@ -74,9 +74,7 @@ LOGICAL :: LLCHECK_CLIM
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "user_clock.h"
-END INTERFACE
 
 #include "hpos.intfb.h"
 #include "slcomm.intfb.h"

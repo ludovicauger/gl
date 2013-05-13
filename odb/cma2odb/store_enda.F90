@@ -12,7 +12,6 @@ USE YOMSCC, ONLY     : NAENSEMBLE
 use odb_module
 
 implicit none
-INTERFACE
 #include "getactivedb.h"
 #include "getdb.h"
 #include "putdb.h"
@@ -20,7 +19,6 @@ INTERFACE
 #include "putatdb.h"
 #include "append_num.h"
 #include "abortdb.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM)              :: ioffset, ihandle, ipoolno,  nmypools, jpool
 INTEGER(KIND=JPIM)              :: ihdr, icols, irows_body, iret, info(2), jobs, jenda
@@ -75,10 +73,12 @@ IF (LECMWF) THEN
            do jenda=1, NAENSEMBLE-1 ! NAENSEMBLE is the number of members + control
               SATHDR(jobs, MLNK_ENSEMBLE2ENDA(1, jenda)) = storecols(jobs,1) ! offset
               SATHDR(jobs, MLNK_ENSEMBLE2ENDA(2, jenda)) = storecols(jobs,2) ! len
+              SATHDR(jobs, MLNK_ENSEMBLE2SURFBODY_FEEDBACK(1, jenda)) = storecols(jobs,1) ! offset
+              SATHDR(jobs, MLNK_ENSEMBLE2SURFBODY_FEEDBACK(2, jenda)) = storecols(jobs,2) ! len
            enddo
          else
-           SATHDR(jobs, MLNK_ENSEMBLE2ENDA(1, NENSFNB)) = storecols(jobs,1) ! offset
-           SATHDR(jobs, MLNK_ENSEMBLE2ENDA(2, NENSFNB)) = storecols(jobs,2)
+           SATHDR(jobs, MLNK_ENSEMBLE2SURFBODY_FEEDBACK(1, NENSFNB)) = storecols(jobs,1) ! offset
+           SATHDR(jobs, MLNK_ENSEMBLE2SURFBODY_FEEDBACK(2, NENSFNB)) = storecols(jobs,2)
          endif
       enddo
       deallocate(storecols)
@@ -136,12 +136,11 @@ IF (LECMWF) THEN
             DEALLOCATE(storecols)
             CALL PUTATDB('@ENDA', NENSFNB, INFO, 2)
          end if
-         
-         
+                  
          if (ODBMP_myproc == 1) then
             write(0,*) '*********** STORE_ENDA MEMBER ', NENSFNB, ' DONE ********'
          endif
-         
+
       endif
    enddo
 

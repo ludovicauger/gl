@@ -187,10 +187,8 @@ NAMELIST /NAMVARBC/ lcoldstart, &
                   & lconstant, lmaskrs, lmode, lcleantable, L_NOCYCLINGRUN
 !-----------------------------------------------------------------------
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"

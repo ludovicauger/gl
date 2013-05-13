@@ -60,10 +60,8 @@ INTEGER(KIND=JPIM) :: IRET,INFO(1),IPRE,IWAG,JOBS
 REAL(KIND=JPRB) :: ZINFO(1) 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "caratk.intfb.h"
 #include "carnak.intfb.h"

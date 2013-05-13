@@ -14,12 +14,10 @@ USE YOMCOCTP  ,only : NGTHRB, NSCAT2, NSTRESAT, NRADA1, NSATEM, NSSMI, &
                     & NSCATT, NSATOB, NRADAR, NLIMB, NGBRAD, NRADRR, NSMOS, NALLSKY, NRAINGG
 
 implicit none
-INTERFACE
 #include "abortdb.h"
 #include "xchangedatadistdb.h"
 #include "append_num.h"
 #include "copie_radsta.h"
-END INTERFACE
 
 character(len=*), intent(in)                    :: cdname_in
 INTEGER(KIND=JPIM), intent(in)                  :: kall, kpes, knmxupd, kidx

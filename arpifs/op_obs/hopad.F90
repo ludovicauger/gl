@@ -447,11 +447,9 @@ INTEGER(KIND=JPIM) :: IHORIZ
 REAL(KIND=JPRB) :: ZTAD(NFLEVG,KHORIZ),ZTSAD(KHORIZ)
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "acos_ak_ad.intfb.h"

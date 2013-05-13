@@ -69,12 +69,10 @@ LOGICAL :: LLETRANS
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "inv_trans.h"
 #include "einv_trans.h"
 #include "trans_inq.h"
 #include "etrans_inq.h"
-END INTERFACE
 
 #include "sufpvset_inv.intfb.h"
 #include "updtrans.intfb.h"

@@ -61,9 +61,7 @@ USE YOMDYNCORE,ONLY : LDYNCORE
 
 IMPLICIT NONE
 
-INTERFACE
 #include "surf_inq.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 

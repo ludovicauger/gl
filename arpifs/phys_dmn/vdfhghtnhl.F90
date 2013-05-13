@@ -244,9 +244,7 @@ INTEGER(KIND=JPIM) :: IZI(KLON,KDRAFT)
 REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 
 
-INTERFACE
 #include "surf_inq.h"
-END INTERFACE
 
 #include "vdfparcelhl.intfb.h"
 #include "vdfstcucrithl.intfb.h"

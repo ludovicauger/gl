@@ -18,6 +18,7 @@ SET  $GBRAD = 14;
 SET  $LIDAR = 15;
 SET  $ALLSKY = 16;
 SET  $RAINGG = 17;
+SET  $IMSIMS = 18;
 
 // CMA codetypes (used to be in obschar.codetype@hdr) for $SATEM :
 

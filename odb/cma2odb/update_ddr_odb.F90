@@ -17,13 +17,11 @@ USE odb_module
 ! P.Marguinaud : 07-Nov-2012 Fix unallocated array argument
 
 IMPLICIT NONE
-INTERFACE
 #include "setactivedb.h"
 #include "getdb.h"
 #include "abortdb.h"
 #include "putdb.h"
 #include "shuffle_rest.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM)       , intent(in) :: log_io, kandat, kantim, kpoolno, knmxupd
 character(len=*), intent(in) :: cdname_in, cdname_out

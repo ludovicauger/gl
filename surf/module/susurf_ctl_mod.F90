@@ -212,7 +212,7 @@ ENDIF
 ! Initialise surface exchange coefficient constants
 
 CALL SUVEXC(LD_LEOCWA,LD_LEOCCO,LD_LEOCSA,LD_LEOCLA,&
-          & LD_LSCMEC,LD_LROUGH,PEXTZ0M,PEXTZ0H)
+          & LD_LSCMEC,LD_LROUGH,PEXTZ0M,PEXTZ0H,PRPLRG)
 
 ! Initialise static stability functions constant
 

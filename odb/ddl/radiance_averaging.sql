@@ -43,6 +43,7 @@ CREATE VIEW radiance_averaging AS
          solar_azimuth,
          reportype,
          groupid,
+         channel_qc UPDATED,
     FROM hdr,sat, radiance, body, radiance_body
     where datastream=0
     and   satellite_identifier=$satellite_identifier

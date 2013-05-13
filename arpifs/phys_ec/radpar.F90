@@ -206,10 +206,8 @@ USE YOMMCC, ONLY : LNEMOLIMALB
 
 IMPLICIT NONE
 
-INTERFACE
 #include "surfrad.h"
 #include "surfbc.h"
-END INTERFACE
 
 #include "cldpp.intfb.h"
 #include "cloud.intfb.h"

@@ -114,9 +114,7 @@ LOGICAL :: LLCOSP, LLHMT, LLIMST, LLOP, LLPOLE, LLRE, LLSOL, &
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "chien.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "acsolw.intfb.h"

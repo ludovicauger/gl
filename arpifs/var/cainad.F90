@@ -60,9 +60,7 @@ REAL(KIND=JPRB) :: zmulm(NSPEC2)
 REAL(KIND=JPRB), ALLOCATABLE :: ZTMP(:), ZSP(:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "inv_transad.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "spec2gridad.intfb.h"

@@ -152,10 +152,8 @@ NAMELIST /NAMVARBC_RAD/ yconfig, &
                 & lconst, lmode, lmaskrs, lcld_AIRS, ncld_AIRS, ncstart_rad
 !-----------------------------------------------------------------------
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"

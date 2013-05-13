@@ -130,9 +130,7 @@ EXTERNAL FSPGLH
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "inv_trans.h"
-END INTERFACE
 !
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('TRANSINV_MDL',0,ZHOOK_HANDLE)

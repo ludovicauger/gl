@@ -76,9 +76,7 @@ USE INTDYN_MOD,ONLY : YYTXYB
 
 IMPLICIT NONE
 
-INTERFACE
 #include "surf_inq.h"
-END INTERFACE
 
 #include "hradptl.intfb.h"
 #include "hradp_ml_tl.intfb.h"

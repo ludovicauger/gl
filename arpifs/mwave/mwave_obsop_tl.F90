@@ -23,8 +23,9 @@ subroutine mwave_obsop_tl (kobs, klev, kmaxchannels, &     ! in: dimensions
 !     16-Dec-2009     F. Karbou Surface emissivity estimation
 !     07-Apr-2010     A. Geer   Cloud / precip fraction consistent with physics 
 !     21-Sep-2010     A. Geer   All-sky AMSU-A
-!     20-Apr-2011     A. Geer   Rescale snow only for AMSU-A (AJGDB hack)
+!     20-Apr-2011     A. Geer   Rescale snow only for AMSU-A 
 !     14-Dec-2011     A. Geer   Runs in obs space (HOP) rather than model (CALLPAR)
+!     13-Dec-2012     A. Geer   Use mass mixing ratio; remove snow rescaling
 
 !**** MODULES      
 
@@ -34,12 +35,12 @@ use yomhook ,   only: lhook, dr_hook
 
 !* IFS
 use yommwave,   only: mwave_phys_type, mwave_rad_type, mwave_id, & 
-                    & rscale_snow, rlimit_obs_err, mwave_land, mwave_negative_q, &
+                    & rlimit_obs_err, mwave_coast, mwave_negative_q, &
                     & mwave_ok, mwave_ok_a1, ldmwave_test, &
                     & ldmwave_land, mwave_last_timestep
 use parmwave,   only: rmissing_angle, imwave_cfrac, rmostly_ocean
 use yomcst  ,   only: rg
-use yomsats,    only: msensor_windsat, msensor_amsua
+use yomsats,    only: msensor_windsat
 use yomancs,    only: rmdi
 use yomvar,     only: lvarbc, lrepro4dvar
 use varbc_eval, only: varbc_biastl
@@ -62,7 +63,7 @@ integer (kind=jpim) :: iduplicate
 integer (kind=jpim), dimension (kobs) :: jprof, jrt
 
 real    (kind=jprb), dimension (kobs,klev+1) :: zphys_ph_fw
-real    (kind=jprb), dimension (kobs,klev)   :: zphys_rfl_fw, zphys_sfl_fw
+real    (kind=jprb), dimension (kobs,klev)   :: zphys_rain_fw, zphys_snow_fw, zphys_crain_fw, zphys_csnow_fw
 real    (kind=jprb), dimension (kobs,klev)   :: zphys_cwc_fw, zphys_cic_fw , zphys_cc_fw
 real    (kind=jprb), dimension (kobs,klev)   :: zphys_p_fw, zphys_t_fw, zphys_z_fw, zphys_q_fw
 real    (kind=jprb), dimension (kobs)        :: zphys_u10_fw, zphys_v10_fw , zphys_t2m_fw , zphys_q2m_fw
@@ -70,7 +71,7 @@ real    (kind=jprb), dimension (kobs)        :: zphys_lsm, zphys_sim, zphys_tsfc
 real    (kind=jprb), dimension (kobs)        :: zrad_zen,zrad_azi
 
 real    (kind=jprb), dimension (kobs,klev+1) :: zphys_ph_tl  
-real    (kind=jprb), dimension (kobs,klev)   :: zphys_rfl_tl, zphys_sfl_tl  
+real    (kind=jprb), dimension (kobs,klev)   :: zphys_rain_tl, zphys_snow_tl, zphys_crain_tl, zphys_csnow_tl  
 real    (kind=jprb), dimension (kobs,klev)   :: zphys_cwc_tl, zphys_cic_tl , zphys_cc_tl
 real    (kind=jprb), dimension (kobs,klev)   :: zphys_p_tl  , zphys_t_tl   , zphys_q_tl  
 real    (kind=jprb), dimension (kobs)        :: zphys_u10_tl, zphys_v10_tl , zphys_t2m_tl , zphys_q2m_tl
@@ -82,8 +83,6 @@ real    (kind=jprb), dimension (kobs,kmaxchannels) :: zrad_ee_fw
 real    (kind=jprb), dimension (kobs,kmaxchannels) :: zrad_bias_tl
              
 real    (kind=jprb), dimension (kobs)              :: zcfrac_fw, zcfrac_tl, zcfrac_phys_tl
-
-real    (kind=jprb) :: zscale_snow
 
 ! Varbc stuff
 integer (kind=jpim), dimension (kobs)              :: icount
@@ -104,6 +103,7 @@ real (kind=jprb) :: zhook_handle
 !* INTERFACES
 !#include "mwave_obsop_rttov_tl.intfb.h"
 #include "mwave_cpfrac.intfb.h"
+#include "mwave_flux_to_mmr.intfb.h"
 #include "hsatang.intfb.h"
 
 if (lhook) call dr_hook ('MWAVE_OBSOP_TL',0,zhook_handle)
@@ -131,7 +131,7 @@ do i = 1, kobs
   !* Re-check land-sea contamination (resolution dependent) and for negative q after screening
   if (.not. ldmwave_land) then
     if (yd_mwave_phys_fw (i) % lsm > rmostly_ocean) &
-      & yd_mwave_rad (i) % screen(:) = ibset (yd_mwave_rad (i) % screen(:), mwave_land)
+      & yd_mwave_rad (i) % screen(:) = ibset (yd_mwave_rad (i) % screen(:), mwave_coast)
   endif
   if (any (yd_mwave_phys_fw (i) % q (1:klev) < 0.0_JPRB)) &
     & yd_mwave_rad (i) % screen(:) = ibset (yd_mwave_rad (i) % screen(:), mwave_negative_q)
@@ -159,13 +159,6 @@ enddo
 inproc = 0
 inrt   = 0
 lluse_channel(:,:) = .false.
-
-! AJGDB
-if ( mwave_id(jsat) % sensid == msensor_amsua ) then 
-  zscale_snow = 0.2_JPRB
-else
-  zscale_snow = rscale_snow
-endif
 
 do i = 1, kobs
 
@@ -201,10 +194,6 @@ do i = 1, kobs
       zphys_z_fw    (inrt,1:klev)   = yd_mwave_phys_fw (i) % z   (1:klev) 
       zphys_q_fw    (inrt,1:klev)   = yd_mwave_phys_fw (i) % q   (1:klev) 
 
-      zphys_rfl_fw  (inrt,1:klev)   = yd_mwave_phys_fw (i) % rfl (1:klev)  &
-                                  & + yd_mwave_phys_fw (i) % crfl(1:klev)
-      zphys_sfl_fw  (inrt,1:klev)   = yd_mwave_phys_fw (i) % sfl (1:klev) * zscale_snow &
-                                  & + yd_mwave_phys_fw (i) % csfl(1:klev) * zscale_snow  
       zphys_cwc_fw  (inrt,1:klev)   = yd_mwave_phys_fw (i) % cwc (1:klev) 
       zphys_cic_fw  (inrt,1:klev)   = yd_mwave_phys_fw (i) % cic (1:klev) 
       zphys_cc_fw   (inrt,1:klev)   = yd_mwave_phys_fw (i) % cc  (1:klev)
@@ -220,6 +209,7 @@ do i = 1, kobs
       zphys_elevation (inrt) = yd_mwave_phys_fw (i) % orog / rg ! convert to metres
 
       zcfrac_fw (inrt) = yd_mwave_rad (i) % diag (imwave_cfrac)
+
       zrad_zen  (inrt) = yd_mwave_rad (i) % zenith
       zphys_lat (inrt) = yd_mwave_rad (i) % lat 
 
@@ -233,17 +223,13 @@ do i = 1, kobs
         zrad_azi (inrt) = rmdi 
       endif
 
-      zrad_ee_fw (inrt,1:inchan) = yd_mwave_rad (i) % pers1 (1:inchan)
+      zrad_ee_fw (inrt,1:inchan) = yd_mwave_rad (i) % emis_rtin (1:inchan)
 
       zphys_p_tl    (inrt,1:klev)   = yd_mwave_phys_tl (i) % p   (1:klev)
       zphys_ph_tl   (inrt,1:klev+1) = yd_mwave_phys_tl (i) % ph  (1:klev+1)
       zphys_t_tl    (inrt,1:klev)   = yd_mwave_phys_tl (i) % t   (1:klev) 
       zphys_q_tl    (inrt,1:klev)   = yd_mwave_phys_tl (i) % q   (1:klev) 
  
-      zphys_rfl_tl  (inrt,1:klev)   = yd_mwave_phys_tl (i) % rfl (1:klev) &
-                                & + yd_mwave_phys_tl (i) % crfl(1:klev)
-      zphys_sfl_tl  (inrt,1:klev)   = yd_mwave_phys_tl (i) % sfl (1:klev) * zscale_snow &
-                                 & + yd_mwave_phys_tl (i) % csfl(1:klev) * zscale_snow 
       zphys_cwc_tl  (inrt,1:klev)   = yd_mwave_phys_tl (i) % cwc (1:klev) 
       zphys_cic_tl  (inrt,1:klev)   = yd_mwave_phys_tl (i) % cic (1:klev) 
       zphys_cc_tl   (inrt,1:klev)   = yd_mwave_phys_tl (i) % cc  (1:klev)
@@ -255,6 +241,31 @@ do i = 1, kobs
       zphys_tsfc_tl (inrt) = yd_mwave_phys_tl (i) % tsk 
 
       zcfrac_tl (inrt) = zcfrac_phys_tl(i)
+
+      ! Convert to kg/kg 
+      call mwave_flux_to_mmr(klev, jsat, ldrain=.true., &
+        & pflux_fw = yd_mwave_phys_fw(i) % rfl, pcont_fw = zphys_rain_fw (inrt,1:klev), &
+        & ppres_fw = yd_mwave_phys_fw(i) % p,   ptemp_fw = yd_mwave_phys_fw(i) % t,     &
+        & pflux_tl = yd_mwave_phys_tl(i) % rfl, pcont_tl = zphys_rain_tl (inrt,1:klev), &
+        & ppres_tl = yd_mwave_phys_tl(i) % p,   ptemp_tl = yd_mwave_phys_tl(i) % t      )
+
+      call mwave_flux_to_mmr(klev, jsat, ldrain=.false., &
+        & pflux_fw = yd_mwave_phys_fw(i) % sfl, pcont_fw = zphys_snow_fw (inrt,1:klev), &
+        & ppres_fw = yd_mwave_phys_fw(i) % p,   ptemp_fw = yd_mwave_phys_fw(i) % t,     &
+        & pflux_tl = yd_mwave_phys_tl(i) % sfl, pcont_tl = zphys_snow_tl (inrt,1:klev), &
+        & ppres_tl = yd_mwave_phys_tl(i) % p,   ptemp_tl = yd_mwave_phys_tl(i) % t      )
+
+      call mwave_flux_to_mmr(klev, jsat, ldrain=.true., &
+        & pflux_fw = yd_mwave_phys_fw(i) % crfl, pcont_fw = zphys_crain_fw (inrt,1:klev), &
+        & ppres_fw = yd_mwave_phys_fw(i) % p,    ptemp_fw = yd_mwave_phys_fw(i) % t,      &
+        & pflux_tl = yd_mwave_phys_tl(i) % crfl, pcont_tl = zphys_crain_tl (inrt,1:klev), &
+        & ppres_tl = yd_mwave_phys_tl(i) % p,    ptemp_tl = yd_mwave_phys_tl(i) % t      )
+
+      call mwave_flux_to_mmr(klev, jsat, ldrain=.false., &
+        & pflux_fw = yd_mwave_phys_fw(i) % csfl, pcont_fw = zphys_csnow_fw (inrt,1:klev), &
+        & ppres_fw = yd_mwave_phys_fw(i) % p,    ptemp_fw = yd_mwave_phys_fw(i) % t,      &
+        & pflux_tl = yd_mwave_phys_tl(i) % csfl, pcont_tl = zphys_csnow_tl (inrt,1:klev), &
+        & ppres_tl = yd_mwave_phys_tl(i) % p,    ptemp_tl = yd_mwave_phys_tl(i) % t      )
 
     else
 
@@ -288,8 +299,10 @@ if (inrt > 0) then
     &  zphys_ph_fw   (1:inrt,:)       , &  ! in: pressure half levels
     &  zphys_t_fw    (1:inrt,:)       , &  ! in: temperature
     &  zphys_q_fw    (1:inrt,:)       , &  ! in: spec. humidity
-    &  zphys_rfl_fw  (1:inrt,:)       , &  ! in: rain flux 
-    &  zphys_sfl_fw  (1:inrt,:)       , &  ! in: snow flux
+    &  zphys_rain_fw  (1:inrt,:)      , &  ! in: rain mmr (large scale)
+    &  zphys_snow_fw  (1:inrt,:)      , &  ! in: snow mmr (large scale)
+    &  zphys_crain_fw (1:inrt,:)      , &  ! in: rain mmr (convective)
+    &  zphys_csnow_fw (1:inrt,:)      , &  ! in: snow mmr (convective)
     &  zphys_cwc_fw  (1:inrt,:)       , &  ! in: cloud water content 
     &  zphys_cic_fw  (1:inrt,:)       , &  ! in: cloud ice content 
     &  zphys_cc_fw   (1:inrt,:)       , &  ! in: cloud coverage    
@@ -308,8 +321,10 @@ if (inrt > 0) then
     &  zphys_ph_tl   (1:inrt,:)       , &  ! in: pressure half levels, TL
     &  zphys_t_tl    (1:inrt,:)       , &  ! in: temperature, TL
     &  zphys_q_tl    (1:inrt,:)       , &  ! in: spec. humidity, TL
-    &  zphys_rfl_tl  (1:inrt,:)       , &  ! in: rain flux, TL 
-    &  zphys_sfl_tl  (1:inrt,:)       , &  ! in: snow flux, TL
+    &  zphys_rain_tl  (1:inrt,:)      , &  ! in: rain mmr (large scale)
+    &  zphys_snow_tl  (1:inrt,:)      , &  ! in: snow mmr (large scale)
+    &  zphys_crain_tl (1:inrt,:)      , &  ! in: rain mmr (convective)
+    &  zphys_csnow_tl (1:inrt,:)      , &  ! in: snow mmr (convective)
     &  zphys_cwc_tl  (1:inrt,:)       , &  ! in: cloud water content, TL 
     &  zphys_cic_tl  (1:inrt,:)       , &  ! in: cloud ice content, TL 
     &  zphys_cc_tl   (1:inrt,:)       , &  ! in: cloud coverage, TL    
@@ -329,7 +344,7 @@ if (inrt > 0) then
     irt = jrt (iprof)
 
     yd_mwave_rad (i) % fw    (1:inchan) = zrad_tb_fw (irt,1:inchan)
-    yd_mwave_rad (i) % pers1 (1:inchan) = zrad_ee_fw (irt,1:inchan)
+    yd_mwave_rad (i) % emis_rtin (1:inchan) = zrad_ee_fw (irt,1:inchan)
     do ich = 1, inchan
       if (mwave_ok( yd_mwave_rad (i) % screen (ich))) then
         yd_mwave_rad (i) % tl (ich) = zrad_tb_tl (irt,ich)
@@ -351,8 +366,10 @@ if (ldmwave_test .and. inrt > 0) then
     &  zphys_ph_fw   (1:inrt,:)       , &  ! in: pressure half levels
     &  zphys_t_fw    (1:inrt,:)       , &  ! in: temperature
     &  zphys_q_fw    (1:inrt,:)       , &  ! in: spec. humidity
-    &  zphys_rfl_fw  (1:inrt,:)       , &  ! in: rain flux 
-    &  zphys_sfl_fw  (1:inrt,:)       , &  ! in: snow flux
+    &  zphys_rain_fw (1:inrt,:)       , &  ! in: rain mmr (large scale)
+    &  zphys_snow_fw (1:inrt,:)       , &  ! in: snow mmr (large scale)
+    &  zphys_crain_fw(1:inrt,:)       , &  ! in: rain mmr (convective)
+    &  zphys_csnow_fw(1:inrt,:)       , &  ! in: snow mmr (convective)
     &  zphys_cwc_fw  (1:inrt,:)       , &  ! in: cloud water content 
     &  zphys_cic_fw  (1:inrt,:)       , &  ! in: cloud ice content 
     &  zphys_cc_fw   (1:inrt,:)       , &  ! in: cloud coverage    
@@ -371,8 +388,10 @@ if (ldmwave_test .and. inrt > 0) then
     &  zphys_ph_tl   (1:inrt,:)       , &  ! in: pressure half levels, TL
     &  zphys_t_tl    (1:inrt,:)       , &  ! in: temperature, TL
     &  zphys_q_tl    (1:inrt,:)       , &  ! in: spec. humidity, TL
-    &  zphys_rfl_tl  (1:inrt,:)       , &  ! in: rain flux, TL 
-    &  zphys_sfl_tl  (1:inrt,:)       , &  ! in: snow flux, TL
+    &  zphys_rain_tl (1:inrt,:)       , &  ! in: rain mmr (large scale)
+    &  zphys_snow_tl (1:inrt,:)       , &  ! in: snow mmr (large scale)
+    &  zphys_crain_tl(1:inrt,:)       , &  ! in: rain mmr (convective)
+    &  zphys_csnow_tl(1:inrt,:)       , &  ! in: snow mmr (convective)
     &  zphys_cwc_tl  (1:inrt,:)       , &  ! in: cloud water content, TL 
     &  zphys_cic_tl  (1:inrt,:)       , &  ! in: cloud ice content, TL 
     &  zphys_cc_tl   (1:inrt,:)       , &  ! in: cloud coverage, TL    
@@ -430,14 +449,12 @@ endif
 
 ! Store bias
 do i = 1, kobs
-
   do ich = 1,inchan
     if ( mwave_ok(yd_mwave_rad (i) % screen(ich)) ) then 
       yd_mwave_rad (i) % tl (ich) = yd_mwave_rad (i) % tl (ich) &
                                  & + zrad_bias_tl (i,ich)
     endif
   enddo
-
 enddo
 
 if (lhook) call dr_hook ('MWAVE_OBSOP_TL',1,zhook_handle) 

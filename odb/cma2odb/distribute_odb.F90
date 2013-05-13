@@ -22,7 +22,6 @@ USE yomstdin, only    : MIN_YEAR
 USE odb_module
 
 implicit none
-INTERFACE
 #include "getactivedb.h"
 #include "opendb.h"
 #include "ctxinitdb.h"
@@ -32,7 +31,6 @@ INTERFACE
 #include "setactivedb.h"
 #include "closedb.h"
 #include "swapoutdb.h"
-END INTERFACE
 
 
 INTERFACE SETPARAM_OBSORT

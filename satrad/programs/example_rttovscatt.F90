@@ -72,7 +72,7 @@ use rttov_options_default_mod
 #include "rttov_init_rad.intfb.h"
 
 logical (kind=jplm) , allocatable :: calcemiss   (:)
-real    (kind=jprb) , allocatable :: emissivity  (:), emissivity_k (:)
+real    (kind=jprb) , allocatable :: emissivity  (:), emissivity_k (:), emissivity_out(:)
 integer (kind=jpim) , allocatable :: frequencies (:)
 type (rttov_chanprof)     , allocatable :: chanprof    (:) ! Channel and profile indices
 type (profile_type)       , allocatable :: profiles    (:), profiles_k    (:)
@@ -124,6 +124,7 @@ nchannels = nprof * nchan             ! total channels to simulate
 allocate (chanprof     (nchannels))
 allocate (frequencies  (nchannels))
 allocate (emissivity   (nchannels))
+allocate (emissivity_out (nchannels))
 allocate (calcemiss    (nchannels))
 allocate (profiles     (nprof))
 allocate (cld_profiles (nprof))
@@ -208,6 +209,7 @@ call rttov_scatt ( &
   & coef_scatt,          &! in
   & calcemiss,           &! in
   & emissivity,          &! in
+  & emissivity_out,      &! out
   & radiance)             ! out
 
 ! Write output
@@ -280,7 +282,7 @@ call rttov_alloc_rad          ( err, nchannels, radiance, nlev-1_jpim,   0_jpim)
 call rttov_alloc_prof         ( err, nchannels, profiles_k, nlev, opts,    0_jpim)
 call rttov_alloc_scatt_prof   (      nchannels, cld_profiles_k, nlev, .false., 0_jpim)
 call rttov_alloc_rad          ( err, nchannels, radiance_k, nlev-1_jpim,   0_jpim)  
-deallocate (chanprof, frequencies, emissivity, emissivity_k, calcemiss)
+deallocate (chanprof, frequencies, emissivity, emissivity_k, emissivity_out, calcemiss)
 deallocate (profiles, profiles_k, cld_profiles, cld_profiles_k)
 
 end program example_fwd_rttovscatt

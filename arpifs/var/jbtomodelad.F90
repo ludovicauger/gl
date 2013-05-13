@@ -62,9 +62,7 @@ REAL(KIND=JPRB), INTENT(OUT) :: PGP3(:,:,:),PGP2(:,:,:)
 INTEGER(KIND=JPIM) :: JFIELD, IPT, IPTJB, J
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "dir_transad.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "etransinv_jbtomodelad.intfb.h"

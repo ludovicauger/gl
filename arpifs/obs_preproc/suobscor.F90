@@ -74,11 +74,9 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: ILANMAX_ARR_LOC(:),IPROC_LOC_ARR(:),IND_BLOCK
 LOGICAL :: LLSKIP_SATOB,LLSKIP_AMSUA,  LL_TESTADJ_INTERP_OBS,LLFIRST, LL_THIS_SPLIT, LLMYBLOCK
 CHARACTER(LEN=6) :: CLTYPE
 INTEGER(KIND=JPIM) :: IULTMP
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
-END INTERFACE
 !#include "matrixin.intfb.h"
 #include "abor1.intfb.h"
 #include "setran.intfb.h"

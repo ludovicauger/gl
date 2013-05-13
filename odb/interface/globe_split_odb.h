@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE globe_split_odb(log_io, tslot, kwtmethod, LDprint_obs_distribution_info, &
      &min_obstype_used, max_obstype_used,&
      &obs, number_of_obs,&
@@ -19,3 +20,4 @@ INTEGER(KIND=JPIM), intent(inout) :: number_of_obs_per_box(vnprocA, vnprocB)
 logical           , intent(in)    :: LDrememba, LDprint_obs_distribution_info
 REAL(KIND=JPRB),    intent(out)   :: box_weight(vnprocA, vnprocB)
 END SUBROUTINE globe_split_odb
+END INTERFACE

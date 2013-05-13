@@ -91,12 +91,8 @@ REAL(KIND=JPRB)    :: ZDM1,ZDM2,ZFLD,ZDMRatio1,ZDMRatio2,ZneRatio,ZGFLMIN,ZMFIXE
 REAL(KIND=JPRB)    :: ZTOTMASS(3,3*NNEGAFIX),ZTOTNEG(3,NNEGAFIX),ZSTORENEG(NNEGAFIX)
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-! ---------------------------------------------------------------------------
-
-  INTERFACE
 #include "dist_grid.h"
 #include "gath_grid.h"
-  END INTERFACE
 
 #include "gpnorm1.intfb.h"
 #include "gppwc.intfb.h"

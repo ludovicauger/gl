@@ -11,31 +11,34 @@ SUBROUTINE SUCUMF(KSMAX)
 
 !          MODIFICATIONS
 !          -------------
-!          P. Bechtold 2003-2012       Cleaning and revision of entrainment rates
+!          P. Bechtold 2003-2013       Cleaning and revision of entrainment rates
 !                                      options implicit, tracers, perturb, stand atmos
 !                                      adding scaling factors for different planet
 !                                      (modified gravity)
+!                                      add options for diurnal cycle over land
 !          P. Lopez, ECMWF (Oct 2007)  Put reading of NAMCUMF back in.
 !          R. Forbes, May 2008         Changed factor in RTAUMEL from 
 !                                      1.5 to 0.66
+!          N. Semane+P.Bechtold     04-10-2012 Add RCORIOI/RPLRG/RPLDARE/RHOUR/RCVRFACTOR for small planet
 
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCST   , ONLY : RG
+USE YOMCST   , ONLY : RG,RHOUR
 USE YOMLUN   , ONLY : NULOUT, NULNAM
 USE YOMDIMV  , ONLY : NFLEVG
 USE YOECUMF  , ONLY : ENTRORG   ,ENTRDD   ,&
  & ENTSHALP ,DETRPEN  ,RMFCMAX  ,RMFCMIN  ,RMFDEPS  ,RDEPTHS  ,&
  & ENTSTPC1 ,ENTSTPC2 ,&
- & RPRCON   ,RTAU     ,RTAUA    ,RCUCOV   ,RCPECONS ,RTAUMEL  ,RHEBC    ,&
+ & RPRCON   ,RTAU     ,RTAUA    ,RTAU0     ,RCAPDCYCL,&
+ & RCUCOV   ,RCPECONS ,RTAUMEL  ,RHEBC    ,RCVRFACTOR,&
  & LMFPEN   ,LMFSCV   ,LMFMID   ,LMFSMOOTH,LMFWSTAR ,LMFUVDIS,&
  & LMFDD    ,LMFDUDV  ,LMFCUCA  ,LMFPROFP ,&
  & RMFSOLUV ,RMFSOLTQ ,RMFSOLCT,&
  & RMFCFL   ,RMFLIC   ,RMFLIA   ,RUVPER   ,&
  & NJKT1    ,NJKT2    ,NJKT3    ,NJKT4    ,NJKT5    ,NJKT6
 USE YOMSTA  , ONLY : STPRE
-USE YOMDYNCORE, ONLY : RPLRADI, RPLRG
+USE YOMDYNCORE, ONLY : RPLRADI, RPLRG, RPLDARE
 
 IMPLICIT NONE
 
@@ -82,7 +85,7 @@ ENTRDD =3.0E-4_JPRB*RPLRG
 !     RMFCMAX:   MAXIMUM MASSFLUX VALUE ALLOWED FOR UPDRAFTS ETC
 !     -------
 
-RMFCMAX=1._JPRB
+RMFCMAX=1._JPRB*RPLDARE
 
 !     RMFCMIN:   MINIMUM MASSFLUX VALUE (FOR SAFETY)
 !     -------
@@ -108,14 +111,16 @@ RPRCON =1.4E-3_JPRB*RPLRG
 !                AND MELTING
 !                ---------------------------------------------
 !     RCPECONS:  KESSLER COEFFICIENT
+!     RCVRFACTOR:  KESSLER FACTOR FOR EVAPORATION (KESSLER,1969): CONVECTIVE RAIN FLUX (R)--> R/RCVRFACTOR
 !     RCUCOV:    ASSUMED CONVECTIVE CLOUD COVER
 !     RTAUMEL:   MELTING TIME SCALE
 !     RHEBC:     CRITICAL RELATIVE HUMIDITY BELOW CLOUD  FOR EVAPORATION
 
 RCUCOV=0.05_JPRB
 RCPECONS=5.44E-4_JPRB/RG
-RTAUMEL=5._JPRB*3.6E3_JPRB*0.66_JPRB
-RHEBC=0.8_JPRB !modified in cuflxn to be different for land and water
+RCVRFACTOR=5.09E-3_JPRB/RPLRG
+RTAUMEL=5._JPRB*RHOUR*RPLDARE*0.66_JPRB
+RHEBC=0.9_JPRB !for water, for land it is  modified in cuflxn
 
 !     SET ADJUSTMENT TIME SCALE FOR CAPE CLOSURE AS A FUNCTION
 !     OF MODEL RESOLUTION
@@ -163,8 +168,12 @@ RMFSOLCT=1.0_JPRB  ! mass flux solver for chemical tracers
 LMFSMOOTH=.FALSE.  ! Smoothing of mass fluxes top/bottom for Tracers
 LMFWSTAR=.FALSE.   ! Grant w* closure for shallow convection
 
-RMFLIC=1.0_JPRB   ! use CFL mass flux limit (1) or absolut limit (0)
-RMFLIA=0.0_JPRB   ! value of absolut mass flux limit
+RCAPDCYCL=2.0_JPRB ! 0= no CAPE diurnal cycle correction
+                   ! 1=    CAPE - HS
+                   ! 2=    CAPE - subcloud CAPE
+
+RMFLIC=1.0_JPRB    ! use CFL mass flux limit (1) or absolut limit (0)
+RMFLIA=0.0_JPRB    ! value of absolut mass flux limit
 
 
 !     RMFCFL:     MASSFLUX MULTIPLE OF CFL STABILITY CRITERIUM
@@ -189,6 +198,12 @@ RUVPER=0.3_JPRB
 CALL POSNAM(NULNAM,'NAMCUMF')
 READ(NULNAM,NAMCUMF)
 RTAU=RTAU*RTAUA
+
+IF(RCAPDCYCL==1.0_JPRB) THEN
+  RTAU0=3.0_JPRB
+ELSEIF(RCAPDCYCL==2.0_JPRB) THEN
+  RTAU0=1.0_JPRB/RTAU
+ENDIF
 
 !     TOP INTEGER LEVELS (cheaper computations)
 !     -----------------------------------------

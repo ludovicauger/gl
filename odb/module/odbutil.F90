@@ -23,9 +23,7 @@ PRIVATE
 #define trimadjL(x) trim(sadjustl(x))
 #define trimadjR(x) trim(sadjustr(x))
 
-INTERFACE
 #include "fodb_checkviewreg.h"
-END INTERFACE
 
 INTERFACE ODB_setval
 MODULE PROCEDURE & 

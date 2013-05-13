@@ -137,10 +137,8 @@ NAMELIST /NAMVARBC_ALLSKY/ yconfig, &
                       & nbg_WINDSAT, lconst, lmode, lmaskrs, ncstart_allsky 
 !-----------------------------------------------------------------------
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"

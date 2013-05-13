@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE SHUFFLE_ODB(log_io, dbase_in, dbase_out, &
                        force_writable, force_swapout, &
                        kandat, kantim, knmxupd, &
@@ -19,3 +20,4 @@ logical  , intent(in), optional :: force_all
 character(len=*), intent(in) :: dbase_in, dbase_out
 INTEGER(KIND=JPIM), optional, intent(in) :: kobs_averaged
 END SUBROUTINE SHUFFLE_ODB
+END INTERFACE

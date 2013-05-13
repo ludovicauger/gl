@@ -61,6 +61,7 @@ USE YOMDIMV  , ONLY : NFLEVG
 USE YOMDB
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCST   , ONLY : RG
+USE YOMLIMB,  ONLY : ROC_MAX, ROC_MIN, RUNDUL_MAX
 
 IMPLICIT NONE
 
@@ -142,6 +143,15 @@ DO i = 1, klen
 
   Z_LAT = ROBHDR(i,MDBLAT)*rdegrees
   Z_ROC = SATHDR(i,MDB_RADCURV) + SATHDR(i,MDB_UNDULATION)
+
+!  
+! Simple check for physically reasonable RoC and undulation
+! The H(x) have been initialised to missing.  
+!
+  
+  IF (SATHDR(i,MDB_RADCURV) > ROC_MAX .OR. SATHDR(i,MDB_RADCURV) < ROC_MIN ) CYCLE  
+
+  IF (ABS(SATHDR(i,MDB_UNDULATION)) > RUNDUL_MAX) CYCLE
    
 ! extract the impact parameters from ROBODY
 
@@ -222,11 +232,14 @@ DO i = 1, klen
    
   CALL gpscalc_alphaAD(K_IMXCOUNT, &
    & nflevg,   &
+   & Z_ROC,     &  ! radius of curvature      
    & Z_A,        &
    & Z_REFRAC,   &
    & Z_REFRAC_HAT, &
    & Z_NR,       &
-   & Z_NR_HAT, &   
+   & Z_NR_HAT, &
+   & Z_TEMP, &
+   & Z_TEMP_HAT, &   
    & Z_ALPHA_HAT)   
            
 ! alpha_hat(:) should now be zero 

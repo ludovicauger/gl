@@ -29,11 +29,9 @@ PRIVATE
 #define trimadjL(x) trim(sadjustl(x))
 #define trimadjR(x) trim(sadjustr(x))
 
-INTERFACE
 #include "fodb_checkviewreg.h"
 #include "msgpass_loaddata.h"
 #include "msgpass_storedata.h"
-END INTERFACE
 
 INTERFACE ODB_distribute
 MODULE PROCEDURE & 

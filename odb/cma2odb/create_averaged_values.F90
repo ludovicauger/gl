@@ -7,15 +7,13 @@ USE odbutil, ONLY : ODB_tdiff
 
 implicit none
 
-INTERFACE
 #include "getactivedb.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM), intent(in)  :: kobs_averaged
 !*AF hard-coded; we should use ODB_getvarindex...
 INTEGER(kind=jpim), parameter   :: ii_nobs_averaged=7, ii_date=11, ii_time = 4, ii_scanpos = 5, ii_obsvalue = 10, ii_channel = 9
 INTEGER(kind=jpim), parameter   :: ii_lat=16, ii_lon = 17, ii_azimuth = 29, ii_zenith = 28
-INTEGER(kind=jpim), parameter   :: ii_stdev_averaged=8
+INTEGER(kind=jpim), parameter   :: ii_stdev_averaged=8, ii_channel_qc = 34
 
 type mask_type
    integer(kind=jpim)           :: size_mask
@@ -31,6 +29,7 @@ type list_columns
   real(kind=jprb) :: zenith
   real(kind=jprb) :: azimuth
   real(kind=jprb) :: scanpos
+  integer(kind=jpim) :: channel_qc
   logical         :: done
 end type list_columns
 
@@ -173,6 +172,7 @@ do jpool=1,nmypools
         reshaped_values(:,:)%azimuth = RMDI
         reshaped_values(:,:)%zenith = RMDI
         reshaped_values(:,:)%scanpos = NMDI
+        reshaped_values(:,:)%channel_qc = NMDI
         reshaped_values(:,:)%done = .false.
         index_row(:,:) = -1
 
@@ -229,6 +229,7 @@ do jpool=1,nmypools
             reshaped_values(j_time, x(jr, ii_scanpos))%zenith = x(jr, ii_zenith)
             reshaped_values(j_time, x(jr, ii_scanpos))%scanpos = x(jr, ii_scanpos)
             reshaped_values(j_time, x(jr, ii_scanpos))%time = int(x(jr, ii_time))
+            reshaped_values(j_time, x(jr, ii_scanpos))%channel_qc = int(x(jr, ii_channel_qc))
             if (reshaped_values(j_time, x(jr, ii_scanpos))%done) then
             jf=index_row(j_time, x(jr, ii_scanpos))
             write(0,*) 'Error done already! ',  x(jr, 1), x(jf, 1), jr, x(jr, ii_scanpos), current_satid, &
@@ -280,6 +281,7 @@ contains
     
     integer(kind=jpim)                            :: jp, jr, js, jss, jpp
     INTEGER(kind=jpim)                            :: nb_elem
+    INTEGER(kind=jpim)                            :: newchannel_qc
     REAL(kind=JPRB)                               :: newvalue, newvalue2, newlat, newlon
     REAL(kind=JPRB)                               :: newlats(kobs_averaged*kobs_averaged)
     REAL(kind=JPRB)                               :: newlons(kobs_averaged*kobs_averaged)
@@ -299,25 +301,28 @@ contains
                       newazimuth = 0.0_JPRB
                       newzenith = 0.0_JPRB
                       newscanpos = 0
+                      newchannel_qc = 0
                       do jss=0, m%size_mask-1
                          do jpp=0, m%size_mask-1
                             if ((js + jss) <=  ktime .and. &
                                 (jp + jpp) <=  kscanpos ) then
                               if (y(js + jss, jp + jpp)%obsvalue /= RMDI .and. m%mask_values(jss+1,jpp+1) .eq. 1) then
-                                if (kavg_method == 1) then ! we compute the average for obsvalue 
-                                  newvalue = newvalue + y(js + jss, jp + jpp)%obsvalue
-                                  newvalue2 = newvalue2 + y(js + jss, jp + jpp)%obsvalue**2
-                                else ! only two methods for now
-                                  ! always take the center value
-                                  newvalue = newvalue + y(js + m%center_y-1 , jp + m%center_x-1)%obsvalue
-                                  newvalue2 = newvalue2 + y(js + m%center_y-1, jp + m%center_x-1)%obsvalue**2
-                                endif
-                                newlats(nb_elem + 1) = y(js + jss, jp + jpp)%lat
-                                newlons(nb_elem + 1) = y(js + jss, jp + jpp)%lon
-                                newazimuth = newazimuth + y(js + jss, jp + jpp)%azimuth
-                                newzenith = newzenith + y(js + jss, jp + jpp)%zenith
-                                newscanpos = newscanpos + y(js + jss, jp + jpp)%scanpos
-                                nb_elem = nb_elem + 1
+                               if (kavg_method == 1) then ! we compute the average for obsvalue 
+                                 newvalue = newvalue + y(js + jss, jp + jpp)%obsvalue
+                                 newvalue2 = newvalue2 + y(js + jss, jp + jpp)%obsvalue**2
+                                 newchannel_qc = IOR(newchannel_qc, y(js + jss, jp + jpp)%channel_qc)
+                               else ! only two methods for now
+                                 ! always take the center value
+                                 newvalue = newvalue + y(js + m%center_y-1 , jp + m%center_x-1)%obsvalue
+                                 newvalue2 = newvalue2 + y(js + m%center_y-1, jp + m%center_x-1)%obsvalue**2
+                                 newchannel_qc = IOR(newchannel_qc, y(js + m%center_y-1, jp + m%center_x-1)%channel_qc)
+                               endif
+                               newlats(nb_elem + 1) = y(js + jss, jp + jpp)%lat
+                               newlons(nb_elem + 1) = y(js + jss, jp + jpp)%lon
+                               newazimuth = newazimuth + y(js + jss, jp + jpp)%azimuth
+                               newzenith = newzenith + y(js + jss, jp + jpp)%zenith
+                               newscanpos = newscanpos + y(js + jss, jp + jpp)%scanpos
+                               nb_elem = nb_elem + 1
                               endif
                             endif
                          enddo
@@ -330,6 +335,7 @@ contains
                            x(index_row(js+m%center_y-1, jp+m%center_x-1), ii_stdev_averaged) &
                              &                 = sqrt(max(0.0_JPRB,variance))
                          endif
+                         x(index_row(js+m%center_y-1, jp+m%center_x-1 ), ii_channel_qc) = newchannel_qc
                          call average_latlon(newlats,newlons, nb_elem, newlat, newlon)
                          x(index_row(js+m%center_y-1, jp+m%center_x-1 ), ii_lat) = newlat
                          x(index_row(js+m%center_y-1, jp+m%center_x-1 ), ii_lon) = newlon 

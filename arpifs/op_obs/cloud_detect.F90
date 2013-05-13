@@ -7,7 +7,8 @@ SUBROUTINE CLOUD_DETECT( &
 &    P__CHAN_LEVEL, &
 &    K__CLOUD_FLAG, &
 &    K__MINLEV,     &
-&    K__MAXLEV)  
+&    K__MAXLEV,     &
+&    K__IMAGER_FLAG )
 
 !*** *CLOUD_DETECT* - Cloud flagging for AIRS/IASI using digital filter 
 !                     or other METHODS
@@ -34,6 +35,7 @@ SUBROUTINE CLOUD_DETECT( &
 !                           cloud search (200hPa)
 !          K__MAXLEV      : level corresponding to the lower extent of cloud
 !                           search (surface)
+!          K__IMAGER_FLAG : Input cloud flag based on collocated imager data
 
 !**  EXTERNALS
 !    ---------
@@ -52,14 +54,16 @@ SUBROUTINE CLOUD_DETECT( &
 !        R.Eresmaa     23-Sep-2010 Modify the cross-band option to be based
 !                                  on the lowest clear channel rather than on
 !                                  the highest cloud-contaminated one.
+!        R.Eresmaa     12-Feb-2013 Add input cloud flag based on collocated
+!                                  imager data
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMLUN    ,ONLY : NULOUT   
+USE YOMLUN    ,ONLY : NULOUT
 USE ECSORT_MIX,ONLY : KEYSORT
-USE YOMCLDDET, ONLY : S__Cloud_Detect_Setup, &
-&                   JP__Digital_Filter
-USE YOMSATS,  ONLY:  MSENSOR_IASI
+USE YOMCLDDET ,ONLY : S__Cloud_Detect_Setup, &
+&                     JP__Digital_Filter
+USE YOMSATS   ,ONLY : MSENSOR_IASI
 IMPLICIT NONE
 
 !* 0.1 Global arrays
@@ -75,6 +79,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: P__MODELBTS(K__NCHANS)! Model clear
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P__OBSBTS(K__NCHANS)  ! Observed radiances
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P__CHAN_LEVEL(K__NCHANS) ! channel level
 INTEGER(KIND=JPIM),INTENT(OUT)   :: K__CLOUD_FLAG(K__NCHANS) ! cloud flags
+INTEGER(KIND=JPIM),INTENT(IN)    :: K__IMAGER_FLAG ! Input flag from imager data
 
 !* 0.2 local variables
 INTEGER(KIND=JPIM) :: IST,ICOUNT,J,I_K,JBAND,JBAND2
@@ -237,7 +242,8 @@ BAND_LOOP: DO JBAND = 1, I__Num_Bands         ! Loop over bands
 &        I__Window_Width(JBAND),     &
 &        I__Cloud_Flag,              &
 &        I__FirstCloudyChannel,      &
-&        I__LastClearChannel)  
+&        I__LastClearChannel,        &
+&        K__IMAGER_FLAG)  
     K__CLOUD_FLAG(IDCHAN(1:I__NumFoundChans)) = &
 &                          I__Cloud_Flag(1:I__NumFoundChans)
 

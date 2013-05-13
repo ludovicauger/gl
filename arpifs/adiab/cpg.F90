@@ -192,6 +192,8 @@ SUBROUTINE CPG(&
 !   K. Yessad (Fev 2012): various modifications.
 !   R. El Khatib 16-Mar-2012 Automatic allocations + cleanings
 !   F. Bouttier  Jul 2012: pass stochastic physics pattern ZGPSDT2D
+!   M. Ahlgrimm  31-Oct-2011 add rain, snow and PEXTRA to DDH output
+!   T. Wilhelmsson 29-Mar-2012 Remove LCPG_SPLIT option and move OpenMP loop to CPG_DRV
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -643,7 +645,7 @@ IF( (LMPHYS.OR.LSIMPH) .AND. (NCURRENT_ITER == 0) ) THEN
    & (IBL,KGPCOMP,IST,IEND,IGL1,IGL2,IGL3,IGL4,IOFF,ISTGLO, &
    & LDCONFX,LDRETCFOU,LDWRTCFOU0,PDTPHY, &
    & YDCSGEOM,YDGSGEOM,YDOROG,ZOROGL,ZOROGM, &
-   & RCUCONVCA(IOFF),RNLCONVCA(IOFF), &
+   & RCUCONVCA(IOFF:IOFF+ICEND-1),RNLCONVCA(IOFF:IOFF+ICEND-1), &
    & PGMV,PGMVS,PGFL,&
    & ZW0_PHY,ZW0L_PHY,ZW0M_PHY,ZRCP0,ZPHI0,ZPHIF0, &
    & ZPREHYD0_PHY,ZPREHYD0F_PHY,ZPRE0_PHY,ZPRE0F_PHY,ZXYB0_PHY, &

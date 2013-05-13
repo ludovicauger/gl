@@ -160,6 +160,7 @@ SUBROUTINE HOP(KDLEN,KDBDY,KSET,KHORIZ,YDGOM,LDOOPS,PHOFX)
 !     P. Marguinaud 07-Nov-2Â012: Fix array bounds
 !     A. Geer       13-Nov-2012  Increased GOM privacy (access methods) 
 !     P. de Rosnay  24-oct-2012  Fix low values of SM first guess to fix ASCAT SM FG_depar
+!     N. Bormann    19-Feb-2013  Screening for clear-sky MW-radiances
 !     S. Massart    31-Oct-2012  Add new observation type (TANSO/ACOS)
 !     A.Inness      02-Jan-2013: Call Averaging kernel operator for MOPITT v5.
 !     A. Inness     09-Jan-2013  Add CHEM fields
@@ -194,7 +195,8 @@ USE YOMLUN   , ONLY : NULERR   , NULOUT
 USE YOMANCS  , ONLY : RMDI     ,NMDI     ,RDEGREES
 USE YOMSATS  , ONLY : RADPRE, SATGRP_TABLE, MSENSOR_AIRS, MSENSOR_HIRS, &
  & SATOBGRP_TABLE, MXSENSOR, NSENSOR_MERIS, NSENSOR_MOPITT, MSENSOR_IASI, &
- & MSENSOR_SCIAMACHY, MSENSOR_GOSAT, ZFTOP_SCI_SRON
+ & MSENSOR_AMSUA, MSENSOR_ATMS, MSENSOR_AMSUB, MSENSOR_MHS, MSENSOR_MWTS,&
+ & MSENSOR_MWHS,  MSENSOR_SCIAMACHY, MSENSOR_GOSAT, ZFTOP_SCI_SRON
 USE SATS_MIX , ONLY : LRTTOV_INTERPOL, NLSAT, LCO2_DIAG_AIRS, LCO2_DIAG_IASI
 USE YOMGEM   , ONLY : NSTTYP
 USE YOMLIMB,   ONLY : Y_LIMBGRP_TABLE
@@ -462,12 +464,10 @@ REAL(KIND=JPRB)    :: zwpd,ZDEP
 
 !     -------------------------------------------------------------------------
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 #include "append_num.h"
 #include "abortdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 !#include "aer_refl_op.intfb.h"
@@ -497,6 +497,7 @@ END INTERFACE
 #include "meanuv_weights.intfb.h"
 #include "mopitt_ak_op.intfb.h"
 #include "nox2no2.intfb.h"
+#include "mw_clearsky_screen.intfb.h"
 #include "ppobsa.intfb.h"
 #include "ppobsac.intfb.h"
 #include "ppobsap.intfb.h"
@@ -2556,7 +2557,6 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
       PHOFX(IBODY)=ZHOFX(JOBS,JBODY)
       ZDEP=(ROBODY(IBODY,MDBVAR)-(ZHOFX(JOBS,JBODY) &
                  &  +ROBODY(IBODY,MDBTORB)))/ROBODY(IBODY,MDBFOE)
-!     IF(ZHOFX(JOBS,JBODY)/=RMDI)write(0,*)'HOP-CALC',ZHOFX(JOBS,JBODY),ROBODY(IBODY,MDBVAR),ROBODY(IBODY,MDBFOE),ROBODY(IBODY,MDBTORB),ZDEP
     ENDDO
   ENDIF
 
@@ -2739,6 +2739,17 @@ IF(LSCREEN) THEN
       ROBODY(IBODY,MDB_BIASCORR_FG_AT_BODY) = ROBODY(IBODY,MDBTORB)
     ENDDO
   ENDDO
+ENDIF
+
+IF(LSCREEN .AND. LLRAD1C)THEN
+  IF(     ISENSOR == MSENSOR_AMSUA .OR. ISENSOR == MSENSOR_ATMS &
+   & .OR. ISENSOR == MSENSOR_AMSUB .OR. ISENSOR == MSENSOR_MHS  &
+   & .OR. ISENSOR == MSENSOR_MWTS  .OR. ISENSOR == MSENSOR_MWHS) THEN
+    DO JOBS = 1,ILEN
+      CALL MW_CLEARSKY_SCREEN(JOBS,ISENSOR,ZZEANG(JOBS),       &
+                                 &  ZLAT(JOBS),ZLS5(JOBS),ZCI5(JOBS),ZTS5(JOBS))
+    ENDDO
+  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------

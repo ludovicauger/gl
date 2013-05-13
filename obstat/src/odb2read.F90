@@ -156,6 +156,8 @@ elseif (trim(ctovsornot)=='tovs_skin') then
   isqltype=6
 elseif (trim(ctovsornot)=='radwd') then
   isqltype=7
+elseif (trim(ctovsornot)=='surf') then
+  isqltype=8
 elseif (lera40) then
   isqltype=99
 else
@@ -383,7 +385,7 @@ loop_pool: do while (.not.lend)
   
     ! station ID string
     if (istid /= nindef) then
-      if (trim(ctovsornot)=='conv') then
+      if (trim(ctovsornot)=='conv' .or. trim(ctovsornot)=='surf') then
         chstid(jj)=transfer(odbdata(jj,istid),chstid(jj)(1:8))  !string:statid@hdr
         ! convert string to integer
         isatid=-1        ! security, part I
@@ -445,7 +447,7 @@ loop_pool: do while (.not.lend)
         zcloud=0.
         iinst=100*isatid
       elseif (iobscodetype==210) then   ! TOVS1C: sat ID, cloudiness (0=unknown 1=clear 2=part 3=cloudy)
-        if ( any(isatid==(/50,51,52,54,55,56,171,172,252,253,254,255,256,257,258,259/)) ) then
+        if ( any(isatid==(/50,51,52,54,55,56,57,171,172,252,253,254,255,256,257,258,259/)) ) then
           iinst=isatid
         else
           iinst=100*isatid+isens
@@ -543,11 +545,14 @@ loop_pool: do while (.not.lend)
   endif
 
   ! load mfbk and rfbk
-  if (lnanqcheck) then
+  if (lnanqcheck .or. isqltype==8) then
     loopdata:do jj=1, indata
       do ii=1, nbfbk_real
         if (odbdata(jj,ii) .lt. rindef .or. odbdata(jj,ii).gt.-1*rindef) cycle loopdata
       enddo
+      if (isqltype==8 .and. real(odbdata(jj,ifgdp),kind=4)==rindef) then
+        cycle loopdata
+      endif
       rfbk(jj,1:nbfbk_real)=odbdata(jj,1:nbfbk_real)
       mfbk(jj,nbfbk_real+1:nbfbk_real+nbfbk_int)= &
         & int(odbdata(jj,nbfbk_real+1:nbfbk_real+nbfbk_int))

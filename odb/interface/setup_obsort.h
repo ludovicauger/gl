@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE setup_obsort(&
     &LD_open_logfile, LD_lib_option, LD_parallel_proc,&
     &klog_io, CD_logfile,&
@@ -17,3 +18,4 @@ INTEGER(KIND=JPIM), intent(inout) :: kmyproc, kproc
 INTEGER(KIND=JPIM), intent(out)   :: kcommunicator
 INTEGER(KIND=JPIM), intent(out)   :: kerror_code
 END SUBROUTINE setup_obsort
+END INTERFACE

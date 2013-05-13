@@ -26,6 +26,7 @@ REAL(KIND=JPRB) :: RNAVO
 ! A1.1 Astronomical constants
 ! * RDAY         : duration of the solar day
 ! * RDAYI        : invariant time unit of 86400s
+! * RHOUR        : duration of the solar hour 
 ! * REA          : astronomical unit (mean distance Earth-sun)
 ! * REPSM        : polar axis tilting angle
 ! * RSIYEA       : duration of the sideral year
@@ -33,6 +34,7 @@ REAL(KIND=JPRB) :: RNAVO
 ! * ROMEGA       : angular velocity of the Earth rotation
 REAL(KIND=JPRB) :: RDAY
 REAL(KIND=JPRB) :: RDAYI
+REAL(KIND=JPRB) :: RHOUR
 REAL(KIND=JPRB) :: REA
 REAL(KIND=JPRB) :: REPSM
 REAL(KIND=JPRB) :: RSIYEA

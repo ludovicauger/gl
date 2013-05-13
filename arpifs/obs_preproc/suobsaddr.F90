@@ -51,11 +51,9 @@ LOGICAL   :: LLABORT
 REAL(KIND=JPRB) :: ZINFO(0)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
-END INTERFACE
 
 #include "openmp_obs.h"
 

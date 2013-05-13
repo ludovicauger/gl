@@ -268,6 +268,14 @@ logical                        :: llairs, lliasi, llcris
       write(30,*)   "HIST_CHOICE='anso'"
     elseif (any(sta(idx)%itm(:)==52)) then
       write(30,*)   "HIST_CHOICE='fso'"
+    elseif (any(sta(idx)%itm(:)==86)) then
+      write(30,*)   "HIST_CHOICE='far_rate'"
+    elseif (any(sta(idx)%itm(:)==87)) then
+      write(30,*)   "HIST_CHOICE='miss_rate'"
+    elseif (any(sta(idx)%itm(:)==88)) then
+      write(30,*)   "HIST_CHOICE='hit_rate'"
+    elseif (any(sta(idx)%itm(:)==89)) then
+      write(30,*)   "HIST_CHOICE='corr_nul'"
     else
       write(30,*)   "HIST_CHOICE='obs_fg_an_bcor'"
     endif
@@ -356,6 +364,14 @@ logical                        :: llairs, lliasi, llcris
       elseif (sta(idx)%itm(iitm)==52) then
           write(30,*)   "LGEO_FSO=true"
           write(30,*)   "LGEO_FSO_RMS=true"
+      elseif (sta(idx)%itm(iitm)== 86) then
+          write(30,*)   "LGEO_FAR=true"
+      elseif (sta(idx)%itm(iitm)== 87) then
+          write(30,*)   "LGEO_MISS=true"
+      elseif (sta(idx)%itm(iitm)== 88) then
+          write(30,*)   "LGEO_HITS=true"
+      elseif (sta(idx)%itm(iitm)== 89) then
+          write(30,*)   "LGEO_CORN=true"
       elseif ( sta(idx)%itm(iitm) .ge. 100 ) then
           write(citm, '(I3)') ik
           write(30,*)   "LGEO_USER["//trim(ADJUSTL(citm))//"]=true" 
@@ -406,6 +422,14 @@ logical                        :: llairs, lliasi, llcris
       elseif (sta(idx)%itm(iitm)==52) then
           write(30,*)   "LHOV_FSO=true"
           write(30,*)   "LHOV_FSO_RMS=true"
+      elseif (sta(idx)%itm(iitm)== 86) then
+          write(30,*)   "LHOV_FAR=true"
+      elseif (sta(idx)%itm(iitm)== 87) then
+          write(30,*)   "LHOV_MISS=true"
+      elseif (sta(idx)%itm(iitm)== 88) then
+          write(30,*)   "LHOV_HITS=true"
+      elseif (sta(idx)%itm(iitm)== 89) then
+          write(30,*)   "LHOV_CORN=true"
       elseif ( sta(idx)%itm(iitm) .ge. 100 ) then
           write(citm, '(I3)') ik
           write(30,*)   "LHOV_USER["//trim(ADJUSTL(citm))//"]=true" 

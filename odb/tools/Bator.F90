@@ -49,11 +49,9 @@ IMPLICIT NONE
 
 ! 00 declarations et initialisations
 !-----------------------------------
-INTERFACE
 #include "opendb.h"
 #include "swapoutdb.h"
 #include "closedb.h"
-END INTERFACE
 
 ! 00a definitions bator
 !----------------------

@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE SURFRAD    (KDD,KMM,KMON,KSECO,&
  & KIDIA,KFDIA,KLON,KTILES,KSW,&
  & LDNH,&
@@ -140,3 +141,4 @@ LOGICAL           ,INTENT(IN)    :: LNEMOLIMALB
 !     ------------------------------------------------------------------
 
 END SUBROUTINE SURFRAD
+END INTERFACE

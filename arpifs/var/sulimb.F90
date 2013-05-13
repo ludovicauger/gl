@@ -60,11 +60,9 @@ INTEGER(KIND=JPIM) :: JISERIES, JISATID
 REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
-END INTERFACE
 
 #include "rtl_setup.intfb.h"
 

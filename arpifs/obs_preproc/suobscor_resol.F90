@@ -55,11 +55,9 @@ CHARACTER(LEN=3)   :: CLNSMAX
 LOGICAL            :: LL_EXIST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "setup_trans.h"
 #include "trans_inq.h"
 #include "ini_spec_dist.h"
-END INTERFACE
 #include "sutrans.intfb.h"
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"

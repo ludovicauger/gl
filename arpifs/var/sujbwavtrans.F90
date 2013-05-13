@@ -71,10 +71,8 @@ LOGICAL :: LL_EXIST, LL_SHOULD_BE
 REAL(KIND=JPRB)    :: ZLON, ZLAT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "setup_trans.h"
 #include "trans_inq.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"

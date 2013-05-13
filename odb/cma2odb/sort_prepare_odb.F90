@@ -22,9 +22,7 @@ logical,   intent(in) :: LDtransform
 
 ! === END OF INTERFACE BLOCK ===
 
-INTERFACE
 #include "ref_time.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM) :: weight
 INTEGER(KIND=JPIM) :: j, number_of_obs, nbodies1, nbodies2

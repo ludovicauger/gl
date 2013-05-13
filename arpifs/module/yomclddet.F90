@@ -1,7 +1,7 @@
 MODULE YOMCLDDET
 
 USE PARKIND1, ONLY  : JPIM, JPRB
-USE YOMSATS , ONLY  : MSENSOR_AIRS, MSENSOR_CRIS, MSENSOR_IASI
+USE YOMSATS , ONLY  : MSENSOR_AIRS, MSENSOR_CRIS 
 
 IMPLICIT NONE
 
@@ -14,7 +14,6 @@ SAVE
 INTEGER(KIND=JPIM), Parameter :: JP__Digital_Filter = 1
 
 INTEGER(KIND=JPIM), Parameter :: JP__Min_Sensor_Index = MSENSOR_AIRS
-!INTEGER(KIND=JPIM), Parameter :: JP__Max_Sensor_Index = MSENSOR_IASI
 INTEGER(KIND=JPIM), Parameter :: JP__Max_Sensor_Index = MSENSOR_CRIS
 
 TYPE Cloud_Detect_Type
@@ -44,6 +43,18 @@ TYPE Cloud_Detect_Type
                                                     ! cloud contamination
    REAL(KIND=JPRB),POINTER  :: R__Window_Grad_Threshold(:) ! Window gradient 
                                              ! threshold for quick exit test 
+
+   ! Imager cloud detection parameters
+
+   LOGICAL  :: L__Do_Imager_Cloud_Detection
+
+   INTEGER(KIND=JPIM)          :: N__Num_Imager_Chans
+   INTEGER(KIND=JPIM)          :: N__Num_Imager_Clusters
+   INTEGER(KIND=JPIM),POINTER  :: N__Imager_Chans(:)
+
+   REAL(KIND=JPRB),POINTER     :: R__Stddev_Threshold(:)
+   REAL(KIND=JPRB)             :: R__Coverage_Threshold
+   REAL(KIND=JPRB)             :: R__FG_Departure_Threshold
 
    ! Aerosol detection parameters
 

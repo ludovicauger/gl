@@ -7,7 +7,8 @@ SUBROUTINE MCICA_CLD_GEN &
 ! from Barker, Cole and Raisanen
 
 ! JJMorcrette 20060115  adapted to ECMWF system by 
-! P Bechtold  24-Apr-2012 use RG RD instead of hardcoded values
+! PBechtold+NSemane 13082012 add RG/RD for small planet
+! N. Semane+P.Bechtold 04-10-2012 add RPLRG for small planet
 
 ! --------------------------------------------------------------------
 ! Driver to call stochastic cloud generator and produce subcolumns of
@@ -18,6 +19,7 @@ SUBROUTINE MCICA_CLD_GEN &
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 USE YOMCST  , ONLY : RG, RD
+USE YOMDYNCORE, ONLY : RPLRG
 
 IMPLICIT NONE
 
@@ -143,7 +145,7 @@ ENDDO
 
 ! Compute the heights of mid-layers
 
-ZROG=RD/RG
+ZROG=RD/(RG/RPLRG)
 
 DO JK = 1, KLEV
   DO JL = KIDIA, KFDIA

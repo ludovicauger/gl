@@ -1,4 +1,4 @@
-SUBROUTINE JBCHVARI (PSPT,PGP3)
+SUBROUTINE JBCHVARI (KNUMB,PT,PQ,PO3,PT5,PQ5,PO35,PSP5,PT7,PQ7,PO37,PSP7)
 
 !      JBCHVARI - Inverse variable transform to model variables in 
 !                 gridpoint space needed for the control variables.
@@ -6,9 +6,20 @@ SUBROUTINE JBCHVARI (PSPT,PGP3)
 !     Arguments :
 !     -----------
 !     Input:
-!       PSPT   - spectral total temperature increment
+!       KNUMB  - number of elements for which computations
+!                are performed (used in message passing version)
+!       PT5    - gridpoint trajectory temperature
+!       PQ5    - gridpoint trajectory specific humidity
+!       PO35   - gridpoint trajectory ozone
+!       PSP5   - gridpoint trajectory logarithm of surface pressure
+!       PT7    - gridpoint background temperature
+!       PQ7    - gridpoint background specific humidity
+!       PO37   - gridpoint background ozone
+!       PSP7   - gridpoint background logarithm of surface pressure
 !     Input and output:
-!       PGP3   - 3d gridpoint increments
+!       PT     - temperature increments
+!       PQ     - specific humidity increments
+!       PO3    - ozone increments
 
 !     Author:  ELIAS HOLM    *ECMWF*
 !     -------
@@ -16,49 +27,39 @@ SUBROUTINE JBCHVARI (PSPT,PGP3)
 !     Modifications:
 !     --------------
 !     ORIGINAL 08-10-20       Modularized by separating out from JGNRI.
+!     Elias Holm    12-01-17  Trajectory/background as input arguments
+!     End Modifications
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NSPEC2, NPROMA, NGPBLKS
-USE YOMDIMV  , ONLY : NFLEVL, NFLEVG
-USE YOMCT0   , ONLY : LELAM
+USE YOMDIM   , ONLY : NPROMA
+USE YOMDIMV  , ONLY : NFLEVG
 USE YOMCST   , ONLY : RV, RCPV, RETV, RCW, RCS, RLVTT, RLSTT, RTT, RALPW, &
  & RBETW, RGAMW, RALPS, RBETS, RGAMS, RALPD, RBETD, RGAMD
 USE YOMJG    , ONLY : JB_STRUCT, TYPE_JBCHVAR
 !USE YOMJBCHVAR_FUNCTIONS , ONLY : FQSIGMA, FQTBAL, FO3SIGMA 
 USE YOETHF   , ONLY : R2ES, R3LES, R3IES, R4LES, R4IES, R5LES, R5IES, R5ALVCP, &
  & R5ALSCP, RALVDCP, RALSDCP, RTWAT, RTICE, RTICECU, RTWAT_RTICE_R, RTWAT_RTICECU_R  
-USE YOM_YGFL , ONLY : YGFL, YQ, YO3
-USE YOMGRIB  , ONLY : NGRBO3, NGRBQ, NGRBT
-USE YOMMP    , ONLY : NBSETLEV
-USE YOMGEM   , ONLY : NGPTOT
-USE YOMGMV5  , ONLY : YT5
-USE TRAJECTORY_MOD, ONLY: GET_TRAJ_GRID
+USE YOM_YGFL , ONLY : YO3
 
 IMPLICIT NONE
 
-
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT(NFLEVL,NSPEC2)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGP3(:,:,:) 
-REAL(KIND=JPRB)   :: ZSPT(NFLEVL,NSPEC2)
-REAL(KIND=JPRB), ALLOCATABLE :: ZGPT(:,:,:)
+INTEGER(KIND=JPIM),INTENT(IN) :: KNUMB
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT(NPROMA,NFLEVG),PQ(NPROMA,NFLEVG),PO3(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN) ::    PT5(NPROMA,NFLEVG),PQ5(NPROMA,NFLEVG),PO35(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN) ::    PT7(NPROMA,NFLEVG),PQ7(NPROMA,NFLEVG),PO37(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN) ::    PSP5(NPROMA),PSP7(NPROMA)
 REAL(KIND=JPRB) :: ZPRE5H(NPROMA,0:NFLEVG), ZPRE5F(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZQ5(NPROMA,NFLEVG), ZES5(NPROMA,NFLEVG), ZRH5(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZTM(NPROMA,NFLEVG), ZQM(NPROMA,NFLEVG), ZO3M(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZSPM(NPROMA), ZRHM(NPROMA,NFLEVG)
-REAL(KIND=JPRB), ALLOCATABLE :: ZGMV7(:,:,:,:), ZGMV7S(:,:,:), ZGFL7(:,:,:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5(:,:,:,:), ZGMV5S(:,:,:), ZGFL5(:,:,:,:)
 
 INTEGER(KIND=JPIM) :: ILTROP5(NPROMA), ILTROPM(NPROMA)
-INTEGER(KIND=JPIM) :: JROF, JLEV, IPTJB, JFIELD, IT, IQ, IO3
-INTEGER(KIND=JPIM) :: JKGLO, ICEND, IBL
+INTEGER(KIND=JPIM) :: JROF, JLEV
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
-#include "inv_trans.h"
-END INTERFACE
 #include "fcttre.func.h"
 #include "fcttrm.func.h"
 #include "fjbchvar.func.h"
@@ -71,112 +72,49 @@ IF (LHOOK) CALL DR_HOOK('JBCHVARI',0,ZHOOK_HANDLE)
 
 ! -------------------------------------------------------------------
 
-IT  = HUGE(IT)
-IQ  = HUGE(IQ)
-IO3 = HUGE(IO3)
-DO JFIELD=1,JB_STRUCT%CONFIG%N_SPJB_VARS
-  IF (JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBT) THEN
-    IT  = 1+NFLEVG*(JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IPTJB-1)
-  ELSEIF (JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBQ) THEN
-    IQ  = 1+NFLEVG*(JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IPTJB-1)
-  ELSEIF (JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBO3) THEN
-    IO3 = 1+NFLEVG*(JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IPTJB-1) 
-  ENDIF
-ENDDO
+!     *    1.  Setup
 
-!     *    1.   Trajectory and T increments
+!*         1.1 Mean of trajectory and background
 
+ZTM (1:KNUMB,:) = 0.5_JPRB*(PT5 (1:KNUMB,:)+PT7 (1:KNUMB,:))
+ZQM (1:KNUMB,:) = 0.5_JPRB*(PQ5 (1:KNUMB,:)+PQ7 (1:KNUMB,:))
+ZO3M(1:KNUMB,:) = 0.5_JPRB*(PO35(1:KNUMB,:)+PO37(1:KNUMB,:))
+ZSPM(1:KNUMB)   = 0.5_JPRB*(PSP5(1:KNUMB)  +PSP7(1:KNUMB))
 
-!*         1.1 Retrieve gridpoint trajectory/background
-
-ALLOCATE (ZGMV5(NPROMA,NFLEVG,YT5%NDIM,NGPBLKS))
-ALLOCATE (ZGMV5S(NPROMA,YT5%NDIMS,NGPBLKS))
-ALLOCATE (ZGFL5(NPROMA,NFLEVG,YGFL%NDIM5,NGPBLKS))
-CALL GET_TRAJ_GRID(ZGMV5,ZGMV5S,ZGFL5,KSTEP=0)
-
-ALLOCATE (ZGMV7(NPROMA,NFLEVG,YT5%NDIM,NGPBLKS))
-ALLOCATE (ZGMV7S(NPROMA,YT5%NDIMS,NGPBLKS))
-ALLOCATE (ZGFL7(NPROMA,NFLEVG,YGFL%NDIM5,NGPBLKS))
-CALL GET_TRAJ_GRID(ZGMV7,ZGMV7S,ZGFL7,KSTEP=0,LDBACKGR=.TRUE.)
-
-!*         1.2 Transform T increments to gridpoint space
-
-ALLOCATE (ZGPT(NPROMA,NFLEVG,NGPBLKS))
-IF (LELAM) THEN
-  CALL ABOR1('JBCHVARI: HUMIDITY ANALYSIS CHANGE - CONTACT E. HOLM')
-ELSE
-  ZSPT(:,:)=PSPT(:,:)
-  CALL INV_TRANS(PSPSCALAR=ZSPT,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
-                & PGP=ZGPT)
-ENDIF
-
-!     *    2.  Change of variable 
-
-DO JKGLO=1,NGPTOT,NPROMA
-  ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-  IBL=(JKGLO-1)/NPROMA+1
-
-!*         2.0 Mean of trajectory and background
-
-  ZTM (1:ICEND,:) = 0.5_JPRB*( ZGMV5 (1:ICEND,:,YT5%MT, IBL)&
-                  &           +ZGMV7 (1:ICEND,:,YT5%MT, IBL))
-  ZQM (1:ICEND,:) = 0.5_JPRB*( ZGFL5 (1:ICEND,:,YQ%MP5, IBL)&
-                  &           +ZGFL7 (1:ICEND,:,YQ%MP5, IBL))
-  IF (YO3%LACTIVE) THEN
-    ZO3M(1:ICEND,:) = 0.5_JPRB*( ZGFL5 (1:ICEND,:,YO3%MP5,IBL)&
-                    &           +ZGFL7 (1:ICEND,:,YO3%MP5,IBL))
-  ENDIF
-  ZSPM(1:ICEND)   = 0.5_JPRB*( ZGMV5S(1:ICEND,  YT5%MSP,IBL)&
-                  &           +ZGMV7S(1:ICEND,  YT5%MSP,IBL))
-
-!*         2.1  Modified relative humidity, q > 0, full level pressure 
+!*         1.2  Modified relative humidity, q > 0, full level pressure
 !*              and tropopause height
 
-  CALL PREGPRH (ICEND,ZTM,ZQM,ZSPM,ZQ5,ZPRE5H,ZPRE5F,ZES5,ZRHM,ILTROPM)
-  CALL PREGPRH (ICEND,ZGMV5(1,1,YT5%MT,IBL),ZGFL5(1,1,YQ%MP5,IBL),&
-                &ZGMV5S(1,YT5%MSP,IBL),ZQ5,ZPRE5H,ZPRE5F,ZES5,ZRH5,ILTROP5)
+CALL PREGPRH (KNUMB,ZTM,ZQM,ZSPM,ZQ5,ZPRE5H,ZPRE5F,ZES5,ZRHM,ILTROPM)
+CALL PREGPRH (KNUMB,PT5,PQ5,PSP5,ZQ5,ZPRE5H,ZPRE5F,ZES5,ZRH5,ILTROP5)
 
-  IF (JB_STRUCT%CONFIG%LJB_NONLINEAR_CVHUM) THEN
-    DO JLEV=1,NFLEVG
-      DO JROF=1,ICEND
-        PGP3(JROF,IQ+JLEV-1,IBL) = ZQ5(JROF,JLEV)               &
-         &   *(  PGP3(JROF,IQ+JLEV-1,IBL)                       &
-         &      *FQSIGMA(JLEV,ILTROPM(JROF),ZRHM(JROF,JLEV),    &
-         &               ZRHM(JROF,JLEV),JB_STRUCT%JBCHVAR)     &
-         &      /ZRH5(JROF,JLEV)                                &
-         &     + ZGPT(JROF,JLEV,IBL)                            &
-         &      *FOETB(ZGMV5(JROF,JLEV,YT5%MT,IBL))             &
-         &      *FQTBAL(JLEV,ILTROPM(JROF),ZRHM(JROF,JLEV),     &
-         &              JB_STRUCT%JBCHVAR)  )
-      ENDDO
+!     *    2.  Inverse change of variable
+
+!*         2.1  Inverse humidity transform (q' <-- RH'/sigma(RH_b))
+
+IF (JB_STRUCT%CONFIG%LJB_NONLINEAR_CVHUM) THEN
+  DO JLEV=1,NFLEVG
+    DO JROF=1,KNUMB
+      PQ(JROF,JLEV) = ZQ5(JROF,JLEV)                                        &
+       & *(  PQ(JROF,JLEV)                                                  &
+       &    *FQSIGMA(JLEV,ILTROPM(JROF),ZRHM(JROF,JLEV),                    &
+       &             ZRHM(JROF,JLEV),JB_STRUCT%JBCHVAR)                     &
+       &    /ZRH5(JROF,JLEV)                                                &
+       &   + PT(JROF,JLEV)*FOETB(PT5(JROF,JLEV))                            &
+       &    *FQTBAL(JLEV,ILTROPM(JROF),ZRHM(JROF,JLEV),JB_STRUCT%JBCHVAR)  )
     ENDDO
-  ENDIF
+  ENDDO
+ENDIF
+!*         2.2  Inverse ozone transform (o3' <-- o3'/sigma(o3_b))
 
-!*         2.3  Inverse ozone transform (o3' <-- o3'/sigma(o3_b))
-
-  IF (JB_STRUCT%CONFIG%LJB_NONLINEAR_CVO3) THEN
-    IF (.NOT.YO3%LACTIVE) CALL ABOR1 ('JBCHVARI: Jb ozone requires YO3%LACTIVE')
-    DO JLEV=1,NFLEVG
-      DO JROF=1,ICEND
-        PGP3(JROF,IO3+JLEV-1,IBL) =                       &
-     &     PGP3(JROF,IO3+JLEV-1,IBL)                      &
-     &    *FO3SIGMA(JLEV,ZO3M(JROF,JLEV),JB_STRUCT%JBCHVAR)
-      ENDDO
+IF (JB_STRUCT%CONFIG%LJB_NONLINEAR_CVO3) THEN
+  IF (.NOT.YO3%LACTIVE) CALL ABOR1 ('JBCHVARI: Jb ozone requires YO3%LACTIVE')
+  DO JLEV=1,NFLEVG
+    DO JROF=1,KNUMB
+      PO3(JROF,JLEV) = PO3(JROF,JLEV) &  
+                   &  *FO3SIGMA(JLEV,ZO3M(JROF,JLEV),JB_STRUCT%JBCHVAR)
     ENDDO
-  ENDIF
-
-ENDDO
-
-
-!     *    3.   Deallocate
-
-IF (ALLOCATED(ZGMV5))  DEALLOCATE(ZGMV5)
-IF (ALLOCATED(ZGMV5S)) DEALLOCATE(ZGMV5S)
-IF (ALLOCATED(ZGFL5))  DEALLOCATE(ZGFL5)
-IF (ALLOCATED(ZGMV7))  DEALLOCATE(ZGMV7)
-IF (ALLOCATED(ZGMV7S)) DEALLOCATE(ZGMV7S)
-IF (ALLOCATED(ZGFL7))  DEALLOCATE(ZGFL7)
-IF (ALLOCATED(ZGPT))   DEALLOCATE(ZGPT)
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 

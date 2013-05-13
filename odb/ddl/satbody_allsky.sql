@@ -13,7 +13,9 @@ CREATE VIEW satbody_allsky AS
        tbvaluead@allsky_body,
        tbvaluetl@allsky_body,
        datum_tbflag@allsky_body,
-       emis_fg,               // MDB_MWEMIS_SAT_AT_ALLSKY_BODY (to be cleaned...)
+       emis_fg,               
+       emis_rtin,
+       emis_retr,
        tbclear,               //  clear sky TB
        obs_error,             //     Only needed to pass an out-of-date qc check
     FROM timeslot_index, index, hdr, allsky, allsky_body, errstat, radiance_body

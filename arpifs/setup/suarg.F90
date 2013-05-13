@@ -124,10 +124,8 @@ integer(kind=JPIM)    :: i,jgrib, IRET, IERR, ifile, itypeofgrid, &
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "chien.h"
 #include "echien.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "mod_ini.intfb.h"

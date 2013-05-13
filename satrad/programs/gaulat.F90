@@ -49,9 +49,7 @@ REAL(KIND=JPRB),   intent(out) :: PA(K)
 
 
 ! === END OF INTERFACE BLOCK ===
-INTERFACE
 #include "bsslzr.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM) :: KK, IS, ITER, N, L
 REAL(KIND=JPRB) :: EPS, C, FK, XZ, FN, PKM1, PKM2, PK, PKMRK, SP, AVSP

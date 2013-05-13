@@ -50,9 +50,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)    :: PREEL(:,:,:)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "inv_trans.h"
-END INTERFACE
 
 
 !     ------------------------------------------------------------------

@@ -152,9 +152,7 @@ REAL(KIND=JPRB)    :: ZREFRAD, ZREFSPD
 
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-INTERFACE
 #include "surf_inq.h"
-END INTERFACE
 
 #include "aer_ssalt.intfb.h"
 #include "aer_ssalt_ms.intfb.h"

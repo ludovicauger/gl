@@ -46,13 +46,14 @@ SUBROUTINE SUCST(KULOUT,KDAT,KSSS,KPRINTLEV)
 !      A.Alias   : 07-29-11 read values from NAMSCEN
 !      A.Voldoire: 09-08    YOMSCEN removed as NAMSCEN has been modified
 !        A.Voldoire: 11-03    LASTRF to prevent any drift in insolation
+!      N. Semane+P.Bechtold   add RDAYI/RHOUR
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RPI      ,RCLUM    ,RHPLA    ,RKBOL    ,&
- & RNAVO    ,RDAY     ,RDAYI   ,REA      ,REPSM    ,RSIYEA   ,&
+ & RNAVO    ,RDAY     ,RDAYI   ,RHOUR    ,REA      ,REPSM    ,RSIYEA   ,&
  & RSIDAY   ,ROMEGA   ,RA       ,RG       ,R1SA     ,&
  & RSIGMA   ,RI0      ,R        ,RMD      ,RMV      ,&
  & RMO3     ,RD       ,RV       ,RCPD     ,RCPV     ,&
@@ -92,6 +93,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              -----------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUCST',0,ZHOOK_HANDLE)
+RPLRADI=1._JPRB/RPLRADI
+RCORIOI=1._JPRB/RCORIOI
+RPLRG=1._JPRB/RPLRG
 RPI=2.0_JPRB*ASIN(1.0_JPRB)
 RCLUM=299792458._JPRB
 RHPLA=6.6260755E-34_JPRB
@@ -105,6 +109,7 @@ RNAVO=6.0221367E+23_JPRB
 
 RDAYI=86400._JPRB
 RDAY=86400._JPRB*RCORIOI
+RHOUR=3600._JPRB*RCORIOI
 REA=149597870000._JPRB
 IF( LAQUA ) THEN
   ! aqua-planet special, obliquity == 0.0

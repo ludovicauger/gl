@@ -4,7 +4,7 @@ SUBROUTINE mpsoft
 
 use msgpass
 use statsoft
-use globvar, only : zhuge, cobsformat, odbfiletype
+use globvar, only : zhuge, cobsformat, odbfiletype, maxstats
 
 implicit none
 
@@ -68,7 +68,7 @@ if (nproc == 1) return
         nbgrlon=2*nbgrlat
         if (.not.sta(j)%lhres) then
           if (.not.allocated(statgridG)) then
-            allocate(statgridG(maxstat))
+            allocate(statgridG(maxstats))
           endif
           allocate(statgridG(j)%StatG(ntslot,nlevs,nscans,nbparams,nbflags))
         endif
@@ -119,7 +119,7 @@ if (nproc == 1) return
 
         if (.not.sta(j)%lres) then
           if (.not.allocated(statgridH))  then
-            allocate(statgridH(maxstat))
+            allocate(statgridH(maxstats))
           endif
           allocate(statgridH(j)%StatH(ntslot,nlevs,nscans,nbparams,nbflags,nsurfs)) 
         endif
@@ -168,7 +168,7 @@ if (nproc == 1) return
         allocate(mask_undef(1,1))
         if (.not.sta(j)%lsol) then
           if (.not.allocated(statgridSOL))  then
-            allocate(statgridSOL(maxstat))
+            allocate(statgridSOL(maxstats))
           endif
           allocate(statgridSOL(j)%StatH(24,nlevs,nscans,nbparams,nbflags,1))
         endif
@@ -213,7 +213,7 @@ if (nproc == 1) return
         allocate(mask_undef(nbgrlat,nbgrlon))
         if (.not.sta(j)%lfov) then
           if (.not.allocated(statgridFV))  then
-            allocate(statgridFV(maxstat))
+            allocate(statgridFV(maxstats))
           endif
           allocate(statgridFV(j)%StatFV(ntslot,nlevs,nbparams,nbflags,nscans))
         endif
@@ -262,7 +262,7 @@ if (nproc == 1) return
 
         if (.not.sta(j)%lloc) then
           if (.not.allocated(statgridloc))  then
-            allocate(statgridloc(maxstat))
+            allocate(statgridloc(maxstats))
           endif
           allocate(statgridloc(j)%StatH(ntslot,nlevs,nscans,nbparams,nbflags,nsurfs))
         endif

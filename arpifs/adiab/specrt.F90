@@ -81,10 +81,8 @@ INTEGER(KIND=JPIM) :: IEND, IST, JKGLO, JL, JLEV, IBL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "inv_trans.h"
 #include "dir_trans.h"
-END INTERFACE
 
 #include "gprcp.intfb.h"
 #include "abor1.intfb.h"

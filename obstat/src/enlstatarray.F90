@@ -342,7 +342,7 @@ if (sta(idx)%fovgrib == 'y') then
      do id1=1, sta(idx)%nbr_tslot
       allocate(statgridFV(idx)%StatFV(id1,id2,id3,id4,id5)%stat2D(nbhrlat,nbhrlon))
       statgridFV(idx)%StatFV(id1,id2,id3,id4,id5)%stat2D(:,:)=grib_missing
-      if (id4 .ge. 2*nparams+1) statgridFV(idx)%StatFV(id1,id2,id3,id4,id5)%stat2D(:,:)=0
+      if (id3 .ge. 2*nparams+1) statgridFV(idx)%StatFV(id1,id2,id3,id4,id5)%stat2D(:,:)=0
       if (id2 .le. nlevs_p) then
        statgridFV(idx)%StatFV(id1,id2,id3,id4,id5)%stat2D(:,:)=StatFV_T(id1,id2,id3,id4,id5)%stat2D(:,:)
        deallocate(StatFV_T(id1,id2,id3,id4,id5)%stat2D)

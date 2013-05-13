@@ -68,9 +68,7 @@ INTEGER(KIND=JPIM) :: IHHMNSS, IHHMOD, IMNMOD, ISSMOD, IUPTRA
 CHARACTER (LEN = 40) ::  CLREM1,CLREM2,CLREM3,CLREM4,CLREM5,CLREM6
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "init_odb_tables.h"
-END INTERFACE
 
 !     ------------------------------------------------------------------
 

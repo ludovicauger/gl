@@ -18,7 +18,7 @@ SAVE
 ! 20-Feb-2005 Vivoda  - 3TL Eul PC scheme (GFLPC)
 ! 07/06/27 E. Holm    - TL/AD advection without wind increments LADV5
 ! 12/04/08 J. Flemming - GFL attribute extention for GEMS 
-! 22-Feb-11 F. Vana   - LPHYLIN and LHORTURB
+! 22-Feb-11 F. Vana   - LTDIABLIN and LHORTURB
 ! spring 2011 ECMWF   - LINTLIN
 
 TYPE TYPE_GFLD
@@ -55,7 +55,7 @@ INTEGER(KIND=JPIM) :: IGRBCODE  = -999      ! GRIB code
 LOGICAL            :: LADV      = .FALSE.   ! Field advected or not
 LOGICAL            :: LADV5     = .FALSE.   ! Field advected without wind increments
 ! ??? ky: needs to have LINTLIN there (linear interpolation for field)?
-LOGICAL            :: LPHYLIN   = .FALSE.   ! Physical tendency is interpolated by lin. int.
+LOGICAL            :: LTDIABLIN = .FALSE.   ! Diabatic tendency is interpolated by lin. int.
 LOGICAL            :: LHORTURB  = .FALSE.   ! Horizontal part affected by 3D turbulence
 INTEGER(KIND=JPIM) :: NREQIN    = 0         ! 1 if field requiered in input, 0 if not, -1 if initialised
                                 ! with a reference value REFVALI
@@ -146,7 +146,7 @@ LOGICAL :: LPC                  ! Field in predictor/corrector time stepping GFL
 LOGICAL :: LADV                 ! Field advected or not
 LOGICAL :: LADV5                ! Field advected without wind increments
 LOGICAL :: LINTLIN              ! Linear interpolation for field
-LOGICAL :: LPHYLIN              ! Physical tendency is interpolated by linear int.
+LOGICAL :: LTDIABLIN            ! Diabatic tendency is interpolated by linear int.
 LOGICAL :: LHORTURB             ! Horizontal part affected by 3D turbulence
 LOGICAL :: LQM                  ! quasi-monotonous interpolation for field
 LOGICAL :: LQMH                 ! quasi-monotonous interpolation in horizontal for field

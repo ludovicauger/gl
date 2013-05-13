@@ -142,10 +142,8 @@ NAMELIST  /reo3_thin_in/  isensor,ivarno,zmind,zfind
 NAMELIST  /ch4_bcor_in/  isat_id,isensor,ivarno,ipreds,clpred_names, &
  & zpred_min,zpred_max,clbcor_inst  
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "openmp_obs.h"
 

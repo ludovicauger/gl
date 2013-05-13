@@ -21,7 +21,6 @@ USE odbutil, only   : ODB_getval
 USE yomparallel, only : MYPROC
 
 implicit none
-INTERFACE
 #include "getactivedb.h"
 #include "setactivedb.h"
 #include "getdb.h"
@@ -30,7 +29,6 @@ INTERFACE
 #include "putatdb.h"
 #include "mapdb.h"
 #include "ctxinitdb.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM), intent(in)  :: khandle_in
 INTEGER(KIND=JPIM), intent(in)  :: kall, ktype, kidx, kpools, kpes, khdr_min

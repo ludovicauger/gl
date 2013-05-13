@@ -131,9 +131,7 @@ REAL(KIND=JPRB)                        :: ZPOIDS
 
 REAL(KIND=JPRB)                        :: ZHOOK_HANDLE
 
-INTERFACE
 #include "getcoef_field.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "rttov_ec.h"

@@ -33,6 +33,7 @@ SAVE
 ! N Bormann (Mar 2011) Add ATMS
 ! N Bormann (Jul 2011) Remove unnecessary RT-subtype and related variables
 ! T McNally (Oct 2011) Add CRIS
+! R Eresmaa (Feb 2013) Add AVHRR and capability to a collocated instrument
 ! S Massart (Nov 2012) Add SCIAMACHY data
 
 !   COMMENTS:
@@ -138,6 +139,7 @@ INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MSU      = 1
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_SSU      = 2
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_AMSUA    = 3
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_AMSUB    = 4
+INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_AVHRR    = 5
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_SSMI     = 6
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_VTPR1    = 7
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_VTPR2    = 8
@@ -168,7 +170,7 @@ INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_SCIAMACHY=175
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_GOSAT    =516
 
 CHARACTER(LEN=8), PARAMETER :: CHSENSOR(0:MXSENSOR) = &
- & (/'HIRS    ','MSU     ','SSU     ','AMSUA   ','AMSUB   ','        '&
+ & (/'HIRS    ','MSU     ','SSU     ','AMSUA   ','AMSUB   ','AVHRR   '&
  & ,'SSMI    ','VTPR1   ','VTPR2   ','TMI     ','SSMIS   '&
  & ,'AIRS    ','        ','MODIS   ','        ','MHS     '&
  & ,'IASI    ','AMSR-E  ','SMOS    ','ATMS    ','METEOSAT'&
@@ -191,7 +193,7 @@ INTEGER(KIND=JPIM)  :: M__NumCRISChans = -999
 INTEGER(KIND=JPIM), PARAMETER :: M__MaxIASIChans = 8461
 INTEGER(KIND=JPIM), PARAMETER :: M__MaxCRISChans = 1305
 INTEGER(KIND=JPIM)  :: MSENSOR_CHANCOUNT(0:MXSENSOR)= &
- & (/20,4,3,15,5,0,7,8,8,9,24,M__NumAIRSChans,0,0,0,5,-999, &
+ & (/20,4,3,15,5,3,7,8,8,9,24,M__NumAIRSChans,0,0,0,5,-999, &
  &   12,18,22,2,8,4,0,4,4,0,-999,0,8,16, &
  &   0,0,0,0,0,0,0,0,0,4,5,20,10/)  
 
@@ -245,6 +247,7 @@ INTEGER(KIND=JPIM)         :: nrtchannels              ! No. of channels, this s
 INTEGER(KIND=JPIM),POINTER :: rtchan_list(:)           ! Chans that RTTOV can compute
 INTEGER(KIND=JPIM),POINTER :: varbc_ix(:)              ! Bias parameter table index
 INTEGER(KIND=JPIM)         :: ntoplevels               ! Number of RTTOV levels above IFS model top
+INTEGER(KIND=JPIM)         :: rtcoef_pos_colloc        ! RT coefficient index of a collocated sensor
 END TYPE satgrp_t
 TYPE(satgrp_t), ALLOCATABLE :: SATGRP_TABLE(:)         ! Sat data group admin table
 INTEGER(KIND=JPIM) :: NSATGRP                          ! Size of SATGRP_TABLE

@@ -16,11 +16,20 @@ real    (kind=jprb) :: rlimit_obs_err ! max obs. err. for which to compute gradi
 
 real (kind=jprb) :: rsplit_obs_err ! proportion of error model allocated to obs or fg []
 
-real (kind=jprb) :: rscale_snow ! Rescaling factor for possibly excessive snow from model
+! There is the possibility of using the indepedent column approximation (ICA) in RTTOV-SCATT
+! in the direct model, but not TL or AD. The idea is to improve the outer loop trajectory.
+! nica_number should normally be set to 1, indicating no ICA and just standard cloud overlap, 
+! but otherwise set this to the number of independent columns required. The recommended 
+! minimum is 20, given that otherwise it would be impossible to properly represent
+! the 5% precipitation fraction associated with convection.
+integer (kind=jpim) :: nica_number 
 
 logical             :: ldmwave_test
 logical             :: ldmwave_sens
 logical             :: ldmwave_land
+
+! EMIS RET LIMIT TO AVOID CLOUD CONTAMINATION AT 91H and 91V
+real (kind=jprb) :: emis_limit = 0.30_JPRB
 
 integer (kind=jpim) :: n_satsens = 0            ! Number of satellites being processed
 integer (kind=jpim) :: ichan_sens               ! Number of satellites being processed
@@ -84,16 +93,9 @@ type mwave_rad_type
   real    (kind=jprb) :: oerr (nmax_chan)       ! observation error (K)
 
 ! add entrees for emissivity
-
-! AJGDB: pointer attribute to save space since we don't use these operationally - 
-! it's a sort of commenting out that still allows mwave_emis to compile.
-  real    (kind=jprb), pointer :: eesat    (:)              ! emissivity from satellite
-  real    (kind=jprb), pointer :: eemod    (:)              ! emissivity from model
-  real    (kind=jprb), pointer :: trans    (:)              ! atmospheric transmission 
-  real    (kind=jprb), pointer :: eesurf   (:)              ! atmospheric transmission 
-  real    (kind=jprb) :: pers1   (nmax_chan)              ! emissivity used in fw model 
-  real    (kind=jprb), pointer :: pers2   (:)              ! emissivity used in fw model (for test)
-
+  real    (kind=jprb) :: emis_rtin(nmax_chan)             ! emissivity rttov in
+  real    (kind=jprb) :: emis_rtout(nmax_chan)            ! emissivity rttov out 
+  real    (kind=jprb) :: emis_rtret(nmax_chan)            ! emissivity retrieved over land 
 end type mwave_rad_type  
 
 type mwave_ids
@@ -104,6 +106,7 @@ type mwave_ids
   integer (kind=jpim) :: sensid    ! Sensor ID.  e.g., SSMI=6, TMI=9, AMSUA=3.
   integer (kind=jpim) :: nchannels ! No of channels on sensor.  E.g., SSMI=7, AMSUB=5.
   integer (kind=jpim) :: nchan_sens ! channel for sensitivity test
+  logical             :: land_passive ! Trigger obs over land passive
   logical             :: lgridpoint ! Trigger for grid-point or per-obs processing
   integer (kind=jpim) :: i37v, i37h  ! channel indices for 37v/h
   real    (kind=jprb) :: rtot_err_clr(nmax_chan) ! Total error by channel (clear sky)  [K]
@@ -116,6 +119,21 @@ type mwave_ids
 end type mwave_ids
 
 type (mwave_ids), allocatable :: mwave_id (:)  ! Sensor Information Array
+
+! SSMIS CHANNELS USED in mwave_emis.F90
+integer (kind=jpim), parameter :: &
+     & i50h     = 1 , & 
+     & i150h    = 8 , & 
+     & i183pm7  = 9 , & 
+     & i183pm3  = 10, & 
+     & i183pm1  = 11, &
+     & i19h     = 12, &
+     & i19v     = 13, &
+     & i22v     = 14, &
+     & i37h     = 15, &
+     & i37v     = 16, &
+     & i91v     = 17, &
+     & i91h     = 18
 
 ! Channel classification
 integer (kind=jpim), parameter :: &
@@ -143,12 +161,15 @@ integer (kind=jpim), parameter :: &
  & mwave_missing_tb    = 15, & ! Observation value is missing (=RMDI)
  & mwave_contaminated  = 16, & ! When the once-per-gridpoint R/T paradigm fails
  & mwave_new_cold_sector = 17,&! Winter cold sectors: model has too much water cloud
- & mwave_last_timestep = 18    ! Last timestep, when the TL/AD gp model doesn't run
-
+ & mwave_last_timestep   = 18, & ! Last timestep, when the TL/AD gp model doesn't run
+ & mwave_ocean           = 20, & ! Ocean in model
+ & mwave_coast           = 21, & ! lsm in model not in agreement with land/ocean assimilation
+ & mwave_em_ret_failure  = 22    ! land emissivity retrieval failure
 
 ! Signalling flags don't indicate a failure
 integer (kind=jpim), parameter :: signalling = &
- &   ibset(0,mwave_active)      + ibset(0,mwave_passive) 
+ &   ibset(0,mwave_active) + ibset(0,mwave_passive)  &
+ & + ibset(0,mwave_ocean)  + ibset(0,mwave_land) 
 
 ! The following list of "non-serious errors" are ones for which we would
 ! still like to calculate FG and analysis departures, for monitoring purposes.
@@ -162,7 +183,7 @@ integer (kind=jpim), parameter :: notserious = signalling &
 ! calculated, but which should not cause rejection of the whole
 ! observation
 integer (kind=jpim), parameter :: norejectobs = &
- &   ibset(0,mwave_missing_tb ) &
+ &   ibset(0,mwave_missing_tb ) + ibset(0,mwave_em_ret_failure ) &
  & + ibset(0,mwave_no_obs     ) + ibset(0,mwave_obs_tb     ) 
 
 ! Cloud and rain tests bitfield. The record is partitioned as follows:

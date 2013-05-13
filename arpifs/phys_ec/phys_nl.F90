@@ -49,7 +49,7 @@ REAL    (KIND=JPRB), INTENT (OUT),   DIMENSION (KLON)        :: PFLS, PFLC
 
 !------------------------------------------------------------------------
 
-REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZTCOPY, ZQCOPY
+REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZTPROC, ZQPROC, ZUPROC, ZVPROC
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZU, ZV, ZW, ZTENU, ZTENV, ZQSAT, ZCAPE
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZGEOM1, ZMFUDE_RATE, ZMFDDE_RATE
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZLU, ZLUDE, ZMFU, ZMFD 
@@ -129,16 +129,14 @@ CALL SATUR (IIDIA, IFDIA, KLON, ITDIA, KLEV, PP, PT, ZQSAT, 2)
 
 !* Simplified convection scheme     
 ITRAC=0
-ZTCOPY=PTENT
-ZQCOPY=PTENQ
 CALL CUCALLN2 (IIDIA  , IFDIA , KLON  , KLEV                  , &
-            &  ISTEP  , ISTART, LLLAND, LLSLPHY, LLRAIN1D     , &
+            &  LLLAND, LLSLPHY, LLRAIN1D                      , &
             &  ZTSPHY                                         , &
             &  PT     , PQ    , ZU    , ZV                    , &
             &  ZW     , ZDIFTQ, ZDIFTS, PPH                   , &
             &  PP     , PPH   , ZGEOM1, ZGEOMH                , &
-            &  PTENT  , ZTCOPY , PTENQ , ZQCOPY , ZTENU , ZTENV , &
-            &  ZARPRC                                         , &
+            &  ZTPROC , PTENT  , ZQPROC , PTENQ , ZUPROC , ZTENU , &
+            &  ZVPROC,  ZTENV ,  ZARPRC                       , &
             &  ITOPC  , IBASC , JTYPE                         , &
             &  JBASEC , JTOPC , JBOTSC, LLCUM , LLSC          , & 
             &  ZLU    , ZLUDE , ZMFU  , ZMFD                  , &
@@ -146,18 +144,22 @@ CALL CUCALLN2 (IIDIA  , IFDIA , KLON  , KLEV                  , &
             &  ZFPLCL , ZFPLCN, ZSTRCU, ZSTRCV, ZFCCQL, ZFCCQN, &
             &  ZMFUDE_RATE , ZMFDDE_RATE , ZCAPE              , &
             &  ITRAC   , ZCEN5  , ZTENC5 , ZSCAV5)
+PTENT(:,:)=PTENT(:,:)+ZTPROC(:,:)
+PTENQ(:,:)=PTENQ(:,:)+ZQPROC(:,:)
+ZTENU(:,:)=ZTENU(:,:)+ZUPROC(:,:)
+ZTENV(:,:)=ZTENV(:,:)+ZVPROC(:,:)
 
 !* Simplified clouds scheme
-ZTCOPY=PTENT
-ZQCOPY=PTENQ
 CALL CLOUDST (IIDIA,  IFDIA,  KLON,    ITDIA, KLEV, &
             & LLRAIN1D, ZTSPHY                    , &
             & PPH    , PP  ,    PQ,    ZQSAT, PT  , &
             & ZLUDE  , ZLU                        , &
-            & PTENT  , ZTCOPY  , PTENQ , ZQCOPY   , &
+            & ZTPROC , PTENT  , ZQPROC  , PTENQ   , &
             & PDCC   , PDQI,   PDQL               , &
             & ZFPLSL , ZFPLSN, ZFHPSL, ZFHPSN     , &
             & ZCOVPTOT)
+PTENT(:,:)=PTENT(:,:)+ZTPROC(:,:)
+PTENQ(:,:)=PTENQ(:,:)+ZQPROC(:,:)
 
 !* 2D/3D and strat./conv. precipitation flux 
 DO JL = 1, KLON

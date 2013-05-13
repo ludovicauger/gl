@@ -13,12 +13,10 @@ USE odbshared, only : ODB_lda
 USE context, only : mctx_debug_proc
 
 implicit none
-INTERFACE
 #include "getactivedb.h"
 #include "abortdb.h"
 #include "append_num.h"
 #include "mapdb.h"
-END INTERFACE
 
 character(len=*), intent(in) :: cdretr
 INTEGER(KIND=JPIM)         , intent(in) :: kset, kinfolen
@@ -524,6 +522,25 @@ case ('@MODSURF')
   endif
   NROWS_SATHDR=inrow
   NCOLS_SATHDR=incol
+
+case ('@SURFBODY_FEEDBACK')
+  cltable='@surfbody_feedback'
+  iret = ODB_getsize(ihandle, cltable, inrow_dummy, incol, nra=inra, poolno=ipool)
+  if (associated(SATBODY)) then
+    deallocate(SATBODY)
+    nullify(SATBODY)
+  endif
+  if (llget) ildrow = inra
+  allocate(SATBODY(ildrow, 0:incol))
+  if (llget) then
+    inrow = inrow_dummy
+    iret = ODB_get(ihandle, cltable, SATBODY, inrow, poolno=ipool)
+    if (kinfolen >= 1) kinfo(1) = iret
+  else
+    SATBODY(:,:) = -abs(MDIDB)
+  endif
+  NROWS_SATBODY=inrow
+  NCOLS_SATBODY=incol
 
 case ('@GBRAD')
   cltable='@gbrad'

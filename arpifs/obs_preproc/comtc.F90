@@ -88,10 +88,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ZCORTC(T1,T2)=EXP(-(T1-T2)*(T1-T2)/(RTCEFT*RTCEFT))
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "gathertc.intfb.h"

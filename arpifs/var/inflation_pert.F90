@@ -103,10 +103,8 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZINFLAT_BAND_LNPS(:), ZINFLAT_LNPS(:,:)
 
 CHARACTER (LEN = 25) ::  clfile
 
-INTERFACE
 #include "dir_trans.h"
 #include "inv_trans.h"
-END INTERFACE
 
 #include "gpnorm3.intfb.h"
 #include "specrt.intfb.h"

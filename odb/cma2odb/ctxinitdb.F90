@@ -22,10 +22,8 @@ USE YOMVAR   , ONLY  : LMONITOR_OBSTATFC
 USE OML_MOD , ONLY   : OML_MAX_THREADS
 
 implicit none
-INTERFACE
 #include "append_num.h"
 #include "abortdb.h"
-END INTERFACE
 character(len=*), intent(in) :: cdname, cdretr
 INTEGER(KIND=JPIM), intent(in) :: kversion, knmxupd, knmxenkf, knmxenda, knmxfcdiag
 TYPE nameid_t
@@ -230,25 +228,35 @@ if (LLssa) then
   ssa_case(1) = 'snow'
   ssa_case(2) = '2m  '
 
-  ssa_retr(1) = 'SSA'   ; ssa_putdb(1) = .FALSE.
-!=== New on 16/05/2002: The long awaited surface analysis (snow, t2m, rh2m) feedback data gathering
-  ssa_retr(2) = 'SSAFB' ; ssa_putdb(2) = .TRUE.
+  do j=1,size(ssa_case)
+    CALL next_context('SSA', version=j, nviews=2) ! SSA-analysis
+    do it=1,inumt_actual
+      ctx(idctx,it)%view(1)%name = 'ssa_robhdr_'//ssa_case(j)
+      ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+      ctx(idctx,it)%view(1)%mlnkh2b = -2           ! MLNKH2B-creation: Refers to view#4, where ROBODY exists
 
-  do jjssa=1,size(ssa_retr)
-    do j=1,size(ssa_case)
-      CALL next_context(trim(ssa_retr(jjssa)), version=j, nviews=2) ! SSA-analysis
-      do it=1,inumt_actual
-        ctx(idctx,it)%view(1)%name = 'ssa_robhdr_'//ssa_case(j)
-        ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
-        ctx(idctx,it)%view(1)%mlnkh2b = -2           ! MLNKH2B-creation: Refers to view#4, where ROBODY exists
+      ctx(idctx,it)%view(2)%name = 'ssa_robody_'//ssa_case(j)
+      ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
 
-        ctx(idctx,it)%view(2)%name = 'ssa_robody_'//ssa_case(j)
-        ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
+      ctx(idctx,it)%view(1:2)%putdb = .TRUE.
+    enddo ! do it=1,inumt_actual
+  enddo ! do j=1,size(ssa_case)
 
-        ctx(idctx,it)%view(1:2)%putdb = ssa_putdb(jjssa)
-      enddo ! do it=1,inumt_actual
-    enddo ! do j=1,size(ssa_case)
-  enddo ! do jjssa=1,size(ssa_retr)
+  do j=1,size(ssa_case)
+    CALL next_context('SSAFB', version=j, nviews=1) ! SSA-analysis
+    do it=1,inumt_actual
+      ctx(idctx,it)%view(1)%name = 'ssafb_surfbody_'//ssa_case(j)
+      ctx(idctx,it)%view(1)%ncase = JPCASE_ROBODY
+      ctx(idctx,it)%view(1)%putdb = .TRUE.
+    enddo ! do it=1,inumt_actual
+  enddo ! do j=1,size(ssa_case)
+
+ CALL next_context('NESDIS', version=1, nviews=1) ! get NESDIS data for SNOW analysis
+    do it=1,inumt_actual
+      ctx(idctx,it)%view(1)%name = 'nesdis_get'
+      ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+      ctx(idctx,it)%view(1)%putdb = .TRUE.
+    enddo ! do it=1,inumt_actual
 endif
 
 !== Retrieval "SETTC"
@@ -1169,6 +1177,12 @@ if (LLECMA) then
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
   enddo
 
+  CALL next_context('INIT_SURFBODY_FEEDBACK', version=1, nviews=1)
+  do it=1,inumt_actual
+    ctx(idctx,it)%view(1)%name = 'links_surfbody_feedback'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
+  enddo
+
 endif
 
 if (LLECMA .AND. LENDA) then
@@ -1183,6 +1197,7 @@ if (LLECMA .AND. LENDA) then
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
   enddo
 endif
+
 if (LLCCMA .AND. .NOT. LSCREEN .AND. LENKF ) then
    CALL next_context('UPDATE_HPRIOR', version=0, nviews=1)
    do it=1,inumt_actual
@@ -2072,7 +2087,7 @@ else if (cdretr == 'CONVENTIONAL') then
       do it=1,inumt_actual
         write(ctx(idctx,it)%view(1)%name,'(a,a)') 'conventional_robhdr_',adjustl(strj)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
-        ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
+        ctx(idctx,it)%view(1)%mlnkh2b = -2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
 
         write(ctx(idctx,it)%view(2)%name,'(a,a)') 'conventional_robody_',adjustl(strj)
         ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY

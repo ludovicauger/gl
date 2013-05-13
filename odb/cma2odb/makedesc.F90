@@ -10,11 +10,9 @@ USE yomdb
 USE str, only : stransfer
 
 implicit none
-INTERFACE
 #include "getactivedb.h"
 #include "getatdb.h"
 #include "putatdb.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM), intent(in) :: KPOOLNO, KANDAT, KANTIM, KNMXUPD
 INTEGER(KIND=JPIM), intent(in), optional :: KLATLON_RAD

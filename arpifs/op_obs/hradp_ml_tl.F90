@@ -56,6 +56,7 @@ SUBROUTINE HRADP_ML_TL(KDLEN,KLEN,KSET,&
 !     V. Guidard  20110824 : Add O3 preparation for MF
 !     B. Ruston   28Oct2011: Update Tskin sink variable in ODB
 !     J.Hague     02-May-2012: Updated for new_gom
+!     A. Geer     28-Feb-2012 Cloud sink protection moved to radtr
 !     Antje Inness   Jan 2013 : Introduce option to use MACC ozone in RTTOV
 !     ------------------------------------------------------------------
 
@@ -160,7 +161,6 @@ IF(LTOVSCV .AND. LLRAD1C .AND. LCLDSINK) THEN
   DO JOBS = 1,KLEN
     ITOV  = ROBHDR(JOBS,MDB_MAPTOVSCV_AT_INDEX)
       PCTOP5(JOBS)=TOVSCVX5(ITOV,2)
-      PCTOP5(JOBS)=MIN(MAX(PCTOP5(JOBS),51.0_JPRB),1012.0_JPRB)     ! trap cloud top pressure
       PCAMT5(JOBS)=TOVSCVX5(ITOV,3)
       PCTOP(JOBS)=TOVSCVX(ITOV,2)
       PCAMT(JOBS)=TOVSCVX(ITOV,3)

@@ -18,12 +18,10 @@ INTEGER(KIND=JPIM), intent(out)       :: kerror_code
 #include "nam_stdin.nam.h"
 
 ! === END OF INTERFACE BLOCK ===
-INTERFACE
 #include "read_namelist.h"
 #include "check_namelist.h"
 #include "wtfunc.h"
 #include "init_common.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM) :: log_io, nml_in, error_code
 logical LL_file_exist

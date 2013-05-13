@@ -107,8 +107,8 @@ USE init_module
     INTEGER(KIND=JPIM)                                :: r_cldcover
     INTEGER(KIND=JPIM)                                :: r_rad_body
     INTEGER(KIND=JPIM)                                :: r_collocated_imager_info
-    INTEGER(KIND=JPIM)                                :: r_asr_pclear, r_asr_pcloudy, r_asr_pcloudy_low, r_asr_pcloudy_middle, &
-                                                       & r_asr_pcloudy_high
+    INTEGER(KIND=JPIM)                                :: r_asr_pclear, r_asr_pcloudy, r_asr_pcloudy_low
+    INTEGER(KIND=JPIM)                                :: r_asr_pcloudy_middle, r_asr_pcloudy_high
     end type rad_t
 
     type (rad_t)                                      :: idx_rad
@@ -136,7 +136,7 @@ USE init_module
 !   Iasi table
 !   -----------
 
-    INTEGER(KIND=JPIM), parameter                     :: collocated_imager_info_len=10
+    INTEGER(KIND=JPIM), parameter                     :: collocated_imager_info_len=35
 
     character(len=64) , dimension(collocated_imager_info_len)             :: collocated_imager_infoname
     INTEGER(KIND=JPIM), dimension(collocated_imager_info_len)             :: collocated_imager_infoidx
@@ -150,6 +150,20 @@ USE init_module
     INTEGER(KIND=JPIM)                                  :: l_avhrr_warmest_cluster_ir
     INTEGER(KIND=JPIM)                                  :: l_avhrr_largest_cluster_ir
     INTEGER(KIND=JPIM)                                  :: l_avhrr_num_clusters
+    INTEGER(KIND=JPIM)                                  :: l_avhrr_stddev_ir2
+    INTEGER(KIND=JPIM)                                  :: l_avhrr_frac_cl1, l_avhrr_frac_cl2
+    INTEGER(KIND=JPIM)                                  :: l_avhrr_frac_cl3, l_avhrr_frac_cl4
+    INTEGER(KIND=JPIM)                                  :: l_avhrr_frac_cl5, l_avhrr_frac_cl6
+    INTEGER(KIND=JPIM)                                  :: l_avhrr_frac_cl7
+    INTEGER(KIND=JPIM)                                  :: l_avhrr_m_ir1_cl1, l_avhrr_m_ir2_cl1
+    INTEGER(KIND=JPIM)                                  :: l_avhrr_m_ir1_cl2, l_avhrr_m_ir2_cl2
+    INTEGER(KIND=JPIM)                                  :: l_avhrr_m_ir1_cl3, l_avhrr_m_ir2_cl3
+    INTEGER(KIND=JPIM)                                  :: l_avhrr_m_ir1_cl4, l_avhrr_m_ir2_cl4
+    INTEGER(KIND=JPIM)                                  :: l_avhrr_m_ir1_cl5, l_avhrr_m_ir2_cl5
+    INTEGER(KIND=JPIM)                                  :: l_avhrr_m_ir1_cl6, l_avhrr_m_ir2_cl6
+    INTEGER(KIND=JPIM)                                  :: l_avhrr_m_ir1_cl7, l_avhrr_m_ir2_cl7
+    INTEGER(KIND=JPIM)                                  :: l_avhrr_fg_ir1, l_avhrr_fg_ir2
+    INTEGER(KIND=JPIM)                                  :: l_avhrr_cloud_flag
     end type collocated_imager_info_t
 
     type (collocated_imager_info_t)                     :: idx_collocated_imager_info

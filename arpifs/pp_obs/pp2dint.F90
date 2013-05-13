@@ -115,9 +115,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       1.1   INTERPOLATE .
 IF (LHOOK) CALL DR_HOOK('PP2DINT',0,ZHOOK_HANDLE)
 
-
-IF(.TRUE.) THEN
-
 DO JLEVP=KLOLEV,KHILEV
   IF (.NOT.LDBLOW(JLEVP)) THEN
     DO JL=KSTART,KPROF
@@ -139,35 +136,6 @@ DO JLEVP=KLOLEV,KHILEV
     ENDDO
   ENDIF
 ENDDO
-
-
-!!!!!!!  This is the original version, please remove in CY39
-ELSE
-DO JLEVP=KLOLEV,KHILEV
-  IF (.NOT.LDBLOW(JLEVP)) THEN
-    DO JL=KSTART,KPROF
-      IBL=MAX(2,KLEVB(JL,JLEVP,KSLCT))
-      IAB=IBL-1
-      PFLDO(JL,JLEVP)=PFLDI(JL,IAB)+(PFLDI(JL,IBL)-PFLDI(JL,IAB))*&
-       & (PRPRESC(JL,JLEVP)-PRXP(JL,IAB,KSLCT))*PRXPD(JL,IAB,KSLCT)  
-    ENDDO
-  ELSE
-    DO JL=KSTART,KPROF
-      IF (LDBELO(JL,JLEVP)) THEN
-        PFLDO(JL,JLEVP) = PFLDI(JL,KFLEV)
-      ELSE
-        IBL=MAX(2,KLEVB(JL,JLEVP,KSLCT))
-        IAB=IBL-1
-        PFLDO(JL,JLEVP)=PFLDI(JL,IAB)+(PFLDI(JL,IBL)-PFLDI(JL,&
-         & IAB))*&
-         & (PRPRESC(JL,JLEVP)-PRXP(JL,IAB,KSLCT))*PRXPD(JL,IAB,&
-         & KSLCT)  
-      ENDIF
-    ENDDO
-  ENDIF
-ENDDO
-ENDIF
-!!!!!!! Please remove
 
 !     ------------------------------------------------------------------
 

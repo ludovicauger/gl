@@ -84,7 +84,7 @@ TYPE(type_sensors) :: YSENSORS(1:jpmxns)
 INTEGER(KIND=JPIM), PARAMETER :: jpmxnl = 27    ! max number of layers per instrument
 INTEGER(KIND=JPIM), PARAMETER :: jpmxnp = SIZE(NPREDCS_TO3) ! max number of parameters per group
 
-INTEGER(KIND=JPIM), PARAMETER :: jconfig_oper = 13  ! max number of retrievals in operations 
+INTEGER(KIND=JPIM), PARAMETER :: jconfig_oper = 15  ! max number of retrievals in operations 
                                                     ! (i.e. distinct combination sat/sens/varno)
 INTEGER(KIND=JPIM), PARAMETER :: jconfig_macc = 26  ! max number of retrievals in MACC
                                                     ! (i.e. distinct combination sat/sens/varno)
@@ -123,16 +123,18 @@ TYPE(type_config)  :: yconfig(1:jconfig)
 TYPE(type_config)  :: yconfig_oper(1:jconfig_oper)
 TYPE(type_config)  :: yconfig_macc(1:jconfig_macc)
 LOGICAL            :: lbc_to3, lcoldstart_to3
-LOGICAL            :: lbc_toms, lbc_sbuv, lbc_gome, lbc_sciamachy, lbc_gomos, &
-                    & lbc_mipas, lbc_seviri, lbc_omi, lbc_mls, lbc_gome2, lbc_wv_mipas, lbc_g2o3p
-INTEGER(KIND=JPIM) :: nbg_toms, nbg_sbuv, nbg_gome, nbg_sciamachy, nbg_gomos, &
-                    & nbg_mipas, nbg_seviri, nbg_omi, nbg_mls, nbg_gome2, nbg_g2o3p
+LOGICAL     :: lbc_toms, lbc_sbuv, lbc_gome, lbc_sciamachy, lbc_gomos, & 
+                & lbc_mipas, lbc_seviri, lbc_omi, lbc_mls, lbc_gome2, &
+                & lbc_wv_mipas,lbc_g2o3p, lbc_omps, lbc_omps_nadp
+INTEGER(KIND=JPIM) :: nbg_toms, nbg_sbuv, nbg_gome, nbg_sciamachy,  &
+                    & nbg_mipas, nbg_seviri, nbg_omi, nbg_mls,  &
+                    & nbg_gomos,nbg_gome2,nbg_g2o3p, nbg_omps
 LOGICAL            :: lbc_go3_toms, lbc_go3_sbuv, lbc_go3_gome, &
                     & lbc_go3_sciamachy, lbc_go3_gomos, lbc_go3_mipas, &
-                    & lbc_go3_seviri, lbc_go3_omi, lbc_go3_mls, lbc_go3_gome2
+                   & lbc_go3_seviri,lbc_go3_omi,lbc_go3_mls,lbc_go3_gome2
 INTEGER(KIND=JPIM) :: nbg_go3_toms, nbg_go3_sbuv, nbg_go3_gome, &
                     & nbg_go3_sciamachy, nbg_go3_gomos, nbg_go3_mipas, &
-                    & nbg_go3_seviri, nbg_go3_omi, nbg_go3_mls, nbg_go3_gome2
+                 & nbg_go3_seviri, nbg_go3_omi, nbg_go3_mls, nbg_go3_gome2
 LOGICAL            :: lbc_co_mopitt, lbc_co_iasi
 INTEGER(KIND=JPIM) :: nbg_co_mopitt, nbg_co_iasi
 LOGICAL            :: lbc_no2_sciamachy, lbc_no2_omi, lbc_no2_gome2
@@ -159,9 +161,9 @@ INTEGER(KIND=JPIM) :: nbg_ch4_sciamachy, nbg_ch4_tanso, &
 NAMELIST /NAMVARBC_TO3/ yconfig, &
                       & lbc_to3, &
                       & lcoldstart_to3, &
-                      & lbc_toms, lbc_sbuv, lbc_gome, lbc_sciamachy, lbc_gomos,&
+                      & lbc_toms, lbc_sbuv, lbc_gome, lbc_sciamachy, lbc_gomos, lbc_omps, lbc_omps_nadp,&
                       & lbc_mipas, lbc_seviri, lbc_omi, lbc_mls, lbc_gome2, lbc_wv_mipas, lbc_g2o3p, &
-                      & nbg_toms, nbg_sbuv, nbg_gome, nbg_sciamachy, nbg_gomos,&
+                      & nbg_toms, nbg_sbuv, nbg_gome, nbg_sciamachy, nbg_gomos, nbg_omps,&
                       & nbg_mipas, nbg_seviri, nbg_omi, nbg_mls, nbg_gome2, nbg_g2o3p,  &
                       & lconst, lmode, ncstart_to3, &
                       & lbc_go3_toms, lbc_go3_sbuv, lbc_go3_gome, &
@@ -182,10 +184,8 @@ NAMELIST /NAMVARBC_TO3/ yconfig, &
 
 !-----------------------------------------------------------------------
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
@@ -429,6 +429,27 @@ yconfig_oper(13)%press_bottom(1:8) = (/1.5E2_JPRB, 5.0E2_JPRB, 3.16E3_JPRB, 7.9E
    &  1.2E4_JPRB, 1.5E4_JPRB, 3.2E4_JPRB, 1.E5_JPRB/)
 yconfig_oper(13)%dfgdep(1:8) = (/1E-4_JPRB, 1E-4_JPRB, 1E-4_JPRB, 1E-3_JPRB, 5E-3_JPRB,  & 
    & 5E-3_JPRB, 1E-2_JPRB, 1E-2_JPRB/)
+
+yconfig_oper(14)%name    = 'OMPS'
+yconfig_oper(14)%nsensor = 947
+yconfig_oper(14)%nvarno  = 206
+yconfig_oper(14)%nlayers = 1
+yconfig_oper(14)%nprod_type = 1
+yconfig_oper(14)%press_top(1) = 0.0_JPRB
+yconfig_oper(14)%press_bottom(1) = 1E5_JPRB
+yconfig_oper(14)%dfgdep(1) = 1E-2_JPRB
+
+yconfig_oper(15)%name    = 'OMPS'
+yconfig_oper(15)%nsensor = 947
+yconfig_oper(15)%nvarno  = 206
+yconfig_oper(15)%nlayers = 11
+yconfig_oper(15)%nprod_type = 11
+yconfig_oper(15)%press_top(1:11) = (/20.0_JPRB, 50._JPRB, 100.0_JPRB, 200.0_JPRB, 400.0_JPRB, &
+   &  790.0_JPRB, 1580.0_JPRB, 3170.0_JPRB, 6330.0_JPRB, 12700.0_JPRB, 25300.0_JPRB/)
+yconfig_oper(15)%press_top(1:11) = (/50._JPRB, 100.0_JPRB, 200.0_JPRB, 400.0_JPRB, &
+   &  790.0_JPRB, 1580.0_JPRB, 3170.0_JPRB, 6330.0_JPRB, 12700.0_JPRB, 25300.0_JPRB, 101300.0_JPRB/)
+yconfig_oper(15)%dfgdep(1:11) = (/2E-4_JPRB, 2E-4_JPRB, 2E-4_JPRB, 5E-4_JPRB, &
+  &  5E-4_JPRB, 5E-4_JPRB, 1E-3_JPRB, 1E-3_JPRB, 2E-3_JPRB, 2E-3_JPRB,  1E-2_JPRB/)
 
 
 
@@ -765,6 +786,8 @@ lbc_mls       = .true.
 lbc_gome2     = .true.
 lbc_wv_mipas  = .true. 
 lbc_g2o3p     = .true.
+lbc_omps      = .true.
+lbc_omps_nadp = .true.
 
 ! MACC ozone
 lbc_go3_toms      = .true. 
@@ -813,6 +836,7 @@ nbg_omi       = 5000
 nbg_mls       = 5000 
 nbg_gome2     = 5000
 nbg_g2o3p     = 5000
+nbg_omps      = 5000
 ! MACC ozone
 nbg_go3_toms      = 5000 
 nbg_go3_sbuv      = 5000 
@@ -884,6 +908,8 @@ IF (.NOT. (lbc_to3 .AND. lbc_gome2    )) yconfig_oper(10)%nparam = 0
 IF (.NOT. (lbc_to3 .AND. lbc_gome     )) yconfig_oper(11)%nparam = 0    
 IF (.NOT. (lbc_to3 .AND. lbc_wv_mipas )) yconfig_oper(12)%nparam = 0    
 IF (.NOT. (lbc_to3 .AND. lbc_g2o3p    )) yconfig_oper(13)%nparam = 0    
+IF (.NOT. (lbc_to3 .AND. lbc_omps     )) yconfig_oper(14)%nparam = 0    
+IF (.NOT. (lbc_to3 .AND. lbc_omps_nadp)) yconfig_oper(15)%nparam = 0    
 ! MACC ozone
 IF (.NOT. (lbc_to3 .AND. lbc_go3_toms     )) yconfig_macc(1)%nparam = 0    
 IF (.NOT. (lbc_to3 .AND. lbc_go3_sbuv     )) yconfig_macc(2)%nparam = 0     
@@ -933,6 +959,8 @@ yconfig_oper(10)%nbgstdv = nbg_gome2
 yconfig_oper(11)%nbgstdv = nbg_gome  
 yconfig_oper(12)%nbgstdv = nbg_mipas     ! MIPAS WV uses the same value of MIPAS O3
 yconfig_oper(13)%nbgstdv = nbg_g2o3p
+yconfig_oper(14)%nbgstdv = nbg_omps      ! total column ozone
+yconfig_oper(15)%nbgstdv = nbg_omps      ! nadir profiles
 ! MACC ozone
 yconfig_macc(1)%nbgstdv = nbg_go3_toms     
 yconfig_macc(2)%nbgstdv = nbg_go3_sbuv     

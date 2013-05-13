@@ -112,12 +112,8 @@ REAL(KIND=JPRB) :: ZPRENORMS(3,2), ZPSCOR, ZDFLD, ZGFLMIN, ZF1, ZDELP0, ZDELP1, 
 REAL(KIND=JPRB) :: ZDIFF, ZDMRatio, ZRATIO, ZMAXDIF, ZALPHA, ZINVAL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-! -----------------------------------------------------------------------
-
-  INTERFACE
 #include "dist_grid.h"
 #include "gath_grid.h"
-  END INTERFACE
 
 #include "gpnorm1.intfb.h"
 #include "gppwc.intfb.h"

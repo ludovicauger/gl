@@ -28,6 +28,8 @@ REAL(KIND=JPRB)     :: RPLRADI
 REAL(KIND=JPRB)     :: RCORIOI
 ! small planet gravity factor
 REAL(KIND=JPRB)     :: RPLRG
+! small planet DARE factor
+REAL(KIND=JPRB)     :: RPLDARE
 
 ! The following options are implemented 
 ! N3DINI == 2 == analysed initial data from file, (orog == 0., moisture depends

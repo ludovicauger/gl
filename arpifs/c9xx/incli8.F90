@@ -78,9 +78,7 @@ LOGICAL :: LLCOSP, LLIMST, LLOP, LLOZ, LLPOLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "chien.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "geo923.intfb.h"

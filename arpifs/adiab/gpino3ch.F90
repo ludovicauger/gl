@@ -45,13 +45,15 @@ SUBROUTINE GPINO3CH(KSTART,KPROF,KPROMA,KGPLAT,PKOZO)
 ! --------------
 !   Original : ????
 !   K. Yessad (Sep 2008): add missing comments, cleanings.
+!   F. Vana : Cleaner 2D->3D array conversion.
 ! End Modifications
 !------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
 USE YOMDIMV  , ONLY : NFLEVG   
-USE YOMDPHY  , ONLY : NVCLIS, NTOZ2D, NTOZ3D
+USE YOMDPHY  , ONLY : NVCLIS   ,NTOZ2D   ,NTOZ3D
 USE YOMOZO   , ONLY : TOZ2DG   
 
 ! -------------------------------------------------------------------------
@@ -62,11 +64,11 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPLAT(KPROMA)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKOZO(KPROMA,NFLEVG*NVCLIS+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKOZO(KPROMA,NFLEVG,NVCLIS) 
 
 ! -------------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) ::  IGL, JJ, JVAR
+INTEGER(KIND=JPIM) ::  IGL, JJ, JVAR, J1, J2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! -------------------------------------------------------------------------
@@ -84,9 +86,11 @@ IF(NTOZ3D > 0) then
 ENDIF
 
 DO JVAR=1,NTOZ2D*NVCLIS*NFLEVG
+  J1=MOD(JVAR-1,NFLEVG) +1
+  J2=   (JVAR-1)/NFLEVG +1
   DO JJ=KSTART,KPROF
     IGL=KGPLAT(JJ)
-    PKOZO(JJ,JVAR)=TOZ2DG(JVAR,IGL)
+    PKOZO(JJ,J1,J2)=TOZ2DG(JVAR,IGL)
   ENDDO
 ENDDO
 

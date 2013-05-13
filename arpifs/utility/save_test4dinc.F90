@@ -28,7 +28,7 @@ USE YOMDYN  , ONLY: TSTEP
 USE YOM_YGFL, ONLY: YGFLC, YGFL
 USE YOMCVA  , ONLY: CVA_DATA
 USE YOMGRIB , ONLY: NGRBVO, NGRBD, NGRBU, NGRBV, NGRBT, NGRBLNSP, NGRBSP
-USE TESTVAR_MIX , ONLY: lstep_testinc, interp_test, ygrb_testinc, ltestsppa
+USE TESTVAR_MIX , ONLY: lstep_testinc, interp_test, ngrb_testinc, ltestsppa
 USE YOMGMV  , ONLY: GMV, GMVS, YT0
 USE YOMGMV5 , ONLY: GMV5S, YT5
 USE YOMGFL  , ONLY: GFL
@@ -163,7 +163,7 @@ IF (lstep_testinc(kstep)) THEN
 
   CALL PRTIME('SAVE_TEST4DINC')
   write(nulout,*)'SAVE_TEST4DINC: writing to file ',clfile
-  CALL WRITE_GRID_GRIB(clfile,YLGRID,ygrb_testinc,interp_test, &
+  CALL WRITE_GRID_GRIB(clfile,YLGRID,ngrb_testinc,interp_test, &
                      & PGPSP=ZLNSPREF)
   CALL DEALLOCATE_GRID(YLGRID)
 

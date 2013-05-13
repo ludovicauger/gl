@@ -54,6 +54,8 @@ use f90_unix_proc, only: exit
 
       implicit none
 
+integer, parameter                :: nmax_stype=20
+
 character(len=256)                :: inputfile
 character(len=256)                :: outputfile
 character(len=256)                :: commfile
@@ -61,7 +63,8 @@ character(len=256)                :: outfile_prefix
 character(len=256), dimension(20) :: carg
 character(len=20)                 :: cdigit
 
-INTEGER(KIND=JPIM)                           :: n
+
+INTEGER(KIND=JPIM)                           :: n, jj
 INTEGER(KIND=JPIM)                           :: narg
 #ifndef NAG
 INTEGER(KIND=JPIM)                           :: iargc
@@ -76,15 +79,21 @@ INTEGER(KIND=JPIM)                           :: pool_number
 INTEGER(KIND=JPIM)                           :: pool_numsubsets
 INTEGER(KIND=JPIM)                           :: number_of_pools
 INTEGER(KIND=JPIM)                           :: new_numsubsets, total_numsubsets
-
+INTEGER, DIMENSION(nmax_stype)               :: subtypes_list
 REAL(KIND=JPRB)                              :: perpool_numsubsets
-character(len=1)                    :: write_mode
+character(len=1)                             :: write_mode
 
 INTEGER(KIND=JPIM)                           :: nummsgs, kbufl1
 INTEGER(KIND=JPIM), allocatable              :: isubsets(:)
 INTEGER(KIND=JPIM), allocatable              :: isubsets_perpool(:)
-logical, allocatable                :: LLopened(:)
+logical, allocatable                         :: LLopened(:)
+INTEGER(KIND=JPIM)                           :: number_of_subtypes
+character(len=256)                           :: namelist_file
+integer(kind=JPIM)                           :: operation
+logical                                      :: in_list
 
+
+NAMELIST/INC/ operation, number_of_subtypes,subtypes_list
 !---------------------------------------------------------------------------
 
     call bufr_alloc
@@ -95,18 +104,23 @@ logical, allocatable                :: LLopened(:)
     outfile_prefix=' '
     iret=0
     write_mode='w'
-
+    namelist_file=' '
+    number_of_subtypes=0
+    subtypes_list=-999
+    operation=0
     narg=min(iargc(),size(carg))
 
     if(narg < 2) then
        print*,'Usage -- split_bufr_data -i inputfile -p number_of_pools '
        print*,'                         [-c commfile]'
        print*,'                         [-a -o outfile_prefix]'
+       print*,'                         [-l subtypes_list]'
        print*,'      inputfile       -- input file name'
        print*,'      number_of_pools -- number of files to be created i.e. one per pool'
        print*,'      commfile        -- communic. file to pass no. of subsets between sweeps'
        print*,'      outfile_prefix  -- prefix for output file (default=inputfile)'
        print*,'      -a              -- open output file in append mode'
+       print*,'      subtypes_list    -- namelist of subtypes to exclude or include'
        call estop('Invalid input args')
     end if
 
@@ -125,6 +139,8 @@ logical, allocatable                :: LLopened(:)
          outfile_prefix=carg(j+1)
       elseif (carg(j) == '-p' .and. j<narg) then
          read(carg(j+1),*) number_of_pools
+      elseif (carg(j) == '-l' .and. j<narg) then
+         namelist_file=carg(j+1)
       elseif (carg(j) == '-a') then
          write_mode='a'
       else
@@ -132,11 +148,24 @@ logical, allocatable                :: LLopened(:)
       end if
     end do
 
+    if (namelist_file /= ' ') then
+      open(47,file=trim(namelist_file),iostat=ios,status='OLD')
+      if(ios /= 0) then
+        print*,'open error ',ios,' on namelist file ',trim(namelist_file)
+        call estop('Invalid namelist file')
+      end if
+      READ (47,NML=INC)
+      WRITE(*,NML=INC)
+      close(47)
+    end if
+
     if (number_of_pools < 1) call estop('number_of_pools < 1')
     allocate(LLopened(number_of_pools))
     LLopened(:) = .FALSE.
 
     if (outfile_prefix == ' ') outfile_prefix = inputfile
+
+    
 
 !   Open communication file
 
@@ -175,15 +204,41 @@ logical, allocatable                :: LLopened(:)
       if(iret == -1) exit
       if(iret == -2) call estop('File handling problem')
       kbufl1=kbufl/4+1
+      ksec1(7)=0
       call bus012(kbufl1,kbuff,ksup,ksec0,ksec1,ksec2,iret)
       if(iret /= 0) call estop('bus012 error')
-      n = n + 1
-      if(n > nummsgs) call estop('n > nummsgs')
-      isubsets(n) = ksup(6)
+      if (operation == 2) then
+! check if subtype is in the list of subtypes to include
+        do jj=1,  nmax_stype
+          if (subtypes_list(jj) == ksec1(7)) then
+            n = n + 1
+            if(n > nummsgs) call estop('n > nummsgs')
+            isubsets(n) = ksup(6)
+            exit
+          endif
+        enddo
+      else if (operation == 1) then
+! check if subtype is excluded
+        in_list=.true.
+        do jj=1,  nmax_stype
+          if (subtypes_list(jj) == ksec1(7)) then
+            in_list=.false.
+          endif
+        enddo
+        if (in_list) then
+          n = n + 1
+          if(n > nummsgs) call estop('n > nummsgs')
+          isubsets(n) = ksup(6)
+        endif
+      else
+        n = n + 1
+        if(n > nummsgs) call estop('n > nummsgs')
+        isubsets(n) = ksup(6)
+      endif
     end do
 
-    if(n /= nummsgs) call estop('n /= nummsgs')
-
+!*AF    if(n /= nummsgs) call estop('n /= nummsgs')
+    n = nummsgs
     new_numsubsets = sum(isubsets(:))
     total_numsubsets = sum(isubsets_perpool(:)) + new_numsubsets
     perpool_numsubsets = dble(total_numsubsets)/dble(number_of_pools)
@@ -206,18 +261,44 @@ logical, allocatable                :: LLopened(:)
       if(iret == -1) exit
       if(iret == -2) call estop('File handling problem')
       if(iret == -3) call estop('The size of kbuff is not sufficient for a product')
-
-      call pbwrite(iunitout,kbuff,kbufl,iret)
-      if(iret >= 0) then
-         iret=0
+!***********************
+      kbufl1=kbufl/4+1
+      ksec1(7)=0
+      call bus012(kbufl1,kbuff,ksup,ksec0,ksec1,ksec2,iret)
+      if(iret /= 0) call estop('bus012 error')
+      if (operation == 2) then
+        in_list=.false.
+! check if subtype is in the list of subtypes to include
+        do jj=1,  nmax_stype
+          if (subtypes_list(jj) == ksec1(7)) then
+            in_list=.true.
+            exit
+          endif
+        enddo
+      else if (operation == 1) then
+! check if subtype is excluded
+        in_list=.true.
+        do jj=1,  nmax_stype
+          if (subtypes_list(jj) == ksec1(7)) then
+            in_list=.false. ! exclude subtype
+          endif
+        enddo
       else
-         print*,'pbwrite error :',iret
-         call exit(2)
-      end if
+        in_list=.true.
+      endif
+!*************
+      if (in_list) then
+        call pbwrite(iunitout,kbuff,kbufl,iret)
+        if(iret >= 0) then
+           iret=0
+        else
+           print*,'pbwrite error :',iret
+           call exit(2)
+        end if
 
-      n = n + 1
-      pool_numsubsets = pool_numsubsets + isubsets(n)
-
+        n = n + 1
+        pool_numsubsets = pool_numsubsets + isubsets(n)
+      endif
       iret=0
       if (pool_numsubsets > perpool_numsubsets) then
          isubsets_perpool(pool_number)=pool_numsubsets

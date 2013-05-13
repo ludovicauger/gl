@@ -6,7 +6,7 @@ Subroutine rttov_read_scattcoeffs  (&
       & coef_scatt,    &! inout
       & file_id       ) ! in  
 
-  !
+  ! Copyright:
   !    This software was developed within the context of
   !    the EUMETSAT Satellite Application Facility on
   !    Numerical Weather Prediction (NWP SAF), under the
@@ -41,20 +41,22 @@ Subroutine rttov_read_scattcoeffs  (&
   Use rttov_types, Only : &
        & rttov_coef, &
        & rttov_scatt_coef 
-  Use yomhook   ,Only : lhook, dr_hook
 
+  Use parkind1, Only : jpim
+!INTF_OFF
   Use rttov_const, Only :   &
        & rttov_magic_string  ,     rttov_magic_number  ,&
        & inst_name           ,&
        & platform_name       ,&
-       & errorstatus_info    ,&
        & errorstatus_success ,&
        & errorstatus_fatal   ,&
        & lensection  
 
-  Use parkind1, Only : jpim     ,jprb
-  Implicit None
+  Use parkind1, Only : jprb, jplm
 
+  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+!INTF_ON
+  Implicit None
 
   ! subroutine arguments
   ! scalar arguments with intent(in):
@@ -71,18 +73,19 @@ Subroutine rttov_read_scattcoeffs  (&
 
 !INTF_END
 
+#include "rttov_errorreport.intfb.h"
 #include "rttov_findnextsection.intfb.h"
 #include "rttov_skipcommentline.intfb.h"
 #include "rttov_opencoeff.intfb.h"
  
 ! local variables
   Integer(Kind=jpim)    :: file_lu, io_status, inst, platform, i, j, k
-  Logical               :: existence
-  Logical               :: file_toclose
-  Logical               :: file_open
-  Logical               :: file_binary
+  Logical(Kind=jplm)    :: existence
+  Logical(Kind=jplm)    :: file_toclose
+  Logical(Kind=jplm)    :: file_open
+  Logical(Kind=jplm)    :: file_binary
   Character (len=20)    :: file_form
-  Character (len=32)    :: NameOfRoutine = 'rttov_readscattcoeffs' ! name for error message
+  Character (len=32)    :: NameOfRoutine = 'rttov_read_scattcoeffs' ! name for error message
   Character (len=16)    :: bin_check_string
   Real(Kind=jprb)       :: bin_check_number
   Real(Kind=jprb)       :: bin_check_value
@@ -96,7 +99,7 @@ Subroutine rttov_read_scattcoeffs  (&
 
   TRY
 
-  If (lhook) Call dr_hook('RTTOV_READSCATTCOEFFS',0_jpim,zhook_handle)
+  If (lhook) Call dr_hook('RTTOV_READ_SCATTCOEFFS',0_jpim,zhook_handle)
 
   err = errorstatus_success
 
@@ -135,7 +138,7 @@ Subroutine rttov_read_scattcoeffs  (&
       Call rttov_opencoeff (err, coeffname, file_lu)
     Endif
 
-    THROWM(err /= errorstatus_success, 'RTTOV_READSCATTCOEFFS: Error Opening File '//coeffname)
+    THROWM(err /= errorstatus_success, 'RTTOV_READ_SCATTCOEFFS: Error Opening File '//coeffname)
   Endif
 
   ! Find out if the file is ascii or binary
@@ -319,7 +322,7 @@ Subroutine rttov_read_scattcoeffs  (&
   coef_scatt%offset_water = - coef_scatt%offset_water
   coef_scatt%from_scale_water = 10**( 1._JPRB / coef_scatt%scale_water )
         
-  If (lhook) Call dr_hook('RTTOV_READSCATTCOEFFS',1_jpim,zhook_handle)
+  If (lhook) Call dr_hook('RTTOV_READ_SCATTCOEFFS',1_jpim,zhook_handle)
   CATCH
-  If (lhook) Call dr_hook('RTTOV_READSCATTCOEFFS',1_jpim,zhook_handle)
+  If (lhook) Call dr_hook('RTTOV_READ_SCATTCOEFFS',1_jpim,zhook_handle)
 End Subroutine rttov_read_scattcoeffs

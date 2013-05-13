@@ -115,9 +115,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sujfh.intfb.h"
 #include "su_surf_flds.intfb.h"
 
-INTERFACE
 #include "sucst_ifsaux.h"
-END INTERFACE
 
 !     ------------------------------------------------------------------
 

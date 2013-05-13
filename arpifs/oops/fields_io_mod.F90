@@ -130,9 +130,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "spnorm.intfb.h"
 #include "gpnorm_gmv.intfb.h"
 
-INTERFACE
 #include "dir_trans.h"
-END INTERFACE
 
 IF (LHOOK) CALL DR_HOOK('FIELDS_IO_MOD:WRITE_FILE',0,ZHOOK_HANDLE)
 

@@ -64,10 +64,8 @@ INTEGER(KIND=JPIM) :: JKGLO, ICEND, IBL, JLEV, INM, JMLOC, IM, JIR, JN, &
  & IOFF_VOR, IOFF_DIV, IOFF_U, IOFF_V, IOFF_EW_U, IOFF_EW_V  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "inv_trans.h"
 #include "dir_trans.h"
-END INTERFACE
 
 !     ------------------------------------------------------------------
 

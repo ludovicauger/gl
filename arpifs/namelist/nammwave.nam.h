@@ -3,7 +3,7 @@ NAMELIST/NAMMWAVE/ &
 & rlimit_lat  , &
 & rlimit_obs_err, &
 & rsplit_obs_err, &
-& rscale_snow, &
+& nica_number, &
 & ldmwave_test, &     
 & ldmwave_sens, &
 & ldmwave_land

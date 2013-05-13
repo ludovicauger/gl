@@ -6,9 +6,7 @@ USE odb_module
 implicit none
 INTEGER(KIND=JPIM) :: getpoolsdb
 INTEGER(KIND=JPIM) :: ihandle
-INTERFACE
 #include "getactivedb.h"
-END INTERFACE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GETPOOLSDB',0,ZHOOK_HANDLE)
 ihandle = getactivedb()

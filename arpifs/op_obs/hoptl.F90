@@ -470,11 +470,9 @@ TYPE(randomNumberStream) :: YL_RANDOM_STREAM
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "acos_ak_tl.intfb.h"

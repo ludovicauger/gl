@@ -27,11 +27,9 @@ REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 REAL(KIND=JPRB)    :: ZINFO(0)
 INTEGER(KIND=JPIM) :: IOBS, IRET, INFO(0)
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
-END INTERFACE
 
 #include "openmp_obs.h"
 

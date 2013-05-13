@@ -1,19 +1,16 @@
 SUBROUTINE MOD_INI(KUDATE,KUSSSS,KSTEP,KUCONF,KUSTOP,&
  & KSTEPINI,PTSTEP,KULOUT)  
 
-!**** *TGBSEC1*   - Routine to translate grib section 1 into date for Arpege/Ifs
+!**** *MOD_INI*
 
 !     Purpose.
 !     --------
 !           Initialize date of model
 !**   Interface.
 !     ----------
-!        *CALL* *TGBSEC1
 
 !        Explicit arguments :
 !        --------------------
-!          KSEC1 : grib section 1  
-!          KLEN1 : dimension of KSEC1
 !          KUDATE: date in model           
 !          KUSSSS: time in model           
 !          KUCONF: configuration            
@@ -93,12 +90,7 @@ IF (LHOOK) CALL DR_HOOK('MOD_INI',0,ZHOOK_HANDLE)
 ZEPS=1.E-10_JPRB
 ISHOUR=3600
 
-!*        2. Translate date and time 
-
-!KUDATE=(KSEC1(21)-1)*10**6+KSEC1(10)*10**4+KSEC1(11)*10**2+KSEC1(12)
-!KUSSSS=ISHOUR*KSEC1(13)
-
-!*        3. Update the current date and time with forecast time
+!*        2. Update the current date and time with forecast time
 
 IF(KUCONF == 2.OR. (KUCONF/100) == 1) THEN
   IYYYY=NCCAA(KUDATE)

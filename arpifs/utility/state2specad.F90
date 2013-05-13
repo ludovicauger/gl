@@ -31,9 +31,7 @@ INTEGER(KIND=JPIM) :: JF, JGFL
 !INTEGER(KIND=JPIM) :: igrd
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "dir_transad.h"
-END INTERFACE
 #include "abor1.intfb.h"
 
 !-----------------------------------------------------------------------

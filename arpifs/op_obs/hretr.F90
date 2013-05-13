@@ -48,12 +48,11 @@ SUBROUTINE HRETR(KDLEN,KDBDY,KSET,KHORIZ,YDGOM)
 !        RAD1COBE- Observation errors for RAD-1C
 !        RAD1CEMIS-Emissivity for RAD-1C
 !        AMV_REASSIGN- Height reassignment for AMV/SATOBs
-!        CLOUD_DETECT - Cloud detection for AIRS and IASI
-
+!        CLOUD_DETECT - Cloud detection for AIRS and IASI and CRIS
+!        IMAGER_CLOUD_DETECT - Assistance to the cloud detection
 !**   AUTHOR
 !     ------
 !     Erik Andersson  99/04/01 : Original
-
 !**   MODIFICATIONS
 !     -------------
 !     N. Bormann      01/09/21 : AMV/SATOB height reassignment, preparations
@@ -129,6 +128,11 @@ SUBROUTINE HRETR(KDLEN,KDBDY,KSET,KHORIZ,YDGOM)
 !     A. Geer       26-Mar-2012 GOM rewrite
 !     N. Bormann    08-Jun-2012 Screening parameters for MW sounders
 !     A. Geer       18-Jul-2012 Re-enable mulipoint ("2D") GOMs
+!     R. Eresmaa    13-Feb-2013 Imager-assisted cloud detection for IASI
+!     N. Bormann    01-Feb-2013 Move clear-sky QC to hop
+!     E. Di Tomaso  08-Feb-2013 Dynamic emissivity option for seaice,
+!                               dummy emis. as backup over land/coast/seaice,
+!                               use thresholds to discriminate land/sea/seaice
 !     C. Payan      27-Apr-2011 Fix the channels for AMSUB/MHS emissivity on sea-ice, base cy37_t1.03 + cleaning LLQCATLAS
 !     V. Guidard    24-Aug-2011 Modify call to HRADP_ML and handle CO2-slicing when LRTTOV_INTERPOL=T
 !     P. Marguinaud 07-Nov-2012 Fix array bounds
@@ -164,9 +168,10 @@ USE YOMCOCTP , ONLY : NAIREP   ,NTEMP    ,NPILOT   ,NSSMI    ,NGTHRB   ,&
 USE YOMLUN   , ONLY : NULERR
 USE YOMANCS  , ONLY : RMDI     ,RDEGREES ,RADIANS
 USE YOMSATS  , ONLY : RADPRE, SATGRP_TABLE, SATOBGRP_TABLE, MSENSOR_HIRS, MSENSOR_MSG, &
- & MSENSOR_MSG_HR, MSENSOR_IRAS, MSENSOR_AMSUA, MSENSOR_ATMS, MSENSOR_SSMI, MSENSOR_SSMIS, &
+ & MSENSOR_MSG_HR, MSENSOR_IRAS, MSENSOR_AMSUA, MSENSOR_SSMI, MSENSOR_SSMIS, &
  & MSENSOR_AMSRE, MSENSOR_TMI, MSENSOR_AIRS, MSENSOR_IASI, MSENSOR_CRIS, NSENSOR_MERIS, &
- & MSENSOR_AMSUB, MSENSOR_MHS, MXSENSOR, MSERIES_EOS
+ & MSENSOR_AMSUB, MSENSOR_MHS, MXSENSOR, MSERIES_EOS, &
+ & MSENSOR_AVHRR, MSENSOR_CHANCOUNT, MSENSOR_ATMS
 USE SATS_MIX , ONLY : LRTTOV_INTERPOL, NLSAT, LRTCALC_HRETR, &
  & LCO2_DIAG_IASI, LCO2_DIAG_AIRS, LCLD_RTCALC_SCREEN
 USE YOMLIMB , ONLY : Y_LIMBGRP_TABLE
@@ -179,7 +184,8 @@ USE YOMNMEV  , ONLY : ND1EVENT ,NR1EVENT
 USE YOMDB
 USE TYPE_GEMS_PROFILES, ONLY : TYPE_GEMSPROF, NGEMS
 USE YOMEMIS , ONLY : LATLAS_EMIS, LDYN_EMIS, LDYN_TSKIN, &
- & MEMIS_CHAN, MTSKIN_CHAN, LDYN_ICE, LCHECK_DYNEMIS
+ & MEMIS_CHAN, MEMIS_CHAN_ICE, MTSKIN_CHAN, LDYN_ICE, LCHECK_DYNEMIS, &
+ & RLSTH_EMIS, RLSTH_ATLAS, RISTH, RTSTH_ICE
 USE INTDYN_MOD,ONLY : YYTXYB
 
 !     ------------------------------------------------------------------
@@ -324,8 +330,18 @@ INTEGER (KIND=JPIM), ALLOCATABLE :: IC2I(:,:)
 REAL(KIND=JPRB)  :: ZEMIS_NEW, ZSKIN_NEW(1), ZEMIS_NEW2, ZDIFF_AMB
 
 
-! For AIRS and IASI cloud detection
+! For cloud detection of advanced infrared sounders
 INTEGER(KIND=JPIM) :: IMINLEV(1), IMAXLEV(1)
+INTEGER(KIND=JPIM) :: ISENSOR_IMAGER, ICOUNT_IMAGER(KDLEN)
+INTEGER(KIND=JPIM) :: I_IMAGER_CHANS, I_IMAGER_CLUSTERS
+INTEGER(KIND=JPIM), ALLOCATABLE :: IMAGER_CLOUD_FLAG(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZVPOBS_IMAGER(:,:), ZEM5_IMAGER(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZTBCLR_IMAGER(:,:), ZTBTOT_IMAGER(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZTAU_IMAGER(:,:,:), ZRADCLDLEV_IMAGER(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: Z_IMAGER_CL_FRACTION(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: Z_IMAGER_CL_MEAN(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: Z_IMAGER_OV_STDDEV(:,:)
+
 
 ! For radiances
 REAL(KIND=JPRB), ALLOCATABLE :: ZOBS(:,:)
@@ -342,7 +358,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZTAU(:,:,:), ZRADCLDLEV(:,:,:)
 
 INTEGER(KIND=JPIM) :: ILEN,IOBSTYPE,ICDTYP,ICDTYP_TOVS,ICDTYP_LIMB,IGRP,IMXBDY,&
  & ISELE,IVNM,IVNM2,IBODY,&
- & ISERIES,ISATID,ICOEF,&
+ & ISERIES,ISATID,ICOEF,ICOEF_COLLOC,&
  & IDFS,ISENSOR,INFO(1),IRET,ISUR_M,ICHAN,ICHANSURF,&
  & IMXCOUNT,ITSLOT,ISENSOR_GETDB,IDF,JPROF
 CHARACTER (LEN = 6) ::  CLGET(2),CLPUT(2)
@@ -375,11 +391,9 @@ REAL(KIND=JPRB), PARAMETER :: ZHSAT_AQUA=705000.0_JPRB  ! Nominal satellite alti
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "amv_get_preds.intfb.h"
@@ -394,7 +408,6 @@ END INTERFACE
 #include "hradp.intfb.h"
 #include "hradp_ml.intfb.h"
 #include "gpsro_oberror.intfb.h"
-#include "mw_screen_cloud_and_rain.intfb.h"
 #include "ppobsa.intfb.h"
 #include "ppobsaz.intfb.h"
 #include "preint.intfb.h"
@@ -420,6 +433,7 @@ END INTERFACE
 #include "inv_refl1dstat.intfb.h"
 #include "reflsim_2dop.intfb.h"
 !#include "reflsim.intfb.h"
+#include "imager_cloud_detect.intfb.h"
 
 #include "openmp_obs.h"
 
@@ -453,6 +467,7 @@ ISENSOR_GETDB = -1
 IF(IOBSTYPE == NSATEM) THEN
   ICDTYP_TOVS      = SATGRP_TABLE(IGRP)%codetype
   ICOEF            = SATGRP_TABLE(IGRP)%rtcoef_pos
+  ICOEF_COLLOC     = SATGRP_TABLE(IGRP)%rtcoef_pos_colloc
   ISERIES          = SATGRP_TABLE(IGRP)%rtseries
   ISATID           = SATGRP_TABLE(IGRP)%rtid
   ISENSOR          = SATGRP_TABLE(IGRP)%sensor
@@ -540,7 +555,7 @@ IF (KHORIZ > 1) THEN
    & ZXYB5_2D,&
    & YDGOM)
 
-  DO JOBS = 1, ILEN
+  DO JOBS=1,ILEN
     ROBHDR(JOBS,MDB_OROGRAPHY) = ZOROG5_2D(JOBS,1)/RG
   ENDDO
   ZOROG5(:) = ZOROG5_2D(:,1)
@@ -615,7 +630,7 @@ DO JOBS = 1,ILEN
 
   ZOBALT=ROBHDR(JOBS,MDBALT)
   IF(ZOBALT == RMDI .AND. (IOBSTYPE == NTEMP .OR. IOBSTYPE == NPILOT)) THEN
-    ROBHDR(JOBS,MDBALT) = ZOROG5(JOBS)/RG
+!*AF 30/10/12 do not put it back to ODB (forbidden to change original data...)    ROBHDR(JOBS,MDBALT) = ZOROG5(JOBS)/RG
     ZOROGOB(JOBS) = ZOROG5(JOBS)
     ZORDIF(JOBS)  = 0.0_JPRB
   ELSEIF(ZOBALT == RMDI .OR. ABS(ZOBALT) >  10000._JPRB) THEN
@@ -722,7 +737,7 @@ ENDIF
 
 !*          2.2   Go from height to pressure coordinates for AEROSOL LIDAR BACKSCATTERING DATA
 !                                   under IVNM == NVNUMB(101) (varno@body=222)
-IF(LLREO3) THEN
+IF(LLREO3 .AND. IVNM == NVNUMB(101)) THEN
 !!*          2.2.1   Loop over the set and extract the height of observation
 !
   ICOUNT(1:ILEN) = 0
@@ -1098,7 +1113,7 @@ IF(LLRAD1C) THEN
   ENDIF
 
 
-!*          5.4.3 Estimate (and load into obs. array) surface emissivity values
+!*          5.4.4 Estimate (and load into obs. array) surface emissivity values
 
   OBS_LOOP_1C_B: DO JOBS= 1, ILEN
     ZU10IN = ZUF5(JOBS,NFLEVG)              ! 10m u-component
@@ -1118,26 +1133,12 @@ IF(LLRAD1C) THEN
        & .FALSE.,ISUR_M,ZBATS_VEG)
     ENDIF
 
-!*          5.4.4 Load into obs. array other variables for feedback
+!*          5.4.5 Load into obs. array other variables for feedback
     SATPRED(JOBS,MDB_SKINTEMP_AT_RADIANCE(1)) = ZTS5(JOBS)
     SATPRED(JOBS,MDB_SURFACE_CLASS) = ISUR_M 
     SATPRED(JOBS,MDB_T2M) = ZT2M_TOVS5(JOBS)
 
-!*          6.4.2 REJECT FOR RAIN FLAG  AMSU CHAN 4 ,5
-
-    IF (ISUR_M >= 11 .AND. ISUR_M <= 12 .AND. ISENSOR == MSENSOR_AMSUA) THEN  !reject coast, rain
-
-      DO JBODY = MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
-        IF(ROBODY(JBODY,MDBVNM) /= NVNUMB(50)) CYCLE
-        ICHAN=NINT(ROBODY(JBODY,MDBPPP))
-        IF(ICHAN >  4 .AND. ICHAN < 7 )  THEN
-          ROBODY(JBODY,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(JBODY,MDBDSTA))
-          ROBODY(JBODY,MDBDEV1) = ZCHEV1( ROBODY(JBODY,MDBDEV1),ND1EVENT%DATUM_REDUNDANT)
-        ENDIF
-      ENDDO
-    ENDIF
-
-!*          6.4.2 REJECT BAD AQUA OBSERVATIONS: IF BAD ZENITH ANGLE REJECT ALL AMSUA CHANNELS
+!*          5.4.6 REJECT BAD AQUA OBSERVATIONS: IF BAD ZENITH ANGLE REJECT ALL AMSUA CHANNELS
 
     IF((ISENSOR == MSENSOR_AMSUA) .AND. (ISERIES==MSERIES_EOS)) THEN
 
@@ -1157,14 +1158,7 @@ IF(LLRAD1C) THEN
       ENDIF
     ENDIF
 
-    IF(     ISENSOR == MSENSOR_AMSUA &
-     & .OR. ISENSOR == MSENSOR_AMSUB .OR. ISENSOR == MSENSOR_MHS &
-     & .OR. ISENSOR == MSENSOR_ATMS ) THEN
-      CALL MW_SCREEN_CLOUD_AND_RAIN(JOBS,ISENSOR,ZZEANG(JOBS), &
-       & ZLS5(JOBS),ZCI5(JOBS))
-    ENDIF
-
-!*          5.4.3 REJECT FOR CLOUDS/RAIN AND LAND/SEAICE SSMI,AMSRE,TMI
+!*          5.4.7 REJECT FOR CLOUDS/RAIN AND LAND/SEAICE SSMI,AMSRE,TMI
 
     IF((ISUR_M >= 10 .AND. ISUR_M <= 12) &
      &   .AND. (     ISENSOR == MSENSOR_SSMI  &
@@ -1177,11 +1171,11 @@ IF(LLRAD1C) THEN
         ROBODY(JBODY,MDBDEV1) = ZCHEV1( ROBODY(JBODY,MDBDEV1),ND1EVENT%DATUM_REDUNDANT)
       ENDDO
     ENDIF
-!*          5.4.4 REJECT FOR CLOUDS/RAIN AND LAND/SEAICE SSMIS
+!*          5.4.8 REJECT FOR CLOUDS/RAIN AND LAND/SEAICE SSMIS
 
-    IF( LECMWF .AND. &
-      & (ISUR_M >= 10 .AND. ISUR_M <= 13) .AND. ISENSOR == MSENSOR_SSMIS ) THEN
-    
+    IF(LECMWF .AND. &
+      &  (ISUR_M >= 10 .AND. ISUR_M <= 13) .AND. ISENSOR == MSENSOR_SSMIS ) THEN
+
       DO JBODY = MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
         IF(ROBODY(JBODY,MDBVNM) /= NVNUMB(50)) CYCLE
         ICHAN=NINT(ROBODY(JBODY,MDBPPP))
@@ -1192,7 +1186,6 @@ IF(LLRAD1C) THEN
         ENDIF
       ENDDO
     ENDIF
-
     ! MF change : we need to enable SSMIS over sea-ice.
     IF( .NOT. LECMWF .AND. &
       & (ISUR_M == 10 .OR. ISUR_M == 11 .OR. ISUR_M == 13) .AND. ISENSOR == MSENSOR_SSMIS ) THEN
@@ -1207,7 +1200,7 @@ IF(LLRAD1C) THEN
         ENDIF
       ENDDO
     ENDIF
-!*          5.4.7 REJECT SEVIRI DATA CONSIDERING CLOUD PRODUCTS FROM CMS
+!*          5.4.9 REJECT SEVIRI DATA CONSIDERING CLOUD PRODUCTS FROM CMS
 
     IF( ISENSOR == MSENSOR_MSG_HR ) THEN
 
@@ -1232,7 +1225,7 @@ IF(LLRAD1C) THEN
       ENDDO
     ENDIF
 
-!*          5.4.8 REJECT SEVIRI CSR DATA CONSIDERING PERCENTAGE OF CLEAR AIR
+!*          5.4.10 REJECT SEVIRI CSR DATA CONSIDERING PERCENTAGE OF CLEAR AIR
 
     IF( LMFSCREEN .AND. (ISENSOR == MSENSOR_MSG) ) THEN
 
@@ -1290,7 +1283,7 @@ IF(LLRAD1C) THEN
           ENDIF
           !emissivity atlas is passed for Tskin retrievals to RADTR()
           !through ZEM5. It was filled in RAD1CEMIS() subroutine.
-          IF (ZLS5(JOBS) >= 0.01_JPRB) THEN
+          IF (ZLS5(JOBS) >= RLSTH_EMIS) THEN
             !over land and land-sea mixture, initialize ZEM5 with
             !"dummy" emissivity. It will substitute missing atlas cases
             !for Tskin retrievals, but will be later replaced with
@@ -1308,7 +1301,7 @@ IF(LLRAD1C) THEN
             !over sea, set to "old" emissivity (i.e 2.0)
             ZEM5(JOBS,ICOUNT(JOBS))=SATBODY(IBODY,MDB_EMIS_RTIN)
           ENDIF
-          IF( ZLS5(JOBS) > 0.8_JPRB) THEN
+          IF( ZLS5(JOBS) > RLSTH_ATLAS ) THEN
             ZATLAS_EMIS = SATBODY(IBODY,MDB_EMIS_ATLAS)
             IF (ZATLAS_EMIS>0.1_JPRB .AND. ZATLAS_EMIS<=1.0_JPRB) THEN
               !use sensible atlas values for Tskin retrievals,
@@ -1365,38 +1358,39 @@ IF(LLRAD1C) THEN
     ENDIF
 
 !*          7.2.8 Estimation of Jacobian peak level
+
     IF (LECMWF) THEN
-      IF(                              & 
-       &  ISENSOR == MSENSOR_AIRS  .OR. & 
-       &  ISENSOR == MSENSOR_IASI  .OR. & 
-       &  ISENSOR == MSENSOR_AMSUA .OR. & 
-       &  ISENSOR == MSENSOR_AMSUB .OR. & 
-       &  ISENSOR == MSENSOR_HIRS  .OR. & 
-       &  ISENSOR == MSENSOR_MHS        & 
-       &                                 ) THEN
-        DO JOBS = 1,ILEN
-          CALL JACOBIAN_PEAK(ISENSOR, IMXBDY,&
-           & NINT(ZVPOBS(JOBS,:)),NFLEVG,                        &
-           & ZTAU(JOBS,:,1:NFLEVG),    &
-           & ZPRESF5(JOBS,:), ZPEAKP(JOBS,:,:), IPEAKL(JOBS,:,:) )
+    IF(                              & 
+     &  ISENSOR == MSENSOR_AIRS  .OR. & 
+     &  ISENSOR == MSENSOR_IASI  .OR. & 
+     &  ISENSOR == MSENSOR_AMSUA .OR. & 
+     &  ISENSOR == MSENSOR_AMSUB .OR. & 
+     &  ISENSOR == MSENSOR_HIRS  .OR. & 
+     &  ISENSOR == MSENSOR_MHS        & 
+     &                                 ) THEN
+      DO JOBS = 1,ILEN
+        CALL JACOBIAN_PEAK(ISENSOR, IMXBDY,&
+         & NINT(ZVPOBS(JOBS,:)),NFLEVG,                        &
+         & ZTAU(JOBS,:,1:NFLEVG),    &
+         & ZPRESF5(JOBS,:), ZPEAKP(JOBS,:,:), IPEAKL(JOBS,:,:) )
 
-        ENDDO
-        ICOUNT(1:ILEN) = 0
-        DO IBODY=1,MLNKH2B(ILEN+1)-1
-          JOBS = MBODYJOBS(IBODY)
-          IF(ROBODY(IBODY,MDBVNM) == NVNUMB(50)) THEN             ! Radiance datum
-            ZOBSV=ROBODY(IBODY,MDBVAR)
-            IF(ZOBSV /= RMDI) THEN
-              ICOUNT(JOBS)=ICOUNT(JOBS)+1
+      ENDDO
+      ICOUNT(1:ILEN) = 0
+      DO IBODY=1,MLNKH2B(ILEN+1)-1
+        JOBS = MBODYJOBS(IBODY)
+        IF(ROBODY(IBODY,MDBVNM) == NVNUMB(50)) THEN             ! Radiance datum
+          ZOBSV=ROBODY(IBODY,MDBVAR)
+          IF(ZOBSV /= RMDI) THEN
+            ICOUNT(JOBS)=ICOUNT(JOBS)+1
 
-              SATBODY(IBODY,MDB_JACOBIAN_PEAK)=ZPEAKP(JOBS,ICOUNT(JOBS),1)                                   
-              SATBODY(IBODY,MDB_JACOBIAN_PEAKL)=IPEAKL(JOBS,ICOUNT(JOBS),1)
-              SATBODY(IBODY,MDB_JACOBIAN_HPEAK)=ZPEAKP(JOBS,ICOUNT(JOBS),2)
-              SATBODY(IBODY,MDB_JACOBIAN_HPEAKL)=IPEAKL(JOBS,ICOUNT(JOBS),2)    
-            ENDIF
+            SATBODY(IBODY,MDB_JACOBIAN_PEAK)=ZPEAKP(JOBS,ICOUNT(JOBS),1)                                   
+            SATBODY(IBODY,MDB_JACOBIAN_PEAKL)=IPEAKL(JOBS,ICOUNT(JOBS),1)
+            SATBODY(IBODY,MDB_JACOBIAN_HPEAK)=ZPEAKP(JOBS,ICOUNT(JOBS),2)
+            SATBODY(IBODY,MDB_JACOBIAN_HPEAKL)=IPEAKL(JOBS,ICOUNT(JOBS),2)    
           ENDIF
-        ENDDO
-      ENDIF
+        ENDIF
+      ENDDO
+    ENDIF
     ENDIF
 
     IF (      LDYN_EMIS(ISENSOR) .OR. LDYN_TSKIN(ISENSOR) &
@@ -1444,7 +1438,10 @@ IF(LLRAD1C) THEN
           IF(ZOBSV /= RMDI) THEN
             ICOUNT(JOBS) = ICOUNT(JOBS)+1                      ! Count rad. data
 
-            IF (ZLS5(JOBS) >= 0.01_JPRB) THEN ! land/coast
+          ! Store atmospheric transmissivity
+            SATBODY(IBODY,MDB_TAUSFC)=ZTAUSFC(JOBS,ICOUNT(JOBS)) !* atmospheric transmissivity
+
+            IF (ZLS5(JOBS) >= RLSTH_EMIS ) THEN ! land/coast
 
               ! get dummy emissivity
               IF (ISENSOR == MSENSOR_MSG_HR) THEN
@@ -1457,7 +1454,7 @@ IF(LLRAD1C) THEN
 
               ! get atlas emissivity, but only for land fraction > 0.8
               ZATLAS_EMIS = RMDI
-              IF (ZLS5(JOBS) > 0.8) THEN
+              IF (ZLS5(JOBS) > RLSTH_ATLAS) THEN
                 ZATLAS_EMIS = SATBODY(IBODY,MDB_EMIS_ATLAS)   ! can be RMDI
               ENDIF
 
@@ -1473,7 +1470,7 @@ IF(LLRAD1C) THEN
               ! Dynamic emissivity option:
               ! emis_rtin@radiance_body (which is filled with K&B emissivities
               ! at this point) will be filled either with dynamic emissivity (if
-              ! sensible) or atlas (if sensible) or "dummy" emissivity
+              ! sensible) or atlas (if sensible) or "dummy" emissivity 
               ! as a last resort.
 
               IF (LDYN_EMIS(ISENSOR)) THEN
@@ -1491,21 +1488,33 @@ IF(LLRAD1C) THEN
                 ELSEIF (ZATLAS_EMIS > 0.01_JPRB .AND. ZATLAS_EMIS <= 1.0_JPRB) THEN
                   SATBODY(IBODY,MDB_EMIS_RTIN) = ZATLAS_EMIS
                 ELSE
-                  SATBODY(IBODY,MDB_EMIS_RTIN) = ZDUMMY_EMIS
+                  !both atlas and dyn. emissivity is missing -
+                  !use "dummy" emissivity                
+                  SATBODY(IBODY,MDB_EMIS_RTIN)  = ZDUMMY_EMIS
+                  IF(.NOT. (ISENSOR==MSENSOR_AMSUA .AND. ICHAN>7)) THEN
+                    !reject surface sensitive channels
+                    ROBODY(IBODY,MDBDEV1) = ZCHEV1(ROBODY(IBODY,MDBDEV1),ND1EVENT%BAD_EMISSIVITY)
+                    ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT(ROBODY(IBODY,MDBDSTA))
+                  ENDIF
                 ENDIF
+
 
               ! Atlas or dynamic skin temperature option:
               ! emis_rtin@radiance_body (filled with K&B emissivities
               ! at this point) will be filled either with atlas emissivity (if
               ! sensible), dynamic emissivity (if sensible) or "dummy" emissivity
               ! as a last resort.
+
               ELSE
 
                 IF (ZATLAS_EMIS > 0.01_JPRB .AND. ZATLAS_EMIS <= 1.0_JPRB) THEN
                   !use atlas where available (never available for 0.01<land<0.8)
                   SATBODY(IBODY,MDB_EMIS_RTIN) = ZATLAS_EMIS
+                ELSEIF (ZEMIS_NEW > 0.01_JPRB .AND. ZEMIS_NEW <= 1.0_JPRB ) THEN
+                  !use dyn.emis. for missing atlas (in particular for 0.01<land<0.8)
+                  SATBODY(IBODY,MDB_EMIS_RTIN) = ZEMIS_NEW
                 ELSE
-                  !atlas is missing, use "dummy" emissivity
+                  !atlas and dynamic emissivities are missing, use "dummy" emissivity
                   SATBODY(IBODY,MDB_EMIS_RTIN) = ZDUMMY_EMIS
                 ENDIF
 
@@ -1520,30 +1529,32 @@ IF(LLRAD1C) THEN
 
                 IF (    (ISENSOR==MSENSOR_AMSUA .AND. ICHAN<=7) &
                  & .OR. ISENSOR==MSENSOR_AMSUB &
-                 & .OR. ISENSOR==MSENSOR_MHS & 
+                 & .OR. ISENSOR==MSENSOR_MHS &
                  & .OR. (ISENSOR==MSENSOR_ATMS .AND. (ICHAN<=8 .OR. ICHAN>=16)) &
                  & .OR. (ISENSOR==MSENSOR_SSMIS .AND. (ICHAN<=4 .OR. ICHAN>=8))) THEN
 
-                  ROBODY(IBODY,MDBDEV1) = ZCHEV1(ROBODY(IBODY,MDBDEV1),ND1EVENT%FG_MISSING)
-                  ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT(ROBODY(IBODY,MDBDSTA))
-
+                      SATBODY(IBODY,MDB_EMIS_RTIN)  = ZDUMMY_EMIS
+                      ROBODY(IBODY,MDBDEV1) = ZCHEV1(ROBODY(IBODY,MDBDEV1),ND1EVENT%FG_MISSING)
+                      ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT(ROBODY(IBODY,MDBDSTA))
                 ENDIF
-
               ENDIF
-
             ENDIF !land/coast
-
+          
             !  Dynamic emissivity option for sea ice
-            IF ( (ZLS5(JOBS) < 0.1_JPRB) .AND. (LDYN_EMIS(ISENSOR)) .AND. &
-             &  (LDYN_ICE(ISENSOR)) .AND. (ZTS5(JOBS) < 271.45_JPRB) ) THEN
+            IF (ZLS5(JOBS) < RLSTH_EMIS &
+              & .AND. (ZTS5(JOBS) < RTSTH_ICE .OR. ZCI5(JOBS) >= RISTH) &
+              & .AND. LDYN_EMIS(ISENSOR) &
+              & .AND. LDYN_ICE(ISENSOR)) THEN
 
-              ! get dynamic emissivity
+              ! get dummy emissivity
+              ZDUMMY_EMIS = 0.8_JPRB
               ZEMIS_NEW = RMDI
-              IEMIS_CHAN = MEMIS_CHAN(ISENSOR,ICHAN)
-              IF (IEMIS_CHAN >= 1 .AND. IEMIS_CHAN <= SATGRP_TABLE(IGRP)%nrtchannels) THEN
-                IF (IC2I(JOBS,IEMIS_CHAN) >= 1) THEN
-                  ZEMIS_NEW = ZVAROUT(JOBS,IC2I(JOBS,IEMIS_CHAN),2) !can be RMDI
-                ENDIF
+              IEMIS_CHAN = MEMIS_CHAN_ICE(ISENSOR,ICHAN)
+
+              IF (      IEMIS_CHAN >= 1 &
+               &  .AND. IEMIS_CHAN <= SATGRP_TABLE(IGRP)%nrtchannels &
+               &  .AND. IC2I(JOBS,IEMIS_CHAN) >= 1) THEN
+                ZEMIS_NEW = ZVAROUT(JOBS,IC2I(JOBS,IEMIS_CHAN),2) !can be RMDI
               ENDIF
 
               IF (ZEMIS_NEW > 0.01_JPRB .AND. ZEMIS_NEW <= 1.0_JPRB) THEN
@@ -1553,32 +1564,62 @@ IF(LLRAD1C) THEN
 
                 ! Apply instrument specific corrections :
 
-                ! AMSU-B / MHS : Correction based on the 150Ghz Tb. only for
-                ! channels 2 to 5.
-                IF (ANY(ISENSOR==(/MSENSOR_AMSUB,MSENSOR_MHS/)) .AND. ICHAN >= 2) THEN
-                  IF (IC2I(JOBS,2) >= 1 .AND. IC2I(JOBS,1) >= 1) THEN
-                    ZDIFF_AMB = (ZOBS(JOBS,IC2I(JOBS,2))-ZOBS(JOBS,IC2I(JOBS,1))) &
-                    &           / ZTS5(JOBS)
-                    IF (ZDIFF_AMB > 0) THEN
-                      ZEMIS_NEW2 = ZEMIS_NEW + ZDIFF_AMB - 0.01_JPRB
-                    ELSE
-                      ZEMIS_NEW2 = ZEMIS_NEW + ZDIFF_AMB - 0.02_JPRB
-                    ENDIF
-                    IF (ZEMIS_NEW2 > 0.01_JPRB .AND. ZEMIS_NEW2 <= 1.0_JPRB) THEN
-                      SATBODY(IBODY,MDB_EMIS_RTIN) = ZEMIS_NEW2
+                !AMSU-B and MHS : Correction based on the 150Ghz Tb
+                IF (ANY(ISENSOR==(/MSENSOR_AMSUB,MSENSOR_MHS/))) THEN   
+                  IF (IC2I(JOBS,2)>=1 .AND. IC2I(JOBS,1)>=1) THEN
+                    ! in this case IC2I(JOBS,1)=1 and IC2I(JOBS,2)=2
+                    ZDIFF_AMB = (ZOBS(JOBS,2)-ZOBS(JOBS,1)) / ZTS5(JOBS)
+
+                    IF(IEMIS_CHAN == 2)THEN                      
+                      ! correction for ch1 only, if correction is sensible
+                      IF(ICHAN==1) THEN
+                        ZEMIS_NEW2 = RMDI
+                        IF (ZDIFF_AMB > 0) THEN
+                          ZEMIS_NEW2 = ZEMIS_NEW - ZDIFF_AMB + 0.01_JPRB
+                        ELSE
+                          ZEMIS_NEW2 = ZEMIS_NEW - ZDIFF_AMB + 0.02_JPRB
+                        ENDIF
+                        IF (ZEMIS_NEW2 > 0.01_JPRB .AND. ZEMIS_NEW2 <= 1.0_JPRB) THEN
+                          SATBODY(IBODY,MDB_EMIS_RTIN) = ZEMIS_NEW2
+                        ENDIF                                                     
+                      ENDIF  
+                    ELSEIF (IEMIS_CHAN == 1)THEN          
+                      ! correction for ch2-5, if correction is sensible
+                      IF(ICHAN>1) THEN
+                        IF (ZDIFF_AMB > 0) THEN
+                          ZEMIS_NEW2 = ZEMIS_NEW + ZDIFF_AMB - 0.01_JPRB
+                        ELSE
+                          ZEMIS_NEW2 = ZEMIS_NEW + ZDIFF_AMB - 0.02_JPRB
+                        ENDIF
+                        IF (ZEMIS_NEW2 > 0.01_JPRB .AND. ZEMIS_NEW2 <= 1.0_JPRB) THEN
+                          SATBODY(IBODY,MDB_EMIS_RTIN) = ZEMIS_NEW2
+                        ENDIF
+                      ENDIF  
                     ENDIF
                   ENDIF
 
-                ! ATMS : Correction based on the 165Ghz Tb. only for channel in H2O 
-                ! band (i.e. channel number >17)
-                ELSEIF (ISENSOR==MSENSOR_ATMS .AND. ICHAN >= 17) THEN
+                ! ATMS : Correction based on the 165Ghz Tb. only for 89-183 GHz channels 
+                ELSEIF (ISENSOR==MSENSOR_ATMS .AND. ICHAN >= 16) THEN
                   IF (IC2I(JOBS,16) >= 1 .AND. IC2I(JOBS,17) >= 1) THEN
                     ZDIFF_AMB = (ZOBS(JOBS,IC2I(JOBS,17))-ZOBS(JOBS,IC2I(JOBS,16))) &
                     &           / ZTS5(JOBS)
-                    ZEMIS_NEW2 = ZEMIS_NEW + ZDIFF_AMB - 0.01_JPRB
-                    IF (ZEMIS_NEW2 > 0.01_JPRB .AND. ZEMIS_NEW2 <= 1.0_JPRB) THEN
-                      ! take dynamic emissivities 
-                      SATBODY(IBODY,MDB_EMIS_RTIN) = ZEMIS_NEW2
+
+                    IF(IEMIS_CHAN == 17)THEN                      
+                      ! correction for ch16 only, if correction is sensible
+                      IF(ICHAN==16) THEN
+                        ZEMIS_NEW2 = ZEMIS_NEW - ZDIFF_AMB + 0.01_JPRB
+                        IF (ZEMIS_NEW2 > 0.01_JPRB .AND. ZEMIS_NEW2 <= 1.0_JPRB) THEN
+                          SATBODY(IBODY,MDB_EMIS_RTIN) = ZEMIS_NEW2
+                        ENDIF                                                     
+                      ENDIF  
+                    ELSEIF (IEMIS_CHAN == 16)THEN          
+                      ! correction for ch17-22, if correction is sensible
+                      IF(ICHAN>16) THEN
+                        ZEMIS_NEW2 = ZEMIS_NEW + ZDIFF_AMB - 0.01_JPRB
+                        IF (ZEMIS_NEW2 > 0.01_JPRB .AND. ZEMIS_NEW2 <= 1.0_JPRB) THEN
+                          SATBODY(IBODY,MDB_EMIS_RTIN) = ZEMIS_NEW2
+                        ENDIF
+                      ENDIF  
                     ENDIF
                   ENDIF
                 
@@ -1606,36 +1647,35 @@ IF(LLRAD1C) THEN
                  & .OR. (ISENSOR==MSENSOR_ATMS .AND. (ICHAN<=8 .OR. ICHAN>=16)) &
                  & .OR. (ISENSOR==MSENSOR_SSMIS .AND. (ICHAN<=4 .OR. ICHAN>=8))) THEN
 
-                  ROBODY(IBODY,MDBDEV1) = ZCHEV1(ROBODY(IBODY,MDBDEV1),ND1EVENT%FG_MISSING)
+                  ROBODY(IBODY,MDBDEV1) = ZCHEV1(ROBODY(IBODY,MDBDEV1),ND1EVENT%BAD_EMISSIVITY)
                   ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT(ROBODY(IBODY,MDBDSTA))
                 ENDIF
 
               ENDIF ! (ZEMIS_NEW > 0.01_JPRB .AND. ZEMIS_NEW <= 1.0_JPRB)
 
             ENDIF ! end of emissivity retrieval over sea-ice
-
+  
             ! In any case, store results in the ODB
-
+  
             SATBODY(IBODY,MDB_EMIS_RETR)=ZVAROUT(JOBS,ICOUNT(JOBS),2) !* dynamic emis
             IF (SATBODY(IBODY,MDB_EMIS_ATLAS) /= RMDI .OR. &
-             &              SATBODY(IBODY,MDB_EMIS_RTIN) > 1.5_JPRB) THEN
+                           &              SATBODY(IBODY,MDB_EMIS_RTIN) > 1.5_JPRB) THEN
               !store retrieved skin temperature for non-missing atlas cases and over sea
               SATBODY(IBODY,MDB_SKINTEMP_RETR)=ZVAROUT(JOBS,ICOUNT(JOBS),1)
             ELSE
               !discard skin temperature retrieved with "dummy" emissivity
               SATBODY(IBODY,MDB_SKINTEMP_RETR)=RMDI
             ENDIF
-            SATBODY(IBODY,MDB_TAUSFC)=ZTAUSFC(JOBS,ICOUNT(JOBS)) !* atmospheric transmissivity
 
-            ! update skin temperature for the dynamic skin temperature
-            ! option for non-missing atlas cases over land>0.8
+              ! update skin temperature for the dynamic skin temperature
+              ! option for non-missing atlas cases over land>0.8
 
             IF (LDYN_TSKIN(ISENSOR)) THEN
               ITSKIN_CHAN=MTSKIN_CHAN(ISENSOR)
               IF (ICHAN==ITSKIN_CHAN) THEN
-                IF (ZLS5(JOBS)>0.8_JPRB) THEN
+                IF (ZLS5(JOBS)>RLSTH_ATLAS) THEN
                   IF (SATBODY(IBODY,MDB_EMIS_ATLAS) > 0.01_JPRB &
-                   & .AND. SATBODY(IBODY,MDB_EMIS_ATLAS) <= 1.0_JPRB) THEN
+                  & .AND. SATBODY(IBODY,MDB_EMIS_ATLAS) <= 1.0_JPRB) THEN
                     IPOSM = ROBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
                     IF (IC2I(JOBS,ITSKIN_CHAN)<1 .OR. IC2I(JOBS,ITSKIN_CHAN)>IMXBDY) THEN
                       CALL ABOR1('HRETR: Invalid array index')
@@ -1687,6 +1727,38 @@ IF(LLRAD1C) THEN
     ALLOCATE(ZTAUSFC(KDLEN,IMXBDY))
     ALLOCATE(ZPEAKP(KDLEN,IMXBDY,2))
     ALLOCATE(IPEAKL(KDLEN,IMXBDY,2))
+
+    ALLOCATE(IMAGER_CLOUD_FLAG(KDLEN))
+
+    IF (ISENSOR==MSENSOR_IASI) THEN    ! Preparing imager cloud detection
+
+      ISENSOR_IMAGER=MSENSOR_AVHRR
+      I_IMAGER_CHANS=MSENSOR_CHANCOUNT(ISENSOR_IMAGER)
+      I_IMAGER_CLUSTERS=7
+
+      ICOUNT_IMAGER(1:ILEN)=I_IMAGER_CHANS
+
+      ALLOCATE(ZVPOBS_IMAGER(KDLEN,I_IMAGER_CHANS))
+      ALLOCATE(ZEM5_IMAGER(KDLEN,I_IMAGER_CHANS))
+      ALLOCATE(ZTBCLR_IMAGER(KDLEN,I_IMAGER_CHANS))
+      ALLOCATE(ZTBTOT_IMAGER(KDLEN,I_IMAGER_CHANS))
+      ALLOCATE(Z_IMAGER_CL_FRACTION(KDLEN,I_IMAGER_CLUSTERS))
+      ALLOCATE(Z_IMAGER_CL_MEAN(KDLEN,I_IMAGER_CHANS,I_IMAGER_CLUSTERS))
+      ALLOCATE(Z_IMAGER_OV_STDDEV(KDLEN,I_IMAGER_CHANS))
+
+      DO IBODY=1,I_IMAGER_CHANS
+        ZVPOBS_IMAGER(1:ILEN,IBODY)=IBODY
+      ENDDO
+
+      ZEM5_IMAGER(1:ILEN,:)=0.0
+      ZTBCLR_IMAGER=RMDI
+      ZTBTOT_IMAGER=RMDI
+      Z_IMAGER_CL_FRACTION=RMDI
+      Z_IMAGER_CL_MEAN=RMDI
+      Z_IMAGER_OV_STDDEV=RMDI
+
+    ENDIF
+
 
     ZPEAKP(:,:,:)=RMDI           
     IPEAKL(:,:,:)=RMDI           
@@ -1747,6 +1819,23 @@ IF(LLRAD1C) THEN
        & ZTBCLR, ZTBTOT, ZTAU, ZRADCLDLEV, &
        & PCLDLEV=ZCLDLEV, PTAUSFC=ZTAUSFC, YDGEMSPROF=YLGEMSPROF5)
 
+      IF (LECMWF .AND. ISENSOR==MSENSOR_IASI) THEN   ! Forward modelling of collocated imager data
+
+        ALLOCATE(ZTAU_IMAGER(KDLEN,I_IMAGER_CHANS,NFLEVG+1))
+        ALLOCATE(ZRADCLDLEV_IMAGER(KDLEN,I_IMAGER_CHANS,NFLEVG+1))
+
+        CALL RADTR_ML(ICOEF_COLLOC,ISENSOR_IMAGER,KDLEN,ILEN,&
+         & I_IMAGER_CHANS,ICOUNT_IMAGER,&
+         & SATGRP_TABLE(IGRP)%ntoplevels,ZVPOBS_IMAGER,&
+         & SATGRP_TABLE(IGRP)%cld_rtcalc_screen,&
+         & ZZEANG,ZAZIANG,ZSOLZENANG,ZSOLAZIANG,ZLAT,ZLON,ZOROG5,&
+         & ZPRESF5,ZTF5,ZQF5,ZO3F5,ZCLWF5,ZCIWF5,ZCCF5,&
+         & ZPS5,ZTS5,ZLS5,ZT2M_TOVS5,ZQ2M_TOVS5,&
+         & ZCTOP_TOVS5,ZCAMT_TOVS5,ZUF5(1,NFLEVG),ZVF5(1,NFLEVG),ZEM5_IMAGER,&
+         & ZTBCLR_IMAGER, ZTBTOT_IMAGER, ZTAU_IMAGER, ZRADCLDLEV_IMAGER)
+
+      ENDIF
+
     ELSE
 
       CALL RADTR(ICOEF,ISENSOR,KDLEN,ILEN,IDFS,IMXBDY,ICOUNT,ZVPOBS,&
@@ -1757,42 +1846,57 @@ IF(LLRAD1C) THEN
        & ZTBCLR, ZTBTOT, ZTAU, ZRADCLDLEV, &
        & PCLDLEV=ZCLDLEV, PTAUSFC=ZTAUSFC, YDGEMSPROF=YLGEMSPROF5)
 
+      IF (LECMWF .AND. ISENSOR==MSENSOR_IASI) THEN   ! Forward modelling of collocated imager data
+
+        ALLOCATE(ZTAU_IMAGER(KDLEN,I_IMAGER_CHANS,NLSAT))
+        ALLOCATE(ZRADCLDLEV_IMAGER(KDLEN,I_IMAGER_CHANS,NLSAT))
+
+        CALL RADTR(ICOEF_COLLOC,ISENSOR_IMAGER,KDLEN,ILEN,IDFS,&
+         & I_IMAGER_CHANS,ICOUNT_IMAGER,ZVPOBS_IMAGER,&
+         & SATGRP_TABLE(IGRP)%cld_rtcalc_screen,&
+         & ZZEANG,ZAZIANG,ZSOLZENANG,ZSOLAZIANG,ZLAT,ZLON,ZOROG5,&
+         & ZTQOPP5,ZPS5,ZTS5,ZLS5,ZT2M_TOVS5,ZQ2M_TOVS5,&
+         & ZCTOP_TOVS5,ZCAMT_TOVS5,ZUF5(1,NFLEVG),ZVF5(1,NFLEVG),ZEM5_IMAGER,&
+         & ZTBCLR_IMAGER, ZTBTOT_IMAGER, ZTAU_IMAGER, ZRADCLDLEV_IMAGER)
+
+      ENDIF
+
     ENDIF
 
 !*          7.2.8 Estimation of Jacobian peak level 
 
-    IF (LECMWF) THEN
-      IF(                              & 
-       &  ISENSOR == MSENSOR_AIRS  .OR. & 
-       &  ISENSOR == MSENSOR_IASI  .OR. & 
-       &  ISENSOR == MSENSOR_AMSUA .OR. & 
-       &  ISENSOR == MSENSOR_AMSUB .OR. & 
-       &  ISENSOR == MSENSOR_MHS   .OR. & 
-       &  ISENSOR == MSENSOR_HIRS       & 
-       &                                 ) THEN
-        DO JOBS = 1,ILEN
-          CALL JACOBIAN_PEAK(ISENSOR, IMXBDY,&
-           & NINT(ZVPOBS(JOBS,:)),NFLEVG,&
-           & ZTAU(JOBS,:,1:NFLEVG), &
-           & ZPRESF5(JOBS,:), ZPEAKP(JOBS,:,:), IPEAKL(JOBS,:,:) )
-        ENDDO
+    IF(LECMWF)THEN
+    IF(                              & 
+     &  ISENSOR == MSENSOR_AIRS  .OR. & 
+     &  ISENSOR == MSENSOR_IASI  .OR. & 
+     &  ISENSOR == MSENSOR_AMSUA .OR. & 
+     &  ISENSOR == MSENSOR_AMSUB .OR. & 
+     &  ISENSOR == MSENSOR_MHS   .OR. & 
+     &  ISENSOR == MSENSOR_HIRS       & 
+     &                                 ) THEN
+      DO JOBS = 1,ILEN
+        CALL JACOBIAN_PEAK(ISENSOR, IMXBDY,&
+         & NINT(ZVPOBS(JOBS,:)),NFLEVG,&
+         & ZTAU(JOBS,:,1:NFLEVG), &
+         & ZPRESF5(JOBS,:), ZPEAKP(JOBS,:,:), IPEAKL(JOBS,:,:) )
+      ENDDO
 
-        ICOUNT(1:ILEN) = 0
-        DO IBODY=1,MLNKH2B(ILEN+1)-1
-          JOBS = MBODYJOBS(IBODY)
-          IF(ROBODY(IBODY,MDBVNM) == NVNUMB(50)) THEN             ! Radiance datum
-            ZOBSV=ROBODY(IBODY,MDBVAR)
-            IF(ZOBSV /= RMDI) THEN
-              ICOUNT(JOBS)=ICOUNT(JOBS)+1
+      ICOUNT(1:ILEN) = 0
+      DO IBODY=1,MLNKH2B(ILEN+1)-1
+        JOBS = MBODYJOBS(IBODY)
+        IF(ROBODY(IBODY,MDBVNM) == NVNUMB(50)) THEN             ! Radiance datum
+          ZOBSV=ROBODY(IBODY,MDBVAR)
+          IF(ZOBSV /= RMDI) THEN
+            ICOUNT(JOBS)=ICOUNT(JOBS)+1
 
-              SATBODY(IBODY,MDB_JACOBIAN_PEAK)=ZPEAKP(JOBS,ICOUNT(JOBS),1)
-              SATBODY(IBODY,MDB_JACOBIAN_PEAKL)=IPEAKL(JOBS,ICOUNT(JOBS),1)
-              SATBODY(IBODY,MDB_JACOBIAN_HPEAK)=ZPEAKP(JOBS,ICOUNT(JOBS),2)
-              SATBODY(IBODY,MDB_JACOBIAN_HPEAKL)=IPEAKL(JOBS,ICOUNT(JOBS),2)    
-            ENDIF
+            SATBODY(IBODY,MDB_JACOBIAN_PEAK)=ZPEAKP(JOBS,ICOUNT(JOBS),1)
+            SATBODY(IBODY,MDB_JACOBIAN_PEAKL)=IPEAKL(JOBS,ICOUNT(JOBS),1)
+            SATBODY(IBODY,MDB_JACOBIAN_HPEAK)=ZPEAKP(JOBS,ICOUNT(JOBS),2)
+            SATBODY(IBODY,MDB_JACOBIAN_HPEAKL)=IPEAKL(JOBS,ICOUNT(JOBS),2)    
           ENDIF
-        ENDDO
-      ENDIF
+        ENDIF
+      ENDDO
+    ENDIF
     ENDIF
 
 
@@ -1820,10 +1924,54 @@ IF(LLRAD1C) THEN
           ENDIF
         ENDIF
 
+        IF (LECMWF .AND. ISENSOR==MSENSOR_IASI) THEN
+
+          Z_IMAGER_CL_FRACTION(JOBS,1) = SATHDR(JOBS,MDB_AVHRR_FRAC_CL1)
+          Z_IMAGER_CL_FRACTION(JOBS,2) = SATHDR(JOBS,MDB_AVHRR_FRAC_CL2)
+          Z_IMAGER_CL_FRACTION(JOBS,3) = SATHDR(JOBS,MDB_AVHRR_FRAC_CL3)
+          Z_IMAGER_CL_FRACTION(JOBS,4) = SATHDR(JOBS,MDB_AVHRR_FRAC_CL4)
+          Z_IMAGER_CL_FRACTION(JOBS,5) = SATHDR(JOBS,MDB_AVHRR_FRAC_CL5)
+          Z_IMAGER_CL_FRACTION(JOBS,6) = SATHDR(JOBS,MDB_AVHRR_FRAC_CL6)
+          Z_IMAGER_CL_FRACTION(JOBS,7) = SATHDR(JOBS,MDB_AVHRR_FRAC_CL7)
+
+          Z_IMAGER_CL_MEAN(JOBS,2,1) = SATHDR(JOBS,MDB_AVHRR_M_IR1_CL1)
+          Z_IMAGER_CL_MEAN(JOBS,2,2) = SATHDR(JOBS,MDB_AVHRR_M_IR1_CL2)
+          Z_IMAGER_CL_MEAN(JOBS,2,3) = SATHDR(JOBS,MDB_AVHRR_M_IR1_CL3)
+          Z_IMAGER_CL_MEAN(JOBS,2,4) = SATHDR(JOBS,MDB_AVHRR_M_IR1_CL4)
+          Z_IMAGER_CL_MEAN(JOBS,2,5) = SATHDR(JOBS,MDB_AVHRR_M_IR1_CL5)
+          Z_IMAGER_CL_MEAN(JOBS,2,6) = SATHDR(JOBS,MDB_AVHRR_M_IR1_CL6)
+          Z_IMAGER_CL_MEAN(JOBS,2,7) = SATHDR(JOBS,MDB_AVHRR_M_IR1_CL7)
+          Z_IMAGER_CL_MEAN(JOBS,3,1) = SATHDR(JOBS,MDB_AVHRR_M_IR2_CL1)
+          Z_IMAGER_CL_MEAN(JOBS,3,2) = SATHDR(JOBS,MDB_AVHRR_M_IR2_CL2)
+          Z_IMAGER_CL_MEAN(JOBS,3,3) = SATHDR(JOBS,MDB_AVHRR_M_IR2_CL3)
+          Z_IMAGER_CL_MEAN(JOBS,3,4) = SATHDR(JOBS,MDB_AVHRR_M_IR2_CL4)
+          Z_IMAGER_CL_MEAN(JOBS,3,5) = SATHDR(JOBS,MDB_AVHRR_M_IR2_CL5)
+          Z_IMAGER_CL_MEAN(JOBS,3,6) = SATHDR(JOBS,MDB_AVHRR_M_IR2_CL6)
+          Z_IMAGER_CL_MEAN(JOBS,3,7) = SATHDR(JOBS,MDB_AVHRR_M_IR2_CL7)
+
+          Z_IMAGER_OV_STDDEV(JOBS,2) = SATHDR(JOBS,MDB_AVHRR_STDDEV_IR)
+          Z_IMAGER_OV_STDDEV(JOBS,3) = SATHDR(JOBS,MDB_AVHRR_STDDEV_IR2)
+
+          CALL IMAGER_CLOUD_DETECT( ISENSOR,   &
+               & I_IMAGER_CHANS,               &
+               & I_IMAGER_CLUSTERS,            &
+               & IMAGER_CLOUD_FLAG(JOBS),      &
+               & Z_IMAGER_CL_FRACTION(JOBS,:), &
+               & Z_IMAGER_CL_MEAN(JOBS,:,:),   &
+               & Z_IMAGER_OV_STDDEV(JOBS,:),   &
+               & ZTBCLR_IMAGER(JOBS,:) )
+
+        ELSE
+
+          IMAGER_CLOUD_FLAG(JOBS)=0_JPIM
+
+        ENDIF
+
         CALL CLOUD_DETECT(ISENSOR, IMXBDY,&
          & NINT(ZVPOBS(JOBS,:)),                          &
          & ZTBCLR(JOBS,:),ZOBSC(JOBS,:),                  &
-         & ZCLDLEV(JOBS,:),ICLDFLG(JOBS,:),IMINLEV(1), IMAXLEV(1))  
+         & ZCLDLEV(JOBS,:),ICLDFLG(JOBS,:),IMINLEV(1), IMAXLEV(1), &
+         & IMAGER_CLOUD_FLAG(JOBS))
       ENDDO
     ENDIF
     IF(((ISENSOR == MSENSOR_AIRS) .AND. LCO2_DIAG_AIRS).OR.&
@@ -2061,6 +2209,13 @@ IF(LLRAD1C) THEN
           ENDIF
         ENDDO
       ENDIF
+      IF (ISENSOR==MSENSOR_IASI) THEN
+        DO JOBS=1,ILEN
+          SATHDR(JOBS,MDB_AVHRR_FG_IR1)     = ZTBCLR_IMAGER(JOBS,2)
+          SATHDR(JOBS,MDB_AVHRR_FG_IR2)     = ZTBCLR_IMAGER(JOBS,3)
+          SATHDR(JOBS,MDB_AVHRR_CLOUD_FLAG) = IMAGER_CLOUD_FLAG(JOBS)
+        ENDDO
+      ENDIF
     ENDIF
     IF(((ISENSOR == MSENSOR_AIRS).AND.LCO2_DIAG_AIRS).OR.&
      & ((ISENSOR == MSENSOR_IASI).AND.LCO2_DIAG_IASI)) THEN
@@ -2085,6 +2240,17 @@ IF(LLRAD1C) THEN
     IF (ALLOCATED(ZCLDLEV)) DEALLOCATE(ZCLDLEV)
     IF (ALLOCATED(ICLDFLG)) DEALLOCATE(ICLDFLG)
     IF (ALLOCATED(ZTAUSFC)) DEALLOCATE(ZTAUSFC)
+    IF (ALLOCATED(ZVPOBS_IMAGER))        DEALLOCATE(ZVPOBS_IMAGER)
+    IF (ALLOCATED(ZEM5_IMAGER))          DEALLOCATE(ZEM5_IMAGER)
+    IF (ALLOCATED(ZTBCLR_IMAGER))        DEALLOCATE(ZTBCLR_IMAGER)
+    IF (ALLOCATED(ZTBTOT_IMAGER))        DEALLOCATE(ZTBTOT_IMAGER)
+    IF (ALLOCATED(ZTAU_IMAGER))          DEALLOCATE(ZTAU_IMAGER)
+    IF (ALLOCATED(ZRADCLDLEV_IMAGER))    DEALLOCATE(ZRADCLDLEV_IMAGER)
+    IF (ALLOCATED(IMAGER_CLOUD_FLAG))    DEALLOCATE(IMAGER_CLOUD_FLAG)
+    IF (ALLOCATED(Z_IMAGER_CL_FRACTION)) DEALLOCATE(Z_IMAGER_CL_FRACTION)
+    IF (ALLOCATED(Z_IMAGER_CL_MEAN))     DEALLOCATE(Z_IMAGER_CL_MEAN)
+    IF (ALLOCATED(Z_IMAGER_OV_STDDEV))   DEALLOCATE(Z_IMAGER_OV_STDDEV)
+
 
   ENDIF ! IF (LRTCALC_HRETR(ISENSOR)) THEN ...
 
@@ -2255,12 +2421,13 @@ IF (IOBSTYPE == NLIMB) THEN
   ENDIF
 ENDIF
 
+
 !*       13.       FOR AVERAGED OBS. CHECK STANDARD DEVIATION
 !                 ------------------------------------------
 
-    IF(     ISENSOR == MSENSOR_ATMS ) THEN
-      CALL SAT_AVG_STDEV_FILTER(JOBS,ISENSOR)
-    ENDIF
+IF( .NOT.LECMWF .AND. ISENSOR == MSENSOR_ATMS ) THEN
+  CALL SAT_AVG_STDEV_FILTER(JOBS,ISENSOR)
+ENDIF
 
 !     ------------------------------------------------------------------
 !*

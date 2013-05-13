@@ -86,11 +86,9 @@ REAL(KIND=JPRB) :: ZHEADER(5), ZSCAL
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "trans_inq.h"
 #include "etrans_inq.h"
 #include "mxmaop.h"
-END INTERFACE
 
 #include "updtrans.intfb.h"
 #include "ini3wrfp.intfb.h"

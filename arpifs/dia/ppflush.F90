@@ -52,9 +52,7 @@ INTEGER(KIND=JPIM) :: I2, IBUF, IERR, ILEN, IOP, IREQ, IU, J
 REAL(KIND=JPRB) :: Z0, Z1, Z2, Z3
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "user_clock.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 

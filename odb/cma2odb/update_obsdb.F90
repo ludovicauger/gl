@@ -15,7 +15,6 @@ USE odbutil   , only : ODB_getval
 USE yomcma    , only : NRESUPD
 
 implicit none
-INTERFACE
 #include "getactivedb.h"
 #include "getdb.h"
 #include "putdb.h"
@@ -27,7 +26,6 @@ INTERFACE
 #include "uniquenumdb.h"
 #include "setactivedb.h"
 #include "grid_nearest.h"
-END INTERFACE
 
 character(len=*)  , intent(in)  :: dbname_in, dbname_out
 logical           , intent(out) :: LDtransform

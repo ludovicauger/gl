@@ -31,9 +31,7 @@ CHARACTER (LEN=35) ::  CLINE
 LOGICAL :: LLOOPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "setup_trans0.h"
-END INTERFACE
 #include "sumpini.intfb.h"
 #include "sulun.intfb.h"
 #include "sumsc.intfb.h"

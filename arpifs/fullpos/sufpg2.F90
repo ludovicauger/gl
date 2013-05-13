@@ -131,10 +131,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
  
 !-----------------------------------------------------------------------
 
-INTERFACE
 #include "eggx_n.h"
 #include "trans_inq.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "elalo2xy.intfb.h"

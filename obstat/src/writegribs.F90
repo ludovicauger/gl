@@ -242,6 +242,9 @@ select case (trim(sta(idx)%varnam(1)))
       IparamCateg=14
       IparamNumb=3
       mode="co2"
+ case ('snow')
+      if (any(sta(idx)%itm(1)==(/86,89/))) mode="nosnow"    
+      if (any(sta(idx)%itm(1)==(/87,88/))) mode="snow"   
 end select 
 
 ! Definitions related to parameters to be written in the GRIB file (statgribParams values are set in iniitemloc.F90)

@@ -34,6 +34,7 @@ SUBROUTINE SURFEXCDRIVER_CTL(CDCONF &
 ! output data, diagnostics
  & , PDHTLS, PDHTSS, PDHTTS, PDHTIS &
  & , PDHVEGS, PDHCO2S &
+ & , PRPLRG &
 ! LIM switch
  & , LNEMOLIMTHK &
  & )
@@ -85,6 +86,7 @@ USE VSFLX_MOD
 !    G. Balsamo       15/09/2009  Fix lake tile temperature initialization
 !    S. Boussetta/G.Balsamo May 2010 Add CTESSEL
 !    I. Sandu        May 2010 Reduce blending height for post-processing
+!     N.Semane+P.Bechtold 04-10-2012 Add PRPLRG factor for small planet
 !    Linus Magnusson      10-09-28 Sea-ice
 
 !  INTERFACE: 
@@ -359,6 +361,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTLS(:,:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTSS(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTTS(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTIS(:,:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPLRG
 
 LOGICAL           ,INTENT(IN)    :: LNEMOLIMTHK                          
 
@@ -467,7 +470,6 @@ ENDIF
 !*         1.2  UPDATE Z0
 
 CALL VUPDZ0(KIDIA,KFDIA,KLON,KTILES,KSTEP,CDCONF,&
-   & PRVDIFTS,&
    & KTVL,KTVH,PCVL,PCVH,PUMLEV,PVMLEV,&
    & PTMLEV,PQMLEV,PAPHMS,PGEOMLEV,&
    & PUSTRTI,PVSTRTI,PAHFSTI,PEVAPTI,&
@@ -500,7 +502,7 @@ DO JTILE=2,KTILES
 ENDDO
 
 !*         Use tile average (log) Z0 for M and H
-ZBLENDZ0=10._JPRB
+ZBLENDZ0=10._JPRB/PRPLRG
 ZCBLENDM(KIDIA:KFDIA)=PFRTI(KIDIA:KFDIA,1)&
            &/(LOG(ZBLENDZ0/ZZ0MTI(KIDIA:KFDIA,1)))**2
 ZCBLENDH(KIDIA:KFDIA)=PFRTI(KIDIA:KFDIA,1)&
@@ -660,6 +662,7 @@ CALL COMPUTE_DDH
 !                 ---------------------
 
 !*         3.1  SURFACE EXCHANGE COEFFICIENTS
+
 
 LLINIT=KSTEP == 0
 IF (KSTEP <= 3) THEN
@@ -843,8 +846,8 @@ ENDDO
 !          SURFACE ROUGHNESS LENGTH. THE LOCAL ONES ARE FOR
 !          WMO-TYPE WIND STATIONS I.E. OPEN TERRAIN WITH GRASS
 
-ZBLENDWMO=40._JPRB
-ZZ0MWMO=0.03_JPRB
+ZBLENDWMO=40._JPRB/PRPLRG
+ZZ0MWMO=0.03_JPRB/PRPLRG
 DO JL=KIDIA,KFDIA
   IF (PZ0M(JL)  >  ZZ0MWMO) THEN
     PZ0MW(JL)=ZZ0MWMO

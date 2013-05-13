@@ -88,9 +88,7 @@ TYPE(TYPE_T0)       :: YLIN_GMV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "user_clock.h"
-END INTERFACE
 
 #include "esperee.intfb.h"
 #include "speree.intfb.h"
@@ -122,8 +120,6 @@ ENDIF
 IF (NFPBFIN > 0) ZPARFP1(:)=1.0_JPRB
 
 !     ------------------------------------------------------------------
-
-CALL GSTATS(8,0)
 
 CALL GSTATS(1435,0)
 IF (.NOT. ALLOCATED(RMCUFGP)) ALLOCATE(RMCUFGP(NGPTOT,MAX(1,NCUFNR)))
@@ -165,8 +161,6 @@ ENDDO
 !$OMP END DO
 !$OMP END PARALLEL
 CALL GSTATS(1435,1)
-
-CALL GSTATS(8,1)
 
 IF (ALLOCATED(RMCUFGP)) DEALLOCATE(RMCUFGP)
 

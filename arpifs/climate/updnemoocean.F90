@@ -66,9 +66,7 @@ LOGICAL :: LLICEO(0:NGPTOT), LLICEN(0:NGPTOT)
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "surf_inq.h"
-END INTERFACE
 
 #include "getnemo.intfb.h"
 #include "updcal.intfb.h"

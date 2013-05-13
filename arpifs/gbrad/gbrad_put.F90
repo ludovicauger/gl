@@ -47,10 +47,8 @@ REAL(KIND=JPRB) :: ZINFO(0), ZOBSERR
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "fcobs.func.h"
 #include "openmp_obs.h"

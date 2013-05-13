@@ -80,10 +80,8 @@ INTEGER(KIND=JPIM) :: IODBTOTG,ITAG,IPROC,ISTREAM1D
 REAL(KIND=JPRB) :: ZINFO(0)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "gp_ssmi_igp2obs.intfb.h"
 #include "gp_ssmi_gp2obs.intfb.h"

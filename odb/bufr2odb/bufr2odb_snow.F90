@@ -1,4 +1,4 @@
-subroutine bufr2odb_snow(h,message_number,kerr, lsurface)
+subroutine bufr2odb_snow(h,message_number,kerr)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -68,10 +68,14 @@ REAL(KIND=JPRB) :: str_real8
 REAL(KIND=JPRB), allocatable :: hdr(:,:)
 REAL(KIND=JPRB), allocatable :: body(:,:)
 REAL(KIND=JPRB), allocatable :: errstat(:,:)
+REAL(KIND=JPRB), allocatable :: conv(:,:)
+REAL(KIND=JPRB), allocatable :: conv_body(:,:)
 
 INTEGER(KIND=JPIM) :: nrows_hdr, ncols_hdr
 INTEGER(KIND=JPIM) :: nrows_body, ncols_body
 INTEGER(KIND=JPIM) :: nrows_errstat, ncols_errstat
+INTEGER(KIND=JPIM) :: nrows_conv, ncols_conv
+INTEGER(KIND=JPIM) :: nrows_convbody, ncols_convbody
 
 
 
@@ -161,7 +165,7 @@ INTEGER(KIND=JPIM), dimension( 2)                 :: B_index
 INTEGER(KIND=JPIM), dimension( 2)                 :: B_list=(/ 013013 , 020062/)
 
 INTEGER(KIND=JPIM)                                :: br
-INTEGER(KIND=JPIM)                                :: body_offset, length, errstat_offset
+INTEGER(KIND=JPIM)                                :: body_offset, length, errstat_offset, conv_offset, convbody_offset
 
 
 INTEGER(KIND=JPIM)                                :: iobs, jobs, ibufr
@@ -177,7 +181,6 @@ character(len=256), dimension(:), allocatable :: csgn
 INTEGER(KIND=JPIM)              , intent(inout)    :: h
 INTEGER(KIND=JPIM)              , intent(inout)    :: message_number
 INTEGER(KIND=JPIM)              , intent(inout)    :: kerr
-LOGICAL                         , intent(in)       :: lsurface
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 LOGICAL                                           :: Lwrong_report, Lunknown_reportype
@@ -185,8 +188,6 @@ LOGICAL                                           :: Lwrong_report, Lunknown_rep
 !--------------------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('BUFR2ODB_SNOW',0,ZHOOK_HANDLE)
-
-if (lsurface) then
 
 nbytpw=jbpw/8
 
@@ -300,6 +301,13 @@ rc = ODB_getsize(h, '@errstat', nrows_errstat, ncols_errstat,poolno=pool_number)
 !   write(0,*) 'No. of columns in "errstat"-table: ',ncols_errstat
 !   write(0,*) 'No. of rows    in "errstat"-table: ',nrows_errstat
 
+rc = ODB_getsize(h, '@conv', nrows_conv, ncols_conv,poolno=pool_number)
+!   write(0,*) 'No. of columns in "conv"-table : ',ncols_conv
+!   write(0,*) 'No. of rows    in "conv"-table : ',nrows_conv
+
+rc = ODB_getsize(h, '@conv_body', nrows_convbody, ncols_convbody,poolno=pool_number)
+!   write(0,*) 'No. of columns in "conv_body"-table : ',ncols_conv_body
+!   write(0,*) 'No. of rows    in "conv_body"-table : ',nrows_conv_body
 
 rc = ODB_getsize(h, '@body', nrows_body, ncols_body,poolno=pool_number)
 !   write(0,*) 'No. of columns in "body"-table: ',ncols_body
@@ -307,6 +315,8 @@ rc = ODB_getsize(h, '@body', nrows_body, ncols_body,poolno=pool_number)
 
 
 body_offset=nrows_body
+convbody_offset=nrows_convbody
+conv_offset=nrows_conv
 sequence_number=nrows_hdr
 errstat_offset=nrows_errstat
 
@@ -322,10 +332,20 @@ if(.not. allocated(hdr))  allocate(hdr(nrows_hdr, 0:ncols_hdr))
 hdr=0
 
 
+nrows_conv=number_of_subsets  ! number of possitions or times = number of sub-sets
+
+if(.not. allocated(conv))  allocate(conv(nrows_conv, 0:ncols_conv))
+conv=-nvind
+
 nrows_body=number_of_variables*number_of_subsets  ! redefine nrows_body to numbers of variables
 
 if(.not. allocated(body)) allocate(body(nrows_body, 0:ncols_body))
 body=0
+
+nrows_convbody=number_of_variables*number_of_subsets  ! redefine nrows_body to numbers of variables
+
+if(.not. allocated(conv_body)) allocate(conv_body(nrows_convbody, 0:ncols_convbody))
+conv_body=0
 
 nrows_errstat=number_of_variables*number_of_subsets
 if(.not. allocated(errstat)) allocate(errstat(nrows_errstat,0:ncols_errstat))
@@ -643,6 +663,8 @@ end if
 
   if(i == 1) then
     body_offset=body_offset
+    convbody_offset=convbody_offset
+    conv_offset=conv_offset
     errstat_offset=errstat_offset
 
     length=number_of_variables
@@ -650,12 +672,20 @@ end if
     hdr(iobs,i_body  )=body_offset
     hdr(iobs,i_body+1)=length
          
+    hdr(iobs,i_conv  )=conv_offset
+    hdr(iobs,i_conv+1)=1
+
+    conv(iobs,idx_conv%n_conv_body  )=convbody_offset
+    conv(iobs,idx_conv%n_conv_body+1)=length
+
     hdr(iobs,i_errstat  )=errstat_offset
     hdr(iobs,i_errstat+1)=length
 
   else
     length=number_of_variables
     body_offset=body_offset+length
+    conv_offset=conv_offset+1
+    convbody_offset=convbody_offset+length
     errstat_offset=errstat_offset+length
 
 
@@ -664,6 +694,12 @@ end if
 
     hdr(iobs,i_errstat  )=errstat_offset
     hdr(iobs,i_errstat+1)=length
+
+    hdr(iobs,i_conv  )=conv_offset
+    hdr(iobs,i_conv+1)=1
+
+    conv(iobs,idx_conv%n_conv_body  )=convbody_offset
+    conv(iobs,idx_conv%n_conv_body+1)=length
 
   ENDIF
 
@@ -696,6 +732,8 @@ if (Lwrong_report) then
   deallocate(hdr)
   deallocate(errstat)
   deallocate(body)
+  deallocate(conv_body)
+  deallocate(conv)
 else
 
 rc = ODB_put(h, '@hdr', hdr, nrows_hdr, poolno=pool_number)
@@ -715,10 +753,22 @@ ENDWHERE
 rc = ODB_put(h, '@body', body, nrows_body, poolno=pool_number)
 deallocate(body)
 
+where (conv(1:nrows_conv,1:ncols_conv) == rvind)
+  conv(1:nrows_conv,1:ncols_conv)=-nvind
+ENDWHERE
+
+rc = ODB_put(h, '@conv', conv, nrows_conv, poolno=pool_number)
+deallocate(conv)
+
+where (conv_body(1:nrows_convbody,1:ncols_convbody) == rvind)
+  conv_body(1:nrows_convbody,1:ncols_convbody)=-nvind
+ENDWHERE
+
+rc = ODB_put(h, '@conv_body', conv_body, nrows_convbody, poolno=pool_number)
+deallocate(conv_body)
 
 if(allocated(csgn)) deallocate(csgn)
 
-endif
 endif
 
 if (Lunknown_reportype) close(88)

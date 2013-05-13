@@ -73,6 +73,7 @@ USE CPTAVE_MOD
 !     G. Balsamo   ECMWF   11-01-2006  Include sub-grid scale runoff
 !     E. Dutra             12-11.2008  Include new snow parameterization
 !     E. Dutra             16-11-2009  snow 2009 cleaning
+!     G. Balsamo           21-12-2009  snow albedo retuning after spectral fix
 !     ------------------------------------------------------------------
 
 
@@ -371,9 +372,9 @@ RSIGORMAX=1000.0_JPRB
 RHOICE=920._JPRB
 RLAMICE=2.22_JPRB
 RHOCI=2.05E6_JPRB
-RALFMINSN=0.50_JPRB
-RALFMINPSN=0.80_JPRB ! Pirazzini (2004) 
-RALFMAXSN=0.85_JPRB
+RALFMINSN=0.52_JPRB   ! Compensating for albedo correction, Dutra et al. (2010) had 0.50
+RALFMINPSN=0.85_JPRB  ! Compensating for albedo correction, Balsamo et al. (2010 rd memo) had 0.80 from Pirazzini (2004)
+RALFMAXSN=0.88_JPRB   ! Compensating for albedo correction, Dutra et al. (2010) had 0.85
 RSNPER=1000.0_JPRB
 RHOMINSN=100._JPRB
 RHOMAXSN=300._JPRB

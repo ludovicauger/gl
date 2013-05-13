@@ -159,10 +159,8 @@ REAL(KIND=JPRB) :: ZSPSPPERT(KSTA:KEND)
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "inv_trans.h"
 #include "dir_trans.h"
-END INTERFACE
 
 #include "mxturhd.h"
 #include "balnonlintl.intfb.h"

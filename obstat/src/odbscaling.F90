@@ -73,7 +73,7 @@ do jj=1,kindata
   elseif (itype==184) then
     ! HCHO (Formaldehyde) measurements multiplied by 2004008. (1015 molec/cm2)
     zmult=2004008.
-  elseif (itype==193) then
+  elseif (itype==193 .or. itype==222) then
     ! Back scatter aerosol measurements multiplied by 1,000,000.0
     zmult=10000000.
   elseif (itype==186) then
@@ -89,7 +89,7 @@ do jj=1,kindata
 
 
 
-  if (any(itype==(/1,29,57,58,181,182,183,184,185,186,188,206,193/)) .or. irt==250) then
+  if (any(itype==(/1,29,57,58,181,182,183,184,185,186,188,206,193,222/)) .or. irt==250) then
     if (podb(jj,ifgdp)>=zindef) podb(jj,ifgdp)=podb(jj,ifgdp)*zmult
     if (podb(jj,iandp)>=zindef) podb(jj,iandp)=podb(jj,iandp)*zmult
     if (podb(jj,idval)>=zindef) podb(jj,idval)=podb(jj,idval)*zmult
@@ -100,7 +100,9 @@ do jj=1,kindata
       if (podb(jj,ih1dp)>=zindef) podb(jj,ih1dp)=podb(jj,ih1dp)*zmult
       if (podb(jj,il2dp)>=zindef) podb(jj,il2dp)=podb(jj,il2dp)*zmult
     endif
-    if (podb(jj,ibcor)>=zindef) podb(jj,ibcor)=podb(jj,ibcor)*zmult
+    if (ibcor /= nindef) then
+     if (podb(jj,ibcor)>=zindef) podb(jj,ibcor)=podb(jj,ibcor)*zmult
+    endif
     if (ibcctrl/=nindef) then
      if (podb(jj,ibcctrl)>=zindef) podb(jj,ibcctrl)=podb(jj,ibcctrl)*zmult
     endif

@@ -23,6 +23,7 @@
 !! LF. Meunier add high angle parametrization for AMSU/MHS, Aug 2012
 !! LF. Meunier add ATMS over ice, Aug 2012
 !! LF. Meunier add LCHECK_DYNEMIS and update MF atlases
+!! E. Di Tomaso, N. Bormann, emis. channel over seaice, thresholds for land/sea/seaice discrimination, Feb 2013
 
  LOGICAL :: LATLAS_AMSU
  LOGICAL :: LATLAS_PARAM_AMSU
@@ -73,6 +74,8 @@
  LOGICAL :: LDYN_SEV
 
  INTEGER(KIND=JPIM) :: MEMIS_CHAN(0:MXSENSOR,JPMXTOCH)
+! Channel used for emissivity retrieval over seaice
+ INTEGER(KIND=JPIM) :: MEMIS_CHAN_ICE(0:MXSENSOR,JPMXTOCH)
 ! Channel used for skin temperature retrieval 
  INTEGER(KIND=JPIM) :: MTSKIN_CHAN(0:MXSENSOR)
 
@@ -93,6 +96,17 @@ TYPE ATLAS_GRIDDEF
   INTEGER(KIND=JPIM),POINTER  :: index(:,:) ! lat:lon
   REAL(KIND=JPRB),POINTER     :: atlas(:,:)
 END TYPE ATLAS_GRIDDEF
+! Threshold used for land/sea discrimination in the assignment of dy emissivity
+ REAL(KIND=JPRB), PARAMETER  :: RLSTH_EMIS=0.01_JPRB
+
+! Threshold used for land/sea discrimination in the assignment of atlas emissivity
+ REAL(KIND=JPRB), PARAMETER  :: RLSTH_ATLAS=0.8_JPRB
+
+! Threshold used for seaice/sea discrimination
+  REAL(KIND=JPRB), PARAMETER  :: RISTH=0.01_JPRB
+
+! Freezing point of sea water (with polar region salinity)
+  REAL(KIND=JPRB), PARAMETER  :: RTSTH_ICE=271.45_JPRB
  
 ! Emissivity from an atlas
 ! - low angles (an1) and high angles (an2)

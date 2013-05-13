@@ -118,9 +118,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fcttre.func.h"
 #include "fjbchvar.func.h"
 
-INTERFACE
 #include "inv_trans.h"
-END INTERFACE
 
 #include "pregprh.intfb.h"
 #include "speree.intfb.h"

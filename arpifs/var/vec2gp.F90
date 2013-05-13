@@ -163,9 +163,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
-INTERFACE
 #include "surf_inq.h"
-END INTERFACE
 #include "abor1.intfb.h"
 #include "bgobs.intfb.h"
 #include "sc2rdg.intfb.h"

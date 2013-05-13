@@ -441,9 +441,13 @@ NVNUMB( 104 ) =  193
 
 NVNUMB( 105 ) =  194  
 
+!*                BINARY SNOW COVER   ( $binary_snow_cover )
 
-NOVARIB     =   105 
-NVNUMAX     =  222 
+NVNUMB( 106 ) =  223  
+
+
+NOVARIB     =   106 
+NVNUMAX     =  223 
 IF(NOVARIB > JPMXVAR)        THEN
   WRITE(KOUT,'(''0ERROR IN SUBROUTINE SUVNMB'')')
   WRITE(KOUT,'('' NO. OF VARIABLES BIGGER THAN ALLOWED'')')

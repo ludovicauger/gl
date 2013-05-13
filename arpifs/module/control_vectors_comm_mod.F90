@@ -38,10 +38,8 @@ PUBLIC SCATTER_CTLVEC, MULTISCATTER_CTLVEC,&
      & GATHER_CTLVEC, ALLGATHER_CTLVEC, MULTIGATHER_CTLVEC,&
      & ALLGATHER_CVSECTION, SET_CVSECTION, GET_CVINDEX  
 
-INTERFACE
 #include "gath_grid.h"
 #include "dist_grid.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "pe2set.intfb.h"

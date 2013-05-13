@@ -60,9 +60,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPARAM
 INTEGER(KIND=JPIM) ::  IPT,JGFL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "inv_trans.h"
-END INTERFACE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUSPGPG',0,ZHOOK_HANDLE)

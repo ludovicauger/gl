@@ -70,7 +70,7 @@ USE YOMLAP, ONLY : YRLAP
 
 IMPLICIT NONE
 
-TYPE(SCALP_STRUCT_TYPE), POINTER :: struct
+TYPE(SCALP_STRUCT_TYPE), POINTER, INTENT(INOUT) :: struct
 
 TYPE(control_vector) :: YL_ZSCAL
 TYPE(TYPE_IOSTREAM)  :: YL_IOSTR_SCALW
@@ -403,8 +403,8 @@ IF(NCONF == 601) THEN
       CALL SETUP_IOSTREAM(YL_IOSTR_SCALW,'CIO','scalw',CDMODE='w',KIOMASTER=IOMASTER)
 
 
-!     Set some local sectors: set the singular vector number NSEC1(42),
-!     and the ritz value NSEC1(54,55) to 0
+!     Set some local sectors: set the singular vector number,
+!     and the ritz values to 0
 
       NRITZNUMB=0
       NRITZGBH1=0

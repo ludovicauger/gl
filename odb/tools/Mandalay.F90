@@ -347,12 +347,10 @@ USE YOMCMDDR, ONLY : NCD1OT,  NCD1OD, NCD1TSL_NUMSLOTS
 USE YOMCOCTP, ONLY : NSATOB, NSATEM, NGTHR1, NGTHR2, NGTHRB, NRADAR
 
 implicit none
-INTERFACE
 #include "opendb.h"
 #include "getdb.h"
 #include "putdb.h"
 #include "closedb.h"
-END INTERFACE
 
 character(len=20), INTENT(IN) :: CD_DBNAME
 character :: ch1*8,ch2*2, chtitre*100

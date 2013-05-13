@@ -73,7 +73,12 @@ SUBROUTINE VDFEXCU(KIDIA  , KFDIA  , KLON   , KLEV   , PTMST  , PZ0MM  , &
 !      M. Ko"hler        2/15/2008 added shear for K and Ri calculation
 !      N. Semane+P.Becht 8/06/2012 scaling for small planet
 !      A.Beljaars+I.Sandu 1/11/2012 smooth reduction in diffusion above tropopause 
-!      +T.Stockdale+P.Bechtold
+!      +T.Stockdale+P.Bechtold (optional,by default : not active)
+!      N.Semane+P.Bechtold 04-10-2012 Add RPLRG/RPLDARE factors for small planet
+!      I. Sandu+A.Beljaars 15/3/2013 changed treatment of diffusion in stable conditions,i.e.
+!                              LTG functions allover, asymptotic mixing length proportional to PBL
+!                              height within stable boundary layers and equal to 30m in free-shear layers,
+!                              removed non-resolved shear term
 !     -----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -81,13 +86,12 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV
 USE YOEVDF   , ONLY : RKAP     ,RVDIFTS  ,REPDU2
-USE YOEVDFS  , ONLY : JPRITBL  ,RITBL    ,ARITBL   ,RCHBA    ,&
+USE YOEVDFS  , ONLY : RCHBA    ,&
                     & RCHBB    ,RCHBD    ,RCHB23A  ,RCHBBCD  ,RCHBCD   ,&
-                    & RCHETA   ,RCHETB   ,RCDHALF  ,RCDHPI2  ,RIMAX    ,&
-                    & DRITBL   ,DRI26  
+                    & RCHETA   ,RCHETB   ,RCDHALF  ,RCDHPI2
 USE YOEGWD    ,ONLY : LRDIFF_STRATO
 USE YOMJFH   , ONLY : N_VMASS
-USE YOMDYNCORE  , ONLY : RPLRG
+USE YOMDYNCORE  , ONLY : RPLRG,RPLDARE
 
 IMPLICIT NONE
 
@@ -123,27 +127,26 @@ REAL(KIND=JPRB) ::    ZRI(KLON),ZMGEOM(KLON),ZUST(KLON),&
                     & ZPHIH(KLON)  
 REAL(KIND=JPRB) ::    ZDU2(KLON+N_VMASS)
 
-INTEGER(KIND=JPIM) :: IRIB, JK, JL, JLEN
-INTEGER(KIND=JPIM) :: ITEMP(KFDIA-KIDIA+1), INDX(KFDIA-KIDIA+1), JJ, JJJ
-REAL(KIND=JPRB) ::    ZENTRSFC, ZENTRRAD, ZKLEN, ZKLEN2, &
-                    & ZA, ZB, ZCB, ZCD, ZCFNC1, ZCONS13, ZRG, &
+INTEGER(KIND=JPIM) :: JK, JL, JLEN
+INTEGER(KIND=JPIM) :: INDX(KFDIA-KIDIA+1), JJ, JJJ
+REAL(KIND=JPRB) ::    ZENTRSFC, ZENTRRAD, ZKLEN2, &
+                    & ZCB, ZCD, ZCFNC1, ZCONS13, ZRG, &
                     & ZDH, ZDL, ZDRORO, ZEPS, ZETA, &
                     & ZPHIKH, ZPHIKM, ZSCF, &
-                    & ZX2, ZZ, ZWTVENTR, ZKH, ZCFHNEW, &
+                    & ZZ, ZWTVENTR, ZKH, ZCFHNEW, &
                     & ZML, ZBASE, ZVSC, ZKCLD, ZDRADFLX(KLON), &
                     & ZREPUST,ZRA
-REAL(KIND=JPRB) ::    ZZH, ZIFLTGM, ZIFLTGH, ZIFMOM, ZIFMOH, ZDUDZ(KLON)
-REAL(KIND=JPRB) ::    ZALFA, ZIFM, ZIFH, ZKLENMO
-
+REAL(KIND=JPRB) ::    ZZH, ZIFLTGM, ZIFLTGH, ZIFMOM(KLON), ZIFMOH(KLON), ZDUDZ(KLON)
+LOGICAL ::            LLDONE(KLON)
+REAL(KIND=JPRB) ::    ZPBLHEIGHT(KLON),ZRIB(KLON),ZSVBOT(KLON),ZRILEV,&
+                    & ZRICRI,ZKLENT(KLON,KLEV),ZSV
 
 REAL(KIND=JPRB) ::    ZTMP2(KFDIA-KIDIA+1)
 REAL(KIND=JPRB) ::    ZTMP4(KFDIA-KIDIA+1)
 REAL(KIND=JPRB) ::    ZTMP5(KFDIA-KIDIA+1)
 REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 
-INTERFACE
 #include "surf_inq.h"
-END INTERFACE
 
 #include "fcvdfs.func.h"
 
@@ -160,8 +163,7 @@ ZENTRRAD  = 0.2_JPRB       ! factor for radiative based top entrainment
 ZCD       = 1.0_JPRB
 ZCB       = 5.0_JPRB
 ZEPS      = 1.E-10_JPRB
-ZKLEN     = 150.0_JPRB/RPLRG ! asymptotic K length scale troposphere
-ZKLENMO   = 150.0_JPRB/RPLRG ! transition length scale LTG to MO
+ZRICRI   = 0.25_JPRB
 
 CALL SURF_INQ(PREPUST=ZREPUST)
 
@@ -181,7 +183,7 @@ ENDIF
 
 DO JL=KIDIA,KFDIA
   ZUST  (JL)=MAX(SQRT(PKMFL(JL)),ZREPUST)
-  ZKHVFL(JL)=PKHFL(JL)+RETV*PTM1(JL,KLEV)*PKQFL(JL)
+  ZKHVFL(JL)=(PKHFL(JL)+RETV*PTM1(JL,KLEV)*PKQFL(JL))/(RPLRG*RPLDARE)
   IF (ZKHVFL(JL)  <  0.0_JPRB) THEN
     ZL(JL)  = ZUST (JL)**3*PTM1(JL,KLEV)/(RKAP*RG*(ZKHVFL(JL)-ZEPS))
   ENDIF
@@ -213,7 +215,7 @@ ZDRADFLX(:) = 0.0_JPRB
         IF ( PZCLDBASE(JL) < PGEOH(JL,JK+1)*ZRG .AND. JK < KLEV-1 ) THEN 
           ZDRADFLX(JL) = ZDRADFLX(JL) - PHRSW(JL,JK+2)   * (PGEOH(JL,JK+1)-PGEOH(JL,JK+2))*ZRG
         ENDIF
-        ZDRADFLX(JL) = MAX( ZDRADFLX(JL), 0.0_JPRB )    !safety against rad. heating cases
+        ZDRADFLX(JL) = MAX( ZDRADFLX(JL)/RPLDARE, 0.0_JPRB )    !safety against rad. heating cases
       ENDIF
 !   ENDIF
   ENDDO
@@ -224,6 +226,42 @@ ENDDO
 
 !*         3.     VERTICAL LOOP
 !                 -------------
+!   compute pbl height in stable boundary layers
+ DO JL=KIDIA,KFDIA
+   LLDONE(JL)=.FALSE.
+   ZPBLHEIGHT(JL)=0.0_JPRB
+   ZRIB(JL)=0.0_JPRB
+   ZSVBOT(JL)=RCPD*PTM1(JL,KLEV)*(1.0_JPRB+RETV*PQM1(JL,KLEV))+PGEOM1(JL,KLEV)+ZEPS
+ ENDDO
+ DO JK = KLEV-1, 1, -1
+    DO JL=KIDIA,KFDIA
+      IF (.NOT. LLDONE(JL) .AND. ZKHVFL(JL)  >  0.0_JPRB) THEN
+        ZSV=RCPD*PTM1(JL,JK)*(1.0_JPRB+RETV*PQM1(JL,JK))+PGEOM1(JL,JK)
+!   pbl height diag, which considers the winds close to the surf eq to 0
+        ZDU2(JL)=MAX(REPDU2, PUM1(JL,JK)**2+PVM1(JL,JK)**2)  
+        ZDRORO=(ZSV-ZSVBOT(JL))&
+         & /(ZSV-PGEOM1(JL,JK))  
+        ZRILEV=(PGEOM1(JL,JK)-PGEOM1(JL,KLEV))*ZDRORO/ZDU2(JL)
+!
+          IF (ZRILEV  >  ZRICRI) THEN
+           ZPBLHEIGHT(JL)=( (ZRILEV-ZRICRI)*PGEOM1(JL,JK+1)&
+           & +(ZRICRI-ZRIB(JL))*PGEOM1(JL,JK) )/&
+           & ((ZRILEV-ZRIB(JL))*RG)  
+           ZRIB(JL)=ZRILEV
+           LLDONE(JL)=.TRUE.
+          ELSE
+           ZRIB(JL)=ZRILEV
+          ENDIF
+      ENDIF
+    ENDDO
+ ENDDO
+
+!initialization
+DO JK = KLEV, 1, -1
+  DO JL=KIDIA,KFDIA
+    ZKLENT(JL,JK) =0.0_JPRB
+  ENDDO
+ENDDO
 
 !***
 DO JK = KLEV-1, 1, -1
@@ -245,15 +283,6 @@ DO JK = KLEV-1, 1, -1
                        & +(PVM1(JL,JK)-PVM1(JL,JK+1))**2)
       ZDUDZ(JL)= SQRT(ZDU2(JL)) /ZMGEOM(JL)*RG
 
-!     shear factor: f=27.2 * (1-p/ps) * exp(-10*(1-p/ps))
-!                   f=0 at p/ps=0 and 1
-!                   max(f)=1.0 at p/ps=0.9
-
-      ZDUDZ(JL)= ZDUDZ(JL) + 0.005_JPRB  &
-       & * 27.2_JPRB*(1.0_JPRB - PAPHM1(JL,JK)/PAPHM1(JL,KLEV)) &
-       & * EXP(-10.0_JPRB*(1.0_JPRB - PAPHM1(JL,JK)/PAPHM1(JL,KLEV)))
-      ZDU2(JL) = ( ZDUDZ(JL) *ZMGEOM(JL)/RG ) **2
-
       ZDRORO= 2.0_JPRB * (PCPTGZ(JL,JK)-PCPTGZ(JL,JK+1))&
        & / ( PCPTGZ(JL,JK)+PCPTGZ(JL,JK+1)&
        &   - PGEOM1(JL,JK)-PGEOM1(JL,JK+1))&
@@ -271,11 +300,6 @@ DO JK = KLEV-1, 1, -1
       ZDU2(JL)=MAX(REPDU2,(PUM1(JL,JK)-PUM1(JL,JK+1))**2&
                        & +(PVM1(JL,JK)-PVM1(JL,JK+1))**2)
       ZDUDZ(JL)= SQRT(ZDU2(JL)) /ZMGEOM(JL)*RG
-
-      ZDUDZ(JL)= ZDUDZ(JL) + 0.005_JPRB  &
-       & * 27.2_JPRB*(1.0_JPRB - PAPHM1(JL,JK)/PAPHM1(JL,KLEV)) &
-       & * EXP(-10.0_JPRB*(1.0_JPRB - PAPHM1(JL,JK)/PAPHM1(JL,KLEV)))
-      ZDU2(JL) = ( ZDUDZ(JL) *ZMGEOM(JL)/RG ) **2
 
       ZTMP2(JL-KIDIA+1)= PCPTGZ(JL,JK)+PCPTGZ(JL,JK+1)&
                       & -PGEOM1(JL,JK)-PGEOM1(JL,JK+1)
@@ -296,83 +320,53 @@ DO JK = KLEV-1, 1, -1
 
   ENDIF
 
-  DO JL=KIDIA,KFDIA
-   ITEMP(JL)=INT(ZRI(JL)*(1.0_JPRB/DRITBL))
-  ENDDO
-
-  DO JL=KIDIA,KFDIA
-
-!          COMPUTE STABILITY FUNCTIONS
-
-    IF (ZRI(JL) > 0.0_JPRB) THEN
-
-!          INTERPOLATE ETA WITH SPLINES FOR POSITIVE RICHARDSON
-!          NUMBERS
-
-!     IRIB=INT(ZRI(JL)*(1.0_JPRB/DRITBL))+1
-      IRIB=ITEMP(JL)+1
-      IF (IRIB  >=  JPRITBL) THEN
-
-!          LINEAR EXTENSION OF LOOK-UP TABLE
-
-        ZETA = RITBL(JPRITBL)*(ZRI(JL)*(1.0_JPRB/RIMAX))
-      ELSE
-        ZX2  = IRIB*DRITBL
-        ZA   = (ZX2-ZRI(JL))*(1.0_JPRB/DRITBL)
-        ZB   = 1.0_JPRB-ZA
-        ZETA = ZA*RITBL(IRIB) + ZB*RITBL(IRIB+1)&
-         & +( (ZA**3-ZA)*ARITBL(IRIB)&
-         & +(  ZB**3-ZB)*ARITBL(IRIB+1) )*DRI26  
-      ENDIF
-
-!          STABLE PHI-FUNCTIONS
-
-      ZPHIM(JL) = PHIMS(ZETA)
-      ZPHIH(JL) = PHIHS(ZETA)
-    ELSE
-
-!          UNSTABLE SITUATIONS
-
-      ZETA  = ZRI(JL)
-      ZPHIM(JL) = PHIMU(ZETA)
-      ZPHIH(JL) = PHIHU(ZETA)
-    ENDIF
-  ENDDO
 
   DO JL = KIDIA, KFDIA
-
-!          COMMON FACTORS FOR STABLE AND UNSTABLE
-!          new K: K,LTG scales with l=kappa*z 
-!                 K,MO  scales with l=150m above surface layer
-
-    ZIFMOM  = 1.0_JPRB / (ZPHIM(JL)**2)                              !F(MO),M
-    ZIFMOH  = 1.0_JPRB / (ZPHIM(JL)*ZPHIH(JL))                       !F(MO),H
 
 !          DIMENSIONLESS COEFFICIENTS MULTIPLIED BY PRESSURE
 !          THICKNESSES FOR MOMENTUM AND HEAT EXCHANGE.
 
     ZZH     = 0.5_JPRB * ZRG * (PGEOM1(JL,JK)+PGEOM1(JL,JK+1)) + PZ0MM(JL)
-    ZKLEN2  = RKAP * ZZH * ZKLEN / ( RKAP * ZZH + ZKLEN )
 
-!          statically stable
+!          STATICALLY STABLE
 
     IF ( ZRI(JL) > 0.0_JPRB ) THEN
+!     ASYMPTOTIC MIXING LENGTH FOR STABLE SITUATIONS
+      IF (PGEOM1(JL,JK)*ZRG <= ZPBLHEIGHT(JL)) THEN
+      ZKLENT(JL,JK)=MAX(30.0_JPRB,0.1_JPRB*ZPBLHEIGHT(JL)*RPLRG)
+      ZKLENT(JL,JK)=MIN(300.0_JPRB,ZKLENT(JL,JK))
+      ELSE
+      ZKLENT(JL,JK)=30.0_JPRB
+      ENDIF
+      ZKLENT(JL,JK)=ZKLENT(JL,JK)/RPLRG
+
+    ZKLEN2  = RKAP * ZZH * ZKLENT(JL,JK) / ( RKAP * ZZH + ZKLENT(JL,JK))
+!          COMPUTE STABILITY FUNCTIONS
       ZSCF    = SQRT(1.0_JPRB+ZCD*ZRI(JL))
       ZIFLTGM = 1.0_JPRB / (1.0_JPRB + 2.0_JPRB *ZCB * ZRI(JL)/ZSCF) !F(LTG),M
       ZIFLTGH = 1.0_JPRB / (1.0_JPRB + 2.0_JPRB *ZCB * ZRI(JL)*ZSCF) !F(LTG),H
 
-      ZALFA   = EXP(-ZZH/ZKLENMO)
-      ZIFM    = ZALFA * ZIFLTGM  + (1-ZALFA) *  ZIFMOM !linear interpolation MO and LTG 
-      ZIFH    = ZALFA * ZIFLTGH  + (1-ZALFA) *  ZIFMOH 
-
-      PCFM(JL,JK) = ZDUDZ(JL) * ZKLEN2**2 * ZIFM
-      PCFH(JL,JK) = ZDUDZ(JL) * ZKLEN2**2 * ZIFH
-
-!          statically unstable
+      PCFM(JL,JK) = ZDUDZ(JL) * ZKLEN2**2 * ZIFLTGM
+      PCFH(JL,JK) = ZDUDZ(JL) * ZKLEN2**2 * ZIFLTGH
+      ZPHIM(JL) = 0.0_JPRB
+      ZPHIH(JL) = 0.0_JPRB
+!          STATICALLY UNSTABLE
 
     ELSE
-      PCFM(JL,JK) = ZDUDZ(JL) * ZKLEN2**2 * ZIFMOM
-      PCFH(JL,JK) = ZDUDZ(JL) * ZKLEN2**2 * ZIFMOH
+!     ASYMPTOTIC MIXING LENGTH FOR UNSTABLE SITUATIONS
+    ZKLENT(JL,JK)=150.0_JPRB/RPLRG
+    ZKLEN2  = RKAP * ZZH * ZKLENT(JL,JK) / ( RKAP * ZZH + ZKLENT(JL,JK) )
+
+!          COMPUTE STABILITY FUNCTIONS
+    ZETA  = ZRI(JL)
+    ZPHIM(JL) = PHIMU(ZETA)
+    ZPHIH(JL) = PHIHU(ZETA)
+!JJJ Forcing compiler to create reciprocal may not give most accurate computation, 
+!JJJ but gives bit reproducibility (in T159) with previous 38r2 version
+    ZIFMOM(JL)  = 1.0_JPRB / (ZPHIM(JL)**2)                              !F(MO),M
+    ZIFMOH(JL)  = 1.0_JPRB / (ZPHIM(JL)*ZPHIH(JL))                       !F(MO),H
+    PCFM(JL,JK) = ZDUDZ(JL) * ZKLEN2**2 * ZIFMOM(JL)
+    PCFH(JL,JK) = ZDUDZ(JL) * ZKLEN2**2 * ZIFMOH(JL)
     ENDIF
 
 !          ADD MIXED LAYER PARAMETRIZATION (SURF. AND OUTER LAYER)
@@ -443,7 +437,7 @@ DO JK = KLEV-1, 1, -1
 !          Reduced diffusion above tropopause 
     IF(LRDIFF_STRATO) THEN
       IF (ZRI(JL) > 0.0_JPRB) THEN
-        ZRA=MIN(1.0_JPRB,(PAPHM1(JL,JK)/PTROPOPP(JL))**2)
+        ZRA=MIN(1.0_JPRB,(PAPHM1(JL,JK)/PTROPOPP(JL))**3)
         PCFH(JL,JK) = PCFH(JL,JK)*ZRA
         PCFM(JL,JK) = PCFM(JL,JK)*ZRA
     ENDIF
@@ -451,7 +445,7 @@ DO JK = KLEV-1, 1, -1
 
 !          DIFFUSION COEFFICIENT FOR HEAT FOR POSTPROCESSING ONLY IN (M2/S)
 
-    PKH(JL,JK) = PCFH(JL,JK)
+    PKH(JL,JK) = PCFH(JL,JK)*RPLDARE
 
 !          SCALE DIFFUSION COEFFICIENTS FOR USE IN VDFDIFH/M
 
@@ -459,8 +453,8 @@ DO JK = KLEV-1, 1, -1
          & /( 0.5_JPRB*RD * ZMGEOM(JL)&
          &    *( PTM1(JL,JK  )*(1.0_JPRB+RETV*PQM1(JL,JK  ))&
          &    +  PTM1(JL,JK+1)*(1.0_JPRB+RETV*PQM1(JL,JK+1)))) 
-    PCFH(JL,JK) = PCFH(JL,JK) * ZCFNC1
-    PCFM(JL,JK) = PCFM(JL,JK) * ZCFNC1
+    PCFH(JL,JK) = PCFH(JL,JK) * ZCFNC1 * RPLDARE
+    PCFM(JL,JK) = PCFM(JL,JK) * ZCFNC1 * RPLDARE
 
   ENDDO
 

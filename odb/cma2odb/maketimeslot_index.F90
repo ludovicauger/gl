@@ -7,13 +7,11 @@ USE YOMDB
 use odb_module
 
 IMPLICIT NONE
-INTERFACE
 #include "getactivedb.h"
 #include "getdb.h"
 #include "putdb.h"
 #include "getatdb.h"
 #include "putatdb.h"
-END INTERFACE
 INTEGER(KIND=JPIM), INTENT(IN)  :: KPOOLNO, KNUMTSL
 INTEGER(KIND=JPIM), INTENT(IN)  :: ktsl(0:KNUMTSL,2)
 

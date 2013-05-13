@@ -7,9 +7,7 @@ USE yomdb
 USE oml_mod
 implicit none
 
-INTERFACE
 #include "getactivedb.h"
-END INTERFACE
 
 character(len=*), intent(in) :: cdname, cdview
 logical  , intent(in)  :: ldabort, ldenforce

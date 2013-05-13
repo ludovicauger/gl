@@ -11,11 +11,9 @@ USE YOMNUMC, ONLY  : RDEGREE, RADIANS
 USE str, only : sadjustr, sadjustl, stransfer
 
 IMPLICIT NONE
-INTERFACE
 #include "getdb.h"
 #include "create_statid.h"
 #include "putdb.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM), intent(in) :: kpoolno
 logical  , intent(in) :: LDfwd

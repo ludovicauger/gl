@@ -84,9 +84,7 @@ CHARACTER(LEN=7) :: CL_CNT0
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "user_clock.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "cad1.intfb.h"

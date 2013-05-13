@@ -3,9 +3,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE yomdb
 implicit none
-INTERFACE
 #include "abortdb.h"
-END INTERFACE
 character(len=*), intent(in) :: cdname
 logical, intent(in), OPTIONAL :: LDall
 INTEGER(KIND=JPIM) :: j

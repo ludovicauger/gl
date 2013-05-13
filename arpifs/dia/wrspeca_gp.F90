@@ -37,9 +37,7 @@ IMPLICIT NONE
 
 INTEGER (KIND=JPIM), INTENT (IN) :: KUNIT
 
-INTERFACE
 #include "inv_trans.h"
-END INTERFACE
 #include "einv_trans_px.intfb.h"
 #include "wrgp2fa.intfb.h"
 

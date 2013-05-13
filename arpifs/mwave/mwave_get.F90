@@ -25,6 +25,7 @@ SUBROUTINE MWAVE_GET(KLEN, YD_MWAVE_RAD)
 !     01-Nov-2009   Anne Fouilloux  Obs to grid point mapping now in ODB
 !     21-Sep-2010   Alan Geer    All-sky AMSU-A
 !     11-Jan-2012   Alan Geer    All-sky operator now works from HOP not CALLPAR
+!     01-feb-2013   F Baordo     EMIS_RTIN/EMIS_RTOUT/EMIS_RTRET enabled 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -57,7 +58,9 @@ DO JOBS=1,KLEN
   ! Initialise
   YD_MWAVE_RAD (JOBS) % SCREEN(:) = IBSET(0,MWAVE_NO_OBS)
   YD_MWAVE_RAD (JOBS) % OERR(:)   = 999.0_JPRB
-  YD_MWAVE_RAD (JOBS) % PERS1(:)  = RMWAVE_NO_EMIS
+  YD_MWAVE_RAD (JOBS) % EMIS_RTIN(:)  = RMWAVE_NO_EMIS
+  YD_MWAVE_RAD (JOBS) % EMIS_RTOUT(:) = RMWAVE_NO_EMIS
+  YD_MWAVE_RAD (JOBS) % EMIS_RTRET(:) = RMWAVE_NO_EMIS
   YD_MWAVE_RAD (JOBS) % OBS  (:)  = 0.0_JPRB
   YD_MWAVE_RAD (JOBS) % FW  (:)   = 0.0_JPRB
   YD_MWAVE_RAD (JOBS) % CLR (:)   = 0.0_JPRB

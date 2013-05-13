@@ -97,11 +97,9 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: ISWEEP(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZHOOK_TS_LOOP
 LOGICAL :: LLMKCMARPL
 
-INTERFACE
 #include "swapoutdb.h"
 #include "getactivedb.h"
 #include "getpoolsdb.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "defrun.intfb.h"

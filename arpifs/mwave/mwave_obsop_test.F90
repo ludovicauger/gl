@@ -227,7 +227,7 @@ do i = 1, kobs
 
   ztb_fw (i,1:kmaxchannels) = yl_zrad (i) % fw (1:kmaxchannels)
   ztb_tl (i,1:kmaxchannels) = yl_zrad (i) % tl (1:kmaxchannels)
-  zee_fw (i,1:kmaxchannels) = yl_zrad (i) % pers1 (1:kmaxchannels)
+  zee_fw (i,1:kmaxchannels) = yl_zrad (i) % emis_rtin (1:kmaxchannels)
 
   yl_phys_fw (i) % p   (1:klev)   = yd_mwave_phys_fw (i) % p   (1:klev)   &
                                   & + yd_mwave_phys_tl (i) % p   (1:klev)   
@@ -350,7 +350,7 @@ do i = 1, kobs
       endif
     enddo
 
-  yl_zrad (i) % pers1 (1:kmaxchannels) = zee_fw (i,1:kmaxchannels)
+  yl_zrad (i) % emis_rtin (1:kmaxchannels) = zee_fw (i,1:kmaxchannels)
   yl_zrad (i) % screen(:) = yd_mwave_rad (i) % screen(:)
   yl_zrad (i) % oerr(:)   = yd_mwave_rad (i) % oerr(:)
   yl_zrad (i) % zenith    = yd_mwave_rad (i) % zenith

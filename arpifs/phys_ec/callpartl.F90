@@ -294,6 +294,7 @@ SUBROUTINE CALLPARTL (KIDIA,KFDIA,KLON,KLEVS,KTILES,&
 !        A. Geer       13-Jan-2012 Moved all-sky (MWAVE) obs op 
 !        A. Geer       13-Jun-2012 Trajectory ambiguity means some GFL5 are filled here
 !        P. Lopez      16-Aug-2012 Added obs operator for rain gauge assimilation.
+!        F. Vana       15-Mar-2013 Few changes to comply with the new NL model dataflow.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -477,6 +478,11 @@ TYPE (GBRAD_RR_TYPE), INTENT (INOUT) :: YD_GBRAD_RR (KLON)
 TYPE (RAINGG_RR_TYPE), INTENT (INOUT) :: YD_RAINGG_RR (KLON)
 
 !     ------------------------------------------------------------------
+
+REAL(KIND=JPRB) :: ZTPROC5(KLON,KLEV), ZQPROC5(KLON,KLEV)
+REAL(KIND=JPRB) :: ZUPROC5(KLON,KLEV), ZVPROC5(KLON,KLEV)
+REAL(KIND=JPRB) :: ZTPROC (KLON,KLEV), ZQPROC (KLON,KLEV)
+REAL(KIND=JPRB) :: ZUPROC (KLON,KLEV), ZVPROC (KLON,KLEV)
 
 REAL(KIND=JPRB) :: ZDIFTQ5(KLON,0:KLEV),ZDIFTS5(KLON,0:KLEV)
 
@@ -674,13 +680,11 @@ REAL(KIND=JPRB) :: ZHLICE5(KLON)
 REAL(KIND=JPRB) :: ZTLICE5(KLON)
 REAL(KIND=JPRB) :: ZTLWML5(KLON)
 
-INTEGER(KIND=JPIM)  :: IACC, IACCL
+INTEGER(KIND=JPIM) ::IMNTH, IACC, IACCL
 
-INTERFACE
 #include "surfrad.h"
 #include "surfbc.h"
 #include "surf_inq.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "cldpptl.intfb.h"
@@ -701,8 +705,9 @@ END INTERFACE
 #include "vdfmainstl.intfb.h"
 #include "wrphtrajt.intfb.h"
 #include "gbrad_obsop_tl.intfb.h"
-#include "icestatenemo.intfb.h"
 #include "raingg_obsop_tl.intfb.h"
+#include "sualb2si.intfb.h"
+#include "icestatenemo.intfb.h"
 
 !     ------------------------------------------------------------------
 #include "fcttre.func.h"
@@ -755,7 +760,7 @@ IF (NGEMS > 0 .AND. LTRACLNPH) THEN
   JL=0
   CALL GEMS_INIT( KIDIA, KFDIA, KLEV, KLON, ITRAC, PSD_VF5, &
      &  IGRG, ITRACER, IAERO, ICHEM, ZLRCH4, PGFL5, &
-     &  PTENGFL5, ZCEN5, ZTENC5, ZTENC5_SKF, ZCFLX5, ZSCAV5,&
+     &  PTENGFL5, ZCEN5, ZTENC5, ZTENC5_SKF, ZCFLX5, ZSCAV5, &
      &  ZGRGTEND, ZCHEMDV, JK, JL, YDGSGEOM%GELAM)
   CALL GEMS_INIT_TL( KIDIA, KFDIA, KLEV, KLON, ITRAC, &
    &  ZLRCH4, PGFL, PTENGFL, ZCEN, ZTENC, ZCFLX )
@@ -768,8 +773,8 @@ ELSE
    ALLOCATE(ZCFLX5(1,1))
    ALLOCATE(ZCFLX(1,1))
    ALLOCATE(ZSCAV5(1))
+   ALLOCATE(ZTENC5_SKF(1,1,1))
 ENDIF
-
 
 CALL SURF_INQ(PRCHAR=ZRCHAR)
 
@@ -824,15 +829,17 @@ IF (KSTEP == KSTART) THEN
     PACPR5(JL)=0.0_JPRB
     PACCPR (JL)=0.0_JPRB
     PACCPR5(JL)=0.0_JPRB
-    DO IACC = 1, NACCTOT
-      PACCPR3 (JL,IACC)=0.0_JPRB
-      PACCPR35(JL,IACC)=0.0_JPRB
-    ENDDO
 
     PGZ0M (JL)=0.0_JPRB
     PGZ0M5(JL)=PGZ0MCL(JL)
     PLZ0H (JL)=0.0_JPRB
     PLZ0H5(JL)=PLZ0HCL(JL)
+  ENDDO
+  DO IACC = 1, NACCTOT
+    DO JL=KIDIA,KFDIA
+      PACCPR3 (JL,IACC)=0.0_JPRB
+      PACCPR35(JL,IACC)=0.0_JPRB
+    ENDDO
   ENDDO
 ENDIF
 
@@ -965,6 +972,16 @@ IF ( LERADI2 ) THEN
      & PALBD=ZALBD5(:,1:NSW),PALBP=ZALBP5(:,1:NSW),PALB=Z_PALB5,&
      & PEMIR=ZEMIR5,PEMIW=ZEMIW5,PEMIT=Z_PEMIS5,&
      & PALBTI=ZALBTI5,PCCNL=ZCCNL5,PCCNO=ZCCNO5,LNEMOLIMALB=LNEMOLIMALB )  
+    IMNTH=12
+    IF (LERADSW2) THEN
+      CALL SUALB2SI (KIDIA, KFDIA, KLON, IMNTH, KTILES, &
+       & IDD, IMM, ILMON, ISEC, NSW, &
+       & LLNH, &
+       & PALBF , PALUVD, PALUVP, PALNID, PALNIP, PASN5, &
+       & ZFRTI , PMU0M  , &
+       & ZALBD5, ZALBP5  &
+       & )
+    ENDIF
 
 !*      Set perturbations to zero (no TL version of SURFRAD)
 !       --------------------------------------------------
@@ -1219,7 +1236,7 @@ ENDIF
 
 IF ( LEVDIF2 ) THEN
 
-  CALL VDFMAINSTL (KIDIA,KFDIA,KLON,KLEV,KLEVS,KSTEP,KTILES,&
+  CALL VDFMAINSTL (KIDIA,KFDIA,KLON,KLEV,KLEVS,KTILES,&
    & ITRAC , TSPHY, ITVL, ITVH, ZCVL, ZCVH,&
    & ZLAIL, ZLAIH, ZHSDFOR,&
    & PU5   , PV5    , PT5   , PQ5  , ZCEN5, PAPRS5, ZGEOM15, ZGEOMH5 ,&
@@ -1232,8 +1249,10 @@ IF ( LEVDIF2 ) THEN
    ! OUTPUT (TRAJECTORY)
    & ZAZ0M5 , ZAZ0H5,&
    & ZUCFL5, ZVCFL5, ZTCFL5, ZDCFL5, ZQCFL5, PU10N5, PV10N5,& 
+   ! INPUT TENDENDCIES
+   & PTENT5 , PTENQ5 , PTENU5 , PTENV5 , &
    ! OUTPUT TENDENDCIES
-   & PTENT5 , PTENQ5 , PTENU5 , PTENV5 , ZTENC5, Z_PTLE15,&
+   & ZTPROC5, ZQPROC5, ZUPROC5, ZVPROC5, ZTENC5, Z_PTLE15,&
    !-UPDATED FIELDS FOR TILES (TRAJECTORY)
    & PUSTRTI5 ,PVSTRTI5 ,PAHFSTI5,PEVAPTI5,PTSKTI5,&
    ! FLUX OUTPUTS (TRAJECTORY)
@@ -1246,13 +1265,27 @@ IF ( LEVDIF2 ) THEN
    ! OUTPUT           
    & ZAZ0M , ZAZ0H,&
    & ZUCFL, ZVCFL, ZTCFL, ZDCFL, ZQCFL, PU10N, PV10N, & 
+   ! INPUT  TENDENCIES           
+   & PTENT  , PTENQ , PTENU , PTENV ,&
    ! OUTPUT TENDENCIES           
-   & PTENT  , PTENQ , PTENU , PTENV , ZTENC, PTLE1,&
+   & ZTPROC , ZQPROC, ZUPROC, ZVPROC, ZTENC, PTLE1,&
    !-UPDATED FIELDS FOR TILES 
    & PUSTRTI , PVSTRTI , PAHFSTI , PEVAPTI , PTSKTI,&
    ! FLUX OUTPUTS 
    & PDIFTS , PDIFTQ  , PSTRTU  , PSTRTV  )  
 
+  DO JK=1,KLEV
+    DO JL=KIDIA,KFDIA
+      PTENT (JL,JK) = PTENT (JL,JK) + ZTPROC (JL,JK)
+      PTENQ (JL,JK) = PTENQ (JL,JK) + ZQPROC (JL,JK)
+      PTENU (JL,JK) = PTENU (JL,JK) + ZUPROC (JL,JK)
+      PTENV (JL,JK) = PTENV (JL,JK) + ZVPROC (JL,JK)
+      PTENT5(JL,JK) = PTENT5(JL,JK) + ZTPROC5(JL,JK)
+      PTENQ5(JL,JK) = PTENQ5(JL,JK) + ZQPROC5(JL,JK)
+      PTENU5(JL,JK) = PTENU5(JL,JK) + ZUPROC5(JL,JK)
+      PTENV5(JL,JK) = PTENV5(JL,JK) + ZVPROC5(JL,JK)
+    ENDDO
+  ENDDO
 
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
@@ -1367,27 +1400,42 @@ IF (LECUMF2) THEN
 
     CALL CUCALLN2TL &
      & (  KIDIA,    KFDIA,    KLON,   KLEV,&
-     & KSTEP,   LLLAND, LDRAIN1D,&
+     & LLLAND, LDRAIN1D,&
      & TSPHY,&
-     & PT5,      PQ5,      PU5,      PV5,&
+     & PT5,  PQ5,  PU5, PV5,&
      & PVERVEL5, ZDIFTQ5,  ZDIFTS5,  PAPRS5,&
      & PRSF15,   PRS15,    ZGEOM15,  ZGEOMH5,&
-     & PTENT5,   PTENQ5,   PTENU5,   PTENV5,  PACPR5,&
+     & ZTPROC5,  PTENT5,   ZQPROC5,  PTENQ5,&
+     & ZUPROC5,  PTENU5,   ZVPROC5,  PTENV5,  PACPR5,&
      & ITOPC,    IBASC,    ITYPE,&
      & ICBOT,    ICTOP,    IBOTSC,   LLCUM,   LLSC,&
      & ZLU5,     ZLUDE5,   ZMFU5,    ZMFD5,&
      & Z_PDIFCQ5,  Z_PDIFCS5,  Z_PFHPCL5,  Z_PFHPCN5,&
      & Z_PFPLCL5,  Z_PFPLCN5,  Z_PSTRCU5,  Z_PSTRCV5, Z_PFCCQL5,Z_PFCCQN5,&
      & ITRAC,    ZCEN5,    ZTENC5,   ZSCAV5,&
-     & PT,       PQ,       PU,       PV,&
+     & PT,  PQ,  PU,  PV,&
      & PVERVEL,  PDIFTQ,   PDIFTS,   PAPRS,&
      & PRSF1,    PRS1,     ZGEOM1,   ZGEOMH,&
-     & PTENT,    PTENQ,    PTENU,    PTENV,&
+     & ZTPROC,   PTENT,    ZQPROC,   PTENQ,&
+     & ZUPROC,   PTENU,    ZVPROC,   PTENV,&
      & ZLU,      ZLUDE,    ZMFU,     ZMFD,&
      & Z_PDIFCQ,   Z_PDIFCS,   Z_PFHPCL,   Z_PFHPCN,&
      & Z_PFPLCL,   Z_PFPLCN,   Z_PSTRCU,   Z_PSTRCV,  Z_PFCCQL ,Z_PFCCQN,&
      & ZCEN  , ZTENC )
 
+    DO JK=1,KLEV
+      DO JL=KIDIA,KFDIA
+        PTENT (JL,JK) = PTENT (JL,JK) + ZTPROC (JL,JK)
+        PTENQ (JL,JK) = PTENQ (JL,JK) + ZQPROC (JL,JK)
+        PTENU (JL,JK) = PTENU (JL,JK) + ZUPROC (JL,JK)
+        PTENV (JL,JK) = PTENV (JL,JK) + ZVPROC (JL,JK)
+        PTENT5(JL,JK) = PTENT5(JL,JK) + ZTPROC5(JL,JK)
+        PTENQ5(JL,JK) = PTENQ5(JL,JK) + ZQPROC5(JL,JK)
+        PTENU5(JL,JK) = PTENU5(JL,JK) + ZUPROC5(JL,JK)
+        PTENV5(JL,JK) = PTENV5(JL,JK) + ZVPROC5(JL,JK)
+      ENDDO
+    ENDDO
+    
     DO JK=1,KLEV
       DO JL=KIDIA,KFDIA
         ZTENTCO5(JL,JK) = PTENT5(JL,JK)
@@ -1440,11 +1488,20 @@ IF ( LECOND2 .AND. .NOT. LENCLD2 ) THEN
    & ( KIDIA , KFDIA , KLON , KLEV,&
    & TSPHY,&
    & PT5    , PQ5    , PRS15,   PRSF15,&
-   & PTENT5,  PTENQ5,&
+   & ZTPROC5, PTENT5 , ZQPROC5, PTENQ5 , &
    & Z_PFHPSL5, Z_PFHPSN5, Z_PFPLSL5, Z_PFPLSN5,&
    & PT    , PQ    , PRS1,   PRSF1,&
-   & PTENT,  PTENQ,&
+   & ZTPROC ,PTENT   , ZQPROC, PTENQ  , &
    & Z_PFHPSL, Z_PFHPSN, Z_PFPLSL, Z_PFPLSN          )  
+
+  DO JK=1,KLEV
+    DO JL=KIDIA,KFDIA
+      PTENT (JL,JK) = PTENT (JL,JK) + ZTPROC (JL,JK)
+      PTENQ (JL,JK) = PTENQ (JL,JK) + ZQPROC (JL,JK)
+      PTENT5(JL,JK) = PTENT5(JL,JK) + ZTPROC5(JL,JK)
+      PTENQ5(JL,JK) = PTENQ5(JL,JK) + ZQPROC5(JL,JK)
+    ENDDO
+  ENDDO
 
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
@@ -1461,14 +1518,23 @@ ELSEIF( LENCLD2 ) THEN
    & TSPHY  , &
    & PAPRS5 , PAPRSF5, PQ5  , Z_PQSAT5  , PT5    , &
    & ZLUDE5 , ZLU5   , &
-   & PTENT5 , PTENQ5 , &
+   & ZTPROC5, PTENT5 , ZQPROC5, PTENQ5 , &
    & ZPA5   , ZPI5   , ZPL5 , Z_PFPLSL5 , Z_PFPLSN5, &
    & Z_PFHPSL5, Z_PFHPSN5, ZCOVPTOT5, &
    & PAPRS  , PAPRSF , PQ   , Z_PQSAT   , PT     , &
    & ZLUDE  , ZLU    , &
-   & PTENT  , PTENQ  , &
+   & ZTPROC ,PTENT   , ZQPROC, PTENQ  , &
    & ZPA    , ZPI    , ZPL  ,Z_PFPLSL   , Z_PFPLSN , &
    & Z_PFHPSL , Z_PFHPSN, ZCOVPTOT )  
+
+  DO JK=1,KLEV
+    DO JL=KIDIA,KFDIA
+      PTENT (JL,JK) = PTENT (JL,JK) + ZTPROC (JL,JK)
+      PTENQ (JL,JK) = PTENQ (JL,JK) + ZQPROC (JL,JK)
+      PTENT5(JL,JK) = PTENT5(JL,JK) + ZTPROC5(JL,JK)
+      PTENQ5(JL,JK) = PTENQ5(JL,JK) + ZQPROC5(JL,JK)
+    ENDDO
+  ENDDO
 
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
@@ -1831,14 +1897,6 @@ IF (LERAINGG) THEN
       ENDDO
     ENDIF
   ENDDO
-IF (NGEMS > 0 .AND. LTRACLNPH) THEN
-  IF (NGRG_CPLO4 > 0 ) THEN
-    DEALLOCATE(ZGRGTEND)
-  ENDIF
-  IF (NCHEM_DV > 0 ) THEN
-    DEALLOCATE(ZCHEMDV)
-  ENDIF
-ENDIF
 
 IF (LERAINGG_ACTIVE) THEN
 ! This is only run at the end of each precipitation accumulation period
@@ -1867,7 +1925,16 @@ ENDIF
 
 ENDIF
 
-DEALLOCATE(ZCEN5,ZTENC5,ZCFLX5,ZSCAV5)
+IF (NGEMS > 0 .AND. LTRACLNPH) THEN
+  IF (NGRG_CPLO4 > 0 ) THEN
+    DEALLOCATE(ZGRGTEND)
+  ENDIF
+  IF (NCHEM_DV > 0 ) THEN
+    DEALLOCATE(ZCHEMDV)
+  ENDIF
+ENDIF
+
+DEALLOCATE(ZCEN5,ZTENC5,ZCFLX5,ZSCAV5,ZTENC5_SKF)
 DEALLOCATE(ZCEN,ZTENC,ZCFLX)
 
 !     ------------------------------------------------------------------

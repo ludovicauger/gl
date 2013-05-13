@@ -85,6 +85,7 @@
 !      J. Hague       21 Mar 2011 : YGOM Derived type added
 !      G. De Chiara 28 Nov 2011: check OSCAT winds  (4.9.1.1),
 !                        backphased on 38t1_op by CP (4.9.1.2)
+!      K. Salonen     4 Feb 2013: Revised FG check for SATOB
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -122,9 +123,9 @@ INTEGER(KIND=JPIM) :: JFLAG, IGRP, ITID
 LOGICAL :: LLFAIL, LLPRINT
 
 REAL(KIND=JPRB) :: ZANGFO, ZBARWN, ZCOSAG, ZLEFT, ZOBLAT,&
- & ZOBLON, ZPPP, ZREJLAT, ZREJMOD, ZRHSIDE, ZRIGHT, &
+ & ZOBLON, ZPPP, ZREJMOD, ZRHSIDE, ZRIGHT, &
  & ZU, ZUDEP, ZUFG, ZUFGE, ZUFOE, ZV, ZVDEP, &
- & ZVFG, ZVFGE, ZVFOE, ZWDIFF, ZWNDFG, ZWNDFG2, &
+ & ZVFG, ZVFGE, ZVFOE, ZWNDFG, ZWNDFG2, &
  & ZWNDOB, ZWNDOB2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -348,46 +349,25 @@ ELSEIF(IOBTYP == NTEMP .AND. ICDTYP == NTDROP .AND. LTARGDROP)   THEN
 !           4.5  SATOB
 
 ELSEIF(IOBTYP == NSATOB) THEN
-  IF(ABS(ZOBLAT) > 20._JPRB) THEN
-    ZREJMOD = ZREJMOD * SATOBGRP_TABLE(IGRP)%zrejmod_factor
-  ENDIF
-
 !*
-!              4.5.1   RELAX FLAG LIMIT FOR LOW LEVEL SATOB
+! Revised first guess check for satob
+! Symmetric
+! No geographical dependencies in the rejection limits
+! Calculation for ZLEFT takes into account that ZUFOE and ZVFOE are not equal
 
-  IF(IVCO == NPRESVC .AND. ZPPP > RP700) THEN
-    ZREJMOD = 2.0_JPRB
-  ENDIF
-!*
-!              4.5.2   ASYMMETRIC SATOB-FIRST-GUESS CHECK
-
-  ZREJLAT = 20._JPRB
-  ZWDIFF = 4._JPRB
   ZWNDOB = SQRT(ZU*ZU + ZV*ZV)
   ZWNDFG = SQRT(ZUFG*ZUFG + ZVFG*ZVFG)
-  IF((ZWNDFG-ZWNDOB) > ZWDIFF .AND. SATOBGRP_TABLE(IGRP)%asym_fgcheck) THEN
-    ROBODY(IU,MDBDEV1) = ZCHEV1( ROBODY(IU,MDBDEV1),ND1EVENT%FG2BIG)
-    ROBODY(IV,MDBDEV1) = ZCHEV1( ROBODY(IV,MDBDEV1),ND1EVENT%FG2BIG)
-!*
-!                 4.5.3.1   MORE TOLERANT FOR LOW LEVEL WINDS
 
-    IF(IVCO == NPRESVC .AND. ZPPP > RP700) THEN
-      ZREJMOD = 1.50_JPRB
-!*
-!                 4.5.3.2   ASYMMETRIC CHECK MORE TOLERANT IN TROPICS
+  ZUFOE = ZUFOE*ZUFGE
+  ZVFOE = ZVFOE*ZVFGE
+  ZUDEP = ZUDEP*ZUFGE
+  ZVDEP = ZVDEP*ZVFGE
 
-    ELSEIF(ABS(ZOBLAT) <= ZREJLAT) THEN
-      ZREJMOD = 0.7_JPRB
-!*
-!                 4.5.3.3   OTHERWISE SPEED DEPENDENT ASYMMETRIC LIMIT
+  ZRIGHT = 1._JPRB
+  ZLEFT = ((ZUDEP**2/(ZUFOE**2+ZUFGE**2)) + (ZVDEP**2)/(ZVFOE**2+ZVFGE**2))/2.0_JPRB
 
-    ELSE
-      ZREJMOD = -0.0125_JPRB*ZWNDFG + 0.75_JPRB
-      IF(ZREJMOD < 0.0_JPRB) ZREJMOD = 0.0_JPRB
-    ENDIF
-  ENDIF
 
-!                 4.5.4     EXCLUDE LOW WIND SPEEDS
+!                 4.5.1     EXCLUDE LOW WIND SPEEDS
 !
 ! Exclude obs with low winds speeds, as they are possibly tracking surface features.
 ! Same for FG to avoid bias.

@@ -64,9 +64,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZSP(:,:)
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "inv_trans.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "spec2grid.intfb.h"

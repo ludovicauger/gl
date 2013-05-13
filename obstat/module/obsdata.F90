@@ -50,6 +50,7 @@ integer idprl, ielev, iazim, ipolarisation
 integer idatastream, itbcloud, imodlsm, ireporttype
 integer iscanline
 integer ifcdp1, ifcdp2, ifc1fit, ifc2fit, icomp_method
+integer ifar, imiss, ihits, icorn
 integer idsta_item,irsta_item,irevt_item,irspe_item,idflg_item, &
    &    idevt_item,irtyp_item,iobtyp_item,iobsubtyp_item,idtyp_item,irins_item      
 integer irlat_item,irlon_item,idpre_item,irtim_item,idval_item, &
@@ -72,6 +73,7 @@ integer idflag_datredu_item,idflag_levredu_item,idflag_red_item,idflag_dup_item
 integer idflag_varqc_item,idflag_fgchk_item,iproduct_type_item
 integer ipolarisation_item,ireporttype_item
 integer iscanline_item
+integer ifar_item, imiss_item, ihits_item, icorn_item
 ! These dummy items are used in case of user defined diagnostics
 integer :: newpar_item(10)
 integer :: newpar(10)

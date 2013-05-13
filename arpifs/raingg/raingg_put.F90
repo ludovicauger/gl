@@ -56,10 +56,8 @@ DATA ZCOEFF / -0.5867_JPRB, 1.5208_JPRB, -0.5977_JPRB, &  ! RR6h
             & -0.2105_JPRB, 0.4536_JPRB, -0.0109_JPRB, &  ! RR12h
             & -0.2184_JPRB, 0.6790_JPRB, -0.2183_JPRB /   ! RR24h
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "fcobs.func.h"
 #include "openmp_obs.h"

@@ -79,6 +79,7 @@ SUBROUTINE SUECRAD (KULOUT, KLEV, PETAH )
 !      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !        P Bechtold 14/05/2012 replcae 86400 by RDAY
 !        G. Mozdzynski (May 2012): further cleaning
+!        N.Semane+P.Bechtold   04-10-2012 replace 3600s by RHOUR and add RPLRADI for small planet
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -92,7 +93,7 @@ USE YOMDIMV  , ONLY : NFLEVG
 USE YOMPLDSW , ONLY : LOPT_SCALAR
 USE YOMDYN   , ONLY : TSTEP
 USE YOMLUN   , ONLY : NULNAM, NULRAD, NULOUT
-USE YOMCST   , ONLY : RPI, RI0, RNAVO , RDAY
+USE YOMCST   , ONLY : RPI, RI0, RNAVO , RDAY, RHOUR
 USE YOMPHY   , ONLY : LMPHYS, LRAY, LRAYFM, LRAYFM15
 USE YOEPHY   , ONLY : LEPHYS, LERADI, LE4ALB
 USE YOERDI   , ONLY : RCCO2, RCCH4, RCN2O, RCNO2, RCCFC11, RCCFC12,&
@@ -134,7 +135,7 @@ USE YOPHNC   , ONLY : LERADN2, LERADLW2
 USE YOELWRAD , ONLY : NLOOPLW, NLOOPLWO, NPROMALW, NLASTLW, LOPTLWPR 
 USE MPL_MODULE,ONLY : MPL_BROADCAST, MPL_SEND, MPL_RECV
 USE YOM_YGFL , ONLY : YO3
-USE YOMDYNCORE,ONLY : LAQUA
+USE YOMDYNCORE,ONLY : LAQUA, RPLRADI
 USE YOELWCONST,ONLY : RCH4A, RCH4B, RCN2OA, RCN2OB
 USE YOEAERC  , ONLY : LVOLCDATA, CVOLCDATA, CLISTSO4
 USE EINT_MOD , ONLY : YRRI, YRRO
@@ -182,10 +183,8 @@ REAL(KIND=JPRB),ALLOCATABLE :: ZLATX(:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZLONX(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "setup_trans.h"
 #include "trans_inq.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
@@ -361,7 +360,7 @@ LCCNO=.TRUE.        ! before 32R1 default=.FALSE.     true
 RCCNLND=900._JPRB   ! before 32R1 default=900. now irrelevant
 RCCNSEA=50._JPRB    ! before 32R1 default=50.  now irrelevant
 LAERCLIM=.FALSE.    ! to save the optical depths of the 6 types of climatological aerosols
-LAERVISI=.FALSE.    ! to save the visibility using climatological or prognostic aerosols (if active)
+LAERVISI=.TRUE.     ! to save the visibility using climatological or prognostic aerosols (if active)
 
 ! Constants used for longwave transmission functions related to CH4 and N2O
 RCH4A = 4._JPRB/0.103_JPRB
@@ -396,7 +395,7 @@ NRADPLA=15
 !    configuration is kept before switching to a 3-hour configuration.
 NRADFR =-3
 NRADELG= 0
-IF (NSMAX >= 511) NRADFR =-1
+IF ( REAL(NSMAX,JPRB)/RPLRADI >= 511._JPRB ) NRADFR =-1
 
 ! -- UV diagnostic of surface fluxes over the 280-400 nm interval 
 !    with up-to 24 values (5 nm wide spectral intervals)
@@ -1435,7 +1434,7 @@ CALL GSTATS(1818,1)
 !              -------------------------------------------------------
 
 ZTSTEP=MAX(TSTEP,1.0_JPRB)
-ZSTPHR=3600._JPRB/ZTSTEP
+ZSTPHR=RHOUR/ZTSTEP
 IRADFR=NRADFR
 IF(NRADFR < 0) THEN
   NRADFR=-NRADFR*ZSTPHR+0.5_JPRB
@@ -1451,7 +1450,7 @@ ENDIF
 
 IST1HR=ZSTPHR+0.05_JPRB
 ISTNHR=  NLNGR1H *ZSTPHR+0.05_JPRB
-IF (MOD(3600._JPRB,ZTSTEP) > 0.1_JPRB) THEN
+IF (MOD(RHOUR,ZTSTEP) > 0.1_JPRB) THEN
   801 CONTINUE
   IST1HR=IST1HR+1
   IF (MOD(ISTNHR,IST1HR) /= 0) GO TO 801

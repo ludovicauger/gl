@@ -4,7 +4,7 @@ SUBROUTINE AMV_OBERR(kdlen,klen,kobstype,porog,presh5,presf5,   &
 
 !**** *AMV_OBERR - Specify observation error for AMVs, including
 !                  translating pressure uncertainty into a wind error
-
+!
 !     Niels Bormann    ECMWF     19/10/2010
 
 !     PURPOSE
@@ -43,6 +43,10 @@ SUBROUTINE AMV_OBERR(kdlen,klen,kobstype,porog,presh5,presf5,   &
 
 !**   MODIFICATIONS
 !     -------------
+!
+!     K. Salonen      11/03/2013 : Criterion to limit the magnitude of the AMV error due to error in height assignment
+!                                  Updated default values for tracking and heigth errors    
+!
 !----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -51,7 +55,9 @@ USE YOMDIMV  , ONLY : NFLEVG
 USE YOMDIMF  , ONLY : NPPM
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMDB
+USE YOMNMEV  , ONLY : ND1EVENT
 USE YOM_AMV_OBERROR, ONLY : AMV_ERROR_TABLE
+USE YOMANCS  , ONLY : NMDI
 
 IMPLICIT NONE
 
@@ -80,7 +86,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT(KDLEN) ! Latitude of profile/obs
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON(KDLEN) ! Longitude of profile/obs
 
 REAL(KIND=JPRB) :: ZSIGMA 
-REAL(KIND=JPRB) :: ZTRACKE
+REAL(KIND=JPRB) :: ZTRACKE ! Tracking error (same for u and v wind components)
+REAL(KIND=JPRB) :: ZHEIGHTE_U ! Error due to error in height assignment (u)
+REAL(KIND=JPRB) :: ZHEIGHTE_V ! Error due to error in height assignment (v)
 
 REAL(KIND=JPRB) :: ZPRES(KDLEN,1)
 REAL(KIND=JPRB) :: ZOVERT(KDLEN,1)
@@ -159,8 +167,12 @@ DO JOBS = 1,KLEN
   ISATID       = SATHDR(JOBS,MDB_SATID_AT_SAT)
   ICOMP_METHOD = SATHDR(JOBS,MDBSBCMM)
 
+  IF (ABS(IHAM) == NMDI)THEN
+     IHAM = 15
+  ENDIF
+
   ZSIGMA = 8000._JPRB  ! Default value for height assignment uncertainty
-  ZTRACKE = 2._JPRB   ! Default value for tracking error  
+  ZTRACKE = 2.5_JPRB   ! Default value for tracking error  
 
   DO I = 1, SIZE(AMV_ERROR_TABLE)
     IF(      AMV_ERROR_TABLE(I)%satellite_identifier     == ISATID       &
@@ -193,7 +205,7 @@ DO JOBS = 1,KLEN
    &   * ( ZVERT(JOBS,NFLEVG) - ZVERT(JOBS,NFLEVG-1))
 
   ! Trim to zero outside +- 5*sigma, normalise to 1
-  ! Above 100 hPa weighting function is zero
+  ! Above the tropopause height weighting function is zero
 
   WHERE(ABS(ZVERT(JOBS,:)-ZOVERT(JOBS,1)) > 5.*ZSIGMA)
     ZWGT(JOBS,:) = 0.0_JPRB
@@ -210,8 +222,11 @@ DO JOBS = 1,KLEN
   ENDIF
   
 
-  SATHDR(JOBS, MDB_H_ASSIGNMENT_ERROR_U_AT_SATOB) = SQRT(SUM(ZWGT(JOBS,:) * ZDUF5(JOBS,1:NFLEVG)**2 ))
-  SATHDR(JOBS, MDB_H_ASSIGNMENT_ERROR_V_AT_SATOB) = SQRT(SUM(ZWGT(JOBS,:) * ZDVF5(JOBS,1:NFLEVG)**2 ))
+  ZHEIGHTE_U = SQRT(SUM(ZWGT(JOBS,:) * ZDUF5(JOBS,1:NFLEVG)**2 ))
+  ZHEIGHTE_V = SQRT(SUM(ZWGT(JOBS,:) * ZDVF5(JOBS,1:NFLEVG)**2 ))
+
+  SATHDR(JOBS, MDB_H_ASSIGNMENT_ERROR_U_AT_SATOB) = ZHEIGHTE_U 
+  SATHDR(JOBS, MDB_H_ASSIGNMENT_ERROR_V_AT_SATOB) = ZHEIGHTE_V 
 
   SATHDR(JOBS,MDB_TRACKING_ERROR_U_AT_SATOB) = ZTRACKE
   SATHDR(JOBS,MDB_TRACKING_ERROR_V_AT_SATOB) = ZTRACKE
@@ -222,14 +237,30 @@ DO JOBS = 1,KLEN
   DO IBODY = MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
     IF(ROBODY(IBODY,MDBVNM) == NVNUMB(1))THEN      ! U
 !      Combine tracking and height assignment error for U and store in ROBODY(IBODY,MDBFOE)
+       ROBODY(IBODY,MDBFOE) = SQRT(ZTRACKE**2 + ZHEIGHTE_U**2)
     ELSEIF(ROBODY(IBODY,MDBVNM) == NVNUMB(2))THEN  ! V
 !      Combine tracking and height assignment error for V and store in ROBODY(IBODY,MDBFOE)
+       ROBODY(IBODY,MDBFOE) = SQRT(ZTRACKE**2 + ZHEIGHTE_V**2)
     ELSE
       CYCLE
     ENDIF
 
-    ! Check for cases for which error due to p uncertainty is large
+
+! Check for cases for which error due to p uncertainty is large
+! If error due to error in height is larger than four times the tracking error for u or for v, observation is rejected
+
+    IF(ZHEIGHTE_U > 4.*ZTRACKE .OR. ZHEIGHTE_V > 4.*ZTRACKE)THEN
+       LLHEROK=.FALSE.
+    ENDIF
+
   ENDDO
+
+  IF(.NOT.LLHEROK)THEN
+    DO IBODY = MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
+      ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(IBODY,MDBDSTA))
+      ROBODY(IBODY,MDBDEV1) = ZCHEV1( ROBODY(IBODY,MDBDEV1),ND1EVENT%VERTCO_CONSISTENCY)
+    ENDDO
+  ENDIF
 
 ENDDO
 

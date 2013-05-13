@@ -179,9 +179,7 @@ LOGICAL :: LLMONOB
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "surf_inq.h"
-END INTERFACE
 
 !     ------------------------------------------------------------------
 
@@ -693,7 +691,7 @@ DO JK = KLEV-1, 1, -1
 !orig      IF (ZRI5(JL) <= 2.0_JPRB .OR. PAPHM15(JL,JK) < 30000.0_JPRB) THEN
 !ex1      IF (ZRI5(JL) <= 10.0_JPRB .OR. PAPHM15(JL,JK) < 30000.0_JPRB) THEN
         IF (PTM15(JL,KLEV) < 253.15_JPRB) THEN
-          PCFM(JL,JK) = PCFM(JL,JK)*ZDDD
+          PCFM(JL,JK) = PCFM(JL,JK)*0.03_JPRB
         ELSE
           IF (PGEOM15(JL,JK) < 30000.0_JPRB) THEN
             PCFM(JL,JK) = PCFM(JL,JK)*ZDDD

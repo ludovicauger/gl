@@ -14,10 +14,8 @@ USE YOMDB
 USE FCQODB_MODULE
 USE YOMVNMB, ONLY : NVNUMB
 implicit none
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 CHARACTER(LEN=4)  ,INTENT(IN)    :: CD_NOMBASE 
 INTEGER(KIND=JPIM) :: icq(30), ilela(30)

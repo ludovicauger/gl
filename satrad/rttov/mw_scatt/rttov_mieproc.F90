@@ -61,17 +61,19 @@ Subroutine rttov_mieproc (&
   ! Modules used:
   ! Imported Type Definitions:
     
-  USE YOMHOOK, ONLY: LHOOK , DR_HOOK
-  
   Use rttov_types, Only :      &
        & profile_scatt_aux    ,&
        & profile_Type   ,&
        & rttov_scatt_coef     
        
+  Use parkind1, Only : jpim
+!INTF_OFF
   Use rttov_const, Only : ccthres
 
-  Use parkind1, Only : jpim,jprb
+  Use parkind1, Only : jprb
 
+  USE YOMHOOK, ONLY: LHOOK , DR_HOOK
+!INTF_ON
   Implicit None       
 
 !* Subroutine arguments:
@@ -97,7 +99,7 @@ Subroutine rttov_mieproc (&
 
   !- End of header --------------------------------------------------------
 
-  if (lhook) call dr_hook('RTTOV_MIEPROC',0,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_MIEPROC',0_jpim,zhook_handle)
   
   cont_min = 10.0_JPRB ** ( (1.0_JPRB + coef_scatt % offset_water) / coef_scatt % scale_water )
 
@@ -215,6 +217,6 @@ Subroutine rttov_mieproc (&
    enddo
   enddo
 
-  if (lhook) call dr_hook('RTTOV_MIEPROC',1,zhook_handle)
+  if (lhook) call dr_hook('RTTOV_MIEPROC',1_jpim,zhook_handle)
 
 End subroutine rttov_mieproc

@@ -21,11 +21,9 @@ INTEGER(KIND=JPIM) :: IRET,INFO(1)
 REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
 #include "abortdb.h"
-END INTERFACE
 
 #include "rd_obs_boxes.intfb.h"
 #include "suobsaddr.intfb.h"

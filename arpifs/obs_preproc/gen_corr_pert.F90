@@ -76,9 +76,7 @@ REAL(KIND=JPRB), POINTER :: ZLAPDI(:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPECG(:),ZSPA(:,:),ZSPDIV(:,:)
 
 LOGICAL :: LLSQRT, LLRED
-INTERFACE
 #include "inv_trans.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 

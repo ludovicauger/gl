@@ -12,6 +12,7 @@ SUBROUTINE SUGWWMS(KSMAX)
 !          -------------
 !          P. Bechtold, ECMWF (October 2008) Redefine computation of launch level
 !                ""           (October 2011) Switch off LRFRIC if NFLEVG=137
+!        N.Semane+P.Bechtold    04-10-2012 replace 3600s by RHOUR for small planet
 !          T. Stockdale+P. Bechtold, ECMWF (November 2012) Variable (reduced) launch flux 
 !                              for Tropics (NGAUSS=2)
 
@@ -27,6 +28,8 @@ USE YOMDYN   , ONLY : TSTEP
 USE YOMLUN   , ONLY : NULOUT, NULNAM
 USE YOEGWWMS , ONLY : NLAUNCH, GFLUXLAUN, GCSTAR, GPTWO, NSLOPE, &
  & LOZPR, LGACALC, GGAUSSA, GGAUSSB, NGAUSS, GCOEFF, GTPHYGWWMS
+USE YOMCST   , ONLY : RHOUR
+USE YOMDYNCORE, ONLY : RPLRADI
 
 IMPLICIT NONE
 
@@ -84,11 +87,11 @@ ENDDO
 !*  SETUP TIME FREQUENCY CALL OF SCHEME AS FUNCTION OF MODEL RESOLUTION
 !*  -------------------------------------------------------------------
 
-GTPHYGWWMS=3600.0_JPRB
+GTPHYGWWMS=RHOUR
 IF (KSMAX == 255) THEN
    GTPHYGWWMS=5400.0_JPRB
-ELSEIF (KSMAX < 255) THEN
-   GTPHYGWWMS=7200.0_JPRB
+ELSEIF (REAL(KSMAX)/RPLRADI < 255) THEN
+   GTPHYGWWMS=2.0_JPRB*RHOUR
 ENDIF
 
 IF (NCONF == 131.OR.NCONF == 401.OR.NCONF == 501.OR.NCONF == 601 &

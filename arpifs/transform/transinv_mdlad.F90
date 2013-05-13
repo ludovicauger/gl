@@ -88,9 +88,7 @@ EXTERNAL FSPGLH
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "inv_transad.h"
-END INTERFACE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('TRANSINV_MDLAD',0,ZHOOK_HANDLE)

@@ -79,10 +79,8 @@ REAL(KIND=JPRB)                 :: ZFGDEP
 
 TYPE(TYPE_ASCAT_OBS), ALLOCATABLE :: YLASCATOBSTMP(:), YLASCATOBSTMP2(:)
 
-INTERFACE
 #include "getdb.h"
 #include "putdb.h"
-END INTERFACE
 
 #include "openmp_obs.h"
 

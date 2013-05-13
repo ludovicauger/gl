@@ -16,7 +16,6 @@ USE odbgetput, only : ODB_addview
 USE odbutil, only : ODB_getval
 
 implicit none
-INTERFACE
 #include "getactivedb.h"
 #include "setactivedb.h"
 #include "getdb.h"
@@ -24,7 +23,6 @@ INTERFACE
 #include "putatdb.h"
 #include "mapdb.h"
 #include "ctxinitdb.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM), intent(in) :: khandle_in, khandle_out, kall, ktype, kpools, kpes
 INTEGER(KIND=JPIM), intent(in) :: kpoolids(kpools)

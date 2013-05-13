@@ -59,11 +59,9 @@ LOGICAL :: LLCUR_LAM
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTERFACE
 #include "get_current.h"
 #include "trans_inq.h"
 #include "etrans_inq.h"
-END INTERFACE
 
 !      -----------------------------------------------------------
 

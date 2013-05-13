@@ -247,6 +247,7 @@ DO JGEMS=1,NGEMS
 ENDDO
 
 DEALLOCATE(ILEVB,LLBELO,LLBELS,LLBLOW,LLBLES)
+DEALLOCATE(ZLNPRESO)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GHG_AK_AD',1,ZHOOK_HANDLE)

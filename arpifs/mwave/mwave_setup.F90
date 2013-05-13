@@ -19,6 +19,8 @@ subroutine mwave_setup (knproc, kmyproc, kerror, kfile_id, ksatgrp_dim, knrtchan
 !     AJG / WB      10-Nov-2009   Discover channel wavenumber   
 !     F. Karbou     16-Dec-2009   add ldmwave_land for land surface emissivity estimation.
 !     A. Geer       21-Sep-2010   All-sky AMSU-A
+!     A. Geer       13-Dec-2012   Remove snow scaling; add possibility of ICA in trajectories
+!     F. Baordo     01-Feb-2013   SSMIS F17 obs over land introduced
 
 !**** Modules
 use yomlun,   only: nulout, nulnam
@@ -29,7 +31,7 @@ use yomhook,  only: lhook, dr_hook
 
 use yommwave, only: rlimit_sd, rlimit_lat, ldmwave_test, &
   & ldmwave_sens, n_satsens, mwave_id, rlimit_obs_err, &
-  & rsplit_obs_err, ldmwave_land, rscale_snow
+  & rsplit_obs_err, ldmwave_land, nica_number
 use parmwave, only: nmax_chan
 use yomsats,  only: satgrp_table, msensor_amsre, &
   & msensor_amsua, msensor_amsub, msensor_mhs, mseries_eos
@@ -82,7 +84,13 @@ do isat=1,n_satsens
   mwave_id(isat) % satid     = satgrp_table( ind_sat(isat) ) % rtid     ! Platform num. eg noaa17=17, f15=15
   mwave_id(isat) % sensid    = satgrp_table( ind_sat(isat) ) % sensor   ! Sensor num., eg ssmi=6, amsua=3
   mwave_id(isat) % nchannels = knrtchannels( ind_sat(isat) )            ! number of channels 
+  mwave_id(isat) % land_passive  = .false.                             ! obs over land
       
+  ! Allow passive SSMIS F17 over land
+  if (mwave_id(isat) % bufr_id == 285) then
+      mwave_id(isat) % land_passive  = .true.
+  endif
+
   if (mwave_id(isat) % sensid == msensor_amsre) then
 
     ! A fix to set number of channels to 12 (was 14)
@@ -151,11 +159,12 @@ rlimit_obs_err   = 80.0_JPRB
 
 rsplit_obs_err   = 1.0_JPRB
 
-rscale_snow      = 1.0_JPRB
+nica_number      = 1
 
 ldmwave_test     = .false.
 ldmwave_sens     = .false.
 ldmwave_land     = .false.
+
 !* Read Namelist
 call posnam (nulnam,'NAMMWAVE')
 read (nulnam,NAMMWAVE)
@@ -165,11 +174,10 @@ write (nulout,*) ' Gridpoint-Obs. max. dist.:    ', rlimit_sd
 write (nulout,*) ' SIN(Latitude) limit:          ', rlimit_lat                     
 write (nulout,*) ' Obs error computation limit:  ', rlimit_obs_err     
 write (nulout,*) ' Error fraction given to obs:  ', rsplit_obs_err                           
-write (nulout,*) ' Rescaling factor for snow:    ', rscale_snow                                                   
+write (nulout,*) ' Number of columns in ICA (traj only): ', nica_number                                                   
 write (nulout,*) ' Linearity/adjoint test:       ', ldmwave_test
 write (nulout,*) ' Sensitivity test:             ', ldmwave_sens
-write (nulout,*) ' land observations with surface emissivity: ', ldmwave_land
-
+write (nulout,*) ' Mwave-allsky observations over land (ldmwave_land): ', ldmwave_land
   
 if (lhook) call dr_hook ('MWAVE_SETUP',1,zhook_handle)
 

@@ -118,10 +118,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ------------------------------------------------------------------
 
-INTERFACE
 #include "mxmaop.h"
 #include "etibihie.h"
-END INTERFACE
 
 #include "gptcnorm.intfb.h"
 

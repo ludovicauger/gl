@@ -63,12 +63,10 @@ REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 NAMELIST /NAMFPTRANS/ LLSPLIT
 
-INTERFACE
 #include "setup_trans.h"
 #include "esetup_trans.h"
 #include "trans_inq.h"
 #include "etrans_inq.h"
-END INTERFACE
 
 ! Disabled for now #include "posnam.intfb.h"
 #include "updtrans.intfb.h"

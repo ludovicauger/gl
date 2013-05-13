@@ -69,12 +69,12 @@ Subroutine rttov_integratesource_ad (&
        & profile_scatt_aux    ,&
        & geometry_Type 
 
+  Use parkind1, Only : jpim     ,jprb
+!INTF_OFF
   Use rttov_const, Only: adk_adjoint, adk_k, ccthres
       
   USE YOMHOOK, ONLY: LHOOK , DR_HOOK
-
-  Use parkind1, Only : jpim     ,jprb
-
+!INTF_ON
   Implicit None
 
 !* Subroutine arguments:
@@ -110,7 +110,7 @@ Subroutine rttov_integratesource_ad (&
 
   !- End of header --------------------------------------------------------
 
-  IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATESOURCE_AD',0,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATESOURCE_AD',0_jpim,ZHOOK_HANDLE)
 
   if (nprofilesad == nprofiles) then 
     adk = adk_adjoint   ! Adjoint mode
@@ -383,6 +383,6 @@ Subroutine rttov_integratesource_ad (&
   end do
  end do
 
-  IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATESOURCE_AD',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATESOURCE_AD',1_jpim,ZHOOK_HANDLE)
 
 End subroutine rttov_integratesource_ad

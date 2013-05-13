@@ -1199,13 +1199,39 @@ nbbin= 40
 END STATDEF
 ####################################
 BEGIN STATDEF
-comment= 'Ozone GOME-2'
+comment= 'Ozone MetOp-A GOME-2'
 statkind= 2
 areaNSEW= NH.Tr.SH
 types= 206
 params= 15020
 items=  9 10
 instrument= 4220001
+flagfilter= 2
+sizebin= 2.0
+nbbin= 40
+END STATDEF
+####################################
+BEGIN STATDEF
+comment= 'Ozone MetOp-B GOME-2'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 206
+params= 15020
+items=  9 10
+instrument= 3220001
+flagfilter= 2
+sizebin= 2.0
+nbbin= 40
+END STATDEF
+####################################
+BEGIN STATDEF
+comment= 'Ozone NPP OMPS TCO'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 206
+params= 15020
+items=  9 10
+instrument= 224947001
 flagfilter= 2
 sizebin= 2.0
 nbbin= 40
@@ -1271,6 +1297,19 @@ types= 206
 params= 15020
 items=  9 10
 instrument= 223624001
+flagfilter= 2
+sizebin= 2.0
+nbbin= 40
+END STATDEF
+####################################
+BEGIN STATDEF
+comment= 'Ozone NPP OMPS NP'
+statkind= 2
+areaNSEW= NH.Tr.SH
+types= 206
+params= 15020
+items=  9 10
+instrument= 224947011
 flagfilter= 2
 sizebin= 2.0
 nbbin= 40

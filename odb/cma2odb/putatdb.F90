@@ -10,11 +10,9 @@ USE context, only : mctx_debug_proc
 USE yomct0, only : LECMWF
 
 implicit none
-INTERFACE
 #include "getactivedb.h"
 #include "abortdb.h"
 #include "append_num.h"
-END INTERFACE
 
 character(len=*)        , intent(in)    :: cdretr
 INTEGER(KIND=JPIM)         , intent(in) :: kset, kinfolen
@@ -215,6 +213,7 @@ case ('@HDR')
     ELSEIF (LLeCMA .or. LLCCMA) then
       CALL rlinks('sat'    , MLNK_HDR2SAT    , ROBHDR, .TRUE.)
       CALL rlinks('modsurf', MLNK_HDR2MODSURF, ROBHDR, .TRUE.)
+      CALL rlinks('surfbody_feedback', MLNK_HDR2SURFBODY_FEEDBACK, ROBHDR, .TRUE.)
       CALL rlinks('gbrad', MLNK_HDR2GBRAD, ROBHDR, .TRUE.)
       CALL rlinks('raingg', MLNK_HDR2RAINGG, ROBHDR, .TRUE.)
       CALL rlinks('conv', MLNK_HDR2CONV, ROBHDR, .TRUE.)
@@ -662,6 +661,18 @@ case ('@MODSURF')
   endif
   NROWS_SATHDR = 0
   NCOLS_SATHDR = 0
+
+case ('@SURFBODY_FEEDBACK')
+  cltable = '@surfbody_feedback'
+  if (llput) then
+    iret = ODB_put(ihandle, cltable, SATBODY, inrow, poolno=ipool)
+  endif
+  if (associated(SATBODY)) then
+    deallocate(SATBODY)
+    nullify(SATBODY)
+  endif
+  NROWS_SATBODY = 0
+  NCOLS_SATBODY = 0
 
 case default
   CALL abortdb('PUTATDB','Unsupported retrieval ="'//trim(cdretr)//'"',kset)

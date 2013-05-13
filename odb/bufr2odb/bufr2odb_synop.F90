@@ -1,4 +1,4 @@
-subroutine bufr2odb_synop(h,message_number,kerr, lsurface)
+subroutine bufr2odb_synop(h,message_number,kerr)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -197,7 +197,6 @@ character(len=256), dimension(:), allocatable     :: csgn
 INTEGER(KIND=JPIM)              , intent(inout)   :: h
 INTEGER(KIND=JPIM)              , intent(inout)   :: message_number
 INTEGER(KIND=JPIM)              , intent(inout)   :: kerr
-logical                         , intent(in)      :: lsurface
 
 REAL(KIND=JPRB)                                   :: ZHOOK_HANDLE
 
@@ -269,8 +268,6 @@ if(ksec1(7) == 21 .or. ksec1(7) == 22 .or. &
  & ksec1(7) == 23 .or. ksec1(7) == 11 .or. &
  & ksec1(7) == 13 .or. ksec1(7) ==  9 .or. &
  & ksec1(7) == 19                          ) number_of_variables=25 
-
-if (.not. lsurface .and. (ksec1(7) == 1 .or. ksec1(7) == 3)) number_of_variables=24
 
 call busel(ktdlen,ktdlst,ktdexl,ktdexp,ierr)
 if(ierr /= 0) then
@@ -1471,8 +1468,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
 !          Snow depth
 !          -----------
-!*AF we have snow depth for surface analysis only
-      if (lsurface) then
       jobs=jobs+1
       entry_number=entry_number+1
 
@@ -1569,7 +1564,6 @@ do i=1,ksec3(3)   !  1 to number of subsets
       body(jobs,j_obsvalue)=-nvind
       conv_body(jobs,idx_conv_body%n_ppcode)=ippcode
 
-      endif
     case( 010004)
 
 !          Station level pressure

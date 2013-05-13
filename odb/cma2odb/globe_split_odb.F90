@@ -37,9 +37,7 @@ REAL(KIND=JPRB),    intent(inout) :: box_weight(vnprocA, vnprocB)
 
 
 ! === END OF INTERFACE BLOCK ===
-INTERFACE
 #include "merge_clusters_odb.h"
-END INTERFACE
 
 INTEGER(KIND=JPIM) :: total_number_of_obs_per_box(vnprocA, vnprocB)
 REAL(KIND=JPRB)    :: total_box_weight(vnprocA, vnprocB)

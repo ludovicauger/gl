@@ -100,27 +100,20 @@ call rttovscatt_test_one ( nchannels,         &
           & coef_rttov, coef_scatt         ,  &
           & chanprof                       ,  &
           & frequencies                    ,  &
-          & emissivity, .FALSE._jplm, .TRUE._jplm, .FALSE._jplm )     
+          & emissivity, .FALSE._jplm, .FALSE._jplm )     
    
 call rttovscatt_test_one ( nchannels,         &
           & coef_rttov, coef_scatt         ,  &
           & chanprof                       ,  &
           & frequencies                    ,  &
-          & emissivity, .TRUE._jplm, .TRUE._jplm, .FALSE._jplm )        
-
-! Test with old cloud 
-call rttovscatt_test_one ( nchannels,         &
-          & coef_rttov, coef_scatt         ,  &
-          & chanprof                       ,  &
-          & frequencies                    ,  &
-          & emissivity, .FALSE._jplm, .FALSE._jplm, .FALSE._jplm )     
-
+          & emissivity, .TRUE._jplm, .FALSE._jplm )        
+  
 ! Test with new cloud and with imposed cloud fraction   
 call rttovscatt_test_one ( nchannels,         &
           & coef_rttov, coef_scatt         ,  &
           & chanprof                       ,  &
           & frequencies                    ,  &
-          & emissivity, .FALSE._jplm, .TRUE._jplm, .TRUE._jplm  )        
+          & emissivity, .FALSE._jplm, .TRUE._jplm  )        
 
 close (ioout)
 close (ioout2)
