@@ -306,7 +306,7 @@ if ( $ENV{FPOUTINT} > 0 ) {
 
 $verilist="";
 # Verification files
-if ( $ENV{VVOUTINT} > 0 and $ENV{VERIFY} eq "yes" ) {
+if ( $ENV{VVOUTINT} > 0 ) {
   # Build VERILIST based on the regular output given by VVOUTINT.
   $step=$ENV{VVOUTINT};
   if ( $ENV{TFLAG} eq "min" ) {
@@ -329,7 +329,7 @@ if ( $ENV{VVOUTINT} > 0 and $ENV{VERIFY} eq "yes" ) {
       $verilist="$verilist $ii";
     }
   }
-} elsif ( $ENV{VERIFY} eq "yes" ) {
+} else {
   # Create an uniqe list of verification times inside the forecast scope
   # verilist is based on VERITIMES 
   $last_written=-99;
