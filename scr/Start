@@ -150,7 +150,7 @@ FCINT=$FCINT				export FCINT
 StartDatePP=`mandtg -date $DTGPP`	export StartDatePP
 StartHourPP=`mandtg -hour $DTGPP`	export StartHourPP
 					export LL
-FirstHour=$(( $StartHour % $FCINT ))    export FirstHour
+FirstHour=$(( 10#$StartHour % $FCINT )) export FirstHour
 
 # Compute derived EPS quantities, needed in harmonie.tdf
 export ENSSIZE ENSMFIRST ENSMLAST
