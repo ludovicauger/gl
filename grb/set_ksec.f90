@@ -107,6 +107,45 @@ SUBROUTINE set_ksec(inkey,ingeo,time_unit,    &
 
   SELECT CASE(ingeo%projection) 
 
+  CASE(1)
+
+     !  KSEC2(2)  : number of points along a parallel
+     oisec2(02) = ingeo%nlon
+     !  KSEC2(3)  : number of points along a meridian
+     oisec2(03) = ingeo%nlat
+     !  KSEC2(4)  : latitude of first grid point
+     oisec2(04) = NINT( ingeo%south * 1000._jprb)
+     !  KSEC2(5)  : longitude of first grid point
+     oisec2(05) = NINT( ingeo%west  * 1000._jprb)
+     !  KSEC2(6)  : increments flag, wind component direction is given
+     oisec2(06) = 128
+     !  KSEC2(7)  : latitude of last grid point
+     oisec2(07) = NINT(ingeo%north * 1000._jprb)
+     !  KSEC2(8)  : longitude of last grid point
+     oisec2(08) = NINT(ingeo%east * 1000._jprb)
+     !  KSEC2(9)  : Latitude at which the Mercator projection cylinder intersects the Earth
+     oisec2(09) = 0
+     !  KSEC2(10) : Reserved
+     oisec2(10) = 0
+     !  KSEC2(11) : scanning mode flags
+     oisec2(11) = 64
+     !  KSEC2(12) : number of vertical coordinate parameters
+     !  Set later
+     !  KSEC2(13) : i direction grid length 
+     oisec2(13) = NINT(ingeo%dlon )
+     !  KSEC2(14) : j direction grid length
+     oisec2(14) = NINT(ingeo%dlat )
+     !  KSEC2(15) : Reserved
+     oisec2(15) = 0
+     !  KSEC2(16) : Reserved
+     oisec2(16) = 0
+     !  KSEC2(17) : regular of quasi-regular grid (=0)
+     oisec2(17) = 0
+     !  KSEC2(18) : earth flag (=0)
+     oisec2(18) = 0
+     !  KSEC2(19) : components flag, wind components along grid
+     oisec2(19) = 8
+
   CASE(3)
 
      !

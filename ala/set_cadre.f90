@@ -11,6 +11,7 @@ SUBROUTINE set_cadre(geo,key)
 
   REAL(KIND=jprb) :: ii,jj
   REAL(KIND=jprb) :: wx,wy,lonc,latc,wxi,wyi
+  REAL(KIND=jprb) :: rtmlon,rtmlat
 
   TYPE(geometry), INTENT(IN) :: geo
   TYPE(gribkey ), INTENT(IN) :: key
@@ -128,13 +129,21 @@ SUBROUTINE set_cadre(geo,key)
          zcad4(02) = SIN( geo%projlat * radi )
          zcad4(04) = geo%projlat * radi
 
-     CASE(11)
+     CASE(1,11)
+
+         IF ( geo%projection == 11 ) THEN
+            rtmlat = geo%latc
+            rtmlon = geo%projlon
+         ELSE
+            rtmlat = 0.0_jprb
+            rtmlon = 0.0_jprb
+         ENDIF
 
          CALL rtmercator(geo%west,geo%south,        &
             wx,wy,1,1,                              &
             geo%lonc,                               &
-            geo%latc,                               &
-            geo%projlon,                            &
+            rtmlat,                                 &
+            rtmlon,                                 &
             1)
 
          wxi = wx + (geo%nlon - geo%nlon_e -1) * geo%dlon
@@ -143,20 +152,24 @@ SUBROUTINE set_cadre(geo,key)
          CALL rtmercator(geo%east,geo%north,        &
             wxi,wyi,1,1,                            &
             geo%lonc,                               &
-            geo%latc,                               &
-            geo%projlon,                            &
+            rtmlat,                                 &
+            rtmlon,                                 &
             -1)
 
          lonc = geo%lonc
          latc = geo%latc
 
-         zcad4(01) = -2._jprb
+         IF ( geo%projection == 11 ) THEN
+           zcad4(01) = -2._jprb
+         ELSE
+           zcad4(01) = -1._jprb
+         ENDIF
          zcad4(02) = 0._jprb
          zcad4(04) = 0._jprb
 
      CASE DEFAULT
 
-        ! Only Lambert and RTMercator projections allowed ( for the time beeing )
+        ! Abort if projection not recognized
         WRITE(6,*)'Can not handle projection in set_cadre ',geo%projection
         CALL abort
 

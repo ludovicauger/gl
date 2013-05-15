@@ -22,7 +22,7 @@ SUBROUTINE adjust_area(ingeo,newgeo,lwrap)
  LOGICAL,        INTENT(OUT  ) :: lwrap
 
  CHARACTER :: arakawa 
- REAL(KIND=jprb) :: wx,wy,west,south
+ REAL(KIND=jprb) :: wx,wy,west,south,rtmlat,rtmlon
 
  !-----------------------------------------------
 
@@ -217,48 +217,55 @@ SUBROUTINE adjust_area(ingeo,newgeo,lwrap)
        newgeo%east  = newgeo%west  + newgeo%dlon * (newgeo%nlon - 1)
        newgeo%north = newgeo%south + newgeo%dlat * (newgeo%nlat - 1)
 
-     CASE(11)
+     CASE(1,11)
 
       ! Adjust lower left corner
+      IF ( newgeo%projection == 11 ) THEN
+        rtmlon = newgeo%latc
+        rtmlat = newgeo%projlon
+      ELSE
+        rtmlon = 0.0_jprb
+        rtmlat = 0.0_jprb
+      ENDIF
 
       IF ( istart > 1 .OR. jstart > 1 ) THEN
 
-        CALL RTMERCATOR(newgeo%west,newgeo%south,       &
+        CALL rtmercator(newgeo%west,newgeo%south,       &
             wx,wy,1,1,                                  &
-            newgeo%lonc,                             &
-            newgeo%latc,                             &
-            newgeo%projlon,                            &
+            newgeo%lonc,                                &
+            rtmlat,                                     &
+            rtmlon,                                     &
             1)
 
         wx = wx + newgeo%dlon*(istart-1)
         wy = wy + newgeo%dlat*(jstart-1)
 
-        CALL RTMERCATOR(newgeo%west,newgeo%south,       &
+        CALL rtmercator(newgeo%west,newgeo%south,       &
             wx,wy,1,1,                                  &
-            newgeo%lonc,                             &
-            newgeo%latc,                             &
-            newgeo%projlon,                            &
+            newgeo%lonc,                                &
+            rtmlat,                                     &
+            rtmlon,                                     &
             -1)
 
       ENDIF
 
       ! Adjust upper right corner
 
-      CALL RTMERCATOR(newgeo%west,newgeo%south,  &
-         wx,wy,1,1,                             &
-         newgeo%lonc,                        &
-         newgeo%latc,                        &
-         newgeo%projlon,                       &
+      CALL rtmercator(newgeo%west,newgeo%south,  &
+         wx,wy,1,1,                              &
+         newgeo%lonc,                            &
+         rtmlat,                                 &
+         rtmlon,                                 &
          1)
 
       wx = wx + (newgeo%nlon - 1 ) * newgeo%dlon
       wy = wy + (newgeo%nlat - 1 ) * newgeo%dlat
 
-      CALL RTMERCATOR(newgeo%east,newgeo%north,  &
-         wx,wy,1,1,                             &
-         newgeo%lonc,                        &
-         newgeo%latc,                        &
-         newgeo%projlon,                       &
+      CALL rtmercator(newgeo%east,newgeo%north,  &
+         wx,wy,1,1,                              &
+         newgeo%lonc,                            &
+         rtmlat,                                 &
+         rtmlon,                                 &
          -1)
 
 
