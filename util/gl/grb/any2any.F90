@@ -732,7 +732,6 @@ SUBROUTINE any2any(infile,outfile)
 #endif
 #ifdef USE_NETCDF
     CASE('NETCDF')
-       write(6,*)'Before output2netcdf DEBUG'
        IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.nc'
        CALL output_2_netcdf(inkey,    &
                             nreadkey, &

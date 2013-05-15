@@ -152,7 +152,7 @@ MODULE interpol
  ! Local
  INTEGER(KIND=jpim) :: i,j
 
- REAL(KIND=jprb) :: x0,y0
+ REAL(KIND=jprb) :: x0,y0,rtmlat,rtmlon
  REAL(KIND=jprb) :: rat(outgeo%nlon,outgeo%nlat),ron(outgeo%nlon,outgeo%nlat)
 
 
@@ -238,14 +238,24 @@ MODULE interpol
                 outgeo%nlon,outgeo%nlat,  &
                 outgeo%polon,outgeo%polat,-1)
 
- CASE(11)
+ CASE(1,11)
+
+    ! ( Rotated Tilted ) Mercator
+    IF ( outgeo%projection == 11 ) THEN
+      rtmlat = outgeo%latc
+      rtmlat = outgeo%projlon
+    ELSE
+      rtmlat = 0.0_jprb
+      rtmlon = 0.0_jprb
+    ENDIF
 
     ! Rotated Tilted Mercator
 
-    CALL RTMERCATOR(outgeo%west,outgeo%south,   &
+    CALL rtmercator(outgeo%west,outgeo%south,   &
                     x0,y0,1,1,                  &
-                    outgeo%lonc,outgeo%latc,    &
-                    outgeo%projlon,1)
+                    outgeo%lonc,                &
+                    rtmlat,rtmlon,              &
+                    1)
 
     DO j = 1,outgeo%nlat
        DO i = 1, outgeo%nlon
@@ -254,14 +264,15 @@ MODULE interpol
        ENDDO
     ENDDO
     
-    CALL RTMERCATOR(lon,lat,ron,rat,             &
-                    outgeo%nlon,outgeo%nlat,     &
-                    outgeo%lonc,outgeo%latc,     &
-                    outgeo%projlon,-1)
+    CALL rtmercator(lon,lat,ron,rat,            &
+                    outgeo%nlon,outgeo%nlat,    &
+                    outgeo%lonc,                &
+                    rtmlat,rtmlon,              &
+                    -1)
 
  CASE DEFAULT
 
-       WRITE(6,*)'Can not handle projection in setup_interpol ',outgeo%projection
+       WRITE(6,*)'Can not handle projection in setup_interpol, outgeo:',outgeo%projection
        CALL abort
 
  END SELECT
@@ -376,21 +387,29 @@ MODULE interpol
        ENDDO
     ENDDO
 
- CASE(11)
+ CASE(1,11)
 
     !
-    ! Rotated Tilted Mercator
+    ! ( Rotated Tilted ) Mercator
     ! 
 
-    CALL RTMERCATOR(ingeo%west,ingeo%south,    &
-                    x0,y0,1,1,                 &
-                    ingeo%lonc,ingeo%latc,      &
-                    ingeo%projlon,1)
+    IF ( outgeo%projection == 11 ) THEN
+      rtmlat = ingeo%latc
+      rtmlat = ingeo%projlon
+    ELSE
+      rtmlat = 0.0_jprb
+      rtmlon = 0.0_jprb
+    ENDIF
 
-    CALL RTMERCATOR(lon,lat,ron,rat,           &
+    CALL rtmercator(ingeo%west,ingeo%south,    &
+                    x0,y0,1,1,                 &
+                    rtmlat,rtmlon,             &
+                    1)
+
+    CALL rtmercator(lon,lat,ron,rat,           &
                     outgeo%nlon,outgeo%nlat,   &
-                    ingeo%lonc,ingeo%latc,     &
-                    ingeo%projlon,1)
+                    rtmlat,rtmlon,             &
+                    1)
 
     DO j = 1,outgeo%nlat
        DO i = 1, outgeo%nlon
@@ -401,7 +420,7 @@ MODULE interpol
 
  CASE DEFAULT
 
-       WRITE(6,*)'Can not handle projection in setup_interpol ',ingeo%projection
+       WRITE(6,*)'Can not handle projection in setup_interpol ingeo:',ingeo%projection
        CALL abort
 
  END SELECT

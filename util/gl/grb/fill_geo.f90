@@ -18,6 +18,34 @@
 
     SELECT CASE(isec2(1))
 
+    CASE(1)
+
+       glist%geo%projection = isec2(1)
+       glist%geo%nlon       = isec2(2)
+       glist%geo%nlat       = isec2(3)
+      IF (isec2(11) == 0 ) THEN
+          glist%geo%south      = FLOAT(isec2( 7))*.001_jprb
+          glist%geo%north      = FLOAT(isec2( 4))*.001_jprb
+          glist%geo%west       = FLOAT(isec2( 8))*.001_jprb
+          glist%geo%east       = FLOAT(isec2( 5))*.001_jprb
+       ELSE
+          glist%geo%south      = FLOAT(isec2( 4))*.001_jprb
+          glist%geo%north      = FLOAT(isec2( 7))*.001_jprb
+          glist%geo%west       = FLOAT(isec2( 5))*.001_jprb
+          glist%geo%east       = FLOAT(isec2( 8))*.001_jprb
+       ENDIF
+
+       glist%geo%dlon       = FLOAT(isec2(13))
+       glist%geo%dlat       = FLOAT(isec2(14))
+
+      !glist%geo%latc        = FLOAT(isec2(13))*.001_jprb
+      !glist%geo%lonc        = FLOAT(isec2(14))*.001_jprb
+      !IF (glist%geo%lonc > 180._jprb )           &
+       !glist%geo%lonc = glist%geo%lonc - 360._jprb
+
+      glist%geo%projlon        = 0.0_jprb
+      glist%geo%projlat        = 0.0_jprb
+
     CASE(0,10)
 
        ! Regular/rotated lat/lon

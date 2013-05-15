@@ -173,6 +173,55 @@ MODULE griblist
        geo%north = ( geo%nlat - 1 ) * geo%dlat + geo%south
        geo%east  = ( geo%nlon - 1 ) * geo%dlon + geo%west
             
+    CASE(1)
+
+       !
+       ! Calculate central point of domain
+       !
+
+       IF ( geo%lonc > 998._jprb .AND. geo%latc > 998._jprb ) THEN
+
+          ! Find center 
+
+          CALL rtmercator(geo%west,geo%south,  &
+               wx,wy,1,1,                      &
+               geo%west,                       &
+               0.0_jprb, 0.0_jprb,             &
+               1)
+
+          wx = wx + (geo%nlon - 1 ) * geo%dlon / 2._jprb
+          wy = wy + (geo%nlat - 1 ) * geo%dlat / 2._jprb
+
+          CALL rtmercator(geo%lonc,geo%latc,   &
+              wx,wy,1,1,                       &
+              geo%west,                        &
+              0.0_jprb, 0.0_jprb,              &
+              -1)
+
+       ENDIF
+
+       IF ( ABS(geo%north) < 1.e-06_jprb .AND.         &
+            ABS(geo%east ) < 1.e-06_jprb       ) THEN
+
+          ! Find upper right corner
+
+          CALL rtmercator(geo%west,geo%south,  &
+               wx,wy,1,1,                      &
+               geo%lonc,                       &
+               0.0_jprb, 0.0_jprb,             &
+               1)
+
+          wx = wx + (geo%nlon - 1 ) * geo%dlon
+          wy = wy + (geo%nlat - 1 ) * geo%dlat
+
+          CALL rtmercator(geo%east,geo%north,  &
+              wx,wy,1,1,                       &
+              geo%lonc,                        &
+              0.0_jprb, 0.0_jprb,              &
+              -1)
+
+       ENDIF
+
     CASE(3)
 
        !
@@ -301,21 +350,21 @@ MODULE griblist
 
           ! Find lower left corner
 
-          CALL RTMERCATOR(geo%east,geo%north,  &
-               wx,wy,1,1,                                       &
-               geo%lonc,                             &
-               geo%latc,                             &
-               geo%projlon,                            &
+          CALL rtmercator(geo%east,geo%north,  &
+               wx,wy,1,1,                      &
+               geo%lonc,                       &
+               geo%latc,                       &
+               geo%projlon,                    &
                1)
 
           wx = wx - (geo%nlon - 1 ) * geo%dlon
           wy = wy - (geo%nlat - 1 ) * geo%dlat
 
-          CALL RTMERCATOR(geo%west,geo%south,  &
-               wx,wy,1,1,                                       &
-               geo%lonc,                             &
-               geo%latc,                             &
-               geo%projlon,                            &
+          CALL rtmercator(geo%west,geo%south,  &
+               wx,wy,1,1,                      &
+               geo%lonc,                       &
+               geo%latc,                       &
+               geo%projlon,                    &
                -1)
 
        ELSEIF ( ABS(geo%north) < 1.e-06_jprb .AND.         &
@@ -323,21 +372,21 @@ MODULE griblist
 
           ! Find upper right corner
 
-          CALL RTMERCATOR(geo%west,geo%south,  &
-               wx,wy,1,1,                                       &
-               geo%lonc,                             &
-               geo%latc,                             &
-               geo%projlon,                            &
+          CALL rtmercator(geo%west,geo%south,  &
+               wx,wy,1,1,                      &
+               geo%lonc,                       &
+               geo%latc,                       &
+               geo%projlon,                    &
                1)
 
           wx = wx + (geo%nlon - 1 ) * geo%dlon
           wy = wy + (geo%nlat - 1 ) * geo%dlat
 
-          CALL RTMERCATOR(geo%east,geo%north,          &
-              wx,wy,1,1,                                &
-              geo%lonc,                              &
-              geo%latc,                              &
-              geo%projlon,                             &
+          CALL rtmercator(geo%east,geo%north,  &
+              wx,wy,1,1,                       &
+              geo%lonc,                        &
+              geo%latc,                        &
+              geo%projlon,                     &
               -1)
 
        ENDIF

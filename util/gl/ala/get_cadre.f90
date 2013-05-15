@@ -16,7 +16,7 @@ SUBROUTINE get_cadre(geo,key)
   ! Local
   INTEGER(KIND=jpim) :: i
 
-  REAL(KIND=jprb) :: wx,wy
+  REAL(KIND=jprb) :: wx,wy,rtmlat,rtmlon
   ! ---------------------------------------------------
 
   !
@@ -106,7 +106,7 @@ SUBROUTINE get_cadre(geo,key)
  
         ENDIF
 
-        IF ( ABS(zcad4(10)) < 1.e-6_jprb )              geo%projection = 1   !  Mercator
+        IF ( ABS(zcad4(10)) < 1.e-6_jprb )                   geo%projection = 1   !  Mercator
         IF ( zcad4(10) > 0._jprb .AND.  zcad4(2) < 1._jprb ) geo%projection = 3   !  Lambert
         IF ( ABS(zcad4(10)-1._jprb) < 1.e-6_jprb )           geo%projection = 5   !  Polar stereographic
 
@@ -115,7 +115,7 @@ SUBROUTINE get_cadre(geo,key)
 
         ! New file format
 
-        IF ( ABS(zcad4(2)) < 1.e-6_jprb )              geo%projection = 1   !  Mercator
+        IF ( ABS(zcad4(2)) < 1.e-6_jprb )                   geo%projection = 1   !  Mercator
         IF ( zcad4(2) > 0._jprb .AND.  zcad4(2) < 1._jprb ) geo%projection = 3   !  Lambert
         IF ( ABS(zcad4(2)-1._jprb) < 1.e-6_jprb )           geo%projection = 5   !  Polar stereographic
         IF ( ABS(zcad4(1)+2._jprb) < 1.e-6_jprb)            geo%projection = 11  !  Rotated Tilted Mercator 
@@ -150,22 +150,19 @@ SUBROUTINE get_cadre(geo,key)
 
      SELECT CASE(geo%projection)
 
-     CASE(1)
-        WRITE(6,*)'No projection, MUSC'
      CASE(3)
 
-
-     CALL reglambert2(geo%west,geo%south,     &
+       CALL reglambert2(geo%west,geo%south,   &
           wx,wy,1,1,                          &
           geo%projlon,                        &
           geo%projlat,                        &
           geo%projlat2,                       &
           1)
     
-     wx = wx + (geo%nlon - 1 ) * geo%dlon
-     wy = wy + (geo%nlat - 1 ) * geo%dlat
+       wx = wx + (geo%nlon - 1 ) * geo%dlon
+       wy = wy + (geo%nlat - 1 ) * geo%dlat
 
-     CALL reglambert2(geo%east,geo%north,     &
+       CALL reglambert2(geo%east,geo%north,   &
           wx,wy,1,1,                          &
           geo%projlon,                        &
           geo%projlat,                        &
@@ -174,32 +171,41 @@ SUBROUTINE get_cadre(geo,key)
 
      CASE(5)
 
-          wx = geo%nlon
-          wy = geo%nlat
+       wx = geo%nlon
+       wy = geo%nlat
 
-          CALL regpol(.TRUE.,geo%east,geo%north,   &
+       CALL regpol(.TRUE.,geo%east,geo%north,      &
                    wx,wy,1,1,                      &
                    geo%dlon,geo%south,geo%west,    &
                    geo%projlat,geo%projlon)
 
-     CASE(11)
+     CASE(1,11)
 
-         CALL RTMERCATOR(geo%west,geo%south,     &
-          wx,wy,1,1,                          &
-          geo%lonc,                        &
-          geo%latc,                        &
-          geo%projlon,                       &
+       IF ( geo%projection == 11 ) THEN
+         rtmlat = geo%latc
+         rtmlon = geo%projlon
+       ELSE
+         rtmlat = 0.0_jprb
+         rtmlon = 0.0_jprb
+       ENDIF
+
+
+       CALL rtmercator(geo%west,geo%south,       &
+          wx,wy,1,1,                             &
+          geo%lonc,                              &
+          rtmlat,                                &
+          rtmlon,                                &
           1)
    
          wx = wx + (geo%nlon - 1 ) * geo%dlon
          wy = wy + (geo%nlat - 1 ) * geo%dlat
 
 
-         CALL RTMERCATOR(geo%east,geo%north,      &
-         wx,wy,1,1,                          &
-         geo%lonc,                        &
-         geo%latc,                        &
-         geo%projlon,                       &
+       CALL rtmercator(geo%east,geo%north,        &
+         wx,wy,1,1,                               &
+         geo%lonc,                                &
+         rtmlat,                                  &
+         rtmlon,                                  &
          -1)
 
      CASE DEFAULT
