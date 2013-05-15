@@ -343,7 +343,7 @@ MODULE rotations
                 outgeo%nlon,outgeo%nlat,        &
                 ingeo%polon,ingeo%polat,-2)
 
- CASE(11)
+ CASE(1,11)
 
     !
     ! Rotated Tilted Mercator projection
