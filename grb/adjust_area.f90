@@ -221,11 +221,11 @@ SUBROUTINE adjust_area(ingeo,newgeo,lwrap)
 
       ! Adjust lower left corner
       IF ( newgeo%projection == 11 ) THEN
-        rtmlon = newgeo%latc
-        rtmlat = newgeo%projlon
+        rtmlat = newgeo%latc
+        rtmlon = newgeo%projlon
       ELSE
-        rtmlon = 0.0_jprb
         rtmlat = 0.0_jprb
+        rtmlon = 0.0_jprb
       ENDIF
 
       IF ( istart > 1 .OR. jstart > 1 ) THEN
