@@ -49,7 +49,7 @@ C-----------------------------------------------------------------------
 
 C    0.3  LOCAL DECLARATIONS
 C
-      INTEGER(KIND=jpim) IERR,ILEV,lenm3,lenm6,keyf0
+      INTEGER(KIND=jpim) IERR,ILEV,lenm1,lenm6,keyf0
       REAL(KIND=jprb)    ZT2C, ZTD2C, ENUM, EDEN
 
 C
@@ -62,9 +62,9 @@ C
 !     CALL GROPEN(LUNARC,'fort.10')
       CALL print_allkeys(glist%key,glist%nkey)
       key = glist%key(2)
-      lenm3 = key%ff -3
+      lenm1 = key%ff -1
       lenm6 = key%ff -6
-      !print *,' lenm3 and lenm6;: ',lenm3,lenm6
+      !print *,' lenm1 and lenm6;: ',lenm1,lenm6
 
 
 c
@@ -315,7 +315,8 @@ C     Wind gust, last 10 min
       key%ppp =  49
       key%lll = 000
       keyf0   = key%f0
-      key%f0  = lenm3
+      key%f0  = lenm1
+      key%tri = 2
       CALL GREAD(LUNARC,NX,NY,KEY,gust)
       key%f0  =  keyf0
 
@@ -324,9 +325,11 @@ C     Wind gust, last 6 hour
       key%TTT = 001
       key%ppp = 123
       key%lll = 000
-      key%f0  = lenm6
+      !key%f0  = lenm6
+      key%tri = 2
       CALL GREAD(LUNARC,NX,NY,KEY,gus6)
-      key%f0  = keyf0
+      !key%f0  = keyf0
+      key%tri = 0
 
 C     Snow
 
