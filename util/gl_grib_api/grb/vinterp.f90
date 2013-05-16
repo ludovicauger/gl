@@ -9,7 +9,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
 
  USE glkind, ONLY: jpim,jprb
  USE typez, ONLY : grib_api_key,geometry
- USE namelist_control, ONLY : afull,bfull,mlevkey
+ USE namelist_control, ONLY : afull,bfull,mlevkey,printlev
  USE grib_api_list,    ONLY : soft_check_key,soft_check_key_name
  USE konstants,        ONLY : refpres
 
@@ -116,9 +116,11 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
     DO ii=5,npar_mlev
 
        key%shortname = mlevkey(ii)%shortname
-       key%level = 1
-       key%levtype = 'hybrid'
+       key%pid       = mlevkey(ii)%pid
+       key%level     = 1
+       key%levtype   = 'hybrid'
        CALL soft_check_key(key,readkey,nreadkey)
+       IF (key%pos == -1 ) CALL ABORT
 
        IF ( mlevkey(ii)%intpm /= -1 ) THEN
           ! Copy for interpolation
@@ -230,9 +232,11 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
     DO ii=5,npar_mlev
 
        key%shortname = mlevkey(ii)%shortname
-       key%level = 1
-       key%levtype = 'hybrid'
+       key%pid       = mlevkey(ii)%pid
+       key%level     = 1
+       key%levtype   = 'hybrid'
        CALL soft_check_key(key,readkey,nreadkey)
+       IF (key%pos == -1 ) CALL ABORT
 
        IF ( mlevkey(ii)%intpm == -1 ) THEN
           ! Set constant

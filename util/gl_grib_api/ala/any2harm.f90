@@ -447,7 +447,7 @@ SUBROUTINE any2harm(infile,outfile)
 
     DO i=1,max_atmkey
 
-       IF ( readkey(j)%faname(5:) == atmkey(i)%faname(5:) ) THEN
+       IF ( readkey(j)%faname(5:) == TRIM(atmkey(i)%faname) ) THEN 
           allfld(:,:,j)  = MAX(0.0_jprb,allfld(:,:,j))
           IF (printlev > 1 ) WRITE(6,*)'Modified:',readkey(j)%faname
        ENDIF
