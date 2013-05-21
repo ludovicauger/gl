@@ -21,7 +21,8 @@ c
       use konstants,        only : pi,gravit,tlapse
       use typez,            only : geometry,gribkey
       use rotations,        only : rotate_winds,do_prepare_rotation,
-     x                             rotate_a_field,rp_lat,rp_lon
+     x                             rotate_a_field,rp_lat,rp_lon,
+     x                             clear_rotation
       use griblist,         only : glist,lgribprint,print_geo,
      x                             clear_gribhead
       use namelist_control, only : printlev,polster_projlat,input_format
@@ -922,6 +923,8 @@ c
          CALL rotate_winds(modgeo,syngeo,
      x        u10m_s(1:n_s),    v10m_s(1:n_s),
      x        u10m_reg_s(1:n_s),v10m_reg_s(1:n_s))
+
+         CALL clear_rotation
 c
 c
       do j=1,n_s
@@ -972,7 +975,7 @@ c
      x        u_reg_t(1:n_t,jlev),v_reg_t(1:n_t,jlev))
       end do
 
-      DEALLOCATE(rp_lat,rp_lon)
+      CALL clear_rotation
 c
       do j=1,n_t
 c
