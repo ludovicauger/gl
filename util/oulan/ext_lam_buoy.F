@@ -223,7 +223,7 @@
 
 !        IF ( Z_DONNEES(20,JO).NE.RABSI ) ZALT = Z_DONNEES(20,JO)
 
-         ZALT = RABSO
+         ZALT = ZALTA(JO)
 
 !        IF ( I_CQ_BDM(18,JO).NE.NABSI ) ICQLAT = INCQ(I_CQ_BDM(18,JO))
 !        IF ( I_CQ_BDM(19,JO).NE.NABSI ) ICQLON = INCQ(I_CQ_BDM(19,JO))
@@ -263,9 +263,9 @@
 
 !        IF ( Z_DONNEES(24,JO).NE.RABSI .AND. I_CQ_BDM(24,JO).NE.2 )
 
-         IF ( ZPMERA(JO).NE.999999.) ZPMER = ZPMERA(JO)   !Z_DONNEES(26,JO)
+         IF ( ZPMERA(JO).NE.999999.) ZPMER = ZPMERA(JO)*100.0   !Z_DONNEES(26,JO)
 
-         IF (ZPSTAA(JO).NE.999999.) ZPSTA =ZPSTAA(JO)*100 
+         IF (ZPSTAA(JO).NE.999999.) ZPSTA =ZPSTAA(JO)*100.0 
                    !Z_DONNEES(25,JO)
 
 !        IF ( Z_DONNEES(21,JO).NE.RABSI .AND.
@@ -273,7 +273,7 @@
 !          IF ( I_CQ_BDM(21,JO).NE.NABSI ) ICQCV = I_CQ_BDM(21,JO)
 
          IF(ZPSTA.NE.RABSO) THEN
-           ZPSTA=ZPSTA
+           ZPSTA=-ZPSTA
          ELSE IF(ZPMER.NE.RABSO) THEN
            ZPSTA=-ZPMER
          ELSE
@@ -439,7 +439,8 @@
         IRLN = NCILET + INLV*NCILBO
 
 !  Copie de l'observation sur le fichier d'obs.
-
+        ISTD=100000
+        IFLG(1)=2064
         IF ( INBP.GT.0 ) THEN
           WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC
           WRITE (NULOBI,*) IDAT,IETM,ZALT,INLV,IRFL,ISTD
