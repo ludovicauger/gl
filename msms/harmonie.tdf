@@ -410,6 +410,8 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                trigger ( Dfi == complete )
             family Listen2Forecast
                trigger ( ( Forecast == active ) || ( Forecast == complete ) || ( Forecast == aborted ) )
+!! this family should not respect SMSTASKMAX, thus:
+               edit _mSMS_nowait 1
 !! may need EnsListener
                task Listen
                   meter progress -1 $ENV{LLMAX_TS} &Env('FCINT','@EEE@')
@@ -417,7 +419,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
     if($ENV{POSTP} eq 'offline' or $ENV{POSTP} eq 'both' )
                task Listen4Postpp
     endif
-    if($ENV{MAKEGRIB} eq 'yes')                        
+    if($ENV{MAKEGRIB} eq 'yes')
                task Listen4Makegrib
       if($ENV{POSTP} eq 'offline' or $ENV{POSTP} eq 'both' )
                task Listen4Makegrib_fp

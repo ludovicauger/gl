@@ -1056,18 +1056,34 @@ sub Jsubmit{
    local $container="";         # name of the container file
    local ($SMSINCLUDE, $SMSFILES);
 
-#  2. SMS variables
+# SMS variables
 
-#  3. edit commands, container (.sms), and include files for this task
+# edit commands, container (.sms), and include files for this task
 
-# 3.1 collect edit commands
+# collect edit commands
    JfindEdit($Task,"/");
 
-# 3.2 avoid submission if the maximum number of trials has been exceeded
+# avoid submission if the maximum number of trials has been exceeded
    return 0 if ( not $Manual and $SMSTRYNO{$Task} >= $ecm{"%SMSTRIES%"} );
+
+# check against Taskmax. Manual submission or _mSMS_nowait=1 overrides.
+   my $nowait = (exists $ecm{'%_mSMS_nowait%'} ? $ecm{'%_mSMS_nowait%'} : 0);
+   if ( $taskcounter >= $Taskmax ) {
+      if ( $nowait ) {
+	 print DBFILE "Stask: submitting $Task even though taskmax reached since _mSMS_nowait set!\n"
+	     if ($DEBUG > 4);
+      } elsif ( $Manual ) {
+	 print DBFILE "Stask: submitting $Task manually even though taskmax reached\n"
+	     if ($DEBUG > 4);
+      } else {
+	 print DBFILE "Stask: maximum task number ($Taskmax) reached, waiting to submit $Task\n"
+	     if ($DEBUG > 4);
+	 return -2;
+      }
+   }
    $ecm{"%SMSTRYNO%"} = ++ $SMSTRYNO{$Task};
 
-# 3.3 find container; first look in SMSFILES; failing that, try SMSSCRIPT
+# find container; first look in SMSFILES; failing that, try SMSSCRIPT
    $SMSFILES  = JeditString($ecm{"%SMSFILES%"});
    $container = JfindContainer($Task,"/");
    if ( ! $container ) { $container = $ecm{"%SMSSCRIPT%"};}
@@ -1076,10 +1092,10 @@ sub Jsubmit{
       print  STDERR "could not find $Task.sms anywhere in $SMSFILES, SMSSCRIPT\n";
       return 0;
    }
-# 3.4 include files
+# include files
    $SMSINCLUDE  = JeditString($ecm{"%SMSINCLUDE%"});
 
-# 3.5 node where to run, and how to semaphore back to SMSNODE
+# node where to run, and how to semaphore back to SMSNODE
    $SMSHOST = JeditString($ecm{"%SMSHOST%"});
    $SMSFLAGDIR = JeditString($ecm{"%SMSFLAGDIR%"});
    if ( ! $ecm{"%SEMAPHORE%"} ) {
@@ -1090,11 +1106,11 @@ sub Jsubmit{
       }
    }
 
-# 4. convert from container to job, and obtain submission command
+# convert from container to job, and obtain submission command
    Jsms2job($Task);
    $smscmd{$Task}=JeditString($ecm{"%SMSCMD%"});
 
-# 6.  debug messages
+# debug messages
    if ( $DEBUG > 4 ) {
       print DBFILE "edit commands for task $Task:\n";
       while (($key,$val) = each %ecm) {print DBFILE "\t".$key, ":\t", $val,"\n";}
@@ -1103,20 +1119,20 @@ sub Jsubmit{
       print DBFILE "\tsubmit with:\t$smscmd{$Task}\n";
    }
 
-# 7. errors occurred
-   if ( $ERRCOUNT ) { $ERRCOUNT=0; return 0;}
+# errors occurred
+   if ( $ERRCOUNT ) { $ERRCOUNT=0; return 0; }
 
-# 8. submit unless disallowed
-  unless ($Allowsubmission) {
-     $ecm{"%SMSTRYNO%"} = -- $SMSTRYNO{$Task};
-     return -1;
-  }
+# submit unless disallowed
+   unless ($Allowsubmission) {
+      $ecm{"%SMSTRYNO%"} = -- $SMSTRYNO{$Task};
+      return -1;
+   }
 
-# 8.1 checkpoint start of submission process
+# checkpoint start of submission process
    print CKPFILE "$Task 990\n"; $CKPlines++;
    $TouchCKPtim = $nowtime;
 
-# 8.2 submit unless debugging level is very high or task to be skipped
+# submit unless debugging level is very high or task to be skipped
    $SKIP{$Task} = $ecm{'%_mSMS_skip%'} if (exists $ecm{'%_mSMS_skip%'});
    unless ( $DEBUG > 9 || $SKIP{$Task} ) {
      local $SIG{CHLD} = '';     # submitted jobs must not ignore their child signals
@@ -2740,7 +2756,7 @@ sub Stask{
       XselectNode($Path) unless $xSelectedNode;
    }
 # queued? -> submit unless to shutdown or task number limit is reached
-   if ( $VAR_V{"/"} != $STSGNF{"shutdown"} && $taskcounter < $Taskmax ) {
+   if ( $VAR_V{"/"} != $STSGNF{"shutdown"} ) {
       $test = "submitted";
       if ( ($status       == $STSGNF{$SEQST{$test}}) ||
 # also retry aborted tasks (Jsubmit will fail after SMSTRIES; it may modify $VAR_V{$Path})
@@ -2748,13 +2764,10 @@ sub Stask{
 # remove the semaphores left over
          unlink "$wait.aborted", "$wait.complete", "$wait.active";
 # submit
-         if ( ! Jsubmit($Path,1,0)) { SnodeStC($Path,"aborted")};
+         if ( ! Jsubmit($Path,1,0) ) { SnodeStC($Path,"aborted") };
       }
 # complete? -> reset SMSTRYNO
-#why?      $SMSTRYNO{$Path} = 0 if ( $VAR_V{$Path} == $STSGNF{"complete"} );
-   }
-   elsif ( $taskcounter >= $Taskmax ) {
-      print DBFILE "Stask: number of task number maximum reached, waiting to submit $Path\n" if ( $DEBUG > 6 );
+##why?      $SMSTRYNO{$Path} = 0 if ( $VAR_V{$Path} == $STSGNF{"complete"} );
    }
 }
 # ------------------------------------------------------------------------------
