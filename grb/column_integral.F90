@@ -2,7 +2,7 @@ SUBROUTINE column_integral(par_ind,nreadkey,readkey,geo,allfld)
 
  ! 
  ! calculate column integral values of any hydrometeor,
- ! level 458 is total column
+ ! level 0 is total column
  ! level 459 is column for temperatures below -5 C (especially for
  ! graupel, where you want to exclude the graupel formed by melting of snow)
  !
@@ -11,6 +11,7 @@ SUBROUTINE column_integral(par_ind,nreadkey,readkey,geo,allfld)
  USE glkind, ONLY: jpim,jprb
  USE typez,            ONLY : geometry,gribkey
  USE griblist,         ONLY : glist,soft_check_key,maxkey
+ USE konstants, ONLY : gravit
 
  IMPLICIT NONE
 
@@ -70,7 +71,7 @@ SUBROUTINE column_integral(par_ind,nreadkey,readkey,geo,allfld)
  do jk = 1,geo%nlev
     dafull = (glist%ahalf(jk+1) - glist%ahalf(jk))
     dbfull = (glist%bhalf(jk+1) - glist%bhalf(jk))
-    dp(:,:,jk) = (dafull+dbfull*ps(:,:))/9.81_jprb
+    dp(:,:,jk) = (dafull+dbfull*ps(:,:))/gravit
  enddo
  
  do jy = 1,geo%nlat
@@ -108,4 +109,3 @@ SUBROUTINE column_integral(par_ind,nreadkey,readkey,geo,allfld)
  RETURN
 
 END SUBROUTINE column_integral
-
