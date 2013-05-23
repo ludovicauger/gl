@@ -316,6 +316,14 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
 
           CALL prectype(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
+     CASE(209)
+
+          !
+          ! Calculate lightning intensity
+          !
+
+          CALL lightning(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+
      CASE(20)
 
           !
