@@ -293,7 +293,7 @@ trans_tab( i ) = trans('CLSMINI.HUMI.REL','CLS','MINI.HUMI.REL',1,253,241,2,105,
 i = i + 1
 trans_tab( i ) = trans('CLSMAXI.HUMI.REL','CLS','MAXI.HUMI.REL',1,253,242,2,105,2,'Maximum relative moisture at 2 meters',frac) 
 i = i + 1
-trans_tab( i ) = trans('CLPMHAUT.MOD.XFU','CLP','MHAUT.MOD.XFU',1,253,67,0,1,0, &
+trans_tab( i ) = trans('CLPMHAUT.MOD.XFU','CLP','MHAUT.MOD.XFU',1,253,67,0,105,0, &
                        'Height (in meters) of the PBL',hgt) 
 i = i + 1
 trans_tab( i ) = trans('CLPMOCON.MOD.XFU','CLP','MOCON.MOD.XFU',1,253,166,0,105,0,'MOCON',kg_kg_s_1) 
