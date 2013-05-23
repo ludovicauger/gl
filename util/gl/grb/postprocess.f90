@@ -27,7 +27,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
 
  INTEGER(KIND=jpim) :: ikey,i,j,u_ind,v_ind,nreadkey_orig
 
- TYPE(gribkey) :: inkey,climkey
+ TYPE(gribkey) :: inkey
 
  !------------------------------------------------------------------------------
  !        
@@ -57,50 +57,6 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
         IF ( inkey%pos /= -1 ) THEN
            allfld(:,:,j)  = allfld(:,:,inkey%pos) / gconv
            IF (printlev > 1 ) CALL print_gribkey('Rescale:',inkey)
-        ENDIF
-
-     CASE(86,193)
-
-        !
-        ! Rescale the surface soil wetness and ice
-        ! Scale kg/m2 -> m3/m3
-        ! This is only done if we are doing postprocessing!
-        !
-
-        inkey = readkey(j)
-
-        IF ( inkey%lll == 000 ) THEN
-
-           !
-           ! Upper layer water and ice
-           !
-           CALL soft_check_key(inkey,readkey,nreadkey)
-           IF ( inkey%pos /= -1 ) THEN
-              allfld(:,:,j)  = allfld(:,:,inkey%pos) /(rd1 * gconv)
-              IF (printlev > 1 ) CALL print_gribkey('Rescale:',inkey)
-           ENDIF
-
-        ELSE IF ( inkey%lll == 999 ) THEN
-
-           !
-           ! Bottom layer water and ice
-           !
-           ! First find the soil depth
-           climkey%ppp = 237
-           climkey%lll = 000
-           climkey%ttt = 105
-           CALL soft_check_key(climkey,readkey(1:nreadkey),nreadkey)
-          
-           IF ( climkey%pos /= -1 ) THEN
-             CALL soft_check_key(inkey,readkey,nreadkey)
-             IF ( inkey%pos /= -1 ) THEN
-                allfld(:,:,j)  = allfld(:,:,inkey%pos) /( allfld(:,:,climkey%pos) * gconv)
-                IF (printlev > 1 ) CALL print_gribkey('Rescale:',inkey)
-             ENDIF
-           ELSE
-             CALL print_gribkey('Missing:',climkey)
-           ENDIF
-
         ENDIF
 
      CASE(136:139)
@@ -338,7 +294,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
                allfld(:,:,j) = allfld(:,:,j) + allfld(:,:,inkey%pos)
             ENDIF
 
-            ! Accumulated convective snow
+            ! Accumulated large scale snow
             inkey%ppp = 079
             inkey%lll = 000
             inkey%ttt = 105
@@ -435,23 +391,6 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
                                    glist%afull,glist%bfull,        &
                                    allfld)
          do_plev = .FALSE.
-
-     ENDIF
-
-     IF ( readkey(j)%ppp == 220 .AND.   &
-          readkey(j)%lll == 1   .AND.   &
-          readkey(j)%ttt == 109      ) THEN
-
-          !
-          ! Create log(ps)
-          !
-
-          inkey%ppp = 001
-          inkey%lll = 000
-          inkey%ttt = 105
-
-          CALL soft_check_key(inkey,readkey,nreadkey)
-          IF ( inkey%pos /= -1 ) allfld(:,:,j) = LOG(allfld(:,:,inkey%pos))
 
      ENDIF
 
