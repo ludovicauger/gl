@@ -1431,6 +1431,7 @@ sub MSMS{
                                 #       1       single sweep
    local $Sleep=0;              # how much to sleep this sweep
    local $indent="";            # how much to indent in the scheduler script
+   local $mail_sent=1;          # whether MAIL_ON_ABORT message is already sent
 
    local ($DEFFILE, $DBFILE, $CKPFILE);
 
@@ -1481,6 +1482,7 @@ sub MSMS{
    ( &Follower, exit ) if ( $folo == 1 );
 
 # run the scheduler
+   $mail_sent = 0;
    if ( ! eval $SCHEDULER ) {
       if ($@ and not $wchild) {
 	 seek STDERR,0,2;  # advance to end of log file
@@ -2322,6 +2324,47 @@ sub SCDPclean{
    }
 }
 # ------------------------------------------------------------------------------
+sub SendMail{
+# SendMail: send mail on abort
+# synopsis: SendMail($path)
+# author: Ole Vignes, May 2013
+   my $task = $_[0];
+
+   # No mail if the task was manually submitted
+   local %ecm = ();
+   JfindEdit($task,"/");
+   return 0 if ( $SMSTRYNO{$task} > $ecm{"%SMSTRIES%"} );
+
+   # Also no mail if this is in the startup phase (first minute)
+   # of a run restarted from the monitor
+   return 0 if ( $monitored and $nowtime - $starttime < 60 );
+
+   # Attach the log file to the mail if possible
+   my $logfile = $xoutfile{$task};
+   my @log = ();
+   if ( -r $logfile and open(LOG,$logfile) ) {
+      @log = <LOG>;
+      close LOG;
+   } else {
+       push @log, "ERROR: Failed to open logfile '$logfile'\n";
+   }
+   my $subject = "mini-SMS abort in $SuiteList\n";
+   my $recipients = join(' ',split(/[, ]/,$ENV{MAIL_ON_ABORT}));
+   my $mailx = $ENV{MAILX} || 'mailx -n';
+   eval {
+      open(MX,"|$mailx -s '$subject' $recipients") || die "Could not run '$mailx'!\n";
+      print MX "Task $task became aborted.\nLog follows:\n";
+      print MX "----------8<----------------------------------------------------------\n";
+      print MX @log;
+      close(MX);
+   };
+   if ($@) {
+      print STDERR "\nERROR: mail on abort failed: '$@'\n\n";
+   } elsif ($DEBUG > 2) {
+      print DBFILE "$curlog Abort-mail sent to '$recipients'\n";
+   }
+}
+# ------------------------------------------------------------------------------
 sub Smeter{
 # Smeter: follow a meter
 # synopsis: Smeter( $path, $meter)
@@ -2634,6 +2677,23 @@ sub Srunning{
 # continue if just started, to give monitor time to connect
    my $startup_patience = ( defined($Abortafter) ? $Abortafter : 30 );
    return 1 if ($nowtime - $starttime < $startup_patience);
+
+# send abort mail if this feature turned on
+   if ( $ENV{MAIL_ON_ABORT} and not $mail_sent ) {
+      my $Task = '';
+      # Find first aborted task
+      foreach ( my $i = 0; $i <= $VarNumber; $i++ ) {
+         my $path = $VarNumber[$i];
+	 if ( $VAR_T{$path} eq T && $VAR_V{$path} == $STSGNF{"aborted"} ) {
+	    $Task = $path;
+	    last;
+	 }
+      }
+      if ( $Task ) {
+	 &SendMail($Task);
+	 $mail_sent = 1;
+      }
+   }
 
 # abort if $Abortafter is exceeded, regardless of monitoring
    return 0 if ( defined($Abortafter) and $nowtime - $last_activity > $Abortafter );

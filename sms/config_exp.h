@@ -278,6 +278,8 @@ OBSMONITOR=plotlog:obstat               # Create Observation statistics plots
 FIELDMONITOR=no
 MAPBIN=MAPBIN=$HM_DATA/lib/util/mapbin
 
+# Recipient(s) to send mail to when a task aborts
+MAIL_ON_ABORT=                          # you@work,you@home
 
 # Exporting variables for the system
 export ARCHIVE_ROOT EXTRARCH BINDIR LL WRK CLIMDIR MODEL
@@ -302,6 +304,7 @@ export ECOCLIMAP_VERSION
 export SIMULATION_TYPE
 export ARSTRATEGY
 export IO_SERVER
+export MAIL_ON_ABORT
 
 export ENSMSEL ENSBDMBR ENSINIPERT ENSCTL ENSMFAIL ENSMDAFAIL
 

@@ -648,6 +648,21 @@ sub mygetppid {
    return $ppid;
 }
 
+sub AllSameStatus {
+# check whether all children of a node have the same status, recursively
+   my($path,$nstat) = @_;
+   if ($VAR_V{$path} != $nstat) {
+       return 0;
+   } elsif ($VAR_T{$path} eq 'S') {
+      for my $child ( split(' ',$SUBNODES{$path}) ) {
+	 if ( not &AllSameStatus($child,$nstat) ) {
+	    return 0;
+	 }
+      }
+   }
+   return 1;
+}
+
 ## =========================================================
 ## Modified versions of routines from mXCdp.plib and mSMS.pl
 ## =========================================================
@@ -2089,7 +2104,9 @@ sub XnodeStC {
       $_ = $path;
       my $depth = s(/)()g;
       if ( $xAutoCloseDepth[$depth] || $xAutoCloseDepth[0] > 0 ) {
-         if ( $status eq 'complete' or $status eq 'queued' ) {
+###         if ( $status eq 'complete' or $status eq 'queued' ) {
+         if ( &AllSameStatus($path,$STSGNF{'complete'}) or
+	      &AllSameStatus($path,$STSGNF{'queued'}) ) {
 	    $xtree->setmode($path,'close');
 	    $xtree->close($path);
          } elsif ( $status eq 'submitted' or $status eq 'active' or $status eq 'aborted') {
@@ -2149,7 +2166,11 @@ sub XnodeStC {
            $XnotifyExitButton -> configure(-state => "disabled") if (Tk::Exists($XnotifyExitButton) and $folo == 0);
         }
         # only warn again if we have been active in the meantime
-	$alarmed_aborted = 0 if ($wrunning and $status eq 'active');
+        if ($wrunning and $status eq 'active') {
+	   $alarmed_aborted = 0;
+	   my $content = "\$mail_sent=0;\n";
+	   WsendRequest('_ctrl/eval',\&WevalPL,$content);
+	}
      }
 # update control menu buttons
      if ( $folo == 0 ) {
@@ -2222,20 +2243,12 @@ sub Xupdate {
       if ($DEBUG > 10) { print DBFILE "Xupdate: processed $nev events\n"; }
       select(undef,undef,undef,$xsleep); # Sleep 250 millisec
       $now = time;
-
-# even if this loop is not exited, continue to take the regular actions
-#      if ( $now - $prevSRA > $sleep ) {
-#         if ($DEBUG > 5) { print DBFILE "Xupdate: to invoke SrunningActions at $now\n"; }
-#         &SrunningActions;
-#         $prevSRA = $now;
-#      }
-# wake up if the user did a status change
-##??      $sl = 0 if $StC;
-   }
-# reset auto-exit timer if the user did do something
-   if ($totev > 10) {
-      $autox = 0;
-      $last_activity = $now;
+# but reset auto-exit timer if the user did do something
+      if ($totev > 10) {
+	 $autox = 0;
+	 $last_activity = $now;
+	 $sl = 0;
+      }
    }
 
 # record meter changes
@@ -3810,53 +3823,53 @@ sub readCKPF {
    }
    if ($qread) {
       my %newStat = ();
-       while ( <CKPFILE> ) {
-	   next if /^\s*eval\s+/;
-	   my($path, $status, $rep) = split(/\s+/);
-	   my $type = $VAR_T{$path};
-	   if ( $type eq S || $type eq T ) {  # avoid doing this for non-status vars
-	      if ($STSGNF[$status] eq 'suspended') {
-		 $VAR_state{$path} = 1;
-	      } else {
-		 $VAR_state{$path} = 0;
-		 $VAR_V{$path} = $status;
-	      }
-	   } else {
-	      $VAR_V{$path} = $status;
-	   }
-	   if ( $rep eq "%rep%" ) {       # this is a repeated path
+      while ( <CKPFILE> ) {
+	 next if /^\s*eval\s+/;
+	 my($path, $status, $rep) = split(/\s+/);
+	 my $type = $VAR_T{$path};
+	 if ( $type eq S || $type eq T ) {  # avoid doing this for non-status vars
+	    if ($STSGNF[$status] eq 'suspended') {
+	       $VAR_state{$path} = 1;
+	    } else {
+	       $VAR_state{$path} = 0;
+	       $VAR_V{$path} = $status;
+	    }
+	 } else {
+	     $VAR_V{$path} = $status;
+	 }
+	 if ( $rep eq "%rep%" ) {       # this is a repeated path
 	    my($rpath,$rvar) = split (':',$path);
-	      Srepeat($rpath,1);          # repeat without advancing
-	   }
+	    Srepeat($rpath,1);          # repeat without advancing
+	 }
 # invoke the monitor for the node, not for the variable
-	   $status = $VAR_V{$path} if ( $path =~ s/:.*// );
-           XshowEmoticon($path,$status);
+	 $status = $VAR_V{$path} if ( $path =~ s/:.*// );
+	 XshowEmoticon($path,$status);
 	 $newStat{$path} = $STSGNF[$status];
 # update repeat variable
-	   Xrepeat($path) if (exists $REPEAT{$path});
+	 Xrepeat($path) if (exists $REPEAT{$path});
 # what about meters?
-	   if ( not $qopen ) {
+	 if ( not $qopen ) {
 # propagate status upwards
-	      next if ($STSGNF[$status] eq 'suspended');  # breaks propagation
-	      my $i = $VarNumber{$path};
-	      my $noac = exists $Manually_submitted{$path};
-	      do {
-		 $i = $VarParent[$i];
-		 my $path = $VarNumber[$i];
-		 my $maxstat = 0;
-		 for my $child ( split(' ',$SUBNODES{$path}) ) {
-		     if ($VAR_V{$child} > $maxstat) {
-			 $maxstat = $VAR_V{$child};
-		     }
-		 }
-		 $VAR_V{$path} = $maxstat;
+	    next if ($STSGNF[$status] eq 'suspended');  # breaks propagation
+	    next if (exists $Manually_submitted{$path});  # this also
+	    my $i = $VarNumber{$path};
+	    do {
+	       $i = $VarParent[$i];
+	       my $path = $VarNumber[$i];
+	       my $maxstat = 0;
+	       for my $child ( split(' ',$SUBNODES{$path}) ) {
+		  if ($VAR_V{$child} > $maxstat) {
+		     $maxstat = $VAR_V{$child};
+		  }
+	       }
+	       $VAR_V{$path} = $maxstat;
 	       $newStat{$path} = $STSGNF[$maxstat];
-	      } while ($i);
-	   }
-       }
+	    } while ($i);
+	 }
+      }
       ## Now perform the status changes (avoid blinking)
       for my $path (keys %newStat) {
-	 XnodeStC($path,$newStat{$path});
+	 XnodeStC($path,$newStat{$path},$qopen);
       }
    }
    close(CKPFILE) if $qclose;
