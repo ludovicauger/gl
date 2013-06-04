@@ -49,10 +49,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 namelist/namcheck_limits/ CL_FNAME1,CL_FNAME3 
 !      -----------------------------------------------------------------
 
-INTERFACE
 #include "echien.h"
 #include "sucst_ifsaux.h"
-END INTERFACE
 
 #include "sucst.intfb.h"
 #include "sudyncore.intfb.h"

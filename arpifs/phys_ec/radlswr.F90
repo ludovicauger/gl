@@ -110,8 +110,6 @@ SUBROUTINE RADLSWR &
 !      JJMorcrette 20100322 Prognostic aerosols in radiation with consistent optical properties
 !      M Ahlgrimm 31 Oct 2011 Surface Downward clear-sky LW and SW fluxes
 !      PBechtold+NSemane     09-Jul-2012 gravity
-!      A Bozzo     20130509 bugfix in LW emissivity for NICEOPT=3
-!      A Bozzo     20130509 bugfix in RFUETC (wrong initialized in suclopn.F90 for bands 14,15,16)
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -1348,7 +1346,7 @@ IF (NMCICA == 0) THEN
             ZRSAIG = RFUETC(JRTM,1) +ZDESIC(JL,JK)*( RFUETC(JRTM,2) +ZDESIC(JL,JK)*&
              & ( RFUETC(JRTM,3) +ZDESIC(JL,JK)* RFUETC(JRTM,4))) 
             ZRSAIF = 0.5_JPRB + ZRSAIG*( 0.3738_JPRB + ZRSAIG*( 0.0076_JPRB + ZRSAIG*0.1186_JPRB ) )
-            ZRSAID = (1.0_JPRB - (1.0_JPRB - ZRSAIA/ZRSAIE) * ZRSAIF) * ZRSAIE
+            ZRSAID = (1.0_JPRB - ZRSAIA/ZRSAIE * ZRSAIF) * ZRSAIE
           ENDIF    
          
           ZTAUD = ZRSALD*ZFLWP(JL,JK)+ZRSAID*(ZFIWP(JL,JK)+ZFSWP(JL,JK))
@@ -1633,7 +1631,7 @@ ELSE
             ZRSAIG = RFUETC(JRTM,1) +ZDESIC(JL,JK)*( RFUETC(JRTM,2) +ZDESIC(JL,JK)*&
              & ( RFUETC(JRTM,3) +ZDESIC(JL,JK)* RFUETC(JRTM,4))) 
             ZRSAIF = 0.5_JPRB + ZRSAIG*( 0.3738_JPRB + ZRSAIG*( 0.0076_JPRB + ZRSAIG*0.1186_JPRB ) )
-            ZRSAID = (1.0_JPRB - (1.0_JPRB - ZRSAIA/ZRSAIE) * ZRSAIF) * ZRSAIE
+            ZRSAID = (1.0_JPRB - ZRSAIA/ZRSAIE * ZRSAIF) * ZRSAIE
 
           ENDIF    
          

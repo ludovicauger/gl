@@ -39,25 +39,15 @@ SUBROUTINE ERDTLLCZ (KUNIT,YD_PCV)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      A.Bogatchev   08-Oct-2004 Cleaning of call GSTATS(1761,0)
 !      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!      S.Martinez  31-05-2013 - for CY40, at least temporarily
+!                   dismiss the content of this routine (or maybe forever ?)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMLUN    ,ONLY : NULOUT
 
-USE YOMDIMV   , ONLY : NFLEVG
-USE YOMDIMF   , ONLY : NS3D     ,NS2D
-USE YOMDIM   , ONLY : NSPEC2G
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NPROC
-USE YOMCVA   , ONLY : CVA_DATA
-USE YOMMP0    , ONLY : MYPROC
-USE YOMGRIB  , ONLY : NSEC0    ,NSEC1    ,NSEC2SPM ,NSEC3    ,&
- & NSEC4    ,RSEC3    ,RSEC2
-USE YOMMSC   , ONLY : NINTLEN
-USE YOMTAG   , ONLY : MTAGLCZ
 USE CONTROL_VECTORS
-USE CONTROL_VECTORS_COMM_MOD
-USE MPL_MODULE
 
 !     ------------------------------------------------------------------
 
@@ -68,19 +58,6 @@ TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PCV
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IGRIB(NSPEC2G)
-
-REAL(KIND=JPRB) :: ZSPA3D(NFLEVG,NSPEC2G,NS3D), ZSPA2D(NSPEC2G,NS2D)
-REAL(KIND=JPRB) :: ZSPVORG(NSPEC2G,NFLEVG)&
- & ,ZSPDIVG(NSPEC2G,NFLEVG)&
- & ,ZSPTG(NSPEC2G,NFLEVG)&
- & ,ZSPQG(NSPEC2G,NFLEVG)&
- & ,ZSPP0G(NSPEC2G)&
- & ,ZFPDAT(NSPEC2G)  
-REAL(KIND=JPRB) :: ZSPA1D(NFLEVG,2)
-REAL(KIND=JPRB), ALLOCATABLE :: ZBUF(:)
-
-INTEGER(KIND=JPIM) :: IDIME, IERR, IOMASTER, IRET, ISIZE, ITAG, IWORD, JFIE, JLEV, JNM, JSP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -91,213 +68,20 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ERDTLLCZ',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-!     1. Read from file KUNIT written by NALAN1
-!     -------------------------------------------
+WRITE(NULOUT,*) '( >> Sub ERDTLLCZ << )'
 
-IOMASTER=1
+!     ------------------------------------------------------------------
 
-!     1.1 Read record with informations
-
-WRITE(NULOUT,'('' >> Sub ERDTLLCZ <<'')')
-WRITE(NULOUT,'('' - read from unit = '',I10)') KUNIT
-
-!     1.2 Read a singular vector
-
-!     - vorticity
-
-IF (MYPROC == IOMASTER) THEN
-  DO JLEV=1,NFLEVG
-    CALL PBGRIB (KUNIT,IGRIB,NSPEC2G*NINTLEN,ISIZE,IRET)
-    IF(IRET == 0) THEN
-!           CALL GRSVCK(0)
-      CALL GSTATS(1703,0)
-      CALL GRIBEX(NSEC0,NSEC1,NSEC2SPM,RSEC2,NSEC3,RSEC3,NSEC4,&
-       & ZFPDAT,NSPEC2G,IGRIB,NSPEC2G,IWORD,'D',IERR)  
-      CALL GSTATS(1703,1)
-      DO JSP=1,NSPEC2G
-        ZSPVORG(JSP,JLEV)=ZFPDAT(JSP)
-      ENDDO
-    ELSE
-      WRITE(NULOUT,'('' >> ERDTLLCZ: PBGRIB ERROR - VOR'')')
-      WRITE(NULOUT,'(''   IRET NE 0 - IRET='',I9)') IRET
-      CALL ABOR1('ERDTLLCZ: PBGRIB ERROR')
-    ENDIF
-  ENDDO
-
-!     - divergence
-
-  DO JLEV=1,NFLEVG
-    CALL PBGRIB (KUNIT,IGRIB,NSPEC2G*NINTLEN,ISIZE,IRET)
-    IF(IRET == 0) THEN
-!           CALL GRSVCK(0)
-      CALL GSTATS(1703,0)
-      CALL GRIBEX(NSEC0,NSEC1,NSEC2SPM,RSEC2,NSEC3,RSEC3,NSEC4,&
-       & ZFPDAT,NSPEC2G,IGRIB,NSPEC2G,IWORD,'D',IERR)  
-      CALL GSTATS(1703,1)
-      DO JSP=1,NSPEC2G
-        ZSPDIVG(JSP,JLEV)=ZFPDAT(JSP)
-      ENDDO
-    ELSE
-      WRITE(NULOUT,'('' >> ERDTLLCZ: PBGRIB ERROR - DIV'')')
-      WRITE(NULOUT,'(''   IRET NE 0 - IRET='',I9)') IRET
-      CALL ABOR1('ERDTLLCZ: PBGRIB ERROR')
-    ENDIF
-  ENDDO
-
-!     - temperature
-
-  DO JLEV=1,NFLEVG
-    CALL PBGRIB (KUNIT,IGRIB,NSPEC2G*NINTLEN,ISIZE,IRET)
-    IF(IRET == 0) THEN
-!           CALL GRSVCK(0)
-      CALL GSTATS(1703,0)
-      CALL GRIBEX(NSEC0,NSEC1,NSEC2SPM,RSEC2,NSEC3,RSEC3,NSEC4,&
-       & ZFPDAT,NSPEC2G,IGRIB,NSPEC2G,IWORD,'D',IERR)  
-      CALL GSTATS(1703,1)
-      DO JSP=1,NSPEC2G
-        ZSPTG(JSP,JLEV)=ZFPDAT(JSP)
-      ENDDO
-    ELSE
-      WRITE(NULOUT,'('' >> ERDTLLCZ: PBGRIB ERROR - T'')')
-      WRITE(NULOUT,'(''   IRET NE 0 - IRET='',I9)') IRET
-      CALL ABOR1('ERDTLLCZ: PBGRIB ERROR')
-    ENDIF
-  ENDDO
-
-!     - ln(surface pressure)
-
-  CALL PBGRIB (KUNIT,IGRIB,NSPEC2G*NINTLEN,ISIZE,IRET)
-  IF(IRET == 0) THEN
-!         CALL GRSVCK(0)
-    CALL GSTATS(1703,0)
-    CALL GRIBEX(NSEC0,NSEC1,NSEC2SPM,RSEC2,NSEC3,RSEC3,NSEC4,&
-     & ZFPDAT,NSPEC2G,IGRIB,NSPEC2G,IWORD,'D',IERR)  
-    CALL GSTATS(1703,1)
-    DO JSP=1,NSPEC2G
-      ZSPP0G(JSP)=ZFPDAT(JSP)
-    ENDDO
-  ELSE
-    WRITE(NULOUT,'('' >> ERDTLLCZ: PBGRIB ERROR - ln(sp)'')')
-    WRITE(NULOUT,'(''   IRET NE 0 - IRET='',I9)') IRET
-    CALL ABOR1('ERDTLLCZ: PBGRIB ERROR')
-  ENDIF
-
-!     - specific humidity
-
-  DO JLEV=1,NFLEVG
-    CALL PBGRIB (KUNIT,IGRIB,NSPEC2G*NINTLEN,ISIZE,IRET)
-    IF(IRET == 0) THEN
-!           CALL GRSVCK(0)
-      CALL GSTATS(1703,0)
-      CALL GRIBEX(NSEC0,NSEC1,NSEC2SPM,RSEC2,NSEC3,RSEC3,NSEC4,&
-       & ZFPDAT,NSPEC2G,IGRIB,NSPEC2G,IWORD,'D',IERR)  
-      CALL GSTATS(1703,1)
-      DO JSP=1,NSPEC2G
-        ZSPQG(JSP,JLEV)=ZFPDAT(JSP)
-      ENDDO
-    ELSE
-      WRITE(NULOUT,'('' >> ERDTLLCZ: PBGRIB ERROR - Q'')')
-      WRITE(NULOUT,'(''   IRET NE 0 - IRET='',I9)') IRET
-      CALL ABOR1('ERDTLLCZ: PBGRIB ERROR')
-    ENDIF
-  ENDDO
-
-!     - mean wind
-
-  DO JLEV=1,NFLEVG
-    CALL PBGRIB (KUNIT,IGRIB,NSPEC2G*NINTLEN,ISIZE,IRET)
-    IF(IRET == 0) THEN
-!           CALL GRSVCK(0)
-      CALL GSTATS(1703,0)
-      CALL GRIBEX(NSEC0,NSEC1,NSEC2SPM,RSEC2,NSEC3,RSEC3,NSEC4,&
-       & ZFPDAT,NSPEC2G,IGRIB,NSPEC2G,IWORD,'D',IERR)  
-      CALL GSTATS(1703,1)
-      DO JSP=1,NSPEC2G,2
-        ZSPA1D(JLEV,1)=ZFPDAT(JSP)
-        ZSPA1D(JLEV,2)=ZFPDAT(JSP+1)
-      ENDDO
-    ELSE
-      WRITE(NULOUT,'('' >> ERDTLLCZ: PBGRIB ERROR - DIV'')')
-      WRITE(NULOUT,'(''   IRET NE 0 - IRET='',I9)') IRET
-      CALL ABOR1('ERDTLLCZ: PBGRIB ERROR')
-    ENDIF
-  ENDDO
-
-!     Control
-
-!        WRITE(NULOUT,'('' >> RDTLCZTL: NSEC1'')')
-!        DO JN=1,55
-!          WRITE(NULOUT,'('' NSEC1('',I2,'')='',I9)') JN,NSEC1(JN)
-!        ENDDO
-!     -----------------------------------------------------------------
-
-!     2. From Ensemble format to Lanczos ifs format
-
-  DO JLEV=1,NFLEVG
-    DO JSP=1,NSPEC2G
-      ZSPA3D(JLEV,JSP,1)=ZSPVORG(JSP,JLEV)
-      ZSPA3D(JLEV,JSP,2)=ZSPDIVG(JSP,JLEV)
-      ZSPA3D(JLEV,JSP,3)=ZSPTG  (JSP,JLEV)
-      ZSPA3D(JLEV,JSP,4)=ZSPQG  (JSP,JLEV)
-    ENDDO
-  ENDDO
-
-  DO JSP=1,NSPEC2G
-    ZSPA2D(JSP,1)=ZSPP0G(JSP)
-  ENDDO
-!     -----------------------------------------------------------------
-
-!     3. Inverse of the decomposition of the state vector PVEIG into
-!        3D fields (ZSPA3D) and 2D field (ZSPA2D)
-
-  ALLOCATE(ZBUF(YD_PCV%NSIZEG))
-
-  IDIME=0
-  DO JFIE=1,CVA_DATA%NVA2D
-    DO JNM=1,NSPEC2G
-      IDIME=IDIME+1
-      ZBUF(IDIME)=ZSPA2D(JNM,JFIE)
-    ENDDO
-  ENDDO
-
-  DO JFIE=1,CVA_DATA%NVA3D
-    DO JNM=1,NSPEC2G
-      DO JLEV=1,NFLEVG
-        IDIME=IDIME+1
-        ZBUF(IDIME)=ZSPA3D(JLEV,JNM,JFIE)
-      ENDDO
-    ENDDO
-  ENDDO
-
-  DO JFIE=1,CVA_DATA%NVA1D
-    DO JLEV=1,NFLEVG
-      IDIME=IDIME+1
-      ZBUF(IDIME)=ZSPA1D(JLEV,JFIE)
-    ENDDO
-  ENDDO
-
-ELSE
-  ALLOCATE(ZBUF(1))
-ENDIF
-
-!     -----------------------------------------------------------------
-
-!     4. Communicate NSEC1 to other PE's. 
-!        AT the moment only NSEC1 is
-!        used, and it has the hard coded dimension of 100 !!!
-
-IF (NPROC>1) THEN
-  ITAG=MTAGLCZ
-  CALL MPL_BROADCAST(NSEC1(1:100),KROOT=IOMASTER,KTAG=ITAG,CDSTRING='ERDTLLCZ:')  
-ENDIF
-
-!     -----------------------------------------------------------------
-
-!*    5.    Message pass PVEIG
-
-CALL SCATTER_CTLVEC(YD_PCV,IOMASTER,ZBUF)
-
-DEALLOCATE(ZBUF)
+WRITE(NULOUT,*) '( This routine is the LAM counterpart to RDTLLCZ )'
+WRITE(NULOUT,*) '( It has been found to be badly out of phase since )' 
+WRITE(NULOUT,*) '( several cycles, therefore maybe not used anymore ? )'
+WRITE(NULOUT,*) '( If still used, this routine would require recoding : )'
+WRITE(NULOUT,*) '( at least: implement IOSTREAM in LAM compatible way )'
+WRITE(NULOUT,*) '( and adapt former code for zeroing some spectral )'
+WRITE(NULOUT,*) '( components before writing. )'
+WRITE(NULOUT,*) '( In the meanwhile, we stop the program here, sorry for that. )'
+WRITE(NULOUT,*) '( Exit )'
+CALL ABOR1('ERDTLLCZ: Routine requires recoding')
 
 !     -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ERDTLLCZ',1,ZHOOK_HANDLE)

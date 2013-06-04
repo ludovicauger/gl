@@ -78,9 +78,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "einv_trans.h"
-END INTERFACE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ESPEREE',0,ZHOOK_HANDLE)

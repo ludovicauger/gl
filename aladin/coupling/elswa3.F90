@@ -91,10 +91,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "epak3w.h"
 #include "epak3wsp.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "erdlsgrad.intfb.h"

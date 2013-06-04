@@ -175,12 +175,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 
-INTERFACE
 #include "dilat.h"
 #include "dilatb.h"
 #include "suplis.h"
 #include "suplic.h"
-END INTERFACE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUDIL_IO',0,ZHOOK_HANDLE)

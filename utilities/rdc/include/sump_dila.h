@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE SUMP_DILA(KDGLG,KDGNH,KPROC,KMYPROC,KOUTENV,&
  & KDGNHX,KDGNHL0,KDGNHL,KDGLL,KPROCGL,KGLG,KGLG0)
 !     ------------------------------------------------------------------
@@ -19,3 +20,4 @@ INTEGER(KIND=JPIM),INTENT(OUT)  :: KGLG(KDGLG)
 INTEGER(KIND=JPIM),INTENT(OUT)  :: KGLG0(KDGLG,KPROC)
 !     ------------------------------------------------------------------
 END SUBROUTINE SUMP_DILA
+END INTERFACE

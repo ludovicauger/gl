@@ -545,14 +545,11 @@ loop_pool: do while (.not.lend)
   endif
 
   ! load mfbk and rfbk
-  if (lnanqcheck .or. isqltype==8) then
+  if (lnanqcheck) then
     loopdata:do jj=1, indata
       do ii=1, nbfbk_real
         if (odbdata(jj,ii) .lt. rindef .or. odbdata(jj,ii).gt.-1*rindef) cycle loopdata
       enddo
-      if (isqltype==8 .and. real(odbdata(jj,ifgdp),kind=4)==rindef) then
-        cycle loopdata
-      endif
       rfbk(jj,1:nbfbk_real)=odbdata(jj,1:nbfbk_real)
       mfbk(jj,nbfbk_real+1:nbfbk_real+nbfbk_int)= &
         & int(odbdata(jj,nbfbk_real+1:nbfbk_real+nbfbk_int))

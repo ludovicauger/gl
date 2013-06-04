@@ -65,7 +65,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMVERTFE, ONLY : RINTE
 USE YOMLUN   , ONLY : NULERR
-USE OML_MOD  , ONLY : OML_MAX_THREADS, OML_IN_PARALLEL
+USE OML_MOD  , ONLY : OML_IN_PARALLEL, OML_MAX_THREADS
 
 !     ------------------------------------------------------------------
 
@@ -130,7 +130,7 @@ IF(OML_IN_PARALLEL()) THEN
     IF (LHOOK) CALL DR_HOOK('VERINT_DGEMM_1',1,ZHOOK_HANDLE_DGEMM_1)
   ENDIF
 
-ELSE  ! Not in Parallel Region
+ELSEIF (KPROF >= KSTART) THEN ! Not in Parallel Region
 
   ICHUNK=1  ! Set = 0,1, or 2 to force type of call to DGEMM
   JT=OML_MAX_THREADS()

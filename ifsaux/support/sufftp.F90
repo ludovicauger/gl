@@ -1,4 +1,4 @@
-SUBROUTINE SUFFTP(KDLON,KFFTP0)
+SUBROUTINE SUFFTP(KDLON,KFFTP0,LDODD)
 
 !**** *SUFFTP*  - Initialize possible numbers for FFT's
 
@@ -12,6 +12,7 @@ SUBROUTINE SUFFTP(KDLON,KFFTP0)
 
 !        Explicit arguments :
 !        --------------------
+!        LDODD : .TRUE. if odd numbers are allowed
 !        KFFTP0(KDLON) 0 ---> possible for FFT
 !                      1 ---> impossible for FFT
 
@@ -36,6 +37,7 @@ SUBROUTINE SUFFTP(KDLON,KFFTP0)
 !     Modifications.
 !     --------------
 !        Creation of cycle 4
+!        R. El Khatib 15-May-2013 Option to allow or not odd numbers
 !     ------------------------------------------------------------------
 
 
@@ -44,10 +46,12 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: KDLON
-INTEGER(KIND=JPIM) :: KFFTP0(KDLON)
+INTEGER(KIND=JPIM), INTENT(IN) :: KDLON
+INTEGER(KIND=JPIM), INTENT(OUT) :: KFFTP0(KDLON)
+LOGICAL, INTENT(IN) :: LDODD
 
 INTEGER(KIND=JPIM) :: I2MAX, I3MAX, I5MAX, IMIN, IN, J, J2, J3, J5
+
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -78,9 +82,11 @@ I5MAX=INT(LOG(REAL(KDLON,JPRB))/LOG(5._JPRB))+1
 
 DO J=IMIN,KDLON
 
-  IF(MOD(J,2) /= 0)THEN
-    KFFTP0(J)=1
-    GOTO 202
+  IF (.NOT.LDODD) THEN
+    IF(MOD(J,2) /= 0)THEN
+      KFFTP0(J)=1
+      GOTO 202
+    ENDIF
   ENDIF
 
   IN=J
@@ -109,6 +115,17 @@ DO J=IMIN,KDLON
   ENDIF
   202 continue
 ENDDO
+
+! Memo :
+! this is old stuff and is not used anymore, unfortunately some resolutions like T799 have been created like this !!
+!  The possibility of 625 or 1250 points in the T426, TL639 grids
+!   should be eliminated due to the radiation code (memo from Lars)      
+!IF(KDLON >= 640) THEN
+!  KFFTP0(625)=1
+!  IF(KDLON >= 1250) THEN
+!    KFFTP0(1250)=1
+!  ENDIF
+!ENDIF
 
 IF (LHOOK) CALL DR_HOOK('REDUCED_GRID',1,ZHOOK_HANDLE)
 

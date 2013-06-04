@@ -73,9 +73,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZGP(:,:,:)
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "edir_trans.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 

@@ -154,6 +154,7 @@ if (j == 0) then
   if (knmxupd == -1) imxupd = info(2)
   npools = info(1)
   opened_here = .TRUE.
+  if(.not.LLshuffle) call init_odb_tables  ! *dp*  ecma->ecma
 else
   ihandle = getactivedb()
   imxupd_db = ODB_getval(ihandle, '$nmxupd')
@@ -182,11 +183,11 @@ if (L_setactive .and. dbase_out == 'CCMA') then
   CALL GETDB('SET_ACTIVE',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
 !*AF set active data of obsvalue!=true_obsvalue to keep new obsvalue only
   if (iret > 0) then
-    allocate(stat_hdr(iret)) ; stat_hdr(:)=ROBHDR(:,MDBRST) ! *dp*
-    allocate(stat_body(iret)) ; stat_body(:)=ROBHDR(:,MDBDSTA) ! *dp*
-    ROBHDR(:, MDBDSTA) = 1 
-    ROBHDR(:, MDBRST) = 1
-    CALL PUTDB('SET_ACTIVE',0,iret,info,0,ZINFO,0)
+    do j=1,iret
+     ROBHDR(j,MDBDSTA) = IBSET(int(ROBHDR(j,MDBDSTA)),0) ! *dp*
+     ROBHDR(j,MDBRST) = IBSET(int(ROBHDR(j,MDBRST)),0) ! *dp*
+    enddo
+  CALL PUTDB('SET_ACTIVE',0,iret,info,0,ZINFO,0)
   endif
  
 if(iall==1 .or. iobs_averaged > 0)then
@@ -576,10 +577,10 @@ CALL gather4poolmask(L_swapout)
 if (L_setactive .and. dbase_out == 'CCMA') then
   CALL GETDB('SET_ACTIVE',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
 !*AF reset datum_status to 0 for further "standard" processing
-  ROBHDR(:, MDBDSTA) = stat_body(:) ; deallocate(stat_body) ! *dp*
-  ROBHDR(:, MDBRST) =  stat_hdr(:) ; deallocate(stat_hdr) ! *dp*
-! *dp*  ROBHDR(:, MDBDSTA) = 0
-! *dp*  ROBHDR(:, MDBRST) = 0
+    do j=1,iret
+      ROBHDR(j,MDBDSTA) = IBCLR(int(ROBHDR(j,MDBDSTA)),0) ! *dp*
+      ROBHDR(j,MDBRST) = IBCLR(int(ROBHDR(j,MDBRST)),0) ! *dp*
+    enddo
   CALL PUTDB('SET_ACTIVE',0,iret,info,0,ZINFO,0)
 endif
 CALL CLOSEDB(.TRUE.)

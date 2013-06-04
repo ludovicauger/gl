@@ -65,10 +65,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ----------------------------------------------------------------------------
 
-INTERFACE
 #include "esc2r.h"
 #include "esrlxt1.h"
-END INTERFACE
 
 ! ----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('TESTER_GPCOU',0,ZHOOK_HANDLE)

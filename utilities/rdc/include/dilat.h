@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE DILAT(KM,KNSMAX,KNSMIN,KDGNH,PNM,PMAPP,PRPNM,PALPHA,PBETA)  
 !     ------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -15,3 +16,4 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PALPHA(KNSMAX-KM+1,KNSMIN-KM+1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBETA(KNSMAX-KM+1,KNSMIN-KM+1)
 !     ------------------------------------------------------------------
 END SUBROUTINE DILAT
+END INTERFACE

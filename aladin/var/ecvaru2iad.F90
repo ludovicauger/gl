@@ -65,9 +65,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "mxmaop.h"
-END INTERFACE
 
 #include "fkstar.func.h"
 #include "trmtos.intfb.h"

@@ -89,7 +89,7 @@ INTEGER(KIND=JPIM),INTENT(IN)   :: KPROMA
 #include "aroini_mnhc.h"
 #include "aroini_nsv.h"
 !#include "aroini_wet_dep.h"
-#include "namphmse.h"
+#include "namphmse.nam.h"
 
 !     ------------------------------------------------------------------
 

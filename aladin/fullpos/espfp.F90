@@ -83,11 +83,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "etrans_inq.h"
 #include "edir_trans.h"
 #include "einv_trans.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 

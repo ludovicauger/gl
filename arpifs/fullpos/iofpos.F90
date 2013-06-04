@@ -36,6 +36,7 @@ SUBROUTINE IOFPOS(CDW)
 
 ! Modifications
 ! -------------
+!       R. El Khatib 25-Apr-2012 Bugfix for Mercator projection
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -78,7 +79,7 @@ IF (LHOOK) CALL DR_HOOK('IOFPOS',0,ZHOOK_HANDLE)
 
 IF (LARPEGEF) THEN
   IF (NFPOS==2.OR.LFPART2) THEN
-    IF (FPRPK > 0._JPRB) THEN
+    IF (SIGN(1._JPRB,FPRPK) > 0._JPRB) THEN
       CALL ESPFP
     ENDIF
     CALL WRSFP(CDW)

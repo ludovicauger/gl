@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE EPAK3WSP(KDIM,KFIELDS,LDESWLS,LDSPTENC,PDATA,PGT3SPBUF)
 !      --------------------------------------------------------------------
 
@@ -16,3 +17,4 @@ REAL(KIND=JPRB)    ,INTENT(OUT) :: PGT3SPBUF(:)
 
 !      --------------------------------------------------------------------
 END SUBROUTINE EPAK3WSP
+END INTERFACE

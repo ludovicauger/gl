@@ -1001,7 +1001,7 @@ WRITE(UNIT=KULOUT,FMT='(A)')    ' After SUDYNA and GFL attribute %LSLHD check:'
 WRITE(UNIT=KULOUT,FMT='(A,L1)') '==> final value LSLHD = ',LSLHD
 WRITE(UNIT=KULOUT,FMT='(A,L1)') '==> LSLHDQUAD = ',LSLHDQUAD
 
-! * Check consistency of LSLHD key
+! * Check consistency of LSLHD key (testings using LSLHD must be done after calling SUGFL).
 
 ! Use SLHD scheme with Eulerian advection?
 IF (LSLHD.AND.(.NOT.LSLAG)) THEN
@@ -1012,10 +1012,7 @@ ENDIF
 ! Use SLHD in Arpege?
 IF (LSLHD.AND.(.NOT.(LELAM.OR.LECMWF))) THEN
   WRITE(KULOUT,*) ' SUDYN: Warning!'
-  WRITE(KULOUT,*) '   The setup of SLHD was never adapted to suite the setup of stretched'
-  WRITE(KULOUT,*) '   geometry. If you like to explore this option, comment out this security'
-  WRITE(KULOUT,*) '   and do not complain about the results.'
-  CALL ABOR1(' SUDYN: ABOR1 CALLED')
+  WRITE(KULOUT,*) '   The setup of SLHD was never adapted to suite the setup of stretched geometry.'
 ENDIF
 
 ! Use nonzero SLHDKMIN outside of SLHD scheme?
@@ -1026,7 +1023,6 @@ IF ((.NOT.LSLHD).AND.(SLHDKMIN /= 0)) THEN
 ENDIF
 
 ! Use SLHD with SLHDKMIN > SLHDKMAX?
-!  This security should be moved after all GFL setup is completed...
 IF ((LSLHD.AND.(.NOT.LSLHD_STATIC)).AND.(SLHDKMIN > SLHDKMAX)) THEN
   WRITE(KULOUT,*) ' SUDYN: SLHDKMIN must not be greater than SLHDKMAX in diffusion mode!'
   CALL ABOR1(' SUDYN: ABOR1 CALLED')

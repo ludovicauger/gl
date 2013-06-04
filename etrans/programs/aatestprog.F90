@@ -79,7 +79,6 @@ LOGICAL   :: LLCOSP=.TRUE.
 
 NAMELIST/NAMTEST/NPRGPNS,NPRTRW,NPROC,NPRGPEW,NPRTRV,LSPLIT,LMPOFF
 
-interface
 #include "setup_trans0.h"
 #include "esetup_trans.h"
 #include "einv_trans.h"
@@ -89,7 +88,6 @@ interface
 #include "egath_grid.h"
 #include "etrans_inq.h"
 #include "especnorm.h"
-end interface
 
 !***********************************************************************
 IF (LHOOK) CALL DR_HOOK('TEST',0,ZHOOK_HANDLE)

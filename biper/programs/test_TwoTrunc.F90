@@ -45,7 +45,6 @@ INTEGER(KIND=JPIM)   		:: JX,JY,ISTAE,COUNT
 REAL(KIND=JPRB)      		:: SUM2,RMS
 REAL(KIND=JPRB),ALLOCATABLE 	:: HFIELD(:,:)
 
-INTERFACE
 #include "setup_trans0.h"
 #include "esetup_trans.h"
 #include "etrans_inq.h"
@@ -53,7 +52,6 @@ INTERFACE
 #include "edir_trans.h"
 #include "horiz_field.h"
 #include "fpbipere.h"
-END INTERFACE
 
 
 !-----------------------------------------------------------

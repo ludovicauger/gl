@@ -73,9 +73,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZMEANU(:), ZMEANV(:)
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "einv_transad.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 

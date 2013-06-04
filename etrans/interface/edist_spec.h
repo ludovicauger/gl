@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE EDIST_SPEC(PSPECG,KFDISTG,KFROM,KVSET,KRESOL,PSPEC,&
   & LDIM1_IS_FLD)
 
@@ -54,3 +55,4 @@ REAL(KIND=JPRB)    ,OPTIONAL, INTENT(OUT) :: PSPEC(:,:)
 !     ------------------------------------------------------------------
 
 END SUBROUTINE EDIST_SPEC
+END INTERFACE

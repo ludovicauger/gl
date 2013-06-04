@@ -319,6 +319,7 @@ TYPE (MASK_GFL_TYPE)   :: keymask
 
 #include "abor1.intfb.h"
 #include "local_arrays_ini.intfb.h"
+#include "local_arrays_fin.intfb.h"
 #include "local_state_ini.intfb.h"
 #include "aerini_layer.intfb.h"
 #include "aer_phy3_layer.intfb.h"
@@ -1587,6 +1588,8 @@ IF (NACTAERO > 0) THEN
 ELSE
   DEALLOCATE( GEMSL%ZAEROP  )
 ENDIF
+
+CALL LOCAL_ARRAYS_FIN(LLKEYS,AUXL,SURFL,PERTL,GEMSL)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CALLPAR',1,ZHOOK_HANDLE)

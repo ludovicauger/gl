@@ -23,7 +23,8 @@ void iswap_ (char * a, const char * b, int * _t, int * _n)
     }
   else
     {
-      memcpy (a, b, t * n);
+      size_t nbytes = t * n;
+      memcpy (a, b, nbytes);
     }
 
 }

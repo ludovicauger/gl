@@ -87,16 +87,16 @@ IMPLICIT NONE
 #include "suppdate.intfb.h"
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
-#include "rdclimosfx.intfb.h"
 #include "wrgp2fafp.intfb.h"
 #include "openfpfa.intfb.h"
 #include "sumpioh.intfb.h"
 #include "ini1wrfp.intfb.h"
 
-#include "namphmse.h"
+#include "namphmse.nam.h"
 
 #include "atm2sx_env.h"
 #include "atm2sx_field.h"
+#include "rdclimosfx.h"
 
 #include "ini_prep_surfex_aroa.h"
 #include "ini_prep_surfex_arob.h"

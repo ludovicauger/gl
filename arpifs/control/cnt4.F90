@@ -84,6 +84,7 @@ SUBROUTINE CNT4
 !   R. El Khatib : 01-Mar-2012 LFPOS => NFPOS
 !   R. El Khatib : 16-Jul-2012 Fullpos move away from STEPO
 !   R. El Khatib : 31-Aug-2012 Remove argument to DYNFPOS
+!   R. El Khatib : 25-Apr-2013 Remove Fullpos in last call to STEPO
 ! End Modifications
 !      ----------------------------------------------------------------
 
@@ -181,7 +182,7 @@ LOGICAL :: LLCFU, LLCOLA,&
  & LLMLPP, LLSMLPP, LLOVER, LLPISP, &
  & LLPLPP, LLRQCFU, LLRQXFU, LLSLOT, &
  & LLSPNRM, LLGPNRM, LLSTOP, LLSTRC, LLWRRC, LLWRRE, &
- & LLWRRW, LLWRTRA, LLWVTIME, LLXFU, LLFPOS, LLOBSC1, &
+ & LLWRRW, LLWRTRA, LLWVTIME, LLXFU, LLOBSC1, &
  & LLTLEVOL,LLASTRAJ,llevs,LLAGHIS, LLMASCOR,&
  & LLMEAN, LLXGSTTS
 
@@ -759,7 +760,6 @@ DO JSTEP=NSTAR2,ISTOP
     CALL GRIDFPOS (LLRQCFU,LLRQXFU,.FALSE.)
   ENDIF
 
-  LLFPOS=LLPLPP.AND.(NFPOS /= 0)
   LLCOLA=(LSDDH.OR.LWCOU)
 
   !*     3.X  Weak Constraints 4D-Var
@@ -857,11 +857,7 @@ DO JSTEP=NSTAR2,ISTOP
       !     - the setup of SI scheme is done in SUDYN.
       !     - GPPCBUF is allocated in SUSC2B if a PC scheme is switched on.
       CLCONF(2:3)='AA'
-      IF(LLFPOS) THEN
-        CLCONF(4:4)='B'
-      ELSE
-        CLCONF(4:4)='A'
-      ENDIF
+      CLCONF(4:4)='A'
     ELSE
       CLCONF(2:4)='000'
     ENDIF
@@ -951,11 +947,7 @@ DO JSTEP=NSTAR2,ISTOP
       !     - the setup of SI scheme is done in SUDYN.
       !     - GPPCBUF is allocated in SUSC2B if a PC scheme is switched on.
       CLCONF(2:3)='AA'
-      IF(LLFPOS.AND..NOT.LR2D) THEN
-        CLCONF(4:4)='B'
-      ELSE
-        CLCONF(4:4)='A'
-      ENDIF
+      CLCONF(4:4)='A'
     ELSE
       IF ((LLOBSC1.OR.LOBSREF).AND.(JSTEP /= NSTOP)) THEN
         CLCONF(2:3)='AA'

@@ -155,10 +155,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ------------------------------------------------------------------
 
-INTERFACE
 #include "suadmi.h"
 #include "suncet13.h"
-END INTERFACE
 
 ! ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUNCMAX',0,ZHOOK_HANDLE)

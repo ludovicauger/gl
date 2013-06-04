@@ -37,7 +37,7 @@ SUBROUTINE EC_PHYS_AD (KBL,KNUMB,KSTGLO,KNUMBE,KSMAX,PB2,&
 
 !     Externals.
 !     ----------
-!        Called by GP_MODEL_AD.
+!        Called by EC_PHYS_DRV_AD
 
 !     Reference.
 !     ----------

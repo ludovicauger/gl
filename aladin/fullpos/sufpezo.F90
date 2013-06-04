@@ -53,6 +53,7 @@ SUBROUTINE SUFPEZO(KLUX,KGUX,KLON,KLAT,PLONC,PLATC,PDELX,PDELY,PGELAM,PGELAT,PGM
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      A. Stanesic   18-Apr-2008 Externalise biperiodicisation
 !      R. El Khatib 31-Aug-2012 new E-zone management
+!      R. El Khatib 29-Apr-2013 RCO_EZO in namelist
 !      A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules
 !                              and renamed namelists and functions
 !     ------------------------------------------------------------------
@@ -67,7 +68,7 @@ USE YEMGEO   , ONLY : ELON1    ,ELON2    ,ELAT1    ,ELAT2    ,EDELX   ,EDELY , &
  & ELONC    ,ELATC
 USE YOMFPC   , ONLY : LFPBOYD
 USE YOMFPG   , ONLY : LFPEZO   ,FPLON0   ,FPLAT0   ,FPRPK   ,LFPMRT
-USE YOMFPEZO , ONLY : NSTREFP
+USE YOMFPEZO , ONLY : NSTREFP  ,RCO_EZO
 
 !     ------------------------------------------------------------------
 
@@ -94,14 +95,11 @@ INTEGER(KIND=JPIM) :: IGIVO, ISOTRP, IMRT
 
 REAL(KIND=JPRB) :: ZLONE, ZLATE, Z180SPI, ZRPK, ZLONC, ZLATC, ZDELX, ZDELY, ZPIS180
 REAL(KIND=JPRB) :: ZLON0, ZLAT0, ZLONR, ZLATR, ZLATS, ZLATN, ZLONW, ZBETA
-REAL(KIND=JPRB) :: ZCO_EZO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "fpbipere.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
@@ -118,7 +116,7 @@ IF (LHOOK) CALL DR_HOOK('SUFPEZO',0,ZHOOK_HANDLE)
 !*    Set defaults
 
 NSTREFP=1
-ZCO_EZO=5.0_JPRB
+RCO_EZO=5.0_JPRB
 
 !*    Read namelist
 
@@ -133,7 +131,7 @@ ENDIF
 NSTREFP=MAX(1,MIN(NSTREFP,NPROC))
 
 WRITE(NULOUT,'('' MODULE YOMFPEZO : '')')
-WRITE(UNIT=NULOUT,FMT='('' NSTREFP = '',I5)') NSTREFP
+WRITE(UNIT=NULOUT,FMT='('' NSTREFP = '',I5,'' RCO_EZO = '',E13.6)') NSTREFP, RCO_EZO
 
 !     2. COMPUTE E-ZONE
 !        --------------
@@ -179,14 +177,14 @@ ELSEIF (IGP > KLUX*KGUX) THEN
   Z180SPI = 180.0_JPRB/RPI
   IF (LELAM) THEN
     IF (PLATC > ELATC) THEN
-      ZLATE=ELAT1+ZCO_EZO*EDELY/RA
+      ZLATE=ELAT1+RCO_EZO*EDELY/RA
     ELSE
-      ZLATE=ELAT2-ZCO_EZO*EDELY/RA
+      ZLATE=ELAT2-RCO_EZO*EDELY/RA
     ENDIF
     IF (PLONC > ELONC) THEN
-      ZLONE=ELON1+ZCO_EZO*EDELX/RA
+      ZLONE=ELON1+RCO_EZO*EDELX/RA
     ELSE
-      ZLONE=ELON2-ZCO_EZO*EDELX/RA
+      ZLONE=ELON2-RCO_EZO*EDELX/RA
     ENDIF
   ELSE
     ZLONE=MOD(PLONC+RPI,2._JPRB*RPI)

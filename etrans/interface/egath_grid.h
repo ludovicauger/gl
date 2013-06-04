@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE EGATH_GRID(PGPG,KPROMA,KFGATHG,KTO,KRESOL,PGP)
 
 !**** *EGATH_GRID* - Gather global gridpoint array from processors
@@ -52,3 +53,4 @@ REAL(KIND=JPRB)             , INTENT(IN)  :: PGP(:,:,:)
 !     ------------------------------------------------------------------
 
 END SUBROUTINE EGATH_GRID
+END INTERFACE

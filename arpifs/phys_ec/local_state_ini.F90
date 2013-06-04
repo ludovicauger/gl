@@ -67,9 +67,9 @@ TYPE (DIMENSION_TYPE)           , INTENT (IN)   :: KDIM
 TYPE (MASK_GFL_TYPE)            , INTENT (OUT)   :: keymask
 TYPE (STATE_TYPE) ,INTENT(OUT)  :: state_t0 , tendency_dyn, tendency_cml
 TYPE (STATE_TYPE) ,INTENT(OUT)  :: state_tmp, tendency_tmp, tendency_vdf, tendency_loc
-REAL(KIND=JPRB), pointer,  INTENT(INOUT) :: PSTATE_ARRG(:,:,:)
-REAL(KIND=JPRB), pointer,  INTENT(INOUT) :: PSTATE_ARRL(:,:,:)
-REAL(KIND=JPRB), pointer,  INTENT(INOUT) :: PSTATE_CLD(:,:,:,:)
+REAL(KIND=JPRB)   ,POINTER      :: PSTATE_ARRG(:,:,:)
+REAL(KIND=JPRB)   ,POINTER      :: PSTATE_ARRL(:,:,:)
+REAL(KIND=JPRB)   ,POINTER      :: PSTATE_CLD(:,:,:,:)
 REAL(KIND=JPRB)   ,INTENT(IN), TARGET    :: PU(KDIM%KLON,KDIM%KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN), TARGET    :: PV(KDIM%KLON,KDIM%KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN), TARGET    :: PT(KDIM%KLON,KDIM%KLEV) 

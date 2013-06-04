@@ -93,10 +93,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "einv_trans.h"
 #include "edir_trans.h"
-END INTERFACE
 
 #include "gprcp.intfb.h"
 #include "abor1.intfb.h"

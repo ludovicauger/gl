@@ -45,8 +45,8 @@ USE YOMPHYDER ,ONLY : DIMENSION_TYPE
 
 IMPLICIT NONE
 
-TYPE (DIMENSION_TYPE)    ,INTENT(INOUT) :: DIMS
-INTEGER(KIND=JPIM),  pointer,  INTENT(INOUT) :: KDIMS_ARR(:)
+TYPE (DIMENSION_TYPE), INTENT(INOUT) :: DIMS
+INTEGER(KIND=JPIM)   , POINTER       :: KDIMS_ARR(:)
 
 !-----------------------------------------------------------------------
 

@@ -1491,11 +1491,6 @@ IF(LLRAD1C) THEN
                   !both atlas and dyn. emissivity is missing -
                   !use "dummy" emissivity                
                   SATBODY(IBODY,MDB_EMIS_RTIN)  = ZDUMMY_EMIS
-                  IF(.NOT. (ISENSOR==MSENSOR_AMSUA .AND. ICHAN>7)) THEN
-                    !reject surface sensitive channels
-                    ROBODY(IBODY,MDBDEV1) = ZCHEV1(ROBODY(IBODY,MDBDEV1),ND1EVENT%BAD_EMISSIVITY)
-                    ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT(ROBODY(IBODY,MDBDSTA))
-                  ENDIF
                 ENDIF
 
 
@@ -1533,8 +1528,8 @@ IF(LLRAD1C) THEN
                  & .OR. (ISENSOR==MSENSOR_ATMS .AND. (ICHAN<=8 .OR. ICHAN>=16)) &
                  & .OR. (ISENSOR==MSENSOR_SSMIS .AND. (ICHAN<=4 .OR. ICHAN>=8))) THEN
 
-                      SATBODY(IBODY,MDB_EMIS_RTIN)  = ZDUMMY_EMIS
-                      ROBODY(IBODY,MDBDEV1) = ZCHEV1(ROBODY(IBODY,MDBDEV1),ND1EVENT%FG_MISSING)
+                      ROBODY(IBODY,MDBDEV1) = ZCHEV1(ROBODY(IBODY,MDBDEV1), &
+                        & ND1EVENT%BAD_EMISSIVITY)
                       ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT(ROBODY(IBODY,MDBDSTA))
                 ENDIF
               ENDIF
@@ -1552,9 +1547,10 @@ IF(LLRAD1C) THEN
               IEMIS_CHAN = MEMIS_CHAN_ICE(ISENSOR,ICHAN)
 
               IF (      IEMIS_CHAN >= 1 &
-               &  .AND. IEMIS_CHAN <= SATGRP_TABLE(IGRP)%nrtchannels &
-               &  .AND. IC2I(JOBS,IEMIS_CHAN) >= 1) THEN
-                ZEMIS_NEW = ZVAROUT(JOBS,IC2I(JOBS,IEMIS_CHAN),2) !can be RMDI
+               &  .AND. IEMIS_CHAN <= SATGRP_TABLE(IGRP)%nrtchannels ) THEN
+                IF (IC2I(JOBS,IEMIS_CHAN) >= 1) THEN
+                  ZEMIS_NEW = ZVAROUT(JOBS,IC2I(JOBS,IEMIS_CHAN),2) !can be RMDI
+                ENDIF
               ENDIF
 
               IF (ZEMIS_NEW > 0.01_JPRB .AND. ZEMIS_NEW <= 1.0_JPRB) THEN

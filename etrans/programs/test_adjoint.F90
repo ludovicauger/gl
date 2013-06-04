@@ -39,7 +39,7 @@ REAL(KIND=JPRB) :: Z_EXWN, Z_EYWN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 NAMELIST /NAMCTL/ NPROMA,NPRGPNS,NPRGPEW,NPRTRW,NPRTRV,NREP,NDGL,NFLEVG,LMPOFF
-INTERFACE
+
 #include "setup_trans0.h"
 #include "esetup_trans.h"
 #include "etrans_inq.h"
@@ -49,7 +49,6 @@ INTERFACE
 #include "einv_transad.h"
 #include "edist_grid.h"
 #include "edist_spec.h"
-END INTERFACE
 
 ! The grid point calculation is self-adjoint
 

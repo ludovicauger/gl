@@ -425,10 +425,14 @@ if (lodb .and. (odbfiletype=='MFB' .or. odbfiletype=='OFB')) then
       do j=1, nc
         k=index(colname(j),'@surfbody_feedback')
         if (k/=0) then
-          where (SQLcolname=='fg_depar@body' .or. SQLcolname=='fg_depar') SQLcolname='SQLnone'
-          where (SQLcolname=='an_depar@body' .or. SQLcolname=='an_depar') SQLcolname='SQLnone'
-          where (SQLcolname=='datum_status@body' .or. SQLcolname=='datum_status') SQLcolname='SQLnone'
-          where (SQLcolname=='datum_event1@body' .or. SQLcolname=='datum_event1') SQLcolname='SQLnone'
+          where (SQLcolname=='fg_depar@body' .or. SQLcolname=='fg_depar' .or. &
+            & index(SQLcolname,'fg_depar@enda')/=0) SQLcolname='SQLnone'
+          where (SQLcolname=='an_depar@body' .or. SQLcolname=='an_depar' .or. & 
+            & index(SQLcolname,'an_depar@enda')/=0) SQLcolname='SQLnone'
+          where (SQLcolname=='datum_status@body' .or. SQLcolname=='datum_status' &
+            & .or. index(SQLcolname,'datum_status@enda')/=0) SQLcolname='SQLnone'
+          where (SQLcolname=='datum_event1@body' .or. SQLcolname=='datum_event1' &
+            & .or. index(SQLcolname,'fdatum_event1@enda')/=0) SQLcolname='SQLnone'
           where (SQLcolname=='lsm@modsurf' .or. SQLcolname=='lsm') SQLcolname='SQLnone'
         endif
       enddo

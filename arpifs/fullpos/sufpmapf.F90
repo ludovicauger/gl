@@ -23,6 +23,10 @@ SUBROUTINE SUFPMAPF
 !      ------
 !       T. DALKILIC(TSMS)         27.08.2012
 
+! Modifications
+! -------------
+!       R. El Khatib 25-Apr-2012 Bugfix for Mercator projection
+! End Modifications
 !      ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -69,7 +73,7 @@ IF ((CFPFMT == 'LELAM').AND.(NFPOS==928)) THEN
 ENDIF
 IF (LL) THEN
 ! Spectral outputs need smoothed map factor
-  IF (FPRPK > 0._JPRB) THEN
+  IF (SIGN(1._JPRB,FPRPK) > 0._JPRB) THEN
 ! Plane geometry
     IF (NFPDOM > 1) CALL ABOR1 ('SUFPMAPF : NOT READY FOR MULTI-SPECTRAL TRANSFORMS')
     CALL UPDTRANS(NFPRESOL(1),LLETRANS)

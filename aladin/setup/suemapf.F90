@@ -54,13 +54,11 @@ REAL(KIND=JPRB), ALLOCATABLE            :: ZORIG(:,:,:)
 REAL(KIND=JPRB)                         :: ZHOOK_HANDLE
 !      ------------------------------------------------------------------
 
-INTERFACE
 #include "egpnorm_trans.h"
 #include "etrans_inq.h"
 #include "edir_trans.h"
 #include "einv_trans.h"
 #include "get_current.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 

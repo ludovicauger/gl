@@ -71,9 +71,7 @@ INTEGER(KIND=JPIM)   :: IPERIODIC
 
 ! ----------------------------------------------------------------
 
-INTERFACE
 #include "etibihie.h"
-END INTERFACE
 
 ! ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EJBWAV_WAV2GP',0,ZHOOK_HANDLE)

@@ -134,9 +134,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ------------------------------------------------------------------
 
-INTERFACE
 #include "etibihie.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "ereespe.intfb.h"

@@ -86,7 +86,7 @@ TYPE (STATE_TYPE)              , INTENT (IN)   :: tendency_dyn
 TYPE (STATE_TYPE)              , INTENT (IN)   :: tendency_vdf
 TYPE (AUX_RAD_TYPE)            , INTENT (IN)   :: PRAD
 REAL(KIND=JPRB)                , INTENT (IN)   :: PSAVTENDSAT(KDIM%KLON,KDIM%KLEV)
-TYPE (SURF_AND_MORE_TYPE)      , INTENT (IN)   :: PSURF
+TYPE (SURF_AND_MORE_TYPE)      , INTENT(INOUT) :: PSURF
 TYPE (KEYS_LOCAL_TYPE)         , INTENT (IN)   :: LLKEYS
 TYPE (AUX_DIAG_LOCAL_TYPE)     , INTENT(INOUT) :: AUXL
 TYPE (FLUX_TYPE)               , INTENT(INOUT) :: FLUX

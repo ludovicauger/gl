@@ -115,11 +115,9 @@ CHARACTER(len=32) :: clarg
 #include "espareord.intfb.h"
 
 
-INTERFACE
 #include "echien.h"
 #include "einv_trans.h"
 #include "edir_trans.h"
-END INTERFACE
 
 !-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('UNHOLO',0,ZHOOK_HANDLE)

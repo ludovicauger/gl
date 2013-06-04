@@ -63,9 +63,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "edir_transad.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 

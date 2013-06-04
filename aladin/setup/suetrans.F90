@@ -85,11 +85,9 @@ CHARACTER(LEN=5) :: CLMODE
 
 #include "namtrans.nam.h"
 
-INTERFACE
 #include "setup_trans0.h"
 #include "esetup_trans.h"
 #include "etrans_end.h"
-END INTERFACE
 
 #include "posnam.intfb.h"
 #include "abor1.intfb.h"

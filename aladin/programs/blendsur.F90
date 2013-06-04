@@ -51,10 +51,8 @@ namelist/namblendsur/ CL_FNAME1,CL_FNAME2,CL_FNAME3,ZSIGNL,ZSIGNS,CL_CVARB,CL_CV
 
 !      -----------------------------------------------------------------
 
-INTERFACE
 #include "echien.h"
 #include "sucst_ifsaux.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "sucst.intfb.h"

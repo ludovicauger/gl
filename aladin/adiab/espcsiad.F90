@@ -1,6 +1,6 @@
 SUBROUTINE ESPCSIAD(&
  ! --- INPUT -----------------------------------------------------------------
- & KM,KSTA,KEND,LDONEM,&
+ & YDLAP,YDLEP,KM,KSTA,KEND,LDONEM,&
  ! --- INOUT -----------------------------------------------------------------
  & PSPVORG,PSPDIVG,PSPTG,PSPSPG)
 
@@ -9,7 +9,7 @@ SUBROUTINE ESPCSIAD(&
 
 ! !! The structure of ESPCSIAD must remain very close to SPCSIAD !!
 !    The only differences between ESPCSIAD and SPCSIAD are the following ones:
-!    * use of YRLEP%RLEPDIM instead of RLAPDI.
+!    * use of YDLEP%RLEPDIM instead of RLAPDI.
 !    * use of RLEPINM instead of RLAPIN.
 !    * for geometries with significant variations of the mapping factor M,
 !      use the ALADIN designed option LESIDG instead of LSIDG.
@@ -74,8 +74,8 @@ USE YOMMP0   , ONLY : MYSETV
 USE YOMMP    , ONLY : NPTRSV   ,NPTRSVF
 USE YOMDIMV  , ONLY : NFLEVG
 USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIVP     ,TDT      ,RBTS2    ,LIMPF
-USE YOMLAP   , ONLY : YRLAP
-USE YEMLAP   , ONLY : YRLEP
+USE YOMLAP   , ONLY : TYPE_LAP
+USE YEMLAP   , ONLY : TYPE_LEP
 USE YOMGEM   , ONLY : RSTRET
 
 !     ------------------------------------------------------------------
@@ -90,6 +90,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPVORG(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDIVG(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTG(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPG(KSTA:KEND)
+TYPE(TYPE_LAP)    ,INTENT(IN)    :: YDLAP
+TYPE(TYPE_LEP)    ,INTENT(IN)    :: YDLEP
 
 !     ------------------------------------------------------------------
 
@@ -110,9 +112,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "mxmaop.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "sigamad.intfb.h"
@@ -237,11 +237,11 @@ ELSE
     DO JLEV=1,NFLEVG
 !cdir nodep
       DO JSP=KSTA,KEND
-        IN=YRLAP%NVALUE(JSP+IOFF)
-        IM=YRLEP%MVALUE(JSP+IOFF)
-        ISP=YRLEP%NPME(IM)+IN
+        IN=YDLAP%NVALUE(JSP+IOFF)
+        IM=YDLEP%MVALUE(JSP+IOFF)
+        ISP=YDLEP%NPME(IM)+IN
         ZSDIVP(JLEV,JSP)=ZSPDIVP(JLEV,JSP)&
-         & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*YRLEP%RLEPDIM(ISP))
+         & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*YDLEP%RLEPDIM(ISP))
       ENDDO
     ENDDO
   ENDIF
@@ -265,11 +265,11 @@ ELSE
 
   DO JSP=KSTA,KEND
     DO JLEV=1,NFLEVG
-      IN=YRLAP%NVALUE(JSP+IOFF)
-      IM=YRLEP%MVALUE(JSP+IOFF)
-      ISP=YRLEP%NPME(IM)+IN
+      IN=YDLAP%NVALUE(JSP+IOFF)
+      IM=YDLEP%MVALUE(JSP+IOFF)
+      ISP=YDLEP%NPME(IM)+IN
       PSPDIVG(JLEV,JSP)=ZSDIV(JLEV,JSP)
-      ZSDIV(JLEV,JSP)=-ZBDT*YRLEP%RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
+      ZSDIV(JLEV,JSP)=-ZBDT*YDLEP%RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
     ENDDO
   ENDDO
 

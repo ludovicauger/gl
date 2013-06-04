@@ -99,9 +99,7 @@ IMPLICIT NONE
 !
 ! --------------------------------------------------------------------
 
-INTERFACE
 #include "chien.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 

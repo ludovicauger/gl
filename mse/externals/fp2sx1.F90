@@ -111,7 +111,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "close_buffer_surfex.h"
 #include "aro_put_zs.h"
 #include "fp2sx1fa.h"
-#include "namphmse.h"
+#include "namphmse.nam.h"
 
 !-----------------------------------------------------------------------------
 

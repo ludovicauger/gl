@@ -51,7 +51,6 @@ SUBROUTINE SUCLOPN (KTSW, KSW, KLEV)
 !      01-01-16  JJ Morcrette  ice cloud from Fu 96, Fu et al 98
 !      01-03-01  JJ Morcrette  water clouds from Lindner, Li 2000
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      2013-05-09 A Bozzo  bugfix in the parameter RFUETC from Fu et al 98 (bands 14,15,16 were left empty)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -767,9 +766,6 @@ RFUETC(10, :) = (/  8.741665E-01_JPRB, 2.455409E-03_JPRB,-2.456935E-05_JPRB, 8.6
 RFUETC(11, :) = (/  8.741665E-01_JPRB, 2.455409E-03_JPRB,-2.456935E-05_JPRB, 8.641223E-08_JPRB /)
 RFUETC(12, :) = (/  8.472918E-01_JPRB, 2.559953E-03_JPRB,-2.182660E-05_JPRB, 6.879977E-08_JPRB /)
 RFUETC(13, :) = (/  7.962716E-01_JPRB, 3.003488E-03_JPRB,-2.082376E-05_JPRB, 5.366545E-08_JPRB /)
-RFUETC(14, :) = (/  7.962716E-01_JPRB, 3.003488E-03_JPRB,-2.082376E-05_JPRB, 5.366545E-08_JPRB /)
-RFUETC(15, :) = (/  7.962716E-01_JPRB, 3.003488E-03_JPRB,-2.082376E-05_JPRB, 5.366545E-08_JPRB /)
-RFUETC(16, :) = (/  7.962716E-01_JPRB, 3.003488E-03_JPRB,-2.082376E-05_JPRB, 5.366545E-08_JPRB /)
 
 !     ----------------------------------------------------------------
 ! Ebert-Curry

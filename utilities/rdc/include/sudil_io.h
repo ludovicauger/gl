@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE SUDIL_IO(KNSMAX,KNSMIN,KNSLIM,KDGLG,KDGNH,KREG,KPROC,KMYPROC,KOUTENV,PSTRET,&
  & LDIMST,KNIMES,KFACTM,KTAG,P_DLMU,PW,LDOPT_NSLIM,LDOPT_PNM,KTEST)
 !     ------------------------------------------------------------------
@@ -29,3 +30,4 @@ INTEGER(KIND=JPIM),INTENT(IN) :: KTEST
 
 !     ------------------------------------------------------------------
 END SUBROUTINE SUDIL_IO
+END INTERFACE

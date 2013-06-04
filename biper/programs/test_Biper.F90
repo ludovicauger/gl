@@ -29,32 +29,30 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM)               :: NNUBI	! number of levels to biperiodicise
-INTEGER(KIND=JPIM)               :: NSTART	! first dimension in x direction of g-p array
-INTEGER(KIND=JPIM)               :: NDLSM	! second dimension in x direction of g-p array
+INTEGER(KIND=JPIM)               :: NNUBI       ! number of levels to biperiodicise
+INTEGER(KIND=JPIM)               :: NSTART      ! first dimension in x direction of g-p array
+INTEGER(KIND=JPIM)               :: NDLSM       ! second dimension in x direction of g-p array
 
-INTEGER(KIND=JPIM)               :: NDLON	! upper bound for the x (or longitude) dimension
- 					! of the gridpoint array on C U I U E
-INTEGER(KIND=JPIM)               :: NDGL	! upper bound for the y (or latitude) dimension
-						! of the gridpoint array on C U I U E
-INTEGER(KIND=JPIM)               :: NDLUX	! upper bound for the x (or longitude) dimension
-						! of  C U I.
-INTEGER(KIND=JPIM)               :: NDGUX	! upper bound for the y (or latitude) dimension
-						! of  C U I.
+INTEGER(KIND=JPIM)               :: NDLON       ! upper bound for the x (or longitude) dimension
+                                                ! of the gridpoint array on C U I U E
+INTEGER(KIND=JPIM)               :: NDGL        ! upper bound for the y (or latitude) dimension
+                                                ! of the gridpoint array on C U I U E
+INTEGER(KIND=JPIM)               :: NDLUX       ! upper bound for the x (or longitude) dimension
+                                                ! of  C U I.
+INTEGER(KIND=JPIM)               :: NDGUX       ! upper bound for the y (or latitude) dimension
+                                                ! of  C U I.
 REAL(KIND=JPRB),ALLOCATABLE      :: GPBI(:,:,:) ! random horizontal field for test ETIBIHI
 REAL(KIND=JPRB),ALLOCATABLE      :: GGPBI(:,:)  ! random horizontal field for test FPBIPER
-REAL(KIND=JPRB),ALLOCATABLE      :: HFIELD(:,:)	! input horizontal field 
-LOGICAL                          :: LBIPX	! .TRUE. biperiodicisation in x
-LOGICAL                          :: LBIPY	! .TRUE. biperiodicisation in y
-LOGICAL                          :: LNZON	! .TRUE. if input grid on C U I U E (.FALSE. if C U I)
-INTEGER(KIND=JPIM)		 :: JX,JY,JLEV,ISTAE,ND1,IENDX,IENDY
-INTEGER(KIND=JPIM)		 :: IADD	! 1 if test of spline
+REAL(KIND=JPRB),ALLOCATABLE      :: HFIELD(:,:) ! input horizontal field 
+LOGICAL                          :: LBIPX       ! .TRUE. biperiodicisation in x
+LOGICAL                          :: LBIPY       ! .TRUE. biperiodicisation in y
+LOGICAL                          :: LNZON       ! .TRUE. if input grid on C U I U E (.FALSE. if C U I)
+INTEGER(KIND=JPIM)               :: JX,JY,JLEV,ISTAE,ND1,IENDX,IENDY
+INTEGER(KIND=JPIM)               :: IADD        ! 1 if test of spline
 
-INTERFACE
 #include "etibihie.h"
 #include "fpbipere.h"
 #include "horiz_field.h"
-END INTERFACE
 
 ! ------------------------------------------------------------------
 

@@ -38,7 +38,7 @@ TYPE CONTROL_VECTOR
   INTEGER(KIND=JPIM) :: nsmax, nmsmax, nmoderr, nserr, npara
   INTEGER(KIND=JPIM) :: ns3d, ns2d, ns1d, nve3d, nve2d
   INTEGER(KIND=JPIM) :: nsizel, nsizeg, nscales
-  TYPE(JB_CONTROL_VECTOR), POINTER  :: initcv
+  TYPE(JB_CONTROL_VECTOR), POINTER  :: initcv => NULL()
   REAL(KIND=JPRB), POINTER :: moderr(:) => NULL()
   REAL(KIND=JPRB), POINTER :: tovscv(:) => NULL()
   REAL(KIND=JPRB), POINTER :: lamcv (:) => NULL()

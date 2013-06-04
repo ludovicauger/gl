@@ -183,8 +183,7 @@ IU = NULOUT
   MEMIS_CHAN(MSENSOR_MWRI,(/2,4,6,8,10/)) = 2
   MEMIS_CHAN(MSENSOR_WINDSAT,(/1,3,7,11,13/))  = 1
   MEMIS_CHAN(MSENSOR_WINDSAT,(/2,4,8,12,14/)) = 2
-  MEMIS_CHAN(MSENSOR_MSG_HR,1:4) = 4
-  MEMIS_CHAN(MSENSOR_MSG_HR,5:8) = 6
+  MEMIS_CHAN(MSENSOR_MSG_HR,1:8) = 0
 
   ! Set channels used for emissivity retrieval over seaice
 

@@ -90,9 +90,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "fpbipere.h"
-END INTERFACE
 
 #include "extfpf.intfb.h"
 #include "sumpioh.intfb.h"

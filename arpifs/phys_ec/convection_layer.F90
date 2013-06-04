@@ -77,7 +77,7 @@ TYPE (STATE_TYPE)              , INTENT (IN)   :: state
 TYPE (STATE_TYPE)              , INTENT (IN)   :: tendency
 TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
 TYPE (KEYS_LOCAL_TYPE)         , INTENT(INOUT) :: LLKEYS
-TYPE (AUX_DIAG_TYPE)           , INTENT (IN)   :: PDIAG
+TYPE (AUX_DIAG_TYPE)           , INTENT(INOUT) :: PDIAG
 TYPE (AUX_DIAG_LOCAL_TYPE)     , INTENT(INOUT) :: AUXL
 TYPE (PERTURB_LOCAL_TYPE)      , INTENT(INOUT) :: PERTL
 TYPE (FLUX_TYPE)               , INTENT(INOUT) :: FLUX

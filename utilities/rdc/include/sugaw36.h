@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE SUGAW36(KOUTENV,KN,PL,PDL,PW)
 !     ------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -13,3 +14,4 @@ REAL(KIND=JPRH),INTENT(OUT)   :: PDL(KN)
 REAL(KIND=JPRB),INTENT(OUT)   :: PW(KN)
 !     ------------------------------------------------------------------
 END SUBROUTINE SUGAW36
+END INTERFACE

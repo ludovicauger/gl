@@ -88,9 +88,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "esc2r.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 

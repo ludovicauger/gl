@@ -228,15 +228,6 @@ REAL(KIND=JPRB) :: ZPREC(DIMS%KLON,DIMS%KLEV)
 REAL(KIND=JPRB) :: ZTENDDU(DIMS%KLON,DIMS%KLEV), ZTENDDV(DIMS%KLON,DIMS%KLEV)
 REAL(KIND=JPRB) :: ZTENDDT(DIMS%KLON,DIMS%KLEV), ZTENDDQ(DIMS%KLON,DIMS%KLEV)
 
-
-REAL(KIND=JPRB), pointer :: ZDDHS_ARR(:)
-REAL(KIND=JPRB), pointer :: ZDIAG_ARR(:)
-REAL(KIND=JPRB), pointer :: ZAUX_ARR(:)
-REAL(KIND=JPRB), pointer :: ZSURF_ARR(:)
-INTEGER(KIND=JPIM), pointer :: ISURF_ARR(:)
-REAL(KIND=JPRB), pointer :: ZRAD_ARR(:)
-REAL(KIND=JPRB), pointer :: ZFLUX_ARR(:)
-
 INTEGER(KIND=JPIM) :: JLEV, JL, JK, JROF, JROF_ONED, IPOL, IANG, JFLD
 INTEGER(KIND=JPIM) :: JBIN, IN6BINS, I6BIN, I6PREVBIN, I6BINLEN
 
@@ -306,6 +297,7 @@ TYPE (AUX_DIAG_TYPE) :: ZDIAG
 
 #include "callpar.intfb.h"
 #include "phys_arrays_ini.intfb.h"
+#include "phys_arrays_fin.intfb.h"
 #include "smos_screen.intfb.h"
 #include "cumcoe.intfb.h"
 #include "gnhdlrb.intfb.h"
@@ -355,8 +347,7 @@ I6PREVBIN = MOD(INT(((NSTEP-1)*TSTEP)/I6BINLEN),IN6BINS) + 1
 LLRS6 = (I6BIN /= I6PREVBIN)
 
 !Setup of phys space arrays
-CALL PHYS_ARRAYS_INI(DIMS, PAUX, ZDDHS, ZDIAG, PSURF, PRAD, FLUX, &
- & ZAUX_ARR, ZDDHS_ARR, ZDIAG_ARR, ZSURF_ARR, ISURF_ARR, ZRAD_ARR, ZFLUX_ARR)
+CALL PHYS_ARRAYS_INI(DIMS, PAUX, ZDDHS, ZDIAG, PSURF, PRAD, FLUX)
 PAUX%PDELP => ZXYB9(:,:,YYTXYB%M_DELP)
 
 
@@ -1273,7 +1264,7 @@ ENDIF
 !CALL GPRNORM2( 1, 1, ZINCSR , 'INCSOL ' )
 
 ! Cleaning of local arrays to physics
-DEALLOCATE (ZDDHS_ARR,ZDIAG_ARR,ZAUX_ARR,ZSURF_ARR,ISURF_ARR,ZRAD_ARR,ZFLUX_ARR)
+CALL PHYS_ARRAYS_FIN(DIMS, PAUX, ZDDHS, ZDIAG, PSURF, PRAD, FLUX)
 
 !     ------------------------------------------------------------------
 

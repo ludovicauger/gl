@@ -294,7 +294,7 @@ DEALLOCATE (ZFCE)
 !    ------------------------------------------------------------------
 !    1.4 Define weights to apply to sampled differences
 !    ------------------------------------------------------------------
-LLWEIGHTS=.TRUE.
+LLWEIGHTS=.FALSE.
 IF(LLWEIGHTS) THEN
   ALLOCATE (ZWEIGHT(INFCDIFFS))
   ! Equal Weights

@@ -102,13 +102,11 @@ NAMELIST / NAM911 / IPRINTLEV,IMPL_OUTPUT,INPROC,IMBX_SIZE,IMP_TYPE, &
 
 ! ---------------------------------------------------------------------------
 
-INTERFACE
 #include "sudil.h"
 #include "sudil_io.h"
 #include "sugaw36.h"
 #include "suncmax.h"
 #include "sucst_ifsaux.h"
-END INTERFACE
 
 ! ---------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MASTER911',0,ZHOOK_HANDLE)

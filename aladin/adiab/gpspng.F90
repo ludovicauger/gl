@@ -172,10 +172,8 @@ REAL(KIND=JPRB) :: ZSPM(1, NSPEC2)
 
 ! -----------------------------------------------------------------------------
 
-INTERFACE
 #include "edir_trans.h"
 #include "einv_trans.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "gnhgw2svd.intfb.h"

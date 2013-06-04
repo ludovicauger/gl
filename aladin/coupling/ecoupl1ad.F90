@@ -63,10 +63,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ----------------------------------------------------------------------------
 
-INTERFACE
 #include "esc2rad.h"
 #include "esrlxt1ad.h"
-END INTERFACE
 
 #include "eseimplsad.intfb.h"
 

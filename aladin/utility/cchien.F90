@@ -85,9 +85,7 @@ LOGICAL :: LLFACIES
 
 !-----------------------------------------------------------------------------
 
-INTERFACE
 #include "echien.h"
-END INTERFACE
 
 !------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CCHIEN',0,ZHOOK_HANDLE)

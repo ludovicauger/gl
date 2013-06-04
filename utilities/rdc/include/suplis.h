@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE SUPLIS(KNSMIN,KNSMAX,KDGLX,PDDSINTA,PNM,PDDPNM,PDDA,PDDI)
 !     ------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -15,3 +16,4 @@ REAL(KIND=JPRH)   ,INTENT(INOUT) :: PDDA(0:KNSMAX)
 REAL(KIND=JPRH)   ,INTENT(INOUT) :: PDDI(0:KNSMAX) 
 !     ------------------------------------------------------------------
 END SUBROUTINE SUPLIS
+END INTERFACE

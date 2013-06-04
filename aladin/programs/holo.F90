@@ -110,11 +110,9 @@ INTEGER(KIND=8),ALLOCATABLE :: IVALPACK(:)
 #include "fcttim.func.h"
 
 
-INTERFACE
 #include "echien.h"
 #include "einv_trans.h"
 #include "edir_trans.h"
-END INTERFACE
 
 !-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('HOLO',0,ZHOOK_HANDLE)

@@ -1,3 +1,4 @@
+INTERFACE
 SUBROUTINE SUPLIC(KNSMIN,KNSMAX,KDGLX,LDF,PDDSINTA,PDDX,PDDY,PNM)
 !     ------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -16,3 +17,4 @@ REAL(KIND=JPRH)   ,INTENT(INOUT) :: PDDY(0:KNSMAX,0:KNSMAX,3)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNM(KDGLX,(KNSMIN+1)*(KNSMIN+2)/2+(KNSMAX-KNSMIN)*(KNSMIN+1)) 
 !     ------------------------------------------------------------------
 END SUBROUTINE SUPLIC
+END INTERFACE

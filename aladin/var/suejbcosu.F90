@@ -82,6 +82,7 @@ USE YOMCT0   , ONLY : NPRTRW   ,NPRTRV
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCST   , ONLY : RPI      
 USE YEMGEO   , ONLY : EDELX    ,EDELY
+USE YOMLAP   , ONLY : YRLAP
 USE YEMLAP   , ONLY : YRLEP
 USE YEMVARGP , ONLY : ENIL1    ,ENIL2    ,LCORCOSU_AUTO,LCORCOSU_STAT,&
  & LCORCOSU_HBAL, ENILHBAL1, ENILHBAL2, LSTREAM  
@@ -128,10 +129,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-INTERFACE
 #include "edir_trans.h"
 #include "einv_trans.h"
-END INTERFACE
 
 #include "abor1.intfb.h"
 #include "efill_isotropic.intfb.h"
@@ -185,7 +184,7 @@ DO JLON=INIL1+1,INIL2
   ZFACT(JLON)=0.5_JPRB+COS( RPI*ZZZ )/2.0_JPRB
 ENDDO
 
-CALL EFILL_ISOTROPIC(1,1,NDLON,NGPTOT,ZFACT,ZZFACT,'GP')
+CALL EFILL_ISOTROPIC(YRLAP%NVALUE,YRLEP%MVALUE,1,1,NDLON,NGPTOT,ZFACT,ZZFACT,'GP')
 
 !        0.2 Diffusion coefficients for spectrum to minimize ripples
   
@@ -351,7 +350,7 @@ LCORCOSU_AUTO_TEST : IF (LCORCOSU_AUTO) THEN
 
 !         1.2.15 Fill a 2D spectral array from the 1D power spectrum
 
-      CALL EFILL_ISOTROPIC(I_KDIM,0,NSMAX,NSPEC2,ZCORSP_3K,ZZSPEC_3K,'SP')
+      CALL EFILL_ISOTROPIC(YRLAP%NVALUE,YRLEP%MVALUE,I_KDIM,0,NSMAX,NSPEC2,ZCORSP_3K,ZZSPEC_3K,'SP')
 
 !         1.2.2  Convert into gridpoint structure with inverse bi-Fourier transform
 
@@ -577,7 +576,7 @@ LCORCOSU_STAT_TEST : IF (LCORCOSU_STAT) THEN
 
 !         2.2.15 Fill a 2D spectral array from the 1D spectrum
 
-      CALL EFILL_ISOTROPIC(I_KDIM_3K,0,NSMAX,NSPEC2,ZCORSP_3K,ZZSPEC_3K,'SP')
+      CALL EFILL_ISOTROPIC(YRLAP%NVALUE,YRLEP%MVALUE,I_KDIM_3K,0,NSMAX,NSPEC2,ZCORSP_3K,ZZSPEC_3K,'SP')
 
 !         2.2.2  Convert into gridpoint structure with inverse bi-Fourier transform
 
@@ -684,7 +683,7 @@ LCORCOSU_HBAL_TEST : IF (LCORCOSU_HBAL) THEN
     ZFACT(JLON)=0.5_JPRB+COS( RPI*ZZZ )/2.0_JPRB
   ENDDO
 
-  CALL EFILL_ISOTROPIC(1,1,NDLON,NGPTOT,ZFACT,ZZFACT,'GP')
+  CALL EFILL_ISOTROPIC(YRLAP%NVALUE,YRLEP%MVALUE,1,1,NDLON,NGPTOT,ZFACT,ZZFACT,'GP')
 
 !     Loop on variables :
 
@@ -721,7 +720,7 @@ LCORCOSU_HBAL_TEST : IF (LCORCOSU_HBAL) THEN
 
 !         3.2.15 Fill a 2D spectral array from the 1D spectrum
 
-  CALL EFILL_ISOTROPIC(1,0,NSMAX,NSPEC2,ZCORSP,ZZSPEC,'SP')
+  CALL EFILL_ISOTROPIC(YRLAP%NVALUE,YRLEP%MVALUE,1,0,NSMAX,NSPEC2,ZCORSP,ZZSPEC,'SP')
 
 !         3.2.2  Convert into gridpoint structure with inverse bi-Fourier transform
 
@@ -767,7 +766,7 @@ LCORCOSU_HBAL_TEST : IF (LCORCOSU_HBAL) THEN
 
 !         3.4.  Go back to Inverse Laplacian on the torus
 
-  CALL EFILL_ISOTROPIC(1,0,NSMAX,NSPEC2,ZCORSP,JB_STRUCT%JB_DATA%BFACT,'SF')
+  CALL EFILL_ISOTROPIC(YRLAP%NVALUE,YRLEP%MVALUE,1,0,NSMAX,NSPEC2,ZCORSP,JB_STRUCT%JB_DATA%BFACT,'SF')
 
 ENDIF LCORCOSU_HBAL_TEST
 
