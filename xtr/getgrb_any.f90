@@ -328,6 +328,7 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
   !
   ! Total precipitation
   ! 
+  key%tri = 004
   if ( any ( abs (accprt(:,:) - err_ind) < 1.e-6_jprb)) then
      key%ttt = 105
      key%ppp = 061
@@ -371,6 +372,7 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
   !
   ! Total cloud cover
   ! 
+  key%tri = 0
   if ( any ( abs (ntotal(:,:) - err_ind) < 1.e-6_jprb)) then
      key%ttt = 105
      key%ppp = 071
@@ -395,7 +397,7 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
   !
   ! LSM
   !
-  if ( any ( mask(:,:))) then
+  if ( all (mask(:,:))) then
      key%ttt = 105
      key%ppp = 081
      key%lll = 000
