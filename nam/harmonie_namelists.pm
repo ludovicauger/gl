@@ -714,10 +714,13 @@
   'ZSLHDP3' => '0.6,',
  },
  NAMDYNA=>{
-  'LSLHD_OLD' => '.TRUE.,',
-  'LSLHD_T' => '.FALSE.,',
-  'LSLHD_W' => '.FALSE.,',
-  'SLHDEPSH' => '0.0025,',
+  'LSLHD_OLD' => '.FALSE.,',
+  'LSLHD_T' => '.TRUE.,',
+  'LSLHD_W' => '.TRUE.,',
+  'SLHDEPSH' => '0.016,',
+  'SLHDEPSV' => '0.016,',
+  'SLHDKMAX' => '6.,',
+  'SLHDKMIN' => '6.,',
  },
  NAMGEM=>{
   'REFLKUO' => '5000.,',

@@ -83,6 +83,15 @@ else
    ZNEN2=6
 fi
 
+# Surfex output format
+if [ $SURFEX_OUTPUT_FORMAT == "lfi" ] ; then
+  LFMWRIT=.TRUE.
+  LFMREAD=.TRUE.
+else
+  LFMWRIT=.FALSE.
+  LFMREAD=.FALSE.
+fi
+
 #  Get namelist name
 NAMELIST=$WRK/$WDIR/namelist_dfi
 Get_namelist dfi $NAMELIST
@@ -120,6 +129,9 @@ if [ $DFI == "idfi" ] ; then
        -e "s/LEQLIMSAT=LEQLIMSAT/LEQLIMSAT=.FALSE./g" \
        -e "s/NFRPOS=NFRPOS/NFRPOS=1/g" \
        -e "s/NFPOS=NFPOS/NFPOS=0/g" \
+       -e "s/NPOSTS=NPOSTS/NPOSTS=0/g" \
+       -e "s/=LFMWRIT/=$LFMWRIT/g" \
+       -e "s/=LFMREAD/=$LFMREAD/g" \
        $NAMELIST > fort.4
 
    Cat_logs fort.4
@@ -185,6 +197,9 @@ sed -e "s/BDINT/$TAUS/" \
     -e "s/LEQLIMSAT=LEQLIMSAT/LEQLIMSAT=.TRUE./g" \
     -e "s/NFRPOS=NFRPOS/NFRPOS=1/g" \
     -e "s/NFPOS=NFPOS/NFPOS=0/g" \
+    -e "s/NPOSTS=NPOSTS/NPOSTS=0/g" \
+    -e "s/=LFMWRIT/=$LFMWRIT/g" \
+    -e "s/=LFMREAD/=$LFMREAD/g" \
     $NAMELIST > fort.4
 
 Cat_logs fort.4

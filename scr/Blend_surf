@@ -95,7 +95,6 @@ if [ "$SURFACE" == "old_surface" ] && [ "$ANAATMO" == "blending" ]; then
    CL_FNAME3='FILE3', 
    ZSIGNL=0.,
    ZSIGNS=0.,
-   INIVER=60,
    I_NVARB=$i_nvarb,
 EOF
 
