@@ -318,11 +318,15 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
 
      CASE(209)
 
-          !
-          ! Calculate lightning intensity
-          !
+          IF ( readkey(j)%ttt == 200 ) THEN
 
-          CALL lightning(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+            !
+            ! Calculate lightning intensity
+            !
+
+            CALL lightning(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+
+          ENDIF
 
      CASE(20)
 
@@ -359,6 +363,8 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
 
      CASE(76,58,181,201)
 
+        IF ( readkey(j)%ttt == 200 ) THEN
+
           !
           ! Calculate column integral of cloud water, cloud ice, rain 
           ! or graupel. (Snow is calculated in 184 branch)
@@ -366,6 +372,13 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
 
           CALL column_integral(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
+        ELSE
+          inkey = readkey(j)
+          CALL soft_check_key(inkey,readkey,nreadkey)
+          IF ( inkey%pos /= -1 .AND. inkey%pos /= j) THEN
+             allfld(:,:,j) = allfld(:,:,inkey%pos)
+          ENDIF
+        ENDIF
 
      CASE DEFAULT
 
