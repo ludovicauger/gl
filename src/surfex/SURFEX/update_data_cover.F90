@@ -74,6 +74,7 @@ IF (KYEAR /= NYEAR) THEN
 
 END IF
 !$OMP END CRITICAL
+IF (LHOOK) CALL DR_HOOK('UPDATE_DATA_COVER',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 
 END SUBROUTINE UPDATE_DATA_COVER
