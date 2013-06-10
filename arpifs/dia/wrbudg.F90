@@ -91,6 +91,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       1.1   COMPUTE HEMISPREIC AND GLOBAL ANG.MOMENTUM TERMS
 
 IF (LHOOK) CALL DR_HOOK('WRBUDG',0,ZHOOK_HANDLE)
+
+#ifdef GRIB_API_1
+WRITE(NULOUT,*)'Warning: not converted back to GRIB_API_1'
+#else
 ZX1NH = X1APNH+X1BPNH
 ZX2NH = X2APNH+X2BPNH
 ZX3NH = X3APNH+X3BPNH
@@ -236,6 +240,7 @@ X1BPSH = 0.0_JPRB
 X2BPSH = 0.0_JPRB
 X3BPSH = 0.0_JPRB
 XSP    = 0.0_JPRB
+#endif
 
 !     ------------------------------------------------------------------
 

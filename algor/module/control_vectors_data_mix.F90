@@ -50,7 +50,7 @@ TYPE CONTROL_VECTOR_DATA_STRUCT
   LOGICAL :: linitcv, ltovscv, lelam, lwaveletjb, ltscv,lrepro
 END TYPE CONTROL_VECTOR_DATA_STRUCT
 
-TYPE(CONTROL_VECTOR_DATA_STRUCT), POINTER :: CTLVEC_STRUCT => NULL()
+TYPE(CONTROL_VECTOR_DATA_STRUCT), POINTER :: CTLVEC_STRUCT
 
 ! ------------------------------------------------------------------
 CONTAINS

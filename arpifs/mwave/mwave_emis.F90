@@ -314,20 +314,19 @@ if (inrt > 0) then
   do iprof = 1, inproc
     
     i   = jprof (iprof)
-    irt = jrt   (iprof) 
-    
-    yd_mwave_rad (i) % emis_rtout (1:inchan) = zrad_ee_out (irt,1:inchan)
+    irt = jrt   (iprof)
+
     yd_mwave_rad (i) % emis_rtin  (1:inchan) = zrad_ee_in  (irt,1:inchan)
-    
-    ! STORE emissivity retrieved over land
+
+! STORE emissivity retrieved over land
     do ich = 1, inchan
-
       if ( llret_em(irt,ich) ) then
-            yd_mwave_rad (i) % emis_rtret (ich) = zrad_ee_ret (irt,ich)              
+        yd_mwave_rad (i) % emis_rtret (ich) = zrad_ee_ret(irt,ich)
+        yd_mwave_rad (i) % emis_rtout (ich) = zrad_ee_out(irt,ich)
       else
-            yd_mwave_rad (i) % emis_rtret (ich) = RMDI              
+        yd_mwave_rad (i) % emis_rtret (ich) = RMDI
+        yd_mwave_rad (i) % emis_rtout (ich) = RMDI
       endif
-
     enddo
 
     ! ASSING EMISSIVITY EMIS_RET TO EMIS_IN ACCORDING TO SENSOR/CHANNEL 
