@@ -64,6 +64,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('UPDATE_DATA_COVER',0,ZHOOK_HANDLE)
+!$OMP CRITICAL
 IF (KYEAR /= NYEAR) THEN
   NYEAR = KYEAR
   CALL ECOCLIMAP2_LAI
@@ -72,7 +73,7 @@ IF (KYEAR /= NYEAR) THEN
              PGREEN=XDATA_GREEN, PZ0=XDATA_Z0, PEMIS_ECO=XDATA_EMIS_ECO)
 
 END IF
-IF (LHOOK) CALL DR_HOOK('UPDATE_DATA_COVER',1,ZHOOK_HANDLE)
+!$OMP END CRITICAL
 !-------------------------------------------------------------------------------
 
 END SUBROUTINE UPDATE_DATA_COVER
