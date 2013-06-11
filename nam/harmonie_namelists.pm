@@ -652,6 +652,10 @@
   'LRRTM' => '.FALSE.,',
   'NSW'    => '1,',
  },
+ NAMAFN=>{
+  'TFP_U%CLNAME' => '\'WIND.U.PHYS\',',
+  'TFP_V%CLNAME' => '\'WIND.V.PHYS\',',
+ },
  NAMPARAR=>{
   'NSWB_MNH' => '1,',
  },

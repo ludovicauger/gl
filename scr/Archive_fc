@@ -15,7 +15,6 @@ cd $WRK || exit
 OUTLIST=$( perl -S Output_freq.pl OUTLIST )
 for MLL in $OUTLIST; do
   FFFF=`perl -e "printf('%4.4i', '$MLL')"`
-  mv -f ICMSH${CNMEXP}+$FFFF $ARCHIVE/.
 done
 
 if [ $SIMULATION_TYPE == "climate" ] ; then
@@ -27,7 +26,6 @@ if [ $SURFACE = "surfex" -a $SURFEXOUTPUT != "none" ] ; then
   SFXLIST=$( perl -S Output_freq.pl SFXLIST )
   for MLL in $SFXLIST; do
     FFFF=`perl -e "printf('%4.4i', '$MLL')"`
-    mv -f AROMOUT_.$FFFF.lfi $ARCHIVE/
   done
 
   if [ $SIMULATION_TYPE == "climate" ] ; then

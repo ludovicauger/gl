@@ -206,7 +206,7 @@ if [ $BDSTRATEGY == "enda" ] ; then
       TYPE=$TYPE
    fi
 elif [ $BDSTRATEGY == "eps_ec" ] ; then
-    EXPVER=fj4s
+    EXPVER=fsht
     STREAM=ENFO
     CLASS=RD
     TYPE=CF
@@ -347,7 +347,7 @@ if [ $BDSTRATEGY == "enda" ] ; then
       TYPE=$TYPE
    fi
 elif [ $BDSTRATEGY == "eps_ec" ] ; then
-    EXPVER=fj4s
+    EXPVER=fsht
     STREAM=ENFO
     CLASS=RD
     TYPE=CF
