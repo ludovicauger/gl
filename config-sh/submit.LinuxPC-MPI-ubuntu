@@ -53,6 +53,10 @@ sub get_job
    # Job specific changes
 
    $job_list{'Bator'}{'ZNPOOLS_CANARI'} = 'export NPOOLS_CANARI='.$nproc ;
+   $job_list{'Screening'}{'ZNPROCX'} = 'export NPROCX=1' ;
+   $job_list{'Screening'}{'ZNPROCY'} = 'export NPROCY='.$nproc ;
+   $job_list{'Minim'}{'ZNPROCX'} = 'export NPROCX=1' ;
+   $job_list{'Minim'}{'ZNPROCY'} = 'export NPROCY='.$nproc ;
 
    return &return_job($job) or return "# This is a background job";
 };
