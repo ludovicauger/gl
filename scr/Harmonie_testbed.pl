@@ -124,13 +124,6 @@ my $DECOMPOSITION = '2D';
    'OBDIR'          => '/vol2/roger/HARMONIE/testbed_data/observations',
    'CLIMDIR'        => '/vol2/roger/HARMONIE/testbed_data/climate/$DOMAIN/$PHYSICS',
   },
-
-  'pc2640' => {
-   'BDDIR'      => '/disk1/HARMONIE/TESTBED_DATA/$BDLIB/@YYYY@/@MM@/@DD@/@HH@',
-   'OBDIR'      => '/disk1/HARMONIE/TESTBED_DATA/obs/',
-   'CLIMDIR'    => '$HM_DATA/climate/$DOMAIN/$PHYSICS',
-  },
-
   'armoin' => {
    'BDDIR'      => '/users/library/data/harmonie_testbed/$BDLIB',
    'OBDIR'      => '/users/library/data/harmonie_testbed/observations',
@@ -157,23 +150,23 @@ my $DECOMPOSITION = '2D';
    'PPTYPE'     => "\'pp md zz\'",
    'OBSMONITOR' => 'no',
   },
-
-  've' => {
-   'BDDIR'      => '/prod/forecast/atmos/harmonie/testdata/testbed_data/$BDLIB/@YYYY@/@MM@/@DD@/@HH@',
-   'OBDIR'      => '/prod/forecast/atmos/harmonie/testdata/testbed_data/obs/',
-   'CLIMDIR'    => '$HM_DATA/climate/$DOMAIN/$PHYSICS',
-  },
-
   'vilje' => {
-   'BDDIR'      => '/prod/forecast/atmos/harmonie/testdata/testbed_data/$BDLIB/@YYYY@/@MM@/@DD@/@HH@',
-   'OBDIR'      => '/prod/forecast/atmos/harmonie/testdata/testbed_data/obs/',
+   'BDDIR'      => '/prod/forecast/atmos/harmonie/testdata/testbed_data/38h1/$BDLIB/',
+   'OBDIR'      => '/prod/forecast/atmos/harmonie/testdata/testbed_data/38h1/observations/',
    'CLIMDIR'    => '$HM_DATA/climate/$DOMAIN/$PHYSICS',
+   'JBDIR'      => '/prod/forecast/atmos/harmonie/testdata/testbed_data/38h1/jbdata',
   },
   'godset' => {
-   'BDDIR'      => '$HOME/testdata/testbed_data/$BDLIB/@YYYY@/@MM@/@DD@/@HH@',
-   'OBDIR'      => '$HOME/testdata/testbed_data/obs/',
+   'BDDIR'      => '$HOME/testdata/testbed_data/38h1/$BDLIB/',
+   'OBDIR'      => '$HOME/testdata/testbed_data/38h1/observations/',
    'CLIMDIR'    => '$HM_DATA/climate/$DOMAIN/$PHYSICS',
-   'FCINT'      => '06',
+   'JBDIR'      => '$HOME/testdata/testbed_data/38h1/jbdata',
+  },
+  'pc4384' => {
+   'BDDIR'      => '/disk1/HARMONIE/TESTBED_DATA/38h1/$BDLIB/',
+   'OBDIR'      => '/disk1/HARMONIE/TESTBED_DATA/38h1/observations/',
+   'CLIMDIR'    => '$HM_DATA/climate/$DOMAIN/$PHYSICS',
+   'JBDIR'      => '/disk1/HARMONIE/TESTBED_DATA/38h1/jbdata',
   },
  );
 
