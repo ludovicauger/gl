@@ -16,18 +16,18 @@
 
 %env = (
         'ANAATMO' => { 0 => '3DVAR', 1 => '3DVAR' },
-        'ANASURF' => { 0 => 'CANARI_OI_MAIN', 1 => 'CANARI' },
+        'ANASURF' => { 0 => 'CANARI_OI_MAIN', 1 => 'CANARI_OI_MAIN' },
         'FCINT'   => { 0 => 6,       1 => 6 },
-        'PHYSICS' => [ 'arome','alaro','arome','alaro' ],
-        'SURFACE' => [ 'surfex','old_surface','surfex','old_surface' ],
-        'ENSCTL'  => [ '000',  '001',  '000',  '001' ],
+        'PHYSICS' => [ 'arome'  , 'arome'  ],
+        'SURFACE' => [ 'surfex' , 'surfex' ],
+        'ENSCTL'  => [ '000'    , '001'    ],
         'ENSBDMBR' => [ 0, 0, 1..20 ],
 ### Normally NO NEED to change the variables below
 	'ARCHIVE' => '${ARCHIVE}mbr@EEE@/',
 	'CLIMDIR' => '$CLIMDIR/mbr@EEE@',
 	'BDDIR' => '$BDDIR/mbr@EEE@',
     'OBDIR' => '$OBDIR/mbr@EEE@',
-###	'VFLDEXP' => '${EXP}mbr@EEE@',
+	'VFLDEXP' => '${EXP}mbr@EEE@',
 	);
 
 

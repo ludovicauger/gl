@@ -1,0 +1,293 @@
+#!/usr/bin/perl 
+#
+# Select fields for inline postprocessing  
+#
+# Ulf Andrae, SMHI, 2013
+#
+# 1. Define the variables and levels you would like to postprocess for in NAMFPC
+# 2. Define the selection of variables you would like to output with different frequency
+#    At the moment there is only one selection for all timesteps, but we can easily define
+#    new streams
+# 3. Define the deviation for ALARO
+#
+
+ $DOMAIN=$ENV{DOMAIN} ;
+
+ #Define empty namelists
+ %namsats  = ();
+ %namfpc   = ();
+ %namppc   = ();
+ %namfpdy2 = ();
+ %namfpdyf = ();
+ %namfpdyh = ();
+ %namfpdyt = ();
+ %namfpdys = ();
+ %namfpdyi = ();
+
+#
+# Main namelist file (fort.4) namelists
+#
+
+%namsats = (
+ GENERAL => {
+  LRTTOV_INTERPOL => '.FALSE.',
+ },
+) ;
+
+%namfpc = (
+
+ GENERAL => {
+   LFPCAPEX =>'.TRUE.',
+   LFPMOIS => '.FALSE.',
+   NFPCLI => '1',
+   NFPCAPE => '5',
+   CFPFMT => '\'LELAM\'',
+   CFPDOM  => "'".$DOMAIN."'",
+   L_READ_MODEL_DATE => '.TRUE.',
+            } ,
+ 
+ CFP2DF => ['SURFPRESSION','MSLPRESSURE','SURFTOT.WAT.VAPO','SURFISOTPW0.MALT','SURFCAPE.POS.F00'],
+
+ CFP3DF => ['GEOPOTENTIEL','TEMPERATURE','WIND.U.PHYS','WIND.V.PHYS','HUMI_RELATIVE',
+            'THETA_PRIM_W','PRESSURE','ABS_VORTICITY','VITESSE_VERTICALE','TEMPE_POTENT',
+            'POT_VORTICIT','SIM_REFLECTI','RAIN','SNOW','GRAUPEL',
+            'SOLID_WATER' ,'LIQUID_WATER','VERT.VELOCIT','DIVERGENCE',
+            'THETA_VIRTUA','TKE','CLOUD_FRACTI','ISOT_ALTIT'],
+
+ CFPPHY => ['SURFTEMPERATURE','INTSURFGEOPOTENT','SURFRESERV.NEIGE'],
+
+ CFPXFU => ['CLSTEMPERATURE','CLSHUMI.RELATIVE','CLSVENT.ZONAL','CLSVENT.MERIDIEN','SURFNEBUL.TOTALE',
+            'SURFNEBUL.CONVEC','SURFNEBUL.HAUTE','SURFNEBUL.MOYENN','SURFNEBUL.BASSE','CLSU.RAF.MOD.XFU',
+            'CLSV.RAF.MOD.XFU','CLSMAXI.TEMPERAT','CLSMINI.TEMPERAT','CLPMHAUT.MOD.XFU','SURFDIAGHAIL'],
+
+ CFPCFU => ['SURFTENS.TURB.ZO','SURFTENS.TURB.ME','SURFACCPLUIE','SURFACCNEIGE','SURFACCGRAUPEL',
+            'SOMMFLU.RAY.SOLA','SURFFLU.RAY.SOLA','SOMMFLU.RAY.THER','SURFFLU.RAY.THER','SURFFLU.LAT.MEVA',
+            'SURFFLU.LAT.MSUB','SURFFLU.MEVAP.EA','SURFFLU.MSUBL.NE','SURFFLU.CHA.SENS','SURFRAYT SOLA DE',
+            'SURFRAYT THER DE','SURFRAYT SOL CL','SURFRAYT THER CL'],
+
+ RFP3H => ['20.','50.','100.','250.','500.','750.','1000.','1250.','1500.','2000.','2500.','3000.'],
+ RFP3P => ['10000.','15000.','20000.','25000.','30000.',
+           '40000.','50000.','60000.','70000.','80000.',
+           '85000.','90000.','92500.','95000.','100000.'],
+ RFP3PV => [1.5E-6,2.E-6],
+ RFP3I => [-273.15,-263.15],
+
+) ;
+
+#
+# Selection namelists
+#
+
+
+# Single level fields
+
+ %namfpphy = (
+
+   CLPHY =>['SURFTEMPERATURE','SURFRESERV.NEIGE'],
+
+   CLXFU =>['CLSTEMPERATURE', 'CLSHUMI.RELATIVE', 'CLSVENT.ZONAL', 'CLSVENT.MERIDIEN', 'SURFNEBUL.TOTALE',
+            'SURFNEBUL.CONVEC', 'SURFNEBUL.HAUTE', 'SURFNEBUL.MOYENN', 'SURFNEBUL.BASSE', 'CLSU.RAF.MOD.XFU',
+            'CLSV.RAF.MOD.XFU', 'CLSMAXI.TEMPERAT', 'CLSMINI.TEMPERAT', 'CLPMHAUT.MOD.XFU', 'SURFDIAGHAIL'],
+
+   CLCFU =>[ 'SURFTENS.TURB.ZO', 'SURFTENS.TURB.ME', 'SURFACCPLUIE', 'SURFACCNEIGE', 'SURFACCGRAUPEL',
+             'SOMMFLU.RAY.SOLA', 'SURFFLU.RAY.SOLA', 'SOMMFLU.RAY.THER', 'SURFFLU.RAY.THER', 'SURFFLU.LAT.MEVA',
+             'SURFFLU.LAT.MSUB', 'SURFFLU.MEVAP.EA', 'SURFFLU.MSUBL.NE', 'SURFFLU.CHA.SENS', 'SURFRAYT SOLA DE',
+             'SURFRAYT THER DE' ],
+ ) ;
+
+
+ %namfpdy2 = (
+   CL2DF => ['SURFPRESSION','MSLPRESSURE', 'SURFTOT.WAT.VAPO', 'SURFISOTPW0.MALT', 'SURFCAPE.POS.F00'],
+ ) ;
+
+
+ # Height level fields
+
+ @namfpdyh_lev = (1,2,3,4,5,6,7,8,9,10,11,12) ;
+ %namfpdyh = (
+   
+    TEMPERATURE   => [@namfpdyh_lev],
+    'WIND.U.PHYS' => [@namfpdyh_lev],
+    'WIND.V.PHYS' => [@namfpdyh_lev],
+    HUMI_RELATIVE => [@namfpdyh_lev],
+    PRESSURE      => [@namfpdyh_lev],
+    RAIN          => [@namfpdyh_lev],
+    SNOW          => [@namfpdyh_lev],
+    GRAUPEL       => [@namfpdyh_lev],
+    SOLID_WATER   => [@namfpdyh_lev],
+    LIQUID_WATER  => [@namfpdyh_lev],
+    CLOUD_FRACTI  => [@namfpdyh_lev],
+
+ ) ;
+
+
+ # Pressure level fields
+
+ @namfpdyp_lev = (1,2,3,4,5,6,7,8,9,10,11,12,13,14,15) ;
+ %namfpdyp = (
+   
+    GEOPOTENTIEL   => [@namfpdyp_lev],
+    TEMPERATURE    => [@namfpdyp_lev],
+    'WIND.U.PHYS'  => [@namfpdyp_lev],
+    'WIND.V.PHYS'  => [@namfpdyp_lev],
+    HUMI_RELATIVE  => [@namfpdyp_lev],
+    THETA_PRIM_W   => [3,4,5,6,7,8,9,10,11,12,13,14,15],
+    ABS_VORTICITY  => [5,7,8,9,11],
+    POT_VORTICITY  => [@namfpdyp_lev],
+    RAIN           => [@namfpdyp_lev],
+    SNOW           => [@namfpdyp_lev],
+    GRAUPEL        => [@namfpdyp_lev],
+    SOLID_WATER    => [@namfpdyp_lev],
+    LIQUID_WATER   => [@namfpdyp_lev],
+    'VERT.VELOCIT' => [@namfpdyp_lev],
+    DIVERGENCE     => [5,14],
+    THETA_VIRTUA   => [8,9,10,11,12,13,14,15],
+    CLOUD_FRACTI => [@namfpdyp_lev],
+
+ ) ;
+
+ # PV level fields
+
+ @namfpdyv_lev = (1,2);
+ %namfpdyv = (
+    GEOPOTENTIEL  => [@namfpdyv_lev],
+    'WIND.U.PHYS' => [@namfpdyv_lev],
+    'WIND.V.PHYS' => [@namfpdyv_lev],
+    TEMPE_POTENT  => [@namfpdyv_lev],
+    ABS_VORTICITY => [@namfpdyv_lev],
+    POT_VORTICITY => [@namfpdyv_lev],
+ );
+
+
+ # Isothermal surface level fields
+
+ %namfpdyi = (
+    ISOT_ALTIT => [1,2],
+ );
+
+
+#
+# Special alaro treatment
+# Here we can define or remove fields
+#
+
+if ( $ENV{PHYSICS} eq 'alaro' ) {
+ $namfpc{CFPCFU}  = [grep(!/SURFACCPLUIE/,   @{ $namfpc{CFPCFU} } )] ;
+ $namfpc{CFPCFU}  = [grep(!/SURFACCNEIGE/,   @{ $namfpc{CFPCFU} } )] ;
+ $namfpc{CFPCFU}  = [grep(!/SURFACCGRAUPEL/, @{ $namfpc{CFPCFU} } )] ;
+ $namfpphy{CLCFU} = [grep(!/SURFACCPLUIE/,   @{ $namfpphy{CLCFU} } )] ;
+ $namfpphy{CLCFU} = [grep(!/SURFACCNEIGE/,   @{ $namfpphy{CLCFU} } )] ;
+ $namfpphy{CLCFU} = [grep(!/SURFACCGRAUPEL/, @{ $namfpphy{CLCFU} } )] ;
+} ;
+
+# Write the addition to fort.4
+@blev = ('namsats','namfpc');
+open OUT, ">> fort.4" ;
+for $namelist ( @blev ) { &write_blev($namelist) ; } ;
+close OUT ;
+
+# Write the selection namelist
+@slev = ('namfpphy','namppc','namfpdy2');
+@mlev = ('namfpdyi','namfpdyv','namfpdyh','namfpdyp','namfpdys','namfpdyt','namfpdyf');
+
+
+#
+# Generate selection namelist for +0 (select_p0) and all other timesteps ( select_p1)
+#
+
+for $files ("select_p1","select_p0") {
+
+  open OUT, "> $files" ;
+
+  for $namelist ( @slev ) { &write_slev($namelist) ; } ;
+  for $namelist ( @mlev ) { &write_mlev($namelist) ; } ;
+  
+close OUT ;
+
+} ;
+
+
+
+############################################################
+############################################################
+############################################################
+sub write_blev {
+
+
+$nam = shift ;
+
+$NAM= uc $nam;
+print OUT "\&$NAM\n";
+
+$i = 0;
+for $key ( sort keys %${nam} ) {
+   if ( $key eq 'GENERAL' ) {
+     for $role ( sort keys %{ ${$nam}{$key} } ) {
+         print OUT " $role=${$nam}{$key}{$role},\n";
+     } 
+   } else {
+     for $role (  @{ ${$nam}{$key} } ) {
+         $i++ ;
+         if ( $key =~/C/ ) { $role="\'$role\'"; } ;
+         print OUT " $key($i)=$role,\n";
+     }
+     $i = 0;
+   } ;
+} ;
+print OUT "\/\n";
+
+ 
+}
+############################################################
+############################################################
+############################################################
+sub write_slev {
+
+$nam = shift ;
+
+$NAM= uc $nam;
+print OUT "\&$NAM\n";
+$i = 0;
+for $key ( sort keys %${nam} ) {
+     for $role (  @{ ${$nam}{$key} } ) {
+         $i++ ;
+         print OUT " $key($i)=\'$role\',\n";
+         $dkey = $key ;
+         $dkey =~ s/CL/CLD/g;
+         print OUT " $dkey($i)=\'$DOMAIN\',\n";
+     }
+     $i = 0;
+} ;
+print OUT "\/\n";
+
+ 
+}
+############################################################
+############################################################
+############################################################
+sub write_mlev {
+
+$nam = shift ;
+
+$NAM= uc $nam ;
+print OUT "\&$NAM\n";
+     $i = 0;
+for $key ( sort keys %${nam} ) {
+         $i++ ;
+         print OUT " CL3DF($i)=\'$key\',\n";
+         $list = sprintf "@{${$nam}{$key}}";
+         $list =~ s/ /,/g ;
+         print OUT " IL3DF(1,$i)=$list,\n";
+         $j = 0;
+         foreach (@{${$nam}{$key}}) {
+           $j++ ;
+           print OUT " CLD3DF($j,$i)=\'$DOMAIN\',\n";
+         }
+} ;
+print OUT "\/\n";
+
+ 
+}
+############################################################
+############################################################
+############################################################

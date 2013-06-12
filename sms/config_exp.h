@@ -249,6 +249,7 @@ OBSEXTR=bufr                            # Extract observations from BUFR (bufr|v
                                         # vobs = copy pre-extracted vobs file from VOBSDIR
 VOBSDIR=$EXTRARCH                       # Local directory of pre-extracted vobs files
 FLDEXTR=yes                             # Extract model data for verification from model files (yes|no)
+VFLDEXP=$EXP
 VERITIMES=$WRITUPTIMES                  # Verification times
 VVOUTINT="-1"                           # Regular output interval for verification if > 0. Not used if <= 0.
 VER_SDATE=$DTGBEG                       # Start verification date in format ($DTGBEG|YYYYMMDDHH)
@@ -286,7 +287,7 @@ export ARCHIVE_ROOT EXTRARCH BINDIR LL WRK CLIMDIR MODEL
 export BDLIB BDDIR BDINT BDSTRATEGY NBDMAX
 export HOST_MODEL TFLAG OUTINT SURFEXOUTPUT POSTP PPTYPE MAKEGRIB SFXOUTINT FPOUTINT VVOUTINT
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO CROUGH
-export VERITIMES OBSEXTR FLDEXTR VOBSDIR SURFEX_OUTPUT_FORMAT
+export VERITIMES OBSEXTR FLDEXTR VFLDEXP VOBSDIR SURFEX_OUTPUT_FORMAT
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
 export WRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER SURFEX_PREP HOST_SURFEX
 export ANASURF_MODE EXT_BDDIR EXT_BDFILE EXT_ACCESS JB_INTERPOL SINGLEOBS
@@ -313,10 +314,11 @@ export ENSMSEL ENSBDMBR ENSINIPERT ENSCTL ENSMFAIL ENSMDAFAIL
 export TESTBED_LIST="AROME AROME_1D AROME_3DVAR AROME_MUSC \
                      ALARO_OLD \
                      ALARO_3DVAR_OLD \
-                     AROME_CLIMSIM"
+                     AROME_CLIMSIM \
+                     AROME_EPS"
  
 # Under investigation
-#                    AROME_EPS AROME_EPS_COMP \
+#                    AROME_EPS_COMP \
 #                    AROME_EKF \
 #                    AROME_BD_ARO \
 #                    AROME_BD_ALA \
