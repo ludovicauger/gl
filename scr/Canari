@@ -193,14 +193,16 @@ fi
 # Surfex output format if surfex is used
 if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
   suffix="lfi"
-  CSURF_FILETYPE="LFI   "
   LFMREAD=.TRUE.
   LFMWRIT=.TRUE.
+  LFAPGD=.FALSE.
 else
+  # Only relevant for inline
+  # At the moment this only works with reading/writing LFI
   suffix="fa"
-  CSURF_FILETYPE="FA    "
-  LFMREAD=.TRUE.    # For now always read lfi
+  LFMREAD=.FALSE.
   LFMWRIT=.FALSE.
+  LFAPGD=.TRUE.
 fi
 
 #--- namelist
@@ -217,6 +219,7 @@ sed -e "s/NBPROC/${NPROC}/g" \
     -e "s/=LSMIXBC/=$lsmixbc/" \
     -e "s/=LFMREAD/=$LFMREAD/g" \
     -e "s/=LFMWRIT/=${LFMWRIT}/g" \
+    -e "s/=LFAPGD/=$LFAPGD/g" \
     $NAMELIST > fort.4 || \
         { echo "No NAMELIST file to run CANARI!" ; exit 1 ; }
 
@@ -287,7 +290,6 @@ if [ "$ANASURF_INLINE" == "yes" ]; then
   sed -e "s/=LAROME/=$LAROME/" \
     -e "s/=LECSST/=$LECSST/" \
     -e "s/=LAESNM/=$LAESNM/" \
-    -e "s/=CSURF_FILETYPE/=\"$CSURF_FILETYPE\"/" \
     -e "s/=LEXTRAP_NATURE/=$LEXTRAP_NATURE/" \
     $NAMELIST > EXSEG1.nam
 

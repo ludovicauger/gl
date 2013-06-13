@@ -46,8 +46,27 @@ MONTHS=""
 
 echo $MONTHS
 
+set -x
+function convert2fa(){
+  # Generate Const.Clim.sfx
+  MM_MAIN=`mandtg -month $DTG`
+  $BINDIR/lfitools faempty $CLIMDIR/m$MM_MAIN $CLIMDIR/Const.Clim.sfx
+  $BINDIR/SFXTOOLS sfxlfi2fa --sfx-fa--file $CLIMDIR/Const.Clim.sfx --sfx-lfi-file $CLIMDIR/PGD.lfi || rm $CLIMDIR/Const.Clim.sfx
+  if [ ! -f $CLIMDIR/Const.Clim.sfx ]; then
+    echo "Something went wrong when converting $CLIMDIR/PGD.lfi to $CLIMDIR/Const.Clim.sfx"
+    exit
+  fi
+
+  # Archive climate data
+  if [ "$HM_EXP" ] ; then
+    Access_lpfs -mkdir $CLARCH
+    Access_lpfs -to $LCLIMDIR/Const.Clim.sfx $CLARCH/Const.Clim.sfx || exit
+  fi
+}
+
 if [ "$MONTHS" = "" ]
 then
+ [ -f $CLIMDIR/Const.Clim.sfx ] || convert2fa
  echo "Climate file(s) found... exit Climate"
  cd ..
  rm -fr $WDIR
@@ -485,6 +504,9 @@ do
   cp Const.Clim.${MM} $LCLIMDIR/m${MM}
 
 done
+
+# Generate Const.Clim.sfx
+[ -f $CLIMDIR/Const.Clim.sfx ] || convert2fa
 
 # Archive climate data
 if [ "$HM_EXP" ] ; then

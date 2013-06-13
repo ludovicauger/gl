@@ -24,6 +24,12 @@ if [ "$SURFEX_PREP" == "yes" ]; then
     CFILETYPE="GRIB"
   elif [ "$HOST_SURFEX" == "yes" ]; then
  
+    if [ "$SURFEX_INPUT_FORMAT" == "fa" ]; then
+       cp $INFILE INFILE.fa
+       INFILE=INFILE_converted.lfi
+       $BINDIR/SFXTOOLS sfxfa2lfi --sfx-fa--file INFILE.fa --sfx-lfi-file $INFILE
+    fi
+
     # Host model is a model having surfex output
     ln -sf $INFILE INFILE.lfi
     CFILETYPE="LFI" 
@@ -126,10 +132,8 @@ else
 
    # Input geometry for fullpos
    ln -sf $CLIMDIR/m$CM Const.Clim
-   if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
      NLON=$NDLUXG
      NLAT=$NDGUXG
-   fi
 
    $MPPGL $BINDIR/gl_grib_api -lbc $HOST_MODEL $INFILE -o ICMSH${CNMEXP}INIT -s -n naminterp || exit
 
@@ -176,14 +180,9 @@ else
      LNHDYN='.FALSE.'
   fi
 
-  if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
     LFMREAD=.TRUE.
     LFMWRIT=.TRUE.
-  else
-    LFMREAD=.TRUE.
-    LFMWRIT=.FALSE.
-  fi
-
+  LFAPGD=.FALSE.
   sed -e "s/NBPROC/${NPROC}/g"  \
       -e "s/NPROCX/${NPROCX}/g" \
       -e "s/NPROCY/${NPROCY}/g" \
@@ -194,8 +193,9 @@ else
       -e "s/LNHDYN=LNHDYN/LNHDYN=${LNHDYN}/g" \
       -e "s/NLON=NLON/NLON=${NLON}/g" \
       -e "s/NLAT=NLAT/NLAT=${NLAT}/g" \
-      -e "s/=LFMREAD/=$LFMREAD/g" \
+      -e "s/=LFMREAD/=${LFMREAD}/g" \
       -e "s/=LFMWRIT/=${LFMWRIT}/g" \
+      -e "s/=LFAPGD/=$LFAPGD/g" \
       $NAMELIST > fort.4
 
   Cat_logs fort.4
@@ -216,8 +216,17 @@ if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
   # Set the initial file for EKF to the initial SURFEX file
   ln -sf $ARCHIVE/SURFXINI.lfi $ARCHIVE/PREP_init.lfi
 else
-  mv PF${CNMEXP}000+0000.sfx $ARCHIVE/.
-  ln -sf $ARCHIVE/PF${CNMEXP}000+0000.sfx $OUTFILE
+  mv SURFXINI.lfi $ARCHIVE/SURFXINI.lfi
+    
+  # Convert lfi file to FA-file
+  [ -f $ARCHIVE/SURFXINI.fa ] && rm $ARCHIVE/SURFXINI.fa
+  MM_MAIN=`mandtg -month $DTG`
+  $BINDIR/lfitools faempty $CLIMDIR/m$MM_MAIN $ARCHIVE/SURFXINI.fa
+  $BINDIR/SFXTOOLS sfxlfi2fa --sfx-fa--file $ARCHIVE/SURFXINI.fa --sfx-lfi-file $ARCHIVE/SURFXINI.lfi
+  ln -sf $ARCHIVE/SURFXINI.fa $OUTFILE
+
+  # Set the initial file for EKF to the initial SURFEX file
+  ln -sf $ARCHIVE/SURFXINI.fa $ARCHIVE/PREP_init.fa
 fi
    
 #

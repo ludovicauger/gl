@@ -29,7 +29,7 @@ esac
 BINDIR=${BINDIR-$HM_DATA/bin}                 # Binary directory
 
 PROGRAM=masterodb                       # Main MODEL Program to compile gmkpack
-OTHER_PROGRAMS="soda pgd blend odbtools bator ioassign odbsql blendsur addsurf surfex mandalay prep lfitools" # Other things to compile with gmkpack
+OTHER_PROGRAMS="soda pgd blend odbtools bator ioassign odbsql blendsur addsurf surfex mandalay prep lfitools sfxtools" # Other things to compile with gmkpack
 MODEL=`echo $PROGRAM | tr '[a-z]' '[A-Z]'`
                                         # Forecast model to execute
 
@@ -132,6 +132,7 @@ HOST_MODEL="ifs"                        # Host model (ifs|hir|ald|ala|aro)
                                         # aro : Output from arome physics
 
 HOST_SURFEX="no"                        # yes if the host model is run with SURFEX
+SURFEX_INPUT_FORMAT=lfi                 # Input format for host model run with surfex (lfi|fa)
 
 NBDMAX=4                                # Number of parallel interpolation tasks
 BDLIB=ECMWF                             # Boundary experiment, set:
@@ -142,7 +143,7 @@ BDLIB=ECMWF                             # Boundary experiment, set:
 BDDIR=$HM_DATA/${BDLIB}/archive/@YYYY@/@MM@/@DD@/@HH@   # Boundary file directory,
                                                         # For more information, read in scr/Boundary_strategy.pl
 INT_BDFILE=$WRK/ELSCF${CNMEXP}ALBC@NNN@                 # Interpolated boundary file name and location
-INT_SINI_FILE=$WRK/SURFXINI.lfi                         # Surfex initial file name and location
+INT_SINI_FILE=$WRK/SURFXINI.$SURFEX_OUTPUT_FORMAT       # Surfex initial file name and location
 
 BDSTRATEGY=simulate_operational # Which boundary strategy to follow 
                                 # as defined in scr/Boundary_strategy.pl
@@ -287,7 +288,7 @@ export ARCHIVE_ROOT EXTRARCH BINDIR LL WRK CLIMDIR MODEL
 export BDLIB BDDIR BDINT BDSTRATEGY NBDMAX
 export HOST_MODEL TFLAG OUTINT SURFEXOUTPUT POSTP PPTYPE MAKEGRIB SFXOUTINT FPOUTINT VVOUTINT
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO CROUGH
-export VERITIMES OBSEXTR FLDEXTR VFLDEXP VOBSDIR SURFEX_OUTPUT_FORMAT
+export VERITIMES OBSEXTR FLDEXTR VFLDEXP VOBSDIR SURFEX_OUTPUT_FORMAT SURFEX_INPUT_FORMAT
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
 export WRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER SURFEX_PREP HOST_SURFEX
 export ANASURF_MODE EXT_BDDIR EXT_BDFILE EXT_ACCESS JB_INTERPOL SINGLEOBS

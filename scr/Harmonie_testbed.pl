@@ -96,7 +96,7 @@ my $DECOMPOSITION = '2D';
    'POSTP'          => 'inline',
    'PPTYPE'         => "\'pp md zz\'",
    'ARCHIVE_ECMWF'  => 'no',
-   'INT_SINI_FILE'  => '$ARCHIVE_ROOT/$YY/$MM/$DD/$HH/SURFXINI.lfi',
+   'INT_SINI_FILE'  => '$ARCHIVE_ROOT/$YY/$MM/$DD/$HH/SURFXINI.$SURFEX_OUTPUT_FORMAT',
    'INT_BDFILE'     => '$ARCHIVE_ROOT/$YY/$MM/$DD/$HH/ELSCF${CNMEXP}ALBC@NNN@',
    'BDDIR'          => '$HM_REV/testbed_data/$BDLIB/',
    'OBDIR'          => '$HM_REV/testbed_data/observations/',
@@ -231,7 +231,7 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
  $test_defs{'AROME_EPS'}{'DTG'}        = '2012061000' ;
  $test_defs{'AROME_EPS'}{'DTGEND'}     = '2012061012' ;
  $test_defs{'AROME_EPS'}{'CLIMDIR'}    = '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/EPS';
- $test_defs{'AROME_EPS'}{'INT_SINI_FILE'} = '$ARCHIVE_ROOT/$YY/$MM/$DD/$HH/mbr$ENSMBR/SURFXINI.lfi';
+ $test_defs{'AROME_EPS'}{'INT_SINI_FILE'} = '$ARCHIVE_ROOT/$YY/$MM/$DD/$HH/mbr$ENSMBR/SURFXINI.$SURFEX_OUTPUT_FORMAT';
  $test_defs{'AROME_EPS'}{'INT_BDFILE'}    = '$ARCHIVE_ROOT/$YY/$MM/$DD/$HH/mbr$ENSMBR/ELSCF${CNMEXP}ALBC@NNN@';
  
  my $bddir=$host_defs{$host}{'BDDIR'}.'/mbr000';

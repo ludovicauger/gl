@@ -94,13 +94,8 @@ else
   cp ecoclimap*.bin $ECODIR/. || exit
 fi
 
-if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
  NIMAX=$NDLUXG
  NJMAX=$NDGUXG
-else
- NIMAX=$NLON
- NJMAX=$NLAT
-fi
 
 
 # Create a namelist needed for PGD generation.

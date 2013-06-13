@@ -1008,6 +1008,7 @@
  NAMPHMSE=>{
   'LFMREAD' => 'LFMREAD',
   'LFMWRIT' => 'LFMWRIT',
+  'LFAPGD'  => 'LFAPGD',
  },
 );
  
@@ -1157,7 +1158,7 @@
    'LFPDISTRIB' => '.TRUE.,',
  },
  NAMPHMSE=>{
-  'LFMREAD' => '.TRUE.,',
+  'LFMREAD' => 'LFMREAD',
   'LFMWRIT' => 'LFMWRIT',
  },
 );

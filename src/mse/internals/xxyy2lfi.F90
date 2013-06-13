@@ -1,5 +1,16 @@
 SUBROUTINE XXYY2LFI (PFIELD, ZWORK1D, HREC, NIB, NIE, NIU, NJB, NJE, NJU)
 
+!**** *XXYY2LFI*  - Convert XX//YY for storage in LFI
+
+!     Author. 
+!     ------- 
+!      Philippe Marguinaud *METEO FRANCE*
+!      Original : 01-01-2011
+
+!      Modifications :
+!      P.Marguinaud : 11-09-2012 : Make arguments optional
+
+
 USE YOMHOOK, ONLY : DR_HOOK, LHOOK
 USE PARKIND1, ONLY : JPRB
 
@@ -8,15 +19,15 @@ USE MODD_SURF_PAR,     ONLY : XUNDEF
 
 IMPLICIT NONE
 
-REAL,              INTENT (IN)  :: PFIELD (:,:)
+REAL,              INTENT (IN)  :: PFIELD (NIU-NIB,NJU-NJB)
 REAL,              INTENT (OUT) :: ZWORK1D (:)
 CHARACTER*(*),     INTENT (IN)  :: HREC
-INTEGER, OPTIONAL, INTENT (IN)  :: NIB
-INTEGER, OPTIONAL, INTENT (IN)  :: NIE
-INTEGER, OPTIONAL, INTENT (IN)  :: NIU
-INTEGER, OPTIONAL, INTENT (IN)  :: NJB
-INTEGER, OPTIONAL, INTENT (IN)  :: NJE
-INTEGER, OPTIONAL, INTENT (IN)  :: NJU
+INTEGER,           INTENT (IN)  :: NIB
+INTEGER,           INTENT (IN)  :: NIE
+INTEGER,           INTENT (IN)  :: NIU
+INTEGER,           INTENT (IN)  :: NJB
+INTEGER,           INTENT (IN)  :: NJE
+INTEGER,           INTENT (IN)  :: NJU
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

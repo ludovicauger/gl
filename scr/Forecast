@@ -108,6 +108,7 @@ if [ "$SURFACE" == surfex -a "$SURFEXOUTPUT" != none ] ; then
   else
     LFMWRIT=.FALSE.
     LFMREAD=.FALSE.
+    LFAPGD=.TRUE.
   fi
 fi
 
@@ -158,6 +159,7 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/NFPOS=NFPOS/NFPOS=$NFPOS/g" \
     -e "s/=LFMWRIT/=$LFMWRIT/g" \
     -e "s/=LFMREAD/=$LFMREAD/g" \
+    -e "s/=LFAPGD/=$LFAPGD/g" \
     $NAMELIST > fort.4
 
 if [ $POSTP == "inline" -o $POSTP == "both" ]; then       # selective namelists
@@ -176,6 +178,7 @@ if [ "$SURFACE" = surfex ] ; then
     cp $WRK/fc_start_sfx TEST.lfi
     cp $CLIMDIR/PGD.lfi .
   else
+    ln -sf $CLIMDIR/Const.Clim.sfx Const.Clim.sfx
     ln -sf $WRK/fc_start_sfx ICMSH${CNMEXP}INIT.sfx
   fi
 

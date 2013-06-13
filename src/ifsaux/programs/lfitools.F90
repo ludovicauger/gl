@@ -50,6 +50,8 @@ ELSE
       CALL TESTFA
     CASE ('tstlfi','TSTLFI','test','TEST')
       CALL TSTLFI
+    CASE ('faempty','FAEMPTY')
+      CALL FAEMPTY
     CASE ('facat','FACAT')
       CALL FACAT
     CASE ('datefa','DATEFA')
@@ -83,6 +85,7 @@ PRINT *, ' '
 PRINT *, 'Existing programs today :'
 PRINT *, '  testfa          Interactive tool to test FA software'
 PRINT *, '  tstlfi          Interactive tool to test LFI software'
+PRINT *, '  faempty         Create empty FA file'
 PRINT *, '  facat           Concatenate several FA files'
 PRINT *, '  datefa          Display the date of a FA file' 
 PRINT *, '  lficat          Display the catalog of a LFI file'
