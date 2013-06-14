@@ -51,7 +51,7 @@ function conv (){
 }
 
 
-  log="LISTING_SODA.txt"
+log="LISTING_SODA.txt"
 
 # Link Ecoclimap cover files
 ln -sf $HM_CLDATA/PGD/*.bin .
@@ -108,7 +108,7 @@ if [ $BEG_DIFF -gt 6 ]; then
 else
   LEXTRAP_NATURE=.TRUE.
 fi
-  CSURF_FILETYPE="LFI   "
+CSURF_FILETYPE="LFI   "
 
 NAMELIST=$WRK/$WDIR/namelist_sfx_oi_main
 Get_namelist sfx_oi_main $NAMELIST
@@ -139,8 +139,8 @@ nprof=$( ls -1 drhook.prof.* 2>/dev/null | wc -l )
 
 mv PREP.lfi $ARCHIVE/PREP.lfi 
 if [ $SURFEX_OUTPUT_FORMAT == "lfi" ] ; then
-ln -sf $ARCHIVE/PREP.lfi $WRK/first_guess_sfx
-ln -sf $ARCHIVE/PREP.lfi $WRK/fc_start_sfx  
+  ln -sf $ARCHIVE/PREP.lfi $WRK/first_guess_sfx
+  ln -sf $ARCHIVE/PREP.lfi $WRK/fc_start_sfx
 else
   conv sfxlfi2fa $ARCHIVE/PREP.fa $ARCHIVE/PREP.lfi $WRK/first_guess_sfx
   ln -sf $ARCHIVE/PREP.fa $WRK/first_guess_sfx

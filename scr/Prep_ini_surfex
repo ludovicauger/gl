@@ -23,7 +23,6 @@ if [ "$SURFEX_PREP" == "yes" ]; then
     ln -sf $INFILE INFILE
     CFILETYPE="GRIB"
   elif [ "$HOST_SURFEX" == "yes" ]; then
- 
     if [ "$SURFEX_INPUT_FORMAT" == "fa" ]; then
        cp $INFILE INFILE.fa
        INFILE=INFILE_converted.lfi
@@ -32,7 +31,7 @@ if [ "$SURFEX_PREP" == "yes" ]; then
 
     # Host model is a model having surfex output
     ln -sf $INFILE INFILE.lfi
-    CFILETYPE="LFI" 
+    CFILETYPE="LFI"
   else
   
     # Handle all others as models having FA files as output
@@ -132,8 +131,8 @@ else
 
    # Input geometry for fullpos
    ln -sf $CLIMDIR/m$CM Const.Clim
-     NLON=$NDLUXG
-     NLAT=$NDGUXG
+   NLON=$NDLUXG
+   NLAT=$NDGUXG
 
    $MPPGL $BINDIR/gl_grib_api -lbc $HOST_MODEL $INFILE -o ICMSH${CNMEXP}INIT -s -n naminterp || exit
 
@@ -180,8 +179,8 @@ else
      LNHDYN='.FALSE.'
   fi
 
-    LFMREAD=.TRUE.
-    LFMWRIT=.TRUE.
+  LFMREAD=.TRUE.
+  LFMWRIT=.TRUE.
   LFAPGD=.FALSE.
   sed -e "s/NBPROC/${NPROC}/g"  \
       -e "s/NPROCX/${NPROCX}/g" \
