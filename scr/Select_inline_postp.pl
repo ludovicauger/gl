@@ -58,13 +58,14 @@
 
  CFPXFU => ['CLSTEMPERATURE','CLSHUMI.RELATIVE','CLSVENT.ZONAL','CLSVENT.MERIDIEN','SURFNEBUL.TOTALE',
             'SURFNEBUL.CONVEC','SURFNEBUL.HAUTE','SURFNEBUL.MOYENN','SURFNEBUL.BASSE','CLSU.RAF.MOD.XFU',
-            'CLSV.RAF.MOD.XFU','CLSMAXI.TEMPERAT','CLSMINI.TEMPERAT','CLPMHAUT.MOD.XFU','SURFDIAGHAIL'],
+            'CLSV.RAF.MOD.XFU','CLSMAXI.TEMPERAT','CLSMINI.TEMPERAT','CLPMHAUT.MOD.XFU'],
 
- CFPCFU => ['SURFTENS.TURB.ZO','SURFTENS.TURB.ME','SURFACCPLUIE','SURFACCNEIGE','SURFACCGRAUPEL',
+ CFPCFU => ['SURFTENS.TURB.ZO','SURFTENS.TURB.ME',
             'SOMMFLU.RAY.SOLA','SURFFLU.RAY.SOLA','SOMMFLU.RAY.THER','SURFFLU.RAY.THER','SURFFLU.LAT.MEVA',
             'SURFFLU.LAT.MSUB','SURFFLU.MEVAP.EA','SURFFLU.MSUBL.NE','SURFFLU.CHA.SENS','SURFRAYT SOLA DE',
             'SURFRAYT THER DE','SURFRAYT SOL CL','SURFRAYT THER CL'],
 
+ # Vertical level definition
  RFP3H => ['20.','50.','100.','250.','500.','750.','1000.','1250.','1500.','2000.','2500.','3000.'],
  RFP3P => ['10000.','15000.','20000.','25000.','30000.',
            '40000.','50000.','60000.','70000.','80000.',
@@ -87,9 +88,9 @@
 
    CLXFU =>['CLSTEMPERATURE', 'CLSHUMI.RELATIVE', 'CLSVENT.ZONAL', 'CLSVENT.MERIDIEN', 'SURFNEBUL.TOTALE',
             'SURFNEBUL.CONVEC', 'SURFNEBUL.HAUTE', 'SURFNEBUL.MOYENN', 'SURFNEBUL.BASSE', 'CLSU.RAF.MOD.XFU',
-            'CLSV.RAF.MOD.XFU', 'CLSMAXI.TEMPERAT', 'CLSMINI.TEMPERAT', 'CLPMHAUT.MOD.XFU', 'SURFDIAGHAIL'],
+            'CLSV.RAF.MOD.XFU', 'CLSMAXI.TEMPERAT', 'CLSMINI.TEMPERAT', 'CLPMHAUT.MOD.XFU'],
 
-   CLCFU =>[ 'SURFTENS.TURB.ZO', 'SURFTENS.TURB.ME', 'SURFACCPLUIE', 'SURFACCNEIGE', 'SURFACCGRAUPEL',
+   CLCFU =>[ 'SURFTENS.TURB.ZO', 'SURFTENS.TURB.ME', 
              'SOMMFLU.RAY.SOLA', 'SURFFLU.RAY.SOLA', 'SOMMFLU.RAY.THER', 'SURFFLU.RAY.THER', 'SURFFLU.LAT.MEVA',
              'SURFFLU.LAT.MSUB', 'SURFFLU.MEVAP.EA', 'SURFFLU.MSUBL.NE', 'SURFFLU.CHA.SENS', 'SURFRAYT SOLA DE',
              'SURFRAYT THER DE' ],
@@ -102,6 +103,7 @@
 
 
  # Height level fields
+ # The numbers corresponds to the ones in RFP3H
 
  @namfpdyh_lev = (1,2,3,4,5,6,7,8,9,10,11,12) ;
  %namfpdyh = (
@@ -122,6 +124,7 @@
 
 
  # Pressure level fields
+ # The numbers corresponds to the ones in RFP3P
 
  @namfpdyp_lev = (1,2,3,4,5,6,7,8,9,10,11,12,13,14,15) ;
  %namfpdyp = (
@@ -147,6 +150,7 @@
  ) ;
 
  # PV level fields
+ # The numbers corresponds to the ones in RFP3V
 
  @namfpdyv_lev = (1,2);
  %namfpdyv = (
@@ -160,6 +164,7 @@
 
 
  # Isothermal surface level fields
+ # The numbers corresponds to the ones in RFP3I
 
  %namfpdyi = (
     ISOT_ALTIT => [1,2],
@@ -167,17 +172,22 @@
 
 
 #
-# Special alaro treatment
+# Special treatment depending on physics
 # Here we can define or remove fields
 #
-
 if ( $ENV{PHYSICS} eq 'alaro' ) {
- $namfpc{CFPCFU}  = [grep(!/SURFACCPLUIE/,   @{ $namfpc{CFPCFU} } )] ;
- $namfpc{CFPCFU}  = [grep(!/SURFACCNEIGE/,   @{ $namfpc{CFPCFU} } )] ;
- $namfpc{CFPCFU}  = [grep(!/SURFACCGRAUPEL/, @{ $namfpc{CFPCFU} } )] ;
- $namfpphy{CLCFU} = [grep(!/SURFACCPLUIE/,   @{ $namfpphy{CLCFU} } )] ;
- $namfpphy{CLCFU} = [grep(!/SURFACCNEIGE/,   @{ $namfpphy{CLCFU} } )] ;
- $namfpphy{CLCFU} = [grep(!/SURFACCGRAUPEL/, @{ $namfpphy{CLCFU} } )] ;
+
+ # Add alaro specific variables
+
+} elsif  ( $ENV{PHYSICS} eq 'arome' ) {
+
+ # Add arome specific variables
+ $namfpc{CFPCFU}  = [@{ $namfpc{CFPCFU} },'SURFACCPLUIE','SURFACCNEIGE','SURFACCGRAUPEL'];
+ $namfpc{CFPXFU}  = [@{ $namfpc{CFPXFU} },'SURFDIAGHAIL'];
+
+ $namfpphy{CLCFU} = [@{ $namfpphy{CLCFU} },'SURFACCPLUIE','SURFACCNEIGE','SURFACCGRAUPEL'];
+ $namfpphy{CLXFU} = [@{ $namfpphy{CLXFU} },'SURFDIAGHAIL'];
+
 } ;
 
 # Write the addition to fort.4
