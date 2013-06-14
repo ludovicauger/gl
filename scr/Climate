@@ -56,7 +56,7 @@ MONTHS=""
 echo $MONTHS
 
 set -x
-function convert2fa(){
+function convert2fa {
   # Generate Const.Clim.sfx
   MM_MAIN=`mandtg -month $DTG`
   $MPPEXEC $BINDIR/lfitools faempty $CLIMDIR/m$MM_MAIN $CLIMDIR/Const.Clim.sfx
