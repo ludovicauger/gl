@@ -27,20 +27,6 @@ sub Harmonie_configurations{
       'VLEV'        => '65',
     },
 
-    # AROME with blending
-    'AROME_BLEND' => {
-      'description' => 'Standard AROME settings with DA',
-      'PHYSICS'     => 'arome',
-      'DYNAMICS'    => 'nh',
-      'SURFACE'     => 'surfex',
-      'ANAATMO'     => 'blending',
-      'ANASURF'     => 'CANARI_OI_MAIN',
-      'DFI'         => 'none',
-      'HOST_MODEL'  => 'ifs',
-      'DOMAIN'      => 'DKCOEXP',
-      'VLEV'        => '65',
-    },
-
     # AROME no 3D-VAR but default blending of upper air from boundaries
     'AROME' => {
       'description' => 'Standard AROME settings without upper air DA',
@@ -48,7 +34,7 @@ sub Harmonie_configurations{
       'SURFACE'     => 'surfex',
       'DYNAMICS'    => 'nh',
       'ANAATMO'     => 'blending',
-      'ANASURF'     => 'none',
+      'ANASURF'     => 'CANARI_OI_MAIN',
       'DFI'         => 'none',
       'HOST_MODEL'  => 'ifs',
       'DOMAIN'      => 'DKCOEXP',
