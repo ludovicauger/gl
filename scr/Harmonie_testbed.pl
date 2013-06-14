@@ -316,6 +316,15 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
  $test_defs{'AROME_BD_ALA_ARO'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/'.$NESTED_2WAY ;
  $test_defs{'AROME_BD_ALA_ARO'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_AROME_BD_ALA/@YYYY@/@MM@/@DD@/@HH@/';
 
+ # AROME_3DVAR_FA (AROME_3DVAR + SURFEX FA-FORMAT)
+ $test_defs{'AROME_3DVAR_FA'}{'config'}                   = 'AROME_3DVAR' ;
+ $test_defs{'AROME_3DVAR_FA'}{'SURFEX_OUTPUT_FORMAT'}     = 'fa' ;
+
+ # AROME_3DVAR_FA (AROME_3DVAR + SURFEX FA-FORMAT + IO SERVER)
+ $test_defs{'AROME_3DVAR_FA_IO_SERVER'}{'config'}                   = 'AROME_3DVAR' ;
+ $test_defs{'AROME_3DVAR_FA_IO_SERVER'}{'SURFEX_OUTPUT_FORMAT'}     = 'fa' ;
+ $test_defs{'AROME_3DVAR_FA_IO_SERVER'}{'IO_SERVER'}                = 'yes' ;
+
  # AROME_EKF
  $test_defs{'AROME_EKF'}{'config'}        = 'AROME' ;
  $test_defs{'AROME_EKF'}{'ANAATMO'}       = 'blending' ;
@@ -748,18 +757,6 @@ sub submission_host_defs{
          },
        },
      },
-     'pc2640' => {
-       'SMALL' => {
-         '1D' => {
-           'nprocx' =>  '1',
-           'nprocy' =>  '2',
-         },
-         '2D' => {
-           'nprocx' =>  '2',
-           'nprocy' =>  '2',
-         },
-       },
-     },
     'armoin' => {
        # Set PEs depending on domain
        'SMALL' => {
@@ -829,49 +826,30 @@ sub submission_host_defs{
          },  
        },  
     },
-    've' => {
-       # Set PEs depending on domain
-       'SMALL' => {
-         '1D' => {
-           'nprocx' =>  '1',
-           'nprocy' =>  '4',
-         },
-         '2D' => {
-           'nprocx' =>  '2',
-           'nprocy' =>  '2',
-         },
-       },
-       'BIG' => {
-         '1D' => {
-           'nprocx' =>  '1',
-           'nprocy' =>  '64',
-         },
-         '2D' => {
-           'nprocx' =>  '8',
-           'nprocy' =>  '8',
-         },
-       },
-    },
     'vilje' => {
        # Set PEs depending on domain
        'SMALL' => {
          '1D' => {
-           'nprocx' =>  '1',
-           'nprocy' =>  '4',
+           'nprocx'   =>  '1',
+           'nprocy'   =>  '4',
+           'nproc_io' =>  '2',
          },
          '2D' => {
-           'nprocx' =>  '2',
-           'nprocy' =>  '2',
+           'nprocx'   =>  '2',
+           'nprocy'   =>  '2',
+           'nproc_io' =>  '2',
          },
        },
        'BIG' => {
          '1D' => {
-           'nprocx' =>  '1',
-           'nprocy' =>  '64',
+           'nprocx'   =>  '1',
+           'nprocy'   =>  '56',
+           'nproc_io' =>  '8',
          },
          '2D' => {
-           'nprocx' =>  '8',
-           'nprocy' =>  '8',
+           'nprocx'   =>  '7',
+           'nprocy'   =>  '8',
+           'nproc_io' =>  '8',
          },
        },
     },
@@ -879,22 +857,26 @@ sub submission_host_defs{
        # Set PEs depending on domain
        'SMALL' => {
          '1D' => {
-           'nprocx' =>  '1',
-           'nprocy' =>  '4',
+           'nprocx'   =>  '1',
+           'nprocy'   =>  '4',
+           'nproc_io' =>  '2',
          },
          '2D' => {
-           'nprocx' =>  '2',
-           'nprocy' =>  '2',
+           'nprocx'   =>  '2',
+           'nprocy'   =>  '2',
+           'nproc_io' =>  '2',
          },
        },
        'BIG' => {
          '1D' => {
-           'nprocx' =>  '1',
-           'nprocy' =>  '64',
+           'nprocx'   =>  '1',
+           'nprocy'   =>  '56',
+           'nproc_io' =>  '8',
          },
          '2D' => {
-           'nprocx' =>  '8',
-           'nprocy' =>  '8',
+           'nprocx'   =>  '7',
+           'nprocy'   =>  '8',
+           'nproc_io' =>  '8',
          },
        },
     },

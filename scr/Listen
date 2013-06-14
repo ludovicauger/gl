@@ -216,7 +216,7 @@ while [ "$FC_STEP" -le "$listenhour" ] ; do
             # Create a full FA File
             if [ "$IO_SERVER" = yes ] ; then
              if [ $TYPE = his -o $TYPE = fp ] ; then
-              FAcat $FILEIN $FILEOUT || exit 1 
+               FAcat $FILEIN $FILEOUT || exit 1 
              fi
             fi
 

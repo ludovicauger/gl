@@ -14,7 +14,9 @@ sub get_job
 
    $nprocx=1;
    $nprocy=8;
+   $nproc_io=2;
    $nproc=$nprocx*$nprocy;
+   $nproc_fc=$nproc+$nproc_io;
 
    # Create default scalar job with keywords
    # Environment variables to be exported should be
@@ -53,10 +55,15 @@ sub get_job
    # Job specific changes
 
    $job_list{'Bator'}{'ZNPOOLS_CANARI'} = 'export NPOOLS_CANARI='.$nproc ;
+
    $job_list{'Screening'}{'ZNPROCX'} = 'export NPROCX=1' ;
    $job_list{'Screening'}{'ZNPROCY'} = 'export NPROCY='.$nproc ;
+  
    $job_list{'Minim'}{'ZNPROCX'} = 'export NPROCX=1' ;
    $job_list{'Minim'}{'ZNPROCY'} = 'export NPROCY='.$nproc ;
+   
+   $job_list{'Forecast'}{'ZMPPEXEC'}  = 'export MPPEXEC="mpirun -np '.$nproc_fc.'"',
+   $job_list{'Forecast'}{'ZNPROC_IO'} = 'export NPROC_IO='.$nproc_io;
 
    return &return_job($job) or return "# This is a background job";
 };
