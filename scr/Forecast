@@ -228,7 +228,7 @@ if [ $SURFACE = "surfex" ] ; then
 fi
 
 export DR_HOOK=1
-   $MPPEXEC $BINDIR/$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -fh$LL -a$ADVEC || exit
+$MPPEXEC $BINDIR/$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -fh$LL -a$ADVEC || exit
 
 Cat_logs NODE.* OUTPUT_LISTING
 

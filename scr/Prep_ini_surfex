@@ -27,7 +27,7 @@ if [ "$SURFEX_PREP" == "yes" ]; then
     if [ "$SURFEX_INPUT_FORMAT" == "fa" ]; then
        cp $INFILE INFILE.fa
        INFILE=INFILE_converted.lfi
-       $BINDIR/SFXTOOLS sfxfa2lfi --sfx-fa--file INFILE.fa --sfx-lfi-file $INFILE
+       $MPPEXEC $BINDIR/SFXTOOLS sfxfa2lfi --sfx-fa--file INFILE.fa --sfx-lfi-file $INFILE
     fi
 
     # Host model is a model having surfex output
@@ -221,8 +221,8 @@ else
   # Convert lfi file to FA-file
   [ -f $ARCHIVE/SURFXINI.fa ] && rm $ARCHIVE/SURFXINI.fa
   MM_MAIN=`mandtg -month $DTG`
-  $BINDIR/lfitools faempty $CLIMDIR/m$MM_MAIN $ARCHIVE/SURFXINI.fa
-  $BINDIR/SFXTOOLS sfxlfi2fa --sfx-fa--file $ARCHIVE/SURFXINI.fa --sfx-lfi-file $ARCHIVE/SURFXINI.lfi
+  $MPPEXEC $BINDIR/lfitools faempty $CLIMDIR/m$MM_MAIN $ARCHIVE/SURFXINI.fa
+  $MPPEXEC $BINDIR/SFXTOOLS sfxlfi2fa --sfx-fa--file $ARCHIVE/SURFXINI.fa --sfx-lfi-file $ARCHIVE/SURFXINI.lfi
   ln -sf $ARCHIVE/SURFXINI.fa $OUTFILE
 
   # Set the initial file for EKF to the initial SURFEX file

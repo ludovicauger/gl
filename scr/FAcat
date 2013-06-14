@@ -27,4 +27,4 @@ while [ $I -ne $N ] ; do
   done
 done
 
-$BINDIR/lfitools facat $FILESIN $FILEOUT || exit 
+$MPPEXEC $BINDIR/lfitools facat $FILESIN $FILEOUT || exit 

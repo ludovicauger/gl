@@ -50,8 +50,8 @@ set -x
 function convert2fa(){
   # Generate Const.Clim.sfx
   MM_MAIN=`mandtg -month $DTG`
-  $BINDIR/lfitools faempty $CLIMDIR/m$MM_MAIN $CLIMDIR/Const.Clim.sfx
-  $BINDIR/SFXTOOLS sfxlfi2fa --sfx-fa--file $CLIMDIR/Const.Clim.sfx --sfx-lfi-file $CLIMDIR/PGD.lfi || rm $CLIMDIR/Const.Clim.sfx
+  $MPPEXEC $BINDIR/lfitools faempty $CLIMDIR/m$MM_MAIN $CLIMDIR/Const.Clim.sfx
+  $MPPEXEC $BINDIR/SFXTOOLS sfxlfi2fa --sfx-fa--file $CLIMDIR/Const.Clim.sfx --sfx-lfi-file $CLIMDIR/PGD.lfi || rm $CLIMDIR/Const.Clim.sfx
   if [ ! -f $CLIMDIR/Const.Clim.sfx ]; then
     echo "Something went wrong when converting $CLIMDIR/PGD.lfi to $CLIMDIR/Const.Clim.sfx"
     exit
