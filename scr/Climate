@@ -26,6 +26,15 @@ LNLAT=${3?"Give NLAT in config_exp.h before running Climate"}
 LNSMAX_LINE=${4?"Give NSMAX_LINE in config_exp.h before running Climate"}
 LNMSMAX_LINE=${5?"Give NMSMAX_LINE in config_exp.h before running Climate"}
 
+######################################
+# Set LCLIMDIR and HM_CLDATA
+######################################
+
+[ -s $LCLIMDIR ] || $MKDIR $LCLIMDIR || exit
+
+CLARCH=$HM_EXP/climate
+[ ${ENSMBR--1} -ge 0 ] && CLARCH=$CLARCH/mbr$ENSMBR
+
 ##########################################
 # Check if the climate file(s) exist     #
 # We need past, present and future month #
@@ -78,11 +87,6 @@ fi
 ######################################
 # No climate file found, check LCLIMDIR and HM_CLDATA
 ######################################
-
-[ -s $LCLIMDIR ] || $MKDIR $LCLIMDIR || exit
-
-CLARCH=$HM_EXP/climate
-[ ${ENSMBR--1} -ge 0 ] && CLARCH=$CLARCH/mbr$ENSMBR
 
 #
 # Check if data are in archive (ECFS)
