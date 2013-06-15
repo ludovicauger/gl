@@ -14,7 +14,7 @@ sub get_job
 
    $nprocx=1;
    $nprocy=8;
-   $nproc_io=2;
+   $nproc_io=0;
    $nproc=$nprocx*$nprocy;
    $nproc_fc=$nproc+$nproc_io;
 
@@ -63,7 +63,9 @@ sub get_job
    $job_list{'Minim'}{'ZNPROCY'} = 'export NPROCY='.$nproc ;
    
    $job_list{'Forecast'}{'ZMPPEXEC'}  = 'export MPPEXEC="mpirun -np '.$nproc_fc.'"',
-   $job_list{'Forecast'}{'ZNPROC_IO'} = 'export NPROC_IO='.$nproc_io;
+   if ( $nproc_io > 0 ) {
+     $job_list{'Forecast'}{'ZNPROC_IO'} = 'export NPROC_IO='.$nproc_io;
+   }
 
    return &return_job($job) or return "# This is a background job";
 };

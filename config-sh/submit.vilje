@@ -24,9 +24,9 @@ $mem_node="29GB";
 
 # User defined number of CPU's
 ####################
-$nprocx=3;
+$nprocx=4;
 $nprocy=4;
-$nproc_io=4;
+$nproc_io=0;
 ####################
 $nproc = $nprocx * $nprocy ;
 $nproc_fc=$nproc+$nproc_io;
@@ -146,7 +146,9 @@ $job_list{'Listen4Makegrib'}{'ZDR_HOOK'} = 'export DR_HOOK=0';
 $job_list{'Listen4Makegrib_fp'}{'ZDR_HOOK'} = 'export DR_HOOK=0';
 
 $job_list{'Forecast'}{'ZMPPEXEC'}  = 'export MPPEXEC="mpirun -np '.$nproc_fc.'"',
-$job_list{'Forecast'}{'ZNPROC_IO'} = 'export NPROC_IO='.$nproc_io;
+if ( $nproc_io > 0 ) { 
+  $job_list{'Forecast'}{'ZNPROC_IO'} = 'export NPROC_IO='.$nproc_io;
+}
 
 # CANARI
 $job_list{'Canari'}{'WALLTIME'} = $submit_type.' -l walltime=00:30:00';

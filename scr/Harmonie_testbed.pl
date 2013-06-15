@@ -713,29 +713,7 @@ sub submission_host_defs{
          },
        },
     },
-    'njord' => {
-       'SMALL' => {
-         '1D' => {
-           'nprocx' =>  '1',
-           'nprocy' =>  '4',
-         },
-         '2D' => {
-           'nprocx' =>  '2',
-           'nprocy' =>  '2',
-         },
-       },
-       'BIG' => {
-         '1D' => {
-           'nprocx' =>  '1',
-           'nprocy' =>  '64',
-         },
-         '2D' => {
-           'nprocx' =>  '8',
-           'nprocy' =>  '8',
-         },
-       },
-     },
-     'ecgate' => {
+    'ecgate' => {
        'SMALL' => {
          '1D' => {
            'nprocx' =>  '1',
@@ -756,7 +734,7 @@ sub submission_host_defs{
            'nprocy' =>  '8',
          },
        },
-     },
+    },
     'armoin' => {
        # Set PEs depending on domain
        'SMALL' => {
@@ -832,24 +810,24 @@ sub submission_host_defs{
          '1D' => {
            'nprocx'   =>  '1',
            'nprocy'   =>  '4',
-           'nproc_io' =>  '2',
+           'nproc_io' =>  '0',
          },
          '2D' => {
            'nprocx'   =>  '2',
            'nprocy'   =>  '2',
-           'nproc_io' =>  '2',
+           'nproc_io' =>  '0',
          },
        },
        'BIG' => {
          '1D' => {
            'nprocx'   =>  '1',
-           'nprocy'   =>  '56',
-           'nproc_io' =>  '8',
+           'nprocy'   =>  '64',
+           'nproc_io' =>  '0',
          },
          '2D' => {
-           'nprocx'   =>  '7',
+           'nprocx'   =>  '8',
            'nprocy'   =>  '8',
-           'nproc_io' =>  '8',
+           'nproc_io' =>  '0',
          },
        },
     },
@@ -859,24 +837,51 @@ sub submission_host_defs{
          '1D' => {
            'nprocx'   =>  '1',
            'nprocy'   =>  '4',
-           'nproc_io' =>  '2',
+           'nproc_io' =>  '0',
          },
          '2D' => {
            'nprocx'   =>  '2',
            'nprocy'   =>  '2',
-           'nproc_io' =>  '2',
+           'nproc_io' =>  '0',
          },
        },
        'BIG' => {
          '1D' => {
            'nprocx'   =>  '1',
-           'nprocy'   =>  '56',
-           'nproc_io' =>  '8',
+           'nprocy'   =>  '64',
+           'nproc_io' =>  '0',
          },
          '2D' => {
-           'nprocx'   =>  '7',
+           'nprocx'   =>  '8',
            'nprocy'   =>  '8',
-           'nproc_io' =>  '8',
+           'nproc_io' =>  '0',
+         },
+       },
+    },
+    'pc4384' => {
+       # Set PEs depending on domain
+       'SMALL' => {
+         '1D' => {
+           'nprocx'   =>  '1',
+           'nprocy'   =>  '4',
+           'nproc_io' =>  '0',
+         },
+         '2D' => {
+           'nprocx'   =>  '2',
+           'nprocy'   =>  '2',
+           'nproc_io' =>  '0',
+         },
+       },
+       'BIG' => {
+         '1D' => {
+           'nprocx'   =>  '1',
+           'nprocy'   =>  '64',
+           'nproc_io' =>  '0',
+         },
+         '2D' => {
+           'nprocx'   =>  '8',
+           'nprocy'   =>  '8',
+           'nproc_io' =>  '0',
          },
        },
     },
