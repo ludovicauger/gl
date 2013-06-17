@@ -571,9 +571,6 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
 
 
 !*        2.3.6 Release useless arrays
-    DEALLOCATE(ZAVEL)
-    DEALLOCATE(ZMINL)
-    DEALLOCATE(ZMAXL) 
     DEALLOCATE(INBIT)
     DEALLOCATE(CLSUFF)
     DEALLOCATE(ILEV)
@@ -655,9 +652,6 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
           ENDDO
 
           DEALLOCATE(IMASKL)
-          DEALLOCATE(ZAVEL)
-          DEALLOCATE(ZMINL)
-          DEALLOCATE(ZMAXL)
           DEALLOCATE(CLNMAL)
           DEALLOCATE(ILOGAL)
           DEALLOCATE(INOMAL)
@@ -711,6 +705,12 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
 
       ENDIF
     ENDDO
+
+    ! De-allocate arrays if allocated
+    IF (ALLOCATED(ZAVEL)) DEALLOCATE(ZAVEL)
+    IF (ALLOCATED(ZMINL)) DEALLOCATE(ZMINL)
+    IF (ALLOCATED(ZMAXL)) DEALLOCATE(ZMAXL)
+
 
 !*        2.4.4 Close files if last chunk and if file is not already closed
 !               by EXARP
