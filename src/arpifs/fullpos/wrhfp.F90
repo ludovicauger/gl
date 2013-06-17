@@ -706,11 +706,6 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
       ENDIF
     ENDDO
 
-    ! De-allocate arrays if allocated
-    IF (ALLOCATED(ZAVEL)) DEALLOCATE(ZAVEL)
-    IF (ALLOCATED(ZMINL)) DEALLOCATE(ZMINL)
-    IF (ALLOCATED(ZMAXL)) DEALLOCATE(ZMAXL)
-
 
 !*        2.4.4 Close files if last chunk and if file is not already closed
 !               by EXARP
@@ -729,6 +724,11 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
 
   ENDIF OUTPROC_WRITE
 
+  ! De-allocate arrays if allocated
+  IF (ALLOCATED(ZAVEL)) DEALLOCATE(ZAVEL)
+  IF (ALLOCATED(ZMINL)) DEALLOCATE(ZMINL)
+  IF (ALLOCATED(ZMAXL)) DEALLOCATE(ZMAXL)
+  
 !*       2.5 RELEASE ARRAYS BEFORE NEXT CHUNK
 
   IF (.NOT. LLUSE_IO_SERV) THEN
