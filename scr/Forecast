@@ -77,29 +77,34 @@ fi
 WRITELIST=$( perl -S Output_freq.pl NHISTS )
 WRITESLIST=$( perl -S Output_freq.pl NSHISTS )
 
-# Create links for output files
-OUTLIST=$( perl -S Output_freq.pl OUTLIST )
-for FF in $OUTLIST; do
-  IIII=$( perl -e "printf('%4.4i', '$FF')" )
-  ln -sf $ARCHIVE/${CFPATH}${CNMEXP}"+"$IIII ${CFPATH}${CNMEXP}"+"$IIII
-done
-if [ "$POSTP" == inline -o "$POSTP" == both ]; then
-  FPOUTLIST=$( perl -S Output_freq.pl POSTLIST )
-  for FF in $FPOUTLIST; do
+if [ "$IO_SERVER" == "no" ]; then
+  # Create links for output files
+  OUTLIST=$( perl -S Output_freq.pl OUTLIST )
+  for FF in $OUTLIST; do
     IIII=$( perl -e "printf('%4.4i', '$FF')" )
-    ln -sf $ARCHIVE/PF${CNMEXP}${DOMAIN}"+"$IIII PF${CNMEXP}${DOMAIN}"+"$IIII
+    ln -sf $ARCHIVE/${CFPATH}${CNMEXP}"+"$IIII ${CFPATH}${CNMEXP}"+"$IIII
   done
+  if [ "$POSTP" == inline -o "$POSTP" == both ]; then
+    FPOUTLIST=$( perl -S Output_freq.pl POSTLIST )
+    for FF in $FPOUTLIST; do
+      IIII=$( perl -e "printf('%4.4i', '$FF')" )
+      ln -sf $ARCHIVE/PF${CNMEXP}${DOMAIN}"+"$IIII PF${CNMEXP}${DOMAIN}"+"$IIII
+    done
+  fi
 fi
+
 if [ "$SURFACE" == surfex -a "$SURFEXOUTPUT" != none ] ; then
-  SFXLIST=$( perl -S Output_freq.pl SFXLIST )
-  for FF in $SFXLIST; do
-    IIII=$( perl -e "printf('%4.4i', '$FF')" )
-    if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
-      ln -sf $ARCHIVE/AROMOUT_.${IIII}.lfi AROMOUT_.${IIII}.lfi
-    else
-      ln -sf $ARCHIVE/${CFPATH}${CNMEXP}"+"$IIII.sfx ${CFPATH}${CNMEXP}"+"$IIII.sfx
-    fi
-  done
+  if [ "$IO_SERVER" == "no" ]; then
+    SFXLIST=$( perl -S Output_freq.pl SFXLIST )
+    for FF in $SFXLIST; do
+      IIII=$( perl -e "printf('%4.4i', '$FF')" )
+      if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
+        ln -sf $ARCHIVE/AROMOUT_.${IIII}.lfi AROMOUT_.${IIII}.lfi
+      else
+        ln -sf $ARCHIVE/${CFPATH}${CNMEXP}"+"$IIII.sfx ${CFPATH}${CNMEXP}"+"$IIII.sfx
+      fi
+    done
+  fi
 
   # Surfex output format
   if [ $SURFEX_OUTPUT_FORMAT == "lfi" ] ; then

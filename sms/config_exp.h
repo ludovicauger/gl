@@ -317,7 +317,7 @@ export TESTBED_LIST="AROME AROME_1D AROME_3DVAR AROME_MUSC \
                      ALARO_3DVAR_OLD \
                      AROME_CLIMSIM \
                      AROME_EPS \
-                     AROME_3DVAR_FA" #AROME_3DVAR_FA_IO_SERVER"
+                     AROME_3DVAR_FA AROME_3DVAR_FA_IO_SERVER"
  
 # Under investigation
 #                    AROME_EPS_COMP \

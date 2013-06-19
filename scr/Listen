@@ -141,34 +141,55 @@ while [ "$FC_STEP" -le "$listenhour" ] ; do
           case $TYPE in
             "his")
               if [ "$IO_SERVER" = yes ] ; then
-               FILEIN=$WRK/forecast/io_serv.000001.d/ICMSH${CNMEXP}+$FC_STEP4
-               FILEOUT=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4
+                FILEINS=""
+                [ "$NPROC_IO" == "" ] && echo "You must set NPROC_IO" && exit
+                IO_PROC=1
+                while [ "$IO_PROC" -le "$NPROC_IO" ]; do
+                  NIO_PROC=`perl -e "printf('%6.6i',$IO_PROC)"`
+                  FILEINS="$FILEINS $WRK/forecast/io_serv.${NIO_PROC}.d/ICMSH${CNMEXP}+$FC_STEP4"
+                  IO_PROC=$(( IO_PROC + 1 ))
+                done
+                FILEOUT=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4
               else
-               FILEIN=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4
-               FILEOUT=$FILEIN
+                FILEINS=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4
+                FILEOUT=$FILEINS
               fi
             ;;
             "sfx")
               if [ "$SURFEX_OUTPUT_FORMAT" == lfi ] ; then
-                FILEIN=$ARCHIVE/AROMOUT_.${FC_STEP4}.lfi
-                FILEOUT=$FILEIN
+                FILEINS=$ARCHIVE/AROMOUT_.${FC_STEP4}.lfi
+                FILEOUT=$FILEINS
               else
                 if [ "$IO_SERVER" = yes ] ; then
-                  FILEIN=$WRK/forecast/io_serv.000001.d/ICMSH${CNMEXP}+$FC_STEP4
-                  FILEOUT=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4
+                  FILEINS="$WRK/forecast/ICMSH${CNMEXP}+$FC_STEP4.sfx"
+                  [ "$NPROC_IO" == "" ] && echo "You must set NPROC_IO" && exit
+                  IO_PROC=1
+                  while [ "$IO_PROC" -le "$NPROC_IO" ]; do
+                    NIO_PROC=`perl -e "printf('%6.6i',$IO_PROC)"`
+                    FILEINS="$FILEINS $WRK/forecast/io_serv.${NIO_PROC}.d/ICMSH${CNMEXP}+$FC_STEP4"
+                    IO_PROC=$(( IO_PROC + 1 ))
+                  done
+                  FILEOUT=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4.sfx
                 else
-                  FILEIN=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4.sfx
-                  FILEOUT=$FILEIN
+                  FILEINS=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4.sfx
+                  FILEOUT=$FILEINS
                 fi
               fi
             ;;
             "fp")
               if [ "$IO_SERVER" = yes ] ; then
-               FILEIN=$WRK/forecast/io_serv.000001.d/PF${CNMEXP}${DOMAIN}+${FC_STEP4}
-               FILEOUT=$ARCHIVE/PF${CNMEXP}${DOMAIN}+${FC_STEP4}
+                FILEINS=""
+                [ "$NPROC_IO" == "" ] && echo "You must set NPROC_IO" && exit
+                IO_PROC=1
+                while [ "$IO_PROC" -le "$NPROC_IO" ]; do
+                  NIO_PROC=`perl -e "printf('%6.6i',$IO_PROC)"`
+                  FILEINS="$FILEINS $WRK/forecast/io_serv.${NIO_PROC}.d/PF${CNMEXP}${DOMAIN}+${FC_STEP4}"
+                  IO_PROC=$(( IO_PROC + 1 ))
+                done
+                FILEOUT=$ARCHIVE/PF${CNMEXP}${DOMAIN}+${FC_STEP4}
               else
-               FILEIN=$ARCHIVE/PF${CNMEXP}${DOMAIN}+${FC_STEP4}
-               FILEOUT=$FILEIN
+                FILEINS=$ARCHIVE/PF${CNMEXP}${DOMAIN}+${FC_STEP4}
+                FILEOUT=$FILEINS
               fi
             ;;
             *)
@@ -187,36 +208,38 @@ while [ "$FC_STEP" -le "$listenhour" ] ; do
           fi
           if [ $do_cmd -eq 1 ]; then
 
-            echo "Checking file: $FILEIN"
-            wait_t=0
-            while [ ! -s $FILEIN ] ; do
-              sleep 5
-              wait_t=$(( $wait_t + 1 ))
-              [ $wait_t -gt $maxwait ] && { echo "No file found on disk, exit" ; exit 1 ; }
-            done
-            echo "File for $FILEIN $hourtext $FC_STEP found at `date`"
+            for FILEIN in $FILEINS; do
+              echo "Checking file: $FILEIN"
+              wait_t=0
+              while [ ! -s $FILEIN ] ; do
+                sleep 5
+                wait_t=$(( $wait_t + 1 ))
+                [ $wait_t -gt $maxwait ] && { echo "No file found on disk, exit" ; exit 1 ; }
+              done
+              echo "File for $FILEIN $hourtext $FC_STEP found at `date`"
 
-            MD5SUM2=$( md5sum $FILEIN | cut -d" " -f1 )
-            MD5SUM1=0
-
-            #
-            # Wait until the file status has settled
-            #
-
-            wait_t=0
-            while [ ! $MD5SUM1 == $MD5SUM2 ] ; do 
-              MD5SUM1=$MD5SUM2
-              sleep 5
-              wait_t=$(( $wait_t + 1 ))
-              [ $wait_t -gt $maxwait ] && { echo "No file found on disk, exit" ; exit 1 ; }
               MD5SUM2=$( md5sum $FILEIN | cut -d" " -f1 )
+              MD5SUM1=0
+
+              #
+              # Wait until the file status has settled
+              #
+
+              wait_t=0
+              while [ ! $MD5SUM1 == $MD5SUM2 ] ; do 
+                MD5SUM1=$MD5SUM2
+                sleep 5
+                wait_t=$(( $wait_t + 1 ))
+                [ $wait_t -gt $maxwait ] && { echo "No file found on disk, exit" ; exit 1 ; }
+                MD5SUM2=$( md5sum $FILEIN | cut -d" " -f1 )
+              done
+              echo "md5sum for $FILEIN has stabilized at `date`"
             done
-            echo "md5sum for $FILEIN has stabilized at `date`"
 
             # Create a full FA File
             if [ "$IO_SERVER" = yes ] ; then
-             if [ $TYPE = his -o $TYPE = fp ] ; then
-               FAcat $FILEIN $FILEOUT || exit 1 
+             if [ $TYPE = his -o $TYPE = fp -o $TYPE = sfx ] ; then
+               FAcat $FILEINS $FILEOUT || exit 1 
              fi
             fi
 

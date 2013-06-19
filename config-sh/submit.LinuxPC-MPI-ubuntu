@@ -12,8 +12,14 @@ sub get_job
    $TARGETNODE  = $SMSHOST;
    $host        = 0;
 
-   $nprocx=1;
-   $nprocy=8;
+   $nprocx=2;
+   $nprocy=3;
+   if ( $ENV{IO_SERVER} eq "yes" ){
+     $nproc_io=2;
+   }else{
+     $nproc_io=0;
+   }
+
    $nproc_io=0;
    $nproc=$nprocx*$nprocy;
    $nproc_fc=$nproc+$nproc_io;
@@ -64,6 +70,7 @@ sub get_job
    
    $job_list{'Forecast'}{'ZMPPEXEC'}  = 'export MPPEXEC="mpirun -np '.$nproc_fc.'"',
    $job_list{'Forecast'}{'ZNPROC_IO'} = 'export NPROC_IO='.$nproc_io;
+   $job_list{'Listen'}{'ZNPROC_IO'}   = 'export NPROC_IO='.$nproc_io;
 
    return &return_job($job) or return "# This is a background job";
 };

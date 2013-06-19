@@ -26,7 +26,11 @@ $mem_node="29GB";
 ####################
 $nprocx=4;
 $nprocy=4;
-$nproc_io=0;
+if ( $ENV{IO_SERVER} eq "yes" ){
+  $nproc_io=2;
+}else{
+  $nproc_io=0;
+}
 ####################
 $nproc = $nprocx * $nprocy ;
 $nproc_fc=$nproc+$nproc_io;
@@ -85,7 +89,7 @@ $scrnodes = int( ($scrnproc-1) / $scrtasks) + 1;
   'OUTPFILE'  => $submit_type." -o $ENV{HOME}/work/atmos/harmonie/tmp/".$job,
   'OUTPUT'    => $submit_type.' -j oe',
   'NAME'      => $submit_type.' -N '.$job_name,
-  'ACCOUNT'   => $submit_type.' -A mip000s',
+  'ACCOUNT'   => $submit_type.' -A mifa01nm',
   'VARS'      => $submit_type.' -V',
   'MAIL'      => $submit_type.' -m n',
   'ZAAALOG'   => 'umask 022; exec 1>'.$jobout.';exec 2>&1',
@@ -147,6 +151,7 @@ $job_list{'Listen4Makegrib_fp'}{'ZDR_HOOK'} = 'export DR_HOOK=0';
 
 $job_list{'Forecast'}{'ZMPPEXEC'}  = 'export MPPEXEC="mpirun -np '.$nproc_fc.'"',
 $job_list{'Forecast'}{'ZNPROC_IO'} = 'export NPROC_IO='.$nproc_io;
+$job_list{'Listen'}{'ZNPROC_IO'}   = 'export NPROC_IO='.$nproc_io;
 
 # CANARI
 $job_list{'Canari'}{'WALLTIME'} = $submit_type.' -l walltime=00:30:00';
