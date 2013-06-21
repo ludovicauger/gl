@@ -187,6 +187,7 @@ sub Wprocess {
       return if ( Wfork() );
       $conn->send_file_response($get);
       die("\n") if ($wchild);
+      return;
    } else {
       return if ( Wfork() );
       if ($DEBUG > 1) {
@@ -196,6 +197,7 @@ sub Wprocess {
 	 print WEBLOG "   error for uri='$uri'\n";
 	 $conn->send_error( RC_FORBIDDEN );
 	 die("\n") if ($wchild);
+	 return;
       }
    }
    print WEBLOG $resp->as_string . "++++++++++\n" if ($DEBUG>5);
@@ -456,8 +458,8 @@ sub WinitTree {
 <link rel="stylesheet" type="text/css" href="http://yui.yahooapis.com/2.6.0/build/assets/skins/sam/skin.css"> 
 <!-- Combo-handled YUI JS files: --> 
 <script type="text/javascript" src="http://yui.yahooapis.com/combo?2.6.0/build/yahoo-dom-event/yahoo-dom-event.js&2.6.0/build/container/container-min.js&2.6.0/build/menu/menu-min.js&2.6.0/build/treeview/treeview-min.js"></script>
-<link rel="stylesheet" type="text/css" href="lib/scripts/WebClient.css">
-<script type="text/javascript" src="lib/scripts/WebClient.js"></script>
+<link rel="stylesheet" type="text/css" href="lib/msms/WebClient.css">
+<script type="text/javascript" src="lib/msms/WebClient.js"></script>
 </head>
 <body class="yui-skin-sam">
 <div id="menubarContainer"></div><p>
