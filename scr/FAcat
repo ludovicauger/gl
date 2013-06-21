@@ -9,14 +9,14 @@ if [ $# -lt 2 ]; then
 fi
 
 # Output file
-FILEOUT=\$$#
+FILEOUT=\${$#}
 FILEOUT=`eval echo $FILEOUT`
 
 # Get the input files
 I=1
 FILESIN=""
 while [ $I -lt $# ] ; do
-  FILEIN=\$$I
+  FILEIN=\${$I}
   FILEIN=`eval echo $FILEIN`
   FILESIN="$FILESIN $FILEIN"
   I=$(( $I + 1 ))
