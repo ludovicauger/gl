@@ -44,8 +44,17 @@
 
 SET  $NMXUPD = 3; // Maximum number of updates supported with this layout (min = 1 & max = 10)
 
+#ifdef ODB_NMXENKF
+SET  $NMXENKF  = ODB_NMXENKF; // Maximum number of ensembles
+#else
 SET  $NMXENKF  = 120; // Maximum number of ensembles
+#endif
+
+#ifdef ODB_NMXENDA
+SET  $NMXENDA  = ODB_NMXENDA; // Maximum number of ensembles
+#else
 SET  $NMXENDA  = 100; // Maximum number of ensembles
+#endif
 
 SET  $NMXFCDIAG  = 20; // Maximum number of forecast diagnostics
 

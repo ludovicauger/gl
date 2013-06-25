@@ -28,8 +28,8 @@ CREATE VIEW global_enkf_115 AS
     obsvalue,
     jacobian_peak,
     jacobian_hpeak,
-    hprior@enkf[1:115],
-   FROM hdr,body,errstat,modsurf,ensemble, enkf[1:115]
+    hprior@enkf[1:min($NMXENKF,115)],
+   FROM hdr,body,errstat,modsurf,ensemble, enkf[1:min($NMXENKF,115)]
    WHERE datum_status.passive = 0
 ;
 
