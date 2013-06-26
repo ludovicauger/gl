@@ -183,7 +183,7 @@
  },
  NAM_DIAG_SURFn=>{
    LSURF_BUDGET      => '.TRUE.,',
-   N2M      =>'1,',
+   N2M      =>'2,',
  },
  NAM_DIAG_SURF_ATMn=>{
    LT2MMW            => '.FALSE.,',
