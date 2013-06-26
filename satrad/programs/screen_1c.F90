@@ -600,7 +600,8 @@ USE MOD_ANTENNA_CORRECT, ONLY: antcor_version
 
 ! Apply AMSU-A antenna correction (AQUA, METOP)
 
-             IF((ISAT.EQ.784 .OR. ISAT.EQ.4) .AND. .NOT. LHAS_ANTCOR ) THEN
+             IF((ISAT.EQ.784 .OR. ISAT.EQ.4) .AND. .NOT. LHAS_ANTCOR &
+                    &  .AND. NINT( VALUES(IX) ) /= NVIND) THEN
                CALL ANTENNA_CORRECT(ISAT,ISSI,I,IFOV,VALUES(IX),IERR)
                IF (IERR .NE. 0) THEN
                  PRINT *, 'failed to apply amsu-a antenna pattern correction', ISSI,I,VALUES(IX)

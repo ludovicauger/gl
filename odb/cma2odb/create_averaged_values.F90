@@ -313,9 +313,12 @@ contains
                                  newchannel_qc = IOR(newchannel_qc, y(js + jss, jp + jpp)%channel_qc)
                                else ! only two methods for now
                                  ! always take the center value
-                                 newvalue = newvalue + y(js + m%center_y-1 , jp + m%center_x-1)%obsvalue
-                                 newvalue2 = newvalue2 + y(js + m%center_y-1, jp + m%center_x-1)%obsvalue**2
-                                 newchannel_qc = IOR(newchannel_qc, y(js + m%center_y-1, jp + m%center_x-1)%channel_qc)
+                                 if(js + m%center_y-1 < ktime .and. jp + m%center_x-1 < kscanpos)then
+
+                                   newvalue = newvalue + y(js + m%center_y-1 , jp + m%center_x-1)%obsvalue
+                                   newvalue2 = newvalue2 + y(js + m%center_y-1, jp + m%center_x-1)%obsvalue**2
+                                   newchannel_qc = IOR(newchannel_qc, y(js + m%center_y-1, jp + m%center_x-1)%channel_qc)
+                                 endif
                                endif
                                newlats(nb_elem + 1) = y(js + jss, jp + jpp)%lat
                                newlons(nb_elem + 1) = y(js + jss, jp + jpp)%lon

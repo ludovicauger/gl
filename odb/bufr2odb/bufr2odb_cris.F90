@@ -149,6 +149,7 @@ INTEGER(KIND=JPIM)                                :: i_005001, i_006001, i_00500
 INTEGER(KIND=JPIM)                                :: i_007001, i_005041, i_005043, i_005045, i_005021
 INTEGER(KIND=JPIM)                                :: i_007025, i_005022, i_002019
 INTEGER(KIND=JPIM)                                :: i_007024
+INTEGER(KIND=JPIM)                                :: i_007002
 INTEGER(KIND=JPIM)                                :: i_005042   ! CHANNEL NUMBER
 INTEGER(KIND=JPIM)                                :: i_014044   ! SCALED CRIS RADIANCE
 INTEGER(KIND=JPIM)                                :: i_025140   ! START CHANNEL
@@ -588,6 +589,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     i_005002=0
     i_006002=0
     i_007001=0
+    i_007002=0
     i_007024=0
     i_005021=0
     i_007025=0
@@ -665,6 +667,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 !       verical coordinates
 
       if(kboxr(ix) == 007001) i_007001=ix         ! Station height
+      if(kboxr(ix) == 007002) i_007002=ix         ! Station height
 
 
     ENDDO
@@ -764,7 +767,14 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     Lwrong_report=.true.
   ENDIF
 
-  hdr(iobs,i_stalt) = vals(i_007001)    ! station height
+!write(0,*)'DEBUG',i_007001,lbound(vals),ubound(vals),iobs,i_stalt,size(hdr,dim=1),size(hdr,dim=2)
+  if(i_007001 /= 0)then
+    hdr(iobs,i_stalt) = vals(i_007001)    ! station height
+  elseif(i_007002 /=0) then
+    hdr(iobs,i_stalt) = vals(i_007002)
+  else
+    hdr(iobs,i_stalt) = nvind
+  endif
   hdr(iobs,i_numlev)  = number_of_levels! Number of distinct pressure levels
   hdr(iobs,i_seqno )  = sequence_number ! sequence number
   if(ksec3(3) > 1 ) then

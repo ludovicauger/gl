@@ -1604,7 +1604,6 @@ SUBROUTINE delayed_init()
 !   variables that were NOT initially set
 !
 implicit none
-INTEGER(KIND=JPIM), parameter :: black_nviews(10)  = (/7,7,7,7,7,7,7,7,7,7/)
 INTEGER(KIND=JPIM), parameter :: screen_nviews(3) = (/2,2,2/)
 INTEGER(KIND=JPIM), parameter :: decis_nviews(4) = (/3,3,2,2/)
 INTEGER(KIND=JPIM), parameter :: redun_nviews(7) = (/2,2,2,2,2,2,2/)
@@ -1826,10 +1825,10 @@ else if (cdretr == 'BLACK') then
 !== Retrievals for "BLACK" (only ECMA related [screening])
 
   if (LSCREEN .and. LLECMA) then
-    do j=1,size(black_nviews)
+    do j=1,10
       write (strj,'(I4)') j
       if (j == 5) cycle ! we don't have rtovs anymore
-      CALL next_context('BLACK', version=j, nviews=black_nviews(j))
+      CALL next_context('BLACK', version=j, nviews=2)
       do it=1,inumt_actual
         ctx(idctx,it)%needs_poolmask = .TRUE.
 
@@ -1840,13 +1839,6 @@ else if (cdretr == 'BLACK') then
         write(ctx(idctx,it)%view(2)%name,'(a,a)') 'black_robody_',adjustl(strj)
         ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
 
-        ctx(idctx,it)%view(3)%name = 'black_atovs'
-        ctx(idctx,it)%view(4)%name = 'black_satob'
-        ctx(idctx,it)%view(5)%name = 'black_scatt'
-        ctx(idctx,it)%view(6)%name = 'black_allsky'
-        ctx(idctx,it)%view(7)%name = 'black_gpsro'
-        ctx(idctx,it)%view(3:7)%ncase = JPCASE_SATHDR
-        ctx(idctx,it)%view(3:7)%putdb = .FALSE.
       enddo !do it=1,inumt_actual
     enddo
   endif

@@ -42,7 +42,7 @@ INTEGER(KIND=JPIM), intent(in),OPTIONAL :: ksonde_type
 
 logical :: LLexecv(JPMAXSIMVIEWS)
 logical :: LLobsort, LLobsdist, LLtarget_is_ECMA, LLskipthis
-logical :: LLobs_boxes, LLmkglobstab, LLblack,LLsetup_tovscv
+logical :: LLobs_boxes, LLmkglobstab, LLsetup_tovscv
 logical :: LLhop, LLhoptl, LLhopad, LLhretr, LLhopxx, LLSUFGER
 logical :: LLRAD1C, LLSATEM, LLSATOB, LLRESAT, LLLRAD, LLSSMI, LLRADAR, LLGPSRO, LLSMOS, &
         &  LLGBRAD, LLTEMP, LLALLSKY, LLRAINGG
@@ -269,13 +269,11 @@ if (LLhopxx) then
   LLobs_boxes    = .FALSE.
   LLmkglobstab   = .FALSE.
   LLsetup_tovscv = .FALSE.
-  LLblack        = .FALSE.
 else
   LLobs_boxes    = (lenretr ==  9 .AND. cdretr == 'OBS_BOXES')
   LLmkglobstab   = (lenretr == 10 .AND. cdretr == 'MKGLOBSTAB')
   LLsetup_tovscv = (lenretr == 12 .AND. cdretr == 'SETUP_TOVSCV')
   LLhretr        = (LSCREEN .AND. lenretr ==  5 .AND. cdretr == 'HRETR')
-  LLblack        = (LSCREEN .AND. lenretr ==  5 .AND. cdretr == 'BLACK')
 endif
 
 LLSATOB = (iobstype == NSATOB)
@@ -319,8 +317,6 @@ if (LLhopxx) then
   CALL preproc_hopxx()
 ELSEIF (LLhretr) then
   CALL preproc_hretr()
-ELSEIF (LLblack) then
-  CALL preproc_black()
 endif
 
 !*AFwrite(0,*) 'getdb cdretr = ', cdretr, 'LLskipthis = ', LLskipthis, ' idctx = ', idctx
@@ -371,9 +367,6 @@ if (.not. LLskipthis) then
     ELSEIF (LLsetup_tovscv) then
 !-- setup_tovscv only : Create MLNKH2B manually (a bit too much for ctxgetdb() !!)
       CALL postproc_setup_tovscv(kret)
-    ELSEIF (LLblack) then
-!-- BLACK only (a possible check for SATHDR & ROBHDR rows)
-      CALL postproc_black()
     endif
   endif
 endif
@@ -512,26 +505,6 @@ IF (LHOOK) CALL DR_HOOK('GETDB:PREPROC_HRETR',1,ZHOOK_HANDLE)
 END SUBROUTINE preproc_hretr
 
 
-SUBROUTINE preproc_black()
-implicit none
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('GETDB:PREPROC_BLACK',0,ZHOOK_HANDLE)
-LLexecv(3:) = .FALSE. ! Deactivate views 3..4, 5., 6 except for ...
-if (LLRAD1C) then
-  LLexecv(3) = .TRUE.  ! ... 'black_atovs...'
-else if (LLSATOB) then
-  LLexecv(4) = .TRUE.  ! ... 'black_satob...'
-else if (LLSCATT) then
-  LLexecv(5) = .TRUE.  ! ... 'black_scatt...'
-else if (LLSSMI) then
-  LLexecv(6) = .TRUE.  ! ... 'black_allsky...' 
-else if (iobstype == NLIMB) then
-  LLexecv(7) = .TRUE.  ! ... 'black_gpsro...' 
-endif
-IF (LHOOK) CALL DR_HOOK('GETDB:PREPROC_BLACK',1,ZHOOK_HANDLE)
-END SUBROUTINE preproc_black
-
-
 SUBROUTINE postproc_hopxx()
 implicit none
 logical :: LLabort,LLabort_resat
@@ -566,16 +539,6 @@ if (LLabort) WRITE(NULERR,*) NROWS_ROBHDR, NROWS_SATHDR, NROWS_ROBODY, NROWS_SAT
 if (LLabort) CALL abortdb('GETDB(HRETR)','ROBHDR & SATHDR or ROBODY & SATBODY lengths disagree', kversion)
 IF (LHOOK) CALL DR_HOOK('GETDB:POSTPROC_HRETR',1,ZHOOK_HANDLE)
 END SUBROUTINE postproc_hretr
-
-SUBROUTINE postproc_black()
-implicit none
-logical :: LLabort
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('GETDB:POSTPROC_BLACK',0,ZHOOK_HANDLE)
-LLabort = (ANY(LLexecv(3:)) .and. NROWS_ROBHDR /= NROWS_SATHDR)
-if (LLabort) CALL abortdb('GETDB(BLACK)','ROBHDR & SATHDR lengths disagree', kversion)
-IF (LHOOK) CALL DR_HOOK('GETDB:POSTPROC_BLACK',1,ZHOOK_HANDLE)
-END SUBROUTINE postproc_black
 
 
 SUBROUTINE postproc_obsdist()

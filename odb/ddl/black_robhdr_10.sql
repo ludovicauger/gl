@@ -28,11 +28,14 @@ CREATE VIEW black_robhdr_10 AS
          statid,                       // r/o
          reportype,                    // r/o
          source,                       // r/o
+         sensor,                       // r/o
   FROM   timeslot_index, index, hdr, modsurf
   WHERE  (
            obstype IN ($ralt, $lidar, $isac)
            OR
            ( obstype = $gbrad AND codetype = $radrr )
+           OR
+           ( obstype = $satem AND codetype = $tcwc )
            OR
            ( reportype >= $synop_rg6h AND reportype <= $synop_rg24h )
      )

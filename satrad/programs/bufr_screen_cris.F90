@@ -43,7 +43,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
                             JSEC4=     2, &
 			    JSUBS=   400, &
 			    JCVAL=   150, &
-			    JBUFL=  8192, &
+			    JBUFL=  5000000, &
                             JBPW =    32, &
 			    JTAB =  1000, &
 			    JCTAB=   120, &

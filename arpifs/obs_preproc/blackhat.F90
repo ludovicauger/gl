@@ -141,6 +141,7 @@ LL_USE_BLACK_VIEWS(8) = (IOBSTYPE == NLIMB)
 LL_USE_BLACK_VIEWS(9) = (IOBSTYPE == NRADAR)
 LL_USE_BLACK_VIEWS(10) = ((IOBSTYPE == NSATEM .AND. &
                        & (ICDTYP_TOVS == NSTMCD .OR. ICDTYP_TOVS == NSTOVS)) .OR. &
+                       & (IOBSTYPE == NSATEM .AND. ICDTYP_TOVS == NTCWC)  .OR.&
                        & IOBSTYPE == NRALT  .OR. &
                        & IOBSTYPE == NGBRAD .OR. &
                        & IOBSTYPE == NRAINGG .OR. &

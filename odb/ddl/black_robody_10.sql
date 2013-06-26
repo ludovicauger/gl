@@ -30,6 +30,8 @@ CREATE VIEW black_robody_10 AS
            OR
            ( obstype = $gbrad AND codetype = $radrr )
            OR
+           ( obstype = $satem AND codetype = $tcwc )
+           OR
            ( reportype >= $synop_rg6h AND reportype <= $synop_rg24h )
          )
     AND  (kset = $kset)
