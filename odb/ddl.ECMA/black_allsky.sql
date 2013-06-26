@@ -1,1 +1,0 @@
-../ddl/black_allsky.sql
