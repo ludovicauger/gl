@@ -182,8 +182,11 @@
    XRIMAX=>'0.2,',
  },
  NAM_DIAG_SURFn=>{
-   LSURF_BUDGET=>'.TRUE.,',
+   LSURF_BUDGET      => '.TRUE.,',
    N2M      =>'1,',
+ },
+ NAM_DIAG_SURF_ATMn=>{
+   LT2MMW            => '.FALSE.,',
  },
  NAM_SSOn=>{
    CROUGH   => "'".$ENV{CROUGH}."'",
@@ -265,7 +268,7 @@
    LAESNM              => 'LAESNM,',
    LECSST              => 'LECSST,',
    LAROME              => 'LAROME,',
-   LPRINT              => '.TRUE.,',
+   LPRINT              => '.FALSE.,',
  },
 );
 
