@@ -21,7 +21,7 @@ USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, &
                        & idx_aeolus_1b, idx_aeolus_2b, idx_aeolus_auxmet, naeolus_variable, &
                        & naeolus_spectrometer, naeolus_tripod_corr, &
                        & llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, NbMaxLevels, &
-                       & NbTempMaxLevels,TempSondOrTraj
+                       & NbTempMaxLevels,TempSondOrTraj,LMFBUFR
 USE BATOR_IMPR_MOD, ONLY : BATOR_IMPRINIT
 USE YOMCOCTP, ONLY     : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT, NPAOB, NSCATT, &
                        & NSCAT3SQ, NSCAT6SQ, NRADAR, NGTHRB, NSRSCD, NATSCD, NSHTCD, &
@@ -391,7 +391,11 @@ SUBROUTINE bator_initloc
     TS_SSMI(xx)%t_satsid  =  SATOBSSID(-9,.TRUE.) 
     TS_SSMI(xx)%t_surf    =  SATOBSSURF(.FALSE.,.TRUE.) 
     TS_HIRS(xx)%t_select  =  SATOBSSEL(1,1,-9,-9,.TRUE.,19,-9,.TRUE.) 
-    TS_IASI(xx)%t_select  =  SATOBSSEL(0,0,-9,-9,.TRUE.,314,-9,.TRUE.) 
+    IF(LMFBUFR) THEN
+       TS_IASI(xx)%t_select  =  SATOBSSEL(0,0,-9,-9,.TRUE.,314,-9,.TRUE.) 
+    ELSE
+       TS_IASI(xx)%t_select  =  SATOBSSEL(0,0,-9,-9,.TRUE.,366,-9,.TRUE.)
+    ENDIF
     TS_AIRS(xx)%t_select  =  SATOBSSEL(2,1,-9,-9,.FALSE.,324,-9,.TRUE.) 
     TS_GEOWIND(xx)%t_select = SATOBSWIND('TBD',0,.FALSE.,-9,-9,.TRUE.)
   ENDDO
@@ -417,6 +421,9 @@ SUBROUTINE bator_initloc
   TS_AMSUA(4)%t_select%TabFov(1:15) = (/ 1,3,5,7,9,11,13,15,17,19,21,23,25,27,29 /)
   TS_AMSUA(4)%t_select%TabFovInterlace(1:15) = (/ 2,4,6,8,10,12,14,16,18,20,22,24,26,28,30 /)
   TS_AMSUA(4)%t_satsid%ModSid = -1
+  TS_AMSUA(3)%t_select%TabFov(1:15) = (/ 1,3,5,7,9,11,13,15,17,19,21,23,25,27,29 /)
+  TS_AMSUA(3)%t_select%TabFovInterlace(1:15) = (/ 2,4,6,8,10,12,14,16,18,20,22,24,26,28,30 /)
+  TS_AMSUA(3)%t_satsid%ModSid = -1
 !  TS_AMSUA(784)%t_select%ChannelsList(:) = -1
   TS_AMSUA(784)%t_select%TabFov(1:15) = (/ 1,3,5,7,9,11,13,15,17,19,21,23,25,27,29 /)
   TS_AMSUA(784)%t_select%TabFovInterlace(1:15) = (/ 2,4,6,8,10,12,14,16,18,20,22,24,26,28,30 /)
@@ -439,6 +446,9 @@ SUBROUTINE bator_initloc
   TS_AMSUB(4)%t_select%TabFov(1:15) = (/ 2,8,14,20,26,32,38,44,50,56,62,68,74,80,86 /)
   TS_AMSUB(4)%t_select%TabFovInterlace(1:15) = (/ 5,11,17,23,29,35,41,47,53,59,65,71,77,83,89 /)
   TS_AMSUB(4)%t_satsens%ModSensor = 15
+  TS_AMSUB(3)%t_select%TabFov(1:15) = (/ 2,8,14,20,26,32,38,44,50,56,62,68,74,80,86 /)
+  TS_AMSUB(3)%t_select%TabFovInterlace(1:15) = (/ 5,11,17,23,29,35,41,47,53,59,65,71,77,83,89 /)
+  TS_AMSUB(3)%t_satsens%ModSensor = 15
 !  TS_AMSUB(223)%t_select%ChannelsList(:) = -1
   TS_AMSUB(223)%t_select%TabFov(1:15) = (/ 2,8,14,20,26,32,38,44,50,56,62,68,74,80,86 /)
   TS_AMSUB(223)%t_select%TabFovInterlace(1:15) = (/ 5,11,17,23,29,35,41,47,53,59,65,71,77,83,89 /)
@@ -488,6 +498,9 @@ SUBROUTINE bator_initloc
   TS_IASI(4)%t_select%ChannelsList(:) = -1
   TS_IASI(4)%t_select%TabFov(1:15) = (/ 1,9,17,25,33,41,49,57,65,73,81,89,97,105,113 /)
   TS_IASI(4)%t_select%TabFovInterlace(1:15) = (/ 5,13,21,29,37,45,53,61,69,77,85,93,101,109,117 /)
+  TS_IASI(3)%t_select%ChannelsList(:) = -1
+  TS_IASI(3)%t_select%TabFov(1:15) = (/ 1,9,17,25,33,41,49,57,65,73,81,89,97,105,113 /)
+  TS_IASI(3)%t_select%TabFovInterlace(1:15) = (/ 5,13,21,29,37,45,53,61,69,77,85,93,101,109,117 /)
 
 ! ----->> actual (36t1) default values for AIRS selection structure
   TS_AIRS(784)%t_select%ChannelsList(:) = -1

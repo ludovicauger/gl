@@ -348,20 +348,24 @@ export NBZONVAR_EW
 #---------------------------------------------------
 # LIST OBSERVATIONS TO USE (0: NO; 1: YES)
 #---------------------------------------------------
-export SYNOP_OBS=1	# All synop
-export AIRCRAFT_OBS=1	# AMDAR, AIREP, ACARS
-export BUOY_OBS=1	# Buoy
-export AMV_OBS=0	# Satob geowind
-export TEMP_OBS=1	# TEMP, TEMPSHIP
-export PILOT_OBS=1	# Pilot, Europrofiler
-export AMSUA_OBS=0	# AMSU-A
-export AMSUB_OBS=0	# AMSU-B, MHS
-export IASI_OBS=0	# IASI
-export IASI_RT_COEF=genln2     # genln2|kcarta
-export PAOB_OBS=0	# PAOB not defined everywhere
-export SCATT_OBS=0	# Scatterometer data not defined everywhere
-export LIMB_OBS=0       # LIMB observations, GPS Radio Occultations
-export RADAR_OBS=0	# Radar 
+export SYNOP_OBS=1             # All synop
+export AIRCRAFT_OBS=1          # AMDAR, AIREP, ACARS
+export BUOY_OBS=1              # Buoy
+export AMV_OBS=0               # Satob geowind
+export TEMP_OBS=1              # TEMP, TEMPSHIP
+export PILOT_OBS=1             # Pilot, Europrofiler
+export AMSUA_OBS=0             # AMSU-A
+export AMSUB_OBS=0             # AMSU-B, MHS
+export ATOVS_SOURCE=mars       # local: EUMETCast; 
+                               # mars: data from MARS
+                               # hirlam: hirlam radiance template 
+export IASI_OBS=0              # IASI  
+export IASI_SOURCE=mars        # local: EUMETCast; mars: data from MARS
+export IASI_RT_COEF=lblrtm     # genln2|kcarta|lblrtm
+export PAOB_OBS=0              # PAOB not defined everywhere
+export SCATT_OBS=0             # Scatterometer data not defined everywhere
+export LIMB_OBS=0              # LIMB observations, GPS Radio Occultations
+export RADAR_OBS=0             # Radar 
 
 
 #-- choice of ODB bases

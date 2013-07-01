@@ -175,6 +175,70 @@ cat ./NAM_lamflag
 #--- Bator Namelist
 cat << EOF > ./NAMELIST
  &NADIRS
+   LMFBUFR=.FALSE.,
+   TS_AMSUA(206)%t_select%ChannelsList(:) = -1,
+   TS_AMSUA(206)%t_select%TabFov(:) = -1,
+   TS_AMSUA(206)%t_select%TabFovInterlace(:) = -1,
+   TS_AMSUA(207)%t_select%TabFov(:) =  -1,
+   TS_AMSUA(207)%t_select%ChannelsList(:) = -1,
+   TS_AMSUA(207)%t_select%TabFovInterlace(:) = -1,
+   TS_AMSUA(209)%t_select%ChannelsList(:) = -1,
+   TS_AMSUA(209)%t_select%TabFov(:) = -1,
+   TS_AMSUA(209)%t_select%TabFovInterlace(:) = -1,
+   TS_AMSUA(223)%t_select%ChannelsList(:) = -1,
+   TS_AMSUA(223)%t_select%TabFov(:) = -1,
+   TS_AMSUA(223)%t_select%TabFovInterlace(:) = -1,
+   TS_AMSUA(4)%t_select%ChannelsList(:) = -1,
+   TS_AMSUA(4)%t_select%TabFov(:) = -1,
+   TS_AMSUA(4)%t_select%TabFovInterlace(:) = -1,
+   TS_AMSUA(3)%t_select%ChannelsList(:) = -1,
+   TS_AMSUA(3)%t_select%TabFov(:) = -1,
+   TS_AMSUA(3)%t_select%TabFovInterlace(:) = -1,
+   TS_AMSUA(3)%t_select%SclJump = 0,
+   TS_AMSUA(784)%t_select%TabFov(:) = -1,
+   TS_AMSUA(784)%t_select%TabFovInterlace(:) = -1,
+   TS_AMSUB(206)%t_select%TabFov(:) = -1,
+   TS_AMSUB(206)%t_select%TabFovInterlace(:) = -1,
+   TS_AMSUB(206)%t_select%SclJump = 0,
+   TS_AMSUB(206)%t_select%ChannelsList(:) = -1,
+   TS_AMSUB(206)%t_satsens%ModSensor = -1,
+   TS_AMSUB(207)%t_select%TabFov(:) = -1,
+   TS_AMSUB(207)%t_select%TabFovInterlace(:) = -1,
+   TS_AMSUB(207)%t_select%SclJump = 0,
+   TS_AMSUB(207)%t_select%ChannelsList(:) = -1,
+   TS_AMSUB(208)%t_select%TabFov(:) = -1,
+   TS_AMSUB(208)%t_select%TabFovInterlace(:) = -1,
+   TS_AMSUB(208)%t_select%SclJump = 0,
+   TS_AMSUB(208)%t_select%ChannelsList(:) = -1,
+   TS_AMSUB(209)%t_select%TabFov(:) = -1,
+   TS_AMSUB(209)%t_select%TabFovInterlace(:) = -1,
+   TS_AMSUB(209)%t_select%SclJump = 0,
+   TS_AMSUB(209)%t_satsens%ModSensor = 4,
+   TS_AMSUB(209)%t_select%ChannelsList(:) = -1,
+   TS_AMSUB(4)%t_select%TabFov(:) = -1,
+   TS_AMSUB(4)%t_select%TabFovInterlace(:) = -1,
+   TS_AMSUB(4)%t_select%SclJump = 0,
+   TS_AMSUB(4)%t_select%ChannelsList(:) = -1,
+   TS_AMSUB(3)%t_select%TabFov(:) = -1,
+   TS_AMSUB(3)%t_select%TabFovInterlace(:) = -1,
+   TS_AMSUB(3)%t_select%SclJump = 0,
+   TS_AMSUB(3)%t_select%ChannelsList(:) = -1,
+   TS_AMSUB(3)%t_satsens%ModSensor = 15,
+   TS_AMSUB(223)%t_select%TabFov(:) = -1,
+   TS_AMSUB(223)%t_select%TabFovInterlace(:) = -1,
+   TS_AMSUB(223)%t_select%SclJump = 0,
+   TS_AMSUB(223)%t_select%ChannelsList(:) = -1,
+   TS_IASI(4)%t_select%TabFov = 1,3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47,49,51,53,55,57,59,61,63,65,67,69,71,73,75,77,79,81,83,85,87,89,91,93,95,97,99,101,103,105,107,109,111,113,115,117,119,
+   TS_IASI(4)%t_select%TabFovInterlace(:) = -1,
+   TS_IASI(4)%t_select%SclJump = 0,
+   TS_IASI(4)%t_select%FovInterlace=.TRUE.,
+   TS_IASI(4)%t_select%ChannelsList(:) = -1,
+   TS_IASI(3)%t_select%TabFov = 1,3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47,49,51,53,55,
+57,59,61,63,65,67,69,71,73,75,77,79,81,83,85,87,89,91,93,95,97,99,101,103,105,107,109,111,113,115,117,119,
+   TS_IASI(3)%t_select%TabFovInterlace(:) = -1,
+   TS_IASI(3)%t_select%SclJump = 0,
+   TS_IASI(3)%t_select%FovInterlace=.TRUE.,
+   TS_IASI(3)%t_select%ChannelsList(:) = -1,
  /
  &NAMSCEN
  /
@@ -283,22 +347,25 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
         if [ $AMSUA_OBS -eq 1 ]; then
           echo "amsua    BUFR     amsua            ${YMD} ${HH}">>refdata
           ln -sf $WRK/oulan/amsua ./BUFR.amsua
-          cp ${HM_LIB}/nam/param_bator.cfg.amsua ./param.cfg
+          # ln -sf /scratch/ms/no/sbt/ATOVS/SAVE/AMSUA_${YMD}${HH} ./BUFR.amsua
+          cp ${HM_LIB}/nam/param_bator.cfg.amsua.${ATOVS_SOURCE} ./param.cfg
         fi
       elif [ $base = "amsub" ] ; then
         # AMSU-B
         if [ $AMSUB_OBS -eq 1 ]; then
           echo "amsub    BUFR     amsub            ${YMD} ${HH}">>refdata
           ln -sf $WRK/oulan/amsub ./BUFR.amsub
-          cp ${HM_LIB}/nam/param_bator.cfg.amsub ./param.cfg
+          #ln -sf /scratch/ms/no/sbt/ATOVS/SAVE/AMSUB_${YMD}${HH} ./BUFR.amsub
+          cp ${HM_LIB}/nam/param_bator.cfg.amsub.${ATOVS_SOURCE} ./param.cfg
         fi
       # IASI
       elif [ $base = "iasi"  ] ; then
         if [ $IASI_OBS -eq 1 ]; then
           echo "iasi     BUFR     iasi             ${YMD} ${HH}">>refdata
-          ln -sf $WRK/oulan/iasi ./BUFR.iasi
+          #ln -sf $WRK/oulan/iasi ./BUFR.iasi
+          ln -sf /scratch/ms/no/sbt/ATOVS/SAVE/IASI_${YMD}${HH} ./BUFR.iasi
           cp ${HM_LIB}/const/sat_const/iasichannels ./iasichannels
-          cp ${HM_LIB}/nam/param_bator.cfg ./param.cfg
+          cp ${HM_LIB}/nam/param_bator.cfg.${IASI_SOURCE} ./param.cfg
         fi
       elif [ $base = "radarv"  ] ; then	
         if [ "$RADAR_OBS" -eq "1" ]; then

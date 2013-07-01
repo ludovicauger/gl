@@ -1014,6 +1014,7 @@ END SUBROUTINE hirs
 !**************************************************************************************************
 SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,iterr)
 
+  USE BATOR_MODULE, ONLY   : BATOUT, LMFBUFR
   INTEGER(KIND=jpim), INTENT(INOUT) :: kobs
   INTEGER(KIND=jpib), INTENT(INOUT) :: kw
   INTEGER(kind=jpim), INTENT(IN)    :: kel, kfic
@@ -1023,6 +1024,8 @@ SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim)                :: ifov,iscl
   INTEGER(KIND=jpim)                :: num_sat, sensor, inddate, iprodsec
   INTEGER(KIND=jpib)                :: kw0
+  INTEGER(KIND=jpim)                :: i_fov,i_scn,ibox,j_scn
+  REAL(KIND=jprb)                   :: rcount,angle
   REAL(KIND=jprb)                   :: vlat, vlon
   REAL(KIND=jprb)                   :: zhook_handle
 
@@ -1047,13 +1050,34 @@ SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,iterr)
         ifov = NINT(values(j*kel+tconfig%iindice(005043)))
         iscl = NINT(values(j*kel+tconfig%iindice(005041)))
       ELSE
-        iterr(4) = iterr(4) + 1
-        CYCLE
+        if (values(j*kel+25) /= RABSI) then
+          angle=values(j*kel+25)
+          ibox=0
+          i_fov=0
+       fov : DO rcount=58.,-58.,-4.
+          ibox=ibox+1
+          if ((angle<(rcount+2.)) .AND. (angle>(rcount-2.))) then
+            if (ksec1(3) /= 254 .or. nint(values(j*kel+7)) == 4 ) then
+              i_fov = ibox
+            else
+              i_fov = ibox + 1
+            endif
+          endif
+          ifov=i_fov
+          iscl=i_fov
+          if (i_fov /= 0) EXIT fov
+         ENDDO fov
+        else
+         iterr(4) = iterr(4) + 1
+         CYCLE
+        endif
       ENDIF
 
-! --- selection des observation en FOV et SCANLINE
-      IF (.NOT.(SelSclAndFov(iscl,ifov,ts_amsub(num_sat)%t_select))) THEN
-        CYCLE
+!  --- selection des observation en FOV et SCANLINE
+      IF (LMFBUFR) THEN
+        IF (.NOT.(SelSclAndFov(iscl,ifov,ts_amsub(num_sat)%t_select))) THEN
+          CYCLE
+        ENDIF
       ENDIF
 
 ! --- recuperation et test des Latitude et Longitude
@@ -1108,7 +1132,12 @@ SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,iterr)
       zent(kobs,NCILAT) = vlat
       zent(kobs,NCILON) = vlon
       zent(kobs,NCIRLN) = ktdlst(1)
-
+      !     The line above will cure the problem (airs for mhs) only for METOP-I
+!     MHS as well for other satellites in the EARS stream (noaa18, noaa19)
+      if ( ksec1(3) == 254 ) then
+        if ( ( sensor == 11 ) .and. ( num_sat /= 209 ) ) sensor=15
+        if ( ( sensor == 11 ) .and. ( num_sat == 209 ) ) sensor=4
+      endif
       zentsup(kobs,1)   = sensor
       zentsup(kobs,2)   = iscl
       zentsup(kobs,3)   = ifov
@@ -1159,6 +1188,7 @@ END SUBROUTINE amsub
 !**************************************************************************************************
 SUBROUTINE Amsua(kobs,kw,kel,kfic,tconfig,iterr)
 
+  USE BATOR_MODULE, ONLY   : BATOUT, LMFBUFR
   INTEGER(KIND=jpim), INTENT(INOUT) :: kobs
   INTEGER(KIND=jpib), INTENT(INOUT) :: kw
   INTEGER(KIND=jpim), INTENT(IN)    :: kel, kfic
@@ -1167,6 +1197,8 @@ SUBROUTINE Amsua(kobs,kw,kel,kfic,tconfig,iterr)
   INTEGER(KIND=jpim)                :: j, jc, iobs0
   INTEGER(KIND=jpim)                :: ifov,iscl,num_sat,sid_prov,inddate,iprodsec
   INTEGER(KIND=jpib)                :: kw0
+  INTEGER(KIND=jpim)                :: i_fov,i_scn,ibox,j_scn
+  REAL(KIND=jprb)                   :: rcount,angle
   REAL(KIND=jprb)                   :: vlat, vlon, diffzen
   REAL(KIND=jprb)                   :: zhook_handle
 
@@ -1201,13 +1233,37 @@ SUBROUTINE Amsua(kobs,kw,kel,kfic,tconfig,iterr)
         ifov = NINT(values(j*kel+tconfig%iindice(005043)))
         iscl = NINT(values(j*kel+tconfig%iindice(005041)))
       ELSE
-        iterr(4) = iterr(4) + 1
-        CYCLE
+        !/Fix amsu scanline from scan angle here
+        if (values((j)*kel+25) /= RABSI) then
+
+           angle=values((j)*kel+25)
+           ibox=0
+           i_fov=0
+        fov : DO rcount=58.,-58.,-4.
+                ibox=ibox+1
+             if ((angle<(rcount+2.)) .AND. (angle>(rcount-2.))) then
+                if (ksec1(3) /= 254 .or. nint(values((j)*kel+7)) == 4 ) then
+                   i_fov = ibox
+                else    
+                   i_fov = ibox + 1
+                endif   
+             endif
+             ifov=i_fov 
+             iscl=i_fov 
+
+             if (i_fov /= 0) EXIT fov
+             ENDDO fov
+        else
+             iterr(4) = iterr(4) + 1
+             CYCLE
+        endif
       ENDIF
 
 ! --- selection des observations en FOV et SCANLINE
-      IF (.NOT.(SelSclAndFov(iscl,ifov,ts_amsua(sid_prov)%t_select))) THEN
-        CYCLE
+      IF (LMFBUFR) THEN
+         IF (.NOT.(SelSclAndFov(iscl,ifov,ts_amsua(sid_prov)%t_select))) THEN
+           CYCLE
+         ENDIF
       ENDIF
 
 ! --- recuperation et test des Latitude et Longitude
@@ -1259,7 +1315,11 @@ SUBROUTINE Amsua(kobs,kw,kel,kfic,tconfig,iterr)
       zentsup(kobs,2)   = iscl
       zentsup(kobs,3)   = ifov
       zentsup(kobs,5)   = values(j*kel+tconfig%iindice(007001))   ! hauteur station
-      zentsup(kobs,6)   = values(j*kel+tconfig%iindice(007024))   ! sat. zenith angle
+      IF(LMFBUFR) THEN
+         zentsup(kobs,6)   = values(j*kel+tconfig%iindice(007024))   ! sat. zenith angle
+      ELSE
+         zentsup(kobs,6)   = ABS(values(j*kel+tconfig%iindice(007024)))   ! sat. zenith angl
+      ENDIF
       zentsup(kobs,7)   = values(j*kel+tconfig%iindice(005021))   ! azimuth
       zentsup(kobs,9)   = values(j*kel+tconfig%iindice(007025))   ! solar zenith angle
       zentsup(kobs,10)  = values(j*kel+tconfig%iindice(005022))   ! solar azimuth
@@ -3360,6 +3420,7 @@ END SUBROUTINE bator_lbufr_radar
 !**************************************************************************************************
 SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
 
+  USE BATOR_MODULE, ONLY   : BATOUT, LMFBUFR
   INTEGER(KIND=jpim), INTENT(INOUT) :: kobs
   INTEGER(KIND=jpib), INTENT(INOUT) :: kw
   INTEGER(kind=jpim), INTENT(IN)    :: kel, kfic
@@ -3379,6 +3440,10 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
 ! second plank constant K/cm^-1
   REAL(KIND=jprb), PARAMETER         :: plcon2 = 1.438833_JPRB
 !
+!========================================
+INTEGER(KIND=JPIM), PARAMETER :: MaxChans=8461
+!========================================
+!
   INTEGER(KIND=jpim) :: Itruc
   REAL(KIND=jprb)                    :: Wavenumber
   REAL(KIND=jprb)                    :: Planck_Coeffs_1(8461)
@@ -3387,16 +3452,46 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
 !
   REAL(KIND=jprb)                    ::Channel_Scale_Factor(3,10)
   REAL(KIND=jprb)                    ::ScaleFactor, Denominateur
+!========================================
+
+INTEGER(KIND=JPIM) :: I__channels(MaxChans)
+INTEGER(KIND=JPIM) :: I__number_of_channels, IChan, ich
+INTEGER(KIND=JPIM) :: ierr
+REAL(KIND=JPRB)    ::  Z_select_chan,Z__channels(MaxChans)
+
+NAMELIST /CHANNELS2LOAD/ I__number_of_channels, I__channels
+!========================================
 
   IF (lhook) CALL Dr_Hook('IASI',0,zhook_handle)
 
-  DO Itruc = 1,8461
+  DO Itruc = 1,MaxChans
     Wavenumber = 645. + 0.25*(Itruc-1)
     Planck_Coeffs_1(Itruc) = plcon1 * Wavenumber**3
     Planck_Coeffs_2(Itruc) = plcon2 * Wavenumber
   END DO
 
   iobs0 = kobs
+
+! DEFAULT VALUES
+  I__number_of_channels = MaxChans
+  DO IChan = 1, I__number_of_channels
+     I__channels(IChan) = IChan
+     Z__channels(IChan) = REAL(IChan)
+  END DO
+
+  open(unit=88,file='iasichannels',status='old')
+  read(88,NML=CHANNELS2LOAD,IOSTAT=ierr)
+  IF (ierr /= 0) THEN
+       WRITE(0,*)'Corrupt iasichans namelist file?'
+       call bexit(2)
+  ENDIF
+!!OV  write(BATOUT,*) 'Processing ',I__number_of_channels,' channels :'
+!!OV  write(BATOUT,*) I__channels(1:I__number_of_channels)
+!!OV  write(BATOUT,*) 'Processing ',I__number_of_channels,' channels and ',ksup(6),' subsets'
+!!OV  write(200,*) 'Processing ',I__number_of_channels,' channels :'
+!!OV  write(200,*) I__channels(1:I__number_of_channels)
+  close(88)
+  Z__channels(1:I__number_of_channels)=REAL(I__channels(1:I__number_of_channels))
 
   subset : DO j=0,ksup(6)-1
 
@@ -3410,9 +3505,11 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
     ENDIF
 
 ! - controle nbchannels
-    IF (NINT(values(j*kel+tconfig%iindice(031002))) /= tconfig%icheck(1)) THEN
-      iterr(10) = iterr(10) + 1
-      CYCLE subset
+    IF(LMFBUFR) THEN
+      IF (NINT(values(j*kel+tconfig%iindice(031002))) /= tconfig%icheck(1)) THEN
+        iterr(10) = iterr(10) + 1
+        CYCLE subset
+      ENDIF
     ENDIF
 
 ! - recuperation du Field Of View
@@ -3512,9 +3609,15 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
     ENDDO
 
     iw0 = kw
-    wagons : DO jc=1,NINT(values(j*kel+tconfig%iindice(031002)))
+    wagons : DO jc=1,MaxChans
+!!
+!!RR  This is important to check through the full spectra from MARS
+!!
+     Z_select_chan=values(j*kel+tconfig%iindice(005042)+(jc-1)*2)
+     IF ( ANY((Z__channels(1:I__number_of_channels)) == Z_select_chan) ) THEN
       IF (values(j*kel+tconfig%iindice(005042)+(jc-1)*2) /= rabsi .AND. &
           & SelChannels(NINT(values(j*kel+tconfig%iindice(005042)+(jc-1)*2)),ts_iasi(num_sat)%t_select)) THEN
+
         kw           = kw + 1
         zwagon(kw,1) = 119
         zwagon(kw,2) = values(j*kel+tconfig%iindice(005042)+((jc-1)*2))  ! numero de canal
@@ -3557,7 +3660,7 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
               ! case iasi2: we are in band 3, so take it easy and discard only this channel
               zwagon(kw,4)=rabso
             ELSE
-              print*,vlat,zwagon(kw,2),ScaleFactor,USRadiance
+              !print*,vlat,zwagon(kw,2),ScaleFactor,USRadiance
               kw       = iw0
               kobs     = kobs - 1
               iterr(14) = iterr(14) + 1
@@ -3565,6 +3668,7 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
             ENDIF
           ENDIF
         ENDIF
+       ENDIF
       ENDIF
     ENDDO wagons
   ENDDO subset

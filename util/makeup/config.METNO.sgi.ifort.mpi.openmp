@@ -7,7 +7,7 @@
 
 MOD=mod
 
-FOPT=-noauto -convert big_endian -assume byterecl -fpic -O2 -fpe0 -fp-model strict -ftz -openmp -openmp-threadprivate compat
+FOPT=-noauto -convert big_endian -assume byterecl -fpic -O2 -xSSE4.2 -fpe0 -fp-model strict -ftz -openmp -openmp-threadprivate compat
 COPT=-O2
 
 DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS \
@@ -15,7 +15,7 @@ DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI6
      -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -DUSE_SAMIO -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES \
      -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt
 
-CC=icc -g -traceback
+CC=icc -g -traceback -fp-trap-all=common
 CCFLAGS=$(COPT) $(DEFS) -Dlinux -DFOPEN64 
 
 FC=ifort -g -traceback
@@ -34,7 +34,7 @@ LD_SYS01 = -lpthread
 # INTEL Math Kernel Library
 LD_LANG01 = -lmkl_lapack95_lp64
 LD_LANG02 = -lmkl_intel_lp64
-LD_LANG03 = -lmkl_intel_thread
+LD_LANG03 = -lmkl_sequential
 LD_LANG04 = -lmkl_core
 # MPI:
 LD_MPI01 =  -lmpi
@@ -62,7 +62,7 @@ NPES=8
 AUXSOURCES=sources.linux
 
 # comma-separated list of external module references 
-EXTMODS=grib_api,netcdf,hdf5
+EXTMODS=grib_api,netcdf,hdf5,ifport
 
 ifeq ($(PROJ),utiloulan)
 FCFLAGS := $(subst -DLITTLE_ENDIAN,,$(FCFLAGS))
@@ -76,4 +76,10 @@ AUTODBL := $(subst -r8,-r8 -i4,$(AUTODBL))
 endif
 ifeq ($(PROJ),rgb)
 AUTODBL := $(subst -r8,-r8 -i4,$(AUTODBL))
+endif
+
+ifeq ($(PROJ),arp)
+mpobseq_pack.o: FCFLAGS := $(subst -O2,-O0,$(FCFLAGS))
+mpobseqtl_pack.o: FCFLAGS := $(subst -O2,-O0,$(FCFLAGS))
+mpobseqad_unpck.o: FCFLAGS := $(subst -O2,-O0,$(FCFLAGS))
 endif

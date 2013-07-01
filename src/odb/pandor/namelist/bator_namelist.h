@@ -31,5 +31,6 @@
                      & TS_HIRS, TS_AIRS, TS_GEOWIND, TS_ATMS, &
                      & nscawsolmax_dcdascat, &
                      & llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, &
-                     & NbMaxLevels,NbTempMaxLevels,TempSondOrTraj
+                     & NbMaxLevels,NbTempMaxLevels,TempSondOrTraj,&
+                     & LMFBUFR
 
