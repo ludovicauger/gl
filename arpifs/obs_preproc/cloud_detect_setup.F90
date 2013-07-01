@@ -479,7 +479,11 @@ SensorLoop : DO J__Sensor = JP__Min_Sensor_Index, JP__Max_Sensor_Index
 
       N__Band_Size(:) = 0
 
-      N__Band_Size(1:N__Num_Bands) =(/ 126, 53, 108, 13 /)
+      IF (LECMWF) THEN
+        N__Band_Size(1:N__Num_Bands) =(/ 126, 53, 108, 13 /)
+      ELSE
+        N__Band_Size(1:N__Num_Bands) =(/ 157, 53, 108, 13 /)
+      ENDIF
 
       IF (MAXVAL(N__Band_Size(:)) > JP__Max_Channels) &
 &              CALL ABOR1('Too many channels specified in cloud '//&

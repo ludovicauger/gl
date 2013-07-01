@@ -51,8 +51,7 @@ REAL(KIND=JPRB) :: ZVALL01(KFIELDS)
 REAL(KIND=JPRB) :: ZVALL02(KFIELDS) 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
-
+!#include "abor1.intfb.h"
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LAIDLIOBSAD',0,ZHOOK_HANDLE)
@@ -62,8 +61,7 @@ IF (LHOOK) CALL DR_HOOK('LAIDLIOBSAD',0,ZHOOK_HANDLE)
 !*       1.    INTERPOLATIONS.
 !              ---------------
 
-IF(LOPT_SCALAR)THEN
-
+!IF(LOPT_SCALAR)THEN
   ! Computation of coordinates and distances.
   ZDLAT = PDLAT
 
@@ -84,10 +82,10 @@ IF(LOPT_SCALAR)THEN
   PRE(IP21,:) = PRE(IP21,:)+(1.0_JPRB-ZDLO2)*ZVALL02(:)
   PRE(IP22,:) = PRE(IP22,:)+ZDLO2     *ZVALL02(:)
 
-ELSE
-  CALL ABOR1("Rewrite by J.Hague/A.Geer. Is the new code above OK for vector processors too?")
-ENDIF
-
+!ELSE
+!  CALL ABOR1("Rewrite by J.Hague/A.Geer. Is the new code above OK for vector processors too?")
+!ENDIF
+!test and ABORT removed : this part of code is also OK on meteo-france SX9
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('LAIDLIOBSAD',1,ZHOOK_HANDLE)
 END SUBROUTINE LAIDLIOBSAD

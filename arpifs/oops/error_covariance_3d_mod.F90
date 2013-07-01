@@ -13,7 +13,7 @@ use YOMCVA, only : CVA_STRUCT_TYPE, CVA_STRUCT, &
 implicit none
 private
 
-public :: error_covariance_3d, create, delete, mult, invmult
+public :: error_covariance_3d, create, delete, mult, invmult, linearize, randomize
 
 ! ------------------------------------------------------------------------------
 
@@ -117,7 +117,9 @@ allocate(self%cds)
 CTLVEC_STRUCT => self%cds
 CALL SUALCTV(self%cds, self%scd)
 
-CALL SUINFCE(LPOOPS)
+IF (.NOT.self%jbs%CONFIG%LSPFCE) THEN
+  CALL SUINFCE(LPOOPS)
+ENDIF
 
 !--- Thomas's trick:
 allocate(self%scs)
@@ -174,14 +176,35 @@ end subroutine delete
 
 ! ------------------------------------------------------------------------------
 
+subroutine linearize(self, xb, geom)
+use fields_mod, only : fields
+use geometry_mod, only : geometry
+use parkind1, only : jprb
+USE YOMLUN, ONLY : NULERR
+use yomhook,    only : lhook, dr_hook
+
+implicit none
+type(error_covariance_3d), intent(inout) :: self
+type(fields), intent(in)   :: xb
+type(geometry), intent(in) :: geom
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:LINEARIZE',0,ZHOOK_HANDLE)
+WRITE(NULERR,*)'Warning: ERROR_COVARIANCE_3D_MOD:LINEARIZE not implemented'
+IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:LINEARIZE',1,ZHOOK_HANDLE)
+
+end subroutine linearize
+
+! ------------------------------------------------------------------------------
+
 subroutine mult(self,dx1,dx2)
 use parkind1, only : jpim, jprb
 use JB_CONTROL_VECTORS_MOD
 USE YOMDIM   , ONLY : NPROMA
 USE YOMDIMV  , ONLY : NFLEVG
 USE YOMGEM   , ONLY : NGPTOT
-USE YEMLAP   , ONLY : YRLEP
 USE YOMLAP   , ONLY : YRLAP
+USE YEMLAP   , ONLY : YRLEP
 use fields_mod, only : fields, fields_copy, fields_set, fields_save, &
                      & fields_zeros
 use yomhook,    only : lhook, dr_hook
@@ -300,6 +323,26 @@ call ABOR1("IFS error_covariance_3d_mod: invmult not implemented")
 
 IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:INVMULT',1,ZHOOK_HANDLE)
 end subroutine invmult
+
+! ------------------------------------------------------------------------------
+
+subroutine randomize(self, xx)
+use fields_mod, only : fields
+use parkind1, only : jprb
+use yomhook,    only : lhook, dr_hook
+
+implicit none
+type(error_covariance_3d), intent(in) :: self
+type(fields), intent(inout)   :: xx
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+
+IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:RANDOMIZE',0,ZHOOK_HANDLE)
+call ABOR1("IFS error_covariance_3d_mod: randomize not implemented")
+IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:RANDOMIZE',1,ZHOOK_HANDLE)
+
+end subroutine randomize
 
 ! ------------------------------------------------------------------------------
 

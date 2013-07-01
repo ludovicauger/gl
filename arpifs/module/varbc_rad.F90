@@ -338,7 +338,7 @@ DO ic = 2, 8
   END SELECT 
 ENDDO
 
-DO ic = 2, 7
+DO ic = 2, 8
   SELECT case (ic)
   case (2:4,6:8)
     yconfig(msensor_MSG_HR, ic)%nparam = 5

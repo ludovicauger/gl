@@ -716,19 +716,20 @@ IFLDSPG = SIZE (YDFLDSC)
 IFLEVG = MAXVAL (YDFLDSC%ILEVG)
 
 ILEVL10 = INT (LOG10 (REAL (IFLEVG))+1)
-ILEVP10 = 10
+ILEVP10 = 1
 DO I = 1, ILEVL10
   ILEVP10 = 10 * ILEVP10
 ENDDO
+ 
+!!! sort by KVSET,KLEVG in a single shot
+!!! force surface fields to be at the end of sorted list
+!!! removed !!!
 
-! sort by KVSET,KLEVG in a single shot
-! force surface fields to be at the end of sorted list
-
-WHERE (YDFLDSC%ILEVG > 0)
+!WHERE (YDFLDSC%ILEVG > 0)
   ILEVG = YDFLDSC%ILEVG
-ELSEWHERE
-  ILEVG = IFLEVG+1
-ENDWHERE
+!ELSEWHERE
+!  ILEVG = IFLEVG+1
+!ENDWHERE
 
 IKEY = YDFLDSC%IVSET * ILEVP10 + ILEVG
 CALL QSORTI4 (IFLDSPG, IORD, IKEY)

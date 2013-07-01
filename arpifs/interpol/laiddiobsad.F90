@@ -50,7 +50,7 @@ REAL(KIND=JPRB) :: Z0(KFIELDS), Z1(KFIELDS), Z2(KFIELDS), Z3(KFIELDS)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
+!#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -61,7 +61,7 @@ IF (LHOOK) CALL DR_HOOK('LAIDDIOBSAD',0,ZHOOK_HANDLE)
 !*       1.    INTERPOLATIONS.
 !              ---------------
 
-IF(LOPT_SCALAR)THEN
+!IF(LOPT_SCALAR)THEN
 
   Z0(:) = POST(:)*(1.0_JPRB-PCLA(1)-PCLA(2)-PCLA(3))
   Z1(:) = POST(:)*PCLA(1)
@@ -99,9 +99,10 @@ IF(LOPT_SCALAR)THEN
   PRE(IP01,:) = PRE(IP01,:) + Z0(:)*(1.0_JPRB-PDLO(0))
   PRE(IP02,:) = PRE(IP02,:) + Z0(:)*PDLO(0)
 
-ELSE
-  CALL ABOR1("Rewrite by J.Hague/A.Geer. Is the new code above OK for vector processors too?")
-ENDIF
+!ELSE
+!  CALL ABOR1("Rewrite by J.Hague/A.Geer. Is the new code above OK for vector processors too?")
+!ENDIF
+!test and ABORT removed : this part of code is also OK on meteo-france SX9
 
 !     ------------------------------------------------------------------
 

@@ -232,7 +232,6 @@ CALL SUDYN(NULOUT)
 !J hack ------
    xrpi=rpi
    xra=ra
-!  write(0,*) "JJJ GEO_SETUP: xrpi,xra=",xrpi,xra
 
 !*    Initialize Physics, from su0yomb:591
 WRITE(NULOUT,*) '---- Set up model physics -----------',CLINE
@@ -257,7 +256,6 @@ DEALLOCATE(ZSPA2)
 
 ! YROB SETUP from section 2.2.2  susc2b<-suyomb:624
 
-!YT IF( .FALSE. )THEN
 !!IF( LOBS )THEN
 !   ideally yrob%nslwide should be computed as a function of nobshor
 !   assume nobshor=203 (12 points interp) as this requires the larger halo
@@ -271,7 +269,7 @@ DEALLOCATE(ZSPA2)
    & NPTRFLOFF,NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
    & NSTA,NONL,NLOENG,NPTRFRSTLAT,NFRSTLAT,NLSTLAT,&
    & YRCSGLEG%RMU,YRCSGLEG%RSQM2)
-!YT ENDIF
+! ENDIF
 
 CALL GEO_SAVE(SELF)
 
