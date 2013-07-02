@@ -94,7 +94,7 @@ SUBROUTINE any2any(infile,outfile)
 
  LOGICAL :: geo_diff,rot_diff,keep_rotate
  
- LOGICAL :: lmakemean_local,lwrap,do_plev,low_mem
+ LOGICAL :: lmakemean_local,lwrap,do_plev,low_mem,has_surfex_winds
 
  ! ----------------------------------------------------------------
  lunit = 30
@@ -166,12 +166,23 @@ SUBROUTINE any2any(infile,outfile)
  ! and finally write the result
  !
 
+ has_surfex_winds = .FALSE.
+ DO j=1,nreadkey
+   IF ( readkey(j)%name(5:10) == 'ZON10M' .OR. &
+        readkey(j)%name(5:10) == 'MER10M' .OR. &
+        readkey(j)%name(1:6 ) == 'ZON10M' .OR. &
+        readkey(j)%name(1:6 ) == 'MER10M' ) THEN
+        has_surfex_winds = .TRUE.
+        EXIT
+   ENDIF
+ ENDDO
+
  low_mem = (                                          &
              ( linterp_field ) .AND.                  &
              ( .NOT. do_plev ) .AND.                  &
              ( npppkey == 0  ) .AND.                  &
              ( TRIM(output_format) == 'GRIB' ) .AND.  &
-             ( TRIM(input_format ) /= 'LFI' )         &
+             ( .NOT. has_surfex_winds )               &
            )
 
  IF ( low_mem ) THEN
@@ -439,7 +450,7 @@ SUBROUTINE any2any(infile,outfile)
  !
  ! First rotate SURFEX surface winds from geographical grid to model grid
  !
- IF ( TRIM(input_format) == 'LFI' .AND. OUTPUT_FORMAT /= 'LFI' ) THEN
+ IF ( has_surfex_winds .AND. OUTPUT_FORMAT /= 'LFI' ) THEN
     CALL rotate_surfex_winds(nreadkey,npppkey, &
                              outgeo,readkey,allfld)
 

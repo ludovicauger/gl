@@ -16,7 +16,7 @@ SUBROUTINE fl(infile,klun)
  USE spectral, ONLY : do_spectral,setup_spectral,spg,nspec,&
                       espareord
  USE fa_and_grib
- USE namelist_control, ONLY : rmisval
+ USE namelist_control, ONLY : rmisval,skipsurfex
 
  IMPLICIT NONE 
 
@@ -79,7 +79,8 @@ SUBROUTINE fl(infile,klun)
  CALL lficap(iret,klun,startrec,ilen,ipos,.FALSE.) 
 
  !
- ! Check if we have any surfex records
+ ! Check if we have any special surfex records
+ !
  !
  cname = 'SFX._FBUF_SIZE'
  CALL lfinfo(iret,klun,cname,ilen,ipos)
@@ -90,6 +91,8 @@ SUBROUTINE fl(infile,klun)
   ! Get the surfex descriptors and their type
   !
   issurfex = .TRUE.
+ 
+  WRITE(6,*)'This file contains surfex fields'
 
   ALLOCATE(iwork(1))
   CALL lfilec(iret,klun,cname, iwork, SIZE (iwork))
@@ -192,6 +195,15 @@ SUBROUTINE fl(infile,klun)
                            sfxtype(jj)(1:2) == 'X2' )) )
      ENDIF
 
+   ENDIF
+
+   IF ( .NOT. lskip .AND. skipsurfex ) THEN
+     !
+     ! Skip the surfex fields if asked for
+     !
+     lskip = ( cname(1:4) == 'SFX.' .OR. & 
+               cname(1:4) == 'X001' .OR. & 
+               cname(1:4) == 'X002' )
    ENDIF
 
    IF ( lskip ) THEN
