@@ -14,6 +14,7 @@ export HARMONIE_CONFIG=krypton
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 export HM_DATA=/nobackup/smhid9/$USER/hm_home/$EXP	          # HM_DATA on main HARMONIE host
 export HM_LIB=$HM_DATA/repository_copy		                  # Directory for scripts, compiled objects, executables
+export HM_EXP=$HM_DATA/$EXP
 
 # Makeup settings
 # Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
@@ -88,6 +89,7 @@ export DR_HOOK=${DR_HOOK-1}
 #export DR_HOOK_OPT=prof
 #export DR_HOOK_SHOW_PROCESS_OPTIONS=0
 #export DR_HOOK_PROFILE=drhook.prof.%d
+
 #
 #####################################################
 # Customization and special settings 

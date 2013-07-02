@@ -143,7 +143,6 @@ BDLIB=ECMWF                             # Boundary experiment, set:
 BDDIR=$HM_DATA/${BDLIB}/archive/@YYYY@/@MM@/@DD@/@HH@   # Boundary file directory,
                                                         # For more information, read in scr/Boundary_strategy.pl
 INT_BDFILE=$WRK/ELSCF${CNMEXP}ALBC@NNN@                 # Interpolated boundary file name and location
-INT_SINI_FILE=$WRK/SURFXINI.$SURFEX_OUTPUT_FORMAT       # Surfex initial file name and location
 
 BDSTRATEGY=simulate_operational # Which boundary strategy to follow 
                                 # as defined in scr/Boundary_strategy.pl
@@ -221,6 +220,7 @@ SURFEXOUTPUT=large                      # Surfex output type (large|small|none).
                                         # none  = no surfex output written.
 
 SURFEX_OUTPUT_FORMAT=lfi                # Output format for surfex (lfi|fa)
+INT_SINI_FILE=$WRK/SURFXINI.$SURFEX_OUTPUT_FORMAT       # Surfex initial file name and location
 ARCHIVE_ECMWF=yes                       # Archive to $ECFSLOC at ECMWF (yes|no)
 
 # **** Postprocessing/output ****

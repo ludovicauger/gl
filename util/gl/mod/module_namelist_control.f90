@@ -106,6 +106,9 @@ MODULE namelist_control
  LOGICAL :: clear_mem_buf                  ! Clear the memory buffer mem when
                                            ! "closing" the buffer with a call to aclose
 
+ LOGICAL :: skipsurfex                     ! Skip conversion of the surfex
+                                           ! fields in a combined FA file
+
  CHARACTER(LEN=50) :: climate_file = 'climate_aladin'     ! Name of climate file when creating LBC
  CHARACTER(LEN=10) :: input_format  = 'GRIB'              ! Format of input file
  CHARACTER(LEN=20) :: output_format = 'GRIB'              ! Format of output file
@@ -132,6 +135,7 @@ MODULE namelist_control
            input_format,output_format,             &
            output_type,                            &
            clear_mem_buf,                          &
+           skipsurfex,                             &
            linterp_field,                          &
            lpp_2d,                                 &
            lwrite_pponly,                          &
@@ -240,6 +244,7 @@ MODULE namelist_control
 
   lmisval       = .FALSE.
   clear_mem_buf = .FALSE.
+  skipsurfex    = .FALSE.
 
   ! SAL settings
   rmisval   = -99999._jprb

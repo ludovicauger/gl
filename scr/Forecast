@@ -9,6 +9,7 @@
 . functions.ksh
 
 cd $WRK
+rm -rf forecast
 WDIR=forecast
 Workdir $WDIR
 

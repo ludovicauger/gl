@@ -208,6 +208,9 @@ while [ "$FC_STEP" -le "$listenhour" ] ; do
           fi
           if [ $do_cmd -eq 1 ]; then
 
+           if [ "$IO_SERVER" = no -o "$SURFEX_OUTPUT_FORMAT" = lfi -a "$TYPE" = sfx ] ; then
+            # When we write with IO server the triggering is done when next IO step starts
+            # so there is no need for checking
             for FILEIN in $FILEINS; do
               echo "Checking file: $FILEIN"
               wait_t=0
@@ -235,6 +238,7 @@ while [ "$FC_STEP" -le "$listenhour" ] ; do
               done
               echo "md5sum for $FILEIN has stabilized at `date`"
             done
+           fi
 
             # Create a full FA File
             if [ "$IO_SERVER" = yes ] ; then
