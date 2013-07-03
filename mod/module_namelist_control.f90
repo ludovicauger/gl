@@ -35,7 +35,7 @@ MODULE namelist_control
                                                       ! IFS orography extracted from MARS
 
 
- CHARACTER(LEN=200) :: infile = ' '
+ CHARACTER(LEN=200) :: infile = '#'
  CHARACTER(LEN=200) :: outfile = ' '
 
  INTEGER(KIND=jpim) :: time_unit                      ! Time unit according to GRIB1 table 4
