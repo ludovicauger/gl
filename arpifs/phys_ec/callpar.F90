@@ -282,22 +282,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! --------------------------------------
 
 TYPE (keys_local_type) :: LLKEYS
-LOGICAL, pointer :: LLKEYS_ARR(:)
 
 TYPE (aux_diag_local_type) :: AUXL
-REAL(KIND=JPRB),    pointer :: ZAUXL_ARR(:)
-INTEGER(KIND=JPIM), pointer :: IAUXL_ARR(:)
 
 !     Local arrays for stochastic backscatter
 TYPE (PERTURB_LOCAL_TYPE)  :: PERTL
-REAL(KIND=JPRB), pointer :: ZPERTL_ARR(:)
 
 TYPE (surf_and_more_local_type) :: SURFL
-REAL(KIND=JPRB), pointer :: ZSURFL_ARR(:)
 
 TYPE (GEMS_LOCAL_TYPE) :: GEMSL
-INTEGER(KIND=JPIM), pointer :: IGEMSL_ARR(:)
-REAL(KIND=JPRB), pointer    :: ZGEMSL_ARR(:)
 
 ! local arrays for the surface analysis (SEKF) 
 INTEGER(KIND=JPIM)  :: IBLK
@@ -426,8 +419,6 @@ ENDIF
 
 ! Create the space for local structures, associate the pointers and initialize them
 CALL LOCAL_ARRAYS_INI(KDIM, LLKEYS, AUXL, SURFL, PERTL, GEMSL,  &
- & LLKEYS_ARR, IAUXL_ARR, ZAUXL_ARR, ZSURFL_ARR, ZPERTL_ARR,   &
- & IGEMSL_ARR, ZGEMSL_ARR, &
  & PRAD,PAUX,PSURF,PGFL,PTENGFL)
 
 
@@ -1559,8 +1550,7 @@ CALL UPDATE_FIELDS(2,KDIM%KIDIA, KDIM%KFDIA, KDIM%KLON, KDIM%KLEV,              
 
 !  ---------------------------------
 !  Releasing the allocated space for local structures
-DEALLOCATE (LLKEYS_ARR,ZAUXL_ARR,IAUXL_ARR,ZSURFL_ARR,ZPERTL_ARR, &
-  & IGEMSL_ARR,ZGEMSL_ARR,ZSTATE_ARRL,ZSTATE_CLD )
+DEALLOCATE ( ZSTATE_ARRL,ZSTATE_CLD )
 IF (ASSOCIATED(ZSTATE_ARRG)) DEALLOCATE (ZSTATE_ARRG)
 
 ! Deallocate local gems fields

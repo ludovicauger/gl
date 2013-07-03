@@ -1,6 +1,4 @@
 SUBROUTINE LOCAL_ARRAYS_INI(KDIM, LLKEYS, AUXL, SURFL, PERTL, GEMSL,   &
-  & LDKEYS_ARR, KAUXL_ARR, PAUXL_ARR, PSURFL_ARR, PPERTL_ARR, &
-  & KGEMSL_ARR, PGEMSL_ARR,  &
   & PRAD, PAUX, PSURF, PGFL, PTENGFL)
 
 !**** *Initialization of derived variables local to CALLPAR* - creator
@@ -17,13 +15,6 @@ SUBROUTINE LOCAL_ARRAYS_INI(KDIM, LLKEYS, AUXL, SURFL, PERTL, GEMSL,   &
 ! Derived arrays           Reserved space
 ! -----------------------------------------------
 ! KDIM     : Derived variable for dimensions
-! LLKEYS                   LDKEYS_ARR
-! AUXL                     KAUXL_ARR
-!                          PAUXL_ARR
-! SURFL                    PSURFL_ARR
-! PERTL                    PPERTL_ARR
-! GEMSL                    KGEMSL_ARR
-!                          PGEMSL_ARR
 
 ! Global derived variables for initialization
 ! PRAD   - quantities for radiation
@@ -78,13 +69,6 @@ TYPE (AUX_DIAG_LOCAL_TYPE)      , INTENT(INOUT) :: AUXL
 TYPE (SURF_AND_MORE_LOCAL_TYPE) , INTENT(INOUT) :: SURFL
 TYPE (PERTURB_LOCAL_TYPE)       , INTENT(INOUT) :: PERTL
 TYPE (GEMS_LOCAL_TYPE)          , INTENT(INOUT) :: GEMSL
-LOGICAL, pointer            :: LDKEYS_ARR(:)
-INTEGER(KIND=JPIM), pointer :: KAUXL_ARR(:)
-REAL(KIND=JPRB), pointer    :: PAUXL_ARR(:)
-REAL(KIND=JPRB), pointer    :: PSURFL_ARR(:)
-REAL(KIND=JPRB), pointer    :: PPERTL_ARR(:)
-INTEGER(KIND=JPIM), pointer :: KGEMSL_ARR(:)
-REAL(KIND=JPRB), pointer    :: PGEMSL_ARR(:)
 TYPE (AUX_RAD_TYPE)       , INTENT(IN)    :: PRAD
 TYPE (AUX_TYPE)           , INTENT(IN)    :: PAUX
 TYPE (SURF_AND_MORE_TYPE) , INTENT(INOUT) :: PSURF
@@ -93,7 +77,6 @@ REAL(KIND=JPRB)           , INTENT(IN)    :: PTENGFL(KDIM%KLON,KDIM%KLEV,YGFL%ND
 !-----------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JL
-INTEGER(KIND=JPIM) :: IDIM1
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -112,10 +95,6 @@ IF (LHOOK) CALL DR_HOOK('LOCAL_ARRAYS_INI',0,ZHOOK_HANDLE)
 ! -----------------------------------------
 !*  LLKEYS
 ! -----------------------------------------
-
-! Get size and allocate the space
-IDIM1=9*KDIM%KLON
-ALLOCATE( LDKEYS_ARR(IDIM1) )
 
 !  Association of pointers
 ALLOCATE(LLKEYS%LLLAND(1:KDIM%KLON))
@@ -136,14 +115,10 @@ IF (.NOT. LEFLAKE) LLKEYS%LLLAKE(KDIM%KIDIA:KDIM%KFDIA)    = .FALSE.
 IF (.NOT. LEOCML)  LLKEYS%LLOCN_KPP(KDIM%KIDIA:KDIM%KFDIA) = .FALSE.
 
 ! -----------------------------------------
-!*  AUXL  
+!*  AUXL
 ! -----------------------------------------
 
-! real arryas
-
-! Get size and allocate the space
-IDIM1=KDIM%KLON* (8 + 1* (KDIM%KLEV+1) + 15* KDIM%KLEV +  2 * 2)
-ALLOCATE( PAUXL_ARR(IDIM1) )
+! real arrays
 
 !  Association of pointers
 ALLOCATE(AUXL%ZWND(1:KDIM%KLON))
@@ -179,13 +154,9 @@ ALLOCATE(AUXL%ZCEMTR(1:KDIM%KLON,0:1))
 
 ! integer arryas
 
-! Get size and allocate the space
-IDIM1=1+9*KDIM%KLON
-ALLOCATE( KAUXL_ARR(IDIM1) )
-
 !  Association of pointers
-! scalar integer 
-AUXL%IEXT3D  => KAUXL_ARR(1)
+! scalar integer
+ALLOCATE(AUXL%IEXT3D)
 
 !  NPROMA vectors
 ALLOCATE(AUXL%ITYPE(1:KDIM%KLON))
@@ -207,7 +178,7 @@ DO JL=KDIM%KIDIA,KDIM%KFDIA
   AUXL%ZCEMTR(JL,1)=PRAD%PEMTC(JL,KDIM%KLEV+1)
   AUXL%ZCTRSO(JL,0)=PRAD%PTRSC(JL,1)
   AUXL%ZCTRSO(JL,1)=PRAD%PTRSC(JL,KDIM%KLEV+1)
-  AUXL%ZTRSOD(JL)  =PRAD%PSRSWD(JL) 
+  AUXL%ZTRSOD(JL)  =PRAD%PSRSWD(JL)
   AUXL%ITOPC(JL)=INT(PSURF%PSD_VN(JL,YSD_VN%YTOP%MP)+0.01_JPRB)
   AUXL%IBASC(JL)=INT(PSURF%PSD_VN(JL,YSD_VN%YBAS%MP)+0.01_JPRB)
 ENDDO
@@ -217,10 +188,6 @@ ENDDO
 !*    SURFL
 ! -----------------------------------------
 
-
-! Get size and allocate the space
-IDIM1=KDIM%KLON * (27 + 4* KDIM%KTILES + 2*NTSW + 2*IKVTYPES + IKVTYPES*(IKDHVVEGS+IKDHFVEGS))
-ALLOCATE (PSURFL_ARR(IDIM1))
 
 !  Association of pointers
 ALLOCATE(SURFL%ZLAILI(1:KDIM%KLON))
@@ -292,10 +259,6 @@ ENDIF
 !*    PERTL
 ! -----------------------------------------
 
-! Get size and allocate the space
-IDIM1=KDIM%KLON* (2 + 1* KDIM%KLEV)
-ALLOCATE( PPERTL_ARR(IDIM1) )
-
 ! Association of pointers
 ALLOCATE(PERTL%ZWMEAN(1:KDIM%KLON))
 ALLOCATE(PERTL%ZCUCONVCA(1:KDIM%KLON))
@@ -314,22 +277,14 @@ ENDIF
 
 ! Integer scalars
 
-! Get size and allocate the space
-IDIM1=1+MAX(1,NGRG)+MAX(1,NTRAC)+MAX(1,NAERO)+MAX(1,NCHEM)
-ALLOCATE( KGEMSL_ARR(IDIM1) )
-
 ! Association of pointers
-GEMSL%ITRAC => KGEMSL_ARR(1)
+ALLOCATE(GEMSL%ITRAC)
 ALLOCATE(GEMSL%IGRG(MAX(1,NGRG)))
 ALLOCATE(GEMSL%ITRACER(MAX(1,NTRAC)))
 ALLOCATE(GEMSL%IAERO(MAX(1,NAERO)))
 ALLOCATE(GEMSL%ICHEM(MAX(1,NCHEM)))
 
 ! Real arrays
-
-! Get size and allocate the space
-IDIM1=KDIM%KLON* (9 + 5 + KDIM%KLEV + MAX(1,KDIM%KLEV*KDIM%KVCLIS) )
-ALLOCATE ( PGEMSL_ARR(IDIM1) )
 
 ! Association of pointers
 ALLOCATE(GEMSL%ZAZ0M(1:KDIM%KLON))
@@ -348,7 +303,7 @@ ALLOCATE(GEMSL%ZKOZO(1:KDIM%KLON,1:KDIM%KLEV,1:KDIM%KVCLIS))
 ! Initialization + Allocation
 !  This code is being inherited from the past.  Some unifications with the other GEMS pointed would be desirable.
 GEMSL%ITRAC=0
-! Allocate general variables for tracer transport: 
+! Allocate general variables for tracer transport:
 ! IMPORTANT: Tracer order is : CO2 - other tracers - react Gases - Aerosol - extra GFL
 IF (NGEMS > 0 .OR. NCHEM > 0) THEN
   !CALL GEMS_INIT( KDIM, GEMSL, PSURF, PGFL, PTENGFL)

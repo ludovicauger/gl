@@ -46,13 +46,17 @@ SET  $NMXUPD = 3; // Maximum number of updates supported with this layout (min =
 
 #ifdef ODB_NMXENKF
 SET  $NMXENKF  = ODB_NMXENKF; // Maximum number of ensembles
-#else
+#endif
+
+#ifndef ODB_NMXENKF
 SET  $NMXENKF  = 120; // Maximum number of ensembles
 #endif
 
 #ifdef ODB_NMXENDA
 SET  $NMXENDA  = ODB_NMXENDA; // Maximum number of ensembles
-#else
+#endif
+
+#ifndef ODB_NMXENDA
 SET  $NMXENDA  = 100; // Maximum number of ensembles
 #endif
 
