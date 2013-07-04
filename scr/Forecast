@@ -111,6 +111,7 @@ if [ "$SURFACE" == surfex -a "$SURFEXOUTPUT" != none ] ; then
   if [ $SURFEX_OUTPUT_FORMAT == "lfi" ] ; then
     LFMWRIT=.TRUE.
     LFMREAD=.TRUE.
+    LFAPGD=.FALSE.
   else
     LFMWRIT=.FALSE.
     LFMREAD=.FALSE.
