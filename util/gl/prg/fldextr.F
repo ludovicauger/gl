@@ -588,8 +588,10 @@ c
          ts_t = ts
 
         WRITE(6,*)'read data from ec'
-       accprl(:,:) = accprl(:,:)*1000._jprb
-       accprc(:,:) = accprc(:,:)*1000._jprb
+       IF(ALL( ABS( accprl - err_ind) > 1.e-6_jprb) ) 
+     x accprl(:,:) = accprl(:,:)*1000._jprb
+       IF(ALL( ABS( accprc - err_ind) > 1.e-6_jprb) ) 
+     x accprc(:,:) = accprc(:,:)*1000._jprb
 
 
        IF ( found_any_plev ) THEN
@@ -938,7 +940,10 @@ c
             td_s(j) = td2m_s(j)
             pp_s(j) = pmsl_s(j)*0.01_jprb
             qq_s(j) = q2m_s(j)
-            rr_s(j) = accprl_s(j) + accprc_s(j)
+            if ( ABS( accprl_s(j) - err_ind) > 1.e-6_jprb  .and.
+     x           ABS( accprc_s(j) - err_ind) > 1.e-6_jprb  ) then
+              rr_s(j) = accprl_s(j) + accprc_s(j)
+            endif
             if (rh2m_s(j) .gt. 10) then
                rh_s(j)=-99._jprb
             else
