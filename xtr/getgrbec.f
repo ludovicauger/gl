@@ -267,32 +267,43 @@ C
       CALL GREAD(LUNARC,NX,NY,KEY,V10M)
 C
 C
-C*             5.8  large scale precipitation
+C*             5.8  total precipitation
 C
       key%TTT = 001
-      key%ppp = 142
+      key%ppp = 228
       key%lll = 000
       CALL GREAD(LUNARC,NX,NY,KEY,ACCPRL)
 
       IF ( key%pos == -1 ) then
 C
-C        Try instead total precipitation
+C        Try instead large scale precipitation
 C
          key%TTT = 001
-         key%ppp = 228
+         key%ppp = 142
          key%lll = 000
          CALL GREAD(LUNARC,NX,NY,KEY,ACCPRL)
-         IF ( key%pos == -1 ) ACCPRL = 0._JPRB
-      endif
+         IF ( key%pos == -1 ) THEN
+           ACCPRL = err_ind
+           ACCPRC = err_ind
+         ELSE
 
 C
 C*             5.9  convective precipitation
 C
-      key%TTT = 001
-      key%ppp = 143
-      key%lll = 000
-      CALL GREAD(LUNARC,NX,NY,KEY,ACCPRC)
-      IF ( key%pos == -1 ) ACCPRC = 0._JPRB
+          key%TTT = 001
+          key%ppp = 143
+          key%lll = 000
+          CALL GREAD(LUNARC,NX,NY,KEY,ACCPRC)
+          IF ( key%pos == -1 ) THEN
+           ACCPRL = err_ind
+           ACCPRC = err_ind
+          ENDIF
+
+         ENDIF
+
+      ELSE
+        ACCPRC=0._JPRB
+      ENDIF
 C
 C
 C*             5.10  surface temperature
