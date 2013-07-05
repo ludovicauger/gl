@@ -30,8 +30,9 @@ SUBROUTINE fa_or_lfi(infile,klun)
          input_format = 'LFI'
          CALL ll(infile,klun)
  ELSE
+         klun = 53
          input_format = 'FA'
-         CALL fl(infile,klun)
+         CALL fl(infile,klun,'ALD')
  ENDIF
 
  RETURN

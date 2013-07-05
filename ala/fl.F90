@@ -1,4 +1,4 @@
-SUBROUTINE fl(infile,klun)
+SUBROUTINE fl(infile,klun,framework)
 
  !
  ! Building a table of content for a FA file
@@ -12,7 +12,7 @@ SUBROUTINE fl(infile,klun)
  USE konstants
  USE griblist, ONLY : print_geo,glist,print_vlev,&
                       lgribprint,lmakemean,print_gribkey, &
-                      allocate_gribhead
+                      allocate_gribhead,lgribinfo
  USE spectral, ONLY : do_spectral,setup_spectral,spg,nspec,&
                       espareord
  USE fa_and_grib
@@ -21,7 +21,8 @@ SUBROUTINE fl(infile,klun)
  IMPLICIT NONE 
 
  ! Input
- CHARACTER(LEN=*), INTENT(IN):: infile
+ CHARACTER(LEN=*), INTENT(IN   ) :: infile
+ CHARACTER(LEN=*), INTENT(INOUT) :: framework
  INTEGER(KIND=jpim),          INTENT(INOUT) :: klun
 
  ! Local
@@ -56,7 +57,6 @@ SUBROUTINE fl(infile,klun)
  ! Init
  !
 
- klun = 53
  issurfex = .FALSE.
 
  IF ( .NOT. lgribprint ) trans_printlev = 0
@@ -71,7 +71,7 @@ SUBROUTINE fl(infile,klun)
 
  ALLOCATE(gpwrk(geo%nlon*geo%nlat))
 
- CALL faitou(iret,klun,.true.,infile,'OLD',.true.,.true.,0,ibari,ibari2,'ALD')
+ CALL faitou(iret,klun,.true.,infile,'OLD',.true.,.true.,0,ibari,ibari2,TRIM(framework))
  CALL lfinim(iret,klun,0)         ! lower print level
  CALL lfimst(iret,klun,0)         ! do not print stats
 
@@ -92,8 +92,8 @@ SUBROUTINE fl(infile,klun)
   !
   issurfex = .TRUE.
  
-  WRITE(6,*)'This file contains surfex fields'
-
+  IF ( lgribinfo ) WRITE(6,*)'This file contains surfex information'
+ 
   ALLOCATE(iwork(1))
   CALL lfilec(iret,klun,cname, iwork, SIZE (iwork))
   n = iwork(1)
@@ -136,6 +136,10 @@ SUBROUTINE fl(infile,klun)
          sfxtype(j)(k:k) = CHAR (iwork(l))
          l=l+1
         ENDDO
+
+        IF ( lgribinfo  ) &
+        WRITE(6,*)sfxname(j),sfxtype(j)
+
        ENDDO
        DEALLOCATE(iwork)
        nfound = nfound + 1
@@ -192,7 +196,11 @@ SUBROUTINE fl(infile,klun)
        lskip = .TRUE.
      ELSE
        lskip = ( ( .NOT. ( sfxtype(jj)(1:2) == 'X1' .OR. &
-                           sfxtype(jj)(1:2) == 'X2' )) )
+                           sfxtype(jj)(1:2) == 'X2' ) .OR. &
+                 ( sfxname(j) == 'XX' .OR. &
+                   sfxname(j) == 'YY' .OR. &
+                   sfxname(j) == 'DX' .OR. &
+                   sfxname(j) == 'DY' )) )
      ENDIF
 
    ENDIF
@@ -207,6 +215,7 @@ SUBROUTINE fl(infile,klun)
    ENDIF
 
    IF ( lskip ) THEN
+     IF ( lgribinfo ) WRITE(6,*)'Skip:',cname
      CALL lficas(iret,klun,cname,ilen,ipos,.TRUE.) 
      CYCLE SCAN_FILE
    ENDIF
