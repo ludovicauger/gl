@@ -2,8 +2,6 @@
 # HARMONIE system configuration for ecgate and c2a
 #
 
-
-
 # 1.  Identify and describe your system
 
 export COMPCENTRE
@@ -36,10 +34,11 @@ HM_ARC=`perl -e '$_="'$HOME'"; s~^/.*/~/~; print $_, "/harmonie"'`
 
 # 2.  Set HARMONIE variables
 
-# 2.1 Climate data directory
+# 2.1 Climate and satellite coefficient data directories
 
-export HM_CLDATA
-HM_CLDATA=/project/hirlam/harmonie_climate/cy38h1   # climate data directory
+export HM_CLDATA HM_SAT_CONST
+HM_CLDATA=/project/hirlam/harmonie/climate/cy38h1       # Climate data directory
+HM_SAT_CONST=/project/hirlam/harmonie/sat_const/cy38h1  # Satellite const directory
 
 
 # 2.3 Experiment identifier and directories

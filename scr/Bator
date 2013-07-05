@@ -347,7 +347,6 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
         if [ $AMSUA_OBS -eq 1 ]; then
           echo "amsua    BUFR     amsua            ${YMD} ${HH}">>refdata
           ln -sf $WRK/oulan/amsua ./BUFR.amsua
-          # ln -sf /scratch/ms/no/sbt/ATOVS/SAVE/AMSUA_${YMD}${HH} ./BUFR.amsua
           cp ${HM_LIB}/nam/param_bator.cfg.amsua.${ATOVS_SOURCE} ./param.cfg
         fi
       elif [ $base = "amsub" ] ; then
@@ -355,16 +354,14 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
         if [ $AMSUB_OBS -eq 1 ]; then
           echo "amsub    BUFR     amsub            ${YMD} ${HH}">>refdata
           ln -sf $WRK/oulan/amsub ./BUFR.amsub
-          #ln -sf /scratch/ms/no/sbt/ATOVS/SAVE/AMSUB_${YMD}${HH} ./BUFR.amsub
           cp ${HM_LIB}/nam/param_bator.cfg.amsub.${ATOVS_SOURCE} ./param.cfg
         fi
       # IASI
       elif [ $base = "iasi"  ] ; then
         if [ $IASI_OBS -eq 1 ]; then
           echo "iasi     BUFR     iasi             ${YMD} ${HH}">>refdata
-          #ln -sf $WRK/oulan/iasi ./BUFR.iasi
-          ln -sf /scratch/ms/no/sbt/ATOVS/SAVE/IASI_${YMD}${HH} ./BUFR.iasi
-          cp ${HM_LIB}/const/sat_const/iasichannels ./iasichannels
+          ln -sf $WRK/oulan/iasi ./BUFR.iasi
+          ln -sf ${HM_SAT_CONST}/iasichannels ./iasichannels
           cp ${HM_LIB}/nam/param_bator.cfg.${IASI_SOURCE} ./param.cfg
         fi
       elif [ $base = "radarv"  ] ; then	

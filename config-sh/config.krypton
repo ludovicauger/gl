@@ -71,8 +71,10 @@ export LIBFRT=INTEL$(ifort -V 2>&1 | cut -s -d ',' -f 2 | cut -s -d ' ' -f 3 | s
 
 
 
-# Climate data location
+# Climate and satellite data location
 export HM_CLDATA=/nobackup/smhid9/sm_uandr/HARMONIE/data/harmonie_climate/38h1
+export HM_SAT_CONST=/nobackup/smhid9/sm_uandr/HARMONIE/data/sat_const/38h1
+
 
 # Perl and location of Perl-Tk toolkit
 export PERL_TK=perl

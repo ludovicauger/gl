@@ -1,5 +1,7 @@
 #!/bin/sh
 
+ set -x 
+
 . header.sh
 . functions.ksh
 . include.ass
@@ -30,15 +32,6 @@ elif [ "$JB_INTERPOL" != "yes" -a "$JBFOUND" -eq "0" ]; then
   echo "Please generate your own or set JB_INTERPOL=yes"
   exit 1
 fi
-
-# Fetch IASI RT coeff
-if [ $IASI_OBS -eq 1 ] ; then 
-   F=rtcoef_metop_2_iasi_${IASI_RT_COEF}.dat
-   if [[ ! -f ${HM_LIB}/const/sat_const/$F ]]; then
-      Access_lpfs -from ec:/hirlam/harmonie/const/sat_const/$F.bz2 ${HM_LIB}/const/sat_const/. 
-      bunzip2 ${HM_LIB}/const/sat_const/$F.bz2
-   fi 
-fi 
 
 # Fetch VARBC coefficients
 

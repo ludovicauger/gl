@@ -394,6 +394,11 @@ if  [[  $RADAR_OBS -eq 1  ]]; then
 fi
 
 #---------------------------------------------------
+# SATELLITE CONSTANTS
+#---------------------------------------------------
+export HM_SAT_CONST=${HM_SAT_CONST-$HM_LIB/const/sat_const}
+
+#---------------------------------------------------
 # BIAS CORRECTION SETTINGS
 #---------------------------------------------------
 export LVARBC="F"        # T|F
@@ -406,6 +411,9 @@ if [ $FCINT -ne "06" ] ; then
   VARBC_COLD_START=yes # yes|no
 fi
 
+#
+#
+#k
 
 #---------------------------------------------------
 # Configure OULAN_BUFR

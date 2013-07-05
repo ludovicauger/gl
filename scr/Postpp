@@ -5,6 +5,7 @@
 #
 
 . header.sh
+. include.ass
 
 cd $WRK
 WDIR=`hostname`$$
@@ -198,15 +199,17 @@ esac
 echo ' /'  >> namfpc
 
 if [ $TYPE = "sat" ] ; then
+
   cat <<EOF >> namfpc
  &NAMMTS
    LMTS=.TRUE.,
    LMTSCL=.TRUE.,
  /
 EOF
+
   # Link satellite coefficient files
-  ln -sf $HM_LIB/const/sat_const/rtcoef*.dat .
-  ln -sf $HM_LIB/const/sat_const/sccldcoef_meteosat_9_seviri.dat .
+  ln -sf $HM_SAT_CONST/* .
+
 fi
 
 cat namfpc namprov > fort.4

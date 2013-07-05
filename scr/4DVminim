@@ -61,20 +61,11 @@ ln -sf ${HM_LIB}/const/jb_data/$f_JBCV  stabal96.cv
 ln -sf ${HM_LIB}/const/jb_data/$f_JBBAL stabal96.bal
 #--- fetching consts
 cp ${HM_LIB}/const/bias_corr/rszcoef_fmt .
-cp ${HM_LIB}/const/sat_const/rt_coef_atovs_newpred_ieee.dat .
-cp ${HM_LIB}/const/sat_const/rmtberr_airs.dat .
-
-cp ${HM_LIB}/const/sat_const/var.sat.noaa_chanspec.11 chanspec_noaa.dat
-cp ${HM_LIB}/const/sat_const/var.sat.noaa_rmtberr.11 rmtberr_noaa.dat
 cp ${HM_LIB}/const/bias_corr/cstlim_noaa.dat .
 
 #--- RTTOV coeffs
-cp ${HM_LIB}/const/sat_const/rtcoef_* .
-if [ $IASI_OBS -eq 1 ]; then
-   ln -sf ./rtcoef_metop_2_iasi_${IASI_RT_COEF}.dat ./rtcoef_metop_2_iasi.dat
-   cp -f ${HM_LIB}/const/sat_const/iasichannels iasichannels
-   cp -f ${HM_LIB}/const/sat_const/IASI_CLDDET.NL IASI_CLDDET.NL
-fi
+ln -s ${HM_SAT_CONST}/* .
+ln -sf ./rtcoef_metop_2_iasi_${IASI_RT_COEF}.dat ./rtcoef_metop_2_iasi.dat
 
 #--- RADIOSONDE BIAS CORRECTION
 for tabfile in table1 table2 table3; do

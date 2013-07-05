@@ -102,12 +102,11 @@ cp -f ${HM_LIB}/const/sa_const/POLYNOMES_ISBA fort.61 || \
                 { echo "No ISBA file to run CANARI!" ; exit 1 ; }
 
 #--- RTTOV coeffs
-cp -f ${HM_LIB}/const/sat_const/rtcoef_* .
+ln -sf ${HM_SAT_CONST}/* .
 
 ln -sf $HM_LIB/const/rrtm_const/MCICA MCICA
 ln -sf $HM_LIB/const/rrtm_const/RADSRTM RADSRTM
 
-ln -sf $HM_LIB/const/sat_const/var.amv.tracking_error.01 amv_p_and_tracking_error
 ln -sf $HM_LIB/const/bias_corr/var.amv.bias_info.01 amv_bias_info
 
 #--- check odb
