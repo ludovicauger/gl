@@ -1336,11 +1336,6 @@ trans_tab( i ) = trans('COVER255',' ',' ',1,001,255,000,113,0,'MY_COVER','')
 
 t%lev = 600
 
-i = i + 1
-trans_tab( i ) = trans('XX'       ,' ',' ',1,001,006,000,135,0,'Gridpoint X position (m)','')
-i = i + 1
-trans_tab( i ) = trans('YY'       ,' ',' ',1,001,007,000,135,0,'Gridpoint Y position (m)','')
-i = i + 1
 trans_tab( i ) = trans('ZS'       ,' ',' ',1,001,008,000,105,0,'Oro hgt.','')
 i = i + 1
 trans_tab( i ) = trans('AVG_ZS'   ,' ',' ',1,001,001,t%lev,105,0,'Average oro','')

@@ -535,7 +535,7 @@ PROGRAM xtool
     CASE('FA')
        fhead(id)%unit = 30 + id 
        WRITE(framework(id)(4:5),'(I2.2)')fhead(id)%unit
-       CALL fla(fhead(id)%file,fhead(id)%unit,framework(id))
+       CALL fl(fhead(id)%file,fhead(id)%unit,framework(id))
     CASE('LFI')
        fhead(id)%unit = 30 + id 
        CALL openlfi(fhead(id)%unit,fhead(id)%file)
