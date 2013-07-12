@@ -1,1 +1,0 @@
-../ddl/robody_mwave_put_ssmi.sql

@@ -1,1 +1,0 @@
-../ddl/sathdr_screen_aeolus_2b_part2.sql
