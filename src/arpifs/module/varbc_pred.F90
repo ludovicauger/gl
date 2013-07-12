@@ -387,7 +387,7 @@ IF(LECMWF)THEN
   zplev(:)=(/1.0_JPRB,   5.0_JPRB,   10.0_JPRB,&
  &                  50.0_JPRB,200.0_JPRB,300.0_JPRB,1000.0_JPRB/)*100.0_JPRB
 ELSE ! METEO-FRANCE
-  zplev(:)=(/2.0_JPRB,   5.0_JPRB,   10.0_JPRB,&
+  zplev(:)=(/10.0_JPRB,  20.0_JPRB,  30.0_JPRB,&
  &                  50.0_JPRB,200.0_JPRB,300.0_JPRB,1000.0_JPRB/)*100.0_JPRB
 ENDIF
 
