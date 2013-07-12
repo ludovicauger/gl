@@ -440,7 +440,7 @@ WRITE(NULOUT,'('' LINCREM= '',L5,&
 
 !     ------------------------------------------------------------------
 
-IF (LSCREEN .AND. .NOT. LMONITOR_OBSTATFC) THEN
+IF ((LSCREEN .AND. .NOT. LMONITOR_OBSTATFC) .OR. LCANARI) THEN
   CALL INIT_ODB_TABLES  ! will create some empty tables if needed (depends on what is read in the namelists)
 ENDIF
 

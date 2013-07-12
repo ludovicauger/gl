@@ -2,10 +2,10 @@ MODULE BATOR_INIT_MOD
 
 USE PARKIND1, ONLY     : JPIM, JPRB, JPIB
 USE YOMHOOK, ONLY      : LHOOK, DR_HOOK
-USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, &
-                       & TS_AMSUB, TS_HIRS, TS_AIRS, TS_ATMS, SATOBSSEL, nmxsat, &
-                       & SATOBSSID, SATOBSSURF, SATOBSSENS, SATOBSWIND, &
-                       & inbobs, zdataloc, inbpool, nciotp, NSAMPL_RADAR, &
+USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, TS_CRIS, &
+                       & TS_AMSUB, TS_HIRS, TS_AIRS, TS_ATMS, TS_SEVIRI, SATOBSSEL, &
+                       & SATOBSSID, SATOBSSURF, SATOBSSENS, SATOBSWIND,nmxsat, &
+                       & inbobs, zdataloc, inbpool, nciotp, zsampl_radar, &
                        & abor1,&
                        & INbTypeObs, tconfig, TS_Gpssol,INbAllowedGpssol,GpssolMethod,&
                        & zent, ncinlv, ncioch, zwagon, ncivnm, &
@@ -13,6 +13,7 @@ USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, &
                        & idatdeb, idatfin, nreso, ncietm, ncidat, itnbopo, &
                        & inbotp, sigmao_coef, NScaWSolMax_DcdAscat, NReadMode_SatobFreq,&
                        & llprint, nbsaut, ectero, nfreq_sev, nlon_grib, nlat_grib, &
+                       & lscat_uvbycell, ecterr_ascat25_uvbycell, ecterr_oscat50_uvbycell, & 
                        & nulobi, nulfln, ipactif, ippassif, nabsi, rabsi, ratmsz, ratmsz, &
                        & rdtdz, ncisid, ncilon, ncilat, ncirln, ncilbo, ncilet, nabso, rabso, &
                        & radians, rcoef, ratmst, ratmsp, prpaob, ncialt, ncirfl, ncistd, &
@@ -21,7 +22,8 @@ USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, &
                        & idx_aeolus_1b, idx_aeolus_2b, idx_aeolus_auxmet, naeolus_variable, &
                        & naeolus_spectrometer, naeolus_tripod_corr, &
                        & llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, NbMaxLevels, &
-                       & NbTempMaxLevels,TempSondOrTraj,LMFBUFR
+                       & NbTempMaxLevels,TempSondOrTraj,LMFBUFR, &
+                       & LPERTOBS, NMEMBER
 USE BATOR_IMPR_MOD, ONLY : BATOR_IMPRINIT
 USE YOMCOCTP, ONLY     : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT, NPAOB, NSCATT, &
                        & NSCAT3SQ, NSCAT6SQ, NRADAR, NGTHRB, NSRSCD, NATSCD, NSHTCD, &
@@ -75,7 +77,6 @@ SUBROUTINE bator_initloc
 !                              and NbMaxLevel (used to decode gpsro data)
 !  22/02/2012 : F.Guillaume  : adding NbTempMaxLevels and TempSondOrTraj
 !  07/03/2012 : C. Payan : ECTERO(NSCATT,codtyp,v:u,1) added, base 38_main
-!  09/07/2012 : F. Guillaume : deactivate interlacing for SSMIS data
 !-------------------------------------------------------------
 
 
@@ -255,7 +256,7 @@ SUBROUTINE bator_initloc
   ECTERO(NAIREP,1,2,1:19)=(/ 1.4_JPRB, 1.3_JPRB, 1.2_JPRB, 1.1_JPRB, &    ! airep tempe
                            & 1.0_JPRB, 1.0_JPRB, 1.0_JPRB, 1.0_JPRB, 1.0_JPRB, 1.1_JPRB,  &
                            & 1.1_JPRB, 1.2_JPRB, 1.3_JPRB, 1.4_JPRB, 1.5_JPRB, 1.6_JPRB, &
-                           & 1.7_JPRB, 1.8_JPRB, 2.1_JPRB /)  
+                           & 1.7_JPRB, 1.8_JPRB, 2.1_JPRB /)
  !  ECTERO(NAIREP,1,2,1:19) = ECTERO(NAIREP,1,2,1:19) / 1.1_JPRB
   ECTERO(NAIREP,1,3,1:19)=(/ 2.3_JPRB, 2.3_JPRB, 2.3_JPRB, 2.2_JPRB, &  ! airep vent
                            & 2.2_JPRB, 2.3_JPRB, 2.4_JPRB, 2.5_JPRB, 2.7_JPRB, 3.0_JPRB, &
@@ -295,7 +296,7 @@ SUBROUTINE bator_initloc
   ECTERO(NTEMP,1,2,1:19)=(/ 1.0_JPRB, 0.95_JPRB, 0.9_JPRB, 0.85_JPRB, &    ! tempes
                          & 0.8_JPRB, 0.7_JPRB, 0.6_JPRB, 0.6_JPRB, 0.7_JPRB, 0.8_JPRB, &
                          & 0.8_JPRB, 0.9_JPRB, 0.9_JPRB, 1.0_JPRB, 1.0_JPRB, 1.1_JPRB, &
-                         & 1.1_JPRB, 1.2_JPRB, 1.5_JPRB /)  
+                         & 1.1_JPRB, 1.2_JPRB, 1.5_JPRB /)
   ECTERO(NTEMP,1,2,1:19) = ECTERO(NTEMP,1,2,1:19) * 1.3_JPRB
   ECTERO(NTEMP,1,39,1:19) = ECTERO(NTEMP,1,2,1:19)
   ECTERO(NTEMP,1,3,1:19)=(/ 2.1_JPRB, 2.1_JPRB, 2.1_JPRB, 2.2_JPRB, &  ! vents
@@ -325,13 +326,51 @@ SUBROUTINE bator_initloc
   ECTERO(NPAOB,1,42,:) = ECTERO(NTEMP,1,42,:)
 
 ! SCATT : variables initialization 125, 124
-  ECTERO(NSCATT,:,124:125,1)    = 1.8 !default sigmao value from global tuning; only for (u/v) onwards cy37t1_bf 
-  !ASCAT wind errors depending on u/v components
-  ECTERO(NSCATT,NSCAT3SQ,125,1) = 1.4 !u (o-g)
-  ECTERO(NSCATT,NSCAT3SQ,124,1) = 1.6 !v
-  !OSCAT wind errors depending on u/v components
-  ECTERO(NSCATT,NSCAT6SQ,125,1) = 1.6 !u (o-g)
-  ECTERO(NSCATT,NSCAT6SQ,124,1) = 1.5 !v
+ !DEFAULT
+  ECTERO(NSCATT,:,124:125,1)    = 1.80_JPRB !default sigmao value from global tuning; only for (u/v) onwards cy37t1_bf 
+  LSCAT_UVBYCELL(:)=.FALSE.
+ !ASCAT wind errors
+  !mean errors depending on u/v components
+  ECTERO(NSCATT,NSCAT3SQ,125,1) = 1.39_JPRB !u (o-g)
+  ECTERO(NSCATT,NSCAT3SQ,124,1) = 1.54_JPRB !v
+  !ratio(error(u)) = f(cellno), cellno=1,42,1
+  ECTERR_ASCAT25_UVBYCELL(:,125) = &
+    & (/0.98_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB,  &
+    &   0.98_JPRB,0.99_JPRB,0.99_JPRB,0.99_JPRB,0.99_JPRB,0.99_JPRB,  &
+    &   1.00_JPRB,1.00_JPRB,1.01_JPRB,1.01_JPRB,1.02_JPRB,1.03_JPRB,  &
+    &   1.03_JPRB,1.04_JPRB,1.05_JPRB,1.05_JPRB,1.04_JPRB,1.03_JPRB,  &
+    &   1.03_JPRB,1.02_JPRB,1.01_JPRB,1.01_JPRB,1.00_JPRB,1.00_JPRB,  &
+    &   0.99_JPRB,0.99_JPRB,0.99_JPRB,0.99_JPRB,0.99_JPRB,0.98_JPRB,  &
+    &   0.98_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB/)
+  !ratio(error(v)) = f(cellno), cellno=1,42,1
+  ECTERR_ASCAT25_UVBYCELL(:,124) = &
+    & (/0.98_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB,  &
+    &   0.98_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB,0.99_JPRB,0.99_JPRB,  &
+    &   1.00_JPRB,1.01_JPRB,1.01_JPRB,1.02_JPRB,1.03_JPRB,1.03_JPRB,  &
+    &   1.04_JPRB,1.04_JPRB,1.04_JPRB,1.04_JPRB,1.04_JPRB,1.04_JPRB,  &
+    &   1.03_JPRB,1.03_JPRB,1.02_JPRB,1.01_JPRB,1.01_JPRB,1.00_JPRB,  &
+    &   0.99_JPRB,0.99_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB,  &
+    &   0.98_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB/)  
+ !OSCAT wind errors
+  !mean errors depending on u/v components
+  ECTERO(NSCATT,NSCAT6SQ,125,1) = 1.45_JPRB !u (o-g)
+  ECTERO(NSCATT,NSCAT6SQ,124,1) = 1.45_JPRB !v
+  !ratio(error(u)) = f(cellno), cellno=1,36,1
+  ECTERR_OSCAT50_UVBYCELL(:,125) = &
+    & (/1.03_JPRB,1.03_JPRB,1.02_JPRB,1.00_JPRB,0.98_JPRB,0.96_JPRB,  &
+    &   0.94_JPRB,0.93_JPRB,0.93_JPRB,0.94_JPRB,0.96_JPRB,0.98_JPRB,  &
+    &   1.00_JPRB,1.02_JPRB,1.04_JPRB,1.07_JPRB,1.08_JPRB,1.08_JPRB,  &
+    &   1.08_JPRB,1.08_JPRB,1.07_JPRB,1.04_JPRB,1.02_JPRB,1.00_JPRB,  &
+    &   0.98_JPRB,0.96_JPRB,0.94_JPRB,0.93_JPRB,0.93_JPRB,0.94_JPRB,  &
+    &   0.96_JPRB,0.98_JPRB,1.00_JPRB,1.02_JPRB,1.03_JPRB,1.03_JPRB/) 
+  !ratio(error(v)) = f(cellno), cellno=1,36,1
+  ECTERR_OSCAT50_UVBYCELL(:,124) = &
+    & (/1.02_JPRB,1.02_JPRB,1.02_JPRB,1.01_JPRB,0.99_JPRB,0.97_JPRB,  &
+    &   0.96_JPRB,0.95_JPRB,0.95_JPRB,0.96_JPRB,0.97_JPRB,0.98_JPRB,  &
+    &   1.00_JPRB,1.01_JPRB,1.03_JPRB,1.04_JPRB,1.05_JPRB,1.06_JPRB,  &
+    &   1.06_JPRB,1.05_JPRB,1.04_JPRB,1.03_JPRB,1.01_JPRB,1.00_JPRB,  &
+    &   0.98_JPRB,0.97_JPRB,0.96_JPRB,0.95_JPRB,0.95_JPRB,0.96_JPRB,  &
+    &   0.97_JPRB,0.99_JPRB,1.01_JPRB,1.02_JPRB,1.02_JPRB,1.02_JPRB/)
 
 ! RADAR : 
   ECTERO(NRADAR,1,192,:) = 1.5_JPRB
@@ -357,7 +396,7 @@ SUBROUTINE bator_initloc
   NFREQ_SEV=5
   NLON_GRIB=1150
   NLAT_GRIB=700
-  NSAMPL_RADAR=5
+  ZSAMPL_RADAR=5000.
 
   LMKCMARPL(:,:)=.FALSE. ! init lmkcmarpl !VOIR coherence ds screening avec declaration commune
   ASCAT_XYGRID=25000._JPRB
@@ -373,32 +412,45 @@ SUBROUTINE bator_initloc
   ll_applyqc3  = .TRUE.    ! see SUBROUTINE Gpsro in bator_decodbufr_mod.F90
   NbMaxLevels  = 300       ! (gpsro max number of levels)
 
-  NbTempMaxLevels = 3000   ! tempomm max number of levels
+  NbTempMaxLevels = 4000   ! tempomm max number of levels
   TempSondOrTraj  = .TRUE. ! true = sondage vertical, false = trajectoire
 
 ! ----->> structure initialisation for each satellite sensor
 !         default : no data will be extracted
   DO xx=-1,NMxSat
-    TS_AMSUA(xx)%t_select =  SATOBSSEL(1,0,-9,-9,.TRUE.,15,-9,.TRUE.) 
-    TS_AMSUA(xx)%t_satsid  =  SATOBSSID(-9,.TRUE.) 
-    TS_AMSUB(xx)%t_select =  SATOBSSEL(1,2,-9,-9,.TRUE.,5,-9,.TRUE.) 
-    TS_AMSUB(xx)%t_satsens =  SATOBSSENS(-9,.TRUE.) 
-    TS_ATMS(xx)%t_select =  SATOBSSEL(1,0,-9,-9,.FALSE.,22,-9,.TRUE.)
-    TS_ATMS(xx)%t_satsens =  SATOBSSENS(-9,.TRUE.)
-    TS_SSMIS(xx)%t_select =  SATOBSSEL(66,6,-9,-9,.FALSE.,24,-9,.TRUE.) 
-    TS_SSMIS(xx)%t_satsid  =  SATOBSSID(-9,.TRUE.) 
-    TS_SSMI(xx)%t_select  =  SATOBSSEL(1,2,-9,-9,.TRUE.,7,-9,.TRUE.) 
-    TS_SSMI(xx)%t_satsid  =  SATOBSSID(-9,.TRUE.) 
-    TS_SSMI(xx)%t_surf    =  SATOBSSURF(.FALSE.,.TRUE.) 
-    TS_HIRS(xx)%t_select  =  SATOBSSEL(1,1,-9,-9,.TRUE.,19,-9,.TRUE.) 
+    TS_AMSUA(xx)%t_select   = SATOBSSEL(1,0,-9,-9,.TRUE.,15,-9,.TRUE.) 
+    TS_AMSUA(xx)%t_satsid   = SATOBSSID(-9,.TRUE.) 
+    TS_AMSUB(xx)%t_select   = SATOBSSEL(1,2,-9,-9,.TRUE.,5,-9,.TRUE.) 
+    TS_AMSUB(xx)%t_satsens  = SATOBSSENS(-9,.TRUE.) 
+    TS_ATMS(xx)%t_select    = SATOBSSEL(1,0,-9,-9,.FALSE.,22,-9,.TRUE.)
+    TS_ATMS(xx)%t_satsens   = SATOBSSENS(-9,.TRUE.)
+    TS_SSMIS(xx)%t_select   = SATOBSSEL(66,6,-9,-9,.TRUE.,24,-9,.TRUE.) 
+    TS_SSMIS(xx)%t_satsid   = SATOBSSID(-9,.TRUE.) 
+    TS_SSMI(xx)%t_select    = SATOBSSEL(1,2,-9,-9,.TRUE.,7,-9,.TRUE.) 
+    TS_SSMI(xx)%t_satsid    = SATOBSSID(-9,.TRUE.) 
+    TS_SSMI(xx)%t_surf      = SATOBSSURF(.FALSE.,.TRUE.) 
+    TS_HIRS(xx)%t_select    = SATOBSSEL(1,1,-9,-9,.TRUE.,19,-9,.TRUE.) 
     IF(LMFBUFR) THEN
        TS_IASI(xx)%t_select  =  SATOBSSEL(0,0,-9,-9,.TRUE.,314,-9,.TRUE.) 
     ELSE
        TS_IASI(xx)%t_select  =  SATOBSSEL(0,0,-9,-9,.TRUE.,366,-9,.TRUE.)
     ENDIF
-    TS_AIRS(xx)%t_select  =  SATOBSSEL(2,1,-9,-9,.FALSE.,324,-9,.TRUE.) 
+    TS_CRIS(xx)%t_select    = SATOBSSEL(0,0,-9,-9,.TRUE.,331,-9,.TRUE.)
+    TS_AIRS(xx)%t_select    = SATOBSSEL(2,1,-9,-9,.FALSE.,324,-9,.TRUE.) 
     TS_GEOWIND(xx)%t_select = SATOBSWIND('TBD',0,.FALSE.,-9,-9,.TRUE.)
+    TS_SEVIRI(xx)%t_select  = SATOBSSEL(0,0,-1,-1,.FALSE.,12,-9,.TRUE.)
+    TS_SEVIRI(xx)%t_satsens = SATOBSSENS(-9,.TRUE.) 
   ENDDO
+
+! ----->> actual (38t1) default values for SEVIRI selection structure
+  TS_SEVIRI(55)%t_select%ChannelsList(1:8) = (/4,5,6,7,8,9,10,11/)
+  TS_SEVIRI(55)%t_satsens%ModSensor = -1
+  TS_SEVIRI(56)%t_select%ChannelsList(1:8) = (/4,5,6,7,8,9,10,11/)
+  TS_SEVIRI(56)%t_satsens%ModSensor = -1
+  TS_SEVIRI(257)%t_select%ChannelsList(1:4) = (/2,3,4,6/)
+  TS_SEVIRI(257)%t_satsens%ModSensor = 22
+  TS_SEVIRI(259)%t_select%ChannelsList(1:4) = (/2,3,4,6/)
+  TS_SEVIRI(259)%t_satsens%ModSensor = 22
 
 ! ----->> actual (36t1) default values for AMSUA selection structure
 !  TS_AMSUA(206)%t_select%ChannelsList(:) = -1
@@ -502,6 +554,66 @@ SUBROUTINE bator_initloc
   TS_IASI(3)%t_select%TabFov(1:15) = (/ 1,9,17,25,33,41,49,57,65,73,81,89,97,105,113 /)
   TS_IASI(3)%t_select%TabFovInterlace(1:15) = (/ 5,13,21,29,37,45,53,61,69,77,85,93,101,109,117 /)
 
+! ----->> actual (38t1) default values for CRIS selection structure (ECMWF & MF)
+  TS_CRIS(224)%t_select%ChannelsList(1:331) = (/    1,    3,    5,    7,    9,   11,   13,   15,   17,   19, &
+                                               &   21,   23,   25,   27,   29,   31,   33,   35,   37,   39, &
+                                               &   41,   43,   45,   47,   49,   51,   53,   55,   57,   59, &
+                                               &   61,   63,   65,   67,   69,   71,   73,   75,   77,   79, &
+                                               &   81,   83,   85,   87,   89,   91,   93,   95,   97,   99, &
+                                               &  101,  103,  105,  107,  109,  111,  113,  117,  121,  125, &
+                                               &  127,  129,  131,  133,  137,  141,  145,  147,  149,  153, &
+                                               &  157,  161,  165,  169,  173,  177,  181,  185,  189,  193, &
+                                               &  197,  201,  205,  209,  213,  217,  221,  225,  229,  233, &
+                                               &  237,  241,  245,  249,  253,  257,  261,  265,  269,  273, &
+                                               &  277,  281,  285,  289,  293,  297,  301,  305,  309,  313, &
+                                               &  317,  321,  325,  329,  333,  337,  341,  345,  349,  353, &
+                                               &  357,  361,  365,  369,  373,  377,  381,  385,  389,  393, &
+                                               &  397,  401,  405,  409,  413,  417,  421,  425,  429,  433, &
+                                               &  437,  441,  445,  449,  453,  457,  461,  465,  469,  473, &
+                                               &  477,  481,  485,  489,  493,  497,  501,  505,  509,  513, &
+                                               &  517,  521,  525,  529,  533,  537,  541,  545,  549,  553, &
+                                               &  557,  561,  565,  569,  573,  577,  581,  585,  589,  593, &
+                                               &  597,  601,  605,  609,  613,  617,  621,  625,  629,  633, &
+                                               &  637,  641,  645,  649,  653,  657,  661,  665,  669,  673, &
+                                               &  677,  681,  685,  689,  693,  697,  701,  705,  709,  713, &
+                                               &  717,  721,  725,  729,  733,  737,  741,  745,  749,  753, &
+                                               &  757,  761,  765,  769,  773,  777,  781,  785,  789,  793, &
+                                               &  797,  801,  805,  809,  813,  817,  821,  825,  829,  833, &
+                                               &  837,  841,  845,  849,  853,  857,  861,  865,  869,  873, &
+                                               &  877,  881,  885,  889,  893,  897,  901,  905,  909,  913, &
+                                               &  917,  921,  925,  929,  933,  937,  941,  945,  949,  953, &
+                                               &  957,  961,  965,  969,  973,  977,  981,  985,  989,  993, &
+                                               &  997, 1001, 1005, 1009, 1013, 1017, 1021, 1025, 1029, 1033, &
+                                               & 1037, 1041, 1045, 1049, 1053, 1057, 1061, 1065, 1069, 1073, &
+                                               & 1077, 1081, 1085, 1089, 1093, 1097, 1101, 1105, 1109, 1113, &
+                                               & 1117, 1121, 1125, 1129, 1133, 1137, 1141, 1145, 1149, 1153, &
+                                               & 1157, 1161, 1165, 1169, 1173, 1177, 1181, 1185, 1189, 1193, &
+                                               & 1251 /)
+  TS_CRIS(224)%t_select%TabFov(1:30) = (/ 5,14,23,32,41,50,59,68,77,86,95,104,113,122,131,140,149,158,167, &
+                                       &  176,185,194,203,212,221,230,239,248,257,266 /)
+  TS_CRIS(224)%t_select%TabFovInterlace(1:30) = (/ 5,14,23,32,41,50,59,68,77,86,95,104,113,122,131,140,149, &
+                                                & 158,167,176,185,194,203,212,221,230,239,248,257,266 /)
+
+! NESDIS SELECTION
+!  TS_CRIS(224)%t_select%ChannelsList(1:399) = (/ 27,28,31,32,33,37,49,51,53,59,61,63,64,65,67,69,71,&
+!   & 73,75,79,80,81,83,85,87,88,89,93,95,96,99,101,102,104,106,107,111,113,116,120,123,124,125,126,&
+!   & 130,132,133,136,137,138,142,143,144,145,147,148,150,151,153,154,155,157,158,159,160,161,162,163,&
+!   & 164,165,166,168,170,171,173,175,181,183,198,208,211,216,224,228,236,238,242,248,266,268,279,283,&
+!   & 311,317,330,333,334,338,340,341,342,349,352,358,361,364,366,367,368,378,390,391,392,394,395,396,&
+!   & 397,398,399,404,427,447,464,473,482,484,501,529,556,557,558,560,561,562,564,565,566,569,573,574,&
+!   & 577,580,581,584,585,587,590,591,594,597,598,601,604,607,611,614,616,617,619,622,626,628,634,637,&
+!   & 638,640,641,642,644,646,647,650,651,652,654,655,657,659,663,667,670,707,710,713,716,730,735,736,&
+!   & 739,743,744,746,748,751,754,755,756,757,758,760,761,762,763,766,767,768,771,772,773,776,777,778,&
+!   & 779,780,782,783,784,785,786,787,788,789,790,791,792,794,796,798,800,802,803,804,806,807,808,809,&
+!   & 811,812,814,816,819,820,821,822,823,824,825,826,827,828,829,830,831,832,833,834,835,836,838,839,&
+!   & 840,842,843,844,845,846,847,848,849,850,851,852,853,854,856,861,862,864,865,866,867,869,871,872,&
+!   & 874,876,878,879,880,884,886,887,888,889,890,900,921,924,927,945,991,994,1007,1015,1030,1094,1106,&
+!   & 1130,1132,1133,1135,1142,1147,1148,1149,1150,1151,1152,1153,1154,1155,1156,1157,1158,1159,1160,1161,&
+!   & 1162,1163,1164,1165,1166,1167,1168,1169,1170,1171,1172,1173,1174,1175,1177,1178,1179,1180,1181,1187,&
+!   & 1189,1190,1192,1193,1194,1196,1197,1198,1199,1200,1202,1203,1204,1206,1207,1208,1210,1212,1214,1215,&
+!   & 1217,1218,1220,1222,1224,1226,1228,1229,1231,1232,1234,1235,1236,1237,1238,1239,1241,1242,1243,1244,&
+!   & 1245,1247,1250,1270,1271,1282,1285,1288,1290,1293,1298,1301 /)
+
 ! ----->> actual (36t1) default values for AIRS selection structure
   TS_AIRS(784)%t_select%ChannelsList(:) = -1
   TS_AIRS(784)%t_select%TabFov(1:35) = (/ 13,14,15,19,20,21,25,26,27,31,32,33,37,38,39,43,44,45,&
@@ -512,7 +624,7 @@ SUBROUTINE bator_initloc
   TS_GEOWIND( 4)%t_select%LCanal(1) = .TRUE.
   TS_GEOWIND(54)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
   TS_GEOWIND(54)%t_select%LCanal(1:3) = (/.TRUE.,.TRUE.,.TRUE./)
-  DO xx=55,56
+  DO xx=55,57
     TS_GEOWIND(xx)%t_select%CSeries = 'MSG'
     TS_GEOWIND(xx)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
     TS_GEOWIND(xx)%t_select%LCanal(1:3) = (/.TRUE.,.TRUE.,.TRUE./)
@@ -526,9 +638,11 @@ SUBROUTINE bator_initloc
     TS_GEOWIND(xx)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
     TS_GEOWIND(xx)%t_select%LCanal(1) = .TRUE.
   ENDDO
-  TS_GEOWIND(223)%t_select%DataStream(14:15,176) = 1    ! Barrow,Rothera/CIMSS
-  TS_GEOWIND(223)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
-  TS_GEOWIND(223)%t_select%LCanal(1) = .TRUE.
+  DO xx=223,224
+    TS_GEOWIND(xx)%t_select%DataStream(14:15,176) = 1    ! Barrow,Rothera/CIMSS
+    TS_GEOWIND(xx)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
+    TS_GEOWIND(xx)%t_select%LCanal(1) = .TRUE.
+  ENDDO
   DO xx=254,258
     TS_GEOWIND(xx)%t_select%CSeries = 'GOES-M'
     TS_GEOWIND(xx)%t_select%ICepCanal(1:7) = (/1,2,0,-9,5,-9,3/)
@@ -552,10 +666,14 @@ SUBROUTINE bator_initloc
   TS_GEOWIND(:)%t_select%QiTemplate(176) = 2
 
 ! Initialisation nombre max de solutions vent permis dans bator_lbufr_ascat
-  NScaWSolMax_DcdAscat = 2_jpim
+  NScaWSolMax_DcdAscat = 4_jpim !CP default value, onwards 38t1_op
 
 ! Initialisation du coefficient SIGMAO_COEF
   SIGMAO_COEF=1._JPRB
+
+! Initialisation des variables de perturbation des observations
+  LPERTOBS=.FALSE.
+  NMEMBER=0
 
   OPEN (BATNAM,FILE='NAMELIST',STATUS='OLD',FORM='FORMATTED',ERR=901)
   READ (BATNAM,NADIRS,ERR=902,END=903)
@@ -572,6 +690,8 @@ SUBROUTINE bator_initloc
   ECTERO(NTEMP,1,41:42,1:19)  = ECTERO(NTEMP,1,41:42,1:19) * SIGMAO_COEF(NTEMP)
   ECTERO(NPILOT,1,2:4,1:19)   = ECTERO(NPILOT,1,2:4,1:19) * SIGMAO_COEF(NPILOT)
   ECTERO(NPILOT,1,41:42,1:19) = ECTERO(NPILOT,1,41:42,1:19) * SIGMAO_COEF(NPILOT)
+  ECTERO(NSCATT,NSCAT3SQ,124:125,1) = ECTERO(NSCATT,NSCAT3SQ,124:125,1) * SIGMAO_COEF(NSCATT)
+  ECTERO(NSCATT,NSCAT6SQ,124:125,1) = ECTERO(NSCATT,NSCAT6SQ,124:125,1) * SIGMAO_COEF(NSCATT)
 
   ALLOCATE(tconfig(INbTypeObs),STAT=iretalloc)
   IF (iretalloc /=0) CALL Abor1("** ERROR : bator_initloc can't allocate tconfig(:)")
@@ -655,7 +775,9 @@ SUBROUTINE bator_initloc
   IF (LLPRINT) CALL bator_imprinit
   LLPRINT=.FALSE.
 
-  WRITE(BATOUT,'(''NSAMPL_RADAR = '',I3)') NSAMPL_RADAR
+  WRITE(BATOUT,'(''ZSAMPL_RADAR = '',F14.5)') ZSAMPL_RADAR
+  WRITE(BATOUT,'("NbTempMaxLevels = ", I5)') NbTempMaxLevels
+  WRITE(BATOUT, '("TempSondOrTraj = ", L)') TempSondOrTraj
 
   IF (LHOOK) CALL DR_HOOK('BATOR_INITLOC',1,ZHOOK_HANDLE)
   RETURN
@@ -685,7 +807,7 @@ SUBROUTINE bator_initgene
 !-------------------------------------------------------------
 ! Modifications  ODB
 ! 18/06/2010 F. Guillaume : call ABOR1 instead using STOP 
-! 05/10/2012 F. Guillaume : bugfix in obs per pool distribution
+! 05/10/2012 F. Guillaume : bugfix in obs per pool distribution 
 !-------------------------------------------------------------
 
   INTEGER(KIND=JPIM) :: jobs, jw, inlv, icodmes, inws, iovnm, jwagon
@@ -740,7 +862,7 @@ SUBROUTINE bator_initgene
     itslot(jobs) = 1
     LL_FLAG60SEC(jobs)=.FALSE.
 
-    INBOTP(iotp) = INBOTP(iotp)+1
+    INBOTP(iotp) = INBOTP(iotp)+1 !(still used ?)
 
 ! initialisation pour sst
     isst = 0
@@ -900,7 +1022,7 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('qscat')
         knbw   = 16
         kilsup =  5
-      CASE ('oscat')
+      CASE ('kuscat','oscat') !Oscat will be removed in 39t1
         knbw   = 16
         kilsup =  5
       CASE ('hirs')
@@ -910,7 +1032,7 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         knbw   = 2
         kilsup = 14
       CASE ('sev')
-        knbw   = 8
+        knbw   = TS_SEVIRI(-1)%t_select%nbchannels
         kilsup = 9
       CASE ('gpsro') ! Allow for a maximum of 'NbMaxLevels' levels per profile.
         knbw   =   1
@@ -931,6 +1053,9 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('iasi','iasi2')
         knbw   =  TS_IASI(-1)%t_select%nbchannels 
         kilsup =  12
+      CASE ('cris')
+        knbw   =  TS_CRIS(-1)%t_select%nbchannels
+        kilsup =  12
       CASE ('aeolus') !TOCH
         kcoobs = naeolus_hdrperbrc
         knbw   = naeolus_variable !* kcoobs !TOCH
@@ -942,8 +1067,14 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         knbw = 6
         kilsup = 0
       CASE ('temp')
-        knbw = 6 * NbTempMaxLevels
-        kilsup = 0
+        IF (TempSondOrTraj) THEN
+          knbw = 6 * NbTempMaxLevels
+          kilsup = 0
+        ELSE
+          kcoobs = NbTempMaxLevels
+          knbw = 6
+          kilsup = 0
+        ENDIF
       CASE ('acar') ! OK
         knbw = 2
         kilsup = 0
@@ -967,6 +1098,9 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         kilsup = 0
       CASE ('profil')
         knbw = 40 ! OK
+        kilsup = 0
+      CASE ('metar')
+        knbw = 1   ! testing mode: to be adjusted
         kilsup = 0
       CASE DEFAULT
         WRITE(cl_error,'("Fichier REFDATA incorrect : type ",A16," inconnu.")') kctype

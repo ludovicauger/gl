@@ -1,0 +1,38 @@
+#!/bin/csh
+#
+# a small script to remove all items that are installed
+# in the source tree by unpacking the binary datapack
+#
+# This is usefull to me because it cleans my cvs tree
+# before trying to merge to a clearcase branch. JK
+
+set list = ( "BUFR_install" \
+             "DirectBinaryIO/uf.*.bin" \
+             "L1B_file_handling/l1bdraftproduct*" \
+             "L1B_file_handling/L1bP_InstallTest.1.2.tgz*" \
+             "L1B_file_handling/test*" \
+             "L1B_file_handling/AE_TEST*" \
+             "L1B_file_handling/obsolete*" \
+	     "Matlab_Tools/HOWTO.doc*" \
+	     "Matlab_Tools/TOOLS/AuxData*" \
+             "RayleighBrillouinProcessing/TENTI_SPECTRUM.dat*" \
+             "RayleighBrillouinProcessing/CALIB_GRID.dat*" \
+             "Test/AMD_file_handling/AE_TEST_AUX_ECF_AX_*" \
+             "Test/auxiliary/AE_TEST_AUX_ECF_AX_*" \
+             "Test/BUFR_tables/B*" \
+             "Test/BUFR_tables/D*" \
+             "Test/DirectBinaryIO/test_file.bin.expected*" \
+             "Test/DirectBinaryIO/SomeNumbers.bin.expected.*" \
+             "Test/L2B_file_handling/AE_TEST_ALD_U_T_2B_*" )
+
+#echo "list = $list"
+
+echo "entering loop"
+foreach dir_or_file ($list)
+  if (-e $dir_or_file) then
+    echo "removing: $dir_or_file"
+    chmod -R u+w $dir_or_file
+    \rm -rf $dir_or_file
+  endif
+end
+

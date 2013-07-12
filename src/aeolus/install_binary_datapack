@@ -1,0 +1,21 @@
+#!/bin/sh
+
+datapackname=L2BP_Release1.50_datapack_20110316.tar.gz
+# old        L2BP_Release1.50_datapack_20101203.tar.gz
+
+
+# include Systemsettings that have access to the PYTHON_AVAILABLE variable
+. ./Systemsettings
+
+if [ "${PYTHON_AVAILABLE}" = "1" ] ; then
+  # in this case python will call tar and install the datapack for us
+  ./Scripts/DatapackHandler.py $datapackname
+else
+  echo "python is NOT available;"
+  echo "could not check and correct long filenames from datapack ..."
+
+  # run the shell script to unpack the datapack
+  ./Scripts/unpack_tarball $datapackname
+fi
+
+echo "done installing binary datapack"

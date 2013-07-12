@@ -1,0 +1,25 @@
+ testing subroutine CheckWarmupPulsesUsed:
+ initialising L1B BRC datastructure ...
+ (allocating and initialising binary datasets as well)
+ not used pulses:    5
+ num_warmup_pulses:  300
+ Measurement #01 did use warmup pulses; pulses used:    6 upto   55
+ Measurement #02 did use warmup pulses; pulses used:   56 upto  105
+ Measurement #03 did use warmup pulses; pulses used:  106 upto  155
+ Measurement #04 did use warmup pulses; pulses used:  156 upto  205
+ Measurement #05 did use warmup pulses; pulses used:  206 upto  255
+ Measurement #06 did use warmup pulses; pulses used:  256 upto  305
+ Measurement #07 did NOT use warmup pulses; pulses used:  306 upto  355
+ Measurement #08 did NOT use warmup pulses; pulses used:  356 upto  405
+ Measurement #09 did NOT use warmup pulses; pulses used:  406 upto  455
+ Measurement #10 did NOT use warmup pulses; pulses used:  456 upto  505
+ Measurement #11 did NOT use warmup pulses; pulses used:  506 upto  555
+ Measurement #12 did NOT use warmup pulses; pulses used:  556 upto  605
+ Measurement #13 did NOT use warmup pulses; pulses used:  606 upto  655
+ Measurement #14 did NOT use warmup pulses; pulses used:  656 upto  705
+ Measurement #15 did NOT use warmup pulses; pulses used:  706 upto  755
+ Measurement #16 did NOT use warmup pulses; pulses used:  756 upto  805
+ Measurement #17 did NOT use warmup pulses; pulses used:  806 upto  855
+ Measurement #18 did NOT use warmup pulses; pulses used:  856 upto  905
+ Measurement #19 did NOT use warmup pulses; pulses used:  906 upto  955
+ Measurement #20 did NOT use warmup pulses; pulses used:  956 upto 1005

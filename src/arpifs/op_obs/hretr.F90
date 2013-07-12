@@ -704,6 +704,11 @@ DO JOBS = 1,ILEN
   ELSEIF(ZOBALT == RMDI .OR. ABS(ZOBALT) >  10000._JPRB) THEN
     ZOROGOB(JOBS) = RMDI
     ZORDIF(JOBS)  = 0.0_JPRB
+  ELSEIF (.NOT.( LECMWF ) .AND. IOBSTYPE == NSATEM) THEN
+    ! In order to avoid incorrect surface pressure interpolation
+    ROBHDR(JOBS,MDBALT) = RMDI
+    ZOROGOB(JOBS) = RMDI
+    ZORDIF(JOBS)  = 0.0_JPRB
   ELSE
     ZOROGOB(JOBS) = ZOBALT*RG
     ZORDIF(JOBS)  = ZOROG5(JOBS)-ZOROGOB(JOBS)
@@ -1307,7 +1312,6 @@ IF(LLRAD1C) THEN
           ELSE
             ZOBS (JOBS,ICOUNT(JOBS)) = ZOBSV
           ENDIF
-          ZOBS (JOBS,ICOUNT(JOBS)) = ZOBSV
           !emissivity atlas is passed for Tskin retrievals to RADTR()
           !through ZEM5. It was filled in RAD1CEMIS() subroutine.
           IF (ZLS5(JOBS) >= 0.01_JPRB) THEN
@@ -1315,9 +1319,15 @@ IF(LLRAD1C) THEN
             !"dummy" emissivity. It will substitute missing atlas cases
             !for Tskin retrievals, but will be later replaced with
             !dynamic emissivies.
-            ZEM5(JOBS,ICOUNT(JOBS)) = &
-             & 0.55_JPRB * (1.0_JPRB-ZLS5(JOBS)) + &
-             & 0.95_JPRB * ZLS5(JOBS)
+            IF (ISENSOR==MSENSOR_MSG_HR) THEN
+              ! IR
+              ZEM5(JOBS,ICOUNT(JOBS)) = 0.98_JPRB
+            ELSE
+              ! MW
+              ZEM5(JOBS,ICOUNT(JOBS)) = &
+               & 0.55_JPRB * (1.0_JPRB-ZLS5(JOBS)) + &
+               & 0.95_JPRB * ZLS5(JOBS)
+            ENDIF
           ELSE
             !over sea, set to "old" emissivity (i.e 2.0)
             ZEM5(JOBS,ICOUNT(JOBS))=SATBODY(IBODY,MDB_EMIS_RTIN)
@@ -1436,7 +1446,13 @@ IF(LLRAD1C) THEN
             IF (ZLS5(JOBS) >= 0.01_JPRB) THEN
 
               ! get dummy emissivity
-              ZDUMMY_EMIS = 0.55_JPRB * (1.0_JPRB-ZLS5(JOBS)) + 0.95_JPRB * ZLS5(JOBS)
+              IF (ISENSOR == MSENSOR_MSG_HR) THEN
+                ! IR
+                ZDUMMY_EMIS = 0.98_JPRB
+              ELSE
+                ! MW
+                ZDUMMY_EMIS = 0.55_JPRB * (1.0_JPRB-ZLS5(JOBS)) + 0.95_JPRB * ZLS5(JOBS)
+              ENDIF
 
               ! get atlas emissivity, but only for land fraction > 0.8
               ZATLAS_EMIS = RMDI

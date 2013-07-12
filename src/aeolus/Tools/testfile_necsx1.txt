@@ -1,0 +1,23 @@
+ ===== representation tests ======
+ REALACC(6)
+ r4: digits       24
+ r4: epsilon      1.192092E-07
+ r4: huge         3.402823E+38
+ r4: minexponent  -125
+ r4: maxexponent  128
+ r4: precision    6
+ r4: radix        2
+ r4: range        37
+ r4: tiny         1.175494E-38
+ ENDREALACC
+ REALACC(12)
+ r8: digits       53
+ r8: epsilon      2.220446049250313D-16
+ r8: huge         1.797693134862315+308
+ r8: minexponent  -1021
+ r8: maxexponent  1024
+ r8: precision    15
+ r8: radix        2
+ r8: range        307
+ r8: tiny         2.225073858507201-308
+ ENDREALACC

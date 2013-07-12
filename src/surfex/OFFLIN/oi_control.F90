@@ -13,6 +13,8 @@ SUBROUTINE OI_CONTROL (      &
  & P__SURFACCGRAUPEL,        &
  & P__CLSTEMPERATURE,        &
  & P__CLSHUMI_RELATIVE,      &
+ & P__CLSVENT_ZONAL,         &
+ & P__CLSVENT_MERIDIEN,      &
  & P__SURFIND_TERREMER,      &
  & P__SURFRESERV_NEIGE,      &
  & P__LON,                   &
@@ -36,6 +38,7 @@ SUBROUTINE OI_CONTROL (      &
 !   (06/2009)  : Modifications to allow the assimilation of ASCAT superficial soil moisture
 !   (09/2010)  : More parameters to goto_surfex
 !   (03/2011)  : Initialization of ZEVAPTR (F.Bouyssel)
+!   (03/2013)  : Use 10m wind from upperair instead of from surfex (F.Taillefer)
 !
 ! ******************************************************************************************
 ! ------------------------------------------------------------------------------------------
@@ -110,6 +113,8 @@ REAL(KIND=JPRB), OPTIONAL, DIMENSION (:) ::  P__SURFACCNEIGE
 REAL(KIND=JPRB), OPTIONAL, DIMENSION (:) ::  P__SURFACCGRAUPEL
 REAL(KIND=JPRB), OPTIONAL, DIMENSION (:) ::  P__CLSTEMPERATURE
 REAL(KIND=JPRB), OPTIONAL, DIMENSION (:) ::  P__CLSHUMI_RELATIVE
+REAL(KIND=JPRB), OPTIONAL, DIMENSION (:) ::  P__CLSVENT_ZONAL
+REAL(KIND=JPRB), OPTIONAL, DIMENSION (:) ::  P__CLSVENT_MERIDIEN
 REAL(KIND=JPRB), OPTIONAL, DIMENSION (:) ::  P__SURFIND_TERREMER
 REAL(KIND=JPRB), OPTIONAL, DIMENSION (:) ::  P__SURFRESERV_NEIGE
 REAL(KIND=JPRB), OPTIONAL, DIMENSION (:) ::  P__LON
@@ -123,8 +128,6 @@ CHARACTER(LEN=28) :: YNAMELIST = 'OPTIONS.nam                 '
 
 !    Declarations of local variables
 
-CHARACTER(LEN=3)            :: YREAD
-CHARACTER(LEN=3), PARAMETER :: YINIT     = 'ALL'
 CHARACTER(LEN=6)            :: YPROGRAM
 CHARACTER(LEN=6), PARAMETER :: YPROGRAM2 = 'FA    '
 CHARACTER(LEN=2)            :: CMONTH
@@ -172,10 +175,11 @@ PRINT *,'|                             ENTER OI_ASSIM                           
 PRINT *,'|                                                                        |'
 PRINT *,'--------------------------------------------------------------------------'
 
+CALL READ_ALL_NAMELISTS(CSURF_FILETYPE,'ALL',.FALSE.)
+
 IF (LDINLINE) THEN
 
   YPROGRAM = 'AROME'
-  CALL READ_ALL_NAMELISTS(YPROGRAM,'ALL',.FALSE.)
 #ifdef ARO   
   IGPCOMP = MIN (NGPTOT, NGPTOT_CAP)
   
@@ -189,7 +193,6 @@ IF (LDINLINE) THEN
 ELSE
 
   YPROGRAM = 'LFI'
-  CALL READ_ALL_NAMELISTS(YPROGRAM,'ALL',.FALSE.)
   CALL ALLOC_SURFEX(1)
   CALL GOTO_SURFEX(1,.TRUE.)
 
@@ -350,14 +353,8 @@ ELSE
   PTRD3(:) = XUNDEF
 ENDIF
 
-CALL READ_SURF(YPROGRAM,'STORAGETYPE',YREAD,IRESP)
-
-IF (YREAD=='ALL') THEN
-  CALL READ_SURF(YPROGRAM,'T2M',       PTCLS, IRESP)
-  CALL READ_SURF(YPROGRAM,'HU2M',      PHCLS, IRESP)
-  CALL READ_SURF(YPROGRAM,'ZON10M',    PUCLS, IRESP)
-  CALL READ_SURF(YPROGRAM,'MER10M',    PVCLS, IRESP)
-ENDIF
+CALL READ_SURF(YPROGRAM,'T2M',       PTCLS, IRESP)
+CALL READ_SURF(YPROGRAM,'HU2M',      PHCLS, IRESP)
 
 ! Read constant surface fields
 
@@ -520,11 +517,15 @@ IF (LDINLINE) THEN
   PT2M_O(:)  = P__CLSTEMPERATURE   (1:ISIZE)
   PHU2M_O(:) = P__CLSHUMI_RELATIVE (1:ISIZE)
   PTS_O(:)   = P__SURFTEMPERATURE  (1:ISIZE)
+  PUCLS(:)   = P__CLSVENT_ZONAL    (1:ISIZE)
+  PVCLS(:)   = P__CLSVENT_MERIDIEN (1:ISIZE)
 ELSE
 !  Read CANARI analysis
   CALL READ_SURF(YPROGRAM2,'CLSTEMPERATURE  ',PT2M_O ,IRESP)
   CALL READ_SURF(YPROGRAM2,'CLSHUMI.RELATIVE',PHU2M_O,IRESP)
   CALL READ_SURF(YPROGRAM2,'SURFTEMPERATURE ',PTS_O  ,IRESP)
+  CALL READ_SURF(YPROGRAM2,'CLSVENT.ZONAL   ',PUCLS  ,IRESP)
+  CALL READ_SURF(YPROGRAM2,'CLSVENT.MERIDIEN',PVCLS  ,IRESP)
 ENDIF
 
 IF (.NOT. LDINLINE) THEN
@@ -622,17 +623,10 @@ ALLOCATE (ZTPINC(ISIZE))
 ALLOCATE (ZSNINC(ISIZE))
 
 ! Screen-level innovations
-IF ((LDINLINE) .AND. (.NOT. LLKEEPEXTZONE))  THEN
-  ISIZE1 = COUNT (.NOT. LD_MASKEXT)
-  WHERE (.NOT. LD_MASKEXT(:))
-    ZT2INC(:) = PT2M_O(:) - PTCLS(:)
-    ZH2INC(:) = PHU2M_O(:) - PHCLS(:)
-  END WHERE
-ELSE
-  ZT2INC(:) = PT2M_O(:) - PTCLS(:)
-  ZH2INC(:) = PHU2M_O(:) - PHCLS(:)
-  ISIZE1=ISIZE
-ENDIF
+
+ZT2INC(:) = PT2M_O(:) - PTCLS(:)
+ZH2INC(:) = PHU2M_O(:) - PHCLS(:)
+
 ! Threshold for background check
 
 ZTHRES=RTHR_QC*SQRT(SIGWGO**2 + SIGWGB**2)
@@ -652,11 +646,6 @@ DO J = 1, ISIZE
   ENDIF
 ENDDO
 PRINT *,' NUMBER OF ASCAT OBSERVATIONS AFTER BACKGROUND CHECK  :: ',INOBS
-
-PRINT *,'           '
-PRINT *,'Mean T2m increments  ',SUM(ZT2INC)/REAL(ISIZE1)
-PRINT *,'Mean HU2m increments ',SUM(ZH2INC)/REAL(ISIZE1)
-PRINT *,'           '
 
 ! Interface (define arrays and perform unit conversions)
 
@@ -720,8 +709,15 @@ IF (LDINLINE) THEN
 ! this may occur in the extension zone
   WHERE (LD_MASKEXT (1:ISIZE))
     PD2(:,1) = 1.
+    ZT2INC(:) = 0._JPRB
+    ZH2INC(:) = 0._JPRB
   END WHERE
 ENDIF
+
+PRINT *,'           '
+PRINT *,'Mean T2m increments  ',SUM(ZT2INC)/NDIM_FULL
+PRINT *,'Mean HU2m increments ',SUM(ZH2INC)/NDIM_FULL
+PRINT *,'           '
 
 !  Soil analysis based on optimal interpolation
 
@@ -869,18 +865,7 @@ IF (LDINLINE) THEN
      
     ZSST1(:) = PSST1(:)
     CALL OI_HOR_EXTRAPOL_SURF(ISIZE1,PLAT1,PLON1,ZSST1,PLAT1,PLON1,PSST1,OINTERP_SST1,ZALT1)
-  
-    IF (LPRINT) THEN
-      DO J = 1, ISIZE1
-        IF (OINTERP_LST1(J)) THEN
-          PRINT *,'Lake surface temperature set to ',PLST1(J),'from nearest neighbour at J=',J
-        ENDIF
-        IF (OINTERP_SST1(J)) THEN
-          PRINT *,'Sea surface temperature set to ',PSST1(J),'from nearest neighbour at J=',J
-        ENDIF
-      ENDDO
-    ENDIF
- 
+   
     ! copy back
     J = 1
     DO J1 = 1, ISIZE
@@ -904,20 +889,20 @@ ELSE
   ZSST(:) = PSST(:)
   CALL OI_HOR_EXTRAPOL_SURF(ISIZE,PLAT,PLON,ZSST,PLAT,PLON,PSST,OINTERP_SST,ZALT)
 
-  ! PRINT values produced by OI_HO_EXTRAPOL_SURF
+ENDIF
 
-  IF (LPRINT) THEN
-    DO J = 1, ISIZE
-      IF (OINTERP_LST(J)) THEN
-        PRINT *,'Lake surface temperature set to ',PLST(J),'from nearest neighbour at J=',J
-      ENDIF
-      IF (OINTERP_SST(J)) THEN
-        PRINT *,'Sea surface temperature set to ',PSST(J),'from nearest neighbour at J=',J
-      ENDIF
-    ENDDO
-  ENDIF
+! PRINT values produced by OI_HO_EXTRAPOL_SURF
 
-ENDIF 
+IF (LPRINT) THEN
+  DO J = 1, ISIZE
+    IF (OINTERP_LST(J)) THEN
+      PRINT *,'Lake surface temperature set to ',PLST(J),'from nearest neighbour at J=',J
+    ENDIF
+    IF (OINTERP_SST(J)) THEN
+      PRINT *,'Sea surface temperature set to ',PSST(J),'from nearest neighbour at J=',J
+    ENDIF
+  ENDDO
+ENDIF
 
 ! PRINT statistics of the soil analysis
 

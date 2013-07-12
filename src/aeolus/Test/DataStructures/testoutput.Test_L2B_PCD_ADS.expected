@@ -1,0 +1,546 @@
+---------------------
+Output to stdout was:
+---------------------
+ testing l2b_pcd_ads module
+ initialise ...
+ ===
+ Testing type: L1B_Input_Screening_Type
+ === test init
+ === test write
+ === test delete
+ === test init
+ === test read
+ === test AsciiWrite
+test_L1B_Input_Screening%Obs_Screening = [mi]
+test_L1B_Input_Screening%Obs_Screening_Flags1 = FFFFFFFF
+test_L1B_Input_Screening%Obs_Screening_Flags2 = FFFFFFFF
+test_L1B_Input_Screening%Obs_Screening_Flags3 = FFFFFFFF
+test_L1B_Input_Screening%Obs_Screening_Flags3 = FFFFFFFF
+test_L1B_Input_Screening%Obs_Screening_Flags4 = FFFFFFFF
+test_L1B_Input_Screening%Obs_Screening_Flags5 = FFFFFFFF
+test_L1B_Input_Screening%Mie_Meas(01)%Meas_QC = [mi]
+test_L1B_Input_Screening%Mie_Meas(01)%Meas_QC_Flags = FFFFFFFF
+test_L1B_Input_Screening%Mie_Meas(01)%Bin_Screening(01)%Bin_QC = [mi]
+test_L1B_Input_Screening%Mie_Meas(01)%Bin_Screening(01)%Bin_QC_Flags = FFFFFFFF
+test_L1B_Input_Screening%Mie_Meas(01)%Bin_Screening(24)%Bin_QC = [mi]
+test_L1B_Input_Screening%Mie_Meas(01)%Bin_Screening(24)%Bin_QC_Flags = FFFFFFFF
+test_L1B_Input_Screening%Mie_Meas(50)%Meas_QC = [mi]
+test_L1B_Input_Screening%Mie_Meas(50)%Meas_QC_Flags = FFFFFFFF
+test_L1B_Input_Screening%Mie_Meas(50)%Bin_Screening(01)%Bin_QC = [mi]
+test_L1B_Input_Screening%Mie_Meas(50)%Bin_Screening(01)%Bin_QC_Flags = FFFFFFFF
+test_L1B_Input_Screening%Mie_Meas(50)%Bin_Screening(24)%Bin_QC = [mi]
+test_L1B_Input_Screening%Mie_Meas(50)%Bin_Screening(24)%Bin_QC_Flags = FFFFFFFF
+test_L1B_Input_Screening%Rayl_Meas(01)%Meas_QC = [mi]
+test_L1B_Input_Screening%Rayl_Meas(01)%Meas_QC_Flags = FFFFFFFF
+test_L1B_Input_Screening%Rayl_Meas(01)%Bin_Screening(01)%Bin_QC = [mi]
+test_L1B_Input_Screening%Rayl_Meas(01)%Bin_Screening(01)%Bin_QC_Flags = FFFFFFFF
+test_L1B_Input_Screening%Rayl_Meas(01)%Bin_Screening(24)%Bin_QC = [mi]
+test_L1B_Input_Screening%Rayl_Meas(01)%Bin_Screening(24)%Bin_QC_Flags = FFFFFFFF
+test_L1B_Input_Screening%Rayl_Meas(50)%Meas_QC = [mi]
+test_L1B_Input_Screening%Rayl_Meas(50)%Meas_QC_Flags = FFFFFFFF
+test_L1B_Input_Screening%Rayl_Meas(50)%Bin_Screening(01)%Bin_QC = [mi]
+test_L1B_Input_Screening%Rayl_Meas(50)%Bin_Screening(01)%Bin_QC_Flags = FFFFFFFF
+test_L1B_Input_Screening%Rayl_Meas(50)%Bin_Screening(24)%Bin_QC = [mi]
+test_L1B_Input_Screening%Rayl_Meas(50)%Bin_Screening(24)%Bin_QC_Flags = FFFFFFFF
+test_L1B_Input_Screening%MRC_Screening%Calibration_Valid = [mi]
+test_L1B_Input_Screening%RRC_Screening%Calibration_Valid = [mi]
+test_L1B_Input_Screening%ZWC_Screening%Calibration_Valid = [mi]
+test_L1B_Input_Screening%RBC_Screening%Calibration_Valid = [mi]
+ === test size
+ GetByteSize_L1B_Mie_MeasBin_Scr() =  2
+ GetByteSize_L1B_RaylMeasBin_Scr() =  2
+ GetByteSize_Mie_Meas_Screening() =  51
+ GetByteSize_Rayl_Meas_Screening() =  51
+ GetByteSize_L1B_MRC_Screening() =  6
+ GetByteSize_L1B_RRC_Screening() =  6
+ GetByteSize_L1B_ZWC_Screening() =  6
+ GetByteSize_L1B_RBC_Screening() =  6
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in GetByteSize_L1B_Input_Screening(): invalid value for N_Meas_to_write: +067 max. possible value is: size(L1B_Input_Scr%Mie_Meas) = +050 GetByteSize result will be useless....
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in GetByteSize_L1B_Input_Screening(): invalid value for N_Meas_to_write: +067 max. possible value is: size(L1B_Input_Scr%Rayl_Meas) = +050 GetByteSize result will be useless....
+ GetByteSize_L1B_Input_Screening(  67  ) =  6884
+ GetByteSize_L1B_Input_Screening(  50  ) =  5150
+ === test delete
+ Done testing type: L1B_Mie_Meas_Bin_Scr_Type
+ ===
+ Testing type: L2B_AMD_Screening_Type
+ === test init
+ === test write
+ === test delete
+ === test init
+ === test read
+ === test AsciiWrite
+test_L2B_AMD_Screening%L2B_AMD_Screening_QC = [mi]
+test_L2B_AMD_Screening%L2B_AMD_Screening_QC_Flags = FFFFFFFF
+test_L2B_AMD_Screening%L2B_AMD_Collocations(01)%L2B_AMD_Collocation_QC = [mi]
+test_L2B_AMD_Screening%L2B_AMD_Collocations(01)%L2B_AMD_Collocation_QC_Flags = FFFFFFFF
+test_L2B_AMD_Screening%L2B_AMD_Collocations(50)%L2B_AMD_Collocation_QC = [mi]
+test_L2B_AMD_Screening%L2B_AMD_Collocations(50)%L2B_AMD_Collocation_QC_Flags = FFFFFFFF
+ === test size
+ GetByteSize_L2B_AMD_Colloc() =  3
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in GetByteSize_L2B_AMD_Input_Screening(): invalid value for N_Meas_to_write: +067 max. possible value is size(L2B_AMD_Screening%L2B_AMD_Collocations) = +050GetByteSize result will be useless....
+ GetByteSize_L2B_AMD_Screening(  67  ) =  223
+ GetByteSize_L2B_AMD_Screening(  50  ) =  172
+ === test delete
+ Done testing type: L2B_AMD_Screening_Type
+ ===
+ Testing type: Mie_Classification_QC_Type
+ === test init
+ === test write
+ === test delete
+ === test init
+ === test read
+ === test AsciiWrite
+test_Mie_Classification_QC%L2B_Mie_Meas_Classific(01)%L2B_Mie_Meas_Bin_Classific(01)%flag1                    = FFFFFFFF
+test_Mie_Classification_QC%L2B_Mie_Meas_Classific(01)%L2B_Mie_Meas_Bin_Classific(01)%flag2                    = FFFFFFFF
+REALACC(12)
+test_Mie_Classification_QC%L2B_Mie_Meas_Classific(01)%L2B_Mie_Meas_Bin_Classific(01)%L2B_Reliability          = [missing]
+test_Mie_Classification_QC%L2B_Mie_Meas_Classific(01)%L2B_Mie_Meas_Bin_Classific(01)%backscatter_ratio        = [missing]
+ENDREALACC
+test_Mie_Classification_QC%L2B_Mie_Meas_Classific(01)%L2B_Mie_Meas_Bin_Classific(01)%Applied_ScatRatio_Method = Scat_Ratio_Undefined
+test_Mie_Classification_QC%L2B_Mie_Meas_Classific(01)%L2B_Mie_Meas_Bin_Classific(24)%flag1                    = FFFFFFFF
+test_Mie_Classification_QC%L2B_Mie_Meas_Classific(01)%L2B_Mie_Meas_Bin_Classific(24)%flag2                    = FFFFFFFF
+REALACC(12)
+test_Mie_Classification_QC%L2B_Mie_Meas_Classific(01)%L2B_Mie_Meas_Bin_Classific(24)%L2B_Reliability          = [missing]
+test_Mie_Classification_QC%L2B_Mie_Meas_Classific(01)%L2B_Mie_Meas_Bin_Classific(24)%backscatter_ratio        = [missing]
+ENDREALACC
+test_Mie_Classification_QC%L2B_Mie_Meas_Classific(01)%L2B_Mie_Meas_Bin_Classific(24)%Applied_ScatRatio_Method = Scat_Ratio_Undefined
+test_Mie_Classification_QC%L2B_Mie_Meas_Classific(50)%L2B_Mie_Meas_Bin_Classific(01)%flag1                    = FFFFFFFF
+test_Mie_Classification_QC%L2B_Mie_Meas_Classific(50)%L2B_Mie_Meas_Bin_Classific(01)%flag2                    = FFFFFFFF
+REALACC(12)
+test_Mie_Classification_QC%L2B_Mie_Meas_Classific(50)%L2B_Mie_Meas_Bin_Classific(01)%L2B_Reliability          = [missing]
+test_Mie_Classification_QC%L2B_Mie_Meas_Classific(50)%L2B_Mie_Meas_Bin_Classific(01)%backscatter_ratio        = [missing]
+ENDREALACC
+test_Mie_Classification_QC%L2B_Mie_Meas_Classific(50)%L2B_Mie_Meas_Bin_Classific(01)%Applied_ScatRatio_Method = Scat_Ratio_Undefined
+test_Mie_Classification_QC%L2B_Mie_Meas_Classific(50)%L2B_Mie_Meas_Bin_Classific(24)%flag1                    = FFFFFFFF
+test_Mie_Classification_QC%L2B_Mie_Meas_Classific(50)%L2B_Mie_Meas_Bin_Classific(24)%flag2                    = FFFFFFFF
+REALACC(12)
+test_Mie_Classification_QC%L2B_Mie_Meas_Classific(50)%L2B_Mie_Meas_Bin_Classific(24)%L2B_Reliability          = [missing]
+test_Mie_Classification_QC%L2B_Mie_Meas_Classific(50)%L2B_Mie_Meas_Bin_Classific(24)%backscatter_ratio        = [missing]
+ENDREALACC
+test_Mie_Classification_QC%L2B_Mie_Meas_Classific(50)%L2B_Mie_Meas_Bin_Classific(24)%Applied_ScatRatio_Method = Scat_Ratio_Undefined
+test_Mie_Classification_QC%L2B_Mie_Obs_Classific(01)%flag = +000
+test_Mie_Classification_QC%L2B_Mie_Obs_Classific(01)%L2B_Mie_Obs_Bin_Classific(01)%flag1 = FFFFFFFF
+test_Mie_Classification_QC%L2B_Mie_Obs_Classific(01)%L2B_Mie_Obs_Bin_Classific(01)%flag2 = FFFFFFFF
+REALACC(12)
+test_Mie_Classification_QC%L2B_Mie_Obs_Classific(01)%L2B_Mie_Obs_Bin_Classific(01)%L2B_Reliability = [missing]
+ENDREALACC
+test_Mie_Classification_QC%L2B_Mie_Obs_Classific(01)%L2B_Mie_Obs_Bin_Classific(24)%flag1 = FFFFFFFF
+test_Mie_Classification_QC%L2B_Mie_Obs_Classific(01)%L2B_Mie_Obs_Bin_Classific(24)%flag2 = FFFFFFFF
+REALACC(12)
+test_Mie_Classification_QC%L2B_Mie_Obs_Classific(01)%L2B_Mie_Obs_Bin_Classific(24)%L2B_Reliability = [missing]
+ENDREALACC
+test_Mie_Classification_QC%L2B_Mie_Obs_Classific(03)%flag = +000
+test_Mie_Classification_QC%L2B_Mie_Obs_Classific(03)%L2B_Mie_Obs_Bin_Classific(01)%flag1 = FFFFFFFF
+test_Mie_Classification_QC%L2B_Mie_Obs_Classific(03)%L2B_Mie_Obs_Bin_Classific(01)%flag2 = FFFFFFFF
+REALACC(12)
+test_Mie_Classification_QC%L2B_Mie_Obs_Classific(03)%L2B_Mie_Obs_Bin_Classific(01)%L2B_Reliability = [missing]
+ENDREALACC
+test_Mie_Classification_QC%L2B_Mie_Obs_Classific(03)%L2B_Mie_Obs_Bin_Classific(24)%flag1 = FFFFFFFF
+test_Mie_Classification_QC%L2B_Mie_Obs_Classific(03)%L2B_Mie_Obs_Bin_Classific(24)%flag2 = FFFFFFFF
+REALACC(12)
+test_Mie_Classification_QC%L2B_Mie_Obs_Classific(03)%L2B_Mie_Obs_Bin_Classific(24)%L2B_Reliability = [missing]
+ENDREALACC
+ === test size
+ GetByteSize_L2B_Mie_Meas_Bin_Cl() =  20
+ GetByteSize_L2B_Mie_Obs_Bin_Cl() =  11
+ GetByteSize_L2B_Mie_Meas_Class() =  481
+ GetByteSize_L2B_Mie_Obs_Class() =  266
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in GetByteSize_Mie_Classific_QC(): invalid value for N_Meas_to_write: +067 max. possible value is: size(Mie_Classification_QC%L2B_Mie_Meas_Classific) = +050 GetByteSize result will be useless...
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in GetByteSize_Mie_Classific_QC(): invalid value for N_Obs_Mie_to_write: +005 max. possible value is: size(Mie_Classification_QC%L2B_Mie_Obs_Classific) = +003 GetByteSize result will be useless...
+ GetByteSize_Mie_Classific_QC(  67 5  ) =  33577
+ GetByteSize_Mie_Classific_QC(  50 3  ) =  24868
+ === test delete
+ Done testing type: Mie_Classification_QC_Type
+ ===
+ Testing type: Rayl_Classification_QC_Type
+ === test init
+ === test write
+ === test delete
+ === test init
+ === test read
+ === test AsciiWrite
+test_Rayl_Classification_QC%L2B_Rayl_Meas_Classific(01)%L2B_Rayl_Meas_Bin_Classific(01)%flag1 = FFFFFFFF
+test_Rayl_Classification_QC%L2B_Rayl_Meas_Classific(01)%L2B_Rayl_Meas_Bin_Classific(01)%flag2 = FFFFFFFF
+REALACC(12)
+test_Rayl_Classification_QC%L2B_Rayl_Meas_Classific(01)%L2B_Rayl_Meas_Bin_Classific(01)%L2B_Reliability = [missing]
+test_Rayl_Classification_QC%L2B_Rayl_Meas_Classific(01)%L2B_Rayl_Meas_Bin_Classific(01)%backscatter_ratio = [missing]
+ENDREALACC
+test_Rayl_Classification_QC%L2B_Rayl_Meas_Classific(01)%L2B_Rayl_Meas_Bin_Classific(01)%Applied_ScatRatio_Method = Scat_Ratio_Undefined
+test_Rayl_Classification_QC%L2B_Rayl_Meas_Classific(01)%L2B_Rayl_Meas_Bin_Classific(24)%flag1 = FFFFFFFF
+test_Rayl_Classification_QC%L2B_Rayl_Meas_Classific(01)%L2B_Rayl_Meas_Bin_Classific(24)%flag2 = FFFFFFFF
+REALACC(12)
+test_Rayl_Classification_QC%L2B_Rayl_Meas_Classific(01)%L2B_Rayl_Meas_Bin_Classific(24)%L2B_Reliability = [missing]
+test_Rayl_Classification_QC%L2B_Rayl_Meas_Classific(01)%L2B_Rayl_Meas_Bin_Classific(24)%backscatter_ratio = [missing]
+ENDREALACC
+test_Rayl_Classification_QC%L2B_Rayl_Meas_Classific(01)%L2B_Rayl_Meas_Bin_Classific(24)%Applied_ScatRatio_Method = Scat_Ratio_Undefined
+test_Rayl_Classification_QC%L2B_Rayl_Meas_Classific(50)%L2B_Rayl_Meas_Bin_Classific(01)%flag1 = FFFFFFFF
+test_Rayl_Classification_QC%L2B_Rayl_Meas_Classific(50)%L2B_Rayl_Meas_Bin_Classific(01)%flag2 = FFFFFFFF
+REALACC(12)
+test_Rayl_Classification_QC%L2B_Rayl_Meas_Classific(50)%L2B_Rayl_Meas_Bin_Classific(01)%L2B_Reliability = [missing]
+test_Rayl_Classification_QC%L2B_Rayl_Meas_Classific(50)%L2B_Rayl_Meas_Bin_Classific(01)%backscatter_ratio = [missing]
+ENDREALACC
+test_Rayl_Classification_QC%L2B_Rayl_Meas_Classific(50)%L2B_Rayl_Meas_Bin_Classific(01)%Applied_ScatRatio_Method = Scat_Ratio_Undefined
+test_Rayl_Classification_QC%L2B_Rayl_Meas_Classific(50)%L2B_Rayl_Meas_Bin_Classific(24)%flag1 = FFFFFFFF
+test_Rayl_Classification_QC%L2B_Rayl_Meas_Classific(50)%L2B_Rayl_Meas_Bin_Classific(24)%flag2 = FFFFFFFF
+REALACC(12)
+test_Rayl_Classification_QC%L2B_Rayl_Meas_Classific(50)%L2B_Rayl_Meas_Bin_Classific(24)%L2B_Reliability = [missing]
+test_Rayl_Classification_QC%L2B_Rayl_Meas_Classific(50)%L2B_Rayl_Meas_Bin_Classific(24)%backscatter_ratio = [missing]
+ENDREALACC
+test_Rayl_Classification_QC%L2B_Rayl_Meas_Classific(50)%L2B_Rayl_Meas_Bin_Classific(24)%Applied_ScatRatio_Method = Scat_Ratio_Undefined
+test_Rayl_Classification_QC%L2B_Rayl_Obs_Classific(01)%flag = +000
+test_Rayl_Classification_QC%L2B_Rayl_Obs_Classific(01)%L2B_Rayl_Obs_Bin_Classific(01)%flag1 = FFFFFFFF
+test_Rayl_Classification_QC%L2B_Rayl_Obs_Classific(01)%L2B_Rayl_Obs_Bin_Classific(01)%flag2 = FFFFFFFF
+REALACC(12)
+test_Rayl_Classification_QC%L2B_Rayl_Obs_Classific(01)%L2B_Rayl_Obs_Bin_Classific(01)%L2B_Reliability = [missing]
+ENDREALACC
+test_Rayl_Classification_QC%L2B_Rayl_Obs_Classific(01)%L2B_Rayl_Obs_Bin_Classific(24)%flag1 = FFFFFFFF
+test_Rayl_Classification_QC%L2B_Rayl_Obs_Classific(01)%L2B_Rayl_Obs_Bin_Classific(24)%flag2 = FFFFFFFF
+REALACC(12)
+test_Rayl_Classification_QC%L2B_Rayl_Obs_Classific(01)%L2B_Rayl_Obs_Bin_Classific(24)%L2B_Reliability = [missing]
+ENDREALACC
+test_Rayl_Classification_QC%L2B_Rayl_Obs_Classific(02)%flag = +000
+test_Rayl_Classification_QC%L2B_Rayl_Obs_Classific(02)%L2B_Rayl_Obs_Bin_Classific(01)%flag1 = FFFFFFFF
+test_Rayl_Classification_QC%L2B_Rayl_Obs_Classific(02)%L2B_Rayl_Obs_Bin_Classific(01)%flag2 = FFFFFFFF
+REALACC(12)
+test_Rayl_Classification_QC%L2B_Rayl_Obs_Classific(02)%L2B_Rayl_Obs_Bin_Classific(01)%L2B_Reliability = [missing]
+ENDREALACC
+test_Rayl_Classification_QC%L2B_Rayl_Obs_Classific(02)%L2B_Rayl_Obs_Bin_Classific(24)%flag1 = FFFFFFFF
+test_Rayl_Classification_QC%L2B_Rayl_Obs_Classific(02)%L2B_Rayl_Obs_Bin_Classific(24)%flag2 = FFFFFFFF
+REALACC(12)
+test_Rayl_Classification_QC%L2B_Rayl_Obs_Classific(02)%L2B_Rayl_Obs_Bin_Classific(24)%L2B_Reliability = [missing]
+ENDREALACC
+ === test size
+ GetByteSize_L2B_Rayl_MeasBin_Cl() =  20
+ GetByteSize_L2B_Rayl_Obs_Bin_Cl() =  11
+ GetByteSize_L2B_Rayl_Meas_Class() =  481
+ GetByteSize_L2B_Rayl_Obs_Class() =  266
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in GetByteSize_Rayleigh_Classific_QC(): invalid value for N_Meas_to_write: +067 max. possible value is: size(Rayl_Classification_QC%L2B_Rayl_Meas_Classific) = +050GetByteSize result will be useless....
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in GetByteSize_Rayleigh_Classific_QC(): invalid value for N_Obs_Rayleigh_to_write: +005 max. possible value is: size(Rayl_Classification_QC%L2B_Rayl_Obs_Classific) = +002GetByteSize result will be useless....
+ GetByteSize_Rayl_Classific_QC(  67 5  ) =  33577
+ GetByteSize_Rayl_Classific_QC(  50 2  ) =  24602
+ === test delete
+ Done testing type: Rayl_Classification_QC_Type
+ ===
+ Testing type: Mie_Processing_QC_Type
+ === test init
+ === test write
+ === test delete
+ === test init
+ === test read
+ === test AsciiWrite
+REALACC(12)
+test_Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(01)%Hlos_Error_Estimate = [missing] [m/s]
+test_Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(01)%Reliability_Number  = [missing]
+test_Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(01)%flags               = FFFFFFFF
+test_Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(01)%Fitting_Amplitude   = [missing]
+test_Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(01)%Fitting_Residual    = [missing]
+test_Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(01)%Fitting_Offset      = [missing]
+test_Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(01)%Fitting_FWHM        = [missing]
+test_Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(01)%Mie_SNR             = [missing]
+test_Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(01)%Extinction          = [missing] [1/m]
+test_Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(01)%Scattering_Ratio    = [missing]
+test_Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(01)%Variability_Measure = [missing]
+ENDREALACC
+REALACC(12)
+test_Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(24)%Hlos_Error_Estimate = [missing] [m/s]
+test_Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(24)%Reliability_Number  = [missing]
+test_Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(24)%flags               = FFFFFFFF
+test_Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(24)%Fitting_Amplitude   = [missing]
+test_Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(24)%Fitting_Residual    = [missing]
+test_Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(24)%Fitting_Offset      = [missing]
+test_Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(24)%Fitting_FWHM        = [missing]
+test_Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(24)%Mie_SNR             = [missing]
+test_Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(24)%Extinction          = [missing] [1/m]
+test_Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(24)%Scattering_Ratio    = [missing]
+test_Mie_Processing_QC%Obs_Mie_QC(01)%Obs_Mie_Bin_QC(24)%Variability_Measure = [missing]
+ENDREALACC
+REALACC(12)
+test_Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(01)%Hlos_Error_Estimate = [missing] [m/s]
+test_Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(01)%Reliability_Number  = [missing]
+test_Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(01)%flags               = FFFFFFFF
+test_Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(01)%Fitting_Amplitude   = [missing]
+test_Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(01)%Fitting_Residual    = [missing]
+test_Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(01)%Fitting_Offset      = [missing]
+test_Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(01)%Fitting_FWHM        = [missing]
+test_Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(01)%Mie_SNR             = [missing]
+test_Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(01)%Extinction          = [missing] [1/m]
+test_Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(01)%Scattering_Ratio    = [missing]
+test_Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(01)%Variability_Measure = [missing]
+ENDREALACC
+REALACC(12)
+test_Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(24)%Hlos_Error_Estimate = [missing] [m/s]
+test_Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(24)%Reliability_Number  = [missing]
+test_Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(24)%flags               = FFFFFFFF
+test_Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(24)%Fitting_Amplitude   = [missing]
+test_Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(24)%Fitting_Residual    = [missing]
+test_Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(24)%Fitting_Offset      = [missing]
+test_Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(24)%Fitting_FWHM        = [missing]
+test_Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(24)%Mie_SNR             = [missing]
+test_Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(24)%Extinction          = [missing] [1/m]
+test_Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(24)%Scattering_Ratio    = [missing]
+test_Mie_Processing_QC%Obs_Mie_QC(03)%Obs_Mie_Bin_QC(24)%Variability_Measure = [missing]
+ENDREALACC
+REALACC(12)
+test_Mie_Processing_QC%Mie_Background_High = +000
+ENDREALACC
+ === test size
+ GetByteSize_Obs_Mie_Bin_QC() =  82
+ GetByteSize_Obs_Mie_QC() =  1969
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in GetByteSize_Mie_Processing_QC(): invalid value for N_Obs_Mie_to_write: +005 max. possible value is: size(Mie_Processing_QC%Obs_Mie_QC) = +003 GetByteSize result will be useless...
+ GetByteSize_Mie_Processing_QC( 5  ) =  9866
+ GetByteSize_Mie_Processing_QC( 3  ) =  5928
+ === test delete
+ Done testing type: Mie_Processing_QC_Type
+ ===
+ Testing type: Rayleigh_Processing_QC_Type
+ === test init
+ === test write
+ === test delete
+ === test init
+ === test read
+ === test AsciiWrite
+REALACC(12)
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(01)%Hlos_Error_Estimate     = [missing] [m/s]
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(01)%flags1                  = FFFFFFFF
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(01)%flags2                  = FFFFFFFF
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(01)%flags3                  = FFFFFFFF
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(01)%Extinction              = [missing] [1/m]
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(01)%Scattering_Ratio        = [missing]
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(01)%Variability_Measure     = [missing]
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(01)%Extinction_Method       = [mi]
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(01)%Scattering_Ratio_Method = [mi]
+ENDREALACC
+REALACC(12)
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(24)%Hlos_Error_Estimate     = [missing] [m/s]
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(24)%flags1                  = FFFFFFFF
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(24)%flags2                  = FFFFFFFF
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(24)%flags3                  = FFFFFFFF
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(24)%Extinction              = [missing] [1/m]
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(24)%Scattering_Ratio        = [missing]
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(24)%Variability_Measure     = [missing]
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(24)%Extinction_Method       = [mi]
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(01)%Obs_Rayleigh_Bin_QC(24)%Scattering_Ratio_Method = [mi]
+ENDREALACC
+REALACC(12)
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(01)%Hlos_Error_Estimate     = [missing] [m/s]
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(01)%flags1                  = FFFFFFFF
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(01)%flags2                  = FFFFFFFF
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(01)%flags3                  = FFFFFFFF
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(01)%Extinction              = [missing] [1/m]
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(01)%Scattering_Ratio        = [missing]
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(01)%Variability_Measure     = [missing]
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(01)%Extinction_Method       = [mi]
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(01)%Scattering_Ratio_Method = [mi]
+ENDREALACC
+REALACC(12)
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(24)%Hlos_Error_Estimate     = [missing] [m/s]
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(24)%flags1                  = FFFFFFFF
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(24)%flags2                  = FFFFFFFF
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(24)%flags3                  = FFFFFFFF
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(24)%Extinction              = [missing] [1/m]
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(24)%Scattering_Ratio        = [missing]
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(24)%Variability_Measure     = [missing]
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(24)%Extinction_Method       = [mi]
+test_Rayleigh_Processing_QC%Obs_Rayleigh_QC(02)%Obs_Rayleigh_Bin_QC(24)%Scattering_Ratio_Method = [mi]
+ENDREALACC
+REALACC(12)
+test_Rayleigh_Processing_QC%Rayleigh_Background_High = +000
+ENDREALACC
+ === test size
+ GetByteSize_Obs_Rayleigh_Bin_QC() =  38
+ GetByteSize_Obs_Rayleigh_QC() =  913
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in GetByteSize_Rayl_Processing_QC(): invalid value for N_Obs_Rayleigh_to_write: +005 max. possible value is: size(Rayleigh_Processing_QC%Obs_Rayleigh_QC) = +002 GetByteSize result will be useless...
+ GetByteSize_Rayleigh_Processing_QC( 5  ) =  4586
+ GetByteSize_Rayleigh_Processing_QC( 2  ) =  1847
+ === test delete
+ Done testing type: Rayleigh_Processing_QC_Type
+ ===
+ Testing type: L2B_PCD_ADS_type
+ === test init nulpointer
+ first try, before allocating this ADS
+ (this should trigger an error...)
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] ERROR in Init_L2B_PCD_ADS: pointer L2B_PCD_ADS seems not associated !!!
+ === test printing nulpointer
+ (this should also trigger an error...)
+ printing ProdConfData_ADS:
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] ERROR in AsciiWrite_L2B_PCD_ADS: L2B_PCD_ADS [seems not associated]
+ next try, after allocating this ADS
+ === test init
+ === test write
+ === test delete
+ === test init
+ === test read
+ === test AsciiWrite
+test_L2B_PCD_ADS%N_Meas                = +00067
+test_L2B_PCD_ADS%N_Obs_Mie_Actual      = +00000
+test_L2B_PCD_ADS%N_Obs_Rayleigh_Actual = +00000
+test_L2B_PCD_ADS%L1B_Input_Screening%Obs_Screening = [mi]
+test_L2B_PCD_ADS%L1B_Input_Screening%Obs_Screening_Flags1 = FFFFFFFF
+test_L2B_PCD_ADS%L1B_Input_Screening%Obs_Screening_Flags2 = FFFFFFFF
+test_L2B_PCD_ADS%L1B_Input_Screening%Obs_Screening_Flags3 = FFFFFFFF
+test_L2B_PCD_ADS%L1B_Input_Screening%Obs_Screening_Flags3 = FFFFFFFF
+test_L2B_PCD_ADS%L1B_Input_Screening%Obs_Screening_Flags4 = FFFFFFFF
+test_L2B_PCD_ADS%L1B_Input_Screening%Obs_Screening_Flags5 = FFFFFFFF
+test_L2B_PCD_ADS%L1B_Input_Screening%Mie_Meas(01)%Meas_QC = [mi]
+test_L2B_PCD_ADS%L1B_Input_Screening%Mie_Meas(01)%Meas_QC_Flags = FFFFFFFF
+test_L2B_PCD_ADS%L1B_Input_Screening%Mie_Meas(01)%Bin_Screening(01)%Bin_QC = [mi]
+test_L2B_PCD_ADS%L1B_Input_Screening%Mie_Meas(01)%Bin_Screening(01)%Bin_QC_Flags = FFFFFFFF
+test_L2B_PCD_ADS%L1B_Input_Screening%Mie_Meas(01)%Bin_Screening(24)%Bin_QC = [mi]
+test_L2B_PCD_ADS%L1B_Input_Screening%Mie_Meas(01)%Bin_Screening(24)%Bin_QC_Flags = FFFFFFFF
+test_L2B_PCD_ADS%L1B_Input_Screening%Mie_Meas(50)%Meas_QC = [mi]
+test_L2B_PCD_ADS%L1B_Input_Screening%Mie_Meas(50)%Meas_QC_Flags = FFFFFFFF
+test_L2B_PCD_ADS%L1B_Input_Screening%Mie_Meas(50)%Bin_Screening(01)%Bin_QC = [mi]
+test_L2B_PCD_ADS%L1B_Input_Screening%Mie_Meas(50)%Bin_Screening(01)%Bin_QC_Flags = FFFFFFFF
+test_L2B_PCD_ADS%L1B_Input_Screening%Mie_Meas(50)%Bin_Screening(24)%Bin_QC = [mi]
+test_L2B_PCD_ADS%L1B_Input_Screening%Mie_Meas(50)%Bin_Screening(24)%Bin_QC_Flags = FFFFFFFF
+test_L2B_PCD_ADS%L1B_Input_Screening%Rayl_Meas(01)%Meas_QC = [mi]
+test_L2B_PCD_ADS%L1B_Input_Screening%Rayl_Meas(01)%Meas_QC_Flags = FFFFFFFF
+test_L2B_PCD_ADS%L1B_Input_Screening%Rayl_Meas(01)%Bin_Screening(01)%Bin_QC = [mi]
+test_L2B_PCD_ADS%L1B_Input_Screening%Rayl_Meas(01)%Bin_Screening(01)%Bin_QC_Flags = FFFFFFFF
+test_L2B_PCD_ADS%L1B_Input_Screening%Rayl_Meas(01)%Bin_Screening(24)%Bin_QC = [mi]
+test_L2B_PCD_ADS%L1B_Input_Screening%Rayl_Meas(01)%Bin_Screening(24)%Bin_QC_Flags = FFFFFFFF
+test_L2B_PCD_ADS%L1B_Input_Screening%Rayl_Meas(50)%Meas_QC = [mi]
+test_L2B_PCD_ADS%L1B_Input_Screening%Rayl_Meas(50)%Meas_QC_Flags = FFFFFFFF
+test_L2B_PCD_ADS%L1B_Input_Screening%Rayl_Meas(50)%Bin_Screening(01)%Bin_QC = [mi]
+test_L2B_PCD_ADS%L1B_Input_Screening%Rayl_Meas(50)%Bin_Screening(01)%Bin_QC_Flags = FFFFFFFF
+test_L2B_PCD_ADS%L1B_Input_Screening%Rayl_Meas(50)%Bin_Screening(24)%Bin_QC = [mi]
+test_L2B_PCD_ADS%L1B_Input_Screening%Rayl_Meas(50)%Bin_Screening(24)%Bin_QC_Flags = FFFFFFFF
+test_L2B_PCD_ADS%L1B_Input_Screening%MRC_Screening%Calibration_Valid = [mi]
+test_L2B_PCD_ADS%L1B_Input_Screening%RRC_Screening%Calibration_Valid = [mi]
+test_L2B_PCD_ADS%L1B_Input_Screening%ZWC_Screening%Calibration_Valid = [mi]
+test_L2B_PCD_ADS%L1B_Input_Screening%RBC_Screening%Calibration_Valid = [mi]
+test_L2B_PCD_ADS%L2B_AMD_Screening%L2B_AMD_Screening_QC = [mi]
+test_L2B_PCD_ADS%L2B_AMD_Screening%L2B_AMD_Screening_QC_Flags = FFFFFFFF
+test_L2B_PCD_ADS%L2B_AMD_Screening%L2B_AMD_Collocations(01)%L2B_AMD_Collocation_QC = [mi]
+test_L2B_PCD_ADS%L2B_AMD_Screening%L2B_AMD_Collocations(01)%L2B_AMD_Collocation_QC_Flags = FFFFFFFF
+test_L2B_PCD_ADS%L2B_AMD_Screening%L2B_AMD_Collocations(50)%L2B_AMD_Collocation_QC = [mi]
+test_L2B_PCD_ADS%L2B_AMD_Screening%L2B_AMD_Collocations(50)%L2B_AMD_Collocation_QC_Flags = FFFFFFFF
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Meas_Classific(01)%L2B_Mie_Meas_Bin_Classific(01)%flag1                    = FFFFFFFF
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Meas_Classific(01)%L2B_Mie_Meas_Bin_Classific(01)%flag2                    = FFFFFFFF
+REALACC(12)
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Meas_Classific(01)%L2B_Mie_Meas_Bin_Classific(01)%L2B_Reliability          = [missing]
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Meas_Classific(01)%L2B_Mie_Meas_Bin_Classific(01)%backscatter_ratio        = [missing]
+ENDREALACC
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Meas_Classific(01)%L2B_Mie_Meas_Bin_Classific(01)%Applied_ScatRatio_Method = Scat_Ratio_Undefined
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Meas_Classific(01)%L2B_Mie_Meas_Bin_Classific(24)%flag1                    = FFFFFFFF
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Meas_Classific(01)%L2B_Mie_Meas_Bin_Classific(24)%flag2                    = FFFFFFFF
+REALACC(12)
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Meas_Classific(01)%L2B_Mie_Meas_Bin_Classific(24)%L2B_Reliability          = [missing]
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Meas_Classific(01)%L2B_Mie_Meas_Bin_Classific(24)%backscatter_ratio        = [missing]
+ENDREALACC
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Meas_Classific(01)%L2B_Mie_Meas_Bin_Classific(24)%Applied_ScatRatio_Method = Scat_Ratio_Undefined
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Meas_Classific(50)%L2B_Mie_Meas_Bin_Classific(01)%flag1                    = FFFFFFFF
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Meas_Classific(50)%L2B_Mie_Meas_Bin_Classific(01)%flag2                    = FFFFFFFF
+REALACC(12)
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Meas_Classific(50)%L2B_Mie_Meas_Bin_Classific(01)%L2B_Reliability          = [missing]
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Meas_Classific(50)%L2B_Mie_Meas_Bin_Classific(01)%backscatter_ratio        = [missing]
+ENDREALACC
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Meas_Classific(50)%L2B_Mie_Meas_Bin_Classific(01)%Applied_ScatRatio_Method = Scat_Ratio_Undefined
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Meas_Classific(50)%L2B_Mie_Meas_Bin_Classific(24)%flag1                    = FFFFFFFF
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Meas_Classific(50)%L2B_Mie_Meas_Bin_Classific(24)%flag2                    = FFFFFFFF
+REALACC(12)
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Meas_Classific(50)%L2B_Mie_Meas_Bin_Classific(24)%L2B_Reliability          = [missing]
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Meas_Classific(50)%L2B_Mie_Meas_Bin_Classific(24)%backscatter_ratio        = [missing]
+ENDREALACC
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Meas_Classific(50)%L2B_Mie_Meas_Bin_Classific(24)%Applied_ScatRatio_Method = Scat_Ratio_Undefined
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Obs_Classific(01)%flag = +000
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Obs_Classific(01)%L2B_Mie_Obs_Bin_Classific(01)%flag1 = FFFFFFFF
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Obs_Classific(01)%L2B_Mie_Obs_Bin_Classific(01)%flag2 = FFFFFFFF
+REALACC(12)
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Obs_Classific(01)%L2B_Mie_Obs_Bin_Classific(01)%L2B_Reliability = [missing]
+ENDREALACC
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Obs_Classific(01)%L2B_Mie_Obs_Bin_Classific(24)%flag1 = FFFFFFFF
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Obs_Classific(01)%L2B_Mie_Obs_Bin_Classific(24)%flag2 = FFFFFFFF
+REALACC(12)
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Obs_Classific(01)%L2B_Mie_Obs_Bin_Classific(24)%L2B_Reliability = [missing]
+ENDREALACC
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Obs_Classific(03)%flag = +000
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Obs_Classific(03)%L2B_Mie_Obs_Bin_Classific(01)%flag1 = FFFFFFFF
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Obs_Classific(03)%L2B_Mie_Obs_Bin_Classific(01)%flag2 = FFFFFFFF
+REALACC(12)
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Obs_Classific(03)%L2B_Mie_Obs_Bin_Classific(01)%L2B_Reliability = [missing]
+ENDREALACC
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Obs_Classific(03)%L2B_Mie_Obs_Bin_Classific(24)%flag1 = FFFFFFFF
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Obs_Classific(03)%L2B_Mie_Obs_Bin_Classific(24)%flag2 = FFFFFFFF
+REALACC(12)
+test_L2B_PCD_ADS%Mie_Classification_QC%L2B_Mie_Obs_Classific(03)%L2B_Mie_Obs_Bin_Classific(24)%L2B_Reliability = [missing]
+ENDREALACC
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Meas_Classific(01)%L2B_Rayl_Meas_Bin_Classific(01)%flag1 = FFFFFFFF
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Meas_Classific(01)%L2B_Rayl_Meas_Bin_Classific(01)%flag2 = FFFFFFFF
+REALACC(12)
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Meas_Classific(01)%L2B_Rayl_Meas_Bin_Classific(01)%L2B_Reliability = [missing]
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Meas_Classific(01)%L2B_Rayl_Meas_Bin_Classific(01)%backscatter_ratio = [missing]
+ENDREALACC
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Meas_Classific(01)%L2B_Rayl_Meas_Bin_Classific(01)%Applied_ScatRatio_Method = Scat_Ratio_Undefined
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Meas_Classific(01)%L2B_Rayl_Meas_Bin_Classific(24)%flag1 = FFFFFFFF
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Meas_Classific(01)%L2B_Rayl_Meas_Bin_Classific(24)%flag2 = FFFFFFFF
+REALACC(12)
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Meas_Classific(01)%L2B_Rayl_Meas_Bin_Classific(24)%L2B_Reliability = [missing]
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Meas_Classific(01)%L2B_Rayl_Meas_Bin_Classific(24)%backscatter_ratio = [missing]
+ENDREALACC
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Meas_Classific(01)%L2B_Rayl_Meas_Bin_Classific(24)%Applied_ScatRatio_Method = Scat_Ratio_Undefined
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Meas_Classific(50)%L2B_Rayl_Meas_Bin_Classific(01)%flag1 = FFFFFFFF
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Meas_Classific(50)%L2B_Rayl_Meas_Bin_Classific(01)%flag2 = FFFFFFFF
+REALACC(12)
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Meas_Classific(50)%L2B_Rayl_Meas_Bin_Classific(01)%L2B_Reliability = [missing]
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Meas_Classific(50)%L2B_Rayl_Meas_Bin_Classific(01)%backscatter_ratio = [missing]
+ENDREALACC
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Meas_Classific(50)%L2B_Rayl_Meas_Bin_Classific(01)%Applied_ScatRatio_Method = Scat_Ratio_Undefined
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Meas_Classific(50)%L2B_Rayl_Meas_Bin_Classific(24)%flag1 = FFFFFFFF
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Meas_Classific(50)%L2B_Rayl_Meas_Bin_Classific(24)%flag2 = FFFFFFFF
+REALACC(12)
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Meas_Classific(50)%L2B_Rayl_Meas_Bin_Classific(24)%L2B_Reliability = [missing]
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Meas_Classific(50)%L2B_Rayl_Meas_Bin_Classific(24)%backscatter_ratio = [missing]
+ENDREALACC
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Meas_Classific(50)%L2B_Rayl_Meas_Bin_Classific(24)%Applied_ScatRatio_Method = Scat_Ratio_Undefined
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Obs_Classific(01)%flag = +000
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Obs_Classific(01)%L2B_Rayl_Obs_Bin_Classific(01)%flag1 = FFFFFFFF
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Obs_Classific(01)%L2B_Rayl_Obs_Bin_Classific(01)%flag2 = FFFFFFFF
+REALACC(12)
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Obs_Classific(01)%L2B_Rayl_Obs_Bin_Classific(01)%L2B_Reliability = [missing]
+ENDREALACC
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Obs_Classific(01)%L2B_Rayl_Obs_Bin_Classific(24)%flag1 = FFFFFFFF
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Obs_Classific(01)%L2B_Rayl_Obs_Bin_Classific(24)%flag2 = FFFFFFFF
+REALACC(12)
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Obs_Classific(01)%L2B_Rayl_Obs_Bin_Classific(24)%L2B_Reliability = [missing]
+ENDREALACC
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Obs_Classific(02)%flag = +000
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Obs_Classific(02)%L2B_Rayl_Obs_Bin_Classific(01)%flag1 = FFFFFFFF
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Obs_Classific(02)%L2B_Rayl_Obs_Bin_Classific(01)%flag2 = FFFFFFFF
+REALACC(12)
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Obs_Classific(02)%L2B_Rayl_Obs_Bin_Classific(01)%L2B_Reliability = [missing]
+ENDREALACC
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Obs_Classific(02)%L2B_Rayl_Obs_Bin_Classific(24)%flag1 = FFFFFFFF
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Obs_Classific(02)%L2B_Rayl_Obs_Bin_Classific(24)%flag2 = FFFFFFFF
+REALACC(12)
+test_L2B_PCD_ADS%Rayl_Classification_QC%L2B_Rayl_Obs_Classific(02)%L2B_Rayl_Obs_Bin_Classific(24)%L2B_Reliability = [missing]
+ENDREALACC
+REALACC(12)
+test_L2B_PCD_ADS%Mie_Processing_QC%Mie_Background_High = +000
+ENDREALACC
+REALACC(12)
+test_L2B_PCD_ADS%Rayleigh_Processing_QC%Rayleigh_Background_High = +000
+ENDREALACC
+ === test size
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in GetByteSize_L1B_Input_Screening(): invalid value for N_Meas_to_write: +067 max. possible value is: size(L1B_Input_Scr%Mie_Meas) = +050 GetByteSize result will be useless....
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in GetByteSize_L1B_Input_Screening(): invalid value for N_Meas_to_write: +067 max. possible value is: size(L1B_Input_Scr%Rayl_Meas) = +050 GetByteSize result will be useless....
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in GetByteSize_L2B_AMD_Input_Screening(): invalid value for N_Meas_to_write: +067 max. possible value is size(L2B_AMD_Screening%L2B_AMD_Collocations) = +050GetByteSize result will be useless....
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in GetByteSize_Mie_Classific_QC(): invalid value for N_Meas_to_write: +067 max. possible value is: size(Mie_Classification_QC%L2B_Mie_Meas_Classific) = +050 GetByteSize result will be useless...
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in GetByteSize_Mie_Classific_QC(): invalid value for N_Obs_Mie_to_write: +005 max. possible value is: size(Mie_Classification_QC%L2B_Mie_Obs_Classific) = +003 GetByteSize result will be useless...
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in GetByteSize_Rayleigh_Classific_QC(): invalid value for N_Meas_to_write: +067 max. possible value is: size(Rayl_Classification_QC%L2B_Rayl_Meas_Classific) = +050GetByteSize result will be useless....
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in GetByteSize_Rayleigh_Classific_QC(): invalid value for N_Obs_Rayleigh_to_write: +005 max. possible value is: size(Rayl_Classification_QC%L2B_Rayl_Obs_Classific) = +002GetByteSize result will be useless....
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in GetByteSize_Mie_Processing_QC(): invalid value for N_Obs_Mie_to_write: +005 max. possible value is: size(Mie_Processing_QC%Obs_Mie_QC) = +003 GetByteSize result will be useless...
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in GetByteSize_Rayl_Processing_QC(): invalid value for N_Obs_Rayleigh_to_write: +005 max. possible value is: size(Rayleigh_Processing_QC%Obs_Rayleigh_QC) = +002 GetByteSize result will be useless...
+ GetByteSize_L2B_PCD_ADS(  67 5 5  ) =  88739
+ === test size
+ GetByteSize_L2B_PCD_ADS(  50 3 2  ) =  62593
+ Actual filesize for test file:  62593
+ === test delete
+ Done testing type: Rayleigh_Processing_QC_Type
+ test ended succesfull
+---------------------
+Output to stderr was:
+---------------------
+---------------------
+command exit status = [0]
+---------------------

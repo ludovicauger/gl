@@ -160,6 +160,7 @@ if (j == 0) then
   if (knmxupd == -1) imxupd = info(2)
   npools = info(1)
   opened_here = .TRUE.
+  if(.not.LLshuffle) call init_odb_tables  ! *dp*  ecma->ecma
 else
   ihandle = getactivedb()
   imxupd_db = ODB_getval(ihandle, '$nmxupd')

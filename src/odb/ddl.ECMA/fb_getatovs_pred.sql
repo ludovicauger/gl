@@ -1,0 +1,1 @@
+../ddl/fb_getatovs_pred.sql

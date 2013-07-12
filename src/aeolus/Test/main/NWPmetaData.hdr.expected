@@ -1,0 +1,15 @@
+ #hdr
+ 
+ statid = "AEOLUS"
+ stalt = NULL
+ obstype = 6
+ codetype = 187
+ sensor = 666
+ areatype = 2
+ sat.len = 1
+ 
+   date   time        lat           lon    body.len   seqno
+20101002 000007   64.649182  261.179125      1     1
+20101002 000034   66.416630  260.217145      1     2
+20101002 000103   68.190945  259.129532      1     3
+20101002 000130   69.941246  257.895803      1     4

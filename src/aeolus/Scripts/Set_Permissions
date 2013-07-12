@@ -1,0 +1,60 @@
+#!/bin/sh
+
+# force executable permissions for all scripts that need this
+# remind that the software might be installed by a different user than the
+# user that will execute the software and/or the tests, so allow
+# everybody to execute everything ....
+ 
+chmod a+rx ./ee_cfi_software.install.script
+chmod a+rx ./install_binary_datapack
+chmod a+rx ./Set_Makeoptions
+chmod a+rx ./use_ee_cfi_software
+chmod a+rx ./use_simple_xml
+chmod a+rx ./Test/check_datafile_exists
+chmod a+rx ./Test/check_executable_exists
+chmod a+rx ./Test/check_exists
+chmod a+rx ./Test/compare_result
+chmod a+rx ./Test/compare_result_reals
+chmod a+rx ./Test/compare_result_hexdump
+chmod a+rx ./Test/run_feedback_agent.py
+chmod a+rx ./Test/Set_TestMakeoptions
+chmod a+rx ./Test/simplify_logging_lines
+chmod a+rx ./Test/main/run_one_main_test.sc
+chmod a+rx ./Test/Scripts/simplify_ReportFileName
+chmod a+rx ./BUFR_file_handling/run_test.sc
+chmod a+rx ./BUFR_file_handling/run_test2.sc
+chmod a+rx ./BUFR_install/make.bufr.lib
+chmod a+rx ./BUFR_install/Set_config.linux_compiler
+chmod a+rx ./BUFR_install/recompile_bufr_lib.sc
+chmod a+rx ./Tools/RunTestLongLines.sc
+chmod a+rx ./Scripts/*
+chmod a+r ./*
+chmod a+r ./Test/*
+
+# set read permissions in most directories, but not in ee_cfi_software
+# since that one might be a symlink to a location outside the L2B source tree
+# TODO: make a similar exception for the BUFR library in case it is
+# imported from a location outside the L2B source tree
+
+SUBDIRS=`ls -F -1 | egrep "./" | grep -v CVS | grep -v lost+found | grep -v "Test/" | grep -v ee_cfi_software | cut -d/ -f1`
+SUBDIRSTEST=`ls -F -1 ./Test | egrep "./" | grep -v CVS | cut -d/ -f1`
+
+#echo "SUBDIRS = $SUBDIRS"
+for SUBDIR in $SUBDIRS; do \
+(
+  # allow other users to read all files in the tree
+  #echo "setting permissions in: $SUBDIR";
+  chmod a+rx ./$SUBDIR; 
+  chmod -R a+r ./$SUBDIR; 
+)
+done
+
+#echo "SUBDIRSTEST = $SUBDIRSTEST"
+for SUBDIR in $SUBDIRSTEST; do \
+(
+  # allow other users to read all files in the tree
+  #echo "setting permissions in: ./Test/$SUBDIR";
+  chmod a+rx ./Test/$SUBDIR; 
+  chmod -R a+r ./Test/$SUBDIR; 
+)
+done

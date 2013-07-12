@@ -23,6 +23,9 @@ MODULE BATOR_MODULE
 !          08/02/2012 Guillaume F. : adding TS_ATMS declaration
 !          22/02/2012 Guillaume F. : adding NbTempMaxLevels, TempSondOrTraj
 !          07/03/2012 Payan C.     : ECTERO 2nd dimension increased for SCATT data, base 38_main
+!          26/06/2012 Guillaume F. : adding TS_SEVIRI declaration
+!          20/09/2012 Berre L. Desroziers G. : adding LPERTOBS, NMEMBER
+!          02/10/2012 Guidard V.   : adding TS_CRIS declaration
 !**************************************************************************************************
 
 USE PARKIND1, ONLY : JPIM, JPRB, JPIB
@@ -93,16 +96,23 @@ REAL(KIND=JPRB)                 :: RABSI, RABSO
 LOGICAL                                              :: LLPRINT
 INTEGER(KIND=JPIM)                                   :: NFREQ_SEV, NBSAUT
 INTEGER(KIND=JPIM)                                   :: NLON_GRIB,NLAT_GRIB
-! NSAMPL_RADAR : First arbitrary sampling of radar data
-INTEGER(KIND=JPIM)                                   :: NSAMPL_RADAR
 
 ! to chose between MF Harmonie BUFR/settings
 LOGICAL                                              :: LMFBUFR
 
+! zsampl_radar : First arbitrary sampling of radar data (in m)
+REAL(KIND=JPRB)    :: zsampl_radar
+
 ! satellite number for SEVIRI reading
 INTEGER(KIND=jpim) :: nsatidata
 
-INTEGER(KIND=jpim) :: NScaWSolMax_DcdAscat
+! scatterometer data
+INTEGER(KIND=JPIM) :: NScaWSolMax_DcdAscat
+LOGICAL,DIMENSION(JPEOTO) :: LSCAT_UVBYCELL 
+! UVBYCELL ECTERR arrays declaration (last R for ratio)
+REAL(KIND=JPRB),DIMENSION( 1:42,124:125) :: ECTERR_ASCAT25_UVBYCELL
+REAL(KIND=JPRB),DIMENSION( 1:36,124:125) :: ECTERR_OSCAT50_UVBYCELL
+REAL(KIND=JPRB),PARAMETER :: PPSCAT_ECTERO_PRECIS=100._JPRB
 
 ! for gpsro data
 LOGICAL            :: llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3
@@ -138,6 +148,10 @@ REAL(KIND=JPRB),DIMENSION(JPNOTP,JPEOTO,JPMXVNM,JPNVS) :: ECTERO
 
 ! modification sigmao par un facteur uniforme
 REAL(KIND=JPRB) :: SIGMAO_COEF(JPNOTP)
+
+! perturbation optionnelle des observations
+LOGICAL            :: LPERTOBS
+INTEGER(KIND=JPIM) :: NMEMBER
 
 ! tableaux de donnees
 INTEGER(KIND=JPIM) :: NDATE, NRESO
@@ -268,6 +282,10 @@ TYPE S_IASI
   TYPE(SATOBSSEL)                         :: t_select
 END TYPE S_IASI
 
+TYPE S_CRIS
+  TYPE(SATOBSSEL)                         :: t_select
+END TYPE S_CRIS
+
 TYPE S_HIRS
   TYPE(SATOBSSEL)                         :: t_select
 END TYPE S_HIRS
@@ -290,7 +308,12 @@ TYPE S_GEOWIND
   TYPE(SATOBSWIND)                        :: t_select
 END TYPE S_GEOWIND
 
+TYPE S_SEVIRI
+  TYPE(SATOBSSEL)                         :: t_select
+  TYPE(SATOBSSENS)                        :: t_satsens
+END TYPE S_SEVIRI
 
+TYPE(S_CRIS),DIMENSION(-1:NMxSat)        :: TS_CRIS
 TYPE(S_SSMIS),DIMENSION(-1:NMxSat)       :: TS_SSMIS
 TYPE(S_SSMI),DIMENSION(-1:NMxSat)        :: TS_SSMI
 TYPE(S_IASI),DIMENSION(-1:NMxSat)        :: TS_IASI
@@ -300,6 +323,7 @@ TYPE(S_AMSUB),DIMENSION(-1:NMxSat)       :: TS_AMSUB
 TYPE(S_AMSUB),DIMENSION(-1:NMxSat)       :: TS_ATMS
 TYPE(S_AIRS),DIMENSION(-1:NMxSat)        :: TS_AIRS
 TYPE(S_GEOWIND),DIMENSION(-1:NMxSat)     :: TS_GEOWIND
+TYPE(S_SEVIRI),DIMENSION(-1:NMxSat)      :: TS_SEVIRI
 
 ! aeolus declarations
 INTEGER(KIND=JPIM),PARAMETER :: naeolus_channel  =  2
