@@ -55,8 +55,8 @@ SUBROUTINE output_2_memory(allfld,nreadkey,outgeo)
    mem%nkey = k
  ELSE
    j = 1
-   k = mem%nkey
-   mem%nkey = nreadkey
+   k = nreadkey
+   mem%nkey = k
  ENDIF
  mem%geo  = outgeo
 
