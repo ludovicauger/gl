@@ -43,6 +43,7 @@ export HM_DATA=$SCRATCH/$EXP
 export HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executables
 export HM_EXP=$HM_DATA/$EXP		# experiment archive directory in LPFS
 export HM_CMODS=	                # user modifications to all experiments, in FPFS
+export HM_SAT_CONST=$HM_LIB/const/sat_const
 
 # Add HARMONIE to the path
 

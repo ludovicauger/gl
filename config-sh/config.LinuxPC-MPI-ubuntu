@@ -35,6 +35,7 @@ export LIBFRT=GFORTRAN`gfortran --version | head -1 | sed -e 's/[^0-9 ]//g' | aw
 
 # Climate data location
 export HM_CLDATA=$HOME/climdata
+export HM_SAT_CONST=$HM_LIB/const/sat_const
 
 # Perl and location of Perl-Tk toolkit
 export PERL_TK=perl
