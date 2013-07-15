@@ -295,29 +295,7 @@ PROGRAM gl
 
  ENDIF
 
- SELECT CASE(TRIM(action))
-
- CASE ('CONVERT')
-
-    IF (TRIM(input_format) == 'GRIB' .AND. TRIM(output_format)=='FA') THEN
-       WRITE(6,*)
-       WRITE(6,*)'Conversion from GRIB to FA is not straightforward'
-       WRITE(6,*)
-       STOP
-    ENDIF
-
-    !
-    ! Make interpolation/copy according to namelist
-    !
-
-    
-    CALL check_namelist
-    CALL any2any(infile,outfile)
-
-
- CASE ('DEFAULT')
-
-    IF (found_namelist) THEN
+ IF (found_namelist) THEN
 
       !
       ! Make interpolation/copy according to namelist
@@ -340,7 +318,7 @@ PROGRAM gl
 
       ENDDO NAM_LOOP
 
-    ELSE
+ ELSE
 
        !
        ! Make table of content
@@ -361,15 +339,7 @@ PROGRAM gl
           CALL abort
        ENDIF
 
-    ENDIF
-
- CASE DEFAULT
-
-    WRITE(6,*)'This should not happen in gl!'
-    CALL abort
-
- END SELECT
-
+ ENDIF
 
  ! Cleanup
 #ifdef ALADIN
