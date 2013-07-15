@@ -42,9 +42,13 @@ SUBROUTINE set_zsec2(geo)
     
     ELSE
 
-       oisec2(12) = (geo%nlev+1) * 2 
-       ozsec2(10+1         :10+   geo%nlev+1 ) = glist%ahalf
-       ozsec2(10+geo%nlev+2:10+2*(geo%nlev+1)) = glist%bhalf
+       IF ( geo%nlev > 0 ) THEN 
+         oisec2(12) = (geo%nlev+1) * 2 
+         ozsec2(10+1         :10+   geo%nlev+1 ) = glist%ahalf
+         ozsec2(10+geo%nlev+2:10+2*(geo%nlev+1)) = glist%bhalf
+       ELSE
+         oisec2(12) = 0
+       ENDIF
 
     ENDIF
 
