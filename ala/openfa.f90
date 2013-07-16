@@ -64,11 +64,7 @@ SUBROUTINE openfa(klun,infile,geo,key,knrec)
       IF (ALLOCATED(zcad5)) DEALLOCATE(zcad5)
       ALLOCATE(zcad5(ilen))
       CALL lfilas(iret,klun,cname,zcad5,ilen)  !read it
-   CASE('ALD','CADRE.STANDARD.E')
-      IF (ALLOCATED(icad6)) DEALLOCATE(icad6)
-      ALLOCATE(icad6(ilen))
-      CALL lfilas(iret,klun,cname,icad6,ilen)  !read it
-   CASE('FULLPOS','Const.Clim.Surfa')
+   CASE('ALD','CADRE.STANDARD.E','CADRE.CLIM','FULLPOS','Const.Clim.Surfa')
       IF (ALLOCATED(icad6)) DEALLOCATE(icad6)
       ALLOCATE(icad6(ilen))
       CALL lfilas(iret,klun,cname,icad6,ilen)  !read it
