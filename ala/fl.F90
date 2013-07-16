@@ -35,7 +35,7 @@ SUBROUTINE fl(infile,klun,framework)
 
  INTEGER(KIND=8), ALLOCATABLE :: iwork(:)
 
- CHARACTER(LEN=16) :: cname,startrec
+ CHARACTER(LEN=16) :: cname,startrec,cdum
  CHARACTER(LEN=100) :: txt = ' '
 
  TYPE(geometry) :: geo
@@ -164,7 +164,7 @@ SUBROUTINE fl(infile,klun,framework)
   rmisval = xundef
 
  ENDIF
- 
+
  ii = 0
 
  !
@@ -183,17 +183,23 @@ SUBROUTINE fl(infile,klun,framework)
      !
      ! Check if this surfex record is a field or not
      !
+     cdum = ''
 
      jj = -1
      DO j=1,SIZE(sfxname)
        IF ( cname(5:) == sfxname(j) ) THEN
          jj = j
+         cdum = sfxtype(j)
          EXIT
        ENDIF
      ENDDO
 
      IF ( jj == -1 ) THEN
-       lskip = .TRUE.
+       IF ( cname(1:10) == 'SFX._FBUF_' ) THEN
+         lskip = .TRUE.
+       ELSE
+         lskip = .FALSE.
+       ENDIF
      ELSE
        lskip = ( ( .NOT. ( sfxtype(jj)(1:2) == 'X1' .OR. &
                            sfxtype(jj)(1:2) == 'X2' ) .OR. &
@@ -215,7 +221,7 @@ SUBROUTINE fl(infile,klun,framework)
    ENDIF
 
    IF ( lskip ) THEN
-     IF ( lgribinfo ) WRITE(6,*)'Skip:',cname
+     IF ( lgribinfo ) WRITE(6,*)'Skip:',cname,' ',cdum
      CALL lficas(iret,klun,cname,ilen,ipos,.TRUE.) 
      CYCLE SCAN_FILE
    ENDIF
