@@ -389,6 +389,16 @@ EOD
       shift
       echo "mXCdp.pl started in the background, output in $HM_DATA/mXCdp$$.log"
       cd $HM_DATA
+
+      mSMS_env=./.mSMS_env_sh
+      if [ ! -s $mSMS_env ]; then
+         echo "FATAL ERROR: mSMS environment file $mSMS_env not found!"
+         echo "Cannot recapture the old environment"
+         echo "Current working directory is $PWD"
+         exit 1
+      fi
+      . $mSMS_env
+
       set -f; nohup ${PERL_TK-perl} -S mXCdp.pl $* 1>mXCdp$$.log 2>&1 &
       ;;
    *)
