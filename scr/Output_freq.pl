@@ -124,7 +124,7 @@ if ( $ENV{OUTINT} > 0 ) {
     $step=($ENV{OUTINT}*60)/$ENV{TSTEP};
   } 
   $histlist="";
-  for ( $ii=0; $ii<$fcll; $ii=$ii+$step ) {
+  for ( $ii=0; $ii<=$fcll; $ii=$ii+$step ) {
     # If TFLAG=min can only write full minutes 
     if ( $ENV{TFLAG} eq "min" ) {
       if ( ($ii * 60 ) % 60 == 0 ) {
@@ -187,7 +187,7 @@ if ( $ENV{SFXOUTINT} > 0 ) {
       $step=($ENV{SFXOUTINT}*60)/$ENV{TSTEP};
     } 
     $sfxlist="";
-    for ( $ii=0; $ii<$fcll; $ii=$ii+$step ) {
+    for ( $ii=0; $ii<=$fcll; $ii=$ii+$step ) {
       # If TFLAG=min can only write full minutes 
       if ( $ENV{TFLAG} eq "min" ) {
         if ( ($ii * 60 ) % 60 == 0 ) {
@@ -256,7 +256,7 @@ if ( $ENV{FPOUTINT} > 0 ) {
     $step=($ENV{FPOUTINT}*60)/$ENV{TSTEP};
   } 
   $postlist="";
-  for ( $ii=0; $ii<$fcll; $ii=$ii+$step ) {
+  for ( $ii=0; $ii<=$fcll; $ii=$ii+$step ) {
     # If TFLAG=min can only write full minutes 
     if ( $ENV{TFLAG} eq "min" ) {
       if ( ($ii * 60 ) % 60 == 0 ) {
@@ -317,7 +317,7 @@ if ( $ENV{VVOUTINT} > 0 ) {
     $step=($ENV{VVOUTINT}*60)/$ENV{TSTEP};
   } 
   $verilist="";
-  for ( $ii=0; $ii<$fcll; $ii=$ii+$step ) {
+  for ( $ii=0; $ii<=$fcll; $ii=$ii+$step ) {
     # If TFLAG=min can only write full minutes 
     if ( $ENV{TFLAG} eq "min" ) {
       if ( ($ii * 60 ) % 60 == 0 ) {
