@@ -120,10 +120,14 @@ EOF
 set +e
 FFFF=`perl -e "printf('%4.4i', '$MG')"`
 FFF=`perl -e "printf('%3.3i', '$MG')"`
-FG=`perl -e "printf('%3.3i', '$MG')"`
-if [ $TFLAG = "min" ] ; then
-  MIN=$( expr $MG \* $TSTEP \/ 60 )
-  FG=`perl -e "printf('%4.4i', '$MIN')"`
+if [ $TFLAG = "h" ] ; then
+  FG=`perl -e "printf('%3.3i', '$MG')"`
+else
+  HH=$(( ( $MG * $TSTEP ) / 3600 ))
+  MIN=$(( ( $MG * $TSTEP ) % 3600 / 60 ))
+  HH=`perl -e "printf('%3.3i', '$HH')"`
+  MIN=`perl -e "printf('%2.2i', '$MIN')"`
+  FG=${HH}h${MIN}m
 fi
 set -e
 

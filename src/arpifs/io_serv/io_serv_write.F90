@@ -139,7 +139,11 @@ IF (YDVARS%LLWRT .AND. (.NOT. YDVARS%LLSTOP)) THEN
 
             OPEN (UNIT=NULHWF,FILE=CLNC,FORM='FORMATTED')
             REWIND(NULHWF)
-            WRITE(NULHWF,'(I4.4)')YDVARS%IHH
+            IF (YDIOS%MODELPAR%LINC) THEN
+              WRITE(NULHWF,'(I4.4)')YDVARS%IHH
+            ELSE
+              WRITE(NULHWF,'(I4.4)')YDVARS%ISTEP
+            ENDIF
             CLOSE(UNIT=NULHWF,STATUS='KEEP')
 
           ENDIF
@@ -243,7 +247,11 @@ IF (YDVARS%LLSTOP) THEN
 
             OPEN (UNIT=NULHWF,FILE=CLNC,FORM='FORMATTED')
             REWIND(NULHWF)
-            WRITE(NULHWF,'(I4.4)')YDVARS%IHH
+            IF (YDIOS%MODELPAR%LINC) THEN
+              WRITE(NULHWF,'(I4.4)')YDVARS%IHH
+            ELSE
+              WRITE(NULHWF,'(I4.4)')YDVARS%ISTEP
+            ENDIF
             CLOSE(UNIT=NULHWF,STATUS='KEEP')
 
           ENDIF

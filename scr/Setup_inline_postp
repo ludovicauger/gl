@@ -16,14 +16,17 @@ ln -sf $CLIMDIR/m$( mandtg -month $DTG ) const.clim.$DOMAIN
 #
 # Get the output times and generate pointers
 # Initital time is treated differently
+# Keep it simple for the time being
 #
-PPLIST=$( perl -S Output_freq.pl POSTLIST )
 ln -sf select_p0 xxt00000000
-for I in $PPLIST; do
- hh=`perl -e "printf('%2.2i', '$I' % 24)"`
- dd=`perl -e "printf('%4.4i', '$I' / 24)"`
- ln -sf select_p1 xxt${dd}${hh}mm
-done
+ln -sf select_p1 xxtddddhhmm
+
+#PPLIST=$( perl -S Output_freq.pl POSTLIST )
+#for I in $PPLIST; do
+# hh=`perl -e "printf('%2.2i', '$I' % 24)"`
+# dd=`perl -e "printf('%4.4i', '$I' / 24)"`
+# ln -sf select_p1 xxt${dd}${hh}mm
+#done
 
 # Make a list of the choices
 ls -1 xxt* > dirlst
