@@ -20,7 +20,6 @@ sub get_job
      $nproc_io=0;
    }
 
-   $nproc_io=0;
    $nproc=$nprocx*$nprocy;
    $nproc_fc=$nproc+$nproc_io;
 

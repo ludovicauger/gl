@@ -201,6 +201,7 @@ SUBROUTINE ASSIM_NATURE_ISBA_EKF(HPROGRAM, KI,   &
 !   Define prefixes for simulated observations
 ! 
  print *,'number of patches =',PATCH_NUMBER
+ NOBS=NOBSTYPE
  IF (PATCH_NUMBER > 1) THEN
    XOBS(1) = 'T2M_PATCH'
    XOBS(2) = 'HU2M_PATCH'
