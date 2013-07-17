@@ -39,6 +39,7 @@ abortfile=$WRK/fc_aborted
 
 # File types to handle
 FILETYPES="his"
+export TYPE=""
 [ $SURFACE == "surfex" ] && FILETYPES="$FILETYPES sfx"
 [ $POSTP == "inline" -o $POSTP == "both" ] && FILETYPES="$FILETYPES fp"
 #########################################################
@@ -242,7 +243,7 @@ while [ "$FC_STEP" -le "$listenhour" ] ; do
 
             # Create a full FA File
             if [ "$IO_SERVER" = yes ] ; then
-             if [ $TYPE = his -o $TYPE = fp -o $TYPE = sfx ] ; then
+             if [ $TYPE = his -o $TYPE = fp -o $TYPE = sfx -a $SURFEX_OUTPUT_FORMAT = fa ] ; then
                FAcat $FILEINS $FILEOUT || exit 1 
              fi
             fi

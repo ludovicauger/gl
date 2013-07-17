@@ -95,7 +95,7 @@ if [ "$IO_SERVER" == "no" ]; then
 fi
 
 if [ "$SURFACE" == surfex -a "$SURFEXOUTPUT" != none ] ; then
-  if [ "$IO_SERVER" == "no" ]; then
+  if [ "$IO_SERVER" == "no" -o "$SURFEX_OUTPUT_FORMAT" = lfi ]; then
     SFXLIST=$( perl -S Output_freq.pl SFXLIST )
     for FF in $SFXLIST; do
       IIII=$( perl -e "printf('%4.4i', '$FF')" )

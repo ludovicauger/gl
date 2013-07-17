@@ -7,6 +7,7 @@ SUBROUTINE FACAT
 ! Author: Philippe Marguinaud, 31-May-2010
 ! Modified : Ryad El Khatib 07-Feb-2012 Rewind files before concatenation
 ! Modified : Ryad El Khatib 03-Apr-2012 Changed into a subroutine driven by liftools
+! Modified : Ulf Andrae 17-Jul-2013 Add split functionality
 !
 
 
@@ -19,31 +20,47 @@ INTEGER(KIND=JPIM) :: INBARI
 
 CHARACTER(LEN=256) :: PROG
 CHARACTER(LEN=8)   :: CLTOOL
-CHARACTER(LEN=256) :: CFI, CFO
+CHARACTER(LEN=256) :: CFI, CFO, CFACARG
 CHARACTER(LEN=256) :: CLNOMA
+CHARACTER(LEN=32), ALLOCATABLE :: SFXNAME(:)
+
 INTEGER(KIND=JPIM) :: KLONG, KPOSEX
-INTEGER(KIND=JPIM) :: N, I
+INTEGER(KIND=JPIM) :: N, I, J, JJ, K, L, NSFX
 INTEGER(KIND=JPIM) :: IARGC
 INTEGER(KIND=JPIM), PARAMETER :: KLUNO = 8_JPIM, KLUNI = 9_JPIM
 INTEGER(KIND=JPIM), ALLOCATABLE :: KTAB(:)
+
+LOGICAL :: HASSURFEX = .FALSE., &
+         & ISSURFEX, LSKIP
 
 
 #define TESTIREP(M) IF(IREP/=0)THEN;PRINT*,M,'@',__FILE__,':',__LINE__;STOP 1;ENDIF
 
 N = IARGC()
 
-IF (N <= 2) THEN
+IF (N <= 3) THEN
   CALL GETARG(0,PROG)
   CALL GETARG(1,CLTOOL)
-  PRINT *, "Usage: "//TRIM(PROG)//' '//TRIM(CLTOOL)//" file1 file2 ... fileN file1+2+..+N "
+  CALL GETARG(2,CFACARG)
+  PRINT *, "Usage: "//TRIM(PROG)//' '//TRIM(CLTOOL)//" facatarg file1 file2 ... fileN file1+2+..+N "
   STOP
 ENDIF
 
+CALL GETARG(2,CFACARG)
+SELECT CASE(TRIM(CFACARG))
 
+  CASE('surfex','SURFEX','sfx')
+  CASE('ua','UA','his')
+  CASE('all','ALL','fp')
+  CASE DEFAULT
+    PRINT *, "Erroneous argument to facat:",TRIM(CFACARG)
+    STOP 1
+
+END SELECT
 
 CALL GETARG(N,CFO)
 
-DO I = 2, N-1
+FILE_LOOP : DO I = 3, N-1
 
   CALL GETARG(I,CFI)
   
@@ -52,17 +69,82 @@ DO I = 2, N-1
   CALL LFIPOS(IREP,KLUNI)
   TESTIREP("CANNOT REWIND "//TRIM(CFI))
   
-  IF (I == 2) THEN
+  IF (I == 3) THEN
+
     CALL FAITOU(IREP,KLUNO,.TRUE.,TRIM(CFO),'NEW',.TRUE.,.FALSE.,2_JPIM,200_JPIM,INBARI,'CADRE.CLIM')
     TESTIREP("CANNOT OPEN "//TRIM(CFO))
+
+    CLNOMA = 'SFX._FBUF_SIZE'
+    CALL LFINFO(IREP,KLUNI,CLNOMA,KLONG,KPOSEX)
+    IF ( KLONG > 0 ) THEN
+      HASSURFEX = .TRUE.
+      ALLOCATE(KTAB(KLONG*2))
+      CALL LFILEC(IREP,KLUNI,CLNOMA,KTAB,KLONG)
+      NSFX = KTAB(1)
+      DEALLOCATE(KTAB)
+
+      ! Store the surfex names
+      CLNOMA = 'SFX._FBUF_NAME'
+      CALL LFINFO(IREP,KLUNI,CLNOMA,KLONG,KPOSEX)
+      ALLOCATE(SFXNAME(NSFX))
+      ALLOCATE(KTAB(KLONG*2))
+      CALL LFILEC(IREP,KLUNI,CLNOMA,KTAB,KLONG)
+
+      L=1
+      DO J = 1,NSFX
+        DO K = 1,32
+          SFXNAME(J)(K:K) = CHAR (KTAB(L))
+          L=L+2
+        ENDDO
+      ENDDO
+
+      DEALLOCATE(KTAB)
+
+      CALL LFIPOS(IREP,KLUNI)
+      TESTIREP("CANNOT REWIND "//TRIM(CFI))
+
+    ENDIF
+
   ENDIF
   
-  DO
+  RECORD_LOOP : DO
   
     CALL LFICAS(IREP,KLUNI,CLNOMA,KLONG,KPOSEX,.TRUE.)
     TESTIREP("CANNOT READ "//TRIM(CFI))
 
     IF (KLONG.EQ.0) EXIT
+
+    ISSURFEX=.FALSE.
+    IF ( HASSURFEX ) THEN
+
+      JJ = -1
+      DO J=1,SIZE(SFXNAME)
+        IF ( TRIM(CLNOMA(5:)) == TRIM(SFXNAME(J)) ) THEN
+          JJ = J
+          ISSURFEX=.TRUE.
+          EXIT
+        ENDIF
+      ENDDO
+
+      IF ( JJ == -1 ) ISSURFEX = ( CLNOMA(1:10) == 'SFX._FBUF_' ) 
+
+    ENDIF
+
+    SELECT CASE(TRIM(CFACARG))
+
+     CASE('surfex','SURFEX','sfx')
+       LSKIP = ( .NOT. ISSURFEX .AND. &
+                 .NOT. ( CLNOMA(1:5)  == 'CADRE' .OR. &
+                         TRIM(CLNOMA) == 'DATE-DES-DONNEES' .OR. &
+                         TRIM(CLNOMA) == 'ALD' ))
+     CASE('ua','UA','his')
+       LSKIP = ISSURFEX
+     CASE DEFAULT
+       LSKIP = .FALSE.
+
+    END SELECT
+
+    IF ( LSKIP ) CYCLE
   
     ALLOCATE(KTAB(KLONG*2)) ! 2 = JPRB/JPIM (?)
   
@@ -74,15 +156,17 @@ DO I = 2, N-1
   
     DEALLOCATE(KTAB)
   
-  ENDDO
+  ENDDO RECORD_LOOP
   
   CALL FAIRME(IREP,KLUNI,'KEEP')
   TESTIREP("CANNOT CLOSE "//TRIM(CFI))
 
-ENDDO
+ENDDO FILE_LOOP
 
 CALL FAIRME(IREP,KLUNO,'KEEP')
 TESTIREP("CANNOT CLOSE "//TRIM(CFO))
 
+! Clean
+IF ( HASSURFEX ) DEALLOCATE(SFXNAME)
 
 END SUBROUTINE FACAT

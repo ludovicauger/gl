@@ -23,4 +23,4 @@ while [ $I -lt $# ] ; do
 done
 
 [ -f $FILEOUT ] && rm $FILEOUT
-$MPPEXEC $BINDIR/lfitools facat $FILESIN $FILEOUT || exit 
+$MPPEXEC $BINDIR/lfitools facat $TYPE $FILESIN $FILEOUT || exit 
