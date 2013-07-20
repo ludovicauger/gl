@@ -379,6 +379,23 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
              allfld(:,:,j) = allfld(:,:,inkey%pos)
           ENDIF
         ENDIF
+     CASE(160)
+
+       !
+       ! Calculate CAPE
+       !
+       ! Check first if CAPE is already read from file
+       inkey = readkey(j)
+       CALL soft_check_key(inkey,readkey(1:nreadkey),nreadkey)
+       IF ( inkey%pos /= -1 .AND. inkey%pos /= j ) THEN
+         IF ( printlev > 0 ) WRITE(*,*) 'CAPE found in file'
+         allfld(:,:,j)=allfld(:,:,inkey%pos)
+       ELSE
+         ! Calculate CAPE
+         IF ( printlev > 0 ) WRITE(*,*) 'Enabling CAPE computation' 
+         CALL cape(j,nreadkey,readkey(1:nreadkey),outgeo,glist%ahalf,glist%bhalf,        &
+                 glist%afull,glist%bfull,allfld)
+       ENDIF
 
      CASE DEFAULT
 
