@@ -95,7 +95,7 @@ for CONF in $TESTBED_LIST ; do
   echo "Check:$CONF" >> $LOGFILE
 
   case $CONF in
-    AROME_EPS_COMP)
+    AROME_EPS_COMP|AROME_CLIMSIM)
       CNMEXP=HARM
       IMAX=1
       ;;
