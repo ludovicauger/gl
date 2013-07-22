@@ -18,6 +18,9 @@ export SHELL=/bin/ksh
 # The rootpack location
 ROOTDIR=$ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION
 
+# Name of the master
+PROG=`echo $MODEL | tr '[A-Z]' '[a-z]'`
+
 
 # Take argument on FORCE_BUILD
 if [ $# -eq 1 ] ; then
@@ -30,17 +33,28 @@ fi
 #
 # Do nothing if ROOTPACK already exists and we do not force a build
 #
-if [ -s $ROOTDIR -a $FORCE_BUILD == no ] ; then
- echo "Found ROOTPACK=$ROOTDIR"
- trap - 0
- exit
+if [ -s $ROOTDIR ] ;then
+
+  if [ $FORCE_BUILD == no ] ; then
+   echo "Found ROOTPACK=$ROOTDIR"
+   trap - 0
+   exit
+  fi
+
+  if [ ! $( stat -c "%U" $ROOTDIR ) =  $USER ] ; then
+   echo "You are not owner of $ROOTDIR"
+   exit 1
+  fi
+
 fi
 
+exit 1
+
 #
-# Create the ics_$PROGRAM and ics_precompilers files
+# Create the ics_$PROG and ics_precompilers files
 #
-if [ ! -s $ROOTDIR/ics_$PROGRAM ] ; then
-  gmkpack -r $REVISION -b $BRANCH -o $OPTION -n $VERSION -a -s -p $PROGRAM || exit
+if [ ! -s $ROOTDIR/ics_$PROG ] ; then
+  gmkpack -r $REVISION -b $BRANCH -o $OPTION -n $VERSION -a -s -p $PROG || exit
 fi
 
 # Make sure the rootpack belongs to the group hirald at ECMWF
@@ -84,7 +98,7 @@ cleanpack -f || exit
 ./ics_precompilers || exit
 
 # Compile IFS
-./ics_$PROGRAM || exit
+./ics_$PROG || exit
 
 # Clean the successfully built main pack
 cd $ROOTPACK || exit

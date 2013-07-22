@@ -340,6 +340,8 @@ if ( not $dry and $ensmbr < 0 ) {
   # Check LMPOFF
   unless ( $ENV{LMPOFF} ) { print CU "export LMPOFF=.FALSE. \n" ; }
 
+  # Model
+  print CU "export MODEL=\${MODEL-MASTERODB}\n";
 
   # Expand and set EPS variables
   $ENSMSELX = `Ens_util.pl ENSMSEL $ENSMSEL` ;

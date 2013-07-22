@@ -16,6 +16,8 @@ export HOMEPACK=$HM_DATA
 export HOMEBIN=$HM_DATA
 export SHELL=/bin/ksh
 
+# Name of the master
+PROG=`echo $MODEL | tr '[A-Z]' '[a-z]'`
 
 #
 # Make a crude check of ROOTPACK health
@@ -47,13 +49,9 @@ cp $GMKROOT/arch/$GMKFILE.$OPTION $GMKROOT/support/arch/.
 
 export GMKFILE=$GMKFILE
 
-for PROG in $PROGRAM ; do
-
 if [ ! -s $HOMEPACK/gmkpack_build/ics_$PROG ] ; then
    gmkpack -r $REVISION -b $BRANCH -o $OPTION -v $VERSION -p $PROG -u gmkpack_build || exit
 fi
-
-done
 
 #
 # Sync possible changed sources
@@ -63,10 +61,10 @@ Sync_src || exit
 
 cd $HOMEPACK/gmkpack_build/
 
-# Compile the libraries and link PROGRAM
+# Compile the libraries and link PROG
 #
 
-./ics_$PROGRAM || exit
+./ics_$PROG || exit
 
 # Copy gmkpack compile binary to HARMONIE BINDIR. Make directory in case Build_gl has not done it already 
 [ -d $BINDIR ] || mkdir $BINDIR

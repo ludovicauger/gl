@@ -18,6 +18,7 @@ case $MAKEUP in
       BRANCH=trunk
       VERSION=01                              # Version of revision/branch to use
       OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use
+      OTHER_PROGRAMS="soda pgd blend odbtools bator ioassign odbsql blendsur addsurf surfex mandalay prep lfitools sfxtools" # Other things to compile with gmkpack
    ;;
    yes)
    ;;
@@ -26,12 +27,8 @@ case $MAKEUP in
       exit
    ;;
 esac
-BINDIR=${BINDIR-$HM_DATA/bin}                 # Binary directory
 
-PROGRAM=masterodb                       # Main MODEL Program to compile gmkpack
-OTHER_PROGRAMS="soda pgd blend odbtools bator ioassign odbsql blendsur addsurf surfex mandalay prep lfitools sfxtools" # Other things to compile with gmkpack
-MODEL=`echo $PROGRAM | tr '[a-z]' '[A-Z]'`
-                                        # Forecast model to execute
+BINDIR=${BINDIR-$HM_DATA/bin}                 # Binary directory
 
 # **** Misc, defined first because it's used later ****
 
