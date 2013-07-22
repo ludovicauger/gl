@@ -255,7 +255,7 @@ sub scan_minim () {
      if ( $_ =~/Codetype/ ) { &get_codetype ; } ;
 
      # Fill the usage hash
-     if ( $_ =~/Variable/ ) { 
+     if ( $_ =~/Variable      DataCount/ ) { 
        VAR : while (<FILE>) {
          
          if ( $_ =~/Codetype/ ) { &get_codetype ; next VAR ;};
