@@ -48,8 +48,6 @@ if [ -s $ROOTDIR ] ;then
 
 fi
 
-exit 1
-
 #
 # Create the ics_$PROG and ics_precompilers files
 #
