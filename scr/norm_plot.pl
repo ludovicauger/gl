@@ -25,6 +25,7 @@ $usage .=" -f forecast interval \n";
 $usage .=" -s search directory when doing average \n";
 $usage .=" -a Create an average for files matching DTG \n";
 $usage .=" -c cycle to be used for average, leave empty for all \n";
+$usage .=" -l Cost function curves to be plotted \n";
 $usage .=" \n";
 
 
@@ -39,6 +40,7 @@ $psdir   = ".";
 $average = 0;
 $timeplot = 0;
 $cycle   = "";
+$costlabels ="JO JB JT" ;
 
 $n = 0 ;
 INPUT : while ( <@ARGV> ) {
@@ -49,6 +51,7 @@ INPUT : while ( <@ARGV> ) {
    if ( /-ds/){ $sdtg = $ARGV[($n + 1)] ; $timeplot = 1 ; $n++ ; next INPUT ; } ;
    if ( /-d/) { $dtg  = $ARGV[($n + 1)] } ;
    if ( /-c/) { $cycle  = $ARGV[($n + 1)] } ;
+   if ( /-l/) { $costlabels = $ARGV[($n + 1)] } ;
    if ( /-s/) { $psdir  = $ARGV[($n + 1)] } ;
    if ( /-n/) { $nsearch = $ARGV[($n + 1)] } ;
    if ( /-a/) { $average = 1 } ;
@@ -73,7 +76,11 @@ if ( $timeplot ) {
   $infile="${type}_$dtg.dat";
 };
 
-&plot_norm($infile,$dtg) ;
+if ( $type eq "costfun"  ) { 
+  &plot_cost($infile,$dtg) ;
+} else { 
+  &plot_norm($infile,$dtg) ; 
+} ;
 
 sub ave_norm {
 

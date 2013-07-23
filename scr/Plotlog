@@ -1,5 +1,7 @@
 #!/bin/sh
 
+set -x 
+
 trap "rm -f $EXTRARCH/WebgraF/.webgraf_lock" 0
 
 
@@ -174,14 +176,16 @@ fi
 TARGET=costfun
 if [ -s ${TARGET}_$DTG.dat ] ; then
 
- norm_plot.pl -t $TARGET -d $DTG -n 0 || exit 
+ norm_plot.pl -t $TARGET -l "'JB JO JP JT'" -d $DTG -n 0 || exit 
  tar cvf plots.tar *.png
 
  # Create WebgraF interface and page
- LABEL="'JT','JB','JO'"
+ LABEL="'costfun'"
  webdef 'Cost function evoultion' $TARGET
  $WEBCALL -e $TARGET -f plots.tar
  $WEBCALL -e $TARGET -f input.js
+
+ cat input.js
 
  rm -f plots.tar *.png *.gp
 

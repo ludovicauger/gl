@@ -170,7 +170,7 @@ my $DECOMPOSITION = '2D';
   },
  );
 
-unless ( exists $host_defs{$host} ) { $host="default"; } ;
+unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  # Merge host definitions with default
  if ( $host ne "default" ){
    for my $role ( sort keys %{ $host_defs{'default'} } ) {
@@ -524,6 +524,14 @@ unless ( exists $host_defs{$host} ) { $host="default"; } ;
        unless ( $test_defs{$config}{'Env_submit'}{'nprocy'} ){
      $test_defs{$config}{'Env_submit'}{'nprocy'}=&submission_host_defs($host,$test_defs{$config}{'DOMAIN'},$test_defs{$config}{'DECOMPOSITION'},'nprocy');
        }
+
+     if ( exists($test_defs{$config}{'IO_SERVER'}) ) {
+      if ( $test_defs{$config}{'IO_SERVER'} eq "yes" ) {
+        unless ( $test_defs{$config}{'Env_submit'}{'nproc_io'} ){
+         $test_defs{$config}{'Env_submit'}{'nproc_io'}=&submission_host_defs($host,$test_defs{$config}{'DOMAIN'},$test_defs{$config}{'DECOMPOSITION'},'nproc_io');
+        }
+      }
+     }
      for my $var ( sort keys %{ $test_defs{$config}{'Env_submit'} } ) {
        if ( $test_defs{$config}{'Env_submit'}{$var} eq 'submission_details_undefined'){
          @submit_not_defined="HOST=$host CONFIG=$config VAR=$var";
@@ -624,7 +632,7 @@ sub submission_host_defs{
   }
   # Modify if host is similar to others
   $mod_host=$sub_host;
-  if ( $host eq "bore" || $host eq "byvind" ) {
+  if ( $host eq "byvind" ) {
     $mod_host="gimle";
   }
 
@@ -696,20 +704,24 @@ sub submission_host_defs{
          '1D' => {
            'nprocx' =>  '1',
            'nprocy' =>  '4',
+           'nproc_io' =>  '4',
          },
          '2D' => {
            'nprocx' =>  '2',
            'nprocy' =>  '2',
+           'nproc_io' =>  '4',
          },
        },
        'BIG' => {
          '1D' => {
            'nprocx' =>  '1',
            'nprocy' =>  '64',
+           'nproc_io' =>  '4',
          },
          '2D' => {
            'nprocx' =>  '8',
            'nprocy' =>  '8',
+           'nproc_io' =>  '4',
          },
        },
     },

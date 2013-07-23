@@ -2,7 +2,7 @@
 
 #
 #-----------------------------------------
-# Plotting (and calc.) of satelite biases
+# Plotting (and calc.) of satellite biases
 #------------------------------------------
 #
 . header.sh
@@ -43,7 +43,7 @@ WEBCALL="$HM_LIB/util/monitor/WebgraF/bin/WebgraF -p $EXP -b $EXTRARCH/WebgraF"
 $WEBCALL -I "Monitoring for $EXP"
 
 cat > amsuabias.js << EOF
-title='HARMONIE daily time-series of satelite bias correction'
+title='HARMONIE daily time-series of satellite bias correction'
 v[0]=['amsua_noaa15','amsua_noaa16','amsua_noaa18','amsua_noaa19','amsua_metop']
 t[0]=['NOAA15','NOAA16','NOAA18','NOAA19','METOP']
 v[1]=['ch_6','ch_7','ch_8','ch_9','ch_10']
@@ -59,7 +59,7 @@ $WEBCALL -e amsuabias -f amsuabias.js
 
 
 cat > amsubbias.js << EOF
-title='HARMONIE daily time-series of satelite bias correction'
+title='HARMONIE daily time-series of satellite bias correction'
 v[0]=['amsub_noaa15','amsub_noaa16','amsub_noaa18','amsub_noaa19','amsub_metop']
 t[0]=['NOAA15','NOAA16','NOAA18','NOAA19','METOP']
 v[1]=['ch_3','ch_4','ch_5']

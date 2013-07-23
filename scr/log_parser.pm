@@ -21,6 +21,7 @@
  #HUMI_SPECIFI => { ymin => 1.e-3, ymax => 5.e-3, },
 
  CPU => { lw => 1, unit => 'seconds', },
+ costfun => { xlabel => "Iterations", unit => "Cost" , xscale => 1,},
  JO  => { xlabel => "Iterations", xscale => 1,},
  JB  => { xlabel => "Iterations", xscale => 1,},
  JC  => { xlabel => "Iterations", xscale => 1,},
@@ -120,6 +121,74 @@ EOF
    system("gnuplot $fileout.gp") ;
 
  } ;
+
+} ;
+
+sub plot_cost {
+ #
+ # Create gnuplot file and png plots
+ #
+
+ $infile = shift @_ ;
+ $dtg    = shift @_ ;
+
+ print "INFILE $infile \n";
+
+ open INFILE, "<$infile" or print "WARNING:Could not find $infile \n";
+
+ @labels = split(' ',<INFILE>);
+ shift @labels ;
+
+ $fileout = "costfun_$dtg";
+  
+ open GP, ">$fileout.gp";
+
+ # Type dependend settings
+ if ( exists($axis{$type}{ymin}) ) {
+   $yrange="set yrange[$axis{$type}{ymin}:$axis{$type}{ymax}]" ;
+ } else {
+   $yrange="";
+ } ;
+
+ if ( exists($axis{$type}{unit}) ) {
+   $ylabel="$axis{$type}{unit}" ;
+ } else {
+   $ylabel="" ;
+ } ;
+
+ if ( exists($axis{$type}{xlabel}) ) {
+    $xlabel="$axis{$type}{xlabel}"  ;
+ } else {
+   $xlabel="Hours from $dtg" ;
+ } ;
+
+ $xscale=$axis{$type}{xscale} or $xscale = 3600;
+ $lw=$axis{$type}{lw} or $lw=4;
+
+ print GP <<EOF;
+  set terminal png
+  set output '$fileout.png'
+  set title "Cost functions"
+  set xlabel "$xlabel" ;
+  set ylabel "$ylabel";
+  $yrange
+  set grid
+  plot \\
+EOF
+
+ $j = 1 ;
+ $tshift = 0 ;
+ $add ="" ;
+ foreach $label (@labels) {
+   $j++ ;
+   if ( $costlabels =~ /$label/ ) {
+     print GP "$add '$infile' using (\$1-$tshift)/$xscale:$j title  '$label' with lines lt $j lw $lw"; 
+     $add ="," ;
+   }; 
+ };
+
+ print "Plot $fileout.png\n";
+ system("gnuplot $fileout.gp") ;
 
 } ;
 
