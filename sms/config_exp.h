@@ -216,7 +216,7 @@ SURFEXOUTPUT=large                      # Surfex output type (large|small|none).
                                         # small = surface covers excluded 
                                         # none  = no surfex output written.
 
-SURFEX_OUTPUT_FORMAT=lfi                # Output format for surfex (lfi|fa)
+SURFEX_OUTPUT_FORMAT=fa                 # Output format for surfex (fa|lfi)
 INT_SINI_FILE=$WRK/SURFXINI.$SURFEX_OUTPUT_FORMAT       # Surfex initial file name and location
 ARCHIVE_ECMWF=yes                       # Archive to $ECFSLOC at ECMWF (yes|no)
 
