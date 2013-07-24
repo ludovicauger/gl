@@ -826,24 +826,24 @@ sub submission_host_defs{
          '1D' => {
            'nprocx'   =>  '1',
            'nprocy'   =>  '4',
-           'nproc_io' =>  '0',
+           'nproc_io' =>  '2',
          },
          '2D' => {
            'nprocx'   =>  '2',
            'nprocy'   =>  '2',
-           'nproc_io' =>  '0',
+           'nproc_io' =>  '2',
          },
        },
        'BIG' => {
          '1D' => {
            'nprocx'   =>  '1',
            'nprocy'   =>  '64',
-           'nproc_io' =>  '0',
+           'nproc_io' =>  '2',
          },
          '2D' => {
            'nprocx'   =>  '8',
            'nprocy'   =>  '8',
-           'nproc_io' =>  '0',
+           'nproc_io' =>  '2',
          },
        },
     },
@@ -853,24 +853,24 @@ sub submission_host_defs{
          '1D' => {
            'nprocx'   =>  '1',
            'nprocy'   =>  '4',
-           'nproc_io' =>  '0',
+           'nproc_io' =>  '2',
          },
          '2D' => {
            'nprocx'   =>  '2',
            'nprocy'   =>  '2',
-           'nproc_io' =>  '0',
+           'nproc_io' =>  '2',
          },
        },
        'BIG' => {
          '1D' => {
            'nprocx'   =>  '1',
            'nprocy'   =>  '64',
-           'nproc_io' =>  '0',
+           'nproc_io' =>  '2',
          },
          '2D' => {
            'nprocx'   =>  '8',
            'nprocy'   =>  '8',
-           'nproc_io' =>  '0',
+           'nproc_io' =>  '2',
          },
        },
     },
@@ -880,24 +880,24 @@ sub submission_host_defs{
          '1D' => {
            'nprocx'   =>  '1',
            'nprocy'   =>  '4',
-           'nproc_io' =>  '0',
+           'nproc_io' =>  '2',
          },
          '2D' => {
            'nprocx'   =>  '2',
            'nprocy'   =>  '2',
-           'nproc_io' =>  '0',
+           'nproc_io' =>  '2',
          },
        },
        'BIG' => {
          '1D' => {
            'nprocx'   =>  '1',
            'nprocy'   =>  '64',
-           'nproc_io' =>  '0',
+           'nproc_io' =>  '2',
          },
          '2D' => {
            'nprocx'   =>  '8',
            'nprocy'   =>  '8',
-           'nproc_io' =>  '0',
+           'nproc_io' =>  '2',
          },
        },
     },
