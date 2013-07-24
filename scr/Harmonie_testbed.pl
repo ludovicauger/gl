@@ -216,6 +216,8 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_MUSC'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_AROME/@YYYY@/@MM@/@DD@/@HH@/';
  $test_defs{'AROME_MUSC'}{'BDCLIM'}     = $host_defs{$host}{'CLIMDIR'} ;
  $test_defs{'AROME_MUSC'}{'BDCLIM'}     =~ s/\$DOMAIN/$NESTED_1WAY/;
+ $test_defs{'AROME_MUSC'}{'SURFEX_INPUT_FORMAT'} = 'fa' ;
+ $test_defs{'AROME_MUSC'}{'SURFEX_OUTPUT_FORMAT'} = 'lfi' ;
 
  $test_defs{'AROME_EPS'}{'config'}     = 'AROME_3DVAR' ;
  $test_defs{'AROME_EPS'}{'description'}= 'Basic AROME EPS forecast' ;

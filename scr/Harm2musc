@@ -1,4 +1,5 @@
 #!/bin/sh
+set -x
 #
 # A script (template) to extract atmospheric and surface input for MUSC
 # from HARMONIE AROME files by using gl 
@@ -189,6 +190,15 @@ mv MUSC.fa $WRK/.
 
 if [ $SURFACE == "surfex" ] ; then
 
+if [ $SURFEX_INPUT_FORMAT = fa ] ; then
+  ! First convert the infile to lfi
+  ln -sf $INDIR/ICMSHHARM+0006.sfx .
+  LFI_INFILE=AROMOUT_.0006.lfi
+  $MPPEXEC $BINDIR/SFXTOOLS sfxfa2lfi --sfx-fa--file ICMSHHARM+0006.sfx --sfx-lfi-file $LFI_INFILE || exit 
+else
+  LFI_INFILE=$INDIR/AROMOUT_.0006.lfi
+fi
+
 cat > naminterp_lfi <<EOF
 &NAMINTERP
   OUTPUT_FORMAT     = 'MUSC_FORCING_LFI',
@@ -209,7 +219,7 @@ EOF
   Cat_logs naminterp_lfi
 
   # Create the initial file
-  $BINDIR/gl -l -n naminterp_lfi $INDIR/AROMOUT_.0006.lfi -o MUSC || exit
+  $BINDIR/gl -l -n naminterp_lfi $LFI_INFILE -o MUSC || exit
   cp MUSC.lfi $ARCHIVE/.
   mv MUSC.lfi $WRK/.
 
