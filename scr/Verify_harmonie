@@ -37,7 +37,7 @@ cd $HM_LIB/util/monitor/scr || exit
 
 SDATE=$( mandtg -date $VER_SDATE )
 EDATE=$( mandtg -date $DTG       )
-VERLIST=$( perl -S Output_freq.pl TDF_VERILIST ${LL} ) || exit
+VERLIST=$( perl -S Output_freq.pl TDF_VERILIST ${LLMAIN-$LL} ) || exit
 MIN_VERI_DIFF=$( perl -S Output_freq.pl MIN_VERI_DIFF ) || exit
 
 # Set WebgraF environment variables
@@ -49,8 +49,7 @@ WEBCALL="$WEBGRAF_BASE/bin/WebgraF -p $PROJECT -b $EXTRARCH/WebgraF"
 [[ -s $EXTRARCH/WebgraF ]] || mkdir -p $EXTRARCH/WebgraF
 $WEBCALL -I "Monitoring for $EXP"
 
-ENV_VER=$WRK/Env_exp_verification
-cat << EOF > $ENV_VER
+cat << EOF > $WRK/Env_exp
 #
 # Main definition file for HARMONIE verification package
 #
@@ -228,10 +227,10 @@ FCLEN_TEMP_VERT="$VERLIST"
 FCLEN_TEMP_TIME="24"
 
 # TEMP levels to be verified
-LEV_LST="925 850 700 600 500 300 200 150 100 50"
+LEV_LST="925 850 700 500 300 200 150 100 50"
 # TEMP levels for TD and RH are limited to lower ones
-LEV_LST_TD="925 850 700 600 500 300 "
-LEV_LST_RH="925 850 700 600 500 300 "
+LEV_LST_TD="925 850 700 500 300 "
+LEV_LST_RH="925 850 700 500 300 "
 
 
 # Selection for TEMP verification
@@ -278,8 +277,8 @@ export SURFINI_HOURS TEMPINI_HOURS PAR_PER_BLOCK
 EOF
 
 # Run the verification
-./Run_verobs_surface $ENV_VER || exit
-./Run_verobs_temp    $ENV_VER || exit
+./Run_verobs_surface $WRK/Env_exp || exit
+./Run_verobs_temp    $WRK/Env_exp || exit
 
 # Fix softlinks
 $HM_LIB/util/monitor/scr/Link2file $EXTRARCH/WebgraF || exit
