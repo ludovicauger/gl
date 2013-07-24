@@ -732,10 +732,12 @@ sub submission_host_defs{
          '1D' => {
            'nprocx' =>  '1',
            'nprocy' =>  '4',
+           'nproc_io' =>  '2',
          },
          '2D' => {
            'nprocx' =>  '2',
            'nprocy' =>  '2',
+           'nproc_io' =>  '2',
          },
        },
        'BIG' => {
