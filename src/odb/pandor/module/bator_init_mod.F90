@@ -482,6 +482,7 @@ SUBROUTINE bator_initloc
   TS_AMSUA(784)%t_satsid%ModSid = 222
 
 ! ----->> actual (36t1) default values for AMSUB selection structure
+  TS_AMSUB(206)%t_select%ChannelsList(:) = -1
 !  TS_AMSUB(207)%t_select%ChannelsList(:) = -1
   TS_AMSUB(207)%t_select%TabFov(1:15) = (/ 2,8,14,20,26,32,38,44,50,56,62,68,74,80,86 /)
   TS_AMSUB(207)%t_select%TabFovInterlace(1:15) = (/ 5,11,17,23,29,35,41,47,53,59,65,71,77,83,89 /)
@@ -498,6 +499,7 @@ SUBROUTINE bator_initloc
   TS_AMSUB(4)%t_select%TabFov(1:15) = (/ 2,8,14,20,26,32,38,44,50,56,62,68,74,80,86 /)
   TS_AMSUB(4)%t_select%TabFovInterlace(1:15) = (/ 5,11,17,23,29,35,41,47,53,59,65,71,77,83,89 /)
   TS_AMSUB(4)%t_satsens%ModSensor = 15
+  TS_AMSUB(3)%t_select%ChannelsList(:) = -1
   TS_AMSUB(3)%t_select%TabFov(1:15) = (/ 2,8,14,20,26,32,38,44,50,56,62,68,74,80,86 /)
   TS_AMSUB(3)%t_select%TabFovInterlace(1:15) = (/ 5,11,17,23,29,35,41,47,53,59,65,71,77,83,89 /)
   TS_AMSUB(3)%t_satsens%ModSensor = 15
