@@ -1791,11 +1791,11 @@
  'nbg_IASI' => '2000',
  },
  NAMVARBC_AIREP=>{
-'LBC_AIREP' => '.TRUE.,',
-'LBC_AMDAR' => '.TRUE.,',
-'LBC_ACARS' => '.TRUE.,',
-'LBC_COLBA' => '.TRUE.,',
-'LBC_CODAR' => '.TRUE.,',
+'LBC_AIREP' => '.FALSE.,',
+'LBC_AMDAR' => '.FALSE.,',
+'LBC_ACARS' => '.FALSE.,',
+'LBC_COLBA' => '.FALSE.,',
+'LBC_CODAR' => '.FALSE.,',
 },
 );
 
