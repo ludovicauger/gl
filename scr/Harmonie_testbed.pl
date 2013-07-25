@@ -225,6 +225,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_EPS'}{'DFI'}        = 'none' ;
  $test_defs{'AROME_EPS'}{'LL'}         = '12' ;
  $test_defs{'AROME_EPS'}{'FCINT'}      = '12' ;
+ $test_defs{'AROME_EPS'}{'OBSMONITOR'} = '' ;
  $test_defs{'AROME_EPS'}{'SWRITUPTIMES'} = '"06 12"' ;
  $test_defs{'AROME_EPS'}{'ANASURF'}    = 'none' ;
  $test_defs{'AROME_EPS'}{'HOST_MODEL'} = 'ifs' ;
