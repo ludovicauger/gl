@@ -1,6 +1,8 @@
 sub get_job
 {
 
+use POSIX ;
+
 @tmp = split('/',shift) or die "No argument given to get_job \n" ;
 $job = pop @tmp ;
 
@@ -17,8 +19,8 @@ $TARGETNODE  = $SMSHOST;
 
 # Number of processors and pools
 $nprocx=24;
-$nprocy=32;
-$nproc_io=16;
+$nprocy=24;
+$nproc_io=0;
 $nproc = $nprocx * $nprocy ;
 $maxtasks=16 ;
 $ntasks=16 ;
@@ -30,7 +32,8 @@ $npools= $nprocx * $nprocy ;
 
 # Canari pools, could be different
 $npools_canari= 80;
-$nodes_canari= $npools_canari /$maxtasks ;
+$npools_canari = $nproc if ( $npools_canari gt $nproc );
+$nodes_canari= ceil($npools_canari / $maxtasks );
 
 %backg_job= (
   'ZEMPTY'     => '',
@@ -50,7 +53,7 @@ $nodes_canari= $npools_canari /$maxtasks ;
    'HOST'            => '0',
    'NODES'           => $submit_type.'  -N 1',
    'TASKS_PER_NODES' => $submit_type.' --ntasks-per-node=1',
-   'WALLTIME'        => $submit_type.'  -t 00:30:00',
+   'WALLTIME'        => $submit_type.'  -t 00:20:00',
    'OUTFILE'         => $submit_type.'  -o '.$jobout,
    'ERRFILE'         => $submit_type.'  -e '.$jobout,
    'NAME'            => $submit_type.'  -J '.$job,
@@ -88,10 +91,11 @@ $par_job{'ZNPROCY'}         = 'export NPROCY='.$nprocy ;
 @backg_list = ('default','FirstGuess','Listen') ;
 
 # Scalar jobs
-@scalar_list = ('Listen4Makegrib','Run_fldver_all','Listen4Postpp',
+@scalar_list = ('Listen','Listen4Makegrib','Run_fldver_all','Listen4Postpp',
                 'ClimateInter','Climate','ClimateLowres',
                 'Build_rootpack','Build_pack',
                 'Build_master','Build_others',
+                'Makeup','Makeup_configure',
                 'Prep_ini_surfex','Bator',
                 'Blend','Archive_mars','OI_main','Addsurf',
                 'gl_bd','e927_bd',
@@ -125,13 +129,19 @@ $job_list{'Build_rootpack'}{'ZGMK_THREADS'}    = 'export GMK_THREADS='.$maxtasks
 $job_list{'Build_rootpack'}{'ZNPROC'}          = 'export NPROC='.$maxtasks;
 
 # Change timing
-$job_list{'Listen4Postpp'}{'WALLTIME'}   = $submit_type.'  -t 3:00:00';
-$job_list{'Forecast'}{'WALLTIME'}        = $submit_type.'  -t 3:00:00';
+$job_list{'Listen4Postpp'}{'WALLTIME'}   = $submit_type.'  -t 1:30:00';
+$job_list{'Listen4Makegrib'}{'WALLTIME'} = $submit_type.'  -t 1:30:00';
+$job_list{'Listen'}{'WALLTIME'}          = $submit_type.'  -t 1:30:00';
+$job_list{'Forecast'}{'WALLTIME'}        = $submit_type.'  -t 1:30:00';
 $job_list{'Climate'}{'WALLTIME'}         = $submit_type.'  -t 2:00:00';
+$job_list{'Makeup'}{'WALLTIME'}          = $submit_type.'  -t 3:00:00';
 $job_list{'Prepare_pgd_fa'}{'WALLTIME'}  = $submit_type.'  -t 2:00:00';
 $job_list{'Prepare_pgd_lfi'}{'WALLTIME'} = $submit_type.'  -t 2:00:00';
 $job_list{'Prep_ini_surfex'}{'WALLTIME'} = $submit_type.'  -t 2:00:00';
 $job_list{'Archive_mars'}{'WALLTIME'}    = $submit_type.'  -t 1:00:00';
+
+# Environment variables settings
+$job_list{'Listen4Makegrib'}{'ZLISTENER_MAXPIDS'} = 'export LISTENER_MAXPIDS=4';
 
 # Set NPOOLS correctly
 $job_list{'FirstGuess'}{'ZNPOOLS'}         = 'export NPOOLS='.$npools ;

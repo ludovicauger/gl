@@ -4,7 +4,7 @@
 MOD=mod
 
 FOPT=-noauto -convert big_endian -assume byterecl \
-     -O2 -fpe0 -fp-model strict -ftz \
+     -O2 -fpe0 -fp-model strict -fp-speculation=off -ftz \
      -openmp -openmp-threadprivate=compat -Nmpi 
 
 COPT=-O2 -Nmpi -Nmkl

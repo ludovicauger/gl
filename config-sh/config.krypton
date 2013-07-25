@@ -32,7 +32,7 @@ if [ "$MAKEUP" == "yes" ] ; then
    export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_000381/bufrtables/	# directory with BUFR tables
    # GRIBEX
    export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_000370/gribtemplates
-   export ECMWF_LOCAL_TABLE_PATH=HM_LIB/util/auxlibs/gribex_000370/gribtables/
+   export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_000370/gribtables/
    # GRIB_API
    export GRIB_API=$HM_LIB/util/grib_api/grib_api-1.9.9
    export GRIB_TEMPLATES_PATH=$GRIB_API/samples
@@ -74,7 +74,6 @@ export LIBFRT=INTEL$(ifort -V 2>&1 | cut -s -d ',' -f 2 | cut -s -d ' ' -f 3 | s
 # Climate and satellite data location
 export HM_CLDATA=/nobackup/smhid9/sm_uandr/HARMONIE/data/harmonie_climate/38h1
 export HM_SAT_CONST=/nobackup/smhid9/sm_uandr/HARMONIE/data/sat_const/38h1
-
 
 # Perl and location of Perl-Tk toolkit
 export PERL_TK=perl
