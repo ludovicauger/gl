@@ -72,6 +72,8 @@ IMPLICIT NONE
  CHARACTER(LEN=100),DIMENSION(NVARMAX) :: PREFIX_M             ! The prefix of the control variables (in PREP.txt file) (max dim)
  INTEGER,DIMENSION(NVARMAX)            :: INCV                 ! Select the control variables to be used
  REAL                                  :: SCALE_Q              ! scaling factor of Q matrix w.r.t. the initial B
+ REAL                                  :: PTSTEP_OUTPUT
+ INTEGER                               :: NBOUTPUT
 !
 ! Constants and options of the soil OI analysis
 !

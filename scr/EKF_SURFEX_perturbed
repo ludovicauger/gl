@@ -49,16 +49,10 @@ FGDD=$( mandtg -day   $FGDTG )
 FGHH=$( mandtg -hour  $FGDTG )
 FGHH=$(printf "%.2d" "$FGHH")
 
-
-case $FGHH in
-   00) NT=0;;
-   06) NT=6;;
-   12) NT=12;;
-   18) NT=18;;
-    *) echo "Error in date $1 !!"; exit 1;;
-esac
-
 log="LISTING_SODA.txt"
+
+# Link Ecoclimap cover files
+ln -sf $HM_CLDATA/PGD/*.bin .
 
 #
 # Get the SURFEX first initial values
@@ -66,12 +60,12 @@ log="LISTING_SODA.txt"
 
 adir=$( ArchDir $ARCHIVE_ROOT $FGYY $FGMM $FGDD $FGHH )
 if [ "${FGYY}${FGMM}${FGDD}${FGHH}" == "$DTGBEG" ]; then
-  IVS=$adir/PREP_init.lfi
+  IVS=$adir/PREP_init.$SURFEX_OUTPUT_FORMAT
 else
-  IVS=$adir/PREP.lfi
+  IVS=$adir/PREP.$SURFEX_OUTPUT_FORMAT
 fi
 if [ -s $IVS ]; then
-  cp $IVS $WRK/PREP_REF.lfi
+  cp $IVS $WRK/PREP_REF.$SURFEX_OUTPUT_FORMAT
 else
   echo "No initial values $IVS for offline surfex found!"
   exit 1
@@ -93,16 +87,7 @@ ln -s $WRK/CANARI               CANARI
 MM=$( mandtg -month $DTG )
 ln -s $CLIMDIR/m$MM clim_isba
 ln -s $CLIMDIR/PGD.lfi PGD.lfi
-
-#--- ECMWF SST and SIC interpolated to model domain
-if [ "$HOST_MODEL" == "ifs" ] ; then
-  LECSST=.TRUE.
-  ln -sf  $WRK/ECMWF_CANARI_SST_SIC SST_SIC
-  [[ -f ./SST_SIC ]] || { echo "No ECMWF SST and SIC found" ; exit 1 ; }
-else
-  LECSST=.FALSE.
-  ln -sf $WRK/ELSCFHARMALBC000 SST_SIC
-fi
+ln -s $CLIMDIR/Const.Clim.sfx Const.Clim.sfx
 
 # Turn off MPI initialization in Dr.Hook
 export DR_HOOK_NOT_MPI=1
@@ -111,17 +96,11 @@ export DR_HOOK_NOT_MPI=1
 # VARASSIM - define perturbed initial conditions
 #
 
-cp -f $WRK/PREP_REF.lfi PREP.lfi
-
-# Get namelist
-if [ $PHYSICS = "arome" ] ; then
-   LAROME=.TRUE.
+if [ "$SURFEX_OUTPUT_FORMAT" == "fa" ]; then 
+  conv sfxfa2lfi $WRK/PREP_REF.fa PREP.lfi
 else
-   LAROME=.FALSE.
+  cp -f $WRK/PREP_REF.lfi PREP.lfi
 fi
-
-# Snow analysis from CANARI updated in OI_MAIN 
-LAESNM=.TRUE.
 
 # Get and modify the namelist
 NAMELIST=$WRK/$WDIR/namelist_sfx_ekf_main
@@ -134,9 +113,9 @@ sed -e "s/IVAR=VV/IVAR=$EKF_PERT/" \
     -e "s/LBEV=LBEV/LBEV=.FALSE./" \
     -e "s/INCV=INCV/INCV=$INCV/" \
     -e "s/INCO=INCO/INCO=$INCO/" \
-    -e "s/=LAROME/=$LAROME/" \
-    -e "s/=LECSST/=$LECSST/" \
-    -e "s/=LAESNM/=$LAESNM/" \
+    -e "s/=LAROME/=.FALSE./" \
+    -e "s/=LECSST/=.FALSE./" \
+    -e "s/=LAESNM/=.FALSE./" \
 $NAMELIST > OPTIONS.nam
 
 Cat_logs OPTIONS.nam
@@ -153,7 +132,16 @@ Cat_logs $log
 
 echo 'SURFEX run with perturbation' $EKF_PERT
 $BINDIR/SURFEX || exit
-mv SURFOUT.lfi PREP.lfi
+CDATE=$(mandtg -date $DTG )
+CHOUR=$(mandtg -hour $DTG )
+cp SURFOUT.${CDATE}_${CHOUR}h00.lfi PREP.lfi
+cp PREP.lfi $ARCHIVE/PREP_EKF_PERT${EKF_PERT}.lfi
+
+# Convert to FA if needed
+if [ "$SURFEX_OUTPUT_FORMAT" == "fa" ]; then
+  MM_MAIN=`mandtg -month $DTG`
+  conv sfxlfi2fa $ARCHIVE/PREP_EKF_PERT${EKF_PERT}.fa $ARCHIVE/PREP_EKF_PERT${EKF_PERT}.lfi $CLIMDIR/m$MM_MAIN
+fi
 
 Cat_logs LISTING_OUTPUT
 
@@ -170,9 +158,9 @@ sed -e "s/IVAR=VV/IVAR=$EKF_PERT/" \
     -e "s/LBEV=LBEV/LBEV=.FALSE./" \
     -e "s/INCV=INCV/INCV=$INCV/" \
     -e "s/INCO=INCO/INCO=$INCO/" \
-    -e "s/=LAROME/=$LAROME/" \
-    -e "s/=LECSST/=$LECSST/" \
-    -e "s/=LAESNM/=$LAESNM/" \
+    -e "s/=LAROME/=.FALSE./" \
+    -e "s/=LECSST/=.FALSE./" \
+    -e "s/=LAESNM/=.FALSE./" \
 $NAMELIST > OPTIONS.nam
 
 Cat_logs OPTIONS.nam

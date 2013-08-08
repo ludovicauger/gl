@@ -250,7 +250,7 @@
    CSURF_FILETYPE       => 'CSURF_FILETYPE,',
  },
  NAM_NACVEG=>{
-   NECHGU      => '3,',
+   NECHGU       => $ENV{FCINT},
    RCLIMCA     => '0.,',
    RCLISST     => '0.05,',
    SIGH2MO     => '0.10,',
@@ -316,5 +316,6 @@
  },
  NAM_NACVEG=>{
    LOBSWG       => '.FALSE.,',
+   NECHGU       => $ENV{FCINT},
  },
 );

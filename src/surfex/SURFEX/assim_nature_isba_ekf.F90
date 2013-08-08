@@ -20,8 +20,9 @@ SUBROUTINE ASSIM_NATURE_ISBA_EKF(HPROGRAM, KI,   &
 !
  USE MODD_TYPE_DATE_SURF,ONLY : DATE_TIME
  USE MODD_ASSIM,         ONLY : LPRT,LSIM,LBEV,LBFIXED,NOBSTYPE,YERROBS,INCO,&
-                                IVAR,NVAR,NVARMAX,TPRT_M,XSIGMA_M,XVAR_M,PREFIX_M,   &
-                                INCV,SCALE_Q
+                              & IVAR,NVAR,NVARMAX,TPRT_M,XSIGMA_M,XVAR_M,PREFIX_M,   &
+                              & INCV,SCALE_Q,NECHGU,                        &
+                              & NBOUTPUT, PTSTEP_OUTPUT
  USE MODN_IO_OFFLINE,    ONLY : CPGDFILE,CPREPFILE
 !
 #ifdef LFI
@@ -65,11 +66,10 @@ SUBROUTINE ASSIM_NATURE_ISBA_EKF(HPROGRAM, KI,   &
  INTEGER                                    :: IDAY                       ! current day (UTC)
  INTEGER                                    :: IHOUR                      ! current hour (UTC)
  REAL                                       :: ZTIME                      ! current time since start of the run (s)
- REAL                                       :: PTSTEP_OUTPUT,PTSTEP_FORC  ! OUPUT step, Duration and FORCING Step
+ REAL                                       :: PTSTEP_FORC                ! OUPUT step, Duration and FORCING Step
  INTEGER                                    :: IRESP,PATCH_NUMBER         ! return code
  INTEGER                                    :: ILOBS                      ! Namelist unit number
  TYPE (DATE_TIME)                           :: TTIME                      ! Current date and time
- INTEGER                                    :: NBOUTPUT                   ! Number of time step
  INTEGER                                    :: ISTEP                      ! 
  REAL,DIMENSION(:,:,:),ALLOCATABLE          :: YF                         ! Vector of model observations (averaged)
  REAL,DIMENSION(:,:,:,:),ALLOCATABLE        :: YF_PATCH                   ! vector of model observations (for each pacth)
@@ -256,9 +256,7 @@ SUBROUTINE ASSIM_NATURE_ISBA_EKF(HPROGRAM, KI,   &
 !
 !   Frequency of assimilation cycling and data availability
 !
- IHOUR = 6
- NBOUTPUT = 1
- PTSTEP_OUTPUT = 6
+ IHOUR = NECHGU
 !
 !   Time
 !

@@ -31,16 +31,10 @@ FGDD=$( mandtg -day   $FGDTG )
 FGHH=$( mandtg -hour  $FGDTG )
 FGHH=$(printf "%.2d" "$FGHH")
 
-
-case $FGHH in
-   00) NT=0;;
-   06) NT=6;;
-   12) NT=12;;
-   18) NT=18;;
-    *) echo "Error in date $1 !!"; exit 1;;
-esac
-
 log="LISTING_SODA.txt"
+
+# Link Ecoclimap cover files
+ln -sf $HM_CLDATA/PGD/*.bin .
 
 # Turn off MPI initialization in Dr.Hook
 export DR_HOOK_NOT_MPI=1
@@ -60,6 +54,7 @@ ln -s $WRK/CANARI               CANARI
 MM=$( mandtg -month $DTG )
 ln -s $CLIMDIR/m$MM clim_isba
 ln -s $CLIMDIR/PGD.lfi PGD.lfi
+ln -s $CLIMDIR/Const.Clim.sfx Const.Clim.sfx
 
 #--- ECMWF SST and SIC interpolated to model domain
 if [ "$HOST_MODEL" == "ifs" ] ; then
@@ -88,7 +83,12 @@ else
 fi
 
 # Copy the first guess for analysis to working directory
-cp $WRK/very_first_guess_sfx PREP.lfi
+# Copy the first guess for analysis to working directory
+if [ "$SURFEX_OUTPUT_FORMAT" == "fa" ]; then
+  conv sfxfa2lfi $WRK/very_first_guess_sfx PREP.lfi
+else
+  cp -f $WRK/very_first_guess_sfx PREP.lfi
+fi
 
 YY2D=`echo $FGYY | cut -c3-4`
 # Copy the perturbed and reference runs to working directory for B Evolution.
@@ -191,12 +191,18 @@ mv ANAL_INCR  $WRK/ANAL_INCR_$FGYY$FGMM${FGDD}_r$NT.dat
 [ -f HO_TG1_v2 ] && mv HO_TG1_v2  $WRK/HO_TG1_HU2M_$FGYY$FGMM${FGDD}_r$NT.dat
 [ -f HO_TG1_v3 ] && mv HO_TG1_v3  $WRK/HO_TG1_WG1_$FGYY$FGMM${FGDD}_r$NT.dat
 
-mv PREP.lfi $ARCHIVE/PREP.lfi # store LFI file
 mv BGROUNDout $ARCHIVE/BGROUND_$YY$MM$DD$HH.DAT
 
-# Update the pointer to the first guess / fc start
-ln -sf $ARCHIVE/PREP.lfi $WRK/first_guess_sfx
-ln -sf $ARCHIVE/PREP.lfi $WRK/fc_start_sfx
+# Store/update the pointer to the first guess / fc start
+mv PREP.lfi $ARCHIVE/PREP.lfi
+if [ $SURFEX_OUTPUT_FORMAT == "lfi" ] ; then
+  ln -sf $ARCHIVE/PREP.lfi $WRK/first_guess_sfx
+  ln -sf $ARCHIVE/PREP.lfi $WRK/fc_start_sfx
+else
+  conv sfxlfi2fa $ARCHIVE/PREP.fa $ARCHIVE/PREP.lfi $WRK/first_guess_sfx
+  ln -sf $ARCHIVE/PREP.fa $WRK/first_guess_sfx
+  ln -sf $ARCHIVE/PREP.fa $WRK/fc_start_sfx
+fi
 
 #------------------------------- 
 # tidy up and terminate 
@@ -204,7 +210,7 @@ ln -sf $ARCHIVE/PREP.lfi $WRK/fc_start_sfx
 
 # Normal exit
 cd ..
-#rm -fr $WDIR
+rm -fr $WDIR
 trap - 0
  
 exit 0
