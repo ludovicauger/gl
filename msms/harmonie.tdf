@@ -112,7 +112,7 @@ endloop
          task MARS_prefetch_bd
             trigger ( ../../MARS/MARS_stage_bd == complete and \
                       Prepare_cycle == complete )
-            complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{HOST_MODEL} =~ /^a/ or $ENV{HOST_MODEL} eq 'hir' ]
+            complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{HOST_MODEL} =~ /^a/ or $ENV{HOST_MODEL} eq 'hir'  or $ENV{BDSTRATEGY} eq 'enda' ]
 
 !! TODO: add EnsInit task ??
 
