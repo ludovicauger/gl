@@ -295,7 +295,7 @@ PROGRAM gl
 
  ENDIF
 
- IF (found_namelist) THEN
+ IF (found_namelist .OR. action == 'CONVERT' ) THEN
 
       !
       ! Make interpolation/copy according to namelist
