@@ -406,7 +406,7 @@ sub Harmonie_domains{
       'LAT0'   => '60.2',
       'GSIZE'  => '2000.',
    },
-   'NUUK'=>{
+   'GLA'=>{
       'TSTEP'  => '30',
       'NLON'   => '200',
       'NLAT'   => '400',
@@ -416,6 +416,17 @@ sub Harmonie_domains{
       'LON0'   => '-10.0',
       'LAT0'   => '61.0',
       'GSIZE'  => '2000.',
+   },
+   'GLB'=>{
+      'TSTEP'  => '45',                                # Time step
+      'NLON'   => '400',                               # Number of points (x)
+      'NLAT'   => '800',                               # Number of points (y)
+      'EZONE'  => '11',                                # Number of points overe xtension zone (x,y)
+      'LONC'   => '-49',                             # Longitude of domain centre (degrees)
+      'LATC'   => '65',                              # Latitude of domain center (degrees)
+      'LON0'   => '-38.0',                             # Reference longitude of the projection (degrees)
+      'LAT0'   => '73.0',                              # Reference latitude of the projection (degrees)
+      'GSIZE'  => '2000.',                             # Grid size in meters (x,y)
    },
    'H2500'=>{
       'TSTEP'  => '60',
