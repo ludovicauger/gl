@@ -24,7 +24,8 @@
 
      x                   modgeo,obsgeo,iexclude,
      x                   n_s,height_s,lmrgp,
-     x                   scan_radius,search_radius)
+     x                   scan_radius,search_radius,
+     x                   err_ind)
 c
 c     Interpolate model surface data to observations points
 c     Data can be interpolated either bi-linear or by nearest gridpoint
@@ -95,6 +96,7 @@ c
 
       type(geometry) :: modgeo,obsgeo
       integer(kind=jpim) :: order
+      real(kind=jprb) :: err_ind
 c
 c-------------------------------------------------------------------------------
 c
@@ -103,7 +105,14 @@ c
       int_print = 0
 c
       pmsl = log( pmsl )
-      prec = accprl + accprc
+      IF ( ALL(( accprl -err_ind ) > 1.e-6) .AND.
+     +     ALL(( accprc -err_ind ) > 1.e-6) ) THEN
+         
+        prec = accprl + accprc
+      ELSE
+        prec = err_ind
+      ENDIF
+
       do ii = 1, nx
       do jj = 1, ny
          w10m(ii,jj) = sqrt((u10m(ii,jj)**2 + v10m(ii,jj)**2))

@@ -361,7 +361,8 @@ C     READ LSM
       key%ppp = 172
       key%lll = 000
 C LSM only at analysis time
-      ifclength=key%FF
+      ifclength=key%ff
+      key%ff  = 0
       CALL GREAD(LUNARC,NX,NY,KEY,fmask)
 
       IF ( key%pos == -1 ) then
