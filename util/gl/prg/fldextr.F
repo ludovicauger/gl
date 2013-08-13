@@ -822,7 +822,7 @@ c
      x              prec_up_max, prec_up_min,
      x              modgeo,syngeo,iexclude,
      x              n_s,height_s(1:n_s),lmrgp,
-     x              scan_radius,search_radius)
+     x              scan_radius,search_radius,err_ind)
 
       DEALLOCATE(t2m,td2m,rh2m,q2m,u10m,v10m,accprl,accprc)
 
@@ -1115,11 +1115,11 @@ c
 c
 
   200 format(2i4)
-  201 format(1x,i5.5,2F9.3,F8.1,9f6.1)
+  201 format(1x,i9.5,2F9.3,F8.1,9f6.1)
   998 format(1x,3i6)
-  999 format(1x,i7.5,2F9.3,F8.1,f5.0,f5.0,f6.1,
+  999 format(1x,i9.5,2F9.3,F8.1,f5.0,f5.0,f6.1,
      x       f6.1,f6.1,f7.1,f8.2,en13.3e2,f8.0,f6.1,2f7.1,3f7.1)
- 1000 format(1x,i7.5,2F9.3,F9.1)
+ 1000 format(1x,i9.5,2F9.3,F9.1)
  1001 format
      $     (1x,f5.0,f7.0,f6.1,f6.1,f5.0,f5.0,en13.3e2,f6.1,5f8.1)
 c
