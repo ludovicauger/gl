@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 
 #
 # Interpolate SST/SIC from a ECMWF field to model geometry

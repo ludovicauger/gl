@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 
 # Lockfile to prevent simultaneous WebgraF updates
 #

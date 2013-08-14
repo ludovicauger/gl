@@ -54,7 +54,6 @@ export PATH=:/prod/forecast/opt/bin:/prod/forecast/bin:/prod/forecast/bin/client
 
 export MAKE=gmake
 export MKDIR="mkdir -p"
-export WHENCE=which
 
 # For (mini-)SMS and mXCDP
 

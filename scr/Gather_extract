@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 
 # 
 # Gather observation and model data extracted from BUFR files or model output

@@ -194,7 +194,7 @@ sub Headers{
    my $HH=sprintf "%2.2d", $HH;
    my $lines = "";
    $lines .= <<EOH;
-#!/bin/sh
+#!/bin/bash
 EOH
 
    $lines .= $submit_command;

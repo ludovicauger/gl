@@ -4,33 +4,6 @@
 # Global functions
 #-------------------------------------------------------------------------------
 
-#-------------------------------------------------------------------------------
-function RunPoeODB
-{
-#       usage: RunPoe [ -f fname ] [ -c command args ]
-
-        typeset fid=$$
-        while getopts f:c opt; do
-                case $opt in
-                        f)      fid=$OPTARG;;
-                        c)      break;;
-                esac
-        done
-        shift OPTIND-1
-        if [[ $# -eq 0 ]]; then
-                echo "RunPoe argument error. Usage: RunPoe [ -f fname ] [ -c command args ]" ; exit
-        fi
-        typeset pr=`whence $1`
-        if [[ -z ${pr} || ! -x ${pr} ]]; then
-                echo "RunPoe/$1: No such executable file" ; exit
-        fi
-        ( time poe time $* > out.${fid} 2> err.${fid} ) < /dev/null
-        echo 'running ODB job'
-        return 0
-}
-
-#-------------------------------------------------------------------------------
-
 function CheckDir
 {
         typeset f=$1; shift

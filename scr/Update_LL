@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 
  # Find distance in hours to next month
  YY=$( mandtg -year $DTG )

@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 
 #
 # Create single obs file by perturbing FG with 1K in central point

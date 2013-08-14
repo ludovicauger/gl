@@ -76,10 +76,9 @@ PATH=$HM_LIB/$HARMONIE_CONFIG/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util
 
 # 4.1 for the main unix platform
 
-export MAKE MKDIR WHENCE
+export MAKE MKDIR
 MAKE=make
 MKDIR="mkdir -p"
-WHENCE=which
 
 # 4.2 For (mini-)SMS
 

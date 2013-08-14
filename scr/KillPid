@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 
 # Script to kill a process and all its children, recursively
 # Ole Vignes, 26.04.2012

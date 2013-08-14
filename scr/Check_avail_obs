@@ -1,4 +1,4 @@
-#!/bin/sh 
+#!/bin/bash 
 #
 # Parse the output from Bator and check if we have any observations
 #

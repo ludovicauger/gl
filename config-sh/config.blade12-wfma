@@ -86,10 +86,9 @@ export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_000381/bufrtables/	# directory with
 
 # 4.1 for the main unix platform
 
-export MAKE MKDIR WHENCE RSYNC RSH RCP
+export MAKE MKDIR RSYNC RSH RCP
 MAKE=gmake
 MKDIR="mkdir -p"
-WHENCE=which
 #RSYNC="rsync --rsh=rsh"
 RSYNC="rsync"
 RSH=ssh

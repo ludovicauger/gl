@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 #
 # Call MARS to prefetch/stage boundary data for the current date
 #

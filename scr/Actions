@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 trap 'exit 159' 0
 set -k
 joblist=$HOME/.harmoniejobs
@@ -33,7 +33,7 @@ else
 fi
 
 # =====================================export variables
-export DTG DTGBEG DTGEND LL FGAT OBSCUT
+export DTG DTGBEG DTGEND LL FGAT OBSCUT PLAYFILE
 
 case ${1?"no action specified"} in
    start|Start|resume|continue|install|Install|testbed|mitraillette)
@@ -44,9 +44,6 @@ case ${1?"no action specified"} in
          . $HM_WD/progress.log
          CLEAN=false; export CLEAN
       fi
-      start=$Start
-      Start=`$WHENCE $Start`
-      [ -x "$Start" ] || abort no $start in $PATH.
       say using $Start to start an experiment.
       if [ "$2" ]
       then
@@ -67,13 +64,13 @@ case ${1?"no action specified"} in
 
             if [ $1 = testbed ] ; then
                # Run HARMONIE testbed
-               export PLAYFILE=${PLAYFILE-testbed}
+               PLAYFILE=${PLAYFILE-testbed}
             elif [ $1 = mitraillette ] ; then
                # Run mitraillette
-               export PLAYFILE=${PLAYFILE-mitraillette}
+               PLAYFILE=${PLAYFILE-mitraillette}
             else
                # Install HARMONIE
-               export PLAYFILE=${PLAYFILE-Install_rootpack}
+               PLAYFILE=${PLAYFILE-Install_rootpack}
             fi
          else
             [ $EXP = ref ] && DTG=${DTG-1995070300}   # default date/time (yymmddhh)
@@ -178,130 +175,6 @@ case ${1?"no action specified"} in
       else
           Whatis `type Harmonie|awk -F/ '/ is /{print $NF;exit};{exit 1}'| tr -d '()'`||abort no Harmonie in $PATH
       fi
-      ;;
-   prod_old)
-      exp=${EXP-OPR}
-      hm_wd=${HM_WD-$HOME/$exp}
-      progress=${PROGRESS-$hm_wd/progress.log}
-      environment=${SETENV-$hm_wd/ENVIRONMENT}
-      collect=${COLLECT-2:30}
-
-      say prodding experiment $exp.
-      j=0
-      njobs=`awk 'END{print NR}' $joblist 2>/dev/null || echo 0`
-      while [ $j -lt $njobs ]
-      do
-	 j=`expr $j + 1`
-	 eval `tail +$j $joblist|head -1|awk '{print "jobid=" $1 " environ=" $2}'`
-	 if qstat -a | grep $jobid >/dev/null 2>&1
-	 then
-	    trap 0
-	    exit
-         else
-	    abort failed experiment $exp was not recovered. I suggest manual intervention.
-         fi
-      done
-
-      if [ -r $progress ]
-      then
-         . $progress
-      else
-	 abort cannot prod a non-started experiment.
-      fi
-      if [ -r $environment ]
-      then
-         . $environment
-      else
-	 abort cannot prod a non-started experiment.
-      fi
-
-      export NOW ECUTC HLUTC FCINT
-      export SETENV BATCHOUT LOCKLIST
-      export HM_WD HM_DATA
-      export USER LATEST EXP PROGRESS QUEUE
-
-      fcint=${FCINT-06}
-#     ll=${LL-$fcint}		# Determined below
-      maxback=`expr 4 \* $fcint`
-      maxback=${MAXBACK-$maxback}
-      dtg=$DTG
-      latest=$LATEST
-      hm_data=${HM_DATA-$hm_wd}
-
-      curdate=`date +%Y%m%d%H%M`
-      mm=`echo $curdate | awk '{print substr($1,11,2)}'`
-      curdtg=`echo $curdate | awk '{print substr($1,1,10)}'`  # note: DTG format yyyymmddhh
-
-      eval `echo $collect|awk -F: '{printf("hc=%02d mc=%02d",$1,$2)}'`
-      if [ ! $mc -le $mm ]
-      then
-	 hc=`expr $hc + 1`
-      fi
-      dtglast=`mandtg $curdtg + -$hc`
-#  At ECMWF, observations are available with a delay of 4 days
-      if [ "$COMPCENTRE" = ECMWF ]
-      then
-         dtg=`mandtg $dtg + -96`
-         dtglast=`mandtg $dtglast + -96`
-      fi
-      hlutc=`mandtg -hour $dtglast`
-      hlutc=`expr $hlutc / $fcint \* $fcint| awk '{printf("%02d",$1)}'`
-      dtglast=`mandtg -date $dtglast`$hlutc                   # note: DTG format yyyymmddhh
-      if [ ! "$dtg" ]
-      then
-	 dtg=$dtglast
-      fi
-      if mandtg $dtg -gt $dtglast
-      then
-	 trap 0
-	 exit
-      fi
-
-      hlutc=`mandtg -hour $dtg`
-      if mandtg $dtg -lt $dtglast
-      then
-	 ll=$fcint			# Catch up forecasts
-      elif [ `expr $hlutc % 12` -eq 0 ] # Full forecasts at 0 and 12
-      then
-	 ll=$LL 			# Full forecast
-      else
-	 ll=$fcint                      # Short forecast, at least $fcint
-      fi
-
-      dtgbeg=$dtg
-      if mandtg $dtg -lt $dtglast
-      then
-	 dtgend=`mandtg $dtglast + -$fcint`
-      else
-	 dtgend=$dtglast
-      fi
-      if [ `mandtg $dtgend - $dtgbeg ` -gt `expr $maxback \* 3600` ]
-      then
-	 dtgbeg=`mandtg $dtgend + -$maxback`
-	 dtg=$dtgbeg
-	 cat <<end-of-progresslog >$progress
-	    DTG=$dtg export DTG
-	    LATEST= export LATEST
-end-of-progresslog
-      fi
-
-      request=HM_`echo $EXP|awk '{print substr($1,1,3)}'``date +%d%H%M%S`
-      batchout=${OUTDIR-$hm_data}/$request
-      queue=${QUEUE-"-q dqlong"}
-      BATCHOUT=$batchout QUEUE=$queue NOW=$dtg
-      EXP=$exp HM_WD=$hm_wd PROGRESS=$progress SETENV=$environment LL=$ll
-      FCINT=$fcint DTG=$dtg DTGBEG=$dtgbeg DTGEND=$dtgend
-
-      Lock test $environment && Lock off $environment
-      Lock test $bdstrategy  && Lock off $bdstrategy
-      Lock on $environment
-      say submitting experiment $exp. begin dtg is $dtgbeg, end dtg is $dtgend.
-      {
-         qsub -nr -o $batchout -r $request -s /bin/sh -x \
-	      $queue -eo $OPTION `$WHENCE Main` && \
-         echo $request $environment >> $joblist
-      } || \
-      Lock off $environment
       ;;
    sh)
       if [ $# -lt 2 ]

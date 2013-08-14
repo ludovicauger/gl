@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 # $Id: Main 5002 2007-03-13 16:01:29Z towil $
 
 trap 'echo $0 failed; exit 159' 0

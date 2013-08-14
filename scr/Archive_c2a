@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 
 # Archiving strategy for ECFS
 # Large files like model stat files are archived separately

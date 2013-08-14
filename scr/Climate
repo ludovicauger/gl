@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 #
 #  Building the climatological files with a linear grid for 
 #  the prefered domain

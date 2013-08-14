@@ -85,10 +85,9 @@ PATH=:$HM_LIB/$HARMONIE_CONFIG/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$PATH
 
 # 4.1 for the main unix platform
 
-export MAKE MKDIR WHENCE
+export MAKE MKDIR
 MAKE=make
 MKDIR="mkdir -p"
-WHENCE=which
 
 export FULLSMS
 FULLSMS=no

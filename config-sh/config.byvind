@@ -78,7 +78,6 @@ export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:$PATH
 # For the main unix platform
 export MAKE=make
 export MKDIR="mkdir -p"
-export WHENCE=which
 
 # mini-SMS
 export FULLSMS=no

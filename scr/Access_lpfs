@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 
 [ $# -lt 2 ] && { echo usage $0 '{-to,-from,-mkdir,-rm,-ls} src-file dest-file'; exit 1; }
 

@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 
 . header.sh
 
@@ -52,7 +52,7 @@ elif [  $group_map = CrayFMI ]; then
     export MODULEPATH=/opt/cray/xt-asyncpe/3.3/modulefiles:/opt/totalview-support/1.0.6/modulefiles:/opt/modulefiles:/opt/modules/3.1.6
    export  SCRATCH=${SCRATCH-/lustre/tmp/$USER/}
    export grads=grads
-   . /home/hirlam2/bin/shmodules
+   . /home/hirlam2/bin/bashmodules
    module load grads
    path_mandtg=/home/hirlam2/bin/
    export gl=/home/hirlam2/bin/gl

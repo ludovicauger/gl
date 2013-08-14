@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 #-----------------------------------------------------
 #   Run shuffle-merge on an ECMA ODB sub-base set.
 #   The result will be a new ECMA ODB virtual base. 
