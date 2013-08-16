@@ -117,8 +117,6 @@ if ( $ENV{OUTINT} > 0 ) {
   # Build HISTLIST based on the regular output given by OUTINT.
   $step=$ENV{OUTINT};
   if ( $ENV{TFLAG} eq "min" ) {
-    # OUTINT * TSTEP  must be a whole minute otherwise it makes no sense to continue
-    die("\n") if (( $ENV{OUTINT} * $ENV{TSTEP} ) % 60 != 0  );
     # TSTEP should be a factor of OUTINT*60 
     die("\n") if (( $ENV{OUTINT} * 60 ) % $ENV{TSTEP} != 0 );
     $step=($ENV{OUTINT}*60)/$ENV{TSTEP};
@@ -180,8 +178,6 @@ if ( $ENV{SFXOUTINT} > 0 ) {
   if ( $SURFEXOUTPUT ne "none" ) {
     $step=$ENV{SFXOUTINT};
     if ( $ENV{TFLAG} eq "min" ) {
-      # SFXOUTINT * TSTEP  must be a whole minute otherwise it makes no sense to continue
-      die("\n") if (( $ENV{SFXOUTINT} * $ENV{TSTEP} ) % 60 != 0  );
       # TSTEP should be a factor of SFXOUTINT*60 
       die("\n") if (( $ENV{SFXOUTINT} * 60 ) % $ENV{TSTEP} != 0 );
       $step=($ENV{SFXOUTINT}*60)/$ENV{TSTEP};
@@ -249,8 +245,6 @@ if ( $ENV{FPOUTINT} > 0 ) {
   # Build POSTLIST based on the regular output given by FPOUTINT.
   $step=$ENV{FPOUTINT};
   if ( $ENV{TFLAG} eq "min" ) {
-    # SFXOUTINT * TSTEP  must be a whole minute otherwise it makes no sense to continue
-    die("\n") if (( $ENV{FPOUTINT} * $ENV{TSTEP} ) % 60 != 0  );
     # TSTEP should be a factor of FPOUTINT*60 
     die("\n") if (( $ENV{FPOUTINT} * 60 ) % $ENV{TSTEP} != 0 );
     $step=($ENV{FPOUTINT}*60)/$ENV{TSTEP};
@@ -310,8 +304,6 @@ if ( $ENV{VVOUTINT} > 0 ) {
   # Build VERILIST based on the regular output given by VVOUTINT.
   $step=$ENV{VVOUTINT};
   if ( $ENV{TFLAG} eq "min" ) {
-    # VFOUTINT * TSTEP  must be a whole minute otherwise it makes no sense to continue
-    die("\n") if (( $ENV{VVOUTINT} * $ENV{TSTEP} ) % 60 != 0  );
     # TSTEP should be a factor of VVOUTINT*60 
     die("\n") if (( $ENV{VVOUTINT} * 60 ) % $ENV{TSTEP} != 0 );
     $step=($ENV{VVOUTINT}*60)/$ENV{TSTEP};
@@ -377,7 +369,11 @@ $VERITIMES=$verilist;
 
 $outlist=$fcll;
 $last_written=$outlist;
-$highest=$fcll2;
+if ( $ENV{TFLAG} eq "min" ) {
+ $highest=$fcll2*60/$ENV{TSTEP};
+} else {
+ $highest=$fcll2;
+}
 while ( $highest != -1 ) {
   $tmp_highest=-1;
   @fflist = split(' ',$WRITUPTIMES);

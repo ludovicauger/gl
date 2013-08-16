@@ -34,7 +34,13 @@ fi
 # When we do Post-processing for minutely output, we do it for
 # PPH-1 < time <= PPH. This means all inter-mediate time steps will 
 # have the same month as PPH
-MLL=`perl -e "printf('%3.3i', '$PPH')"`
+if [ $TFLAG = "min" ] ; then
+ set +e
+ MLL=`expr $PPH \* $TSTEP \/ 3600`
+ set -e
+else
+ MLL=`perl -e "printf('%3.3i', '$PPH')"`
+fi
 CDTG=$( mandtg $DTG + $MLL )
 CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
 

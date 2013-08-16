@@ -193,6 +193,12 @@ TFLAG="h"                               # Time flag for model output. (h|min)
                                         # h   = hour based output
                                         # min = minute based output
 
+[ "$TFLAG" = "min" ] && GRIB_TIME_UNIT=13  # GRIB_TIME_UNIT=0 1 min time unit
+                                           # GRIB_TIME_UNIT=1 hourly time unit (default)
+                                           # GRIB_TIME_UNIT=13 15 min time unit
+                                           # GRIB_TIME_UNIT=14 30 min time unit
+                                           # see scr/Makegrib
+
 # Writeup times of model output (space separated list).
 # The content of WRITUPTIMES, SWRITUPTIMES, PWRITUPTIMES 
 # and OUTINT should be: 
@@ -283,7 +289,7 @@ MAIL_ON_ABORT=                          # you@work,you@home
 # Exporting variables for the system
 export ARCHIVE_ROOT EXTRARCH BINDIR LL WRK CLIMDIR MODEL
 export BDLIB BDDIR BDINT BDSTRATEGY NBDMAX
-export HOST_MODEL TFLAG OUTINT SURFEXOUTPUT POSTP PPTYPE MAKEGRIB SFXOUTINT FPOUTINT VVOUTINT
+export HOST_MODEL TFLAG OUTINT SURFEXOUTPUT POSTP PPTYPE MAKEGRIB SFXOUTINT FPOUTINT VVOUTINT GRIB_TIME_UNIT
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO CROUGH
 export VERITIMES OBSEXTR FLDEXTR VFLDEXP VOBSDIR SURFEX_OUTPUT_FORMAT SURFEX_INPUT_FORMAT
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
