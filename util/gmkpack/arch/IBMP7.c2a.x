@@ -5,7 +5,7 @@
 # Fortran (cross-)compiler
 # ------------------------
 
-FRTNAME = /project/hirald/bin/gmkpack_support/wrapper/mpxlf90_r
+FRTNAME = $HM_LIB/util/gmkpack/support/wrapper/mpxlf95_r
 
 # C (cross-)compiler
 # ------------------
@@ -91,12 +91,12 @@ MACROS_BL95 = -DRS6K -DIS_MAIN_PROG -DSTATIC_LINKING
 # Fortran (cross-)linker
 # ----------------------
 
-LNK_STD = xlf90_r
+LNK_STD = xlf95_r
 
 # Message Passing Fortran (cross-)linker
 # --------------------------------------
 
-LNK_MPI = mpxlf90_r
+LNK_MPI = mpxlf95_r
 
 # C (cross-)linker
 # -----------------

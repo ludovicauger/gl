@@ -10,7 +10,7 @@ CC      := xlc_r
 CCFLAGS := -g -O -q64 -qwarn64 $(MACHINECPP)
 
 # Fortran
-FC := xlf90_r
+FC := xlf95_r
 FREE       := -qfree=f90 -qsuffix=f=f90 -qsuffix=cpp=F90
 FIXED      := -qfixed
 MYFCFLAGS := -q64 -qwarn64 -g -O3 -qstrict -qfullpath -qmaxmem=-1 -qextname -qsource
@@ -20,7 +20,7 @@ MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
 MODEXT := mod 
 
 # Link
-LD          := xlf90_r
+LD          := xlf95_r
 LDFLAGS     := -g -q64 -b64  -bnoquiet  -qsmp=omp -lpmapi
 
 
