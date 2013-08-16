@@ -17,7 +17,7 @@
 ! NB Grib definitions may be duplicated !
 !  glkind, only: jpim,jprb
 ! Use 'gl -q to check'
-! Use 'gl -t to print table''
+! Use 'gl -t to print table'
 ! Use 'gl -tp to print all used GRIB table 2 versions'
 ! For  FA conversion search from top
 ! For lfi conversion search from bottom
@@ -528,6 +528,8 @@ trans_tab( i ) = trans('TNNNDIVERGENCE','T','DIVERGENCE',1,253,44,1,113,0,'Diver
 !
 
 i = i + 1
+trans_tab( i ) = trans('#',' ',' ',1,253,20,0,105,0,'Visibility',hgt)
+i = i + 1
 trans_tab( i ) = trans('#',' ',' ',1,253,31,10,105,0,'Wind direction screen level','Deg')
 i = i + 1
 trans_tab( i ) = trans('#',' ',' ',1,253,61,0,105,4,'Total precipitation',water)
@@ -536,17 +538,23 @@ trans_tab( i ) = trans('#',' ',' ',1,253,185,0,105,4,'Total solid precipitation'
 i = i + 1
 trans_tab( i ) = trans('#',' ',' ',1,253,133,0,200,0,'Mask of significant cloud amount','')
 i = i + 1
+trans_tab( i ) = trans('#',' ',' ',1,253,135,0,105,0,'Icing index','')
+i = i + 1
 trans_tab( i ) = trans('#',' ',' ',1,253,136,0,105,0,'Cloud top temperature (infrared)',temp)
 i = i + 1
 trans_tab( i ) = trans('#',' ',' ',1,253,137,0,105,0,'Water vapour brightness temperature',temp)
 i = i + 1
 trans_tab( i ) = trans('#',' ',' ',1,253,138,0,105,0,'Water vapour br. temp. + cloud corr.',temp)
 i = i + 1
-trans_tab( i ) = trans('#',' ',' ',1,253,139,0,105,0,'Coud water reflectivity (visible)','')
+trans_tab( i ) = trans('#',' ',' ',1,253,139,0,105,0,'Cloud water reflectivity (visible)','')
 i = i + 1
-trans_tab( i ) = trans('#',' ',' ',1,253,186,0,105,0,'Cloud base',hgt)
+trans_tab( i ) = trans('#',' ',' ',1,253,144,0,105,0,'Precipitation type','')
 i = i + 1
-trans_tab( i ) = trans('#',' ',' ',1,253,187,0,105,0,'Cloud top',hgt)
+trans_tab( i ) = trans('#',' ',' ',1,253,186,0,200,0,'Cloud base',hgt)
+i = i + 1
+trans_tab( i ) = trans('#',' ',' ',1,253,187,0,200,0,'Cloud top',hgt)
+i = i + 1
+trans_tab( i ) = trans('#',' ',' ',1,253,209,0,200,0,'Lightning intensity','')
 
 !
 ! Pure HIRLAM names

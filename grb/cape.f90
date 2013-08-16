@@ -38,6 +38,7 @@ SUBROUTINE cape(cape_ind,nreadkey,readkey,geo,ah,bh,af,bf,allfld)
  key%ppp = 011
  key%lll = 000
  key%ttt = 105
+ key%tri = 000
  CALL soft_check_key(key,readkey,nreadkey)
  IF ( key%pos /= -1  ) THEN
    ts_ind=key%pos
@@ -55,6 +56,7 @@ SUBROUTINE cape(cape_ind,nreadkey,readkey,geo,ah,bh,af,bf,allfld)
  key%ppp = 051
  key%lll = 000
  key%ttt = 105
+ key%tri = 000
  CALL soft_check_key(key,readkey,nreadkey)
  IF ( key%pos /= -1  ) THEN
    qs_ind=key%pos
@@ -75,6 +77,7 @@ SUBROUTINE cape(cape_ind,nreadkey,readkey,geo,ah,bh,af,bf,allfld)
  key%ppp = 001
  key%lll = 000
  key%ttt = 105
+ key%tri = 000
  CALL soft_check_key(key,readkey,nreadkey)
  IF ( key%pos == -1 ) THEN
     key%ppp = 152
@@ -101,6 +104,7 @@ SUBROUTINE cape(cape_ind,nreadkey,readkey,geo,ah,bh,af,bf,allfld)
    key%ppp = 001
    key%lll = 000
    key%ttt = 105
+   key%tri = 000
    CALL soft_check_key(key,readkey,nreadkey)
    IF ( key%pos == -1 ) THEN
       key%ppp = 152
