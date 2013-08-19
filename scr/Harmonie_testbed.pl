@@ -635,9 +635,6 @@ sub submission_host_defs{
   }
   # Modify if host is similar to others
   $mod_host=$sub_host;
-  if ( $host eq "byvind" ) {
-    $mod_host="gimle";
-  }
 
   # Set PEs depending on domain and if 1D or 2D decomposition
   my %submission_test_defs = (
@@ -647,84 +644,13 @@ sub submission_host_defs{
        'SMALL' => {
          '1D' => {
            'nprocx' =>  '1',
-           'nprocy' =>  '1',
-         },
-         '2D' => {
-           'nprocx' =>  '1',
-           'nprocy' =>  '1',
-         },
-       },
-    },
-    'blade12.met.hu' => {
-       # Set PEs depending on domain
-       'SMALL' => {
-         '1D' => {
-           'nprocx' =>  '1',
-           'nprocy' =>  '8',
-         },
-         '2D' => {
-           'nprocx' =>  '2',
            'nprocy' =>  '4',
-         },
-       },
-       'BIG' => {
-         '1D' => {
-           'nprocx' =>  '1',
-           'nprocy' =>  '64',
-         },
-         '2D' => {
-           'nprocx' =>  '8',
-           'nprocy' =>  '8',
-         },
-       },
-    },
-    'gimle' => {
-       # Set PEs depending on domain
-       'SMALL' => {
-         '1D' => {
-           'nprocx' =>  '1',
-           'nprocy' =>  '4',
+           'nproc_io' =>  '2',
          },
          '2D' => {
            'nprocx' =>  '2',
            'nprocy' =>  '2',
-         },
-       },
-       'BIG' => {
-         '1D' => {
-           'nprocx' =>  '1',
-           'nprocy' =>  '64',
-         },
-         '2D' => {
-           'nprocx' =>  '8',
-           'nprocy' =>  '8',
-         },
-       },
-    },
-    'krypton' => {
-       # Set PEs depending on domain
-       'SMALL' => {
-         '1D' => {
-           'nprocx' =>  '1',
-           'nprocy' =>  '4',
-           'nproc_io' =>  '4',
-         },
-         '2D' => {
-           'nprocx' =>  '2',
-           'nprocy' =>  '2',
-           'nproc_io' =>  '4',
-         },
-       },
-       'BIG' => {
-         '1D' => {
-           'nprocx' =>  '1',
-           'nprocy' =>  '64',
-           'nproc_io' =>  '4',
-         },
-         '2D' => {
-           'nprocx' =>  '8',
-           'nprocy' =>  '8',
-           'nproc_io' =>  '4',
+           'nproc_io' =>  '2',
          },
        },
     },
@@ -910,9 +836,13 @@ sub submission_host_defs{
   # List available configurations if the requested is not recognized
   #
   unless ( exists $submission_test_defs{$mod_host}{$mod_size}{$sub_decomp}{$sub_var} ) {
-     return "submission_details_undefined";
+    $mod_host = 'default' ;
+  };
+  unless ( exists $submission_test_defs{$mod_host}{$mod_size}{$sub_decomp}{$sub_var} ) {
+    return "submission_details_undefined";
   };
 
   return "$submission_test_defs{$mod_host}{$mod_size}{$sub_decomp}{$sub_var}";
+
 }
 
