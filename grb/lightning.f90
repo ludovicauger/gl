@@ -27,7 +27,8 @@ SUBROUTINE lightning(par_ind,nreadkey,readkey,geo,allfld)
                        gmean(geo%nlon,geo%nlat),             &
                        flashes(geo%nlon,geo%nlat)
 
- REAL(KIND=jprb) :: glim1, glim2, glim3, fact1, fact2, fact3, const1, const2, const3
+ REAL(KIND=jprb) :: glim1, glim2, glim3, fact1, fact2, fact3, const1, const2, const3, &
+                    pi, zrad, zarea
 
 
  TYPE(gribkey)  :: key
@@ -55,6 +56,23 @@ SUBROUTINE lightning(par_ind,nreadkey,readkey,geo,allfld)
  const3 = 0.1597_jprb
 
  ngrd = 6
+
+ pi   = 4._jprb*ATAN(1._jprb)
+ zrad = pi/180._jprb
+
+ ! calculation of area in km*km is dependent on geometry
+ SELECT CASE ( geo%projection )
+
+    CASE(1,3,5,11)
+       zarea=REAL((ngrd*2)+1)*0.001_jprb*geo%dlon*REAL((ngrd*2)+1)*0.001_jprb*geo%dlat
+    CASE(0,10)
+       zarea=REAL((ngrd*2)+1)*6371._jprb*zrad*geo%dlon*REAL((ngrd*2)+1)*6371._jprb*zrad*geo%dlat
+    CASE DEFAULT
+       WRITE(6,*)'Projection ',geo%projection,' not implemented in lightning calculation... abort'
+       CALL abort
+
+ END SELECT
+
  ! 
  ! get vertical column values (kg/m2) of graupel
  !
@@ -87,7 +105,7 @@ SUBROUTINE lightning(par_ind,nreadkey,readkey,geo,allfld)
 
        gmean(ix,jy) = gmean(ix,jy)/REAL(nij)
 
-       gmean(ix,jy) = gmean(ix,jy)*REAL((ngrd*2)+1)*0.001*geo%dlon*REAL((ngrd*2)+1)*0.001*geo%dlat
+       gmean(ix,jy) = gmean(ix,jy)*zarea
 
        IF( gmean(ix,jy) >= glim1 .AND. gmean(ix,jy) < glim2 )THEN
 
