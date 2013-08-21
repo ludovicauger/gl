@@ -161,7 +161,7 @@ export ROOTPACK=/scratch/ms/spsehlam/hlam/common_rootpack
 export GMKFILE=IBMP7.$HARMONIE_CONFIG
 export GMKTMP=$HM_DATA/gmktmp
 export PATH=.:$GMKROOT/util:$PATH
-export LIBFRT=XLF`perl -e "@A=split(' ','$(xlf95_r -qversion 2>&1)'); "$"T=pop(@A); "$"T=~s/(V|\.)//g;print "$"T"`
+export LIBFRT=XLF$( xlf95_r -qversion | tail -1 | sed "s/Version\: //" | sed "s/\.//g" ) 
 export GMK_ALT_PERL=/usr/local/apps/perl/5.14.2_64m/bin/perl
 
 
