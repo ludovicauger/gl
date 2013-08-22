@@ -130,17 +130,23 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
       IF (ZENT(jobs,NCIALT) > 0) ROBHDR(j,MDBALT) = RABSO
     ENDIF
 
-    igroupid=RABSO
-    isat=NABSO
-    IF (CLSID(jobs)>'       0' &
-      & .AND.CLSID(jobs)<='     999')  READ(CLSID(jobs),'(i8)')  isat !is this not too dangerous?
-    isensor=INT(ZDATALOC(jobs,8))
-    ireportype=RABSO
-    isatinst=RABSO
-    CALL map_mfids(igroupid, isat, iotp, icodmes, isensor, ireportype, isatinst) !in bator_util_mod
-    ROBHDR(j,MDB_GROUPID_AT_HDR) = igroupid
+    select case (iotp)
+    case (1,2,4,5,6,8,12) ! conventional data
+      isat = NABSO
+      isensor = NABSO
+      CALL map_mfids(igroupid, isat, iotp, icodmes, isensor, ireportype, isatinst)
+    case (3,7,9,10)        ! satellite data
+      isensor = INT(ZDATALOC(jobs,8))
+      read(CLSID(jobs),'(i8)')  isat
+      CALL map_mfids(igroupid, isat, iotp, icodmes, isensor, ireportype, isatinst)
+    case default           ! unknown type of data
+      igroupid   = NABSO
+      ireportype = NABSO
+      write(batout,'("WARNING -- ",I2," iotp unknown. call to map_mfids() skipped.")') iotp
+    end select
+
+    ROBHDR(j,MDB_GROUPID_AT_HDR)   = igroupid
     ROBHDR(j,MDB_REPORTYPE_AT_HDR) = ireportype
-    !ROBHDR(josat,MDB_SATINST_AT_SAT) = isatinst
 
 !*DP*  -> lecture dans @sat quand utilisation
 !*DP*     IF ( ANY(iotp==(/NSATOB,NSATEM,NSCATT,NRADAR/)) .OR. &
@@ -348,6 +354,7 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
       ROBHDR(josat,MDB_SATID_AT_SAT)         = isat      ! satellite_identifier@sat
       ROBHDR(josat,MDB_GEN_CENTRE_AT_SAT)    = iprod     ! gen_centre@sat 
       ROBHDR(josat,MDB_GEN_SUBCENTRE_AT_SAT) = iprodsec  ! gen_subcentre@sat
+      ROBHDR(josat,MDB_SATINST_AT_SAT)       = isatinst
       IF (iprodsec > 0_jpim) THEN                        ! datastream@sat
         ROBHDR(josat,MDB_DATASTREAM_AT_SAT) = 1_jpim 
       ELSE
@@ -400,6 +407,7 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
       ROBHDR(josat,MDB_SATID_AT_SAT)         = isat       ! satellite_identifier@sat
       ROBHDR(josat,MDB_GEN_CENTRE_AT_SAT)    = iprod      ! gen_centre@sat 
       ROBHDR(josat,MDB_GEN_SUBCENTRE_AT_SAT) = iprodsec   ! gen_subcentre@sat
+      ROBHDR(josat,MDB_SATINST_AT_SAT)       = isatinst
       SELECT CASE (INT(ZDATALOC(jobs,8)))
       CASE DEFAULT
 !        SATHDR(josat,MDBSTHA) = ZENTSUP(jobs,5)    ! mdbstha - station_height@atovs -> disparu
@@ -497,15 +505,6 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
       ROBHDR(josat,MDBSCCNO)      = ZENTSUP(jobs,3)  ! mdbsccno - cellno@scatt
       ROBHDR(josat,MDBSCPFL)      = ZENTSUP(jobs,4)  ! mdbscpfl - prodflag@scatt (flag productION MAISON (RABSO|prebdm|screening)) 
       ROBHDR(josat,MDB_NRETR_AMB) = ZENTSUP(jobs,5)  ! mdb_nretr_amb - nretr_amb@scatt
-
-      igroupid=RABSO
-      !READ(CLSID(jobs),'(i8)') isat !already done above, just here for remind
-      isensor=INT(ZDATALOC(jobs,8))
-      ireportype=RABSO
-      isatinst=RABSO
-      CALL map_mfids(igroupid, isat, iotp, icodmes, isensor, ireportype, isatinst) !in bator_util_mod
-      !ROBHDR(j    ,MDB_GROUPID_AT_HDR) = igroupid
-      !ROBHDR(j    ,MDB_REPORTYPE_AT_HDR) = ireportype
       ROBHDR(josat,MDB_SATINST_AT_SAT) = isatinst
 
     ENDDO boucle_obs_scatt
@@ -540,6 +539,8 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
       ROBHDR(josat,MDB_SCANPOS_AT_RADIANCE)   = ZENTSUP(jobs,3)    ! scanpos@radiance
       ROBHDR(josat,MDB_SCANLINE_AT_RADIANCE)  = ZENTSUP(jobs,2)    ! scanline@radiance
       ROBHDR(josat,MDB_TYPESURF_AT_RADIANCE)  = ZENTSUP(jobs,4)    ! typesurf@radiance
+      ROBHDR(josat,MDB_SATINST_AT_SAT) = isatinst
+
     ENDDO boucle_obs_ssmi 
     CALL putdb('BATOR_HDR',4,iret,info,0,zinfo,0)
   ENDIF
@@ -599,6 +600,8 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
       ROBHDR(josat,MDB_AZIMUTH_AT_SAT)= ZENTSUP(jobs,2)        ! satellite azimuth angle
 !      ROBHDR(j,MDB_IDENT_AT_HDR) = INT(ZENTSUP(jobs,3))  ! sounding id,  ident@hdr disparu
       ROBHDR(josat,MDB_UNDULATION)    = ZENTSUP(jobs,5)        ! geoid undulation
+      ROBHDR(josat,MDB_SATINST_AT_SAT) = isatinst
+
     ENDDO boucle_obs_gnssro
     CALL putdb('BATOR_HDR',6,iret,info,0,zinfo,0)
   ENDIF 
@@ -1833,3 +1836,4 @@ END SUBROUTINE bator_tables_sat
 
 END MODULE BATOR_ECRITURES_MOD
 !=======================================================================
+
