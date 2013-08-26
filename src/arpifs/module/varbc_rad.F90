@@ -284,8 +284,8 @@ DO ic = 3, 14
     yconfig(msensor_AMSUA, ic)%nparam = 12
     yconfig(msensor_AMSUA, ic)%npredcs(1:12) = (/0,1,2,5,6,8,9,10,15,16,17,18/)
   case (6:14)
-    yconfig(msensor_AMSUA, ic)%nparam = 5
-    yconfig(msensor_AMSUA, ic)%npredcs(1:5) = (/0,1,8,9,10/)
+    yconfig(msensor_AMSUA, ic)%nparam = 8
+    yconfig(msensor_AMSUA, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
   END SELECT 
 ENDDO
 
@@ -295,8 +295,8 @@ DO ic = 2, 5
     yconfig(msensor_AMSUB, ic)%nparam = 4
     yconfig(msensor_AMSUB, ic)%npredcs(1:4) = (/0,8,9,10/)
   case (3:5)
-    yconfig(msensor_AMSUB, ic)%nparam = 5
-    yconfig(msensor_AMSUB, ic)%npredcs(1:5) = (/0,1,8,9,10/)
+    yconfig(msensor_AMSUB, ic)%nparam = 8
+    yconfig(msensor_AMSUB, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
   END SELECT 
 ENDDO
 
@@ -306,8 +306,8 @@ DO ic = 2, 5
     yconfig(msensor_MHS, ic)%nparam = 4
     yconfig(msensor_MHS, ic)%npredcs(1:4) = (/0,8,9,10/)
   case (3:5)
-    yconfig(msensor_MHS, ic)%nparam = 5
-    yconfig(msensor_MHS, ic)%npredcs(1:5) = (/0,1,8,9,10/)
+    yconfig(msensor_MHS, ic)%nparam = 8
+    yconfig(msensor_MHS, ic)%npredcs(1:8) = (/0,1,2,5,6,8,9,10/)
   END SELECT 
 ENDDO
 
@@ -481,9 +481,9 @@ nbg_IRAS     = 5000
 nbg_MWTS     = 5000
 nbg_MWHS     = 5000
 nbg_MWRI     = 5000
-nbg_AMSUA    = 2000
-nbg_AMSUB    = 2000
-nbg_MHS      = 2000
+nbg_AMSUA    = 5000
+nbg_AMSUB    = 5000
+nbg_MHS      = 5000
 nbg_SSMI     = 5000
 nbg_METEOSAT = 5000
 nbg_GOESIMG  = 5000
