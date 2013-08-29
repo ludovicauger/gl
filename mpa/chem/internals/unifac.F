@@ -203,8 +203,7 @@ C     SOLVE FOR THE COMBINATORIAL LN(GAMAC)
       IF((PHI(I)) .NE. 0. .AND. (THETA(I)) .NE. 0.) THEN
       ZOT4 = PHI(I)/X(I)
       ZOT5 = THETA(I)/PHI(I)
-C      YCLN(I) = ALOG(ZOT4) + ZHALF * Q(I) * ALOG(ZOT5) + RL(I) -
-      YCLN(I) = DLOG(ZOT4) + ZHALF * Q(I) * DLOG(ZOT5) + RL(I) -
+      YCLN(I) = LOG(ZOT4) + ZHALF * Q(I) * LOG(ZOT5) + RL(I) -
      $ ZOT4 * SUMXL
       ELSE
       WRITE(7,5015)
@@ -368,8 +367,7 @@ C
       END IF
 520   CONTINUE
       IF (TTSIM(J1) .NE. 0.0) THEN
-C      GAMMLN(J1) = QG(J1) * (1. - ALOG(TTSIM(J1)) - ZOT10)
-      GAMMLN(J1) = QG(J1) * (1. - DLOG(TTSIM(J1)) - ZOT10)
+      GAMMLN(J1) = QG(J1) * (1. - LOG(TTSIM(J1)) - ZOT10)
 
 C     WRITE(6,7775)J1,GAMMLN(J1)
 7775  FORMAT('GAMMLN',I10,E12.5)
@@ -409,8 +407,7 @@ C
       END IF
 720   CONTINUE
       IF (TTSIP(J1) .NE. 0.0) THEN
-C      GAMPLN(I,J1) = QG(J1) * (1. - ALOG(TTSIP(J1)) - ZOT11)
-      GAMPLN(I,J1) = QG(J1) * (1. - DLOG(TTSIP(J1)) - ZOT11)
+      GAMPLN(I,J1) = QG(J1) * (1. - LOG(TTSIP(J1)) - ZOT11)
 C     WRITE(6,7776)I,J1,GAMPLN(I,J1)
 7776  FORMAT('GAMPLN',2I10,E12.5)
       ELSE

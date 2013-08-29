@@ -20,7 +20,8 @@ INTEGER, PARAMETER :: nt=11
 INTEGER, DIMENSION(KVECNPT) :: nv0,nv1,nw0,nw1,nx0,nx1,ny0,ny1,nz0,nz1
 INTEGER :: i,IP
 DOUBLE PRECISION :: v0,v1,w0,w1,x0,x1,y0,y1,z0,z1,ans
-DOUBLE PRECISION, DIMENSION(:) :: v, w, x, y, z
+REAL, DIMENSION(:) :: v
+DOUBLE PRECISION, DIMENSION(:) :: w, x, y, z
 DOUBLE PRECISION :: xv0, xw0, xx0, xy0, xz0
 DOUBLE PRECISION :: xv1, xw1, xx1, xy1, xz1
 DOUBLE PRECISION, DIMENSION(KVECNPT) :: vsav, wsav, xsav, ysav, zsav
