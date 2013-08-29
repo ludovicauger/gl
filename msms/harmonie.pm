@@ -12,6 +12,8 @@
 ##    run with arome physics and the others with alaro.
 ## 3. A scalar, i.e., 'VAR' => 'string'. This string is subject to variable substitution,
 ##    i.e., any appearance of @EEE@ is substituted with the corresponding 3-digit member number.
+##    Also, if &{...} is found in the string, ... is eval'ed (after @EEE@ substitution),
+##    and &{...} is replaced by the result of the eval. 
 ##
 
 %env = (
@@ -25,9 +27,9 @@
 ### Normally NO NEED to change the variables below
 	'ARCHIVE' => '${ARCHIVE}mbr@EEE@/',
 	'CLIMDIR' => '$CLIMDIR/mbr@EEE@',
-	'BDDIR' => '$BDDIR/mbr@EEE@',
-    'OBDIR' => '$OBDIR/mbr@EEE@',
-	'VFLDEXP' => '${EXP}mbr@EEE@',
+	'BDDIR' => '$BDDIR/mbr' . '&{sprintf("%03d",&Env("ENSBDMBR","@EEE@"))}',
+        'OBDIR' => '$OBDIR/mbr@EEE@',
+        'VFLDEXP' => '${EXP}mbr@EEE@',
 	);
 
 
@@ -44,7 +46,7 @@ sub Env {
    my $test = shift;
    die "Nonexistent environment variable '$var' in &Env\n"
       unless (exists $ENV{$var});
-   die "Illegal second argument '$mbr' in &Env\n"
+   die "Illegal second argument in &Env('$var','$mbr')\n"
        unless ($mbr =~ /^([+-]?\d+|all|any|min|max)$/);
    my $dbg = ($DEBUG > 2);
 
@@ -69,6 +71,10 @@ sub Env {
 	 } else {
 	    $val = $env{$var};
 	    $val =~ s|\@EEE\@|$eee|g;
+	    if ( $val =~ /^(.*)\&\{([^\{]+)\}(.*)$/ ) {
+		$val = $1 . eval($2) . $3;
+		die "&Env('$var','$mbr'): Bad &{...} expression: $@\n" if($@);
+	    }
 	    $val =~ s|/mbr\-1||g;
 	 }
       } else {
