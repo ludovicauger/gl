@@ -3198,7 +3198,7 @@ sub XstartmSMS {
 	 close(FH);
 	 sleep 1;
       }
-      $cmd = "env __mSMS__=0 JOBOUTDIR=$HX_DATA perl -S Submit.pl $HX_DATA/mSMS.job";
+      $cmd = ". $HX_DATA/.mSMS_env_sh ; env __mSMS__=0 JOBOUTDIR=$HX_DATA perl -S Submit.pl $HX_DATA/mSMS.job";
    } else {
       $ENV{mXCdp} = 'DISABLE';   # no second monitoring window!!
       my $msmsopts = "--monitored --halted --debug $DEBUG --play $msms";

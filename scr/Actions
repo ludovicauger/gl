@@ -264,12 +264,7 @@ EOD
       cd $HM_DATA
 
       mSMS_env=./.mSMS_env_sh
-      if [ ! -s $mSMS_env ]; then
-         echo "WARNING: mSMS environment file $mSMS_env not found!"
-         echo "Cannot recapture the old environment"
-         echo "Current working directory is $PWD"
-         echo "Continue ..."
-      else
+      if [ -s $mSMS_env ]; then
          . $mSMS_env
       fi
 
