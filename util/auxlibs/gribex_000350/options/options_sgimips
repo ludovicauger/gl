@@ -1,7 +1,0 @@
-.F.o:
-	rm -f $@
-	$(FC) $(FFLAGS) -c $<
-.c.o:
-	rm -f $@
-	$(CC) $(CFLAGS) -c $<
-#

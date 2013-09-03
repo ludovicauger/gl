@@ -1,0 +1,27 @@
+#
+#   Configuration file for linux (64-bit reals).
+#
+AR      = ar
+ARFLAGS = rv
+#
+DEBUG=-g -O2 -fpic
+#
+LARGE_FILE = -Dlinux -DFOPEN64
+#
+CC      = icc
+CFLAGS  = $(DEBUG) -DLITTLE_ENDIAN -DPOINTER_64 -DINTEGER_IS_INT $(LOCAL_CFLAGS) $(LARGE_FILE) -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -DTABLE_PATH=\"emos\"
+FASTCFLAGS = $(CFLAGS)
+#
+#
+MF_FLAGS = -DMF_TABLES=\"mf_bufrtables\"
+#
+FC      = ifort
+FFLAGS = $(DEBUG) -extend-source 132 -fp-model precise -finline-limit=500 -xAVX -i4 -r8 -Dlinux -DLITTLE_ENDIAN -DPOINTER_64 -DINTEGER_IS_INT -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -DTABLE_PATH=\"emos\" $(MF_FLAGS)
+VECTFFLAGS = $(FFLAGS)
+#              |
+#              v
+#          32-bit reals
+#
+RANLIB  = /usr/bin/ranlib
+
+LDFLAGS =

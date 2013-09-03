@@ -4,16 +4,23 @@
 #PBS -j o
 #PBS -b 1
 #PBS -l cpunum_job=1
-#PBS -l memsz_job=512mb
-#PBS -l elapstim_req=00:00:10
+#PBS -l memsz_job=1024mb
+#PBS -l elapstim_req=00:00:20
+
+# NEX SX env variables:
+export F_SYSLEN=1024
+export F_SETBUF=32768
+export F_ADB_MODE=S
+export F_FMTBUF=131072
+export F_RECLUNIT=BYTE
+
 
 # MAKE SURE THAT THE NEXT VARIABLE IS THE MAIN DIRECTORY 
 # OF THE PACKAGE. IF RUN INTERACTIVELY, THEN IT SHOULD BE
 # THE CURRENT DIRECTORY.
 
 AUXLIB=.
-
-
+# For instance : % AUXLIB=$PBS_O_WORKDIR
 
 cd $AUXLIB
 
@@ -40,41 +47,23 @@ fi
 echo
 
 set -x
-cd ../../bufr_*/examples
-./test.sh <<EOF | grep -v "bufrtables" > ../../.decode_bufr.exp
-y
-n
-n
-1
-
-
-
-
-y
-1
-1
-1
-1
-1
-1
-1
-1
-EOF
+cd ../../bufr_*MF/mf_examples
+./test.sh | cat -tv | grep -v "bufrtables" > ../../.mf_decode_bufr.exp
 set +x
-IERR=$(diff -b ../../.decode_bufr.ref ../../.decode_bufr.exp | wc -l)
+IERR=$(diff -b ../../.mf_decode_bufr.ref ../../.mf_decode_bufr.exp | wc -l)
 echo
 if [ $IERR -eq 0 ] ; then
-  echo The program decode_bufr is successful.
+  echo The program DECODE_BUFR is successful.
 elif [ $IERR -eq 1 ] ; then
-  echo WARNING ! The program decode_bufr looks wrong.
+  echo WARNING ! The program DECODE_BUFR looks wrong.
   echo Differences with the reference follows :
   echo
-  diff -b ../../.decode_bufr.ref ../../.decode_bufr.exp
+  diff -b ../../.mf_decode_bufr.ref ../../.mf_decode_bufr.exp
   echo
   echo Make sure that the program is successful before using the library.
   echo
 else
-  echo FATAL ! The program decode_bufr could not be compared with the reference.
+  echo FATAL ! The program DECODE_BUFR could not be compared with the reference.
   echo Make sure that the program is successful before using the library.
 fi
 echo

@@ -1,9 +1,0 @@
-      SUBROUTINE SD2UV(U,V,S,D)
-      PARAMETER(RADCON=3.14159265358979/180.)
-      R=D+180.
-      IF (R.GT.360.) R=R-360.
-      R=R*RADCON
-      U=S*SIN(R)
-      V=S*COS(R)
-      RETURN
-      END

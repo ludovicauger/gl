@@ -1,0 +1,42 @@
+#
+#                                 Makefile for example programs
+A64 = plat
+R64 = reals
+ARCH = arch
+CNAME = comp
+#
+PLACE = ../
+LIB = bufr
+#
+include $(PLACE)config/config.$(ARCH)$(CNAME)$(R64)$(A64)
+#
+include $(PLACE)options/options_$(ARCH)
+#
+include ../config/fortran2c$(CNAME)
+#
+TARGDIR  = ./
+#
+#include
+INCLUDE = -I. -I../bufrdc
+#
+TARGETS  = all clean
+EXECS    = DECOD_BUFR decode_bufr_image
+# C program problematic
+#EXECS    = DECOD_BUFR decode_bufr_image decode_bufr_C
+#
+#
+all :$(EXECS)
+
+DECOD_BUFR: DECOD_BUFR.F 
+	$(FC) $(FFLAGS) $(INCLUDE) -o $@ DECOD_BUFR.F -L$(PLACE) -l$(LIB)$(R64)
+
+#decode_bufr_C: decode_bufr_C.c 
+#	$(CC) $(CFLAGS) -std=c99 $(INCLUDE) -o $@ decode_bufr_C.c -L$(PLACE) -l$(LIB)$(R64) $(FORTRAN2C)
+
+decode_bufr_image: decode_bufr_image.F
+	$(FC) $(FFLAGS) -o $@ decode_bufr_image.F -L$(PLACE) -l$(LIB)$(R64)
+
+clean   :
+	@for name in $(EXECS); do\
+	(rm -f $$name *.o ); \
+	done 

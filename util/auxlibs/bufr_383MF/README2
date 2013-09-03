@@ -1,0 +1,70 @@
+
+                                 Meteo-France adaptations
+                          -------------------------------------
+
+Any comments either on the comments below or the related software would be appreciated. 
+Please address comments to :
+
+Ryad El Khatib or Gilles Gely.
+
+e-mail: ryad;elkhatib@meteo.fr
+e-mail: gilles.gely@meteo.fr                                                           
+
+
+Code modifications :
+==================
+
+1 - MANDATORY definition of the cpp macro MF_TABLES
+    -----------------------------------------------
+    New subroutines "BUPRT_TAB.F", "bfkey.F", "bfprs2.F" added respectively in 
+    the files bbuprt.F, buukey.F and bbuprs2.F if the cpp macro "MF_TABLES" is
+    defined.
+    BUPRT_TAB.F should not be useful anymore (was made for Diapason system).
+    bfkey.F and bfprs2.F are needed for decoding and print of section 2 of 
+    BUFR TEMP and radars.
+
+2 - Optional modification of "parameter.F" with the cpp macro MF_DSI:
+    For compatibility with some external programs using the parameter JSEC2,
+    it may be needed to reset JSEC2 to its value of 64 informer versions of
+    bufrdc (otherwise all C code including pt_parbuf.h, all Fortran code including 
+    parbuf, as well as SOPRANO programs using JSEC2 should be modified).
+    Define the cpp macro MF_DSI to reset JSEC2 to 64 (default value is now 4096).
+
+3 - Optional modification of parameter.F" with the cpp macros _BUFR_JELEM and _BUFR_JWORK
+    For compatibility with radar observations older than July 2009, the parameters
+    JELEM and JWORK have to be overdimensionned.
+    Practically, these parameters have been overdimensionned only for operational purpose
+    on the NEC SX system of Meteo-France.
+    Define the cpp macros _BUFR_JELEM=800000 and _BUFR_JWORK=6656000 to ensure
+    this compatibility if you expect to use radar observations older than July 2009.
+
+4 - MANDATORY definition of the cpp macro MF_TABLES
+    -----------------------------------------------
+    Adaptation to Meteo-France ASCII tables :
+    Modifcations of btable1.F, btable.F, dtable1.F, dtable.F (decoding), 
+    buevar.F and buivar.F (comments) if the  cpp macro "MF_TABLES" is defined.
+
+5 - (Expected to be taken into account in ECMWF next release) : 
+    Bugfixing in buevar.F, buivar.F, bupks.F, buunp.F, buunps.F
+    Enhanced portability for bufr tables in buepwt.F, buepwtc.F, buprt.F, buupwt.F
+
+More files :
+==========
+
+1 - Directory mf_bufrtables/ :
+    Meteo-France ASCII bufr tables
+
+2 - 27/04/2010 : Directory decod_bufrWWW/ :
+    Support for making the program decod_bufrWWW used in the application VisuBDM
+    (includes local modifications of buevar.F, buprs1.F and buprt.F en local for
+    monitoring in VisuBDM).
+
+3 - 16/04/2010  : mf_examples/ :
+    New decoding programs and Makefiles : decode_bufr_C.c and DECOD_BUFR.F
+    Compilation of decode_bufr_C.c disabled for now (compilation problems or
+    crash at runtime).
+
+4 - mf_data/ :
+    More bufr datasets : 
+    ACAR.bufr ASCAT.bufr GEOWIND.bufr SOLOMM.bufr TEMP.bufr TOVSAMSUA.bufr
+

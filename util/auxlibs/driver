@@ -11,6 +11,8 @@
 
 # Read the README files for more.
 
+EC_BUFR=0
+
 if [ "$1" = "automatic" ] ; then
   echo automatic installation selected.
   if [ -f .arguments ] ; then
@@ -43,10 +45,12 @@ fi
 
 ITEST_GRIBEX=2
 ITEST_BUFR=2
+ITEST_BUFR_MF=2
 ITEST_RGB=2
 
 ILIB_GRIBEX=1
 ILIB_BUFR=1
+ILIB_BUFR_MF=1
 ILIB_RGB=1
 ILIB_ECLITE=1
 ii=0
@@ -179,19 +183,24 @@ fi
 
 # INSTALLATION OF BUFR
 # --------------------
-if [ -d bufr_* ] ; then
-  VERSION=$(\ls -d bufr_* | cut -d"_" -f2)
+
+if [ $EC_BUFR -ne 0 ] ; then
+
+if [ -d bufr_*EC ] ; then
+  VERSION=$(\ls -d bufr_*EC | cut -d"_" -f2)
   dir=bufr_${VERSION}
   if [ "$MODE" = "C" ] ; then
 #   clean
     echo
     cd $dir
     make clean
-    if [ -d examples ] ; then
-      cd examples
-      make clean
-      cd ..
-				fi 
+    for dir in examples mf_examples decod_bufrWWW ; do
+      if [ -d $dir ] ; then
+        cd $dir
+        make clean
+        cd ..
+      fi 
+    done
     if [ -d bufrtables ] ; then
       cd bufrtables
       for link in $(grep "^ln" links.sh | awk '{print $NF}') ; do
@@ -205,19 +214,23 @@ if [ -d bufr_* ] ; then
     cd config
     \rm $(\ls -1 config* | grep -v "\.in$")
     cd ..
-    \rm -f .emos .r64
+    \rm -f .emos .r64 .list
     cd ..
   elif [ -f $dir/build_library ] ; then
 #   build library
     echo
     if [ "$MODE" = "A" ] ; then
-      echo Building/Installing $dir will start in 5 seconds ...
-      sleep 5
-      cd $dir
-      ./build_library <../.arguments
-      IBUILD=1
+#      echo Building/Installing $dir will start in 5 seconds ...
+#      sleep 5
+#      cd $dir
+#      ./build_library <../.arguments
+#      IBUILD=1
+      echo Building/Installing $dir is disabled in automatic mode.
+      IBUILD=0
     elif [ "$MODE" = "I" ] ; then
-      echo "Do you want to build $dir ? [y,n]"
+      echo "$dir is the ECMWF version of bufr library."
+      echo "it is currently NOT used in Meteo-France framework"
+      echo "Do you STILL want to build $dir ? [y,n]"
       unset ans
       read ans
       if [ "$ans" = "yes" ] || [ "$ans" = "y" ] ; then
@@ -311,7 +324,7 @@ EOF
       fi
       if [ $INSTALL -eq 1 ] ; then
         R64=$(cat -s .r64)
-        INSTALL_DIR=$(cat -s .emos)
+        INSTALL_DIR=$(dirname $(cat -s .emos))
         \mv $INSTALL_DIR/libbufr$R64.a $INSTALL_DIR/libbufr_${VERSION}$R64.a
         if [ $? -eq 0 ] ; then
           ILIB_BUFR=0
@@ -331,20 +344,39 @@ EOF
   fi
 fi
 
-# INSTALLATION OF ECLITE
-# ----------------------
-if [ -d eclite_* ] ; then
-  VERSION=$(\ls -d eclite_* | cut -d"_" -f2)
-  dir=eclite_${VERSION}
+fi
+
+# INSTALLATION OF MF-BUFR
+# -----------------------
+if [ -d bufr_*MF ] ; then
+  VERSION=$(\ls -d bufr_*MF | cut -d"_" -f2)
+  dir=bufr_${VERSION}
   if [ "$MODE" = "C" ] ; then
 #   clean
     echo
     cd $dir
     make clean
+    for dir in examples mf_examples decod_bufrWWW ; do
+      if [ -d $dir ] ; then
+        cd $dir
+        make clean
+        cd ..
+      fi 
+    done
+    if [ -d bufrtables ] ; then
+      cd bufrtables
+      for link in $(grep "^ln" links.sh | awk '{print $NF}') ; do
+        if [ -L $link ] ; then
+          \rm $link
+          echo Removed : $link
+        fi
+      done
+      cd ..
+    fi
     cd config
     \rm $(\ls -1 config* | grep -v "\.in$")
     cd ..
-    \rm -f .eclite .r64
+    \rm -f .emos .r64 .list
     cd ..
   elif [ -f $dir/build_library ] ; then
 #   build library
@@ -368,14 +400,94 @@ if [ -d eclite_* ] ; then
         IBUILD=0
       fi
     fi
-#   no test library so far
+#   test library
+    if [ $IBUILD -eq 1 ] && [ -d mf_examples ] ; then
+      echo Controlling $dir  will start in 2 seconds ...
+      cd mf_examples
+      IERR=-9
+      make
+      if [ -f DECOD_BUFR ] ; then
+        set -x
+        ./test.sh | cat -tv | grep -v "bufrtables" > ../../.mf_decode_bufr.exp
+        set +x
+        if [ -f ../../.mf_decode_bufr.ref ] ; then
+          IERR=$(diff -b ../../.mf_decode_bufr.ref ../../.mf_decode_bufr.exp | wc -l)
+          echo
+          ITEST_BUFR_MF=1
+          if [ $IERR -eq 0 ] ; then
+            echo The program DECOD_BUFR is successful.
+            ITEST_BUFR_MF=0
+          else
+            echo WARNING ! The program DECOD_BUFR looks wrong.
+            echo Differences with the reference follows :
+            echo
+            diff -b ../../.mf_decode_bufr.ref ../../.mf_decode_bufr.exp
+            echo
+            echo Make sure that the program is successful before using the library.
+            echo
+          fi
+        else
+          echo WARNING ! The program DECOD_BUFR could not be compared with any reference.
+          IERR=0
+          echo Make sure that the program is successful before using the library.
+          echo Output follows :
+          echo
+          cat ../../.mf_decode_bufr.exp
+        fi
+      else
+        echo WARNING ! The program DECOD_BUFR is missing !!
+      fi
+      cd ..
+    elif [ $IBUILD -eq 1 ] && [ -d examples ] ; then
+      echo Controlling $dir  will start in 2 seconds ...
+      cd examples
+      IERR=-9
+      make
+      if [ -f DECOD_BUFR ] ; then
+        set -x
+        ./test.sh | cat -tv | grep -v "bufrtables" > ../../.mf_decode_bufr.exp
+        set +x
+        if [ -f ../../.mf_decode_bufr.ref ] ; then
+          IERR=$(diff -b ../../.mf_decode_bufr.ref ../../.mf_decode_bufr.exp | wc -l)
+          echo
+          ITEST_BUFR_MF=1
+          if [ $IERR -eq 0 ] ; then
+            echo The program DECOD_BUFR is successful.
+            ITEST_BUFR_MF=0
+          else
+            echo WARNING ! The program DECOD_BUFR looks wrong.
+            echo Differences with the reference follows :
+            echo
+            diff -b ../../.mf_decode_bufr.ref ../../.mf_decode_bufr.exp
+            echo
+            echo Make sure that the program is successful before using the library.
+            echo
+          fi
+        else
+          echo WARNING ! The program DECOD_BUFR could not be compared with any reference.
+          IERR=0
+          echo Make sure that the program is successful before using the library.
+          echo Output follows :
+          echo
+          cat ../../.mf_decode_bufr.exp
+        fi
+      else
+        echo WARNING ! The program DECOD_BUFR is missing !!
+      fi
+      cd ..
+    elif [ $IBUILD -eq 1 ] && [ ! -d examples ] && [ ! -d mf_examples ] ; then
+      echo "No directory for examples in $dir !!"
+    fi
 #   install library
     if [ $IBUILD -eq 1 ] && [ -f install ] ; then
       INSTALL=0
       if [ "$MODE" = "A" ] ; then
-#       install anyway
-        ./install
-        INSTALL=1
+#        if [ $IERR -eq 0 ] ; then
+          ./install
+          INSTALL=1
+#        else
+#          echo " $dir NOT installed since an error with the test program has been detected."
+#        fi
       elif [ "$MODE" = "I" ] ; then
         echo "Do you want to install $dir ? [y,n]"
         unset ans
@@ -389,14 +501,14 @@ if [ -d eclite_* ] ; then
       fi
       if [ $INSTALL -eq 1 ] ; then
         R64=$(cat -s .r64)
-        INSTALL_DIR=$(cat -s .eclite)
-        \mv $INSTALL_DIR/libeclite$R64.a $INSTALL_DIR/libeclite_${VERSION}$R64.a
+        INSTALL_DIR=$(dirname $(cat -s .emos))
+        \mv $INSTALL_DIR/libbufr$R64.a $INSTALL_DIR/libbufr_${VERSION}$R64.a
         if [ $? -eq 0 ] ; then
-          ILIB_ECLITE=0
+          ILIB_BUFR_MF=0
         fi
         if [ "$R64" != "" ] ; then
-          \rm -f $INSTALL_DIR/libeclite.a
-          ln -s libeclite_${VERSION}$R64.a $INSTALL_DIR/libeclite.a
+          \rm -f $INSTALL_DIR/libbufr.a
+          ln -s libbufr_${VERSION}$R64.a $INSTALL_DIR/libbufr.a
         fi
       fi
     fi
@@ -596,7 +708,7 @@ if [ -d dummies_* ] ; then
       if [ $INSTALL -eq 1 ] ; then
         R64=$(cat -s .r64)
         INSTALL_DIR=$(cat -s .installdir)
-        for dummy in $(find * -type d -name "*dummy") ; do
+        for dummy in $(find * -type d -name "*dummy" | sed "s:\./::g") ; do 
           \mv $INSTALL_DIR/lib${dummy}$R64.a $INSTALL_DIR/lib${dummy}_${VERSION}$R64.a
           ii=$((ii+1))
           CLIB_DUMMY[$ii]=${dummy}
@@ -634,48 +746,58 @@ else
   echo SUMMARY OF INSTALLATION REPORT :
   echo ==============================
   if [ $ITEST_GRIBEX -eq 0 ] && [ $ILIB_GRIBEX -eq 0 ] ; then
-    echo "GRIBEX : SUCCESSFULLY TESTED AND INSTALLED"
+    echo "GRIBEX              : SUCCESSFULLY TESTED AND INSTALLED"
   elif [ $ITEST_GRIBEX -eq 0 ] && [ $ILIB_GRIBEX -ne 0 ] ; then
-    echo "GRIBEX : SUCCESSFULLY TESTED BUT NOT INSTALLED"
+    echo "GRIBEX              : SUCCESSFULLY TESTED BUT NOT INSTALLED"
   elif [ $ITEST_GRIBEX -eq 2 ] && [ $ILIB_GRIBEX -eq 0 ] ; then
-    echo "GRIBEX : NOT VALIDATED BUT INSTALLED"
+    echo "GRIBEX              : NOT VALIDATED BUT INSTALLED"
   elif [ $ITEST_GRIBEX -eq 2 ] && [ $ILIB_GRIBEX -ne 0 ] ; then
-    echo "GRIBEX : NOT VALIDATED AND NOT INSTALLED"
+    echo "GRIBEX              : NOT VALIDATED AND NOT INSTALLED"
   elif [ $ILIB_GRIBEX -eq 0 ] ; then
-    echo "GRIBEX : NOT TESTED BUT INSTALLED"
+    echo "GRIBEX              : NOT TESTED BUT INSTALLED"
   else
-    echo "GRIBEX : NOT TESTED AND NOT INSTALLED"
+    echo "GRIBEX              : NOT TESTED AND NOT INSTALLED"
   fi
+  if [ $EC_BUFR -ne 0 ] ; then
   if [ $ITEST_BUFR -eq 0 ] && [ $ILIB_BUFR -eq 0 ] ; then
-    echo "BUFR   : SUCCESSFULLY TESTED AND INSTALLED"
+    echo "ECMWF BUFR          : SUCCESSFULLY TESTED AND INSTALLED"
   elif [ $ITEST_BUFR -eq 0 ] && [ $ILIB_BUFR -ne 0 ] ; then
-    echo "BUFR   : SUCCESSFULLY TESTED BUT NOT INSTALLED"
+    echo "ECMWF BUFR          : SUCCESSFULLY TESTED BUT NOT INSTALLED"
   elif [ $ITEST_BUFR -eq 2 ] && [ $ILIB_BUFR -eq 0 ] ; then
-    echo "BUFR   : NOT VALIDATED BUT INSTALLED"
+    echo "ECMWF BUFR          : NOT VALIDATED BUT INSTALLED"
   elif [ $ITEST_BUFR -eq 2 ] && [ $ILIB_BUFR -ne 0 ] ; then
-    echo "BUFR   : NOT VALIDATED AND NOT INSTALLED"
+    echo "ECMWF BUFR          : NOT VALIDATED AND NOT INSTALLED"
   elif [ $ILIB_BUFR -eq 0 ] ; then
-    echo "BUFR   : NOT TESTED BUT INSTALLED"
+    echo "ECMWF BUFR          : NOT TESTED BUT INSTALLED"
   else
-    echo "BUFR   : NOT TESTED AND NOT INSTALLED"
+    echo "ECMWF BUFR          : NOT TESTED AND NOT INSTALLED"
+  fi
+  fi
+  if [ $ITEST_BUFR_MF -eq 0 ] && [ $ILIB_BUFR_MF -eq 0 ] ; then
+    echo "METEO-FRANCE BUFR   : SUCCESSFULLY TESTED AND INSTALLED"
+  elif [ $ITEST_BUFR_MF -eq 0 ] && [ $ILIB_BUFR_MF -ne 0 ] ; then
+    echo "METEO-FRANCE BUFR   : SUCCESSFULLY TESTED BUT NOT INSTALLED"
+  elif [ $ITEST_BUFR_MF -eq 2 ] && [ $ILIB_BUFR_MF -eq 0 ] ; then
+    echo "METEO-FRANCE BUFR   : NOT VALIDATED BUT INSTALLED"
+  elif [ $ITEST_BUFR_MF -eq 2 ] && [ $ILIB_BUFR_MF -ne 0 ] ; then
+    echo "METEO-FRANCE BUFR   : NOT VALIDATED AND NOT INSTALLED"
+  elif [ $ILIB_BUFR_MF -eq 0 ] ; then
+    echo "METEO-FRANCE BUFR   : NOT TESTED BUT INSTALLED"
+  else
+    echo "METEO-FRANCE BUFR   : NOT TESTED AND NOT INSTALLED"
   fi
   if [ $ITEST_RGB -eq 0 ] && [ $ILIB_RGB -eq 0 ] ; then
-    echo "RGB    : SUCCESSFULLY TESTED AND INSTALLED"
+    echo "RGB                 : SUCCESSFULLY TESTED AND INSTALLED"
   elif [ $ITEST_RGB -eq 0 ] && [ $ILIB_RGB -ne 0 ] ; then
-    echo "RGB    : SUCCESSFULLY TESTED BUT NOT INSTALLED"
+    echo "RGB                 : SUCCESSFULLY TESTED BUT NOT INSTALLED"
   elif [ $ITEST_RGB -eq 2 ] && [ $ILIB_RGB -eq 0 ] ; then
-    echo "RGB    : NOT VALIDATED BUT INSTALLED"
+    echo "RGB                 : NOT VALIDATED BUT INSTALLED"
   elif [ $ITEST_RGB -eq 2 ] && [ $ILIB_RGB -ne 0 ] ; then
-    echo "RGB    : NOT VALIDATED AND NOT INSTALLED"
+    echo "RGB                 : NOT VALIDATED AND NOT INSTALLED"
   elif [ $ILIB_RGB -eq 0 ] ; then
-    echo "RGB    : NOT TESTED BUT INSTALLED"
+    echo "RGB                 : NOT TESTED BUT INSTALLED"
   else
-    echo "RGB    : NOT TESTED AND NOT INSTALLED"
-  fi
-  if [ $ILIB_ECLITE -eq 0 ] ; then
-    echo "ECLITE : INSTALLED"
-  else
-    echo "ECLITE : NOT INSTALLED"
+    echo "RGB                 : NOT TESTED AND NOT INSTALLED"
   fi
   jj=0
   while [ $jj -lt $ii ] ; do

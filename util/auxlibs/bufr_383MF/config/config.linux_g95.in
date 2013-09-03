@@ -1,0 +1,27 @@
+#
+#   Configuration file for linux (32-bit reals).
+#
+AR      = ar
+ARFLAGS = rv
+#
+DEBUG =  -g -O2
+#
+LARGE_FILE = -Dlinux -DFOPEN64
+#
+CC      = gcc
+CFLAGS  = $(DEBUG) -DTABLE_PATH=\"emos\" $(LOCAL_CFLAGS) $(LARGE_FILE) -m32
+FASTCFLAGS = $(CFLAGS)
+#
+#
+MF_FLAGS = -DMF_TABLES=\"mf_bufrtables\"
+#
+FC      = g95
+FFLAGS = $(DEBUG) -fno-second-underscore -fsloppy-char -Dlinux -DUSE_NO_POINTERS -fzeros -DTABLE_PATH=\"emos\" -m32 $(MF_FLAGS)
+VECTFFLAGS = $(FFLAGS)
+#              |
+#              v
+#          32-bit reals
+#
+RANLIB  = /usr/bin/ranlib
+
+LDFLAGS =

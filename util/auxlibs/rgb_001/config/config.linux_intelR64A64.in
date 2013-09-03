@@ -4,14 +4,14 @@
 AR      = ar
 ARFLAGS = rv
 #
-DEBUG=-g
+DEBUG=-g -O2 -fpic
 #
 CC      = icc
 CFLAGS  = $(DEBUG) $(LOCAL_CFLAGS) 
 FASTCFLAGS = $(CFLAGS)
 #
 FC      = ifort
-FFLAGS = $(DEBUG) -i4 -r8 -Vaxlib 
+FFLAGS = $(DEBUG) -fp-model precise -finline-limit=500 -xAVX -i4 -r8
 VECTFFLAGS = $(FFLAGS)
 #              |
 #              v

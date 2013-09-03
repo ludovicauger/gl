@@ -1,0 +1,22 @@
+#
+#   Configuration file for rs6000 (32-bit REALs).
+#
+AR      = ar
+ARFLAGS = -r -v -X64
+PROFILE=
+DEBUG=-O3
+#
+CC      = xlc_r
+
+CFLAGS  = $(DEBUG) $(PROFILE) -qstrict -q64 -qarch=auto -qtune=auto -DIBM -Drs6000 -DPOINTER_64 -DINTEGER_IS_INT -DSHAREDMEMORY -DFOPEN64 -DTABLE_PATH=\"emos\" -DMF_TABLES=\"mf_bufrtables\"
+
+FASTCFLAGS = $(DEBUG) $(PROFILE) -qstrict -q64 -qarch=auto -qtune=auto -DIBM -Drs6000 -DPOINTER_64 -DINTEGER_IS_INT -DSHAREDMEMORY -DFOPEN64 -DTABLE_PATH=\"emos\" -DMF_TABLES=\"mf_bufrtables\"
+#
+#
+FC      = xlf90_r
+FFLAGS  = -qsigtrap $(DEBUG) $(PROFILE) -qstrict -q64 -qextname -qarch=auto -qtune=auto -qwarn64 -qrealsize=4 -qintsize=4 -qalign=4k -qnosource -qfixed=132 -qintlog
+VECTFFLAGS  = $(FFLAGS)
+NOOPTFFLAGS = $(FFLAGS)
+#
+RANLIB  = /bin/ranlib
+CT      = /bin/true

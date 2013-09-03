@@ -18,6 +18,53 @@ Ryad El Khatib
 February 15th, 2008.
 
 History :
+  Version 2.6 (July 2013) :
+    - Intel compiler workaround in gribex/exscal.F in order to compile with -O2
+    - More bufr tables in mf_bufrtables/
+  Version 2.5 (February 2013) :
+    - Add ompi_mpi_comm_world in mpi_dummy lib.
+    - Use extend source option of the compiler for f77 source code of bufrdc when possible
+    - Default xHOST optimisation for Intel config files is now AVX
+  Version 2.4 (November 2011) :
+    - More aggressive options for Intel compiler R64A64
+  Version 2.3 (October 2011) :
+    - Support for x86_64 on Mac OS X 10.6
+    - Change target directory in driver_automatic
+    - Upgrade mpi dummy library.
+  Version 2.2 (October 2010) :
+    - Make new OASIS dummy library (OASIS3)
+    - Fix support for PowerPc in bue[n|x]s4.F + missing NEC directive in buens4.F
+    - enhance compilation flags on Mac OS X and enable compilation for Mac OS X 10.6
+    - remove some dead code in scope of dynamic linking.
+  Version 2.1 (July 2010) :
+    - add mpi_init_thread_ mpi_ssend_ mpi_ibsend_ in mpi_dummy lib.
+  Version 2.0 (May 2010) :
+    - Portability fix : add support for 'Code' or 'Flag' strings in bufr tables
+      rather than only 'CODE and FLAG' (buepwt.F buepwtc.F buprt.F buupwt.F)
+    - Compilation of EC bufrdc switched off in drivers.
+    - dummy mpif.h changed to fit mpi2 standards.
+    - Portability fixes and support for pathf95, lahey and sunstudio compilers
+    - Control the length of the installation directory.
+    - Eclite library support removed, since it is now useless for Arpege/Ifs.
+      If need, one should take it back from an older version of this package
+    - Oasisdummy library support removed, since it is now useless for Arpege/Ifs.
+      If need, one should take it back from an older version of this package
+    - The target directory name for bufrtables now depends on the bufr release.
+      The compilation and installation scripts take this into account, so that 
+      the proper tables path are hard-coded in the proper library. Users should
+       make sure that the environment variable BUFR_TABLES not set, unless it properly
+       overwrites the hard-coded path.
+    - Bugfix : add missing bcomunit.F in bufrdc/buunps.F, bufrdc/buunp.F and bufrdc/bupks.F
+      (Credits : Gilles Gely)
+    - Bugfix in buprt.F (Credits : Louis-Francois Meunier)
+    - Portability fix on bufrdc/buivar.F and bufrdc/buevar.F (Credits : Christophe Payan)
+    - Enable path names for tables up to 64 characters instead of 47 in bufrdc/buivar.F
+      and bufrdc/buevar.F
+    - Flexibility in the choice of the directory name for bufrtables (not hard-coded anymore
+      as 'bufrtables' but tunable thanks to a cpp macro (bufrdc/buivar.F and bufrdc/buevar.F)
+    - Upgrade to Bufr decode library version 383
+    - Add Mete-France Bufr decode library (version 383MF)
+    - bugfix on default reals to 64 bits in interactive mode
   Version 1.5 (January 2010) :
     - upgrade to Gribex 370
     - upgrade to Bufr 381

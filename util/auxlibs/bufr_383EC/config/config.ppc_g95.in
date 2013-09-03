@@ -1,0 +1,26 @@
+#
+#   Configuration file for darwin (32-bit reals).
+#
+AR      = ar
+ARFLAGS = rv
+#
+DEBUG =  -g -O3 -dynamic -fPIC
+#
+LARGE_FILE =
+#
+#
+#
+CC      = gcc
+CFLAGS  = $(DEBUG) -fast -maltivec -ftree-vectorize -DTABLE_PATH=\"emos\" $(LOCAL_CFLAGS) $(LARGE_FILE) -mcpu=G4 -mtune=G4 -DPOWERPC
+FASTCFLAGS = $(CFLAGS)
+#
+FC      = g95
+FFLAGS = $(DEBUG) -fno-second-underscore -fsloppy-char -Dlinux -DUSE_NO_POINTERS -fzeros -DTABLE_PATH=\"emos\" -mcpu=G4 -mtune=G4 -DPOWERPC
+VECTFFLAGS = $(FFLAGS)
+#              |
+#              v
+#          32-bit reals
+#
+RANLIB  = /usr/bin/ranlib
+
+LDFLAGS =

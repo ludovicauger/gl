@@ -1,0 +1,26 @@
+#
+#   Configuration file for linux (32-bit reals).
+#
+AR      = ar
+ARFLAGS = rv
+#
+LARGE_FILE = -Dlinux -DFOPEN64
+#
+DEBUG = 
+CC      = icc
+CFLAGS  = $(DEBUG) -DLITTLE_ENDIAN -DINTEGER_IS_INT $(LOCAL_CFLAGS) $(LARGE_FILE) -DTABLE_PATH=\"emos\"
+FASTCFLAGS = $(CFLAGS)
+#
+#
+MF_FLAGS = -DMF_TABLES=\"mf_bufrtables\"
+#
+FC      = ifort
+FFLAGS = $(DEBUG) -extend-source 132 -i4 -r4 -Dlinux -DLITTLE_ENDIAN -DINTEGER_IS_INT -DTABLE_PATH=\"emos\" $(MF_FLAGS)
+VECTFFLAGS = $(FFLAGS)
+#              |
+#              v
+#          32-bit reals
+#
+RANLIB  = /usr/bin/ranlib
+
+LDFLAGS =

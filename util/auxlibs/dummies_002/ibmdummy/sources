@@ -1,6 +1,0 @@
-#
-#
-
-SOURCES.c = \
-   vmass.c   \
-   essl.c 

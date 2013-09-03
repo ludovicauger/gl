@@ -4,13 +4,13 @@
 AR      = ar
 ARFLAGS = rv
 #
-DEBUG = -g
+DEBUG = -g -O3 -dynamic -maltivec -ftree-vectorize -fPIC
 #
 #
 include ../config/fortran2c_g95
 #
 CC      = gcc
-CFLAGS  = $(DEBUG) $(LOCAL_CFLAGS) -mcpu=G4 -mtune=G4
+CFLAGS  = $(DEBUG) -fast $(LOCAL_CFLAGS) -mcpu=G4 -mtune=G4
 FASTCFLAGS = $(CFLAGS)
 #
 FC      = g95

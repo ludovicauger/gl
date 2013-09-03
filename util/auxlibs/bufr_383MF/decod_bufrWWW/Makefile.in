@@ -1,0 +1,32 @@
+#
+#                                 Makefile for decod_bufrWWW programs
+A64 = plat
+R64 = reals
+ARCH = arch
+CNAME = comp
+#
+PLACE = ../
+LIB = bufr
+#
+include $(PLACE)config/config.$(ARCH)$(CNAME)$(R64)$(A64)
+#
+include $(PLACE)options/options_$(ARCH)
+#
+include ../config/fortran2c$(CNAME)
+#
+TARGDIR  = ./
+#
+#
+TARGETS  = all clean
+EXECS    = decod_bufrWWW
+#
+#
+all :$(EXECS)
+
+decod_bufrWWW: decod_bufrWWW.o 
+	$(FC) $(LDFLAGS) -o $@ decode_bufr.o -L$(PLACE) -l$(LIB)$(R64)
+
+clean   :
+	@for name in $(EXECS); do\
+	(rm -f $$name *.o ); \
+	done 

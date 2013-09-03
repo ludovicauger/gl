@@ -1,3 +1,0 @@
-
-FORTRAN2C = -lpgf90 -lpgf90_rpm1 -lpgf902 -lpgf90rtl -lpgftnrtl -lpghpf -lpgc -lpgf90 -lc
-

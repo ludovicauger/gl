@@ -18,7 +18,7 @@
 #          "n" => rs6000
 #          "y" => ibm_power6
 # However we try here to find an existing and licensed compiler.
-# my_r64 : precision for real variables ; should be always "y".
+# my_r32 : precision for real variables ; should be always "n".
 # my_installdir : target directories for libraries.
 # my_readonly : "y" if libraries should be readonly.
 
@@ -99,49 +99,63 @@ if [ ! "$my_gnu" ] ; then
   fi
 fi
 
-my_r64=y
+my_r32=n
 my_readonly=n
 
+my_package=auxlibs
+
 # In case of alternative compilers on the platform:
-my_installroot=$HOME/opt
 if [ "$target" = "linux" ] || [ "$target" = "darwin" ] ; then
+  my_root=$HOME/opt
   if [ "$my_gnu" = "n" ] ; then
     echo Compilers used are Portland pgf90 and pgcc.
-    my_installdir=$my_installroot/PGI/lib
-    my_installheaders=$my_installroot/PGI/include
+    COMPILER_STAMP=PGI
+    BUFR_LIMIT=132
   elif [ "$my_gnu" = "p" ] ; then
     echo Compilers used are Portland pgf90 and gcc.
-    my_installdir=$my_installroot/PGFGCC/lib
-    my_installheaders=$my_installroot/PGFGCC/include
+    COMPILER_STAMP=PGFGCC
+    BUFR_LIMIT=132
   elif [ "$my_gnu" = "a" ] ; then
     echo Compilers used are g95 and gcc
-    my_installdir=$my_installroot/G95/lib
-    my_installheaders=$my_installroot/G95/include
+    COMPILER_STAMP=G95
+    BUFR_LIMIT=72
   elif [ "$my_gnu" = "y" ] ; then
     echo Compilers used are gfortran and gcc.
-    my_installdir=$my_installroot/GNU/lib
-    my_installheaders=$my_installroot/GNU/include
+    COMPILER_STAMP=GNU
+    BUFR_LIMIT=132
   elif [ "$my_gnu" = "x" ] ; then
     echo Compilers used are NEC cross-compilers sxf90 and sxcc.
-    my_installdir=$my_installroot/SX/lib
-    my_installheaders=$my_installroot/SX/include
+    COMPILER_STAMP=SX
+    BUFR_LIMIT=72
   elif [ "$my_gnu" = "i" ] ; then
     echo Compilers used are Intel ifort and icc.
-    my_installdir=$my_installroot/INTEL/lib
-    my_installheaders=$my_installroot/INTEL/include
+    COMPILER_STAMP=INTEL
+    BUFR_LIMIT=132
   elif [ "$my_gnu" = "j" ] ; then
     echo Compilers used are Intel ifort and gcc.
-    my_installdir=$my_installroot/IFCGCC/lib
-    my_installheaders=$my_installroot/IFCGCC/include
+    COMPILER_STAMP=IFCGCC
+    BUFR_LIMIT=132
   fi
+  my_installdir=$my_root/$COMPILER_STAMP/$my_package/lib
+  my_installheaders=$my_root/$COMPILER_STAMP/$my_package/include
 elif [ "$target" = "crayxt" ] ; then
-  my_installdir=$my_installroot/XPATHSCALE/lib
-  my_installheaders=$my_installroot/XPATHSCALE/lib
+  my_root=$HOME/opt
+  COMPILER_STAMP=XPATHF
+  my_installdir=$my_root/$COMPILER_STAMP/$my_package/lib
+  my_installheaders=$my_root/$COMPILER_STAMP/$my_package/include
+  BUFR_LIMIT=72
 else
-  my_installdir=$HOME/lib
-  my_installheaders=$HOME/include
+  my_installdir=$HOME/$my_package/lib
+  my_installheaders=$HOME/$my_package/include
+  BUFR_LIMIT=132
 fi
 
+LIMIT=$((BUFR_LIMIT-25))
+if [ $(echo $my_installdir | wc -c) -gt $LIMIT ] ; then
+  echo "WARNING :"
+  echo "target directory for libraries $my_installdir has too much characters."
+  echo "Maximum is 47, or the table path could not be hard-coded in the bufr software ."
+fi
 echo Libraries will be installed in $my_installdir
 echo headers will be installed in $my_installheaders
 
@@ -152,8 +166,8 @@ if [ "$target" = "linux" ] || [ "$target" = "darwin" ] || [ "$target" = "aix" ] 
   echo "$my_gnu" >> .arguments2
 fi
 
-echo "$my_r64" >> .arguments
-echo "$my_r64" >> .arguments2
+echo "$my_r32" >> .arguments
+echo "$my_r32" >> .arguments2
 
 echo "$my_installdir" >> .arguments
 echo "$my_installdir" >> .arguments2

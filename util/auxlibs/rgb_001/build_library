@@ -94,7 +94,11 @@ darwin* )
         ;;
     i486 )
         target=darwin
-        A64=_i486
+        if [ $(uname -r | cut -d "." -f1) -ge 10 ] ; then
+          A64=A64
+        else
+          A64=_i486
+        fi
         ;;
     *64 )
         target=darwin
@@ -148,7 +152,8 @@ esac
 
 if test "$gnu" = "yes" ; then 
        echo "Do you want to work with gfortran/gcc (answer y), g95/gcc (answer a),"
-       echo "ifort/icc (answer i), ifort/gcc (answer j), pgf77/gcc (answer p)"
+       echo "ifort/icc (answer i), ifort/gcc (answer j), pgf77/gcc (answer p),"
+       echo "lahey/gcc (answer l), pathf95/pathcc (answer s), sunstudio (answer S)"
        echo "or NEC sxf90/sxcc (answer x) ? [n]"
        read ans
        echo
@@ -170,6 +175,15 @@ if test "$gnu" = "yes" ; then
           fi
           if test "$ans" = "p" ; then
               CNAME=_pgfgcc
+          fi
+          if test "$ans" = "l" ; then
+              CNAME=_lahey
+          fi
+          if test "$ans" = "s" ; then
+              CNAME=_pathf95
+          fi
+          if test "$ans" = "S" ; then
+              CNAME=_sunstudio
           fi
        fi
 fi
@@ -201,7 +215,7 @@ R64=R64
      read ans
      echo
 if test -n "$ans" ; then
-  if test "$ans" = "n" -o "$ans" = "no" ; then
+  if test "$ans" = "y" -o "$ans" = "yes" ; then
        unset R64
   fi
 fi

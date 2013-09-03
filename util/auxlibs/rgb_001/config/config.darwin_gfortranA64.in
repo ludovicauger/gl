@@ -5,7 +5,7 @@ AR      = ar
 ARFLAGS = rv
 #
 PROFILE=
-DEBUG = -O2
+DEBUG = -O3  -dynamic
 CC_A32 = -m64
 #
 include ../config/fortran2c_gfortran

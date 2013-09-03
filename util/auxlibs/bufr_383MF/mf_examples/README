@@ -1,0 +1,15 @@
+    This directory contains example for the BUFR decoding
+
+    Relevant data in BUFR format are in mf_data directory.
+
+If you want to run example programs before installing library and Bufr tables
+just run small script:
+
+./make
+./test.sh
+
+that will set temporary environment variable: BUFR_TABLES
+and run: 
+
+./DECOD_BUFR -i  data/input_bufr 
+
