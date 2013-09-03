@@ -52,6 +52,7 @@ LOGICAL :: LOWARM      ! see OWARM in mesoNH
 LOGICAL :: LOSIGMAS    ! see OSIGMAS in mesoNH
 LOGICAL :: LOLSMC      ! Land/sea mask for cloud droplet number conc. 
 LOGICAL :: LOTOWNC     ! Town mask for cloud droplet number conc.
+LOGICAL :: LOCND2      ! Separate solid and liquid phase
 REAL(KIND=JPRB) :: VSIGQSAT ! coeff applied to qsat variance contribution
                             ! for subgrid condensation
 

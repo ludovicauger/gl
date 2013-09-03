@@ -1,6 +1,7 @@
 !     ##########################################################################
       SUBROUTINE ICE_ADJUST (KKA,KKU,KKL,KRR, KMI, HFMFILE, HLUOUT, HRAD,      &
-                             HTURBDIM, OSUBG_COND, OSIGMAS, PTSTEP, PSIGQSAT,  &
+                             HTURBDIM, OSUBG_COND, OSIGMAS, OCND2,             &
+                             PTSTEP, PSIGQSAT,                                 &
                              PRHODJ, PEXNREF, PPABSM, PSIGS,PMFCONV,PPABST,PZZ,&
                              PCF_MF,PRC_MF,PRI_MF,                             &
                              PRVT, PRCT, PRVS, PRCS, PTHS, PSRCS, PCLDFR ,     &
@@ -119,6 +120,8 @@ LOGICAL,                  INTENT(IN)    :: OSUBG_COND ! Switch for Subgrid
 LOGICAL                                 :: OSIGMAS  ! Switch for Sigma_s: 
                                                     ! use values computed in CONDENSATION
                                                     ! or that from turbulence scheme
+LOGICAL                                 :: OCND2    ! logical switch to separate liquid 
+                                                    ! and ice
 REAL,                     INTENT(IN)   :: PTSTEP    ! Double Time step
                                                     ! (single if cold start)
 REAL,                     INTENT(IN)   :: PSIGQSAT  ! coeff applied to qsat variance contribution
@@ -171,6 +174,8 @@ REAL, DIMENSION(SIZE(PEXNREF,1),SIZE(PEXNREF,2),SIZE(PEXNREF,3)) &
                             ZLV,  &  ! guess of the Lv at t+1
                             ZLS,  &  ! guess of the Ls at t+1
       ZW1,ZW2,ZW3,ZW4,ZW5,ZW6,ZW7,&  ! Work arrays for intermediate fields
+                            ZW8,  &  ! Work array for OCND2 ice clouds
+                            ZH2O, &  ! Fraction of all types of water (kg/kg) (for OCND2)
                             ZCND     ! CND=(T-T00)/(T0-T00) cf sc doc and TAO etal (89)
 !
 INTEGER             :: IRESP      ! Return code of FM routines
@@ -274,9 +279,20 @@ END IF
   !   ZW3=water vapor    ZW1=rc (INOUT)  ZW2=ri (INOUT)   PSRC= s'rci'/Sigma_s^2
     ZW3= PRVS*PTSTEP;     ZW1=PRCS*PTSTEP;  ZW2=PRIS*PTSTEP
 
-    CALL CONDENSATION( IIU, IJU, IKU, IIB, IIE, IJB, IJE, IKB, IKE, KKL,               &
-       PPABST, PZZ, ZT, ZW3, ZW1, ZW2, PSIGS, PMFCONV, PCLDFR, PSRCS, .TRUE., OSIGMAS, &
-       PSIGQSAT )
+    IF(OCND2)THEN
+
+       ZW8 = ZW2 + 0.5*PRSS*PTSTEP + 0.25*PRGS*PTSTEP ! include snow and graupel to cloudcover
+       ZW8(:,:,1) =  ZW2(:,:,1)                       ! but don't do this for the lowest model
+       ZW8(:,:,2) =  ZW2(:,:,2)                       ! level (Hail not concidered yet)
+ 
+       CALL CONDENSATION( IIU, IJU, IKU, IIB, IIE, IJB, IJE, IKB, IKE, KKL,               &
+            PPABST, PZZ, ZT, ZW3, ZW1, ZW8, PSIGS, PMFCONV, PCLDFR, PSRCS, .TRUE., OSIGMAS, &
+            OCND2 ,PSIGQSAT )
+    ELSE
+       CALL CONDENSATION( IIU, IJU, IKU, IIB, IIE, IJB, IJE, IKB, IKE, KKL,               &
+            PPABST, PZZ, ZT, ZW3, ZW1, ZW2, PSIGS, PMFCONV, PCLDFR, PSRCS, .TRUE., OSIGMAS, &
+            OCND2 ,PSIGQSAT )
+    ENDIF
 !
 !*       3.2    compute the variation of mixing ratio
 !
