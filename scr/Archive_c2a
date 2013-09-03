@@ -91,12 +91,12 @@ fi
 # Archive forecasts
 if [ "${ARSTRATEGY-medium}" != minimum ]; then
    FCFILES=`ls -1 ICMSH${CNMEXP}+*`
-   if [ $SURFACE = "surfex" -a $SURFEXOUTPUT != "none" -a $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
+   if [ $SURFACE = "surfex" -a $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
       FCFILES=`ls -1 ICMSH${CNMEXP}+* AROMOUT_.*`
    fi
 else
    FFFF=`perl -e "printf('%4.4i', '${FCINT}')"`
-   if [ $SURFACE = "surfex" -a $SURFEXOUTPUT != "none" -a $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
+   if [ $SURFACE = "surfex" -a $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
       FCFILES=`ls -1 ICMSH${CNMEXP}+$FFFF AROMOUT_."$FFFF".lfi`
    fi 
 fi

@@ -11,7 +11,6 @@
 # PWRITUPTIMES = output for postprocessed files
 # VERITIMES    = output for verification
 # OUTINT       = regular output interval (overrides WRITUPTIMES lists)
-# SURFEXOUTPUT = surfex output type.
 #
 # Usage:
 #
@@ -88,9 +87,6 @@ die("\n") unless ( $ENV{VERITIMES});
 die("\n") unless ( $ENV{VERIFY});
 die("\n") if ( 3600 % $ENV{TSTEP} != 0 );
 die("\n") if ( $ENV{TSTEP} <= 0 );
-
-$SURFEXOUTPUT=$ENV{SURFEXOUTPUT};
-$SURFEXOUTPUT="" unless ( $ENV{SURFEXOUTPUT} );
 
 # Settings for hourly based and minute (time-step) based output
 if ( $ENV{TFLAG} eq "min" ) {
@@ -175,29 +171,27 @@ $sfxlist="";
 if ( $ENV{SFXOUTINT} > 0 ) {
   # Build SFXLIST based on the regular output given by SFXOUTINT.
   $sfxlist="";
-  if ( $SURFEXOUTPUT ne "none" ) {
-    $step=$ENV{SFXOUTINT};
+  $step=$ENV{SFXOUTINT};
+  if ( $ENV{TFLAG} eq "min" ) {
+    # TSTEP should be a factor of SFXOUTINT*60 
+    die("\n") if (( $ENV{SFXOUTINT} * 60 ) % $ENV{TSTEP} != 0 );
+    $step=($ENV{SFXOUTINT}*60)/$ENV{TSTEP};
+  } 
+  $sfxlist="";
+  for ( $ii=0; $ii<=$fcll; $ii=$ii+$step ) {
+    # If TFLAG=min can only write full minutes 
     if ( $ENV{TFLAG} eq "min" ) {
-      # TSTEP should be a factor of SFXOUTINT*60 
-      die("\n") if (( $ENV{SFXOUTINT} * 60 ) % $ENV{TSTEP} != 0 );
-      $step=($ENV{SFXOUTINT}*60)/$ENV{TSTEP};
-    } 
-    $sfxlist="";
-    for ( $ii=0; $ii<=$fcll; $ii=$ii+$step ) {
-      # If TFLAG=min can only write full minutes 
-      if ( $ENV{TFLAG} eq "min" ) {
-        if ( ($ii * 60 ) % 60 == 0 ) {
-          # remove leading zeros
-          $ii =~ s/^0+$ii//;
-          $sfxlist="$sfxlist $ii";
-        }
-      } else {
+      if ( ($ii * 60 ) % 60 == 0 ) {
+        # remove leading zeros
+        $ii =~ s/^0+$ii//;
         $sfxlist="$sfxlist $ii";
       }
+    } else {
+      $sfxlist="$sfxlist $ii";
     }
-    # Make sure we write the last surfex file
-    if ( $ENV{SIMULATION_TYPE} eq "climate" ) { $sfxlist=$sfxlist." ".$fcll ; }
   }
+  # Make sure we write the last surfex file
+  if ( $ENV{SIMULATION_TYPE} eq "climate" ) { $sfxlist=$sfxlist." ".$fcll ; }
 } else {
   # Create an uniqe list of surfex output times inside the forecast scope
   # SURFEX output list based on SWRITUPTIMES 
@@ -205,38 +199,36 @@ if ( $ENV{SFXOUTINT} > 0 ) {
   @sslist = split(' ',$ENV{SWRITUPTIMES});
   $sfxlist="";
 
-  if ( $SURFEXOUTPUT ne "none" ) {
-    for ( $ii=0; $ii<@sslist; $ii++ ) {
-      $ss=$sslist[$ii];
-      # remove leading zeros
-      $ss =~ s/^0+$ss//;
-      if ( $ss >= 0 && $ss <= $fcll2 ) {
-        # Can only write output for integers of time steps for minutely output. 
-        if ( $ENV{TFLAG} eq "min" ) {
-          # Only write output for whole minutes
-          if ( ($ss*60) % $ENV{TSTEP} == 0 ) {
-            $ss=$ss*60/$ENV{TSTEP};
-            # remove leading zeros
-            $ss =~ s/^0+$ss//;
-          } else {
-            # Setting tmp_highest to last_value means it will not be written
-            $ss=$last_written;
-          }
-        }
-        # Only write steps that are not written to outlist previously. Can happen with TFLAG=min if poor user input
-        if ( $ss != $last_written ) {
-          if ( $last_written == -99 ) {
-            $sfxlist="$ss";
-          } else {
-            $sfxlist=$sfxlist." ".$ss;
-          }
-          $last_written=$ss;
-        }
-      }
-    }  
-    # Make sure we write the last surfex file
-    if ( $ENV{SIMULATION_TYPE} eq "climate" ) { $sfxlist=$sfxlist." ".$fcll ; }
-  }
+  for ( $ii=0; $ii<@sslist; $ii++ ) {
+     $ss=$sslist[$ii];
+     # remove leading zeros
+     $ss =~ s/^0+$ss//;
+     if ( $ss >= 0 && $ss <= $fcll2 ) {
+       # Can only write output for integers of time steps for minutely output. 
+       if ( $ENV{TFLAG} eq "min" ) {
+         # Only write output for whole minutes
+         if ( ($ss*60) % $ENV{TSTEP} == 0 ) {
+           $ss=$ss*60/$ENV{TSTEP};
+           # remove leading zeros
+           $ss =~ s/^0+$ss//;
+         } else {
+           # Setting tmp_highest to last_value means it will not be written
+           $ss=$last_written;
+         }
+       }
+       # Only write steps that are not written to outlist previously. Can happen with TFLAG=min if poor user input
+       if ( $ss != $last_written ) {
+         if ( $last_written == -99 ) {
+           $sfxlist="$ss";
+         } else {
+           $sfxlist=$sfxlist." ".$ss;
+         }
+         $last_written=$ss;
+       }
+     }
+   }  
+   # Make sure we write the last surfex file
+   if ( $ENV{SIMULATION_TYPE} eq "climate" ) { $sfxlist=$sfxlist." ".$fcll ; }
 }
 
 # Post-processed files
@@ -543,17 +535,12 @@ if ( $type eq "NPOSTS" ) {
 # Define and print namelist variable NSHISTS
 #
 if ( $type eq "NSHISTS" ) {
-  if ( $SURFEXOUTPUT eq "none" ) {
-    $last=$fcll+1;
-    $nshists=$sign."1,".$sign.$last;
-  } else {
-    @tmp = split(' ',$sfxlist);
-    $size=@tmp;
-    $nshists="$sign"."$size".",";
-    if ( @tmp > 0 ) {
-      for ( $ii=0; $ii<$size-1; $ii++ ) { $nshists=$nshists.$sign.$tmp[$ii].","; }
-      $nshists=$nshists.$sign.$tmp[$size-1];
-    }
+  @tmp = split(' ',$sfxlist);
+  $size=@tmp;
+  $nshists="$sign"."$size".",";
+  if ( @tmp > 0 ) {
+    for ( $ii=0; $ii<$size-1; $ii++ ) { $nshists=$nshists.$sign.$tmp[$ii].","; }
+    $nshists=$nshists.$sign.$tmp[$size-1];
   }
   print "$nshists\n";
 }

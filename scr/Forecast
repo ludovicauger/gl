@@ -26,10 +26,6 @@ if [ $IO_SERVER = yes -a $NPROC_IO -eq 0 ] ; then
 fi
 
 # Print out some warning messages
-if [ $SURFACE == "surfex" -a $SURFEXOUTPUT == "none" ] ; then
-  echo "WARNING: SURFEX output is not requested!"
-  echo "         SURFEX output is not written!" 
-fi
 if [ $OUTINT -gt 0 ] ; then
   echo "WARNING: OUTINT > 0! Regular interval requested"
   echo "         WRITELISTS will NOT be used!"
@@ -94,7 +90,7 @@ if [ "$IO_SERVER" == "no" ]; then
   fi
 fi
 
-if [ "$SURFACE" == surfex -a "$SURFEXOUTPUT" != none ] ; then
+if [ "$SURFACE" == surfex ] ; then
   if [ "$IO_SERVER" == "no" -o "$SURFEX_OUTPUT_FORMAT" = lfi ]; then
     SFXLIST=$( perl -S Output_freq.pl SFXLIST )
     for FF in $SFXLIST; do

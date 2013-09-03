@@ -22,7 +22,7 @@ if [ $SIMULATION_TYPE == "climate" ] ; then
    ln -sf $ARCHIVE/ICMSH${CNMEXP}+$FFFF $ARCHIVE/next_first_guess
 fi
 
-if [ $SURFACE = "surfex" -a $SURFEXOUTPUT != "none" ] ; then
+if [ $SURFACE = "surfex" ] ; then
   SFXLIST=$( perl -S Output_freq.pl SFXLIST )
   for MLL in $SFXLIST; do
     FFFF=`perl -e "printf('%4.4i', '$MLL')"`

@@ -217,11 +217,6 @@ SFXOUTINT="-1"                          # Regular output interval if > 0. Not us
 
 [ "$ANAATMO" = 4DVAR ] && OUTINT="3"
 
-SURFEXOUTPUT=large                      # Surfex output type (large|small|none).
-                                        # large = basic surfex file
-                                        # small = surface covers excluded 
-                                        # none  = no surfex output written.
-
 SURFEX_OUTPUT_FORMAT=fa                 # Output format for surfex (fa|lfi)
 INT_SINI_FILE=$WRK/SURFXINI.$SURFEX_OUTPUT_FORMAT       # Surfex initial file name and location
 ARCHIVE_ECMWF=yes                       # Archive to $ECFSLOC at ECMWF (yes|no)
@@ -289,7 +284,7 @@ MAIL_ON_ABORT=                          # you@work,you@home
 # Exporting variables for the system
 export ARCHIVE_ROOT EXTRARCH BINDIR LL WRK CLIMDIR MODEL
 export BDLIB BDDIR BDINT BDSTRATEGY NBDMAX
-export HOST_MODEL TFLAG OUTINT SURFEXOUTPUT POSTP PPTYPE MAKEGRIB SFXOUTINT FPOUTINT VVOUTINT GRIB_TIME_UNIT
+export HOST_MODEL TFLAG OUTINT POSTP PPTYPE MAKEGRIB SFXOUTINT FPOUTINT VVOUTINT GRIB_TIME_UNIT
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO CROUGH
 export VERITIMES OBSEXTR FLDEXTR VFLDEXP VOBSDIR SURFEX_OUTPUT_FORMAT SURFEX_INPUT_FORMAT
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
@@ -321,7 +316,7 @@ export TESTBED_LIST="AROME AROME_1D AROME_3DVAR AROME_MUSC \
                      AROME_CLIMSIM \
                      AROME_EPS \
                      AROME_3DVAR_FA AROME_3DVAR_FA_IO_SERVER"
- 
+
 # Under investigation
 #                    AROME_EPS_COMP \
 #                    AROME_EKF \

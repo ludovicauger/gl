@@ -160,13 +160,6 @@
  },
 );
 
-%sfx_output_small=(
- NAM_WRITE_SURF_ATM=>{
-   LNOWRITE_COVERS   => '.TRUE.,',
-   LNOWRITE_CANOPY   => '.TRUE.,',
- }
-);
-
 %forecast=(
  NAM_IO_OFFLINE=>{
   'CSURF_FILETYPE'      => '"LFI    ",',

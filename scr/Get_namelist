@@ -48,7 +48,6 @@ if [ $NAMELIST == ALL ] ; then
  DYNAMICS=${DYNAMICS-nh}                       # h|nh
  SURFACE=${SURFACE-surfex}                     # surfex|old_surface
  PHYSICS=${PHYSICS-arome}                      # arome|alaro|aladin
- SURFEXOUTPUT=${SURFEXOUTPUT-large}            # large|small|none
  CISBA=${CISBA-3-L}                            # 2-L|3-L
  LNOEXTZ=${LNOEXTZ-.FALSE.}                    # .TRUE.|.FALSE.
  DOMAIN=${DOMAIN-TEST}                         # Any domain
@@ -99,10 +98,8 @@ if [ $PHYSICS == aladin -a $DYNAMICS == h ] ; then
  EXTRA_FORECAST_OPTIONS=vfe
 fi
 
+# Surfex
 EXTRA_SFX_OPTIONS=""
-if [ $SURFEXOUTPUT == small ] ; then
- EXTRA_SFX_OPTIONS=sfx_output_small
-fi
 
 if [ $SURFEX_PREP == "yes" ]; then
  PREP_SFX=offline_prep
