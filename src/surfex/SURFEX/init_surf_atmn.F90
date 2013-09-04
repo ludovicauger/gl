@@ -104,6 +104,7 @@ USE MODI_READ_SURF_ATM_CONF_n
 USE MODI_READ_SURF_ATM_DATE
 USE MODI_READ_NAM_PREP_SURF_n
 USE MODI_READ_SURF
+USE MODI_SUNPOS
 USE MODI_GET_SIZE_FULL_n
 USE MODI_READ_COVER_n
 USE MODI_READ_SSO_n
@@ -185,11 +186,16 @@ INTEGER           :: IRESP    ! error return code
 INTEGER           :: ILUOUT   ! unit of output listing file
 INTEGER           :: ICH      ! unit of input chemical file
 !
+LOGICAL           :: LZENITH  ! is the PZENITH field initialized ?
+!
 REAL, DIMENSION(:,:), ALLOCATABLE                       :: ZFRAC_TILE     ! fraction of each surface type
 REAL, DIMENSION(SIZE(PZENITH),SIZE(PSW_BANDS),NTILESFC) :: ZDIR_ALB_TILE  ! direct albedo
 REAL, DIMENSION(SIZE(PZENITH),SIZE(PSW_BANDS),NTILESFC) :: ZSCA_ALB_TILE  ! diffuse albedo
 REAL, DIMENSION(SIZE(PZENITH),NTILESFC)                 :: ZEMIS_TILE     ! emissivity
 REAL, DIMENSION(SIZE(PZENITH),NTILESFC)                 :: ZTSRAD_TILE    ! radiative temperature
+REAL, DIMENSION(SIZE(PZENITH))                          :: ZZENITH        ! zenith angle
+REAL, DIMENSION(SIZE(PZENITH))                          :: ZAZIM          ! azimuth angle
+REAL, DIMENSION(SIZE(PZENITH))                          :: ZTSUN          ! solar time since midnight
 !
 REAL, DIMENSION(:),     ALLOCATABLE :: ZP_ZENITH   ! zenithal angle
 REAL, DIMENSION(:),     ALLOCATABLE :: ZP_AZIM     ! azimuthal angle
@@ -326,6 +332,12 @@ ALLOCATE(XMESH_SIZE (NSIZE_FULL))
 ALLOCATE(XZ0EFFJPDIR(NSIZE_FULL))
 CALL READ_GRID(HPROGRAM,CGRID,XGRID_PAR,XLAT,XLON,XMESH_SIZE,IRESP,XZ0EFFJPDIR)
 NGRID_PAR=SIZE(XGRID_PAR)
+!
+!        2.3. Initialize zenith and azimuth angles if not done yet
+!
+LZENITH = ALL(PZENITH /= XUNDEF)
+IF (.NOT. LZENITH) &
+  CALL SUNPOS(KYEAR, KMONTH, KDAY, PTIME, XLON, XLAT, ZTSUN, ZZENITH, ZAZIM)
 !
 !*       2.4     Allocation of chemical species name, chemical index of HSV array 
 !
@@ -600,10 +612,20 @@ IF (SIZE(PCO2)>0) &
      ZP_CO2   (JJ)     = PCO2        (KMASK(JJ))  
 IF (SIZE(PRHOA)>0) &
      ZP_RHOA  (JJ)     = PRHOA       (KMASK(JJ))  
-IF (SIZE(PZENITH)>0) &
-     ZP_ZENITH(JJ)     = PZENITH     (KMASK(JJ))  
-IF (SIZE(PAZIM  )>0) &
-     ZP_AZIM  (JJ)     = PAZIM       (KMASK(JJ))  
+IF (SIZE(PZENITH)>0) THEN
+    IF (LZENITH) THEN
+       ZP_ZENITH(JJ)     = PZENITH     (KMASK(JJ)) 
+    ELSE
+       ZP_ZENITH(JJ)     = ZZENITH     (KMASK(JJ)) 
+    ENDIF
+ENDIF
+IF (SIZE(PAZIM  )>0) THEN
+    IF (LZENITH) THEN
+       ZP_AZIM  (JJ)     = PAZIM       (KMASK(JJ)) 
+    ELSE
+       ZP_AZIM  (JJ)     = ZAZIM       (KMASK(JJ)) 
+    ENDIF
+ENDIF
 ENDDO
 IF (LHOOK) CALL DR_HOOK('PACK_SURF_INIT_ARG',1,ZHOOK_HANDLE)
 !

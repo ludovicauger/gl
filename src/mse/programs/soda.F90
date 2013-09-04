@@ -230,6 +230,11 @@ ALLOCATE(XSCA_ALB(INI,KSW))
 ALLOCATE(XEMIS(INI))
 ALLOCATE(XTSRAD(INI))
 
+! Indicate that zenith and azimuth angles are not initialized
+
+XZENITH = XUNDEF
+XAZIM   = XUNDEF
+
 WRITE(*,*) "INITIALIZING SURFEX..."
 ! Initialize the SURFEX interface
 CALL INIT_SURF_ATM_n(CSURF_FILETYPE,YINIT, LLAND_USE,             &
