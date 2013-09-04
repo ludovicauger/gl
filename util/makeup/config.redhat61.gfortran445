@@ -30,7 +30,7 @@ LD=$(FC)
 LDFLAGS=-Wl,-M -Wl,-export-dynamic
 
 # Assumes MPICH2
-MPIDIR_INCL=$(ROOT)/../util/auxlibs/dummies_003/mpidummy/
+MPIDIR_INCL=$(ROOT)/../util/auxlibs/dummies_006/mpidummy/
 
 # NETCDF
 NETCDFINC=/usr/include
