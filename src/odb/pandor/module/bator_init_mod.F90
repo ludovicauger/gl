@@ -1015,7 +1015,7 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         kilsup =  10
       CASE ('ascat') ! Scatts together because same writtings
         knbw   =  9
-        kilw   = 16
+        kilw   = 17
         kilsup =  5
       CASE ('ersuwi')
         knbw   = 11
