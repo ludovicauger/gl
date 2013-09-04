@@ -92,8 +92,8 @@ PATH=$PATH:$GMKROOT/util
 export HM_COMDAT
 HM_COMDAT=$HM_DATA/..
 
-export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_000381/bufrtables/        # directory with BUFR tables
-export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_000381/bufrtables/        # directory with BUFR tables
+export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/        # directory with BUFR tables
+export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/        # directory with BUFR tables
 export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_000370/gribtables/
 export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_000370/gribtemplates/
 

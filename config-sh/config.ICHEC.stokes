@@ -140,8 +140,8 @@ if [ "$MAKEUP" = "yes" ]; then
   # These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
   # built on top of PRECOMPILED's compiled binaries.
   export GRIB_API=/ichec/packages/grib-api/1.9.9-intel-no-jpeg2000/                    # directory for grib_api libraries
-  export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_000381/bufrtables/                      # directory with BUFR tables
-  export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_000381/bufrtables/                      # directory with BUFR
+  export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/                      # directory with BUFR tables
+  export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/                      # directory with BUFR
   export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_000350/gribtemplates/  # Grib tables
   export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_000350/gribtables/         # Grib definitions
   export HDF_LIB="libhdf.a"                                                            # HDF library
