@@ -30,10 +30,10 @@ export HARMONIE_CONFIG=linuxgfortran
 export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_383MF/bufrtables/	# directory with BUFR tables
 
 # GRIB_API
-export GRIB_TEMPLATES_PATH=$HM_LIB/util/grib_api/grib_api-1.9.9/samples
-export GRIB_SAMPLES_PATH=$HM_LIB/util/grib_api/grib_api-1.9.9/samples
-export GRIB_DEFINITION_PATH=$HM_LIB/util/grib_api/grib_api-1.9.9/definitions
-
+export GRIB_TEMPLATES_PATH=$HM_LIB/util/grib_api/samples
+export GRIB_SAMPLES_PATH=$HM_LIB/util/grib_api/samples
+export GRIB_DEFINITION_PATH=$HM_LIB/util/grib_api/definitions
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${HM_LIB}/util/grib_api/fortran/.libs:${HM_LIB}/util/grib_api/src/.libs
 # No mpi => L_GATHERV_WRGP=F
 export LMPOFF=.TRUE.
 export L_GATHERV_WRGP=.FALSE.

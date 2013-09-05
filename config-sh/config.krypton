@@ -34,12 +34,13 @@ if [ "$MAKEUP" == "yes" ] ; then
    export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_000370/gribtemplates
    export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_000370/gribtables/
    # GRIB_API
-   export GRIB_API=$HM_LIB/util/grib_api/grib_api-1.9.9
+   export GRIB_API=$HM_LIB/util/grib_api
    export GRIB_TEMPLATES_PATH=$GRIB_API/samples
    export GRIB_SAMPLES_PATH=$GRIB_API/samples
    export GRIB_DEFINITION_PATH=$GRIB_API/definitions
    export GRIB_API_INCLUDE="-I${GRIB_API}/fortran -I${GRIB_API}/src"
    export GRIB_API_LIB="-L${GRIB_API}/fortran -lgrib_api_f90 -L${GRIB_API}/src -lgrib_api"
+   export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${GRIB_API}/fortran/.libs:${GRIB_API}/src/.libs
 else
    # BUFR
    export AUXLIBS=/home/harmonie/auxlibs/auxlibs_installer.1.5/INTEL/lib
