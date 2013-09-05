@@ -236,6 +236,8 @@ PPTYPE=""                               # Offline postprocessing type, space sep
                                         # md = model level diagnostics
                                         # zz = height levels
                                         # sat = satellite radiances (AROME)
+                                        # rcr = a subset of the atmospheric data for monitoring of RCR
+                                        #       only active if MAKEGRIB=yes
 
 # **** GRIB ****
 MAKEGRIB=no                             # Conversion to GRIB (yes|no)
@@ -247,7 +249,7 @@ OBSEXTR=bufr                            # Extract observations from BUFR (bufr|v
                                         # bufr = create vobs file from BUFR files
                                         # vobs = copy pre-extracted vobs file from VOBSDIR
 VOBSDIR=$EXTRARCH                       # Local directory of pre-extracted vobs files
-FLDEXTR=yes                             # Extract model data for verification from model files (yes|no)
+FLDEXTR=no                              # Extract model data for verification from model files (yes|no)
 VFLDEXP=$EXP
 VERITIMES=$WRITUPTIMES                  # Verification times
 VVOUTINT="-1"                           # Regular output interval for verification if > 0. Not used if <= 0.

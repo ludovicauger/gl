@@ -95,6 +95,58 @@ cat > namelist_makegrib${MG} << EOF
 /
 EOF
 
+function rcr_gl {
+
+ #
+ # Write to output files
+ # 1 Standard history file conversion
+ # 2 RCR subset file, with the suffix _rcr
+ # 
+ # $1 = Input  file
+ # $2 = Output file
+ #
+
+ if [[ $PPTYPE =~ rcr ]] ; then
+
+cat > namelist_rcr << EOF
+&naminterp
+ output_format='MEMORY'
+/
+EOF
+
+sed -e "/\///" namelist_makegrib${MG} >> namelist_rcr
+cat >> namelist_rcr << EOF
+ input_format='MEMORY'
+ output_format='GRIB'
+ outfile='$2'
+/
+&naminterp
+ input_format='MEMORY'
+ output_format='GRIB'
+ outfile='${2}_rcr'
+ pppkey%ppp = 001,011,033,034,052,071,
+ pppkey%lll = 000,002,010,010,002,000,
+ pppkey%ttt = 103,105,105,105,105,105,
+ lwrite_pponly =T,
+/
+EOF
+
+  $MPPGL $BINDIR/gl -p $1 -n namelist_rcr || exit
+
+else
+
+  #
+  # Standard conversion if rcr not requested. 
+  # Faster and less memory demanding
+  #
+
+  $MPPGL $BINDIR/gl -p $1 -o $2 -n namelist_makgrib${MG} || exit
+
+fi
+
+}
+
+
 # Namelist for post-processed files
 cat > namelist_makegrib${MG}_pf << EOF
 &naminterp
@@ -148,7 +200,7 @@ if [ $GTYPE = "ana" ] ; then
           echo $( date +"%Y-%m-%d %T" ) >> $HM_DATA/severe_warnings.txt
           echo "Not enough observations for assimilation. No grib files created!" >>  $HM_DATA/severe_warnings.txt
         else
-          $MPPGL $BINDIR/gl -p $ARCHIVE/ICMSHANAL+0000 -o $ARCHIVE/sa${DTG}+${FG}grib -s -n namelist_makegrib${MG} || exit
+          rcr_gl $ARCHIVE/ICMSHANAL+0000 $ARCHIVE/sa${DTG}+${FG}grib || exit
           if [ "$ANASURF" != "CANARI" ]; then
             $MPPGL $BINDIR/gl -p $ARCHIVE/PREP.$suffix -o $ARCHIVE/sa${DTG}+${FG}grib_sfx -s -n namelist_makegrib${MG}_sfx || exit
           fi
@@ -165,7 +217,7 @@ if [ $GTYPE = "ana" ] ; then
             $MPPGL $BINDIR/gl -p $ARCHIVE/an_begwin -o $ARCHIVE/ba${DTG}+${FG}grib -s -n foo || exit
           else 
             $MPPGL $BINDIR/gl -p $ARCHIVE/MXMIN1999+0000 -o $ARCHIVE/an${DTG}+${FG}grib -s -n namelist_makegrib${MG} || exit
-            $MPPGL $BINDIR/gl -p $ARCHIVE/ANAB1999+0000  -o $ARCHIVE/ba${DTG}+${FG}grib -s -n namelist_makegrib${MG} || exit
+            rcr_gl $ARCHIVE/ANAB1999+0000 $ARCHIVE/ba${DTG}+${FG}grib || exit 
           fi
         elif [ $ANAATMO = "blending" ]; then
           $MPPGL $BINDIR/gl -p $ARCHIVE/blended_first_guess -o $ARCHIVE/ba${DTG}+${FG}grib -s -n namelist_makegrib${MG} || exit
@@ -178,7 +230,7 @@ if [ $GTYPE = "ana" ] ; then
 elif [ $GTYPE = "his" ] ; then
   A=ICMSH${CNMEXP}+$FFFF           # Atmospheric file
   G=fc${DTG}+${FG}grib             # Atmospheric GRIB file
-  $MPPGL $BINDIR/gl -p $ARCHIVE/$A -o $ARCHIVE/$G -s -n namelist_makegrib${MG} || exit
+  rcr_gl $ARCHIVE/$A $ARCHIVE/${G} || exit 
 
 # Inline-fullpos file
 elif [ $GTYPE = "fp" ] ; then
