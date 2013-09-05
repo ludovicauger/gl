@@ -224,10 +224,9 @@ AC_DEFUN([AC_GRIB_LINUX_PTHREADS],
   ],
   [AS_VAR_SET(GRIB_LINUX_PTHREADS, 1)
    AS_VAR_SET(GRIB_PTHREADS, 1)],
-  [AS_VAR_SET(GRIB_LINUX_PTHREADS, 0)
-   AS_VAR_SET(GRIB_PTHREADS, 0)],
+  [AS_VAR_SET(GRIB_LINUX_PTHREADS, 0)],
   [])
-  if test $GRIB_PTHREADS = 0
+  if test $GRIB_LINUX_PTHREADS = 0
   then
     AC_MSG_RESULT(no)
 	LIBS=$OLDLIBS
@@ -365,7 +364,7 @@ cat <<EOF >conftest.f90
     end module conftest
 EOF
 
-ac_try='$FC -c conftest.f90 >&AS_MESSAGE_LOG_FD'
+ac_try='$FC $FCFLAGS -c conftest.f90 >&AS_MESSAGE_LOG_FD'
 if AC_TRY_EVAL(ac_try) && test -f CONFTEST.mod ; then
    ac_cv_prog_f90_uppercase_mod=yes
    rm -f CONFTEST.mod
@@ -426,7 +425,7 @@ AC_COMPILE_IFELSE([
   ],[],[])
 cd ..
 ax_cv_f90_modflag="not found"
-for ax_flag in "-I " "-M" "-p"; do
+for ax_flag in "-I" "-M" "-p"; do
   if test "$ax_cv_f90_modflag" = "not found" ; then
     ax_save_FCFLAGS="$FCFLAGS"
     FCFLAGS="$ax_save_FCFLAGS ${ax_flag}tmpdir_$i"
@@ -446,3 +445,36 @@ rm -fr tmpdir_$i
 #fi
 AC_LANG_POP(Fortran)
 ])])
+
+dnl AC_PROG_FC_DEBUG_IN_MODULE
+dnl Daniel Varela 2011-03-25
+dnl ---------------
+AC_DEFUN([AC_PROG_FC_DEBUG_IN_MODULE],
+[
+AC_LANG_PUSH(Fortran)
+AC_MSG_CHECKING([if Fortran 90 can resolve debug symbols in modules])
+cat <<EOF >conftest-module.f90
+    module conftest
+    end module conftest
+EOF
+cat <<EOF >conftest.f90
+	program f90usemodule
+	use CONFTEST
+	end program f90usemodule
+EOF
+
+ac_compile_module='$FC -g -c conftest-module.f90 >&AS_MESSAGE_LOG_FD'
+ac_link_program='$FC -g -o conftest -I. conftest.f90 >&AS_MESSAGE_LOG_FD'
+
+if AC_TRY_EVAL(ac_compile_module) && AC_TRY_EVAL(ac_link_program) && test -f conftest ; then
+   ac_cv_prog_f90_debug_in_module=yes
+   rm -f conftest
+else
+   ac_cv_prog_f90_debug_in_module=no
+fi
+AC_MSG_RESULT($ac_cv_prog_f90_debug_in_module)
+#rm -f conftest*
+AC_LANG_POP(Fortran)
+])
+
+

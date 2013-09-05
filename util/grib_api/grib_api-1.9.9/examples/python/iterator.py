@@ -24,7 +24,7 @@ def example():
 
             [lat,lon,value] = result
 
-            sys.stdout.write("- %d - lat=%.6f lon=%.6f value=" % (i,lat,lon))
+            sys.stdout.write("- %d - lat=%.6e lon=%.6e value=" % (i,lat,lon))
 
             if value == missingValue:
                 print "missing"

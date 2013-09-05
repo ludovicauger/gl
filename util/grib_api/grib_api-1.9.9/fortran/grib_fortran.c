@@ -1,11 +1,12 @@
-/**
-* Copyright 2005-2007 ECMWF
-*
-* Licensed under the GNU Lesser General Public License which
-* incorporates the terms and conditions of version 3 of the GNU
-* General Public License.
-* See LICENSE and gpl-3.0.txt for details.
-*/
+/*
+ * Copyright 2005-2013 ECMWF.
+ *
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+ */
 
 #include "grib_api_internal.h"
 #include "grib_fortran_prototypes.h"
@@ -1133,7 +1134,7 @@ int grib_f_keys_iterator_get_name_(int* iterid,char* name,int len) {
 
   fort_char_clean(name,len);
 
-  sprintf(buf,grib_keys_iterator_get_name(kiter));
+  sprintf(buf, "%s", grib_keys_iterator_get_name(kiter));
   lsize=strlen(buf);
   if (len < lsize) return GRIB_ARRAY_TOO_SMALL;
 
@@ -1983,6 +1984,21 @@ int grib_f_is_missing__(int* gid, char* key,int* isMissing,int len){
 }
 int grib_f_is_missing(int* gid, char* key,int* isMissing,int len){
 	return grib_f_is_missing_(gid,key,isMissing,len);
+}
+
+int grib_f_is_defined_(int* gid, char* key,int* isDefined,int len){
+	grib_handle *h = get_handle(*gid);
+	char buf[1024];
+	if(!h)  return GRIB_INVALID_GRIB;
+
+	*isDefined=grib_is_defined(h, cast_char(buf,key,len));
+	return GRIB_SUCCESS;
+}
+int grib_f_is_defined__(int* gid, char* key,int* isDefined,int len){
+	return grib_f_is_defined_(gid,key,isDefined,len);
+}
+int grib_f_is_defined(int* gid, char* key,int* isDefined,int len){
+	return grib_f_is_defined_(gid,key,isDefined,len);
 }
 
 int grib_f_set_real4_(int* gid, char* key, float* val, int len){

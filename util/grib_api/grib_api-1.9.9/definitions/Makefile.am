@@ -8,9 +8,7 @@ dist_definitions_DATA = \
 	./mars_param.table\
 	./param_id.table\
 	./parameters_version.def\
-	./publish_new_parameters.sh\
-	./stepUnits.table\
-	./x.grib
+	./stepUnits.table
 
 definitionsbudgdir = @GRIB_DEFINITION_PATH@/budg
 dist_definitionsbudg_DATA = \
@@ -49,6 +47,7 @@ dist_definitionsgrib1_DATA = \
 	grib1/2.98.130.table\
 	grib1/2.98.131.table\
 	grib1/2.98.132.table\
+	grib1/2.98.133.table\
 	grib1/2.98.140.table\
 	grib1/2.98.150.table\
 	grib1/2.98.151.table\
@@ -151,6 +150,7 @@ dist_definitionsgrib1_DATA = \
 	grib1/local.7.def\
 	grib1/local.78.def\
 	grib1/local.80.def\
+	grib1/local.96.def\
 	grib1/local.98.1.def\
 	grib1/local.98.10.def\
 	grib1/local.98.11.def\
@@ -183,7 +183,12 @@ dist_definitionsgrib1_DATA = \
 	grib1/local.98.32.def\
 	grib1/local.98.33.def\
 	grib1/local.98.35.def\
+	grib1/local.98.36.def\
+	grib1/local.98.37.def\
+	grib1/local.98.38.def\
+	grib1/local.98.39.def\
 	grib1/local.98.4.def\
+	grib1/local.98.40.def\
 	grib1/local.98.5.def\
 	grib1/local.98.50.def\
 	grib1/local.98.6.def\
@@ -191,7 +196,10 @@ dist_definitionsgrib1_DATA = \
 	grib1/local.98.8.def\
 	grib1/local.98.9.def\
 	grib1/local.98.def\
+	grib1/localDefinitionNumber.96.table\
 	grib1/localDefinitionNumber.98.table\
+	grib1/local_no_mars.98.1.def\
+	grib1/local_no_mars.98.24.def\
 	grib1/ls.def\
 	grib1/mars_labeling.23.def\
 	grib1/mars_labeling.4.def\
@@ -244,6 +252,22 @@ dist_definitionsgrib1_localConcepts_edzw_DATA = \
 	grib1/localConcepts/edzw/shortName.def\
 	grib1/localConcepts/edzw/units.def
 
+definitionsgrib1_localConcepts_eswidir = @GRIB_DEFINITION_PATH@/grib1/localConcepts/eswi
+dist_definitionsgrib1_localConcepts_eswi_DATA = \
+	grib1/localConcepts/eswi/cfName.def\
+	grib1/localConcepts/eswi/name.def\
+	grib1/localConcepts/eswi/paramId.def\
+	grib1/localConcepts/eswi/shortName.def\
+	grib1/localConcepts/eswi/typeOfLevel.def\
+	grib1/localConcepts/eswi/units.def
+
+definitionsgrib1_localConcepts_kwbcdir = @GRIB_DEFINITION_PATH@/grib1/localConcepts/kwbc
+dist_definitionsgrib1_localConcepts_kwbc_DATA = \
+	grib1/localConcepts/kwbc/name.def\
+	grib1/localConcepts/kwbc/paramId.def\
+	grib1/localConcepts/kwbc/shortName.def\
+	grib1/localConcepts/kwbc/units.def
+
 definitionsgrib1_localConcepts_lfpwdir = @GRIB_DEFINITION_PATH@/grib1/localConcepts/lfpw
 dist_definitionsgrib1_localConcepts_lfpw_DATA = \
 	grib1/localConcepts/lfpw/name.def\
@@ -269,15 +293,22 @@ dist_definitionsgrib2_DATA = \
 	grib2/grib2LocalSectionNumber.98.table\
 	grib2/local.98.0.def\
 	grib2/local.98.1.def\
+	grib2/local.98.11.def\
+	grib2/local.98.14.def\
 	grib2/local.98.15.def\
 	grib2/local.98.16.def\
 	grib2/local.98.18.def\
 	grib2/local.98.20.def\
-	grib2/local.98.23.def\
+	grib2/local.98.21.def\
+	grib2/local.98.24.def\
 	grib2/local.98.25.def\
 	grib2/local.98.26.def\
+	grib2/local.98.28.def\
 	grib2/local.98.30.def\
 	grib2/local.98.300.def\
+	grib2/local.98.36.def\
+	grib2/local.98.38.def\
+	grib2/local.98.39.def\
 	grib2/local.98.500.def\
 	grib2/local.98.7.def\
 	grib2/local.98.9.def\
@@ -315,6 +346,7 @@ dist_definitionsgrib2_DATA = \
 	grib2/template.3.101.def\
 	grib2/template.3.110.def\
 	grib2/template.3.1100.def\
+	grib2/template.3.12.def\
 	grib2/template.3.120.def\
 	grib2/template.3.1200.def\
 	grib2/template.3.130.def\
@@ -324,10 +356,12 @@ dist_definitionsgrib2_DATA = \
 	grib2/template.3.3.def\
 	grib2/template.3.30.def\
 	grib2/template.3.31.def\
+	grib2/template.3.4.def\
 	grib2/template.3.40.def\
 	grib2/template.3.41.def\
 	grib2/template.3.42.def\
 	grib2/template.3.43.def\
+	grib2/template.3.5.def\
 	grib2/template.3.50.def\
 	grib2/template.3.51.def\
 	grib2/template.3.52.def\
@@ -336,6 +370,7 @@ dist_definitionsgrib2_DATA = \
 	grib2/template.3.gaussian.def\
 	grib2/template.3.grid.def\
 	grib2/template.3.latlon.def\
+	grib2/template.3.latlon_vares.def\
 	grib2/template.3.resolution_flags.def\
 	grib2/template.3.rotation.def\
 	grib2/template.3.scanning_mode.def\
@@ -363,8 +398,12 @@ dist_definitionsgrib2_DATA = \
 	grib2/template.4.30.def\
 	grib2/template.4.31.def\
 	grib2/template.4.311.def\
+	grib2/template.4.32.def\
 	grib2/template.4.4.def\
 	grib2/template.4.40.def\
+	grib2/template.4.40033.def\
+	grib2/template.4.40034.def\
+	grib2/template.4.40052.def\
 	grib2/template.4.41.def\
 	grib2/template.4.42.def\
 	grib2/template.4.43.def\
@@ -389,6 +428,7 @@ dist_definitionsgrib2_DATA = \
 	grib2/template.4.parameter_aerosol.def\
 	grib2/template.4.parameter_aerosol_optical.def\
 	grib2/template.4.parameter_chemical.def\
+	grib2/template.4.parameter_partition.def\
 	grib2/template.4.percentile.def\
 	grib2/template.4.point_in_time.def\
 	grib2/template.4.probability.def\
@@ -423,6 +463,7 @@ dist_definitionsgrib2_DATA = \
 	grib2/template.7.40000.def\
 	grib2/template.7.40010.def\
 	grib2/template.7.41.def\
+	grib2/template.7.42.def\
 	grib2/template.7.50.def\
 	grib2/template.7.50000.def\
 	grib2/template.7.50001.def\
@@ -459,6 +500,7 @@ dist_definitionsgrib2_localConcepts_cnmc_DATA = \
 
 definitionsgrib2_localConcepts_ecmfdir = @GRIB_DEFINITION_PATH@/grib2/localConcepts/ecmf
 dist_definitionsgrib2_localConcepts_ecmf_DATA = \
+	grib2/localConcepts/ecmf/cfName.def\
 	grib2/localConcepts/ecmf/name.def\
 	grib2/localConcepts/ecmf/paramId.def\
 	grib2/localConcepts/ecmf/shortName.def\
@@ -711,6 +753,130 @@ dist_definitionsgrib2_tables_1_DATA = \
 	grib2/tables/1/6.0.table\
 	grib2/tables/1/stepType.table
 
+definitionsgrib2_tables_10dir = @GRIB_DEFINITION_PATH@/grib2/tables/10
+dist_definitionsgrib2_tables_10_DATA = \
+	grib2/tables/10/0.0.table\
+	grib2/tables/10/1.0.table\
+	grib2/tables/10/1.1.table\
+	grib2/tables/10/1.2.table\
+	grib2/tables/10/1.3.table\
+	grib2/tables/10/1.4.table\
+	grib2/tables/10/3.0.table\
+	grib2/tables/10/3.1.table\
+	grib2/tables/10/3.10.table\
+	grib2/tables/10/3.11.table\
+	grib2/tables/10/3.15.table\
+	grib2/tables/10/3.2.table\
+	grib2/tables/10/3.20.table\
+	grib2/tables/10/3.21.table\
+	grib2/tables/10/3.3.table\
+	grib2/tables/10/3.4.table\
+	grib2/tables/10/3.5.table\
+	grib2/tables/10/3.6.table\
+	grib2/tables/10/3.7.table\
+	grib2/tables/10/3.8.table\
+	grib2/tables/10/3.9.table\
+	grib2/tables/10/4.0.table\
+	grib2/tables/10/4.1.0.table\
+	grib2/tables/10/4.1.1.table\
+	grib2/tables/10/4.1.10.table\
+	grib2/tables/10/4.1.192.table\
+	grib2/tables/10/4.1.2.table\
+	grib2/tables/10/4.1.3.table\
+	grib2/tables/10/4.1.table\
+	grib2/tables/10/4.10.table\
+	grib2/tables/10/4.11.table\
+	grib2/tables/10/4.12.table\
+	grib2/tables/10/4.13.table\
+	grib2/tables/10/4.14.table\
+	grib2/tables/10/4.15.table\
+	grib2/tables/10/4.151.table\
+	grib2/tables/10/4.192.table\
+	grib2/tables/10/4.2.0.0.table\
+	grib2/tables/10/4.2.0.1.table\
+	grib2/tables/10/4.2.0.13.table\
+	grib2/tables/10/4.2.0.14.table\
+	grib2/tables/10/4.2.0.15.table\
+	grib2/tables/10/4.2.0.16.table\
+	grib2/tables/10/4.2.0.18.table\
+	grib2/tables/10/4.2.0.19.table\
+	grib2/tables/10/4.2.0.190.table\
+	grib2/tables/10/4.2.0.191.table\
+	grib2/tables/10/4.2.0.2.table\
+	grib2/tables/10/4.2.0.20.table\
+	grib2/tables/10/4.2.0.3.table\
+	grib2/tables/10/4.2.0.4.table\
+	grib2/tables/10/4.2.0.5.table\
+	grib2/tables/10/4.2.0.6.table\
+	grib2/tables/10/4.2.0.7.table\
+	grib2/tables/10/4.2.1.0.table\
+	grib2/tables/10/4.2.1.1.table\
+	grib2/tables/10/4.2.1.2.table\
+	grib2/tables/10/4.2.10.0.table\
+	grib2/tables/10/4.2.10.1.table\
+	grib2/tables/10/4.2.10.191.table\
+	grib2/tables/10/4.2.10.2.table\
+	grib2/tables/10/4.2.10.3.table\
+	grib2/tables/10/4.2.10.4.table\
+	grib2/tables/10/4.2.2.0.table\
+	grib2/tables/10/4.2.2.3.table\
+	grib2/tables/10/4.2.2.4.table\
+	grib2/tables/10/4.2.3.0.table\
+	grib2/tables/10/4.2.3.1.table\
+	grib2/tables/10/4.2.table\
+	grib2/tables/10/4.201.table\
+	grib2/tables/10/4.202.table\
+	grib2/tables/10/4.203.table\
+	grib2/tables/10/4.204.table\
+	grib2/tables/10/4.205.table\
+	grib2/tables/10/4.206.table\
+	grib2/tables/10/4.207.table\
+	grib2/tables/10/4.208.table\
+	grib2/tables/10/4.209.table\
+	grib2/tables/10/4.210.table\
+	grib2/tables/10/4.211.table\
+	grib2/tables/10/4.212.table\
+	grib2/tables/10/4.213.table\
+	grib2/tables/10/4.215.table\
+	grib2/tables/10/4.216.table\
+	grib2/tables/10/4.217.table\
+	grib2/tables/10/4.218.table\
+	grib2/tables/10/4.219.table\
+	grib2/tables/10/4.220.table\
+	grib2/tables/10/4.221.table\
+	grib2/tables/10/4.222.table\
+	grib2/tables/10/4.223.table\
+	grib2/tables/10/4.224.table\
+	grib2/tables/10/4.225.table\
+	grib2/tables/10/4.227.table\
+	grib2/tables/10/4.230.table\
+	grib2/tables/10/4.233.table\
+	grib2/tables/10/4.234.table\
+	grib2/tables/10/4.235.table\
+	grib2/tables/10/4.3.table\
+	grib2/tables/10/4.4.table\
+	grib2/tables/10/4.5.table\
+	grib2/tables/10/4.6.table\
+	grib2/tables/10/4.7.table\
+	grib2/tables/10/4.8.table\
+	grib2/tables/10/4.9.table\
+	grib2/tables/10/4.91.table\
+	grib2/tables/10/5.0.table\
+	grib2/tables/10/5.1.table\
+	grib2/tables/10/5.2.table\
+	grib2/tables/10/5.3.table\
+	grib2/tables/10/5.4.table\
+	grib2/tables/10/5.40.table\
+	grib2/tables/10/5.40000.table\
+	grib2/tables/10/5.5.table\
+	grib2/tables/10/5.50002.table\
+	grib2/tables/10/5.6.table\
+	grib2/tables/10/5.7.table\
+	grib2/tables/10/5.8.table\
+	grib2/tables/10/5.9.table\
+	grib2/tables/10/6.0.table\
+	grib2/tables/10/stepType.table
+
 definitionsgrib2_tables_2dir = @GRIB_DEFINITION_PATH@/grib2/tables/2
 dist_definitionsgrib2_tables_2_DATA = \
 	grib2/tables/2/0.0.table\
@@ -953,6 +1119,7 @@ dist_definitionsgrib2_tables_4_DATA = \
 	grib2/tables/4/4.1.0.table\
 	grib2/tables/4/4.1.1.table\
 	grib2/tables/4/4.1.10.table\
+	grib2/tables/4/4.1.192.table\
 	grib2/tables/4/4.1.2.table\
 	grib2/tables/4/4.1.3.table\
 	grib2/tables/4/4.1.table\
@@ -1061,6 +1228,7 @@ dist_definitionsgrib2_tables_5_DATA = \
 	grib2/tables/5/4.1.0.table\
 	grib2/tables/5/4.1.1.table\
 	grib2/tables/5/4.1.10.table\
+	grib2/tables/5/4.1.192.table\
 	grib2/tables/5/4.1.2.table\
 	grib2/tables/5/4.1.3.table\
 	grib2/tables/5/4.1.table\
@@ -1071,6 +1239,7 @@ dist_definitionsgrib2_tables_5_DATA = \
 	grib2/tables/5/4.14.table\
 	grib2/tables/5/4.15.table\
 	grib2/tables/5/4.151.table\
+	grib2/tables/5/4.192.table\
 	grib2/tables/5/4.2.0.0.table\
 	grib2/tables/5/4.2.0.1.table\
 	grib2/tables/5/4.2.0.13.table\
@@ -1174,6 +1343,7 @@ dist_definitionsgrib2_tables_6_DATA = \
 	grib2/tables/6/4.1.0.table\
 	grib2/tables/6/4.1.1.table\
 	grib2/tables/6/4.1.10.table\
+	grib2/tables/6/4.1.192.table\
 	grib2/tables/6/4.1.2.table\
 	grib2/tables/6/4.1.3.table\
 	grib2/tables/6/4.1.table\
@@ -1184,6 +1354,7 @@ dist_definitionsgrib2_tables_6_DATA = \
 	grib2/tables/6/4.14.table\
 	grib2/tables/6/4.15.table\
 	grib2/tables/6/4.151.table\
+	grib2/tables/6/4.192.table\
 	grib2/tables/6/4.2.0.0.table\
 	grib2/tables/6/4.2.0.1.table\
 	grib2/tables/6/4.2.0.13.table\
@@ -1289,6 +1460,7 @@ dist_definitionsgrib2_tables_7_DATA = \
 	grib2/tables/7/4.1.0.table\
 	grib2/tables/7/4.1.1.table\
 	grib2/tables/7/4.1.10.table\
+	grib2/tables/7/4.1.192.table\
 	grib2/tables/7/4.1.2.table\
 	grib2/tables/7/4.1.3.table\
 	grib2/tables/7/4.1.table\
@@ -1299,6 +1471,7 @@ dist_definitionsgrib2_tables_7_DATA = \
 	grib2/tables/7/4.14.table\
 	grib2/tables/7/4.15.table\
 	grib2/tables/7/4.151.table\
+	grib2/tables/7/4.192.table\
 	grib2/tables/7/4.2.0.0.table\
 	grib2/tables/7/4.2.0.1.table\
 	grib2/tables/7/4.2.0.13.table\
@@ -1352,6 +1525,7 @@ dist_definitionsgrib2_tables_7_DATA = \
 	grib2/tables/7/4.221.table\
 	grib2/tables/7/4.222.table\
 	grib2/tables/7/4.223.table\
+	grib2/tables/7/4.224.table\
 	grib2/tables/7/4.230.table\
 	grib2/tables/7/4.3.table\
 	grib2/tables/7/4.4.table\
@@ -1377,6 +1551,249 @@ dist_definitionsgrib2_tables_7_DATA = \
 	grib2/tables/7/6.0.table\
 	grib2/tables/7/stepType.table
 
+definitionsgrib2_tables_8dir = @GRIB_DEFINITION_PATH@/grib2/tables/8
+dist_definitionsgrib2_tables_8_DATA = \
+	grib2/tables/8/0.0.table\
+	grib2/tables/8/1.0.table\
+	grib2/tables/8/1.1.table\
+	grib2/tables/8/1.2.table\
+	grib2/tables/8/1.3.table\
+	grib2/tables/8/1.4.table\
+	grib2/tables/8/3.0.table\
+	grib2/tables/8/3.1.table\
+	grib2/tables/8/3.10.table\
+	grib2/tables/8/3.11.table\
+	grib2/tables/8/3.15.table\
+	grib2/tables/8/3.2.table\
+	grib2/tables/8/3.20.table\
+	grib2/tables/8/3.21.table\
+	grib2/tables/8/3.3.table\
+	grib2/tables/8/3.4.table\
+	grib2/tables/8/3.5.table\
+	grib2/tables/8/3.6.table\
+	grib2/tables/8/3.7.table\
+	grib2/tables/8/3.8.table\
+	grib2/tables/8/3.9.table\
+	grib2/tables/8/4.0.table\
+	grib2/tables/8/4.1.0.table\
+	grib2/tables/8/4.1.1.table\
+	grib2/tables/8/4.1.10.table\
+	grib2/tables/8/4.1.192.table\
+	grib2/tables/8/4.1.2.table\
+	grib2/tables/8/4.1.3.table\
+	grib2/tables/8/4.1.table\
+	grib2/tables/8/4.10.table\
+	grib2/tables/8/4.11.table\
+	grib2/tables/8/4.12.table\
+	grib2/tables/8/4.13.table\
+	grib2/tables/8/4.14.table\
+	grib2/tables/8/4.15.table\
+	grib2/tables/8/4.151.table\
+	grib2/tables/8/4.192.table\
+	grib2/tables/8/4.2.0.0.table\
+	grib2/tables/8/4.2.0.1.table\
+	grib2/tables/8/4.2.0.13.table\
+	grib2/tables/8/4.2.0.14.table\
+	grib2/tables/8/4.2.0.15.table\
+	grib2/tables/8/4.2.0.16.table\
+	grib2/tables/8/4.2.0.18.table\
+	grib2/tables/8/4.2.0.19.table\
+	grib2/tables/8/4.2.0.190.table\
+	grib2/tables/8/4.2.0.191.table\
+	grib2/tables/8/4.2.0.2.table\
+	grib2/tables/8/4.2.0.20.table\
+	grib2/tables/8/4.2.0.3.table\
+	grib2/tables/8/4.2.0.4.table\
+	grib2/tables/8/4.2.0.5.table\
+	grib2/tables/8/4.2.0.6.table\
+	grib2/tables/8/4.2.0.7.table\
+	grib2/tables/8/4.2.1.0.table\
+	grib2/tables/8/4.2.1.1.table\
+	grib2/tables/8/4.2.1.2.table\
+	grib2/tables/8/4.2.10.0.table\
+	grib2/tables/8/4.2.10.1.table\
+	grib2/tables/8/4.2.10.191.table\
+	grib2/tables/8/4.2.10.2.table\
+	grib2/tables/8/4.2.10.3.table\
+	grib2/tables/8/4.2.10.4.table\
+	grib2/tables/8/4.2.2.0.table\
+	grib2/tables/8/4.2.2.3.table\
+	grib2/tables/8/4.2.2.4.table\
+	grib2/tables/8/4.2.3.0.table\
+	grib2/tables/8/4.2.3.1.table\
+	grib2/tables/8/4.2.table\
+	grib2/tables/8/4.201.table\
+	grib2/tables/8/4.202.table\
+	grib2/tables/8/4.203.table\
+	grib2/tables/8/4.204.table\
+	grib2/tables/8/4.205.table\
+	grib2/tables/8/4.206.table\
+	grib2/tables/8/4.207.table\
+	grib2/tables/8/4.208.table\
+	grib2/tables/8/4.209.table\
+	grib2/tables/8/4.210.table\
+	grib2/tables/8/4.211.table\
+	grib2/tables/8/4.212.table\
+	grib2/tables/8/4.213.table\
+	grib2/tables/8/4.215.table\
+	grib2/tables/8/4.216.table\
+	grib2/tables/8/4.217.table\
+	grib2/tables/8/4.218.table\
+	grib2/tables/8/4.219.table\
+	grib2/tables/8/4.220.table\
+	grib2/tables/8/4.221.table\
+	grib2/tables/8/4.222.table\
+	grib2/tables/8/4.223.table\
+	grib2/tables/8/4.224.table\
+	grib2/tables/8/4.230.table\
+	grib2/tables/8/4.233.table\
+	grib2/tables/8/4.3.table\
+	grib2/tables/8/4.4.table\
+	grib2/tables/8/4.5.table\
+	grib2/tables/8/4.6.table\
+	grib2/tables/8/4.7.table\
+	grib2/tables/8/4.8.table\
+	grib2/tables/8/4.9.table\
+	grib2/tables/8/4.91.table\
+	grib2/tables/8/5.0.table\
+	grib2/tables/8/5.1.table\
+	grib2/tables/8/5.2.table\
+	grib2/tables/8/5.3.table\
+	grib2/tables/8/5.4.table\
+	grib2/tables/8/5.40.table\
+	grib2/tables/8/5.40000.table\
+	grib2/tables/8/5.5.table\
+	grib2/tables/8/5.50002.table\
+	grib2/tables/8/5.6.table\
+	grib2/tables/8/5.7.table\
+	grib2/tables/8/5.8.table\
+	grib2/tables/8/5.9.table\
+	grib2/tables/8/6.0.table\
+	grib2/tables/8/stepType.table
+
+definitionsgrib2_tables_9dir = @GRIB_DEFINITION_PATH@/grib2/tables/9
+dist_definitionsgrib2_tables_9_DATA = \
+	grib2/tables/9/0.0.table\
+	grib2/tables/9/1.0.table\
+	grib2/tables/9/1.1.table\
+	grib2/tables/9/1.2.table\
+	grib2/tables/9/1.3.table\
+	grib2/tables/9/1.4.table\
+	grib2/tables/9/3.0.table\
+	grib2/tables/9/3.1.table\
+	grib2/tables/9/3.10.table\
+	grib2/tables/9/3.11.table\
+	grib2/tables/9/3.15.table\
+	grib2/tables/9/3.2.table\
+	grib2/tables/9/3.20.table\
+	grib2/tables/9/3.21.table\
+	grib2/tables/9/3.3.table\
+	grib2/tables/9/3.4.table\
+	grib2/tables/9/3.5.table\
+	grib2/tables/9/3.6.table\
+	grib2/tables/9/3.7.table\
+	grib2/tables/9/3.8.table\
+	grib2/tables/9/3.9.table\
+	grib2/tables/9/4.0.table\
+	grib2/tables/9/4.1.0.table\
+	grib2/tables/9/4.1.1.table\
+	grib2/tables/9/4.1.10.table\
+	grib2/tables/9/4.1.192.table\
+	grib2/tables/9/4.1.2.table\
+	grib2/tables/9/4.1.3.table\
+	grib2/tables/9/4.1.table\
+	grib2/tables/9/4.10.table\
+	grib2/tables/9/4.11.table\
+	grib2/tables/9/4.12.table\
+	grib2/tables/9/4.13.table\
+	grib2/tables/9/4.14.table\
+	grib2/tables/9/4.15.table\
+	grib2/tables/9/4.151.table\
+	grib2/tables/9/4.192.table\
+	grib2/tables/9/4.2.0.0.table\
+	grib2/tables/9/4.2.0.1.table\
+	grib2/tables/9/4.2.0.13.table\
+	grib2/tables/9/4.2.0.14.table\
+	grib2/tables/9/4.2.0.15.table\
+	grib2/tables/9/4.2.0.16.table\
+	grib2/tables/9/4.2.0.18.table\
+	grib2/tables/9/4.2.0.19.table\
+	grib2/tables/9/4.2.0.190.table\
+	grib2/tables/9/4.2.0.191.table\
+	grib2/tables/9/4.2.0.2.table\
+	grib2/tables/9/4.2.0.20.table\
+	grib2/tables/9/4.2.0.3.table\
+	grib2/tables/9/4.2.0.4.table\
+	grib2/tables/9/4.2.0.5.table\
+	grib2/tables/9/4.2.0.6.table\
+	grib2/tables/9/4.2.0.7.table\
+	grib2/tables/9/4.2.1.0.table\
+	grib2/tables/9/4.2.1.1.table\
+	grib2/tables/9/4.2.1.2.table\
+	grib2/tables/9/4.2.10.0.table\
+	grib2/tables/9/4.2.10.1.table\
+	grib2/tables/9/4.2.10.191.table\
+	grib2/tables/9/4.2.10.2.table\
+	grib2/tables/9/4.2.10.3.table\
+	grib2/tables/9/4.2.10.4.table\
+	grib2/tables/9/4.2.2.0.table\
+	grib2/tables/9/4.2.2.3.table\
+	grib2/tables/9/4.2.2.4.table\
+	grib2/tables/9/4.2.3.0.table\
+	grib2/tables/9/4.2.3.1.table\
+	grib2/tables/9/4.2.table\
+	grib2/tables/9/4.201.table\
+	grib2/tables/9/4.202.table\
+	grib2/tables/9/4.203.table\
+	grib2/tables/9/4.204.table\
+	grib2/tables/9/4.205.table\
+	grib2/tables/9/4.206.table\
+	grib2/tables/9/4.207.table\
+	grib2/tables/9/4.208.table\
+	grib2/tables/9/4.209.table\
+	grib2/tables/9/4.210.table\
+	grib2/tables/9/4.211.table\
+	grib2/tables/9/4.212.table\
+	grib2/tables/9/4.213.table\
+	grib2/tables/9/4.215.table\
+	grib2/tables/9/4.216.table\
+	grib2/tables/9/4.217.table\
+	grib2/tables/9/4.218.table\
+	grib2/tables/9/4.219.table\
+	grib2/tables/9/4.220.table\
+	grib2/tables/9/4.221.table\
+	grib2/tables/9/4.222.table\
+	grib2/tables/9/4.223.table\
+	grib2/tables/9/4.224.table\
+	grib2/tables/9/4.227.table\
+	grib2/tables/9/4.230.table\
+	grib2/tables/9/4.233.table\
+	grib2/tables/9/4.234.table\
+	grib2/tables/9/4.235.table\
+	grib2/tables/9/4.3.table\
+	grib2/tables/9/4.4.table\
+	grib2/tables/9/4.5.table\
+	grib2/tables/9/4.6.table\
+	grib2/tables/9/4.7.table\
+	grib2/tables/9/4.8.table\
+	grib2/tables/9/4.9.table\
+	grib2/tables/9/4.91.table\
+	grib2/tables/9/5.0.table\
+	grib2/tables/9/5.1.table\
+	grib2/tables/9/5.2.table\
+	grib2/tables/9/5.3.table\
+	grib2/tables/9/5.4.table\
+	grib2/tables/9/5.40.table\
+	grib2/tables/9/5.40000.table\
+	grib2/tables/9/5.5.table\
+	grib2/tables/9/5.50002.table\
+	grib2/tables/9/5.6.table\
+	grib2/tables/9/5.7.table\
+	grib2/tables/9/5.8.table\
+	grib2/tables/9/5.9.table\
+	grib2/tables/9/6.0.table\
+	grib2/tables/9/stepType.table
+
 definitionsgrib2_tables_local_ecmfdir = @GRIB_DEFINITION_PATH@/grib2/tables/local/ecmf
 dist_definitionsgrib2_tables_local_ecmf_DATA = \
 	grib2/tables/local/ecmf/obstat.1.0.table\
@@ -1395,106 +1812,67 @@ definitionsgrib2_tables_local_ecmf_4dir = @GRIB_DEFINITION_PATH@/grib2/tables/lo
 dist_definitionsgrib2_tables_local_ecmf_4_DATA = \
 	grib2/tables/local/ecmf/4/1.2.table
 
+definitionsgtsdir = @GRIB_DEFINITION_PATH@/gts
+dist_definitionsgts_DATA = \
+	gts/boot.def
+
 definitionsmarsdir = @GRIB_DEFINITION_PATH@/mars
 dist_definitionsmars_DATA = \
 	mars/base.def\
 	mars/class.table\
 	mars/default_labeling.def\
+	mars/domain.96.table\
 	mars/domain.table\
-	mars/grib1.0.me.def\
 	mars/grib1.amap.an.def\
-	mars/grib1.amap.me.def\
-	mars/grib1.ammc.me.def\
-	mars/grib1.cher.me.def\
-	mars/grib1.cnrm.me.def\
-	mars/grib1.cwao.me.def\
-	mars/grib1.dacl.me.def\
 	mars/grib1.dacl.pb.def\
-	mars/grib1.dacw.me.def\
 	mars/grib1.dacw.pb.def\
-	mars/grib1.dahc.me.def\
 	mars/grib1.dcda.4i.def\
 	mars/grib1.dcda.me.def\
-	mars/grib1.dcwv.me.def\
-	mars/grib1.edzw.me.def\
+	mars/grib1.dcda.sim.def\
+	mars/grib1.edmm.an.def\
+	mars/grib1.edmm.cl.def\
+	mars/grib1.edmm.fc.def\
+	mars/grib1.edmm.fg.def\
+	mars/grib1.edmm.ia.def\
+	mars/grib1.edmm.ssd.def\
+	mars/grib1.edmo.an.def\
+	mars/grib1.edmo.cl.def\
+	mars/grib1.edmo.fc.def\
+	mars/grib1.edmo.ssd.def\
 	mars/grib1.efhc.cf.def\
 	mars/grib1.efhc.icp.def\
-	mars/grib1.efhc.me.def\
 	mars/grib1.efhc.pf.def\
 	mars/grib1.efho.cf.def\
-	mars/grib1.efho.me.def\
 	mars/grib1.efho.pf.def\
 	mars/grib1.efhs.cd.def\
 	mars/grib1.efhs.ed.def\
 	mars/grib1.efhs.em.def\
 	mars/grib1.efhs.es.def\
-	mars/grib1.efhs.me.def\
-	mars/grib1.efov.me.def\
+	mars/grib1.efhs.taem.def\
+	mars/grib1.efhs.taes.def\
 	mars/grib1.efov.pf.def\
-	mars/grib1.egrr.me.def\
 	mars/grib1.ehmm.em.def\
-	mars/grib1.ehmm.me.def\
-	mars/grib1.enda.0.def\
-	mars/grib1.enda.3g.def\
-	mars/grib1.enda.3v.def\
-	mars/grib1.enda.4g.def\
-	mars/grib1.enda.4i.def\
+	mars/grib1.elda.4i.def\
+	mars/grib1.elda.4v.def\
+	mars/grib1.elda.an.def\
+	mars/grib1.elda.ea.def\
+	mars/grib1.elda.ef.def\
+	mars/grib1.elda.em.def\
+	mars/grib1.elda.es.def\
+	mars/grib1.elda.fc.def\
+	mars/grib1.elda.me.def\
+	mars/grib1.elda.ses.def\
 	mars/grib1.enda.4v.def\
 	mars/grib1.enda.an.def\
-	mars/grib1.enda.as.def\
-	mars/grib1.enda.bf.def\
-	mars/grib1.enda.cd.def\
-	mars/grib1.enda.cf.def\
-	mars/grib1.enda.ci.def\
-	mars/grib1.enda.cl.def\
-	mars/grib1.enda.cm.def\
-	mars/grib1.enda.cr.def\
-	mars/grib1.enda.cs.def\
-	mars/grib1.enda.cv.def\
 	mars/grib1.enda.def\
 	mars/grib1.enda.ea.def\
-	mars/grib1.enda.ed.def\
 	mars/grib1.enda.ef.def\
-	mars/grib1.enda.efi.def\
-	mars/grib1.enda.efic.def\
 	mars/grib1.enda.em.def\
-	mars/grib1.enda.emtm.def\
-	mars/grib1.enda.ep.def\
 	mars/grib1.enda.es.def\
-	mars/grib1.enda.estdtm.def\
-	mars/grib1.enda.fa.def\
 	mars/grib1.enda.fc.def\
-	mars/grib1.enda.fcmax.def\
-	mars/grib1.enda.fcmean.def\
-	mars/grib1.enda.fcmin.def\
-	mars/grib1.enda.fcstdev.def\
-	mars/grib1.enda.ff.def\
-	mars/grib1.enda.fg.def\
-	mars/grib1.enda.fp.def\
-	mars/grib1.enda.fx.def\
-	mars/grib1.enda.go.def\
-	mars/grib1.enda.ia.def\
-	mars/grib1.enda.icp.def\
-	mars/grib1.enda.im.def\
-	mars/grib1.enda.me.def\
-	mars/grib1.enda.of.def\
-	mars/grib1.enda.oi.def\
-	mars/grib1.enda.or.def\
-	mars/grib1.enda.pa.def\
-	mars/grib1.enda.pb.def\
-	mars/grib1.enda.pd.def\
-	mars/grib1.enda.pf.def\
-	mars/grib1.enda.s3.def\
-	mars/grib1.enda.sf.def\
-	mars/grib1.enda.sg.def\
-	mars/grib1.enda.si.def\
-	mars/grib1.enda.sim.def\
-	mars/grib1.enda.sot.def\
+	mars/grib1.enda.ssd.def\
 	mars/grib1.enda.sv.def\
 	mars/grib1.enda.svar.def\
-	mars/grib1.enda.tu.def\
-	mars/grib1.enda.wem.def\
-	mars/grib1.enda.wes.def\
 	mars/grib1.enfh.cf.def\
 	mars/grib1.enfh.fcmax.def\
 	mars/grib1.enfh.fcmean.def\
@@ -1502,199 +1880,108 @@ dist_definitionsmars_DATA = \
 	mars/grib1.enfh.fcstdev.def\
 	mars/grib1.enfh.ff.def\
 	mars/grib1.enfh.icp.def\
-	mars/grib1.enfh.me.def\
 	mars/grib1.enfh.pf.def\
 	mars/grib1.enfh.tims.def\
-	mars/grib1.enfo.0.def\
-	mars/grib1.enfo.3g.def\
-	mars/grib1.enfo.3v.def\
-	mars/grib1.enfo.4g.def\
-	mars/grib1.enfo.4i.def\
-	mars/grib1.enfo.4v.def\
-	mars/grib1.enfo.an.def\
-	mars/grib1.enfo.as.def\
-	mars/grib1.enfo.bf.def\
-	mars/grib1.enfo.cd.def\
 	mars/grib1.enfo.cf.def\
 	mars/grib1.enfo.ci.def\
-	mars/grib1.enfo.cl.def\
 	mars/grib1.enfo.cm.def\
 	mars/grib1.enfo.cr.def\
 	mars/grib1.enfo.cs.def\
 	mars/grib1.enfo.cv.def\
-	mars/grib1.enfo.ea.def\
 	mars/grib1.enfo.ed.def\
 	mars/grib1.enfo.ef.def\
 	mars/grib1.enfo.efi.def\
 	mars/grib1.enfo.efic.def\
 	mars/grib1.enfo.em.def\
-	mars/grib1.enfo.emtm.def\
 	mars/grib1.enfo.ep.def\
 	mars/grib1.enfo.es.def\
-	mars/grib1.enfo.estdtm.def\
-	mars/grib1.enfo.fa.def\
 	mars/grib1.enfo.fc.def\
 	mars/grib1.enfo.fcmax.def\
 	mars/grib1.enfo.fcmean.def\
 	mars/grib1.enfo.fcmin.def\
 	mars/grib1.enfo.fcstdev.def\
 	mars/grib1.enfo.ff.def\
-	mars/grib1.enfo.fg.def\
 	mars/grib1.enfo.fp.def\
-	mars/grib1.enfo.fx.def\
-	mars/grib1.enfo.go.def\
-	mars/grib1.enfo.ia.def\
 	mars/grib1.enfo.icp.def\
-	mars/grib1.enfo.im.def\
-	mars/grib1.enfo.me.def\
-	mars/grib1.enfo.of.def\
-	mars/grib1.enfo.oi.def\
-	mars/grib1.enfo.or.def\
-	mars/grib1.enfo.pa.def\
 	mars/grib1.enfo.pb.def\
 	mars/grib1.enfo.pd.def\
 	mars/grib1.enfo.pf.def\
-	mars/grib1.enfo.s3.def\
-	mars/grib1.enfo.sf.def\
-	mars/grib1.enfo.sg.def\
-	mars/grib1.enfo.si.def\
-	mars/grib1.enfo.sim.def\
 	mars/grib1.enfo.sot.def\
 	mars/grib1.enfo.sv.def\
 	mars/grib1.enfo.svar.def\
+	mars/grib1.enfo.taem.def\
+	mars/grib1.enfo.taes.def\
 	mars/grib1.enfo.tu.def\
-	mars/grib1.enfo.wem.def\
-	mars/grib1.enfo.wes.def\
 	mars/grib1.enwh.cf.def\
 	mars/grib1.enwh.fcmax.def\
 	mars/grib1.enwh.fcmean.def\
 	mars/grib1.enwh.fcmin.def\
 	mars/grib1.enwh.fcstdev.def\
-	mars/grib1.enwh.me.def\
 	mars/grib1.enwh.pf.def\
 	mars/grib1.esmm.em.def\
-	mars/grib1.esmm.me.def\
-	mars/grib1.ewda.0.def\
-	mars/grib1.ewda.3g.def\
-	mars/grib1.ewda.3v.def\
-	mars/grib1.ewda.4g.def\
-	mars/grib1.ewda.4i.def\
+	mars/grib1.espd.an.def\
 	mars/grib1.ewda.4v.def\
 	mars/grib1.ewda.an.def\
-	mars/grib1.ewda.as.def\
-	mars/grib1.ewda.bf.def\
-	mars/grib1.ewda.cd.def\
-	mars/grib1.ewda.cf.def\
-	mars/grib1.ewda.ci.def\
-	mars/grib1.ewda.cl.def\
-	mars/grib1.ewda.cm.def\
-	mars/grib1.ewda.cr.def\
-	mars/grib1.ewda.cs.def\
-	mars/grib1.ewda.cv.def\
 	mars/grib1.ewda.def\
-	mars/grib1.ewda.ea.def\
-	mars/grib1.ewda.ed.def\
-	mars/grib1.ewda.ef.def\
-	mars/grib1.ewda.efi.def\
-	mars/grib1.ewda.efic.def\
-	mars/grib1.ewda.em.def\
-	mars/grib1.ewda.emtm.def\
-	mars/grib1.ewda.ep.def\
-	mars/grib1.ewda.es.def\
-	mars/grib1.ewda.estdtm.def\
-	mars/grib1.ewda.fa.def\
 	mars/grib1.ewda.fc.def\
-	mars/grib1.ewda.fcmax.def\
-	mars/grib1.ewda.fcmean.def\
-	mars/grib1.ewda.fcmin.def\
-	mars/grib1.ewda.fcstdev.def\
-	mars/grib1.ewda.ff.def\
-	mars/grib1.ewda.fg.def\
-	mars/grib1.ewda.fp.def\
-	mars/grib1.ewda.fx.def\
-	mars/grib1.ewda.go.def\
-	mars/grib1.ewda.ia.def\
-	mars/grib1.ewda.icp.def\
-	mars/grib1.ewda.im.def\
-	mars/grib1.ewda.me.def\
-	mars/grib1.ewda.of.def\
-	mars/grib1.ewda.oi.def\
-	mars/grib1.ewda.or.def\
-	mars/grib1.ewda.pa.def\
-	mars/grib1.ewda.pb.def\
-	mars/grib1.ewda.pd.def\
-	mars/grib1.ewda.pf.def\
-	mars/grib1.ewda.s3.def\
-	mars/grib1.ewda.sf.def\
-	mars/grib1.ewda.sg.def\
-	mars/grib1.ewda.si.def\
-	mars/grib1.ewda.sim.def\
-	mars/grib1.ewda.sot.def\
-	mars/grib1.ewda.sv.def\
-	mars/grib1.ewda.svar.def\
-	mars/grib1.ewda.tu.def\
-	mars/grib1.ewda.wem.def\
-	mars/grib1.ewda.wes.def\
 	mars/grib1.ewhc.cf.def\
-	mars/grib1.ewhc.me.def\
 	mars/grib1.ewhc.pf.def\
 	mars/grib1.ewho.cf.def\
-	mars/grib1.ewho.me.def\
 	mars/grib1.ewho.pf.def\
-	mars/grib1.fgge.me.def\
-	mars/grib1.kwbc.me.def\
+	mars/grib1.ewla.4v.def\
+	mars/grib1.ewla.an.def\
+	mars/grib1.ewla.fc.def\
+	mars/grib1.ewmm.an.def\
+	mars/grib1.ewmm.cl.def\
+	mars/grib1.ewmm.fc.def\
+	mars/grib1.ewmo.an.def\
+	mars/grib1.ewmo.cl.def\
+	mars/grib1.ewmo.def\
+	mars/grib1.ewmo.fc.def\
 	mars/grib1.kwbc.pf.def\
-	mars/grib1.lfpw.me.def\
+	mars/grib1.lwda.4i.def\
+	mars/grib1.lwda.4v.def\
+	mars/grib1.lwda.an.def\
+	mars/grib1.lwda.ea.def\
+	mars/grib1.lwda.ef.def\
+	mars/grib1.lwda.fc.def\
+	mars/grib1.lwda.me.def\
+	mars/grib1.lwwv.4v.def\
+	mars/grib1.lwwv.an.def\
+	mars/grib1.lwwv.fc.def\
 	mars/grib1.maed.an.def\
 	mars/grib1.maed.fc.def\
-	mars/grib1.maed.me.def\
-	mars/grib1.mawm.me.def\
 	mars/grib1.mawv.fc.def\
-	mars/grib1.mawv.me.def\
 	mars/grib1.mdfa.fc.def\
-	mars/grib1.mdfa.me.def\
 	mars/grib1.me.def\
 	mars/grib1.mfam.em.def\
 	mars/grib1.mfam.fcmean.def\
 	mars/grib1.mfam.fp.def\
-	mars/grib1.mfam.me.def\
 	mars/grib1.mfam.pb.def\
 	mars/grib1.mfam.pd.def\
-	mars/grib1.mfaw.me.def\
 	mars/grib1.mfhm.em.def\
 	mars/grib1.mfhm.es.def\
 	mars/grib1.mfhm.fcmax.def\
 	mars/grib1.mfhm.fcmean.def\
 	mars/grib1.mfhm.fcmin.def\
 	mars/grib1.mfhm.fcstdev.def\
-	mars/grib1.mfhm.me.def\
 	mars/grib1.mfhw.cf.def\
 	mars/grib1.mfhw.fc.def\
-	mars/grib1.mfhw.me.def\
 	mars/grib1.mfwm.fcmax.def\
 	mars/grib1.mfwm.fcmean.def\
 	mars/grib1.mfwm.fcmin.def\
 	mars/grib1.mfwm.fcstdev.def\
-	mars/grib1.mfwm.me.def\
 	mars/grib1.mhwm.fcmax.def\
 	mars/grib1.mhwm.fcmean.def\
 	mars/grib1.mhwm.fcmin.def\
 	mars/grib1.mhwm.fcstdev.def\
-	mars/grib1.mhwm.me.def\
 	mars/grib1.mmaf.fc.def\
 	mars/grib1.mmaf.fcmean.def\
-	mars/grib1.mmaf.me.def\
 	mars/grib1.mmam.fcmean.def\
-	mars/grib1.mmam.me.def\
-	mars/grib1.mmaw.me.def\
 	mars/grib1.mmsa.em.def\
 	mars/grib1.mmsa.fcmean.def\
-	mars/grib1.mmsa.me.def\
 	mars/grib1.mmsf.fc.def\
 	mars/grib1.mmsf.icp.def\
-	mars/grib1.mmsf.me.def\
-	mars/grib1.mmwm.me.def\
-	mars/grib1.mnfa.me.def\
 	mars/grib1.mnfc.cf.def\
 	mars/grib1.mnfc.ed.def\
 	mars/grib1.mnfc.em.def\
@@ -1702,7 +1989,6 @@ dist_definitionsmars_DATA = \
 	mars/grib1.mnfc.fc.def\
 	mars/grib1.mnfc.ff.def\
 	mars/grib1.mnfc.icp.def\
-	mars/grib1.mnfc.me.def\
 	mars/grib1.mnfc.of.def\
 	mars/grib1.mnfh.cf.def\
 	mars/grib1.mnfh.ed.def\
@@ -1710,138 +1996,79 @@ dist_definitionsmars_DATA = \
 	mars/grib1.mnfh.es.def\
 	mars/grib1.mnfh.fc.def\
 	mars/grib1.mnfh.icp.def\
-	mars/grib1.mnfh.me.def\
 	mars/grib1.mnfm.em.def\
 	mars/grib1.mnfm.es.def\
 	mars/grib1.mnfm.fcmax.def\
 	mars/grib1.mnfm.fcmean.def\
 	mars/grib1.mnfm.fcmin.def\
 	mars/grib1.mnfm.fcstdev.def\
-	mars/grib1.mnfm.me.def\
 	mars/grib1.mnfw.cf.def\
 	mars/grib1.mnfw.fc.def\
-	mars/grib1.mnfw.me.def\
 	mars/grib1.mnth.an.def\
 	mars/grib1.mnth.cl.def\
 	mars/grib1.mnth.fc.def\
 	mars/grib1.mnth.fg.def\
 	mars/grib1.mnth.ia.def\
-	mars/grib1.mnth.me.def\
-	mars/grib1.mnvr.me.def\
+	mars/grib1.mnth.ssd.def\
 	mars/grib1.moda.an.def\
 	mars/grib1.moda.cl.def\
 	mars/grib1.moda.fc.def\
-	mars/grib1.moda.me.def\
+	mars/grib1.moda.ssd.def\
 	mars/grib1.mofc.cf.def\
 	mars/grib1.mofc.ed.def\
 	mars/grib1.mofc.em.def\
 	mars/grib1.mofc.es.def\
 	mars/grib1.mofc.fc.def\
 	mars/grib1.mofc.ff.def\
-	mars/grib1.mofc.me.def\
 	mars/grib1.mofc.of.def\
 	mars/grib1.mofm.fcmax.def\
 	mars/grib1.mofm.fcmean.def\
 	mars/grib1.mofm.fcmin.def\
 	mars/grib1.mofm.fcstdev.def\
-	mars/grib1.mofm.me.def\
-	mars/grib1.monr.me.def\
-	mars/grib1.mpic.me.def\
 	mars/grib1.mpic.s3.def\
 	mars/grib1.msda.an.def\
-	mars/grib1.msda.me.def\
 	mars/grib1.msdc.an.def\
 	mars/grib1.msdc.fc.def\
-	mars/grib1.msdc.me.def\
 	mars/grib1.msmm.em.def\
 	mars/grib1.msmm.fcmax.def\
 	mars/grib1.msmm.fcmean.def\
 	mars/grib1.msmm.fcmin.def\
 	mars/grib1.msmm.fcstdev.def\
-	mars/grib1.msmm.me.def\
-	mars/grib1.mswm.me.def\
+	mars/grib1.msmm.hcmean.def\
 	mars/grib1.ocea.an.def\
 	mars/grib1.ocea.ff.def\
 	mars/grib1.ocea.fx.def\
-	mars/grib1.ocea.me.def\
 	mars/grib1.ocea.of.def\
 	mars/grib1.ocea.or.def\
-	mars/grib1.oper.0.def\
-	mars/grib1.oper.3g.def\
 	mars/grib1.oper.3v.def\
-	mars/grib1.oper.4g.def\
 	mars/grib1.oper.4i.def\
 	mars/grib1.oper.4v.def\
 	mars/grib1.oper.an.def\
-	mars/grib1.oper.as.def\
-	mars/grib1.oper.bf.def\
-	mars/grib1.oper.cd.def\
-	mars/grib1.oper.cf.def\
-	mars/grib1.oper.ci.def\
-	mars/grib1.oper.cl.def\
-	mars/grib1.oper.cm.def\
-	mars/grib1.oper.cr.def\
-	mars/grib1.oper.cs.def\
-	mars/grib1.oper.cv.def\
 	mars/grib1.oper.ea.def\
-	mars/grib1.oper.ed.def\
 	mars/grib1.oper.ef.def\
-	mars/grib1.oper.efi.def\
-	mars/grib1.oper.efic.def\
-	mars/grib1.oper.em.def\
-	mars/grib1.oper.emtm.def\
-	mars/grib1.oper.ep.def\
-	mars/grib1.oper.es.def\
-	mars/grib1.oper.estdtm.def\
 	mars/grib1.oper.fa.def\
 	mars/grib1.oper.fc.def\
-	mars/grib1.oper.fcmax.def\
-	mars/grib1.oper.fcmean.def\
-	mars/grib1.oper.fcmin.def\
-	mars/grib1.oper.fcstdev.def\
-	mars/grib1.oper.ff.def\
 	mars/grib1.oper.fg.def\
-	mars/grib1.oper.fp.def\
-	mars/grib1.oper.fx.def\
 	mars/grib1.oper.go.def\
 	mars/grib1.oper.ia.def\
-	mars/grib1.oper.icp.def\
 	mars/grib1.oper.im.def\
 	mars/grib1.oper.me.def\
-	mars/grib1.oper.of.def\
 	mars/grib1.oper.oi.def\
-	mars/grib1.oper.or.def\
-	mars/grib1.oper.pa.def\
-	mars/grib1.oper.pb.def\
-	mars/grib1.oper.pd.def\
-	mars/grib1.oper.pf.def\
-	mars/grib1.oper.s3.def\
-	mars/grib1.oper.sf.def\
-	mars/grib1.oper.sg.def\
 	mars/grib1.oper.si.def\
 	mars/grib1.oper.sim.def\
-	mars/grib1.oper.sot.def\
-	mars/grib1.oper.sv.def\
-	mars/grib1.oper.svar.def\
-	mars/grib1.oper.tu.def\
-	mars/grib1.oper.wem.def\
-	mars/grib1.oper.wes.def\
-	mars/grib1.rjtd.me.def\
+	mars/grib1.oper.ssd.def\
 	mars/grib1.scda.4i.def\
 	mars/grib1.scda.me.def\
-	mars/grib1.scwv.me.def\
 	mars/grib1.seap.an.def\
 	mars/grib1.seap.ef.def\
 	mars/grib1.seap.es.def\
 	mars/grib1.seap.fc.def\
-	mars/grib1.seap.me.def\
 	mars/grib1.seap.sv.def\
 	mars/grib1.seap.svar.def\
 	mars/grib1.seas.an.def\
 	mars/grib1.seas.fc.def\
 	mars/grib1.seas.ff.def\
 	mars/grib1.seas.fx.def\
-	mars/grib1.seas.me.def\
 	mars/grib1.seas.of.def\
 	mars/grib1.seas.or.def\
 	mars/grib1.sens.me.def\
@@ -1852,19 +2079,13 @@ dist_definitionsmars_DATA = \
 	mars/grib1.sfmm.fcmean.def\
 	mars/grib1.sfmm.fcmin.def\
 	mars/grib1.sfmm.fcstdev.def\
-	mars/grib1.sfmm.me.def\
 	mars/grib1.smma.em.def\
 	mars/grib1.smma.fcmean.def\
-	mars/grib1.smma.me.def\
 	mars/grib1.supd.an.def\
-	mars/grib1.supd.me.def\
 	mars/grib1.swmm.fcmax.def\
 	mars/grib1.swmm.fcmean.def\
 	mars/grib1.swmm.fcmin.def\
 	mars/grib1.swmm.fcstdev.def\
-	mars/grib1.swmm.me.def\
-	mars/grib1.toga.me.def\
-	mars/grib1.ukmo.me.def\
 	mars/grib1.ukmo.s3.def\
 	mars/grib1.waef.cv.def\
 	mars/grib1.waef.efi.def\
@@ -1875,95 +2096,29 @@ dist_definitionsmars_DATA = \
 	mars/grib1.waef.fcmin.def\
 	mars/grib1.waef.fcstdev.def\
 	mars/grib1.waef.fp.def\
-	mars/grib1.waef.me.def\
 	mars/grib1.waef.pf.def\
 	mars/grib1.waef.sot.def\
 	mars/grib1.wamf.cf.def\
 	mars/grib1.wamf.fc.def\
-	mars/grib1.wamf.me.def\
 	mars/grib1.wamo.an.def\
 	mars/grib1.wamo.cl.def\
-	mars/grib1.wamo.me.def\
-	mars/grib1.wams.me.def\
 	mars/grib1.wasf.fc.def\
-	mars/grib1.wasf.me.def\
-	mars/grib1.wave.0.def\
-	mars/grib1.wave.3g.def\
-	mars/grib1.wave.3v.def\
-	mars/grib1.wave.4g.def\
-	mars/grib1.wave.4i.def\
 	mars/grib1.wave.4v.def\
 	mars/grib1.wave.an.def\
-	mars/grib1.wave.as.def\
-	mars/grib1.wave.bf.def\
-	mars/grib1.wave.cd.def\
-	mars/grib1.wave.cf.def\
-	mars/grib1.wave.ci.def\
-	mars/grib1.wave.cl.def\
-	mars/grib1.wave.cm.def\
-	mars/grib1.wave.cr.def\
-	mars/grib1.wave.cs.def\
-	mars/grib1.wave.cv.def\
 	mars/grib1.wave.def\
-	mars/grib1.wave.ea.def\
-	mars/grib1.wave.ed.def\
-	mars/grib1.wave.ef.def\
-	mars/grib1.wave.efi.def\
-	mars/grib1.wave.efic.def\
-	mars/grib1.wave.em.def\
-	mars/grib1.wave.emtm.def\
-	mars/grib1.wave.ep.def\
-	mars/grib1.wave.es.def\
-	mars/grib1.wave.estdtm.def\
-	mars/grib1.wave.fa.def\
 	mars/grib1.wave.fc.def\
-	mars/grib1.wave.fcmax.def\
-	mars/grib1.wave.fcmean.def\
-	mars/grib1.wave.fcmin.def\
-	mars/grib1.wave.fcstdev.def\
-	mars/grib1.wave.ff.def\
 	mars/grib1.wave.fg.def\
-	mars/grib1.wave.fp.def\
-	mars/grib1.wave.fx.def\
-	mars/grib1.wave.go.def\
-	mars/grib1.wave.ia.def\
-	mars/grib1.wave.icp.def\
-	mars/grib1.wave.im.def\
-	mars/grib1.wave.me.def\
-	mars/grib1.wave.of.def\
-	mars/grib1.wave.oi.def\
-	mars/grib1.wave.or.def\
-	mars/grib1.wave.pa.def\
-	mars/grib1.wave.pb.def\
-	mars/grib1.wave.pd.def\
-	mars/grib1.wave.pf.def\
-	mars/grib1.wave.s3.def\
-	mars/grib1.wave.sf.def\
-	mars/grib1.wave.sg.def\
-	mars/grib1.wave.si.def\
-	mars/grib1.wave.sim.def\
-	mars/grib1.wave.sot.def\
-	mars/grib1.wave.sv.def\
-	mars/grib1.wave.svar.def\
-	mars/grib1.wave.tu.def\
-	mars/grib1.wave.wem.def\
-	mars/grib1.wave.wes.def\
-	mars/grib1.wavm.me.def\
 	mars/grib1.wehs.cd.def\
 	mars/grib1.wehs.ed.def\
 	mars/grib1.wehs.em.def\
 	mars/grib1.wehs.es.def\
-	mars/grib1.wehs.me.def\
-	mars/grib1.weov.me.def\
 	mars/grib1.weov.pf.def\
 	mars/grib1.wmfm.fcmax.def\
 	mars/grib1.wmfm.fcmean.def\
 	mars/grib1.wmfm.fcmin.def\
 	mars/grib1.wmfm.fcstdev.def\
-	mars/grib1.wmfm.me.def\
-	mars/grib1.wvhc.me.def\
-	mars/make_type_switch_case.sh\
 	mars/marsTypeConcept.def\
+	mars/model.96.table\
 	mars/stream.table\
 	mars/type.table\
 	mars/wave_domain.def

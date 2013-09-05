@@ -1,17 +1,15 @@
-/**
- * Copyright 2005-2007 ECMWF
+/*
+ * Copyright 2005-2013 ECMWF.
  *
- * Licensed under the GNU Lesser General Public License which
- * incorporates the terms and conditions of version 3 of the GNU
- * General Public License.
- * See LICENSE and gpl-3.0.txt for details.
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
  */
 
 /*
  * C Implementation: grib_convert
- *
- * Author: Enrico Fucile <enrico.fucile@ecmwf.int>
- *
  *
  */
 
@@ -28,6 +26,7 @@ grib_option grib_options[]={
   {"I",0,0,1,0,0},
   {"g",0,0,0,1,0},
   {"G",0,0,0,1,0},
+  {"T",0,0,0,1,0},
   {"V",0,0,0,1,0},
   {"7",0,0,0,1,0},
   {"v",0,0,0,1,0}
@@ -147,11 +146,12 @@ int grib_tool_new_handle_action(grib_runtime_options* options, grib_handle* h) {
 
   if( err != GRIB_SUCCESS) {
       for(i = 0; i < options->set_values_count ; i++) {
-        if(options->set_values[i].error != GRIB_SUCCESS &&
-           options->set_values[i].error != GRIB_CONCEPT_NO_MATCH && options->fail)
+        if(options->set_values[i].error != GRIB_SUCCESS && options->fail)
            grib_context_log(h->context,GRIB_LOG_ERROR,"unable to set key \"%s\" (%s)",
               options->set_values[i].name,grib_get_error_message( options->set_values[i].error));
       }
+	  grib_context_log(h->context,GRIB_LOG_ERROR,"error processing message %d\n",options->infile->handle_count);
+	  if (options->fail) exit(err);
   }
 
   grib_get_double(h,"scaleValuesBy",&scale);

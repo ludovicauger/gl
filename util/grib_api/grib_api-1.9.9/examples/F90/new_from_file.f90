@@ -1,13 +1,13 @@
-! Copyright 2005-2007 ECMWF
+! Copyright 2005-2013 ECMWF.
+!
+! This software is licensed under the terms of the Apache Licence Version 2.0
+! which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
 ! 
-! Licensed under the GNU Lesser General Public License which
-! incorporates the terms and conditions of version 3 of the GNU
-! General Public License.
-! See LICENSE and gpl-3.0.txt for details.
+! In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+! virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
 !
 !
 !
-!  Author: Enrico Fucile
 !
 !
 program new_from_file
@@ -15,7 +15,7 @@ use grib_api
   implicit none
   integer            :: ifile
   integer            :: iret
-  integer           :: count=0
+  integer           :: count1=0
   character(len=256) :: filename
 
 !     Message identifier.
@@ -30,8 +30,8 @@ use grib_api
   call grib_new_from_file(ifile,igrib, iret)
 
   do while (iret==GRIB_SUCCESS)
-    count=count+1
-    print *, "===== Message #",count
+    count1=count1+1
+    print *, "===== Message #",count1
     call grib_new_from_file(ifile,igrib, iret)
 
   end do 

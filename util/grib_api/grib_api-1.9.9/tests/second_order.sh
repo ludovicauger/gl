@@ -1,10 +1,12 @@
 #!/bin/sh
-# Copyright 2005-2007 ECMWF
+# Copyright 2005-2013 ECMWF.
 #
-# Licensed under the GNU Lesser General Public License which
-# incorporates the terms and conditions of version 3 of the GNU
-# General Public License.
-# See LICENSE and gpl-3.0.txt for details.
+# This software is licensed under the terms of the Apache Licence Version 2.0
+# which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+# 
+# In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+# virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+#
 
 . ./include.sh
 
@@ -47,7 +49,7 @@ test_data() {
 		echo $f decoding test passed > $REDIRECT
 
 		exclude=`echo $f | awk " /$no_packing/ {print \"found\";} "`
-		if [[ -z $exclude && $encoding != 0 ]]
+		if [ -z "$exclude" ] && [ $encoding != 0 ]
 		then
 			rm -f $f.copied
 			${tools_dir}grib_copy -r $f $f.copied
@@ -75,4 +77,8 @@ simple=$simple_bitmap
 files=$files_bitmap
 test_data
 
+# Now make sure grib_dump works on a second-order row-by-row file
+# See GRIB-147
+# Disabled for now. Once GRIB-375 is fixed, re-enable test
+# ${tools_dir}grib_dump second_ord_rbr.grib1 > $REDIRECT
 

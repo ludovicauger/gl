@@ -3,10 +3,9 @@
 0 0 Waves
 1 1 Currents
 2 2 Ice
-3 3 Surface Properties
-4 4 Sub-surface Properties
-# 5-191 Reserved
+3 3 Surface properties
+4 4 Sub-surface properties
+# 5-190 Reserved
+191 191 Miscellaneous
 #192-254 Reserved for local use
 255 255 Missing
-
-

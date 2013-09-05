@@ -1,11 +1,12 @@
-/**
-* Copyright 2005-2007 ECMWF
-*
-* Licensed under the GNU Lesser General Public License which
-* incorporates the terms and conditions of version 3 of the GNU
-* General Public License.
-* See LICENSE and gpl-3.0.txt for details.
-*/
+/*
+ * Copyright 2005-2013 ECMWF.
+ *
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+ */
 
 
 /*******************************************************
@@ -21,7 +22,7 @@
    CLASS      = accessor
    SUPER      = grib_accessor_class_gen
    IMPLEMENTS = unpack_double;pack_double
-   IMPLEMENTS = unpack_string;pack_string
+   IMPLEMENTS = unpack_string;pack_string;string_length
    IMPLEMENTS = unpack_long;pack_long;destroy
    IMPLEMENTS = init;dump;value_count;get_native_type
    IMPLEMENTS = compare
@@ -46,6 +47,7 @@ static int pack_string(grib_accessor*, const char*, size_t *len);
 static int unpack_double(grib_accessor*, double* val,size_t *len);
 static int unpack_long(grib_accessor*, long* val,size_t *len);
 static int unpack_string (grib_accessor*, char*, size_t *len);
+static size_t string_length(grib_accessor*);
 static long value_count(grib_accessor*);
 static void destroy(grib_context*,grib_accessor*);
 static void dump(grib_accessor*, grib_dumper*);
@@ -72,6 +74,7 @@ static grib_accessor_class _grib_accessor_class_concept = {
     &destroy,                    /* free mem                       */
     &dump,                       /* describes himself         */
     0,                /* get length of section     */
+    &string_length,              /* get length of string      */
     &value_count,                /* get number of values      */
     0,                 /* get number of bytes      */
     0,                /* get offset to bytes           */
@@ -127,6 +130,8 @@ static void init_class(grib_accessor_class* c)
 }
 
 /* END_CLASS_IMP */
+
+#define MAX_CONCEPT_STRING_LENGTH 255
 
 GRIB_INLINE static int grib_inline_strcmp(const char* a,const char* b) {
   if (*a != *b) return 1;
@@ -232,18 +237,16 @@ static int pack_string(grib_accessor* a, const char* val, size_t *len)
   return  grib_concept_apply(a->parent->h,a->creator,val);
 }
 
+static size_t string_length(grib_accessor* a)
+{
+	return MAX_CONCEPT_STRING_LENGTH;
+}
+
 static long value_count(grib_accessor* a)
 {
-  const char *p = grib_concept_evaluate(a->parent->h,a->creator);
-  char buf[200]={0,};
-  size_t len=200;
-  if (!p) {
-    if (a->creator->defaultkey &&
-      grib_get_string_internal(a->parent->h,a->creator->defaultkey,buf,&len)==0 ) len++;
-    else len=0;
-  } else len=strlen(p)+1;
-  return (long)len;
+	return 1;
 }
+
 
 static int compare(grib_accessor* a,grib_accessor* b) {
   int retval=0;

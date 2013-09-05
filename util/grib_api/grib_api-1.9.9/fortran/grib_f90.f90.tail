@@ -22,9 +22,9 @@
       integer(kind=kindOfInt)                              :: iret
 
       iret=grib_f_set_missing ( gribid, key )
-	  if (iret /= 0) then
-	  	call grib_f_write_on_fail(gribid)
-	  endif
+      if (iret /= 0) then
+         call grib_f_write_on_fail(gribid)
+      endif
       if (present(status)) then
          status = iret
       else
@@ -140,9 +140,9 @@
 
     iret=grib_f_index_get_size_int(indexid,key,size)
     if (present(status)) then
-    status = iret
+      status = iret
     else
-    call grib_check(iret,'grib_index_get_size','('//key//')')
+      call grib_check(iret,'grib_index_get_size','('//key//')')
     endif
 
   end subroutine grib_index_get_size_int
@@ -170,9 +170,9 @@
     nb_values = size(values)
     iret=grib_f_index_get_int ( indexid, key, values , nb_values )
     if (present(status)) then
-    status = iret
+      status = iret
     else
-    call grib_check(iret,'grib_index_get','('//key//')')
+      call grib_check(iret,'grib_index_get','('//key//')')
     endif
   end subroutine grib_index_get_int
       
@@ -199,9 +199,9 @@
     nb_values = size(values)
     iret=grib_f_index_get_long ( indexid, key, values , nb_values )
     if (present(status)) then
-    status = iret
+      status = iret
     else
-    call grib_check(iret,'grib_index_get','('//key//')')
+      call grib_check(iret,'grib_index_get','('//key//')')
     endif
   end subroutine grib_index_get_long
 
@@ -228,9 +228,9 @@
     nb_values = size(values)
     iret=grib_f_index_get_real8 ( indexid, key, values , nb_values )
     if (present(status)) then
-    status = iret
+      status = iret
     else
-    call grib_check(iret,'grib_index_get','('//key//')')
+      call grib_check(iret,'grib_index_get','('//key//')')
     endif
   end subroutine grib_index_get_real8
 
@@ -258,12 +258,12 @@
   integer(kind=kindOfInt)                            :: nb_values
   integer(kind=kindOfInt)                            :: size_value
     size_value = len(values(1))
-	nb_values = size(values)
+    nb_values = size(values)
     iret=grib_f_index_get_string ( indexid, key, values , size_value,nb_values )
     if (present(status)) then
-    status = iret
+      status = iret
     else
-    call grib_check(iret,'grib_index_get','('//key//')')
+      call grib_check(iret,'grib_index_get','('//key//')')
     endif
   end subroutine grib_index_get_string
 
@@ -290,7 +290,7 @@
 
     iret=grib_f_index_select_string ( indexid, key, value )
     if (present(status)) then
-    status = iret
+      status = iret
     else
       call grib_check(iret,'grib_index_select','('//key//')')
     endif
@@ -318,7 +318,7 @@
 
     iret=grib_f_index_select_int ( indexid, key, value )
     if (present(status)) then
-    status = iret
+      status = iret
     else
       call grib_check(iret,'grib_index_select','('//key//')')
     endif
@@ -346,9 +346,9 @@
 
       iret=grib_f_index_select_long ( indexid, key, value )
       if (present(status)) then
-      status = iret
+        status = iret
       else
-      call grib_check(iret,'grib_index_select','('//key//')')
+        call grib_check(iret,'grib_index_select','('//key//')')
       endif
   end subroutine grib_index_select_long
       
@@ -374,9 +374,9 @@
 
     iret=grib_f_index_select_real8 ( indexid, key, value )
     if (present(status)) then
-    status = iret
+      status = iret
     else
-    call grib_check(iret,'grib_index_select','('//key//')')
+      call grib_check(iret,'grib_index_select','('//key//')')
     endif
     end subroutine grib_index_select_real8
 
@@ -400,7 +400,7 @@
 
     iret=grib_f_new_from_index( indexid, gribid )
     if (present(status)) then
-    status = iret
+      status = iret
     else
       call grib_check(iret,'grib_new_from_index','')
     endif
@@ -477,9 +477,9 @@
 
           iret=grib_f_index_release ( indexid )
           if (present(status)) then
-          status = iret
+            status = iret
           else
-          call grib_check(iret,'grib_index_release','')
+            call grib_check(iret,'grib_index_release','')
           endif
   end subroutine grib_index_release
 
@@ -1173,9 +1173,9 @@
   !> @param caller      name of the caller soubroutine
   !> @param string      a string variable from the caller routine (e.g. key,filename)
   subroutine grib_check ( status,caller,string )
-      integer,          intent(in)  :: status
-      character(len=*), intent(in)  :: caller
-      character(len=*), intent(in)  :: string
+      integer(kind=kindOfInt), intent(in)  :: status
+      character(len=*),        intent(in)  :: caller
+      character(len=*),        intent(in)  :: string
 
       call grib_f_check( status,caller,string )
   end subroutine grib_check
@@ -1564,6 +1564,33 @@
     endif
     end subroutine grib_is_missing
 
+  !> Check if a key is DEFINED.
+  !>
+  !> In case of error, if the status parameter (optional) is not given, the program will
+  !> exit with an error message.\n Otherwise the error message can be
+  !> gathered with @ref grib_get_error_string.
+  !>
+  !> @param gribid      id of the grib loaded in memory
+  !> @param key         key name
+  !> @param is_defined  0->not defined, 1->defined
+  !> @param status      GRIB_SUCCESS if OK, integer value on error
+  subroutine grib_is_defined(gribid,key,is_defined,status)
+  integer(kind=kindOfInt),          intent(in)  :: gribid
+  character(len=*), intent(in)                  :: key
+  integer(kind = kindOfInt),     intent(out)    :: is_defined
+  integer(kind=kindOfInt),optional, intent(out) :: status
+  integer(kind=kindOfInt)                       :: iret
+
+    iret=grib_f_is_defined( gribid, key, is_defined )
+	  if (iret /= 0) then
+	    call grib_f_write_on_fail(gribid)
+	  endif
+    if (present(status)) then
+    status = iret
+    else
+    call grib_check(iret,'grib_is_defined',key)
+    endif
+    end subroutine grib_is_defined
 
   !> Get the real(4) value of a key from a grib message.
   !>
@@ -2183,28 +2210,28 @@
       endif
   end subroutine grib_get_message_size
 
-  !> Copy the coded message into an integer array.
+  !> Copy the coded message into an array.
   !>
   !> In case of error, if the status parameter (optional) is not given, the program will
   !> exit with an error message.\n Otherwise the error message can be
   !> gathered with @ref grib_get_error_string.
   !>
   !> @param gribid      id of the grib loaded in memory
-  !> @param message     integer array containing the coded message to be copied
+  !> @param message     array containing the coded message to be copied
   !> @param status      GRIB_SUCCESS if OK, integer value on error
   subroutine grib_copy_message ( gribid, message, status )
       integer(kind=kindOfInt),                      intent(in)  :: gribid
-      character(len=1), dimension(:),                      intent(out) :: message
+      character(len=1), dimension(:),               intent(out) :: message
       integer(kind=kindOfInt),optional,             intent(out) :: status
 
-      integer               :: iret
-      integer(kind=kindOfSize_t)               :: size_bytes
+      integer(kind=kindOfInt)      :: iret
+      integer(kind=kindOfSize_t)   :: size_bytes
 
       size_bytes = size(message,dim=1)
       iret=grib_f_copy_message ( gribid, message, size_bytes )
-	  if (iret /= 0) then
-	    call grib_f_write_on_fail(gribid)
-	  endif
+      if (iret /= 0) then
+        call grib_f_write_on_fail(gribid)
+      endif
       if (present(status)) then
          status = iret
       else
@@ -2519,7 +2546,7 @@
       integer(kind=kindOfInt),          intent(in)  :: iterid
       integer(kind=kindOfInt),optional, intent(out) :: status
 
-      integer                       :: iret
+      integer(kind=kindOfInt)   :: iret
 
       iret = grib_f_skip_computed ( iterid )
       if (present(status)) then
@@ -2545,7 +2572,7 @@
       integer(kind=kindOfInt),          intent(in)  :: iterid
       integer(kind=kindOfInt),optional, intent(out) :: status
 
-      integer                       :: iret
+      integer(kind=kindOfInt)   :: iret
 
       iret  = grib_f_skip_coded  ( iterid )
       if (present(status)) then
@@ -2570,7 +2597,7 @@
       integer(kind=kindOfInt),          intent(in)  :: iterid
       integer(kind=kindOfInt),optional, intent(out) :: status
 
-      integer                       :: iret
+      integer(kind=kindOfInt) :: iret
 
       iret = grib_f_skip_duplicates ( iterid )
       if (present(status)) then
@@ -2593,7 +2620,7 @@
       integer(kind=kindOfInt),          intent(in)  :: iterid
       integer(kind=kindOfInt),optional, intent(out) :: status
 
-      integer                       :: iret
+      integer(kind=kindOfInt)  :: iret
 
       iret = grib_f_skip_read_only  ( iterid )
       if (present(status)) then
@@ -2604,6 +2631,5 @@
   end subroutine grib_skip_read_only
 
 end module grib_api
-
 
 

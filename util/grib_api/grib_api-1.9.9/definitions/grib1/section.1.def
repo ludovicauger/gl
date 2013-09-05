@@ -1,9 +1,11 @@
-# Copyright 2005-2007 ECMWF
+# Copyright 2005-2013 ECMWF.
 #
-# Licensed under the GNU Lesser General Public License which
-# incorporates the terms and conditions of version 3 of the GNU
-# General Public License.
-# See LICENSE and gpl-3.0.txt for details.
+# This software is licensed under the terms of the Apache Licence Version 2.0
+# which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+# 
+# In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+# virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+#
 
 constant ECMWF = 98 : hidden;
 constant ECMWF_s = "ecmf" : hidden;
@@ -28,6 +30,7 @@ alias gribTablesVersionNo=table2Version;
 #  Identification of originating/generating center
 codetable[1] centre 'grib1/0.table' : dump,string_type;
 alias identificationOfOriginatingGeneratingCentre=centre;
+meta centreDescription codetable_title(centre);
 
 alias parameter.centre=centre;
 alias originatingCentre=centre;
@@ -190,7 +193,8 @@ if(table2Version >= 128) {
 concept paramIdECMF (defaultParameter,"paramId.def",conceptsMasterDir,conceptsLocalDirECMF): no_copy;
 concept paramId (paramIdECMF,"paramId.def",conceptsMasterDir,conceptsLocalDirAll): long_type,dump;
 
-#concept cfName (defaultShortName,"cfName.def",conceptsMasterDir,conceptsLocalDirAll) : no_copy;
+concept cfNameECMF(defaultName,"cfName.def",conceptsMasterDir,conceptsLocalDirECMF) : dump,no_copy,read_only;
+concept cfName(cfNameECMF,"cfName.def",conceptsMasterDir,conceptsLocalDirAll) : dump,no_copy,read_only;
 
 concept unitsECMF(defaultName,"units.def",conceptsMasterDir,conceptsLocalDirECMF) : no_copy,read_only;
 concept units(unitsECMF,"units.def",conceptsMasterDir,conceptsLocalDirAll) : dump,no_copy,read_only;
@@ -221,6 +225,8 @@ concept stepType (timeRangeIndicator) {
   "avgd"    = {timeRangeIndicator=113;}
   "accum"   = {timeRangeIndicator=2;}
   "accum"   = {timeRangeIndicator=4;}
+  # Since grib1 has not min/max, we had to use our own convention
+  # therefore we set the centre to ECMWF (98)
   "max"     = {timeRangeIndicator=118;}
   "max"     = {timeRangeIndicator=2;centre=98;}
   "min"     = {timeRangeIndicator=119;}

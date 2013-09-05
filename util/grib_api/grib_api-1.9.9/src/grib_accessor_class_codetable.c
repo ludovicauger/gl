@@ -1,11 +1,12 @@
-/**
-* Copyright 2005-2007 ECMWF
-*
-* Licensed under the GNU Lesser General Public License which
-* incorporates the terms and conditions of version 3 of the GNU
-* General Public License.
-* See LICENSE and gpl-3.0.txt for details.
-*/
+/*
+ * Copyright 2005-2013 ECMWF.
+ *
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+ */
 
 /*****************************************
  *  Enrico Fucile
@@ -78,6 +79,7 @@ static grib_accessor_class _grib_accessor_class_codetable = {
     &destroy,                    /* free mem                       */
     &dump,                       /* describes himself         */
     0,                /* get length of section     */
+    0,              /* get length of string      */
     &value_count,                /* get number of values      */
     0,                 /* get number of bytes      */
     0,                /* get offset to bytes           */
@@ -113,6 +115,7 @@ grib_accessor_class* grib_accessor_class_codetable = &_grib_accessor_class_codet
 static void init_class(grib_accessor_class* c)
 {
 	c->next_offset	=	(*(c->super))->next_offset;
+	c->string_length	=	(*(c->super))->string_length;
 	c->byte_count	=	(*(c->super))->byte_count;
 	c->byte_offset	=	(*(c->super))->byte_offset;
 	c->sub_section	=	(*(c->super))->sub_section;
@@ -272,6 +275,7 @@ static int grib_load_codetable(grib_context* c,const char* filename,
            const char* recomposed_name,size_t size,grib_codetable* t) {
   char line[1024];
   FILE *f = NULL;
+  int lineNumber = 0;
 
   grib_context_log(c,GRIB_LOG_DEBUG,"Loading code table form %s",filename);
 
@@ -301,6 +305,7 @@ static int grib_load_codetable(grib_context* c,const char* filename,
     char* r = title;
     char* units=0;
     char unknown[]="unknown";
+	++lineNumber;
 
     line[strlen(line)-1] = 0;
 
@@ -313,6 +318,11 @@ static int grib_load_codetable(grib_context* c,const char* filename,
 
     if( *p =='\0' ) continue;
 
+	if (!isdigit(*p))
+	{
+	   grib_context_log(c,GRIB_LOG_ERROR, "Invalid entry in file %s: line %d", filename, lineNumber);
+	   continue; /* skip this line */
+	}
     Assert(isdigit(*p));
 
     while(*p != '\0')

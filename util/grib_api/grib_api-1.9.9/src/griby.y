@@ -1,11 +1,12 @@
-/**
-* Copyright 2005-2007 ECMWF
-*
-* Licensed under the GNU Lesser General Public License which
-* incorporates the terms and conditions of version 3 of the GNU
-* General Public License.
-* See LICENSE and gpl-3.0.txt for details.
-*/
+/*
+ * Copyright 2005-2013 ECMWF.
+ *
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+ */
 
 
 %{
@@ -109,6 +110,7 @@ static grib_concept_value *reverse_concept(grib_concept_value *r,grib_concept_va
 
 %token PAD
 %token SECTION_PADDING
+%token MESSAGE
 %token PADTO
 %token PADTOEVEN
 %token PADTOMULTIPLE
@@ -375,9 +377,11 @@ simple : UNSIGNED '[' INTEGER ']'   IDENT   default flags
     | PADTOMULTIPLE       IDENT  '(' argument_list ')'
 	{ $$ = grib_action_create_gen(grib_parser_context,$2,"padtomultiple",0,$4,0,0,NULL,NULL);   free($2); }
 
+    | MESSAGE '[' INTEGER ']'    IDENT  flags
+	{ $$ = grib_action_create_gen(grib_parser_context,$5,"message",$3,0,0,$6,NULL,NULL);   free($5);  }
+
     | SECTION_PADDING     IDENT  flags
 	{ $$ = grib_action_create_gen(grib_parser_context,$2,"section_padding",0,0,0,$3,NULL,NULL);   free($2);  }
-
     | TEMPLATE    IDENT  STRING
         { $$ = grib_action_create_template(grib_parser_context,0,$2,$3); free($2); free($3);}
     | TEMPLATE_NOFAIL    IDENT  STRING

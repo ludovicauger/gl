@@ -1,16 +1,13 @@
-/**
-* Copyright 2005-2007 ECMWF
-*
-* Licensed under the GNU Lesser General Public License which
-* incorporates the terms and conditions of version 3 of the GNU
-* General Public License.
-* See LICENSE and gpl-3.0.txt for details.
-*/
+/*
+ * Copyright 2005-2013 ECMWF.
+ *
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+ */
 
-/***************************************************************************
- *   Enrico Fucile  - 19.06.2007                                           *
- *                                                                         *
- ***************************************************************************/
 #include "grib_api_internal.h"
 
 
@@ -82,13 +79,11 @@ unsigned long grib_ibm_to_long(double x) {
   }
 
   /* Overflow */
-  Assert(x <= ibm_table.vmax);
-/*
   if (x > ibm_table.vmax) {
-    printf("grib_ibm_to_long: x=%.20e > xmax=%.20e\n",x,ibm_table.vmax);
-  return 0;
+    fprintf(stderr, "grib_ibm_to_long: Number is too large: x=%.20e > xmax=%.20e\n", x, ibm_table.vmax);
+    Assert(0);
+    return 0;
   }
-*/
 
   binary_search(ibm_table.v, 127, x, &e);
 
@@ -128,7 +123,11 @@ double grib_ibmfloat_error(double x) {
   if (x <= ibm_table.vmin) return ibm_table.vmin;
 
   /* Overflow */
-  Assert(x <= ibm_table.vmax);
+  if (x > ibm_table.vmax) {
+     fprintf(stderr, "grib_ibmfloat_error: Number is too large: x=%.20e > xmax=%.20e\n", x, ibm_table.vmax);
+     Assert(0);
+     return 0;
+  }
 
   binary_search(ibm_table.v, 127, x, &e);
   
@@ -171,7 +170,7 @@ unsigned long grib_ibm_nearest_smaller_to_long(double x)
    unsigned long m ;
    unsigned long s;
    unsigned long mmin = 0x100000;
-   double y,eps;
+   double y, eps=0;
 
    if(x == 0) return 0;
 
@@ -191,7 +190,7 @@ unsigned long grib_ibm_nearest_smaller_to_long(double x)
        if ( m == mmin ) {
          /* printf("grib_ibm_nearest_smaller_to_long: m == mmin (0x%lX) e=%lu\n",m,e);  */
           e = s ? e : e-1;
-          if (e<0) e=0;
+          if (e<0) e=0;        /* this condition is always FALSE -- 'e' is unsigned long */
           if (e>127) e=127;
           /* printf("grib_ibm_nearest_smaller_to_long: e=%lu \n",e);  */
        }

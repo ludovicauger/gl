@@ -1,16 +1,12 @@
-/**
-* Copyright 2005-2007 ECMWF
-*
-* Licensed under the GNU Lesser General Public License which
-* incorporates the terms and conditions of version 3 of the GNU
-* General Public License.
-* See LICENSE and gpl-3.0.txt for details.
-*/
-
-/**************************************
- *  Enrico Fucile
- **************************************/
-
+/*
+ * Copyright 2005-2013 ECMWF.
+ *
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+ */
 
 #include "grib_api_internal.h"
 /*
@@ -71,6 +67,7 @@ static grib_accessor_class _grib_accessor_class_latitudes = {
     0,                    /* free mem                       */
     0,                       /* describes himself         */
     0,                /* get length of section     */
+    0,              /* get length of string      */
     &value_count,                /* get number of values      */
     0,                 /* get number of bytes      */
     0,                /* get offset to bytes           */
@@ -107,6 +104,7 @@ static void init_class(grib_accessor_class* c)
 {
 	c->dump	=	(*(c->super))->dump;
 	c->next_offset	=	(*(c->super))->next_offset;
+	c->string_length	=	(*(c->super))->string_length;
 	c->byte_count	=	(*(c->super))->byte_count;
 	c->byte_offset	=	(*(c->super))->byte_offset;
 	c->get_native_type	=	(*(c->super))->get_native_type;
@@ -137,153 +135,167 @@ static void init_class(grib_accessor_class* c)
 
 
 static int get_distinct(grib_accessor* a,double** val,long* len);
-static int compare_doubles( const void* a, const void* b ) {
-  double* arg1 = (double*) a;
-  double* arg2 = (double*) b;
-  if( *arg1 < *arg2 ) return -1;
-  else if( *arg1 == *arg2 ) return 0;
-  else return 1;
+
+static int compare_doubles( const void* a, const void* b, int ascending ) {
+	/* ascending is a boolean: 0 or 1 */
+	double* arg1 = (double*) a;
+	double* arg2 = (double*) b;
+	if (ascending) {
+		if( *arg1 < *arg2 ) return -1;		/*Smaller values come before larger ones*/
+	} else {
+		if( *arg1 > *arg2 ) return -1;		/*Larger values come before smaller ones*/
+	}
+	if( *arg1 == *arg2 ) return 0;
+	else return 1;
+}
+static int compare_doubles_ascending( const void* a, const void* b ) {
+	return compare_doubles(a,b,1);
+}
+static int compare_doubles_descending( const void* a, const void* b ) {
+	return compare_doubles(a,b,0);
 }
 
 static void init(grib_accessor* a,const long l, grib_arguments* c)
 {
-  grib_accessor_latitudes* self = (grib_accessor_latitudes*)a;
-  int n = 0;
+	grib_accessor_latitudes* self = (grib_accessor_latitudes*)a;
+	int n = 0;
 
-  self->values = grib_arguments_get_name(a->parent->h,c,n++);
-  self->distinct = grib_arguments_get_long(a->parent->h,c,n++);
-  self->save=0;
+	self->values = grib_arguments_get_name(a->parent->h,c,n++);
+	self->distinct = grib_arguments_get_long(a->parent->h,c,n++);
+	self->save=0;
 
-  a->flags |= GRIB_ACCESSOR_FLAG_READ_ONLY;
-
+	a->flags |= GRIB_ACCESSOR_FLAG_READ_ONLY;
 }
 
-static int    unpack_double   (grib_accessor* a, double* val, size_t *len)
+static int unpack_double(grib_accessor* a, double* val, size_t *len)
 {
-  grib_context* c=a->parent->h->context;
-  grib_accessor_latitudes* self = (grib_accessor_latitudes*)a;
-  int ret = 0;
-  double* v=val;
-  double dummy=0;
-  size_t size=0;
-  grib_iterator* iter=NULL;
+	grib_context* c=a->parent->h->context;
+	grib_accessor_latitudes* self = (grib_accessor_latitudes*)a;
+	int ret = 0;
+	double* v=val;
+	double dummy=0;
+	size_t size=0;
+	grib_iterator* iter=NULL;
 
-  self->save=1;
-  size=value_count(a);
-  if (*len<size) return GRIB_ARRAY_TOO_SMALL;
-  self->save=0;
+	self->save=1;
+	size=value_count(a);
+	if (*len<size) return GRIB_ARRAY_TOO_SMALL;
+	self->save=0;
 
-  /* self->lats are computed in _value_count*/
-  if (self->lats) {
-    int i;
-    *len=self->size;
-    for (i=0;i<size;i++) val[i]=self->lats[i];
-    grib_context_free(c,self->lats);
-    self->lats=NULL;
-    self->size=0;
-    return GRIB_SUCCESS;
-  }
+	/* self->lats are computed in _value_count*/
+	if (self->lats) {
+		int i;
+		*len=self->size;
+		for (i=0;i<size;i++) val[i]=self->lats[i];
+		grib_context_free(c,self->lats);
+		self->lats=NULL;
+		self->size=0;
+		return GRIB_SUCCESS;
+	}
 
-  iter=grib_iterator_new(a->parent->h,0,&ret);
-  if (ret!=GRIB_SUCCESS) {
-    if (iter) grib_iterator_delete(iter);
-    grib_context_log(c,GRIB_LOG_ERROR,"unable to create iterator");
-    return ret;
-  }
+	iter=grib_iterator_new(a->parent->h,0,&ret);
+	if (ret!=GRIB_SUCCESS) {
+		if (iter) grib_iterator_delete(iter);
+		grib_context_log(c,GRIB_LOG_ERROR,"unable to create iterator");
+		return ret;
+	}
 
-  while(grib_iterator_next(iter,v++,&dummy,&dummy)) {}
-  grib_iterator_delete(iter);
+	while(grib_iterator_next(iter,v++,&dummy,&dummy)) {}
+	grib_iterator_delete(iter);
 
-  *len=size;
+	*len=size;
 
-  return ret;
+	return ret;
 }
 
 static long value_count(grib_accessor* a)
 {
-  grib_accessor_latitudes* self = (grib_accessor_latitudes*)a;
-  grib_handle* h=a->parent->h;
-  grib_context* c=a->parent->h->context;
-  double* val=NULL;
-  int ret;
-  long len;
-  size_t size;
-  if ((ret=grib_get_size(h,self->values,&size))!=GRIB_SUCCESS) {
-    grib_context_log(h->context,GRIB_LOG_ERROR,"unable to get size of %s",self->values);
-    return 0;
-  }
-  len=(long)size;
+	grib_accessor_latitudes* self = (grib_accessor_latitudes*)a;
+	grib_handle* h=a->parent->h;
+	grib_context* c=a->parent->h->context;
+	double* val=NULL;
+	int ret;
+	long len;
+	size_t size;
+	if ((ret=grib_get_size(h,self->values,&size))!=GRIB_SUCCESS) {
+		grib_context_log(h->context,GRIB_LOG_ERROR,"unable to get size of %s",self->values);
+		return 0;
+	}
+	len=(long)size;
 
-  if (self->distinct) {
-    ret=get_distinct(a,&val,&len);
-    if (ret!=GRIB_SUCCESS) return 0;
-    if (self->save) {
-      self->lats=val;
-      self->size=len;
-    } else {
-      grib_context_free(c,val);
-    }
-  }
+	if (self->distinct) {
+		ret=get_distinct(a,&val,&len);
+		if (ret!=GRIB_SUCCESS) return 0;
+		if (self->save) {
+			self->lats=val;
+			self->size=len;
+		} else {
+			grib_context_free(c,val);
+		}
+	}
 
-  return len;
+	return len;
 }
 
 static int get_distinct(grib_accessor* a,double** val,long* len) {
-  long count=0;
-  double prev;
-  double *v=NULL;
-  double *v1=NULL;
-  double dummy;
-  int ret=0;
-  int i;
-  size_t size=*len;
-  grib_context* c=a->parent->h->context;
-  grib_iterator* iter=grib_iterator_new(a->parent->h,0,&ret);
-  if (ret!=GRIB_SUCCESS) {
-    if (iter) grib_iterator_delete(iter);
-    grib_context_log(c,GRIB_LOG_ERROR,"unable to create iterator");
-    return ret;
-  }
-  v=(double*)grib_context_malloc_clear(c,size*sizeof(double));
-  if (!v) {
-    grib_context_log(c,GRIB_LOG_ERROR,
-          "unable to allocate %ld bytes",(long)size*sizeof(double));
-    return GRIB_OUT_OF_MEMORY;
-  }
-  *val=v;
+	long count=0;
+	double prev;
+	double *v=NULL;
+	double *v1=NULL;
+	double dummy;
+	int ret=0;
+	int i;
+	long jScansPositively=0; /*default: north to south*/
+	size_t size=*len;
+	grib_context* c=a->parent->h->context;
+	grib_iterator* iter=grib_iterator_new(a->parent->h,0,&ret);
+	if (ret!=GRIB_SUCCESS) {
+		if (iter) grib_iterator_delete(iter);
+		grib_context_log(c,GRIB_LOG_ERROR,"unable to create iterator");
+		return ret;
+	}
+	v=(double*)grib_context_malloc_clear(c,size*sizeof(double));
+	if (!v) {
+		grib_context_log(c,GRIB_LOG_ERROR,
+				"unable to allocate %ld bytes",(long)size*sizeof(double));
+		return GRIB_OUT_OF_MEMORY;
+	}
+	*val=v;
 
-  while(grib_iterator_next(iter,v++,&dummy,&dummy)) {}
-  grib_iterator_delete(iter);
-  v=*val;
-  qsort(v,*len,sizeof(double),&compare_doubles);
+	while(grib_iterator_next(iter,v++,&dummy,&dummy)) {}
+	grib_iterator_delete(iter);
+	v=*val;
 
+	/* See which direction the latitudes are to be scanned */
+	if((ret = grib_get_long_internal(a->parent->h, "jScansPositively", &jScansPositively))) return ret;
+	if (jScansPositively) {
+		qsort(v,*len,sizeof(double),&compare_doubles_ascending);		/*South to North*/
+	} else {
+		qsort(v,*len,sizeof(double),&compare_doubles_descending);		/*North to South*/
+	}
 
-  v1=(double*)grib_context_malloc_clear(c,size*sizeof(double));
-  if (!v1) {
-    grib_context_log(c,GRIB_LOG_ERROR,
-          "unable to allocate %ld bytes",(long)size*sizeof(double));
-    return GRIB_OUT_OF_MEMORY;
-  }
+	v1=(double*)grib_context_malloc_clear(c,size*sizeof(double));
+	if (!v1) {
+		grib_context_log(c,GRIB_LOG_ERROR, "unable to allocate %ld bytes",(long)size*sizeof(double));
+		return GRIB_OUT_OF_MEMORY;
+	}
 
-  prev=v[0];
-  v1[0]=prev;
-  count=1;
-  for (i=1;i<*len;i++) {
-    if (v[i]!=prev) {
-      prev=v[i];
-      v1[count]=prev;
-      count++;
-    }
-  }
+	/*Construct a unique set of lats by filtering out duplicates*/
+	prev=v[0];
+	v1[0]=prev;
+	count=1;
+	for (i=1;i<*len;i++) {
+		if (v[i]!=prev) {
+			prev=v[i];
+			v1[count]=prev;		/*Value different from previous so store it*/
+			count++;
+		}
+	}
 
-  grib_context_free(c,v);
+	grib_context_free(c,v);
 
-  *val=v1;
+	*val=v1;
 
-  *len=count;
-  return GRIB_SUCCESS;
+	*len=count;
+	return GRIB_SUCCESS;
 }
-
-
-
-

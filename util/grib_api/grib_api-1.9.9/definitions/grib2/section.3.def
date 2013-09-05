@@ -1,9 +1,11 @@
-# Copyright 2005-2007 ECMWF
+# Copyright 2005-2013 ECMWF.
 #
-# Licensed under the GNU Lesser General Public License which
-# incorporates the terms and conditions of version 3 of the GNU
-# General Public License.
-# See LICENSE and gpl-3.0.txt for details.
+# This software is licensed under the terms of the Apache Licence Version 2.0
+# which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+# 
+# In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+# virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+#
 
 # START grib2::section
 # SECTION 3, GRID DEFINITION SECTION
@@ -71,6 +73,7 @@ concept gridType {
  "stretched_ll"          = { gridDefinitionTemplateNumber=2;  PLPresent=0;  }
  "stretched_rotated_ll"  = { gridDefinitionTemplateNumber=3;  PLPresent=0;  }
  "mercator"              = { gridDefinitionTemplateNumber=10; PLPresent=0;  }
+ "transverse_mercator"   = { gridDefinitionTemplateNumber=12; PLPresent=0;  }
  "polar_stereographic"   = { gridDefinitionTemplateNumber=20; PLPresent=0;  }
  "lambert"               = { gridDefinitionTemplateNumber=30; PLPresent=0;  }
  "albers"                = { gridDefinitionTemplateNumber=31; PLPresent=0;  }
@@ -85,6 +88,7 @@ concept gridType {
  "stretched_rotated_sh"  = { gridDefinitionTemplateNumber=53; PLPresent=0;}
  "space_view"            = { gridDefinitionTemplateNumber=90; PLPresent=0;}
  "triangular_grid"       = { gridDefinitionTemplateNumber=100;PLPresent=0;}
+ "unstructured_grid"     = { gridDefinitionTemplateNumber=101;PLPresent=0;}
  "equatorial_azimuthal_equidistant" = { gridDefinitionTemplateNumber=110; PLPresent=0;}
  "azimuth_range"         = { gridDefinitionTemplateNumber=120;PLPresent=0; }
  "irregular_latlon"      = { gridDefinitionTemplateNumber=130;PLPresent=0; }
@@ -101,3 +105,5 @@ alias geography.gridType=gridType;
 alias typeOfGrid=gridType;
 
 meta md5Section3 md5(offsetSection3,section3Length);
+alias md5GridSection = md5Section3;
+

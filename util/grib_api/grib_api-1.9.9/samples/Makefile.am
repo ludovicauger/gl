@@ -51,10 +51,19 @@ dist_samples_DATA = \
     reduced_gg_pl_512_grib2.tmpl \
     reduced_gg_pl_640_grib1.tmpl \
     reduced_gg_pl_640_grib2.tmpl \
+    reduced_gg_pl_1024_grib1.tmpl \
+    reduced_gg_pl_1024_grib2.tmpl \
+    reduced_gg_pl_2000_grib1.tmpl \
+    reduced_gg_pl_2000_grib2.tmpl \
     reduced_gg_pl_80_grib1.tmpl \
     reduced_gg_pl_80_grib2.tmpl \
     sh_ml_grib1.tmpl \
     sh_ml_grib2.tmpl \
     sh_pl_grib1.tmpl \
-    sh_pl_grib2.tmpl 
+    sh_pl_grib2.tmpl \
+    budg.tmpl \
+    gg_sfc_grib1.tmpl \
+    gg_sfc_grib2.tmpl \
+    sh_sfc_grib1.tmpl \
+    sh_sfc_grib2.tmpl
 

@@ -52,6 +52,9 @@
    */
 #undef HAVE_DIRENT_H
 
+/* Define to 1 if you have the <dlfcn.h> header file. */
+#undef HAVE_DLFCN_H
+
 /* Define to 1 if you don't have `vprintf' but do have `_doprnt.' */
 #undef HAVE_DOPRNT
 
@@ -93,6 +96,9 @@
 
 /* Define to 1 if you have the <ndir.h> header file, and it defines `DIR'. */
 #undef HAVE_NDIR_H
+
+/* NETCDF enabled */
+#undef HAVE_NETCDF
 
 /* Define to 1 if you have the <stdarg.h> header file. */
 #undef HAVE_STDARG_H
@@ -148,6 +154,10 @@
 /* 1-> big endian 0->little endian */
 #undef IS_BIG_ENDIAN
 
+/* Define to the sub-directory in which libtool stores uninstalled libraries.
+   */
+#undef LT_OBJDIR
+
 /* memory management */
 #undef MANAGE_MEM
 
@@ -165,6 +175,9 @@
 
 /* Define to the one symbol short name of this package. */
 #undef PACKAGE_TARNAME
+
+/* Define to the home page for this package. */
+#undef PACKAGE_URL
 
 /* Define to the version of this package. */
 #undef PACKAGE_VERSION
@@ -199,9 +212,6 @@
 
 /* Needs to be undefined on some AIX */
 #undef _LARGE_FILE_API
-
-/* Define to empty if `const' does not conform to ANSI C. */
-#undef const
 
 /* Define to `unsigned int' if <sys/types.h> does not define. */
 #undef size_t

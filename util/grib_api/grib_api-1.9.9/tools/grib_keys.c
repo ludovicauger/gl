@@ -1,33 +1,31 @@
-/**
-* Copyright 2005-2007 ECMWF
-*
-* Licensed under the GNU Lesser General Public License which
-* incorporates the terms and conditions of version 3 of the GNU
-* General Public License.
-* See LICENSE and gpl-3.0.txt for details.
-*/
+/*
+ * Copyright 2005-2013 ECMWF.
+ *
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+ */
 
 /*
- * C Implementation: grib_get
- *
- * Author: Enrico Fucile <enrico.fucile@ecmwf.int>
- *
+ * C Implementation: grib_keys
  *
  */
 
 #include "grib_tools.h"
-#include "grib_msg_types.h"
 
 grib_option grib_options[]={
 /*  {id, args, help}, on, command_line, value*/
     {"T:","type","\n\t\tTo print the keys available in the given grib type."
-        "\n\t\tFor a list of the availeble types see -L option.\n"
+        "\n\t\tFor a list of the available types see -L option.\n"
     ,0,1,0},
     {"F:","file","\n\t\tTo print the keys available in the grib file.\n",0,1,0},
     {"x",0,"Print the extended set of keys.\n",0,1,0},
     {"c",0,"Print only coded keys.\n",0,1,0},
     {"L",0,"List of available types.\n",0,1,0},
     {"t",0,0,0,1,0},
+    {"T:",0,0,0,1,0},
     {"a",0,0,0,1,0}
 };
 
@@ -39,31 +37,85 @@ char name[1024];
 
 int grib_options_count=sizeof(grib_options)/sizeof(grib_option);
 
+/* Print a sorted list of files in the directory 'dir' whose extension is 'extn' */
+static void print_files_in_dir(const char* dir, const char* extension)
+{
+	int i, count = 0;
+	struct dirent **files = NULL;
+
+	/* Get a sorted directory list */
+	count = scandir(dir, &files, 0, alphasort);
+	if (count<0) {
+		fprintf(stderr, "Could not read entries in the SAMPLES path. ");
+		perror(dir);
+		exit(1);
+	}
+
+	for (i=0; i<count; ++i) {
+		if ( (strcmp(files[i]->d_name, ".") != 0) && (strcmp(files[i]->d_name, "..") != 0) ) {
+			char buf[1024];
+			char* extn = NULL; /* file extension */
+			sprintf(buf,"%s", files[i]->d_name);
+			extn = strrchr(buf, '.');
+			if (extn && strcmp(extn, extension) == 0) {
+				*extn = '\0';  /* Now buf holds the file name without the extension */
+				if (strlen(buf) > 0) {
+					printf("%s\n", buf);
+				}
+			}
+		}
+	}
+}
+
 int main(int argc, char *argv[]) { return grib_tool(argc,argv);}
 
-int grib_tool_before_getopt(grib_runtime_options* options) {
-  grib_context *c=grib_context_get_default( );
-  options->dump_mode=strdup("keys");
-  if (grib_options_on("T:")) {
-    grib_tools_file* infile=(grib_tools_file*)calloc(1,sizeof(grib_tools_file));
-    sprintf(name,"%s",grib_options_get_option("T:"));
-    infile->name=grib_external_template_path(c,name);
-    infile->next=NULL;
-    options->infile=infile;
-  } else if (grib_options_on("F:")) {
-    grib_tools_file* infile=(grib_tools_file*)calloc(1,sizeof(grib_tools_file));
-    sprintf(name,"%s",grib_options_get_option("F:"));
-    infile->name=name;
-    infile->next=NULL;
-    options->infile=infile;
-  }
-  if (grib_options_on("L")) {
-    int i;
-    for (i=0;i<types_count;i++) printf("%s\n",types_list[i]);
-    exit(0);
-  }
+#define SAMPLES_PATH_DELIMITER_CHAR ':'
+#define SAMPLES_PATH_DELIMITER_STR  ":"
 
-  return 0;
+int grib_tool_before_getopt(grib_runtime_options* options) {
+	grib_context *c=grib_context_get_default( );
+	options->dump_mode=strdup("keys");
+	if (grib_options_on("T:"))
+	{
+		grib_tools_file* infile=(grib_tools_file*)calloc(1,sizeof(grib_tools_file));
+		sprintf(name,"%s",grib_options_get_option("T:"));
+		infile->name=grib_external_template_path(c,name);
+		infile->next=NULL;
+		options->infile=infile;
+	}
+	else if (grib_options_on("F:"))
+	{
+		grib_tools_file* infile=(grib_tools_file*)calloc(1,sizeof(grib_tools_file));
+		sprintf(name,"%s",grib_options_get_option("F:"));
+		infile->name=name;
+		infile->next=NULL;
+		options->infile=infile;
+	}
+
+	if (grib_options_on("L"))
+	{
+		#define MAX_PLEN 8192 /* big enough to hold several dir paths */
+		if (strchr(c->grib_samples_path, SAMPLES_PATH_DELIMITER_CHAR)) {
+			/* Delimiter found so samples path contains multiple directories */
+			char paths[MAX_PLEN];
+			char* adir = NULL;
+			/* Note: strtok modifies its first argument so we copy */
+			strncpy(paths, c->grib_samples_path, MAX_PLEN);
+			adir = strtok(paths, SAMPLES_PATH_DELIMITER_STR);
+			while (adir != NULL) {
+				printf("\nDirectory: %s:\n", adir);
+				print_files_in_dir(adir, ".tmpl");
+				adir=strtok(NULL, SAMPLES_PATH_DELIMITER_STR);
+			}
+		} else {
+			/* No delimiter found so this is a single directory */
+			print_files_in_dir(c->grib_samples_path, ".tmpl");
+		}
+
+		exit(0);
+	}
+
+	return 0;
 }
 
 int grib_tool_init(grib_runtime_options* options) {
@@ -91,10 +143,10 @@ int grib_tool_init(grib_runtime_options* options) {
 
   return 0;
 }
+
 int grib_tool_new_filename_action(grib_runtime_options* options,const char* file) {
    return 0;
       }
-
 
 int grib_tool_new_file_action(grib_runtime_options* options,grib_tools_file* file) {
   if (!options->current_infile->name) return 0;

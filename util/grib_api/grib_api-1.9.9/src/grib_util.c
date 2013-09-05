@@ -1,10 +1,11 @@
-/**
- * Copyright 2005-2007 ECMWF
+/*
+ * Copyright 2005-2013 ECMWF.
  *
- * Licensed under the GNU Lesser General Public License which
- * incorporates the terms and conditions of version 3 of the GNU
- * General Public License.
- * See LICENSE and gpl-3.0.txt for details.
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
  */
 
 /***************************************************************************
@@ -382,11 +383,21 @@ grib_handle* grib_util_set_spec(grib_handle* h,
 	double laplacianOperator;
 	int packingTypeIsSet=0;
 	int setSecondOrder=0;
+    size_t slen=17;
 
 	static grib_util_packing_spec default_packing_spec = {0, };
 
 	if(!packing_spec) {
 		packing_spec = &default_packing_spec;
+	}
+
+	/* Get edition number from input handle */
+	if((*err = grib_get_long(h,"edition",&editionNumber)) != 0)
+	{
+		grib_context* c=grib_context_get_default();
+		if (c->write_on_fail) 
+			grib_write_message(h,"error.grib","w");
+		return NULL;
 	}
 
 	if (packing_spec->deleteLocalDefinition) {
@@ -497,6 +508,7 @@ grib_handle* grib_util_set_spec(grib_handle* h,
 		if (h->context->debug==-1) 
 			printf("GRIB_API DEBUG grib_util: done grib_set_double_array \n");
 
+
 		/* convert to second_order if not constant field */
         if (setSecondOrder ) {
                 size_t slen=17;
@@ -519,7 +531,27 @@ grib_handle* grib_util_set_spec(grib_handle* h,
                     }
                 }
                 if (!constant) {
-                    grib_set_string(h,"packingType","grid_second_order",&slen);
+					if (editionNumber == 1 ) {
+						long numberOfGroups;
+						grib_handle* htmp=grib_handle_clone(h);
+
+						slen=17;
+						grib_set_string(htmp,"packingType","grid_second_order",&slen);
+						grib_get_long(htmp,"numberOfGroups",&numberOfGroups);
+						/* GRIBEX is not able to decode overflown numberOfGroups with SPD */
+						if (numberOfGroups>65534 && h->context->no_spd ) {
+							slen=24;
+							grib_set_string(h,"packingType","grid_second_order_no_SPD",&slen);
+							grib_handle_delete(htmp);
+						} else {
+							grib_handle_delete(h);
+							h=htmp;
+						}
+					} else {
+						slen=17;
+						grib_set_string(h,"packingType","grid_second_order",&slen);
+						grib_set_double_array(h,"values",data_values,data_values_count);
+					}
 				} else {
 					if (h->context->gribex_mode_on) {
 						h->context->gribex_mode_on=0;
@@ -530,12 +562,6 @@ grib_handle* grib_util_set_spec(grib_handle* h,
         }
 
 		return h;
-	}
-
-	/* Get edition number from input handle */
-	if((*err = grib_get_long(h,"editionNumber",&editionNumber)) != 0)
-	{
-		return NULL;
 	}
 
 
@@ -716,15 +742,9 @@ grib_handle* grib_util_set_spec(grib_handle* h,
 			{
 				SET_STRING_VALUE("packingType", "spectral_complex");
 				packingTypeIsSet=1;
-				if (!strcmp(input_packing_type,"spectral_simple")) {
-					SET_LONG_VALUE("JS", 0);
-					SET_LONG_VALUE("KS", 0);
-					SET_LONG_VALUE("MS", 0);
-				} else {
-					SET_LONG_VALUE("JS", 20);
-					SET_LONG_VALUE("KS", 20);
-					SET_LONG_VALUE("MS", 20);
-				}
+				SET_LONG_VALUE("JS", 20);
+				SET_LONG_VALUE("KS", 20);
+				SET_LONG_VALUE("MS", 20);
 				if (packing_spec->packing == GRIB_UTIL_PACKING_USE_PROVIDED && editionNumber==2 ) {
 					SET_LONG_VALUE("computeLaplacianOperator", 1);
 				} else if ((!(*err) && strcmp(input_grid_type,"sh")) || packing_spec->computeLaplacianOperator ) {
@@ -797,17 +817,21 @@ grib_handle* grib_util_set_spec(grib_handle* h,
 	if (!strcmp(input_packing_type,"grid_simple_matrix")) {
 		long numberOfDirections,numberOfFrequencies;
 		int ret;
-		SET_STRING_VALUE("packingType","grid_simple_matrix");
-		ret=grib_get_long(h,"numberOfDirections",&numberOfDirections);
-		if (!ret) {
+		if (h->context->keep_matrix) {
+			SET_STRING_VALUE("packingType","grid_simple_matrix");
 			ret=grib_get_long(h,"numberOfDirections",&numberOfDirections);
-			SET_LONG_VALUE("NC1",numberOfDirections);
-			ret=grib_get_long(h,"numberOfFrequencies",&numberOfFrequencies);
-			SET_LONG_VALUE("NC2",numberOfFrequencies);
-			SET_LONG_VALUE("physicalFlag1",1);
-			SET_LONG_VALUE("physicalFlag2",2);
-			SET_LONG_VALUE("NR",1);
-			SET_LONG_VALUE("NC",1);
+			if (!ret) {
+				ret=grib_get_long(h,"numberOfDirections",&numberOfDirections);
+				SET_LONG_VALUE("NC1",numberOfDirections);
+				ret=grib_get_long(h,"numberOfFrequencies",&numberOfFrequencies);
+				SET_LONG_VALUE("NC2",numberOfFrequencies);
+				SET_LONG_VALUE("physicalFlag1",1);
+				SET_LONG_VALUE("physicalFlag2",2);
+				SET_LONG_VALUE("NR",1);
+				SET_LONG_VALUE("NC",1);
+			}
+		} else {
+			SET_STRING_VALUE("packingType","grid_simple");
 		}
 	}
 
@@ -883,6 +907,7 @@ grib_handle* grib_util_set_spec(grib_handle* h,
 	{
 		FILE* ferror;
 		long i,count;
+		grib_context* c=grib_context_get_default();
 
 		ferror=fopen("error.data","w");
 		count=0;
@@ -895,14 +920,25 @@ grib_handle* grib_util_set_spec(grib_handle* h,
 		}
 		fprintf(ferror,"%g }",data_values[data_values_count-1]);
 		fclose(ferror);
-		grib_write_message(outh,"error.grib","w");
+		if (c->write_on_fail) 
+			grib_write_message(outh,"error.grib","w");
 		goto cleanup;
 	}
 	/* grib_write_message(outh,"h.grib","w"); */
+	/* if the field is empty GRIBEX is packing as simple*/
+	/*
+	if (!strcmp(input_packing_type,"grid_simple_matrix")) {
+		long numberOfValues;
+		grib_get_long(outh,"numberOfValues",&numberOfValues);
+		if (numberOfValues==0)  {
+			slen=11;
+			grib_set_string(outh,"packingType","grid_simple",&slen);
+		}
+	}
+	*/
 
 		/* convert to second_order if not constant field */
         if (setSecondOrder ) {
-                size_t slen=17;
                 int ii=0;
                 int constant=1;
 				double missingValue=0;
@@ -922,7 +958,27 @@ grib_handle* grib_util_set_spec(grib_handle* h,
                     }
                 }
                 if (!constant) {
-                    grib_set_string(outh,"packingType","grid_second_order",&slen);
+					if (editionNumber == 1 ) {
+						long numberOfGroups;
+						grib_handle* htmp=grib_handle_clone(outh);
+
+						slen=17;
+						grib_set_string(htmp,"packingType","grid_second_order",&slen);
+						grib_get_long(htmp,"numberOfGroups",&numberOfGroups);
+						/* GRIBEX is not able to decode overflown numberOfGroups with SPD */
+						if (numberOfGroups>65534 && outh->context->no_spd) {
+							slen=24;
+							grib_set_string(outh,"packingType","grid_second_order_no_SPD",&slen);
+							grib_handle_delete(htmp);
+						} else {
+							grib_handle_delete(outh);
+							outh=htmp;
+						}
+					} else {
+						slen=17;
+						grib_set_string(outh,"packingType","grid_second_order",&slen);
+						grib_set_double_array(outh,"values",data_values,data_values_count);
+					}
 				} else {
 					if (outh->context->gribex_mode_on) {
 						outh->context->gribex_mode_on=0;
@@ -932,9 +988,8 @@ grib_handle* grib_util_set_spec(grib_handle* h,
 				}
         }
 
-
 	if(packing_spec->editionNumber && packing_spec->editionNumber!=editionNumber) 
-		grib_set_long(outh,"editionNumber", packing_spec->editionNumber);
+		grib_set_long(outh,"edition", packing_spec->editionNumber);
 
 	if (h->context->debug==-1) 
 		printf("GRIB_API DEBUG: grib_util_set_spec end\n");
@@ -1027,5 +1082,156 @@ int grib_moments(grib_handle* h,double east,double north,double west,double sout
 	grib_context_free(c,values);
 
 	return ret;
+}
+
+/* Helper function for 'parse_keyval_string' */
+static void set_value(grib_values* value,char* str,int equal)
+{
+  char *p=0,*q=0,*s=0;
+  char buf[1000]={0,};
+  grib_context* c=grib_context_get_default();
+
+  value->equal=equal;
+  q=str;
+
+  while (*q != '/' && *q!=0 ) q++;
+  if (*q=='/') {
+    s=grib_context_strdup(c,q+1);
+    value->next=grib_context_malloc_clear(c,sizeof(grib_values));
+    value->next->type=value->type;
+    value->next->name=grib_context_strdup(c,value->name);
+    set_value(value->next,s,equal);
+    grib_context_free(c,s);
+  }
+
+  memcpy(buf,str,q-str);
+
+  switch (value->type) {
+    case GRIB_TYPE_DOUBLE:
+      value->double_value = strtod(buf,&p);
+      if(*p != 0) value->has_value=1;
+      else if (!strcmp(str,"missing") ||
+               !strcmp(str,"MISSING") ||
+               !strcmp(str,"Missing")  ) {
+        value->type=GRIB_TYPE_MISSING;
+        value->has_value=1;
+      }
+    break;
+    case GRIB_TYPE_LONG:
+      value->long_value = strtol(buf,&p,10);
+      if(*p != 0) value->has_value=1;
+      else if (!strcmp(buf,"missing") ||
+                !strcmp(buf,"MISSING") ||
+                !strcmp(buf,"Missing")  ) {
+        value->type=GRIB_TYPE_MISSING;
+        value->has_value=1;
+      }
+    break;
+    case GRIB_TYPE_STRING:
+      if ( !strcmp(buf,"missing") ||
+            !strcmp(buf,"MISSING") ||
+            !strcmp(buf,"Missing")  ) {
+            value->type=GRIB_TYPE_MISSING;
+            value->has_value=1;
+      } else {
+        value->string_value = grib_context_strdup(c,buf);
+        value->has_value=1;
+      }
+      break;
+    case GRIB_TYPE_UNDEFINED:
+      value->long_value = strtol(buf,&p,10);
+      if(*p == 0) {
+        value->type = GRIB_TYPE_LONG;
+        value->has_value=1;
+      } else {
+        value->double_value = strtod(buf,&p);
+        if(*p == 0) {
+            value->type = GRIB_TYPE_DOUBLE;
+            value->has_value=1;
+        } else if ( !strcmp(buf,"missing") ||
+                    !strcmp(buf,"MISSING") ||
+                    !strcmp(buf,"Missing")  ) {
+            value->type=GRIB_TYPE_MISSING;
+            value->has_value=1;
+        } else {
+          value->string_value = grib_context_strdup(c,buf);
+          value->type         = GRIB_TYPE_STRING;
+          value->has_value=1;
+        }
+      }
+      break;
+   }
+}
+
+/*
+ 'grib_tool'        Optional tool name which is printed on error. Can be NULL
+ 'arg'              The string to be parsed e.g. key1=value1,key2!=value2 etc
+ 'values_required'  If true then each key must have a value after it
+ 'default_type'     The default type e.g. GRIB_TYPE_UNDEFINED or GRIB_TYPE_DOUBLE
+ 'values'           The array we populate and return
+ 'count'            The number of elements
+*/
+int parse_keyval_string(char* grib_tool, char* arg, int values_required, int default_type, grib_values values[], int* count)
+{
+	char* p;
+	int i=0;
+	if (arg == NULL) {
+		*count=0;
+		return GRIB_SUCCESS;
+	}
+	p=strtok(arg,",");
+	while (p != NULL) {
+		values[i].name=(char*)calloc(1,strlen(p)+1);
+		strcpy((char*)values[i].name,p);
+		p=strtok(NULL,",");
+		i++;
+		if (i > *count) return GRIB_ARRAY_TOO_SMALL;
+	}
+	*count=i;
+
+	for (i=0;i<*count;i++) {
+		int equal=1;
+		char* value=NULL;
+		if (values_required) {
+			/* Can be either k=v or k!=v */
+			p=(char*)values[i].name;
+			while( *p != '=' && *p != '!' && *p != '\0') p++;
+			if (*p == '=') {
+				*p='\0';
+				p++;
+				value=p;
+				equal=1;
+			} else if (*p == '!' && *(++p) == '=' ) {
+				*p='\0';
+				*(p-1)='\0';
+				p++;
+				value=p;
+				equal=0;
+			} else {
+				return GRIB_INVALID_ARGUMENT;
+			}
+		}
+		p=(char*)values[i].name;
+		while(*p != ':' && *p != '\0') p++;
+		if ( *p == ':' ) {
+			values[i].type = grib_type_to_int(*(p+1));
+			if (*(p+1)=='n') values[i].type = GRIB_NAMESPACE;
+			*p='\0';
+			p++;
+		} else {
+			values[i].type = default_type;
+		}
+		if (values_required) {
+			if (strlen(value)==0) {
+				if (grib_tool)
+					printf("%s error: no value provided for key \"%s\"\n", grib_tool, values[i].name);
+				else
+					printf("Error: no value provided for key \"%s\"\n", values[i].name);
+				exit(GRIB_INVALID_ARGUMENT);
+			}
+			set_value(&values[i],value,equal);
+		}
+	}
+	return GRIB_SUCCESS;
 }
 

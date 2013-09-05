@@ -1,27 +1,28 @@
-! Copyright 2005-2007 ECMWF
+! Copyright 2005-2013 ECMWF.
+!
+! This software is licensed under the terms of the Apache Licence Version 2.0
+! which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
 ! 
-! Licensed under the GNU Lesser General Public License which
-! incorporates the terms and conditions of version 3 of the GNU
-! General Public License.
-! See LICENSE and gpl-3.0.txt for details.
+! In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+! virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+!
 !
 !
 !  Description: how to set key values.
 !
 !
-!  Author: Anne Fouilloux                            
 !
 !
 program set
   use grib_api
   implicit none
-  integer(kind = 4)    :: centre, date
+  integer(kind = 4)    :: centre, date1
   integer              :: infile,outfile
   integer              :: igrib
 
 
   centre = 80
-  call current_date(date)
+  call current_date(date1)
   call grib_open_file(infile, &
        '../../data/regular_latlon_surface_constant.grib1','r')
 
@@ -32,7 +33,7 @@ program set
   !     igrib is the grib id to be used in subsequent calls
   call grib_new_from_file(infile,igrib)
 
-  call grib_set(igrib,'dataDate',date)
+  call grib_set(igrib,'dataDate',date1)
   !     set centre as a integer */
   call grib_set(igrib,'centre',centre)
 
@@ -52,17 +53,16 @@ program set
 contains
 
 !======================================
-subroutine current_date(date)
-integer, intent(out) :: date
+subroutine current_date(date1)
+integer, intent(out) :: date1
 
 integer              :: val_date(8)
 call date_and_time ( values = val_date)
 
-date = val_date(1)* 10000 + val_date(2)*100 + val_date(3) 
+date1 = val_date(1)* 10000 + val_date(2)*100 + val_date(3) 
 end subroutine current_date
 !======================================
 subroutine check_settings(gribid)
-  use grib_api
   implicit none
   integer, intent(in) :: gribid
   

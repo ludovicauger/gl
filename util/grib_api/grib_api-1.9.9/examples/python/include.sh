@@ -12,7 +12,7 @@ tools_dir=$cpath/tools/
 examples_dir=$cpath/examples/python
 data_dir=$cpath/data
 
-PYTHONPATH=$cpath/python:$PYTHONPATH
+PYTHONPATH=$cpath/python:$cpath/python/.libs:$PYTHONPATH
 export PYTHONPATH
 
 set -u

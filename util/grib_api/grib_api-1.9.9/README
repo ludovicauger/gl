@@ -1,5 +1,4 @@
-grib_api is the new ECMWF encoding/decoding software. 
-
+grib_api is the ECMWF encoding/decoding software for GRIB edition 1 and 2.
 
 Documentation in html format can be found in the html directory of the 
 distribution directory.
@@ -7,7 +6,7 @@ distribution directory.
 INSTALLATION 
 
 Standard Installation
-   1. Download grib_api from http://www.ecmwf.int/products/data/software/download/grib_api.html.
+   1. Download grib_api from https://software.ecmwf.int/wiki/display/GRIB/Releases
    2. Unpack distribution:
 
         > gunzip grib_api-X.tar.gz
@@ -36,10 +35,11 @@ Standard Installation
 
 COPYRIGHT AND LICENSE
 
- Copyright 2005-2007 ECMWF
+Copyright 2005-2013 ECMWF.
 
- Licensed under the GNU Lesser General Public License which
- incorporates the terms and conditions of version 3 of the GNU
- General Public License.
- See LICENSE and gpl-3.0.txt for details.
+This software is licensed under the terms of the Apache Licence Version 2.0
+which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+
+In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
 

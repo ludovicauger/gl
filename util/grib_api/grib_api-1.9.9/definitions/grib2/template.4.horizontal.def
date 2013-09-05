@@ -1,9 +1,11 @@
-# Copyright 2005-2007 ECMWF
+# Copyright 2005-2013 ECMWF.
 #
-# Licensed under the GNU Lesser General Public License which
-# incorporates the terms and conditions of version 3 of the GNU
-# General Public License.
-# See LICENSE and gpl-3.0.txt for details.
+# This software is licensed under the terms of the Apache Licence Version 2.0
+# which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+#
+# In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+# virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+#
 
 #  Type of first fixed surface
 codetable[1] typeOfFirstFixedSurface ('4.5.table',masterDir,localDir) : dump,no_copy,edition_specific,string_type;
@@ -18,8 +20,8 @@ unsigned[4] scaledValueOfFirstFixedSurface = missing()  : can_be_missing,dump,no
 
 #  Type of second fixed surface
 codetable[1] typeOfSecondFixedSurface ('4.5.table',masterDir,localDir) = 255 : dump,no_copy,edition_specific;
-meta unitsOfSecondFixedSurface codetable_units(typeOfFirstFixedSurface) : dump;
-meta nameOfSecondFixedSurface codetable_title(typeOfFirstFixedSurface) : dump;
+meta unitsOfSecondFixedSurface codetable_units(typeOfSecondFixedSurface) : dump;
+meta nameOfSecondFixedSurface codetable_title(typeOfSecondFixedSurface) : dump;
 
 #  Scale factor of second fixed surface
 signed[1] scaleFactorOfSecondFixedSurface = missing() : can_be_missing,dump,no_copy,edition_specific;
@@ -53,6 +55,7 @@ concept_nofail vertical.typeOfLevel (unknown) {
   'sigma' = {typeOfFirstFixedSurface=104; typeOfSecondFixedSurface=255;}
   'sigmaLayer' = {typeOfFirstFixedSurface=104; typeOfSecondFixedSurface=104;}
   'hybrid' = {typeOfFirstFixedSurface=105; typeOfSecondFixedSurface=255;}
+  'hybridHeight' = {typeOfFirstFixedSurface=118; typeOfSecondFixedSurface=255;}
   'hybridLayer' = {typeOfFirstFixedSurface=105; typeOfSecondFixedSurface=105; }
   'depthBelowLand' = {typeOfFirstFixedSurface=106;  typeOfSecondFixedSurface=255;}
   'depthBelowLandLayer' = {typeOfFirstFixedSurface=106; typeOfSecondFixedSurface=106;}
@@ -62,9 +65,13 @@ concept_nofail vertical.typeOfLevel (unknown) {
   'pressureFromGroundLayer' = {typeOfFirstFixedSurface=108;typeOfSecondFixedSurface=108;}
   'potentialVorticity' = {typeOfFirstFixedSurface=109; typeOfSecondFixedSurface=255;}
   'eta' = {typeOfFirstFixedSurface=111;  typeOfSecondFixedSurface=255;}
+  'generalVertical' = {typeOfFirstFixedSurface=150;}
+  'generalVerticalLayer' = {typeOfFirstFixedSurface=150; typeOfSecondFixedSurface=150;}
   'depthBelowSea' = {typeOfFirstFixedSurface=160; typeOfSecondFixedSurface=255;}
   'entireAtmosphere' = {typeOfFirstFixedSurface=1;typeOfSecondFixedSurface=8;}
   'entireOcean' = {typeOfFirstFixedSurface=1;typeOfSecondFixedSurface=9;}
+  'snow' = {typeOfFirstFixedSurface=114;typeOfSecondFixedSurface=255;}
+  'snowLayer' = {typeOfFirstFixedSurface=114; typeOfSecondFixedSurface=114;}
 }
 
 alias levelType=typeOfFirstFixedSurface;
@@ -92,15 +99,23 @@ alias vertical.level=level;
 alias vertical.bottomLevel=bottomLevel;
 alias vertical.topLevel=topLevel;
 
-if (extraDimensionPresent) {
+alias extraDim=zero;
+if (defined(extraDimensionPresent)) {
+	if (extraDimensionPresent) {
+		alias extraDim=one;
+	}
+}
+if (extraDim) {
 	alias mars.levelist = dimension;
 	alias mars.levtype = dimensionType;
 } else {
-	if (pressureUnits is "Pa") {
-		meta marsLevel scale(level,one,hundred) : read_only;
-		alias mars.levelist=marsLevel;
-	} else {
-		alias mars.levelist = level;
+	if (!(typeOfLevel is "surface")) {
+		if (pressureUnits is "Pa") {
+			meta marsLevel scale(level,one,hundred) : read_only;
+			alias mars.levelist=marsLevel;
+		} else {
+			alias mars.levelist = level;
+		}
 	}
 	alias mars.levtype  = typeOfFirstFixedSurface;
 }

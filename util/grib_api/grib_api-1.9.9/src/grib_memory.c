@@ -1,4 +1,3 @@
-#include <unistd.h>
 #include "grib_api_internal.h"
 
 /* #define CHECK_FOR_LEAKS */

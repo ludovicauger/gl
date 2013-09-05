@@ -1,24 +1,23 @@
-/* A Bison parser, made by GNU Bison 2.3.  */
+
+/* A Bison parser, made by GNU Bison 2.4.1.  */
 
 /* Skeleton interface for Bison's Yacc-like parsers in C
-
-   Copyright (C) 1984, 1989, 1990, 2000, 2001, 2002, 2003, 2004, 2005, 2006
+   
+      Copyright (C) 1984, 1989, 1990, 2000, 2001, 2002, 2003, 2004, 2005, 2006
    Free Software Foundation, Inc.
-
-   This program is free software; you can redistribute it and/or modify
+   
+   This program is free software: you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
-   the Free Software Foundation; either version 2, or (at your option)
-   any later version.
-
+   the Free Software Foundation, either version 3 of the License, or
+   (at your option) any later version.
+   
    This program is distributed in the hope that it will be useful,
    but WITHOUT ANY WARRANTY; without even the implied warranty of
    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
    GNU General Public License for more details.
-
+   
    You should have received a copy of the GNU General Public License
-   along with this program; if not, write to the Free Software
-   Foundation, Inc., 51 Franklin Street, Fifth Floor,
-   Boston, MA 02110-1301, USA.  */
+   along with this program.  If not, see <http://www.gnu.org/licenses/>.  */
 
 /* As a special exception, you may create a larger work that contains
    part or all of the Bison parser skeleton and distribute that work
@@ -29,9 +28,10 @@
    special exception, which will cause the skeleton and the resulting
    Bison output files to be licensed under the GNU General Public
    License without this special exception.
-
+   
    This special exception was added by the Free Software Foundation in
    version 2.2 of Bison.  */
+
 
 /* Tokens.  */
 #ifndef YYTOKENTYPE
@@ -95,36 +95,37 @@
      SKIP = 311,
      PAD = 312,
      SECTION_PADDING = 313,
-     PADTO = 314,
-     PADTOEVEN = 315,
-     PADTOMULTIPLE = 316,
-     G1_HALF_BYTE = 317,
-     G1_MESSAGE_LENGTH = 318,
-     G1_SECTION4_LENGTH = 319,
-     SECTION_LENGTH = 320,
-     FLAG = 321,
-     ITERATOR = 322,
-     NEAREST = 323,
-     BOX = 324,
-     KSEC = 325,
-     ASSERT = 326,
-     CASE = 327,
-     SWITCH = 328,
-     DEFAULT = 329,
-     EQ = 330,
-     NE = 331,
-     GE = 332,
-     LE = 333,
-     BIT = 334,
-     BITOFF = 335,
-     AND = 336,
-     OR = 337,
-     NOT = 338,
-     IS = 339,
-     IDENT = 340,
-     STRING = 341,
-     INTEGER = 342,
-     FLOAT = 343
+     MESSAGE = 314,
+     PADTO = 315,
+     PADTOEVEN = 316,
+     PADTOMULTIPLE = 317,
+     G1_HALF_BYTE = 318,
+     G1_MESSAGE_LENGTH = 319,
+     G1_SECTION4_LENGTH = 320,
+     SECTION_LENGTH = 321,
+     FLAG = 322,
+     ITERATOR = 323,
+     NEAREST = 324,
+     BOX = 325,
+     KSEC = 326,
+     ASSERT = 327,
+     CASE = 328,
+     SWITCH = 329,
+     DEFAULT = 330,
+     EQ = 331,
+     NE = 332,
+     GE = 333,
+     LE = 334,
+     BIT = 335,
+     BITOFF = 336,
+     AND = 337,
+     OR = 338,
+     NOT = 339,
+     IS = 340,
+     IDENT = 341,
+     STRING = 342,
+     INTEGER = 343,
+     FLOAT = 344
    };
 #endif
 /* Tokens.  */
@@ -184,44 +185,48 @@
 #define SKIP 311
 #define PAD 312
 #define SECTION_PADDING 313
-#define PADTO 314
-#define PADTOEVEN 315
-#define PADTOMULTIPLE 316
-#define G1_HALF_BYTE 317
-#define G1_MESSAGE_LENGTH 318
-#define G1_SECTION4_LENGTH 319
-#define SECTION_LENGTH 320
-#define FLAG 321
-#define ITERATOR 322
-#define NEAREST 323
-#define BOX 324
-#define KSEC 325
-#define ASSERT 326
-#define CASE 327
-#define SWITCH 328
-#define DEFAULT 329
-#define EQ 330
-#define NE 331
-#define GE 332
-#define LE 333
-#define BIT 334
-#define BITOFF 335
-#define AND 336
-#define OR 337
-#define NOT 338
-#define IS 339
-#define IDENT 340
-#define STRING 341
-#define INTEGER 342
-#define FLOAT 343
+#define MESSAGE 314
+#define PADTO 315
+#define PADTOEVEN 316
+#define PADTOMULTIPLE 317
+#define G1_HALF_BYTE 318
+#define G1_MESSAGE_LENGTH 319
+#define G1_SECTION4_LENGTH 320
+#define SECTION_LENGTH 321
+#define FLAG 322
+#define ITERATOR 323
+#define NEAREST 324
+#define BOX 325
+#define KSEC 326
+#define ASSERT 327
+#define CASE 328
+#define SWITCH 329
+#define DEFAULT 330
+#define EQ 331
+#define NE 332
+#define GE 333
+#define LE 334
+#define BIT 335
+#define BITOFF 336
+#define AND 337
+#define OR 338
+#define NOT 339
+#define IS 340
+#define IDENT 341
+#define STRING 342
+#define INTEGER 343
+#define FLOAT 344
 
 
 
 
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 typedef union YYSTYPE
-#line 33 "griby.y"
 {
+
+/* Line 1676 of yacc.c  */
+#line 32 "griby.y"
+
     char                    *str;
     long                    lval;
     double                  dval;
@@ -235,14 +240,17 @@ typedef union YYSTYPE
 	grib_case               *case_value;
   grib_rule               *rules;
   grib_rule_entry         *rule_entry;
-}
-/* Line 1489 of yacc.c.  */
-#line 241 "y.tab.h"
-	YYSTYPE;
+
+
+
+/* Line 1676 of yacc.c  */
+#line 248 "y.tab.h"
+} YYSTYPE;
+# define YYSTYPE_IS_TRIVIAL 1
 # define grib_yystype YYSTYPE /* obsolescent; will be withdrawn */
 # define YYSTYPE_IS_DECLARED 1
-# define YYSTYPE_IS_TRIVIAL 1
 #endif
 
 extern YYSTYPE grib_yylval;
+
 

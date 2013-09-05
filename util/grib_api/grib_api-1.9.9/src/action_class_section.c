@@ -1,10 +1,11 @@
-/**
- * Copyright 2005-2007 ECMWF
+/*
+ * Copyright 2005-2013 ECMWF.
  *
- * Licensed under the GNU Lesser General Public License which
- * incorporates the terms and conditions of version 3 of the GNU
- * General Public License.
- * See LICENSE and gpl-3.0.txt for details.
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
  */
 
 /***************************************************************************
@@ -75,6 +76,8 @@ static void init_class(grib_action_class* c)
 }
 /* END_CLASS_IMP */
 
+#if 0
+/* new GCC compiler v4.5.0 complains function is defined but not used*/
 static void check_sections(grib_section *s,grib_handle* h)
 {
   grib_accessor *a = s?s->block->first:NULL;
@@ -86,7 +89,7 @@ static void check_sections(grib_section *s,grib_handle* h)
     a = a->next;
   }
 }
-
+#endif
 
 static int notify_change(grib_action* act, grib_accessor * notified,
                          grib_accessor* changed)

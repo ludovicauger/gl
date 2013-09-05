@@ -1,9 +1,11 @@
-# Copyright 2005-2007 ECMWF
+# Copyright 2005-2013 ECMWF.
 #
-# Licensed under the GNU Lesser General Public License which
-# incorporates the terms and conditions of version 3 of the GNU
-# General Public License.
-# See LICENSE and gpl-3.0.txt for details.
+# This software is licensed under the terms of the Apache Licence Version 2.0
+# which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+#
+# In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+# virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+#
 
 label "grib 2 Section 5 DATA REPRESENTATION SECTION";
 position offsetBSection5;
@@ -43,6 +45,7 @@ concept packingType (unknown) {
   "grid_jpeg"                         	= { dataRepresentationTemplateNumber = 40;    }
   "grid_png"                          	= { dataRepresentationTemplateNumber = 40010; }
   "grid_png"                          	= { dataRepresentationTemplateNumber = 41;    }
+  "grid_szip"                          	= { dataRepresentationTemplateNumber = 42; }
   "grid_ieee"                         	= { dataRepresentationTemplateNumber = 4;     }
   "grid_second_order"                  	= { dataRepresentationTemplateNumber = 50001; }
   "grid_second_order"                  	= { dataRepresentationTemplateNumber = 50002; }

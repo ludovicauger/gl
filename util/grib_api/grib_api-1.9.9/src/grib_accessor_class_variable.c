@@ -1,14 +1,15 @@
-/**
-* Copyright 2005-2007 ECMWF
-*
-* Licensed under the GNU Lesser General Public License which
-* incorporates the terms and conditions of version 3 of the GNU
-* General Public License.
-* See LICENSE and gpl-3.0.txt for details.
-*/
+/*
+ * Copyright 2005-2013 ECMWF.
+ *
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+ */
 
 #include "grib_api_internal.h"
-
+#include <limits.h>
 /*
    This is used by make_class.pl
 
@@ -16,8 +17,8 @@
    CLASS      = accessor
    SUPER      = grib_accessor_class_gen
    IMPLEMENTS = unpack_double;pack_double
-   IMPLEMENTS = unpack_string;pack_string
-   IMPLEMENTS = unpack_long;pack_long;destroy
+   IMPLEMENTS = unpack_string;pack_string;string_length
+   IMPLEMENTS = unpack_long;pack_long;destroy;byte_count
    IMPLEMENTS = init;dump;value_count;get_native_type
    IMPLEMENTS = compare
    MEMBERS=double dval
@@ -44,6 +45,8 @@ static int pack_string(grib_accessor*, const char*, size_t *len);
 static int unpack_double(grib_accessor*, double* val,size_t *len);
 static int unpack_long(grib_accessor*, long* val,size_t *len);
 static int unpack_string (grib_accessor*, char*, size_t *len);
+static size_t string_length(grib_accessor*);
+static long byte_count(grib_accessor*);
 static long value_count(grib_accessor*);
 static void destroy(grib_context*,grib_accessor*);
 static void dump(grib_accessor*, grib_dumper*);
@@ -73,8 +76,9 @@ static grib_accessor_class _grib_accessor_class_variable = {
     &destroy,                    /* free mem                       */
     &dump,                       /* describes himself         */
     0,                /* get length of section     */
+    &string_length,              /* get length of string      */
     &value_count,                /* get number of values      */
-    0,                 /* get number of bytes      */
+    &byte_count,                 /* get number of bytes      */
     0,                /* get offset to bytes           */
     &get_native_type,            /* get native type               */
     0,                /* get sub_section                */
@@ -108,7 +112,6 @@ grib_accessor_class* grib_accessor_class_variable = &_grib_accessor_class_variab
 static void init_class(grib_accessor_class* c)
 {
 	c->next_offset	=	(*(c->super))->next_offset;
-	c->byte_count	=	(*(c->super))->byte_count;
 	c->byte_offset	=	(*(c->super))->byte_offset;
 	c->sub_section	=	(*(c->super))->sub_section;
 	c->pack_missing	=	(*(c->super))->pack_missing;
@@ -128,6 +131,8 @@ static void init_class(grib_accessor_class* c)
 }
 
 /* END_CLASS_IMP */
+
+#define MAX_VARIABLE_STRING_LENGTH 255
 
 static void init(grib_accessor* a, const long length , grib_arguments* args )
 {
@@ -189,19 +194,22 @@ static void dump(grib_accessor* a, grib_dumper* dumper)
 
 static int pack_double(grib_accessor* a, const double* val, size_t *len)
 {
-  grib_accessor_variable *self = (grib_accessor_variable*)a;
+	grib_accessor_variable *self = (grib_accessor_variable*)a;
 
-  if(*len != 1)
-  {
-    grib_context_log(a->parent->h->context, GRIB_LOG_ERROR, "Wrong size for %s it contains %d values ", a->name , 1 );
-    *len = 1;
-    return GRIB_ARRAY_TOO_SMALL;
-  }
+	if(*len != 1)
+	{
+		grib_context_log(a->parent->h->context, GRIB_LOG_ERROR, "Wrong size for %s it contains %d values ", a->name , 1 );
+		*len = 1;
+		return GRIB_ARRAY_TOO_SMALL;
+	}
 
-  self->dval = *val;
-  self->type = ((long)*val == *val) ? GRIB_TYPE_LONG : GRIB_TYPE_DOUBLE;
+	self->dval = *val;
+	if ( *val < (double) LONG_MIN || *val > (double) LONG_MAX )
+		self->type = GRIB_TYPE_DOUBLE;
+	else
+		self->type = ((long)*val == *val) ? GRIB_TYPE_LONG : GRIB_TYPE_DOUBLE;
 
-  return GRIB_SUCCESS;
+	return GRIB_SUCCESS;
 }
 
 static int pack_long(grib_accessor* a, const long* val, size_t *len)
@@ -305,12 +313,36 @@ static int pack_string(grib_accessor* a, const char* val, size_t *len)
 
 static long value_count(grib_accessor* a)
 {
+	return 1;
+}
+
+static size_t string_length(grib_accessor* a)
+{
   grib_accessor_variable *self = (grib_accessor_variable*)a;
   if(self->type == GRIB_TYPE_STRING)
-    return strlen(self->cval) +1;
+    return strlen(self->cval);
   else
-    return 1;
+    return MAX_VARIABLE_STRING_LENGTH;
 }
+
+static long byte_count(grib_accessor* a) {
+	return a->length;
+}
+
+/* NOT ANY MORE
+static long byte_count(grib_accessor* a) {
+  grib_accessor_variable *self = (grib_accessor_variable*)a;
+  char buf[80]={0,};
+
+  if(self->type == GRIB_TYPE_STRING) {
+    return strlen(self->cval) +1;
+  } else {
+    sprintf(buf,"%g",self->dval);
+	printf("========> \"%s\"\n",buf);
+    return strlen(buf)+1;
+  }
+}
+*/
 
 static int compare(grib_accessor* a, grib_accessor* b) {
   int retval=0;

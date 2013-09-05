@@ -1,11 +1,12 @@
-/**
-* Copyright 2005-2007 ECMWF
-*
-* Licensed under the GNU Lesser General Public License which
-* incorporates the terms and conditions of version 3 of the GNU
-* General Public License.
-* See LICENSE and gpl-3.0.txt for details.
-*/
+/*
+ * Copyright 2005-2013 ECMWF.
+ *
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+ */
 
 #include "grib_api_internal.h"
 /*
@@ -92,6 +93,7 @@ static grib_accessor_class _grib_accessor_class_g2end_step = {
     0,                    /* free mem                       */
     &dump,                       /* describes himself         */
     0,                /* get length of section     */
+    0,              /* get length of string      */
     0,                /* get number of values      */
     0,                 /* get number of bytes      */
     0,                /* get offset to bytes           */
@@ -127,6 +129,7 @@ grib_accessor_class* grib_accessor_class_g2end_step = &_grib_accessor_class_g2en
 static void init_class(grib_accessor_class* c)
 {
 	c->next_offset	=	(*(c->super))->next_offset;
+	c->string_length	=	(*(c->super))->string_length;
 	c->value_count	=	(*(c->super))->value_count;
 	c->byte_count	=	(*(c->super))->byte_count;
 	c->byte_offset	=	(*(c->super))->byte_offset;
@@ -157,34 +160,33 @@ static void init_class(grib_accessor_class* c)
 
 static void init(grib_accessor* a,const long l, grib_arguments* c)
 {
-  grib_accessor_g2end_step* self = (grib_accessor_g2end_step*)a;
-  int n = 0;
+	grib_accessor_g2end_step* self = (grib_accessor_g2end_step*)a;
+	int n = 0;
 
-  self->start_step = grib_arguments_get_name(a->parent->h,c,n++);
-  self->unit  = grib_arguments_get_name(a->parent->h,c,n++);
+	self->start_step = grib_arguments_get_name(a->parent->h,c,n++);
+	self->unit  = grib_arguments_get_name(a->parent->h,c,n++);
 
-  self->year = grib_arguments_get_name(a->parent->h,c,n++);
-  self->month = grib_arguments_get_name(a->parent->h,c,n++);
-  self->day = grib_arguments_get_name(a->parent->h,c,n++);
-  self->hour  = grib_arguments_get_name(a->parent->h,c,n++);
-  self->minute  = grib_arguments_get_name(a->parent->h,c,n++);
-  self->second  = grib_arguments_get_name(a->parent->h,c,n++);
-  
-  self->year_of_end_of_interval = grib_arguments_get_name(a->parent->h,c,n++);
-  self->month_of_end_of_interval  = grib_arguments_get_name(a->parent->h,c,n++);
-  self->day_of_end_of_interval  = grib_arguments_get_name(a->parent->h,c,n++);
-  self->hour_of_end_of_interval = grib_arguments_get_name(a->parent->h,c,n++);
-  self->minute_of_end_of_interval = grib_arguments_get_name(a->parent->h,c,n++);
-  self->second_of_end_of_interval = grib_arguments_get_name(a->parent->h,c,n++);
+	self->year = grib_arguments_get_name(a->parent->h,c,n++);
+	self->month = grib_arguments_get_name(a->parent->h,c,n++);
+	self->day = grib_arguments_get_name(a->parent->h,c,n++);
+	self->hour  = grib_arguments_get_name(a->parent->h,c,n++);
+	self->minute  = grib_arguments_get_name(a->parent->h,c,n++);
+	self->second  = grib_arguments_get_name(a->parent->h,c,n++);
 
-  self->coded_unit  = grib_arguments_get_name(a->parent->h,c,n++);
-  self->coded_time_range  = grib_arguments_get_name(a->parent->h,c,n++);
+	self->year_of_end_of_interval = grib_arguments_get_name(a->parent->h,c,n++);
+	self->month_of_end_of_interval  = grib_arguments_get_name(a->parent->h,c,n++);
+	self->day_of_end_of_interval  = grib_arguments_get_name(a->parent->h,c,n++);
+	self->hour_of_end_of_interval = grib_arguments_get_name(a->parent->h,c,n++);
+	self->minute_of_end_of_interval = grib_arguments_get_name(a->parent->h,c,n++);
+	self->second_of_end_of_interval = grib_arguments_get_name(a->parent->h,c,n++);
+
+	self->coded_unit  = grib_arguments_get_name(a->parent->h,c,n++);
+	self->coded_time_range  = grib_arguments_get_name(a->parent->h,c,n++);
 }
 
 static void dump(grib_accessor* a, grib_dumper* dumper)
 {
-  grib_dump_double(dumper,a,NULL);
-
+	grib_dump_double(dumper,a,NULL);
 }
 
 static int u2s2[] =  {
@@ -225,144 +227,144 @@ static int u2s[] =  {
 
 static int unpack_long(grib_accessor* a, long* val, size_t *len)
 {
-  grib_accessor_g2end_step* self = (grib_accessor_g2end_step*)a;
-  int err = 0;
-  long start_step;
-  long unit;
-  long coded_unit;
-  long coded_time_range;
-  long coded_time_range_sec=0;
-  int factor;
-  long u2sf,u2sf_step_unit;
+	grib_accessor_g2end_step* self = (grib_accessor_g2end_step*)a;
+	int err = 0;
+	long start_step;
+	long unit;
+	long coded_unit;
+	long coded_time_range;
+	long coded_time_range_sec=0;
+	int factor;
+	long u2sf,u2sf_step_unit;
 
-  grib_handle* h=a->parent->h;
+	grib_handle* h=a->parent->h;
 
-  if((err = grib_get_long_internal(h,self->start_step,&start_step))) return err;
+	if((err = grib_get_long_internal(h,self->start_step,&start_step))) return err;
 
-  /*point in time */
-  if (self->year == NULL) {
-    *val=start_step;
-    return 0;
-  }
-  
-  if((err = grib_get_long_internal(h,self->unit,&unit))) return err;
-
-  if((err = grib_get_long_internal(h,self->coded_unit,&coded_unit))) return err;
-  if((err = grib_get_long_internal(h,self->coded_time_range,
-      &coded_time_range))) return err;
-
-  if (coded_unit!=unit) {
-	coded_time_range_sec=coded_time_range*u2s2[coded_unit];
-	if (coded_time_range_sec<0) {
-		factor=60;
-		if (u2s2[coded_unit] % factor) return GRIB_DECODING_ERROR;
-		if (u2s[unit] % factor) return GRIB_DECODING_ERROR;
-	    u2sf=u2s2[coded_unit]/factor;
-		coded_time_range_sec=coded_time_range*u2sf;
-		u2sf_step_unit=u2s[unit]/factor;
-	} else {
-		u2sf_step_unit=u2s[unit];
+	/*point in time */
+	if (self->year == NULL) {
+		*val=start_step;
+		return 0;
 	}
-    if (coded_time_range_sec % u2sf_step_unit!=0) {
-      grib_context_log(h->context,GRIB_LOG_ERROR,"unable to convert endStep in stepUnits");
-      return GRIB_WRONG_STEP_UNIT;
-    }
-    coded_time_range = coded_time_range_sec / u2sf_step_unit;
-  }
 
-  *val = start_step + coded_time_range;
+	if((err = grib_get_long_internal(h,self->unit,&unit))) return err;
 
-  return GRIB_SUCCESS;
+	if((err = grib_get_long_internal(h,self->coded_unit,&coded_unit))) return err;
+	if((err = grib_get_long_internal(h,self->coded_time_range,
+			&coded_time_range))) return err;
+
+	if (coded_unit!=unit) {
+		coded_time_range_sec=coded_time_range*u2s2[coded_unit];
+		if (coded_time_range_sec<0) {
+			factor=60;
+			if (u2s2[coded_unit] % factor) return GRIB_DECODING_ERROR;
+			if (u2s[unit] % factor) return GRIB_DECODING_ERROR;
+			u2sf=u2s2[coded_unit]/factor;
+			coded_time_range_sec=coded_time_range*u2sf;
+			u2sf_step_unit=u2s[unit]/factor;
+		} else {
+			u2sf_step_unit=u2s[unit];
+		}
+		if (coded_time_range_sec % u2sf_step_unit!=0) {
+			grib_context_log(h->context,GRIB_LOG_ERROR,"unable to convert endStep in stepUnits");
+			return GRIB_WRONG_STEP_UNIT;
+		}
+		coded_time_range = coded_time_range_sec / u2sf_step_unit;
+	}
+
+	*val = start_step + coded_time_range;
+
+	return GRIB_SUCCESS;
 }
 
 static int pack_long(grib_accessor* a, const long* val, size_t *len)
 {
-  grib_accessor_g2end_step* self = (grib_accessor_g2end_step*)a;
-  grib_handle* h=a->parent->h;
+	grib_accessor_g2end_step* self = (grib_accessor_g2end_step*)a;
+	grib_handle* h=a->parent->h;
 
-  int err = 0;
+	int err = 0;
 
-  long year;
-  long month;
-  long day;
-  long hour;
-  long minute;
-  long second;
+	long year;
+	long month;
+	long day;
+	long hour;
+	long minute;
+	long second;
 
-  long start_step,dstep;
-  long unit,coded_unit;
-  long year_of_end_of_interval;
-  long month_of_end_of_interval;
-  long day_of_end_of_interval;
-  long hour_of_end_of_interval;
-  long minute_of_end_of_interval = 0;
-  long second_of_end_of_interval = 0;
+	long start_step;
+	long unit,coded_unit;
+	long year_of_end_of_interval;
+	long month_of_end_of_interval;
+	long day_of_end_of_interval;
+	long hour_of_end_of_interval;
+	long minute_of_end_of_interval = 0;
+	long second_of_end_of_interval = 0;
 
-  long coded_time_range,time_range;
+	long coded_time_range,time_range;
 
-  double dend;
+	double dend, dstep;
 
-  /*point in time */
-  if (self->year == NULL) {
-    err = grib_set_long_internal(h,self->start_step,*val);
-    return err;
-  }
-  
-  if((err = grib_get_long_internal(h,self->coded_unit,&coded_unit))) return err;
-  if((err = grib_get_long_internal(h,self->unit,&unit))) return err;
-  if((err = grib_get_long_internal(h,self->year,&year))) return err;
-  if((err = grib_get_long_internal(h,self->month,&month))) return err;
-  if((err = grib_get_long_internal(h,self->day,&day))) return err;
-  if((err = grib_get_long_internal(h,self->hour,&hour))) return err;
-  if((err = grib_get_long_internal(h,self->minute,&minute))) return err;
-  if((err = grib_get_long_internal(h,self->second,&second))) return err;
+	/*point in time */
+	if (self->year == NULL) {
+		err = grib_set_long_internal(h,self->start_step,*val);
+		return err;
+	}
 
-  if((err = grib_get_long_internal(h,self->start_step,&start_step)))
-    return err;
+	if((err = grib_get_long_internal(h,self->coded_unit,&coded_unit))) return err;
+	if((err = grib_get_long_internal(h,self->unit,&unit))) return err;
+	if((err = grib_get_long_internal(h,self->year,&year))) return err;
+	if((err = grib_get_long_internal(h,self->month,&month))) return err;
+	if((err = grib_get_long_internal(h,self->day,&day))) return err;
+	if((err = grib_get_long_internal(h,self->hour,&hour))) return err;
+	if((err = grib_get_long_internal(h,self->minute,&minute))) return err;
+	if((err = grib_get_long_internal(h,self->second,&second))) return err;
 
-  time_range  = *val-start_step;
+	if((err = grib_get_long_internal(h,self->start_step,&start_step)))
+		return err;
 
-  if (time_range<0){
-    grib_context_log(h->context,GRIB_LOG_ERROR,
-                     "endStep < startStep (%ld < %ld)",*val,start_step);
-    return GRIB_WRONG_STEP;
-  }
+	time_range  = *val-start_step;
 
-  err=grib_datetime_to_julian(year,month,day,hour,minute,second,&dend);
-  if (err!=GRIB_SUCCESS) return err;
+	if (time_range<0){
+		grib_context_log(h->context,GRIB_LOG_ERROR,
+				"endStep < startStep (%ld < %ld)",*val,start_step);
+		return GRIB_WRONG_STEP;
+	}
 
-  dstep=(((double)(*val))*u2s[unit])/u2s[2];
-  dend+=dstep;
-  
-  err=grib_julian_to_datetime(dend,&year_of_end_of_interval,&month_of_end_of_interval,
-                              &day_of_end_of_interval,&hour_of_end_of_interval,
-                              &minute_of_end_of_interval,&second_of_end_of_interval);
-  if (err!=GRIB_SUCCESS) return err;
+	err=grib_datetime_to_julian(year,month,day,hour,minute,second,&dend);
+	if (err!=GRIB_SUCCESS) return err;
 
-  if((err = grib_set_long_internal(a->parent->h,self->year_of_end_of_interval,
-        year_of_end_of_interval))) return err;
-  if((err = grib_set_long_internal(a->parent->h,self->month_of_end_of_interval,
-      month_of_end_of_interval))) return err;
-  if((err = grib_set_long_internal(a->parent->h,self->day_of_end_of_interval,
-         day_of_end_of_interval))) return err;
-  if((err = grib_set_long_internal(a->parent->h,self->hour_of_end_of_interval,
-        hour_of_end_of_interval))) return err;
-  if((err = grib_set_long_internal(a->parent->h,self->minute_of_end_of_interval,
-      minute_of_end_of_interval))) return err;
-  if((err = grib_set_long_internal(a->parent->h,self->second_of_end_of_interval,
-      second_of_end_of_interval))) return err;
+	dstep=(((double)(*val))*u2s[unit])/u2s[2];
+	dend+=dstep;
 
-  if (time_range*u2s[unit]%u2s2[coded_unit]) {
-  	coded_unit=unit;
-	if((err = grib_set_long_internal(a->parent->h,self->coded_unit,
-	      coded_unit))) return err;
-    coded_time_range=time_range;
-  } else 
-	  coded_time_range=(time_range*u2s[unit])/u2s2[coded_unit];
+	err=grib_julian_to_datetime(dend,&year_of_end_of_interval,&month_of_end_of_interval,
+			&day_of_end_of_interval,&hour_of_end_of_interval,
+			&minute_of_end_of_interval,&second_of_end_of_interval);
+	if (err!=GRIB_SUCCESS) return err;
 
-  if((err = grib_set_long_internal(a->parent->h,self->coded_time_range,
-      coded_time_range))) return err;
+	if((err = grib_set_long_internal(a->parent->h,self->year_of_end_of_interval,
+			year_of_end_of_interval))) return err;
+	if((err = grib_set_long_internal(a->parent->h,self->month_of_end_of_interval,
+			month_of_end_of_interval))) return err;
+	if((err = grib_set_long_internal(a->parent->h,self->day_of_end_of_interval,
+			day_of_end_of_interval))) return err;
+	if((err = grib_set_long_internal(a->parent->h,self->hour_of_end_of_interval,
+			hour_of_end_of_interval))) return err;
+	if((err = grib_set_long_internal(a->parent->h,self->minute_of_end_of_interval,
+			minute_of_end_of_interval))) return err;
+	if((err = grib_set_long_internal(a->parent->h,self->second_of_end_of_interval,
+			second_of_end_of_interval))) return err;
 
-  return GRIB_SUCCESS;
+	if (time_range*u2s[unit]%u2s2[coded_unit]) {
+		coded_unit=unit;
+		if((err = grib_set_long_internal(a->parent->h,self->coded_unit,
+				coded_unit))) return err;
+		coded_time_range=time_range;
+	} else
+		coded_time_range=(time_range*u2s[unit])/u2s2[coded_unit];
+
+	if((err = grib_set_long_internal(a->parent->h,self->coded_time_range,
+			coded_time_range))) return err;
+
+	return GRIB_SUCCESS;
 }
 

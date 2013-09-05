@@ -8,6 +8,9 @@
 6 6  Forecast error
 7 7  Analysis error
 8 8  Observation
-# 9-191 Reserved
+9 9  Climatological
+10 10 Probability-weighted forecast
+11 11 Bias-corrected ensemble forecast
+# 12-191 Reserved
 # 192-254  Reserved for local use
 255 255  Missing

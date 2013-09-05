@@ -1,17 +1,12 @@
-/**
-* Copyright 2005-2007 ECMWF
-* 
-* Licensed under the GNU Lesser General Public License which
-* incorporates the terms and conditions of version 3 of the GNU
-* General Public License.
-* See LICENSE and gpl-3.0.txt for details.
-*/
-
-#include <stdio.h>
-#include <string.h>
-#include <unistd.h>
-#include <math.h>
-
+/*
+ * Copyright 2005-2013 ECMWF.
+ *
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+ */
 
 #include "grib_api_internal.h"
 
@@ -132,7 +127,7 @@ static int compare_values(grib_handle* h1,grib_handle *h2,const char *name)
 
       if((err1 = grib_get_string(h1,name,sval1,&len1)) != GRIB_SUCCESS)
       {
-        printf("Oops... cannot get string value of [%s] in 1nd field: %s\n",
+        printf("Oops... cannot get string value of [%s] in 1st field: %s\n",
           name,grib_get_error_message(err1));
       }
 
@@ -167,7 +162,7 @@ static int compare_values(grib_handle* h1,grib_handle *h2,const char *name)
 
       if((err1 = grib_get_long_array(h1,name,lval1,&len1)) != GRIB_SUCCESS)
       {
-        printf("Oops... cannot get long value of [%s] in 1nd field: %s\n",
+        printf("Oops... cannot get long value of [%s] in 1st field: %s\n",
           name,grib_get_error_message(err1));
       }
 
@@ -208,7 +203,7 @@ static int compare_values(grib_handle* h1,grib_handle *h2,const char *name)
 
       if((err1 = grib_get_double_array(h1,name,dval1,&len1)) != GRIB_SUCCESS)
       {
-        printf("Oops... cannot get double value of [%s] in 1nd field: %s\n",
+        printf("Oops... cannot get double value of [%s] in 1st field: %s\n",
           name,grib_get_error_message(err1));
       }
 
@@ -250,7 +245,7 @@ static int compare_values(grib_handle* h1,grib_handle *h2,const char *name)
 
       if((err1 = grib_get_bytes(h1,name,uval1,&len1)) != GRIB_SUCCESS)
       {
-        printf("Oops... cannot get bytes value of [%s] in 1nd field: %s\n",
+        printf("Oops... cannot get bytes value of [%s] in 1st field: %s\n",
           name,grib_get_error_message(err1));
       }
 
@@ -269,7 +264,7 @@ static int compare_values(grib_handle* h1,grib_handle *h2,const char *name)
           if(uval1[i] != uval2[i])
           {
               if(len1 == 1)
-                printf("[%s] bute values are different: [%02x] and [%02x]\n",
+                printf("[%s] byte values are different: [%02x] and [%02x]\n",
                   name,uval1[i],uval2[i]);
               else
                 printf("[%s] byte value %d of %ld are different: [%02x] and [%02x]\n",
@@ -293,7 +288,7 @@ static int compare_values(grib_handle* h1,grib_handle *h2,const char *name)
       break;
 
     default:
-      printf("Cannot compare [%s], unsoported type %d\n",name,type1);
+      printf("Cannot compare [%s], unsupported type %d\n",name,type1);
       return GRIB_UNABLE_TO_COMPARE_ACCESSORS;
       break;
   }
@@ -404,7 +399,7 @@ static void compare_files(const char* file1,const char* file2, blacklist* bl)
 int main(int argc, char *argv[])
 {
   extern char *optarg;
-  extern int optind, opterr, optopt;
+  extern int optind;
   char *tok=NULL;
   blacklist *bl=NULL,*p=NULL;
   int c;

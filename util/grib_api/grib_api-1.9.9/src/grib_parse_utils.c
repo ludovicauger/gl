@@ -1,10 +1,11 @@
-/**
- * Copyright 2005-2007 ECMWF
+/*
+ * Copyright 2005-2013 ECMWF.
  *
- * Licensed under the GNU Lesser General Public License which
- * incorporates the terms and conditions of version 3 of the GNU
- * General Public License.
- * See LICENSE and gpl-3.0.txt for details.
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
  */
 
 /***************************************************************************
@@ -150,7 +151,8 @@ int grib_recompose_print(grib_handle* h, grib_accessor *observer, const char* un
 	size_t size=0;
 	double* dval=0;
 	long* lval=0;
-	char double_format[]="%g";
+	char double_format[]="%g"; /* default format for printing double keys */
+	char long_format[]="%ld";  /* default format for printing integer keys */
 	char buff[10]={0,};
 	char sbuf[200]={0,};
 	char buff1[1024]={0,};
@@ -230,7 +232,7 @@ int grib_recompose_print(grib_handle* h, grib_accessor *observer, const char* un
 									for (i=0;i<replen;i++) {
 										newline=1;
 										fprintf(out,format,dval[i]);
-										if (i<replen-1) fprintf(out,separator);
+										if (i<replen-1) fprintf(out, "%s", separator);
 										cols++;
 										if (cols>=maxcols) {
 											fprintf(out,"\n");
@@ -242,19 +244,20 @@ int grib_recompose_print(grib_handle* h, grib_accessor *observer, const char* un
 								grib_context_free( h->context,dval);
 								break;
 							case GRIB_TYPE_LONG:
+								if (!format) format=long_format;
 								if (!separator) separator=default_separator;
 								ret=_grib_get_size(h,a,&size);
 								lval=(long*)grib_context_malloc_clear(h->context,sizeof(long)*size);
 								replen=0;
 								ret=_grib_get_long_array_internal(h,a,lval,size,&replen);
-								if (replen==1) fprintf(out,"%ld",lval[0]);
+								if (replen==1) fprintf(out, format, lval[0]);
 								else {
 									int i=0;
 									int cols=0;
 									for (i=0;i<replen;i++) {
 										newline=1;
-										fprintf(out,"%ld",lval[i]);
-										if (i<replen-1) fprintf(out,separator);
+										fprintf(out, format, lval[i]);
+										if (i<replen-1) fprintf(out, "%s", separator);
 										cols++;
 										if (cols>=maxcols) {
 											fprintf(out,"\n");
@@ -583,7 +586,7 @@ grib_action* grib_parse_file( grib_context* gc,const char* filename)
 
 		if(error)
 		{
-#if 0
+#if 1
 			grib_free_action(gc,a);
 			GRIB_MUTEX_UNLOCK(&mutex_file);
 			return NULL;

@@ -1,7 +1,14 @@
+LIBTOOL_DEPS = @LIBTOOL_DEPS@
+libtool: $(LIBTOOL_DEPS)
+	$(SHELL) ./configure_status libtool
+ACLOCAL_AMFLAGS = -I m4
 
 CONFIGURE_DEPENDENCIES = $(top_srcdir)/version.sh
 
 $(top_srcdir)/configure: $(top_srcdir)/version.sh
+
+pkgconfigdir = $(libdir)/pkgconfig
+pkgconfig_DATA = grib_api.pc grib_api_f90.pc
 
 if WITH_PERL
   PERL_OPT = @PERLDIR@
@@ -17,7 +24,7 @@ endif
 
 SUBDIRS = src tools definitions samples ifs_samples/grib1 ifs_samples/grib1_mlgrib2 ifs_samples/grib1_mlgrib2_ieee64 tests tigge $(FORTRAN_MOD) examples/C $(F90_CHECK) $(PERL_OPT) python examples/python
 
-EXTRA_DIST = README AUTHORS LICENSE gpl-3.0.txt ChangeLog version.sh html \
+EXTRA_DIST = README AUTHORS NOTICE LICENSE ChangeLog version.sh html \
                 src/extrules.am \
                 definitions/extrules.am \
 				src/dummy.am \
@@ -29,11 +36,13 @@ EXTRA_DIST = README AUTHORS LICENSE gpl-3.0.txt ChangeLog version.sh html \
 				data/local.good.log \
 				data/typeOfProcessedData.ok \
 				data/gts.grib \
+				data/v.grib2 \
 				data/satellite.grib \
 				data/pad.grib \
 				data/missing_field.grib1 \
 				data/multi_step.txt \
 				data/multi_created.grib2 \
+				data/multi.grib2 \
 				data/sample.grib2 \
 				data/bitmap.diff \
 				data/no_bitmap.diff \
@@ -83,6 +92,7 @@ EXTRA_DIST = README AUTHORS LICENSE gpl-3.0.txt ChangeLog version.sh html \
 				data/spherical_model_level.grib1 \
 				data/spherical_pressure_level.grib1 \
 				data/missing.grib2 \
+				data/gfs.c255.grib2 \
                 data/constant_field.grib1 \
                 data/reduced_gaussian_pressure_level_constant.grib1 \
                 data/reduced_latlon_surface_constant.grib1 \
@@ -336,6 +346,7 @@ EXTRA_DIST = README AUTHORS LICENSE gpl-3.0.txt ChangeLog version.sh html \
 				data/tigge/tigge_sbsj_sfc_tcc.grib  \
 				data/tigge/tigge_sbsj_sfc_tcw.grib  \
 				data/tigge/tigge_sbsj_sfc_tp.grib \
+				data/tigge/tiggelam_cnmc_sfc.grib \
 				data/constant_width_bitmap.grib \
 				data/constant_width_boust_bitmap.grib \
 				data/gen.grib \
@@ -351,4 +362,76 @@ EXTRA_DIST = README AUTHORS LICENSE gpl-3.0.txt ChangeLog version.sh html \
 				data/gen_ext_spd_3_boust_bitmap.grib \
 				data/row.grib \
 				data/simple.grib \
-				data/simple_bitmap.grib
+				data/read_any.ok \
+				data/simple_bitmap.grib \
+				data/second_ord_rbr.grib1 \
+				perf/jmeter.awk \
+				perf/time.sh
+
+
+perf_dir = @abs_builddir@/perf
+
+
+check-perf:
+	@echo "Running and benchmarking tests $(perf_dir). This process will take some time."
+#       -rm -f $(perf_dir)/report.out*
+	for i in 1 2 3 ; do \
+		echo "Running iteration $$i" ;\
+			$(MAKE) check PYTHON=$(PYTHON) TOPBUILDDIR=$(abs_builddir) TESTS_ENVIRONMENT=$(perf_dir)/time.sh \
+                > $(perf_dir)/report.out.$$i 2>&1; done
+	cat $(perf_dir)/report.out* | $(AWK) -f $(perf_dir)/jmeter.awk -v JMETER="true" TIMESTAMP=`date +%s`000 > $(perf_dir)/report.jtl
+	cat $(perf_dir)/report.out* | $(AWK) -f $(perf_dir)/jmeter.awk -v JMETER="false" TIMESTAMP=`date +%s`000 > $(perf_dir)/report.xml
+#	-rm -f $(perf_dir)/report.out*
+	@echo "Testing and benchmarks have finished"
+
+rpmspec = $(PACKAGE_TARNAME).spec
+
+rpmmacros = \
+    --define="_rpmdir $${PWD}"\
+    --define="_srcrpmdir $${PWD}"\
+    --define="_sourcedir $${PWD}"\
+    --define="_specdir $${PWD}"\
+    --define="_builddir $${PWD}"
+
+RPMBUILD = rpmbuild
+RPMFLAGS = --nodeps --buildroot="$${PWD}/_rpm"
+
+rpmcheck:
+	@if [ which $(RPMBUILD) &> /dev/null ]; then \
+		echo "*** This make target requires an rpm-based Linux distribution"; \
+		(exit 1); exit 1; \
+	fi
+
+srcrpm: dist rpmcheck $(rpmspec)
+	$(RPMBUILD) $(RPMFLAGS) -bs $(rpmmacros) $(rpmspec)
+
+rpms: dist rpmcheck $(rpmspec)
+	$(RPMBUILD) $(RPMFLAGS) -ba $(rpmmacros) $(rpmspec)
+
+main_package = $(abs_top_srcdir)/$(PACKAGE_TARNAME)-$(PACKAGE_VERSION)-$(host_os)-$(host_cpu)-$(RPM_RELEASE).tar
+
+dist-defs:
+	@rm -f $(PACKAGE_TARNAME)-$(PACKAGE_VERSION)-defs.tar.gz
+	cd definitions; \
+	$(MAKE) top_distdir=$(abs_top_srcdir)/_distdefs distdir=$(abs_top_srcdir)/_distdefs/definitions distdir; \
+	cd $(abs_top_srcdir)/_distdefs; \
+	tar zcvf $(abs_top_srcdir)/$(PACKAGE_TARNAME)-$(PACKAGE_VERSION)-defs.tar.gz definitions > /dev/null
+	@rm -rf _distdefs
+	@echo "Created definitions tar ball \"$(PACKAGE_TARNAME)-$(PACKAGE_VERSION)-defs.tar.gz\""
+
+bindist:
+	$(MAKE) DESTDIR=$(abs_top_srcdir)/_dist
+	$(MAKE) DESTDIR=$(abs_top_srcdir)/_dist install
+	cd $(abs_top_srcdir)/_dist; \
+	find . -type f | grep $(prefix) | \
+		cpio -ov -H ustar > $(main_package) ; \
+	gzip $(main_package)
+
+distclean-local:
+	rm -rf $${PWD}/_rpm
+	find $${PWD} -name "*.rpm" -exec rm {} \;
+	rm -f *.tar.gz
+	rm -rf $(RPM_HOST_CPU)
+	rm -rf _dist _distdefs
+
+

@@ -1,15 +1,14 @@
-! Copyright 2005-2007 ECMWF
+! Copyright 2005-2013 ECMWF.
+!
+! This software is licensed under the terms of the Apache Licence Version 2.0
+! which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
 ! 
-! Licensed under the GNU Lesser General Public License which
-! incorporates the terms and conditions of version 3 of the GNU
-! General Public License.
-! See LICENSE and gpl-3.0.txt for details.
+! In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+! virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
 !
 !
 !  Description: how to get lat/lon/values.
 !
-!
-!  Author: Enrico Fucile
 !
 !
 program get_data
@@ -20,7 +19,7 @@ implicit none
   real(kind=8),dimension(:),allocatable     :: lats,lons,values
   integer(4)        :: numberOfPoints
   real(8)  :: missingValue=9999
-  integer           :: count=0
+  integer           :: count1=0
   character(len=256) :: filename
 
 !     Message identifier.
@@ -36,8 +35,8 @@ implicit none
   call grib_new_from_file(ifile,igrib,iret)
 
   do while (iret/=GRIB_END_OF_FILE)
-    count=count+1
-    print *, "===== Message #",count
+    count1=count1+1
+    print *, "===== Message #",count1
     call grib_get(igrib,'numberOfPoints',numberOfPoints)
     call grib_set(igrib,'missingValue',missingValue)
 

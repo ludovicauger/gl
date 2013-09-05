@@ -1,13 +1,11 @@
-! Copyright 2005-2007 ECMWF
+! Copyright 2005-2013 ECMWF.
+!
+! This software is licensed under the terms of the Apache Licence Version 2.0
+! which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
 ! 
-! Licensed under the GNU Lesser General Public License which
-! incorporates the terms and conditions of version 3 of the GNU
-! General Public License.
-! See LICENSE and gpl-3.0.txt for details.
+! In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+! virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
 !
-!
-!
-!  Author: Enrico Fucile
 !
 !
 program read_from_file
@@ -17,11 +15,11 @@ use grib_api
   parameter (intsize=5000000,size=intsize*4)
   integer            :: ifile
   integer            :: iret
-  integer           :: count=0
+  integer           :: count1=0
   character(len=256) :: filename
   integer(kind=4),dimension(intsize) :: buffer
   !character,dimension(size) :: buffer
-  integer :: len
+  integer :: len1
 
 !     Message identifier.
   integer            :: igrib
@@ -32,15 +30,15 @@ use grib_api
 
 ! Loop on all the messages in a file.
 
-  len=size
-  call grib_read_from_file(ifile,buffer,len,iret)
+  len1=size
+  call grib_read_from_file(ifile,buffer,len1,iret)
  ! call grib_new_from_file(ifile,igrib, iret)
 
   do while (iret==GRIB_SUCCESS)
-    count=count+1
-    print *, '===== Message #',count,' len=',len
-    len=size
-    call grib_read_from_file(ifile,buffer,len,iret)
+    count1=count1+1
+    print *, '===== Message #',count1,' len=',len1
+    len1=size
+    call grib_read_from_file(ifile,buffer,len1,iret)
    ! call grib_new_from_file(ifile,igrib, iret)
 
   end do 
@@ -48,7 +46,6 @@ use grib_api
   if (iret/=GRIB_END_OF_FILE) then
     call grib_check(iret,'read_from_file','')
   endif 
-
 
   call grib_close_file(ifile)
 

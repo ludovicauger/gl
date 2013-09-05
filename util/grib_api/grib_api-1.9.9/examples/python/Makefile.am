@@ -10,7 +10,7 @@ print_data_SOURCES = print_data.c
 iterator_SOURCES = iterator.c
 count_messages_SOURCES = count_messages.c
 INCLUDES =  -I$(top_builddir)/src
-LDADD = $(top_builddir)/src/libgrib_api.a
+LDADD = $(top_builddir)/src/libgrib_api.la
 DEPENDENCIES = $(LDADD)
 
 EXTRA_DIST = $(TESTS) include.sh clone.py count_messages.py get.py index.py iterator.py keys_iterator.py multi_write.py nearest.py print_data.py samples.py set.py set_missing.py binary_message.py set_pv.py

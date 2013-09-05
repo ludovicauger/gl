@@ -1,4 +1,4 @@
-# CODE TABLE 4 Time Range Indicator
+# CODE TABLE 5 Time Range Indicator
 0 0 Forecast product valid at reference time + P1 (P1>0)
 1 1 Initialized analysis product for reference time (P1=0).
 2 2 Product with a valid time ranging between reference time + P1 and reference time + P2

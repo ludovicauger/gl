@@ -3,9 +3,9 @@ AM_CFLAGS =  @WARN_PEDANTIC@ @WERROR@ -DYYDEBUG
 
 AM_YFLAGS = -d
 
-noinst_LIBRARIES = libgrib_tools.a
+noinst_LTLIBRARIES = libgrib_tools.la
 
-libgrib_tools_a_SOURCES = grib_tools.c \
+libgrib_tools_la_SOURCES = grib_tools.c \
                         grib_options.c
 
 
@@ -14,7 +14,7 @@ bin_PROGRAMS = grib_keys grib_histogram grib_error grib_add big2gribex \
 			   grib2ppm grib_set grib_get grib_get_data grib_copy grib_repair \
 			   grib_packing grib_cmp grib_convert  grib_distance grib_corruption_check\
 			   grib_compare grib_list_keys parser grib_count grib_index_build grib1to2 \
-			   gg_sub_area_check grib_moments
+			   gg_sub_area_check grib_moments grib_to_netcdf
 
 noinst_PROGRAMS =  gaussian grib_diff mars_request xref all_keys #compile #dumpload grib_compare_old
 
@@ -24,6 +24,7 @@ noinst_PROGRAMS =  gaussian grib_diff mars_request xref all_keys #compile #dumpl
 
 grib_corruption_check_SOURCES   =  grib_corruption_check.c
 grib_moments_SOURCES   =  grib_moments.c
+grib_to_netcdf_SOURCES   =  grib_to_netcdf.c
 grib_dump_SOURCES   =  grib_dump.c
 grib_count_SOURCES   =  grib_count.c
 grib_cmp_SOURCES   =  grib_cmp.c
@@ -62,15 +63,16 @@ grib1to2_SOURCES = grib1to2.txt
 
 INCLUDES =  -I$(top_builddir)/src
 
-LDADD = libgrib_tools.a $(top_builddir)/src/libgrib_api.a
+LDADD = libgrib_tools.la $(top_builddir)/src/libgrib_api.la
 DEPENDENCIES = $(LDADD)
 
 ## Make sure these will be cleaned even when they're not built by
 ## default.
-CLEANFILES = libgrib_tools.a
+CLEANFILES = libgrib_tools.la
 
 grib1to2$(EXEEXT): grib1to2.txt
+	rm -f grib1to2
 	sed "s:toolsdir:$(bindir):" grib1to2.txt > grib1to2
 	chmod +x grib1to2
 
-noinst_HEADERS = grib_tools.h grib_msg_types.h
+noinst_HEADERS = grib_tools.h

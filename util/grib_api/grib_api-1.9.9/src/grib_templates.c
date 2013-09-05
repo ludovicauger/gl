@@ -1,11 +1,12 @@
-/**
-* Copyright 2005-2007 ECMWF
-*
-* Licensed under the GNU Lesser General Public License which
-* incorporates the terms and conditions of version 3 of the GNU
-* General Public License.
-* See LICENSE and gpl-3.0.txt for details.
-*/
+/*
+ * Copyright 2005-2013 ECMWF.
+ *
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+ */
 
 #include "grib_api_internal.h"
 
@@ -78,7 +79,7 @@ static char* try_template_path(grib_context* c,const char* dir,const char* name)
 
 grib_handle* grib_external_template(grib_context* c,const char* name)
 {
-  const char *base = c->grib_templates_path;
+  const char *base = c->grib_samples_path;
   char buffer[1024];
   char *p = buffer;
   grib_handle *g = NULL;
@@ -94,6 +95,7 @@ grib_handle* grib_external_template(grib_context* c,const char* name)
       g = try_template(c,buffer,name);
       if(g) return g;
       p = buffer;
+      base++; /*advance past delimiter*/
     }
     *p++ = *base++;
   }
@@ -104,7 +106,7 @@ grib_handle* grib_external_template(grib_context* c,const char* name)
 
 char* grib_external_template_path(grib_context* c,const char* name)
 {
-  const char *base = c->grib_templates_path;
+  const char *base = c->grib_samples_path;
   char buffer[1024];
   char *p = buffer;
   char *g = NULL;

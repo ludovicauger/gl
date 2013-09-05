@@ -1,23 +1,24 @@
-! Copyright 2005-2007 ECMWF
+! Copyright 2005-2013 ECMWF.
+!
+! This software is licensed under the terms of the Apache Licence Version 2.0
+! which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
 ! 
-! Licensed under the GNU Lesser General Public License which
-! incorporates the terms and conditions of version 3 of the GNU
-! General Public License.
-! See LICENSE and gpl-3.0.txt for details.
+! In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+! virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+!
 !
 !
 !
 !  Description: how to control decimal precision when packing fields.
 !
 !
-!  Author: Enrico Fucile 
 !
 !
 !
 program precision
   use grib_api
   implicit none
-  integer(kind = 4)                             :: size
+  integer(kind = 4)                             :: size1
   integer                                       :: infile,outfile
   integer                                       :: igrib
   real(kind = 8), dimension(:), allocatable     :: values1
@@ -40,10 +41,10 @@ program precision
   call grib_get(igrib,'bitsPerValue',bitsPerValue1)
 
   !     get the size of the values array
-  call grib_get_size(igrib,"values",size)
+  call grib_get_size(igrib,"values",size1)
 
-  allocate(values1(size), stat=iret)
-  allocate(values2(size), stat=iret)
+  allocate(values1(size1), stat=iret)
+  allocate(values2(size1), stat=iret)
   !     get data values before changing the packing parameters*/
   call grib_get(igrib,"values",values1)
 
@@ -64,7 +65,7 @@ program precision
   maxr=0
   maxv=values2(1)
   minv=maxv
-  do i=1,size
+  do i=1,size1
      a=abs(values2(i)-values1(i))
      if ( values2(i) .gt. maxv ) maxv=values2(i)
      if ( values2(i) .lt. maxv ) minv=values2(i)

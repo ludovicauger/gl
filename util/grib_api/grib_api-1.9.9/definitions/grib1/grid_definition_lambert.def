@@ -1,12 +1,11 @@
-# Copyright 2005-2007 ECMWF
+# Copyright 2005-2013 ECMWF.
 #
-# Licensed under the GNU Lesser General Public License which
-# incorporates the terms and conditions of version 3 of the GNU
-# General Public License.
-# See LICENSE and gpl-3.0.txt for details.
-
-constant LaDInDegrees =60 : dump;
-alias geography.LaDInDegrees=LaDInDegrees;
+# This software is licensed under the terms of the Apache Licence Version 2.0
+# which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+# 
+# In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+# virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+#
 
 unsigned[2] Nx  : dump;
 alias Ni =  Nx;
@@ -70,13 +69,17 @@ alias xFirst=longitudeOfFirstGridPointInDegrees;
 include "scanning_mode.def";
 
 #  Latin 1 - first latitude from the pole at which the secant cone cuts the sphere
-unsigned[3] Latin1 : edition_specific;
+signed[3] Latin1 : edition_specific;
 meta geography.Latin1InDegrees scale(Latin1,oneConstant,grib1divider,truncateDegrees) : dump;
 alias firstLatitude=Latin1;
 alias firstLatitudeInDegrees=Latin1InDegrees;
 
+# GRIB Edition 1 does not have the LaD parameter so we use Latin1 instead
+constant LaDInDegrees = Latin1InDegrees : dump;
+alias geography.LaDInDegrees=LaDInDegrees;
+
 #  Latin 2 - second latitude from the pole at which the secant cone cuts the sphere
-unsigned[3] Latin2 :edition_specific;
+signed[3] Latin2 :edition_specific;
 alias secondLatitude=Latin2;
 meta geography.Latin2InDegrees scale(Latin2,oneConstant,grib1divider,truncateDegrees) : dump;
 alias secondLatitudeInDegrees=Latin2InDegrees;
@@ -95,6 +98,27 @@ meta numberOfValues number_of_values(values,bitsPerValue,numberOfDataPoints,
                                     bitmapPresent,bitmap,numberOfCodedValues) : dump;
 #alias ls.valuesCount=numberOfValues;
 
+iterator lambert_conformal(numberOfPoints,missingValue,values,
+          radius,Nx,Ny,
+          LoVInDegrees,LaDInDegrees,
+          Latin1InDegrees,Latin2InDegrees,
+          latitudeOfFirstGridPointInDegrees,longitudeOfFirstGridPointInDegrees,
+          Dx,Dy,
+          iScansNegatively,
+          jScansPositively,
+          jPointsAreConsecutive,
+          alternativeRowScanning);
+
+
+meta latLonValues latlonvalues(values);
+alias latitudeLongitudeValues=latLonValues;
+meta latitudes latitudes(values,0);
+meta longitudes longitudes(values,0);
+#meta distinctLatitudes latitudes(values,1);
+#meta distinctLongitudes longitudes(values,1);
+
+
 pad padding_grid3_1(2);
 
 # END   1/grid_definition.lambert_conformal ----------------------------------------------------------------------
+

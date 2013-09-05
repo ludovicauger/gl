@@ -1,12 +1,12 @@
-/**
-* Copyright 2005-2007 ECMWF
-*
-* Licensed under the GNU Lesser General Public License which
-* incorporates the terms and conditions of version 3 of the GNU
-* General Public License.
-* See LICENSE and gpl-3.0.txt for details.
-*/
-
+/*
+ * Copyright 2005-2013 ECMWF.
+ *
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+ */
 /***************************************************************************
  * Jean Baptiste Filippi - 01.11.2005
  * Enrico Fucile                                                           *
@@ -191,7 +191,7 @@ int grib_copy_namespace(grib_handle* dest, const char* name, grib_handle* src) {
 				continue;
 			}
 
-			if (a->flags && GRIB_ACCESSOR_FLAG_READ_ONLY) {
+			if (a->flags & GRIB_ACCESSOR_FLAG_READ_ONLY) {
 				key_err->err=GRIB_SUCCESS;
 				key_err=key_err->next;
 				continue;
@@ -503,6 +503,13 @@ int grib_is_missing(grib_handle* h, const char* name,int* err)
   }
 }
 
+/* Return true if the given key exists (is defined) in our grib message */
+int grib_is_defined(grib_handle* h, const char* name)
+{
+	grib_accessor* a = grib_find_accessor(h, name);
+	return (a ? 1 : 0);
+}
+
 int grib_set_flag(grib_handle *h,const char* name,unsigned long flag) {
   grib_accessor* a=grib_find_accessor(h,name);
 
@@ -620,9 +627,8 @@ int grib_set_double_array(grib_handle* h, const char* name, const double* val, s
 		}
 	  }
 	  if (constant) {
-		char packingType[25]={0,};
-		size_t slen=25;
-
+		char packingType[50]={0,};
+		size_t slen=50;
 
 		grib_get_string(h,"packingType",packingType,&slen);
 		if (!strcmp(packingType,"grid_second_order") || 
@@ -631,7 +637,7 @@ int grib_set_double_array(grib_handle* h, const char* name, const double* val, s
 			!strcmp(packingType,"grid_second_order_SPD2") ||
 			!strcmp(packingType,"grid_second_order_SPD3") 
 			) {
-			slen=11;
+			slen=11; /*length of 'grid_simple' */
 			if (h->context->debug == -1) 
 				printf("GRIB_API DEBUG grib_set_double_array forcing grid_simple\n");
 			grib_set_string(h,"packingType","grid_simple",&slen);
@@ -926,6 +932,23 @@ int grib_get_double_array(grib_handle* h, const char* name, double* val, size_t 
 }
 
 
+int grib_get_string_length(grib_handle* h, const char* name,size_t* size)
+{
+  grib_accessor* a = grib_find_accessor(h, name);
+  size_t s=0;
+  if(!a) return GRIB_NOT_FOUND;
+
+  *size = 0;
+  while(a) {
+    s = grib_string_length(a);
+	if (s > *size) *size=s;
+    a = a->same;
+  }
+  (*size)+=1;
+
+  return GRIB_SUCCESS;
+}
+
 int grib_get_size(grib_handle* h, const char* name,size_t* size)
 {
   grib_accessor* a = grib_find_accessor(h, name);
@@ -938,6 +961,7 @@ int grib_get_size(grib_handle* h, const char* name,size_t* size)
   }
   return GRIB_SUCCESS;
 }
+
 int grib_get_count(grib_handle* h, const char* name,size_t* size)
 {
   grib_accessor* a = grib_find_accessor(h, name);
@@ -1057,6 +1081,7 @@ static int grib_get_key_value(grib_handle* h,grib_key_value_list* kv) {
       kv->error=ret;
       break;
     case GRIB_TYPE_STRING:
+  	  grib_get_string_length(h,kv->name,&size);
       kv->string_value=grib_context_malloc_clear(h->context,size*sizeof(char));
       ret=grib_get_string(h,kv->name,kv->string_value,&size);
       kv->error=ret;
@@ -1172,7 +1197,7 @@ int grib_get_values(grib_handle* h,grib_values* args,size_t count) {
 
 int grib_set_values(grib_handle* h,grib_values* args,size_t count)
 {
-  int i;
+  int i, error=0;
   int err=0;
   size_t len;
   int more = 1;
@@ -1189,16 +1214,13 @@ int grib_set_values(grib_handle* h,grib_values* args,size_t count)
   while(more)
   {
     more = 0;
-
     for(i = 0; i < count ; i++)
     {
       if(args[i].error != GRIB_NOT_FOUND)
         continue;
 
-
       switch(args[i].type)
       {
-        int error=0;
         case GRIB_TYPE_LONG:
           error = grib_set_long(h,args[i].name,args[i].long_value);
           args[i].error=error;

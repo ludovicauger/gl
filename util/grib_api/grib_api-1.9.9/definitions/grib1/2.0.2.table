@@ -59,7 +59,7 @@
 59 59 None Precipitation rate kg m**-2 s**-1
 60 60 None Thunderstorm probability %
 61 tp TP Total precipitation kg m**-2
-62 62 None Large scale precipitation (water) kg m**-2
+62 62 LSP Large scale precipitation kg m**-2
 63 63 None Convective precipitation (water) kg m**-2
 64 64 None Snow fall rate water equivalent kg m**-2 s**-1
 65 sf SF Water equivalentof accumulated snow depth kg m**-2

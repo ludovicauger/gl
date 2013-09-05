@@ -1,3 +1,12 @@
+/*
+ * Copyright 2005-2013 ECMWF.
+ *
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+ */
 parameter parameters[] = {
    {
       "10_meter_u_velocity_sfc",
@@ -539,6 +548,23 @@ parameter parameters[] = {
          {"discipline", 0},
          {"parameterCategory", 1},
          {"parameterNumber", 52},
+         {"typeOfFirstFixedSurface", 1},
+         {"typeOfStatisticalProcessing", 1},
+         {NULL, },
+      },
+      {&from_start, &predefined_level},
+   },
+
+   {
+      "large_scale_precipitation_sfc",
+      -1e-8,
+      -1e-8,
+      45,
+      45,
+      {
+         {"discipline", 0},
+         {"parameterCategory", 1},
+         {"parameterNumber", 54},
          {"typeOfFirstFixedSurface", 1},
          {"typeOfStatisticalProcessing", 1},
          {NULL, },

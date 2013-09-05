@@ -46,7 +46,7 @@
 76 76 Moscow (RSMC/RAFC)
 78 edzw Offenbach (RSMC)
 80 cnmc Rome (RSMC)
-82 82 Norrkoping
+82 eswi Norrkoping
 84 lfpw French Weather Service - Toulouse
 85 lfpw French Weather Service - Toulouse
 86 86 Helsinki
@@ -73,19 +73,24 @@
 # 186 to 198 Reserved for centres in Region I which are not listed above
 # 199 to 209 Reserved for centres in Region V which are not in the list above
 210 210 Frascati (ESA/ESRIN)
-211 211 Lanion
+211 211 Lannion
 212 212 Lisboa
 213 213 Reykjavik
 214 lemm INM
-215 215 Zurich
+215 lssw Zurich
 216 216 Service ARGOS Toulouse
 # 217 to 220 Reserved for centres in Region V which are not in the list above
 # 221 to 253 Reserved for centres in Region VI which are not in the list above or below
+224 lowm Austria
+233 eidb Dublin
 235 ingv INGV
 239 crfc CERFAX
 244 vuwien VUWien
 245 knmi KNMI
 246 ifmk IfM-Kiel
-254 254 EUMETSAT Operation Centre
+247 hadc Hadley Centre
+250 cosmo COnsortium for Small scale MOdelling (COSMO)
+254 eums EUMETSAT Operation Centre
 # 255 Missing value
 255 consensus Consensus
+

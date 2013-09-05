@@ -1,15 +1,15 @@
-! Copyright 2005-2007 ECMWF
+! Copyright 2005-2013 ECMWF.
+!
+! This software is licensed under the terms of the Apache Licence Version 2.0
+! which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
 ! 
-! Licensed under the GNU Lesser General Public License which
-! incorporates the terms and conditions of version 3 of the GNU
-! General Public License.
-! See LICENSE and gpl-3.0.txt for details.
+! In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+! virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
 !
 !
 !  Description: How to create and use and index to access messages from a file.
 !               Demo also loading and writing an index from a file.
 !
-!  Author: Enrico Fucile 
 !
 !
 program index
@@ -24,7 +24,7 @@ program index
   character(len=20)                :: oshortName
   integer                          :: shortNameSize,numberSize,levelSize,stepSize
   integer              :: i,j,k,l
-  integer              :: idx,igrib,count
+  integer              :: idx,igrib,count1
   logical              :: index_exists
   character(len=10)    :: index_file='index.idx'
 
@@ -66,7 +66,7 @@ program index
   call grib_index_get(idx,'step',step)
   write(*,'(a,i3)') 'stepSize=',stepSize
 
-  count=0
+  count1=0
   do l=1,stepSize ! loop on step
     ! select step=step(l)
     call grib_index_select(idx,'step',step(l))
@@ -85,7 +85,7 @@ program index
 
           call grib_new_from_index(idx,igrib, iret)
           do while (iret /= GRIB_END_OF_INDEX)
-             count=count+1
+             count1=count1+1
              call grib_get(igrib,'shortName',oshortName)
              call grib_get(igrib,'number',onumber)
              call grib_get(igrib,'level',olevel)
@@ -104,7 +104,7 @@ program index
       end do ! loop on level
     end do ! loop on number
   end do ! loop on shortName
-  write(*,'(i4,a)') count,' messages selected'
+  write(*,'(i4,a)') count1,' messages selected'
 
   ! save the index to a file for later reuse
   call grib_index_write(idx,index_file)

@@ -81,7 +81,7 @@ const char* grib_get_error_message(int code)
   code = -code;
   if(code <0 || code >= NUMBER(errors)) {
     static char mess[80];
-    sprintf(mess,"Unknow error %d",code);
+    sprintf(mess,"Unknown error %d",code);
     return mess;
     }
   return errors[code];
@@ -103,8 +103,8 @@ void grib_check(const char* call,const char*  file,int line,int e,const char* ms
     }
 }
 
-void grib_fail(const char* expr,const char*  file,int line) {
-   fprintf(stderr,"%s at line %d: assertion failure Assert(%s)",file,line,expr);
+void grib_fail(const char* expr,const char* file,int line) {
+   fprintf(stderr,"%s at line %d: assertion failure Assert(%s)\n",file,line,expr);
    abort();
 }
 

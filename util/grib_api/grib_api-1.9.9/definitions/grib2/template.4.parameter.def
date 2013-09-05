@@ -1,9 +1,11 @@
-# Copyright 2005-2007 ECMWF
+# Copyright 2005-2013 ECMWF.
 #
-# Licensed under the GNU Lesser General Public License which
-# incorporates the terms and conditions of version 3 of the GNU
-# General Public License.
-# See LICENSE and gpl-3.0.txt for details.
+# This software is licensed under the terms of the Apache Licence Version 2.0
+# which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+# 
+# In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+# virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+#
 
 label "Parameter information";
 
@@ -28,12 +30,12 @@ alias backgroundGeneratingProcessIdentifier=backgroundProcess;
 # (defined by originating centre)
 unsigned[1] generatingProcessIdentifier  : dump;
 
-#  Hours of observational data cutoff after reference time
+#  Hours of observational data cut-off after reference time
 # NOTE 1 NOT FOUND
 unsigned[2] hoursAfterDataCutoff =missing() : edition_specific,can_be_missing;
 alias hoursAfterReferenceTimeOfDataCutoff=hoursAfterDataCutoff;
 
-#  Minutes of observational data cutoff after reference time
+#  Minutes of observational data cut-off after reference time
 unsigned[1]  minutesAfterDataCutoff = missing() : edition_specific,can_be_missing;
 alias minutesAfterReferenceTimeOfDataCutoff=minutesAfterDataCutoff;
 

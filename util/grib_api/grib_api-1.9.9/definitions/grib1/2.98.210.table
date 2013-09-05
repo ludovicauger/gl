@@ -86,3 +86,16 @@
 185 185 SF6APF Anthropogenic Emissions of Sulphur Hexafluoride kg m**-2 s**-1
 203 203 GO3 GEMS Ozone kg kg**-1
 206 206 GTCO3 GEMS Total column ozone kg m**-2
+207 207 AOD550 Total Aerosol Optical Depth at 550nm
+208 208 SSAOD550 Sea Salt Aerosol Optical Depth at 550nm
+209 209 DUAOD550 Dust Aerosol Optical Depth at 550nm
+210 210 OMAOD550 Organic Matter Aerosol Optical Depth at 550nm
+211 211 BCAOD550 Black Carbon Aerosol Optical Depth at 550nm
+212 212 SUAOD550 Sulphate Aerosol Optical Depth at 550nm
+213 213 AOD469 Total Aerosol Optical Depth at 469nm
+214 214 AOD670 Total Aerosol Optical Depth at 670nm
+215 215 AOD865 Total Aerosol Optical Depth at 865nm	
+216 216 AOD1240 Total Aerosol Optical Depth at 1240nm
+217 217 AOD340 Total aerosol optical depth at 340 nm
+218 218 AOD355 Total aerosol optical depth at 355 nm
+219 219 AOD380 Total aerosol optical depth at 380 nm

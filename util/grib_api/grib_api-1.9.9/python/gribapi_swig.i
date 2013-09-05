@@ -40,6 +40,8 @@ import_array();
 
 // creation
 int grib_c_new_from_file(FILE* f, int* INOUT, int headers_only);
+int grib_c_new_bufr_from_file(FILE* f, int* INOUT);
+int grib_c_new_gts_from_file(FILE* f, int* INOUT);
 int grib_c_iterator_new(int* INPUT, int* OUTPUT, int* INPUT);
 int grib_c_keys_iterator_new(int* INPUT, int* OUTPUT, char* name_space);
 int grib_c_new_from_samples(int* INOUT, char* name);
@@ -64,6 +66,7 @@ int grib_c_count_in_file(FILE* f,int* OUTPUT);
 int grib_c_release(int* gid);
 int grib_c_write(int* gid, FILE* f);
 int grib_c_get_size_long(int* gid, char* key, long* OUTPUT);
+int grib_c_get_string_length(int* gid, char* key, size_t* OUTPUT);
 int grib_c_clone(int* gid,int* INOUT);
 int grib_c_copy_namespace(int* gid, char* name, int* INPUT);
 int grib_c_get_message_size(int* gid, size_t* OUTPUT);
@@ -131,7 +134,9 @@ int grib_c_set_long_array(int* gid, char* key, long* val, int* size);
 int grib_c_get_real8_element(int* gid, char* key, int* INPUT, double* OUTPUT);
 int grib_c_get_real8_elements(int* gid, char* key, int* index, double* val, int* size);
 int grib_c_set_missing(int* gid, char* key);
+int grib_c_set_key_vals(int* gid, char* keyvals);
 int grib_c_is_missing(int* gid, char* key, int* OUTPUT);
+int grib_c_is_defined(int* gid, char* key, int* OUTPUT);
 
 #if defined(NUMPY)
 

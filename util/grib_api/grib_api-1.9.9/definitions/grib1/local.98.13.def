@@ -1,9 +1,11 @@
-# Copyright 2005-2007 ECMWF
+# Copyright 2005-2013 ECMWF.
 #
-# Licensed under the GNU Lesser General Public License which
-# incorporates the terms and conditions of version 3 of the GNU
-# General Public License.
-# See LICENSE and gpl-3.0.txt for details.
+# This software is licensed under the terms of the Apache Licence Version 2.0
+# which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+#
+# In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+# virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+#
 
 # START 1/local.98.13 ----------------------------------------------------------------------
 # LOCAL 98 13
@@ -57,7 +59,8 @@ alias integerScalingFactorAppliedToDirections = directionScalingFactor;
 unsigned[4] frequencyScalingFactor  : dump;
 alias integerScalingFactorAppliedToFrequencies =  frequencyScalingFactor ;
 
-codetable[1] localFlag "grib1/local.13.table" = 3;
+constant localFlagLatestVersion = 4 : hidden;
+codetable[1] localFlag "grib1/local.13.table" = localFlagLatestVersion;
 
 #!
 #!  Old versions of wave 2D spectra direction and frequency do not
@@ -138,9 +141,53 @@ if(localFlag == 3)
   unsigned[1] legNumber : dump;
   unsigned[1] oceanAtmosphereCoupling : dump;
   pad padding_loc13_4(12);
- alias system = systemNumber;
- alias method = methodNumber;
- alias refdate = referenceDate;
+  alias system = systemNumber;
+  alias method = methodNumber;
+  alias refdate = referenceDate;
+ 
+  alias mars._leg_number = legNumber;
+}
+
+#if4             -   IF_EQ   4   flag
+#systemNumber             065 I2  -   -
+#methodNumber             067 I2  -   -
+#referenceDate            069 I4  -   -
+#climateDateFrom          073 I4  -   -
+#climateDateTo            077 I4  -   -
+#legBaseDate              081 I4  -   -
+#legBaseTime              085 I2  -   -
+#legNumber                087 I1  -   -
+#oceanAtmosphereCoupling  088 I1  -   -
+#offsetToEndOf4DvarWindow 089 I2  -   -
+#lengthOf4DvarWindow      091 I2  -   -
+#spareSetToZero3          093 PAD n/a 8
+#endif4          -   ENDIF   if4
+if(localFlag == 4)
+{
+   unsigned[2] systemNumber = 65535 : dump,can_be_missing ;
+   unsigned[2] methodNumber = 65535 : dump,can_be_missing ;
+   unsigned[4] referenceDate : dump ;
+   unsigned[4] climateDateFrom : dump ;
+   unsigned[4] climateDateTo : dump ;
+   unsigned[4] legBaseDate : dump;
+   alias baseDateOfThisLeg = legBaseDate;
+   unsigned[2] legBaseTime : dump;
+   alias baseTimeOfThisLeg = legBaseTime;
+   unsigned[1] legNumber : dump;
+   unsigned[1] oceanAtmosphereCoupling : dump;
+   
+   # Hours
+   unsigned[2] offsetToEndOf4DvarWindow : dump;
+   alias anoffset=offsetToEndOf4DvarWindow;
+   unsigned[2] lengthOf4DvarWindow : dump;
+
+   alias system = systemNumber;
+   alias method = methodNumber;
+   alias refdate = referenceDate;
+
+   alias mars._leg_number = legNumber;
+
+   pad padding_loc13_5(8);
 }
 
  unsigned[4] scaledDirections[numberOfDirections] : dump;

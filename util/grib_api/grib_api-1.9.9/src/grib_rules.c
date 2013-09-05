@@ -1,11 +1,12 @@
-/**
-* Copyright 2005-2007 ECMWF
-* 
-* Licensed under the GNU Lesser General Public License which
-* incorporates the terms and conditions of version 3 of the GNU
-* General Public License.
-* See LICENSE and gpl-3.0.txt for details.
-*/
+/*
+ * Copyright 2005-2013 ECMWF.
+ *
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+ */
 
 #include "grib_api_internal.h"
 
@@ -17,6 +18,8 @@ grib_rule_entry *grib_new_rule_entry(grib_context* c,const char* name,grib_expre
 	return e;
 }
 
+#if 0
+/* new GCC compiler v4.5.0 complains function is defined but not used*/
 static void grib_rule_entry_delete(grib_context* c,grib_rule_entry* e)
 {
 	if(e)
@@ -27,6 +30,7 @@ static void grib_rule_entry_delete(grib_context* c,grib_rule_entry* e)
 
 	}
 }
+#endif
 
 grib_rule* grib_new_rule(grib_context* c,grib_expression* condition,grib_rule_entry* entries)
 {
@@ -35,5 +39,3 @@ grib_rule* grib_new_rule(grib_context* c,grib_expression* condition,grib_rule_en
 	r->entries   = entries;
 	return r;
 }
-
-

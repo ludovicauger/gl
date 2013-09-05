@@ -1,3 +1,12 @@
+/*
+ * Copyright 2005-2013 ECMWF.
+ *
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+ */
 #include "grib_api_internal.h"
 
 void usage(char* prog) {
@@ -5,11 +14,12 @@ void usage(char* prog) {
   exit(1);
 }
 
+static unsigned char buffer[50000000];
+
 int main(int argc,char* argv[]) {
 
   char* filename;
   FILE* f;
-  unsigned char buffer[50000000];
   grib_handle* h=NULL;
   grib_context* c;
   size_t size=0;
@@ -53,8 +63,8 @@ int main(int argc,char* argv[]) {
 		  grib_get_string(h,"level",level,&len);
 		  len=shortNamelen;
 		  grib_get_string(h,"shortName",shortName,&len);
-		  printf("- %3ld -\t ed=%ld\t size=%8d totalLength=%8ld \t %s\t %s\t %s\t level=%s\t step=%ld\n",
-		  	count,edition,size,totalLength,shortName,gridType,levelType,level,step); 
+		  printf("- %3ld -\t ed=%ld\t size=%8ld totalLength=%8ld \t %s\t %s\t %s\t level=%s\t step=%ld\n",
+		  	count, edition, (long)size, totalLength, shortName, gridType, levelType, level, step);
 		  grib_handle_delete(h);
 		}
 	} else { 

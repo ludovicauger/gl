@@ -1,18 +1,18 @@
-! Copyright 2005-2007 ECMWF
+! Copyright 2005-2013 ECMWF.
+!
+! This software is licensed under the terms of the Apache Licence Version 2.0
+! which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
 ! 
-! Licensed under the GNU Lesser General Public License which
-! incorporates the terms and conditions of version 3 of the GNU
-! General Public License.
-! See LICENSE and gpl-3.0.txt for details.
+! In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+! virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
 !
 !
 !  Description: How to decode grib messages containing multiple
 !               fields. Try to turn on and off multi support to
 !               see the difference. Default is OFF.
-!               For all the tools defalut is multi support ON.
+!               For all the tools default is multi support ON.
 !
 !
-!  Author: Enrico Fucile 
 !
 !
 program multi

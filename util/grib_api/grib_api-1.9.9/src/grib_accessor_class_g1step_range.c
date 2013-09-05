@@ -1,10 +1,11 @@
-/**
- * Copyright 2005-2007 ECMWF
+/*
+ * Copyright 2005-2013 ECMWF.
  *
- * Licensed under the GNU Lesser General Public License which
- * incorporates the terms and conditions of version 3 of the GNU
- * General Public License.
- * See LICENSE and gpl-3.0.txt for details.
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
  */
 
 /*********************************************
@@ -20,7 +21,7 @@
    SUPER      = grib_accessor_class_abstract_long_vector
    IMPLEMENTS = pack_string;unpack_string;value_count
    IMPLEMENTS = pack_long;unpack_long;dump
-   IMPLEMENTS = get_native_type
+   IMPLEMENTS = get_native_type;string_length
    IMPLEMENTS = init; destroy
    MEMBERS    = const char* p1
    MEMBERS    = const char* p2
@@ -48,6 +49,7 @@ static int pack_long(grib_accessor*, const long* val,size_t *len);
 static int pack_string(grib_accessor*, const char*, size_t *len);
 static int unpack_long(grib_accessor*, long* val,size_t *len);
 static int unpack_string (grib_accessor*, char*, size_t *len);
+static size_t string_length(grib_accessor*);
 static long value_count(grib_accessor*);
 static void destroy(grib_context*,grib_accessor*);
 static void dump(grib_accessor*, grib_dumper*);
@@ -84,6 +86,7 @@ static grib_accessor_class _grib_accessor_class_g1step_range = {
     &destroy,                    /* free mem                       */
     &dump,                       /* describes himself         */
     0,                /* get length of section     */
+    &string_length,              /* get length of string      */
     &value_count,                /* get number of values      */
     0,                 /* get number of bytes      */
     0,                /* get offset to bytes           */
@@ -575,12 +578,12 @@ static int pack_string(grib_accessor* a, const char* val, size_t *len){
 
 static long value_count(grib_accessor* a)
 {
-	char result[1024]  ;
-	size_t s = sizeof(result);
+	return 1;
+}
 
-	unpack_string(a,result,&s);
-
-	return s;
+static size_t string_length(grib_accessor* a)
+{
+	return 255;
 }
 
 static int pack_long(grib_accessor* a, const long* val, size_t *len)

@@ -7,7 +7,7 @@
 132 132 V V velocity m s**-1
 133 133 Q Specific humidity kg kg**-1
 134 134 SP Surface pressure Pa
-135 135 W Vertical velocity Pa s**-1
+135 135 W Vertical velocity (pressure) Pa s**-1
 136 136 TCW Total column water kg m**-2
 137 137 PWC Precipitable water content kg m**-2
 138 138 VO Vorticity (relative) s**-1
@@ -60,7 +60,7 @@
 199 199 VEG Percentage of vegetation %
 200 200 VSO Variance of sub-gridscale orography m**2
 201 201 MX2T Maximum temperature at 2 metres during averaging time K
-202 202 MN2T Minimium temperature at 2 metres during averaging time K
+202 202 MN2T Minimum temperature at 2 metres during averaging time K
 204 204 PAW Precipitation analysis weights 
 205 205 RO Runoff kg m**-2 s**-1
 206 206 ZZ Standard deviation of geopotential m**2 s**-2
@@ -96,7 +96,7 @@
 237 237 SWL4 Soil wetness level 4 m
 238 238 TSN Temperature of snow layer K
 239 239 CSF Convective snowfall kg m**-2 s**-1
-240 240 LSF Large-scale snowfall kg m**-2 s**-1
+240 240 LSF Large scale snowfall kg m**-2 s**-1
 241 241 CLWCER Cloud liquid water content kg kg**-1
 242 242 CC Cloud cover (0 - 1)
 243 243 FAL Forecast albedo 

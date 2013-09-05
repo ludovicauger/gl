@@ -1,11 +1,12 @@
-/**
-* Copyright 2005-2007 ECMWF
-*
-* Licensed under the GNU Lesser General Public License which
-* incorporates the terms and conditions of version 3 of the GNU
-* General Public License.
-* See LICENSE and gpl-3.0.txt for details.
-*/
+/*
+ * Copyright 2005-2013 ECMWF.
+ *
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+ */
 
 
 %{
@@ -51,9 +52,7 @@ SIGNED    {SIGN}?{DIGIT}+
 NUMB      {DIGIT}+
 EXP       {E}{SIGNED}
 IDENT     [_A-Za-z]+[_0-9A-Za-z]*
-FLOAT1    {SIGNED}+"."{DIGIT}*{EXP}?
-FLOAT2    {SIGNED}*"."{DIGIT}+{EXP}?
-FLOAT3    {SIGNED}+{EXP}?
+FLOAT     {SIGN}?{DIGIT}+\.{DIGIT}+{EXP}?
 
 %%
 
@@ -104,6 +103,7 @@ FLOAT3    {SIGNED}+{EXP}?
 "padtomultiple"     return PADTOMULTIPLE    ;
 "pad"       return PAD      ;
 "section_padding"       return SECTION_PADDING      ;
+"message"       return MESSAGE      ;
 "alias"     return ALIAS    ;
 "unalias"     return UNALIAS    ;
 "position"  return POS      ;
@@ -204,9 +204,7 @@ FLOAT3    {SIGNED}+{EXP}?
 
 {IDENT}       { yylval.str = strdup(yytext); return IDENT; }
 {NUMB}        { yylval.lval = atol((const char *)yytext); return INTEGER; }
-{FLOAT1}      { yylval.dval = atof((const char *)yytext); return FLOAT; }
-{FLOAT2}      { yylval.dval = atof((const char *)yytext); return FLOAT; }
-{FLOAT3}      { yylval.dval = atof((const char *)yytext); return FLOAT; }
+{FLOAT}      { yylval.dval = atof((const char *)yytext); return FLOAT; }
 
 
 \#      {

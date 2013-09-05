@@ -1,11 +1,12 @@
-/**
-* Copyright 2005-2007 ECMWF
-*
-* Licensed under the GNU Lesser General Public License which
-* incorporates the terms and conditions of version 3 of the GNU
-* General Public License.
-* See LICENSE and gpl-3.0.txt for details.
-*/
+/*
+ * Copyright 2005-2013 ECMWF.
+ *
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+ */
 
 /***************************************************************************
  *   Jean Baptiste Filippi - 01.11.2005                                                           *
@@ -166,19 +167,17 @@ void grib_recompute_sections_lengths(grib_section* s)
 #endif
 
     }
-
   }
-
 }
 
+#if 0
+/* new GCC compiler v4.5.0 complains function is defined but not used*/
 static void update_sections_lengths(grib_section* s)
 {
-
   long   plen = 0;
   size_t  len = 1;
 
   if(!s) return;
-
 
   if(s->aclength)
   {
@@ -202,16 +201,13 @@ static void update_sections_lengths(grib_section* s)
           grib_get_next_position_offset(s->block->last),
           s->owner ? s->owner->offset : 0L, s->owner->name,
           s->block->last->name);
-
      }
-
   }
 
   if(s->owner)
     update_sections_lengths(s->owner->parent);
-
-
 }
+#endif
 
 void grib_buffer_replace( grib_accessor *a, const unsigned char* data,
                           size_t newsize,int update_lengths,int update_paddings)

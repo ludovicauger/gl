@@ -1,17 +1,15 @@
-/**
-* Copyright 2005-2007 ECMWF
-*
-* Licensed under the GNU Lesser General Public License which
-* incorporates the terms and conditions of version 3 of the GNU
-* General Public License.
-* See LICENSE and gpl-3.0.txt for details.
-*/
+/*
+ * Copyright 2005-2013 ECMWF.
+ *
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+ */
 
 /*
  * C Implementation: grib_dump
- *
- * Author: Enrico Fucile <enrico.fucile@ecmwf.int>
- *
  *
  */
 
@@ -29,6 +27,7 @@ grib_option grib_options[]={
     {"a",0,0,0,1,0},
     {"w:",0,0,0,1,0},
     {"M",0,0,0,1,0},
+	{"T:",0,0,0,1,0},
     {"7",0,0,0,1,0},
     {"V",0,0,0,1,0},
     {"q",0,0,1,0,0}
@@ -59,7 +58,7 @@ int grib_tool_init(grib_runtime_options* options) {
 
 
   if (opt > 1) {
-    printf("%s: simultaneus C/O/D options not allowed\n",grib_tool_name);
+    printf("%s: simultaneous C/O/D options not allowed\n",grib_tool_name);
     exit(1);
   }
 

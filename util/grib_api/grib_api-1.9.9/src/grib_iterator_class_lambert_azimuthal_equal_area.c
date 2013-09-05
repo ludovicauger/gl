@@ -1,11 +1,12 @@
-/**
-* Copyright 2005-2007 ECMWF
-*
-* Licensed under the GNU Lesser General Public License which
-* incorporates the terms and conditions of version 3 of the GNU
-* General Public License.
-* See LICENSE and gpl-3.0.txt for details.
-*/
+/*
+ * Copyright 2005-2013 ECMWF.
+ *
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+ */
 
 /**************************************
  *  Enrico Fucile
@@ -109,10 +110,10 @@ static int init(grib_iterator* iter,grib_handle* h,grib_arguments* args)
   double lonFirstInDegrees,latFirstInDegrees,lonFirst,latFirst,radius=0;
   long nx,ny,standardParallel,centralLongitude;
   double phi1,lambda0,xFirst,yFirst,x,y,Dx,Dy;
-  double kp,sinphi1,cosphi1,sinlambda0,coslambda0;
+  double kp,sinphi1,cosphi1;
   long alternativeRowScanning,iScansNegatively;
   long jScansPositively,jPointsAreConsecutive;
-  double sinphi,cosphi,sinlambda,coslambda,cosdlambda,sindlambda;
+  double sinphi,cosphi,cosdlambda,sindlambda;
   double cosc,sinc;
   long i,j;
   
@@ -180,13 +181,11 @@ static int init(grib_iterator* iter,grib_handle* h,grib_arguments* args)
       != GRIB_SUCCESS)
     return ret;
 
-  lambda0=d2r*standardParallel/1000000;
-  phi1=d2r*centralLongitude/1000000;
+  lambda0=d2r*centralLongitude/1000000;
+  phi1=d2r*standardParallel/1000000;
   latFirst=latFirstInDegrees*d2r;
   lonFirst=lonFirstInDegrees*d2r;
 
-  coslambda0=cos(lambda0);
-  sinlambda0=sin(lambda0);
   cosphi1=cos(phi1);
   sinphi1=sin(phi1);
 
@@ -210,8 +209,6 @@ static int init(grib_iterator* iter,grib_handle* h,grib_arguments* args)
   /* compute xFirst,yFirst in metres */
   sinphi=sin(latFirst);
   cosphi=cos(latFirst);
-  sinlambda=sin(lonFirst);
-  coslambda=cos(lonFirst);
   cosdlambda=cos(lonFirst-lambda0);
   sindlambda=sin(lonFirst-lambda0);
   kp=radius*sqrt(2.0/(1+sinphi1*sinphi+cosphi1*cosphi*cosdlambda));
@@ -222,9 +219,10 @@ static int init(grib_iterator* iter,grib_handle* h,grib_arguments* args)
   
     x=xFirst;
     for (i=0;i<nx;i++) {
-      y=yFirst;   
+      double xsq = x*x;
+      y=yFirst;
       for (j=0;j<ny;j++) {
-        rho=sqrt(x*x+y*y);
+        rho=sqrt(xsq+y*y);
         if (rho>epsilon) {
           c=2*asin(rho/(2.0*radius));
           cosc=cos(c);
@@ -248,9 +246,10 @@ static int init(grib_iterator* iter,grib_handle* h,grib_arguments* args)
 
     y=yFirst;
     for (j=0;j<ny;j++) {
+      double ysq = y*y;
       x=xFirst;
       for (i=0;i<nx;i++) {
-        rho=sqrt(x*x+y*y);
+        rho=sqrt(x*x+ysq);
         if (rho>epsilon) {
           c=2*asin(rho/(2.0*radius));
           cosc=cos(c);

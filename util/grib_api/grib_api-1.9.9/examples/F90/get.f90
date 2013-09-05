@@ -1,14 +1,13 @@
-! Copyright 2005-2007 ECMWF
+! Copyright 2005-2013 ECMWF.
+!
+! This software is licensed under the terms of the Apache Licence Version 2.0
+! which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
 ! 
-! Licensed under the GNU Lesser General Public License which
-! incorporates the terms and conditions of version 3 of the GNU
-! General Public License.
-! See LICENSE and gpl-3.0.txt for details.
+! In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+! virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
 !
 !
 !  Description: how to get values using keys.
-!
-!  Author: Enrico Fucile 
 !
 !
 program get
@@ -27,7 +26,7 @@ program get
   real, dimension(:), allocatable    ::  values
   integer                            ::  numberOfValues
   real                               ::  average,min_val, max_val
-  integer                            ::  is_missing
+  integer                            ::  is_missing, is_defined
   
   call grib_open_file(ifile, &
        '../../data/reduced_latlon_surface.grib1','r')
@@ -51,6 +50,20 @@ program get
      else
         write(*,*) 'numberOfPointsAlongAParallel is missing'
      endif     
+     
+     !check for existence of keys
+     is_defined=0;
+     call grib_is_defined(igrib,'edition',is_defined);
+     if ( is_defined == 0 ) then
+         write(0,*) 'ERROR: An expected key was not defined!!'
+         call exit(1)
+     endif
+     call grib_is_defined(igrib,'ThisIsNoLoveSong',is_defined);
+     if ( is_defined == 1 ) then
+         write(0,*) 'ERROR: An unexpected key was defined!!'
+         call exit(1)
+     endif
+
      !     get as a integer
      call grib_get(igrib,'Nj',numberOfPointsAlongAMeridian) 
      write(*,*) 'numberOfPointsAlongAMeridian=', &

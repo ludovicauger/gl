@@ -1,9 +1,11 @@
-# Copyright 2005-2007 ECMWF
+# Copyright 2005-2013 ECMWF.
 #
-# Licensed under the GNU Lesser General Public License which
-# incorporates the terms and conditions of version 3 of the GNU
-# General Public License.
-# See LICENSE and gpl-3.0.txt for details.
+# This software is licensed under the terms of the Apache Licence Version 2.0
+# which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+# 
+# In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+# virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+#
 
 label "statistical processing";
 #  Year of end of overall time interval
@@ -28,11 +30,12 @@ unsigned[1] secondOfEndOfOverallTimeInterval =0 : edition_specific;
 unsigned[1]  numberOfTimeRange = 1 : edition_specific;
 alias n =  numberOfTimeRange;
 
-statisticalProcessesList list(numberOfTimeRange)
-{
-
 #  Total number of data values missing in statistical process
 unsigned[4] numberOfMissingInStatisticalProcess = 0  : edition_specific;
+alias totalNumberOfDataValuesMissingInStatisticalProcess=numberOfMissingInStatisticalProcess;
+
+statisticalProcessesList list(numberOfTimeRange)
+{
 
 #  Statistical process used to calculate the processed field from the field at each time increment during the time range
 codetable[1] typeOfStatisticalProcessing ('4.10.table',masterDir,localDir) : edition_specific;

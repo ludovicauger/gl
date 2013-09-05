@@ -1,13 +1,15 @@
-/**
-* Copyright 2005-2007 ECMWF
-*
-* Licensed under the GNU Lesser General Public License which
-* incorporates the terms and conditions of version 3 of the GNU
-* General Public License.
-* See LICENSE and gpl-3.0.txt for details.
-*/
+/*
+ * Copyright 2005-2013 ECMWF.
+ *
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+ */
 
 #include "grib_api_internal.h"
+#include "md5.h"
 /*
    This is used by make_class.pl
 
@@ -60,6 +62,7 @@ static grib_accessor_class _grib_accessor_class_md5 = {
     0,                    /* free mem                       */
     0,                       /* describes himself         */
     0,                /* get length of section     */
+    0,              /* get length of string      */
     &value_count,                /* get number of values      */
     0,                 /* get number of bytes      */
     0,                /* get offset to bytes           */
@@ -96,6 +99,7 @@ static void init_class(grib_accessor_class* c)
 {
 	c->dump	=	(*(c->super))->dump;
 	c->next_offset	=	(*(c->super))->next_offset;
+	c->string_length	=	(*(c->super))->string_length;
 	c->byte_count	=	(*(c->super))->byte_count;
 	c->byte_offset	=	(*(c->super))->byte_offset;
 	c->sub_section	=	(*(c->super))->sub_section;
@@ -156,14 +160,12 @@ static int unpack_string(grib_accessor*a , char*  v, size_t *len){
   unsigned mess_len;
   unsigned char* mess;
   unsigned char* p;
-  unsigned char digest[16];
   long offset,length;
   grib_string_list* blacklist=NULL;
   grib_accessor* b=NULL;
   int ret=0;
-  char* s=NULL;
   int i=0;
-  struct cvs_MD5Context md5c;
+  struct grib_md5_state md5c;
 
   if (*len <32 ) {
     grib_context_log(a->parent->h->context,GRIB_LOG_ERROR,"md5: array too small");
@@ -194,16 +196,9 @@ static int unpack_string(grib_accessor*a , char*  v, size_t *len){
     blacklist=blacklist->next;
   }
 
-  cvs_MD5Init(&md5c);
-  cvs_MD5Update(&md5c,mess,mess_len);
-  cvs_MD5Final(digest,&md5c);
-
-  s=v;
-  for (i = 0; i < 16; i++)
-  {
-    sprintf (s,"%02x", (unsigned int) digest[i]);
-    s+=2;
-  }
+  grib_md5_init(&md5c);
+  grib_md5_add(&md5c,mess,mess_len);
+  grib_md5_end(&md5c,v);
 
   return ret;
 }

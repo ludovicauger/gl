@@ -1,16 +1,16 @@
-! Copyright 2005-2007 ECMWF
+! Copyright 2005-2013 ECMWF.
+!
+! This software is licensed under the terms of the Apache Licence Version 2.0
+! which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
 ! 
-! Licensed under the GNU Lesser General Public License which
-! incorporates the terms and conditions of version 3 of the GNU
-! General Public License.
-! See LICENSE and gpl-3.0.txt for details.
+! In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+! virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
 !
 !
 !  Description:
 !       How to use keys_iterator to get all the available
 !       keys in a message.
 !
-!  Author: Enrico Fucile 
 !
 !
 program keys_iterator
@@ -20,7 +20,7 @@ program keys_iterator
   integer            :: kiter,ifile,igrib,iret
   character(len=256) :: key
   character(len=256) :: value
-  character(len=512) :: all
+  character(len=512) :: all1
   integer            :: grib_count
   
   call grib_open_file(ifile, &
@@ -47,8 +47,8 @@ program keys_iterator
         
         call grib_keys_iterator_get_name(kiter,key)
         call grib_get(igrib,trim(key),value)
-        all=trim(key)// ' = ' // trim(value)
-        write(*,*) trim(all)
+        all1=trim(key)// ' = ' // trim(value)
+        write(*,*) trim(all1)
         
      end do
      

@@ -1,10 +1,12 @@
 #!/bin/sh
-# Copyright 2005-2007 ECMWF
+# Copyright 2005-2013 ECMWF.
+#
+# This software is licensed under the terms of the Apache Licence Version 2.0
+# which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
 # 
-# Licensed under the GNU Lesser General Public License which
-# incorporates the terms and conditions of version 3 of the GNU
-# General Public License.
-# See LICENSE and gpl-3.0.txt for details.
+# In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+# virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+#
 
 
 . ./include.sh
@@ -50,6 +52,7 @@ regular_latlon_surface.grib2
 
 for file in $files
 do 
+	[ -f "$file" ]
 	echo $file >> log
 	${tools_dir}grib_ls -l 40,28 $file  | grep index | awk '{print $4;}' >> log
 done
@@ -57,4 +60,18 @@ done
 diff log ls.log 
 rm -f log
 
+# Test for bug GRIB-56
+${tools_dir}grib_set -s typeOfLevel=depthBelowLandLayer,topLevel=missing regular_latlon_surface.grib1 tmp_rlls.grib1
+${tools_dir}grib_ls -plevels tmp_rlls.grib1 | grep MISSING>/dev/null
+
+${tools_dir}grib_set -s typeOfLevel=depthBelowLandLayer,bottomLevel=missing regular_latlon_surface.grib1 tmp_rlls.grib1
+${tools_dir}grib_ls -plevels tmp_rlls.grib1 | grep MISSING>/dev/null
+rm -f tmp_rlls.grib1 | true
+
+# GRIB-305. GRIB edition 1 file with one large message
+if [ -f "sst_globus0083.grib" ]; then
+	${tools_dir}grib_ls sst_globus0083.grib > /dev/null
+fi
+
 cd $workdir
+

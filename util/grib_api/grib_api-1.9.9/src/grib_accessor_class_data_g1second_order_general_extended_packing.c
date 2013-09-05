@@ -1,11 +1,12 @@
-/**
-* Copyright 2005-2007 ECMWF
-*
-* Licensed under the GNU Lesser General Public License which
-* incorporates the terms and conditions of version 3 of the GNU
-* General Public License.
-* See LICENSE and gpl-3.0.txt for details.
-*/
+/*
+ * Copyright 2005-2013 ECMWF.
+ *
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+ */
 
 #include "grib_api_internal.h"
 
@@ -126,6 +127,7 @@ static grib_accessor_class _grib_accessor_class_data_g1second_order_general_exte
     &destroy,                    /* free mem                       */
     0,                       /* describes himself         */
     0,                /* get length of section     */
+    0,              /* get length of string      */
     &value_count,                /* get number of values      */
     0,                 /* get number of bytes      */
     0,                /* get offset to bytes           */
@@ -162,6 +164,7 @@ static void init_class(grib_accessor_class* c)
 {
 	c->dump	=	(*(c->super))->dump;
 	c->next_offset	=	(*(c->super))->next_offset;
+	c->string_length	=	(*(c->super))->string_length;
 	c->byte_count	=	(*(c->super))->byte_count;
 	c->byte_offset	=	(*(c->super))->byte_offset;
 	c->get_native_type	=	(*(c->super))->get_native_type;
@@ -189,7 +192,7 @@ static void init_class(grib_accessor_class* c)
 
 /* END_CLASS_IMP */
 
-#define MAX_NUMBER_OF_GROUPS 450000
+#define MAX_NUMBER_OF_GROUPS 65534
 #define EFDEBUG 0
 
 static unsigned long nbits[32]={
@@ -282,7 +285,7 @@ static int unpack_double(grib_accessor* a, double* values, size_t *len)
   long binary_scale_factor;
   long decimal_scale_factor;
   double s,d;
-  long j,count;
+  long j,count=0;
   long *groupWidths=NULL,*groupLengths=NULL;
   long orderOfSPD=0;
   long *SPD=0;
@@ -586,6 +589,7 @@ static int pack_double(grib_accessor* a, const double* val, size_t *len)
 	long widthOfFirstOrderValues;
 	int computeGroupA=1;
 	long dataHeadersLength,widthsLength,lengthsLength,firstOrderValuesLength;
+	long decimal_scale_factor;
 
 	self->dirty=1;
 
@@ -597,6 +601,19 @@ static int pack_double(grib_accessor* a, const double* val, size_t *len)
 	  if (val[i] > max ) max = val[i];
 	  if (val[i] < min ) min = val[i];
 	}
+
+	/* For constant fields set decimal scale factor to 0 (See GRIB-165) */
+	if (min==max) {
+		grib_set_long_internal(a->parent->h,self->decimal_scale_factor, 0);
+	}
+
+	if((ret = grib_get_long_internal(a->parent->h,self->decimal_scale_factor, &decimal_scale_factor))
+     != GRIB_SUCCESS)
+		return ret;
+  	decimal = grib_power(decimal_scale_factor,10);
+
+	max*=decimal;
+	min*=decimal;
 
 	if (grib_get_nearest_smaller_value(a->parent->h,self->reference_value,min,&reference_value)
         !=GRIB_SUCCESS) {
@@ -626,12 +643,6 @@ static int pack_double(grib_accessor* a, const double* val, size_t *len)
      GRIB_SUCCESS)
 		return ret;
 
-	if((ret = grib_set_long_internal(a->parent->h,self->decimal_scale_factor, 0))
-     != GRIB_SUCCESS)
-		return ret;
-
-	/* decimal = grib_power(decimal_scale_factor,10) ; */
-	decimal=1.0;
   	divisor = grib_power(-binary_scale_factor,2);
 	X=grib_context_malloc_clear(a->parent->h->context,sizeof(long)*numberOfValues);
     for(i=0;i< numberOfValues;i++){
@@ -860,7 +871,6 @@ static int pack_double(grib_accessor* a, const double* val, size_t *len)
 				firstOrderValues[numberOfGroups] = maxA-range > 0 ? maxA-range : 0;
 				break;
 			}
-			continue;
 #endif
 			incrementGroupLengthA=startGroupLength;
 			computeGroupA=1;
@@ -1026,7 +1036,7 @@ static int pack_double(grib_accessor* a, const double* val, size_t *len)
 	grib_set_long(a->parent->h,self->N2, N2);
 	
 	if (numberOfGroups > 65535 ) {
-		extraValues=(numberOfGroups+65535)/65536;	
+		extraValues=numberOfGroups/65536;	
 		codedNumberOfGroups=numberOfGroups%65536;
 	} else {
 		extraValues=0;	

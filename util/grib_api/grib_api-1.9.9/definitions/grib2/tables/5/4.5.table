@@ -3,13 +3,16 @@
 1 sfc Ground or water surface 
 2 2 Cloud base level 
 3 3 Level of cloud tops 
-4 4 Level of 0o C isotherm 
+4 4 Level of 0 degree C isotherm 
 5 5 Level of adiabatic condensation lifted from the surface
 6 6 Maximum wind level 
 7 7 Tropopause 
 8 sfc Nominal top of the atmosphere 
-9 9 Sea bottom 
-# 10-19 Reserved
+9 9 Sea bottom
+10 10 Entire atmosphere
+11 11 Cumulonimbus (CB) base (m)
+12 12 Cumulonimbus (CB) top (m)
+# 13-19 Reserved
 20 20 Isothermal level (K)
 #21-99 Reserved
 100 pl Isobaric surface (Pa)
@@ -26,6 +29,8 @@
 111 111 Eta level
 # 112-116 Reserved
 117 117 Mixed layer depth (m)
+118 hhl Hybrid height level
+119 hpl Hybrid pressure level
 # 118-159 Reserved
 160 160 Depth below sea level (m)
 #161-191 Reserved

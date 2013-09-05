@@ -1,11 +1,12 @@
-/**
-* Copyright 2005-2007 ECMWF
-* 
-* Licensed under the GNU Lesser General Public License which
-* incorporates the terms and conditions of version 3 of the GNU
-* General Public License.
-* See LICENSE and gpl-3.0.txt for details.
-*/
+/*
+ * Copyright 2005-2013 ECMWF.
+ *
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+ */
 
 #include <stdio.h>
 #include <string.h>
@@ -29,7 +30,6 @@ int compare(const void *a, const void *b)
 	return da == db ? 0 : ( da > db ? 1 : -1 ); 
 }
 
-
 int main(int argc, const char *argv[])
 {
 	int i;
@@ -45,7 +45,6 @@ int main(int argc, const char *argv[])
 #endif
 
 	if(argc < 3) usage(argv[0]);
-
 
 	in1 = fopen(argv[1],"r");
 	if(!in1) {
@@ -73,7 +72,6 @@ int main(int argc, const char *argv[])
 		exit(1);
 	}
 
-
 	GRIB_CHECK(grib_get_size(h1,"values",&s1),argv[1]);
 	GRIB_CHECK(grib_get_size(h2,"values",&s2),argv[2]);
 
@@ -85,13 +83,11 @@ int main(int argc, const char *argv[])
 	v2 = (double*)calloc(s2,sizeof(double));
 	assert(v2);
 
-
 	GRIB_CHECK(grib_get_double_array(h1,"values",v1,&s1),argv[1]);
 	GRIB_CHECK(grib_get_double_array(h2,"values",v2,&s2),argv[2]);
 
 	if(0)
 	{
-
 		qsort(v1,sizeof(double),s1,compare);
 		qsort(v2,sizeof(double),s2,compare);
 
@@ -108,8 +104,8 @@ int main(int argc, const char *argv[])
 		printf("%g\n",sqrt(d/s1));
 	}
 
-	if(0)
-	{double d1 = 0, d2 = 0;
+	if(0) {
+		double d1 = 0, d2 = 0;
 		for(i = 0; i < s1; i++)
 		{
 			if(i) assert(v1[i] >= v1[i-1]);
@@ -124,9 +120,6 @@ int main(int argc, const char *argv[])
 
 	if(1) 
 	{
-
-		/* http://dheera.net/projects/blur.php */
-
 		double d1 = 0;
 		double d2 = 0;
 		for(i = 0; i < s1; i++)
@@ -154,8 +147,6 @@ int main(int argc, const char *argv[])
 
 	if(0)
 	{
-
-
 		/* http://people.revoledu.com/kardi/tutorial/Similarity/CanberraDistance.html */
 		d = 0;
 		for(i = 0; i < s1; i++)
@@ -172,3 +163,4 @@ int main(int argc, const char *argv[])
 
 	return 0;
 }
+

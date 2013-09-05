@@ -1,17 +1,15 @@
-/**
- * Copyright 2005-2007 ECMWF
+/*
+ * Copyright 2005-2013 ECMWF.
  *
- * Licensed under the GNU Lesser General Public License which
- * incorporates the terms and conditions of version 3 of the GNU
- * General Public License.
- * See LICENSE and gpl-3.0.txt for details.
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
  */
 
 /*
  * C Implementation: grib_set
- *
- * Author: Enrico Fucile <enrico.fucile@ecmwf.int>
- *
  *
  */
 #include "grib_tools.h"
@@ -38,6 +36,7 @@ grib_option grib_options[]={
     {"M",0,0,0,1,0},
     {"g",0,0,0,1,0},
     {"G",0,0,0,1,0},
+	{"T:",0,0,0,1,0},
     {"f",0,0,0,1,0},
     {"v",0,0,0,1,0}
 };
@@ -53,107 +52,112 @@ int grib_options_count=sizeof(grib_options)/sizeof(grib_option);
 int main(int argc, char *argv[]) { return grib_tool(argc,argv);}
 
 int grib_tool_before_getopt(grib_runtime_options* options) {
-  return 0;
+	return 0;
 }
 
 int grib_tool_init(grib_runtime_options* options) {
-  if (options->set_values_count == 0 && !options->repack && !options->constant) {
-    printf("ERROR: please provide some keys to set through the -s option or use the -r/-d options\n");
-    exit(1);
-  }
-  if (options->verbose) options->print_header=1;
-  /*if (grib_options_on("n:")) {
+	if (options->set_values_count == 0 && !options->repack && !options->constant) {
+		printf("ERROR: please provide some keys to set through the -s option or use the -r/-d options\n");
+		exit(1);
+	}
+	if (options->verbose) options->print_header=1;
+	/*if (grib_options_on("n:")) {
     noise=atof(grib_options_get_option("n:"));
     options->repack=1;
   }*/
 
-  if (grib_options_on("n:") && grib_options_on("d:")) {
-    printf("Error: -n and -d options are incompatible. Choose one of the two please.\n");
-    exit(1);
-  }
-  
+	if (grib_options_on("n:") && grib_options_on("d:")) {
+		printf("Error: -n and -d options are incompatible. Choose one of the two please.\n");
+		exit(1);
+	}
+
 #if 0
-  if (options->outfile && options->outfile->name) {
-    options->outfile->file = fopen(options->outfile->name,"w");
-    if(!options->outfile->file) {
-      perror(options->outfile->name);
-      exit(1);
-    }
-  }
+	if (options->outfile && options->outfile->name) {
+		options->outfile->file = fopen(options->outfile->name,"w");
+		if(!options->outfile->file) {
+			perror(options->outfile->name);
+			exit(1);
+		}
+	}
 #endif
-  return 0;
+	return 0;
 }
 
 int grib_tool_new_filename_action(grib_runtime_options* options,const char* file) {
-   return 0;
-   }
+	return 0;
+}
 
 
 int grib_tool_new_file_action(grib_runtime_options* options,grib_tools_file* file) {
-  return 0;
+	return 0;
 }
 
 int grib_tool_new_handle_action(grib_runtime_options* options, grib_handle* h) {
 
-  int i=0;
-  int err=0;
+	int i=0;
+	int err=0;
 
-  if (!options->skip) {
-    double* v=NULL;
-    size_t size=0;
-    if ( options->repack ) {
-      GRIB_CHECK_NOLINE(grib_get_size(h,"values",&size),0);
+	if (!options->skip) {
+		double* v=NULL;
+		size_t size=0;
+		if ( options->repack ) {
+			GRIB_CHECK_NOLINE(grib_get_size(h,"values",&size),0);
 
-      v    = (double*)calloc(size,sizeof(double));
-      if(!v) {
-        fprintf(stderr,"failed to allocate %d bytes\n",(int)(size*sizeof(double)));
-        exit(1);
-      }
+			v    = (double*)calloc(size,sizeof(double));
+			if(!v) {
+				fprintf(stderr,"failed to allocate %d bytes\n",(int)(size*sizeof(double)));
+				exit(1);
+			}
 
-      GRIB_CHECK_NOLINE(grib_get_double_array(h,"values",v,&size),0);
-    }
+			GRIB_CHECK_NOLINE(grib_get_double_array(h,"values",v,&size),0);
+		}
 
-    if (options->set_values_count != 0)
-      err=grib_set_values(h,options->set_values,options->set_values_count);
+		if (options->set_values_count != 0)
+			err=grib_set_values(h,options->set_values,options->set_values_count);
 
-    if ( options->repack ) {
+		if ( options->repack ) {
 
-      if (grib_options_on("d:")) {
-        for(i = 0; i< size; i++)
-             v[i] =  options->constant;
-      }
+			if (grib_options_on("d:")) {
+				for(i = 0; i< size; i++)
+					v[i] =  options->constant;
+			}
 #if 0
-      if (grib_options_on("n:")) {
-        for(i = 0; i< size; i++)
-          v[i] =  options->constant;
-      }
+			if (grib_options_on("n:")) {
+				for(i = 0; i< size; i++)
+					v[i] =  options->constant;
+			}
 #endif
 
-      GRIB_CHECK_NOLINE(grib_set_double_array(h,"values",v,size),0);
-      free(v);
-    }
+			GRIB_CHECK_NOLINE(grib_set_double_array(h,"values",v,size),0);
+			free(v);
+		}
 
-    if( err != GRIB_SUCCESS && options->fail) exit(err);
-  }
+		if( err != GRIB_SUCCESS && options->fail) exit(err);
+	}
 
-  if (!options->skip || !options->strict) grib_tools_write_message(options,h);
+	if (!options->skip || !options->strict) grib_tools_write_message(options,h);
 
-  return 0;
+	return 0;
 }
 
 int grib_tool_skip_handle(grib_runtime_options* options, grib_handle* h) {
-  grib_handle_delete(h);
-  return 0;
+	grib_handle_delete(h);
+	return 0;
 }
 
 void grib_tool_print_key_values(grib_runtime_options* options,grib_handle* h) {
-  grib_print_key_values(options,h);
+	grib_print_key_values(options,h);
 }
 
 
-int grib_tool_finalise_action(grib_runtime_options* options) {
-  return 0;
+int grib_tool_finalise_action(grib_runtime_options* options)
+{
+	int err=0;
+	grib_file_close_all(&err);
+	if (err != GRIB_SUCCESS) {
+		perror(grib_tool_name);
+		exit(err);
+	}
+
+	return 0;
 }
-
-
-

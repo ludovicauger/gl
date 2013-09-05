@@ -1,11 +1,12 @@
-/**
-* Copyright 2005-2007 ECMWF
-*
-* Licensed under the GNU Lesser General Public License which
-* incorporates the terms and conditions of version 3 of the GNU
-* General Public License.
-* See LICENSE and gpl-3.0.txt for details.
-*/
+/*
+ * Copyright 2005-2013 ECMWF.
+ *
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+ */
 
 /***************************************************************************
  *   Jean Baptiste Filippi - 01.11.2005
@@ -287,6 +288,21 @@ long grib_get_next_position_offset(grib_accessor* a)
   return 0;
 }
 
+long grib_string_length(grib_accessor* a)
+{
+  grib_accessor_class *c = NULL;
+  if (a)  c = a->cclass;
+
+  while(c)
+  {
+    if(c->string_length)
+      return c->string_length(a);
+    c = c->super ? *(c->super) : NULL;
+  }
+  Assert(0);
+  return 0;
+}
+
 long grib_byte_offset(grib_accessor* a)
 {
   grib_accessor_class *c = NULL;
@@ -483,10 +499,10 @@ int grib_compare_accessors(grib_accessor* a1,grib_accessor* a2,int compare_flags
   int type_mismatch=0;
   grib_accessor_class *c1=NULL;
 
-  if ((compare_flags && GRIB_COMPARE_NAMES) && strcmp(a1->name,a2->name))
+  if ((compare_flags & GRIB_COMPARE_NAMES) && strcmp(a1->name,a2->name))
       return GRIB_NAME_MISMATCH;
 
-  if ( compare_flags && GRIB_COMPARE_TYPES ) {
+  if ( compare_flags & GRIB_COMPARE_TYPES ) {
     type1=grib_accessor_get_native_type( a1 );
     type2=grib_accessor_get_native_type( a2 );
 

@@ -1,11 +1,9 @@
 #Discipline 2: Land Surface Products
-#Category Description
-0 0 Vegetation/Biomass
-1 1 Agri-/aquacultural Special Products
-2 2 Transportation-related Products
-3 3 Soil Products
-# 4-191 Reserved
+0 0 Vegetation/biomass
+1 1 Agri-/aquacultural special products
+2 2 Transportation-related products
+3 3 Soil products
+4 4 Fire weather products
+# 5-191 Reserved
 #192-254 Reserved for local use
 255 255 Missing
-
-

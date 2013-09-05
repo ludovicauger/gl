@@ -1,9 +1,10 @@
-! Copyright 2005-2007 ECMWF
+! Copyright 2005-2013 ECMWF.
+!
+! This software is licensed under the terms of the Apache Licence Version 2.0
+! which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
 ! 
-! Licensed under the GNU Lesser General Public License which
-! incorporates the terms and conditions of version 3 of the GNU
-! General Public License.
-! See LICENSE and gpl-3.0.txt for details.
+! In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+! virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
 !
 !
 !  Description: how to create a new GRIB message from a sample.
@@ -14,14 +15,14 @@ program sample
   implicit none  
   integer  :: err
   integer  :: outfile, infile, datafile
-  integer  :: igribsample,igribclone,igribdata, size
-  integer  :: date, startStep, endStep, table2Version, indicatorOfParameter
+  integer  :: igribsample,igribclone,igribdata, size1
+  integer  :: date1, startStep, endStep, table2Version, indicatorOfParameter
   integer  :: decimalPrecision
   real     :: missingValue
   character(len=10) stepType
   double precision, dimension(:), allocatable   :: v1,v2,v 
 
-  date = 20080104
+  date1 = 20080104
   startStep = 0
   endStep = 12
   stepType = 'accum'
@@ -40,10 +41,10 @@ program sample
 
   call grib_new_from_file(datafile,igribdata,err)
 
-  call grib_get_size(igribdata,'values',size)
-  allocate(v(size))
-  allocate(v1(size))
-  allocate(v2(size))
+  call grib_get_size(igribdata,'values',size1)
+  allocate(v(size1))
+  allocate(v1(size1))
+  allocate(v2(size1))
 
   call grib_get(igribdata,'values',v)
 
@@ -54,7 +55,7 @@ program sample
  
     call grib_clone(igribsample,igribclone) ! clone sample before modifying it
 
-    call grib_set(igribclone,'dataDate',date)
+    call grib_set(igribclone,'dataDate',date1)
     call grib_set(igribclone,'table2Version',table2Version)
     call grib_set(igribclone,'indicatorOfParameter',indicatorOfParameter)
 

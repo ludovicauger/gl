@@ -1,9 +1,11 @@
-# Copyright 2005-2007 ECMWF
+# Copyright 2005-2013 ECMWF.
 #
-# Licensed under the GNU Lesser General Public License which
-# incorporates the terms and conditions of version 3 of the GNU
-# General Public License.
-# See LICENSE and gpl-3.0.txt for details.
+# This software is licensed under the terms of the Apache Licence Version 2.0
+# which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+#
+# In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+# virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+#
 
 # START grib1::section
 # SECTION 4, Binary data section
@@ -74,7 +76,7 @@ if (complexPacking && sphericalHarmonics==0) {
 	alias boustrophedonic=boustrophedonicOrdering;
 }  else {
 	transient orderOfSPD=2;
-	transient boustrophedonic=1;
+	transient boustrophedonic=0;
 }
 transient hideThis=0;
 
@@ -103,10 +105,10 @@ concept packingType {
 									plusOneinOrdersOfSPD=0; twoOrdersOfSPD=0;}
   "grid_second_order"  = { 	sphericalHarmonics = 0; complexPacking = 1; secondOrderOfDifferentWidth=1; 
   									matrixOfValues=0; secondaryBitmapPresent=0; generalExtended2ordr=1;
-									plusOneinOrdersOfSPD=0; twoOrdersOfSPD=1; boustrophedonic=0;}
+									plusOneinOrdersOfSPD=0; twoOrdersOfSPD=1; boustrophedonic=1;}
   "grid_second_order"  = { 	sphericalHarmonics = 0; complexPacking = 1; secondOrderOfDifferentWidth=1; 
   									matrixOfValues=0; secondaryBitmapPresent=0; generalExtended2ordr=1;
-									plusOneinOrdersOfSPD=0; twoOrdersOfSPD=1; boustrophedonic=1;}
+									plusOneinOrdersOfSPD=0; twoOrdersOfSPD=1; boustrophedonic=0;}
   "grid_second_order_no_boustrophedonic"  = { 	sphericalHarmonics = 0; complexPacking = 1; secondOrderOfDifferentWidth=1; 
   									matrixOfValues=0; secondaryBitmapPresent=0; generalExtended2ordr=1;
 									plusOneinOrdersOfSPD=0; twoOrdersOfSPD=1; boustrophedonic=0;}
@@ -124,6 +126,7 @@ concept packingType {
 									plusOneinOrdersOfSPD=1; twoOrdersOfSPD=1; }
   "grid_jpeg"                         = { sphericalHarmonics = 0; complexPacking = 0; additionalFlagPresent = 0;}
   "grid_png"                          = { sphericalHarmonics = 0; complexPacking = 0; additionalFlagPresent = 0;}
+  "grid_szip"                          = { sphericalHarmonics = 0; complexPacking = 0; additionalFlagPresent = 0;}
   "grid_simple_log_preprocessing"= { sphericalHarmonics = 0; complexPacking = 0; additionalFlagPresent = 0;}
 } : dump;
 
@@ -230,6 +233,5 @@ if (complexPacking==0 || sphericalHarmonics==1) {
 }
 
 meta md5Section4 md5(offsetSection4,section4Length);
-
-
+alias md5DataSection = md5Section4;
 

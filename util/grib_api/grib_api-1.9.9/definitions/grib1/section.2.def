@@ -1,9 +1,11 @@
-# Copyright 2005-2007 ECMWF
+# Copyright 2005-2013 ECMWF.
 #
-# Licensed under the GNU Lesser General Public License which
-# incorporates the terms and conditions of version 3 of the GNU
-# General Public License.
-# See LICENSE and gpl-3.0.txt for details.
+# This software is licensed under the terms of the Apache Licence Version 2.0
+# which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+# 
+# In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+# virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+#
 
 # label    Grib_section_2;
 # START grib1::section
@@ -17,7 +19,7 @@ meta section2Pointer section_pointer(offsetSection2,section2Length,2);
 transient radius=6367470;
 alias radiusOfTheEarth=radius;
 alias radiusInMetres=radius;
-transient shapeOfTheEarth=6;
+transient shapeOfTheEarth=6 : hidden;
 
 #  NV -- number of vertical coordinate parameters
 
@@ -98,4 +100,6 @@ alias reducedGrid = PLPresent;
 padtoeven padding_sec2_3(offsetSection2,section2Length);
 
 meta md5Section2 md5(offsetSection2,section2Length);
+alias md5GridSection = md5Section2;
+
 

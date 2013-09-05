@@ -1,332 +1,296 @@
-/*
- * This code implements the MD5 message-digest algorithm.
- * The algorithm is due to Ron Rivest.  This code was
- * written by Colin Plumb in 1993, no copyright is claimed.
- * This code is in the public domain; do with it what you wish.
- *
- * Equivalent code is available from RSA Data Security, Inc.
- * This code has been tested against that, and is equivalent,
- * except that you don't need to include two pages of legalese
- * with every copy.
- *
- * To compute the message digest of a chunk of bytes, declare an
- * MD5Context structure, pass it to MD5Init, call MD5Update as
- * needed on buffers full of bytes, and then call MD5Final, which
- * will fill a supplied 16-byte array with the digest.
- */
-
-/* This code was modified in 1997 by Jim Kingdon of Cyclic Software to
-   not require an integer type which is exactly 32 bits.  This work
-   draws on the changes for the same purpose by Tatu Ylonen
-   <ylo@cs.hut.fi> as part of SSH, but since I didn't actually use
-   that code, there is no copyright issue.  I hereby disclaim
-   copyright in any changes I have made; this code remains in the
-   public domain.  */
-
-/* Note regarding cvs_* namespace: this avoids potential conflicts
-   with libraries such as some versions of Kerberos.  No particular
-   need to worry about whether the system supplies an MD5 library, as
-   this file is only about 3k of object code.  */
-
-#ifdef HAVE_CONFIG_H
-#include "config.h"
-#endif
-
-#include <string.h>	/* for memcpy() and memset() */
-
-/* Add prototype support.  */
-#ifndef PROTO
-#if defined (USE_PROTOTYPES) ? USE_PROTOTYPES : defined (__STDC__)
-#define PROTO(ARGS) ARGS
-#else
-#define PROTO(ARGS) ()
-#endif
-#endif
 
 #include "md5.h"
 
-/* Little-endian byte-swapping routines.  Note that these do not
-   depend on the size of datatypes such as cvs_uint32, nor do they require
-   us to detect the endianness of the machine we are running on.  It
-   is possible they should be macros for speed, but I would be
-   surprised if they were a performance bottleneck for MD5.  */
+#include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
+#include <stdint.h>
 
-static cvs_uint32
-getu32 (addr)
-     const unsigned char *addr;
-{
-	return (((((unsigned long)addr[3] << 8) | addr[2]) << 8)
-		| addr[1]) << 8 | addr[0];
-}
+static unsigned long r[] = {
+    7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+    5,  9, 14, 20, 5,  9, 14, 20, 5,  9, 14, 20, 5,  9, 14, 20,
+    4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+    6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21};
 
-static void
-putu32 (data, addr)
-     cvs_uint32 data;
-     unsigned char *addr;
-{
-	addr[0] = (unsigned char)data;
-	addr[1] = (unsigned char)(data >> 8);
-	addr[2] = (unsigned char)(data >> 16);
-	addr[3] = (unsigned char)(data >> 24);
-}
+static unsigned long k[] = {
+    0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee, 0xf57c0faf, 0x4787c62a, 0xa8304613, 0xfd469501,
+    0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be, 0x6b901122, 0xfd987193, 0xa679438e, 0x49b40821,
+    0xf61e2562, 0xc040b340, 0x265e5a51, 0xe9b6c7aa, 0xd62f105d, 0x02441453, 0xd8a1e681, 0xe7d3fbc8,
+    0x21e1cde6, 0xc33707d6, 0xf4d50d87, 0x455a14ed, 0xa9e3e905, 0xfcefa3f8, 0x676f02d9, 0x8d2a4c8a,
+    0xfffa3942, 0x8771f681, 0x6d9d6122, 0xfde5380c, 0xa4beea44, 0x4bdecfa9, 0xf6bb4b60, 0xbebfbc70,
+    0x289b7ec6, 0xeaa127fa, 0xd4ef3085, 0x04881d05, 0xd9d4d039, 0xe6db99e5, 0x1fa27cf8, 0xc4ac5665,
+    0xf4292244, 0x432aff97, 0xab9423a7, 0xfc93a039, 0x655b59c3, 0x8f0ccc92, 0xffeff47d, 0x85845dd1,
+    0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1, 0xf7537e82, 0xbd3af235, 0x2ad7d2bb, 0xeb86d391};
 
-/*
- * Start MD5 accumulation.  Set bit count to 0 and buffer to mysterious
- * initialization constants.
- */
-void
-cvs_MD5Init (ctx)
-     struct cvs_MD5Context *ctx;
-{
-	ctx->buf[0] = 0x67452301;
-	ctx->buf[1] = 0xefcdab89;
-	ctx->buf[2] = 0x98badcfe;
-	ctx->buf[3] = 0x10325476;
+#if 0
+static const unsigned long t = 32;
 
-	ctx->bits[0] = 0;
-	ctx->bits[1] = 0;
-}
+static unsigned long rotate(unsigned long x,unsigned long c) { return (x << c) | (x >> (t-c)); }
 
-/*
- * Update context to reflect the concatenation of another buffer full
- * of bytes.
- */
-void
-cvs_MD5Update (ctx, buf, len)
-     struct cvs_MD5Context *ctx;
-     unsigned char const *buf;
-     unsigned len;
-{
-	cvs_uint32 t;
 
-	/* Update bitcount */
-
-	t = ctx->bits[0];
-	if ((ctx->bits[0] = (t + ((cvs_uint32)len << 3)) & 0xffffffff) < t)
-		ctx->bits[1]++;	/* Carry from low to high */
-	ctx->bits[1] += len >> 29;
-
-	t = (t >> 3) & 0x3f;	/* Bytes already in shsInfo->data */
-
-	/* Handle any leading odd-sized chunks */
-
-	if ( t ) {
-		unsigned char *p = ctx->in + t;
-
-		t = 64-t;
-		if (len < t) {
-			memcpy(p, buf, len);
-			return;
-		}
-		memcpy(p, buf, t);
-		cvs_MD5Transform (ctx->buf, ctx->in);
-		buf += t;
-		len -= t;
-	}
-
-	/* Process data in 64-byte chunks */
-
-	while (len >= 64) {
-		memcpy(ctx->in, buf, 64);
-		cvs_MD5Transform (ctx->buf, ctx->in);
-		buf += 64;
-		len -= 64;
-	}
-
-	/* Handle any remaining bytes of data. */
-
-	memcpy(ctx->in, buf, len);
-}
-
-/*
- * Final wrapup - pad to 64-byte boundary with the bit pattern 
- * 1 0* (64-bit count of bits processed, MSB-first)
- */
-void
-cvs_MD5Final (digest, ctx)
-     unsigned char digest[16];
-     struct cvs_MD5Context *ctx;
-{
-	unsigned count;
-	unsigned char *p;
-
-	/* Compute number of bytes mod 64 */
-	count = (ctx->bits[0] >> 3) & 0x3F;
-
-	/* Set the first char of padding to 0x80.  This is safe since there is
-	   always at least one byte free */
-	p = ctx->in + count;
-	*p++ = 0x80;
-
-	/* Bytes of padding needed to make 64 bytes */
-	count = 64 - 1 - count;
-
-	/* Pad out to 56 mod 64 */
-	if (count < 8) {
-		/* Two lots of padding:  Pad the first block to 64 bytes */
-		memset(p, 0, count);
-		cvs_MD5Transform (ctx->buf, ctx->in);
-
-		/* Now fill the next block with 56 bytes */
-		memset(ctx->in, 0, 56);
-	} else {
-		/* Pad block to 56 bytes */
-		memset(p, 0, count-8);
-	}
-
-	/* Append length in bits and transform */
-	putu32(ctx->bits[0], ctx->in + 56);
-	putu32(ctx->bits[1], ctx->in + 60);
-
-	cvs_MD5Transform (ctx->buf, ctx->in);
-	putu32(ctx->buf[0], digest);
-	putu32(ctx->buf[1], digest + 4);
-	putu32(ctx->buf[2], digest + 8);
-	putu32(ctx->buf[3], digest + 12);
-	memset(ctx, 0, sizeof(ctx));	/* In case it's sensitive */
-}
-
-#ifndef ASM_MD5
-
-/* The four core functions - F1 is optimized somewhat */
-
-/* #define F1(x, y, z) (x & y | ~x & z) */
-#define F1(x, y, z) (z ^ (x & (y ^ z)))
-#define F2(x, y, z) F1(z, x, y)
-#define F3(x, y, z) (x ^ y ^ z)
-#define F4(x, y, z) (y ^ (x | ~z))
-
-/* This is the central step in the MD5 algorithm. */
-#define MD5STEP(f, w, x, y, z, data, s) \
-	( w += f(x, y, z) + data, w &= 0xffffffff, w = w<<s | w>>(32-s), w += x )
-
-/*
- * The core of the MD5 algorithm, this alters an existing MD5 hash to
- * reflect the addition of 16 longwords of new data.  MD5Update blocks
- * the data and converts bytes into longwords for this routine.
- */
-void
-cvs_MD5Transform (buf, inraw)
-     cvs_uint32 buf[4];
-     const unsigned char inraw[64];
-{
-	register cvs_uint32 a, b, c, d;
-	cvs_uint32 in[16];
-	int i;
-
-	for (i = 0; i < 16; ++i)
-		in[i] = getu32 (inraw + 4 * i);
-
-	a = buf[0];
-	b = buf[1];
-	c = buf[2];
-	d = buf[3];
-
-	MD5STEP(F1, a, b, c, d, in[ 0]+0xd76aa478,  7);
-	MD5STEP(F1, d, a, b, c, in[ 1]+0xe8c7b756, 12);
-	MD5STEP(F1, c, d, a, b, in[ 2]+0x242070db, 17);
-	MD5STEP(F1, b, c, d, a, in[ 3]+0xc1bdceee, 22);
-	MD5STEP(F1, a, b, c, d, in[ 4]+0xf57c0faf,  7);
-	MD5STEP(F1, d, a, b, c, in[ 5]+0x4787c62a, 12);
-	MD5STEP(F1, c, d, a, b, in[ 6]+0xa8304613, 17);
-	MD5STEP(F1, b, c, d, a, in[ 7]+0xfd469501, 22);
-	MD5STEP(F1, a, b, c, d, in[ 8]+0x698098d8,  7);
-	MD5STEP(F1, d, a, b, c, in[ 9]+0x8b44f7af, 12);
-	MD5STEP(F1, c, d, a, b, in[10]+0xffff5bb1, 17);
-	MD5STEP(F1, b, c, d, a, in[11]+0x895cd7be, 22);
-	MD5STEP(F1, a, b, c, d, in[12]+0x6b901122,  7);
-	MD5STEP(F1, d, a, b, c, in[13]+0xfd987193, 12);
-	MD5STEP(F1, c, d, a, b, in[14]+0xa679438e, 17);
-	MD5STEP(F1, b, c, d, a, in[15]+0x49b40821, 22);
-
-	MD5STEP(F2, a, b, c, d, in[ 1]+0xf61e2562,  5);
-	MD5STEP(F2, d, a, b, c, in[ 6]+0xc040b340,  9);
-	MD5STEP(F2, c, d, a, b, in[11]+0x265e5a51, 14);
-	MD5STEP(F2, b, c, d, a, in[ 0]+0xe9b6c7aa, 20);
-	MD5STEP(F2, a, b, c, d, in[ 5]+0xd62f105d,  5);
-	MD5STEP(F2, d, a, b, c, in[10]+0x02441453,  9);
-	MD5STEP(F2, c, d, a, b, in[15]+0xd8a1e681, 14);
-	MD5STEP(F2, b, c, d, a, in[ 4]+0xe7d3fbc8, 20);
-	MD5STEP(F2, a, b, c, d, in[ 9]+0x21e1cde6,  5);
-	MD5STEP(F2, d, a, b, c, in[14]+0xc33707d6,  9);
-	MD5STEP(F2, c, d, a, b, in[ 3]+0xf4d50d87, 14);
-	MD5STEP(F2, b, c, d, a, in[ 8]+0x455a14ed, 20);
-	MD5STEP(F2, a, b, c, d, in[13]+0xa9e3e905,  5);
-	MD5STEP(F2, d, a, b, c, in[ 2]+0xfcefa3f8,  9);
-	MD5STEP(F2, c, d, a, b, in[ 7]+0x676f02d9, 14);
-	MD5STEP(F2, b, c, d, a, in[12]+0x8d2a4c8a, 20);
-
-	MD5STEP(F3, a, b, c, d, in[ 5]+0xfffa3942,  4);
-	MD5STEP(F3, d, a, b, c, in[ 8]+0x8771f681, 11);
-	MD5STEP(F3, c, d, a, b, in[11]+0x6d9d6122, 16);
-	MD5STEP(F3, b, c, d, a, in[14]+0xfde5380c, 23);
-	MD5STEP(F3, a, b, c, d, in[ 1]+0xa4beea44,  4);
-	MD5STEP(F3, d, a, b, c, in[ 4]+0x4bdecfa9, 11);
-	MD5STEP(F3, c, d, a, b, in[ 7]+0xf6bb4b60, 16);
-	MD5STEP(F3, b, c, d, a, in[10]+0xbebfbc70, 23);
-	MD5STEP(F3, a, b, c, d, in[13]+0x289b7ec6,  4);
-	MD5STEP(F3, d, a, b, c, in[ 0]+0xeaa127fa, 11);
-	MD5STEP(F3, c, d, a, b, in[ 3]+0xd4ef3085, 16);
-	MD5STEP(F3, b, c, d, a, in[ 6]+0x04881d05, 23);
-	MD5STEP(F3, a, b, c, d, in[ 9]+0xd9d4d039,  4);
-	MD5STEP(F3, d, a, b, c, in[12]+0xe6db99e5, 11);
-	MD5STEP(F3, c, d, a, b, in[15]+0x1fa27cf8, 16);
-	MD5STEP(F3, b, c, d, a, in[ 2]+0xc4ac5665, 23);
-
-	MD5STEP(F4, a, b, c, d, in[ 0]+0xf4292244,  6);
-	MD5STEP(F4, d, a, b, c, in[ 7]+0x432aff97, 10);
-	MD5STEP(F4, c, d, a, b, in[14]+0xab9423a7, 15);
-	MD5STEP(F4, b, c, d, a, in[ 5]+0xfc93a039, 21);
-	MD5STEP(F4, a, b, c, d, in[12]+0x655b59c3,  6);
-	MD5STEP(F4, d, a, b, c, in[ 3]+0x8f0ccc92, 10);
-	MD5STEP(F4, c, d, a, b, in[10]+0xffeff47d, 15);
-	MD5STEP(F4, b, c, d, a, in[ 1]+0x85845dd1, 21);
-	MD5STEP(F4, a, b, c, d, in[ 8]+0x6fa87e4f,  6);
-	MD5STEP(F4, d, a, b, c, in[15]+0xfe2ce6e0, 10);
-	MD5STEP(F4, c, d, a, b, in[ 6]+0xa3014314, 15);
-	MD5STEP(F4, b, c, d, a, in[13]+0x4e0811a1, 21);
-	MD5STEP(F4, a, b, c, d, in[ 4]+0xf7537e82,  6);
-	MD5STEP(F4, d, a, b, c, in[11]+0xbd3af235, 10);
-	MD5STEP(F4, c, d, a, b, in[ 2]+0x2ad7d2bb, 15);
-	MD5STEP(F4, b, c, d, a, in[ 9]+0xeb86d391, 21);
-
-	buf[0] += a;
-	buf[1] += b;
-	buf[2] += c;
-	buf[3] += d;
-}
+static unsigned long F(unsigned long x,unsigned long y,unsigned long z) { return (x&y)|((~x)&z); }
+static unsigned long G(unsigned long x,unsigned long y,unsigned long z) { return (x&z)|(y&(~z)); }
+static unsigned long H(unsigned long x,unsigned long y,unsigned long z) { return x^y^z;          }
+static unsigned long I(unsigned long x,unsigned long y,unsigned long z) { return y^(x|(~z));     }
 #endif
 
-#ifdef TEST
-/* Simple test program.  Can use it to manually run the tests from
-   RFC1321 for example.  */
-#include <stdio.h>
 
-int
-main (int argc, char **argv)
+#define ROT(x,c) ((x << c) | (x >> (32-c)))
+
+#define _F(x,y,z) ((x&y)|((~x)&z))
+#define _G(x,y,z) ((x&z)|(y&(~z)))
+#define _H(x,y,z) (x^y^z)
+#define _I(x,y,z) (y^(x|(~z)))
+
+#define F_(A,B,C,D,g,i) A += _F(B,C,D)+w[g]+k[i]; A &= 0xffffffff; A = ROT(A, r[i]); A+=B;
+#define G_(A,B,C,D,g,i) A += _G(B,C,D)+w[g]+k[i]; A &= 0xffffffff; A = ROT(A, r[i]); A+=B;
+#define H_(A,B,C,D,g,i) A += _H(B,C,D)+w[g]+k[i]; A &= 0xffffffff; A = ROT(A, r[i]); A+=B;
+#define I_(A,B,C,D,g,i) A += _I(B,C,D)+w[g]+k[i]; A &= 0xffffffff; A = ROT(A, r[i]); A+=B;
+
+static void grib_md5_flush(grib_md5_state* s)
 {
-	struct cvs_MD5Context context;
-	unsigned char checksum[16];
-	int i;
-	int j;
 
-	if (argc < 2)
-	{
-		fprintf (stderr, "usage: %s string-to-hash\n", argv[0]);
-		exit (1);
-	}
-	for (j = 1; j < argc; ++j)
-	{
-		printf ("MD5 (\"%s\") = ", argv[j]);
-		cvs_MD5Init (&context);
-		cvs_MD5Update (&context, argv[j], strlen (argv[j]));
-		cvs_MD5Final (checksum, &context);
-		for (i = 0; i < 16; i++)
-		{
-			printf ("%02x", (unsigned int) checksum[i]);
-		}
-		printf ("\n");
-	}
-	return 0;
+
+#if 1
+    unsigned long a = s->h0;
+    unsigned long b = s->h1;
+    unsigned long c = s->h2;
+    unsigned long d = s->h3;
+    unsigned long *w = &s->words[0];
+
+    F_(a,b,c,d, 0, 0);
+    F_(d,a,b,c, 1, 1);
+    F_(c,d,a,b, 2, 2);
+    F_(b,c,d,a, 3, 3);
+
+    F_(a,b,c,d, 4, 4);
+    F_(d,a,b,c, 5, 5);
+    F_(c,d,a,b, 6, 6);
+    F_(b,c,d,a, 7, 7);
+
+    F_(a,b,c,d, 8, 8);
+    F_(d,a,b,c, 9, 9);
+    F_(c,d,a,b,10,10);
+    F_(b,c,d,a,11,11);
+
+    F_(a,b,c,d,12,12);
+    F_(d,a,b,c,13,13);
+    F_(c,d,a,b,14,14);
+    F_(b,c,d,a,15,15);
+
+    G_(a,b,c,d, 1,16);
+    G_(d,a,b,c, 6,17);
+    G_(c,d,a,b,11,18);
+    G_(b,c,d,a, 0,19);
+
+    G_(a,b,c,d, 5,20);
+    G_(d,a,b,c,10,21);
+    G_(c,d,a,b,15,22);
+    G_(b,c,d,a, 4,23);
+
+    G_(a,b,c,d, 9,24);
+    G_(d,a,b,c,14,25);
+    G_(c,d,a,b, 3,26);
+    G_(b,c,d,a, 8,27);
+
+    G_(a,b,c,d,13,28);
+    G_(d,a,b,c, 2,29);
+    G_(c,d,a,b, 7,30);
+    G_(b,c,d,a,12,31);
+
+    H_(a,b,c,d, 5,32);
+    H_(d,a,b,c, 8,33);
+    H_(c,d,a,b,11,34);
+    H_(b,c,d,a,14,35);
+
+    H_(a,b,c,d, 1,36);
+    H_(d,a,b,c, 4,37);
+    H_(c,d,a,b, 7,38);
+    H_(b,c,d,a,10,39);
+
+    H_(a,b,c,d,13,40);
+    H_(d,a,b,c, 0,41);
+    H_(c,d,a,b, 3,42);
+    H_(b,c,d,a, 6,43);
+
+    H_(a,b,c,d, 9,44);
+    H_(d,a,b,c,12,45);
+    H_(c,d,a,b,15,46);
+    H_(b,c,d,a, 2,47);
+
+    I_(a,b,c,d, 0,48);
+    I_(d,a,b,c, 7,49);
+    I_(c,d,a,b,14,50);
+    I_(b,c,d,a, 5,51);
+
+    I_(a,b,c,d,12,52);
+    I_(d,a,b,c, 3,53);
+    I_(c,d,a,b,10,54);
+    I_(b,c,d,a, 1,55);
+
+    I_(a,b,c,d, 8,56);
+    I_(d,a,b,c,15,57);
+    I_(c,d,a,b, 6,58);
+    I_(b,c,d,a,13,59);
+
+    I_(a,b,c,d, 4,60);
+    I_(d,a,b,c,11,61);
+    I_(c,d,a,b, 2,62);
+    I_(b,c,d,a, 9,63);
+
+#else
+    unsigned long i, g;
+    unsigned long a = s->h0;
+    unsigned long b = s->h1;
+    unsigned long c = s->h2;
+    unsigned long d = s->h3;
+    unsigned long f;
+    unsigned long temp;
+    unsigned long *w = &s->words[0];
+    unsigned long h;
+    for(i=0; i< 16; i++) {
+        f = F(b,c,d);
+        g = i;
+        temp = d;
+        d = c;
+        c = b;
+        h = a + f + k[i] + w[g];
+        b = b + rotate(h , r[i]);
+        a = temp;
+    }
+
+    for(i=16; i< 32; i++) {
+        f = G(b,c,d);
+        g = (5*i + 1) % 16;
+        temp = d;
+        d = c;
+        c = b;
+        h = a + f + k[i] + w[g];
+        b = b + rotate(h , r[i]);
+        a = temp;
+    }
+    for(i=32; i< 48; i++) {
+        f = H(b,c,d);
+        g = (3*i + 5) % 16;
+        temp = d;
+        d = c;
+        c = b;
+        h = a + f + k[i] + w[g];
+        b = b + rotate(h , r[i]);
+        a = temp;
+    }
+    for(i=48; i< 64; i++) {
+        f = I(b,c,d);
+        g = (7*i) % 16;
+        temp = d;
+        d = c;
+        c = b;
+        h = a + f + k[i] + w[g];
+        b = b + rotate(h, r[i]);
+        a = temp;
+    }
+
+#endif
+
+    s->h0 += a;
+    s->h1 += b;
+    s->h2 += c;
+    s->h3 += d;
+
+    s->word_count = 0;
 }
-#endif /* TEST */
+
+void grib_md5_init(grib_md5_state* s) {
+    memset(s,0,sizeof(grib_md5_state));
+    s->h0 = 0x67452301;
+    s->h1 = 0xefcdab89;
+    s->h2 = 0x98badcfe;
+    s->h3 = 0x10325476;
+
+}
+
+void grib_md5_add(grib_md5_state* s,const void* data,size_t len) {
+
+    unsigned char* p = (unsigned char*)data;
+    s->size += len;
+
+    while(len-- > 0) {
+        s->bytes[s->byte_count++] = *p++;
+
+        if(s->byte_count == 4) {
+            s->words[s->word_count++] = (s->bytes[3]<<24)|(s->bytes[2]<<16)|(s->bytes[1]<<8)|(s->bytes[0]);
+            s->byte_count = 0;
+
+            if(s->word_count == 16)
+                grib_md5_flush(s);
+        }
+
+    }
+}
+
+void grib_md5_end(grib_md5_state* s, char *digest)
+{
+    uint64_t h = 8;
+    uint64_t bits, leng = s->size * h;
+    unsigned char c = 0x80;
+    int i;
+
+
+    grib_md5_add(s,&c,1);
+
+    bits = s->size * h;
+    c = 0;
+    while( (bits % 512) != 448) 
+    {
+        grib_md5_add(s,&c,1);
+        bits = s->size * h;
+    }
+
+
+    for(i = 0; i < 8 ; i++) {
+        c =  leng & 0xff;
+        leng >>= 8;
+        grib_md5_add(s,&c,1);
+    }
+
+#define U(x) ((unsigned int)(x))
+
+    sprintf(digest, "%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x",
+            U(s->h0 & 0xff), U((s->h0 >> 8) & 0xff), U((s->h0 >> 16) & 0xff), U((s->h0 >> 24) & 0xff),
+            U(s->h1 & 0xff), U((s->h1 >> 8) & 0xff), U((s->h1 >> 16) & 0xff), U((s->h1 >> 24) & 0xff),
+            U(s->h2 & 0xff), U((s->h2 >> 8) & 0xff), U((s->h2 >> 16) & 0xff), U((s->h2 >> 24) & 0xff),
+            U(s->h3 & 0xff), U((s->h3 >> 8) & 0xff), U((s->h3 >> 16) & 0xff), U((s->h3 >> 24) & 0xff));
+}
+
+#if 0
+
+main(int argc, char **argv)
+{
+    char digest[1024];
+
+    const char* p = "The quick brown fox jumps over the lazy dog";
+    grib_md5_state s;
+    grib_md5_init(&s);
+    if(argc>1) {
+        char buffer[10240];
+        long len = 0;
+        FILE* f = fopen64(argv[1],"r");
+        if(!f) {
+            perror(argv[1]);
+            exit(1);
+        }
+        while((len = fread(buffer, 1, sizeof(buffer), f)) > 0) {
+            grib_md5_add(&s,buffer,len);
+        }
+        fclose(f);
+    }
+    else
+    {
+        grib_md5_add(&s,p,strlen(p));
+    }
+    grib_md5_end(&s, digest);
+
+    printf("%s\n",digest);
+}
+
+#endif

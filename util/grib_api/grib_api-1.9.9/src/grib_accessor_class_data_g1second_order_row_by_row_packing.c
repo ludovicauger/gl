@@ -1,11 +1,12 @@
-/**
-* Copyright 2005-2007 ECMWF
-*
-* Licensed under the GNU Lesser General Public License which
-* incorporates the terms and conditions of version 3 of the GNU
-* General Public License.
-* See LICENSE and gpl-3.0.txt for details.
-*/
+/*
+ * Copyright 2005-2013 ECMWF.
+ *
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+ */
 
 #include "grib_api_internal.h"
 
@@ -107,6 +108,7 @@ static grib_accessor_class _grib_accessor_class_data_g1second_order_row_by_row_p
     0,                    /* free mem                       */
     0,                       /* describes himself         */
     0,                /* get length of section     */
+    0,              /* get length of string      */
     &value_count,                /* get number of values      */
     0,                 /* get number of bytes      */
     0,                /* get offset to bytes           */
@@ -143,6 +145,7 @@ static void init_class(grib_accessor_class* c)
 {
 	c->dump	=	(*(c->super))->dump;
 	c->next_offset	=	(*(c->super))->next_offset;
+	c->string_length	=	(*(c->super))->string_length;
 	c->byte_count	=	(*(c->super))->byte_count;
 	c->byte_offset	=	(*(c->super))->byte_offset;
 	c->get_native_type	=	(*(c->super))->get_native_type;
@@ -197,149 +200,201 @@ static void init(grib_accessor* a,const long v, grib_arguments* args)
 
 static long value_count(grib_accessor* a)
 {
-  long number_of_values;
-  grib_accessor_data_g1second_order_row_by_row_packing *self =(grib_accessor_data_g1second_order_row_by_row_packing*)a;
+	grib_accessor_data_g1second_order_row_by_row_packing *self =(grib_accessor_data_g1second_order_row_by_row_packing*)a;
+	long n=0,i=0;
+	long numberOfRows=0;
+	long jPointsAreConsecutive=0;
+	long Ni=0,Nj=0;
+	int bitmapPresent=0;
+	size_t plSize=0;
+	long* pl=0;
+	int ret=0;
+	grib_context* c=a->parent->h->context;
 
+	if (self->bitmap) bitmapPresent=1;
+	if((ret=grib_get_long_internal(a->parent->h,self->jPointsAreConsecutive,&jPointsAreConsecutive)) != GRIB_SUCCESS)
+		return ret;
+	if((ret=grib_get_long_internal(a->parent->h,self->Ni,&Ni)) != GRIB_SUCCESS)
+		return ret;
+	if((ret=grib_get_long_internal(a->parent->h,self->Nj,&Nj)) != GRIB_SUCCESS)
+		return ret;
+	if (jPointsAreConsecutive) {
+		numberOfRows=Ni;
+	} else {
+		numberOfRows=Nj;
+	}
 
-  /* Special case for when values are cleared */
-  /*if(a->length == 0)
-    return 0;*/
+	plSize=0;
+	ret=grib_get_size(a->parent->h,self->pl,&plSize);
+	if (ret==GRIB_SUCCESS) {
+		pl=grib_context_malloc_clear(a->parent->h->context,sizeof(long)*plSize);
+		if((ret=grib_get_long_array(a->parent->h,self->pl,pl,&plSize)) != GRIB_SUCCESS)
+			return ret;
+	}
 
-  if(grib_get_long_internal(a->parent->h,self->number_of_values,&number_of_values) != GRIB_SUCCESS)
-       return 0;
-     return number_of_values;
+	n=0;
+	if (bitmapPresent) {
+		long *bitmap,*pbitmap;
+		size_t numberOfPoints = 0;
+
+		if (plSize) {
+			for (i=0;i<numberOfRows;i++) numberOfPoints+=pl[i];
+			grib_context_free(c,pl);
+		} else {
+			numberOfPoints=Ni*Nj;
+		}
+		bitmap=grib_context_malloc_clear(a->parent->h->context,sizeof(long)*numberOfPoints);
+		pbitmap=bitmap;
+		grib_get_long_array(a->parent->h,self->bitmap,bitmap,&numberOfPoints);
+		for (i=0;i<numberOfPoints;i++) n+=*(bitmap++);
+
+		grib_context_free(a->parent->h->context,pbitmap);
+	} else {
+		if (plSize) {
+			for (i=0;i<numberOfRows;i++) n+=pl[i];
+			grib_context_free(c,pl);
+		} else {
+			n=Ni*Nj;
+		}
+	}
+
+	return n;
 
 }
 
+
 static int unpack_double(grib_accessor* a, double* values, size_t *len)
 {
-  grib_accessor_data_g1second_order_row_by_row_packing* self =  (grib_accessor_data_g1second_order_row_by_row_packing*)a;
-  int ret=0;
-  long numberOfGroups,numberOfSecondOrderPackedValues;
-  long* groupWidths=0;
-  long* firstOrderValues=0;
-  long* X=0;
-  long numberOfRows,numberOfColumns;
-  long *numbersPerRow;
-  long pos=0;
-  long widthOfFirstOrderValues=0;
-  long jPointsAreConsecutive;
-  unsigned char* buf = (unsigned char*)a->parent->h->buffer->data;
-  long k,i,j,n,Ni,Nj;
-  double reference_value;
-  long binary_scale_factor;
-  long decimal_scale_factor;
-  double s,d;
-  size_t groupWidthsSize=0;
-  int bitmapPresent=0;
-  size_t plSize=0;
-  long* pl=0;
+	grib_accessor_data_g1second_order_row_by_row_packing* self =  (grib_accessor_data_g1second_order_row_by_row_packing*)a;
+	int ret=0;
+	long numberOfGroups,numberOfSecondOrderPackedValues;
+	long* groupWidths=0;
+	long* firstOrderValues=0;
+	long* X=0;
+	long numberOfRows,numberOfColumns;
+	long *numbersPerRow;
+	long pos=0;
+	long widthOfFirstOrderValues=0;
+	long jPointsAreConsecutive;
+	unsigned char* buf = (unsigned char*)a->parent->h->buffer->data;
+	long k,i,j,n,Ni,Nj;
+	double reference_value;
+	long binary_scale_factor;
+	long decimal_scale_factor;
+	double s,d;
+	size_t groupWidthsSize=0;
+	int bitmapPresent=0;
+	size_t plSize=0;
+	long* pl=0;
 
-  buf += grib_byte_offset(a);
+	buf += grib_byte_offset(a);
 
-  if((ret=grib_get_long_internal(a->parent->h,self->numberOfGroups,&numberOfGroups)) != GRIB_SUCCESS)
-         return ret;
+	if((ret=grib_get_long_internal(a->parent->h,self->numberOfGroups,&numberOfGroups)) != GRIB_SUCCESS)
+		return ret;
 
-  if((ret=grib_get_long_internal(a->parent->h,self->jPointsAreConsecutive,&jPointsAreConsecutive)) != GRIB_SUCCESS)
-         return ret;
+	if((ret=grib_get_long_internal(a->parent->h,self->jPointsAreConsecutive,&jPointsAreConsecutive)) != GRIB_SUCCESS)
+		return ret;
 
-  if (self->bitmap) bitmapPresent=1;
-  ret=grib_get_size(a->parent->h,self->pl,&plSize);
-  if (ret==GRIB_SUCCESS) {
-	  pl=grib_context_malloc_clear(a->parent->h->context,sizeof(long)*plSize);
-	  if((ret=grib_get_long_array(a->parent->h,self->pl,pl,&plSize)) != GRIB_SUCCESS)
-         return ret;
-  }
+	if (self->bitmap) bitmapPresent=1;
+	ret=grib_get_size(a->parent->h,self->pl,&plSize);
+	if (ret==GRIB_SUCCESS) {
+		pl=grib_context_malloc_clear(a->parent->h->context,sizeof(long)*plSize);
+		if((ret=grib_get_long_array(a->parent->h,self->pl,pl,&plSize)) != GRIB_SUCCESS)
+			return ret;
+	}
 
-  if((ret=grib_get_long_internal(a->parent->h,self->Ni,&Ni)) != GRIB_SUCCESS)
-         return ret;
-  if((ret=grib_get_long_internal(a->parent->h,self->Nj,&Nj)) != GRIB_SUCCESS)
-         return ret;
-  if (jPointsAreConsecutive) {
-  	numberOfRows=Ni;
-	numberOfColumns=Nj;
-  } else {
-  	numberOfRows=Nj;
-	numberOfColumns=Ni;
-  }
+	if((ret=grib_get_long_internal(a->parent->h,self->Ni,&Ni)) != GRIB_SUCCESS)
+		return ret;
+	if((ret=grib_get_long_internal(a->parent->h,self->Nj,&Nj)) != GRIB_SUCCESS)
+		return ret;
+	if (jPointsAreConsecutive) {
+		numberOfRows=Ni;
+		numberOfColumns=Nj;
+	} else {
+		numberOfRows=Nj;
+		numberOfColumns=Ni;
+	}
 
-  numbersPerRow=grib_context_malloc_clear(a->parent->h->context,sizeof(long)*numberOfRows);
-  if (bitmapPresent) {
-	long *bitmap,*pbitmap;
-	size_t numberOfPoints=Ni*Nj;
+	numbersPerRow=grib_context_malloc_clear(a->parent->h->context,sizeof(long)*numberOfRows);
+	if (bitmapPresent) {
+		long *bitmap,*pbitmap;
+		size_t numberOfPoints=Ni*Nj;
 
-  	if (plSize) {
-		numberOfPoints=0;
-		for (i=0;i<numberOfRows;i++) numberOfPoints+=pl[i];
-	} 
-	bitmap=grib_context_malloc_clear(a->parent->h->context,sizeof(long)*numberOfPoints);
-	pbitmap=bitmap;
-	grib_get_long_array(a->parent->h,self->bitmap,bitmap,&numberOfPoints);
-  	if (plSize) {
-		for (i=0;i<numberOfRows;i++) {
-			for (j=0;j<pl[i];j++) {
-				numbersPerRow[i]+=*(bitmap++);
+		if (plSize) {
+			numberOfPoints=0;
+			for (i=0;i<numberOfRows;i++) numberOfPoints+=pl[i];
+		}
+		bitmap=grib_context_malloc_clear(a->parent->h->context,sizeof(long)*numberOfPoints);
+		pbitmap=bitmap;
+		grib_get_long_array(a->parent->h,self->bitmap,bitmap,&numberOfPoints);
+		if (plSize) {
+			for (i=0;i<numberOfRows;i++) {
+				for (j=0;j<pl[i];j++) {
+					numbersPerRow[i]+=*(bitmap++);
+				}
+			}
+		} else {
+			for (i=0;i<numberOfRows;i++) {
+				numbersPerRow[i]=0;
+				for (j=0;j<Ni;j++) {
+					numbersPerRow[i]+=*(bitmap++);
+				}
 			}
 		}
+
+		grib_context_free(a->parent->h->context,pbitmap);
 	} else {
-		for (i=0;i<numberOfRows;i++) {
-			numbersPerRow[i]=0;
-			for (j=0;j<Ni;j++) {
-				numbersPerRow[i]+=*(bitmap++);
-			}
+		if (plSize) {
+			for (i=0;i<numberOfRows;i++) numbersPerRow[i]=pl[i];
+		} else {
+			for (i=0;i<numberOfRows;i++)
+				numbersPerRow[i]=numberOfColumns;
 		}
 	}
 
-	grib_context_free(a->parent->h->context,pbitmap);
-  } else {
-  	if (plSize) {
-		for (i=0;i<numberOfRows;i++) numbersPerRow[i]=pl[i];
-	} else {
-		for (i=0;i<numberOfRows;i++) 
-			numbersPerRow[i]=numberOfColumns;
-	}
-  }
+	if((ret=grib_get_long_internal(a->parent->h,self->widthOfFirstOrderValues,&widthOfFirstOrderValues)) != GRIB_SUCCESS)
+		return ret;
 
-  if((ret=grib_get_long_internal(a->parent->h,self->widthOfFirstOrderValues,&widthOfFirstOrderValues)) != GRIB_SUCCESS)
-         return ret;
+	if((ret=grib_get_long_internal(a->parent->h,self->binary_scale_factor,&binary_scale_factor)) != GRIB_SUCCESS)
+		return ret;
 
-  if((ret=grib_get_long_internal(a->parent->h,self->binary_scale_factor,&binary_scale_factor)) != GRIB_SUCCESS)
-         return ret;
+	if((ret=grib_get_long_internal(a->parent->h,self->decimal_scale_factor,&decimal_scale_factor)) != GRIB_SUCCESS)
+		return ret;
 
-  if((ret=grib_get_long_internal(a->parent->h,self->decimal_scale_factor,&decimal_scale_factor)) != GRIB_SUCCESS)
-         return ret;
+	if((ret=grib_get_double_internal(a->parent->h,self->reference_value,&reference_value)) != GRIB_SUCCESS)
+		return ret;
 
-  if((ret=grib_get_double_internal(a->parent->h,self->reference_value,&reference_value)) != GRIB_SUCCESS)
-         return ret;
+	if((ret=grib_get_long_internal(a->parent->h,self->numberOfSecondOrderPackedValues,
+					&numberOfSecondOrderPackedValues)) != GRIB_SUCCESS)
+		return ret;
 
-  if((ret=grib_get_long_internal(a->parent->h,self->numberOfSecondOrderPackedValues,
-  					&numberOfSecondOrderPackedValues)) != GRIB_SUCCESS)
-         return ret;
-
-  groupWidths=grib_context_malloc_clear(a->parent->h->context,sizeof(long)*numberOfGroups);
-  groupWidthsSize=numberOfGroups;
-  if((ret=grib_get_long_array_internal(a->parent->h,self->groupWidths, groupWidths,&groupWidthsSize)) != GRIB_SUCCESS)
-         return ret;
+	groupWidths=grib_context_malloc_clear(a->parent->h->context,sizeof(long)*numberOfGroups);
+	groupWidthsSize=numberOfGroups;
+	if((ret=grib_get_long_array_internal(a->parent->h,self->groupWidths, groupWidths,&groupWidthsSize)) != GRIB_SUCCESS)
+		return ret;
 
 	firstOrderValues=grib_context_malloc_clear(a->parent->h->context,sizeof(long)*numberOfGroups);
 	grib_decode_long_array(buf,&pos,widthOfFirstOrderValues,numberOfGroups,firstOrderValues);
 	pos = 8 * ( (pos + 7 ) / 8);
 
-	X=grib_context_malloc_clear(a->parent->h->context,sizeof(long)*numberOfSecondOrderPackedValues);
+	n=0;
+	for (i=0; i<numberOfGroups; i++) n+=numbersPerRow[i];
+
+	X=grib_context_malloc_clear(a->parent->h->context,sizeof(long)*n);
 	n=0;
 	k=0;
 	for (i=0; i<numberOfGroups; i++) {
 		if (groupWidths[i]>0) {
-				for (j=0;j<numbersPerRow[k];j++) {
-					X[n]=grib_decode_unsigned_long(buf,&pos,groupWidths[i]);
-					X[n]+=firstOrderValues[i];
-					n++;
-				}
+			for (j=0;j<numbersPerRow[k];j++) {
+				X[n]=grib_decode_unsigned_long(buf,&pos,groupWidths[i]);
+				X[n]+=firstOrderValues[i];
+				n++;
+			}
 		} else {
-				for (j=0;j<numbersPerRow[k];j++) {
-					X[n]=firstOrderValues[i];
-					n++;
-				}
+			for (j=0;j<numbersPerRow[k];j++) {
+				X[n]=firstOrderValues[i];
+				n++;
+			}
 		}
 		k++;
 	}
@@ -353,17 +408,17 @@ static int unpack_double(grib_accessor* a, double* values, size_t *len)
 	grib_context_free(a->parent->h->context,X);
 	grib_context_free(a->parent->h->context,groupWidths);
 	if (plSize) grib_context_free(a->parent->h->context,pl);
-  
-  return ret;
+
+	return ret;
 }
 
 static int pack_double(grib_accessor* a, const double* cval, size_t *len)
 {
-  char type[]="grid_second_order";
-  size_t size=strlen(type);
+	char type[]="grid_second_order";
+	size_t size=strlen(type);
 
-  grib_set_string(a->parent->h,"packingType",type,&size);
+	grib_set_string(a->parent->h,"packingType",type,&size);
 
-  return grib_set_double_array(a->parent->h,"values",cval,*len);
+	return grib_set_double_array(a->parent->h,"values",cval,*len);
 }
 

@@ -1,11 +1,12 @@
-/**
-* Copyright 2005-2007 ECMWF
-* 
-* Licensed under the GNU Lesser General Public License which
-* incorporates the terms and conditions of version 3 of the GNU
-* General Public License.
-* See LICENSE and gpl-3.0.txt for details.
-*/
+/*
+ * Copyright 2005-2013 ECMWF.
+ *
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+ */
 
 /**************************************
  *  Enrico Fucile
@@ -86,103 +87,107 @@ static void init_class(grib_iterator_class* c)
 
 static int next(grib_iterator* i, double *lat, double *lon, double *val)
 {
+	grib_iterator_latlon_reduced* self = (grib_iterator_latlon_reduced*)i;
 
-  grib_iterator_latlon_reduced* self = (grib_iterator_latlon_reduced*)i;
+	if((long)i->e >= (long)(i->nv-1))
+		return 0;
+	i->e++;
 
-  if((long)i->e >= (long)(i->nv-1))
-    return 0;
-  i->e++;
+	*lat = self->las[i->e];
+	*lon = self->los[i->e];
+	*val = i->data[i->e];
 
-  *lat = self->las[i->e];
-  *lon = self->los[i->e];
-  *val = i->data[i->e];
-
-  return 1;
+	return 1;
 }
-
-
 
 static int init(grib_iterator* i,grib_handle* h,grib_arguments* args)
 {
-  grib_iterator_latlon_reduced* self = (grib_iterator_latlon_reduced*)i;
+	grib_iterator_latlon_reduced* self = (grib_iterator_latlon_reduced*)i;
 
-  int ret = GRIB_SUCCESS;
-  double laf;
-  double lal;
-  long nlats;
-  double lof,tlof;
-  double lol,dimin;
-  long *pl;
-  size_t plsize =0 ;
-  long k,j,ii;
-  long nlons,plmax;
-  double jdirinc = 0;
-  double idirinc = 0;
-  double dlon=0;
-  int islocal=0;
- 
-  const char* latofirst   = grib_arguments_get_name(h,args,self->carg++);
-  const char* longoffirst = grib_arguments_get_name(h,args,self->carg++);
-  const char* latoflast   = grib_arguments_get_name(h,args,self->carg++);
-  const char* longoflast  = grib_arguments_get_name(h,args,self->carg++);
-  const char* nlats_name    = grib_arguments_get_name(h,args,self->carg++);
-  const char* jdirec      = grib_arguments_get_name(h,args,self->carg++);
-  const char* plac        = grib_arguments_get_name(h,args,self->carg++);
+	int ret = GRIB_SUCCESS;
+	double laf;
+	double lal;
+	long nlats;
+	double lof,tlof;
+	double lol,dimin;
+	long *pl;
+	size_t plsize =0 ;
+	long k,j,ii;
+	long nlons,plmax;
+	double jdirinc = 0;
+	double idirinc = 0;
+	double dlon=0;
+	int islocal=0;
+	long nlons2 =0; /* adjusted num of longitudes */
 
-  if(( ret = grib_get_double_internal(h,latofirst,      &laf))) return ret;
-  if(( ret = grib_get_double_internal(h,longoffirst,    &lof))) return ret;
+	const char* latofirst   = grib_arguments_get_name(h,args,self->carg++);
+	const char* longoffirst = grib_arguments_get_name(h,args,self->carg++);
+	const char* latoflast   = grib_arguments_get_name(h,args,self->carg++);
+	const char* longoflast  = grib_arguments_get_name(h,args,self->carg++);
+	const char* nlats_name    = grib_arguments_get_name(h,args,self->carg++);
+	const char* jdirec      = grib_arguments_get_name(h,args,self->carg++);
+	const char* plac        = grib_arguments_get_name(h,args,self->carg++);
 
-  if(( ret = grib_get_double_internal(h,latoflast,     &lal))) return ret;
-  if(( ret = grib_get_double_internal(h,longoflast,    &lol))) return ret;
+	if(( ret = grib_get_double_internal(h,latofirst,      &laf))) return ret;
+	if(( ret = grib_get_double_internal(h,longoffirst,    &lof))) return ret;
 
-  if(( ret = grib_get_long_internal(h,nlats_name,&nlats))) return ret;
+	if(( ret = grib_get_double_internal(h,latoflast,     &lal))) return ret;
+	if(( ret = grib_get_double_internal(h,longoflast,    &lol))) return ret;
 
-  if(( ret = grib_get_double_internal(h,jdirec,&jdirinc))) return ret;
+	if(( ret = grib_get_long_internal(h,nlats_name,&nlats))) return ret;
 
-  plsize = nlats;
-  pl  = grib_context_malloc(h->context,plsize*sizeof(long));
-  grib_get_long_array_internal(h,plac,pl, &plsize);
+	if(( ret = grib_get_double_internal(h,jdirec,&jdirinc))) return ret;
 
-  self->las = grib_context_malloc(h->context,i->nv*sizeof(double));
-  self->los = grib_context_malloc(h->context,i->nv*sizeof(double));
+	plsize = nlats;
+	pl  = grib_context_malloc(h->context,plsize*sizeof(long));
+	grib_get_long_array_internal(h,plac,pl, &plsize);
 
-  plmax=pl[0];
-  for (j=0;j<nlats;j++) if (plmax<pl[j]) plmax=pl[j];
-  dimin=360.0/plmax;
-  
-  if ( 360-fabs(lol-lof) < 2 * dimin ) {dlon=360; islocal=0;}
-  else {dlon=lol-lof; islocal=1;}
+	self->las = grib_context_malloc(h->context,i->nv*sizeof(double));
+	self->los = grib_context_malloc(h->context,i->nv*sizeof(double));
 
-  if (laf>lal) jdirinc=-jdirinc;
-  k=0;
-  for (j=0;j<nlats;j++) {
-     nlons=pl[j];
-     tlof=lof;
-     idirinc=dlon/(nlons-islocal);
-     for (ii=0;ii<nlons;ii++) {
-       self->las[k]=laf;
-       self->los[k]=tlof;
-       tlof+=idirinc;
-       k++;
-     }
-     laf+=jdirinc;
-  }
+	plmax=pl[0];
+	for (j=0;j<nlats;j++) if (plmax<pl[j]) plmax=pl[j];
+	dimin=360.0/plmax;
 
-  i->e = -1;
-  grib_context_free(h->context,pl);
+	if ( 360-fabs(lol-lof) < 2 * dimin ) {dlon=360; islocal=0;}
+	else if (lol < lof) {
+		/* handle something like 150 to -120 to treat as 150 to 240 */
+		/* so that dlon is 90 (not -270) */
+		dlon=lol + 360.0 - lof;
+		islocal=1;
+	}
+	else {dlon=lol-lof; islocal=1;}
 
-  return ret;
+	if (laf>lal) jdirinc=-jdirinc;
+	k=0;
+	for (j=0;j<nlats;j++) {
+		nlons=pl[j];
+		tlof=lof;
+		nlons2 = nlons-islocal;
+		/*Sometimes there are no points on a latitude! Protect against div by zero*/
+		if (nlons2<1) nlons2=1;
+		idirinc=dlon/nlons2;
+		for (ii=0;ii<nlons;ii++) {
+			self->las[k]=laf;
+			self->los[k]=tlof;
+			tlof+=idirinc;
+			k++;
+		}
+		laf+=jdirinc;
+	}
+
+	i->e = -1;
+	grib_context_free(h->context,pl);
+
+	return ret;
 }
-
 
 static int destroy(grib_iterator* i)
 {
-  grib_iterator_latlon_reduced* self = (grib_iterator_latlon_reduced*)i;
-  const grib_context *c = i->h->context;
+	grib_iterator_latlon_reduced* self = (grib_iterator_latlon_reduced*)i;
+	const grib_context *c = i->h->context;
 
-  grib_context_free(c,self->las);
-  grib_context_free(c,self->los);
-  return 1;
+	grib_context_free(c,self->las);
+	grib_context_free(c,self->los);
+	return 1;
 }
-
-

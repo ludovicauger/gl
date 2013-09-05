@@ -32,6 +32,8 @@ int grib_c_clone(int *gidsrc, int *giddest);
 int grib_c_copy_namespace(int *gidsrc, char *name, int *giddest);
 int grib_c_count_in_file(FILE *f, int *n);
 int grib_c_new_from_file(FILE *f, int *gid, int headers_only);
+int grib_c_new_bufr_from_file(FILE *f, int *gid);
+int grib_c_new_gts_from_file(FILE *f, int *gid);
 int grib_c_new_from_index(int *iid, int *gid);
 int grib_c_index_new_from_file(char *file, char *keys, int *gid);
 int grib_c_index_add_file(int* iid, char* file);
@@ -59,7 +61,9 @@ int grib_c_set_long_array(int *gid, char *key, long *val, int *size);
 int grib_c_set_int(int *gid, char *key, int *val);
 int grib_c_set_long(int *gid, char *key, long *val);
 int grib_c_set_missing(int *gid, char *key);
+int grib_c_set_key_vals(int* gid, char* keyvals);
 int grib_c_is_missing(int *gid, char *key, int *isMissing);
+int grib_c_is_defined(int *gid, char *key, int *isDefined);
 int grib_c_set_real4(int *gid, char *key, float *val);
 int grib_c_get_real4_element(int *gid, char *key, int *index, float *val);
 int grib_c_get_real4_elements(int *gid, char *key, int *index, float *val, int *size);
@@ -100,5 +104,6 @@ long grib_c_get_api_version(void);
 void grib_c_gts_header_on(void);
 void grib_c_gts_header_off(void);
 int grib_c_get_message(int *gid, const void **msg, size_t *size);
+int grib_c_get_string_length(int* gid, char* key, size_t* val);
 
 #endif

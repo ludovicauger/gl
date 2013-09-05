@@ -1,17 +1,15 @@
-/**
-* Copyright 2005-2007 ECMWF
-*
-* Licensed under the GNU Lesser General Public License which
-* incorporates the terms and conditions of version 3 of the GNU
-* General Public License.
-* See LICENSE and gpl-3.0.txt for details.
-*/
+/*
+ * Copyright 2005-2013 ECMWF.
+ *
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+ */
 
 /*
  * C Implementation: grib_copy
- *
- * Author: Enrico Fucile <enrico.fucile@ecmwf.int>
- *
  *
  */
 
@@ -41,6 +39,7 @@ grib_option grib_options[]={
     {"M",0,0,0,1,0},
     {"U",0,0,1,0,0},
     {"H",0,0,1,0,0},
+	{"T:",0,0,0,1,0},
     {"S",0,0,1,0,0},
     {"g",0,0,0,1,0},
     {"G",0,0,0,1,0},
@@ -110,11 +109,15 @@ void grib_tool_print_key_values(grib_runtime_options* options,grib_handle* h) {
   grib_print_key_values(options,h);
 }
 
-int grib_tool_finalise_action(grib_runtime_options* options) {
-/*
-  if (options->outfile->file) {
-    fclose(options->outfile->file);
+int grib_tool_finalise_action(grib_runtime_options* options)
+{
+	int err=0;
+	grib_file_close_all(&err);
+	if (err != GRIB_SUCCESS) {
+		perror(grib_tool_name);
+		exit(err);
   }
-*/
+	/* if (options->outfile->file)
+		fclose(options->outfile->file); */
   return 0;
 }

@@ -7,10 +7,10 @@ AM_CFLAGS =  @WARN_PEDANTIC@
 #  -DYYDEBUG
 
 
-lib_LIBRARIES = libgrib_api.a
+lib_LTLIBRARIES = libgrib_api.la
 include_HEADERS = grib_api.h
 
-libgrib_api_a_prototypes= \
+libgrib_api_la_prototypes= \
 	action.c \
          action_class_alias.c \
          action_class_gen.c \
@@ -111,6 +111,7 @@ libgrib_api_a_prototypes= \
            grib_accessor_class_ieeefloat.c \
            grib_accessor_class_constant.c \
            grib_accessor_class_iterator.c \
+           grib_accessor_class_message.c \
            grib_accessor_class_nearest.c \
            grib_accessor_class_box.c \
            grib_accessor_class_ksec1expver.c \
@@ -143,10 +144,10 @@ libgrib_api_a_prototypes= \
            grib_accessor_class_spectral_truncation.c \
            grib_accessor_class_time.c \
            grib_accessor_class_transient.c \
-           grib_accessor_class_g1_half_byte_codeflag.c \
            grib_accessor_class_values.c \
 		   grib_accessor_class_simple_packing_error.c \
            grib_accessor_class_data_simple_packing.c \
+	   grib_accessor_class_data_szip_packing.c \
 		   grib_accessor_class_count_missing.c \
 		   grib_accessor_class_data_sh_packed.c \
 		   grib_accessor_class_data_sh_unpacked.c \
@@ -270,6 +271,7 @@ libgrib_api_a_prototypes= \
            grib_nearest_class_sh.c \
 		   grib_iterator_class_polar_stereographic.c \
 		   grib_iterator_class_lambert_azimuthal_equal_area.c  \
+	grib_iterator_class_lambert_conformal.c \
            grib_iterator.c \
            grib_iterator_class.c \
            grib_iterator_class_gaussian.c \
@@ -281,24 +283,22 @@ libgrib_api_a_prototypes= \
            grib_expression.c \
 		   grib_util.c \
 		   compile.c \
-		   functions.c \
-		   md5.c 
+		   functions.c 
 
 libgrib_api_extra_prototypes = grib_bits_any_endian.c grib_bits_any_endian_simple.c
 
-libgrib_api_a_SOURCES = $(libgrib_api_a_prototypes) grib_yacc.c  grib_lex.c
+libgrib_api_la_SOURCES = $(libgrib_api_la_prototypes) grib_yacc.c  grib_lex.c md5.c
 
-libgrib_api_a_LIBADD = @LIBOBJS@
-libgrib_api_a_DEPENDENCIES = grib_api.h $(libgrib_api_a_LIBADD)
-
+libgrib_api_la_LIBADD = @LIBOBJS@
+libgrib_api_la_DEPENDENCIES = grib_api.h $(libgrib_api_la_LIBADD)
+libgrib_api_la_LDFLAGS = -release $(GRIB_API_MAIN_VERSION)
 
 # set the include path
 INCLUDES=  -I.
 
 ## Make sure these will be cleaned even when they're not built by
 ## default.
-CLEANFILES = libgrib_api.a
-
+CLEANFILES = libgrib_api.la
 
 noinst_HEADERS = grib_api_internal.h \
                  md5.h \

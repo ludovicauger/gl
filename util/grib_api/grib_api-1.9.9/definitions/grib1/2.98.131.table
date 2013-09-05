@@ -6,16 +6,19 @@
 5 5 2TALM2 2m temperature anomaly of at most -2K %
 6 6 TPAG20 Total precipitation anomaly of at least 20 mm %
 7 7 TPAG10 Total precipitation anomaly of at least 10 mm %
-15 15 H0DIP Heigth of 0 degree isotherm probability percentage
-16 16 HSLP Heigth of snowfall limit probability percentage
+8 8 TPAG0 Total precipitation anomaly of at least 0 mm %
+9 9 STAG0 Surface temperature anomaly of at least 0K %
+10 10 mslag0 Mean sea level pressure anomaly of at least 0 Pa %
+15 15 H0DIP Height of 0 degree isotherm probability percentage
+16 16 HSLP Height of snowfall limit probability percentage
 17 17 SAIP Showalter index probability percentage
 18 18 WHIP Whiting index probability percentage
-20 20 TALM2 Temperature anomaly of at most -2 K %
-21 21 TAG2 Temperature anomaly of at least 2 K %
-22 22 TALM8 Temperature anomaly of at most -8 K %
-23 23 TALM4 Temperature anomaly of at most -4 K %
-24 24 TAG4 Temperature anomaly of at least 4 K %
-25 25 TAG8 Temperature anomaly of at least +8 K %
+20 20 TALM2 Temperature anomaly less than -2 K %
+21 21 TAG2 Temperature anomaly of at least +2 K %
+22 22 TALM8 Temperature anomaly less than -8 K %
+23 23 TALM4 Temperature anomaly less than -4 K %
+24 24 TAG4 Temperature anomaly greater than +4 K %
+25 25 TAG8 Temperature anomaly greater than +8 K %
 49 49 10GP 10 metre wind gust probability percentage
 59 59 CAPEP Convective available potential energy probability percentage
 60 60 TPG1 Total precipitation of at least 1 mm %
@@ -35,12 +38,31 @@
 74 74 SWHG2 Significant wave height of at least 2 m %
 75 75 SWHG4 Significant wave height of at least 4 m %
 76 76 SWHG6 Significant wave height of at least 6 m %
-78 78 SWHG8 Significant wave height of at least 8 m %
+77 77 SWHG8 Significant wave height of at least 8 m %
 79 79 MWPG10 Mean wave period of at least 10 s %
 80 80 MWPG12 Mean wave period of at least 12 s %
 81 81 MWPG15 Mean wave period of at least 15 s %
+82 82 tpg40 Total precipitation of at least 40 mm %
+83 83 Total precipitation of at least 60 mm %
+84 84 Total precipitation of at least 80 mm %
+85 85 Total precipitation of at least 100 mm %
+86 86 Total precipitation of at least 150 mm %
+87 87 Total precipitation of at least 200 mm %
+88 88 Total precipitation of at least 300 mm %
+89 89 Probability of a tropical storm %
+90 90 Probability of a hurricane %
+91 91 Probability of a tropical depression %
+92 92 Climatological probability of a tropical storm %
+93 93 Climatological probability of a hurricane %
+94 94 Climatological probability of a tropical depression %
+95 95 Probability anomaly of a tropical storm %
+96 96 Probability anomaly of a hurricane %
+97 97 PATD Probability anomaly of a tropical depression %
+129 129 ZP Geopotential probability	zp %
 130 130 TAP Temperature anomaly probability percentage
+139 139 2TP 2 metre temperature probability %
 144 144 SFP Snowfall (convective + stratiform) probability percentage
+151 151 TPP Total precipitation probability
 164 164 TCCP Total cloud cover probability percentage
 165 165 10SP 10 metre speed probability percentage
 167 167 2TP 2 metre temperature probability percentage

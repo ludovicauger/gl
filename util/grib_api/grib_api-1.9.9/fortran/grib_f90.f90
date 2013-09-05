@@ -1,10 +1,10 @@
-! Copyright 2005-2007 ECMWF
+! Copyright 2005-2013 ECMWF.
 !
-! Licensed under the GNU Lesser General Public License which
-! incorporates the terms and conditions of version 3 of the GNU
-! General Public License.
-! See LICENSE and gpl-3.0.txt for details.
+! This software is licensed under the terms of the Apache Licence Version 2.0
+! which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
 !
+! In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+! virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
 !
 !> Module grib_api
 !>
@@ -32,6 +32,7 @@ module grib_api
   !> @param status      GRIB_SUCCESS if OK, integer value on error
   interface grib_index_get
     module procedure grib_index_get_int, &
+                     grib_index_get_long, &
                      grib_index_get_string, &
                      grib_index_get_real8
   end interface grib_index_get
@@ -50,7 +51,8 @@ module grib_api
   !> @param size       number of distinct values of the key in the index
   !> @param status      GRIB_SUCCESS if OK, integer value on error
   interface grib_index_get_size
-  module procedure  grib_index_get_size_int
+  module procedure  grib_index_get_size_int, &
+                    grib_index_get_size_long
   end interface grib_index_get_size
                                  
   !> Select the message subset with key==value. 
@@ -68,10 +70,85 @@ module grib_api
   !> @param status      GRIB_SUCCESS if OK, integer value on error
   interface grib_index_select
     module procedure grib_index_select_int, &
+                     grib_index_select_long, &
                      grib_index_select_string, &
                      grib_index_select_real8
   end interface grib_index_select
           
+  !> Create a new message in memory from an integer or character array containting the coded message.
+  !>
+  !> The message can be accessed through its gribid and it will be available\n
+  !> until @ref grib_release is called. A reference to the original coded\n
+  !> message is kept in the new message structure.
+  !>
+  !> In case of error, if the status parameter (optional) is not given, the program will
+  !> exit with an error message.\n Otherwise the error message can be
+  !> gathered with @ref grib_get_error_string.
+  !>
+  !>
+  !> \b Examples: \ref copy_message.f90 "copy_message.f90"
+  !>
+  !> @param gribid      id of the grib loaded in memory
+  !> @param message     array containing the coded message
+  !> @param status      GRIB_SUCCESS if OK, integer value on error
+  interface grib_new_from_message
+      module procedure grib_new_from_message_int4
+      module procedure grib_new_from_message_char
+  end interface grib_new_from_message
+
+  !> Reads a message in the buffer array from the file opened with grib_open_file.
+  !>
+  !> In case of error, if the status parameter (optional) is not given, the program will
+  !> exit with an error message.\n Otherwise the error message can be
+  !> gathered with @ref grib_get_error_string.
+  !>
+  !>
+  !> @param ifile       id of the opened file to be used in all the file functions.
+  !> @param buffer      buffer to be read
+  !> @param nbytes      number of bytes to be read
+  !> @param status      GRIB_SUCCESS if OK, integer value on error
+  interface grib_read_from_file
+      module procedure grib_read_from_file_int4
+      module procedure grib_read_from_file_char
+  end interface grib_read_from_file
+
+  !> Reads nbytes bytes into the buffer from a file opened with grib_open_file.
+  !>
+  !> In case of error, if the status parameter (optional) is not given, the program will
+  !> exit with an error message.\n Otherwise the error message can be
+  !> gathered with @ref grib_get_error_string.
+  !>
+  !>
+  !> @param ifile       id of the opened file to be used in all the file functions.
+  !> @param buffer      buffer to be read
+  !> @param nbytes      number of bytes to be read
+  !> @param status      GRIB_SUCCESS if OK, integer value on error
+  interface grib_read_bytes
+      module procedure grib_read_bytes_int4
+      module procedure grib_read_bytes_char
+      module procedure grib_read_bytes_real8
+      module procedure grib_read_bytes_real4
+  end interface grib_read_bytes
+
+  !> Write nbytes bytes from the buffer in a file opened with grib_open_file.
+  !>
+  !> In case of error, if the status parameter (optional) is not given, the program will
+  !> exit with an error message.\n Otherwise the error message can be
+  !> gathered with @ref grib_get_error_string.
+  !>
+  !>
+  !> @param ifile       id of the opened file to be used in all the file functions.
+  !> @param buffer      buffer to be written
+  !> @param nbytes      number of bytes to be written
+  !> @param status      GRIB_SUCCESS if OK, integer value on error
+  interface grib_write_bytes
+      module procedure grib_write_bytes_int4
+      module procedure grib_write_bytes_char
+      module procedure grib_write_bytes_real8
+      module procedure grib_write_bytes_real4
+  end interface grib_write_bytes
+
+
   !> Get the value for a key from a grib message.
   !>
   !> Given a \em gribid and \em key as input a \em value for the \em key is returned.
@@ -103,6 +180,7 @@ module grib_api
   !> @param[out] status      GRIB_SUCCESS if OK, integer value on error
   interface grib_get
     module procedure grib_get_int, &
+                     grib_get_long, &
                      grib_get_real4, &
                      grib_get_real8, &
                      grib_get_string, &
@@ -124,81 +202,9 @@ module grib_api
   !> @param size        size of the array key
   !> @param status      GRIB_SUCCESS if OK, integer value on error
   interface grib_get_size
-      module procedure  grib_get_size_int 
+      module procedure  grib_get_size_int, &
+                        grib_get_size_long 
   end interface grib_get_size
-
-  !> Create a new message in memory from an integer or character array containting the coded message.
-  !>
-  !> The message can be accessed through its gribid and it will be available\n
-  !> until @ref grib_release is called. A reference to the original coded\n
-  !> message is kept in the new message structure.
-  !>
-  !> In case of error, if the status parameter (optional) is not given, the program will
-  !> exit with an error message.\n Otherwise the error message can be
-  !> gathered with @ref grib_get_error_string.
-  !>
-  !>
-  !> \b Examples: \ref copy_message.f90 "copy_message.f90"
-  !>
-  !> @param gribid      id of the grib loaded in memory
-  !> @param message     array containing the coded message
-  !> @param status      GRIB_SUCCESS if OK, integer value on error
-  interface grib_new_from_message 
-      module procedure grib_new_from_message_int4 
-      module procedure grib_new_from_message_char 
-  end interface grib_new_from_message
-
-  !> Reads a message in the buffer array from the file opened with grib_open_file.
-  !>
-  !> In case of error, if the status parameter (optional) is not given, the program will
-  !> exit with an error message.\n Otherwise the error message can be
-  !> gathered with @ref grib_get_error_string.
-  !>
-  !>
-  !> @param ifile       id of the opened file to be used in all the file functions.
-  !> @param buffer      buffer to be read
-  !> @param nbytes      number of bytes to be read
-  !> @param status      GRIB_SUCCESS if OK, integer value on error
-  interface grib_read_from_file
-      module procedure grib_read_from_file_int4
-      module procedure grib_read_from_file_char
-  end interface grib_read_from_file
-
-  !> Reads nbytes bytes into the buffer from a file opened with grib_open_file.
-  !>
-  !> In case of error, if the status parameter (optional) is not given, the program will
-  !> exit with an error message.\n Otherwise the error message can be
-  !> gathered with @ref grib_get_error_string.
-  !>
-  !>
-  !> @param ifile       id of the opened file to be used in all the file functions.
-  !> @param buffer      buffer to be read
-  !> @param nbytes      number of bytes to be read
-  !> @param status      GRIB_SUCCESS if OK, integer value on error
-  interface grib_read_bytes 
-      module procedure grib_read_bytes_int4 
-      module procedure grib_read_bytes_char 
-      module procedure grib_read_bytes_real8
-      module procedure grib_read_bytes_real4
-  end interface grib_read_bytes
-
-  !> Write nbytes bytes from the buffer in a file opened with grib_open_file.
-  !>
-  !> In case of error, if the status parameter (optional) is not given, the program will
-  !> exit with an error message.\n Otherwise the error message can be
-  !> gathered with @ref grib_get_error_string.
-  !>
-  !>
-  !> @param ifile       id of the opened file to be used in all the file functions.
-  !> @param buffer      buffer to be written
-  !> @param nbytes      number of bytes to be written
-  !> @param status      GRIB_SUCCESS if OK, integer value on error
-  interface grib_write_bytes  
-      module procedure grib_write_bytes_int4 
-      module procedure grib_write_bytes_char
-      module procedure grib_write_bytes_real8
-      module procedure grib_write_bytes_real4
-  end interface grib_write_bytes  
 
   !> Set the value for a key in a grib message.
   !>
@@ -224,10 +230,12 @@ module grib_api
   !> @param[out] status      GRIB_SUCCESS if OK, integer value on error
   interface grib_set
     module procedure grib_set_int, &
+                     grib_set_long, &
                      grib_set_real4, &
                      grib_set_real8, &
                      grib_set_string, &
                      grib_set_int_array, &
+                     grib_set_long_array, &
                      grib_set_real4_array, &
                      grib_set_real8_array
   end interface grib_set
@@ -351,9 +359,9 @@ module grib_api
       integer(kind=kindOfInt)                              :: iret
 
       iret=grib_f_set_missing ( gribid, key )
-	  if (iret /= 0) then
-	  	call grib_f_write_on_fail(gribid)
-	  endif
+      if (iret /= 0) then
+         call grib_f_write_on_fail(gribid)
+      endif
       if (present(status)) then
          status = iret
       else
@@ -469,9 +477,9 @@ module grib_api
 
     iret=grib_f_index_get_size_int(indexid,key,size)
     if (present(status)) then
-    status = iret
+      status = iret
     else
-    call grib_check(iret,'grib_index_get_size','('//key//')')
+      call grib_check(iret,'grib_index_get_size','('//key//')')
     endif
 
   end subroutine grib_index_get_size_int
@@ -499,9 +507,9 @@ module grib_api
     nb_values = size(values)
     iret=grib_f_index_get_int ( indexid, key, values , nb_values )
     if (present(status)) then
-    status = iret
+      status = iret
     else
-    call grib_check(iret,'grib_index_get','('//key//')')
+      call grib_check(iret,'grib_index_get','('//key//')')
     endif
   end subroutine grib_index_get_int
       
@@ -528,9 +536,9 @@ module grib_api
     nb_values = size(values)
     iret=grib_f_index_get_long ( indexid, key, values , nb_values )
     if (present(status)) then
-    status = iret
+      status = iret
     else
-    call grib_check(iret,'grib_index_get','('//key//')')
+      call grib_check(iret,'grib_index_get','('//key//')')
     endif
   end subroutine grib_index_get_long
 
@@ -557,9 +565,9 @@ module grib_api
     nb_values = size(values)
     iret=grib_f_index_get_real8 ( indexid, key, values , nb_values )
     if (present(status)) then
-    status = iret
+      status = iret
     else
-    call grib_check(iret,'grib_index_get','('//key//')')
+      call grib_check(iret,'grib_index_get','('//key//')')
     endif
   end subroutine grib_index_get_real8
 
@@ -587,12 +595,12 @@ module grib_api
   integer(kind=kindOfInt)                            :: nb_values
   integer(kind=kindOfInt)                            :: size_value
     size_value = len(values(1))
-	nb_values = size(values)
+    nb_values = size(values)
     iret=grib_f_index_get_string ( indexid, key, values , size_value,nb_values )
     if (present(status)) then
-    status = iret
+      status = iret
     else
-    call grib_check(iret,'grib_index_get','('//key//')')
+      call grib_check(iret,'grib_index_get','('//key//')')
     endif
   end subroutine grib_index_get_string
 
@@ -619,7 +627,7 @@ module grib_api
 
     iret=grib_f_index_select_string ( indexid, key, value )
     if (present(status)) then
-    status = iret
+      status = iret
     else
       call grib_check(iret,'grib_index_select','('//key//')')
     endif
@@ -647,7 +655,7 @@ module grib_api
 
     iret=grib_f_index_select_int ( indexid, key, value )
     if (present(status)) then
-    status = iret
+      status = iret
     else
       call grib_check(iret,'grib_index_select','('//key//')')
     endif
@@ -675,9 +683,9 @@ module grib_api
 
       iret=grib_f_index_select_long ( indexid, key, value )
       if (present(status)) then
-      status = iret
+        status = iret
       else
-      call grib_check(iret,'grib_index_select','('//key//')')
+        call grib_check(iret,'grib_index_select','('//key//')')
       endif
   end subroutine grib_index_select_long
       
@@ -703,9 +711,9 @@ module grib_api
 
     iret=grib_f_index_select_real8 ( indexid, key, value )
     if (present(status)) then
-    status = iret
+      status = iret
     else
-    call grib_check(iret,'grib_index_select','('//key//')')
+      call grib_check(iret,'grib_index_select','('//key//')')
     endif
     end subroutine grib_index_select_real8
 
@@ -729,7 +737,7 @@ module grib_api
 
     iret=grib_f_new_from_index( indexid, gribid )
     if (present(status)) then
-    status = iret
+      status = iret
     else
       call grib_check(iret,'grib_new_from_index','')
     endif
@@ -806,9 +814,9 @@ module grib_api
 
           iret=grib_f_index_release ( indexid )
           if (present(status)) then
-          status = iret
+            status = iret
           else
-          call grib_check(iret,'grib_index_release','')
+            call grib_check(iret,'grib_index_release','')
           endif
   end subroutine grib_index_release
 
@@ -1502,9 +1510,9 @@ module grib_api
   !> @param caller      name of the caller soubroutine
   !> @param string      a string variable from the caller routine (e.g. key,filename)
   subroutine grib_check ( status,caller,string )
-      integer,          intent(in)  :: status
-      character(len=*), intent(in)  :: caller
-      character(len=*), intent(in)  :: string
+      integer(kind=kindOfInt), intent(in)  :: status
+      character(len=*),        intent(in)  :: caller
+      character(len=*),        intent(in)  :: string
 
       call grib_f_check( status,caller,string )
   end subroutine grib_check
@@ -1893,6 +1901,33 @@ module grib_api
     endif
     end subroutine grib_is_missing
 
+  !> Check if a key is DEFINED.
+  !>
+  !> In case of error, if the status parameter (optional) is not given, the program will
+  !> exit with an error message.\n Otherwise the error message can be
+  !> gathered with @ref grib_get_error_string.
+  !>
+  !> @param gribid      id of the grib loaded in memory
+  !> @param key         key name
+  !> @param is_defined  0->not defined, 1->defined
+  !> @param status      GRIB_SUCCESS if OK, integer value on error
+  subroutine grib_is_defined(gribid,key,is_defined,status)
+  integer(kind=kindOfInt),          intent(in)  :: gribid
+  character(len=*), intent(in)                  :: key
+  integer(kind = kindOfInt),     intent(out)    :: is_defined
+  integer(kind=kindOfInt),optional, intent(out) :: status
+  integer(kind=kindOfInt)                       :: iret
+
+    iret=grib_f_is_defined( gribid, key, is_defined )
+	  if (iret /= 0) then
+	    call grib_f_write_on_fail(gribid)
+	  endif
+    if (present(status)) then
+    status = iret
+    else
+    call grib_check(iret,'grib_is_defined',key)
+    endif
+    end subroutine grib_is_defined
 
   !> Get the real(4) value of a key from a grib message.
   !>
@@ -2512,28 +2547,28 @@ module grib_api
       endif
   end subroutine grib_get_message_size
 
-  !> Copy the coded message into an integer array.
+  !> Copy the coded message into an array.
   !>
   !> In case of error, if the status parameter (optional) is not given, the program will
   !> exit with an error message.\n Otherwise the error message can be
   !> gathered with @ref grib_get_error_string.
   !>
   !> @param gribid      id of the grib loaded in memory
-  !> @param message     integer array containing the coded message to be copied
+  !> @param message     array containing the coded message to be copied
   !> @param status      GRIB_SUCCESS if OK, integer value on error
   subroutine grib_copy_message ( gribid, message, status )
       integer(kind=kindOfInt),                      intent(in)  :: gribid
-      character(len=1), dimension(:),                      intent(out) :: message
+      character(len=1), dimension(:),               intent(out) :: message
       integer(kind=kindOfInt),optional,             intent(out) :: status
 
-      integer               :: iret
-      integer(kind=kindOfSize_t)               :: size_bytes
+      integer(kind=kindOfInt)      :: iret
+      integer(kind=kindOfSize_t)   :: size_bytes
 
       size_bytes = size(message,dim=1)
       iret=grib_f_copy_message ( gribid, message, size_bytes )
-	  if (iret /= 0) then
-	    call grib_f_write_on_fail(gribid)
-	  endif
+      if (iret /= 0) then
+        call grib_f_write_on_fail(gribid)
+      endif
       if (present(status)) then
          status = iret
       else
@@ -2848,7 +2883,7 @@ module grib_api
       integer(kind=kindOfInt),          intent(in)  :: iterid
       integer(kind=kindOfInt),optional, intent(out) :: status
 
-      integer                       :: iret
+      integer(kind=kindOfInt)   :: iret
 
       iret = grib_f_skip_computed ( iterid )
       if (present(status)) then
@@ -2874,7 +2909,7 @@ module grib_api
       integer(kind=kindOfInt),          intent(in)  :: iterid
       integer(kind=kindOfInt),optional, intent(out) :: status
 
-      integer                       :: iret
+      integer(kind=kindOfInt)   :: iret
 
       iret  = grib_f_skip_coded  ( iterid )
       if (present(status)) then
@@ -2899,7 +2934,7 @@ module grib_api
       integer(kind=kindOfInt),          intent(in)  :: iterid
       integer(kind=kindOfInt),optional, intent(out) :: status
 
-      integer                       :: iret
+      integer(kind=kindOfInt) :: iret
 
       iret = grib_f_skip_duplicates ( iterid )
       if (present(status)) then
@@ -2922,7 +2957,7 @@ module grib_api
       integer(kind=kindOfInt),          intent(in)  :: iterid
       integer(kind=kindOfInt),optional, intent(out) :: status
 
-      integer                       :: iret
+      integer(kind=kindOfInt)  :: iret
 
       iret = grib_f_skip_read_only  ( iterid )
       if (present(status)) then
@@ -2933,6 +2968,5 @@ module grib_api
   end subroutine grib_skip_read_only
 
 end module grib_api
-
 
 

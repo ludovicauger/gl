@@ -1,9 +1,11 @@
-# Copyright 2005-2007 ECMWF
+# Copyright 2005-2013 ECMWF.
 #
-# Licensed under the GNU Lesser General Public License which
-# incorporates the terms and conditions of version 3 of the GNU
-# General Public License.
-# See LICENSE and gpl-3.0.txt for details.
+# This software is licensed under the terms of the Apache Licence Version 2.0
+# which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+#
+# In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+# virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+#
 
 unsigned [2] N2 : dump;
 unsigned [2] codedNumberOfFirstOrderPackedValues : no_copy ;
@@ -12,8 +14,7 @@ unsigned [2] numberOfSecondOrderPackedValues : dump;
 # used to extend
 unsigned [1] extraValues=0 : hidden, edition_specific;
 
-transient numberOfGroups=
-	codedNumberOfFirstOrderPackedValues + 65536 * extraValues;
+meta numberOfGroups evaluate(codedNumberOfFirstOrderPackedValues + 65536 * extraValues);
 
 unsigned[1] groupWidths[numberOfGroups] :dump;
 meta bitsPerValue second_order_bits_per_value(values,binaryScaleFactor,decimalScaleFactor);

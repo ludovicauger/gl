@@ -1,14 +1,13 @@
-/**
- * Copyright 2005-2007 ECMWF
+/*
+ * Copyright 2005-2013 ECMWF.
  *
- * Licensed under the GNU Lesser General Public License which
- * incorporates the terms and conditions of version 3 of the GNU
- * General Public License.
- * See LICENSE and gpl-3.0.txt for details.
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
  */
 
-#include <assert.h>
-#include <stdio.h>
 #include "grib_api_internal.h"
 
 
@@ -19,7 +18,12 @@
 
 #define GRIB_API_READS_BUFR 1
 
-typedef int   (*readproc)(void*,void*,int,int*);
+typedef struct alloc_buffer {
+	size_t size;
+	void* buffer;
+} alloc_buffer;
+
+typedef size_t   (*readproc)(void*,void*,size_t,int*);
 typedef int   (*seekproc)(void*,off_t);
 typedef off_t   (*tellproc)(void*);
 typedef void* (*allocproc)(void*,size_t*,int*);
@@ -37,16 +41,23 @@ typedef struct reader {
 	tellproc tell;
 	off_t offset;
 
+	size_t message_size;
+
 } reader;
 
 
 static int read_the_rest(reader* r,size_t message_length,unsigned char* tmp, int already_read)
 {
 	int err            = 0;
-	size_t buffer_size = message_length;
-	size_t rest=message_length-already_read;
+	size_t buffer_size;
+	size_t rest;
+	unsigned char* buffer;
 
-	unsigned char* buffer = (unsigned char*)r->alloc(r->alloc_data,&buffer_size,&err);
+	buffer_size = message_length;
+	rest=message_length-already_read;
+	r->message_size=message_length;
+
+	buffer = (unsigned char*)r->alloc(r->alloc_data,&buffer_size,&err);
 	if(err) return err;
 
 	if(buffer_size < message_length)
@@ -67,14 +78,14 @@ static int read_the_rest(reader* r,size_t message_length,unsigned char* tmp, int
 	memcpy(buffer,tmp,already_read);
 
 	if((r->read(r->read_data,buffer+already_read,rest,&err) != rest) || err)
-			return err;
+		return err;
 
 	if(!r->headers_only && (buffer[message_length-4] != '7' ||
-			buffer[message_length-3] != '7' ||
-			buffer[message_length-2] != '7' ||
-			buffer[message_length-1] != '7')) {
+		buffer[message_length-3] != '7' ||
+		buffer[message_length-2] != '7' ||
+		buffer[message_length-1] != '7')) {
 
-		return GRIB_WRONG_LENGTH;
+			return GRIB_WRONG_LENGTH;
 	}
 
 
@@ -83,12 +94,13 @@ static int read_the_rest(reader* r,size_t message_length,unsigned char* tmp, int
 
 #define CHECK_TMP_SIZE(a) if(sizeof(tmp)<(a)) { fprintf(stderr,"%s:%d sizeof(tmp)<%s %d<%d\n", __FILE__,__LINE__,#a,(int)sizeof(tmp),(int)(a)); return GRIB_INTERNAL_ARRAY_TOO_SMALL; }
 
+#define GROW_BUF_IF_REQUIRED(desired_length) if (buf->length<(desired_length)) { grib_grow_buffer(c, buf, desired_length); tmp=buf->data; }
+
 #define UINT3(a,b,c) (size_t)((a<<16) + (b<<8) + c);
 
 static int read_GRIB(reader* r)
 {
-	/* unsigned char tmp[16368];  */
-	unsigned char tmp[700368]; /* Should be enough */
+	unsigned char *tmp=NULL;
 	size_t length = 0;
 	size_t total_length = 0;
 	long edition = 0;
@@ -99,6 +111,15 @@ static int read_GRIB(reader* r)
 	size_t sec3len = 0;
 	size_t sec4len = 0;
 	unsigned long flags;
+	size_t buflen=16368;
+	grib_context* c;
+	grib_buffer* buf;
+
+	/*TODO proper context*/
+	c=grib_context_get_default();
+	tmp=grib_context_malloc_clear(c,buflen);
+	buf=grib_new_buffer(c,tmp,buflen);
+	buf->property = GRIB_MY_BUFFER;
 
 	tmp[i++] = 'G';
 	tmp[i++] = 'R';
@@ -121,202 +142,205 @@ static int read_GRIB(reader* r)
 
 	switch(edition)
 	{
-		case 1:
-			if (r->headers_only) {
-				/* Read section 1 length */
+	case 1:
+		if (r->headers_only) {
+			/* Read section 1 length */
+			if(r->read(r->read_data,&tmp[i],3,&err) != 3 || err)
+				return err;
+
+			sec1len=UINT3(tmp[i],tmp[i+1],tmp[i+2]);
+			i+=3;
+			/* Read section 1. 3 = length */
+			if((r->read(r->read_data,tmp+i,sec1len-3,&err) != sec1len-3) || err)
+				return err;
+			flags = tmp[15];
+
+			i += sec1len-3;
+
+			GROW_BUF_IF_REQUIRED(8+ sec1len +  4 + 3);
+
+			if(flags & (1<<7)) {
+				/* Section 2 */
 				if(r->read(r->read_data,&tmp[i],3,&err) != 3 || err)
 					return err;
 
-				sec1len=UINT3(tmp[i],tmp[i+1],tmp[i+2]);
+				sec2len=UINT3(tmp[i],tmp[i+1],tmp[i+2]);
 				i+=3;
-				/* Read section 1. 3 = length */
-				if((r->read(r->read_data,tmp+i,sec1len-3,&err) != sec1len-3) || err)
+				/* Read section 2 */
+				if((r->read(r->read_data,tmp+i,sec2len-3,&err) != sec2len-3) || err)
 					return err;
-				flags = tmp[15];
-
-				i += sec1len-3;
-
-				CHECK_TMP_SIZE(8+ sec1len +  4 + 3 );
-
-				if(flags & (1<<7)) {
-					/* Section 2 */
-					if(r->read(r->read_data,&tmp[i],3,&err) != 3 || err)
-						return err;
-
-					sec2len=UINT3(tmp[i],tmp[i+1],tmp[i+2]);
-					i+=3;
-					/* Read section 2 */
-					if((r->read(r->read_data,tmp+i,sec2len-3,&err) != sec2len-3) || err)
-						return err;
-					i += sec2len-3;
-				}
-
-				CHECK_TMP_SIZE(8+sec1len +  sec2len + 4 + 3 );
-
-				total_length=length;
-				length=8+sec1len + sec2len;
-
+				i += sec2len-3;
 			}
-			else if(length & 0x800000)
+
+			GROW_BUF_IF_REQUIRED(8+sec1len +  sec2len + 4 + 3);
+
+			total_length=length;
+			length=8+sec1len + sec2len;
+
+		}
+		else if(length & 0x800000)
+		{
+
+			/* Large GRIBs */
+
+			/* Read section 1 length */
+			for(j=0;j<3;j++)
 			{
-
-				/* Large GRIBs */
-
-				/* Read section 1 length */
-				for(j=0;j<3;j++)
-				{
-					if(r->read(r->read_data,&tmp[i],1,&err) != 1 || err)
-						return err;
-
-					sec1len <<= 8;
-					sec1len |= tmp[i];
-					i++;
-				}
-
-				/* table version */
-				if(r->read(r->read_data,&tmp[i++],1,&err) != 1 || err) return err;
-				/* center */
-				if(r->read(r->read_data,&tmp[i++],1,&err) != 1 || err) return err;
-				/* process */
-				if(r->read(r->read_data,&tmp[i++],1,&err) != 1 || err) return err;
-				/* grid */
-				if(r->read(r->read_data,&tmp[i++],1,&err) != 1 || err) return err;
-				/* flags */
-				if(r->read(r->read_data,&tmp[i],1,&err) != 1 || err) return err;
-				flags = tmp[i++];
-
-				/* fprintf(stderr," sec1len=%d i=%d flags=%x\n",sec1len,i,flags); */
-
-				CHECK_TMP_SIZE(8+sec1len +  4 + 3 );
-
-				/* Read section 1. 3 = length, 5 = table,center,process,grid,flags */
-				if((r->read(r->read_data,tmp+i,sec1len-3-5,&err) != sec1len-3-5) || err)
+				if(r->read(r->read_data,&tmp[i],1,&err) != 1 || err)
 					return err;
 
-				i += sec1len-3-5;
+				sec1len <<= 8;
+				sec1len |= tmp[i];
+				i++;
+			}
 
-				if(flags & (1<<7)) {
-					/* Section 2 */
-					for(j=0;j<3;j++)
-					{
-						if(r->read(r->read_data,&tmp[i],1,&err) != 1 || err)
-							return err;
+			/* table version */
+			if(r->read(r->read_data,&tmp[i++],1,&err) != 1 || err) return err;
+			/* center */
+			if(r->read(r->read_data,&tmp[i++],1,&err) != 1 || err) return err;
+			/* process */
+			if(r->read(r->read_data,&tmp[i++],1,&err) != 1 || err) return err;
+			/* grid */
+			if(r->read(r->read_data,&tmp[i++],1,&err) != 1 || err) return err;
+			/* flags */
+			if(r->read(r->read_data,&tmp[i],1,&err) != 1 || err) return err;
+			flags = tmp[i++];
 
-						sec2len <<= 8;
-						sec2len |= tmp[i];
-						i++;
-					}
-					/* Read section 2 */
-					if((r->read(r->read_data,tmp+i,sec2len-3,&err) != sec2len-3) || err)
-						return err;
-					i += sec2len-3;
-				}
+			/* fprintf(stderr," sec1len=%d i=%d flags=%x\n",sec1len,i,flags); */
 
-				CHECK_TMP_SIZE(sec1len +  sec2len + 4 + 3 );
+			GROW_BUF_IF_REQUIRED(8+sec1len +  4 + 3);
 
-				if(flags & (1<<6)) {
+			/* Read section 1. 3 = length, 5 = table,center,process,grid,flags */
+			if((r->read(r->read_data,tmp+i,sec1len-3-5,&err) != sec1len-3-5) || err)
+				return err;
 
-					/* Section 3 */
-					for(j=0;j<3;j++)
-					{
-						if(r->read(r->read_data,&tmp[i],1,&err) != 1 || err)
-							return err;
+			i += sec1len-3-5;
 
-						sec3len <<= 8;
-						sec3len |= tmp[i];
-						i++;
-					}
-
-					/* Read section 3 */
-					if((r->read(r->read_data,tmp+i,sec3len-3,&err) != sec3len-3) || err)
-						return err;
-					i += sec3len-3;
-				}
-
-				/* fprintf(stderr,"%s sec1len=%d i=%d\n",type,sec1len,i); */
-
-				CHECK_TMP_SIZE(sec1len + sec2len + sec3len + 4 + 3 );
-
-
+			if(flags & (1<<7)) {
+				/* Section 2 */
 				for(j=0;j<3;j++)
 				{
 					if(r->read(r->read_data,&tmp[i],1,&err) != 1 || err)
 						return err;
 
-					sec4len <<= 8;
-					sec4len |= tmp[i];
+					sec2len <<= 8;
+					sec2len |= tmp[i];
 					i++;
 				}
-
-				if(sec4len < 120)
-				{
-					/* Special coding */
-					length &= 0x7fffff;
-					length *= 120;
-					length -= sec4len;
-					length += 4;
-				}
-				else
-				{
-					/* length is already set to the right value */
-				}
-
+				/* Read section 2 */
+				if((r->read(r->read_data,tmp+i,sec2len-3,&err) != sec2len-3) || err)
+					return err;
+				i += sec2len-3;
 			}
-			break;
 
-		case 2:
-			length = 0;
+			GROW_BUF_IF_REQUIRED(sec1len +  sec2len + 4 + 3);
 
-			if(sizeof(long) >= 8) {
-				for(j=0;j<8;j++)
+			if(flags & (1<<6)) {
+
+				/* Section 3 */
+				for(j=0;j<3;j++)
 				{
 					if(r->read(r->read_data,&tmp[i],1,&err) != 1 || err)
 						return err;
 
-					length <<= 8;
-					length |= tmp[i];
+					sec3len <<= 8;
+					sec3len |= tmp[i];
 					i++;
 				}
+
+				/* Read section 3 */
+				GROW_BUF_IF_REQUIRED(sec1len + sec2len + sec3len + 4 + 3);
+				if((r->read(r->read_data,tmp+i,sec3len-3,&err) != sec3len-3) || err)
+					return err;
+				i += sec3len-3;
+			}
+
+			/* fprintf(stderr,"%s sec1len=%d i=%d\n",type,sec1len,i); */
+
+			GROW_BUF_IF_REQUIRED(sec1len + sec2len + sec3len + 4 + 3);
+
+
+			for(j=0;j<3;j++)
+			{
+				if(r->read(r->read_data,&tmp[i],1,&err) != 1 || err)
+					return err;
+
+				sec4len <<= 8;
+				sec4len |= tmp[i];
+				i++;
+			}
+
+			if(sec4len < 120)
+			{
+				/* Special coding */
+				length &= 0x7fffff;
+				length *= 120;
+				length -= sec4len;
+				length += 4;
 			}
 			else
 			{
-				/* Check if the length fits in a long */
-				for(j=0;j<4;j++)
-				{
-					if(r->read(r->read_data,&tmp[i],1,&err) != 1 || err)
-						return err;
-
-					length <<= 8;
-					length |= tmp[i];
-					i++;
-				}
-
-				if(length)
-					return GRIB_MESSAGE_TOO_LARGE; /* Message too large */
-
-				for(j=0;j<4;j++)
-				{
-					if(r->read(r->read_data,&tmp[i],1,&err) != 1 || err)
-						return err;
-
-					length <<= 8;
-					length |= tmp[i];
-					i++;
-				}
+				/* length is already set to the right value */
 			}
-			break;
 
-		default:
-			/* fprintf(stderr,"GRIB edition is %d len=%d\n",(int)edition,length); */
-			return GRIB_NOT_IMPLEMENTED;
-			break;
+		}
+		break;
+
+	case 2:
+		length = 0;
+
+		if(sizeof(long) >= 8) {
+			for(j=0;j<8;j++)
+			{
+				if(r->read(r->read_data,&tmp[i],1,&err) != 1 || err)
+					return err;
+
+				length <<= 8;
+				length |= tmp[i];
+				i++;
+			}
+		}
+		else
+		{
+			/* Check if the length fits in a long */
+			for(j=0;j<4;j++)
+			{
+				if(r->read(r->read_data,&tmp[i],1,&err) != 1 || err)
+					return err;
+
+				length <<= 8;
+				length |= tmp[i];
+				i++;
+			}
+
+			if(length)
+				return GRIB_MESSAGE_TOO_LARGE; /* Message too large */
+
+			for(j=0;j<4;j++)
+			{
+				if(r->read(r->read_data,&tmp[i],1,&err) != 1 || err)
+					return err;
+
+				length <<= 8;
+				length |= tmp[i];
+				i++;
+			}
+		}
+		break;
+
+	default:
+		/* fprintf(stderr,"GRIB edition is %d len=%d\n",(int)edition,length); */
+		return GRIB_NOT_IMPLEMENTED;
+		break;
 	}
 
-	Assert(i <= sizeof(tmp));
+	Assert(i <= buf->length);
 	err=read_the_rest(r,length,tmp,i);
 	if (r->headers_only && edition==1) { 
-		 err=r->seek(r->read_data,total_length-length);
-	 }
+		err=r->seek(r->read_data,total_length-length);
+	}
+
+	grib_buffer_delete(c,buf);
 
 	return err;
 
@@ -498,6 +522,7 @@ static int read_BUFR(reader *r)
 	return read_the_rest(r,length,tmp,i);
 }
 
+
 static int read_any(reader *r,int grib_ok,int bufr_ok)
 {
 	unsigned char c;
@@ -544,22 +569,81 @@ static int read_any(reader *r,int grib_ok,int bufr_ok)
 
 }
 
-GRIB_INLINE off_t stdio_tell(void* data) {
+static int read_any_gts(reader *r)
+{
+	unsigned char c;
+	int err = 0;
+	unsigned char* buffer=NULL;
+	unsigned long magic = 0;
+	unsigned long start = 0x010d0d0a;
+	unsigned long end = 0x0d0d0a03;
+	unsigned char tmp[32]={0,}; /* Should be enough */
+	size_t message_size=0;
+	size_t already_read=0;
+	int i=0;
+
+	while(r->read(r->read_data,&c,1,&err) == 1 && err == 0)
+	{
+		magic <<= 8;
+		magic |= c;
+		magic &= 0xffffffff;
+
+		if (magic == start) {
+			tmp[i++]=0x01;
+			tmp[i++]=0x0d;
+			tmp[i++]=0x0d;
+			tmp[i++]=0x0a;
+
+			r->offset=r->tell(r->read_data)-4;
+
+			if(r->read(r->read_data,&tmp[i],6,&err) != 6 || err) 
+				return err == GRIB_END_OF_FILE ? GRIB_PREMATURE_END_OF_FILE : err; /* Premature EOF */
+
+			if (tmp[7] != 0x0d || tmp[8]!= 0x0d || tmp[9]!=0x0a) {
+				r->seek(r->read_data,-6);
+				continue;
+			}
+			magic=0;
+			already_read=10;
+			message_size=already_read;
+			while(r->read(r->read_data,&c,1,&err) == 1 && err == 0) {
+				message_size++;
+				magic <<= 8;
+				magic |= c;
+				magic &= 0xffffffff;
+				if (magic == end) {
+					r->seek(r->read_data,already_read-message_size);
+					buffer = (unsigned char*)r->alloc(r->alloc_data,&message_size,&err);
+					if (!buffer) return GRIB_OUT_OF_MEMORY;
+					if (err) return err;
+					memcpy(buffer,tmp,already_read);
+					r->read(r->read_data,buffer+already_read,message_size-already_read,&err);
+					r->message_size=message_size;
+					return err;
+				}
+			}
+		}
+	}
+
+	return err;
+}
+
+off_t stdio_tell(void* data) {
 	FILE* f = (FILE*)data;
 	return ftello(f);
 }
 
-GRIB_INLINE int stdio_seek(void* data,off_t len) {
+int stdio_seek(void* data,off_t len) {
 	FILE* f = (FILE*)data;
 	int err=0;
 	if (fseeko(f,len,SEEK_CUR)) err=GRIB_IO_PROBLEM;
 	return err;
 }
 
-GRIB_INLINE int stdio_read(void* data,void* buf,int len,int* err)
+size_t stdio_read(void* data,void* buf,size_t len,int* err)
 {
 	FILE* f = (FILE*)data;
-	int n;
+	size_t n;
 	/* char iobuf[1024*1024]; */
 
 	if (len==0) return 0;
@@ -581,13 +665,11 @@ GRIB_INLINE int stdio_read(void* data,void* buf,int len,int* err)
 typedef struct user_buffer {
 	void*    user_buffer;
 	size_t   buffer_size;
-	size_t   message_size;
 } user_buffer;
 
 static void* user_provider_buffer(void *data,size_t* length,int *err)
 {
 	user_buffer *u  = (user_buffer*)data;
-	u->message_size = *length;
 	*length = u->buffer_size;
 	return u->user_buffer;
 }
@@ -601,7 +683,6 @@ int _wmo_read_any_from_file(FILE* f,void* buffer,size_t* len,int grib_ok,int buf
 
 	u.user_buffer  = buffer;
 	u.buffer_size  = *len;
-	u.message_size = 0;
 
 	r.read_data    = f;
 	r.read         = &stdio_read;
@@ -613,7 +694,7 @@ int _wmo_read_any_from_file(FILE* f,void* buffer,size_t* len,int grib_ok,int buf
 
 
 	err            = read_any(&r,grib_ok,bufr_ok);
-	*len           = u.message_size;
+	*len           = r.message_size;
 
 	return err;
 }
@@ -631,6 +712,29 @@ int wmo_read_grib_from_file(FILE* f,void* buffer,size_t* len)
 int wmo_read_bufr_from_file(FILE* f,void* buffer,size_t* len)
 {
 	return _wmo_read_any_from_file(f,buffer,len,0,1);
+}
+
+int wmo_read_gts_from_file(FILE* f,void* buffer,size_t* len)
+{
+	int         err;
+	user_buffer u; 
+	reader      r; 
+
+	u.user_buffer  = buffer;
+	u.buffer_size  = *len;
+
+	r.read_data    = f;
+	r.read         = &stdio_read;
+	r.seek		   = &stdio_seek;
+	r.tell		   = &stdio_tell;
+	r.alloc_data   = &u;
+	r.alloc        = &user_provider_buffer;
+	r.headers_only = 0;
+
+	err            = read_any_gts(&r);
+	*len           = r.message_size;
+
+	return err;
 }
 
 /*================== */
@@ -651,12 +755,21 @@ static int stream_seek(void* data,off_t len)
 {
 	return 0;
 }
-static int stream_read(void* data,void* buffer,int len,int* err)
+static size_t stream_read(void* data,void* buffer,size_t len,int* err)
 {
 	stream_struct *s = (stream_struct*)data;
-	long n =  s->stream_proc(s->stream_data,buffer,len);
+	long n = len;
+
 	if(n != len) {
-		*err = GRIB_END_OF_FILE;
+		/* size_t cannot be coded into long */
+		 *err  = GRIB_INTERNAL_ERROR;
+		 return -1;
+	}
+	
+	n =  s->stream_proc(s->stream_data,buffer,len);
+	if(n != len) {
+		*err  = GRIB_IO_PROBLEM;
+		if(n == -1) *err = GRIB_END_OF_FILE;
 	}
 	return n;
 }
@@ -674,7 +787,6 @@ int wmo_read_any_from_stream(void* stream_data,long (*stream_proc)(void*,void* b
 
 	u.user_buffer  = buffer;
 	u.buffer_size  = *len;
-	u.message_size = 0;
 
 	r.read_data    = &s;
 	r.read         = &stream_read;
@@ -685,29 +797,44 @@ int wmo_read_any_from_stream(void* stream_data,long (*stream_proc)(void*,void* b
 	r.headers_only = 0;
 
 	err            = read_any(&r,1,1);
-	*len           = u.message_size;
+	*len           = r.message_size;
 
 	return err;
 }
 
 /*================== */
 
-typedef struct alloc_buffer {
-	void* buffer;
-} alloc_buffer;
-
 static void* allocate_buffer(void *data,size_t* length,int *err)
 {
 	alloc_buffer *u  = (alloc_buffer*)data;
 	u->buffer = malloc(*length);
+	u->size=*length;
 	if(u->buffer == NULL)
 		*err = GRIB_OUT_OF_MEMORY; /* Cannot allocate buffer */
 	return u->buffer;
 }
 
+void *wmo_read_gts_from_file_malloc(FILE* f,size_t *size,int* err)
+{
+	alloc_buffer u; 
+	reader       r; 
 
-static
-void *_wmo_read_any_from_file_malloc(FILE* f,int* err,int grib_ok,int bufr_ok)
+	u.buffer       = NULL;
+
+	r.read_data    = f;
+	r.read         = &stdio_read;
+	r.seek         = &stdio_seek;
+	r.tell         = &stdio_tell;
+	r.alloc_data   = &u;
+	r.alloc        = &allocate_buffer;
+	r.headers_only = 0;
+  
+	*err           = read_any_gts(&r);
+	*size=r.message_size;
+
+	return u.buffer;
+}
+static void *_wmo_read_any_from_file_malloc(FILE* f,int* err,size_t *size,int grib_ok,int bufr_ok)
 {
 	alloc_buffer u; 
 	reader       r; 
@@ -723,23 +850,23 @@ void *_wmo_read_any_from_file_malloc(FILE* f,int* err,int grib_ok,int bufr_ok)
 	r.headers_only = 0;
   
 	*err           = read_any(&r,grib_ok,bufr_ok);
+	*size=r.message_size;
 
 	return u.buffer;
 }
-
-void *wmo_read_any_from_file_malloc(FILE* f,int* err)
+void *wmo_read_any_from_file_malloc(FILE* f,size_t *size,int* err)
 {
-	return _wmo_read_any_from_file_malloc(f,err,1,1);
+	return _wmo_read_any_from_file_malloc(f,err,size,1,1);
 }
 
-void *wmo_read_grib_from_file_malloc(FILE* f,int* err)
+void *wmo_read_grib_from_file_malloc(FILE* f,size_t *size,int* err)
 {
-	return _wmo_read_any_from_file_malloc(f,err,1,0);
+	return _wmo_read_any_from_file_malloc(f,err,size,1,0);
 }
 
-void *wmo_read_bufr_from_file_malloc(FILE* f,int* err)
+void *wmo_read_bufr_from_file_malloc(FILE* f,size_t *size,int* err)
 {
-	return _wmo_read_any_from_file_malloc(f,err,0,1);
+	return _wmo_read_any_from_file_malloc(f,err,size,0,1);
 }
 
 /* ======================================= */
@@ -760,6 +887,7 @@ static void* context_allocate_buffer(void *data,size_t* length,int *err)
 		*err = GRIB_OUT_OF_MEMORY; /* Cannot allocate buffer */
 	return u->buffer;
 }
+
 
 
 int grib_read_any_headers_only_from_file_alloc(grib_context* ctx,FILE* f,void **buffer,size_t* length,off_t* offset)
@@ -824,7 +952,6 @@ int grib_read_any_headers_only_from_file(grib_context* ctx,FILE* f,void* buffer,
 
 	u.user_buffer  = buffer;
 	u.buffer_size  = *len;
-	u.message_size = 0;
 
 	r.read_data    = f;
 	r.read         = &stdio_read;
@@ -836,7 +963,7 @@ int grib_read_any_headers_only_from_file(grib_context* ctx,FILE* f,void* buffer,
 
 	err            = read_any(&r,1,GRIB_API_READS_BUFR);
 
-	*len           = u.message_size;
+	*len           = r.message_size;
 
 	return err;
 }
@@ -846,10 +973,10 @@ int grib_read_any_from_file(grib_context* ctx,FILE* f,void* buffer,size_t* len)
 	int         err;
 	user_buffer u; 
 	reader      r; 
+	off_t offset;
 
 	u.user_buffer  = buffer;
 	u.buffer_size  = *len;
-	u.message_size = 0;
 
 	r.read_data    = f;
 	r.read         = &stdio_read;
@@ -859,9 +986,17 @@ int grib_read_any_from_file(grib_context* ctx,FILE* f,void* buffer,size_t* len)
 	r.alloc        = &user_provider_buffer;
 	r.headers_only = 0;
 
+
+	offset=ftello(f);
+
 	err            = read_any(&r,1,GRIB_API_READS_BUFR);
 
-	*len           = u.message_size;
+	if (err==GRIB_BUFFER_TOO_SMALL) {
+	   if (fseeko(f,offset,SEEK_SET)) 
+	   		err=GRIB_IO_PROBLEM;
+	}
+
+	*len           = r.message_size;
 
 	return err;
 }
@@ -883,7 +1018,7 @@ static int memory_seek(void* data,off_t len)
 	return 0;
 }
 
-static int memory_read(void* data,void* buf,int len,int* err)
+static size_t memory_read(void* data,void* buf,size_t len,int* err)
 {
 	memory_read_data *m = (memory_read_data*)data;
 
@@ -900,6 +1035,7 @@ static int memory_read(void* data,void* buf,int len,int* err)
 		return l;
 	}
 }
+
 
 int grib_read_any_from_memory_alloc(grib_context* ctx,unsigned char** data,size_t* data_length,void **buffer,size_t* length)
 {
@@ -947,7 +1083,6 @@ int grib_read_any_from_memory(grib_context* ctx,unsigned char** data,size_t* dat
 
 	u.user_buffer  = buffer;
 	u.buffer_size  = *len;
-	u.message_size = 0;
 
 	r.read_data    = &m;
 	r.read         = &memory_read;
@@ -958,7 +1093,7 @@ int grib_read_any_from_memory(grib_context* ctx,unsigned char** data,size_t* dat
 	r.headers_only = 0;
 
 	err            = read_any(&r,1,GRIB_API_READS_BUFR);
-	*len           = u.message_size;
+	*len           = r.message_size;
 
 	*data_length   = m.data_len;
 	*data          = m.data;
@@ -968,15 +1103,21 @@ int grib_read_any_from_memory(grib_context* ctx,unsigned char** data,size_t* dat
 }
 
 int grib_count_in_file(grib_context* c, FILE* f,int* n) {
-	grib_handle* h;
-	int error=0;
+	int err=0;
+	void* mesg=NULL;
+	size_t size=0;
 	*n=0;
-	while ((h=grib_handle_headers_only_new_from_file(c,f,&error))!=NULL) {
-		(*n)++;
-		grib_handle_delete(h);
+	if (!c) c=grib_context_get_default();
+
+	while ( (err=grib_read_any_from_file_alloc (c, f,  &mesg , &size))==GRIB_SUCCESS) {
+      grib_context_free(c,mesg);
+     (*n)++;
 	}
+
 	rewind(f);
-	return error==GRIB_END_OF_FILE ? 0 : error ;
+
+	return err==GRIB_END_OF_FILE ? 0 : err;
+
 }
 
 

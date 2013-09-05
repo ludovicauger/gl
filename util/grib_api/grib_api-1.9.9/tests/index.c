@@ -1,3 +1,12 @@
+/*
+ * Copyright 2005-2013 ECMWF.
+ *
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+ */
 #include "grib_api.h"
 
 void usage(char* prog) {
@@ -13,7 +22,7 @@ int main(int argc,char* argv[]) {
   char* outfile=NULL;
   long *step,*level,*number;
   char** shortName=NULL;
-  int i,j,k,l;
+  int i,j,k,l,iii;
   size_t stepSize,levelSize,shortNameSize,numberSize;
   long ostep,olevel,onumber;
   char oshortName[200];
@@ -26,6 +35,7 @@ int main(int argc,char* argv[]) {
 
   printf("indexing...\n");
 
+  for (iii=0;iii<1;iii++) {
   /* Create an index given set of keys*/
   index=grib_index_new(0,"shortName,level,number,step",&ret);
   if (ret) {printf("error: %s\n",grib_get_error_message(ret)); exit(ret);}
@@ -122,6 +132,7 @@ int main(int argc,char* argv[]) {
 
   grib_index_write(index,"out.gribidx");
   grib_index_delete(index);
+  }
 
 
   return 0;

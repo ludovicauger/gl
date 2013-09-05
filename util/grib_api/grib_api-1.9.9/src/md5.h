@@ -1,30 +1,31 @@
-/* See md5.c for explanation and copyright information.  */
 
-/*
- * $FreeBSD: src/contrib/cvs/lib/md5.h,v 1.2 1999/12/11 15:10:02 peter Exp $
- */
+#ifndef md5_H
+#define md5_H
 
-#ifndef MD5_H
-#define MD5_H
+#include <stdlib.h>
+#include <stdint.h>
 
-/* Unlike previous versions of this code, uint32 need not be exactly
-   32 bits, merely 32 bits or more.  Choosing a data type which is 32
-   bits instead of 64 is not important; speed is considerably more
-   important.  ANSI guarantees that "unsigned long" will be big enough,
-   and always using it seems to have few disadvantages.  */
-typedef unsigned long cvs_uint32;
 
-struct cvs_MD5Context {
-	cvs_uint32 buf[4];
-	cvs_uint32 bits[2];
-	unsigned char in[64];
-};
+typedef struct grib_md5_state {
+    uint64_t size;
 
-void cvs_MD5Init PROTO ((struct cvs_MD5Context *context));
-void cvs_MD5Update PROTO ((struct cvs_MD5Context *context,
-			   unsigned char const *buf, unsigned len));
-void cvs_MD5Final PROTO ((unsigned char digest[16],
-			  struct cvs_MD5Context *context));
-void cvs_MD5Transform PROTO ((cvs_uint32 buf[4], const unsigned char in[64]));
+    unsigned long words[64];
+    unsigned long word_count;
 
-#endif /* !MD5_H */
+    unsigned char bytes[4];
+    unsigned long byte_count;
+
+    unsigned long h0;
+    unsigned long h1;
+    unsigned long h2;
+    unsigned long h3;
+
+} grib_md5_state;
+
+void grib_md5_init(grib_md5_state* s);
+void grib_md5_add(grib_md5_state* s,const void* data,size_t len);
+void grib_md5_end(grib_md5_state* s, char *digest);
+
+
+
+#endif

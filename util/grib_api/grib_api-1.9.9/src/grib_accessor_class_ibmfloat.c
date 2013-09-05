@@ -1,11 +1,12 @@
-/**
-* Copyright 2005-2007 ECMWF
-*
-* Licensed under the GNU Lesser General Public License which
-* incorporates the terms and conditions of version 3 of the GNU
-* General Public License.
-* See LICENSE and gpl-3.0.txt for details.
-*/
+/*
+ * Copyright 2005-2013 ECMWF.
+ *
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+ */
 
 /********************************
  *   Enrico Fucile
@@ -74,6 +75,7 @@ static grib_accessor_class _grib_accessor_class_ibmfloat = {
     0,                    /* free mem                       */
     0,                       /* describes himself         */
     &next_offset,                /* get length of section     */
+    0,              /* get length of string      */
     &value_count,                /* get number of values      */
     &byte_count,                 /* get number of bytes      */
     &byte_offset,                /* get offset to bytes           */
@@ -109,6 +111,7 @@ grib_accessor_class* grib_accessor_class_ibmfloat = &_grib_accessor_class_ibmflo
 static void init_class(grib_accessor_class* c)
 {
 	c->dump	=	(*(c->super))->dump;
+	c->string_length	=	(*(c->super))->string_length;
 	c->get_native_type	=	(*(c->super))->get_native_type;
 	c->sub_section	=	(*(c->super))->sub_section;
 	c->pack_missing	=	(*(c->super))->pack_missing;
@@ -217,8 +220,8 @@ static int pack_double   (grib_accessor* a, const double* val, size_t *len)
 
 static long byte_count(grib_accessor* a){
   return a->length;
-
 }
+
 static long value_count(grib_accessor* a)
 {
   grib_accessor_ibmfloat* self = (grib_accessor_ibmfloat*)a;

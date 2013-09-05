@@ -31,6 +31,7 @@ NumPy support can be disabled by using the '--disable-numpy' flag.
 import gribapi_swig as _internal
 import types
 import sys
+import os
 from array import array
 from functools import wraps
 #import inspect
@@ -41,11 +42,17 @@ KEYTYPES = {
     3:str,
 }
 
+# GRIB-51 Skip function arguments type checking if the
+# environment variable is defined
+no_type_checks = os.environ.get('GRIB_API_PYTHON_NO_TYPE_CHECKS') is not None
+
 # function arguments type checking decorator
 # got inspired from http://code.activestate.com/recipes/454322-type-checking-decorator/
 # modified to support multiple allowed types and all types in the same decorator call
 def require(**_params_):
     def check_types(_func_, _params_ = _params_):
+        if no_type_checks:
+            return _func_
         @wraps(_func_)
         def modified(*args, **kw):
             arg_names = _func_.func_code.co_varnames
@@ -66,8 +73,10 @@ class GribInternalError(Exception):
     @brief Wrap errors coming from the C API in a Python exception object.
     """
     def __init__(self, value):
+        # Call the base class constructor with the parameters it needs
+        Exception.__init__(self, value)
         if type(value) is int:
-            err,self.msg = _internal.grib_c_get_error_string(value,1024)
+            err, self.msg = _internal.grib_c_get_error_string(value, 1024)
             assert(err == 0)
         else:
             self.msg = value
@@ -82,20 +91,20 @@ class Bunch(dict):
         dict.__init__(self, kw)
         self.__dict__.update(kw)
 
-    def __setitem__(self,key,value):
-        dict.__setitem__(self,key,value)
+    def __setitem__(self, key, value):
+        dict.__setitem__(self, key, value)
         self.__dict__[key] = value
 
-    def __setattr__(self,key,value):
-        dict.__setitem__(self,key,value)
+    def __setattr__(self, key, value):
+        dict.__setitem__(self, key, value)
         self.__dict__[key] = value
 
-    def __delitem__(self,key):
-        dict.__delitem__(self,key)
+    def __delitem__(self, key):
+        dict.__delitem__(self, key)
         del self.__dict__[key]
 
-    def __delattr__(self,key):
-        dict.__delitem__(self,key)
+    def __delattr__(self, key):
+        dict.__delitem__(self, key)
         del self.__dict__[key]
 
     def __str__(self):
@@ -105,6 +114,10 @@ class Bunch(dict):
         return '\n'.join(state)
 
 def with_numpy():
+    """
+    @brief Is numpy enabled?
+    @return 0->disabled, 1->enabled
+    """
     numpy = 0
     try:
         _internal.with_numpy()
@@ -126,8 +139,54 @@ def GRIB_CHECK(errid):
     if errid:
         raise GribInternalError(errid)
 
-@require(file=file)
-def grib_new_from_file(file,headers_only = False):
+@require(fileobj=file)
+def gts_new_from_file(fileobj):
+    """
+    @brief Load in memory a GTS message from a file.
+    
+    The message can be accessed through its id and it will be available\n
+    until @ref grib_release is called.\n
+
+    \b Examples: \ref get.py "get.py"
+    
+    @param fileobj        python file object
+    @return id of the GTS loaded in memory
+    @exception GribInternalError 
+    """
+    err, gribid = _internal.grib_c_new_gts_from_file(fileobj, 0)
+    if err:
+        if err == _internal.GRIB_END_OF_FILE:
+            return None
+        else:
+            GRIB_CHECK(err)
+    else:
+        return gribid
+
+@require(fileobj=file)
+def bufr_new_from_file(fileobj):
+    """
+    @brief Load in memory a BUFR message from a file.
+    
+    The message can be accessed through its id and it will be available\n
+    until @ref grib_release is called.\n
+
+    \b Examples: \ref get.py "get.py"
+    
+    @param fileobj        python file object
+    @return id of the BUFR loaded in memory
+    @exception GribInternalError 
+    """
+    err, gribid = _internal.grib_c_new_bufr_from_file(fileobj,0)
+    if err:
+        if err == _internal.GRIB_END_OF_FILE:
+            return None
+        else:
+            GRIB_CHECK(err)
+    else:
+        return gribid
+
+@require(fileobj=file)
+def grib_new_from_file(fileobj, headers_only = False):
     """
     @brief Load in memory a grib message from a file.
     
@@ -143,12 +202,12 @@ def grib_new_from_file(file,headers_only = False):
     
     \b Examples: \ref get.py "get.py"
     
-    @param file           python file object
+    @param fileobj        python file object
     @param headers_only   whether or not to load the message with the headers only                            
     @return id of the grib loaded in memory
     @exception GribInternalError 
     """
-    err,gribid = _internal.grib_c_new_from_file(file,0,headers_only)
+    err, gribid = _internal.grib_c_new_from_file(fileobj,0,headers_only)
     if err:
         if err == _internal.GRIB_END_OF_FILE:
             return None
@@ -157,20 +216,20 @@ def grib_new_from_file(file,headers_only = False):
     else:
         return gribid
 
-@require(file=file)
-def grib_count_in_file(file):
+@require(fileobj=file)
+def grib_count_in_file(fileobj):
     """
     @brief Count the messages in a file.
     
     \b Examples: \ref count_messages.py "count_messages.py"
     
-    @param file    python file object
+    @param fileobj    python file object
     @return number of messages in the file
     @exception GribInternalError 
     """
-    err,n = _internal.grib_c_count_in_file(file)
+    err, num = _internal.grib_c_count_in_file(fileobj)
     GRIB_CHECK(err)
-    return n
+    return num
 
 def grib_multi_support_on():
     """
@@ -201,7 +260,7 @@ def grib_release(gribid):
     GRIB_CHECK(_internal.grib_c_release(gribid))
 
 @require(gribid=int,key=str)
-def grib_get_string(gribid,key):
+def grib_get_string(gribid, key):
     """
     @brief Get the string value of a key from a grib message.
     
@@ -210,7 +269,8 @@ def grib_get_string(gribid,key):
     @return string value of key
     @exception GribInternalError 
     """
-    err,value = _internal.grib_c_get_string(gribid,key,1024)
+    length = grib_get_string_length(gribid, key)
+    err,value = _internal.grib_c_get_string(gribid, key, length)
     GRIB_CHECK(err)
 
     stpos = value.find('\0')
@@ -220,7 +280,7 @@ def grib_get_string(gribid,key):
     return value
 
 @require(gribid=int,key=str,value=str)
-def grib_set_string(gribid,key,value):
+def grib_set_string(gribid, key, value):
     """
     @brief Set the value for a string key in a grib message.
     
@@ -247,34 +307,34 @@ def grib_gribex_mode_off():
     """
     _internal.grib_c_gribex_mode_off()
 
-@require(gribid=int,file=file)
-def grib_write(gribid,file):
+@require(gribid=int,fileobj=file)
+def grib_write(gribid,fileobj):
     """
     @brief Write a message to a file.
 
     \b Examples: \ref set.py "set.py"
     
-    @param gribid      id of the grib loaded in memory
-    @param file       python file object
+    @param gribid     id of the grib loaded in memory
+    @param fileobj    python file object
     @exception GribInternalError 
     """
-    GRIB_CHECK(_internal.grib_c_write(gribid,file))
+    GRIB_CHECK(_internal.grib_c_write(gribid,fileobj))
 
-@require(multigribid=int,file=file)
-def grib_multi_write(multigribid,file):
+@require(multigribid=int,fileobj=file)
+def grib_multi_write(multigribid,fileobj):
     """
     @brief Write a multi field message to a file.
 
     \b Examples: \ref multi_write.py "multi_write.py"
     
     @param multigribid      id of the multi field grib loaded in memory
-    @param file             python file object
+    @param fileobj          python file object
     @exception GribInternalError 
     """
-    GRIB_CHECK(_internal.grib_c_multi_write(multigribid,file))
+    GRIB_CHECK(_internal.grib_c_multi_write(multigribid,fileobj))
 
-@require(ingribid=int,startsection=int,multigrib=int)
-def grib_multi_append(ingribid,startsection,multigrib):
+@require(ingribid=int,startsection=int,multigribid=int)
+def grib_multi_append(ingribid, startsection, multigribid):
     """
     @brief Append a single field grib message to a multi field grib message.
 
@@ -289,7 +349,7 @@ def grib_multi_append(ingribid,startsection,multigrib):
     @param multigribid   id of the output multi filed grib
     @exception GribInternalError 
     """
-    GRIB_CHECK(_internal.grib_c_multi_append(ingribid,startsection,multigrib))
+    GRIB_CHECK(_internal.grib_c_multi_append(ingribid, startsection, multigribid))
 
 @require(gribid=int,key=str)
 def grib_get_size(gribid,key):
@@ -303,6 +363,19 @@ def grib_get_size(gribid,key):
     @exception GribInternalError 
     """
     err,result = _internal.grib_c_get_size_long(gribid,key)
+    GRIB_CHECK(err)
+    return result
+
+@require(gribid=int,key=str)
+def grib_get_string_length(gribid,key):
+    """
+    @brief Get the length of the string version of a key.
+
+    @param gribid      id of the grib loaded in memory
+    @param key         name of the key
+    @exception GribInternalError 
+    """
+    err,result = _internal.grib_c_get_string_length(gribid,key)
     GRIB_CHECK(err)
     return result
 
@@ -653,7 +726,6 @@ def grib_set_double_array(gribid,key,inarray):
         GRIB_CHECK(_internal.grib_c_set_real8_array(gribid,key,a,s))
 
         _internal.delete_doubleArray(a)
-        _internal.delete_intp(s)
 
 @require(gribid=int,key=str)
 def grib_get_double_array(gribid,key):
@@ -686,12 +758,11 @@ def grib_get_double_array(gribid,key):
             result.append(_internal.doubleArray_getitem(a,i))
 
         _internal.delete_doubleArray(a)
-        _internal.delete_intp(s)
 
         return result
 
 @require(gribid=int,key=str)
-def grib_set_long_array(gribid,key,value):
+def grib_set_long_array(gribid, key, inarray):
     """
     @brief Set the value of the key to an integer array.
 
@@ -703,11 +774,11 @@ def grib_set_long_array(gribid,key,value):
     
     @param gribid      id of the grib loaded in memory
     @param key         key name
-    @param value       tuple,list,python array,numpy array
+    @param inarray     tuple,list,python array,numpy array
     @exception GribInternalError 
     """
     if with_numpy():
-        GRIB_CHECK(_internal.grib_set_long_ndarray(gribid,key,value))
+        GRIB_CHECK(_internal.grib_set_long_ndarray(gribid, key, inarray))
     else:
         nval = len(inarray)
         a = _internal.new_longArray(nval)
@@ -720,7 +791,6 @@ def grib_set_long_array(gribid,key,value):
         GRIB_CHECK(_internal.grib_c_set_long_array(gribid,key,a,s))
 
         _internal.delete_longArray(a)
-        _internal.delete_intp(s)
 
 @require(gribid=int,key=str)
 def grib_get_long_array(gribid,key):
@@ -753,7 +823,6 @@ def grib_get_long_array(gribid,key):
             result.append(_internal.longArray_getitem(a,i))
 
         _internal.delete_longArray(a)
-        _internal.delete_intp(s)
 
         return result
 
@@ -783,7 +852,7 @@ def grib_multi_release(gribid):
     GRIB_CHECK(_internal.grib_c_multi_release(gribid))
 
 @require(gribid_src=int,namespace=str,gribid_dest=int)
-def grib_copy_namespace(gribid_src,namespace,gribid_dest):
+def grib_copy_namespace(gribid_src, namespace, gribid_dest):
     """
     @brief Copy the value of all the keys belonging to a namespace from the source message
     to the destination message.
@@ -793,37 +862,37 @@ def grib_copy_namespace(gribid_src,namespace,gribid_dest):
     @param namespace      namespace to be copied
     @exception GribInternalError 
     """
-    GRIB_CHECK(_internal.grib_c_copy_namespace(gribid_src,name,gribid_dest))
+    GRIB_CHECK(_internal.grib_c_copy_namespace(gribid_src, namespace, gribid_dest))
 
-@require(file=str,keys=(tuple,list))
-def grib_index_new_from_file(file,keys):
+@require(filename=str,keys=(tuple,list))
+def grib_index_new_from_file(filename, keys):
     """
     @brief Create a new index from a file.
 
     \b Examples: \ref index.py "index.py"
 
-    @param file the file to index on
-    @param keys sequence of keys to index on
+    @param filename    path of the file to index on
+    @param keys        sequence of keys to index on
     @return index id
     @exception GribInternalError 
     """
     ckeys = ",".join(keys)
-    err,iid = _internal.grib_c_index_new_from_file(file,ckeys)
+    err,iid = _internal.grib_c_index_new_from_file(filename,ckeys)
     GRIB_CHECK(err)
     return iid
 
-@require(indexid=int,file=str)
-def grib_index_add_file(indexid,file):
+@require(indexid=int,filename=str)
+def grib_index_add_file(indexid, filename):
     """
     @brief Add a file to an index.
 
     \b Examples: \ref index.py "index.py"
 
-    @param indexid id of the index to add the file to
-    @param file    the file to be added to index
+    @param indexid      id of the index to add the file to
+    @param filename     path of the file to be added to index
     @exception GribInternalError 
     """
-    err = _internal.grib_c_index_add_file(indexid,file)
+    err = _internal.grib_c_index_add_file(indexid, filename)
     GRIB_CHECK(err)
 
 @require(indexid=int)
@@ -881,7 +950,6 @@ def grib_index_get_long(indexid,key):
         result.append(_internal.longArray_getitem(a,i))
 
     _internal.delete_longArray(a)
-    _internal.delete_intp(s)
 
     return tuple(result)
 
@@ -935,14 +1003,13 @@ def grib_index_get_double(iid,key):
     s = _internal.intp()
     s.assign(nval)
 
-    GRIB_CHECK(_internal.grib_c_index_get_double(iid,key,a,s))
+    GRIB_CHECK(_internal.grib_c_index_get_real8(iid,key,a,s))
 
     result = []
     for i in range(nval):
         result.append(_internal.doubleArray_getitem(a,i))
 
     _internal.delete_doubleArray(a)
-    _internal.delete_intp(s)
 
     return tuple(result)
 
@@ -976,7 +1043,7 @@ def grib_index_select_double(iid,key,val):
     @param value     value of the key to select
     @exception GribInternalError 
     """
-    GRIB_CHECK(_internal.grib_c_index_select_double(iid,key,val))
+    GRIB_CHECK(_internal.grib_c_index_select_real8(iid,key,val))
 
 @require(indexid=int,key=str,val=str)
 def grib_index_select_string(indexid,key,val):
@@ -1089,7 +1156,6 @@ def grib_get_double_elements(gribid,key,indexes):
 
         _internal.delete_intArray(pidx)
         _internal.delete_doubleArray(pval)
-        _internal.delete_intp(psize)
 
         return result
 
@@ -1129,6 +1195,44 @@ def grib_set_missing(gribid,key):
     """
     GRIB_CHECK(_internal.grib_c_set_missing(gribid,key))
 
+@require(gribid=int)
+def grib_set_key_vals(gribid, key_vals):
+    """
+    Set the values for several keys at once in a grib message.
+    
+    @param gribid      id of the grib loaded in memory
+    @param key_vals    can be a string, list/tuple or dictionary.
+                       If a string, format must be "key1=val1,key2=val2"
+                       If a list, it must contain strings of the form "key1=val1"
+    @exception         GribInternalError
+    """
+    if (len(key_vals) == 0):
+        raise GribInternalError("Empty key/values argument")
+    keyValsString = ""
+    if isinstance(key_vals, str):
+        # Plain string. We need to do a DEEP copy so as not to change the original
+        keyValsString = ''.join(key_vals)
+    elif isinstance(key_vals, list) or isinstance(key_vals, tuple):
+        # A list of key=val strings
+        for kv in key_vals:
+            if not isinstance(kv, str):
+                raise TypeError("Invalid list/tuple element type '%s'"%kv)
+            if not '=' in str(kv):
+                raise GribInternalError("Invalid list/tuple element format '%s'"%kv)
+            if len(keyValsString) > 0:
+                keyValsString += ','
+            keyValsString += kv
+    elif isinstance(key_vals, dict):
+        # A dictionary mapping keys to values
+        for key in key_vals.iterkeys():
+            if len(keyValsString) > 0:
+                keyValsString += ','
+            keyValsString += key+'=' + str(key_vals[key])
+    else:
+        raise TypeError("Invalid argument type")
+
+    GRIB_CHECK(_internal.grib_c_set_key_vals(gribid,keyValsString))
+
 @require(gribid=int,key=str)
 def grib_is_missing(gribid,key):
     """
@@ -1145,6 +1249,19 @@ def grib_is_missing(gribid,key):
     @exception GribInternalError 
     """
     err,value = _internal.grib_c_is_missing(gribid,key)
+    GRIB_CHECK(err)
+    return value
+
+@require(gribid=int,key=str)
+def grib_is_defined(gribid,key):
+    """
+    @brief Check if a key is defined (exists)
+    @param gribid      id of the grib loaded in memory
+    @param key         key name
+    @return            0->not defined, 1->defined
+    @exception         GribInternalError 
+    """
+    err,value = _internal.grib_c_is_defined(gribid,key)
     GRIB_CHECK(err)
     return value
 
@@ -1218,7 +1335,7 @@ def grib_get_native_type(gribid,key):
         return None
 
 @require(gribid=int,key=str)
-def grib_get(gribid,key,type=None):
+def grib_get(gribid,key, ktype=None):
     """
     @brief Get the value of a key in a grib message.
 
@@ -1234,24 +1351,25 @@ def grib_get(gribid,key,type=None):
     
     @param gribid      id of the grib loaded in memory
     @param key         key name
+    @param ktype       the type we want the output in (int, float or str), native type if not specified
     @return scalar value of key as int, float or str
     @exception GribInternalError 
     """
-    if type is None:
-        type = grib_get_native_type(gribid,key)
+    if ktype is None:
+        ktype = grib_get_native_type(gribid,key)
 
     result = None
-    if type is int:
+    if ktype is int:
         result = grib_get_long(gribid,key)
-    elif type is float:
+    elif ktype is float:
         result = grib_get_double(gribid,key)
-    elif type is str:
+    elif ktype is str:
         result = grib_get_string(gribid,key)
 
     return result
 
 @require(gribid=int,key=str)
-def grib_get_array(gribid,key,type=None):
+def grib_get_array(gribid,key, ktype=None):
     """
     @brief Get the contents of an array key. 
     
@@ -1262,17 +1380,17 @@ def grib_get_array(gribid,key,type=None):
 
     @param gribid      id of the grib loaded in memory
     @param key         the key to get the value for
-    @param type        the type we want the output in (can be int or float), native type if not specified
+    @param ktype       the type we want the output in (can be int or float), native type if not specified
     @return numpy.ndarray or array
     @exception GribInternalError 
     """
-    if type is None:
-        type = grib_get_native_type(gribid,key)
+    if ktype is None:
+        ktype = grib_get_native_type(gribid,key)
 
     result = None
-    if type is int:
+    if ktype is int:
         result = grib_get_long_array(gribid,key)
-    elif type is float:
+    elif ktype is float:
         result = grib_get_double_array(gribid,key)
 
     return result
@@ -1358,21 +1476,21 @@ def grib_set_array(gribid,key,value):
     @exception GribInternalError 
 
     """
-    v = None
+    val0 = None
     try:
-        v = value[0]
+        val0 = value[0]
     except TypeError:
         pass
 
-    if isinstance(v,int):
-        grib_set_long_array(gribid,key,value)
-    elif isinstance(v,float):
-        grib_set_double_array(gribid,key,value)
+    if isinstance(val0, int):
+        grib_set_long_array(gribid, key, value)
+    elif isinstance(val0, float):
+        grib_set_double_array(gribid, key, value)
     else:
         raise GribInternalError("Invalid type of value when setting key '%s'." % key)
 
 @require(indexid=int,key=str)
-def grib_index_get(indexid,key,type=str):
+def grib_index_get(indexid,key, ktype=str):
     """
     @brief Get the distinct values of an index key. The key must belong to the index.
     
@@ -1387,15 +1505,15 @@ def grib_index_get(indexid,key,type=str):
     # so right now the default is str. The user can overwrite
     # the type but there is no way right now to do it automatically.
 
-    #if type is None:
-    #    type = grib_get_native_type(indexid,key)
+    #if ktype is None:
+    #    ktype = grib_get_native_type(indexid,key)
 
     result = None
-    if type is int:
+    if ktype is int:
         result = grib_index_get_long(indexid,key)
-    elif type is float:
+    elif ktype is float:
         result = grib_index_get_double(indexid,key)
-    elif type is str:
+    elif ktype is str:
         result = grib_index_get_string(indexid,key)
 
     return result
@@ -1421,8 +1539,8 @@ def grib_index_select(indexid,key,value):
     else:
         raise GribInternalError("Invalid type of value when setting key '%s'." % key)
 
-@require(indexid=int,file=str)
-def grib_index_write(indexid,file):
+@require(indexid=int,filename=str)
+def grib_index_write(indexid, filename):
     """
     @brief Write an index to a file for later reuse. 
     
@@ -1430,24 +1548,24 @@ def grib_index_write(indexid,file):
 
     \b Examples: \ref index.py "index.py"
 
-    @param indexid   id of the index
-    @param file      file to save the index to
+    @param indexid        id of the index
+    @param filename       path of file to save the index to
     @exception GribInternalError 
     """
-    GRIB_CHECK(_internal.grib_c_index_write(indexid,file))
+    GRIB_CHECK(_internal.grib_c_index_write(indexid, filename))
 
-@require(file=str)
-def grib_index_read(file):
+@require(filename=str)
+def grib_index_read(filename):
     """
     @brief Loads an index previously saved with \ref grib_index_write to a file.
 
     \b Examples: \ref index.py "index.py"
 
-    @param file    file to load the index from
+    @param filename    path of file to load the index from
     @return id of the loaded index
     @exception GribInternalError 
     """
-    err,indexid = _internal.grib_c_index_read(file)
+    err,indexid = _internal.grib_c_index_read(filename)
     GRIB_CHECK(err)
     return indexid
 
@@ -1489,6 +1607,8 @@ def grib_get_api_version():
 
     return "%d.%d.%d" % (major,minor,revision)
 
+__version__ = grib_get_api_version()
+
 @require(gribid=int)
 def grib_get_message(gribid):
     """
@@ -1522,3 +1642,4 @@ def grib_new_from_message(message):
     error,gribid = _internal.grib_c_new_from_message(0,message,len(message))
     GRIB_CHECK(error)
     return gribid
+

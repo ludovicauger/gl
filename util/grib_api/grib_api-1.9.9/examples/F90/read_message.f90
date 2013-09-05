@@ -1,10 +1,13 @@
 !
-!  Description: how to get values using keys.
+! Copyright 2005-2013 ECMWF.
 !
-!  Author: Enrico Fucile <enrico.fucile@ecmwf.int>
+! This software is licensed under the terms of the Apache Licence Version 2.0
+! which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+! 
+! In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+! virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
 !
-!  Copyright: See COPYING file that comes with this distribution
-!
+! Description: how to get values using keys.
 !
 program read_message
 use grib_api
@@ -12,14 +15,14 @@ implicit none
   integer                                ::  ifile,ofile
   integer                                ::  iret,igrib
   integer , dimension(50000)   ::  buffer
-  integer                                ::  len,step,level
+  integer                                ::  len1,step,level
 
   call grib_open_file(ifile,'../../data/index.grib','r')
   call grib_open_file(ofile,'out.grib','w')
  
 ! a grib message is read from file into buffer
-  len=size(buffer)*4
-  call  grib_read_from_file(ifile,buffer,len,iret) 
+  len1=size(buffer)*4
+  call  grib_read_from_file(ifile,buffer,len1,iret) 
 
   do while (iret/=GRIB_END_OF_FILE)
 
@@ -35,11 +38,11 @@ implicit none
 
     call grib_release(igrib)
 
-    call grib_write_bytes(ofile,buffer,len)
+    call grib_write_bytes(ofile,buffer,len1)
 
 !   a grib message is read from file into buffer
-    len=size(buffer)*4
-    call  grib_read_from_file(ifile,buffer,len,iret) 
+    len1=size(buffer)*4
+    call  grib_read_from_file(ifile,buffer,len1,iret) 
 
   enddo
 
@@ -47,3 +50,4 @@ implicit none
   call grib_close_file(ofile)
 
 end program read_message
+

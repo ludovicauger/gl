@@ -1,11 +1,12 @@
-/**
-* Copyright 2005-2007 ECMWF
-*
-* Licensed under the GNU Lesser General Public License which
-* incorporates the terms and conditions of version 3 of the GNU
-* General Public License.
-* See LICENSE and gpl-3.0.txt for details.
-*/
+/*
+ * Copyright 2005-2013 ECMWF.
+ *
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+ */
 
 /***************************************************************************
  *  Enrico Fucile                                                          *
@@ -135,8 +136,14 @@ static int execute(grib_action* act, grib_handle *h)
     return GRIB_IO_PROBLEM;
   }
 
-  if (h->gts_header)
-          fwrite(h->gts_header,1,h->gts_header_len,of->handle);
+	if (h->gts_header) {
+		if (fwrite(h->gts_header, 1, h->gts_header_len, of->handle) != h->gts_header_len) {
+			ioerr = errno;
+			grib_context_log(act->context, (GRIB_LOG_ERROR) | (GRIB_LOG_PERROR),
+					"Error writing GTS header to %s", filename);
+			return GRIB_IO_PROBLEM;
+		}
+	}
 
   if(fwrite(buffer,1,size,of->handle) != size) {
       ioerr=errno;
@@ -161,9 +168,13 @@ static int execute(grib_action* act, grib_handle *h)
 
   if (h->gts_header) {
         char gts_trailer[4]={'\x0D','\x0D','\x0A','\x03'};
-        fwrite(gts_trailer,1,4,of->handle);
+		if (fwrite(gts_trailer, 1, 4, of->handle) != 4) {
+			ioerr = errno;
+			grib_context_log(act->context, (GRIB_LOG_ERROR) | (GRIB_LOG_PERROR),
+					"Error writing GTS trailer to %s", filename);
+			return GRIB_IO_PROBLEM;
   }
-
+	}
 
   grib_file_close(filename,&err);
 

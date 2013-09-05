@@ -1,10 +1,12 @@
 #!/bin/sh
-# Copyright 2005-2007 ECMWF
+# Copyright 2005-2013 ECMWF.
 #
-# Licensed under the GNU Lesser General Public License which
-# incorporates the terms and conditions of version 3 of the GNU
-# General Public License.
-# See LICENSE and gpl-3.0.txt for details.
+# This software is licensed under the terms of the Apache Licence Version 2.0
+# which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+# 
+# In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+# virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+#
 
 . ./include.sh
 
@@ -51,4 +53,24 @@ diff ${data_dir}/log ${data_dir}/step.log
 diff ${data_dir}/log ${data_dir}/step_grib1.log
 
 rm -f ${data_dir}/log | true
+
+# GRIB-180
+# Set PDT 4.8 where you can find the EndOfOverallTimeInterval keys
+grib2File=${data_dir}/reduced_latlon_surface_constant.grib2
+${tools_dir}grib_set -sproductDefinitionTemplateNumber=8 $grib2File ${grib2File}.p8tmp
+
+# 78 hours is 3 days and 6 hours
+${tools_dir}grib_set -s step=78 $grib2File.p8tmp ${grib2File}.tmp
+set `${tools_dir}grib_get -p hourOfEndOfOverallTimeInterval,dayOfEndOfOverallTimeInterval ${grib2File}.tmp`
+hourEnd=$1; dayEnd=$2
+[ "$hourEnd" = "18" ]
+[ "$dayEnd"  = "8" ]
+
+${tools_dir}grib_set -s step=12 $grib2File.p8tmp ${grib2File}.tmp
+set `${tools_dir}grib_get -p hourOfEndOfOverallTimeInterval,dayOfEndOfOverallTimeInterval ${grib2File}.tmp`
+hourEnd=$1; dayEnd=$2
+[ "$hourEnd" = "0" ]
+[ "$dayEnd"  = "6" ]
+
+rm -f $grib2File.p8tmp ${grib2File}.tmp | true
 

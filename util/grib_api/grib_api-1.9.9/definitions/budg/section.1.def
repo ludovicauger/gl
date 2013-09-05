@@ -1,9 +1,11 @@
-# Copyright 2005-2007 ECMWF
+# Copyright 2005-2013 ECMWF.
 #
-# Licensed under the GNU Lesser General Public License which
-# incorporates the terms and conditions of version 3 of the GNU
-# General Public License.
-# See LICENSE and gpl-3.0.txt for details.
+# This software is licensed under the terms of the Apache Licence Version 2.0
+# which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+# 
+# In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+# virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+#
 
 length[3] section1Length ;
 
@@ -42,7 +44,7 @@ unsigned[1] hour ;
 unsigned[1] minute ;
 
 
-constant second  = 0;
+transient second  = 0;
 meta      dataDate    budgdate(yearOfCentury,month,day);
 alias ls.date=dataDate;
 meta      dataTime    time(hour,minute,second);
@@ -70,9 +72,9 @@ codetable[1] timeRangeIndicator 'grib1/5.table';
 codetable[1] stepUnits 'grib2/tables/1/4.4.table' = 1 : transient,dump,no_copy;
 
 concept stepType {
-  "instant" = {timeRangeIndicator=0;}
   "instant" = {timeRangeIndicator=1;}
   "instant" = {timeRangeIndicator=10;}
+  "instant" = {timeRangeIndicator=0;}
   "avg"     = {timeRangeIndicator=3;}
   "accum"   = {timeRangeIndicator=4;}
   "max"     = {timeRangeIndicator=2;}
@@ -88,7 +90,8 @@ meta ls.stepRange g1step_range(P1,P2,timeRangeIndicator,indicatorOfUnitOfTimeRan
 meta startStep long_vector(stepRange,0) : dump;
 meta endStep   long_vector(stepRange,1) : dump;
 
-meta stepRangeInHours g1step_range(P1,P2,timeRangeIndicator,indicatorOfUnitOfTimeRange,stepType);
+# Set stepUnits to 1 to get step range in hours
+meta stepRangeInHours g1step_range(P1,P2,timeRangeIndicator,indicatorOfUnitOfTimeRange,one,stepType);
 meta startStepInHours long_vector(stepRangeInHours,0) : dump;
 meta endStepInHours   long_vector(stepRangeInHours,1) : dump;
 

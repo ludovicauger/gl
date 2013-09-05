@@ -1,11 +1,12 @@
-/**
-* Copyright 2005-2007 ECMWF
-*
-* Licensed under the GNU Lesser General Public License which
-* incorporates the terms and conditions of version 3 of the GNU
-* General Public License.
-* See LICENSE and gpl-3.0.txt for details.
-*/
+/*
+ * Copyright 2005-2013 ECMWF.
+ *
+ * This software is licensed under the terms of the Apache Licence Version 2.0
+ * which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
+ *
+ * In applying this licence, ECMWF does not waive the privileges and immunities granted to it by
+ * virtue of its status as an intergovernmental organisation nor does it submit to any jurisdiction.
+ */
 /**************************************
  *  Enrico Fucile
  **************************************/
@@ -139,7 +140,7 @@ static int init(grib_iterator* i,grib_handle* h,grib_arguments *args){
   if (jScansPositively) {
     for(lai=0;lai<self->nam;lai++) {
       self->las[lai] = lats[istart--];
-      if (istart<0) istart=size-1;
+      if (istart<0) istart=size-1;       /* this condition is always FALSE -- 'istart' is unsigned long */
     }
   } else {
     for(lai=0;lai<self->nam;lai++) {
