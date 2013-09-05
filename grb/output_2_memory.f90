@@ -82,13 +82,13 @@ SUBROUTINE output_2_memory(allfld,nreadkey,outgeo)
      ALLOCATE(mem%fl(mem%ml))
    ENDIF
    mem%nl = mem%nl+1 
-   ALLOCATE(mem%fl(mem%nl)%fld(mem%geo%nlat,mem%geo%nlon,nreadkey))
+   ALLOCATE(mem%fl(mem%nl)%fld(mem%geo%nlon,mem%geo%nlat,nreadkey))
    mem%fl(mem%nl)%ks = j
    mem%fl(mem%nl)%ke = k
    mem%fl(mem%nl)%fld(:,:,:) = allfld (:,:,:)
    mem%kl(j:k) = mem%nl
  ELSE
-   ALLOCATE(mem%fld(mem%geo%nlat,mem%geo%nlon,mem%nkey))
+   ALLOCATE(mem%fld(mem%geo%nlon,mem%geo%nlat,mem%nkey))
    mem%fld(:,:,j:k) = allfld (:,:,:)
  ENDIF
  
