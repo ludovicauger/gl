@@ -140,7 +140,7 @@ else
   # Faster and less memory demanding
   #
 
-  $MPPGL $BINDIR/gl -p $1 -o $2 -n namelist_makgrib${MG} || exit
+  $MPPGL $BINDIR/gl -p $1 -o $2 -n namelist_makegrib${MG} || exit
 
 fi
 
