@@ -9,10 +9,11 @@ Needs %Env_system%
 %end
 
 %include <sms.h>
-%include <config_exp.h>
 
 # make the system known to this run
 . %Env_system%
+
+%include <config_exp.h>
 
 # on HOST0 (this host): check Common mods directory
 
