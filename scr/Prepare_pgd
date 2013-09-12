@@ -46,6 +46,9 @@ then
  exit
 else
  [[ -s $CLIMDIR ]] || mkdir -p $CLIMDIR || exit
+ if [ "$TYPE" == "lfi" ]; then
+    Access_lpfs -from $CLARCH/Const.Clim.sfx $CLIMDIR/Const.Clim.sfx || echo "Const.Clim.sfx not found in archive"
+ fi
  Access_lpfs -from $CLARCH/PGD.$TYPE $CLIMDIR/PGD.$TYPE && \
  { echo "Surfex climate file found... exit Prepare_pgd" ; trap - 0 ; exit ; }
 
