@@ -14,10 +14,11 @@ PUBLIC :: NULERR, NULSTAT, NULNAM, NSCRTCH, NULFP10, NULCL1, NULFP11, &
         & NULFP12, NULFP13, NULFP14, NULFP15, NSCATAB, NSCASIG, &
         & NSCASPE, NEGASH, NULFP03, NULDILA, NULCONT, NULFP02, NPOSSH, &
         & NPODDH, NULFP01, NULCO, NTIDE, NTRJSH, NULTRAJHR, &
-        & NEFLSS, NULFPOS, NEFLS, NINMSH, NINISH, &
+        & NEFLSS, NULFPOS, NEFLS, NINMSH, NINISH, NULSST, &
         & NINIGG, NFGISH, NULTRAJBG, NBIAS, NPPPSH, NPDIRL, NULHWF, &
         & NULRCF, NULUSR1, NULUSR2, NULUSR3, NULUSR4, NULUSR5, &
         & NUIO_SERV_LOG, NUIO_SERV_WRT, &
+        & NPRT0,  NPRT1,  NPRT2,  NPRT3,  NPRT4,&
         & RESERVE_LUN, FREE_LUN, FOPEN
 
 !     ------------------------------------------------------------------
@@ -172,12 +173,12 @@ INTEGER(KIND=JPIM), PARAMETER :: NINISH  = 81
 INTEGER(KIND=JPIM), PARAMETER :: NINIGG  = 82
 INTEGER(KIND=JPIM), PARAMETER :: NFGISH  = 83
 INTEGER(KIND=JPIM), PARAMETER :: NULTRAJBG = NFGISH ! -- Dangerous!!
-!                                          84
-!                                          85
-!                                          86
-!                                          87
-!                                          88
-!                                          89
+INTEGER(KIND=JPIM), PARAMETER :: NULSST  = 84
+INTEGER(KIND=JPIM), PARAMETER :: NPRT0   = 85
+INTEGER(KIND=JPIM), PARAMETER :: NPRT1   = 86
+INTEGER(KIND=JPIM), PARAMETER :: NPRT2   = 87
+INTEGER(KIND=JPIM), PARAMETER :: NPRT3   = 88
+INTEGER(KIND=JPIM), PARAMETER :: NPRT4   = 89
 INTEGER(KIND=JPIM), PARAMETER :: NBIAS   = 90
 INTEGER(KIND=JPIM), PARAMETER :: NPPPSH  = 91
 INTEGER(KIND=JPIM), PARAMETER :: NPDIRL  = 92

@@ -8,7 +8,7 @@
                           KPRCIDS ,KGPSET2PE,KLOENG,KGPTOTL,&
                           KDGLG,KDGUXG,KDLON,PDISTR_E,LD_GATHERV_WRGP, LDFMWRIT,LDFMREAD, &
                           KEXTI,KEXTJ,KYPROC,&
-                          KGPGLO )
+                          KGPGLO,KNVAR)
       USE PARKIND1, ONLY : JPRB, JPIM
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
@@ -81,6 +81,9 @@ USE MODD_IO_SURF_ARO, ONLY : COUT, NLUOUT,                        &
                            & NPROC,NDGLG,NDGUXG,NDLON,RDISTR_E,   & 
                            & L_GATHERV_WRGP,M_BARRINC_DIWRGRID,   &
                            & LFMWRIT, LFMREAD
+USE MODD_ASSIM,       ONLY : LASSIM,CASSIM_ISBA,NVAR
+USE MODD_ISBA_n,      ONLY : NPATCH
+
 USE MODI_GET_FRAC_n
 USE MODI_READ_ALL_NAMELISTS
 USE MODI_INI_CSTS
@@ -98,8 +101,8 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
-CHARACTER(LEN=*), INTENT(IN) :: CDSURFEX_FNAME ! Surfex file name (radical)
-CHARACTER(LEN=*), INTENT(IN) :: CDPGD_FNAME ! PGD file name (radical)
+CHARACTER(LEN=28),   INTENT(IN)    :: CDSURFEX_FNAME ! Surfex file name (radical)
+CHARACTER(LEN=28),   INTENT(IN)    :: CDPGD_FNAME ! PGD file name (radical)
 LOGICAL,             INTENT(IN)    :: LDELAM   ! T for LAMs, F for global models
 INTEGER(KIND=JPIM),  INTENT(IN)    :: KULOUT     ! Logical unit for the output
 INTEGER(KIND=JPIM),  INTENT(IN)    :: KPRINTLEV  ! Verbosity level
@@ -144,7 +147,7 @@ INTEGER(KIND=JPIM),  INTENT(IN)    :: KYPROC     ! Proc number
 LOGICAL, INTENT(IN)                :: LDFMWRIT
 LOGICAL, INTENT(IN)                :: LDFMREAD
 INTEGER(KIND=JPIM), INTENT(IN)     :: KGPGLO    ! DIM of array excepted for Gaussian grid
-
+INTEGER(KIND=JPIM), INTENT(OUT)    :: KNVAR  
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
@@ -153,6 +156,7 @@ CHARACTER(LEN=32)  :: YDESFM         ! .des file name
 LOGICAL :: LLFA
 INTEGER :: IGPCOMP
 INTEGER :: IRESP
+LOGICAL, SAVE :: LALREADYREAD=.FALSE.
 !
 !-------------------------------------------------------------------------------
 
@@ -240,8 +244,15 @@ IF(.NOT.LLFA) THEN
   CALL FMLOOK(YDESFM, COUT,NDESINFM, IRESP)
 ENDIF
 
-CALL READ_ALL_NAMELISTS('AROME ','ALL',.FALSE.)
+CALL READ_ALL_NAMELISTS('AROME ','ALL',LALREADYREAD)
 
+IF ( LASSIM .AND. CASSIM_ISBA == "EKF" ) THEN
+  KNVAR=NVAR+3
+ELSE
+  KNVAR=1
+ENDIF
+
+LALREADYREAD=.TRUE.
 IF (LHOOK) CALL DR_HOOK('AROINI_SURFA',1,ZHOOK_HANDLE)
 
 END SUBROUTINE AROINI_SURFA

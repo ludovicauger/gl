@@ -363,7 +363,7 @@ CALL READ_SURF(YPROGRAM,'DG2',       PD2,   IRESP)
 CALL READ_SURF(YPROGRAM,'LAI',       PLAI,  IRESP)
 CALL READ_SURF(YPROGRAM,'VEG',       PVEG,  IRESP)
 
-IF (LPRINT) THEN
+IF (NPRINTLEV>0) THEN
   J = NR_NATURE(1)
   PRINT *,'value in PREP file => WG1       ',PWS(J,1)
   PRINT *,'value in PREP file => WG2       ',PWP(J,1)
@@ -865,7 +865,18 @@ IF (LDINLINE) THEN
      
     ZSST1(:) = PSST1(:)
     CALL OI_HOR_EXTRAPOL_SURF(ISIZE1,PLAT1,PLON1,ZSST1,PLAT1,PLON1,PSST1,OINTERP_SST1,ZALT1)
-   
+  
+    IF (NPRINTLEV > 1) THEN
+      DO J = 1, ISIZE1
+        IF (OINTERP_LST1(J)) THEN
+          PRINT *,'Lake surface temperature set to ',PLST1(J),'from nearest neighbour at J=',J
+        ENDIF
+        IF (OINTERP_SST1(J)) THEN
+          PRINT *,'Sea surface temperature set to ',PSST1(J),'from nearest neighbour at J=',J
+        ENDIF
+      ENDDO
+    ENDIF
+ 
     ! copy back
     J = 1
     DO J1 = 1, ISIZE
@@ -889,20 +900,20 @@ ELSE
   ZSST(:) = PSST(:)
   CALL OI_HOR_EXTRAPOL_SURF(ISIZE,PLAT,PLON,ZSST,PLAT,PLON,PSST,OINTERP_SST,ZALT)
 
-ENDIF
+  ! PRINT values produced by OI_HO_EXTRAPOL_SURF
 
-! PRINT values produced by OI_HO_EXTRAPOL_SURF
+  IF (NPRINTLEV >1) THEN
+    DO J = 1, ISIZE
+      IF (OINTERP_LST(J)) THEN
+        PRINT *,'Lake surface temperature set to ',PLST(J),'from nearest neighbour at J=',J
+      ENDIF
+      IF (OINTERP_SST(J)) THEN
+        PRINT *,'Sea surface temperature set to ',PSST(J),'from nearest neighbour at J=',J
+      ENDIF
+    ENDDO
+  ENDIF
 
-IF (LPRINT) THEN
-  DO J = 1, ISIZE
-    IF (OINTERP_LST(J)) THEN
-      PRINT *,'Lake surface temperature set to ',PLST(J),'from nearest neighbour at J=',J
-    ENDIF
-    IF (OINTERP_SST(J)) THEN
-      PRINT *,'Sea surface temperature set to ',PSST(J),'from nearest neighbour at J=',J
-    ENDIF
-  ENDDO
-ENDIF
+ENDIF 
 
 ! PRINT statistics of the soil analysis
 

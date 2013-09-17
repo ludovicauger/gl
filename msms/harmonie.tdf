@@ -247,45 +247,53 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
             family AnSFC
                trigger ( Addsurf == complete )
                complete [ &Env('ANASURF','@EEE@') eq 'none' or $ENV{ANASURF_MODE} eq 'after' ]
-    if( $ENV{HOST_MODEL} eq "ifs" and $ENV{SST} eq 'BOUNDARY' )
-               task Interpol_ec_sst
-    endif
-               task Canari
-    if( $ENV{HOST_MODEL} eq "ifs" and $ENV{SST} eq 'BOUNDARY' )
-                  trigger ( Interpol_ec_sst == complete )
-    endif
-                            
-    if( $ENV{SURFACE} eq "surfex" and $ENV{ANASURF_INLINE} ne "yes"  )
-               family Assim_SURFEX
+
+               family AnSFC_prep
                   complete [ &Env('ANASURF','@EEE@') ne 'CANARI_OI_MAIN' and &Env('ANASURF','@EEE@') ne 'CANARI_EKF_SURFEX' ]
-      if( &Env('ANASURF','@EEE@') eq 'CANARI_EKF_SURFEX' )
-                  trigger ( ../Addsurf == complete )
+    if( &Env('ANASURF','@EEE@') eq 'CANARI_EKF_SURFEX' )
                   task OFFLINE_SURFEX_forcing
                     edit ARGS $ENV{FCINT} $ENV{FCINT}
                   task EKF_SURFEX_ref
                      trigger ( OFFLINE_SURFEX_forcing == complete )
                   family EKF_SURFEX_perturbations
-        loop(PERT,1,4)
+      loop(PERT,1,4)
                      family EKF_SURFEX_pert@PERT@
                         task EKF_SURFEX_perturbed
-          if ( @PERT@ > 1 )
+        if ( @PERT@ > 1 )
                            trigger ( ../EKF_SURFEX_pert@PERT-1@ == complete )
-          else
+        else
                            trigger ( ../../EKF_SURFEX_ref == complete )
-          endif
+        endif
                      endfamily # EKF_SURFEX_pert@PERT@
-        endloop
+      endloop
                   endfamily # EKF_SURFEX_perturbations
-                  task EKF_SURFEX
-                     trigger ( OFFLINE_SURFEX_forcing == complete and \
-                                       EKF_SURFEX_ref == complete and \
-                             EKF_SURFEX_perturbations == complete ) 
-      endif
+    endif
+               endfamily # AnSFC_prep
+
+    if( $ENV{HOST_MODEL} eq "ifs" and $ENV{SST} eq 'BOUNDARY' )
+               task Interpol_ec_sst
+    endif
+               task Canari
+    if( $ENV{HOST_MODEL} eq "ifs" and $ENV{SST} eq 'BOUNDARY' )
+                 trigger ( Interpol_ec_sst == complete and \
+                                AnSFC_prep == complete )
+    else
+                 trigger ( AnSFC_prep == complete )
+    endif
+    
+    # Offline assimilation
+    if( &Env('ANASURF_INLINE','@EEE@') eq 'no'  )
       if( &Env('ANASURF','@EEE@') eq 'CANARI_OI_MAIN' )
-                  trigger ( Canari == complete )
-                  task OI_main
+                  task Soda_oi_main
+                    trigger ( Canari == complete )
       endif
-               endfamily # Assim_SURFEX
+      if( &Env('ANASURF','@EEE@') eq 'CANARI_EKF_SURFEX' )
+                  task EKF_SURFEX
+                    trigger ( ./AnSFC_prep/OFFLINE_SURFEX_forcing == complete and \
+                                      ./AnSFC_prep/EKF_SURFEX_ref == complete and \
+                            ./AnSFC_prep/EKF_SURFEX_perturbations == complete and \
+                                                           Canari == complete )
+      endif
     endif
             endfamily # AnSFC
 
@@ -339,26 +347,54 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
     if( $ENV{ANASURF_MODE} eq "after" or $ENV{ANASURF_MODE} eq "both" )
             family AnSFC2
                trigger ( AnUA == complete )
-               complete [ &Env('ANASURF','@EEE@') eq 'none' ]
-      if ( $ENV{HOST_MODEL} eq "ifs" and $ENV{SST} eq "BOUNDARY" )
-               task Interpol_ec_sst
-      endif
-               task Canari
-      if ( $ENV{HOST_MODEL} eq "ifs" and $ENV{SST} eq "BOUNDARY" )
-                  trigger ( Interpol_ec_sst == complete )
-      endif
-      if( $ENV{SURFACE} eq "surfex" and $ENV{ANASURF_INLINE} ne "yes" )
-               family Assim_SURFEX
+              family AnSFC_prep
                   complete [ &Env('ANASURF','@EEE@') ne 'CANARI_OI_MAIN' and &Env('ANASURF','@EEE@') ne 'CANARI_EKF_SURFEX' ]
-                  trigger ( Canari == complete )
-        if( &Env('ANASURF','@EEE@') eq 'CANARI_EKF_SURFEX' )
-                  task EKF_SURFEX
+    if( &Env('ANASURF','@EEE@') eq 'CANARI_EKF_SURFEX' )
+                  task OFFLINE_SURFEX_forcing
+                    edit ARGS $ENV{FCINT} $ENV{FCINT}
+                  task EKF_SURFEX_ref
+                     trigger ( OFFLINE_SURFEX_forcing == complete )
+                  family EKF_SURFEX_perturbations
+      loop(PERT,1,4)
+                     family EKF_SURFEX_pert@PERT@
+                        task EKF_SURFEX_perturbed
+        if ( @PERT@ > 1 )
+                           trigger ( ../EKF_SURFEX_pert@PERT-1@ == complete )
+        else
+                           trigger ( ../../EKF_SURFEX_ref == complete )
         endif
-        if( &Env('ANASURF','@EEE@') eq 'CANARI_OI_MAIN' )
-                  task OI_main
-        endif
-               endfamily # Assim_SURFEX
+                     endfamily # EKF_SURFEX_pert@PERT@
+      endloop
+                  endfamily # EKF_SURFEX_perturbations
+    endif
+               endfamily # AnSFC_prep
+
+    if( $ENV{HOST_MODEL} eq "ifs" and $ENV{SST} eq 'BOUNDARY' )
+               task Interpol_ec_sst
+    endif
+               task Canari
+    if( $ENV{HOST_MODEL} eq "ifs" and $ENV{SST} eq 'BOUNDARY' )
+                 trigger ( Interpol_ec_sst == complete and \
+                                AnSFC_prep == complete )
+    else
+                 trigger ( AnSFC_prep == complete )
+    endif
+    
+    # Offline assimilation
+    if( &Env('ANASURF_INLINE','@EEE@') eq 'no'  )
+      if( &Env('ANASURF','@EEE@') eq 'CANARI_OI_MAIN' )
+                  task Soda_oi_main
+                    trigger ( Canari == complete )
       endif
+      if( &Env('ANASURF','@EEE@') eq 'CANARI_EKF_SURFEX' )
+                  task EKF_SURFEX
+                    trigger ( ./AnSFC_prep/OFFLINE_SURFEX_forcing == complete and \
+                                      ./AnSFC_prep/EKF_SURFEX_ref == complete and \
+                            ./AnSFC_prep/EKF_SURFEX_perturbations == complete and \
+                                                           Canari == complete )
+      endif
+    endif
+
             endfamily # AnSFC2
     endif
          endfamily # Analysis

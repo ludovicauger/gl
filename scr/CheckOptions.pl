@@ -22,7 +22,7 @@ for my $var ( sort keys %domain_props ) {
 foreach $var ( qw/ HM_LIB 
                    DOMAIN ARCHIVE_ROOT
                    PHYSICS DYNAMICS SURFACE DFI
-                   ANAATMO ANASURF ANASURF_INLINE 
+                   ANAATMO ANASURF
                    FCINT BDINT 
                    HOST_MODEL HOST_SURFEX
                    NOUTERLOOP ILRES DOMAIN
@@ -198,10 +198,6 @@ if ( $ANAATMO eq '4DVAR' ) {
 #
 
 if ( $ANASURF =~ /CANARI/ ) {
-
-   if ( $ANASURF_INLINE eq 'yes' ){
-     $error .= " ANASURF_INLINE=yes is not working at the moment! \n";
-   } ;
 
    if ( ( $ANASURF eq 'CANARI_OI_MAIN' || $ANASURF eq 'CANARI_EKF_SURFEX' ) && $SURFACE eq 'old_surface' ) {
       $error .= " ANASURF=CANARI_OI_MAIN has do be run together with SURFACE=surfex \n";

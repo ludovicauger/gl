@@ -1,5 +1,5 @@
 !     ###############################################################################
-SUBROUTINE ASSIM_READ_SST_FROM_FILE(YPROGRAM,KI,PSST,PITM,HTEST)
+SUBROUTINE ASSIM_READ_SST_FROM_FILE(YPROGRAM,KI,PITM,PSST,PSIC,HTEST)
 
 !     ###############################################################################
 !
@@ -46,8 +46,9 @@ IMPLICIT NONE
 !
 CHARACTER(LEN=6),   INTENT(IN)  :: YPROGRAM  ! program calling surf. schemes
 INTEGER,            INTENT(IN)  :: KI
-REAL,DIMENSION(KI), INTENT(OUT)   :: PSST
 REAL,DIMENSION(KI), INTENT(IN)  :: PITM
+REAL,DIMENSION(KI), INTENT(OUT) :: PSST
+REAL,DIMENSION(KI), INTENT(OUT) :: PSIC  ! Not used at the moment
 CHARACTER(LEN=2),   INTENT(IN)  :: HTEST ! must be equal to 'OK'
 !
 !*      0.2    declarations of local variables
@@ -75,6 +76,9 @@ CFILEIN_FA = 'SST_SIC'        ! input SST and SIC analysis
 CDNOMC     = 'CADRE SST'      ! new frame name 
 WRITE(*,*) 'READING SST FROM ',TRIM(CFILEIN_FA)
 #endif
+
+PSIC=0.
+
 !
 !
 !  Open FA file

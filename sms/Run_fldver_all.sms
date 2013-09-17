@@ -11,7 +11,7 @@ while [ $N -le $LL ]; do
 
   if [ -s $WRK/var_oper.dat -a $RUNNING_MODE == "operational" ] ; then
     date +"%%Y-%%m-%%d %%T" >> $HM_DATA/severe_warnings.txt
-    echo "Not enough observations for assimilation. No files produced for OI_main!" >>  $HM_DATA/severe_warnings.txt
+    echo "Not enough observations for assimilation. No files produced for Run_fldver!" >>  $HM_DATA/severe_warnings.txt
   else
     Run_fldver $N
   fi

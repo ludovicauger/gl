@@ -31,12 +31,15 @@ SUBROUTINE OPENFA(KFILE,KUNTIN,KDEB2,KFIN,KINDEX,KDATE)
 !                17 = source climatology file #1
 !                18 = source climatology file #2
 !                19 = climatology file
+!                20 = SST/SIC for assimilation
 !                11 = avarc reference file 
 
 !                30 = cumulated fluxes file
 
 !                40 = instantaneous fluxes file
 !               -11 = Jk global analysis in lam geom. file
+
+!           90+pert = Surfex historical data for EKF pertubations
 
 !        OUTPUT:
 !         KUNTIN  - file unit number
@@ -84,9 +87,10 @@ SUBROUTINE OPENFA(KFILE,KUNTIN,KDEB2,KFIN,KINDEX,KDATE)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLUN   , ONLY : NULOUT   ,NULCL1   ,NULCL2   ,NULUSR1  ,&
+USE YOMLUN   , ONLY : NULOUT   ,NULCL1   ,NULCL2   ,NULUSR1  , NULSST,&
  & NPPPSH   ,NULUSR2  ,NINISH   ,NINMSH   ,NFGISH   ,&
- & NBIAS    ,NULASE   ,NULASS   ,NTIDE    ,NEGASH   ,NULTRAJHR,NULTRAJBG
+ & NBIAS    ,NULASE   ,NULASS   ,NTIDE    ,NEGASH   ,NULTRAJHR,NULTRAJBG,&
+ NPRT0      ,NPRT1    ,NPRT2    ,NPRT3    ,NPRT4
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,NIOLEVG   ,NSMAX
 USE YOMCST   , ONLY : RDAY
 USE YOMGEM   , ONLY : YRVAB    ,NLOENG   ,NMENG    ,&
@@ -248,6 +252,41 @@ ELSEIF(KFILE == 13) THEN
   ITEST=-1
   WRITE(UNIT=NULOUT,FMT='(A)') &
    & ' SURFEX INIT DATA WILL BE READ FROM '//TRIM(CLFN)
+ELSEIF(KFILE == 90) THEN
+  CLFN='ICMSH'//CNMEXP(1:4)//'PRT0.sfx'
+  CLLEC='SURFEX-INIT'
+  KUNTIN=NPRT0
+  ITEST=-1
+  WRITE(UNIT=NULOUT,FMT='(A)') &
+   & ' SURFEX INIT DATA WILL BE READ FROM '//TRIM(CLFN)
+ELSEIF(KFILE == 91) THEN
+  CLFN='ICMSH'//CNMEXP(1:4)//'PRT1.sfx'
+  CLLEC='SURFEX-INIT'
+  KUNTIN=NPRT1
+  ITEST=-1
+  WRITE(UNIT=NULOUT,FMT='(A)') &
+   & ' SURFEX INIT DATA WILL BE READ FROM '//TRIM(CLFN)
+ELSEIF(KFILE == 92) THEN
+  CLFN='ICMSH'//CNMEXP(1:4)//'PRT2.sfx'
+  CLLEC='SURFEX-INIT'
+  KUNTIN=NPRT2
+  ITEST=-1
+  WRITE(UNIT=NULOUT,FMT='(A)') &
+   & ' SURFEX INIT DATA WILL BE READ FROM '//TRIM(CLFN)
+ELSEIF(KFILE == 93) THEN
+  CLFN='ICMSH'//CNMEXP(1:4)//'PRT3.sfx'
+  CLLEC='SURFEX-INIT'
+  KUNTIN=NPRT3
+  ITEST=-1
+  WRITE(UNIT=NULOUT,FMT='(A)') &
+   & ' SURFEX INIT DATA WILL BE READ FROM '//TRIM(CLFN)
+ELSEIF(KFILE == 94) THEN
+  CLFN='ICMSH'//CNMEXP(1:4)//'PRT4.sfx'
+  CLLEC='SURFEX-INIT'
+  KUNTIN=NPRT4
+  ITEST=-1
+  WRITE(UNIT=NULOUT,FMT='(A)') &
+   & ' SURFEX INIT DATA WILL BE READ FROM '//TRIM(CLFN)
 ELSEIF(KFILE == 14) THEN
   CLFN='Const.Clim.sfx'
   CLLEC='SURFEX-CLIM'
@@ -276,6 +315,13 @@ ELSEIF(KFILE == 19) THEN
   KUNTIN = NULCL1
   WRITE(UNIT=NULOUT,FMT='(A)')&
    & ' GRIDPOINT CLIMATOLOGIC INPUT DATA TO BE READ FROM FILE  '  
+ELSEIF(KFILE == 20) THEN
+  CLFN='SST_SIC'
+  CLLEC='CADRE SST       '
+  ITEST=-1
+  KUNTIN = NULSST
+  WRITE(UNIT=NULOUT,FMT='(A)')&
+   & ' SST AND SIC TO BE READ FROM FILE  '
 ELSEIF(KFILE == 30) THEN
   CLFN='ICMFL'//CNMEXP(1:4)//'INIT'
   CLLEC='CADRE LECTURE   '
@@ -476,6 +522,10 @@ ELSE
           ! ky: no ABOR1 for the time being but some more severe ABOR1
           !     can be coded in the future when optimising this case.
           WRITE(NULOUT,*)'OPENFA : BACKGROUND FILES'
+          WRITE(NULOUT,*)'         NO ABORT FOR THE TIME BEING'
+          WRITE(NULOUT,*)'         EXECUTION CONTINUING'
+        ELSEIF (KFILE == 20) THEN
+          WRITE(NULOUT,*)'OPENFA : SST_SIC'
           WRITE(NULOUT,*)'         NO ABORT FOR THE TIME BEING'
           WRITE(NULOUT,*)'         EXECUTION CONTINUING'
         ELSE

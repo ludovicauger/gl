@@ -110,9 +110,16 @@
 %isba_prep=(
  NAM_PREP_ISBA=>{
    LISBA_CANOPY  => '.TRUE.,',
+   LEXTRAP_TG    => '.FALSE.,',
+   LEXTRAP_WG    => '.FALSE.,',
+   LEXTRAP_WGI   => '.FALSE.,',
+   LEXTRAP_SN    => '.FALSE.,',
  },
  NAM_PREP_ISBA_SNOW=>{
    LSWEMAX       => '.TRUE.,',
+ },
+ NAM_DIAG_ISBAn=>{
+   LPATCH_BUDGET=>'.TRUE.,',
  },
 );
 
@@ -181,6 +188,9 @@
  NAM_DIAG_SURF_ATMn=>{
    LT2MMW            => '.FALSE.,',
  },
+ NAM_DIAG_ISBAn=>{
+   LPATCH_BUDGET  => '.TRUE.,',
+ },
  NAM_SSOn=>{
    CROUGH   => "'".$ENV{CROUGH}."'",
    XFRACZ0  => '15.,',
@@ -238,12 +248,9 @@
 #     ASSIMILATION SETTINGS                                                          #
 ######################################################################################
 
-%oi_main=(
- NAM_IO_OFFLINE=>{
-   CSURF_FILETYPE       => 'CSURF_FILETYPE,',
- },
- NAM_NACVEG=>{
-   NECHGU       => $ENV{FCINT},
+%assim_surfex=(
+  NAM_NACVEG=>{
+   NECHGU      => ''.$ENV{FCINT}.',',
    RCLIMCA     => '0.,',
    RCLISST     => '0.05,',
    SIGH2MO     => '0.10,',
@@ -251,8 +258,16 @@
    LOBS2M      => '.TRUE.,',
    LOBSWG      => '.FALSE.,',
  },
+ NAM_IO_OFFLINE=>{
+   CSURF_FILETYPE       => 'CSURF_FILETYPE,',
+   CTIMESERIES_FILETYPE => '"LFI ",',
+   CFORCING_FILETYPE    => '"ASCII",',
+   LRESTART             => '.TRUE.,',
+   XTSTEP_SURF          => '3600.,',
+   XTSTEP_OUTPUT        => '3600.,',
+ },
  NAM_ASSIM=>{
-   CASSIM_ISBA         => '"OI",',
+   LASSIM              => '.TRUE.,',
    LEXTRAP_WATER       => '.TRUE.,',
    LEXTRAP_SEA         => '.TRUE.,',
    LEXTRAP_NATURE      => 'LEXTRAP_NATURE,',
@@ -261,30 +276,19 @@
    LAESNM              => 'LAESNM,',
    LECSST              => 'LECSST,',
    LAROME              => 'LAROME,',
-   LPRINT              => '.FALSE.,',
+   NPRINTLEV           => '3,',
+ },
+);
+
+%oi_main=(
+ NAM_ASSIM=>{
+   CASSIM_ISBA         => '"OI",',
  },
 );
 
 %ekf_main=(
- NAM_ASSIM=>{
-   CASSIM_ISBA         => '"EKF",',
-   LEXTRAP_WATER       => '.TRUE.,',
-   LEXTRAP_SEA         => '.TRUE.,',
-   LEXTRAP_NATURE      => '.TRUE.,',
-   LREAD_SST_FROM_FILE => '.TRUE.,',
-   LWATERTG2           => '.TRUE.,',
-   LAESNM              => 'LAESNM,',
-   LECSST              => 'LECSST,',
-   LAROME              => 'LAROME,',
-   LPRINT              => '.TRUE.,',
- },
- NAM_IO_OFFLINE=>{
-   CSURF_FILETYPE       => '"LFI   ",',
-   CTIMESERIES_FILETYPE => '"LFI ",',
-   CFORCING_FILETYPE    => '"ASCII",',
-   LRESTART             => '.TRUE.,',
-   XTSTEP_SURF          => '3600.,',
-   XTSTEP_OUTPUT        => '3600.,',
+ NAM_DIAG_ISBAn=>{
+   LSURF_MISC_BUDGET => '.TRUE.,',
  },
  NAM_IO_VARASSIM=>{
    LPRT         =>  'LPRT',
@@ -293,7 +297,7 @@
    LBFIXED      =>  'LBFIXED',
  },
  NAM_OBS=>{
-   NOBSTYPE     => '3,', 
+   NOBSTYPE     => '2,', 
    YERROBS      => '1.0,0.1,0.4,',
    INCO         => 'INCO',
  },
@@ -301,14 +305,9 @@
    IVAR         => 'VV,',
    NVAR         => 'NV,',
    XVAR_M       => '"WG2","WG1","TG2","TG1",',
-   PREFIX_M     => '"X_Y_WG2 (m3/m3)","X_Y_WG1 (m3/m3)","X_Y_TG2 (m3/m3)","X_Y_TG1 (m3/m3)",', 
    XSIGMA_M     => '0.15,0.1,2.0,2.0,',
    TPRT_M       => '0.0001,0.0001,0.00001,0.00001,',
    INCV         => 'INCV',
    SCALE_Q      => '0.125,',
- },
- NAM_NACVEG=>{
-   LOBSWG       => '.FALSE.,',
-   NECHGU       => $ENV{FCINT},
  },
 );

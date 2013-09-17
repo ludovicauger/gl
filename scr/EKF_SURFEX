@@ -66,38 +66,13 @@ else
   ln -sf $WRK/ELSCFHARMALBC000 SST_SIC
 fi
 
-#
-# Get BGROUND from the previous cycle
-#
-
-adir=$( ArchDir $ARCHIVE_ROOT $FGYY $FGMM $FGDD $FGHH )
-bground="$adir/BGROUND_$FGYY$FGMM$FGDD$FGHH.DAT"
-if [ -s $bground ] ; then
-   cp $bground BGROUNDin
-elif [ $( mandtg $DTG - $DTGBEG ) -eq $FCINT ] ; then
-   echo "Evolving B matrix from initial state for first cycle with assimilation"
-   cp $WRK/BGROUNDin0 BGROUNDin
-else
-   echo "Could not find $bground"
-   exit 1
-fi
-
-# Copy the first guess for analysis to working directory
 # Copy the first guess for analysis to working directory
 if [ "$SURFEX_OUTPUT_FORMAT" == "fa" ]; then
   conv sfxfa2lfi $WRK/very_first_guess_sfx PREP.lfi
 else
   cp -f $WRK/very_first_guess_sfx PREP.lfi
 fi
-
-YY2D=`echo $FGYY | cut -c3-4`
-# Copy the perturbed and reference runs to working directory for B Evolution.
-pert=1
-while [ "$pert" -le "$EKF_NPERT" ]; do
-  cp -f $WRK/MDSIMU_PERT_${pert}_$YY2D$MM${DD}H${FCINT}.DAT MDSIMU_PERT_${pert}_$YY2D$MM${DD}H${FCINT}.DAT
-  pert=$(( $pert + 1 ))
-done
-cp -f $WRK/MDSIMU_REFR_$YY2D$MM${DD}H${FCINT}.DAT MDSIMU_REFR_$YY2D$MM${DD}H${FCINT}.DAT 
+cp $ARCHIVE/PREP_EKF_PERT?.lfi .
 
 # Get namelist
 if [ $PHYSICS = "arome" ] ; then
@@ -109,12 +84,18 @@ fi
 # Snow analysis from CANARI updated in OI_MAIN 
 LAESNM=.TRUE.
 
+# Link in background
+for f in `ls -1 $ARCHIVE/BGROUNDout_ASSIM.*`; do
+  cpu=`echo $f | awk -F. '{ print $NF }'`
+  ln -sf $f BGROUNDin.${cpu}
+done
+
 #
-# VARASSIM - evolve B - could be reset to BO periodically (test to be defined)
+# VARASSIM - soil analysis
 #
 
 # Get and modify the namelist
-NAMELIST=$WRK/$WDIR/namelist_sfx_ekf_main
+NAMELIST=$WRK/namelist_sfx_ekf_main
 Get_namelist sfx_ekf_main $NAMELIST
 sed -e "s/IVAR=VV/IVAR=1/" \
     -e "s/NVAR=NV/NVAR=$EKF_NPERT/" \
@@ -131,44 +112,6 @@ $NAMELIST > OPTIONS.nam
 
 Cat_logs OPTIONS.nam
 
-$MPPEXEC $BINDIR/SODA || exit
-
-Cat_logs $log
-
-cp -f BGROUNDout $WRK/BGROUND_$YY$MM$DD$HH.DAT
-mv -f BGROUNDout BGROUNDin
-for f in `ls -1 LTM_del*_del*`; do 
-  [ -f $f ] && mv $f $WRK/${f}_$YY$MM$DD$HH.DAT
-done
-
-#
-# VARASSIM - soil analysis
-#
-
-# Get and modify the namelist
-Get_namelist sfx_ekf_main $NAMELIST
-sed -e "s/IVAR=VV/IVAR=1/" \
-    -e "s/NVAR=NV/NVAR=$EKF_NPERT/" \
-    -e "s/LSIM=LSIM/LSIM=.FALSE./" \
-    -e "s/LPRT=LPRT/LPRT=.FALSE./" \
-    -e "s/LBFIXED=LBFIXED/LBFIXED=.FALSE./" \
-    -e "s/LBEV=LBEV/LBEV=.FALSE./" \
-    -e "s/INCV=INCV/INCV=$INCV/" \
-    -e "s/INCO=INCO/INCO=$INCO/" \
-    -e "s/=LAROME/=$LAROME/" \
-    -e "s/=LECSST/=$LECSST/" \
-    -e "s/=LAESNM/=$LAESNM/" \
-$NAMELIST > OPTIONS.nam
-
-Cat_logs OPTIONS.nam
-
-# Copy the perturbed and reference observations needed for H 
-pert=1
-while [ "$pert" -le "$EKF_NPERT" ]; do
-  cp -f $WRK/OBSIMU_PERT_${pert}_$YY2D$MM${DD}H${FCINT}.DAT OBSIMU_PERT_${pert}_$YY2D$MM${DD}H${FCINT}.DAT
-  pert=$(( $pert + 1 ))
-done
-cp -f $WRK/OBSIMU_REFR_$YY2D$MM${DD}H${FCINT}.DAT OBSIMU_REFR_$YY2D$MM${DD}H${FCINT}.DAT 
 ln -sf $ARCHIVE/ICMSHANAL+0000 CANARI  
 
 echo 'Soil analysis ...'
@@ -177,7 +120,7 @@ $MPPEXEC $BINDIR/SODA || exit
 Cat_logs $log
 
 # Store data in $WRK directory 
-mv ANAL_INCR  $WRK/ANAL_INCR_$FGYY$FGMM${FGDD}_r$NT.dat
+mv ANAL_INCR*  $WRK/.
 [ -f HO_WG2_v1 ] && mv HO_WG2_v1  $WRK/HO_WG2_T2M_$FGYY$FGMM${FGDD}_r$NT.dat
 [ -f HO_WG2_v2 ] && mv HO_WG2_v2  $WRK/HO_WG2_HU2M_$FGYY$FGMM${FGDD}_r$NT.dat
 [ -f HO_WG2_v3 ] && mv HO_WG2_v3  $WRK/HO_WG2_WG1_$FGYY$FGMM${FGDD}_r$NT.dat
@@ -191,7 +134,8 @@ mv ANAL_INCR  $WRK/ANAL_INCR_$FGYY$FGMM${FGDD}_r$NT.dat
 [ -f HO_TG1_v2 ] && mv HO_TG1_v2  $WRK/HO_TG1_HU2M_$FGYY$FGMM${FGDD}_r$NT.dat
 [ -f HO_TG1_v3 ] && mv HO_TG1_v3  $WRK/HO_TG1_WG1_$FGYY$FGMM${FGDD}_r$NT.dat
 
-mv BGROUNDout $ARCHIVE/BGROUND_$YY$MM$DD$HH.DAT
+mv BGROUNDout_LBEV.* $ARCHIVE/.
+mv BGROUNDout_ASSIM.* $ARCHIVE
 
 # Store/update the pointer to the first guess / fc start
 mv PREP.lfi $ARCHIVE/PREP.lfi

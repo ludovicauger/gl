@@ -320,19 +320,60 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_BD_ALA_ARO'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_AROME_BD_ALA/@YYYY@/@MM@/@DD@/@HH@/';
 
  # AROME_3DVAR_FA (AROME_3DVAR + SURFEX FA-FORMAT)
- $test_defs{'AROME_3DVAR_FA'}{'config'}                   = 'AROME_3DVAR' ;
- $test_defs{'AROME_3DVAR_FA'}{'SURFEX_OUTPUT_FORMAT'}     = 'fa' ;
+ $test_defs{'AROME_3DVAR_FA'}{'config'}                           = 'AROME_3DVAR' ;
+ $test_defs{'AROME_3DVAR_FA'}{'SURFEX_OUTPUT_FORMAT'}             = 'fa' ;
 
  # AROME_3DVAR_FA (AROME_3DVAR + SURFEX FA-FORMAT + IO SERVER)
- $test_defs{'AROME_3DVAR_FA_IO_SERVER'}{'config'}                   = 'AROME_3DVAR' ;
- $test_defs{'AROME_3DVAR_FA_IO_SERVER'}{'SURFEX_OUTPUT_FORMAT'}     = 'fa' ;
- $test_defs{'AROME_3DVAR_FA_IO_SERVER'}{'IO_SERVER'}                = 'yes' ;
+ $test_defs{'AROME_3DVAR_FA_IO_SERVER'}{'config'}                 = 'AROME_3DVAR' ;
+ $test_defs{'AROME_3DVAR_FA_IO_SERVER'}{'SURFEX_OUTPUT_FORMAT'}   = 'fa' ;
+ $test_defs{'AROME_3DVAR_FA_IO_SERVER'}{'IO_SERVER'}              = 'yes' ;
+
+ # AROME_OI_MAIN_FA_INLINE
+ $test_defs{'AROME_OI_MAIN_FA_INLINE'}{'config'}                  = 'AROME' ;
+ $test_defs{'AROME_OI_MAIN_FA_INLINE'}{'ANAATMO'}                 = 'blending' ;
+ $test_defs{'AROME_OI_MAIN_FA_INLINE'}{'ANASURF'}                 = 'CANARI_OI_MAIN' ;
+ $test_defs{'AROME_OI_MAIN_FA_INLINE'}{'ANASURF_INLINE'}          = 'yes' ;
+
+ # AROME_OI_MAIN_LFI_OFFLINE
+ $test_defs{'AROME_OI_MAIN_LFI_OFFLINE'}{'config'}                = 'AROME' ;
+ $test_defs{'AROME_OI_MAIN_LFI_OFFLINE'}{'ANAATMO'}               = 'blending' ;
+ $test_defs{'AROME_OI_MAIN_LFI_OFFLINE'}{'ANASURF'}               = 'CANARI_OI_MAIN' ;
+ $test_defs{'AROME_OI_MAIN_LFI_OFFLINE'}{'SURFEX_OUTPUT_FORMAT'}  = 'lfi' ;
+
+ # AROME_OI_MAIN_LFI_INLINE
+ $test_defs{'AROME_OI_MAIN_LFI_INLINE'}{'config'}                 = 'AROME' ;
+ $test_defs{'AROME_OI_MAIN_LFI_INLINE'}{'ANAATMO'}                = 'blending' ;
+ $test_defs{'AROME_OI_MAIN_LFI_INLINE'}{'ANASURF'}                = 'CANARI_OI_MAIN' ;
+ $test_defs{'AROME_OI_MAIN_LFI_INLINE'}{'SURFEX_OUTPUT_FORMAT'}   = 'lfi' ;
+ $test_defs{'AROME_OI_MAIN_LFI_INLINE'}{'ANASURF_INLINE'}         = 'yes' ;
 
  # AROME_EKF
- $test_defs{'AROME_EKF'}{'config'}        = 'AROME' ;
- $test_defs{'AROME_EKF'}{'ANAATMO'}       = 'blending' ;
- $test_defs{'AROME_EKF'}{'ANASURF'}       = 'CANARI_EKF_SURFEX' ;
- $test_defs{'AROME_EKF'}{'OUTINT'}        = '1' ;
+ $test_defs{'AROME_EKF'}{'config'}                                = 'AROME' ;
+ $test_defs{'AROME_EKF'}{'ANAATMO'}                               = 'blending' ;
+ $test_defs{'AROME_EKF'}{'ANASURF'}                               = 'CANARI_EKF_SURFEX' ;
+ $test_defs{'AROME_EKF'}{'OUTINT'}                                = '1' ;
+
+ # AROME_EKF_FA_INLINE
+ $test_defs{'AROME_EKF_FA_INLINE'}{'config'}                      = 'AROME' ;
+ $test_defs{'AROME_EKF_FA_INLINE'}{'ANAATMO'}                     = 'blending' ;
+ $test_defs{'AROME_EKF_FA_INLINE'}{'ANASURF'}                     = 'CANARI_EKF_SURFEX' ;
+ $test_defs{'AROME_EKF_FA_INLINE'}{'OUTINT'}                      = '1' ;
+ $test_defs{'AROME_EKF_FA_INLINE'}{'ANASURF_INLINE'}              = 'yes' ;
+
+ # AROME_EKF_LFI_OFFLINE
+ $test_defs{'AROME_EKF_LFI_OFFLINE'}{'config'}                    = 'AROME' ;
+ $test_defs{'AROME_EKF_LFI_OFFLINE'}{'ANAATMO'}                   = 'blending' ;
+ $test_defs{'AROME_EKF_LFI_OFFLINE'}{'ANASURF'}                   = 'CANARI_EKF_SURFEX' ;
+ $test_defs{'AROME_EKF_LFI_OFFLINE'}{'OUTINT'}                    = '1' ;
+ $test_defs{'AROME_EKF_LFI_OFFLINE'}{'SURFEX_OUTPUT_FORMAT'}      = 'lfi' ;
+
+ # AROME_EKF_LFI_INLINE
+ $test_defs{'AROME_EKF_LFI_INLINE'}{'config'}                     = 'AROME' ;
+ $test_defs{'AROME_EKF_LFI_INLINE'}{'ANAATMO'}                    = 'blending' ;
+ $test_defs{'AROME_EKF_LFI_INLINE'}{'ANASURF'}                    = 'CANARI_EKF_SURFEX' ;
+ $test_defs{'AROME_EKF_LFI_INLINE'}{'OUTINT'}                     = '1' ;
+ $test_defs{'AROME_EKF_LFI_INLINE'}{'SURFEX_OUTPUT_FORMAT'}       = 'lfi' ;
+ $test_defs{'AROME_EKF_LFI_INLINE'}{'ANASURF_INLINE'}             = 'yes' ;
 
  $test_defs{'AROME_1D'}{'config'}         = 'AROME' ;
  $test_defs{'AROME_1D'}{'DECOMPOSITION'}  = '1D' ;

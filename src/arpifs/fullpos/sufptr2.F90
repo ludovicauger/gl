@@ -54,7 +54,8 @@ SUBROUTINE SUFPTR2
 !      F. Bouyssel : 17-Jul-2009 LFPCAPEX
 !      Y. Seity    : 4-April-2010 bf for running prepsurfex in the same geometry
 !      Y. Seity    : 4-Feb-2011 bf for activating Ts if proftemperature required
-!      Y. Seity    : 4-Sep-2012 bf for prepsurfex (PHI was over-written)  
+!      Y. Seity    : 4-Sep-2012 bf for prepsurfex (PHI was over-written)
+!      T. Aspelien : 09-Sep-2013 Make LSM visible for SURFEX 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -413,6 +414,7 @@ IF (LMPHYS.OR.LEPHYS) THEN
 
 ! Other preparatory fields for Surfex :
   IF (LLFPSX1) THEN
+    CALL SET_NEXT(GFP_LSM%ICOD,'LSM')
     CALL SET_NEXT(GFP_DST%ICOD,'TG2')
     CALL SET_NEXT(GFP_ARG%ICOD,'CLAY')
     CALL SET_NEXT(GFP_SAB%ICOD,'SAND')

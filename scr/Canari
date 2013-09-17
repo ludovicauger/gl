@@ -191,14 +191,11 @@ fi
 
 # Surfex output format if surfex is used
 if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
-  suffix="lfi"
   LFMREAD=.TRUE.
   LFMWRIT=.TRUE.
   LFAPGD=.FALSE.
 else
   # Only relevant for inline
-  # At the moment this only works with reading/writing LFI
-  suffix="fa"
   LFMREAD=.FALSE.
   LFMWRIT=.FALSE.
   LFAPGD=.TRUE.
@@ -248,14 +245,25 @@ if [ "$ANASURF_INLINE" == "yes" ]; then
   # SURFEX need full file because it corrects with increments
   if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
     cp $WRK/first_guess_sfx PREP.lfi
+    if [ "$ANASURF" == "CANARI_EKF_SURFEX" ]; then
+      cp $ARCHIVE/PREP_EKF_PERT?.lfi .
+    fi
   else
-    cp $WRK/first_guess_sfx PREP.fa
+    cp $WRK/first_guess_sfx ICMSHANALINIT.sfx
+    if [ "$ANASURF" == "CANARI_EKF_SURFEX" ]; then
+      cp $ARCHIVE/PREP_EKF_PERT0.fa ICMSHANALPRT0.sfx
+      cp $ARCHIVE/PREP_EKF_PERT1.fa ICMSHANALPRT1.sfx
+      cp $ARCHIVE/PREP_EKF_PERT2.fa ICMSHANALPRT2.sfx
+      cp $ARCHIVE/PREP_EKF_PERT3.fa ICMSHANALPRT3.sfx
+      cp $ARCHIVE/PREP_EKF_PERT4.fa ICMSHANALPRT4.sfx
+    fi
   fi
 
   # Climate file
   MM=$( mandtg -month $DTG )
-  ln -s $CLIMDIR/m$MM clim_isba
+  ln -s $CLIMDIR/m$MM Const.Clim
   ln -s $CLIMDIR/PGD.lfi PGD.lfi
+  ln -s $CLIMDIR/Const.Clim.sfx Const.Clim.sfx
 
   # CANARI coefficients (fort.61)
   cp -f ${HM_LIB}/const/sa_const/POLYNOMES_ISBA fort.61 || \
@@ -284,17 +292,57 @@ if [ "$ANASURF_INLINE" == "yes" ]; then
     LEXTRAP_NATURE=.TRUE.
   fi
 
-  NAMELIST=$WRK/$WDIR/namelist_sfx_oi_main
-  Get_namelist sfx_oi_main $NAMELIST
-  sed -e "s/=LAROME/=$LAROME/" \
-    -e "s/=LECSST/=$LECSST/" \
-    -e "s/=LAESNM/=$LAESNM/" \
-    -e "s/=LEXTRAP_NATURE/=$LEXTRAP_NATURE/" \
-    $NAMELIST > EXSEG1.nam
+  if [ "$ANASURF" == "CANARI_OI_MAIN" ]; then
+    NAMELIST=$WRK/$WDIR/namelist_sfx_oi_main
+    Get_namelist sfx_oi_main $NAMELIST
 
+    sed -e "s/=LAROME/=$LAROME/" \
+      -e "s/=LECSST/=$LECSST/" \
+      -e "s/=LAESNM/=$LAESNM/" \
+      -e "s/=LEXTRAP_NATURE/=$LEXTRAP_NATURE/" \
+      $NAMELIST > EXSEG1.nam
+
+  elif [ "$ANASURF" == "CANARI_EKF_SURFEX" ]; then
+
+    # Find the number of control variables
+    INCVARS=`echo $INCV | sed -e 's/,/ /g'`
+    EKF_NPERT=0
+    for INCVAR in $INCVARS; do
+      [ "$INCVAR" -eq "1" ] && EKF_NPERT=$(( $EKF_NPERT + 1 ))
+    done
+
+    FGDTG=$( mandtg $DTG + -$FCINT )
+    FGYY=$( mandtg -year  $FGDTG )
+    FGMM=$( mandtg -month $FGDTG )
+    FGDD=$( mandtg -day   $FGDTG )
+    FGHH=$( mandtg -hour  $FGDTG )
+    FGHH=$(printf "%.2d" "$FGHH")
+
+    # Get and modify the namelist
+    Get_namelist sfx_ekf_main $NAMELIST
+    sed -e "s/IVAR=VV/IVAR=1/" \
+      -e "s/NVAR=NV/NVAR=$EKF_NPERT/" \
+      -e "s/LSIM=LSIM/LSIM=.FALSE./" \
+      -e "s/LPRT=LPRT/LPRT=.FALSE./" \
+      -e "s/LBFIXED=LBFIXED/LBFIXED=.FALSE./" \
+      -e "s/LBEV=LBEV/LBEV=.TRUE./" \
+      -e "s/INCV=INCV/INCV=$INCV/" \
+      -e "s/INCO=INCO/INCO=$INCO/" \
+      -e "s/=LAROME/=$LAROME/" \
+      -e "s/=LECSST/=$LECSST/" \
+      -e "s/=LAESNM/=$LAESNM/" \
+       $NAMELIST > EXSEG1.nam
+    
+    for f in `ls -1 $ARCHIVE/BGROUNDout_ASSIM.*`; do
+      cpu=`echo $f | awk -F. '{ print $NF }'`
+      ln -sf $f BGROUNDin.${cpu}
+    done
+    for f in `ls -1 LTM_del*_del*`; do
+      [ -f $f ] && mv $f $WRK/${f}_$YY$MM$DD$HH.DAT
+    done
+  fi
   # Show namelist
   Cat_logs EXSEG1.nam
-
 fi
 
 $MPPEXEC $BINDIR/$MODEL -c701 -maladin -vmeteo -eANAL -t1. \
@@ -329,9 +377,34 @@ else
 fi
 
 if [ "$ANASURF_INLINE" == yes ]; then
-  mv PREP.$suffix $ARCHIVE/PREP.$suffix
-  ln -sf $ARCHIVE/PREP.$suffix $WRK/first_guess_sfx
-  ln -sf $ARCHIVE/PREP.$suffix $WRK/fc_start_sfx
+  if [ "$ANASURF" == "CANARI_EKF_SURFEX" ]; then
+    # Store data in $WRK directory 
+    mv ANAL_INCR*  $WRK/.
+    [ -f HO_WG2_v1 ] && mv HO_WG2_v1  $WRK/HO_WG2_T2M_$FGYY$FGMM${FGDD}_r$NT.dat
+    [ -f HO_WG2_v2 ] && mv HO_WG2_v2  $WRK/HO_WG2_HU2M_$FGYY$FGMM${FGDD}_r$NT.dat
+    [ -f HO_WG2_v3 ] && mv HO_WG2_v3  $WRK/HO_WG2_WG1_$FGYY$FGMM${FGDD}_r$NT.dat
+    [ -f HO_WG1_v1 ] && mv HO_WG1_v1  $WRK/HO_WG1_T2M_$FGYY$FGMM${FGDD}_r$NT.dat
+    [ -f HO_WG1_v2 ] && mv HO_WG1_v2  $WRK/HO_WG1_HU2M_$FGYY$FGMM${FGDD}_r$NT.dat
+    [ -f HO_WG1_v3 ] && mv HO_WG1_v3  $WRK/HO_WG1_WG1_$FGYY$FGMM${FGDD}_r$NT.dat
+    [ -f HO_TG2_v1 ] && mv HO_TG2_v1  $WRK/HO_TG2_T2M_$FGYY$FGMM${FGDD}_r$NT.dat
+    [ -f HO_TG2_v2 ] && mv HO_TG2_v2  $WRK/HO_TG2_HU2M_$FGYY$FGMM${FGDD}_r$NT.dat
+    [ -f HO_TG2_v3 ] && mv HO_TG2_v3  $WRK/HO_TG2_WG1_$FGYY$FGMM${FGDD}_r$NT.dat
+    [ -f HO_TG1_v1 ] && mv HO_TG1_v1  $WRK/HO_TG1_T2M_$FGYY$FGMM${FGDD}_r$NT.dat
+    [ -f HO_TG1_v2 ] && mv HO_TG1_v2  $WRK/HO_TG1_HU2M_$FGYY$FGMM${FGDD}_r$NT.dat
+    [ -f HO_TG1_v3 ] && mv HO_TG1_v3  $WRK/HO_TG1_WG1_$FGYY$FGMM${FGDD}_r$NT.dat
+    mv BGROUNDout_ASSIM.* $ARCHIVE
+  fi
+  if [ "$SURFEX_OUTPUT_FORMAT" == "fa" ]; then
+    mv ICMSHANAL+0000.sfx $ARCHIVE/ICMSHANAL+0000.sfx
+    ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $ARCHIVE/PREP.fa
+    ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $WRK/first_guess_sfx
+    ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $WRK/fc_start_sfx
+  else
+    mv PREP.lfi $ARCHIVE/PREP.lfi # store LFI file
+    # Update the pointer to the first guess / fc start
+    ln -sf $ARCHIVE/PREP.lfi $WRK/first_guess_sfx
+    ln -sf $ARCHIVE/PREP.lfi $WRK/fc_start_sfx
+  fi
  
   # Redirect first_guess to CANARI output for upper air if LSMIXBC=yes
   if [ "$LSMIXBC" = "yes" ]; then

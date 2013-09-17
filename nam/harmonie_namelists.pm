@@ -1426,6 +1426,7 @@
  NAMPHMSE=>{
   'LFMREAD' => 'LFMREAD',
   'LFMWRIT' => 'LFMWRIT',
+  'LFAPGD'  => 'LFAPGD',
   'CLSURFEX_FNAME'=>'"PREP"',
  },
  NACOBS=>{
@@ -1439,6 +1440,7 @@
 'LAEHUM' => '.FALSE.,',
 'LAEICS' => 'LAEICS,',
 'LAEICS_SX' => 'LAEICS_SX,',
+'LL_SODA'=> '.TRUE.,',
 'LAEINC' => '.FALSE.,',
 'LAEOMF' => '.TRUE.,',
 'LAEOMN' => '.TRUE.,',

@@ -36,10 +36,13 @@
 USE MODE_POS_SURF, ONLY : POSNAM
 USE MODN_ASSIM,    ONLY : NAM_NACVEG,NAM_ASSIM,LASSIM,CASSIM,&
                           NAM_IO_VARASSIM,NAM_OBS,NAM_VAR
-!
+USE MODD_ASSIM,    ONLY : NVAR,NOBSTYPE,TPRT,TPRT_M,XSIGMA,&
+                        & XSIGMA_M,XVAR,XVAR_M,XOBS,INCO,&
+                        & NVARMAX,INCV,LASSIM,CASSIM_ISBA,LPRT,&
+                        & NOBSMAX
 USE YOMHOOK,       ONLY : LHOOK,DR_HOOK
 USE PARKIND1,      ONLY : JPRB
-!
+
 USE MODI_GET_LUOUT
 USE MODI_OPEN_NAMELIST
 USE MODI_TEST_NAM_VAR_SURF  
@@ -60,6 +63,7 @@ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
 LOGICAL           :: GFOUND         ! Return code when searching namelist
 INTEGER           :: ILUOUT         ! logical unit of output file
 INTEGER           :: INAM           ! logical unit of namelist file
+INTEGER           :: I,J
 REAL(KIND=JPRB)   :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
@@ -89,5 +93,49 @@ CALL TEST_NAM_VAR_SURF(ILUOUT,'CASSIM',CASSIM,'PLUS ','2DVAR','AVERA')
 !* close namelist file
 CALL CLOSE_NAMELIST(HPROGRAM,INAM)
 
+! Set EKF setup based on namelist input
+IF ( (CASSIM_ISBA == "EKF") .AND. ((LASSIM) .OR. (LPRT))) THEN
+  IF (.NOT.ALLOCATED(TPRT))   ALLOCATE (TPRT(NVAR))
+  IF (.NOT.ALLOCATED(XSIGMA)) ALLOCATE (XSIGMA(NVAR))
+  IF (.NOT.ALLOCATED(XVAR))   ALLOCATE (XVAR(NVAR))
+
+  IF (SUM(INCV) /= NVAR) THEN
+    WRITE(*,*) 'INCONSISTENCY in set-up of CONTROL VARIABLES',SUM(INCV),NVAR
+    CALL ABOR1_SFX('INCONSISTENCY in set-up of CONTROL VARIABLES')
+  ENDIF
+
+  J = 1
+  DO I = 1,NVARMAX
+    IF (INCV(I) == 1 .AND. J <= NVAR ) THEN
+      TPRT(J) = TPRT_M(I)
+      XSIGMA(J) = XSIGMA_M(I)
+      XVAR(J) = XVAR_M(I)
+      J = J + 1
+    ENDIF
+  ENDDO
+
+  IF (SUM(INCO) /= NOBSTYPE) THEN
+    WRITE(*,*) 'INCONSISTENCY in set-up of OBSERVATIONS',SUM(INCO),NOBSTYPE
+    CALL ABOR1_SFX('INCONSISTENCY in set-up ofOBSERVATIONS')
+  ENDIF
+
+  IF (.NOT.ALLOCATED(XOBS)) ALLOCATE (XOBS(NOBSTYPE))
+  J = 1
+  DO I = 1,NOBSMAX
+    IF (INCO(I) == 1 .AND. J <= NOBSTYPE ) THEN
+      SELECT CASE (I)
+        CASE (1)   
+          XOBS(J) = 'T2M'
+        CASE (2)
+          XOBS(J) = 'HU2M'
+        CASE (3)
+          XOBS(J) = 'WG1'
+       END SELECT
+       J = J + 1
+    ENDIF
+  ENDDO
+
+
+ENDIF
 IF (LHOOK) CALL DR_HOOK('READ_ASSIM_CONF',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_ASSIM_CONF

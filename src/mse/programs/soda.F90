@@ -37,7 +37,10 @@ PROGRAM SODA
 !
 USE MODD_TYPE_DATE_SURF, ONLY : DATE_TIME
 USE MODD_SURF_PAR,       ONLY : XUNDEF,NUNDEF
-USE MODD_ASSIM,          ONLY : LAROME,LALADSURF,LPRT,LSIM,LBEV,CASSIM_ISBA
+USE MODD_ASSIM,          ONLY : LASSIM,LAROME,LALADSURF,CASSIM_ISBA,LREAD_SST_FROM_FILE,&
+                              & NVAR,XF,YF_PATCH,NOBSTYPE,XAT2M_ISBA,&
+                              & XAHU2M_ISBA,XVAR,XOBS
+USE MODD_ISBA_n,     ONLY : NPATCH,XWG,XTG
 !
 USE MODD_FORC_ATM,       ONLY : CSV         ,&! name of all scalar variables
                                 XDIR_ALB    ,&! direct albedo for each band
@@ -59,7 +62,7 @@ USE MODD_FORC_ATM,       ONLY : CSV         ,&! name of all scalar variables
                                 XCO2        ,&! CO2 concentration in the air          (kg/m3)
                                 XRHOA         ! air density  at the surface           (kg/m3)
 !
-USE MODD_SURF_ATM_n,     ONLY : NDIM_NATURE
+USE MODD_SURF_ATM_n,     ONLY : NSIZE_NATURE,NSIZE_FULL
 !
 #ifdef ASC
 USE MODD_IO_SURF_ASC,    ONLY : CFILEIN,CFILEIN_SAVE,&
@@ -71,7 +74,7 @@ USE MODD_IO_SURF_FA,     ONLY : CFILEIN_FA,CFILEIN_FA_SAVE,&
 #endif
 #ifdef LFI
 USE MODD_IO_SURF_LFI,    ONLY : CFILEIN_LFI,CFILEIN_LFI_SAVE,&
-                                CFILEPGD_LFI,CFILE_LFI,CLUOUT_LFI 
+                                CFILEPGD_LFI,CFILE_LFI,CLUOUT_LFI,CFILEOUT_LFI 
 #endif
 !
 USE MODN_IO_OFFLINE,     ONLY : NAM_IO_OFFLINE,CNAMELIST,CPGDFILE,CPREPFILE,&
@@ -99,6 +102,10 @@ USE MODI_ASSIM_NATURE_ISBA_EKF
 USE MODI_IO_BUFF_CLEAN_n
 USE MODI_ASSIM_SURF_ATM_n
 USE MODI_DEALLOC_SURFEX
+USE MODI_WRITE_SURF_ATM_n
+USE MODI_WRITE_DIAG_SURF_ATM_n
+
+
 !
 IMPLICIT NONE
 !
@@ -115,6 +122,7 @@ LOGICAL                          :: GFOUND
 CHARACTER(LEN=28)                :: YATMFILE  ='                            '  ! name of the Atmospheric file
 CHARACTER(LEN=6)                 :: YATMFILETYPE ='      '                     ! type of the Atmospheric file
 CHARACTER(LEN=28)                :: YLUOUT    ='LISTING_SODA                '  ! name of listing
+CHARACTER(LEN=28)                :: CDSURFEX_FNAME_SAVE
 INTEGER                          :: IRET, INB
 REAL(KIND=JPRB)                  :: ZHOOK_HANDLE
 REAL                             :: ZTIMEC              ! current duration since start of the run (s)
@@ -133,6 +141,8 @@ REAL,ALLOCATABLE, DIMENSION(:)   :: PTS                 ! Surface temperature
 REAL,ALLOCATABLE, DIMENSION(:)   :: PT2M                ! Screen level temperature
 REAL,ALLOCATABLE, DIMENSION(:)   :: PHU2M               ! Screen level relative humidity
 REAL,ALLOCATABLE, DIMENSION(:)   :: PSWE                ! Snow water equvivalent (amount of snow on the ground)
+REAL,ALLOCATABLE, DIMENSION(:)   :: PSST                ! SST from external file
+REAL,ALLOCATABLE, DIMENSION(:)   :: PSIC                ! SIC from external file
 TYPE (DATE_TIME)                 :: TTIME               ! Current date and time  
 CHARACTER(LEN=6)                 :: YPROGRAM2 = 'FA    '
 INTEGER                          :: INI                 ! grid dimension
@@ -143,6 +153,10 @@ INTEGER                          :: IRESP               ! Response value
 INTEGER                          :: ITRIP_MONTH         ! mont counter for TRIP
 REAL                             :: ZDURATION           ! duration of run                     (s)
 INTEGER                          :: I
+INTEGER                          :: IIVAR,NTIMES
+CHARACTER                        :: CVAR
+INTEGER                          :: IVAR_COUNT
+INTEGER                          :: IOBS
 
 IF (LHOOK) CALL DR_HOOK('SODA',0,ZHOOK_HANDLE)
 
@@ -176,6 +190,7 @@ if ( CSURF_FILETYPE == "LFI   " ) then
   CFILE_LFI        = CPREPFILE
   CFILEIN_LFI_SAVE = CPREPFILE
   CFILEPGD_LFI     = CPGDFILE
+  CFILEOUT_LFI     = CPREPFILE
 #endif
 elseif ( CSURF_FILETYPE == "FA    " ) then
 #ifdef FA
@@ -194,6 +209,13 @@ else
 endif
 
 
+! Reading all namelist (also assimilation)
+ CALL READ_ALL_NAMELISTS(CSURF_FILETYPE,'ALL',.FALSE.)
+
+! Go to SURFEX
+ CALL GOTO_SURFEX(1,.TRUE.)
+ CALL GOTO_TRIP(1,.TRUE.)
+
 ! Initialize time information
 IYEAR    = NUNDEF
 IMONTH   = NUNDEF
@@ -209,13 +231,6 @@ IMONTH = TTIME%TDATE%MONTH
 IDAY   = TTIME%TDATE%DAY
 ZTIME  = TTIME%TIME
 IF (ZTIME > NDAYSEC) ZTIME = ZTIME - NDAYSEC
-
-! Reading all namelist (also assimilation)
-CALL READ_ALL_NAMELISTS(CSURF_FILETYPE,'ALL',.FALSE.)
-
-! Go to SURFEX
-CALL GOTO_SURFEX(1,.TRUE.)
-CALL GOTO_TRIP(1,.TRUE.)
 
 KSW=0
 KSV=0
@@ -235,151 +250,225 @@ ALLOCATE(XTSRAD(INI))
 XZENITH = XUNDEF
 XAZIM   = XUNDEF
 
-WRITE(*,*) "INITIALIZING SURFEX..."
-! Initialize the SURFEX interface
-CALL INIT_SURF_ATM_n(CSURF_FILETYPE,YINIT, LLAND_USE,             &
-                       INI, kSV, KSW,                             &
-                       CSV,XCO2,XRHOA,                            &
-                       XZENITH,XAZIM,XSW_BANDS,XDIR_ALB,XSCA_ALB, &
-                       XEMIS,XTSRAD,                              &
-                       IYEAR, IMONTH, IDAY, ZTIME,                &
-                       YATMFILE, YATMFILETYPE, YTEST              )
+IF ( CASSIM_ISBA == 'EKF  ' ) THEN
+ ! Has to do initialization for all the perturbations + 
+ ! control + the real run at last
+ NTIMES=NVAR+2
+ELSE
+ NTIMES=1
+ENDIF
 
+WRITE(*,*) "INITIALIZING SURFEX..."
+
+CDSURFEX_FNAME_SAVE=CFILEIN_LFI
+DO IVAR_COUNT=1,NTIMES
+
+  ! If we have more than one initialization to do
+  IF ( NTIMES > 1 ) THEN
+    ! For last initialization, we must re-do the first.
+    ! Could be avoided by introducing knowlegde of LASSIM on this level
+    IF ( IVAR_COUNT /= NTIMES ) THEN
+      WRITE(CVAR,'(I1.1)') IVAR_COUNT-1
+#ifdef LFI
+      CFILEIN_LFI="PREP_EKF_PERT"//CVAR
+#endif
+    ELSE
+#ifdef LFI
+      CFILEIN_LFI=CDSURFEX_FNAME_SAVE
+#endif
+    ENDIF
+  ELSE
+#ifdef LFI
+    CFILEIN_LFI=CDSURFEX_FNAME_SAVE
+#endif
+  ENDIF
+#ifdef LFI
+  CFILE_LFI        = CFILEIN_LFI
+  CFILEIN_LFI_SAVE = CFILEIN_LFI
+#endif
+
+  ! Initialize the SURFEX interface
+  CALL INIT_SURF_ATM_n(CSURF_FILETYPE,YINIT, LLAND_USE,             &
+                         INI, kSV, KSW,                             &
+                         CSV,XCO2,XRHOA,                            &
+                         XZENITH,XAZIM,XSW_BANDS,XDIR_ALB,XSCA_ALB, &
+                         XEMIS,XTSRAD,                              &
+                         IYEAR, IMONTH, IDAY, ZTIME,                &
+                         YATMFILE, YATMFILETYPE, YTEST              )
+
+  IF ( CASSIM_ISBA == 'EKF  ' ) THEN
+    IF ( IVAR_COUNT == 1 ) THEN
+      ALLOCATE(XF(NSIZE_NATURE,NPATCH,NVAR+1,NVAR))
+      ALLOCATE(YF_PATCH(NSIZE_NATURE,NPATCH,NVAR+1,NOBSTYPE))
+    ENDIF
+    IF (( IVAR_COUNT > 0 ) .AND. (IVAR_COUNT < NTIMES ))  THEN
+      ! Set the global state values for this control value
+      DO IOBS = 1,NOBSTYPE
+        SELECT CASE (TRIM(XOBS(IOBS)))
+          CASE("T2M")
+            YF_PATCH(:,:,IVAR_COUNT,IOBS) = XAT2M_ISBA(:,:)
+          CASE("HU2M")
+            YF_PATCH(:,:,IVAR_COUNT,IOBS) = XAHU2M_ISBA(:,:)
+          CASE("WG1")
+            YF_PATCH(:,:,IVAR_COUNT,IOBS) = XWG(:,1,:)
+          CASE DEFAULT
+            CALL ABOR1_SFX("Mapping of "//XOBS(IOBS)//" is not defined in AROINI_SURFC!")
+        END SELECT
+      ENDDO
+
+      ! Prognostic fields for assimilation (Control vector)
+      DO IIVAR = 1,NVAR
+        SELECT CASE (TRIM(XVAR(IIVAR)))
+          CASE("TG1")
+            XF(:,:,IVAR_COUNT,IIVAR) = XTG(:,1,:)
+          CASE("TG2")
+            XF(:,:,IVAR_COUNT,IIVAR) = XTG(:,2,:)
+          CASE("WG1")
+            XF(:,:,IVAR_COUNT,IIVAR) = XWG(:,1,:)
+          CASE("WG2")
+            XF(:,:,IVAR_COUNT,IIVAR) = XWG(:,2,:)
+          CASE DEFAULT
+            CALL ABOR1_SFX("Mapping of "//TRIM(XVAR(IIVAR))//" is not defined in AROINI_SURFC!")
+        END SELECT
+      ENDDO
+    ENDIF
+  ENDIF
+ENDDO
 ! Initialyse the SURFACE-TRIP interface
 CALL INIT_SURF_TRIP_n(CSURF_FILETYPE,INI,KSW,LRESTART,IYEAR,IMONTH,&
                        ZDURATION,ITRIP_MONTH,ITRIP_COUNT,XZENITH,  &
                        XSW_BANDS,XEMIS,XTSRAD,XDIR_ALB,XSCA_ALB    )
 
-! For EKF we only need CANARI FA fields for the analysis
-! To save time we can do LPRT LSIM and LBEV without needing CANARI results
-IF (( CASSIM_ISBA == 'EKF  ' ) .AND. ( ( LPRT ) .OR. ( LSIM ) .OR. ( LBEV ) )) THEN
-  ALLOCATE(PT2M(NDIM_NATURE))
-  ALLOCATE(PHU2M(NDIM_NATURE))
-  PT2M=999.0
-  PHU2M=999.0
-  CALL ASSIM_NATURE_ISBA_EKF(CSURF_FILETYPE, NDIM_NATURE,&
-                             PT2M,           PHU2M,      &
-                             YTEST )
-  DEALLOCATE(PT2M)
-  DEALLOCATE(PHU2M)
+WRITE(*,*) "READING input files..."
+! Normal reading of needed FA fields
+ALLOCATE(PCON_RAIN(INI))
+ALLOCATE(PSTRAT_RAIN(INI))
+ALLOCATE(PCON_SNOW(INI))
+ALLOCATE(PSTRAT_SNOW(INI))
+ALLOCATE(PCON_GRAUPEL(INI))
+ALLOCATE(PCLOUDS(INI))
+ALLOCATE(PLSM(INI))
+ALLOCATE(PEVAPTR(INI))
+ALLOCATE(PEVAP(INI))
+ALLOCATE(PTSC(INI))
+ALLOCATE(PSWEC(INI))
+ALLOCATE(PTS(INI))
+ALLOCATE(PT2M(INI))
+ALLOCATE(PHU2M(INI))
+ALLOCATE(PSWE(INI))
+ALLOCATE(PSST(INI))
+ALLOCATE(PSIC(INI))
+
+!  Read atmospheric forecast fields from FA files 
+#ifdef FA
+CFILEIN_FA = 'FG_OI_MAIN'
+#endif
+!  Open FA file (LAM version with extension zone)
+CALL INIT_IO_SURF_n(YPROGRAM2,'EXTZON','SURF  ','READ ')
+
+!  Read model forecast quantities
+IF (LAROME) THEN
+  CALL READ_SURF(YPROGRAM2,'SURFACCPLUIE',    PCON_RAIN    ,IRESP)
+  PSTRAT_RAIN(:) = 0.0
+  CALL READ_SURF(YPROGRAM2,'SURFACCNEIGE',    PCON_SNOW    ,IRESP)
+  PSTRAT_SNOW(:) = 0.0
+  CALL READ_SURF(YPROGRAM2,'SURFACCGRAUPEL',  PCON_GRAUPEL ,IRESP)
+  ! So far graupel has not been used
+  !PCON_SNOW=PCON_SNOW+PCON_GRAUPEL
 ELSE
-  WRITE(*,*) "READING input files..."
-  ! Normal reading of needed FA fields
-  ALLOCATE(PCON_RAIN(INI))
-  ALLOCATE(PSTRAT_RAIN(INI))
-  ALLOCATE(PCON_SNOW(INI))
-  ALLOCATE(PSTRAT_SNOW(INI))
-  ALLOCATE(PCON_GRAUPEL(INI))
-  ALLOCATE(PCLOUDS(INI))
-  ALLOCATE(PLSM(INI))
-  ALLOCATE(PEVAPTR(INI))
-  ALLOCATE(PEVAP(INI))
-  ALLOCATE(PTSC(INI))
-  ALLOCATE(PSWEC(INI))
-  ALLOCATE(PTS(INI))
-  ALLOCATE(PT2M(INI))
-  ALLOCATE(PHU2M(INI))
-  ALLOCATE(PSWE(INI))
-
-  !  Read atmospheric forecast fields from FA files 
-#ifdef FA
-  CFILEIN_FA = 'FG_OI_MAIN'
-#endif
-  !  Open FA file (LAM version with extension zone)
-  CALL INIT_IO_SURF_n(YPROGRAM2,'EXTZON','SURF  ','READ ')
-
-  !  Read model forecast quantities
-  IF (LAROME) THEN
-    CALL READ_SURF(YPROGRAM2,'SURFACCPLUIE',    PCON_RAIN    ,IRESP)
-    CALL READ_SURF(YPROGRAM2,'SURFACCNEIGE',    PCON_SNOW    ,IRESP)
-    CALL READ_SURF(YPROGRAM2,'SURFACCGRAUPEL',  PCON_GRAUPEL ,IRESP)
-    PSTRAT_RAIN(:) = 0.0
-    PSTRAT_SNOW(:) = 0.0
-  ELSE
-    CALL READ_SURF(YPROGRAM2,'SURFPREC.EAU.CON',PCON_RAIN  ,IRESP)
-    CALL READ_SURF(YPROGRAM2,'SURFPREC.EAU.GEC',PSTRAT_RAIN  ,IRESP)
-    CALL READ_SURF(YPROGRAM2,'SURFPREC.NEI.CON',PCON_SNOW  ,IRESP)
-    CALL READ_SURF(YPROGRAM2,'SURFPREC.NEI.GEC',PSTRAT_SNOW  ,IRESP)
-    PCON_GRAUPEL(:) = 0.0
-  ENDIF
-  CALL READ_SURF(YPROGRAM2,'ATMONEBUL.BASSE ',PCLOUDS,IRESP)
-  CALL READ_SURF(YPROGRAM2,'SURFIND.TERREMER',PLSM   ,IRESP)
-  CALL READ_SURF(YPROGRAM2,'SURFFLU.LAT.MEVA',PEVAP  ,IRESP) ! accumulated fluxes (not available in LFI)
-  IF (.NOT.LALADSURF) THEN
-    CALL READ_SURF(YPROGRAM2,'SURFXEVAPOTRANSP',PEVAPTR,IRESP) ! not in ALADIN SURFEX
-  ELSE
-    PEVAPTR(:) = 0.0
-  ENDIF
-
-  !  Close FA file
-  CALL END_IO_SURF_n(YPROGRAM2)
-  CALL IO_BUFF_CLEAN_n
-  WRITE(*,*)'READ FG_OI_MAIN OK'
-
-  !  Define FA file name for CANARI analysis
-#ifdef FA
-  CFILEIN_FA = 'CANARI'        ! input CANARI analysis
-#endif
-
-  !  Open FA file 
-  CALL INIT_IO_SURF_n(YPROGRAM2,'EXTZON','SURF  ','READ ')
-
-  !  Read CANARI analysis
-  CALL READ_SURF(YPROGRAM2,'CLSTEMPERATURE  ',PT2M ,IRESP)
-  CALL READ_SURF(YPROGRAM2,'CLSHUMI.RELATIVE',PHU2M,IRESP)
-  CALL READ_SURF(YPROGRAM2,'SURFTEMPERATURE ',PTS  ,IRESP)
-  CALL READ_SURF(YPROGRAM2,'SURFRESERV.NEIGE',PSWE ,IRESP)
-
-
-  !  Close CANARI file
-  CALL END_IO_SURF_n(YPROGRAM2)
-  CALL IO_BUFF_CLEAN_n
-  WRITE(*,*) 'READ CANARI OK'
-
-  !  Define FA file name for surface climatology
-#ifdef FA
-  CFILEIN_FA = 'clim_isba'               ! input climatology
-  CDNOMC     = 'climat'                  ! new frame name
-#endif
-
-  !  Open FA file 
-  CALL INIT_IO_SURF_n(YPROGRAM2,'EXTZON','SURF  ','READ ')
-
-  !  Read climatology file
-  CALL READ_SURF(YPROGRAM2,'SURFRESERV.NEIGE',PSWEC  ,IRESP)
-  CALL READ_SURF(YPROGRAM2,'SURFTEMPERATURE',PTSC ,IRESP)
-  
-  !  Close climatology file
-  CALL END_IO_SURF_n(YPROGRAM2)
-  CALL IO_BUFF_CLEAN_n
-  WRITE(*,*) 'READ CLIMATOLOGY OK'
-
-  WRITE(*,*) 'PERFORMIMG OFFLINE SURFEX DATA ASSIMILATION...'
-  CALL ASSIM_SURF_ATM_n(CSURF_FILETYPE,INI,                              &
-                        PCON_RAIN,  PSTRAT_RAIN, PCON_SNOW, PSTRAT_SNOW, &
-                        PCLOUDS,    PLSM,        PEVAPTR,   PEVAP,       &
-                        PSWEC,      PTSC,                                &
-                        PTS,        PT2M,        PHU2M,     PSWE,        &
-                        YTEST )
-
-
-  DEALLOCATE(PCON_RAIN)
-  DEALLOCATE(PSTRAT_RAIN)
-  DEALLOCATE(PCON_SNOW)
-  DEALLOCATE(PSTRAT_SNOW)
-  DEALLOCATE(PCON_GRAUPEL)
-  DEALLOCATE(PCLOUDS)
-  DEALLOCATE(PLSM)
-  DEALLOCATE(PEVAPTR)
-  DEALLOCATE(PEVAP)
-  DEALLOCATE(PTSC)
-  DEALLOCATE(PSWEC)
-  DEALLOCATE(PTS)
-  DEALLOCATE(PT2M)
-  DEALLOCATE(PHU2M)
-  DEALLOCATE(PSWE)
-
+  CALL READ_SURF(YPROGRAM2,'SURFPREC.EAU.CON',PCON_RAIN    ,IRESP)
+  CALL READ_SURF(YPROGRAM2,'SURFPREC.EAU.GEC',PSTRAT_RAIN  ,IRESP)
+  CALL READ_SURF(YPROGRAM2,'SURFPREC.NEI.CON',PCON_SNOW    ,IRESP)
+  CALL READ_SURF(YPROGRAM2,'SURFPREC.NEI.GEC',PSTRAT_SNOW  ,IRESP)
+  PCON_GRAUPEL(:) = 0.0
 ENDIF
+CALL READ_SURF(YPROGRAM2,'ATMONEBUL.BASSE ',PCLOUDS,IRESP)
+CALL READ_SURF(YPROGRAM2,'SURFIND.TERREMER',PLSM   ,IRESP)
+CALL READ_SURF(YPROGRAM2,'SURFFLU.LAT.MEVA',PEVAP  ,IRESP) ! accumulated fluxes (not available in LFI)
+IF (.NOT.LALADSURF) THEN
+  CALL READ_SURF(YPROGRAM2,'SURFXEVAPOTRANSP',PEVAPTR,IRESP) ! not in ALADIN SURFEX
+ELSE
+  PEVAPTR(:) = 0.0
+ENDIF
+
+!  Close FA file
+CALL END_IO_SURF_n(YPROGRAM2)
+CALL IO_BUFF_CLEAN_n
+WRITE(*,*)'READ FG_OI_MAIN OK'
+
+!  Define FA file name for CANARI analysis
+#ifdef FA
+CFILEIN_FA = 'CANARI'        ! input CANARI analysis
+#endif
+
+!  Open FA file 
+CALL INIT_IO_SURF_n(YPROGRAM2,'EXTZON','SURF  ','READ ')
+
+!  Read CANARI analysis
+CALL READ_SURF(YPROGRAM2,'CLSTEMPERATURE  ',PT2M ,IRESP)
+CALL READ_SURF(YPROGRAM2,'CLSHUMI.RELATIVE',PHU2M,IRESP)
+CALL READ_SURF(YPROGRAM2,'SURFTEMPERATURE ',PTS  ,IRESP)
+CALL READ_SURF(YPROGRAM2,'SURFRESERV.NEIGE',PSWE ,IRESP)
+
+
+!  Close CANARI file
+CALL END_IO_SURF_n(YPROGRAM2)
+CALL IO_BUFF_CLEAN_n
+WRITE(*,*) 'READ CANARI OK'
+
+!  Define FA file name for surface climatology
+#ifdef FA
+CFILEIN_FA = 'clim_isba'               ! input climatology
+CDNOMC     = 'climat'                  ! new frame name
+#endif
+
+!  Open FA file 
+CALL INIT_IO_SURF_n(YPROGRAM2,'EXTZON','SURF  ','READ ')
+
+!  Read climatology file
+CALL READ_SURF(YPROGRAM2,'SURFRESERV.NEIGE',PSWEC  ,IRESP)
+CALL READ_SURF(YPROGRAM2,'SURFTEMPERATURE',PTSC ,IRESP)
+  
+!  Close climatology file
+CALL END_IO_SURF_n(YPROGRAM2)
+CALL IO_BUFF_CLEAN_n
+WRITE(*,*) 'READ CLIMATOLOGY OK'
+
+IF ( LREAD_SST_FROM_FILE ) CALL ASSIM_READ_SST_FROM_FILE(CSURF_FILETYPE,NSIZE_FULL,PLSM,PSST,PSIC,YTEST)
+
+IF ( .NOT. LASSIM ) CALL ABOR1_SFX("YOU CAN'T RUN SODA WITHOUT SETTING LASSIM=.TRUE. IN THE ASSIM NAMELIST")
+
+WRITE(*,*) 'PERFORMIMG OFFLINE SURFEX DATA ASSIMILATION...'
+CALL ASSIM_SURF_ATM_n(CSURF_FILETYPE,INI,                              &
+                      PCON_RAIN,  PSTRAT_RAIN, PCON_SNOW, PSTRAT_SNOW, &
+                      PCLOUDS,    PLSM,        PEVAPTR,   PEVAP,       &
+                      PSWEC,      PTSC,                                &
+                      PTS,        PT2M,        PHU2M,     PSWE,        &
+                      PSST,       PSIC,                                &
+                      YTEST )
+
+DEALLOCATE(PCON_RAIN)
+DEALLOCATE(PSTRAT_RAIN)
+DEALLOCATE(PCON_SNOW)
+DEALLOCATE(PSTRAT_SNOW)
+DEALLOCATE(PCON_GRAUPEL)
+DEALLOCATE(PCLOUDS)
+DEALLOCATE(PLSM)
+DEALLOCATE(PEVAPTR)
+DEALLOCATE(PEVAP)
+DEALLOCATE(PTSC)
+DEALLOCATE(PSWEC)
+DEALLOCATE(PTS)
+DEALLOCATE(PT2M)
+DEALLOCATE(PHU2M)
+DEALLOCATE(PSWE)
+DEALLOCATE(PSST)
+DEALLOCATE(PSIC)
+
+! Store results from assimilation
+CALL WRITE_SURF_ATM_n(CSURF_FILETYPE,'ALL',LLAND_USE)
+CALL WRITE_DIAG_SURF_ATM_n(CSURF_FILETYPE,'ALL')
+
 !
 !*    3.     Close parallelized I/O
 !            ----------------------

@@ -42,7 +42,9 @@ USE MODD_TEB_n,          ONLY : NROOF_LAYER, XT_ROOF, XWS_ROOF, &
                                   XTI_BLD, XTI_ROAD,              &
                                   TSNOW_ROOF, TSNOW_ROAD,         &
                                   XT_CANYON, XQ_CANYON  
+USE MODD_ASSIM,          ONLY : LASSIM,XAT2M_TEB
 !
+USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODI_READ_SURF
 !
 USE MODI_INIT_IO_SURF_n
@@ -184,6 +186,15 @@ XQ_CANYON(:) = 0.
 !
 YRECFM='Q_CANYON'
 CALL READ_SURF(HPROGRAM,YRECFM,XQ_CANYON(:),IRESP)
+
+IF ( LASSIM ) THEN
+  ! Diagnostic fields for assimilation
+  IF ( .NOT. ALLOCATED(XAT2M_TEB)) ALLOCATE(XAT2M_TEB(ILU))
+  XAT2M_TEB=XUNDEF
+  YRECFM='T2M'
+  CALL READ_SURF(HPROGRAM,YRECFM,XAT2M_TEB(:),IRESP)
+ENDIF
+
 IF (LHOOK) CALL DR_HOOK('READ_TEB_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------

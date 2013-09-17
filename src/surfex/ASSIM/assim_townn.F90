@@ -48,11 +48,7 @@ CHARACTER(LEN=2),   INTENT(IN) :: HTEST ! must be equal to 'OK'
 !
 !-------------------------------------------------------------------------------------
 !
-CHARACTER(LEN=6)                   :: YPROGRAM  = 'LFI   '
 REAL(KIND=JPRB)                    :: ZHOOK_HANDLE
-CHARACTER(LEN=10)                  :: YVAR    ! Name of the prognostic variable (in LFI file)
-CHARACTER(LEN=100)                 :: YPREFIX ! Prefix of the prognostic variable  (in LFI file)
-INTEGER                            :: IRESP
 
 IF (LHOOK) CALL DR_HOOK('ASSIM_TOWN_N',0,ZHOOK_HANDLE)
 

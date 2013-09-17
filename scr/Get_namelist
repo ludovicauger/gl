@@ -197,11 +197,11 @@ for NAMELIST in $NAMELISTS ; do
     ;;
 
   sfx_oi_main)
-    NAMELIST_CONFIG="-n surfex_namelists.pm oi_main"
+    NAMELIST_CONFIG="-n surfex_namelists.pm assim_surfex oi_main"
     ;;
 
   sfx_ekf_main)
-    NAMELIST_CONFIG="-n surfex_namelists.pm isba isba_$CISBAL isba_forecast forecast ekf_main"
+    NAMELIST_CONFIG="-n surfex_namelists.pm isba isba_$CISBAL isba_forecast forecast assim_surfex ekf_main"
     ;;
 
   *)

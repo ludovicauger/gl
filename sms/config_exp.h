@@ -88,7 +88,7 @@ ANASURF=CANARI_OI_MAIN                  # Surface analysis (CANARI|CANARI_OI_MAI
                                         # CANARI_OI_MAIN    : CANARI + SURFEX OI
                                         # CANARI_EKF_SURFEX : CANARI + SURFEX EKF ( experimental )
                                         # none              : No surface assimilation
-ANASURF_INLINE="no"                     # Calls OI_main from inside CANARI if set to yes (experimental)
+ANASURF_INLINE="no"                     # Calls SODA interface from inside CANARI if set to yes (experimental)
 ANASURF_MODE="before"                   # When ANASURF should be done
                                         # before            : Before ANAATMO
                                         # after             : After ANAATMO
@@ -312,7 +312,7 @@ export ENSMSEL ENSBDMBR ENSINIPERT ENSCTL ENSMFAIL ENSMDAFAIL
 
 # Define your testbed list here
 # The definition of the different configurations can be found in scr/Harmonie_testbed.pl
-export TESTBED_LIST="AROME AROME_1D AROME_3DVAR AROME_MUSC \
+export TESTBED_LIST="AROME AROME_OI_MAIN_FA_INLINE AROME_1D AROME_3DVAR AROME_MUSC \
                      ALARO_OLD \
                      ALARO_3DVAR_OLD \
                      AROME_CLIMSIM \

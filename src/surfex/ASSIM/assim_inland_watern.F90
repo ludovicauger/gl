@@ -22,30 +22,21 @@ SUBROUTINE ASSIM_INLAND_WATER_n(YPROGRAM,KI,PTS_O,PITM,HTEST)
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    04/2012
+!!      Trygve Aspelien, Separating IO  06/2013
 !!--------------------------------------------------------------------
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF
-USE MODD_ASSIM,          ONLY : LPRINT,LEXTRAP_WATER,LWATERTG2
+USE MODD_ASSIM,          ONLY : NPRINTLEV,LEXTRAP_WATER,LWATERTG2
 USE MODN_IO_OFFLINE,     ONLY : CPREPFILE,CPGDFILE
-!
-USE MODD_SURF_ATM_n,     ONLY : CWATER,NR_WATER
+USE MODD_ISBA_n,         ONLY : XTG
+USE MODD_WATFLUX_n,      ONLY : XTS,XZS
+USE MODD_SURF_ATM_n,     ONLY : CWATER,NR_WATER,NSIZE_WATER,NR_NATURE,NSIZE_NATURE
 USE MODD_SURF_ATM_GRID_n,ONLY : XLAT, XLON
-!
-#ifdef LFI
-USE MODD_IO_SURF_LFI,    ONLY : CFILEIN_LFI, CFILE_LFI,CFILEOUT_LFI
-#endif
-!
 USE YOMHOOK,             ONLY : LHOOK,DR_HOOK
 USE PARKIND1,            ONLY : JPRB
-!
+
 USE MODI_ABOR1_SFX
-USE MODI_INIT_IO_SURF_n
-USE MODI_READ_SURF
-USE MODI_END_IO_SURF_n
-USE MODI_IO_BUFF_CLEAN_n
 USE MODI_OI_HOR_EXTRAPOL_SURF
-USE MODI_FLAG_UPDATE
-USE MODI_WRITE_SURF
 !
 IMPLICIT NONE
 !
@@ -61,18 +52,17 @@ CHARACTER(LEN=2),   INTENT(IN) :: HTEST ! must be equal to 'OK'
 !
 !-------------------------------------------------------------------------------------
 !
-CHARACTER(LEN=10)                :: YVAR    ! Name of the prognostic variable (in LFI file)
-CHARACTER(LEN=100)               :: YPREFIX ! Prefix of the prognostic variable  (in LFI file)
-INTEGER                          :: IRESP,I
+INTEGER                          :: IRESP,I,J
 REAL(KIND=JPRB)                  :: ZHOOK_HANDLE
 REAL, DIMENSION(KI)              :: ZLSTINC
 REAL, DIMENSION(KI)              :: ZLST
-REAL, DIMENSION(KI)              :: ZTP
+REAL,ALLOCATABLE,DIMENSION(:)    :: ZTP
 REAL,ALLOCATABLE,DIMENSION(:)    :: ZLON
 REAL,ALLOCATABLE,DIMENSION(:)    :: ZLAT
 REAL,ALLOCATABLE,DIMENSION(:)    :: ZALT
 REAL,ALLOCATABLE,DIMENSION(:)    :: ZLST_IN
 LOGICAL,ALLOCATABLE,DIMENSION(:) :: OINTERP_LST
+INTEGER                          :: NPATCH=1
 
 IF (LHOOK) CALL DR_HOOK('ASSIM_INLAND_WATER_N',0,ZHOOK_HANDLE)
 
@@ -82,21 +72,13 @@ END IF
 
 WRITE(*,*) 'UPDATING LST FOR INLAND_WATER: ',TRIM(CWATER)
 
+! Set local array from global
+ZLST=XTS
+
 IF ( LEXTRAP_WATER ) THEN
   ALLOCATE(ZALT(KI))
-
-#ifdef LFI
-  CFILEIN_LFI = CPGDFILE        ! PGD file orography
-  CFILE_LFI=CFILEIN_LFI
-#endif
-
-  CALL INIT_IO_SURF_n(YPROGRAM,'WATER ','SURF  ','READ ')
-  !
-  !  Read orography
-  !
-  CALL READ_SURF(YPROGRAM,'ZS',        ZALT,  IRESP)
-  CALL END_IO_SURF_n(YPROGRAM)
-  CALL IO_BUFF_CLEAN_n
+  ! Set local array from global
+  ZALT=XZS
 
   ALLOCATE(OINTERP_LST(KI))
   ALLOCATE(ZLON(KI))
@@ -111,39 +93,26 @@ IF ( LEXTRAP_WATER ) THEN
   OINTERP_LST(:) = .FALSE.
 ENDIF
 
-!
-!------------------------------------------------------------
-! READ PREP FILE
-!------------------------------------------------------------
-!
-!   File handling definition
-!
-#ifdef LFI
-CFILEIN_LFI = CPREPFILE        ! input PREP file (surface fields)
-CFILE_LFI=CFILEIN_LFI
-#endif
-!
-!   Read grid dimension for allocation
-!
-CALL INIT_IO_SURF_n(YPROGRAM,'WATER ','SURF  ','READ ')
-!
-!  Read prognostic variables
-!
-CALL READ_SURF(YPROGRAM,'TS_WATER',  ZLST,  IRESP)
-IF (LWATERTG2) THEN
-  CALL READ_SURF(YPROGRAM,'TG2',       ZTP,   IRESP)
-ENDIF
-CALL END_IO_SURF_n(YPROGRAM)
-CALL IO_BUFF_CLEAN_n
-
 ZLSTINC(:) = 0.0
 ZLSTINC(:) = ZLST(:)
 
 !
 !*     ZLST updated
 !
+
+IF ( LWATERTG2 ) ALLOCATE(ZTP(KI))
+
 DO I=1,KI
   IF ( LWATERTG2 ) THEN
+
+    ! Set TG2 from global array
+    ZTP(I)=XUNDEF
+    loop: DO J=1,NSIZE_NATURE
+      IF ( NR_WATER(I) == NR_NATURE(J) ) THEN
+        ZTP(I)=XTG(J,2,NPATCH)
+        CYCLE loop
+      ENDIF
+    ENDDO loop
     !
     !*     ZLST updated from LAND values of climatological TS
     !
@@ -156,7 +125,6 @@ DO I=1,KI
         ZLST(I) = XUNDEF
       ENDIF
     ENDIF
-
   ELSE
     !
     !*     ZLST updated from from CANARI analysis
@@ -172,6 +140,8 @@ DO I=1,KI
     ENDIF
   ENDIF
 ENDDO
+IF ( LWATERTG2 ) DEALLOCATE(ZTP)
+
 
 IF ( LEXTRAP_WATER ) THEN
   !
@@ -183,7 +153,7 @@ IF ( LEXTRAP_WATER ) THEN
   !
   !*     Print values produced by OI_HO_EXTRAPOL_SURF
   !
-  IF (LPRINT) THEN
+  IF ( NPRINTLEV > 2 ) THEN
     DO I=1,KI
       IF (OINTERP_LST(I)) THEN
         PRINT *,'Lake surface temperature set to ',ZLST(I),'from nearest neighbour at I=',NR_WATER(I)
@@ -203,22 +173,8 @@ ZLSTINC(:) = ZLST(:) - ZLSTINC(:)
 
 WRITE(*,*) 'Mean LST increments over inland water   ',SUM(ZLSTINC)/KI
 
-! Write updated LST field
-WRITE(*,*) 'WRITING UPDATED LST'
-!
-#ifdef LFI
-CFILEOUT_LFI=CPREPFILE
-#endif
-!
-CALL FLAG_UPDATE(.FALSE.,.TRUE.,.FALSE.,.FALSE.)
-CALL INIT_IO_SURF_n(YPROGRAM,'WATER ','SURF  ','WRITE')
-
-YVAR='TS_WATER'
-YPREFIX='X_Y_TS_WATER (K)                                  '
-CALL WRITE_SURF(YPROGRAM,YVAR,ZLST,IRESP,HCOMMENT=YPREFIX)
-
-CALL END_IO_SURF_n(YPROGRAM)
-CALL IO_BUFF_CLEAN_n
+! Setting modified variables
+XTS=ZLST
 
 IF (LHOOK) CALL DR_HOOK('ASSIM_INLAND_WATER_N',1,ZHOOK_HANDLE)
 !

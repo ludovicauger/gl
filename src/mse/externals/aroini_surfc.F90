@@ -1,7 +1,7 @@
 !     ######spl
       SUBROUTINE AROINI_SURFC(KSV,KSWB, &
                               PCO2, PMU0, PDIR_ALB, PSCA_ALB, PEMIS, PTSRAD, PSW_BANDS, &
-                              OMCC03, PITM, LDOUT )
+                              OMCC03, PITM, LDOUT)
       USE PARKIND1, ONLY : JPRB, JPIM
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
@@ -66,22 +66,30 @@ USE MODD_IO_SURF_ARO, ONLY : NGPTOT, NPROMA, NBLOCKTOT, NGPTOT_CAP, &
                            & SURFEX_FIELD_BUF_DUMP,                 &
                            & YSURFEX_CACHE_IN,                      &
                            & LFMWRIT, LFMREAD,                      &
-                           & NDATE_IN, XTIME_IN
+                           & NDATE_IN, XTIME_IN,CFILETYPE,CFILE,MYPROC,CFILEPGD
 USE MODD_FROMMPA,  ONLY   : CSV_MSE, NSV_CHEMBEG_MSE, NSV_CHEMEND_MSE, &
                             NSV_AERBEG_MSE, NSV_AEREND_MSE,            &
                             NSV_SLTBEG_MSE, NSV_SLTEND_MSE,            &
                             NSV_DSTBEG_MSE, NSV_DSTEND_MSE,            &
                             NSV_DSTDEPBEG_MSE, NSV_DSTDEPEND_MSE,      &
                             NSV_CO2_MSE
+USE MODD_ASSIM,      ONLY : LASSIM,CASSIM_ISBA,XF,YF_PATCH,&
+                          & INCV,NVAR,NOBSTYPE,XAT2M_ISBA,&
+                          & XAHU2M_ISBA,XVAR,XOBS
+USE MODD_SURF_ATM_N, ONLY : NSIZE_NATURE
+USE MODD_ISBA_n,     ONLY : NPATCH,XWG,XTG
 USE MODD_SURF_ATM,   ONLY : LCPL_ESM
 USE MODI_GET_FRAC_n
 USE MODI_READ_ALL_NAMELISTS
 USE MODI_INI_CSTS
 USE MODI_GOTO_SURFEX
 USE MODI_INIT_SURF_ATM_n
+USE MODD_IO_SURF_FA,  ONLY : NUNIT_FA
+USE MODD_IO_SURF_ARO, ONLY : COUT
 !
 USE MODI_INI_SUN
 USE MODI_INI_SW_SETUP
+USE MODI_ABOR1_SFX
 !
 IMPLICIT NONE
 !
@@ -118,6 +126,8 @@ INTEGER :: JLAYER
 LOGICAL :: LLOUT,LLAND_USE
 !
 INTEGER :: IBLOCK
+INTEGER,SAVE  :: ZIVAR=0 
+INTEGER       :: IRESP
 !
 !-------------------------------------------------------------------------------
 
@@ -232,6 +242,18 @@ CALL SURFEX_FIELD_BUF_DEALLOC (YSURFEX_CACHE_IN)
 
 CALL GOTO_SURFEX(1,.TRUE.)
 
+! Close file
+IF ( LASSIM .AND. CASSIM_ISBA == "EKF" ) THEN
+  IF (MYPROC == 1) THEN
+    IF (CFILETYPE=='FA') THEN
+      CALL FAIRME(IRESP,NUNIT_FA,'UNKNOWN')
+    ELSE
+      IF (LFMWRIT) CALL FMCLOS(CFILE,'KEEP',COUT,IRESP)
+      IF (LFMWRIT) CALL FMCLOS(CFILEPGD,'KEEP',COUT,IRESP)
+    ENDIF
+  ENDIF
+ENDIF
+
 IF (LHOOK) CALL DR_HOOK('AROINI_SURFC',1,ZHOOK_HANDLE)
 
 CONTAINS
@@ -242,6 +264,8 @@ INTEGER, INTENT(IN) :: IBLOCK
 !
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZW1, ZW2
 REAL, DIMENSION(:),   ALLOCATABLE :: ZW3, ZW4
+INTEGER                           :: IIVAR
+INTEGER                           :: IOBS
 
   NBLOCK   = IBLOCK
   NINDX1   = 1+(NBLOCK-1)*NPROMA
@@ -278,7 +302,51 @@ REAL, DIMENSION(:),   ALLOCATABLE :: ZW3, ZW4
   CALL GET_FRAC_n('AROME ',NKPROMA,ZSEA   (NINDX1:NINDX2),ZWATER(NINDX1:NINDX2), &
                                    ZNATURE(NINDX1:NINDX2),ZTOWN (NINDX1:NINDX2)  )
 
-  
+  ! Assign the control/perturbed state vectors if running EKF
+  IF ( LASSIM .AND. CASSIM_ISBA == "EKF" ) THEN
+    IF (SUM(INCV) /= NVAR) THEN
+      WRITE(*,*) 'INCONSISTENCY in set-up of CONTROL VARIABLES',SUM(INCV),NVAR
+      CALL ABOR1_SFX('INCONSISTENCY in set-up of CONTROL VARIABLES')
+    ENDIF
+
+    IF ( ZIVAR == 0 ) THEN   
+      ALLOCATE(XF(NSIZE_NATURE,NPATCH,NVAR+1,NVAR))
+      ALLOCATE(YF_PATCH(NSIZE_NATURE,NPATCH,NVAR+1,NOBSTYPE))
+    ENDIF
+    IF (( ZIVAR > 0 ) .AND. (ZIVAR <= (NVAR + 1) ))  THEN
+      ! Set the global state values for this control value
+      ! The control run has index ZIVAR=1
+      DO IOBS = 1,NOBSTYPE
+        SELECT CASE (TRIM(XOBS(IOBS)))
+          CASE("T2M")
+            YF_PATCH(:,:,ZIVAR,IOBS) = XAT2M_ISBA(:,:)
+          CASE("HU2M")
+            YF_PATCH(:,:,ZIVAR,IOBS) = XAHU2M_ISBA(:,:)
+          CASE("WG1")
+            YF_PATCH(:,:,ZIVAR,IOBS) = XWG(:,1,:)
+          CASE DEFAULT
+            CALL ABOR1_SFX("Mapping of "//XOBS(IOBS)//" is not defined in AROINI_SURFC!")
+        END SELECT
+      ENDDO
+
+      ! Prognostic fields for assimilation (Control vector)
+      DO IIVAR = 1,NVAR
+        SELECT CASE (TRIM(XVAR(IIVAR)))
+          CASE("TG1")
+            XF(:,:,ZIVAR,IIVAR) = XTG(:,1,:)
+          CASE("TG2")
+            XF(:,:,ZIVAR,IIVAR) = XTG(:,2,:)
+          CASE("WG1")
+            XF(:,:,ZIVAR,IIVAR) = XWG(:,1,:)
+          CASE("WG2")
+            XF(:,:,ZIVAR,IIVAR) = XWG(:,2,:)
+          CASE DEFAULT
+            CALL ABOR1_SFX("Mapping of "//TRIM(XVAR(IIVAR))//" is not defined in AROINI_SURFC!")
+        END SELECT
+      ENDDO
+    ENDIF
+    ZIVAR=ZIVAR+1
+  ENDIF  
   DEALLOCATE(ZW1)
   DEALLOCATE(ZW2)
   DEALLOCATE(ZW3)

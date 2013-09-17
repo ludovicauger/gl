@@ -120,12 +120,6 @@ $NAMELIST > OPTIONS.nam
 
 Cat_logs OPTIONS.nam
 
-echo 'define perturbation' $EKF_PERT
-$MPPEXEC $BINDIR/SODA || exit
-rm -f fort.10   
-
-Cat_logs $log
-
 #
 #  SURFEX run with perturbed initial conditions
 #
@@ -144,41 +138,6 @@ if [ "$SURFEX_OUTPUT_FORMAT" == "fa" ]; then
 fi
 
 Cat_logs LISTING_OUTPUT
-
-#
-# VARASSIM - storage of perturbed simulated observations
-#
-# Get and modify the namelist
-Get_namelist sfx_ekf_main $NAMELIST
-sed -e "s/IVAR=VV/IVAR=$EKF_PERT/" \
-    -e "s/NVAR=NV/NVAR=$EKF_NPERT/" \
-    -e "s/LSIM=LSIM/LSIM=.TRUE./" \
-    -e "s/LPRT=LPRT/LPRT=.FALSE./" \
-    -e "s/LBFIXED=LBFIXED/LBFIXED=.FALSE./" \
-    -e "s/LBEV=LBEV/LBEV=.FALSE./" \
-    -e "s/INCV=INCV/INCV=$INCV/" \
-    -e "s/INCO=INCO/INCO=$INCO/" \
-    -e "s/=LAROME/=.FALSE./" \
-    -e "s/=LECSST/=.FALSE./" \
-    -e "s/=LAESNM/=.FALSE./" \
-$NAMELIST > OPTIONS.nam
-
-Cat_logs OPTIONS.nam
-
-echo 'store perturbed run' $EKF_PERT
-$MPPEXEC $BINDIR/SODA || exit
-
-Cat_logs $log
-
-# mv results to separate PERT file for each var
-YY2D=`echo $FGYY | cut -c3-4`
-mv -f MDSIMU $WRK/MDSIMU_PERT_${EKF_PERT}_$YY2D$MM${DD}H${FCINT}.DAT
-mv -f OBSIMU $WRK/OBSIMU_PERT_${EKF_PERT}_$YY2D$MM${DD}H${FCINT}.DAT
-
-# First perturbation is saving initial background
-if [ "$EKF_PERT" -eq "1" ]; then
-  cp BGROUNDin0 $WRK/BGROUNDin0
-fi
 
 #------------------------------- 
 # tidy up and terminate 

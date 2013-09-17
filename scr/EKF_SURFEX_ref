@@ -125,36 +125,6 @@ fi
 
 Cat_logs LISTING_OUTPUT
 
-#
-# VARASSIM - storage of reference simulated observations
-#
-
-# Get and modify the namelist
-Get_namelist sfx_ekf_main $NAMELIST
-sed -e "s/IVAR=VV/IVAR=1/" \
-    -e "s/NVAR=NV/NVAR=$EKF_NPERT/" \
-    -e "s/LSIM=LSIM/LSIM=.TRUE./" \
-    -e "s/LPRT=LPRT/LPRT=.FALSE./" \
-    -e "s/LBFIXED=LBFIXED/LBFIXED=.FALSE./" \
-    -e "s/LBEV=LBEV/LBEV=.FALSE./" \
-    -e "s/INCV=INCV/INCV=$INCV/" \
-    -e "s/INCO=INCO/INCO=$INCO/" \
-    -e "s/=LAROME/=.FALSE./" \
-    -e "s/=LECSST/=.FALSE./" \
-    -e "s/=LAESNM/=.FALSE./" \
-$NAMELIST > OPTIONS.nam
-
-Cat_logs OPTIONS.nam
-
-$MPPEXEC $BINDIR/SODA || exit
-
-Cat_logs $log
-
-YY2D=`echo $FGYY | cut -c3-4`
-mv -f MDSIMU $WRK/MDSIMU_REFR_$YY2D$MM${DD}H${FCINT}.DAT
-mv -f OBSIMU $WRK/OBSIMU_REFR_$YY2D$MM${DD}H${FCINT}.DAT
-cp PREP.lfi $WRK/PREP_ref_interm.lfi
-
 #------------------------------- 
 # tidy up and terminate 
 #------------------------------- 

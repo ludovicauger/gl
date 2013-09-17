@@ -1,6 +1,6 @@
 !     ######spl
       SUBROUTINE AROINI_SURFB(KYEAR, KMONTH, KDAY, KSSSSS, PLOCEN, PSTRET, &
-                            & CDSUFF)
+                            & CDSUFF, KFILE)
       USE PARKIND1, ONLY : JPRB, JPIM
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
@@ -101,7 +101,7 @@ INTEGER(KIND=JPIM),  INTENT(IN)    :: KSSSSS     ! Number of seconds since 0 TU
 REAL(KIND=JPRB),     INTENT(IN)    :: PLOCEN    ! Longitude of the pole of stretching
 REAL(KIND=JPRB),     INTENT(IN)    :: PSTRET    ! Stretching factor
 CHARACTER(LEN=16),   INTENT(IN)    :: CDSUFF (:)
-
+INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL  :: KFILE
 #include "sugridsfx.intfb.h"
 #include "abor1.intfb.h"
 
@@ -137,7 +137,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('AROINI_SURFB',0,ZHOOK_HANDLE)
 
 IF (.NOT. LFMREAD) THEN
-  CALL SUGRIDSFX (CDSUFF)
+  IF ( PRESENT(KFILE)) THEN
+    CALL SUGRIDSFX (CDSUFF,KFILE)
+  ELSE
+    CALL SUGRIDSFX (CDSUFF)
+  ENDIF
   IF (.FALSE.) CALL SURFEX_FIELD_BUF_DUMP (YSURFEX_CACHE_IN, LDVAL=.TRUE., KUNIT=20)
 ENDIF
 
