@@ -66,11 +66,13 @@ source /etc/cmod/bash.init
 
  module add build-environment/nsc-recommended
  module load netcdf/4.2-i1214-hdf5-1.8.9
+ module load hdf5/1.8.9-i1214
 
 # Extract version of fortran compiler
 export LIBFRT=INTEL$(ifort -V 2>&1 | cut -s -d ',' -f 2 | cut -s -d ' ' -f 3 | sed 's/\./_/g')
 
-
+# HDF5
+export HDF5_DIR=/software/apps/hdf5/1.8.9/i1214/
 
 # Climate and satellite data location
 export HM_CLDATA=/nobackup/smhid9/sm_uandr/HARMONIE/data/harmonie_climate/38h1

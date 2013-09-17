@@ -12,7 +12,7 @@ COPT=-O2 -Nmpi -Nmkl
 DEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS \
      -DSTATIC_LINKING -DINTEL -D_RTTOV_DO_DISTRIBCOEF -DINTEGER_IS_INT \
      -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -DUSE_SAMIO -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES \
-     -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DINTEL_BUG_MPOBSEQ 
+     -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DINTEL_BUG_MPOBSEQ -DUSE_HDF5
 
 CC=icc -g -traceback
 CCFLAGS=$(COPT) $(DEFS) -Dlinux -DFOPEN64 
@@ -26,6 +26,8 @@ AUTODBL=-r8
 NETCDF_INC=-I$(NETCDF_DIR)/include/
 NETCDF_LIB=-L$(NETCDF_DIR)/lib/ -lnetcdf -lnetcdff -Wl,-rpath=$(NETCDF_DIR)/lib
 
+HDFINCLUDES := -I/software/apps/hdf5/1.8.9/i1214/include
+HDFLIBS     := -L/software/apps/hdf5/1.8.9/i1214/lib -lhdf5_fortran -lhdf5 -lz
 
 LD=ifort -g -traceback -fp-model strict -fpe0 -ftz -openmp -openmp-threadprivate=compat
 LDFLAGS=-pc 64 -fp-stack-check
@@ -46,9 +48,9 @@ LD_MPI01 = -Nmpi -lmpi
 SYSLIBS= $(LD_SYS01) \
          $(LD_LANG01) $(LD_LANG02) $(LD_MPI01) \
          $(GRIB_API_LIB) \
-         $(NETCDF_LIB)
+         $(NETCDF_LIB) $(HDFLIBS)
 
-INCLDIRS=$(NETCDF_INC)
+INCLDIRS=$(NETCDF_INC) $(HDFINCLUDES)
 
 RANLIB=ls -l
 

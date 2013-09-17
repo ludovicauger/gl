@@ -54,7 +54,7 @@ SUBROUTINE bator_lecobsoul(kfic,kobs,kw)
   INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
   INTEGER(KIND=JPIM)                :: j,jobs ,jw ,ival , iw, ii, isup, ilw, ilnsup
   INTEGER(KIND=JPIB)                :: kw0
-  INTEGER(KIND=JPIM)                :: iret, ierr, iretalloc
+  INTEGER(KIND=JPIM)                :: ierr, iretalloc
   INTEGER(KIND=JPIM),DIMENSION(6)   :: itdate
   REAL(KIND=JPRB), ALLOCATABLE      :: ztempo(:,:) 
   REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
@@ -354,13 +354,13 @@ SUBROUTINE bator_lecbufr(kfic,kobs,kw)
   REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
   INTEGER(KIND=jpim)                :: iret
 
-  !IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR',0,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR',0,ZHOOK_HANDLE)
 
   WRITE(nomfic,'(''BUFR.'',a8)') TREF_FICOBS(kfic)%nomfic
   write(batout, *) 'nomfic = ', nomfic
   CALL ExpandBufrFile(TRIM(nomfic),kobs,kw,kfic,iret)
 
-  !IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR',1,ZHOOK_HANDLE)
 
 END SUBROUTINE bator_lecbufr
 
@@ -413,6 +413,8 @@ SUBROUTINE bator_lecbufr0(kfic)
 ! Ridal: Added reading of the field size
 ! The final field size is determined by the 
 ! maximum sizes (only veclength should differ)
+! This is only done for files created by the harmonie version of conrad.
+if((nomfic(11:12) == 'zh') .or. (nomfic(11:12) == 'vr')) then
   IF (TREF_FICOBS(kfic)%type == 'radarv') THEN
 !    IF(KSEC1(3).EQ.85.AND.KSEC1(6).EQ.6) THEN
        ISKIP=8*8
@@ -433,6 +435,7 @@ SUBROUTINE bator_lecbufr0(kfic)
        if(ISUBSETS > isubsets_fin) isubsets_fin=ISUBSETS
 !    ENDIF
   ENDIF
+endif
 
   GO TO 100
 200 continue
@@ -444,7 +447,15 @@ SUBROUTINE bator_lecbufr0(kfic)
   ENDIF
   TREF_FICOBS(kfic)%nbsubset = 1
   IF (TREF_FICOBS(kfic)%type == 'radarv') THEN
-     TREF_FICOBS(kfic)%coobs = iveclength_fin*isubsets_fin  ! Ridal: Calculation of coobs
+! Ridal: A first data thinning if the data has too high resolution.
+! In the first attempt we only thin in x-direction (not azimuth angles). 
+! It is assumed that many data points means high horizontal resolution.
+! Corresponding changes need to be made in bator_lbufr_radar_harm
+! Again only done for harmonie bufr-files
+    if((nomfic(11:12) == 'zh') .or. (nomfic(11:12) == 'vr')) then
+      if (iveclength_fin > 800) iveclength_fin=iveclength_fin/8
+      TREF_FICOBS(kfic)%coobs = iveclength_fin*isubsets_fin  ! Ridal: Calculation of coobs
+    endif
 !    IF (ksup(6) > 1) inbloc = inbloc/512 ! cas des BUFR avec 512 subsets
     IF (ksup(6) > 1) inbloc = inbloc/ksup(6) !Ridal: Removed hard coded value
     TREF_FICOBS(kfic)%nbsubset = inbloc
@@ -466,7 +477,6 @@ SUBROUTINE bator_lecbufr0(kfic)
 ! formats
 !---------------------------------
 601 format(/,'fichier ',a15,' : INBOBS = ',i8,' INBWAG = ',i8)
-702 format(/,'ERR : nb de wagon trop grand ',/)
 
 END SUBROUTINE bator_lecbufr0
 
@@ -622,14 +632,14 @@ SUBROUTINE bator_lechdf50(kfic)
 !-------------------------------------------------------------
 
   INTEGER(KIND=JPIM), INTENT(IN) :: kfic
-  INTEGER(KIND=JPIM)             :: iret, tmpxsize, tmpysize, inbloc
+  INTEGER(KIND=JPIM)             :: tmpxsize, tmpysize
   INTEGER(KIND=JPIM)             :: datasets,qualitysets, elevnumber
   INTEGER(KIND=JPIM)             :: tmpxsize_fin, tmpysize_fin
   CHARACTER(LEN=13)              :: nomfic  
   character(len=16)              :: elevnamewhere
   REAL(KIND=JPRB)                :: ZHOOK_HANDLE
 
-  IF (LHOOK) CALL DR_HOOK('BATOR_LECGRIB0',0,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('BATOR_LECHDF50',0,ZHOOK_HANDLE)
 
   IF (TREF_FICOBS(kfic)%nbwag < 0) THEN
     WRITE(BATOUT,701) TREF_FICOBS(kfic)%type
@@ -639,10 +649,20 @@ SUBROUTINE bator_lechdf50(kfic)
   CASE ('radarv')
      WRITE(nomfic,'(''HDF5.'',a8)') TREF_FICOBS(kfic)%nomfic
 
+     datasets     = 0
+     qualitysets  = 0
+     tmpxsize_fin = 0
+     tmpysize_fin = 0
+     tmpxsize     = 0
+     tmpysize     = 0
+
      ! Get information about number of elevations in the file
-     datasets    = 0
-     qualitysets = 0
      call read_hdf5_elevationinfo(trim(nomfic),"/",datasets,qualitysets)
+
+! MDA added this in an effort to fix the problem with polish radar data! tmp fix
+!     if (datasets .ge. 10) then
+!      datasets=9
+!     end if     
      
      ! Get the largest number of bins and rays
      do elevnumber=1,datasets
@@ -754,7 +774,7 @@ SUBROUTINE bator_leclndiap
 !---------- Formats -------------------------------------------
 100 format(i2,1x,10x,1x,i3,1x,i3,1x,a8,1x,8x,1x,180a)
 801 format(/,' Warning : Ouverture LISTE_NOIRE_DIAP impossible :  ' &
- & 'Code : ',I13,/)  
+ & ,'Code : ',I13,/)  
 
 !---------- Gestion des erreurs -------------------------------
 
@@ -950,7 +970,7 @@ SUBROUTINE bator_lecrefdata(knbfic)
   INTEGER(KIND=JPIM), INTENT(OUT)  :: knbfic
   INTEGER(KIND=JPIM)               :: j, iret, inbgrib
   CHARACTER(len=256)               :: cl_env
-  CHARACTER(len=200),DIMENSION(50) :: chaine
+  CHARACTER(len=200),DIMENSION(160) :: chaine
   REAL(KIND=JPRB)                  :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('BATOR_LECREFDATA',0,ZHOOK_HANDLE)
@@ -1019,7 +1039,6 @@ SUBROUTINE bator_lecrefdata(knbfic)
 ! formats
 !------------
 801 format('ERR : lecrefdata  incoherence de date  ligne ',i2,3x,i8,'-',i2)
-802 format(/,'ERR : lecrefdata  un seul fichier grib par sous-base ',/)
 
 END SUBROUTINE bator_lecrefdata
 
