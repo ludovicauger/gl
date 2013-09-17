@@ -457,8 +457,8 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
 
     Cat_logs log${YMD}${HH}_var.dat
 
-    if [ $RUNNING_MODE == "operational" ] ; then
-       # Check if we have enough observations
+    if [ "$RUNNING_MODE" == operational -a "$base" == conv ] ; then
+       # Check if we have enough conventional observations
        Check_avail_obs ${YMD}${HH} var $NPOOLS
     fi
 

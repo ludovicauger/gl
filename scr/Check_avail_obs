@@ -22,6 +22,6 @@ NUMVAR=$( grep INBOBS log${DAT}_${DATYPE}.dat | tail -1 | perl -pe 's/(.*)( |=)(
 echo 'OBS:', $NUMVAR, 'LIMOBS', $NLIM 
 
 if [ $NUMVAR -lt $NLIM ];then
-  echo "no ${DATYPE} da, to few obs!"
+  echo "WARNING: no ${DATYPE} da, too few obs!"
   echo '1' > $SFILE
 fi
