@@ -62,16 +62,14 @@ USE MODD_SURF_PAR,       ONLY : XUNDEF, NUNDEF
 USE MODD_SNOW_PAR,       ONLY : XZ0SN
 !
 USE MODI_READ_SURF
-!
 USE MODI_READ_GR_SNOW
-!
+USE MODI_ABOR1_SFX
+USE MODI_GET_TYPE_DIM_n
 !
 !
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
-!
-USE MODI_GET_TYPE_DIM_n
 !
 IMPLICIT NONE
 !
@@ -376,8 +374,8 @@ IF (CRESPSL=='CNT') THEN
 ENDIF
 
 IF ( LASSIM ) THEN
-  IF ( NPATCH /= 1 ) CALL ABOR1_SFX ('Reading of diagnostical values for', &
-                     & 'assimilation at the moment only works for one patch')
+  IF ( NPATCH /= 1 ) CALL ABOR1_SFX ('Reading of diagnostical values for'&
+                     & //'assimilation at the moment only works for one patch')
   IF ( TRIM(CASSIM_ISBA) == "OI" ) THEN
     ! Diagnostic fields for assimilation
     IF ( .NOT. ALLOCATED(XAT2M_ISBA)) ALLOCATE(XAT2M_ISBA(ILU,1))
