@@ -77,10 +77,12 @@ REAL,PARAMETER :: ZLIMMAX = 1.  ! Maximum distance allowed (in degrees)
 !
 INTEGER  :: JI    ! loop index on points
 INTEGER  :: JISC  ! loop index on valid points
-INTEGER  :: JISC1,JISC2
+INTEGER  :: JISC1,JISC2,JZLIMCNT
 !
 REAL     :: ZLONSC, ZDLAT, ZDLON, ZCONV, ZR_EARTH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!
+LOGICAL :: LNDIM2
 !
 ! Earth radius
 !
@@ -103,9 +105,11 @@ IF (COUNT(PFIELD_IN(:)/=XUNDEF)==0) RETURN
 !*      4.   Loop on points to define
 !            ------------------------
 !
+JZLIMCNT = 0
 !
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) &
-!$OMP&   PRIVATE(JI,JISC,JISC1,JISC2,ZNDIST,ZLAT,ZLON,ZFIELD,ZCOSLA,ZZS_OUT,ZLONSC,ZDLAT,ZDLON,ZDIST)
+!$OMP& PRIVATE(JI,JISC,JISC1,JISC2,ZNDIST,ZLAT,ZLON,ZFIELD,ZCOSLA,ZZS_OUT,ZLONSC,ZDLAT,ZDLON,ZDIST) &
+!$OMP& REDUCTION(+:JZLIMCNT)
 DO JI=1,NDIM
   IF (PFIELD(JI)/=XUNDEF) CYCLE
   IF (.NOT. OINTERP(JI))  CYCLE
@@ -122,9 +126,11 @@ DO JI=1,NDIM
   IF ( PRESENT (NDIM2)) THEN
     JISC1=MAX((JI-NDIM2),1)
     JISC2=MIN((JI+NDIM2),NDIM)
+    LNDIM2=.TRUE.
   ELSE
     JISC1=1
     JISC2=NDIM
+    LNDIM2=.FALSE.
   ENDIF
 !
 !*      4.2  extrapolation with nearest valid point
@@ -150,7 +156,9 @@ DO JI=1,NDIM
   IF ( ZNDIST  == XUNDEF ) THEN
     CALL ABOR1_SFX("Extrapolated point is undefined! No nearby point found.")      
   ELSEIF ( ZNDIST > (ZLIMMAX*ZCONV) ) THEN
-    CALL ABOR1_SFX("Distance to extrapolated point is to large. Increase ZLIMMAX or NDIM2")     
+    IF ( LNDIM2 ) &
+    & CALL ABOR1_SFX("Distance to extrapolated point is to large. Increase ZLIMMAX or NDIM2")     
+    JZLIMCNT = JZLIMCNT + 1
   ENDIF
   IF (PRESENT(PZS)) THEN
     PFIELD(JI) = ZFIELD + (ZZS_OUT - PZS(JI))*0.0065
@@ -158,9 +166,12 @@ DO JI=1,NDIM
     PFIELD(JI) = ZFIELD
   ENDIF  
 
-
 END DO
 !$OMP END PARALLEL DO
+
+IF ( JZLIMCNT > 0 ) THEN
+  PRINT *,'Points with extrapolation distance > ',ZLIMMAX,' degrees are ',JZLIMCNT
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('OI_HOR_EXTRAPOL_SURF',1,ZHOOK_HANDLE)
 !
