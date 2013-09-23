@@ -131,7 +131,7 @@ while [ $fc_complete -eq 0 ] ; do
                 # We have successfully process one process.
                 # Let's wait until maxpids is reached again
                 numpids=$(( $numpids - 1 ))
-                pids=`echo $pids | sed -e "s/$pid//g"`
+                pids=`echo $pids | sed -e "s/\b${pid}\b//"`
                 cat $WRK/$pid.log
                 rm $WRK/$pid.log
 
