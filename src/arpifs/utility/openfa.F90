@@ -31,7 +31,6 @@ SUBROUTINE OPENFA(KFILE,KUNTIN,KDEB2,KFIN,KINDEX,KDATE)
 !                17 = source climatology file #1
 !                18 = source climatology file #2
 !                19 = climatology file
-!                20 = SST/SIC for assimilation
 !                11 = avarc reference file 
 
 !                30 = cumulated fluxes file
@@ -87,7 +86,7 @@ SUBROUTINE OPENFA(KFILE,KUNTIN,KDEB2,KFIN,KINDEX,KDATE)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLUN   , ONLY : NULOUT   ,NULCL1   ,NULCL2   ,NULUSR1  , NULSST,&
+USE YOMLUN   , ONLY : NULOUT   ,NULCL1   ,NULCL2   ,NULUSR1  , &
  & NPPPSH   ,NULUSR2  ,NINISH   ,NINMSH   ,NFGISH   ,&
  & NBIAS    ,NULASE   ,NULASS   ,NTIDE    ,NEGASH   ,NULTRAJHR,NULTRAJBG,&
  NPRT0      ,NPRT1    ,NPRT2    ,NPRT3    ,NPRT4
@@ -315,13 +314,6 @@ ELSEIF(KFILE == 19) THEN
   KUNTIN = NULCL1
   WRITE(UNIT=NULOUT,FMT='(A)')&
    & ' GRIDPOINT CLIMATOLOGIC INPUT DATA TO BE READ FROM FILE  '  
-ELSEIF(KFILE == 20) THEN
-  CLFN='SST_SIC'
-  CLLEC='CADRE SST       '
-  ITEST=-1
-  KUNTIN = NULSST
-  WRITE(UNIT=NULOUT,FMT='(A)')&
-   & ' SST AND SIC TO BE READ FROM FILE  '
 ELSEIF(KFILE == 30) THEN
   CLFN='ICMFL'//CNMEXP(1:4)//'INIT'
   CLLEC='CADRE LECTURE   '
@@ -522,10 +514,6 @@ ELSE
           ! ky: no ABOR1 for the time being but some more severe ABOR1
           !     can be coded in the future when optimising this case.
           WRITE(NULOUT,*)'OPENFA : BACKGROUND FILES'
-          WRITE(NULOUT,*)'         NO ABORT FOR THE TIME BEING'
-          WRITE(NULOUT,*)'         EXECUTION CONTINUING'
-        ELSEIF (KFILE == 20) THEN
-          WRITE(NULOUT,*)'OPENFA : SST_SIC'
           WRITE(NULOUT,*)'         NO ABORT FOR THE TIME BEING'
           WRITE(NULOUT,*)'         EXECUTION CONTINUING'
         ELSE
