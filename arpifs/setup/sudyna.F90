@@ -65,19 +65,20 @@ SUBROUTINE SUDYNA(KULOUT)
 !   F. Vana  22-Feb-2011: option L3DTURB
 !   K. Yessad (Nov 2011): introduce LRALTVDISP,LRPRSLTRJ,LCURVW,LRFRICISOTR
 !   N. Wedi (Nov 2011): LGRADSP
+!   K. Yessad (Sep 2013): final value of LSLHD, and LSLHDQUAD set-up there.
 ! End Modifications
 !------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDYNDIFF, ONLY : LGRADSP
-USE YOMCT0   , ONLY : LRUBC, LSLAG, LNHDYN, LTWOTL, LRPLANE, LECMWF, &
+USE YOMCT0   , ONLY : LRUBC, LSLAG, LNHDYN, LTWOTL, LRPLANE, LELAM, LECMWF, &
  & NPRINTLEV,LRFRIC   ,LVERCOR
 USE YOMCVER  , ONLY : PRT_CVER ,SUCVER   ,LVERTFE
 USE YOMLUN , ONLY : NULNAM
 USE YOMDYNA, ONLY : LGWADV, LRDBBC, NPDVAR, NVDVAR, &
- & LSLHD, LSLHD_W, LSLHD_T, LSLHD_SPD, LSLHD_SVD, LSLHD_OLD, &
- & LSLHD_STATIC, SLHDKMIN, SLHDKMAX, SLHDEPSH, SLHDEPSV, &
+ & LSLHD, LSLHD_W, LSLHD_T, LSLHD_SPD, LSLHD_SVD, LSLHD_GFL, LSLHD_OLD, &
+ & LSLHD_STATIC, LSLHDQUAD, SLHDKMIN, SLHDKMAX, SLHDEPSH, SLHDEPSV, &
  & ND4SYS, LNHX, LNHXDER, LNH_PDVD, LNH_GEOGW, LGWOPT1, &
  & LRWSDLW, LRWSDLR, LRWSDLR2, LRWSDLG, NGWADVSI, LSLDIA, L3DTURB, &
  & LRALTVDISP,LRPRSLTRJ,LCURVW,LRFRICISOTR, &
@@ -88,7 +89,6 @@ USE YOMDYNA, ONLY : LGWADV, LRDBBC, NPDVAR, NVDVAR, &
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM), INTENT(IN)    :: KULOUT
-
 
 !     ------------------------------------------------------------------
 
@@ -128,13 +128,14 @@ LSLHD_W   =.FALSE.
 LSLHD_T   =.FALSE.
 LSLHD_SPD =.FALSE.
 LSLHD_SVD =.FALSE.
+LSLHD_GFL =.FALSE.
 LSLHD_OLD =.TRUE.
 LSLHD_STATIC=.FALSE.
 SLHDKMIN=0.0_JPRB
 SLHDKMAX=1.0_JPRB
 SLHDEPSH=0.0_JPRB
 SLHDEPSV=0.0_JPRB
-! LSLHD defaults for GFLs are set in SUDIM1, before reading NAMGFL!!!
+! LSLHD defaults for GFLs are set in SUDEFO_GFLATTR, before reading NAMGFL!!!
 
 LGRADSP=.FALSE.
 IF (LECMWF) THEN
@@ -259,14 +260,12 @@ IF (.NOT.LRFRIC) THEN
   LRFRICISOTR=.FALSE.
 ENDIF
 
-!*       2.3   Provisional set up of model internal key LSLHD
+!*       2.3   Final set up of model internal key LSLHD
 
-! LSLHD value can be further modified in SUCTRL_GFLATTR, depending on %LSLHD
-! attribute of advected GFL fields.
+! LSLHD SHOULD NOT be modified further, but additional checkings will be required in SUCTRL_GFLATTR.
+LSLHD=LSLHD_W .OR. LSLHD_T .OR. LSLHD_SPD .OR. LSLHD_SVD .OR. LSLHD_GFL
 
-LSLHD=LSLHD_W .OR. LSLHD_T .OR. LSLHD_SPD .OR. LSLHD_SVD
-
-!*       2.4   Adjusting of SLHDKMIN
+!*       2.4   Adjusting of SLHDKMIN, set-up LSLHDQUAD
 
 IF ( LSLHD_OLD.AND.(SLHDKMIN /= 0.0_JPRB) ) THEN
   SLHDKMIN=0.0_JPRB
@@ -280,6 +279,9 @@ ENDIF
 ! Computation of modified interpolation weights uses same auxiliary
 ! quantities as the new SLHD interpolators. Their initialization
 ! is controlled by internal key LSLHDQUAD.
+
+LSLHDQUAD=(SLHDKMIN /= 0.0_JPRB) .OR. &
+ & (LSLHD.AND.(.NOT.LSLHD_OLD).AND.(SLHDKMAX /= 0.0_JPRB))
 
 !*       2.5   Additional settings
 
@@ -359,14 +361,43 @@ IF (LRDBBC.AND.(.NOT.LSLAG)) THEN
   WRITE(KULOUT,*) ' LRDBBC=true is the S.-L. discretization of BBC'
 ENDIF
 
-!* --- Tests on LSLHD ---
+!* --- Tests on SLHD variables ---
 
+! Use SLHD scheme with Eulerian advection?
+IF (LSLHD.AND.(.NOT.LSLAG)) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' SLHD scheme acts only with SL advection!'
+ENDIF
+
+! Use SLHD in Arpege?
+IF (LSLHD.AND.(.NOT.(LELAM.OR.LECMWF))) THEN
+  WRITE(KULOUT,*) ' SUDYNA: Warning!'
+  WRITE(KULOUT,*) '   The setup of SLHD was never adapted to suite the setup of stretched geometry.'
+ENDIF
+
+! Use nonzero SLHDKMIN outside of SLHD scheme?
+IF ((.NOT.LSLHD).AND.(SLHDKMIN /= 0)) THEN
+  WRITE(KULOUT,*) ' SUDYNA: Warning!'
+  WRITE(KULOUT,*) '   Nonzero SLHDKMIN redefines high order SL interpolator'
+  WRITE(KULOUT,*) '   even if SLHD scheme is off.'
+ENDIF
+
+! Use SLHD with SLHDKMIN > SLHDKMAX?
+IF ((LSLHD.AND.(.NOT.LSLHD_STATIC)).AND.(SLHDKMIN > SLHDKMAX)) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' SLHDKMIN must not be greater than SLHDKMAX in diffusion mode!'
+ENDIF
+
+! Is SLHDKMIN out of bounds?
 IF ((SLHDKMIN < -2.0_JPRB ).OR.(SLHDKMIN > 12.0_JPRB)) THEN
   IERR=IERR+1
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,*) ' SLHDKMIN is restricted to interval <-2,12>.'
 ENDIF
 
+! Is SLHDKMAX out of bounds?
 IF (LSLHD_OLD) THEN
   IF ((SLHDKMAX < 0.0_JPRB ).OR.(SLHDKMAX > 5.0_JPRB)) THEN
     IERR=IERR+1
@@ -381,7 +412,7 @@ ELSE
   ENDIF
 ENDIF
 
-!* --- Test on SLHDEPSH, SLHDEPSV ---
+! Is SLHDEPSH out of bounds?
 IF ((SLHDEPSH < 0.0_JPRB ).OR.(SLHDEPSH > 0.5_JPRB )) THEN
   IERR=IERR+1
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
@@ -389,6 +420,7 @@ IF ((SLHDEPSH < 0.0_JPRB ).OR.(SLHDEPSH > 0.5_JPRB )) THEN
    & ' SLHDEPSH must be within interval <0,0.5>.'
 ENDIF
 
+! Is SLHDEPSV out of bounds?
 IF ((SLHDEPSV < 0.0_JPRB ).OR.(SLHDEPSV > 0.5_JPRB )) THEN
   IERR=IERR+1
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
@@ -504,6 +536,9 @@ WRITE(UNIT=KULOUT,FMT='('' LSLHD_W       = '',L2)') LSLHD_W
 WRITE(UNIT=KULOUT,FMT='('' LSLHD_T       = '',L2)') LSLHD_T
 WRITE(UNIT=KULOUT,FMT='('' LSLHD_SPD     = '',L2)') LSLHD_SPD
 WRITE(UNIT=KULOUT,FMT='('' LSLHD_SVD     = '',L2)') LSLHD_SVD
+WRITE(UNIT=KULOUT,FMT='('' LSLHD_GFL     = '',L2)') LSLHD_GFL
+WRITE(UNIT=KULOUT,FMT='('' LSLHD         = '',L2)') LSLHD
+WRITE(UNIT=KULOUT,FMT='('' LSLHDQUAD     = '',L2)') LSLHDQUAD
 WRITE(UNIT=KULOUT,FMT='('' LSLHD_OLD     = '',L2)') LSLHD_OLD
 WRITE(UNIT=KULOUT,FMT='('' LSLHD_STATIC  = '',L2)') LSLHD_STATIC
 WRITE(UNIT=KULOUT,FMT='('' SLHDKMIN      = '',E10.4)') SLHDKMIN

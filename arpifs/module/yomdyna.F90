@@ -84,6 +84,7 @@ LOGICAL :: LGWOPT1
 ! LSLHD_T   : switch for SLHD of temperature.
 ! LSLHD_SPD : switch for SLHD of (NH) pressure departure vs geopotential var.
 ! LSLHD_SVD : switch for SLHD of (NH) vertical divergence vs 'gw' var.
+! LSLHD_GFL : switch for SLHD of GFL var (at least one GFL var has SLHD).
 ! LSLHD_OLD : use old SLHD interpolator (cubic Lagrange mixed with linear)
 ! LSLHD_STATIC : do not diagnose kappa from horizontal flow deformation,
 !                use static value instead:
@@ -100,6 +101,7 @@ LOGICAL :: LSLHD_W
 LOGICAL :: LSLHD_T
 LOGICAL :: LSLHD_SPD
 LOGICAL :: LSLHD_SVD
+LOGICAL :: LSLHD_GFL
 LOGICAL :: LSLHD_OLD
 LOGICAL :: LSLHD_STATIC
 LOGICAL :: LSLHDQUAD
