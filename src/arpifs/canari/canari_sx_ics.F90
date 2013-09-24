@@ -43,8 +43,6 @@ IMPLICIT NONE
 
 #include "suphmse_surface.intfb.h"
 #include "wrmlppa.intfb.h"
-#include "openfa.intfb.h"
-#include "rdgpfa.intfb.h"
 #include "aro_surf_diagh.intfb.h"
 
 REAL(KIND=JPRB), DIMENSION (NGPTOT) :: Z__SURFTEMPERATURE   ! SURFTEMPERATURE     
