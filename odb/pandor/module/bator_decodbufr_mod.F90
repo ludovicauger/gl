@@ -2443,6 +2443,7 @@ SUBROUTINE Gpsro(kobs,kw,kel,kfic,tconfig,iterr)
         zwagon(kw,6) = zwagon(kw-1,6)
       ENDIF
       
+!DEC$ NOVECTOR
       DO jw = iw0+1, kw-1   ! calcul d2n/dz2
         jw0 = jw - iw0
         IF (ANY(dndz(jw0:jw0+1) == rabso)) THEN
