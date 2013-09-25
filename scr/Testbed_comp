@@ -36,6 +36,7 @@ function check_internal {
 
 # Set flags
 FAIL_CROSS=0
+FAIL_COMPARE=0
 FAIL_INTERNAL=0
 REV=`echo $EXP | awk 'BEGIN { FS = "_" } ; { print $NF }'`
 LOGFILE=$HM_DATA/testbed_comp_$REV.log
@@ -148,7 +149,7 @@ for CONF in $TESTBED_LIST ; do
   done
 
   if [ $I -lt $IMAX ] ; then
-    FAIL_INTERNAL=1 
+    FAIL_COMPARE=1 
     echo "  No comparison done for:$CONF " >> $LOGFILE
     echo >> $LOGFILE
   fi
@@ -202,6 +203,7 @@ done
  echo "Testbed comparison complete" >> $LOGFILE
 
  STATUS="[ Status: OK ]"
+ [ $FAIL_COMPARE  -eq 1 ] && STATUS="[ Status: OK, BUT NO COMPARISON ]"
  [ $FAIL_INTERNAL -eq 1 ] && STATUS="[ Status: FAILED ]"
  [ $FAIL_CROSS    -eq 1 ] && STATUS="[ Status: DIFFER ]"
  [ $FAIL_INTERNAL -eq 1 ] && [ $FAIL_CROSS -eq 1 ] && STATUS="[ Status: FAILED and DIFFER ]"
