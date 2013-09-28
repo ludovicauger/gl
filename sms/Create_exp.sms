@@ -5,6 +5,8 @@
 default.sms:  the default SMS container
 %end
 
+ sleep 10
+
  HM_HOME=$( dirname $HM_WD )
 
  # Find which configuration we should run

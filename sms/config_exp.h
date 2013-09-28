@@ -249,7 +249,7 @@ OBSEXTR=bufr                            # Extract observations from BUFR (bufr|v
                                         # bufr = create vobs file from BUFR files
                                         # vobs = copy pre-extracted vobs file from VOBSDIR
 VOBSDIR=$EXTRARCH                       # Local directory of pre-extracted vobs files
-FLDEXTR=no                              # Extract model data for verification from model files (yes|no)
+FLDEXTR=yes                              # Extract model data for verification from model files (yes|no)
 VFLDEXP=$EXP
 VERITIMES=$WRITUPTIMES                  # Verification times
 VVOUTINT="-1"                           # Regular output interval for verification if > 0. Not used if <= 0.

@@ -24,7 +24,8 @@ default.sms:  the default SMS container
  fi
 
  # Wait a bit before we submit next experiment
- sleep 5
+ # to allow files systems to sync...
+ sleep 30 
 
 %include <end.h>
 
