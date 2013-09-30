@@ -248,6 +248,16 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
 
          CALL column_integral(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
+        ELSEIF  ( readkey(j)%ttt == 109 ) THEN
+
+           ! Just make a copy
+
+           inkey = readkey(j)
+           CALL soft_check_key(inkey,readkey,nreadkey)
+           IF ( inkey%pos /= -1 .AND. inkey%pos /= j) THEN
+              allfld(:,:,j) = allfld(:,:,inkey%pos)
+           ENDIF
+
         ELSE
 
          !
