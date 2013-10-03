@@ -127,7 +127,6 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMPHY   , ONLY : LMPHYS
 USE YOMARPHY , ONLY : LMPA
-USE YOMARG   , ONLY : UTSTEP
 USE YOMDIM   , ONLY : NSMAX
 USE YOMDIMV  , ONLY : NFLEVG
 USE YOMVERT  , ONLY : YRVAB
@@ -220,7 +219,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "surcordi.intfb.h"
 #include "surayfric.intfb.h"
 #include "susi.intfb.h"
-#include "sutstep.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -238,94 +236,6 @@ IF (LHOOK) CALL DR_HOOK('SUDYN',0,ZHOOK_HANDLE)
 ZNOTUSED=-9999._JPRB
 
 !*       1.01  Time step.
-
-IF (UTSTEP > 0) THEN
-  TSTEP=UTSTEP
-ELSE
-  IF(NSMAX == 639) THEN
-    IF(LSLAG) THEN
-      IF (LTWOTL) THEN
-        TSTEP=600._JPRB
-      ELSE
-        TSTEP=300._JPRB
-      ENDIF
-    ELSE
-      TSTEP=100._JPRB
-    ENDIF
-  ELSEIF(NSMAX == 319) THEN
-    IF(LSLAG) THEN
-      IF (LTWOTL) THEN
-        TSTEP=1200._JPRB
-      ELSE
-        TSTEP=600._JPRB
-      ENDIF
-    ELSE
-      TSTEP=300._JPRB
-    ENDIF
-  ELSEIF(NSMAX == 213) THEN
-    IF(LSLAG) THEN
-      IF (LTWOTL) THEN
-        TSTEP=1200._JPRB
-      ELSE
-        TSTEP=600._JPRB
-      ENDIF
-    ELSE
-      TSTEP=300._JPRB
-    ENDIF
-  ELSEIF(NSMAX == 159) THEN
-    IF(LSLAG) THEN
-      IF (LTWOTL) THEN
-        TSTEP=3600._JPRB
-      ELSE
-        TSTEP=1800._JPRB
-      ENDIF
-    ELSE
-      TSTEP=600._JPRB
-    ENDIF
-  ELSEIF(NSMAX == 106) THEN
-    IF(LSLAG) THEN
-      IF (LTWOTL) THEN
-        TSTEP=3600._JPRB
-      ELSE
-        TSTEP=1800._JPRB
-      ENDIF
-    ELSE
-      TSTEP=900._JPRB
-    ENDIF
-  ELSEIF(NSMAX == 95) THEN
-    IF(LSLAG) THEN
-      IF (LTWOTL) THEN
-        TSTEP=3600._JPRB
-      ELSE
-        TSTEP=1800._JPRB
-      ENDIF
-    ELSE
-      TSTEP=1350._JPRB
-    ENDIF
-  ELSEIF(NSMAX == 63) THEN
-    IF(LSLAG) THEN
-      IF (LTWOTL) THEN
-        TSTEP=3600._JPRB
-      ELSE
-        TSTEP=1800._JPRB
-      ENDIF
-    ELSE
-      TSTEP=1350._JPRB
-    ENDIF
-  ELSEIF(NSMAX < 63) THEN
-    IF(LSLAG) THEN
-      IF (LTWOTL) THEN
-        TSTEP=3600._JPRB
-      ELSE
-        TSTEP=1800._JPRB
-      ENDIF
-    ELSE
-      TSTEP=1800._JPRB
-    ENDIF
-  ENDIF
-  IF (NCONF > 899) TSTEP=1._JPRB
-ENDIF
-
 TSTEP_TRAJ=-1._JPRB  ! TSTEP can still be modified
 
 !*       1.02  Truncation for trajectory and background.
@@ -774,15 +684,6 @@ RRFTAU=3._JPRB*86400._JPRB
 CALL POSNAM(NULNAM,'NAMDYN')
 READ(NULNAM,NAMDYN)
 
-!        2.2   Overwrite namelist with command line arguments
-
-IF (UTSTEP > 0) THEN
-  IF (TSTEP /= UTSTEP) THEN
-    TSTEP=UTSTEP
-    WRITE(KULOUT,*) 'TSTEP   OVERWRITTEN BY COMAND LINE'
-  ENDIF
-ENDIF
-
 IF (LELAM) THEN
   CALL SUEDYN
 ELSE
@@ -817,21 +718,6 @@ WRITE(KULOUT,*) &
 CALL SETUP_TESTVAR
 
 TDT=TSTEP
-
-! Timestep check for dummies (only warning, for the moment)
-CALL SUTSTEP(ZTSTEP)
-IF (TSTEP/ZTSTEP > 1.5_JPRB) THEN
-  WRITE (KULOUT,'(A)') &
-   & ' *************************************************************** '
-  WRITE (KULOUT,'(A,F10.2)') &
-   & '   SUDYN WARNING: Your timestep is          : ',TSTEP
-  WRITE (KULOUT,'(A,F10.2)') &
-   & '                  The recomended timestep is: ',ZTSTEP
-  WRITE (KULOUT,'(A)') &
-   & '      Are you really sure about this your choice?! '
-  WRITE (KULOUT,'(A)') &
-   & ' *************************************************************** '
-ENDIF
 
 !*       3.02  Stretched geometry specific features.
 

@@ -1,4 +1,4 @@
-SUBROUTINE SUARG(LDOOPS)
+SUBROUTINE SUARG
 
 !**** *SUARG*   - Routine to initialize common containing command line argument
 
@@ -57,12 +57,13 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARDIM   , ONLY : JPMXLE    ,JPMXGL
 USE YOMARG   , ONLY :  NULOEN   ,NUMEN    ,NULIM    ,NUCONF   ,NUSTOP   ,&
- & NUECMWF  ,NUSLAG   ,NARGS    ,CUNMEXP  ,LUELAM   ,UVALH    ,UVBH     ,&
+ & NUECMWF  ,NUSLAG   ,CUNMEXP  ,LUELAM   ,UVALH    ,UVBH     ,&
  & UGEMU    ,UTSTEP   ,NUCMAX   ,NUDGL    ,NUDLON   ,NUFLEV   ,&
  & NUSMAX   ,NUHTYP   ,NUSTTYP  ,NUDATE   ,NUSSSS   ,USTRET   ,UMUCEN   ,&
- & ULOCEN  
-USE YOMLUN   , ONLY : NULOUT   ,NINISH   ,NPPPSH   ,NULDILA
-USE YOMCT0   , ONLY : LARPEGEF ,NPROC    ,NSTEPINI ,LFPART2  ,LMPOFF
+ & ULOCEN   ,NSUPERSEDE
+USE YOMLUN   , ONLY : NULOUT   ,NINISH   ,NPPPSH   ,NULNAM   ,NULDILA
+USE YOMCT0   , ONLY : LARPEGEF ,NPROC    ,NSTEPINI ,LFPART2  ,LMPOFF,&
+ & LECMWF   ,LELAM    ,NCONF   ,CNMEXP   ,LSLAG     ,NSTOP
 USE YOMOPH   , ONLY : CFNPL
 USE YOMFPC   , ONLY : CFPFMT
 USE YOMMP0   , ONLY : MYPROC   
@@ -73,12 +74,11 @@ USE IOSTREAM_MIX , ONLY : INI_IOSTREAM, SETUP_IOSTREAM, SETUP_IOREQUEST,  &
 USE MPL_MODULE, ONLY : MPL_BROADCAST,MPL_ALLGATHERV
 USE grib_api, ONLY : grib_open_file, grib_new_from_file, grib_get ,&
  &  grib_close_file
+USE YOMDYN    , ONLY : TSTEP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
-
-LOGICAL, OPTIONAL, INTENT(IN) :: LDOOPS
 
 !     ------------------------------------------------------------------
 
@@ -90,9 +90,7 @@ CHARACTER (LEN = 80) :: CLARG
 CHARACTER (LEN = 50) :: CLFNISH
 CHARACTER (LEN = 16) :: CLLEC
 CHARACTER (LEN = 14) :: CLFNIGG
-CHARACTER (LEN = 1)  :: CLOPT
-CHARACTER (LEN = 16) :: CLOPTP='c:v:e:t:f:a:m:n:'
-CHARACTER (LEN = 8)  :: CLSTOP='-9'
+CHARACTER (LEN = 8)  :: CUSTOP='-9'
 CHARACTER (LEN =4 ), PARAMETER :: CDPREF='SURF'
 CHARACTER (LEN =16), PARAMETER :: CDSUFF='PRESSION        '
 
@@ -105,13 +103,11 @@ INTEGER(KIND=JPIM) :: IABORT, IDGNH, ILEN, ILEN1, &
  & IUNTIN, IUQUAD, IUSMAX, IUSSSS, IUSTTYP, JGL, JLEV,ISTEP  ,&
  & IKNGRIB, INGRIB, IKNBPDG, IKNBCSP, IKSTRON, ISTRON, IKPUILA, IKDMOPL
 
-INTEGER(KIND=JPIM) :: IARGS=0
 INTEGER(KIND=JPIM) :: IVERBOSE ! Verbosity of FA software
 INTEGER(KIND=JPIM) :: GET_OPT
 INTEGER(KIND=JPIM) :: IEXIST,IIEXIST(NPROC)
 
 LOGICAL :: LLEXIST, LLFICP, LLGGEXIST, LLMAP, LLSPEXIST, LLARPEGE
-LOGICAL :: LLARGBROADCAST, LLOOPS
 
 REAL(KIND=JPRB) :: Z_RINC, ZEPS, ZLOCEN, ZMUCEN, ZPREF, ZSTRET
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -130,6 +126,8 @@ integer(kind=JPIM)    :: i,jgrib, IRET, IERR, ifile, itypeofgrid, &
 #include "abor1.intfb.h"
 #include "mod_ini.intfb.h"
 #include "updcal.intfb.h"
+#include "namarg.h"
+#include "posnam.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUARG',0,ZHOOK_HANDLE)
@@ -148,7 +146,6 @@ IF (LHOOK) CALL DR_HOOK('SUARG',0,ZHOOK_HANDLE)
 !*       1.    DEFAULT VALUES FOR PARAMETERS ARE IN DATA
 !              -----------------------------------------
 
-LLARGBROADCAST=.FALSE.
 ZEPS=EPSILON(1.0_JPRB)*10000._JPRB
 ISHOUR=3600
 ISDAY=3600*24
@@ -160,137 +157,47 @@ ILEVMN=0
 ILEVMX=JPMXLE
 NSTEPINI=0
 
-!*       2.    GET THE ARGUMENTS IN COMMAND LINE
-!              ---------------------------------
+!        2     Set default values and read namelist
+!              --------------------------------
 
-LLOOPS = .false.
-IF (PRESENT(LDOOPS)) LLOOPS = LDOOPS
+LELAM=.FALSE.
+NCONF=1
+LECMWF=.TRUE.
+CNMEXP='0123'
+CUSTOP='-9'
+LSLAG=.TRUE.
+NSUPERSEDE=1
 
-IF (LLOOPS) THEN
+CALL POSNAM(NULNAM,'NAMARG')
+READ(NULNAM,NAMARG)
 
+!        2.1   Information from NAMARG
+
+NUCONF=NCONF
+IF( LECMWF )THEN
   NUECMWF=1
-  NARGS=2
-  IARGS=2
-
 ELSE
-
-  200 CONTINUE
-  IF( LLARGBROADCAST )THEN
-    if( myproc == 1 )then
-      IOPTVAL=GET_OPT(CLOPTP,CLARG,LMPOFF)
-    endif
-    if( nproc > 1 )then
-      ITAG=1234
-      CALL MPL_BROADCAST(IOPTVAL,KROOT=1,KTAG=ITAG,CDSTRING='SUARG:IOPTVAL')
-      CALL MPL_BROADCAST(CLARG,KROOT=1,KTAG=ITAG,CDSTRING='SUARG:CLARG')
-    endif
-  ELSE
-    IOPTVAL=GET_OPT(CLOPTP,CLARG,LMPOFF)
-  ENDIF
-  CLOPT=CHAR(IOPTVAL)
-
-  IF(IOPTVAL > 0) THEN
-    !           command line option '-n' is included to allow IFS to be called
-    !           using 'mpirun -np NPROC ifsMASTER -v .........'
-    IF(CLOPT /= 'c'.AND.CLOPT /= 'v'.AND.CLOPT /= 'e'&
-     & .AND.CLOPT /= 't'.AND.CLOPT /= 'f'.AND.CLOPT /= 'a'&
-     & .AND.CLOPT /= 'm'.AND.CLOPT /= 'n') THEN  
-      WRITE(NULOUT,*) ' WRONG OPTION SPECIFIED ',CLOPT
-      WRITE(NULOUT,*) ' POSSIBLE VALUES ARE:'
-      WRITE(NULOUT,*) ' c: Configuration of Job'
-      WRITE(NULOUT,*) ' v: Version of Model (ecmwf or meteo)'
-      WRITE(NULOUT,*) ' e: Experiment Identifier'
-      WRITE(NULOUT,*) ' t: Time step (seconds)'
-      WRITE(NULOUT,*) ' f: Forecast span:'
-      WRITE(NULOUT,*) '       d... in days'
-      WRITE(NULOUT,*) '       h... in hours'
-      WRITE(NULOUT,*) '       t... in time-steps'
-      WRITE(NULOUT,*) ' a: Advection scheme:'
-      WRITE(NULOUT,*) '       eul: Eulerian'
-      WRITE(NULOUT,*) '       sli: Interpolating semi-Lag.'
-      WRITE(NULOUT,*) ' m: Model:'
-      WRITE(NULOUT,*) '       arpifs: ARPEGE/IFS'
-      WRITE(NULOUT,*) '       aladin : ALADIN'
-      CALL ABOR1('SUARG: ABOR1 CALLED')
-    ELSE
-      IARGS=IARGS+1
-      IF(CLOPT == 'c') THEN
-        READ(UNIT=CLARG,FMT='(I3)') NUCONF
-      ELSEIF(CLOPT == 'v') THEN
-        NARGS=NARGS+1
-        IF(CLARG(1:1) == 'e') THEN
-          NUECMWF=1
-        ELSEIF(CLARG(1:1) == 'm') THEN
-          NUECMWF=2
-        ELSE
-          WRITE(NULOUT,*) ' WRONG VERSION OF THE MODEL'
-          WRITE(NULOUT,*) ' IT SHOULD BE EITHER'
-          WRITE(NULOUT,*) '      ecmwf     or'
-          WRITE(NULOUT,*) '      meteo'
-          CALL ABOR1('SUARG: ABOR1 CALLED')
-        ENDIF
-      ELSEIF(CLOPT == 'e') THEN
-        NARGS=NARGS+1
-        READ(UNIT=CLARG,FMT='(A4)') CUNMEXP
-      ELSEIF(CLOPT == 't') THEN
-        READ(UNIT=CLARG,FMT='(f10.0)') UTSTEP
-      ELSEIF(CLOPT == 'f') THEN
-        CLSTOP=CLARG
-      ELSEIF(CLOPT == 'a') THEN
-        IF(CLARG == 'eul') THEN
-          NUSLAG=1
-        ELSEIF(CLARG == 'sli') THEN
-          NUSLAG=3
-        ELSE
-          WRITE(NULOUT,*) ' WRONG ADVECTION SCHEME',CLARG
-          WRITE(NULOUT,*) ' POSSIBLE VALUES ARE'
-          WRITE(NULOUT,*) '       eul: Eulerian scheme'
-          WRITE(NULOUT,*) '       sli: semi-Lag. Interpol.'
-          CALL ABOR1('SUARG: ABOR1 CALLED')
-        ENDIF
-      ELSEIF(CLOPT == 'm') THEN
-        IF(CLARG == 'arpifs') THEN
-          LUELAM=.FALSE.
-        ELSEIF(CLARG == 'aladin') THEN
-          LUELAM=.TRUE.
-        ELSE
-          WRITE(NULOUT,*) ' WRONG MODEL ',CLARG
-          WRITE(NULOUT,*) ' POSSIBLE VALUES ARE'
-          WRITE(NULOUT,*) '       arpifs: ARPEGE/IFS'
-          WRITE(NULOUT,*) '       aladin : ALADIN'
-          CALL ABOR1('SUARG: ABOR1 CALLED')
-        ENDIF
-      ENDIF
-      GO TO 200
-    ENDIF
-  ENDIF ! IOPTVAL
-
-ENDIF ! LLOOPS
-
-IF(IARGS == 0) THEN
-  WRITE(NULOUT,*) ' MASTER CALLED WITH NO OPTIONS '
-  WRITE(NULOUT,*) ' IN COMMAND LINE'
-  IF (NFPCT0 /= 0) THEN
-    IF (LHOOK) CALL DR_HOOK('SUARG',1,ZHOOK_HANDLE)
-    RETURN
-  ENDIF
-ELSE
-  WRITE(NULOUT,*) ' MASTER CALLED WITH ',IARGS,' OPTIONS'
-  WRITE(NULOUT,*) ' IN COMMAND LINE'
+  NUECMWF=2
 ENDIF
-
-!        2.1   Information from command line itself
+CUNMEXP=CNMEXP
+UTSTEP=TSTEP
+IF( LSLAG )THEN
+  NUSLAG=3
+ELSE
+  NUSLAG=1
+ENDIF
+LUELAM=LELAM
 
 !         Convert forecast range into number of time steps
-IF (CLSTOP /= '-9') THEN
-  IF(CLSTOP(1:1) == 't') THEN
-    READ(UNIT=CLSTOP(2:),FMT='(I5)') NUSTOP
+IF (CUSTOP /= '-9') THEN
+  IF(CUSTOP(1:1) == 't') THEN
+    READ(UNIT=CUSTOP(2:),FMT='(I5)') NUSTOP
   ELSE
     IF(UTSTEP > 0.0_JPRB) THEN
-      READ(UNIT=CLSTOP(2:),FMT='(I5)') NUSTOP
-      IF(CLSTOP(1:1) == 'h') THEN
+      READ(UNIT=CUSTOP(2:),FMT='(I5)') NUSTOP
+      IF(CUSTOP(1:1) == 'h') THEN
         NUSTOP=NINT(NUSTOP*ISHOUR/UTSTEP)
-      ELSEIF(CLSTOP(1:1) == 'd') THEN
+      ELSEIF(CUSTOP(1:1) == 'd') THEN
         NUSTOP=NINT(NUSTOP*ISDAY/UTSTEP)
       ELSE
         WRITE(NULOUT,*) ' WRONG FORMAT FOR THE FORECAST'
@@ -311,22 +218,21 @@ IF (CLSTOP /= '-9') THEN
   ENDIF
 ENDIF
 
+IF(NUSTOP >= 0) THEN
+  NSTOP=NUSTOP
+ELSE
+  NSTOP=2
+ENDIF
+
 !        2.2   Information from initial conditions file
 IF (NUCONF /= 901 ) THEN
   CALL INI_IOSTREAM(KULOUT=NULOUT,LDIFS_INTERNAL=.TRUE.)
 ENDIF
-IF(NARGS > 0.OR.NFPCT0==0) THEN
-  IF(NARGS /= 2.AND.NFPCT0 /= 0) THEN
-    WRITE(NULOUT,*) '  ERROR IN PARAMETER INPUT'
-    WRITE(NULOUT,*) '  IF YOU SUPPLY THE VERSION OF THE MODEL'
-    WRITE(NULOUT,*) '  OR THE EXPERIMENT IDENTIFIER'
-    WRITE(NULOUT,*) '  YOU MUST SUPPLY BOTH'
-    CALL ABOR1('SUARG: ABOR1 CALLED')
-  ENDIF
+IF(NSUPERSEDE==1.OR.NFPCT0==0) THEN
   IF (NFPCT0==0) THEN
     LUELAM=CFPFMT /= 'GAUSS'
   ENDIF
-  IF (NARGS > 0) THEN
+  IF (NSUPERSEDE==1) THEN
     LLARPEGE=(NUECMWF == 2)
   ELSE
     LLARPEGE=LARPEGEF
@@ -730,7 +636,7 @@ IF (.NOT.LUELAM) THEN
 ELSE
   WRITE(UNIT=NULOUT,FMT='('' ALADIN MODEL '')')
 ENDIF
-IF(NARGS > 0 .OR. NFPCT0==0) THEN
+IF(NSUPERSEDE==1 .OR. NFPCT0==0) THEN
   WRITE(UNIT=NULOUT,FMT='('' COMMON YOMARG2 '')')
   WRITE(UNIT=NULOUT,FMT='('' NUCMAX = '',I5)') NUCMAX  
   WRITE(UNIT=NULOUT,FMT='('' COMMON YOMARG3 '')')

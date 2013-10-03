@@ -11,8 +11,6 @@ SAVE
 
 !*    Command line arguments - File frame information
 
-!    NARGS      : Number of arguments in command line
-
 !    Arguments to be got from command line :
 
 !    NUCONF     : Configuration for 3D integration.
@@ -49,6 +47,9 @@ SAVE
 !    NULIM      : Limited Area characteristics
 !    UGEMU      : Horizontal geometry characteristics
 
+!    NSUPERSEDE : =1 date and geometry are read in intial file,
+!                 =0 date and geoemtry are read in namelists
+
 INTEGER(KIND=JPIM) :: NULOEN(JPMXGL/2)
 INTEGER(KIND=JPIM) :: NUMEN(JPMXGL/2)
 INTEGER(KIND=JPIM) :: NULIM(8)
@@ -56,7 +57,6 @@ INTEGER(KIND=JPIM):: NUCONF=-1
 INTEGER(KIND=JPIM):: NUSTOP=-9
 INTEGER(KIND=JPIM):: NUECMWF=-1
 INTEGER(KIND=JPIM):: NUSLAG=-1
-INTEGER(KIND=JPIM):: NARGS=0
 CHARACTER (LEN = 4):: CUNMEXP='-9'
 LOGICAL:: LUELAM=.FALSE.
 REAL(KIND=JPRB) :: UVALH(0:JPMXLE)
@@ -76,5 +76,7 @@ INTEGER(KIND=JPIM) :: NUSSSS
 REAL(KIND=JPRB) :: USTRET
 REAL(KIND=JPRB) :: UMUCEN
 REAL(KIND=JPRB) :: ULOCEN
+INTEGER(KIND=JPIM) :: NSUPERSEDE
+
 !     ------------------------------------------------------------------
 END MODULE YOMARG

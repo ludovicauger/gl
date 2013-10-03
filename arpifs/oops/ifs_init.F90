@@ -75,7 +75,7 @@ CALL SUMSC(NULOUT)
 
 !*    Get command line arguments
 WRITE(NULOUT,*) '--- Set up command line arguments ---',CLINE
-CALL SUARG(LLOOPS)
+CALL SUARG
 
 !*    Initialize level 0 control common
 WRITE(NULOUT,*) '--- Set up control common 0 ---------',CLINE
