@@ -86,8 +86,9 @@ SUBROUTINE SUCT0(KULOUT)
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
-USE YOMARG   , ONLY : NUCONF   ,NUSTOP   ,NUECMWF  ,NUSLAG   , &
- &                    CUNMEXP  ,LUELAM   ,UGEMU    ,UTSTEP   ,NSUPERSEDE
+USE YOMARG   , ONLY : NUCONF=>NCONF      ,NUSTOP=>NSTOP      ,NUECMWF=>NECMWF, &
+ &                    NUSLAG=>NSLAG      ,CUNMEXP=>CNMEXP    ,LUELAM=>LELAM  , &
+ &                    UTSTEP=>TSTEP      ,UGEMU              ,NSUPERSEDE
 USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   , &
  &                    NSDITS   ,NDHFGTS  ,NDHFZTS  ,NDHFDTS  ,NDHPTS   , &
  &                    NMASSCONS,CNMEXP   ,CFPNCF   ,CFCLASS  ,CTYPE    , &
@@ -159,6 +160,9 @@ IF (LHOOK) CALL DR_HOOK('SUCT0',0,ZHOOK_HANDLE)
 
 !     1.1 Set implicit default values
 
+IF (NCONF < 1) NCONF=1
+LSLAG=.TRUE.
+
 LPC_FULL=.FALSE.
 LPC_CHEAP=.FALSE.
 LPC_NESCT=.FALSE.
@@ -173,6 +177,7 @@ IF (LFPART2) THEN
   LELAM=(CFPFMT == 'LELAM').OR.(CFPFMT == 'LALON')
   LRPLANE=CFPFMT == 'LELAM'
 ELSE
+  LELAM=LUELAM
   IF (NSUPERSEDE==1) THEN
     IF (LELAM) THEN
       LRPLANE=UGEMU(2) >= 0.0_JPRB
@@ -180,9 +185,17 @@ ELSE
       LRPLANE=.FALSE.
     ENDIF
   ELSE
-    LELAM  =.FALSE.
     LRPLANE=.FALSE.
   ENDIF
+ENDIF
+!     Version and name of experiment 
+IF (.NOT.LFPART2) THEN
+  IF(NUECMWF == 1) THEN
+    LECMWF=.TRUE.
+  ELSEIF (NUECMWF == 2) THEN
+    LECMWF=.FALSE.
+  ENDIF
+  CNMEXP=CUNMEXP
 ENDIF
 
 ! AROME key
@@ -201,6 +214,21 @@ NQUAD =1
 !     Interpolation methods applied to trajectory and increments
 NINTERPTRAJ =1
 NINTERPINCR =1
+
+!     Configuration
+IF (NUCONF > 0) THEN
+  NCONF=NUCONF
+!     else NCONF is the namelist value (default is 1)
+ENDIF
+
+!     Number of time steps
+IF(NUSTOP >= 0) THEN
+  NSTOP=NUSTOP
+ELSE
+  NSTOP=2
+ENDIF
+!     Advection scheme
+IF(NUSLAG >= 0) LSLAG=(NUSLAG==3)
 
 !     Other variables may depend of the previous ones and the command line arg.
 
