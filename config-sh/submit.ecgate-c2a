@@ -189,7 +189,7 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 
 # Serial batch jobs on c2a
 @serial_c2a_list = ('default','Listen','Bator','Prep_ini_surfex',
-                'OI_main','gl_bd','Testbed_comp',
+                'Soda_oi_main','gl_bd','Testbed_comp',
                 'Prepare_pgd_fa','Prepare_pgd_lfi');
 
 # Parallel batch jobs on c2a
@@ -268,12 +268,12 @@ $job_list{'Forecast'}{'ZZMPI1'}        = 'export MP_TASK_AFFINITY=MCM';
 $job_list{'Forecast'}{'ZNPROC_IO'}     = 'export NPROC_IO='.$nproc_io;
 $job_list{'Listen'}{'ZNPROC_IO'}       = 'export NPROC_IO='.$nproc_io;
 
-# OI_main/SODA
-$job_list{'OI_main'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = 1' ;
-$job_list{'OI_main'}{'NODE'}          = $submit_type.'node           = 1' ;
-$job_list{'OI_main'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs('.$ompthr_oim.') ConsumableMemory(12000 MB)' ;
-$job_list{'OI_main'}{'ENV'}           = $submit_type."environment    = OMP_NUM_THREADS=$ompthr_oim";
-$job_list{'OI_main'}{'ZZOMP'}         = 'export OMP_NUM_THREADS='.$ompthr_oim;
+# Soda_oi_main/SODA
+$job_list{'Soda_oi_main'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = 1' ;
+$job_list{'Soda_oi_main'}{'NODE'}          = $submit_type.'node           = 1' ;
+$job_list{'Soda_oi_main'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs('.$ompthr_oim.') ConsumableMemory(12000 MB)' ;
+$job_list{'Soda_oi_main'}{'ENV'}           = $submit_type."environment    = OMP_NUM_THREADS=$ompthr_oim";
+$job_list{'Soda_oi_main'}{'ZZOMP'}         = 'export OMP_NUM_THREADS='.$ompthr_oim;
 
 # Build_rootpack
 $job_list{'Build_rootpack'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = 16' ;
