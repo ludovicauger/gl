@@ -215,6 +215,10 @@ elif [ "$DOMAIN" == "TEST_2.5" ]; then
    JBDIR=${JBDIR-"/nobackup/smhid9/sm_ridal/jbdata"}
    f_JBCV=stabfiltn_MetCoOpHires2_128.cv
    f_JBBAL=stabfiltn_MetCoOpHires2_128.bal
+ elif [ "$DOMAIN" = TURKEY_2.5 ]; then
+   JBDIR=${JBDIR-"ec:/tu1/jbdata"}
+   f_JBCV=stabfiltn_TURKEY25L65_20060920_168.cv
+   f_JBBAL=stabfiltn_TURKEY25L65_20060920_168.bal
  elif [ $JB_INTERPOL == "no" ] ; then
 
    f_JBCV=undefined
