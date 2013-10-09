@@ -65,14 +65,9 @@ sub Env {
 	       $val = $env{$var}{$eee};
 	    }
 	 } elsif ( ref($env{$var}) eq 'ARRAY' ) {
-            if ( $elist[$i] == -1 ) {
-              # No ensemble (bd) member set
-              $val = -1 ;
-            } else {
-	      my $alen = scalar(@{$env{$var}});
-              my $aix = $elist[$i] % $alen;   # cycle array if too short
-              $val = $env{$var}[$aix];
-            }
+	    my $alen = scalar(@{$env{$var}});
+	    my $aix = $i % $alen;   # cycle array if too short
+	    $val = $env{$var}[$aix];
 	 } else {
 	    $val = $env{$var};
 	    $val =~ s|\@EEE\@|$eee|g;
