@@ -616,18 +616,14 @@ DO JCOVER=1,ICOVER
 !
     CASE ('ARI')
 !
-!$OMP PARALLEL PRIVATE(JVEGTYPE,JPATCH,JJ)
       DO JVEGTYPE=1,NVEGTYPE
         JPATCH= PATCH_LIST(JVEGTYPE)
-!$OMP DO
         DO JJ=1,SIZE(PCOVER,1) 
           ZCOVER_WEIGHT(JJ,JVEGTYPE) =  PCOVER(JJ,JCOVER) * ZWEIGHT(JCOVER,JVEGTYPE)      
           ZSUM_COVER_WEIGHT_PATCH(JJ,JPATCH) = ZSUM_COVER_WEIGHT_PATCH(JJ,JPATCH) + ZCOVER_WEIGHT(JJ,JVEGTYPE)
           ZWORK(JJ,JPATCH) =  ZWORK(JJ,JPATCH) + ZDATA(JVEGTYPE)  * ZCOVER_WEIGHT(JJ,JVEGTYPE)
         ENDDO
-!$OMP END DO NOWAIT
       END DO
-!$OMP END PARALLEL
 !
 !-------------------------------------------------------------------------------
 !
@@ -636,18 +632,14 @@ DO JCOVER=1,ICOVER
 !
     CASE('INV' )
 !
-!$OMP PARALLEL PRIVATE(JVEGTYPE,JPATCH,JJ)
      DO JVEGTYPE=1,NVEGTYPE 
        JPATCH=PATCH_LIST(JVEGTYPE)
-!$OMP DO
        DO JJ=1,SIZE(PCOVER,1) 
          ZCOVER_WEIGHT(JJ,JVEGTYPE) =  PCOVER(JJ,JCOVER) * ZWEIGHT(JCOVER,JVEGTYPE)      
          ZSUM_COVER_WEIGHT_PATCH(JJ,JPATCH) =  ZSUM_COVER_WEIGHT_PATCH(JJ,JPATCH)+ ZCOVER_WEIGHT(JJ,JVEGTYPE)
          ZWORK(JJ,JPATCH)= ZWORK(JJ,JPATCH) + 1./ ZDATA(JVEGTYPE) * ZCOVER_WEIGHT(JJ,JVEGTYPE)
        ENDDO
-!$OMP END DO NOWAIT
      END DO    
-!$OMP END PARALLEL
 !
 !-------------------------------------------------------------------------------!
 !
@@ -657,19 +649,15 @@ DO JCOVER=1,ICOVER
 !
     CASE('CDN')
 !
-!$OMP PARALLEL PRIVATE(JVEGTYPE,JPATCH,JJ)
       DO JVEGTYPE=1,NVEGTYPE
         JPATCH=PATCH_LIST(JVEGTYPE) 
-!$OMP DO
         DO JJ=1,SIZE(PCOVER,1) 
           ZCOVER_WEIGHT(JJ,JVEGTYPE) =  PCOVER(JJ,JCOVER) * ZWEIGHT(JCOVER,JVEGTYPE)      
           ZSUM_COVER_WEIGHT_PATCH(JJ,JPATCH) =  ZSUM_COVER_WEIGHT_PATCH(JJ,JPATCH)+ ZCOVER_WEIGHT(JJ,JVEGTYPE)
           ZWORK(JJ,JPATCH)= ZWORK(JJ,JPATCH) + 1./(LOG(ZDZ(JJ,JPATCH)/ ZDATA(JVEGTYPE)))**2    &
                               * ZCOVER_WEIGHT(JJ,JVEGTYPE)  
         ENDDO
-!$OMP END DO NOWAIT
       END DO   
-!$OMP END PARALLEL
 !
 !-------------------------------------------------------------------------------
 !
@@ -686,7 +674,6 @@ END DO
 !
 NMASK(:,:)=0
 JCOUNT(:)=0
-!$OMP PARALLEL DO PRIVATE(JPATCH,JJ)
 DO JPATCH=1,IPATCH
   DO JJ=1,SIZE(PCOVER,1)
     IF ( ZSUM_COVER_WEIGHT_PATCH(JJ,JPATCH) >0.) THEN
@@ -695,7 +682,6 @@ DO JPATCH=1,IPATCH
     ENDIF
   ENDDO
 ENDDO
-!$OMP END PARALLEL DO
 !
 !*    4.1    Selection of averaging type
 !            ---------------------------
@@ -709,17 +695,13 @@ SELECT CASE (HATYPE)
 !
   CASE ('ARI')
 !   
-!$OMP PARALLEL PRIVATE(JPATCH,JJ,JI)
     DO JPATCH=1,IPATCH
 !cdir nodep
-!$OMP DO
       DO JJ=1,JCOUNT(JPATCH)
           JI = NMASK(JJ,JPATCH)
           PFIELD(JI,JPATCH) =  ZWORK(JI,JPATCH) / ZSUM_COVER_WEIGHT_PATCH(JI,JPATCH)
       ENDDO
-!$OMP END DO NOWAIT
     ENDDO
-!$OMP END PARALLEL
 !
 !-------------------------------------------------------------------------------
 !
@@ -728,17 +710,13 @@ SELECT CASE (HATYPE)
 !
   CASE('INV' )
 !
-!$OMP PARALLEL PRIVATE(JPATCH,JJ,JI)
     DO JPATCH=1,IPATCH
 !cdir nodep
-!$OMP DO
       DO JJ=1,JCOUNT(JPATCH)
         JI = NMASK(JJ,JPATCH)
         PFIELD(JI,JPATCH) = ZSUM_COVER_WEIGHT_PATCH(JI,JPATCH) / ZWORK(JI,JPATCH)
       ENDDO
-!$OMP END DO NOWAIT
     ENDDO
-!$OMP END PARALLEL
 !-------------------------------------------------------------------------------!
 !
 !*    4.4    Roughness length averaging
@@ -747,17 +725,13 @@ SELECT CASE (HATYPE)
 !
   CASE('CDN')
 !
-!$OMP PARALLEL PRIVATE(JPATCH,JJ,JI)
     DO JPATCH=1,IPATCH
 !cdir nodep
-!$OMP DO
       DO JJ=1,JCOUNT(JPATCH)
         JI=NMASK(JJ,JPATCH)
         PFIELD(JI,JPATCH) = ZDZ(JI,JPATCH) * EXP( - SQRT(ZSUM_COVER_WEIGHT_PATCH(JI,JPATCH)/ZWORK(JI,JPATCH)) )
       ENDDO
-!$OMP END DO NOWAIT
     ENDDO
-!$OMP END PARALLEL
 !
 !-------------------------------------------------------------------------------
 !
