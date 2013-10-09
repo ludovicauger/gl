@@ -110,10 +110,10 @@
 %isba_prep=(
  NAM_PREP_ISBA=>{
    LISBA_CANOPY  => '.TRUE.,',
-   LEXTRAP_TG    => '.FALSE.,',
-   LEXTRAP_WG    => '.FALSE.,',
-   LEXTRAP_WGI   => '.FALSE.,',
-   LEXTRAP_SN    => '.FALSE.,',
+   LEXTRAP_TG    => '.TRUE.,',
+   LEXTRAP_WG    => '.TRUE.,',
+   LEXTRAP_WGI   => '.TRUE.,',
+   LEXTRAP_SN    => '.TRUE.,',
  },
  NAM_PREP_ISBA_SNOW=>{
    LSWEMAX       => '.TRUE.,',
@@ -269,8 +269,8 @@
  NAM_ASSIM=>{
    LASSIM              => '.TRUE.,',
    LEXTRAP_WATER       => '.TRUE.,',
-   LEXTRAP_SEA         => '.TRUE.,',
-   LEXTRAP_NATURE      => 'LEXTRAP_NATURE,',
+   LEXTRAP_SEA         => '.FALSE.,',
+   LEXTRAP_NATURE      => '.FALSE.',
    LREAD_SST_FROM_FILE => '.TRUE.,',
    LWATERTG2           => '.TRUE.,',
    LAESNM              => 'LAESNM,',

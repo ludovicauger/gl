@@ -64,13 +64,6 @@ else
   LAESNM=.FALSE.
 fi
 
-# Extrapolation of surface fields is performed only first cycle
-BEG_DIFF=`mandtg $DTG - $DTGBEG`
-if [ $BEG_DIFF -gt 6 -o $ANASURF_INLINE = "yes" ]; then
-  LEXTRAP_NATURE=.FALSE.
-else
-  LEXTRAP_NATURE=.TRUE.
-fi
 CSURF_FILETYPE="LFI   "
 NAMELIST=$WRK/$WDIR/namelist_sfx_oi_main
 Get_namelist sfx_oi_main $NAMELIST
@@ -78,7 +71,6 @@ sed -e "s/=LAROME/=$LAROME/" \
     -e "s/=LECSST/=$LECSST/" \
     -e "s/=LAESNM/=$LAESNM/" \
     -e "s/=CSURF_FILETYPE/=\"$CSURF_FILETYPE\"/" \
-    -e "s/=LEXTRAP_NATURE/=$LEXTRAP_NATURE/" \
     $NAMELIST > OPTIONS.nam
 
 # Show namelist

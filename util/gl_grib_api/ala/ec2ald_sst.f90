@@ -289,7 +289,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
 
  ! Fill SST field along coast
  WRITE(6,*) 'Call fill_missing to fill data gaps'
- mr = 40 
+ mr = 50 
  WRITE(6,*) 'Max radius to search for valid data points: mr =', mr        
  ! Mask 1 tells you where you have your missing data
  ! Mask 2 tells which data you can use when searching

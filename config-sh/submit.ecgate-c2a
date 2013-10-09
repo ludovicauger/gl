@@ -102,8 +102,14 @@ $backg_c2a_job{'SUBMIT'} =~ s/gpfs\///g ;
 #
 
 # Number of processors, OpenMP threads and pools
-$nprocx=16;
-$nprocy=16;
+if ( $job eq 'Forecast' ) {
+ $nprocx=16;
+ $nprocy=16;
+} else {
+ $nprocx=8;
+ $nprocy=16;
+}
+
 if ( $ENV{IO_SERVER} eq "yes" ){
   $nproc_io=2;
 }else{
@@ -127,7 +133,7 @@ $memory_high = int(50000/$tasks_high)-50 ;
 $npools= $nproc_high ;
 
 # Canari pools, could be different
-$npools_canari= 8;
+$npools_canari= 4;
 
 # OI_main/SODA omp threads
 $ompthr_oim = 12;
@@ -319,7 +325,7 @@ $job_list{'Bator'}{'ZNPOOLS_CANARI'}   = 'export NPOOLS_CANARI='.$npools_canari 
 $task = 'Canari' ;
 $job_list{$task}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node ='.$npools_canari ;
 $job_list{$task}{'NODE'}          = $submit_type.'node = 1' ;
-$job_list{$task}{'RESOURCES'}     = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(4000 MB)' ;
+$job_list{$task}{'RESOURCES'}     = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(8000 MB)' ;
 $job_list{$task}{'ZNPROC'}        = 'export NPROC='.$npools_canari ;
 $job_list{$task}{'ZNPROCX'}       = 'export NPROCX=1' ;
 $job_list{$task}{'ZNPROCY'}       = 'export NPROCY='.$npools_canari ;

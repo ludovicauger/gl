@@ -88,7 +88,7 @@ ANASURF=CANARI_OI_MAIN                  # Surface analysis (CANARI|CANARI_OI_MAI
                                         # CANARI_OI_MAIN    : CANARI + SURFEX OI
                                         # CANARI_EKF_SURFEX : CANARI + SURFEX EKF ( experimental )
                                         # none              : No surface assimilation
-ANASURF_INLINE="no"                     # Calls SODA interface from inside CANARI if set to yes (experimental)
+ANASURF_INLINE="yes"                     # Calls SODA interface from inside CANARI if set to yes (experimental)
 ANASURF_MODE="before"                   # When ANASURF should be done
                                         # before            : Before ANAATMO
                                         # after             : After ANAATMO
