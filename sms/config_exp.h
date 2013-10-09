@@ -256,7 +256,7 @@ VVOUTINT="-1"                           # Regular output interval for verificati
 VER_SDATE=$DTGBEG                       # Start verification date in format ($DTGBEG|YYYYMMDDHH)
 
 # *** Field verification ***
-FLDVER=yes                              # Main switch for field verification (yes|no)
+FLDVER=no                               # Main switch for field verification (yes|no)
 FLDVER_HOURS="06 12 18 24 30 36 42 48"  # Hours for field verification
 
 # *** Observation monitoring ***
