@@ -22,7 +22,8 @@ module RC_2conrad
   use conrad_constants,only:cmiss,rmiss,imiss,&
        &CTRUE,CFALSE,CUNSET,&
        &NULL,CRITICAL,ERROR,WARN,INFO,INFO2,&
-       &DEBUG,DEBUG2,LOOP1,LOOP2 
+       &DEBUG,DEBUG2,LOOP1,LOOP2 , &
+       & CONRAD_DATATYPE_VR, CONRAD_DATATYPE_DBZ
   use datetime_conversion, only:epochSecsToDatetime,datetimeToEpochSecs
 
   use conrad_statuscodes        ! utilize same status codes as conrad
@@ -59,6 +60,7 @@ contains
 
       integer::dopplermode
 
+integer n_is_data;
 
 ! >>> LACE 
    integer, parameter :: int_nunit=1000
@@ -86,6 +88,7 @@ contains
 
     character (len=3) type_name
     character (len=100) filename
+    LOGICAL :: file_exists
 
     call read_rc(iret)
     if(iret /= 0) then
@@ -103,26 +106,46 @@ contains
   else
   goto 100
   endif
-
-
+  
+  file_exists = .TRUE.
   rec_length=charLen + 1
   filename="conrad_c.out"
   filename= trim(filename)//type_name
+  if (data_type == 1 ) then
+  INQUIRE(FILE="input.txt", EXIST=file_exists) 
+  endif
+  if (.not.file_exists ) then
+  filename="conrad_c.out"
+  filename= trim(filename)//"DBZ"
+  endif
+
   open (unit=char_unit, access="direct", recl=rec_length, file=filename, action="read", STATUS='OLD',err =100)
 
   rec_length=4
   filename="conrad_i.out"
+  if (.not.file_exists ) then
+  filename= trim(filename)//"DBZ"
+  else
   filename= trim(filename)//type_name
+  endif
   open (unit=int_nunit, access="direct", recl=rec_length, file=filename, action="read", STATUS='OLD',err =100)
 
   rec_length=8
   filename="conrad_r.out"
+  if (.not.file_exists ) then
+  filename= trim(filename)//"DBZ"
+  else
   filename= trim(filename)//type_name
+  endif
   open (unit=rel_nunit, access="direct", recl=rec_length, file=filename, action="read", STATUS='OLD',err =100)
 
   rec_length=4*512*512
   filename="conrad_d.out"
+  if (.not.file_exists ) then
+  filename= trim(filename)//"DBZ"
+  else
   filename= trim(filename)//type_name
+  endif
 write(*,*)"rec_length : ",rec_length
   open (unit=data_unit, access="direct", recl=rec_length, file=filename, action="read", STATUS='OLD',err =100)
 
@@ -219,10 +242,15 @@ write(*,*)"rec_length : ",rec_length
   rel_recno=rel_recno+1
 
   read(rel_nunit,rec=rel_recno)conrad%radarinfo%antenna_height
+
+! Slovenija!
 !if (conrad%radarinfo%wmoid.eq.14024 ) then
+!write(*,*) "Slovenija ",conrad%radarinfo%base_alt,"  ",conrad%radarinfo%antenna_height
 !conrad%radarinfo%base_alt= conrad%radarinfo%antenna_height - 18
 !conrad%radarinfo%antenna_height = 18
 !endif
+
+
   write (*,*)conrad%radarinfo%antenna_height
   rel_recno=rel_recno+1
 
@@ -269,9 +297,10 @@ write(*,*) modname,subname,&
               &"islice:",islice
 
   if (data_type == 1 ) then
-         conrad%cartesian%slices(islice)%datatype          = 'dbz'
+
+         conrad%cartesian%slices(islice)%datatype     = CONRAD_DATATYPE_DBZ
   else if (data_type == 2 ) then
-         conrad%cartesian%slices(islice)%datatype          = 'vr'
+         conrad%cartesian%slices(islice)%datatype     = CONRAD_DATATYPE_VR
   endif
          
   read(rel_nunit,rec=rel_recno)conrad%cartesian%slices(islice)%elevation_angle
@@ -288,8 +317,6 @@ if (conrad%radarinfo%wmoid.eq.14024 )conrad%cartesian%slices(islice)%alpha = 0.5
 
   read(rel_nunit,rec=rel_recno) conrad%cartesian%slices(islice)%beta
 if (conrad%radarinfo%wmoid.eq.14024 ) conrad%cartesian%slices(islice)%beta = 64
-  conrad%cartesian%slices(islice)%beta = &
-  &-conrad%cartesian%slices(islice)%alpha * conrad%cartesian%slices(islice)%beta
   write (*,*) "beta= ", conrad%cartesian%slices(islice)%beta
   rel_recno=rel_recno+1
 
@@ -436,43 +463,91 @@ write(*,*) modname,subname,&
          endif
 
          !> Transfer
+  if (data_type == 1 ) then  ! "DBZ"
+  
+n_is_data = 0
+
   do flags_i=1, 512*512
 
       if (conrad%cartesian%slices(islice)%buffer(flags_i) .eq. 255 ) then
 
-        conrad%cartesian%slices(islice)%flags(flags_i)%is_nodata = 1
-        conrad%cartesian%slices(islice)%flags(flags_i)%is_rain              = 0
+        conrad%cartesian%slices(islice)%flags(flags_i)%is_nodata = CTRUE
+        conrad%cartesian%slices(islice)%flags(flags_i)%is_rain   = CFALSE
 
       else
 
-        conrad%cartesian%slices(islice)%flags(flags_i)%is_nodata = 0
+        conrad%cartesian%slices(islice)%flags(flags_i)%is_nodata = CFALSE
 
-        if (conrad%cartesian%slices(islice)%buffer(flags_i) .eq. 0 ) then
-        conrad%cartesian%slices(islice)%flags(flags_i)%is_rain              = 0
+        if (conrad%cartesian%slices(islice)%buffer(flags_i) .gt.  &
+     &      conrad%cartesian%slices(islice)%beta )                &
+     &  then
+        conrad%cartesian%slices(islice)%flags(flags_i)%is_rain   = CTRUE
+n_is_data = n_is_data + 1
+
         else
-        conrad%cartesian%slices(islice)%flags(flags_i)%is_rain              = 1
+        conrad%cartesian%slices(islice)%flags(flags_i)%is_rain   = CFALSE
+        conrad%cartesian%slices(islice)%buffer(flags_i) = 0 
         endif
 
       endif
 
-      conrad%cartesian%slices(islice)%flags(flags_i)%is_blocked = 0
-      conrad%cartesian%slices(islice)%flags(flags_i)%block_percent = 0
-      conrad%cartesian%slices(islice)%flags(flags_i)%is_seaclutter = 0
-      conrad%cartesian%slices(islice)%flags(flags_i)%is_groundclutter = 0
-      conrad%cartesian%slices(islice)%flags(flags_i)%is_otherclutter = 0
-      conrad%cartesian%slices(islice)%flags(flags_i)%clutter_probability = 0
+      conrad%cartesian%slices(islice)%flags(flags_i)%is_blocked = CUNSET
+      conrad%cartesian%slices(islice)%flags(flags_i)%block_percent = IMISS
+      conrad%cartesian%slices(islice)%flags(flags_i)%is_seaclutter = CUNSET
+      conrad%cartesian%slices(islice)%flags(flags_i)%is_groundclutter = CUNSET
+      conrad%cartesian%slices(islice)%flags(flags_i)%is_otherclutter = CUNSET
+      conrad%cartesian%slices(islice)%flags(flags_i)%clutter_probability= CUNSET
 
-     conrad%cartesian%slices(islice)%flags(flags_i)%is_drizzle           = 0
-     conrad%cartesian%slices(islice)%flags(flags_i)%is_largedrops        = 0
-     conrad%cartesian%slices(islice)%flags(flags_i)%is_rainhail          = 0
-     conrad%cartesian%slices(islice)%flags(flags_i)%is_sleet             = 0
-     conrad%cartesian%slices(islice)%flags(flags_i)%is_hail              = 0
-     conrad%cartesian%slices(islice)%flags(flags_i)%is_drysnow           = 0
-     conrad%cartesian%slices(islice)%flags(flags_i)%is_slush             = 0
-     conrad%cartesian%slices(islice)%flags(flags_i)%is_crystals          = 0
+     conrad%cartesian%slices(islice)%flags(flags_i)%is_drizzle          = CUNSET
+     conrad%cartesian%slices(islice)%flags(flags_i)%is_largedrops       = CUNSET
+     conrad%cartesian%slices(islice)%flags(flags_i)%is_rainhail         = CUNSET
+     conrad%cartesian%slices(islice)%flags(flags_i)%is_sleet            = CUNSET
+     conrad%cartesian%slices(islice)%flags(flags_i)%is_hail             = CUNSET
+     conrad%cartesian%slices(islice)%flags(flags_i)%is_drysnow          = CUNSET
+     conrad%cartesian%slices(islice)%flags(flags_i)%is_slush            = CUNSET
+     conrad%cartesian%slices(islice)%flags(flags_i)%is_crystals         = CUNSET
 
 
   enddo
+
+write(*,*)"slice= ",islice," n_is_data = ",n_is_data 
+write(*,*) "alpha= ",conrad%cartesian%slices(islice)%alpha, " aeta= ",conrad%cartesian%slices(islice)%beta
+
+  conrad%cartesian%slices(islice)%beta = &
+  &-conrad%cartesian%slices(islice)%alpha * conrad%cartesian%slices(islice)%beta
+write(*,*) "alpha= ",conrad%cartesian%slices(islice)%alpha, " aeta= ",conrad%cartesian%slices(islice)%beta
+
+  else if (data_type == 2 ) then  !  "VEL"
+  
+  do flags_i=1, 512*512
+
+      if (conrad%cartesian%slices(islice)%buffer(flags_i) .eq. 0 ) then
+        conrad%cartesian%slices(islice)%flags(flags_i)%is_nodata = CTRUE
+        conrad%cartesian%slices(islice)%flags(flags_i)%is_rain   = CFALSE
+      else
+        conrad%cartesian%slices(islice)%flags(flags_i)%is_nodata = CFALSE
+        conrad%cartesian%slices(islice)%flags(flags_i)%is_rain   = CTRUE
+      endif
+
+      conrad%cartesian%slices(islice)%flags(flags_i)%is_blocked = CUNSET
+      conrad%cartesian%slices(islice)%flags(flags_i)%block_percent = IMISS
+      conrad%cartesian%slices(islice)%flags(flags_i)%is_seaclutter = CUNSET
+      conrad%cartesian%slices(islice)%flags(flags_i)%is_groundclutter = CUNSET
+      conrad%cartesian%slices(islice)%flags(flags_i)%is_otherclutter = CUNSET
+      conrad%cartesian%slices(islice)%flags(flags_i)%clutter_probability= CUNSET
+
+     conrad%cartesian%slices(islice)%flags(flags_i)%is_drizzle          = CUNSET
+     conrad%cartesian%slices(islice)%flags(flags_i)%is_largedrops       = CUNSET
+     conrad%cartesian%slices(islice)%flags(flags_i)%is_rainhail         = CUNSET
+     conrad%cartesian%slices(islice)%flags(flags_i)%is_sleet            = CUNSET
+     conrad%cartesian%slices(islice)%flags(flags_i)%is_hail             = CUNSET
+     conrad%cartesian%slices(islice)%flags(flags_i)%is_drysnow          = CUNSET
+     conrad%cartesian%slices(islice)%flags(flags_i)%is_slush            = CUNSET
+     conrad%cartesian%slices(islice)%flags(flags_i)%is_crystals         = CUNSET
+
+
+  enddo
+  endif
 
 write(*,*) "End of flags"
       enddo
