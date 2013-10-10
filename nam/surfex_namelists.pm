@@ -287,6 +287,9 @@
 );
 
 %ekf_main=(
+ NAM_ASSIM=>{
+   CASSIM_ISBA         => '"EKF",',
+ },
  NAM_DIAG_ISBAn=>{
    LSURF_MISC_BUDGET => '.TRUE.,',
  },
