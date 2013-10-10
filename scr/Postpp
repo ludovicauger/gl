@@ -48,187 +48,28 @@ CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
 NAMELIST=$WRK/$WDIR/namelist_pp
 Get_namelist pp $NAMELIST
 
-# Postprocessing levels
-
-# Pressure levels
-RFP3P="10000., 15000., 20000., 25000., 30000., 40000.,50000., 60000., 70000., 80000., 85000., 90000.,92500., 95000., 100000.,"
-
-# Height levels
-RFP3H="30.,   50.,  100.,  150.,  200.,  300.,400.,  500.,  600.,  800., 1000., 1250.,1500., 1750., 2000., 2500., 3000., 3500., 4000.,"
-
-# Model levels
-if [ "$VLEV" = BOUNDARIES ] ; then
-  export BDNLEV=$( $BINDIR/domain_prop ICMSH${CNMEXP}INIT${PPH} -f -NLEV | tail -1 )
-fi
-
-NRFP3S=$( perl -S Vertical_levels.pl $VLEV NRFP3S )
-
-
-# Vertical velocity name convention
-case $DYNAMICS in 
-
-  h)
-    VV="'VITESSE_VERTICALE'"
-  ;; 
-  nh)
-    VV="'VERT.VELOCIT'"
-  ;;
-esac
-
-#
-# Some fields are no possible to postproces when running with SURFEX
-#
-
-case $SURFACE in 
-  surfex)
-    CFPPHY_EXTRA=""
-    CFPXFU_EXTRA=""
-    CFP2DF_EXTRA=""
-    NFPCLI=1
-  ;;
-  *)
-    CFPPHY_EXTRA="'PROFTEMPERATURE','SURFRESERV.EAU','PROFRESERV.EAU','PROFRESERV.GLACE','SURFRESERV.NEIGE'"
-    CFPXFU_EXTRA="'CLSTEMPERATURE','CLSHUMI.RELATIVE','CLSVENT.ZONAL','CLSVENT.MERIDIEN'"
-    CFP2DF_EXTRA="'CLSRAFALES.POS'"
-    NFPCLI=3
-  ;;
-esac
-
-case $PHYSICS in 
-  arome) 
-    CFP3DF_EXTRA="$VV,'RAIN','SNOW','GRAUPEL'"
-  ;;
-  alaro)
-    CFP3DF_EXTRA="$VV,'RAIN','SNOW'"
-  ;;
-  aladin)
-    CFP3DF_EXTRA="$VV,'RAIN','SNOW'"
-  ;;
-esac
-
-
 # Update namelist
 sed -e "s/NBPROC/$NPROC/g"  \
 -e "s/NPROCX/$NPROCX/g" \
 -e "s/NPROCY/$NPROCY/g" \
-$NAMELIST > namprov || exit
+$NAMELIST > fort.4 || exit
 
-# NAMFPC settings
-# This is where you control the output
-cat << EOF > namfpc
- &NAMFPC
-   CFPFMT='LELAM',
-   NFPCLI=$NFPCLI,
-   NFPGRIB=1,
-EOF
+# Create the namelist
+export FULLPOS_TYPE=offline
+perl -S Select_postp.pl || exit 
 
-# Due to changes in gl_grib_api the climate fields in 
-# the e-zone does not match 100%. Relax check in hpos.F90
-if [ $SURFACE == "old_surface" ] ; then
-cat << EOF >> namfpc
-   RFPCSAB=100.,
-   RFPCD2=5.,
-EOF
-fi
+ln -sf select_p0 xxt00000000
 
-case $TYPE in 
-
-  pp)
-
-      # Pressure level data
-
-cat << EOF >> namfpc
-   CFP3DF='GEOPOTENTIEL',     'TEMPERATURE', 'WIND.U.PHYS',  'WIND.V.PHYS', 
-          'HUMI_RELATIVE',    'THETA_PRIM_W','PRESSURE',    'ABS_VORTICITY',
-          'TEMPE_POTENT','POT_VORTICIT','SIM_REFLECTI',
-          'SOLID_WATER',      'LIQUID_WATER','DIVERGENCE',  'HUMI.SPECIFI',
-          'ISOT_ALTIT',
-          $CFP3DF_EXTRA
-   CFP2DF='SURFPRESSION',     'MSLPRESSURE',     'SURFTOT.WAT.VAPO', 
-          'SURFISOTPW0.MALT',
-   CFPPHY='SURFTEMPERATURE','SURFGEOPOTENTIEL',$CFPPHY_EXTRA 
-   RFP3P=$RFP3P
-   RFP3I(1) =-273.15,
-   LFITI = T,
-EOF
-    if [ $SURFACE = "old_surface" ] ; then
-cat << EOF >> namfpc
-   CFPXFU=$CFPXFU_EXTRA
-EOF
-    fi
-
-  ;;
-
-  md)
-
-      # Model diagnostics
-
-cat << EOF >> namfpc
-   CFP3DF='PRESSURE',$VV,
-   CFP2DF='MSLPRESSURE',$CFP2DF_EXTRA
-   NRFP3S=$NRFP3S
-EOF
-
-  ;;
-
-  zz)
-
-      # Height levels
-
-cat << EOF >> namfpc
-   CFP3DF='GEOPOTENTIEL',     'TEMPERATURE', 'WIND.U.PHYS',  'WIND.V.PHYS',
-          'HUMI_RELATIVE',    'THETA_PRIM_W','PRESSURE',    'ABS_VORTICITY',
-          'TEMPE_POTENT',     'POT_VORTICIT','SIM_REFLECTI','SOLID_WATER',
-          'LIQUID_WATER',     'DIVERGENCE',  'HUMI.SPECIFI',$CFP3DF_EXTRA
-   CFP2DF='SURFPRESSION',     'MSLPRESSURE',     'SPECSURFGEOPOTEN',
-   RFP3H=$RFP3H
-EOF
-
-  ;;
-  sat)
-
-      # Pseudo satellite fields
-      # Only possible with PHYSICS=arome
-
-cat << EOF >> namfpc
-   CFP2DF='C001_METEOSAT_09_SEVIRI.POS',
-   NRFP3S=$NRFP3S
-EOF
-  ;;
-  *)
-    echo "Postprocessing option "$TYPE" not available. Exit"
-    exit 1
-  ;;
-esac
-
-# Add end of namelist
-echo ' /'  >> namfpc
-
-if [ $TYPE = "sat" ] ; then
-
-  cat <<EOF >> namfpc
- &NAMMTS
-   LMTS=.TRUE.,
-   LMTSCL=.TRUE.,
- /
-EOF
-
-  # Link satellite coefficient files
-  ln -sf $HM_SAT_CONST/* .
-
-fi
-
-cat namfpc namprov > fort.4
-Cat_logs fort.4
+Cat_logs fort.4 select_p0
 
 # Input geometry
 ln -sf  $CLIMDIR/m$CM Const.Clim
 
 # Output geometry
-ln -sf  $CLIMDIR/m$CM const.clim.000
+ln -sf  $CLIMDIR/m$CM const.clim.$DOMAIN
 
-rm -f PX* PF* ncf927 variables
 
+# Input file
 M=`perl -e "printf('%4.4i', '$PPH')"`
 ln -sf $ARCHIVE/ICMSH${CNMEXP}+$M ICMSH${CNMEXP}INIT${PPH}
 ln -sf ICMSH${CNMEXP}INIT${PPH} ICMSH${CNMEXP}INIT 
@@ -241,10 +82,7 @@ $MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -e$CNMEXP -c001 -t1. -ft0 || exit 1
 
 Cat_logs NODE.001_01
 
-mv PF${CNMEXP}000+0000 $ARCHIVE/PF${CNMEXP}000+${M}${TYPE}
-
-rm -f ICMSH${CNMEXP}INIT PX* ncf927 NODE.001_01
-rm -f PX* ncf927 
+mv PF${CNMEXP}${DOMAIN}+0000 $ARCHIVE/PF${CNMEXP}${DOMAIN}+${M}
 
 echo "#Postpp#${PPH}#${TYPE}#" >> $WRK/registry_postpp
 

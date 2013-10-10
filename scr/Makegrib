@@ -106,7 +106,7 @@ function rcr_gl {
  # $2 = Output file
  #
 
- if [[ $PPTYPE =~ rcr ]] ; then
+ if [ $RCR_POSTP = "yes" ] ; then
 
 cat > namelist_rcr << EOF
 &naminterp

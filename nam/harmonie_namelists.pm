@@ -1084,10 +1084,6 @@
   'LTRACEFP' => '.TRUE.,',
   'LCRITSNOWTEMP' => '.FALSE.',
  },
- NAMPAR1=>{
-  'NSTRIN'    => '1,',
-  'NSTROUT'   => '1,',
- },
 ) ;
 
 # E927
@@ -1322,6 +1318,7 @@
 'TFP_VV%ZFK' => '32.,',
 },
  NAMCT0=>{
+  'CNPPATH' => '\'.\',',
   'LSPRT' => '.FALSE.,',
  },
  NAMPAR0=>{
@@ -1385,6 +1382,9 @@
 # Special cases for arome
 %pp_arome=(
  NAMAFN=>{
+  'GFP_CLSG%CLNAME' => '\'SURFACCGRAUPEL\'',
+  'GFP_CLSP%CLNAME' => '\'SURFACCPLUIE\'',
+  'GFP_CLSS%CLNAME' => '\'SURFACCNEIGE\'',
   'TFP_Q%LLGP' => '.TRUE.,',
  },
  NAMCFU=>{

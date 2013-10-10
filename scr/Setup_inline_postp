@@ -5,7 +5,7 @@
 
 # Generate the namelists
 
-perl -S Select_inline_postp.pl || exit 
+perl -S Select_postp.pl || exit 
 
 #
 # Link the appropriate climate file(s)

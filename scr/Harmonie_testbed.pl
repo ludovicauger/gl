@@ -94,7 +94,6 @@ my $DECOMPOSITION = '2D';
    'BUILD_ROOTPACK' => 'no',
    'MAKEGRIB'       => 'yes',
    'POSTP'          => 'inline',
-   'PPTYPE'         => "\'pp md zz\'",
    'ARCHIVE_ECMWF'  => 'no',
    'INT_SINI_FILE'  => '$ARCHIVE_ROOT/$YY/$MM/$DD/$HH/SURFXINI.$SURFEX_OUTPUT_FORMAT',
    'INT_BDFILE'     => '$ARCHIVE_ROOT/$YY/$MM/$DD/$HH/ELSCF${CNMEXP}ALBC@NNN@',
@@ -129,7 +128,6 @@ my $DECOMPOSITION = '2D';
    'OBDIR'      => '/users/library/data/harmonie_testbed/observations',
    'JBDIR'      => '/users/library/data/harmonie_testbed/jb_data',
    'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
-   'PPTYPE'     => "\'pp md zz\'",
    'OBSMONITOR' => 'no',
   },
 
@@ -138,7 +136,6 @@ my $DECOMPOSITION = '2D';
    'OBDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/observations',
    'JBDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/jb_data',
    'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
-   'PPTYPE'     => "\'pp md zz\'",
    'OBSMONITOR' => 'no',
   },
 
@@ -147,7 +144,6 @@ my $DECOMPOSITION = '2D';
    'OBDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/observations',
    'JBDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/jb_data',
    'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
-   'PPTYPE'     => "\'pp md zz\'",
    'OBSMONITOR' => 'no',
   },
   'vilje' => {

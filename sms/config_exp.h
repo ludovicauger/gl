@@ -224,23 +224,18 @@ ARCHIVE_ECMWF=yes                       # Archive to $ECFSLOC at ECMWF (yes|no)
 # **** Postprocessing/output ****
 IO_SERVER=no                            # Use IO server (yes|no). Set the number of cores to be used
                                         # in your Env_submit
-POSTP="inline"                          # Offline postprocessing by Fullpos (inline|offline|both|none)
+POSTP="inline"                          # Postprocessing by Fullpos (inline|offline|none).
+                                        # See Setup_postp.pl for selection of fields.
                                         # inline: this is run inside of the forecast
                                         # offline: this is run in parallel to the forecast in a separate task
-                                        # both: first inline and then offline
 # Postprocessing times (space separated list)
 PWRITUPTIMES="03 06 09 12 15 18 21 24 30 36 42 48 54 60"
 FPOUTINT="-1"                           # Regular  interval if > 0. Not used if <= 0.
-PPTYPE=""                               # Offline postprocessing type, space separated list
-                                        # pp = pressure levels
-                                        # md = model level diagnostics
-                                        # zz = height levels
-                                        # sat = satellite radiances (AROME)
-                                        # rcr = a subset of the atmospheric data for monitoring of RCR
-                                        #       only active if MAKEGRIB=yes
 
 # **** GRIB ****
 MAKEGRIB=no                             # Conversion to GRIB (yes|no)
+RCR_POSTP=no                            # Produce a subset of fields from the history file for RCR monitoring
+                                        # Only applicable if MAKEGRIB=yes
 
 
 # **** Obs verification ****
@@ -249,7 +244,7 @@ OBSEXTR=bufr                            # Extract observations from BUFR (bufr|v
                                         # bufr = create vobs file from BUFR files
                                         # vobs = copy pre-extracted vobs file from VOBSDIR
 VOBSDIR=$EXTRARCH                       # Local directory of pre-extracted vobs files
-FLDEXTR=yes                              # Extract model data for verification from model files (yes|no)
+FLDEXTR=yes                             # Extract model data for verification from model files (yes|no)
 VFLDEXP=$EXP
 VERITIMES=$WRITUPTIMES                  # Verification times
 VVOUTINT="-1"                           # Regular output interval for verification if > 0. Not used if <= 0.
@@ -286,7 +281,7 @@ MAIL_ON_ABORT=                          # you@work,you@home
 # Exporting variables for the system
 export ARCHIVE_ROOT EXTRARCH BINDIR LL WRK CLIMDIR MODEL
 export BDLIB BDDIR BDINT BDSTRATEGY NBDMAX
-export HOST_MODEL TFLAG OUTINT POSTP PPTYPE MAKEGRIB SFXOUTINT FPOUTINT VVOUTINT GRIB_TIME_UNIT
+export HOST_MODEL TFLAG OUTINT POSTP RCR_POSTP MAKEGRIB SFXOUTINT FPOUTINT VVOUTINT GRIB_TIME_UNIT
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO CROUGH
 export VERITIMES OBSEXTR FLDEXTR VFLDEXP VOBSDIR SURFEX_OUTPUT_FORMAT SURFEX_INPUT_FORMAT
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION

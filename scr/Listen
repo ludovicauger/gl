@@ -47,7 +47,7 @@ abortfile=$WRK/fc_aborted
 FILETYPES="his"
 export TYPE=""
 [ $SURFACE == "surfex" ] && FILETYPES="$FILETYPES sfx"
-[ $POSTP == "inline" -o $POSTP == "both" ] && FILETYPES="$FILETYPES fp"
+[ $POSTP == "inline" -o $POSTP == "offline" ] && FILETYPES="$FILETYPES fp"
 #########################################################
 #########################################################
 
@@ -286,19 +286,17 @@ while [ "$FC_STEP" -le "$listenhour" ] ; do
                 fi
                 # Files that should be post-processed from the historic files
                 # You need historic files for this
-                if [ "$POSTP" == "both" -o "$POSTP" == "offline" ]; then
+                if [ "$POSTP" == "offline" ]; then
                   for POST_STEP_LOOP in $POSTLIST; do
                     # Only process this step if in POSTLIST
                     if [ "$POST_STEP_LOOP" -eq "$FC_STEP_LOOP" ]; then
                       [ -f $WRK/listener.txt ] || touch $WRK/listener.txt
-                      for pptype in $PPTYPE; do
-                        # Check if this hour is in file
-                        ret=0
-                        grep "Postpp $FC_STEP_LOOP $pptype" $WRK/listener.txt > /dev/null || ret=1
-                        if [ $ret -eq 1 ]; then
-                          echo "Postpp $FC_STEP_LOOP $pptype" >> $WRK/listener.txt
-                        fi
-                      done
+                      # Check if this hour is in file
+                      ret=0
+                      grep "Postpp $FC_STEP_LOOP fp" $WRK/listener.txt > /dev/null || ret=1
+                      if [ $ret -eq 1 ]; then
+                        echo "Postpp $FC_STEP_LOOP fp" >> $WRK/listener.txt
+                      fi 
                     fi
                   done
                 fi

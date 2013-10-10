@@ -1,6 +1,6 @@
 #!/usr/bin/perl 
 #
-# Select fields for inline postprocessing  
+# Select fields for postprocessing  
 #
 # Ulf Andrae, SMHI, 2013
 #
@@ -8,12 +8,17 @@
 # 2. Define the selection of variables you would like to output with different frequency
 #    At the moment there is only one selection for all timesteps, but we can easily define
 #    new streams
-# 3. Define the deviation for ALARO
+# 3. Define the deviation depending on physics
 #
 
+#
+# Definitions
+#
+
+ # Domain name
  $DOMAIN=$ENV{DOMAIN} ;
 
- #Define empty namelists
+ # Define empty namelists
  %namsats  = ();
  %namfpc   = ();
  %namppc   = ();
@@ -22,7 +27,14 @@
  %namfpdyh = ();
  %namfpdyt = ();
  %namfpdys = ();
+ %namfpdyv = ();
  %namfpdyi = ();
+ %namfpdyp = ();
+
+ # Extract the model level list
+ $NRFP3S = `Vertical_levels.pl $ENV{VLEV} NRFP3S`;  chomp $NRFP3S ;
+ $NRFP3S =~ s/NRFP3S=//g;
+ @nrfp3s = split(',',$NRFP3S);
 
 #
 # Main namelist file (fort.4) namelists
@@ -33,6 +45,7 @@
   LRTTOV_INTERPOL => '.FALSE.',
  },
 ) ;
+
 
 %namfpc = (
 
@@ -66,6 +79,7 @@
             'SURFRAYT THER DE','SURFRAYT SOL CL','SURFRAYT THER CL'],
 
  # Vertical level definition
+ NRFP3S => [@nrfp3s],
  RFP3H => ['20.','50.','100.','250.','500.','750.','1000.','1250.','1500.','2000.','2500.','3000.'],
  RFP3P => ['10000.','15000.','20000.','25000.','30000.',
            '40000.','50000.','60000.','70000.','80000.',
@@ -99,6 +113,16 @@
 
  %namfpdy2 = (
    CL2DF => ['SURFPRESSION','MSLPRESSURE', 'SURFTOT.WAT.VAPO', 'SURFISOTPW0.MALT', 'SURFCAPE.POS.F00'],
+ ) ;
+
+
+ # Model level fields
+ # The numbers corresponds to the ones in NRFP3S
+
+ %namfpdys = (
+   
+    'VERT.VELOCIT'   => [@nrfp3s],
+
  ) ;
 
 
@@ -149,6 +173,7 @@
 
  ) ;
 
+
  # PV level fields
  # The numbers corresponds to the ones in RFP3V
 
@@ -188,6 +213,14 @@ if ( $ENV{PHYSICS} eq 'alaro' ) {
  $namfpphy{CLCFU} = [@{ $namfpphy{CLCFU} },'SURFACCPLUIE','SURFACCNEIGE','SURFACCGRAUPEL'];
  $namfpphy{CLXFU} = [@{ $namfpphy{CLXFU} },'SURFDIAGHAIL'];
 
+} ;
+
+#
+# Special treatment if we run offline
+#
+
+if ( $ENV{FULLPOS_TYPE} eq 'offline' ) {
+ $namfpc{GENERAL}{L_READ_MODEL_DATE} = '.FALSE.';
 } ;
 
 # Write the addition to fort.4

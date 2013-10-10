@@ -199,7 +199,7 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
                 'Prepare_pgd_fa','Prepare_pgd_lfi');
 
 # Parallel batch jobs on c2a
-@par_list = ('Dfi','Forecast','Postpp','Postpp_all','e927_bd','Screening','Minim','Build_rootpack',
+@par_list = ('Dfi','Forecast','Listen4Postpp','e927_bd','Screening','Minim','Build_rootpack',
 	     '4DVprolog','4DVtraj','4DVminim','4DVscreen','fph2l','fpl2h_fg','fpl2h_an','Makeup','Canari');
 
 
@@ -299,13 +299,13 @@ $job_list{'Prepare_pgd_lfi'}{'RESOURCES'} = $submit_type.'resources = Consumable
 $job_list{'Prepare_pgd_fa'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(16000 MB)' ;
 
 # Postpp etc.
-for $task ( 'Postpp','Postpp_all','fph2l' ) {
-    $job_list{$task}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = 3' ;
+for $task ( 'Listen4Postpp','fph2l' ) {
+    $job_list{$task}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = 4' ;
     $job_list{$task}{'NODE'}          = $submit_type.'node = 1' ;
-    $job_list{$task}{'RESOURCES'}     = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(16000 MB)' ;
-    $job_list{$task}{'ZNPROC'}        = 'export NPROC=3' ;
+    $job_list{$task}{'RESOURCES'}     = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(12000 MB)' ;
+    $job_list{$task}{'ZNPROC'}        = 'export NPROC=4' ;
     $job_list{$task}{'ZNPROCX'}       = 'export NPROCX=1' ;
-    $job_list{$task}{'ZNPROCY'}       = 'export NPROCY=3' ;
+    $job_list{$task}{'ZNPROCY'}       = 'export NPROCY=4' ;
 }
 
 for $task ( '4DVprolog','fpl2h_fg','fpl2h_an' ) {
