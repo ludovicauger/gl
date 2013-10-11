@@ -257,6 +257,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_BD_ARO'}{'HOST_MODEL'} = 'aro' ;
  $test_defs{'AROME_BD_ARO'}{'HOST_SURFEX'}= 'yes' ;
  $test_defs{'AROME_BD_ARO'}{'SURFEX_PREP'}= 'yes' ;
+ $test_defs{'AROME_BD_ARO'}{'SURFEX_INPUT_FORMAT'}= 'fa' ;
  $test_defs{'AROME_BD_ARO'}{'BDINT'}      = '3' ;
  $test_defs{'AROME_BD_ARO'}{'BDSTRATEGY'} = 'same_forecast' ;
  $test_defs{'AROME_BD_ARO'}{'ANAATMO'}    = 'none' ;

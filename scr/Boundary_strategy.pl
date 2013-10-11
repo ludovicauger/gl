@@ -87,7 +87,7 @@ if ( $ENV{HOST_SURFEX} eq "yes" ) {
   $rules{'ald'}{'FC_SFX'}='AROMOUT_.0@LLL@.lfi';
   $rules{'ald'}{'AN_SFX'}='PREP.lfi';
   }else{
-    $rules{'ald'}{'FC_SFX'}='ICMSH'.$ENV{CNMEXP}.'@LLL@.sfx';
+    $rules{'ald'}{'FC_SFX'}='ICMSH'.$ENV{CNMEXP}.'+0@LLL@.sfx';
     $rules{'ald'}{'AN_SFX'}='ICMSH'.$ENV{CNMEXP}.'INIT.sfx';
   }
 }else{

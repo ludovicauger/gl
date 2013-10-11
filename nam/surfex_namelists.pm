@@ -137,6 +137,8 @@
    CPGDFILE             => '"PGD",',
  },
  NAM_PREP_SURF_ATM=>{
+   CFILEPGD      =>'"PGD",',
+   CFILEPGDTYPE  =>'"LFI",',
    CFILE      =>'"INFILE",',
    CFILETYPE  =>'CFILETYPE,',
    NYEAR      =>'NYEAR,',
