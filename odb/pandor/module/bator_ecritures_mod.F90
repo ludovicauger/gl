@@ -1173,7 +1173,7 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
   DO j=1,ITNBOPO(kpool)
     jobs = iobs0 + j
     iotp = INT(ZENT(jobs,NCIOTP))
-    if ( ANY(iotp==(/NSYNOP,NAIREP,NDRIBU,NTEMP,NPILOT/)) ) inlv = inlv + INT(ZDATALOC(jobs,1))
+    if ( ANY(iotp==(/NSYNOP,NAIREP,NDRIBU,NTEMP,NPILOT,NPAOB/)) ) inlv = inlv + INT(ZDATALOC(jobs,1))
   ENDDO
   IF (inlv > 0) THEN
     info(1) = inlv
@@ -1187,7 +1187,7 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
       jobs     = iobs0 + j
       iotp     = INT(ZENT(jobs,NCIOTP))
       icodmes  = INT(ZDATALOC(jobs,2))
-      if ( ANY(iotp==(/NSYNOP,NAIREP,NDRIBU,NTEMP,NPILOT/)) ) then
+      if ( ANY(iotp==(/NSYNOP,NAIREP,NDRIBU,NTEMP,NPILOT,NPAOB/)) ) then
         inlv     = INT(ZENT(jobs,NCINLV))
         boucle_wagon_conv_body : DO jw=1,inlv   ! boucle sans decompte des vents
           iwagon = iwagon + 1
