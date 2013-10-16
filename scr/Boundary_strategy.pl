@@ -121,7 +121,7 @@ $ensmbr     = $ENV{ENSMBR};
 $ensbdmbr   = &Env('ENSBDMBR',$ensmbr);
 if ( $ensbdmbr eq '' and $ensmbr >= 0 ) { 
   $ensbdmbr = $ensmbr 
-} elsif ( $ensbdmbr eq '' ) { 
+} elsif ( $ensbdmbr eq '' || $ensmbr < 0 ) { 
   $ensbdmbr = -1 ;
 }
 

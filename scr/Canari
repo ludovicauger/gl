@@ -7,7 +7,8 @@ cd $WRK
 WDIR=`hostname`$$
 Workdir $WDIR
 
-trap "Trapbody $WDIR " 0
+trap "Cat_logs NODE.* ; Trapbody $WDIR " 0
+
 
 d_CANARI=$WRK/$WDIR
 
@@ -96,9 +97,9 @@ else
 fi
 
 #--- fetching consts
-cp -f ${HM_LIB}/const/bias_corr/rszcoef_fmt rszcoef_fmt || \
+ln -sf ${HM_LIB}/const/bias_corr/rszcoef_fmt rszcoef_fmt || \
                 { echo "No rszcoef_fmt to run CANARI!" ; exit 1 ; }
-cp -f ${HM_LIB}/const/sa_const/POLYNOMES_ISBA fort.61 || \
+ln -sf ${HM_LIB}/const/sa_const/POLYNOMES_ISBA fort.61 || \
                 { echo "No ISBA file to run CANARI!" ; exit 1 ; }
 
 #--- RTTOV coeffs
@@ -126,9 +127,9 @@ elif [ $dd -gt 15 ]; then
 fi
 [ $M2 -lt 10 ] && M2=0${M2}
 
-cp -f ${CLIMDIR}/m${mm} ICMSHANALCLIM || \
+ln -sf ${CLIMDIR}/m${mm} ICMSHANALCLIM || \
             { echo "No 1st climate file to run CANARI!" ; exit 1 ; }
-cp -f ${CLIMDIR}/m${M2} ICMSHANALCLI2 || \
+ln -sf ${CLIMDIR}/m${M2} ICMSHANALCLI2 || \
             { echo "No 2nd climate file to run CANARI!" ; exit 1 ; }
 
 #--- ODB settings for CANARI
@@ -183,6 +184,7 @@ fi
 lsmixbc=.FALSE.
 [ "$LSMIXBC" = yes ] && lsmixbc=.TRUE.
 
+# Activate call to SODA from CANARI
 if [ "$ANASURF_INLINE" == "yes" ]; then
   LAEICS_SX=.TRUE.
 else
@@ -264,10 +266,6 @@ if [ "$ANASURF_INLINE" == "yes" ]; then
   ln -s $CLIMDIR/m$MM Const.Clim
   ln -s $CLIMDIR/PGD.lfi PGD.lfi
   ln -s $CLIMDIR/Const.Clim.sfx Const.Clim.sfx
-
-  # CANARI coefficients (fort.61)
-  cp -f ${HM_LIB}/const/sa_const/POLYNOMES_ISBA fort.61 || \
-      { echo "No ISBA file to run CANARI!" ; exit 1 ; }
 
   # Get namelist
   if [ $PHYSICS = "arome" ] ; then

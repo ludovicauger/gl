@@ -132,7 +132,7 @@ for NAMELIST in $NAMELISTS ; do
 
  forecast|dfi|traj4d)
     NAMELIST_CONFIG="$DEFAULT dynamics $DYNAMICS $PHYSICS $SURFACE $EXTRA_FORECAST_OPTIONS"
-    if [ $POSTP == "inline" -o $POSTP == "both" ]; then
+    if [ $POSTP == "inline" ]; then
       if [ $NAMELIST == "forecast" ] ; then
         NAMELIST_CONFIG="$NAMELIST_CONFIG -r NAMFPC -r NAMSATS"
       fi

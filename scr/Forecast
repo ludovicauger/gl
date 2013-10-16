@@ -81,7 +81,7 @@ if [ "$IO_SERVER" == "no" ]; then
     IIII=$( perl -e "printf('%4.4i', '$FF')" )
     ln -sf $ARCHIVE/${CFPATH}${CNMEXP}"+"$IIII ${CFPATH}${CNMEXP}"+"$IIII
   done
-  if [ "$POSTP" == inline -o "$POSTP" == both ]; then
+  if [ "$POSTP" == inline ]; then
     FPOUTLIST=$( perl -S Output_freq.pl POSTLIST )
     for FF in $FPOUTLIST; do
       IIII=$( perl -e "printf('%4.4i', '$FF')" )
@@ -137,7 +137,7 @@ fi
 
 # selective namelists
 NFPOS=0
-if [ "$POSTP" = inline -o "$POSTP" = both ]; then
+if [ "$POSTP" = inline ]; then
   NFPOS=1
   NPOSTS=$( perl -S Output_freq.pl NPOSTS )
 fi
@@ -165,7 +165,7 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/=LFAPGD/=$LFAPGD/g" \
     $NAMELIST > fort.4
 
-if [ $POSTP == "inline" -o $POSTP == "both" ]; then       # selective namelists
+if [ $POSTP == "inline" ]; then       # selective namelists
   Setup_inline_postp
 fi
 

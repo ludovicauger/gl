@@ -162,8 +162,7 @@ BDSTRATEGY=simulate_operational # Which boundary strategy to follow
                                 # eps_ec               : ECMWF EPS members (on reduced gaussian grid)
                                 #                      : Only meaningful with ENSMSEL non-empty, i.e., ENSSIZE > 0
 
-BDINT=3                                 # Boundary interval in hours
-[ "$DTG" -gt 2011111512 -a "$HOST_MODEL" = "ifs" -a $BDSTRATEGY = "simulate_operational" ] && BDINT=1
+BDINT=1                         # Boundary interval in hours
 
 SURFEX_PREP="no"                # Use offline surfex prep facility (Alt. gl + Fullpos + prep )
 
@@ -307,7 +306,8 @@ export ENSMSEL ENSBDMBR ENSINIPERT ENSCTL ENSMFAIL ENSMDAFAIL
 
 # Define your testbed list here
 # The definition of the different configurations can be found in scr/Harmonie_testbed.pl
-export TESTBED_LIST="AROME AROME_OI_MAIN_FA_INLINE AROME_1D AROME_3DVAR AROME_MUSC \
+export TESTBED_LIST="AROME AROME_1D AROME_3DVAR AROME_MUSC \
+                     AROME_EKF \
                      ALARO_OLD \
                      ALARO_3DVAR_OLD \
                      AROME_CLIMSIM \
@@ -316,7 +316,6 @@ export TESTBED_LIST="AROME AROME_OI_MAIN_FA_INLINE AROME_1D AROME_3DVAR AROME_MU
 
 # Under investigation
 #                    AROME_EPS_COMP \
-#                    AROME_EKF \
 #                    AROME_BD_ARO \
 #                    AROME_BD_ALA \
 #                    ALARO ALARO_1D ALARO_3DVAR ALARO_MUSC"

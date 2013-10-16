@@ -17,9 +17,8 @@ cd $EXTRARCH || exit
 DATADIR=$EXTRARCH
 
 if [ $COMPCENTRE = ECMWF ] ; then
-   # Copy data from HPCE to ecgate
-    rsh $HOST1 rsync -vau $HM_DATA1/archive/extract $HOST0:$HM_DATA0/archive
-#   rsync -vau $PERM/HARMONIE/$EXP/archive/extract $HOST0:$HM_DATA0/archive
+   # Copy data from $PERM to to HOST0
+   rsync -vaux /$hostc/$PERM/HARMONIE/archive/$EXP/archive/extract $HM_DATA/archive
 else
   # Copy data from EXTRARCH to WRK area
   for F in $( ls -1 $EXTRARCH/*.tar.gz ) ; do
@@ -46,7 +45,7 @@ export WEBGRAF_BASE=$HM_LIB/util/monitor/WebgraF
 WEBCALL="$WEBGRAF_BASE/bin/WebgraF -p $PROJECT -b $EXTRARCH/WebgraF"
 
 # Create a copy of WebgraF
-[[ -s $EXTRARCH/WebgraF ]] || mkdir -p $EXTRARCH/WebgraF
+[[ -s $EXTRARCH/WebgraF ]] || $MKDIR $EXTRARCH/WebgraF
 $WEBCALL -I "Monitoring for $EXP"
 
 cat << EOF > $WRK/Env_exp
@@ -54,7 +53,7 @@ cat << EOF > $WRK/Env_exp
 # Main definition file for HARMONIE verification package
 #
 
-# Path to this project
+# Path to binaries, scripts and WebgraF page
 BASE=$HM_LIB/util/monitor
 
 # Definition of BIN,SCR and WRK directory

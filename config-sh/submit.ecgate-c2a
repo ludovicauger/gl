@@ -294,7 +294,11 @@ $job_list{'Makeup'}{'NODE'}          = $submit_type.'node = 1' ;
 $job_list{'Makeup'}{'RESOURCES'}     = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(1000 MB)' ;
 $job_list{'Makeup'}{'ZNPROC'}        = 'export NPROC=16' ;
 
-$job_list{'Prep_ini_surfex'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(16000 MB)' ;
+# Prep_ini_surfex
+$job_list{'Prep_ini_surfex'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(12) ConsumableMemory(16000 MB)' ;
+$job_list{'Prep_ini_surfex'}{'ENV'}       = $submit_type."environment = OMP_NUM_THREADS=12";
+
+# PGD
 $job_list{'Prepare_pgd_lfi'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(16000 MB)' ;
 $job_list{'Prepare_pgd_fa'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(16000 MB)' ;
 

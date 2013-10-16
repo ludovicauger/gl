@@ -58,11 +58,6 @@ typeset d_DB
 #-- enter the working dir
 cd ${d_SCREENING}  || exit 1
 
-for old_file in ICMSHMIN1IMIN ICMRFMIN110000 ICMSHIMIN1INIT `ls ELS*` \
-  fort.4 bcor_noaa.dat; do
-  [[ -s ${old_file} ]] && rm -f ${old_file}
-done
-
 #--- fetching the guess
 ln -sf $WRK/first_guess ICMSHMIN1INIT
 

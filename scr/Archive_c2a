@@ -22,18 +22,26 @@ Access_lpfs -mkdir $EARK
 cd $ARCHIVE
 
 if [ "${ARSTRATEGY-medium}" != minimum ]; then
-   if [ $ANASURF != none ] ; then
 
-      # Archive surface analysis 
-      [ $DTG -gt $DTGBEG ] && {
-          F=ICMSHANAL+0000
-          Access_lpfs -to $F $EARK/$F
-          if [ $ANAATMO = 4DVAR -a $ANASURF_MODE = both ] ; then
-             F=ICMSHANAL+0000_2
-             Access_lpfs -to $F $EARK/$F
-          fi
-      }
+   # Archive surface analysis
+   if [ $ANASURF != none -a $DTG -gt $DTGBEG ] ; then
+      F=ICMSHANAL+0000
+      Access_lpfs -to $F $EARK/$F
+      if [ $ANAATMO = 4DVAR -a $ANASURF_MODE = both ] ; then
+         F=ICMSHANAL+0000_2
+         Access_lpfs -to $F $EARK/$F
+      fi
+
+      if [ $PHYSICS = surfex ] ; then
+        if [ $SURFEX_OUTPUT_FORMAT = fa ] ; then
+          F=ICMSHANAL+0000.sfx
+        else
+          F=PREP.lfi
+        fi
+        Access_lpfs -to $F $EARK/$F
+      fi
    fi 
+
 fi
 
 if [ $ANAATMO = 3DVAR ] ; then
@@ -127,57 +135,44 @@ Access_lpfs -to odb_stuff.tar $EARK/odb_stuff.tar
 
 
 #
-# Archive verification files on $PERM
+# Archive verification files on $PERM and gather them in larger 
+# chunks before moving them to ECFS
 #
 
-if [ 0 -eq 1 ] ; then
 
-# Future solution of vfld/vobs archiving
+PARCH=$PERM/HARMONIE/archive/$EXP/archive/extract
 
-$MKDIR $PERM/HARMONIE/$EXP/archive/extract
+$MKDIR $PARCH
 if [ -s $EXTRARCH/vfld${EXP}${DTG}.tar.gz ] ; then
-   cp $EXTRARCH/vfld${EXP}${DTG}.tar.gz $PERM/HARMONIE/$EXP/archive/extract/.
+   cp $EXTRARCH/vfld${EXP}${DTG}.tar.gz $PARCH/.
 fi
 
 DATE=`echo $DTG | awk '{print substr($1,1,8)}'`
 if [ -s $EXTRARCH/vobs${DATE}.tar.gz ] ; then
-   cp $EXTRARCH/vobs${DATE}.tar.gz $PERM/HARMONIE/$EXP/archive/extract/.
+   cp $EXTRARCH/vobs${DATE}.tar.gz $PARCH/.
 fi
 
 #
 # Archive on ECFS if we are at the end of the month
+# or at the end of the experiment
 #
 
 MM=$( mandtg -month $DTG )
 NDTG=$( mandtg $DTG + $FCINT )
 NM=$( mandtg -month $NDTG )
 
-if [ $NM -ne $MM ] ; then
+if [ $NM -ne $MM -o $DTG -eq $DTGEND ] ; then
 
-   cd $PERM/HARMONIE/$EXP/archive/extract/
+   cd $PARCH
 
    YY=$( mandtg -year $DTG )
    tar cvf vfld${YY}${MM}.tar vfld${EXP}${YY}${MM}*
+   tar cvf vobs${YY}${MM}.tar vobs{EXP}${YY}${MM}*
    Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/vfld
    Access_lpfs -to $EXTRARCH/vfld${YY}${MM}.tar ${ECFSLOC}:${HM_EXP}/vfld/vfld${YY}${MM}.tar
    Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/vobs
    Access_lpfs -to $EXTRARCH/vobs${YY}${MM}.tar ${ECFSLOC}:${HM_EXP}/vobs/vobs${YY}${MM}.tar
-
-fi
-
-else
-
-# Archive verification files
-if [ -s $EXTRARCH/vfld${EXP}${DTG}.tar.gz ] ; then
-   Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/vfld
-   Access_lpfs -to $EXTRARCH/vfld${EXP}${DTG}.tar.gz ${ECFSLOC}:${HM_EXP}/vfld/vfld${EXP}${DTG}.tar.gz
-fi
-
-DATE=`echo $DTG | awk '{print substr($1,1,8)}'`
-if [ -s $EXTRARCH/vobs${DATE}.tar.gz ] ; then
-   Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/vobs
-   Access_lpfs -to $EXTRARCH/vobs${DATE}.tar.gz ${ECFSLOC}:${HM_EXP}/vobs/vobs${DATE}.tar.gz
-fi
+   rm -f vfld${YY}${MM}.tar vobs${YY}${MM}.tar
 
 fi
 

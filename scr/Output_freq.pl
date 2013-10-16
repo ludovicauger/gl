@@ -376,7 +376,7 @@ while ( $highest != -1 ) {
     }
   }
   # Don't need this file in $outlist if it written inline
-  if (( $ENV{'POSTP'} eq "offline" ) or ( $ENV{'POSTP'} eq "both" )){
+  if ( $ENV{'POSTP'} eq "offline" ){
     @pplist = split(' ',$PWRITUPTIMES);
     for ( $ii=0; $ii<@pplist; $ii++ ) {
       $pp=$pplist[$ii];
