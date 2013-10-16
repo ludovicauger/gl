@@ -181,14 +181,14 @@
   'CPGDFILE'            => '"PGD",',
  },
  NAM_SURF_ATM=>{
-   XRIMAX=>'0.2,',
+   XRIMAX=>'0.0,',
  },
  NAM_DIAG_SURFn=>{
    LSURF_BUDGET      => '.TRUE.,',
    N2M      =>'2,',
  },
  NAM_DIAG_SURF_ATMn=>{
-   LT2MMW            => '.FALSE.,',
+   LT2MMW            => '.TRUE.,',
  },
  NAM_DIAG_ISBAn=>{
    LPATCH_BUDGET  => '.TRUE.,',
@@ -205,7 +205,7 @@
  },
  NAM_ISBAn=>{
   LCANOPY_DRAG => '.TRUE.,',
-  XCDRAG       => '0.05',
+  XCDRAG       => '0.01',
  },
 );
 
