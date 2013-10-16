@@ -73,7 +73,7 @@ REAL     :: ZFIELD  ! current found field value
 REAL     :: ZNDIST  ! smallest distance to valid point
 REAL     :: ZCOSLA  ! cosine of latitude
 REAL     :: ZZS_OUT ! altitude of nearest grid point
-REAL,PARAMETER :: ZLIMMAX = 1.  ! Maximum distance allowed (in degrees)
+REAL,PARAMETER :: ZLIMMAX = 3.  ! Maximum distance allowed (in degrees)
 !
 INTEGER  :: JI    ! loop index on points
 INTEGER  :: JISC  ! loop index on valid points
