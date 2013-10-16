@@ -8,77 +8,87 @@ IMPLICIT NONE
 SAVE
 
 !     ----------------------------------------------------------------
+!*    Former command line arguments - File frame information
+!     ----------------------------------------------------------------
 
-!*    Command line arguments - File frame information
+!    * NAMARG variables (these variables are in YOMCT0 too):
 
-!    Arguments to be got from command line :
-
-!    NUCONF     : Configuration for 3D integration.
-!    UTSTEP     : Time step in second
-!    NUSLAG     : Semi lagrangian switch
-!    NUSTOP     : Number of time step (can be given in hours)
-!    NUECMWF    : Switch to discrimine the user : ECMWF or METEO-FRANCE
-!    CUNMEXP    : Name of the experiment
-!    LUELAM     : .TRUE. if model is LELAM
-
-!    Information coming frome matrix file (for stretched coordinates)
-
-!    NUCMAX     : Maximum truncation
-
-!    Information coming frome input file
-
-!    NUDGL      : Number of latitudes
-!    NUDLON     : Number of longitudes
-!    NUFLEV     : Number of vertical levels
-!    NUSMAX     : Nominal troncation
-!    NUHTYP     : Type of grid (reduced or not)
-!    NULOEN     : number of points on each latitude
-!    NUMEN      : number of Fourier wavenumbers on each latitude
-!    USTRET     : Stretching factor
-!    UMUCEN     : Sine of latitude of the pole of stretching
-!    ULOCEN     : Cosine of longitude of the pole of stretching
-!    NUSTTYP    : Type of transformation (rotated or not)
-!    UVALH      : Vertical function *A*
-!    UVBH       : Vertical function *B*
-
-!    NINDAT     : Date
-!    NUDATE     : Time
-
-!    NULIM      : Limited Area characteristics
-!    UGEMU      : Horizontal geometry characteristics
-
+!    LELAM      : .TRUE. if LAM model; .FALSE. if global model.
+!    NCONF      : Configuration for 3D integration.
+!    LECMWF     : .T.: ECMWF configuration
+!    CNMEXP     : Name of the experiment
+!    LSLAG      : .T. if semi-Lagrangian advection; .F. otherwise
+!    CUSTOP     : Forecast range
+!    TSTEP      : Time step in second
 !    NSUPERSEDE : =1 date and geometry are read in intial file,
 !                 =0 date and geoemtry are read in namelists
 
-INTEGER(KIND=JPIM) :: NULOEN(JPMXGL/2)
-INTEGER(KIND=JPIM) :: NUMEN(JPMXGL/2)
-INTEGER(KIND=JPIM) :: NULIM(8)
+LOGICAL:: LELAM=.FALSE.
 INTEGER(KIND=JPIM) :: NCONF=-1
+LOGICAL:: LECMWF=.TRUE.
+CHARACTER (LEN = 4):: CNMEXP='-9'
+LOGICAL:: LSLAG=.TRUE.
+CHARACTER (LEN = 8)  :: CUSTOP='-9'
+REAL(KIND=JPRB) :: TSTEP=-9._JPRB
+INTEGER(KIND=JPIM) :: NSUPERSEDE
+
+!    * Complement to NAMARG variables:
+
+!    NSTOP      : Number of time step (can be given in hours)
+!    NECMWF     : Linked with LECMWF
+!    NSLAG      : Linked with LSLAG
+
 INTEGER(KIND=JPIM) :: NSTOP=-9
 INTEGER(KIND=JPIM) :: NECMWF=-1
 INTEGER(KIND=JPIM) :: NSLAG=-1
-CHARACTER (LEN = 4):: CNMEXP='-9'
-LOGICAL:: LELAM=.FALSE.
-LOGICAL:: LECMWF=.TRUE.
-LOGICAL:: LSLAG=.TRUE.
+
+!    * Date:
+
+!    NUDATE     : Time
+!    NUSSSS     : ????
+
+INTEGER(KIND=JPIM) :: NUDATE
+INTEGER(KIND=JPIM) :: NUSSSS
+
+!    * Vertical geometry:
+
+!    NUFLEV     : Number of vertical levels
+!    UVALH      : Vertical function *A*
+!    UVBH       : Vertical function *B*
+
+INTEGER(KIND=JPIM) :: NUFLEV
 REAL(KIND=JPRB) :: UVALH(0:JPMXLE)
 REAL(KIND=JPRB) :: UVBH(0:JPMXLE)
-REAL(KIND=JPRB) :: UGEMU(JPMXGL/2)
-REAL(KIND=JPRB) :: TSTEP=-9._JPRB
 
+!    * Horizontal geometry:
+
+!    NUSMAX     : Nominal truncation
+!    NUCMAX     : Upper truncation when using dilatation/contraction or filtering matrices
+!    NUDGL      : Number of latitudes
+!    NUDLON     : Number of longitudes
+!    NUHTYP     : Type of grid (reduced or not)
+!    NUSTTYP    : Type of transformation (rotated or not)
+!    USTRET     : Stretching factor
+!    UMUCEN     : Sine of latitude of the pole of stretching
+!    ULOCEN     : Cosine of longitude of the pole of stretching
+!    NULOEN     : number of points on each latitude
+!    NUMEN      : number of Fourier wavenumbers on each latitude
+!    NULIM      : Limited Area characteristics
+!    UGEMU      : Horizontal geometry characteristics
+
+INTEGER(KIND=JPIM) :: NUSMAX
 INTEGER(KIND=JPIM) :: NUCMAX
 INTEGER(KIND=JPIM) :: NUDGL
 INTEGER(KIND=JPIM) :: NUDLON
-INTEGER(KIND=JPIM) :: NUFLEV
-INTEGER(KIND=JPIM) :: NUSMAX
 INTEGER(KIND=JPIM) :: NUHTYP
 INTEGER(KIND=JPIM) :: NUSTTYP
-INTEGER(KIND=JPIM) :: NUDATE
-INTEGER(KIND=JPIM) :: NUSSSS
 REAL(KIND=JPRB) :: USTRET
 REAL(KIND=JPRB) :: UMUCEN
 REAL(KIND=JPRB) :: ULOCEN
-INTEGER(KIND=JPIM) :: NSUPERSEDE
+INTEGER(KIND=JPIM) :: NULOEN(JPMXGL/2)
+INTEGER(KIND=JPIM) :: NUMEN(JPMXGL/2)
+INTEGER(KIND=JPIM) :: NULIM(8)
+REAL(KIND=JPRB) :: UGEMU(JPMXGL/2)
 
 !     ------------------------------------------------------------------
 END MODULE YOMARG

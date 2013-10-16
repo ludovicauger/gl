@@ -118,6 +118,7 @@ USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   , &
  &                    LCALLSFX,LSFXLSM,LR3D,LR2D,LRSHW,LRVEQ,LIOLEVG,LECMWF,&
  &                    LWRSPECA_GP,LSUSPECA_GP,LWRSPECA_GP_UV,LSUSPECA_GP_UV,&
  &                    LIOTRYIDX
+USE YOMDYN   , ONLY : TSTEP
 USE YOMFPC   , ONLY : CFPFMT   ,LFPNHPD  ,LFPNHVD
 USE YOMGSTATS, ONLY : LSYNCSTATS         ,LSTATS   ,LSTATS_OMP         , &
  &                    LSTATS_COMMS       ,LTRACE_STATS       ,           &
@@ -220,6 +221,9 @@ IF (NUCONF > 0) THEN
   NCONF=NUCONF
 !     else NCONF is the namelist value (default is 1)
 ENDIF
+
+!     time step
+TSTEP=UTSTEP
 
 !     Number of time steps
 IF(NUSTOP >= 0) THEN
