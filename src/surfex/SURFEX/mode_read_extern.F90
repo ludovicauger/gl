@@ -303,6 +303,7 @@ CHARACTER(LEN=3)  :: YNAT           ! type of surface (nature, garden)
 CHARACTER(LEN=4)  :: YPEDOTF        ! type of pedo-transfert function
 INTEGER           :: IRESP          ! reading return code
 INTEGER           :: ILAYER         ! number of layers
+INTEGER           :: JNI            ! point loop counter
 INTEGER           :: JLAYER         ! loop counter
 INTEGER           :: IPATCH         ! number of patch
 INTEGER           :: JPATCH         ! loop counter
@@ -517,18 +518,27 @@ IF (HFIELD=='WG    ' .OR. HFIELD=='WGI   ' &
   IF (HFIELD=='WG    '.OR. HFIELD=='TWN_WG  ') THEN
     DO JPATCH=1,IPATCH
       DO JLAYER=1,ILAYER
-        WHERE(ZVAR(:,JLAYER,JPATCH)/=XUNDEF)
-          ZVAR(:,JLAYER,JPATCH) = MAX(MIN(ZVAR(:,JLAYER,JPATCH),ZWSAT(:)),0.)
+        DO JNI=1,KNI
+          IF(ZVAR(JNI,JLAYER,JPATCH)/=XUNDEF) THEN
+            ZVAR(JNI,JLAYER,JPATCH) = &
+            & MAX(MIN(ZVAR(JNI,JLAYER,JPATCH),ZWSAT(JNI)),0.)
           !
-          ZFIELD(:,JLAYER,JPATCH) = (ZVAR(:,JLAYER,JPATCH) - ZWWILT(:)) / (ZWFC(:) - ZWWILT(:))
-        END WHERE
+            ZFIELD(JNI,JLAYER,JPATCH) = &
+            & (ZVAR(JNI,JLAYER,JPATCH) - ZWWILT(JNI)) / &
+            & (ZWFC(JNI) - ZWWILT(JNI))
+          ENDIF
+        END DO
       END DO
     END DO
   ELSE IF (HFIELD=='WGI   '.OR. HFIELD=='TWN_WGI ') THEN
     DO JPATCH=1,IPATCH
       DO JLAYER=1,ILAYER
-        WHERE(ZVAR(:,JLAYER,JPATCH)/=XUNDEF) &
-          ZFIELD(:,JLAYER,JPATCH) = ZVAR(:,JLAYER,JPATCH) / ZWSAT(:)  
+        DO JNI=1,KNI
+          IF(ZVAR(JNI,JLAYER,JPATCH)/=XUNDEF) THEN
+            ZFIELD(JNI,JLAYER,JPATCH) = &
+           & ZVAR(JNI,JLAYER,JPATCH) / ZWSAT(JNI)  
+          ENDIF
+        END DO
       END DO
     END DO
   END IF
