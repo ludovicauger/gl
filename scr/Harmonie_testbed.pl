@@ -265,6 +265,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_BD_ARO'}{'ANASURF'}    = 'none' ;
  $test_defs{'AROME_BD_ARO'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/'.$NESTED_1WAY.'/arome/' ;
  $test_defs{'AROME_BD_ARO'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_AROME/@YYYY@/@MM@/@DD@/@HH@/';
+ $test_defs{'AROME_BD_ARO'}{'ZBDCYCLE'}   = 'export BDCYCLE=3' ;
 
  # ALARO_NONE -> AROME_NONE_BD_ALA_NONE
  $test_defs{'AROME_NONE_BD_ALA_NONE'}{'config'}     = 'AROME' ;
