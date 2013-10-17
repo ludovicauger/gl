@@ -3,7 +3,7 @@
 # Archiving strategy for ECFS
 # Large files like model stat files are archived separately
 # Smaller files, like odb and some log files are gathered together in a tar file
-# vfld/vobs files	
+# vfld/vobs files are gathered by month
 #
 
 . header.sh
@@ -139,10 +139,9 @@ Access_lpfs -to odb_stuff.tar $EARK/odb_stuff.tar
 # chunks before moving them to ECFS
 #
 
-
 PARCH=$PERM/HARMONIE/archive/$EXP/archive/extract
-
 $MKDIR $PARCH
+
 if [ -s $EXTRARCH/vfld${EXP}${DTG}.tar.gz ] ; then
    cp $EXTRARCH/vfld${EXP}${DTG}.tar.gz $PARCH/.
 fi
@@ -153,26 +152,35 @@ if [ -s $EXTRARCH/vobs${DATE}.tar.gz ] ; then
 fi
 
 #
-# Archive on ECFS if we are at the end of the month
+# Archive vfld/vobs on ECFS if we are at the end of the month
 # or at the end of the experiment
 #
 
-MM=$( mandtg -month $DTG )
+  MM=$( mandtg -month $DTG )
 NDTG=$( mandtg $DTG + $FCINT )
-NM=$( mandtg -month $NDTG )
+  NM=$( mandtg -month $NDTG )
 
 if [ $NM -ne $MM -o $DTG -eq $DTGEND ] ; then
 
    cd $PARCH
 
    YY=$( mandtg -year $DTG )
-   tar cvf vfld${YY}${MM}.tar vfld${EXP}${YY}${MM}*
-   tar cvf vobs${YY}${MM}.tar vobs{EXP}${YY}${MM}*
-   Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/vfld
-   Access_lpfs -to $EXTRARCH/vfld${YY}${MM}.tar ${ECFSLOC}:${HM_EXP}/vfld/vfld${YY}${MM}.tar
-   Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/vobs
-   Access_lpfs -to $EXTRARCH/vobs${YY}${MM}.tar ${ECFSLOC}:${HM_EXP}/vobs/vobs${YY}${MM}.tar
-   rm -f vfld${YY}${MM}.tar vobs${YY}${MM}.tar
+   
+   if [ $FLDEXTR = yes ] ; then
+     FILE=vfld${EXP}${YY}${MM}
+     tar cvf $FILE.tar ${FILE}*
+     Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/vfld
+     Access_lpfs -to $PARCH/$FILE.tar ${ECFSLOC}:${HM_EXP}/vfld/$FILE.tar
+     rm -f $FILE.tar
+   fi
+
+   if [ $OBSEXTR = bufr ] ; then
+     FILE=vobs${YY}${MM}
+     tar cvf $FILE.tar ${FILE}*
+     Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/vobs
+     Access_lpfs -to $PARCH/$FILE.tar ${ECFSLOC}:${HM_EXP}/vobs/$FILE.tar
+     rm -f $FILE.tar
+   fi
 
 fi
 
