@@ -23,6 +23,8 @@
 !   26/06/2012 : F. Guillaume : adding TS_SEVIRI
 !   28/09/2012 : C. Payan     : ASCAT_RESOL renamed ASCAT_XYGRID, right definition
 !   02/10/2012 : F. GUILLAUME : adding TS_CRIS
+!   20/09/2012 : L. Berre G. Desroziers : adding LPERTOBS and NMEMBER
+!   05/02/2013 : C. Payan     : LSCAT_REORDER added
 !-------------------------------------------------------------------
 
    NAMELIST / NADIRS / LLPRINT, NBSAUT, ECTERO, NFREQ_SEV, &
