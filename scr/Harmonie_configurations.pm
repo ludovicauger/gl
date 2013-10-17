@@ -25,6 +25,7 @@ sub Harmonie_configurations{
       'HOST_MODEL'  => 'ifs',
       'DOMAIN'      => 'DKCOEXP',
       'VLEV'        => '65',
+      'BDINT'       => '3',
     },
 
     # AROME no 3D-VAR but default blending of upper air from boundaries
@@ -39,6 +40,7 @@ sub Harmonie_configurations{
       'HOST_MODEL'  => 'ifs',
       'DOMAIN'      => 'DKCOEXP',
       'VLEV'        => '65',
+      'BDINT'       => '3',
     },
 
     # Default ALARO with blending
@@ -53,6 +55,7 @@ sub Harmonie_configurations{
       'HOST_MODEL'  => 'ifs',
       'DOMAIN'      => 'SCANDINAVIA_5.5',
       'VLEV'        => '65',
+      'BDINT'       => '3',
     },
 
     # AROME no 3D-VAR but default blending of upper air from boundaries
@@ -86,6 +89,7 @@ sub Harmonie_configurations{
       'HOST_MODEL'  => 'ifs',
       'DOMAIN'      => 'SCANDINAVIA_5.5',
       'VLEV'        => '65',
+      'BDINT'       => '3',
     },
   ) ;
 
