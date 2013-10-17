@@ -320,7 +320,8 @@ for $key ( sort keys %${nam} ) {
          print OUT " CL3DF($i)=\'$key\',\n";
          $list = sprintf "@{${$nam}{$key}}";
          $list =~ s/ /,/g ;
-         print OUT " IL3DF(1,$i)=$list,\n";
+         $size = @{${$nam}{$key}};
+         print OUT " IL3DF(1,$size)=$list,\n";
          $j = 0;
          foreach (@{${$nam}{$key}}) {
            $j++ ;
