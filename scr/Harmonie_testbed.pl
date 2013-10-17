@@ -101,6 +101,7 @@ my $DECOMPOSITION = '2D';
    'OBDIR'          => '$HM_REV/testbed_data/observations/',
    'CLIMDIR'        => '$HM_REV/testbed_data/climate/$DOMAIN/$PHYSICS',
    'JBDIR'          => '$HM_REV/testbed_data/jb_data',
+   'BDINT'          => '3',
   },
 
   'ecgate' => {
