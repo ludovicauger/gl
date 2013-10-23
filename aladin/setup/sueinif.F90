@@ -42,9 +42,10 @@ SUBROUTINE SUEINIF(KFIC,LDFIRST)
 !    A.Bogatchev   21-Feb-2006 Changed call to SUSPEC
 !    A.Bogatchev   20-Oct-2006 replaced NGP wtih  NSURFL
 !    Modified : A. Alias  07-03 Mass correction in ALADIN
-!    R. ElKhatib   24-Oct-2008 Merge YEMOP and YOMOP, cleanings, LBCINC
+!    R. El Khatib   24-Oct-2008 Merge YEMOP and YOMOP, cleanings, LBCINC
 !    K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !    K. Yessad (Nov 2012): new name SUEINIF.
+!    R. El Khatib   21-Aug-2013 file inquiry by only 1 mpi task
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -61,6 +62,8 @@ USE YOMXFU   , ONLY : LXFU     ,LREAXFU
 USE SURFACE_FIELDS_MIX   , ONLY : NSURFL
 USE YOM_YGFL , ONLY : YGFL
 USE ELBC0B_MOD,ONLY : TEFRCL
+USE YOMMP0   , ONLY : MYPROC
+USE MPL_MODULE, ONLY: MPL_BARRIER
 
 !----------------------------------------------------------------------
 
@@ -97,10 +100,13 @@ IF (LHOOK) CALL DR_HOOK('SUEINIF',0,ZHOOK_HANDLE)
 
 !----------------------------------------------------------------------
 
-INQUIRE(FILE="atcp.alad",EXIST=LLEXIST)
-IF (LLEXIST) THEN
-  CALL SYSTEM("./atcp.alad")
+IF (MYPROC == 1) THEN
+  INQUIRE(FILE="atcp.alad",EXIST=LLEXIST)
+  IF (LLEXIST) THEN
+    CALL SYSTEM("./atcp.alad")
+  ENDIF
 ENDIF
+CALL MPL_BARRIER(CDSTRING='SUEINIF:')
 
 !*    1. Read the spectral fields :
 !        ------------------------
