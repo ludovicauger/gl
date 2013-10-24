@@ -143,9 +143,7 @@ IF (LHOOK) CALL DR_HOOK('WRMLPPA',0,ZHOOK_HANDLE)
 
 IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPA NSTEP=',NSTEP
 
-! currently used letters (in CY39): A,D,F,Q,x
-! letters G,J,P,X are still referenced but no longer used.
-! useless P and X are also referenced in INIFAOUT.
+! currently used letters (in CY40): A,D,F,Q,x
 IF (.NOT. ANY(SPREAD(CDCONF,1,5)==(/'A','D','F','Q','x'/))) &
  & CALL ABOR1(' WRMLPPA: wrong value for CDCONF ')
 
@@ -189,25 +187,22 @@ ENDIF
 LLWRSFX = (CDCONF == 'x')
 
 LLWRSPECA = ((CDCONF == 'A').OR.(CDCONF == 'F').OR.(CDCONF == 'D')&
-           & .OR.(CDCONF == 'J').OR.(CDCONF == 'Q')).AND.LWRSPEC
+           & .OR.(CDCONF == 'Q')).AND.LWRSPEC
 
-LLWRGRIDA = ((LRSUP.AND.LMPHYS.AND.(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'P'.OR.&
-           & CDCONF == 'X'.OR.CDCONF == 'Q').OR.LOBSC1.OR.NCONF == 131).OR.&
+LLWRGRIDA = ((LRSUP.AND.LMPHYS.AND.(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'Q')&
+           & .OR.LOBSC1.OR.NCONF == 131).OR.&
            & (LELAM.AND.NCONF /= 601)).AND.(.NOT.(CDCONF == 'x'))
 
 LLWRGRIDUA = (YGFL%NUMGPFLDS > 0).AND.(.NOT.(CDCONF == 'x'))
 
-LLWRXFU = LXFU.AND.LFBDAP.AND.(CDCONF == 'A'.OR.CDCONF == 'F'&
-         & .OR.CDCONF == 'X'.OR.CDCONF == 'Q') 
+LLWRXFU = LXFU.AND.LFBDAP.AND.(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'Q') 
 
-LLWRFU = (LCUMFU.AND.LFBDAP.AND.(((CDCONF == 'A'.OR.CDCONF == 'F'&
-        & .OR.CDCONF == 'Q').AND.(NSTEP > 0)).OR.(CDCONF == 'G'))) 
+LLWRFU = (LCUMFU.AND.LFBDAP.AND.(((CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'Q')&
+        & .AND.(NSTEP > 0)))) 
 
 WRITE (NULOUT, '("WRMLPPA: CDCONF = ",A," LLWRSPECA = ",L2," LLWRGRIDA = ",L2, &
                 &" LLWRGRIDUA = ",L2," LLWRXFU = ",L2," LLWRFU = ",L2)')       &
                 & CDCONF, LLWRSPECA, LLWRGRIDA, LLWRGRIDUA, LLWRXFU, LLWRFU
-   
-
 
 !     ------------------------------------------------------------
 
@@ -256,8 +251,7 @@ IF (LLISWR) THEN
     CALL LFILAF(IREP,IUNTIN,.FALSE.)
   ENDIF
   CALL FAIRME(IREP,IUNTIN,'KEEP')
-  IF ((MYPROC == 1.AND.NSTEP >= 0).AND.(CDCONF == 'A'.OR.CDCONF == 'F'.OR.&
-     & CDCONF == 'P'.OR.CDCONF == 'X'.OR.CDCONF == 'Q')) THEN  
+  IF ((MYPROC == 1.AND.NSTEP >= 0).AND.(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'Q')) THEN  
     OPEN (UNIT=NULHWF,FILE=CFNHWF,FORM='FORMATTED')
     REWIND(NULHWF)
     WRITE(NULHWF,'(A4)') CLINC

@@ -1,11 +1,24 @@
 MODULE YOMMCUF
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE PARMCUF   ,ONLY : JPMFNR   ,JPMFOR
 
 IMPLICIT NONE
 
 SAVE
+
+!     ------------------------------------------------------------------
+
+!     MAXIMA FOR THE FILTERS FOR THE MONITORING OF THE COUPLING UPDATES
+
+!     JPMFNR : MAXIMUM NUMBER OF RECURSIVE FILTERS
+!     JPMFOR : MAXIMUM ORDER OF RECURSIVE FILTERS
+
+!     ------------------------------------------------------------------
+
+INTEGER(KIND=JPIM), PARAMETER :: JPMFNR=5
+INTEGER(KIND=JPIM), PARAMETER :: JPMFOR=8
+
+!     ------------------------------------------------------------------
 
 !     Specifications of the digital filter for monitoring 
 !     coupling-update frequency
@@ -24,7 +37,7 @@ SAVE
 !     RMCUFB  : B coefficients of the recursive filter
 !     SPFSP   : the resulting filtered field
 
-!------------------------------------------------------------------
+!     ------------------------------------------------------------------
 
 REAL(KIND=JPRB), ALLOCATABLE :: RMCUFSP(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: RMCUFFP(:,:,:)
@@ -35,6 +48,6 @@ REAL(KIND=JPRB)              :: RMCUFA(0:JPMFOR,1:JPMFNR)  , &
 INTEGER(KIND=JPIM)           :: NCUFOR   ,NCUFNR
 LOGICAL                      :: LMCUF    ,LREACUF
 
-!------------------------------------------------------------------
+!     ------------------------------------------------------------------
 
 END MODULE YOMMCUF
