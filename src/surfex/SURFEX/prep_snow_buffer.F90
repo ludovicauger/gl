@@ -74,7 +74,7 @@ REAL,ALLOCATABLE,DIMENSION(:)    :: ZFIELD_EP_IN
 REAL,ALLOCATABLE,DIMENSION(:)    :: ZLSM_NATURE
 LOGICAL,ALLOCATABLE,DIMENSION(:) :: OINTERP
 INTEGER                          :: II
-INTEGER,PARAMETER                :: IDIM2=10
+INTEGER,PARAMETER                :: IDIM2=20
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
