@@ -1,4 +1,4 @@
-SUBROUTINE ETENC(KPROF,KSTGLO,PSPT0,PSPT0L,PSPT0M,PSPT9,PSPT9L,PSPT9M)  
+SUBROUTINE ETENC(CDCONF7,KPROF,KSTGLO,PSPT0,PSPT0L,PSPT0M,PSPT9,PSPT9L,PSPT9M)  
 
 !**** *ETENC* - Tendency coupling for surface pressure
 
@@ -15,6 +15,7 @@ SUBROUTINE ETENC(KPROF,KSTGLO,PSPT0,PSPT0L,PSPT0M,PSPT9,PSPT9L,PSPT9M)
 
 !        Explicit arguments :
 !        --------------------
+!                 CDCONF7: 'D' -> DFI computations
 !                 KPROF:  length of the packet
 !                 KSTGLO: offset
 !                 PSPT0,PSPT0L,PSPT0M: t0 surf. pressure and derivatives
@@ -49,6 +50,7 @@ SUBROUTINE ETENC(KPROF,KSTGLO,PSPT0,PSPT0L,PSPT0M,PSPT9,PSPT9L,PSPT9M)
 !      K. Yessad (May 2012): externalisation of coupling.
 !      A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules
 !                              and renamed namelists and functions
+!      B. Bochenek (Oct 2013): CDCONF7 as an argument, EWB1,EWB2,LESWLS removed
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -59,15 +61,16 @@ USE YOMCT2   , ONLY : NSTAR2
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : TSTEP
 USE YOMINI   , ONLY : LBIAS
-USE ELBC0A_MOD,ONLY : RTENC    ,LTENC    ,LALLTC   ,LQCPL    ,LRDLSG
+USE ELBC0A_MOD,ONLY : RTENC    ,LTENC    ,LALLTC   ,LQCPL    ,LCCPL    ,LRDLSG
 USE ELBC0B_MOD,ONLY : EALFA_TENC,&
  & NEDLST   ,NIND_LIST,NIND_LEN ,NEFRCL   ,GMVSTENC ,YYTGMVSTENC
-USE ELBC3_MOD ,ONLY : EWB1     ,EWB2     ,LESWLS   ,NETLS1
+USE ELBC3_MOD ,ONLY : NETLS1
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF7
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT0(KPROF) 
@@ -109,8 +112,8 @@ IF (.NOT.( (LQCPL.OR..NOT.LALLTC).AND.(NSTEP == NETLS1) )) THEN
   ENDIF
   ITIMLEV=9
   CALL ESC2R(NEDLST,NFLEVG,1,YYTGMVSTENC%NDIMT,1,ITIMLEV,&
-   & NSTAR2,NSTEP,NETLS1,NEFRCL,LBIAS,LESWLS,LQCPL,LTENC,LALLTC,&
-   & TSTEP,EWB1,EWB2, &
+   & NSTAR2,NSTEP,NETLS1,NEFRCL,LBIAS,LQCPL,LCCPL,LTENC,LALLTC,&
+   & TSTEP,CDCONF7, &
    & PGMVSCPL=GMVSTENC,PGT3GMVS=ZGT3GMVS)
 
   ! * Fill ZSP39, ZSP39L and ZSP39M from ZGT3GMVS.

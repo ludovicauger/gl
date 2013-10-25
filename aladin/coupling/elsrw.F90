@@ -4,7 +4,6 @@ SUBROUTINE ELSRW(LDIFI)
 
 !     Purpose :   For some time steps: Swap ,
 !     -------     read   in GT3BUF the large scale field
-!                 Compute EWB1 and EWB2.
 
 !** Interface :
 !   ----------
@@ -36,6 +35,7 @@ SUBROUTINE ELSRW(LDIFI)
 !     -------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!      B. Bochenek (Oct 2013): EWB1, EWB2 removed, LLSWAP -> LLREADCOU
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -46,10 +46,9 @@ USE YOMCT2   , ONLY : NSTAR2
 USE YOMCT3   , ONLY : NSTEP
 USE YOMINI   , ONLY : LDFI     ,LBIAS
 USE YOMDFI   , ONLY : NEDFI    ,NSTDFI
-USE ELBC0A_MOD,ONLY : LQCPL
+USE ELBC0A_MOD,ONLY : LQCPL    ,LCCPL
 USE ELBC0B_MOD,ONLY : NEFRCL
-USE ELBC3_MOD, ONLY : EWB1     ,EWB2     ,NETLS1   ,NETLS2   ,LESWLS
-
+USE ELBC3_MOD, ONLY : NETLS1   ,NETLS2
 !----------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -60,7 +59,7 @@ LOGICAL           ,INTENT(IN)    :: LDIFI
 
 INTEGER(KIND=JPIM) :: IFILE
 
-LOGICAL :: LLSWAP
+LOGICAL :: LLREADCOU
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------------------
@@ -78,57 +77,32 @@ IF (NSTEP == NSTAR2) THEN
   NETLS2=NETLS1+NEFRCL
 ENDIF
 !-----------------------------------------------------------------
-!*    2. Swapping time step
+!*    2. Read LBC time step
 !      ---------------------
 
 IF (LDFI.AND.NEDFI == 6) THEN
-  LLSWAP = (LDIFI.AND.(NSTEP == NETLS2).AND.(NSTEP /= NSTOP))&
+  LLREADCOU = (LDIFI.AND.(NSTEP == NETLS2).AND.(NSTEP /= NSTOP))&
    & .OR.((.NOT.LDIFI).AND.(NSTEP+NSTDFI == NETLS2).AND.&
    & (NSTEP /= NSTOP))  
 ELSE
-  LLSWAP=((NSTEP == NETLS2).AND.(NSTEP /= NSTOP))
+  LLREADCOU=((NSTEP == NETLS2).AND.(NSTEP /= NSTOP))
 ENDIF
-
-IF (LLSWAP) THEN
+IF (LLREADCOU) THEN
   NETLS1=NETLS2
   NETLS2=NETLS1+NEFRCL
-  LESWLS=.NOT.LESWLS
-  IFILE = (NETLS2-NSTAR2)/NEFRCL + 1
+  IF (LCCPL) THEN
+    IFILE = (NETLS2-NSTAR2)/NEFRCL + 2
+  ELSE
+    IFILE = (NETLS2-NSTAR2)/NEFRCL + 1
+  ENDIF
   CALL ERLBC(IFILE)
 ENDIF
 !-----------------------------------------------------------------
 !*    3. Compute the weight EWB1 and EWB2
 !        --------------------------------
-
-IF((NSTEP == NSTOP).AND.(NSTEP == NETLS2))THEN
-  IF (LQCPL) THEN
-    EWB2=REAL(NEFRCL,JPRB)
-    EWB1=EWB2**2
-  ELSE
-    EWB1=0.0_JPRB
-    EWB2=1.0_JPRB
-  ENDIF
-ELSE
-  IF (LQCPL) THEN
-    EWB2=REAL(NSTEP-NETLS1,JPRB)
-    EWB1=EWB2**2
-  ELSEIF ( LBIAS ) THEN
-    EWB1=REAL(NETLS2+NSTEP,JPRB)/REAL(NEFRCL,JPRB)
-    EWB2=-REAL(NSTEP-NETLS1,JPRB)/REAL(NEFRCL,JPRB)
-  ELSE
-    EWB1=REAL(NETLS2-NSTEP,JPRB)/REAL(NEFRCL,JPRB)
-    EWB2=REAL(NSTEP-NETLS1,JPRB)/REAL(NEFRCL,JPRB)
-  ENDIF
-  IF (.NOT.LDIFI.AND.LDFI.AND.NEDFI == 6.AND..NOT.LBIAS) THEN
-    IF (LQCPL) THEN
-      EWB2=REAL(NSTEP+NSTDFI-NETLS1,JPRB)
-      EWB1=EWB2**2
-    ELSE
-      EWB1=REAL(NETLS2-1-(NSTEP+NSTDFI),JPRB)/REAL(NEFRCL,JPRB)
-      EWB2=REAL((NSTEP+NSTDFI)-NETLS1+1,JPRB)/REAL(NEFRCL,JPRB)
-    ENDIF
-  ENDIF
-ENDIF
+!     B. Bochenek (Oct 2013)
+!     Moved to elbc0b_mod
+!     New management for coupling
 !----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ELSRW',1,ZHOOK_HANDLE)
 END SUBROUTINE ELSRW

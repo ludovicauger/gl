@@ -80,6 +80,7 @@ SUBROUTINE OPENFA (KFILE, KUNTIN, KDEB2, KFIN, KINDEX, KDATE, CDFILE, CDNOMC)
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !      R. El Khatib 10-Aug-2011 NIOLEVG management
 !      P.Marguinaud 11-Sep-2012 Refactor using OPENFAINFO
+!      B. Bochenek (Oct 2013): cubic LBC interpolation
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -100,6 +101,7 @@ USE YOMDYN   , ONLY : TSTEP
 USE YOMINI   , ONLY : LBIAS
 USE YEMGEO   , ONLY : LMAP
 USE YOMVAR   , ONLY : L3DFGAT
+USE ELBC0A_MOD,ONLY : LCCPL
 USE ELBC0B_MOD,ONLY : TEFRCL
 
 !     ------------------------------------------------------------------
@@ -323,11 +325,11 @@ ELSE
           IF (LHOOK) CALL DR_HOOK('OPENFA',1,ZHOOK_HANDLE)
           RETURN
         ELSEIF (KFILE == 9) THEN
-          IF (LMAP) THEN
+          IF (LMAP.AND.(.NOT.LCCPL)) THEN
             WRITE(NULOUT,*) 'DIFFER. SHOULD BE 1 LBC RANGE!'
             CALL ABOR1('OPENFA : ABOR1 CALLED')
           ELSE
-            WRITE(NULOUT,*) ' *** LMAP=.FALSE. => NO ABORT ***'
+            WRITE(NULOUT,*) ' *** LMAP=.FALSE. or LCCPL-.TRUE. => NO ABORT ***'
           ENDIF
         ELSEIF (KFILE == 50) THEN
           ! ky: no ABOR1 for the time being but some more severe ABOR1

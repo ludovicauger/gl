@@ -89,6 +89,7 @@ REAL(KIND=JPRB) :: RTENC
 !   * 1: coupling at t+dt
 !   * 2: coupling at t and t+dt
 !   LQCPL   : if T (resp. F), quadratic (resp. linear) temporal interpolation
+!   LCCPL   : if T (resp. F), cubic (resp. linear) temporal interpolation
 !   NECOTL  : Controls the coupling in the tangent linear model:
 !             0   - no coupling
 !             < 0 - coupling with the Davies relaxation
@@ -121,6 +122,7 @@ INTEGER(KIND=JPIM) :: NBICNHX
 INTEGER(KIND=JPIM) :: NBICOP
 INTEGER(KIND=JPIM) :: NECRIPL
 LOGICAL :: LQCPL
+LOGICAL :: LCCPL
 INTEGER(KIND=JPIM) :: NECOTL
 INTEGER(KIND=JPIM) :: NECOAD
 LOGICAL :: LE0COTA
@@ -214,6 +216,7 @@ IF (LELAM) THEN
   NBICOP=1
   NECRIPL=1
   LQCPL=.FALSE.
+  LCCPL=.FALSE.
   NECOAD=0
   NECOTL=0
   LE0COTA=.FALSE.
@@ -233,6 +236,7 @@ ELSE
   NBICNHX=0
   NECRIPL=1
   LQCPL=.FALSE.
+  LCCPL=.FALSE.
   NECOAD=0
   NECOTL=0
   LE0COTA=.FALSE.
@@ -304,7 +308,7 @@ IF (LELAM) THEN
   WRITE(NULOUT,*) ' LSPTENC = ',LSPTENC,' RNUTENC = ',RNUTENC
   WRITE(NULOUT,*) ' NBICOU = ',NBICOU,' NBICOT = ',NBICOT,' NBICOP = ',NBICOP
   WRITE(NULOUT,*) ' NBICPD = ',NBICPD,' NBICVD = ',NBICVD,&
-   & ' NBICNHX = ',NBICNHX,' LQCPL = ',LQCPL
+   & ' NBICNHX = ',NBICNHX,' LQCPL = ',LQCPL,' LCCPL = ',LCCPL
   WRITE(UNIT=NULOUT,FMT='('' NECRIPL = '',I2)') NECRIPL
   WRITE(NULOUT,*) ' NECOAD = ',NECOAD,' NECOTL = ',NECOTL,' LE0COTA = ',LE0COTA
   WRITE(NULOUT,FMT='('' NFRLSG = '',I2,'' N1LSG = '',I2)') NFRLSG,N1LSG

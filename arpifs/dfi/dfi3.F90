@@ -78,6 +78,7 @@ USE YOMMP    , ONLY : NBSETSP
 !   A.Bogatchev&C.Fischer : 09-06-2009 restore accumulation in DF
 !   K. Essaouini & R. El Khatib 23-Jul-2009 Fix restored accumulation in DF
 !   K. Yessad (Dec 2009): CLCONF(4:4)='A' for corrector step too.
+!   B. Bochenek (Oct 2013): CLCONF(7:7)='D' for DFI
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -149,7 +150,7 @@ CLCONF(3:3)='A'
 CLCONF(4:4)='A'
 CLCONF(5:5)='0'
 CLCONF(6:6)='0'
-CLCONF(7:7)='A'
+CLCONF(7:7)='D'
 CLCONF(8:8)='A'
 ! CLCONF(9:9)='A' if horizontal diffusion required, 'I' else
 

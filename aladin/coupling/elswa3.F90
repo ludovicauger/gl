@@ -54,6 +54,7 @@ SUBROUTINE ELSWA3
 !      K. Yessad (May 2012): externalisation of coupling.
 !      A.bogatchev 11-04-2013 phasing cy40, coherence with modified modules
 !                            and renamed namelists and functions
+!      B. Bochenek (Oct 2013): cubic LBC interpolation
 !     ------------------------------------------------------------------ 
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -69,11 +70,12 @@ USE YOMSP    , ONLY : SPA3     ,SPA2
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 USE YOMGFL   , ONLY : GFL
 USE YOMGMV   , ONLY : GMV      ,GMVS
-USE ELBC0A_MOD,ONLY : LQCPL    ,LTENC    ,LALLTC   ,LRDLSG   ,LESPCPL  ,LSPTENC
+USE ELBC0A_MOD,ONLY : LQCPL    ,LCCPL    ,LTENC    ,LALLTC   ,LRDLSG   ,&
+ & LESPCPL  ,LSPTENC
 USE ELBC0B_MOD,ONLY : NEFRCL   ,NDIMCPL  ,NEDLST   ,NIND_LIST,NIND_LEN ,&
  & YYTGMVCPL,MGMV0    ,YYTGMVSCPL,MGMVS0   ,GMVCPL   ,GMVSCPL  ,GFLCPL   ,&
  & GMVSTENC ,GT3SPBUF
-USE ELBC3_MOD, ONLY : NDD01    ,LESWLS
+USE ELBC3_MOD, ONLY : NDD01
 
 !     ------------------------------------------------------------------
 
@@ -168,7 +170,7 @@ ENDDO ! JGPBLKS
 
 ! ky: externalisable part of coupling.
 CALL EPAK3W(NEDLST,NFLEVG,YYTGMVCPL%NDIMT,YYTGMVSCPL%NDIMT,NDIMCPL,&
- & NDD01,NEFRCL,LESWLS,LQCPL,LTENC,LALLTC,&
+ & NDD01,NEFRCL,LQCPL,LCCPL,LTENC,LALLTC,&
  & ZGT3GMV,ZGT3GMVS,ZGT3GFL,GMVCPL,GMVSCPL,GFLCPL)
 
 ! Fill GMVSTENC with GMVSCPL (both arrays must have the same dimensions in this case).
@@ -192,7 +194,7 @@ IF (LESPCPL) THEN
   ENDDO
 
   ! ky: externalisable part of spectral nudging.
-  CALL EPAK3WSP(NSPEC2,IFLD,LESWLS,LSPTENC,ZSP3,GT3SPBUF)
+  CALL EPAK3WSP(NSPEC2,IFLD,LSPTENC,ZSP3,GT3SPBUF)
 
   DEALLOCATE(ZSP3)
 ENDIF

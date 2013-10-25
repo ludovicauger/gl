@@ -164,11 +164,11 @@ IF (LHOOK) CALL DR_HOOK('STEPO',0,ZHOOK_HANDLE)
 !*       0.    VARIOUS INITIALIZATION
 !              ----------------------
 
-IF (CDCONF(8:8) /= CDCONF(7:7)) THEN
+!IF (CDCONF(8:8) /= CDCONF(7:7)) THEN
   ! Direct spectral transforms: CDCONF(7:7) and CDCONF(8:8) should be identical.
   ! Values currently accepted for CDCONF(8:8): 0, A, G or U.
-  CALL ABOR1(' STEPO: CDCONF(7:7) and CDCONF(8:8) should be identical!')
-ENDIF
+!  CALL ABOR1(' STEPO: CDCONF(7:7) and CDCONF(8:8) should be identical!')
+!ENDIF
 
 ! Timestepping on grid-point GFL is done when both:
 ! - grid-point calculations are required
@@ -334,7 +334,7 @@ IF (LLCALL_POSDDH) CALL POSDDH
 
 IF(CDCONF(7:8) /= '00')THEN
   CLCONF_TRANSDIR=CDCONF(8:8)
-  IF (LLCPL) CALL ECOUPL1
+  IF (LLCPL) CALL ECOUPL1(CDCONF(7:7))
   IF (LELAM) THEN
     CALL ETRANSDIRH(CLCONF_TRANSDIR)
   ELSE

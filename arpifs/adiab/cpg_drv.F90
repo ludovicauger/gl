@@ -4,7 +4,7 @@
 SUBROUTINE CPG_DRV(&
  !---------------------------------------------------------------------
  ! - INPUT .
- & CDCONF,YDGSGEOM,YDCSGEOM,YDOROG,YDSL,LDRETCFOU,LDWRTCFOU0,KGPCOMP, &
+ & CDCONF,CDCONF7,YDGSGEOM,YDCSGEOM,YDOROG,YDSL,LDRETCFOU,LDWRTCFOU0,KGPCOMP, &
  & PGFLSLP,PSAVTEND,PGMVTNDHD_DDH,PGFLTNDHD_DDH,PGPSDT2D, &
  !---------------------------------------------------------------------
  ! - INPUT/OUTPUT .
@@ -33,6 +33,7 @@ SUBROUTINE CPG_DRV(&
 !     INPUT:
 !     ------
 !        CDCONF       : configuration of work
+!        CDCONF7       : configuration of work - dfi
 !        YDGSGEOM     : grid point geometry.
 !        YDCSGEOM     : transformed sphere definition.
 !        YDOROG       : grid point orography.
@@ -141,6 +142,7 @@ USE YOMSPSDT , ONLY : YGPSDT
 IMPLICIT NONE
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF7
 TYPE(SL_STRUCT),   INTENT(IN)    :: YDSL
 LOGICAL           ,INTENT(IN)    :: LDRETCFOU 
 LOGICAL           ,INTENT(IN)    :: LDWRTCFOU0 
@@ -264,7 +266,7 @@ DO JKGLO=1,KGPCOMP,NPROMA
   IBL=(JKGLO-1)/NPROMA+1
 
   CALL CPG( &
-    & LLCONFX,LDRETCFOU,LDWRTCFOU0,LLFSTEP,LLRESET,LLDIAB,LLSLPHY,LLUSEPB1, &
+    & LLCONFX,CDCONF7,LDRETCFOU,LDWRTCFOU0,LLFSTEP,LLRESET,LLDIAB,LLSLPHY,LLUSEPB1, &
     & KGPCOMP,JKGLO,YDGSGEOM(IBL),YDCSGEOM(IBL),YDOROG(IBL), & 
     & ZDT,ZDTPHY,ZTE,ZBETADT,YDSL,PGFLSLP(1,1,1,IBL),PSAVTEND(1,1,1,IBL), &
     & PGMVTNDHD_DDH(1,1,1,IBL),PGFLTNDHD_DDH(1,1,1,IBL),PGPSDT2D(1,1,IBL), &

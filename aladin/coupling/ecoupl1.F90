@@ -1,4 +1,4 @@
-SUBROUTINE ECOUPL1
+SUBROUTINE ECOUPL1(CDCONF)
 
 !**** *ECOUPL1* - Control routine for t1 coupling (caller of elscot1)
 
@@ -33,6 +33,7 @@ SUBROUTINE ECOUPL1
 !      K. Yessad (Sep 2012): simplify ESC2R.
 !      A.bogatchev 11-04-2013 phasing cy40, coherence with modified modules
 !                             and renamed namelists and functions
+!      B. Bochenek (Oct 2013): CDCONF as an argument, EWB1,EWB2,LESWLS removed
 ! ----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -48,15 +49,19 @@ USE YOMINI   , ONLY : LBIAS
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 USE YOMGFL   , ONLY : GFL      ,GFLT1
 USE YOMGMV   , ONLY : GMVT1    ,GMVT1S
-USE ELBC0A_MOD,ONLY : LTENC    ,LALLTC   ,LQCPL    ,LRDLSG   ,NECOTL
+USE ELBC0A_MOD,ONLY : LTENC    ,LALLTC   ,LQCPL    ,LCCPL      ,LRDLSG   ,NECOTL
 USE ELBC0B_MOD,ONLY : NDIMCPL  ,NEDLST   ,GMGT3    ,EALFAGT3GMV,EALFAGT3GMVS,EALFAGT3GFL,&
  & NIND_LIST, NIND_LEN ,NEFRCL   ,GMVCPL   ,GMVSCPL  ,GFLCPL   ,&
  & YYTGMVCPL,MGMV1     ,YYTGMVSCPL,MGMVS1
-USE ELBC3_MOD ,ONLY : EWB1     ,EWB2     ,LESWLS   ,NETLS1
+USE ELBC3_MOD ,ONLY : NETLS1
  
 ! ----------------------------------------------------------------------------
 
 IMPLICIT NONE
+
+CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF
+
+!      -----------------------------------------------------------
  
 INTEGER(KIND=JPIM) :: JGPBLKS,IPROMA,JIND,ICPL,JFL,JLEV
 INTEGER(KIND=JPIM) :: ITIMLEV, ISWAP
@@ -110,8 +115,8 @@ ELSE
     LLALLTC=LALLTC ! ky: LLALLTC=LALLTC or LLALLTC=.FALSE. in this call to ESC2R?
     ! ky: externalisable part of coupling.
     CALL ESC2R(NEDLST,NFLEVG,YYTGMVCPL%NDIMT,YYTGMVSCPL%NDIMT,NDIMCPL,ITIMLEV, &
-     & NSTAR2,NSTEP,NETLS1,NEFRCL,LBIAS,LESWLS,LQCPL,LLTENC,LLALLTC,&
-     & TSTEP,EWB1,EWB2, &
+     & NSTAR2,NSTEP,NETLS1,NEFRCL,LBIAS,LQCPL,LCCPL,LLTENC,LLALLTC,&
+     & TSTEP,CDCONF, &
      & PGMVCPL=GMVCPL,PGMVSCPL=GMVSCPL,PGFLCPL=GFLCPL, &
      & PGT3GMV=ZGT3GMV,PGT3GMVS=ZGT3GMVS,PGT3GFL=ZGT3GFL)
   ENDIF
