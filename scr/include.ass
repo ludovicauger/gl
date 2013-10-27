@@ -232,9 +232,9 @@ fi # Check on f_JBCV, f_JBBAL, JBDIR
 #---------------------------------------------------
 # Observations file
 #---------------------------------------------------
-# FORMAT, it might be "BUFR" or "OBSOUL"
+# FORMAT, it might be "BUFR" or "OPLACE"
 # OBSOUL is not handled in oulan
-OFORMAT="BUFR"
+OFORMAT="BUFR"    
 
 #---------------------------------------------------
 # ODB settings

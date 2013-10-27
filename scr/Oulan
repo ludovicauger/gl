@@ -26,11 +26,26 @@ trap "Trapbody $WDIR ; exit 1" 0
 
 #----- COPYING/PREPARING OBSERVATIONS FILES
 
-if [ $OFORMAT = "OBSOUL" ]; then
+set -x
+if [ $OFORMAT = "OPLACE" ]; then
 		
- echo "OBSOUL is not supported"
- exit 1
+  set +e
+  let " TIMEWINDOW = $SHUFFLE_LMARGIN_OB / 60 "
+  MINUTE=$(expr $SHUFFLE_LMARGIN_OB % 60 )
+  MINUTE=$(expr 0 - $MINUTE )
+  set -e
+  MINUTE=`perl -e "printf('%2.2i', '$MINUTE')"`
 
+  [[ $MINUTE -ne 0 ]] && TIMEWINDOW=$( expr $TIMEWINDOW - 1 )
+
+  [ $TIMEWINDOW -lt 0 ] && SDTG=`mandtg $DTG + $TIMEWINDOW`
+  DATE=`mandtg -date $SDTG`
+  TIME=`mandtg -hour $SDTG`
+  RANGE=$FCINT
+
+  # Run Preproc_oplace
+  Preproc_oplace ${DTG} ${DATE} ${TIME} ${RANGE} || { echo "Preproc_oplace failed" ; exit 1 ; }
+ 
 elif [ $OFORMAT = "BUFR" ]; then
 
   OBDIR=$( Parse_dates.pl $OBDIR $DTG )

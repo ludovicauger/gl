@@ -292,7 +292,7 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
     cd ${d_BATOR}
     #-- rename OBSOUL/BUFR file 
 
-    if [[ $OFORMAT = "OBSOUL" || $OFORMAT = "BUFR" ]]; then
+    if [[ $OFORMAT = "OBSOUL" || $OFORMAT = "BUFR" ||  $OFORMAT = "OPLACE"  ]]; then
       OBSOUL=$WRK/oulan/OBSOUL
       d1=$( head -1 $OBSOUL | awk '{print $1}' )
       d2=$( head -1 $OBSOUL | awk '{print $2}' )
@@ -550,7 +550,7 @@ if [ $ANASURF != "none" ] ; then
       #-- enter the working dir again
       cd ${d_BATOR}
       #-- rename OBSOUL/BUFR file 
-      if [[ $OFORMAT = "OBSOUL" || $OFORMAT = "BUFR" ]]; then
+      if [[ $OFORMAT = "OBSOUL" || $OFORMAT = "BUFR" || $OFORMAT = "OPLACE" ]]; then
 
         d1=$( head -1 $OBSOUL | awk '{print $1}' )
         d2=$( head -1 $OBSOUL | awk '{print $2}' )
