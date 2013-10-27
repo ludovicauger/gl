@@ -84,6 +84,7 @@ fi
 # Some system resolve symbolic links, that's why we make a copy
 #
 [[ -s $HOMEBIN/odbtools.x ]] && cp $HOMEBIN/odbtools.x $HOMEBIN/shuffle
+[[ -s $HOMEBIN/CONVERT_ECOCLIMAP ]] && cp $HOMEBIN/CONVERT_ECOCLIMAP_PARAM $HOMEBIN/CONVER_ECOCLIMAP_PARAM
 
 [[ -s $BINDIR/PINUTS ]] && cp $BINDIR/PINUTS $BINDIR/frodo
 [[ -s $BINDIR/odbtools.x ]] && cp $BINDIR/odbtools.x $BINDIR/shuffle

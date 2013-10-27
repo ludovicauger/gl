@@ -84,8 +84,8 @@ require($ENV{HM_LIB}.'/msms/harmonie.pm');
 # Set if the initial value input file for surfex should come from surfex or not
 if ( $ENV{HOST_SURFEX} eq "yes" ) {
   if ( $ENV{SURFEX_INPUT_FORMAT} eq "lfi" ) {
-  $rules{'ald'}{'FC_SFX'}='AROMOUT_.0@LLL@.lfi';
-  $rules{'ald'}{'AN_SFX'}='PREP.lfi';
+    $rules{'ald'}{'FC_SFX'}='AROMOUT_.0@LLL@.lfi';
+    $rules{'ald'}{'AN_SFX'}='PREP.lfi';
   }else{
     $rules{'ald'}{'FC_SFX'}='ICMSH'.$ENV{CNMEXP}.'+0@LLL@.sfx';
     $rules{'ald'}{'AN_SFX'}='ICMSH'.$ENV{CNMEXP}.'INIT.sfx';
@@ -314,6 +314,7 @@ for ($i=0; $i <= $ll + $bdint - 1; $i += $bdint) {
       '@DD@'   => substr($mdtg,6,2),
       '@HH@'   => substr($mdtg,8,2),
       '@LLL@'  => $ii,
+      '@LL@'   => $ii,
       '@NNN@'  => $i / $bdint,
     );
 
@@ -323,6 +324,7 @@ for ($i=0; $i <= $ll + $bdint - 1; $i += $bdint) {
       '@DD@'   => substr($dtg,6,2),
       '@HH@'   => substr($dtg,8,2),
       '@LLL@'  => $ii,
+      '@LL@'   => $ii,
       '@NNN@'  => $i / $bdint,
     );
 

@@ -126,8 +126,6 @@ else
    #### First GRIB to ALADIN/FA by gl
 
    ln -sf $CLIMDIR/m$CM climate_aladin
-   ln -sf $HM_LIB/const/rrtm_const/MCICA MCICA
-   ln -sf $HM_LIB/const/rrtm_const/RADSRTM RADSRTM
 
    # Input geometry for fullpos
    ln -sf $CLIMDIR/m$CM Const.Clim
@@ -147,6 +145,10 @@ else
     NLAT=$NLAT
 
   fi
+
+  # RRTM files
+  ln -sf $HM_LIB/const/rrtm_const/MCICA MCICA
+  ln -sf $HM_LIB/const/rrtm_const/RADSRTM RADSRTM
 
   #
   # Output geometry

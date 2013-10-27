@@ -18,7 +18,7 @@ case $MAKEUP in
       BRANCH=trunk
       VERSION=01                              # Version of revision/branch to use
       OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use
-      OTHER_PROGRAMS="soda pgd blend odbtools bator ioassign odbsql blendsur addsurf surfex mandalay prep lfitools sfxtools" # Other things to compile with gmkpack
+      OTHER_PROGRAMS="convert_ecoclimap soda pgd blend odbtools bator ioassign odbsql blendsur addsurf surfex mandalay prep lfitools sfxtools" # Other things to compile with gmkpack
    ;;
    yes)
    ;;

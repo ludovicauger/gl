@@ -51,6 +51,9 @@ d_SCREENING=$WRK/$WDIR
 export d_DB=$WRK/odb
 export d_DBVAR=$WRK/odbvar
 d_DB_OUT=$WRK/odb_ccma
+
+RecreateDir $d_DB_OUT
+
 typeset d_DB
      
 # -- ODB Merge now is inline before the screening
