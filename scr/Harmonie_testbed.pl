@@ -103,6 +103,13 @@ my $DECOMPOSITION = '2D';
    'JBDIR'          => '$HM_REV/testbed_data/jb_data',
   },
 
+  'uv2' => {
+   'BDDIR'          => '/mestap/home/shthm/hm_home/testbed_data/$BDLIB/',
+   'OBDIR'          => '/mestap/home/shthm/hm_home/testbed_data/observations/',
+   'CLIMDIR'        => '/mestap/home/shthm/hm_home/testbed_data/climate/$DOMAIN/$PHYSICS',
+   'JBDIR'          => '/mestap/home/shthm/hm_home/testbed_data/jb_data',
+  }, 
+
   'ecgate' => {
    'BINDIR'     => '$HM_COMDAT/'.$EXP.'/bin',
    'BDDIR'      => '$HM_DATA/../'.$EXP.'/$BDLIB',
