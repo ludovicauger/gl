@@ -48,6 +48,8 @@ d_BATOR=$WRK/$WDIR
 ulimit -S -c unlimited || ulimit -c
 ulimit -S -s unlimited || ulimit -s
 
+crash_flag=0
+
 # Allow for different number of pools in CANARI
 NPOOLS_CANARI=${NPOOLS_CANARI:-$NPOOLS}
 
@@ -451,13 +453,18 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
       export DR_HOOK=1
     fi
 
-    $MPPEXEC $BINDIR/BATOR > log${YMD}${HH}_var.dat || { echo "BATODB failed!" ; exit 1 ; }
+    if [ $RUNNING_MODE == "operational" ] ; then
+       $MPPEXEC $BINDIR/BATOR > log${YMD}${HH}_var.dat || \
+          { crash_flag=1; [ -s $WRK/var_oper.dat ] && rm -f $WRK/var_oper.dat; echo "BATODB for var failed!" > $WRK/var_oper.dat ; }
+    else
+       $MPPEXEC $BINDIR/BATOR > log${YMD}${HH}_var.dat || { echo "BATODB failed!" ; exit 1 ; }
+    fi
 
     [[ -s drhook.prof.1 ]] && { tar cvf ${TASK}_prof.tar drhook.prof.* ; mv ${TASK}_prof.tar $ARCHIVE ; }
 
     Cat_logs log${YMD}${HH}_var.dat
 
-    if [ "$RUNNING_MODE" == operational -a "$base" == conv ] ; then
+    if [ "$RUNNING_MODE" == operational -a "$base" == conv -a $crash_flag -lt 1 ] ; then
        # Check if we have enough conventional observations
        Check_avail_obs ${YMD}${HH} var $NPOOLS
     fi
@@ -590,13 +597,19 @@ if [ $ANASURF != "none" ] ; then
         export DR_HOOK=1
       fi
 
-      $MPPEXEC $BINDIR/BATOR > log${YMD}${HH}_can.dat || { echo "BATODB for $ANASURF failed!" ; exit 1 ; }
+      if [ $RUNNING_MODE == "operational" ]; then
+         $MPPEXEC $BINDIR/BATOR > log${YMD}${HH}_can.dat || \
+            { crash_flag=1; [ -s $WRK/can_oper.dat ] &&  rm -f $WRK/can_oper.dat; echo "BATODB for $ANASURF failed!" > $WRK/can_oper.dat ; }
+      else
+         $MPPEXEC $BINDIR/BATOR > log${YMD}${HH}_can.dat || { echo "BATODB for $ANASURF failed!" ; exit 1 ; }
+      fi
+
 
       Cat_logs log${YMD}${HH}_can.dat
 
       [[ -s drhook.prof.1 ]] && { tar cvf ${TASK}_canari_prof.tar drhook.prof.* ; mv ${TASK}_canari_prof.tar $ARCHIVE ; }
 
-      if [ $RUNNING_MODE == "operational" ] ; then
+      if [ $RUNNING_MODE == "operational" -a $crash_flag -lt 1 ] ; then
          # Check if we have enough observations
          Check_avail_obs ${YMD}${HH} can $NPOOLS_CANARI
       fi
