@@ -137,7 +137,7 @@
    CPGDFILE             => '"PGD",',
  },
  NAM_PREP_SURF_ATM=>{
-   CFILEPGD      =>'"PGD",',
+   CFILEPGD      =>'"PGD_host",',
    CFILEPGDTYPE  =>'"LFI",',
    CFILE      =>'"INFILE",',
    CFILETYPE  =>'CFILETYPE,',

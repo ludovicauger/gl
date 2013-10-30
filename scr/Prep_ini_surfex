@@ -23,6 +23,7 @@ if [ "$SURFEX_PREP" == "yes" ]; then
     ln -sf $INFILE INFILE
     CFILETYPE="GRIB"
   elif [ "$HOST_SURFEX" == "yes" ]; then
+
     if [ "$SURFEX_INPUT_FORMAT" == "fa" ]; then
        cp $INFILE INFILE.fa
        INFILE=INFILE_converted.lfi
@@ -32,6 +33,10 @@ if [ "$SURFEX_PREP" == "yes" ]; then
     # Host model is a model having surfex output
     ln -sf $INFILE INFILE.lfi
     CFILETYPE="LFI"
+
+    # Link the host PGD file
+    ln -sf $BDCLIM/PGD.lfi PGD_host.lfi
+
   else
   
     # Handle all others as models having FA files as output
@@ -199,7 +204,7 @@ else
       -e "s/=LFAPGD/=$LFAPGD/g" \
       $NAMELIST > fort.4
 
-  Cat_logs fort.4
+  Cat_logs fort.4 PRE_REAL1.nam
 
   # Run e927
   $MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -e$CNMEXP -c001 -t1. -ft0 || exit
