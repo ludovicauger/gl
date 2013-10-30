@@ -99,7 +99,7 @@ my $DECOMPOSITION = '2D';
    'INT_BDFILE'     => '$ARCHIVE_ROOT/$YY/$MM/$DD/$HH/ELSCF${CNMEXP}ALBC@NNN@',
    'BDDIR'          => '$HM_REV/testbed_data/$BDLIB/',
    'OBDIR'          => '$HM_REV/testbed_data/observations/',
-   'CLIMDIR'        => '$HM_REV/testbed_data/climate/$DOMAIN/$PHYSICS',
+   'CLIMDIR'        => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
    'JBDIR'          => '$HM_REV/testbed_data/jb_data',
   },
 
@@ -266,6 +266,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_BD_ARO'}{'SURFEX_PREP'}= 'yes' ;
  $test_defs{'AROME_BD_ARO'}{'SURFEX_INPUT_FORMAT'}= 'fa' ;
  $test_defs{'AROME_BD_ARO'}{'BDINT'}      = '3' ;
+ $test_defs{'AROME_BD_ARO'}{'BDCYCLE'}    = '3' ;
  $test_defs{'AROME_BD_ARO'}{'BDSTRATEGY'} = 'same_forecast' ;
  $test_defs{'AROME_BD_ARO'}{'ANAATMO'}    = 'none' ;
  $test_defs{'AROME_BD_ARO'}{'ANASURF'}    = 'none' ;

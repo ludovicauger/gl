@@ -1,6 +1,5 @@
 #!/bin/bash
 
-
 #
 # Extract first guess for upper air and SURFEX
 #
@@ -161,6 +160,8 @@ if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF != none ] ; then
    fi
 
 else
+
+   # Cold start every cycle
 
    FG=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
 

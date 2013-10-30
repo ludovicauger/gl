@@ -223,7 +223,8 @@ sed -e "s/NBPROC/${NPROC}/g" \
 
 Cat_logs fort.4
 
-if [ "$ANASURF_INLINE" == "yes" ]; then
+if [ "$ANASURF_INLINE" == "yes" -a "$ANASURF" != "CANARI" ]; then
+
   log="OUTPUT_LISTING.txt"
 
   # Link Ecoclimap cover files

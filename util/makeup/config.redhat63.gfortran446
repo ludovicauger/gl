@@ -45,7 +45,7 @@ INCLDIRS=-I/usr/lib64/gfortran/modules/
 # External modules ( grib_api,netcdf), here we use the internal grib_api
 EXTMODS=netcdf,hdf5
 
-SYSLIBS=-llapack -lblas -lnetcdf -lnetcdff -lmpi_serial
+SYSLIBS=-llapack -lblas -lnetcdf -lnetcdff -lmpi_serial -lhdf5_fortran -lhdf5
 
 RANLIB=ranlib
 

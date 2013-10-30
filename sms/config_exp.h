@@ -248,6 +248,8 @@ VFLDEXP=$EXP
 VERITIMES=$WRITUPTIMES                  # Verification times
 VVOUTINT="-1"                           # Regular output interval for verification if > 0. Not used if <= 0.
 VER_SDATE=$DTGBEG                       # Start verification date in format ($DTGBEG|YYYYMMDDHH)
+                                        # applicable if VERIFY=yes
+
 
 # *** Field verification ***
 FLDVER=no                               # Main switch for field verification (yes|no)
@@ -307,6 +309,7 @@ export ENSMSEL ENSBDMBR ENSINIPERT ENSCTL ENSMFAIL ENSMDAFAIL
 # Define your testbed list here
 # The definition of the different configurations can be found in scr/Harmonie_testbed.pl
 export TESTBED_LIST="AROME AROME_1D AROME_3DVAR AROME_MUSC \
+                     AROME_BD_ARO \
                      AROME_EKF \
                      ALARO_OLD \
                      ALARO_3DVAR_OLD \
@@ -316,7 +319,6 @@ export TESTBED_LIST="AROME AROME_1D AROME_3DVAR AROME_MUSC \
 
 # Under investigation
 #                    AROME_EPS_COMP \
-#                    AROME_BD_ARO \
 #                    AROME_BD_ALA \
 #                    ALARO ALARO_1D ALARO_3DVAR ALARO_MUSC"
 

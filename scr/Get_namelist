@@ -70,6 +70,7 @@ if [ $NAMELIST == ALL ] ; then
  CROUGH=${CROUGH-"'Z01D'"}                     # "'Z01D'"|"'BE04'"
  TSTEP=${TSTEP-60}
  SURFEX_PREP=${SURFEX_PREP-no}
+ FCINT={FCINT-3}
 
 else
 
