@@ -95,10 +95,10 @@ else
   iodef="-r 1m -w 1m -p 1m -e 1m"
 fi
 
-$BINDIR/IOASSIGN -s -a \$ODB_SRCPATH_$dbname/$dbname.dd $dbname           >> IOASSIGN
-$BINDIR/IOASSIGN -s -a \$ODB_SRCPATH_$dbname/$dbname.sch $dbname.sch      >> IOASSIGN
-$BINDIR/IOASSIGN -s -a \$ODB_SRCPATH_$dbname/$dbname.flags $dbname.flags  >> IOASSIGN
-$BINDIR/IOASSIGN -s -a \$ODB_SRCPATH_$dbname/$dbname.iomap $dbname.iomap  >> IOASSIGN
+$MPPGL $BINDIR/IOASSIGN -s -a \$ODB_SRCPATH_$dbname/$dbname.dd $dbname           >> IOASSIGN
+$MPPGL $BINDIR/IOASSIGN -s -a \$ODB_SRCPATH_$dbname/$dbname.sch $dbname.sch      >> IOASSIGN
+$MPPGL $BINDIR/IOASSIGN -s -a \$ODB_SRCPATH_$dbname/$dbname.flags $dbname.flags  >> IOASSIGN
+$MPPGL $BINDIR/IOASSIGN -s -a \$ODB_SRCPATH_$dbname/$dbname.iomap $dbname.iomap  >> IOASSIGN
 
 tbl=_xxx_
 p=0
@@ -114,7 +114,7 @@ echo "np=$np , npools=$npools"
 
   ((psta = p + 1))
   ((pend = p + np))
-  $BINDIR/IOASSIGN -s -x -n $np -S $psta $iodef \
+  $MPPGL $BINDIR/IOASSIGN -s -x -n $np -S $psta $iodef \
          -a \$ODB_DATAPATH_$dbname/../${dbname}.$task/%d/$tbl \
          $dbname.$tbl.%d >> $template
   if [ "$io_method" = 4 ] ; then  # preparation iomap

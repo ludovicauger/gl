@@ -112,7 +112,7 @@ EOF
 
   export DR_HOOK_NOT_MPI=1
 
-  $BINDIR/BLENDSUR
+  $MPPGL $BINDIR/BLENDSUR
 
   if [ "$ANASURF" != "none" ]; then
 

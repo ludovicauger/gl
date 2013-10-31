@@ -80,14 +80,14 @@ echo " "
 
 for dbname in $listebase
 do
-  $BINDIR/IOASSIGN -s -a \$ODB_SRCPATH_$dbname/$dbname.dd $dbname           >> IOASSIGN
-  $BINDIR/IOASSIGN -s -a \$ODB_SRCPATH_$dbname/$dbname.sch $dbname.sch      >> IOASSIGN
-  $BINDIR/IOASSIGN -s -a \$ODB_SRCPATH_$dbname/$dbname.flags $dbname.flags  >> IOASSIGN
-  $BINDIR/IOASSIGN -s -a \$ODB_SRCPATH_$dbname/$dbname.iomap $dbname.iomap  >> IOASSIGN
-  $BINDIR/IOASSIGN -s -n $npools $iodef -a \$ODB_DATAPATH_$dbname/%d/QTARFILE $dbname.QTARFILE.%d >> IOASSIGN
+  $MPPGL $BINDIR/IOASSIGN -s -a \$ODB_SRCPATH_$dbname/$dbname.dd $dbname           >> IOASSIGN
+  $MPPGL $BINDIR/IOASSIGN -s -a \$ODB_SRCPATH_$dbname/$dbname.sch $dbname.sch      >> IOASSIGN
+  $MPPGL $BINDIR/IOASSIGN -s -a \$ODB_SRCPATH_$dbname/$dbname.flags $dbname.flags  >> IOASSIGN
+  $MPPGL $BINDIR/IOASSIGN -s -a \$ODB_SRCPATH_$dbname/$dbname.iomap $dbname.iomap  >> IOASSIGN
+  $MPPGL $BINDIR/IOASSIGN -s -n $npools $iodef -a \$ODB_DATAPATH_$dbname/%d/QTARFILE $dbname.QTARFILE.%d >> IOASSIGN
   for tbl in $tables
   do
-    $BINDIR/IOASSIGN -s -n $npools $iodef -a \$ODB_DATAPATH_$dbname/%d/$tbl $dbname.$tbl.%d >> IOASSIGN
+    $MPPGL $BINDIR/IOASSIGN -s -n $npools $iodef -a \$ODB_DATAPATH_$dbname/%d/$tbl $dbname.$tbl.%d >> IOASSIGN
   done
 done
 set -v

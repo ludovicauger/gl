@@ -160,7 +160,7 @@ cat  >odbstat.dat <<**EOF**
 **EOF**
 
   # Run executable
-  $BINDIR/odbstat
+  $MPPGL $BINDIR/odbstat
 
   # Plot departures
   $HM_LIB/util/monitor/scr/plothist.job $JY$JM$JD $JH
@@ -192,7 +192,7 @@ cat  >rejstat.dat <<**EOF**
 **EOF**
 
   # Run executable
-  $BINDIR/rejstat
+  $MPPGL $BINDIR/rejstat
 
   # Plot maps
   $HM_LIB/util/monitor/scr/plotusage.job $JY$JM$JD $JH 
@@ -230,7 +230,7 @@ if [ $do_sabimon -eq 1 ] ; then
 **EOF**
 
   # Run executable
-  $BINDIR/rejstat
+  $MPPGL $BINDIR/rejstat
 
 
   # Plot maps
@@ -278,7 +278,7 @@ if [ $do_sabimon -eq 1 ] ; then
 **EOF**
 
   # Run executable
-  $BINDIR/rejstat
+  $MPPGL $BINDIR/rejstat
 
   # Plot maps
   $HM_LIB/util/monitor/scr/plotamsubmap.job $JY$JM$JD $JH
