@@ -118,13 +118,6 @@ my $DECOMPOSITION = '2D';
    'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
   },
 
-  'njord' => {
-   'OBSMONITOR'     => 'no',
-   'BDDIR'          => '/home/ntnu/forecast/TESTDATA/HARMONIE/TESTBED_DATA/$BDLIB/@YYYY@/@MM@/@DD@/@HH@',
-   'OBDIR'          => '/home/ntnu/forecast/TESTDATA/HARMONIE/TESTBED_DATA/obs',
-   'ARCHIVE_ECMWF'  => 'no',
-  },
-
   'blade12.met.hu' => {
    'BDDIR'          => '/vol2/roger/HARMONIE/testbed_data/ECMWF',
    'OBDIR'          => '/vol2/roger/HARMONIE/testbed_data/observations',
@@ -156,19 +149,19 @@ my $DECOMPOSITION = '2D';
   'vilje' => {
    'BDDIR'      => '/prod/forecast/atmos/harmonie/testdata/testbed_data/38h1/$BDLIB/',
    'OBDIR'      => '/prod/forecast/atmos/harmonie/testdata/testbed_data/38h1/observations/',
-   'CLIMDIR'    => '$HM_DATA/climate/$DOMAIN/$PHYSICS',
+   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
    'JBDIR'      => '/prod/forecast/atmos/harmonie/testdata/testbed_data/38h1/jbdata',
   },
   'godset' => {
    'BDDIR'      => '$HOME/testdata/testbed_data/38h1/$BDLIB/',
    'OBDIR'      => '$HOME/testdata/testbed_data/38h1/observations/',
-   'CLIMDIR'    => '$HM_DATA/climate/$DOMAIN/$PHYSICS',
+   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
    'JBDIR'      => '$HOME/testdata/testbed_data/38h1/jbdata',
   },
   'pc4384' => {
    'BDDIR'      => '/disk1/HARMONIE/TESTBED_DATA/38h1/$BDLIB/',
    'OBDIR'      => '/disk1/HARMONIE/TESTBED_DATA/38h1/observations/',
-   'CLIMDIR'    => '$HM_DATA/climate/$DOMAIN/$PHYSICS',
+   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
    'JBDIR'      => '/disk1/HARMONIE/TESTBED_DATA/38h1/jbdata',
   },
  );
