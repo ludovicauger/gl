@@ -40,6 +40,7 @@ SUBROUTINE STEPO_FPOS(CDV,CDH,CDL,CDW)
 ! Modifications
 ! -------------
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping, memory savings
+!      R. El Khatib 17-Jul-2013 FABEC post-processing
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -347,7 +348,7 @@ ENDIF
 !*       6.    LAGGED VERTICAL INTERPOLATIONS
 !              ------------------------------
 
-IF ((CDL == 'Z').OR.(CDL == 'E')) THEN
+IF ((CDL == 'Z').OR.(CDL == 'E').OR.(CDL == 'L')) THEN
 
   CLCONF(6:6)=CDL
 
@@ -387,7 +388,7 @@ IF ((CDL == 'Z').OR.(CDL == 'E')) THEN
   ENDIF
 
 
-  IF (LFPEZO.AND.((CDL == 'Z').OR.(CDL == 'E'))) THEN
+  IF (LFPEZO.AND.((CDL == 'Z').OR.(CDL == 'E').OR.(CDL == 'L'))) THEN
     CLBIP='A'
     CALL FPEZO2H(CLBIP)
   ENDIF

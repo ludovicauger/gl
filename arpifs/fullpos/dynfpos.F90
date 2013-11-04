@@ -47,6 +47,7 @@ SUBROUTINE DYNFPOS
 !    R. El Khatib : 07-Aug-2012 Single STEPO_FPOS sequencing
 !    R. El Khatib : 22-Aug-2012 LHPOS
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
+!      R. El Khatib 17-Jul-2013 FABEC post-processing
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -107,7 +108,7 @@ IF ((NFPOS/10 == 92).AND..NOT.LFPART2) THEN
   IEN=0
 ELSE
   IST=1
-  IEN=6
+  IEN=7
 ENDIF
 
 !*       2. LOOP ON SCANS

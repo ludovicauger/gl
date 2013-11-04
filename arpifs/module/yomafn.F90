@@ -87,6 +87,7 @@ TYPE(FULLPOS_TYPE) :: TFP_CH4S  ! CH4 atm. sink
 
 TYPE(FULLPOS_TYPE) :: TFP_PTB   ! Pressure of iso-T Kelvin
 TYPE(FULLPOS_TYPE) :: TFP_HTB   ! altitude of iso-T Kelvin
+TYPE(FULLPOS_TYPE) :: TFP_RHO   ! density of humid air
 !----------------------
 
 
@@ -99,6 +100,7 @@ TYPE(FULLPOS_TYPE) :: TFP_CUF2  ! Filtred ln(Ps), NCUFNR=2
 TYPE(FULLPOS_TYPE) :: TFP_CUF3  ! Filtred ln(Ps), NCUFNR=3
 TYPE(FULLPOS_TYPE) :: TFP_CUF4  ! Filtred ln(Ps), NCUFNR=4
 TYPE(FULLPOS_TYPE) :: TFP_CUF5  ! Filtred ln(Ps), NCUFNR=5
+TYPE(FULLPOS_TYPE) :: TFP_QNH
 TYPE(FULLPOS_TYPE) :: TFP_FIS   ! Spectral Surface geopotential
 TYPE(FULLPOS_TYPE) :: TFP_GM    ! Map factor
 TYPE(FULLPOS_TYPE) :: TFP_FOL   ! Tropopause Folding Indicator

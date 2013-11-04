@@ -54,6 +54,7 @@ SUBROUTINE INI2WRFP(CDCONF,LDYN,LDCOSP,KFIELDS,KFPDOM,KOFF,CDPREF,&
 !      R. El Khatib : 03-04-17 Fullpos improvemnts
 !      R. El Khatib : 03-05-27 Enable Pressure level below 1000 hPa despite *FA*
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib 17-Jul-2013 FABEC post-processing
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -120,6 +121,9 @@ IF (LDYN) THEN
     ZUNIT=1.0_JPRB
   ELSEIF (CDCONF == 'K') THEN
     CDPREF(:)='K'
+    ZUNIT=1.0_JPRB
+  ELSEIF (CDCONF == 'H') THEN
+    CDPREF(:)='F'
     ZUNIT=1.0_JPRB
   ELSE
     CALL ABOR1(' INI2WRFP : UNKNOWN CONFIGURATION')

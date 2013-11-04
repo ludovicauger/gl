@@ -91,6 +91,7 @@ SUBROUTINE SUMDDH
 !      2005-07-13, M. Jerczynski: ddh for Aladin restored; improvements expected
 !      D.Salmond      22-Nov-2005 Mods for coarser/finer physics
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM and TCSGLEG
+!      R. El Khatib : 05-09-13 Bugfix for bitwise reproducibility of zonal diagnosis
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -139,8 +140,8 @@ INTEGER(KIND=JPIM) :: IA, IADD, IB, ICOUNT, IDBM, IDHNOM, &
  & ILON, ILONG, ILUN, ILUX, IMASK, INCIDE, INORBO, &
  & INPT, INPTT, IROF, ISTALAT, ITYPE, &
  & J1, J2, JB, JBOX, JDOM, JGL, JGLLOC, &
- & JKD, JLON, JMASK, JNUM, I_KPE, I_NHLAMAX, &
- & I_NHLAMIN , IDGENL, IPTRFLOFF , JIPRB
+ & JKD, JLON, JMASK, JNUM, I_KPE, &
+ & IDGENL, IPTRFLOFF , JIPRB
 
 LOGICAL :: LLDEJS, LLFIRST
 
@@ -776,49 +777,40 @@ IF ( LHDZON ) THEN
     WRITE (NULOUT,*) ' DDH * CREATION PLAN LATITUDES '
     WRITE (NULOUT,*) ' '
   ENDIF
-!fw
-  I_NHLAMAX=-999
-  I_NHLAMIN=999
-  ICOUNT=0
-!fw
 
   DO JGL = IGUN, IGUX
     DO JLON = ILUN, ILOEN(JGL)
+!     Zonal stripe index for each gridpoint :
+      NDDHLA(JLON+ISTAGP(JGL)-1)=&
+       & NINT((1.0_JPRB-ZGEMU(JLON+ISTAGP(JGL)-1))&
+       & *REAL(NDHKD,JPRB)*0.5_JPRB+0.5_JPRB)  
+
+    ENDDO
+  ENDDO
+
 !fw
 !fw        setup tables (IHLALIST) of latitude bands on this 
 !fw        processor
 !fw
 
-      NDDHLA(JLON+ISTAGP(JGL)-1)=&
-       & NINT((1.0_JPRB-ZGEMU(JLON+ISTAGP(JGL)-1))&
-       & *REAL(NDHKD,JPRB)*0.5_JPRB+0.5_JPRB)  
-      IF (NDDHLA(JLON+ISTAGP(JGL)-1) > I_NHLAMAX) THEN
-        ICOUNT=ICOUNT+1
-        IHLALIST(ICOUNT+1)=NDDHLA(JLON+ISTAGP(JGL)-1)
-        I_NHLAMAX=NDDHLA(JLON+ISTAGP(JGL)-1)
-        IF(I_NHLAMIN == 999) I_NHLAMIN=I_NHLAMAX
-      ELSEIF (NDDHLA(JLON+ISTAGP(JGL)-1) < I_NHLAMIN) THEN
-        ICOUNT=ICOUNT+1
-        IHLALIST(ICOUNT+1)=NDDHLA(JLON+ISTAGP(JGL)-1)
-        I_NHLAMIN=NDDHLA(JLON+ISTAGP(JGL)-1)
-        IF(I_NHLAMAX == -999) I_NHLAMAX=I_NHLAMIN
-      ELSE
-!fw
-!fw    not really an error, only the fact that the band is already
-!fw    in the list
-!fw               print*,' ERROR SUMDDH :: NDDHLA '
-      ENDIF
-!fw
-
-    ENDDO
+  ICOUNT=0
+  IHLALIST(:)=0
+! Zonal stripes indexes concerned by my task (IHLALIST(2:NDHKD+1) :
+  DO JKD=1,NDHKD
+    IF (COUNT(NDDHLA(:)==JKD) > 0) THEN
+      ICOUNT=ICOUNT+1
+      IHLALIST(ICOUNT+1)=JKD
+    ENDIF
   ENDDO
+! Number of zonal stripes concerned by my task :
+  IHLALIST(1)=ICOUNT
+
 !fw
 !fw
 !fw     send table IHLALIST  
 !fw
 !fw         if master receive table
 !fw
-  IHLALIST(1)=ICOUNT
   CALL DLADDH(IHLALIST)
 !fw
 ENDIF

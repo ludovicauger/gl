@@ -40,12 +40,15 @@ SUBROUTINE SUFPFIT(CDCONF,KFIT,KSFPPLEV)
 
 !     MODIFICATIONS.
 !     --------------
+!      R. El Khatib 17-Jul-2013 FABEC post-processing
 !     ------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMFPC   , ONLY : NFITP    ,NFITT    ,NFITV    ,NFITI    ,NFITH    ,NFITS
-USE YOMFPF   , ONLY : NSPFILP  ,NSPFILT  ,NSPFILV  ,NSPFILI  ,NSPFILH  ,NSPFILS
+USE YOMFPC   , ONLY : NFITP    ,NFITT    ,NFITV    ,NFITI    ,NFITH    ,NFITS &
+ & ,NFITF
+USE YOMFPF   , ONLY : NSPFILP  ,NSPFILT  ,NSPFILV  ,NSPFILI  ,NSPFILH  ,NSPFILS &
+ & ,NSPFILF
 
 IMPLICIT NONE
 
@@ -76,6 +79,10 @@ CASE ('K')
 ! Isothermic levels
   KFIT=NFITI
   IF(PRESENT(KSFPPLEV)) KSFPPLEV=NSPFILI
+CASE ('F','L')
+! Flight levels
+  KFIT=NFITF
+  IF(PRESENT(KSFPPLEV)) KSFPPLEV=NSPFILF
 CASE ('H','Z')
 ! height levels
   KFIT=NFITH

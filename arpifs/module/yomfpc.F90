@@ -4,7 +4,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARFPOS, ONLY : JPOS2DF  ,JPOS3DF  ,JPOS3H   ,JPOS3P   ,JPOS3PV  , &
  & JPOS3S   ,JPOS3TH  ,JPOSCFU  ,JPOSDIR  ,JPOSLEN  ,JPOSDOM  , &
- & JPOSSGP  ,JPOSXFU  ,JPOS3I
+ & JPOSSGP  ,JPOSXFU  ,JPOS3I   ,JPOS3F
 
 IMPLICIT NONE
 
@@ -27,6 +27,7 @@ SAVE
 !     CFP3DFT,C1FP3DFT: names 3D dynamics fields to compute on THETA levels
 !     CFP3DFV,C1FP3DFV: names 3D dynamics fields to compute on PV levels
 !     CFP3DFI,C1FP3DFI: names 3D dynamics fields to compute on T levels
+!     CFP3DFF,C1FP3DFF: names 3D dynamics fields to compute on F levels
 !     CFP2DF, C1FP2DF : names 2D dynamics fields to compute
 !     CFPPHY, C1FPPHY : names of physical fields to be post-processed
 !     CFPCFU, C1FPCFU : names of cumulated fluxes fields to be post-processed
@@ -42,6 +43,7 @@ SAVE
 !     MFP3DFV: Gribcodes of  3D dynamics fields to compute on PV levels
 !     MFP3DFP: Gribcodes of  3D dynamics fields to compute on P levels
 !     MFP3DFI: Gribcodes of  3D dynamics fields to compute on T levels
+!     MFP3DFF: Gribcodes of  3D dynamics fields to compute on Flight levels
 !     MFP2DF : Gribcodes of  2D dynamics fields to compute
 !     MFPPHY : Gribcodes of  physical fields to processed
 
@@ -50,6 +52,7 @@ SAVE
 !     RFP3TH : post-processing potential temperature levels
 !     RFP3PV : post-processing potential vorticity levels
 !     RFP3I : post-processing temperature levels
+!     RFP3F  : post-processing height (above sea) levels
 !     NRFP3S : post-processing eta levels (CONF. 927 only)
 
 !     LFPCNT : control varying output variables according to time step
@@ -68,6 +71,7 @@ SAVE
 !     NFP3DFV: useful dimension of CFP3DFV
 !     NFP3DFP: useful dimension of CFP3DFP
 !     NFP3DFI: useful dimension of CFP3DFI
+!     NFP3DFF: useful dimension of CFP3DFF
 !     NFP2DF : useful dimension of CFP2DF
 !     NFPPHY : useful dimension of CFPPHY
 !     NFPCFU : useful dimension of CFPCFU
@@ -75,6 +79,7 @@ SAVE
 !     NFP3P  : useful dimension of RFP3P
 !     NFP3H  : useful dimension of RFP3H
 !     NFP3I  : useful dimension of RFP3I
+!     NFP3F  : useful dimension of RFP3F
 !     NFP3TH : useful dimension of RFP3TH
 !     NFP3PV : useful dimension of RFP3PV
 !     NFP3S  : useful dimension of NRFP3S
@@ -105,6 +110,7 @@ SAVE
 !     NFITT  : THETA levels
 !     NFITV  : PV levels
 !     NFITI  : T levels
+!     NFITF  : Flight levels
 !     NFITH  : height levels
 !     NFITS  : eta levels
 
@@ -189,6 +195,7 @@ CHARACTER (LEN = 12) ::  CFP3DFH(JPOS3DF)
 CHARACTER (LEN = 12) ::  CFP3DFT(JPOS3DF)
 CHARACTER (LEN = 12) ::  CFP3DFV(JPOS3DF)
 CHARACTER (LEN = 12) ::  CFP3DFI(JPOS3DF)
+CHARACTER (LEN = 12) ::  CFP3DFF(JPOS3DF)
 CHARACTER (LEN = 16) ::  CFP2DF(JPOS2DF)
 CHARACTER (LEN = 16) ::  CFPPHY(JPOSSGP)
 CHARACTER (LEN = 16) ::  CFPCFU(JPOSCFU)
@@ -200,6 +207,7 @@ CHARACTER (LEN = 12*JPOS3DF) :: C1FP3DFH
 CHARACTER (LEN = 12*JPOS3DF) :: C1FP3DFT
 CHARACTER (LEN = 12*JPOS3DF) :: C1FP3DFV
 CHARACTER (LEN = 12*JPOS3DF) :: C1FP3DFI
+CHARACTER (LEN = 12*JPOS3DF) :: C1FP3DFF
 CHARACTER (LEN = 16*JPOS2DF) :: C1FP2DF
 CHARACTER (LEN = 16*JPOSSGP) :: C1FPPHY
 CHARACTER (LEN = 16*JPOSCFU) :: C1FPCFU
@@ -212,6 +220,7 @@ INTEGER(KIND=JPIM) :: MFP3DFH(JPOS3DF)
 INTEGER(KIND=JPIM) :: MFP3DFT(JPOS3DF)
 INTEGER(KIND=JPIM) :: MFP3DFV(JPOS3DF)
 INTEGER(KIND=JPIM) :: MFP3DFI(JPOS3DF)
+INTEGER(KIND=JPIM) :: MFP3DFF(JPOS3DF)
 INTEGER(KIND=JPIM) :: MFP2DF(JPOS2DF)
 INTEGER(KIND=JPIM) :: MFPPHY(JPOSSGP)
 
@@ -220,6 +229,7 @@ REAL(KIND=JPRB) :: RFP3H(JPOS3H)
 REAL(KIND=JPRB) :: RFP3TH(JPOS3TH)
 REAL(KIND=JPRB) :: RFP3PV(JPOS3PV)
 REAL(KIND=JPRB) :: RFP3I(JPOS3I)
+REAL(KIND=JPRB) :: RFP3F(JPOS3F)
 INTEGER(KIND=JPIM) :: NRFP3S(JPOS3S)
 
 INTEGER(KIND=JPIM) :: NFPDOM
@@ -230,6 +240,7 @@ INTEGER(KIND=JPIM) :: NFP3DFH
 INTEGER(KIND=JPIM) :: NFP3DFT
 INTEGER(KIND=JPIM) :: NFP3DFV
 INTEGER(KIND=JPIM) :: NFP3DFI
+INTEGER(KIND=JPIM) :: NFP3DFF
 INTEGER(KIND=JPIM) :: NFP2DF
 INTEGER(KIND=JPIM) :: NFPPHY
 INTEGER(KIND=JPIM) :: NFPCFU
@@ -240,6 +251,7 @@ INTEGER(KIND=JPIM) :: NFP3TH
 INTEGER(KIND=JPIM) :: NFP3PV
 INTEGER(KIND=JPIM) :: NFP3I
 INTEGER(KIND=JPIM) :: NFP3S
+INTEGER(KIND=JPIM) :: NFP3F
 INTEGER(KIND=JPIM) :: NFPGRIB
 INTEGER(KIND=JPIM) :: NFPCLI
 INTEGER(KIND=JPIM) :: MFP3DYN
@@ -264,6 +276,7 @@ INTEGER(KIND=JPIM) :: NFITP
 INTEGER(KIND=JPIM) :: NFITT
 INTEGER(KIND=JPIM) :: NFITV
 INTEGER(KIND=JPIM) :: NFITI
+INTEGER(KIND=JPIM) :: NFITF
 INTEGER(KIND=JPIM) :: NFITH
 INTEGER(KIND=JPIM) :: NFITS
 LOGICAL :: LFPQ
@@ -280,7 +293,6 @@ LOGICAL :: LMOCONVAR
 LOGICAL :: LPUTZS
 LOGICAL :: LFPISOPV
 LOGICAL :: LFPCAPEX
-LOGICAL :: LFPTTOP
 LOGICAL :: LFPML_STD
 LOGICAL :: LFPML_LAN
 LOGICAL :: LFPML_SEA

@@ -48,6 +48,7 @@ SUBROUTINE CPVPOSPR(CDCONF)
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !    M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib 17-Jul-2013 FABEC post-processing
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -91,7 +92,7 @@ IVMOM=NFPIVECG+1
 ISCA0=2*NFPIVECG+1
 QFPTYPE%IGT1(:,:)=0
 QFPTYPE%IGFP(:)=0
-IF (CDCONF /= 'Z' .AND. CDCONF /= 'E') THEN
+IF (CDCONF /= 'Z' .AND. CDCONF /= 'E' .AND. CDCONF /= 'L') THEN
 ! Reset pointers IGPX is allowed because they are not input data
   QFPTYPE%IGPX(:)=0
 ENDIF
@@ -105,7 +106,7 @@ IF (CDCONF == 'M') THEN
     IPTRGPX         = IPTRGPX + QFPTYPE%ILEV(IJ)
   ENDDO
 
-ELSEIF ((CDCONF == 'Z' .OR. CDCONF == 'E') .AND. IFIT /= 2) THEN
+ELSEIF ((CDCONF == 'Z' .OR. CDCONF == 'E' .OR. CDCONF == 'L') .AND. IFIT /= 2) THEN
 
 ! Compute pointers for %IGFP only (all fields in gridpoints)
   DO J=1,NFPOSDYN  
@@ -165,7 +166,7 @@ ELSE
         ENDIF
       END SELECT
     ELSEIF(QFPTYPE%ISF(IJ) == 0) THEN 
-      IF (CDCONF == 'Z' .OR. CDCONF == 'E') THEN
+      IF (CDCONF == 'Z' .OR. CDCONF == 'E' .OR. CDCONF == 'L') THEN
         QFPTYPE%IGFP(IJ)=IPTRGFP
         IPTRGFP=IPTRGFP+QFPTYPE%ILEV(IJ)
       ELSE

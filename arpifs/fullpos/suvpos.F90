@@ -68,6 +68,7 @@ SUBROUTINE SUVPOS(CDCONF,PPLEV,KPPLEV,KI2FLD,KN2FLD,KI3FLD,KN3FLD,KINDLEV,&
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib: 19-Jul-2012 LFIT* => NFIT* + NFITS, NFITH, NSPFIL*
 !      R. El Khatib: 22-Aug-2012 Replace tests on cfpfmt
+!      R. El Khatib 17-Jul-2013 FABEC post-processing
 !     ------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -371,10 +372,10 @@ QFPTYPE%ISKP(:)=1
 ! Vor and Div can be computed from U and V if spectral fit is active
 I=TFP_VOR%ICOD
 QFPTYPE%LL(I)=QFPTYPE%LL(I).AND. &
-            & ((IFIT == 2).OR.(CDCONF/='Z'.AND.CDCONF/='E'))
+            & ((IFIT == 2).OR.(CDCONF/='Z'.AND.CDCONF/='E'.AND.CDCONF/='L'))
 I=TFP_DIV%ICOD
 QFPTYPE%LL(I)=QFPTYPE%LL(I).AND. &
-            & ((IFIT == 2).OR.(CDCONF/='Z'.AND.CDCONF/='E'))
+            & ((IFIT == 2).OR.(CDCONF/='Z'.AND.CDCONF/='E'.AND.CDCONF/='L'))
 QFPTYPE%ISKP(TFP_ABS%ICOD)=1+MIN(QFPTYPE%ISF(TFP_ABS%ICOD),1)
 QFPTYPE%ISKP(TFP_VOR%ICOD)=1+MIN(QFPTYPE%ISF(TFP_VOR%ICOD),1)
 QFPTYPE%ISKP(TFP_DIV%ICOD)=1+MIN(QFPTYPE%ISF(TFP_DIV%ICOD),1)
