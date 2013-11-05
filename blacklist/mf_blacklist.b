@@ -720,11 +720,11 @@ if (OBSTYP = satem) then
           if (PRESS in (11,12,13)) then fail(CONSTANT); endif;
         endif;
 
-        if (RLSMASK >= 0.1) then    ! terre
+        if (RLSMASK >= 0.5) then    ! terre
             if (MODORO >  500) and (PRESS = 5) then fail(CONSTANT); endif;
             if (MODORO > 1500) and (PRESS = 6) then fail(CONSTANT); endif;
-        else
-            if (abs(WINCHAN_DEP) > .70) and PRESS in (5,6) then fail(CONSTANT); endif;
+        else ! ocean and coasts
+            if (RLSMASK >= 0.01) and PRESS in (5,6) then fail(CONSTANT); endif;
         endif; 
 ! SPECIFIC=clwp sur mer   sinon rmdi
         if (abs(WINCHAN_DEP) > .70) or (SPECIFIC > 0.1) then 

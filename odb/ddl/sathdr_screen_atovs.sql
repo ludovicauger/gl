@@ -21,6 +21,11 @@ CREATE VIEW sathdr_screen_atovs AS
          cldcover,
          solar_zenith@sat   READONLY,      // r/o
          solar_azimuth@sat  READONLY,      // r/o
+         scatterindex_89_157 UPDATED,
+         scatterindex_23_89 UPDATED,
+         scatterindex_23_165 UPDATED,
+         lwp_obs UPDATED,
+         typesurf UPDATED,
          asr_pcloudy_high,                 // updated
          asr_pcloudy_middle  READONLY,     // r/o
          avhrr_stddev_ir    READONLY,    // r/o

@@ -42,7 +42,7 @@
 
 !        IF ( ( ZUDEP/ZUFGE)**2 + (ZVDEP/ZVFGE)**2 )/2. >
 
-!           (1+ ( ZUFOE**2 + ZVFOE**2 )/2. )*ERRLIM(J), J = 1, 2, 3
+!           (1+ ( (ZUFOE/ZUFGE)**2 + (ZVFOE/ZVFGE)**2 )/2. )*ERRLIM(J), J = 1, 2, 3
 !     WHERE
 !        ZUDEP  = FIRST GUESS DEPARTURE FOR U (OBS - FG)
 !        ZVDEP  = FIRST GUESS DEPARTURE FOR V (OBS - FG)
@@ -86,6 +86,9 @@
 !      G. De Chiara 28 Nov 2011: check OSCAT winds  (4.9.1.1),
 !                        backphased on 38t1_op by CP (4.9.1.2)
 !      K. Salonen     4 Feb 2013: Revised FG check for SATOB
+!      C. Payan 27 Aug 2013: former FG check resurrection for the outdoor world
+!                          (required for cy40t/h? validations),
+!                        documentation correction (above)
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -110,6 +113,7 @@ USE YOMOBSET_THSAFE
 USE OML_MOD  , ONLY : OML_MY_THREAD
 USE YOMSCREE , ONLY : NDFLMX, NDFLMN, NFLLIM
 USE YOMCMBDY , ONLY : NCMAGFOC, NCMAGFBP
+USE YOMCT0   , ONLY : LECMWF
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSET 
@@ -127,6 +131,7 @@ REAL(KIND=JPRB) :: ZANGFO, ZBARWN, ZCOSAG, ZLEFT, ZOBLAT,&
  & ZU, ZUDEP, ZUFG, ZUFGE, ZUFOE, ZV, ZVDEP, &
  & ZVFG, ZVFGE, ZVFOE, ZWNDFG, ZWNDFG2, &
  & ZWNDOB, ZWNDOB2
+REAL(KIND=JPRB) :: ZREJLAT, ZWDIFF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
@@ -350,13 +355,59 @@ ELSEIF(IOBTYP == NTEMP .AND. ICDTYP == NTDROP .AND. LTARGDROP)   THEN
 
 ELSEIF(IOBTYP == NSATOB) THEN
 !*
+
+  ZWNDOB = SQRT(ZU*ZU + ZV*ZV)
+  ZWNDFG = SQRT(ZUFG*ZUFG + ZVFG*ZVFG)
+
+!           4.5old FGWND(SATOB) OLD DESIGN (thousand apologizes Kirsti!)
+!to remove asap
+
+  IF(.NOT.LECMWF) THEN
+
+    IF(ABS(ZOBLAT) > 20._JPRB) THEN
+      ZREJMOD = ZREJMOD * SATOBGRP_TABLE(IGRP)%zrejmod_factor
+    ENDIF
+
+!*
+!              4.5old.1   RELAX FLAG LIMIT FOR LOW LEVEL SATOB
+
+    IF(IVCO == NPRESVC .AND. ZPPP > RP700) THEN
+      ZREJMOD = 2.0_JPRB
+    ENDIF
+!*
+!              4.5old.2   ASYMMETRIC SATOB-FIRST-GUESS CHECK
+
+    ZREJLAT = 20._JPRB
+    ZWDIFF = 4._JPRB
+    IF((ZWNDFG-ZWNDOB) > ZWDIFF .AND. SATOBGRP_TABLE(IGRP)%asym_fgcheck) THEN
+      ROBODY(IU,MDBDEV1) = ZCHEV1( ROBODY(IU,MDBDEV1),ND1EVENT%FG2BIG)
+      ROBODY(IV,MDBDEV1) = ZCHEV1( ROBODY(IV,MDBDEV1),ND1EVENT%FG2BIG)
+!*
+!                 4.5old.3.1   MORE TOLERANT FOR LOW LEVEL WINDS
+
+      IF(IVCO == NPRESVC .AND. ZPPP > RP700) THEN
+        ZREJMOD = 1.50_JPRB
+!*
+!                 4.5old.3.2   ASYMMETRIC CHECK MORE TOLERANT IN TROPICS
+
+      ELSEIF(ABS(ZOBLAT) <= ZREJLAT) THEN
+        ZREJMOD = 0.7_JPRB
+!*
+!                 4.5old.3.3   OTHERWISE SPEED DEPENDENT ASYMMETRIC LIMIT
+
+      ELSE
+        ZREJMOD = -0.0125_JPRB*ZWNDFG + 0.75_JPRB
+        IF(ZREJMOD < 0.0_JPRB) ZREJMOD = 0.0_JPRB
+      ENDIF
+    ENDIF
+
+  ELSE !4.5old part ending
+
 ! Revised first guess check for satob
 ! Symmetric
 ! No geographical dependencies in the rejection limits
 ! Calculation for ZLEFT takes into account that ZUFOE and ZVFOE are not equal
 
-  ZWNDOB = SQRT(ZU*ZU + ZV*ZV)
-  ZWNDFG = SQRT(ZUFG*ZUFG + ZVFG*ZVFG)
 
   ZUFOE = ZUFOE*ZUFGE
   ZVFOE = ZVFOE*ZVFGE
@@ -366,6 +417,7 @@ ELSEIF(IOBTYP == NSATOB) THEN
   ZRIGHT = 1._JPRB
   ZLEFT = ((ZUDEP**2/(ZUFOE**2+ZUFGE**2)) + (ZVDEP**2)/(ZVFOE**2+ZVFGE**2))/2.0_JPRB
 
+  ENDIF !to remove with 4.5old
 
 !                 4.5.1     EXCLUDE LOW WIND SPEEDS
 !

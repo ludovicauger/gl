@@ -137,7 +137,6 @@ SAVE
 ! NFREQ_GUESS_RUNTIME : ...and every NFREQ_GUESS_RUNTIME iterations thereafter.
 ! NMEM_GUESS_RUNTIME  : Base the estimate on the NMEM_GUESS_RUNTIME most recent iterations.
 
-! L_OPENMP_CV : .T. => Parallelize some expensive control-vector code using OpenMP
 ! FILTERFACTOR : Filtering factor applied to trajectory fields
 ! FILTEREXPO: Filtering exponent applied to trajectory fields
 ! FILTERRESOL: Filtering of trajectory fields only applied for this resolution and above
@@ -317,7 +316,6 @@ LOGICAL :: LCH4_BCOR
 LOGICAL :: L_INFO_CONTENT
 LOGICAL :: LCLDSINK
 LOGICAL :: L_GUESS_RUNTIME
-LOGICAL :: L_OPENMP_CV
 LOGICAL :: LPROPTL
 LOGICAL :: LAEOLUSAMD
 LOGICAL :: LBACKGE

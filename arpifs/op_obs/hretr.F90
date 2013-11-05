@@ -630,15 +630,9 @@ DO JOBS = 1,ILEN
 
   ZOBALT=ROBHDR(JOBS,MDBALT)
   IF(ZOBALT == RMDI .AND. (IOBSTYPE == NTEMP .OR. IOBSTYPE == NPILOT)) THEN
-!*AF 30/10/12 do not put it back to ODB (forbidden to change original data...)    ROBHDR(JOBS,MDBALT) = ZOROG5(JOBS)/RG
     ZOROGOB(JOBS) = ZOROG5(JOBS)
     ZORDIF(JOBS)  = 0.0_JPRB
   ELSEIF(ZOBALT == RMDI .OR. ABS(ZOBALT) >  10000._JPRB) THEN
-    ZOROGOB(JOBS) = RMDI
-    ZORDIF(JOBS)  = 0.0_JPRB
-  ELSEIF (.NOT.( LECMWF ) .AND. IOBSTYPE == NSATEM) THEN
-    ! In order to avoid incorrect surface pressure interpolation
-    ROBHDR(JOBS,MDBALT) = RMDI
     ZOROGOB(JOBS) = RMDI
     ZORDIF(JOBS)  = 0.0_JPRB
   ELSE
@@ -2128,16 +2122,19 @@ IF(LLRAD1C) THEN
                     ROBODY(IBODY,MDBDEV1) = ZCHEV1( ROBODY(IBODY,MDBDEV1),ND1EVENT%CONTAM_CLD_FLAG)
                   ENDIF
                 ENDIF
+
                 IF ((ISENSOR == MSENSOR_AIRS).AND.LCO2_DIAG_AIRS) THEN
-                  SATHDR(JOBS,MDB_CLDPTOP2_AT_RADIANCE)=ZEFF_PTOP(JOBS,3)
-                  SATHDR(JOBS,MDB_CLDNE2_AT_RADIANCE)=ZEFF_NE(JOBS,3)
-                  IF((ZEFF_NE(JOBS,3)==0._JPRB) .OR.&
+                  IF((ZEFF_NE(JOBS,3)==0._JPRB) .OR. (ZLS5(JOBS) >= 0.1_JPRB) .OR.&
                    & (ZEFF_PTOP(JOBS,3)<600_JPRB) .OR. (ZEFF_PTOP(JOBS,3)>950_JPRB)) THEN
                     ! Nothing, we are in the case we do not want to modify anything
+                    SATHDR(JOBS,MDB_CLDPTOP2_AT_RADIANCE)= 500._JPRB
+                    SATHDR(JOBS,MDB_CLDNE2_AT_RADIANCE)= 0._JPRB
                   ELSE
+                    SATHDR(JOBS,MDB_CLDPTOP2_AT_RADIANCE)=ZEFF_PTOP(JOBS,3)
+                    SATHDR(JOBS,MDB_CLDNE2_AT_RADIANCE)=ZEFF_NE(JOBS,3)
                     IF(ICLDFLG(JOBS,ICOUNT(JOBS)) == 1) THEN
                       ! White-list activation of cloud-affected radiance
-                      ROBODY(IBODY,MDBDEV1) = ZCHEV1(ROBODY(IBODY,MDBDEV1),ND1EVENT%ASSIM_CLD_FLAG) 
+                      ROBODY(IBODY,MDBDEV1) = ZCHEV1(ROBODY(IBODY,MDBDEV1),ND1EVENT%ASSIM_CLD_FLAG)
                       ROBODY(IBODY,MDBDSTA) = ZCHSTAT_UNREJECT(ROBODY(IBODY,MDBDSTA))
                     ENDIF
                   ENDIF
