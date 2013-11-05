@@ -53,6 +53,9 @@ MODULE BATOR_DECODBUFR_MOD
 !              profiler (fct en cours d'implementation)
 !              Ew
 !              Post_Gpssol
+!              Post_Atms
+!              Post_Amsub
+!              Post_Ssmis
 !              Atms
 !              Temp                  --> temp template 309052
 !              TempDrop              --> tempdrop template 309053 (to be validated with data)
@@ -92,6 +95,8 @@ USE BATOR_MODULE, ONLY   : ts_ssmi, ts_amsua, ts_amsub, ts_iasi, ts_hirs, ts_ssm
 
 USE BATOR_UTIL_MOD, ONLY : BATOR_FILTER_RADAR, BATOR_RADAR_WIND_CLEANER, &
                          & VerifDate, UVCOM
+USE BATOR_RAD_POSTPROC_MOD, ONLY : AvgMaskDef, PrintAvgMask, ReadAvgMask, &
+                                 & FreeAvgMask, RadAvgBodies
 
 USE BATOR_DATETIME_MOD
 
@@ -170,6 +175,7 @@ CONTAINS
 !           08/02/2012 F. Guillaume       : add atms subroutine call
 !           20/02/2012 F. Guillaume       : add TempOmm's templates subroutine call
 !           02/10/2012 V. GUIDARD         : add Cris subroutine call
+!           14/10/2013 LF. Meunier        : add ATMS, AMSUB and SSMIS averaging
 !**************************************************************************************************
 SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,err)
 
@@ -339,6 +345,12 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,err)
   SELECT CASE (tconfig(NoConfig)%ssensor)
   CASE ('gpssol')
     CALL Post_Gpssol(kobs,kw,iterr)
+  CASE ('amsub')
+    CALL Post_Amsub(kobs,kw,iterr)
+  CASE ('atms')
+    CALL Post_Atms(kobs,kw,iterr)
+  CASE ('ssmis')
+    CALL Post_Ssmis(kobs,kw,iterr)
   END SELECT
 
 ! 04 print decoding error and warning messages
@@ -6907,6 +6919,126 @@ SUBROUTINE Post_Gpssol(kobs,kw,iterr)
   IF (lhook) CALL dr_hook('Post_Gpssol',1,zhook_handle)
 
 END SUBROUTINE Post_Gpssol
+
+!**************************************************************************************************
+! Subroutine/Function | Post_Atms
+! Source Filename     | bator_decodbufr_mod.F90
+! Author              | LF. Meunier (CNRM/GMAP/OBS)
+! Creation Date       | 14/10/2013
+!--------------------------------------------------------------------------------------------------
+! Description : post-processing for ATMS data : averaging
+!--------------------------------------------------------------------------------------------------
+! History :
+!**************************************************************************************************
+SUBROUTINE Post_Atms(kobs,kw,iterr)
+  INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
+  INTEGER(KIND=jpib), INTENT(INOUT)                :: kw
+  INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
+
+  TYPE(AvgMaskDef)                                 :: AvgMask
+  REAL(KIND=jprb)                                  :: zhook_handle
+
+  IF (lhook) CALL dr_hook('Post_Atms',0,zhook_handle)
+
+  WRITE(batout,'(">>>>>  INFO : ATMS post-processing is starting")')
+
+  AvgMask =  ReadAvgMask('atms')
+  CALL PrintAvgMask(AvgMask)
+
+  IF (AvgMask%ref_tdiff /= rabso) THEN
+    CALL RadAvgBodies(kobs, kw, AvgMask, &
+                    & 3,      6,     7,        2,  4, 6,     7)
+                    ! Scanpos Zenith Azimuth | Ch# Tb StdDev Navg
+                    ! ------- ZENTSUP ------ | ----- ZWAGON -----
+  ENDIF
+
+  CALL FreeAvgMask(AvgMask)
+
+  WRITE(batout,'(">>>>>  INFO : End of ATMS post-processing")')
+
+  IF (lhook) CALL dr_hook('Post_Atms',1,zhook_handle)
+
+END SUBROUTINE Post_Atms
+
+!**************************************************************************************************
+! Subroutine/Function | Post_Amsub
+! Source Filename     | bator_decodbufr_mod.F90
+! Author              | LF. Meunier (CNRM/GMAP/OBS)
+! Creation Date       | 14/10/2013
+!--------------------------------------------------------------------------------------------------
+! Description : post-processing for AMSUB data : averaging
+!--------------------------------------------------------------------------------------------------
+! History :
+!**************************************************************************************************
+SUBROUTINE Post_Amsub(kobs,kw,iterr)
+  INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
+  INTEGER(KIND=jpib), INTENT(INOUT)                :: kw
+  INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
+
+  TYPE(AvgMaskDef)                                 :: AvgMask
+  REAL(KIND=jprb)                                  :: zhook_handle
+
+  IF (lhook) CALL dr_hook('Post_Amsub',0,zhook_handle)
+
+  WRITE(batout,'(">>>>>  INFO : AMSU-B post-processing is starting")')
+
+  AvgMask =  ReadAvgMask('amsub')
+  CALL PrintAvgMask(AvgMask)
+
+  IF (AvgMask%ref_tdiff /= rabso) THEN
+    CALL RadAvgBodies(kobs, kw, AvgMask, &
+                    & 3,      6,     7,        2,  4, 6,     7)
+                    ! Scanpos Zenith Azimuth | CH# Tb StdDev Navg
+                    ! ------- ZENTSUP ------ | ----- ZWAGON ----- 
+  ENDIF
+
+  CALL FreeAvgMask(AvgMask)
+
+  WRITE(batout,'(">>>>>  INFO : End of AMSU-B post-processing")')
+
+  IF (lhook) CALL dr_hook('Post_Amsub',1,zhook_handle)
+
+END SUBROUTINE Post_Amsub
+
+!**************************************************************************************************
+! Subroutine/Function | Post_Ssmis
+! Source Filename     | bator_decodbufr_mod.F90
+! Author              | LF. Meunier (CNRM/GMAP/OBS)
+! Creation Date       | 14/10/2013
+!--------------------------------------------------------------------------------------------------
+! Description : post-processing for SSMIS data : averaging
+!--------------------------------------------------------------------------------------------------
+! History :
+!**************************************************************************************************
+SUBROUTINE Post_Ssmis(kobs,kw,iterr)
+  INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
+  INTEGER(KIND=jpib), INTENT(INOUT)                :: kw
+  INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
+
+  TYPE(AvgMaskDef)                                 :: AvgMask
+  REAL(KIND=jprb)                                  :: zhook_handle
+
+  IF (lhook) CALL dr_hook('Post_Ssmis',0,zhook_handle)
+
+  WRITE(batout,'(">>>>>  INFO : SSMIS post-processing is starting")')
+
+  AvgMask =  ReadAvgMask('ssmis')
+  CALL PrintAvgMask(AvgMask)
+
+  IF (AvgMask%ref_tdiff /= rabso) THEN
+    CALL RadAvgBodies(kobs, kw, AvgMask, &
+                    & 3,      6,     7,        2,  4, 6,     7)
+                    ! Scanpos Zenith Azimuth | CH# Tb StdDev Navg
+                    ! ------- ZENTSUP ------ | ----- ZWAGON ----- 
+  ENDIF
+
+  CALL FreeAvgMask(AvgMask)
+
+  WRITE(batout,'(">>>>>  INFO : End of SSMIS post-processing")')
+
+  IF (lhook) CALL dr_hook('Post_Ssmis',1,zhook_handle)
+
+END SUBROUTINE Post_Ssmis
 
 !**************************************************************************************************
 ! Subroutine/Function | bathy

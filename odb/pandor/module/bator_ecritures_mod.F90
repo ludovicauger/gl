@@ -1328,8 +1328,21 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
     CALL getatdb('@RADIANCE_BODY',-1,info,2)  ! allocate SATBODY
     IF (mctx_debug_proc > 0) WRITE(BATOUT,*) 'table RADIANCE_BODY : SATBODY(',info(1),',',UBOUND(SATBODY,2),')'
     iwagon = 0
-    jw0    = 0
-    SATBODY(:,:) = 0 
+    jw0    = iw00
+    ! SATBODY(:,:) = 0 
+    boucle_body_radiance : DO j=1,ITNBOPO(kpool)
+      jobs = iobs0+j
+      icodmes  = INT(ZDATALOC(jobs,2))
+      inlv = INT(ZDATALOC(jobs,1))
+      IF (icodmes == NGTHRB) THEN
+        DO jw=1,inlv
+          iwagon = iwagon+1
+          SATBODY(iwagon,MDB_STDEV_AVERAGED)        = ZWAGON(jw0+jw,6) !6 Obs std dev
+          SATBODY(iwagon,MDB_NOBS_AVERAGED)         = ZWAGON(jw0+jw,7) !7 Navg obs
+        ENDDO
+      ENDIF
+      jw0 = jw0+inlv
+    ENDDO boucle_body_radiance
     CALL putatdb('@RADIANCE_BODY',-1,info,2)
   ENDIF
 

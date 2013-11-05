@@ -991,15 +991,19 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('airs')
         knbw   = 324
         kilsup =  11
+        kilw   =  7
       CASE ('aqua', 'amsua')
         knbw   = 15
         kilsup = 10
+        kilw   =  7
       CASE ('amsub')
         knbw   =  5
         kilsup = 10
+        kilw   =  7
       CASE ('atms')
         knbw   =  TS_ATMS(-1)%t_select%nbchannels
         kilsup =  10
+        kilw   =  7
       CASE ('ascat') ! Scatts together because same writtings
         knbw   =  9
         kilw   = 17
@@ -1017,12 +1021,14 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('hirs')
         knbw   = 19
         kilsup = 10
+        kilw   =  7
       CASE ('geowind')
         knbw   = 2
         kilsup = 14
       CASE ('sev')
         knbw   = TS_SEVIRI(-1)%t_select%nbchannels
         kilsup = 9
+        kilw   = 7
       CASE ('gpsro') ! Allow for a maximum of 'NbMaxLevels' levels per profile.
         knbw   =   1
         kilw   =   9
@@ -1031,9 +1037,11 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('ssmi')
         knbw   =  7
         kilsup = 10
+        kilw   =  7
       CASE ('ssmis')
         knbw   = 24
         kilsup = 10
+        kilw   =  7
       CASE ('radarv')
         knbw   =      3
         kilw   =     12
@@ -1042,9 +1050,11 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('iasi','iasi2')
         knbw   =  TS_IASI(-1)%t_select%nbchannels 
         kilsup =  12
+        kilw   =  7
       CASE ('cris')
         knbw   =  TS_CRIS(-1)%t_select%nbchannels
         kilsup =  12
+        kilw   =  7
       CASE ('aeolus') !TOCH
         kcoobs = naeolus_hdrperbrc
         knbw   = naeolus_variable !* kcoobs !TOCH
@@ -1101,9 +1111,11 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('sev')
         knbw   =  8
         kilsup = 12
+        kilw   =  7
       CASE ('sevb')
         knbw   =  8
         kilsup = 12
+        kilw   =  7
       CASE DEFAULT
         WRITE(cl_error,'("Fichier REFDATA incorrect : type ",A16," inconnu.")') kctype
         CALL Abor1(TRIM(cl_error))
