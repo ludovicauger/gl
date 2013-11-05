@@ -67,6 +67,8 @@ LOGICAL             :: LLGRID = .FALSE.
 
 ! ----------------------------------------------------------------------------
 
+#include "atlas_print_info.intfb.h"
+
 ! ----------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ATLAS_BCAST',0,ZHOOK_HANDLE)
@@ -77,7 +79,8 @@ IF (LHOOK) CALL DR_HOOK('ATLAS_BCAST',0,ZHOOK_HANDLE)
 
 IF ( KIOMASTER > NPROC ) THEN
   IIOTASK = MOD(KIOMASTER,NPROC) + 1 
-  WRITE (NULOUT,*) 'ATLAS_BCAST: KIOMASTER > NPROC: automaticaly changed to ', IIOTASK
+  WRITE (NULOUT,'("ATLAS_BCAST: KIOMASTER > NPROC: automaticaly changed to ",I4)') &
+    & IIOTASK
 ELSE
   IIOTASK = KIOMASTER
 ENDIF
@@ -118,12 +121,11 @@ IF (GRID_ATLAS%n_rows > 0_JPIM) THEN
     ALLOCATE(GRID_ATLAS%atlas(GRID_ATLAS%n_cols,GRID_ATLAS%n_rows))
   ENDIF
 
-  WRITE(NULOUT,*) 'MPL_BROADCAST, ATLAS: ', CDNAME, ' MASTER IS: ', IIOTASK
   ITAG = 5563_jpim
   CALL MPL_BROADCAST(GRID_ATLAS%atlas(:,:),KROOT=IIOTASK,KTAG=ITAG,&
     & CDSTRING='ATLAS_BCAST_DATA')
 
-  LLGRID = (GRID_ATLAS%d_lat > 0._JPRB .AND. GRID_ATLAS%d_lon > 0._JPRB)
+  LLGRID = (GRID_ATLAS%d_lat > 0._JPRB)
 
   IF (LLGRID) THEN
 
@@ -131,7 +133,6 @@ IF (GRID_ATLAS%n_rows > 0_JPIM) THEN
       ALLOCATE(GRID_ATLAS%index(GRID_ATLAS%n_lat,GRID_ATLAS%n_lon))
     ENDIF
 
-    WRITE(NULOUT,*) 'MPL_BROADCAST,  GRID: ', CDNAME, ' MASTER IS: ', IIOTASK
     ITAG = 5564_jpim
     CALL MPL_BROADCAST(GRID_ATLAS%index(:,:),KROOT=IIOTASK,KTAG=ITAG,&
       & CDSTRING='ATLAS_BCAST_INDEX')
@@ -140,13 +141,7 @@ IF (GRID_ATLAS%n_rows > 0_JPIM) THEN
 
 ENDIF
 
-! PRINT *,"ATLAS CHARACTERISTICS"
-! PRINT *,"n_cols,nrows", GRID_ATLAS%n_cols, GRID_ATLAS%n_rows
-! PRINT *,"f_lat,f_lon",  GRID_ATLAS%f_lat,  GRID_ATLAS%f_lon
-! PRINT *,"d_lat,d_lon",  GRID_ATLAS%d_lat,  GRID_ATLAS%d_lon
-! PRINT *,"n_lat,n_lon",  GRID_ATLAS%n_lat,  GRID_ATLAS%n_lon
-! PRINT *,"atlas",        ASSOCIATED(GRID_ATLAS%atlas), SIZE(GRID_ATLAS%atlas)
-! PRINT *,"index",        ASSOCIATED(GRID_ATLAS%index), SIZE(GRID_ATLAS%index)
+CALL ATLAS_PRINT_INFO(CDNAME,IIOTASK,GRID_ATLAS)
 
 ! ----------------------------------------------------------------------------
 
