@@ -66,7 +66,8 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
     DO i=1,glist%nkey
 
        ! Skip HIRLAM ASIMOF field
-       IF ( glist%key(i)%ppp == 254 ) CYCLE
+       IF ( glist%key(i)%ppp == 254 .AND. &
+            glist%key(i)%lll == 65535 ) CYCLE
 
        use_key = .TRUE.
 
@@ -91,7 +92,9 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
           nobits=readkey(j)%nobits
           readkey(j) = glist%key(i)
           IF ( nobits /= -1 ) readkey(j)%nobits = nobits
-          IF (printlev > 1 ) CALL print_gribkey('Found:',readkey(j))
+          ctmp = 'Found:'
+          IF (readkey(j)%name /= '#') ctmp = 'Found name:'//TRIM(readkey(j)%name)
+          IF (printlev > 1 ) CALL print_gribkey(ctmp,readkey(j))
        ENDIF
     ENDDO
     nreadkey = j
