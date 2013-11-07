@@ -2276,13 +2276,13 @@ IF(LMPHYS) THEN
 !
 ! Define z0;z0h if it's necessary
 !
-  IF (LMSE.AND.(.NOT.LCOEFKTKE).AND.(.NOT.LCOEFK_TOMS)) THEN
+  IF (LMSE.AND.(.NOT.LCOEFKTKE).AND.(.NOT.LCOEFK_TOMS).AND.KSTEP == 0) THEN
   CALL ARO_GROUND_DIAG_Z0( KBL, KGPCOMP, &
           & KFDIA-KIDIA+1, KIDIA, KFDIA, &
           & NDGUNG, NDGUXG, NDLUNG, NDLUXG, &
           & PINDX(KIDIA:KFDIA), PINDY(KIDIA:KFDIA), &
           & LSURFEX_KFROM, &
-          & PGZ0(KIDIA:KFDIA), PGZ0H(KIDIA:KFDIA), PCD(KIDIA:KFDIA), KSTEP)
+          & PGZ0(KIDIA:KFDIA), PGZ0H(KIDIA:KFDIA))
   ENDIF
 !*
 !     ------------------------------------------------------------------

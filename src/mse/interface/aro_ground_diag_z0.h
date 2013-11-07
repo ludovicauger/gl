@@ -2,7 +2,7 @@ INTERFACE
 SUBROUTINE ARO_GROUND_DIAG_Z0( KBL, KGPCOMP, KLON, KST, KEND, & 
            & KDGUNG, KDGUXG,KDLUNG, KDLUXG,&
            & PINDX, PINDY, OSURFEX_KFROM, &
-           & PGZ0, PGZ0H,PCD, KSTEP)
+           & PGZ0, PGZ0H)
 
       USE PARKIND1, ONLY : JPRB, JPIM
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -67,8 +67,6 @@ REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(IN)  :: PINDX     ! x coordinate on t
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(IN)  :: PINDY     ! y coordinate on the plane
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PGZ0      ! rougness lenght for momentum
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PGZ0H     ! rouhness length for heat 
-REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PCD       ! Echange coefficient
-INTEGER(KIND=JPIM),                 INTENT(IN)  :: KSTEP
 
 END SUBROUTINE ARO_GROUND_DIAG_Z0
 END INTERFACE
