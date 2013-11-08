@@ -83,6 +83,7 @@ SUBROUTINE SUAFN2
 !        T. Wilhelmsson: 25-Mar-2010 Add 6 hourly min/max fields
 !        T. Wilhelmsson: 20-Dec-2010 Add 3 hourly min/max fields
 !        G.Balsamo/S.Boussetta: 17-Apr-2011 Add land carbon dioxide
+!        Y. Bouteloup : 03-Oct-2013 Add LCONV, ICONV, RCONV and SCONV
 !        P.Bechtold    : 09-Aug-2011 Add CIN, Convective Indices
 !        M Ahlgrimm 31 Oct 2011 Clear-sky downward radiation at surface
 !        A. Inness  23 Mar 2012 Add total column chemistry fields TCCHEM
@@ -206,6 +207,10 @@ CALL CTRL_TFP(TFP_DAL,  I,'BVTHZ ',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_DOM,  I,'BVTHZ ',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_UAL,  I,'BVTHZ ',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_UOM,  I,'BVTHZ ',LLSF,TFP_DYNDS,IMAX)
+CALL CTRL_TFP(TFP_LCONV,I,'BVTHZFL',LLSF,TFP_DYNDS,IMAX)
+CALL CTRL_TFP(TFP_ICONV,I,'BVTHZFL',LLSF,TFP_DYNDS,IMAX)
+CALL CTRL_TFP(TFP_RCONV,I,'BVTHZFL',LLSF,TFP_DYNDS,IMAX)
+CALL CTRL_TFP(TFP_SCONV,I,'BVTHZFL',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_UEN,  I,'BVTHZ ',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_UNEBH,I,'BVTHZ ',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_TTE  ,I,'BVTHZ ',LLSF,TFP_DYNDS,IMAX)

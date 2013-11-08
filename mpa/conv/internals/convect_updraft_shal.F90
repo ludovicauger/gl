@@ -71,6 +71,7 @@
 !!      Original    07/11/95 
 !!   Last modified  10/12/97
 !!   F. Bouyssel    05/11/08  Modifications for reproductibility
+!!   F. Bouyssel    08/11/13  Modifications for reproductibility
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -212,8 +213,11 @@ ZWORK1(:) = ( XCPD + PRVLCL(:) * XCPV ) * PTLCL(:)                            &
 !*       2.     Set updraft properties between DPL and LCL
 !               ------------------------------------------
 !
-JKP = MAXVAL( KLCL(:) )
-JKM = MINVAL( KDPL(:) )
+!JKP = MAXVAL( KLCL(:) )
+!JKM = MINVAL( KDPL(:) )
+JKP=IKE
+JKM=IKB
+
 DO JK = JKM, JKP
    DO JI = 1, IIE
    IF ( JK >= KDPL(JI) .AND. JK < KLCL(JI) ) THEN
@@ -371,7 +375,7 @@ DO JK = IKB + 1, IKE - 1
   WHERE ( GWORK2(:) ) KCTL(:) = JKP   ! cloud top level
   GWORK1(:) = GWORK2(:) .AND. GWORK4(:)
 !
-  IF ( COUNT( GWORK2(:) ) == 0 ) EXIT           
+  !IF ( COUNT( GWORK2(:) ) == 0 ) EXIT           
 !
 !
 !*       9.   Compute CAPE for undilute ascent using theta_e and 
@@ -460,8 +464,10 @@ END DO
 !                -------------------------------------------------------        
 ! 
 ZWORK1(:) = 0.
-JK1 = MINVAL( KETL(:) )
-JK2 = MAXVAL( KCTL(:) )
+!JK1 = MINVAL( KETL(:) )
+!JK2 = MAXVAL( KCTL(:) )
+JK1 = IKB
+JK2 = IKE
 
 DO JK = JK1, JK2
     DO JI = 1, IIE
@@ -499,7 +505,8 @@ DO JI = 1, IIE
      ZWORK2(JI) = PPRES(JI,JK) - PPRES(JI,JKP) + PDPRES(JI,JK)
 END DO
 !
-JKP = MAXVAL( IWORK(:) )
+!JKP = MAXVAL( IWORK(:) )
+JKP=IKE
 DO JK = JKM, JKP
    DO JI = 1, IIE
    IF ( JK >= KDPL(JI)  .AND. JK <= IWORK(JI) ) THEN

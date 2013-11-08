@@ -67,6 +67,11 @@ TYPE(FULLPOS_TYPE) :: TFP_UAL   ! Updraught mesh fraction
 TYPE(FULLPOS_TYPE) :: TFP_UOM   ! Updraught velocity
 TYPE(FULLPOS_TYPE) :: TFP_UEN   ! Updraught entrainment
 TYPE(FULLPOS_TYPE) :: TFP_UNEBH ! Pseudo historic convective cloud
+TYPE(FULLPOS_TYPE) :: TFP_LCONV ! Convective liquid water
+TYPE(FULLPOS_TYPE) :: TFP_ICONV ! Convective solid water
+TYPE(FULLPOS_TYPE) :: TFP_RCONV ! Convective rain
+TYPE(FULLPOS_TYPE) :: TFP_SCONV ! Convective snow
+!----------------------
 TYPE(FULLPOS_TYPE) :: TFP_TTE   ! Total turbulent energy
 TYPE(FULLPOS_TYPE) :: TFP_MXL   ! Prognostic mixing length
 TYPE(FULLPOS_TYPE) :: TFP_SCC2  ! Deficit to saturation^2 for Tompkins scheme

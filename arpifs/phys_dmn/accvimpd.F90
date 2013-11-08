@@ -271,7 +271,7 @@ ZCPVMD=RCPV-RCPD
 ZCPVMW=RCPV-RCW
 ZCPVMS=RCPV-RCS
 
-zform=0.
+ZFORM(:,:)=0.
 
 ! *
 ! ------------------------------------------------------------------

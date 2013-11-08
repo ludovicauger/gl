@@ -65,7 +65,7 @@ USE YOMPARAR   ,ONLY : NRR      ,NRRL     ,NRRI     ,NSWB_MNH ,NGPAR    , &
  &          VSIGQSAT ,XLINI, &
  &          XALP_PERT,XABUO,XBENTR,XBDETR,XCMF,XENTR_MF,XCRAD_MF,XENTR_DRY,&
  &          XDETR_DRY,XDETR_LUP,XKCF_MF,XKRC_MF,XTAUSIGMF,XPRES_UV,XFRAC_UP_MAX,&
- &          XALPHA_MF,XSIGMA_MF,XA1,XB,XC,XBETA1
+ &          XALPHA_MF,XSIGMA_MF,XA1,XB,XC,XBETA1,LTHETAS,XR,XLAMBDA
 
 USE YOMPHY    ,ONLY : LRAYFM   ,LRAYFM15
 USE YOMDIMF   ,ONLY : NUNDEFLD
@@ -171,17 +171,30 @@ XB     =  0.002_JPRB        !  Value Rio et al 2010
 XC     =  0.012_JPRB        !  Value Rio et al 2010
 XBETA1 =  0.9_JPRB          !  Value Rio et al 2010
 
+!  Parameters for closure assumption of Hourdin et al 2002
+
+XR     =  2._JPRB    ! Aspect ratio of updraft, value Hourdin et al 2002
+
+!  Thermodynamic parameter
+
+XLAMBDA  = 0._JPRB     ! Lambda to compute ThetaS1 from ThetaL
+LTHETAS  = .FALSE.     !  Switch to use Thetas insteed of Thetal (TRUE for Thetas)
+
 ! default value for chemical time step factor
 NDTCHEM=1_JPIM
 ! default value for Budget
 LAROBU_ENABLE=.FALSE.
 
 ! for turbulence scheme
-XLINI=0. ! 0.1 in Meso-NH
+XLINI=0._JPRB ! 0.1 in Meso-NH
 
 !      2.read namelist for parametrisations and consistency checks
+
 CALL POSNAM(NULNAM,'NAMPARAR')
 READ (NULNAM,NAMPARAR)
+
+IF (LTHETAS) XLAMBDA  = 5.87_JPRB
+
 IF (.NOT.LMPA.AND..NOT.LRAYFM.AND..NOT.LRAYFM15) THEN
   NSWB_MNH=1
 ENDIF
@@ -318,8 +331,8 @@ WRITE(UNIT=KULOUT,FMT='(''XALP_PERT = '',F6.3,'' XABUO = '',F6.3,'' XBENTR = '',
 
 WRITE(UNIT=KULOUT,FMT='(''Tuning variables for compute_updraft_rhcj10 :'')')
 WRITE(UNIT=KULOUT,FMT='(''XA1 = '',F6.3,'' XB = '',F6.3,'' XC = '',F6.3,&
-&'' XBETA1 = '',F6.3)') &
-&XA1,XB,XC,XBETA1
+&'' XBETA1 = '',F6.3,'' XR = '',F6.3,'' XLAMBDA = '',L5)') &
+&XA1,XB,XC,XBETA1,XR,XLAMBDA
 
 
 WRITE(UNIT=KULOUT,FMT='('' XLINI = '',f6.2)') XLINI

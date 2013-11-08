@@ -93,6 +93,15 @@ REAL(KIND=JPRB) :: XB
 REAL(KIND=JPRB) :: XC  
 REAL(KIND=JPRB) :: XBETA1
 
+!  Tuning parameter for Hourdin et al closure
+
+REAL(KIND=JPRB) :: XR
+
+! Thermodynamic constant to compute thetas from thetal
+
+REAL(KIND=JPRB) :: XLAMBDA
+LOGICAL :: LTHETAS  ! <= TRUE to use Thetas, FALSE to use Thetal
+
 ! * for the squall line case:
 LOGICAL :: LSQUALL ! use for the squall line case
 INTEGER(KIND=JPIM) :: NREFROI1 !starting point for cooling 

@@ -73,6 +73,7 @@
 !!   F. Bouyssel    05/11/08  Modifications for reproductibility
 !!   E. Bazile      05/05/09  Modifications for using really W and the tempe.
 !!                            perturbation function of the TKE.
+!!   F. Bouyssel    08/11/13  Modifications for reproductibility
 
 !-------------------------------------------------------------------------------
 !
@@ -178,20 +179,11 @@ GTRIG2(:)  = .TRUE.
 !              -------------------------------------------
 !
 JT = IKE - 2
-! FBy
-!DO JK = IKB + 1, IKE - 2
-!  IF ( PZ(1,JK) - PZ(1,IKB) < 5.E3 ) JT = JK 
-!END DO
-!
 !
 !*       2.     Enter loop for convection test
 !               ------------------------------
 !
-!print*,'XZLCL=',XZLCL,' XZPBL=',XZPBL, 'IKE=', IKE,' IKB=', IKB
-JKP = MINVAL( IDPL(:) ) + 1
-JKT = JT
-JKT = JKP ! do not allow for looping anymore, test only for surface mixed layer
-DO JKK = JKP, JKT
+DO JKK = IKB + 1, IKE - 2
 !
      GWORK1(:) = ZZDPL(:) - PZ(:,IKB) < XZLCL
           ! we exit the trigger test when the center of the mixed layer is more
@@ -221,7 +213,7 @@ DO JKK = JKP, JKT
             ZRVLCL(JI)   = ZRVLCL(JI)   + PRV(JI,JK)   * ZWORK1(JI)
          END IF
        END DO
-        IF ( MINVAL ( ZDPTHMIX(:) ) >= XZPBL ) EXIT
+       !IF ( MINVAL ( ZDPTHMIX(:) ) >= XZPBL ) EXIT
      END DO
 !
 !
@@ -367,7 +359,7 @@ DO JKK = JKP, JKT
      ZTOP(:)  = 0.
      ZTOPP(:)  = 0.
      ZWORK3(:)= 0.
-     JKM = MINVAL( ILCL(:) )
+     JKM = IKB
      DO JL = JKM, JT
         JK = JL + 1
         DO JI = 1, IIE
