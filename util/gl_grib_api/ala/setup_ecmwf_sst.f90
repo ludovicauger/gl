@@ -83,7 +83,7 @@ SUBROUTINE setup_ecmwf_sst(nreadkey,climgeo)
  nreadkey = iie
 
  output_format    = 'FA'
- order            = 1
+!OV order            = 1
 
  IF ( outgeo%truncx == -1 .OR. outgeo%truncy == -1 ) THEN
     WRITE(6,*)'Truncation not set'

@@ -7,7 +7,7 @@ MODULE interpol
  ! setup_interpol : projects output gridpoints on
  !                  input grid
  ! setup_weights  : Calculate weights according to 
- !                  order of interpolation (-1,0,1)
+ !                  order of interpolation (-1,0,1,2,3)
  !                  -1 means mrgp method
  ! interpolate    : Interpolation
  ! 
@@ -40,6 +40,14 @@ MODULE interpol
  REAL(KIND=jprb),    ALLOCATABLE :: w00(:,:),w01(:,:),w10(:,:),w11(:,:)
  INTEGER(KIND=jpim), ALLOCATABLE :: ii_1(:,:),jj_1(:,:)
 
+ ! Bi quadratic index/weights
+ REAL(KIND=jprb),    ALLOCATABLE :: w2(:,:,:)
+ INTEGER(KIND=jpim), ALLOCATABLE :: ii_2(:,:),jj_2(:,:)
+
+ ! Bi cubic index/weights
+ REAL(KIND=jprb),    ALLOCATABLE :: w3(:,:,:)
+ INTEGER(KIND=jpim), ALLOCATABLE :: ii_3(:,:),jj_3(:,:)
+
  ! Most representative grid point arrays
  INTEGER(KIND=jpim), ALLOCATABLE :: mrgp_ii(:,:),mrgp_jj(:,:)
 
@@ -51,11 +59,11 @@ MODULE interpol
 
  ! Inside domain flag
  LOGICAL,              POINTER ::  inside(:,:)
- LOGICAL, ALLOCATABLE,  TARGET ::  inside_0(:,:),inside_1(:,:)
+ LOGICAL, ALLOCATABLE,  TARGET ::  inside_0(:,:),inside_1(:,:),inside_2(:,:),inside_3(:,:)
 
  ! Logical flags
  LOGICAL :: done_setup         = .FALSE.,       &
-            done_weights(-1:1) = .FALSE.,       &
+            done_weights(-1:3) = .FALSE.,       &
             is_a_field         = .TRUE. ,       &
             demand_inside      = .TRUE.
 
@@ -87,16 +95,24 @@ MODULE interpol
   IF (ALLOCATED(jj_0)     ) DEALLOCATE(jj_0)
   IF (ALLOCATED(ii_1)     ) DEALLOCATE(ii_1)
   IF (ALLOCATED(jj_1)     ) DEALLOCATE(jj_1)
+  IF (ALLOCATED(ii_2)     ) DEALLOCATE(ii_2)
+  IF (ALLOCATED(jj_2)     ) DEALLOCATE(jj_2)
+  IF (ALLOCATED(ii_3)     ) DEALLOCATE(ii_3)
+  IF (ALLOCATED(jj_3)     ) DEALLOCATE(jj_3)
   IF (ALLOCATED(w00)      ) DEALLOCATE(w00)
   IF (ALLOCATED(w01)      ) DEALLOCATE(w01)
   IF (ALLOCATED(w10)      ) DEALLOCATE(w10)
   IF (ALLOCATED(w11)      ) DEALLOCATE(w11)
+  IF (ALLOCATED(w2)       ) DEALLOCATE(w2)
+  IF (ALLOCATED(w3)       ) DEALLOCATE(w3)
   IF (ALLOCATED(gp_lat)   ) DEALLOCATE(gp_lat)
   IF (ALLOCATED(gp_lon)   ) DEALLOCATE(gp_lon)
   IF (ALLOCATED(lon)      ) DEALLOCATE(lon)
   IF (ALLOCATED(lat)      ) DEALLOCATE(lat)
   IF (ALLOCATED(inside_0) ) DEALLOCATE(inside_0)
   IF (ALLOCATED(inside_1) ) DEALLOCATE(inside_1)
+  IF (ALLOCATED(inside_2) ) DEALLOCATE(inside_2)
+  IF (ALLOCATED(inside_3) ) DEALLOCATE(inside_3)
   IF (ALLOCATED(lat_ind)  ) DEALLOCATE(lat_ind)
   IF (ALLOCATED(lon_ind)  ) DEALLOCATE(lon_ind)
   IF (ALLOCATED(mrgp_ii)  ) DEALLOCATE(mrgp_ii)
@@ -426,7 +442,8 @@ MODULE interpol
 
  INTEGER(KIND=jpim) :: i,j,k,l
 
- REAL(KIND=jprb)    :: wx,wy,wsum,                 &
+ REAL(KIND=jprb)    :: wx,wy,wsum,      &
+            zxm,zxc,zxp,zxp2,zym,zyc,zyp,zyp2, &
             lat_ind_min,lat_ind_max,    &
             lon_ind_min,lon_ind_max
 
@@ -440,7 +457,7 @@ MODULE interpol
 
  ! Check that we are inside the grid
  SELECT CASE(order)
- CASE(0,1)
+ CASE(0,1,2,3)
     lat_ind_min = 1              + iex
     lat_ind_max = ingeo%nlat     - iex
     lon_ind_min = 1              + iex
@@ -481,6 +498,34 @@ MODULE interpol
     ENDDO
  ENDDO
 
+ CASE(2)
+
+ IF (.NOT.ALLOCATED(inside_2)) ALLOCATE(inside_2(outgeo%nlon,outgeo%nlat))
+ inside => inside_2
+         
+ DO j=1,outgeo%nlat
+    DO i=1,outgeo%nlon
+       inside(i,j) = (lat_ind(i,j) >= lat_ind_min+1 .AND.         &
+                      lat_ind(i,j) <  lat_ind_max   .AND.         &
+                      lon_ind(i,j) >= lon_ind_min+1 .AND.         &
+                      lon_ind(i,j) <  lon_ind_max         )
+    ENDDO
+ ENDDO
+
+ CASE(3)
+
+ IF (.NOT.ALLOCATED(inside_3)) ALLOCATE(inside_3(outgeo%nlon,outgeo%nlat))
+ inside => inside_3
+         
+ DO j=1,outgeo%nlat
+    DO i=1,outgeo%nlon
+       inside(i,j) = (lat_ind(i,j) >= lat_ind_min+1 .AND.         &
+                      lat_ind(i,j) <  lat_ind_max-1 .AND.         &
+                      lon_ind(i,j) >= lon_ind_min+1 .AND.         &
+                      lon_ind(i,j) <  lon_ind_max-1       )
+    ENDDO
+ ENDDO
+
  END SELECT
 
  IF ( demand_inside         .AND.       &
@@ -490,7 +535,7 @@ MODULE interpol
 
     WRITE(6,*)'You have points outside your input domain'
     WRITE(6,*)'Interpolation order is ',order
-    WRITE(6,*)'IN  NLAT  (min,max)',1,ingeo%nlat
+    WRITE(6,*)'IN  NLAT (min,max)',1,ingeo%nlat
     WRITE(6,*)'IN  NLON (min,max)',1,ingeo%nlon
     WRITE(6,*)'OUT NLAT (min,max)',MINVAL(lat_ind),MAXVAL(lat_ind)
     WRITE(6,*)'OUT NLON (min,max)',MINVAL(lon_ind),MAXVAL(lon_ind)
@@ -557,8 +602,8 @@ MODULE interpol
          ii_1(i,j) = INT(lon_ind(i,j))
          jj_1(i,j) = INT(lat_ind(i,j))
 
-         wx = lon_ind(i,j) - FLOAT(ii_1(i,j))
-         wy = lat_ind(i,j) - FLOAT(jj_1(i,j))
+         wx = lon_ind(i,j) - REAL(ii_1(i,j),jprb)
+         wy = lat_ind(i,j) - REAL(jj_1(i,j),jprb)
 
          IF ( int_print > 1 ) WRITE(6,*)'wx,wy',wx,wy
 
@@ -634,6 +679,101 @@ MODULE interpol
        ENDDO
     ENDDO
 
+ CASE(2)
+
+    !
+    ! Bi quadratic, mask not respected
+    !
+
+    IF (.NOT. ALLOCATED(ii_2)) ALLOCATE(ii_2(outgeo%nlon,outgeo%nlat))
+    IF (.NOT. ALLOCATED(jj_2)) ALLOCATE(jj_2(outgeo%nlon,outgeo%nlat))
+    IF (.NOT. ALLOCATED(  w2)) ALLOCATE(w2(9,outgeo%nlon,outgeo%nlat))
+
+    DO j=1,outgeo%nlat
+       DO i=1,outgeo%nlon
+
+         ii_2(i,j) = INT(lon_ind(i,j))
+         jj_2(i,j) = INT(lat_ind(i,j))
+
+         wx = lon_ind(i,j) - REAL(ii_2(i,j),jprb)
+         wy = lat_ind(i,j) - REAL(jj_2(i,j),jprb)
+
+         zxm = wx*(wx - 1._jprb)
+         zxc = wx*wx - 1._jprb
+         zxp = wx*(wx + 1._jprb)
+         zym = wy*(wy - 1._jprb)
+         zyc = wy*wy - 1._jprb
+         zyp = wy*(wy + 1._jprb)
+         w2(1,i,j) = 0.25_jprb*zxm*zym
+         w2(2,i,j) = - 0.5_jprb*zxc*zym
+         w2(3,i,j) = 0.25_jprb*zxp*zym
+         w2(4,i,j) = - 0.5_jprb*zxm*zyc
+         w2(5,i,j) = zxc*zyc
+         w2(6,i,j) = - 0.5_jprb*zxp*zyc
+         w2(7,i,j) = 0.25_jprb*zxm*zyp
+         w2(8,i,j) = - 0.5_jprb*zxc*zyp
+         w2(9,i,j) = 0.25_jprb*zxp*zyp
+         
+         IF ( int_print > 1 ) THEN
+            WRITE(6,*)'Weights before mask check',i,j,wx,wy
+            WRITE(6,*) w2(:,i,j)
+         ENDIF
+
+       ENDDO
+    ENDDO
+
+ CASE(3)
+
+    !
+    ! Bi cubic, mask not respected
+    !
+
+    IF (.NOT. ALLOCATED(ii_3)) ALLOCATE(ii_3(outgeo%nlon,outgeo%nlat))
+    IF (.NOT. ALLOCATED(jj_3)) ALLOCATE(jj_3(outgeo%nlon,outgeo%nlat))
+    IF (.NOT. ALLOCATED(  w3)) ALLOCATE(w3(16,outgeo%nlon,outgeo%nlat))
+
+    DO j=1,outgeo%nlat
+       DO i=1,outgeo%nlon
+
+         ii_3(i,j) = INT(lon_ind(i,j))
+         jj_3(i,j) = INT(lat_ind(i,j))
+
+         wx = lon_ind(i,j) - REAL(ii_3(i,j),jprb)
+         wy = lat_ind(i,j) - REAL(jj_3(i,j),jprb)
+
+         zxm = wx*(wx - 1._jprb)*(wx - 2._jprb)
+         zxc = (wx + 1._jprb)*(wx - 1._jprb)*(wx - 2._jprb)
+         zxp = (wx + 1._jprb)*wx*(wx - 2._jprb)
+         zxp2= (wx + 1._jprb)*wx*(wx - 1._jprb)
+         zym = wy*(wy - 1._jprb)*(wy - 2._jprb)
+         zyc = (wy + 1._jprb)*(wy - 1._jprb)*(wy - 2._jprb)
+         zyp = (wy + 1._jprb)*wy*(wy - 2._jprb)
+         zyp2= (wy + 1._jprb)*wy*(wy - 1._jprb)
+         w3(1,i,j)  = (zxm*zym)/36._jprb
+         w3(2,i,j)  = - (zxc*zym)/12._jprb
+         w3(3,i,j)  = (zxp*zym)/12._jprb
+         w3(4,i,j)  = - (zxp2*zym)/36._jprb
+         w3(5,i,j)  = - (zxm*zyc)/12._jprb
+         w3(6,i,j)  = (zxc*zyc)/4._jprb
+         w3(7,i,j)  = - (zxp*zyc)/4._jprb
+         w3(8,i,j)  = (zxp2*zyc)/12._jprb
+         w3(9,i,j)  = (zxm*zyp)/12._jprb
+         w3(10,i,j) = - (zxc*zyp)/4._jprb
+         w3(11,i,j) = (zxp*zyp)/4._jprb
+         w3(12,i,j) = - (zxp2*zyp)/12._jprb
+         w3(13,i,j) = - (zxm*zyp2)/36._jprb
+         w3(14,i,j) = (zxc*zyp2)/12._jprb
+         w3(15,i,j) = - (zxp*zyp2)/12._jprb
+         w3(16,i,j) = (zxp2*zyp2)/36._jprb
+         
+         IF ( int_print > 1 ) THEN
+            WRITE(6,*)'Weights before mask check',i,j,wx,wy
+            WRITE(6,*) w3(:,i,j)
+         ENDIF
+
+       ENDDO
+    ENDDO
+
  CASE DEFAULT
 
     WRITE(6,*)'Can not handle interpolation order ', order
@@ -676,7 +816,7 @@ MODULE interpol
 
  ! Local
 
- INTEGER(KIND=jpim) :: i,j,k,l
+ INTEGER(KIND=jpim) :: i,j,k,l,km,kp,kp2,lm,lp,lp2
 
  !-------------------------------------------------------------
 
@@ -744,6 +884,74 @@ MODULE interpol
        ENDDO
     ENDDO
 
+ CASE(2)
+
+    !
+    ! Bi quadratic, but not going out of bounds
+    ! (i.e., extrapolating) if ldemand_inside=F
+    !
+
+    DO j=1,olat
+       DO i=1,olon
+
+          k = max(1+iex,min(ii_2(i,j),ilon-iex))
+          l = max(1+iex,min(jj_2(i,j),ilat-iex))
+          km = max(k-1,1+iex)
+          kp = min(k+1,ilon-iex)
+          lm = max(l-1,1+iex)
+          lp = min(l+1,ilat-iex)
+
+          ofld(i,j) = w2(1,i,j)*ifld(km,lm) +       &
+                      w2(2,i,j)*ifld(k ,lm) +       &
+                      w2(3,i,j)*ifld(kp,lm) +       &
+                      w2(4,i,j)*ifld(km,l ) +       &
+                      w2(5,i,j)*ifld(k ,l ) +       &
+                      w2(6,i,j)*ifld(kp,l ) +       &
+                      w2(7,i,j)*ifld(km,lp) +       &
+                      w2(8,i,j)*ifld(k ,lp) +       &
+                      w2(9,i,j)*ifld(kp,lp)
+ 
+       ENDDO
+    ENDDO
+
+ CASE(3)
+
+    !
+    ! Bi cubic, but not going out of bounds
+    ! (i.e., extrapolating) if ldemand_inside=F
+    !
+
+    DO j=1,olat
+       DO i=1,olon
+
+          k = max(1+iex,min(ii_3(i,j),ilon-iex))
+          l = max(1+iex,min(jj_3(i,j),ilat-iex))
+          km = max(k-1,1+iex)
+          kp = min(k+1,ilon-iex)
+          kp2 = min(k+2,ilon-iex)
+          lm = max(l-1,1+iex)
+          lp = min(l+1,ilat-iex)
+          lp2 = min(l+2,ilat-iex)
+
+          ofld(i,j) = w3(1,i,j)*ifld(km ,lm ) +       &
+                      w3(2,i,j)*ifld(k  ,lm ) +       &
+                      w3(3,i,j)*ifld(kp ,lm ) +       &
+                      w3(4,i,j)*ifld(kp2,lm ) +       &
+                      w3(5,i,j)*ifld(km ,l  ) +       &
+                      w3(6,i,j)*ifld(k  ,l  ) +       &
+                      w3(7,i,j)*ifld(kp ,l  ) +       &
+                      w3(8,i,j)*ifld(kp2,l  ) +       &
+                      w3(9,i,j)*ifld(km ,lp ) +       &
+                     w3(10,i,j)*ifld(k  ,lp ) +       &
+                     w3(11,i,j)*ifld(kp ,lp ) +       &
+                     w3(12,i,j)*ifld(kp2,lp ) +       &
+                     w3(13,i,j)*ifld(km ,lp2) +       &
+                     w3(14,i,j)*ifld(k  ,lp2) +       &
+                     w3(15,i,j)*ifld(kp ,lp2) +       &
+                     w3(16,i,j)*ifld(kp2,lp2)
+ 
+       ENDDO
+    ENDDO
 
  CASE DEFAULT
 

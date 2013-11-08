@@ -19,13 +19,13 @@ SUBROUTINE any2harm(infile,outfile)
  USE grib_api
  USE spectral , ONLY : truncx,lnoextz,do_spectral
  USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,        &
-                       int_print,clear_interpol
+                       int_print,clear_interpol,demand_inside
  USE rotations, ONLY : rotate_winds,clear_rotation
  USE namelist_control, ONLY : outgeo,readkey,order,climate_file,        &
                               ahalf,bhalf,afull,bfull,printlev,         &
                               max_atmkey,atmkey,mlevkey,outkey,         &
                               maxkey,                                   &
-                              lswiconv,lskip_surface,                   &
+                              lswiconv,lskip_surface,ldemand_inside,    &
                               input_source
  USE konstants, ONLY : gconv,rd1
 
@@ -44,7 +44,8 @@ SUBROUTINE any2harm(infile,outfile)
             knrec,                         &
             npar_surf,                     &
             npar_surf_clim,                &
-            npar_mlev
+            npar_mlev,                     &
+            order_sfc
 
  REAL(KIND=jprb)   :: wx,wy
 
@@ -249,21 +250,23 @@ SUBROUTINE any2harm(infile,outfile)
 
  IF ( read_external_surface .AND. .NOT. lskip_surface ) THEN
 
+  order_sfc = min(order,1)   ! at most bilinear for surface fields
+
   SELECT CASE(input_source)
 
    CASE('ifs','racmo')
-    CALL  intp_ecmwf_surface(       &
-       gid,nreadkey,maxkey,order,   &
-       npar_surf,npar_surf_clim,    &
-       lwrap,lswiconv,              &
-       filegeo,ingeo,intpgeo,       &
+    CALL  intp_ecmwf_surface(         &
+       gid,nreadkey,maxkey,order_sfc, &
+       npar_surf,npar_surf_clim,      &
+       lwrap,lswiconv,                &
+       filegeo,ingeo,intpgeo,         &
        climoro,readkey,allfld)
 
    CASE('hir')
 
-    CALL intp_hl_surface(           &
-      gid,nreadkey,maxkey,order,    &
-       ingeo,intpgeo,               &
+    CALL intp_hl_surface(             &
+      gid,nreadkey,maxkey,order_sfc,  &
+      ingeo,intpgeo,                  &
       climoro,readkey,allfld)
 
    CASE DEFAULT
@@ -281,7 +284,9 @@ SUBROUTINE any2harm(infile,outfile)
  ALLOCATE(ltmp(ingeo%nlon,ingeo%nlat))
  ltmp = .TRUE.
  CALL clear_interpol
+ demand_inside = ldemand_inside
  CALL setup_interpol(ingeo,intpgeo)
+ WRITE(6,*)'Interpolation order is',order
  CALL setup_weights(order,intpgeo,ingeo,ltmp)
 
  !

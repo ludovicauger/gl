@@ -449,7 +449,7 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
  nreadkey = iie
 
  output_format    = 'FA'
- order            = 1
+!OV order            = 1
  outgeo%center    = 96
  outgeo%subcenter = 99
  outgeo%process   = 01
