@@ -187,6 +187,7 @@ sub CleanUp{
       }
    }
 # action: list, unless -go was set
+   my $rsh = $ENV{RSH} || 'rsh';
    my $rf = $all ? " -rf" :"";		# force!
    $action = $go ? "rm$rf" : "ls";	# settings for HM_DATA
 
@@ -201,7 +202,7 @@ sub CleanUp{
       chomp( $hm_data );
       print "treating HM_DATA on $host ($hm_data):\n";
       $files = $hm_data if $all;	# remove the whole directory
-      system "rsh", $host, "sh", "-c", "'[ -d $hm_data ] || exit; cd $hm_data$bck; $action $files 2>/dev/null'";
+      system "$rsh", $host, "sh", "-c", "'[ -d $hm_data ] || exit; cd $hm_data$bck; $action $files 2>/dev/null'";
    }
 # now do this host
    foreach my $host ( @hosts ) {
@@ -228,7 +229,7 @@ sub CleanUp{
       chomp( $hm_data );
       print "treating HM_DATA on $host ($hm_data):\n";
       $files = $hm_data if $all;	# remove the whole directory
-      system "rsh", $host, "sh", "-c", "'[ -d $hm_data ] || exit; cd $hm_data$bck; $action $files 2>/dev/null'";
+      system "$rsh", $host, "sh", "-c", "'[ -d $hm_data ] || exit; cd $hm_data$bck; $action $files 2>/dev/null'";
    }
 }
 # ------------------------------------------------------------------------------

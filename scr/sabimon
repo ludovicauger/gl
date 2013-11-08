@@ -27,7 +27,7 @@ trap "Trapbody $WDIR ; exit 1" 0
 
 if [ $COMPCENTRE = ECMWF ] ; then
    # Copy data from HPCE to ecgate
-   rsh $HOST1 ${RSYNC-rsync} -vau $HM_DATA1/archive/extract $HOST0:$HM_DATA0/archive
+   ${RSH-rsh} $HOST1 ${RSYNC-rsync} -vau $HM_DATA1/archive/extract $HOST0:$HM_DATA0/archive
 fi
 
 # Define WebgraF interface
@@ -134,7 +134,7 @@ while [ "$CURDTG" -le "$DTG_END" ]; do
 
 
       # Run executable
-      $MPPGL $BINDIR/satbimon || exit
+      $BINDIR/satbimon || exit
 
       for FILE in amsua_noaa15 amsua_noaa16 amsua_noaa17 amsua_noaa18 amsua_noaa19 amsua_aqua amsua_metop \
                   amsub_noaa15 amsub_noaa16 amsub_noaa17 amsub_noaa18 amsub_noaa19 amsub_aqua amsub_metop   ; do
