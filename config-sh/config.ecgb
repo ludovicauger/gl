@@ -48,7 +48,7 @@ export HARMONIE_CONFIG
 
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 
-export MAKEUP=${MAKEUP-no}                    # Use makeup build?
+export MAKEUP=${MAKEUP-yes}                    # Use makeup build?
 HOST0_COMP=$( echo $HOST0 | sed "s/[0-9][0-9]//" )
 if [ $HOST0_COMP = ecgb ]; then
 
@@ -62,26 +62,27 @@ else
 
 
   # Load appropriate modules
-# . /usr/local/apps/module/init/ksh.in
+  . /usr/local/apps/module/init/ksh.in
 
-#  module load version/1.114
-#  module load ecmwf
-#  module load verbose/true
-#  module load fortran/xlf/13.1.0.9
-#  module load c++/vacpp/11.1.0.9
-#  module load mode/64
-#  module load pesslsmp/3.3
-#  module load emos/381
-#  module load jasper/1.900.1
-#  module load grib_api/1.9.16
-#  module load nag/23
-#  module load eclib/2008
-#  module load perl/5.14.2_64m
-#  module load netcdf4/4.2
+   module load version/1.114
+   module load ecmwf
+   module load verbose/true
+   module load fortran/xlf/13.1.0.9
+   module load c++/vacpp/11.1.0.9
+   module load mode/64
+   module load pesslsmp/3.3
+   module load emos/381
+   module load jasper/1.900.1
+   module load grib_api/1.9.16
+   module load nag/23
+   module load eclib/2008
+   module load perl/5.14.2_64m
+   module load netcdf4/4.2
 
   # recognize ECFS
-   export ECFS_SYS_PATH=/usr/local/ecfs/prodn
+  export ECFS_SYS_PATH=/usr/local/ecfs/prodn
 
+  # Set fortran version
   export LIBFRT=XLF$( /usr/local/lpp/xlf13109/usr/bin/xlf95_r -qversion | tail -1 | sed "s/Version\: //" | sed "s/\.//g" ) 
 
 fi
@@ -195,4 +196,3 @@ export MARS_MULTITARGET_STRICT_FORMAT=1
 
 #MPI
 export MP_SHARED_MEMORY=no
-
