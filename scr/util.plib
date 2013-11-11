@@ -81,13 +81,13 @@ sub dearchive{
    @list=();
 FILE: foreach $file (@files) {
       $full = "$HM_DATA/$CYCLEDIR/$file";
-      ( push(list, $full), next FILE ) if ( -f $full );
+      ( push(@list, $full), next FILE ) if ( -f $full );
       system("cd $HM_DATA/$CYCLEDIR; Access_lpfs -from $HM_EXP/$subdir/$file .");
       if ( ! -f $full ) {
          print STDERR "dearchive: $full not available, also not in archive $HM_EXP/$subdir\n";
       } else {
          print STDERR "dearchive: $full retrieved from archive $HM_EXP/$subdir\n";
-         push(list, $full);
+         push(@list, $full);
       }
    }
    return @list;
