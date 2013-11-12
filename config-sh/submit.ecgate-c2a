@@ -35,7 +35,7 @@ $submit_type ='# @ ' ;
 %backg_c2a_job= (
 'ZEMPTY'     => '',
 'SMSHOST'    => $ENV{HOST1},
-'SUBMIT'     => "$RSH $backg_host /ws$jobfile-q > $jobout 2>&1 &",
+'SUBMIT'     => "$RSH $backg_host $jobfile-q > $jobout 2>&1 &",
 'KILL'       => "$RSH \${HOSTNAME-`uname -n`} $HM_LIB1/scr/KillPid \$\$",
 'HOST'       => '1',
 ) ;
