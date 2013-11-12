@@ -56,6 +56,7 @@ SUBROUTINE RDFPINC(YDSPEC_INCR,YDGRID_INCR)
 !     F. Bouyssel    : 10-Nov-2009 Remove incremental approach for GP fields
 !     P. Marguinaud & R. El Khatib 23-May-2011 option LSUSPQLIM
 !     G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
+!     Y.Bouteloup  (7-10-2013) : Convective variables 
 !     A. Inness      : 28-Mar-2012 Changes for CHEM fields
 !     
 !     -------------------------------------------------------------------------
@@ -71,7 +72,8 @@ USE YOMSP    , ONLY : SPA3     ,SPA2
 USE YOMPHY   , ONLY : LREASUR, LCONDWT
 USE YOMGFL   , ONLY : GFL
 USE YOM_YGFL , ONLY : YGFL, YGFLC, YQ, YTKE, YO3, YI, YL, YR, YS, JPAERO, &
- & NACTAERO, YCHEM
+ & NACTAERO, YCHEM, &
+ & YUAL,YUOM,YDAL,YDOM,YLCONV,YICONV,YRCONV,YSCONV
 USE YOMGEM   , ONLY : NGPTOT, NGPTOTG
 USE YOMMP0   , ONLY : MYSETV
 USE YOMMP    , ONLY : NPSP, NPTRLL
@@ -448,7 +450,12 @@ ENDIF !On aerosols
         IF(YGFLC(JGFL)%MP == YQ%MP .OR. YGFLC(JGFL)%MP == YO3%MP &
    &  .OR. YGFLC(JGFL)%MP == YL%MP .OR. YGFLC(JGFL)%MP == YI%MP  &
    &  .OR. YGFLC(JGFL)%MP == YR%MP .OR. YGFLC(JGFL)%MP == YS%MP &
-   &  .OR. YGFLC(JGFL)%MP == YTKE%MP) THEN
+   &  .OR. YGFLC(JGFL)%MP == YTKE%MP &
+   &  .OR. YGFLC(JGFL)%MP == YUAL%MP .OR. YGFLC(JGFL)%MP == YDAL%MP &
+   &  .OR. YGFLC(JGFL)%MP == YUOM%MP .OR. YGFLC(JGFL)%MP == YDOM%MP &
+   &  .OR. YGFLC(JGFL)%MP == YLCONV%MP .OR. YGFLC(JGFL)%MP == YICONV%MP &
+   &  .OR. YGFLC(JGFL)%MP == YRCONV%MP .OR. YGFLC(JGFL)%MP == YSCONV%MP &
+   ) THEN
 
         IF(YGFLC(JGFL)%LGP) THEN
 

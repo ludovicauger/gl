@@ -578,8 +578,8 @@ DO JK = 1 , KLEV
         ZAIWC = 45.8966_JPRB * ZIWC(JL)**0.2214_JPRB
         ZBIWC = 0.7957_JPRB * ZIWC(JL)**0.2535_JPRB
         ZDESR(JL) = ZFSR * (ZAIWC + ZBIWC*ZTEMPC)
-!-new        ZDESR(JL) = MIN ( MAX( ZDESR(JL), 30.0_JPRB), 155.0_JPRB)
-        ZDESR(JL) = MIN ( MAX( ZDESR(JL), 45.0_JPRB), 350.0_JPRB)
+        ZDESR(JL) = MIN ( MAX( ZDESR(JL), 30.0_JPRB), 155.0_JPRB) ! new
+        ! ZDESR(JL) = MIN ( MAX( ZDESR(JL), 45.0_JPRB), 350.0_JPRB) ! old
         ZRADIP(JL)= ZRefDe * ZDESR(JL)
       ELSE
 !        ZDESR(JL) = 92.5_JPRB

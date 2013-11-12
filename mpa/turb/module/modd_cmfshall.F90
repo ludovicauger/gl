@@ -30,7 +30,7 @@
 !
 !*       0.   DECLARATIONS
 !             ------------
-!
+
 IMPLICIT NONE
 
 REAL,SAVE          :: XALP_PERT   ! coefficient for the perturbation of
@@ -56,13 +56,21 @@ REAL,SAVE          :: XALPHA_MF   ! coefficient for cloudy fraction
 REAL,SAVE          :: XSIGMA_MF   ! coefficient for sigma computation
 
 REAL,SAVE          :: XFRAC_UP_MAX! maximum Updraft fraction
-!
 
-! Tuning variables for RHCJ10 updraft :
 
-REAL,SAVE          :: XA1 
-REAL,SAVE          :: XB
-REAL,SAVE          :: XC  
-REAL,SAVE          :: XBETA1
+!  Parameter for Rio et al (2010) formulation for entrainment and detrainment
+
+REAL,SAVE          :: XA1      ! a1
+REAL,SAVE          :: XB       ! b
+REAL,SAVE          :: XC       ! c
+REAL,SAVE          :: XBETA1   ! beta1
+
+!  Parameters for closure assumption of Hourdin et al 2002
+
+REAL,SAVE          :: XR      ! Aspect ratio of updraft
+
+!  Thermodynamic parameter
+
+REAL,SAVE          :: XLAMBDA      ! Lambda to compute ThetaS1 from ThetaL
 
 END MODULE MODD_CMFSHALL
