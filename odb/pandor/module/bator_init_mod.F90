@@ -23,7 +23,7 @@ USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, TS_CR
                        & naeolus_spectrometer, naeolus_tripod_corr, &
                        & llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, NbMaxLevels, &
                        & NbTempMaxLevels,TempSondOrTraj, &
-                       & LPERTOBS, NMEMBER
+                       & LPERTOBS, NMEMBER, SATMINALTI
 USE BATOR_IMPR_MOD, ONLY : BATOR_IMPRINIT
 USE YOMCOCTP, ONLY     : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT, NPAOB, NSCATT, &
                        & NSCAT3SQ, NSCAT6SQ, NRADAR, NGTHRB, NSRSCD, NATSCD, NSHTCD, &
@@ -172,6 +172,9 @@ SUBROUTINE bator_initloc
 
 ! niveaux paob
   PRPAOB(1:3)=(/ 99000._JPRB, 96500._JPRB, 93500._JPRB /)
+
+! altitude minimale pour un satellite (m)
+  SATMINALTI = 90000._JPRB
 
 ! init pointeurs fichier oulan
   NCILET   =   12 + 3 ! longueur partie fixe entete obs (nb valeurs) + lamflag
@@ -993,6 +996,9 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         kilsup =  11
       CASE ('aqua', 'amsua')
         knbw   = 15
+        kilsup = 10
+      CASE ('saphir')
+        knbw   =  6
         kilsup = 10
       CASE ('amsub')
         knbw   =  5

@@ -62,6 +62,7 @@ MODULE BATOR_DECODBUFR_MOD
 !              Post_Radiosondage     --> vertical sounding or trajectory implementation
 !              Metar (en cours d'implementation)
 !              Cris
+!              Saphir
 !**************************************************************************************************
 
 USE PARKIND1, ONLY       : jpim , jprb, jpib
@@ -88,7 +89,7 @@ USE BATOR_MODULE, ONLY   : ts_ssmi, ts_amsua, ts_amsub, ts_iasi, ts_hirs, ts_ssm
                          & idx_aeolus_hdr, idx_aeolus_hdr_cal, &
                          & idx_aeolus_1b, idx_aeolus_2b, idx_aeolus_auxmet, &
                          & llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, NbMaxLevels, &
-                         & NbTempMaxLevels, TempSondOrTraj
+                         & NbTempMaxLevels, TempSondOrTraj, SATMINALTI
 
 USE BATOR_UTIL_MOD, ONLY : BATOR_FILTER_RADAR, BATOR_RADAR_WIND_CLEANER, &
                          & VerifDate, UVCOM
@@ -242,7 +243,7 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,err)
               ENDIF
             CASE ('amsua')
               CALL amsua(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:)) 
-            CASE ('amsub')
+            CASE ('amsub','saphir')
               CALL amsub(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:)) 
             CASE ('hirs')
               CALL hirs(kobs,kw,kel,kfic,tconfig(NoConfig),iterr(:)) 
@@ -790,6 +791,7 @@ END FUNCTION Ew
 !--------------------------------------------------------------------------------------------------
 ! History : 
 !           14/08/2009 F. Guillaume (CNRM/GMAP/OBS) : remise en forme de la subroutine
+!           04/09/2013 LF. Meunier (CNRM/GMAP/OBS) : Ajout d'un controle sur l'altitude station
 !**************************************************************************************************
 SUBROUTINE Airs_Amsua(kobs,kw,kel,kfic,tconfig,iterr)
  
@@ -866,6 +868,11 @@ SUBROUTINE Airs_Amsua(kobs,kw,kel,kfic,tconfig,iterr)
       zentsup(kobs,9)   = values(j*kel+6)     ! solar zenith angle
       zentsup(kobs,10)  = values(j*kel+7)     ! solar azimuth
 
+      IF (zent(kobs,ncialt) < SATMINALTI) THEN
+        zent(kobs,ncialt) = rabso
+        zentsup(kobs,5)   = rabso
+      ENDIF
+
       kw0   = kw
       inbkw = 0
 
@@ -913,6 +920,7 @@ END SUBROUTINE airs_amsua
 ! History : 
 !           14/08/2009 F. Guillaume (CNRM/GMAP/OBS) : remise en forme de la subroutine
 !           06/12/2010 F. GUILLAUME : rajout de iprodsec (sous-centre producteur)
+!           04/09/2013 LF. Meunier (CNRM/GMAP/OBS) : Ajout d'un controle sur l'altitude station
 !**************************************************************************************************
 SUBROUTINE Hirs(kobs,kw,kel,kfic,tconfig,iterr)
 
@@ -1002,6 +1010,11 @@ SUBROUTINE Hirs(kobs,kw,kel,kfic,tconfig,iterr)
       zentsup(kobs,9)   = values(j*kel+tconfig%iindice(007025))   ! solar zenith angle
       zentsup(kobs,10)  = values(j*kel+tconfig%iindice(005022))   ! solar azimuth
 
+      IF (zent(kobs,ncialt) < SATMINALTI) THEN
+        zent(kobs,ncialt) = rabso
+        zentsup(kobs,5)   = rabso
+      ENDIF
+
       kw0 = 0
 
       DO jc=0, tconfig%icheck(1)- 1
@@ -1041,6 +1054,8 @@ END SUBROUTINE hirs
 !           14/08/2009 F. Guillaume (CNRM/GMAP/OBS) : remise en forme de la subroutine
 !           06/12/2010 F. GUILLAUME : rajout de iprodsec (sous-centre producteur)
 !           12/10/2012 L.F. MEUNIER : add Tb checking
+!           04/09/2013 LF. Meunier (CNRM/GMAP/OBS) : Ajout d'un controle sur l'altitude station
+!           16/09/2013 P.Chambon & F. Guillaume : adaptation for megha-tropiques satellite
 !**************************************************************************************************
 SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,iterr)
 
@@ -1050,7 +1065,7 @@ SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,iterr)
   TYPE(bufrfileconfig), INTENT(IN)  :: tconfig
   INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
   INTEGER(KIND=jpim)                :: j, jc, iobs0
-  INTEGER(KIND=jpim)                :: ifov,iscl
+  INTEGER(KIND=jpim)                :: ifov,iscl, jump, map_channel
   INTEGER(KIND=jpim)                :: num_sat, sensor, inddate, iprodsec
   INTEGER(KIND=jpib)                :: kw0
   REAL(KIND=jprb)                   :: vlat, vlon, Tb
@@ -1148,16 +1163,29 @@ SUBROUTINE Amsub(kobs,kw,kel,kfic,tconfig,iterr)
       zentsup(kobs,9)   = values(j*kel+tconfig%iindice(007025))   ! solar zenith angle
       zentsup(kobs,10)  = values(j*kel+tconfig%iindice(005022))   ! solar azimuth
 
+      IF (zent(kobs,ncialt) < SATMINALTI) THEN
+        zent(kobs,NCIALT) = rabso
+        zentsup(kobs,5)   = rabso
+      ENDIF
+
       kw0     = 0
 
+      IF (num_sat == 440) THEN
+        map_channel = 53
+        jump        =  9
+      ELSE
+        map_channel = 42
+        jump        =  6
+      ENDIF
+      
       DO jc=0, tconfig%icheck(1) - 1
-        Tb = values(j*kel+tconfig%iindice(012063)+(jc*6))
-        IF (SelChannels(NINT(values(j*kel+tconfig%iindice(002150)+(jc*6)))-42,TS_AMSUB(num_sat)%t_select)) THEN
+        Tb = values(j*kel+tconfig%iindice(012063)+(jc*jump))
+        IF (SelChannels(NINT(values(j*kel+tconfig%iindice(002150)+(jc*jump)))-map_channel,TS_AMSUB(num_sat)%t_select)) THEN
           IF (Tb > 100. .AND. Tb < 350.) THEN
             kw0                = kw0 + 1
             zwagon((kw0+kw),1) = 119
-            zwagon((kw0+kw),2) = values(j*kel+tconfig%iindice(002150)+(jc*6))-42    ! numero de canal
-            zwagon((kw0+kw),4) = Tb                                                 ! temperatures de brillance
+            zwagon((kw0+kw),2) = values(j*kel+tconfig%iindice(002150)+(jc*jump))-map_channel    ! numero de canal
+            zwagon((kw0+kw),4) = Tb                                                             ! temperatures de brillance
             zwagon((kw0+kw),5) = 32783
           ENDIF
         ENDIF
@@ -1189,6 +1217,7 @@ END SUBROUTINE amsub
 !           14/08/2009 F. Guillaume (CNRM/GMAP/OBS) : remise en forme de la subroutine
 !           06/12/2010 F. GUILLAUME : rajout de iprodsec (sous-centre producteur)
 !           12/10/2012 L.F. MEUNIER : add Tb checking
+!           04/09/2013 LF. Meunier (CNRM/GMAP/OBS) : Ajout d'un controle sur l'altitude station
 !**************************************************************************************************
 SUBROUTINE Amsua(kobs,kw,kel,kfic,tconfig,iterr)
 
@@ -1297,6 +1326,11 @@ SUBROUTINE Amsua(kobs,kw,kel,kfic,tconfig,iterr)
       zentsup(kobs,9)   = values(j*kel+tconfig%iindice(007025))   ! solar zenith angle
       zentsup(kobs,10)  = values(j*kel+tconfig%iindice(005022))   ! solar azimuth
 
+      IF (zent(kobs,ncialt) < SATMINALTI) THEN
+        zent(kobs,NCIALT) = rabso
+        zentsup(kobs,5)   = rabso
+      ENDIF
+
       kw0     = 0
 
       DO jc=0,tconfig%icheck(1) - 1
@@ -1337,6 +1371,7 @@ END SUBROUTINE amsua
 ! History : 
 !           14/08/2009 F. Guillaume (CNRM/GMAP/OBS) : remise en forme de la subroutine et adaptation
 !                                                     du mode de sélection des Foc et Scl.
+!           04/09/2013 LF. Meunier (CNRM/GMAP/OBS) : Ajout d'un controle sur l'altitude station
 !**************************************************************************************************
 SUBROUTINE Airs(kobs,kw,kel,kfic,tconfig,iterr)
 
@@ -1420,7 +1455,7 @@ SUBROUTINE Airs(kobs,kw,kel,kfic,tconfig,iterr)
       zent(kobs,NCIRFL) = 11111
       zent(kobs,NCIOCH) = 160210
       WRITE(clsid(kobs),'(5x,i3.3)') INT(values(j*kel+tconfig%iindice(001007)))
-      zent(kobs,NCIALT) = values(j*kel+tconfig%iindice(007001)) 
+      zent(kobs,NCIALT) = values(j*kel+tconfig%iindice(007001))
       zent(kobs,NCIDAT) = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
       zent(kobs,NCIETM) = values(j*kel+inddate+3)*10000+values(j*kel+inddate+4)*100+values(j*kel+inddate+5)
       zent(kobs,NCILAT) = vlat
@@ -1439,6 +1474,11 @@ SUBROUTINE Airs(kobs,kw,kel,kfic,tconfig,iterr)
       zentsup(kobs,9)   = values(j*kel+tconfig%iindice(007024)) ! satellite zenith angle
       zentsup(kobs,10)  = values(j*kel+tconfig%iindice(005021)) ! azimuth (bearing)
       zentsup(kobs,11)  = values(j*kel+tconfig%iindice(005043)) ! fov
+
+      IF (zent(kobs,ncialt) < SATMINALTI) THEN
+        zent(kobs,NCIALT) = rabso
+        zentsup(kobs,5)   = rabso
+      ENDIF
 
       iw0 = kw
 
@@ -1652,6 +1692,7 @@ END SUBROUTINE Geowind
 !           01/04/2007 P. MOLL  (CNRM/GMAP/OBS)     : ajout controle angle zenithal et tb
 !           18/08/2009 F. Guillaume (CNRM/GMAP/OBS) : remise en forme de la subroutine.
 !           26/06/2012 F. Guillaume (CNRM/GMAP/OBS) : preparation pour les données GOES.
+!           04/09/2013 LF. Meunier (CNRM/GMAP/OBS) : Ajout d'un controle sur l'altitude station
 !**************************************************************************************************
 SUBROUTINE Sev(kobs,kw,kel,kfic,tconfig,iterr)
 
@@ -1745,7 +1786,7 @@ SUBROUTINE Sev(kobs,kw,kel,kfic,tconfig,iterr)
     zent(kobs,NCIRFL) = 111111
 !   zent(kobs,NCIOCH) = 211210
     zent(kobs,NCIOCH) = NINT(values(j*kel+tconfig%iindice(001031))) * 1000 + 210
-    zent(kobs,NCIALT) = values(j*kel+tconfig%iindice(010002)) ! hauteur station
+    zent(kobs,NCIALT) = values(j*kel+tconfig%iindice(010002))  ! hauteur station
     zent(kobs,NCIDAT) = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
     zent(kobs,NCIETM) = values(j*kel+inddate+3)*10000+values(j*kel+inddate+4)*100+values(j*kel+inddate+5)
     zent(kobs,NCINLV) = 0
@@ -1757,6 +1798,11 @@ SUBROUTINE Sev(kobs,kw,kel,kfic,tconfig,iterr)
     zentsup(kobs,5) = values(j*kel+tconfig%iindice(010002)) ! hauteur station
     zentsup(kobs,6) = values(j*kel+tconfig%iindice(007024)) ! satellite zenith angle
     zentsup(kobs,9) = values(j*kel+tconfig%iindice(007025)) ! solar zenith angle
+
+    IF (zent(kobs,ncialt) < SATMINALTI) THEN
+      zent(kobs,NCIALT) = rabso
+      zentsup(kobs,5)   = rabso
+    ENDIF
 
 ! - Wagons
     NumOdbChannel = 0
@@ -3576,6 +3622,7 @@ END SUBROUTINE bator_lbufr_radar
 !           30/03/2010 V. GUIDARD   : correctif sur le code qualite utilise
 !           05/05/2010 F. Guillaume : adaptation pour traiter le nouveau template (code qualite)
 !           30/08/2010 V. Guidard   : nouvelle utilisation des flags
+!           04/09/2013 LF. Meunier  : Ajout d'un controle sur l'altitude station
 !**************************************************************************************************
 SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
 
@@ -3711,7 +3758,7 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
     zent(kobs,NCIRFL) = 11111
     zent(kobs,NCIOCH) = 1000 * NINT(values(j*kel+tconfig%iindice(001031))) + 210
     WRITE(clsid(kobs),'(5x,i3.3)') num_sat ! ident
-    zent(kobs,NCIALT) = values(j*kel+tconfig%iindice(007001)) ! hauteur station
+    zent(kobs,NCIALT) = values(j*kel+tconfig%iindice(007001))  ! hauteur station
     zent(kobs,NCIDAT) = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
     zent(kobs,NCIETM) = values(j*kel+inddate+3)*10000+values(j*kel+inddate+4)*100+values(j*kel+inddate+5)
     zent(kobs,NCILAT) = vlat
@@ -3730,6 +3777,11 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,iterr)
     zentsup(kobs,10)  = values(j*kel+tconfig%iindice(005021))  ! azimuth (bearing)
     zentsup(kobs,11)  = ifov                    ! fov
     zentsup(kobs,12)  = cover                   ! cloud cover from AVHRR
+
+    IF (zent(kobs,ncialt) < SATMINALTI) THEN
+      zent(kobs,NCIALT) = rabso
+      zentsup(kobs,5)   = rabso
+    ENDIF
     
     DO Itruc=1,10
       Channel_Scale_Factor(1,Itruc) = values(j*kel+tconfig%iindice(025140)+(Itruc-1)*3)
@@ -3813,6 +3865,7 @@ END SUBROUTINE Iasi
 ! Description :  
 !--------------------------------------------------------------------------------------------------
 ! History : 
+!           04/09/2013 LF. Meunier  : Ajout d'un controle sur l'altitude station
 !**************************************************************************************************
 SUBROUTINE Cris(kobs,kw,kel,kfic,tconfig,iterr)
 
@@ -3969,6 +4022,11 @@ SUBROUTINE Cris(kobs,kw,kel,kfic,tconfig,iterr)
     zentsup(kobs,10)  = values(j*kel+tconfig%iindice(005021))  ! azimuth (bearing)
     zentsup(kobs,11)  = ifov                    ! fov
     zentsup(kobs,12)  = cover                   ! cloud cover from AVHRR
+
+    IF (zent(kobs,ncialt) < SATMINALTI) THEN
+      zent(kobs,NCIALT) = rabso
+      zentsup(kobs,5)   = rabso
+    ENDIF
     
    iw0 = kw
     wagons : DO jc=1,NINT(values(j*kel+tconfig%iindice(031002)))
@@ -7647,6 +7705,7 @@ END SUBROUTINE BuoyOmm
 ! Description :  Decoding software for ATMS data
 !--------------------------------------------------------------------------------------------------
 ! History : 
+!           04/09/2013 LF. Meunier  : Ajout d'un controle sur l'altitude station
 !**************************************************************************************************
 SUBROUTINE Atms(kobs,kw,kel,kfic,tconfig,iterr)
 
@@ -7760,6 +7819,11 @@ SUBROUTINE Atms(kobs,kw,kel,kfic,tconfig,iterr)
       zentsup(kobs,7)   = values(j*kel+tconfig%iindice(005021))   ! azimuth
       zentsup(kobs,9)   = values(j*kel+tconfig%iindice(007025))   ! solar zenith angle
       zentsup(kobs,10)  = values(j*kel+tconfig%iindice(005022))   ! solar azimuth
+
+      IF (zent(kobs,ncialt) < SATMINALTI) THEN
+        zent(kobs,NCIALT) = rabso
+        zentsup(kobs,5)   = rabso
+      ENDIF
 
       kw0     = 0
 
