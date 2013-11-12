@@ -216,7 +216,6 @@ smscomplete()
 { echo > $flagdir/$smsname.complete; echo 'SMS-> complete'; }
 EOH
       } else {	# on a remote host: rcp to SMSNODE:flagdir
-         $SMSNODE =~ s/ecga(\d){2}/ecgate/;  # ugly
          $lines .= <<EOH;
 smsinit()
 { echo \$\* > $smsname.active;   $RCP $smsname.active   $SMSNODE:$flagdir; rm -f $smsname.active;   }

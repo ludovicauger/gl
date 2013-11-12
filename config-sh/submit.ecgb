@@ -39,13 +39,13 @@ $submit_type ='# @ ' ;
 %backg_c2a_job= (
 'ZEMPTY'     => '',
 'SMSHOST'    => $ENV{HOST1},
-'SUBMIT'     => "$RSH $backg_host 'bash -s' < /ws$jobfile-q > $jobout 2>&1 &",
+'SUBMIT'     => "$RSH $backg_host 'bash -s' < $jobfile-q > $jobout 2>&1 &",
 'KILL'       => "$RSH \${HOSTNAME-`uname -n`} $HM_LIB1/scr/KillPid \$\$",
 'HOST'       => '1',
 ) ;
 
 $backg_c2a_job{'SUBMIT'} =~ s/gpfs\///g ;
-$backg_c2a_job{'ZGROUP'} = "export GROUP=$ENV{GROUP}" ;
+$backg_c2a_job{'ZPERM'} = "export PERM=$ENV{PERM}" ;
 
 
 #

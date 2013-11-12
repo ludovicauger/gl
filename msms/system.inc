@@ -3,3 +3,4 @@ if( exists $ENV{SMSFLAGDIR} )
 else
    edit SMSFLAGDIR %SMSHOME%
 endif
+edit SMSJOB $ENV{SMSFLAGDIR}%SMSNAME%.job%SMSTRYNO%
