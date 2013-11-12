@@ -33,7 +33,8 @@
                      & INbTypeObs,  INbAllowedGpssol,GpssolMethod, &
                      & TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_AMSUB, &
                      & TS_HIRS, TS_AIRS, TS_GEOWIND, TS_ATMS, TS_SEVIRI, &
-                     & TS_CRIS, nscawsolmax_dcdascat, &
+                     & TS_CRIS, LSCAT_UVBYCELL, NScaWSolMax_DcdAscat, LSCAT_REORDER, &
                      & llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, &
-                     & NbMaxLevels,NbTempMaxLevels,TempSondOrTraj
+                     & NbMaxLevels,NbTempMaxLevels,TempSondOrTraj, &
+                     & LPERTOBS, NMEMBER
 

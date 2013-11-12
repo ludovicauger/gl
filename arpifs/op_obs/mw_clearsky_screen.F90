@@ -4,8 +4,8 @@ SUBROUTINE MW_CLEARSKY_SCREEN(KOBS,KSENSOR,PZENANG,PLAT,PLS5,PCI5,PTS5)
 !              parameters for microwave sounders.
 !
 !              The routine fills ODB columns like lwp_obs or scatterindex
-!              columns for AMSU-A, -B, MHS, and ATMS, but for now it 
-!              performs quality control (ie data rejections) only for ATMS.
+!              columns for AMSU-A, -B, MHS, and ATMS. At the end, calls the
+!              QC subroutines
 
 !  Niels Bormann        ECMWF   11/11/2011
 
@@ -21,6 +21,7 @@ SUBROUTINE MW_CLEARSKY_SCREEN(KOBS,KSENSOR,PZENANG,PLAT,PLS5,PCI5,PTS5)
 !**   MODIFICATIONS
 !     -------------
 !     LF. Meunier    5-Sep-2012 Change in ATMS thresholds
+!     LF. Meunier   26-Aug-2012 QC decisions moved to other routines
 !
 !----------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -61,6 +62,9 @@ REAL(KIND=JPRB) :: ZCTHETA
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "mw_clearsky_screen_ecdecis.intfb.h"
+#include "mw_clearsky_screen_mfdecis.intfb.h"
+
 #include "fcobs.func.h"
 #include "openmp_obs.h"
 
@@ -70,7 +74,6 @@ IF (LHOOK) CALL DR_HOOK('MW_CLEARSKY_SCREEN',0,ZHOOK_HANDLE)
 
 ZOBS    = RMDI
 ZFGDEP  = RMDI
-JREJECT = -1
 
 ! Put observations in handy array
 
@@ -125,62 +128,6 @@ SELECT CASE (KSENSOR)
       ENDIF
     ENDIF
 
-    ! Quality control: cloud/rain
-
-    ! Rejections if FG departure in window channel is too large
-    ! Channel 3 is used for this over sea, channel 4 over land/sea-ice
-
-    IF(PLS5 >= RLSTH_EMIS .OR. PCI5 >= RISTH)THEN
-      ! Over land/seaice
-      IF(ABS(PLAT) > 30.0_JPRB)THEN
-        IF(ABS(ZFGDEP(4)) > 0.7_JPRB)THEN
-          JREJECT(1:7) = ND1EVENT%CONTAM_CLD_FLAG
-          JREJECT(15)  = ND1EVENT%CONTAM_CLD_FLAG
-        ENDIF
-      ELSE
-        IF(ABS(ZFGDEP(4)) > 0.7_JPRB)THEN
-          JREJECT(1:8) = ND1EVENT%CONTAM_CLD_FLAG
-          JREJECT(15)  = ND1EVENT%CONTAM_CLD_FLAG
-        ENDIF
-      ENDIF
-    ELSE
-      ! Over sea/water
-      IF(ABS(PLAT) > 30.0_JPRB)THEN
-        IF(ABS(ZFGDEP(3)) > 3.0_JPRB)THEN
-          JREJECT(1:7) = ND1EVENT%CONTAM_CLD_FLAG
-          JREJECT(15)  = ND1EVENT%CONTAM_CLD_FLAG
-        ENDIF
-      ELSE
-        IF(ABS(ZFGDEP(3)) > 3.0_JPRB)THEN
-          JREJECT(1:8) = ND1EVENT%CONTAM_CLD_FLAG
-          JREJECT(15)  = ND1EVENT%CONTAM_CLD_FLAG
-        ENDIF
-      ENDIF
-    ENDIF
-
-    ! Reject if LWP is too large (over open sea)
-
-    IF(SATHDR(KOBS,MDB_LWP_OBS) /= RMDI)THEN
-      IF(SATHDR(KOBS,MDB_LWP_OBS) > 0.3_JPRB )THEN
-        JREJECT(1:6) = ND1EVENT%CONTAM_CLD_FLAG
-        JREJECT(15)  = ND1EVENT%CONTAM_CLD_FLAG
-      ENDIF
-    ENDIF
-
-    ! Reject if scatter index is too large (over snow-free land)    
-
-    IF(PLS5 > 0.5_JPRB)THEN
-      ! The following lines are adapted from the old surface classifications,
-      ! and are intended to identify snow-free surfaces
-      IF(ZOBS(1) /= RMDI .AND. ZOBS(2) /= RMDI .AND. ZOBS(3) /= RMDI &
-       &  .AND. ( ZOBS(1) - ZOBS(2) <= 1.0_JPRB .OR. ZOBS(15) >= 230.0_JPRB) &
-       &  .AND. ( ZOBS(1) >= 258.0_JPRB) &
-       &  .AND. SATHDR(KOBS,MDB_SCATTERINDEX_23_89) > 3.0_JPRB)THEN
-        JREJECT(1:6) = ND1EVENT%CONTAM_CLD_FLAG
-        JREJECT(15)  = ND1EVENT%CONTAM_CLD_FLAG
-      ENDIF
-    ENDIF
-
 
   ! MHS/AMSUB
   !================================================
@@ -201,21 +148,6 @@ SELECT CASE (KSENSOR)
       ENDIF
     ENDIF
 
-    ! Quality control: cloud/rain
-
-    ! Rejections if FG departure in window channel is too large
-
-    IF(PLS5 < RLSTH_EMIS .AND. (PTS5 < RTSTH_ICE .OR. PCI5 >= RISTH))THEN
-      ! Use channel 1 for QC over sea-ice
-      IF(ABS(ZFGDEP(1)) > 5.0_JPRB)THEN
-        JREJECT(1:5) = ND1EVENT%CONTAM_CLD_FLAG
-      ENDIF
-    ELSE
-      ! Otherwise channel 2
-      IF(ABS(ZFGDEP(2)) > 5.0_JPRB)THEN
-        JREJECT(1:5) = ND1EVENT%CONTAM_CLD_FLAG
-      ENDIF      
-    ENDIF
 
   ! ATMS--------------------------------------
   !================================================
@@ -288,101 +220,18 @@ SELECT CASE (KSENSOR)
       ENDIF
     ENDIF
 
-
-    ! Quality control: cloud/rain
-
-    ! Rejections if FG departure in window channel is too large
-    ! Currently over all surfaces, even though for land & seaice
-    ! this will be pretty poor, as the emissivity estimation has
-    ! not been done yet.
-
-    IF(ZFGDEP(3) /= RMDI)THEN
-      IF(ABS(ZFGDEP(3)) > 3.0_JPRB)THEN
-        JREJECT(1:5)   = ND1EVENT%CONTAM_CLD_FLAG
-        JREJECT(16:17) = ND1EVENT%CONTAM_CLD_FLAG
-      ENDIF
-      IF(ABS(ZFGDEP(3)) > 5.0_JPRB)THEN
-        JREJECT(6:8)   = ND1EVENT%CONTAM_CLD_FLAG
-        JREJECT(18:22) = ND1EVENT%CONTAM_CLD_FLAG
-      ENDIF
-    ELSE
-      JREJECT(1:8)   = ND1EVENT%BAD_PRACTICE
-      JREJECT(16:22) = ND1EVENT%BAD_PRACTICE     
-    ENDIF
-
-    ! Reject if LWP is too large (over open sea)
-
-    IF(PLS5 < 0.01_JPRB .AND. PCI5 < 0.01_JPRB)THEN
-      IF(SATHDR(KOBS,MDB_LWP_OBS) /= RMDI)THEN
-        IF(SATHDR(KOBS,MDB_LWP_OBS) > 0.12_JPRB )THEN
-          JREJECT(1:7) = ND1EVENT%CONTAM_CLD_FLAG
-          JREJECT(16:18) = ND1EVENT%CONTAM_CLD_FLAG
-        ENDIF
-        IF(SATHDR(KOBS,MDB_LWP_OBS) > 0.15_JPRB )THEN
-          JREJECT(8) = ND1EVENT%CONTAM_CLD_FLAG
-          IF(.NOT.LECMWF)THEN
-            JREJECT(19:20) = ND1EVENT%CONTAM_CLD_FLAG
-          ENDIF
-        ENDIF
-      ELSE
-        JREJECT(1:8)   = ND1EVENT%BAD_PRACTICE
-        JREJECT(16:18) = ND1EVENT%BAD_PRACTICE
-        IF(.NOT.LECMWF)THEN
-          JREJECT(19:20) = ND1EVENT%BAD_PRACTICE
-        ENDIF
-      ENDIF
-    ENDIF
-
-    ! Reject if scatter index is too large 
-
-    IF(PLS5 < 0.01_JPRB .AND. PCI5 < 0.01_JPRB)THEN
-      IF(SATHDR(KOBS,MDB_SCATTERINDEX_89_157) /= RMDI)THEN
-        IF(SATHDR(KOBS,MDB_SCATTERINDEX_89_157) > 10.0_JPRB)THEN
-          JREJECT(16:22) = ND1EVENT%CONTAM_CLD_FLAG
-        ENDIF
-      ELSE
-        JREJECT(16:22) = ND1EVENT%BAD_PRACTICE
-      ENDIF 
-    ELSEIF(.NOT.LECMWF)THEN
-      IF(SATHDR(KOBS,MDB_SCATTERINDEX_89_157) /= RMDI)THEN
-        IF(SATHDR(KOBS,MDB_SCATTERINDEX_89_157) > 5.0_JPRB)THEN
-          JREJECT(6:8)   = ND1EVENT%CONTAM_CLD_FLAG
-          JREJECT(16:22) = ND1EVENT%CONTAM_CLD_FLAG
-        ENDIF
-      ELSE
-        JREJECT(6:8)   = ND1EVENT%BAD_PRACTICE
-        JREJECT(16:22) = ND1EVENT%BAD_PRACTICE
-      ENDIF 
-    ENDIF
-
-  ! MWTS
-  !================================================
-
-  CASE (MSENSOR_MWTS)
-
-    ! Quality control: cloud/rain
-
-    ! Rejections if FG departure in window channel is too large
-
-    IF(ABS(ZFGDEP(1)) > 2.2_JPRB)THEN
-      JREJECT(1:3) = ND1EVENT%CONTAM_CLD_FLAG
-    ENDIF
-
-  ! MWHS
-  !================================================
-
-  CASE (MSENSOR_MWHS)
-
-    ! Quality control: cloud/rain
-
-    ! Rejections if FG departure in window channel is too large
-
-    IF(ABS(ZFGDEP(1)) > 5.0_JPRB)THEN
-      JREJECT(1:5) = ND1EVENT%CONTAM_CLD_FLAG
-    ENDIF
-
-
 END SELECT
+
+
+! Take rejection decisions
+!===================================
+IF (LECMWF) THEN
+  CALL MW_CLEARSKY_SCREEN_ECDECIS(KOBS,KSENSOR,PZENANG,PLAT,PLS5,PCI5,PTS5, &
+                                & ZFGDEP, ZOBS, JREJECT)
+ELSE
+  CALL MW_CLEARSKY_SCREEN_MFDECIS(KOBS,KSENSOR,PZENANG,PLAT,PLS5,PCI5,PTS5, &
+                                & ZFGDEP, ZOBS, JREJECT)
+ENDIF
 
 
 ! Actual rejection, setting of flags
