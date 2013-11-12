@@ -78,9 +78,9 @@ INTEGER(KIND=JPIM)                 :: NBPACK=10_JPIM,IPACKSIZE ! number of level
 !-----------------------------------------------------------------
 ! declarations pour relax BC et HC de l'amplification d'AEARP
 !-----------------------------------------------------------------
-INTEGER(KIND=JPIM) 	             :: ILEVB,ILEVH ! udes levels
-REAL(KIND=JPRB)                  :: RCOEFB,RCOEFH,RDIV ! to compute the following
-REAL(KIND=JPRB),ALLOCATABLE	     :: RRELAX(:,:) ! relaxation coefficients
+INTEGER(KIND=JPIM)             :: ILEVB,ILEVH ! udes levels
+REAL(KIND=JPRB)                :: RCOEFB,RCOEFH,RDIV ! to compute the following
+REAL(KIND=JPRB),ALLOCATABLE    :: RRELAX(:,:) ! relaxation coefficients
 ! --------------------------------------------------------------------
 ! declarations parametres FACIES et CHIEN
 !
@@ -93,9 +93,7 @@ REAL(KIND=JPRB)                   :: ZZCLOPO,ZZCODIL,ZEPS,ZZREF,ZZSLAPO,ZZSLOPO,
 LOGICAL                           :: LLLGARD,LDFICP,LVERB
 !
 ! --------------------------------------------------------------------
-INTERFACE
 #include "chien.h"
-END INTERFACE
 #include "abor1.intfb.h"
 ! --------------------------------------------------------------------
 NAMELIST/NAMENS/NBPERT,NBLEV,NBLEVL,NLEVMAX,NBVECT,LVERB,NBPACK
