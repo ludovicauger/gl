@@ -37,6 +37,7 @@ sub Descend{
        next if /^\.{1,2}$/;	# skip . and ..
        
        if ( grep /rmfile/, @actions ) {
+	  next if /Wrapup/;     # don''t remove files belonging to this job
           unlink if -f;
        }
        next unless -d;		# only treat directories

@@ -90,7 +90,6 @@ $backg_c2a_job{'ZGROUP'} = "export GROUP=$ENV{GROUP}" ;
 'OUTPUT'        => $submit_type_ecgb.' --output='.$jobout,
 'ERROR'         => $submit_type_ecgb.' --error='.$jobout,
 'ERROR'         => $submit_type_ecgb.' --job-name='.$job,
-'TIME'          => $submit_type_ecgb.' --time=00:10:00',
 'ZNPROC'        => 'export NPROC=1' ,
 'ZNPROCX'       => 'export NPROCX=1' ,
 'ZNPROCY'       => 'export NPROCY=1' ,
@@ -228,7 +227,8 @@ if ( $ENV{SINGLEOBS} ) {
 #
 
 # mini-SMS itself
-$job_list{'mSMS'}{'SHELL'} = $submit_type_ecgb.'shell            = /usr/bin/bash';
+$job_list{'mSMS'}{'NAME'}  = $submit_type_ecgb.'--job-name='.$ENV{EXP};
+$job_list{'mSMS'}{'ZENV'}  = $submit_type_ecgb.'--export=NONE';
 $job_list{'mSMS'}{'WDIR'}  = $submit_type_ecgb.'--workdir='.$ENV{HM_DATA};
 $job_list{'mSMS'}{'ZEMPTY'}= 'cd '.$ENV{HM_DATA};
 

@@ -189,7 +189,7 @@ export SVN=/usr/local/apps/subversion/1.6.11/ILP32/bin/svn
 export PERM=/perm/ms/$GROUP/$USER
 
 # Run mSMS as a batch job
-export QSUB=no 
+export QSUB=yes 
 
 # MARS
 export MARS_MULTITARGET_STRICT_FORMAT=1
