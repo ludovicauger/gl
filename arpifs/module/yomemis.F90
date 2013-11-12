@@ -91,8 +91,12 @@ TYPE ATLAS_GRIDDEF
   INTEGER(KIND=JPIM)  :: n_lon  ! Number of longitude in the grid
   REAL(KIND=JPRB)     :: d_lat  ! Grid resolution for latitude
   REAL(KIND=JPRB)     :: d_lon  ! Grid resolution for longitude
-  REAL(KIND=JPRB)     :: f_lat  ! First latitude point of the grid (around -90°)
-  REAL(KIND=JPRB)     :: f_lon  ! First longitude point of the grid (around -180°)
+  REAL(KIND=JPRB)     :: f_lat  ! First latitude point of the grid
+  REAL(KIND=JPRB)     :: f_lon  ! First longitude point of the grid
+  REAL(KIND=JPRB)     :: f_lat_0! First latitude point of the grid as read in
+                                ! the file
+  REAL(KIND=JPRB)     :: f_lon_0! First longitude point of the grid as read in
+                                ! the file
   INTEGER(KIND=JPIM),POINTER  :: index(:,:) ! lat:lon
   REAL(KIND=JPRB),POINTER     :: atlas(:,:)
 END TYPE ATLAS_GRIDDEF
@@ -120,13 +124,13 @@ END TYPE ATLAS_GRIDDEF
 
  TYPE(ATLAS_GRIDDEF)            :: GRID_ATLAS_SSMI
 
+ TYPE(ATLAS_GRIDDEF)            :: GRID_ATLAS_SEVIRI
+
 ! Table of coefficients for the parameterisation 
 
  TYPE(ATLAS_GRIDDEF)            :: GRID_DATA_MODEL
  INTEGER(KIND=JPIM) , PARAMETER :: CONST_PAR = 15
 ! The constant is needed in the emissivity parameterisation
 ! REAL(KIND=JPRB) ,DIMENSION(6)   ::  MW_COEF23, MW_COEF50, MW_COEF89
- INTEGER(KIND=JPIM) , PARAMETER :: TOT_EM_SEV = 207065
- REAL(KIND=JPRB) ,DIMENSION(7,TOT_EM_SEV)   ::  DATA_EMIS_SEVIRI
 
 END MODULE YOMEMIS
