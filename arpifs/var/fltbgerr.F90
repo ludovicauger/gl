@@ -52,6 +52,7 @@ USE YOMLUN   , ONLY : NULOUT
 IMPLICIT NONE
 
 CHARACTER(LEN=30) ::  clfile
+CHARACTER(LEN=14) ::  clfmt
 
 REAL(KIND=JPRB) :: zane(NPROMA,NOANEF),zspec(NOANEF,NSPEC2),zreel(NGPTOT,NOANEF)
 REAL(KIND=JPRB) :: zspec_noet(NOANEF,NSPEC2),zreel_noet(NGPTOT,NOANEF)
@@ -151,6 +152,8 @@ IF (LWRISB_VPROF) THEN
     clfile='std_eb_profile_bgvecs'
   ENDIF
 
+  clfmt='(4(E22.15,2X))'
+
   OPEN(UNIT=60,FILE=TRIM(clfile),FORM='FORMATTED')
   DO jmloc=1,NUMP
     im=YRLAP%MYMS(jmloc)
@@ -158,40 +161,40 @@ IF (LWRISB_VPROF) THEN
       inm=YRLAP%NASM0(im)
       WRITE(60,*) "Vor std deviations : globe, noet, trop, soet"
       DO j=1,NFLEVG
-        WRITE(60,*) SQRT(     zspec(NANEBVO+j,inm)), &
+        WRITE(60,clfmt) SQRT(  zspec(NANEBVO+j,inm)), &
  &                  SQRT(zspec_noet(NANEBVO+j,inm)/zsurf_noet), &
  &                  SQRT(zspec_trop(NANEBVO+j,inm)/zsurf_trop), &
  &                  SQRT(zspec_soet(NANEBVO+j,inm)/zsurf_soet)
       ENDDO
       WRITE(60,*) "T std deviations"
       DO j=1,NFLEVG
-        WRITE(60,*) SQRT(     zspec(NANEBT+j,inm)), &
+        WRITE(60,clfmt) SQRT(  zspec(NANEBT+j,inm)), &
  &                  SQRT(zspec_noet(NANEBT+j,inm)/zsurf_noet), &
  &                  SQRT(zspec_trop(NANEBT+j,inm)/zsurf_trop), &
  &                  SQRT(zspec_soet(NANEBT+j,inm)/zsurf_soet)
       ENDDO
       WRITE(60,*) "PS std deviations"
-      WRITE(60,*) SQRT(     zspec(NANEBSP+1,inm)), &
+      WRITE(60,clfmt) SQRT(  zspec(NANEBSP+1,inm)), &
  &                SQRT(zspec_noet(NANEBSP+1,inm)/zsurf_noet), &
  &                SQRT(zspec_trop(NANEBSP+1,inm)/zsurf_trop), &
  &                SQRT(zspec_soet(NANEBSP+1,inm)/zsurf_soet)
       WRITE(60,*) "Q std deviations"
       DO j=1,NFLEVG
-        WRITE(60,*) SQRT(     zspec(NANEBQ+j,inm)), &
+        WRITE(60,clfmt) SQRT(  zspec(NANEBQ+j,inm)), &
  &                  SQRT(zspec_noet(NANEBQ+j,inm)/zsurf_noet), &
  &                  SQRT(zspec_trop(NANEBQ+j,inm)/zsurf_trop), &
  &                  SQRT(zspec_soet(NANEBQ+j,inm)/zsurf_soet)
       ENDDO
       WRITE(60,*) "U std deviations"
       DO j=1,NFLEVG
-        WRITE(60,*) SQRT(     zspec(NANEBU+j,inm)), &
+        WRITE(60,clfmt) SQRT(  zspec(NANEBU+j,inm)), &
  &                  SQRT(zspec_noet(NANEBU+j,inm)/zsurf_noet), &
  &                  SQRT(zspec_trop(NANEBU+j,inm)/zsurf_trop), &
  &                  SQRT(zspec_soet(NANEBU+j,inm)/zsurf_soet)
       ENDDO
       WRITE(60,*) "V std deviations"
       DO j=1,NFLEVG
-        WRITE(60,*) SQRT(     zspec(NANEBV+j,inm)), &
+        WRITE(60,clfmt) SQRT(  zspec(NANEBV+j,inm)), &
  &                  SQRT(zspec_noet(NANEBV+j,inm)/zsurf_noet), &
  &                  SQRT(zspec_trop(NANEBV+j,inm)/zsurf_trop), &
  &                  SQRT(zspec_soet(NANEBV+j,inm)/zsurf_soet)

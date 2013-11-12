@@ -485,7 +485,7 @@ IF ( LELAM ) THEN
         ELSE
           ZLATRS = REAL(IGLG-1,JPRB)
         ENDIF
-          ZLATRN = REAL(IGLG,JPRB)
+        ZLATRN = REAL(IGLG,JPRB)
         IPTW = NSTA(IGLOFF+JGL,JB)
         IF (IPTW > 1) THEN
           IPTW = IPTW-1
@@ -499,8 +499,8 @@ IF ( LELAM ) THEN
             ZLAT = ZLATOBS(IOFF+JOBS)
             ZLON = ZLONOBS(IOFF+JOBS)
             IF(ZLAT /= RMDI  .AND. ZLON /= RMDI  .AND. &
-             & ZLAT <= ZLATRN .AND. ZLAT >  ZLATRS .AND. &
-             & ZLON >= ZLONW .AND. ZLON <= ZLONE ) THEN  
+             & ZLAT <= ZLATRN .AND. ZLAT > ZLATRS .AND. &
+             & ZLON >= ZLONW .AND. ZLON < ZLONE ) THEN  
               IF(IPROCPROF(IOFF+JOBS) /= -99 .AND. IPROCPROF(IOFF+JOBS) /= IPE ) THEN
                 WRITE(NULERR,*) 'MKGLOBSTAB OBS ',JTSLOT,JOBS,' MULTIPLE ASSIGN ', &
                  & IPROCPROF(IOFF+JOBS),IPE

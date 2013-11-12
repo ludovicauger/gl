@@ -209,7 +209,7 @@ ZDIFF=0._JPRB
 
         ENDDO ! loop over model profiles
 ! une fois sorti des profiles voisins on norme 
-     IF (ZDENOM>0._JPRB .AND. ZREHU(JLEN,JCOUNT)/= RMDI .AND. &
+     IF (ZDENOM>TINY(1._JPRB) .AND. ZREHU(JLEN,JCOUNT)/= RMDI .AND. &
 &              PREFL2D(JLEN,JCOUNT,1,1)/=RMDI) THEN
                ZREHU(JLEN,JCOUNT) = ZREHU(JLEN,JCOUNT)/ZDENOM
                SATBODY(IBODY,MDB_Q1_AT_RADAR_BODY) = ZREHU(JLEN,JCOUNT)

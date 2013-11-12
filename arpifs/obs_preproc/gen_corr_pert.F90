@@ -1,4 +1,5 @@
 SUBROUTINE GEN_CORR_PERT(PGRIDL,P_LENGTH_SCALE,CDTYPE,YDSTREAM,PSPEC,LD_USE_REDUCED_RESOL)
+!DEC$ NOOPTIMIZE
 
 !**** SUBROUTINE GEN_CORR_PERT - GENERATE HORIZONTALLY-CORRELATED PERTURBATIONS
 
@@ -42,6 +43,7 @@ SUBROUTINE GEN_CORR_PERT(PGRIDL,P_LENGTH_SCALE,CDTYPE,YDSTREAM,PSPEC,LD_USE_REDU
 !     G. Radnoti  07-June-2006: optional input spectral array instead of random gaussian
 !                               inside+some fixes  allow grid resolution different from
 !                               model resolution
+!     R. El Khatib 10-Jul-2013 Intel compiler directive
 !     ----------------------------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB

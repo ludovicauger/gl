@@ -225,7 +225,7 @@ ELSE
       DEALLOCATE(Z_PTFOUTGR, Z_PTFINPGR)
     ENDIF
     WRITE(NULOUT,*) 'HRADPAD: extrapolate one level up to 0.5 Pa'
-    PTQOPP(1:KLEN,JLEV,IT) = 0.0_JPRB
+    PTQOPP(1:KLEN,1,IT) = 0.0_JPRB
   ENDIF
 ENDIF
 
