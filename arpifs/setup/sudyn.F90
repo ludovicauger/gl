@@ -120,6 +120,7 @@ SUBROUTINE SUDYN(KULOUT)
 !   M. Fisher   7-March-2012 Move SIBI out of Jb (to allow late Jb setup)
 !   K. Yessad (Jul 2012): calls to SUSTA and SUSTADLR moved in SU0YOMB.
 !   F. Vana    15-March-2013: Revisited diffusion setup for LECMWF=T
+!   K. Yessad (Sep 2013): Some checkings and printings about YOMDYNA SLHD variables moved in SUDYNA.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -138,7 +139,7 @@ USE YOMCT0   , ONLY : LR2D     ,NCONF    ,LSLAG    ,LTWOTL   ,LNHDYN   ,&
  & LPC_NESCT,LPC_FULL ,N2DINI   ,LPC_CHEAP,LECMWF
 USE YOMDYNA  , ONLY : LSLHD    ,LSLHD_STATIC,LGWADV   ,LSLHD_W  ,&
  & LSLHD_SVD,LNH_PDVD ,LRWSDLW  ,LRWSDLR  ,&
- & SLHDKMIN ,SLHDKMAX ,LSLHDQUAD,LSLHD_OLD,SLHDEPSH ,L3DTURB, &
+ & SLHDKMIN ,SLHDKMAX ,LSLHD_OLD,SLHDEPSH ,L3DTURB, &
  & LSLHD_T  ,NDLNPR
 USE YOMDYN   , ONLY : SIVP     ,SITRUB   ,SIPRUB   ,&
  & NVLAG    ,NWLAG    ,NTLAG    ,NSPDLAG  ,NSVDLAG  ,NITMP    ,NSITER   ,&
@@ -992,39 +993,6 @@ ENDIF
 ! * Check that RPROFHDMX >= 1
 IF (RPROFHDMX < 1.0_JPRB) THEN
   WRITE(KULOUT,*) ' SUDYN: RPROFHDMX must be >= 1!'
-  CALL ABOR1(' SUDYN: ABOR1 CALLED')
-ENDIF
-
-! * SLHD
-
-WRITE(UNIT=KULOUT,FMT='(A)')    ' After SUDYNA and GFL attribute %LSLHD check:'
-WRITE(UNIT=KULOUT,FMT='(A,L1)') '==> final value LSLHD = ',LSLHD
-WRITE(UNIT=KULOUT,FMT='(A,L1)') '==> LSLHDQUAD = ',LSLHDQUAD
-
-! * Check consistency of LSLHD key (testings using LSLHD must be done after calling SUGFL).
-
-! Use SLHD scheme with Eulerian advection?
-IF (LSLHD.AND.(.NOT.LSLAG)) THEN
-  WRITE(KULOUT,*) ' SUDYN: SLHD scheme acts only with SL advection!'
-  CALL ABOR1(' SUDYN: ABOR1 CALLED')
-ENDIF
-
-! Use SLHD in Arpege?
-IF (LSLHD.AND.(.NOT.(LELAM.OR.LECMWF))) THEN
-  WRITE(KULOUT,*) ' SUDYN: Warning!'
-  WRITE(KULOUT,*) '   The setup of SLHD was never adapted to suite the setup of stretched geometry.'
-ENDIF
-
-! Use nonzero SLHDKMIN outside of SLHD scheme?
-IF ((.NOT.LSLHD).AND.(SLHDKMIN /= 0)) THEN
-  WRITE(KULOUT,*) ' SUDYN: Warning!'
-  WRITE(KULOUT,*) '   Nonzero SLHDKMIN redefines high order SL interpolator'
-  WRITE(KULOUT,*) '   even if SLHD scheme is off.'
-ENDIF
-
-! Use SLHD with SLHDKMIN > SLHDKMAX?
-IF ((LSLHD.AND.(.NOT.LSLHD_STATIC)).AND.(SLHDKMIN > SLHDKMAX)) THEN
-  WRITE(KULOUT,*) ' SUDYN: SLHDKMIN must not be greater than SLHDKMAX in diffusion mode!'
   CALL ABOR1(' SUDYN: ABOR1 CALLED')
 ENDIF
 
