@@ -48,6 +48,7 @@ SUBROUTINE EBICLI(KFLD,KNIV,CDPREF,CDSUFF,KNUM,PFLD,LDBIP,LDWRI,LDPAC)
 !   P.Marguinaud : 28-05-2010 Change SUMPIOH interface
 !      R. El Khatib 31-Aug-2012 new E-zone management
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
+!      R. El Khatib 17-Jul-2013 FABEC post-processing
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -61,7 +62,7 @@ USE PARFPOS  , ONLY : JPOSPHY
 USE YOMFPC   , ONLY : NFPCLI   ,NFPLAKE  ,NFPDOM   ,WSXI     ,WDXI     , &
  & WSXO     ,WDXO     ,LTRACEFP ,NFPCAPE  ,CFPPHY   ,NFPPHY   , &
  & CFPXFU   ,NFPXFU   ,CFP2DF   ,NFP2DF   ,NFP3H    ,NFP3S    , &
- & CFPFMT  
+ & CFPFMT   ,NFP3F 
 USE YOMFPD   , ONLY : NFPSIZEG ,NLAT     ,NLON     ,NFPLUX   ,NFPGUX
 USE YOMFPG   , ONLY : NFPRGPL  ,NFPRGPLX ,NFPRGPG  ,LFPOSBUF ,LFPOSHOR , &
  & LFPEZO  
@@ -225,6 +226,7 @@ IF (NDGLG > NDGUXG .OR. NDLON > NDLUXG .OR. ANY(LDBIP)) THEN
   NFP2DF    = 0
   NFP3H     = 0
   NFP3S     = 0
+  NFP3F     = 0
   IFLD= 0
   ICODS(:)= 0
   DO JF=1,KFLD

@@ -31,6 +31,7 @@ SUBROUTINE SUFPWFPDS
 !   01-Oct-2003 M.Hamrud     Cleaning
 !   19-May-2005 R. El Khatib Substantial rewrite
 !   G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
+!      R. El Khatib 17-Jul-2013 FABEC post-processing
 ! End Modifications
 !-----------------------------------------------------------------------------
 
@@ -39,7 +40,7 @@ USE YOMHOOK    ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN    , ONLY : NULOUT
 USE YOMFPC    , ONLY : NFP2DF   ,NFPPHY   ,NFPCFU   ,NFPXFU   ,NFP3H    ,&
- & NFP3S    ,NFPINDYN ,NFPINPHY ,NFPLAKE  ,LTRACEFP ,NFPMASK
+ & NFP3S    ,NFPINDYN ,NFPINPHY ,NFPLAKE  ,LTRACEFP ,NFPMASK  ,NFP3F
 USE YOMFPG    , ONLY : LFPOSHOR, LFPOSBUF
 USE YOEPHY    , ONLY : LEPHYS
 USE YOMPHY    , ONLY : LMPHYS
@@ -62,7 +63,7 @@ IF (LHOOK) CALL DR_HOOK('SUFPWFPDS',0,ZHOOK_HANDLE)
 !    -----------------------------
 
 LLSURF = (LMPHYS.OR.LEPHYS) .AND. LFPOSHOR .AND. &
- &       (NFP3H+NFP3S+NFP2DF+NFPPHY+NFPCFU+NFPXFU > 0)
+ &       (NFP3H+NFP3S+NFP3F+NFP2DF+NFPPHY+NFPCFU+NFPXFU > 0)
 
 
 ! 2. Weights
